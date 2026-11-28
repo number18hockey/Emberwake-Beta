@@ -241,7 +241,7 @@ function cairnTick() { const c = G.cairn; if (!c || !cairnHere() || G.time % 9 |
 // the heap: drawn in the world with the rest (lit), and its ember on the glowing layer
 function drawCairn(al) {
   const c = G.cairn; if (!c || !cairnHere() || abs(c.x - G.cam.x - VS.vw / 2) > VS.vw) return;
-  drawEnt(16, 8, 10, q => { rc(q, '#3a3440', -5, -2, 10, 2); rc(q, '#4d4856', -4, -4, 8, 2); rc(q, '#5f5a69', -3, -5, 6, 1); rc(q, '#69636f', -1, -6, 3, 1); rc(q, '#2a2430', -5, -1, 10, 1); }, c.x, c.y, { ly: -3 });
+  drawEnt(16, 8, 10, q => { rc(q, '#6f6a7a', -5, -2, 10, 2); rc(q, '#8d8794', -4, -4, 8, 2); rc(q, '#b4aec0', -3, -5, 6, 1); rc(q, '#d0cad8', -1, -6, 3, 1); rc(q, '#4d4856', -5, -1, 10, 1); rc(q, '#3a3440', -2, -3, 1, 1); rc(q, '#3a3440', 2, -2, 1, 1); }, c.x, c.y, { ly: -3 });
 }
 function drawCairnEmber(f) { const c = G.cairn; if (!c || !cairnHere()) return; f.globalAlpha = .6 + .4 * sin(G.time * .09); f.fillStyle = '#ff7a2a'; f.fillRect(c.x - 1, c.y - 5, 2, 1); f.fillStyle = '#ffd35a'; f.fillRect(c.x, c.y - 5, 1, 1); f.globalAlpha = 1; }
 // ---------------- sealed arenas ----------------
@@ -319,9 +319,18 @@ function drawVig(c, W, H) {
     c.globalAlpha = nk; c.drawImage(M, round(px - R * 5), round(py - R * 5), round(R * 10), round(R * 10));
     c.fillStyle = 'rgb(6,4,14)'; const x0 = px - R * 5, y0 = py - R * 5, x1 = px + R * 5, y1 = py + R * 5;   // (beyond the mask, all dark)
     if (x0 > 0) c.fillRect(0, 0, ceil(x0), H); if (x1 < W) c.fillRect(floor(x1), 0, W - floor(x1), H); if (y0 > 0) c.fillRect(0, 0, W, ceil(y0)); if (y1 < H) c.fillRect(0, floor(y1), W, H - floor(y1)); }
+  if (nk > .02) darkGlints(c, nk);
   if (a < .01) { c.globalAlpha = 1; return; }
   c.globalAlpha = a; c.drawImage(vig, ix, iy, W - 2 * ix, H - 2 * iy); c.fillStyle = 'rgb(10,6,24)';
   c.fillRect(0, 0, W, iy); c.fillRect(0, H - iy, W, iy); c.fillRect(0, iy, ix, H - 2 * iy); c.fillRect(W - ix, iy, ix, H - 2 * iy); c.globalAlpha = 1;
+}
+// what still shows in that dark: a stalker's two eyes (you see the eyes first), and the ember of your cairn
+function darkGlints(c, nk) {
+  const S = VS.s, ox = G.rcx, oy = G.rcy, on = .55 + .45 * nk; c.globalAlpha = on;
+  for (const e of G.enemies) { if (e.type === 'ashwolf' && !e.dead) { const x = round((e.x + e.w / 2 + (e.dir || 1) * 5 - ox) * S), y = round((e.y + 2 - oy) * S); if (x > -9 && y > -9 && x < VS.W + 9 && y < VS.H + 9) { c.fillStyle = '#ff7a2a'; c.fillRect(x, y, S, S); } continue; }
+    if (e.type !== 'stalker' || e.dead || e.state === 'rush') continue; const d = e.dir || 1, x = round((e.x + e.w / 2 - ox) * S), y = round((e.y + 1 - oy) * S); if (x < -9 || y < -9 || x > VS.W + 9 || y > VS.H + 9) continue; c.fillStyle = '#ffd35a'; c.fillRect(x + (d > 0 ? 0 : -S), y, S, S); c.fillRect(x + (d > 0 ? 2 * S : -3 * S), y, S, S); }
+  const q = G.cairn; if (q && cairnHere()) { const x = round((q.x - ox) * S), y = round((q.y - 5 - oy) * S); c.globalAlpha = on * (.5 + .4 * sin(G.time * .09)); c.fillStyle = '#ff7a2a'; c.fillRect(x - S, y, 2 * S, S); }
+  c.globalAlpha = 1;
 }
 // ---------------- what you hear ----------------
 const AMB = { src: null, g: null, crack: 90, howl: 1800, drip: 200, beat: 0 };

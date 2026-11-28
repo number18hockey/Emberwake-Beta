@@ -42,13 +42,13 @@ async def main():
     # ---------- the threats ----------
     ims, labels = [], []
     # a wolf pack at +3000 at night: half from each side
-    await h.ev("(() => { clear0(); goto0(SPAWN_X + 3000); inv.fill(null); G.clock = .8; updateSun(); const x = floor((G.p.x + 3) / T), y = floor((G.p.y + 10) / T); spawnPack(4, x + 24, groundSpot(x + 24, y, false), x, y, false); })()")
-    await h.step(70, HOLD + " G.clock = .8;")
-    ims.append((await h.pcrop(240, 135)).resize((640, 360))); labels.append('an ashen wolf pack, +3000, night')
+    await h.ev("(() => { clear0(); goto0(SPAWN_X + 3000); inv.fill(null); G.clock = .8; updateSun(); const x = floor((G.p.x + 3) / T), y = floor((G.p.y + 10) / T); spawnPack(4, x + 16, groundSpot(x + 16, y, false), x, y, false); })()")
+    await h.step(50, HOLD + " G.clock = .8;")
+    ims.append((await h.pcrop(320, 180)).resize((640, 360))); labels.append('an ashen wolf pack, +3000, night: half from each side')
     # the stalker at the rim of your light, behind you
     await h.ev("(() => { clear0(); goto0(SPAWN_X + 6000); G.clock = .8; updateSun(); G.p.face = 1; const x = floor((G.p.x + 3) / T) - 13; const e = spawnMob('stalker', x, groundAt(x)); e.state = 'shadow'; })()")
     await h.step(40, HOLD + " G.clock = .8; G.p.face = 1; for (const e of G.enemies) if (e.type === 'stalker') { e.state = 'shadow'; e.t = 1; }")
-    ims.append((await h.pcrop(240, 135)).resize((640, 360))); labels.append('the stalker behind you, at the rim of your light')
+    ims.append((await h.pcrop(320, 180)).resize((640, 360))); labels.append('+6000 night: the stalker behind you, its eyes at the rim of your light')
     # Descend
     await h.ev("(() => { clear0(); goto0(SHRINE_X - 14); G.clock = .3; updateSun(); spawnBoss(); })()")
     await h.step(160, HOLD)
@@ -68,7 +68,7 @@ async def main():
     await h.step(130, HOLD)
     await h.ev("(() => { const k = G.boss; k.hp = round(k.maxhp * .2); k.state = 'bellowsPrep'; k.t = 0; k.rage = true; })()")
     await h.step(28, HOLD)
-    ims.append((await h.pcrop(240, 135)).resize((640, 360))); labels.append('the Keeper: THE BELLOWS (tell: rising roar, embers drawn in)')
+    ims.append((await h.crop('(G.boss.x + 6)', '(G.boss.y + 10)', 240, 135)).resize((640, 360))); labels.append('the Keeper: THE BELLOWS (tell: rising roar, embers drawn in)')
     await h.ev("(() => { G.boss.dead = true; G.boss = null; G.seal = null; clear0(); })()")
     # Furnace Breath and Root Line, in their worlds
     for d, label in [(1, 'the Tyrant: FURNACE BREATH (tell: mouth glows, then the cone)'), (2, 'the Rootmother: ROOT LINE (tell: the marks on the ground)')]:
@@ -77,9 +77,10 @@ async def main():
         await h.ev("(() => { addItem(DIM_OFFER[DIMP[DIM].boss], 1); altarAct(); })()")
         await h.step(160, HOLD)
         if d == 1:
-            await h.ev("(() => { const b = G.boss; b.phase = 2; b.state = 'breathPrep'; b.t = 0; })()"); await h.step(22, HOLD)
-            ims.append((await h.pcrop(240, 135)).resize((640, 360))); labels.append(label)
-            await h.step(24, HOLD); ims.append((await h.pcrop(240, 135)).resize((640, 360))); labels.append('the Tyrant: FURNACE BREATH (the cone)')
+            await h.ev("(() => { const b = G.boss; b.phase = 2; b.state = 'breathPrep'; b.t = 0; G.p.x = G.p.px = b.x - 90; })()"); await h.step(22, HOLD)
+            mid, my = "((G.p.x + G.boss.x + G.boss.w / 2) / 2)", "(G.p.y)"
+            ims.append((await h.crop(mid, my, 240, 135)).resize((640, 360))); labels.append(label)
+            await h.step(30, HOLD); ims.append((await h.crop(mid, my, 240, 135)).resize((640, 360))); labels.append('the Tyrant: FURNACE BREATH (the cone, turning after you)')
         else:
             await h.ev("(() => { const b = G.boss; b.phase = 2; b.state = 'rootline'; b.t = 0; })()"); await h.step(14, HOLD)
             ims.append((await h.pcrop(240, 135)).resize((640, 360))); labels.append(label)
