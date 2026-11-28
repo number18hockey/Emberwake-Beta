@@ -51,6 +51,8 @@ async def main():
     check('3 ashen wolves and stalkers come at +6000 at night', 'ashwolf' in far['types'] and 'stalker' in far['types'], far['types'])
     r = await h.ev("(() => { const x = SPAWN_X + 6000, out = []; for (let i = 0; i < 12; i++) { const e = spawnMob('husk', x + 20, heights[x + 20]); out.push(e.warded ? round(e.maxhp / 1.15) : e.maxhp); e.dead = true; } return { hp: out, base: mkEnemy('husk', 0, 0).hp }; })()")
     check('3 a husk born at +6000 at night', all(abs(v - 114) <= 2 for v in r['hp']) and r['base'] == 48, r)
+    r = await h.ev("[100, 6000].map(d => { const x = SPAWN_X + d, e = mkEnemy('husk', x * T, (heights[x] - 3) * T); e.zw = 1; return +wardZ(e).toFixed(2); })")
+    check('3 a ward is likelier far out (x2 at +6000), and none by the fire', r == [0, 2], r)
     # 4. the guardians' health
     r = await h.ev("""(() => { const out = {}; for (const d of ['normal', 'easy', 'hard']) { SETTINGS.diff = d; goto0(SHRINE_X - 14); spawnBoss(); const w = G.boss.maxhp; despawnBoss();
         const t = bossTune(Object.assign(mkEnemy('slagtyrant', 0, 0), { boss: true })).maxhp; out[d] = [w, t]; } SETTINGS.diff = 'normal'; G.flags.try_boss = 0; G.flags.try_slagtyrant = 0; return out; })()""")
@@ -88,7 +90,7 @@ async def main():
         const m = a => (a[0] + a[1] + a[2]) / 3; return { s60, raw60, s6k, fk60, k: +(m(s6k) / m(s60)).toFixed(3) }; })()""")
     check('7 the night at +6000 is at most .55 of the one by home, and home is unchanged', r['k'] <= .55 and r['s60'] == r['raw60'], r)
     # 8. no dark in the arenas, the Wilds or Free Forge
-    OFF = """((set, unset) => { set(); try { const x = SPAWN_X + 6000, e = mkEnemy('husk', 0, 0), hp = e.maxhp; dangerScale(e, x, heights[x] - 2); tickDanger();
+    OFF = """((set, unset) => { set(); try { const x = SPAWN_X + 6000, e = mkEnemy('husk', 0, 0), hp = e.maxhp; e.zw = 1; e.x = x * T; e.y = (heights[x] - 3) * T; dangerScale(e, x, heights[x] - 2); tickDanger();
         const b = bossTune(Object.assign(mkEnemy('slagtyrant', 0, 0), { boss: true }));
         return { off: V3OFF(), z: dangerZ(x), s: dangerS(x), fk: farK(x), gfk: G.fk, light: dangerLightK(), hp: e.maxhp === hp, k: e.dmgK === undefined, ward: wardZ(e), tyrant: b.maxhp, seal: G.seal }; } finally { unset(); tickDanger(); } })"""
     for name, s, u in [('an arena', "() => { WORLD.arena = true; }", "() => { WORLD.arena = false; }"),

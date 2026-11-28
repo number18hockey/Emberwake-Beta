@@ -65,8 +65,8 @@ function atmoTick() {
 function gradePass(c, W, H, cx, cy) {
   if (!FX()) return; const A = ATM, S = VS.s;
   if (A.a > .004) { c.globalCompositeOperation = 'soft-light'; c.fillStyle = `rgba(${A.r | 0},${A.g | 0},${A.b | 0},${min(.6, A.a * 2.3).toFixed(3)})`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
-  if (A.mist > .02 && VEILS.length) {
-    const dark = 1 - .7 * (G.state === 'play' ? G.fk || 0 : 0) * (1 - G.dn);   // (far out at night the mist is a dark one)
+  const dark = A.mist > .02 ? 1 - .7 * (G.state === 'play' ? G.fk || 0 : 0) * (1 - G.dn) : 1;   // (far out at night the mist is a dark one, and past
+  if (A.mist > .02 && (dark >= 1 || A.mist * dark > .06) && VEILS.length) {                                                  //  a point too dark to be worth drawing)
     // bands of mist drifting over the ground line, thickest in the hollows
     const tx = clamp(floor((cx + VS.vw / 2) / T), 0, WW - 1), gy = ((heights[tx] || BASE_Y) * T - cy) * S; c.imageSmoothingEnabled = true;
     for (let k = 0; k < 4; k++) { const sp = VEILS[k % VEILS.length], w = sp.width * S * 7, h = sp.height * S * (5 + k * 2), span = W + w, x = (((k * 371 + G.time * (.12 + k * .05) * S - cx * (.5 + k * .12) * S) % span) + span) % span - w; c.globalAlpha = A.mist * (.34 - k * .05) * dark; c.drawImage(sp, x, gy - h * (.75 - k * .16), w, h); c.drawImage(sp, x - span * .52, gy - h * (.6 - k * .12) + S * 6, w, h); }

@@ -69,7 +69,8 @@ function fireNear(tx, ty, rx = 10, ry = 6) {
 // nothing is born where a lamp burns or a fire is lit
 function lightSafe(tx, ty) { return lampSafe(tx) || fireNear(tx, ty, 10, 6); }
 // how much likelier a ward is here: none by the fire, more far out; in another world a little more toward its far end
-function wardZ(e) { if (V3OFF()) return 1; const tx = floor((e.x + (e.w || 0) / 2) / T), ty = floor((e.y + (e.h || 0)) / T); if (DIM) return 1 + .75 * dimK(tx); if (atHearth(tx, realmAt(tx, ty) !== 'surface')) return 0; return zv('ward', dangerZ(tx, ty)); }
+// (only for a creature born in the world, by spawnMob, which marks it e.zw: wardRoll alone keeps its old odds)
+function wardZ(e) { if (V3OFF() || !e.zw) return 1; const tx = floor((e.x + (e.w || 0) / 2) / T), ty = floor((e.y + (e.h || 0)) / T); if (DIM) return 1 + .75 * dimK(tx); if (atHearth(tx, realmAt(tx, ty) !== 'surface')) return 0; return zv('ward', dangerZ(tx, ty)); }
 // ---------------- the spawn tables of home ground ----------------
 // the caps for where you stand (an ambush may go over them)
 function dzCap(realm, under, night, z, home) {
@@ -290,11 +291,13 @@ function bossWon(k) { if (V3OFF()) return; if (!G.flags['won_' + k]) G.flags['wo
 const TELLF = () => max(10, 14 + (DIFF().tell || 0));
 const tellish = s => TELL.has(s) || /Prep$|Tele$|^aim/.test(s);
 TELL.add('descendTele'); TELL.add('breathPrep'); TELL.add('bellowsPrep');
+// the states in which a guardian lies open (its stagger, a bloom, a fall): these pass x1.43 as fast
+const OPEN_ST = new Set(['stagger', 'stunned', 'bloom', 'land', 'recoil']);
 // what every guardian of the other worlds shares, each tick: waits cut short, open windows shorter and capped
 function bossRules(e) {
   const B = e.bt; if (!B || e.state === 'dying' || e.state === 'intro') return;
   if (e.state === 'idle' && B.idle) { e.iA = (e.iA || 0) + B.idle; if (e.iA >= 1) { e.iA--; e.t++; } }
-  if (e.vuln > 1) { e.vuln = min(e.vuln, 1.35); e.oA = (e.oA || 0) + .43; if (e.oA >= 1) { e.oA--; e.t++; } }
+  if (e.vuln > 1) { e.vuln = min(e.vuln, 1.35); if (OPEN_ST.has(e.state)) { e.oA = (e.oA || 0) + .43; if (e.oA >= 1) { e.oA--; e.t++; } } }
 }
 // at a third of its health (CRUEL: two fifths) it rages: its waits come faster. Never its warnings
 const rageAt = () => V3OFF() ? .3 : DIFF().rage || .3;
@@ -313,16 +316,20 @@ function darkMask() {
   x.putImageData(d, 0, 0); return DARKV = c;
 }
 function drawVig(c, W, H) {
-  c.drawImage(vig, 0, 0, W, H); const p = G.p, k = G.state === 'play' && !V3OFF() && p ? G.fk || 0 : 0; if (k < .02) return;
-  const nk = clamp(((G.dz || 0) - .5) / 3, 0, 1) * (1 - G.dn), a = .55 * k * (.5 + .5 * (1 - G.dn)), ix = round(W * .1 * k), iy = round(H * .1 * k);
+  const p = G.p, k = G.state === 'play' && !V3OFF() && p ? G.fk || 0 : 0; if (k < .02) { c.drawImage(vig, 0, 0, W, H); return; }
+  const nk = clamp(((G.dz || 0) - .5) / 3, 0, 1) * (1 - G.dn), a = .55 * k * (.5 + .5 * (1 - G.dn)) * clamp(1 - nk * 2, 0, 1);
+  // (each of these is a full-screen pass, so far out at night the dark mask is the only one: it darkens the edges more than vig did)
+  if (nk < .5) { c.globalAlpha = clamp(1 - nk * 2, 0, 1); c.drawImage(vig, 0, 0, W, H); c.globalAlpha = 1; }
+  if (a >= .01) {   // the design's narrowing vignette (by day, and at dusk); at night far out the dark mask takes its place (one blit, not two)
+    const ix = round(W * .1 * k), iy = round(H * .1 * k); c.globalAlpha = a; c.drawImage(vig, ix, iy, W - 2 * ix, H - 2 * iy); c.fillStyle = 'rgb(10,6,24)';
+    c.fillRect(0, 0, W, iy); c.fillRect(0, H - iy, W, iy); c.fillRect(0, iy, ix, H - 2 * iy); c.fillRect(W - ix, iy, ix, H - 2 * iy);
+  }
   if (nk > .02) { const it = heldItem(), R = H * (it && (it.id === 'torch' || it.glow) ? .36 : .17), S = VS.s, px = (p.x + 3 - G.rcx) * S, py = (p.y + 10 - G.rcy) * S, M = darkMask();
     c.globalAlpha = nk; c.drawImage(M, round(px - R * 5), round(py - R * 5), round(R * 10), round(R * 10));
     c.fillStyle = 'rgb(6,4,14)'; const x0 = px - R * 5, y0 = py - R * 5, x1 = px + R * 5, y1 = py + R * 5;   // (beyond the mask, all dark)
-    if (x0 > 0) c.fillRect(0, 0, ceil(x0), H); if (x1 < W) c.fillRect(floor(x1), 0, W - floor(x1), H); if (y0 > 0) c.fillRect(0, 0, W, ceil(y0)); if (y1 < H) c.fillRect(0, floor(y1), W, H - floor(y1)); }
-  if (nk > .02) darkGlints(c, nk);
-  if (a < .01) { c.globalAlpha = 1; return; }
-  c.globalAlpha = a; c.drawImage(vig, ix, iy, W - 2 * ix, H - 2 * iy); c.fillStyle = 'rgb(10,6,24)';
-  c.fillRect(0, 0, W, iy); c.fillRect(0, H - iy, W, iy); c.fillRect(0, iy, ix, H - 2 * iy); c.fillRect(W - ix, iy, ix, H - 2 * iy); c.globalAlpha = 1;
+    if (x0 > 0) c.fillRect(0, 0, ceil(x0), H); if (x1 < W) c.fillRect(floor(x1), 0, W - floor(x1), H); if (y0 > 0) c.fillRect(0, 0, W, ceil(y0)); if (y1 < H) c.fillRect(0, floor(y1), W, H - floor(y1));
+    darkGlints(c, nk); }
+  c.globalAlpha = 1;
 }
 // what still shows in that dark: a stalker's two eyes (you see the eyes first), and the ember of your cairn
 function darkGlints(c, nk) {

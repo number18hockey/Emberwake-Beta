@@ -166,7 +166,7 @@ function spawnMob(type, tx, ty) {
   if (type === 'lurker') { e.y = e.py = ty * T - e.h; e.hx = e.x; e.hy = e.y; }
   if (type === 'crawler') { e.y = e.py = ty * T; e.state = 'ceil'; }
   if (type === 'serpent') { e.state = 'burrow'; e.noHit = true; }
-  wardRoll(e); dangerScale(e, tx, ty); G.enemies.push(e); return e;   // (the dark: stronger the farther out it is born)
+  e.zw = 1; wardRoll(e); dangerScale(e, tx, ty); G.enemies.push(e); return e;   // (the dark: warded more often, and stronger, the farther out it is born)
 }
 // surface creatures by biome: [type, weight, night only?, day only?]
 const BIOME_MOBS = {
