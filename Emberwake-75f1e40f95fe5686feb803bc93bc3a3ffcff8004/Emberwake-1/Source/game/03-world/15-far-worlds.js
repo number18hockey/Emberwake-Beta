@@ -64,8 +64,10 @@ function dimAnchors() {
     if (d !== 3) { let s = 0, n = 0; for (let q = x - w; q <= x + w; q += 2) { s += dimFlat(q); n++; } FLATS.push({ x, r: w, k: 8, h: round(s / n) }); }
     WINDOWS.push([x - w - 6, x + w + 6, 14]); return x;
   };
-  DANCH.a = put(pick(X0 - S * (330 + 120 * R(1)), 13), 13);
-  DANCH.b = put(pick(X0 + S * (900 + 200 * R(2)), 13), 13);
+  // (in the Glass Expanse an own place stands on the middle of a wide island near its mark: a narrow one would be all tower)
+  const isle = x => { x = round(x); if (d !== 3) return x; for (const o of [0, 1, -1, 2, -2, 3, -3, 4, -4]) { const J = gIsleC(floor(x / GCELL) + o); if (J && !J.flat && J.a >= 11) return J.cx; } return x; };
+  DANCH.a = put(isle(pick(X0 - S * (330 + 120 * R(1)), 13)), 13);
+  DANCH.b = put(isle(pick(X0 + S * (900 + 200 * R(2)), 13)), 13);
   DANCH.way = d <= 2 ? put(pick(X0 - S * (1250 + 250 * R(3)), 10), 10) : -1e5;
   DANCH.far = put(pick(X0 - S * (2200 + 600 * R(4)), FAR_W[d] || 20), FAR_W[d] || 20);
   ROOTFALL_X = d === 1 ? DANCH.way : -1e5; SKYHOLE_X = d === 2 ? DANCH.way : -1e5;
@@ -85,7 +87,7 @@ function farFinish(x0, x1, here) {
 }
 function ownPlaceAt(x) {
   const k = DIMP[DIM].dplace; if (!k || !DPLACE[k]) return;
-  if (DIM === 3) { const I = gIsleC(floor(x / GCELL)) || gIsleC(floor(x / GCELL) + 1) || gIsleC(floor(x / GCELL) - 1); if (!I || I.a < 9) return; x = I.cx; }
+  if (DIM === 3) { const I = gIsleC(floor(x / GCELL)); if (!I || I.cx !== x) return; }
   const gy = DIM === 3 ? glassTop(x) : heights[x]; if (gy < 20 || gy > WH - 20) return; DPLACE[k](x, gy);
 }
 // a dangling root, n long, wherever there is air
@@ -187,12 +189,12 @@ function ruinV1(k, x, gy, mat, wall, key) {
   if (s < .7) {
     // a fallen tower: 5 wide, 13 tall, its top broken
     for (let dx = -2; dx <= 2; dx++) { for (let y = gy - 13; y < gy; y++) { const top = y < gy - 9, edge = abs(dx) === 2 || y === gy - 13; setT(x + dx, y, edge && !(top && rand() < .5) && !(abs(dx) === 2 && y >= gy - 3) ? mat : AIR, wall); } setT(x + dx, gy, mat); }
-    for (let y = gy - 12; y < gy; y++) setT(x + 1, y, LADDER, wall); chestAt(x, gy - 1, chest); if (lit) dyn(x - 1, gy - 7, TORCH); reserve(x - 3, x + 3, 1); return;
+    for (let y = gy - 12; y < gy - 4; y++) setT(x, y, LADDER, wall); chestAt(x + 1, gy - 1, chest);   // (the ladder starts overhead: walking through, you pass under it) if (lit) dyn(x - 1, gy - 7, TORCH); reserve(x - 3, x + 3, 1); return;
   }
-  // a sunk hall: 13 wide, 6 tall, four rows of it in the ground, a hole in its roof
-  const fl = gy + 4;
-  for (let dx = -6; dx <= 6; dx++) { for (let y = fl - 6; y < fl; y++) { const edge = abs(dx) === 6 || y === fl - 6, hole = y === fl - 6 && abs(dx) < 2; setT(x + dx, y, edge && !hole ? mat : AIR, wall); } setT(x + dx, fl, mat); }
-  for (let y = fl - 7; y < fl; y++) setT(x, y, LADDER, wall); chestAt(x + 4, fl - 1, chest); if (lit) dyn(x - 4, fl - 4, TORCH); reserve(x - 7, x + 7, 1);
+  // a sunk hall: 13 wide, 6 tall, all of it in the ground, its roof flush with the land, a trapdoor of boards in it
+  const fl = gy + 6;
+  for (let dx = -6; dx <= 6; dx++) { for (let y = fl - 6; y < fl; y++) { const edge = abs(dx) === 6 || y === fl - 6, hole = y === fl - 6 && abs(dx) < 2; setT(x + dx, y, hole ? PLATFORM : edge ? mat : AIR, wall); } setT(x + dx, fl, mat); }
+  for (let y = fl - 5; y < fl; y++) setT(x, y, LADDER, wall); chestAt(x + 4, fl - 1, chest); if (lit) dyn(x - 4, fl - 4, TORCH); reserve(x - 7, x + 7, 1);
 }
 // ---------------- grid places (version 1): closer, more of them, blessings only near the rift ----------------
 function dplaceOf1(k) {
@@ -276,40 +278,40 @@ function farLights(cx, cy) {
 const FSKY = {};
 function skyCache(key, W, H, fn) { let c = FSKY[key]; if (!c || c.w !== W || c.h !== H) { const [cv, x] = mk(W, H); fn(x, W, H); c = FSKY[key] = { cv, w: W, h: H }; } return c.cv; }
 function farSky(c, cx) {
-  const W = VS.W, H = VS.H, S = VS.s, t = G.time;
+  const W = VS.W, H = VS.H, S = VS.s, t = G.time, rel = cx - SPAWN_X * T;   // (parallax from the rift, not from the world's edge)
   if (DIM === 1) {
     // a ceiling of rock over the top of the sky, cracked with fire, and one round hole: a red disc in it (your sky, from below)
-    const hx = W * .3 - cx * .004 * S, hy = H * .07, hr = H * .055, dusk = G.clock > .52 && G.clock < .68 ? 1 : 0;
-    c.globalAlpha = .75 + .25 * dusk; c.fillStyle = dusk ? '#ff4a2a' : '#c0301e'; c.beginPath(); c.arc(hx, hy, hr * .8, 0, TAU); c.fill(); c.globalAlpha = 1;
+    const sh = ((rel * .004 * S) % W + W) % W, hx = W * .3 - sh, hy = H * .07, hr = H * .055, dusk = G.clock > .52 && G.clock < .68 ? 1 : 0;
+    for (const X of [hx, hx + W]) { c.globalAlpha = .75 + .25 * dusk; c.fillStyle = dusk ? '#ff4a2a' : '#c0301e'; c.beginPath(); c.arc(X, hy, hr * .85, 0, TAU); c.fill(); } c.globalAlpha = 1;
     const cv = skyCache('ceil', W, H, (x, w, h) => {
-      const R = mulberry32(8340); x.fillStyle = '#1a0a0c'; x.beginPath(); x.moveTo(0, 0); x.lineTo(w, 0);
+      const R = mulberry32(8340); x.fillStyle = '#2a1012'; x.beginPath(); x.moveTo(0, 0); x.lineTo(w, 0);
       for (let X = w; X >= 0; X -= w / 40) x.lineTo(X, h * (.1 + R() * .08)); x.closePath(); x.fill();
       x.strokeStyle = '#ff5a1a'; x.lineWidth = max(1, h / 360); x.globalAlpha = .5; for (let k = 0; k < 9; k++) { let X = R() * w, Y = 0; x.beginPath(); x.moveTo(X, Y); for (let j = 0; j < 6; j++) { X += (R() - .5) * w * .03; Y += h * .02; x.lineTo(X, Y); } x.stroke(); }
       x.globalAlpha = 1; x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(w * .3, h * .07, h * .055, 0, TAU); x.fill(); x.globalCompositeOperation = 'source-over';
     });
-    c.drawImage(cv, round(-cx * .004 * S), 0);
+    c.drawImage(cv, round(-sh), 0); c.drawImage(cv, round(W - sh), 0);
   } else if (DIM === 2) {
     // great roots hang from the top of the sky, their tips alight
     const R = mulberry32(8341); c.fillStyle = '#06100f';
     for (let k = 0; k < 7; k++) {
-      const bx = ((R() * 1.2 - .1) * W - cx * .03 * S % W + W * 1.2) % (W * 1.2) - W * .1, len = H * (.3 + R() * .3), w0 = W * (.025 + R() * .02), sw = sin(t * .004 + k) * W * .012;
+      const bx = (((R() * 1.2 - .1) * W - rel * .03 * S) % (W * 1.2) + W * 2.4) % (W * 1.2) - W * .1, len = H * (.3 + R() * .3), w0 = W * (.025 + R() * .02), sw = sin(t * .004 + k) * W * .012;
       c.beginPath(); c.moveTo(bx - w0, 0); c.lineTo(bx + w0, 0); c.lineTo(bx + w0 * .3 + sw, len * .7); c.lineTo(bx + sw * 1.4, len); c.lineTo(bx - w0 * .3 + sw, len * .7); c.closePath(); c.fill();
       c.globalAlpha = .7 + .3 * sin(t * .03 + k); c.fillStyle = '#6ff0c0'; c.fillRect(round(bx + sw * 1.4 - S), round(len - S * 2), S * 2, S * 2); c.globalAlpha = 1; c.fillStyle = '#06100f';
     }
   } else if (DIM === 4) {
     // a pale sun on the horizon that never rises
-    const sx = W * .22 - cx * .004 * S, sy = H * .74, r = H * .14, g = c.createRadialGradient(sx, sy, r * .5, sx, sy, r * 2.4);
+    const sx = W * .22 - rel * .004 * S, sy = H * .6, r = H * .13, g = c.createRadialGradient(sx, sy, r * .5, sx, sy, r * 2.4);
     g.addColorStop(0, 'rgba(255,240,210,.3)'); g.addColorStop(1, 'rgba(255,240,210,0)'); c.fillStyle = g; c.fillRect(sx - r * 2.4, sy - r * 2.4, r * 4.8, r * 2.4);
     c.globalAlpha = .55; c.fillStyle = '#fff4dc'; c.beginPath(); c.arc(sx, sy, r, PI, TAU); c.fill(); c.globalAlpha = 1;
   } else if (DIM === 5) {
     // a vast faint clockface; its hand jumps at each great chime
-    const X = W * .5 - cx * .006 * S, Y = H * .42, Rr = H * .4, every = G.dev && G.dev.id === 'stoppedhour' ? 480 : 1800, n = floor(G.time / every);
+    const X = W * .5 - rel * .006 * S, Y = H * .42, Rr = H * .4, every = G.dev && G.dev.id === 'stoppedhour' ? 480 : 1800, n = floor(G.time / every);
     c.globalAlpha = .12; c.strokeStyle = '#ffd35a'; c.lineWidth = S * 1.5; c.beginPath(); c.arc(X, Y, Rr, 0, TAU); c.stroke();
     for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; c.beginPath(); c.moveTo(X + cos(a) * Rr * .88, Y + sin(a) * Rr * .88); c.lineTo(X + cos(a) * Rr * .97, Y + sin(a) * Rr * .97); c.stroke(); }
     const a = -PI / 2 + n * TAU / 12; c.lineWidth = S * 3; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + cos(a) * Rr * .8, Y + sin(a) * Rr * .8); c.stroke(); c.globalAlpha = 1;
   } else if (DIM === 7 && !G.flags.dawnLit) {
     // the broken ring, overhead now and cold, its gap where the Ringstair's ring has one
-    const X = W * .5 - cx * .003 * S, Y = H * 1.3, Rr = H * .9;
+    const X = W * .5 - rel * .003 * S, Y = H * 1.3, Rr = H * .9;
     c.globalAlpha = .55; c.strokeStyle = '#3a3450'; c.lineWidth = H * .05; c.beginPath(); c.arc(X, Y, Rr, PI * 1.05, PI * 1.62); c.stroke(); c.beginPath(); c.arc(X, Y, Rr, PI * 1.72, PI * 1.98); c.stroke();
     c.globalAlpha = .25 + .05 * sin(t * .01); c.strokeStyle = '#ffd35a'; c.lineWidth = max(1, S * .6); c.beginPath(); c.arc(X, Y, Rr - H * .025, PI * 1.05, PI * 1.62); c.stroke(); c.beginPath(); c.arc(X, Y, Rr - H * .025, PI * 1.72, PI * 1.98); c.stroke(); c.globalAlpha = 1;
   }
@@ -406,13 +408,13 @@ function horizonLights(c, cx) {
   const W = VS.W, H = VS.H, S = VS.s, ptx = (G.p.x + 3) / T, mid = cx + VS.vw / 2, t = G.time, fade = clamp((.45 - G.dn) / .1, 0, 1) * (1 - (G.underK || 0) / .3);
   for (let k = 0; k < 5; k++) {
     const key = HZ_K[k]; if (!gateLit(key)) continue; const gx = gateXOf(key), d = abs(gx - ptx); if (d <= 120 || d >= 2600) continue;
-    let a = (.06 + .18 * (1 - d / 2600)) * (.85 + .15 * sin(t * .07 + k)) * fade;
+    let a = min(.9, (.06 + .18 * (1 - d / 2600)) * 4) * (.85 + .15 * sin(t * .07 + k)) * fade;   // (x4 the design's alpha: under the night sky's dark at x1 they did not show)
     if (key === 'gate') a *= embers() / 3;
     if (key === 'clock' && t % 300 < 6) continue;
     if (key === 'storm') { if (!(wxA('rain') > .2 || (G.ev && G.ev.id === 'thunder'))) continue; a = min(1, a * 2); }
     const X = W / 2 + clamp((gx * T - mid) * .035 * S, -W * .46, W * .46), y0 = H * .08, h = H * .56;
-    c.globalAlpha = a; c.drawImage(hzImg(k), round(X - S), round(y0), round(2 * S), round(h));
-    c.globalAlpha = a * .3; c.drawImage(hzImg(k), round(X - 4 * S), round(y0 + h * .3), round(8 * S), round(h * .7));
+    c.globalAlpha = a; c.drawImage(hzImg(k), round(X - S), round(y0), round(2 * S), round(h)); c.globalAlpha = a * .6; c.drawImage(hzImg(k), round(X - S * .5), round(y0 + h * .4), max(1, round(S)), round(h * .6));
+    c.globalAlpha = a * .35; c.drawImage(hzImg(k), round(X - 5 * S), round(y0 + h * .25), round(10 * S), round(h * .75));
     c.fillStyle = HZ_C[k];
     if (key === 'gate') for (let j = 0; j < 4; j++) { c.globalAlpha = a; const yy = y0 + h - ((t * .5 * S + j * 53 * S) % h); c.fillRect(round(X - S * .5 + sin(t * .05 + j) * S), round(yy), max(1, round(S * .7)), max(1, round(S * .7))); }
     else if (key === 'frost') { c.globalAlpha = a * .8; c.fillRect(round(X - 10 * S), round(y0), round(20 * S), round(2 * S)); c.globalAlpha = a * .4; c.fillRect(round(X - 16 * S), round(y0 + 2 * S), round(32 * S), round(S)); }
