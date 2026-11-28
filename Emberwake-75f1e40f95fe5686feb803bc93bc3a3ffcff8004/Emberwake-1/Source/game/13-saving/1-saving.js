@@ -210,7 +210,8 @@ function snapshotWorld() {
     v: 6, endless: 1, gen: 2, legacy: WORLD.legacy || {}, gates: WORLD.gates || null, lairs: [...(G.lairs || [])], bless: G.bless && G.bless.t > 0 ? [G.bless.k, round(G.bless.t)] : 0, blessUsed: blessKeep(), dim: DIM, dims: Object.assign({}, DSTASH), echoes: [...(G.echoes || [])], beasts: G.beasts || {}, mods: [encodeMods(), encodeChips(), encodeIdx(PLACED), encodePairs(WMODS), encodeSeen()].join('|'), inv: inv.slice(0, INV_N).map(s => s ? [s.id, s.n] : 0),
     food: r1(G.food), worn: [...(G.worn || [])], gear: GEAR_SLOTS.map(s => G.gear && G.gear[s] ? G.gear[s].id : ''), off: G.gear && G.gear.off ? G.gear.off.id : '', mast: G.mast || {}, fight: fightSave(), boons: trinkSave(), pairs: [...(G.pairsKnown || [])], quality: G.quality || {}, reqs: G.reqs || [], stn: encodeStn(), wake: G.respawn ? 1 : 0, p: { x: r1(p.x), y: r1(p.y), hp: max(1, round(p.hp)), arm: p.arm || '' }, flags: G.flags, journal: G.journal,
     known: [...G.known], used: [...G.movesUsed], clock: r2(G.clock), days: r2(worldDays()), curios: G.curios || {}, deaths: G.deaths || 0, kills: G.kills || 0,
-    leads: [...G.leads], pin: G.pin || '', found: [...G.found], links: [...G.linksKnown], respawn: G.respawn ? [G.respawn.x, G.respawn.y] : 0
+    leads: [...G.leads], pin: G.pin || '', found: [...G.found], links: [...G.linksKnown], respawn: G.respawn ? [G.respawn.x, G.respawn.y] : 0,
+    cairn: cairnSave()
   });
 }
 function saveWorld(quiet) {
@@ -344,10 +345,11 @@ function startWorld(data) {
       const ids = (a, ok) => new Set((Array.isArray(a) ? a : []).filter(x => typeof x === 'string' && ok(x)));
       G.leads = ids(data.leads, x => !!LEADS[x]); G.found = ids(data.found, () => true); G.linksKnown = ids(data.links, x => !!LINKS[x]); G.pin = LEADS[data.pin] ? data.pin : null;
       if (Array.isArray(data.respawn) && !regrow) G.respawn = { x: clamp(data.respawn[0] | 0, 1, WW - 2), y: clamp(data.respawn[1] | 0, 1, WH - 2) };
+      G.cairn = regrow || old ? null : cairnLoad(data.cairn); if (G.cairn && G.cairn.dim === (DIM | 0)) G.deathAt = { x: G.cairn.x, y: G.cairn.y - 8 };   // (the ash you left, and the red X on the map)
       if (G.flags.metWick && !G.leads.size) for (const id of ['warden', 'vesper', 'keeper', 'juno', 'bram']) G.leads.add(id);
       if (old) { G.found = new Set(); G.oldNote = true; for (const k of ['gotHook', 'gotBlade', 'gotFlask', 'bramGift', 'pellTrades']) delete G.flags[k]; G.food = 100; }
     } else {
-      G.worn = new Set(); G.gear = { head: null, body: null, legs: null, feet: null }; GEAR_C = null; G.mast = {}; fightLoad(null, []); trinkLoad(null); G.pairsKnown = new Set(); INV_N = packCap(); inv = new Array(PACK_MAX).fill(null);
+      G.cairn = null; G.worn = new Set(); G.gear = { head: null, body: null, legs: null, feet: null }; GEAR_C = null; G.mast = {}; fightLoad(null, []); trinkLoad(null); G.pairsKnown = new Set(); INV_N = packCap(); inv = new Array(PACK_MAX).fill(null);
       if (WORLD.mode === 1) { FORGE_KIT.forEach((id, i) => { if (i < INV_N && IT[id]) inv[i] = { id, n: IT[id].stack }; }); G.flags.dbl = G.flags.e2 = true; }
     }
     // make the land around the fire, and around wherever you were standing

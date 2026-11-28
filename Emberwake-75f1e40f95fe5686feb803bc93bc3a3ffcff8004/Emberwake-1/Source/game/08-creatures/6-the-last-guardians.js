@@ -48,10 +48,15 @@ function realmOfferings() {
 }
 // ---------------- every guardian is harder ----------------
 const BOSS_HP = 1.3;
+// (the dark: every guardian rages now, the Warden and the Keeper too, from DIFF().rage; the extra tick never runs while it
+//  is showing what comes next, and the Warden and the Keeper only ever wait faster)
 function bossRage(b, p, dx, dy, dist) {
-  if (b.state === 'dying' || b.state === 'intro' || b.dead) return;
-  if (!b.rage && b.hp < b.maxhp * .3) { b.rage = true; sfx('roar', 0); addShake(6); G.flash = .45; G.flashCol = '255,80,60'; G.banner = { text: (b.name || 'IT') + ' RAGES', sub: 'everything it does comes faster now', t: 0 }; }
-  if (b.rage && G.time % 3 === 0) { b.t++; MOBX[b.type].ai(b, p, dx, dy, dist); }
+  if (b.state === 'dying' || b.state === 'intro' || b.dead || G.raging) return; const old = b.type === 'boss' || b.type === 'keeper';
+  if (old && !b.bt) return;
+  if (!b.rage && b.hp < b.maxhp * (b.bt ? rageAt() : .3)) { b.rage = true; sfx('roar', 0); addShake(6); G.flash = .45; G.flashCol = '255,80,60'; if (!old) G.banner = { text: (b.name || 'IT') + ' RAGES', sub: 'everything it does comes faster now', t: 0 }; }
+  if (!b.rage || G.time % 3 !== 0 || (b.bt && tellish(b.state))) return;
+  if (old) { if (b.state !== 'idle') return; G.raging = 1; try { if (b.type === 'boss') tickBoss(b); else tickKeeper(b); } finally { G.raging = 0; } return; }
+  b.t++; MOBX[b.type].ai(b, p, dx, dy, dist);
 }
 // ---------------- the altars and the hearth ----------------
 const REALM_SPAWN = {
@@ -93,7 +98,7 @@ mob('winterstag', { w: 30, h: 28, hp: 3400, dmg: 32, contact: false, noKb: true,
     case 'leapPrep': b.vx *= .7; if (b.t > 18) { b.state = 'leap'; b.t = 0; b.vy = -7; b.vx = clamp(dx / 32, -4, 4); b.hitP = false; } break;
     case 'leap': if (b.onGround && b.t > 6) { b.state = 'stomp'; b.t = 0; addShake(9); sfx('boom', 0); for (const s of [-1, 1]) spawnProj({ type: 'shock', x: b.x + b.w / 2 + s * 14, y: b.y + b.h - 4, vx: s * 3, vy: 0, r: 5, dmg: 20, life: 80 }); if (abs(dx) < 34 && dy > -30) hitP(b, b.dmg, { kx: (sign(dx) || 1) * 4, ky: -4 }); } break;
   }
-  if (bossPhase(b, 'The Stag bells. Its wolves answer.')) for (const s of [-1, 1]) { const e = mkEnemy('frostwolf', cx + s * R * .8, gy - 10); e.minion = b; G.enemies.push(e); }
+  if (bossPhase(b, 'The Stag bells. Its wolves answer.')) for (const s of b.bt ? [-1, 0, 1] : [-1, 1]) { const e = mkEnemy('frostwolf', cx + s * R * .8, gy - 10); e.minion = b; G.enemies.push(e); }
   if (P2 && b.state === 'idle' && b.t === 1 && G.enemies.filter(e => e.minion === b && !e.dead).length < 1 && Math.random() < .25) for (const s of [-1, 1]) { const e = mkEnemy('frostwolf', cx + s * R * .8, gy - 10); e.minion = b; G.enemies.push(e); }
   if (b.state !== 'stunned' && b.state !== 'intro' && b.state !== 'charge' && overlap(b, p) && !(b.hitCd > 0)) { hitP(b, 14, { kx: (sign(dx) || 1) * 3, ky: -2 }); b.hitCd = 40; }
   moveBody(b); if (b.state !== 'charge') b.x = clamp(b.x, cx - R - b.w / 2, cx + R - b.w / 2);
@@ -183,7 +188,7 @@ mob('hollowking', { w: 24, h: 44, hp: 7000, dmg: 34, contact: false, noKb: true,
   if (b.state === 'dying') { b.vx *= .9; b.vy = min(b.vy + .05, 1); b.x += b.vx; b.y += b.vy; if (b.y + b.h > gy) b.y = gy - b.h; hollowDying(b); return; }
   if (bossLeash(b, cx, R + 34 * T, 'The Hollow folds back into the cold. The hearth waits.')) return;
   const hover = (tx, ty, sp = .03) => { b.vx = approach(b.vx, clamp((tx - b.x - b.w / 2) * sp, -2.2, 2.2), .1); b.vy = approach(b.vy, clamp((ty - b.y - b.h / 2) * sp, -2.2, 2.2), .1); };
-  b.dir = sign(dx) || b.dir; if (P !== b.P) { if (b.P) { G.flash = .7; G.flashCol = '20,10,30'; sfx('roar', 0); addShake(8); G.banner = { text: P === 2 ? 'THE DARK' : 'THE LAST COLD', sub: P === 2 ? 'it puts out the light around you' : 'stand by the hearth: it remembers being warm', t: 0 }; if (P === 2) for (const s of [-1, 1]) { const e = mkEnemy('shade', cx + s * R * .6, gy - 30); e.minion = b; G.enemies.push(e); } } b.P = P; }
+  b.dir = sign(dx) || b.dir; if (P !== b.P) { if (b.P) { G.flash = .7; G.flashCol = '20,10,30'; sfx('roar', 0); addShake(8); G.banner = { text: P === 2 ? 'THE DARK' : 'THE LAST COLD', sub: P === 2 ? 'it puts out the light around you' : 'stand by the hearth: it remembers being warm', t: 0 }; if (P === 2 || (b.bt && P === 3)) for (const s of [-1, 1]) { const e = mkEnemy('shade', cx + s * R * .6, gy - 30); e.minion = b; G.enemies.push(e); } } b.P = P; }
   // the hearth fights back at the end: blows struck beside it land harder
   b.vuln = P === 3 && abs(p.x + 3 - cx) < 46 ? 1.3 : 1;
   const tendril = x => { const e = mkEnemy('rmtendril', x - 3, gy); e.root = b; e.t = 0; e.gy = gy; e.up = 0; e.noHit = true; e.px = e.x; e.py = e.y; G.enemies.push(e); };

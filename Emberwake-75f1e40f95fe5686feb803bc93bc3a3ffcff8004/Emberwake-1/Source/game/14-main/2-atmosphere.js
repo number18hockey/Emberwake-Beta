@@ -48,12 +48,13 @@ function airTarget() {
   add([110, 140, 195, .11], (wxA('rain') + wxA('hail') * .8) * up); add([205, 225, 255, .08], wxA('snow') * up);
   add([70, 95, 200, .1], dk * up * (wt('twomoons') ? 1.3 : 1)); add(wt('embersky') ? [255, 80, 40, .15] : [255, 150, 90, .07], edge * up);
   add([95, 120, 210, .07], (G.underK || 0) * (1 - (G.deepK || 0))); add([255, 90, 60, .09], G.deepK || 0);
-  return a > 0 ? [r / a, g / a, b / a, min(.26, a)] : [255, 255, 255, 0];
+  const fk = WORLD.arena ? 0 : G.fk || 0; if (fk > 0) add([105, 115, 150, .12], fk * (.4 + .6 * dk) * up);   // far out, the air goes cold and grey
+  return a > 0 ? [r / a, g / a, b / a, min(.26 + .06 * fk, a)] : [255, 255, 255, 0];
 }
 // how thick the morning mist is (0 to 1)
 function mistTarget() {
   if (DIM || WORLD.arena || G.state === 'title') return 0; const c = G.clock, dawn = c > .93 ? (c - .93) / .07 : c < .2 ? 1 - c / .2 : 0, up = 1 - (G.underK || 0);
-  return clamp(dawn * ((wt('mist') ? .85 : 0) + (G.biome === 'fen' ? .5 : G.biome === 'willowmere' ? .35 : 0) + (seasonOn() && SEASON().k === 'kindling' ? .2 : 0)), 0, 1) * up;
+  return clamp(dawn * ((wt('mist') ? .85 : 0) + (G.biome === 'fen' ? .5 : G.biome === 'willowmere' ? .35 : 0) + (seasonOn() && SEASON().k === 'kindling' ? .2 : 0)) + clamp(((G.dz || 0) - 1.5) / 1.5, 0, 1) * .6 * (1 - G.dn), 0, 1) * up;
 }
 function atmoTick() {
   const A = ATM, t = airTarget(), k = A.t < 0 || G.time - A.t > 30 || G.time < A.t ? 1 : .025; A.t = G.time;
@@ -73,7 +74,7 @@ function gradePass(c, W, H, cx, cy) {
 }
 
 // ---------------- the sky of this world ----------------
-let SKYKEY = '', SKYSTARS = [], SKYCON = [], MOON2 = null; const SHOOT = [];
+let SKYKEY = '', SKYSTARS = [], SKYCON = [], MOON2 = null, RMOON = null; const SHOOT = [];
 const STARCOL = ['#ffffff', '#ffffff', '#c9fff6', '#fff1a8', '#ffc2a0', '#b4c8ff'];
 function skyBuild() {
   const key = SEED + ':' + (wt('starlit') ? 1 : 0); if (key === SKYKEY) return; SKYKEY = key;
@@ -96,7 +97,7 @@ function skyTone(top, bot, dn) {
   const r = wxA('rain') + wxA('hail') * .8, s = wxA('snow'); if (r > 0) { mixIn(top, [58, 66, 88], .62 * r); mixIn(bot, [112, 120, 142], .6 * r); } if (s > 0) { mixIn(top, [140, 150, 172], .45 * s); mixIn(bot, [214, 220, 232], .45 * s); }
 }
 function skyStars(c, W, H, S, dn, cx) {
-  skyBuild(); const a = (.7 - dn) / .7, px = max(1, S - 1), off = cx * .006 * S;
+  skyBuild(); const a = (.7 - dn) / .7 * (1 - .6 * (G.state === 'play' ? G.fk || 0 : 0)), px = max(1, S - 1), off = cx * .006 * S;   // (fewer stars far out)
   if (dn < .3) { c.strokeStyle = '#c9d6ff'; c.lineWidth = 1; c.globalAlpha = (.3 - dn) / .3 * .16; for (const pts of SKYCON) { c.beginPath(); pts.forEach((p, i) => { const x = ((p[0] * W - off) % W + W) % W, y = p[1] * H; if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke(); } }
   for (const s of SKYSTARS) {
     const x = floor(((s[0] * W - off) % W + W) % W), y = floor(s[1] * H), tw = .45 + .55 * sin(G.time * (s[5] ? .05 : .03) + s[2]); c.globalAlpha = a * tw; c.fillStyle = STARCOL[s[4]]; c.fillRect(x, y, s[3] * px, s[3] * px);
@@ -108,6 +109,10 @@ function skyStars(c, W, H, S, dn, cx) {
 }
 // rays from a low sun; a second, smaller moon where the world has one
 function skyExtras(c, W, H, S, dn, t) {
+  if (t >= .62 && G.dz >= 3 && G.state === 'play' && !WORLD.arena && SHARDMOON) {   // far out the moon is red
+    if (!RMOON) { const [m, x] = mk(SHARDMOON.width, SHARDMOON.height); x.drawImage(SHARDMOON, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(192,96,80,.85)'; x.fillRect(0, 0, m.width, m.height); RMOON = m; }
+    const u = (t - .62) / .38, mx = W * (.1 + .8 * u), my = H * .66 - sin(u * PI) * H * .5, sc = S * 1.2; c.globalAlpha = .9; c.drawImage(RMOON, round(mx - RMOON.width * sc / 2), round(my), round(RMOON.width * sc), round(RMOON.height * sc)); c.globalAlpha = 1;
+  }
   if (!FX()) return;
   if (t < .62) { const u = t / .62, low = max(0, 1 - sin(u * PI) * 2.2); if (low > .02) { const rx = W * (.08 + .84 * u), ry = H * .7 - sin(u * PI) * H * .52; c.globalCompositeOperation = 'lighter'; c.fillStyle = wt('embersky') ? '#ff6a3a' : '#ffb26a'; for (let k = 0; k < 9; k++) { const an = k * TAU / 9 + G.time * .0012, wd = .05 + .03 * sin(k * 2.7), L = W * (.34 + .16 * sin(k * 1.9 + G.time * .004)); c.globalAlpha = low * .055; c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx + cos(an - wd) * L, ry + sin(an - wd) * L); c.lineTo(rx + cos(an + wd) * L, ry + sin(an + wd) * L); c.fill(); } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } }
   else if (wt('twomoons') && MOON2) { const u = ((t - .62) / .38 + .27) % 1, mx = W * (.1 + .8 * u), my = H * .58 - sin(u * PI) * H * .4, sc = S * .75; c.globalAlpha = .85; c.drawImage(MOON2, round(mx - MOON2.width * sc / 2), round(my), round(MOON2.width * sc), round(MOON2.height * sc)); c.globalAlpha = 1; }
@@ -121,6 +126,7 @@ function wakeTick() {
   if (ATM.wake > .35 && G.time % (p.tempo >= 3 ? 2 : 4) === 0) P(p.x + 3 - p.face * 2 + frand(-1, 1), p.y + 9 + frand(-3, 3), -p.vx * .12 + frand(-.15, .15), frand(-.35, -.05), 20 + (p.tempo | 0) * 4, fpick(p.tempo >= 5 ? ['#ffffff', '#fff1a8'] : p.tempo >= 3 ? ['#ffd35a', '#fff1a8'] : ['#ff9a3d', '#ffd35a']), { g: -.004, fr: .96, glow: 1 });
 }
 function drawWake(f) {
+  drawCairnEmber(f);
   const Wk = G.wake, k = ATM.wake; if (!Wk || k < .04 || Wk.length < 6) return; const p = G.p, n = Wk.length / 2, col = p && p.tempo >= 5 ? '#fff1a8' : p && p.tempo >= 3 ? '#ffd35a' : '#ff9a3d';
   f.fillStyle = col;
   for (let i = 1; i < n; i++) { const x0 = Wk[i * 2 - 2], y0 = Wk[i * 2 - 1], x1 = Wk[i * 2], y1 = Wk[i * 2 + 1], d = hypot(x1 - x0, y1 - y0), m = max(1, ceil(d / 1.5)), u = i / n; if (d > 30) continue; f.globalAlpha = k * u * u * .6; for (let j = 0; j < m; j++) f.fillRect(round(lerp(x0, x1, j / m)) - (u > .6 ? 1 : 0), round(lerp(y0, y1, j / m)), u > .6 ? 2 : 1, u > .8 ? 2 : 1); }

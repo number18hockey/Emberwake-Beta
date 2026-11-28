@@ -51,6 +51,7 @@ function perfectDodge(f) {
 }
 // (in the Wilds a beast is sometimes run against someone other than you: what it does to them is kept, and applied once you are yourself again)
 function hurtFighter(f, dmg, fromX, o = {}) {
+  if (HURT_K !== 1 && !o.env && (f === G.p || f.coop)) dmg *= HURT_K;   // (the dark: how hard the creature whose turn it is hits)
   if (G.proxy && f === G.p) { G.proxyHits.push([f, dmg, fromX, o]); return !(f.dead || f.iDodge > 0 || f.inv > 0); }
   if (f.remote && f.coop) return netHurtPeer(f, dmg, fromX, o || {}); if (f.ghostH) return netHitHollow(f, dmg, fromX, o || {});
   if (f.dead || G.state !== 'play' || f.remote) return false;
@@ -89,6 +90,7 @@ function hurtFighter(f, dmg, fromX, o = {}) {
     G.combo.n = 0; G.combo.pts = 0; G.combo.t = 0; addShake(4.5); G.hitstop = max(G.hitstop, 5); sfx('hurt', 0); G.flash = .24; G.flashCol = '226,72,59';
     if (dmg > 0) numPop(f.x + 3, f.y - 4, dmg, '#ff6b6b'); if (warded) numPop(f.x + 3, f.y - 12, warded, '#8fd0ff'); burst(f.x + 3, f.y + 10, 8, ['#e2483b', '#ff9a8a'], 1.8, 22);
   } else hitFx(o.hx === undefined ? f.x + 3 : o.hx, o.hy === undefined ? f.y + 10 : o.hy, f.y, dmg, o, o.kx || 0, o.by === G.p);
+  if (HURT_E && HURT_E.burnA && f === G.p && !o.env && !o.dot && f.hp > 0) applyStatus(f, 'burn', HURT_E, { d: 90 });   // (a named elder whose blows burn)
   if (f.hp <= 0) { if (f.yieldAt) { f.hp = 1; f.yieldAt(f); } else if (!trCheatDeath(f)) killFighter(f, o.by); }
   return true;
 }
@@ -98,7 +100,7 @@ function killFighter(f, by) {
   f.hp = 0; f.dead = true; f.deadT = 0; f.atk = null; f.state = 'normal'; f.deaths++;
   burst(f.x + 3, f.y + 10, 40, f.skin === 4 ? FROST : SPARK, 3, 60, { glow: 1, g: .02 }); if (f === G.p) sfx('die', 0); else fsx(f, 'kill', 0);
   if (f.isClone) { f.gone = true; return; }
-  if (WORLD.arena) arenaDeath(f, by); else if (f === G.p) { G.deaths = (G.deaths || 0) + 1; G.dirty = true; }
+  if (WORLD.arena) arenaDeath(f, by); else if (f === G.p) { G.deaths = (G.deaths || 0) + 1; G.dirty = true; cairnDrop(f); G.seal = null; }
   else if (f.hollow && !f.remote) hollowDrops(f);
 }
 
@@ -120,7 +122,7 @@ function tickFighter(f, I) {
   if (f.stamDelay > 0) f.stamDelay--; else f.stam = min(f.maxstam, f.stam + .6 * (f.isPlayer && (!WORLD.arena || wildOn()) ? (f.tonic > 0 ? 1.8 : 1) * (WORLD.mode !== 1 && G.food <= 0 ? .5 : 1) * gearMul('st') : 1) * wxBreath(f));
   f.regenT++;
   if (WORLD.arena && !WORLD.royale) { if (f.regenT > 240 && f.hp < f.maxhp && G.time % 4 === 0) f.hp++; }
-  else if (f.isPlayer && f.regenT > 420 / DIFF().regen && G.time % max(1, round((WORLD.mode === 1 || G.food > 70 ? 40 : G.food > 30 ? 80 : 1e9) / DIFF().regen / blessRegen())) === 0 && f.hp < f.maxhp) f.hp++;
+  else if (f.isPlayer && f.regenT > 420 / DIFF().regen && G.time % max(1, round((WORLD.mode === 1 || G.food > 70 ? 40 : G.food > 30 ? 80 : 1e9) / DIFF().regen / blessRegen() / (f === G.p && G.fireReg ? 1.5 : 1))) === 0 && f.hp < f.maxhp) f.hp++;
   const W = heldOf(f), isW = W && W.type === 'weapon', free = f.hurtT <= 0;
   // every press is weighed against the beat: holding the button down does nothing, and hammering it is a mistake.
   // A press while you reel shakes the blow off sooner, and is kept so that a blow starts as you recover
@@ -178,7 +180,7 @@ function tickFighter(f, I) {
   grav = travelTick(f, I, grav);
   f.vy = min(f.vy + grav, 6.4);
   f.sHold = I.down ? f.sHold + 1 : 0; f.dropThru = f.sHold > 7 && f.state === 'normal';
-  const wasG = f.onGround, vyb = f.vy; moveBody(f); placeHazards(f);
+  const wasG = f.onGround, vyb = f.vy; moveBody(f); if (G.seal) sealClamp(f); placeHazards(f);
   if (!wasG && f.onGround) { f.landT = 7; f.noCut = false; if (vyb > 3) { dust(f.x + 3, f.y + f.h, 3 + (vyb | 0)); fsx(f, 'land'); } }
   if (f.onGround && abs(f.vx) > .3) { const o = f.runPh; f.runPh += abs(f.vx) * .21; if (floor(o / PI) !== floor(f.runPh / PI)) { if (f === G.p) sfx('step', 120); if (abs(f.vx) > 1.2) P(f.x + 3, f.y + f.h - 1, -f.vx * .3, -.4, 12, '#b9bdd0', { g: .02 }); } }
   if (f.state === 'normal' && f.toolT <= 0) { if (I.md) f.face = I.md; else if (I.faceAim) f.face = sign(I.wx - (f.x + 3)) || f.face; }
@@ -243,7 +245,7 @@ function respawnPlayer() {
   G.deathAt = { x: p.x + 3, y: p.y + 10 };
   const rs = G.respawn || (SPOTS.camp ? { x: SPOTS.camp.x - 2, y: SPOTS.camp.y } : { x: SPAWN_X + 2, y: DIM ? VIL_Y : heights[SPAWN_X] }); streamTo(rs.x * T, true); reviveFighter(p, rs.x * T + 1, (rs.y - 3) * T); if (G.link) G.link = null;
   G.cam.x = G.cam.px = p.x - VS.vw / 2; G.cam.y = G.cam.py = p.y - VS.vh / 2;
-  if (G.boss) despawnBoss(); if (G.duel) endDuel(false); G.enemies.length = 0; G.projs.length = 0;
+  if (G.boss) despawnBoss(); if (G.duel) endDuel(false); G.enemies.length = 0; G.projs.length = 0; G.seal = null; G.amb = null;
   say('The ember gutters... and catches again. Ash does not stay down.');
 }
 function useHeal(id) {

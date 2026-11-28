@@ -96,6 +96,7 @@ function tickDrops() {
 // ghost = a copy of someone else's shot, shown on this screen only: their own browser decides what it hits.
 function spawnProj(o) {
   const pr = Object.assign({ x: 0, y: 0, vx: 0, vy: 0, r: 3, dmg: 5, owner: null, life: 120, type: 'bolt', g: 0, hits: new Set(), t: 0, kb: [2, -1], boom: 0 }, o); pr.px = pr.x; pr.py = pr.y;
+  if (HURT_K !== 1 && !pr.owner) pr.dmg = max(1, round(pr.dmg * HURT_K));   // (the dark: a creature's shot hits as hard as it does)
   if (COOP.ghostFx) pr.ghost = true;
   G.projs.push(pr); if (pr.owner && (pr.owner === G.p || (pr.owner.brBot && !pr.owner.remote)) && !pr.ghost) netShot(pr); netShotOut(pr); return pr;
 }

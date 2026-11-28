@@ -228,8 +228,8 @@ const BOSSES = {
   matriarch: { flag: 'matriarchDead', down: 'THE MATRIARCH SHATTERS', sub: 'the broken sky goes quiet', loot: [['prism_heart', 1, 1], ['prism_ore', 14, 20], ['prism_bar', 2, 4], ['starshard', 3, 5], ['void_silk', 2, 3]], cols: ['#ffffff', '#e0c8ff', '#9ad0ff', '#a58ae0'], flash: '240,230,255', journal: 'matriarch', leads: [] },
   shepherd: { flag: 'shepherdDead', down: 'THE SHEPHERD LIES DOWN', sub: 'the Ember Moon has no one to walk it now', loot: [['moon_wax', 3, 5], ['hollow_ash', 2, 4]], first: [['shepherd_bell', 1, 1]], cols: ['#ff3b2a', '#e8d8d0', '#8a6a6a'], flash: '255,120,110', journal: 'shepherd', leads: [] }
 };
-function bossSpawn(type, x, y) { const b = mkEnemy(type, x, y); Object.assign(b, { state: 'intro', t: 0, phase: 1, atkN: 0, leash: 0, dir: 1 }); b.hp = b.maxhp = round(b.maxhp * BOSS_HP); b.px = b.x; b.py = b.y; G.boss = b; G.enemies.push(b); sfx('roar', 0); addShake(6); G.biomeT = 0; return b; }
-function bossGone(b) { b.dead = true; for (const e of G.enemies) if (e.root === b || e.minion === b) e.dead = true; if (G.boss === b) G.boss = null; G.projs = G.projs.filter(q => q.owner); }
+function bossSpawn(type, x, y) { const b = mkEnemy(type, x, y); Object.assign(b, { state: 'intro', t: 0, phase: 1, atkN: 0, leash: 0, dir: 1 }); b.hp = b.maxhp = round(b.maxhp * BOSS_HP); b.px = b.x; b.py = b.y; G.boss = b; G.enemies.push(b); sfx('roar', 0); addShake(6); G.biomeT = 0; bossTune(b); return b; }
+function bossGone(b) { b.dead = true; if (G.boss === b) G.seal = null; for (const e of G.enemies) if (e.root === b || e.minion === b) e.dead = true; if (G.boss === b) G.boss = null; G.projs = G.projs.filter(q => q.owner); }
 function bossLeash(b, cx, r, msg) { const p = G.p; if (p.dead || abs(p.x + 3 - cx) > r) { if (++b.leash > 240 && b.state !== 'dying') { bossGone(b); say(msg); return true; } } else b.leash = 0; return false; }
 function bossPhase(b, msg) { if (b.phase === 1 && b.hp < b.maxhp * .5 && b.state !== 'dying') { b.phase = 2; G.flash = .5; G.flashCol = '255,255,255'; addShake(8); sfx('roar', 0); if (msg) say(msg); return true; } return false; }
 function bossDying(b) { const I = BOSSES[b.type] || BOSSES.shepherd; b.invuln = true; if (b.t % 5 === 0) { burst(b.x + frand(b.w), b.y + frand(b.h), 8, I.cols, 2.2, 30, { glow: 1 }); addShake(2); sfx('hit2', 60); } if (b.t > 110) bossDown(b); }
@@ -239,7 +239,7 @@ function bossDown(b) {
   bossGone(b); burst(cx, cy, 70, I.cols, 3.6, 64, { glow: 1 }); addShake(10); G.flash = .9; G.flashCol = I.flash; sfx('boom', 0); sfx('quest', 0);
   for (const [id, a, c] of I.loot.concat(first && I.first ? I.first : [])) spawnDrop(id, randi(a, c), cx + frand(-10, 10), cy - 4);
   fragDrop(FRAG_OF[b.type], first, cx, cy);
-  F[I.flag] = true; G.dirty = true; G.kills = (G.kills || 0) + 1; beastKill(b.type);
+  F[I.flag] = true; G.dirty = true; G.kills = (G.kills || 0) + 1; beastKill(b.type); bossWon(b.type);
   G.banner = { text: I.down, sub: first ? I.sub : 'it will wake again, given time', t: 0 };
   if (first) { unlock(I.journal); for (const id of I.leads) learn(id, true); if (b.type === 'slagtyrant') guardianFirst(); setTimeout(() => say('Some of its strength stays with you. You can take more punishment now.'), 10); }
 }
@@ -258,7 +258,13 @@ mob('slagtyrant', { w: 26, h: 36, hp: 2600, dmg: 30, contact: false, noKb: true,
   switch (b.state) {
     case 'intro': b.invuln = true; b.vx = 0; if (b.t % 8 === 0) { addShake(3); dust(b.x + b.w / 2, b.y + b.h, 6, '#4a2a26', 1.4); } if (b.t > 150) { b.invuln = false; toIdle(b); } break;
     case 'idle': b.vx = approach(b.vx, b.dir * (P2 ? .8 : .55), .05); b.ph += abs(b.vx) * .2;
-      if (b.t > (P2 ? 40 : 70)) { const r = Math.random(); b.t = 0; b.state = dist < 70 && r < .5 ? 'slamPrep' : r < .35 ? 'spitPrep' : r < .7 ? 'chargePrep' : P2 && r < .92 ? 'rainPrep' : 'slamPrep'; sfx('tele'); } break;
+      if (b.t > (P2 ? 40 : 70)) { const r = Math.random(); b.t = 0; b.state = dist < 70 && r < .5 ? 'slamPrep' : r < .35 ? 'spitPrep' : r < .7 ? 'chargePrep' : P2 && r < .92 ? 'rainPrep' : 'slamPrep'; if (b.bt && P2 && Math.random() < .25) b.state = 'breathPrep'; sfx('tele'); } break;
+    // FURNACE BREATH: the mouth glows (the tell), then a cone of fire that turns after you, slowly
+    case 'breathPrep': b.vx *= .8; if (b.t % 3 === 0) P(b.x + b.w / 2 + b.dir * 5, b.y + b.h - 40, b.dir * frand(.2, .6), frand(-.4, 0), 14, fpick(SPARK), { glow: 1, g: -.01 }); if (b.t > max(30, TELLF())) { b.state = 'breath'; b.t = 0; const mx = b.x + b.w / 2 + b.dir * 6, my = b.y + b.h - 39; b.aim = atan2(p.y + 10 - my, p.x + 3 - mx); sfx('fire', 0); } break;
+    case 'breath': { b.vx = 0; const mx = b.x + b.w / 2 + b.dir * 6, my = b.y + b.h - 39, want = atan2(p.y + 10 - my, p.x + 3 - mx); let da = want - b.aim; da = ((da + PI) % TAU + TAU) % TAU - PI; b.aim += clamp(da, -.03, .03);
+      for (let k = 0; k < 3; k++) { const a = b.aim + frand(-.3, .3), v = frand(2.4, 3.6); P(mx, my, cos(a) * v, sin(a) * v, 30 + frand(8) | 0, fpick(['#ff8a3d', '#ffd35a', '#ff5a2a', '#fff1a8']), { glow: 1, g: -.02, fr: .97 }); }
+      if (!p.dead && !(b.brCd > 0)) { const px = p.x + 3 - mx, py = p.y + 10 - my, d = hypot(px, py); let a = atan2(py, px) - b.aim; a = ((a + PI) % TAU + TAU) % TAU - PI; if (d < 120 && abs(a) < .31) { if (hitP(b, 12, { kx: cos(b.aim) * 2.4, ky: -1.4, fire: 1 })) applyStatus(p, 'burn', b, { d: 90 }); b.brCd = 20; } }
+      if (b.brCd > 0) b.brCd--; if (b.t > 90) toIdle(b); break; }
     case 'slamPrep': b.vx *= .8; if (b.t > (P2 ? 28 : 40)) { b.state = 'slam'; b.t = 0; addShake(8); sfx('boom', 0); for (const s of [-1, 1]) spawnProj({ type: 'shock', x: b.x + b.w / 2 + s * 14, y: b.y + b.h - 4, vx: s * (P2 ? 3.4 : 2.8), vy: 0, r: 5, dmg: 20, life: 90 }); if (abs(dx) < 36 && dy > -44) hitP(b, b.dmg, { kx: (sign(dx) || 1) * 4, ky: -3.5, fire: 1 }); dust(b.x + b.w / 2, b.y + b.h, 16, '#5a3634', 2); } break;
     case 'slam': b.vx = 0; if (b.t > 36) toIdle(b); break;
     case 'spitPrep': b.vx *= .8; if (b.t > 26) { b.state = 'spit'; b.t = 0; b.n = 0; } break;
@@ -270,7 +276,8 @@ mob('slagtyrant', { w: 26, h: 36, hp: 2600, dmg: 30, contact: false, noKb: true,
     case 'rainPrep': b.vx = 0; if (b.t === 1) { sfx('roar', 0); addShake(5); } if (b.t > 30) { b.state = 'rain'; b.t = 0; } break;
     case 'rain': b.vx = 0; if (b.t % 12 === 0 && b.t < 96) { const x = clamp(p.x + 3 + frand(-60, 60), cx - R, cx + R); G.trails.push({ kind: 'warn', x, y: gy, life: 40, max: 40 }); G.dhaz.push({ kind: 'rock', x, y: gy - 170, vx: 0, vy: 0, delay: 34 }); } if (b.t > 110) toIdle(b); break;
   }
-  bossPhase(b, 'The Tyrant cracks open. Its heat pours out.');
+  if (bossPhase(b, 'The Tyrant cracks open. Its heat pours out.') && b.bt) for (let k = -1; k <= 1; k++) bossAdd(b, 'slagling', cx + k * R * .8, gy - 8);
+  if (b.bt && b.rage && !b.rAdd) { b.rAdd = 1; for (const s of [-1, 1]) bossAdd(b, 'slagling', cx + s * R * .8, gy - 8); }
   if (b.state !== 'stagger' && b.state !== 'intro' && b.state !== 'charge' && overlap(b, p) && !(b.hitCd > 0)) { if (hitP(b, 14, { kx: (sign(dx) || 1) * 3, ky: -2, fire: 1 })) applyStatus(p, 'burn', b, { d: 90 }); b.hitCd = 40; }
   moveBody(b); if (b.state !== 'charge') b.x = clamp(b.x, cx - R - b.w / 2, cx + R - b.w / 2);
 }, (b, x, y, o) => drawEnt(96, 48, 92, c => {
@@ -284,6 +291,7 @@ mob('slagtyrant', { w: 26, h: 36, hp: 2600, dmg: 30, contact: false, noKb: true,
   rc(c, '#2e1c1e', -8, -45, 16, 10); rc(c, '#4a2c2c', -7, -44, 14, 3); rc(c, glow, 2, -40, 5, 2); rc(c, '#241416', -10, -47, 3, 4); rc(c, '#241416', 7, -47, 3, 4);
   const ay = -32 - lift * 16; rc(c, '#3a2426', -22, ay, 7, 18); rc(c, '#3a2426', 15, ay, 7, 18); rc(c, '#241416', -23, ay + 16, 9, 8); rc(c, '#241416', 14, ay + 16, 9, 8); rc(c, hot, -21, ay + 6, 2, 5); rc(c, hot, 18, ay + 8, 2, 4);
   if (st === 'spit' || st === 'spitPrep') { c.globalAlpha = .8; rc(c, '#ffd35a', 5, -39, 4, 3); c.globalAlpha = 1; }
+  if (st === 'breathPrep' || st === 'breath') { const u = st === 'breath' ? 1 : min(1, b.t / 24); c.globalAlpha = .5 + .5 * u; rc(c, u > .6 ? '#fff1a8' : '#ffd35a', 2, -41, 7, 2 + round(u * 3)); rc(c, '#ffffff', 5, -40, 2, 1); c.globalAlpha = 1; }
 }, x + b.w / 2, y + b.h, { flash: o.flash || ((st => st === 'slamPrep' || st === 'chargePrep')(b.state) && (b.t >> 2) & 1), unlit: 1 }));
 // ---- the Rootmother: rooted in place. Tendrils burst up under you; strike them, or wait for her to bloom ----
 mob('rmtendril', { w: 6, h: 34, hp: 1, dmg: 22, contact: false, noKb: true, kbRes: 1, name: 'Root Tendril' }, () => { }, (e, x, y, o) => {
@@ -293,24 +301,28 @@ mob('rmtendril', { w: 6, h: 34, hp: 1, dmg: 22, contact: false, noKb: true, kbRe
 mob('rootmother', { w: 34, h: 40, hp: 3000, dmg: 26, contact: false, noKb: true, boss: true, kbRes: 1, armor: .5, name: 'THE ROOTMOTHER', glow: [.2, .75, .6] }, (b, p, dx, dy, dist) => {
   const cx = DARENA_X * T + 4, gy = DARENA_Y * T, P2 = b.phase === 2, R = (DIMP[2].arenaR - 2) * T;
   b.x = b.px = cx - b.w / 2; b.y = b.py = gy - b.h; b.vx = b.vy = 0; b.open = approach(b.open || 0, b.state === 'bloom' ? 1 : 0, .05);
+  const RS = b.RS = b.bt ? (SETTINGS.diff === 'hard' ? 24 : SETTINGS.diff === 'normal' ? 30 : 34) : 45;   // how long a tendril shows before it rises
   for (const e of G.enemies) if (e.root === b && !e.dead) {
-    e.t++; const up = e.t < 45 ? 0 : e.t < 55 ? (e.t - 45) / 10 : e.t < 115 ? 1 : max(0, 1 - (e.t - 115) / 12); e.up = up; e.noHit = up < .5; e.y = e.py = e.gy - e.h * up; e.px = e.x;
-    if (e.t === 45) { burst(e.x + 3, e.gy, 12, ['#3a5a3a', '#6a4a3a', '#6ff0c0'], 2, 24); addShake(3); sfx('brk'); }
+    e.t++; const up = e.t < RS ? 0 : e.t < RS + 10 ? (e.t - RS) / 10 : e.t < RS + 70 ? 1 : max(0, 1 - (e.t - RS - 70) / 12); e.up = up; e.noHit = up < .5; e.y = e.py = e.gy - e.h * up; e.px = e.x;
+    if (e.t === RS) { burst(e.x + 3, e.gy, 12, ['#3a5a3a', '#6a4a3a', '#6ff0c0'], 2, 24); addShake(3); sfx('brk'); }
     if (up > .6 && !p.dead && overlap(e, p)) { if (hitP(e, e.dmg, { kx: (sign(p.x - e.x) || 1) * 3, ky: -4.5 })) applyStatus(p, 'poison', b, { d: 140 }); }
-    if (e.t > 127) e.dead = true;
+    if (e.t > RS + 82) e.dead = true;
   }
   if (b.state === 'dying') { bossDying(b); return; }
   if (bossLeash(b, cx, R + 34 * T, 'The Rootmother draws back into the ground.')) return;
-  const tendril = x => { const e = mkEnemy('rmtendril', x - 3, gy); e.root = b; e.t = 0; e.gy = gy; e.up = 0; e.noHit = true; e.px = e.x; e.py = e.y; G.enemies.push(e); };
+  const tendril = (x, t0) => { const e = mkEnemy('rmtendril', x - 3, gy); e.root = b; e.t = t0 || 0; e.gy = gy; e.up = 0; e.noHit = true; e.px = e.x; e.py = e.y; e.vol = b.vol | 0; G.enemies.push(e); };
   switch (b.state) {
     case 'intro': b.invuln = true; if (b.t % 10 === 0) { addShake(3); dust(cx + frand(-30, 30), gy, 4, '#3a5a3a'); } if (b.t > 150) { b.invuln = false; toIdle(b); } break;
-    case 'idle': if (b.t > (P2 ? 40 : 65)) { b.t = 0; b.atkN++; if (b.atkN % 4 === 0) { b.state = 'bloom'; sfx('shrine', 0); } else { const r = Math.random(), kids = G.enemies.filter(e => e.minion === b && !e.dead).length; b.state = r < .45 ? 'tendrils' : r < .75 ? 'spores' : kids < (P2 ? 4 : 2) ? 'brood' : 'tendrils'; } } break;
-    case 'tendrils': if (b.t === 1 || (P2 && b.t === 25)) { const n = P2 ? 3 : 2; for (let k = 0; k < n; k++) tendril(clamp(p.x + 3 + (k ? frand(-56, 56) : p.vx * 24), cx - R, cx + R)); } if (b.t > 60) toIdle(b); break;
+    case 'idle': if (b.t > (P2 ? 40 : 65)) { b.t = 0; b.atkN++; b.vol = (b.vol | 0) + 1; if (b.atkN % (b.bt ? 5 : 4) === 0) { b.state = 'bloom'; sfx('shrine', 0); } else { const r = Math.random(), kids = G.enemies.filter(e => e.minion === b && !e.dead).length; b.state = r < .45 ? 'tendrils' : r < .75 ? 'spores' : kids < (b.bt ? P2 ? 5 : 3 : P2 ? 4 : 2) ? 'brood' : 'tendrils'; if (b.bt && P2 && Math.random() < .3) b.state = 'rootline'; } } break;
+    // ROOT LINE: six tendrils run from her toward you, one after another (each shows on the ground first)
+    case 'rootline': if (b.t === 1) { const d = sign(dx) || 1; for (let k = 0; k < 6; k++) tendril(clamp(cx + d * (26 + k * 12), cx - R, cx + R), -8 * k); sfx('tele'); } if (b.t > 110) toIdle(b); break;
+    case 'recoil': b.vuln = 1.3; if (b.t % 6 === 0) dust(cx + frand(-16, 16), gy, 3, '#3a5a3a'); if (b.t > 70) { b.vuln = 1; toIdle(b); } break;
+    case 'tendrils': if (b.t === 1 || (P2 && b.t === 25)) { const n = b.bt ? P2 ? 4 : 2 : P2 ? 3 : 2; for (let k = 0; k < n; k++) tendril(clamp(p.x + 3 + (k ? frand(-56, 56) : p.vx * 24), cx - R, cx + R)); } if (b.t > 60) toIdle(b); break;
     case 'spores': if (b.t % 12 === 0 && b.t <= (P2 ? 48 : 24)) { for (let k = -2; k <= 2; k++) { const a = -PI / 2 + k * .38 + (sign(dx) || 1) * .5; spawnProj({ type: 'cloud', x: cx, y: b.y + 10, vx: cos(a) * 1.5, vy: sin(a) * 1.5, g: .012, r: 6, dmg: 10, life: 160, poison: true, col: '#6ff0c0' }); } sfx('tele'); } if (b.t > 56) toIdle(b); break;
     case 'brood': if (b.t === 20) for (const s of [-1, 1]) { const e = mkEnemy('sporeling', cx + s * 30, gy - 12); e.minion = b; G.enemies.push(e); burst(cx + s * 30, gy - 6, 10, ['#2fb8a8', '#c8fff0'], 1.4, 20); } if (b.t > 40) toIdle(b); break;
     case 'bloom': b.armor = 1; b.vuln = 1.5; if (b.t % 24 === 0) sporeCloud(cx + frand(-14, 14), b.y + 4, 0); if (b.t > (P2 ? 130 : 160)) { b.armor = .5; b.vuln = 1; toIdle(b); } break;
   }
-  if (b.state !== 'bloom' && b.state !== 'intro' && abs(dx) < 36 && abs(dy) < 44 && (b.lashCd = (b.lashCd || 0) - 1) <= 0) { b.lashT = 22; b.lashCd = 90; sfx('tele'); }
+  if (b.state !== 'bloom' && b.state !== 'intro' && abs(dx) < 36 && abs(dy) < 44 && (b.lashCd = (b.lashCd || 0) - 1) <= 0) { b.lashT = b.bt ? 8 + TELLF() : 22; b.lashCd = b.bt ? 60 : 90; sfx('tele'); }
   if (b.lashT > 0 && --b.lashT === 8 && abs(dx) < 46 && abs(dy) < 46) hitP(b, 20, { kx: (sign(dx) || 1) * 5, ky: -3 });
   bossPhase(b, 'The Rootmother screams through the ground. Everything here grows faster.');
 }, (b, x, y, o) => drawEnt(96, 48, 92, c => {
@@ -349,7 +361,7 @@ mob('matriarch', { w: 20, h: 28, hp: 3400, dmg: 30, contact: false, fly: true, n
     case 'beam': b.vx = b.vy = 0; b.aim += b.sweep; fireBeam(b, b.aim, 280, 4, b.dmg, '#e0c8ff'); if (b.t > (P2 ? 54 : 24)) toIdle(b); break;
     case 'ring': here(); if (b.t === 10 || (P2 && b.t === 34)) { for (let k = 0; k < 14; k++) { const a = k / 14 * TAU + b.t * .1; spawnProj({ type: 'shard', x: b.x + b.w / 2, y: b.y + b.h / 2, vx: cos(a) * 2.2, vy: sin(a) * 2.2, r: 3, dmg: 16, life: 160 }); } sfx('shrine', 0); } if (b.t > 60) toIdle(b); break;
     case 'dive': if (b.t === 1) { b.tx = p.x + 3; b.ty = p.y + 8; sfx('tele'); } if (b.t < 30) { b.vx *= .8; b.vy *= .8; } else if (b.t === 30) { const d = hypot(b.tx - b.x - b.w / 2, b.ty - b.y - b.h / 2) || 1; b.vx = (b.tx - b.x - b.w / 2) / d * 6; b.vy = (b.ty - b.y - b.h / 2) / d * 6; b.hitP = false; } else { if (!b.hitP && overlap(b, p) && !p.dead) { b.hitP = true; hitP(b, b.dmg, { kx: sign(b.vx) * 4, ky: -3 }); } b.vx *= .96; b.vy *= .96; if (b.t > 62) toIdle(b); } break;
-    case 'mirror': if (b.t === 1) { for (let k = 0; k < (P2 ? 3 : 2); k++) { const e = mkEnemy('prismecho', b.x, b.y); e.minion = b; e.life = 260; e.a0 = (k + 1) / 3 * TAU; e.phase = b.phase; G.enemies.push(e); } burst(b.x + 10, b.y + 14, 20, ['#ffffff', '#e0c8ff'], 2.4, 30, { glow: 1 }); sfx('tele', 0); } { const a = b.t * .025; hover(cx + cos(a) * R * .6, gy - 100 + sin(a * 2) * 20); } if (b.t > 200) toIdle(b); break;
+    case 'mirror': if (b.t === 1) { for (let k = 0; k < (P2 || b.bt ? 3 : 2); k++) { const e = mkEnemy('prismecho', b.x, b.y); e.minion = b; e.life = 260; e.a0 = (k + 1) / 3 * TAU; e.phase = b.phase; G.enemies.push(e); } burst(b.x + 10, b.y + 14, 20, ['#ffffff', '#e0c8ff'], 2.4, 30, { glow: 1 }); sfx('tele', 0); } { const a = b.t * .025; hover(cx + cos(a) * R * .6, gy - 100 + sin(a * 2) * 20); } if (b.t > 200) toIdle(b); break;
     case 'stagger': b.vy = min(b.vy + .15, 3); b.vx *= .9; b.vuln = 1.5; if (b.t > 110) { b.vuln = 1; toIdle(b); } break;
   }
   bossPhase(b, 'The Matriarch splits the light into knives.');
@@ -361,6 +373,7 @@ mob('shepherd', { w: 10, h: 28, hp: 1800, dmg: 26, contact: false, noKb: true, b
   if (b.state === 'dying') { grav(b); b.vx *= .8; moveBody(b); bossDying(b); return; }
   if (G.dn > .55 || DIM) { bossGone(b); say('The Shepherd walks back into the morning.'); return; }
   if (dist > 520 && b.state !== 'blink' && b.state !== 'intro') { b.state = 'blink'; b.t = 0; }
+  if (b.bt && bossPhase(b)) for (const s of [-1, 1]) bossAdd(b, 'moonwretch', b.x + s * 60, b.y + b.h - 14);
   switch (b.state) {
     case 'intro': b.invuln = true; grav(b); moveBody(b); b.alpha = min(1, b.t / 90); if (b.t > 120) { b.invuln = false; toIdle(b); } return;
     case 'idle': walker(b, p, dx, dy, dist, P2 ? 1.1 : .8, 900); if (b.t > (P2 ? 40 : 65)) { b.t = 0; const r = Math.random(), kids = G.enemies.filter(e => e.minion === b && !e.dead).length; b.state = dist < 50 && r < .55 ? 'sweepPrep' : r < .3 && kids < 3 ? 'toll' : r < .6 ? 'moonfall' : r < .85 ? 'blink' : 'sweepPrep'; } return;
@@ -399,14 +412,14 @@ function placeMob(type, ptx, pty, under, avoid) {
   const fly = MOBX[type] && MOBX[type].stats.fly;
   for (let tries = 0; tries < 14; tries++) {
     const tx = ptx + (Math.random() < .5 ? -1 : 1) * floor(frand(30, 54)); if (tx < 3 || tx > WW - 4 || (avoid && avoid(tx))) continue;
-    if (fly && (DIM === 3 || !under)) { const y = pty - floor(frand(4, 18)); if (!solidAt(tx, y) && !solidAt(tx, y + 1) && !solidAt(tx + 1, y)) { const e = mkEnemy(type, tx * T, y * T); e.px = e.x; e.py = e.y; G.enemies.push(e); return e; } continue; }
+    if (fly && (DIM === 3 || !under)) { const y = pty - floor(frand(4, 18)); if (!solidAt(tx, y) && !solidAt(tx, y + 1) && !solidAt(tx + 1, y)) { const e = mkEnemy(type, tx * T, y * T); e.px = e.x; e.py = e.y; dangerScale(e, tx, y); G.enemies.push(e); return e; } continue; }
     const ty = groundSpot(tx, pty, under); if (ty < 0) continue;
     if (type === 'gloamhound') { const k = randi(2, 3); for (let q = 0; q < k; q++) spawnMob(type, tx + q, ty); return true; }
     if (PACKS[type]) { const k = randi(PACKS[type][0], PACKS[type][1]); for (let q = 0; q < k; q++) spawnMob(type, tx + q, ty); return true; }
     if (type === 'starling') { for (let q = 0; q < 3; q++) spawnMob(type, tx + q, ty); return true; }
     if (type === 'hollow') { spawnHollow(tx * T + 1, (ty - 3) * T); return true; }
     if (type === 'crawler') { if (!trySpecialSpawn('under', 'moor', ptx, pty, true)) spawnMob('sporeling', tx, ty); return true; }
-    if (type === 'glasssentinel') { const e = mkEnemy(type, tx * T, (ty - 6) * T); e.px = e.x; e.py = e.y; G.enemies.push(e); return e; }
+    if (type === 'glasssentinel') { const e = mkEnemy(type, tx * T, (ty - 6) * T); e.px = e.x; e.py = e.y; dangerScale(e, tx, ty); G.enemies.push(e); return e; }
     spawnMob(type, tx, ty); return true;
   }
   return false;

@@ -44,7 +44,7 @@ const SKYC = { dayT: [84, 146, 196], dayB: [250, 222, 192], duskT: [70, 48, 122]
 function updateSun() {
   if (DIM) { dimSun(); return; }
   const t = G.clock, dn = t < .06 ? .5 + t / .12 : t < .54 ? 1 : t < .66 ? 1 - (t - .54) / .12 : t < .94 ? 0 : (t - .94) / .12; G.dn = dn;
-  const w = sin(dn * PI) * .2; G.sun[0] = min(1, lerp(.2, 1, dn) + w); G.sun[1] = lerp(.2, 1, dn); G.sun[2] = lerp(.42, 1, dn) - w * .5; eventSun(); traitSun(); seasonSun();
+  const w = sin(dn * PI) * .2; G.sun[0] = min(1, lerp(.2, 1, dn) + w); G.sun[1] = lerp(.2, 1, dn); G.sun[2] = lerp(.42, 1, dn) - w * .5; eventSun(); traitSun(); seasonSun(); dangerSun();
 }
 const camX = x => WW * T <= VS.vw ? (WW * T - VS.vw) / 2 : clamp(x, 0, WW * T - VS.vw), camY = y => WH * T <= VS.vh ? (WH * T - VS.vh) / 2 : clamp(y, 0, WH * T - VS.vh);
 // ---------------- backdrop: sky, then layered silhouettes for wherever the camera is ----------------
@@ -245,6 +245,7 @@ function renderView(al) {
   // ---------- actors at full resolution, lit per sprite ----------
   ctx.setTransform(S, 0, 0, S, -ox, -oy);
   for (const g of G.ghosts) { ctx.globalAlpha = g.life / g.max * .5; ctx.drawImage(g.cv, 0, 0, g.n, g.n, g.x, g.y, g.n, g.n); } ctx.globalAlpha = 1;
+  drawCairn(al);
   for (const e of G.enemies) if (!e.dead && e.x > cx - 90 && e.x < cx + VS.vw + 90 && e.y > cy - 90 && e.y < cy + VS.vh + 90) drawEnemy(e, al);
   for (const n of G.npcs) if (n.x > cx - 60 && n.x < cx + VS.vw + 60) drawNPC(n, al);
   for (const f of G.fighters) { if (f === p || (f.onBarge && !WORLD.royale) || f.dead && f.deadT > 60 || f.x < cx - 90 || f.x > cx + VS.vw + 90 || f.y < cy - 90 || f.y > cy + VS.vh + 90) continue; if (f.spawnT > 0 && (G.time >> 2) & 1) continue; drawFighter(f, al); }
@@ -321,7 +322,7 @@ function renderView(al) {
     drawAim(ctx, S);
   }
   // ---------- screen space ----------
-  ctx.setTransform(1, 0, 0, 1, 0, 0); gradePass(ctx, W, H, cx, cy); ctx.imageSmoothingEnabled = true; ctx.drawImage(vig, 0, 0, W, H); dimOverlay(ctx, W, H, cx, cy); if (WORLD.royale && G.state === 'play') brScreen(ctx, W, H);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); gradePass(ctx, W, H, cx, cy); ctx.imageSmoothingEnabled = true; drawVig(ctx, W, H); dimOverlay(ctx, W, H, cx, cy); if (WORLD.royale && G.state === 'play') brScreen(ctx, W, H);
   if (G.state === 'play' && p.hp < 30 && !p.dead) { ctx.globalAlpha = (.35 + .2 * sin(G.time * .12)) * (1 - p.hp / 30) + .1; ctx.drawImage(vigR, 0, 0, W, H); ctx.globalAlpha = 1; }
   ctx.imageSmoothingEnabled = false;
   if (b && b.state === 'intro') G.barT = max(G.barT || 0, min(1, b.t / 30, (150 - b.t) / 20));
@@ -441,7 +442,7 @@ function refreshFoes() {
 }
 function tick() {
   if (WORLD.endless && G.p) streamTo(G.p.x + 3);
-  G.time++; if (!WORLD.arena) { const dc = traitClock(G.clock) * seasonClock(G.clock) / 36000; G.clock = (G.clock + dc) % 1; G.played += 1 / 60; tickYear(dc); } updateSun();
+  G.time++; if (!WORLD.arena) { const dc = traitClock(G.clock) * seasonClock(G.clock) / 36000; G.clock = (G.clock + dc) % 1; G.played += 1 / 60; tickYear(dc); } updateSun(); tickDanger();
   if (G.dialog && !WORLD.arena && !netLive()) { tickParts(); tickStory(); tickCam(); endTick(); return; }
   coopTick();
   refreshFoes(); tickPlayer();
