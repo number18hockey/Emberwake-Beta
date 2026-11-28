@@ -6,6 +6,10 @@
 #   4. a relit lamp and an opened seal survive a save and reload; a lit lamp makes the 12 columns round it safe
 #   5. RECIPES 0-575 keep their out, and the two appended recipes are the torch and the Arc Compass
 #   6. neither relic is in brPool() (checked once the weapons part has defined them)
+#   7. a lit lamp keeps creatures off: spawnTick0 makes nothing within 12 columns of one (a cold lamp does not, until a torch
+#      relights it), and an Ashstalker by a lit lamp flees
+#   8. one First Hammer and one Warden's Oath a world: only the hammer's forge (hammerForgeX: the anchor's, else the grid forge
+#      nearest home) has 'forgevault', only the lord's barrow 'barrowlord'; 120 seeds all have one of each
 #   and: about 37 places, 13 doors and 60 lamps a world (+-30%); one barrowlord a world; the garrisons moved out; the finds
 import asyncio, json, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,6 +47,57 @@ STREAM = """((span) => { PLC.clear(); const f0 = finishChunk; let ms = 0, n = 0;
     for (let r = 0; r <= max(pc - c0, c1 - pc); r++) for (const k of [pc - r, pc + r]) if (k >= c0 && k <= c1) readyChunk(k); } finally { finishChunk = f0; }
   const kinds = {}; for (const [i, q] of CURIO_AT) if (LORE_K[q.k]) { const x = i % WW; if (abs(x - SPAWN_X) <= span) { const key = q.k + (q.st !== undefined ? ':' + q.st : ''); kinds[key] = (kinds[key] || 0) + 1; } }
   return { ms, n, kinds, marks: LANDMARKS.filter(l => /^L/.test(l.id)).length }; })"""
+LAMPS = """(async () => {
+  localStorage.clear(); ACCOUNT.active = { id: 'test', name: 'TEST', skin: 0, hat: 0 }; SAVE.list = readLocalIndex();
+  Object.assign(WORLD, { id: 'lorelamp', name: 'Lore', seed: 4242, size: 1, shape: 0, mode: 0, arena: false }); G.skin = 0; startWorld(null);
+  for (let i = 0; i < 60 && G.state !== 'intro' && G.state !== 'play'; i++) await new Promise(r => setTimeout(r, 100)); if (G.state === 'intro') beginPlay(true);
+  G.manual = true; G.cine = null; G.dialog = null; SETTINGS.diff = 'normal'; G.devT = 1e9;
+  const go = x => { streamTo(x * T, true); const p = G.p; p.x = p.px = x * T + 1; p.y = p.py = (heights[x] - 3) * T; while (boxHits(p.x, p.y, p.w, p.h)) { p.y -= T; p.py = p.y; } p.vx = p.vy = 0; snapCam(); };
+  const night = () => { G.clock = .8; updateSun(); G.time = max(G.time, 5000); };
+  const edge = ceil(VS.vw / T / 2) + 4, L = lampList();
+  // the player stands edge+11 columns beside the lamp, so every spot on that side the spawner can pick lies within 11 of it
+  const births = (lx, N) => { const ptx = lx + edge + 11; go(ptx); night(); const near = [], all = [];
+    for (let i = 0; i < N; i++) {
+      G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === G.p); G.amb = null; G.ambT = 1e12; G.spawnT = 0; G.spawnK = G.time; G.boss = null; G.duel = null; G.dialog = null; G.cine = null;
+      spawnTick0();
+      for (const e of G.enemies) { const x = floor((e.x + e.w / 2) / T); all.push(x); if (abs(x - lx) <= 12) near.push(e.type + '@' + (x - lx)); }
+      for (const f of G.fighters) if (f !== G.p) { const x = floor((f.x + 3) / T); all.push(x); if (abs(x - lx) <= 12) near.push('hollow@' + (x - lx)); }
+    }
+    G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === G.p); return { near: near.length, nearOf: near.slice(0, 4), born: all.length, lampSide: all.filter(x => x < ptx).length }; };
+  const lit = L.find(l => l.st === 0 && l.x > SPAWN_X && reachD(l.x) > 320 && reachD(l.x) < 900 - edge - 12);
+  const cold = L.find(l => l.st === 1 && l.x > SPAWN_X && reachD(l.x) < 1800);
+  const out = { edge, lit: lit && reachD(lit.x), cold: cold && reachD(cold.x) };
+  out.atLit = births(lit.x, 300);
+  out.atCold = births(cold.x, 300);
+  go(cold.x); const li = LAMPI.get(cold.x); addItem('torch', 1); lampAct(li, { x: li % WW, y: (li / WW) | 0 }); out.relit = lampSafe(cold.x);
+  out.atRelit = births(cold.x, 300);
+  // the stalker: it creeps up on you while your back is turned, and flees a lit lamp
+  const stalk = (lx, side) => { const p = G.p, sx = lx + 2; go(sx + side * 20); night(); G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === p); G.spawnT = 1e9; G.amb = null; G.ambT = 1e12;
+    inv.fill(null); G.sel = 0; p.face = side; p.hp = p.maxhp; const e = spawnMob('stalker', sx, heights[sx]); const st = [];
+    for (let i = 0; i < 40; i++) { p.face = side; tick(); st.push(e.state); }
+    G.enemies.length = 0; return { flee: st.filter(s => s === 'flee').length, last: st[st.length - 1], first: st.slice(0, 3) }; };
+  const dark = L.find(l => l.st === 2 && l.x > SPAWN_X);
+  out.stalkLit = stalk(lit.x, 1); out.stalkRelit = stalk(cold.x, 1); out.stalkDark = stalk(dark.x + 40, 1);
+  return out; })()"""
+RELICS = """(() => { ACCOUNT.active = { id: 'test', name: 'TEST', skin: 0, hat: 0 }; SAVE.list = readLocalIndex(); const out = {};
+  for (const seed of [4242, 777, 86]) {
+    Object.assign(WORLD, { id: 'r' + seed, name: 'R', seed, size: 1, shape: 0, mode: 0, arena: false }); WORLD.fork = 0; WORLD.land = 7; WORLD.legacy = {}; WORLD.gates = null; WORLD.known = null;
+    netLeave(); WORLD.guest = false; SEED = seed; initEndless(); freshSession(); PLC.clear();
+    const span = 14000, at = [hammerForgeX()].filter(x => x); for (const a of LORE_A) if ((a.kind === 'forge' || a.kind === 'barrow') && abs(a.x - X0) <= span) at.push(a.x);
+    for (let k = floor((X0 - span) / 360); k <= floor((X0 + span) / 360); k++) { const s = loreOf(k); if (s && (s.kind === 'forge' || s.kind === 'barrow')) at.push(s.x); }
+    streamTo(SPAWN_X * T, true); for (const x of at) for (let c = floor((x - 40) / CW); c <= floor((x + 40) / CW); c++) readyChunk(c);
+    const r = { places: at.length, hf: hammerForgeX(), anchorForge: (LORE_A.find(a => a.kind === 'forge') || {}).x || null, vault: 0, vault2: 0, lord: 0, lord2: 0, hammers: 0, oaths: 0, oathAt: null, lordAnchor: null };
+    const sA = LORE_A.find(a => a.kind === 'barrow' && a.lord); r.lordAnchor = sA ? sA.x : null;
+    for (const [i, key] of LOOT) { const b = key.split('+')[0], x = i % WW; if (b === 'forgevault') r.vault++; if (b === 'forgevault2') r.vault2++; if (b === 'barrowlord') r.lord++; if (b === 'barrowlord2') r.lord2++;
+      const it = fillLoot(i, key).filter(Boolean); if (it.some(q => q.id === 'first_hammer')) r.hammers++; if (it.some(q => q.id === 'warden_oath')) { r.oaths++; r.oathAt = x; } }
+    out[seed] = r; }
+  return out; })()"""
+SEEDS = """(() => { ACCOUNT.active = { id: 'test', name: 'TEST', skin: 0, hat: 0 }; SAVE.list = readLocalIndex(); const r = { noHammer: [], lords: {} };
+  for (let seed = 1; seed <= 120; seed++) {
+    Object.assign(WORLD, { id: 'p' + seed, name: 'P', seed, size: 1, shape: 0, mode: 0, arena: false }); WORLD.fork = 0; WORLD.land = 7; WORLD.legacy = {}; WORLD.gates = null; WORLD.known = null;
+    netLeave(); WORLD.guest = false; SEED = seed; initEndless(); PLC.clear(); loreAnchors();
+    if (!hammerForgeX()) r.noHammer.push(seed); const l = LORE_A.filter(a => a.kind === 'barrow' && a.lord).length; r.lords[l] = (r.lords[l] || 0) + 1; }
+  return r; })()"""
 LGRID = [['cradle', 'kneel'], ['cradle', 'kneel', 'mural'], ['cradle', 'kneel', 'mural', 'arc', 'barrow'], ['cradle', 'mural', 'arc', 'barrow', 'forge', 'pit']]
 
 async def world_checks(b, seed):
@@ -155,15 +210,35 @@ async def main():
         F = await pg.evaluate("""(() => { const at = out => RECIPES.findIndex((r, i) => i >= 576 && r.out === out), t = at('torch'), c = at('arc_compass');
           return { t, c, tn: t >= 0 && JSON.stringify(RECIPES[t].need), cn: c >= 0 && JSON.stringify(RECIPES[c].need), ts: t >= 0 && RECIPES[t].st, cs: c >= 0 && RECIPES[c].st,
             items: ['cradle_ash', 'ring_rivet', 'warden_seal', 'arc_compass', 'unmade_key', 'cold_coal'].filter(id => !IT[id]),
-            loot: ['cradle_old', 'flue', 'arc', 'barrow', 'barrowlord', 'barrowlord2', 'coldforge', 'forgevault', 'pit'].filter(k => !LOOT_T[k]),
+            loot: ['cradle_old', 'flue', 'arc', 'barrow', 'barrowlord', 'barrowlord2', 'coldforge', 'forgevault', 'forgevault2', 'pit'].filter(k => !LOOT_T[k]),
             lootIds: Object.values(LOOT_T).flat().filter(e => e && !IT[e[0]]).map(e => e[0]).filter((v, i, a) => a.indexOf(v) === i),
             relics: ['warden_oath', 'first_hammer'].filter(id => IT[id]), inPool: (() => { try { return brPool().flat().filter(w => /warden_oath|first_hammer/.test(typeof w === 'string' ? w : w && w.id)); } catch (e) { return ['ERR ' + e]; } })() }; })()""")
         print('      ', json.dumps(F))
         check(F['t'] == 576 and F['tn'] == '{"stick":2,"cradle_ash":1}' and F['ts'] == 'hand', 'recipe 576 is six torches from two sticks and a cradle ash, by hand')
         check(F['c'] == 577 and F['cn'] == '{"ring_rivet":3,"sunstone":1,"compass":1}' and F['cs'] == 'jewel', 'recipe 577 is the Arc Compass')
-        check(not F['items'] and not F['loot'], 'the six finds and nine loot tables exist')
+        check(not F['items'] and not F['loot'], 'the six finds and ten loot tables exist')
         if F['relics']: check(not F['inPool'], 'neither relic is in brPool()')
         else: print('  --   the relics (warden_oath, first_hammer) are the weapons part\'s; not on this branch, brPool check waits for the merge')
+        check(not errs, 'no page errors %s' % errs[:3])
+        await ctx.close()
+        print('lamps keep creatures off')
+        ctx, pg, errs = await page(b)
+        r = await pg.evaluate(LAMPS); print('      ', json.dumps(r))
+        check(r['atLit']['born'] > 50 and r['atLit']['near'] == 0, 'nothing is born within 12 columns of a lit lamp (%d born about, %d by it)' % (r['atLit']['born'], r['atLit']['near']))
+        check(r['atCold']['near'] > 10, 'by a cold lamp they are (%d)' % r['atCold']['near'])
+        check(r['relit'] and r['atRelit']['born'] > 50 and r['atRelit']['near'] == 0, 'and not once a torch has relit it (%d)' % r['atRelit']['near'])
+        check(r['stalkLit']['flee'] >= 30 and r['stalkRelit']['flee'] >= 30 and r['stalkDark']['flee'] == 0, 'an Ashstalker by a lit lamp flees; away from one it creeps')
+        check(not errs, 'no page errors %s' % errs[:3])
+        await ctx.close()
+        print('one First Hammer and one Warden\'s Oath a world')
+        ctx, pg, errs = await page(b)
+        r = await pg.evaluate(RELICS); print('      ', json.dumps(r))
+        for sd, q in sorted(r.items()):
+            check(q['hf'] and (q['anchorForge'] is None or q['hf'] == q['anchorForge']), 'seed %s: the hammer is in the anchor forge, or with none, a grid forge (%s)' % (sd, q['hf']))
+            check(q['vault'] == 1 and q['hammers'] == 1, 'seed %s: one forgevault and one First Hammer among %d forges and barrows built (%d other vaults)' % (sd, q['places'], q['vault2']))
+            check(q['lord'] == 1 and q['oaths'] == 1 and abs(q['oathAt'] - q['lordAnchor']) < 30, "seed %s: one barrowlord, at the lord's barrow, holds the only Warden's Oath (%d other barrows)" % (sd, q['lord2']))
+        r = await pg.evaluate(SEEDS); print('      ', json.dumps(r))
+        check(not r['noHammer'] and r['lords'] == {'1': 120}, '120 seeds: each has a hammer forge and one lord barrow')
         check(not errs, 'no page errors %s' % errs[:3])
         await ctx.close()
         print('land 6 still holds (seed 4242, against land_hashes.json)')

@@ -26,6 +26,7 @@ function loreItems() {
     barrowlord2: [['warden_seal', 1, 1, 1], ['steel_bar', .8, 2, 3], ['salve', .6, 1, 2], ['scroll', .5, 1, 1]],
     coldforge: [['ember_bar', .5, 1, 3], ['ancient_gear', .6, 1, 3], ['fittings', .7, 3, 6], ['chain', .5, 1, 3], ['whetstone', .6, 1, 2], ['scroll', .3, 1, 1]],
     forgevault: [['unmade_key', 1, 1, 1], ['first_hammer', 1, 1, 1], ['sunstone', 1, 2, 3], ['ancient_gear', 1, 2, 3], ['ember_bar', 1, 2, 4]],
+    forgevault2: [['unmade_key', 1, 1, 1], ['sunstone', 1, 2, 3], ['ancient_gear', 1, 2, 3], ['ember_bar', 1, 2, 4]],   // (every forge but the hammer's: hammerForgeX)
     pit: [['cold_coal', 1, 1, 1], ['hollow_ash', .9, 3, 6], ['bone', .7, 2, 5], ['cradle_ash', .6, 2, 4]]
   });
   // recipes 576 and 577 (appended; every earlier recipe keeps its number)

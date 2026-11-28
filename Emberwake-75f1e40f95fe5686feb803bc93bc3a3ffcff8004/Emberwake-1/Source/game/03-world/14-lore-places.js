@@ -31,6 +31,7 @@ const LKEEP = [.6, .5, .34, .22], LOFF = [0, 37, -37, 74, -74, 111, -111], LCELL
 const wpickL = (L, r) => { let s = 0; for (const e of L) s += e[1]; r *= s; for (const e of L) { if (r < e[1]) return e[0]; r -= e[1]; } return L[L.length - 1][0]; };
 // the anchors (placed once per world), the broken doors (from the gates), the lamps (worked out the first time they are asked for)
 let LORE_A = [], LORE_D = [], LORE_L = null, LK_CELL = null;
+let LORE_HF;   // (the column of the one Cold Forge whose vault holds the First Hammer: hammerForgeX)
 const LAMPI = new Map(), LK_PITS = [];
 
 // ---------------- does a place fit here (pure) ----------------
@@ -51,7 +52,7 @@ function loreClash(x, w) { for (const e of LORE_A) if (abs(e.x - x) < w + LWD[e.
 
 // ---------------- the anchors and the doors: once per world ----------------
 function loreAnchors() {
-  LORE_A = []; LORE_D = []; LORE_L = null; LK_CELL = null; LK_PITS.length = 0; LAMPI.clear();
+  LORE_A = []; LORE_D = []; LORE_L = null; LK_CELL = null; LK_PITS.length = 0; LAMPI.clear(); LORE_HF = undefined;
   if (!loreOn()) return;
   const sA = hh(1, 8221, SEED) < .5 ? 1 : -1, R = n => hh(n, 8221, SEED);
   const put = (kind, side, d, o, away) => {
@@ -92,6 +93,15 @@ function loreOf0(k) {
     let near = false; for (const a of LORE_A) if (abs(a.x - x) < 400) near = true; for (const d of LORE_D) if (abs(d.x - x) < 60) near = true; if (near) continue;
     if (loreFits(x, w, kind === 'pit')) return { x, kind, k };
   }
+  return null;
+}
+// the First Hammer is in one forge a world: the anchor's, or, where the anchor found no room, the grid forge nearest home
+// (every other forge's vault is 'forgevault2', the same table without it). Pure: placement only, so a friend's world agrees
+function hammerForgeX() {
+  if (LORE_HF !== undefined) return LORE_HF; LORE_HF = null; if (!loreOn()) return null;
+  const a = LORE_A.find(q => q.kind === 'forge'); if (a) return (LORE_HF = a.x);
+  const k0 = floor(X0 / LCELL);
+  for (let r = 0; r <= 84; r++) { let best = null; for (const k of r ? [k0 - r, k0 + r] : [k0]) { const s = loreOf(k); if (s && s.kind === 'forge' && (!best || abs(s.x - X0) < abs(best.x - X0))) best = s; } if (best) return (LORE_HF = best.x); }
   return null;
 }
 // is this column taken by an old place (an anchor, a door or a grid place), with pad columns round it
@@ -190,6 +200,7 @@ const LORE_B = {
     if (st === 'below') {
       for (let y = gy; y <= gy + 12; y++) setT(x, y, AIR, W_DIRT); oval(x, gy + 15, 5, 3, W_DIRT);
       { const f = floorAt(x + 3, gy + 13, gy + 22); if (f > 0) chestAt(x + 3, f - 1, 'cradle_old'); }
+      { const f = floorAt(x, gy + 13, gy + 22), e = f > 0 ? f - 2 : gy + 12; for (let y = gy; y <= e; y++) if (tileAt(x, y) === AIR) setT(x, y, CREEPER); }   // (ivy up the hole: what fell in climbs out)
       for (const dx of [-4, -2, 1]) { const f = floorAt(x + dx, gy + 13, gy + 22); if (f > 0 && tileAt(x + dx, f - 1) === AIR) setT(x + dx, f - 1, BONES); }
     }
     mark('Lc' + x, "A WAKER'S CRADLE", CRADLE_SUB[st], x, gy - 3, 8); small(); return gy;
@@ -256,7 +267,7 @@ const LORE_B = {
     for (let tx = x - 16; tx <= x - 8; tx++) for (let y = gy + 2; y <= gy + 8; y++) setT(tx, y, tx === x - 16 || tx === x - 8 || y === gy + 2 || y === gy + 8 ? SEALSTONE : AIR, W_CUT);
     for (let tx = x - 13; tx <= x - 11; tx++) setT(tx, gy + 1, SEALSTONE); setT(x - 12, gy, SEALSTONE);
     for (let y = gy + 1; y <= gy + 7; y++) setT(x - 12, y, LADDER, W_CUT);
-    curioPut(x - 12, gy - 1, 'seal'); chestAt(x - 10, gy + 7, 'forgevault'); chestAt(x + 20, gy - 1, 'coldforge');
+    curioPut(x - 12, gy - 1, 'seal'); chestAt(x - 10, gy + 7, x === hammerForgeX() ? 'forgevault' : 'forgevault2'); chestAt(x + 20, gy - 1, 'coldforge');
     lair('forge', x, gy, [['husk', x - 18, gy], ['husk', x + 18, gy], ['golem', x + 4, gy]], { done: 'THE FORGE IS QUIET', sub: 'only the anvil keeps its heat' });
     mark('Lf' + x, 'A COLD FORGE', 'the anvil is still warm', x, gy - 8, 28); return gy;
   },
@@ -268,6 +279,7 @@ const LORE_B = {
     oval(x, B + 6, 11, 5, W_STONE);
     const fl = floorAt(x, B + 6, B + 14), f = fl > 0 ? fl : B + 11;
     curioPut(x, f - 1, 'coldfire');
+    for (let y = gy; y <= f - 2; y++) if (tileAt(x, y) === AIR) setT(x, y, CREEPER);   // (no ladder: ivy has found its way up the middle, so who falls in climbs out)
     for (const dx of [-9, -7, -5, -3, 3, 5, 7, 9]) { const q = floorAt(x + dx, B + 4, B + 14); if (q > 0 && tileAt(x + dx, q - 1) === AIR) setT(x + dx, q - 1, ASH); }
     { const q = floorAt(x - 10, B + 4, B + 14); if (q > 0) { setT(x - 10, q - 1, AIR); chestAt(x - 10, q - 1, 'pit'); } }
     const g = []; for (const dx of [-9, -6, -3, 3, 6, 9]) { const q = floorAt(x + dx, B + 2, B + 14); if (q > 0) g.push(['hollow', x + dx, q]); }
