@@ -76,13 +76,14 @@ function initDim(d) {
   const D = DIMP[d]; DIM = d; rng = mulberry32((SEED ^ (d * 0x2545F491)) >>> 0); WORLD.arena = false; WORLD.endless = 1; resetWorld(EW, EH);
   CST = new Uint8Array(NCH); CPROG = new Uint8Array(NCH); SURF = new Int16Array(EW).fill(-32768); BIO = new Uint8Array(EW); LAKES.clear(); GISLE.clear(); PEND.mods.clear(); PEND.walls.clear(); PEND.stn.clear();
   BASE_Y = D.base; DEEP_Y = D.deep; DRIFT_Y = 0; UD0 = BASE_Y + 64; UD1 = DEEP_Y - 18; CRATER_R = 0; VIL_W = 12; LOOT.clear(); roadY = x => WH + 50;
-  DSIDE = hh(5, 6, SEED + d * 13) < .5 ? 1 : -1; SPAWN_X = X0; DARENA_X = X0 + DSIDE * D.arena;
+  DSIDE = hh(5, 6, SEED + d * 13) < .5 ? 1 : -1; SPAWN_X = X0; DARENA_X = X0 + DSIDE * (DV1(d) ? D.arenaFar : D.arena);   // (version 1: the guardian waits further out)
   SHRINE_X = SHRINE2_X = MINE_X = FORGE_X = GATE_X = SKY_X = BLADE_X = SPIRE_X = REACH_X = RUST_X = -100000; SHRINE_Y = SHRINE2_Y = GATE_Y = MINE_Y = FORGE_Y = SKY_Y = 0;
   FORCE = []; SEGS = []; FLATS = [];
   const fl = (x, r, k) => { let s = 0, n = 0; for (let q = x - r; q <= x + r; q += 2) { s += dimRaw(q); n++; } FLATS.push({ x, r, k, h: round(s / n) }); };
   if (d !== 3) { fl(SPAWN_X, 12, 10); fl(DARENA_X, D.arenaR + 4, 14); } else FLATS.push({ x: SPAWN_X, r: 0, k: 1, h: D.base }, { x: DARENA_X, r: 0, k: 1, h: D.base - 6 });
   VIL_Y = FLATS[0].h; DARENA_Y = FLATS[1].h;
   WINDOWS = [[X0 - 18, X0 + 18, 16], [DARENA_X - D.arenaR - 10, DARENA_X + D.arenaR + 10, 26]];
+  if (DV1(d)) dimAnchors(); else dimAnchorsOff(); farArt();   // (version 1: its own places, the way on, the far landmark: 15-far-worlds.js)
   SPOTS.altar = { x: DARENA_X, y: DARENA_Y - 1 }; MODS_ON = true;
 }
 // ---------------- ground ----------------
@@ -221,22 +222,23 @@ function glassColumn(x) {
 // ---------------- step two in another world: set pieces ----------------
 function dimFinish(cx, x0, x1, here) {
   const D = DIMP[DIM];
+  const V1 = DV1();
   if (here(SPAWN_X)) buildRiftAnchor();
-  if (here(DARENA_X)) buildArena();
+  if (here(DARENA_X)) { buildArena(); if (V1) arenaV1(); }
   echoStones(x0, x1, here);
   for (let k = floor(x0 / 210) - 1; k <= floor(x1 / 210) + 1; k++) {
-    let rx = k * 210 + 30 + floor(hh(k, 1401 + DIM, SEED) * 150); if (!here(rx) || hh(k, 1402 + DIM, SEED) > .55 || inWindow(rx, 30)) continue;
+    let rx = k * 210 + 30 + floor(hh(k, 1401 + DIM, SEED) * 150); if (!here(rx) || hh(k, 1402 + DIM, SEED) > (V1 ? .55 - .25 * dimK(rx) : .55) || inWindow(rx, 30)) continue;
     if (DIM === 3) { const I = gIsleC(floor(rx / GCELL)); if (!I || I.flat || I.a < 13) continue; rx = I.cx; if (!here(rx)) continue; }
     if (DIM !== 3 && ![-12, -8, -5, 5, 8, 12].every(k => abs(heights[rx + k] - heights[rx]) <= 1)) continue;
-    ruinAt(rx, DIM === 3 ? glassTop(rx) : heights[rx], D.ruin ? D.ruin[0] : DIM === 1 ? CINDERBRICK : DIM === 2 ? ROOTWOOD : SHARDGLASS, D.ruin ? D.ruin[1] : DIM === 1 ? W_DBRICK : DIM === 2 ? W_ROOT : W_PALE, D.loot);
+    (V1 ? (x, gy, m, w, l) => ruinV1(k, x, gy, m, w, l) : ruinAt)(rx, DIM === 3 ? glassTop(rx) : heights[rx], D.ruin ? D.ruin[0] : DIM === 1 ? CINDERBRICK : DIM === 2 ? ROOTWOOD : SHARDGLASS, D.ruin ? D.ruin[1] : DIM === 1 ? W_DBRICK : DIM === 2 ? W_ROOT : W_PALE, D.loot);
   }
   if (DIM === 1) cinderFinish(x0, x1, here); else if (DIM === 2) rootFinish(x0, x1, here); else if (DIM === 3) glassFinish(cx, x0, x1, here); else realmFinish(cx, x0, x1, here);
-  dimPlaces(cx, x0, x1, here);
+  if (V1) { farFinish(x0, x1, here); dimPlaces1(x0, x1, here); } else dimPlaces(cx, x0, x1, here);
   if (DIM !== 3) {
     if (!PROPV) { PROPV = { st: [], cy: [] }; for (let k = 0; k < 12; k++) PROPV.st.push(PROP.stalactite(8 + round(k * 1.2), 100 + k)); for (let k = 0; k < 6; k++) PROPV.cy.push(PROP.crystal(k * 7 + 3)); }
     for (let k = 0, n = CW * WH / 800 | 0; k < n; k++) {
       const x = randi(x0, x1 - 1), y = randi(BASE_Y - 20, WH - 6), i = y * WW + x; if (tiles[i] !== AIR || !walls[i] && y < SKYL[x]) continue;
-      if (TP[tiles[i - WW]].full && !TP[tiles[i - WW]].ghost && tileAt(x, y + 1) === AIR && tileAt(x, y + 2) === AIR) hang(PROPV.st[randi(0, 11)], x, y, { lit: 1 });
+      if (TP[tiles[i - WW]].full && !TP[tiles[i - WW]].ghost && tileAt(x, y + 1) === AIR && tileAt(x, y + 2) === AIR) { if (V1 && DIM === 1 && dimK(x) > .5 && rand() < .25) paleStrand(x, y, randi(2, 6)); else hang(PROPV.st[randi(0, 11)], x, y, { lit: 1 }); }
       else if (TP[tiles[i + WW]].full && rand() < .3) { const g = DFOL[D.key]; fgOn(g[randi(0, g.length - 1)], x, y + 1, { lit: 1, light: DIM === 2 && rand() < .5 ? [.05, .22, .2] : null }); }
     }
   }
@@ -251,7 +253,8 @@ function buildRiftAnchor() {
     const X = x + dx; for (let y = gy - 14; y < gy; y++) { tiles[y * WW + X] = AIR; walls[y * WW + X] = 0; }
     tiles[gy * WW + X] = DBRICK; for (let y = gy + 1; y < gy + 3; y++) if (!TP[tiles[y * WW + X]].solid) tiles[y * WW + X] = D.floor;
   }
-  dyn(x, gy - 1, RIFT); dyn(x - 6, gy - 1, FIRE); chestAt(x + 5, gy - 1, 'riftcache'); for (const s of [-8, 8]) { for (let y = gy - 5; y < gy; y++) walls[y * WW + x + s] = W_DBRICK; dyn(x + s, gy - 6, TORCH); }
+  dyn(x, gy - 1, RIFT); dyn(x - 6, gy - 1, FIRE); chestAt(x + 5, gy - 1, 'riftcache'); const lit = !(DIM === 7 && DV1()); for (const s of [-8, 8]) { for (let y = gy - 5; y < gy; y++) walls[y * WW + x + s] = W_DBRICK; if (lit) dyn(x + s, gy - 6, TORCH); }
+  if (DV1()) riftFrameV1();   // (Cinderdeep's Kiln Heart; in the Outside the fire is the only light)
   reserve(x - 10, x + 10, 2); SPOTS.rift = { x, y: gy - 1 };
 }
 function buildArena() {
@@ -275,7 +278,8 @@ function ruinAt(x, gy, mat, wall, key) {
 }
 // one echo stone at each of a few fixed distances from where you arrive, alternating sides
 const ECHO_D = [150, 290, 430, 600, 780, 980, 1200, 1460];
-function echoX(i) { let x = SPAWN_X + (i % 2 ? 1 : -1) * round(ECHO_D[i] * (DIM ? 1 : 1.12)), s = i % 2 ? 1 : -1; for (let k = 0; k < 40 && inWindow(x, 8); k++) x += s * 13; return x; }
+const ECHO_D7 = [180, 520, 980, 1500, 2100, 2900];
+function echoX(i) { let x = SPAWN_X + (i % 2 ? 1 : -1) * round((DIM && DV1() ? ECHO_D7 : ECHO_D)[i] * (DIM ? 1 : 1.12)), s = i % 2 ? 1 : -1; for (let k = 0; k < 40 && inWindow(x, 8); k++) x += s * 13; return x; }
 function echoStones(x0, x1, here) {
   const n = LORE_N[DIM] || 0;
   for (let i = 0; i < n; i++) {
@@ -372,22 +376,22 @@ function openRift(tx, ty) { if (netGuest()) { say('The rift answers ' + (COOP.ho
 // THE RIFT: a door to every world you have opened, a swirling portal its emblem
 function drawRiftUI(c) {
   const R0 = UI.rift; if (!R0 || !G.p || abs(R0.tx * T - G.p.x) > 100 || abs(R0.ty * T - G.p.y) > 80) { closeUI(); return; }
-  const F0 = G.flags, S = KIT.sizes, attune = [['rootkey', 2], ['prismkey', 3]].filter(([key, d]) => !F0['dim' + d] && hasItem(key)), w0 = min(320, VS.uw - (menuMode() === 'narrow' ? 12 : 24)) - 16;
-  const need = !canEnterDim(1) ? 'Cinderdeep opens when the Furnace Gate does.' : !F0.dim2 ? 'The Rootdark needs a Rootward Key, forged at a Slagforge.' : !F0.dim3 ? 'The Glass Expanse needs a Prism Key.'
-    : !F0.dim4 ? (forkLand() ? 'The worlds past the floors open at gates on the surface. This world was made before there were any: a world made today has them.' : 'The worlds past the floors open at gates on the surface. The Long Winter: the Frost Gate, on a peak in the cold country.') : !F0.dim5 ? 'The Hourworks opens at the Stopped Clocktower, with an Hour Key.' : !F0.dim6 ? 'The Thunderhead opens at the Stormspire, in a thunderstorm, with a Storm Key.' : !F0.dim7 ? 'The Outside waits at the top of the Ringstair. It wants the Dawnring.' : 'Every world is open to you.';
-  const intro = wrapC('Step through to any world you have opened.', w0), NL = wrapC(need, w0), bodyH = intro.length * 9 + 4 + (DIMP.length + attune.length) * (S.bh + S.gap) + 2 + NL.length * 9 + 4;
+  // (only the worlds you can reach or have seen: the rest are not named until you find them; a key attunes only where
+  //  its world has no door of its own, the floors made before the far worlds)
+  const F0 = G.flags, S = KIT.sizes, attune = [['rootkey', 2], ['prismkey', 3]].filter(([key, d]) => !F0['dim' + d] && hasItem(key) && !DV1(d - 1)), w0 = min(320, VS.uw - (menuMode() === 'narrow' ? 12 : 24)) - 16;
+  const rows = []; for (let d = 0; d < DIMP.length; d++) if (!d || canEnterDim(d) || F0['seen' + d]) rows.push(d); UI.riftRows = rows.length;
+  const intro = wrapC('Step through.', w0), bodyH = intro.length * 9 + 4 + (rows.length + attune.length) * (S.bh + S.gap) + 2;
   const F = menuFrame('rift', 320, 29 + bodyH + 14), K = pcard(c, 'rift', 0, 0, 'THE RIFT', { frame: F }), x = K.x + 8, w = K.w - 16;
   const B = { x: K.x + 1, y: K.by, w: K.w - 2, h: K.y + K.h - 14 - K.by }, sc = bodyH > B.h, dy = sc ? kscroll(c, B, bodyH, 'rift') : 0; let yy = K.by + dy;
   intro.forEach(l => { drawText(c, l, x, yy, KIT.col); yy += 9; }); yy += 4;
-  for (let d = 0; d < DIMP.length; d++) {
+  for (const d of rows) {
     const D = DIMP[d], open = canEnterDim(d), here = d === DIM;
-    kbutton(c, x, yy, w, `${D.name}${here ? '   (here)' : open ? '' : '   sealed'}`, () => { if (here || !open) { sfx('deny'); return; } enterDim(d); }, { off: here || !open, hint: here ? 'You are in this world.' : open ? 'Step through to ' + D.name + '.' : 'Sealed. ' + need });
+    kbutton(c, x, yy, w, `${D.name}${here ? '   (here)' : ''}`, () => { if (here || !open) { sfx('deny'); return; } enterDim(d); }, { off: here || !open, hint: here ? 'You are in this world.' : 'Step through to ' + D.name + '.' });
     yy += S.bh + S.gap;
   }
   for (const [key, d] of attune) {
     kbutton(c, x, yy, w, `Attune the ${IT[key].name}`, () => { removeItem(key, 1); F0['dim' + d] = true; G.dirty = true; sfx('quest', 0); G.flash = .7; G.flashCol = '200,160,255'; UI.msg = { s: DIMP[d].name + ' is open.', col: '#e0d2ff', t: 150 }; unlock('dim' + d); }, { main: true, hint: 'Open ' + DIMP[d].name + ' with the key you carry.' }); yy += S.bh + S.gap;
   }
-  yy += 2; for (const l of NL) { drawText(c, l, x, yy, '#8b8fa3'); yy += 9; }
   if (sc) kscrollEnd(c);
   if (UI.msg) { const m = UI.msg, ga = c.globalAlpha; c.globalAlpha = ga * clamp(m.t / 30, 0, 1); textC(c, fitText(m.s, w), K.x + K.w / 2, K.y + K.h - 11, m.col || '#ffd35a', 1, textO); c.globalAlpha = ga; if (--m.t <= 0) UI.msg = null; }
 }
@@ -397,7 +401,7 @@ function dimSun() {
   if (e && e.id === 'eruption') { r = min(1, r + .2 * e.fade + .06 * sin(G.time * .2) * e.fade); g += .04 * e.fade; }
   else if (e && e.id === 'sporebloom') { g += .1 * e.fade; b += .05 * e.fade; r *= 1 - .3 * e.fade; }
   else if (e && e.id === 'shatterstorm') { k = 1 + .25 * e.fade * (hh(G.time >> 2, 1, 3) > .9 ? 1 : 0); }
-  G.sun[0] = min(1, r * k); G.sun[1] = min(1, g * k); G.sun[2] = min(1, b * k);
+  G.sun[0] = min(1, r * k); G.sun[1] = min(1, g * k); G.sun[2] = min(1, b * k); farSun();   // (darker the further from the rift)
   if (DIM >= 4) realmSun(e && e.fade > 0 ? e : null);
 }
 function drawDimSky(c, cx, cy) {
@@ -408,6 +412,7 @@ function drawDimSky(c, cx, cy) {
   if (under < 1) {
     const [a, m, bt] = D.sky, bands = 18;
     for (let i = 0; i < bands; i++) { const u = i / (bands - 1), col = u < .6 ? mixc(a, m, u / .6) : mixc(m, bt, (u - .6) / .4); c.fillStyle = rgb(col); c.fillRect(0, floor(i * H / bands), W, ceil(H / bands) + 1); }
+    farSky(c, cx);
     if (DIM === 1) {
       const sx = W * .62 - cx * .01 * S, sy = H * .58, R = H * .34, g = c.createRadialGradient(sx, sy, R * .1, sx, sy, R); g.addColorStop(0, 'rgba(255,170,90,.55)'); g.addColorStop(.4, 'rgba(220,80,40,.25)'); g.addColorStop(1, 'rgba(120,20,10,0)');
       c.fillStyle = g; c.fillRect(sx - R, sy - R, R * 2, R * 2); c.fillStyle = '#ffd3a0'; c.globalAlpha = .7; c.beginPath(); c.arc(sx, sy, R * .16, 0, TAU); c.fill(); c.globalAlpha = 1;
@@ -417,7 +422,7 @@ function drawDimSky(c, cx, cy) {
       for (let k = 0; k < 50; k++) { const X = ((hh(k, 5, 9) * W + sin(t * .01 + k) * 20 * S - cx * .06 * S) % W + W) % W, Y = ((hh(k, 6, 9) * H - t * (.05 + hh(k, 7, 9) * .15) * S) % H + H) % H; c.globalAlpha = .3 + .4 * sin(t * .03 + k * 2); c.fillStyle = k % 4 ? '#6ff0c0' : '#c8fff0'; c.fillRect(round(X), round(Y), S - 1 || 1, S - 1 || 1); }
       c.globalAlpha = 1;
     } else {
-      for (const s of stars) { c.globalAlpha = .55 + .45 * sin(t * .03 + s[2]); c.fillStyle = s[3] > 1 ? '#e0d2ff' : '#fff'; c.fillRect(floor(s[0] * W), floor(s[1] * H * 1.2), s[3] * (S - 1) || 1, s[3] * (S - 1) || 1); }
+      const sb = lensNear() ? 2 : 1; for (const s of stars) { c.globalAlpha = min(1, (.55 + .45 * sin(t * .03 + s[2])) * sb); c.fillStyle = s[3] > 1 ? '#e0d2ff' : '#fff'; c.fillRect(floor(s[0] * W), floor(s[1] * H * 1.2), s[3] * (S - 1) || 1, s[3] * (S - 1) || 1); }
       for (let k = 0; k < 3; k++) { c.globalAlpha = .1; c.fillStyle = k === 1 ? '#c58cf2' : '#6fb9c9'; for (let X = 0; X < W; X += S * 2) { const y = H * (.18 + .1 * k) + sin(X * .003 + t * .004 + k * 2) * H * .06; c.fillRect(X, y, S * 2, H * .05); } }
       const sx = W * .3 - cx * .008 * S, sy = H * .3, R = H * .1; c.globalAlpha = .9; c.fillStyle = '#ffffff'; c.beginPath(); for (let k = 0; k < 8; k++) { const an = k / 8 * TAU + t * .002, rr = k % 2 ? R * .45 : R; c.lineTo(sx + cos(an) * rr, sy + sin(an) * rr); } c.fill();
       c.globalAlpha = .25; c.strokeStyle = '#e0c8ff'; c.lineWidth = S; for (let k = 0; k < 4; k++) { const an = k * .8 + .3; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + cos(an) * R * 2.4, sy + sin(an) * R * 2.4); c.stroke(); }
@@ -430,7 +435,7 @@ function drawDimSky(c, cx, cy) {
     if (DIM === 3) { const y = round(H * .78 + (BASE_Y * T + 260 - cy) * .45 * S), w = 640 * S, x0 = -(((cx * .22 * S + t * .1 * S) % w) + w) % w; c.globalAlpha = .35; for (let x = x0; x < W; x += w) c.drawImage(BGL.clouds.hi, round(x), y, w, 200 * S); c.globalAlpha = 1; }
   }
   if (under > .01) {
-    c.globalAlpha = under; c.fillStyle = rgb(DIM === 1 ? mixc([30, 12, 14], [48, 14, 10], deep) : mixc([10, 20, 24], [6, 14, 18], deep)); c.fillRect(0, 0, W, H); c.globalAlpha = 1;
+    c.globalAlpha = under; c.fillStyle = rgb(D.under ? mixc(D.under[0], D.under[1], deep) : DIM === 1 ? mixc([30, 12, 14], [48, 14, 10], deep) : mixc([10, 20, 24], [6, 14, 18], deep)); c.fillRect(0, 0, W, H); c.globalAlpha = 1;
     const ref = SKYL[ctx0] * T + 400, mid = cy + VS.vh / 2;
     drawLayer(c, 'cave_far', DIM === 1 ? [64, 26, 26] : [24, 46, 50], 0, .08, (ref - mid) * .08 * S, under, cx, false, true);
     drawLayer(c, 'cave_mid', DIM === 1 ? [44, 18, 20] : [16, 34, 36], 0, .2, (ref - mid) * .2 * S, under * .9, cx, false, true);
@@ -452,6 +457,7 @@ function dimLights(cx, cy) {
   for (const e of G.enemies) { if (e.dead || e.x < cx - 80 || e.x > cx + VS.vw + 80) continue; const L = MOBX[e.type] && MOBX[e.type].stats.glow; if (L) addLight(e.x + e.w / 2, e.y + e.h / 2, L[0], L[1], L[2]); }
   for (const pr of G.projs) if (pr.light) addLight(pr.x, pr.y, pr.light[0], pr.light[1], pr.light[2]);
   for (const z of G.dhaz || []) if (z.light) addLight(z.x, z.y, z.light[0], z.light[1], z.light[2]);
+  farLights(cx, cy);
   const b = G.boss; if (b && b.boss && !b.dead) { const L = MOBX[b.type].stats.glow; if (L) { addLight(b.x + b.w / 2, b.y + b.h / 2, L[0], L[1], L[2]); addLight(b.x + b.w / 2, b.y + 4, L[0] * .8, L[1] * .8, L[2] * .8); } }
 }
 // per-tick upkeep: the void, the air, the worlds' weather and the hidden rules of each place
@@ -470,7 +476,7 @@ function tickDims() {
     for (const e of G.enemies) if (!e.dead && e.y > (WH - 30) * T) e.dead = true;
   }
   if (DIM >= 4) tickRealm();
-  dimAmbient(); tickEvents(); tickHazards();
+  dimAmbient(); tickEvents(); tickHazards(); bossHazTick(); farDrone(); farTick();
 }
 function bonusHP() { const F = G.flags; return (F.sunHP | 0) + (F.stagDead ? 15 : 0) + (F.horologistDead ? 15 : 0) + (F.stormwrightDead ? 20 : 0) + (F.hollowDead ? 25 : 0) + (F.tyrantDead ? 15 : 0) + (F.rootmotherDead ? 15 : 0) + (F.matriarchDead ? 20 : 0) + (F.shepherdDead ? 10 : 0) + (F.heartUp ? 20 : 0); }
 function dimAmbient() {

@@ -1,0 +1,173 @@
+# The far worlds (v3): findable from home, and each with two ends.
+#  1. a new world is made with dimv '01111111'; an old save gets '1' only for worlds it never entered; a world of version 0
+#     is the world c414048 made, tile for tile and chest for chest, 1500 columns either side of the rift (dim_hashes.json)
+#  2. land 7: over 3000 seeds every surface gate is 150 clear of the story's places and of the other gates, and the Furnace
+#     Gate stands (its GATE object exists) in the seeds that once lost it; land 6 keeps its gates exactly
+#  3. every world of version 1 forms 3000 columns either side of the rift with no page error: the guardian at its far
+#     distance, its far landmark, its two own places, and (Cinderdeep, the Rootdark) the door on; chunks finish within +15%
+#  4. the Root Door with a Rootward Key opens the Rootdark and steps through; without one nothing happens
+#  5. recipes 0-575 keep their out; the two new keys come last and are made at an Offering Altar
+#  6. a hundred columns from the rift only the quietest kinds come, never more than two; two thousand out the heavy ones walk
+#  7. a fresh rift panel in Cinderdeep lists two worlds
+#  8. at dusk by the open Furnace Gate the Ember Moon rises, marked as the gate's
+#   python3 far_worlds.py                   run the checks
+#   python3 far_worlds.py --write BASE.html write dim_hashes.json from c414048's build (only ever from c414048)
+import asyncio, json, os, sys, time, pathlib
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
+from harness import H
+from where import GAME_URL
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GOLD = os.path.join(HERE, 'dim_hashes.json')
+SEED, SPAN = 4242, 1500
+res = []
+def check(name, ok, info=''):
+    res.append(ok); print(('  ok   ' if ok else '  FAIL ') + name + ('   ' + str(info) if info != '' else ''))
+
+# enter world d as it stands and hash the land SPAN columns either side of the rift: tiles, walls, chest keys and contents
+HASH = """((d, span) => {
+  for (let k = 1; k <= 7; k++) G.flags['dim' + k] = true; G.flags.gateOpen = true; WORLD.land = 6; enterDim(d, true); G.cine = null;
+  const t0 = performance.now(), c0 = floor((SPAWN_X - span) / CW), c1 = floor((SPAWN_X + span) / CW), pc = floor(SPAWN_X / CW);
+  for (let r = 0; r <= max(pc - c0, c1 - pc); r++) for (const k of [pc - r, pc + r]) if (k >= c0 && k <= c1) readyChunk(k);
+  const f = (h, v) => Math.imul(h ^ (v | 0), 16777619) >>> 0, fs = (h, s) => { for (let i = 0; i < s.length; i++) h = f(h, s.charCodeAt(i)); return h; };
+  const x0 = SPAWN_X - span, x1 = SPAWN_X + span; let ht = 2166136261, hw = 2166136261, hc = 2166136261, nc = 0;
+  for (let x = x0; x <= x1; x++) for (let y = 0; y < WH; y++) { const i = y * WW + x; ht = f(ht, tiles[i]); hw = f(hw, walls[i]); }
+  for (const i of [...LOOT.keys()].sort((a, b) => a - b)) { const x = i % WW; if (x < x0 || x > x1) continue; nc++;
+    hc = fs(f(hc, i), LOOT.get(i)); for (const s of fillLoot(i, LOOT.get(i))) hc = s ? f(fs(hc, s.id), s.n) : f(hc, 0); }
+  return { tiles: ht, walls: hw, chests: hc, nchests: nc, ms: round(performance.now() - t0) };
+})"""
+
+async def write_gold(base):
+    h = await H().start(seed=SEED)
+    await h.pg.goto(pathlib.Path(base).resolve().as_uri()); await h.pg.wait_for_timeout(700)
+    await h.ev("ACCOUNT.active = { id: 'test', name: 'TEST', skin: 0, hat: 0 }; SAVE.list = readLocalIndex(); Object.assign(WORLD,{id:'t',name:'T',seed:%d,size:1,shape:0,mode:0,arena:false}); G.skin=0; startWorld(null);" % SEED)
+    for i in range(100):
+        if await h.ev("G.state") in ('intro', 'play'): break
+        await h.pg.wait_for_timeout(100)
+    await h.ev("G.manual=true; if(G.state==='intro') beginPlay(true); G.time=700; G.spawnT=1e9; G.cine=null;")
+    out = {'made_from': 'c414048', 'seed': SEED, 'span': SPAN, 'dims': {}}
+    for d in range(1, 8):
+        r = await h.ev(HASH + '(%d, %d)' % (d, SPAN)); out['dims'][str(d)] = {k: r[k] for k in ('tiles', 'walls', 'chests', 'nchests')}; print('  dim', d, r)
+    json.dump(out, open(GOLD, 'w'), indent=1, sort_keys=True); print('  wrote', GOLD, h.errs[:3]); await h.stop()
+
+async def main():
+    t0 = time.time()
+    # ---------- 1. versions ----------
+    h = await H().start(seed=SEED)
+    check('a new world is made with every other world at version 1', await h.ev("WORLD.dimv") == '01111111', await h.ev("WORLD.dimv"))
+    v = await h.ev("""[dimvOf({ flags: { seen1: true }, dims: { 1: { mods: '' } }, dim: 0 }), dimvOf({ flags: {}, dim: 3 }), dimvOf({ flags: { seen4: 1, seen7: 1 } }), dimvOf({ dimv: '00101111' }), dimvOf({})]""")
+    check('an old save gets version 1 only for worlds it never entered', v == ['00111111', '01101111', '01110110', '00101111', '01111111'], v)
+    snap = await h.ev("snapshotWorld().dimv")
+    check('the save carries dimv', snap == '01111111', snap)
+    gold = json.load(open(GOLD))
+    await h.ev("WORLD.dimv = '00111111'")
+    r = await h.ev(HASH + '(1, %d)' % SPAN); g = gold['dims']['1']
+    check('Cinderdeep of version 0 (an old save that entered it) is c414048\'s, tile for tile and chest for chest', all(r[k] == g[k] for k in g), (r, g))
+    await h.ev("WORLD.dimv = '00000000'")
+    same = []
+    for d in range(2, 8):
+        r = await h.ev(HASH + '(%d, %d)' % (d, SPAN)); g = gold['dims'][str(d)]; same.append(all(r[k] == g[k] for k in g))
+    check('every other world of version 0 is c414048\'s too', all(same), same)
+    errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors (versions)', not errs, errs[:3]); await h.stop()
+
+    # ---------- 2. gates ----------
+    h = await H().start(seed=SEED)
+    r = await h.ev("""(() => { const bad = [], keep = []; let worst = 1e9; const fixW = WORLD.gates;
+      for (let s = 1; s <= 3000; s++) {
+        SEED = WORLD.seed = s; WORLD.gates = null; WORLD.known = null; WORLD.land = 7; initEndless();
+        const P = [SHRINE_X, SHRINE2_X, MINE_X, FORGE_X, GATE_X, BLADE_X, SPIRE_X, SKY_X], Gs = [OBS_X, FROST_X, CLOCK_X, STORMG_X, RING_X];
+        for (let i = 0; i < 5; i++) { const others = P.concat(Gs.filter((q, j) => j !== i)); const m = min(...others.map(q => abs(q - Gs[i]))); worst = min(worst, m); if (m < 150) bad.push([s, i, m]); }
+      }
+      for (let s = 1; s <= 300; s++) {
+        SEED = WORLD.seed = s; WORLD.gates = null; WORLD.land = 6; initEndless(); const sd = hh(1, 2, SEED) < .5 ? 1 : -1;
+        if (FROST_X !== X0 - sd * 1500 || CLOCK_X !== X0 + sd * 1750 || STORMG_X !== X0 - sd * 2150 || RING_X !== X0 + sd * 2500 || OBS_X !== X0 - sd * 820) keep.push(s);
+      }
+      return { bad: bad.slice(0, 6), nbad: bad.length, worst, keep: keep.length }; })()""")
+    check('land 7: every gate is 150 clear of the story places and the other gates (3000 seeds)', r['nbad'] == 0, r)
+    check('land 6 keeps its gates where they were (300 seeds)', r['keep'] == 0, r['keep'])
+    stand = []
+    for s in [4242, 2, 3, 77, 777, 1234]:
+        stand.append(await h.ev("""((s) => { SEED = WORLD.seed = s; WORLD.gates = null; WORLD.land = 7; initEndless(); fixLeadTexts(); streamTo(GATE_X * T, true);
+          let g = 0; for (const o of tileObjs.values()) if (o.id === GATE) g++; let fr = 0; for (const o of tileObjs.values()) if (o.id === FROSTGATE) fr++; return [s, g, abs(GATE_X - FROST_X)]; })(%d)""" % s))
+    check('the Furnace Gate stands in land 7 (seed 4242 once lost it to the Frost Gate)', all(q[1] == 1 for q in stand), stand)
+    errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors (gates)', not errs, errs[:3]); await h.stop()
+
+    # ---------- 3. each world of version 1 ----------
+    h = await H().start(seed=SEED)
+    ms0, ms1, rows = 0, 0, []
+    for d in range(1, 8):
+        r = await h.ev("""((d) => {
+          for (let k = 1; k <= 7; k++) G.flags['dim' + k] = true; G.flags.gateOpen = true;
+          const form = v => { WORLD.dimv = v; if (DIM) enterDim(0, true); delete DSTASH[d]; enterDim(d, true); G.cine = null; const t0 = performance.now();
+            for (let k = 0; k <= 8; k++) for (const s of k ? [1, -1] : [1]) streamTo((SPAWN_X + s * k * 375) * T, true); return performance.now() - t0; };
+          let a = 0, b = 0; for (let n = 0; n < 2; n++) { a += form('00000000'); b += form('01111111'); }
+          const lm = LANDMARKS.map(l => l.name), own = LANDMARKS.filter(l => abs(l.x / T - DANCH.a) < 20 || abs(l.x / T - DANCH.b) < 20).length;
+          let door = 0; for (const o of tileObjs.values()) if (o.id === ROOTDOOR || o.id === PRISMDOOR) door++;
+          return { d, v1: DV1(), arena: abs(DARENA_X - SPAWN_X), far: DIMP[d].arenaFar, landmark: lm.some(n => /^THE (BELLOWS|DRINKING ROOT|LENS|FROZEN MORNING|UNWOUND SPRING|ANVIL CLOUD|OTHER RING)$/.test(n)), own, door, v0: round(a), v1ms: round(b) }; })(%d)""" % d)
+        rows.append(r); ms0 += r['v0']; ms1 += r['v1ms']
+        print('     ', r)
+    check('each version-1 world puts its guardian at its far distance', all(r['arena'] == r['far'] for r in rows), [r['arena'] for r in rows])
+    check('each has its far landmark (the Outside\'s Other Ring waits for the ringstone, after the merge)', all(r['landmark'] for r in rows if r['d'] != 7), [r['landmark'] for r in rows])
+    check('each has its two own places by the anchors', all(r['own'] >= 2 for r in rows), [r['own'] for r in rows])
+    check('Cinderdeep and the Rootdark have their door on', [r['door'] for r in rows][:2] == [1, 1], [r['door'] for r in rows])
+    check('chunks finish within +15%% of version 0 (%d ms vs %d ms)' % (ms1, ms0), ms1 <= ms0 * 1.15 + 60, round(ms1 / max(1, ms0), 3))
+    errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors over -3000..+3000 in all seven worlds', not errs, errs[:3])
+
+    # ---------- 4. the Root Door ----------
+    r = await h.ev("""(() => { for (let k = 1; k <= 7; k++) G.flags['dim' + k] = false; G.flags.dim1 = true; G.flags.gateOpen = true; WORLD.dimv = '01111111'; if (DIM) enterDim(0, true); delete DSTASH[1];
+      enterDim(1, true); G.cine = null; streamTo(ROOTFALL_X * T, true); let door = null; for (const o of tileObjs.values()) if (o.id === ROOTDOOR) door = o;
+      if (!door) return null; const p = G.p; p.x = p.px = door.x * T; p.y = p.py = (door.y - 2) * T; inv.fill(null);
+      const L = []; dimInteract(L); const it = L.find(q => /roots|Rootward|step/.test(q.label)); if (!it) return ['no interaction']; it.act();
+      const without = [DIM, !!G.flags.dim2]; addItem('rootkey', 1); const L2 = []; dimInteract(L2); L2.find(q => /Rootward/.test(q.label)).act();
+      return [without, !!G.flags.dim2, hasItem('rootkey')]; })()""")
+    await h.step(2); await h.pg.wait_for_timeout(200); dnow = await h.ev("DIM")
+    check('without a key the Root Door does nothing', r and r[0] == [1, False], r)
+    check('with the Rootward Key it opens the Rootdark and you step through', r and r[1] is True and r[2] is False and dnow == 2, (r, dnow))
+
+    # ---------- 5. recipes ----------
+    r = await h.ev("""(() => { const n = RECIPES.length, tail = RECIPES.slice(576).map(q => q.out), a = RECIPES[n - 2], b = RECIPES[n - 1];
+      const old = RECIPES.filter(q => (q.out === 'rootkey' && q.need.moon_wax) || (q.out === 'prismkey' && q.need.starshard)).map(q => !!q.hide);
+      DIM && enterDim(0, true); G.cine = null; const p = G.p, tx = floor((p.x + 3) / T), ty = floor((p.y + p.h - 1) / T); setTile(tx + 2, ty, OFFERING);
+      const list = stnList('altar', OFFERING).map(e => e.r); inv.fill(null);
+      for (const [k, q] of Object.entries(a.need)) addItem(k, q); const ca = canCraft(a); craft(a); const ka = hasItem('rootkey');
+      for (const [k, q] of Object.entries(b.need)) addItem(k, q); const cb = canCraft(b); craft(b); const kb = hasItem('prismkey'); setTile(tx + 2, ty, AIR);
+      return { n, tail, outs: [a.out, b.out], st: [a.st, b.st], old, listed: [list.includes(a), list.includes(b)], made: [ca, ka, cb, kb], needA: a.need, needB: b.need }; })()""")
+    tail_ok = r['tail'][-2:] == ['rootkey', 'prismkey'] and (len(r['tail']) != 4 or r['tail'] == ['torch', 'arc_compass', 'rootkey', 'prismkey'])
+    check('the two new keys are the last recipes (576-579 torch, arc_compass, rootkey, prismkey once merged)', tail_ok, r['tail'])
+    check('they are made at the Offering Altar, of pale roots and fallen glass', r['st'] == ['altar', 'altar'] and r['needA'].get('pale_root') == 3 and r['needB'].get('fallen_glass') == 4 and all(r['listed']), (r['st'], r['listed']))
+    check('both craft', r['made'] == [True, True, True, True], r['made'])
+    check('the old key recipes are hidden where they stand', r['old'] == [True, True], r['old'])
+    fp = await h.ev("""(() => { let h = 2166136261 >>> 0; const s = JSON.stringify(RECIPES.slice(0, 576).map(r => r.out)); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; })()""")
+    lg = json.load(open(os.path.join(os.path.dirname(HERE), 'world', 'land_hashes.json')))
+    check('recipes 0-575 keep their out', fp == lg['recipes']['fp576'], fp)
+
+    # ---------- 6. spawns by distance ----------
+    r = await h.ev("""(() => { G.flags.dim1 = true; if (DIM) enterDim(0, true); delete DSTASH[1]; enterDim(1, true); G.cine = null; G.boss = null;
+      const at = (dx, n) => { const x = SPAWN_X - DSIDE * dx; streamTo(x * T, true); const p = G.p; p.x = p.px = x * T; p.y = p.py = (heights[x] - 3) * T; let q = 0; while (boxHits(p.x, p.y, p.w, p.h) && q++ < 60) { p.y -= T; p.py = p.y; }
+        const kinds = {}; let most = 0; G.enemies.length = 0;
+        for (let i = 0; i < n; i++) { if (i % 40 === 0) G.enemies.length = 0; dimSpawn(); let a = 0; for (const e of G.enemies) if (!e.dead) { a++; kinds[e.type] = (kinds[e.type] || 0) + 1; } most = max(most, a); }
+        G.enemies.length = 0; return { kinds: Object.keys(kinds), tiers: [...new Set(Object.keys(kinds).map(dimTier))], most }; };
+      const near = at(100, 400), far = { kinds: [], tiers: [], most: 0 }; for (const dx of [1800, 2000, 2200, 2400, 2600, 2800]) { const r = at(dx, 200); for (const k of r.kinds) if (!far.kinds.includes(k)) far.kinds.push(k); for (const t of r.tiers) if (!far.tiers.includes(t)) far.tiers.push(t); far.most = max(far.most, r.most); }
+      return { near, far }; })()""")
+    check('a hundred out only tier-0 kinds come, never more than two', r['near']['tiers'] in ([0], []) and r['near']['most'] <= 2 and r['near']['kinds'], r['near'])
+    check('two thousand out (1800-2800) the tier-2 kinds walk', 2 in r['far']['tiers'], r['far'])
+
+    # ---------- 7. the rift panel ----------
+    r = await h.ev("""(() => { for (let k = 1; k <= 7; k++) { G.flags['dim' + k] = false; G.flags['seen' + k] = false; } G.flags.gateOpen = true; G.flags.dim1 = true; G.flags.seen1 = true;
+      const p = G.p; p.x = p.px = (SPAWN_X + 2) * T; p.y = p.py = (VIL_Y - 3) * T; openRift(SPAWN_X, VIL_Y - 1); render(1); const n = UI.riftRows; closeUI(); return n; })()""")
+    check('a fresh rift panel in Cinderdeep lists two worlds', r == 2, r)
+
+    # ---------- 8. the Ember Moon at the open gate ----------
+    r = await h.ev("""(() => { enterDim(0, true); G.cine = null; G.ev = null; G.flags.gateOpen = true; delete G.flags.emoonGateD;
+      streamTo(GATE_X * T, true); const p = G.p; p.x = p.px = (GATE_X + 30) * T; p.y = p.py = (heights[GATE_X + 30] - 3) * T;
+      const R = Math.random; Math.random = () => .1; try { G.evClock = .57; G.clock = .585; G.time = max(G.time, 5000); tickEvents(); } finally { Math.random = R; }
+      return G.ev ? [G.ev.id, G.ev.gate, G.ev.called] : null; })()""")
+    check('dusk by the open Furnace Gate raises the Ember Moon, the gate\'s', r == ['emoon', 1, True], r)
+    errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors', not errs, errs[:3]); await h.stop()
+    print('  (%.0f s)' % (time.time() - t0))
+    print('ALL PASS' if all(res) else 'FAILED: %d' % res.count(False))
+    return all(res)
+
+if __name__ == '__main__':
+    if '--write' in sys.argv: asyncio.run(write_gold(sys.argv[sys.argv.index('--write') + 1])); sys.exit(0)
+    sys.exit(0 if asyncio.run(main()) else 1)

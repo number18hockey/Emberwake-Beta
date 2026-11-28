@@ -103,6 +103,7 @@ function drawSky(c, cx, cy) {
     const mix = regionMix((cx + VS.vw / 2) / T), lt = .35 + .65 * dn, ref = BASE_Y * T, mid = cy + VS.vh * .55, hiA = .25 + .6 * dn;
     const far = mixc(mixc([60, 52, 96], bot, .55), [14, 10, 30], 1 - lt);
     drawLayer(c, 'far', far, 0, .03, H * .74 + (ref - mid) * .03 * S, .55 * (1 - under), cx, false);
+    horizonLights(c, cx);   // (a light where a gate waits: 15-far-worlds.js)
     for (const [k, w] of mix) drawLayer(c, (k === 'scoria' ? 'rust' : k) + '_far', mixc(mixc(BGTONE[k][0], bot, .3), [12, 9, 26], 1 - lt), hiA, .07, H * .8 + (ref - mid) * .07 * S, w * (1 - under), cx, true, false, .15 + .85 * (1 - dn));
     for (const [k, w] of mix) drawLayer(c, (k === 'scoria' ? 'rust' : k) + '_mid', mixc(mixc(BGTONE[k][1], bot, .2), [8, 6, 18], 1 - lt), hiA * .8, .16, H * .9 + (ref - mid) * .16 * S, w * (1 - under), cx, true, false, .15 + .85 * (1 - dn));
     // a sea of cloud below the Drift
@@ -177,7 +178,7 @@ function renderView(al) {
     if (o.x < vx0 - 20 || o.x > vx1 + 20) continue;
     if (o.id === SHRINE) addLight(o.x * T + 4, o.y * T, lit ? 1 : .32, lit ? .62 : .14, lit ? .25 : .3);
     else if (o.id === SHRINE2) addLight(o.x * T + 4, o.y * T - 4, mirrorOn ? .35 : .12, mirrorOn ? .75 : .25, mirrorOn ? .8 : .32);
-    else if (o.id === GATE) addLight(o.x * T + 4, o.y * T - 4, .6 + (F.vesperDone ? .25 : 0), .2, .08);
+    else if (o.id === GATE) gateLights(o);
   }
   RFRAME++; const kx0 = floor(cx / 256) - 1, kx1 = floor((cx + VS.vw) / 256) + 1;
   for (const fi of G.fires) if (fi.x1 > cx - 60 && fi.x0 < cx + VS.vw + 60) for (let X = fi.x0; X < fi.x1; X += 12) addLight(X, fi.y - 4, .8, .4, .12);
@@ -210,7 +211,7 @@ function renderView(al) {
   for (const o of tileObjs.values()) {
     if (o.x < vx0 - 4 || o.x > vx1 + 4 || o.y < vy0 - 4 || o.y > vy1 + 4) continue; const px = o.x * T, py = o.y * T;
     if (o.id === TORCH) w.drawImage(SPR.torch, px + 2, py + 2); else if (o.id === BENCH) w.drawImage(SPR.bench, px - 4, py); else if (o.id === FURNACE) w.drawImage(SPR.furnace, px - 3, py - 3);
-    else if (o.id === SHRINE) w.drawImage(SPR.shrine, px - 6, py - 8); else if (o.id === SHRINE2) w.drawImage(SPR.shrine2, px - 6, py - 8); else if (o.id === GATE) w.drawImage(SPR.gate, px - 8, py - 13); else if (o.id === CAMP) w.drawImage(SPR.logs, px - 1, py + 4);
+    else if (o.id === SHRINE) w.drawImage(SPR.shrine, px - 6, py - 8); else if (o.id === SHRINE2) w.drawImage(SPR.shrine2, px - 6, py - 8); else if (o.id === GATE) drawGate(w, o); else if (o.id === CAMP) w.drawImage(SPR.logs, px - 1, py + 4);
     else if (o.id === BALLISTA) drawBallista(w, o); else if (o.id === CURIO) drawCurio(w, o); else if (STN_SPR[o.id]) { const q = STN_SPR[o.id]; w.drawImage(q.img, px + q.ox, py + q.oy); }
   }
   for (const o of tileObjs.values()) if (o.id === PEDESTAL && o.x >= vx0 - 2 && o.x <= vx1 + 2 && o.y >= vy0 - 2 && o.y <= vy1 + 2) { w.drawImage(SPR.pedestal, o.x * T - 1, o.y * T - 4); const it = pedItem(o); if (it) { const ic = IT[it].icon; w.drawImage(ic, o.x * T + 4 - (ic.width >> 1), o.y * T - 14 + round(sin(G.time * .06) * 1.5)); } }
@@ -266,7 +267,7 @@ function renderView(al) {
     else if (o.id === CAMP) { for (let i = 0; i < 7; i++) { const hg = 4 + ((hh(i, o.x, G.time >> 2) * 9) | 0) - abs(i - 3); f.fillStyle = i % 2 ? '#ffd35a' : '#ff7a2a'; f.fillRect(px + 1 + i, py + 5 - hg, 1, hg); } f.fillStyle = '#fff1a8'; f.fillRect(px + 3, py + 2, 2, 3); }
     else if (o.id === SHRINE && lit) { for (let i = 0; i < 5; i++) { const hg = 4 + ((hh(i, o.x, G.time >> 2) * 7) | 0); f.fillStyle = i % 2 ? '#ffd35a' : '#ff7a2a'; f.fillRect(px + 1 + i, py - 1 - hg, 1, hg); } }
     else if (o.id === SHRINE2) { f.globalAlpha = mirrorOn ? .55 : .2; f.fillStyle = '#8ff5e6'; f.fillRect(px - 2, py - 6, 12, 9); f.globalAlpha = 1; if ((G.time >> 3) % 7 === 0) { f.fillStyle = '#ffffff'; f.fillRect(px + (G.time >> 3) % 8 - 1, py - 5 + ((G.time >> 5) % 4), 1, 1); } }
-    else if (o.id === GATE) { const k = .45 + .25 * sin(G.time * .05); f.globalAlpha = k; f.fillStyle = '#e2542b'; f.fillRect(px - 1, py - 5, 8, 6); f.globalAlpha = 1; if (F.vesperDone) { f.fillStyle = '#ffd35a'; f.fillRect(px - 5, py - 9, 2, 2); f.fillStyle = '#8ff5e6'; f.fillRect(px + 9, py - 9, 2, 2); } }
+    else if (o.id === GATE) gateGlow(f, o);
   }
   for (const fi of G.fires) { const a = min(1, fi.life / 40); for (let X = fi.x0; X < fi.x1; X += 2) { const hg = 2 + ((hh(X | 0, fi.y, G.time >> 2) * 7) | 0) * a - abs(X - (fi.x0 + fi.x1) / 2) / 8; if (hg <= 0) continue; f.globalAlpha = .75 * a; f.fillStyle = (X >> 1) & 1 ? '#ffd35a' : '#ff7a2a'; f.fillRect(round(X), round(fi.y - hg), 2, round(hg)); } f.globalAlpha = .18 * a; f.fillStyle = '#ff7a2a'; f.fillRect(round(fi.x0), round(fi.y - 8), round(fi.x1 - fi.x0), 8); } f.globalAlpha = 1;
   drawFires(f, cx, cy, true);
