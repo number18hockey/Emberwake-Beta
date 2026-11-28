@@ -98,7 +98,7 @@ function openStation(tx, ty) {
 function stnList(kind, t) {
   const lvl = kind === 'armr' ? anvilNear() : kind === 'pot' ? (t === MOON_CAULDRON ? 3 : t === BREW_STAND ? 2 : 1) : ANVIL_LVL[t] || 1;
   // a forge only lists the work of forges you have reached (or can already use)
-  return RECIPES.map((r, i) => ({ r, i })).filter(e => e.r.st === kind && (!(e.r.lvl >= 3) || lvl >= e.r.lvl || G.flags[LVL_SEEN[e.r.lvl]] || WORLD.mode === 1)).map(e => { const seal = e.r.flag && !G.flags[e.r.flag] && !V3OFF() ? e.r.flag : null; return { r: e.r, i: e.i, can: canCraft(e.r) && (!e.r.lvl || e.r.lvl <= lvl), lvlOk: !seal && (!e.r.lvl || e.r.lvl <= lvl), seal }; }).sort((a, b) => (b.can - a.can) || (b.lvlOk - a.lvlOk));
+  return RECIPES.map((r, i) => ({ r, i })).filter(e => e.r.st === kind && recipeHere(e.r) && (!(e.r.lvl >= 3) || lvl >= e.r.lvl || G.flags[LVL_SEEN[e.r.lvl]] || WORLD.mode === 1)).map(e => { const seal = e.r.flag && !G.flags[e.r.flag] && !V3OFF() ? e.r.flag : null; return { r: e.r, i: e.i, can: canCraft(e.r) && (!e.r.lvl || e.r.lvl <= lvl), lvlOk: !seal && (!e.r.lvl || e.r.lvl <= lvl), seal }; }).sort((a, b) => (b.can - a.can) || (b.lvlOk - a.lvlOk));
 }
 // ---------------- the stations: each a place of the menu kit (6-panel-menus.js), its emblem the bench's own sprite ----------------
 // the card (stnBox), the recipe list on the left (L) and the work area on the right (A); tickJob and stnRowXY use them too

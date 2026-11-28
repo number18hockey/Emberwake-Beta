@@ -32,8 +32,9 @@ const ARM_AT = { chitin_daggers: { st: 'anvil', lvl: 1, q: 1 }, deep_warhammer: 
 const ARM_FLAG = { steel_sword: 'vesperDone', steel_daggers: 'vesperDone', steel_nunchaku: 'vesperDone', deep_warhammer: 'vesperDone', ember_halberd: 'keeperDead', ember_flail: 'keeperDead', ember_longbow: 'keeperDead' };
 // whose mark a waiting row shows (Vesper left no sigil: her Mirror Fangs stand for her)
 const ARM_SEAL = { vesperDone: 'vfangs', keeperDead: 'keeper_sigil' };
-// the guardians' own weapons: [base, times its damage, what else changes]
-const ARM_UNIQ = { starsplitter: ['prism_greatsword', 1.1, { crit: .05 }], antlerbrand: ['rime_greatsword', 1, { rime: 2 }], second_hand: ['hour_sabre', .95, { echo: 2 }], stormcaller: ['storm_trident', 1.1, { arc: 3 }], dawnbreaker: ['dawn_greatsword', 1.1, { radiance: 2 }] };
+// the guardians' own weapons: [base, times its damage, what else changes]. (The Second Hand is x.85, not the designed x.95:
+// its two echoes measured 1.36 times the hourbrass median at x.95; the rest stand as designed, 1.1-1.25 times their metal)
+const ARM_UNIQ = { starsplitter: ['prism_greatsword', 1.1, { crit: .05 }], antlerbrand: ['rime_greatsword', 1, { rime: 2 }], second_hand: ['hour_sabre', .85, { echo: 2 }], stormcaller: ['storm_trident', 1.1, { arc: 3 }], dawnbreaker: ['dawn_greatsword', 1.1, { radiance: 2 }] };
 // what elders carry, by how far out they fell (DESIGN_weapons section 5's bands 1-3)
 const ARM_POOL = [
   ['fangs', 'bronze_shortsword', 'bronze_spear', 'bronze_battleaxe', 'iron_shortsword', 'iron_daggers', 'copper_mace'],

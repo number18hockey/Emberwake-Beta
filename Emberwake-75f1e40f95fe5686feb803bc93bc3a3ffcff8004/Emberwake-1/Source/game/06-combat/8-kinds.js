@@ -10,10 +10,10 @@
 const KIND = {
   shortsword: { n: 'quickdraw' },      // the first blow within 20 ticks of a dodge counts as on the bright glint
   sword: { n: 'parry' },               // a CLASH won gives one more cadence step and 8 stamina
-  sabre: { n: 'keen' },                // a light blow on the bright glint is always a critical
+  sabre: { n: 'keen' },                // a light blow on the bright glint is a critical one time in five more (KKEEN)
   greatsword: { n: 'cleave' },         // heavies weigh x1.4 on guards and knock back x1.2
   cleaver: { n: 'deep cuts' },         // a foe already bleeding bleeds 50% longer
-  spear: { n: 'long point' },          // CLEAN from 55% of reach (64% for every other point)
+  spear: { n: 'long point' },          // CLEAN's bite and guard weight from 55% of reach (its damage still from 64%)
   trident: { n: 'returns' },           // a thrown trident strikes again on the way back, for 60%
   halberd: { n: 'holds' },             // heavies weigh x1.3 on guards; knockback never carries a foe past the tip
   daggers: { n: 'backstab' },          // blows from behind x1.25, on top of CLEAN
@@ -21,8 +21,8 @@ const KIND = {
   club: { n: 'bonk' },                 // a heavy launches anything that is not a heavy foe
   mace: { n: 'breaks guards' },        // every blow weighs x1.6 on guards
   warhammer: { n: 'quake' },           // a grounded heavy also lets go a small shock
-  battleaxe: { n: 'opens wounds' },    // a heavy on a bleeding foe deals the rest of the bleed at once
-  greataxe: { n: 'momentum' },         // a heavy landed within 90 ticks of the last +8%, up to +24%; a hit taken resets
+  battleaxe: { n: 'opens wounds' },    // a heavy on a bleeding foe closes the wound, dealing some of its rest at once (KOPEN)
+  greataxe: { n: 'momentum' },         // a heavy landed within 90 ticks of the last +2%, up to +6% (KMOM); a hit taken resets
   shortbow: { n: 'snap shot' },        // draws 15% quicker
   recurve: { n: 'bleeding shot' },     // a shot on the glint bleeds
   longbow: { n: 'full draw' },         // a fully drawn shot pierces two foes and does x1.25
@@ -35,9 +35,13 @@ const KIND_PROP = { oath: 'unkindled', hammer: 'first blow', hook: 'hooks', lens
 // the old weapons of the story, by the kind they handle like
 const STORY_KIND = { sword: 'sword', kblade: 'sword', spear: 'spear', fangs: 'daggers', maul: 'warhammer', bow: 'shortbow', vpike: 'spear', vfangs: 'daggers', nunchaku: 'nunchaku', kmaul: 'warhammer' };
 const kindOf = W => W ? W.wtype || STORY_KIND[W.id] || null : null;
-const KMOM = .08, KMOM_N = 3;   // momentum: per heavy, and how many it stacks
+const KMOM = .02, KMOM_N = 3;   // momentum: per heavy, and how many it stacks (the spec's cap is +8% a heavy to +24%: that measured +15%
+                                //  on the bench against its 6% cap, +3% measured +6.4%, so +2% to +6%)
+const KREAP = 300;              // reap: a foe is hooked by it at most once in this many ticks (as burn links)
+const KOPEN = .35;              // open wounds: the share of the wound's rest a heavy deals at once (all of it measured +12% on the bench)
+const KKEEN = .2;               // keen: the extra chance of a critical on the bright glint (always, as designed, measured +18% on the bench)
 // what kindHit found, read by applyHit just after (one object, reused: no allocation per blow)
-const KH = { crit: false, launch: false, gb: false, kb: 1, ky: 0, edge: 0, hook: false, quake: false, open: 0 };
+const KH = { crit: false, launch: false, gb: false, kb: 1, ky: 0, edge: 0, edge0: 0, hook: false, quake: false, open: 0 };
 const kindOn = f => f === G.p && !V3OFF();
 
 function kindStart(a) {
@@ -47,9 +51,10 @@ function kindStart(a) {
   else if (K === 'greatsword' && a.btn === 'H') a.kbm = (a.kbm || 1) * 1.2;
   else if (K === 'shortbow' && a.m.kind === 'shot') a.tm = (a.tm || W.wsp || 1) * .85;
 }
-// where on the weapon the blow landed; a spear's point is CLEAN from 55% of its reach
+// where on the weapon the blow landed; a spear's point is CLEAN from 55% of its reach (for the blow itself: the two embers a
+// clean point lights still want the old 64%, KH.edge0)
 function kindEdge(a, e, hx, hy) {
-  const ed = edgeOf(a, e, hx, hy); KH.edge = ed; if (ed !== 0 || a.setName !== 'spear' || !kindOn(a.f) || kindOf(a.W) !== 'spear') return ed;
+  const ed = edgeOf(a, e, hx, hy); KH.edge = KH.edge0 = ed; if (ed !== 0 || a.setName !== 'spear' || !kindOn(a.f) || kindOf(a.W) !== 'spear') return ed;
   const f = a.f, m = a.m; if (m.style || (m.kind !== 'thrust' && m.kind !== 'swing')) return ed;
   const L = (ARM + a.W.len) * m.reach * (a.rm || 1), u = hypot(hx - (f.x + 3 + a.face), hy - (f.y + 6)) / L;
   return (KH.edge = u >= .55 ? 1 : ed);
@@ -59,12 +64,14 @@ function kindHit(a, e, TH, crit) {
   KH.crit = KH.launch = KH.gb = KH.hook = KH.quake = false; KH.kb = 1; KH.ky = 0; KH.open = 0;
   const f = a.f; if (!kindOn(f)) return 1; const W = a.W, H = a.btn === 'H', root = e.root || e, s = e.st; let k = 1;
   switch (kindOf(W)) {
-    case 'sabre': if (!H && a.beat === 2) KH.crit = true; break;
+    case 'spear': if (KH.edge > 0 && KH.edge0 === 0) k /= 1.15; break;   // (long point: CLEAN's bite and guard weight from 55%; its damage
+                                                                          //  stays at 64%, as it measured +12% on the bench and broke the ladder)
+    case 'sabre': if (!H && a.beat === 2 && !crit && Math.random() < KKEEN) KH.crit = true; break;
     case 'greatsword': if (H) TH.pz *= 1.4; break;
     case 'cleaver': if (s && s.bleed > 0) s.bleed = max(s.bleed, round((150 + 300 * (W.bleed || .35)) * 1.5)); break;
     case 'halberd': { if (H) TH.pz *= 1.3; const d = abs(e.x + e.w / 2 - (f.x + 3)), L = (ARM + W.len) * a.m.reach; KH.kb = clamp((L - d) / 14, .15, 1); break; }
     case 'daggers': if (KH.edge > 0) k *= 1.25; break;
-    case 'kama': if (H && !heavyFoe(root)) KH.hook = true; break;
+    case 'kama': if (H && !heavyFoe(root) && !(root.reapT > G.time)) { KH.hook = true; root.reapT = G.time + KREAP; } break;
     case 'club': if (H && !heavyFoe(root)) { KH.launch = true; KH.ky = -4.2; } break;
     case 'mace': TH.pz *= 1.6; break;
     case 'warhammer': if (H && f.onGround && !a.quaked) { a.quaked = true; KH.quake = true; } break;
@@ -86,16 +93,17 @@ function kindHit(a, e, TH, crit) {
 function kindAfter(a, e, hx, hy, dmg) {
   if (e.dead && !KH.quake) return; const f = a.f;
   if (KH.hook && !e.dead && applyStatus(e, 'hook', f)) { const s = e.st; if (s) s.hook = 40; }
-  if (KH.open > 0 && !e.dead) { const n = ceil(KH.open / 30) * 3; e.st.bleed = 0; damageEnemy(e, n, 0, 0, { dot: 1, col: '#ff5a5a' }); }
+  // (the wound's rest at once, and the wound is closed: this blow does not open it again)
+  if (KH.open > 0 && !e.dead) { const n = max(1, round(ceil(KH.open / 30) * 3 * KOPEN)); e.st.bleed = 0; damageEnemy(e, n, 0, 0, { dot: 1, col: '#ff5a5a' }); }
   if (KH.quake) kindShock(a, e.x + e.w / 2, KQUAKE);
 }
 // a SUNDER with the Ringbreaker lets go a ring
 function kindSunder(a, e, hx, hy) { if (a.W.prop === 'ring' && kindOn(a.f)) kindShock(a, hx, KRING); }
-const KQUAKE = { r: 18, dmg: .4, kb: [1.5, -2] }, KRING = { r: 40, dmg: .6, kb: [3, -2.4] };
+const KQUAKE = { r: 18, dmg: .4, kb: [1.5, -2], launch: 0 }, KRING = { r: 40, dmg: .6, kb: [3, -2.4], launch: 1 };
 // a shock along the ground: like a landing slam, but it breaks no tile
 function kindShock(a, cx, S) {
   const f = a.f, fy = f.y + f.h;
-  for (const q of foesOf(f)) { if (q.dead || q.noHit || q.fighter) continue; const dx = q.x + q.w / 2 - cx; if (abs(dx) < S.r + q.w / 2 && q.y < fy + 8 && q.y + q.h > fy - 26) strike(f, q, max(1, round(a.W.dmg * S.dmg * a.stale)), (sign(dx) || 1) * S.kb[0], S.kb[1], { stop: 2, launch: 1, hx: q.x + q.w / 2, hy: q.y + q.h }); }
+  for (const q of foesOf(f)) { if (q.dead || q.noHit || q.fighter) continue; const dx = q.x + q.w / 2 - cx; if (abs(dx) < S.r + q.w / 2 && q.y < fy + 8 && q.y + q.h > fy - 26) strike(f, q, max(1, round(a.W.dmg * S.dmg * a.stale)), (sign(dx) || 1) * S.kb[0], S.kb[1], { stop: 2, launch: S.launch, hx: q.x + q.w / 2, hy: q.y + q.h }); }
   if (near(f)) { addShake(S.r > 20 ? 4 : 2); sfx('boom', 40); }
   G.trails.push({ kind: 'ring', x: cx, y: fy, r: S.r, life: 10, max: 10 }); dust(cx, fy - 1, S.r > 20 ? 10 : 5);
 }

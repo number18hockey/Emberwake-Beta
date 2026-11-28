@@ -485,17 +485,16 @@ function applyHit(a, e, hx, hy) {
   let crit = a.crit || Math.random() < .07 + (a.W.crit || 0) + (a.critB || 0) + (P0 ? boonAdd('crit') : 0);
   let dmg = a.W.dmg * m.dmg * a.stale * (P0 ? 1 + rankI() * .02 + qBonus(a.W.id) + (sharp ? .2 : 0) : 1) * (crit && !a.crit ? 1.6 : 1) * (f.dmgMul || 1) * combatDmgMul(f) * (a.gm || 1) * (P0 ? (a.btn === 'H' ? boonMul('hdmg') : 1) * (m.counter ? boonMul('counter') : 1) : 1);
   const lk = P0 ? flowPay(a, e) : null; if (lk) dmg *= lk.mul * (lk.tag ? boonMul('flow') : 1);
-  const edge = kindEdge(a, e, hx, hy), TH = tempoHit(a, e, edge, crit); dmg *= TH.k * (WORLD.royale ? trHitMul(a, f, e) : 1);
+  const edge = kindEdge(a, e, hx, hy), edge0 = KH.edge0, TH = tempoHit(a, e, edge, crit); dmg *= TH.k * (WORLD.royale ? trHitMul(a, f, e) : 1);
   dmg *= kindHit(a, e, TH, crit); if (KH.crit && !crit) { crit = true; dmg *= 1.6; }   // (what the kind of weapon does, in story worlds)
   const root0 = e.root || e, sunder = !e.fighter && root0.stagT > 0 && a.btn === 'H' && !root0.sundered, whole = !e.fighter && !(root0.stagT > 0); if (sunder) { dmg *= 1.5; root0.sundered = true; }
   dmg = max(1, round(dmg * frand(.93, 1.07)));
   let kx = m.kb[0] * a.face; if (m.kind === 'spin') kx = m.kb[0] * (sign((e.x + e.w / 2) - (f.x + 3)) || a.face); kx *= (a.kbm || 1) * KH.kb;
   if (!strike(f, e, dmg, kx, KH.ky || m.kb[1], { stagger: a.W.stag ? max(m.stagger || 0, m.flow === 'down' ? 45 : 0, 50) : m.flow === 'down' ? max(m.stagger || 0, 45) : m.stagger, launch: (TH.bite && m.launch) || KH.launch, crit, stop: (m.stop || 0) + (lk && lk.tag ? 2 : 0) + (a.cresc ? 3 : 0), shake: m.shake, blunt: m.blunt, cold: a.W.cold, status: a.W.legendAbility === 'rime' ? 'frost' : null, statusD: 100, hx, hy, bite: TH.bite, pz: TH.pz * (a.pzm || 1), gb: a.btn === 'H' || edge > 0 || !!crit || sunder || !!m.big || !!a.perfect || KH.gb, hsCut: a.btn === 'L' ? (a.q | 0) >> 1 : 0 })) return;
   if (whole && root0.stagT > 0) quickStep(f, QK.UP_BREAK);   // this blow broke its guard
-  tempoLanded(a, e, edge, dmg, hx, hy); if (sunder) { tempoSunder(a, e, hx, hy); kindSunder(a, e, hx, hy); } if (WORLD.royale) trAmpHit(a, e, edge, dmg, hx, hy);
+  tempoLanded(a, e, edge0, dmg, hx, hy); if (sunder) { tempoSunder(a, e, hx, hy); kindSunder(a, e, hx, hy); } if (WORLD.royale) trAmpHit(a, e, edge, dmg, hx, hy);
   if (P0) { flowSet(a, e, lk, hx, hy); famGain(a.setName, ((a.fresh ? 1 : .4) + (lk && lk.tag ? 1 : 0)) * (e.type === 'dummy' ? .5 : 1)); if (e.type !== 'dummy') artGain(a.W); }
-  kindAfter(a, e, hx, hy, dmg);
-  weaponStatus(a.W, f, e, a.btn === 'H'); if (!e.dead && P0 && f.venom > 0) applyStatus(e, 'poison', f, { d: 260 });
+  weaponStatus(a.W, f, e, a.btn === 'H'); kindAfter(a, e, hx, hy, dmg); if (!e.dead && P0 && f.venom > 0) applyStatus(e, 'poison', f, { d: 260 });
   if (a.W.steal && f.hp < f.maxhp) { f.hp = min(f.maxhp, f.hp + max(1, round(dmg * a.W.steal))); }
   if (!e.fighter) realmFxHit(realmFx(a), f, e, dmg, crit, hx, hy, a);
   if (P0 && gearHas('hungry') && f.hp < f.maxhp && Math.random() < .5) f.hp = min(f.maxhp, f.hp + max(1, round(dmg * .06)));
@@ -523,13 +522,14 @@ function explode(x, y, r, dmg, by) {
 // what a weapon's material and kind do to whatever it hits. They always happen: a weapon that says it bleeds, bleeds
 // (more bleed in the weapon, a longer bleed), and poison, frost and fire take hold on every blow
 const weaponTraits = W => W && (W.bleed || W.poison || W.frost || W.burn) ? { bleed: W.bleed || 0, poison: W.poison || 0, frost: W.frost || 0, burn: W.burn || 0 } : null;
-// (a fire lit by a light blow is marked: it opens no burn link, so Kindling and Forge Strike come from a heavy, a flask or
-//  a fire, not from every blow. s.wlitB is how long the light blow's fire was: any fire lit longer since is someone else's)
+// (a fire lit by a light blow is marked: it opens no burn link, so Kindling and Forge Strike come from a heavy that lights a
+//  foe, a flask or a fire, not from every blow. s.wlitB is how long the light blow's fire was: any fire lit longer since is
+//  someone else's; a heavy that only feeds a fire already burning leaves the mark as it is)
 function weaponStatus(W, f, e, heavy) {
   if (!W || !e || e.dead) return;
   if (W.burn) {
     const s0 = e.st, foreign = !!(s0 && s0.burn > 0 && !(s0.wlit && s0.burn <= s0.wlitB)); applyStatus(e, 'burn', f, { d: 110 });
-    const s = e.st; if (s) { if (heavy) s.wlit = 0; else if (!(foreign && s.burn > 110)) { s.wlit = 1; s.wlitB = s.burn; } }
+    const s = e.st; if (s) { if (heavy) { if (!(s0 && s0.burn > 0)) s.wlit = 0; } else if (!(foreign && s.burn > 110)) { s.wlit = 1; s.wlitB = s.burn; } }
   }
   if (W.frost) applyStatus(e, 'frost', f, { d: 100 });
   if (W.poison) applyStatus(e, 'poison', f, { d: 300 });
