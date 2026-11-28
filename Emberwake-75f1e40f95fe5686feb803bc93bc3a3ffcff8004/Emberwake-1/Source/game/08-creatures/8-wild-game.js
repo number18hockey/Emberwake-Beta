@@ -1,6 +1,6 @@
 // ============================================================
 //  Wild game, and the first venomous things.
-//    wild pig     grazes in the green lands and bolts when you come near; pork and hide
+//    wild pig     grazes in the green lands (a few root about by night too) and bolts when you come near; pork and hide
 //    willow hen   now roams the moor and the Mosswood too, not only the Willowmere; fowl, eggs, feathers
 //    ash adder    lies in long grass, thorn and sand. Come close and it coils, then strikes: its venom poisons
 //                 you for a long while and turns your stomach (the screen sways). Frostmint tea, nettle soup
@@ -39,9 +39,13 @@ mob('adder', { w: 10, h: 4, hp: 16, dmg: 6, contact: false, name: 'Ash Adder', c
   } else if (e.state === 'back') { e.vx *= .92; if (e.t > 50) { e.state = 'idle'; e.t = 0; } }
   moveBody(e);
 }, (e, x, y, o) => { gameSprites(); const s = e.state === 'coil' || e.state === 'strike' ? 'adderS' : (G.time >> 4) & 1 ? 'adder1' : 'adder0'; drawEnt(32, 16, 16, c => { c.scale(e.dir, 1); c.drawImage(MOBSPR[s], -5, -5); }, x + e.w / 2, y + e.h, { flash: o.flash || (e.state === 'coil' && (e.t >> 2) & 1), ly: -2 }); });
-// where they live: pigs in the green lands, hens past the Willowmere, adders in long grass, thorn and sand
-for (const [b, add] of Object.entries({ moor: [['wildpig', 2, 0, 1], ['willowhen', 2, 0, 1], ['adder', 1]], mosswood: [['wildpig', 3, 0, 1], ['willowhen', 2, 0, 1], ['adder', 1]], thorn: [['wildpig', 2, 0, 1], ['adder', 2]], willowmere: [['wildpig', 1, 0, 1]], fen: [['adder', 1]], dunes: [['adder', 2]] })) if (BIOME_MOBS[b]) BIOME_MOBS[b].push(...add);
-for (const b of ['moor', 'mosswood', 'thorn', 'willowmere']) for (const M of MOODS[b] || []) if (M && M.mobs && M.mobs.some(m => m[0] === 'ashhare' || m[0] === 'mossdeer' || m[0] === 'willowhen')) M.mobs.push(['wildpig', 2, 0, 1]);
+// where they live: pigs in the green lands (and a few rooting about by night: [type, weight, night only, day only]), hens past
+// the Willowmere, adders in long grass, thorn and sand
+for (const [b, add] of Object.entries({ moor: [['wildpig', 3, 0, 1], ['wildpig', 2, 1], ['willowhen', 3, 0, 1], ['adder', 1]], mosswood: [['wildpig', 3, 0, 1], ['wildpig', 2, 1], ['willowhen', 2, 0, 1], ['adder', 1]], thorn: [['wildpig', 2, 0, 1], ['wildpig', 2, 1], ['adder', 2]], willowmere: [['wildpig', 2, 0, 1]], fen: [['adder', 1]], dunes: [['adder', 2]] })) if (BIOME_MOBS[b]) BIOME_MOBS[b].push(...add);
+const GREEN_LANDS = ['moor', 'mosswood', 'thorn', 'willowmere'];
+for (const b of GREEN_LANDS) for (const M of MOODS[b] || []) if (M && M.mobs && M.mobs.some(m => m[0] === 'ashhare' || m[0] === 'mossdeer' || m[0] === 'willowhen')) M.mobs.push(['wildpig', 2, 0, 1], ['wildpig', 2, 1]);
+// and the hares, which had the green lands nearly to themselves, make room for them (they keep the dunes, the glass and the fens)
+for (const b of GREEN_LANDS) for (const L of [BIOME_MOBS[b], ...(MOODS[b] || []).map(M => M && M.mobs)]) if (L) for (const m of L) if (m[0] === 'ashhare') m[1] = max(1, round(m[1] * .6));
 // ---------------- sickness: venom and bad food turn your stomach ----------------
 function sicken(f, t) {
   if (!f || f.dead) return; const was = f.sick > 0; f.sick = max(f.sick | 0, t);

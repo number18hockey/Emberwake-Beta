@@ -17,6 +17,9 @@ function plantItems() {
   M('nettle', 'Nettle Leaves', 'fiber', { a: '#c8f0b0', b: '#5aa05a', c: '#2a6a3a' }, 'They sting raw. Boiled, the sting goes and a good soup is left.', { type: 'food', food: 2, heal: 0, bad: { dmg: 3 } });
   M('nightshade', 'Nightshade', 'berry', { a: '#b49cff', b: '#5a3a8a', c: '#2a1a4a', e: '#2a4a32', f: '#3a6a46' }, 'Black berries that look like supper. Poison: your stomach turns and the world sways. A venom coat can use them.', { type: 'food', food: 2, heal: 0, bad: { poison: 420, sick: 600 } });
   M('cactus_flesh', 'Cactus Flesh', 'nug', { a: '#c8f0b0', b: '#6fae7a', c: '#3a7a52', d: '#1e4a2e', e: '#ffffff' }, 'Wet and green, the spines picked out.', { type: 'food', food: 5, heal: 3 });
+  // (from the ferns in front of the ground: plantPic, 02-art/2-more-art.js)
+  M('fiddlehead', 'Fiddleheads', 'coil', { a: '#d8f8b8', b: '#7ac06a', c: '#3a7a52', d: '#24442e' }, 'Curled young fern shoots. Bitter raw; at the fire they go sweet and nutty.', { type: 'food', food: 2, heal: 0 });
+  M('fern_fry', 'Fried Fiddleheads', 'coil', { a: '#f0e0a0', b: '#b0b85a', c: '#6a7a2a', d: '#3a4018' }, 'Crisp, green and nutty.', { type: 'food', food: 14, heal: 6 });
   M('pork', 'Raw Pork', 'meat', 'meat', 'From a wild pig. Cook it through.', { type: 'food', food: 8, heal: 0 });
   M('fowl', 'Raw Fowl', 'meat', { a: '#ffd8c8', b: '#f0a898', c: '#c06a5a', d: '#7a3a30', e: '#fff0e0', w: '#f4efe6' }, 'A wild hen, plucked. Cook it.', { type: 'food', food: 6, heal: 0 });
   M('baked_potato', 'Baked Potato', 'rock', { a: '#f0d090', b: '#c98a4a', c: '#8a5a2a', d: '#5a3a1a', e: '#fff1a8' }, 'Fluffy inside, crackling skin.', { type: 'food', food: 18, heal: 6 });
@@ -51,4 +54,10 @@ function badFood(p, it) {
   if (b.dmg) hurtFighter(p, b.dmg, p.x + 3, { env: 1 });
   if (b.poison) applyStatus(p, 'poison', null, { d: b.poison });
   if (b.sick) sicken(p, b.sick);
+}
+// the fiddlehead recipes come after every other (plantRecipesLate, run last in buildItems, 04-items/1-items.js): a save points at a
+// recipe by its number, so the numbers the game had before them stay as they were
+function plantRecipesLate() {
+  R('fire', 'fern_fry', 1, { fiddlehead: 2 }, { t: 360 });
+  R('hand', 'garden_salad', 1, { fiddlehead: 2, onion: 1, berries: 1 });
 }

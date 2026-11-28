@@ -378,7 +378,9 @@ function drawFG(cx, cy, ax0, ay0, offx, offy, tx0, ty0, tw, th, kx0, kx1) {
     else { const tx = tctx; tx.globalCompositeOperation = 'copy'; tx.drawImage(st.fac.cv, 0, 0); tx.globalCompositeOperation = 'destination-in'; tx.fillStyle = BAYER[round(st.a * 16)]; tx.fillRect(0, 0, fw, fh); tx.globalCompositeOperation = 'source-over'; g.drawImage(tcv, 0, 0, fw, fh, st.px, st.py, fw, fh); }
     if (st.mode === 'fade') uni.push(st);
   }
-  for (let k = kx0; k <= kx1; k++) { const bk = FGPB.get(k); if (bk) for (const q of bk) if (q.rf !== RFRAME && q.x < cx + VS.vw && q.x + q.img.width > cx && q.y < cy + VS.vh && q.y + q.img.height > cy) { q.rf = RFRAME; g.drawImage(q.img, q.x, q.y); any = true; } }
+  // (a plant whose ground is gone is gone too, even if sand pours back into its hollow; one with something set on top of it is
+  //  hidden under it: fgHeld)
+  for (let k = kx0; k <= kx1; k++) { const bk = FGPB.get(k); if (bk) for (const q of bk) if (q.rf !== RFRAME && q.x < cx + VS.vw && q.x + q.img.width > cx && q.y < cy + VS.vh && q.y + q.img.height > cy) { q.rf = RFRAME; if (q.ax !== undefined && (q.gone || !fgHeld(q))) { if (!fgRooted(q)) q.gone = 1; continue; } g.drawImage(q.img, q.x, q.y); any = true; } }
   if (!any) return;
   const l = glctx; l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = 'copy'; l.imageSmoothingEnabled = true; l.drawImage(lmc, 0, 0, tw, th, tx0 * T - ax0, ty0 * T - ay0, tw * T, th * T); l.imageSmoothingEnabled = false; l.globalCompositeOperation = 'source-over';
   for (const st of uni) { lightSample(st.lx * T + 4, st.ly * T + 4, LIT2); l.fillStyle = `rgb(${min(255, LIT2[0] * 250) | 0},${min(255, LIT2[1] * 250) | 0},${min(255, LIT2[2] * 250) | 0})`; l.fillRect(st.px - ax0, st.py - ay0, st.fac.cv.width, st.fac.cv.height); }

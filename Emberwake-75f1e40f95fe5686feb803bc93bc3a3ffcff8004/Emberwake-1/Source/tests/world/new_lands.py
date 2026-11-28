@@ -109,7 +109,7 @@ async def run():
       return { md: cnt('mosswood', false), mn: cnt('mosswood', true), wd: cnt('willowmere', false), wn: cnt('willowmere', true), moor: cnt('moor', false) }; })()""")
     print('  who comes in the Mosswood by day', R['md'], 'by night', R['mn']); print('  who comes in the Willowmere by day', R['wd'], 'by night', R['wn'])
     ok.append(('moss deer in the Mosswood and willow hens in the Willowmere, by day', R['md'].get('mossdeer', 0) > 150 and R['wd'].get('willowhen', 0) > 150))
-    ok.append(('never by night, and no deer on the moor', not R['mn'].get('mossdeer') and not R['mn'].get('wildpig') and not R['wn'].get('willowhen') and not R['wn'].get('mossdeer') and not R['moor'].get('mossdeer')))
+    ok.append(('deer and hens never by night (wild pigs root about then too), and no deer on the moor', not R['mn'].get('mossdeer') and not R['wn'].get('willowhen') and not R['wn'].get('mossdeer') and not R['moor'].get('mossdeer') and R['mn'].get('wildpig', 0) > 0))
     ok.append(('wild pigs and hens roam the moor by day too', R['moor'].get('wildpig', 0) > 0 and R['moor'].get('willowhen', 0) > 0))
     await h.goto(mx + mn // 2)
     sp = await h.ev("""(() => { G.enemies.length = 0; G.clock = .3; updateSun(); G.time = 5000; let seen = {}; for (let i = 0; i < 400 && G.enemies.length < 3; i++) { G.spawnT = 0; spawnTick0(); } for (const e of G.enemies) seen[e.type] = (seen[e.type] || 0) + 1; return seen; })()""")

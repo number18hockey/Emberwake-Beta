@@ -1,6 +1,8 @@
 # The settings page, doors that hold, sleep only at night, weight against knockback, the thrown trident, weapons that
-# really poison and bleed, the weapon kinds taken out, plants that come loose when dug under, new food, the venomous
-# adder and sickness, hail, and a world made since land 6 (its places laid out by its seed, green turf).
+# really poison and bleed, the weapon kinds taken out, plants that come loose when dug under, new food, the plants drawn
+# in front of the ground (picked with a swing, loose when their ground goes, kept through a save), the land's animals
+# (room of their own beside its foes, more pigs and hens than hares in the green lands, and they come and go), the
+# venomous adder and sickness, hail, and a world made since land 6 (its places laid out by its seed, green turf).
 import asyncio, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from where import shot
@@ -76,7 +78,7 @@ async def main():
 
     # ---- plants: dig under one and it comes loose; new food; nightshade sickens, frostmint tea settles it ----
     pl = await h.ev("""(() => { const tx = floor((G.p.x + 3) / T) + 3; let ty = 0; for (let y = 5; y < WH - 5; y++) if (solidAt(tx, y)) { ty = y; break; } setTile(tx, ty - 1, BERRY); const a = chipArr(ty * WW + tx); for (let c = 0; c < 8; c++) a[c] = 0; const n = G.drops.length; undercut(tx, ty); return [tileAt(tx, ty - 1), G.drops.length > n]; })()""")
-    food = await h.ev("['potato','onion','frostmint','emberleaf','nettle','nightshade','pork','fowl','potato_soup','hen_stew','mint_tea','nettle_soup','pork_pie','ember_skewer'].filter(k => !IT[k] || !RECIPES.some(r => r.out === k) && !['potato','onion','frostmint','emberleaf','nettle','nightshade','pork','fowl'].includes(k))")
+    food = await h.ev("['potato','onion','frostmint','emberleaf','nettle','nightshade','pork','fowl','fiddlehead','potato_soup','hen_stew','mint_tea','nettle_soup','pork_pie','ember_skewer','fern_fry'].filter(k => !IT[k] || !RECIPES.some(r => r.out === k) && !['potato','onion','frostmint','emberleaf','nettle','nightshade','pork','fowl','fiddlehead'].includes(k))")
     await h.ev("G.enemies.length = 0; G.p.hurtT = 0; G.p.sick = 0; G.p.eatCd = 0; G.food = 50; if (G.p.st) G.p.st.poison = 0; addItem('nightshade', 1); eat(IT.nightshade);"); await h.step(40)
     sick = await h.ev("[G.p.sick > 0, G.p.st && G.p.st.poison > 0]")
     await h.ev("G.p.eatCd = 0; addItem('mint_tea', 1); eat(IT.mint_tea);"); await h.step(60)
@@ -85,6 +87,56 @@ async def main():
     ok.append(('a plant comes loose when its ground is dug away, and drops its fruit', pl == [0, True]))
     ok.append(('the new foods and their recipes are all there', food == []))
     ok.append(('nightshade poisons and sickens; frostmint tea settles the stomach', sick == [True, True] and cured == 0))
+
+    # ---- the plants drawn in front of the ground (ferns, tufts, mushrooms): a swing picks one and it gives what it is; one whose
+    #      ground is dug out or blown open comes loose with it; one with a block set on it is only hidden; and all of it is kept ----
+    await h.ev("""window.TOT = () => { const o = {}; for (const d of G.drops) o[d.id] = (o[d.id] || 0) + d.n; for (const s of inv) if (s) o[s.id] = (o[s.id] || 0) + s.n; return o; };
+      (() => { const ptx = floor((G.p.x + 3) / T), cand = FGP.filter(q => q.ax !== undefined && !q.gone && fgHeld(q) && q.img.pick[0][1] >= 1 && CST[floor(q.ax / CW)] >= 3 && abs(q.ax - ptx) > 45 && abs(q.ax - ptx) < 600 && !solidAt(q.ax, q.ay - 2) && !solidAt(q.ax, q.ay - 3)).sort((a, b) => abs(a.ax - ptx) - abs(b.ax - ptx));
+        // (the first has level open ground two paces to its left, to stand on and pick it from)
+        const stand = q => solidAt(q.ax - 2, q.ay) && [1, 2, 3].every(k => !solidAt(q.ax - 2, q.ay - k) && !solidAt(q.ax - 1, q.ay - k));
+        window.FGT = []; const a = cand.find(stand); if (a) FGT.push(a); for (const q of cand) { if (FGT.length === 4) break; if (FGT.every(r => abs(r.ax - q.ax) >= 8)) FGT.push(q); } })()""")
+    kinds = await h.ev("FGT.map(q => q.img.pick.map(r => r[0]).join('+'))")
+    # (a click with empty hands, as you would: a pick, not a punch)
+    await h.ev("""(() => { const q = FGT[0], p = G.p; fgPixel(q, q.x, q.y); const A = q.img.alpha, w = q.img.width, hh = q.img.height; let at = null, bd = 1e9;
+      for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) if (A[y * w + x]) { const d = abs(x - w / 2) + abs(y - (hh - 5)); if (d < bd) { bd = d; at = [q.x + x + .5, q.y + y + .5]; } }
+      G.enemies.length = 0; inv[8] = null; G.sel = 8; p.x = p.px = (q.ax - 2) * T; p.y = p.py = q.ay * T - p.h; p.vx = p.vy = 0; p.swingT = p.toolT = 0; p.strike = null; window.AT = at; window.B0 = TOT(); })()""")
+    fists = await h.ev("mouse.wx = AT[0]; mouse.wy = AT[1]; heldOf(G.p) === IT.fists")
+    await h.step(1, "G.cine = null; mouse.wx = AT[0]; mouse.wy = AT[1]; mouse.l = true; mouse.lp = true;")
+    await h.step(12, "G.cine = null; mouse.wx = AT[0]; mouse.wy = AT[1]; mouse.l = false;")
+    picked = await h.ev("""(() => { const q = FGT[0], b1 = TOT(), first = q.img.pick[0][0], a = CHIP.get(q.ay * WW + q.ax); return [q.gone === 1, fgHeld(q), (b1[first] | 0) > (B0[first] | 0), !!a && !a[3] && !a[4] && !a[5]]; })()""")
+    picked = [not fists] + picked
+    dug = await h.ev("""(() => { const q = FGT[1], b0 = TOT(); breakAt(q.ax, q.ay, { tool: HAND }); const b1 = TOT(), first = q.img.pick[0][0]; return [q.gone === 1, fgHeld(q), (b1[first] | 0) > (b0[first] | 0)]; })()""")
+    blown = await h.ev("""(() => { const q = FGT[2], b0 = TOT(), i = q.ay * WW + q.ax, out = { n: 0, broke: 0, hard: 0, wrong: 0, mat: 0, direct: i, by: G.p }; crater(q.ax * T + 4, q.ay * T + .5, 0, 1, { kind: 'pick', tier: 3, power: 9 }, 1, out);
+      const b1 = TOT(), first = q.img.pick[0][0]; return [q.gone === 1, fgHeld(q), (b1[first] | 0) > (b0[first] | 0), out.n > 0]; })()""")
+    covered = await h.ev("""(() => { const q = FGT[3], u = (q.ay - 1) * WW + q.ax, t0 = tiles[u]; setTile(q.ax, q.ay - 1, DIRT); PLACED.add(u); const a = [fgHeld(q), fgRooted(q), !!q.gone];
+      PLACED.delete(u); setTile(q.ax, q.ay - 1, t0); return a.concat([fgHeld(q)]); })()""")
+    kept = await h.ev("""(async () => { const keys = FGT.map(q => [q.ax, q.ay]); saveWorld(true); const id = WORLD.id, meta = JSON.parse(localStorage.getItem(profileKey('index'))).find(m => m.id === id); if (!meta) return 'no save';
+      quitToTitle(); await new Promise(r => setTimeout(r, 200)); await openWorld(meta); await new Promise(r => setTimeout(r, 500)); if (G.state === 'intro') beginPlay(false);
+      for (const [x] of keys) streamTo(x * T, true);
+      return keys.map(([x, y]) => { const L = FGAT.get(y * WW + x); return L ? [fgHeld(L[0]), !!L[0].gone] : 'none'; }); })()""")
+    await settle()
+    res['plants in front: kinds; picked; dug out; blown open; covered; after a save and load'] = [kinds, picked, dug, blown, covered, kept]
+    ok.append(('a click with empty hands picks a fern, tuft or mushroom: it gives what it is, is gone, and leaves a hollow where its root was', len(kinds) == 4 and picked == [True, True, False, True, True]))
+    ok.append(('a plant in front whose ground is dug out, or blown open, comes loose and gives what it is', dug == [True, False, True] and blown == [True, False, True, True]))
+    ok.append(('a block set on a plant in front hides it, and it is there again when the block goes', covered == [False, True, False, True]))
+    ok.append(('after a save and load the picked and dug plants stay gone, and the covered one is still there', kept == [[False, True], [False, True], [False, True], [True, False]]))
+
+    # ---- the land's animals have room of their own (husks about do not keep them away, nor they the husks), they are not all
+    #      hares, and what has been about a while goes on its way once it is out of sight ----
+    an = await h.ev("""(() => { const p = G.p; let x = -1; for (let d = 60; d < 2500 && x < 0; d++) for (const s of [1, -1]) { const c = X0 + s * d; if (x < 0 && landName(biomeAt(c), c) === 'GREENFELT MOOR' && [...Array(70)].every((_, k) => landName(biomeAt(c - 35 + k), c - 35 + k) === 'GREENFELT MOOR')) x = c; }
+      streamTo(x * T, true); let y = 3; while (y < WH - 3 && !solidAt(x, y)) y++; p.x = p.px = x * T + 1; p.y = p.py = (y - 3) * T; p.vx = p.vy = 0; snapCam();
+      const t0 = G.time; G.time = 9000; G.clock = .35; updateSun(); const out = { at: x };
+      for (const [k, fill] of [['with husks about', 'husk'], ['with hares about', 'ashhare']]) { const o = {}; for (let i = 0; i < 200; i++) { G.enemies.length = 0; for (let j = 0; j < 6; j++) G.enemies.push(mkEnemy(fill, p.x + 40 + j * 9, p.y)); G.spawnT = 0; G.spawnK = -1; G.cine = null; spawnTick0(); for (const e of G.enemies.slice(6)) o[e.type] = (o[e.type] || 0) + 1; } out[k] = o; }
+      const far = mkEnemy('wildpig', p.x + VS.vw, p.y), near = mkEnemy('wildpig', p.x + 20, p.y), foe = mkEnemy('husk', p.x + VS.vw, p.y);
+      for (const e of [far, near, foe]) { e.roam = 1; e.age = ROAM_T[0] + 1; }
+      G.enemies.length = 0; G.enemies.push(far, near, foe); G.spawnT = 1e9; tickEnemies(); out.roam = [G.enemies.includes(far), G.enemies.includes(near), G.enemies.includes(foe)];
+      G.enemies.length = 0; G.time = t0; return out; })()""")
+    res['animals: where; spawned with husks about; with hares about; old pig out of sight, in sight, old husk'] = an
+    prey = {'ashhare', 'willowhen', 'mossdeer', 'wildpig'}
+    wh, wa = an['with husks about'], an['with hares about']
+    ok.append(('with husks about, the land\'s animals still come, and more pigs and hens than hares', sum(wh.values()) > 20 and set(wh) <= prey and wh.get('wildpig', 0) + wh.get('willowhen', 0) > wh.get('ashhare', 0)))
+    ok.append(('with hares about, the land\'s foes still come', sum(wa.values()) > 20 and not (set(wa) & prey)))
+    ok.append(('a beast long about goes once it is out of sight; one in sight stays, and a foe stays longer', an['roam'] == [False, True, True]))
 
     # ---- the ash adder: a venomous bite poisons for a long while and turns the stomach ----
     await h.ev(FLAT); await h.step(10, "G.enemies.length = 0;")

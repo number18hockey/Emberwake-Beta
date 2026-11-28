@@ -525,6 +525,10 @@ function buildDimArt() {
   DFOL.glass = [fol(921, 12, 11, (x, Rn) => { for (let k = 0; k < 4; k++) { const bx = 1 + k * 3, ht = 3 + (Rn() * 8 | 0); for (let Y = 0; Y < ht; Y++) { x.fillStyle = Y === 0 ? '#ffffff' : Y < 3 ? '#e0d2ff' : '#a58ae0'; x.fillRect(bx, 11 - ht + Y, 2, 1); } } }),
     fol(922, 10, 7, (x, Rn) => { for (let k = 0; k < 5; k++) { x.fillStyle = ['#ff9ad0', '#9ad0ff', '#e0d2ff'][k % 3]; x.fillRect(k * 2, 7 - (1 + (Rn() * 4 | 0)), 1, 7); } })];
   DFOL.over = DFOL.cinder;
+  // (what each gives when it is picked, or when the ground under it goes: plantPic, 02-art/2-more-art.js)
+  plantPic(DFOL.cinder[0], [['ash', 1, 1], ['cinder', 0, 1]], '#3a3034'); plantPic(DFOL.cinder[1], [['ash', 1, 1]], '#7a6a6a');
+  plantPic(DFOL.root[0], [['fiber', 1, 1], ['spore_dust', 0, 1]], '#2fb8a8'); plantPic(DFOL.root[1], [['spore_dust', 1, 1]], '#4fd8c8');
+  plantPic(DFOL.glass[0], [['snow', 0, 1]], '#c9b4f0'); plantPic(DFOL.glass[1], [['prism_dust', 0, 1], ['fiber', 0, 1]], '#9ad0ff');
   // giant glowcaps
   for (const [hgt, r] of [[9, 3], [12, 4], [15, 5]]) {
     const w = r * 2 * 8 + 8, h = hgt * 8 + 4, [c, x] = mk(w, h), mid = w / 2;
