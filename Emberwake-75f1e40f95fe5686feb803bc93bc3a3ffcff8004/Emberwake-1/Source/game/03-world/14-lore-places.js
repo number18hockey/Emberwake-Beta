@@ -229,7 +229,7 @@ const LORE_B = {
     for (let dx = -22; dx <= 22; dx++) { const g = groundAt(x + dx), t = tileAt(x + dx, g); if (NATURAL.has(t)) setT(x + dx, g, SCORCH); }
     for (let tx = x + 18; tx <= x + 20; tx++) for (let y = gy + 4; y <= gy + 5; y++) setT(tx, y, AIR, W_DIRT);
     chestAt(x + 19, gy + 5, 'arc'); propC(CURIO_SPR.cross, x + 19, groundAt(x + 19), { lit: 1 });
-    if (loreAge(x) >= .6) lair('arc', x, gy, [['husk', x - 8, groundAt(x - 8)], ['husk', x, groundAt(x)], ['husk', x + 8, groundAt(x + 8)]]);
+    if (loreAge(x) >= .6) lair('arc', x, gy, [['husk', x - 8, heights[x - 8]], ['husk', x, heights[x]], ['husk', x + 8, heights[x + 8]]]);   // (under the arc, not on top of it)
     mark('La' + x, 'A FALLEN ARC', 'it came down whole', x, gy - 11, 22); small(); return gy;
   },
   barrow(x, a) {

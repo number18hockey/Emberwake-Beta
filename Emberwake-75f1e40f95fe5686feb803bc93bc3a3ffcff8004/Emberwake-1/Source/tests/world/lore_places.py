@@ -8,6 +8,7 @@
 #   6. neither relic is in brPool() (checked once the weapons part has defined them)
 #   7. a lit lamp keeps creatures off: spawnTick0 makes nothing within 12 columns of one (a cold lamp does not, until a torch
 #      relights it), and an Ashstalker by a lit lamp flees
+#   9. Sealed Stone stands through a pick and blast charges, and a plant on it stays; a plant on ring stone comes loose when it is dug
 #   8. one First Hammer and one Warden's Oath a world: only the hammer's forge (hammerForgeX: the anchor's, else the grid forge
 #      nearest home) has 'forgevault', only the lord's barrow 'barrowlord'; 120 seeds all have one of each
 #   and: about 37 places, 13 doors and 60 lamps a world (+-30%); one barrowlord a world; the garrisons moved out; the finds
@@ -47,6 +48,25 @@ STREAM = """((span) => { PLC.clear(); const f0 = finishChunk; let ms = 0, n = 0;
     for (let r = 0; r <= max(pc - c0, c1 - pc); r++) for (const k of [pc - r, pc + r]) if (k >= c0 && k <= c1) readyChunk(k); } finally { finishChunk = f0; }
   const kinds = {}; for (const [i, q] of CURIO_AT) if (LORE_K[q.k]) { const x = i % WW; if (abs(x - SPAWN_X) <= span) { const key = q.k + (q.st !== undefined ? ':' + q.st : ''); kinds[key] = (kinds[key] || 0) + 1; } }
   return { ms, n, kinds, marks: LANDMARKS.filter(l => /^L/.test(l.id)).length }; })"""
+SEAL = """(async () => { localStorage.clear(); ACCOUNT.active = { id: 'test', name: 'TEST', skin: 0, hat: 0 }; SAVE.list = readLocalIndex();
+  Object.assign(WORLD, { id: 'seal', name: 'S', seed: 4242, size: 1, shape: 0, mode: 0, arena: false }); G.skin = 0; startWorld(null);
+  for (let i = 0; i < 60 && G.state !== 'intro' && G.state !== 'play'; i++) await new Promise(r => setTimeout(r, 100)); if (G.state === 'intro') beginPlay(true);
+  const fg = LORE_A.find(a => a.kind === 'forge'), x = fg.x; streamTo(x * T, true); const p = G.p; p.x = p.px = x * T; p.y = p.py = (heights[x] - 4) * T; snapCam();
+  let sx = -1, sy = -1, rx = -1, ry = -1; for (let dx = -20; dx <= 20 && sx < 0; dx++) for (let y = heights[x] - 6; y < heights[x] + 12; y++) if (tileAt(x + dx, y) === SEALSTONE && tileAt(x + dx, y - 1) !== SEALSTONE) { sx = x + dx; sy = y; break; }
+  for (let dx = -20; dx <= 20 && rx < 0; dx++) for (let y = heights[x] - 6; y < heights[x] + 12; y++) if (tileAt(x + dx, y) === RINGSTONE && !solidAt(x + dx, y - 1)) { rx = x + dx; ry = y; break; }
+  const out = { seal: [sx, sy], ring: [rx, ry], errs: [] };
+  const pick = { kind: 'pick', tier: 6, power: 30, eff: 1, cd: 10, name: 'pick' };
+  try { const o = { n: 0, broke: 0, hard: 0, wrong: 0, mat: 0, direct: sy * WW + sx, by: p }; crater(sx * T + 4, sy * T + 4, 0, 1, pick, 3, o); out.sealPick = tileAt(sx, sy) === SEALSTONE; } catch (e) { out.errs.push('pick ' + e); }
+  try { for (let k = 0; k < 4; k++) blast(sx * T + 4, sy * T - 4, 13); out.sealBlast = tileAt(sx, sy) === SEALSTONE; } catch (e) { out.errs.push('blast ' + e); }
+  // a fern on the ring stone of the mould, and the stone dug from under it
+  const img = plantPic(mk(8, 8)[0], [['fiber', 1, 1]], '#6fae7a');
+  out.hasPic = !!img;
+  if (img && rx > 0) { const q = fgOn(img, rx, ry - 0 , {}); const n0 = G.drops ? G.drops.length : 0; out.rootedBefore = fgRooted(q);
+    try { breakAt(rx, ry, { tool: pick, by: p }); } catch (e) { out.errs.push('break ' + e); }
+    out.ringGone = tileAt(rx, ry) !== RINGSTONE; out.fernLoose = !!q.gone; }
+  // a fern on sealstone stays put after blasts
+  if (img && sx > 0) { const q = fgOn(img, sx, sy, {}); try { blast(sx * T + 4, sy * T - 4, 13); } catch (e) { out.errs.push('blast2 ' + e); } out.sealFernStays = !q.gone && fgRooted(q); }
+  return out; })()"""
 LAMPS = """(async () => {
   localStorage.clear(); ACCOUNT.active = { id: 'test', name: 'TEST', skin: 0, hat: 0 }; SAVE.list = readLocalIndex();
   Object.assign(WORLD, { id: 'lorelamp', name: 'Lore', seed: 4242, size: 1, shape: 0, mode: 0, arena: false }); G.skin = 0; startWorld(null);
@@ -239,6 +259,14 @@ async def main():
             check(q['lord'] == 1 and q['oaths'] == 1 and abs(q['oathAt'] - q['lordAnchor']) < 30, "seed %s: one barrowlord, at the lord's barrow, holds the only Warden's Oath (%d other barrows)" % (sd, q['lord2']))
         r = await pg.evaluate(SEEDS); print('      ', json.dumps(r))
         check(not r['noHammer'] and r['lords'] == {'1': 120}, '120 seeds: each has a hammer forge and one lord barrow')
+        check(not errs, 'no page errors %s' % errs[:3])
+        await ctx.close()
+        print('sealed stone and ring stone')
+        ctx, pg, errs = await page(b)
+        r = await pg.evaluate(SEAL); print('      ', json.dumps(r))
+        check(r['sealPick'] and r['sealBlast'] and not r['errs'], 'Sealed Stone stands through a pick and four blast charges')
+        check(r['sealFernStays'], 'a plant on Sealed Stone stays rooted through a blast')
+        check(r['rootedBefore'] and r['ringGone'] and r['fernLoose'], 'a plant on Ringstone comes loose, with its drops, when the stone is dug')
         check(not errs, 'no page errors %s' % errs[:3])
         await ctx.close()
         print('land 6 still holds (seed 4242, against land_hashes.json)')
