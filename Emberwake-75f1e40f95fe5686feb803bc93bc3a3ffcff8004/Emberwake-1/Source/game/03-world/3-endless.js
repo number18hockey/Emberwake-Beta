@@ -138,14 +138,15 @@ const SKINDS = { moor: ['hut', 'camp', 'circle', 'tower', 'well', 'graves'], mos
 function structOf(k) { return pmemo('s' + k, () => structOf0(k)); }
 function structOf0(k) {
   const x = k * 150 + 30 + floor(hh(k, 802, SEED) * 90), nu = newLand(x - 16) && newLand(x + 16);
-  if (hh(k, 801, SEED) > (nu ? .74 : .55)) return null;
+  if (hh(k, 801, SEED) > (nu ? (LAND7() ? .74 - .28 * loreAge(x) : .74) : .55)) return null;   // (land 7: fewer, the further out)
   if (inWindow(x, 26) || lakeAt(x) || lakeAt(x + 6) || lakeAt(x - 6)) return null;
   if (nu && bigNear(x, 18)) return null;
   // only on fairly level ground, so a building never stands in a pit or against a bank
   { const h0 = surf(x + 3); for (const o of [-14, -10, -6, -2, 2, 6, 10, 14, 18]) if (abs(surf(x + o) - h0) > 4) return null; }
-  const kinds = (nu ? forkLand() ? SKINDS_FORK : SKINDS2 : SKINDS)[biomeE(x)]; if (!kinds) return null; return { x, kind: kinds[floor(hh(k, 803, SEED) * kinds.length)] };
+  const kinds = (nu ? forkLand() ? SKINDS_FORK : SKINDS2 : SKINDS)[biomeE(x)]; if (!kinds) return null; const kind = kinds[floor(hh(k, 803, SEED) * kinds.length)];
+  return { x, kind: kind === 'den' && LAND7() && reachD(x) < 900 ? 'camp' : kind };   // (land 7: nothing sleeps in a den this close to home)
 }
-const reservedAt = x => { if (inWindow(x, 6)) return true; const k = floor(x / 150); for (const q of [k, k - 1, k + 1]) { const s = structOf(q); if (s && x > s.x - 13 && x < s.x + 16) return true; } return placeReserved(x); };
+const reservedAt = x => { if (inWindow(x, 6)) return true; const k = floor(x / 150); for (const q of [k, k - 1, k + 1]) { const s = structOf(q); if (s && x > s.x - 13 && x < s.x + 16) return true; } return placeReserved(x) || (LAND7() && loreNear(x)); };
 
 // ---------------- the world for a new seed ----------------
 function initEndless() {
@@ -232,7 +233,7 @@ function terrainColumn(x) {
   // the surface: grass, plants, a tree now and then, and something to climb where the ground steps up hard
   for (let y = max(3, hs - 2); y < min(WH - 4, hs + 3); y++) { const i = y * WW + x; if (tiles[i] === DIRT && !TP[tiles[i - WW]].full && !TP[tiles[i - WW]].liquid && !walls[i - WW]) tiles[i] = GRASS; }
   decorColumn(x, hs, b, L, M);
-  if (!vil && !L && !reservedAt(x) && !curioNear(x)) treeColumn(x, hs, b, M);
+  if (!vil && !L && !reservedAt(x) && !curioNear(x) && !(LAND7() && lampNear(x))) treeColumn(x, hs, b, M);
   for (const [nx, side] of [[x - 1, -1], [x + 1, 1]]) {
     const hn = surf(nx); if (hs - hn < 5 || lakeAt(nx) || inWindow(x, 2)) continue;
     const aid = b === 'reach' ? GLASSROOT : b === 'scoria' || b === 'dunes' || b === 'ash' ? RUSTCHAIN : CREEPER;
@@ -311,9 +312,11 @@ function finishChunk(cx) {
   if (here(BLADE_X)) { const keep = SPOTS.towerTop; SPOTS.towerTop = null; STRUCT_B.tower(BLADE_X); const at = SPOTS.towerTop || { x: BLADE_X + 2, y: groundAt(BLADE_X + 2) - 1 }; SPOTS.towerTop = keep || SPOTS.towerTop; dyn(at.x, at.y, PEDESTAL); SPOTS.blade = { x: at.x, y: at.y }; mark('relic', 'THE OLD WATCH', 'something glints at the top', BLADE_X + 3, at.y, 10); }
   if (here(SPIRE_X)) { const tx = SPIRE_X, gy = flatten(tx - 2, tx + 8, STONE); tower(tx, gy, 7, 19, { ruin: true, name: 'spire' }); dyn(tx + 3, gy - 1, POT); dyn(tx + 2, gy - 9, POT); tiles[(gy - 1) * WW + tx + 5] = POT; mark('spire', 'THE BROKEN SPIRE', 'an old watch over the moor', tx + 3, gy - 6, 14); SPOTS.spire = { x: tx + 3, y: gy - 20 }; }
   // wandering structures
-  for (let k = floor(x0 / 150) - 1; k <= floor(x1 / 150) + 1; k++) { const s = structOf(k); if (s && here(s.x)) { const fn = STRUCT_B[s.kind]; if (fn && fn(s.x)) reserve(s.x - 9, s.x + 12, 1); } }
+  for (let k = floor(x0 / 150) - 1; k <= floor(x1 / 150) + 1; k++) { const s = structOf(k); if (s && here(s.x)) { const fn = STRUCT_B[s.kind], n0 = PROPS.length; if (fn && fn(s.x)) { reserve(s.x - 9, s.x + 12, 1); if (LAND7()) agePass(s.x - 13, s.x + 16, heights[s.x], loreAge(s.x), n0, true); } } }
   // hamlets, forts, castles, pyramids, temples, the Sunken Halls, camps and nests (only in land you had not seen before they existed)
-  placesFinish(cx, x0, x1, here);
+  { const n0 = PROPS.length; placesFinish(cx, x0, x1, here);
+    // (land 7: the big places are older the further out they stand: 14-lore-places.js)
+    if (LAND7()) for (let k = floor(x0 / bigW()) - 1; k <= floor(x1 / bigW()) + 1; k++) { const s = bigOf(k); if (s && here(s.x) && s.kind !== 'observatory') agePass(s.x - s.w - 2, s.x + s.w + 2, heights[s.x], loreAge(s.x), n0, true); } }
   // small things on the road between them (worlds with traits only)
   curiosFinish(cx, x0, x1, here);
   // the gates, fallen stars, sun shrines, sunstone and the flowers that keep their hours
@@ -322,6 +325,8 @@ function finishChunk(cx) {
   for (let k = floor(x0 / 260); k <= floor(x1 / 260); k++) { const x = k * 260 + 40 + floor(hh(k, 1011, SEED) * 180); if (here(x) && hh(k, 1001, SEED) < .45 && !inWindow(x, 40)) mineTunnel(x, heights[x] + 22 + floor(hh(k, 1012, SEED) * 48)); }
   for (let k = floor(x0 / 300); k <= floor(x1 / 300); k++) { const x = k * 300 + 40 + floor(hh(k, 1021, SEED) * 220), y = heights[x] + 40 + floor(hh(k, 1022, SEED) * (DEEP_Y - 60 - heights[x])); if (here(x) && hh(k, 1002, SEED) < .4 && !inWindow(x, 30) && y < DEEP_Y - 16) geode(x, y, 6 + floor(hh(k, 1023, SEED) * 4)); }
   for (let k = floor(x0 / 400); k <= floor(x1 / 400); k++) { const x = k * 400 + 30 + floor(hh(k, 1031, SEED) * 330), y = heights[x] + 22 + floor(hh(k, 1032, SEED) * 58); if (here(x) && hh(k, 1003, SEED) < .4 && !inWindow(x, 30) && y < DEEP_Y - 12) vaultAt(x, y); }
+  // the old places on the road, and the Lamp Road (land 7 only: 14-lore-places.js)
+  loreFinish(cx, x0, x1, here);
   // islands on the wind, and vents beneath every other one
   for (let k = floor(x0 / 80) - 1; k <= floor(x1 / 80) + 1; k++) {
     const sh = WORLD.shape, icx = k * 80 + 15 + floor(hh(k, 902, SEED) * 50); if (!here(icx) || hh(k, 901, SEED) > min(.94, (sh === 1 ? .72 : sh === 2 ? .2 : .42) + (WT_ON && WT.skytorn ? .32 : 0))) continue;
