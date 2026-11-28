@@ -17,6 +17,9 @@ function plantItems() {
   M('nettle', 'Nettle Leaves', 'fiber', { a: '#c8f0b0', b: '#5aa05a', c: '#2a6a3a' }, 'They sting raw. Boiled, the sting goes and a good soup is left.', { type: 'food', food: 2, heal: 0, bad: { dmg: 3 } });
   M('nightshade', 'Nightshade', 'berry', { a: '#b49cff', b: '#5a3a8a', c: '#2a1a4a', e: '#2a4a32', f: '#3a6a46' }, 'Black berries that look like supper. Poison: your stomach turns and the world sways. A venom coat can use them.', { type: 'food', food: 2, heal: 0, bad: { poison: 420, sick: 600 } });
   M('cactus_flesh', 'Cactus Flesh', 'nug', { a: '#c8f0b0', b: '#6fae7a', c: '#3a7a52', d: '#1e4a2e', e: '#ffffff' }, 'Wet and green, the spines picked out.', { type: 'food', food: 5, heal: 3 });
+  // (from the ferns in front of the ground: plantPic, 02-art/2-more-art.js)
+  M('fiddlehead', 'Fiddleheads', 'coil', { a: '#d8f8b8', b: '#7ac06a', c: '#3a7a52', d: '#24442e' }, 'Curled young fern shoots. Bitter raw; at the fire they go sweet and nutty.', { type: 'food', food: 2, heal: 0 });
+  M('fern_fry', 'Fried Fiddleheads', 'coil', { a: '#f0e0a0', b: '#b0b85a', c: '#6a7a2a', d: '#3a4018' }, 'Crisp, green and nutty.', { type: 'food', food: 14, heal: 6 });
   M('pork', 'Raw Pork', 'meat', 'meat', 'From a wild pig. Cook it through.', { type: 'food', food: 8, heal: 0 });
   M('fowl', 'Raw Fowl', 'meat', { a: '#ffd8c8', b: '#f0a898', c: '#c06a5a', d: '#7a3a30', e: '#fff0e0', w: '#f4efe6' }, 'A wild hen, plucked. Cook it.', { type: 'food', food: 6, heal: 0 });
   M('baked_potato', 'Baked Potato', 'rock', { a: '#f0d090', b: '#c98a4a', c: '#8a5a2a', d: '#5a3a1a', e: '#fff1a8' }, 'Fluffy inside, crackling skin.', { type: 'food', food: 18, heal: 6 });
@@ -40,8 +43,9 @@ R('fire', 'fried_egg', 1, { egg: 1 }, { t: 300 }); R('fire', 'herb_roast', 1, { 
 R('fire', 'mint_tea', 1, { frostmint: 2, jug_w: 1 }, { t: 480, ret: { jug: 1 } }); R('fire', 'nettle_soup', 2, { nettle: 3, onion: 1, jug_w: 1 }, { t: 720, ret: { jug: 1 } });
 R('fire', 'potato_soup', 2, { potato: 2, onion: 1, jug_w: 1 }, { t: 780, ret: { jug: 1 } }); R('fire', 'hen_stew', 2, { fowl: 1, potato: 1, onion: 1, jug_w: 1 }, { t: 900, ret: { jug: 1 } });
 R('fire', 'ember_skewer', 1, { pork: 1, emberleaf: 1, onion: 1, stick: 1 }, { t: 600 }); R('fire', 'cactus_stew', 2, { cactus_flesh: 2, potato: 1, jug_w: 1 }, { t: 780, ret: { jug: 1 } });
+R('fire', 'fern_fry', 1, { fiddlehead: 2 }, { t: 360 });
 // ---- by hand, the oven and the pot ----
-R('hand', 'garden_salad', 1, { frostmint: 1, onion: 1, berries: 2 });
+R('hand', 'garden_salad', 1, { frostmint: 1, onion: 1, berries: 2 }); R('hand', 'garden_salad', 1, { fiddlehead: 2, onion: 1, berries: 1 });
 R('oven', 'pork_pie', 1, { flour: 2, roast_pork: 1, onion: 1 }); R('oven', 'potato_bake', 2, { potato: 3, onion: 1, salt: 1 });
 R('oven', 'roast_pork', 2, { pork: 2 }); R('oven', 'roast_fowl', 2, { fowl: 2 }); R('oven', 'baked_potato', 3, { potato: 3 });
 R('pot', 'venomcoat', 2, { nightshade: 3, resin: 1 }, { col: [90, 58, 138] });

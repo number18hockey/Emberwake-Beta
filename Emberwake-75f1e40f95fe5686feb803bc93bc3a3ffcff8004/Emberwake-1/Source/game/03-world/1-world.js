@@ -25,6 +25,8 @@ const BIOME = { reach: 'STILLGLASS REACH', moor: 'EMBERFELT MOOR', mosswood: 'MO
 // visual layers and set pieces, rebuilt from the seed every time a world loads
 const STRUCTS = [], PROPS = [], FGP = [], VENTS = [], SPOTS = {}, LANDMARKS = [], ISLES = [];
 let PROPB = new Map(), FGPB = new Map();
+// the plants in front (ferns, tufts, mushrooms, glass shards), by the tile each grows from: see fgOn and fgHeld
+const FGAT = new Map();
 const LQ = new Set();
 function pedItem(o) { const at = q => q && o.x === q.x && o.y === q.y; if (at(SPOTS.hook)) return G.flags.gotHook ? null : 'hook'; if (at(SPOTS.flask)) return G.flags.gotFlask ? null : 'flask'; if (at(SPOTS.blade)) return G.flags.gotBlade ? null : 'sword'; return null; }
 let SEGS = [];
@@ -81,7 +83,7 @@ function resetWorld(w, h) {
   WORLD.royale = false;
   WW = w; WH = h; tiles = new Uint8Array(WW * WH); walls = new Uint8Array(WW * WH); heights = new Int16Array(WW); RESV = new Uint8Array(WW); SKYL = new Int16Array(WW).fill(WH);
   treeTops.clear(); tileObjs.clear(); chunks.clear(); MODS.clear(); MODS_ON = false; LQ.clear(); CHIP.clear(); PLACED.clear(); SUP.clear(); WMODS.clear(); WMODS_PLACED.clear(); STN.clear(); LOOT.clear(); ECHOPOS.clear(); mapReset(); LAIRS.clear(); PLC.clear();
-  STRUCTS.length = PROPS.length = FGP.length = VENTS.length = LANDMARKS.length = ISLES.length = 0; for (const k in SPOTS) delete SPOTS[k]; PROPB = new Map(); FGPB = new Map();
+  STRUCTS.length = PROPS.length = FGP.length = VENTS.length = LANDMARKS.length = ISLES.length = 0; for (const k in SPOTS) delete SPOTS[k]; PROPB = new Map(); FGPB = new Map(); FGAT.clear();
 }
 // ---------------- small builders ----------------
 const reserve = (x0, x1, lv = 1) => { for (let x = max(0, x0); x <= min(WW - 1, x1); x++) RESV[x] = max(RESV[x], lv); };
@@ -92,7 +94,22 @@ function prop(img, x, y, o) { const p = Object.assign({ img, x: round(x), y: rou
 const propAt = (img, tx, gy, o) => prop(img, tx * T, gy * T - img.height, o);                       // left edge on a tile, standing on row gy
 const propC = (img, tx, gy, o) => prop(img, tx * T + 4 - (img.width >> 1), gy * T - img.height, o);  // centred on a tile
 const hang = (img, tx, ry, o) => prop(img, tx * T + 4 - (img.width >> 1), ry * T, o);                 // hanging from the underside of row ry-1
-function fgOn(img, tx, gy, o) { const p = Object.assign({ img, x: round(tx * T + 4 - (img.width >> 1)), y: gy * T - img.height + 2 }, o); FGP.push(p); return p; }
+// a picture in front of everything, standing on row gy. A plant's picture (plantPic, 02-art/2-more-art.js) grows from the tile
+// under it (ax, ay): it stands while that tile holds it (fgHeld), and is picked, or comes loose, as a plant tile is
+function fgOn(img, tx, gy, o) {
+  const p = Object.assign({ img, x: round(tx * T + 4 - (img.width >> 1)), y: gy * T - img.height + 2 }, o); FGP.push(p);
+  if (img.pick && inW(tx, gy)) { p.ax = tx; p.ay = gy; const i = gy * WW + tx, L = FGAT.get(i); if (L) L.push(p); else FGAT.set(i, [p]); }
+  return p;
+}
+// A plant has its root while the tile it grows from is still there, was never built (a block set where its ground was is not its
+// ground), and has not lost three cells of its top row (as a plant tile does: undercut, 05-physics/3-craters.js). Picking one
+// leaves just that hollow in the turf, so a picked plant stays picked: in a save, and in a friend's world, which hear of dug cells.
+function fgRooted(q) {
+  const i = q.ay * WW + q.ax, t = tiles[i]; if (!TP[t].solid || TP[t].ghost || PLACED.has(i)) return false;
+  const a = CHIP.get(i); if (!a) return true; let gone = 0; for (let c = 0; c < 8; c++) if (!a[c]) gone++; return gone < 3;
+}
+// ...and it is seen while nothing solid, built or standing (a block, a door, a chest) sits on top of it
+function fgHeld(q) { if (!fgRooted(q)) return false; const u = q.ay > 0 ? (q.ay - 1) * WW + q.ax : -1; return u < 0 || !(TP[tiles[u]].solid || TP[tiles[u]].dyn || PLACED.has(u)); }
 const dyn = (x, y, id) => { tiles[y * WW + x] = id; if (TP[id].dyn) tileObjs.set(y * WW + x, { x, y, id }); };
 function mark(id, name, sub, tx, ty, r) { LANDMARKS.push({ id, name, sub, x: tx * T + 4, y: ty * T, r: r * T }); }
 function bucket(arr) { const m = new Map(); for (const p of arr) { const k0 = floor(p.x / 256), k1 = floor((p.x + p.img.width) / 256); for (let k = k0; k <= k1; k++) { if (!m.has(k)) m.set(k, []); m.get(k).push(p); } } return m; }

@@ -412,6 +412,8 @@ function readyChunk(cx) {
   const pw = PEND.walls.get(cx); if (pw) { for (const [i, w] of pw) walls[i] = w; PEND.walls.delete(cx); }
   const ps = PEND.stn.get(cx); if (ps) { for (const o of ps) restoreStn(o); PEND.stn.delete(cx); }
   MODS_ON = was;
+  // a plant whose ground you dug or built on, or that you picked, stays gone: it gives nothing more (fgRooted, 03-world/1-world.js)
+  for (let k = floor(x0 * T / 256); k <= floor(x1 * T / 256); k++) { const bk = FGPB.get(k); if (bk) for (const q of bk) if (q.ax !== undefined && q.ax >= x0 && q.ax < x1 && !fgRooted(q)) q.gone = 1; }
   // what you built stands on what holds it up
   if (PLACED.size && CST[cx] < 3) { const cols = new Map(); for (const i of PLACED) { const x = i % WW; if (x >= x0 && x < x1) { SUP.set(i, 99); if (!cols.has(x)) cols.set(x, (i / WW) | 0); } } CST[cx] = 3; for (const [x, y] of cols) supRecalc(x, y); }
   for (const [x, tr] of treeTops) if (x >= x0 && x < x1 && !TP[tileAt(x, tr.y)].stalk) treeTops.delete(x);

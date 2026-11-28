@@ -397,7 +397,7 @@ function netApplyStn(o) {
 }
 
 // ---------------- the host's creatures, seen by guests ----------------
-const FOE_RX = 76 * T, FOE_RY = 50 * T, ESKIP = new Set(['px', 'py', 'nid', 'hits', 'ax', 'ay', 'ghost', 'snapNew']);
+const FOE_RX = 76 * T, FOE_RY = 50 * T, ESKIP = new Set(['px', 'py', 'nid', 'hits', 'ax', 'ay', 'ghost', 'snapNew', 'age', 'roam']);
 const plainObj = v => v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
 function flatObj(v) { const o = {}; let n = 0; for (const k in v) { const q = v[k]; if (typeof q === 'number') o[k] = round(q * 100) / 100; else if (typeof q === 'string' || typeof q === 'boolean') o[k] = q; else continue; if (++n > 24) break; } return o; }
 function eSer(e) {

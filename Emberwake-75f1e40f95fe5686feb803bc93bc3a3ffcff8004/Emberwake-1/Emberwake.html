@@ -724,13 +724,17 @@ function genHeadframe() {
   return { cv: outlined(c), win: [], smoke: [] };
 }
 // ---------------- foreground foliage ----------------
+// Each picture is a plant: it carries what picking it gives (.pick, as PLUCK does for a plant tile) and the colour it
+// bursts in (.dust). It grows from the tile it stands on, and is picked or comes loose like a plant tile
+// (fgOn and fgHeld, 03-world/1-world.js; fgPick and fgLoose, 05-physics/2-mining-and-building.js)
 const FOL = {};
+const plantPic = (c, pick, dust) => Object.assign(c, { pick, dust });
 function buildFoliage() {
-  const tuft = (seed, cols, w = 16, hmax = 8) => { const R = mulberry32(seed); const [c, x] = mk(w, hmax); for (let X = 0; X < w; X++) { const edge = min(X, w - 1 - X), hgt = max(1, round((1 + R() * (hmax - 1)) * min(1, edge / 3 + .35))); for (let Y = 0; Y < hgt; Y++) { x.fillStyle = Y === hgt - 1 ? cols[0] : Y > hgt * .5 ? cols[1] : cols[2]; x.fillRect(X, hmax - 1 - Y, 1, 1); } } return outlined(c); };
-  const fern = (seed, stem, tip) => { const R = mulberry32(seed); const [c, x] = mk(14, 14); for (let k = 0; k < 5; k++) { let X = 7, Y = 13; const a0 = -PI / 2 + (k - 2) * .38, len = 7 + R() * 6; for (let i = 0; i < len; i++) { const a = a0 + i * .05 * (k - 2); X += cos(a); Y += sin(a); x.fillStyle = i > len - 3 ? tip : stem; x.fillRect(round(X), round(Y), 1, 1); if (i % 2 && i < len - 2) { x.fillRect(round(X + 1), round(Y), 1, 1); } } } return outlined(c); };
-  const shards = (seed) => { const R = mulberry32(seed); const [c, x] = mk(12, 11); for (let k = 0; k < 4; k++) { const bx = 1 + k * 3 + (R() * 2 | 0), ht = 3 + (R() * 8 | 0); for (let Y = 0; Y < ht; Y++) { x.fillStyle = Y === 0 ? '#ffffff' : (k & 1) ? '#b4e6e8' : '#8fd0d8'; x.fillRect(bx, 11 - ht + Y, 2 - (Y === 0 ? 1 : 0), 1); } } return outlined(c); };
-  const weeds = (seed) => { const R = mulberry32(seed); const [c, x] = mk(12, 11); for (let k = 0; k < 4; k++) { let X = 1 + k * 3, Y = 10; const len = 5 + R() * 5; for (let i = 0; i < len; i++) { x.fillStyle = i > len - 2 ? '#f0b070' : '#a3482e'; x.fillRect(round(X), round(Y), 1, 1); Y--; if (i > len - 3) X += k & 1 ? 1 : -1; } } return outlined(c); };
-  const fungi = (seed) => { const R = mulberry32(seed); const [c, x] = mk(12, 9); for (let k = 0; k < 3; k++) { const bx = 1 + k * 4 + (R() * 2 | 0), ht = 2 + (R() * 4 | 0); x.fillStyle = '#6b4a2f'; x.fillRect(bx + 1, 9 - ht, 1, ht); x.fillStyle = '#e2542b'; x.fillRect(bx - 1, 9 - ht - 2, 5, 2); x.fillStyle = '#ffb347'; x.fillRect(bx, 9 - ht - 3, 3, 1); } return outlined(c); };
+  const tuft = (seed, cols, w = 16, hmax = 8) => { const R = mulberry32(seed); const [c, x] = mk(w, hmax); for (let X = 0; X < w; X++) { const edge = min(X, w - 1 - X), hgt = max(1, round((1 + R() * (hmax - 1)) * min(1, edge / 3 + .35))); for (let Y = 0; Y < hgt; Y++) { x.fillStyle = Y === hgt - 1 ? cols[0] : Y > hgt * .5 ? cols[1] : cols[2]; x.fillRect(X, hmax - 1 - Y, 1, 1); } } return plantPic(outlined(c), [['fiber', 1, 2]], cols[1]); };
+  const fern = (seed, stem, tip) => { const R = mulberry32(seed); const [c, x] = mk(14, 14); for (let k = 0; k < 5; k++) { let X = 7, Y = 13; const a0 = -PI / 2 + (k - 2) * .38, len = 7 + R() * 6; for (let i = 0; i < len; i++) { const a = a0 + i * .05 * (k - 2); X += cos(a); Y += sin(a); x.fillStyle = i > len - 3 ? tip : stem; x.fillRect(round(X), round(Y), 1, 1); if (i % 2 && i < len - 2) { x.fillRect(round(X + 1), round(Y), 1, 1); } } } return plantPic(outlined(c), [['fiddlehead', 1, 2]], stem); };
+  const shards = (seed) => { const R = mulberry32(seed); const [c, x] = mk(12, 11); for (let k = 0; k < 4; k++) { const bx = 1 + k * 3 + (R() * 2 | 0), ht = 3 + (R() * 8 | 0); for (let Y = 0; Y < ht; Y++) { x.fillStyle = Y === 0 ? '#ffffff' : (k & 1) ? '#b4e6e8' : '#8fd0d8'; x.fillRect(bx, 11 - ht + Y, 2 - (Y === 0 ? 1 : 0), 1); } } return plantPic(outlined(c), [['snow', 0, 1]], '#b4e6e8'); };
+  const weeds = (seed) => { const R = mulberry32(seed); const [c, x] = mk(12, 11); for (let k = 0; k < 4; k++) { let X = 1 + k * 3, Y = 10; const len = 5 + R() * 5; for (let i = 0; i < len; i++) { x.fillStyle = i > len - 2 ? '#f0b070' : '#a3482e'; x.fillRect(round(X), round(Y), 1, 1); Y--; if (i > len - 3) X += k & 1 ? 1 : -1; } } return plantPic(outlined(c), [['fiber', 1, 1], ['stick', 0, 1]], '#a3482e'); };
+  const fungi = (seed) => { const R = mulberry32(seed); const [c, x] = mk(12, 9); for (let k = 0; k < 3; k++) { const bx = 1 + k * 4 + (R() * 2 | 0), ht = 2 + (R() * 4 | 0); x.fillStyle = '#6b4a2f'; x.fillRect(bx + 1, 9 - ht, 1, ht); x.fillStyle = '#e2542b'; x.fillRect(bx - 1, 9 - ht - 2, 5, 2); x.fillStyle = '#ffb347'; x.fillRect(bx, 9 - ht - 3, 3, 1); } return plantPic(outlined(c), [['fungus', 1, 1]], '#e2542b'); };
   FOL.moor = [tuft(1, ['#ffc2a0', '#f06a55', '#c94a4e']), tuft(2, ['#ffc2a0', '#f06a55', '#c94a4e'], 12, 7), fern(3, '#2c575e', '#ffa07c'), fern(4, '#3a6f76', '#f06a55')];
   FOL.mosswood = [fern(31, '#245a45', '#8bd27b'), fern(32, '#326f4e', '#b2e38a'), tuft(33, ['#d5d37a', '#6ba653', '#2c633d']), fungi(34)];
   FOL.willowmere = [fern(41, '#477d70', '#b4e6c2'), tuft(42, ['#e0e5ac', '#80b99a', '#477d70'], 14, 8), fern(43, '#477d70', '#d2f2d2'), fungi(44)];
@@ -1122,6 +1126,8 @@ const BIOME = { reach: 'STILLGLASS REACH', moor: 'EMBERFELT MOOR', mosswood: 'MO
 // visual layers and set pieces, rebuilt from the seed every time a world loads
 const STRUCTS = [], PROPS = [], FGP = [], VENTS = [], SPOTS = {}, LANDMARKS = [], ISLES = [];
 let PROPB = new Map(), FGPB = new Map();
+// the plants in front (ferns, tufts, mushrooms, glass shards), by the tile each grows from: see fgOn and fgHeld
+const FGAT = new Map();
 const LQ = new Set();
 function pedItem(o) { const at = q => q && o.x === q.x && o.y === q.y; if (at(SPOTS.hook)) return G.flags.gotHook ? null : 'hook'; if (at(SPOTS.flask)) return G.flags.gotFlask ? null : 'flask'; if (at(SPOTS.blade)) return G.flags.gotBlade ? null : 'sword'; return null; }
 let SEGS = [];
@@ -1178,7 +1184,7 @@ function resetWorld(w, h) {
   WORLD.royale = false;
   WW = w; WH = h; tiles = new Uint8Array(WW * WH); walls = new Uint8Array(WW * WH); heights = new Int16Array(WW); RESV = new Uint8Array(WW); SKYL = new Int16Array(WW).fill(WH);
   treeTops.clear(); tileObjs.clear(); chunks.clear(); MODS.clear(); MODS_ON = false; LQ.clear(); CHIP.clear(); PLACED.clear(); SUP.clear(); WMODS.clear(); WMODS_PLACED.clear(); STN.clear(); LOOT.clear(); ECHOPOS.clear(); mapReset(); LAIRS.clear(); PLC.clear();
-  STRUCTS.length = PROPS.length = FGP.length = VENTS.length = LANDMARKS.length = ISLES.length = 0; for (const k in SPOTS) delete SPOTS[k]; PROPB = new Map(); FGPB = new Map();
+  STRUCTS.length = PROPS.length = FGP.length = VENTS.length = LANDMARKS.length = ISLES.length = 0; for (const k in SPOTS) delete SPOTS[k]; PROPB = new Map(); FGPB = new Map(); FGAT.clear();
 }
 // ---------------- small builders ----------------
 const reserve = (x0, x1, lv = 1) => { for (let x = max(0, x0); x <= min(WW - 1, x1); x++) RESV[x] = max(RESV[x], lv); };
@@ -1189,7 +1195,22 @@ function prop(img, x, y, o) { const p = Object.assign({ img, x: round(x), y: rou
 const propAt = (img, tx, gy, o) => prop(img, tx * T, gy * T - img.height, o);                       // left edge on a tile, standing on row gy
 const propC = (img, tx, gy, o) => prop(img, tx * T + 4 - (img.width >> 1), gy * T - img.height, o);  // centred on a tile
 const hang = (img, tx, ry, o) => prop(img, tx * T + 4 - (img.width >> 1), ry * T, o);                 // hanging from the underside of row ry-1
-function fgOn(img, tx, gy, o) { const p = Object.assign({ img, x: round(tx * T + 4 - (img.width >> 1)), y: gy * T - img.height + 2 }, o); FGP.push(p); return p; }
+// a picture in front of everything, standing on row gy. A plant's picture (plantPic, 02-art/2-more-art.js) grows from the tile
+// under it (ax, ay): it stands while that tile holds it (fgHeld), and is picked, or comes loose, as a plant tile is
+function fgOn(img, tx, gy, o) {
+  const p = Object.assign({ img, x: round(tx * T + 4 - (img.width >> 1)), y: gy * T - img.height + 2 }, o); FGP.push(p);
+  if (img.pick && inW(tx, gy)) { p.ax = tx; p.ay = gy; const i = gy * WW + tx, L = FGAT.get(i); if (L) L.push(p); else FGAT.set(i, [p]); }
+  return p;
+}
+// A plant has its root while the tile it grows from is still there, was never built (a block set where its ground was is not its
+// ground), and has not lost three cells of its top row (as a plant tile does: undercut, 05-physics/3-craters.js). Picking one
+// leaves just that hollow in the turf, so a picked plant stays picked: in a save, and in a friend's world, which hear of dug cells.
+function fgRooted(q) {
+  const i = q.ay * WW + q.ax, t = tiles[i]; if (!TP[t].solid || TP[t].ghost || PLACED.has(i)) return false;
+  const a = CHIP.get(i); if (!a) return true; let gone = 0; for (let c = 0; c < 8; c++) if (!a[c]) gone++; return gone < 3;
+}
+// ...and it is seen while nothing solid, built or standing (a block, a door, a chest) sits on top of it
+function fgHeld(q) { if (!fgRooted(q)) return false; const u = q.ay > 0 ? (q.ay - 1) * WW + q.ax : -1; return u < 0 || !(TP[tiles[u]].solid || TP[tiles[u]].dyn || PLACED.has(u)); }
 const dyn = (x, y, id) => { tiles[y * WW + x] = id; if (TP[id].dyn) tileObjs.set(y * WW + x, { x, y, id }); };
 function mark(id, name, sub, tx, ty, r) { LANDMARKS.push({ id, name, sub, x: tx * T + 4, y: ty * T, r: r * T }); }
 function bucket(arr) { const m = new Map(); for (const p of arr) { const k0 = floor(p.x / 256), k1 = floor((p.x + p.img.width) / 256); for (let k = k0; k <= k1; k++) { if (!m.has(k)) m.set(k, []); m.get(k).push(p); } } return m; }
@@ -2334,6 +2355,8 @@ function readyChunk(cx) {
   const pw = PEND.walls.get(cx); if (pw) { for (const [i, w] of pw) walls[i] = w; PEND.walls.delete(cx); }
   const ps = PEND.stn.get(cx); if (ps) { for (const o of ps) restoreStn(o); PEND.stn.delete(cx); }
   MODS_ON = was;
+  // a plant whose ground you dug or built on, or that you picked, stays gone: it gives nothing more (fgRooted, 03-world/1-world.js)
+  for (let k = floor(x0 * T / 256); k <= floor(x1 * T / 256); k++) { const bk = FGPB.get(k); if (bk) for (const q of bk) if (q.ax !== undefined && q.ax >= x0 && q.ax < x1 && !fgRooted(q)) q.gone = 1; }
   // what you built stands on what holds it up
   if (PLACED.size && CST[cx] < 3) { const cols = new Map(); for (const i of PLACED) { const x = i % WW; if (x >= x0 && x < x1) { SUP.set(i, 99); if (!cols.has(x)) cols.set(x, (i / WW) | 0); } } CST[cx] = 3; for (const [x, y] of cols) supRecalc(x, y); }
   for (const [x, tr] of treeTops) if (x >= x0 && x < x1 && !TP[tileAt(x, tr.y)].stalk) treeTops.delete(x);
@@ -2898,6 +2921,10 @@ function buildDimArt() {
   DFOL.glass = [fol(921, 12, 11, (x, Rn) => { for (let k = 0; k < 4; k++) { const bx = 1 + k * 3, ht = 3 + (Rn() * 8 | 0); for (let Y = 0; Y < ht; Y++) { x.fillStyle = Y === 0 ? '#ffffff' : Y < 3 ? '#e0d2ff' : '#a58ae0'; x.fillRect(bx, 11 - ht + Y, 2, 1); } } }),
     fol(922, 10, 7, (x, Rn) => { for (let k = 0; k < 5; k++) { x.fillStyle = ['#ff9ad0', '#9ad0ff', '#e0d2ff'][k % 3]; x.fillRect(k * 2, 7 - (1 + (Rn() * 4 | 0)), 1, 7); } })];
   DFOL.over = DFOL.cinder;
+  // (what each gives when it is picked, or when the ground under it goes: plantPic, 02-art/2-more-art.js)
+  plantPic(DFOL.cinder[0], [['ash', 1, 1], ['cinder', 0, 1]], '#3a3034'); plantPic(DFOL.cinder[1], [['ash', 1, 1]], '#7a6a6a');
+  plantPic(DFOL.root[0], [['fiber', 1, 1], ['spore_dust', 0, 1]], '#2fb8a8'); plantPic(DFOL.root[1], [['spore_dust', 1, 1]], '#4fd8c8');
+  plantPic(DFOL.glass[0], [['snow', 0, 1]], '#c9b4f0'); plantPic(DFOL.glass[1], [['prism_dust', 0, 1], ['fiber', 0, 1]], '#9ad0ff');
   // giant glowcaps
   for (const [hgt, r] of [[9, 3], [12, 4], [15, 5]]) {
     const w = r * 2 * 8 + 8, h = hgt * 8 + 4, [c, x] = mk(w, h), mid = w / 2;
@@ -4151,7 +4178,7 @@ function buildRealmArt() {
   for (let k = 0; k < 3; k++) { const h = 22 + k * 8, Rn = mulberry32(400 + k), [c, x] = mk(24, h); x.strokeStyle = '#1a1626'; x.lineWidth = 2; const br = (X, Y, a, L, d) => { const X2 = X + cos(a) * L, Y2 = Y + sin(a) * L; x.beginPath(); x.moveTo(X, Y); x.lineTo(X2, Y2); x.stroke(); if (d > 0) { br(X2, Y2, a - .5 - Rn() * .3, L * .7, d - 1); br(X2, Y2, a + .4 + Rn() * .3, L * .65, d - 1); } else { x.fillStyle = Rn() < .5 ? '#ff9a3d' : '#c94a2a'; x.fillRect(round(X2), round(Y2), 1, 1); } }; x.lineWidth = 2; br(12, h, -PI / 2, h * .38, 3); DEADTREES.push(c); }
   // a great pendulum on its frame
   { const [c, x] = mk(28, 64); x.fillStyle = '#3a2a14'; x.fillRect(1, 0, 3, 64); x.fillRect(24, 0, 3, 64); x.fillRect(1, 0, 26, 3); x.strokeStyle = '#c9a44a'; x.lineWidth = 1; x.beginPath(); x.moveTo(14, 3); x.lineTo(18, 44); x.stroke(); x.fillStyle = '#ffd35a'; x.beginPath(); x.arc(18, 48, 6, 0, TAU); x.fill(); x.fillStyle = '#7a5218'; x.beginPath(); x.arc(18, 48, 3, 0, TAU); x.fill(); PENDULUM = c; }
-  DFOL.winter = [PINES[0]]; DFOL.hour = [DFOL.cinder[1]]; DFOL.storm = [DFOL.glass[0]]; DFOL.outside = [DFOL.cinder[0]];
+  DFOL.winter = [plantPic(PINES[0], [['stick', 1, 2]], '#2a4a4a')]; DFOL.hour = [DFOL.cinder[1]]; DFOL.storm = [DFOL.glass[0]]; DFOL.outside = [DFOL.cinder[0]];
   // the ring made whole again, for after
   SPR.ringWhole = genRing(true);
 }
@@ -4319,7 +4346,7 @@ function traitSpawned(e, tx, ty, under) {
     const side = Math.random() < .5 ? -1 : 1;
     for (let k = 0, n = Math.random() < .5 ? 1 : 2; k < n; k++) {
       const x2 = tx + side * (k + 1) * 2; let y2 = -1; for (let y = ty - 5; y <= ty + 5; y++) if (solidAt(x2, y) && !solidAt(x2, y - 1) && !solidAt(x2, y - 2) && !solidAt(x2, y - 3) && !liqAt(x2 * T + 4, (y - 1) * T + 4)) { y2 = y; break; }
-      if (y2 < 0) continue; const q = spawnMob(e.type, x2, y2); q.hp = q.maxhp = e.maxhp;
+      if (y2 < 0) continue; const q = spawnMob(e.type, x2, y2); q.hp = q.maxhp = e.maxhp; q.roam = e.roam;
     }
   }
 }
@@ -6029,6 +6056,9 @@ function plantItems() {
   M('nettle', 'Nettle Leaves', 'fiber', { a: '#c8f0b0', b: '#5aa05a', c: '#2a6a3a' }, 'They sting raw. Boiled, the sting goes and a good soup is left.', { type: 'food', food: 2, heal: 0, bad: { dmg: 3 } });
   M('nightshade', 'Nightshade', 'berry', { a: '#b49cff', b: '#5a3a8a', c: '#2a1a4a', e: '#2a4a32', f: '#3a6a46' }, 'Black berries that look like supper. Poison: your stomach turns and the world sways. A venom coat can use them.', { type: 'food', food: 2, heal: 0, bad: { poison: 420, sick: 600 } });
   M('cactus_flesh', 'Cactus Flesh', 'nug', { a: '#c8f0b0', b: '#6fae7a', c: '#3a7a52', d: '#1e4a2e', e: '#ffffff' }, 'Wet and green, the spines picked out.', { type: 'food', food: 5, heal: 3 });
+  // (from the ferns in front of the ground: plantPic, 02-art/2-more-art.js)
+  M('fiddlehead', 'Fiddleheads', 'coil', { a: '#d8f8b8', b: '#7ac06a', c: '#3a7a52', d: '#24442e' }, 'Curled young fern shoots. Bitter raw; at the fire they go sweet and nutty.', { type: 'food', food: 2, heal: 0 });
+  M('fern_fry', 'Fried Fiddleheads', 'coil', { a: '#f0e0a0', b: '#b0b85a', c: '#6a7a2a', d: '#3a4018' }, 'Crisp, green and nutty.', { type: 'food', food: 14, heal: 6 });
   M('pork', 'Raw Pork', 'meat', 'meat', 'From a wild pig. Cook it through.', { type: 'food', food: 8, heal: 0 });
   M('fowl', 'Raw Fowl', 'meat', { a: '#ffd8c8', b: '#f0a898', c: '#c06a5a', d: '#7a3a30', e: '#fff0e0', w: '#f4efe6' }, 'A wild hen, plucked. Cook it.', { type: 'food', food: 6, heal: 0 });
   M('baked_potato', 'Baked Potato', 'rock', { a: '#f0d090', b: '#c98a4a', c: '#8a5a2a', d: '#5a3a1a', e: '#fff1a8' }, 'Fluffy inside, crackling skin.', { type: 'food', food: 18, heal: 6 });
@@ -6052,8 +6082,9 @@ R('fire', 'fried_egg', 1, { egg: 1 }, { t: 300 }); R('fire', 'herb_roast', 1, { 
 R('fire', 'mint_tea', 1, { frostmint: 2, jug_w: 1 }, { t: 480, ret: { jug: 1 } }); R('fire', 'nettle_soup', 2, { nettle: 3, onion: 1, jug_w: 1 }, { t: 720, ret: { jug: 1 } });
 R('fire', 'potato_soup', 2, { potato: 2, onion: 1, jug_w: 1 }, { t: 780, ret: { jug: 1 } }); R('fire', 'hen_stew', 2, { fowl: 1, potato: 1, onion: 1, jug_w: 1 }, { t: 900, ret: { jug: 1 } });
 R('fire', 'ember_skewer', 1, { pork: 1, emberleaf: 1, onion: 1, stick: 1 }, { t: 600 }); R('fire', 'cactus_stew', 2, { cactus_flesh: 2, potato: 1, jug_w: 1 }, { t: 780, ret: { jug: 1 } });
+R('fire', 'fern_fry', 1, { fiddlehead: 2 }, { t: 360 });
 // ---- by hand, the oven and the pot ----
-R('hand', 'garden_salad', 1, { frostmint: 1, onion: 1, berries: 2 });
+R('hand', 'garden_salad', 1, { frostmint: 1, onion: 1, berries: 2 }); R('hand', 'garden_salad', 1, { fiddlehead: 2, onion: 1, berries: 1 });
 R('oven', 'pork_pie', 1, { flour: 2, roast_pork: 1, onion: 1 }); R('oven', 'potato_bake', 2, { potato: 3, onion: 1, salt: 1 });
 R('oven', 'roast_pork', 2, { pork: 2 }); R('oven', 'roast_fowl', 2, { fowl: 2 }); R('oven', 'baked_potato', 3, { potato: 3 });
 R('pot', 'venomcoat', 2, { nightshade: 3, resin: 1 }, { col: [90, 58, 138] });
@@ -6299,6 +6330,7 @@ function toolHitsFoe(p, tool, k) {
 }
 function swing(p, tool, k = 0) {
   if (toolHitsFoe(p, tool, k)) return;
+  if (fgPick(p, tool)) return;
   const hit = impactRay(p, tool); if (!hit) { if (tool.kind === 'hammer' && hammerWall(p, tool)) return; sfx('swing2', 120); return; }
   const t = hit.t, i = hit.ty * WW + hit.tx;
   // plants, litter and urns come away whole
@@ -6351,6 +6383,49 @@ function pluck(tx, ty, tool) {
 // a plant whose ground is gone comes away whole: what picking it gives, and nothing left hanging in the air
 // (picking an emberberry bush leaves the bush to fruit again; with nothing under it, the bush goes too)
 function uproot(tx, ty) { for (let k = 0; k < 2; k++) { const t = tileAt(tx, ty); if (!t || !TP[t].decor || !TP[t].ground) return; pluck(tx, ty, HAND); } }
+// ---------------- the plants in front: ferns, tufts, mushrooms, glass shards (fgOn and fgHeld, 03-world/1-world.js) ----------------
+// what one gives (its picture says: plantPic, 02-art/2-more-art.js), picked or come loose
+function fgGive(q, tool) {
+  const cx = q.ax * T + 4, cy = q.ay * T - 3;
+  if (!WORLD.arena) for (const [id, a, b] of q.img.pick) { const n = randi(a, b) * (tool.kind === 'knife' && id === 'fiber' ? 2 : 1); if (n > 0) spawnDrop(id, n, cx, cy, frand(-.6, .6), frand(-1.5, -.6)); }
+  burst(cx, cy, 6, [q.img.dust || '#6fae7a', '#ffffff'], 1.2, 24, { hit: 1 }); sfx('mine', 0);
+}
+// the ground under one is gone (dug or blown out, fallen away, built in its place): it comes loose, with what picking it gives
+function fgLoose(tx, ty) { const L = FGAT.get(ty * WW + tx); if (L) for (const q of L) if (!q.gone && !fgRooted(q)) { q.gone = 1; fgGive(q, HAND); } }
+// (leaf or cap within two pixels of where you aim, not just the box round the picture)
+function fgPixel(q, wx, wy) {
+  const img = q.img, w = img.width, h = img.height;
+  if (img.alpha === undefined) { try { const d = img.getContext('2d').getImageData(0, 0, w, h).data, a = new Uint8Array(w * h); for (let k = 0; k < w * h; k++) a[k] = d[k * 4 + 3] > 40 ? 1 : 0; img.alpha = a; } catch (e) { img.alpha = null; } }
+  const A = img.alpha; if (!A) return true; const X = floor(wx - q.x), Y = floor(wy - q.y);
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = X + dx, y = Y + dy; if (x >= 0 && y >= 0 && x < w && y < h && A[y * w + x]) return true; }
+  return false;
+}
+function fgUnder(wx, wy) {
+  const bk = FGPB.get(floor(wx / 256)); if (!bk) return null; let best = null, bd = 1e9;
+  for (const q of bk) {
+    if (q.ax === undefined || q.gone || wx < q.x - 2 || wx >= q.x + q.img.width + 2 || wy < q.y - 2 || wy >= q.y + q.img.height + 2 || !fgHeld(q) || !fgPixel(q, wx, wy)) continue;
+    const d = abs(q.ax * T + 4 - wx); if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+// the plant a swing from here would pick: drawn where you aim, within reach, and nothing solid between
+// (with empty hands this is a pick, not a punch: fistOK, 06-combat/1-combat.js)
+function fgAimed(p, tool) {
+  if (WORLD.arena) return null;
+  const ox = p.x + 3, oy = p.y + 7, wx = mouse.wx, wy = mouse.wy, L = hypot(wx - ox, wy - oy); if (L > reachOf(tool) + 4) return null;
+  const q = fgUnder(wx, wy); if (!q) return null;
+  for (let d = 2; d < L - 3; d++) { const x = ox + (wx - ox) * d / L, y = oy + (wy - oy) * d / L, t = tileAt(floor(x / T), floor(y / T)); if (TP[t].solid && !TP[t].ghost && cellAlive(floor(x), floor(y))) return null; }
+  return q;
+}
+// A swing at a plant picks it: what it gives, and a little hollow in the turf where its root came out (three cells of its
+// tile's top row: so it stays picked, and a friend's world hears of it with the dug cells). Whatever grows in the same spot
+// comes up with it.
+function fgPick(p, tool) {
+  const q = fgAimed(p, tool); if (!q) return false;
+  q.gone = 1; fgGive(q, tool);
+  const i = q.ay * WW + q.ax, a = chipArr(i); for (const c of [3, 4, 5]) a[c] = 0; dirtyAt(q.ax, q.ay); undercut(q.ax, q.ay);
+  G.flags.picked = true; G.dirty = true; return true;
+}
 // ---------------- taking a tile away entirely ----------------
 function breakAt(tx, ty, o = {}) {
   const i = ty * WW + tx, t = tiles[i]; if (!t || TP[t].hard === Infinity) return;
@@ -6373,6 +6448,7 @@ function breakAt(tx, ty, o = {}) {
 }
 function afterRemove(tx, ty, t, o = {}) {
   const up = tileAt(tx, ty - 1), dn = tileAt(tx, ty + 1);
+  fgLoose(tx, ty);
   // cut stalks and undercut trees topple away from whoever did it
   if (TP[up].stalk) { const by = o.by || G.p, dir = by && by.x + 3 < tx * T + 4 ? 1 : by ? -1 : (Math.random() < .5 ? 1 : -1); fell(tx, ty - 1, dir); }
   else if (up && TP[up].ground && !TP[up].stalk && !TP[up].solid) { if (TP[up].decor) uproot(tx, ty - 1); else if (TP[up].dyn && TP[up].hard < Infinity) breakAt(tx, ty - 1, { quiet: true }); }
@@ -6387,7 +6463,7 @@ function startFall(tx, ty) {
   const i = ty * WW + tx, t = tiles[i]; if (!t) return; const part = PLACED.has(i);
   if (!part && (!MAT[t] || !MAT[t].fall)) return;
   if ((solidAt(tx, ty + 1) || platAt(tx, ty + 1)) && !part) return;
-  CHIP.delete(i); setTile(tx, ty, AIR); PLACED.delete(i); SUP.delete(i);
+  CHIP.delete(i); setTile(tx, ty, AIR); PLACED.delete(i); SUP.delete(i); fgLoose(tx, ty);
   G.falling.push({ t, x: tx * T, y: ty * T, px: tx * T, py: ty * T, vy: part ? .5 : 0, part, hurt: new Set() });
   const up = tileAt(tx, ty - 1);
   if (up && MAT[up] && MAT[up].fall && !PLACED.has((ty - 1) * WW + tx)) startFall(tx, ty - 1);
@@ -6693,6 +6769,8 @@ function drawAim(c, S) {
     for (const i of PLACED) { const x = i % WW, y = (i / WW) | 0; if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue; const v = SUP.get(i) || 0, mx = supP(tiles[i])[0], k = clamp(v / mx, 0, 1); c.fillStyle = k > .6 ? 'rgba(125,220,111,.5)' : k > .3 ? 'rgba(255,211,90,.55)' : 'rgba(226,72,59,.6)'; c.fillRect(x * T + 3, y * T + 3, 2, 2); }
   }
   if (!it || it.type === 'tool') {
+    // (a fern, tuft or mushroom in front, within reach: the box round it, as round a plant tile)
+    const q = fgAimed(p, it || HAND); if (q) { c.strokeStyle = 'rgba(255,241,168,.6)'; c.lineWidth = 1 / S; c.strokeRect(q.x + 1 + .5 / S, q.y + 1 + .5 / S, q.img.width - 2 - 1 / S, q.img.height - 2 - 1 / S); return; }
     const h = impactRay(p, it || HAND); if (!h) return;
     if (h.soft) { c.strokeStyle = 'rgba(255,241,168,.6)'; c.lineWidth = 1 / S; c.strokeRect(h.tx * T + .5 / S, h.ty * T + .5 / S, T - 1 / S, T - 1 / S); return; }
     const M = MAT[h.t], tool = it || HAND, ok = tool.tier >= M.tier && (EFF[M.k][tool.kind] || 0) > 0, k = p.toolCharge > 10 ? min(1, p.toolCharge / 50) : 0;
@@ -6833,10 +6911,11 @@ function crater(x, y, ux, uy, tool, mul, out, soft = 1) {
     const fx = MFX[MAT[t].k] || fx0, hp = hpOf(i);
     if (fx.shatter && hp < 64 * 255 * fx.shatter) { shatter(tx, ty, tool, out); out.broke++; continue; }
     if (aliveOf(i) <= BREAK_LEFT || hp < 64 * 255 * .26 || (aliveOf(i) <= 40 && severed(i))) { breakAt(tx, ty, { tool, by: out.by, rubble: 1, ux, uy }); out.broke++; }
-    else { dirtyAt(tx, ty); undercut(tx, ty); }
+    else { dirtyAt(tx, ty); undercut(tx, ty); fgLoose(tx, ty); }
   }
 }
 // a plant (or litter) standing on a block whose top has been dug away comes loose, and gives what picking it would
+// (and so does a fern, a tuft or a mushroom drawn in front: fgLoose, 05-physics/2-mining-and-building.js)
 function undercut(tx, ty) {
   const up = tileAt(tx, ty - 1); if (!up || !TP[up].decor || !TP[up].ground || TP[up].stalk || TP[up].solid) return;
   const a = CHIP.get(ty * WW + tx); if (!a) return; let gone = 0; for (let c = 0; c < 8; c++) if (!a[c]) gone++;
@@ -7701,7 +7780,7 @@ const heldOf = f => {
   if (it && !carried(it)) return foeAtCursor(false) ? IT.fists : it;
   return foeAtCursor(true) || fistOK() ? IT.fists : it;
 };
-const fistOK = () => WORLD.arena && !wildOn() || !G.p || !impactRay(G.p, HAND);
+const fistOK = () => WORLD.arena && !wildOn() || !G.p || !impactRay(G.p, HAND) && !fgAimed(G.p, HAND);
 
 function atkContext(f, I) {
   const cx = f.x + f.w / 2, cy = f.y + 7, dx = I.wx - cx, dy = I.wy - cy;
@@ -10249,39 +10328,54 @@ function spawnTick() {
   if (netHost() && COOP.peers.size) { const ps = netPlayers(), keep = G.p, who = ps[(COOP.spawnK = ((COOP.spawnK | 0) + 1) % ps.length)]; if (who && who !== keep && !who.dead) { const k0 = G.enemies, near = G.enemies.filter(e => abs(e.x - who.x) < 110 * T), kf = G.fighters; G.p = who; G.enemies = near; G.fighters = kf.filter(f => !f.hollow || abs(f.x - who.x) < 110 * T); try { spawnTick0(); } finally { const add = G.enemies.filter(e => !near.includes(e)); const addF = G.fighters.filter(f => !kf.includes(f)); G.enemies = k0.concat(add); G.fighters = kf.concat(addF); G.p = keep; } return; } }
   spawnTick0();
 }
+// the beasts of the land that run from you rather than at you. They have room of their own: a husk about does not keep the
+// hares and pigs away, nor a hare the husks (PREY_CAP by day and by night)
+const PREY = new Set(['ashhare', 'willowhen', 'mossdeer', 'wildpig']), PREY_CAP = [3, 2];
+// what came out of the dark goes on its way again: after a while (ROAM_T, a beast sooner than a foe), one out of sight is gone,
+// and whatever comes next may be something else (tickEnemy)
+const ROAM_T = [5400, 7200];
 function spawnTick0() {
   if (WORLD.arena || WORLD.mode === 1 || G.boss || G.duel || (G.dialog && !netLive()) || G.cine || G.time < 500 || --G.spawnT > 0) return; G.spawnT = 120 + frand(150); if (DIM) { dimSpawn(); return; }
   const p = G.p, ptx = floor(p.x / T), pty = floor(p.y / T), realm = realmAt(ptx, pty), night = G.dn < .3, under = realm === 'under' || realm === 'deep';
   if (placeAt(ptx, pty) === 'village' || abs(ptx - SPAWN_X) < VIL_W + 12 && !under) return;
-  let n = 0, nh = 0; for (const e of G.enemies) if (!e.dead) n++; for (const f of G.fighters) if (f.hollow && !f.dead) nh++;
+  let n = 0, nh = 0, np = 0; for (const e of G.enemies) if (!e.dead) { n++; if (PREY.has(e.type)) np++; } for (const f of G.fighters) if (f.hollow && !f.dead) nh++;
   if (G.ev && eventSpawn()) return;
   if (G.spawnK !== G.time) { G.spawnK = G.time; G.spawnT *= traitPace(night, under || realm === 'drift'); }   // QUIET DAYS: slow by day, quick by night
-  if (n + nh >= (realm === 'deep' ? 5 : under ? 5 : realm === 'drift' ? 3 : traitCap(night ? 5 : 3, night, false) + seasonCap(night))) return;
+  const foeFull = n - np + nh >= (realm === 'deep' ? 5 : under ? 5 : realm === 'drift' ? 3 : traitCap(night ? 5 : 3, night, false) + seasonCap(night)), preyFull = np >= PREY_CAP[night ? 1 : 0] || under || realm === 'drift';
+  if (foeFull && preyFull) return;
   const edge = ceil(VS.vw / T / 2) + 4; // just past the edge of the screen
   if (realm === 'drift') {
     for (let tries = 0; tries < 10; tries++) { const x = p.x + (Math.random() < .5 ? -1 : 1) * frand(edge * T, edge * T + 100), y = p.y + frand(-60, 30); if (x < 40 || x > WW * T - 40 || boxHits(x, y, 18, 6)) continue; const e = mkEnemy(Math.random() < .85 ? 'skyray' : 'bat', x, y); e.hx = x; e.hy = y; G.enemies.push(e); return; }
     return;
   }
   for (let tries = 0; tries < 14; tries++) {
-    const tx = ptx + (Math.random() < .5 ? -1 : 1) * floor(frand(edge, edge + 22)); if (tx < 3 || tx > WW - 4) continue;
-    if (abs(tx - SPAWN_X) < VIL_W + 8 || abs(tx - SHRINE2_X) < 28 || RESV[tx] > 1 && !under) continue;
-    let ty = -1; const y0 = under ? pty + floor(frand(-14, 6)) : max(3, pty - 24), y1 = under ? y0 + 16 : pty + 24;
-    for (let y = y0; y < y1; y++) if (solidAt(tx, y) && !TP[tileAt(tx, y)].ghost && !solidAt(tx, y - 1) && !solidAt(tx, y - 2) && !solidAt(tx, y - 3) && !liqAt(tx * T + 4, (y - 1) * T + 4)) { ty = y; break; }
+    let tx = ptx + (Math.random() < .5 ? -1 : 1) * floor(frand(edge, edge + 22)); if (tx < 3 || tx > WW - 4) continue;
+    const away = x => abs(x - SPAWN_X) < VIL_W + 8 || abs(x - SHRINE2_X) < 28 || RESV[x] > 1 && !under;
+    if (away(tx)) continue;
+    const y0 = under ? pty + floor(frand(-14, 6)) : max(3, pty - 24), y1 = under ? y0 + 16 : pty + 24;
+    const ground = x => { for (let y = y0; y < y1; y++) if (solidAt(x, y) && !TP[tileAt(x, y)].ghost && !solidAt(x, y - 1) && !solidAt(x, y - 2) && !solidAt(x, y - 3) && !liqAt(x * T + 4, (y - 1) * T + 4)) return y; return -1; };
+    let ty = ground(tx);
     if (ty < 0 || (realmAt(tx, ty) !== realm && realm !== 'surface')) continue;
     const r = Math.random(), b = biomeAt(tx);
-    if (trySpecialSpawn(realm, b, ptx, pty, night)) return;
+    if (!foeFull && trySpecialSpawn(realm, b, ptx, pty, night)) return;
     if (realm === 'deep') {
       if (r < .3 && nh < 2) { spawnHollow(tx * T + 1, (ty - 3) * T); return; }
       const e = mkEnemy(r < .8 ? 'cinderling' : 'bat', tx * T + 1, 0); e.y = e.py = ty * T - e.h - (e.fly ? 24 : 0); G.enemies.push(e); return;
     }
     let type;
     if (under) type = r < .25 ? 'bat' : r < .5 ? 'husk' : r < .62 ? 'crawler' : b === 'reach' ? (r < .8 ? 'mite' : 'glassfly') : b === 'scoria' ? 'rustback' : 'mote';
-    else { const M = moodOf(tx, b); type = pickMob(M.mobs && Math.random() < .7 ? M.mobs : BIOME_MOBS[b] || BIOME_MOBS.moor, night); }   // each mood of a land has its own company
+    else {   // each mood of a land has its own company (and with no room for one sort, the other comes: PREY)
+      const M = moodOf(tx, b); let L = M.mobs && Math.random() < .7 ? M.mobs : BIOME_MOBS[b] || BIOME_MOBS.moor;
+      if (foeFull || preyFull) { L = L.filter(m => PREY.has(m[0]) === foeFull); if (!L.some(m => m[1] > 0 && (!m[2] || night) && (!m[3] || !night))) return; }
+      type = pickMob(L, night);
+    }
     if (type === 'crawler') { if (!trySpecialSpawn('under', b, ptx, pty, night)) type = 'husk'; else return; }
     if (type === 'serpent') { if (G.enemies.some(q => q.type === 'serpent') || TP[tileAt(tx, ty)].name !== 'Rustscale') type = 'ashhare'; }
-    if (type === 'glassfly') { for (let k = 0; k < 3; k++) spawnMob('glassfly', tx + k, ty); return; }
+    if (type === 'glassfly') { for (let k = 0; k < 3; k++) spawnMob('glassfly', tx + k, ty).roam = 1; return; }
     if (type === 'lurker') type = 'mote';
-    traitSpawned(spawnMob(type, tx, ty), tx, ty, under); return;
+    // the land's beasts come out just past the edge of what you can see, where they may well wander into it (a foe finds you anyway)
+    if (PREY.has(type)) { const s = sign(tx - ptx) || 1; for (let k = 0; k < 4; k++) { const t2 = ptx + s * floor(frand(edge - 3, edge + 6)), y2 = away(t2) ? -1 : ground(t2); if (y2 >= 0 && biomeAt(t2) === b && realmAt(t2, y2) === realmAt(tx, ty)) { tx = t2; ty = y2; break; } } }
+    const e = spawnMob(type, tx, ty); e.roam = 1; traitSpawned(e, tx, ty, under); return;
   }
 }
 // hollowborn: what the Deep makes of people who stayed too long. They fight like you do, sidearms and all
@@ -10307,6 +10401,8 @@ function tickEnemy(e, i, arr, p) {
     if (e.type === 'dummy') { e.vy = min(e.vy + .3, 5); e.vx *= .6; moveBody(e); if (e.homeX === undefined) { e.homeX = e.x; e.homeY = e.y; } if (!e.tempPost && hypot(e.x - e.homeX, e.y - e.homeY) > 20 && e.flash <= 0 && (e.idle = (e.idle || 0) + 1) > 120) { dust(e.x + 4, e.y + e.h, 6); e.x = e.px = e.homeX; e.y = e.py = e.homeY; e.vx = e.vy = 0; e.idle = 0; dust(e.x + 4, e.y + e.h, 6); } else if (e.flash > 0) e.idle = 0; return; }
     const dx = (p.x + 3) - (e.x + e.w / 2), dy = (p.y + 10) - (e.y + e.h / 2), dist0 = hypot(dx, dy), lost = (e.st && e.st.blind > 0) || p.veil > 0, dist = lost ? 999 : dist0 > 120 && !WXMOB.has(e.type) ? dist0 / wxSight() : dist0; // (fog and rain hide you)
     if (dist0 > 760 && !e.boss) { arr.splice(i, 1); return; }
+    // a creature of the land that has been about a while goes on its way once it is out of sight (not an elder: ROAM_T)
+    if (e.roam && !e.elder && (e.age = (e.age || 0) + 1) > ROAM_T[PREY.has(e.type) ? 0 : 1] && (abs(dx) > VS.vw / 2 + 16 || abs(dy) > VS.vh / 2 + 16)) { arr.splice(i, 1); return; }
     if (e.launched > 0) e.launched--;
     if (tickPoise(e)) { e.vx *= .8; return; }
     if (e.stun > 0) { e.stun--; e.vy = min(e.vy + (e.launched > 0 ? .13 : .22), 5); e.vx *= e.onGround ? .8 : .97; moveBody(e); return; }
@@ -11997,7 +12093,7 @@ function wxMob(form) {
 
 // ============================================================
 //  Wild game, and the first venomous things.
-//    wild pig     grazes in the green lands and bolts when you come near; pork and hide
+//    wild pig     grazes in the green lands (a few root about by night too) and bolts when you come near; pork and hide
 //    willow hen   now roams the moor and the Mosswood too, not only the Willowmere; fowl, eggs, feathers
 //    ash adder    lies in long grass, thorn and sand. Come close and it coils, then strikes: its venom poisons
 //                 you for a long while and turns your stomach (the screen sways). Frostmint tea, nettle soup
@@ -12036,9 +12132,13 @@ mob('adder', { w: 10, h: 4, hp: 16, dmg: 6, contact: false, name: 'Ash Adder', c
   } else if (e.state === 'back') { e.vx *= .92; if (e.t > 50) { e.state = 'idle'; e.t = 0; } }
   moveBody(e);
 }, (e, x, y, o) => { gameSprites(); const s = e.state === 'coil' || e.state === 'strike' ? 'adderS' : (G.time >> 4) & 1 ? 'adder1' : 'adder0'; drawEnt(32, 16, 16, c => { c.scale(e.dir, 1); c.drawImage(MOBSPR[s], -5, -5); }, x + e.w / 2, y + e.h, { flash: o.flash || (e.state === 'coil' && (e.t >> 2) & 1), ly: -2 }); });
-// where they live: pigs in the green lands, hens past the Willowmere, adders in long grass, thorn and sand
-for (const [b, add] of Object.entries({ moor: [['wildpig', 2, 0, 1], ['willowhen', 2, 0, 1], ['adder', 1]], mosswood: [['wildpig', 3, 0, 1], ['willowhen', 2, 0, 1], ['adder', 1]], thorn: [['wildpig', 2, 0, 1], ['adder', 2]], willowmere: [['wildpig', 1, 0, 1]], fen: [['adder', 1]], dunes: [['adder', 2]] })) if (BIOME_MOBS[b]) BIOME_MOBS[b].push(...add);
-for (const b of ['moor', 'mosswood', 'thorn', 'willowmere']) for (const M of MOODS[b] || []) if (M && M.mobs && M.mobs.some(m => m[0] === 'ashhare' || m[0] === 'mossdeer' || m[0] === 'willowhen')) M.mobs.push(['wildpig', 2, 0, 1]);
+// where they live: pigs in the green lands (and a few rooting about by night: [type, weight, night only, day only]), hens past
+// the Willowmere, adders in long grass, thorn and sand
+for (const [b, add] of Object.entries({ moor: [['wildpig', 3, 0, 1], ['wildpig', 2, 1], ['willowhen', 3, 0, 1], ['adder', 1]], mosswood: [['wildpig', 3, 0, 1], ['wildpig', 2, 1], ['willowhen', 2, 0, 1], ['adder', 1]], thorn: [['wildpig', 2, 0, 1], ['wildpig', 2, 1], ['adder', 2]], willowmere: [['wildpig', 2, 0, 1]], fen: [['adder', 1]], dunes: [['adder', 2]] })) if (BIOME_MOBS[b]) BIOME_MOBS[b].push(...add);
+const GREEN_LANDS = ['moor', 'mosswood', 'thorn', 'willowmere'];
+for (const b of GREEN_LANDS) for (const M of MOODS[b] || []) if (M && M.mobs && M.mobs.some(m => m[0] === 'ashhare' || m[0] === 'mossdeer' || m[0] === 'willowhen')) M.mobs.push(['wildpig', 2, 0, 1], ['wildpig', 2, 1]);
+// and the hares, which had the green lands nearly to themselves, make room for them (they keep the dunes, the glass and the fens)
+for (const b of GREEN_LANDS) for (const L of [BIOME_MOBS[b], ...(MOODS[b] || []).map(M => M && M.mobs)]) if (L) for (const m of L) if (m[0] === 'ashhare') m[1] = max(1, round(m[1] * .6));
 // ---------------- sickness: venom and bad food turn your stomach ----------------
 function sicken(f, t) {
   if (!f || f.dead) return; const was = f.sick > 0; f.sick = max(f.sick | 0, t);
@@ -20624,7 +20724,7 @@ function netApplyStn(o) {
 }
 
 // ---------------- the host's creatures, seen by guests ----------------
-const FOE_RX = 76 * T, FOE_RY = 50 * T, ESKIP = new Set(['px', 'py', 'nid', 'hits', 'ax', 'ay', 'ghost', 'snapNew']);
+const FOE_RX = 76 * T, FOE_RY = 50 * T, ESKIP = new Set(['px', 'py', 'nid', 'hits', 'ax', 'ay', 'ghost', 'snapNew', 'age', 'roam']);
 const plainObj = v => v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
 function flatObj(v) { const o = {}; let n = 0; for (const k in v) { const q = v[k]; if (typeof q === 'number') o[k] = round(q * 100) / 100; else if (typeof q === 'string' || typeof q === 'boolean') o[k] = q; else continue; if (++n > 24) break; } return o; }
 function eSer(e) {
@@ -22431,7 +22531,9 @@ function drawFG(cx, cy, ax0, ay0, offx, offy, tx0, ty0, tw, th, kx0, kx1) {
     else { const tx = tctx; tx.globalCompositeOperation = 'copy'; tx.drawImage(st.fac.cv, 0, 0); tx.globalCompositeOperation = 'destination-in'; tx.fillStyle = BAYER[round(st.a * 16)]; tx.fillRect(0, 0, fw, fh); tx.globalCompositeOperation = 'source-over'; g.drawImage(tcv, 0, 0, fw, fh, st.px, st.py, fw, fh); }
     if (st.mode === 'fade') uni.push(st);
   }
-  for (let k = kx0; k <= kx1; k++) { const bk = FGPB.get(k); if (bk) for (const q of bk) if (q.rf !== RFRAME && q.x < cx + VS.vw && q.x + q.img.width > cx && q.y < cy + VS.vh && q.y + q.img.height > cy) { q.rf = RFRAME; g.drawImage(q.img, q.x, q.y); any = true; } }
+  // (a plant whose ground is gone is gone too, even if sand pours back into its hollow; one with something set on top of it is
+  //  hidden under it: fgHeld)
+  for (let k = kx0; k <= kx1; k++) { const bk = FGPB.get(k); if (bk) for (const q of bk) if (q.rf !== RFRAME && q.x < cx + VS.vw && q.x + q.img.width > cx && q.y < cy + VS.vh && q.y + q.img.height > cy) { q.rf = RFRAME; if (q.ax !== undefined && (q.gone || !fgHeld(q))) { if (!fgRooted(q)) q.gone = 1; continue; } g.drawImage(q.img, q.x, q.y); any = true; } }
   if (!any) return;
   const l = glctx; l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = 'copy'; l.imageSmoothingEnabled = true; l.drawImage(lmc, 0, 0, tw, th, tx0 * T - ax0, ty0 * T - ay0, tw * T, th * T); l.imageSmoothingEnabled = false; l.globalCompositeOperation = 'source-over';
   for (const st of uni) { lightSample(st.lx * T + 4, st.ly * T + 4, LIT2); l.fillStyle = `rgb(${min(255, LIT2[0] * 250) | 0},${min(255, LIT2[1] * 250) | 0},${min(255, LIT2[2] * 250) | 0})`; l.fillRect(st.px - ax0, st.py - ay0, st.fac.cv.width, st.fac.cv.height); }

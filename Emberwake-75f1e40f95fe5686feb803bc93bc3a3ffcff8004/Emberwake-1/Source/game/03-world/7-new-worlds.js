@@ -407,7 +407,7 @@ function buildRealmArt() {
   for (let k = 0; k < 3; k++) { const h = 22 + k * 8, Rn = mulberry32(400 + k), [c, x] = mk(24, h); x.strokeStyle = '#1a1626'; x.lineWidth = 2; const br = (X, Y, a, L, d) => { const X2 = X + cos(a) * L, Y2 = Y + sin(a) * L; x.beginPath(); x.moveTo(X, Y); x.lineTo(X2, Y2); x.stroke(); if (d > 0) { br(X2, Y2, a - .5 - Rn() * .3, L * .7, d - 1); br(X2, Y2, a + .4 + Rn() * .3, L * .65, d - 1); } else { x.fillStyle = Rn() < .5 ? '#ff9a3d' : '#c94a2a'; x.fillRect(round(X2), round(Y2), 1, 1); } }; x.lineWidth = 2; br(12, h, -PI / 2, h * .38, 3); DEADTREES.push(c); }
   // a great pendulum on its frame
   { const [c, x] = mk(28, 64); x.fillStyle = '#3a2a14'; x.fillRect(1, 0, 3, 64); x.fillRect(24, 0, 3, 64); x.fillRect(1, 0, 26, 3); x.strokeStyle = '#c9a44a'; x.lineWidth = 1; x.beginPath(); x.moveTo(14, 3); x.lineTo(18, 44); x.stroke(); x.fillStyle = '#ffd35a'; x.beginPath(); x.arc(18, 48, 6, 0, TAU); x.fill(); x.fillStyle = '#7a5218'; x.beginPath(); x.arc(18, 48, 3, 0, TAU); x.fill(); PENDULUM = c; }
-  DFOL.winter = [PINES[0]]; DFOL.hour = [DFOL.cinder[1]]; DFOL.storm = [DFOL.glass[0]]; DFOL.outside = [DFOL.cinder[0]];
+  DFOL.winter = [plantPic(PINES[0], [['stick', 1, 2]], '#2a4a4a')]; DFOL.hour = [DFOL.cinder[1]]; DFOL.storm = [DFOL.glass[0]]; DFOL.outside = [DFOL.cinder[0]];
   // the ring made whole again, for after
   SPR.ringWhole = genRing(true);
 }

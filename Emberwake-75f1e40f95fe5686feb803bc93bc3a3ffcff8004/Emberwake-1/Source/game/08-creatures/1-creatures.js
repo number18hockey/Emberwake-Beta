@@ -66,39 +66,54 @@ function spawnTick() {
   if (netHost() && COOP.peers.size) { const ps = netPlayers(), keep = G.p, who = ps[(COOP.spawnK = ((COOP.spawnK | 0) + 1) % ps.length)]; if (who && who !== keep && !who.dead) { const k0 = G.enemies, near = G.enemies.filter(e => abs(e.x - who.x) < 110 * T), kf = G.fighters; G.p = who; G.enemies = near; G.fighters = kf.filter(f => !f.hollow || abs(f.x - who.x) < 110 * T); try { spawnTick0(); } finally { const add = G.enemies.filter(e => !near.includes(e)); const addF = G.fighters.filter(f => !kf.includes(f)); G.enemies = k0.concat(add); G.fighters = kf.concat(addF); G.p = keep; } return; } }
   spawnTick0();
 }
+// the beasts of the land that run from you rather than at you. They have room of their own: a husk about does not keep the
+// hares and pigs away, nor a hare the husks (PREY_CAP by day and by night)
+const PREY = new Set(['ashhare', 'willowhen', 'mossdeer', 'wildpig']), PREY_CAP = [3, 2];
+// what came out of the dark goes on its way again: after a while (ROAM_T, a beast sooner than a foe), one out of sight is gone,
+// and whatever comes next may be something else (tickEnemy)
+const ROAM_T = [5400, 7200];
 function spawnTick0() {
   if (WORLD.arena || WORLD.mode === 1 || G.boss || G.duel || (G.dialog && !netLive()) || G.cine || G.time < 500 || --G.spawnT > 0) return; G.spawnT = 120 + frand(150); if (DIM) { dimSpawn(); return; }
   const p = G.p, ptx = floor(p.x / T), pty = floor(p.y / T), realm = realmAt(ptx, pty), night = G.dn < .3, under = realm === 'under' || realm === 'deep';
   if (placeAt(ptx, pty) === 'village' || abs(ptx - SPAWN_X) < VIL_W + 12 && !under) return;
-  let n = 0, nh = 0; for (const e of G.enemies) if (!e.dead) n++; for (const f of G.fighters) if (f.hollow && !f.dead) nh++;
+  let n = 0, nh = 0, np = 0; for (const e of G.enemies) if (!e.dead) { n++; if (PREY.has(e.type)) np++; } for (const f of G.fighters) if (f.hollow && !f.dead) nh++;
   if (G.ev && eventSpawn()) return;
   if (G.spawnK !== G.time) { G.spawnK = G.time; G.spawnT *= traitPace(night, under || realm === 'drift'); }   // QUIET DAYS: slow by day, quick by night
-  if (n + nh >= (realm === 'deep' ? 5 : under ? 5 : realm === 'drift' ? 3 : traitCap(night ? 5 : 3, night, false) + seasonCap(night))) return;
+  const foeFull = n - np + nh >= (realm === 'deep' ? 5 : under ? 5 : realm === 'drift' ? 3 : traitCap(night ? 5 : 3, night, false) + seasonCap(night)), preyFull = np >= PREY_CAP[night ? 1 : 0] || under || realm === 'drift';
+  if (foeFull && preyFull) return;
   const edge = ceil(VS.vw / T / 2) + 4; // just past the edge of the screen
   if (realm === 'drift') {
     for (let tries = 0; tries < 10; tries++) { const x = p.x + (Math.random() < .5 ? -1 : 1) * frand(edge * T, edge * T + 100), y = p.y + frand(-60, 30); if (x < 40 || x > WW * T - 40 || boxHits(x, y, 18, 6)) continue; const e = mkEnemy(Math.random() < .85 ? 'skyray' : 'bat', x, y); e.hx = x; e.hy = y; G.enemies.push(e); return; }
     return;
   }
   for (let tries = 0; tries < 14; tries++) {
-    const tx = ptx + (Math.random() < .5 ? -1 : 1) * floor(frand(edge, edge + 22)); if (tx < 3 || tx > WW - 4) continue;
-    if (abs(tx - SPAWN_X) < VIL_W + 8 || abs(tx - SHRINE2_X) < 28 || RESV[tx] > 1 && !under) continue;
-    let ty = -1; const y0 = under ? pty + floor(frand(-14, 6)) : max(3, pty - 24), y1 = under ? y0 + 16 : pty + 24;
-    for (let y = y0; y < y1; y++) if (solidAt(tx, y) && !TP[tileAt(tx, y)].ghost && !solidAt(tx, y - 1) && !solidAt(tx, y - 2) && !solidAt(tx, y - 3) && !liqAt(tx * T + 4, (y - 1) * T + 4)) { ty = y; break; }
+    let tx = ptx + (Math.random() < .5 ? -1 : 1) * floor(frand(edge, edge + 22)); if (tx < 3 || tx > WW - 4) continue;
+    const away = x => abs(x - SPAWN_X) < VIL_W + 8 || abs(x - SHRINE2_X) < 28 || RESV[x] > 1 && !under;
+    if (away(tx)) continue;
+    const y0 = under ? pty + floor(frand(-14, 6)) : max(3, pty - 24), y1 = under ? y0 + 16 : pty + 24;
+    const ground = x => { for (let y = y0; y < y1; y++) if (solidAt(x, y) && !TP[tileAt(x, y)].ghost && !solidAt(x, y - 1) && !solidAt(x, y - 2) && !solidAt(x, y - 3) && !liqAt(x * T + 4, (y - 1) * T + 4)) return y; return -1; };
+    let ty = ground(tx);
     if (ty < 0 || (realmAt(tx, ty) !== realm && realm !== 'surface')) continue;
     const r = Math.random(), b = biomeAt(tx);
-    if (trySpecialSpawn(realm, b, ptx, pty, night)) return;
+    if (!foeFull && trySpecialSpawn(realm, b, ptx, pty, night)) return;
     if (realm === 'deep') {
       if (r < .3 && nh < 2) { spawnHollow(tx * T + 1, (ty - 3) * T); return; }
       const e = mkEnemy(r < .8 ? 'cinderling' : 'bat', tx * T + 1, 0); e.y = e.py = ty * T - e.h - (e.fly ? 24 : 0); G.enemies.push(e); return;
     }
     let type;
     if (under) type = r < .25 ? 'bat' : r < .5 ? 'husk' : r < .62 ? 'crawler' : b === 'reach' ? (r < .8 ? 'mite' : 'glassfly') : b === 'scoria' ? 'rustback' : 'mote';
-    else { const M = moodOf(tx, b); type = pickMob(M.mobs && Math.random() < .7 ? M.mobs : BIOME_MOBS[b] || BIOME_MOBS.moor, night); }   // each mood of a land has its own company
+    else {   // each mood of a land has its own company (and with no room for one sort, the other comes: PREY)
+      const M = moodOf(tx, b); let L = M.mobs && Math.random() < .7 ? M.mobs : BIOME_MOBS[b] || BIOME_MOBS.moor;
+      if (foeFull || preyFull) { L = L.filter(m => PREY.has(m[0]) === foeFull); if (!L.some(m => m[1] > 0 && (!m[2] || night) && (!m[3] || !night))) return; }
+      type = pickMob(L, night);
+    }
     if (type === 'crawler') { if (!trySpecialSpawn('under', b, ptx, pty, night)) type = 'husk'; else return; }
     if (type === 'serpent') { if (G.enemies.some(q => q.type === 'serpent') || TP[tileAt(tx, ty)].name !== 'Rustscale') type = 'ashhare'; }
-    if (type === 'glassfly') { for (let k = 0; k < 3; k++) spawnMob('glassfly', tx + k, ty); return; }
+    if (type === 'glassfly') { for (let k = 0; k < 3; k++) spawnMob('glassfly', tx + k, ty).roam = 1; return; }
     if (type === 'lurker') type = 'mote';
-    traitSpawned(spawnMob(type, tx, ty), tx, ty, under); return;
+    // the land's beasts come out just past the edge of what you can see, where they may well wander into it (a foe finds you anyway)
+    if (PREY.has(type)) { const s = sign(tx - ptx) || 1; for (let k = 0; k < 4; k++) { const t2 = ptx + s * floor(frand(edge - 3, edge + 6)), y2 = away(t2) ? -1 : ground(t2); if (y2 >= 0 && biomeAt(t2) === b && realmAt(t2, y2) === realmAt(tx, ty)) { tx = t2; ty = y2; break; } } }
+    const e = spawnMob(type, tx, ty); e.roam = 1; traitSpawned(e, tx, ty, under); return;
   }
 }
 // hollowborn: what the Deep makes of people who stayed too long. They fight like you do, sidearms and all
@@ -124,6 +139,8 @@ function tickEnemy(e, i, arr, p) {
     if (e.type === 'dummy') { e.vy = min(e.vy + .3, 5); e.vx *= .6; moveBody(e); if (e.homeX === undefined) { e.homeX = e.x; e.homeY = e.y; } if (!e.tempPost && hypot(e.x - e.homeX, e.y - e.homeY) > 20 && e.flash <= 0 && (e.idle = (e.idle || 0) + 1) > 120) { dust(e.x + 4, e.y + e.h, 6); e.x = e.px = e.homeX; e.y = e.py = e.homeY; e.vx = e.vy = 0; e.idle = 0; dust(e.x + 4, e.y + e.h, 6); } else if (e.flash > 0) e.idle = 0; return; }
     const dx = (p.x + 3) - (e.x + e.w / 2), dy = (p.y + 10) - (e.y + e.h / 2), dist0 = hypot(dx, dy), lost = (e.st && e.st.blind > 0) || p.veil > 0, dist = lost ? 999 : dist0 > 120 && !WXMOB.has(e.type) ? dist0 / wxSight() : dist0; // (fog and rain hide you)
     if (dist0 > 760 && !e.boss) { arr.splice(i, 1); return; }
+    // a creature of the land that has been about a while goes on its way once it is out of sight (not an elder: ROAM_T)
+    if (e.roam && !e.elder && (e.age = (e.age || 0) + 1) > ROAM_T[PREY.has(e.type) ? 0 : 1] && (abs(dx) > VS.vw / 2 + 16 || abs(dy) > VS.vh / 2 + 16)) { arr.splice(i, 1); return; }
     if (e.launched > 0) e.launched--;
     if (tickPoise(e)) { e.vx *= .8; return; }
     if (e.stun > 0) { e.stun--; e.vy = min(e.vy + (e.launched > 0 ? .13 : .22), 5); e.vx *= e.onGround ? .8 : .97; moveBody(e); return; }
