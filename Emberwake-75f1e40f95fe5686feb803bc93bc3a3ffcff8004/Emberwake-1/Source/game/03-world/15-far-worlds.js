@@ -353,7 +353,7 @@ const unwoundNear = () => DIM === 5 && DV1() && DANCH.far > 0 && G.p && abs((G.p
 // strikes, and the Hollow putting out the arena's torches one third at a time
 const HZQ = [];
 function bossHazTick() {
-  const b = G.boss, p = G.p; if (V3OFF() || !DIM || !b || b.dead || !p || p.dead || netGuest()) { HZQ.length = 0; return; }
+  const b = G.boss, p = G.p; if (V3OFF() || !DIM || !b || b.dead || b.hp <= 0 || b.state === 'dying' || !p || p.dead || netGuest()) { HZQ.length = 0; return; }
   const dk = (DIFF().foeDmg || 1), t = (b.hazT = (b.hazT | 0) + 1), px = p.x + 3, gy = groundAt(floor(px / T)) * T;
   for (let i = HZQ.length - 1; i >= 0; i--) { const z = HZQ[i]; if (--z.d > 0) continue; HZQ.splice(i, 1); if (z.k === 'shard') spawnProj({ type: 'shard', x: z.x, y: G.cam.y - 10, vx: 0, vy: 4.2, g: .06, r: 3, dmg: round(12 * dk), life: 200 }); else if (z.k === 'gust') hazGust(); }
   if (b.type === 'matriarch' && t % 360 === 0) for (let k = -1; k <= 1; k++) { const x = px + k * 26 + frand(-6, 6); G.trails.push({ kind: 'warn', x, y: groundAt(floor(x / T)) * T, life: 50, max: 50 }); HZQ.push({ k: 'shard', x, d: 50 }); }
