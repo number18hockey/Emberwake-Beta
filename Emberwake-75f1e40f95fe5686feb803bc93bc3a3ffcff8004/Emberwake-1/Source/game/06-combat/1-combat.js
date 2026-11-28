@@ -7,7 +7,13 @@
 // ============================================================
 const ARM = 6.5;
 // player settings, kept between sessions on this computer
-const DIFFS = { easy: { n: 'EASY', taken: .7, regen: 2, hunger: .7 }, normal: { n: 'NORMAL', taken: 1, regen: 1, hunger: 1 }, hard: { n: 'HARD', taken: 1.25, regen: .6, hunger: 1.2 } };
+// (the dark: foeHp/foeDmg scale what is born out there; cap adds to the spawn caps; ambush scales their chance; bossHp the
+//  guardians' health; tell adds frames to their warnings; rage is the share of health where they rage; cairn: death leaves your materials)
+const DIFFS = {
+  easy: { n: 'EASY', taken: .7, regen: 2, hunger: .7, foeHp: .8, foeDmg: .8, cap: -1, ambush: .5, bossHp: .8, tell: 4, rage: .3, cairn: false },
+  normal: { n: 'NORMAL', taken: 1, regen: 1, hunger: 1, foeHp: 1, foeDmg: 1, cap: 0, ambush: 1, bossHp: 1, tell: 0, rage: .3, cairn: true },
+  hard: { n: 'HARD', taken: 1.25, regen: .6, hunger: 1.2, foeHp: 1.25, foeDmg: 1.2, cap: 1, ambush: 1.5, bossHp: 1.25, tell: -3, rage: .4, cairn: true }
+};
 const SETTINGS = (() => { const d = { combat: 'simple', diff: 'easy', craft: 'simple', fpsMode: false }; try { return Object.assign(d, JSON.parse(localStorage.getItem('ew_settings') || '{}')); } catch (e) { return d; } })();
 const saveSettings = () => { try { localStorage.setItem('ew_settings', JSON.stringify(SETTINGS)); } catch (e) { } };
 // in the arenas everyone plays by the same rules

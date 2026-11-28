@@ -254,7 +254,8 @@ function arrowStrike(pr, ow, e) {
 
 // SUNDER: a heavy blow on a foe whose guard is broken. Once for each time it reels.
 function tempoSunder(a, e, hx, hy) {
-  const f = a.f; numPop(hx, hy - 18, 'SUNDER', '#ffd35a', 2); addShake(6); sfx('broken', 0); sfx('crit', 0); G.trails.push({ kind: 'ring', x: hx, y: hy, r: 30, life: 12, max: 12 }, { kind: 'hit', x: hx, y: hy, life: 8, max: 8, a: PI / 4, big: true });
+  const f = a.f; { const r = e.root || e; if (r.boss && r.bt && r.stagT > 0) r.sunT = G.time + r.stagT; }   // (a guardian sundered while it reels is open for the rest of it)
+  numPop(hx, hy - 18, 'SUNDER', '#ffd35a', 2); addShake(6); sfx('broken', 0); sfx('crit', 0); G.trails.push({ kind: 'ring', x: hx, y: hy, r: 30, life: 12, max: 12 }, { kind: 'hit', x: hx, y: hy, life: 8, max: 8, a: PI / 4, big: true });
   burst(hx, hy, 26, ['#ffd35a', '#fff1a8', '#ffffff'], 3.4, 30, { glow: 1 }); f.stam = min(f.maxstam, f.stam + 25); tempoAdd(f, 2);
   if (f === G.p) { G.hitstop = max(G.hitstop, 8); if (slowOK()) G.slowT = max(G.slowT, 10); }
 }
@@ -262,7 +263,7 @@ function tempoSunder(a, e, hx, hy) {
 // and so does anything from behind. Breaking its guard drops the shield while it reels.
 function wardRoll(e) {
   if (WORLD.arena || e.boss || e.fly || e.root || e.elder || !hasPoise(e) || e.maxhp < 40 || e.maxhp > 600 || e.type === 'golem' || e.type === 'rustback' || e.type === 'serpent' || e.type === 'lurker') return;
-  if (Math.random() < (DIM ? .16 : .08) * (wt('shields') ? 3 : 1)) { e.warded = true; e.name = 'Warded ' + (e.name || 'foe'); e.hp = e.maxhp = round(e.maxhp * 1.15); }
+  if (Math.random() < (DIM ? .16 : .08) * (wt('shields') ? 3 : 1) * wardZ(e)) { e.warded = true; e.name = 'Warded ' + (e.name || 'foe'); e.hp = e.maxhp = round(e.maxhp * 1.15); }
 }
 function wardGlance(e, root, kx, o) {
   if (!root.warded || root.stagT > 0 || o.dot || o.gb || o.thorn || !kx || sign(kx) !== -(e.dir || 1)) return false;

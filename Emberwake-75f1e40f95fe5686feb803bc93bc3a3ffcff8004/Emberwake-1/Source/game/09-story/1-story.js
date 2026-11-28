@@ -253,7 +253,7 @@ function interactables() {
     L.push({ x: SHRINE_X * T + 4, y: SHRINE_Y * T, r: 34, label: F.wardenDead ? 'rekindle the shrine' : 'offer your flame', act: shrineAct, hide: () => G.boss || G.duel, host: 1 });
     L.push({ x: SHRINE2_X * T + 4, y: SHRINE2_Y * T, r: 34, label: 'touch the mirror', act: mirrorAct, hide: () => G.duel || G.boss, host: 1 });
     L.push({ x: GATE_X * T + 4, y: GATE_Y * T, r: 28, label: F.gateOpen ? 'step into the Kiln Heart' : 'inspect the gate', act: gateAct, host: 1 });
-    dimInteract(L); placeInteract(L); furnInteract(L, floor((G.p.x + 3) / T), floor((G.p.y + 10) / T)); wonderInteract(L); curioInteract(L);
+    dimInteract(L); placeInteract(L); furnInteract(L, floor((G.p.x + 3) / T), floor((G.p.y + 10) / T)); wonderInteract(L); curioInteract(L); cairnInteract(L);
     if (SPOTS.board) L.push({ x: SPOTS.board.x * T + 4, y: SPOTS.board.y * T, r: 14, label: 'read the notice board', act: boardAct });
     const p = G.p, ptx = floor((p.x + 3) / T), pty = floor((p.y + 10) / T);
     for (const o of tileObjs.values()) { if (abs(o.x - ptx) > 6 || abs(o.y - pty) > 5) continue; const k = STATIONS[o.id]; if (k) L.push({ x: o.x * T + 4, y: (o.y + 1) * T, r: 14, label: k === 'way' ? 'touch the waystone' : k === 'rift' ? 'step into the ' + TP[o.id].name.toLowerCase() : 'use the ' + TP[o.id].name.toLowerCase(), act: () => openStation(o.x, o.y) }); else if (o.id === BEDROLL) L.push({ x: o.x * T + 4, y: (o.y + 1) * T, r: 12, label: 'sleep', act: () => sleepAt(o.x, o.y) }); }
