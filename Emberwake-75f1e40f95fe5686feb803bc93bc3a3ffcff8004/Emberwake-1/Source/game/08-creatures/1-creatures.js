@@ -42,6 +42,7 @@ function damageEnemy(e, dmg, kx, ky, o = {}) {
 }
 function killEnemy(e) {
   if (e.type === 'dummy') { e.hp = e.maxhp; e.dead = false; sparks(e.x + 4, e.y + 6, 10); return; }
+  waysKill(e);
   if (e.boss && MOBX[e.type]) { if (e.state !== 'dying') { e.state = 'dying'; e.t = 0; e.hp = 0; e.invuln = true; e.vuln = 1; if (slowOK()) G.slowT = 40; sfx('roar', 0); } return; }
   if (e.type === 'keeper') { if (e.state !== 'dying') { e.state = 'dying'; e.t = 0; e.hp = 0; e.invuln = true; if (slowOK()) G.slowT = 40; sfx('roar', 0); } return; }
   if (e.type === 'boss') { if (e.state !== 'dying') { e.state = 'dying'; e.t = 0; e.hp = 0; e.invuln = true; if (slowOK()) G.slowT = 40; G.projs = G.projs.filter(p => p.owner); for (const f of e.fists) f.state = 'limp'; sfx('roar', 0); } return; }
@@ -67,6 +68,7 @@ function spawnTick() {
   spawnTick0();
 }
 function spawnTick0() {
+  strayTick();
   if (WORLD.arena || WORLD.mode === 1 || G.boss || G.duel || (G.dialog && !netLive()) || G.cine || G.time < 500 || --G.spawnT > 0) return; G.spawnT = 120 + frand(150); if (DIM) { dimSpawn(); return; }
   const p = G.p, ptx = floor(p.x / T), pty = floor(p.y / T), realm = realmAt(ptx, pty), night = G.dn < .3, under = realm === 'under' || realm === 'deep';
   if (placeAt(ptx, pty) === 'village' || abs(ptx - SPAWN_X) < VIL_W + 12 && !under) return;

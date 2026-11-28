@@ -25,13 +25,15 @@ let GENQ = 0;
 // how a world's land is shaped: 1 for the oldest worlds, 2 for those made when the lands first grew, 3 for new ones
 // (cl: how fast the climate changes, so how wide a land is; wide/tall: the hills; blend: how far one land runs into the next;
 //  dim: how wide the lands of the other worlds are)
-const LANDS = { 1: { cl: 1, wide: 1, tall: 1, blend: 60, dim: 1 }, 2: { cl: .5, wide: .7, tall: 1.25, blend: 110, dim: 1 }, 3: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 4: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 5: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 6: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 } };
+const LANDS = { 1: { cl: 1, wide: 1, tall: 1, blend: 60, dim: 1 }, 2: { cl: .5, wide: .7, tall: 1.25, blend: 110, dim: 1 }, 3: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 4: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 5: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 6: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 7: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 } };
 // (4: the lands of 3, and the world's own traits and moods on top: see 8-traits-and-moods.js)
 // (5: all of 4, and two more lands in the mild middle of the world: the Mosswood and the Willowmere. A world keeps the
 //  number it was made with, so no hill of an older world moves; LAND_NEW is what a world made today gets)
 // (6: all of 5, and wild plants (potatoes, herbs, nettles, nightshade, cactus), greener lands, more kinds of land, and
 //  the story's places laid out by the seed instead of always in one order: see LAND6 below and 12-varied-lands.js)
-const LAND_NEW = 6, hasNewLands = () => (WORLD.land | 0) >= 5, LAND6 = () => (WORLD.land | 0) >= 6;
+// (7: all of 6, and the v3 update on top ("Further Out"): the old places on the road, and the gates and far ends of the other
+//  worlds. Until those are added, land 7 comes out exactly as land 6; every older land stays as it was: tests/world/old_lands_hold.py)
+const LAND_NEW = 7, hasNewLands = () => (WORLD.land | 0) >= 5, LAND6 = () => (WORLD.land | 0) >= 6, LAND7 = () => (WORLD.land | 0) >= 7;
 // (and one more kind of old world: the game had another branch for a while, the one that first had accounts and hats, and a world
 //  made there has land 1 or 2 with the two new lands grown into it its own way, everywhere and from the start. Such a world is
 //  marked WORLD.fork and its land is made exactly as that branch made it, tile for tile, so all you built there stands where it stood)
@@ -172,6 +174,8 @@ function initEndless() {
   Object.assign(SPOTS, { flask: { x: FORGE_X - 29, y: FORGE_Y - 3 }, keeper: { x: FORGE_X + 8, y: FORGE_Y }, blade: { x: BLADE_X + 2, y: FLATS[5].h - 20 }, spire: { x: SPIRE_X + 3, y: FLATS[6].h - 20 }, hook: { x: SKY_X, y: SKY_Y - 1 } });
   // the gates past the three floors, the old observatory
   wondersInit(s);
+  // (the old places on the road, anchored after the gates: 14-lore-places.js)
+  loreAnchors();
   MODS_ON = true;
 }
 function genWorld() { initEndless(); streamTo(SPAWN_X * T, true); }

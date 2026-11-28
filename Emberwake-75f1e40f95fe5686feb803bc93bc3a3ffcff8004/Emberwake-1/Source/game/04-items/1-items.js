@@ -252,7 +252,7 @@ function buildItems() {
   buildTools(); buildWeapons(); buildArmor(); dimItemsPost(); wonderItems(); realmItemsPost();
   defI('scroll', { name: 'Technique Scroll', type: 'scroll', stack: 5, icon: scrollIcon(), desc: 'Brush drawings of a weapon form. Click to read it: the last weapon you held gains a rank of styles.' });
   for (const id of ['knifeblade', 'axehead', 'pickhead', 'shovelhead', 'spearhead']) { const k = KNAP.find(q => q.out === id), [c, x] = mk(10, 10); for (let i = 0; i < 25; i++) if (k.pat[i] === '#') { x.fillStyle = (i % 5 + (i / 5 | 0)) % 3 ? '#8a8296' : '#c9c2d6'; x.fillRect((i % 5) * 2, (i / 5 | 0) * 2, 2, 2); } IT[id].icon = outlined(c); }
-  benchItems(); trinketItems(); plantItems(); furnItems(); offeringItems(); realmOfferings(); brewRecipes(); regroupRecipes();
+  benchItems(); trinketItems(); plantItems(); furnItems(); offeringItems(); realmOfferings(); brewRecipes(); regroupRecipes(); armouryV3(); loreItems(); waysInItems();
   for (const r of RECIPES) for (const k of Object.keys(r.need).concat(r.out ? [r.out] : [], r.keep || [])) if (!IT[k]) console.warn('recipe item missing', k);
   buildUses();
 }

@@ -78,7 +78,7 @@ async def main():
     b = await what("d.land = 2; d.fork = 1; delete d.hat"); check('a save that says it is of the other branch is', b['fork'] == 1 and b['land'] == 2 and b['moss'] > 50, str(b))
     await opened(pg, "Object.assign(WORLD, { id: 'nw', name: 'New', seed: 4242, size: 1, shape: 0, mode: 0, arena: false }); startWorld(null); 1")
     n = json.loads(await pg.evaluate(FACTS)); meta = await pg.evaluate("worldMeta()")
-    check('a new world is land 6, not of the other branch, and its save says nothing of a fork or a hat', n['fork'] == 0 and n['land'] == 6 and 'fork' not in meta and 'hat' not in meta and meta['land'] == 6, str(n))
+    check('a new world is land 7, not of the other branch, and its save says nothing of a fork or a hat', n['fork'] == 0 and n['land'] == 7 and 'fork' not in meta and 'hat' not in meta and meta['land'] == 7, str(n))
 
     # ---- 2. the land, against the other branch's own build
     bad = 0

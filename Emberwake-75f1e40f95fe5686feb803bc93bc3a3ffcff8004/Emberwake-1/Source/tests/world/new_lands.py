@@ -66,7 +66,7 @@ async def run():
         print('  seed %-6d land %d  home on the %s  the Mosswood %s paces away, %s wide (%.1f%% of the country)  the Willowmere %s paces away, %s wide (%.1f%%)' % (seed, w['land'], w['home'], w['far'].get('mosswood'), (w['run'].get('mosswood') or [0, 0])[1], w['share'].get('mosswood', 0) / 240,
               w['far'].get('willowmere'), (w['run'].get('willowmere') or [0, 0])[1], w['share'].get('willowmere', 0) / 240))
         w['look'] = {b: await h.ev(LOOK + "(%d, %d)" % tuple(w['run'][b])) for b in w['run']}
-    ok.append(('a world made today is land 6 (the newest: it has both lands too)', all(W[s]['land'] == 6 for s in SEEDS)))
+    ok.append(('a world made today is land 7 (the newest: it has both lands too)', all(W[s]['land'] == 7 for s in SEEDS)))
     ok.append(('a real stretch of the Mosswood lies within 3000 paces of home on every seed', all(W[s]['far'].get('mosswood', 1e9) < 3000 for s in SEEDS)))
     ok.append(('and of the Willowmere within 4000', all(W[s]['far'].get('willowmere', 1e9) < 4000 for s in SEEDS)))
     ok.append(('the village still stands on the moor', all(W[s]['home'] == 'moor' for s in SEEDS)))
@@ -137,8 +137,8 @@ async def run():
     ok.append(('worlds made as land 1 to 4 have neither land and no crowns', all(old[str(k)][0] == 0 and old[str(k)][1] == 0 for k in (1, 2, 3, 4))))
     ok.append(('land 5 keeps the traits and moods of land 4', old['5'][2] and old['5'][0] > 0))
     sv = await h.ev("""(async () => { localStorage.clear(); const res = {};
-      for (const land of [6, 5, 4]) { createWorld({ name: 'L' + land, seed: 'moss', size: 1, shape: 0, mode: 0, skin: 0 }); await new Promise(r => setTimeout(r, 500)); if (G.state === 'intro') beginPlay(true);
-        if (land < 6) { WORLD.land = land; SEED = WORLD.seed; initEndless(); streamTo(SPAWN_X * T, true); }
+      for (const land of [7, 6, 5, 4]) { createWorld({ name: 'L' + land, seed: 'moss', size: 1, shape: 0, mode: 0, skin: 0 }); await new Promise(r => setTimeout(r, 500)); if (G.state === 'intro') beginPlay(true);
+        if (land < 7) { WORLD.land = land; SEED = WORLD.seed; initEndless(); streamTo(SPAWN_X * T, true); }
         const a = []; for (let x = X0 - 6000; x < X0 + 6000; x += 40) a.push(biomeE(x)); saveWorld(true);
         const id = WORLD.id, meta = JSON.parse(localStorage.getItem(profileKey('index'))).find(m => m.id === id); quitToTitle(); await new Promise(r => setTimeout(r, 200));
         await openWorld(meta); await new Promise(r => setTimeout(r, 500)); if (G.state === 'intro') beginPlay(false);
@@ -146,7 +146,8 @@ async def run():
         res[land] = [WORLD.land, a.join() === b.join(), a.filter(q => q === 'mosswood' || q === 'willowmere').length]; quitToTitle(); await new Promise(r => setTimeout(r, 200)); }
       return res; })()""")
     print('  saved and opened again [land, same lands in the same places, sightings of the new lands]:', sv)
-    ok.append(('a new (land-6) world opens as land 6, with its lands where they were', sv['6'][0] == 6 and sv['6'][1] and sv['6'][2] > 0))
+    ok.append(('a new (land-7) world opens as land 7, with its lands where they were', sv['7'][0] == 7 and sv['7'][1] and sv['7'][2] > 0))
+    ok.append(('a land-6 world opens as land 6, with its lands where they were', sv['6'][0] == 6 and sv['6'][1] and sv['6'][2] > 0))
     ok.append(('a land-5 world opens as land 5, with its lands where they were', sv['5'][0] == 5 and sv['5'][1] and sv['5'][2] > 0))
     ok.append(('a land-4 world opens as land 4, still without them', sv['4'][0] == 4 and sv['4'][1] and sv['4'][2] == 0))
 

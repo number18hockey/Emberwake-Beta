@@ -110,7 +110,7 @@ async def main():
         lay.append(await w.ev("[WORLD.land, SHRINE_X - X0, SHRINE2_X - X0, BLADE_X - X0, SPIRE_X - X0, SKY_X - X0, feltAt(X0) === FELT_G]"))
         await w.stop()
     res['land 6 places (two seeds)'] = lay
-    ok.append(('a new world is land 6, and two seeds lay the story\'s places out differently', lay[0][0] == 6 and lay[0][1:6] != lay[1][1:6]))
+    ok.append(('a new world is land 7, and two seeds lay the story\'s places out differently', lay[0][0] == 7 and lay[0][1:6] != lay[1][1:6]))
     ok.append(('the village\'s moor has green turf in a new world', lay[0][6] and lay[1][6]))
 
     for k, v in res.items(): print(k, '=>', v)
