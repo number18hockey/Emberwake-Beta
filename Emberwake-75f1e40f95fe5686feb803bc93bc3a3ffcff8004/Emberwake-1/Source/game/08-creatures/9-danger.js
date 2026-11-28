@@ -125,6 +125,7 @@ function spawnPack(n, tx, ty, ptx, pty, under) {
   const id = G.time * 7 + (Math.random() * 1e3 | 0), tx2 = 2 * ptx - tx, ty2 = inW(tx2, pty) ? groundSpot(tx2, pty, under) : -1; let lead = null;
   for (let k = 0; k < n; k++) {
     const far = k >= ceil(n / 2) && ty2 >= 0 && !lightSafe(tx2, ty2), x = far ? tx2 + (k - ceil(n / 2)) * 2 * sign(tx2 - ptx) : tx + k * 2 * sign(tx - ptx), y = far ? ty2 : ty;
+    if (lead && lightSafe(x, y)) continue;   // (none of them is born by a lit lamp or a fire)
     const e = spawnMob('ashwolf', x, y); e.pack = id; e.roam = 1;   // (a pack that has not found you moves on; once it howls, it hunts: tickEnemy)
     if (!lead) { lead = e; e.lead = 1; e.hp = e.maxhp = round(e.maxhp * 1.6); }
   }
@@ -147,7 +148,7 @@ function ambushTick() {
   const ptx = floor((p.x + 3) / T), pty = floor((p.y + 10) / T), edge = ceil(VS.vw / T / 2) + 1, Z = A.zone;
   const nW = Z === 2 ? 3 : Z === 3 ? 4 : 5, nH = Z === 3 ? 2 : 3;
   for (const s of [-1, 1]) {
-    const tx = ptx + s * edge; if (!inW(tx, pty)) continue; const ty = groundSpot(tx, pty, A.under); if (ty < 0) continue;
+    const tx = ptx + s * edge; if (!inW(tx, pty)) continue; const ty = groundSpot(tx, pty, A.under); if (ty < 0 || lightSafe(tx, ty)) continue;
     if (A.wolves) { const k = s < 0 ? floor(nW / 2) : nW - floor(nW / 2); const id = G.time * 7 + 3; for (let q = 0; q < k; q++) { const e = spawnMob('ashwolf', tx + s * q * 2, ty); e.pack = id; e.aggro = 1; if (q === 0 && s > 0) { e.lead = 1; e.howled = 1; e.hp = e.maxhp = round(e.maxhp * 1.6); } } }
     else { const k = s < 0 ? floor(nH / 2) : nH - floor(nH / 2); for (let q = 0; q < k; q++) spawnHollow((tx + s * q * 2) * T + 1, (ty - 3) * T); if (Z === 4 && s > 0) hollowCaptain(tx + s * 4, ty); }
   }

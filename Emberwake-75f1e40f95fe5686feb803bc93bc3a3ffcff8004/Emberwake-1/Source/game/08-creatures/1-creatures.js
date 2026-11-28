@@ -131,7 +131,7 @@ function spawnTick0() {
     if (type === 'glassfly') { for (let k = 0; k < 3; k++) spawnMob('glassfly', tx + k, ty).roam = 1; return; }
     if (type === 'lurker') type = 'mote';
     // the land's beasts come out just past the edge of what you can see, where they may well wander into it (a foe finds you anyway)
-    if (PREY.has(type)) { const s = sign(tx - ptx) || 1; for (let k = 0; k < 4; k++) { const t2 = ptx + s * floor(frand(edge - 3, edge + 6)), y2 = away(t2) ? -1 : ground(t2); if (y2 >= 0 && biomeAt(t2) === b && realmAt(t2, y2) === realmAt(tx, ty)) { tx = t2; ty = y2; break; } } }
+    if (PREY.has(type)) { const s = sign(tx - ptx) || 1; for (let k = 0; k < 4; k++) { const t2 = ptx + s * floor(frand(edge - 3, edge + 6)), y2 = away(t2) ? -1 : ground(t2); if (y2 >= 0 && !(v3 && lightSafe(t2, y2)) && biomeAt(t2) === b && realmAt(t2, y2) === realmAt(tx, ty)) { tx = t2; ty = y2; break; } } }
     const e = spawnMob(type, tx, ty); e.roam = 1; traitSpawned(e, tx, ty, under); return;
   }
 }
