@@ -453,7 +453,7 @@ function tickKeeper(k) {
   k.x = clamp(k.x, (F.x0 - 6) * T, (F.x1 + 6) * T);
 }
 // two Forge Thralls: what is left of the smiths who stayed
-function keeperThralls(k) { const F = SPOTS.forge; for (const s of [-1, 1]) { const x = (F ? (s < 0 ? F.x0 + 2 : F.x1 - 2) : k.x / T + s * 9) * T, h = spawnHollow(x, k.y); if (!h) continue; Object.assign(h, { name: 'FORGE THRALL', wid: 'maul', hp: 90, maxhp: 90, dmgMul: .5, minion: k }); } }
+function keeperThralls(k) { const F = SPOTS.forge; for (const s of [-1, 1]) { const x = (F ? (s < 0 ? F.x0 + 2 : F.x1 - 2) : k.x / T + s * 9) * T, h = spawnHollow(x, k.y); if (!h) continue; Object.assign(h, { name: 'FORGE THRALL', wid: 'maul', hp: 90, maxhp: 90, dmgMul: .4, minion: k }); } }
 // the nearest hearth that burns, as an x in the world (or none)
 function keeperHearth(px) { let best = null, bd = 1e9; for (const o of tileObjs.values()) if (o.id === HEARTH) { const x = o.x * T + 4, d = abs(x - px); if (d < bd && d < 320) { bd = d; best = x; } } return best; }
 const KMAUL = { held: null, grip: [3, 4] };
