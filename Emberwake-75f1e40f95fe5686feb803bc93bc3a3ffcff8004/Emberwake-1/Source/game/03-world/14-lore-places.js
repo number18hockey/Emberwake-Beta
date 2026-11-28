@@ -162,7 +162,7 @@ function agePass(x0, x1, fy, age, np, arms) {
         if (!inW(tx, y)) continue; const i = y * WW + tx, t = tiles[i];
         if (AGE_T.has(t) && !ageKeep(i)) { const r = rand(); if (r < .3 * age) tiles[i] = AIR; else if (r < .45 * age) { if (t === BRICK || t === CUTSTONE) tiles[i] = COBBLE; else if (t === PLANK) tiles[i] = AIR; } }
         else if (t === TORCH && rand() < .9 * age) { tileObjs.delete(i); tiles[i] = AIR; }
-        if (walls[i] && rand() < .4 * age) walls[i] = 0;
+        if (walls[i] && hh(floor(tx / 3), y >> 1, SEED + 8291) < .4 * age) walls[i] = 0;   // (back walls come away in patches, not grains)
       }
       if (age > .4) for (let tx = x0; tx <= x1; tx++) for (let y = max(3, fy - 40); y < fy; y++) { if (!inW(tx, y)) continue; const i = y * WW + tx; if (tiles[i] === AIR && TP[tiles[i - WW]].solid && !TP[tiles[i - WW]].dyn && rand() < .25 * age) tiles[i] = COBWEB; }
       for (let q = PROPS.length - 1; q >= np; q--) { const p = PROPS[q]; if (p.light && p.x + p.img.width > x0 * T && p.x < (x1 + 1) * T && rand() < .85 * age) PROPS.splice(q, 1); }
