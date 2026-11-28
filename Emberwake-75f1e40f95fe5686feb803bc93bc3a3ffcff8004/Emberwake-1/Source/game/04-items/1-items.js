@@ -305,8 +305,9 @@ const TOOL_D = {
 // ---------------- recipes ----------------
 const RECIPES = [];
 function R(st, out, n, need, o) { const r = Object.assign({ st, out, n, need }, o); RECIPES.push(r); return r; }
-// (a recipe marked wild belongs to the Wilds arena alone: nowhere else is it listed)
-const recipeHere = r => !r.wild || wildOn();
+// (a recipe marked wild belongs to the Wilds arena alone: nowhere else is it listed; one marked hide is listed only in the
+//  arenas and Free Forge, so in a story world that weapon is found, not made)
+const recipeHere = r => (!r.hide || WORLD.arena || WORLD.mode === 1) && (!r.wild || wildOn());
 const KNAP = [
   { out: 'knifeblade', mat: ['flint', 'rock'], pat: '....#...##..##..##...#....' },
   { out: 'axehead', mat: ['flint', 'rock'], pat: '###..####.########.###...' },
@@ -442,6 +443,7 @@ function craftChecks(r) {
 }
 function canCraft(r) {
   if (WORLD.mode === 1) return true;
+  if (r.flag && !G.flags[r.flag] && !V3OFF()) return false;   // (in a story world it waits for a guardian)
   return craftChecks(r).every(q => q.have >= q.need);
 }
 function payCraft(r) { if (WORLD.mode === 1) return; for (const k in r.need) removeItem(k, r.need[k]); if (r.fuel) fuelTake(r.fuel); }

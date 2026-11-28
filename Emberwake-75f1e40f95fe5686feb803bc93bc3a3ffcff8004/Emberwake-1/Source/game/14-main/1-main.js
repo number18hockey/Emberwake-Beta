@@ -119,7 +119,7 @@ function drawSky(c, cx, cy) {
 function arcTrail(f, cx, cy, face, a0, a1, r0, r1, alpha, hot, cold, sty) {
   const n = max(3, ceil(abs(a1 - a0) / .2));
   for (let pass = 0; pass < 2; pass++) {
-    f.fillStyle = sty ? sty[pass] : pass ? (hot ? '#fff1a8' : cold ? '#dcf7f5' : '#ffffff') : (hot ? '#ff7a2a' : cold ? '#4fd8c8' : '#8fb0d8');
+    f.fillStyle = sty ? trailCol(sty[pass]) : pass ? (hot ? '#fff1a8' : cold ? '#dcf7f5' : '#ffffff') : (hot ? '#ff7a2a' : cold ? '#4fd8c8' : '#8fb0d8');
     const ri = u => lerp(r1 - 1.2, r0 + (pass ? (r1 - r0) * .5 : 0), pow(u, .8));
     for (let i = 0; i < n; i++) {
       const u0 = i / n, u1 = (i + 1) / n, b0 = a0 + (a1 - a0) * u0, b1 = a0 + (a1 - a0) * u1; f.globalAlpha = alpha * (.08 + .92 * u1 * u1) * (pass ? .95 : .7);
@@ -131,13 +131,13 @@ function arcTrail(f, cx, cy, face, a0, a1, r0, r1, alpha, hot, cold, sty) {
 function stabTrail(f, cx, cy, face, th, tip, alpha, cold, sty) {
   const c = cos(th) * face, s = sin(th), nx = -s, ny = c, x1 = cx + c * tip, y1 = cy + s * tip, x0 = cx + c * max(4, tip - 22), y0 = cy + s * max(4, tip - 22);
   f.globalAlpha = alpha * .8; f.fillStyle = sty ? sty[0] : cold ? '#4fd8c8' : '#8fb0d8'; f.beginPath(); f.moveTo(x0, y0); f.lineTo(x1 - c * 3 + nx * 2.2, y1 - s * 3 + ny * 2.2); f.lineTo(x1 + c * 2, y1 + s * 2); f.lineTo(x1 - c * 3 - nx * 2.2, y1 - s * 3 - ny * 2.2); f.fill();
-  f.globalAlpha = alpha; f.fillStyle = sty ? sty[1] : '#fff'; f.beginPath(); f.moveTo(x0 + c * 6, y0 + s * 6); f.lineTo(x1 - c * 2 + nx, y1 - s * 2 + ny); f.lineTo(x1 + c * 2, y1 + s * 2); f.lineTo(x1 - c * 2 - nx, y1 - s * 2 - ny); f.fill(); f.globalAlpha = 1;
+  f.globalAlpha = alpha; f.fillStyle = sty ? trailCol(sty[1]) : '#fff'; f.beginPath(); f.moveTo(x0 + c * 6, y0 + s * 6); f.lineTo(x1 - c * 2 + nx, y1 - s * 2 + ny); f.lineTo(x1 + c * 2, y1 + s * 2); f.lineTo(x1 - c * 2 - nx, y1 - s * 2 - ny); f.fill(); f.globalAlpha = 1;
 }
 function liveTrail(f, fi, al) {
   const a = fi.atk, m = a.m, rx = lerp(fi.px, fi.x, al) + 3, ry = lerp(fi.py, fi.y, al), tcx = rx + a.face, tcy = ry + 6, L = (ARM + a.W.len) * m.reach, pt = a.pt + (fi.remote ? 0 : al), hot = a.W.glow || m.big, cold = a.W.cold;
-  const sty = tempoSty(a);   // gold in time, white when crisp, dull when rushed
-  if (m.kind === 'swing') arcTrail(f, tcx, tcy, a.face, m.from * D2R + a.aimOff, swingAng(a, pt), ARM + a.W.len * .3, L, 1, hot, cold, sty);
-  else if (m.kind === 'thrust') stabTrail(f, tcx, tcy, a.face, a.th, L * thrustExt(a, pt), 1, cold, sty);
+  const sty = trailSty(a, tempoSty(a));   // the metal's own colours outside; inside gold in time, white when crisp, dull when rushed
+  if (m.kind === 'swing') { const an = swingAng(a, pt); arcTrail(f, tcx, tcy, a.face, m.from * D2R + a.aimOff, an, ARM + a.W.len * .3, L, 1, hot, cold, sty); kindMotes(fi, a, tcx + a.face * cos(an) * L, tcy + sin(an) * L); }
+  else if (m.kind === 'thrust') { const tip = L * thrustExt(a, pt); stabTrail(f, tcx, tcy, a.face, a.th, tip, 1, cold, sty); kindMotes(fi, a, tcx + a.face * cos(a.th) * tip, tcy + sin(a.th) * tip); }
   else if (m.kind === 'flip') { const r = clamp(pt / a.act, 0, 1) * m.turns * TAU; arcTrail(f, tcx - a.face, tcy + 4, a.face, -PI / 2 + r - 2.6, -PI / 2 + r, ARM + a.W.len * .3, L, 1, true, cold); }
   else if (m.kind === 'spin' && m.wheel) { const r = clamp(pt / a.act, 0, 1) * m.turns * TAU; arcTrail(f, tcx, tcy, a.face, -PI / 2 + r - 2.4, -PI / 2 + r, ARM + a.W.len * .2, L, 1, hot, cold); }
   else if (m.kind === 'spin') {

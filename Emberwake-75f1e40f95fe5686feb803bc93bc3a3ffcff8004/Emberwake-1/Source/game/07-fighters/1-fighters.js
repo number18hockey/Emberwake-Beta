@@ -472,7 +472,7 @@ function drawFighterRig(x, f, al, rx, ry) {
   const trail = BR_TRAILS[f.trail | 0];
   drawBrTrail(x, f, trail);
   if (S.scarf) { const sc = f.scarf; for (let i = 1; i < sc.length; i++) seg(x, sc[i - 1].x - rx, sc[i - 1].y - ry, sc[i].x - rx, sc[i].y - ry, i < 3 ? 2.4 : 2, S.scarf[i % 2]); }
-  let wp = null, wp2 = null; if (it && !thrownNow(f, it)) { if (it.held || it.chuks) { wp = it; if (it.dual) wp2 = it; } else if (it.id === 'torch') { TORCH_HELD.held = SPR.i_torch; wp = TORCH_HELD; } }
+  let wp = null, wp2 = null; if (it && !thrownNow(f, it)) { if (it.held || it.chuks) { wp = heldGlint(it, f); if (it.dual) wp2 = it; } else if (it.id === 'torch') { TORCH_HELD.held = SPR.i_torch; wp = TORCH_HELD; } }
   x.save(); x.scale(f.face, 1); drawRig(x, P, S, wp, wp2); x.restore();
 }
 function drawFighter(f, al) {
