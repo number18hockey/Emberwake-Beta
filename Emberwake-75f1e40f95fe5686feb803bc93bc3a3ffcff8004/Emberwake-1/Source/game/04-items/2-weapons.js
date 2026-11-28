@@ -87,7 +87,7 @@ function buildWeapons() {
     const hl = handleLit(M.h);   // (a dark handle is lightened, so it shows at night)
     if (T0.rows) { const pal = { h: hl, p: M.g, g: M.g, w: M.w, b: M.b, B: M.B, x: M.x }; held = spr(motif(T0.rows, mt, T0.set), pal); grip = T0.grip; }
     else if (T0.bow) { held = bowSpr(T0.bow, hl === M.h ? M : Object.assign({}, M, { h: hl }), T0.curl); grip = [7, T0.bow >> 1]; }
-    else nun = { st: mt === 'bone' ? '#e6dccc' : hl, cap: M.x, l1: M.w, l2: M.B, end: T0.nun, n: T0.nun === 'blade' ? 5 : T0.nun === 'ball' ? 4 : 3, head: M.b };
+    else nun = { st: mt === 'bone' ? '#e6dccc' : ty === 'nunchaku' ? M.b : hl, cap: M.x, l1: M.w, l2: M.B, end: T0.nun, n: T0.nun === 'blade' ? 5 : T0.nun === 'ball' ? 4 : 3, head: M.b };
     const o = { name: `${M.n} ${T0.n}`, type: 'weapon', set: T0.set, dmg, len: T0.len, wsp: T0.sp, stack: 1, held, grip, dual: !!T0.dual, desc: [T0.d, M.t].filter(Boolean).join(' '), tier: mt, wtype: ty };
     for (const k of ['bleed', 'poison', 'frost', 'burn', 'steal', 'glow', 'cold', 'stag', 'rime', 'echo', 'arc', 'radiance']) if (M[k] || T0[k]) o[k] = max(M[k] || 0, T0[k] || 0) || M[k] || T0[k];
     o.crit = (M.crit || 0) + (T0.crit || 0);

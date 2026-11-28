@@ -8,6 +8,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'helpers')); sys.path.insert(0, HERE)
 from harness import H
 import balance as B
+import io, base64
+from where import shot
+from harness import sheet
+from PIL import Image, ImageDraw
 
 # section 3 of the design: what each station makes ([station, rank]; the hand and the workbench need no rank)
 ROSTER = {
@@ -158,11 +162,59 @@ async def run():
     errs += [e for e in h.errs if 'PAGEERROR' in e]
     await h.stop()
 
+    errs += await sheets()
     bad = [n for n, v in ok if not v]
     for n, v in ok: print(('  ok   ' if v else '  FAIL ') + n)
     for e in errs[:5]: print('  ', e[:300])
     print('ALL PASS' if not bad and not errs else 'FAILED: %d' % (len(bad) + len(errs)))
     return not bad and not errs
+
+
+# ---------------- the sheet ----------------
+METALS = ['wood', 'flint', 'bone', 'copper', 'bronze', 'rust', 'chitin', 'iron', 'steel', 'glass', 'deep', 'ember', 'cinder', 'gloom', 'prism', 'rime', 'hour', 'storm', 'dawn']
+def img(durl): return Image.open(io.BytesIO(base64.b64decode(durl.split(',')[1]))).convert('RGBA')
+async def sheets():
+    """SPEC 7.4, part A: icons of the made weapons and the relics on light and dark; held weapons by metal at night; a trail per metal, off and on the glint"""
+    h = await H().start(seed=4242, size=1)
+    # 1. icons
+    ic = await h.ev("""(() => { const ids = Object.keys(ARM_MADE).concat(ARM_RELICS); return ids.map(id => { const [c, x] = mk(16, 16); x.drawImage(IT[id].icon, 0, 0); return [id, IT[id].name, c.toDataURL()]; }); })()""")
+    S, cols = 3, 10; cw, ch = 16 * S + 44, 16 * S + 14
+    rows = (len(ic) + cols - 1) // cols
+    out = Image.new('RGB', (cols * cw, 2 * (rows * ch + 30)), (20, 20, 30)); d = ImageDraw.Draw(out)
+    for p, bg, fg in [(0, (216, 210, 196), (40, 30, 20)), (1, (18, 14, 28), (230, 220, 190))]:
+        y0 = p * (rows * ch + 30); d.rectangle([0, y0, cols * cw, y0 + rows * ch + 30], fill=bg); d.text((4, y0 + 4), 'LIGHT' if p == 0 else 'DARK', fill=fg)
+        for i, (id, name, du) in enumerate(ic):
+            x, y = (i % cols) * cw + 8, y0 + 18 + (i // cols) * ch
+            im = img(du).resize((16 * S, 16 * S), Image.NEAREST); out.paste(im, (x, y), im); d.text((x, y + 16 * S), id[:15], fill=fg)
+    out.save(shot('armoury_icons.png'))
+    # 2. held weapons by metal, at night (and the glint on, for the late metals)
+    held = await h.ev("""(() => { const pick = {}; for (const id of Object.keys(ARM_MADE)) { const it = IT[id]; if (!it.held && !it.chuks) continue; const t = it.tier || 'story'; (pick[t] = pick[t] || []).push(id); }
+      const out = []; for (const t in pick) for (const id of pick[t].slice(0, 2)) out.push(id); return out.concat(ARM_RELICS); })()""")
+    await h.goto(await h.ev("SPAWN_X + 260")); await h.ev("G.clock = .82; updateSun(); G.banner = null; G.says.length = 0; G.sayCur = null; 1"); await h.step(30)
+    ims, labels = [], []
+    for id in held:
+        await h.ev("inv.fill(null); inv[0] = { id: '%s', n: 1 }; G.sel = 0; G.p.atk = null; G.p.state = 'normal'; G.p.face = 1; G.time = (G.time - G.time %% 120) + 120 + 8; 1" % id)
+        await h.step(2, "G.time = G.time; mouse.wx = G.p.x + 60; mouse.wy = G.p.y + 2;")
+        ims.append((await h.pcrop(48, 34)).resize((288, 204), Image.NEAREST)); labels.append(id)
+    sheet(ims, 8, shot('armoury_held.png'), labels)
+    # 3. one trail per metal, off the glint and on it (mid-swing)
+    tr = await h.ev("""(() => { const o = []; for (const m of ['copper', 'bronze', 'iron', 'steel', 'glass', 'deep', 'ember', 'cinder', 'gloom', 'prism', 'rime', 'hour', 'storm', 'dawn']) { const id = Object.keys(ARM_MADE).find(k => IT[k].tier === m && IT[k].set === 'sword') || Object.keys(IT).find(k => IT[k].tier === m && IT[k].set === 'sword'); o.push(id); } return o.concat(['warden_oath']); })()""")
+    await h.ev("G.clock = .84; updateSun(); 1")
+    ims, labels = [], []
+    for id in tr:
+        for beat in (0, 2):
+            await h.ev("inv.fill(null); inv[0] = { id: '%s', n: 1 }; G.sel = 0; G.p.atk = null; G.p.state = 'normal'; G.p.face = 1; G.p.beatIn = %d; G.p.tempo = 0; startAttack(G.p, 'L', { wx: G.p.x + 60, wy: G.p.y + 4, md: 0, down: false }); G.p.beatIn = 0; 1" % (id, beat))
+            for _ in range(30):
+                st = await h.ev("G.p.atk ? [G.p.atk.phase, G.p.atk.pt, G.p.atk.act] : null")
+                if not st or (st[0] == 1 and st[1] >= max(1, st[2] - 1)): break
+                await h.step(1, "mouse.wx = G.p.x + 60; mouse.wy = G.p.y + 4; mouse.lp = false;")
+            ims.append((await h.pcrop(56, 40)).resize((280, 200), Image.NEAREST)); labels.append('%s %s' % (id, 'ON the glint' if beat else 'off'))
+    sheet(ims, 6, shot('armoury_trails.png'), labels)
+    # 4. the tooltip of a weapon (the pips and the property's name)
+    await h.ev("inv.fill(null); inv[0] = { id: 'prism_sabre', n: 1 }; inv[1] = { id: 'warden_oath', n: 1 }; 1")
+    tip = await h.ev("""(() => { const L = itemTip(IT.prism_sabre).concat([['', '#fff']], itemTip(IT.warden_oath)); const [c, x] = mk(200, L.length * 9 + 10); x.fillStyle = '#161122'; x.fillRect(0, 0, 200, L.length * 9 + 10); L.forEach((l, i) => drawText(x, l[0], 4, 5 + i * 9, l[1] || '#fff')); return c.toDataURL(); })()""")
+    t = img(tip); t = t.resize((t.width * 3, t.height * 3), Image.NEAREST); t.save(shot('armoury_tooltip.png'))
+    errs = [e for e in h.errs if 'PAGEERROR' in e]; await h.stop(); return errs
 
 if __name__ == '__main__':
     sys.exit(0 if asyncio.run(run()) else 1)

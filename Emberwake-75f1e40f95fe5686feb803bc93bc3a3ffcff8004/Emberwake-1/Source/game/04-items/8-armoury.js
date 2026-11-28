@@ -119,14 +119,17 @@ function armSealRow(c, r, x, y, w, flag) {
 // ---------------- icons: a pip of the metal, a gold corner for what is found, a glint on the guardians' own ----------------
 const ARM_TIERS = ['copper', 'bronze', 'rust', 'chitin', 'iron', 'steel', 'glass', 'deep', 'ember', 'cinder', 'gloom', 'prism', 'rime', 'hour', 'storm', 'dawn'];
 function armIcon(it) {
-  const src = it.chuks && it.nun ? nunIcon(it.nun) : (it.held && it.wtype) || it.relicV3 ? rotIcon(it.held) : it.icon; if (!src) return null;
+  const src = it.icon; if (!src) return null;   // (drawn over the icon it has: its sprite is not read back again)
   const [c, x] = mk(16, 16); x.drawImage(src, 0, 0);
   if (it.tier && ARM_TIERS.includes(it.tier) && WMAT[it.tier]) { x.fillStyle = '#0e0b14'; x.fillRect(12, 12, 4, 4); x.fillStyle = WMAT[it.tier].x; x.fillRect(13, 13, 2, 2); }
   if (it.found) { x.fillStyle = '#ffd35a'; x.fillRect(0, 0, 3, 1); x.fillRect(0, 1, 1, 2); }
   return c;
 }
 function armIcons() {
-  for (const id in IT) { const it = IT[id]; if (it.type !== 'weapon' || it.fist || it.legendary) continue; const ic = armIcon(it); if (ic) it.icon = ic; }
+  for (const id in IT) { const it = IT[id]; if (it.type !== 'weapon' || it.fist || it.legendary) continue;
+    // (a halberd is so long its one-pixel haft fell between the icon's samples: the icon is taken from a copy one pixel thicker)
+    if (it.wtype === 'halberd' && it.held) { const S = it.held, [c, x] = mk(S.width, S.height + 1); x.drawImage(S, 0, 1); x.drawImage(S, 0, 0); it.icon = rotIcon(c); }
+    const ic = armIcon(it); if (ic) it.icon = ic; }
   // the guardians' weapons: a white glint runs across the icon every 90 ticks
   for (const id in ARM_UNIQ) { const it = IT[id]; if (!it || !it.icon) continue; const base = it.icon, fr = [];
     const d = base.getContext('2d').getImageData(0, 0, 16, 16).data;
@@ -141,7 +144,7 @@ function armGlyphs() {
   if (Font.g['▪']) return; const b = Font.base, ex = b.width, [c, x] = mk(ex + 24, b.height); x.drawImage(b, 0, 0); x.fillStyle = '#fff';
   const put = (ch, ox, rows) => { rows.forEach((r, y) => { for (let k = 0; k < r.length; k++) if (r[k] === '#') x.fillRect(ex + ox + k, y, 1, 1); }); Font.g[ch] = { sx: ex + ox, w: rows[0].length }; };
   put('▪', 0, ['...', '...', '###', '###', '###', '...', '...']);
-  put('▫', 4, ['...', '...', '###', '#.#', '###', '...', '...']);
+  put('▫', 4, ['...', '...', '...', '.#.', '...', '...', '...']);
   put('◔', 8, ['.###.', '#.#.#', '#.#.#', '#..##', '#...#', '.###.', '.....']);
   put('▲', 14, ['..#..', '.#.#.', '.###.', '#####', '#####', '.###.', '.....']);
   Font.base = c; Font.tint.clear(); TC.clear();

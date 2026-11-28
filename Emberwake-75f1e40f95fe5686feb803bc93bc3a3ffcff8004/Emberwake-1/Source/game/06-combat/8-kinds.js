@@ -10,7 +10,7 @@
 const KIND = {
   shortsword: { n: 'quickdraw' },      // the first blow within 20 ticks of a dodge counts as on the bright glint
   sword: { n: 'parry' },               // a CLASH won gives one more cadence step and 8 stamina
-  sabre: { n: 'keen' },                // a light blow on the bright glint is a critical one time in five more (KKEEN)
+  sabre: { n: 'on the beat' },              // a light blow on the bright glint is a critical one time in five more (KKEEN)
   greatsword: { n: 'cleave' },         // heavies weigh x1.4 on guards and knock back x1.2
   cleaver: { n: 'deep cuts' },         // a foe already bleeding bleeds 50% longer
   spear: { n: 'long point' },          // CLEAN's bite and guard weight from 55% of reach (its damage still from 64%)
@@ -168,6 +168,8 @@ function motif(rows, mt, set) {
   return R.map(r => r.join(''));
 }
 // ---------------- trails: each metal's own outer and inner colour; the tempo tint colours the inner pass only ----------------
+// (with the tint's own colour, its first: amber in time, cyan crisp, red in a crescendo, grey rushed; its white would vanish
+//  into the white inner passes of steel, glass, rime and storm)
 const KPRISM = '#prism', KPRISM_C = ['#ffd0f4', '#d0f0ff', '#fff0c0'];
 const TRAIL = {
   copper: ['#c98a2b', '#fff1a8'], bronze: ['#a8702e', '#ffe0a0'], iron: ['#8f7fc0', '#efe8ff'], steel: ['#5a6a80', '#ffffff'], glass: ['#6fb9c9', '#ffffff'], deep: ['#8a3a44', '#ffb0a0'],
@@ -177,7 +179,7 @@ const TRAIL = {
 const TRAIL_C = {};   // [tier][inner] -> the pair handed to arcTrail and stabTrail (made once each)
 function trailSty(a, sty) {
   const W = a.W, t = W.trl || W.tier, T0 = t && TRAIL[t]; if (!T0) return sty; const m = a.m; if (m && (m.style || m.pair)) return sty;
-  const inner = sty ? sty[1] : T0[1], C = TRAIL_C[t] || (TRAIL_C[t] = {}); return C[inner] || (C[inner] = [T0[0], inner]);
+  const inner = sty ? sty[0] : T0[1], C = TRAIL_C[t] || (TRAIL_C[t] = {}); return C[inner] || (C[inner] = [T0[0], inner]);
 }
 const trailCol = c => c === KPRISM ? KPRISM_C[(G.time >> 3) % 3] : c;
 // ---------------- motes: from cinder on, the player's swings shed one every 2 ticks at the tip ----------------
@@ -202,7 +204,7 @@ function heldGlint(it, f) {
   const t = (G.time | 0) % 120; return t < fr.length * 2 ? fr[t >> 1] : it;
 }
 function glintFrames(it) {
-  const src = it.held, w = src.width, h = src.height, y = h >> 1, d = src.getContext('2d').getImageData(0, 0, w, h).data, out = [];
+  const src = it.held, w = src.width, h = src.height, y = h >> 1, [t0, tx0] = mk(w, h), out = []; tx0.drawImage(src, 0, 0); const d = tx0.getImageData(0, 0, w, h).data;   // (a copy is read, not the sprite)
   const x0 = max(0, (it.grip ? it.grip[0] : 0) + 2);
   for (let x = x0; x < w; x++) { if (d[(y * w + x) * 4 + 3] < 100) continue; const [c, cx] = mk(w, h); cx.drawImage(src, 0, 0); cx.fillStyle = '#ffffff'; cx.fillRect(x, y, 1, 1); const o = Object.create(it); o.held = c; out.push(o); }
   return out;
