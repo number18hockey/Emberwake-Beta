@@ -5,7 +5,8 @@
 #      bats, never more than two at once
 #   3. at +6000 at night (dz 3, dangerS 3.3): the cap is 7; ashen wolves and stalkers come; a husk born there has 114 +-2 health
 #      (48 x 2.38) while mkEnemy('husk') still has 48
-#   4. guardians' health on normal / easy / hard: the Warden 1950 / 1560 / 2438, the Tyrant 9000 / 7200 / 11250
+#   4. guardians' health on normal / easy / hard is BT.hp x 1 / .8 / 1.25 (with SPEC 4.7's numbers: the Warden 1950 / 1560 / 2438,
+#      the Tyrant 9000 / 7200 / 11250; BT holds the tuned ones)
 #   5. the seal holds you in the Warden's ground; dying opens it
 #   6. the cairn: dying at +3000 on normal with 10 iron ore leaves none in the pack and 10 in the cairn; it survives a save and a
 #      reload; [F] there gives them back; dying at +100, or on easy, leaves none
@@ -53,7 +54,8 @@ async def main():
     # 4. the guardians' health
     r = await h.ev("""(() => { const out = {}; for (const d of ['normal', 'easy', 'hard']) { SETTINGS.diff = d; goto0(SHRINE_X - 14); spawnBoss(); const w = G.boss.maxhp; despawnBoss();
         const t = bossTune(Object.assign(mkEnemy('slagtyrant', 0, 0), { boss: true })).maxhp; out[d] = [w, t]; } SETTINGS.diff = 'normal'; G.flags.try_boss = 0; G.flags.try_slagtyrant = 0; return out; })()""")
-    check('4 Warden and Tyrant on normal / easy / hard', r == {'normal': [1950, 9000], 'easy': [1560, 7200], 'hard': [2438, 11250]}, r)
+    w, t = await h.ev("[BT.boss.hp, BT.slagtyrant.hp]"); want = {'normal': [w, t], 'easy': [round(w * .8), round(t * .8)], 'hard': [round(w * 1.25 + 1e-9), round(t * 1.25 + 1e-9)]}
+    check('4 Warden and Tyrant on normal / easy / hard', r == want, [r, want])
     # 5. the seal
     await h.ev("(() => { G.enemies.length = 0; goto0(SHRINE_X - 14); spawnBoss(); })()")
     await h.step(170, "G.p.inv = 99999; G.p.hp = G.p.maxhp; G.cine = null;")
@@ -95,7 +97,7 @@ async def main():
         r = await h.ev(OFF + "(%s, %s)" % (s, u))
         check('8 no dark in ' + name, r['off'] and r['z'] == 0 and r['s'] == 0 and r['fk'] == 0 and r['gfk'] == 0 and r['light'] == 1 and r['hp'] and r['k'] and r['ward'] == 1 and r['tyrant'] == 2600 and r['seal'] is None, r)
     errs = [e for e in h.errs if 'favicon' not in e]
-    check('no page errors', not errs, errs[:5])
+    check('the page threw nothing', not errs, errs[:5])
     await h.stop()
     print('ALL PASS' if not FAILS else 'FAILED: ' + ', '.join(FAILS))
 asyncio.run(main())
