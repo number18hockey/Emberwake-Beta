@@ -142,12 +142,12 @@ function loreFinish(cx, x0, x1, here) {
   for (const a of LORE_A) if (here(a.x)) loreBuild(a);
   for (const d of LORE_D) if (here(d.x)) loreBuild(d);
   for (let k = floor(x0 / LCELL) - 1; k <= floor(x1 / LCELL) + 1; k++) { const s = loreOf(k); if (s && here(s.x)) loreBuild(s); }
-  if (x1 > X0 - 3460 && x0 < X0 + 3460) for (const l of lampList()) if (here(l.x)) withRng(hh(l.x, 8250, SEED) * 4294967296, () => LORE_B.lamp(l.x, l));
+  if (x1 > X0 - 3460 && x0 < X0 + 3460) for (const l of lampList()) if (here(l.x)) { withRng(hh(l.x, 8250, SEED) * 4294967296, () => LORE_B.lamp(l.x, l)); reserve(l.x - 1, l.x + 1, 2); }
 }
 function loreBuild(s) {
   const np = PROPS.length, ki = LKI[s.kind], fn = s.kind === 'door' ? DOOR_B[s.g] : LORE_B[s.kind]; if (!fn) return;
   const gy = withRng(hh(s.x, 8250 + ki, SEED) * 4294967296, () => fn(s.x, s));
-  if (gy) agePass(s.x - LFOOT[s.kind] - 2, s.x + LFOOT[s.kind] + 2, gy, loreAge(s.x), np, false);
+  if (gy) { reserve(s.x - LFOOT[s.kind], s.x + LFOOT[s.kind], 2); agePass(s.x - LFOOT[s.kind] - 2, s.x + LFOOT[s.kind] + 2, gy, loreAge(s.x), np, false); }
 }
 
 // ---------------- older and darker: the existing places too ----------------
@@ -435,28 +435,30 @@ function buildLoreArt() {
   LORE_SPR.lampC = cv(8, 32, (x, r) => post(x, r, '#34384e'));
   { const src = cv(8, 32, (x, r) => { post(x, r, null); r(3, 6, 2, 2, '#2a2636'); r(4, 8, 1, 2, '#5f5a69'); }); LORE_SPR.lampB = cv(14, 32, x => { x.translate(7, 31); x.rotate(-.2); x.drawImage(src, -4, -31); }); }
   // a Waker's cradle: a stone slab with a figure's shape in it
-  const slab = (r, fig, mode) => {
-    r(0, 3, 40, 7, '#2a2636'); r(1, 3, 38, 6, '#8a8496'); r(1, 3, 38, 1, '#c0bac8'); r(1, 8, 38, 1, '#5f5a69');
-    for (let X = 4; X < 36; X++) { const u = (X - 4) / 32, hw = X < 9 ? (X < 6 ? 1 : 2) : X < 11 ? 1 : X < 28 ? 2 : X < 33 ? 1 : 1; if (hw) r(X, 6 - hw, 1, hw * 2 - 1 + (X > 10 && X < 28 ? 1 : 0), fig(X, u)); }
-    if (mode === 'crack') { r(14, 3, 1, 6, '#2a2636'); r(15, 5, 1, 2, '#2a2636'); r(23, 3, 1, 3, '#2a2636'); r(24, 6, 1, 3, '#2a2636'); }
-    if (mode === 'below') { for (let Y = 3; Y < 10; Y++) r(18 + ((Y * 7) % 3) - 1, Y, 5, 1, null); }
-  };
-  const clearCv = (c, X, Y, W, H) => c.getContext('2d').clearRect(X, Y, W, H);
-  LORE_SPR.cr_empty = cv(40, 10, (x, r) => slab(r, () => '#3f3a4c', 'empty'));
-  LORE_SPR.cr_sleep = cv(40, 10, (x, r) => slab(r, (X) => X % 3 ? '#b8b2c0' : '#a19baa', 'sleep'));
-  LORE_SPR.cr_crack = cv(40, 10, (x, r) => slab(r, (X) => X % 3 ? '#a19baa' : '#8d8794', 'crack'));
-  LORE_SPR.cr_below = cv(40, 10, (x, r) => slab((X, Y, W, H, c) => { if (c) r(X, Y, W, H, c); }, () => '#2a2636', 'below'));
-  for (let Y = 3; Y < 10; Y++) clearCv(LORE_SPR.cr_below, 18 + ((Y * 7) % 3) - 1, Y, 5, 1);
+  // the figure lies on its back, head toward the fire: F its shape, the rest plain slab
+  const FIG = ['..........FFFFFFFFFFFF..................', '...FFF..FFFFFFFFFFFFFFFFFFFFFFFFFFFF....', '..FFFFFFFFFFFFFFFFFFFFFFFF..............', '...FFF..FFFFFFFFFFFFFFFFFFFFFFFFFFFF....', '..........FFFFFFFFFFFF..................'];
+  const slab = (fig, mode) => cv(40, 10, (x, r) => {
+    r(0, 2, 40, 8, '#2a2636'); r(1, 2, 38, 7, '#6a6480'); r(1, 2, 38, 1, '#a19baa'); r(1, 8, 38, 1, '#4a4458');
+    const F = (X, Y) => Y >= 0 && Y < 5 && X >= 0 && X < 40 && FIG[Y][X] === 'F';
+    for (let Y = -1; Y < 6; Y++) for (let X = 0; X < 40; X++) if (!F(X, Y) && (F(X - 1, Y) || F(X + 1, Y) || F(X, Y - 1) || F(X, Y + 1)) && Y + 3 > 2) r(X, 3 + Y, 1, 1, '#3a3450');
+    for (let Y = 0; Y < 5; Y++) for (let X = 0; X < 40; X++) if (F(X, Y)) r(X, 3 + Y, 1, 1, fig(X, Y));
+    if (mode === 'crack') { for (const [X, Y] of [[12, 2], [13, 3], [13, 4], [14, 5], [14, 6], [15, 7], [15, 8], [27, 3], [28, 4], [27, 5], [28, 6]]) r(X, Y, 1, 1, '#2a2636'); }
+    if (mode === 'below') { for (let Y = 2; Y < 10; Y++) x.clearRect(18 + ((Y * 7) % 3) - 1, Y, 5, 1); r(16, 9, 2, 1, '#5f5a69'); r(23, 9, 2, 1, '#5f5a69'); }
+  });
+  LORE_SPR.cr_empty = slab((X, Y) => Y === 0 || X === 2 ? '#1a1626' : '#2a2636', 'empty');
+  LORE_SPR.cr_sleep = slab((X, Y) => Y === 0 ? '#f4f0fa' : (X + Y) % 4 ? '#d6d0dc' : '#b8b2c0', 'sleep');
+  LORE_SPR.cr_crack = slab((X, Y) => Y === 0 ? '#d6d0dc' : (X + Y) % 3 ? '#b8b2c0' : '#8d8794', 'crack');
+  LORE_SPR.cr_below = slab((X, Y) => Y === 0 || X === 2 ? '#120d1f' : '#2a2636', 'below');
   // a kneeling Warden, sword planted, an empty socket in its chest (and fallen, far out)
+  const KP = { a: '#2a2636', b: '#9a94a8', B: '#6a6480', h: '#d6d0dc', o: '#120d1f', s: '#cfd6e0', g: '#c9a44a', G: '#ffd35a', c: '#c9a44a' };
   LORE_SPR.kneel = outlined(spr([
-    '.........aaa............', '........abbba...........', '.......abbbbba..........', '.......abhbbba..........', '........abbba...........', '.......aabbaa...........',
-    '.....aabbbbbbaa.........', '....abbbbbbbbbba....ii..', '....abbbbbbbbbbbba..ii..', '...abbbbabbbbbbbbbaii...', '...abbbaoaabbbbbbbbii...', '...abbbaooabbbbbBbbii...',
-    '...abbbbaabbbbbBbaiia...', '...abbbbbbbbbbbBa.ii....', '...aabbbbbbbbbba.iiii...', '....abbbbbbbbba...ii....', '....aBbbbbbbbba...ii....', '....aBbbbbbbbbbaa.ii....',
-    '....aBbbbbbbbbbbba.ii...', '....aBbbbbaabbbbbba.ii..', '....aBbbba..aabbbba.ii..', '...aBbbba.....abbba.ii..', '...aBbbba.....abbba..ii.', '..aBbbbba.....abbba..ii.',
-    '..aBbbbbaaaa..abbba..ii.', '..abbbbbbbbba.abbba...i.', '.aabbbbbbbbbaaabbbaa..i.', 'aabbbbbbbbbbbbabbbbbaa..'], { a: '#2a2636', b: '#8a8498', B: '#6a6480', h: '#c0bac8', o: '#120d1f', i: '#5f5a69' }));
+    '........aaa.........', '.......abbba........', '.......abhbba.......', '.......abbbba.......', '........abba........', '......aabbbaa...c...', '.....abhbbbbbaaaca..',
+    '....abbbbbbbbbbbca..', '....abbooobbbbbaca..', '....abbooobbbba.ca..', '....abbbobbbba.gGGg.', '....aBbbbbbbba..s...', '....aBbbbbbbba..s...', '....aBbbbbbbbbaas...',
+    '....aBbbbbbbbbbbsa..', '....aBbbbbbbbbbbsba.', '....aBbbbba..abbsba.', '....aBbbbba..abbsba.', '....aBbbbba..abbsba.', '....aBbbbba..abbsa..', '...aBbbbbba..abbs...',
+    '...aBbbbbba..abbs...', '..aBbbbbbba..abbs...', '.aaBbbbbbba..abbs...', 'abbbbbbbbba..abbs...', 'abbbbbbbbba..abbsa..', 'abbbbbbbbba.abbbsba.', 'aaaaaaaaaaa.aaaaaaa.'], KP));
   LORE_SPR.kneelF = outlined(spr([
     '........................aaa.....', '....................aaaabbbaa...', '..ii..aaaaaaaaaaaaabbbbbbbbba...', '.iiiiabbbbbbbbbbbbbbbbbbhbbbba..', 'iiiiiabbbBbbbbaoobbbbbbbbbbbba..',
-    '.iiiiabbbbbbbbbaabbbbbbbbbbbba..', '..ii..abbbbbbbbbbbbbbba.abbba...', '.......aaaaaaaaaaaaaaaa..aaa....', '..iiiiiiiiiiiiiiiiiiiiiii.......'], { a: '#2a2636', b: '#8a8498', B: '#6a6480', h: '#c0bac8', o: '#120d1f', i: '#5f5a69' }));
+    '.iiiiabbbbbbbbbaabbbbbbbbbbbba..', '..ii..abbbbbbbbbbbbbbba.abbba...', '.......aaaaaaaaaaaaaaaa..aaa....', '..iiiiiiiiiiiiiiiiiiiiiii.......'], { a: '#2a2636', b: '#8a8498', B: '#6a6480', h: '#c0bac8', o: '#120d1f', i: '#a8b0bc' }));
   // the doors' pieces
   LORE_SPR.dial = outlined(spr(['......aa', '.....aba', '....abba', '...abbba', '..abbcba', '.abbbbba', 'abbbcbba', 'aaaaaaaa'].concat(['...aa...', '..abba..', '..abba..', '..abba..', '..abba..', '..abba..', '.abbbba.', 'aaaaaaaa']), { a: '#5a4030', b: '#c98a2b', c: '#ffd35a' }));
   LORE_SPR.rod = outlined(spr(['..a.....', '..aa....', '...a....', '...ab...', '...ab...', '..aab...', '...ab...', '...ab..a', '...abaa.', '...ab...', '...ab...', '...ab...', '..aabb..', '...ab...', '...ab...', '...ab...', '...ab...', '...ab...', '..aabb..', '...ab...', '...ab...', '...ab...', '..aabba.', '.aaaaaaa'], { a: '#1e1826', b: '#5a4030' }));
