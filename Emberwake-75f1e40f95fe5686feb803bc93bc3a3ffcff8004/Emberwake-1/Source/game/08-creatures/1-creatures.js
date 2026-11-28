@@ -80,7 +80,7 @@ function spawnTick0() {
   const v3 = !V3OFF(), z = v3 ? dangerZ(ptx, pty) : 0, home = v3 && atHearth(ptx, under);
   let n = 0, nh = 0; for (const e of G.enemies) if (!e.dead) n++; for (const f of G.fighters) if (f.hollow && !f.dead) nh++;
   if (G.ev && eventSpawn()) return;
-  if (G.spawnK !== G.time) { G.spawnK = G.time; G.spawnT *= traitPace(night, under || realm === 'drift') * (v3 ? home ? DZH.pace : zv('pace', z) : 1); }   // QUIET DAYS: slow by day, quick by night
+  if (G.spawnK !== G.time) { G.spawnK = G.time; G.spawnT *= traitPace(night, under || realm === 'drift') * (v3 ? home ? DZT.pace[0] : zv('pace', z) : 1); }   // QUIET DAYS: slow by day, quick by night
   if (v3 && !home && realm !== 'drift' && ambushTry(p, ptx, pty, z, night, under)) return;
   if (n + nh >= (v3 ? dzCap(realm, under, night, z, home) : realm === 'deep' ? 5 : under ? 5 : realm === 'drift' ? 3 : traitCap(night ? 5 : 3, night, false) + seasonCap(night))) return;
   const edge = ceil(VS.vw / T / 2) + 4; // just past the edge of the screen

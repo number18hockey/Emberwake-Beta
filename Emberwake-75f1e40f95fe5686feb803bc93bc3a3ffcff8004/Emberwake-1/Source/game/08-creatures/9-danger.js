@@ -21,13 +21,13 @@ const dayK = () => clamp((worldDays() - 3) / 27, 0, 1);
 function dangerS(tx, ty) { const z = dangerZ(tx, ty); return z + (G.dn < .3 && z >= 1 ? .3 : 0) + .4 * dayK() * clamp(z, 0, 1); }
 // how far out it feels (the light, the air, the sound): 0 at home, 1 from the Old
 function farK(tx, ty) { if (V3OFF()) return 0; return DIM ? dimK(tx) : clamp(dangerZ(tx, ty) / 3, 0, 1); }
-// the zones' numbers at dz 0 (Near), 1 (Edge), 2 (Far), 3 (Old), held to 4.5; the Hearth has its own
+// the zones' numbers, each reached at the far end of its zone: dz 0 the Hearth, 1 the Near, 2 the Edge, 3 the Far, 4 the Old
+// (between, they run smoothly; whole numbers round down). DESIGN_danger §2
 const DZT = {
-  capD: [3, 4, 5, 6], capN: [5, 6, 7, 8], capU: [5, 5, 6, 7], pace: [1, .85, .7, .6], mix: [0, .25, .4, .55],
-  elder: [.03, .07, .12, .18], ward: [1, 1.5, 2, 2.5], pack: [0, .15, .3, .45], amb: [0, .03, .06, .10]
+  capD: [2, 3, 4, 5, 6], capN: [2, 5, 6, 7, 8], capU: [5, 5, 5, 6, 7], pace: [1.4, 1, .85, .7, .6], mix: [0, 0, .25, .4, .55],
+  elder: [0, .03, .07, .12, .18], ward: [0, 1, 1.5, 2, 2.5], pack: [0, 0, .15, .3, .45], amb: [0, 0, .03, .06, .10]
 };
-const DZH = { capD: 2, capN: 2, capU: 5, pace: 1.4, mix: 0, elder: 0, ward: 0, pack: 0, amb: 0 };
-function zv(k, z) { const A = DZT[k], u = clamp(z, 0, 3), i = min(2, floor(u)); return lerp(A[i], A[i + 1], u - i); }
+function zv(k, z) { const A = DZT[k], u = clamp(z, 0, 4), i = min(3, floor(u)); return lerp(A[i], A[i + 1], u - i); }
 const zvi = (k, z) => floor(zv(k, z) + 1e-9);
 // the Hearth: home ground for 200 tiles round the fire, on the surface
 const atHearth = (tx, under) => !DIM && !under && reachD(tx) < ZONE_D[0];
@@ -76,7 +76,7 @@ function dzCap(realm, under, night, z, home) {
   const D = DIFF(); let n;
   if (realm === 'drift') n = 3;
   else if (under) n = zvi('capU', z);
-  else if (home) n = DZH.capN;
+  else if (home) n = DZT.capN[0];
   else n = traitCap(zvi(night ? 'capN' : 'capD', z), night, false) + seasonCap(night);
   return max(1, n + (home ? 0 : D.cap || 0));
 }
