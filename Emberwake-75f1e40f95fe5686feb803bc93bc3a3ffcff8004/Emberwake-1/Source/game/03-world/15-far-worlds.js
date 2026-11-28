@@ -186,7 +186,7 @@ function ruinV1(k, x, gy, mat, wall, key) {
   if (s < .4) { ruinAt(x, gy, mat, wall, chest); if (!lit) { const i = (gy - 6) * WW + x - 1; if (tiles[i] === TORCH) { tileObjs.delete(i); tiles[i] = AIR; } } return; }
   if (s < .7) {
     // a fallen tower: 5 wide, 13 tall, its top broken
-    for (let dx = -2; dx <= 2; dx++) { for (let y = gy - 13; y < gy; y++) { const top = y < gy - 9, edge = abs(dx) === 2 || y === gy - 13; setT(x + dx, y, edge && !(top && rand() < .5) && !(abs(dx) === 2 && y >= gy - 3 && dx < 0) ? mat : AIR, wall); } setT(x + dx, gy, mat); }
+    for (let dx = -2; dx <= 2; dx++) { for (let y = gy - 13; y < gy; y++) { const top = y < gy - 9, edge = abs(dx) === 2 || y === gy - 13; setT(x + dx, y, edge && !(top && rand() < .5) && !(abs(dx) === 2 && y >= gy - 3) ? mat : AIR, wall); } setT(x + dx, gy, mat); }
     for (let y = gy - 12; y < gy; y++) setT(x + 1, y, LADDER, wall); chestAt(x, gy - 1, chest); if (lit) dyn(x - 1, gy - 7, TORCH); reserve(x - 3, x + 3, 1); return;
   }
   // a sunk hall: 13 wide, 6 tall, four rows of it in the ground, a hole in its roof
