@@ -176,7 +176,8 @@ function makeElder(e) {
 function elderDrops(e, cx, cy) {
   spawnDrop('shard', randi(2, 3), cx, cy); spawnDrop('cinder', randi(3, 5), cx, cy); rollDrops(e.type, cx, cy); rollDrops(e.type, cx, cy);
   if (Math.random() < .5) spawnDrop(fpick(['salve', 'whetstone', 'jerky', 'glowcap']), 1, cx, cy);
-  burst(cx, cy, 26, ['#ffd35a', '#fff1a8', '#ffffff'], 3, 46, { glow: 1, g: -.01 }); numPop(cx, cy - 18, 'ELDER FELLED', '#ffd35a'); sfx('quest', 0);
+  armsDrop(e, cx, cy);   // (far out, an elder carries a weapon no one makes any more)
+  burst(cx, cy, 26, ['#ffd35a', '#fff1a8', '#ffffff'], 3, 46, { glow: 1, g: -.01 }); numPop(cx, cy - 18, e.ename || 'ELDER FELLED', '#ffd35a'); sfx('quest', 0);
 }
 // the clock: long nights and long days stretch one half of it
 function traitClock(c) {

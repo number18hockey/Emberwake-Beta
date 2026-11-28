@@ -9,9 +9,9 @@ const FFA_MODES = [
   { id: 'spear', name: 'SPEAR FFA', desc: 'Own the lane. Strike at reach.', color: '#8ff5e6', weapons: ['spear', 'iron_spear', 'steel_halberd'], arms: ['javelin'], map: 'spear' },
   { id: 'grapple', name: 'GRAPPLE FFA', desc: 'Hook in, swing, reposition.', color: '#7ddc6f', weapons: ['sword', 'iron_sword'], arms: ['hook'], map: 'grapple' },
   { id: 'bow', name: 'BOW FFA', desc: 'Aim ahead. Make every shot count.', color: '#5aa8ff', weapons: ['bow', 'wood_shortbow', 'bone_recurve'], arms: ['shuriken'], map: 'bow' },
-  { id: 'axe', name: 'AXE FFA', desc: 'Slow swings. Brutal close-range hits.', color: '#e2483b', weapons: ['battleaxe', 'iron_battleaxe', 'steel_greataxe'], arms: ['shuriken'], map: 'axe' },
+  { id: 'axe', name: 'AXE FFA', desc: 'Slow swings. Brutal close-range hits.', color: '#e2483b', weapons: ['bronze_battleaxe', 'iron_battleaxe', 'steel_greataxe'], arms: ['shuriken'], map: 'axe' },
   { id: 'shield', name: 'SHIELD & SWORD', desc: 'Guard, wait, then counterattack.', color: '#b9bdd0', weapons: ['bronze_sword', 'iron_sword'], arms: ['smoke'], map: 'shield' },
-  { id: 'knockback', name: 'KNOCKBACK', desc: 'Send rivals off the floating ring.', color: '#ff6b6b', weapons: ['club', 'maul', 'nunchaku'], arms: ['hook'], map: 'knockback' },
+  { id: 'knockback', name: 'KNOCKBACK', desc: 'Send rivals off the floating ring.', color: '#ff6b6b', weapons: ['wood_club', 'maul', 'nunchaku'], arms: ['hook'], map: 'knockback' },
   { id: 'random', name: 'RANDOM LOADOUT', desc: 'A new balanced kit each respawn.', color: '#fff1a8', weapons: ['sword', 'spear', 'fangs', 'maul', 'bow', 'nunchaku', 'iron_sword', 'iron_spear', 'copper_mace', 'iron_battleaxe'], arms: ['shuriken', 'hook', 'flask', 'smoke'], map: 'random' }
 ];
 const FFA = { selected: 'crystal', mode: 'crystal', active: false, private: false, resetAt: 0, resetN: 0, winRound: -1, crystals: [], crystalCd: 0, cloudTimer: 0 };

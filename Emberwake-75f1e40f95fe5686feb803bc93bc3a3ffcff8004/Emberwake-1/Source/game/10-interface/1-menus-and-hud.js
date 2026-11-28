@@ -112,6 +112,7 @@ function itemTip(it) {
     const q = qBonus(it.id), tr = ['bleed', 'poison', 'frost', 'burn', 'steal', 'stag'].filter(k => it[k]).map(k => ({ bleed: 'bleeds', poison: 'poisons', frost: 'chills', burn: 'burns', steal: 'drinks life', stag: 'staggers' }[k]));
     L.push([`${it.dmg} damage${q ? ` (${q > 0 ? '+' : ''}${round(q * 100)}% ${QN[qTier(G.quality[it.id])].toLowerCase()})` : ''}${it.wsp ? (it.wsp < .95 ? ', quick' : it.wsp > 1.08 ? ', slow' : '') : ''}`, '#fff']);
     if (tr.length || it.crit) L.push([[...tr, it.crit ? 'keen' : ''].filter(Boolean).join(', '), '#ffb347']);
+    { const kt = kindTip(it); L.push([kt[0], '#b9bdd0']); if (kt[1]) L.push([kt[1], '#ffb347']); }   // reach, speed and weight; what this kind does
     L.push([`${Object.keys(MOVESETS[it.set].moves).filter(k => !isStyleId(k)).length} forms` + kb('  [C]', ''), '#8ff5e6']); if (STYLES[weaponType(it)]) L.push([`styles: rank ${styleLevel(weaponType(it))}/5 (V)`, '#ffd35a']);
   }
   else if (it.type === 'tool') L.push([`${{ pick: 'pick', axe: 'axe', shovel: 'shovel', hammer: 'hammer', knife: 'knife' }[it.kind]} : power ${it.power}, works ${TIER_N[it.tier].replace(/^an? /, '').replace(' tool', '')} rock and softer`, '#fff']);

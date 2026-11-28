@@ -294,6 +294,7 @@ function startAttack(f, btn, I, force) {
   if (m.iframe) f.iDodge = max(f.iDodge, m.iframe + m.wind);
   if (m.leap && f.onGround) { f.vx = c.side * m.leap.vx; f.vy = m.leap.vy; f.onGround = false; f.noCut = true; dust(f.x + 3, f.y + f.h, 5); }
   noteMove(f, W.set, id, m, fresh);
+  kindStart(a);
   return true;
 }
 function setAim(a) {
@@ -388,7 +389,7 @@ function fireArrows(a, count) {
     let vx, vy, g = A.g === undefined ? .05 : A.g;
     if (A.rain) { const tx = a.tx + (A.n > 1 ? (a.shotI - (A.n - 1) / 2) * 10 : 0) + frand(-3, 3), Tf = A.tf || 46; g = .16; vx = clamp((tx - sx) / Tf, -7, 7); vy = (a.ty - sy - .5 * g * Tf * Tf) / Tf; }
     else { const v = A.v || 6.5; if (A.radial) { const th = a.shotI / A.n * TAU; vx = cos(th) * v; vy = sin(th) * v; } else { const th = a.th + (A.spread ? (a.shotI - (A.n - 1) / 2) * A.spread : 0) + (A.burst ? frand(-.025, .025) : 0); vx = fc * cos(th) * v; vy = sin(th) * v; } }
-    spawnProj({ type: A.boom ? 'bomb' : 'arrow', owner: f, x: sx, y: sy, vx, vy, g, r: 3, dmg: max(1, round(a.W.dmg * m.dmg * a.stale * (f.dmgMul || 1) * combatDmgMul(f))), pierce: !!A.pierce, boom: A.boom || 0, life: 190, kb: [m.kb[0], m.kb[1]], crit: a.crit, stagger: m.stagger, stop: m.stop, fx: realmFx(a), beat: a.rushed ? 0 : a.beat, tk: (1 + .07 * (f.tempo | 0)) * (a.rushed ? .7 : 1), wst: weaponTraits(a.W) });
+    kindProj(spawnProj({ type: A.boom ? 'bomb' : 'arrow', owner: f, x: sx, y: sy, vx, vy, g, r: 3, dmg: max(1, round(a.W.dmg * m.dmg * a.stale * (f.dmgMul || 1) * combatDmgMul(f))), pierce: !!A.pierce, boom: A.boom || 0, life: 190, kb: [m.kb[0], m.kb[1]], crit: a.crit, stagger: m.stagger, stop: m.stop, fx: realmFx(a), beat: a.rushed ? 0 : a.beat, tk: (1 + .07 * (f.tempo | 0)) * (a.rushed ? .7 : 1), wst: weaponTraits(a.W) }), a);
   }
   fsx(f, 'bolt', 0); fsx(f, 'thrust', 0);
 }
@@ -481,18 +482,20 @@ function applyHit(a, e, hx, hy) {
   const f = a.f, m = a.m, root = e.root || e, last = a.hits.get(root);
   if (last !== undefined && (!m.multi || a.pt - last < m.multi)) return; a.hits.set(root, a.pt);
   const P0 = f === G.p, sharp = P0 && f.sharp > 0;
-  const crit = a.crit || Math.random() < .07 + (a.W.crit || 0) + (a.critB || 0) + (P0 ? boonAdd('crit') : 0);
+  let crit = a.crit || Math.random() < .07 + (a.W.crit || 0) + (a.critB || 0) + (P0 ? boonAdd('crit') : 0);
   let dmg = a.W.dmg * m.dmg * a.stale * (P0 ? 1 + rankI() * .02 + qBonus(a.W.id) + (sharp ? .2 : 0) : 1) * (crit && !a.crit ? 1.6 : 1) * (f.dmgMul || 1) * combatDmgMul(f) * (a.gm || 1) * (P0 ? (a.btn === 'H' ? boonMul('hdmg') : 1) * (m.counter ? boonMul('counter') : 1) : 1);
   const lk = P0 ? flowPay(a, e) : null; if (lk) dmg *= lk.mul * (lk.tag ? boonMul('flow') : 1);
-  const edge = edgeOf(a, e, hx, hy), TH = tempoHit(a, e, edge, crit); dmg *= TH.k * (WORLD.royale ? trHitMul(a, f, e) : 1);
+  const edge = kindEdge(a, e, hx, hy), TH = tempoHit(a, e, edge, crit); dmg *= TH.k * (WORLD.royale ? trHitMul(a, f, e) : 1);
+  dmg *= kindHit(a, e, TH, crit); if (KH.crit && !crit) { crit = true; dmg *= 1.6; }   // (what the kind of weapon does, in story worlds)
   const root0 = e.root || e, sunder = !e.fighter && root0.stagT > 0 && a.btn === 'H' && !root0.sundered, whole = !e.fighter && !(root0.stagT > 0); if (sunder) { dmg *= 1.5; root0.sundered = true; }
   dmg = max(1, round(dmg * frand(.93, 1.07)));
-  let kx = m.kb[0] * a.face; if (m.kind === 'spin') kx = m.kb[0] * (sign((e.x + e.w / 2) - (f.x + 3)) || a.face); kx *= a.kbm || 1;
-  if (!strike(f, e, dmg, kx, m.kb[1], { stagger: a.W.stag ? max(m.stagger || 0, m.flow === 'down' ? 45 : 0, 50) : m.flow === 'down' ? max(m.stagger || 0, 45) : m.stagger, launch: TH.bite && m.launch, crit, stop: (m.stop || 0) + (lk && lk.tag ? 2 : 0) + (a.cresc ? 3 : 0), shake: m.shake, blunt: m.blunt, cold: a.W.cold, status: a.W.legendAbility === 'rime' ? 'frost' : null, statusD: 100, hx, hy, bite: TH.bite, pz: TH.pz * (a.pzm || 1), gb: a.btn === 'H' || edge > 0 || !!crit || sunder || !!m.big || !!a.perfect, hsCut: a.btn === 'L' ? (a.q | 0) >> 1 : 0 })) return;
+  let kx = m.kb[0] * a.face; if (m.kind === 'spin') kx = m.kb[0] * (sign((e.x + e.w / 2) - (f.x + 3)) || a.face); kx *= (a.kbm || 1) * KH.kb;
+  if (!strike(f, e, dmg, kx, KH.ky || m.kb[1], { stagger: a.W.stag ? max(m.stagger || 0, m.flow === 'down' ? 45 : 0, 50) : m.flow === 'down' ? max(m.stagger || 0, 45) : m.stagger, launch: (TH.bite && m.launch) || KH.launch, crit, stop: (m.stop || 0) + (lk && lk.tag ? 2 : 0) + (a.cresc ? 3 : 0), shake: m.shake, blunt: m.blunt, cold: a.W.cold, status: a.W.legendAbility === 'rime' ? 'frost' : null, statusD: 100, hx, hy, bite: TH.bite, pz: TH.pz * (a.pzm || 1), gb: a.btn === 'H' || edge > 0 || !!crit || sunder || !!m.big || !!a.perfect || KH.gb, hsCut: a.btn === 'L' ? (a.q | 0) >> 1 : 0 })) return;
   if (whole && root0.stagT > 0) quickStep(f, QK.UP_BREAK);   // this blow broke its guard
-  tempoLanded(a, e, edge, dmg, hx, hy); if (sunder) tempoSunder(a, e, hx, hy); if (WORLD.royale) trAmpHit(a, e, edge, dmg, hx, hy);
+  tempoLanded(a, e, edge, dmg, hx, hy); if (sunder) { tempoSunder(a, e, hx, hy); kindSunder(a, e, hx, hy); } if (WORLD.royale) trAmpHit(a, e, edge, dmg, hx, hy);
   if (P0) { flowSet(a, e, lk, hx, hy); famGain(a.setName, ((a.fresh ? 1 : .4) + (lk && lk.tag ? 1 : 0)) * (e.type === 'dummy' ? .5 : 1)); if (e.type !== 'dummy') artGain(a.W); }
-  weaponStatus(a.W, f, e); if (!e.dead && P0 && f.venom > 0) applyStatus(e, 'poison', f, { d: 260 });
+  kindAfter(a, e, hx, hy, dmg);
+  weaponStatus(a.W, f, e, a.btn === 'H'); if (!e.dead && P0 && f.venom > 0) applyStatus(e, 'poison', f, { d: 260 });
   if (a.W.steal && f.hp < f.maxhp) { f.hp = min(f.maxhp, f.hp + max(1, round(dmg * a.W.steal))); }
   if (!e.fighter) realmFxHit(realmFx(a), f, e, dmg, crit, hx, hy, a);
   if (P0 && gearHas('hungry') && f.hp < f.maxhp && Math.random() < .5) f.hp = min(f.maxhp, f.hp + max(1, round(dmg * .06)));
@@ -520,9 +523,14 @@ function explode(x, y, r, dmg, by) {
 // what a weapon's material and kind do to whatever it hits. They always happen: a weapon that says it bleeds, bleeds
 // (more bleed in the weapon, a longer bleed), and poison, frost and fire take hold on every blow
 const weaponTraits = W => W && (W.bleed || W.poison || W.frost || W.burn) ? { bleed: W.bleed || 0, poison: W.poison || 0, frost: W.frost || 0, burn: W.burn || 0 } : null;
-function weaponStatus(W, f, e) {
+// (a fire lit by a light blow is marked: it opens no burn link, so Kindling and Forge Strike come from a heavy, a flask or
+//  a fire, not from every blow. s.wlitB is how long the light blow's fire was: any fire lit longer since is someone else's)
+function weaponStatus(W, f, e, heavy) {
   if (!W || !e || e.dead) return;
-  if (W.burn) applyStatus(e, 'burn', f, { d: 110 });
+  if (W.burn) {
+    const s0 = e.st, foreign = !!(s0 && s0.burn > 0 && !(s0.wlit && s0.burn <= s0.wlitB)); applyStatus(e, 'burn', f, { d: 110 });
+    const s = e.st; if (s) { if (heavy) s.wlit = 0; else if (!(foreign && s.burn > 110)) { s.wlit = 1; s.wlitB = s.burn; } }
+  }
   if (W.frost) applyStatus(e, 'frost', f, { d: 100 });
   if (W.poison) applyStatus(e, 'poison', f, { d: 300 });
   if (W.bleed) applyStatus(e, 'bleed', f, { d: round(150 + 300 * W.bleed) });
@@ -531,13 +539,13 @@ function fireProj(a) {
   const f = a.f, m = a.m, fc = a.face, cx = f.x + 3, cy = f.y + 7, dm = (f.dmgMul || 1) * combatDmgMul(f);
   if (m.proj === 'wave') { const el = clamp(a.aimA, -.6, .6); spawnProj({ type: 'wave', owner: f, x: cx + fc * 10, y: cy + 2, vx: fc * cos(el) * 4.8, vy: sin(el) * 4.8, r: 11, dmg: round(a.W.dmg * 2.2 * dm), pierce: true, life: 46, kb: [3.5, -1.5] }); fsx(f, 'wave', 0); }
   // the spear itself is thrown (the hand is empty until it flies back); a fist has nothing to throw
-  else if (m.proj === 'javelin') { const own = !a.W.fist && !!a.W.held; const pr = spawnProj({ type: 'javelin', owner: f, x: cx + fc * 8, y: cy, vx: fc * cos(a.th) * 6.4, vy: sin(a.th) * 6.4, g: .09, r: 4, dmg: round(a.W.dmg * 2.8 * dm), life: own ? 60 : 130, kb: [4, -1], spr: a.W.held, ret: own, wst: weaponTraits(a.W) }); if (own && pr && !pr.ghost) f.thrown = { pr, wid: a.W.id, t0: G.time }; }
+  else if (m.proj === 'javelin') { if (kindHookThrow(a)) return; const own = !a.W.fist && !!a.W.held; const pr = spawnProj({ type: 'javelin', owner: f, x: cx + fc * 8, y: cy, vx: fc * cos(a.th) * 6.4, vy: sin(a.th) * 6.4, g: .09, r: 4, dmg: round(a.W.dmg * 2.8 * dm), life: own ? 60 : 130, kb: [4, -1], spr: a.W.held, ret: own, wst: weaponTraits(a.W) }); kindProj(pr, a); if (own && pr && !pr.ghost) f.thrown = { pr, wid: a.W.id, t0: G.time }; }
   else if (m.proj === 'knife') spawnProj({ type: 'knife', owner: f, x: cx + fc * 6, y: cy, vx: fc * cos(a.th) * 7, vy: sin(a.th) * 7, g: .03, r: 3, dmg: round(a.W.dmg * 1.3 * dm), life: 90, kb: [1.5, -.4] });
 }
 function fadeTrail(a) {
   const f = a.f, m = a.m, cx = f.x + 3 + a.face, cy = f.y + 6, L = (ARM + a.W.len) * m.reach;
-  if (m.kind === 'swing') G.trails.push({ kind: 'arc', x: cx, y: cy, face: a.face, a0: m.from * D2R + a.aimOff, a1: m.to * D2R + a.aimOff, r0: ARM + a.W.len * .3, r1: L, life: m.style || m.pair ? 10 : 7, max: m.style || m.pair ? 10 : 7, hot: a.W.glow || m.big, cold: a.W.cold, sty: (m.style || m.pair ? STY_COL[m.el] || (m.pair ? STY_COL.pair : STY_COL.style) : null) || tempoSty(a) });
-  else if (m.kind === 'thrust') G.trails.push({ kind: 'stab', x: cx, y: cy, face: a.face, th: a.th, r1: L, life: 6, max: 6, sty: tempoSty(a) });
+  if (m.kind === 'swing') G.trails.push({ kind: 'arc', x: cx, y: cy, face: a.face, a0: m.from * D2R + a.aimOff, a1: m.to * D2R + a.aimOff, r0: ARM + a.W.len * .3, r1: L, life: m.style || m.pair ? 10 : 7, max: m.style || m.pair ? 10 : 7, hot: a.W.glow || m.big, cold: a.W.cold, sty: (m.style || m.pair ? STY_COL[m.el] || (m.pair ? STY_COL.pair : STY_COL.style) : null) || trailSty(a, tempoSty(a)) });
+  else if (m.kind === 'thrust') G.trails.push({ kind: 'stab', x: cx, y: cy, face: a.face, th: a.th, r1: L, life: 6, max: 6, sty: trailSty(a, tempoSty(a)) });
 }
 
 // ---- pose overlay: turns the attack state into limb + weapon angles ----

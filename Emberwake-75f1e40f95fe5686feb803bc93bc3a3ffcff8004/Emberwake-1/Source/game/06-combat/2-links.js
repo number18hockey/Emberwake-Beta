@@ -259,6 +259,7 @@ function findLink(f, btn) {
     for (const id of LINK_ORDER) {
       const L = LINKS[id]; if (L.btn !== btn || !L.sets.includes(W.set) || !stActive(e, L.st)) continue;
       if (heavyFoe(e) && L.st !== 'burn' && L.st !== 'blind') continue;
+      if (L.st === 'burn' && ((e.st.wlit && e.st.burn <= e.st.wlitB) || e.burnLinkT > G.time)) continue;   // (a light blow's own fire, or one too soon)
       if (abs(dx) > (L.rx || 46) || abs(dy) > (L.ry || 30)) continue;
       const d = abs(dx) + abs(dy); if (d < bd) { bd = d; best = { id, e }; } break;
     }
@@ -266,7 +267,7 @@ function findLink(f, btn) {
   return best;
 }
 function startLink(f, id, e) {
-  const L = LINKS[id], face = sign(e.x + e.w / 2 - (f.x + 3)) || f.face; if (f.atk) endAttack(f);
+  const L = LINKS[id], face = sign(e.x + e.w / 2 - (f.x + 3)) || f.face; if (f.atk) endAttack(f); if (L.st === 'burn') e.burnLinkT = G.time + 300;
   const k = { L, id, f, e, face, i: -1, t: 0, ex0: e.x, ey0: e.y, gy: e.y + e.h };
   f.link = k; f.state = 'link'; f.vx = f.vy = 0; f.buf = null; f.grap = null;
   const s = stOf(e); s.held = 1; s.lk = 0; s.pin = 0; s.hook = 0; s.reel = 0; s.launched = 0; s.pinGo = null; if (e.fighter && e.atk) endAttack(e);
