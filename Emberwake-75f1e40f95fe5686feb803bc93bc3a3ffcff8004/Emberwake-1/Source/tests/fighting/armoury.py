@@ -102,8 +102,8 @@ async def run():
     ok.append(('each metal\'s crafted median is 1.08-1.34 times the one before', all(1.08 <= s <= 1.34 for s in steps)))
     ok.append(('inside a metal no crafted weapon out-damages another by more than 1.30', all(v <= 1.30 for v in bands.values())))
     ok.append(('a guardian\'s weapon is at most 1.30 times its metal\'s median', all(v <= 1.30 for v in un.values())))
-    # (the design aimed bows at .45-.6 of melee; with the spec's BOW_GLINT x1.4 they measure about .4: kept to .35-.6)
-    ok.append(('a bow does .35 to .6 of its metal\'s melee', all(.35 <= v <= .6 for v in bw.values())))
+    # (the design aims bows at .45-.6 of melee: BOW_GLINT x1.6 measures .48-.51)
+    ok.append(('a bow does .45 to .6 of its metal\'s melee', all(.45 <= v <= .6 for v in bw.values())))
     # the three properties the bench sees, each at most +6%: keen (sabre), momentum (greataxe), drumroll (nunchaku)
     cap = {}
     for wid in ['prism_sabre', 'steel_greataxe', 'storm_nunchaku']:

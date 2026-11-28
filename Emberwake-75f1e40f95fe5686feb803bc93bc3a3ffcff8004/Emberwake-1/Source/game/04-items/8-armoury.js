@@ -45,7 +45,9 @@ const ARM_POOL = [
 const ARM_DIMMAT = [null, 'cinder', 'gloom', 'prism', 'rime', 'hour', 'storm', 'dawn'], ARM_DIMRELIC = { 1: 'bellows_hook', 3: 'lensfang', 7: 'ringbreaker' };
 const ARM_HIDDEN = {};   // metal -> its weapons that are found, not made (filled by armouryV3)
 const ARM_RELICS = ['warden_oath', 'first_hammer', 'bellows_hook', 'lensfang', 'ringbreaker'];
-const BOW_GLINT = 1.4;   // a story shot loosed on the glint
+// a story shot loosed on the glint (the spec's x1.4 left the longbows at .42-.45 of their metal's melee; x1.6 puts them at
+// .48-.51, inside the design's .45-.6, on armoury.py's bench)
+const BOW_GLINT = 1.6;
 
 function armouryV3() {
   const madeIdx = new Set();
