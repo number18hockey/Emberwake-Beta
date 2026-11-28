@@ -142,12 +142,12 @@ function loreFinish(cx, x0, x1, here) {
   for (const a of LORE_A) if (here(a.x)) loreBuild(a);
   for (const d of LORE_D) if (here(d.x)) loreBuild(d);
   for (let k = floor(x0 / LCELL) - 1; k <= floor(x1 / LCELL) + 1; k++) { const s = loreOf(k); if (s && here(s.x)) loreBuild(s); }
-  if (x1 > X0 - 3460 && x0 < X0 + 3460) for (const l of lampList()) if (here(l.x)) { withRng(hh(l.x, 8250, SEED) * 4294967296, () => LORE_B.lamp(l.x, l)); reserve(l.x - 1, l.x + 1, 2); }
+  if (x1 > X0 - 3460 && x0 < X0 + 3460) for (const l of lampList()) if (here(l.x)) withRng(hh(l.x, 8250, SEED) * 4294967296, () => LORE_B.lamp(l.x, l));
 }
 function loreBuild(s) {
   const np = PROPS.length, ki = LKI[s.kind], fn = s.kind === 'door' ? DOOR_B[s.g] : LORE_B[s.kind]; if (!fn) return;
   const gy = withRng(hh(s.x, 8250 + ki, SEED) * 4294967296, () => fn(s.x, s));
-  if (gy) { reserve(s.x - LFOOT[s.kind], s.x + LFOOT[s.kind], 2); agePass(s.x - LFOOT[s.kind] - 2, s.x + LFOOT[s.kind] + 2, gy, loreAge(s.x), np, false); }
+  if (gy) { agePass(s.x - LFOOT[s.kind] - 2, s.x + LFOOT[s.kind] + 2, gy, loreAge(s.x), np, false); }
 }
 
 // ---------------- older and darker: the existing places too ----------------
@@ -173,7 +173,7 @@ function agePass(x0, x1, fy, age, np, arms) {
 
 // ---------------- the nine kinds ----------------
 const CRADLE_ST = ['empty', 'sleep', 'crack', 'below'], CRADLE_SUB = { empty: 'someone rose here', sleep: 'not yet', crack: 'too long', below: 'something rose here' };
-const MURAL_ROWS = ['..BB.BBB.B...', '.BBBBBBBBBBB.', '.B,,,,,,,,,B.', '.B,,,,,,,,,B.', '.B,,,,,,,,,BB', '.B,,,,,,,,,BB', 'ccccccccccccc'];
+const MURAL_ROWS = ['..BB.BBB.B...', '.BBBBBBBBBBB.', '.B,,,,,,,,,B.', '.B,,,,,,,,,B.', '.,,,,,,,,,,,,', '.,,,,,,,,,,,,', 'ccccccccccccc'];   // (its sides fell away below: the road runs under the picture)
 const MURAL_SETS = [[0, 1, 2, 5, 7], [0, 1, 2, 5, 7], [0, 1, 2, 3, 4, 5, 6, 7], [1, 3, 4, 6]];
 const muralProp = (m, worn, tx, ty) => { const img = MURAL_IMG[m * 2 + (worn ? 1 : 0)]; if (img) prop(img, tx * T, ty * T, { mural: m }); };
 const LORE_B = {
@@ -243,7 +243,7 @@ const LORE_B = {
     const gy = flatten(x - 26, x + 26, STONE);
     for (let tx = x - 24; tx <= x + 24; tx++) setT(tx, gy, CUTSTONE);
     for (let tx = x - 23; tx <= x + 23; tx++) for (let y = gy - 9; y < gy; y++) walls[y * WW + tx] = tx < x + 4 || y > gy - 6 ? W_CUT : 0;
-    for (let y = gy - 9; y < gy; y++) setT(x - 24, y, CUTSTONE); for (let y = gy - 5; y < gy; y++) setT(x + 24, y, CUTSTONE);
+    for (let y = gy - 9; y < gy - 3; y++) setT(x - 24, y, CUTSTONE); for (let y = gy - 2; y < gy; y++) setT(x + 24, y, CUTSTONE);   // (a doorway in the west wall; the east wall is a stub)
     for (let tx = x - 24; tx <= x - 8; tx++) setT(tx, gy - 10, BEAMH);
     for (const tx of [x + 10, x + 11, x + 15]) setT(tx, gy - 1, BEAMH);
     dyn(x - 6, gy - 1, ANVIL2); curioPut(x - 6, gy - 2, 'heat');
@@ -279,7 +279,8 @@ const LORE_B = {
 };
 // ---------------- broken doors: another world on home ground ----------------
 const DOOR_CHIM = ['.B.B.', '.B,B.', '.B,B.', '.B,B.', '.B,B.', '.B,B.', '.B,B.', '.B,B.', '.B,B.', '.BmB.', 'BBLBB'];
-const DOOR_ARCH = ['.III...', 'II.I...', 'I......', 'I......', 'I.....I', 'I.....I', 'I..k.II', 'fffffff'];
+const DOOR_ARCH = ['.III...', 'II.I...', 'I......', 'I......', 'w.....w', 'w.....w', 'w..k.ww', 'fffffff'];   // (the feet are worn through to the back: you walk under it)
+// (the stair rises to x + 6 and its rubble runs out to x + 9)
 const DOOR_B = {
   furnace(x, s) {
     const gy = flatten(x - 5, x + 5); clearUp(x - 5, x + 5, gy, 12);
@@ -291,7 +292,7 @@ const DOOR_B = {
   },
   frost(x, s) {
     const gy = flatten(x - 4, x + 4); clearUp(x - 4, x + 4, gy, 9);
-    bp(x - 3, gy - 7, DOOR_ARCH, { I: ICEBRICK, f: FROSTSNOW, k: (tx, ty) => curioPut(tx, ty, 'frost', { g: s.g }) });
+    bp(x - 3, gy - 7, DOOR_ARCH, { I: ICEBRICK, w: [AIR, W_FROST], f: FROSTSNOW, k: (tx, ty) => curioPut(tx, ty, 'frost', { g: s.g }) });
     mark('Ld' + x, 'A FROZEN ARCH', 'cold in any weather', x, gy - 9, 8); small(); return gy;
   },
   clock(x, s) {
@@ -309,6 +310,7 @@ const DOOR_B = {
     const gy = flatten(x - 8, x + 8); clearUp(x - 8, x + 8, gy, 10);
     for (let j = 0; j <= 6; j++) for (const tx of [x - 7 + 2 * j, x - 6 + 2 * j]) for (let y = gy - 1 - j; y < gy; y++) setT(tx, y, CUTSTONE);
     setT(x + 6, gy - 7, COBBLE); curioPut(x + 5, gy - 8, 'stair', { g: s.g });
+    for (const [dx, h] of [[7, 5], [8, 3], [9, 1]]) for (let y = gy - h; y < gy; y++) setT(x + dx, y, COBBLE);   // (what fell from it, behind)
     mark('Ld' + x, 'A STAIR TO NOTHING', 'it climbs toward the sky', x, gy - 9, 9); small(); return gy;
   }
 };

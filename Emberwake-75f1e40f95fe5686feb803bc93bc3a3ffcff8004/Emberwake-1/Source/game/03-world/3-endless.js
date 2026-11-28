@@ -339,7 +339,7 @@ function finishChunk(cx) {
   for (let k = 0; k < 3; k++) { const x = randi(x0, x1 - 1), y = randi(DEEP_Y + 4, WH - 8); if (abs(x - FORGE_X) > 50 && abs(x - MINE_X) > 8 && tileAt(x, y) === AIR) poolAt(x, y, CINDER, 26, 5); }
   // things to see: foliage in front, stalactites and crystals behind
   for (let x = x0 + randi(0, 5); x < x1; x += randi(3, 8)) {
-    if (RESV[x] > 1) continue; const h = heights[x], t = tileAt(x, h), b = biomeE(x); if (!TP[t].solid || TP[t].ghost || tileAt(x, h - 1) === WATER || tileAt(x, h - 1) !== AIR && !TP[tileAt(x, h - 1)].decor) continue;
+    if (RESV[x] > 1 || LAND7() && (loreNear(x) || lampNear(x))) continue; const h = heights[x], t = tileAt(x, h), b = biomeE(x);   // (land 7: no grass in front of the old places) if (!TP[t].solid || TP[t].ghost || tileAt(x, h - 1) === WATER || tileAt(x, h - 1) !== AIR && !TP[tileAt(x, h - 1)].decor) continue;
     if (b === 'dunes' && rand() < .7) continue; const Mo = WT_ON ? moodOf(x, b) : MOOD0; if (Mo.folSkip && rand() < Mo.folSkip) continue;
     const set = FOL[Mo.fol || (b === 'ash' ? 'ash' : b === 'reach' ? 'reach' : b === 'scoria' || b === 'dunes' ? 'scoria' : b === 'mosswood' || b === 'willowmere' ? b : LAND6() ? 'mosswood' : 'moor')]; fgOn(set[randi(0, set.length - 1)], x, h, { lit: 1 });
   }

@@ -95,14 +95,15 @@ async def world_checks(b, seed):
     S6 = await pg6.evaluate(STREAM + '(%d)' % SPAN)
     check(not S6['kinds'] and S6['marks'] == 0, 'nothing of it is built in land 6')
     print('       land 6 formed +-%d: %d chunks finished in %.0f ms' % (SPAN, S6['n'], S6['ms']))
-    # the time: three rounds, land 7 and land 6 by turns in one page, the median time a chunk takes to finish
+    # the time: five rounds, land 7 and land 6 by turns in one page, the least time a chunk takes to finish (the least is the one
+    # other work on the machine disturbed least)
     ctxT, pgT, errsT = await page(b); per = {7: [], 6: []}
-    for r in range(3):
+    for r in range(5):
         for land in ((7, 6) if r % 2 == 0 else (6, 7)):
             await pgT.evaluate(MAKE + '(%d, %d)' % (seed, land)); S = await pgT.evaluate(STREAM + '(%d)' % SPAN); per[land].append(S['ms'] / max(1, S['n']))
-    await ctxT.close(); med = lambda a: sorted(a)[len(a) // 2]
+    await ctxT.close(); med = min
     k = med(per[7]) / med(per[6])
-    print('       a chunk finishes in %.2f ms (land 7) and %.2f ms (land 6), medians of 3: land 7 / land 6 = %.2f' % (med(per[7]), med(per[6]), k))
+    print('       a chunk finishes in %.2f ms (land 7) and %.2f ms (land 6), least of 5: land 7 / land 6 = %.2f' % (med(per[7]), med(per[6]), k))
     check(k <= 1.15, 'chunk finish in land 7 within +15%% of land 6 (%.0f%%)' % ((k - 1) * 100))
     check(not errs and not errs6 and not errsT, 'no page errors %s' % (errs + errs6 + errsT)[:3])
     await ctx6.close(); await ctx.close()
