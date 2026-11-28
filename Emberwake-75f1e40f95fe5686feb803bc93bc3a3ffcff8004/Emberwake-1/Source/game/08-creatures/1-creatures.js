@@ -399,7 +399,8 @@ function spawnKeeper() {
   if (bossTune(k).bt) { k.poise = 340; k.bellAt = 0; }
 }
 function keeperHit(k, x0, x1, y0, y1, dmg, kx, ky) { const p = G.p; if (!p.dead && p.x + p.w > x0 && p.x < x1 && p.y + p.h > y0 && p.y < y1) { if (hurtFighter(p, dmg, k.x + k.w / 2, { kx, ky, stagger: 1 })) { addShake(6); return true; } } return false; }
-function keeperShock(k, n) { const cx = k.x + k.w / 2, fy = k.y + k.h; for (const s of [-1, 1]) spawnProj({ type: 'shock', x: cx + s * 12, y: fy - 4, vx: s * (k.phase === 2 ? 3.5 : 2.8), vy: 0, r: 5, dmg: 13, life: n, pierce: true }); G.fires.push({ x0: cx - 24, x1: cx + 24, y: fy, life: 150, max: 150, by: null }); }
+// (spare: the one the blow itself struck is not struck again by its own shock, in that frame or after)
+function keeperShock(k, n, spare) { const cx = k.x + k.w / 2, fy = k.y + k.h; for (const s of [-1, 1]) spawnProj({ type: 'shock', x: cx + s * 12, y: fy - 4, vx: s * (k.phase === 2 ? 3.5 : 2.8), vy: 0, r: 5, dmg: 13, life: n, pierce: true, spare }); G.fires.push({ x0: cx - 24, x1: cx + 24, y: fy, life: 150, max: 150, by: null }); }
 function tickKeeper(k) {
   k.t++; const p = G.p, P2 = k.phase === 2, cx = k.x + k.w / 2, pcx = p.x + 3, dx = pcx - cx, adx = abs(dx), blind = k.st && k.st.blind > 0, F = SPOTS.forge;
   k.foes = p.dead ? [] : [p]; k.face = k.dir; k.core = max(0, k.core - .03);
@@ -415,13 +416,13 @@ function tickKeeper(k) {
         let pick; do pick = fpick(opts); while (pick === k.last && Math.random() < .7); if (k.bt && k.hp < k.maxhp * .25 && G.time > k.bellAt) pick = 'bellowsPrep'; k.last = pick; k.state = pick; k.t = 0; k.vx = 0;
       } break;
     case 'slam': { const wnd = round(32 * W); if (k.t < wnd) { look(); k.vx *= .8; if (k.t === wnd - 10) sfx('tele', 0); }
-      else if (k.t === wnd) { const x0 = k.dir > 0 ? cx : cx - 46; keeperHit(k, x0, x0 + 46, k.y - 10, k.y + k.h + 2, 22, k.dir * 3.6, -3); keeperShock(k, P2 ? 60 : 44); addShake(10); sfx('boom', 0); G.hitstop = max(G.hitstop, 4); dust(cx + k.dir * 24, k.y + k.h, 14, '#938ea8', 2.4); sparks(cx + k.dir * 24, k.y + k.h - 2, 16, 0, 3); }
+      else if (k.t === wnd) { const x0 = k.dir > 0 ? cx : cx - 46; const hit = keeperHit(k, x0, x0 + 46, k.y - 10, k.y + k.h + 2, 22, k.dir * 3.6, -3); keeperShock(k, P2 ? 60 : 44, hit ? p : null); addShake(10); sfx('boom', 0); G.hitstop = max(G.hitstop, 4); dust(cx + k.dir * 24, k.y + k.h, 14, '#938ea8', 2.4); sparks(cx + k.dir * 24, k.y + k.h - 2, 16, 0, 3); }
       else if (k.t > wnd + 30) next(); break; }
     case 'sweep': { const wnd = k.bt ? max(TELLF(), round(22 * W)) : round(22 * W); if (k.t < wnd) { look(); k.vx *= .8; }
       else if (k.t < wnd + 8) { const x0 = k.dir > 0 ? cx - 6 : cx - 52; if (!k.hitDone) k.hitDone = keeperHit(k, x0, x0 + 58, k.y - 4, k.y + k.h, 17, k.dir * 4.2, -2.2); k.vx = k.dir * 1.2; if (k.t === wnd) sfx('heavy', 0); }
       else { k.hitDone = false; k.vx *= .8; if (k.t > wnd + 32) next(); } break; }
     case 'leap': if (k.t < (k.bt ? max(16, TELLF()) : 16)) { look(); k.vx = 0; } else if (k.t === (k.bt ? max(16, TELLF()) : 16)) { k.vx = clamp(dx / 38, -3.6, 3.6); k.vy = -6.2; k.onGround = false; sfx('jump', 0); }
-      else if (k.onGround && k.t > 20 && !k.landed) { k.landed = true; k.vx = 0; addShake(9); sfx('boom', 0); keeperHit(k, cx - 34, cx + 34, k.y + k.h - 18, k.y + k.h + 4, 18, sign(dx) * 3.4, -3.6); keeperShock(k, P2 ? 50 : 36); dust(cx, k.y + k.h, 16, '#938ea8', 2.4); }
+      else if (k.onGround && k.t > 20 && !k.landed) { k.landed = true; k.vx = 0; addShake(9); sfx('boom', 0); const hit = keeperHit(k, cx - 34, cx + 34, k.y + k.h - 18, k.y + k.h + 4, 18, sign(dx) * 3.4, -3.6); keeperShock(k, P2 ? 50 : 36, hit ? p : null); dust(cx, k.y + k.h, 16, '#938ea8', 2.4); }
       else if (k.landed && k.t > 60) { k.landed = false; next(); } break;
     case 'flask': look(); k.vx *= .8; if (k.t > 18 && (k.t - 18) % 9 === 0 && (k.t - 18) / 9 < (P2 ? 5 : 3)) { const i = (k.t - 18) / 9, tx = pcx + (i - 1) * 26 + p.vx * 14, tt = 40, vx = clamp((tx - cx) / tt, -5, 5), vy = (p.y + 10 - (k.y + 4) - .5 * .17 * tt * tt) / tt; spawnProj({ type: 'flask', arm: 1, owner: k, x: cx + k.dir * 6, y: k.y + 4, vx, vy, g: .17, r: 3, dmg: 9, life: 140, kb: [1, -1.5], hits: new Set() }); sfx('swing', 0); k.throwT = 8; }
       if (k.t > 18 + (P2 ? 5 : 3) * 9 + 24) next(); break;
