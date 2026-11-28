@@ -97,12 +97,20 @@ function bigOf(k) {
   return pmemo('b' + k, () => {
     if (DIM || WORLD.arena || hh(k, 1100, SEED) > .62) return null;
     const W = bigW(), x = k * W + 80 + floor(hh(k, 1101, SEED) * (W - 160)), kinds = (WORLD.land >= 3 ? BKINDS3 : BKINDS)[biomeE(x)]; if (!kinds) return null;
-    const kind = kinds[floor(hh(k, 1102, SEED) * kinds.length)], w = BHALF[kind];
+    const kind = LAND7() ? bigSwap(kinds[floor(hh(k, 1102, SEED) * kinds.length)], x, k) : kinds[floor(hh(k, 1102, SEED) * kinds.length)], w = BHALF[kind];
     if (!newLand(x - w - 10) || !newLand(x + w + 10) || inWindow(x, w + 30) || abs(x - SPAWN_X) < 300 || nearEcho(x, w + 8) || biomeE(x - w) !== biomeE(x) || biomeE(x + w) !== biomeE(x)) return null;
     let lo = 1e9, hi = -1e9; for (let o = -w; o <= w; o += 3) { if (lakeAt(x + o)) return null; const s = surf(x + o); lo = min(lo, s); hi = max(hi, s); }
     if (hi - lo > (kind === 'pyramid' ? 10 : 7)) return null;
     return { x, kind, w };
   });
+}
+// (land 7: the strongholds stand far out, not next door; and far out an empty hamlet is a garrison, an old observatory sometimes a castle)
+function bigSwap(kind, x, k) {
+  const d = reachD(x), b = biomeE(x);
+  if (d < 1500 && (kind === 'fort' || kind === 'castle' || kind === 'pyramid' || kind === 'temple')) return 'hamlet';
+  if (d >= 4000 && kind === 'hamlet') return b === 'dunes' ? 'pyramid' : b === 'reach' ? 'temple' : b === 'ash' || b === 'scoria' ? 'castle' : 'fort';
+  if (d >= 6000 && kind === 'observatory' && hh(k, 8241, SEED) < .5) return 'castle';
+  return kind;
 }
 function bigNear(x, pad) { const k = floor(x / bigW()); for (const q of [k - 1, k, k + 1]) { const s = bigOf(q); if (s && abs(x - s.x) < s.w + pad) return s; } return null; }
 const surfaceTubes = x => { for (const s of [floor(x / 260) - 1, floor(x / 260), floor(x / 260) + 1]) { const tx = s * 260 + 40 + floor(hh(s, 1011, SEED) * 180); if (hh(s, 1001, SEED) < .45 && abs(tx - x) < 70) return true; } for (const s of [floor(x / 400) - 1, floor(x / 400), floor(x / 400) + 1]) { const vx = s * 400 + 30 + floor(hh(s, 1031, SEED) * 330); if (hh(s, 1003, SEED) < .4 && abs(vx - x) < 40) return true; } for (const s of [floor(x / 300) - 1, floor(x / 300), floor(x / 300) + 1]) { const gx = s * 300 + 40 + floor(hh(s, 1021, SEED) * 220); if (hh(s, 1002, SEED) < .4 && abs(gx - x) < 40) return true; } return false; };
@@ -110,7 +118,7 @@ function deepOf(k) {
   return pmemo('d' + k, () => {
     if (DIM || WORLD.arena || hh(k, 1200, SEED) > .55) return null;
     const x = k * DEEPW + 100 + floor(hh(k, 1201, SEED) * 480), gy = surf(x);
-    if (!newLand(x - 40) || !newLand(x + 40) || inWindow(x, 60) || abs(x - SPAWN_X) < 220 || nearEcho(x, 10) || lakeAt(x) || lakeAt(x - 6) || lakeAt(x + 6) || surfaceTubes(x) || bigNear(x, 16)) return null;
+    if (!newLand(x - 40) || !newLand(x + 40) || inWindow(x, 60) || abs(x - SPAWN_X) < (LAND7() ? 700 : 220) || nearEcho(x, 10) || lakeAt(x) || lakeAt(x - 6) || lakeAt(x + 6) || surfaceTubes(x) || bigNear(x, 16)) return null;
     for (const o of [-5, -3, 3, 5]) if (abs(surf(x + o) - gy) > 3) return null;
     for (let q = floor(x / 150) - 1; q <= floor(x / 150) + 1; q++) { const s = structOf(q); if (s && abs(s.x - x) < 24) return null; }
     const y = gy + 30 + floor(hh(k, 1202, SEED) * 26); if (y + 16 > DEEP_Y - 8) return null;
@@ -121,7 +129,7 @@ function campOf(k) {
   return pmemo('c' + k, () => {
     if (DIM || WORLD.arena || hh(k, 1300, SEED) > .5) return null;
     const x = k * CAMPW + 60 + floor(hh(k, 1301, SEED) * 210), kind = hh(k, 1302, SEED) < .6 ? 'mcamp' : 'nest';
-    if (!newLand(x - 20) || !newLand(x + 20) || inWindow(x, 30) || abs(x - SPAWN_X) < 140 || surfaceTubes(x)) return null;
+    if (!newLand(x - 20) || !newLand(x + 20) || inWindow(x, 30) || abs(x - SPAWN_X) < (LAND7() && kind === 'nest' ? 600 : 140) || surfaceTubes(x)) return null;
     for (const q of [floor(x / DEEPW) - 1, floor(x / DEEPW), floor(x / DEEPW) + 1]) { const d = deepOf(q); if (d && abs(d.x - x) < 50) return null; }
     const y = surf(x) + 24 + floor(hh(k, 1303, SEED) * 50); if (y > DEEP_Y - 14) return null;
     return { x, y, kind };
@@ -151,7 +159,7 @@ const setT = (x, y, t, w) => { if (!inW(x, y)) return; const i = y * WW + x; if 
 const small = () => { LANDMARKS[LANDMARKS.length - 1].small = 1; };
 const lampAt = (x, ry, col) => hang(PROP.lamp, x, ry, { light: col || [.85, .58, .3] });
 // carve an oval room into the rock
-function oval(cx, cy, rx, ry, w) { for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { if (!inW(x, y) || tiles[y * WW + x] === BEDROCK) continue; const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; if (d <= 1) { setT(x, y, AIR, w); } } }
+function oval(cx, cy, rx, ry, w) { for (let y = cy - ry; y <= cy + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) { if (!inW(x, y) || tiles[y * WW + x] === BEDROCK || tiles[y * WW + x] === SEALSTONE) continue; const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; if (d <= 1) { setT(x, y, AIR, w); } } }
 const floorAt = (x, y0, y1) => { for (let y = y0; y <= y1; y++) if (solidAt(x, y)) return y; return -1; };
 
 // ---------------- small places (one per stretch of land, like huts and camps) ----------------
@@ -372,8 +380,10 @@ function lair(kind, x, y, guards, o) { const id = DIM + ':' + kind + ':' + x + '
 function lairHollow(kind, tx, ty) {
   const h = spawnHollow(tx * T + 1, ty * T - 21); if (!h) return null; h.lair = 1;
   if (kind !== 'hollow') {
-    const C = kind === 'castellan'; Object.assign(h, { name: C ? 'THE CASTELLAN' : 'HOLLOW CAPTAIN', maxhp: C ? 260 : 150, hp: C ? 260 : 150, dmgMul: C ? .8 : .65, wid: C ? 'maul' : 'sword', elite: kind });
-    if (h.ai) h.ai.atkCd = 30;
+    // (their health is set against a plain hollowborn's 70, so whatever made this one stronger, distance or the dark, carries over)
+    const C = kind === 'castellan', W = kind === 'barrowlord', k = h.maxhp / 70, hp = round((W ? 420 : C ? 260 : 150) * k);
+    Object.assign(h, { name: W ? 'THE BURIED WARDEN' : C ? 'THE CASTELLAN' : 'HOLLOW CAPTAIN', maxhp: hp, hp, dmgMul: (W ? .9 : C ? .8 : .65) * (h.dmgMul / .5), wid: W || C ? 'maul' : 'sword', elite: kind });
+    if (h.ai) h.ai.atkCd = W ? 26 : 30;
   }
   return h;
 }
@@ -381,20 +391,22 @@ function spawnLair(L) {
   L.act = true; L.list = [];
   for (const [type, tx, ty] of L.guards) {
     if (!inW(tx, ty)) continue; let e = null;
-    if (type === 'hollow' || type === 'captain' || type === 'castellan') e = lairHollow(type, tx, ty);
+    if (type === 'hollow' || type === 'captain' || type === 'castellan' || type === 'barrowlord') e = lairHollow(type, tx, ty);
     else if (MOBX[type] || ['husk', 'mite', 'mote', 'rustback', 'bat', 'skyray', 'cinderling'].includes(type)) { e = spawnMob(type, tx, ty); e.lair = 1; e.keep = true; if (e.state === 'idle') e.wait = 20; }
     if (e) L.list.push(e);
   }
 }
 // everyone who counts as near: you, and anyone playing with you
+const HOLLOWK = new Set(['hollow', 'captain', 'castellan', 'barrowlord']);
 const lairPlayers = () => typeof netPlayers === 'function' ? netPlayers() : [G.p];
 function tickLairs() {
+  loreTick();   // (the Arc Compass: 14-lore-places.js)
   if (WORLD.arena || !G.p || G.time % 15 || !LAIRS.size || (typeof netGuest === 'function' && netGuest())) return;
-  const ps = lairPlayers();
+  const ps = lairPlayers(), unmade = boonHas('unmade');   // (wearing the Unmade Key, lairs of hollowborn wake only at half the distance)
   for (const L of LAIRS.values()) {
     if (G.lairs.has(L.id)) continue;
     let near = 1e9; for (const p of ps) if (p && !p.dead) near = min(near, abs((p.x + 3) / T - L.x) + max(0, abs((p.y + 10) / T - L.y) - 16) * 2);
-    if (!L.act) { if (near < 44 && chunkReadyAt(L.x - 30) && chunkReadyAt(L.x + 30)) spawnLair(L); continue; }
+    if (!L.act) { if (L.hol === undefined) L.hol = L.guards.length > 0 && L.guards.every(g => HOLLOWK.has(g[0])); if (near < (unmade && L.hol ? 22 : 44) && chunkReadyAt(L.x - 30) && chunkReadyAt(L.x + 30)) spawnLair(L); continue; }
     let lost = false; L.list = L.list.filter(e => { if (e.dead) return false; if (!(e.fighter ? G.fighters.includes(e) : G.enemies.includes(e))) { lost = true; return false; } return true; });
     if (lost) { for (const e of L.list) { e.dead = true; if (e.fighter) e.gone = true; } L.list = []; L.act = false; G.fighters = G.fighters.filter(f => !f.gone); continue; }
     if (!L.list.length) {
