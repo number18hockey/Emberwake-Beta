@@ -304,10 +304,22 @@ function bossAdd(b, type, x, y, o) { const e = mkEnemy(type, x, y); e.minion = b
 function dangerLightK() { return V3OFF() ? 1 : 1 - .35 * (G.fk || 0); }
 // the night darkens with distance (after the season has had its say)
 function dangerSun() { const k = G.fk || 0; if (k <= 0 || G.state !== 'play' || V3OFF() || DIM) return; const m = 1 - .5 * k * (1 - G.dn); G.sun[0] *= m; G.sun[1] *= m; G.sun[2] *= m; }
-// the view narrows far out at night
+// the view narrows far out at night: the vignette closes in, and past the reach of your own light the dark is darker.
+// (A torch held widens what you can see.) DARKV: a soft round mask, clear in its middle, made once.
+let DARKV = null;
+function darkMask() {
+  if (DARKV) return DARKV; const [c, x] = mk(96, 96), d = x.createImageData(96, 96);
+  for (let Y = 0; Y < 96; Y++) for (let X = 0; X < 96; X++) { const q = hypot((X - 47.5) / 48, (Y - 47.5) / 48), i = (Y * 96 + X) * 4; d.data[i] = 6; d.data[i + 1] = 4; d.data[i + 2] = 14; d.data[i + 3] = 255 * clamp((q - .2) / .3, 0, 1); }
+  x.putImageData(d, 0, 0); return DARKV = c;
+}
 function drawVig(c, W, H) {
-  c.drawImage(vig, 0, 0, W, H); const k = G.state === 'play' && !V3OFF() ? G.fk || 0 : 0; if (k < .02) return;
-  const a = .55 * k * (.5 + .5 * (1 - G.dn)), ix = round(W * .1 * k), iy = round(H * .1 * k); if (a < .01) return;
+  c.drawImage(vig, 0, 0, W, H); const p = G.p, k = G.state === 'play' && !V3OFF() && p ? G.fk || 0 : 0; if (k < .02) return;
+  const nk = clamp(((G.dz || 0) - .5) / 3, 0, 1) * (1 - G.dn), a = .55 * k * (.5 + .5 * (1 - G.dn)), ix = round(W * .1 * k), iy = round(H * .1 * k);
+  if (nk > .02) { const it = heldItem(), R = H * (it && (it.id === 'torch' || it.glow) ? .36 : .17), S = VS.s, px = (p.x + 3 - G.rcx) * S, py = (p.y + 10 - G.rcy) * S, M = darkMask();
+    c.globalAlpha = nk; c.drawImage(M, round(px - R * 5), round(py - R * 5), round(R * 10), round(R * 10));
+    c.fillStyle = 'rgb(6,4,14)'; const x0 = px - R * 5, y0 = py - R * 5, x1 = px + R * 5, y1 = py + R * 5;   // (beyond the mask, all dark)
+    if (x0 > 0) c.fillRect(0, 0, ceil(x0), H); if (x1 < W) c.fillRect(floor(x1), 0, W - floor(x1), H); if (y0 > 0) c.fillRect(0, 0, W, ceil(y0)); if (y1 < H) c.fillRect(0, floor(y1), W, H - floor(y1)); }
+  if (a < .01) { c.globalAlpha = 1; return; }
   c.globalAlpha = a; c.drawImage(vig, ix, iy, W - 2 * ix, H - 2 * iy); c.fillStyle = 'rgb(10,6,24)';
   c.fillRect(0, 0, W, iy); c.fillRect(0, H - iy, W, iy); c.fillRect(0, iy, ix, H - 2 * iy); c.fillRect(W - ix, iy, ix, H - 2 * iy); c.globalAlpha = 1;
 }
