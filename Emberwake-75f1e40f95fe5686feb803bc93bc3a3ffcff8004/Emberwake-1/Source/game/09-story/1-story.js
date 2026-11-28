@@ -91,6 +91,7 @@ function fixLeadTexts() {
   LEADS.spire.text = `An old lookout stands out on the land to the ${sideOf(SPOTS.spire ? SPOTS.spire.x : 0)}. Something is carved at the top.`;
   LEADS.gate.text = `A door at the ${sideOf(GATE_X)} edge of the world with three sockets. It wants all three embers.`;
   LEADS.mine.text = `An old mine shaft in Rustfall, ${sideOf(MINE_X)} of the village, drops all the way to the road through the Deep.`;
+  waysLeadTexts();   // (the worlds' leads keep only their titles: 4-ways-in.js)
 }
 const LEAD_ORDER = Object.keys(LEADS);
 function learn(id, quiet) { if (!LEADS[id] || G.leads.has(id) || LEADS[id].done()) return; G.leads.add(id); G.dirty = true; if (!quiet) { G.note = { text: 'New lead: ' + LEADS[id].title, t: 0 }; sfx('quest', 0); } if (!G.pin && LEADS[id].at && !quiet) G.pin = id; }
@@ -282,7 +283,8 @@ function gateAct() {
   if (F.gateOpen) { F.dim1 = true; learn('kiln', true); openRift(GATE_X, GATE_Y - 1); return; }
   if (n < 3) { say(n ? `The gate is warm. ${n === 1 ? 'One' : 'Two'} of its three sockets hum${n === 1 ? 's' : ''} as you come near. The rest are cold.` : 'A furnace door taller than any stalk. Three sockets, all of them cold.'); return; }
   F.gateOpen = true; F.dim1 = true; G.dirty = true; unlock('kiln'); learn('kiln');
-  const gx = GATE_X, gy = GATE_Y; for (let y = gy - 4; y < gy; y++) for (let x = gx + 1; x < gx + 18; x++) if (inW(x, y) && TP[tileAt(x, y)].hard < Infinity) setTile(x, y, AIR);
+  // (land 7: the open door is the way in, so no tunnel is cut into the hill)
+  const gx = GATE_X, gy = GATE_Y; if (!LAND7()) for (let y = gy - 4; y < gy; y++) for (let x = gx + 1; x < gx + 18; x++) if (inW(x, y) && TP[tileAt(x, y)].hard < Infinity) setTile(x, y, AIR);
   startCine({ x: (gx + 8) * T, y: (gy - 3) * T, title: 'THE KILN HEART', sub: 'beyond it the Kiln Heart burns open. Cinderdeep is waiting', dur: 260 });
   sfx('roar', 0); addShake(8); G.flash = .6; G.flashCol = '255,180,100';
 }

@@ -10,8 +10,9 @@
 const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null, out: [], tiles: new Set(), stns: new Set(), applying: false, ghostFx: false, nid: 1, ghosts: new Map(), hghosts: new Map(), chat: [], note: '', t: 0, saveT: 0, uid: 0, takenU: new Set(), tookU: new Map(), hostName: '', busy: false, code: '', reply: '', err: '', chatOpen: false };
 // (NETV says which games can play together: only those with the same number. It went up to 7 when hats, the Wilds and the two
 // new lands came in: a game without them could not read what this one sends, so the two are told to share the newest files.
-// It went up to 8 with the quickening of the fighting: old and new games strike by different numbers)
-const NETV = 8, MAXG = 3;
+// It went up to 8 with the quickening of the fighting: old and new games strike by different numbers.
+// It went up to 9 with the far worlds: the welcome says which other worlds are made the new way, WORLD.dimv)
+const NETV = 9, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
 const netLive = () => netGuest() ? !!COOP.joined : netHost() && [...COOP.peers.values()].some(P => P.ok);
@@ -198,7 +199,7 @@ function hostWelcome(P) {
   if ([...COOP.peers.values()].filter(Q => Q.ok).length >= brMaxG()) { sendTo(P, { t: 'kick' }); return; }
   const b = worldBlob(); b.drops = [];
   const p = G.p, pos = [r1(p.x + (Math.random() < .5 ? -14 : 14)), r1(p.y)];
-  sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {} }, dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT,
+  sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {}, dimv: WORLD.dimv || '' }, dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT,
     players: [...COOP.peers.values()].filter(Q => Q.ok && Q !== P).map(Q => ({ id: Q.id, n: Q.name })) });
   P.ok = true; P.seen = new Map(); P.hseen = new Set(); makeRemote(P, { x: pos[0], y: pos[1], n: P.name, sk: P.skin, ht: P.hat });
   sendAll({ t: 'pj', id: P.id, n: P.name }, P); chatLine('', P.name + ' joined your world', '#7ddc6f'); COOP.note = ''; sfx('quest', 0);
@@ -214,7 +215,7 @@ function guestEnter(m) {
     COOP.applying = true;
     try {
       Object.assign(WORLD, { id: String(w.id || 'shared'), name: String(w.name || 'Shared World').slice(0, 30), seed: w.seed | 0, size: clamp(w.size | 0, 0, 2), shape: clamp(w.shape | 0, 0, 2), mode: w.mode ? 1 : 0, land: LANDS[w.land | 0] ? w.land | 0 : 1, fork: w.fork ? 1 : 0, arena: false });
-      WORLD.legacy = cleanLegacy(w.legacy); WORLD.gates = cleanGates(w.gates); WORLD.known = null;
+      WORLD.legacy = cleanLegacy(w.legacy); WORLD.gates = cleanGates(w.gates); WORLD.known = null; WORLD.dimv = typeof w.dimv === 'string' && /^[01]{8}$/.test(w.dimv) ? w.dimv : '';
       netLeave(); SEED = WORLD.seed; initEndless(); fixLeadTexts(); freshSession(); for (const k in DSTASH) delete DSTASH[k];
       WORLD.legacy = cleanLegacy(w.legacy); WORLD.guest = true; PLC.clear();
       const d = DIMP[m.dim | 0] && (m.dim | 0) ? m.dim | 0 : 0; if (d) initDim(d);

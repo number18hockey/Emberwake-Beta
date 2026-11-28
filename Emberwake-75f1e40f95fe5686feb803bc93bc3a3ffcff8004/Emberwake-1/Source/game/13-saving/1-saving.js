@@ -203,7 +203,7 @@ function saveBoot() {
 }
 function sortWorlds() { SAVE.list.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)); }
 // (a world of the game's other branch says so, and still names your hat: that branch puts on the hat a world names when it opens one)
-function worldMeta() { return Object.assign({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, e: embers(), v: 6, endless: 1, savedAt: Date.now(), played: round(G.played), gcode: WORLD.gcode || '', land: WORLD.land || 1 }, WORLD.fork ? { fork: 1, hat: G.hat | 0 } : null); }
+function worldMeta() { return Object.assign({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, e: embers(), v: 6, endless: 1, savedAt: Date.now(), played: round(G.played), gcode: WORLD.gcode || '', land: WORLD.land || 1, dimv: WORLD.dimv || '' }, WORLD.fork ? { fork: 1, hat: G.hat | 0 } : null); }
 function snapshotWorld() {
   const p = G.p;
   return Object.assign(worldMeta(), {
@@ -309,6 +309,8 @@ function startWorld(data) {
     WORLD.legacy = !data ? {} : (data.gen | 0) >= 2 ? cleanLegacy(data.legacy) : legacyOf(data);
     // the gates past the floors are worked out once and kept; a world from before them puts them past the land it has seen
     WORLD.gates = data ? cleanGates(data.gates) : null; WORLD.known = data && !WORLD.gates ? legacyOf(data)[0] || null : null;
+    // which other worlds are made as version 1 (a save from before it: those it never entered)
+    WORLD.dimv = dimvOf(data);
     netLeave(); if (COOP.role) coopLeave(); WORLD.guest = false; SEED = WORLD.seed; initEndless(); fixLeadTexts(); freshSession(); for (const k in DSTASH) delete DSTASH[k];
     // the world's game code stays the same from one session to the next, so friends can come back with it
     WORLD.gcode = data && typeof data.gcode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(data.gcode) ? data.gcode : '';

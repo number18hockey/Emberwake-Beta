@@ -413,13 +413,18 @@ function placeMob(type, ptx, pty, under, avoid) {
 }
 function dimSpawn() {
   const p = G.p, ptx = floor((p.x + 3) / T), pty = floor((p.y + 10) / T), realm = realmAt(ptx, pty), under = realm === 'under' || realm === 'deep', D = DIMP[DIM];
-  if (abs(ptx - SPAWN_X) < 22 && !under) return; if (abs(ptx - DARENA_X) < D.arenaR + 8) return;
+  // quiet by the rift, heavier the further out: fewer and weaker near it, slower to come (15-far-worlds.js holds the tiers)
+  const k = dimK(ptx), band = dimBand(k), maxT = band === 0 ? 0 : band === 1 ? 1 : 2; G.spawnT *= 1.5 - .8 * k;
+  if (abs(ptx - SPAWN_X) < 60) return; if (abs(ptx - DARENA_X) < D.arenaR + 8) return;
   let n = 0; for (const e of G.enemies) if (!e.dead) n++; for (const f of G.fighters) if (f.hollow && !f.dead) n++; const ev = G.dev && G.dev.fade > .5;
-  if (n >= (ev ? 9 : under ? 7 : 6)) return;
-  if (DIM === 1 && Math.random() < .3 && G.enemies.filter(e => e.type === 'cindereel').length < 2 && spawnInLiquid('cindereel', CINDER, ptx, pty)) return;
-  if (DIM === 2 && Math.random() < .25 && G.enemies.filter(e => e.type === 'lurker').length < 2 && spawnInLiquid('lurker', WATER, ptx, pty)) return;
-  const S0 = DSPAWN[DIM], list = (ev && Math.random() < .6 ? DEVMOBS[G.dev.id] : realm === 'deep' ? S0.deep : under ? S0.under : S0[dimBio(ptx)]) || S0.under || S0[D.bio[0]];
-  placeMob(pickMob(list, true), ptx, pty, under && DIM !== 3, tx => abs(tx - SPAWN_X) < 20 || abs(tx - DARENA_X) < D.arenaR + 4);
+  if (n >= 2 + band * 2 + (under ? 1 : 0) + (ev && band === 3 ? 2 : 0)) return;
+  if (band && DIM === 1 && Math.random() < .3 && G.enemies.filter(e => e.type === 'cindereel').length < 2 && spawnInLiquid('cindereel', CINDER, ptx, pty)) return;
+  if (band && DIM === 2 && Math.random() < .25 && G.enemies.filter(e => e.type === 'lurker').length < 2 && spawnInLiquid('lurker', WATER, ptx, pty)) return;
+  const S0 = DSPAWN[DIM], list0 = (ev && Math.random() < .6 ? DEVMOBS[G.dev.id] : realm === 'deep' ? S0.deep : under ? S0.under : S0[dimBio(ptx)]) || S0.under || S0[D.bio[0]];
+  let list = list0.filter(q => dimTier(q[0]) <= maxT); if (!list.length) list = DTIER0[DIM]; if (band === 3) list = list.map(q => dimTier(q[0]) === 2 ? [q[0], q[1] * 2] : q);
+  const n0 = G.enemies.length; placeMob(pickMob(list, true), ptx, pty, under && DIM !== 3, tx => abs(tx - SPAWN_X) < 60 || abs(tx - DARENA_X) < D.arenaR + 4);
+  // past the far band every tenth that comes is an elder
+  if (band === 3 && G.enemies.length > n0 && (G.dimSpN = (G.dimSpN | 0) + 1) % 10 === 0) { const e = G.enemies[n0]; if (e && !e.elder && !e.boss) makeElder(e); }
 }
 // ================= events: the sky changes, and different things walk =================
 const EVENTS = {
@@ -447,7 +452,9 @@ function tickEvents() {
   if (WORLD.mode === 1 || !G.p || G.time < 600 || WORLD.arena) return;
   const dusk = crossed(.58), dawn = crossed(.035); if (!dusk && !dawn) return;
   const pool = Object.keys(EVENTS).filter(k => { const E = EVENTS[k]; return E.need(F) && (E.when === 'any' || (E.when === 'dusk' && dusk) || (E.when === 'dawn' && dawn)); }).sort(() => Math.random() - .5);
-  for (const k of pool) if (Math.random() < EVENTS[k].chance * .6 * traitEvent(k)) { startEvent(k); break; }
+  // the Ember Moon rises over the open Furnace Gate at dusk, for whoever stands at the door (at most once in three days)
+  if (dusk && F.gateOpen && !V3OFF() && abs(floor((G.p.x + 3) / T) - GATE_X) < 250 && worldDays() - (F.emoonGateD === undefined ? -9 : F.emoonGateD) > 3) { startEvent('emoon', true); G.ev.gate = 1; G.ev.fade = .5; F.emoonGateD = worldDays(); return; }
+  for (const k of pool) if (Math.random() < EVENTS[k].chance * .6 * traitEvent(k) * (1 + .8 * (G.fk || 0))) { startEvent(k); break; }
 }
 function eventTick(e) {
   const p = G.p;

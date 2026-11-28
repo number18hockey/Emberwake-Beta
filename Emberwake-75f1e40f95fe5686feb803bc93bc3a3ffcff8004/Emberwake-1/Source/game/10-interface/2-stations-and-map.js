@@ -521,7 +521,7 @@ function drawCompass(c) {
   if (!hasUtil('compass') || WORLD.arena || !G.p || UI.open) return; const p = G.p, L = G.pin && LEADS[G.pin], at = leadAt(L);
   const tx = at !== null && at !== undefined ? at : G.respawn ? G.respawn.x : SPAWN_X, d = tx * T - p.x, hb = hotbarLayout(), x = hb.x - 22, y = hb.y + 1;
   c.fillStyle = INK; c.fillRect(x - 1, y - 1, 18, 18); c.fillStyle = '#cfd6e0'; c.fillRect(x, y, 16, 16); c.fillStyle = '#f4efe6'; c.fillRect(x + 1, y + 1, 14, 14);
-  const a = abs(d) < 40 ? -PI / 2 : d > 0 ? 0 : PI; c.fillStyle = '#e2483b'; for (let k = 0; k < 6; k++) c.fillRect(round(x + 8 + cos(a) * k), round(y + 8 + sin(a) * k), 1, 1); c.fillStyle = '#365058'; c.fillRect(x + 7, y + 7, 2, 2);
+  const a = compassWaver(c, x, y, abs(d) < 40 ? -PI / 2 : d > 0 ? 0 : PI); c.fillStyle = '#e2483b'; for (let k = 0; k < 6; k++) c.fillRect(round(x + 8 + cos(a) * k), round(y + 8 + sin(a) * k), 1, 1); c.fillStyle = '#365058'; c.fillRect(x + 7, y + 7, 2, 2);
   textO(c, abs(d) < 40 ? 'here' : round(abs(d) / T) + '', x - 2, y - 9, at !== null && at !== undefined ? '#ffd35a' : '#7ddc6f');
 }
 

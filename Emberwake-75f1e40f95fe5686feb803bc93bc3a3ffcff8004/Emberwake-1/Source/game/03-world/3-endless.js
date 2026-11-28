@@ -173,7 +173,7 @@ function initEndless() {
   // where the relics will be, so the journal can point the way before that land has formed (made exact when it forms)
   Object.assign(SPOTS, { flask: { x: FORGE_X - 29, y: FORGE_Y - 3 }, keeper: { x: FORGE_X + 8, y: FORGE_Y }, blade: { x: BLADE_X + 2, y: FLATS[5].h - 20 }, spire: { x: SPIRE_X + 3, y: FLATS[6].h - 20 }, hook: { x: SKY_X, y: SKY_Y - 1 } });
   // the gates past the three floors, the old observatory
-  wondersInit(s);
+  wondersInit(LAND7() ? sN : s);   // (land 7: the gates follow the seed's layout, further out: 6-surface-wonders.js)
   // (the old places on the road, anchored after the gates: 14-lore-places.js)
   loreAnchors();
   MODS_ON = true;
@@ -379,7 +379,10 @@ function setPiece(kind) {
     for (let x = SHRINE2_X - 26; x <= SHRINE2_X + 26; x++) { tiles[SHRINE2_Y * WW + x] = abs(x - SHRINE2_X) % 6 === 0 ? BRICK : SNOW; tiles[(SHRINE2_Y + 1) * WW + x] = BRICK; }
     pillars(SHRINE2_X, SHRINE2_Y); dyn(SHRINE2_X, SHRINE2_Y - 1, SHRINE2); reserve(SHRINE2_X - 27, SHRINE2_X + 27, 2); mark('court', 'THE MIRROR COURT', 'where the Glass Waker waits', SHRINE2_X, SHRINE2_Y - 4, 30);
   } else {
-    GATE_Y = heights[GATE_X]; clearAbove(GATE_X, 10, GATE_Y); for (let x = GATE_X - 9; x <= GATE_X + 9; x++) tiles[GATE_Y * WW + x] = BRICK; dyn(GATE_X, GATE_Y - 1, GATE); reserve(GATE_X - 10, GATE_X + 10, 2);
+    GATE_Y = heights[GATE_X]; clearAbove(GATE_X, 10, GATE_Y); for (let x = GATE_X - 9; x <= GATE_X + 9; x++) tiles[GATE_Y * WW + x] = BRICK;
+    // (land 7: a brick arch round the door; its feet are back wall, so the road goes on through it)
+    if (LAND7()) bp(GATE_X - 5, GATE_Y - 13, ['..BBBBBBB..', '.BB,,,,,BB.', 'B,,,,,,,,,B', 'B,,,,,,,,,B', 'B,,,,,,,,,B', 'B,,,,,,,,,B', 'B,,,,,,,,,B', 'B,,,,,,,,,B', 'B,,,,,,,,,B', ',,,,,,,,,,,', ',,,,,,,,,,,', ',,,,,,,,,,,', ',,,,,,,,,,,'], { B: [BRICK, W_BRICK], ',': [AIR, W_BRICK] });
+    dyn(GATE_X, GATE_Y - 1, GATE); reserve(GATE_X - 10, GATE_X + 10, 2);
     mark('gate', 'THE FURNACE GATE', 'three embers open it', GATE_X, GATE_Y - 4, 22);
   }
 }

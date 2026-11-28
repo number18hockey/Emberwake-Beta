@@ -143,7 +143,7 @@ function realmGround(x, y, d, dd, deep, b) {
 function realmOre(x, y, d, t, deep) {
   const o = fbm(x * .11, y * .11 + 120 + DIM * 13, 2);
   if (DIM === 4) { if (d > 12 && o > (deep ? .74 : .785)) return RIMEORE; if (d > 6 && fbm(x * .12, y * .12 + 95, 2) > .81) return COAL; if (d > 20 && fbm(x * .1, y * .1 + 97, 2) > .82) return IRON; }
-  else if (DIM === 5) { if (d > 12 && o > (deep ? .75 : .79)) return HOURORE; if (d > 6 && fbm(x * .12, y * .12 + 95, 2) > .8) return COPPER; if (d > 18 && fbm(x * .1, y * .1 + 97, 2) > .83) return TIN; }
+  else if (DIM === 5) { if (d > 12 && o > (deep ? .75 : .79)) return HOURORE; if (DV1()) return t; if (d > 6 && fbm(x * .12, y * .12 + 95, 2) > .8) return COPPER; if (d > 18 && fbm(x * .1, y * .1 + 97, 2) > .83) return TIN; }   // (version 1: no home ores here)
   else if (DIM === 6) { if (d > 12 && o > (deep ? .76 : .8)) return STORMORE; if (d > 8 && fbm(x * .12, y * .12 + 95, 2) > .83) return CHARGED; }
   else { if (d > 14 && o > (deep ? .76 : .8)) return DAWNORE; if (deep && fbm(x * .13, y * .13 + 77, 2) > .82) return EMBER; if (d > 6 && fbm(x * .12, y * .12 + 95, 2) > .82) return COAL; }
   return t;
@@ -234,6 +234,7 @@ function drawRealmSky(c, cx, cy) {
   if (under < 1) {
     const [a, m, bt] = D.sky, bands = 18;
     for (let i = 0; i < bands; i++) { const u = i / (bands - 1), col = u < .6 ? mixc(a, m, u / .6) : mixc(m, bt, (u - .6) / .4); c.fillStyle = rgb(col); c.fillRect(0, floor(i * H / bands), W, ceil(H / bands) + 1); }
+    farSky(c, cx);
     if (DIM === 4) {
       for (const s of stars) { c.globalAlpha = .4 + .4 * sin(t * .03 + s[2]); c.fillStyle = '#ffffff'; c.fillRect(floor(s[0] * W), floor(s[1] * H * .7), S - 1 || 1, S - 1 || 1); }
       for (let k = 0; k < 3; k++) { c.fillStyle = k === 1 ? '#7affc0' : k === 2 ? '#c88aff' : '#4fd8c8'; for (let X = 0; X < W; X += S * 2) { const y = H * (.12 + .06 * k) + sin(X * .003 + t * .005 + k * 2) * H * .05, h = H * (.06 + .04 * sin(X * .005 + t * .008 + k)); c.globalAlpha = .1 + .1 * sin(X * .015 + t * .02 + k); c.fillRect(X, round(y), S * 2, round(h)); } }
@@ -255,7 +256,7 @@ function drawRealmSky(c, cx, cy) {
       for (const s of stars) if (s[2] > 3) { c.globalAlpha = .25; c.fillStyle = '#e0d2ff'; c.fillRect(floor(s[0] * W), floor(s[1] * H), S - 1 || 1, S - 1 || 1); }
       // the ring, very close now, and cold
       const lit = G.flags.dawnLit, img = lit && SPR.ringWhole ? SPR.ringWhole : SPR.ring, sz = H * 1.3, rx = W * .55 - cx * .004 * S, ry = H * .42;
-      c.globalAlpha = lit ? .9 : .2 + .05 * sin(t * .01); c.drawImage(img, round(rx - sz / 2), round(ry - sz / 2), round(sz), round(sz)); c.globalAlpha = 1;
+      c.globalAlpha = lit ? .9 : .08 + .03 * sin(t * .01); c.drawImage(img, round(rx - sz / 2), round(ry - sz / 2), round(sz), round(sz)); c.globalAlpha = 1;
     }
     const ref = BASE_Y * T, mid = cy + VS.vh * .55, [f1, f2] = D.tone, k1 = DIM === 4 ? 'reach' : DIM === 5 ? 'rust' : DIM === 6 ? 'moor' : 'ash';
     drawLayer(c, k1 + '_far', f1, .2, .07, H * .8 + (ref - mid) * .07 * S, .9 * (1 - under), cx, true, false, .6);
@@ -311,7 +312,7 @@ function tickRealm() {
       if (warm) p.chill = max(0, p.chill - 4);
       else if (!surface) p.chill = max(0, p.chill - .6);
       else p.chill = min(100, p.chill + (e && e.id === 'whiteout' ? 2.4 : 1.1) * (1 - res));
-      if (p.chill >= 100 && G.time % 60 === 0) { hurtFighter(p, 4, p.x + 3, { env: 1 }); applyStatus(p, 'frost', null, { d: 70 }); if (!F.saidCold) { F.saidCold = 1; say('You are freezing. Find a fire, or something warm to wear, or a hot meal.'); } }
+      if (p.chill >= 100 && G.time % 60 === 0) { hurtFighter(p, 4, p.x + 3, { env: 1 }); applyStatus(p, 'frost', null, { d: 70 }); if (!F.saidCold) { F.saidCold = 1; say('Cold.'); } }
       else if (p.chill > 70 && !F.saidChill) { F.saidChill = 1; say('The cold is getting into you. A fire, a brazier, a torch in hand: anything warm.'); }
     }
   } else if (DIM === 5) {
@@ -323,8 +324,9 @@ function tickRealm() {
     for (const q of G.enemies) if (!q.dead && !q.fly && q.onGround) { const u = tileAt(floor((q.x + q.w / 2) / T), floor((q.y + q.h + 1) / T)); if (u === BELTL || u === BELTR) { const nx = q.x + (u === BELTL ? -.7 : .7); if (!boxHits(nx, q.y, q.w, q.h)) q.x = nx; } else if (u === SPRINGPAD && !q.boss) { q.vy = -6; q.onGround = false; } }
     // the great chime: the hour holds, and everything but you stands still
     const every = e && e.id === 'stoppedhour' ? 480 : 1800;
-    if (G.time % every === every - 120 && !G.boss) { sfx('shrine', 0); G.note = { text: 'The great chime is winding up...', t: 0 }; }
-    if (G.time % every === 0) { G.chimeT = 90; sfx('quest', 0); addShake(3); for (const q of G.enemies) if (!q.dead && !q.boss && !q.ghost) q.stun = max(q.stun || 0, 90); for (const pr of G.projs) if (!pr.owner || pr.owner !== p) { pr.vx *= .15; pr.vy *= .15; } if (!F.saidChime) { F.saidChime = 1; say('The hour holds. Everything but you stands still, for a moment.'); } }
+    const hush = unwoundNear();   // (by the Unwound Spring the chime is silent)
+    if (G.time % every === every - 120 && !G.boss && !hush) { sfx('shrine', 0); G.note = { text: 'The great chime is winding up...', t: 0 }; }
+    if (G.time % every === 0 && !hush) { G.chimeT = 90; sfx('quest', 0); addShake(3); for (const q of G.enemies) if (!q.dead && !q.boss && !q.ghost) q.stun = max(q.stun || 0, 90); for (const pr of G.projs) if (!pr.owner || pr.owner !== p) { pr.vx *= .15; pr.vy *= .15; } if (!F.saidChime) { F.saidChime = 1; say('Listen.'); } }
     if (G.chimeT > 0) G.chimeT--;
   } else if (DIM === 6) {
     // wind, and lightning that looks for whoever stands out in the open
@@ -338,8 +340,8 @@ function tickRealm() {
     // the dark: away from any light the Hollow notices you
     if (p.dark === undefined) p.dark = 0; if (G.time % 10 === 0) {
       if (F.dawnLit || gearHas('lastlight') || nearLight(p, 7)) p.dark = max(0, p.dark - 6);
-      else p.dark = min(100, p.dark + (e && e.id === 'longdark' ? 2.6 : 1.3));
-      if (p.dark >= 100 && G.time % 90 === 0) { hurtFighter(p, 5, p.x + 3, { env: 1 }); if (G.enemies.filter(q => q.type === 'shade' && !q.dead).length < 3 && !netGuest()) placeMob('shade', ptx, pty, !surface); if (!F.saidDark) { F.saidDark = 1; say('Something in the dark has noticed you. Light: a torch, a lantern, an ember. Anything.'); } }
+      else p.dark = min(100, p.dark + (e && e.id === 'longdark' ? 2.6 : 1.3) * (coldCoal() ? .5 : 1));
+      if (p.dark >= 100 && G.time % 90 === 0) { hurtFighter(p, 5, p.x + 3, { env: 1 }); if (G.enemies.filter(q => q.type === 'shade' && !q.dead).length < 3 && !netGuest()) placeMob('shade', ptx, pty, !surface); if (!F.saidDark) { F.saidDark = 1; say('Too dark.'); } }
     }
   }
 }

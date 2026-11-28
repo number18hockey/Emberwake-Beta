@@ -7,34 +7,34 @@
 // ============================================================
 ECHOES.push(
   [ // the Long Winter
-    ['The Quench', 'Everything the Dawnforge made was quenched here, hissing, in a cold that was built on purpose. A morning cooled this way kept its shape all day.'],
-    ['Frost Wolves', 'The wolves were the smiths\' dogs. They still guard the quench. They do not remember from what.'],
-    ['The Stag', 'The Winter Stag carried the cold from one end of the quench to the other on its antlers, and set it down where the smiths asked. Now no one asks.'],
-    ['Rimesteel', 'Steel quenched in the Long Winter keeps the cold in it forever. A blade of it freezes what it cuts, and what is frozen, it breaks.'],
-    ['Firelight', 'It is not the snow that kills here. It is being far from a fire. The lodges are an old kindness: someone hoped you would come.'],
-    ['The First Fragment', 'When the ring broke, each of its guardians caught a piece of it and held on. The Stag holds one still. So, if you listen, do all the others.']
+    ['The Quench', 'A hiss, then quiet.'],
+    ['Frost Wolves', 'They follow the warm.'],
+    ['The Stag', 'It carries a morning.'],
+    ['Rimesteel', 'Cold enough to cut.'],
+    ['Firelight', 'Every fire here was carried in.'],
+    ['The First Fragment', 'One piece fell farther.']
   ],
   [ // the Hourworks
-    ['The Hour', 'The ring turned once a day because something turned it. This is the something: a clock the size of a world, wound by a mainspring the size of a mountain.'],
-    ['The Great Chime', 'When the great chime rings, the clock holds its breath, and so does everything in it. Everything but a Waker. Wakers were never on the clock.'],
-    ['Rewinders', 'Some of the clockwork learned to turn its own hands back. It does not get older. It does not get better either.'],
-    ['The Horologist', 'The Horologist kept the hour. When the ring stopped, it kept the hour anyway, alone, for a thousand years, and it has started to resent anyone who interrupts.'],
-    ['Hourbrass', 'Hourbrass keeps time. A blow struck with it happens, and then it happens again, a moment later, because the metal insists.']
+    ['The Hour', 'Every clock stopped at once.'],
+    ['The Great Chime', 'Everything listens. Almost.'],
+    ['Rewinders', 'Not everything comes back right.'],
+    ['The Horologist', 'It wound the ring. Who wound it?'],
+    ['Hourbrass', 'It ticks when no one holds it.']
   ],
   [ // the Thunderhead
-    ['Breath', 'A forge needs air. The ring\'s air came from here: a storm that never ended, breathing on the coals every morning.'],
-    ['The Eye', 'In the middle of the storm there is a place where the air is still. The Stormwright lives there. It is the only place it can hear itself think.'],
-    ['Rods', 'The old towers are not watchtowers. They are rods. The Stormwright struck them to light the first spark of every day.'],
-    ['Stormsilver', 'Stormsilver remembers the lightning that made it. Strike something with it and the lightning goes looking for the next thing over.'],
-    ['Weather', 'The thunderstorms over the Waking Lands drift up from here. Raise a rod under one and the storm will give you something of itself.']
+    ['Breath', 'It breathed on the forge once.'],
+    ['The Eye', 'Stillness, watching.'],
+    ['Rods', 'Struck, and still standing.'],
+    ['Stormsilver', 'It will not stay put.'],
+    ['Weather', 'It is raining on your roof.']
   ],
   [ // the Outside
-    ['Outside', 'The ring kept the heat in. Outside it, the heat goes out. Everything here is the colour of a fire the morning after.'],
-    ['The Hollow', 'The Hollow is not a creature. It is what is left in a place when the heat goes out of it. Out here, there is nothing left but that, and it has had a long time to learn shapes.'],
-    ['The Cold Hearth', 'The first fire was lit here, before the ring, before the smiths. When the ring broke, the Hollow sat down beside it and waited for it to go out. It did.'],
-    ['Pieces', 'The stones drifting in the dark are pieces of the other worlds, flaking off at their edges, falling outward. One day there will be nothing inside to fall.'],
-    ['Dawnsteel', 'The ring was made of dawnsteel. There is only a little left: in the ore here, and in the last embers, and in you.'],
-    ['Lighting It', 'Bring the ring to the hearth. Not the pieces. The ring. A fire needs something to burn and something to hold it, and the ring was always both.']
+    ['Outside', 'Where warmth goes.'],
+    ['The Hollow', 'It wears what beat it.'],
+    ['The Cold Hearth', 'Who let it go out?'],
+    ['Pieces', 'Every world you walked, drifting.'],
+    ['Dawnsteel', 'It wants to be morning.'],
+    ['Lighting It', 'A ring fits a ring.']
   ]
 );
 for (let d = LORE_N.length; d < ECHOES.length; d++) LORE_N.push(ECHOES[d].length);
@@ -54,19 +54,7 @@ Object.assign(BEASTS, {
 if (typeof BEAST_ORDER !== 'undefined') for (const k of ['skyhawk', 'stormcrow', 'frostwolf', 'rimewisp', 'icegolem', 'snowstalker', 'clockmite', 'brasssentry', 'pendulumknight', 'rewinder', 'stormkite', 'voltgolem', 'galeharpy', 'sparkling', 'shade', 'hollowhound', 'ashcolossus', 'emberwraith', 'winterstag', 'horologist', 'stormwright', 'hollowking']) if (!BEAST_ORDER.includes(k)) BEAST_ORDER.push(k);
 JOURNAL.tempo = ['The Beat of a Fight', 'A fight has a pulse. After each blow your weapon GLINTS: strike on the glint and the chain goes on, the blow bites, and an ember of TEMPO lights (up to five; each makes blows hit harder). Blows in time QUICKEN: each crisp one after a hit makes the next come sooner, and the thin bar under your embers shows how fast. Strike just off the glint and you keep the pace; strike late and you lose a step. One press before the glint is HASTY: the blow comes out of time and a step slower. Keep hammering before it and you have RUSHED: weak, slow, open. Five quickened blows start DRUMFIRE: for a moment timing lets go, and quick presses stoke every blow harder. End it with a heavy blow, a CRASH. A heavy blow (right mouse) spends every ember at once; at five it is a CRESCENDO. Land blows with the sweet spot of the weapon for a CLEAN hit. Swing into an enemy blow to CLASH and turn it aside. Being hit in your wind-up means you are CAUGHT. A foe shows ! before it strikes, and has a guard that blows in time will BREAK. Holding the button does nothing: every blow is a choice. A heavy blow on a BROKEN foe is a SUNDER, half again as hard. After a CLASH your next blow is the ANSWER, and bites. Let a charged blow go just as it flashes: a PERFECT RELEASE. A WARDED foe turns plain blows from the front, so strike heavy, clean, or from behind. Pressing while you reel from a blow shakes it off sooner. Hammering outside DRUMFIRE costs stamina as well as the chain.'];
 JOURNAL.world = ['What Kind of World', 'No two worlds are alike. Each has three traits from its seed: one for its land, one for what lives on it, one for its sky. The menu lists them. The lands have moods too: a moor may be burnt black or open meadow, and each mood keeps its own company. The year turns every three days: Kindling, Highsun, Emberfall, Ashrest. And between the great places the road has small ones: milestones, springs, stones that sing.'];
-Object.assign(JOURNAL, {
-  surface: ['Under the Open Sky', 'The surface keeps things the deep never will. Sunstone in the high stone, only by daylight. Skyiron where stars came down. Sunbloom by day, moonpetal by night. Feathers from the hawks round the peaks. Storm glass where lightning finds a rod. Sun shrines on the hilltops, and observatories whose telescopes still see the gates.'],
-  gates: ['Four Gates', 'Past the three floors there are four more doors, all on the surface: the Frost Gate on a peak in the cold country, the Stopped Clocktower, the Stormspire (it opens only in a thunderstorm) and the Ringstair, which climbs toward the broken ring.'],
-  dim4: ['The Long Winter', 'The quench of the Dawnforge: snow, frozen pines, glaciers. Out in the open the cold gets into you. Stay near fire, wear fur or something warmer, eat hot food. Rimesteel lies deep, and needs a prismglass pick and a Rime Forge.'],
-  dim5: ['The Hourworks', 'The clock that turned the ring. Springs throw you high; belts carry you. When the great chime rings, everything but you stands still for a moment: use it. Hourbrass needs a rimesteel pick and an Escapement.'],
-  dim6: ['The Thunderhead', 'The storm that breathed on the forge. The wind pushes, and lightning looks for whoever stands in the open: watch for the red marks on the ground. Stormsilver needs an hourbrass pick and a Thunder Anvil.'],
-  dim7: ['The Outside', 'Outside the ring. Dark, and the dark notices you: carry a light, stay near embers. Dawnsteel needs a stormsilver pick and the Dawnforge. The Cold Hearth is where the Hollow waits.'],
-  winterstag: ['The Winter Stag', 'The Stag is down. Its antler rings when you hold it. An Hour Key needs it, to open the Stopped Clocktower.'],
-  horologist: ['The Horologist', 'The Horologist has stopped. Its mainspring is yours: a Storm Key needs it, for the Stormspire.'],
-  stormwright: ['The Stormwright', 'The Stormwright is spent. Every guardian has given up its piece of the ring now, or will: ten fragments, and a Thunder Anvil, make the Dawnring.'],
-  hollowking: ['The Hollow', 'The Hollow went out. The Cold Hearth burns.'],
-  ending: ['The Dawnforge', 'The ring is whole. The nights will not run long any more. Wick says he always knew. He did not.']
-});
+JOURNAL.ending = ['The Dawnforge', 'The ring is whole. The nights will not run long any more. Wick says he always knew. He did not.'];
 Object.assign(LEADS, {
   sunshrines: { title: 'Sun shrines', text: 'Small shrines on the hilltops face the sky. A sunstone, set in one at midday, makes you harder to kill: once at each shrine.', done: () => (G.flags.sunHP | 0) >= 15 },
   g_frost: { title: 'The Frost Gate', text: 'A gate on a peak in the cold country. A Frost Key opens it: prismglass, sunstone (from the high peaks, by day), skyfeathers and the Prism Heart, at a Slagforge.', at: () => FROST_X, done: () => !!G.flags.dim4 },
