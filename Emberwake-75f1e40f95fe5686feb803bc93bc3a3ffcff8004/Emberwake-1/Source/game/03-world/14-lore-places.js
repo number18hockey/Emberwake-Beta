@@ -235,10 +235,14 @@ const LORE_B = {
   barrow(x, a) {
     const s = x < SPAWN_X ? 1 : -1, gy = flatten(x - 22, x + 22), t0 = tileAt(x - 24, heights[x - 24]), top = TP[t0].solid && !TP[t0].dyn ? t0 : GRASS;
     for (let dx = -20; dx <= 20; dx++) { const h = round(9 * (1 - (dx / 21) ** 2)); for (let y = gy - h; y < gy; y++) setT(x + dx, y, y === gy - h ? top : DIRT, W_DIRT); }
-    for (let y = gy - 4; y < gy; y++) { setT(x + 13 * s, y, CUTSTONE); setT(x + 15 * s, y, CUTSTONE); setT(x + 14 * s, y, AIR, W_COBBLE); }
+    // the door, open to the side that faces home: the outer jamb keeps only its top stone, and a way is cut through the mound to it
+    for (let y = gy - 4; y < gy; y++) { setT(x + 13 * s, y, CUTSTONE); setT(x + 15 * s, y, y === gy - 4 ? CUTSTONE : AIR, W_CUT); setT(x + 14 * s, y, AIR, W_COBBLE); }
     for (const d of [13, 14, 15]) setT(x + d * s, gy - 5, CUTSTONE);
+    for (let d = 16; d <= 19; d++) for (let y = gy - 3; y < gy; y++) setT(x + d * s, y, AIR, d < 19 ? W_DIRT : 0);
     for (let tx = x - 17; tx <= x + 17; tx++) for (let y = gy + 5; y <= gy + 13; y++) setT(tx, y, tx === x - 17 || tx === x + 17 || y === gy + 5 || y === gy + 13 ? CUTSTONE : AIR, W_CUT);
-    for (let k = 0; k <= 12; k++) { const tx = x + s * (14 - k); for (let y = gy + k - 2; y <= gy + k; y++) setT(tx, y, AIR, W_COBBLE); }
+    // (the passage steps down a row a column and is four rows tall, so a body walks it both ways)
+    for (let k = 0; k <= 12; k++) { const tx = x + s * (14 - k); for (let y = gy + k - 3; y <= gy + k; y++) setT(tx, y, AIR, W_COBBLE); }
+    for (let y = gy + 2; y <= gy + 11; y++) setT(x + 9 * s, y, CREEPER, y < gy + 6 ? W_COBBLE : W_CUT);   // (where the passage breaks through the ceiling, ivy has come down it: what goes in climbs out)
     // they lie in niches in the floor, ash under the bones; one niche is empty, and the ash walks out of it
     for (const n of [-14, -9, -4, 4, 9, 14]) { setT(x + n, gy + 13, ASH); setT(x + n, gy + 12, BONES); }
     { const e = x + 12 * s; setT(e, gy + 13, AIR, W_CUT); setT(e, gy + 14, CUTSTONE); prop(LORE_SPR.ash, e * T + 1, (gy + 14) * T - 2);
