@@ -431,7 +431,8 @@ function dimSpawn() {
   // quiet by the rift, heavier the further out: fewer and weaker near it, slower to come (15-far-worlds.js holds the tiers)
   const k = dimK(ptx), band = dimBand(k), maxT = band === 0 ? 0 : band === 1 ? 1 : 2; G.spawnT *= 1.5 - .8 * k;
   if (abs(ptx - SPAWN_X) < 60) return; if (abs(ptx - DARENA_X) < D.arenaR + 8) return;
-  let n = 0; for (const e of G.enemies) if (!e.dead) n++; for (const f of G.fighters) if (f.hollow && !f.dead) n++; const ev = G.dev && G.dev.fade > .5;
+  // (a hollowborn left far behind is never culled as a creature is: only those within 110 columns, as a friend's turn counts them, fill the cap)
+  let n = 0; for (const e of G.enemies) if (!e.dead) n++; for (const f of G.fighters) if (f.hollow && !f.dead && abs(f.x - p.x) < 110 * T) n++; const ev = G.dev && G.dev.fade > .5;
   if (n >= 2 + band * 2 + (under ? 1 : 0) + (ev && band === 3 ? 2 : 0)) return;
   if (band && DIM === 1 && Math.random() < .3 && G.enemies.filter(e => e.type === 'cindereel').length < 2 && spawnInLiquid('cindereel', CINDER, ptx, pty)) return;
   if (band && DIM === 2 && Math.random() < .25 && G.enemies.filter(e => e.type === 'lurker').length < 2 && spawnInLiquid('lurker', WATER, ptx, pty)) return;
