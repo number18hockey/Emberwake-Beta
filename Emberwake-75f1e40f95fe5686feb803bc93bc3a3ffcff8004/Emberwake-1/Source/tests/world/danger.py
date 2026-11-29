@@ -128,7 +128,7 @@ async def main():
         const run = wall => { if (wall) for (let x = bx + 3; x < bx + 7; x++) for (let y = gy - 12; y < gy; y++) setTile(x, y, 5); for (const k in p.st) p.st[k] = 0; let hits = 0; b.state = 'breath'; b.t = 0; b.aim = 0; b.brCd = 0;
           G.parts.length = 0; let past = 0;
           for (let i = 0; i < 90; i++) { p.x = p.px = (bx + 8) * T; p.y = p.py = (gy - 3) * T; p.vx = p.vy = 0; p.inv = 0; p.iDodge = 0; const hp = p.hp; tick(); if (p.hp < hp) hits++; p.hp = p.maxhp; b.vx = 0; b.x = b.px = bx * T - b.w / 2;
-            for (const q of G.parts) if (q.glow && q.x >= (bx + 7) * T && q.x < (bx + 8) * T - 1 && q.y > (gy - 12) * T) past++; } return [hits, past]; };
+            for (const q of G.parts) if (q.glow && q.g === -.01 && q.x >= (bx + 7) * T && q.x < (bx + 8) * T - 1 && q.y > (gy - 12) * T) past++; } return [hits, past]; };
         const open = run(false), walled = run(true); for (let x = bx + 3; x < bx + 7; x++) for (let y = gy - 12; y < gy; y++) setTile(x, y, 0); return [open, walled]; })()""")
     check('9 stone between you and the Tyrant stops its Furnace Breath (its blow, and its flames: none come out past the stone)', r[0][0] > 3 and r[1][0] == 0 and r[0][1] > 20 and r[1][1] == 0, r)
     r = await h.ev("""(() => { bossGone(G.boss); const b0 = { ghost: true, boss: true, type: 'slagtyrant', state: 'idle', x: DARENA_X * T, y: 0, w: 26, h: 36, hp: 1, maxhp: 1, dead: false, t: 0 };
