@@ -362,8 +362,6 @@ function rigMark(f) { const a = f.atk; if (!a) { f.freeT = G.time; return; } if 
 const rigRead = (g, a) => !!(g && g.tellW && g.atk && g.atk.phase < 2 && a && !a.rushed && !V3OFF() && g.atk.t0 !== undefined && a.t0 !== undefined && a.t0 >= g.atk.t0 + (g.tellW >> 1) && a.free >= g.atk.t0);
 function rigBlindClash(f, o) { const by = o.by; return !!(by && by.tellW && by.atk && f.atk && !V3OFF() && by.atk.t0 !== undefined && f.atk.t0 !== undefined && !rigRead(by, f.atk)); }
 function rigReadClash(f, o) { const by = o.by; return !o.env && !o.link && !o.dot && !!by && by.fighter && rigRead(f, by.atk) && tryClash(by, 0, f.x + 3, { by: f }); }
-// and a blow of such a guardian's that finds you in the middle of your own swing (you swung on through its tell) hurts this much more
-const RIG_PUNISH = 1;
 function rigPoised(f) { f.flash = 4; fsx(f, 'hit2', 0); sparks(f.x + 3, f.y + 8, 4, 0, 1.4, ['#ffffff', '#c9fff6']); }
 const tellish = s => TELL.has(s) || /Prep$|Tele$|^aim/.test(s);
 TELL.add('descendTele'); TELL.add('breathPrep'); TELL.add('bellowsPrep');

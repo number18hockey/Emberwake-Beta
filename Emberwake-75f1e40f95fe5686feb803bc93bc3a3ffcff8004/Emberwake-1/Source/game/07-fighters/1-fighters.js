@@ -64,7 +64,7 @@ function hurtFighter(f, dmg, fromX, o = {}) {
   const guarded = FFA.active && FFA.mode === 'shield' && f === G.p && keys.KeyG && f.stam >= 12 && sign(fromX - (f.x + 3)) === f.face;
   if (guarded) { f.stam -= 12; f.riposte = max(f.riposte || 0, 40); dmg *= .35; }
   const wild = wildOn(), pvp = !!o.pvp, armored = f.atk && f.atk.m.armor && f.atk.phase < 2, poised = !armored && rigPoise(f, o), caught = !poised && caughtOpen(f, o), soft = pvp && (o.bite === false || guarded);
-  if (caught) dmg *= 1.25; if (f.atk && !o.env && o.by && o.by.tellW && !V3OFF()) dmg *= RIG_PUNISH;   // (a guardian's blow that finds you mid-swing: 9-danger.js)
+  if (caught) dmg *= 1.25;
   const gp = f === G.p && gearOn(); if (gp) { dmg = gearDamage(dmg, o); if ((gearHas('kindled') || gearHas('molten')) && o.by && o.by !== f && !o.by.dead && o.by.hp !== undefined && !o.by.fighter) applyStatus(o.by, 'burn', f, { d: 90 }); }
   // a guardian's fight hits harder than the open road
   const vsGuardian = f === G.p && !o.env && !WORLD.arena && G.boss && !G.boss.dead ? 1.2 : 1;
