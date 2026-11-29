@@ -52,10 +52,11 @@ let ROOTFALL_X = -1e5, SKYHOLE_X = -1e5;
 const FAR_W = [0, 20, 18, 0, 18, 22, 16, 22];
 function dimAnchors() {
   const d = DIM, R = n => hh(d, 8300 + n, SEED), S = DSIDE;
+  // (an anchor is never looked for in the quiet land by the rift, dimK under .15: a place's guard would stand where nothing else does)
   const pick = (x0, w) => {
     x0 = round(x0); if (d === 3) return x0; let best = x0, bs = 1e9;
     for (let j = 0; j <= 12; j++) for (const s of j ? [1, -1] : [1]) {
-      const x = x0 + s * 37 * j; let lo = 1e9, hi = -1e9; for (let q = x - w; q <= x + w; q += 2) { const h = dimFlat(q); if (h < lo) lo = h; if (h > hi) hi = h; }
+      const x = x0 + s * 37 * j; if (dimK(x) < .15) continue; let lo = 1e9, hi = -1e9; for (let q = x - w; q <= x + w; q += 2) { const h = dimFlat(q); if (h < lo) lo = h; if (h > hi) hi = h; }
       if (hi - lo <= 2) return x; if (hi - lo < bs) { bs = hi - lo; best = x; }
     }
     return best;
@@ -65,7 +66,7 @@ function dimAnchors() {
     WINDOWS.push([x - w - 6, x + w + 6, 14]); return x;
   };
   // (in the Glass Expanse an own place stands on the middle of a wide island near its mark: a narrow one would be all tower)
-  const isle = x => { x = round(x); if (d !== 3) return x; for (const o of [0, 1, -1, 2, -2, 3, -3, 4, -4]) { const J = gIsleC(floor(x / GCELL) + o); if (J && !J.flat && J.a >= 11) return J.cx; } return x; };
+  const isle = x => { x = round(x); if (d !== 3) return x; for (const o of [0, 1, -1, 2, -2, 3, -3, 4, -4]) { const J = gIsleC(floor(x / GCELL) + o); if (J && !J.flat && J.a >= 11 && dimK(J.cx) >= .15) return J.cx; } return x; };
   DANCH.a = put(isle(pick(X0 - S * (330 + 120 * R(1)), 13)), 13);
   DANCH.b = put(isle(pick(X0 + S * (900 + 200 * R(2)), 13)), 13);
   DANCH.way = d <= 2 ? put(pick(X0 - S * (1250 + 250 * R(3)), 10), 10) : -1e5;
@@ -384,20 +385,54 @@ const unwoundNear = () => DIM === 5 && DV1() && DANCH.far > 0 && G.p && abs((G.p
 
 // ---------------- the guardians' hazards (every version) ----------------
 // each warns 45-60 ticks with a mark on the floor: the Matriarch's falling shards, the Stag's whiteout, the Stormwright's
-// strikes, and the Hollow putting out the arena's torches one third at a time
+// strikes, and the Hollow putting out the arena's torches one third at a time. With friends the players near the guardian take
+// turns being aimed at, and each sees the marks: the host sends the shards' marks and a guest's own whiteout ('hz'), and a
+// guest puts the Hollow's torches out itself when its ghost of the Hollow says a third has gone
 const HZQ = [];
+function hazTarget(b) {
+  const ps = netPlayers(); if (ps.length < 2) return G.p.dead ? null : G.p;
+  const bx = b.x + b.w / 2, L = []; for (const f of ps) if (!f.dead && !f.noHit && abs(f.x + 3 - bx) < 90 * T) L.push(f);
+  if (!L.length) return null; b.hazN = ((b.hazN | 0) + 1) % L.length; return L[b.hazN];
+}
+const hazPeer = f => { for (const P of COOP.peers.values()) if (P.f === f) return P; return null; };
+// the Hollow's pillar torch for a third (1: the left pillar, 2: the right), put out without saving it in the world
+function hollowOut(third) {
+  const P0 = arenaPillar(third === 1 ? -1 : 1), i = P0.y * WW + P0.x;
+  if (tiles[i] === TORCH) { tileObjs.delete(i); tiles[i] = AIR; G.dirty = true; const c = chunks.get(floor(P0.y / CH) * 8192 + floor(P0.x / CH)); if (c) c.dirty = true; }
+  burst(P0.x * T + 4, P0.y * T + 4, 16, ['#3a3450', '#8a84a0', '#1a1626'], 1.6, 40); sfx('crack', 0);
+}
+// a guest: the host's word of a shard's mark or of a whiteout coming for this player
+function onHazFar(m) {
+  if (!G.p || !DIM || V3OFF()) return; const x = num(m.x), y = num(m.y), d = clamp(m.d | 0, 1, 120); if (abs(x - G.p.x) > 90 * T) return;
+  G.trails.push({ kind: 'warn', x, y, life: d, max: d }); if (m.k === 'gust') { HZQ.push({ k: 'gust', d }); sfx('shrine', 0); }
+}
 function bossHazTick() {
-  const b = G.boss, p = G.p; if (V3OFF() || !DIM || !b || b.dead || b.hp <= 0 || b.state === 'dying' || !p || p.dead || netGuest()) { HZQ.length = 0; return; }
-  const dk = (DIFF().foeDmg || 1), t = (b.hazT = (b.hazT | 0) + 1), px = p.x + 3, gy = groundAt(floor(px / T)) * T;
-  for (let i = HZQ.length - 1; i >= 0; i--) { const z = HZQ[i]; if (--z.d > 0) continue; HZQ.splice(i, 1); if (z.k === 'shard') spawnProj({ type: 'shard', x: z.x, y: G.cam.y - 10, vx: 0, vy: 4.2, g: .06, r: 3, dmg: round(12 * dk), life: 200 }); else if (z.k === 'gust') hazGust(); }
-  if (b.type === 'matriarch' && t % 360 === 0) for (let k = -1; k <= 1; k++) { const x = px + k * 26 + frand(-6, 6); G.trails.push({ kind: 'warn', x, y: groundAt(floor(x / T)) * T, life: 50, max: 50 }); HZQ.push({ k: 'shard', x, d: 50 }); }
-  else if (b.type === 'winterstag' && t % 600 === 0) { G.trails.push({ kind: 'warn', x: px, y: gy, life: 55, max: 55 }); HZQ.push({ k: 'gust', d: 55 }); sfx('shrine', 0); }
-  else if (b.type === 'stormwright' && t % 170 === 0) {
-    const ptx = floor(px / T), pty = floor((p.y + 10) / T); let rod = null; for (const o of tileObjs.values()) if (o.id === LROD && abs(o.x - ptx) <= 6 && abs(o.y - pty) <= 14) { rod = o; break; }
+  const b = G.boss, p = G.p;
+  if (netGuest()) {
+    if (V3OFF() || !DIM) { HZQ.length = 0; return; }
+    for (let i = HZQ.length - 1; i >= 0; i--) { const z = HZQ[i]; if (--z.d > 0) continue; HZQ.splice(i, 1); if (z.k === 'gust') hazGust(); }
+    if (b && b.type === 'hollowking' && !b.dead) { const n = min(2, b.hazOut | 0); while ((b.hazSeen | 0) < n) hollowOut(b.hazSeen = (b.hazSeen | 0) + 1); }
+    return;
+  }
+  if (V3OFF() || !DIM || !b || b.dead || b.hp <= 0 || b.state === 'dying' || !p) { HZQ.length = 0; return; }
+  const dk = (DIFF().foeDmg || 1), t = (b.hazT = (b.hazT | 0) + 1), net = netHost() && COOP.peers.size > 0;
+  for (let i = HZQ.length - 1; i >= 0; i--) { const z = HZQ[i]; if (--z.d > 0) continue; HZQ.splice(i, 1); if (z.k === 'shard') spawnProj({ type: 'shard', x: z.x, y: z.top - 10, vx: 0, vy: 4.2, g: .06, r: 3, dmg: round(12 * dk), life: 200 }); else if (z.k === 'gust') hazGust(); }
+  const aim = b.type === 'matriarch' ? t % 360 === 0 : b.type === 'winterstag' ? t % 600 === 0 : b.type === 'stormwright' ? t % 170 === 0 : false;
+  const f = aim ? hazTarget(b) : null; if (aim && !f) return;
+  const px = f ? f.x + 3 : 0, gy = f ? groundAt(floor(px / T)) * T : 0;
+  if (b.type === 'matriarch' && f) {
+    // (the shards fall from as high above their target as the top of the host's own view is above the host)
+    const top = f === p ? G.cam.y : f.y + (G.cam.y - p.y);
+    for (let k = -1; k <= 1; k++) { const x = px + k * 26 + frand(-6, 6), y = groundAt(floor(x / T)) * T; G.trails.push({ kind: 'warn', x, y, life: 50, max: 50 }); HZQ.push({ k: 'shard', x, top, d: 50 }); if (net) sendAll({ t: 'hz', k: 'shard', x: round(x), y: round(y), d: 50 }); }
+  } else if (b.type === 'winterstag' && f) {
+    G.trails.push({ kind: 'warn', x: px, y: gy, life: 55, max: 55 });
+    if (f === p) { HZQ.push({ k: 'gust', d: 55 }); sfx('shrine', 0); } else { const P = hazPeer(f); if (P) sendTo(P, { t: 'hz', k: 'gust', x: round(px), y: round(gy), d: 55 }); }
+  } else if (b.type === 'stormwright' && f) {
+    const ptx = floor(px / T), pty = floor((f.y + 10) / T); let rod = null; for (const o of tileObjs.values()) if (o.id === LROD && abs(o.x - ptx) <= 6 && abs(o.y - pty) <= 14) { rod = o; break; }
     if (rod) strikeAt(rod.x * T + 4, (rod.y + 1) * T, false, { rod: 1, warn: 50 }); else strikeAt(px, gy, true, { warn: 50, dmg: round(26 * dk) });
   } else if (b.type === 'hollowking') {
     const third = b.hp <= b.maxhp / 3 ? 2 : b.hp <= b.maxhp * 2 / 3 ? 1 : 0;
-    if (third > (b.hazOut | 0)) { b.hazOut = third; const P0 = arenaPillar(third === 1 ? -1 : 1), i = P0.y * WW + P0.x; if (tiles[i] === TORCH) { tileObjs.delete(i); tiles[i] = AIR; G.dirty = true; } burst(P0.x * T + 4, P0.y * T + 4, 16, ['#3a3450', '#8a84a0', '#1a1626'], 1.6, 40); sfx('crack', 0); }
+    while ((b.hazOut | 0) < third) hollowOut(b.hazOut = (b.hazOut | 0) + 1);
   }
 }
 function hazGust() {
