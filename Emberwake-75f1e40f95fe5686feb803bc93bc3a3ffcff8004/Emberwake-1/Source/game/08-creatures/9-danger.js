@@ -278,7 +278,7 @@ function sealClamp(f) { const S = G.seal; if (!S || f !== G.p || f.dead) return;
 //   (9 to 16 a guardian, each time scaled to the health it fought), hp = round50(hp * targetMid / measured) on DESIGN_danger 7.2's
 //   bands; dmgK moved in steps of .05 where standing and swinging cost under 3 lives (the Matriarch, the Shepherd, the Horologist).
 const BT = {
-  boss: { hp0: 1950, hp: 1500, dmgK: 1.1, idle: 0 }, vesper: { hp0: 1000, hp: 1100, dmgK: 1, idle: 0 }, keeper: { hp0: 3600, hp: 7050, dmgK: 1.15, idle: 0 },
+  boss: { hp0: 1950, hp: 1500, dmgK: 1.1, idle: 0 }, vesper: { hp0: 1000, hp: 1050, dmgK: 1, idle: 0 }, keeper: { hp0: 3600, hp: 7050, dmgK: 1.15, idle: 0 },
   slagtyrant: { hp0: 9000, hp: 9500, dmgK: 1.2, idle: .6 }, rootmother: { hp0: 8000, hp: 11600, dmgK: 1.25, idle: .6 }, matriarch: { hp0: 9500, hp: 7150, dmgK: 1.35, idle: .4 },
   shepherd: { hp0: 6000, hp: 14750, dmgK: 1.3, idle: .4 }, winterstag: { hp0: 10000, hp: 17300, dmgK: 1.3, idle: .3 }, horologist: { hp0: 6500, hp: 5850, dmgK: 1.6, idle: .3 },
   stormwright: { hp0: 5000, hp: 4800, dmgK: 1.2, idle: 0 }, hollowking: { hp0: 17500, hp: 25800, dmgK: 1.35, idle: .3 }
