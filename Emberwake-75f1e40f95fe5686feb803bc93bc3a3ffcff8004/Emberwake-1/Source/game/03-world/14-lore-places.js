@@ -416,6 +416,17 @@ function doorAct(o, q) {
   if (way) G.way = { x: gx, n: '', k: 'door', t: G.time };
   sfx('chime');
 }
+// a hollowborn's name shows only once nothing solid stands between it and you: sealed in a barrow, or in the rock, it has none yet.
+// (looked at every 8 ticks along a coarse line from head to head; once seen, or once hurt, it keeps its name)
+function tagSeen(f) {
+  if (!f.hollow || f.tagSeen || !G.p || V3OFF()) return true;
+  if (f.hp < f.maxhp) return (f.tagSeen = true);
+  if (f.tagT !== undefined && G.time >= f.tagT && G.time - f.tagT < 8) return false;
+  f.tagT = G.time;
+  const ax = floor((G.p.x + 3) / T), ay = floor((G.p.y + 4) / T), bx = floor((f.x + 3) / T), by = floor((f.y + 4) / T), n = max(abs(bx - ax), abs(by - ay));
+  let hit = 0; for (let i = 1; i < n && hit < 2; i++) { const t = tileAt(round(ax + (bx - ax) * i / n), round(ay + (by - ay) * i / n)); if (TP[t].solid && !TP[t].dyn) hit++; }
+  return hit < 2 ? (f.tagSeen = true) : false;
+}
 // the hole that breathes: are you in its shaft or its chamber
 function lorePitAt(tx, ty) {
   if (!loreOn()) return false;
