@@ -21,6 +21,9 @@
 #      bolt) does nothing to a player in a dodge's window; one blow of Vesper's takes at most 30% of your health, none lands
 #      again until you have had 12 frames on your feet, and one you dodge breaks her chain; the Furnace Breath's flames stop at
 #      stone too
+#  11. what the dark costs a frame: far out by day the vignette and its narrowing are one full-screen pass; on the Lamp Road
+#      at night (+1500) at most two (the vignette and the dark mask) and the mist no bands; far out at night one; walking out
+#      from +1300 to +2700 at night the sky's colours (the keys of the backdrop's tinted layers) move only in sixteenths
 import asyncio, os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from harness import H
@@ -176,6 +179,24 @@ async def main():
         p.iDodge = 0; p.state = 'normal'; endDuel(false); G.says.length = 0; p.hp = p.maxhp; return out; })()""")
     check('10 one blow of Vesper takes at most 30% of you (a small one is as it was; others are not capped)', r['vesper'] <= 30 and r['small'] < 20 and r['other'] > 30, r)
     check('10 after a blow of Vesper\'s you are on your feet a while before the next can land; a blow of hers you dodge breaks her chain', r['after'][0] >= r['after'][1] + 12 and r['dodged'] is False and r['chain'][0] == 0 and r['chain'][1] >= 30, r)
+    # 11. the cost of the dark
+    r = await h.ev("""(() => { const rec = () => { const q = { n: 0, big: 0, img: 0, globalAlpha: 1, fillStyle: '', globalCompositeOperation: 'source-over', imageSmoothingEnabled: true,
+          drawImage(im, x, y, w, hh) { q.n++; q.img++; if ((w === undefined ? im.width : w) * (hh === undefined ? im.height : hh) >= VS.W * VS.H * .5) q.big++; }, fillRect(x, y, w, hh) { q.n++; if (w * hh >= VS.W * VS.H * .5) q.big++; } }; return q; };
+        const at = (d, clock) => { goto0(SPAWN_X + d); G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === G.p); inv.fill(null); for (let i = 0; i < 400; i++) { G.clock = clock; G.spawnT = 1e9; G.p.inv = 99; tick(); }
+          render(1); const v = rec(), g = rec(); drawVig(v, VS.W, VS.H); gradePass(g, VS.W, VS.H, G.cam.x, G.cam.y); return { fv: +G.fv.toFixed(2), vig: v.big, mistBands: g.img, grade: g.big }; };
+        const out = { day6k: at(6000, .3), lamps: at(1500, .82), night6k: at(6000, .82), home: at(6, .82) };
+        // walking out at night: how often the backdrop's layers are tinted again
+        const B0 = bgLayer; let built = 0; const seen = new Set(); window.bgLayer = function (k, col, hiA) { const t = BGT[k], key0 = t && t.key; const c = B0.apply(this, arguments); if (BGT[k].key !== key0) built++; seen.add(k); return c; };
+        try { goto0(SPAWN_X + 1300); G.clock = .82; for (let i = 0; i < 30; i++) tick(); render(1); built = 0; let f0 = G.fv, steps = 0;
+          const tones = new Set(); for (let d = 1300; d <= 2700; d += 4) { goto0(SPAWN_X + d); G.clock = .82; updateSun(); tickDanger(); render(1); if (round(G.fv * 16) !== round(f0 * 16)) { steps++; f0 = G.fv; }
+            const top = [40, 30, 90], bot = [70, 60, 120]; skyTone(top, bot, 0); tones.add(top.concat(bot).map(v => v.toFixed(3)).join()); }
+          out.walk = { built, steps, layers: seen.size, tones: tones.size }; }
+        finally { window.bgLayer = B0; }
+        return out; })()""")
+    check('11 the dark costs few full-screen passes: one far out by day, at most two on the Lamp Road at night and no mist bands, one far out at night, one at home',
+          r['day6k']['vig'] == 1 and r['lamps']['vig'] <= 2 and r['lamps']['mistBands'] == 0 and r['night6k']['vig'] <= 1 and r['home']['vig'] == 1, r)
+    w = r['walk']
+    check('11 walking out at night the sky\'s colours (the backdrop\'s tint keys) move in sixteenths, so its layers are tinted again only when the far-ness crosses one', w['tones'] <= 17 and w['built'] <= (w['steps'] + 1) * w['layers'], w)
     r = await h.ev("window.__oops")
     check('9 nothing went wrong in a tick', not r, r[:3])
     errs = [e for e in h.errs if 'favicon' not in e]

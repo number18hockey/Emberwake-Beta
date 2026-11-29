@@ -66,7 +66,7 @@ function gradePass(c, W, H, cx, cy) {
   if (!FX()) return; const A = ATM, S = VS.s;
   if (A.a > .004) { c.globalCompositeOperation = 'soft-light'; c.fillStyle = `rgba(${A.r | 0},${A.g | 0},${A.b | 0},${min(.6, A.a * 2.3).toFixed(3)})`; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; }
   const dark = A.mist > .02 ? 1 - .7 * (G.state === 'play' ? G.fv || 0 : 0) * (1 - G.dn) : 1;   // (far out at night the mist is a dark one: only
-  if (A.mist > .02 && dark < .6) { c.globalAlpha = A.mist * .25 * (1 - dark); c.fillStyle = 'rgb(8,6,18)'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }   //  a dark haze, one fill)
+  if (A.mist > .02 && dark < .95) { const ha = A.mist * .25 * (1 - dark); if (ha >= .015) { c.globalAlpha = ha; c.fillStyle = 'rgb(8,6,18)'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; } }   //  a dark haze, one fill, none where it would not show; the bands of mist are the dawn's)
   else if (A.mist > .02 && VEILS.length) {
     // bands of mist drifting over the ground line, thickest in the hollows
     const tx = clamp(floor((cx + VS.vw / 2) / T), 0, WW - 1), gy = ((heights[tx] || BASE_Y) * T - cy) * S; c.imageSmoothingEnabled = true;
@@ -97,7 +97,8 @@ function skyTone(top, bot, dn) {
   if (wt('twomoons')) mixIn(top, [10, 26, 54], .5 * (1 - dn));
   if (seasonOn()) { const k = SEASON().k; if (k === 'ashrest') { mixIn(top, [150, 172, 204], .28 * dn); mixIn(bot, [226, 232, 244], .3 * dn); } else if (k === 'emberfall') mixIn(bot, [255, 196, 140], .3 * dn); else if (k === 'kindling') mixIn(top, [96, 170, 200], .2 * dn); }
   const r = wxA('rain') + wxA('hail') * .8, s = wxA('snow'); if (r > 0) { mixIn(top, [58, 66, 88], .62 * r); mixIn(bot, [112, 120, 142], .6 * r); } if (s > 0) { mixIn(top, [140, 150, 172], .45 * s); mixIn(bot, [214, 220, 232], .45 * s); }
-  const fk = G.state === 'play' ? G.fv || 0 : 0; if (fk > 0) { const k = .6 * fk * (1 - dn); mixIn(top, [3, 2, 10], k); mixIn(bot, [8, 5, 18], k); }   // far out the night sky goes black
+  const fk = G.state === 'play' ? round((G.fv || 0) * 16) / 16 : 0; if (fk > 0) { const k = .6 * fk * (1 - dn);   // (in sixteenths: the backdrop's tinted layers, keyed on these colours, are not built again at every step out)
+    mixIn(top, [3, 2, 10], k); mixIn(bot, [8, 5, 18], k); }   // far out the night sky goes black
 }
 function skyStars(c, W, H, S, dn, cx) {
   skyBuild(); const a = (.7 - dn) / .7 * (1 - .6 * (G.state === 'play' ? G.fv || 0 : 0)), px = max(1, S - 1), off = cx * .006 * S;   // (fewer stars far out)

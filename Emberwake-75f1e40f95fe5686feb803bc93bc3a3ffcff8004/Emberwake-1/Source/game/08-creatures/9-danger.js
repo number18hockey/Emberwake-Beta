@@ -350,17 +350,24 @@ function drawVig(c, W, H) {
   const nk = clamp(DIM ? ((G.dz || 0) - .5) / 3 : ((G.dz || 0) - 1) / 2.25, 0, 1) * (1 - G.dn), a = .55 * k * (.5 + .5 * (1 - G.dn)) * clamp(1 - nk * 2, 0, 1);
   // (each of these is a full-screen pass: one that would hardly show is not drawn, so at most two are, and far out at night the
   //  dark mask is the only one: it darkens the edges more than vig did)
-  const va = nk < .1 ? 1 : clamp(1 - nk * 2, 0, 1); if (va >= .1) { c.globalAlpha = va; c.drawImage(vig, 0, 0, W, H); c.globalAlpha = 1; }
-  if (a >= .1 && nk < .1) {   // the design's narrowing vignette (by day, and at dusk); at night far out the dark mask takes its place (one blit, not two)
-    const ix = round(W * .1 * k), iy = round(H * .1 * k); c.globalAlpha = a; c.drawImage(vig, ix, iy, W - 2 * ix, H - 2 * iy); c.fillStyle = 'rgb(10,6,24)';
-    c.fillRect(0, 0, W, iy); c.fillRect(0, H - iy, W, iy); c.fillRect(0, iy, ix, H - 2 * iy); c.fillRect(W - ix, iy, ix, H - 2 * iy);
-  }
+  const va = nk < .1 ? 1 : clamp(1 - nk * 2, 0, 1); if (va >= .1 && !(a >= .1 && nk < .1)) { c.globalAlpha = va; c.drawImage(vig, 0, 0, W, H); c.globalAlpha = 1; }
+  if (a >= .1 && nk < .1) { c.drawImage(vigNarrow(W, H, k, a), 0, 0); c.globalAlpha = 1; return; }   // the design's narrowing vignette (by day, and at dusk), with the vig under it: one blit
   if (nk >= .1) { const it = heldItem(), R = H * (it && (it.id === 'torch' || it.glow) ? .36 : .17), S = VS.s, px = (p.x + 3 - G.rcx) * S, py = (p.y + 10 - G.rcy) * S, M = darkMask();
     c.globalAlpha = nk; c.drawImage(M, round(px - R * 5), round(py - R * 5), round(R * 10), round(R * 10));
     c.fillStyle = 'rgb(6,4,14)'; const x0 = px - R * 5, y0 = py - R * 5, x1 = px + R * 5, y1 = py + R * 5;   // (beyond the mask, all dark)
     if (x0 > 0) c.fillRect(0, 0, ceil(x0), H); if (x1 < W) c.fillRect(floor(x1), 0, W - floor(x1), H); if (y0 > 0) c.fillRect(0, 0, W, ceil(y0)); if (y1 < H) c.fillRect(0, floor(y1), W, H - floor(y1));
     darkGlints(c, nk); }
   c.globalAlpha = 1;
+}
+// the vig and the narrowing over it, composed into one screen-sized layer, built again only when the screen's size or their
+// (quantised) strength changes: far out by day this is one full-screen pass, not two and four bars
+let VIGC = null, VIGK = '';
+function vigNarrow(W, H, k, a) {
+  const kq = round(k * 32) / 32, aq = round(a * 32) / 32, key = W + 'x' + H + ':' + kq + ':' + aq; if (key === VIGK) return VIGC[0];
+  if (!VIGC || VIGC[0].width !== W || VIGC[0].height !== H) VIGC = mk(W, H); const x = VIGC[1], ix = round(W * .1 * kq), iy = round(H * .1 * kq); VIGK = key;
+  x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = true; x.globalAlpha = 1; x.drawImage(vig, 0, 0, W, H); x.globalAlpha = aq; x.drawImage(vig, ix, iy, W - 2 * ix, H - 2 * iy);
+  x.fillStyle = 'rgb(10,6,24)'; x.fillRect(0, 0, W, iy); x.fillRect(0, H - iy, W, iy); x.fillRect(0, iy, ix, H - 2 * iy); x.fillRect(W - ix, iy, ix, H - 2 * iy); x.globalAlpha = 1;
+  return VIGC[0];
 }
 // far out, what stands in the dark (outside your light, a lamp's or a fire's) shows no name and no bar: the dark hides what it hides
 const DLIT = [0, 0, 0];
