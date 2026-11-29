@@ -23,7 +23,8 @@
 #      stone too
 #  11. what the dark costs a frame: far out by day the vignette and its narrowing are one full-screen pass; on the Lamp Road
 #      at night (+1500) at most two (the vignette and the dark mask) and the mist no bands; far out at night one; walking out
-#      from +1300 to +2700 at night the sky's colours (the keys of the backdrop's tinted layers) move only in sixteenths
+#      from +1300 to +2700 at night the sky's colours (the keys of the backdrop's tinted layers) move only in sixteenths; at dawn
+#      the mist still lies in bands out past the Edge (the far night's dark haze does not take their place)
 import asyncio, os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from harness import H
@@ -170,7 +171,13 @@ async def main():
         const out = { tired, low, jump }; for (const k of ['slam', 'sweep', 'wave', 'rock', 'bolt']) out[k] = dodged(k);
         // and the same slam onto a player who stands there
         out.slamStood = (() => { const f = b.fists[0]; let lost = 0; for (let i = 0; i < 24; i++) { p.y = p.py = gy - p.h; p.vx = p.vy = 0; p.iDodge = 0; if (i === 0) { p.inv = 0; f.state = 'slam'; f.t = 0; f.vy = 4; f.x = p.x + 3 - f.w / 2; f.y = gy - 50; } const hp = p.hp; tick(); lost += hp - p.hp; p.hp = p.maxhp; } return lost; })();
-        despawnBoss(); G.projs.length = 0; return out; })()""")
+        despawnBoss(); G.projs.length = 0;
+        // in Free Forge the dark tunes no Warden: its body hurts as it always did, tired or not
+        WORLD.mode = 1; try { spawnBoss(); const b2 = G.boss; b2.invuln = false; b2.cd = 1e9; b2.rockT = 1e9; for (const f of b2.fists) { f.state = 'rest'; f.t = 0; }
+          let hits = 0; for (let i = 0; i < 30; i++) { b2.state = 'tired'; b2.t = 1; b2.y = b2.py = b2.gy - b2.h - 5; b2.x = b2.px = p.x + 3 - b2.w / 2; p.y = p.py = b2.gy - p.h; p.vx = p.vy = 0; p.inv = 0; p.iDodge = 0; p.hurtT = 0; const hp = p.hp; tick(); if (p.hp < hp) hits++; p.hp = p.maxhp; }
+          out.ffTired = [hits, !!b2.bt]; despawnBoss(); } finally { WORLD.mode = 0; }
+        G.projs.length = 0; return out; })()""")
+    check('10 in Free Forge the Warden is untuned and its body hurts as before, tired or not', r['ffTired'][0] > 0 and not r['ffTired'][1], r['ffTired'])
     check('10 the Warden: no body blow while it lies open or low, one where you jump into it; a dodge takes every blow', r['tired'] == 0 and r['low'] == 0 and r['jump'] > 0 and all(r[k] == 0 for k in ('slam', 'sweep', 'wave', 'rock', 'bolt')) and r['slamStood'] > 0, r)
     r = await h.ev("""(() => { goto0(SHRINE2_X - 6); startDuel(); const v = G.duel, p = G.p; p.maxhp = 100; const one = (by, d) => { p.hp = p.maxhp; p.inv = 0; p.iDodge = 0; p.hurtT = 0; p.taken = 0; p.atk = null; p.state = 'normal'; hurtFighter(p, d, v.x, { by, pvp: !!by }); return p.maxhp - p.hp; };
         const out = { vesper: one(v, 90), small: one(v, 8), other: one(null, 90) };
@@ -185,6 +192,8 @@ async def main():
         const at = (d, clock) => { goto0(SPAWN_X + d); G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === G.p); inv.fill(null); for (let i = 0; i < 400; i++) { G.clock = clock; G.spawnT = 1e9; G.p.inv = 99; tick(); }
           render(1); const v = rec(), g = rec(); drawVig(v, VS.W, VS.H); gradePass(g, VS.W, VS.H, G.cam.x, G.cam.y); return { fv: +G.fv.toFixed(2), vig: v.big, mistBands: g.img, grade: g.big }; };
         const out = { day6k: at(6000, .3), lamps: at(1500, .82), night6k: at(6000, .82), home: at(6, .82) };
+        // the morning's mist keeps its bands out past the Edge (the far night's haze does not take their place)
+        const wt0 = WT.mist, on0 = WT_ON; WT.mist = 1; WT_ON = true; try { out.dawn = [at(2300, .02), at(1360, .98), at(6000, .0)]; } finally { WT.mist = wt0; WT_ON = on0; }
         // walking out at night: how often the backdrop's layers are tinted again
         const B0 = bgLayer; let built = 0; const seen = new Set(); window.bgLayer = function (k, col, hiA) { const t = BGT[k], key0 = t && t.key; const c = B0.apply(this, arguments); if (BGT[k].key !== key0) built++; seen.add(k); return c; };
         try { goto0(SPAWN_X + 1300); G.clock = .82; for (let i = 0; i < 30; i++) tick(); render(1); built = 0; let f0 = G.fv, steps = 0;
@@ -195,6 +204,7 @@ async def main():
         return out; })()""")
     check('11 the dark costs few full-screen passes: one far out by day, at most two on the Lamp Road at night and no mist bands, one far out at night, one at home',
           r['day6k']['vig'] == 1 and r['lamps']['vig'] <= 2 and r['lamps']['mistBands'] == 0 and r['night6k']['vig'] <= 1 and r['home']['vig'] == 1, r)
+    check('11 at dawn the mist lies in bands past the Edge too (+2300, +1360 and +6000 in a misty world), not only a dark haze', all(d['mistBands'] > 0 for d in r['dawn']), r['dawn'])
     w = r['walk']
     check('11 walking out at night the sky\'s colours (the backdrop\'s tint keys) move in sixteenths, so its layers are tinted again only when the far-ness crosses one', w['tones'] <= 17 and w['built'] <= (w['steps'] + 1) * w['layers'], w)
     r = await h.ev("window.__oops")

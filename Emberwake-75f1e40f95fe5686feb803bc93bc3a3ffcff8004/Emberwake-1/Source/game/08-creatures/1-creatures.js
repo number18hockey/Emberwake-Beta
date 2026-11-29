@@ -305,7 +305,9 @@ function tickBoss(b) {
   }
   for (const f of b.fists) tickFist(b, f);
   // its body hurts only where you have to jump to reach it: never while it lies open (tired, come down) or sinks and rises past you
-  if (!p.dead && !WARDEN_SOFT.has(b.state) && b.y + b.h < gy - 24 && overlap(b, p, -3)) hurtPlayer(b.dmg, bcx);
+  // (a Warden the dark does not tune, as in Free Forge, keeps the old rule: its body hurts but in its intro)
+  const soft = b.bt ? WARDEN_SOFT.has(b.state) || b.y + b.h >= gy - 24 : b.state === 'intro';
+  if (!p.dead && !soft && overlap(b, p, -3)) hurtPlayer(b.dmg, bcx);
 }
 const WARDEN_SOFT = new Set(['intro', 'descendTele', 'descend', 'tired', 'dying']);
 // two of the shrine's husks climb in at the edges of the crater
