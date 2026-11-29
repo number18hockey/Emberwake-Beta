@@ -155,8 +155,10 @@ async def run():
     paces = 0; stuck = []; inside = []; ims = [im1, im2]; labels = ['the Mosswood', 'the Willowmere']
     for seed in SEEDS[:4]:
         # (the walk is about the lands, so it walks them as land 6: land 7 lays the same lands, and adds ruins far out that a walking bot
-        #  can wedge itself in, which is the old places' business, not the lands')
-        await world(h, seed); w = W[seed]; await h.ev("WORLD.land = 6; SEED = WORLD.seed; initEndless(); streamTo(SPAWN_X * T, true); G.p.maxhp = 99999; G.p.hp = 99999; G.enemies.length = 0; spawnTick = () => {}; 1"); line = []
+        #  can wedge itself in, which is the old places' business, not the lands'. Land 7 moves the gates, and each gate pushes the
+        #  climate round it, so the lands lie a little differently there: the walk forgets land 7's gates and walks land 6's own stretches)
+        await world(h, seed); await h.ev("WORLD.land = 6; WORLD.gates = null; SEED = WORLD.seed; initEndless(); streamTo(SPAWN_X * T, true); G.p.maxhp = 99999; G.p.hp = 99999; G.enemies.length = 0; spawnTick = () => {}; 1"); line = []
+        w = await h.ev(WHERE)
         for b in ('mosswood', 'willowmere'):
             x0, n = w['run'][b]; n = min(n, 600)   # (a world made today can have a land thousands of paces wide: 600 of it is plenty)
             for key, d, a in (('KeyD', 1, x0 + 3), ('KeyA', -1, x0 + n - 3)):

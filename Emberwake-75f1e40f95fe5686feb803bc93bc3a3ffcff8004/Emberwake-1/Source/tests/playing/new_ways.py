@@ -140,6 +140,12 @@ async def main():
     ok.append(('a beast long about goes once it is out of sight; one in sight stays, and a foe stays longer', an['roam'] == [False, True, True]))
 
     # ---- the ash adder: a venomous bite poisons for a long while and turns the stomach ----
+    # (on a stretch with no sky island's updraft vent: in land 7 the moor spot above can stand right under one, and the vent
+    #  lifts you off the ground before the adder can reach you)
+    await h.ev("""(() => { const p = G.p; let tx = floor((p.x + 3) / T); const clear = x => !VENTS.some(v => v.cx / T > x - 16 && v.cx / T < x + 46);
+      for (let k = 0; k < 600 && !clear(tx); k++) tx++; streamTo(tx * T, true); let y = max(3, (heights[tx] | 0) - 8); while (y < WH - 3 && !solidAt(tx, y)) y++;
+      p.x = p.px = tx * T + 1; p.y = p.py = (y - 3) * T; p.vx = p.vy = 0; snapCam(); })()""")
+    await h.step(30, "G.enemies.length = 0;")
     await h.ev(FLAT); await h.step(10, "G.enemies.length = 0;")
     await h.ev("""(() => { G.enemies.length = 0; const p = G.p; p.hp = p.maxhp; p.sick = 0; p.inv = 0; p.hurtT = 0; if (p.st) p.st.poison = 0; const e = spawnMob('adder', floor((p.x + 3) / T) + 4, floor((p.y + p.h) / T)); e.y = p.y + p.h - e.h; e.x = p.x + 30; })()""")
     for i in range(40):

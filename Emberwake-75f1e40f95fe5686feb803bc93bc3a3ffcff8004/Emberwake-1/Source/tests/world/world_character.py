@@ -101,9 +101,11 @@ async def run():
     ok.append(('each mood has its own name', len(set(b for a, b, c in names)) >= len(names) - 1 and all(b for a, b, c in names)))
     ims = []; labels = []
     stat = {}
+    # (only the columns of the mood itself are counted: the spot is that mood 50 paces either way, and in land 7 the lands lie where the
+    #  moved gates push them, so the 60 looked at can reach a few columns into the next land, as a flower of the Mosswood beside the Burnt Moor)
     for k in kinds:
         x = m['at'][k]; await h.goto(x); await h.ev("G.clock = .3; updateSun(); G.wx = null; G.enemies.length = 0; 1"); await h.step(25)
-        stat[k] = await h.ev("(() => { const x0 = %d; let trees = 0, fl = 0, ash = 0, cry = 0, bones = 0, gl = 0, reed = 0, salt = 0; for (let x = x0 - 60; x < x0 + 60; x++) { if (treeTops.has(x)) trees++; const y = heights[x], t = tiles[(y - 1) * WW + x], g = tiles[y * WW + x]; if (t === FLOWER) fl++; if (t === CRYSTAL) cry++; if (t === BONES) bones++; if (t === GLOWCAP) gl++; if (t === REED) reed++; if (g === ASH) ash++; if (g === SALT) salt++; } return { trees, fl, ash, cry, bones, gl, reed, salt, banner: G.biomeN }; })()" % x)
+        stat[k] = await h.ev("(() => { const x0 = %d; let trees = 0, fl = 0, ash = 0, cry = 0, bones = 0, gl = 0, reed = 0, salt = 0; for (let x = x0 - 60; x < x0 + 60; x++) { if (biomeE(x) !== biomeE(x0) || moodAt(x) !== moodAt(x0)) continue; if (treeTops.has(x)) trees++; const y = heights[x], t = tiles[(y - 1) * WW + x], g = tiles[y * WW + x]; if (t === FLOWER) fl++; if (t === CRYSTAL) cry++; if (t === BONES) bones++; if (t === GLOWCAP) gl++; if (t === REED) reed++; if (g === ASH) ash++; if (g === SALT) salt++; } return { trees, fl, ash, cry, bones, gl, reed, salt, banner: G.biomeN }; })()" % x)
         if k[-1] != '0' and len(ims) < 6: ims.append(await h.shot()); labels.append('%s  %s' % (k, stat[k]['banner']))
     for k in kinds: print('    %-8s %s' % (k, {a: b for a, b in stat[k].items() if b}))
     ok.append(('walking into a mood shows its name', all(stat[k]['banner'] for k in kinds)))
