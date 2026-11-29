@@ -360,14 +360,15 @@ function bossAdd(b, type, x, y, o) { const e = mkEnemy(type, x, y); e.minion = b
 // ---------------- the player's own light, far out ----------------
 function dangerLightK() { return V3OFF() ? 1 : 1 - .35 * (G.fv || 0); }
 // a torch held: its flame at the hand, and far out, where your own light shrinks, it reaches farther over the ground round you
-// (the light map spreads each point a few tiles: points to either side, and one over your head, carry the flame's light out,
+// (the light map spreads each point a few tiles: points to either side, one over your head and a row in the topsoil carry the flame's light out,
 //  more the farther out you are); the dark mask's clear middle widens with it (drawVig)
-const TORCH_FAR = { a: 1, b: 0, near: 18, far: 6, up: 1, R: .4, pts: [-18, -15, -12, -9, -6, -3, 3, 6, 9, 12, 15, 18] };
+const TORCH_FAR = { a: .5, b: .5, lim: 18, up: 1, R: .4, pts: [-18, -15, -12, -9, -6, -3, 3, 6, 9, 12, 15, 18], gs: .85, soil: [-12, -8, -4, 0, 4, 8, 12] };
 function torchLight(f) {
   addLight(f.x + 3, f.y + 6, 1, .8, .46); const k = V3OFF() ? 0 : G.fv || 0; if (k < .05) return;
-  const y = f.y + 14, a = TORCH_FAR.a + TORCH_FAR.b * k, lim = TORCH_FAR.near + TORCH_FAR.far * k;
+  const y = f.y + 14, a = TORCH_FAR.a + TORCH_FAR.b * k, lim = TORCH_FAR.lim;
   for (const d of TORCH_FAR.pts) { const q = a * (1 - abs(d) / 24); if (abs(d) <= lim) addLight(f.x + 3 + d * T, y, q, q * .8, q * .46); }
   const q = a * TORCH_FAR.up; addLight(f.x + 3, f.y - 4 * T, q, q * .8, q * .46);
+  for (const d of TORCH_FAR.soil) { const q = a * TORCH_FAR.gs * (1 - abs(d) / 24); addLight(f.x + 3 + d * T, f.y + 20 + T, q, q * .8, q * .46); }   // (and the topsoil it stands on)
 }
 
 // the night darkens with distance (after the season has had its say)
