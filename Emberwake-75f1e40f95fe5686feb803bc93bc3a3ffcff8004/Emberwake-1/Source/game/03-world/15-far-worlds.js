@@ -101,6 +101,8 @@ function buildRootfall(x) {
   for (let k = 0; k < 14; k++) { const tx = x - 20 + floor(hh(k, 8333, SEED + x) * 40), n = 2 + floor(hh(k, 8334, SEED + x) * 5); let y = gy + 23; while (y < gy + 40 && tileAt(tx, y) !== AIR) y++; if (TP[tileAt(tx, y - 1)].solid) paleStrand(tx, y, n); }
   // (its floor is made whole, whatever cave lies under it)
   const fy = gy + 40; for (let dx = -12; dx <= 12; dx++) for (let y = fy; y < fy + 3; y++) if (!solidAt(x + dx, y)) setT(x + dx, y, y === fy ? ROOTWOOD : SHADESTONE);
+  // (and the chain goes on down through the cave until it lies on that floor, so the way down is a way back up)
+  for (let y = gy; y < fy; y++) if (!solidAt(x - 4, y)) setT(x - 4, y, RUSTCHAIN);
   bp(x - 2, fy - 3, ['.RRR.', 'R...R', 'R.D.R', 'RRRRR'], { R: [ROOTWOOD, W_ROOT], '.': [AIR, W_ROOT], D: [ROOTDOOR, W_ROOT] });
   reserve(x - 6, x + 6, 2); mark('rootfall', 'THE ROOTFALL', 'roots, down here', x, gy + 26, 14);
 }
@@ -159,8 +161,11 @@ const FAR_B = {
   5(x) {
     const gy = heights[x];
     for (let dx = -20; dx <= 20; dx++) { for (let y = gy - 24; y < gy; y++) setT(x + dx, y, AIR, 0); setT(x + dx, gy, BRASSPLATE); }
-    const cy = gy - 11; for (let u = 0; u < 3 * TAU; u += .03) { const r = 1.5 + u / (3 * TAU) * 9.5; setT(x + round(cos(u) * r * 1.6), cy + round(sin(u) * r), BRASSPLATE, W_BRASS); }
+    // (it stands three rows off the ground, so you walk under it; its coils are broken through below the heart, and the
+    // world's own chain hangs in the break, so the heart is climbed to, not dug to)
+    const cy = gy - 13; for (let u = 0; u < 3 * TAU; u += .03) { const r = 1.5 + u / (3 * TAU) * 9.5, tx = x + round(cos(u) * r * 1.6), ty = cy + round(sin(u) * r); if (ty > cy && abs(tx - x) <= 1) continue; setT(tx, ty, BRASSPLATE, W_BRASS); }
     setT(x, cy, AIR, W_BRASS); setT(x + 1, cy, AIR, W_BRASS); chestAt(x, cy, 'hourruin_far'); if (!solidAt(x, cy + 1)) setT(x, cy + 1, BRASSPLATE, W_BRASS);
+    for (let y = cy; y < gy; y++) setT(x + 1, y, RUSTCHAIN, y > cy + 11 ? 0 : W_BRASS);
     lair('unwound', x, gy, [['pendulumknight', x - 18, gy], ['pendulumknight', x + 18, gy]], { done: 'THE UNWOUND SPRING', sub: 'no ticking' });
     reserve(x - 21, x + 21, 2); mark('far5', 'THE UNWOUND SPRING', 'no ticking', x, gy - 24, 22);
   },

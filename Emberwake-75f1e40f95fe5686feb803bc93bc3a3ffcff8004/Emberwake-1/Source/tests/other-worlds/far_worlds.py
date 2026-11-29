@@ -180,6 +180,22 @@ async def main():
     check('a box, a fallen tower and a sunk hall are one ruin each, one chest each', [q['chests'] for q in r] == [1, 1, 1] and r[1]['boards'] == 0 and r[2]['boards'] > 0, r)
     check('the fallen tower near the rift has its own torch', r[1]['towerTorch'], r[1])
 
+    # the Rootfall's chain reaches its floor, so you climb back up; the Unwound Spring's heart is climbed to, not dug to
+    r = await h.ev("""(() => { for (let k = 1; k <= 7; k++) G.flags['dim' + k] = true; G.flags.gateOpen = true; WORLD.dimv = '01111111'; G.flags.dbl = false;
+      const climb = (cx, feetRow, n) => { const p = G.p; p.x = p.px = cx * T + 1; p.y = p.py = feetRow * T - p.h; p.vx = p.vy = 0; G.enemies = []; G.spawnT = 1e9;
+        for (let t = 0; t < 20; t++) { for (const k in keys) keys[k] = false; tick(); }
+        let best = 1e9; for (let t = 0; t < n; t++) { for (const k in keys) keys[k] = false; keys.KeyW = true; if (t % 30 === 0) pressed.KeyW = true; p.hp = p.maxhp || 100; G.enemies = []; tick(); best = min(best, (p.y + p.h) / T); }
+        for (const k in keys) keys[k] = false; return best; };
+      if (DIM) enterDim(0, true); delete DSTASH[1]; enterDim(1, true); G.cine = null; G.state = 'play'; let x = ROOTFALL_X; streamTo(x * T, true); let gy = heights[x];
+      let fl = -1; for (let y = gy + 30; y < gy + 45; y++) if (solidAt(x - 4, y)) { fl = y; break; }
+      const rootfall = [fl - gy, tileAt(x - 4, fl - 1) === RUSTCHAIN, round(climb(x - 4, fl, 900) - gy)];
+      enterDim(0, true); delete DSTASH[5]; enterDim(5, true); G.cine = null; G.state = 'play'; x = DANCH.far; streamTo(x * T, true);
+      let cy = -1; for (const [i, k] of LOOT) if (abs(i % WW - x) < 3 && k === 'hourruin_far') cy = floor(i / WW);
+      const fy = floorAt(x + 1, cy + 1, cy + 20); climb(x + 1, fy, 600); const o = nearestInteract();
+      G.state = 'play'; return { rootfall, spring: [cy - fy, o && o.label] }; })()""")
+    check('the Rootfall\'s chain lies on the root cave\'s floor, and climbs back to the top', r['rootfall'][1] and r['rootfall'][2] <= 0, r['rootfall'])
+    check('the Unwound Spring\'s chest is reached by climbing from the ground', r['spring'][0] < -8 and r['spring'][1] == 'use the chest', r['spring'])
+
     # (kept last: it leaves for the title) a far world's drone fades out when you quit to the title, and stays out in an arena
     r = await h.ev("""(async () => { audioInit(); try { await AC.resume(); } catch (e) {}
       for (let k = 1; k <= 7; k++) G.flags['dim' + k] = true; G.flags.gateOpen = true; WORLD.dimv = '01111111'; if (DIM) enterDim(0, true); delete DSTASH[6]; enterDim(6, true); G.cine = null; G.state = 'play';
