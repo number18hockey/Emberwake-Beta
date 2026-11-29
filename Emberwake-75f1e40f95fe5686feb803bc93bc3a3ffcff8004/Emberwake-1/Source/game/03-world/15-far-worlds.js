@@ -416,10 +416,12 @@ function gateLit(k) {
   const d = GATE_INFO[k].d; return !!F['seen' + (d - 1)] && !F['dim' + d];
 }
 const gateXOf = k => k === 'gate' ? GATE_X : gateX(k);
-// a guest sees its host's gates, not its own: the host sends [open, embers, lit gates, Vesper's ember] with its welcome and its
-// world state (the fourth is new; a guest from before it reads only the first three, and one after it reads a missing fourth as 0)
-function gateState() { return [G.flags.gateOpen ? 1 : 0, embers(), HZ_K.map(k => gateLit(k) ? 1 : 0).join(''), G.flags.vesperDone ? 1 : 0]; }
-function cleanGateState(a) { return Array.isArray(a) ? [a[0] ? 1 : 0, clamp(a[1] | 0, 0, 3), (String(a[2] || '').replace(/[^01]/g, '') + '00000').slice(0, 5), a[3] ? 1 : 0] : null; }
+// a guest sees its host's gates, not its own: the host sends [open, embers, lit gates, Vesper's ember, opened gates] with its welcome
+// and its world state (the fourth and fifth are new; a guest from before them reads only the first three, and one after them reads a
+// missing fourth as 0 and a missing fifth as none opened). The fifth is in HZ_K's order: the Furnace Gate, then dim4..7 opened.
+function gateState() { return [G.flags.gateOpen ? 1 : 0, embers(), HZ_K.map(k => gateLit(k) ? 1 : 0).join(''), G.flags.vesperDone ? 1 : 0, HZ_K.map((k, j) => (j ? G.flags['dim' + (j + 3)] : G.flags.gateOpen) ? 1 : 0).join('')]; }
+const gateBits = v => (String(v || '').replace(/[^01]/g, '') + '00000').slice(0, 5);
+function cleanGateState(a) { return Array.isArray(a) ? [a[0] ? 1 : 0, clamp(a[1] | 0, 0, 3), gateBits(a[2]), a[3] ? 1 : 0, gateBits(a[4])] : null; }
 function hostGate() { return COOP.hg && netGuest() ? COOP.hg : null; }
 const gateOpenNow = () => { const hg = hostGate(); return hg ? hg[0] === 1 : !!G.flags.gateOpen; };
 const gateEmbers = () => { const hg = hostGate(); return hg ? hg[1] : embers(); };
