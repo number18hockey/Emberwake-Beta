@@ -62,6 +62,12 @@ function tickDanger() {
   sealTick(); cairnTick(); ambTick();
   if (G.time % 30 === 0) for (const f of G.fighters) if (f.minion && (f.minion.dead || (G.boss !== f.minion && G.duel !== f.minion))) { f.dead = true; f.gone = true; }
 }
+// a co-op friend's own place in the dark, set into G.dz / G.fk / G.fv while a creature after that friend ticks (the caller puts
+// the host's back). Worked out again every 8 ticks, kept on the friend
+function peerDark(f) {
+  const k = G.time >> 3; if (f.dkT !== k) { f.dkT = k; if (V3OFF()) f.dkz = f.dkf = 0; else { const tx = floor((f.x + 3) / T), ty = floor((f.y + 10) / T); f.dkz = dangerZ(tx, ty); f.dkf = farK(tx, ty); } }
+  G.dz = f.dkz; G.fk = f.dkf; G.fv = farV(f.dkf);
+}
 // ---------------- light is safety ----------------
 // a burning fire or furnace, or the camp, within rx columns and ry rows
 function fireNear(tx, ty, rx = 10, ry = 6) {
@@ -143,11 +149,17 @@ function ambushTry(p, ptx, pty, z, night, under) {
   const ch = zv('amb', z) * (DIFF().ambush || 1); if (!(ch > 0) || Math.random() >= ch || lightSafe(ptx, pty)) return false;
   const zone = z >= 3 ? 4 : z >= 2 ? 3 : 2, wolves = zone === 2 || Math.random() < .5, hard = SETTINGS.diff === 'hard', easy = SETTINGS.diff === 'easy' || !DIFFS[SETTINGS.diff];
   G.amb = { t: G.time + 60, zone, wolves, under, who: p }; G.ambT = G.time + (hard ? 3000 : easy ? 7000 : 4500);
-  if (p === G.p) { if (wolves) sfx('howl', 0); else ambSound(s => { for (let k = 0; k < 3; k++) noise(.08, .04, 300, 500, 1, 'bandpass', k * .33); }); }
+  // (the cue is heard by the one it is for: here, or on a friend's own game)
+  if (!p.remote) ambushCue(wolves); else if (p.coop && netHost()) { const P = COOP.peers.get(p.peer); if (P && P.ok) sendTo(P, { t: 'cue', w: wolves ? 1 : 0 }); }
   return true;
 }
+function ambushCue(wolves) { if (wolves) sfx('howl', 0); else ambSound(s => { for (let k = 0; k < 3; k++) noise(.08, .04, 300, 500, 1, 'bandpass', k * .33); }); }
+// (with friends here the spawns take turns between you: an ambush waits for the turn of the one it is for; it is dropped only
+//  if that one has died or gone, or its turn never comes)
 function ambushTick() {
-  const A = G.amb; if (G.time < A.t) return; G.amb = null; const p = A.who; if (!p || p.dead || p !== G.p) return;
+  const A = G.amb; if (G.time < A.t) return; const p = A.who;
+  if (!p || p.dead || p.gone || G.time > A.t + 300) { G.amb = null; return; }
+  if (p !== G.p) return; G.amb = null;
   const ptx = floor((p.x + 3) / T), pty = floor((p.y + 10) / T), edge = ceil(VS.vw / T / 2) + 1, Z = A.zone;
   const nW = Z === 2 ? 3 : Z === 3 ? 4 : 5, nH = Z === 3 ? 2 : 3;
   for (const s of [-1, 1]) {
@@ -183,7 +195,7 @@ DROPS.ashwolf = [['hide', .7, 1, 2], ['bone', .6, 1, 2], ['meat', .8, 1, 2]];
 // ---------------- the Ashstalker: it moves only while your back is turned ----------------
 const STALK_WIND = () => SETTINGS.diff === 'hard' ? 14 : SETTINGS.diff === 'normal' ? 18 : 22;
 function stalkLit(e, p, dist) {
-  const it = p === G.p ? heldItem() : null; if (it && it.id === 'torch' && dist < 110) return true;
+  const it = p.remote ? IT[p.wid] : heldItem(); if (it && it.id === 'torch' && dist < 110) return true;   // (a friend's torch is the one in their hand)
   const tx = floor((e.x + e.w / 2) / T), ty = floor((e.y + e.h) / T) - 1; return lampSafe(tx) || fireNear(tx, ty, 14, 8);
 }
 const twig = e => { if (near(e)) ambSound(() => noise(.03, .05, 900, 1400)); };

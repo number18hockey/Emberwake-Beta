@@ -66,7 +66,7 @@ function killEnemy(e) {
 
 function spawnTick() {
   if (netGuest()) return;
-  if (netHost() && COOP.peers.size) { const ps = netPlayers(), keep = G.p, who = ps[(COOP.spawnK = ((COOP.spawnK | 0) + 1) % ps.length)]; if (who && who !== keep && !who.dead) { const k0 = G.enemies, near = G.enemies.filter(e => abs(e.x - who.x) < 110 * T), kf = G.fighters; G.p = who; G.enemies = near; G.fighters = kf.filter(f => !f.hollow || abs(f.x - who.x) < 110 * T); try { spawnTick0(); } finally { const add = G.enemies.filter(e => !near.includes(e)); const addF = G.fighters.filter(f => !kf.includes(f)); G.enemies = k0.concat(add); G.fighters = kf.concat(addF); G.p = keep; } return; } }
+  if (netHost() && COOP.peers.size) { const ps = netPlayers(), keep = G.p, who = ps[(COOP.spawnK = ((COOP.spawnK | 0) + 1) % ps.length)]; if (who && who !== keep && !who.dead) { const k0 = G.enemies, near = G.enemies.filter(e => abs(e.x - who.x) < 110 * T), kf = G.fighters; G.p = who; G.enemies = near.slice(); G.fighters = kf.filter(f => !f.hollow || abs(f.x - who.x) < 110 * T); try { spawnTick0(); } finally { const add = G.enemies.filter(e => !near.includes(e)); const addF = G.fighters.filter(f => !kf.includes(f)); G.enemies = k0.concat(add); G.fighters = kf.concat(addF); G.p = keep; } return; } }
   spawnTick0();
 }
 // the beasts of the land that run from you rather than at you. They have room of their own: a husk about does not keep the
@@ -146,8 +146,9 @@ function hollowDrops(f) { const x = f.x + 3, y = f.y + 8, r = Math.random(); if 
 function coopTarget(e) { let best = G.p, bd = 1e9; const ex = e.x + e.w / 2, ey = e.y + e.h / 2; for (const f of netPlayers()) { if (f.dead || f.noHit) continue; const d = abs(f.x + 3 - ex) + abs(f.y + 10 - ey) * 1.4 - (f === e.tgtF ? 40 : 0); if (d < bd) { bd = d; best = f; } } e.tgtF = best; return best; }
 function tickEnemies() {
   if (wildOn()) { brTickMobs(); return; }
-  if (netGuest()) return; const arr = G.enemies, keep = G.p, co = netHost() && COOP.peers.size > 0;
-  for (let i = arr.length - 1; i >= 0; i--) { const e = arr[i]; if (co && !e.dead) G.p = coopTarget(e); HURT_K = e.dmgK || 1; HURT_E = e; try { tickEnemy(e, i, arr, G.p); } finally { G.p = keep; HURT_K = 1; HURT_E = null; } }
+  if (netGuest()) return; const arr = G.enemies, keep = G.p, co = netHost() && COOP.peers.size > 0, dz0 = G.dz, fk0 = G.fk, fv0 = G.fv;
+  // (with friends here, a creature after one of them reads that friend's own place in the dark, not the host's: peerDark)
+  for (let i = arr.length - 1; i >= 0; i--) { const e = arr[i]; if (co && !e.dead) { G.p = coopTarget(e); if (G.p !== keep) peerDark(G.p); } HURT_K = e.dmgK || 1; HURT_E = e; try { tickEnemy(e, i, arr, G.p); } finally { if (G.p !== keep) { G.p = keep; G.dz = dz0; G.fk = fk0; G.fv = fv0; } HURT_K = 1; HURT_E = null; } }
 }
 function tickEnemy(e, i, arr, p) {
   {
