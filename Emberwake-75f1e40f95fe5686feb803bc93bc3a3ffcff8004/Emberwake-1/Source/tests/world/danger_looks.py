@@ -5,9 +5,11 @@
 # Night luminance is the mean of the whole 1280x720 view (0-255) after the night has settled, no creatures about. SPEC 7.3's table
 #   (village 35 +-3, Near 30-40, Far 14-22, Old 8-14, Old with a torch >= 22) was measured with MAP_danger's probe, whose scale
 #   reads this village at 35; this view reads it at about 23.6 (the same on the trunk), so the values are printed both raw and
-#   x 35 / village. What is checked is what does not depend on the scale or the biome: far out at night is darker than the
-#   village (Far and Old at most .7 of it), and a held torch out there gives back light (+15% or more). The trunk itself reads
-#   about 37-42 at +4000..+11000 on this seed (bright biomes), so the dark takes about two thirds of it away there.
+#   x 35 / village. Checked: far out at night is darker than the village (Far and Old at most .7 of it), and a held torch out
+#   there gives back light (+15% or more). The dark starts at the Edge (farV), so on the MAP scale: the Near (+600) reads 30-40
+#   like home; the Far (+4000, +6000) 14-22; the Old (+9000) at most 20 (SPEC's 8-14 is not reached on this seed: a glowing
+#   forest stands there; the integrated build read 20.5) and, with a torch, at least 22. The trunk itself reads about 37-42 at
+#   +4000..+11000 on this seed (bright biomes), so the dark takes about two thirds of it away there.
 import asyncio, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from harness import H, sheet
@@ -37,6 +39,10 @@ async def main():
     print('night luminance', lum)
     k = 35 / max(1, lum['village']); print('night luminance x %.2f (MAP scale):' % k, {n: round(v * k, 1) for n, v in lum.items()})
     check('far out at night is darker than the village', lum['Far +4000'] <= .7 * lum['village'] and lum['Old +9000'] <= .7 * lum['village'], lum)
+    M = {n: v * k for n, v in lum.items()}
+    check('the Near at night reads like home (30-40 on the MAP scale)', 30 <= M['Near +600'] <= 40, round(M['Near +600'], 1))
+    check('the Far at night reads 14-22', all(14 <= M[n] <= 22 for n in ('Far +4000', '+6000')), [round(M['Far +4000'], 1), round(M['+6000'], 1)])
+    check('the Old at night at most 20, and at least 22 with a torch', M['Old +9000'] <= 20 and M['Old +9000, a torch'] >= 22, [round(M['Old +9000'], 1), round(M['Old +9000, a torch'], 1)])
     check('a torch held far out gives back light', lum['Old +9000, a torch'] >= 1.15 * lum['Old +9000'], [lum['Old +9000'], lum['Old +9000, a torch']])
     sheet(ims, 2, shot('danger_nights.png'), labels)
     # ---------- the threats ----------
