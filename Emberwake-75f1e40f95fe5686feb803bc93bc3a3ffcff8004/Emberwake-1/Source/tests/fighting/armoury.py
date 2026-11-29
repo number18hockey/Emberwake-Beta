@@ -136,6 +136,26 @@ async def run():
       finally { COOP.role = role; COOP.hostGates = 0; G.flags = F0; inv.fill(null); } return out; })()""")
     print('  host Vesper done sends gates %s; a guest then: steel seal %s craftable %s, ember seal %s craftable %s; host Keeper done too: ember seal %s craftable %s; not a guest: steel %s' % tuple(gq))
     ok.append(('a guest forges what its host has unsealed, and only that', gq == [1, None, True, 'keeperDead', False, None, True, False]))
+    # the welcome carries the host's gates, and leaving a host forgets them (so the next host's are not the last one's)
+    cw = await h.ev("""(() => { const F0 = G.flags, role = COOP.role, sT = sendTo, sA = sendAll, st = setTimeout, state = G.state, nf = G.fighters.length, out = []; let sent = null;
+      try {
+        G.flags = { vesperDone: true, keeperDead: true }; COOP.role = 'host'; sendTo = (P, m) => { if (m.t === 'welcome') sent = m; }; sendAll = () => { };
+        const P = { id: 'gT', name: 'T', skin: 0, hat: 0 }; hostWelcome(P); out.push(sent ? sent.gf : null); G.fighters.length = nf; G.flags = {};
+        COOP.role = 'guest'; const m = worldState(); m.gf = 3; onWorld(m); out.push(COOP.hostGates); coopReset(); out.push(COOP.hostGates | 0);
+        COOP.role = 'guest'; setTimeout = () => 0; guestEnter({ t: 'welcome', id: 'g2', host: 'H2', gf: 1, world: {} }); setTimeout = st; out.push(COOP.hostGates, armGateMet('vesperDone'), armGateMet('keeperDead'));
+      } finally { sendTo = sT; sendAll = sA; setTimeout = st; coopReset(); COOP.role = role; COOP.hostGates = 0; G.flags = F0; G.state = state; G.fighters.length = nf; } return out; })()""")
+    print('  a welcome from a host past both guardians says %s; a guest told 3 holds %s, after leaving %s; joining a host past Vesper only: %s (steel %s, ember %s)' % tuple(cw))
+    ok.append(("the welcome carries the host's gates, and a guest who leaves forgets them", cw == [3, 3, 0, 1, True, False]))
+    # a relic a friend picks up in the host's world has come there, as if the host had taken it (no second one from a later elder)
+    rt = await h.ev("""(() => { const F0 = G.flags, role = COOP.role, sA = sendAll, sT = sendTo, out = [], P = { id: 'gT', ok: true, name: 'T' }, p = G.p;
+      const put = u => G.drops.push({ id: 'lensfang', n: 1, x: p.x + 400, y: p.y, px: p.x + 400, py: p.y, w: 6, h: 6, vx: 0, vy: 0, t: 0, delay: 40, onGround: false, uid: u });
+      try {
+        sendAll = () => { }; sendTo = () => { }; G.flags = {}; COOP.role = 'host'; put('gT:91'); out.push(relicHad('lensfang')); onMsg(P, { t: 'take', u: 'gT:91' });
+        out.push(G.drops.some(d => d.uid === 'gT:91'), !!G.flags.relic_lensfang, relicHad('lensfang'));
+        G.flags = {}; COOP.role = 'guest'; put('gU:92'); onMsg(P, { t: 'take', u: 'gU:92' }); out.push(G.drops.some(d => d.uid === 'gU:92'), !!G.flags.relic_lensfang);
+      } finally { sendAll = sA; sendTo = sT; COOP.role = role; G.flags = F0; COOP.takenU.delete('gT:91'); G.drops = G.drops.filter(d => d.id !== 'lensfang'); } return out; })()""")
+    print("  host: a relic on the ground %s; a friend takes it: still there %s, the host's flag %s, had %s; on a guest the same take: there %s, its own flag %s" % tuple(rt))
+    ok.append(("a relic a friend takes in the host's world sets the host's flag (and only the host's)", rt == [True, False, True, True, False, False]))
     ok.append(('the Kindled Blade (an ember weapon) waits for Vesper too', kb == ['vesperDone', 'vesperDone', False, True]))
     print('  steel sword before Vesper: lvlOk %s, seal %s, craftable %s; after: lvlOk %s, craftable %s' % tuple(g[:5]))
     ok.append(('steel waits for Vesper (the row shows her mark); once she is done it can be made', g[0] is False and g[1] == 'vesperDone' and g[2] is False and g[3] and g[4] and g[5]))
