@@ -6,6 +6,11 @@ from where import GAME_URL, GAME_DIR, HELPERS, CHROME, shot
 from harness import H, sheet
 sys.argv = sys.argv[:1]
 exec(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'world', 'long_walks.py')).read().split('async def main')[0])
+# (out here the walker keeps to the land: a ladder leads only up into a spire or a ruin, where the walker would hang under the roof
+#  with its jump key held. So it never takes hold of one: stalled by a ladder it jumps on, and in the air it lets go of the key)
+assert BOT.count('if (onC) {') == 1 and BOT.count('if (p.bot.still > 600) { p.bot.stuck = true; }') == 1
+BOT = BOT.replace('if (onC) {', 'if (false) {').replace('if (p.bot.still > 600) { p.bot.stuck = true; }',
+  'if (p.bot.still > 600) { p.bot.stuck = true; } if (!p.onGround && onC && !wet) { keys.KeyW = false; p.climbing = false; }')
 async def main():
     seeds = [4242, 777]
     ims=[]; labels=[]; ok=0; tot=0
@@ -29,4 +34,5 @@ async def main():
         await h.stop()
     print('walked', ok, 'of', tot)
     if ims: sheet(ims, 3, shot('t108.png'), labels, .75)
-asyncio.run(main())
+    return ok == tot
+sys.exit(0 if asyncio.run(main()) else 1)
