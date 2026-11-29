@@ -93,8 +93,9 @@ function kindHit(a, e, TH, crit) {
 function kindAfter(a, e, hx, hy, dmg) {
   if (e.dead && !KH.quake) return; const f = a.f;
   if (KH.hook && !e.dead && applyStatus(e, 'hook', f)) { const s = e.st; if (s) s.hook = 40; }
-  // (the wound's rest at once, and the wound is closed: this blow does not open it again)
-  if (KH.open > 0 && !e.dead) { const n = max(1, round(ceil(KH.open / 30) * 3 * KOPEN)); e.st.bleed = 0; damageEnemy(e, n, 0, 0, { dot: 1, col: '#ff5a5a' }); }
+  // (the wound's rest at once, and the wound is closed: this blow does not open it again; through dotTick, so a fighter
+  //  falls as a fighter (its drops, its yield) and one that has yielded is left be)
+  if (KH.open > 0 && !e.dead && !e.noHit) { const n = max(1, round(ceil(KH.open / 30) * 3 * KOPEN)); e.st.bleed = 0; dotTick(e, n, '#ff5a5a'); }
   if (KH.quake) kindShock(a, e.x + e.w / 2, KQUAKE);
 }
 // a SUNDER with the Ringbreaker lets go a ring
@@ -116,7 +117,8 @@ function kindProj(pr, a) {
   } else if (pr.type === 'javelin' && pr.ret && K === 'trident') {
     // the way back: each foe it struck going out is struck again as it flies home
     const hits = pr.hits, add0 = hits.add;
-    hits.add = function (v) { if (!pr.back && v && !v.dead) (G.wfx || (G.wfx = [])).push({ k: 'echo', e: v, f: pr.owner, dmg: max(1, round(pr.dmg * .6)), t: 18 }); return add0.call(this, v); };
+    // (not a fighter: the echo strikes as a creature would be struck, and a hollowborn or Vesper must fall as a fighter)
+    hits.add = function (v) { if (!pr.back && v && !v.dead && !v.fighter && !v.noHit) (G.wfx || (G.wfx = [])).push({ k: 'echo', e: v, f: pr.owner, dmg: max(1, round(pr.dmg * .6)), t: 18 }); return add0.call(this, v); };
   }
 }
 // a shot that goes through n foes and stops in the next

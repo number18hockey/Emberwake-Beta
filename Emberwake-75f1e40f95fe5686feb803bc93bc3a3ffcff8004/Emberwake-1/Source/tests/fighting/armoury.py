@@ -146,6 +146,24 @@ async def run():
       return [diff('iron_sword', 'steel_sword'), diff('iron_sword', 'storm_sword'), diff('steel_sword', 'storm_sword'), lum.length ? Math.min(...lum) : 0]; })()""")
     print('  icons differ: iron/steel %d, iron/storm %d, steel/storm %d pixels; darkest pixel of the iron spear\'s shaft %.2f' % tuple(lk))
     ok.append(('iron, steel and storm sword icons differ in at least 20 pixels each; the iron spear shaft is lighter than .2', min(lk[:3]) >= 20 and lk[3] > .2))
+
+    # 9. Open Wounds and the trident's way back fell a fighter as a fighter: a hollowborn leaves its drops, a yielded Vesper is left be
+    fw = await h.ev("""(() => { const p = G.p, C = { kf: 0, hd: 0, ke: 0 }, kf = killFighter, hd = hollowDrops, ke = killEnemy;
+      killFighter = function () { C.kf++; return kf.apply(this, arguments); }; hollowDrops = function () { C.hd++; return hd.apply(this, arguments); }; killEnemy = function () { C.ke++; return ke.apply(this, arguments); };
+      const axe = { f: p, W: IT.iron_battleaxe }; let fz = 0;
+      try {
+        for (let i = 0; i < 3; i++) { const q = spawnHollow(p.x + 16, p.y); fz += q.fighter ? 1 : 0; q.hp = 3; q.st = q.st || {}; q.st.bleed = 300; KH.open = 300; KH.hook = KH.quake = false; kindAfter(axe, q, q.x, q.y, 10); }
+        const hollow = [fz, C.kf, C.hd, C.ke];
+        p.x = SHRINE2_X * T + 20; startDuel(); const v = G.duel; v.spawnT = 0; v.hp = 20; v.invulnT = 0; v.st = v.st || {}; v.st.bleed = 300;
+        strike(p, v, 40, 1, -1, {}); const yielded = !!v.yielded; KH.open = 300; KH.hook = KH.quake = false; kindAfter(axe, v, v.x, v.y, 40);
+        G.wfx = []; const pr = { type: 'javelin', ret: true, owner: p, dmg: 20, hits: new Set() }; kindProj(pr, { f: p, W: IT.storm_trident }); pr.hits.add(v); const echoes = G.wfx.length;
+        for (let t = 0; t < 120 && !G.dialog; t++) tick(); for (let n = 0; n < 40 && G.dialog; n++) { G.dialog.t = 9999; dialogAdvance(); }
+        return { hollow, yielded, hp: v.hp, dead: !!v.dead, echoes, done: !!G.flags.vesperDone, duel: !!G.duel };
+      } finally { killFighter = kf; hollowDrops = hd; killEnemy = ke; delete G.flags.vesperDone; } })()""")
+    print('  Open Wounds on 3 bleeding hollowborn: %s fighters, killFighter %d, hollowDrops %d, killEnemy %d; a yielded Vesper (yielded %s) after Open Wounds and a trident: hp %s, dead %s, echoes %d, vesperDone %s, duel %s'
+          % (*fw['hollow'], fw['yielded'], fw['hp'], fw['dead'], fw['echoes'], fw['done'], fw['duel']))
+    ok.append(('Open Wounds fells a hollowborn as a fighter (its drops), and a yielded Vesper hit by it and a trident still ends the duel won',
+               fw['hollow'] == [3, 3, 3, 0] and fw['yielded'] and not fw['dead'] and fw['hp'] >= 1 and fw['echoes'] == 0 and fw['done'] and not fw['duel']))
     errs = [e for e in h.errs if 'PAGEERROR' in e]
     await h.stop()
 
