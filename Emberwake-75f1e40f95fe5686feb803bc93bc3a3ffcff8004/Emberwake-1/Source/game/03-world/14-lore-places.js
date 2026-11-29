@@ -334,8 +334,10 @@ const DOOR_B = {
 const DOOR_KIND = { flue: 1, frost: 1, dial: 1, rod: 1, stair: 1 };
 const DOOR_COL = { furnace: ['#ff7a2a', '#ffd35a', '#e2542b'], frost: ['#c9fff6', '#ffffff', '#8fd0d8'], clock: ['#f0b060', '#ffe0a0', '#c98a2b'], storm: ['#c9a0ff', '#ffffff', '#8ff5e6'], ring: ['#ffd35a', '#fff1a8', '#ffb347'] };
 const doorGateX = g => g === 'furnace' ? GATE_X : g === 'frost' ? FROST_X : g === 'clock' ? CLOCK_X : g === 'storm' ? STORMG_X : RING_X;
-const doorOpen = g => !!(G.flags && (g === 'furnace' ? G.flags.gateOpen : G.flags['dim' + { frost: 4, clock: 5, storm: 6, ring: 7 }[g]]));
-const doorWay = g => g === 'furnace' ? embers() >= 3 : hasItem({ frost: 'frost_key', clock: 'hour_key', storm: 'storm_key', ring: 'dawnring' }[g]);
+// (whether a door's gate stands open: with friends, the host's gate; the Furnace Gate's way, the host's embers; a key, your own)
+const DOOR_DIM = { frost: 4, clock: 5, storm: 6, ring: 7 }, DOOR_KEY = { frost: 'frost_key', clock: 'hour_key', storm: 'storm_key', ring: 'dawnring' };
+const doorOpen = g => { if (g === 'furnace') return gateOpenNow(); const d = DOOR_DIM[g] | 0, hg = hostGate(); return hg ? hg[4].charCodeAt(d - 3) === 49 : !!(G.flags && G.flags['dim' + d]); };
+const doorWay = g => g === 'furnace' ? gateEmbers() >= 3 : hasItem(DOOR_KEY[g]);
 
 // ---------------- the objects: one line each in drawCurio, curioGlow, curioLights and curioInteract ----------------
 const LORE_K = { lamp: 1, cradle: 1, kneel: 1, dial: 1, rod: 1, stair: 1, flue: 1, frost: 1, seal: 1, coldfire: 1, heat: 1 };

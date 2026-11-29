@@ -15,7 +15,8 @@
 #  10. on seeds 4242 and 777: each anchor barrow is walked into from the side facing home and climbed out of again; the Fallen
 #      Arc's broken end leaves no open crack under the ground; a barrow's hollowborn have no name through the ground and have one
 #      face to face; with friends the host keeps the lamps (a guest's ask spends and lights nothing until the host answers, the
-#      host lights it for everyone, and an arriving guest is handed it); the Buried Warden's blows on a geared player past 6000
+#      host lights it for everyone, and an arriving guest is handed it; a guest's broken doors glow from the host's open
+#      gates, not its own flags); the Buried Warden's blows on a geared player past 6000
 #      stay near a third of their health
 import asyncio, json, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -152,6 +153,15 @@ FIXES = """(async (seed) => {
       loreCuMsg({ id: 'g2' }, { t: 'cu', i: li - WW, a: 'lamp' }, true); out.hostRefuses = !lampLitI(li - WW);
       const list = loreCuList(); G.curios = {}; COOP.role = 'guest'; COOP.me = 'g3'; loreCuIn(list); out.arrives = [lampLitI(li), lampSafe(cold.x)];
     } finally { COOP.role = null; COOP.me = ''; } }
+  // 4b. with friends a broken door glows from the host's gates, not the guest's own: the gate state carries which gates are open
+  { const GK = ['furnace', 'frost', 'clock', 'storm', 'ring'], FK = ['gateOpen', 'dim4', 'dim5', 'dim6', 'dim7', 'dbl', 'e2', 'e3'], keep = FK.map(k => G.flags[k]);
+    const doors = () => GK.map(g => doorOpen(g) ? 1 : 0).join('') + (doorWay('furnace') ? 'w' : '-');
+    try {
+      for (const k of FK) delete G.flags[k]; Object.assign(G.flags, { gateOpen: 1, dim4: 1, dim6: 1, dbl: 1, e2: 1, e3: 1 });
+      const hs = JSON.parse(JSON.stringify(gateState())); out.doorsHost = doors();
+      for (const k of FK) delete G.flags[k]; G.flags.dim7 = 1; COOP.role = 'guest'; COOP.hg = cleanGateState(hs); out.doorsGuest = doors();
+      COOP.hg = cleanGateState(hs.slice(0, 4)); out.doorsOldHost = doors();
+    } finally { COOP.role = null; COOP.hg = null; FK.forEach((k, j) => { if (keep[j] === undefined) delete G.flags[k]; else G.flags[k] = keep[j]; }); } }
   // 5. the Buried Warden out past 6000: its maul's base is .36 against a hollowborn's .5, and its blows on a geared player stay near a third
   { const x = X0 + 7000; streamTo(x * T, true); calm(); G.fighters = [p];
     for (const sl of GEAR_SLOTS) { const id = Object.keys(IT).find(k => IT[k].type === 'armor' && IT[k].mat === 'steel' && IT[k].slot === sl); G.gear[sl] = id ? { id, n: 1 } : null; } GEAR_C = null;
@@ -325,6 +335,8 @@ async def main():
             check(r['tagsAbove'][0] >= 5 and r['tagsAbove'][1] == 0 and r['tagsInside'] == [r['tagsAbove'][0]] * 2, "seed %d: a barrow's guards have no name through the ground, and have one inside (%s %s)" % (seed, r['tagsAbove'], r['tagsInside']))
             check(r['guestAsk'] == [True, False] and r['guestAnswered'] == [True, True, True], "seed %d: a guest's torch is spent and its lamp lit only when the host answers" % seed)
             check(r['hostLights'] == [True, True, True, True] and r['hostRefuses'] and r['arrives'] == [True, True], 'seed %d: the host lights it for everyone, refuses what is not a cold lamp, and hands it to a guest who arrives' % seed)
+            check(r['doorsHost'] == '11010w' and r['doorsGuest'] == '11010w' and r['doorsOldHost'] == '10000w',
+                  "seed %d: with friends the broken doors glow from the host's open gates, not the guest's own (host %s, guest %s, a host from before %s)" % (seed, r['doorsHost'], r['doorsGuest'], r['doorsOldHost']))
             check(r['wardenK'] <= .75 and r['wardenBlows'][0] >= 20 and r['wardenBlows'][1] <= .5 and r['wardenBlows'][2] <= 12,
                   'seed %d: the Buried Warden past 6000 hits a geared player for about a third at most (base x%.2f of a hollowborn; %d blows, worst %.2f of max hp, median %d)' % (seed, r['wardenK'], r['wardenBlows'][0], r['wardenBlows'][1], r['wardenBlows'][2]))
         check(not errs, 'no page errors %s' % errs[:3])
