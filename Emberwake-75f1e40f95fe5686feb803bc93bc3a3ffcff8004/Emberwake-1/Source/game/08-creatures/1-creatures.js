@@ -239,7 +239,8 @@ function spawnBoss() {
   for (const f of b.fists) { f.px = f.x; f.py = f.y; }
   G.boss = b; G.enemies = G.enemies.filter(e => e.type === 'boss'); G.enemies.push(b, ...b.fists); bossTune(b);
 }
-function despawnBoss() { const b = G.boss; G.seal = null; if (!b) return; b.dead = true; for (const f of b.fists) f.dead = true; G.boss = null; G.projs = G.projs.filter(p => p.owner); }
+function despawnBoss() { const b = G.boss; G.seal = null; if (!b) return; if (!b.fists) { bossGone(b); return; }   // (the other worlds' guardians and the Keeper have no fists: their own teardown takes the roots and brood too)
+  b.dead = true; for (const f of b.fists) f.dead = true; G.boss = null; G.projs = G.projs.filter(p => p.owner); }
 function nextBoss(b) { b.atkN++; if (b.atkN >= 3) { b.state = 'tired'; b.t = 0; } else { b.state = 'idle'; b.t = 0; b.cd = b.phase === 2 ? 32 : 62; } }
 function tickBoss(b) {
   b.t++; const p = G.p, gy = b.gy, pcx = p.x + 3, bcx = b.x + b.w / 2, P2 = b.phase === 2, hoverY = gy - 80;

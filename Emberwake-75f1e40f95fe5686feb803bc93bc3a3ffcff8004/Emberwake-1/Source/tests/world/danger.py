@@ -12,6 +12,10 @@
 #      reload; [F] there gives them back; dying at +100, or on easy, leaves none
 #   7. the night sun at +6000 is at most .55 of the one at +60, and the one at +60 is as it was
 #   8. V3OFF: in an arena, in the Wilds and in Free Forge every hook is neutral
+#   9. the fixes of the v3 review: the cairn stays in its own world and keeps the pieces of a way on; a captain is scaled once;
+#      dying to an other world's guardian leaves its altar ready again; nobody outside the ground is sealed in, nor any guest;
+#      the weather hunts nobody at the hearth; stone stops the Furnace Breath; the dark starts at the Edge (the Near looks
+#      like home); far out what stands in the dark shows no name and no bar; THE DARK never lowers a HARD player
 import asyncio, os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from harness import H
@@ -99,6 +103,47 @@ async def main():
                        ('Free Forge', "() => { WORLD.mode = 1; }", "() => { WORLD.mode = 0; }")]:
         r = await h.ev(OFF + "(%s, %s)" % (s, u))
         check('8 no dark in ' + name, r['off'] and r['z'] == 0 and r['s'] == 0 and r['fk'] == 0 and r['gfk'] == 0 and r['light'] == 1 and r['hp'] and r['k'] and r['ward'] == 1 and r['tyrant'] == 2600 and r['seal'] is None, r)
+    # 9. the review's fixes
+    await h.ev("window.__oops = []; window.oops = (w, e) => { window.__oops.push(w + ': ' + (e && e.message)); }; G.ev = null; 1")
+    r = await h.ev("""(() => { SETTINGS.diff = 'normal'; const p = G.p; if (p.dead) reviveFighter(p, p.x, p.y); goto0(SPAWN_X + 3000); tickDanger(); inv.fill(null); G.cairn = null;
+        for (const id of ['frag_ash', 'warden_sigil', 'cradle_ash', 'pale_root']) addItem(id, 1); addItem('iron_ore', 4); p.inv = 0; p.iDodge = 0; killFighter(p, null); const c = G.cairn; reviveFighter(p, p.x, p.y);
+        const kept = ['frag_ash', 'warden_sigil', 'cradle_ash', 'pale_root'].map(countItem), here = cairnHere(); WORLD.guest = true; const asGuest = cairnHere(); WORLD.guest = false;
+        const id = WORLD.id; WORLD.id = 'friendworld'; const other = cairnHere(), offered = interactables().some(o => o.act === cairnTake); WORLD.id = id; G.cairn = null;
+        return { items: c && c.items, kept, here, asGuest, other, offered }; })()""")
+    check('9 the cairn keeps to its own world and never takes a way on', r['items'] == [['iron_ore', 4]] and r['kept'] == [1, 1, 1, 1] and r['here'] and not r['asGuest'] and not r['other'] and not r['offered'], r)
+    r = await h.ev("(() => { const x = SPAWN_X + 7000; goto0(x); G.clock = .5; updateSun(); const y = heights[x] - 1, a = lairHollow('captain', x + 3, y), b = hollowCaptain(x + 6, y); const out = [a.maxhp, b.maxhp, +a.dmgMul.toFixed(3), +b.dmgMul.toFixed(3)]; a.dead = b.dead = true; G.fighters = G.fighters.filter(f => !f.dead || f === G.p); return out; })()")
+    check('9 a HOLLOW CAPTAIN is scaled once (as a lair makes one)', r[0] == r[1] and r[2] == r[3], r)
+    r = await h.ev("""(() => { G.flags.dim1 = true; enterDim(1, true); G.state = 'play'; G.cine = null; G.spawnT = 1e9; G.devT = 1e9; goto0(DARENA_X - 10); for (let i = 0; i < 3; i++) safeTick();
+        addItem(DIM_OFFER[DIMP[DIM].boss], 2); altarAct(); for (let i = 0; i < 200; i++) { G.p.hp = G.p.maxhp; G.cine = null; G.dialog = null; safeTick(); } const woke = G.boss && G.boss.type;
+        G.p.hp = 1; G.p.inv = 0; G.p.iDodge = 0; hitP({ x: G.p.x, y: G.p.y, w: 1, h: 1, dmg: 999 }, 999, { env: 1 }); for (let i = 0; i < 300; i++) safeTick();
+        const after = { boss: !!G.boss, seal: !!G.seal, oops: window.__oops.slice(0, 2) }; goto0(DARENA_X - 10); altarAct(); for (let i = 0; i < 5; i++) { G.p.hp = G.p.maxhp; safeTick(); }
+        return { woke, after, again: G.boss && !G.boss.dead && G.boss.type }; })()""")
+    check('9 dying to the Tyrant: the respawn runs clean and the altar wakes it again', r['woke'] == 'slagtyrant' and not r['after']['boss'] and not r['after']['seal'] and not r['after']['oops'] and r['again'] == 'slagtyrant', r)
+    r = await h.ev("""(() => { const b = G.boss; b.phase = 2; b.dir = 1; b.state = 'idle'; const p = G.p, gy = floor((b.y + b.h) / T), bx = floor((b.x + b.w / 2) / T);
+        const run = wall => { if (wall) for (let x = bx + 3; x < bx + 7; x++) for (let y = gy - 12; y < gy; y++) setTile(x, y, 5); for (const k in p.st) p.st[k] = 0; let hits = 0; b.state = 'breath'; b.t = 0; b.aim = 0; b.brCd = 0;
+          for (let i = 0; i < 90; i++) { p.x = p.px = (bx + 8) * T; p.y = p.py = (gy - 3) * T; p.vx = p.vy = 0; p.inv = 0; p.iDodge = 0; const hp = p.hp; tick(); if (p.hp < hp) hits++; p.hp = p.maxhp; b.vx = 0; b.x = b.px = bx * T - b.w / 2; } return hits; };
+        const open = run(false), walled = run(true); for (let x = bx + 3; x < bx + 7; x++) for (let y = gy - 12; y < gy; y++) setTile(x, y, 0); return [open, walled]; })()""")
+    check('9 stone between you and the Tyrant stops its Furnace Breath', r[0] > 3 and r[1] == 0, r)
+    r = await h.ev("""(() => { bossGone(G.boss); const b0 = { ghost: true, boss: true, type: 'slagtyrant', state: 'idle', x: DARENA_X * T, y: 0, w: 26, h: 36, hp: 1, maxhp: 1, dead: false, t: 0 };
+        goto0(DARENA_X + 55); G.boss = b0; for (let i = 0; i < 4; i++) safeTick(); const ghost = [G.seal, round(G.p.x / T - DARENA_X)]; G.boss = null;
+        const real = Object.assign(mkEnemy('slagtyrant', DARENA_X * T, 0), { boss: true, state: 'idle' }); G.boss = real; goto0(DARENA_X + 55); tickDanger(); const outside = [G.seal, round(G.p.x / T - DARENA_X)];
+        goto0(DARENA_X + 10); tickDanger(); const inside = !!G.seal; G.boss = null; G.seal = null; enterDim(0, true); G.state = 'play'; return { ghost, outside, inside }; })()""")
+    check('9 neither a guest nor one outside the ground is sealed in (one inside is)', r['ghost'][0] is None and r['ghost'][1] == 55 and r['outside'][0] is None and r['outside'][1] == 55 and r['inside'], r)
+    r = await h.ev("(() => { G.clock = .5; G.time = 2000; goto0(SPAWN_X + 110); updateSun(); G.boss = null; G.duel = null; G.cine = null; G.dialog = null; let n = 0; for (let k = 0; k < 12; k++) { G.enemies = G.enemies.filter(e => !WXMOB.has(e.type)); wxMob(k % 2 ? 'storm' : 'rain'); n += G.enemies.filter(e => WXMOB.has(e.type) && !e.dead).length; } return [atHearth(SPAWN_X + 110, false), n]; })()")
+    check('9 the weather sends nothing to hunt at the hearth', r == [True, 0], r)
+    r = await h.ev("""(() => { const at = (d, clock) => { goto0(SPAWN_X + d); G.clock = clock; updateSun(); tickDanger(); return [+G.fk.toFixed(2), +G.fv.toFixed(2), +dangerLightK().toFixed(2)]; };
+        return { near: at(600, .8), edge: at(1700, .8), far: at(4000, .8) }; })()""")
+    check('9 the dark starts at the Edge: the Near looks like home, the Far is whole', r['near'][1] == 0 and r['near'][2] == 1 and 0 < r['edge'][1] < 1 and r['far'][1] == 1 and r['far'][2] == .65, r)
+    r = await h.ev("""(() => { const see = torch => { goto0(SPAWN_X + 6000); inv.fill(null); if (torch) { inv[0] = { id: 'torch', n: 1 }; G.sel = 0; } G.clock = .8; G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === G.p);
+          const x = floor((G.p.x + 3) / T), a = spawnHollow((x + 2) * T, (heights[x + 2] - 4) * T), e = spawnMob('husk', x - 9, heights[x - 9]);
+          for (let i = 0; i < 20; i++) { G.p.inv = 999; G.p.hp = G.p.maxhp; G.clock = .8; G.spawnT = 1e9; a.x = a.px; e.x = e.px; tick(); } render(1);
+          const out = [hidByDark(a.x + 3, a.y + 10), hidByDark(e.x + e.w / 2, e.y + e.h / 2)]; a.dead = true; G.fighters = G.fighters.filter(f => f === G.p); G.enemies.length = 0; return out; };
+        const dark = see(0), torch = see(1); goto0(SPAWN_X + 600); G.clock = .8; tickDanger(); render(1); const near = hidByDark(G.p.x + 60, G.p.y + 10); G.clock = .3; return { dark, torch, near }; })()""")
+    check('9 far out at night: in your light it shows its name, in the dark nothing; a torch reaches it; by home all shows', r['dark'] == [False, True] and r['torch'] == [False, False] and r['near'] is False, r)
+    r = await h.ev("(() => { const out = {}; const keep = SETTINGS.diff; for (const d of ['easy', 'normal', 'hard']) { SETTINGS.diff = d; worldsNew(); out[d] = DARK_N[FORM.dark]; } SETTINGS.diff = keep; G.state = 'play'; return out; })()")
+    check('9 THE DARK starts at TRUE, or at CRUEL for a HARD player', r == {'easy': 'TRUE', 'normal': 'TRUE', 'hard': 'CRUEL'}, r)
+    r = await h.ev("window.__oops")
+    check('9 nothing went wrong in a tick', not r, r[:3])
     errs = [e for e in h.errs if 'favicon' not in e]
     check('the page threw nothing', not errs, errs[:5])
     await h.stop()

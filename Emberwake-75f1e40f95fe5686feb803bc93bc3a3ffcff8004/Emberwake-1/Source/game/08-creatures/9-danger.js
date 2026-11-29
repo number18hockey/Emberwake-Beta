@@ -21,6 +21,9 @@ const dayK = () => clamp((worldDays() - 3) / 27, 0, 1);
 function dangerS(tx, ty) { const z = dangerZ(tx, ty); return z + (G.dn < .3 && z >= 1 ? .3 : 0) + .4 * dayK() * clamp(z, 0, 1); }
 // how far out it feels (the light, the air, the sound): 0 at home, 1 from the Old
 function farK(tx, ty) { if (V3OFF()) return 0; return DIM ? dimK(tx) : clamp(dangerZ(tx, ty) / 3, 0, 1); }
+// how far out it LOOKS (the night, your own light, the air, the sky, the stars, the mist, the narrowing view): on home ground the
+// dark starts at the Edge (fk 1/3), not inside the Near, and is whole by the end of the Edge (fk 2/3); in another world as farK
+const farV = fk => DIM ? fk : clamp((fk - 1 / 3) * 3, 0, 1);
 // the zones' numbers, each reached at the far end of its zone: dz 0 the Hearth, 1 the Near, 2 the Edge, 3 the Far, 4 the Old
 // (between, they run smoothly; whole numbers round down). DESIGN_danger §2
 const DZT = {
@@ -52,9 +55,9 @@ let HURT_K = 1, HURT_E = null;
 // cached each tick for the local player
 function tickDanger() {
   const p = G.p;
-  if (!p || V3OFF()) { G.dz = 0; G.fk = 0; G.seal = null; G.fireReg = false; return; }
+  if (!p || V3OFF()) { G.dz = 0; G.fk = 0; G.fv = 0; G.seal = null; G.fireReg = false; return; }
   const ptx = floor((p.x + 3) / T), pty = floor((p.y + 10) / T);
-  G.dz = dangerZ(ptx, pty); G.fk = farK(ptx, pty);
+  G.dz = dangerZ(ptx, pty); G.fk = farK(ptx, pty); G.fv = farV(G.fk);
   if (G.time % 20 === 0) G.fireReg = fireNear(ptx, pty, 6, 6);
   sealTick(); cairnTick(); ambTick();
   if (G.time % 30 === 0) for (const f of G.fighters) if (f.minion && (f.minion.dead || (G.boss !== f.minion && G.duel !== f.minion))) { f.dead = true; f.gone = true; }
@@ -132,7 +135,7 @@ function spawnPack(n, tx, ty, ptx, pty, under) {
   return lead;
 }
 // a HOLLOW CAPTAIN, as a lair makes one, scaled for where it stands
-function hollowCaptain(tx, ty) { const h = lairHollow('captain', tx, ty); if (h) { h.lair = 0; h.dsc = 0; dangerScale(h, tx, ty); } return h; }
+function hollowCaptain(tx, ty) { const h = lairHollow('captain', tx, ty); if (h) h.lair = 0; return h; }   // (lairHollow carries spawnHollow's scale over: once only)
 // ---------------- ambushes ----------------
 // a cue, and a second later they come from both edges of the view at once
 function ambushTry(p, ptx, pty, z, night, under) {
@@ -214,7 +217,10 @@ mob('stalker', { w: 7, h: 20, hp: 140, dmg: 22, contact: false, canStep: true, k
 }, x + e.w / 2, y + e.h, { flash: o.flash || (e.state === 'windup' && (e.t >> 2) & 1), ly: -10, unlit: 1, alpha: e.state === 'shadow' && !e.mv ? .92 : 1 }));
 DROPS.stalker = [['hollow_ash', 1, 1, 2], ['shard', .3, 1, 1]];
 // ---------------- the cairn: dying out there leaves your materials in the ash ----------------
-const CAIRN_MAT = it => it.type === 'mat' && !it.relic && !it.found && !it.key && !it.offering;
+// (never the pieces of a way on: the ring's fragments, the guardians' sigils and hearts, the lore finds and the keys' own makings)
+const CAIRN_KEEP = new Set(['warden_sigil', 'glass_sigil', 'keeper_sigil', 'storm_sigil', 'tyrant_core', 'heartseed', 'prism_heart', 'stag_antler', 'mainspring', 'thunder_heart', 'dawn_heart',
+  'cradle_ash', 'ring_rivet', 'warden_seal', 'unmade_key', 'cold_coal', 'arc_compass', 'pale_root', 'fallen_glass']);
+const CAIRN_MAT = it => it.type === 'mat' && !it.relic && !it.found && !it.key && !it.offering && !CAIRN_KEEP.has(it.id) && !FRAGS.includes(it.id);
 function cairnDrop(f) {
   if (f !== G.p || V3OFF() || !DIFF().cairn || WORLD.guest) return;
   const dz = G.dz || 0; if (!(dz >= 1 || G.boss || DIM)) return;
@@ -225,18 +231,19 @@ function cairnDrop(f) {
     if (k > 0) { const q = items.find(a => a[0] === s.id); if (q) q[1] += k; else items.push([s.id, k]); s.n -= k; if (s.n <= 0) inv[i] = null; }
   }
   if (!items.length) return;
-  G.cairn = { x: round(f.x + 3), y: round(f.y + f.h), dim: DIM | 0, items }; G.dirty = true;
+  G.cairn = { x: round(f.x + 3), y: round(f.y + f.h), dim: DIM | 0, items, w: WORLD.id }; G.dirty = true;
 }
 function cairnSave() { const c = G.cairn; return c ? { x: c.x, y: c.y, dim: c.dim, items: c.items.map(a => [a[0], a[1]]) } : 0; }
 function cairnLoad(c) {
   if (!c || typeof c !== 'object' || !isFinite(c.x) || !isFinite(c.y) || !isFinite(c.dim) || !Array.isArray(c.items)) return null;
   const items = c.items.filter(a => Array.isArray(a) && typeof a[0] === 'string' && IT[a[0]] && isFinite(a[1]) && a[1] > 0).map(a => [a[0], min(9999, a[1] | 0)]);
-  return items.length ? { x: +c.x, y: +c.y, dim: clamp(c.dim | 0, 0, 7), items } : null;
+  return items.length ? { x: +c.x, y: +c.y, dim: clamp(c.dim | 0, 0, 7), items, w: WORLD.id } : null;   // (w: the world it lies in, never saved: it is read from that world's own save)
 }
-const cairnHere = () => G.cairn && (G.cairn.dim | 0) === (DIM | 0) && !V3OFF();
+// (your own world only: it does not follow you into a friend's)
+const cairnHere = () => G.cairn && !WORLD.guest && G.cairn.w === WORLD.id && (G.cairn.dim | 0) === (DIM | 0) && !V3OFF();
 function cairnInteract(L) { if (!cairnHere()) return; const c = G.cairn; L.push({ x: c.x, y: c.y - 4, r: 16, label: 'the ash you left', act: cairnTake }); }
 function cairnTake() {
-  const c = G.cairn; if (!c) return; G.cairn = null; G.dirty = true;
+  const c = G.cairn; if (!c || !cairnHere()) return; G.cairn = null; G.dirty = true;
   for (const [id, n] of c.items) { const left = addItem(id, n); if (left > 0) spawnDrop(id, left, c.x, c.y - 6); }
   sfx('pick', 0); burst(c.x, c.y - 3, 16, ['#5f5a69', '#8d8794', '#ff7a2a'], 1.6, 30, { g: .03 });
 }
@@ -256,8 +263,10 @@ function sealFor(b) {
 }
 function sealTick() {
   const b = G.boss;
-  if (!b || b.dead || b.state === 'dying') { G.seal = null; return; }
-  if (!G.seal && b.state !== 'intro' && !b.noSeal) { G.seal = sealFor(b); if (!G.seal) b.noSeal = 1; }
+  // (a guest's guardian is the host's, seen from afar: it never shuts a guest in)
+  if (!b || b.dead || b.state === 'dying' || b.ghost || netGuest()) { G.seal = null; return; }
+  // (it shuts only round one who already stands inside its ground: nobody is dragged in from outside)
+  if (!G.seal && b.state !== 'intro' && !b.noSeal) { const S = sealFor(b), p = G.p; if (!S) b.noSeal = 1; else if (p && !p.dead && p.x >= S.x0 && p.x + p.w <= S.x1) G.seal = S; }
   const S = G.seal; if (S && G.time % 4 === 0) { const y = G.p.y + 20; for (const x of [S.x0, S.x1]) if (abs(x - G.p.x) < VS.vw) P(x + frand(-2, 2), y - frand(0, 40), frand(-.1, .1), -frand(.3, .8), 40, fpick(['#ff7a2a', '#ffd35a', '#ff9a3d']), { glow: 1, g: -.004 }); }
 }
 // the player's x is held inside, after it moves
@@ -269,7 +278,7 @@ function sealClamp(f) { const S = G.seal; if (!S || f !== G.p || f.dead) return;
 //   (9 to 16 a guardian, each time scaled to the health it fought), hp = round50(hp * targetMid / measured) on DESIGN_danger 7.2's
 //   bands; dmgK moved in steps of .05 where standing and swinging cost under 3 lives (the Matriarch, the Shepherd, the Horologist).
 const BT = {
-  boss: { hp0: 1950, hp: 1500, dmgK: 1.1, idle: 0 }, vesper: { hp0: 1000, hp: 1100, dmgK: 1, idle: 0 }, keeper: { hp0: 3600, hp: 7050, dmgK: 1.15, idle: 0 },
+  boss: { hp0: 1950, hp: 1500, dmgK: 1.1, idle: 0 }, vesper: { hp0: 1000, hp: 1050, dmgK: 1, idle: 0 }, keeper: { hp0: 3600, hp: 7050, dmgK: 1.15, idle: 0 },
   slagtyrant: { hp0: 9000, hp: 9500, dmgK: 1.2, idle: .6 }, rootmother: { hp0: 8000, hp: 11600, dmgK: 1.25, idle: .6 }, matriarch: { hp0: 9500, hp: 7150, dmgK: 1.35, idle: .4 },
   shepherd: { hp0: 6000, hp: 14750, dmgK: 1.3, idle: .4 }, winterstag: { hp0: 10000, hp: 17300, dmgK: 1.3, idle: .3 }, horologist: { hp0: 6500, hp: 5850, dmgK: 1.6, idle: .3 },
   stormwright: { hp0: 5000, hp: 4800, dmgK: 1.2, idle: 0 }, hollowking: { hp0: 17500, hp: 25800, dmgK: 1.35, idle: .3 }
@@ -307,9 +316,9 @@ const rageAt = () => V3OFF() ? .3 : DIFF().rage || .3;
 // a guardian's brood, brought in at the edges of its ground
 function bossAdd(b, type, x, y, o) { const e = mkEnemy(type, x, y); e.minion = b; e.px = e.x; e.py = e.y; if (o) Object.assign(e, o); if (o && o.hp) e.maxhp = o.hp; G.enemies.push(e); burst(e.x + e.w / 2, e.y + e.h / 2, 12, ['#ff7a2a', '#ffd35a', '#3a3340'], 1.8, 24, { glow: 1 }); return e; }
 // ---------------- the player's own light, far out ----------------
-function dangerLightK() { return V3OFF() ? 1 : 1 - .35 * (G.fk || 0); }
+function dangerLightK() { return V3OFF() ? 1 : 1 - .35 * (G.fv || 0); }
 // the night darkens with distance (after the season has had its say)
-function dangerSun() { const k = G.fk || 0; if (k <= 0 || G.state !== 'play' || V3OFF() || DIM) return; const m = 1 - .5 * k * (1 - G.dn); G.sun[0] *= m; G.sun[1] *= m; G.sun[2] *= m; }
+function dangerSun() { const k = G.fv || 0; if (k <= 0 || G.state !== 'play' || V3OFF() || DIM) return; const m = 1 - .5 * k * (1 - G.dn); G.sun[0] *= m; G.sun[1] *= m; G.sun[2] *= m; }
 // the view narrows far out at night: the vignette closes in, and past the reach of your own light the dark is darker.
 // (A torch held widens what you can see.) DARKV: a soft round mask, clear in its middle, made once.
 let DARKV = null;
@@ -319,21 +328,26 @@ function darkMask() {
   x.putImageData(d, 0, 0); return DARKV = c;
 }
 function drawVig(c, W, H) {
-  const p = G.p, k = G.state === 'play' && !V3OFF() && p ? G.fk || 0 : 0; if (k < .02) { c.drawImage(vig, 0, 0, W, H); return; }
-  const nk = clamp(((G.dz || 0) - .5) / 3, 0, 1) * (1 - G.dn), a = .55 * k * (.5 + .5 * (1 - G.dn)) * clamp(1 - nk * 2, 0, 1);
-  // (each of these is a full-screen pass, so far out at night the dark mask is the only one: it darkens the edges more than vig did)
-  if (nk < .5) { c.globalAlpha = clamp(1 - nk * 2, 0, 1); c.drawImage(vig, 0, 0, W, H); c.globalAlpha = 1; }
-  if (a >= .01) {   // the design's narrowing vignette (by day, and at dusk); at night far out the dark mask takes its place (one blit, not two)
+  const p = G.p, k = G.state === 'play' && !V3OFF() && p ? G.fv || 0 : 0; if (k < .02) { c.drawImage(vig, 0, 0, W, H); return; }
+  // (the dark mask: from the Edge on at home (dz 1, whole at 3.25); in another world from the rift on)
+  const nk = clamp(DIM ? ((G.dz || 0) - .5) / 3 : ((G.dz || 0) - 1) / 2.25, 0, 1) * (1 - G.dn), a = .55 * k * (.5 + .5 * (1 - G.dn)) * clamp(1 - nk * 2, 0, 1);
+  // (each of these is a full-screen pass: one that would hardly show is not drawn, so at most two are, and far out at night the
+  //  dark mask is the only one: it darkens the edges more than vig did)
+  const va = nk < .1 ? 1 : clamp(1 - nk * 2, 0, 1); if (va >= .1) { c.globalAlpha = va; c.drawImage(vig, 0, 0, W, H); c.globalAlpha = 1; }
+  if (a >= .1 && nk < .1) {   // the design's narrowing vignette (by day, and at dusk); at night far out the dark mask takes its place (one blit, not two)
     const ix = round(W * .1 * k), iy = round(H * .1 * k); c.globalAlpha = a; c.drawImage(vig, ix, iy, W - 2 * ix, H - 2 * iy); c.fillStyle = 'rgb(10,6,24)';
     c.fillRect(0, 0, W, iy); c.fillRect(0, H - iy, W, iy); c.fillRect(0, iy, ix, H - 2 * iy); c.fillRect(W - ix, iy, ix, H - 2 * iy);
   }
-  if (nk > .02) { const it = heldItem(), R = H * (it && (it.id === 'torch' || it.glow) ? .36 : .17), S = VS.s, px = (p.x + 3 - G.rcx) * S, py = (p.y + 10 - G.rcy) * S, M = darkMask();
+  if (nk >= .1) { const it = heldItem(), R = H * (it && (it.id === 'torch' || it.glow) ? .36 : .17), S = VS.s, px = (p.x + 3 - G.rcx) * S, py = (p.y + 10 - G.rcy) * S, M = darkMask();
     c.globalAlpha = nk; c.drawImage(M, round(px - R * 5), round(py - R * 5), round(R * 10), round(R * 10));
     c.fillStyle = 'rgb(6,4,14)'; const x0 = px - R * 5, y0 = py - R * 5, x1 = px + R * 5, y1 = py + R * 5;   // (beyond the mask, all dark)
     if (x0 > 0) c.fillRect(0, 0, ceil(x0), H); if (x1 < W) c.fillRect(floor(x1), 0, W - floor(x1), H); if (y0 > 0) c.fillRect(0, 0, W, ceil(y0)); if (y1 < H) c.fillRect(0, floor(y1), W, H - floor(y1));
     darkGlints(c, nk); }
   c.globalAlpha = 1;
 }
+// far out, what stands in the dark (outside your light, a lamp's or a fire's) shows no name and no bar: the dark hides what it hides
+const DLIT = [0, 0, 0];
+function hidByDark(x, y) { if (V3OFF() || G.state !== 'play' || !((G.fv || 0) > .3)) return false; lightSample(x, y, DLIT); return DLIT[0] + DLIT[1] < .4; }
 // what still shows in that dark: a stalker's two eyes (you see the eyes first), and the ember of your cairn
 function darkGlints(c, nk) {
   const S = VS.s, ox = G.rcx, oy = G.rcy, on = .55 + .45 * nk; c.globalAlpha = on;

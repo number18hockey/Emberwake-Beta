@@ -316,8 +316,8 @@ function renderView(al) {
   ctx.setTransform(S, 0, 0, S, -ox, -oy);
   if (G.state === 'play') {
     if (WORLD.royale) brOverlay(ctx, al, cx, cy);
-    for (const e of G.enemies) if (!e.dead && !e.root && e.type !== 'boss' && !e.boss && e.hp < e.maxhp) { const x = round(lerp(e.px, e.x, al) + e.w / 2 - 6), y = round(lerp(e.py, e.y, al) - 5); ctx.fillStyle = INK; ctx.fillRect(x - 1, y - 1, 14, 3); ctx.fillStyle = '#e2483b'; ctx.fillRect(x, y, round(12 * max(0, e.hp) / e.maxhp), 1); drawPoise(ctx, e, x, y); }
-    for (const e of G.enemies) if (!e.dead && !e.root) { if (TELL.has(e.state)) drawTell(ctx, e, lerp(e.px, e.x, al), lerp(e.py, e.y, al)); if (e.warded) drawWard(ctx, e, lerp(e.px, e.x, al), lerp(e.py, e.y, al)); if (e.elder) textO(ctx, 'ELDER', round(lerp(e.px, e.x, al) + e.w / 2 - 12), round(lerp(e.py, e.y, al) - 15), '#ffd35a'); }
+    for (const e of G.enemies) if (!e.dead && !e.root && e.type !== 'boss' && !e.boss && e.hp < e.maxhp && !hidByDark(e.x + e.w / 2, e.y + e.h / 2)) { const x = round(lerp(e.px, e.x, al) + e.w / 2 - 6), y = round(lerp(e.py, e.y, al) - 5); ctx.fillStyle = INK; ctx.fillRect(x - 1, y - 1, 14, 3); ctx.fillStyle = '#e2483b'; ctx.fillRect(x, y, round(12 * max(0, e.hp) / e.maxhp), 1); drawPoise(ctx, e, x, y); }
+    for (const e of G.enemies) if (!e.dead && !e.root) { if (TELL.has(e.state)) drawTell(ctx, e, lerp(e.px, e.x, al), lerp(e.py, e.y, al)); if (e.warded) drawWard(ctx, e, lerp(e.px, e.x, al), lerp(e.py, e.y, al)); if (e.elder && !hidByDark(e.x + e.w / 2, e.y + e.h / 2)) textO(ctx, 'ELDER', round(lerp(e.px, e.x, al) + e.w / 2 - 12), round(lerp(e.py, e.y, al) - 15), '#ffd35a'); }
     drawFlowTags(ctx);
     for (const n of G.nums) { ctx.globalAlpha = min(1, n.life / 12); const tw2 = textW(n.text, n.sc); textO(ctx, n.text, round((n.x - tw2 / 2) * S) / S, round(n.y * S) / S, n.col, n.sc); } ctx.globalAlpha = 1;
     drawAim(ctx, S);
@@ -406,7 +406,7 @@ function drawTags(c, cx, cy, al) {
   const k = VS.s / VS.ui, ux = x => round((x - cx) * k), uy = y => round((y - cy) * k);
   for (const f of G.fighters) {
     if (f === G.p || f.dead || f.yielded || (f.onBarge && !WORLD.royale)) continue; const x = lerp(f.px, f.x, al) + 3, y = lerp(f.py, f.y, al) - 8;
-    if (x < cx - 20 || x > cx + VS.vw + 20) continue;
+    if (x < cx - 20 || x > cx + VS.vw + 20 || (f.hollow && f !== G.duel && hidByDark(f.x + 3, f.y + 10))) continue;
     const col = (WORLD.royale && !BR.wild && trTagCol(f)) || (f.remote ? '#8ff5e6' : f.echoBot ? '#d8d4e6' : f.skin === 4 ? '#c9fff6' : '#fff'), X = ux(x), Y = uy(y) - 10;
     if (!f.isBoss) { textC(c, f.name, X, Y, col, 1, textO); if (f.away) textC(c, 'away', X, Y - 8, '#8b8fa3', 1, textO); c.fillStyle = INK; c.fillRect(X - 9, Y + 9, 18, 3); c.fillStyle = f.remote ? '#4fd8c8' : '#e2483b'; c.fillRect(X - 8, Y + 10, round(16 * clamp(f.hp / f.maxhp, 0, 1)), 1); }
   }

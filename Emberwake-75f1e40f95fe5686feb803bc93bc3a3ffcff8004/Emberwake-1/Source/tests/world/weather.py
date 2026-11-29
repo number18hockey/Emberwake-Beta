@@ -138,12 +138,12 @@ async def main():
         assert 8 < tree['fell'] < 36 and tree['lit'] == 40 and tree['falling'] == tree['fell'], 'a struck tree should come down more often than not (as a falling tree, not just gone), and the fire is lit either way'
         assert tree['other'] == 0, 'only a thunderstorm bolt that reaches the tree fells it'
 
-        # ---- the creatures: the right ones come, never a crowd ----
-        mobs = await h.ev("""(() => { const out = {}; flat(); for (const [k, want] of [['rain', ['puddling']], ['snow', ['rimefang']], ['thunder', ['puddling', 'stormcaller', 'galewisp']], ['fog', ['mistwraith']], ['ashfall', ['dustmaw']], ['clear', []]]) {
+        # ---- the creatures: the right ones come, never a crowd (out past the Hearth: v3 lets nothing of the weather hunt within 200 paces of the fire) ----
+        mobs = await h.ev("""(() => { const out = {}, p = G.p, back = p.x; p.x = p.px = (SPAWN_X + 260) * T; streamTo(p.x, true); flat(); for (const [k, want] of [['rain', ['puddling']], ['snow', ['rimefang']], ['thunder', ['puddling', 'stormcaller', 'galewisp']], ['fog', ['mistwraith']], ['ashfall', ['dustmaw']], ['clear', []]]) {
             sky(k, 20); G.time = 5000; const got = new Set(); let most = 0; for (let n = 0; n < 160; n++) { if (wxForm()) wxMob(wxForm()); for (const e of G.enemies) got.add(e.type); most = Math.max(most, G.enemies.filter(e => WXMOB.has(e.type)).length); if (n % 10 === 9) G.enemies.length = 0; }
             out[k] = [[...got].sort().join(' '), want.sort().join(' '), most]; G.enemies.length = 0; }
           // and they come by themselves when their weather has set in
-          setSky('rain'); let came = 0; for (let i = 0; i < 400 && !came; i++) { calm(); WXW.mobT = 1; tick(); came = G.enemies.filter(e => WXMOB.has(e.type)).length; } out.byItself = came; G.enemies.length = 0; return out; })()""")
+          setSky('rain'); let came = 0; for (let i = 0; i < 400 && !came; i++) { calm(); WXW.mobT = 1; tick(); came = G.enemies.filter(e => WXMOB.has(e.type)).length; } out.byItself = came; G.enemies.length = 0; p.x = p.px = back; streamTo(p.x, true); flat(); return out; })()""")
         print('who comes out, who should, and the most at once:', {k: v for k, v in mobs.items() if k != 'byItself'}, ' by itself in rain:', mobs['byItself'])
         for k in SKIES:
             assert mobs[k][0] == mobs[k][1], 'the wrong creatures came out in ' + k
