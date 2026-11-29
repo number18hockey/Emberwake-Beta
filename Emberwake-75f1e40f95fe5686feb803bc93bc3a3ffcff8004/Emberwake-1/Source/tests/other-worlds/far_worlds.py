@@ -206,6 +206,19 @@ async def main():
       return [AC.state, there, title, DRONE ? DRONE.gn.gain.value : 0]; })()""")
     check('the Thunderhead hums, and the hum fades out at the title and stays out in an arena', r[0] == 'running' and r[1] > .008 and r[2] < .004 and r[3] < .004, r)
     errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors', not errs, errs[:3]); await h.stop()
+
+    # a guest sees its host's Furnace Gate and lit gates, not its own (same tab: the host's welcome, then a first-time guest)
+    h = await H().start(seed=SEED)
+    await h.ev("""(() => { G.manual = true; G.spawnT = 1e9; Object.assign(G.flags, { dbl: true, e2: true, e3: true, gateOpen: true, dim1: true, seen1: true, seen2: true, seen3: true });
+      let cap = null; const st = sendTo, sa = sendAll; sendTo = (P, m) => { if (m.t === 'welcome') cap = m; }; sendAll = () => {}; COOP.role = 'host';
+      try { hostWelcome({ id: 'g1', name: 'G', skin: 0, hat: 0 }); } finally { sendTo = st; sendAll = sa; }
+      COOP.peers.clear(); window.__msg = JSON.parse(JSON.stringify(cap)); window.__ws = JSON.parse(JSON.stringify(worldState())); localStorage.removeItem('ew2.guest.' + WORLD.id); COOP.role = 'guest'; guestEnter(window.__msg); })()""")
+    await h.pg.wait_for_timeout(1500)
+    VIEW = """(() => { let img = null; drawGate({ drawImage: (i) => { img = i; } }, { x: GATE_X, y: GATE_Y }); const S0 = gateSpr();
+      return [!!WORLD.guest, embers(), S0.open.includes(img) ? 'open' : 'shut ' + S0.s.indexOf(img), HZ_K.map(k => gateLit(k) ? 1 : 0).join('')]; })()"""
+    r = await h.ev(VIEW); await h.ev("const m = window.__ws; m.hg = [1, 3, '01100']; onWorld(m);"); r2 = await h.ev(VIEW)
+    check('a first-time guest sees the gate its host opened, and the host\'s lit gates', r == [True, 0, 'open', '01000'] and r2[3] == '01100', (r, r2))
+    errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors (guest)', not errs, errs[:3]); await h.stop()
     print('  (%.0f s)' % (time.time() - t0))
     print('ALL PASS' if all(res) else 'FAILED: %d' % res.count(False))
     return all(res)

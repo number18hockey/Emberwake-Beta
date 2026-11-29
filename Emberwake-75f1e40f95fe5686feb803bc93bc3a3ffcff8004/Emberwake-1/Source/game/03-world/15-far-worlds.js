@@ -411,11 +411,17 @@ const STRAY = { frost: ['rimewisp', 'frost_pelt'], clock: ['clockmite', 'ancient
 const STRAY_K = ['frost', 'clock', 'storm', 'ring'];
 // whether a gate burns on the horizon: the Furnace Gate once it has an ember; the others once the world before is seen
 function gateLit(k) {
-  const F = G.flags; if (forkLand()) return false;
+  const F = G.flags, hg = hostGate(); if (hg) return hg[2].charCodeAt(HZ_K.indexOf(k)) === 49; if (forkLand()) return false;
   if (k === 'gate') return embers() >= 1 && !F.gateOpen;
   const d = GATE_INFO[k].d; return !!F['seen' + (d - 1)] && !F['dim' + d];
 }
 const gateXOf = k => k === 'gate' ? GATE_X : gateX(k);
+// a guest sees its host's gates, not its own: the host sends [open, embers, lit gates] with its welcome and its world state
+function gateState() { return [G.flags.gateOpen ? 1 : 0, embers(), HZ_K.map(k => gateLit(k) ? 1 : 0).join('')]; }
+function cleanGateState(a) { return Array.isArray(a) ? [a[0] ? 1 : 0, clamp(a[1] | 0, 0, 3), (String(a[2] || '').replace(/[^01]/g, '') + '00000').slice(0, 5)] : null; }
+function hostGate() { return COOP.hg && netGuest() ? COOP.hg : null; }
+const gateOpenNow = () => { const hg = hostGate(); return hg ? hg[0] === 1 : !!G.flags.gateOpen; };
+const gateEmbers = () => { const hg = hostGate(); return hg ? hg[1] : embers(); };
 function strayTick() {
   if (DIM || V3OFF() || netGuest() || !G.p || G.state !== 'play') return; const p = G.p;
   if (G.time % 20 === 0 && embers() >= 1 && !G.flags.gateOpen && abs(p.x / T - GATE_X) < 60) gateSparks();
@@ -443,7 +449,7 @@ function horizonLights(c, cx) {
   for (let k = 0; k < 5; k++) {
     const key = HZ_K[k]; if (!gateLit(key)) continue; const gx = gateXOf(key), d = abs(gx - ptx); if (d <= 120 || d >= 2600) continue;
     let a = min(.9, (.06 + .18 * (1 - d / 2600)) * 4) * (.85 + .15 * sin(t * .07 + k)) * fade;   // (x4 the design's alpha: under the night sky's dark at x1 they did not show)
-    if (key === 'gate') a *= embers() / 3;
+    if (key === 'gate') a *= gateEmbers() / 3;
     if (key === 'clock' && t % 300 < 6) continue;
     if (key === 'storm') { if (!(wxA('rain') > .2 || (G.ev && G.ev.id === 'thunder'))) continue; a = min(1, a * 2); }
     const X = W / 2 + clamp((gx * T - mid) * .035 * S, -W * .46, W * .46), y0 = H * .08, h = H * .56;
@@ -490,15 +496,15 @@ function gateSpr() {
   GATE_SPR = { s: [0, 1, 2, 3].map(n => make(n, -1)), open: [make(3, 0), make(3, 1)] };
   return GATE_SPR;
 }
-function drawGate(w, o) { const S0 = gateSpr(), img = G.flags.gateOpen ? S0.open[(G.time / 10 | 0) % 2] : S0.s[min(3, embers())]; w.drawImage(img, o.x * T - 12, o.y * T - 36); }
+function drawGate(w, o) { const S0 = gateSpr(), img = gateOpenNow() ? S0.open[(G.time / 10 | 0) % 2] : S0.s[min(3, gateEmbers())]; w.drawImage(img, o.x * T - 12, o.y * T - 36); }
 function gateLights(o) {
   const F = G.flags, px = o.x * T + 4, py = o.y * T; addLight(px, py - 4, .6 + (F.vesperDone ? .25 : 0), .2, .08);
-  if (F.gateOpen) { addLight(px, py - 14, .9, .35, .12); return; } for (let j = 0, n = embers(); j < n; j++) addLight(o.x * T - 12 + 9 + j * 7, py - 27, .5, .2, .08);
+  if (gateOpenNow()) { addLight(px, py - 14, .9, .35, .12); return; } for (let j = 0, n = gateEmbers(); j < n; j++) addLight(o.x * T - 12 + 9 + j * 7, py - 27, .5, .2, .08);
 }
 function gateGlow(f, o) {
   const px = o.x * T, py = o.y * T, k = .45 + .25 * sin(G.time * .05);
-  if (G.flags.gateOpen) { f.globalAlpha = k; f.fillStyle = '#e2542b'; f.fillRect(px - 6, py - 20, 20, 22); f.globalAlpha = 1; return; }
-  for (let j = 0, n = embers(); j < n; j++) { f.globalAlpha = k; f.fillStyle = '#ff7a2a'; f.fillRect(px - 6 + j * 7, py - 30, 5, 5); } f.globalAlpha = 1;
+  if (gateOpenNow()) { f.globalAlpha = k; f.fillStyle = '#e2542b'; f.fillRect(px - 6, py - 20, 20, 22); f.globalAlpha = 1; return; }
+  for (let j = 0, n = gateEmbers(); j < n; j++) { f.globalAlpha = k; f.fillStyle = '#ff7a2a'; f.fillRect(px - 6 + j * 7, py - 30, 5, 5); } f.globalAlpha = 1;
 }
 // ---------------- tile art of the far worlds (made once, the first time a far world forms) ----------------
 let FAR_ART = false;
