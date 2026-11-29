@@ -629,13 +629,15 @@ function getChunk(cx, cy) {
 function pruneChunks(ccx, ccy) { if (chunks.size < 110) return; for (const [k, c] of chunks) if (abs(c.cx - ccx) > 7 || abs(c.cy - ccy) > 5) chunks.delete(k); }
 
 // ---------------- lighting ----------------
-let LW = 0, LH = 0, lr, lg, lb, ld, limg, lmc, lmx, LX0 = 0, LY0 = 0;
+let LW = 0, LH = 0, lr, lg, lb, ld, lfl, limg, lmc, lmx, LX0 = 0, LY0 = 0;
 const dynLights = [];
 function addLight(x, y, r, g, b) { dynLights.push(x, y, r, g, b); }
 function computeLight(x0, y0, w, h, sun) {
   LX0 = x0; LY0 = y0;
-  if (w !== LW || h !== LH) { LW = w; LH = h; lr = new Float32Array(w * h); lg = new Float32Array(w * h); lb = new Float32Array(w * h); ld = new Float32Array(w * h);[lmc, lmx] = mk(w, h); limg = lmx.createImageData(w, h); }
+  if (w !== LW || h !== LH) { LW = w; LH = h; lr = new Float32Array(w * h); lg = new Float32Array(w * h); lb = new Float32Array(w * h); ld = new Float32Array(w * h); lfl = new Float32Array(w);[lmc, lmx] = mk(w, h); limg = lmx.createImageData(w, h); }
   const s0 = sun[0], s1 = sun[1], s2 = sun[2];
+  // (the other worlds: a faint floor of light under the ground by the rift, none far out: .05 x (1 - dimK))
+  const flo = DIM > 0; if (flo) for (let x = 0; x < w; x++) lfl[x] = .05 * (1 - dimK(x0 + x));
   for (let y = 0; y < h; y++) {
     const ty = y0 + y;
     for (let x = 0; x < w; x++) {
@@ -643,7 +645,7 @@ function computeLight(x0, y0, w, h, sun) {
       if (ty < 0) { r = s0; g = s1; b = s2; }
       else if (tx >= 0 && tx < WW && ty < WH) {
         const k = ty * WW + tx, p = TP[tiles[k]];
-        if (p.full) d = .72; else { if (p.liquid === 1) d = .8; if ((!walls[k] || WSKY[walls[k]]) && ty < SKYL[tx]) { r = s0; g = s1; b = s2; } else if (ty >= DEEP_Y) { r = .17; g = .07; b = .06; } else if (wildOn()) { if (ty > BR_HOT - 24) { r = .32; g = .11; b = .05; } else { r = .135; g = .14; b = .19; } } }
+        if (p.full) d = .72; else { if (p.liquid === 1) d = .8; if ((!walls[k] || WSKY[walls[k]]) && ty < SKYL[tx]) { r = s0; g = s1; b = s2; } else if (ty >= DEEP_Y) { r = .17; g = .07; b = .06; } else if (wildOn()) { if (ty > BR_HOT - 24) { r = .32; g = .11; b = .05; } else { r = .135; g = .14; b = .19; } } else if (flo) r = g = b = lfl[x]; }
         if (p.light) { const L = p.light; if (L[0] > r) r = L[0]; if (L[1] > g) g = L[1]; if (L[2] > b) b = L[2]; }
       } else d = .5;
       lr[i] = r; lg[i] = g; lb[i] = b; ld[i] = d;
