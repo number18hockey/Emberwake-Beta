@@ -132,7 +132,7 @@ function spawnPack(n, tx, ty, ptx, pty, under) {
   return lead;
 }
 // a HOLLOW CAPTAIN, as a lair makes one, scaled for where it stands
-function hollowCaptain(tx, ty) { const h = lairHollow('captain', tx, ty); if (h) { h.lair = 0; h.dsc = 0; dangerScale(h, tx, ty); } return h; }
+function hollowCaptain(tx, ty) { const h = lairHollow('captain', tx, ty); if (h) h.lair = 0; return h; }   // (lairHollow carries spawnHollow's scale over: once only)
 // ---------------- ambushes ----------------
 // a cue, and a second later they come from both edges of the view at once
 function ambushTry(p, ptx, pty, z, night, under) {
@@ -214,7 +214,10 @@ mob('stalker', { w: 7, h: 20, hp: 140, dmg: 22, contact: false, canStep: true, k
 }, x + e.w / 2, y + e.h, { flash: o.flash || (e.state === 'windup' && (e.t >> 2) & 1), ly: -10, unlit: 1, alpha: e.state === 'shadow' && !e.mv ? .92 : 1 }));
 DROPS.stalker = [['hollow_ash', 1, 1, 2], ['shard', .3, 1, 1]];
 // ---------------- the cairn: dying out there leaves your materials in the ash ----------------
-const CAIRN_MAT = it => it.type === 'mat' && !it.relic && !it.found && !it.key && !it.offering;
+// (never the pieces of a way on: the ring's fragments, the guardians' sigils and hearts, the lore finds and the keys' own makings)
+const CAIRN_KEEP = new Set(['warden_sigil', 'glass_sigil', 'keeper_sigil', 'storm_sigil', 'tyrant_core', 'heartseed', 'prism_heart', 'stag_antler', 'mainspring', 'thunder_heart', 'dawn_heart',
+  'cradle_ash', 'ring_rivet', 'warden_seal', 'unmade_key', 'cold_coal', 'arc_compass', 'pale_root', 'fallen_glass']);
+const CAIRN_MAT = it => it.type === 'mat' && !it.relic && !it.found && !it.key && !it.offering && !CAIRN_KEEP.has(it.id) && !FRAGS.includes(it.id);
 function cairnDrop(f) {
   if (f !== G.p || V3OFF() || !DIFF().cairn || WORLD.guest) return;
   const dz = G.dz || 0; if (!(dz >= 1 || G.boss || DIM)) return;
@@ -225,18 +228,19 @@ function cairnDrop(f) {
     if (k > 0) { const q = items.find(a => a[0] === s.id); if (q) q[1] += k; else items.push([s.id, k]); s.n -= k; if (s.n <= 0) inv[i] = null; }
   }
   if (!items.length) return;
-  G.cairn = { x: round(f.x + 3), y: round(f.y + f.h), dim: DIM | 0, items }; G.dirty = true;
+  G.cairn = { x: round(f.x + 3), y: round(f.y + f.h), dim: DIM | 0, items, w: WORLD.id }; G.dirty = true;
 }
 function cairnSave() { const c = G.cairn; return c ? { x: c.x, y: c.y, dim: c.dim, items: c.items.map(a => [a[0], a[1]]) } : 0; }
 function cairnLoad(c) {
   if (!c || typeof c !== 'object' || !isFinite(c.x) || !isFinite(c.y) || !isFinite(c.dim) || !Array.isArray(c.items)) return null;
   const items = c.items.filter(a => Array.isArray(a) && typeof a[0] === 'string' && IT[a[0]] && isFinite(a[1]) && a[1] > 0).map(a => [a[0], min(9999, a[1] | 0)]);
-  return items.length ? { x: +c.x, y: +c.y, dim: clamp(c.dim | 0, 0, 7), items } : null;
+  return items.length ? { x: +c.x, y: +c.y, dim: clamp(c.dim | 0, 0, 7), items, w: WORLD.id } : null;   // (w: the world it lies in, never saved: it is read from that world's own save)
 }
-const cairnHere = () => G.cairn && (G.cairn.dim | 0) === (DIM | 0) && !V3OFF();
+// (your own world only: it does not follow you into a friend's)
+const cairnHere = () => G.cairn && !WORLD.guest && G.cairn.w === WORLD.id && (G.cairn.dim | 0) === (DIM | 0) && !V3OFF();
 function cairnInteract(L) { if (!cairnHere()) return; const c = G.cairn; L.push({ x: c.x, y: c.y - 4, r: 16, label: 'the ash you left', act: cairnTake }); }
 function cairnTake() {
-  const c = G.cairn; if (!c) return; G.cairn = null; G.dirty = true;
+  const c = G.cairn; if (!c || !cairnHere()) return; G.cairn = null; G.dirty = true;
   for (const [id, n] of c.items) { const left = addItem(id, n); if (left > 0) spawnDrop(id, left, c.x, c.y - 6); }
   sfx('pick', 0); burst(c.x, c.y - 3, 16, ['#5f5a69', '#8d8794', '#ff7a2a'], 1.6, 30, { g: .03 });
 }
@@ -256,8 +260,10 @@ function sealFor(b) {
 }
 function sealTick() {
   const b = G.boss;
-  if (!b || b.dead || b.state === 'dying') { G.seal = null; return; }
-  if (!G.seal && b.state !== 'intro' && !b.noSeal) { G.seal = sealFor(b); if (!G.seal) b.noSeal = 1; }
+  // (a guest's guardian is the host's, seen from afar: it never shuts a guest in)
+  if (!b || b.dead || b.state === 'dying' || b.ghost || netGuest()) { G.seal = null; return; }
+  // (it shuts only round one who already stands inside its ground: nobody is dragged in from outside)
+  if (!G.seal && b.state !== 'intro' && !b.noSeal) { const S = sealFor(b), p = G.p; if (!S) b.noSeal = 1; else if (p && !p.dead && p.x >= S.x0 && p.x + p.w <= S.x1) G.seal = S; }
   const S = G.seal; if (S && G.time % 4 === 0) { const y = G.p.y + 20; for (const x of [S.x0, S.x1]) if (abs(x - G.p.x) < VS.vw) P(x + frand(-2, 2), y - frand(0, 40), frand(-.1, .1), -frand(.3, .8), 40, fpick(['#ff7a2a', '#ffd35a', '#ff9a3d']), { glow: 1, g: -.004 }); }
 }
 // the player's x is held inside, after it moves
