@@ -416,15 +416,16 @@ function gateLit(k) {
   const d = GATE_INFO[k].d; return !!F['seen' + (d - 1)] && !F['dim' + d];
 }
 const gateXOf = k => k === 'gate' ? GATE_X : gateX(k);
-// a guest sees its host's gates, not its own: the host sends [open, embers, lit gates] with its welcome and its world state
-function gateState() { return [G.flags.gateOpen ? 1 : 0, embers(), HZ_K.map(k => gateLit(k) ? 1 : 0).join('')]; }
-function cleanGateState(a) { return Array.isArray(a) ? [a[0] ? 1 : 0, clamp(a[1] | 0, 0, 3), (String(a[2] || '').replace(/[^01]/g, '') + '00000').slice(0, 5)] : null; }
+// a guest sees its host's gates, not its own: the host sends [open, embers, lit gates, Vesper's ember] with its welcome and its
+// world state (the fourth is new; a guest from before it reads only the first three, and one after it reads a missing fourth as 0)
+function gateState() { return [G.flags.gateOpen ? 1 : 0, embers(), HZ_K.map(k => gateLit(k) ? 1 : 0).join(''), G.flags.vesperDone ? 1 : 0]; }
+function cleanGateState(a) { return Array.isArray(a) ? [a[0] ? 1 : 0, clamp(a[1] | 0, 0, 3), (String(a[2] || '').replace(/[^01]/g, '') + '00000').slice(0, 5), a[3] ? 1 : 0] : null; }
 function hostGate() { return COOP.hg && netGuest() ? COOP.hg : null; }
 const gateOpenNow = () => { const hg = hostGate(); return hg ? hg[0] === 1 : !!G.flags.gateOpen; };
 const gateEmbers = () => { const hg = hostGate(); return hg ? hg[1] : embers(); };
+const gateVesper = () => { const hg = hostGate(); return hg ? hg[3] === 1 : !!G.flags.vesperDone; };
 function strayTick() {
   if (DIM || V3OFF() || netGuest() || !G.p || G.state !== 'play') return; const p = G.p;
-  if (G.time % 20 === 0 && embers() >= 1 && !G.flags.gateOpen && abs(p.x / T - GATE_X) < 60) gateSparks();
   if (G.time % 1800 || G.dn >= .4 || G.time < 600) return;
   const ptx = floor((p.x + 3) / T), pty = floor((p.y + 10) / T); if (realmAt(ptx, pty) !== 'surface') return;
   for (const e of G.enemies) if (e.stray && !e.dead) return;
@@ -434,33 +435,63 @@ function strayTick() {
   for (let q = 0; q < n; q++) placeMob(STRAY[k0][0], ptx, pty, false);
   for (let i = n0; i < G.enemies.length; i++) { G.enemies[i].stray = 1; G.enemies[i].strayK = k0; }
 }
-// the Furnace Gate's lit sockets spit a spark now and then
-function gateSparks() { const n = embers(); for (let j = 0; j < n; j++) P(GATE_X * T + 4 + (j - 1) * 7, (GATE_Y - 1) * T - 26, frand(-.2, .2), frand(-.7, -.3), 60, fpick(['#ff8a3d', '#fff1a8']), { g: -.004, glow: 1 }); }
+// the Furnace Gate's lit sockets spit a spark now and then (from farTick, on every player's own screen, as the host's gate is)
+function gateSparks() { const n = gateEmbers(); for (let j = 0; j < n; j++) P(GATE_X * T + 4 + (j - 1) * 7, (GATE_Y - 1) * T - 26, frand(-.2, .2), frand(-.7, -.3), 60, fpick(['#ff8a3d', '#fff1a8']), { g: -.004, glow: 1 }); }
 
 // ---------------- lights on the horizon (DIM 0, at night, drawn only) ----------------
-const HZ_K = ['gate', 'frost', 'clock', 'storm', 'ring'], HZ_C = ['#ff8a3d', '#c9fff6', '#ffd35a', '#9ab0ff', '#ff9a3d'], HZ_IMG = [];
-function hzImg(i) {
-  if (HZ_IMG[i]) return HZ_IMG[i]; const [c, x] = mk(4, 64), g = x.createLinearGradient(0, 0, 0, 64), col = HZ_C[i];
-  g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, col + '66'); g.addColorStop(1, col); x.fillStyle = g; x.fillRect(0, 0, 4, 64); return HZ_IMG[i] = c;
-}
-function horizonLights(c, cx) {
-  if (DIM || WORLD.arena || !G.p || G.dn >= .45 || (G.underK || 0) >= .3) return;
-  const W = VS.W, H = VS.H, S = VS.s, ptx = (G.p.x + 3) / T, mid = cx + VS.vw / 2, t = G.time, fade = clamp((.45 - G.dn) / .1, 0, 1) * (1 - (G.underK || 0) / .3);
-  for (let k = 0; k < 5; k++) {
-    const key = HZ_K[k]; if (!gateLit(key)) continue; const gx = gateXOf(key), d = abs(gx - ptx); if (d <= 120 || d >= 2600) continue;
-    let a = min(.9, (.06 + .18 * (1 - d / 2600)) * 4) * (.85 + .15 * sin(t * .07 + k)) * fade;   // (x4 the design's alpha: under the night sky's dark at x1 they did not show)
-    if (key === 'gate') a *= gateEmbers() / 3;
-    if (key === 'clock' && t % 300 < 6) continue;
-    if (key === 'storm') { if (!(wxA('rain') > .2 || (G.ev && G.ev.id === 'thunder'))) continue; a = min(1, a * 2); }
-    const X = W / 2 + clamp((gx * T - mid) * .035 * S, -W * .46, W * .46), y0 = H * .08, h = H * .56;
-    c.globalAlpha = a; c.drawImage(hzImg(k), round(X - S), round(y0), round(2 * S), round(h)); c.globalAlpha = a * .6; c.drawImage(hzImg(k), round(X - S * .5), round(y0 + h * .4), max(1, round(S)), round(h * .6));
-    c.globalAlpha = a * .35; c.drawImage(hzImg(k), round(X - 5 * S), round(y0 + h * .25), round(10 * S), round(h * .75));
-    c.fillStyle = HZ_C[k];
-    if (key === 'gate') for (let j = 0; j < 4; j++) { c.globalAlpha = a; const yy = y0 + h - ((t * .5 * S + j * 53 * S) % h); c.fillRect(round(X - S * .5 + sin(t * .05 + j) * S), round(yy), max(1, round(S * .7)), max(1, round(S * .7))); }
-    else if (key === 'frost') { c.globalAlpha = a * .8; c.fillRect(round(X - 10 * S), round(y0), round(20 * S), round(2 * S)); c.globalAlpha = a * .4; c.fillRect(round(X - 16 * S), round(y0 + 2 * S), round(32 * S), round(S)); }
-    else if (key === 'ring') { c.globalAlpha = a * .6; c.strokeStyle = HZ_C[k]; c.lineWidth = max(1, S * .5); c.beginPath(); c.arc(X, y0, 20, 0, TAU); c.stroke(); }
+// A soft, tall column of the gate's own light with a glow at its foot, standing on the far range. The nearest burns brightest;
+// it is fainter from home than up close, creeps toward the middle as you close in, and never leaves ±.42 of the width.
+// The Furnace Gate's light stands from the start, faint, and strengthens with each ember (gateLit, for the compass and the
+// strays, still waits for the first ember). Pass 1 (after the near hills) adds only a low haze, so the light still shows
+// over the nearer silhouettes and behind the roofs.
+const HZ_K = ['gate', 'frost', 'clock', 'storm', 'ring'], HZ_C = ['#ff8a3d', '#c9fff6', '#ffd35a', '#9ab0ff', '#ff9a3d'], HZ_IMG = [], HZ_NOW = [0, 0, 0, 0, 0];
+let HZ_NEAR = -1;
+function hzImg(i) {   // [column, foot glow], made once per colour
+  if (HZ_IMG[i]) return HZ_IMG[i]; const col = HZ_C[i], r = parseInt(col.slice(1, 3), 16), g = parseInt(col.slice(3, 5), 16), b = parseInt(col.slice(5, 7), 16);
+  const [c, x] = mk(48, 160), d = x.createImageData(48, 160), q = d.data;
+  for (let y = 0; y < 160; y++) {
+    const v = y / 159, ramp = (.3 + .7 * pow(v, 1.4)) * smooth(v / .3) * (1 - .2 * smooth((v - .92) / .08));
+    for (let X = 0; X < 48; X++) {
+      const u = (X - 23.5) / 24, core = Math.exp(-u * u / .004), glow = Math.exp(-u * u / .025) * .55 + Math.exp(-u * u / .3) * .3, k = min(1, (core + glow) * ramp), j = (y * 48 + X) * 4, wh = core * .3;
+      q[j] = min(255, r + (255 - r) * wh); q[j + 1] = min(255, g + (255 - g) * wh); q[j + 2] = min(255, b + (255 - b) * wh); q[j + 3] = round(255 * k);
+    }
   }
-  c.globalAlpha = 1;
+  x.putImageData(d, 0, 0);
+  const [f, y] = mk(64, 64), gr = y.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, col + 'cc'); gr.addColorStop(.35, col + '55'); gr.addColorStop(1, col + '00');
+  y.fillStyle = gr; y.fillRect(0, 0, 64, 64);
+  return HZ_IMG[i] = [c, f];
+}
+const hzOn = key => key === 'gate' ? !forkLand() && !gateOpenNow() : key === 'storm' ? gateLit(key) && (wxA('rain') > .2 || !!(G.ev && G.ev.id === 'thunder')) : gateLit(key);   // (the Stormspire's only in rain or thunder)
+// where a gate's light stands on screen: the middle when you are at it, ±.42 of the width when it is far off, and on the right
+// never under the map in the corner (on a phone that corner reaches further in)
+function hzX(gx, cx) { const u = Math.tanh((gx - (cx + VS.vw / 2) / T) / 900), W = VS.W; return W / 2 + u * (u < 0 ? W * .42 : clamp((VS.uw - 112) * VS.ui - 20 * VS.s - W / 2, W * .2, W * .42)); }
+function horizonLights(c, cx, foot, pass) {
+  if (DIM || WORLD.arena || !G.p || G.dn >= .45 || (G.underK || 0) >= .3) return;
+  const W = VS.W, H = VS.H, S = VS.s, ptx = (G.p.x + 3) / T, t = G.time, fade = clamp((.45 - G.dn) / .1, 0, 1) * (1 - (G.underK || 0) / .3);
+  const yb = clamp(foot === undefined ? H * .64 : foot - 34 * S, H * .45, H * .8);
+  if (pass) {   // the haze over the near hills, the nearest light's only, from what pass 0 worked out
+    const k = HZ_NEAR, a = k < 0 ? 0 : HZ_NOW[k]; if (a <= 0) return; const X = hzX(gateXOf(HZ_K[k]), cx), [col, ft] = hzImg(k), w = 20 * S;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * .25; c.drawImage(col, round(X - w), round(yb - H * .3), round(2 * w), round(H * .3 + 24 * S));
+    c.globalAlpha = a * .3; c.drawImage(ft, round(X - 36 * S), round(yb - 12 * S), round(72 * S), round(28 * S));
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; return;
+  }
+  let near = -1, nd = 2600; for (let k = 0; k < 5; k++) { HZ_NOW[k] = 0; if (!hzOn(HZ_K[k])) continue; const d = abs(gateXOf(HZ_K[k]) - ptx); if (d > 120 && d < nd) { nd = d; near = k; } } HZ_NEAR = near; c.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 5; k++) {
+    const key = HZ_K[k]; if (!hzOn(key)) continue; const gx = gateXOf(key), d = abs(gx - ptx); if (d <= 120 || d >= 2600) continue;
+    let a = (.6 + .4 * (1 - d / 2600)) * smooth((d - 120) / 80) * (.88 + .12 * sin(t * .07 + k)) * fade * (k === near ? 1 : .5);
+    if (key === 'gate') a *= .6 + .4 * min(3, gateEmbers()) / 3;
+    if (key === 'clock' && t % 300 < 6) continue;
+    if (key === 'storm') a = min(1, a * 1.5);
+    HZ_NOW[k] = a;
+    const X = hzX(gx, cx), y0 = H * .1, h = yb - y0, [col, ft] = hzImg(k), w = 30 * S;
+    c.globalAlpha = a * .95; c.drawImage(col, round(X - w), round(y0), round(2 * w), round(h));
+    if (k === near) { c.globalAlpha = a * .6; c.drawImage(ft, round(X - 34 * S), round(yb - 16 * S), round(68 * S), round(30 * S)); }
+    c.fillStyle = HZ_C[k];
+    if (key === 'gate') for (let j = 0; j < 4; j++) { c.globalAlpha = a; const yy = yb - ((t * .5 * S + j * 53 * S) % h); c.fillRect(round(X - S * .5 + sin(t * .05 + j) * S * 1.5), round(yy), max(1, round(S * .8)), max(1, round(S * .8))); }
+    else if (key === 'frost') { c.globalAlpha = a * .5; c.fillRect(round(X - 10 * S), round(y0 + 4 * S), round(20 * S), round(2 * S)); c.globalAlpha = a * .25; c.fillRect(round(X - 16 * S), round(y0 + 6 * S), round(32 * S), round(S)); }
+    else if (key === 'ring') { c.globalAlpha = a * .45; c.strokeStyle = HZ_C[k]; c.lineWidth = max(1, S * .5); c.beginPath(); c.arc(X, y0 + 12 * S, 10 * S, 0, TAU); c.stroke(); }
+  }
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
 }
 // the nearest lit, unopened gate within 320 tiles (home), or this world's way on (another world): [x, colour] or null
 function waverTarget(ptx) {
@@ -498,7 +529,7 @@ function gateSpr() {
 }
 function drawGate(w, o) { const S0 = gateSpr(), img = gateOpenNow() ? S0.open[(G.time / 10 | 0) % 2] : S0.s[min(3, gateEmbers())]; w.drawImage(img, o.x * T - 12, o.y * T - 36); }
 function gateLights(o) {
-  const F = G.flags, px = o.x * T + 4, py = o.y * T; addLight(px, py - 4, .6 + (F.vesperDone ? .25 : 0), .2, .08);
+  const px = o.x * T + 4, py = o.y * T; addLight(px, py - 4, .6 + (gateVesper() ? .25 : 0), .2, .08);
   if (gateOpenNow()) { addLight(px, py - 14, .9, .35, .12); return; } for (let j = 0, n = gateEmbers(); j < n; j++) addLight(o.x * T - 12 + 9 + j * 7, py - 27, .5, .2, .08);
 }
 function gateGlow(f, o) {
@@ -525,8 +556,11 @@ function compassWaver(c, x, y, a) {
 }
 // the Cold Coal (one of the old places' finds) halves how fast the Outside's dark builds
 const coldCoal = () => boonHas('coldcoal');
-// per tick, in a far world: the Anvil Cloud is struck again and again while you are up on it
+// per tick, at home: the Furnace Gate's sparks (drawn only, so a guest makes its own from its host's gate);
+// in a far world: the Anvil Cloud is struck again and again while you are up on it
 function farTick() {
-  if (!DIM || V3OFF() || netGuest() || !G.p || G.p.dead) return; const p = G.p;
+  if (V3OFF() || !G.p) return; const p = G.p;
+  if (!DIM) { if (G.time % 20 === 0 && G.state === 'play' && gateEmbers() >= 1 && !gateOpenNow() && abs(p.x / T - GATE_X) < 60) gateSparks(); return; }
+  if (netGuest() || p.dead) return;
   if (DIM === 6 && DV1() && DANCH.far > 0 && G.time % 60 === 0 && abs((p.x + 3) / T - DANCH.far) < 40) { const y0 = heights[DANCH.far] - 40; if (p.y / T < y0 + 4) strikeAt(DANCH.far * T + 4 + frand(-110, 110), y0 * T, true, { warn: 45 }); }
 }

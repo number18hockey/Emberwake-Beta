@@ -102,10 +102,11 @@ function drawSky(c, cx, cy) {
     // region silhouettes: a far range, then a nearer one, each region fading into the next
     const mix = regionMix((cx + VS.vw / 2) / T), lt = .35 + .65 * dn, ref = BASE_Y * T, mid = cy + VS.vh * .55, hiA = .25 + .6 * dn;
     const far = mixc(mixc([60, 52, 96], bot, .55), [14, 10, 30], 1 - lt);
-    drawLayer(c, 'far', far, 0, .03, H * .74 + (ref - mid) * .03 * S, .55 * (1 - under), cx, false);
-    horizonLights(c, cx);   // (a light where a gate waits: 15-far-worlds.js)
+    const farB = H * .74 + (ref - mid) * .03 * S; drawLayer(c, 'far', far, 0, .03, farB, .55 * (1 - under), cx, false);
+    horizonLights(c, cx, farB, 0);   // (a light where a gate waits: 15-far-worlds.js)
     for (const [k, w] of mix) drawLayer(c, (k === 'scoria' ? 'rust' : k) + '_far', mixc(mixc(BGTONE[k][0], bot, .3), [12, 9, 26], 1 - lt), hiA, .07, H * .8 + (ref - mid) * .07 * S, w * (1 - under), cx, true, false, .15 + .85 * (1 - dn));
     for (const [k, w] of mix) drawLayer(c, (k === 'scoria' ? 'rust' : k) + '_mid', mixc(mixc(BGTONE[k][1], bot, .2), [8, 6, 18], 1 - lt), hiA * .8, .16, H * .9 + (ref - mid) * .16 * S, w * (1 - under), cx, true, false, .15 + .85 * (1 - dn));
+    horizonLights(c, cx, farB, 1);   // (its haze over the nearer hills)
     // a sea of cloud below the Drift
     if (high > .01) { const y = round(H * .62 + (DRIFT_Y * T + 120 - cy) * .45 * S), w = 640 * S, x0 = -(((cx * .22 * S + G.time * .15 * S) % w) + w) % w; c.globalAlpha = high * (.5 + .4 * dn); for (let x = x0; x < W; x += w) c.drawImage(BGL.clouds.hi, round(x), y, w, 200 * S); c.fillStyle = '#a99cc8'; if (y + 200 * S < H) c.fillRect(0, y + 200 * S - 1, W, H); c.globalAlpha = 1; }
   }
