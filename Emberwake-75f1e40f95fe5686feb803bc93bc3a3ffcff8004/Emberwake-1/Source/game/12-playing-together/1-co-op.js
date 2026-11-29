@@ -14,8 +14,9 @@ const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null,
 // It went up to 9 with the far worlds: the welcome says which other worlds are made the new way, WORLD.dimv.
 // It went up to 10 with the old places on the road: the host keeps the lamps and cradles ('cu'), and the welcome carries them;
 // the welcome and the world state also carry the host's Furnace Gate (hg) and the guardians it has beaten (gf); in the same 10
-// (never released before it) the host tells a friend that an ambush is coming for them ('cue'))
-const NETV = 10, MAXG = 3;
+// (never released before it) the host tells a friend that an ambush is coming for them ('cue').
+// It went up to 11 when the far guardians' hazards came to aim at a guest too: 'hz' carries the shards' marks and a whiteout)
+const NETV = 11, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
 const netLive = () => netGuest() ? !!COOP.joined : netHost() && [...COOP.peers.values()].some(P => P.ok);
@@ -510,6 +511,7 @@ function onHdie(m) { if (!G.p || abs(G.p.x - num(m.x)) > 70 * T) return; const f
 function onBossDown(m) { const g = COOP.ghosts.get(m.id); if (!g) return; COOP.ghosts.delete(m.id); g.state = 'dying'; if (G.p && abs(G.p.x - g.x) < 90 * T) { COOP.ghostFx = true; try { bossDown(g); } finally { COOP.ghostFx = false; } } g.dead = true; if (G.boss === g) G.boss = null; }
 // a guardian's lightning and fire pillars: the host says where, and each player's own game decides whether it caught them
 function onHaz(m) {
+  if (m.k === 'shard' || m.k === 'gust') { onHazFar(m); return; }
   if (!G.p || (m.k !== 'bolt' && m.k !== 'pillar')) return; const x = num(m.x), y = num(m.y), d = clamp(m.d | 0, 1, 200); if (abs(x - G.p.x) > 90 * T) return;
   G.trails.push({ kind: 'warn', x, y, life: d, max: d }); (G.dhaz || (G.dhaz = [])).push({ kind: m.k, x, y, delay: d, life: clamp(m.l | 0, 1, 60), dmg: clamp(num(m.dmg, 24), 0, 60), hurt: !!m.h, net: true });
 }
