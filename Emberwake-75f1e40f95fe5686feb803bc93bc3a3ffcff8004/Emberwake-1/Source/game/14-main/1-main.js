@@ -406,7 +406,7 @@ function drawTags(c, cx, cy, al) {
   const k = VS.s / VS.ui, ux = x => round((x - cx) * k), uy = y => round((y - cy) * k);
   for (const f of G.fighters) {
     if (f === G.p || f.dead || f.yielded || (f.onBarge && !WORLD.royale)) continue; const x = lerp(f.px, f.x, al) + 3, y = lerp(f.py, f.y, al) - 8;
-    if (x < cx - 20 || x > cx + VS.vw + 20 || (f.hollow && f !== G.duel && hidByDark(f.x + 3, f.y + 10))) continue;
+    if (x < cx - 20 || x > cx + VS.vw + 20 || !tagSeen(f) || (f.hollow && f !== G.duel && hidByDark(f.x + 3, f.y + 10))) continue;
     const col = (WORLD.royale && !BR.wild && trTagCol(f)) || (f.remote ? '#8ff5e6' : f.echoBot ? '#d8d4e6' : f.skin === 4 ? '#c9fff6' : '#fff'), X = ux(x), Y = uy(y) - 10;
     if (!f.isBoss) { textC(c, f.name, X, Y, col, 1, textO); if (f.away) textC(c, 'away', X, Y - 8, '#8b8fa3', 1, textO); c.fillStyle = INK; c.fillRect(X - 9, Y + 9, 18, 3); c.fillStyle = f.remote ? '#4fd8c8' : '#e2483b'; c.fillRect(X - 8, Y + 10, round(16 * clamp(f.hp / f.maxhp, 0, 1)), 1); }
   }

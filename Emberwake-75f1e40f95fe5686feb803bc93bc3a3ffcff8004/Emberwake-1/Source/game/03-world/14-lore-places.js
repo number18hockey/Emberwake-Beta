@@ -218,13 +218,14 @@ const LORE_B = {
     mark('Lm' + x, 'A PAINTED WALL', 'older than the wall', x, gy - 7, 9); small(); return gy;
   },
   arc(x) {
-    const gy = heights[x], cy = gy + 10;
+    const gy = heights[x], cy = gy + 10, gnd = []; for (let dx = 13; dx <= 21; dx++) gnd[dx] = groundAt(x + dx);   // (the ground as it was, under the broken end)
     for (let dx = -21; dx <= 21; dx++) for (let y = gy - 11; y <= gy + 6; y++) { const r = round(hypot(dx, y - cy)); if (r >= 17 && r <= 20) setT(x + dx, y, RINGSTONE, 0); }
     for (const a of [-150, -120, -90, -60, -30]) { const an = a * PI / 180; setT(x + round(17 * cos(an)), cy + round(17 * sin(an)), RIVETSTONE); }
     // the hinge end: a post, and a chain hanging from the arc; the other end broke away
     for (let y = gy - 3; y < gy; y++) setT(x - 16, y, BEAM);
     for (let y = gy - 4; y < gy; y++) if (tileAt(x - 8, y) === AIR) setT(x - 8, y, RUSTCHAIN);
-    for (let dx = 13; dx <= 21; dx++) for (let y = gy - 11; y <= gy + 6; y++) if (tileAt(x + dx, y) === RINGSTONE && rand() < .5) setT(x + dx, y, AIR);
+    // (the broken end: half its stones gone, but only above the ground; under it the earth has closed over them, so no crack leads down)
+    for (let dx = 13; dx <= 21; dx++) for (let y = gy - 11; y <= gy + 6; y++) if (tileAt(x + dx, y) === RINGSTONE && rand() < .5) { if (y < gnd[dx]) setT(x + dx, y, AIR); else setT(x + dx, y, DIRT, W_DIRT); }
     for (let tx = x + 18; tx <= x + 24; tx++) if (rand() < .65) { const g = groundAt(tx); if (tileAt(tx, g - 1) === AIR) setT(tx, g - 1, rand() < .5 ? RINGSTONE : COBBLE); }
     for (let dx = -22; dx <= 22; dx++) { const g = groundAt(x + dx), t = tileAt(x + dx, g); if (NATURAL.has(t)) setT(x + dx, g, SCORCH); }
     for (let tx = x + 18; tx <= x + 20; tx++) for (let y = gy + 4; y <= gy + 5; y++) setT(tx, y, AIR, W_DIRT);
@@ -235,10 +236,14 @@ const LORE_B = {
   barrow(x, a) {
     const s = x < SPAWN_X ? 1 : -1, gy = flatten(x - 22, x + 22), t0 = tileAt(x - 24, heights[x - 24]), top = TP[t0].solid && !TP[t0].dyn ? t0 : GRASS;
     for (let dx = -20; dx <= 20; dx++) { const h = round(9 * (1 - (dx / 21) ** 2)); for (let y = gy - h; y < gy; y++) setT(x + dx, y, y === gy - h ? top : DIRT, W_DIRT); }
-    for (let y = gy - 4; y < gy; y++) { setT(x + 13 * s, y, CUTSTONE); setT(x + 15 * s, y, CUTSTONE); setT(x + 14 * s, y, AIR, W_COBBLE); }
+    // the door, open to the side that faces home: the outer jamb keeps only its top stone, and a way is cut through the mound to it
+    for (let y = gy - 4; y < gy; y++) { setT(x + 13 * s, y, CUTSTONE); setT(x + 15 * s, y, y === gy - 4 ? CUTSTONE : AIR, W_CUT); setT(x + 14 * s, y, AIR, W_COBBLE); }
     for (const d of [13, 14, 15]) setT(x + d * s, gy - 5, CUTSTONE);
+    for (let d = 16; d <= 19; d++) for (let y = gy - 3; y < gy; y++) setT(x + d * s, y, AIR, d < 19 ? W_DIRT : 0);
     for (let tx = x - 17; tx <= x + 17; tx++) for (let y = gy + 5; y <= gy + 13; y++) setT(tx, y, tx === x - 17 || tx === x + 17 || y === gy + 5 || y === gy + 13 ? CUTSTONE : AIR, W_CUT);
-    for (let k = 0; k <= 12; k++) { const tx = x + s * (14 - k); for (let y = gy + k - 2; y <= gy + k; y++) setT(tx, y, AIR, W_COBBLE); }
+    // (the passage steps down a row a column and is four rows tall, so a body walks it both ways)
+    for (let k = 0; k <= 12; k++) { const tx = x + s * (14 - k); for (let y = gy + k - 3; y <= gy + k; y++) setT(tx, y, AIR, W_COBBLE); }
+    for (let y = gy + 2; y <= gy + 11; y++) setT(x + 9 * s, y, CREEPER, y < gy + 6 ? W_COBBLE : W_CUT);   // (where the passage breaks through the ceiling, ivy has come down it: what goes in climbs out)
     // they lie in niches in the floor, ash under the bones; one niche is empty, and the ash walks out of it
     for (const n of [-14, -9, -4, 4, 9, 14]) { setT(x + n, gy + 13, ASH); setT(x + n, gy + 12, BONES); }
     { const e = x + 12 * s; setT(e, gy + 13, AIR, W_CUT); setT(e, gy + 14, CUTSTONE); prop(LORE_SPR.ash, e * T + 1, (gy + 14) * T - 2);
@@ -383,16 +388,43 @@ function loreAct(L, o, q, i, at) {
   else if (k === 'seal') { if (tileAt(o.x, o.y + 1) === SEALSTONE) L.push(Object.assign(at, { label: 'touch it', act: () => sealAct(o) })); }
   else if (DOOR_KIND[k]) L.push(Object.assign(at, { label: k === 'flue' && hasItem('coal') ? 'feed it coal' : 'touch it', act: () => doorAct(o, q) }));
 }
+// The lamps and the cradles belong to the world, not to whoever touched them: a lit lamp keeps the host's spawns off, so with
+// friends the host keeps them. A guest asks ('cu'); the host checks, marks G.curios and tells everyone; the guest who asked pays
+// (the torch) or is paid (the ash) when the answer comes. The marks are -1 (the other curios keep a day, never below 0), so the
+// host can hand an arriving guest every lamp and cradle in its world (loreCuList, in the welcome).
+const LORE_CU = new Map();   // (a guest's asks still waiting: index -> tick asked)
+function loreAsk(i, a) {
+  const t = LORE_CU.get(i); if (t !== undefined && G.time >= t && G.time - t < 120) return;
+  LORE_CU.set(i, G.time); sendAll({ t: 'cu', i, a });
+}
+function loreMark(i, a, by) {
+  if (!G.curios) G.curios = {}; G.curios[i] = -1; G.dirty = true; LORE_CU.delete(i);
+  const o = { x: i % WW, y: (i / WW) | 0 }, x = o.x * T + 4, y = o.y * T + 4, mine = by === undefined || by === COOP.me, seen = mine || (G.p && abs(o.x - (G.p.x + 3) / T) < 60);
+  if (a === 'lamp') { if (mine && by !== undefined) removeItem('torch', 1); if (seen) { sfx('fire'); burst(x, o.y * T - 19, 16, ['#ffd35a', '#ffb347', '#fff1a8'], 1.6, 40, { glow: 1, g: -.02 }); } }
+  else if (a === 'sift') { if (mine) { const l = addItem('cradle_ash', 1); if (l) spawnDrop('cradle_ash', l, x, y - 4); sfx('ui'); } if (seen) burst(x, y, 12, ['#b8b2c0', '#8d8794', '#e6e0f0'], 1, 40, { g: .02 }); }
+}
+// the host, when a guest asks, or when it did it itself (then it only tells)
+function loreCuMsg(P, m, H) {
+  const i = m.i, a = m.a; if (!Number.isInteger(i) || (a !== 'lamp' && a !== 'sift' && a !== 'kindle')) return;
+  if (!H) { if (!(G.curios && G.curios[i] !== undefined) || m.by === COOP.me) loreMark(i, a === 'kindle' ? '' : a, m.by); return; }
+  const q = CURIO_AT.get(i); if (!loreOn() || !q || curioUsed(i)) return;
+  if (!(a === 'lamp' ? q.k === 'lamp' && q.st === 1 : a === 'sift' && q.k === 'cradle' && q.st === 'empty')) return;
+  loreMark(i, a, P.id); sendAll({ t: 'cu', i, a, by: P.id });
+}
+function loreTell(i, a) { if (netHost()) sendAll({ t: 'cu', i, a, by: 'h' }); }
+// what the host hands an arriving guest, and what the guest does with it
+function loreCuList() { const L = []; if (G.curios) for (const k in G.curios) if (G.curios[k] === -1) L.push(+k); return L; }
+function loreCuIn(L) { if (!Array.isArray(L)) return; if (!G.curios) G.curios = {}; for (const i of L.slice(0, 4000)) if (Number.isInteger(i)) G.curios[i] = -1; LORE_CU.clear(); }
 function lampAct(i, o) {
   if (!hasItem('torch')) { sfx('deny'); return; }
-  removeItem('torch', 1); if (!G.curios) G.curios = {}; G.curios[i] = 1; G.dirty = true; sfx('fire');
-  burst(o.x * T + 4, o.y * T - 19, 16, ['#ffd35a', '#ffb347', '#fff1a8'], 1.6, 40, { glow: 1, g: -.02 });
+  if (netGuest()) { loreAsk(i, 'lamp'); return; }
+  removeItem('torch', 1); loreMark(i, 'lamp'); loreTell(i, 'lamp');
 }
 function cradleAct(i, o, q) {
   const x = o.x * T + 4, y = o.y * T + 4, give = (id, n) => { const l = addItem(id, n); if (l) spawnDrop(id, l, x, y - 4); };
-  if (q.st === 'empty') { if (!G.curios) G.curios = {}; G.curios[i] = 1; G.dirty = true; give('cradle_ash', 1); sfx('ui'); burst(x, y, 12, ['#b8b2c0', '#8d8794', '#e6e0f0'], 1, 40, { g: .02 }); return; }
+  if (q.st === 'empty') { if (netGuest()) loreAsk(i, 'sift'); else { loreMark(i, 'sift'); loreTell(i, 'sift'); } return; }
   if (netGuest() || !hasItem('torch')) { sfx('deny'); return; }
-  removeItem('torch', 1); if (!G.curios) G.curios = {}; G.curios[i] = 1; G.dirty = true; sfx('fire');
+  removeItem('torch', 1); if (!G.curios) G.curios = {}; G.curios[i] = -1; G.dirty = true; loreTell(i, 'kindle'); sfx('fire');
   if (q.st === 'sleep' && hh(i, 8261, SEED) < .5) { burst(x, y - 2, 34, ['#ffd35a', '#fff1a8', '#ffb347'], 2.2, 60, { glow: 1, g: -.02 }); give('cradle_ash', 3); give('scroll', 1); sfx('quest', 0); return; }
   burst(x, y, 24, ['#3a2f4a', '#c58cf2', '#8d8794'], 1.8, 40, { g: -.01 });
   for (let n = 0, m = q.st === 'crack' ? 2 : 1; n < m; n++) spawnHollow((o.x + (n ? 3 : -2)) * T + 1, (o.y + 1) * T - 21);
@@ -410,6 +442,17 @@ function doorAct(o, q) {
   for (let j = 0; j < n; j++) P(o.x * T + 4 + frand(-8, 8), o.y * T + frand(-14, 6), d * (way ? 1.2 : .6) * frand(.7, 1.3), frand(-.12, .04), 180, fpick(C), { g: 0, fr: 1, glow: 1 });
   if (way) G.way = { x: gx, n: '', k: 'door', t: G.time };
   sfx('chime');
+}
+// a hollowborn's name shows only once nothing solid stands between it and you: sealed in a barrow, or in the rock, it has none yet.
+// (looked at every 8 ticks along a coarse line from head to head; once seen, or once hurt, it keeps its name)
+function tagSeen(f) {
+  if (!f.hollow || f.tagSeen || !G.p || V3OFF()) return true;
+  if (f.hp < f.maxhp) return (f.tagSeen = true);
+  if (f.tagT !== undefined && G.time >= f.tagT && G.time - f.tagT < 8) return false;
+  f.tagT = G.time;
+  const ax = floor((G.p.x + 3) / T), ay = floor((G.p.y + 4) / T), bx = floor((f.x + 3) / T), by = floor((f.y + 4) / T), n = max(abs(bx - ax), abs(by - ay));
+  let hit = 0; for (let i = 1; i < n && hit < 2; i++) { const t = tileAt(round(ax + (bx - ax) * i / n), round(ay + (by - ay) * i / n)); if (TP[t].solid && !TP[t].dyn) hit++; }
+  return hit < 2 ? (f.tagSeen = true) : false;
 }
 // the hole that breathes: are you in its shaft or its chamber
 function lorePitAt(tx, ty) {

@@ -12,6 +12,11 @@
 #   8. one First Hammer and one Warden's Oath a world: only the hammer's forge (hammerForgeX: the anchor's, else the grid forge
 #      nearest home) has 'forgevault', only the lord's barrow 'barrowlord'; 120 seeds all have one of each
 #   and: about 37 places, 13 doors and 60 lamps a world (+-30%); one barrowlord a world; the garrisons moved out; the finds
+#  10. on seeds 4242 and 777: each anchor barrow is walked into from the side facing home and climbed out of again; the Fallen
+#      Arc's broken end leaves no open crack under the ground; a barrow's hollowborn have no name through the ground and have one
+#      face to face; with friends the host keeps the lamps (a guest's ask spends and lights nothing until the host answers, the
+#      host lights it for everyone, and an arriving guest is handed it); the Buried Warden's blows on a geared player past 6000
+#      stay near a third of their health
 import asyncio, json, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'helpers')); sys.path.insert(0, HERE)
@@ -99,6 +104,66 @@ LAMPS = """(async () => {
   const dark = L.find(l => l.st === 2 && l.x > SPAWN_X);
   out.stalkLit = stalk(lit.x, 1); out.stalkRelit = stalk(cold.x, 1); out.stalkDark = stalk(dark.x + 40, 1);
   return out; })()"""
+FIXES = """(async (seed) => {
+  localStorage.clear(); ACCOUNT.active = { id: 'test', name: 'TEST', skin: 0, hat: 0 }; SAVE.list = readLocalIndex();
+  Object.assign(WORLD, { id: 'lorefix' + seed, name: 'Lore', seed, size: 1, shape: 0, mode: 0, arena: false }); G.skin = 0; startWorld(null);
+  for (let i = 0; i < 60 && G.state !== 'intro' && G.state !== 'play'; i++) await new Promise(r => setTimeout(r, 100)); if (G.state === 'intro') beginPlay(true);
+  G.manual = true; G.cine = null; G.dialog = null; SETTINGS.diff = 'normal'; G.devT = 1e9; G.clock = .45;
+  const p = G.p, out = { seed, barrows: [] }, ARCSTONES = new Set([RINGSTONE, RIVETSTONE, COBBLE, BEAM, RUSTCHAIN]), KS = ['KeyA', 'KeyD', 'KeyW', 'Space'];
+  const calm = () => { for (const L of LAIRS.values()) G.lairs.add(L.id); G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === p); G.spawnT = 1e9; G.says.length = 0; G.sayCur = null; G.cine = null; G.dialog = null; p.hp = p.maxhp; };
+  const put = (tx, feet) => { streamTo(tx * T, true); p.x = p.px = tx * T + 1; p.y = p.py = feet * T - p.h - .01; p.vx = p.vy = 0; while (boxHits(p.x, p.y, p.w, p.h)) { p.y -= T; p.py = p.y; } snapCam(); };
+  // hold keys for up to n ticks until done(); a stuck walker jumps
+  const walk = (n, ks, done) => { let last = p.x, still = 0, jt = 0; for (let t = 0; t < n; t++) { for (const k of KS) keys[k] = false; for (const k of ks()) keys[k] = true;
+      if (abs(p.x - last) < .05 && p.onGround) { if (++still > 10) { pressed.KeyW = true; jt = 20; still = 0; } } else still = 0; if (jt > 0) { jt--; keys.KeyW = true; }
+      last = p.x; calm(); tick(); if (done()) { for (const k of KS) keys[k] = false; return t; } }
+    for (const k of KS) keys[k] = false; return -1; };
+  const fx = () => floor((p.x + 3) / T), feet = () => (p.y + p.h) / T;
+  // 1. the barrows can be walked into from the side facing home, and climbed out of again
+  for (const a of LORE_A.filter(a => a.kind === 'barrow')) {
+    const X = a.x, s = X < SPAWN_X ? 1 : -1, toward = s > 0 ? 'KeyA' : 'KeyD', away = s > 0 ? 'KeyD' : 'KeyA'; streamTo(X * T, true); const gy = heights[X + 22 * s];
+    put(X + 26 * s, gy); const tin = walk(1500, () => [toward], () => feet() > gy + 6.5 && abs(fx() - X) <= 17);
+    put(X, gy + 13); const t1 = walk(600, () => [away], () => fx() === X + 9 * s);
+    const t2 = walk(600, () => ['KeyW'], () => feet() < gy + 5);
+    const t3 = walk(900, () => [away, 'KeyW'], () => (fx() - X) * s >= 21 && feet() <= gy + .5);
+    out.barrows.push({ x: X - X0, in: tin, out: [t1, t2, t3] });
+  }
+  // 2. the Fallen Arc's broken end leaves no open crack under the ground (the chest pocket is shut in earth)
+  out.arcs = []; const arcs = LORE_A.filter(a => a.kind === 'arc').map(a => a.x);
+  for (let k = floor((X0 - 12000) / LCELL); k <= floor((X0 + 12000) / LCELL); k++) { const s = loreOf(k); if (s && s.kind === 'arc') arcs.push(s.x); }
+  // (every stone of the ring's broken end under the ground's top is earth again, if it is not still ring stone; only the chest's pocket is open)
+  for (const X of arcs.slice(0, 5)) { streamTo(X * T, true); const gy = heights[X], cy = gy + 10; let holes = 0;
+    for (let dx = 13; dx <= 21; dx++) { let g = max(3, heights[X + dx] - 26); while (g < gy + 6 && (!solidAt(X + dx, g) || ARCSTONES.has(tileAt(X + dx, g)))) g++; for (let y = g; y <= gy + 6; y++) { const r = round(hypot(dx, y - cy)); if (r >= 17 && r <= 20 && !(dx >= 18 && dx <= 20 && y >= gy + 4 && y <= gy + 5) && !solidAt(X + dx, y)) holes++; } }
+    out.arcs.push([X - X0, holes]); }
+  // 3. a barrow's hollowborn have no name over them through the ground, and have one face to face
+  { const a = LORE_A.find(a => a.kind === 'barrow' && a.lord), X = a.x, s = X < SPAWN_X ? 1 : -1; streamTo(X * T, true); const gy = heights[X + 22 * s];
+    G.lairs.clear(); for (const L of LAIRS.values()) { L.act = false; L.list = []; } G.enemies.length = 0; G.fighters = [p];
+    put(X - 30 * s, heights[X - 30 * s]); for (let t = 0; t < 60; t++) { G.spawnT = 1e9; tick(); }
+    const H = G.fighters.filter(f => f !== p && f.lair); out.tagsAbove = [H.length, H.filter(f => tagSeen(f)).length];
+    put(X, gy + 13); G.time += 8; out.tagsInside = [H.length, H.filter(f => tagSeen(f)).length];
+    G.fighters = [p]; G.lairs.clear(); for (const L of LAIRS.values()) { L.act = false; L.list = []; } }
+  // 4. with friends the host keeps the lamps and cradles: a guest's ask spends and lights nothing until the host answers
+  { const cold = lampList().find(l => l.st === 1); put(cold.x + 2, heights[cold.x + 2]); const li = LAMPI.get(cold.x), o = { x: li % WW, y: (li / WW) | 0 };
+    try {
+      COOP.role = 'guest'; COOP.me = 'g1'; addItem('torch', 2); const n0 = countItem('torch');
+      lampAct(li, o); out.guestAsk = [countItem('torch') === n0, lampLitI(li)];
+      loreCuMsg({ id: 'h' }, { t: 'cu', i: li, a: 'lamp', by: 'g1' }, false); out.guestAnswered = [countItem('torch') === n0 - 1, lampLitI(li), lampSafe(cold.x)];
+      delete G.curios[li]; COOP.role = 'host'; COOP.me = ''; const n1 = countItem('torch');
+      loreCuMsg({ id: 'g2' }, { t: 'cu', i: li, a: 'lamp' }, true); out.hostLights = [lampLitI(li), lampSafe(cold.x), countItem('torch') === n1, loreCuList().includes(li)];
+      loreCuMsg({ id: 'g2' }, { t: 'cu', i: li - WW, a: 'lamp' }, true); out.hostRefuses = !lampLitI(li - WW);
+      const list = loreCuList(); G.curios = {}; COOP.role = 'guest'; COOP.me = 'g3'; loreCuIn(list); out.arrives = [lampLitI(li), lampSafe(cold.x)];
+    } finally { COOP.role = null; COOP.me = ''; } }
+  // 5. the Buried Warden out past 6000: its maul's base is .36 against a hollowborn's .5, and its blows on a geared player stay near a third
+  { const x = X0 + 7000; streamTo(x * T, true); calm(); G.fighters = [p];
+    for (const sl of GEAR_SLOTS) { const id = Object.keys(IT).find(k => IT[k].type === 'armor' && IT[k].mat === 'steel' && IT[k].slot === sl); G.gear[sl] = id ? { id, n: 1 } : null; } GEAR_C = null;
+    G.flags.tyrantDead = true; p.maxhp = 100 + bonusHP(); put(x, heights[x]);
+    const hz = lairHollow('hollow', x + 3, heights[x + 3]), w = lairHollow('barrowlord', x + 3, heights[x + 3]); out.wardenK = +(w.dmgMul / hz.dmgMul).toFixed(3); hz.gone = true; hz.dead = true; G.fighters = G.fighters.filter(f => !f.gone); w.lair = 0;
+    const blows = []; let last = p.maxhp; p.hp = last;
+    for (let t = 0; t < 2400 && !w.dead; t++) { G.spawnT = 1e9; p.dodgeCd = 999; if (G.hitstop > 0) { G.hitstop--; tickParts(); } else tick();
+      if (p.dead) { blows.push(last); p.dead = false; p.state = 'normal'; } else if (p.hp < last) blows.push(last - p.hp);
+      p.hp = last = p.maxhp; p.x = p.px = x * T + 1; p.vx = 0; }
+    blows.sort((a, b) => b - a); out.wardenBlows = [blows.length, +(blows[0] / p.maxhp).toFixed(3), blows[blows.length >> 1] || 0];
+    w.gone = true; w.dead = true; G.fighters = [p]; for (const sl of GEAR_SLOTS) G.gear[sl] = null; GEAR_C = null; }
+  return out; })"""
 RELICS = """(() => { ACCOUNT.active = { id: 'test', name: 'TEST', skin: 0, hat: 0 }; SAVE.list = readLocalIndex(); const out = {};
   for (const seed of [4242, 777, 86]) {
     Object.assign(WORLD, { id: 'r' + seed, name: 'R', seed, size: 1, shape: 0, mode: 0, arena: false }); WORLD.fork = 0; WORLD.land = 7; WORLD.legacy = {}; WORLD.gates = null; WORLD.known = null;
@@ -248,6 +313,20 @@ async def main():
         check(r['atCold']['near'] > 10, 'by a cold lamp they are (%d)' % r['atCold']['near'])
         check(r['relit'] and r['atRelit']['born'] > 50 and r['atRelit']['near'] == 0, 'and not once a torch has relit it (%d)' % r['atRelit']['near'])
         check(r['stalkLit']['flee'] >= 30 and r['stalkRelit']['flee'] >= 30 and r['stalkDark']['flee'] == 0, 'an Ashstalker by a lit lamp flees; away from one it creeps')
+        check(not errs, 'no page errors %s' % errs[:3])
+        await ctx.close()
+        print('doors, cracks, names, friends and the Buried Warden')
+        ctx, pg, errs = await page(b)
+        for seed in (4242, 777):
+            r = await pg.evaluate(FIXES + '(%d)' % seed); print('      ', json.dumps(r))
+            for q in r['barrows']:
+                check(q['in'] >= 0 and q['out'][0] >= 0 and q['out'][2] >= 0, 'seed %d: the barrow at %d is walked into from the side facing home, and climbed out of by the ivy' % (seed, q['x']))
+            check(r['arcs'] and all(a[1] == 0 for a in r['arcs']), 'seed %d: no Fallen Arc leaves an open crack under the ground (%s)' % (seed, r['arcs']))
+            check(r['tagsAbove'][0] >= 5 and r['tagsAbove'][1] == 0 and r['tagsInside'] == [r['tagsAbove'][0]] * 2, "seed %d: a barrow's guards have no name through the ground, and have one inside (%s %s)" % (seed, r['tagsAbove'], r['tagsInside']))
+            check(r['guestAsk'] == [True, False] and r['guestAnswered'] == [True, True, True], "seed %d: a guest's torch is spent and its lamp lit only when the host answers" % seed)
+            check(r['hostLights'] == [True, True, True, True] and r['hostRefuses'] and r['arrives'] == [True, True], 'seed %d: the host lights it for everyone, refuses what is not a cold lamp, and hands it to a guest who arrives' % seed)
+            check(r['wardenK'] <= .75 and r['wardenBlows'][0] >= 20 and r['wardenBlows'][1] <= .5 and r['wardenBlows'][2] <= 12,
+                  'seed %d: the Buried Warden past 6000 hits a geared player for about a third at most (base x%.2f of a hollowborn; %d blows, worst %.2f of max hp, median %d)' % (seed, r['wardenK'], r['wardenBlows'][0], r['wardenBlows'][1], r['wardenBlows'][2]))
         check(not errs, 'no page errors %s' % errs[:3])
         await ctx.close()
         print('one First Hammer and one Warden\'s Oath a world')
