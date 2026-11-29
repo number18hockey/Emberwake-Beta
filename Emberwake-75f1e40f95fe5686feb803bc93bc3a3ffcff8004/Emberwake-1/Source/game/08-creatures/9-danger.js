@@ -283,6 +283,14 @@ const BT = {
   shepherd: { hp0: 6000, hp: 14750, dmgK: 1.3, idle: .4 }, winterstag: { hp0: 10000, hp: 17300, dmgK: 1.3, idle: .3 }, horologist: { hp0: 6500, hp: 5850, dmgK: 1.6, idle: .3 },
   stormwright: { hp0: 5000, hp: 4800, dmgK: 1.2, idle: 0 }, hollowking: { hp0: 17500, hp: 25800, dmgK: 1.35, idle: .3 }
 };
+const VESPER_CAP = .3;   // the most of your health one blow of Vesper's takes (hurtFighter)
+// a guardian's blow you read and dodged went wide: its chain is broken and it must set itself again before the next,
+// so the dodge buys the answer it promises (a guardian on the fighter rig, Vesper; called from hurtFighter's dodge)
+const READ_GAP = 30;
+// and no blow of a guardian's lands on you again before you have had this long on your feet to read the next (a duel's blows
+// otherwise leave the arena's 7 frames, so a long thrust struck twice while you still reeled)
+const GUARD_INV = 12;
+function blowRead(v) { const B = v.ai; if (!B || V3OFF()) return; B.chainN = 0; B.chainH = false; B.plan = null; B.atkCd = max(B.atkCd, READ_GAP); }
 const btype = b => b.type === 'boss' ? 'boss' : b.name === 'VESPER' ? 'vesper' : b.type;
 // a guardian wakes: its health for this difficulty and this many of you, and one more try counted
 function bossTune(b) {

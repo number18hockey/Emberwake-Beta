@@ -55,7 +55,7 @@ function hurtFighter(f, dmg, fromX, o = {}) {
   if (G.proxy && f === G.p) { G.proxyHits.push([f, dmg, fromX, o]); return !(f.dead || f.iDodge > 0 || f.inv > 0); }
   if (f.remote && f.coop) return netHurtPeer(f, dmg, fromX, o || {}); if (f.ghostH) return netHitHollow(f, dmg, fromX, o || {});
   if (f.dead || G.state !== 'play' || f.remote) return false;
-  if (f.iDodge > 0 && !o.link) { if (!f.perfected && (f.state === 'dodge' || f.dodgeGrace > 0)) perfectDodge(f); return false; }
+  if (f.iDodge > 0 && !o.link) { if (!f.perfected && (f.state === 'dodge' || f.dodgeGrace > 0)) perfectDodge(f); if (o.by && o.by.bt) blowRead(o.by); return false; }
   // (the dark: a guardian's brood does not hold you open with a link while the rest of it strikes: its links keep your guard frames)
   const lk = o.link && !(o.by && o.by.minion && !V3OFF());
   if (f.inv > (o.net ? 30 : lk ? 999 : 0)) return false;
@@ -69,6 +69,7 @@ function hurtFighter(f, dmg, fromX, o = {}) {
   // a guardian's fight hits harder than the open road
   const vsGuardian = f === G.p && !o.env && !WORLD.arena && G.boss && !G.boss.dead ? 1.2 : 1;
   dmg = max(1, round(dmg * vsGuardian * (pvp && WORLD.royale && !wild ? .55 : pvp && WORLD.arena ? .8 : 1) * (armored ? .65 : 1) * (f.dmgTaken || 1) * (f === G.p && !WORLD.arena && !o.net ? DIFF().taken * blessTaken() : 1) * (wild ? wBrHurtMul(f, o, pvp) : 1)));
+  if (f === G.p && o.by && o.by === G.duel && o.by.bt) dmg = min(dmg, max(1, round(f.maxhp * VESPER_CAP)));   // (Vesper's art is quick, not crushing: no one blow of hers takes more than this of you)
   let warded = 0; if (WORLD.royale && f.ward > 0) { warded = min(f.ward, dmg); f.ward -= warded; dmg -= warded; if (warded) sparks(f.x + 3, f.y + 8, 5, 0, 1.6, ['#8fd0ff', '#ffffff']); }
   f.hp -= dmg; f.regenT = 0; f.flash = 6; if (o.by) f.lastHitBy = o.by;
   if (gp && boonHas('thorn') && !o.net && !pvp) { const by = o.by && !o.by.fighter && !o.by.dead ? o.by : G.enemies.find(e => !e.dead && !e.noHit && e.type !== 'dummy' && abs(e.x + e.w / 2 - (f.x + 3)) < 22 && abs(e.y + e.h / 2 - (f.y + 10)) < 24); if (by && by.hp !== undefined) damageEnemy(by, max(1, round(dmg * .25)), 0, 0, { thorn: 1 }); }
@@ -81,7 +82,7 @@ function hurtFighter(f, dmg, fromX, o = {}) {
   else if (!armored) {
     const d = sign((f.x + 3) - fromX) || -f.face;
     const pz = (gp ? gearMul('poise') : 1) * (guarded ? .12 : soft ? .45 : 1); f.vx = (o.kx !== undefined ? o.kx * .85 : d * 2.7) * pz; if (!soft) { f.vy = (o.ky !== undefined ? min(o.ky, -1.2) : -2.3) * (.4 + .6 * pz); f.onGround = false; }
-    f.hurtT = soft ? 5 : pvp ? clamp(o.stagger ? 24 : 11 + (o.stop || 2), 10, 26) : 13; f.inv = pvp ? 7 : 50; f.shN = 0; f.shLast = -99;
+    f.hurtT = soft ? 5 : pvp ? clamp(o.stagger ? 24 : 11 + (o.stop || 2), 10, 26) : 13; f.inv = pvp ? (o.by.bt ? f.hurtT + GUARD_INV : 7) : 50; f.shN = 0; f.shLast = -99;
     if (lk) f.inv = 0; else if (pvp && ++f.taken >= 4) { f.inv = 50; f.taken = 0; f.vx *= 1.4; sparks(f.x + 3, f.y + 10, 10, 0, 2, FROST); }
     f.takenT = 70; if (!(soft && f.atk && f.atk.phase === 1)) { f.atk = null; f.state = 'normal'; f.lastMove = null; f.chainT = 0; f.glintT = 0; } f.buf = null;
   } else fsx(f, 'hit2', 0);

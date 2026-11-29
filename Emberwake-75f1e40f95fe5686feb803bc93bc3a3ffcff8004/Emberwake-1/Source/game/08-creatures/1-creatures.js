@@ -304,8 +304,10 @@ function tickBoss(b) {
     spawnProj({ type: 'rock', x: rx, y: gy - 175, vx: 0, vy: .5, g: .11, r: 4, dmg: 12, life: 220 }); G.trails.push({ kind: 'warn', x: rx, y: gy - 1, life: 55, max: 55 });
   }
   for (const f of b.fists) tickFist(b, f);
-  if (!p.dead && b.state !== 'intro' && b.state !== 'descend' && overlap(b, p, -3)) hurtPlayer(b.dmg, bcx);
+  // its body hurts only where you have to jump to reach it: never while it lies open (tired, come down) or sinks and rises past you
+  if (!p.dead && !WARDEN_SOFT.has(b.state) && b.y + b.h < gy - 24 && overlap(b, p, -3)) hurtPlayer(b.dmg, bcx);
 }
+const WARDEN_SOFT = new Set(['intro', 'descendTele', 'descend', 'tired', 'dying']);
 // two of the shrine's husks climb in at the edges of the crater
 function wardenHusks(b) { for (const s of [-1, 1]) bossAdd(b, 'husk', (SHRINE_X + s * 26) * T, b.gy - 19, { hp: 60, name: 'Shrine Husk', aggro: 1 }); }
 function tickFist(b, f) {
