@@ -437,8 +437,8 @@ function dimSpawn() {
   const S0 = DSPAWN[DIM], list0 = (ev && Math.random() < .6 ? DEVMOBS[G.dev.id] : realm === 'deep' ? S0.deep : under ? S0.under : S0[dimBio(ptx)]) || S0.under || S0[D.bio[0]];
   let list = list0.filter(q => dimTier(q[0]) <= maxT); if (!list.length) list = DTIER0[DIM]; if (band === 3) list = list.map(q => dimTier(q[0]) === 2 ? [q[0], q[1] * 2] : q);
   const n0 = G.enemies.length; placeMob(pickMob(list, true), ptx, pty, under && DIM !== 3, tx => abs(tx - SPAWN_X) < 60 || abs(tx - DARENA_X) < D.arenaR + 4);
-  // past the far band every tenth that comes is an elder
-  if (band === 3 && G.enemies.length > n0 && (G.dimSpN = (G.dimSpN | 0) + 1) % 10 === 0) { const e = G.enemies[n0]; if (e && !e.elder && !e.boss) makeElder(e); }
+  // past the far band every tenth that comes is an elder (named, as the elders far out at home)
+  if (band === 3 && G.enemies.length > n0 && (G.dimSpN = (G.dimSpN | 0) + 1) % 10 === 0) { const e = G.enemies[n0]; if (e && !e.elder && !e.boss) { const ex = floor((e.x + e.w / 2) / T); makeElder(e); elderName(e, ex, dangerZ(ex, floor((e.y + e.h) / T))); } }
 }
 // ================= events: the sky changes, and different things walk =================
 const EVENTS = {
