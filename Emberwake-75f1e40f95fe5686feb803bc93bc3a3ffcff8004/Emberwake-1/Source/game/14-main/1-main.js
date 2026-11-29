@@ -542,6 +542,7 @@ function beginPlay(fresh) {
 }
 function advance() { if (G.state === 'intro') { if (G.introT < 20) return; if (++G.introI >= INTRO.length) beginPlay(true); else { G.introT = 0; sfx('ui'); } } }
 function quitToTitle() {
+  farDroneOff();
   if (BR.on) { brLeave(); return; }
   if (WORLD.arena && NET.via === 'rtc') ringRtcEnd(); else if (WORLD.arena) netLeave(); else if (netGuest()) coopLeave(); else { saveWorld(true); coopLeave(); }
   arenaGone();

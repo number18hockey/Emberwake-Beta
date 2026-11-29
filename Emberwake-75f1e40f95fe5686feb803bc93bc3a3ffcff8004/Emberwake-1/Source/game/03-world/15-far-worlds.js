@@ -101,6 +101,8 @@ function buildRootfall(x) {
   for (let k = 0; k < 14; k++) { const tx = x - 20 + floor(hh(k, 8333, SEED + x) * 40), n = 2 + floor(hh(k, 8334, SEED + x) * 5); let y = gy + 23; while (y < gy + 40 && tileAt(tx, y) !== AIR) y++; if (TP[tileAt(tx, y - 1)].solid) paleStrand(tx, y, n); }
   // (its floor is made whole, whatever cave lies under it)
   const fy = gy + 40; for (let dx = -12; dx <= 12; dx++) for (let y = fy; y < fy + 3; y++) if (!solidAt(x + dx, y)) setT(x + dx, y, y === fy ? ROOTWOOD : SHADESTONE);
+  // (and the chain goes on down through the cave until it lies on that floor, so the way down is a way back up)
+  for (let y = gy; y < fy; y++) if (!solidAt(x - 4, y)) setT(x - 4, y, RUSTCHAIN);
   bp(x - 2, fy - 3, ['.RRR.', 'R...R', 'R.D.R', 'RRRRR'], { R: [ROOTWOOD, W_ROOT], '.': [AIR, W_ROOT], D: [ROOTDOOR, W_ROOT] });
   reserve(x - 6, x + 6, 2); mark('rootfall', 'THE ROOTFALL', 'roots, down here', x, gy + 26, 14);
 }
@@ -159,8 +161,11 @@ const FAR_B = {
   5(x) {
     const gy = heights[x];
     for (let dx = -20; dx <= 20; dx++) { for (let y = gy - 24; y < gy; y++) setT(x + dx, y, AIR, 0); setT(x + dx, gy, BRASSPLATE); }
-    const cy = gy - 11; for (let u = 0; u < 3 * TAU; u += .03) { const r = 1.5 + u / (3 * TAU) * 9.5; setT(x + round(cos(u) * r * 1.6), cy + round(sin(u) * r), BRASSPLATE, W_BRASS); }
+    // (it stands three rows off the ground, so you walk under it; its coils are broken through below the heart, and the
+    // world's own chain hangs in the break, so the heart is climbed to, not dug to)
+    const cy = gy - 13; for (let u = 0; u < 3 * TAU; u += .03) { const r = 1.5 + u / (3 * TAU) * 9.5, tx = x + round(cos(u) * r * 1.6), ty = cy + round(sin(u) * r); if (ty > cy && abs(tx - x) <= 1) continue; setT(tx, ty, BRASSPLATE, W_BRASS); }
     setT(x, cy, AIR, W_BRASS); setT(x + 1, cy, AIR, W_BRASS); chestAt(x, cy, 'hourruin_far'); if (!solidAt(x, cy + 1)) setT(x, cy + 1, BRASSPLATE, W_BRASS);
+    for (let y = cy; y < gy; y++) setT(x + 1, y, RUSTCHAIN, y > cy + 11 ? 0 : W_BRASS);
     lair('unwound', x, gy, [['pendulumknight', x - 18, gy], ['pendulumknight', x + 18, gy]], { done: 'THE UNWOUND SPRING', sub: 'no ticking' });
     reserve(x - 21, x + 21, 2); mark('far5', 'THE UNWOUND SPRING', 'no ticking', x, gy - 24, 22);
   },
@@ -215,7 +220,8 @@ function ruinV1(k, x, gy, mat, wall, key) {
   if (s < .7) {
     // a fallen tower: 5 wide, 13 tall, its top broken
     for (let dx = -2; dx <= 2; dx++) { for (let y = gy - 13; y < gy; y++) { const top = y < gy - 9, edge = abs(dx) === 2 || y === gy - 13; setT(x + dx, y, edge && !(top && rand() < .5) && !(abs(dx) === 2 && y >= gy - 3) ? mat : AIR, wall); } setT(x + dx, gy, mat); }
-    for (let y = gy - 12; y < gy - 4; y++) setT(x, y, LADDER, wall); chestAt(x + 1, gy - 1, chest);   // (the ladder starts overhead: walking through, you pass under it) if (lit) dyn(x - 1, gy - 7, TORCH); reserve(x - 3, x + 3, 1); return;
+    // (the ladder starts overhead: walking through, you pass under it)
+    for (let y = gy - 12; y < gy - 4; y++) setT(x, y, LADDER, wall); chestAt(x + 1, gy - 1, chest); if (lit) dyn(x - 1, gy - 7, TORCH); reserve(x - 3, x + 3, 1); return;
   }
   // a sunk hall: 13 wide, 6 tall, all of it in the ground, its roof flush with the land, a trapdoor of boards in it
   const fl = gy + 6;
@@ -361,6 +367,8 @@ function farDrone() {
   if (DIM === 7) { const dk = p && p.dark ? p.dark / 100 : 0; f1 *= 1 - .15 * dk; f2 = f1 * 1.002; }
   droneSet(f1, f2, Q[2], G.state === 'play' ? g : 0);
 }
+// leaving the story for the title or an arena: the drone fades out, and is asked again on the next arrival
+function farDroneOff() { droneSet(55, 82, 'sine', 0); DRONE_D = -1; }
 // the small sounds over the drone: drips, glass, wind, a clock's tick, thunder far off
 function farDroneBits() {
   if (muted || sfxHush || G.state !== 'play' || G.time - DRONE_T0 < 120) return;
@@ -403,11 +411,17 @@ const STRAY = { frost: ['rimewisp', 'frost_pelt'], clock: ['clockmite', 'ancient
 const STRAY_K = ['frost', 'clock', 'storm', 'ring'];
 // whether a gate burns on the horizon: the Furnace Gate once it has an ember; the others once the world before is seen
 function gateLit(k) {
-  const F = G.flags; if (forkLand()) return false;
+  const F = G.flags, hg = hostGate(); if (hg) return hg[2].charCodeAt(HZ_K.indexOf(k)) === 49; if (forkLand()) return false;
   if (k === 'gate') return embers() >= 1 && !F.gateOpen;
   const d = GATE_INFO[k].d; return !!F['seen' + (d - 1)] && !F['dim' + d];
 }
 const gateXOf = k => k === 'gate' ? GATE_X : gateX(k);
+// a guest sees its host's gates, not its own: the host sends [open, embers, lit gates] with its welcome and its world state
+function gateState() { return [G.flags.gateOpen ? 1 : 0, embers(), HZ_K.map(k => gateLit(k) ? 1 : 0).join('')]; }
+function cleanGateState(a) { return Array.isArray(a) ? [a[0] ? 1 : 0, clamp(a[1] | 0, 0, 3), (String(a[2] || '').replace(/[^01]/g, '') + '00000').slice(0, 5)] : null; }
+function hostGate() { return COOP.hg && netGuest() ? COOP.hg : null; }
+const gateOpenNow = () => { const hg = hostGate(); return hg ? hg[0] === 1 : !!G.flags.gateOpen; };
+const gateEmbers = () => { const hg = hostGate(); return hg ? hg[1] : embers(); };
 function strayTick() {
   if (DIM || V3OFF() || netGuest() || !G.p || G.state !== 'play') return; const p = G.p;
   if (G.time % 20 === 0 && embers() >= 1 && !G.flags.gateOpen && abs(p.x / T - GATE_X) < 60) gateSparks();
@@ -435,7 +449,7 @@ function horizonLights(c, cx) {
   for (let k = 0; k < 5; k++) {
     const key = HZ_K[k]; if (!gateLit(key)) continue; const gx = gateXOf(key), d = abs(gx - ptx); if (d <= 120 || d >= 2600) continue;
     let a = min(.9, (.06 + .18 * (1 - d / 2600)) * 4) * (.85 + .15 * sin(t * .07 + k)) * fade;   // (x4 the design's alpha: under the night sky's dark at x1 they did not show)
-    if (key === 'gate') a *= embers() / 3;
+    if (key === 'gate') a *= gateEmbers() / 3;
     if (key === 'clock' && t % 300 < 6) continue;
     if (key === 'storm') { if (!(wxA('rain') > .2 || (G.ev && G.ev.id === 'thunder'))) continue; a = min(1, a * 2); }
     const X = W / 2 + clamp((gx * T - mid) * .035 * S, -W * .46, W * .46), y0 = H * .08, h = H * .56;
@@ -482,15 +496,15 @@ function gateSpr() {
   GATE_SPR = { s: [0, 1, 2, 3].map(n => make(n, -1)), open: [make(3, 0), make(3, 1)] };
   return GATE_SPR;
 }
-function drawGate(w, o) { const S0 = gateSpr(), img = G.flags.gateOpen ? S0.open[(G.time / 10 | 0) % 2] : S0.s[min(3, embers())]; w.drawImage(img, o.x * T - 12, o.y * T - 36); }
+function drawGate(w, o) { const S0 = gateSpr(), img = gateOpenNow() ? S0.open[(G.time / 10 | 0) % 2] : S0.s[min(3, gateEmbers())]; w.drawImage(img, o.x * T - 12, o.y * T - 36); }
 function gateLights(o) {
   const F = G.flags, px = o.x * T + 4, py = o.y * T; addLight(px, py - 4, .6 + (F.vesperDone ? .25 : 0), .2, .08);
-  if (F.gateOpen) { addLight(px, py - 14, .9, .35, .12); return; } for (let j = 0, n = embers(); j < n; j++) addLight(o.x * T - 12 + 9 + j * 7, py - 27, .5, .2, .08);
+  if (gateOpenNow()) { addLight(px, py - 14, .9, .35, .12); return; } for (let j = 0, n = gateEmbers(); j < n; j++) addLight(o.x * T - 12 + 9 + j * 7, py - 27, .5, .2, .08);
 }
 function gateGlow(f, o) {
   const px = o.x * T, py = o.y * T, k = .45 + .25 * sin(G.time * .05);
-  if (G.flags.gateOpen) { f.globalAlpha = k; f.fillStyle = '#e2542b'; f.fillRect(px - 6, py - 20, 20, 22); f.globalAlpha = 1; return; }
-  for (let j = 0, n = embers(); j < n; j++) { f.globalAlpha = k; f.fillStyle = '#ff7a2a'; f.fillRect(px - 6 + j * 7, py - 30, 5, 5); } f.globalAlpha = 1;
+  if (gateOpenNow()) { f.globalAlpha = k; f.fillStyle = '#e2542b'; f.fillRect(px - 6, py - 20, 20, 22); f.globalAlpha = 1; return; }
+  for (let j = 0, n = gateEmbers(); j < n; j++) { f.globalAlpha = k; f.fillStyle = '#ff7a2a'; f.fillRect(px - 6 + j * 7, py - 30, 5, 5); } f.globalAlpha = 1;
 }
 // ---------------- tile art of the far worlds (made once, the first time a far world forms) ----------------
 let FAR_ART = false;

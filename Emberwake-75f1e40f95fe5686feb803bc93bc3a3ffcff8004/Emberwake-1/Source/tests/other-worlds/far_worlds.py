@@ -10,6 +10,8 @@
 #  6. a hundred columns from the rift only the quietest kinds come, never more than two; two thousand out the heavy ones walk
 #  7. a fresh rift panel in Cinderdeep lists two worlds
 #  8. at dusk by the open Furnace Gate the Ember Moon rises, marked as the gate's
+#  9. (the v3 review) each ruin shape is one ruin with one chest; the Rootfall's chain reaches its floor; the Unwound Spring's
+#     chest is climbed to; the drone stops at the title and in arenas; a guest sees its host's Furnace Gate and lit gates
 #   python3 far_worlds.py                   run the checks
 #   python3 far_worlds.py --write BASE.html write dim_hashes.json from c414048's build (only ever from c414048)
 import asyncio, json, os, sys, time, pathlib
@@ -168,7 +170,57 @@ async def main():
       const R = Math.random; Math.random = () => .1; try { G.evClock = .57; G.clock = .585; G.time = max(G.time, 5000); tickEvents(); } finally { Math.random = R; }
       return G.ev ? [G.ev.id, G.ev.gate, G.ev.called] : null; })()""")
     check('dusk by the open Furnace Gate raises the Ember Moon, the gate\'s', r == ['emoon', 1, True], r)
+
+    # ---------- 9. what the v3 review found ----------
+    # a ruin of each of the three shapes (version 1) is one ruin with one chest; the fallen tower has its own torch near the rift
+    r = await h.ev("""(() => { for (let k = 1; k <= 7; k++) G.flags['dim' + k] = true; G.flags.gateOpen = true; WORLD.dimv = '01111111'; if (DIM) enterDim(0, true); delete DSTASH[1]; enterDim(1, true); G.cine = null;
+      const pick = (a, b) => { let k = 0; while (true) { const s = hh(k, 8310, SEED); if (s >= a && s < b) return k; k++; } };
+      return [[0, .4], [.4, .7], [.7, 1]].map(([a, b], j) => { const k = pick(a, b), x = SPAWN_X + 300 + j * 40; streamTo(x * T, true); const gy = heights[x], L0 = new Set(LOOT.keys());
+        ruinV1(k, x, gy, CINDERBRICK, W_DBRICK, 'kilnruin'); let chests = 0; for (const i of LOOT.keys()) if (!L0.has(i)) chests++;
+        let boards = 0; for (let dx = -6; dx <= 6; dx++) if (tileAt(x + dx, gy) === PLATFORM) boards++;
+        return { chests, boards, towerTorch: tileAt(x - 1, gy - 7) === TORCH }; }); })()""")
+    check('a box, a fallen tower and a sunk hall are one ruin each, one chest each', [q['chests'] for q in r] == [1, 1, 1] and r[1]['boards'] == 0 and r[2]['boards'] > 0, r)
+    check('the fallen tower near the rift has its own torch', r[1]['towerTorch'], r[1])
+
+    # the Rootfall's chain reaches its floor, so you climb back up; the Unwound Spring's heart is climbed to, not dug to
+    r = await h.ev("""(() => { for (let k = 1; k <= 7; k++) G.flags['dim' + k] = true; G.flags.gateOpen = true; WORLD.dimv = '01111111'; G.flags.dbl = false;
+      const climb = (cx, feetRow, n) => { const p = G.p; p.x = p.px = cx * T + 1; p.y = p.py = feetRow * T - p.h; p.vx = p.vy = 0; G.enemies = []; G.spawnT = 1e9;
+        for (let t = 0; t < 20; t++) { for (const k in keys) keys[k] = false; tick(); }
+        let best = 1e9; for (let t = 0; t < n; t++) { for (const k in keys) keys[k] = false; keys.KeyW = true; if (t % 30 === 0) pressed.KeyW = true; p.hp = p.maxhp || 100; G.enemies = []; tick(); best = min(best, (p.y + p.h) / T); }
+        for (const k in keys) keys[k] = false; return best; };
+      if (DIM) enterDim(0, true); delete DSTASH[1]; enterDim(1, true); G.cine = null; G.state = 'play'; let x = ROOTFALL_X; streamTo(x * T, true); let gy = heights[x];
+      let fl = -1; for (let y = gy + 30; y < gy + 45; y++) if (solidAt(x - 4, y)) { fl = y; break; }
+      const rootfall = [fl - gy, tileAt(x - 4, fl - 1) === RUSTCHAIN, round(climb(x - 4, fl, 900) - gy)];
+      enterDim(0, true); delete DSTASH[5]; enterDim(5, true); G.cine = null; G.state = 'play'; x = DANCH.far; streamTo(x * T, true);
+      let cy = -1; for (const [i, k] of LOOT) if (abs(i % WW - x) < 3 && k === 'hourruin_far') cy = floor(i / WW);
+      const fy = floorAt(x + 1, cy + 1, cy + 20); climb(x + 1, fy, 600); const o = nearestInteract();
+      G.state = 'play'; return { rootfall, spring: [cy - fy, o && o.label] }; })()""")
+    check('the Rootfall\'s chain lies on the root cave\'s floor, and climbs back to the top', r['rootfall'][1] and r['rootfall'][2] <= 0, r['rootfall'])
+    check('the Unwound Spring\'s chest is reached by climbing from the ground', r['spring'][0] < -8 and r['spring'][1] == 'use the chest', r['spring'])
+
+    # (kept last: it leaves for the title) a far world's drone fades out when you quit to the title, and stays out in an arena
+    r = await h.ev("""(async () => { audioInit(); try { await AC.resume(); } catch (e) {}
+      for (let k = 1; k <= 7; k++) G.flags['dim' + k] = true; G.flags.gateOpen = true; WORLD.dimv = '01111111'; if (DIM) enterDim(0, true); delete DSTASH[6]; enterDim(6, true); G.cine = null; G.state = 'play';
+      const p = G.p, x = SPAWN_X + 900; streamTo(x * T, true); p.x = p.px = x * T; p.y = p.py = (heights[x] - 3) * T; while (boxHits(p.x, p.y, p.w, p.h)) p.y = p.py = p.y - T;
+      for (let t = 0; t < 900; t++) { p.hp = p.maxhp || 100; tick(); } await new Promise(r => setTimeout(r, 1500));
+      const there = DRONE ? DRONE.gn.gain.value : 0; quitToTitle(); await new Promise(r => setTimeout(r, 5000));
+      const title = DRONE ? DRONE.gn.gain.value : 0; enterArena('TESTER', 0, 'open'); G.manual = true; for (let t = 0; t < 120; t++) tick(); await new Promise(r => setTimeout(r, 1000));
+      return [AC.state, there, title, DRONE ? DRONE.gn.gain.value : 0]; })()""")
+    check('the Thunderhead hums, and the hum fades out at the title and stays out in an arena', r[0] == 'running' and r[1] > .008 and r[2] < .004 and r[3] < .004, r)
     errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors', not errs, errs[:3]); await h.stop()
+
+    # a guest sees its host's Furnace Gate and lit gates, not its own (same tab: the host's welcome, then a first-time guest)
+    h = await H().start(seed=SEED)
+    await h.ev("""(() => { G.manual = true; G.spawnT = 1e9; Object.assign(G.flags, { dbl: true, e2: true, e3: true, gateOpen: true, dim1: true, seen1: true, seen2: true, seen3: true });
+      let cap = null; const st = sendTo, sa = sendAll; sendTo = (P, m) => { if (m.t === 'welcome') cap = m; }; sendAll = () => {}; COOP.role = 'host';
+      try { hostWelcome({ id: 'g1', name: 'G', skin: 0, hat: 0 }); } finally { sendTo = st; sendAll = sa; }
+      COOP.peers.clear(); window.__msg = JSON.parse(JSON.stringify(cap)); window.__ws = JSON.parse(JSON.stringify(worldState())); localStorage.removeItem('ew2.guest.' + WORLD.id); COOP.role = 'guest'; guestEnter(window.__msg); })()""")
+    await h.pg.wait_for_timeout(1500)
+    VIEW = """(() => { let img = null; drawGate({ drawImage: (i) => { img = i; } }, { x: GATE_X, y: GATE_Y }); const S0 = gateSpr();
+      return [!!WORLD.guest, embers(), S0.open.includes(img) ? 'open' : 'shut ' + S0.s.indexOf(img), HZ_K.map(k => gateLit(k) ? 1 : 0).join('')]; })()"""
+    r = await h.ev(VIEW); await h.ev("const m = window.__ws; m.hg = [1, 3, '01100']; onWorld(m);"); r2 = await h.ev(VIEW)
+    check('a first-time guest sees the gate its host opened, and the host\'s lit gates', r == [True, 0, 'open', '01000'] and r2[3] == '01100', (r, r2))
+    errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors (guest)', not errs, errs[:3]); await h.stop()
     print('  (%.0f s)' % (time.time() - t0))
     print('ALL PASS' if all(res) else 'FAILED: %d' % res.count(False))
     return all(res)
