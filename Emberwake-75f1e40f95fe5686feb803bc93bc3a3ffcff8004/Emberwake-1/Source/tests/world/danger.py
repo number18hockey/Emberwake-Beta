@@ -20,7 +20,8 @@
 #      only where you jump into it; each of its blows (a fist's slam, the slam's waves, a sweep, the stamp's waves, a rock, a
 #      bolt) does nothing to a player in a dodge's window; one blow of Vesper's takes at most 30% of your health, none lands
 #      again until you have had 12 frames on your feet, and one you dodge breaks her chain; the Furnace Breath's flames stop at
-#      stone too
+#      stone too; every blow of hers and her echoes' winds up for at least the tell floor + BT.vesper.tellX frames and is lit
+#      pale while it does (Free Forge's Vesper is untouched); Free Forge's Warden still hurts with its body as before
 #  11. what the dark costs a frame: far out by day the vignette and its narrowing are one full-screen pass; on the Lamp Road
 #      at night (+1500) at most two (the vignette and the dark mask) and the mist no bands; far out at night one; walking out
 #      from +1300 to +2700 at night the sky's colours (the keys of the backdrop's tinted layers) move only in sixteenths; at dawn
@@ -258,6 +259,16 @@ async def main():
         p.iDodge = 0; p.state = 'normal'; endDuel(false); G.says.length = 0; p.hp = p.maxhp; return out; })()""")
     check('10 one blow of Vesper takes at most 30% of you (a small one is as it was; others are not capped)', r['vesper'] <= 30 and r['small'] < 20 and r['other'] > 30, r)
     check('10 after a blow of Vesper\'s you are on your feet a while before the next can land; a blow of hers you dodge breaks her chain', r['after'][0] >= r['after'][1] + 12 and r['dodged'] is False and r['chain'][0] == 0 and r['chain'][1] >= 30, r)
+    # every blow of Vesper's (and of her echoes) winds up at least the tell floor and more (BT.vesper.tellX), lit pale while it does
+    r = await h.ev("""(() => { goto0(SHRINE2_X - 6); startDuel(); const v = G.duel, p = G.p; vesperEcho(v, 1); const L = [], seen = new Set(); let tint = 0;
+        const dF = drawEnt; drawEnt = function (n, w, hh, fn, x, y, o) { if (o && o.tint === TELL_TINT) tint++; return dF.apply(this, arguments); };
+        try { for (let i = 0; i < 60 * 25; i++) { p.hp = p.maxhp; p.inv = 99; p.dead = false; G.cine = null; G.dialog = null; tick(); for (const f of G.fighters) { const a = f.atk; if ((f === v || f.echo) && a) { if (!seen.has(a)) { seen.add(a); a._w = 0; L.push(a); } if (a.phase === 0) a._w++; else a._on = 1; } } if (tint < 3 && v.atk && v.atk.phase === 0 && v.atk.pt > 2) render(1); } }
+        finally { drawEnt = dF; }
+        const want = TELLF() + BT.vesper.tellX, ws = L.filter(a => a._on).map(a => a._w);   // (the blows that came: one she broke off in its wind-up never struck)
+        endDuel(false); G.says.length = 0; p.hp = p.maxhp; p.inv = 0;
+        WORLD.mode = 1; let ff; try { startDuel(); ff = [G.duel.tellW, G.duel.dmgMul]; endDuel(false); } finally { WORLD.mode = 0; } G.says.length = 0;
+        return { n: ws.length, min: ws.length ? Math.min(...ws) : 0, want, tint, ff }; })()""")
+    check('10 every blow of Vesper\'s and her echoes\' winds up at least the tell floor and more (and shows it pale); Free Forge\'s Vesper is as she was', r['n'] >= 8 and r['min'] >= r['want'] - 1 and r['tint'] > 0 and r['ff'][0] is None and r['ff'][1] == .62, r)
     # 11. the cost of the dark
     r = await h.ev("""(() => { const rec = () => { const q = { n: 0, big: 0, img: 0, globalAlpha: 1, fillStyle: '', globalCompositeOperation: 'source-over', imageSmoothingEnabled: true,
           drawImage(im, x, y, w, hh) { q.n++; q.img++; if ((w === undefined ? im.width : w) * (hh === undefined ? im.height : hh) >= VS.W * VS.H * .5) q.big++; }, fillRect(x, y, w, hh) { q.n++; if (w * hh >= VS.W * VS.H * .5) q.big++; } }; return q; };

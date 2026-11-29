@@ -484,7 +484,7 @@ function drawFighter(f, al) {
   const rx = lerp(f.px, f.x, al) + 3, ry = lerp(f.py, f.y, al) + f.h + (f.stepVis || 0);
   const blink = f.inv > 0 && !f.dead && f.hurtT <= 0 && (G.time >> 2) & 1;
   const burn = f.st && f.st.burn > 0, veil = f.veil > 0;
-  const [dx, dy] = drawEnt(96, 48, 70, c => drawFighterRig(c, f, al, rx, ry), rx, ry, { flash: f.hurtT > 9 || f.flash > 3 && f !== G.p, alpha: (blink ? .45 : 1) * (f.fade === undefined ? 1 : f.fade) * (veil ? .45 : 1), ly: -10, tint: burn ? [255, 110, 40, .18 + .12 * sin(G.time * .4)] : f === G.p && f.glintT > 0 && f.glintMax - f.glintT < f.glintP ? [255, 236, 170, .34] : null });
+  const [dx, dy] = drawEnt(96, 48, 70, c => drawFighterRig(c, f, al, rx, ry), rx, ry, { flash: f.hurtT > 9 || f.flash > 3 && f !== G.p, alpha: (blink ? .45 : 1) * (f.fade === undefined ? 1 : f.fade) * (veil ? .45 : 1), ly: -10, tint: burn ? [255, 110, 40, .18 + .12 * sin(G.time * .4)] : f === G.p && f.glintT > 0 && f.glintMax - f.glintT < f.glintP ? [255, 236, 170, .34] : f.tellW && f.atk && f.atk.phase === 0 ? TELL_TINT : null });
   if (f.ghostReq) { f.ghostReq = false; makeGhost(dx, dy, 96, f.riposte > 0 ? '#8ff5e6' : (SK[f.skin] || SK[0]).scarf ? (SK[f.skin] || SK[0]).scarf[1] : '#c9fff6'); }
   if (wctx) { drawTempo(wctx, f, rx, ry); if (f === G.p) drawGlint(wctx, f, rx, ry); }
   return [rx, ry];

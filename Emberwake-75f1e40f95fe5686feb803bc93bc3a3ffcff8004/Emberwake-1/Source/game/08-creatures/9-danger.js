@@ -286,11 +286,15 @@ function sealClamp(f) { const S = G.seal; if (!S || f !== G.p || f.dead) return;
 // ---------------- the guardians ----------------
 // THE ONE TABLE TO TUNE. hp: each guardian's health on TRUE (normal), one player, before DIFF().bossHp; dmgK: how hard it hits
 // (through HURT_K; moves in steps of .05); idle: how much of its waiting it skips (MOBX guardians only).
+// Vesper fights on the fighter rig: dm1 / dm2 / dmE are her blows' weight in her two phases and her echoes' (dmgMul), and tellX
+//   the frames her wind-ups show beyond the tell floor (rigTell: her fast art needs them to be read at all). Tuned with them on
+//   (iron sword and armour, normal): a bot that dodges 12 frames after a tell shows lost .55 and .88 of its health, fight.py's
+//   read bot .67 and 1.85, its beat bot .62 in 31 s; before, with 1-4 frame wind-ups, the 12-frame bot lost 1.5 to 4.3.
 // hp0 is SPEC 4.7's table; hp is the final tuning with part A's ladder merged (v3/int): fight.py's beat bot, every run pooled
 //   (9 to 16 a guardian, each time scaled to the health it fought), hp = round50(hp * targetMid / measured) on DESIGN_danger 7.2's
 //   bands; dmgK moved in steps of .05 where standing and swinging cost under 3 lives (the Matriarch, the Shepherd, the Horologist).
 const BT = {
-  boss: { hp0: 1950, hp: 1500, dmgK: 1.1, idle: 0 }, vesper: { hp0: 1000, hp: 1050, dmgK: 1, idle: 0 }, keeper: { hp0: 3600, hp: 7050, dmgK: 1.15, idle: 0 },
+  boss: { hp0: 1950, hp: 1500, dmgK: 1.1, idle: 0 }, vesper: { hp0: 1000, hp: 1300, dmgK: 1, idle: 0, dm1: .5, dm2: .6, dmE: .5, tellX: 6 }, keeper: { hp0: 3600, hp: 7050, dmgK: 1.15, idle: 0 },
   slagtyrant: { hp0: 9000, hp: 9500, dmgK: 1.2, idle: .6 }, rootmother: { hp0: 8000, hp: 11600, dmgK: 1.25, idle: .6 }, matriarch: { hp0: 9500, hp: 7150, dmgK: 1.35, idle: .4 },
   shepherd: { hp0: 6000, hp: 14750, dmgK: 1.3, idle: .4 }, winterstag: { hp0: 10000, hp: 17300, dmgK: 1.3, idle: .3 }, horologist: { hp0: 6500, hp: 5850, dmgK: 1.6, idle: .3 },
   stormwright: { hp0: 5000, hp: 4800, dmgK: 1.2, idle: 0 }, hollowking: { hp0: 17500, hp: 25800, dmgK: 1.35, idle: .3 }
@@ -330,6 +334,15 @@ function tendrilCut(e, b) {
 function bossWon(k) { if (V3OFF()) return; if (!G.flags['won_' + k]) G.flags['won_' + k] = G.flags['try_' + k] | 0 || 1; }
 // every damaging blow is announced for at least this many frames
 const TELLF = () => max(10, 14 + (DIFF().tell || 0));
+// a guardian on the fighter rig (Vesper and her echoes) shows each blow that long too: atkWind holds its wind-up to f.tellW,
+// and while it winds up it is lit pale (drawFighter: TELL_TINT) and throws a glint of frost as it starts
+const TELL_TINT = [205, 255, 250, .5];
+function rigTell(f, x) { if (f && !V3OFF()) f.tellW = TELLF() + (x || 0); return f; }
+function rigTellTick(f) {
+  const a = f.atk; if (!f.tellW || !a || a.phase !== 0 || a.pt !== 1) return;
+  const hx = f.x + 3 + (a.face || f.face || 1) * 7, hy = f.y + 8; sparks(hx, hy, 6, a.face || f.face || 1, 1.6, ['#ffffff', '#c9fff6', '#8ff5e6']); G.trails.push({ kind: 'ring', x: hx, y: hy, r: 9, life: 10, max: 10 });
+  if (near(f)) sfx('tele', 0);
+}
 const tellish = s => TELL.has(s) || /Prep$|Tele$|^aim/.test(s);
 TELL.add('descendTele'); TELL.add('breathPrep'); TELL.add('bellowsPrep');
 // the states in which a guardian lies open (its stagger, a bloom, a fall): these pass x1.43 as fast
@@ -346,6 +359,17 @@ const rageAt = () => V3OFF() ? .3 : DIFF().rage || .3;
 function bossAdd(b, type, x, y, o) { const e = mkEnemy(type, x, y); e.minion = b; e.px = e.x; e.py = e.y; if (o) Object.assign(e, o); if (o && o.hp) e.maxhp = o.hp; G.enemies.push(e); burst(e.x + e.w / 2, e.y + e.h / 2, 12, ['#ff7a2a', '#ffd35a', '#3a3340'], 1.8, 24, { glow: 1 }); return e; }
 // ---------------- the player's own light, far out ----------------
 function dangerLightK() { return V3OFF() ? 1 : 1 - .35 * (G.fv || 0); }
+// a torch held: its flame at the hand, and far out, where your own light shrinks, it reaches farther over the ground round you
+// (the light map spreads each point a few tiles: points to either side, and one over your head, carry the flame's light out,
+//  more the farther out you are); the dark mask's clear middle widens with it (drawVig)
+const TORCH_FAR = { a: 1, b: 0, near: 18, far: 6, up: 1, R: .4, pts: [-18, -15, -12, -9, -6, -3, 3, 6, 9, 12, 15, 18] };
+function torchLight(f) {
+  addLight(f.x + 3, f.y + 6, 1, .8, .46); const k = V3OFF() ? 0 : G.fv || 0; if (k < .05) return;
+  const y = f.y + 14, a = TORCH_FAR.a + TORCH_FAR.b * k, lim = TORCH_FAR.near + TORCH_FAR.far * k;
+  for (const d of TORCH_FAR.pts) { const q = a * (1 - abs(d) / 24); if (abs(d) <= lim) addLight(f.x + 3 + d * T, y, q, q * .8, q * .46); }
+  const q = a * TORCH_FAR.up; addLight(f.x + 3, f.y - 4 * T, q, q * .8, q * .46);
+}
+
 // the night darkens with distance (after the season has had its say)
 function dangerSun() { const k = G.fv || 0; if (k <= 0 || G.state !== 'play' || V3OFF() || DIM) return; const m = 1 - .5 * k * (1 - G.dn); G.sun[0] *= m; G.sun[1] *= m; G.sun[2] *= m; }
 // the view narrows far out at night: the vignette closes in, and past the reach of your own light the dark is darker.
@@ -364,7 +388,7 @@ function drawVig(c, W, H) {
   //  dark mask is the only one: it darkens the edges more than vig did)
   const va = nk < .1 ? 1 : clamp(1 - nk * 2, 0, 1); if (va >= .1 && !(a >= .1 && nk < .1)) { c.globalAlpha = va; c.drawImage(vigFull(W, H), 0, 0); c.globalAlpha = 1; }
   if (a >= .1 && nk < .1) { c.drawImage(vigNarrow(W, H, k, a), 0, 0); c.globalAlpha = 1; return; }   // the design's narrowing vignette (by day, and at dusk), with the vig under it: one blit
-  if (nk >= .1) { const it = heldItem(), R = H * (it && (it.id === 'torch' || it.glow) ? .36 : .17), S = VS.s, px = (p.x + 3 - G.rcx) * S, py = (p.y + 10 - G.rcy) * S, M = darkMask();
+  if (nk >= .1) { const it = heldItem(), R = H * (it && it.id === 'torch' ? .36 + TORCH_FAR.R * k : it && it.glow ? .36 : .17), S = VS.s, px = (p.x + 3 - G.rcx) * S, py = (p.y + 10 - G.rcy) * S, M = darkMask();
     c.globalAlpha = nk; c.drawImage(M, round(px - R * 5), round(py - R * 5), round(R * 10), round(R * 10));
     c.fillStyle = 'rgb(6,4,14)'; const x0 = px - R * 5, y0 = py - R * 5, x1 = px + R * 5, y1 = py + R * 5;   // (beyond the mask, all dark)
     if (x0 > 0) c.fillRect(0, 0, ceil(x0), H); if (x1 < W) c.fillRect(floor(x1), 0, W - floor(x1), H); if (y0 > 0) c.fillRect(0, 0, W, ceil(y0)); if (y1 < H) c.fillRect(0, floor(y1), W, H - floor(y1));
