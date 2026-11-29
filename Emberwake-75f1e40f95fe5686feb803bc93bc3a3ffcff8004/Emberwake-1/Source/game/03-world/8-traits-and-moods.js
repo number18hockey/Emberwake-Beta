@@ -161,7 +161,7 @@ function traitSpawned(e, tx, ty, under) {
     const side = Math.random() < .5 ? -1 : 1;
     for (let k = 0, n = Math.random() < .5 ? 1 : 2; k < n; k++) {
       const x2 = tx + side * (k + 1) * 2; let y2 = -1; for (let y = ty - 5; y <= ty + 5; y++) if (solidAt(x2, y) && !solidAt(x2, y - 1) && !solidAt(x2, y - 2) && !solidAt(x2, y - 3) && !liqAt(x2 * T + 4, (y - 1) * T + 4)) { y2 = y; break; }
-      if (y2 < 0) continue; const q = spawnMob(e.type, x2, y2); q.hp = q.maxhp = e.maxhp;
+      if (y2 < 0) continue; const q = spawnMob(e.type, x2, y2); q.hp = q.maxhp = e.maxhp; q.roam = e.roam;
     }
   }
 }

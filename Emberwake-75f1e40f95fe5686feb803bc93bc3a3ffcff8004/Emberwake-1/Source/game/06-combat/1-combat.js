@@ -245,7 +245,7 @@ const heldOf = f => {
   if (it && !carried(it)) return foeAtCursor(false) ? IT.fists : it;
   return foeAtCursor(true) || fistOK() ? IT.fists : it;
 };
-const fistOK = () => WORLD.arena && !wildOn() || !G.p || !impactRay(G.p, HAND);
+const fistOK = () => WORLD.arena && !wildOn() || !G.p || !impactRay(G.p, HAND) && !fgAimed(G.p, HAND);
 
 function atkContext(f, I) {
   const cx = f.x + f.w / 2, cy = f.y + 7, dx = I.wx - cx, dy = I.wy - cy;

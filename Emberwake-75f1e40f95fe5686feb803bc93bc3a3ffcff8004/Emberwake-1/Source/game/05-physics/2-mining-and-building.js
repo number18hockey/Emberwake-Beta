@@ -70,6 +70,7 @@ function toolHitsFoe(p, tool, k) {
 }
 function swing(p, tool, k = 0) {
   if (toolHitsFoe(p, tool, k)) return;
+  if (fgPick(p, tool)) return;
   const hit = impactRay(p, tool); if (!hit) { if (tool.kind === 'hammer' && hammerWall(p, tool)) return; sfx('swing2', 120); return; }
   const t = hit.t, i = hit.ty * WW + hit.tx;
   // plants, litter and urns come away whole
@@ -122,6 +123,49 @@ function pluck(tx, ty, tool) {
 // a plant whose ground is gone comes away whole: what picking it gives, and nothing left hanging in the air
 // (picking an emberberry bush leaves the bush to fruit again; with nothing under it, the bush goes too)
 function uproot(tx, ty) { for (let k = 0; k < 2; k++) { const t = tileAt(tx, ty); if (!t || !TP[t].decor || !TP[t].ground) return; pluck(tx, ty, HAND); } }
+// ---------------- the plants in front: ferns, tufts, mushrooms, glass shards (fgOn and fgHeld, 03-world/1-world.js) ----------------
+// what one gives (its picture says: plantPic, 02-art/2-more-art.js), picked or come loose
+function fgGive(q, tool) {
+  const cx = q.ax * T + 4, cy = q.ay * T - 3;
+  if (!WORLD.arena) for (const [id, a, b] of q.img.pick) { const n = randi(a, b) * (tool.kind === 'knife' && id === 'fiber' ? 2 : 1); if (n > 0) spawnDrop(id, n, cx, cy, frand(-.6, .6), frand(-1.5, -.6)); }
+  burst(cx, cy, 6, [q.img.dust || '#6fae7a', '#ffffff'], 1.2, 24, { hit: 1 }); sfx('mine', 0);
+}
+// the ground under one is gone (dug or blown out, fallen away, built in its place): it comes loose, with what picking it gives
+function fgLoose(tx, ty) { const L = FGAT.get(ty * WW + tx); if (L) for (const q of L) if (!q.gone && !fgRooted(q)) { q.gone = 1; fgGive(q, HAND); } }
+// (leaf or cap within two pixels of where you aim, not just the box round the picture)
+function fgPixel(q, wx, wy) {
+  const img = q.img, w = img.width, h = img.height;
+  if (img.alpha === undefined) { try { const d = img.getContext('2d').getImageData(0, 0, w, h).data, a = new Uint8Array(w * h); for (let k = 0; k < w * h; k++) a[k] = d[k * 4 + 3] > 40 ? 1 : 0; img.alpha = a; } catch (e) { img.alpha = null; } }
+  const A = img.alpha; if (!A) return true; const X = floor(wx - q.x), Y = floor(wy - q.y);
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = X + dx, y = Y + dy; if (x >= 0 && y >= 0 && x < w && y < h && A[y * w + x]) return true; }
+  return false;
+}
+function fgUnder(wx, wy) {
+  const bk = FGPB.get(floor(wx / 256)); if (!bk) return null; let best = null, bd = 1e9;
+  for (const q of bk) {
+    if (q.ax === undefined || q.gone || wx < q.x - 2 || wx >= q.x + q.img.width + 2 || wy < q.y - 2 || wy >= q.y + q.img.height + 2 || !fgHeld(q) || !fgPixel(q, wx, wy)) continue;
+    const d = abs(q.ax * T + 4 - wx); if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+// the plant a swing from here would pick: drawn where you aim, within reach, and nothing solid between
+// (with empty hands this is a pick, not a punch: fistOK, 06-combat/1-combat.js)
+function fgAimed(p, tool) {
+  if (WORLD.arena) return null;
+  const ox = p.x + 3, oy = p.y + 7, wx = mouse.wx, wy = mouse.wy, L = hypot(wx - ox, wy - oy); if (L > reachOf(tool) + 4) return null;
+  const q = fgUnder(wx, wy); if (!q) return null;
+  for (let d = 2; d < L - 3; d++) { const x = ox + (wx - ox) * d / L, y = oy + (wy - oy) * d / L, t = tileAt(floor(x / T), floor(y / T)); if (TP[t].solid && !TP[t].ghost && cellAlive(floor(x), floor(y))) return null; }
+  return q;
+}
+// A swing at a plant picks it: what it gives, and a little hollow in the turf where its root came out (three cells of its
+// tile's top row: so it stays picked, and a friend's world hears of it with the dug cells). Whatever grows in the same spot
+// comes up with it.
+function fgPick(p, tool) {
+  const q = fgAimed(p, tool); if (!q) return false;
+  q.gone = 1; fgGive(q, tool);
+  const i = q.ay * WW + q.ax, a = chipArr(i); for (const c of [3, 4, 5]) a[c] = 0; dirtyAt(q.ax, q.ay); undercut(q.ax, q.ay);
+  G.flags.picked = true; G.dirty = true; return true;
+}
 // ---------------- taking a tile away entirely ----------------
 function breakAt(tx, ty, o = {}) {
   const i = ty * WW + tx, t = tiles[i]; if (!t || TP[t].hard === Infinity) return;
@@ -144,6 +188,7 @@ function breakAt(tx, ty, o = {}) {
 }
 function afterRemove(tx, ty, t, o = {}) {
   const up = tileAt(tx, ty - 1), dn = tileAt(tx, ty + 1);
+  fgLoose(tx, ty);
   // cut stalks and undercut trees topple away from whoever did it
   if (TP[up].stalk) { const by = o.by || G.p, dir = by && by.x + 3 < tx * T + 4 ? 1 : by ? -1 : (Math.random() < .5 ? 1 : -1); fell(tx, ty - 1, dir); }
   else if (up && TP[up].ground && !TP[up].stalk && !TP[up].solid) { if (TP[up].decor) uproot(tx, ty - 1); else if (TP[up].dyn && TP[up].hard < Infinity) breakAt(tx, ty - 1, { quiet: true }); }
@@ -158,7 +203,7 @@ function startFall(tx, ty) {
   const i = ty * WW + tx, t = tiles[i]; if (!t) return; const part = PLACED.has(i);
   if (!part && (!MAT[t] || !MAT[t].fall)) return;
   if ((solidAt(tx, ty + 1) || platAt(tx, ty + 1)) && !part) return;
-  CHIP.delete(i); setTile(tx, ty, AIR); PLACED.delete(i); SUP.delete(i);
+  CHIP.delete(i); setTile(tx, ty, AIR); PLACED.delete(i); SUP.delete(i); fgLoose(tx, ty);
   G.falling.push({ t, x: tx * T, y: ty * T, px: tx * T, py: ty * T, vy: part ? .5 : 0, part, hurt: new Set() });
   const up = tileAt(tx, ty - 1);
   if (up && MAT[up] && MAT[up].fall && !PLACED.has((ty - 1) * WW + tx)) startFall(tx, ty - 1);
@@ -464,6 +509,8 @@ function drawAim(c, S) {
     for (const i of PLACED) { const x = i % WW, y = (i / WW) | 0; if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue; const v = SUP.get(i) || 0, mx = supP(tiles[i])[0], k = clamp(v / mx, 0, 1); c.fillStyle = k > .6 ? 'rgba(125,220,111,.5)' : k > .3 ? 'rgba(255,211,90,.55)' : 'rgba(226,72,59,.6)'; c.fillRect(x * T + 3, y * T + 3, 2, 2); }
   }
   if (!it || it.type === 'tool') {
+    // (a fern, tuft or mushroom in front, within reach: the box round it, as round a plant tile)
+    const q = fgAimed(p, it || HAND); if (q) { c.strokeStyle = 'rgba(255,241,168,.6)'; c.lineWidth = 1 / S; c.strokeRect(q.x + 1 + .5 / S, q.y + 1 + .5 / S, q.img.width - 2 - 1 / S, q.img.height - 2 - 1 / S); return; }
     const h = impactRay(p, it || HAND); if (!h) return;
     if (h.soft) { c.strokeStyle = 'rgba(255,241,168,.6)'; c.lineWidth = 1 / S; c.strokeRect(h.tx * T + .5 / S, h.ty * T + .5 / S, T - 1 / S, T - 1 / S); return; }
     const M = MAT[h.t], tool = it || HAND, ok = tool.tier >= M.tier && (EFF[M.k][tool.kind] || 0) > 0, k = p.toolCharge > 10 ? min(1, p.toolCharge / 50) : 0;
