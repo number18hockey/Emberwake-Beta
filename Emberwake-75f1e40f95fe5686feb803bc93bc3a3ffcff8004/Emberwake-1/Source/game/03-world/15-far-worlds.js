@@ -398,7 +398,7 @@ const hazPeer = f => { for (const P of COOP.peers.values()) if (P.f === f) retur
 // the Hollow's pillar torch for a third (1: the left pillar, 2: the right), put out without saving it in the world
 function hollowOut(third) {
   const P0 = arenaPillar(third === 1 ? -1 : 1), i = P0.y * WW + P0.x;
-  if (tiles[i] === TORCH) { tileObjs.delete(i); tiles[i] = AIR; G.dirty = true; const c = chunks.get(floor(P0.y / CH) * 8192 + floor(P0.x / CH)); if (c) c.dirty = true; }
+  if (tiles[i] !== TORCH) return; tileObjs.delete(i); tiles[i] = AIR; G.dirty = true; const c = chunks.get(floor(P0.y / CH) * 8192 + floor(P0.x / CH)); if (c) c.dirty = true;
   burst(P0.x * T + 4, P0.y * T + 4, 16, ['#3a3450', '#8a84a0', '#1a1626'], 1.6, 40); sfx('crack', 0);
 }
 // a guest: the host's word of a shard's mark or of a whiteout coming for this player

@@ -15,6 +15,10 @@
 #     its sparks and its Vesper glow
 # 10. at night the Furnace Gate's light is a soft column plain from the village with no embers held, inside ±.42 of the width and
 #     clear of the map, stronger with the embers and from +900; the Frost Gate's once the Glass Expanse is seen (1280x720, 844x390)
+# 11. (the third review) with a friend the guardians' hazards take turns aiming at each player: the Matriarch's shards and their
+#     marks, the Stag's whiteout (sent to the guest it aims at, which marks it and feels it), the Stormwright's strikes; a guest
+#     puts out the Hollow's pillar torches as its ghost of the Hollow says; no world's own places stand in the quiet land by the
+#     rift (dimK under .15), on three seeds that once put one there
 #   python3 far_worlds.py                   run the checks
 #   python3 far_worlds.py --write BASE.html write dim_hashes.json from c414048's build (only ever from c414048)
 import asyncio, json, os, sys, time, pathlib
@@ -231,6 +235,55 @@ async def main():
       return [embers(), sparks, round(L[0] * 100) / 100, L.length]; })()""")
     check('a guest\'s Furnace Gate sparks from its host\'s two embers and glows for its host\'s Vesper', r == [0, 4, .85, 3], r)
     errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors (guest)', not errs, errs[:3]); await h.stop()
+
+    # ---------- 11. the guardians' hazards with a friend, and the places kept out of the quiet land (the third review) ----------
+    h = await H().start(seed=SEED)
+    r = await h.ev("""(() => {
+      for (let k = 1; k <= 7; k++) G.flags['dim' + k] = true; G.flags.gateOpen = true; G.manual = true;
+      const sent = [], st = sendTo, sa = sendAll, P = { f: null, ok: true, open: true }, out = {};
+      sendTo = (Q, m) => { sent.push(['to', m.t, m.k, Q === P]); }; sendAll = m => { sent.push(['all', m.t, m.k]); };
+      const stand = (f, x) => { f.x = f.px = x * T + 1; f.y = f.py = (groundAt(x) - 3) * T; };
+      try {
+        for (const [d, kind, per] of [[3, 'matriarch', 360], [4, 'winterstag', 600], [6, 'stormwright', 170]]) {
+          COOP.role = null; COOP.peers.clear(); if (DIM) enterDim(0, true); enterDim(d, true); G.cine = null; G.state = 'play'; G.enemies.length = 0; G.spawnT = 1e9;
+          const p = G.p, hx = DARENA_X - 12, gx = DARENA_X + 8; streamTo(hx * T, true); stand(p, hx); p.inv = 1e9; P.f = { w: 6, h: 20, dead: false }; stand(P.f, gx);
+          COOP.role = 'host'; COOP.peers.set('g', P);
+          const b = bossSpawn(kind, DARENA_X * T, (DARENA_Y - 30) * T), at = [];
+          for (let n = 0; n < 4; n++) {
+            sent.length = 0; G.trails.length = 0; G.dhaz.length = 0; HZQ.length = 0; b.hazT = per - 1; bossHazTick();
+            const xs = G.trails.filter(t => t.kind === 'warn').map(t => t.x / T); const mx = xs.reduce((a, x) => a + x, 0) / max(1, xs.length);
+            at.push([abs(mx - gx) < abs(mx - hx) ? 'g' : 'h', xs.length, sent.filter(q => q[1] === 'hz').map(q => q[0] + ':' + q[2] + (q[3] ? '>g' : '')).join(' ')]);
+          }
+          HZQ.length = 0; G.dhaz.length = 0; bossGone(b); out[kind] = at;
+        }
+        // a guest: a whiteout the host aims at it is marked and felt; a shard's mark is only a mark
+        COOP.role = null; COOP.peers.clear(); enterDim(0, true); enterDim(4, true); G.cine = null; G.state = 'play'; G.enemies.length = 0; G.boss = null;
+        const p = G.p; streamTo((DARENA_X - 12) * T, true); stand(p, DARENA_X - 12); p.chill = 0; COOP.role = 'guest'; G.trails.length = 0; HZQ.length = 0;
+        onHaz({ t: 'hz', k: 'shard', x: p.x, y: p.y + 20, d: 50 }); const shard = [G.trails.length, HZQ.length];
+        onHaz({ t: 'hz', k: 'gust', x: p.x, y: p.y + 20, d: 55 }); const marks = G.trails.length; for (let t = 0; t < 56; t++) bossHazTick();
+        out.guest = [shard, marks, round(p.chill || 0)];
+        // a guest's Hollow: its ghost says two thirds are out, and both pillar torches go dark here too
+        COOP.role = null; enterDim(0, true); enterDim(7, true); G.cine = null; G.state = 'play'; streamTo(DARENA_X * T, true); COOP.role = 'guest';
+        const lit = () => [-1, 1].map(s => { const A = arenaPillar(s); return tiles[A.y * WW + A.x] === TORCH; });
+        const before = lit(); G.boss = { ghost: true, boss: true, type: 'hollowking', x: DARENA_X * T, y: DARENA_Y * T, w: 20, h: 30, hp: 100, maxhp: 300, hazOut: 1, dead: false };
+        bossHazTick(); const one = lit(); G.boss.hazOut = 2; bossHazTick(); out.hollow = [before, one, lit()]; G.boss = null;
+      } finally { sendTo = st; sendAll = sa; COOP.role = null; COOP.peers.clear(); }
+      return out; })()""")
+    print('     ', r)
+    for kind in ('matriarch', 'winterstag', 'stormwright'):
+        check('with a friend the %s\'s hazard aims at the guest and the host by turns' % kind, set(a[0] for a in r[kind]) == {'g', 'h'}, r[kind])
+    check('each volley of shards is marked for everyone (three marks, three \'hz\' shards)', all(a[1] == 3 and a[2] == 'all:shard all:shard all:shard' for a in r['matriarch']), r['matriarch'])
+    check('the Stag\'s whiteout aimed at the guest is sent to that guest only, and one aimed at the host is sent to no one', all((a[2] == 'to:gust>g') == (a[0] == 'g') and a[1] == 1 for a in r['winterstag']), r['winterstag'])
+    check('a guest marks a shard (no whiteout queued), and marks and feels a whiteout sent to it', r['guest'][0] == [1, 0] and r['guest'][1] == 2 and r['guest'][2] >= 30, r['guest'])
+    check('a guest puts out the Hollow\'s pillar torches as its ghost of the Hollow says', r['hollow'] == [[True, True], [False, True], [False, False]], r['hollow'])
+    errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors (hazards with a friend)', not errs, errs[:3]); await h.stop()
+    low = []
+    for seed, d in ((4242, 1), (123, 6), (31337, 5)):
+        h = await H().start(seed=seed)
+        k = await h.ev("""((d) => { for (let k = 1; k <= 7; k++) G.flags['dim' + k] = true; G.flags.gateOpen = true; WORLD.dimv = '01111111'; if (DIM) enterDim(0, true); enterDim(d, true); G.cine = null;
+          return [d].concat(['a', 'b', 'way', 'far'].filter(k => DANCH[k] > -1e4).map(k => +dimK(DANCH[k]).toFixed(3))); })(%d)""" % d)
+        low.append([seed] + k); await h.stop()
+    check('no own place, door or landmark is put in the quiet land by the rift (dimK .15 or more)', all(min(q[2:]) >= .15 for q in low), low)
 
     # ---------- 10. the gates' lights are plain from home at night (the second review) ----------
     # the same frame drawn with and without horizonLights, nothing ticked between: the light's column is where the two differ
