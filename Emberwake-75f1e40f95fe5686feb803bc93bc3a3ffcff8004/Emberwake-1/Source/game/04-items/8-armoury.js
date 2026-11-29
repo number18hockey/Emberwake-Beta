@@ -107,8 +107,12 @@ function relicGive(id, cx, cy) { spawnDrop(id, 1, cx, cy); burst(cx, cy - 6, 18,
 // ---------------- what an elder leaves, by how far out it fell (elderDrops, 8-traits-and-moods.js) ----------------
 // home ground: nothing at the Hearth or Near, then pools 1-3 at .2 / .3 / .4; an elder with a name draws one pool higher.
 // another world: that world's hidden metal at .2 from dimK .1, .3 from .4. Returns the id it dropped, if any.
+// (in co-op each player rolls their own, as each gets their own drops (onEdie): a guest rolls on the elder's death news, and
+//  the host rolls only when near enough to have seen it fall, so a guest's kill far off leaves nothing where no one is)
+const armNear = (cx, cy) => !netHost() || (G.p && abs(G.p.x - cx) < 70 * T && abs(G.p.y - cy) < 50 * T);
+const armHas = id => countItem(id) > 0 || G.drops.some(d => d.id === id);
 function armsDrop(e, cx, cy) {
-  if (V3OFF() || netGuest()) return null; const tx = floor(cx / T); let pool = null, ch = 0;
+  if (V3OFF() || !armNear(cx, cy)) return null; const tx = floor(cx / T); let pool = null, ch = 0;
   if (DIM) {
     const k = dimK(tx); let b = k < .1 ? 0 : k < .4 ? 1 : 2; if (e.ename) b = min(2, b + 1); ch = [0, .2, .3][b]; pool = b ? ARM_HIDDEN[ARM_DIMMAT[DIM]] : null;
     const rid = ARM_DIMRELIC[DIM]; if (rid && !DV1() && k >= .4 && !relicHad(rid) && Math.random() < .35) relicGive(rid, cx, cy);
@@ -117,8 +121,8 @@ function armsDrop(e, cx, cy) {
     if (z === 4 && !LAND7() && !relicHad('warden_oath') && Math.random() < .35) relicGive('warden_oath', cx, cy);
   }
   if (!pool || !(Math.random() < ch)) return null;
-  let n = 0; for (const id of pool) if (IT[id] && !countItem(id)) n++; if (!n) return null;
-  let pick = floor(Math.random() * n); for (const id of pool) if (IT[id] && !countItem(id) && pick-- === 0) { spawnDrop(id, 1, cx, cy); return id; }
+  let n = 0; for (const id of pool) if (IT[id] && !armHas(id)) n++; if (!n) return null;
+  let pick = floor(Math.random() * n); for (const id of pool) if (IT[id] && !armHas(id) && pick-- === 0) { spawnDrop(id, 1, cx, cy); return id; }
   return null;
 }
 // ---------------- a row that waits for a guardian: the guardian's mark, dimmed, and no words ----------------
