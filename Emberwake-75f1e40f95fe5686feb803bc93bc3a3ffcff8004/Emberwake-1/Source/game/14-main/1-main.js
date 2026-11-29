@@ -196,7 +196,7 @@ function renderView(al) {
   for (const pr of G.projs) { if (pr.type === 'wave') addLight(pr.x, pr.y, 1, .65, .3); else if (pr.type === 'bolt') addLight(pr.x, pr.y, .8, .35, .1); else if (pr.type === 'shock' || pr.type === 'bomb') addLight(pr.x, pr.y, .8, .45, .15); else if (pr.type === 'arrow') addLight(pr.x, pr.y, .45, .35, .12); }
   for (const f of G.fighters) {
     if (f.dead || f.x < cx - 60 || f.x > cx + VS.vw + 60) continue; const it = f === G.p && heldItem() || heldOf(f);
-    if (f === G.p) { if (!showP) continue; const pl = (DIM === 7 && !G.flags.dawnLit && !(it && (it.id === 'torch' || it.glow)) && !gearHas('lastlight') ? .4 : 1) * v3LightK(); if (wildOn()) addLight(f.x + 3, f.y + 8, .92, .74, .5); else addLight(f.x + 3, f.y + 8, .66 * pl, .5 * pl, .32 * pl); if (it && it.id === 'torch') addLight(f.x + 3, f.y + 6, 1, .8, .46); if (WORLD.royale && !BR.wild && BR.perks.includes('eyes')) { addLight(f.x + 3, f.y + 8, .7, .8, .9); addLight(f.x + 3 + f.face * 26, f.y + 6, .5, .6, .7); } }
+    if (f === G.p) { if (!showP) continue; const pl = (DIM === 7 && !G.flags.dawnLit && !(it && (it.id === 'torch' || it.glow)) && !gearHas('lastlight') ? .4 : 1) * v3LightK(); if (wildOn()) addLight(f.x + 3, f.y + 8, .92, .74, .5); else addLight(f.x + 3, f.y + 8, .66 * pl, .5 * pl, .32 * pl); if (it && it.id === 'torch') torchLight(f); if (WORLD.royale && !BR.wild && BR.perks.includes('eyes')) { addLight(f.x + 3, f.y + 8, .7, .8, .9); addLight(f.x + 3 + f.face * 26, f.y + 6, .5, .6, .7); } }
     if (it && it.glow) addLight(f.x + 3, f.y + 8, .75, .45, .18); else if (it && it.cold || f.skin === 4) addLight(f.x + 3, f.y + 8, .2, .5, .55);
   }
   for (const n of G.npcs) addLight(n.x + 3 + n.face * 3, n.y + 3, 1, .72, .36);

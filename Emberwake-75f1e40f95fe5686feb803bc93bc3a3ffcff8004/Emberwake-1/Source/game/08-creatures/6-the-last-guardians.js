@@ -53,11 +53,13 @@ const BOSS_HP = 1.3;
 function bossRage(b, p, dx, dy, dist) {
   if (b.state === 'dying' || b.state === 'intro' || b.dead || G.raging) return; const old = b.type === 'boss' || b.type === 'keeper';
   if (old && !b.bt) return;
-  if (!b.rage && b.hp < b.maxhp * (b.bt ? rageAt() : .3)) { b.rage = true; sfx('roar', 0); addShake(6); G.flash = .45; G.flashCol = '255,80,60'; if (!old) G.banner = { text: (b.name || 'IT') + ' RAGES', sub: 'everything it does comes faster now', t: 0 }; }
+  if (!b.rage && b.hp < b.maxhp * (b.bt ? rageAt() : .3)) { b.rage = true; rageShow(b); }
   if (!b.rage || G.time % 3 !== 0 || (b.bt && tellish(b.state))) return;
   if (old) { if (b.state !== 'idle') return; G.raging = 1; try { if (b.type === 'boss') tickBoss(b); else tickKeeper(b); } finally { G.raging = 0; } return; }
   b.t++; MOBX[b.type].ai(b, p, dx, dy, dist);
 }
+// what a guardian's rage looks like: here, and on a friend's game when its ghost starts to rage (onFoes)
+function rageShow(b) { sfx('roar', 0); addShake(6); G.flash = .45; G.flashCol = '255,80,60'; if (b.type !== 'boss' && b.type !== 'keeper') G.banner = { text: (b.name || 'IT') + ' RAGES', sub: 'everything it does comes faster now', t: 0 }; }
 // ---------------- the altars and the hearth ----------------
 const REALM_SPAWN = {
   winterstag: (cx, gy, side) => bossSpawn('winterstag', cx + side * 80 - 15, gy - 30),

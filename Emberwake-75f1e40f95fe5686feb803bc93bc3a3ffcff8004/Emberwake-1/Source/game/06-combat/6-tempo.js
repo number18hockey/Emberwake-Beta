@@ -56,7 +56,7 @@ const FAM_TEMPO_T = { sword: 'heavy blows spend embers best', spear: 'a clean po
 const atkSpd = a => a.tm || a.W.wsp || 1;
 // the lengths of a blow: a.q is the cadence it was begun at (none for a blow replayed from someone else's game)
 const atkBB = a => (a.f && a.f.bb || 0) + (a.setName === 'chuks' ? 2 : 0);
-function atkWind(a) { const w = a.m.wind * atkSpd(a), q = a.q | 0; return a.btn === 'L' && q ? max(min(1, round(w)), round(w * (1 - QK.WIND * q))) : round(w); }
+function atkWind(a) { const w = a.m.wind * atkSpd(a), q = a.q | 0, r = a.btn === 'L' && q ? max(min(1, round(w)), round(w * (1 - QK.WIND * q))) : round(w); return a.f && a.f.tellW ? max(r, a.f.tellW) : r; }   // (tellW: a guardian on the fighter rig shows every blow at least this long, the dark's tell floor)
 function atkRec(a) { return round(a.m.rec * atkSpd(a) * (1 - QK.REC * (a.q | 0)) * (a.rushed ? 1.7 : 1)) + (a.whiff ? 4 : 0); }
 function beatOpen(a) { return max(2, QK.FLOOR - atkWind(a) - a.act, floor(a.m.rec * atkSpd(a) * (1 - QK.REC * (a.q | 0)) * .5)); }
 // how many ticks the glint stays bright: it narrows as the cadence climbs

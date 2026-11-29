@@ -13,7 +13,8 @@ const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null,
 // It went up to 8 with the quickening of the fighting: old and new games strike by different numbers.
 // It went up to 9 with the far worlds: the welcome says which other worlds are made the new way, WORLD.dimv.
 // It went up to 10 with the old places on the road: the host keeps the lamps and cradles ('cu'), and the welcome carries them;
-// the welcome and the world state also carry the host's Furnace Gate (hg) and the guardians it has beaten (gf))
+// the welcome and the world state also carry the host's Furnace Gate (hg) and the guardians it has beaten (gf); in the same 10
+// (never released before it) the host tells a friend that an ambush is coming for them ('cue'))
 const NETV = 10, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
@@ -186,6 +187,7 @@ function onMsg(P, m, raw) {
     case 'bossdown': if (!H) onBossDown(m); return;
     case 'hurt': if (!H) onHurt(m); return;
     case 'hz': if (!H) onHaz(m); return;
+    case 'cue': if (!H) ambushCue(!!m.w); return;   // (the dark: an ambush is coming for this player)
     case 'world': if (!H) onWorld(m); return;
     case 'dim': if (!H) onDim(m); return;
     case 'kick': if (!H) { guestSave(); coopReset(); G.state = 'join'; COOP.err = 'The host is full.'; } return;
@@ -436,9 +438,10 @@ function onFoes(m) {
   for (const q of Array.isArray(m.e) ? m.e : []) {
     const id = q[0], d = q[1]; if (!d || typeof d !== 'object') continue; let g = COOP.ghosts.get(id);
     if (!g) { if (!q[2] || typeof d.type !== 'string') continue; g = { ghost: true, nid: id, x: num(d.x), y: num(d.y), px: num(d.x), py: num(d.y), vx: 0, vy: 0, w: 8, h: 8, hp: 1, maxhp: 1, flash: 0, t: 0, dead: false }; COOP.ghosts.set(id, g); G.enemies.push(g); }
-    for (const k in d) { let v = d[k]; if (k === 'x' || k === 'y') continue; if (plainObj(v)) { if (v.$e !== undefined) { const r = COOP.ghosts.get(v.$e); if (!r) (g._ref || (g._ref = {}))[k] = v.$e; v = r || null; } else v = Object.assign({}, v); } g[k] = v; }
+    const r0 = g.rage; for (const k in d) { let v = d[k]; if (k === 'x' || k === 'y') continue; if (plainObj(v)) { if (v.$e !== undefined) { const r = COOP.ghosts.get(v.$e); if (!r) (g._ref || (g._ref = {}))[k] = v.$e; v = r || null; } else v = Object.assign({}, v); } g[k] = v; }
     if (d.x !== undefined) g.ax = num(d.x); if (d.y !== undefined) g.ay = num(d.y); g.heardT = 0; g.dead = false;
     if (g.boss && !G.boss) G.boss = g;
+    if (g.boss && g.rage && !r0 && !q[2]) rageShow(g);   // (a guardian the host sees rage rages here too)
   }
   for (const id of Array.isArray(m.x) ? m.x : []) { const g = COOP.ghosts.get(id); if (g) { g.dead = true; COOP.ghosts.delete(id); if (G.boss === g) G.boss = null; } }
   for (const q of Array.isArray(m.h) ? m.h : []) {

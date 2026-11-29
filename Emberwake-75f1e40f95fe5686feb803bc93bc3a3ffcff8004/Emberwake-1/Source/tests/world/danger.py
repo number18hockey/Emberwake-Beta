@@ -20,13 +20,20 @@
 #      only where you jump into it; each of its blows (a fist's slam, the slam's waves, a sweep, the stamp's waves, a rock, a
 #      bolt) does nothing to a player in a dodge's window; one blow of Vesper's takes at most 30% of your health, none lands
 #      again until you have had 12 frames on your feet, and one you dodge breaks her chain; the Furnace Breath's flames stop at
-#      stone too
+#      stone too; every blow of hers and her echoes' winds up for at least the tell floor + BT.vesper.tellX frames and is lit
+#      pale while it does (Free Forge's Vesper is untouched); Free Forge's Warden still hurts with its body as before
 #  11. what the dark costs a frame: far out by day the vignette and its narrowing are one full-screen pass; on the Lamp Road
 #      at night (+1500) at most two (the vignette and the dark mask) and the mist no bands; far out at night one; walking out
-#      from +1300 to +2700 at night the sky's colours (the keys of the backdrop's tinted layers) move only in sixteenths
+#      from +1300 to +2700 at night the sky's colours (the keys of the backdrop's tinted layers) move only in sixteenths; at dawn
+#      the mist still lies in bands out past the Edge (the far night's dark haze does not take their place)
+#  12. with a friend 4000 tiles from the host: what the host spawns for the friend stays (and the friend sees it); a creature
+#      after the friend reads the friend's place in the dark; a stalker flees the friend's torch, not the host's; an ambush for
+#      the friend waits for the friend's turn and its cue plays on the friend's game; a guardian's rage shows on the friend's
+#      screen too
 import asyncio, os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from harness import H
+from where import GAME_URL, CHROME
 
 FAILS = []
 PREY = {'ashhare', 'willowhen', 'mossdeer', 'wildpig'}   # the land's animals (main's PREY): they have room of their own
@@ -37,6 +44,73 @@ def check(name, ok, got):
 GOTO = """window.goto0 = (tx, ty) => { const p = G.p; streamTo(tx * T, true); if (ty === undefined) ty = heights[tx] - 3; p.x = p.px = tx * T + 1; p.y = p.py = ty * T; let n = 0; while (boxHits(p.x, p.y, p.w, p.h) && n++ < 80) { p.y -= T; p.py = p.y; } p.vx = p.vy = 0; snapCam(); G.cam.px = G.cam.x; G.cam.py = G.cam.y; };
 window.seeded = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 window.RND0 = Math.random; 1"""
+
+PUT = "((tx) => { streamTo(tx * T, true); const p = G.p; p.x = p.px = tx * T + 1; p.y = p.py = (groundAt(tx) - 4) * T; let n = 0; while (boxHits(p.x, p.y, p.w, p.h) && n++ < 80) p.y = p.py = p.y - T; p.vx = p.vy = 0; p.inv = 999999; G.cine = null; snapCam(); return 1; })"
+async def with_a_friend(h):
+    # 12. with a friend far from the host: the host's spawns for the friend stay; a stalker reads the torch in the hand of the
+    #     one it hunts; an ambush waits for the turn of the one it is for, and its cue is heard on that one's own game only;
+    #     a guardian that rages on the host rages on the guest's screen too
+    ARGS = ['--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows']
+    bs, errs = [], []
+    async def page(name):
+        b = await h.pw.chromium.launch(headless=True, args=ARGS, **CHROME); bs.append(b)
+        ctx = await b.new_context(viewport={'width': 960, 'height': 540}); await ctx.add_init_script("window.EW_BROKERS = ['ws://127.0.0.1:1/mqtt'];")
+        pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(name + ' PAGEERROR: ' + str(e)))
+        await pg.goto(GAME_URL); await pg.wait_for_timeout(700); return pg
+    async def wait(pg, js, ms=15000):
+        for i in range(ms // 100):
+            if await pg.evaluate(js): return True
+            await pg.wait_for_timeout(100)
+        return False
+    try:
+        A = await page('HOST'); B = await page('GUEST')
+        await A.evaluate("ACCOUNT.active = { id: 'h', name: 'H', skin: 0, hat: 0 }; SAVE.list = readLocalIndex(); Object.assign(WORLD, { id: 'dg', name: 'Dark Friends', seed: 4242, size: 1, shape: 0, mode: 0, arena: false }); G.skin = 0; FORM.nick = 'ALPHA'; startWorld(null); 1")
+        await wait(A, "G.state === 'intro' || G.state === 'play'")
+        await A.evaluate("if (G.state === 'intro') beginPlay(true); G.says.length = 0; G.sayCur = null; G.cine = null; G.time = 700; G.spawnT = 1e9; G.p.inv = 999999; SETTINGS.diff = 'normal'; 1")
+        await B.evaluate("ACCOUNT.active = { id: 'g', name: 'G', skin: 0, hat: 0 }; 1")
+        await A.evaluate("coopInvite()"); await wait(A, "!!COOP.code"); code = await A.evaluate("COOP.code")
+        await B.evaluate("FORM.nick = 'BRAVO'; G.state = 'join'; 1"); await B.evaluate("coopAnswer(%r)" % code); await wait(B, "!!COOP.reply || !!COOP.err")
+        await A.evaluate("coopConnect(%r)" % await B.evaluate("COOP.reply"))
+        joined = await wait(B, "G.state === 'play' && COOP.joined", 20000)
+        check('12 a friend joins', joined, joined)
+        if not joined: return
+        await B.evaluate("G.cine = null; G.says.length = 0; G.sayCur = null; G.p.inv = 999999; 1")
+        await A.evaluate("G.clock = .85; " + PUT + "(SPAWN_X + 30)"); await B.evaluate(PUT + "(SPAWN_X + 4000)")
+        await wait(A, "(() => { const f = [...COOP.peers.values()][0].f; return f && abs(f.x - (SPAWN_X + 4000) * T) < 40 * T; })()", 8000)
+        # the host's spawns where the friend is
+        r = await A.evaluate("""(() => { const f = [...COOP.peers.values()][0].f; G.enemies = G.enemies.filter(e => e.type === 'dummy'); G.amb = null; G.ambT = 1e9; let made = 0;
+            for (let i = 0; i < 300; i++) { G.clock = .85; G.spawnT = 0; spawnTick(); }
+            return { zone: +dangerZ(floor((f.x + 3) / T)).toFixed(2), byFriend: G.enemies.filter(e => !e.dead && abs(e.x - f.x) < 110 * T).length }; })()""")
+        check('12 the host\'s spawns for a friend far out stay in the world', r['zone'] > 2 and r['byFriend'] > 0, r)
+        seen = await wait(B, "G.enemies.some(e => e.ghost && !e.dead)", 4000)
+        check('12 the friend sees them', seen, seen)
+        # the creatures after the friend read the friend's own place in the dark
+        r = await A.evaluate("""(() => { const f = [...COOP.peers.values()][0].f, keep = G.p, out = {}; const e = G.enemies.find(q => !q.dead && abs(q.x - f.x) < 110 * T);
+            const tk = tickEnemy; let got = null; tickEnemy = function (q) { if (q === e) got = [G.p === f, +G.dz.toFixed(2)]; return tk.apply(this, arguments); };
+            try { e.tgtF = f; tickEnemies(); } finally { tickEnemy = tk; } return { got, host: +G.dz.toFixed(2) }; })()""")
+        check('12 a creature after the friend reads the friend\'s place in the dark, not the host\'s', r['got'] and r['got'][0] and r['got'][1] > 2 and r['host'] < 1, r)
+        # a stalker and the torch
+        r = await A.evaluate("""(() => { const f = [...COOP.peers.values()][0].f, keep = G.p, tx = floor((f.x + 3) / T) - 8, e = spawnMob('stalker', tx, groundAt(tx)), s0 = inv[G.sel], w0 = f.wid;
+            const lit = (hostTorch, friendTorch) => { inv[G.sel] = hostTorch ? { id: 'torch', n: 5 } : null; f.wid = friendTorch ? 'torch' : ''; G.p = f; try { return stalkLit(e, f, 60); } finally { G.p = keep; } };
+            const out = { friendTorch: lit(false, true), hostTorch: lit(true, false), none: lit(false, false) }; inv[G.sel] = s0; f.wid = w0; e.dead = true; return out; })()""")
+        check('12 a stalker flees the torch in the hand of the friend it hunts, not the host\'s far away', r == {'friendTorch': True, 'hostTorch': False, 'none': False}, r)
+        # an ambush for the friend waits for the friend's turn; its cue is heard on the friend's game only
+        await B.evaluate("window.HOWL = 0; const os = sfx; sfx = function (k) { if (k === 'howl') HOWL++; return os.apply(this, arguments); }; 1")
+        r = await A.evaluate("""(() => { window.HOWL = 0; const os = sfx; sfx = function (k) { if (k === 'howl') HOWL++; return os.apply(this, arguments); };
+            const f = [...COOP.peers.values()][0].f, keep = G.p, R = Math.random; G.enemies = G.enemies.filter(e => e.type === 'dummy'); G.amb = null; G.ambT = 0;
+            Math.random = () => 0; G.p = f; let tried; try { tried = ambushTry(f, floor((f.x + 3) / T), floor((f.y + 10) / T), 3, true, false); } finally { G.p = keep; Math.random = R; } G.amb.wolves = true; G.amb.t = G.time;
+            ambushTick(); const kept = !!G.amb;   // (the host's own turn: it waits)
+            G.p = f; try { ambushTick(); } finally { G.p = keep; }
+            const wolves = G.enemies.filter(e => e.type === 'ashwolf' && !e.dead && abs(e.x - f.x) < 110 * T).length; sfx = os; return { tried, kept, wolves, howlHost: HOWL, left: !!G.amb }; })()""")
+        heard = await wait(B, "HOWL > 0", 3000)
+        check('12 an ambush for the friend waits for the friend\'s turn and comes; the cue is the friend\'s, not the host\'s', r['tried'] and r['kept'] and r['wolves'] > 0 and r['howlHost'] == 0 and not r['left'] and heard, [r, heard])
+        # a guardian's rage on the friend's screen
+        r = await B.evaluate("""(() => { G.banner = null; const x = G.p.x + 60, y = G.p.y; onFoes({ e: [[987654, { type: 'matriarch', boss: true, name: 'THE TEST MATRIARCH', rage: false, x, y, hp: 900, maxhp: 1000 }, 1]] }); const b0 = G.banner;
+            onFoes({ e: [[987654, { rage: true, hp: 200 }, 0]] }); const b1 = G.banner && G.banner.text; onFoes({ x: [987654] }); G.boss = null; return [b0, b1]; })()""")
+        check('12 a guardian that rages on the host rages on the friend\'s screen too', r[0] is None and r[1] == 'THE TEST MATRIARCH RAGES', r)
+        check('12 no page threw', not errs, errs[:4])
+    finally:
+        for b in bs: await b.close()
 
 async def main():
     h = await H().start(seed=4242, size=1)
@@ -170,7 +244,13 @@ async def main():
         const out = { tired, low, jump }; for (const k of ['slam', 'sweep', 'wave', 'rock', 'bolt']) out[k] = dodged(k);
         // and the same slam onto a player who stands there
         out.slamStood = (() => { const f = b.fists[0]; let lost = 0; for (let i = 0; i < 24; i++) { p.y = p.py = gy - p.h; p.vx = p.vy = 0; p.iDodge = 0; if (i === 0) { p.inv = 0; f.state = 'slam'; f.t = 0; f.vy = 4; f.x = p.x + 3 - f.w / 2; f.y = gy - 50; } const hp = p.hp; tick(); lost += hp - p.hp; p.hp = p.maxhp; } return lost; })();
-        despawnBoss(); G.projs.length = 0; return out; })()""")
+        despawnBoss(); G.projs.length = 0;
+        // in Free Forge the dark tunes no Warden: its body hurts as it always did, tired or not
+        WORLD.mode = 1; try { spawnBoss(); const b2 = G.boss; b2.invuln = false; b2.cd = 1e9; b2.rockT = 1e9; for (const f of b2.fists) { f.state = 'rest'; f.t = 0; }
+          let hits = 0; for (let i = 0; i < 30; i++) { b2.state = 'tired'; b2.t = 1; b2.y = b2.py = b2.gy - b2.h - 5; b2.x = b2.px = p.x + 3 - b2.w / 2; p.y = p.py = b2.gy - p.h; p.vx = p.vy = 0; p.inv = 0; p.iDodge = 0; p.hurtT = 0; const hp = p.hp; tick(); if (p.hp < hp) hits++; p.hp = p.maxhp; }
+          out.ffTired = [hits, !!b2.bt]; despawnBoss(); } finally { WORLD.mode = 0; }
+        G.projs.length = 0; return out; })()""")
+    check('10 in Free Forge the Warden is untuned and its body hurts as before, tired or not', r['ffTired'][0] > 0 and not r['ffTired'][1], r['ffTired'])
     check('10 the Warden: no body blow while it lies open or low, one where you jump into it; a dodge takes every blow', r['tired'] == 0 and r['low'] == 0 and r['jump'] > 0 and all(r[k] == 0 for k in ('slam', 'sweep', 'wave', 'rock', 'bolt')) and r['slamStood'] > 0, r)
     r = await h.ev("""(() => { goto0(SHRINE2_X - 6); startDuel(); const v = G.duel, p = G.p; p.maxhp = 100; const one = (by, d) => { p.hp = p.maxhp; p.inv = 0; p.iDodge = 0; p.hurtT = 0; p.taken = 0; p.atk = null; p.state = 'normal'; hurtFighter(p, d, v.x, { by, pvp: !!by }); return p.maxhp - p.hp; };
         const out = { vesper: one(v, 90), small: one(v, 8), other: one(null, 90) };
@@ -179,12 +259,24 @@ async def main():
         p.iDodge = 0; p.state = 'normal'; endDuel(false); G.says.length = 0; p.hp = p.maxhp; return out; })()""")
     check('10 one blow of Vesper takes at most 30% of you (a small one is as it was; others are not capped)', r['vesper'] <= 30 and r['small'] < 20 and r['other'] > 30, r)
     check('10 after a blow of Vesper\'s you are on your feet a while before the next can land; a blow of hers you dodge breaks her chain', r['after'][0] >= r['after'][1] + 12 and r['dodged'] is False and r['chain'][0] == 0 and r['chain'][1] >= 30, r)
+    # every blow of Vesper's (and of her echoes) winds up at least the tell floor and more (BT.vesper.tellX), lit pale while it does
+    r = await h.ev("""(() => { goto0(SHRINE2_X - 6); startDuel(); const v = G.duel, p = G.p; vesperEcho(v, 1); const L = [], seen = new Set(); let tint = 0;
+        const dF = drawEnt; drawEnt = function (n, w, hh, fn, x, y, o) { if (o && o.tint === TELL_TINT) tint++; return dF.apply(this, arguments); };
+        try { for (let i = 0; i < 60 * 25; i++) { p.hp = p.maxhp; p.inv = 99; p.dead = false; G.cine = null; G.dialog = null; tick(); for (const f of G.fighters) { const a = f.atk; if ((f === v || f.echo) && a) { if (!seen.has(a)) { seen.add(a); a._w = 0; L.push(a); } if (a.phase === 0) a._w++; else a._on = 1; } } if (tint < 3 && v.atk && v.atk.phase === 0 && v.atk.pt > 2) render(1); } }
+        finally { drawEnt = dF; }
+        const want = TELLF() + BT.vesper.tellX, ws = L.filter(a => a._on).map(a => a._w);   // (the blows that came: one she broke off in its wind-up never struck)
+        endDuel(false); G.says.length = 0; p.hp = p.maxhp; p.inv = 0;
+        WORLD.mode = 1; let ff; try { startDuel(); ff = [G.duel.tellW, G.duel.dmgMul]; endDuel(false); } finally { WORLD.mode = 0; } G.says.length = 0;
+        return { n: ws.length, min: ws.length ? Math.min(...ws) : 0, want, tint, ff }; })()""")
+    check('10 every blow of Vesper\'s and her echoes\' winds up at least the tell floor and more (and shows it pale); Free Forge\'s Vesper is as she was', r['n'] >= 8 and r['min'] >= r['want'] - 1 and r['tint'] > 0 and r['ff'][0] is None and r['ff'][1] == .62, r)
     # 11. the cost of the dark
     r = await h.ev("""(() => { const rec = () => { const q = { n: 0, big: 0, img: 0, globalAlpha: 1, fillStyle: '', globalCompositeOperation: 'source-over', imageSmoothingEnabled: true,
           drawImage(im, x, y, w, hh) { q.n++; q.img++; if ((w === undefined ? im.width : w) * (hh === undefined ? im.height : hh) >= VS.W * VS.H * .5) q.big++; }, fillRect(x, y, w, hh) { q.n++; if (w * hh >= VS.W * VS.H * .5) q.big++; } }; return q; };
         const at = (d, clock) => { goto0(SPAWN_X + d); G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === G.p); inv.fill(null); for (let i = 0; i < 400; i++) { G.clock = clock; G.spawnT = 1e9; G.p.inv = 99; tick(); }
           render(1); const v = rec(), g = rec(); drawVig(v, VS.W, VS.H); gradePass(g, VS.W, VS.H, G.cam.x, G.cam.y); return { fv: +G.fv.toFixed(2), vig: v.big, mistBands: g.img, grade: g.big }; };
         const out = { day6k: at(6000, .3), lamps: at(1500, .82), night6k: at(6000, .82), home: at(6, .82) };
+        // the morning's mist keeps its bands out past the Edge (the far night's haze does not take their place)
+        const wt0 = WT.mist, on0 = WT_ON; WT.mist = 1; WT_ON = true; try { out.dawn = [at(2300, .02), at(1360, .98), at(6000, .0)]; } finally { WT.mist = wt0; WT_ON = on0; }
         // walking out at night: how often the backdrop's layers are tinted again
         const B0 = bgLayer; let built = 0; const seen = new Set(); window.bgLayer = function (k, col, hiA) { const t = BGT[k], key0 = t && t.key; const c = B0.apply(this, arguments); if (BGT[k].key !== key0) built++; seen.add(k); return c; };
         try { goto0(SPAWN_X + 1300); G.clock = .82; for (let i = 0; i < 30; i++) tick(); render(1); built = 0; let f0 = G.fv, steps = 0;
@@ -195,8 +287,10 @@ async def main():
         return out; })()""")
     check('11 the dark costs few full-screen passes: one far out by day, at most two on the Lamp Road at night and no mist bands, one far out at night, one at home',
           r['day6k']['vig'] == 1 and r['lamps']['vig'] <= 2 and r['lamps']['mistBands'] == 0 and r['night6k']['vig'] <= 1 and r['home']['vig'] == 1, r)
+    check('11 at dawn the mist lies in bands past the Edge too (+2300, +1360 and +6000 in a misty world), not only a dark haze', all(d['mistBands'] > 0 for d in r['dawn']), r['dawn'])
     w = r['walk']
     check('11 walking out at night the sky\'s colours (the backdrop\'s tint keys) move in sixteenths, so its layers are tinted again only when the far-ness crosses one', w['tones'] <= 17 and w['built'] <= (w['steps'] + 1) * w['layers'], w)
+    await with_a_friend(h)
     r = await h.ev("window.__oops")
     check('9 nothing went wrong in a tick', not r, r[:3])
     errs = [e for e in h.errs if 'favicon' not in e]
