@@ -445,6 +445,7 @@ function gateSparks() { const n = gateEmbers(); for (let j = 0; j < n; j++) P(GA
 // strays, still waits for the first ember). Pass 1 (after the near hills) adds only a low haze, so the light still shows
 // over the nearer silhouettes and behind the roofs.
 const HZ_K = ['gate', 'frost', 'clock', 'storm', 'ring'], HZ_C = ['#ff8a3d', '#c9fff6', '#ffd35a', '#9ab0ff', '#ff9a3d'], HZ_IMG = [], HZ_NOW = [0, 0, 0, 0, 0];
+let HZ_NEAR = -1;
 function hzImg(i) {   // [column, foot glow], made once per colour
   if (HZ_IMG[i]) return HZ_IMG[i]; const col = HZ_C[i], r = parseInt(col.slice(1, 3), 16), g = parseInt(col.slice(3, 5), 16), b = parseInt(col.slice(5, 7), 16);
   const [c, x] = mk(48, 160), d = x.createImageData(48, 160), q = d.data;
@@ -460,7 +461,7 @@ function hzImg(i) {   // [column, foot glow], made once per colour
   y.fillStyle = gr; y.fillRect(0, 0, 64, 64);
   return HZ_IMG[i] = [c, f];
 }
-const hzOn = key => key === 'gate' ? !forkLand() && !gateOpenNow() : gateLit(key);
+const hzOn = key => key === 'gate' ? !forkLand() && !gateOpenNow() : key === 'storm' ? gateLit(key) && (wxA('rain') > .2 || !!(G.ev && G.ev.id === 'thunder')) : gateLit(key);   // (the Stormspire's only in rain or thunder)
 // where a gate's light stands on screen: the middle when you are at it, ±.42 of the width when it is far off, and on the right
 // never under the map in the corner (on a phone that corner reaches further in)
 function hzX(gx, cx) { const u = Math.tanh((gx - (cx + VS.vw / 2) / T) / 900), W = VS.W; return W / 2 + u * (u < 0 ? W * .42 : clamp((VS.uw - 112) * VS.ui - 20 * VS.s - W / 2, W * .2, W * .42)); }
@@ -468,26 +469,23 @@ function horizonLights(c, cx, foot, pass) {
   if (DIM || WORLD.arena || !G.p || G.dn >= .45 || (G.underK || 0) >= .3) return;
   const W = VS.W, H = VS.H, S = VS.s, ptx = (G.p.x + 3) / T, t = G.time, fade = clamp((.45 - G.dn) / .1, 0, 1) * (1 - (G.underK || 0) / .3);
   const yb = clamp(foot === undefined ? H * .64 : foot - 34 * S, H * .45, H * .8);
-  c.globalCompositeOperation = 'lighter';
-  if (pass) {   // the haze over the near hills, from what pass 0 worked out
-    for (let k = 0; k < 5; k++) {
-      const a = HZ_NOW[k]; if (a <= 0) continue; const X = hzX(gateXOf(HZ_K[k]), cx), [col, ft] = hzImg(k), w = 30 * S;
-      c.globalAlpha = a * .22; c.drawImage(col, round(X - w), round(yb - H * .3), round(2 * w), round(H * .3 + 24 * S));
-      c.globalAlpha = a * .3; c.drawImage(ft, round(X - 40 * S), round(yb - 12 * S), round(80 * S), round(28 * S));
-    }
+  if (pass) {   // the haze over the near hills, the nearest light's only, from what pass 0 worked out
+    const k = HZ_NEAR, a = k < 0 ? 0 : HZ_NOW[k]; if (a <= 0) return; const X = hzX(gateXOf(HZ_K[k]), cx), [col, ft] = hzImg(k), w = 20 * S;
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = a * .25; c.drawImage(col, round(X - w), round(yb - H * .3), round(2 * w), round(H * .3 + 24 * S));
+    c.globalAlpha = a * .3; c.drawImage(ft, round(X - 36 * S), round(yb - 12 * S), round(72 * S), round(28 * S));
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; return;
   }
-  let near = -1, nd = 2600; for (let k = 0; k < 5; k++) { HZ_NOW[k] = 0; if (!hzOn(HZ_K[k])) continue; const d = abs(gateXOf(HZ_K[k]) - ptx); if (d > 120 && d < nd) { nd = d; near = k; } }
+  let near = -1, nd = 2600; for (let k = 0; k < 5; k++) { HZ_NOW[k] = 0; if (!hzOn(HZ_K[k])) continue; const d = abs(gateXOf(HZ_K[k]) - ptx); if (d > 120 && d < nd) { nd = d; near = k; } } HZ_NEAR = near; c.globalCompositeOperation = 'lighter';
   for (let k = 0; k < 5; k++) {
     const key = HZ_K[k]; if (!hzOn(key)) continue; const gx = gateXOf(key), d = abs(gx - ptx); if (d <= 120 || d >= 2600) continue;
     let a = (.6 + .4 * (1 - d / 2600)) * smooth((d - 120) / 80) * (.88 + .12 * sin(t * .07 + k)) * fade * (k === near ? 1 : .5);
     if (key === 'gate') a *= .6 + .4 * min(3, gateEmbers()) / 3;
     if (key === 'clock' && t % 300 < 6) continue;
-    if (key === 'storm') { if (!(wxA('rain') > .2 || (G.ev && G.ev.id === 'thunder'))) continue; a = min(1, a * 1.5); }
+    if (key === 'storm') a = min(1, a * 1.5);
     HZ_NOW[k] = a;
     const X = hzX(gx, cx), y0 = H * .1, h = yb - y0, [col, ft] = hzImg(k), w = 30 * S;
     c.globalAlpha = a * .95; c.drawImage(col, round(X - w), round(y0), round(2 * w), round(h));
-    c.globalAlpha = a * .6; c.drawImage(ft, round(X - 34 * S), round(yb - 16 * S), round(68 * S), round(30 * S));
+    if (k === near) { c.globalAlpha = a * .6; c.drawImage(ft, round(X - 34 * S), round(yb - 16 * S), round(68 * S), round(30 * S)); }
     c.fillStyle = HZ_C[k];
     if (key === 'gate') for (let j = 0; j < 4; j++) { c.globalAlpha = a; const yy = yb - ((t * .5 * S + j * 53 * S) % h); c.fillRect(round(X - S * .5 + sin(t * .05 + j) * S * 1.5), round(yy), max(1, round(S * .8)), max(1, round(S * .8))); }
     else if (key === 'frost') { c.globalAlpha = a * .5; c.fillRect(round(X - 10 * S), round(y0 + 4 * S), round(20 * S), round(2 * S)); c.globalAlpha = a * .25; c.fillRect(round(X - 16 * S), round(y0 + 6 * S), round(32 * S), round(S)); }
