@@ -11,7 +11,10 @@
 #  7. a fresh rift panel in Cinderdeep lists two worlds
 #  8. at dusk by the open Furnace Gate the Ember Moon rises, marked as the gate's
 #  9. (the v3 review) each ruin shape is one ruin with one chest; the Rootfall's chain reaches its floor; the Unwound Spring's
-#     chest is climbed to; the drone stops at the title and in arenas; a guest sees its host's Furnace Gate and lit gates
+#     chest is climbed to; the drone stops at the title and in arenas; a guest sees its host's Furnace Gate and lit gates,
+#     its sparks and its Vesper glow
+# 10. at night the Furnace Gate's light is a soft column plain from the village with no embers held, inside ±.42 of the width and
+#     clear of the map, stronger with the embers and from +900; the Frost Gate's once the Glass Expanse is seen (1280x720, 844x390)
 #   python3 far_worlds.py                   run the checks
 #   python3 far_worlds.py --write BASE.html write dim_hashes.json from c414048's build (only ever from c414048)
 import asyncio, json, os, sys, time, pathlib
@@ -220,7 +223,38 @@ async def main():
       return [!!WORLD.guest, embers(), S0.open.includes(img) ? 'open' : 'shut ' + S0.s.indexOf(img), HZ_K.map(k => gateLit(k) ? 1 : 0).join('')]; })()"""
     r = await h.ev(VIEW); await h.ev("const m = window.__ws; m.hg = [1, 3, '01100']; onWorld(m);"); r2 = await h.ev(VIEW)
     check('a first-time guest sees the gate its host opened, and the host\'s lit gates', r == [True, 0, 'open', '01000'] and r2[3] == '01100', (r, r2))
+    # (the second review) the gate's sparks and its Vesper glow are the host's too: a shut gate with two embers, Vesper's done
+    r = await h.ev("""(() => { const m = window.__ws; m.hg = [0, 2, '10000', 1]; onWorld(m); G.flags.vesperDone = false; G.state = 'play';
+      const p = G.p; streamTo(GATE_X * T, true); p.x = p.px = (GATE_X + 10) * T; p.y = p.py = (heights[GATE_X + 10] - 3) * T; G.parts.length = 0;
+      for (let t = 0; t < 40; t++) { G.time++; farTick(); } const sparks = G.parts.filter(q => abs(q.x - GATE_X * T) < 40 && q.glow).length;
+      const L = [], al = addLight; addLight = (x, y, r) => { L.push(r); }; try { gateLights({ x: GATE_X, y: GATE_Y }); } finally { addLight = al; }
+      return [embers(), sparks, round(L[0] * 100) / 100, L.length]; })()""")
+    check('a guest\'s Furnace Gate sparks from its host\'s two embers and glows for its host\'s Vesper', r == [0, 4, .85, 3], r)
     errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors (guest)', not errs, errs[:3]); await h.stop()
+
+    # ---------- 10. the gates' lights are plain from home at night (the second review) ----------
+    # the same frame drawn with and without horizonLights, nothing ticked between: the light's column is where the two differ
+    for (w, hh) in ((1280, 720), (844, 390)):
+        h = await H().start(w=w, h=hh, seed=SEED)
+        lit = {}
+        for name, fl, off in (('home, no embers', '', 0), ('home, three embers', 'G.flags.dbl = G.flags.e2 = G.flags.e3 = true;', 0), ('+900, three embers', 'G.flags.dbl = G.flags.e2 = G.flags.e3 = true;', 900),
+                              ('-900, the Frost Gate (the Glass Expanse seen)', 'G.flags.gateOpen = true; G.flags.seen3 = true;', -900)):
+            await h.ev("""(() => { G.flags = { metWick: true }; %s G.enemies.length = 0; G.wx = null; const x = SPAWN_X + %d; streamTo(x * T, true); const p = G.p; p.x = p.px = x * T + 1; p.y = p.py = (heights[x] - 3) * T;
+              let n = 0; while (boxHits(p.x, p.y, p.w, p.h) && n++ < 80) { p.y -= T; p.py = p.y; } p.vx = p.vy = 0; p.inv = 1e9; snapCam(); G.cam.px = G.cam.x; G.cam.py = G.cam.y;
+              for (let t = 0; t < 30; t++) { G.spawnT = 1e9; G.clock = .8; G.says.length = 0; G.sayCur = null; G.banner = null; G.note = null; G.biomeT = 0; tick(); } window.__hz = window.__hz || horizonLights; })()""" % (fl, off))
+            ims = []
+            for on in (False, True):
+                await h.ev("horizonLights = %s; G.time = 6000; render(1);" % ('window.__hz' if on else '() => {}')); ims.append(await h.shot())
+            mmL, a = await h.ev("[(VS.uw - 112) * VS.ui, typeof HZ_NOW === 'undefined' ? -1 : round(HZ_NOW[0] * 1000) / 1000]")
+            y0, y1 = int(hh * .12), int(hh * .38)
+            cols = [sum(abs(ims[1].getpixel((x, y))[0] - ims[0].getpixel((x, y))[0]) + abs(ims[1].getpixel((x, y))[2] - ims[0].getpixel((x, y))[2]) for y in range(y0, y1, 2)) / ((y1 - y0) / 2) for x in range(w)]
+            X = max(range(w), key=lambda x: cols[x]); wide = sum(1 for x in range(max(0, X - 40), min(w, X + 40)) if cols[x] > 6)
+            lit[name] = (X, round(cols[X], 1), wide, a)
+            check('%dx%d %s: a soft column (peak %.0f, %d px wide) at x %d, inside ±.42 of the width and left of the map' % (w, hh, name, cols[X], wide, X),
+                  cols[X] >= 25 and wide >= 6 and abs(X - w / 2) <= w * .42 + 1 and X + 6 < mmL, lit[name])
+        check('%dx%d the Furnace Gate\'s light strengthens with the embers (on screen too), and burns stronger from +900 than from home' % (w, hh),
+              lit['home, three embers'][1] > lit['home, no embers'][1] and lit['home, three embers'][3] > lit['home, no embers'][3] > 0 and lit['+900, three embers'][3] > lit['home, three embers'][3], lit)
+        errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors (lights %dx%d)' % (w, hh), not errs, errs[:3]); await h.stop()
     print('  (%.0f s)' % (time.time() - t0))
     print('ALL PASS' if all(res) else 'FAILED: %d' % res.count(False))
     return all(res)
