@@ -58,7 +58,7 @@ async def run():
 
     # 1. a story world: the roster, the costs, no legendary at an anvil, every hidden weapon still an item, recipe numbers kept
     r1 = await h.ev("""(() => { const vis = {}; for (const r of RECIPES) if (r.out && IT[r.out] && IT[r.out].type === 'weapon' && recipeHere(r)) vis[r.out] = [r.st, r.lvl || 0];
-      const hidden = RECIPES.filter(r => r.hide).map(r => r.out), anv = stnList('anvil', ANVIL2).map(e => e.r);
+      const hidden = RECIPES.filter(r => r.hide && !(IT[r.out] && IT[r.out].type !== 'weapon')).map(r => r.out),   /* (the hidden weapon recipes: part D also hides the two old key recipes) */ anv = stnList('anvil', ANVIL2).map(e => e.r);
       let h = 2166136261 >>> 0; const s = JSON.stringify(RECIPES.slice(0, 576).map(r => r.out)); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
       const need = id => JSON.stringify(RECIPES.find(r => r.out === id && recipeHere(r)).need);
       return { vis, hidden: hidden.length, hiddenOk: hidden.every(id => IT[id] && IT[id].found), legend: anv.filter(r => r.wild).length + RECIPES.filter(r => r.wild && recipeHere(r)).length, n: RECIPES.length, fp: h,
