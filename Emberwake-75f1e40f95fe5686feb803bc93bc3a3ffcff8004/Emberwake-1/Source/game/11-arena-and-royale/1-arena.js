@@ -151,6 +151,7 @@ function tickRemote(f) {
 
 // ---------------- the arena itself ----------------
 function enterArena(nick, skin, code, via, ffaId) {
+  farDroneOff();
   if (BR.on) brLeave(); netLeave(); if (COOP.role && via !== 'rtc') coopLeave(); NET.via = via || 'room'; ffaStart(ffaId || FFA.selected, NET.via); WORLD.guest = false; WORLD.id = ''; WORLD.mode = 0; genArena(FFA.mode); freshSession();
   G.nick = nick; G.skin = skin; NET.rd = 0; NET.roundOver = 0; NET.deathN = 0; NET.kb = ['', 0]; G.echoT = 0;
   inv = new Array(INV_N).fill(null);

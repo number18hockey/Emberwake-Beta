@@ -179,6 +179,16 @@ async def main():
         return { chests, boards, towerTorch: tileAt(x - 1, gy - 7) === TORCH }; }); })()""")
     check('a box, a fallen tower and a sunk hall are one ruin each, one chest each', [q['chests'] for q in r] == [1, 1, 1] and r[1]['boards'] == 0 and r[2]['boards'] > 0, r)
     check('the fallen tower near the rift has its own torch', r[1]['towerTorch'], r[1])
+
+    # (kept last: it leaves for the title) a far world's drone fades out when you quit to the title, and stays out in an arena
+    r = await h.ev("""(async () => { audioInit(); try { await AC.resume(); } catch (e) {}
+      for (let k = 1; k <= 7; k++) G.flags['dim' + k] = true; G.flags.gateOpen = true; WORLD.dimv = '01111111'; if (DIM) enterDim(0, true); delete DSTASH[6]; enterDim(6, true); G.cine = null; G.state = 'play';
+      const p = G.p, x = SPAWN_X + 900; streamTo(x * T, true); p.x = p.px = x * T; p.y = p.py = (heights[x] - 3) * T; while (boxHits(p.x, p.y, p.w, p.h)) p.y = p.py = p.y - T;
+      for (let t = 0; t < 900; t++) { p.hp = p.maxhp || 100; tick(); } await new Promise(r => setTimeout(r, 1500));
+      const there = DRONE ? DRONE.gn.gain.value : 0; quitToTitle(); await new Promise(r => setTimeout(r, 5000));
+      const title = DRONE ? DRONE.gn.gain.value : 0; enterArena('TESTER', 0, 'open'); G.manual = true; for (let t = 0; t < 120; t++) tick(); await new Promise(r => setTimeout(r, 1000));
+      return [AC.state, there, title, DRONE ? DRONE.gn.gain.value : 0]; })()""")
+    check('the Thunderhead hums, and the hum fades out at the title and stays out in an arena', r[0] == 'running' and r[1] > .008 and r[2] < .004 and r[3] < .004, r)
     errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors', not errs, errs[:3]); await h.stop()
     print('  (%.0f s)' % (time.time() - t0))
     print('ALL PASS' if all(res) else 'FAILED: %d' % res.count(False))

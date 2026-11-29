@@ -362,6 +362,8 @@ function farDrone() {
   if (DIM === 7) { const dk = p && p.dark ? p.dark / 100 : 0; f1 *= 1 - .15 * dk; f2 = f1 * 1.002; }
   droneSet(f1, f2, Q[2], G.state === 'play' ? g : 0);
 }
+// leaving the story for the title or an arena: the drone fades out, and is asked again on the next arrival
+function farDroneOff() { droneSet(55, 82, 'sine', 0); DRONE_D = -1; }
 // the small sounds over the drone: drips, glass, wind, a clock's tick, thunder far off
 function farDroneBits() {
   if (muted || sfxHush || G.state !== 'play' || G.time - DRONE_T0 < 120) return;
