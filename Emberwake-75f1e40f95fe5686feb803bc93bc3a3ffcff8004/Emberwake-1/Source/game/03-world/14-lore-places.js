@@ -218,14 +218,14 @@ const LORE_B = {
     mark('Lm' + x, 'A PAINTED WALL', 'older than the wall', x, gy - 7, 9); small(); return gy;
   },
   arc(x) {
-    const gy = heights[x], cy = gy + 10;
+    const gy = heights[x], cy = gy + 10, gnd = []; for (let dx = 13; dx <= 21; dx++) gnd[dx] = groundAt(x + dx);   // (the ground as it was, under the broken end)
     for (let dx = -21; dx <= 21; dx++) for (let y = gy - 11; y <= gy + 6; y++) { const r = round(hypot(dx, y - cy)); if (r >= 17 && r <= 20) setT(x + dx, y, RINGSTONE, 0); }
     for (const a of [-150, -120, -90, -60, -30]) { const an = a * PI / 180; setT(x + round(17 * cos(an)), cy + round(17 * sin(an)), RIVETSTONE); }
     // the hinge end: a post, and a chain hanging from the arc; the other end broke away
     for (let y = gy - 3; y < gy; y++) setT(x - 16, y, BEAM);
     for (let y = gy - 4; y < gy; y++) if (tileAt(x - 8, y) === AIR) setT(x - 8, y, RUSTCHAIN);
     // (the broken end: half its stones gone, but only above the ground; under it the earth has closed over them, so no crack leads down)
-    for (let dx = 13; dx <= 21; dx++) for (let y = gy - 11; y <= gy + 6; y++) if (tileAt(x + dx, y) === RINGSTONE && rand() < .5) { if (y < heights[x + dx]) setT(x + dx, y, AIR); else setT(x + dx, y, DIRT, W_DIRT); }
+    for (let dx = 13; dx <= 21; dx++) for (let y = gy - 11; y <= gy + 6; y++) if (tileAt(x + dx, y) === RINGSTONE && rand() < .5) { if (y < gnd[dx]) setT(x + dx, y, AIR); else setT(x + dx, y, DIRT, W_DIRT); }
     for (let tx = x + 18; tx <= x + 24; tx++) if (rand() < .65) { const g = groundAt(tx); if (tileAt(tx, g - 1) === AIR) setT(tx, g - 1, rand() < .5 ? RINGSTONE : COBBLE); }
     for (let dx = -22; dx <= 22; dx++) { const g = groundAt(x + dx), t = tileAt(x + dx, g); if (NATURAL.has(t)) setT(x + dx, g, SCORCH); }
     for (let tx = x + 18; tx <= x + 20; tx++) for (let y = gy + 4; y <= gy + 5; y++) setT(tx, y, AIR, W_DIRT);
