@@ -117,8 +117,8 @@ function kindProj(pr, a) {
   } else if (pr.type === 'javelin' && pr.ret && K === 'trident') {
     // the way back: each foe it struck going out is struck again as it flies home
     const hits = pr.hits, add0 = hits.add;
-    // (not a fighter: the echo strikes as a creature would be struck, and a hollowborn or Vesper must fall as a fighter)
-    hits.add = function (v) { if (!pr.back && v && !v.dead && !v.fighter && !v.noHit) (G.wfx || (G.wfx = [])).push({ k: 'echo', e: v, f: pr.owner, dmg: max(1, round(pr.dmg * .6)), t: 18 }); return add0.call(this, v); };
+    // (a fighter struck going out takes it too: tickWeaponFx lands it on a fighter as a fighter's blow)
+    hits.add = function (v) { if (!pr.back && v && !v.dead && !v.noHit) (G.wfx || (G.wfx = [])).push({ k: 'echo', e: v, f: pr.owner, dmg: max(1, round(pr.dmg * .6)), t: 18 }); return add0.call(this, v); };
   }
 }
 // a shot that goes through n foes and stops in the next

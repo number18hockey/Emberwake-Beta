@@ -45,7 +45,11 @@ function tickWeaponFx() {
   const L = G.wfx; if (!L || !L.length) return;
   for (let i = L.length - 1; i >= 0; i--) {
     const q = L[i]; if (--q.t > 0) continue; L.splice(i, 1);
-    if (q.k === 'echo') { const r = q.e.root || q.e; if (!q.e.dead && !r.dead && !r.invuln) { damageEnemy(q.e, q.dmg, 0, 0, { dot: 1 }); burst(q.e.x + q.e.w / 2, q.e.y + q.e.h / 2, 6, ['#ffd35a', '#fff1a8'], 1.2, 16, { glow: 1 }); sfx('clink', 40); } }
+    if (q.k === 'echo') {
+      // (a fighter, the hollowborn or Vesper, takes the echo as a fighter's blow, so it falls or yields as a fighter does)
+      const e = q.e, r = e.root || e, ok = e.fighter ? !e.dead && !e.noHit && !e.remote : !e.dead && !r.dead && !r.invuln;
+      if (ok) { if (e.fighter) dotTick(e, q.dmg, '#ffd35a'); else damageEnemy(e, q.dmg, 0, 0, { dot: 1 }); burst(e.x + e.w / 2, e.y + e.h / 2, 6, ['#ffd35a', '#fff1a8'], 1.2, 16, { glow: 1 }); sfx('clink', 40); }
+    }
     else if (q.k === 'spike') { if (!solidAt(floor(q.x / T), floor((q.y - 4) / T))) { spawnProj({ type: 'icespike', owner: q.f, x: q.x, y: q.y - 6, vx: 0, vy: 0, g: 0, r: 6, dmg: q.dmg, life: 30, pierce: true, phase: 1, kb: [0, -2.5], hits: new Set() }); sfx('crack', 40); } }
     else if (q.k === 'bolt') { G.trails.push({ kind: 'bolt', x: q.x, y: q.y, life: 10, max: 10, seed: (Math.random() * 1e9) | 0 }); G.bolt = 12; addShake(3); sfx('boom', 30); for (const e of foesOf(q.f)) if (!e.dead && !e.noHit && !e.fighter && abs(e.x + e.w / 2 - q.x) < 16 && e.y + e.h > q.y - 140) damageEnemy(e, q.dmg, 0, -2, { stop: 2 }); }
   }
