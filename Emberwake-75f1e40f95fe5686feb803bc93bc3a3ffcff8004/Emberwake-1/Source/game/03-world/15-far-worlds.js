@@ -216,7 +216,9 @@ function drinkingCradle(x, gy) {
 
 // ---------------- ruins of three shapes (version 1) ----------------
 function ruinV1(k, x, gy, mat, wall, key) {
-  if (gy < 14 || gy > WH - 14) return; const s = hh(k, 8310, SEED), kk = dimK(x), lit = kk < .5, chest = kk > .6 ? key + '_far' : key;
+  if (gy < 14 || gy > WH - 14) return;
+  // (no updraft rises through a ruin: one under a roof or a tower carries you up into it and holds you there)
+  reserve(x - 8, x + 8, 2); const s = hh(k, 8310, SEED), kk = dimK(x), lit = kk < .5, chest = kk > .6 ? key + '_far' : key;
   if (s < .4) { ruinAt(x, gy, mat, wall, chest); if (!lit) { const i = (gy - 6) * WW + x - 1; if (tiles[i] === TORCH) { tileObjs.delete(i); tiles[i] = AIR; } } return; }
   if (s < .7) {
     // a fallen tower: 5 wide, 13 tall, its top broken
