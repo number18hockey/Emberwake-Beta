@@ -345,12 +345,12 @@ function darkMask() {
   x.putImageData(d, 0, 0); return DARKV = c;
 }
 function drawVig(c, W, H) {
-  const p = G.p, k = G.state === 'play' && !V3OFF() && p ? G.fv || 0 : 0; if (k < .02) { c.drawImage(vig, 0, 0, W, H); return; }
+  const p = G.p, k = G.state === 'play' && !V3OFF() && p ? G.fv || 0 : 0; if (k < .02) { c.drawImage(vigFull(W, H), 0, 0); return; }
   // (the dark mask: from the Edge on at home (dz 1, whole at 3.25); in another world from the rift on)
   const nk = clamp(DIM ? ((G.dz || 0) - .5) / 3 : ((G.dz || 0) - 1) / 2.25, 0, 1) * (1 - G.dn), a = .55 * k * (.5 + .5 * (1 - G.dn)) * clamp(1 - nk * 2, 0, 1);
   // (each of these is a full-screen pass: one that would hardly show is not drawn, so at most two are, and far out at night the
   //  dark mask is the only one: it darkens the edges more than vig did)
-  const va = nk < .1 ? 1 : clamp(1 - nk * 2, 0, 1); if (va >= .1 && !(a >= .1 && nk < .1)) { c.globalAlpha = va; c.drawImage(vig, 0, 0, W, H); c.globalAlpha = 1; }
+  const va = nk < .1 ? 1 : clamp(1 - nk * 2, 0, 1); if (va >= .1 && !(a >= .1 && nk < .1)) { c.globalAlpha = va; c.drawImage(vigFull(W, H), 0, 0); c.globalAlpha = 1; }
   if (a >= .1 && nk < .1) { c.drawImage(vigNarrow(W, H, k, a), 0, 0); c.globalAlpha = 1; return; }   // the design's narrowing vignette (by day, and at dusk), with the vig under it: one blit
   if (nk >= .1) { const it = heldItem(), R = H * (it && (it.id === 'torch' || it.glow) ? .36 : .17), S = VS.s, px = (p.x + 3 - G.rcx) * S, py = (p.y + 10 - G.rcy) * S, M = darkMask();
     c.globalAlpha = nk; c.drawImage(M, round(px - R * 5), round(py - R * 5), round(R * 10), round(R * 10));
@@ -361,11 +361,13 @@ function drawVig(c, W, H) {
 }
 // the vig and the narrowing over it, composed into one screen-sized layer, built again only when the screen's size or their
 // (quantised) strength changes: far out by day this is one full-screen pass, not two and four bars
-let VIGC = null, VIGK = '';
+let VIGC = null, VIGK = '', VIGF = null;
+// the vig itself, scaled once to the screen (a copy at 1:1 costs far less a frame than scaling the small one up every frame)
+function vigFull(W, H) { if (!VIGF || VIGF[0].width !== W || VIGF[0].height !== H || VIGF.src !== vig) { VIGF = mk(W, H); VIGF.src = vig; VIGF[1].imageSmoothingEnabled = true; VIGF[1].drawImage(vig, 0, 0, W, H); } return VIGF[0]; }
 function vigNarrow(W, H, k, a) {
   const kq = round(k * 32) / 32, aq = round(a * 32) / 32, key = W + 'x' + H + ':' + kq + ':' + aq; if (key === VIGK) return VIGC[0];
   if (!VIGC || VIGC[0].width !== W || VIGC[0].height !== H) VIGC = mk(W, H); const x = VIGC[1], ix = round(W * .1 * kq), iy = round(H * .1 * kq); VIGK = key;
-  x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = true; x.globalAlpha = 1; x.drawImage(vig, 0, 0, W, H); x.globalAlpha = aq; x.drawImage(vig, ix, iy, W - 2 * ix, H - 2 * iy);
+  x.clearRect(0, 0, W, H); x.imageSmoothingEnabled = true; x.globalAlpha = 1; x.drawImage(vigFull(W, H), 0, 0); x.globalAlpha = aq; x.drawImage(vig, ix, iy, W - 2 * ix, H - 2 * iy);
   x.fillStyle = 'rgb(10,6,24)'; x.fillRect(0, 0, W, iy); x.fillRect(0, H - iy, W, iy); x.fillRect(0, iy, ix, H - 2 * iy); x.fillRect(W - ix, iy, ix, H - 2 * iy); x.globalAlpha = 1;
   return VIGC[0];
 }
