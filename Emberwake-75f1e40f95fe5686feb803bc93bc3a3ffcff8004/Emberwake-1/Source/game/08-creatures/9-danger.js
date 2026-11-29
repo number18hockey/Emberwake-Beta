@@ -291,6 +291,15 @@ const READ_GAP = 30;
 // otherwise leave the arena's 7 frames, so a long thrust struck twice while you still reeled)
 const GUARD_INV = 12;
 function blowRead(v) { const B = v.ai; if (!B || V3OFF()) return; B.chainN = 0; B.chainH = false; B.plan = null; B.atkCd = max(B.atkCd, READ_GAP); }
+// the Furnace Breath's flames stop at stone: how many frames a flame from (x, y), going at angle a with speed v (slowing x.985
+// a frame), lives before it meets a solid tile (at most life); splash: a spark flies back off the stone where it struck
+function breathLife(x, y, a, v, life, splash) {
+  const c = cos(a), s = sin(a), far = v * (1 - pow(.985, life)) / .015; let r = 0;
+  while (r < far && !solidAt(floor((x + c * r) / T), floor((y + s * r) / T))) r += 3;
+  if (r >= far) return life;
+  if (splash) P(x + c * (r - 2), y + s * (r - 2), -c * frand(.3, 1), frand(-1.2, -.3), 12, fpick(['#ffd35a', '#ff8a3d']), { glow: 1, g: .05 });
+  const q = 1 - r * .015 / v; return q > 0 ? max(1, floor(Math.log(q) / Math.log(.985))) : life;
+}
 const btype = b => b.type === 'boss' ? 'boss' : b.name === 'VESPER' ? 'vesper' : b.type;
 // a guardian wakes: its health for this difficulty and this many of you, and one more try counted
 function bossTune(b) {

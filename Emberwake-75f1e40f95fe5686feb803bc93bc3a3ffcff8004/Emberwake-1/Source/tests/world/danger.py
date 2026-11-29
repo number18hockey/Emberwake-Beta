@@ -126,9 +126,11 @@ async def main():
     check('9 dying to the Tyrant: the respawn runs clean and the altar wakes it again', r['woke'] == 'slagtyrant' and not r['after']['boss'] and not r['after']['seal'] and not r['after']['oops'] and r['again'] == 'slagtyrant', r)
     r = await h.ev("""(() => { const b = G.boss; b.phase = 2; b.dir = 1; b.state = 'idle'; const p = G.p, gy = floor((b.y + b.h) / T), bx = floor((b.x + b.w / 2) / T);
         const run = wall => { if (wall) for (let x = bx + 3; x < bx + 7; x++) for (let y = gy - 12; y < gy; y++) setTile(x, y, 5); for (const k in p.st) p.st[k] = 0; let hits = 0; b.state = 'breath'; b.t = 0; b.aim = 0; b.brCd = 0;
-          for (let i = 0; i < 90; i++) { p.x = p.px = (bx + 8) * T; p.y = p.py = (gy - 3) * T; p.vx = p.vy = 0; p.inv = 0; p.iDodge = 0; const hp = p.hp; tick(); if (p.hp < hp) hits++; p.hp = p.maxhp; b.vx = 0; b.x = b.px = bx * T - b.w / 2; } return hits; };
+          G.parts.length = 0; let past = 0;
+          for (let i = 0; i < 90; i++) { p.x = p.px = (bx + 8) * T; p.y = p.py = (gy - 3) * T; p.vx = p.vy = 0; p.inv = 0; p.iDodge = 0; const hp = p.hp; tick(); if (p.hp < hp) hits++; p.hp = p.maxhp; b.vx = 0; b.x = b.px = bx * T - b.w / 2;
+            for (const q of G.parts) if (q.glow && q.x >= (bx + 7) * T && q.x < (bx + 8) * T - 1 && q.y > (gy - 12) * T) past++; } return [hits, past]; };
         const open = run(false), walled = run(true); for (let x = bx + 3; x < bx + 7; x++) for (let y = gy - 12; y < gy; y++) setTile(x, y, 0); return [open, walled]; })()""")
-    check('9 stone between you and the Tyrant stops its Furnace Breath', r[0] > 3 and r[1] == 0, r)
+    check('9 stone between you and the Tyrant stops its Furnace Breath (its blow, and its flames: none come out past the stone)', r[0][0] > 3 and r[1][0] == 0 and r[0][1] > 20 and r[1][1] == 0, r)
     r = await h.ev("""(() => { bossGone(G.boss); const b0 = { ghost: true, boss: true, type: 'slagtyrant', state: 'idle', x: DARENA_X * T, y: 0, w: 26, h: 36, hp: 1, maxhp: 1, dead: false, t: 0 };
         goto0(DARENA_X + 55); G.boss = b0; for (let i = 0; i < 4; i++) safeTick(); const ghost = [G.seal, round(G.p.x / T - DARENA_X)]; G.boss = null;
         const real = Object.assign(mkEnemy('slagtyrant', DARENA_X * T, 0), { boss: true, state: 'idle' }); G.boss = real; goto0(DARENA_X + 55); tickDanger(); const outside = [G.seal, round(G.p.x / T - DARENA_X)];
