@@ -236,6 +236,7 @@ function onCraft(id) {
   G.dirty = true;
 }
 function onPickup(id) {
+  relicTaken(id);
   if ((id === 'rock' || id === 'flint') && !G.flags.saidKnap) { G.flags.saidKnap = true; say('A good stone. Press [K] to knap it into a blade or a tool head.'); }
   if (id === 'glowcap') unlock('glowcap');
   if (id === 'nunchaku') unlock('w_chuks');

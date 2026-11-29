@@ -126,6 +126,10 @@ async def run():
     # 5. the gates
     g = await h.ev("""(() => { inv.fill(null); addItem('steel_bar', 9); addItem('hollow_ash', 9); addItem('leather', 9); delete G.flags.vesperDone;
       const row = () => stnList('anvil', ANVIL2).find(e => e.r.out === 'steel_sword'), a = row(), b0 = canCraft(a.r); G.flags.vesperDone = true; const b = row(), out = [a.lvlOk, a.seal, b0, b.lvlOk, canCraft(b.r), !!IT[ARM_SEAL.vesperDone].icon]; delete G.flags.vesperDone; return out; })()""")
+    kb = await h.ev("""(() => { inv.fill(null); addItem('sword', 1); addItem('shard', 9); addItem('ember_bar', 9); delete G.flags.vesperDone; const row = () => stnList('anvil', ANVIL2).find(e => e.r.out === 'kblade');
+      const a = row(), out = [a.r.flag, a.seal, canCraft(a.r)]; G.flags.vesperDone = true; out.push(canCraft(row().r)); delete G.flags.vesperDone; inv.fill(null); return out; })()""")
+    print('  Kindled Blade: flag %s, seal %s, craftable before Vesper %s, after %s' % tuple(kb))
+    ok.append(('the Kindled Blade (an ember weapon) waits for Vesper too', kb == ['vesperDone', 'vesperDone', False, True]))
     print('  steel sword before Vesper: lvlOk %s, seal %s, craftable %s; after: lvlOk %s, craftable %s' % tuple(g[:5]))
     ok.append(('steel waits for Vesper (the row shows her mark); once she is done it can be made', g[0] is False and g[1] == 'vesperDone' and g[2] is False and g[3] and g[4] and g[5]))
 
@@ -134,11 +138,23 @@ async def run():
       const far = armsDrop(e, at(7000), 100), home = armsDrop(e, at(100), 100), edge = armsDrop(e, at(1200), 100), named = armsDrop({ type: 'husk', ename: 'X' }, at(1200), 100);
       const land = WORLD.land; WORLD.land = 6; delete G.flags.relic_warden_oath; const n0 = G.drops.filter(q => q.id === 'warden_oath').length;
       armsDrop(e, at(7000), 100); armsDrop(e, at(7000), 100); const oath = G.drops.filter(q => q.id === 'warden_oath').length - n0; WORLD.land = land; delete G.flags.relic_warden_oath;
-      const d0 = DIM, v0 = WORLD.dimv; DIM = 1; WORLD.dimv = '00000000'; delete G.flags.relic_bellows_hook; const dimFar = armsDrop(e, (X0 + 900) * T, 100), dimNear = armsDrop(e, (X0 + 30) * T, 100), hook = !!G.flags.relic_bellows_hook; DIM = d0; WORLD.dimv = v0; delete G.flags.relic_bellows_hook;
+      const d0 = DIM, v0 = WORLD.dimv; DIM = 1; WORLD.dimv = '00000000'; delete G.flags.relic_bellows_hook; const dimFar = armsDrop(e, (X0 + 900) * T, 100), dimNear = armsDrop(e, (X0 + 30) * T, 100), hook = relicHad('bellows_hook'); G.drops = G.drops.filter(q => !IT[q.id].relicV3); DIM = d0; WORLD.dimv = v0; delete G.flags.relic_bellows_hook;
       Math.random = R0; return [far, home, edge, named, oath, dimFar, dimNear, hook, ARM_POOL[2].includes(far), ARM_POOL[0].includes(edge), ARM_POOL[1].includes(named), (ARM_HIDDEN.cinder || []).includes(dimFar)]; })()""")
     print('  elder at +7000: %s; at +100: %s; at +1200: %s (named: %s); the Oath came %d times in two Old elders (land 6); Cinderdeep v0 far: %s, by the rift: %s, Bellows-Hook %s' % tuple(d[:8]))
     ok.append(('an elder at +7000 drops a pool-3 weapon, at +100 nothing; a named one draws a pool higher', d[8] and d[1] is None and d[9] and d[10]))
     ok.append(('a relic comes once in a world; an old Cinderdeep keeps its hidden metal and the Bellows-Hook far from the rift', d[4] == 1 and d[11] and d[6] is None and d[7]))
+    # a relic left to fade can come again; once picked up it is had for good, wherever it is put
+    rl = await h.ev("""(() => { const R0 = Math.random; Math.random = () => .1; const land = WORLD.land; WORLD.land = 6; inv.fill(null); delete G.flags.relic_warden_oath; G.drops = G.drops.filter(q => q.id !== 'warden_oath');
+      const e = { type: 'husk' }, x = (SPAWN_X + 7000) * T, n = () => G.drops.filter(q => q.id === 'warden_oath').length, p = G.p;
+      try {
+        armsDrop(e, x, 100); const first = n(), flag0 = !!G.flags.relic_warden_oath; for (const q of G.drops) if (q.id === 'warden_oath') { q.x = x; q.t = 17990; }
+        for (let t = 0; t < 20; t++) tickDrops(); const faded = n(); armsDrop(e, x, 100); const again = n();
+        const q = G.drops.find(q => q.id === 'warden_oath'); if (q) { q.x = p.x; q.y = p.y + 8; q.delay = 0; } for (let t = 0; t < 30 && n(); t++) tickDrops();
+        const taken = countItem('warden_oath'), flag1 = !!G.flags.relic_warden_oath; inv.fill(null); armsDrop(e, x, 100);
+        return [first, flag0, faded, again, taken, flag1, n()];
+      } finally { Math.random = R0; WORLD.land = land; delete G.flags.relic_warden_oath; G.drops = G.drops.filter(q => q.id !== 'warden_oath'); inv.fill(null); } })()""")
+    print('  the Oath dropped %d (flag %s); left to fade: %d on the ground, a later elder drops it again: %d; picked up %d, flag %s; stored away, a later elder drops %d' % tuple(rl))
+    ok.append(('a relic left to fade can come from a later elder; once picked up it never comes again', rl == [1, False, 0, 1, 1, True, 0]))
 
     # 8. looks: the near-white metals read apart; the iron shaft shows at night
     lk = await h.ev("""(() => { const px = id => IT[id].icon.getContext('2d').getImageData(0, 0, 16, 16).data, diff = (a, b) => { const A = px(a), B = px(b); let n = 0; for (let i = 0; i < A.length; i += 4) if (abs(A[i] - B[i]) + abs(A[i + 1] - B[i + 1]) + abs(A[i + 2] - B[i + 2]) + abs(A[i + 3] - B[i + 3]) > 40) n++; return n; };
