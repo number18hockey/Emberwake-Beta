@@ -530,11 +530,12 @@ function netTaken(u) { COOP.takenU.add(u); if (COOP.takenU.size > 3000) COOP.tak
 function netUntake(m) { const t = COOP.tookU.get(m.u); if (!t) return; COOP.tookU.delete(m.u); removeItem(t[0], t[1]); say('A friend reached it first.'); }
 
 // ---------------- the sky and the clock follow the host ----------------
-function worldState() { return { t: 'world', c: r2(G.clock * 1e4) / 1e4, ev: G.ev || null, dev: G.dev || null, devT: G.devT | 0, d: r2(worldDays()), wx: G.wx ? [G.wx.k, G.wx.t | 0, r2(G.wx.a)] : 0 }; }
+function worldState() { return { t: 'world', c: r2(G.clock * 1e4) / 1e4, ev: G.ev || null, dev: G.dev || null, devT: G.devT | 0, d: r2(worldDays()), wx: G.wx ? [G.wx.k, G.wx.t | 0, r2(G.wx.a)] : 0, gf: armGates() }; }
 function onWorld(m) {
   const c = num(m.c, G.clock); if (abs(c - G.clock) > .002 && abs(c - G.clock) < .998) G.clock = c;
   G.ev = m.ev && typeof m.ev === 'object' ? m.ev : null; G.dev = m.dev && typeof m.dev === 'object' ? m.dev : null; G.devT = m.devT | 0;
   if (isFinite(m.d) && abs(m.d - worldDays()) > .02) G.days = max(0, +m.d);
+  COOP.hostGates = m.gf | 0;   // (the guardians the host has beaten: what a guest may forge)
   const w = m.wx; if (Array.isArray(w) && (w[0] === 'rain' || w[0] === 'snow' || w[0] === 'hail')) { if (!G.wx || G.wx.k !== w[0]) G.wx = { k: w[0], t: w[1] | 0, a: clamp(num(w[2], 0), 0, 1) }; else G.wx.t = w[1] | 0; } else if (G.wx && G.wx.t > 240) G.wx.t = 240;
 }
 // through a rift: the host leads, everyone follows

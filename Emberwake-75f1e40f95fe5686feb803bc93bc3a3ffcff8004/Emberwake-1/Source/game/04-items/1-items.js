@@ -443,7 +443,7 @@ function craftChecks(r) {
 }
 function canCraft(r) {
   if (WORLD.mode === 1) return true;
-  if (r.flag && !G.flags[r.flag] && !V3OFF()) return false;   // (in a story world it waits for a guardian)
+  if (r.flag && !armGateMet(r.flag) && !V3OFF()) return false;   // (in a story world it waits for a guardian)
   return craftChecks(r).every(q => q.have >= q.need);
 }
 function payCraft(r) { if (WORLD.mode === 1) return; for (const k in r.need) removeItem(k, r.need[k]); if (r.fuel) fuelTake(r.fuel); }

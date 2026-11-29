@@ -126,6 +126,17 @@ async def run():
     # 5. the gates
     g = await h.ev("""(() => { inv.fill(null); addItem('steel_bar', 9); addItem('hollow_ash', 9); addItem('leather', 9); delete G.flags.vesperDone;
       const row = () => stnList('anvil', ANVIL2).find(e => e.r.out === 'steel_sword'), a = row(), b0 = canCraft(a.r); G.flags.vesperDone = true; const b = row(), out = [a.lvlOk, a.seal, b0, b.lvlOk, canCraft(b.r), !!IT[ARM_SEAL.vesperDone].icon]; delete G.flags.vesperDone; return out; })()""")
+    kb = await h.ev("""(() => { inv.fill(null); addItem('sword', 1); addItem('shard', 9); addItem('ember_bar', 9); delete G.flags.vesperDone; const row = () => stnList('anvil', ANVIL2).find(e => e.r.out === 'kblade');
+      const a = row(), out = [a.r.flag, a.seal, canCraft(a.r)]; G.flags.vesperDone = true; out.push(canCraft(row().r)); delete G.flags.vesperDone; inv.fill(null); return out; })()""")
+    print('  Kindled Blade: flag %s, seal %s, craftable before Vesper %s, after %s' % tuple(kb))
+    # a guest in a friend's world goes by the guardians the host has beaten (sent with the world's clock)
+    gq = await h.ev("""(() => { inv.fill(null); for (const k of ['steel_bar', 'hollow_ash', 'leather', 'ember_bar', 'plank']) addItem(k, 9); const F0 = G.flags; G.flags = { vesperDone: true }; const sent = worldState().gf; G.flags = {};
+      const row = id => { const e = stnList('anvil', ANVIL2).find(e => e.r.out === id); return [e.seal, canCraft(e.r)]; }, role = COOP.role, out = [sent];
+      try { COOP.role = 'guest'; const m = worldState(); m.gf = sent; onWorld(m); out.push(...row('steel_sword'), ...row('ember_halberd')); m.gf = 3; onWorld(m); out.push(...row('ember_halberd')); COOP.role = role; out.push(row('steel_sword')[1]); }
+      finally { COOP.role = role; COOP.hostGates = 0; G.flags = F0; inv.fill(null); } return out; })()""")
+    print('  host Vesper done sends gates %s; a guest then: steel seal %s craftable %s, ember seal %s craftable %s; host Keeper done too: ember seal %s craftable %s; not a guest: steel %s' % tuple(gq))
+    ok.append(('a guest forges what its host has unsealed, and only that', gq == [1, None, True, 'keeperDead', False, None, True, False]))
+    ok.append(('the Kindled Blade (an ember weapon) waits for Vesper too', kb == ['vesperDone', 'vesperDone', False, True]))
     print('  steel sword before Vesper: lvlOk %s, seal %s, craftable %s; after: lvlOk %s, craftable %s' % tuple(g[:5]))
     ok.append(('steel waits for Vesper (the row shows her mark); once she is done it can be made', g[0] is False and g[1] == 'vesperDone' and g[2] is False and g[3] and g[4] and g[5]))
 
@@ -134,11 +145,23 @@ async def run():
       const far = armsDrop(e, at(7000), 100), home = armsDrop(e, at(100), 100), edge = armsDrop(e, at(1200), 100), named = armsDrop({ type: 'husk', ename: 'X' }, at(1200), 100);
       const land = WORLD.land; WORLD.land = 6; delete G.flags.relic_warden_oath; const n0 = G.drops.filter(q => q.id === 'warden_oath').length;
       armsDrop(e, at(7000), 100); armsDrop(e, at(7000), 100); const oath = G.drops.filter(q => q.id === 'warden_oath').length - n0; WORLD.land = land; delete G.flags.relic_warden_oath;
-      const d0 = DIM, v0 = WORLD.dimv; DIM = 1; WORLD.dimv = '00000000'; delete G.flags.relic_bellows_hook; const dimFar = armsDrop(e, (X0 + 900) * T, 100), dimNear = armsDrop(e, (X0 + 30) * T, 100), hook = !!G.flags.relic_bellows_hook; DIM = d0; WORLD.dimv = v0; delete G.flags.relic_bellows_hook;
+      const d0 = DIM, v0 = WORLD.dimv; DIM = 1; WORLD.dimv = '00000000'; delete G.flags.relic_bellows_hook; const dimFar = armsDrop(e, (X0 + 900) * T, 100), dimNear = armsDrop(e, (X0 + 30) * T, 100), hook = relicHad('bellows_hook'); G.drops = G.drops.filter(q => !IT[q.id].relicV3); DIM = d0; WORLD.dimv = v0; delete G.flags.relic_bellows_hook;
       Math.random = R0; return [far, home, edge, named, oath, dimFar, dimNear, hook, ARM_POOL[2].includes(far), ARM_POOL[0].includes(edge), ARM_POOL[1].includes(named), (ARM_HIDDEN.cinder || []).includes(dimFar)]; })()""")
     print('  elder at +7000: %s; at +100: %s; at +1200: %s (named: %s); the Oath came %d times in two Old elders (land 6); Cinderdeep v0 far: %s, by the rift: %s, Bellows-Hook %s' % tuple(d[:8]))
     ok.append(('an elder at +7000 drops a pool-3 weapon, at +100 nothing; a named one draws a pool higher', d[8] and d[1] is None and d[9] and d[10]))
     ok.append(('a relic comes once in a world; an old Cinderdeep keeps its hidden metal and the Bellows-Hook far from the rift', d[4] == 1 and d[11] and d[6] is None and d[7]))
+    # a relic left to fade can come again; once picked up it is had for good, wherever it is put
+    rl = await h.ev("""(() => { const R0 = Math.random; Math.random = () => .1; const land = WORLD.land; WORLD.land = 6; inv.fill(null); delete G.flags.relic_warden_oath; G.drops = G.drops.filter(q => q.id !== 'warden_oath');
+      const e = { type: 'husk' }, x = (SPAWN_X + 7000) * T, n = () => G.drops.filter(q => q.id === 'warden_oath').length, p = G.p;
+      try {
+        armsDrop(e, x, 100); const first = n(), flag0 = !!G.flags.relic_warden_oath; for (const q of G.drops) if (q.id === 'warden_oath') { q.x = x; q.t = 17990; }
+        for (let t = 0; t < 20; t++) tickDrops(); const faded = n(); armsDrop(e, x, 100); const again = n();
+        const q = G.drops.find(q => q.id === 'warden_oath'); if (q) { q.x = p.x; q.y = p.y + 8; q.delay = 0; } for (let t = 0; t < 30 && n(); t++) tickDrops();
+        const taken = countItem('warden_oath'), flag1 = !!G.flags.relic_warden_oath; inv.fill(null); armsDrop(e, x, 100);
+        return [first, flag0, faded, again, taken, flag1, n()];
+      } finally { Math.random = R0; WORLD.land = land; delete G.flags.relic_warden_oath; G.drops = G.drops.filter(q => q.id !== 'warden_oath'); inv.fill(null); } })()""")
+    print('  the Oath dropped %d (flag %s); left to fade: %d on the ground, a later elder drops it again: %d; picked up %d, flag %s; stored away, a later elder drops %d' % tuple(rl))
+    ok.append(('a relic left to fade can come from a later elder; once picked up it never comes again', rl == [1, False, 0, 1, 1, True, 0]))
 
     # 8. looks: the near-white metals read apart; the iron shaft shows at night
     lk = await h.ev("""(() => { const px = id => IT[id].icon.getContext('2d').getImageData(0, 0, 16, 16).data, diff = (a, b) => { const A = px(a), B = px(b); let n = 0; for (let i = 0; i < A.length; i += 4) if (abs(A[i] - B[i]) + abs(A[i + 1] - B[i + 1]) + abs(A[i + 2] - B[i + 2]) + abs(A[i + 3] - B[i + 3]) > 40) n++; return n; };
@@ -146,6 +169,24 @@ async def run():
       return [diff('iron_sword', 'steel_sword'), diff('iron_sword', 'storm_sword'), diff('steel_sword', 'storm_sword'), lum.length ? Math.min(...lum) : 0]; })()""")
     print('  icons differ: iron/steel %d, iron/storm %d, steel/storm %d pixels; darkest pixel of the iron spear\'s shaft %.2f' % tuple(lk))
     ok.append(('iron, steel and storm sword icons differ in at least 20 pixels each; the iron spear shaft is lighter than .2', min(lk[:3]) >= 20 and lk[3] > .2))
+
+    # 9. Open Wounds and the trident's way back fell a fighter as a fighter: a hollowborn leaves its drops, a yielded Vesper is left be
+    fw = await h.ev("""(() => { const p = G.p, C = { kf: 0, hd: 0, ke: 0 }, kf = killFighter, hd = hollowDrops, ke = killEnemy;
+      killFighter = function () { C.kf++; return kf.apply(this, arguments); }; hollowDrops = function () { C.hd++; return hd.apply(this, arguments); }; killEnemy = function () { C.ke++; return ke.apply(this, arguments); };
+      const axe = { f: p, W: IT.iron_battleaxe }; let fz = 0;
+      try {
+        for (let i = 0; i < 3; i++) { const q = spawnHollow(p.x + 16, p.y); fz += q.fighter ? 1 : 0; q.hp = 3; q.st = q.st || {}; q.st.bleed = 300; KH.open = 300; KH.hook = KH.quake = false; kindAfter(axe, q, q.x, q.y, 10); }
+        const hollow = [fz, C.kf, C.hd, C.ke];
+        p.x = SHRINE2_X * T + 20; startDuel(); const v = G.duel; v.spawnT = 0; v.hp = 20; v.invulnT = 0; v.st = v.st || {}; v.st.bleed = 300;
+        strike(p, v, 40, 1, -1, {}); const yielded = !!v.yielded; KH.open = 300; KH.hook = KH.quake = false; kindAfter(axe, v, v.x, v.y, 40);
+        G.wfx = []; const pr = { type: 'javelin', ret: true, owner: p, dmg: 20, hits: new Set() }; kindProj(pr, { f: p, W: IT.storm_trident }); pr.hits.add(v); const echoes = G.wfx.length;
+        for (let t = 0; t < 120 && !G.dialog; t++) tick(); for (let n = 0; n < 40 && G.dialog; n++) { G.dialog.t = 9999; dialogAdvance(); }
+        return { hollow, yielded, hp: v.hp, dead: !!v.dead, echoes, done: !!G.flags.vesperDone, duel: !!G.duel };
+      } finally { killFighter = kf; hollowDrops = hd; killEnemy = ke; delete G.flags.vesperDone; } })()""")
+    print('  Open Wounds on 3 bleeding hollowborn: %s fighters, killFighter %d, hollowDrops %d, killEnemy %d; a yielded Vesper (yielded %s) after Open Wounds and a trident: hp %s, dead %s, echoes %d, vesperDone %s, duel %s'
+          % (*fw['hollow'], fw['yielded'], fw['hp'], fw['dead'], fw['echoes'], fw['done'], fw['duel']))
+    ok.append(('Open Wounds fells a hollowborn as a fighter (its drops), and a yielded Vesper hit by it and a trident still ends the duel won',
+               fw['hollow'] == [3, 3, 3, 0] and fw['yielded'] and not fw['dead'] and fw['hp'] >= 1 and fw['echoes'] == 0 and fw['done'] and not fw['duel']))
     errs = [e for e in h.errs if 'PAGEERROR' in e]
     await h.stop()
 
