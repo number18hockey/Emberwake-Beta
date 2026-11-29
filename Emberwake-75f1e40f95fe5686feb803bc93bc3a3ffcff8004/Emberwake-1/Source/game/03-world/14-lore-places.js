@@ -224,7 +224,8 @@ const LORE_B = {
     // the hinge end: a post, and a chain hanging from the arc; the other end broke away
     for (let y = gy - 3; y < gy; y++) setT(x - 16, y, BEAM);
     for (let y = gy - 4; y < gy; y++) if (tileAt(x - 8, y) === AIR) setT(x - 8, y, RUSTCHAIN);
-    for (let dx = 13; dx <= 21; dx++) for (let y = gy - 11; y <= gy + 6; y++) if (tileAt(x + dx, y) === RINGSTONE && rand() < .5) setT(x + dx, y, AIR);
+    // (the broken end: half its stones gone, but only above the ground; under it the earth has closed over them, so no crack leads down)
+    for (let dx = 13; dx <= 21; dx++) for (let y = gy - 11; y <= gy + 6; y++) if (tileAt(x + dx, y) === RINGSTONE && rand() < .5) { if (y < heights[x + dx]) setT(x + dx, y, AIR); else setT(x + dx, y, DIRT, W_DIRT); }
     for (let tx = x + 18; tx <= x + 24; tx++) if (rand() < .65) { const g = groundAt(tx); if (tileAt(tx, g - 1) === AIR) setT(tx, g - 1, rand() < .5 ? RINGSTONE : COBBLE); }
     for (let dx = -22; dx <= 22; dx++) { const g = groundAt(x + dx), t = tileAt(x + dx, g); if (NATURAL.has(t)) setT(x + dx, g, SCORCH); }
     for (let tx = x + 18; tx <= x + 20; tx++) for (let y = gy + 4; y <= gy + 5; y++) setT(tx, y, AIR, W_DIRT);
