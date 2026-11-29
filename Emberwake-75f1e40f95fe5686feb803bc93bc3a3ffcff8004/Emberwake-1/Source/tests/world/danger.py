@@ -16,6 +16,14 @@
 #      dying to an other world's guardian leaves its altar ready again; nobody outside the ground is sealed in, nor any guest;
 #      the weather hunts nobody at the hearth; stone stops the Furnace Breath; the dark starts at the Edge (the Near looks
 #      like home); far out what stands in the dark shows no name and no bar; THE DARK never lowers a HARD player
+#  10. the guardians reward reading their tells: the Warden's body does not hurt while it lies open (tired) or is down low,
+#      only where you jump into it; each of its blows (a fist's slam, the slam's waves, a sweep, the stamp's waves, a rock, a
+#      bolt) does nothing to a player in a dodge's window; one blow of Vesper's takes at most 30% of your health, none lands
+#      again until you have had 12 frames on your feet, and one you dodge breaks her chain; the Furnace Breath's flames stop at
+#      stone too
+#  11. what the dark costs a frame: far out by day the vignette and its narrowing are one full-screen pass; on the Lamp Road
+#      at night (+1500) at most two (the vignette and the dark mask) and the mist no bands; far out at night one; walking out
+#      from +1300 to +2700 at night the sky's colours (the keys of the backdrop's tinted layers) move only in sixteenths
 import asyncio, os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from harness import H
@@ -121,9 +129,11 @@ async def main():
     check('9 dying to the Tyrant: the respawn runs clean and the altar wakes it again', r['woke'] == 'slagtyrant' and not r['after']['boss'] and not r['after']['seal'] and not r['after']['oops'] and r['again'] == 'slagtyrant', r)
     r = await h.ev("""(() => { const b = G.boss; b.phase = 2; b.dir = 1; b.state = 'idle'; const p = G.p, gy = floor((b.y + b.h) / T), bx = floor((b.x + b.w / 2) / T);
         const run = wall => { if (wall) for (let x = bx + 3; x < bx + 7; x++) for (let y = gy - 12; y < gy; y++) setTile(x, y, 5); for (const k in p.st) p.st[k] = 0; let hits = 0; b.state = 'breath'; b.t = 0; b.aim = 0; b.brCd = 0;
-          for (let i = 0; i < 90; i++) { p.x = p.px = (bx + 8) * T; p.y = p.py = (gy - 3) * T; p.vx = p.vy = 0; p.inv = 0; p.iDodge = 0; const hp = p.hp; tick(); if (p.hp < hp) hits++; p.hp = p.maxhp; b.vx = 0; b.x = b.px = bx * T - b.w / 2; } return hits; };
+          G.parts.length = 0; let past = 0;
+          for (let i = 0; i < 90; i++) { p.x = p.px = (bx + 8) * T; p.y = p.py = (gy - 3) * T; p.vx = p.vy = 0; p.inv = 0; p.iDodge = 0; const hp = p.hp; tick(); if (p.hp < hp) hits++; p.hp = p.maxhp; b.vx = 0; b.x = b.px = bx * T - b.w / 2;
+            for (const q of G.parts) if (q.glow && q.g === -.01 && q.x >= (bx + 7) * T && q.x < (bx + 8) * T - 1 && q.y > (gy - 12) * T) past++; } return [hits, past]; };
         const open = run(false), walled = run(true); for (let x = bx + 3; x < bx + 7; x++) for (let y = gy - 12; y < gy; y++) setTile(x, y, 0); return [open, walled]; })()""")
-    check('9 stone between you and the Tyrant stops its Furnace Breath', r[0] > 3 and r[1] == 0, r)
+    check('9 stone between you and the Tyrant stops its Furnace Breath (its blow, and its flames: none come out past the stone)', r[0][0] > 3 and r[1][0] == 0 and r[0][1] > 20 and r[1][1] == 0, r)
     r = await h.ev("""(() => { bossGone(G.boss); const b0 = { ghost: true, boss: true, type: 'slagtyrant', state: 'idle', x: DARENA_X * T, y: 0, w: 26, h: 36, hp: 1, maxhp: 1, dead: false, t: 0 };
         goto0(DARENA_X + 55); G.boss = b0; for (let i = 0; i < 4; i++) safeTick(); const ghost = [G.seal, round(G.p.x / T - DARENA_X)]; G.boss = null;
         const real = Object.assign(mkEnemy('slagtyrant', DARENA_X * T, 0), { boss: true, state: 'idle' }); G.boss = real; goto0(DARENA_X + 55); tickDanger(); const outside = [G.seal, round(G.p.x / T - DARENA_X)];
@@ -142,6 +152,51 @@ async def main():
     check('9 far out at night: in your light it shows its name, in the dark nothing; a torch reaches it; by home all shows', r['dark'] == [False, True] and r['torch'] == [False, False] and r['near'] is False, r)
     r = await h.ev("(() => { const out = {}; const keep = SETTINGS.diff; for (const d of ['easy', 'normal', 'hard']) { SETTINGS.diff = d; worldsNew(); out[d] = DARK_N[FORM.dark]; } SETTINGS.diff = keep; G.state = 'play'; return out; })()")
     check('9 THE DARK starts at TRUE, or at CRUEL for a HARD player', r == {'easy': 'TRUE', 'normal': 'TRUE', 'hard': 'CRUEL'}, r)
+    # 10. reading pays
+    r = await h.ev("""(() => { G.boss = null; G.seal = null; goto0(SHRINE_X - 6); G.enemies.length = 0; spawnBoss(); const b = G.boss, p = G.p, gy = b.gy; b.invuln = false; b.cd = 1e9; b.rockT = 1e9;
+        for (const f of b.fists) { f.state = 'rest'; f.t = 0; }
+        const stand = (st, y, n) => { let hits = 0; for (let i = 0; i < n; i++) { b.state = st; b.t = 1; b.y = b.py = y; b.x = b.px = p.x + 3 - b.w / 2; p.y = p.py = (st === 'idle' ? b.y + 4 : gy - p.h); p.vx = p.vy = 0; p.inv = 0; p.iDodge = 0; p.hurtT = 0; const hp = p.hp; tick(); if (p.hp < hp) hits++; p.hp = p.maxhp; } return hits; };
+        const tired = stand('tired', gy - b.h - 5, 30), low = stand('descend', gy - b.h, 30), jump = stand('idle', gy - 80, 10);
+        // every blow, onto a player in a dodge's window
+        const dodged = kind => { let lost = 0; G.projs.length = 0; const f = b.fists[0]; b.fists[1].state = 'rest'; f.state = 'rest'; b.state = 'idle'; b.y = b.py = gy - 80; b.x = b.px = p.x + 3 - b.w / 2 - 120;
+          for (let i = 0; i < 24; i++) { p.y = p.py = gy - p.h; p.vx = p.vy = 0; p.inv = 0; p.iDodge = 10; p.hurtT = 0; const cx = p.x + 3;
+            if (i === 0) { if (kind === 'slam') { f.state = 'slam'; f.t = 0; f.vy = 4; f.x = cx - f.w / 2; f.y = gy - 50; }
+              else if (kind === 'sweep') { f.state = 'sweep'; f.t = 0; f.x = cx + 30; f.y = gy - f.h - 1; }
+              else if (kind === 'wave') spawnProj({ type: 'shock', x: cx + 30, y: gy - 4, vx: -3, vy: 0, r: 5, dmg: 13, life: 48, pierce: true });
+              else if (kind === 'rock') spawnProj({ type: 'rock', x: cx, y: gy - 60, vx: 0, vy: 2, g: .11, r: 4, dmg: 12, life: 220 });
+              else if (kind === 'bolt') spawnProj({ type: 'bolt', x: cx + 40, y: p.y + 10, vx: -2.3, vy: 0, r: 3, dmg: 10, life: 170, reflect: true }); }
+            const hp = p.hp; tick(); lost += hp - p.hp; p.hp = p.maxhp; if (kind === 'sweep') f.y = gy - f.h - 1; }
+          f.state = 'rest'; return lost; };
+        const out = { tired, low, jump }; for (const k of ['slam', 'sweep', 'wave', 'rock', 'bolt']) out[k] = dodged(k);
+        // and the same slam onto a player who stands there
+        out.slamStood = (() => { const f = b.fists[0]; let lost = 0; for (let i = 0; i < 24; i++) { p.y = p.py = gy - p.h; p.vx = p.vy = 0; p.iDodge = 0; if (i === 0) { p.inv = 0; f.state = 'slam'; f.t = 0; f.vy = 4; f.x = p.x + 3 - f.w / 2; f.y = gy - 50; } const hp = p.hp; tick(); lost += hp - p.hp; p.hp = p.maxhp; } return lost; })();
+        despawnBoss(); G.projs.length = 0; return out; })()""")
+    check('10 the Warden: no body blow while it lies open or low, one where you jump into it; a dodge takes every blow', r['tired'] == 0 and r['low'] == 0 and r['jump'] > 0 and all(r[k] == 0 for k in ('slam', 'sweep', 'wave', 'rock', 'bolt')) and r['slamStood'] > 0, r)
+    r = await h.ev("""(() => { goto0(SHRINE2_X - 6); startDuel(); const v = G.duel, p = G.p; p.maxhp = 100; const one = (by, d) => { p.hp = p.maxhp; p.inv = 0; p.iDodge = 0; p.hurtT = 0; p.taken = 0; p.atk = null; p.state = 'normal'; hurtFighter(p, d, v.x, { by, pvp: !!by }); return p.maxhp - p.hp; };
+        const out = { vesper: one(v, 90), small: one(v, 8), other: one(null, 90) };
+        one(v, 8); out.after = [p.inv, p.hurtT];   // (no blow of hers lands again until you have been on your feet a while)
+        v.ai.chainN = 3; v.ai.atkCd = 0; p.hp = p.maxhp; p.inv = 0; p.iDodge = 10; p.state = 'dodge'; p.perfected = false; out.dodged = hurtFighter(p, 20, v.x, { by: v, pvp: true }); out.chain = [v.ai.chainN, v.ai.atkCd];
+        p.iDodge = 0; p.state = 'normal'; endDuel(false); G.says.length = 0; p.hp = p.maxhp; return out; })()""")
+    check('10 one blow of Vesper takes at most 30% of you (a small one is as it was; others are not capped)', r['vesper'] <= 30 and r['small'] < 20 and r['other'] > 30, r)
+    check('10 after a blow of Vesper\'s you are on your feet a while before the next can land; a blow of hers you dodge breaks her chain', r['after'][0] >= r['after'][1] + 12 and r['dodged'] is False and r['chain'][0] == 0 and r['chain'][1] >= 30, r)
+    # 11. the cost of the dark
+    r = await h.ev("""(() => { const rec = () => { const q = { n: 0, big: 0, img: 0, globalAlpha: 1, fillStyle: '', globalCompositeOperation: 'source-over', imageSmoothingEnabled: true,
+          drawImage(im, x, y, w, hh) { q.n++; q.img++; if ((w === undefined ? im.width : w) * (hh === undefined ? im.height : hh) >= VS.W * VS.H * .5) q.big++; }, fillRect(x, y, w, hh) { q.n++; if (w * hh >= VS.W * VS.H * .5) q.big++; } }; return q; };
+        const at = (d, clock) => { goto0(SPAWN_X + d); G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === G.p); inv.fill(null); for (let i = 0; i < 400; i++) { G.clock = clock; G.spawnT = 1e9; G.p.inv = 99; tick(); }
+          render(1); const v = rec(), g = rec(); drawVig(v, VS.W, VS.H); gradePass(g, VS.W, VS.H, G.cam.x, G.cam.y); return { fv: +G.fv.toFixed(2), vig: v.big, mistBands: g.img, grade: g.big }; };
+        const out = { day6k: at(6000, .3), lamps: at(1500, .82), night6k: at(6000, .82), home: at(6, .82) };
+        // walking out at night: how often the backdrop's layers are tinted again
+        const B0 = bgLayer; let built = 0; const seen = new Set(); window.bgLayer = function (k, col, hiA) { const t = BGT[k], key0 = t && t.key; const c = B0.apply(this, arguments); if (BGT[k].key !== key0) built++; seen.add(k); return c; };
+        try { goto0(SPAWN_X + 1300); G.clock = .82; for (let i = 0; i < 30; i++) tick(); render(1); built = 0; let f0 = G.fv, steps = 0;
+          const tones = new Set(); for (let d = 1300; d <= 2700; d += 4) { goto0(SPAWN_X + d); G.clock = .82; updateSun(); tickDanger(); render(1); if (round(G.fv * 16) !== round(f0 * 16)) { steps++; f0 = G.fv; }
+            const top = [40, 30, 90], bot = [70, 60, 120]; skyTone(top, bot, 0); tones.add(top.concat(bot).map(v => v.toFixed(3)).join()); }
+          out.walk = { built, steps, layers: seen.size, tones: tones.size }; }
+        finally { window.bgLayer = B0; }
+        return out; })()""")
+    check('11 the dark costs few full-screen passes: one far out by day, at most two on the Lamp Road at night and no mist bands, one far out at night, one at home',
+          r['day6k']['vig'] == 1 and r['lamps']['vig'] <= 2 and r['lamps']['mistBands'] == 0 and r['night6k']['vig'] <= 1 and r['home']['vig'] == 1, r)
+    w = r['walk']
+    check('11 walking out at night the sky\'s colours (the backdrop\'s tint keys) move in sixteenths, so its layers are tinted again only when the far-ness crosses one', w['tones'] <= 17 and w['built'] <= (w['steps'] + 1) * w['layers'], w)
     r = await h.ev("window.__oops")
     check('9 nothing went wrong in a tick', not r, r[:3])
     errs = [e for e in h.errs if 'favicon' not in e]
