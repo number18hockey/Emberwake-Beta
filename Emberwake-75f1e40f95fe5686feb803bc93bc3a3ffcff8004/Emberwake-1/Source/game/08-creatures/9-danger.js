@@ -287,14 +287,15 @@ function sealClamp(f) { const S = G.seal; if (!S || f !== G.p || f.dead) return;
 // THE ONE TABLE TO TUNE. hp: each guardian's health on TRUE (normal), one player, before DIFF().bossHp; dmgK: how hard it hits
 // (through HURT_K; moves in steps of .05); idle: how much of its waiting it skips (MOBX guardians only).
 // Vesper fights on the fighter rig: dm1 / dm2 / dmE are her blows' weight in her two phases and her echoes' (dmgMul), and tellX
-//   the frames her wind-ups show beyond the tell floor (rigTell: her fast art needs them to be read at all). Tuned with them on
-//   (iron sword and armour, normal): a bot that dodges 12 frames after a tell shows lost .55 and .88 of its health, fight.py's
-//   read bot .67 and 1.85, its beat bot .62 in 31 s; before, with 1-4 frame wind-ups, the 12-frame bot lost 1.5 to 4.3.
+//   the frames her wind-ups show beyond the tell floor (rigTell: her fast art needs them to be read at all). With her poise and
+//   the read clash (rigPoise, rigRead), tuned on TRUE with the iron sword and iron armour, six runs of each bot: fight.py's beat
+//   bot (never dodges) lost 1.62 lives in 47 s, its masher 10.9, its read bot .34; trade.py's stand-and-swing 2.0; duel.py's bot
+//   that dodges 12 frames into a tell 1.37 (one that stops swinging at the tell and dodges 16 frames in: .75).
 // hp0 is SPEC 4.7's table; hp is the final tuning with part A's ladder merged (v3/int): fight.py's beat bot, every run pooled
 //   (9 to 16 a guardian, each time scaled to the health it fought), hp = round50(hp * targetMid / measured) on DESIGN_danger 7.2's
 //   bands; dmgK moved in steps of .05 where standing and swinging cost under 3 lives (the Matriarch, the Shepherd, the Horologist).
 const BT = {
-  boss: { hp0: 1950, hp: 1500, dmgK: 1.1, idle: 0 }, vesper: { hp0: 1000, hp: 1300, dmgK: 1, idle: 0, dm1: .5, dm2: .6, dmE: .5, tellX: 6 }, keeper: { hp0: 3600, hp: 7050, dmgK: 1.15, idle: 0 },
+  boss: { hp0: 1950, hp: 1500, dmgK: 1.1, idle: 0 }, vesper: { hp0: 1000, hp: 1650, dmgK: 1, idle: 0, dm1: .6, dm2: .7, dmE: .55, tellX: 6 }, keeper: { hp0: 3600, hp: 7050, dmgK: 1.15, idle: 0 },
   slagtyrant: { hp0: 9000, hp: 9500, dmgK: 1.2, idle: .6 }, rootmother: { hp0: 8000, hp: 11600, dmgK: 1.25, idle: .6 }, matriarch: { hp0: 9500, hp: 7150, dmgK: 1.35, idle: .4 },
   shepherd: { hp0: 6000, hp: 14750, dmgK: 1.3, idle: .4 }, winterstag: { hp0: 10000, hp: 17300, dmgK: 1.3, idle: .3 }, horologist: { hp0: 6500, hp: 5850, dmgK: 1.6, idle: .3 },
   stormwright: { hp0: 5000, hp: 4800, dmgK: 1.2, idle: 0 }, hollowking: { hp0: 17500, hp: 25800, dmgK: 1.35, idle: .3 }
@@ -306,7 +307,7 @@ const READ_GAP = 30;
 // and no blow of a guardian's lands on you again before you have had this long on your feet to read the next (a duel's blows
 // otherwise leave the arena's 7 frames, so a long thrust struck twice while you still reeled)
 const GUARD_INV = 12;
-function blowRead(v) { const B = v.ai; if (!B || V3OFF()) return; B.chainN = 0; B.chainH = false; B.plan = null; B.atkCd = max(B.atkCd, READ_GAP); }
+function blowRead(v) { const B = v.ai; if (!B || V3OFF()) return; B.chainN = 0; B.chainH = false; B.plan = null; B.atkCd = max(B.atkCd, READ_GAP); v.openT = G.time + READ_GAP + 20; }   // (and it lies open to light blows meanwhile: rigPoise)
 // the Furnace Breath's flames stop at stone: how many frames a flame from (x, y), going at angle a with speed v (slowing x.985
 // a frame), lives before it meets a solid tile (at most life); splash: a spark flies back off the stone where it struck
 function breathLife(x, y, a, v, life, splash) {
@@ -343,6 +344,27 @@ function rigTellTick(f) {
   const hx = f.x + 3 + (a.face || f.face || 1) * 7, hy = f.y + 8; sparks(hx, hy, 6, a.face || f.face || 1, 1.6, ['#ffffff', '#c9fff6', '#8ff5e6']); G.trails.push({ kind: 'ring', x: hx, y: hy, r: 9, life: 10, max: 10 });
   if (near(f)) sfx('tele', 0);
 }
+// POISE: a guardian on the fighter rig (Vesper, her echoes) is not stopped by light blows while it stands ready or shows its tell
+// and strikes: they hurt it but neither stop it nor move it, so a hand that keeps swinging eats the blow that comes, and one
+// that stops and reads the tell dodges, clashes or answers it. It reels as before when it lies open: in a blow's recovery, and
+// while it still reels (from a blow taken open, or a clash), and for a while after you dodge one of its blows (blowRead). What breaks it even so: a heavy struck on the
+// bright glint, a riposte after a perfect dodge, and a clash (tryClash, before this). (Free Forge and the arenas: no tellW)
+function rigPoise(f, o) {
+  if (!f.tellW || V3OFF() || o.env || o.dot || o.link || f.openT > G.time) return false; const a = f.atk;
+  if (a ? a.phase > 1 || a.rushed : f.hurtT > 0 || f.state !== 'normal') return false;
+  const b = o.by && o.by.atk; return !(b && ((b.btn === 'H' && b.beat === 2) || b.rip));
+}
+// a clash against such a guardian is a read: a blow begun in the second half of its tell, by a hand that had stopped swinging
+// once the tell showed (you saw it, waited, and met it), turns its blow aside, whichever of the two lands first; any other blow
+// (swung on in a chain, or blind) does not, and if it reaches the guardian late in its wind-up the guardian turns it aside
+// instead (tryClash). rigMark (tickDuel) marks when each blow began (a.t0) and when its fighter last stood with no blow (a.free)
+function rigMark(f) { const a = f.atk; if (!a) { f.freeT = G.time; return; } if (a.t0 === undefined) { a.t0 = G.time; a.free = f.freeT === undefined ? -1e9 : f.freeT; } }
+const rigRead = (g, a) => !!(g && g.tellW && g.atk && g.atk.phase < 2 && a && !a.rushed && !V3OFF() && g.atk.t0 !== undefined && a.t0 !== undefined && a.t0 >= g.atk.t0 + (g.tellW >> 1) && a.free >= g.atk.t0);
+function rigBlindClash(f, o) { const by = o.by; return !!(by && by.tellW && by.atk && f.atk && !V3OFF() && by.atk.t0 !== undefined && f.atk.t0 !== undefined && !rigRead(by, f.atk)); }
+function rigReadClash(f, o) { const by = o.by; return !o.env && !o.link && !o.dot && !!by && by.fighter && rigRead(f, by.atk) && tryClash(by, 0, f.x + 3, { by: f }); }
+// and a blow of such a guardian's that finds you in the middle of your own swing (you swung on through its tell) hurts this much more
+const RIG_PUNISH = 1;
+function rigPoised(f) { f.flash = 4; fsx(f, 'hit2', 0); sparks(f.x + 3, f.y + 8, 4, 0, 1.4, ['#ffffff', '#c9fff6']); }
 const tellish = s => TELL.has(s) || /Prep$|Tele$|^aim/.test(s);
 TELL.add('descendTele'); TELL.add('breathPrep'); TELL.add('bellowsPrep');
 // the states in which a guardian lies open (its stagger, a bloom, a fall): these pass x1.43 as fast

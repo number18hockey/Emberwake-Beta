@@ -60,11 +60,11 @@ function hurtFighter(f, dmg, fromX, o = {}) {
   const lk = o.link && !(o.by && o.by.minion && !V3OFF());
   if (f.inv > (o.net ? 30 : lk ? 999 : 0)) return false;
   if (f.state === 'link' && !o.link) return false;
-  if (tryClash(f, dmg, fromX, o)) return false;
+  if (rigReadClash(f, o) || (!rigBlindClash(f, o) && tryClash(f, dmg, fromX, o))) return false;   // (a guardian's tell, read and met: 9-danger.js)
   const guarded = FFA.active && FFA.mode === 'shield' && f === G.p && keys.KeyG && f.stam >= 12 && sign(fromX - (f.x + 3)) === f.face;
   if (guarded) { f.stam -= 12; f.riposte = max(f.riposte || 0, 40); dmg *= .35; }
-  const wild = wildOn(), pvp = !!o.pvp, armored = f.atk && f.atk.m.armor && f.atk.phase < 2, caught = caughtOpen(f, o), soft = pvp && (o.bite === false || guarded);
-  if (caught) dmg *= 1.25;
+  const wild = wildOn(), pvp = !!o.pvp, armored = f.atk && f.atk.m.armor && f.atk.phase < 2, poised = !armored && rigPoise(f, o), caught = !poised && caughtOpen(f, o), soft = pvp && (o.bite === false || guarded);
+  if (caught) dmg *= 1.25; if (f.atk && !o.env && o.by && o.by.tellW && !V3OFF()) dmg *= RIG_PUNISH;   // (a guardian's blow that finds you mid-swing: 9-danger.js)
   const gp = f === G.p && gearOn(); if (gp) { dmg = gearDamage(dmg, o); if ((gearHas('kindled') || gearHas('molten')) && o.by && o.by !== f && !o.by.dead && o.by.hp !== undefined && !o.by.fighter) applyStatus(o.by, 'burn', f, { d: 90 }); }
   // a guardian's fight hits harder than the open road
   const vsGuardian = f === G.p && !o.env && !WORLD.arena && G.boss && !G.boss.dead ? 1.2 : 1;
@@ -79,6 +79,7 @@ function hurtFighter(f, dmg, fromX, o = {}) {
   else if (o.env) { f.inv = max(f.inv, 12); }
   // hollow iron does not flinch at small blows
   else if (gp && dmg < 9 && gearHas('anvil')) { f.inv = 40; fsx(f, 'hit2', 0); sparks(f.x + 3, f.y + 8, 3, 0, 1.2); }
+  else if (poised) rigPoised(f);   // (a guardian's blow, once its tell shows, goes on through a light blow: 9-danger.js)
   else if (!armored) {
     const d = sign((f.x + 3) - fromX) || -f.face;
     const pz = (gp ? gearMul('poise') : 1) * (guarded ? .12 : soft ? .45 : 1); f.vx = (o.kx !== undefined ? o.kx * .85 : d * 2.7) * pz; if (!soft) { f.vy = (o.ky !== undefined ? min(o.ky, -1.2) : -2.3) * (.4 + .6 * pz); f.onGround = false; }

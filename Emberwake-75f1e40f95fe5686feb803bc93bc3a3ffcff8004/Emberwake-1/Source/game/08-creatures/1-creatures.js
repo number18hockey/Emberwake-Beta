@@ -351,7 +351,7 @@ function tickDuel() {
   const v = G.duel; if (!v) return;
   if (v.yielded) { v.px = v.x; v.py = v.y; v.vy = min(v.vy + .26, 6); v.vx *= .8; moveBody(v); if (v.yieldT > 0 && --v.yieldT === 0) talk(G.flags.vesperDone ? 'vesper_after2' : 'vesper_after'); return; }
   const p = G.p, cx = SHRINE2_X * T + 4;
-  if (v.bt) for (const f of G.fighters) if (f === v || f.echo) rigTellTick(f);   // (each blow of hers, and of her echoes, shows as it starts)
+  if (v.bt) for (const f of G.fighters) { if (f === v || f.echo) rigTellTick(f); rigMark(f); }   // (each blow of hers, and of her echoes, shows as it starts; every blow's start is marked: rigRead)
   if (abs(p.x - cx) > 330 || p.dead) { if (++v.leash > 150) { endDuel(false); return; } } else v.leash = 0;
   if (v.phase === 1 && v.hp < v.maxhp * .55) {
     v.phase = 2; v.wid = 'vfangs'; v.dmgMul = v.bt ? v.bt.dm2 : .7; v.ai.skill = v.bt ? .92 : .82; v.inv = 30; burst(v.x + 3, v.y + 8, 30, FROST, 3, 40, { glow: 1 }); sfx('reflect', 0);

@@ -21,7 +21,9 @@
 #      bolt) does nothing to a player in a dodge's window; one blow of Vesper's takes at most 30% of your health, none lands
 #      again until you have had 12 frames on your feet, and one you dodge breaks her chain; the Furnace Breath's flames stop at
 #      stone too; every blow of hers and her echoes' winds up for at least the tell floor + BT.vesper.tellX frames and is lit
-#      pale while it does (Free Forge's Vesper is untouched); Free Forge's Warden still hurts with its body as before
+#      pale while it does (Free Forge's Vesper is untouched); Free Forge's Warden still hurts with its body as before; her poise (a
+#      light blow in her tell or while she stands ready neither stops nor moves her, a heavy on the bright glint does, and any
+#      blow after a read), and a clash with her is a read (only a blow begun late in her tell, by a hand that had stopped)
 #  11. what the dark costs a frame: far out by day the vignette and its narrowing are one full-screen pass; on the Lamp Road
 #      at night (+1500) at most two (the vignette and the dark mask) and the mist no bands; far out at night one; walking out
 #      from +1300 to +2700 at night the sky's colours (the keys of the backdrop's tinted layers) move only in sixteenths; at dawn
@@ -274,6 +276,24 @@ async def main():
         WORLD.mode = 1; let ff; try { startDuel(); ff = [G.duel.tellW, G.duel.dmgMul]; endDuel(false); } finally { WORLD.mode = 0; } G.says.length = 0;
         return { n: ws.length, min: ws.length ? Math.min(...ws) : 0, want, tint, ff }; })()""")
     check('10 every blow of Vesper\'s and her echoes\' winds up at least the tell floor and more (and shows it pale); Free Forge\'s Vesper is as she was', r['n'] >= 8 and r['min'] >= r['want'] - 1 and r['tint'] > 0 and r['ff'][0] is None and r['ff'][1] == .62, r)
+    # her poise: a light blow in her wind-up or while she stands ready neither stops nor moves her; a heavy on the bright glint
+    # does, and so does any blow while she reels or just after you dodged one of hers; Free Forge's Vesper flinches as before.
+    # A clash is a read: only a blow begun in the second half of her tell, by a hand that had stopped, turns hers aside
+    r = await h.ev("""(() => { goto0(SHRINE2_X - 6); startDuel(); const v = G.duel, p = G.p; let n = 0; G.p.x = v.x - 14;
+        while (!(v.atk && v.atk.phase === 0 && v.atk.pt >= 3) && n++ < 600) { p.hp = p.maxhp; p.inv = 99; p.dead = false; G.cine = null; G.dialog = null; tick(); }
+        const hit = (atk) => { const h0 = v.hp; p.atk = atk; v.inv = 0; v.iDodge = 0; hurtFighter(v, 10, p.x + 3, { by: p, pvp: true }); p.atk = null; return h0 - v.hp; };
+        const a0 = v.atk, out = { found: !!a0 }; out.light = [hit(null), v.atk === a0 && !!a0, v.hurtT | 0];
+        out.heavy = [hit({ btn: 'H', beat: 2, phase: 1, pt: 1, m: {}, hits: new Map() }), v.atk === null, v.hurtT > 0];
+        v.hurtT = 0; v.state = 'normal'; v.atk = null; v.openT = 0; out.ready = [hit(null), v.hurtT | 0];
+        v.hurtT = 0; blowRead(v); out.afterRead = [hit(null), v.hurtT > 0];
+        const T0 = 1000, g = { tellW: 20, atk: { phase: 0, t0: T0 } };
+        out.read = [rigRead(g, { t0: T0 + 5, free: T0 + 4 }), rigRead(g, { t0: T0 + 12, free: T0 + 6 }), rigRead(g, { t0: T0 + 12, free: T0 - 3 })];
+        endDuel(false); G.says.length = 0; p.hp = p.maxhp; p.inv = 0;
+        WORLD.mode = 1; try { startDuel(); const w = G.duel; w.atk = { phase: 0, pt: 3, m: {}, hits: new Map(), W: {} }; w.state = 'attack'; const h0 = w.hp; hurtFighter(w, 10, p.x + 3, { by: p, pvp: true }); out.ff = [h0 - w.hp, w.atk === null]; endDuel(false); } finally { WORLD.mode = 0; } G.says.length = 0;
+        return out; })()""")
+    check('10 Vesper\'s poise: a light blow in her tell hurts but does not stop her; a heavy on the bright glint does; standing ready she does not flinch, after a read she does; Free Forge\'s Vesper flinches as before',
+          r['found'] and r['light'][0] > 0 and r['light'][1] and r['light'][2] == 0 and r['heavy'][0] > 0 and r['heavy'][1] and r['heavy'][2] and r['ready'][0] > 0 and r['ready'][1] == 0 and r['afterRead'][0] > 0 and r['afterRead'][1] and r['ff'][0] > 0 and r['ff'][1], r)
+    check('10 a clash with Vesper is a read: not a blow begun early in her tell, nor one swung on from before it; one begun late by a hand that had stopped', r['read'] == [False, True, False], r['read'])
     # 11. the cost of the dark
     r = await h.ev("""(() => { const rec = () => { const q = { n: 0, big: 0, img: 0, globalAlpha: 1, fillStyle: '', globalCompositeOperation: 'source-over', imageSmoothingEnabled: true,
           drawImage(im, x, y, w, hh) { q.n++; q.img++; if ((w === undefined ? im.width : w) * (hh === undefined ? im.height : hh) >= VS.W * VS.H * .5) q.big++; }, fillRect(x, y, w, hh) { q.n++; if (w * hh >= VS.W * VS.H * .5) q.big++; } }; return q; };
