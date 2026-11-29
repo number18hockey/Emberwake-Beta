@@ -359,16 +359,18 @@ const rageAt = () => V3OFF() ? .3 : DIFF().rage || .3;
 function bossAdd(b, type, x, y, o) { const e = mkEnemy(type, x, y); e.minion = b; e.px = e.x; e.py = e.y; if (o) Object.assign(e, o); if (o && o.hp) e.maxhp = o.hp; G.enemies.push(e); burst(e.x + e.w / 2, e.y + e.h / 2, 12, ['#ff7a2a', '#ffd35a', '#3a3340'], 1.8, 24, { glow: 1 }); return e; }
 // ---------------- the player's own light, far out ----------------
 function dangerLightK() { return V3OFF() ? 1 : 1 - .35 * (G.fv || 0); }
-// a torch held: its flame at the hand, and far out, where your own light shrinks, it reaches farther over the ground round you
-// (the light map spreads each point a few tiles: points to either side, one over your head and a row in the topsoil carry the flame's light out,
-//  more the farther out you are); the dark mask's clear middle widens with it (drawVig)
-const TORCH_FAR = { a: .5, b: .5, lim: 18, up: 1, R: .4, pts: [-18, -15, -12, -9, -6, -3, 3, 6, 9, 12, 15, 18], gs: .85, soil: [-12, -8, -4, 0, 4, 8, 12] };
+// a torch held: its flame at the hand, and far out, where your own light shrinks, it lights the ground and whatever stands on it
+// round you, about a dozen tiles each way, warmly (points to either side at body height and a row in the topsoil; the light map
+// spreads each a tile or two), and no further: the dark closes in past it. It lights no sky: the sky and the far hills keep the
+// dark of a night without one (skyDark, drawVig)
+const TORCH_FAR = { a: .75, b: .3, pts: [-12, -9, -6, -3, 3, 6, 9, 12], fall: 16, up: .8, gs: .9, soil: [-12, -8, -4, 0, 4, 8, 12],
+  A0: 11, A1: 17.5, B0: 4 };   // the dark mask round a torch: clear to A0 tiles each way and B0 up and down, all dark by A1 (and B0 x A1/A0)
 function torchLight(f) {
   addLight(f.x + 3, f.y + 6, 1, .8, .46); const k = V3OFF() ? 0 : G.fv || 0; if (k < .05) return;
-  const y = f.y + 14, a = TORCH_FAR.a + TORCH_FAR.b * k, lim = TORCH_FAR.lim;
-  for (const d of TORCH_FAR.pts) { const q = a * (1 - abs(d) / 24); if (abs(d) <= lim) addLight(f.x + 3 + d * T, y, q, q * .8, q * .46); }
-  const q = a * TORCH_FAR.up; addLight(f.x + 3, f.y - 4 * T, q, q * .8, q * .46);
-  for (const d of TORCH_FAR.soil) { const q = a * TORCH_FAR.gs * (1 - abs(d) / 24); addLight(f.x + 3 + d * T, f.y + 20 + T, q, q * .8, q * .46); }   // (and the topsoil it stands on)
+  const y = f.y + 14, a = TORCH_FAR.a + TORCH_FAR.b * k, fl = TORCH_FAR.fall;
+  for (const d of TORCH_FAR.pts) { const q = a * (1 - abs(d) / fl); addLight(f.x + 3 + d * T, y, q, q * .8, q * .46); }
+  const q = a * TORCH_FAR.up; addLight(f.x + 3, f.y - 2 * T, q, q * .8, q * .46);
+  for (const d of TORCH_FAR.soil) { const q = a * TORCH_FAR.gs * (1 - abs(d) / fl); addLight(f.x + 3 + d * T, f.y + 20 + T, q, q * .8, q * .46); }   // (and the topsoil it stands on)
 }
 
 // the night darkens with distance (after the season has had its say)
@@ -381,18 +383,50 @@ function darkMask() {
   for (let Y = 0; Y < 96; Y++) for (let X = 0; X < 96; X++) { const q = hypot((X - 47.5) / 48, (Y - 47.5) / 48), i = (Y * 96 + X) * 4; d.data[i] = 6; d.data[i + 1] = 4; d.data[i + 2] = 14; d.data[i + 3] = 255 * clamp((q - .2) / .3, 0, 1); }
   x.putImageData(d, 0, 0); return DARKV = c;
 }
+// how strong the dark mask is (from the Edge on at home (dz 1, whole at 3.25); in another world from the rift on)
+const darkNK = () => clamp(DIM ? ((G.dz || 0) - .5) / 3 : ((G.dz || 0) - 1) / 2.25, 0, 1) * (1 - G.dn);
+// where the dark mask stands: round the player's middle, in screen pixels
+const DKP = [0, 0];
+function darkAt() { const p = G.p, S = VS.s; DKP[0] = (p.x + 3 - G.rcx) * S; DKP[1] = (p.y + 10 - G.rcy) * S; return DKP; }
+// the round mask (radius R: clear inside it, all dark by 2.5 R) and all dark beyond it
+function darkRound(c, W, H, R, nk) { darkPut(c, W, H, darkMask(), R * 5, R * 5, nk); }
+function darkPut(c, W, H, M, hw, hh, nk) {
+  const [px, py] = darkAt(), x0 = px - hw, y0 = py - hh, x1 = px + hw, y1 = py + hh;
+  c.globalAlpha = nk; c.drawImage(M, round(x0), round(y0), round(hw * 2), round(hh * 2)); c.fillStyle = 'rgb(6,4,14)';
+  if (x0 > 0) c.fillRect(0, 0, ceil(x0), H); if (x1 < W) c.fillRect(floor(x1), 0, W - floor(x1), H); if (y0 > 0) c.fillRect(0, 0, W, ceil(y0)); if (y1 < H) c.fillRect(0, floor(y1), W, H - floor(y1));
+}
+// a torch held far out at night: the round mask of a night without one, widened along the ground (clear TORCH_FAR.A0 tiles each
+// way, B0 up and down, all dark by A1), made once for the screen's scale, in two layers: .cv over everything (drawVig), and .sky
+// under the world (skyDark), which darkens the sky and the far hills where the torch's mask is clearer than the round one, so the
+// two together leave the sky as dark as on a night without a torch, and only the ground near you, and what stands on it, is lit
+let DARKT = null, DARKTK = -1;
+function darkTorchMask() {
+  const R = VS.H * .17, key = round(T * VS.s / R * 64), TF = TORCH_FAR; if (key === DARKTK) return DARKT;
+  const uq = key / 64, ar = TF.A0 * uq, br = TF.B0 * uq, rr = TF.A1 / TF.A0 - 1, hw = max(2.5, TF.A1 * uq), PX = 40, w = ceil(hw * PX) * 2, h = 200;
+  const [cv, x] = mk(w, h), d = x.createImageData(w, h), [sc, sx] = mk(w, h), e = sx.createImageData(w, h);
+  for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
+    const xr = (X + .5 - w / 2) / PX, yr = (Y + .5 - h / 2) / PX, ac = clamp((hypot(xr, yr) - 1) / 1.5, 0, 1), ae = clamp((hypot(xr / ar, yr / br) - 1) / rr, 0, 1), m = min(ac, ae), i = (Y * w + X) * 4;
+    d.data[i] = e.data[i] = 6; d.data[i + 1] = e.data[i + 1] = 4; d.data[i + 2] = e.data[i + 2] = 14; d.data[i + 3] = 255 * m; e.data[i + 3] = m >= 1 ? 0 : 255 * clamp(1 - (1 - ac) / (1 - m), 0, 1);
+  }
+  x.putImageData(d, 0, 0); sx.putImageData(e, 0, 0); DARKTK = key; return DARKT = { cv, sky: sc, hw };
+}
+function darkTorch(c, W, H, nk) { const M = darkTorchMask(), R = H * .17; darkPut(c, W, H, M.cv, M.hw * R, 2.5 * R, nk); }
+// far out at night with a torch: the sky's own darkening, drawn under the world (renderView, just after the sky)
+function skyDark(c) {
+  const p = G.p; if (!p || G.state !== 'play' || V3OFF() || (G.fv || 0) < .02) return; const it = heldItem(); if (!it || it.id !== 'torch') return;
+  const nk = darkNK(); if (nk < .1) return; const M = darkTorchMask(), R = VS.H * .17, hw = M.hw * R, hh = 2.5 * R, [px, py] = darkAt();
+  c.imageSmoothingEnabled = true; c.globalAlpha = nk; c.drawImage(M.sky, round(px - hw), round(py - hh), round(hw * 2), round(hh * 2)); c.globalAlpha = 1; c.imageSmoothingEnabled = false;
+}
 function drawVig(c, W, H) {
   const p = G.p, k = G.state === 'play' && !V3OFF() && p ? G.fv || 0 : 0; if (k < .02) { c.drawImage(vigFull(W, H), 0, 0); return; }
   // (the dark mask: from the Edge on at home (dz 1, whole at 3.25); in another world from the rift on)
-  const nk = clamp(DIM ? ((G.dz || 0) - .5) / 3 : ((G.dz || 0) - 1) / 2.25, 0, 1) * (1 - G.dn), a = .55 * k * (.5 + .5 * (1 - G.dn)) * clamp(1 - nk * 2, 0, 1);
+  const nk = darkNK(), a = .55 * k * (.5 + .5 * (1 - G.dn)) * clamp(1 - nk * 2, 0, 1);
   // (each of these is a full-screen pass: one that would hardly show is not drawn, so at most two are, and far out at night the
   //  dark mask is the only one: it darkens the edges more than vig did)
   const va = nk < .1 ? 1 : clamp(1 - nk * 2, 0, 1); if (va >= .1 && !(a >= .1 && nk < .1)) { c.globalAlpha = va; c.drawImage(vigFull(W, H), 0, 0); c.globalAlpha = 1; }
   if (a >= .1 && nk < .1) { c.drawImage(vigNarrow(W, H, k, a), 0, 0); c.globalAlpha = 1; return; }   // the design's narrowing vignette (by day, and at dusk), with the vig under it: one blit
-  if (nk >= .1) { const it = heldItem(), R = H * (it && it.id === 'torch' ? .36 + TORCH_FAR.R * k : it && it.glow ? .36 : .17), S = VS.s, px = (p.x + 3 - G.rcx) * S, py = (p.y + 10 - G.rcy) * S, M = darkMask();
-    c.globalAlpha = nk; c.drawImage(M, round(px - R * 5), round(py - R * 5), round(R * 10), round(R * 10));
-    c.fillStyle = 'rgb(6,4,14)'; const x0 = px - R * 5, y0 = py - R * 5, x1 = px + R * 5, y1 = py + R * 5;   // (beyond the mask, all dark)
-    if (x0 > 0) c.fillRect(0, 0, ceil(x0), H); if (x1 < W) c.fillRect(floor(x1), 0, W - floor(x1), H); if (y0 > 0) c.fillRect(0, 0, W, ceil(y0)); if (y1 < H) c.fillRect(0, floor(y1), W, H - floor(y1));
+  if (nk >= .1) { const it = heldItem(), torch = it && it.id === 'torch', R = H * (torch || it && it.glow ? .36 : .17);
+    if (torch) darkTorch(c, W, H, nk); else darkRound(c, W, H, R, nk);
     darkGlints(c, nk); }
   c.globalAlpha = 1;
 }
