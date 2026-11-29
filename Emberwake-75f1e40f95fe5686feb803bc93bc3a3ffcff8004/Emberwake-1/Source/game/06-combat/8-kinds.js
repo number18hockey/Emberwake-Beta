@@ -185,18 +185,36 @@ function trailSty(a, sty) {
 }
 const trailCol = c => c === KPRISM ? KPRISM_C[(G.time >> 3) % 3] : c;
 // ---------------- motes: from cinder on, the player's swings shed one every 2 ticks at the tip ----------------
-const KMOTE = { cinder: 1, gloom: 2, prism: 3, rime: 4, hour: 5, storm: 6, dawn: 7 };
+// (their own particles: a ring of KMOTE_N made once, lent to G.parts and the glow pass draws them with the sparks, so a swing
+//  makes no garbage and no more than KMOTE_N are ever out; when all are out the oldest moves to the tip. None is made off screen.
+//  The storm's sparks are short beams, lent to G.trails the same way.)
+const KMOTE = { cinder: 1, gloom: 2, prism: 3, rime: 4, hour: 5, storm: 6, dawn: 7 }, KMOTE_N = 32, KMP = [], KMB = [];
+let kmI = 0, kmB = 0;
+function kMote(x, y, vx, vy, life, col, glow, g, fr) {
+  if (G.parts.length > 1400) return; const i = kmI; kmI = (i + 1) % KMOTE_N; let q = KMP[i], push = true;
+  if (!q) q = KMP[i] = { x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, col: '', sz: 1, g: 0, fr: 1, glow: 0, hit: 0 };
+  else if (q.life > 0) push = !G.parts.includes(q);   // (still out, unless the list was emptied)
+  q.x = x; q.y = y; q.vx = vx; q.vy = vy; q.life = q.max = life; q.col = col; q.glow = glow; q.g = g; q.fr = fr; if (push) G.parts.push(q);
+}
+function kBeam(x, y, x2, y2) {
+  const i = kmB; kmB = (i + 1) % 4; let t = KMB[i], push = true;
+  if (!t) t = KMB[i] = { kind: 'beam', x: 0, y: 0, x2: 0, y2: 0, w: 1, life: 0, max: 4, col: '#e8f0ff' };
+  else if (t.life > 0) push = !G.trails.includes(t);
+  t.x = x; t.y = y; t.x2 = x2; t.y2 = y2; t.life = 4; if (push) G.trails.push(t);
+}
 function kindMotes(fi, a, x, y) {
-  if (fi !== G.p || a.pt === a.kMoteT || (a.pt | 0) % 2) return; a.kMoteT = a.pt; const W = a.W, k = KMOTE[W.tier], j = ((G.time * 7919) % 97) / 97 - .5, life = 20 + ((G.time * 31) % 11);
-  if (k === 1) P(x, y, j * .6, .2, life, j > 0 ? '#ff9a5a' : '#ffd35a', { glow: 1, g: .05 });
-  else if (k === 2) P(x, y, j * .4, -.35, life, '#6ff0c0', { glow: 1, g: -.01, fr: .97 });
-  else if (k === 3) P(x, y, j * .3, j * .3, life >> 1, '#ffffff', { glow: 1, g: 0 });
-  else if (k === 4) P(x, y, j * .5, .15, life, '#ffffff', { g: .015, fr: .96 });
-  else if (k === 5) { P(x, y, 0, -.2, life, '#ffd35a', { glow: 1, g: 0 }); P(x + 1, y, 0, -.2, life, '#ffd35a', { glow: 1, g: 0 }); P(x, y + 1, 0, -.2, life, '#fff1a8', { glow: 1, g: 0 }); }
-  else if (k === 6) G.trails.push({ kind: 'beam', x, y, x2: x + j * 12, y2: y - 6 + j * 4, w: 1, life: 4, max: 4, col: '#e8f0ff' });
-  else if (k === 7) P(x, y, j * .5, -.3, life, j > 0 ? '#ff9a3d' : '#fff1a8', { glow: 1, g: -.01 });
-  if (W.bleed && (a.pt | 0) % 6 === 0) P(x, y, 0, .3, 24, '#c93a2a', { g: .12 });
-  else if (W.poison && (a.pt | 0) % 6 === 0) P(x, y, 0, .3, 24, '#7ddc6f', { g: .12 });
+  if (fi !== G.p || a.pt === a.kMoteT || (a.pt | 0) % 2) return; a.kMoteT = a.pt;
+  if (SETTINGS.fpsMode || (wildOn() ? wOffScreen(x, y) : x < G.cam.x - 8 || x > G.cam.x + VS.vw + 8 || y < G.cam.y - 8 || y > G.cam.y + VS.vh + 8)) return;
+  const W = a.W, k = KMOTE[W.tier], j = ((G.time * 7919) % 97) / 97 - .5, life = 20 + ((G.time * 31) % 11);
+  if (k === 1) kMote(x, y, j * .6, .2, life, j > 0 ? '#ff9a5a' : '#ffd35a', 1, .05, .985);
+  else if (k === 2) kMote(x, y, j * .4, -.35, life, '#6ff0c0', 1, -.01, .97);
+  else if (k === 3) kMote(x, y, j * .3, j * .3, life >> 1, '#ffffff', 1, 0, .985);
+  else if (k === 4) kMote(x, y, j * .5, .15, life, '#ffffff', 0, .015, .96);
+  else if (k === 5) { kMote(x, y, 0, -.2, life, '#ffd35a', 1, 0, .985); kMote(x + 1, y, 0, -.2, life, '#ffd35a', 1, 0, .985); kMote(x, y + 1, 0, -.2, life, '#fff1a8', 1, 0, .985); }
+  else if (k === 6) kBeam(x, y, x + j * 12, y - 6 + j * 4);
+  else if (k === 7) kMote(x, y, j * .5, -.3, life, j > 0 ? '#ff9a3d' : '#fff1a8', 1, -.01, .985);
+  if (W.bleed && (a.pt | 0) % 6 === 0) kMote(x, y, 0, .3, 24, '#c93a2a', 0, .12, .985);
+  else if (W.poison && (a.pt | 0) % 6 === 0) kMote(x, y, 0, .3, 24, '#7ddc6f', 0, .12, .985);
 }
 // ---------------- the held glint: a white pixel runs along the blade every 120 idle ticks ----------------
 const KGLINT_T = { ember: 1, cinder: 1, gloom: 1, prism: 1, rime: 1, hour: 1, storm: 1, dawn: 1 }, KGLINT = new Map();
