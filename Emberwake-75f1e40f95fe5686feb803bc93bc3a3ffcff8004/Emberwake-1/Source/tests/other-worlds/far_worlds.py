@@ -4,9 +4,9 @@
 #  2. land 7: over 3000 seeds every surface gate is 150 clear of the story's places and of the other gates, and the Furnace
 #     Gate stands (its GATE object exists) in the seeds that once lost it; land 6 keeps its gates exactly
 #  3. every world of version 1 forms 3000 columns either side of the rift with no page error: the guardian at its far
-#     distance, its far landmark, its two own places, and (Cinderdeep, the Rootdark) the door on; chunks finish within +15%
+#     distance, its far landmark (the Other Ring of ringstone, the Drinking Root's cradle), its two own places, and (Cinderdeep, the Rootdark) the door on; chunks finish within +15%
 #  4. the Root Door with a Rootward Key opens the Rootdark and steps through; without one nothing happens
-#  5. recipes 0-575 keep their out; the two new keys come last and are made at an Offering Altar
+#  5. recipes 0-575 keep their out; the two new keys are 578-579 and are made at an Offering Altar
 #  6. a hundred columns from the rift only the quietest kinds come, never more than two; two thousand out the heavy ones walk
 #  7. a fresh rift panel in Cinderdeep lists two worlds
 #  8. at dusk by the open Furnace Gate the Ember Moon rises, marked as the gate's
@@ -103,11 +103,16 @@ async def main():
           let a = 0, b = 0; for (let n = 0; n < 2; n++) { a += form('00000000'); b += form('01111111'); }
           const lm = LANDMARKS.map(l => l.name), own = LANDMARKS.filter(l => abs(l.x / T - DANCH.a) < 20 || abs(l.x / T - DANCH.b) < 20).length;
           let door = 0; for (const o of tileObjs.values()) if (o.id === ROOTDOOR || o.id === PRISMDOOR) door++;
-          return { d, v1: DV1(), arena: abs(DARENA_X - SPAWN_X), far: DIMP[d].arenaFar, landmark: lm.some(n => /^THE (BELLOWS|DRINKING ROOT|LENS|FROZEN MORNING|UNWOUND SPRING|ANVIL CLOUD|OTHER RING)$/.test(n)), own, door, v0: round(a), v1ms: round(b) }; })(%d)""" % d)
+          // the far landmarks built on the old places' things: the Other Ring's ringstone and relic, the Drinking Root's cradle
+          let ring = 0, cradle = 0; const fx = DANCH.far;
+          if (d === 7) { for (let x = fx - 22; x <= fx + 22; x++) for (let y = 0; y < WH; y++) if (tiles[y * WW + x] === RINGSTONE) ring++; for (const [i, k] of LOOT) if (abs(i %% WW - fx) < 20 && k === 'relic_ringbreaker') ring += 1000; }
+          if (d === 2) for (const [i, q] of CURIO_AT) if (q.k === 'cradle' && q.st === 'below' && abs(i %% WW - fx) < 20 && tileObjs.has(i)) { cradle++; const L = []; curioInteract(L); const c = document.createElement('canvas').getContext('2d'); drawCurio(c, tileObjs.get(i)); }
+          return { d, v1: DV1(), arena: abs(DARENA_X - SPAWN_X), far: DIMP[d].arenaFar, landmark: lm.some(n => /^THE (BELLOWS|DRINKING ROOT|LENS|FROZEN MORNING|UNWOUND SPRING|ANVIL CLOUD|OTHER RING)$/.test(n)), own, door, ring, cradle, v0: round(a), v1ms: round(b) }; })(%d)""" % d)
         rows.append(r); ms0 += r['v0']; ms1 += r['v1ms']
         print('     ', r)
     check('each version-1 world puts its guardian at its far distance', all(r['arena'] == r['far'] for r in rows), [r['arena'] for r in rows])
-    check('each has its far landmark (the Outside\'s Other Ring waits for the ringstone, after the merge)', all(r['landmark'] for r in rows if r['d'] != 7), [r['landmark'] for r in rows])
+    check('each has its far landmark', all(r['landmark'] for r in rows), [r['landmark'] for r in rows])
+    check('the Other Ring is a bowl of ringstone with the ringbreaker\'s chest; the Drinking Root has a cradle of the old places, below', rows[6]['ring'] > 1050 and rows[1]['cradle'] == 1, (rows[6]['ring'], rows[1]['cradle']))
     check('each has its two own places by the anchors', all(r['own'] >= 2 for r in rows), [r['own'] for r in rows])
     check('Cinderdeep and the Rootdark have their door on', [r['door'] for r in rows][:2] == [1, 1], [r['door'] for r in rows])
     check('chunks finish within +15%% of version 0 (%d ms vs %d ms)' % (ms1, ms0), ms1 <= ms0 * 1.15 + 60, round(ms1 / max(1, ms0), 3))
@@ -125,15 +130,15 @@ async def main():
     check('with the Rootward Key it opens the Rootdark and you step through', r and r[1] is True and r[2] is False and dnow == 2, (r, dnow))
 
     # ---------- 5. recipes ----------
-    r = await h.ev("""(() => { const n = RECIPES.length, tail = RECIPES.slice(576).map(q => q.out), a = RECIPES[n - 2], b = RECIPES[n - 1];
+    r = await h.ev("""(() => { const n = RECIPES.length, tail = RECIPES.slice(576).map(q => q.out), a = RECIPES[578], b = RECIPES[579];
       const old = RECIPES.filter(q => (q.out === 'rootkey' && q.need.moon_wax) || (q.out === 'prismkey' && q.need.starshard)).map(q => !!q.hide);
       DIM && enterDim(0, true); G.cine = null; const p = G.p, tx = floor((p.x + 3) / T), ty = floor((p.y + p.h - 1) / T); setTile(tx + 2, ty, OFFERING);
       const list = stnList('altar', OFFERING).map(e => e.r); inv.fill(null);
       for (const [k, q] of Object.entries(a.need)) addItem(k, q); const ca = canCraft(a); craft(a); const ka = hasItem('rootkey');
       for (const [k, q] of Object.entries(b.need)) addItem(k, q); const cb = canCraft(b); craft(b); const kb = hasItem('prismkey'); setTile(tx + 2, ty, AIR);
       return { n, tail, outs: [a.out, b.out], st: [a.st, b.st], old, listed: [list.includes(a), list.includes(b)], made: [ca, ka, cb, kb], needA: a.need, needB: b.need }; })()""")
-    tail_ok = r['tail'][-2:] == ['rootkey', 'prismkey'] and (len(r['tail']) != 4 or r['tail'] == ['torch', 'arc_compass', 'rootkey', 'prismkey'])
-    check('the two new keys are the last recipes (576-579 torch, arc_compass, rootkey, prismkey once merged)', tail_ok, r['tail'])
+    tail_ok = r['tail'][:4] == ['torch', 'arc_compass', 'rootkey', 'prismkey'] and r['outs'] == ['rootkey', 'prismkey']
+    check('the two new keys are recipes 578-579 (576-579 torch, arc_compass, rootkey, prismkey; anything later comes after)', tail_ok, r['tail'])
     check('they are made at the Offering Altar, of pale roots and fallen glass', r['st'] == ['altar', 'altar'] and r['needA'].get('pale_root') == 3 and r['needB'].get('fallen_glass') == 4 and all(r['listed']), (r['st'], r['listed']))
     check('both craft', r['made'] == [True, True, True, True], r['made'])
     check('the old key recipes are hidden where they stand', r['old'] == [True, True], r['old'])

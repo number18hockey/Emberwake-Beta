@@ -173,14 +173,40 @@ const FAR_B = {
     dyn(x - 6, y0 - 1, LROD); chestAt(x + 4, y0 - 1, 'stormruin_far');
     reserve(x - 16, x + 30, 1); mark('far6', 'THE ANVIL CLOUD', 'struck forever', x, y0 - 3, 20);
   },
-  // THE OTHER RING (the Outside) waits for the ringstone of the old places (part B): see otherRingAt
+  // THE OTHER RING (the Outside): the ring of the old places' ringstone, upside down and sunk
   7(x) { otherRingAt(x, heights[x]); }
 };
-// (after the merge with the old places: an upside-down half ring of RINGSTONE, radius 18, sunk as an open bowl, with
-//  the ringbreaker and an outsideruin_far chest at its bottom, an ash colossus and two shades. Until then: nothing.)
-function otherRingAt(x, gy) { void x; void gy; }
-// (after the merge with the old places: a Waker's Cradle in state 'below' at the Drinking Root's foot. Until then: nothing.)
-function drinkingCradle(x, gy) { void x; void gy; }
+// THE OTHER RING: an upside-down half ring of RINGSTONE (the old places' tile), radius 18, sunk as an open bowl; its horns
+// stand two rows over the land. At its bottom the ringbreaker and a far chest; an ash colossus and two shades keep it; one
+// climbers' chain (the Outside's own aid) hangs down its west wall, the way out.
+function otherRingAt(x, gy) {
+  const cy = gy - 2, R = 18;
+  for (let dx = -R - 2; dx <= R + 2; dx++) for (let y = cy; y <= cy + R + 2; y++) {
+    const r = hypot(dx, y - cy);
+    if (r < R - .5) { if (y >= gy - 6) setT(x + dx, y, AIR, y > gy ? W_VOID : 0); }
+    else if (r <= R + 1.5) setT(x + dx, y, RINGSTONE, y > gy ? W_VOID : 0);
+  }
+  for (let dx = -R; dx <= R; dx++) for (let y = gy - 8; y < cy; y++) if (tileAt(x + dx, y) !== AIR) setT(x + dx, y, AIR, 0);
+  // rivets along the inside of the bowl, as on the fallen arc at home
+  for (const a of [20, 45, 70, 110, 135, 160]) { const an = a * PI / 180, tx = x + round((R - .2) * cos(an)), ty = cy + round((R - .2) * sin(an)); if (tileAt(tx, ty) === RINGSTONE) setT(tx, ty, RIVETSTONE); }
+  // the east horn broke away: its top is gone, two pieces lie beside it
+  for (let y = cy - 2; y <= cy + 2; y++) for (let dx = R - 1; dx <= R + 2; dx++) if (tileAt(x + dx, y) === RINGSTONE) setT(x + dx, y, AIR, 0);
+  for (const dx of [R + 4, R + 6]) { const g = groundAt(x + dx); if (tileAt(x + dx, g - 1) === AIR) setT(x + dx, g - 1, RINGSTONE); }
+  const fy = floorAt(x, cy + R - 4, cy + R + 3), by = fy > 0 ? fy - 1 : cy + R - 1;
+  // the way out: a chain down the west wall from the lip to where the bowl flattens
+  { const cx = x - 13; for (let y = gy - 2; y < cy + R; y++) { if (solidAt(cx, y + 1) && y > cy + 4) { if (tileAt(cx, y) === AIR) setT(cx, y, RUSTCHAIN, W_VOID); break; } if (tileAt(cx, y) === AIR) setT(cx, y, RUSTCHAIN, y > gy ? W_VOID : 0); } }
+  chestAt(x + 2, floorAt(x + 2, cy + R - 4, cy + R + 3) - 1, LOOT_T.relic_ringbreaker ? 'relic_ringbreaker' : 'outsideruin_far');
+  chestAt(x - 3, floorAt(x - 3, cy + R - 4, cy + R + 3) - 1, 'outsideruin_far');
+  lair('otherring', x, by, [['ashcolossus', x + 7, floorAt(x + 7, cy + 8, cy + R + 3) - 1], ['shade', x - 8, by - 6], ['shade', x + 9, by - 8]], { done: 'THE OTHER RING', sub: 'under everything' });
+  reserve(x - R - 3, x + R + 7, 2); mark('far7', 'THE OTHER RING', 'under everything', x, gy - 6, 22);
+}
+// THE DRINKING ROOT's cradle: a Waker's Cradle of the old places (part B's curio) in state 'below', on a cut-stone shelf in
+// the black water at the root's foot, split, with the water showing through: something rose here, and went down.
+function drinkingCradle(x, gy) {
+  for (let dx = -4; dx <= 4; dx++) setT(x + dx, gy, CUTSTONE);
+  setT(x, gy, WATER); curioPut(x, gy - 1, 'cradle', { st: 'below' });
+  for (const dx of [-3, 3]) if (tileAt(x + dx, gy - 1) === AIR) setT(x + dx, gy - 1, BONES);
+}
 
 // ---------------- ruins of three shapes (version 1) ----------------
 function ruinV1(k, x, gy, mat, wall, key) {
