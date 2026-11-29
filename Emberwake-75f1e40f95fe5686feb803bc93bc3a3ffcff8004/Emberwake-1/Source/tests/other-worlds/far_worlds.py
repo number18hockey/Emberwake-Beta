@@ -168,6 +168,17 @@ async def main():
       const R = Math.random; Math.random = () => .1; try { G.evClock = .57; G.clock = .585; G.time = max(G.time, 5000); tickEvents(); } finally { Math.random = R; }
       return G.ev ? [G.ev.id, G.ev.gate, G.ev.called] : null; })()""")
     check('dusk by the open Furnace Gate raises the Ember Moon, the gate\'s', r == ['emoon', 1, True], r)
+
+    # ---------- 9. what the v3 review found ----------
+    # a ruin of each of the three shapes (version 1) is one ruin with one chest; the fallen tower has its own torch near the rift
+    r = await h.ev("""(() => { for (let k = 1; k <= 7; k++) G.flags['dim' + k] = true; G.flags.gateOpen = true; WORLD.dimv = '01111111'; if (DIM) enterDim(0, true); delete DSTASH[1]; enterDim(1, true); G.cine = null;
+      const pick = (a, b) => { let k = 0; while (true) { const s = hh(k, 8310, SEED); if (s >= a && s < b) return k; k++; } };
+      return [[0, .4], [.4, .7], [.7, 1]].map(([a, b], j) => { const k = pick(a, b), x = SPAWN_X + 300 + j * 40; streamTo(x * T, true); const gy = heights[x], L0 = new Set(LOOT.keys());
+        ruinV1(k, x, gy, CINDERBRICK, W_DBRICK, 'kilnruin'); let chests = 0; for (const i of LOOT.keys()) if (!L0.has(i)) chests++;
+        let boards = 0; for (let dx = -6; dx <= 6; dx++) if (tileAt(x + dx, gy) === PLATFORM) boards++;
+        return { chests, boards, towerTorch: tileAt(x - 1, gy - 7) === TORCH }; }); })()""")
+    check('a box, a fallen tower and a sunk hall are one ruin each, one chest each', [q['chests'] for q in r] == [1, 1, 1] and r[1]['boards'] == 0 and r[2]['boards'] > 0, r)
+    check('the fallen tower near the rift has its own torch', r[1]['towerTorch'], r[1])
     errs = [e for e in h.errs if 'PAGEERROR' in e]; check('no page errors', not errs, errs[:3]); await h.stop()
     print('  (%.0f s)' % (time.time() - t0))
     print('ALL PASS' if all(res) else 'FAILED: %d' % res.count(False))

@@ -215,7 +215,8 @@ function ruinV1(k, x, gy, mat, wall, key) {
   if (s < .7) {
     // a fallen tower: 5 wide, 13 tall, its top broken
     for (let dx = -2; dx <= 2; dx++) { for (let y = gy - 13; y < gy; y++) { const top = y < gy - 9, edge = abs(dx) === 2 || y === gy - 13; setT(x + dx, y, edge && !(top && rand() < .5) && !(abs(dx) === 2 && y >= gy - 3) ? mat : AIR, wall); } setT(x + dx, gy, mat); }
-    for (let y = gy - 12; y < gy - 4; y++) setT(x, y, LADDER, wall); chestAt(x + 1, gy - 1, chest);   // (the ladder starts overhead: walking through, you pass under it) if (lit) dyn(x - 1, gy - 7, TORCH); reserve(x - 3, x + 3, 1); return;
+    // (the ladder starts overhead: walking through, you pass under it)
+    for (let y = gy - 12; y < gy - 4; y++) setT(x, y, LADDER, wall); chestAt(x + 1, gy - 1, chest); if (lit) dyn(x - 1, gy - 7, TORCH); reserve(x - 3, x + 3, 1); return;
   }
   // a sunk hall: 13 wide, 6 tall, all of it in the ground, its roof flush with the land, a trapdoor of boards in it
   const fl = gy + 6;
