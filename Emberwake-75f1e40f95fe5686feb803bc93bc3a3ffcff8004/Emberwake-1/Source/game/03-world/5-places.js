@@ -380,9 +380,10 @@ function lair(kind, x, y, guards, o) { const id = DIM + ':' + kind + ':' + x + '
 function lairHollow(kind, tx, ty) {
   const h = spawnHollow(tx * T + 1, ty * T - 21); if (!h) return null; h.lair = 1;
   if (kind !== 'hollow') {
-    // (their health is set against a plain hollowborn's 70, so whatever made this one stronger, distance or the dark, carries over)
+    // (their health is set against a plain hollowborn's 70, so whatever made this one stronger, distance or the dark, carries over;
+    //  the Buried Warden's maul is held to .36: its heaviest blow, landed on a geared player out past 6000, takes about a third of them)
     const C = kind === 'castellan', W = kind === 'barrowlord', k = h.maxhp / 70, hp = round((W ? 420 : C ? 260 : 150) * k);
-    Object.assign(h, { name: W ? 'THE BURIED WARDEN' : C ? 'THE CASTELLAN' : 'HOLLOW CAPTAIN', maxhp: hp, hp, dmgMul: (W ? .9 : C ? .8 : .65) * (h.dmgMul / .5), wid: W || C ? 'maul' : 'sword', elite: kind });
+    Object.assign(h, { name: W ? 'THE BURIED WARDEN' : C ? 'THE CASTELLAN' : 'HOLLOW CAPTAIN', maxhp: hp, hp, dmgMul: (W ? .36 : C ? .8 : .65) * (h.dmgMul / .5), wid: W || C ? 'maul' : 'sword', elite: kind });
     if (h.ai) h.ai.atkCd = W ? 26 : 30;
   }
   return h;
