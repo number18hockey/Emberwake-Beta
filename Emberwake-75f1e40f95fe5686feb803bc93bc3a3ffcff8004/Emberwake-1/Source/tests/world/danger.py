@@ -15,13 +15,15 @@
 #   9. the fixes of the v3 review: the cairn stays in its own world and keeps the pieces of a way on; a captain is scaled once;
 #      dying to an other world's guardian leaves its altar ready again; nobody outside the ground is sealed in, nor any guest;
 #      the weather hunts nobody at the hearth; stone stops the Furnace Breath; the dark starts at the Edge (the Near looks
-#      like home); far out what stands in the dark shows no name and no bar; THE DARK never lowers a HARD player
+#      like home); far out what stands in the dark shows no name and no bar (a torch shows it 11 tiles each way, not 22); THE DARK never lowers a HARD player
 #  10. the guardians reward reading their tells: the Warden's body does not hurt while it lies open (tired) or is down low,
 #      only where you jump into it; each of its blows (a fist's slam, the slam's waves, a sweep, the stamp's waves, a rock, a
 #      bolt) does nothing to a player in a dodge's window; one blow of Vesper's takes at most 30% of your health, none lands
 #      again until you have had 12 frames on your feet, and one you dodge breaks her chain; the Furnace Breath's flames stop at
 #      stone too; every blow of hers and her echoes' winds up for at least the tell floor + BT.vesper.tellX frames and is lit
-#      pale while it does (Free Forge's Vesper is untouched); Free Forge's Warden still hurts with its body as before
+#      pale while it does (Free Forge's Vesper is untouched); Free Forge's Warden still hurts with its body as before; her poise (a
+#      light blow in her tell or while she stands ready neither stops nor moves her, a heavy on the bright glint does, and any
+#      blow after a read), and a clash with her is a read (only a blow begun late in her tell, by a hand that had stopped)
 #  11. what the dark costs a frame: far out by day the vignette and its narrowing are one full-screen pass; on the Lamp Road
 #      at night (+1500) at most two (the vignette and the dark mask) and the mist no bands; far out at night one; walking out
 #      from +1300 to +2700 at night the sky's colours (the keys of the backdrop's tinted layers) move only in sixteenths; at dawn
@@ -224,6 +226,11 @@ async def main():
           const out = [hidByDark(a.x + 3, a.y + 10), hidByDark(e.x + e.w / 2, e.y + e.h / 2)]; a.dead = true; G.fighters = G.fighters.filter(f => f === G.p); G.enemies.length = 0; return out; };
         const dark = see(0), torch = see(1); goto0(SPAWN_X + 600); G.clock = .8; tickDanger(); render(1); const near = hidByDark(G.p.x + 60, G.p.y + 10); G.clock = .3; return { dark, torch, near }; })()""")
     check('9 far out at night: in your light it shows its name, in the dark nothing; a torch reaches it; by home all shows', r['dark'] == [False, True] and r['torch'] == [False, False] and r['near'] is False, r)
+    r = await h.ev("""(() => { goto0(SPAWN_X + 6000); inv.fill(null); inv[0] = { id: 'torch', n: 1 }; G.sel = 0; G.clock = .8; G.wx = null; G.ev = null; G.enemies.length = 0;
+          for (let i = 0; i < 20; i++) { G.p.inv = 999; G.p.hp = G.p.maxhp; G.clock = .8; G.spawnT = 1e9; G.enemies.length = 0; tick(); } render(1);
+          const at = d => { const x = G.p.x + 3 + d * T, tx = floor(x / T); return hidByDark(x, (heights[tx] - 1) * T); };
+          const out = { in11: [at(-11), at(11)], out22: [at(-22), at(22)] }; inv.fill(null); G.clock = .3; return out; })()""")
+    check('9 a torch far out shows what stands on the ground 11 tiles each way, and not 22', r == {'in11': [False, False], 'out22': [True, True]}, r)
     r = await h.ev("(() => { const out = {}; const keep = SETTINGS.diff; for (const d of ['easy', 'normal', 'hard']) { SETTINGS.diff = d; worldsNew(); out[d] = DARK_N[FORM.dark]; } SETTINGS.diff = keep; G.state = 'play'; return out; })()")
     check('9 THE DARK starts at TRUE, or at CRUEL for a HARD player', r == {'easy': 'TRUE', 'normal': 'TRUE', 'hard': 'CRUEL'}, r)
     # 10. reading pays
@@ -269,6 +276,24 @@ async def main():
         WORLD.mode = 1; let ff; try { startDuel(); ff = [G.duel.tellW, G.duel.dmgMul]; endDuel(false); } finally { WORLD.mode = 0; } G.says.length = 0;
         return { n: ws.length, min: ws.length ? Math.min(...ws) : 0, want, tint, ff }; })()""")
     check('10 every blow of Vesper\'s and her echoes\' winds up at least the tell floor and more (and shows it pale); Free Forge\'s Vesper is as she was', r['n'] >= 8 and r['min'] >= r['want'] - 1 and r['tint'] > 0 and r['ff'][0] is None and r['ff'][1] == .62, r)
+    # her poise: a light blow in her wind-up or while she stands ready neither stops nor moves her; a heavy on the bright glint
+    # does, and so does any blow while she reels or just after you dodged one of hers; Free Forge's Vesper flinches as before.
+    # A clash is a read: only a blow begun in the second half of her tell, by a hand that had stopped, turns hers aside
+    r = await h.ev("""(() => { goto0(SHRINE2_X - 6); startDuel(); const v = G.duel, p = G.p; let n = 0; G.p.x = v.x - 14;
+        while (!(v.atk && v.atk.phase === 0 && v.atk.pt >= 3) && n++ < 600) { p.hp = p.maxhp; p.inv = 99; p.dead = false; G.cine = null; G.dialog = null; tick(); }
+        const hit = (atk) => { const h0 = v.hp; p.atk = atk; v.inv = 0; v.iDodge = 0; hurtFighter(v, 10, p.x + 3, { by: p, pvp: true }); p.atk = null; return h0 - v.hp; };
+        const a0 = v.atk, out = { found: !!a0 }; out.light = [hit(null), v.atk === a0 && !!a0, v.hurtT | 0];
+        out.heavy = [hit({ btn: 'H', beat: 2, phase: 1, pt: 1, m: {}, hits: new Map() }), v.atk === null, v.hurtT > 0];
+        v.hurtT = 0; v.state = 'normal'; v.atk = null; v.openT = 0; out.ready = [hit(null), v.hurtT | 0];
+        v.hurtT = 0; blowRead(v); out.afterRead = [hit(null), v.hurtT > 0];
+        const T0 = 1000, g = { tellW: 20, atk: { phase: 0, t0: T0 } };
+        out.read = [rigRead(g, { t0: T0 + 5, free: T0 + 4 }), rigRead(g, { t0: T0 + 12, free: T0 + 6 }), rigRead(g, { t0: T0 + 12, free: T0 - 3 })];
+        endDuel(false); G.says.length = 0; p.hp = p.maxhp; p.inv = 0;
+        WORLD.mode = 1; try { startDuel(); const w = G.duel; w.atk = { phase: 0, pt: 3, m: {}, hits: new Map(), W: {} }; w.state = 'attack'; const h0 = w.hp; hurtFighter(w, 10, p.x + 3, { by: p, pvp: true }); out.ff = [h0 - w.hp, w.atk === null]; endDuel(false); } finally { WORLD.mode = 0; } G.says.length = 0;
+        return out; })()""")
+    check('10 Vesper\'s poise: a light blow in her tell hurts but does not stop her; a heavy on the bright glint does; standing ready she does not flinch, after a read she does; Free Forge\'s Vesper flinches as before',
+          r['found'] and r['light'][0] > 0 and r['light'][1] and r['light'][2] == 0 and r['heavy'][0] > 0 and r['heavy'][1] and r['heavy'][2] and r['ready'][0] > 0 and r['ready'][1] == 0 and r['afterRead'][0] > 0 and r['afterRead'][1] and r['ff'][0] > 0 and r['ff'][1], r)
+    check('10 a clash with Vesper is a read: not a blow begun early in her tell, nor one swung on from before it; one begun late by a hand that had stopped', r['read'] == [False, True, False], r['read'])
     # 11. the cost of the dark
     r = await h.ev("""(() => { const rec = () => { const q = { n: 0, big: 0, img: 0, globalAlpha: 1, fillStyle: '', globalCompositeOperation: 'source-over', imageSmoothingEnabled: true,
           drawImage(im, x, y, w, hh) { q.n++; q.img++; if ((w === undefined ? im.width : w) * (hh === undefined ? im.height : hh) >= VS.W * VS.H * .5) q.big++; }, fillRect(x, y, w, hh) { q.n++; if (w * hh >= VS.W * VS.H * .5) q.big++; } }; return q; };
@@ -297,4 +322,5 @@ async def main():
     check('the page threw nothing', not errs, errs[:5])
     await h.stop()
     print('ALL PASS' if not FAILS else 'FAILED: ' + ', '.join(FAILS))
+    if FAILS: sys.exit(1)
 asyncio.run(main())

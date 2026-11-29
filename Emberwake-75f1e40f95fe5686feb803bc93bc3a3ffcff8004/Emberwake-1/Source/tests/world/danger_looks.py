@@ -5,17 +5,29 @@
 # Night luminance is the mean of the whole 1280x720 view (0-255) after the night has settled, no creatures about. SPEC 7.3's table
 #   (village 35 +-3, Near 30-40, Far 14-22, Old 8-14, Old with a torch >= 22) was measured with MAP_danger's probe, whose scale
 #   reads this village at 35; this view reads it at about 23.6 (the same on the trunk), so the values are printed both raw and
-#   x 35 / village. Checked: far out at night is darker than the village (Far and Old at most .7 of it), and a held torch out
-#   there gives back light (+15% or more). The dark starts at the Edge (farV), so on the MAP scale: the Near (+600) reads 30-40
-#   like home; the Far (+4000, +6000) 14-22; the Old (+9000) at most 20 (SPEC's 8-14 is not reached on this seed: a glowing
-#   forest stands there; the integrated build read 20.5) and, with a torch, at least 22. The trunk itself reads about 37-42 at
-#   +4000..+11000 on this seed (bright biomes), so the dark takes about two thirds of it away there. A torch far out is checked
-#   at four spots in three worlds (4242 +9000 and +10500, 2024 +9000, 777 -9000): at least 22 at each, on this village's scale.
+#   x 35 / village. Checked: far out at night is darker than the village (Far and Old at most .7 of it). The dark starts at the
+#   Edge (farV), so on the MAP scale: the Near (+600) reads 30-40 like home; the Far (+4000, +6000) 14-22; the Old (+9000) at most
+#   20 (SPEC's 8-14 is not reached on this seed: a glowing forest stands there). The trunk itself reads about 37-42 at
+#   +4000..+11000 on this seed (bright biomes), so the dark takes about two thirds of it away there.
+# A torch far out (the owner's call after round two, over SPEC 7.3's whole-view ">= 22"): it lights the ground and what stands on
+#   it about a dozen tiles each way and leaves the sky and the far hills dark. So at +6000 and +9000 here, and at +6000 in two more
+#   worlds (2024, 777), each with and without a torch, in the same dry night: the ground near you (+-180 px round the feet, from
+#   10 px over them to 90 under) reads at least 1.6x and 6 more than without one; the sky band (rows 40-260) at most 3 more; and
+#   the ground past 300 px each side at most 3 more (the dark closes in beyond the torch).
+# The weather is pinned dry for every night here (rain brightens the far night and makes it flaky); the test exits 1 if any
+#   check fails.
 import asyncio, os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from harness import H, sheet
 from where import shot
 from PIL import ImageStat
+
+def mean(im, box): return ImageStat.Stat(im.convert('L').crop(tuple(int(v) for v in box))).mean[0]
+# a night's three readings: the ground near the player, the sky band, the ground past 300 px each side
+async def bands(h, im):
+    x, y = await h.ev("[(G.p.x + 3 - G.rcx) * VS.s, (G.p.y + 20 - G.rcy) * VS.s]")
+    return {'near': round(mean(im, (x - 180, y - 10, x + 180, y + 90)), 1), 'sky': round(mean(im, (0, 40, 1280, 260)), 1),
+            'far': round((mean(im, (0, y - 10, max(1, x - 300), y + 90)) + mean(im, (min(1279, x + 300), y - 10, 1280, y + 90))) / 2, 1)}
 
 FAILS = []
 def check(name, ok, got):
@@ -23,43 +35,48 @@ def check(name, ok, got):
     if not ok: FAILS.append(name)
 
 GOTO = """window.goto0 = (tx, ty) => { const p = G.p; streamTo(tx * T, true); if (ty === undefined) ty = heights[tx] - 3; p.x = p.px = tx * T + 1; p.y = p.py = ty * T; let n = 0; while (boxHits(p.x, p.y, p.w, p.h) && n++ < 80) { p.y -= T; p.py = p.y; } p.vx = p.vy = 0; snapCam(); G.cam.px = G.cam.x; G.cam.py = G.cam.y; };
-window.clear0 = () => { G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === G.p); G.projs.length = 0; G.ev = null; G.amb = null; }; 1"""
-HOLD = "G.p.inv = 99999; G.p.hp = G.p.maxhp; G.cine = null; G.banner = null; G.says.length = 0; G.sayCur = null; G.spawnT = 1e9;"
+window.clear0 = () => { G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === G.p); G.projs.length = 0; G.ev = null; G.amb = null; G.wx = null; G.wxT = 1e9; }; 1"""
+HOLD = "G.p.inv = 99999; G.p.hp = G.p.maxhp; G.cine = null; G.banner = null; G.says.length = 0; G.sayCur = null; G.spawnT = 1e9; G.wx = null; G.wxT = 1e9;"
 
 async def main():
     h = await H().start(seed=4242, size=1)
     await h.ev("SETTINGS.diff = 'normal'; if (typeof tickWeatherWays === 'function') tickWeatherWays = () => { }; G.devT = 1e9; 1")
     await h.ev(GOTO)
     # ---------- the nights ----------
-    ims, labels, lum = [], [], {}
-    for name, d, torch in [('village', 0, 0), ('Near +600', 600, 0), ('+900', 900, 0), ('+2500', 2500, 0), ('Far +4000', 4000, 0), ('+6000', 6000, 0), ('Old +9000', 9000, 0), ('Old +9000, a torch', 9000, 1)]:
+    ims, labels, lum, bd = [], [], {}, {}
+    for name, d, torch in [('village', 0, 0), ('Near +600', 600, 0), ('+900', 900, 0), ('+2500', 2500, 0), ('Far +4000', 4000, 0), ('+6000', 6000, 0), ('+6000, a torch', 6000, 1), ('Old +9000', 9000, 0), ('Old +9000, a torch', 9000, 1)]:
         await h.ev("(() => { clear0(); goto0(SPAWN_X + %d); inv.fill(null); %s G.clock = .8; updateSun(); })()" % (d, "inv[0] = { id: 'torch', n: 1 }; G.sel = 0;" if torch else ""))
         await h.step(600, HOLD + " G.clock = .8; G.p.vx = 0; clear0();")
-        im = await h.shot(); v = ImageStat.Stat(im.convert('L')).mean[0]; lum[name] = round(v, 1)
-        if name in ('village', '+900', '+2500', '+6000', 'Old +9000, a torch'): ims.append(im.resize((640, 360))); labels.append('night: %s  (luminance %.0f)' % (name, v))
+        im = await h.shot(); v = ImageStat.Stat(im.convert('L')).mean[0]; lum[name] = round(v, 1); bd[name] = await bands(h, im)
+        if name in ('village', '+900', '+2500', '+6000', '+6000, a torch', 'Old +9000, a torch'): ims.append(im.resize((640, 360))); labels.append('night: %s  (luminance %.0f)' % (name, v))
     print('night luminance', lum)
     k = 35 / max(1, lum['village']); print('night luminance x %.2f (MAP scale):' % k, {n: round(v * k, 1) for n, v in lum.items()})
     check('far out at night is darker than the village', lum['Far +4000'] <= .7 * lum['village'] and lum['Old +9000'] <= .7 * lum['village'], lum)
     M = {n: v * k for n, v in lum.items()}
     check('the Near at night reads like home (30-40 on the MAP scale)', 30 <= M['Near +600'] <= 40, round(M['Near +600'], 1))
     check('the Far at night reads 14-22', all(14 <= M[n] <= 22 for n in ('Far +4000', '+6000')), [round(M['Far +4000'], 1), round(M['+6000'], 1)])
-    check('the Old at night at most 20, and at least 22 with a torch', M['Old +9000'] <= 20 and M['Old +9000, a torch'] >= 22, [round(M['Old +9000'], 1), round(M['Old +9000, a torch'], 1)])
-    check('a torch held far out gives back light', lum['Old +9000, a torch'] >= 1.15 * lum['Old +9000'], [lum['Old +9000'], lum['Old +9000, a torch']])
+    check('the Old at night at most 20', M['Old +9000'] <= 20, round(M['Old +9000'], 1))
     sheet(ims, 2, shot('danger_nights.png'), labels)
-    # a torch far out, at more spots than one: this world's +10500, and the Old of two more worlds (2024 at +9000, 777 at -9000)
-    tl = {'4242 +9000': round(M['Old +9000, a torch'], 1)}
-    for seed, d in [(4242, 10500), (2024, 9000), (777, -9000)]:
-        if seed != 4242:
-            await h.ev("Object.assign(WORLD, { id: 'dl%d', name: 'Dark %d', seed: %d, size: 1, shape: 0, mode: 0, arena: false }); startWorld(null); 1" % (seed, seed, seed))
-            for i in range(100):
-                if await h.ev("G.state") in ('intro', 'play'): break
-                await h.pg.wait_for_timeout(100)
-            await h.ev("G.manual = true; if (G.state === 'intro') beginPlay(true); G.says.length = 0; G.sayCur = null; G.time = 700; G.spawnT = 1e9; G.cine = null; G.devT = 1e9; SETTINGS.diff = 'normal'; 1")
-            await h.ev(GOTO)
-        await h.ev("(() => { clear0(); goto0(SPAWN_X + %d); inv.fill(null); inv[0] = { id: 'torch', n: 1 }; G.sel = 0; G.clock = .8; updateSun(); })()" % d)
-        await h.step(600, HOLD + " G.clock = .8; G.p.vx = 0; clear0();")
-        im = await h.shot(); tl['%d %+d' % (seed, d)] = round(ImageStat.Stat(im.convert('L')).mean[0] * k, 1)
-    check('a torch held in the Old reads at least 22 at every spot (MAP scale): 4242 +9000 and +10500, 2024 +9000, 777 -9000', all(v >= 22 for v in tl.values()), tl)
+    # a torch far out lights the ground near you, not the sky, and the dark closes in beyond it: here at +6000 and +9000, and at
+    # +6000 in two more worlds
+    tp = {'4242 +6000': (bd['+6000'], bd['+6000, a torch']), '4242 +9000': (bd['Old +9000'], bd['Old +9000, a torch'])}
+    for seed, d in [(2024, 6000), (777, -6000)]:
+        await h.ev("Object.assign(WORLD, { id: 'dl%d', name: 'Dark %d', seed: %d, size: 1, shape: 0, mode: 0, arena: false }); startWorld(null); 1" % (seed, seed, seed))
+        for i in range(100):
+            if await h.ev("G.state") in ('intro', 'play'): break
+            await h.pg.wait_for_timeout(100)
+        await h.ev("G.manual = true; if (G.state === 'intro') beginPlay(true); G.says.length = 0; G.sayCur = null; G.time = 700; G.spawnT = 1e9; G.cine = null; G.devT = 1e9; SETTINGS.diff = 'normal'; 1")
+        await h.ev(GOTO)
+        pair = []
+        for torch in (0, 1):
+            await h.ev("(() => { clear0(); goto0(SPAWN_X + %d); inv.fill(null); %s G.clock = .8; updateSun(); })()" % (d, "inv[0] = { id: 'torch', n: 1 }; G.sel = 0;" if torch else ""))
+            await h.step(600, HOLD + " G.clock = .8; G.p.vx = 0; clear0();")
+            pair.append(await bands(h, await h.shot()))
+        tp['%d %+d' % (seed, d)] = tuple(pair)
+    print('a torch far out, without / with (raw):', tp)
+    check('a torch far out lights the ground near you (at least 1.6x and +6 over none) at every spot', all(t['near'] >= 1.6 * n['near'] and t['near'] >= n['near'] + 6 for n, t in tp.values()), {k: (n['near'], t['near']) for k, (n, t) in tp.items()})
+    check('a torch far out leaves the sky dark (the sky band at most 3 over none) at every spot', all(t['sky'] <= n['sky'] + 3 for n, t in tp.values()), {k: (n['sky'], t['sky']) for k, (n, t) in tp.items()})
+    check('beyond a torch the dark closes in (the ground past 300 px at most 3 over none) at every spot', all(t['far'] <= n['far'] + 3 for n, t in tp.values()), {k: (n['far'], t['far']) for k, (n, t) in tp.items()})
     await h.ev("Object.assign(WORLD, { id: 'test', name: 'Test', seed: 4242, size: 1, shape: 0, mode: 0, arena: false }); startWorld(null); 1")
     for i in range(100):
         if await h.ev("G.state") in ('intro', 'play'): break
@@ -122,4 +139,5 @@ async def main():
     check('the page threw nothing', not errs, errs[:5])
     await h.stop()
     print('ALL PASS' if not FAILS else 'FAILED: ' + ', '.join(FAILS))
+    if FAILS: sys.exit(1)
 asyncio.run(main())

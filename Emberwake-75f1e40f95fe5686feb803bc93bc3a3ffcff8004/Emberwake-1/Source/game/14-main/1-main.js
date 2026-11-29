@@ -168,7 +168,7 @@ function renderView(al) {
   const ox = round(cx * S), oy = round(cy * S); cx = ox / S; cy = oy / S; G.rcx = cx; G.rcy = cy;
   mouse.wx = cx + mouse.x / S; mouse.wy = cy + mouse.y / S;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
-  drawSky(ctx, cx, cy);
+  drawSky(ctx, cx, cy); skyDark(ctx);   // (a torch far out lights no sky: 9-danger.js)
   const ax0 = floor(cx), ay0 = floor(cy), offx = (ax0 - cx) * S, offy = (ay0 - cy) * S;
   const vx0 = floor(cx / T) - 3, vx1 = floor((cx + VS.vw) / T) + 3, vy0 = floor(cy / T) - 3, vy1 = floor((cy + VS.vh) / T) + 3;
   const play = G.state === 'play' || G.state === 'intro', showP = play && !(p.dead && p.deadT > 60) && !(p.onBarge && !WORLD.royale);
