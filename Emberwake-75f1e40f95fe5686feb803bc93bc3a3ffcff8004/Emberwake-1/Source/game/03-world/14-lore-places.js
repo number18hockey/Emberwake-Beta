@@ -388,16 +388,43 @@ function loreAct(L, o, q, i, at) {
   else if (k === 'seal') { if (tileAt(o.x, o.y + 1) === SEALSTONE) L.push(Object.assign(at, { label: 'touch it', act: () => sealAct(o) })); }
   else if (DOOR_KIND[k]) L.push(Object.assign(at, { label: k === 'flue' && hasItem('coal') ? 'feed it coal' : 'touch it', act: () => doorAct(o, q) }));
 }
+// The lamps and the cradles belong to the world, not to whoever touched them: a lit lamp keeps the host's spawns off, so with
+// friends the host keeps them. A guest asks ('cu'); the host checks, marks G.curios and tells everyone; the guest who asked pays
+// (the torch) or is paid (the ash) when the answer comes. The marks are -1 (the other curios keep a day, never below 0), so the
+// host can hand an arriving guest every lamp and cradle in its world (loreCuList, in the welcome).
+const LORE_CU = new Map();   // (a guest's asks still waiting: index -> tick asked)
+function loreAsk(i, a) {
+  const t = LORE_CU.get(i); if (t !== undefined && G.time >= t && G.time - t < 120) return;
+  LORE_CU.set(i, G.time); sendAll({ t: 'cu', i, a });
+}
+function loreMark(i, a, by) {
+  if (!G.curios) G.curios = {}; G.curios[i] = -1; G.dirty = true; LORE_CU.delete(i);
+  const o = { x: i % WW, y: (i / WW) | 0 }, x = o.x * T + 4, y = o.y * T + 4, mine = by === undefined || by === COOP.me, seen = mine || (G.p && abs(o.x - (G.p.x + 3) / T) < 60);
+  if (a === 'lamp') { if (mine && by !== undefined) removeItem('torch', 1); if (seen) { sfx('fire'); burst(x, o.y * T - 19, 16, ['#ffd35a', '#ffb347', '#fff1a8'], 1.6, 40, { glow: 1, g: -.02 }); } }
+  else if (a === 'sift') { if (mine) { const l = addItem('cradle_ash', 1); if (l) spawnDrop('cradle_ash', l, x, y - 4); sfx('ui'); } if (seen) burst(x, y, 12, ['#b8b2c0', '#8d8794', '#e6e0f0'], 1, 40, { g: .02 }); }
+}
+// the host, when a guest asks, or when it did it itself (then it only tells)
+function loreCuMsg(P, m, H) {
+  const i = m.i, a = m.a; if (!Number.isInteger(i) || (a !== 'lamp' && a !== 'sift' && a !== 'kindle')) return;
+  if (!H) { if (!(G.curios && G.curios[i] !== undefined) || m.by === COOP.me) loreMark(i, a === 'kindle' ? '' : a, m.by); return; }
+  const q = CURIO_AT.get(i); if (!loreOn() || !q || curioUsed(i)) return;
+  if (!(a === 'lamp' ? q.k === 'lamp' && q.st === 1 : a === 'sift' && q.k === 'cradle' && q.st === 'empty')) return;
+  loreMark(i, a, P.id); sendAll({ t: 'cu', i, a, by: P.id });
+}
+function loreTell(i, a) { if (netHost()) sendAll({ t: 'cu', i, a, by: 'h' }); }
+// what the host hands an arriving guest, and what the guest does with it
+function loreCuList() { const L = []; if (G.curios) for (const k in G.curios) if (G.curios[k] === -1) L.push(+k); return L; }
+function loreCuIn(L) { if (!Array.isArray(L)) return; if (!G.curios) G.curios = {}; for (const i of L.slice(0, 4000)) if (Number.isInteger(i)) G.curios[i] = -1; LORE_CU.clear(); }
 function lampAct(i, o) {
   if (!hasItem('torch')) { sfx('deny'); return; }
-  removeItem('torch', 1); if (!G.curios) G.curios = {}; G.curios[i] = 1; G.dirty = true; sfx('fire');
-  burst(o.x * T + 4, o.y * T - 19, 16, ['#ffd35a', '#ffb347', '#fff1a8'], 1.6, 40, { glow: 1, g: -.02 });
+  if (netGuest()) { loreAsk(i, 'lamp'); return; }
+  removeItem('torch', 1); loreMark(i, 'lamp'); loreTell(i, 'lamp');
 }
 function cradleAct(i, o, q) {
   const x = o.x * T + 4, y = o.y * T + 4, give = (id, n) => { const l = addItem(id, n); if (l) spawnDrop(id, l, x, y - 4); };
-  if (q.st === 'empty') { if (!G.curios) G.curios = {}; G.curios[i] = 1; G.dirty = true; give('cradle_ash', 1); sfx('ui'); burst(x, y, 12, ['#b8b2c0', '#8d8794', '#e6e0f0'], 1, 40, { g: .02 }); return; }
+  if (q.st === 'empty') { if (netGuest()) loreAsk(i, 'sift'); else { loreMark(i, 'sift'); loreTell(i, 'sift'); } return; }
   if (netGuest() || !hasItem('torch')) { sfx('deny'); return; }
-  removeItem('torch', 1); if (!G.curios) G.curios = {}; G.curios[i] = 1; G.dirty = true; sfx('fire');
+  removeItem('torch', 1); if (!G.curios) G.curios = {}; G.curios[i] = -1; G.dirty = true; loreTell(i, 'kindle'); sfx('fire');
   if (q.st === 'sleep' && hh(i, 8261, SEED) < .5) { burst(x, y - 2, 34, ['#ffd35a', '#fff1a8', '#ffb347'], 2.2, 60, { glow: 1, g: -.02 }); give('cradle_ash', 3); give('scroll', 1); sfx('quest', 0); return; }
   burst(x, y, 24, ['#3a2f4a', '#c58cf2', '#8d8794'], 1.8, 40, { g: -.01 });
   for (let n = 0, m = q.st === 'crack' ? 2 : 1; n < m; n++) spawnHollow((o.x + (n ? 3 : -2)) * T + 1, (o.y + 1) * T - 21);
