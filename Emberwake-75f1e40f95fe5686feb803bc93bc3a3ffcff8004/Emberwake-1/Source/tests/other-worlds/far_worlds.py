@@ -10,6 +10,8 @@
 #  6. a hundred columns from the rift only the quietest kinds come, never more than two; two thousand out the heavy ones walk
 #  7. a fresh rift panel in Cinderdeep lists two worlds
 #  8. at dusk by the open Furnace Gate the Ember Moon rises, marked as the gate's
+#  9. (the v3 review) each ruin shape is one ruin with one chest; the Rootfall's chain reaches its floor; the Unwound Spring's
+#     chest is climbed to; the drone stops at the title and in arenas; a guest sees its host's Furnace Gate and lit gates
 #   python3 far_worlds.py                   run the checks
 #   python3 far_worlds.py --write BASE.html write dim_hashes.json from c414048's build (only ever from c414048)
 import asyncio, json, os, sys, time, pathlib
