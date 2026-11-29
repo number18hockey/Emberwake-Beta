@@ -156,6 +156,16 @@ async def run():
       } finally { sendAll = sA; sendTo = sT; COOP.role = role; G.flags = F0; COOP.takenU.delete('gT:91'); G.drops = G.drops.filter(d => d.id !== 'lensfang'); } return out; })()""")
     print("  host: a relic on the ground %s; a friend takes it: still there %s, the host's flag %s, had %s; on a guest the same take: there %s, its own flag %s" % tuple(rt))
     ok.append(("a relic a friend takes in the host's world sets the host's flag (and only the host's)", rt == [True, False, True, True, False, False]))
+    # the motes come from one ring of 32 particles: a long fight with the hour metal (three a time) never has more out, makes
+    # no new ones, and they come back after the spark list is emptied
+    mo = await h.ev("""(() => { const p = G.p, s0 = G.sel, i0 = inv[0], out = [];
+      const swing = n => { let most = 0; for (let i = 0; i < n; i++) { G.spawnT = 1e9; mouse.wx = p.x + 60; mouse.wy = p.y + 4; mouse.lp = !p.atk; mouse.rp = false; tick(); render(1); p.stam = 100; p.hp = p.maxhp; most = max(most, G.parts.filter(q => KMP.includes(q)).length); } return most; };
+      try {
+        inv[0] = { id: 'hour_sword', n: 1 }; G.sel = 0; p.atk = null; p.state = 'normal'; G.parts.length = 0; const most = swing(400), made = KMP.length;
+        G.parts.length = 0; const back = swing(40); out.push(most, made, back, new Set(G.parts).size === G.parts.length);
+      } finally { inv[0] = i0; G.sel = s0; p.atk = null; p.state = 'normal'; p.chainT = 0; G.parts.length = 0; G.trails.length = 0; mouse.lp = false; } return out; })()""")
+    print('  motes out at most %d in 400 ticks of an hour sword, %d ever made; back after the list is emptied: %d; none listed twice: %s' % tuple(mo))
+    ok.append(('the motes are one ring of 32 particles, never more out, back after the list is emptied', 0 < mo[0] <= 32 and mo[1] == 32 and mo[2] > 0 and mo[3]))
     ok.append(('the Kindled Blade (an ember weapon) waits for Vesper too', kb == ['vesperDone', 'vesperDone', False, True]))
     print('  steel sword before Vesper: lvlOk %s, seal %s, craftable %s; after: lvlOk %s, craftable %s' % tuple(g[:5]))
     ok.append(('steel waits for Vesper (the row shows her mark); once she is done it can be made', g[0] is False and g[1] == 'vesperDone' and g[2] is False and g[3] and g[4] and g[5]))
