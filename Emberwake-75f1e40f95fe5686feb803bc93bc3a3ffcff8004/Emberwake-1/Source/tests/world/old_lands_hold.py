@@ -3,7 +3,8 @@
 # with its land set by hand), the land 3000 columns either side of the fire is formed (all rows, every chunk made ready, outward
 # from home as you would walk it), and hashed: the tiles, the back walls, the tree crowns, and what every chest there holds.
 # The hashes were taken at c414048, before v3, and are kept in land_hashes.json beside this file.
-# And the recipes a save points at by number: RECIPES 0 to 575 keep their 'out' (an FNV hash of RECIPES.slice(0, 576).map(r => r.out)).
+# And the recipes a save points at by number: RECIPES 0 to 575 keep their 'out' (an FNV hash of RECIPES.slice(0, 576).map(r => r.out)),
+# and the v3 recipes 576-579 are torch, arc_compass, rootkey, prismkey.
 #   python3 old_lands_hold.py            rebuild the hashes on this build and compare (fails if any differs)
 #   python3 old_lands_hold.py --write    write land_hashes.json from this build (only ever from c414048)
 import asyncio, json, os, sys, time
@@ -37,7 +38,8 @@ FORM = """((seed, land, span) => {
   return { tiles: ht, walls: hw, trees: hr, chests: hc, nchests: nc, ntrees: nt, chunks: c1 - c0 + 1, ready, ms: round(performance.now() - t0) };
 })"""
 RECIPES = """(() => { let h = 2166136261 >>> 0; const s = JSON.stringify(RECIPES.slice(0, 576).map(r => r.out));
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return { n: RECIPES.length, fp: h }; })()"""
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return { n: RECIPES.length, fp: h, v3: RECIPES.slice(576, 580).map(r => r.out) }; })()"""
+V3_TAIL = ['torch', 'arc_compass', 'rootkey', 'prismkey']   # (the v3 recipes, 576-579; later ones only come after them)
 KEYS = ('tiles', 'walls', 'trees', 'chests', 'nchests')
 
 
@@ -83,8 +85,10 @@ async def run(write):
     if not ready: print('  FAIL not every chunk in the span was made ready')
     rk = rec['n'] >= gold['recipes']['n'] and rec['fp'] == gold['recipes']['fp576']
     print(('  ok   ' if rk else '  FAIL ') + 'RECIPES 0-575 keep their out (fingerprint %d, was %d; %d recipes, at least %d)' % (rec['fp'], gold['recipes']['fp576'], rec['n'], gold['recipes']['n']))
-    ok = not bad and ready and rk and not errs
-    print('ALL PASS' if ok else 'FAILED: %d' % (len(bad) + (not ready) + (not rk) + len(errs)))
+    rv = rec['v3'] == V3_TAIL
+    print(('  ok   ' if rv else '  FAIL ') + 'RECIPES 576-579 are %s' % ', '.join(rec['v3']))
+    ok = not bad and ready and rk and rv and not errs
+    print('ALL PASS' if ok else 'FAILED: %d' % (len(bad) + (not ready) + (not rk) + (not rv) + len(errs)))
     return ok
 
 if __name__ == '__main__':
