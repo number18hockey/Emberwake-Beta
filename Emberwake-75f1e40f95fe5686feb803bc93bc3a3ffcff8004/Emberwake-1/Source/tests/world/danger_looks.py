@@ -2,7 +2,8 @@
 #   tests/screenshots/danger_nights.png   night at the village, +900, +2500, +6000, and the Old (+9000) with a torch
 #   tests/screenshots/danger_threats.png  a wolf pack; the stalker's eyes at the rim of your light; the five new tells (Descend,
 #                                         Mirror Step, the Bellows, Furnace Breath, Root Line); a cairn
-# Night luminance is the mean of the whole 1280x720 view (0-255) after the night has settled, no creatures about. SPEC 7.3's table
+# Night luminance is the mean of the whole 1280x720 view (0-255) after the night has settled, no creatures about, under a dry
+#   sky (the year's rain is chance, and its clouds brighten the far night). SPEC 7.3's table
 #   (village 35 +-3, Near 30-40, Far 14-22, Old 8-14, Old with a torch >= 22) was measured with MAP_danger's probe, whose scale
 #   reads this village at 35; this view reads it at about 23.6 (the same on the trunk), so the values are printed both raw and
 #   x 35 / village. Checked: far out at night is darker than the village (Far and Old at most .7 of it), and a held torch out
@@ -23,7 +24,7 @@ def check(name, ok, got):
     if not ok: FAILS.append(name)
 
 GOTO = """window.goto0 = (tx, ty) => { const p = G.p; streamTo(tx * T, true); if (ty === undefined) ty = heights[tx] - 3; p.x = p.px = tx * T + 1; p.y = p.py = ty * T; let n = 0; while (boxHits(p.x, p.y, p.w, p.h) && n++ < 80) { p.y -= T; p.py = p.y; } p.vx = p.vy = 0; snapCam(); G.cam.px = G.cam.x; G.cam.py = G.cam.y; };
-window.clear0 = () => { G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === G.p); G.projs.length = 0; G.ev = null; G.amb = null; }; 1"""
+window.clear0 = () => { G.enemies.length = 0; G.fighters = G.fighters.filter(f => f === G.p); G.projs.length = 0; G.ev = null; G.amb = null; G.wx = null; G.wxT = 1e9; }; 1"""
 HOLD = "G.p.inv = 99999; G.p.hp = G.p.maxhp; G.cine = null; G.banner = null; G.says.length = 0; G.sayCur = null; G.spawnT = 1e9;"
 
 async def main():
@@ -122,4 +123,5 @@ async def main():
     check('the page threw nothing', not errs, errs[:5])
     await h.stop()
     print('ALL PASS' if not FAILS else 'FAILED: ' + ', '.join(FAILS))
-asyncio.run(main())
+    return not FAILS
+sys.exit(0 if asyncio.run(main()) else 1)
