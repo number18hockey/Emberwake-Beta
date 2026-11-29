@@ -207,14 +207,22 @@ async def run():
       try {
         for (let i = 0; i < 3; i++) { const q = spawnHollow(p.x + 16, p.y); fz += q.fighter ? 1 : 0; q.hp = 3; q.st = q.st || {}; q.st.bleed = 300; KH.open = 300; KH.hook = KH.quake = false; kindAfter(axe, q, q.x, q.y, 10); }
         const hollow = [fz, C.kf, C.hd, C.ke];
+        // (the trident's way back on a hollowborn: the 60% echo lands as a fighter's blow and fells it, with its drops)
+        G.wfx = []; const th = spawnHollow(p.x + 16, p.y); th.ai = null; th.hp = 30; const tp = { type: 'javelin', ret: true, owner: p, dmg: 20, hits: new Set() };
+        kindProj(tp, { f: p, W: IT.iron_trident }); tp.hits.add(th); const tq = G.wfx.length, h1 = th.hp; for (let t = 0; t < 30; t++) { p.inv = 99; tickWeaponFx(); }
+        const h2 = th.hp; th.hp = 5; G.wfx = []; const tp2 = { type: 'javelin', ret: true, owner: p, dmg: 20, hits: new Set() }; kindProj(tp2, { f: p, W: IT.iron_trident }); tp2.hits.add(th);
+        for (let t = 0; t < 30; t++) tickWeaponFx(); const trid = [tq, h1 - h2, !!th.dead, C.kf, C.hd, C.ke];
         p.x = SHRINE2_X * T + 20; startDuel(); const v = G.duel; v.spawnT = 0; v.hp = 20; v.invulnT = 0; v.st = v.st || {}; v.st.bleed = 300;
         strike(p, v, 40, 1, -1, {}); const yielded = !!v.yielded; KH.open = 300; KH.hook = KH.quake = false; kindAfter(axe, v, v.x, v.y, 40);
         G.wfx = []; const pr = { type: 'javelin', ret: true, owner: p, dmg: 20, hits: new Set() }; kindProj(pr, { f: p, W: IT.storm_trident }); pr.hits.add(v); const echoes = G.wfx.length;
         for (let t = 0; t < 120 && !G.dialog; t++) tick(); for (let n = 0; n < 40 && G.dialog; n++) { G.dialog.t = 9999; dialogAdvance(); }
-        return { hollow, yielded, hp: v.hp, dead: !!v.dead, echoes, done: !!G.flags.vesperDone, duel: !!G.duel };
+        return { hollow, trid, yielded, hp: v.hp, dead: !!v.dead, echoes, done: !!G.flags.vesperDone, duel: !!G.duel };
       } finally { killFighter = kf; hollowDrops = hd; killEnemy = ke; delete G.flags.vesperDone; } })()""")
     print('  Open Wounds on 3 bleeding hollowborn: %s fighters, killFighter %d, hollowDrops %d, killEnemy %d; a yielded Vesper (yielded %s) after Open Wounds and a trident: hp %s, dead %s, echoes %d, vesperDone %s, duel %s'
           % (*fw['hollow'], fw['yielded'], fw['hp'], fw['dead'], fw['echoes'], fw['done'], fw['duel']))
+    print('  a trident thrown through a hollowborn: %d echo queued, it lost %d of a 20-damage throw; a 5-hp hollowborn fell %s (killFighter %d, hollowDrops %d, killEnemy %d in all)' % tuple(fw['trid']))
+    ok.append(("the trident's way back strikes a hollowborn again for 60% as a fighter's blow, and fells it with its drops",
+               fw['trid'] == [1, 12, True, 4, 4, 0]))
     ok.append(('Open Wounds fells a hollowborn as a fighter (its drops), and a yielded Vesper hit by it and a trident still ends the duel won',
                fw['hollow'] == [3, 3, 3, 0] and fw['yielded'] and not fw['dead'] and fw['hp'] >= 1 and fw['echoes'] == 0 and fw['done'] and not fw['duel']))
     errs = [e for e in h.errs if 'PAGEERROR' in e]
