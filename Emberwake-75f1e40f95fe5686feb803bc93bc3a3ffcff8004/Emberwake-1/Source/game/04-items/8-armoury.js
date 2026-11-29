@@ -30,6 +30,11 @@ const ARM_MADE = {
 // station and rank changes, and the guardian each waits for
 const ARM_AT = { chitin_daggers: { st: 'anvil', lvl: 1, q: 1 }, deep_warhammer: { st: 'anvil', lvl: 2, q: 1 } };
 const ARM_FLAG = { kblade: 'vesperDone', steel_sword: 'vesperDone', steel_daggers: 'vesperDone', steel_nunchaku: 'vesperDone', deep_warhammer: 'vesperDone', ember_halberd: 'keeperDead', ember_flail: 'keeperDead', ember_longbow: 'keeperDead' };
+// a guardian's gate is met once it is beaten here; a guest in a friend's world goes by what the host has beaten (the host
+// sends it with the world's clock, worldState in 1-co-op.js, as bits: 1 Vesper, 2 the Keeper)
+const ARM_GATE_BIT = { vesperDone: 1, keeperDead: 2 };
+const armGates = () => (G.flags.vesperDone ? 1 : 0) | (G.flags.keeperDead ? 2 : 0);
+const armGateMet = flag => !!G.flags[flag] || (netGuest() && !!((COOP.hostGates | 0) & (ARM_GATE_BIT[flag] | 0)));
 // whose mark a waiting row shows (Vesper left no sigil: her Mirror Fangs stand for her)
 const ARM_SEAL = { vesperDone: 'vfangs', keeperDead: 'keeper_sigil' };
 // the guardians' own weapons: [base, times its damage, what else changes]. (The Second Hand is x.85, not the designed x.95:

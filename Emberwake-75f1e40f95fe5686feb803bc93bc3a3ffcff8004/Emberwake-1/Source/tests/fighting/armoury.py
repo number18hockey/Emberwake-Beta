@@ -129,6 +129,13 @@ async def run():
     kb = await h.ev("""(() => { inv.fill(null); addItem('sword', 1); addItem('shard', 9); addItem('ember_bar', 9); delete G.flags.vesperDone; const row = () => stnList('anvil', ANVIL2).find(e => e.r.out === 'kblade');
       const a = row(), out = [a.r.flag, a.seal, canCraft(a.r)]; G.flags.vesperDone = true; out.push(canCraft(row().r)); delete G.flags.vesperDone; inv.fill(null); return out; })()""")
     print('  Kindled Blade: flag %s, seal %s, craftable before Vesper %s, after %s' % tuple(kb))
+    # a guest in a friend's world goes by the guardians the host has beaten (sent with the world's clock)
+    gq = await h.ev("""(() => { inv.fill(null); for (const k of ['steel_bar', 'hollow_ash', 'leather', 'ember_bar', 'plank']) addItem(k, 9); const F0 = G.flags; G.flags = { vesperDone: true }; const sent = worldState().gf; G.flags = {};
+      const row = id => { const e = stnList('anvil', ANVIL2).find(e => e.r.out === id); return [e.seal, canCraft(e.r)]; }, role = COOP.role, out = [sent];
+      try { COOP.role = 'guest'; const m = worldState(); m.gf = sent; onWorld(m); out.push(...row('steel_sword'), ...row('ember_halberd')); m.gf = 3; onWorld(m); out.push(...row('ember_halberd')); COOP.role = role; out.push(row('steel_sword')[1]); }
+      finally { COOP.role = role; COOP.hostGates = 0; G.flags = F0; inv.fill(null); } return out; })()""")
+    print('  host Vesper done sends gates %s; a guest then: steel seal %s craftable %s, ember seal %s craftable %s; host Keeper done too: ember seal %s craftable %s; not a guest: steel %s' % tuple(gq))
+    ok.append(('a guest forges what its host has unsealed, and only that', gq == [1, None, True, 'keeperDead', False, None, True, False]))
     ok.append(('the Kindled Blade (an ember weapon) waits for Vesper too', kb == ['vesperDone', 'vesperDone', False, True]))
     print('  steel sword before Vesper: lvlOk %s, seal %s, craftable %s; after: lvlOk %s, craftable %s' % tuple(g[:5]))
     ok.append(('steel waits for Vesper (the row shows her mark); once she is done it can be made', g[0] is False and g[1] == 'vesperDone' and g[2] is False and g[3] and g[4] and g[5]))
