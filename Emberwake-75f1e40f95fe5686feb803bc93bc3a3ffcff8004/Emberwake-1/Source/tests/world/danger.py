@@ -15,7 +15,7 @@
 #   9. the fixes of the v3 review: the cairn stays in its own world and keeps the pieces of a way on; a captain is scaled once;
 #      dying to an other world's guardian leaves its altar ready again; nobody outside the ground is sealed in, nor any guest;
 #      the weather hunts nobody at the hearth; stone stops the Furnace Breath; the dark starts at the Edge (the Near looks
-#      like home); far out what stands in the dark shows no name and no bar; THE DARK never lowers a HARD player
+#      like home); far out what stands in the dark shows no name and no bar (a torch shows it 11 tiles each way, not 22); THE DARK never lowers a HARD player
 #  10. the guardians reward reading their tells: the Warden's body does not hurt while it lies open (tired) or is down low,
 #      only where you jump into it; each of its blows (a fist's slam, the slam's waves, a sweep, the stamp's waves, a rock, a
 #      bolt) does nothing to a player in a dodge's window; one blow of Vesper's takes at most 30% of your health, none lands
@@ -224,6 +224,11 @@ async def main():
           const out = [hidByDark(a.x + 3, a.y + 10), hidByDark(e.x + e.w / 2, e.y + e.h / 2)]; a.dead = true; G.fighters = G.fighters.filter(f => f === G.p); G.enemies.length = 0; return out; };
         const dark = see(0), torch = see(1); goto0(SPAWN_X + 600); G.clock = .8; tickDanger(); render(1); const near = hidByDark(G.p.x + 60, G.p.y + 10); G.clock = .3; return { dark, torch, near }; })()""")
     check('9 far out at night: in your light it shows its name, in the dark nothing; a torch reaches it; by home all shows', r['dark'] == [False, True] and r['torch'] == [False, False] and r['near'] is False, r)
+    r = await h.ev("""(() => { goto0(SPAWN_X + 6000); inv.fill(null); inv[0] = { id: 'torch', n: 1 }; G.sel = 0; G.clock = .8; G.wx = null; G.ev = null; G.enemies.length = 0;
+          for (let i = 0; i < 20; i++) { G.p.inv = 999; G.p.hp = G.p.maxhp; G.clock = .8; G.spawnT = 1e9; G.enemies.length = 0; tick(); } render(1);
+          const at = d => { const x = G.p.x + 3 + d * T, tx = floor(x / T); return hidByDark(x, (heights[tx] - 1) * T); };
+          const out = { in11: [at(-11), at(11)], out22: [at(-22), at(22)] }; inv.fill(null); G.clock = .3; return out; })()""")
+    check('9 a torch far out shows what stands on the ground 11 tiles each way, and not 22', r == {'in11': [False, False], 'out22': [True, True]}, r)
     r = await h.ev("(() => { const out = {}; const keep = SETTINGS.diff; for (const d of ['easy', 'normal', 'hard']) { SETTINGS.diff = d; worldsNew(); out[d] = DARK_N[FORM.dark]; } SETTINGS.diff = keep; G.state = 'play'; return out; })()")
     check('9 THE DARK starts at TRUE, or at CRUEL for a HARD player', r == {'easy': 'TRUE', 'normal': 'TRUE', 'hard': 'CRUEL'}, r)
     # 10. reading pays
@@ -297,4 +302,5 @@ async def main():
     check('the page threw nothing', not errs, errs[:5])
     await h.stop()
     print('ALL PASS' if not FAILS else 'FAILED: ' + ', '.join(FAILS))
+    if FAILS: sys.exit(1)
 asyncio.run(main())
