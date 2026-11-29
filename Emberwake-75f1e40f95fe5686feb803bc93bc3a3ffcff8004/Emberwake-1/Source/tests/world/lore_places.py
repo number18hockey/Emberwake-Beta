@@ -48,12 +48,12 @@ MAKE = """((seed, land) => {
 # everything placement says, as plain data
 LISTS = """(() => { const g = []; for (let k = floor((X0 - 30000) / 360); k <= floor((X0 + 30000) / 360); k++) { const s = loreOf(k); if (s) { const x0 = k * 360 + 40 + floor(hh(k, 8201, SEED) * 280); g.push([s.kind, s.x, lband(x0)]); } }
   return { anchors: LORE_A.map(a => [a.kind, a.x, a.lord || 0]), doors: LORE_D.map(d => [d.g, d.x]), grid: g, lamps: lampList().map(l => [l.x, l.st]) }; })()"""
-# form +-span outward from home, timing every chunk's finish
-STREAM = """((span) => { PLC.clear(); const f0 = finishChunk; let ms = 0, n = 0; finishChunk = cx => { if (CST[cx] >= 2) return; const t = performance.now(); f0(cx); ms += performance.now() - t; n++; };
+# form +-span outward from home, timing every chunk's finish (in all, and each chunk's own in per)
+STREAM = """((span) => { PLC.clear(); const f0 = finishChunk, per = {}; let ms = 0, n = 0; finishChunk = cx => { if (CST[cx] >= 2) return; const t = performance.now(); f0(cx); const d = performance.now() - t; ms += d; per[cx] = d; n++; };
   try { streamTo(SPAWN_X * T, true); const c0 = floor((SPAWN_X - span) / CW), c1 = floor((SPAWN_X + span) / CW), pc = floor(SPAWN_X / CW);
     for (let r = 0; r <= max(pc - c0, c1 - pc); r++) for (const k of [pc - r, pc + r]) if (k >= c0 && k <= c1) readyChunk(k); } finally { finishChunk = f0; }
   const kinds = {}; for (const [i, q] of CURIO_AT) if (LORE_K[q.k]) { const x = i % WW; if (abs(x - SPAWN_X) <= span) { const key = q.k + (q.st !== undefined ? ':' + q.st : ''); kinds[key] = (kinds[key] || 0) + 1; } }
-  return { ms, n, kinds, marks: LANDMARKS.filter(l => /^L/.test(l.id)).length }; })"""
+  return { ms, n, per, kinds, marks: LANDMARKS.filter(l => /^L/.test(l.id)).length }; })"""
 SEAL = """(async () => { localStorage.clear(); ACCOUNT.active = { id: 'test', name: 'TEST', skin: 0, hat: 0 }; SAVE.list = readLocalIndex();
   Object.assign(WORLD, { id: 'seal', name: 'S', seed: 4242, size: 1, shape: 0, mode: 0, arena: false }); G.skin = 0; startWorld(null);
   for (let i = 0; i < 60 && G.state !== 'intro' && G.state !== 'play'; i++) await new Promise(r => setTimeout(r, 100)); if (G.state === 'intro') beginPlay(true);
@@ -245,15 +245,25 @@ async def world_checks(b, seed):
     S6 = await pg6.evaluate(STREAM + '(%d)' % SPAN)
     check(not S6['kinds'] and S6['marks'] == 0, 'nothing of it is built in land 6')
     print('       land 6 formed +-%d: %d chunks finished in %.0f ms' % (SPAN, S6['n'], S6['ms']))
-    # the time: five rounds, land 7 and land 6 by turns in one page, the least time a chunk takes to finish (the least is the one
-    # other work on the machine disturbed least)
-    ctxT, pgT, errsT = await page(b); per = {7: [], 6: []}
-    for r in range(5):
-        for land in ((7, 6) if r % 2 == 0 else (6, 7)):
-            await pgT.evaluate(MAKE + '(%d, %d)' % (seed, land)); S = await pgT.evaluate(STREAM + '(%d)' % SPAN); per[land].append(S['ms'] / max(1, S['n']))
-    await ctxT.close(); med = min
-    k = med(per[7]) / med(per[6])
-    print('       a chunk finishes in %.2f ms (land 7) and %.2f ms (land 6), least of 5: land 7 / land 6 = %.2f' % (med(per[7]), med(per[6]), k))
+    # the time: five rounds, land 7 and land 6 by turns in a fresh page; each chunk's least time over the five (the one other work
+    # on the machine disturbed least), and the mean of those. (The least of the five rounds' means was taken before: one burst of
+    # other work in each round of a land moved it by 30%, and it failed 4 runs in 15 on a busy machine with the lands equal.)
+    # A measure over +15% is taken once more, in a new page, and the lower of the two counts: a land 7 that is truly slower is
+    # slower both times, while a long spell of other work on the machine (once 17%, against 0.90-1.03 in 29 other measures)
+    # seldom falls on both.
+    errsT = []
+    async def timed():
+        ctxT, pgT, eT = await page(b); least = {7: {}, 6: {}}
+        for r in range(5):
+            for land in ((7, 6) if r % 2 == 0 else (6, 7)):
+                await pgT.evaluate(MAKE + '(%d, %d)' % (seed, land)); S = await pgT.evaluate(STREAM + '(%d)' % SPAN)
+                for cx, d in S['per'].items(): least[land][cx] = min(least[land].get(cx, d), d)
+        await ctxT.close(); errsT.extend(eT); med = lambda L: sum(L.values()) / max(1, len(L))
+        k = med(least[7]) / med(least[6])
+        print('       a chunk finishes in %.2f ms (land 7) and %.2f ms (land 6), each chunk at its least of 5: land 7 / land 6 = %.2f' % (med(least[7]), med(least[6]), k))
+        return k
+    k = await timed()
+    if k > 1.15: k = min(k, await timed())
     check(k <= 1.15, 'chunk finish in land 7 within +15%% of land 6 (%.0f%%)' % ((k - 1) * 100))
     check(not errs and not errs6 and not errsT, 'no page errors %s' % (errs + errs6 + errsT)[:3])
     await ctx6.close(); await ctx.close()

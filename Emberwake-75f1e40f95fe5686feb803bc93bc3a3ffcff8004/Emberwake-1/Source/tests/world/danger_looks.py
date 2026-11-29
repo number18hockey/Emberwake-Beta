@@ -2,7 +2,8 @@
 #   tests/screenshots/danger_nights.png   night at the village, +900, +2500, +6000, and the Old (+9000) with a torch
 #   tests/screenshots/danger_threats.png  a wolf pack; the stalker's eyes at the rim of your light; the five new tells (Descend,
 #                                         Mirror Step, the Bellows, Furnace Breath, Root Line); a cairn
-# Night luminance is the mean of the whole 1280x720 view (0-255) after the night has settled, no creatures about. SPEC 7.3's table
+# Night luminance is the mean of the whole 1280x720 view (0-255) after the night has settled, no creatures about, under a dry
+#   sky (the year's rain is chance, and its clouds brighten the far night). SPEC 7.3's table
 #   (village 35 +-3, Near 30-40, Far 14-22, Old 8-14, Old with a torch >= 22) was measured with MAP_danger's probe, whose scale
 #   reads this village at 35; this view reads it at about 23.6 (the same on the trunk), so the values are printed both raw and
 #   x 35 / village. Checked: far out at night is darker than the village (Far and Old at most .7 of it). The dark starts at the

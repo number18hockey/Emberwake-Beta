@@ -158,9 +158,11 @@ async def main():
     # ---------- 6. spawns by distance ----------
     r = await h.ev("""(() => { G.flags.dim1 = true; if (DIM) enterDim(0, true); delete DSTASH[1]; enterDim(1, true); G.cine = null; G.boss = null;
       const at = (dx, n) => { const x = SPAWN_X - DSIDE * dx; streamTo(x * T, true); const p = G.p; p.x = p.px = x * T; p.y = p.py = (heights[x] - 3) * T; let q = 0; while (boxHits(p.x, p.y, p.w, p.h) && q++ < 60) { p.y -= T; p.py = p.y; }
-        const kinds = {}; let most = 0; G.enemies.length = 0;
-        for (let i = 0; i < n; i++) { if (i % 40 === 0) G.enemies.length = 0; dimSpawn(); let a = 0; for (const e of G.enemies) if (!e.dead) { a++; kinds[e.type] = (kinds[e.type] || 0) + 1; } most = max(most, a); }
-        G.enemies.length = 0; return { kinds: Object.keys(kinds), tiers: [...new Set(Object.keys(kinds).map(dimTier))], most }; };
+        // (a hollowborn is a fighter, not an enemy, and counts against the cap: clear them with the rest, or the ones born at one
+        // spot fill the cap at the next and leave it nothing to sample)
+        const kinds = {}, clear = () => { G.enemies.length = 0; G.fighters = G.fighters.filter(f => !f.hollow); }; let most = 0; clear();
+        for (let i = 0; i < n; i++) { if (i % 40 === 0) clear(); dimSpawn(); let a = 0; for (const e of G.enemies) if (!e.dead) { a++; kinds[e.type] = (kinds[e.type] || 0) + 1; } for (const f of G.fighters) if (f.hollow && !f.dead) { a++; kinds.hollow = (kinds.hollow || 0) + 1; } most = max(most, a); }
+        clear(); return { kinds: Object.keys(kinds), tiers: [...new Set(Object.keys(kinds).map(dimTier))], most }; };
       const near = at(100, 400), far = { kinds: [], tiers: [], most: 0 }; for (const dx of [1800, 2000, 2200, 2400, 2600, 2800]) { const r = at(dx, 200); for (const k of r.kinds) if (!far.kinds.includes(k)) far.kinds.push(k); for (const t of r.tiers) if (!far.tiers.includes(t)) far.tiers.push(t); far.most = max(far.most, r.most); }
       return { near, far }; })()""")
     check('a hundred out only tier-0 kinds come, never more than two', r['near']['tiers'] in ([0], []) and r['near']['most'] <= 2 and r['near']['kinds'], r['near'])
