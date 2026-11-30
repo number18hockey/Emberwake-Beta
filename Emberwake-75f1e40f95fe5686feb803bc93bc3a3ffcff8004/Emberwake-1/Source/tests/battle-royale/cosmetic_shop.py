@@ -51,6 +51,43 @@ async def main():
         })()""")
         print('shop screen:', screen)
         assert screen[0] == 'shop' and screen[1] > 0 and screen[2] > 4 and screen[3] >= 15, 'the shop screen should draw preview, categories and actionable rows'
+
+        wheel = await h.ev("""(() => {
+          COSMETIC_SHOP.tab = 'wheel'; COSMETIC_SHOP.selected = 'skin:1'; render(1);
+          const pool = brWheelPool(Object.assign({}, brProfile(), { skins: [0], hats: [0] })), chances = Object.values(BR_WHEEL_CHANCES);
+          const originalRandom = Math.random, rolls = [.449, .45, .73, .89, .96, .99];
+          let tiers;
+          try {
+            tiers = rolls.map(value => { Math.random = () => value; return brPickWheelReward(pool).rarity; });
+          } finally { Math.random = originalRandom; }
+          return { tab: COSMETIC_SHOP.tab, rows: COSMETIC_SHOP.rows, pool: pool.length,
+            rarities: BR_LOOKS.every(item => Object.hasOwn(BR_WHEEL_CHANCES, item.rarity)),
+            total: chances.reduce((sum, chance) => sum + chance, 0), tiers };
+        })()""")
+        print('soul wheel categories and rarity weights:', wheel)
+        assert wheel['tab'] == 'wheel' and wheel['rows'] > 0 and wheel['pool'] > 0, 'Soul Wheel should be available from Cosmetics'
+        assert wheel['rarities'] and wheel['total'] == 100 and wheel['tiers'] == ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY', 'MYTHIC'], 'Soul Wheel rewards should expose all six defined rarity tiers at exact configured thresholds'
+
+        duplicate = await h.ev("""(async () => {
+          const previous = SAVE.db, owner = accountId(), local = Object.assign({}, brProfile(), { coins: 7, souls: 10, skins: [0], hats: [0], trails: [0] });
+          brSaveProfile(local, false);
+          const remote = Object.assign({}, local, { souls: 30, skins: BR_SKIN_NAMES.map((_, id) => id), hats: BR_HAT_NAMES.map((_, id) => id) });
+          let transactions = 0, writes = 0, saved;
+          const ref = {};
+          SAVE.db = { doc: () => ref, runTransaction: async callback => {
+            transactions++;
+            return callback({ get: async () => ({ exists: true, data: () => remote }), set: (_, value) => { writes++; saved = value; } });
+          } };
+          const results = await Promise.all([brSpinSoulWheel(), brSpinSoulWheel()]);
+          SAVE.db = previous;
+          return { results: results.map(Boolean), transactions, writes, coins: saved && saved.coins, souls: saved && saved.souls,
+            localCoins: brProfile().coins, message: BR.menuMsg };
+        })()""")
+        print('duplicate Soul Wheel compensation:', duplicate)
+        assert duplicate['results'].count(True) == 1 and duplicate['transactions'] == 1 and duplicate['writes'] == 1, 'a repeated click should only complete one spin'
+        assert duplicate['coins'] == 57 and duplicate['souls'] == 20 and duplicate['localCoins'] == 57, 'an owned reward should charge one spin and award exactly 50 Coins'
+        assert 'converted to 50 Coins' in duplicate['message'], 'duplicate compensation should explain the conversion'
+
         errors = [e for e in h.errs if 'PAGEERROR' in e or e.startswith('error:')]
         assert not errors, 'browser reported an error: ' + repr(errors[:5])
     finally:

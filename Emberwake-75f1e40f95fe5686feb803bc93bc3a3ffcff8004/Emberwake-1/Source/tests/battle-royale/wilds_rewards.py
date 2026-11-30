@@ -22,18 +22,27 @@ async def main():
         print('a win pays:', win)
         assert win['won'] and win['coins'] == 100 and win['wins'] == 1 and 'COINS' in win['text'], 'a win should pay a hundred coins'
 
-        wheel = await h.ev("""(() => { const out = { few: null, got: [], all: null }, p = brProfile(); p.souls = 5; brSaveProfile(p); out.few = [brSpinSoulWheel(), BR.menuMsg]; const q = brProfile(); q.souls = 200; q.skins = [0]; q.hats = [0]; brSaveProfile(q);
-          for (let i = 0; i < 12; i++) { const s = brProfile().souls, k = brSpinSoulWheel(); if (!k) break; out.got.push([k.kind, k.name, s - brProfile().souls, k.cost > 0]); } out.all = BR.menuMsg; out.owned = [brProfile().skins.length, brProfile().hats.length]; out.pack = inv.filter(Boolean).length; return out; })()""")
+        wheel = await h.ev("""(async () => { const out = { few: null, got: [], all: null }, p = brProfile(); p.souls = 5; brSaveProfile(p); out.few = [await brSpinSoulWheel(), BR.menuMsg]; const q = brProfile(); q.souls = 200; q.skins = [0]; q.hats = [0]; brSaveProfile(q);
+          for (let i = 0; i < 12; i++) { const s = brProfile().souls, k = await brSpinSoulWheel(); if (!k) break; out.got.push([k.kind, k.name, s - brProfile().souls, !!k]); } out.all = BR.menuMsg; out.owned = [brProfile().skins.length, brProfile().hats.length]; out.pack = inv.filter(Boolean).length; return out; })()""")
         print('the wheel:', wheel)
-        assert wheel['few'][0] is None and len(wheel['got']) == 7 and all(g[2] == 10 and g[3] for g in wheel['got']) and 'every look' in wheel['all'], 'ten souls should buy one look you lack, until there are none left'
+        assert wheel['few'][0] is None and len(wheel['got']) == 8 and all(g[0] in ('skin', 'hat') and g[1] and g[2] == 10 and g[3] for g in wheel['got']) and 'every look' in wheel['all'], 'ten souls should buy one unowned look until every cosmetic is owned'
 
         shop = await h.ev("""(() => { const p = brProfile(); p.coins = 120; p.hats = [0]; p.skins = [0]; brSaveProfile(p); const out = []; out.push(brShopCosmetic('hat', 2), G.hat, brProfile().coins); out.push(brShopCosmetic('skin', 5), G.skin, brProfile().coins); out.push(brShopCosmetic('hat', 0), G.hat, brProfile().coins); out.push(brShopCosmetic('hat', 99)); return out; })()""")
         print('the shop:', shop)
         assert shop == [True, 2, 20, False, 0, 20, True, 0, 20, False], 'a look should be bought once, refused when too dear, and worn for nothing after'
 
-        pages = await h.ev("""(() => { const out = {}; BR.on = false; G.state = 'brform'; for (const t of ['queue', 'wheel', 'style']) { BR.menuTab = t; BR.menuScroll = 0; HITS.length = 0; let n = OOPS.n; render(1); render(1); out[t] = [HITS.length > 4, OOPS.n - n]; } G.state = 'title'; return out; })()""")
-        print('menu pages draw:', pages)
-        assert all(v == [True, 0] for v in pages.values()), 'every page of the menu should draw and take clicks'
+        pages = await h.ev("""(() => {
+          const out = {}; BR.on = false; BR.wild = true; G.state = 'brform';
+          for (const t of ['queue', 'style']) {
+            BR.menuTab = t; BR.menuScroll = 0; HITS.length = 0; let n = OOPS.n;
+            render(1); render(1);
+            out[t] = [HITS.length > 4, OOPS.n - n, HITS.filter(h => h.tag && h.tag.startsWith('tab:')).map(h => h.tag)];
+          }
+          G.state = 'title'; return out;
+        })()""")
+        print('Wilds pages and tabs:', pages)
+        assert all(v[0] and v[1] == 0 for v in pages.values()), 'the Wilds queue and cosmetic shop should draw and take clicks'
+        assert all('tab:SOUL WHEEL' not in v[2] for v in pages.values()), 'the Soul Wheel should not appear in the Wilds'
         print('errors:', h.errs[:5] or 'none'); assert not h.errs, 'browser reported an error'
     finally:
         await h.stop()

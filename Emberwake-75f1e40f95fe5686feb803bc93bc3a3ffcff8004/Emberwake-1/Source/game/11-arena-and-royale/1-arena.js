@@ -30,6 +30,7 @@ async function netJoin(code) {
 function netLeave() {
   NET.joinTok++; for (const u of NET.unsubs) try { u(); } catch (e) { } NET.unsubs = [];
   if (NET.R) { try { NET.R.leave().catch(() => { }); } catch (e) { } } NET.R = null; NET.status = 'off';
+  FFA.peerBuilds.clear();
   for (const f of NET.peers.values()) f.gone = true; NET.peers.clear(); G.fighters = G.fighters.filter(f => !f.gone);
 }
 function netPeers(list) {
@@ -47,12 +48,12 @@ function netPeers(list) {
     }
     if (pe.presence !== f.lastPres) { f.lastPres = pe.presence; netApply(f, s); }
   }
-  for (const [peer, f] of NET.peers) if (!here.has(peer)) { ffaSyncPeerCrystals(f, []); NET.peers.delete(peer); f.gone = true; G.kfeed.unshift({ a: '', b: f.name, txt: 'left the FFA match', t: 0 }); burst(f.x + 3, f.y + 10, 20, SPARK, 2, 40, { glow: 1 }); }
+  for (const [peer, f] of NET.peers) if (!here.has(peer)) { ffaSyncPeerCrystals(f, []); ffaApplyPeerBuilds(peer, []); FFA.peerBuilds.delete(peer); NET.peers.delete(peer); f.gone = true; G.kfeed.unshift({ a: '', b: f.name, txt: 'left the FFA match', t: 0 }); burst(f.x + 3, f.y + 10, 20, SPARK, 2, 40, { glow: 1 }); }
   if (G.fighters.some(f => f.gone)) G.fighters = G.fighters.filter(f => !f.gone);
 }
 function netApply(f, s) {
   const now = performance.now();
-  f.name = cleanName(s.n) || 'WAKER'; f.skin = clamp(num(s.sk) | 0, 0, SKINS.length - 1); if (s.ht !== undefined) f.hat = clamp(num(s.ht) | 0, 0, 3); if (s.tr !== undefined) f.trail = clamp(num(s.tr) | 0, 0, BR_TRAILS.length - 1); f.wid = WORLD.royale ? (IT[s.w] && IT[s.w].type === 'weapon' ? s.w : 'fists') : FFA.active ? (IT[s.w] && IT[s.w].type === 'weapon' ? s.w : ffaWeaponIds()[0]) : RING_WEAPONS.includes(s.w) ? s.w : 'sword';
+  f.name = cleanName(s.n) || 'WAKER'; f.skin = clamp(num(s.sk) | 0, 0, SKINS.length - 1); if (s.ht !== undefined) f.hat = clamp(num(s.ht) | 0, 0, 3); if (s.tr !== undefined) f.trail = clamp(num(s.tr) | 0, 0, BR_TRAILS.length - 1); f.wid = WORLD.royale ? (IT[s.w] && IT[s.w].type === 'weapon' ? s.w : 'fists') : FFA.active ? (IT[s.w] && IT[s.w].type === 'weapon' && ffaWeaponIds().includes(s.w) ? s.w : ffaWeaponIds()[0]) : RING_WEAPONS.includes(s.w) ? s.w : 'sword';
   const snap = {
     t: now, x: clamp(num(s.x, f.x), 0, WW * T), y: clamp(num(s.y, f.y), 0, WH * T), vx: clamp(num(s.vx), -9, 9), vy: clamp(num(s.vy), -9, 9), face: s.f < 0 ? -1 : 1, g: !!s.g, st: num(s.st) | 0, dd: s.dd < 0 ? -1 : 1,
     m: typeof s.m === 'string' ? s.m : '', an: num(s.an) | 0, mp: clamp(num(s.mp) | 0, 0, 2), mt: clamp(num(s.mt), 0, 200), ma: clamp(num(s.ma), -3.2, 3.2), md: clamp(num(s.md, 40), 0, 900), mc: clamp(num(s.mc) | 0, 0, 60), mf: s.mf < 0 ? -1 : 1, rp: !!s.rp, sp: !!s.sp
@@ -61,7 +62,21 @@ function netApply(f, s) {
   { const sx = Array.isArray(s.sx) ? s.sx : [0, 0, 0, 0], st = stOf(f); st.pin = sx[0] ? 30 : 0; st.pinS = sx[0] ? clamp((sx[0] | 0) - 2, -1, 1) : 0; st.burn = sx[1] ? 30 : 0; st.blind = sx[2] ? 30 : 0; st.hook = sx[3] ? 30 : 0; st.hookBy = null; f.linking = !!s.lk; }
   f.hp = clamp(num(s.hp, 100), 0, 100); f.kills = clamp(num(s.k) | 0, 0, 999); f.deaths = clamp(num(s.d) | 0, 0, 9999); f.rd = num(s.rd) | 0;
   if (FFA.active && typeof s.fm === 'string' && FFA_MODES.some(m => m.id === s.fm)) FFA.mode = s.fm;
-  if (FFA.active && FFA.mode === 'crystal' && num(s.fr) > 0) FFA.resetAt = FFA.resetAt ? min(FFA.resetAt, num(s.fr)) : num(s.fr);
+  const fromRtcHost = NET.via === 'rtc' && !netHost() && (f.peer === 'h' || f.name === COOP.hostName);
+  const resetAuthority = NET.via !== 'rtc' || fromRtcHost;
+  if (FFA.active && FFA.mode === 'random' && resetAuthority && num(s.rn) > FFA.resetN && num(s.rn) <= FFA.resetN + 1) { ffaResetArena(); FFA.resetN = num(s.rn) | 0; }
+  f.ffaStreak = clamp(num(s.ks) | 0, 0, 999);
+  if (FFA.active && FFA.mode === 'random') {
+    const gear = {};
+    for (const slot of GEAR_SLOTS) { const id = Array.isArray(s.ga) ? s.ga[GEAR_SLOTS.indexOf(slot)] : ''; if (IT[id] && IT[id].type === 'armor' && IT[id].slot === slot) gear[slot] = { id, n: 1 }; }
+    if (Object.keys(gear).length) f.gearObj = gear;
+    const buildKey = JSON.stringify(Array.isArray(s.bt) ? s.bt : []);
+    if (f.ffaBuildKey !== buildKey) { f.ffaBuildKey = buildKey; ffaApplyPeerBuilds(f.peer, Array.isArray(s.bt) ? s.bt : []); }
+  }
+  if (FFA.active && (FFA.mode === 'crystal' || FFA.mode === 'random') && num(s.fr) > 0) {
+    if (fromRtcHost) FFA.resetAt = num(s.fr);
+    else if (NET.via !== 'rtc') FFA.resetAt = FFA.resetAt ? min(FFA.resetAt, num(s.fr)) : num(s.fr);
+  }
   if (FFA.active && FFA.mode === 'crystal') ffaSyncPeerCrystals(f, s.cx);
   const hs = Array.isArray(s.hs) ? s.hs.slice(0, 12) : [], ps = Array.isArray(s.ps) ? s.ps.slice(0, 10) : [];
   let seen = NET.seen.get(f.peer);
@@ -95,7 +110,7 @@ function netTakeHit(from, h) {
 function netDeathSeen(victim, killerPeer) {
   if (WORLD.royale) return brDeathSeen(victim, killerPeer);
   const killer = killerPeer && killerPeer === NET.me ? G.p : NET.peers.get(killerPeer);
-  if (killer === G.p) { G.p.kills++; ffaRecord('kill'); sfx('newmove', 0); G.banner = { text: 'TAKEN DOWN', sub: victim.name, t: 120 }; comboHit(true); }
+  if (killer === G.p) { G.p.kills++; ffaRecord('kill'); ffaGrantUpgrade(G.p); sfx('newmove', 0); G.banner = { text: 'TAKEN DOWN', sub: victim.name, t: 120 }; comboHit(true); }
   if (victim === G.p) ffaRecord('death');
   G.kfeed.unshift({ a: killer ? killer.name : '', b: victim.name, t: 0, me: killer === G.p ? 1 : 0 });
   burst(victim.x + 3, victim.y + 10, 30, SPARK, 3, 50, { glow: 1, g: .02 });
@@ -109,11 +124,13 @@ function netShot(pr) {
 function netSend() {
   if (BR.on) return brSend();
   const R = NET.R; if (!R || !R.connected()) return;
-  const p = G.p, a = p.atk, W = heldOf(p);
+  const p = G.p, a = p.atk, W = heldOf(p), syncWeapon = FFA.active && FFA.mode === 'random' ? inv[0] : W;
   R.presence({
-    v: 2, ring: NET.code, n: G.nick, sk: G.skin, ht: G.hat | 0, tr: G.trail | 0, w: W && (FFA.active ? ffaWeaponIds().includes(W.id) : RING_WEAPONS.includes(W.id)) ? W.id : 'sword', x: r1(p.x), y: r1(p.y), vx: r2(p.vx), vy: r2(p.vy), f: p.face, g: p.onGround ? 1 : 0,
+    v: 2, ring: NET.code, n: G.nick, sk: G.skin, ht: G.hat | 0, tr: G.trail | 0, w: syncWeapon && (FFA.active ? ffaWeaponIds().includes(syncWeapon.id) : RING_WEAPONS.includes(syncWeapon.id)) ? syncWeapon.id : 'sword', x: r1(p.x), y: r1(p.y), vx: r2(p.vx), vy: r2(p.vy), f: p.face, g: p.onGround ? 1 : 0,
     st: p.dead ? 4 : p.state === 'dodge' ? 2 : p.hurtT > 0 ? 3 : a ? 1 : 0, dd: p.dodgeDir, hp: max(0, round(p.hp)), k: p.kills, d: p.deaths, rd: NET.rd, fm: FFA.active ? FFA.mode : '', fr: FFA.active ? FFA.resetAt : 0,
     cx: FFA.active && FFA.mode === 'crystal' ? FFA.crystals.filter(q => q.owner === (NET.me || 'local')).map(q => [q.tx, q.surface]) : [],
+    ks: p.ffaStreak | 0, rn: FFA.resetN, ga: FFA.active && FFA.mode === 'random' ? GEAR_SLOTS.map(slot => G.gear && G.gear[slot] ? G.gear[slot].id : '') : [],
+    bt: FFA.active && FFA.mode === 'random' ? [...FFA.builds].slice(0, FFA_BUILD_LIMIT) : [],
     m: a ? a.id : '', an: p.atkN, mp: a ? a.phase : 0, mt: a ? a.pt : 0, ma: a ? r2(a.aimA) : 0, md: a ? round(a.dist) : 0, mc: a ? a.charge : 0, mf: a ? a.face : p.face, rp: p.riposte > 0 ? 1 : 0, sp: p.inv > 30 ? 1 : 0,
     hs: NET.hits, ps: NET.shots, kb: NET.kb, sx: p.st ? [p.st.pin > 0 ? (p.st.pinS || 0) + 2 : 0, p.st.burn > 0 ? 1 : 0, p.st.blind > 0 ? 1 : 0, p.st.hook > 0 || p.st.reel > 0 ? 1 : 0] : 0, lk: p.state === 'link' ? 1 : 0
   }).catch(() => { });
@@ -151,7 +168,7 @@ function tickRemote(f) {
 
 // ---------------- the arena itself ----------------
 function enterArena(nick, skin, code, via, ffaId) {
-  if (BR.on) brLeave(); netLeave(); if (COOP.role && via !== 'rtc') coopLeave(); NET.via = via || 'room'; ffaStart(ffaId || FFA.selected, NET.via); WORLD.guest = false; WORLD.id = ''; WORLD.mode = 0; genArena(FFA.mode); freshSession();
+  if (BR.on) brLeave(); netLeave(); if (COOP.role && via !== 'rtc') coopLeave(); NET.via = via || 'room'; ffaStart(ffaId || FFA.selected, NET.via); WORLD.guest = false; WORLD.id = ''; WORLD.mode = 0; genArena(FFA.mode); if (FFA.mode === 'random') ffaResetBuildState(); freshSession();
   G.nick = nick; G.skin = skin; NET.rd = 0; NET.roundOver = 0; NET.deathN = 0; NET.kb = ['', 0]; G.echoT = 0;
   inv = new Array(INV_N).fill(null);
   G.p = newPlayer(); G.fighters = [G.p]; G.npcs = []; G.clock = .57; arenaRespawn(G.p); G.p.inv = 60;
@@ -180,10 +197,10 @@ function arenaDeath(f, by) {
   if (f === G.p) {
     NET.deathN++; NET.kb = [by && by.remote ? by.peer : '', NET.deathN];
     ffaRecord('death');
-    if (by && !by.remote && by !== G.p) by.kills++;
+    if (by && !by.remote && by !== G.p) { by.kills++; ffaGrantUpgrade(by); }
     G.kfeed.unshift({ a: by && by !== G.p ? by.name : '', b: G.p.name, t: 0, me: 2 });
   } else if (!f.remote) {
-    if (by === G.p) { G.p.kills++; ffaRecord('kill'); G.banner = { text: 'TAKEN DOWN', sub: f.name, t: 120 }; } else if (by && !by.remote) by.kills++;
+    if (by === G.p) { G.p.kills++; ffaRecord('kill'); ffaGrantUpgrade(G.p); G.banner = { text: 'TAKEN DOWN', sub: f.name, t: 120 }; } else if (by && !by.remote) { by.kills++; ffaGrantUpgrade(by); }
     G.kfeed.unshift({ a: by ? by.name : '', b: f.name, t: 0, me: by === G.p ? 1 : 0 }); f.respawnT = 140;
   }
   if (G.kfeed.length > 6) G.kfeed.length = 6;

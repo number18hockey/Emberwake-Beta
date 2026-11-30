@@ -226,7 +226,8 @@ function tickPlayer() {
   tickFighter(p, I);
   if (WORLD.royale) brAfter(p, I);
   if (p.dead) { if (!WORLD.royale && p.deadT > (WORLD.arena ? 150 : 190)) respawnPlayer(); return; }
-  const wild = wildOn(); if (WORLD.arena && !wild) { ffaCrystalAction(); return; }
+  const wild = wildOn(); if (WORLD.arena && !wild && FFA.mode !== 'random') { ffaCrystalAction(); return; }
+  if (FFA.mode === 'random' && FFA.resetting) return;
   // ---- tools, blocks, consumables (in the Wilds you dig, build and throw as anywhere, but its own keys heal and open things) ----
   toolTick(p, I);
   const hi = heldItem(); if (hi && hi.type === 'weapon') G.lastWeapon = G.sel;

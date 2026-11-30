@@ -16,27 +16,24 @@ function drawBrBanner(c, x, y, w, h, compact = false) {
   drawText(c, compact ? 'THE WILDS' : 'THE WILDS OF THE ASHFALL', x + 8, y + 9, '#fff1a8');
   if (!compact) drawText(c, 'LAST WAKER STANDING', x + 8, y + h - 12, '#ffe2b8');
 }
-// three pages, the queue, the soul wheel and the shop, built with the menu kit (helpers in 26-arena-menus.js). The banner
+// two pages, the queue and the shop, built with the menu kit (helpers in 26-arena-menus.js). The banner
 // is a band in the card on a wide screen and the hero over the card on a phone held upright.
 function wDrawBrForm(c) {
   if (KIT.enter.view !== 'wilds') AM.wal = null; menuBackdrop(c, 'wilds'); kview('wilds');
-  const S = KIT.sizes, p = brProfile(), mode = menuMode(), narrow = mode === 'narrow', tab = BR.menuTab === 'queue' || BR.menuTab === 'wheel' ? BR.menuTab : 'style';
-  if (tab !== 'wheel') AM.turn = false;
+  const S = KIT.sizes, p = brProfile(), mode = menuMode(), narrow = mode === 'narrow', tab = BR.menuTab === 'queue' ? 'queue' : 'style';
   const band = mode === 'wide' && VS.uh >= 350 ? 34 : 0, headH = band + S.tab + 4 + 4 + 22 + 10, want = 29 + headH + wBodyH(tab, (narrow ? 228 : 460) - 16) + 6 + S.bh + 10;
   // (on a tall phone the card leaves room above it for the banner, and its body scrolls or pages instead)
   const room = floor(VS.uh - 24) - 6, F = menuFrame('wilds', 460, narrow && room >= 430 ? min(want, room - 100) : want);
   if (F.hero && F.hero.h >= 60) { const H = F.hero, bh = min(72, H.h - 20), bw = min(H.w - 24, 300); drawBrBanner(c, round(H.x + (H.w - bw) / 2), round(H.y + (H.h - bh) / 2), bw, bh, false); }
-  const K = kcard(c, F.x, F.y, F.w, F.h, 'wilds', narrow ? 'THE WILDS' : 'THE WILDS : BATTLE ROYALE', { foot: true, i: 0, art: tab === 'wheel' ? 'soulwheel' : 'chute' }), cx = K.x + 8, cw = K.w - 16;
+  const K = kcard(c, F.x, F.y, F.w, F.h, 'wilds', narrow ? 'THE WILDS' : 'THE WILDS : BATTLE ROYALE', { foot: true, i: 0, art: 'chute' }), cx = K.x + 8, cw = K.w - 16;
   let yy = K.by + 1;
   if (band) { drawBrBanner(c, cx, yy, cw, 30, true); yy += band; }
-  const tabs = [['queue', 'QUEUE'], ['wheel', 'SOUL WHEEL'], ['style', 'SHOP']];
+  const tabs = [['queue', 'QUEUE'], ['style', 'SHOP']];
   yy += ktabs(c, cx, yy, cw, tabs.map(t => t[1]), tabs.find(t => t[0] === tab)[1], nm => wTab(tabs.find(t => t[1] === nm)[0])) + 4;
   yy += wWalletDraw(c, cx, yy, cw, p) + 4;
   wBody(c, tab, cx, yy, cw, K.footY - 4, p);
   const bk = KIT.T ? 64 : 54;
   kbutton(c, K.x + K.w - 8 - bk, K.footY + 5, bk, 'BACK', menuBack, { hint: 'Back to the Ashfall Trials.' });
-  if (tab === 'wheel') wTurn(c, cx, K.footY + 5, cw - bk - S.gap, p);
-
 }
 // the Wilds' lobby: the Trials' lobby in violet (arenaLobby, 26-arena-menus.js)
 function wDrawBrLobby(c) { arenaLobby(c, true); }

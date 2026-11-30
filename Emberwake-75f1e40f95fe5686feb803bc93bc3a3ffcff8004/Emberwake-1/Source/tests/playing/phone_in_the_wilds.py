@@ -41,10 +41,15 @@ async def main():
 
         # ---- the Wilds' own screens: every button on the glass ----
         scr = {}
-        for tab in ('queue', 'wheel', 'style', 'shop'):
+        for tab in ('queue', 'style'):
             await pg.evaluate("void (() => { ACCOUNT.active = { id: 'test', name: 'TEST', skin: 0, hat: 0 }; G.state = 'brform'; BR.wild = true; BR.menuTab = '%s'; if (!FORM.nick) FORM.nick = 'WAKER'; if (FORM.brcode === undefined) FORM.brcode = ''; })()" % tab); await pg.wait_for_timeout(250)
             scr[tab] = await pg.evaluate("[HITS.length, HITS.filter(h => h.x < 0 || h.y < 0 || h.x + h.w > VS.uw || h.y + h.h > VS.uh).length]")
             await pg.screenshot(path=shot('phone_in_the_wilds_%s.png' % tab))
+        scr['wildTabs'] = await pg.evaluate("HITS.filter(h => h.tag && h.tag.startsWith('tab:')).map(h => h.tag)")
+        await pg.evaluate("void (() => { G.state = 'shop'; COSMETIC_SHOP.tab = 'wheel'; render(1); })()")
+        scr['cosmeticsWheel'] = await pg.evaluate("[HITS.length, HITS.filter(h => h.x < 0 || h.y < 0 || h.x + h.w > VS.uw || h.y + h.h > VS.uh).length]")
+        scr['wheelDetails'] = await pg.evaluate("[COSMETIC_SHOP.rows, HITS.some(h => h.tag === 'tab:SOUL WHEEL')]")
+        await pg.screenshot(path=shot('phone_in_the_wilds_cosmetics_wheel.png'))
         out['screens'] = scr
 
         # ---- into a match: the glider answers the stick ----
@@ -80,7 +85,8 @@ async def main():
         out['errors'] = errs[:4]
         await b.close()
     for k, v in out.items(): print(k, ':', v)
-    assert out['touch'] and all(n > 0 and off == 0 for n, off in out['screens'].values()), 'every button of the Wilds\' four screens should be on the glass of a phone'
+    assert out['touch'] and all(n > 0 and off == 0 for k, (n, off) in out['screens'].items() if k in ('queue', 'style', 'cosmeticsWheel')), 'the Wilds pages and Cosmetics wheel should fit the glass of a phone'
+    assert out['screens']['wildTabs'] == ['tab:QUEUE', 'tab:SHOP'] and out['screens']['wheelDetails'][0] > 0 and out['screens']['wheelDetails'][1], 'the Wilds should omit its Soul Wheel while Cosmetics exposes it'
     assert out['state'] == ['play', True, True, True] and out['steered'] > 20, 'a match of the Wilds should begin on the glider, and the stick should steer it'
     assert out['buttons'] == ['JUMP', 'DASH', 'USE', 'HEAVY', 'LIGHT', 'PACK', 'MAP', 'HEAL', 'PACT', 'MENU'], 'the buttons of the Wilds: those of a match, and PACT'
     assert {'fiber', 'flint', 'rock', 'stick'} <= set(out['gathered']), 'a finger on what lies on the ground should gather it'

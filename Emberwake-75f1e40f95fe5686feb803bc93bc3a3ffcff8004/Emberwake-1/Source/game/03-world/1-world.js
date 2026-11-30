@@ -74,6 +74,7 @@ const liqAt = (px, py) => { const x = floor(px / T), y = floor(py / T); return i
 function setTile(x, y, id) {
   if (!inW(x, y)) return; const i = y * WW + x, old = tiles[i]; if (old === id) return;
   tiles[i] = id; if (MODS_ON) { MODS.set(i, id); netTile(i); } if (CHIP.size) CHIP.delete(i);
+  if (typeof FFA !== 'undefined' && FFA.active && FFA.mode === 'random' && typeof ffaTrackTile === 'function') ffaTrackTile(i, id);
   if (wildOn()) brTileChanged(i);
   if (TP[old].dyn) tileObjs.delete(i); if (TP[id].dyn) tileObjs.set(i, { x, y, id });
   for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = chunks.get(floor((y + dy) / CH) * 8192 + floor((x + dx) / CH)); if (c) c.dirty = true; }

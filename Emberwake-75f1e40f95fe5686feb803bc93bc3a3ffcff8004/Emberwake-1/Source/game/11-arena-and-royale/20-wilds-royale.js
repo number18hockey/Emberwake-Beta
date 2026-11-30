@@ -41,7 +41,11 @@ R('hand', 'twine', 1, { reed: 3 }, { wild: true });
 // (a takedown and a win in the Trials pay the same souls and coins: see brDeath, brDeathSeen and trCareerSave)
 const BR_SKIN_NAMES = ['CINDER', 'ROSE', 'AETHER', 'MOSS', 'GLASS', 'DUNE'], BR_HAT_NAMES = ['NO HAT', 'EMBER', 'CROWN', 'FROST'];
 const BR_SKIN_COSTS = [0, 0, 100, 150, 200, 250], BR_HAT_COSTS = [0, 75, 100, 125], BR_SPIN = 10;
-const BR_LOOKS = [...BR_SKIN_NAMES.map((name, id) => ({ kind: 'skin', id, name, cost: BR_SKIN_COSTS[id] })), ...BR_HAT_NAMES.map((name, id) => ({ kind: 'hat', id, name, cost: BR_HAT_COSTS[id] }))];
+const BR_LOOKS = [
+  ...BR_SKIN_NAMES.map((name, id) => ({ kind: 'skin', id, name, cost: BR_SKIN_COSTS[id], rarity: ['COMMON', 'COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'MYTHIC'][id] })),
+  ...BR_HAT_NAMES.map((name, id) => ({ kind: 'hat', id, name, cost: BR_HAT_COSTS[id], rarity: ['COMMON', 'UNCOMMON', 'RARE', 'LEGENDARY'][id] }))
+];
+const BR_WHEEL_CHANCES = { COMMON: 45, UNCOMMON: 28, RARE: 16, EPIC: 7, LEGENDARY: 3, MYTHIC: 1 };
 const BR_TRAILS = [
   { name: 'NONE', rarity: 'COMMON', color: '#8b8fa3', cost: 0, currency: 'coins' },
   { name: 'EMBERDUST', rarity: 'UNCOMMON', color: '#ff8a3d', cost: 15, currency: 'souls' },
@@ -50,11 +54,18 @@ const BR_TRAILS = [
   { name: 'STARFALL', rarity: 'LEGENDARY', color: '#ffd35a', cost: 120, currency: 'souls' }
 ];
 const BR_SHOP_ITEMS = [
-  ...BR_SKIN_NAMES.map((name, id) => ({ kind: 'skin', id, name, rarity: id < 2 ? 'COMMON' : ['COMMON', 'COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'LEGENDARY'][id], cost: BR_SKIN_COSTS[id], currency: 'coins' })),
-  ...BR_HAT_NAMES.map((name, id) => ({ kind: 'hat', id, name, rarity: ['COMMON', 'UNCOMMON', 'RARE', 'EPIC'][id], cost: BR_HAT_COSTS[id], currency: 'coins' })),
+  ...BR_SKIN_NAMES.map((name, id) => ({ kind: 'skin', id, name, rarity: BR_LOOKS[id].rarity, cost: BR_SKIN_COSTS[id], currency: 'coins' })),
+  ...BR_HAT_NAMES.map((name, id) => ({ kind: 'hat', id, name, rarity: BR_LOOKS[BR_SKIN_NAMES.length + id].rarity, cost: BR_HAT_COSTS[id], currency: 'coins' })),
   ...BR_TRAILS.map((item, id) => Object.assign({ kind: 'trail', id }, item))
 ];
-const brOwns = (p, k) => (k.kind === 'skin' ? p.skins : k.kind === 'hat' ? p.hats : p.trails).includes(k.id), brWheelPool = p => BR_LOOKS.filter(k => k.cost > 0 && !brOwns(p, k));
+const brOwns = (p, k) => (k.kind === 'skin' ? p.skins : k.kind === 'hat' ? p.hats : p.trails).includes(k.id), brWheelPool = p => BR_LOOKS.filter(k => !brOwns(p, k));
+function brPickWheelReward(pool) {
+  const tiers = Object.keys(BR_WHEEL_CHANCES).filter(rarity => pool.some(item => item.rarity === rarity));
+  const total = tiers.reduce((sum, rarity) => sum + BR_WHEEL_CHANCES[rarity], 0);
+  let roll = Math.random() * total, rarity = tiers[0];
+  for (const tier of tiers) { roll -= BR_WHEEL_CHANCES[tier]; if (roll < 0) { rarity = tier; break; } }
+  return fpick(pool.filter(item => item.rarity === rarity));
+}
 function brProfile() {
   const key = 'ew2.br.' + (typeof accountId === 'function' ? accountId() : 'none');
   try {
@@ -100,13 +111,53 @@ async function brSyncProfile(owner) {
 }
 function brPassLevel() { return floor(brProfile().xp / 1000); }
 const brTitle = lv => BR_TITLES[clamp(lv | 0, 0, BR_TITLES.length - 1)];
-function brSpinSoulWheel() {
-  const p = brProfile(), pool = brWheelPool(p);
-  if (p.souls < BR_SPIN) { BR.menuMsg = 'Earn ' + BR_SPIN + ' souls from kills to spin.'; return null; }
-  if (!pool.length) { BR.menuMsg = 'You already own every look!'; return null; }
-  const k = fpick(pool); p.souls -= BR_SPIN; (k.kind === 'skin' ? p.skins : p.hats).push(k.id);
-  if (!brSaveProfile(p)) { BR.menuMsg = 'Could not save what the wheel gave you.'; return null; }
-  BR.menuMsg = 'THE SOUL WHEEL GIVES YOU: ' + k.name + (k.kind === 'hat' ? ' (HAT)' : ' (SKIN)') + '. Wear it from the shop.'; sfx('quest', 0); return k;
+async function brSpinSoulWheel() {
+  if (BR.wheelBusy) return null;
+  BR.wheelBusy = true;
+  try {
+    const local = brProfile(), pool = brWheelPool(local);
+    if (local.souls < BR_SPIN) { BR.menuMsg = 'Earn ' + BR_SPIN + ' souls from kills to spin.'; return null; }
+    if (!pool.length) { BR.menuMsg = 'You already own every look!'; return null; }
+    const reward = brPickWheelReward(pool);
+    let profile = local, duplicate = false;
+    const owner = typeof accountId === 'function' ? accountId() : 'none';
+    if (SAVE.db && typeof SAVE.db.runTransaction === 'function' && typeof dpath === 'function' && owner !== 'none') {
+      const ref = SAVE.db.doc(dpath('br-profile', owner));
+      const result = await SAVE.db.runTransaction(async tx => {
+        const snap = await tx.get(ref), raw = snap && snap.exists ? snap.data() : local;
+        const saved = Object.assign({}, local, raw || {});
+        saved.skins = Array.isArray(saved.skins) ? [...saved.skins] : [...local.skins];
+        saved.hats = Array.isArray(saved.hats) ? [...saved.hats] : [...local.hats];
+        saved.trails = Array.isArray(saved.trails) ? [...saved.trails] : [...local.trails];
+        saved.coins = max(0, num(saved.coins) | 0); saved.souls = max(0, num(saved.souls) | 0);
+        if (saved.souls < BR_SPIN) return { error: 'Earn ' + BR_SPIN + ' souls from kills to spin.' };
+        saved.souls -= BR_SPIN;
+        const owned = brOwns(saved, reward);
+        if (owned) saved.coins += 50;
+        else (reward.kind === 'skin' ? saved.skins : saved.hats).push(reward.id);
+        saved.updatedAt = Date.now();
+        tx.set(ref, saved);
+        return { profile: saved, duplicate: owned };
+      });
+      if (result.error) { BR.menuMsg = result.error; return null; }
+      profile = result.profile; duplicate = result.duplicate;
+      if (!brSaveProfile(profile, false)) { BR.menuMsg = 'Saved to your account, but this browser could not update its local copy.'; return reward; }
+    } else {
+      profile.souls -= BR_SPIN;
+      duplicate = brOwns(profile, reward);
+      if (duplicate) profile.coins += 50;
+      else (reward.kind === 'skin' ? profile.skins : profile.hats).push(reward.id);
+      if (!brSaveProfile(profile)) { BR.menuMsg = 'Could not save the Soul Wheel reward.'; return null; }
+    }
+    BR.menuMsg = duplicate
+      ? `${reward.name} was already owned and converted to 50 Coins.`
+      : `SOUL WHEEL: ${reward.name} · ${reward.rarity}. Wear it from Cosmetics.`;
+    sfx('quest', 0); return reward;
+  } catch (e) {
+    console.error('Could not complete Soul Wheel spin:', e);
+    BR.menuMsg = 'Could not save the Soul Wheel reward. Please try again.';
+    return null;
+  } finally { BR.wheelBusy = false; }
 }
 function brShopCosmetic(kind, id) {
   const item = BR_SHOP_ITEMS.find(k => k.kind === kind && k.id === id);

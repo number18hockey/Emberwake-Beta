@@ -324,6 +324,7 @@ function tryPlace(it, tx, ty) {
   if (!forge && countItem(it.id) < cost) { if (G.time - (G.hintT || -999) > 200) { G.hintT = G.time; say(`It takes ${cost} ${it.name.toLowerCase()} to fill a tile.`); } return false; }
   if (!inW(tx, ty)) return false;
   const i = ty * WW + tx;
+  if (WORLD.arena && FFA.active && FFA.mode === 'random' && (FFA.resetting || tx < 5 || tx >= WW - 5 || ty < 8 || ty >= WH - 5 || ARENA_SPAWNS.some(([sx, sy]) => hypot(tx - sx, ty - sy) < 4) || !FFA.builds.has(i) && FFA.builds.size >= FFA_BUILD_LIMIT)) return false;
   if (it.type === 'wall') {
     if (walls[i] || solidAt(tx, ty) && !TP[tiles[i]].ghost) return false;
     const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => solidAt(tx + dx, ty + dy) || walls[(ty + dy) * WW + tx + dx]);

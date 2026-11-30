@@ -54,7 +54,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 </div>
 <input id="mobileTextInput" type="text" aria-label="Game text input" autocomplete="off" autocapitalize="off" spellcheck="false">
 <script>
-const GAME_VERSION = '2026.11.28';
+const GAME_VERSION = '2026.11.30';
 'use strict';
 // ============================================================
 //  EMBERWAKE — core: constants, math, input, audio, pixel font
@@ -435,42 +435,15 @@ function buildTiles() {
 }
 
 // ---------------- fighters' skins ----------------
-const SKIN_DESIGNS = [
-  { n: 'Cinder', c: ['#2f4858', '#3f6076', '#22343f', '#6c93a8', '#e2542b', '#ff8a3d'], h: ['.HHHHH.', 'HHHAAHH', 'HHhhhhH', 'HHhssyh', 'HHhssyh', '.HHhHH.', '..HHH..'], t: ['CCCCCC', 'CCAAAC', 'CCeCCc', 'CCeCCc', 'bCCCCC', 'dCCCCc', 'dCCCCd', '.dCCd.'] },
-  { n: 'Rose', c: ['#5a2a3a', '#7a3a4c', '#3d1c28', '#a85a6c', '#ffd35a', '#fff1a8'], h: ['.TTTTT.', 'THHHHHT', 'THhHHhT', 'THhssyH', '.HHssHH', '..HHH..', '...T...'], t: ['.CCCC.', 'CCCCCc', 'CCeCCc', 'CCeCCc', 'bCCCCC', 'dCCCCd', '.dCCd.'] },
-  { n: 'Aether', c: ['#3a2f5c', '#52447e', '#281f42', '#8a7cc0', '#4fd8c8', '#c9fff6'], h: ['.LLLLL.', 'LHHHHHL', 'LHhhhHL', 'LHhssyH', 'LHhssHH', '.LHHHL.', '..LLL..'], t: ['.CCGCC.', 'CCCCCc', 'CeCCec', 'CCeCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'] },
-  { n: 'Moss', c: ['#3d4a2c', '#56683e', '#2a331e', '#8ea86a', '#f4efe6', '#b9bdd0'], h: ['..HHH..', '.HHHHH.', 'HHHhhhH', 'HHhssyH', 'HHhssHH', '.HHHHH.', '..HHH..'], t: ['.CCCC.', 'CCCCCc', 'CCeCCc', 'CCeCCc', 'bCCCCC', 'dCCCCC', '.dCCd.'] },
-  { n: 'Glass', c: ['#c9c2d6', '#e6e0f0', '#8f88a0', '#ffffff', '#6fb9c9', '#dcf7f5'], h: ['..LLL..', '.LHHHL.', 'LHHHHHL', 'LHhGGhL', 'LHhGGhL', '.LHHHL.', '..LLL..'], t: ['.CCCC.', 'CCCCCC', 'CeCCeC', 'CCGGCC', 'bCCCCC', 'dCCCCd', '.dCCd.'], face: '#d8d4e6', eye: '#8ff5e6' },
-  { n: 'Dune', c: ['#6b4a2f', '#8a6a48', '#4a3220', '#c9a44a', '#ff8a3d', '#ffd35a'], h: ['..TTT..', '.THHHHT.', 'THHHHHHT', 'HHhssyhH', 'HHhssssH', 'HHHTHHH', '..HHH..'], t: ['.CCCC.', 'CCCCCc', 'CCeCCc', 'CCeCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'] },
-  { n: 'Shadow Assassin', c: ['#211c2c', '#3a3450', '#171521', '#6a6485', '#c77dff', '#e0d2ff'], h: ['.HHHHH.', 'HHHhhhH', 'HHhAAhH', 'HHhssyh', 'HHhssyh', '.HHHHH.', '..HHH..'], t: ['.CCCC.', 'CCACCC', 'CCeCCC', 'CCeCCC', 'bCCCCC', 'dCCcCd', '.dCCd.'], face: '#b98c82', eye: '#e0d2ff' },
-  { n: 'Cyber Knight', c: ['#253746', '#426478', '#162532', '#78a9b5', '#f06a55', '#8ff5e6'], h: ['.TTTTT.', 'THHHHHT', 'HAAHHAA', 'HHhGGhH', 'HHhGGhH', '.HHHHH.', '..TTT..'], t: ['.CCCC.', 'CCeCCc', 'CAGGAC', 'CCGGCC', 'bCCCCC', 'dCCcCd', '.dCCd.'], face: '#9bb8bf', eye: '#ffffff' },
-  { n: 'Frost Warrior', c: ['#31566a', '#5f91a5', '#1d3948', '#c9fff6', '#8fd0d8', '#ffffff'], h: ['.LLLLL.', 'LHHHHHL', 'LHhhhHL', 'LHhssyH', 'LHhssHH', '.LHHHL.', '..LLL..'], t: ['.CCLCC.', 'CCCCCc', 'CeCCeC', 'CCLCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'], face: '#d8d4e6', eye: '#ffffff' },
-  { n: 'Inferno', c: ['#56251f', '#8e3928', '#321512', '#e2542b', '#ff8a3d', '#ffd35a'], h: ['..TTT..', '.THHHT.', 'THHHHHT', 'HHhssyH', 'HHhssHH', '.HHHHH.', '..AAA..'], t: ['.CCCC.', 'CCeCCc', 'CCeAAC', 'CCAAA c'.replace(' ', ''), 'bCCCCC', 'dCCcCd', '.dCCd.'] },
-  { n: 'Royal Guardian', c: ['#4b4658', '#878394', '#302d3a', '#d2c4a0', '#d6a94f', '#fff1a8'], h: ['.TTTTT.', 'THHHHHT', 'THhHHhT', 'HHhssyH', 'HHhssHH', '.HHHHH.', '..TTT..'], t: ['.TCCCT.', 'TCCCCCc', 'CCeCCc', 'CCeCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'] },
-  { n: 'Void Walker', c: ['#211c38', '#4c3b75', '#171225', '#8d68c4', '#a855f7', '#e0c8ff'], h: ['.HHHHH.', 'HHHHHHH', 'HHhAAhH', 'HHhGGyH', 'HHhGGHH', '.HHHHH.', '..HHH..'], t: ['.CCCC.', 'CCGCCc', 'CCeCCc', 'CCGGCC', 'bCCCCC', 'dCCcCd', '.dCCd.'], face: '#b0a1c9', eye: '#ffffff' },
-  { n: 'Samurai', c: ['#622c34', '#9c4148', '#351922', '#d36b57', '#f2d5a0', '#fff1d2'], h: ['..TTT..', '.TTTTT.', 'HHHHHHH', 'HHhssyH', 'HHhssHH', '.HHHHH.', '..HHH..'], t: ['.CCCC.', 'CCCCCc', 'CCTTCC', 'CCeCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'] },
-  { n: 'Plague Doctor', c: ['#26302b', '#47564a', '#151d1a', '#91a080', '#bda879', '#e6dcc0'], h: ['.HHHHH.', 'HHHHHHH', 'HHhHHhH', 'HHhssHH', '.HHHhH.', '..HHH..', '...HH..'], t: ['.CCCC.', 'CCCCCc', 'CCeCCc', 'CCeCCc', 'bCCCCC', 'dCCCCd', '.dCCd.'], face: '#d2c6ac', eye: '#ffcf7a' },
-  { n: 'Crystal Knight', c: ['#31536a', '#658ca8', '#1d3148', '#b4e6e8', '#8fd0d8', '#ffffff'], h: ['..G....', '.GGL...', 'LGHHGHL', 'LHhGGhL', 'LHhssyH', '.LHHHL.', '..LLL..'], t: ['.CCGCC.', 'CCGCCc', 'CeGGec', 'CCGCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'], face: '#d8d4e6', eye: '#ffffff' },
-  { n: 'Desert Nomad', c: ['#765333', '#a77b4e', '#50351f', '#d6b46e', '#f0d4a0', '#fff1c7'], h: ['..TTT..', '.THHHHT', 'THHHHHH', 'HHhssyh', 'HHhssss', '.HHHHH.', '..HHH..'], t: ['.TCCC.', 'TCCCCC', 'CCeCCc', 'CCeCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'] },
-  { n: 'Stormbringer', c: ['#303b5a', '#596e91', '#1b243b', '#9ab0ff', '#698eff', '#e8f0ff'], h: ['.TTTTT.', 'THHHHHT', 'HHhHHhH', 'HHhGGyH', 'HHhGGHH', '.HHHHH.', '..TTT..'], t: ['.CCGCC.', 'CCCGCc', 'CCGGCC', 'CCeCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'], face: '#c4c6d8', eye: '#ffffff' },
-  { n: 'Ancient Explorer', c: ['#5b4938', '#80694d', '#382a20', '#b69b6b', '#b97745', '#e4c891'], h: ['..HHH..', '.HHHHH.', 'HHHhhhH', 'HHhssyh', 'HHhssss', '.HHHHH.', '..HHH..'], t: ['.CCCC.', 'CCCCCc', 'CCeCCc', 'CCTTCC', 'bCCCCC', 'dCCcCd', '.dCCd.'] },
-  { n: 'Skeleton King', c: ['#3f3b49', '#77717f', '#211e2a', '#d8d4e6', '#c9a44a', '#fff1a8'], h: ['.TTTTT.', 'THHHHHT', 'HHHxxxH', 'HHxssyx', 'HHxssyx', '.HHHHH.', '..TTT..'], t: ['.TCCCT.', 'TCCCCCc', 'CxCxCC', 'CCeCCc', 'bCCCCC', 'dCcCc d'.replace(' ', ''), '.dCCd.'], face: '#e6e0d4', eye: '#ff6b6b' },
-  { n: 'Toxic Reaper', c: ['#283928', '#486847', '#18251c', '#86ac63', '#b4f05a', '#e4ff8a'], h: ['.HHHHH.', 'HHHHHHH', 'HHhAAhH', 'HHhGGyH', 'HHhGGHH', '.HHHHH.', '..HHH..'], t: ['.CCCC.', 'CCGCCc', 'CGeGCC', 'CCeCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'], face: '#a4b899', eye: '#e4ff8a' },
-  { n: 'Dragon Slayer', c: ['#49312c', '#76504a', '#2b1d1b', '#b17661', '#d6a94f', '#ffcf70'], h: ['.HHHHH.', 'HHHAAHH', 'HHhHHhH', 'HHhssyH', 'HHhssHH', '.HHHHH.', '..AAA..'], t: ['.CCCC.', 'CCACCC', 'CCAAA c'.replace(' ', ''), 'CCeCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'] },
-  { n: 'Astral Knight', c: ['#292f52', '#505a8a', '#171d3a', '#b3baff', '#d4a8ff', '#fff1d2'], h: ['..TTT..', '.THHHT.', 'THHHHHT', 'HHhGGyH', 'HHhGGHH', '.HHHHH.', '..HHH..'], t: ['.TCCCT.', 'CCGCCc', 'CCeGCC', 'CCGCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'], face: '#d0c6e8', eye: '#ffffff' },
-  { n: 'Warlord', c: ['#383641', '#66636d', '#211f27', '#a5a0a8', '#8e594a', '#e5c28a'], h: ['.HHHHH.', 'HHHHHHH', 'HAAHHAA', 'HHhssyH', 'HHhssHH', '.HHHHH.', '..HHH..'], t: ['.CCCC.', 'CAACCC', 'CCeCCc', 'CCeCCc', 'bCCCCC', 'dCCCCd', '.dCCd.'] },
-  { n: 'Phantom', c: ['#34304a', '#635a82', '#211b35', '#c2b9e8', '#8d7fe0', '#f0eaff'], h: ['..LLL..', '.LHHHL.', 'LHHHHHL', 'LHhGGyL', 'LHhGGHL', '.LHHHL.', '..LLL..'], t: ['.CCLCC.', 'CCGCCc', 'CCeCCc', 'CCeCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'], face: '#d8d4e6', eye: '#ffffff' },
-  { n: 'Deep Sea Diver', c: ['#214b55', '#39747b', '#13323c', '#88c9c6', '#d69b58', '#d9fff0'], h: ['.TTTTT.', 'THHHHHT', 'THHHHHT', 'HHhGGyH', 'HHhGGHH', '.HHHHH.', '..TTT..'], t: ['.TCCC.', 'TCCCCC', 'CCeCCc', 'CCeCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'], face: '#b5d8d2', eye: '#ffffff' },
-  { n: 'Golden Emperor', c: ['#56401a', '#9a7224', '#34260f', '#e8c85e', '#fff1a8', '#ffffff'], h: ['.TTTTT.', 'THHHHHT', 'THhHHhT', 'HHhGGyH', 'HHhGGHH', '.HHHHH.', '..TTT..'], t: ['.TCCCT.', 'TCCCCCc', 'CCeCCc', 'CCeCCc', 'bCCCCC', 'dCCcCd', '.dCCd.'], face: '#f5e5bb', eye: '#ffffff' }
-];
-const SKINS = SKIN_DESIGNS.map(s => s.c);
+const SKINS = [['#2f4858', '#3f6076', '#22343f', '#6c93a8', '#e2542b', '#ff8a3d'], ['#5a2a3a', '#7a3a4c', '#3d1c28', '#a85a6c', '#ffd35a', '#fff1a8'], ['#3a2f5c', '#52447e', '#281f42', '#8a7cc0', '#4fd8c8', '#c9fff6'],
+['#3d4a2c', '#56683e', '#2a331e', '#8ea86a', '#f4efe6', '#b9bdd0'], ['#c9c2d6', '#e6e0f0', '#8f88a0', '#ffffff', '#6fb9c9', '#dcf7f5'], ['#6b4a2f', '#8a6a48', '#4a3220', '#c9a44a', '#ff8a3d', '#ffd35a']];
 const SK = [];
 function mkSkin(i) {
-  const d = SKIN_DESIGNS[i] || SKIN_DESIGNS[0], s = d.c;
+  const s = SKINS[i];
   return {
-    head: spr(d.h, { L: s[3], H: s[1], h: s[2], s: d.face || '#e9b999', y: d.eye || '#ffd35a', A: s[4], T: s[5], G: s[5], x: '#171521' }),
-    torso: spr(d.t, { C: s[0], c: s[1], d: s[2], e: s[4], b: '#7a5a3a', A: s[4], T: s[5], G: s[5], x: '#171521' }),
-    leg: s[2], legB: '#1d2032', boot: '#131119', arm: s[1], armB: s[2], hand: d.face || '#e9b999', handB: '#b98c70', scarf: [s[4], s[5]], hx: -3, hy: -7
+    head: spr(['.LLHHH.', 'LLHHHHH', 'HHhhhhH', 'HHhssys', 'HHhssss', '.HHhss.', '..HHH..'], { L: s[3], H: s[1], h: s[2], s: i === 4 ? '#d8d4e6' : '#e9b999', y: i === 4 ? '#8ff5e6' : '#ffd35a' }),
+    torso: spr(['CCCCCC', 'CCCCCc', 'CCeCCc', 'CCCCCc', 'bbbbbb', 'dCCCCc', 'dCCCCd', '.dCCd.'], { C: s[0], c: s[1], d: s[2], e: i === 4 ? '#8ff5e6' : '#ff9a3d', b: '#7a5a3a' }),
+    leg: '#2b3046', legB: '#1d2032', boot: '#131119', arm: s[1], armB: s[2], hand: '#e9b999', handB: '#b98c70', scarf: [s[4], s[5]], hx: -3, hy: -7
   };
 }
 
@@ -478,6 +451,7 @@ function mkSkin(i) {
 const SPR = {};
 function buildSprites() {
   for (let i = 0; i < SKINS.length; i++) SK[i] = mkSkin(i);
+  SK[5].head = spr(['..ggggg..', '.ggggggg.', 'ggGGGGGgg', '..HHhhhH.', '..HhssyS.', '..Hhssss.', '...Hwww..', '...wwww..'], { g: '#4a3220', G: '#c9a44a', H: '#8a6a48', h: '#4a3220', s: '#d9a682', S: '#b98c70', y: '#ffd35a', w: '#f4efe6' }); SK[5].hx = -4; SK[5].hy = -8; SK[5].scarf = null;
   const rust = { w: '#cfc6ba', b: '#a89c8e', B: '#7d7066', g: '#9a7b4a', h: '#5a3d26', p: '#b08a4a' }, steel = { w: '#e8edf2', b: '#aab3c2', B: '#7f8898', g: '#c9a44a', h: '#365058', p: '#e0c060' };
   const fire = { w: '#fff1a8', b: '#ffb347', B: '#e2542b', g: '#ffd35a', h: '#5a3d26', p: '#ffd35a' }, glassp = { w: '#ffffff', b: '#c9fff6', B: '#6fb9c9', g: '#dcf7f5', h: '#8f88a0', p: '#8ff5e6', s: '#b4e6e8', r: '#ffffff' };
   const blade = ['....g..............', '....gbbbbbbbbbbbbb.', 'phhhgwwwwwwwwwwwwwb', '....gBBBBBBBBBBBBB.', '....g..............'];
@@ -1201,6 +1175,7 @@ const liqAt = (px, py) => { const x = floor(px / T), y = floor(py / T); return i
 function setTile(x, y, id) {
   if (!inW(x, y)) return; const i = y * WW + x, old = tiles[i]; if (old === id) return;
   tiles[i] = id; if (MODS_ON) { MODS.set(i, id); netTile(i); } if (CHIP.size) CHIP.delete(i);
+  if (typeof FFA !== 'undefined' && FFA.active && FFA.mode === 'random' && typeof ffaTrackTile === 'function') ffaTrackTile(i, id);
   if (wildOn()) brTileChanged(i);
   if (TP[old].dyn) tileObjs.delete(i); if (TP[id].dyn) tileObjs.set(i, { x, y, id });
   for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = chunks.get(floor((y + dy) / CH) * 8192 + floor((x + dx) / CH)); if (c) c.dirty = true; }
@@ -6610,6 +6585,7 @@ function tryPlace(it, tx, ty) {
   if (!forge && countItem(it.id) < cost) { if (G.time - (G.hintT || -999) > 200) { G.hintT = G.time; say(`It takes ${cost} ${it.name.toLowerCase()} to fill a tile.`); } return false; }
   if (!inW(tx, ty)) return false;
   const i = ty * WW + tx;
+  if (WORLD.arena && FFA.active && FFA.mode === 'random' && (FFA.resetting || tx < 5 || tx >= WW - 5 || ty < 8 || ty >= WH - 5 || ARENA_SPAWNS.some(([sx, sy]) => hypot(tx - sx, ty - sy) < 4) || !FFA.builds.has(i) && FFA.builds.size >= FFA_BUILD_LIMIT)) return false;
   if (it.type === 'wall') {
     if (walls[i] || solidAt(tx, ty) && !TP[tiles[i]].ghost) return false;
     const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => solidAt(tx + dx, ty + dy) || walls[(ty + dy) * WW + tx + dx]);
@@ -7216,7 +7192,7 @@ function gearStats() {
   g.prot = round(g.prot); g.dr = g.prot / (g.prot + 60);
   return GEAR_C = g;
 }
-const gearOn = () => (!WORLD.arena || wildOn()) && !!G.p;
+const gearOn = () => (!WORLD.arena || wildOn() || FFA.active && FFA.mode === 'random') && !!G.p;
 function gearMul(kind) {
   if (!gearOn()) return blessMul(kind); const g = gearStats(); let v = (g.cls[kind] !== undefined ? g.cls[kind] : 1) * blessMul(kind);
   if (kind === 'mine') v *= g.mine;
@@ -7269,7 +7245,7 @@ function gearSkin(base, skin, any) {
   if (!any && !gearOn()) return base;
   const key = skin + ':' + GEAR_SLOTS.map(s => G.gear[s] ? G.gear[s].id : '').join(',');
   if (GSKIN.key === key) return GSKIN.sk;
-  const S = Object.assign({}, base), s0 = SKINS[skin] || SKINS[0], design = SKIN_DESIGNS[skin] || SKIN_DESIGNS[0], face = design.face || '#e9b999', eye = design.eye || '#ffd35a';
+  const S = Object.assign({}, base), s0 = SKINS[skin] || SKINS[0], face = skin === 4 ? '#d8d4e6' : '#e9b999', eye = skin === 4 ? '#8ff5e6' : '#ffd35a';
   const colOf = it => it.mat === 'rust' ? ['#bd5a36', '#7a3222', '#4a1a12', '#f0a070'] : it.id === 'miners_helm' ? ['#c98a2b', '#7a5218', '#3a2a10', '#fff1a8'] : AMAT[it.mat].c;
   const kOf = it => it.id === 'miners_helm' ? 'helm' : it.mat === 'rust' ? 'helm' : AMAT[it.mat].k;
   const hd = G.gear.head && IT[G.gear.head.id], bd = G.gear.body && IT[G.gear.body.id], lg = G.gear.legs && IT[G.gear.legs.id], ft = G.gear.feet && IT[G.gear.feet.id];
@@ -7569,7 +7545,7 @@ function oreSeekerFx() {
 const ARM = 6.5;
 // player settings, kept between sessions on this computer
 const DIFFS = { easy: { n: 'EASY', taken: .7, regen: 2, hunger: .7 }, normal: { n: 'NORMAL', taken: 1, regen: 1, hunger: 1 }, hard: { n: 'HARD', taken: 1.25, regen: .6, hunger: 1.2 } };
-const SETTINGS = (() => { const d = { combat: 'simple', diff: 'easy', craft: 'simple', fpsMode: false, otherTrails: true }; try { return Object.assign(d, JSON.parse(localStorage.getItem('ew_settings') || '{}')); } catch (e) { return d; } })();
+const SETTINGS = (() => { const d = { combat: 'simple', diff: 'easy', craft: 'simple', fpsMode: false }; try { return Object.assign(d, JSON.parse(localStorage.getItem('ew_settings') || '{}')); } catch (e) { return d; } })();
 const saveSettings = () => { try { localStorage.setItem('ew_settings', JSON.stringify(SETTINGS)); } catch (e) { } };
 // in the arenas everyone plays by the same rules
 const DIFF = () => WORLD.arena ? DIFFS.normal : DIFFS[SETTINGS.diff] || DIFFS.easy;
@@ -9722,7 +9698,8 @@ function tickPlayer() {
   tickFighter(p, I);
   if (WORLD.royale) brAfter(p, I);
   if (p.dead) { if (!WORLD.royale && p.deadT > (WORLD.arena ? 150 : 190)) respawnPlayer(); return; }
-  const wild = wildOn(); if (WORLD.arena && !wild) { ffaCrystalAction(); return; }
+  const wild = wildOn(); if (WORLD.arena && !wild && FFA.mode !== 'random') { ffaCrystalAction(); return; }
+  if (FFA.mode === 'random' && FFA.resetting) return;
   // ---- tools, blocks, consumables (in the Wilds you dig, build and throw as anywhere, but its own keys heal and open things) ----
   toolTick(p, I);
   const hi = heldItem(); if (hi && hi.type === 'weapon') G.lastWeapon = G.sel;
@@ -9845,32 +9822,12 @@ function armDraw(x, sx, sy, ang, ext, col, hand) {
   seg(x, sx, sy, ex, ey, 2, col); seg(x, ex, ey, hx, hy, 2, col); x.fillStyle = hand; x.fillRect(round(hx - 1), round(hy - 1), 2, 2);
 }
 function basePose() { return { l1a: .08, l1b: .08, l2a: -.08, l2b: -.08, lean: 0, bob: 0, armA: 1.15, armExt: .8, armB: 1.75, armBext: .85, wAng: -.6, wOff: 0, rot: 0, head: 0, crouch: 0, tuck: 0, kick: 0, stance: 0 }; }
-// Hats share the same head anchor in the rig and preview renderer.
+// a hat sits on the head and nods with it (1 ember, 2 crown, 3 frost). It rides on the pose, not on the look:
+// looks are shared with the people of the camp, and they wear no hats.
 function drawHat(x, hat) {
   if (hat === 1) { x.fillStyle = '#7a3222'; x.fillRect(-4, -11, 8, 2); x.fillStyle = '#ff8a3d'; x.fillRect(-3, -14, 6, 3); x.fillStyle = '#ffd35a'; x.fillRect(-1, -16, 2, 2); }
   else if (hat === 2) { x.fillStyle = '#ffd35a'; x.fillRect(-4, -12, 8, 3); x.fillStyle = '#fff1a8'; x.fillRect(-3, -15, 2, 3); x.fillRect(1, -15, 2, 3); x.fillRect(-1, -14, 2, 2); }
   else if (hat === 3) { x.fillStyle = '#4fd8c8'; x.fillRect(-4, -12, 8, 2); x.fillStyle = '#c9fff6'; x.fillRect(-2, -15, 4, 3); x.fillStyle = '#8ff5e6'; x.fillRect(-1, -17, 2, 2); }
-  else if (hat === 4) {
-    x.fillStyle = '#34251f'; x.fillRect(-5, -12, 10, 3);
-    x.fillStyle = '#8e4939'; x.fillRect(-5, -15, 3, 4); x.fillRect(2, -15, 3, 4);
-    x.fillStyle = '#d6a94f'; x.fillRect(-5, -17, 2, 3); x.fillRect(3, -17, 2, 3);
-  } else if (hat === 5) {
-    x.fillStyle = '#30254a'; x.fillRect(-5, -12, 10, 2); x.fillRect(-3, -14, 6, 2); x.fillRect(-2, -17, 4, 3); x.fillRect(-1, -19, 2, 2);
-    x.fillStyle = '#c77dff'; x.fillRect(-1, -18, 2, 2); x.fillRect(-2, -13, 4, 1);
-    x.fillStyle = '#ffd35a'; x.fillRect(3, -14, 1, 1);
-  } else if (hat === 6) {
-    x.fillStyle = '#211b32'; x.fillRect(-5, -12, 10, 3); x.fillRect(-4, -16, 2, 4); x.fillRect(-1, -18, 2, 6); x.fillRect(3, -16, 2, 4);
-    x.fillStyle = '#8d68c4'; x.fillRect(-4, -17, 2, 2); x.fillRect(3, -17, 2, 2); x.fillStyle = '#c77dff'; x.fillRect(-1, -17, 2, 2);
-  } else if (hat === 7) {
-    x.fillStyle = '#c9d8e0'; x.fillRect(-6, -16, 12, 10); x.fillStyle = '#f4f4e8'; x.fillRect(-5, -17, 10, 10);
-    x.fillStyle = '#568ca0'; x.fillRect(-4, -14, 8, 4); x.fillStyle = '#c9fff6'; x.fillRect(-3, -13, 5, 1);
-    x.fillStyle = '#d6a94f'; x.fillRect(-6, -11, 1, 2); x.fillRect(5, -11, 1, 2);
-  } else if (hat === 8) {
-    x.fillStyle = '#8f2d26'; x.fillRect(-5, -12, 10, 3); x.fillRect(-4, -15, 2, 4); x.fillRect(2, -15, 2, 4);
-    x.fillStyle = '#e2542b'; x.fillRect(-4, -18, 2, 4); x.fillRect(-1, -20, 2, 5); x.fillRect(2, -18, 2, 4);
-    x.fillStyle = '#ffd35a'; x.fillRect(-3, -17, 1, 2); x.fillRect(0, -19, 1, 3); x.fillRect(3, -17, 1, 2);
-    x.fillStyle = '#fff1a8'; x.fillRect(-1, -16, 2, 2);
-  }
 }
 function drawRig(x, P, S, wp, wp2) {
   x.save();
@@ -9943,69 +9900,43 @@ function fighterPose(f, al) {
 const TORCH_HELD = { held: null, grip: [2, 5] };
 // what the rig shows: a tool the belt brought to hand mid-swing, else what you hold
 function visHeld(f) { if (f.isPlayer && (f.toolT > 0 || f.toolCharge > 0) && f.swingTool && f.swingTool.held && !f.atk) return f.swingTool; if (f.isPlayer && (f.toolT > 0 || f.toolCharge > 0) && !f.atk && f.swingTool === HAND) return null; if (f === G.p) return f.atk && f.atk.W ? f.atk.W : heldItem() || heldOf(f); return heldOf(f); }
-function drawBrTrail(x, f, trail, preview = false) {
+function drawBrTrail(x, f, trail) {
   const speed = hypot(f.vx || 0, f.vy || 0);
-  if (!f.trail || !trail || speed <= .6 || (!preview && f !== G.p && !SETTINGS.otherTrails)) return;
-  const d = -f.face, now = performance.now() / 1000, phase = now * 7 + (f.runPh || 0) * .35, strength = clamp((speed - .35) / 2.2, .35, 1);
-  const dust = (color, width, offset, wave) => {
-    x.globalAlpha = strength * .48; x.strokeStyle = color; x.lineWidth = width; x.lineCap = 'round';
+  if (!f.trail || !trail || speed <= .6) return;
+  const d = -f.face, phase = G.time * .18 + (f.runPh || 0) * .35, strength = clamp((speed - .35) / 2.2, .35, 1);
+  const ribbon = (color, width, offset, wave) => {
+    x.globalAlpha = strength * .7; x.strokeStyle = color; x.lineWidth = width; x.lineCap = 'round';
     x.beginPath(); x.moveTo(d * 3, -8 + offset);
     x.bezierCurveTo(d * 10, -12 + offset + sin(phase + wave) * 2, d * 21, -3 + offset + sin(phase + wave + 1) * 3, d * 32, -8 + offset + sin(phase + wave + 2) * 2);
     x.stroke();
   };
   x.save();
-  const n = f.trail === 2 || f.trail === 5 || f.trail === 8 ? 7 : 6;
-  if (f.trail === 1) dust('#ff7a2a', 2, 0, 0);
-  else if (f.trail === 2) dust('#8ff5e6', 1.5, -2, 2);
-  else if (f.trail === 3) dust('#42304f', 3, 0, 1);
-  else if (f.trail === 4) { dust('#7546b8', 2, 0, 0); dust('#c9a7ff', 1, -2, 2); }
-  else if (f.trail === 5) dust('#e8f0ff', 1, 0, 0);
-  else if (f.trail === 6) dust('#8fd0d8', 1.5, -1, 1);
-  else if (f.trail === 7) dust('#4d8c4c', 1.5, 1, 3);
-  else if (f.trail === 8) dust('#9d82dc', 2, -1, 1);
-  else if (f.trail === 9) dust('#d94758', 1, 0, 0);
-  else if (f.trail === 10) dust('#ffcf70', 2.5, 0, 0);
-  for (let i = 0; i < n; i++) {
-    const q = ((now * (f.trail === 5 ? .9 : f.trail === 10 ? .42 : .62) + i * .173 + (f.runPh || 0) * .015) % 1 + 1) % 1;
-    const wave = phase + i * 2.1, px = d * (4 + q * 31), py = -8 + sin(wave + q * 4) * (2 + q * 3), fade = strength * (1 - q) * (.62 + .38 * sin(phase * 1.7 + i));
+  if (f.trail === 1) {
+    ribbon('#ff7a2a', 2.2, 0, 0); ribbon('#ffd35a', 1, 1, 1.7);
+  } else if (f.trail === 2) {
+    ribbon('#4fd8c8', 2, -1, 0); ribbon('#c9fff6', 1, 2, 2.2); ribbon('#8ff5e6', 1, -4, 4.1);
+  } else if (f.trail === 3) {
+    ribbon('#8f55d8', 2.4, 0, 0); ribbon('#e0d2ff', 1, -2, 2.6);
+  } else if (f.trail === 4) {
+    ribbon('#ffb52e', 2.5, 0, 0); ribbon('#fff1a8', 1.2, 1, 2); ribbon('#ffffff', .8, -3, 4);
+  }
+  for (let i = 0; i < (f.trail === 2 ? 8 : 6); i++) {
+    const q = ((G.time * .13 + i * .19 + (f.runPh || 0) * .015) % 1 + 1) % 1;
+    const px = d * (4 + q * 29), py = -8 + sin(phase + i * 2.1) * (2 + q * 3), fade = strength * (1 - q) * (.65 + .35 * sin(phase * 2 + i));
     x.globalAlpha = fade;
-    x.save(); x.translate(round(px), round(py));
     if (f.trail === 1) {
-      x.fillStyle = i % 3 ? '#ff8a3d' : '#fff1a8'; x.beginPath(); x.moveTo(0, 2); x.lineTo(-2, -1); x.lineTo(0, -5 - (i % 2)); x.lineTo(2, -1); x.closePath(); x.fill();
-      x.fillStyle = '#ffd35a'; x.fillRect(-1, 1, 2, 2);
+      x.fillStyle = i % 3 ? '#ff8a3d' : '#fff1a8'; x.fillRect(round(px), round(py), i % 3 ? 2 : 1, i % 3 ? 2 : 1);
+      if (i % 3 === 0) { x.fillStyle = '#ffd35a'; x.fillRect(round(px), round(py + 2), 1, 2); }
     } else if (f.trail === 2) {
-      x.strokeStyle = i % 2 ? '#c9fff6' : '#8ff5e6'; x.lineWidth = 1; x.beginPath(); x.moveTo(-2, -2); x.lineTo(2, 2); x.moveTo(2, -2); x.lineTo(-2, 2); x.moveTo(0, -3); x.lineTo(0, 3); x.stroke();
+      x.fillStyle = i % 2 ? '#c9fff6' : '#8ff5e6'; x.fillRect(round(px), round(py), 2, 2);
+      x.fillRect(round(px + (i % 2 ? 1 : -1)), round(py - 2), 1, 2); x.fillRect(round(px + (i % 2 ? 1 : -1)), round(py + 2), 1, 2);
     } else if (f.trail === 3) {
-      x.fillStyle = i % 2 ? '#42304f' : '#76558b'; x.globalAlpha *= .7; x.beginPath(); x.arc(0, 0, 2 + (i % 3), 0, TAU); x.fill();
-      x.fillStyle = '#c77dff'; x.fillRect(-1, -2, 1, 1);
+      x.save(); x.translate(round(px), round(py)); x.rotate(PI / 4); x.fillStyle = i % 2 ? '#c77dff' : '#e0d2ff'; x.fillRect(-1, -1, 3, 3); x.restore();
     } else if (f.trail === 4) {
-      x.rotate(wave); x.fillStyle = i % 3 ? '#c77dff' : '#fff1a8'; x.fillRect(-1, -1, 2, 2); x.fillRect(-3, 0, 6, 1); x.fillRect(0, -3, 1, 6);
-      x.fillStyle = '#ffffff'; x.fillRect(0, 0, 1, 1);
-    } else if (f.trail === 5) {
-      x.strokeStyle = i % 2 ? '#e8f0ff' : '#9ab0ff'; x.lineWidth = 1; x.beginPath(); x.moveTo(-3, -2); x.lineTo(-1, 0); x.lineTo(0, -2); x.lineTo(2, 1); x.lineTo(3, -1); x.stroke();
-      if (i % 2 === 0) { x.fillStyle = '#ffffff'; x.fillRect(-1, 0, 2, 2); }
-    } else if (f.trail === 6) {
-      x.rotate(wave * .45); x.fillStyle = i % 2 ? '#8fd0d8' : '#dcf7f5'; x.beginPath(); x.moveTo(0, -4); x.lineTo(3, 0); x.lineTo(0, 4); x.lineTo(-3, 0); x.closePath(); x.fill();
-      x.fillStyle = '#ffffff'; x.fillRect(-1, -1, 1, 2);
-    } else if (f.trail === 7) {
-      x.rotate(sin(wave) * .7); x.fillStyle = i % 2 ? '#7ddc6f' : '#c9a44a'; x.beginPath(); x.ellipse(0, 0, 2, 4, .45, 0, TAU); x.fill();
-      x.strokeStyle = '#e4d39a'; x.lineWidth = .6; x.beginPath(); x.moveTo(0, -3); x.lineTo(0, 3); x.stroke();
-    } else if (f.trail === 8) {
-      x.strokeStyle = i % 2 ? '#b9a2ff' : '#e0d2ff'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(0, 3); x.bezierCurveTo(-3, 0, 3, -1, 0, -5 - (i % 2)); x.stroke();
-      x.fillStyle = '#ffffff'; x.fillRect(-1, -2, 1, 1);
-    } else if (f.trail === 9) {
-      const step = q < .45 ? 2 : 1; x.fillStyle = i % 2 ? '#ff6b6b' : '#f5e663'; x.fillRect(-step, -step, step * 2, step * 2);
-      if (i % 2 === 0) { x.fillStyle = '#8ff5e6'; x.fillRect(2, -3, 2, 2); }
-    } else if (f.trail === 10) {
-      x.rotate(sin(wave) * .18); x.fillStyle = '#ffcf70'; x.fillRect(-1, -1, 2, 2); x.fillStyle = '#fff1a8'; x.fillRect(-4, 0, 5, 1); x.fillStyle = '#ffffff'; x.fillRect(-9, 0, 5, 1);
+      x.fillStyle = i % 2 ? '#ffd35a' : '#ffffff'; x.fillRect(round(px - 2), round(py), 5, 1); x.fillRect(round(px), round(py - 2), 1, 5);
+      x.fillRect(round(px - 1), round(py - 1), 3, 3);
     }
-    x.restore();
   }
-  if (f.trail === 5) {
-    x.globalAlpha = strength * (.35 + .35 * sin(phase));
-    x.strokeStyle = '#dfeaff'; x.lineWidth = 1; x.beginPath(); x.moveTo(d * 4, -7); x.lineTo(d * 10, -4); x.lineTo(d * 15, -9); x.lineTo(d * 20, -5); x.lineTo(d * 26, -8); x.stroke();
-  }
-  if (f.trail === 10) { x.globalAlpha = strength * .45; x.fillStyle = '#ffcf70'; x.fillRect(d * 24, -9, 18, 1); x.fillStyle = '#ffffff'; x.fillRect(d * 24, -8, 12, 1); }
   x.restore();
 }
 function drawFighterRig(x, f, al, rx, ry) {
@@ -13042,14 +12973,14 @@ function drawTitle(c) {
     titleCard(c, x0 + (cw + gap) * 2, cy, cw, ch, 'THE ARENAS', '#ff6b6b', 'arena', arenas);
     const by = min(uh - 30, cy + ch + 10), bw = min(96, floor((uw - 40) / 3)), bx = round((uw - bw * 3 - 8) / 2);
     button(c, bx, by, bw, 14, 'HOW TO PLAY', howto);
-    button(c, bx + bw + 4, by, bw, 14, 'COSMETICS', shop);
+    button(c, bx + bw + 4, by, bw, 14, 'COSMETIC SHOP', shop);
     button(c, bx + (bw + 4) * 2, by, bw, 14, 'SOCIAL', socialOpen);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
   } else {
     // a narrow window: one plain column
     const bw = min(176, uw - 16), bx = round((uw - bw) / 2); let by = max(ly + 56, round(uh * .36));
     for (const r of [...alone, ...friends, ...arenas]) { button(c, bx, by, bw, 16, r[0], r[1], r[2] || {}); by += 19; }
-    for (const [l, fn] of [['SETTINGS', () => { G.state = 'settings'; sfx('ui'); }], ['HOW TO PLAY', howto], ['COSMETICS', shop], ['SOCIAL', socialOpen]]) { button(c, bx, by, bw, 14, l, fn); by += 16; }
+    for (const [l, fn] of [['SETTINGS', () => { G.state = 'settings'; sfx('ui'); }], ['HOW TO PLAY', howto], ['COSMETIC SHOP', shop], ['SOCIAL', socialOpen]]) { button(c, bx, by, bw, 14, l, fn); by += 16; }
   }
   const vs = 'version ' + GAME_VERSION; textS(c, vs, uw - textW(vs) - 4, uh - 10, '#6a6485');
 }
@@ -13135,10 +13066,10 @@ function drawRingStatus(c) {
   const w = 120, x = uw - w - 4; let y = 4;
   c.fillStyle = 'rgba(18,13,31,.62)'; c.fillRect(x, y, w, 13 + min(5, list.length) * 9); c.fillStyle = NET.status === 'online' ? '#7ddc6f' : '#ffb347'; c.fillRect(x, y, 2, 13 + min(5, list.length) * 9);
   textS(c, ffaModeLabel(), x + 6, y + 3, '#ffd35a'); drawText(c, NET.status === 'online' ? 'live' : NET.status === 'connecting' ? '...' : 'solo', x + w - 24, y + 3, NET.status === 'online' ? '#7ddc6f' : '#ffb347');
-  list.slice(0, 5).forEach((f, i) => { const yy = y + 13 + i * 9, me = f === G.p; drawText(c, (me ? '> ' : '') + f.name, x + 6, yy, me ? '#ffd35a' : f.echoBot ? '#b9bdd0' : '#8ff5e6'); drawText(c, `${f.kills}/${f.deaths}`, x + w - 8 - textW(`${f.kills}/${f.deaths}`), yy, '#fff'); });
+  list.slice(0, 5).forEach((f, i) => { const yy = y + 13 + i * 9, me = f === G.p, score = FFA.mode === 'random' ? `${f.kills}K ${f.ffaStreak || 0}S` : `${f.kills}/${f.deaths}`; drawText(c, (me ? '> ' : '') + f.name, x + 6, yy, me ? '#ffd35a' : f.echoBot ? '#b9bdd0' : '#8ff5e6'); drawText(c, score, x + w - 8 - textW(score), yy, '#fff'); });
   textC(c, NET.via === 'rtc' ? 'PRIVATE FFA  ·  CODE ' + sigSpaced(COOP.gcode || '......') : `FFA  ·  ${NET.peers.size + 1} WAKERS`, uw / 2, 4, NET.status === 'online' ? '#7ddc6f' : '#ffb347', 1, textO);
   if (NET.roundOver) textC(c, 'next round in ' + ceil(NET.roundOver / 60), uw / 2, 14, '#fff', 1, textO);
-  if (FFA.mode === 'crystal' && FFA.resetAt) {
+  if ((FFA.mode === 'crystal' || FFA.mode === 'random') && FFA.resetAt) {
     const left = max(0, ceil((FFA.resetAt - Date.now()) / 1000)), reset = `ARENA RESET ${String(floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
     textC(c, reset, uw / 2, 14 + (NET.roundOver ? 9 : 0), '#c9fff6', 1, textO);
   }
@@ -13156,8 +13087,8 @@ function drawKillFeed(c) {
 function drawScore(c) {
   const uw = VS.uw, uh = VS.uh, list = [...G.fighters].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths), w = min(280, uw - 16), h = 29 + 12 + list.length * 11 + 14, x = round((uw - w) / 2), y = round((uh - h) / 2) - 10, ga = c.globalAlpha;
   kcard(c, x, y, w, h, 'score', `${ffaModeLabel()} : ${NET.code.toUpperCase()} : ROUND ${NET.rd + 1}`);
-  const ty = y + 29; drawText(c, 'WAKER', x + 8, ty, '#8b8fa3'); drawText(c, 'K', x + w - 122, ty, '#8b8fa3'); drawText(c, 'D', x + w - 82, ty, '#8b8fa3'); drawText(c, 'K/D', x + w - 48, ty, '#8b8fa3');
-  list.forEach((f, i) => { const yy = ty + 12 + i * 11, me = f === G.p, kd = f.deaths ? (f.kills / f.deaths).toFixed(1) : f.kills.toFixed(1); if (me) { c.fillStyle = '#3d3320'; c.fillRect(x + 4, yy - 2, w - 8, 10); c.fillStyle = KIT.col; c.fillRect(x + 4, yy - 2, 2, 10); } drawText(c, fitText(f.name + (f.echoBot ? '  (bot)' : f.remote ? '' : '  (you)'), w - 140), x + 8, yy, me ? '#ffd35a' : f.echoBot ? '#b9bdd0' : '#8ff5e6'); drawText(c, String(f.kills), x + w - 122, yy, '#fff'); drawText(c, String(f.deaths), x + w - 82, yy, '#fff'); drawText(c, kd, x + w - 48, yy, '#fff'); });
+  const ty = y + 29, randomKit = FFA.mode === 'random'; drawText(c, 'WAKER', x + 8, ty, '#8b8fa3'); drawText(c, 'K', x + w - 122, ty, '#8b8fa3'); drawText(c, randomKit ? 'STREAK' : 'D', x + w - 82, ty, '#8b8fa3'); drawText(c, randomKit ? 'D' : 'K/D', x + w - 48, ty, '#8b8fa3');
+  list.forEach((f, i) => { const yy = ty + 12 + i * 11, me = f === G.p, kd = f.deaths ? (f.kills / f.deaths).toFixed(1) : f.kills.toFixed(1); if (me) { c.fillStyle = '#3d3320'; c.fillRect(x + 4, yy - 2, w - 8, 10); c.fillStyle = KIT.col; c.fillRect(x + 4, yy - 2, 2, 10); } drawText(c, fitText(f.name + (f.echoBot ? '  (bot)' : f.remote ? '' : '  (you)'), w - 140), x + 8, yy, me ? '#ffd35a' : f.echoBot ? '#b9bdd0' : '#8ff5e6'); drawText(c, String(f.kills), x + w - 122, yy, '#fff'); drawText(c, String(randomKit ? f.ffaStreak || 0 : f.deaths), x + w - 82, yy, '#fff'); drawText(c, randomKit ? String(f.deaths) : kd, x + w - 48, yy, '#fff'); });
   drawText(c, fitText(ringStatusText(), w - 16), x + 8, y + h - 11, '#7ddc6f'); c.globalAlpha = ga;
 }
 // ---------------- THE PACK: THE SATCHEL (a place of the menu kit: 6-panel-menus.js) ----------------
@@ -15701,7 +15632,6 @@ function settingRows(A) {
   if (!A) L.push({ l: 'DIFFICULTY: ' + DIFF().n, fn: () => { SETTINGS.diff = SETTINGS.diff === 'easy' ? 'normal' : SETTINGS.diff === 'normal' ? 'hard' : 'easy'; saveSettings(); sfx('ui'); } });
   if (!A) L.push({ l: 'CRAFTING: ' + (SETTINGS.craft === 'hands' ? 'HANDS-ON' : 'SIMPLE'), fn: flip('craft', 'hands', 'simple', () => { UI.job = null; }), hint: 'HANDS-ON: a little task at each bench. SIMPLE: one click makes it.' });
   L.push({ l: 'EFFECTS: ' + (SETTINGS.fx === 'plain' ? 'PLAIN' : 'FULL'), fn: flip('fx', 'plain', 'full'), hint: 'Glow, coloured air, mist and drops on the screen. PLAIN for a slow machine.' });
-  L.push({ l: "OTHER PLAYERS' TRAILS: " + (SETTINGS.otherTrails ? 'ON' : 'OFF'), short: 'OTHER TRAILS: ' + (SETTINGS.otherTrails ? 'ON' : 'OFF'), fn: () => { SETTINGS.otherTrails = !SETTINGS.otherTrails; saveSettings(); sfx('ui'); }, hint: "Hide other players' cosmetic trails for better performance. Their skins and hats remain visible." });
   L.push({ l: 'SCREEN MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), short: 'MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), fn: () => { SETTINGS.calm = !calmOn(); saveSettings(); sfx('ui'); }, hint: 'CALM: less shaking, and no wobble when you feel sick.' });
   L.push({ l: 'FPS MODE: ' + (SETTINGS.fpsMode ? 'ON' : 'OFF'), fn: () => { SETTINGS.fpsMode = !SETTINGS.fpsMode; if (SETTINGS.fpsMode && G.parts) G.parts.length = 0; saveSettings(); sfx('ui'); }, hint: 'No particles and a barer HUD, for speed.' });
   return L;
@@ -15775,6 +15705,7 @@ async function netJoin(code) {
 function netLeave() {
   NET.joinTok++; for (const u of NET.unsubs) try { u(); } catch (e) { } NET.unsubs = [];
   if (NET.R) { try { NET.R.leave().catch(() => { }); } catch (e) { } } NET.R = null; NET.status = 'off';
+  FFA.peerBuilds.clear();
   for (const f of NET.peers.values()) f.gone = true; NET.peers.clear(); G.fighters = G.fighters.filter(f => !f.gone);
 }
 function netPeers(list) {
@@ -15787,17 +15718,17 @@ function netPeers(list) {
     here.add(pe.peer);
     let f = NET.peers.get(pe.peer);
     if (!f) {
-      f = newFighter(num(s.x, 600), num(s.y, 300), { remote: true, peer: pe.peer, team: 'r:' + pe.peer, snaps: [], spawnT: 40, name: cleanName(s.n) || 'WAKER', skin: clamp(num(s.sk) | 0, 0, SKINS.length - 1), hat: clamp(num(s.ht) | 0, 0, BR_HAT_NAMES.length - 1), trail: clamp(num(s.tr) | 0, 0, BR_TRAILS.length - 1), guest: !!pe.guest });
+      f = newFighter(num(s.x, 600), num(s.y, 300), { remote: true, peer: pe.peer, team: 'r:' + pe.peer, snaps: [], spawnT: 40, name: cleanName(s.n) || 'WAKER', skin: clamp(num(s.sk) | 0, 0, SKINS.length - 1), hat: clamp(num(s.ht) | 0, 0, 3), trail: clamp(num(s.tr) | 0, 0, BR_TRAILS.length - 1), guest: !!pe.guest });
       NET.peers.set(pe.peer, f); G.fighters.push(f); G.kfeed.unshift({ a: '', b: f.name, txt: 'entered the FFA match', t: 0 }); sfx('quest', 0);
     }
     if (pe.presence !== f.lastPres) { f.lastPres = pe.presence; netApply(f, s); }
   }
-  for (const [peer, f] of NET.peers) if (!here.has(peer)) { ffaSyncPeerCrystals(f, []); NET.peers.delete(peer); f.gone = true; G.kfeed.unshift({ a: '', b: f.name, txt: 'left the FFA match', t: 0 }); burst(f.x + 3, f.y + 10, 20, SPARK, 2, 40, { glow: 1 }); }
+  for (const [peer, f] of NET.peers) if (!here.has(peer)) { ffaSyncPeerCrystals(f, []); ffaApplyPeerBuilds(peer, []); FFA.peerBuilds.delete(peer); NET.peers.delete(peer); f.gone = true; G.kfeed.unshift({ a: '', b: f.name, txt: 'left the FFA match', t: 0 }); burst(f.x + 3, f.y + 10, 20, SPARK, 2, 40, { glow: 1 }); }
   if (G.fighters.some(f => f.gone)) G.fighters = G.fighters.filter(f => !f.gone);
 }
 function netApply(f, s) {
   const now = performance.now();
-  f.name = cleanName(s.n) || 'WAKER'; f.skin = clamp(num(s.sk) | 0, 0, SKINS.length - 1); if (s.ht !== undefined) f.hat = clamp(num(s.ht) | 0, 0, BR_HAT_NAMES.length - 1); if (s.tr !== undefined) f.trail = clamp(num(s.tr) | 0, 0, BR_TRAILS.length - 1); f.wid = WORLD.royale ? (IT[s.w] && IT[s.w].type === 'weapon' ? s.w : 'fists') : FFA.active ? (IT[s.w] && IT[s.w].type === 'weapon' ? s.w : ffaWeaponIds()[0]) : RING_WEAPONS.includes(s.w) ? s.w : 'sword';
+  f.name = cleanName(s.n) || 'WAKER'; f.skin = clamp(num(s.sk) | 0, 0, SKINS.length - 1); if (s.ht !== undefined) f.hat = clamp(num(s.ht) | 0, 0, 3); if (s.tr !== undefined) f.trail = clamp(num(s.tr) | 0, 0, BR_TRAILS.length - 1); f.wid = WORLD.royale ? (IT[s.w] && IT[s.w].type === 'weapon' ? s.w : 'fists') : FFA.active ? (IT[s.w] && IT[s.w].type === 'weapon' && ffaWeaponIds().includes(s.w) ? s.w : ffaWeaponIds()[0]) : RING_WEAPONS.includes(s.w) ? s.w : 'sword';
   const snap = {
     t: now, x: clamp(num(s.x, f.x), 0, WW * T), y: clamp(num(s.y, f.y), 0, WH * T), vx: clamp(num(s.vx), -9, 9), vy: clamp(num(s.vy), -9, 9), face: s.f < 0 ? -1 : 1, g: !!s.g, st: num(s.st) | 0, dd: s.dd < 0 ? -1 : 1,
     m: typeof s.m === 'string' ? s.m : '', an: num(s.an) | 0, mp: clamp(num(s.mp) | 0, 0, 2), mt: clamp(num(s.mt), 0, 200), ma: clamp(num(s.ma), -3.2, 3.2), md: clamp(num(s.md, 40), 0, 900), mc: clamp(num(s.mc) | 0, 0, 60), mf: s.mf < 0 ? -1 : 1, rp: !!s.rp, sp: !!s.sp
@@ -15806,7 +15737,21 @@ function netApply(f, s) {
   { const sx = Array.isArray(s.sx) ? s.sx : [0, 0, 0, 0], st = stOf(f); st.pin = sx[0] ? 30 : 0; st.pinS = sx[0] ? clamp((sx[0] | 0) - 2, -1, 1) : 0; st.burn = sx[1] ? 30 : 0; st.blind = sx[2] ? 30 : 0; st.hook = sx[3] ? 30 : 0; st.hookBy = null; f.linking = !!s.lk; }
   f.hp = clamp(num(s.hp, 100), 0, 100); f.kills = clamp(num(s.k) | 0, 0, 999); f.deaths = clamp(num(s.d) | 0, 0, 9999); f.rd = num(s.rd) | 0;
   if (FFA.active && typeof s.fm === 'string' && FFA_MODES.some(m => m.id === s.fm)) FFA.mode = s.fm;
-  if (FFA.active && FFA.mode === 'crystal' && num(s.fr) > 0) FFA.resetAt = FFA.resetAt ? min(FFA.resetAt, num(s.fr)) : num(s.fr);
+  const fromRtcHost = NET.via === 'rtc' && !netHost() && (f.peer === 'h' || f.name === COOP.hostName);
+  const resetAuthority = NET.via !== 'rtc' || fromRtcHost;
+  if (FFA.active && FFA.mode === 'random' && resetAuthority && num(s.rn) > FFA.resetN && num(s.rn) <= FFA.resetN + 1) { ffaResetArena(); FFA.resetN = num(s.rn) | 0; }
+  f.ffaStreak = clamp(num(s.ks) | 0, 0, 999);
+  if (FFA.active && FFA.mode === 'random') {
+    const gear = {};
+    for (const slot of GEAR_SLOTS) { const id = Array.isArray(s.ga) ? s.ga[GEAR_SLOTS.indexOf(slot)] : ''; if (IT[id] && IT[id].type === 'armor' && IT[id].slot === slot) gear[slot] = { id, n: 1 }; }
+    if (Object.keys(gear).length) f.gearObj = gear;
+    const buildKey = JSON.stringify(Array.isArray(s.bt) ? s.bt : []);
+    if (f.ffaBuildKey !== buildKey) { f.ffaBuildKey = buildKey; ffaApplyPeerBuilds(f.peer, Array.isArray(s.bt) ? s.bt : []); }
+  }
+  if (FFA.active && (FFA.mode === 'crystal' || FFA.mode === 'random') && num(s.fr) > 0) {
+    if (fromRtcHost) FFA.resetAt = num(s.fr);
+    else if (NET.via !== 'rtc') FFA.resetAt = FFA.resetAt ? min(FFA.resetAt, num(s.fr)) : num(s.fr);
+  }
   if (FFA.active && FFA.mode === 'crystal') ffaSyncPeerCrystals(f, s.cx);
   const hs = Array.isArray(s.hs) ? s.hs.slice(0, 12) : [], ps = Array.isArray(s.ps) ? s.ps.slice(0, 10) : [];
   let seen = NET.seen.get(f.peer);
@@ -15840,7 +15785,7 @@ function netTakeHit(from, h) {
 function netDeathSeen(victim, killerPeer) {
   if (WORLD.royale) return brDeathSeen(victim, killerPeer);
   const killer = killerPeer && killerPeer === NET.me ? G.p : NET.peers.get(killerPeer);
-  if (killer === G.p) { G.p.kills++; ffaRecord('kill'); sfx('newmove', 0); G.banner = { text: 'TAKEN DOWN', sub: victim.name, t: 120 }; comboHit(true); }
+  if (killer === G.p) { G.p.kills++; ffaRecord('kill'); ffaGrantUpgrade(G.p); sfx('newmove', 0); G.banner = { text: 'TAKEN DOWN', sub: victim.name, t: 120 }; comboHit(true); }
   if (victim === G.p) ffaRecord('death');
   G.kfeed.unshift({ a: killer ? killer.name : '', b: victim.name, t: 0, me: killer === G.p ? 1 : 0 });
   burst(victim.x + 3, victim.y + 10, 30, SPARK, 3, 50, { glow: 1, g: .02 });
@@ -15854,11 +15799,13 @@ function netShot(pr) {
 function netSend() {
   if (BR.on) return brSend();
   const R = NET.R; if (!R || !R.connected()) return;
-  const p = G.p, a = p.atk, W = heldOf(p);
+  const p = G.p, a = p.atk, W = heldOf(p), syncWeapon = FFA.active && FFA.mode === 'random' ? inv[0] : W;
   R.presence({
-    v: 2, ring: NET.code, n: G.nick, sk: G.skin, ht: G.hat | 0, tr: G.trail | 0, w: W && (FFA.active ? ffaWeaponIds().includes(W.id) : RING_WEAPONS.includes(W.id)) ? W.id : 'sword', x: r1(p.x), y: r1(p.y), vx: r2(p.vx), vy: r2(p.vy), f: p.face, g: p.onGround ? 1 : 0,
+    v: 2, ring: NET.code, n: G.nick, sk: G.skin, ht: G.hat | 0, tr: G.trail | 0, w: syncWeapon && (FFA.active ? ffaWeaponIds().includes(syncWeapon.id) : RING_WEAPONS.includes(syncWeapon.id)) ? syncWeapon.id : 'sword', x: r1(p.x), y: r1(p.y), vx: r2(p.vx), vy: r2(p.vy), f: p.face, g: p.onGround ? 1 : 0,
     st: p.dead ? 4 : p.state === 'dodge' ? 2 : p.hurtT > 0 ? 3 : a ? 1 : 0, dd: p.dodgeDir, hp: max(0, round(p.hp)), k: p.kills, d: p.deaths, rd: NET.rd, fm: FFA.active ? FFA.mode : '', fr: FFA.active ? FFA.resetAt : 0,
     cx: FFA.active && FFA.mode === 'crystal' ? FFA.crystals.filter(q => q.owner === (NET.me || 'local')).map(q => [q.tx, q.surface]) : [],
+    ks: p.ffaStreak | 0, rn: FFA.resetN, ga: FFA.active && FFA.mode === 'random' ? GEAR_SLOTS.map(slot => G.gear && G.gear[slot] ? G.gear[slot].id : '') : [],
+    bt: FFA.active && FFA.mode === 'random' ? [...FFA.builds].slice(0, FFA_BUILD_LIMIT) : [],
     m: a ? a.id : '', an: p.atkN, mp: a ? a.phase : 0, mt: a ? a.pt : 0, ma: a ? r2(a.aimA) : 0, md: a ? round(a.dist) : 0, mc: a ? a.charge : 0, mf: a ? a.face : p.face, rp: p.riposte > 0 ? 1 : 0, sp: p.inv > 30 ? 1 : 0,
     hs: NET.hits, ps: NET.shots, kb: NET.kb, sx: p.st ? [p.st.pin > 0 ? (p.st.pinS || 0) + 2 : 0, p.st.burn > 0 ? 1 : 0, p.st.blind > 0 ? 1 : 0, p.st.hook > 0 || p.st.reel > 0 ? 1 : 0] : 0, lk: p.state === 'link' ? 1 : 0
   }).catch(() => { });
@@ -15896,7 +15843,7 @@ function tickRemote(f) {
 
 // ---------------- the arena itself ----------------
 function enterArena(nick, skin, code, via, ffaId) {
-  if (BR.on) brLeave(); netLeave(); if (COOP.role && via !== 'rtc') coopLeave(); NET.via = via || 'room'; ffaStart(ffaId || FFA.selected, NET.via); WORLD.guest = false; WORLD.id = ''; WORLD.mode = 0; genArena(FFA.mode); freshSession();
+  if (BR.on) brLeave(); netLeave(); if (COOP.role && via !== 'rtc') coopLeave(); NET.via = via || 'room'; ffaStart(ffaId || FFA.selected, NET.via); WORLD.guest = false; WORLD.id = ''; WORLD.mode = 0; genArena(FFA.mode); if (FFA.mode === 'random') ffaResetBuildState(); freshSession();
   G.nick = nick; G.skin = skin; NET.rd = 0; NET.roundOver = 0; NET.deathN = 0; NET.kb = ['', 0]; G.echoT = 0;
   inv = new Array(INV_N).fill(null);
   G.p = newPlayer(); G.fighters = [G.p]; G.npcs = []; G.clock = .57; arenaRespawn(G.p); G.p.inv = 60;
@@ -15925,10 +15872,10 @@ function arenaDeath(f, by) {
   if (f === G.p) {
     NET.deathN++; NET.kb = [by && by.remote ? by.peer : '', NET.deathN];
     ffaRecord('death');
-    if (by && !by.remote && by !== G.p) by.kills++;
+    if (by && !by.remote && by !== G.p) { by.kills++; ffaGrantUpgrade(by); }
     G.kfeed.unshift({ a: by && by !== G.p ? by.name : '', b: G.p.name, t: 0, me: 2 });
   } else if (!f.remote) {
-    if (by === G.p) { G.p.kills++; ffaRecord('kill'); G.banner = { text: 'TAKEN DOWN', sub: f.name, t: 120 }; } else if (by && !by.remote) by.kills++;
+    if (by === G.p) { G.p.kills++; ffaRecord('kill'); ffaGrantUpgrade(G.p); G.banner = { text: 'TAKEN DOWN', sub: f.name, t: 120 }; } else if (by && !by.remote) { by.kills++; ffaGrantUpgrade(by); }
     G.kfeed.unshift({ a: by ? by.name : '', b: f.name, t: 0, me: by === G.p ? 1 : 0 }); f.respawnT = 140;
   }
   if (G.kfeed.length > 6) G.kfeed.length = 6;
@@ -16631,7 +16578,7 @@ function brPeers(list) { if (BR.wild) return wBrPeers(list);
     here.add(pe.peer);
     let q = BR.people.get(pe.peer); if (!q) { q = { id: pe.peer, sq: -1 }; BR.people.set(pe.peer, q); }
     if (q.sq === s.sq && q.pres) continue; q.sq = s.sq; q.pres = s; q.at = performance.now();
-    q.n = cleanName(s.n) || 'WAKER'; q.sk = clamp(num(s.sk) | 0, 0, SKINS.length - 1); q.ph = s.ph === 'M' ? 'M' : 'L'; q.mi = typeof s.mi === 'string' ? s.mi.slice(0, 24) : ''; q.ld = s.ld && typeof s.ld === 'object' ? s.ld : null; q.guest = !!pe.guest; q.ht = clamp(num(s.ht) | 0, 0, BR_HAT_NAMES.length - 1);
+    q.n = cleanName(s.n) || 'WAKER'; q.sk = clamp(num(s.sk) | 0, 0, SKINS.length - 1); q.ph = s.ph === 'M' ? 'M' : 'L'; q.mi = typeof s.mi === 'string' ? s.mi.slice(0, 24) : ''; q.ld = s.ld && typeof s.ld === 'object' ? s.ld : null; q.guest = !!pe.guest; q.ht = clamp(num(s.ht) | 0, 0, 3);
     q.tw = clamp(num(s.tw) | 0, 0, 6); q.pt = typeof s.pt === 'string' ? s.pt.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) : '';
     if (q.ld && q.ld.st === 'L') { BR.lastCd = num(q.ld.cd); if (!BR.lead) { BR.sizeWant = clamp(num(q.ld.tm) | 0, 1, 3) || 1; BR.arenaWant = clamp(num(q.ld.aw, 2) | 0, 0, 2); } }
     brSaw(pe.peer, q, s);
@@ -16644,7 +16591,7 @@ function brSaw(id, q, s) {
   if (!BR.mi || BR.phase === 'lobby' || q.mi !== BR.mi) { const f = NET.peers.get(id); if (f) { NET.peers.delete(id); f.gone = true; } return; }
   if (q.ld && q.ld.st === 'M' && q.ld.mi === BR.mi && !BR.lead) brFromLeader(id, q.ld);
   let f = NET.peers.get(id);
-  if (!f && BR.ro.includes(id)) {   f = newFighter(num(s.x, 600), num(s.y, 300), { remote: true, peer: id, team: trTeam(id), snaps: [], spawnT: 0, name: q.n, skin: q.sk, hat: clamp(num(s.ht) | 0, 0, BR_HAT_NAMES.length - 1), trail: clamp(num(s.tr) | 0, 0, BR_TRAILS.length - 1), brIn: true, ward: 0, guest: q.guest }); NET.peers.set(id, f); G.fighters.push(f); }
+  if (!f && BR.ro.includes(id)) {   f = newFighter(num(s.x, 600), num(s.y, 300), { remote: true, peer: id, team: trTeam(id), snaps: [], spawnT: 0, name: q.n, skin: q.sk, hat: clamp(num(s.ht) | 0, 0, 3), trail: clamp(num(s.tr) | 0, 0, BR_TRAILS.length - 1), brIn: true, ward: 0, guest: q.guest }); NET.peers.set(id, f); G.fighters.push(f); }
   if (f && typeof s.x === 'number') {
     netApply(f, s); f.ward = clamp(num(s.wd) | 0, 0, 100); f.glide = !!s.gl; f.onBarge = !!s.ob; f.noHit = !!s.ob;
     f.tempo = clamp(num(s.tp) | 0, 0, 5); f.perks = typeof s.pk === 'string' ? s.pk.split(',').filter(k => TR_PERKS[k]).slice(0, 6) : [];
@@ -16772,7 +16719,7 @@ function ringRtcEnd() {
 // the host lets a friend into the lobby
 function brRtcWelcome(P, m) { if (BR.wild) return wBrRtcWelcome(P, m);
   if ([...COOP.peers.values()].filter(Q => Q.ok).length >= brMaxG()) { sendTo(P, { t: 'kick' }); return; }
-  P.name = cleanName(m.n) || P.name || 'WAKER'; P.skin = clamp(m.sk | 0, 0, SKINS.length - 1); P.hat = clamp(m.ht | 0, 0, BR_HAT_NAMES.length - 1); P.trail = clamp(m.tr | 0, 0, BR_TRAILS.length - 1); P.ok = true; P.pres = null;
+  P.name = cleanName(m.n) || P.name || 'WAKER'; P.skin = clamp(m.sk | 0, 0, SKINS.length - 1); P.hat = clamp(m.ht | 0, 0, 3); P.trail = clamp(m.tr | 0, 0, BR_TRAILS.length - 1); P.ok = true; P.pres = null;
   sendTo(P, { t: 'brw', v: NETV, id: P.id, host: coopName(), code: COOP.ring ? NET.code : BR.code, mode: COOP.ring ? 'ring' : 'br', ffa: COOP.ring && FFA.active ? FFA.mode : '', pt: BR.party || COOP.gcode || '' }); COOP.note = ''; sfx('quest', 0); BR.rtcDirty = true;
   if (COOP.ring) G.kfeed.unshift({ a: '', b: P.name, txt: 'is on the way in', t: 0 });
 }
@@ -17695,11 +17642,15 @@ const FFA_MODES = [
   { id: 'axe', name: 'AXE FFA', desc: 'Slow swings. Brutal close-range hits.', color: '#e2483b', weapons: ['battleaxe', 'iron_battleaxe', 'steel_greataxe'], arms: ['shuriken'], map: 'axe' },
   { id: 'shield', name: 'SHIELD & SWORD', desc: 'Guard, wait, then counterattack.', color: '#b9bdd0', weapons: ['bronze_sword', 'iron_sword'], arms: ['smoke'], map: 'shield' },
   { id: 'knockback', name: 'KNOCKBACK', desc: 'Send rivals off the floating ring.', color: '#ff6b6b', weapons: ['club', 'maul', 'nunchaku'], arms: ['hook'], map: 'knockback' },
-  { id: 'random', name: 'RANDOM LOADOUT', desc: 'A new balanced kit each respawn.', color: '#fff1a8', weapons: ['sword', 'spear', 'fangs', 'maul', 'bow', 'nunchaku', 'iron_sword', 'iron_spear', 'copper_mace', 'iron_battleaxe'], arms: ['shuriken', 'hook', 'flask', 'smoke'], map: 'random' }
+  { id: 'random', name: 'RANDOMKIT FFA', desc: 'Build, fight, and earn randomized weapon upgrades.', color: '#8ff5e6', weapons: ['bronze_sword', 'iron_sword', 'steel_sword', 'iron_spear', 'steel_halberd', 'copper_mace', 'deep_warhammer', 'iron_battleaxe', 'steel_greataxe', 'bone_recurve', 'cinder_sword', 'gloom_longsword', 'prism_sabre', 'prism_greatsword', 'starsplitter', 'ember_sword'], arms: ['shuriken', 'hook', 'flask', 'smoke'], map: 'random' }
 ];
-const FFA = { selected: 'crystal', mode: 'crystal', active: false, private: false, resetAt: 0, resetN: 0, winRound: -1, crystals: [], crystalCd: 0, cloudTimer: 0 };
+const FFA = { selected: 'crystal', mode: 'crystal', active: false, private: false, resetting: false, resetAt: 0, resetN: 0, resetWarned: false, streak: 0, builds: new Map(), peerBuilds: new Map(), baseTiles: null, syncingBuilds: false, winRound: -1, crystals: [], crystalCd: 0, cloudTimer: 0 };
 const ffaMode = id => FFA_MODES.find(m => m.id === id) || FFA_MODES[0];
 const ffaStatsKey = owner => 'ew2.ffa.' + owner;
+const FFA_RESET_MS = 5 * 60 * 1000, FFA_BUILD_LIMIT = 220;
+const FFA_START_WEAPONS = ['bronze_sword', 'iron_sword', 'iron_spear', 'copper_mace', 'iron_battleaxe', 'bone_recurve'];
+const FFA_TIER = { wood: 1, flint: 1, bone: 2, copper: 2, bronze: 3, iron: 4, steel: 5, ember: 6, cinder: 7, gloom: 8, prism: 9, rime: 10, hour: 11, storm: 12, dawn: 13, deep: 4 };
+const FFA_SPECIAL_WEAPONS = ['ember_sword', 'cinder_sword', 'gloom_longsword', 'prism_greatsword', 'starsplitter'];
 
 function ffaStats() {
   const owner = typeof accountId === 'function' ? accountId() : 'guest';
@@ -17708,11 +17659,11 @@ function ffaStats() {
     const modes = {};
     for (const m of FFA_MODES) {
       const s = raw.modes && raw.modes[m.id] || {};
-      modes[m.id] = { kills: max(0, num(s.kills) | 0), deaths: max(0, num(s.deaths) | 0), wins: max(0, num(s.wins) | 0), matches: max(0, num(s.matches) | 0), elo: clamp(num(s.elo, 1000) | 0, 0, 9999) };
+      modes[m.id] = { kills: max(0, num(s.kills) | 0), deaths: max(0, num(s.deaths) | 0), wins: max(0, num(s.wins) | 0), matches: max(0, num(s.matches) | 0), elo: clamp(num(s.elo, 1000) | 0, 0, 9999), currentStreak: max(0, num(s.currentStreak) | 0), highestStreak: max(0, num(s.highestStreak) | 0), upgrades: max(0, num(s.upgrades) | 0) };
     }
     return { modes, updatedAt: max(0, num(raw.updatedAt)) };
   } catch (e) {
-    return { modes: Object.fromEntries(FFA_MODES.map(m => [m.id, { kills: 0, deaths: 0, wins: 0, matches: 0, elo: 1000 }])), updatedAt: 0 };
+    return { modes: Object.fromEntries(FFA_MODES.map(m => [m.id, { kills: 0, deaths: 0, wins: 0, matches: 0, elo: 1000, currentStreak: 0, highestStreak: 0, upgrades: 0 }])), updatedAt: 0 };
   }
 }
 function ffaSaveStats(data = ffaStats(), sync = true) {
@@ -17739,17 +17690,22 @@ async function ffaSyncProfile(owner) {
     else await withTimeout(ref.set(local), 9000);
   } catch (e) { console.warn('Could not load cloud FFA progression:', e); }
 }
-function ffaModeStats(id = FFA.mode) { return ffaStats().modes[id] || { kills: 0, deaths: 0, wins: 0, matches: 0, elo: 1000 }; }
+function ffaModeStats(id = FFA.mode) { return ffaStats().modes[id] || { kills: 0, deaths: 0, wins: 0, matches: 0, elo: 1000, currentStreak: 0, highestStreak: 0, upgrades: 0 }; }
 function ffaRecord(type) {
   if (!FFA.active || !G.p) return;
   const data = ffaStats(), stat = data.modes[FFA.mode];
   if (type === 'kill') {
     stat.kills++; stat.elo = min(9999, stat.elo + 2);
+    if (FFA.mode === 'random') { stat.currentStreak++; stat.highestStreak = max(stat.highestStreak, stat.currentStreak); FFA.streak = stat.currentStreak; }
     if (typeof brProfile === 'function' && typeof brSaveProfile === 'function') { const p = brProfile(); p.souls++; brSaveProfile(p); }
   } else if (type === 'death') {
     stat.deaths++; stat.elo = max(0, stat.elo - 1);
+    if (FFA.mode === 'random') { stat.currentStreak = 0; FFA.streak = 0; }
+  } else if (type === 'upgrade') {
+    if (FFA.mode === 'random') stat.upgrades++;
   } else if (type === 'match') {
     stat.matches++;
+    if (FFA.mode === 'random') stat.currentStreak = 0;
     if (typeof brProfile === 'function' && typeof brSaveProfile === 'function') { const p = brProfile(); p.coins++; brSaveProfile(p); }
   }
   else if (type === 'win') {
@@ -17763,43 +17719,121 @@ function ffaWeaponIds(id = FFA.mode) {
   const available = mode.weapons.filter(item => IT[item] && IT[item].type === 'weapon');
   return available.length ? available : ['sword'];
 }
+function ffaUpgradeWeapon(streak, current) {
+  const minTier = streak < 2 ? 5 : streak < 4 ? 6 : streak < 6 ? 7 : 8;
+  const candidates = ffaWeaponIds('random').filter(id => {
+    const item = IT[id], tier = item && (item.legendary ? 9 : FFA_TIER[item.tier]) || 0;
+    return item && tier >= minTier && id !== current;
+  });
+  const special = streak >= 5 ? FFA_SPECIAL_WEAPONS.filter(id => IT[id] && id !== current && (IT[id].legendary ? 9 : FFA_TIER[IT[id].tier]) >= minTier) : [];
+  const pool = special.length && Math.random() < .12 ? special : candidates;
+  return fpick(pool.length ? pool : ffaWeaponIds('random').filter(id => id !== current));
+}
+function ffaGrantUpgrade(f) {
+  if (!f || f.remote || FFA.mode !== 'random') return;
+  f.ffaStreak = max(0, f.ffaStreak | 0) + 1;
+  const current = f === G.p ? (heldItem() && heldItem().id) : f.wid;
+  const next = ffaUpgradeWeapon(f.ffaStreak, current);
+  if (!next) return;
+  if (f === G.p) {
+    inv[0] = { id: next, n: 1 };
+    G.sel = 0; ffaRecord('upgrade');
+  } else f.wid = next;
+  G.banner = { text: 'RANDOMKIT UPGRADE', sub: `KILL ${f.ffaStreak} · ${IT[next].name}`, t: 0 };
+  sfx('newmove', 0);
+}
+function ffaTrackTile(index, tile) {
+  if (!FFA.active || FFA.mode !== 'random' || FFA.syncingBuilds || !FFA.baseTiles || index < 0 || index >= FFA.baseTiles.length) return;
+  if (tile === FFA.baseTiles[index]) FFA.builds.delete(index);
+  else FFA.builds.set(index, tile);
+}
+function ffaApplyPeerBuilds(peer, source) {
+  if (!Array.isArray(source) || !FFA.baseTiles) return;
+  const incoming = new Map();
+  for (const pair of source.slice(0, FFA_BUILD_LIMIT)) {
+    if (!Array.isArray(pair) || pair.length !== 2) continue;
+    const i = num(pair[0], -1) | 0, tile = num(pair[1], -1) | 0, x = i % WW, y = floor(i / WW);
+    if (i < 0 || i >= WW * WH || x < 5 || x >= WW - 5 || y < 8 || y >= WH - 5 || !TP[tile]) continue;
+    incoming.set(i, tile);
+  }
+  const previous = FFA.peerBuilds.get(peer) || new Map(), affected = new Set([...previous.keys(), ...incoming.keys()]);
+  FFA.peerBuilds.set(peer, incoming);
+  FFA.syncingBuilds = true;
+  for (const i of affected) {
+    let value = FFA.builds.has(i) ? FFA.builds.get(i) : FFA.baseTiles[i];
+    for (const changes of FFA.peerBuilds.values()) if (changes.has(i)) value = changes.get(i);
+    if (tileAt(i % WW, floor(i / WW)) !== value) setTile(i % WW, floor(i / WW), value);
+  }
+  FFA.syncingBuilds = false;
+}
+function ffaResetBuildState() {
+  FFA.builds.clear(); FFA.peerBuilds.clear(); FFA.baseTiles = tiles.slice();
+}
 function ffaArms(id = FFA.mode) {
   const mode = ffaMode(id);
   return mode.arms.filter(item => IT[item] && IT[item].type === 'arm');
 }
 function ffaEquip(f) {
-  const weapons = ffaWeaponIds(), item = fpick(weapons);
+  const randomKit = FFA.mode === 'random', weapons = ffaWeaponIds(), item = fpick(randomKit ? FFA_START_WEAPONS.filter(id => IT[id]) : weapons);
   if (f === G.p) {
     inv = new Array(INV_N).fill(null);
-    const kit = FFA.mode === 'random' ? [item] : weapons.slice(0, 5);
+    const kit = randomKit ? [item, 'stone_hammer', 'brick'] : weapons.slice(0, 5);
     kit.forEach((id, i) => { if (i < hotN()) inv[i] = { id, n: 1 }; });
+    if (randomKit && inv[2]) inv[2].n = 100;
     G.sel = 0;
     f.arm = ffaArms()[0] || null;
     if (FFA.mode === 'bow' && IT.arrow) inv[5] = { id: 'arrow', n: 40 };
+    if (randomKit) {
+      const mat = fpick(['bronze', 'iron', 'chitin']);
+      G.gear = Object.fromEntries([...GEAR_SLOTS.map(slot => [slot, { id: `${mat}_${slot}`, n: 1 }]), ['off', null]]);
+      GEAR_C = null; f.ffaStreak = 0;
+    }
   } else {
     f.wid = item;
     f.arms = ffaArms();
+    if (randomKit) { const mat = fpick(['bronze', 'iron', 'chitin']); f.gearObj = Object.fromEntries(GEAR_SLOTS.map(slot => [slot, { id: `${mat}_${slot}`, n: 1 }])); f.ffaStreak = 0; }
   }
 }
 function ffaStart(mode, via = 'solo') {
   const selected = ffaMode(mode).id;
-  FFA.selected = selected; FFA.mode = selected; FFA.private = via === 'rtc'; FFA.active = true; FFA.resetN = 0; FFA.winRound = -1;
-  FFA.resetAt = selected === 'crystal' ? Date.now() + 10 * 60 * 1000 : 0; FFA.crystals.length = 0; FFA.crystalCd = 0;
+  FFA.selected = selected; FFA.mode = selected; FFA.private = via === 'rtc'; FFA.active = true; FFA.resetN = 0; FFA.resetWarned = false; FFA.streak = 0; FFA.winRound = -1;
+  FFA.resetAt = selected === 'random' ? Date.now() + FFA_RESET_MS : selected === 'crystal' ? Date.now() + 10 * 60 * 1000 : 0; FFA.crystals.length = 0; FFA.crystalCd = 0;
+  FFA.builds.clear(); FFA.peerBuilds.clear(); FFA.baseTiles = null;
   ffaRecord('match');
 }
 function ffaResetArena() {
+  FFA.resetting = true;
   FFA.crystals.length = 0;
   genArena(FFA.mode);
-  G.drops.length = 0; G.projs.length = 0; G.smokes.length = 0; G.parts.length = 0;
-  for (const f of G.fighters) if (!f.remote) arenaRespawn(f);
-  FFA.resetN++; FFA.resetAt = Date.now() + 10 * 60 * 1000;
-  G.banner = { text: 'CRYSTAL ARENA RESET', sub: 'arena restored · fighters returned to spawn', t: 0 };
+  ffaResetBuildState();
+  for (const key of ['drops', 'projs', 'smokes', 'parts', 'nums', 'trails', 'ghosts', 'fires', 'stuck', 'falling', 'felled', 'rubble']) G[key].length = 0;
+  for (const f of G.fighters) {
+    if (f.remote) continue;
+    const preserve = FFA.mode === 'random' && !f.dead ? {
+      streak: f.ffaStreak | 0,
+      weapon: f.wid,
+      gear: f === G.p ? null : f.gearObj,
+      inv: f === G.p ? inv.map(q => q && Object.assign({}, q)) : null,
+      playerGear: f === G.p ? Object.fromEntries(GEAR_SLOTS.map(slot => [slot, G.gear[slot] && Object.assign({}, G.gear[slot])])) : null,
+      arm: f === G.p ? f.arm : null
+    } : null;
+    arenaRespawn(f);
+    if (preserve) {
+      f.ffaStreak = preserve.streak;
+      if (f === G.p) { inv = preserve.inv; G.gear = Object.assign(preserve.playerGear, { off: G.gear.off }); f.arm = preserve.arm; GEAR_C = null; }
+      else { f.wid = preserve.weapon; f.gearObj = preserve.gear; }
+    }
+  }
+  FFA.resetN++; FFA.resetWarned = false; FFA.resetAt = Date.now() + (FFA.mode === 'random' ? FFA_RESET_MS : 10 * 60 * 1000); FFA.resetting = false;
+  G.banner = { text: FFA.mode === 'random' ? 'RANDOMKIT ARENA RESET' : 'CRYSTAL ARENA RESET', sub: 'arena restored · fighters returned to spawn', t: 0 };
   sfx('quest', 0);
 }
 function ffaTick() {
   if (FFA.crystalCd > 0) FFA.crystalCd--;
-  if (!FFA.active || FFA.mode !== 'crystal' || !FFA.resetAt || Date.now() < FFA.resetAt) return;
-  ffaResetArena();
+  if (!FFA.active || !FFA.resetAt) return;
+  const left = FFA.resetAt - Date.now();
+  if (FFA.mode === 'random' && left <= 15000 && left > 0 && !FFA.resetWarned) { FFA.resetWarned = true; G.banner = { text: 'RANDOMKIT RESET SOON', sub: '15 seconds · return to the arena floor', t: 0 }; }
+  if (left <= 0 && (FFA.mode !== 'random' || NET.via !== 'rtc' || netHost())) ffaResetArena();
 }
 function ffaCrystalAction() {
   if (!FFA.active || FFA.mode !== 'crystal' || UI.open || G.dialog || !pressed.KeyF || FFA.crystalCd > 0) return;
@@ -17937,32 +17971,33 @@ R('hand', 'twine', 1, { reed: 3 }, { wild: true });
 // Nothing here is ever carried into a match: everyone starts one with empty hands. Coins (a win) buy looks in the
 // shop; souls (a kill each) turn the wheel, which gives a look you don't own.
 // (a takedown and a win in the Trials pay the same souls and coins: see brDeath, brDeathSeen and trCareerSave)
-const BR_SKIN_NAMES = SKIN_DESIGNS.map(s => s.n.toUpperCase());
-const BR_SKIN_RARITIES = ['COMMON', 'COMMON', 'UNCOMMON', 'UNCOMMON', 'RARE', 'RARE', 'EPIC', 'LEGENDARY', 'RARE', 'LEGENDARY', 'LEGENDARY', 'MYTHIC', 'EPIC', 'EPIC', 'LEGENDARY', 'UNCOMMON', 'LEGENDARY', 'UNCOMMON', 'LEGENDARY', 'EPIC', 'LEGENDARY', 'MYTHIC', 'EPIC', 'LEGENDARY', 'RARE', 'MYTHIC'];
-const BR_HAT_NAMES = ['NO HAT', 'EMBER', 'CROWN', 'FROST', 'DRAGON HORNS', 'WIZARD HAT', 'CROWN OF SHADOWS', 'ASTRONAUT HELMET', 'PHOENIX HEADPIECE'];
-const BR_HAT_RARITIES = ['COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'RARE', 'RARE', 'LEGENDARY', 'LEGENDARY', 'MYTHIC'];
-const BR_SKIN_COSTS = [0, 0, 100, 150, 200, 250, 425, 500, 450, 600, 700, 1100, 550, 600, 850, 300, 800, 325, 900, 650, 1000, 1300, 750, 1100, 400, 2000];
-const BR_HAT_COSTS = [0, 75, 100, 125, 180, 220, 300, 350, 450], BR_SPIN = 10;
-const BR_LOOKS = [...BR_SKIN_NAMES.map((name, id) => ({ kind: 'skin', id, name, cost: BR_SKIN_COSTS[id] })), ...BR_HAT_NAMES.map((name, id) => ({ kind: 'hat', id, name, cost: BR_HAT_COSTS[id] }))];
+const BR_SKIN_NAMES = ['CINDER', 'ROSE', 'AETHER', 'MOSS', 'GLASS', 'DUNE'], BR_HAT_NAMES = ['NO HAT', 'EMBER', 'CROWN', 'FROST'];
+const BR_SKIN_COSTS = [0, 0, 100, 150, 200, 250], BR_HAT_COSTS = [0, 75, 100, 125], BR_SPIN = 10;
+const BR_LOOKS = [
+  ...BR_SKIN_NAMES.map((name, id) => ({ kind: 'skin', id, name, cost: BR_SKIN_COSTS[id], rarity: ['COMMON', 'COMMON', 'UNCOMMON', 'RARE', 'EPIC', 'MYTHIC'][id] })),
+  ...BR_HAT_NAMES.map((name, id) => ({ kind: 'hat', id, name, cost: BR_HAT_COSTS[id], rarity: ['COMMON', 'UNCOMMON', 'RARE', 'LEGENDARY'][id] }))
+];
+const BR_WHEEL_CHANCES = { COMMON: 45, UNCOMMON: 28, RARE: 16, EPIC: 7, LEGENDARY: 3, MYTHIC: 1 };
 const BR_TRAILS = [
-  { name: 'NO TRAIL', rarity: 'COMMON', color: '#8b8fa3', cost: 0, currency: 'souls' },
-  { name: 'FLAME TRAIL', rarity: 'UNCOMMON', color: '#ff8a3d', cost: 15, currency: 'souls' },
-  { name: 'FROST TRAIL', rarity: 'RARE', color: '#8ff5e6', cost: 35, currency: 'souls' },
-  { name: 'SHADOW TRAIL', rarity: 'EPIC', color: '#c77dff', cost: 65, currency: 'souls' },
-  { name: 'GALAXY TRAIL', rarity: 'LEGENDARY', color: '#ffd35a', cost: 120, currency: 'souls' },
-  { name: 'LIGHTNING TRAIL', rarity: 'UNCOMMON', color: '#e8f0ff', cost: 25, currency: 'souls' },
-  { name: 'CRYSTAL TRAIL', rarity: 'RARE', color: '#dcf7f5', cost: 45, currency: 'souls' },
-  { name: 'LEAF TRAIL', rarity: 'RARE', color: '#7ddc6f', cost: 55, currency: 'souls' },
-  { name: 'SOUL TRAIL', rarity: 'EPIC', color: '#b9a2ff', cost: 85, currency: 'souls' },
-  { name: 'PIXEL TRAIL', rarity: 'EPIC', color: '#ff6b6b', cost: 105, currency: 'souls' },
-  { name: 'COMET TRAIL', rarity: 'LEGENDARY', color: '#ffcf70', cost: 150, currency: 'souls' }
+  { name: 'NONE', rarity: 'COMMON', color: '#8b8fa3', cost: 0, currency: 'coins' },
+  { name: 'EMBERDUST', rarity: 'UNCOMMON', color: '#ff8a3d', cost: 15, currency: 'souls' },
+  { name: 'FROSTGLASS', rarity: 'RARE', color: '#8ff5e6', cost: 35, currency: 'souls' },
+  { name: 'DUSK WISP', rarity: 'EPIC', color: '#c77dff', cost: 65, currency: 'souls' },
+  { name: 'STARFALL', rarity: 'LEGENDARY', color: '#ffd35a', cost: 120, currency: 'souls' }
 ];
 const BR_SHOP_ITEMS = [
-  ...BR_SKIN_NAMES.map((name, id) => ({ kind: 'skin', id, name, rarity: BR_SKIN_RARITIES[id], cost: BR_SKIN_COSTS[id], currency: 'coins' })),
-  ...BR_HAT_NAMES.map((name, id) => ({ kind: 'hat', id, name, rarity: BR_HAT_RARITIES[id], cost: BR_HAT_COSTS[id], currency: 'coins' })),
+  ...BR_SKIN_NAMES.map((name, id) => ({ kind: 'skin', id, name, rarity: BR_LOOKS[id].rarity, cost: BR_SKIN_COSTS[id], currency: 'coins' })),
+  ...BR_HAT_NAMES.map((name, id) => ({ kind: 'hat', id, name, rarity: BR_LOOKS[BR_SKIN_NAMES.length + id].rarity, cost: BR_HAT_COSTS[id], currency: 'coins' })),
   ...BR_TRAILS.map((item, id) => Object.assign({ kind: 'trail', id }, item))
 ];
-const brOwns = (p, k) => (k.kind === 'skin' ? p.skins : k.kind === 'hat' ? p.hats : p.trails).includes(k.id), brWheelPool = p => BR_LOOKS.filter(k => k.cost > 0 && !brOwns(p, k));
+const brOwns = (p, k) => (k.kind === 'skin' ? p.skins : k.kind === 'hat' ? p.hats : p.trails).includes(k.id), brWheelPool = p => BR_LOOKS.filter(k => !brOwns(p, k));
+function brPickWheelReward(pool) {
+  const tiers = Object.keys(BR_WHEEL_CHANCES).filter(rarity => pool.some(item => item.rarity === rarity));
+  const total = tiers.reduce((sum, rarity) => sum + BR_WHEEL_CHANCES[rarity], 0);
+  let roll = Math.random() * total, rarity = tiers[0];
+  for (const tier of tiers) { roll -= BR_WHEEL_CHANCES[tier]; if (roll < 0) { rarity = tier; break; } }
+  return fpick(pool.filter(item => item.rarity === rarity));
+}
 function brProfile() {
   const key = 'ew2.br.' + (typeof accountId === 'function' ? accountId() : 'none');
   try {
@@ -18008,13 +18043,53 @@ async function brSyncProfile(owner) {
 }
 function brPassLevel() { return floor(brProfile().xp / 1000); }
 const brTitle = lv => BR_TITLES[clamp(lv | 0, 0, BR_TITLES.length - 1)];
-function brSpinSoulWheel() {
-  const p = brProfile(), pool = brWheelPool(p);
-  if (p.souls < BR_SPIN) { BR.menuMsg = 'Earn ' + BR_SPIN + ' souls from kills to spin.'; return null; }
-  if (!pool.length) { BR.menuMsg = 'You already own every look!'; return null; }
-  const k = fpick(pool); p.souls -= BR_SPIN; (k.kind === 'skin' ? p.skins : p.hats).push(k.id);
-  if (!brSaveProfile(p)) { BR.menuMsg = 'Could not save what the wheel gave you.'; return null; }
-  BR.menuMsg = 'THE SOUL WHEEL GIVES YOU: ' + k.name + (k.kind === 'hat' ? ' (HAT)' : ' (SKIN)') + '. Wear it from the shop.'; sfx('quest', 0); return k;
+async function brSpinSoulWheel() {
+  if (BR.wheelBusy) return null;
+  BR.wheelBusy = true;
+  try {
+    const local = brProfile(), pool = brWheelPool(local);
+    if (local.souls < BR_SPIN) { BR.menuMsg = 'Earn ' + BR_SPIN + ' souls from kills to spin.'; return null; }
+    if (!pool.length) { BR.menuMsg = 'You already own every look!'; return null; }
+    const reward = brPickWheelReward(pool);
+    let profile = local, duplicate = false;
+    const owner = typeof accountId === 'function' ? accountId() : 'none';
+    if (SAVE.db && typeof SAVE.db.runTransaction === 'function' && typeof dpath === 'function' && owner !== 'none') {
+      const ref = SAVE.db.doc(dpath('br-profile', owner));
+      const result = await SAVE.db.runTransaction(async tx => {
+        const snap = await tx.get(ref), raw = snap && snap.exists ? snap.data() : local;
+        const saved = Object.assign({}, local, raw || {});
+        saved.skins = Array.isArray(saved.skins) ? [...saved.skins] : [...local.skins];
+        saved.hats = Array.isArray(saved.hats) ? [...saved.hats] : [...local.hats];
+        saved.trails = Array.isArray(saved.trails) ? [...saved.trails] : [...local.trails];
+        saved.coins = max(0, num(saved.coins) | 0); saved.souls = max(0, num(saved.souls) | 0);
+        if (saved.souls < BR_SPIN) return { error: 'Earn ' + BR_SPIN + ' souls from kills to spin.' };
+        saved.souls -= BR_SPIN;
+        const owned = brOwns(saved, reward);
+        if (owned) saved.coins += 50;
+        else (reward.kind === 'skin' ? saved.skins : saved.hats).push(reward.id);
+        saved.updatedAt = Date.now();
+        tx.set(ref, saved);
+        return { profile: saved, duplicate: owned };
+      });
+      if (result.error) { BR.menuMsg = result.error; return null; }
+      profile = result.profile; duplicate = result.duplicate;
+      if (!brSaveProfile(profile, false)) { BR.menuMsg = 'Saved to your account, but this browser could not update its local copy.'; return reward; }
+    } else {
+      profile.souls -= BR_SPIN;
+      duplicate = brOwns(profile, reward);
+      if (duplicate) profile.coins += 50;
+      else (reward.kind === 'skin' ? profile.skins : profile.hats).push(reward.id);
+      if (!brSaveProfile(profile)) { BR.menuMsg = 'Could not save the Soul Wheel reward.'; return null; }
+    }
+    BR.menuMsg = duplicate
+      ? `${reward.name} was already owned and converted to 50 Coins.`
+      : `SOUL WHEEL: ${reward.name} · ${reward.rarity}. Wear it from Cosmetics.`;
+    sfx('quest', 0); return reward;
+  } catch (e) {
+    console.error('Could not complete Soul Wheel spin:', e);
+    BR.menuMsg = 'Could not save the Soul Wheel reward. Please try again.';
+    return null;
+  } finally { BR.wheelBusy = false; }
 }
 function brShopCosmetic(kind, id) {
   const item = BR_SHOP_ITEMS.find(k => k.kind === kind && k.id === id);
@@ -18024,13 +18099,12 @@ function brShopCosmetic(kind, id) {
     if (p[item.currency] < item.cost) { BR.menuMsg = 'You need ' + item.cost + ' ' + item.currency + ' for that.'; sfx('deny'); return false; }
     p[item.currency] -= item.cost; owned.push(id);
   }
-  const equipped = { skin: G.skin | 0, hat: G.hat | 0, trail: G.trail | 0 };
-  equipped[kind] = id;
-  p.equipped = equipped;
   if (!brSaveProfile(p)) { BR.menuMsg = 'Could not save your look.'; return false; }
-  G.skin = equipped.skin; G.hat = equipped.hat; G.trail = equipped.trail;
-  FORM.skin = G.skin; FORM.hat = G.hat;
-  if (G.p) { G.p.skin = G.skin; G.p.hat = G.hat; G.p.trail = G.trail; }
+  if (kind === 'skin') FORM.skin = G.skin = id;
+  else if (kind === 'hat') FORM.hat = G.hat = id;
+  else { G.trail = id; if (G.p) G.p.trail = id; }
+  p.equipped = { skin: G.skin | 0, hat: G.hat | 0, trail: G.trail | 0 };
+  brSaveProfile(p);
   accountSaveProfile(); BR.menuMsg = 'WEARING: ' + item.name; sfx('ui'); return true;
 }
 function brUnequipCosmetic(kind) {
@@ -18527,7 +18601,7 @@ function wBrPeers(list) {
     here.add(pe.peer);
     let q = BR.people.get(pe.peer); if (!q) { q = { id: pe.peer, sq: -1 }; BR.people.set(pe.peer, q); }
     if (q.sq === s.sq && q.pres) continue; q.sq = s.sq; q.pres = s; q.at = performance.now();
-    q.n = cleanName(s.n) || 'WAKER'; q.sk = clamp(num(s.sk) | 0, 0, SKINS.length - 1); q.ph = s.ph === 'M' ? 'M' : 'L'; q.mi = typeof s.mi === 'string' ? s.mi.slice(0, 24) : ''; q.ld = s.ld && typeof s.ld === 'object' ? s.ld : null; q.guest = !!pe.guest; q.ht = clamp(num(s.ht) | 0, 0, BR_HAT_NAMES.length - 1);
+    q.n = cleanName(s.n) || 'WAKER'; q.sk = clamp(num(s.sk) | 0, 0, SKINS.length - 1); q.ph = s.ph === 'M' ? 'M' : 'L'; q.mi = typeof s.mi === 'string' ? s.mi.slice(0, 24) : ''; q.ld = s.ld && typeof s.ld === 'object' ? s.ld : null; q.guest = !!pe.guest; q.ht = clamp(num(s.ht) | 0, 0, 3);
     if (q.ld && q.ld.st === 'L') BR.lastCd = num(q.ld.cd);
     wBrSaw(pe.peer, q, s);
   }
@@ -18539,7 +18613,7 @@ function wBrSaw(id, q, s) {
   if (!BR.mi || BR.phase === 'lobby' || q.mi !== BR.mi) { const f = NET.peers.get(id); if (f) { NET.peers.delete(id); f.gone = true; } return; }
   if (q.ld && q.ld.st === 'M' && q.ld.mi === BR.mi && !BR.lead) wBrFromLeader(id, q.ld);
   let f = NET.peers.get(id);
-  if (!f && BR.ro.includes(id)) { f = newFighter(num(s.x, 600), num(s.y, 300), { remote: true, peer: id, team: 'r:' + id, snaps: [], spawnT: 0, name: q.n, skin: q.sk, hat: clamp(num(s.ht) | 0, 0, BR_HAT_NAMES.length - 1), trail: clamp(num(s.tr) | 0, 0, BR_TRAILS.length - 1), brIn: true, ward: 0, guest: q.guest }); NET.peers.set(id, f); G.fighters.push(f); }
+  if (!f && BR.ro.includes(id)) { f = newFighter(num(s.x, 600), num(s.y, 300), { remote: true, peer: id, team: 'r:' + id, snaps: [], spawnT: 0, name: q.n, skin: q.sk, hat: clamp(num(s.ht) | 0, 0, 3), trail: clamp(num(s.tr) | 0, 0, BR_TRAILS.length - 1), brIn: true, ward: 0, guest: q.guest }); NET.peers.set(id, f); G.fighters.push(f); }
   if (f && typeof s.x === 'number') {
     netApply(f, s); f.ward = clamp(num(s.wd) | 0, 0, 100); f.glide = !!s.gl; f.noHit = !!s.ob; if (typeof s.cz === 'string' && s.cz) f.cause = s.cz.replace(/[^a-z .,'-]/gi, '').slice(0, 40);
     if (Array.isArray(s.gr)) { f.gearObj = {}; GEAR_SLOTS.forEach((slot, k) => { const id = s.gr[k]; if (IT[id] && IT[id].type === 'armor' && IT[id].slot === slot) f.gearObj[slot] = { id, n: 1 }; }); f.grKey = GEAR_SLOTS.map(slot => f.gearObj[slot] ? f.gearObj[slot].id : '').join(','); f.gskin = null; }
@@ -18684,7 +18758,7 @@ function wBrRtcTick() {
 // the host lets a friend into the lobby
 function wBrRtcWelcome(P, m) {
   if ([...COOP.peers.values()].filter(Q => Q.ok).length >= WBR_PARTY - 1) { sendTo(P, { t: 'kick' }); return; }
-  P.name = cleanName(m.n) || P.name || 'WAKER'; P.skin = clamp(m.sk | 0, 0, SKINS.length - 1); P.hat = clamp(m.ht | 0, 0, BR_HAT_NAMES.length - 1); P.trail = clamp(m.tr | 0, 0, BR_TRAILS.length - 1); P.ok = true; P.pres = null;
+  P.name = cleanName(m.n) || P.name || 'WAKER'; P.skin = clamp(m.sk | 0, 0, SKINS.length - 1); P.hat = clamp(m.ht | 0, 0, 3); P.trail = clamp(m.tr | 0, 0, BR_TRAILS.length - 1); P.ok = true; P.pres = null;
   sendTo(P, { t: 'wbrw', v: NETV, id: P.id, host: coopName(), code: BR.code, mode: BR.matchType }); COOP.note = ''; sfx('quest', 0); BR.rtcDirty = true;
 }
 function wBrRtcJoin(m) {
@@ -18725,27 +18799,24 @@ function drawBrBanner(c, x, y, w, h, compact = false) {
   drawText(c, compact ? 'THE WILDS' : 'THE WILDS OF THE ASHFALL', x + 8, y + 9, '#fff1a8');
   if (!compact) drawText(c, 'LAST WAKER STANDING', x + 8, y + h - 12, '#ffe2b8');
 }
-// three pages, the queue, the soul wheel and the shop, built with the menu kit (helpers in 26-arena-menus.js). The banner
+// two pages, the queue and the shop, built with the menu kit (helpers in 26-arena-menus.js). The banner
 // is a band in the card on a wide screen and the hero over the card on a phone held upright.
 function wDrawBrForm(c) {
   if (KIT.enter.view !== 'wilds') AM.wal = null; menuBackdrop(c, 'wilds'); kview('wilds');
-  const S = KIT.sizes, p = brProfile(), mode = menuMode(), narrow = mode === 'narrow', tab = BR.menuTab === 'wheel' ? 'wheel' : 'queue';
-  if (tab !== 'wheel') AM.turn = false;
+  const S = KIT.sizes, p = brProfile(), mode = menuMode(), narrow = mode === 'narrow', tab = BR.menuTab === 'queue' ? 'queue' : 'style';
   const band = mode === 'wide' && VS.uh >= 350 ? 34 : 0, headH = band + S.tab + 4 + 4 + 22 + 10, want = 29 + headH + wBodyH(tab, (narrow ? 228 : 460) - 16) + 6 + S.bh + 10;
   // (on a tall phone the card leaves room above it for the banner, and its body scrolls or pages instead)
   const room = floor(VS.uh - 24) - 6, F = menuFrame('wilds', 460, narrow && room >= 430 ? min(want, room - 100) : want);
   if (F.hero && F.hero.h >= 60) { const H = F.hero, bh = min(72, H.h - 20), bw = min(H.w - 24, 300); drawBrBanner(c, round(H.x + (H.w - bw) / 2), round(H.y + (H.h - bh) / 2), bw, bh, false); }
-  const K = kcard(c, F.x, F.y, F.w, F.h, 'wilds', narrow ? 'THE WILDS' : 'THE WILDS : BATTLE ROYALE', { foot: true, i: 0, art: tab === 'wheel' ? 'soulwheel' : 'chute' }), cx = K.x + 8, cw = K.w - 16;
+  const K = kcard(c, F.x, F.y, F.w, F.h, 'wilds', narrow ? 'THE WILDS' : 'THE WILDS : BATTLE ROYALE', { foot: true, i: 0, art: 'chute' }), cx = K.x + 8, cw = K.w - 16;
   let yy = K.by + 1;
   if (band) { drawBrBanner(c, cx, yy, cw, 30, true); yy += band; }
-  const tabs = [['queue', 'QUEUE'], ['wheel', 'SOUL WHEEL']];
+  const tabs = [['queue', 'QUEUE'], ['style', 'SHOP']];
   yy += ktabs(c, cx, yy, cw, tabs.map(t => t[1]), tabs.find(t => t[0] === tab)[1], nm => wTab(tabs.find(t => t[1] === nm)[0])) + 4;
   yy += wWalletDraw(c, cx, yy, cw, p) + 4;
   wBody(c, tab, cx, yy, cw, K.footY - 4, p);
   const bk = KIT.T ? 64 : 54;
   kbutton(c, K.x + K.w - 8 - bk, K.footY + 5, bk, 'BACK', menuBack, { hint: 'Back to the Ashfall Trials.' });
-  if (tab === 'wheel') wTurn(c, cx, K.footY + 5, cw - bk - S.gap, p);
-
 }
 // the Wilds' lobby: the Trials' lobby in violet (arenaLobby, 26-arena-menus.js)
 function wDrawBrLobby(c) { arenaLobby(c, true); }
@@ -19676,7 +19747,7 @@ function brHound(f) {
 //    ring     SAND AND BANNERS    the FFA arcade, the arenas' hub (drawFFAMenu, 8-ffa.js): ten modes, records, private matches
 //    shop     THE TAILOR'S STALL  the cosmetic shop (drawCosmeticShop, below)
 //    brform   FALLING ASH         the Ashfall Trials' form (drawBrForm, 4-royale-screens.js)
-//    wilds    THE WILDS           the Wilds' form (wDrawBrForm, 22-wilds-screens.js): queue, soul wheel, shop
+//    wilds    THE WILDS           the Wilds' form (wDrawBrForm, 22-wilds-screens.js): queue and shop
 //    bropen   THE OPEN BOARD      open matches (drawBrOpen, drawOpenList, 7-parties.js)
 //    brlobby  THE PLINTHS         the Trials' lobby; wlobby, the Wilds' lobby (violet): both drawn by arenaLobby below
 //  and, in a match, over the HUD: perks (drawOffer), the dead and results cards, the score (Tab) and the map (M).
@@ -19829,7 +19900,7 @@ const FFA_ICON = {
   axe(c, x, y) { c.fillRect(x + 4, y, 1, 8); c.fillRect(x + 1, y + 1, 3, 4); c.fillRect(x, y + 2, 1, 2); },
   shield(c, x, y) { c.fillRect(x + 1, y, 6, 5); c.fillRect(x + 2, y + 5, 4, 2); c.fillRect(x + 3, y + 7, 2, 1); },
   knockback(c, x, y) { c.fillRect(x, y + 3, 8, 2); c.fillRect(x + 1, y + 2, 1, 4); c.fillRect(x + 6, y + 2, 1, 4); c.fillRect(x + 3, y, 2, 2); c.fillRect(x + 3, y + 6, 2, 2); },
-  random(c, x, y) { c.fillRect(x + 1, y + 1, 6, 6); c.fillStyle = INK; c.fillRect(x + 2, y + 2, 1, 1); c.fillRect(x + 5, y + 2, 1, 1); c.fillRect(x + 3, y + 4, 2, 1); c.fillRect(x + 2, y + 5, 1, 1); c.fillRect(x + 5, y + 5, 1, 1); }
+  random(c, x, y) { c.fillRect(x + 1, y + 1, 6, 6); c.fillStyle = '#c77dff'; c.fillRect(x, y, 4, 4); c.fillStyle = '#fff1a8'; c.fillRect(x + 1, y + 1, 1, 1); c.fillRect(x + 3, y + 3, 1, 1); c.fillStyle = INK; c.fillRect(x + 5, y + 2, 1, 1); c.fillRect(x + 3, y + 5, 2, 1); }
 };
 function ffaIcon(c, id, x, y, col, sc = 1) {
   c.fillStyle = col; const f = FFA_ICON[id] || FFA_ICON.sword;
@@ -19867,6 +19938,7 @@ function ffaHostBtn(c, x, y, w) {
 function ffaRecBody(c, cx, y, cw) {
   const S = KIT.sizes, m = ffaMode(FFA.selected), st = ffaModeStats(m.id), ratio = st.deaths ? (st.kills / st.deaths).toFixed(2) : st.kills.toFixed(2); let yy = y;
   yy += amPara(c, m.desc, cx, yy, cw, '#d8d4e6') + 6;
+  if (m.id === 'random') { drawText(c, `BEST STREAK ${st.highestStreak}  ·  UPGRADES ${st.upgrades}`, cx, yy, '#8ff5e6'); yy += 10; }
   const sw = floor((cw - 8) / 3), vals = [['KILLS', st.kills], ['DEATHS', st.deaths], ['WINS', st.wins], ['PLAYED', st.matches], ['K/D', ratio], ['ELO', st.elo]];
   vals.forEach(([l, v], k) => amStat(c, cx + (k % 3) * (sw + 4), yy + floor(k / 3) * 21, sw, l, v, k === 5 ? m.color : '#fff'));
   yy += 42 + 4;
@@ -19973,9 +20045,10 @@ Object.assign(MENUS, {
 // ---------------- THE COSMETIC SHOP: THE TAILOR'S STALL ----------------
 // (moved here from 10-interface/1-menus-and-hud.js; COSMETIC_SHOP, its state, stays there)
 // Three racks (SKINS, TRAILS, HATS) beside a plinth where the look you hold up turns in the light of its rarity.
-const SHOP_RCOL = { COMMON: '#c8c4d4', UNCOMMON: '#7ddc6f', RARE: '#5aa8ff', EPIC: '#c77dff', LEGENDARY: '#ffd35a', MYTHIC: '#ff6b6b' };
-const SHOP_TABS = [['skin', 'SKINS'], ['trail', 'TRAILS'], ['hat', 'HATS']];
-const shopItems = () => BR_SHOP_ITEMS.filter(k => k.kind === COSMETIC_SHOP.tab);
+const SHOP_RCOL = { COMMON: '#c8c4d4', UNCOMMON: '#7ddc6f', RARE: '#5aa8ff', EPIC: '#c77dff', LEGENDARY: '#ffd35a', MYTHIC: '#ff7a9e' };
+const SHOP_TABS = [['skin', 'SKINS'], ['trail', 'TRAILS'], ['hat', 'HATS'], ['wheel', 'SOUL WHEEL']];
+const shopItems = () => COSMETIC_SHOP.tab === 'wheel' ? BR_LOOKS : BR_SHOP_ITEMS.filter(k => k.kind === COSMETIC_SHOP.tab);
+const shopSelectionKey = k => COSMETIC_SHOP.tab === 'wheel' ? `${k.kind}:${k.id}` : k.id;
 const shopName = k => k.kind === 'trail' && k.id === 0 ? 'NO TRAIL' : k.name;
 const shopPrice = k => k.cost ? k.cost + ' ' + (k.currency === 'souls' ? 'SOULS' : 'COINS') : 'FREE';
 const shopWearing = k => k.kind === 'skin' ? G.skin === k.id : k.kind === 'hat' ? G.hat === k.id : (G.trail | 0) === k.id;
@@ -19992,38 +20065,14 @@ function shopPlinth(c, cx, y, k) {
   c.globalAlpha = ga * (.75 + .25 * sin(now / 500)); c.drawImage(kitGlow(30, col, .35), cx - 30, y + 4); c.globalAlpha = ga;
   c.fillStyle = '#2b2740'; c.fillRect(cx - 20, y + 40, 40, 4); c.fillStyle = col; c.fillRect(cx - 18, y + 39, 36, 1); c.fillStyle = '#1d1a29'; c.fillRect(cx - 16, y + 44, 32, 3);
   const T = BR_TRAILS[clamp(trail, 0, BR_TRAILS.length - 1)] || BR_TRAILS[0];
-  c.save(); c.translate(cx, y + 40); c.scale(flip * 1.2, 1.2);
-  drawBrTrail(c, { trail, vx: 2.4, vy: 0, face: 1, runPh: now / 180 }, T, true);
-  const pose = basePose(); pose.hat = hat; pose.bob = sin(now / 220) * .5;
-  drawRig(c, pose, SK[clamp(skin, 0, SK.length - 1)] || SK[0], null, null);
-  c.restore();
-}
-function shopTrailIcon(c, id, x, y) {
-  const T = BR_TRAILS[id], color = T ? T.color : '#8b8fa3', cx = x + 5, cy = y + 4;
-  c.save(); c.translate(cx, cy); c.fillStyle = color; c.strokeStyle = color; c.lineWidth = 1;
-  if (id === 1) { c.beginPath(); c.moveTo(-2, 3); c.lineTo(0, -4); c.lineTo(3, 0); c.lineTo(1, 4); c.closePath(); c.fill(); }
-  else if (id === 2) { c.beginPath(); c.moveTo(-3, 0); c.lineTo(3, 0); c.moveTo(0, -3); c.lineTo(0, 3); c.moveTo(-2, -2); c.lineTo(2, 2); c.stroke(); }
-  else if (id === 3) { c.globalAlpha = .7; c.beginPath(); c.arc(0, 0, 3, 0, TAU); c.fill(); c.fillStyle = '#211b32'; c.fillRect(1, -3, 3, 3); }
-  else if (id === 4) { c.rotate(PI / 4); c.fillRect(-1, -1, 2, 2); c.fillRect(-4, 0, 8, 1); c.fillRect(0, -4, 1, 8); }
-  else if (id === 5) { c.beginPath(); c.moveTo(-3, -2); c.lineTo(-1, 0); c.lineTo(0, -2); c.lineTo(2, 2); c.stroke(); }
-  else if (id === 6) { c.beginPath(); c.moveTo(0, -4); c.lineTo(3, 0); c.lineTo(0, 4); c.lineTo(-3, 0); c.closePath(); c.fill(); }
-  else if (id === 7) { c.rotate(-.5); c.beginPath(); c.ellipse(0, 0, 2, 4, .5, 0, TAU); c.fill(); c.strokeStyle = '#e4d39a'; c.beginPath(); c.moveTo(0, -3); c.lineTo(0, 3); c.stroke(); }
-  else if (id === 8) { c.beginPath(); c.moveTo(0, 3); c.bezierCurveTo(-3, 0, 3, -1, 0, -4); c.stroke(); }
-  else if (id === 9) { c.fillRect(-3, -2, 3, 3); c.fillRect(1, 0, 2, 2); c.fillRect(3, -3, 2, 2); }
-  else if (id === 10) { c.fillRect(-4, 0, 8, 1); c.fillRect(-1, -2, 2, 4); }
-  else c.fillRect(-2, -2, 4, 4);
-  c.restore();
-}
-function shopRowIcon(c, k, x, y) {
-  if (k.kind === 'skin') khead(c, k.id, 0, x + 8, y + 12, 1);
-  else if (k.kind === 'hat') khead(c, G.skin | 0, k.id, x + 8, y + 14, 1);
-  else shopTrailIcon(c, k.id, x + 3, y + 8);
+  if (trail) { c.fillStyle = T.color; for (let i = 0; i < 6; i++) { const u = ((now / 90 + i * 1.7) % 6) / 6; c.globalAlpha = ga * (1 - u) * .8; c.fillRect(cx - flip * (14 + round(u * 22)), y + 22 + ((i * 5) % 9), 2 + (i & 1), 2); } c.globalAlpha = ga; }
+  c.save(); c.translate(cx, 0); c.scale(flip, 1); khead(c, skin, hat, -10, y + 15, 3); c.restore();
 }
 function drawCosmeticShop(c) {
   menuBackdrop(c, 'shop'); kview('shop');
-  const S = KIT.sizes, p = brProfile(), mode = menuMode(), narrow = mode === 'narrow', rowH = KIT.T ? 32 : 22, all = shopItems();
-  if (!all.some(k => k.id === COSMETIC_SHOP.selected) && all.length) COSMETIC_SHOP.selected = all[0].id;
-  const k = all.find(q => q.id === COSMETIC_SHOP.selected) || all[0], tabsH = S.tab + 4, prevH = narrow ? 112 : 150;
+  const S = KIT.sizes, p = brProfile(), mode = menuMode(), narrow = mode === 'narrow', rowH = KIT.T ? 32 : 22, all = shopItems(), wheel = COSMETIC_SHOP.tab === 'wheel';
+  if (!all.some(k => shopSelectionKey(k) === COSMETIC_SHOP.selected) && all.length) COSMETIC_SHOP.selected = shopSelectionKey(all[0]);
+  const k = all.find(q => shopSelectionKey(q) === COSMETIC_SHOP.selected) || all[0], tabsH = S.tab + 4, prevH = narrow ? 112 : 150;
   const want = 29 + tabsH + 6 + (narrow ? prevH + 6 + 6 * rowH : max(6 * rowH, prevH)) + 8 + S.bh + 10;
   const F = menuFrame('shop', 460, want); menuHero(c, 'shop', F);
   const K = kcard(c, F.x, F.y, F.w, F.h, 'shop', narrow ? 'THE SHOP' : 'THE COSMETIC SHOP', { foot: true, i: 0, right: (c, rx, ry) => shopWallet(c, rx, ry, p) });
@@ -20037,25 +20086,26 @@ function drawCosmeticShop(c) {
     shopPlinth(c, pcx, py + (narrow ? 4 : 2), k);
     const tx = narrow ? px + 74 : px + 6, tw = narrow ? pw - 80 : pw - 12; let ty = narrow ? py + 8 : py + 54;
     const say = (s, col2) => { if (narrow) drawText(c, fitText(s, tw), tx, ty, col2); else textC(c, fitText(s, tw), px + pw / 2, ty, col2, 1, drawText); ty += 10; };
-    say(shopName(k), '#fff1a8'); say(k.rarity, col); say(own ? (wearing ? 'WEARING' : 'OWNED') : shopPrice(k), own ? '#7ddc6f' : k.currency === 'souls' ? '#c77dff' : '#ffd35a');
+    say(shopName(k), '#fff1a8'); say(k.rarity, col);
+    if (wheel) { say('TIER CHANCE ' + BR_WHEEL_CHANCES[k.rarity] + '%', col); say(own ? 'OWNED' : 'AVAILABLE', own ? '#7ddc6f' : '#d8d4e6'); }
+    else say(own ? (wearing ? 'WEARING' : 'OWNED') : shopPrice(k), own ? '#7ddc6f' : k.currency === 'souls' ? '#c77dff' : '#ffd35a');
     ty += 2;
-    const label = wearing ? k.id === 0 ? 'WEARING' : 'UNEQUIP' : own ? 'EQUIP' : `BUY ${k.cost} ${k.currency.toUpperCase()}`, poor = !own && p[k.currency] < k.cost, off = (wearing && k.id === 0) || poor;
+    const pool = wheel ? brWheelPool(p) : [], label = wheel ? pool.length ? `TURN THE WHEEL · ${BR_SPIN} SOULS` : 'ALL LOOKS OWNED' : wearing ? k.id === 0 ? 'WEARING' : 'UNEQUIP' : own ? 'EQUIP' : `BUY ${k.cost} ${k.currency.toUpperCase()}`, poor = !wheel && !own && p[k.currency] < k.cost, off = wheel ? !pool.length || p.souls < BR_SPIN || BR.wheelBusy : (wearing && k.id === 0) || poor;
     const by = py + ph - S.bh - 4 - (BR.menuMsg && !narrow ? 20 : 0), bx = narrow ? tx : px + 6, bw = narrow ? tw : pw - 12;
-    kbutton(c, bx, by, bw, label, () => shopAct(k), { main: !off, off, on: wearing && !off, hint: off ? (poor ? 'You need ' + k.cost + ' ' + k.currency + ' for that. Matches pay coins; kills pay souls.' : 'This is what you wear when you wear nothing.') : wearing ? 'Take it off.' : own ? 'Wear it.' : 'Buy it for ' + shopPrice(k).toLowerCase() + ', and wear it.' });
+    const hint = wheel ? !pool.length ? 'You already own every cosmetic reward.' : p.souls < BR_SPIN ? `${BR_SPIN - p.souls} more souls needed to spin.` : 'Spend 10 souls for a rarity-weighted cosmetic reward.' : off ? (poor ? 'You need ' + k.cost + ' ' + k.currency + ' for that. Matches pay coins; kills pay souls.' : 'This is what you wear when you wear nothing.') : wearing ? 'Take it off.' : own ? 'Wear it.' : 'Buy it for ' + shopPrice(k).toLowerCase() + ', and wear it.';
+    kbutton(c, bx, by, bw, label, () => wheel ? brSpinSoulWheel() : shopAct(k), { main: !off, off, on: !wheel && wearing && !off, hint });
     if (BR.menuMsg && !narrow) kmsg(c, px + 6, by + S.bh + 4, pw - 12, { text: BR.menuMsg, kind: /need|not|could/i.test(BR.menuMsg) ? 'err' : 'ok' });
   } else textC(c, 'No cosmetics available.', px + pw / 2, py + 30, '#8b8fa3', 1, drawText);
   // the rack: one row per look, a gem in its rarity's colour, its price or OWNED
   const ly = narrow ? py + ph + 6 + (BR.menuMsg ? 12 : 0) : yy, B = { x: cx, y: ly, w: lw, h: bot - ly };
   if (narrow && BR.menuMsg) drawText(c, fitText(BR.menuMsg, cw), cx, py + ph + 3, /need|not|could/i.test(BR.menuMsg) ? '#ff9a8a' : '#7ddc6f');
   const L = amList(c, B, all.length, rowH, COSMETIC_SHOP, 'scroll', (c, i, x, y, w, h) => {
-    const q = all[i], own = brOwns(p, q), hovered = inR(x, y, w, h);
-    if (hovered && COSMETIC_SHOP.selected !== q.id) { COSMETIC_SHOP.selected = q.id; BR.menuMsg = ''; }
-    const sel = q.id === COSMETIC_SHOP.selected, rc = SHOP_RCOL[q.rarity] || '#c8c4d4', kc = KIT.col; KIT.col = rc;
-    krow(c, x, y, w, h, () => { COSMETIC_SHOP.selected = q.id; BR.menuMsg = ''; sfx('ui'); }, { sel, tag: 'row:look:' + q.kind + ':' + q.id, hint: shopName(q) + ', ' + q.rarity.toLowerCase() + (own ? ': yours.' : ': ' + shopPrice(q).toLowerCase() + '.') });
+    const q = all[i], own = brOwns(p, q), sel = shopSelectionKey(q) === COSMETIC_SHOP.selected, rc = SHOP_RCOL[q.rarity] || '#c8c4d4', kc = KIT.col; KIT.col = rc;
+    krow(c, x, y, w, h, () => { COSMETIC_SHOP.selected = shopSelectionKey(q); BR.menuMsg = ''; sfx('ui'); }, { sel, tag: 'row:look:' + q.kind + ':' + q.id, hint: shopName(q) + ', ' + q.rarity.toLowerCase() + (own ? ': yours.' : ': ' + (wheel ? `${BR_WHEEL_CHANCES[q.rarity]} percent chance in the wheel.` : shopPrice(q).toLowerCase() + '.')) });
     KIT.col = kc;
-    const my = y + round((h - 8) / 2); shopRowIcon(c, q, x + 1, y); c.fillStyle = rc; c.fillRect(x + 15, my + 2, 3, 3);
-    const right = own ? (shopWearing(q) ? 'WEARING' : 'OWNED') : shopPrice(q), rw = textW(right);
-    drawText(c, fitText(shopName(q), w - rw - 36), x + 21, my, own ? '#fff' : '#d8d4e6'); drawText(c, right, x + w - rw - 6, my, own ? '#7ddc6f' : q.currency === 'souls' ? '#c77dff' : '#ffd35a');
+    const my = y + round((h - 8) / 2); c.fillStyle = rc; c.fillRect(x + 6, my + 2, 4, 4);
+    const right = wheel ? own ? 'OWNED' : `${q.rarity} ${BR_WHEEL_CHANCES[q.rarity]}%` : own ? (shopWearing(q) ? 'WEARING' : 'OWNED') : shopPrice(q), rw = textW(right);
+    drawText(c, fitText(shopName(q), w - rw - 26), x + 14, my, own ? '#fff' : '#d8d4e6'); drawText(c, right, x + w - rw - 6, my, own ? '#7ddc6f' : wheel ? rc : q.currency === 'souls' ? '#c77dff' : '#ffd35a');
   });
   COSMETIC_SHOP.rows = L.vis;
   const bk = KIT.T ? 64 : 54;
@@ -20063,12 +20113,12 @@ function drawCosmeticShop(c) {
   kbutton(c, K.x + K.w - 8 - bk, K.footY + 5, bk, 'BACK', menuBack, { hint: 'Back to the home page.' });
 }
 function shopKeys(e) {
-  const k = e.code, all = shopItems(), i = all.findIndex(q => q.id === COSMETIC_SHOP.selected);
+  const k = e.code, all = shopItems(), i = all.findIndex(q => shopSelectionKey(q) === COSMETIC_SHOP.selected);
   if (k === 'ArrowUp' || k === 'ArrowDown') {
     if (KIT.kbd && KIT.focus && !/^row:look/.test(KIT.focus)) return false;
-    const j = clamp(i + (k === 'ArrowUp' ? -1 : 1), 0, all.length - 1); if (all[j]) { COSMETIC_SHOP.selected = all[j].id; BR.menuMsg = ''; if (j < COSMETIC_SHOP.scroll) COSMETIC_SHOP.scroll = j; else if (j >= COSMETIC_SHOP.scroll + COSMETIC_SHOP.rows) COSMETIC_SHOP.scroll = j - COSMETIC_SHOP.rows + 1; sfx('ui'); } return true;
+    const j = clamp(i + (k === 'ArrowUp' ? -1 : 1), 0, all.length - 1); if (all[j]) { COSMETIC_SHOP.selected = shopSelectionKey(all[j]); BR.menuMsg = ''; if (j < COSMETIC_SHOP.scroll) COSMETIC_SHOP.scroll = j; else if (j >= COSMETIC_SHOP.scroll + COSMETIC_SHOP.rows) COSMETIC_SHOP.scroll = j - COSMETIC_SHOP.rows + 1; sfx('ui'); } return true;
   }
-  if (k === 'ArrowLeft' || k === 'ArrowRight' || /^Digit[1-3]$/.test(k)) { const t = /^Digit/.test(k) ? +k[5] - 1 : (SHOP_TABS.findIndex(q => q[0] === COSMETIC_SHOP.tab) + (k === 'ArrowLeft' ? 2 : 1)) % 3; shopTab(SHOP_TABS[t][0]); sfx('ui'); return true; }
+  if (k === 'ArrowLeft' || k === 'ArrowRight' || /^Digit[1-4]$/.test(k)) { const n = SHOP_TABS.length, t = /^Digit/.test(k) ? +k[5] - 1 : (SHOP_TABS.findIndex(q => q[0] === COSMETIC_SHOP.tab) + (k === 'ArrowLeft' ? n - 1 : 1)) % n; shopTab(SHOP_TABS[t][0]); sfx('ui'); return true; }
   return false;
 }
 Object.assign(MENUS, {
@@ -20131,8 +20181,7 @@ const wRowH = () => KIT.T ? 30 : 18;
 function wBodyH(tab, w) {
   const S = KIT.sizes, fh = KIT.T ? 34 : 28;
   if (tab === 'queue') return fh * 2 + 4 + S.sm + 6 + wSays(brProfile()).reduce((s, [t]) => s + amParaH(t, w - 4) + 4, 0) + 6 + S.bh + 12;
-  if (tab === 'wheel') return 20 + BR_LOOKS.length * wRowH() + 6;
-  return 0;
+  return BR_SHOP_ITEMS.length * wRowH() + 6;
 }
 // ELO, COINS and SOULS as chips that count up over 400 ms, then the rank and its bar; returns the height
 function wWalletDraw(c, x, y, w, p) {
@@ -20163,34 +20212,24 @@ function wBody(c, tab, x, y, w, bot, p) {
     kbutton(c, x + (tw + S.gap) * 2, gy, w - (tw + S.gap) * 2, 'SOLO', () => wGo(() => wBrSolo()), { main: !NET.room });
     return;
   }
-  const wheel = tab === 'wheel';
-  if (!wheel) return;
-  const items = BR_LOOKS, rowH = wRowH(); let yy = y;
-  if (wheel) {
-    const t = w < 220 ? `A soul for every kill. ${BR_SPIN} souls a spin.` : `Every kill is a soul. ${BR_SPIN} souls turn the wheel, and it gives you a look you don't own.`;
-    wrapC(t, w).slice(0, 2).forEach((l, i) => drawText(c, l, x, yy + i * 9, '#d8d4e6')); yy += 20;
-  }
+  const items = BR_SHOP_ITEMS, rowH = wRowH(); let yy = y;
   const msg = BR.menuMsg ? wrapC(BR.menuMsg, w - 8).length * 9 + 3 : 0, B = { x, y: yy, w, h: bot - yy - msg };
   const L = amList(c, B, items.length, rowH, BR, 'menuScroll', (c, i, rx, ry, rw, rh) => {
-    const k = items[i], own = brOwns(p, k), name = `${k.kind.toUpperCase()}: ${k.name}`, ty = ry + round((rh - 8) / 2);
+    const k = items[i], own = brOwns(p, k), on = k.kind === 'skin' ? G.skin === k.id : k.kind === 'hat' ? G.hat === k.id : G.trail === k.id, name = `${k.kind.toUpperCase()}: ${k.name}`, ty = ry + round((rh - 8) / 2);
     c.fillStyle = (i % 2) ? '#211e2c' : '#1b1826'; c.fillRect(rx, ry, rw, rh);
-    const tag = own ? 'OWNED' : k.cost ? 'ON THE WHEEL' : 'FREE IN COSMETICS', tc = own ? '#7ddc6f' : k.cost ? '#ffd35a' : '#8b8fa3';
-    drawText(c, fitText(name, rw - textW(tag) - 14), rx + 4, ty, own ? '#fff' : '#8b8fa3'); drawText(c, tag, rx + rw - textW(tag) - 5, ty, tc);
+    const label = on ? 'ON' : own ? 'USE' : `BUY ${k.cost}`, bw = max(KIT.T ? 56 : 44, textW(label) + 12), poor = !own && p[k.currency] < k.cost;
+    drawText(c, fitText(name, rw - bw - 12), rx + 4, ty, on ? '#fff1a8' : '#d8d4e6');
+    kbutton(c, rx + rw - bw, ry + round((rh - S.sm) / 2), bw, label, () => brShopCosmetic(k.kind, k.id), { small: true, on, off: poor, hint: on ? 'You wear it now.' : own ? 'Wear it.' : poor ? 'You need ' + k.cost + ' ' + k.currency + ' for that.' : 'Buy it for ' + k.cost + ' ' + k.currency + ', and wear it.' });
   }, { pager: true });
   BR.menuRows = L.vis;
   if (msg) kmsg(c, x, bot - msg + 3, w, { text: BR.menuMsg, kind: /need|not|could|earn/i.test(BR.menuMsg) ? 'err' : 'ok' });
 }
 // TURN THE WHEEL in the foot: its emblem turns while it is under the mouse
-function wTurn(c, x, y, w, p) {
-  const pool = brWheelPool(p), t = !pool.length ? 'ALL LOOKS OWNED' : `TURN THE WHEEL  ·  ${BR_SPIN} SOULS`, off = !pool.length || p.souls < BR_SPIN;
-  AM.turn = inR(x, y, w, KIT.bh);
-  kbutton(c, x, y, w, t, () => brSpinSoulWheel(), { main: !off, off, short: pool.length ? 'TURN THE WHEEL' : 'ALL OWNED', hint: !pool.length ? 'You already own every look.' : off ? (BR_SPIN - p.souls) + ' more souls needed: a soul for every kill.' : 'Spend ' + BR_SPIN + ' souls for a look you do not own.' });
-}
-function wIdle() { const t = BR.menuTab; return t === 'wheel' ? 'A soul for every kill. ' + BR_SPIN + ' souls turn the wheel.' : kb('SOLO plays now. Tabs: 1-2 or Left and Right.', 'SOLO plays now, against echoes.'); }
+function wIdle() { return BR.menuTab === 'queue' ? kb('SOLO plays now. Tabs: 1-2 or Left and Right.', 'SOLO plays now, against echoes.') : 'Coins from matches buy looks. Looks never change your strength.'; }
 function wKeys(e) {
-  const k = e.code, T = ['queue', 'wheel'], i = max(0, T.indexOf(BR.menuTab));
+  const k = e.code, T = ['queue', 'style'], i = max(0, T.indexOf(BR.menuTab));
   if (/^Digit[1-2]$/.test(k) && !UI.focus) { wTab(T[+k[5] - 1]); sfx('ui'); return true; }
-  if ((k === 'ArrowLeft' || k === 'ArrowRight') && !KIT.kbd) { wTab(T[(i + 1) % 2]); sfx('ui'); return true; }
+  if ((k === 'ArrowLeft' || k === 'ArrowRight') && !KIT.kbd) { wTab(T[(i + (k === 'ArrowLeft' ? 1 : 1)) % 2]); sfx('ui'); return true; }
   return false;
 }
 Object.assign(MENUS, {
@@ -20586,7 +20625,7 @@ function onMsg(P, m, raw) {
   if (!H && COOP.entering && m.t !== 'bye' && m.t !== 'kick') { COOP.backlog.push([P, m, raw]); return; }
   if ((COOP.br || m.t === 'brw' || m.t === 'wbrw') && brRtcMsg(P, m)) return;
   switch (m.t) {
-    case 'hello': if (H && !P.ok && COOP.br) { brRtcWelcome(P, m); return; } if (!H || P.ok) return; P.name = cleanName(m.n) || P.name || 'WAKER'; P.skin = clamp(m.sk | 0, 0, SKINS.length - 1); P.hat = clamp(m.ht | 0, 0, BR_HAT_NAMES.length - 1); P.trail = clamp(m.tr | 0, 0, BR_TRAILS.length - 1); hostWelcome(P); return;
+    case 'hello': if (H && !P.ok && COOP.br) { brRtcWelcome(P, m); return; } if (!H || P.ok) return; P.name = cleanName(m.n) || P.name || 'WAKER'; P.skin = clamp(m.sk | 0, 0, SKINS.length - 1); P.hat = clamp(m.ht | 0, 0, 3); P.trail = clamp(m.tr | 0, 0, BR_TRAILS.length - 1); hostWelcome(P); return;
     case 'welcome': if (H || COOP.joined) return; guestEnter(m); return;
     case 'me': {
       const id = H ? P.id : m.id; if (!id || id === COOP.me) return; const Q = H ? P : COOP.peers.get(id) || peerFor(id, m);
@@ -20703,7 +20742,7 @@ function fighterState(f, me) {
   o.ts = round(performance.now()); return o;
 }
 function makeRemote(Q, s) {
-  const f = newFighter(num(s.x, G.p ? G.p.x : 0), num(s.y, G.p ? G.p.y : 0), { remote: true, coop: true, peer: Q.id, team: 'p', name: cleanName(s.n) || Q.name || 'WAKER', skin: clamp(s.sk | 0, 0, SKINS.length - 1), hat: clamp(s.ht | 0, 0, BR_HAT_NAMES.length - 1), trail: clamp(s.tr | 0, 0, BR_TRAILS.length - 1), snaps: [], spawnT: 30 });
+  const f = newFighter(num(s.x, G.p ? G.p.x : 0), num(s.y, G.p ? G.p.y : 0), { remote: true, coop: true, peer: Q.id, team: 'p', name: cleanName(s.n) || Q.name || 'WAKER', skin: clamp(s.sk | 0, 0, SKINS.length - 1), hat: clamp(s.ht | 0, 0, 3), trail: clamp(s.tr | 0, 0, BR_TRAILS.length - 1), snaps: [], spawnT: 30 });
   f.wid = ''; Q.f = f; G.fighters.push(f); return f;
 }
 function pushSnap(f, s) {
@@ -20717,7 +20756,7 @@ function pushSnap(f, s) {
     for (const q of S) if (isFinite(q.ts)) q.t = q.ts + f.toff; s.t = s.ts + f.toff; f.delay = clamp((f.gap || 50) + 1.5 * f.jit + 35, 85, 650);
   } else s.t = now;
   S.push(s); if (S.length > 30) S.shift(); f.away = !!s.aw;
-  if (s.n && !f.hollow) f.name = cleanName(s.n) || f.name; if (s.sk !== undefined) f.skin = clamp(s.sk | 0, 0, f.hollow ? 11 : SKINS.length - 1); if (s.ht !== undefined) f.hat = clamp(s.ht | 0, 0, BR_HAT_NAMES.length - 1); if (s.tr !== undefined) f.trail = clamp(s.tr | 0, 0, BR_TRAILS.length - 1);
+  if (s.n && !f.hollow) f.name = cleanName(s.n) || f.name; if (s.sk !== undefined) f.skin = clamp(s.sk | 0, 0, f.hollow ? 11 : SKINS.length - 1); if (s.ht !== undefined) f.hat = clamp(s.ht | 0, 0, 3); if (s.tr !== undefined) f.trail = clamp(s.tr | 0, 0, BR_TRAILS.length - 1);
   f.hp = num(s.hp, f.hp); f.maxhp = num(s.mhp, f.maxhp || 100); f.inDim = s.d;
   if (s.gr !== undefined && s.gr !== f.grKey) { f.grKey = s.gr; const ids = String(s.gr).split(','); f.gearObj = {}; GEAR_SLOTS.forEach((k, i) => { if (IT[ids[i]] && IT[ids[i]].type === 'armor') f.gearObj[k] = { id: ids[i], n: 1 }; }); f.gskin = null; }
 }
@@ -21925,7 +21964,7 @@ async function accountCreate(name, password, confirm, skin, hat) {
   try {
     const salt = accountSalt(), hash = await accountPasswordHash(password, salt);
     const firstAccount = !ACCOUNT.profiles.some(p => p.id !== 'guest');
-    const p = { id: Date.now().toString(36) + ((Math.random() * 46656) | 0).toString(36), name, skin: clamp(skin | 0, 0, SKINS.length - 1), hat: clamp(hat | 0, 0, BR_HAT_NAMES.length - 1), trail: 0, salt, hash };
+    const p = { id: Date.now().toString(36) + ((Math.random() * 46656) | 0).toString(36), name, skin: clamp(skin | 0, 0, SKINS.length - 1), hat: clamp(hat | 0, 0, 3), trail: 0, salt, hash };
     ACCOUNT.profiles.push(p);
     if (!writeAccountProfiles()) { ACCOUNT.profiles.pop(); accountSay('This browser would not save the account. Is private browsing on?'); return false; }
     accountSwitch(p.id);
@@ -21939,7 +21978,7 @@ async function accountCreate(name, password, confirm, skin, hat) {
 }
 function accountSwitch(id) {
   const p = ACCOUNT.profiles.find(v => v.id === id); if (!p) return false;
-  ACCOUNT.active = p; LS.del('ew2.active'); G.nick = p.name; G.skin = clamp(p.skin | 0, 0, SKINS.length - 1); G.hat = clamp(p.hat | 0, 0, BR_HAT_NAMES.length - 1); G.trail = clamp(p.trail | 0, 0, BR_TRAILS.length - 1);
+  ACCOUNT.active = p; LS.del('ew2.active'); G.nick = p.name; G.skin = clamp(p.skin | 0, 0, SKINS.length - 1); G.hat = clamp(p.hat | 0, 0, 3); G.trail = clamp(p.trail | 0, 0, BR_TRAILS.length - 1);
   // (the name shown to other Wakers follows the game's own rule for names: capitals, twelve letters)
   FORM.nick = cleanName(p.name); FORM.skin = G.skin; FORM.hat = G.hat;
   SAVE.list = readLocalIndex(); sortWorlds(); ACCOUNT.msg = null; ACCOUNT.err = {}; accountWipe();
@@ -22863,7 +22902,7 @@ cv.addEventListener('wheel', e => {
   { const s = UI.open !== 'map' && (G.state !== 'play' || UI.open) && kitScrollerAt(mouse.ux, mouse.uy); if (s) { s.by(d); return; } }
   if (G.state === 'worlds' || G.state === 'accounts') { UI.scroll = max(0, UI.scroll + d); return; }
   if (G.state === 'shop') { COSMETIC_SHOP.scroll = clamp(COSMETIC_SHOP.scroll + d, 0, max(0, BR_SHOP_ITEMS.filter(k => k.kind === COSMETIC_SHOP.tab).length - COSMETIC_SHOP.rows)); return; }
-  if (G.state === 'brform' && BR.wild && BR.menuTab === 'wheel') { BR.menuScroll = clamp(BR.menuScroll + d, 0, max(0, BR_LOOKS.length - BR.menuRows)); return; }
+  if (G.state === 'brform' && BR.wild && BR.menuTab !== 'queue') { BR.menuScroll = clamp(BR.menuScroll + d, 0, max(0, BR_SHOP_ITEMS.length - BR.menuRows)); return; }
   if (G.state !== 'play') return;
   if (UI.open === 'map') mapZoom(d);
   else if (UI.open) UI.scroll = max(0, UI.scroll + d * (UI.open === 'inv' ? 1 : 2));
@@ -23220,7 +23259,7 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addE
 });
 
 // ---------------- Emberwake Social ----------------
-const SOCIAL = { token: '', user: null, state: null, open: false, chatUser: '', lastMessage: 0, busy: false, polling: false };
+const SOCIAL = { token: '', user: null, state: null, open: false, chatUser: '', lastMessage: 0, busy: false, polling: false, messageLoad: null, messageSending: false, pendingMessage: null };
 
 function socialBuildPanel() {
   if (document.getElementById('socialOverlay')) return;
@@ -23385,7 +23424,7 @@ async function socialAuthenticate(create) {
 async function socialLogout() {
   try { await socialApi('logout', {}); }
   catch (e) { socialNote(e.message, true); return; }
-  SOCIAL.token = ''; SOCIAL.user = null; SOCIAL.state = null; SOCIAL.chatUser = ''; SOCIAL.lastMessage = 0;
+  SOCIAL.token = ''; SOCIAL.user = null; SOCIAL.state = null; SOCIAL.chatUser = ''; SOCIAL.lastMessage = 0; SOCIAL.pendingMessage = null;
   socialSetSignedIn();
   document.getElementById('socialFriends').replaceChildren();
   document.getElementById('socialRequests').replaceChildren();
@@ -23493,21 +23532,47 @@ async function socialLoadMessages(reset) {
   if (!SOCIAL.chatUser) return;
   if (reset) SOCIAL.lastMessage = 0;
   const username = SOCIAL.chatUser;
-  try {
-    const query = new URLSearchParams({ with: username, after: String(SOCIAL.lastMessage) });
-    const result = await socialApi('messages?' + query, undefined, 'GET');
+  if (SOCIAL.messageLoad) {
+    const active = SOCIAL.messageLoad;
+    await active.promise;
     if (SOCIAL.chatUser !== username) return;
-    socialAddMessages(result.messages);
-  } catch (e) { socialNote(e.message, true); }
+    if (active.username === username) return;
+    return socialLoadMessages(false);
+  }
+  const load = (async () => {
+    try {
+      const query = new URLSearchParams({ with: username, after: String(SOCIAL.lastMessage) });
+      const result = await socialApi('messages?' + query, undefined, 'GET');
+      if (SOCIAL.chatUser !== username) return;
+      socialAddMessages(result.messages);
+    } catch (e) { socialNote(e.message, true); }
+  })();
+  SOCIAL.messageLoad = { username, promise: load };
+  try { await load; }
+  finally { if (SOCIAL.messageLoad?.promise === load) SOCIAL.messageLoad = null; }
+}
+
+function socialMessageKey() {
+  if (window.crypto?.randomUUID) return crypto.randomUUID().replace(/-/g, '');
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
 }
 
 async function socialSendMessage() {
   const field = document.getElementById('socialMessageText'), text = field.value.trim();
-  if (!SOCIAL.chatUser || !text) return;
+  if (!SOCIAL.chatUser || !text || SOCIAL.messageSending) return;
+  const to = SOCIAL.chatUser;
+  if (!SOCIAL.pendingMessage || SOCIAL.pendingMessage.to !== to || SOCIAL.pendingMessage.text !== text) {
+    SOCIAL.pendingMessage = { to, text, clientKey: socialMessageKey() };
+  }
+  const pending = SOCIAL.pendingMessage;
+  SOCIAL.messageSending = true;
   try {
-    await socialApi('messages', { to: SOCIAL.chatUser, text });
-    field.value = ''; await socialLoadMessages(false);
+    await socialApi('messages', { to, text, clientKey: pending.clientKey });
+    if (SOCIAL.pendingMessage === pending) SOCIAL.pendingMessage = null;
+    if (field.value.trim() === text && SOCIAL.chatUser === to) field.value = '';
+    await socialLoadMessages(false);
   } catch (e) { socialNote(e.message, true); }
+  finally { SOCIAL.messageSending = false; }
 }
 
 async function socialSendCoins() {
