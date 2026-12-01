@@ -4656,7 +4656,7 @@ const wxWetAt = (x, y) => wxRain() > .35 && !wxCovered(x, y);
 // what it does to a pair of legs (f.shel is false only for someone standing out in it; mired legs are slow under any sky).
 // md is the way they are trying to go: with the wind is a little easier, against it harder
 function wxSpeed(f, md) {
-  const k = f.mire > 0 ? .66 : 1; if (f.shel !== false) return k; const w = wxWind(), aw = abs(w);
+  const k = (f.mire > 0 ? .66 : 1) * (ffaWebbed(f) ? 1 / 3 : 1); if (f.shel !== false) return k; const w = wxWind(), aw = abs(w);
   return k * (1 - .16 * wxRain() - .14 * wxSnow() - .07 * wxAsh() - .1 * wxHail()) * (md && aw > .12 ? sign(w) === md ? 1 + .09 * aw : 1 - .17 * aw : 1);
 }
 const wxSlick = f => f.shel === false && wxRain() + wxSnow() > .3 ? .62 : 1;
@@ -4875,6 +4875,9 @@ const ICT = {
   charge: ['...e...', '..e....', '.aa....', 'abba...', 'abbbc..', 'abebc..', '.ccc...'],
   charm: ['.aa..aa.', 'ab....bc', 'ab....bc', 'ab....bc', '.ab..bc.', '..bbbc..', '...ee...'],
   stone: ['..aaaa..', '.abbbbc.', '.abebbc.', '.abeebc.', '.abbebc.', '.abbbbc.', 'abbbbbbc', 'dddddddd'],
+  windorb: ['...ab....', '..abca...', '.abcdea..', 'abceeeeb.', 'bcdeffcb.', '.abceeeeb', '..abcdea.', '...abca..', '....ab...'],
+  anchor: ['...dddd...', '....aa....', '...abba...', '....bb....', '...bbbb...', '..b....b..', '.b......b.', 'ab........', '.b......b.'],
+  powerorb: ['....e....', '..b.e.b..', '.bc.e.cb.', 'abccdeccb', 'bcdefedcb', 'abccdeccb', '.bc.e.cb.', '..b.e.b..', '....e....'],
   whet: ['.aaaaaa.', 'abbbbbbc', 'cbbebbcc', '.cccccc.'],
   bandage: ['..aaaa..', '.abbbbc.', 'abbeebbc', 'abeebbbc', '.abbbbc.', '..cccc..'],
   arrow: ['......aa', '.....ab.', '....bb..', '...b....', '..b.....', 'eeb.....', 'ee......', 'e.......'],
@@ -5026,6 +5029,11 @@ function buildItems() {
   defI('salve', { name: 'Dew Salve', type: 'heal', heal: 45, stack: 30, icon: SPR.i_salve, desc: 'Restores 45 health. [H] quick use.' });
   M('bandage', 'Bandage', 'bandage', 'band', 'Stops bleeding. Heals 40 over ten seconds.', { type: 'food', food: 0, heal: 0, buff: 'bandage' });
   M('venomcoat', 'Venom Coat', 'vial', 'purple', 'Coat your weapon: the next 20 blows poison.', { type: 'util', u: 'venom' });
+  M('charged_air_orb', 'Charged Wind Orb', 'windorb', { a: '#ffffff', b: '#c9fff6', c: '#6fb9c9', d: '#2a5a6a', e: '#ffd35a', f: '#8ff5e6' }, 'Click to launch yourself about seven blocks upward.', { type: 'util', u: 'air_orb', stack: 10 });
+  M('undead_anchor', 'Undead Anchor', 'anchor', { a: '#e0c0ff', b: '#9a5ad0', c: '#5a2a8a', d: '#24182f', e: '#ffffff' }, 'In Crystal PvP, click to place. Charge it with Power Orbs.', { type: 'util', u: 'undead_anchor', stack: 5 });
+  M('power_orb', 'Power Orb', 'powerorb', { a: '#ffffff', b: '#b49cff', c: '#7a4ad0', d: '#3a1a6a', e: '#ff9adf', f: '#e0c0ff' }, 'In Crystal PvP, click an anchor twice to charge and detonate it.', { type: 'util', u: 'power_orb', stack: 20 });
+  M('totem', 'Totem', 'charm', { a: '#fff1a8', b: '#ffd35a', c: '#a8702e', d: '#5a4030', e: '#8ff5e6' }, 'Automatically prevents one otherwise fatal hit.', { stack: 5 });
+  M('cobweb', 'Cobwebs', 'fiber', { a: '#ffffff', b: '#d8d4e6', c: '#8b8fa3', d: '#3f3a4c', e: '#8ff5e6' }, 'In Random Kit FFA, click to throw a slowing, damaging web.', { type: 'util', u: 'cobweb', stack: 20 });
   // ---- utility ----
   const U = (id, name, ic, pal, u, desc, o) => M(id, name, ic, pal, desc, Object.assign({ type: 'util', u, stack: 1 }, o));
   U('satchel', 'Grass Satchel', 'pack', 'satchel', 'pack', 'Click to strap it on: +10 pack slots for good.', { pack: 10 });
@@ -5173,6 +5181,7 @@ R('hand', 'mortar', 3, { sand: 2, ash: 1, jug_w: 1 }, { ret: { jug: 1 } });
 R('hand', 'cobble', 2, { rock: 4, mortar: 1 }); R('hand', 'cobble', 2, { gravel: 3, mortar: 1 }); R('hand', 'wcobble', 4, { rock: 2, mortar: 1 });
 R('hand', 'brick_u', 2, { clay: 2 }); R('hand', 'ration', 2, { jerky: 1, berries: 2 }); R('hand', 'poultice', 1, { glowcap: 2, fiber: 1 });
 R('hand', 'bandage', 2, { husk_fiber: 2 }); R('hand', 'bandage', 2, { membrane: 1, fiber: 2 });
+R('hand', 'cobweb', 3, { twine: 2, fiber: 2 });
 R('hand', 'charge', 1, { jug: 1, powder: 2, twine: 1 });
 R('hand', 'smoke', 3, { ash: 2, peat: 1 }); R('hand', 'smoke', 3, { ash: 2, skysilk: 1 }); R('hand', 'smoke', 3, { powder: 1, ash: 2 });
 R('hand', 'ropecoil', 1, { rope: 3 }); R('hand', 'fieldmap', 1, { reed: 4, charcoal: 1, twine: 1 }); R('hand', 'fieldmap', 1, { cloth: 2, charcoal: 1 });
@@ -5213,6 +5222,10 @@ R('anvil', 'lantern', 1, { copper_bar: 1, glass: 1, resin: 1 }, { lvl: 1 }); R('
 R('anvil', 'emberlamp', 1, { ember_bar: 1, glass: 1 }, { lvl: 2 }); R('anvil', 'spyglass', 1, { bronze_bar: 1, glass: 2 }, { lvl: 1 }); R('anvil', 'spyglass', 1, { bronze_bar: 1, glass_wing: 2 }, { lvl: 1 });
 R('anvil', 'compass', 1, { iron_bar: 1, glass: 1, copper_bar: 1 }, { lvl: 2 }); R('anvil', 'magnet', 1, { iron_bar: 2, geode_core: 1 }, { lvl: 2 }); R('anvil', 'magnet', 1, { steel_bar: 1, geode_core: 1 }, { lvl: 2 });
 R('anvil', 'bucket2', 1, { bronze_bar: 3 }, { lvl: 1 }); R('anvil', 'shuriken', 6, { iron_bar: 1 }, { lvl: 2 }); R('anvil', 'shuriken', 4, { steel_bar: 1 }, { lvl: 2 });
+R('anvil', 'charged_air_orb', 2, { skyglass: 2, shard: 1 }, { lvl: 2 });
+R('anvil', 'undead_anchor', 1, { iron_bar: 3, deepstone: 2, hollow_ash: 1 }, { lvl: 2 });
+R('anvil', 'power_orb', 3, { geode_core: 1, shard: 1 }, { lvl: 2 });
+R('hand', 'totem', 1, { bone: 2, cloth: 1, hollow_ash: 1 });
 R('anvil', 'hook', 1, { chain: 1, iron_bar: 1, rope: 1 }, { lvl: 2 }); R('anvil', 'kblade', 1, { sword: 1, shard: 3, iron_bar: 2 }, { lvl: 2 });
 // loom: weave
 R('loom', 'cloth', 1, { fiber: 6 }); R('loom', 'cloth', 1, { twine: 3 }); R('loom', 'cloth', 2, { husk_fiber: 3 }); R('loom', 'cloth', 2, { skysilk: 2 });
@@ -6680,6 +6693,12 @@ function tickHunger() {
 const hasUtil = id => (WORLD.mode === 1 && ['lantern', 'compass', 'fieldmap', 'magnet', 'toolbelt'].includes(id)) || countItem(id) > 0;
 function useUtil(it, tx, ty, near) {
   const p = G.p, liq = inW(tx, ty) ? TP[tiles[ty * WW + tx]].liquid || 0 : 0;
+  if (it.u === 'air_orb') {
+    if (p.dead) return;
+    if (!ffaInfiniteItem(it.id)) removeItem(it.id, 1);
+    p.vy = -5.4; p.onGround = false; p.coyote = 0; p.dblUsed = false; p.noCut = true; p.updraft = false;
+    burst(p.x + 3, p.y + p.h, 12, ['#8ff5e6', '#c9fff6', '#ffffff'], 1.8, 30, { glow: 1 }); sfx('jump', 0); return;
+  }
   if (it.u === 'pack') { wearPack(it.id); return; }
   if (it.u === 'jug') { if (near && liq === 1) { removeItem('jug', 1); const l = addItem('jug_w', 1); if (l) spawnDrop('jug_w', 1, p.x + 3, p.y); sfx('pickup', 0); splash(tx, ty); } else say('Click water to fill the jug.'); return; }
   if (it.u === 'bucket') { if (near && liq && (liq === 1 || it.id === 'bucket2')) { setTile(tx, ty, AIR); swapHeld(it.id, liq === 1 ? 'bucket_w' : 'bucket_c'); splash(tx, ty); } else say(it.id === 'bucket' ? 'Click water to scoop it.' : 'Click water or cinder to scoop it.'); return; }
@@ -7931,6 +7950,7 @@ function fireArrows(a, count) {
 }
 function attackHits(a) {
   const f = a.f, m = a.m, fc = a.face, cx = f.x + f.w / 2, sx = cx + fc, sy = f.y + 6, L = (ARM + a.W.len) * m.reach * (a.rm || 1), pts = [], foes = foesOf(f);
+  ffaBreakWebs(a);
   if (m.kind === 'swing') {
     const a1 = swingAng(a, a.pt), a0 = a.prevAng; a.prevAng = a1;
     for (let k = 0; k <= 4; k++) { const th = a0 + (a1 - a0) * k / 4, c = cos(th) * fc, s = sin(th); for (let r = 2; r < L; r += 3) pts.push(sx + c * r, sy + s * r); pts.push(sx + c * L, sy + s * L); }
@@ -8020,6 +8040,7 @@ function applyHit(a, e, hx, hy) {
   const P0 = f === G.p, sharp = P0 && f.sharp > 0;
   const crit = a.crit || Math.random() < .07 + (a.W.crit || 0) + (a.critB || 0) + (P0 ? boonAdd('crit') : 0);
   let dmg = a.W.dmg * m.dmg * a.stale * (P0 ? 1 + rankI() * .02 + qBonus(a.W.id) + (sharp ? .2 : 0) : 1) * (crit && !a.crit ? 1.6 : 1) * (f.dmgMul || 1) * combatDmgMul(f) * (a.gm || 1) * (P0 ? (a.btn === 'H' ? boonMul('hdmg') : 1) * (m.counter ? boonMul('counter') : 1) : 1);
+  if (FFA.active && FFA.mode === 'mace' && a.W.set === 'maul') dmg *= !f.onGround && f.vy > 1 ? 3.5 : .45;
   const lk = P0 ? flowPay(a, e) : null; if (lk) dmg *= lk.mul * (lk.tag ? boonMul('flow') : 1);
   const edge = edgeOf(a, e, hx, hy), TH = tempoHit(a, e, edge, crit); dmg *= TH.k * (WORLD.royale ? trHitMul(a, f, e) : 1);
   const root0 = e.root || e, sunder = !e.fighter && root0.stagT > 0 && a.btn === 'H' && !root0.sundered, whole = !e.fighter && !(root0.stagT > 0); if (sunder) { dmg *= 1.5; root0.sundered = true; }
@@ -9521,13 +9542,19 @@ function perfectDodge(f) {
   if (f === G.p) { if (slowOK()) G.slowT = 26; G.flash = max(G.flash, .25); G.flashCol = '143,245,230'; sfx('perfect', 0); comboHit(true); G.flags.perfect = true; }
   else fsx(f, 'reflect', 0);
 }
+function ffaUseTotem(f) {
+  if (f !== G.p || countItem('totem') < 1) return false;
+  removeItem('totem', 1); f.hp = max(1, round(f.maxhp * .35)); f.dead = false; f.deadT = 0; f.atk = null; f.state = 'normal'; f.inv = 90; f.iDodge = 30; f.hurtT = 0; f.st = null;
+  burst(f.x + 3, f.y + 10, 28, ['#fff1a8', '#8ff5e6', '#ffffff'], 2.8, 48, { glow: 1 }); numPop(f.x + 3, f.y - 12, 'TOTEM', '#fff1a8', 2); sfx('heal', 0);
+  return true;
+}
 // (in the Wilds a beast is sometimes run against someone other than you: what it does to them is kept, and applied once you are yourself again)
 function hurtFighter(f, dmg, fromX, o = {}) {
   if (G.proxy && f === G.p) { G.proxyHits.push([f, dmg, fromX, o]); return !(f.dead || f.iDodge > 0 || f.inv > 0); }
   if (f.remote && f.coop) return netHurtPeer(f, dmg, fromX, o || {}); if (f.ghostH) return netHitHollow(f, dmg, fromX, o || {});
   if (f.dead || G.state !== 'play' || f.remote) return false;
   if (f.iDodge > 0 && !o.link) { if (!f.perfected && (f.state === 'dodge' || f.dodgeGrace > 0)) perfectDodge(f); return false; }
-  if (f.inv > (o.net ? 30 : o.link ? 999 : 0)) return false;
+  if (f.inv > (o.net ? 30 : o.link ? 999 : 0) && !o.dot) return false;
   if (f.state === 'link' && !o.link) return false;
   if (tryClash(f, dmg, fromX, o)) return false;
   const guarded = FFA.active && FFA.mode === 'shield' && f === G.p && keys.KeyG && f.stam >= 12 && sign(fromX - (f.x + 3)) === f.face;
@@ -9539,6 +9566,7 @@ function hurtFighter(f, dmg, fromX, o = {}) {
   const vsGuardian = f === G.p && !o.env && !WORLD.arena && G.boss && !G.boss.dead ? 1.2 : 1;
   dmg = max(1, round(dmg * vsGuardian * (pvp && WORLD.royale && !wild ? .55 : pvp && WORLD.arena ? .8 : 1) * (armored ? .65 : 1) * (f.dmgTaken || 1) * (f === G.p && !WORLD.arena && !o.net ? DIFF().taken * blessTaken() : 1) * (wild ? wBrHurtMul(f, o, pvp) : 1)));
   let warded = 0; if (WORLD.royale && f.ward > 0) { warded = min(f.ward, dmg); f.ward -= warded; dmg -= warded; if (warded) sparks(f.x + 3, f.y + 8, 5, 0, 1.6, ['#8fd0ff', '#ffffff']); }
+  const totemSave = f === G.p && f.hp - dmg <= 0 && countItem('totem') > 0;
   f.hp -= dmg; f.regenT = 0; f.flash = 6; if (o.by) f.lastHitBy = o.by;
   if (gp && boonHas('thorn') && !o.net && !pvp) { const by = o.by && !o.by.fighter && !o.by.dead ? o.by : G.enemies.find(e => !e.dead && !e.noHit && e.type !== 'dummy' && abs(e.x + e.w / 2 - (f.x + 3)) < 22 && abs(e.y + e.h / 2 - (f.y + 10)) < 24); if (by && by.hp !== undefined) damageEnemy(by, max(1, round(dmg * .25)), 0, 0, { thorn: 1 }); }
   const held = f.st && f.st.held > 0;
@@ -9561,11 +9589,13 @@ function hurtFighter(f, dmg, fromX, o = {}) {
     G.combo.n = 0; G.combo.pts = 0; G.combo.t = 0; addShake(4.5); G.hitstop = max(G.hitstop, 5); sfx('hurt', 0); G.flash = .24; G.flashCol = '226,72,59';
     if (dmg > 0) numPop(f.x + 3, f.y - 4, dmg, '#ff6b6b'); if (warded) numPop(f.x + 3, f.y - 12, warded, '#8fd0ff'); burst(f.x + 3, f.y + 10, 8, ['#e2483b', '#ff9a8a'], 1.8, 22);
   } else hitFx(o.hx === undefined ? f.x + 3 : o.hx, o.hy === undefined ? f.y + 10 : o.hy, f.y, dmg, o, o.kx || 0, o.by === G.p);
+  if (totemSave) ffaUseTotem(f);
   if (f.hp <= 0) { if (f.yieldAt) { f.hp = 1; f.yieldAt(f); } else if (!trCheatDeath(f)) killFighter(f, o.by); }
   return true;
 }
 function hurtPlayer(dmg, fromX) { return hurtFighter(G.p, dmg, fromX, {}); }
 function killFighter(f, by) {
+  if (ffaUseTotem(f)) return;
   if (f.hollow && !f.remote && netHost() && f.nid) sendAll({ t: 'hdie', id: f.nid, x: round(f.x), y: round(f.y), elite: f.elite || '' });
   f.hp = 0; f.dead = true; f.deadT = 0; f.atk = null; f.state = 'normal'; f.deaths++;
   burst(f.x + 3, f.y + 10, 40, f.skin === 4 ? FROST : SPARK, 3, 60, { glow: 1, g: .02 }); if (f === G.p) sfx('die', 0); else fsx(f, 'kill', 0);
@@ -9698,7 +9728,7 @@ function tickPlayer() {
   tickFighter(p, I);
   if (WORLD.royale) brAfter(p, I);
   if (p.dead) { if (!WORLD.royale && p.deadT > (WORLD.arena ? 150 : 190)) respawnPlayer(); return; }
-  const wild = wildOn(); if (WORLD.arena && !wild && FFA.mode !== 'random') { ffaCrystalAction(); return; }
+  const wild = wildOn(); if (WORLD.arena && !wild) { ffaArenaAction(p); return; }
   if (FFA.mode === 'random' && FFA.resetting) return;
   // ---- tools, blocks, consumables (in the Wilds you dig, build and throw as anywhere, but its own keys heal and open things) ----
   toolTick(p, I);
@@ -15712,7 +15742,13 @@ function netPeers(list) {
   if (BR.on) return brPeers(list);
   const here = new Set();
   for (const pe of list) {
-    if (pe.isMe && pe.sameTab) { NET.me = pe.peer; continue; }
+    if (pe.isMe && pe.sameTab) {
+      NET.me = pe.peer;
+      for (const q of FFA.crystals) if (q.owner === 'local') q.owner = NET.me;
+      for (const q of FFA.anchors) if (q.owner === 'local') q.owner = NET.me;
+      for (const q of FFA.webs) if (q.owner === 'local') { q.owner = NET.me; if (q.id && q.id.startsWith('local:')) q.id = NET.me + q.id.slice(5); }
+      continue;
+    }
     if (pe.kind !== 'viewer') continue;
     const s = pe.presence; if (!s || s.v !== 2 || s.ring !== NET.code) continue;
     here.add(pe.peer);
@@ -15723,8 +15759,9 @@ function netPeers(list) {
     }
     if (pe.presence !== f.lastPres) { f.lastPres = pe.presence; netApply(f, s); }
   }
-  for (const [peer, f] of NET.peers) if (!here.has(peer)) { ffaSyncPeerCrystals(f, []); ffaApplyPeerBuilds(peer, []); FFA.peerBuilds.delete(peer); NET.peers.delete(peer); f.gone = true; G.kfeed.unshift({ a: '', b: f.name, txt: 'left the FFA match', t: 0 }); burst(f.x + 3, f.y + 10, 20, SPARK, 2, 40, { glow: 1 }); }
+  for (const [peer, f] of NET.peers) if (!here.has(peer)) { ffaSyncPeerCrystals(f, []); ffaSyncPeerAnchors(f, []); ffaSyncPeerWebs(f, []); ffaApplyPeerBuilds(peer, []); FFA.peerBuilds.delete(peer); NET.peers.delete(peer); f.gone = true; G.kfeed.unshift({ a: '', b: f.name, txt: 'left the FFA match', t: 0 }); burst(f.x + 3, f.y + 10, 20, SPARK, 2, 40, { glow: 1 }); }
   if (G.fighters.some(f => f.gone)) G.fighters = G.fighters.filter(f => !f.gone);
+  ffaReconcileBots();
 }
 function netApply(f, s) {
   const now = performance.now();
@@ -15752,7 +15789,14 @@ function netApply(f, s) {
     if (fromRtcHost) FFA.resetAt = num(s.fr);
     else if (NET.via !== 'rtc') FFA.resetAt = FFA.resetAt ? min(FFA.resetAt, num(s.fr)) : num(s.fr);
   }
-  if (FFA.active && FFA.mode === 'crystal') ffaSyncPeerCrystals(f, s.cx);
+  if (FFA.active && FFA.mode === 'crystal') { ffaSyncPeerCrystals(f, s.cx); ffaSyncPeerAnchors(f, s.ua); }
+  if (FFA.active && FFA.mode === 'random') {
+    ffaSyncPeerWebs(f, s.cw);
+    if (Array.isArray(s.cb)) {
+      const removed = new Set(s.cb.filter(id => typeof id === 'string' && id.startsWith(f.peer + ':')).slice(-30));
+      FFA.webs = FFA.webs.filter(w => !removed.has(w.id));
+    }
+  }
   const hs = Array.isArray(s.hs) ? s.hs.slice(0, 12) : [], ps = Array.isArray(s.ps) ? s.ps.slice(0, 10) : [];
   let seen = NET.seen.get(f.peer);
   if (!seen) { seen = { hit: max(-1, ...hs.map(h => Array.isArray(h) ? num(h[1], -1) : -1)), shot: max(-1, ...ps.map(q => Array.isArray(q) ? num(q[0], -1) : -1)), kb: Array.isArray(s.kb) ? num(s.kb[1]) : 0 }; NET.seen.set(f.peer, seen); }
@@ -15772,7 +15816,7 @@ function netTakeHit(from, h) {
   const p = G.p; if (p.dead || NET.roundOver || p.onBarge || wildOn() && p.noHit) return;   // (in the Wilds nobody can be struck while still in the sky)
   if (typeof h[7] === 'string' && WORLD.royale) from = BR.bots.get(h[7]) || from;
   if (WORLD.royale && from && from.team === p.team) return;   // no blows between teammates
-  const x = Array.isArray(h[6]) ? h[6] : null;
+  const x = Array.isArray(h[6]) ? h[6] : null, dot = !!(x && x[0] === 'web');
   if (x) {
     const k = x[0], d = clamp(num(x[1]) | 0, 0, 400), side = clamp(num(x[2]) | 0, -1, 1);
     if (k === 'rel') { const s = stOf(p); s.held = 0; p.heldT = 0; if (G.link && G.link.e === p && !G.link.L) { G.link = null; G.zoomT = 1; } }
@@ -15780,7 +15824,7 @@ function netTakeHit(from, h) {
     else if (['pin', 'hook', 'burn', 'blind', 'launched', 'frost', 'poison', 'bleed'].includes(k) && !(p.iDodge > 0)) applyStatus(p, k, from, { d: d || undefined, side, floor: !side });
     if (num(h[2]) <= 0) return;
   }
-  hurtFighter(p, clamp(num(h[2]), 1, 90), from.x + 3, { kx: clamp(num(h[3]), -8, 8), ky: clamp(num(h[4]), -8, 8), by: from, pvp: true, net: true, crit: !!(num(h[5]) & 1), bite: num(h[5]) & 2 ? false : undefined, stop: 3, shake: 2, link: !!(p.st && p.st.held) });
+  hurtFighter(p, clamp(num(h[2]), 1, 90), from.x + 3, { kx: clamp(num(h[3]), -8, 8), ky: clamp(num(h[4]), -8, 8), by: from, pvp: true, net: true, dot, crit: !!(num(h[5]) & 1), bite: num(h[5]) & 2 ? false : undefined, stop: 3, shake: 2, link: !!(p.st && p.st.held) });
 }
 function netDeathSeen(victim, killerPeer) {
   if (WORLD.royale) return brDeathSeen(victim, killerPeer);
@@ -15804,6 +15848,9 @@ function netSend() {
     v: 2, ring: NET.code, n: G.nick, sk: G.skin, ht: G.hat | 0, tr: G.trail | 0, w: syncWeapon && (FFA.active ? ffaWeaponIds().includes(syncWeapon.id) : RING_WEAPONS.includes(syncWeapon.id)) ? syncWeapon.id : 'sword', x: r1(p.x), y: r1(p.y), vx: r2(p.vx), vy: r2(p.vy), f: p.face, g: p.onGround ? 1 : 0,
     st: p.dead ? 4 : p.state === 'dodge' ? 2 : p.hurtT > 0 ? 3 : a ? 1 : 0, dd: p.dodgeDir, hp: max(0, round(p.hp)), k: p.kills, d: p.deaths, rd: NET.rd, fm: FFA.active ? FFA.mode : '', fr: FFA.active ? FFA.resetAt : 0,
     cx: FFA.active && FFA.mode === 'crystal' ? FFA.crystals.filter(q => q.owner === (NET.me || 'local')).map(q => [q.tx, q.surface]) : [],
+    ua: FFA.active && FFA.mode === 'crystal' ? FFA.anchors.filter(q => q.owner === (NET.me || 'local')).map(q => [q.x, q.y, q.charge]) : [],
+    cw: FFA.active && FFA.mode === 'random' ? FFA.webs.filter(q => q.owner === (NET.me || 'local')).map(q => [q.x, q.y, q.life, q.flying ? 1 : 0, q.vx, q.vy, q.flight, q.id]) : [],
+    cb: FFA.active && FFA.mode === 'random' ? FFA.webRemoves.slice(-30) : [],
     ks: p.ffaStreak | 0, rn: FFA.resetN, ga: FFA.active && FFA.mode === 'random' ? GEAR_SLOTS.map(slot => G.gear && G.gear[slot] ? G.gear[slot].id : '') : [],
     bt: FFA.active && FFA.mode === 'random' ? [...FFA.builds].slice(0, FFA_BUILD_LIMIT) : [],
     m: a ? a.id : '', an: p.atkN, mp: a ? a.phase : 0, mt: a ? a.pt : 0, ma: a ? r2(a.aimA) : 0, md: a ? round(a.dist) : 0, mc: a ? a.charge : 0, mf: a ? a.face : p.face, rp: p.riposte > 0 ? 1 : 0, sp: p.inv > 30 ? 1 : 0,
@@ -15864,8 +15911,20 @@ function arenaRespawn(f) {
 }
 function spawnEcho() {
   const used = new Set(G.fighters.map(f => f.name)), name = ECHO_NAMES.find(n => !used.has(n)) || 'ECHO';
-  const f = newFighter(0, 0, { name, skin: 1 + floor(Math.random() * 3), team: 'e:' + name, wid: fpick(ECHO_WEAPONS), ai: newBrain(frand(.38, .62)), echoBot: true, arms: [fpick(ARMS), fpick(ARMS)] });
+  const f = newFighter(0, 0, { name, skin: 1 + floor(Math.random() * 3), team: 'e:' + name, wid: fpick(FFA.active ? ffaWeaponIds() : ECHO_WEAPONS), ai: newBrain(frand(.38, .62)), echoBot: true, arms: FFA.active ? ffaArms() : [fpick(ARMS), fpick(ARMS)] });
   G.fighters.push(f); arenaRespawn(f);
+}
+function ffaReconcileBots() {
+  if (!FFA.active || !G.fighters) return;
+  const humansPresent = NET.peers.size > 0 || G.fighters.some(f => f.remote && !f.gone && !f.ghostBot);
+  const bots = G.fighters.filter(f => f.echoBot && !f.remote);
+  if (humansPresent) {
+    for (const f of bots) { f.gone = true; burst(f.x + 3, f.y + 10, 18, SPARK, 2.2, 32, { glow: 1 }); }
+    if (bots.length) G.fighters = G.fighters.filter(f => !f.gone);
+    G.echoT = 0;
+    return;
+  }
+  if (bots.length < 3 && --G.echoT <= 0) { spawnEcho(); G.echoT = 12; }
 }
 function arenaDeath(f, by) {
   if (WORLD.royale) return brDeath(f, by);
@@ -15888,10 +15947,9 @@ function resetRound() {
 function arenaTick() {
   if (WORLD.royale) return brTick();
   ffaTick();
-  const humans = NET.peers.size, echoes = G.fighters.filter(f => f.echoBot);
-  if (humans === 0 || FFA.active && !FFA.private) { if (echoes.length < 3 && --G.echoT <= 0) { spawnEcho(); G.echoT = 100; } }
-  else if (echoes.length) { const e = echoes[0]; e.gone = true; burst(e.x + 3, e.y + 10, 30, SPARK, 2.6, 40, { glow: 1 }); G.fighters = G.fighters.filter(f => !f.gone); if (echoes.length === 1) say('Another Waker has entered the match. The echoes step aside.'); }
-  for (const f of G.fighters) if (f.echoBot && f.dead && --f.respawnT <= 0) arenaRespawn(f);
+  ffaReconcileBots();
+  const humansPresent = NET.peers.size > 0 || G.fighters.some(f => f.remote && !f.gone && !f.ghostBot);
+  for (const f of G.fighters) if (!humansPresent && f.echoBot && f.dead && --f.respawnT <= 0) arenaRespawn(f);
   if (!NET.roundOver) {
     let win = null; for (const f of G.fighters) if (f.kills >= KILLS_TO_WIN && (!f.remote || f.rd === NET.rd)) win = f;
     if (win) { NET.roundOver = 330; NET.winner = win.name; if (win === G.p && FFA.winRound !== NET.rd) { FFA.winRound = NET.rd; ffaRecord('win'); } G.banner = { text: win === G.p ? 'YOU WIN THE MATCH' : win.name + ' WINS THE MATCH', sub: 'next round soon', t: 0 }; sfx('quest', 0); G.flash = .4; G.flashCol = '255,211,90'; }
@@ -17633,18 +17691,21 @@ function drawBrOpen(c) {
 //  and the shared private-match flow.
 // ============================================================
 const FFA_MODES = [
-  { id: 'crystal', name: 'CRYSTAL PVP', desc: 'Place, blast, and out-position.', color: '#c77dff', weapons: ['steel_sword', 'iron_sword'], arms: ['flask'], map: 'crystal' },
+  { id: 'crystal', name: 'CRYSTAL PVP', desc: 'Place, blast, and out-position.', color: '#c77dff', weapons: ['steel_sword', 'iron_sword'], arms: [], map: 'crystal' },
   { id: 'sword', name: 'SWORD FFA', desc: 'Combos, timing, and footwork.', color: '#ff8a3d', weapons: ['bronze_sword', 'iron_sword', 'steel_sword'], arms: ['shuriken'], map: 'sword' },
-  { id: 'mace', name: 'MACE FFA', desc: 'Rise high. Land heavy.', color: '#ffd35a', weapons: ['copper_mace', 'rust_mace', 'deep_warhammer'], arms: ['shuriken'], map: 'mace' },
+  { id: 'mace', name: 'MACE FFA', desc: 'Rise high. Land heavy.', color: '#ffd35a', weapons: ['copper_mace', 'rust_mace', 'deep_warhammer'], arms: [], map: 'mace' },
   { id: 'spear', name: 'SPEAR FFA', desc: 'Own the lane. Strike at reach.', color: '#8ff5e6', weapons: ['spear', 'iron_spear', 'steel_halberd'], arms: ['javelin'], map: 'spear' },
   { id: 'grapple', name: 'GRAPPLE FFA', desc: 'Hook in, swing, reposition.', color: '#7ddc6f', weapons: ['sword', 'iron_sword'], arms: ['hook'], map: 'grapple' },
   { id: 'bow', name: 'BOW FFA', desc: 'Aim ahead. Make every shot count.', color: '#5aa8ff', weapons: ['bow', 'wood_shortbow', 'bone_recurve'], arms: ['shuriken'], map: 'bow' },
   { id: 'axe', name: 'AXE FFA', desc: 'Slow swings. Brutal close-range hits.', color: '#e2483b', weapons: ['battleaxe', 'iron_battleaxe', 'steel_greataxe'], arms: ['shuriken'], map: 'axe' },
   { id: 'shield', name: 'SHIELD & SWORD', desc: 'Guard, wait, then counterattack.', color: '#b9bdd0', weapons: ['bronze_sword', 'iron_sword'], arms: ['smoke'], map: 'shield' },
-  { id: 'knockback', name: 'KNOCKBACK', desc: 'Send rivals off the floating ring.', color: '#ff6b6b', weapons: ['club', 'maul', 'nunchaku'], arms: ['hook'], map: 'knockback' },
-  { id: 'random', name: 'RANDOMKIT FFA', desc: 'Build, fight, and earn randomized weapon upgrades.', color: '#8ff5e6', weapons: ['bronze_sword', 'iron_sword', 'steel_sword', 'iron_spear', 'steel_halberd', 'copper_mace', 'deep_warhammer', 'iron_battleaxe', 'steel_greataxe', 'bone_recurve', 'cinder_sword', 'gloom_longsword', 'prism_sabre', 'prism_greatsword', 'starsplitter', 'ember_sword'], arms: ['shuriken', 'hook', 'flask', 'smoke'], map: 'random' }
+  { id: 'knockback', name: 'KNOCKBACK', desc: 'Send rivals off the floating ring.', color: '#ff6b6b', weapons: ['wood_club'], arms: [], map: 'knockback' },
+  { id: 'random', name: 'RANDOMKIT FFA', desc: 'Build, fight, and earn randomized weapon upgrades.', color: '#8ff5e6', weapons: ['bronze_sword', 'iron_sword', 'steel_sword', 'iron_spear', 'steel_halberd', 'copper_mace', 'deep_warhammer', 'iron_battleaxe', 'steel_greataxe', 'bone_recurve', 'cinder_sword', 'gloom_longsword', 'prism_sabre', 'prism_greatsword', 'starsplitter', 'ember_sword'], arms: ['hook', 'flask', 'smoke'], map: 'random' }
 ];
-const FFA = { selected: 'crystal', mode: 'crystal', active: false, private: false, resetting: false, resetAt: 0, resetN: 0, resetWarned: false, streak: 0, builds: new Map(), peerBuilds: new Map(), baseTiles: null, syncingBuilds: false, winRound: -1, crystals: [], crystalCd: 0, cloudTimer: 0 };
+const FFA = { selected: 'crystal', mode: 'crystal', active: false, private: false, resetting: false, resetAt: 0, resetN: 0, resetWarned: false, streak: 0, builds: new Map(), peerBuilds: new Map(), baseTiles: null, syncingBuilds: false, winRound: -1, crystals: [], anchors: [], webs: [], webSeq: 0, webRemoves: [], crystalCd: 0, cloudTimer: 0 };
+function ffaInfiniteItem(id) {
+  return FFA.active && (FFA.mode === 'mace' && id === 'charged_air_orb' || FFA.mode === 'crystal' && (id === 'undead_anchor' || id === 'power_orb'));
+}
 const ffaMode = id => FFA_MODES.find(m => m.id === id) || FFA_MODES[0];
 const ffaStatsKey = owner => 'ew2.ffa.' + owner;
 const FFA_RESET_MS = 5 * 60 * 1000, FFA_BUILD_LIMIT = 220;
@@ -17780,6 +17841,13 @@ function ffaEquip(f) {
     const kit = randomKit ? [item, 'stone_hammer', 'brick'] : weapons.slice(0, 5);
     kit.forEach((id, i) => { if (i < hotN()) inv[i] = { id, n: 1 }; });
     if (randomKit && inv[2]) inv[2].n = 100;
+    if (FFA.mode === 'mace' && hotN() > 3) inv[3] = { id: 'charged_air_orb', n: 999 };
+    if (FFA.mode === 'crystal') {
+      if (hotN() > 2) inv[2] = { id: 'undead_anchor', n: 999 };
+      if (hotN() > 3) inv[3] = { id: 'power_orb', n: 999 };
+      if (hotN() > 4) inv[4] = { id: 'totem', n: 1 };
+    }
+    if (randomKit && hotN() > 3) inv[3] = { id: 'cobweb', n: 6 };
     G.sel = 0;
     f.arm = ffaArms()[0] || null;
     if (FFA.mode === 'bow' && IT.arrow) inv[5] = { id: 'arrow', n: 40 };
@@ -17798,12 +17866,12 @@ function ffaStart(mode, via = 'solo') {
   const selected = ffaMode(mode).id;
   FFA.selected = selected; FFA.mode = selected; FFA.private = via === 'rtc'; FFA.active = true; FFA.resetN = 0; FFA.resetWarned = false; FFA.streak = 0; FFA.winRound = -1;
   FFA.resetAt = selected === 'random' ? Date.now() + FFA_RESET_MS : selected === 'crystal' ? Date.now() + 10 * 60 * 1000 : 0; FFA.crystals.length = 0; FFA.crystalCd = 0;
-  FFA.builds.clear(); FFA.peerBuilds.clear(); FFA.baseTiles = null;
+  FFA.builds.clear(); FFA.peerBuilds.clear(); FFA.baseTiles = null; FFA.anchors.length = 0; FFA.webs.length = 0; FFA.webRemoves.length = 0;
   ffaRecord('match');
 }
 function ffaResetArena() {
   FFA.resetting = true;
-  FFA.crystals.length = 0;
+  FFA.crystals.length = 0; FFA.anchors.length = 0; FFA.webs.length = 0;
   genArena(FFA.mode);
   ffaResetBuildState();
   for (const key of ['drops', 'projs', 'smokes', 'parts', 'nums', 'trails', 'ghosts', 'fires', 'stuck', 'falling', 'felled', 'rubble']) G[key].length = 0;
@@ -17830,6 +17898,7 @@ function ffaResetArena() {
 }
 function ffaTick() {
   if (FFA.crystalCd > 0) FFA.crystalCd--;
+  ffaTickWebs();
   if (!FFA.active || !FFA.resetAt) return;
   const left = FFA.resetAt - Date.now();
   if (FFA.mode === 'random' && left <= 15000 && left > 0 && !FFA.resetWarned) { FFA.resetWarned = true; G.banner = { text: 'RANDOMKIT RESET SOON', sub: '15 seconds · return to the arena floor', t: 0 }; }
@@ -17865,6 +17934,102 @@ function ffaCrystalAction() {
   }
   FFA.crystals.push({ x: tx * T + 4, y: (surface - 2) * T, tx, surface, owner, cells });
   FFA.crystalCd = 24; sfx('place', 0);
+}
+function ffaArenaAction(p) {
+  ffaCrystalAction();
+  if (!FFA.active || UI.open || G.dialog || !mouse.lp || p.dead) return;
+  const it = heldItem(), owner = NET.me || 'local';
+  if (FFA.mode === 'mace' && it && it.id === 'charged_air_orb') { useUtil(it, 0, 0, false); return; }
+  if (FFA.mode === 'random' && it && it.id === 'cobweb') {
+    if (countItem(it.id) < 1) return;
+    removeItem(it.id, 1);
+    const dx = mouse.wx - (p.x + 3), dy = mouse.wy - (p.y + 9), d = hypot(dx, dy) || 1;
+    const owned = FFA.webs.filter(q => q.owner === owner); if (owned.length >= 5) FFA.webs.splice(FFA.webs.indexOf(owned[0]), 1);
+    FFA.webs.push({ x: p.x + 3, y: p.y + 9, vx: clamp(dx / d * 4.5, -5, 5), vy: clamp(dy / d * 4.5, -5, 5), life: 180, flight: 24, flying: true, owner, id: owner + ':' + (++FFA.webSeq) });
+    sfx('place', 0); return;
+  }
+  if (FFA.mode !== 'crystal' || !it) return;
+  const x = floor(mouse.wx / T) * T + 4, y = floor(mouse.wy / T) * T + 4;
+  if (it.id === 'undead_anchor') {
+    if (countItem(it.id) < 1 || hypot(x - p.x - 3, y - p.y - 9) > 72) return;
+    if (!ffaInfiniteItem(it.id)) removeItem(it.id, 1);
+    FFA.anchors.push({ x, y, charge: 0, clickAt: -999, owner }); sfx('place', 0); return;
+  }
+  if (it.id === 'power_orb') {
+    const anchor = FFA.anchors.find(a => a.owner === owner && hypot(a.x - mouse.wx, a.y - mouse.wy) < 22);
+    if (!anchor) { say('Aim at one of your Undead Anchors.'); return; }
+    if (countItem(it.id) < 1) return;
+    if (!ffaInfiniteItem(it.id)) removeItem(it.id, 1);
+    if (anchor.charge > 0 && G.time - anchor.clickAt <= 24) {
+      FFA.anchors.splice(FFA.anchors.indexOf(anchor), 1);
+      ffaAnchorBlast(anchor, p);
+    } else {
+      anchor.charge++; anchor.clickAt = G.time;
+      sparks(anchor.x, anchor.y, 10, 0, 1.8, ['#b49cff', '#e0c0ff', '#ffffff']); say('Anchor charged. Double-click it with another Power Orb to detonate.');
+    }
+  }
+}
+function ffaAnchorBlast(anchor, by) {
+  const radius = 150;
+  burst(anchor.x, anchor.y, 40, ['#e0c0ff', '#9a5ad0', '#ffffff'], 3.6, 55, { glow: 1 });
+  for (const f of G.fighters) {
+    if (f.dead || f.gone) continue;
+    const d = hypot(f.x + f.w / 2 - anchor.x, f.y + f.h / 2 - anchor.y);
+    if (d >= radius) continue;
+    const dmg = max(1, round(60 * (1 - d / radius) ** 2));
+    const kx = (sign(f.x + f.w / 2 - anchor.x) || 1) * (4 - d / radius * 2);
+    if (f.remote) netHit(f, dmg, kx, -3.4, true, null, by);
+    else hurtFighter(f, dmg, anchor.x, { kx, ky: -3.4, by, pvp: true, crit: true });
+  }
+  sfx('boom', 0);
+}
+function ffaWebbed(f) {
+  if (!FFA.active || FFA.mode !== 'random' || !f || f.dead) return false;
+  return FFA.webs.some(w => !w.flying && f.x + f.w > w.x - 9 && f.x < w.x + 9 && f.y + f.h > w.y - 12 && f.y < w.y + 12);
+}
+function ffaTickWebs() {
+  if (!FFA.active || FFA.mode !== 'random') return;
+  for (let i = FFA.webs.length - 1; i >= 0; i--) {
+    const w = FFA.webs[i];
+    if (w.flying) {
+      w.x += w.vx; w.y += w.vy; w.vy += .12;
+      const tx = floor(w.x / T), ty = floor(w.y / T);
+      if (solidAt(tx, ty) || --w.flight <= 0) w.flying = false;
+      if (w.flying) for (const f of G.fighters) if (!f.dead && !f.noHit && f !== G.p && circBox(w.x, w.y, 8, f)) { w.x = f.x + f.w / 2; w.y = f.y + f.h / 2; w.flying = false; break; }
+    }
+    if (--w.life <= 0) { FFA.webs.splice(i, 1); continue; }
+    if (!w.flying && w.owner === (NET.me || 'local') && G.time % 60 === 0) {
+      const by = G.p;
+      for (const f of G.fighters) if (ffaWebbed(f)) {
+        if (f.remote) netHit(f, 4, 0, 0, false, ['web'], by);
+        else hurtFighter(f, 4, w.x, { env: 1, pvp: true, dot: 1, by });
+      }
+    }
+  }
+}
+function ffaBreakWebs(a) {
+  if (!FFA.active || FFA.mode !== 'random' || a.phase !== 1) return;
+  const f = a.f, reach = ARM + a.W.len + 12;
+  for (let i = FFA.webs.length - 1; i >= 0; i--) {
+    const w = FFA.webs[i];
+    if (!w.flying && hypot(w.x - a.tx, w.y - a.ty) < 13 && hypot(w.x - (f.x + 3), w.y - (f.y + 9)) < reach) {
+      if (w.owner !== (NET.me || 'local') && w.id) { FFA.webRemoves.push(w.id); if (FFA.webRemoves.length > 30) FFA.webRemoves.shift(); }
+      FFA.webs.splice(i, 1); burst(w.x, w.y, 10, ['#ffffff', '#d8d4e6'], 1.6, 22); sfx('brk', 0);
+    }
+  }
+}
+function ffaSyncPeerAnchors(f, source) {
+  const data = Array.isArray(source) ? source.filter(q => Array.isArray(q) && q.length >= 2).map(q => ({
+    x: clamp(num(q[0]), 0, WW * T), y: clamp(num(q[1]), 0, WH * T), charge: clamp(num(q[2]) | 0, 0, 3), owner: f.peer
+  })) : [];
+  FFA.anchors = FFA.anchors.filter(a => a.owner !== f.peer).concat(data);
+}
+function ffaSyncPeerWebs(f, source) {
+  const data = Array.isArray(source) ? source.slice(0, 5).filter(q => Array.isArray(q) && q.length >= 4).map(q => ({
+    x: clamp(num(q[0]), 0, WW * T), y: clamp(num(q[1]), 0, WH * T), life: clamp(num(q[2]) | 0, 0, 180),
+    flying: !!q[3], vx: clamp(num(q[4]), -5, 5), vy: clamp(num(q[5]), -5, 5), flight: clamp(num(q[6]) | 0, 0, 24), owner: f.peer, id: typeof q[7] === 'string' && q[7].startsWith(f.peer + ':') ? q[7].slice(0, 40) : ''
+  })) : [];
+  FFA.webs = FFA.webs.filter(w => w.owner !== f.peer).concat(data);
 }
 function ffaSyncPeerCrystals(f, source) {
   if (!FFA.active || FFA.mode !== 'crystal' || !Array.isArray(source)) return;
@@ -22535,6 +22700,15 @@ function renderView(al) {
     else if (pr.type === 'shard') { w.fillStyle = '#c9fff6'; w.fillRect(round(x) - 1, round(y) - 1, 2, 2); w.fillStyle = '#ffffff'; w.fillRect(round(x) - 1, round(y) - 1, 1, 1); }
     else if (pr.type === 'orb') { const s = pr.sz || 2; w.fillStyle = pr.col || '#ffffff'; w.fillRect(round(x) - s, round(y) - s, s * 2, s * 2); w.fillStyle = pr.col2 || '#ffffff'; w.fillRect(round(x) - (s >> 1), round(y) - (s >> 1), max(1, s), max(1, s)); }
     else if (pr.type === 'cloud') { const r = pr.r * min(1, pr.t / 12) * min(1, (pr.life - pr.t) / 30 + .2); w.globalAlpha = .28; w.fillStyle = pr.col || '#6ff0c0'; w.beginPath(); w.arc(x, y, max(1, r), 0, TAU); w.fill(); w.globalAlpha = .45; w.beginPath(); w.arc(x + sin(G.time * .1 + pr.r) * 2, y, max(1, r * .55), 0, TAU); w.fill(); w.globalAlpha = 1; }
+  }
+  if (FFA.active && FFA.mode === 'crystal') for (const a of FFA.anchors) {
+    const ic = IT.undead_anchor.icon;
+    w.drawImage(ic, round(a.x - ic.width / 2), round(a.y - ic.height / 2));
+    if (a.charge) { w.globalAlpha = .45 + sin(G.time * .18) * .2; w.fillStyle = '#fff1a8'; w.fillRect(round(a.x - 1), round(a.y - 1), 3, 3); w.globalAlpha = 1; }
+  }
+  if (FFA.active && FFA.mode === 'random') for (const q of FFA.webs) {
+    w.strokeStyle = '#d8d4e6'; w.lineWidth = 1; w.beginPath(); w.moveTo(q.x - 8, q.y - 10); w.lineTo(q.x + 8, q.y + 10); w.moveTo(q.x + 8, q.y - 10); w.lineTo(q.x - 8, q.y + 10);
+    w.moveTo(q.x - 8, q.y); w.lineTo(q.x + 8, q.y); w.moveTo(q.x, q.y - 10); w.lineTo(q.x, q.y + 10); w.stroke();
   }
   for (const q of G.stuck) w.drawImage(SPR.shuriken[0], round(q.x) - 2, round(q.y) - 2);
   lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.globalCompositeOperation = 'copy'; lctx.imageSmoothingEnabled = true;
