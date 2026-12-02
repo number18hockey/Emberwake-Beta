@@ -124,6 +124,7 @@ function swapOff(f, I) {
   if (WORLD.arena || f.dead || (f.swapCd || 0) > 0) return;
   const off = G.gear.off, cur = inv[G.sel];
   if (!off) { if (G.time - (G.styleNoteT || -999) > 120) { G.styleNoteT = G.time; say('Nothing in your off hand. Put a second weapon in the OFF slot of your pack screen.'); } return; }
+  if (!IT[off.id] || IT[off.id].type !== 'weapon') { say('Your offhand item cannot be swapped into your weapon hand.'); return; }
   if (cur && IT[cur.id].type !== 'weapon') { sfx('deny'); return; }
   const from = cur && IT[cur.id], fromSet = f.pairT > 0 && cur && cur.id === f.pairW ? f.pairFrom : null;
   if (f.atk && !(fromSet && IT[off.id].set !== fromSet)) endAttack(f);

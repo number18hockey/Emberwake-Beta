@@ -163,6 +163,7 @@ function onMsg(P, m, raw) {
     case 'stn': if (m.o && typeof m.o === 'object') { netApplyStn(m.o); if (H) sendAll(m, P); } return;
     case 'chat': { const s = String(m.s || '').slice(0, 120), n = cleanName(H ? P.name : m.n) || 'WAKER'; if (!s) return; chatLine(n, s); if (H) sendAll({ t: 'chat', n, s }, P); return; }
     case 'shot': netGhostShot(m); if (H) sendAll(m, P); return;
+    case 'singularity': netSingularityIn(P, m); if (H) sendAll(m, P); return;
     case 'boom': { const x = num(m.x), y = num(m.y); if (G.p && abs(G.p.x - x) < 120 * T && abs(G.p.y - y) < 80 * T) blastFelt(x, y); if (H) sendAll(m, P); return; }
     case 'lk': onLock(P, m); return;
     case 'drop': netDropIn(m); if (H) sendAll(m, P); return;
@@ -249,7 +250,7 @@ function guestLoad() {
   G.worn = new Set((Array.isArray(o.worn) ? o.worn : []).filter(id => IT[id] && IT[id].pack)); INV_N = packCap();
   (Array.isArray(o.inv) ? o.inv : []).forEach((s, i) => { if (Array.isArray(s) && i < INV_N && IT[s[0]]) inv[i] = { id: s[0], n: clamp(s[1] | 0, 1, IT[s[0]].stack) }; });
   if (Array.isArray(o.gear)) GEAR_SLOTS.forEach((s, k) => { const id = o.gear[k]; if (IT[id] && IT[id].type === 'armor' && IT[id].slot === s) G.gear[s] = { id, n: 1 }; });
-  if (IT[o.off] && IT[o.off].type === 'weapon') G.gear.off = { id: o.off, n: 1 };
+  if (canOffhand(o.off)) G.gear.off = { id: o.off, n: 1 };
   trinkLoad(o.boons);
   G.food = clamp(num(o.food, 100), 0, 100); if (o.mast && typeof o.mast === 'object') for (const k in o.mast) if (STYLES[k] && isFinite(o.mast[k])) G.mast[k] = +o.mast[k];
   G.pairsKnown = new Set(Array.isArray(o.pairs) ? o.pairs.filter(isStyleId) : []); G.known = new Set(Array.isArray(o.known) ? o.known : []); G.movesUsed = new Set(Array.isArray(o.used) ? o.used : []);
@@ -263,13 +264,14 @@ function fighterState(f, me) {
   const o = { x: r1(f.x), y: r1(f.y), vx: r2(f.vx), vy: r2(f.vy), f: f.face, g: f.onGround ? 1 : 0, st: f.dead ? 4 : f.state === 'dodge' ? 2 : f.hurtT > 0 ? 3 : a ? 1 : 0, hp: max(0, round(f.hp)), mhp: round(f.maxhp || 100),
     w: held && held.id ? held.id : '', m: a ? a.id : '', wa: a && a.W ? a.W.id : '', an: f.atkN | 0, mp: a ? a.phase : 0, mt: a ? r1(a.pt) : 0, ma: a ? r2(a.aimA || 0) : 0, md: a ? round(a.dist || 40) : 0, mc: a ? a.charge | 0 : 0, mf: a ? a.face : f.face, tp: f.tempo | 0,
     tt: f.toolT | 0, tc: f.toolCharge | 0, tw: f.swingTool ? (f.swingTool === HAND ? 'hand' : f.swingTool.id || '') : '', tk: r2(f.toolK || 0), tn: f.throwT | 0, iv: f.inv > 0 || f.iDodge > 0 ? 1 : 0, dd: f.dodgeDir | 0, n: f.name || '', sk: f.skin | 0, ht: f.hat | 0, tr: f.trail | 0 };
+  if (me) { o.of = G.gear && G.gear.off ? G.gear.off.id : ''; o.sb = f.shieldBlocking ? 1 : 0; o.sd = f.shieldDisabled | 0; }
   if (f.hat) o.ht = f.hat | 0;   // (only said when there is one: a hat is chosen before the journey and never changes on the way)
   if (me) { o.gr = GEAR_SLOTS.map(s => G.gear && G.gear[s] ? G.gear[s].id : '').join(','); o.d = DIM; if (G.away) o.aw = 1; }
   o.ts = round(performance.now()); return o;
 }
 function makeRemote(Q, s) {
   const f = newFighter(num(s.x, G.p ? G.p.x : 0), num(s.y, G.p ? G.p.y : 0), { remote: true, coop: true, peer: Q.id, team: 'p', name: cleanName(s.n) || Q.name || 'WAKER', skin: clamp(s.sk | 0, 0, SKINS.length - 1), hat: clamp(s.ht | 0, 0, 3), trail: clamp(s.tr | 0, 0, BR_TRAILS.length - 1), snaps: [], spawnT: 30 });
-  f.wid = ''; Q.f = f; G.fighters.push(f); return f;
+  f.wid = ''; f.offhand = s.of || ''; f.shieldBlocking = !!s.sb; f.shieldDisabled = clamp(s.sd | 0, 0, 180); Q.f = f; G.fighters.push(f); return f;
 }
 function pushSnap(f, s) {
   const S = f.snaps || (f.snaps = []), now = performance.now();
@@ -284,6 +286,9 @@ function pushSnap(f, s) {
   S.push(s); if (S.length > 30) S.shift(); f.away = !!s.aw;
   if (s.n && !f.hollow) f.name = cleanName(s.n) || f.name; if (s.sk !== undefined) f.skin = clamp(s.sk | 0, 0, f.hollow ? 11 : SKINS.length - 1); if (s.ht !== undefined) f.hat = clamp(s.ht | 0, 0, 3); if (s.tr !== undefined) f.trail = clamp(s.tr | 0, 0, BR_TRAILS.length - 1);
   f.hp = num(s.hp, f.hp); f.maxhp = num(s.mhp, f.maxhp || 100); f.inDim = s.d;
+  if (s.of !== undefined) f.offhand = s.of === 'shield' ? 'shield' : '';
+  if (s.sb !== undefined) f.shieldBlocking = !!s.sb;
+  if (s.sd !== undefined) f.shieldDisabled = clamp(s.sd | 0, 0, 180);
   if (s.gr !== undefined && s.gr !== f.grKey) { f.grKey = s.gr; const ids = String(s.gr).split(','); f.gearObj = {}; GEAR_SLOTS.forEach((k, i) => { if (IT[ids[i]] && IT[ids[i]].type === 'armor') f.gearObj[k] = { id: ids[i], n: 1 }; }); f.gskin = null; }
 }
 // replay a remote Waker about a tenth of a second behind, so it moves smoothly
@@ -508,12 +513,42 @@ function onHaz(m) {
 }
 // shots: everyone sees everyone's arrows; only the shooter's game counts the hits
 function netShotOut(pr) {
-  if (!COOP.role || COOP.applying || pr.ghost || pr.arm || pr.net) return; if (netGuest() && !(pr.owner === G.p)) return;
+  if (!COOP.role || COOP.applying || pr.ghost || pr.arm && pr.type !== 'charged_orb' || pr.net) return; if (netGuest() && !(pr.owner === G.p)) return;
   sendAll({ t: 'shot', k: pr.type, x: r1(pr.x), y: r1(pr.y), vx: r2(pr.vx), vy: r2(pr.vy), g: round(pr.g * 1000) / 1000, r: pr.r, l: pr.life | 0, b: pr.boom | 0 });
+}
+function netSingularityOut(s) {
+  if (!COOP.role || COOP.applying || !s || s.network) return;
+  s.netId = COOP.me + ':' + (++COOP.uid); s.network = true;
+  sendAll({ t: 'singularity', id: s.netId, o: COOP.me, x: r1(s.x), y: r1(s.y), remove: 0 });
+}
+function netSingularityIn(P, m) {
+  if (typeof m.id !== 'string' || m.id.length > 80) return;
+  const existing = SINGULARITIES.find(s => s.netId === m.id);
+  if (m.remove) {
+    if (!existing) return;
+    if (m.blast) { COOP.applying = true; try { detonateSingularity(existing, P.f || null, true); } finally { COOP.applying = false; } }
+    else SINGULARITIES.splice(SINGULARITIES.indexOf(existing), 1);
+    return;
+  }
+  if (existing || SINGULARITIES.length >= 32) return;
+  const x = clamp(num(m.x, -1), 0, WW * T), y = clamp(num(m.y, -1), 0, WH * T);
+  if (!inW(floor(x / T), floor(y / T)) || solidAt(floor(x / T), floor(y / T))) return;
+  const ownerId = typeof m.o === 'string' ? m.o.slice(0, 80) : '';
+  const owner = ownerId === COOP.me ? G.p : COOP.peers.get(ownerId)?.f || P.f || null;
+  COOP.applying = true;
+  try {
+    if (placeGravitySingularity(x, y, owner, true)) {
+      const singularity = SINGULARITIES[SINGULARITIES.length - 1]; singularity.netId = m.id; singularity.network = true;
+    }
+  } finally { COOP.applying = false; }
+}
+function netSingularityRemove(s, blast = false) {
+  if (!COOP.role || COOP.applying || !s || !s.network || !s.netId) return;
+  sendAll({ t: 'singularity', id: s.netId, remove: 1, blast: blast ? 1 : 0 });
 }
 function netGhostShot(m) {
   if (typeof m.k !== 'string' || !G.p || abs(num(m.x) - G.p.x) > 90 * T) return;
-  spawnProj({ type: m.k, owner: null, ghost: true, net: true, x: num(m.x), y: num(m.y), vx: clamp(num(m.vx), -16, 16), vy: clamp(num(m.vy), -16, 16), g: clamp(num(m.g), 0, .5), r: clamp(num(m.r, 3), 1, 14), life: clamp(num(m.l, 120), 1, 400), boom: m.b | 0, dmg: 0 });
+  spawnProj({ type: m.k, owner: null, arm: m.k === 'charged_orb' ? 1 : 0, ghost: true, net: true, x: num(m.x), y: num(m.y), vx: clamp(num(m.vx), -16, 16), vy: clamp(num(m.vy), -16, 16), g: clamp(num(m.g), 0, .5), r: clamp(num(m.r, 3), 1, 14), life: clamp(num(m.l, 120), 1, 400), boom: m.b | 0, dmg: 0 });
 }
 // things you throw down for a friend: they are there for everyone, until someone picks them up
 function netDropOut(d) { if (wildOn() || !COOP.role || COOP.applying || !d) return; d.uid = COOP.me + ':' + (++COOP.uid); sendAll({ t: 'drop', u: d.uid, id: d.id, n: d.n, x: r1(d.x), y: r1(d.y), vx: r2(d.vx), vy: r2(d.vy) }); }

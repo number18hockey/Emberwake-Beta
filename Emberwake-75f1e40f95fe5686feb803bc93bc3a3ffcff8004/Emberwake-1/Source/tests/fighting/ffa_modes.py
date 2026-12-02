@@ -1,5 +1,5 @@
-# The FFA modes use distinct arenas and legal mode-specific kits; Crystal PvP
-# places, detonates and resets its arena, while RandomKit loadouts, upgrades,
+# The FFA modes use distinct arenas and legal mode-specific kits; Singularity PvP
+# pulls in orbs, deals falloff damage and resets its arena, while RandomKit loadouts, upgrades,
 # building and timed arena resets work.
 import asyncio, os, sys
 from playwright.async_api import async_playwright
@@ -18,7 +18,7 @@ async def main():
         await page.goto(GAME_URL)
         await page.wait_for_timeout(500)
         await page.evaluate("G.state = 'ring'")
-        await page.wait_for_timeout(200)
+        await page.wait_for_timeout(1000)
         result = await page.evaluate("""() => {
           const records = [];
           for (const mode of FFA_MODES) {
@@ -32,33 +32,128 @@ async def main():
               map: tiles.join(',')
             });
           }
-          enterArena('TEST', 0, 'ffa-crystal', 'room', 'crystal');
+          enterArena('TEST', 0, 'ffa-singularity', 'room', 'singularity');
+          refreshFoes();
           const p = G.p;
           p.x = 75 * T; p.y = 60 * T - 21; p.face = 1;
-          pressed.KeyF = true; FFA.crystalCd = 0; ffaCrystalAction();
-          const placed = FFA.crystals.length === 1;
-          const crystal = FFA.crystals[0];
-          const visible = !!crystal && tileAt(crystal.tx, crystal.surface - 3) === CRYSTAL;
-          FFA.crystalCd = 0; ffaCrystalAction();
-          const detonated = FFA.crystals.length === 0;
-          const restored = !!crystal && crystal.cells.every(([x, y, old]) => tileAt(x, y) === old);
+          const flatBottomless = tileAt(5, 60) === GRASS && tileAt(5, 61) === AIR && tileAt(5, 8) === AIR && !walls[8 * WW + 5];
+          p.face = -1; p.arm = 'charged_orb'; throwArm(p, p.x + 100, p.y);
+          const facingThrow = G.projs.length > 0 && G.projs[G.projs.length - 1].vx < 0;
+          G.projs.length = 0; p.armCd = 0; p.face = 1;
+          pressed.KeyF = true; FFA.singularityCd = 0; ffaSingularityAction();
+          const placed = SINGULARITIES.length === 1;
+          const singularity = SINGULARITIES[0];
+          const visible = !!singularity && singularity.active;
+          SINGULARITIES.length = 0;
+          const singularityBot = G.fighters.find(f => f.echoBot);
+          for (const f of G.fighters) if (f.echoBot && f !== singularityBot) f.x = p.x + 450;
+          singularityBot.x = p.x + 90; singularityBot.y = p.y; singularityBot.armCd = 0; singularityBot.state = 'normal'; singularityBot.hurtT = 0; singularityBot.ai.retarget = 0; singularityBot.ai.atkCd = 40;
+          const originalRandom = Math.random; Math.random = () => 0;
+          aiThink(singularityBot);
+          const botPlacedSingularity = SINGULARITIES.some(s => s.owner === singularityBot);
+          const botOrbInput = aiThink(singularityBot);
+          const botOrbUsed = botOrbInput.armP && throwArm(singularityBot, botOrbInput.wx, botOrbInput.wy) &&
+            G.projs.length > 0 && G.projs[G.projs.length - 1].type === 'charged_orb' && G.projs[G.projs.length - 1].vx < 0;
+          const singularityBotDebug = { target: singularityBot.ai.tgt === p, placed: botPlacedSingularity, arm: singularityBot.arm, armP: botOrbInput.armP, cd: singularityBot.armCd, shots: G.projs.length };
+          Math.random = originalRandom; G.projs.length = 0; SINGULARITIES.length = 0;
+          const pullTarget = { x: 900, y: 460, active: true, owner: p }; SINGULARITIES.push(pullTarget);
+          const pulledOrb = { type: 'charged_orb', owner: p, x: 850, y: 460, vx: 0, vy: 0, g: 0, r: 4, life: 100, hits: new Set() };
+          tickArm(pulledOrb);
+          const attracted = pulledOrb.vx > 0;
+          SINGULARITIES.length = 0;
+          const blastTarget = { x: 900, y: 460, active: true, owner: p }; SINGULARITIES.push(blastTarget);
+          const near = G.fighters.find(f => f.echoBot), far = G.fighters.filter(f => f.echoBot)[1];
+          p.x = blastTarget.x + 7; p.y = blastTarget.y - 20; p.hp = 100; p.inv = 0; p.iDodge = 0;
+          near.x = blastTarget.x + 8; near.y = blastTarget.y - 20; near.hp = 100; near.inv = 0; near.iDodge = 0;
+          far.x = blastTarget.x + 72; far.y = blastTarget.y - 20; far.hp = 100; far.inv = 0; far.iDodge = 0;
+          const nearV = Math.hypot(near.vx, near.vy), farV = Math.hypot(far.vx, far.vy);
+          const blastOrb = { type: 'charged_orb', owner: p, x: blastTarget.x - T + 1, y: blastTarget.y, vx: 0, vy: 0, g: 0, r: 4, life: 100, hits: new Set() };
+          tickArm(blastOrb);
+          const detonated = !SINGULARITIES.includes(blastTarget);
+          const falloff = p.hp < 100 && near.hp < 100 && far.hp < 100 && near.hp < far.hp;
+          const knockbackFalloff = Math.hypot(near.vx, near.vy) > nearV && Math.hypot(far.vx, far.vy) > farV && Math.hypot(near.vx, near.vy) > Math.hypot(far.vx, far.vy);
+          const survivalItems = ['gravity_singularity', 'charged_orb', 'shield', 'charged_dash'].every(id =>
+            !!IT[id] && RECIPES.some(r => r.out === id) &&
+            (id !== 'shield' && id !== 'charged_orb' || IT[id].offhand));
           const baseline = tileAt(5, 5);
-          setTile(5, 5, CRYSTAL); for (const key of ['drops', 'projs', 'smokes', 'parts', 'nums', 'trails', 'ghosts', 'fires', 'stuck', 'falling', 'felled', 'rubble']) G[key].push({});
+          setTile(5, 5, DIRT); for (const key of ['drops', 'projs', 'smokes', 'parts', 'nums', 'trails', 'ghosts', 'fires', 'stuck', 'falling', 'felled', 'rubble']) G[key].push({});
+          SINGULARITIES.push({ x: 400, y: 400, active: true });
           const resetN = FFA.resetN; FFA.resetAt = Date.now() - 1; ffaTick();
           const reset = FFA.resetN === resetN + 1 && FFA.resetAt > Date.now() &&
-            FFA.crystals.length === 0 && tileAt(5, 5) === baseline &&
+            SINGULARITIES.length === 0 && tileAt(5, 5) === baseline &&
             ['drops', 'projs', 'smokes', 'nums', 'trails', 'ghosts', 'fires', 'stuck', 'falling', 'felled', 'rubble'].every(key => !G[key].length) &&
             !G.parts.some(p => p && Object.keys(p).length === 0) &&
             G.fighters.every(f => f.remote || f.inv > 0);
+          const resetInterval = FFA.resetAt - Date.now() <= FFA_SINGULARITY_RESET_MS && FFA.resetAt - Date.now() > FFA_SINGULARITY_RESET_MS - 1000;
+          enterArena('TEST', 0, 'ffa-axe', 'room', 'axe');
+          refreshFoes();
+          const axePlayer = G.p, axeEnemy = G.fighters.find(f => f.echoBot);
+          for (const f of G.fighters) if (f.echoBot && f !== axeEnemy) f.x = axePlayer.x + 450;
+          axeEnemy.x = axePlayer.x + 8; axeEnemy.y = axePlayer.y; axeEnemy.state = 'normal'; axeEnemy.hurtT = 0; axeEnemy.ai.retarget = 0; axeEnemy.ai.atkCd = 0; axeEnemy.arms = [];
+          axePlayer.atk = { phase: 0, W: { len: 20 }, m: { reach: 1 } }; axePlayer.face = 1; axePlayer.shieldBlocking = true;
+          const axeRandom = Math.random; Math.random = () => 0;
+          const axeBotInput = aiThink(axeEnemy);
+          Math.random = axeRandom;
+          const botBlocksAndPunishes = axeBotInput.block && axeBotInput.rp;
+          const axeBotDebug = { target: axeEnemy.ai.tgt === axePlayer, block: axeBotInput.block, heavy: axeBotInput.rp, x: axeEnemy.x, targetX: axePlayer.x };
+          axePlayer.atk = null; axePlayer.shieldBlocking = false;
+          axePlayer.x = 75 * T; axePlayer.face = 1; axePlayer.hp = 100; axePlayer.inv = 0; axePlayer.iDodge = 0; axePlayer.stam = 100;
+          keys.KeyG = true; hurtFighter(axePlayer, 20, axePlayer.x + 20, { pvp: true, by: axeEnemy, melee: true });
+          const axeShieldDisabled = axePlayer.shieldDisabled === 180 && !axePlayer.shieldBlocking && axePlayer.hp > 80;
+          keys.KeyG = false;
           enterArena('TEST', 0, 'ffa-shield', 'room', 'shield');
           const shieldPlayer = G.p, attacker = G.fighters.find(f => f.echoBot);
           shieldPlayer.x = 75 * T; shieldPlayer.face = 1; shieldPlayer.hp = 100; shieldPlayer.inv = 0; shieldPlayer.iDodge = 0; shieldPlayer.stam = 100;
-          keys.KeyG = true; hurtFighter(shieldPlayer, 20, shieldPlayer.x + 20, { pvp: true, by: attacker });
+          hurtFighter(shieldPlayer, 20, shieldPlayer.x + 20, { pvp: true, by: attacker, heavy: false });
+          const lightKeepsShield = shieldPlayer.shieldDisabled === 0;
+          shieldPlayer.hp = 100; shieldPlayer.inv = 0; shieldPlayer.iDodge = 0;
+          hurtFighter(shieldPlayer, 20, shieldPlayer.x + 20, { pvp: true, by: attacker, heavy: true });
+          const heavyBreaksShield = shieldPlayer.shieldDisabled === 60;
+          shieldPlayer.shieldDisabled = 0; shieldPlayer.hp = 100; shieldPlayer.inv = 0; shieldPlayer.iDodge = 0;
+          keys.KeyG = true; hurtFighter(shieldPlayer, 20, shieldPlayer.x + 20, { pvp: true, by: attacker, heavy: false });
           const frontDamage = 100 - shieldPlayer.hp, frontGuarded = shieldPlayer.riposte > 0 && shieldPlayer.stam === 88;
           shieldPlayer.hp = 100; shieldPlayer.inv = 0; shieldPlayer.iDodge = 0; shieldPlayer.stam = 100;
           hurtFighter(shieldPlayer, 20, shieldPlayer.x - 20, { pvp: true, by: attacker });
           const backDamage = 100 - shieldPlayer.hp, backUnblocked = shieldPlayer.stam === 100;
           keys.KeyG = false;
+          const swordShieldBot = G.fighters.find(f => f.echoBot);
+          for (const f of G.fighters) if (f.echoBot && f !== swordShieldBot) f.x = shieldPlayer.x + 450;
+          swordShieldBot.x = shieldPlayer.x + 8; swordShieldBot.y = shieldPlayer.y; swordShieldBot.state = 'normal'; swordShieldBot.hurtT = 0; swordShieldBot.shieldDisabled = 0; swordShieldBot.arms = []; swordShieldBot.ai.retarget = 100; swordShieldBot.ai.tgt = shieldPlayer; swordShieldBot.ai.atkCd = 0; swordShieldBot.ai.think = 0; swordShieldBot.ai.plan = null; swordShieldBot.ai.hold = 0;
+          refreshFoes(); shieldPlayer.shieldBlocking = false;
+          const shieldRandom = Math.random; Math.random = () => .9;
+          const shieldBotLight = Object.assign({}, aiThink(swordShieldBot));
+          swordShieldBot.ai.atkCd = 0; swordShieldBot.ai.think = 0; shieldPlayer.shieldBlocking = true;
+          const shieldBotHeavy = Object.assign({}, aiThink(swordShieldBot));
+          Math.random = shieldRandom;
+          const shieldBotTactics = !shieldBotLight.rp && shieldBotLight.lp && shieldBotHeavy.rp;
+          const shieldBotDebug = { target: swordShieldBot.ai.tgt === shieldPlayer, light: [shieldBotLight.lp, shieldBotLight.rp], heavy: [shieldBotHeavy.lp, shieldBotHeavy.rp], blocking: shieldPlayer.shieldBlocking, distance: Math.abs(swordShieldBot.x - shieldPlayer.x), cooldown: swordShieldBot.ai.atkCd, state: swordShieldBot.state, plan: swordShieldBot.ai.plan };
+          enterArena('TEST', 0, 'ffa-mace', 'room', 'mace');
+          refreshFoes();
+          const macePlayer = G.p, startX = macePlayer.x;
+          macePlayer.arm = 'charged_dash'; macePlayer.face = 1; macePlayer.onGround = true; macePlayer.hurtT = 0; macePlayer.state = 'normal'; macePlayer.vx = 0; macePlayer.vy = 0;
+          const dashUsed = throwArm(macePlayer, macePlayer.x + 100, macePlayer.y);
+          for (let i = 0; i < 20; i++) tickFighter(macePlayer, { md: 0, jumpP: false, jumpH: false, down: false, l: false, r: false, lp: false, rp: false, dodgeP: false, wx: 0, wy: 0, faceAim: false });
+          const dashDistance = macePlayer.x - startX;
+          const maceBot = G.fighters.find(f => f.echoBot);
+          for (const f of G.fighters) if (f.echoBot && f !== maceBot) f.x = macePlayer.x + 500;
+          maceBot.x = macePlayer.x + 100; maceBot.y = macePlayer.y; maceBot.armCd = 0; maceBot.vx = 0; maceBot.vy = 0; maceBot.state = 'normal'; maceBot.hurtT = 0; maceBot.ai.retarget = 0;
+          const maceBotInput = aiThink(maceBot), botDashes = maceBotInput.armP && maceBot.arm === 'charged_dash';
+          const maceBotDebug = { target: maceBot.ai.tgt === macePlayer, arm: maceBot.arm, armP: maceBotInput.armP, x: maceBot.x, targetX: macePlayer.x };
+          const maceScaling = maceMomentumMul({ vx: 0, vy: 0 }) < maceMomentumMul({ vx: 5.2, vy: -4 }) &&
+            maceMomentumMul({ vx: 100, vy: 100 }) === 2.35;
+          FFA.active = false; WORLD.arena = false; WORLD.mode = 0; SINGULARITIES.length = 0;
+          G.gear.off = null; inv = new Array(INV_N).fill(null); inv[0] = { id: 'charged_orb', n: 1 };
+          const orbRequiresOffhand = !armsOwned(G.p).includes('charged_orb');
+          G.gear.off = { id: 'charged_orb', n: 1 };
+          const orbOffhandUsable = armsOwned(G.p).includes('charged_orb');
+          inv = new Array(INV_N).fill(null); inv[0] = { id: 'gravity_singularity', n: 1 }; G.sel = 0;
+          useUtil(IT.gravity_singularity, 5, 5, true);
+          const survivalPlacement = SINGULARITIES.length === 1 && SINGULARITIES[0].survive && countItem('gravity_singularity') === 0;
+          SINGULARITIES.length = 0;
+          netSingularityIn({ f: null }, { id: 'survival-test', o: 'remote', x: 100, y: 100, remove: 0 });
+          const networkPlaced = SINGULARITIES.length === 1 && SINGULARITIES[0].survive && SINGULARITIES[0].network;
+          netSingularityIn({ f: null }, { id: 'survival-test', remove: 1, blast: 0 });
+          const networkRemoved = SINGULARITIES.length === 0;
           enterArena('TEST', 0, 'ffa-random', 'room', 'random');
           const seen = new Set();
           for (let i = 0; i < 24; i++) { ffaEquip(G.p); seen.add(inv[0] && inv[0].id); }
@@ -105,15 +200,28 @@ async def main():
           const deathReset = G.p.ffaStreak === 0 && FFA_START_WEAPONS.includes(inv[0].id) &&
             inv[2] && inv[2].id === 'brick' && inv[2].n === 100 &&
             GEAR_SLOTS.every(slot => G.gear[slot] && IT[G.gear[slot].id] && IT[G.gear[slot].id].type === 'armor');
-          return { records, distinctMaps: new Set(records.map(r => r.map)).size, placed, visible, detonated, restored, reset, randomLoadouts: seen.size, progression: FFA_MODES.every(m => ffaModeStats(m.id).matches > 0), frontDamage, backDamage, frontGuarded, backUnblocked, randomKit, modeName, upgraded, buildSpot, buildProbe, built, buildTracked, destroyed, protectedBuild, timedReset, deathReset };
+          return { records, distinctMaps: new Set(records.map(r => r.map)).size, placed, visible, facingThrow, botPlacedSingularity, botOrbUsed, singularityBotDebug, attracted, detonated, falloff, knockbackFalloff, flatBottomless, survivalItems, orbRequiresOffhand, orbOffhandUsable, survivalPlacement, networkPlaced, networkRemoved, reset, resetInterval, axeShieldDisabled, botBlocksAndPunishes, axeBotDebug, lightKeepsShield, heavyBreaksShield, shieldBotTactics, shieldBotDebug, dashUsed, dashDistance, botDashes, maceBotDebug, maceScaling, randomLoadouts: seen.size, progression: FFA_MODES.every(m => ffaModeStats(m.id).matches > 0), frontDamage, backDamage, frontGuarded, backUnblocked, randomKit, modeName, upgraded, buildSpot, buildProbe, built, buildTracked, destroyed, protectedBuild, timedReset, deathReset };
         }""")
         for label, passed in [
             ('all ten modes use separate maps', result['distinctMaps'] == 10),
             ('all ten modes start with three bots and legal kits', all(r['bots'] == 3 and r['legal'] and r['botLegal'] for r in result['records'])),
             ('each mode records its own progression', result['progression']),
-            ('Crystal PvP places and displays a crystal', result['placed'] and result['visible']),
-            ('Crystal PvP detonates and restores placed blocks', result['detonated'] and result['restored']),
-            ('Crystal PvP reset restores the arena, clears entities, and respawns fighters', result['reset']),
+            ('Singularity PvP uses a flat, bottomless field', result['flatBottomless']),
+            ('Singularity PvP places its singularity', result['placed'] and result['visible']),
+            ('Charged Orbs launch in the facing direction', result['facingThrow']),
+            ('bots place tactical Singularities and aim Charged Orbs at them', result['botPlacedSingularity'] and result['botOrbUsed']),
+            ('Charged Orbs are attracted and trigger distance-scaled damage and knockback', result['attracted'] and result['detonated'] and result['falloff'] and result['knockbackFalloff']),
+            ('Singularity arena resets every three minutes and clears temporary entities', result['reset'] and result['resetInterval']),
+            ('new items have Survival recipes and Gravity Singularities place in Survival', result['survivalItems'] and result['survivalPlacement']),
+            ('Charged Orbs are usable only from the offhand in Survival', result['orbRequiresOffhand'] and result['orbOffhandUsable']),
+            ('Survival singularities synchronize and are removed across co-op peers', result['networkPlaced'] and result['networkRemoved']),
+            ('Axe hits disable shields for three seconds', result['axeShieldDisabled']),
+            ('Axe bots block wind-ups and use heavy attacks against blocking opponents', result['botBlocksAndPunishes']),
+            ('Sword light hits preserve shields and heavy hits disable them for one second', result['lightKeepsShield'] and result['heavyBreaksShield']),
+            ('Sword-and-Shield bots reserve heavy attacks for blocking opponents', result['shieldBotTactics']),
+            ('Charged Dash builds momentum over roughly five blocks', result['dashUsed'] and result['dashDistance'] >= 68),
+            ('Mace bots use Charged Dash to build momentum', result['botDashes']),
+            ('Mace damage scales with velocity and is capped', result['maceScaling']),
             ('Shield & Sword blocks attacks from the front and opens a riposte', result['frontGuarded'] and result['frontDamage'] < result['backDamage']),
             ('RandomKit is distinctly named and starts with mid-tier weapons, armor and building blocks', result['modeName'] == 'RANDOMKIT FFA' and result['randomKit']),
             ('random loadouts change across respawns', result['randomLoadouts'] > 1),
@@ -125,13 +233,21 @@ async def main():
             print(('PASS ' if passed else 'FAIL ') + label)
         if not result['built'] or not result['buildTracked']:
             print('RandomKit build diagnostics:', {'spot': result.get('buildSpot'), 'probe': result.get('buildProbe'), 'built': result['built'], 'tracked': result['buildTracked']})
+        if not result['shieldBotTactics']:
+            print('Sword-and-Shield bot diagnostics:', result.get('shieldBotDebug'))
+        if not result['botPlacedSingularity'] or not result['botOrbUsed']:
+            print('Singularity bot diagnostics:', result['singularityBotDebug'])
+        if not result['botBlocksAndPunishes']:
+            print('Axe bot diagnostics:', result['axeBotDebug'])
+        if not result['botDashes']:
+            print('Mace bot diagnostics:', result['maceBotDebug'])
         illegal = [(r['id'], r['legal'], r['botLegal']) for r in result['records'] if not r['legal'] or not r['botLegal']]
         if illegal:
             print('Modes with illegal kits:', illegal)
         if errors:
             print('PAGE ERRORS:', errors[:5])
         await browser.close()
-        if errors or result['distinctMaps'] != 10 or not all(r['bots'] == 3 and r['legal'] and r['botLegal'] for r in result['records']) or not result['progression'] or not all(result[k] for k in ('placed', 'visible', 'detonated', 'restored', 'reset', 'frontGuarded', 'backUnblocked', 'randomKit', 'upgraded', 'built', 'buildTracked', 'destroyed', 'protectedBuild', 'timedReset', 'deathReset')) or result['modeName'] != 'RANDOMKIT FFA' or result['frontDamage'] >= result['backDamage'] or result['randomLoadouts'] < 2:
+        if errors or result['distinctMaps'] != 10 or not all(r['bots'] == 3 and r['legal'] and r['botLegal'] for r in result['records']) or not result['progression'] or not all(result[k] for k in ('placed', 'visible', 'facingThrow', 'botPlacedSingularity', 'botOrbUsed', 'attracted', 'detonated', 'falloff', 'knockbackFalloff', 'flatBottomless', 'survivalItems', 'orbRequiresOffhand', 'orbOffhandUsable', 'survivalPlacement', 'networkPlaced', 'networkRemoved', 'reset', 'resetInterval', 'axeShieldDisabled', 'botBlocksAndPunishes', 'lightKeepsShield', 'heavyBreaksShield', 'shieldBotTactics', 'dashUsed', 'botDashes', 'maceScaling', 'frontGuarded', 'backUnblocked', 'randomKit', 'upgraded', 'built', 'buildTracked', 'destroyed', 'protectedBuild', 'timedReset', 'deathReset')) or result['dashDistance'] < 68 or result['modeName'] != 'RANDOMKIT FFA' or result['frontDamage'] >= result['backDamage'] or result['randomLoadouts'] < 2:
             raise SystemExit(1)
 
 asyncio.run(main())

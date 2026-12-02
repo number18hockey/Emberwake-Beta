@@ -191,7 +191,8 @@ function renderView(al) {
     if (tx < vx0 - 6 || tx > vx1 + 6) continue; const top = SPR.top[tr.kind][tr.v], sw = round(sin(G.time * .02 + tr.ph) * 1.3), X0 = tx * T + 4 - 23 + sw, Y0 = tr.y * T + 1 - 31;
     for (const pd of top.pods) { const X = X0 + pd[0], Y = Y0 + pd[1], k = pd[2]; pods.push(X, Y, k); addLight(X, Y, k === 0 ? .62 : k === 1 ? .14 : .55, k === 0 ? .38 : k === 1 ? .46 : .16, k === 0 ? .14 : k === 1 ? .5 : .06); }
   }
-  for (const pr of G.projs) { if (pr.type === 'wave') addLight(pr.x, pr.y, 1, .65, .3); else if (pr.type === 'bolt') addLight(pr.x, pr.y, .8, .35, .1); else if (pr.type === 'shock' || pr.type === 'bomb') addLight(pr.x, pr.y, .8, .45, .15); else if (pr.type === 'arrow') addLight(pr.x, pr.y, .45, .35, .12); }
+  for (const pr of G.projs) { if (pr.type === 'wave') addLight(pr.x, pr.y, 1, .65, .3); else if (pr.type === 'bolt') addLight(pr.x, pr.y, .8, .35, .1); else if (pr.type === 'shock' || pr.type === 'bomb') addLight(pr.x, pr.y, .8, .45, .15); else if (pr.type === 'arrow') addLight(pr.x, pr.y, .45, .35, .12); else if (pr.type === 'charged_orb') addLight(pr.x, pr.y, .28, .2, .5); }
+  for (const s of SINGULARITIES) addLight(s.x, s.y, .32, .22, .58);
   for (const f of G.fighters) {
     if (f.dead || f.x < cx - 60 || f.x > cx + VS.vw + 60) continue; const it = f === G.p && heldItem() || heldOf(f);
     if (f === G.p) { if (!showP) continue; const pl = DIM === 7 && !G.flags.dawnLit && !(it && (it.id === 'torch' || it.glow)) && !gearHas('lastlight') ? .4 : 1; if (wildOn()) addLight(f.x + 3, f.y + 8, .92, .74, .5); else addLight(f.x + 3, f.y + 8, .66 * pl, .5 * pl, .32 * pl); if (it && it.id === 'torch') addLight(f.x + 3, f.y + 6, 1, .8, .46); if (WORLD.royale && !BR.wild && BR.perks.includes('eyes')) { addLight(f.x + 3, f.y + 8, .7, .8, .9); addLight(f.x + 3 + f.face * 26, f.y + 6, .5, .6, .7); } }
@@ -217,6 +218,14 @@ function renderView(al) {
   for (let k = kx0; k <= kx1; k++) { const bk = PROPB.get(k); if (bk) for (const q of bk) if (q.rf !== RFRAME && q.x < cx + VS.vw && q.x + q.img.width > cx && q.y < cy + VS.vh && q.y + q.img.height > cy) { q.rf = RFRAME; w.drawImage(q.img, q.x, q.y); } }
   for (const [tx, tr] of treeTops) { if (tx < vx0 - 6 || tx > vx1 + 6) continue; const sw = round(sin(G.time * .02 + tr.ph) * 1.3); w.drawImage(treeTopCv(tr), tx * T + 4 - 23 + sw, tr.y * T + 1 - 31); }
   if (!WORLD.arena || wildOn()) { drawPhys(w, al); drawStationsWorld(w); }
+  for (const s of SINGULARITIES) {
+    if (s.x < cx - 16 || s.x > cx + VS.vw + 16 || s.y < cy - 16 || s.y > cy + VS.vh + 16) continue;
+    const pulse = .5 + .5 * sin(G.time * .12), x = round(s.x), y = round(s.y);
+    w.globalAlpha = .12 + pulse * .08; w.fillStyle = '#b49cff'; w.beginPath(); w.arc(x, y, 14 + pulse * 2, 0, TAU); w.fill();
+    w.globalAlpha = .9; w.strokeStyle = '#b49cff'; w.lineWidth = 1; w.beginPath(); w.arc(x, y, 5 + pulse, 0, TAU); w.stroke();
+    w.fillStyle = '#24182f'; w.fillRect(x - 3, y - 3, 6, 6); w.fillStyle = '#c9fff6'; w.fillRect(x - 1, y - 1, 2, 2);
+    w.globalAlpha = 1;
+  }
   for (const d of G.drops) { const ic = IT[d.id].icon, x = lerp(d.px, d.x, al) + 3, y = lerp(d.py, d.y, al) + 3 + sin(d.t * .1), k = ic.width > 12 ? .7 : 1; w.drawImage(ic, round(x - ic.width * k / 2), round(y - ic.height * k / 2), round(ic.width * k), round(ic.height * k)); }
   if (WORLD.royale) brWorld(w, al, cx, cy);
   for (const q of G.parts) { if (q.glow) continue; w.fillStyle = q.col; if (q.rain) { const X = floor(q.x), Y = floor(q.y); w.globalAlpha = .6; w.fillRect(X, Y, 1, 3); w.fillRect(X + 1, Y - 3, 1, 3); continue; } w.globalAlpha = min(1, q.life / q.max * 2); w.fillRect(floor(q.x), floor(q.y), q.sz, q.sz); } w.globalAlpha = 1;
@@ -234,6 +243,7 @@ function renderView(al) {
     else if (pr.type === 'glob') w.drawImage(SPR.glob, round(x) - 2, round(y) - 2);
     else if (pr.type === 'shard') { w.fillStyle = '#c9fff6'; w.fillRect(round(x) - 1, round(y) - 1, 2, 2); w.fillStyle = '#ffffff'; w.fillRect(round(x) - 1, round(y) - 1, 1, 1); }
     else if (pr.type === 'orb') { const s = pr.sz || 2; w.fillStyle = pr.col || '#ffffff'; w.fillRect(round(x) - s, round(y) - s, s * 2, s * 2); w.fillStyle = pr.col2 || '#ffffff'; w.fillRect(round(x) - (s >> 1), round(y) - (s >> 1), max(1, s), max(1, s)); }
+    else if (pr.type === 'charged_orb') { const pulse = (G.time >> 1) & 1; w.fillStyle = '#7a4ad0'; w.fillRect(round(x) - 4, round(y) - 4, 8, 8); w.fillStyle = '#c9fff6'; w.fillRect(round(x) - 2, round(y) - 2, 4, 4); w.fillStyle = pulse ? '#ffffff' : '#ff9adf'; w.fillRect(round(x) - 1, round(y) - 1, 2, 2); }
     else if (pr.type === 'cloud') { const r = pr.r * min(1, pr.t / 12) * min(1, (pr.life - pr.t) / 30 + .2); w.globalAlpha = .28; w.fillStyle = pr.col || '#6ff0c0'; w.beginPath(); w.arc(x, y, max(1, r), 0, TAU); w.fill(); w.globalAlpha = .45; w.beginPath(); w.arc(x + sin(G.time * .1 + pr.r) * 2, y, max(1, r * .55), 0, TAU); w.fill(); w.globalAlpha = 1; }
   }
   for (const q of G.stuck) w.drawImage(SPR.shuriken[0], round(q.x) - 2, round(q.y) - 2);
@@ -340,6 +350,14 @@ function drawStates(c, al) {
     const s = e.st; if (!s || e.dead) continue; const x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al);
     if (s.pin > 0) { const sx = s.pinS ? x + e.w / 2 + s.pinS * (e.w / 2 + 1) : x + e.w / 2, sy = s.pinS ? y + e.h * .35 : y + e.h - 2; c.drawImage(SPR.shuriken[0], round(sx) - 2, round(sy) - 2); if (!s.pinS) { c.drawImage(SPR.shuriken[1], round(x) - 2, round(y + e.h) - 3); c.drawImage(SPR.shuriken[1], round(x + e.w) - 2, round(y + e.h) - 3); } }
     const by = s.hookBy; if ((s.hook > 0 || s.reel > 0) && by && !by.dead) chainLine(c, lerp(by.px === undefined ? by.x : by.px, by.x, al) + 3 + (by.face || by.dir || 1) * 4, lerp(by.py === undefined ? by.y : by.py, by.y, al) + 8, x + e.w / 2, y + e.h * .4);
+  }
+  for (const f of G.fighters) {
+    const hasShield = f === G.p ? G.gear.off && G.gear.off.id === 'shield' : f.offhand === 'shield' || FFA.active && ['axe', 'shield'].includes(FFA.mode);
+    if (!hasShield || f.dead) continue;
+    const x = round(lerp(f.px, f.x, al) + 3 + f.face * 6), y = round(lerp(f.py, f.y, al) + 7);
+    c.fillStyle = f.shieldDisabled > 0 ? '#e2483b' : f.shieldBlocking ? '#8ff5e6' : '#c5ccd8';
+    c.fillRect(x - 2, y - 2, 4, 8); c.fillRect(x - 1, y + 6, 2, 2);
+    if (f.shieldDisabled > 0) textO(c, 'SHIELD DISABLED', x - 24, y - 8, '#ff6b6b');
   }
   for (const pr of G.projs) if (pr.type === 'hook' && pr.owner) { const o = pr.owner; chainLine(c, o.x + 3 + (o.face || o.dir || 1) * 4, o.y + (o.h > 22 ? 14 : 8), lerp(pr.px, pr.x, al), lerp(pr.py, pr.y, al)); }
   for (const f of G.fighters) if (f.grap && !f.dead) chainLine(c, f.x + 3, f.y + 8, f.grap.x, f.grap.y);
@@ -449,7 +467,7 @@ function tick() {
   refreshFoes(); tickPlayer();
   for (const f of G.fighters) { if (f === G.p) continue; if (f.remote) { if (f.coop || f.ghostH) coopReplay(f); else tickRemote(f); } else if (f.ai) { if (f.onBarge) brBotRide(f); else if (f.brBot && BR.wild && BR.t < BR_HOLD && BR.phase === 'drop') brHover(f); else { tickFighter(f, f.brBot ? brBotThink(f) : f.isClone ? cloneThink(f) : aiThink(f)); if (f.brBot) brBotAfter(f); } } }
   if (G.duel) tickDuel();
-  tickEnemies(); spawnTick(); tickDrops(); tickProjs(); tickParts(); tickStory(); tickStructs(); if (!netGuest() || wildOn()) tickLiquids(); tickCam(); ambient(); ambientMore(); wxParticles(); tickWeatherWays(); tickWeatherYouFeel(); atmoTick();
+  tickEnemies(); spawnTick(); tickDrops(); tickProjs(); tickSingularities(); tickParts(); tickStory(); tickStructs(); if (!netGuest() || wildOn()) tickLiquids(); tickCam(); ambient(); ambientMore(); wxParticles(); tickWeatherWays(); tickWeatherYouFeel(); atmoTick();
   if (!WORLD.arena) { tickFalling(); tickFelled(); tickRubble(); tickDoors(); tickDrill(); tickStations(); if (!G.away) tickHunger(); tickBrews(); if (!netGuest()) tickRegrow(); tickDims(); tickLairs(); tickBless(); tickFurniture(); tickMeal(); if (G.time % 20 === 0) { mapReveal(); G.magR = hasUtil('magnet') ? 76 : 36; } }
   // the Wilds is a whole land: what falls, burns, opens and is made there goes on as in the open world
   if (wildOn()) { tickFalling(); tickFelled(); tickRubble(); tickDoors(); tickDrill(); tickStations(); tickHunger(); tickBrews(); }

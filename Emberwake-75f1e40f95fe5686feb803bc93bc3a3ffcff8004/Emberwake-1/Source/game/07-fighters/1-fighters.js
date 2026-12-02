@@ -18,9 +18,9 @@ const AI_RANGE = { sword: 20, spear: 30, fangs: 13, maul: 22, bow: 125, chuks: 1
 function newFighter(x, y, o) {
   const f = {
     fighter: true, x, y, px: x, py: y, w: 6, h: 20, vx: 0, vy: 0, face: 1, onGround: false, canStep: true, stepVis: 0, hp: 100, maxhp: 100, stam: 100, maxstam: 100, stamDelay: 0,
-    inv: 0, iDodge: 0, dodgeT: 0, dodgeCd: 0, dodgeDir: 1, dodgeGrace: 0, dodgeGround: true, dbuf: 0, airDash: 1, updraft: true, dblUsed: false, perfected: false,
+    inv: 0, iDodge: 0, dodgeT: 0, dodgeCd: 0, dodgeDir: 1, dodgeGrace: 0, dodgeGround: true, dbuf: 0, airDash: 1, updraft: true, dblUsed: false, perfected: false, shieldDisabled: 0,
     state: 'normal', atk: null, buf: null, coyote: 0, jbuf: 0, runPh: 0, landT: 0, hurtT: 0, riposte: 0, lastMove: null, chainT: 0, hist: [], toolT: 0, mineX: -1, mineY: -1, mineP: 0,
-    placeCd: 0, dead: false, deadT: 0, healCd: 0, regenT: 0, sHold: 0, noCut: false, ghostReq: false, scarf: [], skin: 0, hat: 0, team: 'p', name: '', wid: 'sword', flash: 0, taken: 0, takenT: 0,
+    placeCd: 0, armCd: 0, throwT: 0, dead: false, deadT: 0, healCd: 0, regenT: 0, sHold: 0, noCut: false, ghostReq: false, scarf: [], skin: 0, hat: 0, team: 'p', name: '', wid: 'sword', flash: 0, taken: 0, takenT: 0,
     kills: 0, deaths: 0, foes: [], atkN: 0, trail: 0, quick: 0, quickT: 0, rollT: 0, rollOut: 0, stoke: 0, tapAt: -99, shN: 0, shLast: -99
   };
   Object.assign(f, o);
@@ -58,7 +58,9 @@ function hurtFighter(f, dmg, fromX, o = {}) {
   if (f.inv > (o.net ? 30 : o.link ? 999 : 0)) return false;
   if (f.state === 'link' && !o.link) return false;
   if (tryClash(f, dmg, fromX, o)) return false;
-  const guarded = FFA.active && FFA.mode === 'shield' && f === G.p && keys.KeyG && f.stam >= 12 && sign(fromX - (f.x + 3)) === f.face;
+  const hasShield = (f === G.p ? G.gear.off && G.gear.off.id === 'shield' : ['axe', 'shield'].includes(FFA.mode));
+  const shieldHeld = f.shieldBlocking || f === G.p && keys.KeyG;
+  const guarded = hasShield && shieldHeld && f.shieldDisabled <= 0 && f.stam >= 12 && o.melee !== false && sign(fromX - (f.x + 3)) === f.face;
   if (guarded) { f.stam -= 12; f.riposte = max(f.riposte || 0, 40); dmg *= .35; }
   const wild = wildOn(), pvp = !!o.pvp, armored = f.atk && f.atk.m.armor && f.atk.phase < 2, caught = caughtOpen(f, o), soft = pvp && (o.bite === false || guarded);
   if (caught) dmg *= 1.25;
@@ -68,6 +70,11 @@ function hurtFighter(f, dmg, fromX, o = {}) {
   dmg = max(1, round(dmg * vsGuardian * (pvp && WORLD.royale && !wild ? .55 : pvp && WORLD.arena ? .8 : 1) * (armored ? .65 : 1) * (f.dmgTaken || 1) * (f === G.p && !WORLD.arena && !o.net ? DIFF().taken * blessTaken() : 1) * (wild ? wBrHurtMul(f, o, pvp) : 1)));
   let warded = 0; if (WORLD.royale && f.ward > 0) { warded = min(f.ward, dmg); f.ward -= warded; dmg -= warded; if (warded) sparks(f.x + 3, f.y + 8, 5, 0, 1.6, ['#8fd0ff', '#ffffff']); }
   f.hp -= dmg; f.regenT = 0; f.flash = 6; if (o.by) f.lastHitBy = o.by;
+  if (pvp && hasShield && o.by && ((FFA.mode === 'axe' && o.melee) || (FFA.mode === 'shield' && o.heavy))) {
+    f.shieldDisabled = FFA.mode === 'axe' ? 180 : 60;
+    f.shieldBlocking = false;
+    if (f === G.p) { numPop(f.x + 3, f.y - 14, 'SHIELD BROKEN', '#ff6b6b'); sfx('deny', 0); }
+  }
   if (gp && boonHas('thorn') && !o.net && !pvp) { const by = o.by && !o.by.fighter && !o.by.dead ? o.by : G.enemies.find(e => !e.dead && !e.noHit && e.type !== 'dummy' && abs(e.x + e.w / 2 - (f.x + 3)) < 22 && abs(e.y + e.h / 2 - (f.y + 10)) < 24); if (by && by.hp !== undefined) damageEnemy(by, max(1, round(dmg * .25)), 0, 0, { thorn: 1 }); }
   const held = f.st && f.st.held > 0;
   if (held) { f.flash = 6; f.hurtT = 8; f.shN = QK.SHAKE_N; }
@@ -107,13 +114,14 @@ function killFighter(f, by) {
 function tickFighter(f, I) {
   f.px = f.x; f.py = f.y; if (f.flash > 0) f.flash--;
   if (f.dead) { f.deadT++; f.vy = min(f.vy + .26, 6); f.vx *= .9; moveBody(f); if (f.hollow && f.deadT > 50) f.gone = true; return; }
-  if (f.inv > 0) f.inv--; if (f.iDodge > 0) f.iDodge--; if (f.dodgeCd > 0) f.dodgeCd--; if (f.dodgeGrace > 0) f.dodgeGrace--; if (f.riposte > 0) f.riposte--;
+  if (f.inv > 0) f.inv--; if (f.iDodge > 0) f.iDodge--; if (f.dodgeCd > 0) f.dodgeCd--; if (f.dodgeGrace > 0) f.dodgeGrace--; if (f.riposte > 0) f.riposte--; if (f.shieldDisabled > 0) f.shieldDisabled--;
   if (f.chainT > 0) f.chainT--; if (f.hurtT > 0) f.hurtT--; if (f.landT > 0) f.landT--; if (f.healCd > 0) f.healCd--; if (f.placeCd > 0) f.placeCd--;
   if (f.takenT > 0 && --f.takenT <= 0) f.taken = 0;
   if (f.armCd > 0) f.armCd--; if (f.throwT > 0) f.throwT--; if (f.veil > 0) f.veil--; tickTempo(f);
   if (f.state === 'link') { tickLink(f); tickScarf(f); return; }
   if (f.st && tickStatus(f)) { f.atk = null; if (f.state === 'attack') f.state = 'normal'; tickScarf(f); return; }
   if (tickGrapple(f)) { moveBody(f); tickScarf(f); return; }
+  f.shieldBlocking = !f.dead && f.shieldDisabled <= 0 && (I.block || f === G.p && keys.KeyG);
   if (I.armP && f.hurtT <= 0) throwArm(f, I.wx, I.wy);
   if (I.jumpP) f.jbuf = 7; else if (f.jbuf > 0) f.jbuf--;
   if (f.onGround) { f.coyote = 6; f.airDash = airDashMax(f); f.updraft = true; f.dblUsed = false; } else if (f.coyote > 0) f.coyote--;
@@ -141,7 +149,8 @@ function tickFighter(f, I) {
     if (f.dodgeT >= 11) { f.state = 'normal'; f.dodgeGrace = 9; f.carryT = 16; f.vx *= .5; }
   } else if (f.state === 'attack') { f.md = I.md; tickAttack(f, I); }
   a = f.atk;
-  if (f.state !== 'dodge' && !(a && a.dashT > 0 && a.phase === 1)) {
+  if (f.dashBurst > 0) f.dashBurst--;
+  else if (f.state !== 'dodge' && !(a && a.dashT > 0 && a.phase === 1)) {
     const ctrl = a ? (a.phase === 2 ? .7 : a.m.ctrl) : (f.hurtT > 0 ? .12 : 1), md = I.md, steer = md && ctrl > 0;
     if (steer) {
       // a blow leans on your stride without stopping it: light ones cost a little speed, heavy ones more.
@@ -226,7 +235,7 @@ function tickPlayer() {
   tickFighter(p, I);
   if (WORLD.royale) brAfter(p, I);
   if (p.dead) { if (!WORLD.royale && p.deadT > (WORLD.arena ? 150 : 190)) respawnPlayer(); return; }
-  const wild = wildOn(); if (WORLD.arena && !wild && FFA.mode !== 'random') { ffaCrystalAction(); return; }
+  const wild = wildOn(); if (WORLD.arena && !wild && FFA.mode !== 'random') { ffaSingularityAction(); return; }
   if (FFA.mode === 'random' && FFA.resetting) return;
   // ---- tools, blocks, consumables (in the Wilds you dig, build and throw as anywhere, but its own keys heal and open things) ----
   toolTick(p, I);
@@ -257,7 +266,7 @@ function useHeal(id) {
 function newBrain(skill, o) { return Object.assign({ skill, I: { md: 0, jumpP: false, jumpH: false, down: false, l: false, r: false, lp: false, rp: false, dodgeP: false, wx: 0, wy: 0, faceAim: true }, tgt: null, retarget: 0, think: 0, atkCd: 40, hold: 0, holdB: '', plan: null, jumpCd: 0, lastThreat: null, strafe: 1, strafeT: 0, ex: 0, ey: 0, rest: 0, home: null }, o); }
 function aiThink(f) {
   const B = f.ai, I = B.I, sk = B.skill;
-  I.lp = I.rp = I.jumpP = I.dodgeP = I.armP = false;
+  I.lp = I.rp = I.jumpP = I.dodgeP = I.armP = I.block = false;
   if (B.atkCd > 0) B.atkCd--; if (B.jumpCd > 0) B.jumpCd--; if (B.rest > 0) B.rest--;
   if (f.dead) { I.md = 0; I.l = I.r = I.jumpH = I.down = false; return I; }
   // reeling from a blow, a practised hand shakes it off sooner
@@ -274,8 +283,23 @@ function aiThink(f) {
   const W = IT[f.wid], set = W.set, MS = MOVESETS[set], ranged = set === 'bow';
   const tcx = t.x + t.w / 2, tcy = t.y + t.h / 2, fx = f.x + 3, fy = f.y + 10, dx = tcx - fx, dy = tcy - fy, adx = abs(dx), dir = sign(dx) || 1, pref = AI_RANGE[set];
   I.wx = tcx + B.ex; I.wy = tcy + B.ey;
+  if (FFA.active && FFA.mode === 'singularity' && f.arm === 'charged_orb' && adx < 190 && abs(dy) < 100) {
+    const mine = SINGULARITIES.filter(s => s.owner === f);
+    const useful = mine.find(s => hypot(s.x - tcx, s.y - tcy) < 125);
+    if (useful && f.armCd <= 0 && f.state === 'normal') { I.armP = true; I.wx = useful.x; I.wy = useful.y; return I; }
+    if (!useful && mine.length < 3 && G.time >= (f.singularityPlaceAt || 0) && Math.random() < .08) {
+      const tx = clamp(floor((tcx - dir * 16) / T), 2, WW - 3), ty = clamp(floor(t.y / T), 2, WH - 3);
+      if (placeGravitySingularity(tx * T + 4, ty * T + 4, f)) f.singularityPlaceAt = G.time + 100;
+    }
+  }
+  if (FFA.active && FFA.mode === 'mace' && f.arm === 'charged_dash' && f.armCd <= 0 && adx > 40 && adx < 190 && hypot(f.vx, f.vy) < 3.2 && f.state === 'normal') {
+    I.armP = true; I.wx = tcx; I.wy = tcy; f.face = dir; return I;
+  }
   // --- read the foe's wind-up and slip it ---
   const ta = t.fighter && t.atk;
+  const hasShield = FFA.active && ['axe', 'shield'].includes(FFA.mode) || f === G.p && G.gear.off && G.gear.off.id === 'shield';
+  if (hasShield && ta && ta.phase === 0 && f.shieldDisabled <= 0 && adx < (ARM + ta.W.len) * ta.m.reach + 20 && abs(dy) < 40 && sign(fx - (t.x + 3)) === t.face) I.block = true;
+  if (['axe', 'shield'].includes(FFA.mode) && t.shieldBlocking && f.state === 'normal' && f.hurtT <= 0 && adx < pref + 12 && Math.random() < .35) I.rp = true;
   if (ta && ta.phase === 0 && ta !== B.lastThreat && f.dodgeCd <= 0 && B.rest <= 0 && f.stam > 22 && f.hurtT <= 0) {
     const reach = (ARM + ta.W.len) * ta.m.reach + 12 + (ta.m.dash ? ta.m.dash.v * ta.m.dash.t * .7 : 0) + (ta.m.kind === 'shot' ? 240 : 0), left = ta.m.wind - ta.pt;
     if (hypot(dx, dy) < reach && left >= 0 && left <= 2 + (1 - sk) * 5) { B.lastThreat = ta; if (Math.random() < sk * .55) { I.dodgeP = true; I.md = Math.random() < .55 ? dir : -dir; if (B.home && abs(fx + I.md * 30 - B.home.x) > B.home.r) I.md = -I.md; B.rest = 45 + floor(Math.random() * 30); } }
@@ -325,7 +349,7 @@ function aiThink(f) {
   // --- choose a form: embers are saved for the heavy blow that spends five at once ---
   const inRange = ranged ? adx < 270 && abs(dy) < 130 : adx < pref + 14 && abs(dy) < 34;
   if (inRange && B.atkCd <= 0 && f.hurtT <= 0 && f.state === 'normal') {
-    const r = Math.random(), heavy = f.stam > 35 && Math.random() < (f.tempo >= TEMPO_MAX ? .55 + sk * .45 : f.tempo >= 3 ? .7 - sk * .5 : .22);
+    const r = Math.random(), momentum = hypot(f.vx, f.vy), heavy = f.stam > 35 && (FFA.active && FFA.mode === 'mace' ? momentum > 3 && Math.random() < .8 : FFA.active && FFA.mode === 'shield' ? !!t.shieldBlocking : FFA.active && FFA.mode === 'axe' && t.shieldBlocking ? true : Math.random() < (f.tempo >= TEMPO_MAX ? .55 + sk * .45 : f.tempo >= 3 ? .7 - sk * .5 : .22));
     B.atkCd = round(lerp(48, 24, sk) + Math.random() * 16); B.chainN = heavy || ranged ? 0 : Math.random() < .35 + sk * .6 ? 1 + (Math.random() < sk ? 1 : 0) + (Math.random() < sk * .5 ? 1 : 0) + (sk > .6 ? 1 : 0) + (sk > .8 ? 1 : 0) : 0; B.chainLag = floor(Math.random() * (1 - sk) * 7); B.chainH = B.chainN > 1 && Math.random() < .4;
     let ax = tcx, ay = tcy;
     if (r < .14 && f.onGround && !ranged) { I.jumpP = I.jumpH = true; B.plan = { b: heavy ? 'H' : 'L', t: 8, down: Math.random() < .3 }; }
