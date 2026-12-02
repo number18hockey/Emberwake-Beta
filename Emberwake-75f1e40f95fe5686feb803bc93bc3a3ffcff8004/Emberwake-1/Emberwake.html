@@ -9830,7 +9830,8 @@ function aiThink(f) {
     if (useful && f.armCd <= 0 && f.state === 'normal') { I.armP = true; I.wx = useful.x; I.wy = useful.y; return I; }
     if (!useful && mine.length < 3 && G.time >= (f.singularityPlaceAt || 0) && Math.random() < .08) {
       const tx = clamp(floor((tcx - dir * 16) / T), 2, WW - 3), ty = clamp(floor((t.y + t.h - 1) / T), 2, WH - 3);
-      if (placeGravitySingularity(tx * T + 4, ty * T + 4, f)) f.singularityPlaceAt = G.time + 100;
+      const x = tx * T + 4, y = ty * T + 4;
+      if (hypot(x - fx, y - fy) <= 5 * T && placeGravitySingularity(x, y, f)) f.singularityPlaceAt = G.time + 100;
     }
   }
   if (FFA.active && FFA.mode === 'mace' && f.arm === 'charged_dash' && f.armCd <= 0 && adx > 40 && adx < 190 && hypot(f.vx, f.vy) < 3.2 && f.state === 'normal') {
