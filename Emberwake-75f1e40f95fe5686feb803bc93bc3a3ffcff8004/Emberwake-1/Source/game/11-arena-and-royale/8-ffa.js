@@ -14,7 +14,7 @@ const FFA_MODES = [
   { id: 'knockback', name: 'KNOCKBACK', desc: 'Send rivals off the floating ring.', color: '#ff6b6b', weapons: ['club', 'maul', 'nunchaku'], arms: ['hook'], map: 'knockback' },
   { id: 'random', name: 'RANDOMKIT FFA', desc: 'Build, fight, and earn randomized weapon upgrades.', color: '#8ff5e6', weapons: ['bronze_sword', 'iron_sword', 'steel_sword', 'iron_spear', 'steel_halberd', 'copper_mace', 'deep_warhammer', 'iron_battleaxe', 'steel_greataxe', 'bone_recurve', 'cinder_sword', 'gloom_longsword', 'prism_sabre', 'prism_greatsword', 'starsplitter', 'ember_sword'], arms: ['shuriken', 'hook', 'flask', 'smoke'], map: 'random' }
 ];
-const FFA = { selected: 'singularity', mode: 'singularity', active: false, private: false, resetting: false, resetAt: 0, resetN: 0, resetWarned: false, streak: 0, builds: new Map(), peerBuilds: new Map(), baseTiles: null, syncingBuilds: false, winRound: -1, singularityCd: 0, cloudTimer: 0 };
+const FFA = { selected: 'singularity', mode: 'singularity', active: false, private: false, resetting: false, resetAt: 0, resetN: 0, resetWarned: false, streak: 0, builds: new Map(), peerBuilds: new Map(), baseTiles: null, syncingBuilds: false, winRound: -1, cloudTimer: 0 };
 const SINGULARITIES = [];
 const ffaMode = id => FFA_MODES.find(m => m.id === id) || FFA_MODES[0];
 const ffaStatsKey = owner => 'ew2.ffa.' + owner;
@@ -150,6 +150,7 @@ function ffaEquip(f) {
     inv = new Array(INV_N).fill(null);
     const kit = randomKit ? [item, 'stone_hammer', 'brick'] : weapons.slice(0, 5);
     kit.forEach((id, i) => { if (i < hotN()) inv[i] = { id, n: 1 }; });
+    if (FFA.mode === 'singularity' && hotN() > 2) inv[2] = { id: 'gravity_singularity', n: 1 };
     if (randomKit && inv[2]) inv[2].n = 100;
     G.sel = 0;
     f.arm = FFA.mode === 'singularity' ? 'charged_orb' : FFA.mode === 'mace' ? 'charged_dash' : ffaArms()[0] || null;
@@ -164,6 +165,7 @@ function ffaEquip(f) {
     f.wid = item;
     f.arms = ffaArms();
     f.arm = FFA.mode === 'singularity' ? 'charged_orb' : FFA.mode === 'mace' ? 'charged_dash' : f.arm;
+    f.offhand = ['axe', 'shield'].includes(FFA.mode) ? 'shield' : null;
     f.shieldBlocking = false;
     if (randomKit) { const mat = fpick(['bronze', 'iron', 'chitin']); f.gearObj = Object.fromEntries(GEAR_SLOTS.map(slot => [slot, { id: `${mat}_${slot}`, n: 1 }])); f.ffaStreak = 0; }
   }
@@ -171,7 +173,7 @@ function ffaEquip(f) {
 function ffaStart(mode, via = 'solo') {
   const selected = ffaMode(mode).id;
   FFA.selected = selected; FFA.mode = selected; FFA.private = via === 'rtc'; FFA.active = true; FFA.resetN = 0; FFA.resetWarned = false; FFA.streak = 0; FFA.winRound = -1;
-  FFA.resetAt = selected === 'random' ? Date.now() + FFA_RESET_MS : selected === 'singularity' ? Date.now() + FFA_SINGULARITY_RESET_MS : 0; SINGULARITIES.length = 0; FFA.singularityCd = 0;
+  FFA.resetAt = selected === 'random' ? Date.now() + FFA_RESET_MS : selected === 'singularity' ? Date.now() + FFA_SINGULARITY_RESET_MS : 0; SINGULARITIES.length = 0;
   FFA.builds.clear(); FFA.peerBuilds.clear(); FFA.baseTiles = null;
   ffaRecord('match');
 }
@@ -203,18 +205,27 @@ function ffaResetArena() {
   sfx('quest', 0);
 }
 function ffaTick() {
-  if (FFA.singularityCd > 0) FFA.singularityCd--;
   if (!FFA.active || !FFA.resetAt) return;
   const left = FFA.resetAt - Date.now();
   if (['random', 'singularity'].includes(FFA.mode) && left <= 15000 && left > 0 && !FFA.resetWarned) { FFA.resetWarned = true; G.banner = { text: 'ARENA RESET SOON', sub: '15 seconds · return to the arena floor', t: 0 }; }
   if (left <= 0 && (NET.via !== 'rtc' || netHost())) ffaResetArena();
 }
-function placeGravitySingularity(x, y, owner, survive = false) {
-  if (!inW(floor(x / T), floor(y / T)) || SINGULARITIES.length >= 32 || SINGULARITIES.some(s => hypot(s.x - x, s.y - y) < 24)) return false;
-  if (solidAt(floor(x / T), floor(y / T))) return false;
+function placeGravitySingularity(x, y, owner, survive = false, synchronized = false) {
+  if (!isFinite(x) || !isFinite(y)) return false;
+  const left = x - 4, top = y - 4, right = x + 4, bottom = y + 4;
+  if (left < 0 || top < 0 || right > WW * T || bottom > WH * T ||
+      (!(FFA.active && FFA.mode === 'singularity') && SINGULARITIES.length >= 32) ||
+      SINGULARITIES.some(s => abs(s.x - x) < 8 && abs(s.y - y) < 8)) return false;
+  const tx0 = floor(left / T), tx1 = floor((right - .001) / T), ty0 = floor(top / T), ty1 = floor((bottom - .001) / T);
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    const i = ty * WW + tx;
+    if (solidAt(tx, ty) || walls[i] > 0) return false;
+  }
+  const box = { x: left, y: top, w: 8, h: 8 };
+  if (!synchronized && (G.fighters.some(f => !f.dead && !f.gone && overlap(f, box)) ||
+      G.enemies.some(e => !e.dead && !e.noHit && overlap(e, box)))) return false;
   SINGULARITIES.push({ x, y, owner, active: true, survive, life: survive ? 18000 : 0 });
   if (survive && typeof netSingularityOut === 'function') netSingularityOut(SINGULARITIES[SINGULARITIES.length - 1]);
-  if (owner === G.p && !survive && FFA.active && FFA.mode === 'singularity') FFA.singularityCd = 18;
   sparks(x, y, 12, 0, 1.6, ['#c9fff6', '#b49cff', '#ffffff']); sfx('place', 0); return true;
 }
 function detonateSingularity(s, source, visualOnly = false) {
@@ -248,20 +259,13 @@ function tickSingularities() {
     if (s.life > 0 && --s.life <= 0) { if (s.survive && typeof netSingularityRemove === 'function') netSingularityRemove(s); SINGULARITIES.splice(i, 1); }
   }
 }
-function ffaSingularityAction() {
-  if (!FFA.active || FFA.mode !== 'singularity' || UI.open || G.dialog || !pressed.KeyF || FFA.singularityCd > 0) return;
-  const p = G.p, x = p.x + 3 + p.face * 22, y = p.y + p.h - 4;
-  const owned = SINGULARITIES.filter(s => s.owner === (NET.me || 'local'));
-  if (owned.length >= 3) { say('Three singularities are already set.'); return; }
-  if (!placeGravitySingularity(x, y, NET.me || 'local')) say('There is no room to place a singularity here.');
-}
 function ffaSyncPeerSingularities(f, source) {
   if (!FFA.active || FFA.mode !== 'singularity' || !Array.isArray(source)) return;
-  const data = source.slice(0, 3).filter(q => Array.isArray(q) && q.length >= 2).map(q => [clamp(num(q[0]), 0, WW * T), clamp(num(q[1]), 0, WH * T)]);
+  const data = source.filter(q => Array.isArray(q) && q.length >= 2).map(q => [clamp(num(q[0]), 0, WW * T), clamp(num(q[1]), 0, WH * T)]);
   const key = JSON.stringify(data);
   if (f.ffaSingularityKey === key) return;
   SINGULARITIES.splice(0, SINGULARITIES.length, ...SINGULARITIES.filter(c => c.owner !== f.peer));
-  for (const [x, y] of data) placeGravitySingularity(x, y, f.peer);
+  for (const [x, y] of data) placeGravitySingularity(x, y, f.peer, false, true);
   f.ffaSingularityKey = key;
 }
 function ffaModeLabel(id = FFA.mode) { return ffaMode(id).name; }

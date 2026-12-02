@@ -140,7 +140,9 @@ function throwArm(f, wx, wy) {
   const ang = id === 'charged_orb' && f === G.p ? (f.face < 0 ? PI : 0) : atan2(dy, dx);
   if (id !== 'charged_orb' || f !== G.p) f.face = sign(dx) || f.face;
   f.throwT = 12; f.throwA = atan2(sin(ang), abs(cos(ang)));
+  const chargedOrbOffhand = id === 'charged_orb' && f === G.p && G.gear.off && G.gear.off.id === id;
   if (f.isPlayer && !(WORLD.arena && !WORLD.royale) && WORLD.mode !== 1 && id !== 'hook' && !(G.gear.off && G.gear.off.id === id)) removeItem(id, 1);
+  if (chargedOrbOffhand && !(WORLD.arena && !WORLD.royale) && WORLD.mode !== 1) { G.gear.off = null; GEAR_C = null; G.dirty = true; }
   const base = { arm: 1, owner: f, x: cx + cos(ang) * 5, y: cy + sin(ang) * 5, kb: [.6, -.4], hits: new Set() };
   if (id === 'charged_orb') { spawnProj(Object.assign(base, { type: 'charged_orb', vx: cos(ang) * 5.8, vy: sin(ang) * 5.8, g: .035, r: 4, dmg: 12, life: 130 })); f.armCd = 65; fsx(f, 'bolt', 0); }
   else if (id === 'shuriken') { spawnProj(Object.assign(base, { type: 'star', vx: cos(ang) * 7.6, vy: sin(ang) * 7.6, g: .015, r: 3, dmg: 4, life: 60 })); f.armCd = 16; fsx(f, 'swing2', 0); }

@@ -420,9 +420,12 @@ const hasUtil = id => (WORLD.mode === 1 && ['lantern', 'compass', 'fieldmap', 'm
 function useUtil(it, tx, ty, near) {
   const p = G.p, liq = inW(tx, ty) ? TP[tiles[ty * WW + tx]].liquid || 0 : 0;
   if (it.u === 'gravity_singularity') {
-    const x = tx * T + 4, y = ty * T + 4;
-    if (!near || !placeGravitySingularity(x, y, p, true)) { say('Choose an open nearby tile for the Gravity Singularity.'); return; }
-    removeItem(it.id, 1); return;
+    const x = mouse.wx, y = mouse.wy, reach = 5 * T;
+    const arena = FFA.active && FFA.mode === 'singularity';
+    if (hypot(x - (p.x + p.w / 2), y - (p.y + p.h / 2)) > reach + 1e-6 ||
+        !placeGravitySingularity(x, y, arena ? (NET.me || 'local') : p, !arena)) { say('Choose an open position within five blocks.'); return; }
+    if (!arena) removeItem(it.id, 1);
+    return;
   }
   if (it.u === 'pack') { wearPack(it.id); return; }
   if (it.u === 'jug') { if (near && liq === 1) { removeItem('jug', 1); const l = addItem('jug_w', 1); if (l) spawnDrop('jug_w', 1, p.x + 3, p.y); sfx('pickup', 0); splash(tx, ty); } else say('Click water to fill the jug.'); return; }

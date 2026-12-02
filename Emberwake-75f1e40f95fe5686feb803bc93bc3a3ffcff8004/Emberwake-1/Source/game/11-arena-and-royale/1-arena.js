@@ -61,7 +61,8 @@ function netApply(f, s) {
   f.snaps.push(snap); if (f.snaps.length > 40) f.snaps.shift();
   { const sx = Array.isArray(s.sx) ? s.sx : [0, 0, 0, 0], st = stOf(f); st.pin = sx[0] ? 30 : 0; st.pinS = sx[0] ? clamp((sx[0] | 0) - 2, -1, 1) : 0; st.burn = sx[1] ? 30 : 0; st.blind = sx[2] ? 30 : 0; st.hook = sx[3] ? 30 : 0; st.hookBy = null; f.linking = !!s.lk; }
   f.hp = clamp(num(s.hp, 100), 0, 100); f.kills = clamp(num(s.k) | 0, 0, 999); f.deaths = clamp(num(s.d) | 0, 0, 9999); f.rd = num(s.rd) | 0;
-  f.shieldDisabled = clamp(num(s.sd) | 0, 0, 180); f.shieldBlocking = !!s.sb;
+  f.offhand = IT[s.of] && IT[s.of].offhand ? s.of : null;
+  f.shieldDisabled = clamp(num(s.sd) | 0, 0, 180); f.shieldBlocking = f.offhand === 'shield' && !!s.sb;
   if (FFA.active && typeof s.fm === 'string' && FFA_MODES.some(m => m.id === s.fm)) FFA.mode = s.fm;
   const fromRtcHost = NET.via === 'rtc' && !netHost() && (f.peer === 'h' || f.name === COOP.hostName);
   const resetAuthority = NET.via !== 'rtc' || fromRtcHost;
@@ -127,7 +128,7 @@ function netSend() {
   const R = NET.R; if (!R || !R.connected()) return;
   const p = G.p, a = p.atk, W = heldOf(p), syncWeapon = FFA.active && FFA.mode === 'random' ? inv[0] : W;
   R.presence({
-    v: 2, ring: NET.code, n: G.nick, sk: G.skin, ht: G.hat | 0, tr: G.trail | 0, w: syncWeapon && (FFA.active ? ffaWeaponIds().includes(syncWeapon.id) : RING_WEAPONS.includes(syncWeapon.id)) ? syncWeapon.id : 'sword', x: r1(p.x), y: r1(p.y), vx: r2(p.vx), vy: r2(p.vy), f: p.face, g: p.onGround ? 1 : 0, sd: p.shieldDisabled | 0, sb: p.shieldBlocking ? 1 : 0,
+    v: 2, ring: NET.code, n: G.nick, sk: G.skin, ht: G.hat | 0, tr: G.trail | 0, w: syncWeapon && (FFA.active ? ffaWeaponIds().includes(syncWeapon.id) : RING_WEAPONS.includes(syncWeapon.id)) ? syncWeapon.id : 'sword', x: r1(p.x), y: r1(p.y), vx: r2(p.vx), vy: r2(p.vy), f: p.face, g: p.onGround ? 1 : 0, of: G.gear.off ? G.gear.off.id : '', sd: p.shieldDisabled | 0, sb: p.shieldBlocking ? 1 : 0,
     st: p.dead ? 4 : p.state === 'dodge' ? 2 : p.hurtT > 0 ? 3 : a ? 1 : 0, dd: p.dodgeDir, hp: max(0, round(p.hp)), k: p.kills, d: p.deaths, rd: NET.rd, fm: FFA.active ? FFA.mode : '', fr: FFA.active ? FFA.resetAt : 0,
     sg: FFA.active && FFA.mode === 'singularity' ? SINGULARITIES.filter(q => q.owner === (NET.me || 'local')).map(q => [round(q.x), round(q.y)]) : [],
     ks: p.ffaStreak | 0, rn: FFA.resetN, ga: FFA.active && FFA.mode === 'random' ? GEAR_SLOTS.map(slot => G.gear && G.gear[slot] ? G.gear[slot].id : '') : [],

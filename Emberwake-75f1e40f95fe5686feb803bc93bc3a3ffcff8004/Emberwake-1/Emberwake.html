@@ -5081,7 +5081,7 @@ function buildItems() {
   M('gravity_singularity', 'Gravity Singularity', 'charge', { a: '#ffffff', b: '#c9fff6', c: '#7a4ad0', d: '#24182f', e: '#8ff5e6' }, 'Place it in the world. A Charged Orb pulled into it triggers a distance-scaled blast.', { type: 'util', u: 'gravity_singularity', stack: 5, offhand: false });
   M('charged_orb', 'Charged Orb', 'charge', { a: '#ffffff', b: '#c9fff6', c: '#7a4ad0', d: '#24182f', e: '#ff9adf' }, 'Hold in your off hand and press [R] to throw. Nearby Gravity Singularities pull it in.', { type: 'arm', stack: 10, offhand: true });
   M('charged_dash', 'Charged Dash', 'wing', { a: '#ffffff', b: '#8ff5e6', c: '#4fd8c8', d: '#1e5a50', e: '#ffd35a' }, '[R] releases a burst of momentum in the direction you face.', { type: 'arm', stack: 5, offhand: false });
-  M('shield', 'Shield', 'plate', { a: '#ffffff', b: '#c5ccd8', c: '#6b4a2f', d: '#2a1c18', e: '#8ff5e6' }, 'Hold [G] to block attacks from the direction you face. Heavy hits can disable it.', { type: 'arm', stack: 1, offhand: true });
+  M('shield', 'Shield', 'plate', { a: '#ffffff', b: '#c5ccd8', c: '#6b4a2f', d: '#2a1c18', e: '#8ff5e6' }, 'Hold [R] to block attacks from the direction you face. Heavy hits can disable it.', { type: 'arm', stack: 1, offhand: true });
   M('frostflask', 'Frost Flask', 'jug', { a: '#ffffff', b: '#c9fff6', c: '#62a9bc', d: '#2a5a6a', e: '#ffffff' }, '[R] throw. Bursts into cold that slows everything it touches.', { type: 'arm', stack: 30 });
   M('arrow', 'Arrow', 'arrow', { a: '#e8edf2', b: '#8a6a48', e: '#f4efe6' }, 'Crafted bows need them. Dawnstring does not.', { stack: 300 });
   M('swiftbrew', 'Quickstep Brew', 'vial', { a: '#c9fff6', b: '#62c7ac', c: '#247a70', d: '#164c52', e: '#ffffff' }, 'Drink for 40 seconds of quick, light-footed movement.', { type: 'food', food: 3, drink: true, consumeT: 58, brew: 'swift', stack: 3 });
@@ -6687,9 +6687,12 @@ const hasUtil = id => (WORLD.mode === 1 && ['lantern', 'compass', 'fieldmap', 'm
 function useUtil(it, tx, ty, near) {
   const p = G.p, liq = inW(tx, ty) ? TP[tiles[ty * WW + tx]].liquid || 0 : 0;
   if (it.u === 'gravity_singularity') {
-    const x = tx * T + 4, y = ty * T + 4;
-    if (!near || !placeGravitySingularity(x, y, p, true)) { say('Choose an open nearby tile for the Gravity Singularity.'); return; }
-    removeItem(it.id, 1); return;
+    const x = mouse.wx, y = mouse.wy, reach = 5 * T;
+    const arena = FFA.active && FFA.mode === 'singularity';
+    if (hypot(x - (p.x + p.w / 2), y - (p.y + p.h / 2)) > reach + 1e-6 ||
+        !placeGravitySingularity(x, y, arena ? (NET.me || 'local') : p, !arena)) { say('Choose an open position within five blocks.'); return; }
+    if (!arena) removeItem(it.id, 1);
+    return;
   }
   if (it.u === 'pack') { wearPack(it.id); return; }
   if (it.u === 'jug') { if (near && liq === 1) { removeItem('jug', 1); const l = addItem('jug_w', 1); if (l) spawnDrop('jug_w', 1, p.x + 3, p.y); sfx('pickup', 0); splash(tx, ty); } else say('Click water to fill the jug.'); return; }
@@ -8284,7 +8287,9 @@ function throwArm(f, wx, wy) {
   const ang = id === 'charged_orb' && f === G.p ? (f.face < 0 ? PI : 0) : atan2(dy, dx);
   if (id !== 'charged_orb' || f !== G.p) f.face = sign(dx) || f.face;
   f.throwT = 12; f.throwA = atan2(sin(ang), abs(cos(ang)));
+  const chargedOrbOffhand = id === 'charged_orb' && f === G.p && G.gear.off && G.gear.off.id === id;
   if (f.isPlayer && !(WORLD.arena && !WORLD.royale) && WORLD.mode !== 1 && id !== 'hook' && !(G.gear.off && G.gear.off.id === id)) removeItem(id, 1);
+  if (chargedOrbOffhand && !(WORLD.arena && !WORLD.royale) && WORLD.mode !== 1) { G.gear.off = null; GEAR_C = null; G.dirty = true; }
   const base = { arm: 1, owner: f, x: cx + cos(ang) * 5, y: cy + sin(ang) * 5, kb: [.6, -.4], hits: new Set() };
   if (id === 'charged_orb') { spawnProj(Object.assign(base, { type: 'charged_orb', vx: cos(ang) * 5.8, vy: sin(ang) * 5.8, g: .035, r: 4, dmg: 12, life: 130 })); f.armCd = 65; fsx(f, 'bolt', 0); }
   else if (id === 'shuriken') { spawnProj(Object.assign(base, { type: 'star', vx: cos(ang) * 7.6, vy: sin(ang) * 7.6, g: .015, r: 3, dmg: 4, life: 60 })); f.armCd = 16; fsx(f, 'swing2', 0); }
@@ -9541,10 +9546,10 @@ const AI_RANGE = { sword: 20, spear: 30, fangs: 13, maul: 22, bow: 125, chuks: 1
 function newFighter(x, y, o) {
   const f = {
     fighter: true, x, y, px: x, py: y, w: 6, h: 20, vx: 0, vy: 0, face: 1, onGround: false, canStep: true, stepVis: 0, hp: 100, maxhp: 100, stam: 100, maxstam: 100, stamDelay: 0,
-    inv: 0, iDodge: 0, dodgeT: 0, dodgeCd: 0, dodgeDir: 1, dodgeGrace: 0, dodgeGround: true, dbuf: 0, airDash: 1, updraft: true, dblUsed: false, perfected: false, shieldDisabled: 0,
+    inv: 0, iDodge: 0, dodgeT: 0, dodgeCd: 0, dodgeDir: 1, dodgeGrace: 0, dodgeGround: true, dbuf: 0, airDash: 1, updraft: true, dblUsed: false, perfected: false, shieldDisabled: 0, shieldNeedsRelease: false,
     state: 'normal', atk: null, buf: null, coyote: 0, jbuf: 0, runPh: 0, landT: 0, hurtT: 0, riposte: 0, lastMove: null, chainT: 0, hist: [], toolT: 0, mineX: -1, mineY: -1, mineP: 0,
     placeCd: 0, armCd: 0, throwT: 0, dead: false, deadT: 0, healCd: 0, regenT: 0, sHold: 0, noCut: false, ghostReq: false, scarf: [], skin: 0, hat: 0, team: 'p', name: '', wid: 'sword', flash: 0, taken: 0, takenT: 0,
-    kills: 0, deaths: 0, foes: [], atkN: 0, trail: 0, quick: 0, quickT: 0, rollT: 0, rollOut: 0, stoke: 0, tapAt: -99, shN: 0, shLast: -99
+    kills: 0, deaths: 0, foes: [], atkN: 0, trail: 0, quick: 0, quickT: 0, rollT: 0, rollOut: 0, stoke: 0, tapAt: -99, shN: 0, shLast: -99, offhand: null
   };
   Object.assign(f, o);
   for (let i = 0; i < 7; i++) f.scarf.push({ x: x + 3, y: y + 5, ox: x + 3, oy: y + 5 });
@@ -9581,8 +9586,10 @@ function hurtFighter(f, dmg, fromX, o = {}) {
   if (f.inv > (o.net ? 30 : o.link ? 999 : 0)) return false;
   if (f.state === 'link' && !o.link) return false;
   if (tryClash(f, dmg, fromX, o)) return false;
-  const hasShield = (f === G.p ? G.gear.off && G.gear.off.id === 'shield' : ['axe', 'shield'].includes(FFA.mode));
-  const shieldHeld = f.shieldBlocking || f === G.p && keys.KeyG;
+  const hasShield = f === G.p ? G.gear.off && G.gear.off.id === 'shield' : f.offhand === 'shield';
+  const shieldHeld = f === G.p
+    ? !!keys.KeyR && !f.shieldNeedsRelease && !UI.open && !G.dialog && !G.cine
+    : f.shieldBlocking;
   const guarded = hasShield && shieldHeld && f.shieldDisabled <= 0 && f.stam >= 12 && o.melee !== false && sign(fromX - (f.x + 3)) === f.face;
   if (guarded) { f.stam -= 12; f.riposte = max(f.riposte || 0, 40); dmg *= .35; }
   const wild = wildOn(), pvp = !!o.pvp, armored = f.atk && f.atk.m.armor && f.atk.phase < 2, caught = caughtOpen(f, o), soft = pvp && (o.bite === false || guarded);
@@ -9596,6 +9603,7 @@ function hurtFighter(f, dmg, fromX, o = {}) {
   if (pvp && hasShield && o.by && ((FFA.mode === 'axe' && o.melee) || (FFA.mode === 'shield' && o.heavy))) {
     f.shieldDisabled = FFA.mode === 'axe' ? 180 : 60;
     f.shieldBlocking = false;
+    f.shieldNeedsRelease = true;
     if (f === G.p) { numPop(f.x + 3, f.y - 14, 'SHIELD BROKEN', '#ff6b6b'); sfx('deny', 0); }
   }
   if (gp && boonHas('thorn') && !o.net && !pvp) { const by = o.by && !o.by.fighter && !o.by.dead ? o.by : G.enemies.find(e => !e.dead && !e.noHit && e.type !== 'dummy' && abs(e.x + e.w / 2 - (f.x + 3)) < 22 && abs(e.y + e.h / 2 - (f.y + 10)) < 24); if (by && by.hp !== undefined) damageEnemy(by, max(1, round(dmg * .25)), 0, 0, { thorn: 1 }); }
@@ -9638,13 +9646,17 @@ function tickFighter(f, I) {
   f.px = f.x; f.py = f.y; if (f.flash > 0) f.flash--;
   if (f.dead) { f.deadT++; f.vy = min(f.vy + .26, 6); f.vx *= .9; moveBody(f); if (f.hollow && f.deadT > 50) f.gone = true; return; }
   if (f.inv > 0) f.inv--; if (f.iDodge > 0) f.iDodge--; if (f.dodgeCd > 0) f.dodgeCd--; if (f.dodgeGrace > 0) f.dodgeGrace--; if (f.riposte > 0) f.riposte--; if (f.shieldDisabled > 0) f.shieldDisabled--;
+  if (f === G.p) {
+    if (f.shieldNeedsRelease && f.shieldDisabled <= 0 && !keys.KeyR) f.shieldNeedsRelease = false;
+    f.shieldBlocking = !!(G.gear.off && G.gear.off.id === 'shield' && keys.KeyR && !f.shieldNeedsRelease && f.shieldDisabled <= 0 && !UI.open && !G.dialog && !G.cine);
+  }
   if (f.chainT > 0) f.chainT--; if (f.hurtT > 0) f.hurtT--; if (f.landT > 0) f.landT--; if (f.healCd > 0) f.healCd--; if (f.placeCd > 0) f.placeCd--;
   if (f.takenT > 0 && --f.takenT <= 0) f.taken = 0;
   if (f.armCd > 0) f.armCd--; if (f.throwT > 0) f.throwT--; if (f.veil > 0) f.veil--; tickTempo(f);
   if (f.state === 'link') { tickLink(f); tickScarf(f); return; }
   if (f.st && tickStatus(f)) { f.atk = null; if (f.state === 'attack') f.state = 'normal'; tickScarf(f); return; }
   if (tickGrapple(f)) { moveBody(f); tickScarf(f); return; }
-  f.shieldBlocking = !f.dead && f.shieldDisabled <= 0 && (I.block || f === G.p && keys.KeyG);
+  if (f !== G.p) f.shieldBlocking = !f.dead && f.offhand === 'shield' && f.shieldDisabled <= 0 && !!I.block;
   if (I.armP && f.hurtT <= 0) throwArm(f, I.wx, I.wy);
   if (I.jumpP) f.jbuf = 7; else if (f.jbuf > 0) f.jbuf--;
   if (f.onGround) { f.coyote = 6; f.airDash = airDashMax(f); f.updraft = true; f.dblUsed = false; } else if (f.coyote > 0) f.coyote--;
@@ -9734,11 +9746,13 @@ function tickScarf(f) {
 // ---------------- the local player ----------------
 function playerInput() {
   const talk = !!G.dialog || !!G.cine, menu = UI.open === 'pause' || UI.open === 'score' || (UI.open === 'stn' && !!UI.job) || UI.open === 'knap', blockA = talk || !!UI.open, blockM = talk || menu;
+  const shieldEquipped = G.gear.off && G.gear.off.id === 'shield', armP = !blockA && !shieldEquipped && !!pressed.KeyR;
+  if (armP && G.gear.off && G.gear.off.id === 'charged_orb') G.p.arm = 'charged_orb';
   return {
     md: blockM ? 0 : (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0),
     jumpP: !blockM && !!(pressed.Space || pressed.KeyW || pressed.ArrowUp), jumpH: !blockM && !!(keys.Space || keys.KeyW || keys.ArrowUp), down: !blockM && !!(keys.KeyS || keys.ArrowDown),
     l: !blockA && mouse.l, r: !blockA && (mouse.r || !!keys.KeyQ), lp: !blockA && mouse.lp, rp: !blockA && (mouse.rp || !!pressed.KeyQ),
-    dodgeP: !blockM && !!(pressed.ShiftLeft || pressed.ShiftRight), wx: mouse.wx, wy: mouse.wy, blockA, armP: !blockA && !!pressed.KeyR
+    dodgeP: !blockM && !!(pressed.ShiftLeft || pressed.ShiftRight), wx: mouse.wx, wy: mouse.wy, blockA, armP
   };
 }
 // a door under the cursor within DOOR_REACH opens or shuts with the right button, whatever is in hand, from either side
@@ -9758,7 +9772,11 @@ function tickPlayer() {
   tickFighter(p, I);
   if (WORLD.royale) brAfter(p, I);
   if (p.dead) { if (!WORLD.royale && p.deadT > (WORLD.arena ? 150 : 190)) respawnPlayer(); return; }
-  const wild = wildOn(); if (WORLD.arena && !wild && FFA.mode !== 'random') { ffaSingularityAction(); return; }
+  const wild = wildOn();
+  if (WORLD.arena && !wild && FFA.mode !== 'random') {
+    if (FFA.mode === 'singularity') toolTick(p, I);
+    return;
+  }
   if (FFA.mode === 'random' && FFA.resetting) return;
   // ---- tools, blocks, consumables (in the Wilds you dig, build and throw as anywhere, but its own keys heal and open things) ----
   toolTick(p, I);
@@ -9811,7 +9829,7 @@ function aiThink(f) {
     const useful = mine.find(s => hypot(s.x - tcx, s.y - tcy) < 125);
     if (useful && f.armCd <= 0 && f.state === 'normal') { I.armP = true; I.wx = useful.x; I.wy = useful.y; return I; }
     if (!useful && mine.length < 3 && G.time >= (f.singularityPlaceAt || 0) && Math.random() < .08) {
-      const tx = clamp(floor((tcx - dir * 16) / T), 2, WW - 3), ty = clamp(floor(t.y / T), 2, WH - 3);
+      const tx = clamp(floor((tcx - dir * 16) / T), 2, WW - 3), ty = clamp(floor((t.y + t.h - 1) / T), 2, WH - 3);
       if (placeGravitySingularity(tx * T + 4, ty * T + 4, f)) f.singularityPlaceAt = G.time + 100;
     }
   }
@@ -9820,8 +9838,11 @@ function aiThink(f) {
   }
   // --- read the foe's wind-up and slip it ---
   const ta = t.fighter && t.atk;
-  const hasShield = FFA.active && ['axe', 'shield'].includes(FFA.mode) || f === G.p && G.gear.off && G.gear.off.id === 'shield';
-  if (hasShield && ta && ta.phase === 0 && f.shieldDisabled <= 0 && adx < (ARM + ta.W.len) * ta.m.reach + 20 && abs(dy) < 40 && sign(fx - (t.x + 3)) === t.face) I.block = true;
+  const hasShield = f === G.p ? G.gear.off && G.gear.off.id === 'shield' : f.offhand === 'shield';
+  const shouldBlock = hasShield && ta && ta.phase === 0 && f.shieldDisabled <= 0 &&
+    adx < (ARM + ta.W.len) * ta.m.reach + 20 && abs(dy) < 40 && sign(fx - (t.x + 3)) === t.face;
+  if (f.shieldNeedsRelease && f.shieldDisabled <= 0 && !shouldBlock) f.shieldNeedsRelease = false;
+  if (shouldBlock && !f.shieldNeedsRelease) I.block = true;
   if (['axe', 'shield'].includes(FFA.mode) && t.shieldBlocking && f.state === 'normal' && f.hurtT <= 0 && adx < pref + 12 && Math.random() < .35) I.rp = true;
   if (ta && ta.phase === 0 && ta !== B.lastThreat && f.dodgeCd <= 0 && B.rest <= 0 && f.stam > 22 && f.hurtT <= 0) {
     const reach = (ARM + ta.W.len) * ta.m.reach + 12 + (ta.m.dash ? ta.m.dash.v * ta.m.dash.t * .7 : 0) + (ta.m.kind === 'shot' ? 240 : 0), left = ta.m.wind - ta.pt;
@@ -9904,7 +9925,7 @@ function drawHat(x, hat) {
   else if (hat === 2) { x.fillStyle = '#ffd35a'; x.fillRect(-4, -12, 8, 3); x.fillStyle = '#fff1a8'; x.fillRect(-3, -15, 2, 3); x.fillRect(1, -15, 2, 3); x.fillRect(-1, -14, 2, 2); }
   else if (hat === 3) { x.fillStyle = '#4fd8c8'; x.fillRect(-4, -12, 8, 2); x.fillStyle = '#c9fff6'; x.fillRect(-2, -15, 4, 3); x.fillStyle = '#8ff5e6'; x.fillRect(-1, -17, 2, 2); }
 }
-function drawRig(x, P, S, wp, wp2) {
+function drawRig(x, P, S, wp, wp2, offhand) {
   x.save();
   if (P.spin !== undefined) { const s = P.spin; x.scale(abs(s) < .3 ? (s < 0 ? -.3 : .3) : s, 1); }
   if (P.rot) { x.translate(0, -10); x.rotate(P.rot); x.translate(0, 10); }
@@ -9915,6 +9936,7 @@ function drawRig(x, P, S, wp, wp2) {
   if (P.kick) { l1a = lerp(l1a, 1.5, P.kick); l1b = lerp(l1b, 1.45, P.kick); }
   const lean = P.lean, shx = .5 * cos(lean) + 6 * sin(lean), shy = hipY + .5 * sin(lean) - 6 * cos(lean) + P.bob;
   if (wp2) { const L2 = ARM * clamp(P.armBext, .3, 1), hx2 = shx - 1.5 + cos(P.armB) * L2, hy2 = shy + sin(P.armB) * L2; x.save(); x.translate(hx2, hy2); x.rotate(P.w2Ang !== undefined ? P.w2Ang : P.armB - 1.05); x.drawImage(wp2.held, -wp2.grip[0], -wp2.grip[1]); x.restore(); }
+  if (offhand) { const L2 = ARM * clamp(P.armBext, .3, 1), hx2 = shx - 1.5 + cos(P.armB) * L2, hy2 = shy + sin(P.armB) * L2; x.save(); x.translate(hx2, hy2); x.rotate(P.armB - 1.05); x.drawImage(offhand.icon, -4, -4, 8, 8); x.restore(); }
   armDraw(x, shx - 1.5, shy, P.armB, P.armBext, S.armB, S.handB);
   legDraw(x, -.9, hipY, l2a, l2b, S.legB, S.boot); legDraw(x, .9, hipY, l1a, l1b, S.leg, S.boot);
   x.save(); x.translate(0, hipY); x.rotate(lean); x.drawImage(S.torso, -3, -8 + P.bob); x.translate(0, -7 + P.bob); x.rotate(P.head); x.drawImage(S.head, S.hx, S.hy); if (P.hat) drawHat(x, P.hat); x.restore();
@@ -10017,11 +10039,12 @@ function drawBrTrail(x, f, trail) {
 function drawFighterRig(x, f, al, rx, ry) {
   const P = fighterPose(f, al), it = visHeld(f), S = f === G.p ? gearSkin(SK[f.skin] || SK[0], f.skin) : f.coop && f.gearObj ? gearSkinOf(f) : SK[f.skin] || SK[0];
   P.hat = f.hat || 0;
+  const offId = f === G.p ? G.gear.off && G.gear.off.id : f.offhand, offhand = offId === 'shield' ? IT.shield : null;
   const trail = BR_TRAILS[f.trail | 0];
   drawBrTrail(x, f, trail);
   if (S.scarf) { const sc = f.scarf; for (let i = 1; i < sc.length; i++) seg(x, sc[i - 1].x - rx, sc[i - 1].y - ry, sc[i].x - rx, sc[i].y - ry, i < 3 ? 2.4 : 2, S.scarf[i % 2]); }
   let wp = null, wp2 = null; if (it && !thrownNow(f, it)) { if (it.held || it.chuks) { wp = it; if (it.dual) wp2 = it; } else if (it.id === 'torch') { TORCH_HELD.held = SPR.i_torch; wp = TORCH_HELD; } }
-  x.save(); x.scale(f.face, 1); drawRig(x, P, S, wp, wp2); x.restore();
+  x.save(); x.scale(f.face, 1); drawRig(x, P, S, wp, wp2, offhand); x.restore();
 }
 function drawFighter(f, al) {
   const rx = lerp(f.px, f.x, al) + 3, ry = lerp(f.py, f.y, al) + f.h + (f.stepVis || 0);
@@ -15811,7 +15834,8 @@ function netApply(f, s) {
   f.snaps.push(snap); if (f.snaps.length > 40) f.snaps.shift();
   { const sx = Array.isArray(s.sx) ? s.sx : [0, 0, 0, 0], st = stOf(f); st.pin = sx[0] ? 30 : 0; st.pinS = sx[0] ? clamp((sx[0] | 0) - 2, -1, 1) : 0; st.burn = sx[1] ? 30 : 0; st.blind = sx[2] ? 30 : 0; st.hook = sx[3] ? 30 : 0; st.hookBy = null; f.linking = !!s.lk; }
   f.hp = clamp(num(s.hp, 100), 0, 100); f.kills = clamp(num(s.k) | 0, 0, 999); f.deaths = clamp(num(s.d) | 0, 0, 9999); f.rd = num(s.rd) | 0;
-  f.shieldDisabled = clamp(num(s.sd) | 0, 0, 180); f.shieldBlocking = !!s.sb;
+  f.offhand = IT[s.of] && IT[s.of].offhand ? s.of : null;
+  f.shieldDisabled = clamp(num(s.sd) | 0, 0, 180); f.shieldBlocking = f.offhand === 'shield' && !!s.sb;
   if (FFA.active && typeof s.fm === 'string' && FFA_MODES.some(m => m.id === s.fm)) FFA.mode = s.fm;
   const fromRtcHost = NET.via === 'rtc' && !netHost() && (f.peer === 'h' || f.name === COOP.hostName);
   const resetAuthority = NET.via !== 'rtc' || fromRtcHost;
@@ -15877,7 +15901,7 @@ function netSend() {
   const R = NET.R; if (!R || !R.connected()) return;
   const p = G.p, a = p.atk, W = heldOf(p), syncWeapon = FFA.active && FFA.mode === 'random' ? inv[0] : W;
   R.presence({
-    v: 2, ring: NET.code, n: G.nick, sk: G.skin, ht: G.hat | 0, tr: G.trail | 0, w: syncWeapon && (FFA.active ? ffaWeaponIds().includes(syncWeapon.id) : RING_WEAPONS.includes(syncWeapon.id)) ? syncWeapon.id : 'sword', x: r1(p.x), y: r1(p.y), vx: r2(p.vx), vy: r2(p.vy), f: p.face, g: p.onGround ? 1 : 0, sd: p.shieldDisabled | 0, sb: p.shieldBlocking ? 1 : 0,
+    v: 2, ring: NET.code, n: G.nick, sk: G.skin, ht: G.hat | 0, tr: G.trail | 0, w: syncWeapon && (FFA.active ? ffaWeaponIds().includes(syncWeapon.id) : RING_WEAPONS.includes(syncWeapon.id)) ? syncWeapon.id : 'sword', x: r1(p.x), y: r1(p.y), vx: r2(p.vx), vy: r2(p.vy), f: p.face, g: p.onGround ? 1 : 0, of: G.gear.off ? G.gear.off.id : '', sd: p.shieldDisabled | 0, sb: p.shieldBlocking ? 1 : 0,
     st: p.dead ? 4 : p.state === 'dodge' ? 2 : p.hurtT > 0 ? 3 : a ? 1 : 0, dd: p.dodgeDir, hp: max(0, round(p.hp)), k: p.kills, d: p.deaths, rd: NET.rd, fm: FFA.active ? FFA.mode : '', fr: FFA.active ? FFA.resetAt : 0,
     sg: FFA.active && FFA.mode === 'singularity' ? SINGULARITIES.filter(q => q.owner === (NET.me || 'local')).map(q => [round(q.x), round(q.y)]) : [],
     ks: p.ffaStreak | 0, rn: FFA.resetN, ga: FFA.active && FFA.mode === 'random' ? GEAR_SLOTS.map(slot => G.gear && G.gear[slot] ? G.gear[slot].id : '') : [],
@@ -17720,7 +17744,7 @@ const FFA_MODES = [
   { id: 'knockback', name: 'KNOCKBACK', desc: 'Send rivals off the floating ring.', color: '#ff6b6b', weapons: ['club', 'maul', 'nunchaku'], arms: ['hook'], map: 'knockback' },
   { id: 'random', name: 'RANDOMKIT FFA', desc: 'Build, fight, and earn randomized weapon upgrades.', color: '#8ff5e6', weapons: ['bronze_sword', 'iron_sword', 'steel_sword', 'iron_spear', 'steel_halberd', 'copper_mace', 'deep_warhammer', 'iron_battleaxe', 'steel_greataxe', 'bone_recurve', 'cinder_sword', 'gloom_longsword', 'prism_sabre', 'prism_greatsword', 'starsplitter', 'ember_sword'], arms: ['shuriken', 'hook', 'flask', 'smoke'], map: 'random' }
 ];
-const FFA = { selected: 'singularity', mode: 'singularity', active: false, private: false, resetting: false, resetAt: 0, resetN: 0, resetWarned: false, streak: 0, builds: new Map(), peerBuilds: new Map(), baseTiles: null, syncingBuilds: false, winRound: -1, singularityCd: 0, cloudTimer: 0 };
+const FFA = { selected: 'singularity', mode: 'singularity', active: false, private: false, resetting: false, resetAt: 0, resetN: 0, resetWarned: false, streak: 0, builds: new Map(), peerBuilds: new Map(), baseTiles: null, syncingBuilds: false, winRound: -1, cloudTimer: 0 };
 const SINGULARITIES = [];
 const ffaMode = id => FFA_MODES.find(m => m.id === id) || FFA_MODES[0];
 const ffaStatsKey = owner => 'ew2.ffa.' + owner;
@@ -17856,6 +17880,7 @@ function ffaEquip(f) {
     inv = new Array(INV_N).fill(null);
     const kit = randomKit ? [item, 'stone_hammer', 'brick'] : weapons.slice(0, 5);
     kit.forEach((id, i) => { if (i < hotN()) inv[i] = { id, n: 1 }; });
+    if (FFA.mode === 'singularity' && hotN() > 2) inv[2] = { id: 'gravity_singularity', n: 1 };
     if (randomKit && inv[2]) inv[2].n = 100;
     G.sel = 0;
     f.arm = FFA.mode === 'singularity' ? 'charged_orb' : FFA.mode === 'mace' ? 'charged_dash' : ffaArms()[0] || null;
@@ -17870,6 +17895,7 @@ function ffaEquip(f) {
     f.wid = item;
     f.arms = ffaArms();
     f.arm = FFA.mode === 'singularity' ? 'charged_orb' : FFA.mode === 'mace' ? 'charged_dash' : f.arm;
+    f.offhand = ['axe', 'shield'].includes(FFA.mode) ? 'shield' : null;
     f.shieldBlocking = false;
     if (randomKit) { const mat = fpick(['bronze', 'iron', 'chitin']); f.gearObj = Object.fromEntries(GEAR_SLOTS.map(slot => [slot, { id: `${mat}_${slot}`, n: 1 }])); f.ffaStreak = 0; }
   }
@@ -17877,7 +17903,7 @@ function ffaEquip(f) {
 function ffaStart(mode, via = 'solo') {
   const selected = ffaMode(mode).id;
   FFA.selected = selected; FFA.mode = selected; FFA.private = via === 'rtc'; FFA.active = true; FFA.resetN = 0; FFA.resetWarned = false; FFA.streak = 0; FFA.winRound = -1;
-  FFA.resetAt = selected === 'random' ? Date.now() + FFA_RESET_MS : selected === 'singularity' ? Date.now() + FFA_SINGULARITY_RESET_MS : 0; SINGULARITIES.length = 0; FFA.singularityCd = 0;
+  FFA.resetAt = selected === 'random' ? Date.now() + FFA_RESET_MS : selected === 'singularity' ? Date.now() + FFA_SINGULARITY_RESET_MS : 0; SINGULARITIES.length = 0;
   FFA.builds.clear(); FFA.peerBuilds.clear(); FFA.baseTiles = null;
   ffaRecord('match');
 }
@@ -17909,18 +17935,27 @@ function ffaResetArena() {
   sfx('quest', 0);
 }
 function ffaTick() {
-  if (FFA.singularityCd > 0) FFA.singularityCd--;
   if (!FFA.active || !FFA.resetAt) return;
   const left = FFA.resetAt - Date.now();
   if (['random', 'singularity'].includes(FFA.mode) && left <= 15000 && left > 0 && !FFA.resetWarned) { FFA.resetWarned = true; G.banner = { text: 'ARENA RESET SOON', sub: '15 seconds · return to the arena floor', t: 0 }; }
   if (left <= 0 && (NET.via !== 'rtc' || netHost())) ffaResetArena();
 }
-function placeGravitySingularity(x, y, owner, survive = false) {
-  if (!inW(floor(x / T), floor(y / T)) || SINGULARITIES.length >= 32 || SINGULARITIES.some(s => hypot(s.x - x, s.y - y) < 24)) return false;
-  if (solidAt(floor(x / T), floor(y / T))) return false;
+function placeGravitySingularity(x, y, owner, survive = false, synchronized = false) {
+  if (!isFinite(x) || !isFinite(y)) return false;
+  const left = x - 4, top = y - 4, right = x + 4, bottom = y + 4;
+  if (left < 0 || top < 0 || right > WW * T || bottom > WH * T ||
+      (!(FFA.active && FFA.mode === 'singularity') && SINGULARITIES.length >= 32) ||
+      SINGULARITIES.some(s => abs(s.x - x) < 8 && abs(s.y - y) < 8)) return false;
+  const tx0 = floor(left / T), tx1 = floor((right - .001) / T), ty0 = floor(top / T), ty1 = floor((bottom - .001) / T);
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    const i = ty * WW + tx;
+    if (solidAt(tx, ty) || walls[i] > 0) return false;
+  }
+  const box = { x: left, y: top, w: 8, h: 8 };
+  if (!synchronized && (G.fighters.some(f => !f.dead && !f.gone && overlap(f, box)) ||
+      G.enemies.some(e => !e.dead && !e.noHit && overlap(e, box)))) return false;
   SINGULARITIES.push({ x, y, owner, active: true, survive, life: survive ? 18000 : 0 });
   if (survive && typeof netSingularityOut === 'function') netSingularityOut(SINGULARITIES[SINGULARITIES.length - 1]);
-  if (owner === G.p && !survive && FFA.active && FFA.mode === 'singularity') FFA.singularityCd = 18;
   sparks(x, y, 12, 0, 1.6, ['#c9fff6', '#b49cff', '#ffffff']); sfx('place', 0); return true;
 }
 function detonateSingularity(s, source, visualOnly = false) {
@@ -17954,20 +17989,13 @@ function tickSingularities() {
     if (s.life > 0 && --s.life <= 0) { if (s.survive && typeof netSingularityRemove === 'function') netSingularityRemove(s); SINGULARITIES.splice(i, 1); }
   }
 }
-function ffaSingularityAction() {
-  if (!FFA.active || FFA.mode !== 'singularity' || UI.open || G.dialog || !pressed.KeyF || FFA.singularityCd > 0) return;
-  const p = G.p, x = p.x + 3 + p.face * 22, y = p.y + p.h - 4;
-  const owned = SINGULARITIES.filter(s => s.owner === (NET.me || 'local'));
-  if (owned.length >= 3) { say('Three singularities are already set.'); return; }
-  if (!placeGravitySingularity(x, y, NET.me || 'local')) say('There is no room to place a singularity here.');
-}
 function ffaSyncPeerSingularities(f, source) {
   if (!FFA.active || FFA.mode !== 'singularity' || !Array.isArray(source)) return;
-  const data = source.slice(0, 3).filter(q => Array.isArray(q) && q.length >= 2).map(q => [clamp(num(q[0]), 0, WW * T), clamp(num(q[1]), 0, WH * T)]);
+  const data = source.filter(q => Array.isArray(q) && q.length >= 2).map(q => [clamp(num(q[0]), 0, WW * T), clamp(num(q[1]), 0, WH * T)]);
   const key = JSON.stringify(data);
   if (f.ffaSingularityKey === key) return;
   SINGULARITIES.splice(0, SINGULARITIES.length, ...SINGULARITIES.filter(c => c.owner !== f.peer));
-  for (const [x, y] of data) placeGravitySingularity(x, y, f.peer);
+  for (const [x, y] of data) placeGravitySingularity(x, y, f.peer, false, true);
   f.ffaSingularityKey = key;
 }
 function ffaModeLabel(id = FFA.mode) { return ffaMode(id).name; }
@@ -21099,7 +21127,7 @@ function netSingularityIn(P, m) {
   const owner = ownerId === COOP.me ? G.p : COOP.peers.get(ownerId)?.f || P.f || null;
   COOP.applying = true;
   try {
-    if (placeGravitySingularity(x, y, owner, true)) {
+    if (placeGravitySingularity(x, y, owner, true, true)) {
       const singularity = SINGULARITIES[SINGULARITIES.length - 1]; singularity.netId = m.id; singularity.network = true;
     }
   } finally { COOP.applying = false; }
@@ -22775,7 +22803,7 @@ function drawStates(c, al) {
     const by = s.hookBy; if ((s.hook > 0 || s.reel > 0) && by && !by.dead) chainLine(c, lerp(by.px === undefined ? by.x : by.px, by.x, al) + 3 + (by.face || by.dir || 1) * 4, lerp(by.py === undefined ? by.y : by.py, by.y, al) + 8, x + e.w / 2, y + e.h * .4);
   }
   for (const f of G.fighters) {
-    const hasShield = f === G.p ? G.gear.off && G.gear.off.id === 'shield' : f.offhand === 'shield' || FFA.active && ['axe', 'shield'].includes(FFA.mode);
+    const hasShield = f === G.p ? G.gear.off && G.gear.off.id === 'shield' : f.offhand === 'shield';
     if (!hasShield || f.dead) continue;
     const x = round(lerp(f.px, f.x, al) + 3 + f.face * 6), y = round(lerp(f.py, f.y, al) + 7);
     c.fillStyle = f.shieldDisabled > 0 ? '#e2483b' : f.shieldBlocking ? '#8ff5e6' : '#c5ccd8';

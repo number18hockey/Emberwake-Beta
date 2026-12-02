@@ -537,7 +537,7 @@ function netSingularityIn(P, m) {
   const owner = ownerId === COOP.me ? G.p : COOP.peers.get(ownerId)?.f || P.f || null;
   COOP.applying = true;
   try {
-    if (placeGravitySingularity(x, y, owner, true)) {
+    if (placeGravitySingularity(x, y, owner, true, true)) {
       const singularity = SINGULARITIES[SINGULARITIES.length - 1]; singularity.netId = m.id; singularity.network = true;
     }
   } finally { COOP.applying = false; }

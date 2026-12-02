@@ -352,7 +352,7 @@ function drawStates(c, al) {
     const by = s.hookBy; if ((s.hook > 0 || s.reel > 0) && by && !by.dead) chainLine(c, lerp(by.px === undefined ? by.x : by.px, by.x, al) + 3 + (by.face || by.dir || 1) * 4, lerp(by.py === undefined ? by.y : by.py, by.y, al) + 8, x + e.w / 2, y + e.h * .4);
   }
   for (const f of G.fighters) {
-    const hasShield = f === G.p ? G.gear.off && G.gear.off.id === 'shield' : f.offhand === 'shield' || FFA.active && ['axe', 'shield'].includes(FFA.mode);
+    const hasShield = f === G.p ? G.gear.off && G.gear.off.id === 'shield' : f.offhand === 'shield';
     if (!hasShield || f.dead) continue;
     const x = round(lerp(f.px, f.x, al) + 3 + f.face * 6), y = round(lerp(f.py, f.y, al) + 7);
     c.fillStyle = f.shieldDisabled > 0 ? '#e2483b' : f.shieldBlocking ? '#8ff5e6' : '#c5ccd8';
