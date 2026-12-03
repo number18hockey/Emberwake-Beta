@@ -241,6 +241,10 @@ function buildItems() {
   defI('hook', { name: 'Chain Hook', type: 'arm', icon: SPR.i_hook, stack: 1, desc: '[R] throw. Drags a foe to you, or you to a wall.' });
   defI('flask', { name: 'Ember Flask', type: 'arm', icon: SPR.i_flask, stack: 30, desc: '[R] throw. Bursts into fire that clings.' });
   defI('smoke', { name: 'Smoke Pellet', type: 'arm', icon: SPR.i_smoke, stack: 30, desc: '[R] throw. Blinds whoever is caught in the cloud.' });
+  M('gravity_singularity', 'Gravity Singularity', 'charge', { a: '#ffffff', b: '#c9fff6', c: '#7a4ad0', d: '#24182f', e: '#8ff5e6' }, 'Place it in the world. A Charged Orb pulled into it triggers a distance-scaled blast.', { type: 'util', u: 'gravity_singularity', stack: 5, offhand: false });
+  M('charged_orb', 'Charged Orb', 'charge', { a: '#ffffff', b: '#c9fff6', c: '#7a4ad0', d: '#24182f', e: '#ff9adf' }, 'Hold in your off hand and press [R] to throw. Nearby Gravity Singularities pull it in.', { type: 'arm', stack: 10, offhand: true });
+  M('charged_dash', 'Charged Dash', 'wing', { a: '#ffffff', b: '#8ff5e6', c: '#4fd8c8', d: '#1e5a50', e: '#ffd35a' }, '[R] releases a burst of momentum in the direction you face.', { type: 'arm', stack: 5, offhand: false });
+  M('shield', 'Shield', 'plate', { a: '#ffffff', b: '#c5ccd8', c: '#6b4a2f', d: '#2a1c18', e: '#8ff5e6' }, 'Hold [R] to block attacks from the direction you face. Heavy hits can disable it.', { type: 'arm', stack: 1, offhand: true });
   M('frostflask', 'Frost Flask', 'jug', { a: '#ffffff', b: '#c9fff6', c: '#62a9bc', d: '#2a5a6a', e: '#ffffff' }, '[R] throw. Bursts into cold that slows everything it touches.', { type: 'arm', stack: 30 });
   M('arrow', 'Arrow', 'arrow', { a: '#e8edf2', b: '#8a6a48', e: '#f4efe6' }, 'Crafted bows need them. Dawnstring does not.', { stack: 300 });
   M('swiftbrew', 'Quickstep Brew', 'vial', { a: '#c9fff6', b: '#62c7ac', c: '#247a70', d: '#164c52', e: '#ffffff' }, 'Drink for 40 seconds of quick, light-footed movement.', { type: 'food', food: 3, drink: true, consumeT: 58, brew: 'swift', stack: 3 });
@@ -252,7 +256,7 @@ function buildItems() {
   buildTools(); buildWeapons(); buildArmor(); dimItemsPost(); wonderItems(); realmItemsPost();
   defI('scroll', { name: 'Technique Scroll', type: 'scroll', stack: 5, icon: scrollIcon(), desc: 'Brush drawings of a weapon form. Click to read it: the last weapon you held gains a rank of styles.' });
   for (const id of ['knifeblade', 'axehead', 'pickhead', 'shovelhead', 'spearhead']) { const k = KNAP.find(q => q.out === id), [c, x] = mk(10, 10); for (let i = 0; i < 25; i++) if (k.pat[i] === '#') { x.fillStyle = (i % 5 + (i / 5 | 0)) % 3 ? '#8a8296' : '#c9c2d6'; x.fillRect((i % 5) * 2, (i / 5 | 0) * 2, 2, 2); } IT[id].icon = outlined(c); }
-  benchItems(); trinketItems(); plantItems(); furnItems(); offeringItems(); realmOfferings(); brewRecipes(); regroupRecipes(); armouryV3(); loreItems(); waysInItems(); plantRecipesLate();
+  benchItems(); trinketItems(); plantItems(); furnItems(); offeringItems(); realmOfferings(); brewRecipes(); regroupRecipes(); armouryV3(); loreItems(); waysInItems();
   for (const r of RECIPES) for (const k of Object.keys(r.need).concat(r.out ? [r.out] : [], r.keep || [])) if (!IT[k]) console.warn('recipe item missing', k);
   buildUses();
 }
@@ -336,6 +340,10 @@ R('hand', 'cobble', 2, { rock: 4, mortar: 1 }); R('hand', 'cobble', 2, { gravel:
 R('hand', 'brick_u', 2, { clay: 2 }); R('hand', 'ration', 2, { jerky: 1, berries: 2 }); R('hand', 'poultice', 1, { glowcap: 2, fiber: 1 });
 R('hand', 'bandage', 2, { husk_fiber: 2 }); R('hand', 'bandage', 2, { membrane: 1, fiber: 2 });
 R('hand', 'charge', 1, { jug: 1, powder: 2, twine: 1 });
+R('hand', 'gravity_singularity', 1, { geode_core: 1, iron_bar: 2, powder: 2 });
+R('hand', 'charged_orb', 2, { geode_core: 1, powder: 2, glass: 1 });
+R('hand', 'charged_dash', 1, { geode_core: 1, membrane: 1, twine: 2 });
+R('hand', 'shield', 1, { iron_bar: 2, leather: 1, fittings: 1 });
 R('hand', 'smoke', 3, { ash: 2, peat: 1 }); R('hand', 'smoke', 3, { ash: 2, skysilk: 1 }); R('hand', 'smoke', 3, { powder: 1, ash: 2 });
 R('hand', 'ropecoil', 1, { rope: 3 }); R('hand', 'fieldmap', 1, { reed: 4, charcoal: 1, twine: 1 }); R('hand', 'fieldmap', 1, { cloth: 2, charcoal: 1 });
 // workbench: saw

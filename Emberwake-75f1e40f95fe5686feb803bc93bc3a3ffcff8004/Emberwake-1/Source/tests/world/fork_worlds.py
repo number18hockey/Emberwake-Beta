@@ -103,12 +103,12 @@ async def main():
     check('(a world with gates still gets that lead)', await pg.evaluate("G.leads.has('g_frost')"))
 
     # ---- 3b. jobs left working at a kiln: a job is saved under its recipe's number, and that branch counts its recipes
-    #          differently from 227 on (its roof tile is 268, flower pot 269, stained glasses 270 and 271; the jug, 93, is the same)
+    #          differently (its jug is 93, roof tile 268, flower pot 269, stained glasses 270 and 271): each job is found again by what it makes
     await opened(pg, OPEN + '(' + SAVE % (12345, 0, 2, 0) + ')')
-    k = json.loads(await pg.evaluate(r"""(() => { const x = floor(G.p.x / T) + 6, y = heights[x] - 1, i = y * WW + x, j = i + 3, brick = RECIPES.findIndex(r => r.st === 'kiln' && r.out === 'brick');
+    k = json.loads(await pg.evaluate(r"""(() => { const x = floor(G.p.x / T) + 6, y = heights[x] - 1, i = y * WW + x, j = i + 3, brick = RECIPES.findIndex(r => r.st === 'kiln' && r.out === 'brick'), jug = RECIPES.findIndex(r => r.st === 'kiln' && r.out === 'jug');
       setTile(x, y, FURNACE); setTile(x + 3, y, FURNACE);
       applyStn([{ i, t: FURNACE, slots: [[93, 5, 'jug'], [268, 7, 'rooftile'], [269, 9, 'flowerpot'], [270, 11, 'stained_r']] }, { i: j, t: FURNACE, slots: [[271, 13, 'stained_b'], 0, [268, 5, 'no_such_thing'], [brick, 21, 'brick']] }]);
-      const see = i => stnState(i, FURNACE).slots.map(s => s ? [RECIPES[s.r].st, RECIPES[s.r].out, s.t] : 0), a = see(i), b = see(j), right = stnState(j, FURNACE).slots[3].r === brick && stnState(i, FURNACE).slots[0].r === 93;
+      const see = i => stnState(i, FURNACE).slots.map(s => s ? [RECIPES[s.r].st, RECIPES[s.r].out, s.t] : 0), a = see(i), b = see(j), right = stnState(j, FURNACE).slots[3].r === brick && stnState(i, FURNACE).slots[0].r === jug;
       const kept = encodeStn().filter(o => o.i === i || o.i === j); STN.delete(i); STN.delete(j); applyStn(kept);
       return JSON.stringify({ a, b, right, again: [see(i), see(j)] }); })()"""))
     check('four kiln jobs saved under that branch\'s numbers are still working on the same things, as far along', k['a'] == [['kiln', 'jug', 5], ['kiln', 'rooftile', 7], ['kiln', 'flowerpot', 9], ['kiln', 'stained_r', 11]], json.dumps(k['a']))

@@ -6,7 +6,7 @@
 #  3. every world of version 1 forms 3000 columns either side of the rift with no page error: the guardian at its far
 #     distance, its far landmark (the Other Ring of ringstone, the Drinking Root's cradle), its two own places, and (Cinderdeep, the Rootdark) the door on; chunks finish within +15%
 #  4. the Root Door with a Rootward Key opens the Rootdark and steps through; without one nothing happens
-#  5. recipes 0-575 keep their out; the two new keys are 578-579 and are made at an Offering Altar
+#  5. recipes 0-581 keep their out; the two new keys are 584-585 and are made at an Offering Altar
 #  6. a hundred columns from the rift only the quietest kinds come, never more than two; two thousand out the heavy ones walk
 #  7. a fresh rift panel in Cinderdeep lists two worlds
 #  8. at dusk by the open Furnace Gate the Ember Moon rises, marked as the gate's
@@ -139,7 +139,7 @@ async def main():
     check('with the Rootward Key it opens the Rootdark and you step through', r and r[1] is True and r[2] is False and dnow == 2, (r, dnow))
 
     # ---------- 5. recipes ----------
-    r = await h.ev("""(() => { const n = RECIPES.length, tail = RECIPES.slice(576).map(q => q.out), a = RECIPES[578], b = RECIPES[579];
+    r = await h.ev("""(() => { const n = RECIPES.length, tail = RECIPES.slice(582).map(q => q.out), a = RECIPES[584], b = RECIPES[585];
       const old = RECIPES.filter(q => (q.out === 'rootkey' && q.need.moon_wax) || (q.out === 'prismkey' && q.need.starshard)).map(q => !!q.hide);
       DIM && enterDim(0, true); G.cine = null; const p = G.p, tx = floor((p.x + 3) / T), ty = floor((p.y + p.h - 1) / T); setTile(tx + 2, ty, OFFERING);
       const list = stnList('altar', OFFERING).map(e => e.r); inv.fill(null);
@@ -147,13 +147,13 @@ async def main():
       for (const [k, q] of Object.entries(b.need)) addItem(k, q); const cb = canCraft(b); craft(b); const kb = hasItem('prismkey'); setTile(tx + 2, ty, AIR);
       return { n, tail, outs: [a.out, b.out], st: [a.st, b.st], old, listed: [list.includes(a), list.includes(b)], made: [ca, ka, cb, kb], needA: a.need, needB: b.need }; })()""")
     tail_ok = r['tail'][:4] == ['torch', 'arc_compass', 'rootkey', 'prismkey'] and r['outs'] == ['rootkey', 'prismkey']
-    check('the two new keys are recipes 578-579 (576-579 torch, arc_compass, rootkey, prismkey; anything later comes after)', tail_ok, r['tail'])
+    check('the two new keys are recipes 584-585 (582-585 torch, arc_compass, rootkey, prismkey; anything later comes after)', tail_ok, r['tail'])
     check('they are made at the Offering Altar, of pale roots and fallen glass', r['st'] == ['altar', 'altar'] and r['needA'].get('pale_root') == 3 and r['needB'].get('fallen_glass') == 4 and all(r['listed']), (r['st'], r['listed']))
     check('both craft', r['made'] == [True, True, True, True], r['made'])
     check('the old key recipes are hidden where they stand', r['old'] == [True, True], r['old'])
-    fp = await h.ev("""(() => { let h = 2166136261 >>> 0; const s = JSON.stringify(RECIPES.slice(0, 576).map(r => r.out)); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; })()""")
+    fp = await h.ev("""(() => { let h = 2166136261 >>> 0; const s = JSON.stringify(RECIPES.slice(0, 582).map(r => r.out)); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; })()""")
     lg = json.load(open(os.path.join(os.path.dirname(HERE), 'world', 'land_hashes.json')))
-    check('recipes 0-575 keep their out', fp == lg['recipes']['fp576'], fp)
+    check('recipes 0-581 keep their out', fp == lg['recipes']['fp582'], fp)
 
     # ---------- 6. spawns by distance ----------
     r = await h.ev("""(() => { G.flags.dim1 = true; if (DIM) enterDim(0, true); delete DSTASH[1]; enterDim(1, true); G.cine = null; G.boss = null;

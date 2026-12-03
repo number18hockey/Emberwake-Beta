@@ -94,6 +94,7 @@ def init_db(path):
                 sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 receiver_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 body TEXT NOT NULL,
+                client_key TEXT,
                 created_at INTEGER NOT NULL
             );
             CREATE INDEX IF NOT EXISTS messages_pair_idx
@@ -108,6 +109,13 @@ def init_db(path):
                 UNIQUE(sender_id, request_key)
             );
         """)
+        message_columns = {row["name"] for row in db.execute("PRAGMA table_info(messages)")}
+        if "client_key" not in message_columns:
+            db.execute("ALTER TABLE messages ADD COLUMN client_key TEXT")
+        db.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS messages_client_key_idx "
+            "ON messages(sender_id, client_key) WHERE client_key IS NOT NULL"
+        )
         db.execute("DELETE FROM sessions WHERE expires_at<=?", (int(time.time()),))
 
 
@@ -328,14 +336,39 @@ class SocialHandler(SimpleHTTPRequestHandler):
             raise ValueError("You cannot add yourself.")
         if db.execute("SELECT 1 FROM friendships WHERE user_id=? AND friend_id=?", (user["id"], target["id"])).fetchone():
             return self.send_json(409, {"error": "You are already friends."})
-        if db.execute("SELECT 1 FROM friend_requests WHERE sender_id=? AND receiver_id=?", (target["id"], user["id"])).fetchone():
-            return self.send_json(409, {"error": "They already sent you a request. Accept it in your incoming requests."})
-        db.execute(
-            "INSERT INTO friend_requests(sender_id,receiver_id,created_at) VALUES(?,?,?)",
-            (user["id"], target["id"], int(time.time())),
-        )
+        accepted = False
+        with db:
+            inbound = db.execute(
+                "SELECT 1 FROM friend_requests WHERE sender_id=? AND receiver_id=?",
+                (target["id"], user["id"]),
+            ).fetchone()
+            if inbound:
+                now = int(time.time())
+                db.execute(
+                    "DELETE FROM friend_requests WHERE (sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)",
+                    (user["id"], target["id"], target["id"], user["id"]),
+                )
+                db.execute(
+                    "INSERT INTO friendships(user_id,friend_id,created_at) VALUES(?,?,?)",
+                    (user["id"], target["id"], now),
+                )
+                db.execute(
+                    "INSERT INTO friendships(user_id,friend_id,created_at) VALUES(?,?,?)",
+                    (target["id"], user["id"], now),
+                )
+                accepted = True
+            else:
+                existing = db.execute(
+                    "SELECT 1 FROM friend_requests WHERE sender_id=? AND receiver_id=?",
+                    (user["id"], target["id"]),
+                ).fetchone()
+                if not existing:
+                    db.execute(
+                        "INSERT INTO friend_requests(sender_id,receiver_id,created_at) VALUES(?,?,?)",
+                        (user["id"], target["id"], int(time.time())),
+                    )
         db.commit()
-        return self.send_json(200, {"ok": True})
+        return self.send_json(200, {"ok": True, "accepted": True} if accepted else {"ok": True, "pending": True})
 
     def friend_respond(self, db, user):
         data = self.read_json()
@@ -382,6 +415,9 @@ class SocialHandler(SimpleHTTPRequestHandler):
         body = body.strip()
         if not body or len(body) > 500:
             raise ValueError("Messages must be 1-500 characters.")
+        client_key = data.get("clientKey")
+        if not isinstance(client_key, str) or not REQUEST_KEY_RE.fullmatch(client_key):
+            raise ValueError("Refresh the board and try sending the message again.")
         target = db.execute("SELECT id FROM users WHERE username_key=?", (target_key,)).fetchone()
         if not target or not db.execute(
             "SELECT 1 FROM friendships WHERE user_id=? AND friend_id=?",
@@ -390,10 +426,19 @@ class SocialHandler(SimpleHTTPRequestHandler):
             raise ValueError("You can only message an accepted friend.")
         if not self.rate_limit("message-target-" + str(target["id"]), 20, 60):
             return self.send_json(429, {"error": "Too many messages to that friend. Try again shortly."})
-        cur = db.execute(
-            "INSERT INTO messages(sender_id,receiver_id,body,created_at) VALUES(?,?,?,?)",
-            (user["id"], target["id"], body, int(time.time())),
-        )
+        with db:
+            prior = db.execute(
+                "SELECT id,receiver_id,body FROM messages WHERE sender_id=? AND client_key=?",
+                (user["id"], client_key),
+            ).fetchone()
+            if prior:
+                if prior["receiver_id"] != target["id"] or prior["body"] != body:
+                    return self.send_json(409, {"error": "That message key was already used."})
+                return self.send_json(200, {"id": prior["id"]})
+            cur = db.execute(
+                "INSERT INTO messages(sender_id,receiver_id,body,client_key,created_at) VALUES(?,?,?,?,?)",
+                (user["id"], target["id"], body, client_key, int(time.time())),
+            )
         db.commit()
         return self.send_json(200, {"id": cur.lastrowid})
 

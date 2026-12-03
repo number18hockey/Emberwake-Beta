@@ -287,10 +287,10 @@ function drawRingStatus(c) {
   const w = 120, x = uw - w - 4; let y = 4;
   c.fillStyle = 'rgba(18,13,31,.62)'; c.fillRect(x, y, w, 13 + min(5, list.length) * 9); c.fillStyle = NET.status === 'online' ? '#7ddc6f' : '#ffb347'; c.fillRect(x, y, 2, 13 + min(5, list.length) * 9);
   textS(c, ffaModeLabel(), x + 6, y + 3, '#ffd35a'); drawText(c, NET.status === 'online' ? 'live' : NET.status === 'connecting' ? '...' : 'solo', x + w - 24, y + 3, NET.status === 'online' ? '#7ddc6f' : '#ffb347');
-  list.slice(0, 5).forEach((f, i) => { const yy = y + 13 + i * 9, me = f === G.p; drawText(c, (me ? '> ' : '') + f.name, x + 6, yy, me ? '#ffd35a' : f.echoBot ? '#b9bdd0' : '#8ff5e6'); drawText(c, `${f.kills}/${f.deaths}`, x + w - 8 - textW(`${f.kills}/${f.deaths}`), yy, '#fff'); });
+  list.slice(0, 5).forEach((f, i) => { const yy = y + 13 + i * 9, me = f === G.p, score = FFA.mode === 'random' ? `${f.kills}K ${f.ffaStreak || 0}S` : `${f.kills}/${f.deaths}`; drawText(c, (me ? '> ' : '') + f.name, x + 6, yy, me ? '#ffd35a' : f.echoBot ? '#b9bdd0' : '#8ff5e6'); drawText(c, score, x + w - 8 - textW(score), yy, '#fff'); });
   textC(c, NET.via === 'rtc' ? 'PRIVATE FFA  ·  CODE ' + sigSpaced(COOP.gcode || '......') : `FFA  ·  ${NET.peers.size + 1} WAKERS`, uw / 2, 4, NET.status === 'online' ? '#7ddc6f' : '#ffb347', 1, textO);
   if (NET.roundOver) textC(c, 'next round in ' + ceil(NET.roundOver / 60), uw / 2, 14, '#fff', 1, textO);
-  if (FFA.mode === 'crystal' && FFA.resetAt) {
+  if ((FFA.mode === 'crystal' || FFA.mode === 'random') && FFA.resetAt) {
     const left = max(0, ceil((FFA.resetAt - Date.now()) / 1000)), reset = `ARENA RESET ${String(floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
     textC(c, reset, uw / 2, 14 + (NET.roundOver ? 9 : 0), '#c9fff6', 1, textO);
   }
@@ -308,8 +308,8 @@ function drawKillFeed(c) {
 function drawScore(c) {
   const uw = VS.uw, uh = VS.uh, list = [...G.fighters].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths), w = min(280, uw - 16), h = 29 + 12 + list.length * 11 + 14, x = round((uw - w) / 2), y = round((uh - h) / 2) - 10, ga = c.globalAlpha;
   kcard(c, x, y, w, h, 'score', `${ffaModeLabel()} : ${NET.code.toUpperCase()} : ROUND ${NET.rd + 1}`);
-  const ty = y + 29; drawText(c, 'WAKER', x + 8, ty, '#8b8fa3'); drawText(c, 'K', x + w - 122, ty, '#8b8fa3'); drawText(c, 'D', x + w - 82, ty, '#8b8fa3'); drawText(c, 'K/D', x + w - 48, ty, '#8b8fa3');
-  list.forEach((f, i) => { const yy = ty + 12 + i * 11, me = f === G.p, kd = f.deaths ? (f.kills / f.deaths).toFixed(1) : f.kills.toFixed(1); if (me) { c.fillStyle = '#3d3320'; c.fillRect(x + 4, yy - 2, w - 8, 10); c.fillStyle = KIT.col; c.fillRect(x + 4, yy - 2, 2, 10); } drawText(c, fitText(f.name + (f.echoBot ? '  (bot)' : f.remote ? '' : '  (you)'), w - 140), x + 8, yy, me ? '#ffd35a' : f.echoBot ? '#b9bdd0' : '#8ff5e6'); drawText(c, String(f.kills), x + w - 122, yy, '#fff'); drawText(c, String(f.deaths), x + w - 82, yy, '#fff'); drawText(c, kd, x + w - 48, yy, '#fff'); });
+  const ty = y + 29, randomKit = FFA.mode === 'random'; drawText(c, 'WAKER', x + 8, ty, '#8b8fa3'); drawText(c, 'K', x + w - 122, ty, '#8b8fa3'); drawText(c, randomKit ? 'STREAK' : 'D', x + w - 82, ty, '#8b8fa3'); drawText(c, randomKit ? 'D' : 'K/D', x + w - 48, ty, '#8b8fa3');
+  list.forEach((f, i) => { const yy = ty + 12 + i * 11, me = f === G.p, kd = f.deaths ? (f.kills / f.deaths).toFixed(1) : f.kills.toFixed(1); if (me) { c.fillStyle = '#3d3320'; c.fillRect(x + 4, yy - 2, w - 8, 10); c.fillStyle = KIT.col; c.fillRect(x + 4, yy - 2, 2, 10); } drawText(c, fitText(f.name + (f.echoBot ? '  (bot)' : f.remote ? '' : '  (you)'), w - 140), x + 8, yy, me ? '#ffd35a' : f.echoBot ? '#b9bdd0' : '#8ff5e6'); drawText(c, String(f.kills), x + w - 122, yy, '#fff'); drawText(c, String(randomKit ? f.ffaStreak || 0 : f.deaths), x + w - 82, yy, '#fff'); drawText(c, randomKit ? String(f.deaths) : kd, x + w - 48, yy, '#fff'); });
   drawText(c, fitText(ringStatusText(), w - 16), x + 8, y + h - 11, '#7ddc6f'); c.globalAlpha = ga;
 }
 // ---------------- THE PACK: THE SATCHEL (a place of the menu kit: 6-panel-menus.js) ----------------

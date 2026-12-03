@@ -43,8 +43,9 @@ R('fire', 'fried_egg', 1, { egg: 1 }, { t: 300 }); R('fire', 'herb_roast', 1, { 
 R('fire', 'mint_tea', 1, { frostmint: 2, jug_w: 1 }, { t: 480, ret: { jug: 1 } }); R('fire', 'nettle_soup', 2, { nettle: 3, onion: 1, jug_w: 1 }, { t: 720, ret: { jug: 1 } });
 R('fire', 'potato_soup', 2, { potato: 2, onion: 1, jug_w: 1 }, { t: 780, ret: { jug: 1 } }); R('fire', 'hen_stew', 2, { fowl: 1, potato: 1, onion: 1, jug_w: 1 }, { t: 900, ret: { jug: 1 } });
 R('fire', 'ember_skewer', 1, { pork: 1, emberleaf: 1, onion: 1, stick: 1 }, { t: 600 }); R('fire', 'cactus_stew', 2, { cactus_flesh: 2, potato: 1, jug_w: 1 }, { t: 780, ret: { jug: 1 } });
+R('fire', 'fern_fry', 1, { fiddlehead: 2 }, { t: 360 });
 // ---- by hand, the oven and the pot ----
-R('hand', 'garden_salad', 1, { frostmint: 1, onion: 1, berries: 2 });
+R('hand', 'garden_salad', 1, { frostmint: 1, onion: 1, berries: 2 }); R('hand', 'garden_salad', 1, { fiddlehead: 2, onion: 1, berries: 1 });
 R('oven', 'pork_pie', 1, { flour: 2, roast_pork: 1, onion: 1 }); R('oven', 'potato_bake', 2, { potato: 3, onion: 1, salt: 1 });
 R('oven', 'roast_pork', 2, { pork: 2 }); R('oven', 'roast_fowl', 2, { fowl: 2 }); R('oven', 'baked_potato', 3, { potato: 3 });
 R('pot', 'venomcoat', 2, { nightshade: 3, resin: 1 }, { col: [90, 58, 138] });
@@ -54,10 +55,4 @@ function badFood(p, it) {
   if (b.dmg) hurtFighter(p, b.dmg, p.x + 3, { env: 1 });
   if (b.poison) applyStatus(p, 'poison', null, { d: b.poison });
   if (b.sick) sicken(p, b.sick);
-}
-// the fiddlehead recipes come after every other (plantRecipesLate, run last in buildItems, 04-items/1-items.js): a save points at a
-// recipe by its number, so the numbers the game had before them stay as they were
-function plantRecipesLate() {
-  R('fire', 'fern_fry', 1, { fiddlehead: 2 }, { t: 360 });
-  R('hand', 'garden_salad', 1, { fiddlehead: 2, onion: 1, berries: 1 });
 }

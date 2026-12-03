@@ -4,7 +4,7 @@
 //    ring     SAND AND BANNERS    the FFA arcade, the arenas' hub (drawFFAMenu, 8-ffa.js): ten modes, records, private matches
 //    shop     THE TAILOR'S STALL  the cosmetic shop (drawCosmeticShop, below)
 //    brform   FALLING ASH         the Ashfall Trials' form (drawBrForm, 4-royale-screens.js)
-//    wilds    THE WILDS           the Wilds' form (wDrawBrForm, 22-wilds-screens.js): queue, soul wheel, shop
+//    wilds    THE WILDS           the Wilds' form (wDrawBrForm, 22-wilds-screens.js): queue and shop
 //    bropen   THE OPEN BOARD      open matches (drawBrOpen, drawOpenList, 7-parties.js)
 //    brlobby  THE PLINTHS         the Trials' lobby; wlobby, the Wilds' lobby (violet): both drawn by arenaLobby below
 //  and, in a match, over the HUD: perks (drawOffer), the dead and results cards, the score (Tab) and the map (M).
@@ -157,7 +157,7 @@ const FFA_ICON = {
   axe(c, x, y) { c.fillRect(x + 4, y, 1, 8); c.fillRect(x + 1, y + 1, 3, 4); c.fillRect(x, y + 2, 1, 2); },
   shield(c, x, y) { c.fillRect(x + 1, y, 6, 5); c.fillRect(x + 2, y + 5, 4, 2); c.fillRect(x + 3, y + 7, 2, 1); },
   knockback(c, x, y) { c.fillRect(x, y + 3, 8, 2); c.fillRect(x + 1, y + 2, 1, 4); c.fillRect(x + 6, y + 2, 1, 4); c.fillRect(x + 3, y, 2, 2); c.fillRect(x + 3, y + 6, 2, 2); },
-  random(c, x, y) { c.fillRect(x + 1, y + 1, 6, 6); c.fillStyle = INK; c.fillRect(x + 2, y + 2, 1, 1); c.fillRect(x + 5, y + 2, 1, 1); c.fillRect(x + 3, y + 4, 2, 1); c.fillRect(x + 2, y + 5, 1, 1); c.fillRect(x + 5, y + 5, 1, 1); }
+  random(c, x, y) { c.fillRect(x + 1, y + 1, 6, 6); c.fillStyle = '#c77dff'; c.fillRect(x, y, 4, 4); c.fillStyle = '#fff1a8'; c.fillRect(x + 1, y + 1, 1, 1); c.fillRect(x + 3, y + 3, 1, 1); c.fillStyle = INK; c.fillRect(x + 5, y + 2, 1, 1); c.fillRect(x + 3, y + 5, 2, 1); }
 };
 function ffaIcon(c, id, x, y, col, sc = 1) {
   c.fillStyle = col; const f = FFA_ICON[id] || FFA_ICON.sword;
@@ -195,6 +195,7 @@ function ffaHostBtn(c, x, y, w) {
 function ffaRecBody(c, cx, y, cw) {
   const S = KIT.sizes, m = ffaMode(FFA.selected), st = ffaModeStats(m.id), ratio = st.deaths ? (st.kills / st.deaths).toFixed(2) : st.kills.toFixed(2); let yy = y;
   yy += amPara(c, m.desc, cx, yy, cw, '#d8d4e6') + 6;
+  if (m.id === 'random') { drawText(c, `BEST STREAK ${st.highestStreak}  ·  UPGRADES ${st.upgrades}`, cx, yy, '#8ff5e6'); yy += 10; }
   const sw = floor((cw - 8) / 3), vals = [['KILLS', st.kills], ['DEATHS', st.deaths], ['WINS', st.wins], ['PLAYED', st.matches], ['K/D', ratio], ['ELO', st.elo]];
   vals.forEach(([l, v], k) => amStat(c, cx + (k % 3) * (sw + 4), yy + floor(k / 3) * 21, sw, l, v, k === 5 ? m.color : '#fff'));
   yy += 42 + 4;
@@ -301,9 +302,10 @@ Object.assign(MENUS, {
 // ---------------- THE COSMETIC SHOP: THE TAILOR'S STALL ----------------
 // (moved here from 10-interface/1-menus-and-hud.js; COSMETIC_SHOP, its state, stays there)
 // Three racks (SKINS, TRAILS, HATS) beside a plinth where the look you hold up turns in the light of its rarity.
-const SHOP_RCOL = { COMMON: '#c8c4d4', UNCOMMON: '#7ddc6f', RARE: '#5aa8ff', EPIC: '#c77dff', LEGENDARY: '#ffd35a' };
-const SHOP_TABS = [['skin', 'SKINS'], ['trail', 'TRAILS'], ['hat', 'HATS']];
-const shopItems = () => BR_SHOP_ITEMS.filter(k => k.kind === COSMETIC_SHOP.tab);
+const SHOP_RCOL = { COMMON: '#c8c4d4', UNCOMMON: '#7ddc6f', RARE: '#5aa8ff', EPIC: '#c77dff', LEGENDARY: '#ffd35a', MYTHIC: '#ff7a9e' };
+const SHOP_TABS = [['skin', 'SKINS'], ['trail', 'TRAILS'], ['hat', 'HATS'], ['wheel', 'SOUL WHEEL']];
+const shopItems = () => COSMETIC_SHOP.tab === 'wheel' ? BR_LOOKS : BR_SHOP_ITEMS.filter(k => k.kind === COSMETIC_SHOP.tab);
+const shopSelectionKey = k => COSMETIC_SHOP.tab === 'wheel' ? `${k.kind}:${k.id}` : k.id;
 const shopName = k => k.kind === 'trail' && k.id === 0 ? 'NO TRAIL' : k.name;
 const shopPrice = k => k.cost ? k.cost + ' ' + (k.currency === 'souls' ? 'SOULS' : 'COINS') : 'FREE';
 const shopWearing = k => k.kind === 'skin' ? G.skin === k.id : k.kind === 'hat' ? G.hat === k.id : (G.trail | 0) === k.id;
@@ -325,9 +327,9 @@ function shopPlinth(c, cx, y, k) {
 }
 function drawCosmeticShop(c) {
   menuBackdrop(c, 'shop'); kview('shop');
-  const S = KIT.sizes, p = brProfile(), mode = menuMode(), narrow = mode === 'narrow', rowH = KIT.T ? 32 : 22, all = shopItems();
-  if (!all.some(k => k.id === COSMETIC_SHOP.selected) && all.length) COSMETIC_SHOP.selected = all[0].id;
-  const k = all.find(q => q.id === COSMETIC_SHOP.selected) || all[0], tabsH = S.tab + 4, prevH = narrow ? 112 : 150;
+  const S = KIT.sizes, p = brProfile(), mode = menuMode(), narrow = mode === 'narrow', rowH = KIT.T ? 32 : 22, all = shopItems(), wheel = COSMETIC_SHOP.tab === 'wheel';
+  if (!all.some(k => shopSelectionKey(k) === COSMETIC_SHOP.selected) && all.length) COSMETIC_SHOP.selected = shopSelectionKey(all[0]);
+  const k = all.find(q => shopSelectionKey(q) === COSMETIC_SHOP.selected) || all[0], tabsH = S.tab + 4, prevH = narrow ? 112 : 150;
   const want = 29 + tabsH + 6 + (narrow ? prevH + 6 + 6 * rowH : max(6 * rowH, prevH)) + 8 + S.bh + 10;
   const F = menuFrame('shop', 460, want); menuHero(c, 'shop', F);
   const K = kcard(c, F.x, F.y, F.w, F.h, 'shop', narrow ? 'THE SHOP' : 'THE COSMETIC SHOP', { foot: true, i: 0, right: (c, rx, ry) => shopWallet(c, rx, ry, p) });
@@ -341,23 +343,26 @@ function drawCosmeticShop(c) {
     shopPlinth(c, pcx, py + (narrow ? 4 : 2), k);
     const tx = narrow ? px + 74 : px + 6, tw = narrow ? pw - 80 : pw - 12; let ty = narrow ? py + 8 : py + 54;
     const say = (s, col2) => { if (narrow) drawText(c, fitText(s, tw), tx, ty, col2); else textC(c, fitText(s, tw), px + pw / 2, ty, col2, 1, drawText); ty += 10; };
-    say(shopName(k), '#fff1a8'); say(k.rarity, col); say(own ? (wearing ? 'WEARING' : 'OWNED') : shopPrice(k), own ? '#7ddc6f' : k.currency === 'souls' ? '#c77dff' : '#ffd35a');
+    say(shopName(k), '#fff1a8'); say(k.rarity, col);
+    if (wheel) { say('TIER CHANCE ' + BR_WHEEL_CHANCES[k.rarity] + '%', col); say(own ? 'OWNED' : 'AVAILABLE', own ? '#7ddc6f' : '#d8d4e6'); }
+    else say(own ? (wearing ? 'WEARING' : 'OWNED') : shopPrice(k), own ? '#7ddc6f' : k.currency === 'souls' ? '#c77dff' : '#ffd35a');
     ty += 2;
-    const label = wearing ? k.id === 0 ? 'WEARING' : 'UNEQUIP' : own ? 'EQUIP' : `BUY ${k.cost} ${k.currency.toUpperCase()}`, poor = !own && p[k.currency] < k.cost, off = (wearing && k.id === 0) || poor;
+    const pool = wheel ? brWheelPool(p) : [], label = wheel ? pool.length ? `TURN THE WHEEL · ${BR_SPIN} SOULS` : 'ALL LOOKS OWNED' : wearing ? k.id === 0 ? 'WEARING' : 'UNEQUIP' : own ? 'EQUIP' : `BUY ${k.cost} ${k.currency.toUpperCase()}`, poor = !wheel && !own && p[k.currency] < k.cost, off = wheel ? !pool.length || p.souls < BR_SPIN || BR.wheelBusy : (wearing && k.id === 0) || poor;
     const by = py + ph - S.bh - 4 - (BR.menuMsg && !narrow ? 20 : 0), bx = narrow ? tx : px + 6, bw = narrow ? tw : pw - 12;
-    kbutton(c, bx, by, bw, label, () => shopAct(k), { main: !off, off, on: wearing && !off, hint: off ? (poor ? 'You need ' + k.cost + ' ' + k.currency + ' for that. Matches pay coins; kills pay souls.' : 'This is what you wear when you wear nothing.') : wearing ? 'Take it off.' : own ? 'Wear it.' : 'Buy it for ' + shopPrice(k).toLowerCase() + ', and wear it.' });
+    const hint = wheel ? !pool.length ? 'You already own every cosmetic reward.' : p.souls < BR_SPIN ? `${BR_SPIN - p.souls} more souls needed to spin.` : 'Spend 10 souls for a rarity-weighted cosmetic reward.' : off ? (poor ? 'You need ' + k.cost + ' ' + k.currency + ' for that. Matches pay coins; kills pay souls.' : 'This is what you wear when you wear nothing.') : wearing ? 'Take it off.' : own ? 'Wear it.' : 'Buy it for ' + shopPrice(k).toLowerCase() + ', and wear it.';
+    kbutton(c, bx, by, bw, label, () => wheel ? brSpinSoulWheel() : shopAct(k), { main: !off, off, on: !wheel && wearing && !off, hint });
     if (BR.menuMsg && !narrow) kmsg(c, px + 6, by + S.bh + 4, pw - 12, { text: BR.menuMsg, kind: /need|not|could/i.test(BR.menuMsg) ? 'err' : 'ok' });
   } else textC(c, 'No cosmetics available.', px + pw / 2, py + 30, '#8b8fa3', 1, drawText);
   // the rack: one row per look, a gem in its rarity's colour, its price or OWNED
   const ly = narrow ? py + ph + 6 + (BR.menuMsg ? 12 : 0) : yy, B = { x: cx, y: ly, w: lw, h: bot - ly };
   if (narrow && BR.menuMsg) drawText(c, fitText(BR.menuMsg, cw), cx, py + ph + 3, /need|not|could/i.test(BR.menuMsg) ? '#ff9a8a' : '#7ddc6f');
   const L = amList(c, B, all.length, rowH, COSMETIC_SHOP, 'scroll', (c, i, x, y, w, h) => {
-    const q = all[i], own = brOwns(p, q), sel = q.id === COSMETIC_SHOP.selected, rc = SHOP_RCOL[q.rarity] || '#c8c4d4', kc = KIT.col; KIT.col = rc;
-    krow(c, x, y, w, h, () => { COSMETIC_SHOP.selected = q.id; BR.menuMsg = ''; sfx('ui'); }, { sel, tag: 'row:look:' + q.kind + ':' + q.id, hint: shopName(q) + ', ' + q.rarity.toLowerCase() + (own ? ': yours.' : ': ' + shopPrice(q).toLowerCase() + '.') });
+    const q = all[i], own = brOwns(p, q), sel = shopSelectionKey(q) === COSMETIC_SHOP.selected, rc = SHOP_RCOL[q.rarity] || '#c8c4d4', kc = KIT.col; KIT.col = rc;
+    krow(c, x, y, w, h, () => { COSMETIC_SHOP.selected = shopSelectionKey(q); BR.menuMsg = ''; sfx('ui'); }, { sel, tag: 'row:look:' + q.kind + ':' + q.id, hint: shopName(q) + ', ' + q.rarity.toLowerCase() + (own ? ': yours.' : ': ' + (wheel ? `${BR_WHEEL_CHANCES[q.rarity]} percent chance in the wheel.` : shopPrice(q).toLowerCase() + '.')) });
     KIT.col = kc;
     const my = y + round((h - 8) / 2); c.fillStyle = rc; c.fillRect(x + 6, my + 2, 4, 4);
-    const right = own ? (shopWearing(q) ? 'WEARING' : 'OWNED') : shopPrice(q), rw = textW(right);
-    drawText(c, fitText(shopName(q), w - rw - 26), x + 14, my, own ? '#fff' : '#d8d4e6'); drawText(c, right, x + w - rw - 6, my, own ? '#7ddc6f' : q.currency === 'souls' ? '#c77dff' : '#ffd35a');
+    const right = wheel ? own ? 'OWNED' : `${q.rarity} ${BR_WHEEL_CHANCES[q.rarity]}%` : own ? (shopWearing(q) ? 'WEARING' : 'OWNED') : shopPrice(q), rw = textW(right);
+    drawText(c, fitText(shopName(q), w - rw - 26), x + 14, my, own ? '#fff' : '#d8d4e6'); drawText(c, right, x + w - rw - 6, my, own ? '#7ddc6f' : wheel ? rc : q.currency === 'souls' ? '#c77dff' : '#ffd35a');
   });
   COSMETIC_SHOP.rows = L.vis;
   const bk = KIT.T ? 64 : 54;
@@ -365,12 +370,12 @@ function drawCosmeticShop(c) {
   kbutton(c, K.x + K.w - 8 - bk, K.footY + 5, bk, 'BACK', menuBack, { hint: 'Back to the home page.' });
 }
 function shopKeys(e) {
-  const k = e.code, all = shopItems(), i = all.findIndex(q => q.id === COSMETIC_SHOP.selected);
+  const k = e.code, all = shopItems(), i = all.findIndex(q => shopSelectionKey(q) === COSMETIC_SHOP.selected);
   if (k === 'ArrowUp' || k === 'ArrowDown') {
     if (KIT.kbd && KIT.focus && !/^row:look/.test(KIT.focus)) return false;
-    const j = clamp(i + (k === 'ArrowUp' ? -1 : 1), 0, all.length - 1); if (all[j]) { COSMETIC_SHOP.selected = all[j].id; BR.menuMsg = ''; if (j < COSMETIC_SHOP.scroll) COSMETIC_SHOP.scroll = j; else if (j >= COSMETIC_SHOP.scroll + COSMETIC_SHOP.rows) COSMETIC_SHOP.scroll = j - COSMETIC_SHOP.rows + 1; sfx('ui'); } return true;
+    const j = clamp(i + (k === 'ArrowUp' ? -1 : 1), 0, all.length - 1); if (all[j]) { COSMETIC_SHOP.selected = shopSelectionKey(all[j]); BR.menuMsg = ''; if (j < COSMETIC_SHOP.scroll) COSMETIC_SHOP.scroll = j; else if (j >= COSMETIC_SHOP.scroll + COSMETIC_SHOP.rows) COSMETIC_SHOP.scroll = j - COSMETIC_SHOP.rows + 1; sfx('ui'); } return true;
   }
-  if (k === 'ArrowLeft' || k === 'ArrowRight' || /^Digit[1-3]$/.test(k)) { const t = /^Digit/.test(k) ? +k[5] - 1 : (SHOP_TABS.findIndex(q => q[0] === COSMETIC_SHOP.tab) + (k === 'ArrowLeft' ? 2 : 1)) % 3; shopTab(SHOP_TABS[t][0]); sfx('ui'); return true; }
+  if (k === 'ArrowLeft' || k === 'ArrowRight' || /^Digit[1-4]$/.test(k)) { const n = SHOP_TABS.length, t = /^Digit/.test(k) ? +k[5] - 1 : (SHOP_TABS.findIndex(q => q[0] === COSMETIC_SHOP.tab) + (k === 'ArrowLeft' ? n - 1 : 1)) % n; shopTab(SHOP_TABS[t][0]); sfx('ui'); return true; }
   return false;
 }
 Object.assign(MENUS, {
@@ -433,7 +438,6 @@ const wRowH = () => KIT.T ? 30 : 18;
 function wBodyH(tab, w) {
   const S = KIT.sizes, fh = KIT.T ? 34 : 28;
   if (tab === 'queue') return fh * 2 + 4 + S.sm + 6 + wSays(brProfile()).reduce((s, [t]) => s + amParaH(t, w - 4) + 4, 0) + 6 + S.bh + 12;
-  if (tab === 'wheel') return 20 + BR_LOOKS.length * wRowH() + 6;
   return BR_SHOP_ITEMS.length * wRowH() + 6;
 }
 // ELO, COINS and SOULS as chips that count up over 400 ms, then the rank and its bar; returns the height
@@ -465,36 +469,24 @@ function wBody(c, tab, x, y, w, bot, p) {
     kbutton(c, x + (tw + S.gap) * 2, gy, w - (tw + S.gap) * 2, 'SOLO', () => wGo(() => wBrSolo()), { main: !NET.room });
     return;
   }
-  const wheel = tab === 'wheel', items = wheel ? BR_LOOKS : BR_SHOP_ITEMS, rowH = wRowH(); let yy = y;
-  if (wheel) {
-    const t = w < 220 ? `A soul for every kill. ${BR_SPIN} souls a spin.` : `Every kill is a soul. ${BR_SPIN} souls turn the wheel, and it gives you a look you don't own.`;
-    wrapC(t, w).slice(0, 2).forEach((l, i) => drawText(c, l, x, yy + i * 9, '#d8d4e6')); yy += 20;
-  }
+  const items = BR_SHOP_ITEMS, rowH = wRowH(); let yy = y;
   const msg = BR.menuMsg ? wrapC(BR.menuMsg, w - 8).length * 9 + 3 : 0, B = { x, y: yy, w, h: bot - yy - msg };
   const L = amList(c, B, items.length, rowH, BR, 'menuScroll', (c, i, rx, ry, rw, rh) => {
     const k = items[i], own = brOwns(p, k), on = k.kind === 'skin' ? G.skin === k.id : k.kind === 'hat' ? G.hat === k.id : G.trail === k.id, name = `${k.kind.toUpperCase()}: ${k.name}`, ty = ry + round((rh - 8) / 2);
     c.fillStyle = (i % 2) ? '#211e2c' : '#1b1826'; c.fillRect(rx, ry, rw, rh);
-    if (wheel) { const tag = own ? 'OWNED' : k.cost ? 'ON THE WHEEL' : 'FREE IN THE SHOP', tc = own ? '#7ddc6f' : k.cost ? '#ffd35a' : '#8b8fa3'; drawText(c, fitText(name, rw - textW(tag) - 14), rx + 4, ty, own ? '#fff' : '#8b8fa3'); drawText(c, tag, rx + rw - textW(tag) - 5, ty, tc); }
-    else {
-      const label = on ? 'ON' : own ? 'USE' : `BUY ${k.cost}`, bw = max(KIT.T ? 56 : 44, textW(label) + 12), poor = !own && p[k.currency] < k.cost;
-      drawText(c, fitText(name, rw - bw - 12), rx + 4, ty, on ? '#fff1a8' : '#d8d4e6');
-      kbutton(c, rx + rw - bw, ry + round((rh - S.sm) / 2), bw, label, () => brShopCosmetic(k.kind, k.id), { small: true, on, off: poor, hint: on ? 'You wear it now.' : own ? 'Wear it.' : poor ? 'You need ' + k.cost + ' ' + k.currency + ' for that.' : 'Buy it for ' + k.cost + ' ' + k.currency + ', and wear it.' });
-    }
+    const label = on ? 'ON' : own ? 'USE' : `BUY ${k.cost}`, bw = max(KIT.T ? 56 : 44, textW(label) + 12), poor = !own && p[k.currency] < k.cost;
+    drawText(c, fitText(name, rw - bw - 12), rx + 4, ty, on ? '#fff1a8' : '#d8d4e6');
+    kbutton(c, rx + rw - bw, ry + round((rh - S.sm) / 2), bw, label, () => brShopCosmetic(k.kind, k.id), { small: true, on, off: poor, hint: on ? 'You wear it now.' : own ? 'Wear it.' : poor ? 'You need ' + k.cost + ' ' + k.currency + ' for that.' : 'Buy it for ' + k.cost + ' ' + k.currency + ', and wear it.' });
   }, { pager: true });
   BR.menuRows = L.vis;
   if (msg) kmsg(c, x, bot - msg + 3, w, { text: BR.menuMsg, kind: /need|not|could|earn/i.test(BR.menuMsg) ? 'err' : 'ok' });
 }
 // TURN THE WHEEL in the foot: its emblem turns while it is under the mouse
-function wTurn(c, x, y, w, p) {
-  const pool = brWheelPool(p), t = !pool.length ? 'ALL LOOKS OWNED' : `TURN THE WHEEL  ·  ${BR_SPIN} SOULS`, off = !pool.length || p.souls < BR_SPIN;
-  AM.turn = inR(x, y, w, KIT.bh);
-  kbutton(c, x, y, w, t, () => brSpinSoulWheel(), { main: !off, off, short: pool.length ? 'TURN THE WHEEL' : 'ALL OWNED', hint: !pool.length ? 'You already own every look.' : off ? (BR_SPIN - p.souls) + ' more souls needed: a soul for every kill.' : 'Spend ' + BR_SPIN + ' souls for a look you do not own.' });
-}
-function wIdle() { const t = BR.menuTab; return t === 'wheel' ? 'A soul for every kill. ' + BR_SPIN + ' souls turn the wheel.' : t === 'queue' ? kb('SOLO plays now. Tabs: 1-3 or Left and Right.', 'SOLO plays now, against echoes.') : 'Coins from matches buy looks. Looks never change your strength.'; }
+function wIdle() { return BR.menuTab === 'queue' ? kb('SOLO plays now. Tabs: 1-2 or Left and Right.', 'SOLO plays now, against echoes.') : 'Coins from matches buy looks. Looks never change your strength.'; }
 function wKeys(e) {
-  const k = e.code, T = ['queue', 'wheel', 'style'], i = max(0, T.indexOf(BR.menuTab));
-  if (/^Digit[1-3]$/.test(k) && !UI.focus) { wTab(T[+k[5] - 1]); sfx('ui'); return true; }
-  if ((k === 'ArrowLeft' || k === 'ArrowRight') && !KIT.kbd) { wTab(T[(i + (k === 'ArrowLeft' ? 2 : 1)) % 3]); sfx('ui'); return true; }
+  const k = e.code, T = ['queue', 'style'], i = max(0, T.indexOf(BR.menuTab));
+  if (/^Digit[1-2]$/.test(k) && !UI.focus) { wTab(T[+k[5] - 1]); sfx('ui'); return true; }
+  if ((k === 'ArrowLeft' || k === 'ArrowRight') && !KIT.kbd) { wTab(T[(i + (k === 'ArrowLeft' ? 1 : 1)) % 2]); sfx('ui'); return true; }
   return false;
 }
 Object.assign(MENUS, {

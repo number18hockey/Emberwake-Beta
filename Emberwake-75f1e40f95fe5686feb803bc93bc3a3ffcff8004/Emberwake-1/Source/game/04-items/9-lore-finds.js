@@ -1,5 +1,5 @@
 // ============================================================
-//  FINDS OF THE OLD PLACES (v3, structures and lore): their items, loot and recipes 576-577.
+//  FINDS OF THE OLD PLACES (v3, structures and lore): their items, loot and recipes 582-583.
 //  loreItems() runs once, right after armouryV3() (buildItems, 1-items.js).
 //  The chain: an arc's rivets make the compass; the compass finds a barrow, whose seal opens the forge, which holds the
 //  key; the compass also finds the pit, whose coal is for the Outside.
@@ -29,7 +29,7 @@ function loreItems() {
     forgevault2: [['unmade_key', 1, 1, 1], ['sunstone', 1, 2, 3], ['ancient_gear', 1, 2, 3], ['ember_bar', 1, 2, 4]],   // (every forge but the hammer's: hammerForgeX)
     pit: [['cold_coal', 1, 1, 1], ['hollow_ash', .9, 3, 6], ['bone', .7, 2, 5], ['cradle_ash', .6, 2, 4]]
   });
-  // recipes 576 and 577 (appended; every earlier recipe keeps its number)
+  // recipes 582 and 583 (appended; every earlier recipe keeps its number)
   R('hand', 'torch', 6, { stick: 2, cradle_ash: 1 });
   R('jewel', 'arc_compass', 1, { ring_rivet: 3, sunstone: 1, compass: 1 });
 }

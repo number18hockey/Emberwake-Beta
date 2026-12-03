@@ -3,8 +3,8 @@
 # with its land set by hand), the land 3000 columns either side of the fire is formed (all rows, every chunk made ready, outward
 # from home as you would walk it), and hashed: the tiles, the back walls, the tree crowns, and what every chest there holds.
 # The hashes were taken at c414048, before v3, and are kept in land_hashes.json beside this file.
-# And the recipes a save points at by number: RECIPES 0 to 575 keep their 'out' (an FNV hash of RECIPES.slice(0, 576).map(r => r.out)),
-# and the v3 recipes 576-579 are torch, arc_compass, rootkey, prismkey.
+# And the recipes a save points at by number: RECIPES 0 to 581 keep their 'out' (an FNV hash of RECIPES.slice(0, 582).map(r => r.out)),
+# and the v3 recipes 582-585 are torch, arc_compass, rootkey, prismkey.
 #   python3 old_lands_hold.py            rebuild the hashes on this build and compare (fails if any differs)
 #   python3 old_lands_hold.py --write    write land_hashes.json from this build (only ever from c414048)
 import asyncio, json, os, sys, time
@@ -37,9 +37,9 @@ FORM = """((seed, land, span) => {
   let ready = 0; for (let k = c0; k <= c1; k++) if (CST[k] >= 3) ready++;
   return { tiles: ht, walls: hw, trees: hr, chests: hc, nchests: nc, ntrees: nt, chunks: c1 - c0 + 1, ready, ms: round(performance.now() - t0) };
 })"""
-RECIPES = """(() => { let h = 2166136261 >>> 0; const s = JSON.stringify(RECIPES.slice(0, 576).map(r => r.out));
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return { n: RECIPES.length, fp: h, v3: RECIPES.slice(576, 580).map(r => r.out) }; })()"""
-V3_TAIL = ['torch', 'arc_compass', 'rootkey', 'prismkey']   # (the v3 recipes, 576-579; later ones only come after them)
+RECIPES = """(() => { let h = 2166136261 >>> 0; const s = JSON.stringify(RECIPES.slice(0, 582).map(r => r.out));
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return { n: RECIPES.length, fp: h, v3: RECIPES.slice(582, 586).map(r => r.out) }; })()"""
+V3_TAIL = ['torch', 'arc_compass', 'rootkey', 'prismkey']   # (the v3 recipes, 582-585; later ones only come after them)
 KEYS = ('tiles', 'walls', 'trees', 'chests', 'nchests')
 
 
@@ -66,10 +66,10 @@ async def run(write):
                 print('  seed %-5d land %d  tiles %10d walls %10d trees %10d (%4d) chests %10d (%3d)  %d of %d chunks ready, %d ms'
                       % (seed, land, r['tiles'], r['walls'], r['trees'], r['ntrees'], r['chests'], r['nchests'], r['ready'], r['chunks'], r['ms']))
         await b.close()
-    print('  RECIPES.length %d, fingerprint of 0-575 %d   (%.0f s)' % (rec['n'], rec['fp'], time.time() - t0))
+    print('  RECIPES.length %d, fingerprint of 0-581 %d   (%.0f s)' % (rec['n'], rec['fp'], time.time() - t0))
     for x in errs[:5]: print('  ', x[:300])
     if write:
-        out = {'made_from': 'c414048', 'span': SPAN, 'seeds': SEEDS, 'lands': LANDS, 'recipes': {'n': rec['n'], 'fp576': rec['fp']},
+        out = {'made_from': 'c414048', 'span': SPAN, 'seeds': SEEDS, 'lands': LANDS, 'recipes': {'n': rec['n'], 'fp582': rec['fp']},
                'worlds': {k: {q: v[q] for q in KEYS + ('ntrees',)} for k, v in got.items()}}
         with open(GOLD, 'w') as fh: json.dump(out, fh, indent=1, sort_keys=True)
         print('  wrote', GOLD); ok = not errs and all(v['ready'] == v['chunks'] for v in got.values())
@@ -83,10 +83,10 @@ async def run(write):
         if diff: bad.append(k)
     ready = all(v['ready'] == v['chunks'] for v in got.values())
     if not ready: print('  FAIL not every chunk in the span was made ready')
-    rk = rec['n'] >= gold['recipes']['n'] and rec['fp'] == gold['recipes']['fp576']
-    print(('  ok   ' if rk else '  FAIL ') + 'RECIPES 0-575 keep their out (fingerprint %d, was %d; %d recipes, at least %d)' % (rec['fp'], gold['recipes']['fp576'], rec['n'], gold['recipes']['n']))
+    rk = rec['n'] >= gold['recipes']['n'] and rec['fp'] == gold['recipes']['fp582']
+    print(('  ok   ' if rk else '  FAIL ') + 'RECIPES 0-581 keep their out (fingerprint %d, was %d; %d recipes, at least %d)' % (rec['fp'], gold['recipes']['fp582'], rec['n'], gold['recipes']['n']))
     rv = rec['v3'] == V3_TAIL
-    print(('  ok   ' if rv else '  FAIL ') + 'RECIPES 576-579 are %s' % ', '.join(rec['v3']))
+    print(('  ok   ' if rv else '  FAIL ') + 'RECIPES 582-585 are %s' % ', '.join(rec['v3']))
     ok = not bad and ready and rk and rv and not errs
     print('ALL PASS' if ok else 'FAILED: %d' % (len(bad) + (not ready) + (not rk) + (not rv) + len(errs)))
     return ok

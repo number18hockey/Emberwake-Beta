@@ -1,5 +1,5 @@
 // ============================================================
-//  THE WAYS IN (v3, the other worlds): the words, keys and leads that find them, recipes 578-579.
+//  THE WAYS IN (v3, the other worlds): the words, keys and leads that find them, recipes 584-585.
 //  waysInItems() runs once, right after loreItems() (buildItems, 1-items.js). Every line a player reads is a hint that
 //  could mean more than one thing: a few words, never a recipe or a direction.
 // ============================================================

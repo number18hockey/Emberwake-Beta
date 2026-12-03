@@ -1,5 +1,5 @@
 // ---------------- Emberwake Social ----------------
-const SOCIAL = { token: '', user: null, state: null, open: false, chatUser: '', lastMessage: 0, busy: false, polling: false };
+const SOCIAL = { token: '', user: null, state: null, open: false, chatUser: '', lastMessage: 0, busy: false, polling: false, messageLoad: null, messageSending: false, pendingMessage: null };
 
 function socialBuildPanel() {
   if (document.getElementById('socialOverlay')) return;
@@ -164,7 +164,7 @@ async function socialAuthenticate(create) {
 async function socialLogout() {
   try { await socialApi('logout', {}); }
   catch (e) { socialNote(e.message, true); return; }
-  SOCIAL.token = ''; SOCIAL.user = null; SOCIAL.state = null; SOCIAL.chatUser = ''; SOCIAL.lastMessage = 0;
+  SOCIAL.token = ''; SOCIAL.user = null; SOCIAL.state = null; SOCIAL.chatUser = ''; SOCIAL.lastMessage = 0; SOCIAL.pendingMessage = null;
   socialSetSignedIn();
   document.getElementById('socialFriends').replaceChildren();
   document.getElementById('socialRequests').replaceChildren();
@@ -272,21 +272,47 @@ async function socialLoadMessages(reset) {
   if (!SOCIAL.chatUser) return;
   if (reset) SOCIAL.lastMessage = 0;
   const username = SOCIAL.chatUser;
-  try {
-    const query = new URLSearchParams({ with: username, after: String(SOCIAL.lastMessage) });
-    const result = await socialApi('messages?' + query, undefined, 'GET');
+  if (SOCIAL.messageLoad) {
+    const active = SOCIAL.messageLoad;
+    await active.promise;
     if (SOCIAL.chatUser !== username) return;
-    socialAddMessages(result.messages);
-  } catch (e) { socialNote(e.message, true); }
+    if (active.username === username) return;
+    return socialLoadMessages(false);
+  }
+  const load = (async () => {
+    try {
+      const query = new URLSearchParams({ with: username, after: String(SOCIAL.lastMessage) });
+      const result = await socialApi('messages?' + query, undefined, 'GET');
+      if (SOCIAL.chatUser !== username) return;
+      socialAddMessages(result.messages);
+    } catch (e) { socialNote(e.message, true); }
+  })();
+  SOCIAL.messageLoad = { username, promise: load };
+  try { await load; }
+  finally { if (SOCIAL.messageLoad?.promise === load) SOCIAL.messageLoad = null; }
+}
+
+function socialMessageKey() {
+  if (window.crypto?.randomUUID) return crypto.randomUUID().replace(/-/g, '');
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
 }
 
 async function socialSendMessage() {
   const field = document.getElementById('socialMessageText'), text = field.value.trim();
-  if (!SOCIAL.chatUser || !text) return;
+  if (!SOCIAL.chatUser || !text || SOCIAL.messageSending) return;
+  const to = SOCIAL.chatUser;
+  if (!SOCIAL.pendingMessage || SOCIAL.pendingMessage.to !== to || SOCIAL.pendingMessage.text !== text) {
+    SOCIAL.pendingMessage = { to, text, clientKey: socialMessageKey() };
+  }
+  const pending = SOCIAL.pendingMessage;
+  SOCIAL.messageSending = true;
   try {
-    await socialApi('messages', { to: SOCIAL.chatUser, text });
-    field.value = ''; await socialLoadMessages(false);
+    await socialApi('messages', { to, text, clientKey: pending.clientKey });
+    if (SOCIAL.pendingMessage === pending) SOCIAL.pendingMessage = null;
+    if (field.value.trim() === text && SOCIAL.chatUser === to) field.value = '';
+    await socialLoadMessages(false);
   } catch (e) { socialNote(e.message, true); }
+  finally { SOCIAL.messageSending = false; }
 }
 
 async function socialSendCoins() {

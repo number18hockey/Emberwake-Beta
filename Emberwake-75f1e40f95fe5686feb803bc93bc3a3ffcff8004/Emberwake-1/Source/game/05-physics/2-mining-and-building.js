@@ -324,6 +324,7 @@ function tryPlace(it, tx, ty) {
   if (!forge && countItem(it.id) < cost) { if (G.time - (G.hintT || -999) > 200) { G.hintT = G.time; say(`It takes ${cost} ${it.name.toLowerCase()} to fill a tile.`); } return false; }
   if (!inW(tx, ty)) return false;
   const i = ty * WW + tx;
+  if (WORLD.arena && FFA.active && FFA.mode === 'random' && (FFA.resetting || tx < 5 || tx >= WW - 5 || ty < 8 || ty >= WH - 5 || ARENA_SPAWNS.some(([sx, sy]) => hypot(tx - sx, ty - sy) < 4) || !FFA.builds.has(i) && FFA.builds.size >= FFA_BUILD_LIMIT)) return false;
   if (it.type === 'wall') {
     if (walls[i] || solidAt(tx, ty) && !TP[tiles[i]].ghost) return false;
     const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => solidAt(tx + dx, ty + dy) || walls[(ty + dy) * WW + tx + dx]);
@@ -418,6 +419,14 @@ function tickHunger() {
 const hasUtil = id => (WORLD.mode === 1 && ['lantern', 'compass', 'fieldmap', 'magnet', 'toolbelt'].includes(id)) || countItem(id) > 0;
 function useUtil(it, tx, ty, near) {
   const p = G.p, liq = inW(tx, ty) ? TP[tiles[ty * WW + tx]].liquid || 0 : 0;
+  if (it.u === 'gravity_singularity') {
+    const x = mouse.wx, y = mouse.wy, reach = 5 * T;
+    const arena = FFA.active && FFA.mode === 'singularity';
+    if (hypot(x - (p.x + p.w / 2), y - (p.y + p.h / 2)) > reach + 1e-6 ||
+        !placeGravitySingularity(x, y, arena ? (NET.me || 'local') : p, !arena)) { say('Choose an open position within five blocks.'); return; }
+    if (!arena) removeItem(it.id, 1);
+    return;
+  }
   if (it.u === 'pack') { wearPack(it.id); return; }
   if (it.u === 'jug') { if (near && liq === 1) { removeItem('jug', 1); const l = addItem('jug_w', 1); if (l) spawnDrop('jug_w', 1, p.x + 3, p.y); sfx('pickup', 0); splash(tx, ty); } else say('Click water to fill the jug.'); return; }
   if (it.u === 'bucket') { if (near && liq && (liq === 1 || it.id === 'bucket2')) { setTile(tx, ty, AIR); swapHeld(it.id, liq === 1 ? 'bucket_w' : 'bucket_c'); splash(tx, ty); } else say(it.id === 'bucket' ? 'Click water to scoop it.' : 'Click water or cinder to scoop it.'); return; }

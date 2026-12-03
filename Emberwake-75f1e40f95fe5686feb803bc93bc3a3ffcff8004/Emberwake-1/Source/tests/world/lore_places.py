@@ -4,7 +4,7 @@
 #   3. streaming +-3500 on seeds 4242 and 777: no page errors, the right kinds in each band, every lamp and place in the span
 #      built, and chunk finish within +15% of the same seed's land 6
 #   4. a relit lamp and an opened seal survive a save and reload; a lit lamp makes the 12 columns round it safe
-#   5. RECIPES 0-575 keep their out, and the two appended recipes are the torch and the Arc Compass
+#   5. RECIPES 0-581 keep their out, and the two appended recipes are the torch and the Arc Compass
 #   6. neither relic is in brPool() (checked once the weapons part has defined them)
 #   7. a lit lamp keeps creatures off: spawnTick0 makes nothing within 12 columns of one (a cold lamp does not, until a torch
 #      relights it), and an Ashstalker by a lit lamp flees
@@ -311,16 +311,16 @@ async def main():
         ctx, pg, errs = await page(b)
         rec = await pg.evaluate(OLH.RECIPES)
         gold = json.load(open(OLH.GOLD))['recipes']
-        check(rec['fp'] == gold['fp576'] and rec['n'] >= 578, 'RECIPES 0-575 keep their out (%d recipes)' % rec['n'])
-        F = await pg.evaluate("""(() => { const at = out => RECIPES.findIndex((r, i) => i >= 576 && r.out === out), t = at('torch'), c = at('arc_compass');
+        check(rec['fp'] == gold['fp582'] and rec['n'] >= 584, 'RECIPES 0-581 keep their out (%d recipes)' % rec['n'])
+        F = await pg.evaluate("""(() => { const at = out => RECIPES.findIndex((r, i) => i >= 582 && r.out === out), t = at('torch'), c = at('arc_compass');
           return { t, c, tn: t >= 0 && JSON.stringify(RECIPES[t].need), cn: c >= 0 && JSON.stringify(RECIPES[c].need), ts: t >= 0 && RECIPES[t].st, cs: c >= 0 && RECIPES[c].st,
             items: ['cradle_ash', 'ring_rivet', 'warden_seal', 'arc_compass', 'unmade_key', 'cold_coal'].filter(id => !IT[id]),
             loot: ['cradle_old', 'flue', 'arc', 'barrow', 'barrowlord', 'barrowlord2', 'coldforge', 'forgevault', 'forgevault2', 'pit'].filter(k => !LOOT_T[k]),
             lootIds: Object.values(LOOT_T).flat().filter(e => e && !IT[e[0]]).map(e => e[0]).filter((v, i, a) => a.indexOf(v) === i),
             relics: ['warden_oath', 'first_hammer'].filter(id => IT[id]), inPool: (() => { try { return brPool().flat().filter(w => /warden_oath|first_hammer/.test(typeof w === 'string' ? w : w && w.id)); } catch (e) { return ['ERR ' + e]; } })() }; })()""")
         print('      ', json.dumps(F))
-        check(F['t'] == 576 and F['tn'] == '{"stick":2,"cradle_ash":1}' and F['ts'] == 'hand', 'recipe 576 is six torches from two sticks and a cradle ash, by hand')
-        check(F['c'] == 577 and F['cn'] == '{"ring_rivet":3,"sunstone":1,"compass":1}' and F['cs'] == 'jewel', 'recipe 577 is the Arc Compass')
+        check(F['t'] == 582 and F['tn'] == '{"stick":2,"cradle_ash":1}' and F['ts'] == 'hand', 'recipe 582 is six torches from two sticks and a cradle ash, by hand')
+        check(F['c'] == 583 and F['cn'] == '{"ring_rivet":3,"sunstone":1,"compass":1}' and F['cs'] == 'jewel', 'recipe 583 is the Arc Compass')
         check(not F['items'] and not F['loot'], 'the six finds and ten loot tables exist')
         if F['relics']: check(not F['inPool'], 'neither relic is in brPool()')
         else: print('  --   the relics (warden_oath, first_hammer) are the weapons part\'s; not on this branch, brPool check waits for the merge')

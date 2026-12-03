@@ -74,6 +74,7 @@ const liqAt = (px, py) => { const x = floor(px / T), y = floor(py / T); return i
 function setTile(x, y, id) {
   if (!inW(x, y)) return; const i = y * WW + x, old = tiles[i]; if (old === id) return;
   tiles[i] = id; if (MODS_ON) { MODS.set(i, id); netTile(i); } if (CHIP.size) CHIP.delete(i);
+  if (typeof FFA !== 'undefined' && FFA.active && FFA.mode === 'random' && typeof ffaTrackTile === 'function') ffaTrackTile(i, id);
   if (wildOn()) brTileChanged(i);
   if (TP[old].dyn) tileObjs.delete(i); if (TP[id].dyn) tileObjs.set(i, { x, y, id });
   for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = chunks.get(floor((y + dy) / CH) * 8192 + floor((x + dx) / CH)); if (c) c.dirty = true; }
@@ -517,16 +518,14 @@ function genArena(mode) {
   const fy = 60; SPAWN_X = 75; SHRINE_X = SHRINE2_X = GATE_X = -9999; BASE_Y = fy; DEEP_Y = 9999; DRIFT_Y = -99; VIL_Y = -999;
   for (let x = 0; x < WW; x++) {
     heights[x] = fy;
-    for (let y = fy; y < WH; y++) tiles[y * WW + x] = y >= WH - 3 ? (mode === 'knockback' ? AIR : BEDROCK) : y < fy + 2 ? BRICK : STONE;
-    for (let y = 8; y < fy; y++) { if (x < 3 || x >= WW - 3) tiles[y * WW + x] = BEDROCK; else if (x % 14 < 2 && y > fy - 26 || (y > fy - 28 && y <= fy - 26)) walls[y * WW + x] = W_RUIN; }
+    if (mode === 'singularity') tiles[fy * WW + x] = GRASS;
+    else for (let y = fy; y < WH; y++) tiles[y * WW + x] = y >= WH - 3 ? (mode === 'knockback' ? AIR : BEDROCK) : y < fy + 2 ? BRICK : STONE;
+    if (mode !== 'singularity') for (let y = 8; y < fy; y++) { if (x < 3 || x >= WW - 3) tiles[y * WW + x] = BEDROCK; else if (x % 14 < 2 && y > fy - 26 || (y > fy - 28 && y <= fy - 26)) walls[y * WW + x] = W_RUIN; }
   }
   const plat = (x0, x1, y) => { for (let x = x0; x <= x1; x++) tiles[y * WW + x] = PLATFORM; };
   const block = (x0, x1, y0, y1) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) tiles[y * WW + x] = BRICK; };
-  plat(16, 36, 53); plat(113, 133, 53); plat(48, 58, 55); plat(91, 101, 55); block(61, 88, 50, 51); plat(36, 52, 46); plat(97, 113, 46); plat(66, 83, 41); plat(20, 31, 39); plat(118, 129, 39);
-  if (mode === 'crystal') {
-    plat(48, 101, 55); block(69, 80, 51, 53);
-    for (const [x, y] of [[56, 54], [95, 54], [64, 50], [85, 50], [74, 40]]) setTile(x, y, CRYSTAL);
-  } else if (mode === 'mace') {
+  if (mode !== 'singularity') { plat(16, 36, 53); plat(113, 133, 53); plat(48, 58, 55); plat(91, 101, 55); block(61, 88, 50, 51); plat(36, 52, 46); plat(97, 113, 46); plat(66, 83, 41); plat(20, 31, 39); plat(118, 129, 39); }
+  if (mode === 'mace') {
     plat(42, 59, 49); plat(90, 107, 49); plat(65, 84, 36); block(70, 79, 45, 50);
   } else if (mode === 'spear') {
     for (let x = 61; x <= 88; x++) for (let y = 50; y <= 51; y++) tiles[y * WW + x] = AIR;
@@ -547,7 +546,7 @@ function genArena(mode) {
   } else if (mode === 'random') {
     plat(36, 54, 46); plat(95, 113, 46); block(72, 77, 47, 53);
   }
-  for (const [x, y] of [[14, 52], [42, 52], [70, 44], [79, 44], [107, 52], [135, 52], [28, 34], [121, 34], [56, 52], [93, 52]]) setTile(x, y, TORCH);
+  if (mode !== 'singularity') for (const [x, y] of [[14, 52], [42, 52], [70, 44], [79, 44], [107, 52], [135, 52], [28, 34], [121, 34], [56, 52], [93, 52]]) setTile(x, y, TORCH);
   MODS_ON = false;
 }
 function encodeMods() { const a = [...MODS].sort((p, q) => p[0] - q[0]); let prev = 0; return a.map(([i, t]) => { const s = (i - prev).toString(36) + '.' + t.toString(36); prev = i; return s; }).join(','); }

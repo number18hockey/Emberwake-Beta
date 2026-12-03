@@ -32,7 +32,7 @@ LADDER = {'copper': ['copper_shortsword', 'copper_spear', 'fangs'], 'bronze': ['
           'hour': ['hour_sword', 'hour_mace', 'hour_halberd'], 'storm': ['storm_trident', 'storm_nunchaku'], 'dawn': ['dawn_shortsword', 'dawn_daggers', 'dawn_warhammer']}
 UNIQ = {'starsplitter': 'prism', 'antlerbrand': 'rime', 'second_hand': 'hour', 'stormcaller': 'storm', 'dawnbreaker': 'dawn'}
 BOWS = {'ember_longbow': 'ember', 'gloom_longbow': 'gloom', 'rime_longbow': 'rime', 'storm_longbow': 'storm'}
-FP576 = 508563302   # tests/world/land_hashes.json: the out of RECIPES 0-575 at c414048
+FP582 = 4053899800   # tests/world/land_hashes.json: the out of RECIPES 0-581 as main has them (da85777)
 TICKS, RUNS = 1200, 9   # balance.py's bench (twenty seconds), nine times over: one run leaves a weapon +-8% to chance, nine about 3%
 FFA_C414048 = {'bronze_battleaxe': [16, 1.1], 'wood_club': [7, 1], 'steel_sword': [16, 1], 'iron_sword': [13, 1], 'copper_mace': [12, 1.05], 'deep_warhammer': [27, 1.15], 'steel_greataxe': [26, 1.25], 'steel_halberd': [20, 1.25]}
 
@@ -59,17 +59,17 @@ async def run():
     # 1. a story world: the roster, the costs, no legendary at an anvil, every hidden weapon still an item, recipe numbers kept
     r1 = await h.ev("""(() => { const vis = {}; for (const r of RECIPES) if (r.out && IT[r.out] && IT[r.out].type === 'weapon' && recipeHere(r)) vis[r.out] = [r.st, r.lvl || 0];
       const hidden = RECIPES.filter(r => r.hide && !(IT[r.out] && IT[r.out].type !== 'weapon')).map(r => r.out),   /* (the hidden weapon recipes: part D also hides the two old key recipes) */ anv = stnList('anvil', ANVIL2).map(e => e.r);
-      let h = 2166136261 >>> 0; const s = JSON.stringify(RECIPES.slice(0, 576).map(r => r.out)); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+      let h = 2166136261 >>> 0; const s = JSON.stringify(RECIPES.slice(0, 582).map(r => r.out)); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
       const need = id => JSON.stringify(RECIPES.find(r => r.out === id && recipeHere(r)).need);
       return { vis, hidden: hidden.length, hiddenOk: hidden.every(id => IT[id] && IT[id].found), legend: anv.filter(r => r.wild).length + RECIPES.filter(r => r.wild && recipeHere(r)).length, n: RECIPES.length, fp: h,
         iron: need('iron_sword'), deep: need('deep_warhammer'), kb: need('kblade'), bars: [RECIPES[109].n, RECIPES[110].n, JSON.stringify(RECIPES[114].need)], gloom: IT.gloom_sword.dmg, relicsWild: ARM_RELICS.filter(id => brPool().some(p => p.includes(id))).length }; })()""")
     vis = r1['vis']; wrong = [k for k in set(vis) | set(ROSTER) if vis.get(k) != ROSTER.get(k)]
-    print('  %d weapons made in a story world (%s), %d recipes hidden; RECIPES %d, fingerprint of 0-575 %d' % (len(vis), 'as section 3' if not wrong else 'WRONG: ' + ', '.join(wrong[:8]), r1['hidden'], r1['n'], r1['fp']))
+    print('  %d weapons made in a story world (%s), %d recipes hidden; RECIPES %d, fingerprint of 0-581 %d' % (len(vis), 'as section 3' if not wrong else 'WRONG: ' + ', '.join(wrong[:8]), r1['hidden'], r1['n'], r1['fp']))
     print('  iron sword %s, Hollowdeep warhammer %s, Kindled Blade %s; bars 109 x%d, 110 x%d, 114 %s' % (r1['iron'], r1['deep'], r1['kb'], *r1['bars']))
     ok.append(('a story world makes the 53 weapons of section 3, at their stations and ranks', not wrong and len(vis) == 53))
     ok.append(('no legendary is listed at a story anvil', r1['legend'] == 0))
     ok.append(('every hidden weapon is still an item, marked found', r1['hiddenOk']))
-    ok.append(('RECIPES 0-575 keep their out (no recipe added or removed)', r1['fp'] == FP576 and r1['n'] >= 576))
+    ok.append(('RECIPES 0-581 keep their out (no recipe added or removed)', r1['fp'] == FP582 and r1['n'] >= 582))
     ok.append(('costs as section 3 (iron sword 5 bars, the deep at the anvil, the Kindled Blade an ember bar; bars 109, 110, 114)',
                r1['iron'] == '{"iron_bar":5,"leather":1}' and r1['deep'] == '{"deepstone":8,"hollow_ash":3,"steel_bar":2,"leather":1}' and r1['kb'] == '{"sword":1,"shard":3,"ember_bar":1}'
                and r1['bars'] == [1, 3, '{"iron_ore":8,"coal":3}']))

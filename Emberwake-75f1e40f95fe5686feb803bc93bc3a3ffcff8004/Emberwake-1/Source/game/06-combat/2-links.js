@@ -116,18 +116,36 @@ function tickStatus(e) {
 
 // ---------------- sidearms ----------------
 const ARMS = ['shuriken', 'hook', 'flask', 'smoke'];
-function armsOwned(f) { if (!f.isPlayer) return f.arms || []; if (FFA.active && WORLD.arena && !WORLD.royale) return ffaArms(); if ((WORLD.arena && !WORLD.royale) || WORLD.mode === 1) return ARMS; return ARMS.filter(id => countItem(id) > 0); }
+function armsOwned(f) {
+  if (!f.isPlayer) return f.arms || [];
+  if (FFA.active && WORLD.arena && !WORLD.royale) return ffaArms();
+  if ((WORLD.arena && !WORLD.royale) || WORLD.mode === 1) return [...ARMS, 'charged_dash'];
+  const items = ['charged_dash'].filter(id => (G.gear.off && G.gear.off.id === id) || countItem(id) > 0);
+  if (G.gear.off && G.gear.off.id === 'charged_orb') items.unshift('charged_orb');
+  return [...ARMS.filter(id => countItem(id) > 0), ...items];
+}
 function curArm(f) { const own = armsOwned(f); if (!own.length) return null; if (!own.includes(f.arm)) f.arm = own[0]; return f.arm; }
 function cycleArm(f) { const own = armsOwned(f); if (!own.length) { sfx('deny'); return; } f.arm = own[(own.indexOf(f.arm) + 1) % own.length]; G.armT = 100; sfx('ui'); }
 function throwArm(f, wx, wy) {
   const id = curArm(f); if (!id) { if (f === G.p) { sfx('deny'); G.armT = 100; } return false; }
   if (f.armCd > 0 || f.state === 'dodge' || f.state === 'link' || f.hurtT > 0 || (f.state === 'attack' && f.atk && f.atk.phase < 2) || (f.st && (f.st.pin || f.st.held || f.st.reel || f.st.hook))) return false;
+  if (id === 'charged_dash') {
+    const dir = f.face || 1, speed = 5.2;
+    f.vx = dir * max(abs(f.vx), speed); f.vy = clamp(f.vy, -2.4, 2.4); f.onGround = false; f.armCd = 70; f.dashBurst = 14;
+    for (let i = 0; i < 16; i++) P(f.x + 3 - dir * frand(0, 7), f.y + 10 + frand(-6, 6), -dir * frand(.4, 2), frand(-.6, .6), 18, fpick(['#8ff5e6', '#c9fff6', '#ffd35a']), { glow: 1, g: 0 });
+    fsx(f, 'dodge', 0); if (f === G.p) { G.flags.used_charged_dash = true; numPop(f.x + 3, f.y - 6, 'DASH', '#8ff5e6'); } return true;
+  }
   if (f.state === 'attack') endAttack(f);
-  const cx = f.x + 3, cy = f.y + 7, dx = wx - cx, dy = wy - cy, d = hypot(dx, dy) || 1, ang = atan2(dy, dx);
-  f.face = sign(dx) || f.face; f.throwT = 12; f.throwA = atan2(dy, abs(dx));
-  if (f.isPlayer && !(WORLD.arena && !WORLD.royale) && WORLD.mode !== 1 && id !== 'hook') removeItem(id, 1);
+  const cx = f.x + 3, cy = f.y + 7, dx = wx - cx, dy = wy - cy, d = hypot(dx, dy) || 1;
+  const ang = id === 'charged_orb' && f === G.p ? (f.face < 0 ? PI : 0) : atan2(dy, dx);
+  if (id !== 'charged_orb' || f !== G.p) f.face = sign(dx) || f.face;
+  f.throwT = 12; f.throwA = atan2(sin(ang), abs(cos(ang)));
+  const chargedOrbOffhand = id === 'charged_orb' && f === G.p && G.gear.off && G.gear.off.id === id;
+  if (f.isPlayer && !(WORLD.arena && !WORLD.royale) && WORLD.mode !== 1 && id !== 'hook' && !(G.gear.off && G.gear.off.id === id)) removeItem(id, 1);
+  if (chargedOrbOffhand && !(WORLD.arena && !WORLD.royale) && WORLD.mode !== 1) { G.gear.off = null; GEAR_C = null; G.dirty = true; }
   const base = { arm: 1, owner: f, x: cx + cos(ang) * 5, y: cy + sin(ang) * 5, kb: [.6, -.4], hits: new Set() };
-  if (id === 'shuriken') { spawnProj(Object.assign(base, { type: 'star', vx: cos(ang) * 7.6, vy: sin(ang) * 7.6, g: .015, r: 3, dmg: 4, life: 60 })); f.armCd = 16; fsx(f, 'swing2', 0); }
+  if (id === 'charged_orb') { spawnProj(Object.assign(base, { type: 'charged_orb', vx: cos(ang) * 5.8, vy: sin(ang) * 5.8, g: .035, r: 4, dmg: 12, life: 130 })); f.armCd = 65; fsx(f, 'bolt', 0); }
+  else if (id === 'shuriken') { spawnProj(Object.assign(base, { type: 'star', vx: cos(ang) * 7.6, vy: sin(ang) * 7.6, g: .015, r: 3, dmg: 4, life: 60 })); f.armCd = 16; fsx(f, 'swing2', 0); }
   else if (id === 'hook') { spawnProj(Object.assign(base, { type: 'hook', vx: cos(ang) * 8.6, vy: sin(ang) * 8.6, g: 0, r: 3, dmg: 3, life: 21 })); f.armCd = 32; fsx(f, 'thrust', 0); }
   else { const v = min(6.4, 2.6 + d * .028); spawnProj(Object.assign(base, { type: id === 'flask' ? 'flask' : 'pellet', vx: cos(ang) * v, vy: sin(ang) * v - 1.7, g: .17, r: 3, dmg: id === 'flask' ? 6 : 0, life: 140 })); f.armCd = 26; fsx(f, 'swing', 0); }
   if (f === G.p) { G.flags['threw_' + id] = true; G.armT = 100; } return true;
@@ -136,10 +154,24 @@ function armFoeAt(pr) { const ow = pr.owner; for (const e of foesOf(ow)) { if (e
 function tickArm(pr) {
   pr.px = pr.x; pr.py = pr.y; pr.t++; pr.vy += pr.g; pr.spin = (pr.spin || 0) + .55;
   for (let s = 0; s < 2; s++) {
+    if (pr.type === 'charged_orb' && SINGULARITIES.length) {
+      let target = null, td = 120;
+      for (const singularity of SINGULARITIES) {
+        if (!singularity.active) continue;
+        const d = hypot(singularity.x - pr.x, singularity.y - pr.y);
+        if (d < td) { target = singularity; td = d; }
+      }
+      if (target) {
+        const d = max(1, td), pull = clamp((120 - d) / 120 * .32, .04, .32);
+        pr.vx += (target.x - pr.x) / d * pull; pr.vy += (target.y - pr.y) / d * pull;
+        const sp = hypot(pr.vx, pr.vy); if (sp > 6.8) { pr.vx *= 6.8 / sp; pr.vy *= 6.8 / sp; }
+        if (d <= T) { detonateSingularity(target, pr.owner, !!pr.ghost); return true; }
+      }
+    }
     pr.x += pr.vx / 2; pr.y += pr.vy / 2; const tx = floor(pr.x / T), ty = floor(pr.y / T);
     if (liqAt(pr.x, pr.y) && pr.type !== 'star' && pr.type !== 'hook') { if (pr.type === 'flask' && liqAt(pr.x, pr.y) === 1) { for (let i = 0; i < 8; i++) P(pr.x, pr.y, frand(-.8, .8), frand(-1.5, -.5), 30, '#d8d4e6', { g: -.01 }); return true; } return armBurst(pr); }
     if (solidAt(tx, ty) && !platAt(tx, ty)) return armWall(pr);
-    if (pr.ghost) { for (const f of G.fighters) if (f !== pr.owner && !f.dead && circBox(pr.x, pr.y, pr.r, f)) return pr.type === 'flask' || pr.type === 'pellet' ? armBurst(pr) : true; }
+    if (pr.ghost) { for (const f of G.fighters) if (f !== pr.owner && !f.dead && circBox(pr.x, pr.y, pr.r, f)) return pr.type === 'flask' || pr.type === 'pellet' || pr.type === 'charged_orb' ? armBurst(pr) : true; }
     else { const e = armFoeAt(pr); if (e) return armHit(pr, e); }
   }
   if (pr.type === 'flask' && pr.t % 2 === 0) P(pr.x, pr.y, frand(-.2, .2), -.2, 10, fpick(SPARK), { glow: 1, g: 0 });
@@ -148,6 +180,10 @@ function tickArm(pr) {
 }
 function armHit(pr, e) {
   const ow = pr.owner, d = sign(pr.vx) || ow.face; pr.hits.add(e.root || e);
+  if (pr.type === 'charged_orb') {
+    if (!pr.ghost) strike(ow, e, pr.dmg, d * 2.2, -1.6, { stop: 3, shake: 2, hx: pr.x, hy: pr.y });
+    return true;
+  }
   if (pr.type === 'star') {
     if (pr.ghost) return true;
     strike(ow, e, pr.dmg, d * .4, -.2, { stop: 3, shake: 1, hx: pr.x, hy: pr.y });
@@ -170,7 +206,9 @@ function armWall(pr) {
 }
 function armBurst(pr) {
   const ow = pr.owner, x = pr.x, y = pr.y;
-  if (pr.type === 'flask') {
+  if (pr.type === 'charged_orb') {
+    burst(x, y, 18, ['#c9fff6', '#b49cff', '#ffffff'], 2.2, 24, { glow: 1, g: 0 }); sparks(x, y, 8, 0, 1.8, ['#c9fff6', '#b49cff', '#ffffff']);
+  } else if (pr.type === 'flask') {
     burst(x, y, 24, ['#ff7a2a', '#ffd35a', '#e2542b', '#fff1a8'], 2.6, 30, { glow: 1, g: .04 }); sfx('boom', 40); if (near(ow)) addShake(2.5);
     G.trails.push({ kind: 'ring', x, y: y + 2, r: 22, life: 10, max: 10 });
     if (!pr.ghost) for (const e of foesOf(ow)) if (!e.dead && !e.noHit && circBox(x, y, 22, e)) { strike(ow, e, pr.dmg, (sign(e.x + e.w / 2 - x) || 1) * 1.4, -1.6, { stop: 3, shake: 1, hx: e.x + e.w / 2, hy: e.y + e.h / 2 }); applyStatus(e, 'burn', ow); }

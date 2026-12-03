@@ -14,8 +14,8 @@
 //    loot keys    weapons: arms_mid, arms_far, skyarms7, relic_bellows_hook, relic_lensfang, relic_ringbreaker
 //                 structures: cradle_old, flue, arc, barrow, barrowlord, barrowlord2, coldforge, forgevault, pit
 //                 the other worlds: the seven *_far tables
-//    recipes      RECIPES.length is 576 before the update and 580 after; 0-575 keep their 'out' for ever (saves point at
-//                 them by number); appended: 576-577 structures (torch, arc_compass), 578-579 the other worlds (rootkey,
+//    recipes      RECIPES.length is 582 before the update and 586 after; 0-581 keep their 'out' for ever (saves point at
+//                 them by number); appended: 582-583 structures (torch, arc_compass), 584-585 the other worlds (rootkey,
 //                 prismkey). A recipe to retire gets hide: true where it stands
 //    the land     a world made today is land 7 (LAND7(), 3-endless.js); lands 1-6 stay tile for tile and chest for chest
 //                 (tests/world/old_lands_hold.py). New generation only in land 7, or in the other worlds behind DV1()

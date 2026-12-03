@@ -72,11 +72,31 @@ class SocialApiTests(unittest.TestCase):
     def test_friend_requests_gate_private_messages(self):
         self.call("POST", "/api/messages", {"to": "Bob", "text": "hello"}, self.alice["token"], expected=400)
         self.add_friends()
-        sent = self.call("POST", "/api/messages", {"to": "Bob", "text": "hello"}, self.alice["token"])
+        sent = self.call("POST", "/api/messages", {"to": "Bob", "text": "hello", "clientKey": "message-key-01"}, self.alice["token"])
         self.assertGreater(sent["id"], 0)
         messages = self.call("GET", "/api/messages?with=alice&after=0", token=self.bob["token"])
         self.assertEqual(messages["messages"][0]["text"], "hello")
         self.call("GET", "/api/messages?with=alice&after=0", token=self.eve["token"], expected=400)
+
+    def test_message_retries_are_idempotent(self):
+        self.add_friends()
+        body = {"to": "Bob", "text": "kept after reconnect", "clientKey": "retry-key-0001"}
+        first = self.call("POST", "/api/messages", body, self.alice["token"])
+        retry = self.call("POST", "/api/messages", body, self.alice["token"])
+        self.assertEqual(first["id"], retry["id"])
+        rows = self.call("GET", "/api/messages?with=alice&after=0", token=self.bob["token"])["messages"]
+        self.assertEqual([row["text"] for row in rows], ["kept after reconnect"])
+        self.call("POST", "/api/messages", dict(body, text="different text"), self.alice["token"], expected=409)
+
+    def test_duplicate_and_mutual_friend_requests_are_consistent(self):
+        first = self.call("POST", "/api/friends/request", {"username": "Bob"}, self.alice["token"])
+        again = self.call("POST", "/api/friends/request", {"username": "Bob"}, self.alice["token"])
+        self.assertTrue(first["pending"])
+        self.assertTrue(again["pending"])
+        accepted = self.call("POST", "/api/friends/request", {"username": "Alice"}, self.bob["token"])
+        self.assertTrue(accepted["accepted"])
+        self.assertEqual(self.call("GET", "/api/social", token=self.alice["token"])["friends"][0]["username"], "Bob")
+        self.assertEqual(self.call("GET", "/api/social", token=self.bob["token"])["friends"][0]["username"], "Alice")
 
     def test_activity_is_only_returned_to_accepted_friends(self):
         self.call("POST", "/api/presence", {"activity": "Exploring <the woods>"}, self.alice["token"])
@@ -107,7 +127,7 @@ class SocialApiTests(unittest.TestCase):
     def test_authentication_required_and_message_size_bounded(self):
         self.call("GET", "/api/social", expected=401)
         self.add_friends()
-        self.call("POST", "/api/messages", {"to": "Bob", "text": "x" * 501}, self.alice["token"], expected=400)
+        self.call("POST", "/api/messages", {"to": "Bob", "text": "x" * 501, "clientKey": "message-key-02"}, self.alice["token"], expected=400)
 
 
 if __name__ == "__main__":
