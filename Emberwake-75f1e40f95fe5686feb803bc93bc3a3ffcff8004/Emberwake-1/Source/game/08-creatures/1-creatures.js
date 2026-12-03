@@ -146,9 +146,9 @@ function hollowDrops(f) { const x = f.x + 3, y = f.y + 8, r = Math.random(); if 
 function coopTarget(e) { let best = G.p, bd = 1e9; const ex = e.x + e.w / 2, ey = e.y + e.h / 2; for (const f of netPlayers()) { if (f.dead || f.noHit) continue; const d = abs(f.x + 3 - ex) + abs(f.y + 10 - ey) * 1.4 - (f === e.tgtF ? 40 : 0); if (d < bd) { bd = d; best = f; } } e.tgtF = best; return best; }
 function tickEnemies() {
   if (wildOn()) { brTickMobs(); return; }
-  if (netGuest()) return; const arr = G.enemies, keep = G.p, co = netHost() && COOP.peers.size > 0, dz0 = G.dz, fk0 = G.fk, fv0 = G.fv;
+  if (netGuest()) return; const arr = G.enemies, keep = G.p, co = netHost() && COOP.peers.size > 0, dz0 = G.dz, fk0 = G.fk, fv0 = G.fv, hs = WORLD.hearth && !co ? hearthPrey() : null;   // (the Hearth: creatures go for your soldiers as well as for you)
   // (with friends here, a creature after one of them reads that friend's own place in the dark, not the host's: peerDark)
-  for (let i = arr.length - 1; i >= 0; i--) { const e = arr[i]; if (co && !e.dead) { G.p = coopTarget(e); if (G.p !== keep) peerDark(G.p); } HURT_K = e.dmgK || 1; HURT_E = e; try { tickEnemy(e, i, arr, G.p); } finally { if (G.p !== keep) { G.p = keep; G.dz = dz0; G.fk = fk0; G.fv = fv0; } HURT_K = 1; HURT_E = null; } }
+  for (let i = arr.length - 1; i >= 0; i--) { const e = arr[i]; if (co && !e.dead) { G.p = coopTarget(e); if (G.p !== keep) peerDark(G.p); } else if (hs && !e.dead) { G.p = hearthMobTarget(e, hs, keep); HMOB.me = G.p !== keep ? keep : null; } HURT_K = e.dmgK || 1; HURT_E = e; try { tickEnemy(e, i, arr, G.p); } finally { if (G.p !== keep) { G.p = keep; G.dz = dz0; G.fk = fk0; G.fv = fv0; } HMOB.me = null; HURT_K = 1; HURT_E = null; } }
 }
 function tickEnemy(e, i, arr, p) {
   {

@@ -51,6 +51,7 @@ function perfectDodge(f) {
 }
 // (in the Wilds a beast is sometimes run against someone other than you: what it does to them is kept, and applied once you are yourself again)
 function hurtFighter(f, dmg, fromX, o = {}) {
+  if (HMOB.me && f === G.p) return hearthHurtAs(f, dmg, fromX, o);   // (the Hearth: a creature has gone for one of your soldiers, not for you: 16-hearth/6-army.js)
   if (HURT_K !== 1 && !o.env && (f === G.p || f.coop)) dmg *= HURT_K;   // (the dark: how hard the creature whose turn it is hits)
   if (G.proxy && f === G.p) { G.proxyHits.push([f, dmg, fromX, o]); return !(f.dead || f.iDodge > 0 || f.inv > 0); }
   if (f.remote && f.coop) return netHurtPeer(f, dmg, fromX, o || {}); if (f.ghostH) return netHitHollow(f, dmg, fromX, o || {});
@@ -223,7 +224,7 @@ function tickScarf(f) {
 
 // ---------------- the local player ----------------
 function playerInput() {
-  const talk = !!G.dialog || !!G.cine, menu = UI.open === 'pause' || UI.open === 'score' || (UI.open === 'stn' && !!UI.job) || UI.open === 'knap', blockA = talk || !!UI.open, blockM = talk || menu;
+  const talk = !!G.dialog || !!G.cine || hearthOver(), menu = UI.open === 'pause' || UI.open === 'score' || (UI.open === 'stn' && !!UI.job) || UI.open === 'knap', blockA = talk || !!UI.open || hWheelOn(), blockM = talk || menu;
   const shieldEquipped = G.gear.off && G.gear.off.id === 'shield', armP = !blockA && !shieldEquipped && !!pressed.KeyR;
   if (armP && G.gear.off && G.gear.off.id === 'charged_orb') G.p.arm = 'charged_orb';
   return {

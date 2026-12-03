@@ -409,6 +409,7 @@ function genWorldLegacy() {
 }
 // ---------------- Hearthhold: houses, a dojo, a smithy, a watchtower, a well ----------------
 function buildVillage() {
+  if (WORLD.hearth) { buildHearthground(); return; }   // (the Hearth: bare ground and a cold ring of stones: 16-hearth)
   const c = SPAWN_X, wide = VIL_W >= 46; let gy = heights[c]; { let s = 0; for (let x = c - VIL_W; x <= c + VIL_W; x++) s += heights[x]; gy = round(s / (2 * VIL_W + 1)); }
   VIL_Y = gy;
   for (let x = c - VIL_W - 3; x <= c + VIL_W + 3; x++) { for (let y = gy - 40; y < gy; y++) { tiles[y * WW + x] = AIR; walls[y * WW + x] = 0; } for (let y = gy; y < gy + 12; y++) if (!TP[tiles[y * WW + x]].solid || TP[tiles[y * WW + x]].liquid) tiles[y * WW + x] = y < gy + 5 ? DIRT : STONE; heights[x] = gy; }

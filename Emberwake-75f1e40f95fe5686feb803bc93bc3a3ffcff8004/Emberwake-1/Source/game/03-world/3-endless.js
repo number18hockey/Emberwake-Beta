@@ -152,7 +152,7 @@ const reservedAt = x => { if (inWindow(x, 6)) return true; const k = floor(x / 1
 function initEndless() {
   DIM = 0; GISLE.clear(); rng = mulberry32(SEED); WORLD.arena = false; WORLD.endless = 1; resetWorld(EW, EH); traitsInit();
   CST = new Uint8Array(NCH); CPROG = new Uint8Array(NCH); SURF = new Int16Array(EW).fill(-32768); BIO = new Uint8Array(EW); LAKES.clear(); PEND.mods.clear(); PEND.walls.clear(); PEND.stn.clear();
-  BASE_Y = 132; DEEP_Y = WH - 76; DRIFT_Y = BASE_Y - 40; UD0 = BASE_Y + 64; UD1 = DEEP_Y - 18; CRATER_R = 44; VIL_W = 46; LOOT.clear();
+  BASE_Y = 132; DEEP_Y = WH - 76; DRIFT_Y = BASE_Y - 40; UD0 = BASE_Y + 64; UD1 = DEEP_Y - 18; CRATER_R = 44; VIL_W = WORLD.hearth ? 70 : 46; LOOT.clear();   // (the Hearth: a wider flat, for a town that grows)
   roadY = roadE;
   // the story's places sit at fixed distances from the village; which side each is on depends on the seed
   const s = hh(1, 2, SEED) < .5 ? 1 : -1;
@@ -168,6 +168,7 @@ function initEndless() {
   fl(SPAWN_X, VIL_W + 2, 18); fl(SHRINE2_X, 27, 8); fl(GATE_X, 12, 10); fl(SHRINE_X, 27, 8); fl(MINE_X, 7, 6); fl(BLADE_X + 3, 6, 6); fl(SPIRE_X + 3, 6, 6);
   // [x0, x1, protect depth]: no caves, lakes, trees or wandering structures here
   WINDOWS = [[X0 - VIL_W - 20, X0 + VIL_W + 20, 34], [SHRINE_X - 32, SHRINE_X + 32, 20], [SHRINE2_X - 32, SHRINE2_X + 32, 20], [GATE_X - 14, GATE_X + 22, 20], [MINE_X - 10, MINE_X + 11, 12], [BLADE_X - 5, BLADE_X + 11, 12], [SPIRE_X - 5, SPIRE_X + 11, 12], [SKY_X - 32, SKY_X + 32, 0]];
+  if (WORLD.hearth) reserve(SPAWN_X - VIL_W - 4, SPAWN_X + VIL_W + 4, 2);   // (the Hearth: nothing grows in front of the town's street)
   VIL_Y = FLATS[0].h; SHRINE2_Y = FLATS[1].h; GATE_Y = FLATS[2].h; SHRINE_Y = FLATS[3].h; MINE_Y = FLATS[4].h; FORGE_Y = WH - 12;
   { let lo = 1e9; for (let x = SKY_X - 40; x <= SKY_X + 40; x += 4) lo = min(lo, Hraw(x)); SKY_Y = clamp(round(min(DRIFT_Y - 22, lo - 50)), 14, DRIFT_Y - 10); }
   REACH_X = SHRINE2_X; RUST_X = MINE_X; SEGS = [];

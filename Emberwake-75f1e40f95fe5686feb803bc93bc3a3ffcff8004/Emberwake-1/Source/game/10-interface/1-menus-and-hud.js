@@ -236,7 +236,7 @@ function drawHUD(c) {
     if (G.armT > 0 && !UI.open) { c.globalAlpha = min(1, G.armT / 30); textO(c, id ? IT[id].name : 'no sidearms', ax + 22, ay + 5, id ? '#ffd35a' : '#8b8fa3'); c.globalAlpha = 1; } }
   const it = heldItem(); if (it && G.selT > 0 && !UI.open) { c.globalAlpha = min(1, G.selT / 30); textC(c, it.name, uw / 2, hb.y - 14, '#fff'); c.globalAlpha = 1; }
   // objective / ring status
-  if (!UI.open) { if (WORLD.royale) brHud(c); else if (A) drawRingStatus(c); else if (!SETTINGS.fpsMode) { G.miniH = drawMinimap(c); drawObjective(c); } }
+  if (!UI.open) { if (WORLD.royale) brHud(c); else if (A) drawRingStatus(c); else if (!SETTINGS.fpsMode) { G.miniH = drawMinimap(c); if (!(WORLD.hearth && hGoal())) drawObjective(c); } }
   // move feed
   let fy = round(uh * .34);
   if (!SETTINGS.fpsMode && moveNamesOn()) G.feed.forEach((f, i) => { const a = clamp(1 - (f.t - 150) / 60, 0, 1) * (1 - i * .16); if (a <= 0) return; c.globalAlpha = a; const x = 6 + (f.t < 6 ? (6 - f.t) * -3 : 0); if (f.isNew) { textO(c, 'NEW FORM', x, fy, '#8ff5e6'); fy += 9; } textO(c, f.name, x, fy, f.isNew ? '#ffd35a' : f.fresh ? '#fff' : '#8b8fa3'); if (i === 0 && !f.fresh) drawText(c, 'dull', x + textW(f.name) + 5, fy, '#6a6485'); fy += 10; });
@@ -380,10 +380,10 @@ function drawUI(c) {
     if (G.dialog) drawDialog(c);
   } else {
     if (UI.open && UI.open !== 'score') menuVeil(c, UI.open);
-    drawHUD(c);
+    if (hearthOver()) drawTownHud(c); else { drawHUD(c); if (WORLD.hearth) hearthHud(c); }
     if (UI.open === 'inv') drawInv(c); else if (UI.open === 'codex') drawCodex(c); else if (UI.open === 'pause') drawPause(c); else if (UI.open === 'coop') drawCoopPanel(c);
-    else if (UI.open === 'book') drawBook(c); else if (UI.open === 'stn') drawStation(c); else if (UI.open === 'knap') drawKnap(c); else if (UI.open === 'map') drawMap(c); else if (UI.open === 'board') drawBoard(c); else if (UI.open === 'rift') drawRiftUI(c); else if (UI.open === 'echo') drawEchoUI(c); else if (UI.open === 'ending') drawEndingUI(c);
-    if (!SETTINGS.fpsMode) drawCompass(c);
+    else if (UI.open === 'book') drawBook(c); else if (UI.open === 'stn') drawStation(c); else if (UI.open === 'knap') drawKnap(c); else if (UI.open === 'map') drawMap(c); else if (UI.open === 'board') drawBoard(c); else if (UI.open === 'rift') drawRiftUI(c); else if (UI.open === 'echo') drawEchoUI(c); else if (UI.open === 'ending') drawEndingUI(c); else if (UI.open === 'hearth') drawHearthPanel(c);
+    if (!SETTINGS.fpsMode && !hearthOver()) drawCompass(c);
     if (WORLD.arena && !WORLD.royale && keys.Tab && !UI.open) drawScore(c);
     if (G.dialog) drawDialog(c);
     if (UI.held) drawStack(c, UI.held, mouse.ux - 9, mouse.uy - 9);

@@ -77,7 +77,7 @@ function swing(p, tool, k = 0) {
   if (hit.soft && (TP[t].decor || (TP[t].dyn && !MAT[t]))) { pluck(hit.tx, hit.ty, tool); return; }
   const q = tool.id ? qBonus(tool.id) : 0, crit = Math.random() < .05 + q * .25 + k * .12;
   const out = { n: 0, broke: 0, hard: 0, wrong: 0, mat: 0, direct: i, by: p, crit, k };
-  const mul = (WORLD.mode === 1 ? 3 : 1) * (1 + q) * (1 + k * .9) * (crit ? 1.45 : 1) * gearMul('mine');
+  const mul = (WORLD.mode === 1 ? 3 : WORLD.hearth ? 2.4 : 1) * (1 + q) * (1 + k * .9) * (crit ? 1.45 : 1) * gearMul('mine');
   if (TP[t].stalk) chopStalk(hit, tool, out, mul);
   else crater(hit.x, hit.y, hit.ux, hit.uy, tool, mul, out, hit.soft ? 1.6 : 1);
   const [ox, oy] = openSpot(hit.x, hit.y, hit.ux, hit.uy); emitYield(ox, oy);

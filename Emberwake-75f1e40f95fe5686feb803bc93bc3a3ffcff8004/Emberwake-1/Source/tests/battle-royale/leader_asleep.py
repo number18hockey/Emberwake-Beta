@@ -15,7 +15,7 @@ async def main():
     errs = []; res = {}
     async def page(n):
         pg = await ctx.new_page(); pg.on('pageerror', lambda e: errs.append(n + ' PAGEERROR ' + str(e)))
-        await pg.goto('http://127.0.0.1:8769/Emberwake.html'); await pg.wait_for_timeout(1500); await pg.evaluate("G.nick=%r; brLobbyEnter('room','sleep');" % n); return pg
+        await pg.goto('http://127.0.0.1:8769/Emberwake.html?classic'); await pg.wait_for_timeout(1500); await pg.evaluate("G.nick=%r; brLobbyEnter('room','sleep');" % n); return pg
     async def wait(pg, js, ms=15000):
         for i in range(ms // 100):
             if await pg.evaluate(js): return True

@@ -23,9 +23,16 @@ python3 tests/together/relay.py           # or run a test by itself
 
 The runner flags a test that crashes or whose game page reports an error; read each test's lines to judge the rest.
 
-The multiplayer tests run several game windows on one computer and stand in for the internet: `helpers/broker.py` is a small local message board (it can also lose and delay messages on purpose, like a far-away one), and `helpers/mock_room.js` stands in for claude.ai's live room. `helpers/harness.py` drives one window for the single-player tests, and `helpers/where.py` finds the game and the screenshots folder from wherever the project is.
+The multiplayer tests run several game windows on one computer and stand in for the internet: `helpers/broker.py` is a small local message board (it can also lose and delay messages on purpose, like a far-away one), and `helpers/mock_room.js` stands in for claude.ai's live room. `helpers/harness.py` drives one window for the single-player tests, `helpers/hearth.py` drives the town for the tests in `hearth`, and `helpers/where.py` finds the game and the screenshots folder from wherever the project is (`GAME_URL` is the old home page, `HEARTH_URL` the page as it opens now).
 
 ## The tests
+
+### hearth
+
+The Hearth: the town the page opens on (`game/16-hearth`). These open the page as a new visitor does; every other group opens it with `?classic`, which is the old home page.
+
+- `opening.py` The first minutes: the page opens on the plan of a cold hearth with nothing in the store, TAB goes down to the street and back, the wreck by the road is picked over, the spark is struck, a tent goes up, someone comes, and the town is still there after a reload. `?classic` still gives the old home page.
+- `town.py` A town grows: the store's room, yards and the people who work them, hauling, the fire's reach, better buildings, taking one down, the plan under the mouse, the ledger (L), night, and small and narrow windows.
 
 ### playing
 

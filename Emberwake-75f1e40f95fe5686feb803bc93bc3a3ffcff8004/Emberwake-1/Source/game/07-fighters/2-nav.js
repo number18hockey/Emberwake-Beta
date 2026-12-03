@@ -140,7 +140,7 @@ function navAsk(f, nv) {
   if (Q[0] !== f || NAV.t === G.time) return false; Q.shift(); NAV.t = G.time; return true;
 }
 // what a fighter remembers of its route (kept in its brain, never sent to anyone: whoever runs the fighter plans for it)
-function navOf(f) { return f.ai.nav || (f.ai.nav = { p: new Int16Array(NAV_LEN * 3), n: 0, i: 0, k: 0, tx: -99, ty: -99, at: -1e9, still: 0, fail: 0, bd: 1e9, ask: 0, off: false, leg: -1, up: false, dead: -1e9, rx: -99, ry: -99, rt: -1e9, rc: -1, air: 0, out: 0, now: 0 }); }
+function navOf(f) { return f.ai.nav || (f.ai.nav = { p: new Int32Array(NAV_LEN * 3), n: 0, i: 0, k: 0, tx: -99, ty: -99, at: -1e9, still: 0, fail: 0, bd: 1e9, ask: 0, off: false, leg: -1, up: false, dead: -1e9, rx: -99, ry: -99, rt: -1e9, rc: -1, air: 0, out: 0, now: 0 }); }
 // how far it can still drift before its feet come down to the height y, if it lets go of the jump now
 function navFly(f, y) { let fy = f.y + f.h, vy = max(f.vy, -1.7), t = 0; while (t < 120 && (vy < 0 || fy < y)) { vy = min(vy + .26, 6.4); fy += vy; t++; } return t * 1.3; }
 

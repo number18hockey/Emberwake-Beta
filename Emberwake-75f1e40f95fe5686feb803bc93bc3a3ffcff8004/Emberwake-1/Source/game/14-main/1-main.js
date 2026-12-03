@@ -153,6 +153,7 @@ const CRACK = [[3, 1], [3, 2], [4, 3], [4, 4], [3, 5], [5, 4], [6, 5], [2, 3], [
 function render(al) {
   rainSound();
   const z = G.state === 'play' ? G.zoom || 1 : 1;
+  if (hearthOver()) { hearthRenderOver(al); return; }   // (the Hearth: the town seen from above: 16-hearth)
   if (z !== 1) { const s0 = VS.s, w0 = VS.vw, h0 = VS.vh; VS.s = s0 * z; VS.vw = VS.W / VS.s; VS.vh = VS.H / VS.s; G.zoomOff = [(w0 - VS.vw) / 2, (h0 - VS.vh) / 2]; try { renderView(al); } finally { VS.s = s0; VS.vw = w0; VS.vh = h0; G.zoomOff = null; } }
   else renderView(al);
 }
@@ -186,7 +187,7 @@ function renderView(al) {
   fireLights(cx, cy);
   for (const e of G.enemies) if (e.type === 'cinderling' && !e.dead && e.x > cx - 60 && e.x < cx + VS.vw + 60) addLight(e.x + 4, e.y + 4, .7, .32, .1);
   for (let k = kx0; k <= kx1; k++) { const bk = PROPB.get(k); if (bk) for (const q of bk) if (q.light && q.x > cx - 120 && q.x < cx + VS.vw + 120 && q.y > cy - 120 && q.y < cy + VS.vh + 120) { const fl = .93 + .07 * sin(G.time * .21 + q.x); addLight(q.x + (q.img.width >> 1), q.y + (q.lyo !== undefined ? q.lyo : q.img.height * .6), q.light[0] * fl, q.light[1] * fl, q.light[2] * fl); } }
-  if (!WORLD.arena) { stationLights(); curioLights(vx0, vx1); } else if (wildOn()) stationLights();
+  if (!WORLD.arena) { stationLights(); curioLights(vx0, vx1); if (WORLD.hearth) hearthLights(cx, cy); } else if (wildOn()) stationLights();
   for (const o of tileObjs.values()) if (o.id === PEDESTAL && pedItem(o) && o.x > vx0 - 20 && o.x < vx1 + 20) addLight(o.x * T + 4, o.y * T - 6, .5, .45, .3);
   const pods = [];
   for (const [tx, tr] of treeTops) {
@@ -210,6 +211,7 @@ function renderView(al) {
   const CP = CH * T, c0x = floor(cx / CP), c1x = floor((cx + VS.vw) / CP), c0y = floor(cy / CP), c1y = floor((cy + VS.vh) / CP);
   for (let yy = max(0, c0y); yy <= c1y; yy++) for (let xx = max(0, c0x); xx <= c1x; xx++) { if (xx * CH >= WW || yy * CH >= WH) continue; w.drawImage(getChunk(xx, yy).cv, xx * CP, yy * CP); }
   pruneChunks(c0x, c0y);
+  if (WORLD.hearth) hearthBack(w, cx, cy);   // (the town's buildings stand behind everything that moves)
   for (const o of tileObjs.values()) {
     if (o.x < vx0 - 4 || o.x > vx1 + 4 || o.y < vy0 - 4 || o.y > vy1 + 4) continue; const px = o.x * T, py = o.y * T;
     if (o.id === TORCH) w.drawImage(SPR.torch, px + 2, py + 2); else if (o.id === BENCH) w.drawImage(SPR.bench, px - 4, py); else if (o.id === FURNACE) w.drawImage(SPR.furnace, px - 3, py - 3);
@@ -260,6 +262,7 @@ function renderView(al) {
   drawCairn(al);
   for (const e of G.enemies) if (!e.dead && e.x > cx - 90 && e.x < cx + VS.vw + 90 && e.y > cy - 90 && e.y < cy + VS.vh + 90) drawEnemy(e, al);
   for (const n of G.npcs) if (n.x > cx - 60 && n.x < cx + VS.vw + 60) drawNPC(n, al);
+  if (WORLD.hearth) hearthActors(al, cx, cy);
   for (const f of G.fighters) { if (f === p || (f.onBarge && !WORLD.royale) || f.dead && f.deadT > 60 || f.x < cx - 90 || f.x > cx + VS.vw + 90 || f.y < cy - 90 || f.y > cy + VS.vh + 90) continue; if (f.spawnT > 0 && (G.time >> 2) & 1) continue; drawFighter(f, al); }
   if (showP) drawFighter(p, al);
   if (WORLD.royale) brActors(ctx, al);
@@ -283,7 +286,7 @@ function renderView(al) {
   for (const fi of G.fires) { const a = min(1, fi.life / 40); for (let X = fi.x0; X < fi.x1; X += 2) { const hg = 2 + ((hh(X | 0, fi.y, G.time >> 2) * 7) | 0) * a - abs(X - (fi.x0 + fi.x1) / 2) / 8; if (hg <= 0) continue; f.globalAlpha = .75 * a; f.fillStyle = (X >> 1) & 1 ? '#ffd35a' : '#ff7a2a'; f.fillRect(round(X), round(fi.y - hg), 2, round(hg)); } f.globalAlpha = .18 * a; f.fillStyle = '#ff7a2a'; f.fillRect(round(fi.x0), round(fi.y - 8), round(fi.x1 - fi.x0), 8); } f.globalAlpha = 1;
   drawFires(f, cx, cy, true);
   for (const v of VENTS) { if (v.cx < cx - 30 || v.cx > cx + VS.vw + 30) continue; for (let k = 0; k < 7; k++) { const span = (v.gy - v.top) * T, yy = v.gy * T - ((G.time * (1.6 + k * .2) + k * 53) % span), xx = v.cx + sin(G.time * .04 + k * 2.1) * 7; if (yy < cy - 10 || yy > cy + VS.vh + 10) continue; f.globalAlpha = .22 * min(1, (v.gy * T - yy) / 40); f.fillStyle = '#dcf7f5'; f.fillRect(round(xx), round(yy), 1, 6); } } f.globalAlpha = 1;
-  curioGlow(f, vx0, vx1, vy0, vy1);
+  curioGlow(f, vx0, vx1, vy0, vy1); if (WORLD.hearth) hearthGlow(f, cx, cy);
   const nightK = clamp(1.3 - G.dn * 1.5, .15, 1);
   for (const st of STRUCTS) { if (!st.win || st.a < .1 || st.px > cx + VS.vw || st.px + st.fac.cv.width < cx || st.py > cy + VS.vh || st.py + st.fac.cv.height < cy) continue; for (const [wx, wy, ww, wh] of st.fac.win) { const k = nightK * st.a * (.88 + .12 * sin(G.time * .05 + wx * 3)); f.globalAlpha = k * .35; f.fillStyle = '#ff9a3d'; f.fillRect(st.px + wx - 2, st.py + wy - 2, ww + 4, wh + 4); f.globalAlpha = k * .75; f.fillStyle = '#ffb347'; f.fillRect(st.px + wx, st.py + wy, ww, wh); } }
   f.globalAlpha = 1;
@@ -426,6 +429,7 @@ function drawTags(c, cx, cy, al) {
   for (const f of G.fighters) {
     if (f === G.p || f.dead || f.yielded || (f.onBarge && !WORLD.royale)) continue; const x = lerp(f.px, f.x, al) + 3, y = lerp(f.py, f.y, al) - 8;
     if (x < cx - 20 || x > cx + VS.vw + 20 || !tagSeen(f) || (f.hollow && f !== G.duel && hidByDark(f.x + 3, f.y + 10))) continue;
+    if (f.hQuiet && (f.hQuiet > 1 || abs(G.rcx + mouse.x / VS.s - x) > 9 || abs(G.rcy + mouse.y / VS.s - y - 18) > 20)) continue;   // (the Hearth: a soldier's name shows under the mouse, not over a whole line of them)
     const col = (WORLD.royale && !BR.wild && trTagCol(f)) || (f.remote ? '#8ff5e6' : f.echoBot ? '#d8d4e6' : f.skin === 4 ? '#c9fff6' : '#fff'), X = ux(x), Y = uy(y) - 10;
     if (!f.isBoss) { textC(c, f.name, X, Y, col, 1, textO); if (f.away) textC(c, 'away', X, Y - 8, '#8b8fa3', 1, textO); c.fillStyle = INK; c.fillRect(X - 9, Y + 9, 18, 3); c.fillStyle = f.remote ? '#4fd8c8' : '#e2483b'; c.fillRect(X - 8, Y + 10, round(16 * clamp(f.hp / f.maxhp, 0, 1)), 1); }
   }
@@ -468,13 +472,13 @@ function tick() {
   if (G.dialog && !WORLD.arena && !netLive()) { tickParts(); tickStory(); tickCam(); endTick(); return; }
   coopTick();
   refreshFoes(); tickPlayer();
-  for (const f of G.fighters) { if (f === G.p) continue; if (f.remote) { if (f.coop || f.ghostH) coopReplay(f); else tickRemote(f); } else if (f.ai) { if (f.onBarge) brBotRide(f); else if (f.brBot && BR.wild && BR.t < BR_HOLD && BR.phase === 'drop') brHover(f); else { tickFighter(f, f.brBot ? brBotThink(f) : f.isClone ? cloneThink(f) : aiThink(f)); if (f.brBot) brBotAfter(f); } } }
+  for (const f of G.fighters) { if (f === G.p) continue; if (f.remote) { if (f.coop || f.ghostH) coopReplay(f); else tickRemote(f); } else if (f.ai) { if (f.onBarge) brBotRide(f); else if (f.brBot && BR.wild && BR.t < BR_HOLD && BR.phase === 'drop') brHover(f); else { tickFighter(f, f.brBot ? brBotThink(f) : f.isClone ? cloneThink(f) : f.hThink ? f.hThink(f) : f.soldier ? hSoldierThink(f) : aiThink(f)); if (f.brBot) brBotAfter(f); } } }
   if (G.duel) tickDuel();
   tickEnemies(); spawnTick(); tickDrops(); tickProjs(); tickSingularities(); tickParts(); tickStory(); tickStructs(); if (!netGuest() || wildOn()) tickLiquids(); tickCam(); ambient(); ambientMore(); wxParticles(); tickWeatherWays(); tickWeatherYouFeel(); atmoTick();
   if (!WORLD.arena) { tickFalling(); tickFelled(); tickRubble(); tickDoors(); tickDrill(); tickStations(); if (!G.away) tickHunger(); tickBrews(); if (!netGuest()) tickRegrow(); tickDims(); tickLairs(); tickBless(); tickFurniture(); tickMeal(); if (G.time % 20 === 0) { mapReveal(); G.magR = hasUtil('magnet') ? 76 : 36; } }
   // the Wilds is a whole land: what falls, burns, opens and is made there goes on as in the open world
   if (wildOn()) { tickFalling(); tickFelled(); tickRubble(); tickDoors(); tickDrill(); tickStations(); tickHunger(); tickBrews(); }
-  if (WORLD.arena) arenaTick();
+  if (WORLD.arena) arenaTick(); else if (WORLD.hearth) hearthTick();
   if (G.combo.t > 0 && --G.combo.t <= 0) { G.combo.n = 0; G.combo.pts = 0; }
   if (G.slowT > 0) G.slowT--; if (G.selT > 0) G.selT--;
   G.bars = approach(G.bars || 0, max(G.barT || 0, G.cine || G.link ? 1 : 0), .08); G.barT = 0;
@@ -504,7 +508,7 @@ function frameStep(now) {
   try { sigTick(); if (COOP.role) pingTick(rafT); coopRetryTick(rafT); netKeepAwake(!!(SIG.code || COOP.role || (BR.on && BR.via !== 'solo'))); } catch (e) { console.warn('net', e); }
   if (G.manual) return;
   if (G.state === 'play' && (UI.open !== 'pause' || WORLD.arena || netLive())) {
-    G.tscale += ((G.slowT > 0 ? .3 : 1) - G.tscale) * .25; acc += dt * 60 * G.tscale; let n = 0;
+    G.tscale += ((G.slowT > 0 ? .3 : 1) - G.tscale) * .25; acc += dt * 60 * G.tscale * hearthSpeed(); let n = 0;   // (the Hearth: seen from above, the day can be hurried)
     const most = shared ? 30 : 6;
     // (the clock stands still in a hit-stop, so the arena's sends keep their own count through one)
     while (acc >= 1 && n < most) { if (G.hitstop > 0) { G.hitstop--; tickParts(); G.shake *= .86; if (WORLD.arena && (G.hsN = (G.hsN | 0) + 1) % 3 === 0) netSend(); } else safeTick(); acc -= 1; n++; }
@@ -553,6 +557,7 @@ function freshSession() {
 }
 function beginPlay(fresh) {
   G.state = 'play'; snapCam(); acc = 0;
+  if (WORLD.hearth) { hearthBegin(fresh); return; }
   if (fresh && WORLD.mode === 0) { say('You are standing. Good. The blade remembers more than you do.'); say('Someone is keeping a fire in the square. Walk over and press F.'); say('Left click strikes. Right click or Q strikes heavy. Shift slips past a blow. [C] lists every form.'); learn('wick', true); G.pin = 'wick'; }
   else G.banner = { text: (WORLD.name || 'WORLD').toUpperCase(), sub: WT_ON && WT_KEYS.length && !WORLD.arena ? traitLine() : fresh ? 'a free forge' : 'welcome back, Waker', t: 0 };
   if (WT_ON && WT_KEYS.length && !WORLD.arena) unlock('world');
@@ -588,6 +593,7 @@ addEventListener('keydown', e => {
   if (G.state === 'brlobby') { if (k === 'Escape') { brLeave(); sfx('ui'); } return; }
   if (G.state !== 'play') { if (k === 'Escape') menuBack(); return; }
   if (G.dialog) { if (k === 'KeyF' || k === 'Space' || k === 'Enter' || k === 'KeyE') { dialogAdvance(); pressed[k] = false; } return; }
+  if (WORLD.hearth && hearthKey(k, e)) return;   // (the Hearth's own keys: Tab for the town from above, and its panels)
   if (k === 'Escape' || k === 'KeyP' && !wildOn()) { if (UI.open) { closeUI(); sfx('ui'); } else toggleUI('pause'); return; }
   if ((k === 'Enter' || k === 'NumpadEnter') && chatKey()) return;
   if (k === 'KeyM' && WORLD.royale) { if (G.p && G.p.onBarge) BR.mapHide = !BR.mapHide; else BR.mapOpen = !BR.mapOpen; sfx('ui'); return; }
@@ -626,6 +632,7 @@ cv.addEventListener('wheel', e => {
   if (G.state === 'shop') { COSMETIC_SHOP.scroll = clamp(COSMETIC_SHOP.scroll + d, 0, max(0, BR_SHOP_ITEMS.filter(k => k.kind === COSMETIC_SHOP.tab).length - COSMETIC_SHOP.rows)); return; }
   if (G.state === 'brform' && BR.wild && BR.menuTab !== 'queue') { BR.menuScroll = clamp(BR.menuScroll + d, 0, max(0, BR_SHOP_ITEMS.length - BR.menuRows)); return; }
   if (G.state !== 'play') return;
+  if (hearthOver() && !UI.open) { hPlanWheel(d); return; }   // (the Hearth: the wheel brings the town plan closer)
   if (UI.open === 'map') mapZoom(d);
   else if (UI.open) UI.scroll = max(0, UI.scroll + d * (UI.open === 'inv' ? 1 : 2));
   else if (!G.dialog) { const n = hotN(); G.sel = (G.sel + d + n) % n; G.selT = 120; if (G.p.atk && G.p.atk.phase < 2) endAttack(G.p); }
