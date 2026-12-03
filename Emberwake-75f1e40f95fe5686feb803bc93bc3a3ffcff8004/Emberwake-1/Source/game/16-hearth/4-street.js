@@ -94,6 +94,7 @@ function hearthBack(w, cx, cy) {
 function hearthLights(cx, cy) {
   const S = HS; if (!S || DIM) return; const by = hGround(), mid = hMid(), x0 = cx - 170, x1 = cx + VS.vw + 170; hCampsLight(x0, x1);
   for (const k of S.kin) if (k.f && !k.f.dead) addLight(k.f.x + 3, k.f.y + 8, .8, .46, .16);
+  if (S.raid) for (const f of G.fighters) if (f.raider && !f.dead && (f.torch || f.lamp) && f.x > x0 && f.x < x1) addLight(f.x + 3, f.y + 4, .8, .46, .18);
   if (!S.fire || mid + 700 < x0 || mid - 700 > x1) return;
   for (const key in S.lots) if (S.lots[key].fire) { const mx = hLotPx(hKeyI(key)); if (mx > x0 && mx < x1) addLight(mx, by - 22, 1, .5, .18); }
   const k = (S.low ? .42 : .85 + .1 * S.fire) * (.94 + .06 * sin(G.time * .19)); addLight(mid, by - 10, k, .62 * k, .3 * k);
@@ -127,6 +128,9 @@ function hearthRest() {
   if (canSleep()) sleepAt(SPOTS.camp.x - 2, SPOTS.camp.y); else { sfx('ui'); say('The fire will wake you here if you fall.'); }
   saveWorld(true);
 }
+// in the Hearth the street is the stage: the camera sits higher over open ground, so the road is low on the screen
+// and the roofs and the sky fill it (underground it is where it always was)
+function hearthCamLift() { const p = G.p; if (!WORLD.hearth || DIM || !p) return 0; const tx = clamp(floor((p.x + 3) / T), 2, WW - 3); return (p.y + p.h) / T - groundAt(tx) > 6 ? 0 : round(VS.vh * .14); }
 function hearthInteract(L) {
   const S = HS; if (!S || DIM) return; const by = hGround(), mid = hMid(), px = G.p.x + 3;
   if (abs(px - mid) < 700) {
@@ -136,6 +140,11 @@ function hearthInteract(L) {
     for (const key in S.lots) { const q = S.lots[key]; if (q.k !== 'store' || q.lv < 1) continue; const s = hearthSprite('store', q.lv, q.seed); L.push({ x: hLotPx(hKeyI(key)) - s.ax + s.door, y: by, r: 12, label: 'stow your pack', act: () => hearthStow(false) }); }
     for (const f of S.folk) if (!f.out && !f.in && abs(f.x - px) < 14) L.push({ x: f.x, y: by, r: 9, label: 'talk to ' + f.n, act: () => hFolkTalk(f) });
     for (const key in S.lots) if (S.lots[key].fire) L.push({ x: hLotPx(hKeyI(key)), y: by, r: 26, label: 'beat out the fire', act: () => hPutOut(key, 'You') });
+  }
+  // your soldiers: one lying where they fell can be carried out; one hurt and out of the press can be bound up
+  for (const a of S.army) {
+    if (a.dn) { if (abs(a.dn.x - px) < 60) L.push({ x: a.dn.x, y: a.dn.y, r: 16, pri: 100, label: 'carry ' + a.n + ' out of the fight', act: () => hCarry(a) }); }
+    else if (hBindable(a) && abs(a.f.x + 3 - px) < 40 && !a.f.atk) L.push({ x: a.f.x + 3, y: a.f.y + a.f.h, r: 10, label: 'bind ' + a.n + "'s wounds", act: () => hBind(a) });
   }
   for (const r of S.rivals) if (r.open && !r.out) { const tx = hCampTx(r); if (chunkReadyAt(tx)) L.push({ x: tx * T + 4, y: groundAt(tx) * T, r: 18, label: 'put out their fire and light your own', act: () => hCampTake(r) }); }
   hSitesIn(px - 40, px + 40, s => { const left = hSiteLeft(s); L.push({ x: s.tx * T + 4, y: s.gy * T, r: 20, label: left > 0 ? 'scavenge the ' + HSITE[s.kind].n + ' (hold)' : 'picked clean', act: () => hScavStart(s) }); });

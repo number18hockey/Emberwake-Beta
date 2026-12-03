@@ -54,7 +54,7 @@ function hGateRaise(side) { if (hGateWhy(side)) { sfx('deny'); return false; } c
 function hGateHurt(side, d) {
   const g = hGateOf(side); if (!g.lv || g.hp <= 0) return; g.hp -= d; g.flash = 5; const near = !hearthOver() && abs(hGateX(side) - G.p.x) < 420; if (near || (hearthOver() && Math.random() < .4)) sfx('thud', 8);
   if (near) dust(hGateX(side), hGround() - 14, 3, '#8a6644');
-  if (g.hp <= 0) { g.hp = 0; hSay('The ' + hSideW(side) + ' gate is down!', '#ff6b6b'); sfx('brk', 0); addShake(3); if (near) burst(hGateX(side), hGround() - 20, 34, ['#8a6644', '#553a27', '#3d2a1e'], 3, 50, { g: .08 }); G.dirty = true; }
+  if (g.hp <= 0) { g.hp = 0; hRaidNote('gate', hSideW(side)); hSay('The ' + hSideW(side) + ' gate is down!', '#ff6b6b'); sfx('brk', 0); addShake(3); if (near) burst(hGateX(side), hGround() - 20, 34, ['#8a6644', '#553a27', '#3d2a1e'], 3, 50, { g: .08 }); G.dirty = true; }
 }
 // by day, with nobody at it, a gate is mended out of the wood store
 function hGateTick() { const S = HS; if (G.time % 12 || (S.raid && S.raid.st === 'on') || G.dn < .3) return; for (const s of ['w', 'e']) { const g = S.gate[s]; if (!g.lv || g.hp >= HGATE[g.lv].hp) continue; if (g.hp % 20 < 1) { if (S.stock.wood < 1) continue; S.stock.wood--; } g.hp = min(HGATE[g.lv].hp, g.hp + 1); } }
@@ -82,7 +82,7 @@ function hGateDraw(c, side, by, plan) {
 // true where a standing gate lies between a point on the road and the fire
 function hGateBars(x) { const side = x < hMid() ? -1 : 1, g = hGateOf(side); return g.lv > 0 && g.hp > 0 && (x - hGateX(side)) * side > 0; }
 // the doors stand open by day in peace, and for any friend who comes up to them
-function hGateOpen(side) { const R = HS.raid, x = hGateX(side); if (!(R && R.st !== 'end') && G.dn > .3) return true; if (G.p && !G.p.dead && abs(G.p.x + 3 - x) < 30) return true; for (const a of HS.army) if (a.f && !a.f.dead && abs(a.f.x + 3 - x) < 26) return true; return false; }
+function hGateOpen(side) { const R = HS.raid, x = hGateX(side); if (!(R && R.st !== 'end') && G.dn > .3) return true; if (G.p && !G.p.dead && abs(G.p.x + 3 - x) < 30) return true; const on = R && R.st === 'on'; for (const a of HS.army) if (a.f && !a.f.dead && abs(a.f.x + 3 - x) < 26 && !(on && (HS.sq[a.sq].o === 'post' || HS.sq[a.sq].o === 'hold'))) return true; return false; }   // (in a raid, those posted behind it keep it shut)
 
 // ---------------- the watch on the towers ----------------
 function hWatchSync() {
@@ -93,7 +93,7 @@ function hWatchSync() {
     const d = hDef(L), x = hLotPx(hKeyI(key)) - 3, y = hGround() - d.up - 20;
     if (!f) { if (!chunkReadyAt(floor(x / T)) || abs(x - p.x) > 1000) continue; f = L.wf = newFighter(x, y, { name: 'WATCH', team: 'p', skin: 34, noHit: true, watch: d.up, hQuiet: 2, wcd: 60, onGround: true }); G.fighters.push(f); }
     if (abs(x - p.x) > 1300) { f.gone = true; L.wf = null; continue; }
-    f.x = f.px = x; f.y = f.py = y; f.watch = d.up; f.wid = HCLS.bow.wid[min(3, hForgeLv())]; if (--f.wcd > 0) continue; f.wcd = 10;
+    f.x = f.px = x; f.y = f.py = y; f.watch = d.up; f.hurtT = f.flash = f.inv = 0; f.wid = HCLS.bow.wid[min(3, hForgeLv())]; if (--f.wcd > 0) continue; f.wcd = 10;
     let best = null, bd = d.range; for (const e of foesOf(f)) { if (e.dead || e.noHit || e.type === 'dummy' || !(e.hp > 0)) continue; const dd = abs(e.x + e.w / 2 - (x + 3)); if (dd < bd && abs(e.y - hGround()) < 90) { bd = dd; best = e; } }
     if (!best) continue;
     const sx = x + 3, sy = y + 6, ex = best.x + best.w / 2 + (best.vx || 0) * 12, ey = best.y + best.h * .4, dist = max(1, hypot(ex - sx, ey - sy)), sp = 5.4;
@@ -113,7 +113,7 @@ function hFireTick() {
     if (raid && !L.bucket) L.fire++; else if ((L.out = (L.out | 0) + (well ? 2 : 1)) > 420) { hPutOut(key); continue; }
     if (L.fire > 1700) {   // nobody came: it loses a level, and at the last it is a ruin again
       L.fire = 0; L.out = 0; L.bucket = 0; const nm = hDef(L).n.toLowerCase(); L.lv--; if (L.wf) { L.wf.gone = true; L.wf = null; }
-      if (L.lv < 1) { delete S.lots[key]; S.queue = S.queue.filter(k => k !== key); S.ruins[key] = 1 + (L.seed % 90); for (const f of S.folk) if (f.job === key) hFolkFree(f); if (TOWN.sel === key) TOWN.sel = null; hSay('The ' + nm + ' has burned to the ground.', '#ff6b6b'); }
+      hRaidNote('burned', nm); if (L.lv < 1) { delete S.lots[key]; S.queue = S.queue.filter(k => k !== key); S.ruins[key] = 1 + (L.seed % 90); for (const f of S.folk) if (f.job === key) hFolkFree(f); if (TOWN.sel === key) TOWN.sel = null; hSay('The ' + nm + ' has burned to the ground.', '#ff6b6b'); }
       else hSay('The ' + nm + ' is gutted: what is left is a ' + hDef(L).n.toLowerCase() + '.', '#ff6b6b');
       sfx('brk', 0); hAssign(); hDirty();
     }
@@ -122,6 +122,8 @@ function hFireTick() {
 function hBurnDraw(c, s, x, y) { const k = .8 + .2 * sin(G.time * .3); for (let j = 0; j < 3; j++) hFlame(c, x + round(s.w * (.22 + .28 * j)), y + round(s.h * (j === 1 ? .28 : .5)), 5 + (j & 1), k); }
 
 // ---------------- the raid ----------------
+// what happened in it, kept for the telling afterwards (who went down, who was carried out, who died, who earned a rank, what burned)
+function hRaidNote(kind, what) { const R = HS && HS.raid; if (R && R.log && R.log[kind] && !R.log[kind].includes(what)) R.log[kind].push(what); }
 // (wantK, wantSide: a kind and a road asked for by name; the tests use them)
 function hRaidPlan(wantK, wantSide) {
   const S = HS, live = S.rivals.filter(r => !r.out && r.cd <= 0 && (!wantSide || r.side === wantSide)); if (!live.length) return null;
@@ -138,7 +140,7 @@ function hRaidPlan(wantK, wantSide) {
     if (two) for (let i = 0; i < size - n1 + 1; i++) add(i % 3 === 2 ? 'archer' : i % 2 ? 'brute' : 'shield', -side, 520 + i * 16);
   }
   W.sort((a, b) => a[2] - b[2]);
-  return { k, ri: S.rivals.indexOf(rv), side, tier: clamp(floor((rv.str - 1) / 3), 0, 3), wave: W, t: 0, st: 'warn', warn: hKindOn('tower') ? 2700 : 1500, n0: W.length, dead: 0, fled: 0, mor: 1, hold: 0, atFire: -99, took: {}, rid: 0, cap: null, routed: 0, sacked: 0, kills: 0 };
+  return { k, ri: S.rivals.indexOf(rv), side, tier: clamp(floor((rv.str - 1) / 3), 0, 3), wave: W, t: 0, st: 'warn', warn: hKindOn('tower') ? 2700 : 1500, n0: W.length, dead: 0, fled: 0, mor: 1, hold: 0, atFire: -99, took: {}, rid: 0, cap: null, routed: 0, sacked: 0, kills: 0, night: night ? 1 : 0, log: { down: [], saved: [], fell: [], prom: [], burned: [], gate: [] } };
 }
 function hRaidHorn(R) {
   const S = HS, rv = S.rivals[R.ri], tower = !!hKindOn('tower'), both = R.wave.some(w => w[1] !== R.side);
@@ -151,7 +153,7 @@ function hRaiderSpawn(R, cls, side, camp) {
   const K = HRK[cls], rv = camp || HS.rivals[R.ri], half = hTownHalf(); let x = camp ? hCampTx(camp) * T + 4 + (((R.rid * 53) % 150) - 75) : hMid() + side * (half + 300 + ((R.rid * 37) % 60));
   while (!camp && !chunkReadyAt(floor(x / T)) && abs(x - hMid()) > half + 60) x -= side * 40;
   const tx = clamp(floor(x / T), 2, WW - 3), wid = K.wid[R.tier], hp = round(K.hp * (1 + .06 * rv.str));
-  const f = newFighter(x, (groundAt(tx) - 3) * T, { name: K.cap ? rv.n.toUpperCase() : cls === 'thief' ? 'THIEF' : cls === 'torch' ? 'FIRE-RAISER' : 'RAIDER', skin: HRSK + rv.col * 4 + K.look, team: 'r', wid: IT[wid] ? wid : 'copper_shortsword', hp, maxhp: hp, ai: newBrain(K.cap ? .72 : min(.68, .32 + .05 * rv.str)), dmgMul: K.dm * (1 + .04 * rv.str), offhand: K.off || null, arms: [], raider: R, rk: K, rcls: cls, rside: side, rid: ++R.rid, torch: K.torch ? 1 : 0, hThink: camp ? hCampThink : hRaiderThink, spawnT: 20, hQuiet: K.cap ? 0 : 1 });
+  const f = newFighter(x, (groundAt(tx) - 3) * T, { name: K.cap ? rv.n.toUpperCase() : cls === 'thief' ? 'THIEF' : cls === 'torch' ? 'FIRE-RAISER' : 'RAIDER', skin: HRSK + rv.col * 4 + K.look, team: 'r', lamp: !camp && R.night && R.rid % 3 === 0 ? 1 : 0, wid: IT[wid] ? wid : 'copper_shortsword', hp, maxhp: hp, ai: newBrain(K.cap ? .72 : min(.68, .32 + .05 * rv.str)), dmgMul: K.dm * (1 + .04 * rv.str), offhand: K.off || null, arms: [], raider: R, rk: K, rcls: cls, rside: side, rid: ++R.rid, torch: K.torch ? 1 : 0, hThink: camp ? hCampThink : hRaiderThink, spawnT: 20, hQuiet: K.cap ? 0 : 1 });
   while (boxHits(f.x, f.y, f.w, f.h)) f.y -= T; f.py = f.y; f.face = -side; f.ai.atkCd = 40; G.fighters.push(f); if (K.cap) R.cap = f; return f;
 }
 // what a raider wants: a fight if one is near, the gate if it stands, and then what they came for
@@ -167,9 +169,12 @@ function hRaiderThink(f) {
   B.tgt = null; B.retarget = 40;
   if (shut) {
     if (!hWalk(f, I, gx + side * (f.rcls === 'archer' ? 70 + (f.rid % 4) * 12 : 13), -side)) return I;
-    I.md = 0; I.wx = gx; I.wy = f.y + 8; if (f.rcls === 'archer') return I;
+    I.md = 0; I.wx = gx; I.wy = f.y + 8; R.gateT = G.time; if (f.rcls === 'archer') return I;
     if (f.state === 'normal' && (G.time + f.rid * 11) % 38 === 0) { if (K.cap || f.rcls === 'brute') I.rp = true; else I.lp = true; }
-    if (f.atk && f.atk.phase === 1 && f.gHit !== f.atk) { f.gHit = f.atk; hGateHurt(side, ((IT[f.wid] && IT[f.wid].dmg) || 8) * (f.rcls === 'brute' || K.cap ? 1.7 : K.torch ? 2.4 : 1)); }
+    if (f.atk && f.atk.phase === 1 && f.gHit !== f.atk) {   // (a sword does little to a gate: it is the axes and clubs that break one, and fire that eats a palisade, and next to nothing does for stone)
+      const heavy = f.rcls === 'brute' || K.cap; f.gHit = f.atk; hGateHurt(side, ((IT[f.wid] && IT[f.wid].dmg) || 8) * (heavy ? .6 : K.torch ? (hGateOf(side).lv > 1 ? .15 : 1.5) : .2));
+      if (heavy && !S.told.gate) { S.told.gate = 1; say('Swords do little to a gate. It is their brutes and their captain who break one: mark them (hold Z, STRIKE THAT ONE) and it stands longer.'); }
+    }
     return I;
   }
   if (K.thief) {
@@ -188,17 +193,31 @@ function hRaiderThink(f) {
 function hRaiderDrops(f) { const x = f.x + 3, y = f.y + 8, r = Math.random(); spawnDrop(r < .5 ? 'iron_ore' : 'cinder', randi(1, 2), x, y); if (r > .82) spawnDrop('salve', 1, x, y); if (f.rk.cap) { spawnDrop('shard', randi(2, 3), x, y); spawnDrop('iron_bar', randi(1, 2), x, y); } }
 // the hearth taken and held: the fire is put out and a third of everything goes down the road with them
 function hSack(R) {
-  const S = HS, rv = S.rivals[R.ri]; R.sacked = 1; for (const r of HRES) S.stock[r] = floor(S.stock[r] * .66); S.fuel = 0; S.low = 1;
-  hSay(rv.n + "'s people have the hearth. They take what they want and put the fire out.", '#ff6b6b'); G.banner = { text: 'THE HEARTH IS SACKED', sub: 'a third of the store is gone down the road. feed the fire', t: 0 }; sfx('roar', 0); addShake(4); G.dirty = true;
+  const S = HS, rv = S.rivals[R.ri]; R.sacked = 1; for (const r of HRES) S.stock[r] = floor(S.stock[r] * .66); S.fuel = 0; S.low = 1; S.doused = 2400;
+  hSay(rv.n + "'s people have the hearth. They take what they want and put the fire out.", '#ff6b6b'); G.banner = { text: 'THE HEARTH IS SACKED', sub: 'a third of the store is gone down the road, and the fire is out', t: 0 }; sfx('roar', 0); addShake(4); G.dirty = true;
   for (const f of G.fighters) if (f.raider === R && !f.dead) f.flee = 1;
 }
+// the telling of it, once it is over: a card with the names in it (8-panels.js draws it; it waits for the banner to pass)
+function hReport(title, col, lines) { TOWN.report = { t: -150, title, col, lines: lines.filter(Boolean) }; }
 function hRaidEnd(R) {
-  const S = HS, rv = S.rivals[R.ri], won = !R.sacked && (R.dead >= R.n0 * .5 || R.routed || R.fled < 1); S.raids++; S.raid = null;
+  const S = HS, rv = S.rivals[R.ri], won = !R.sacked && (R.dead >= R.n0 * .5 || R.routed || R.fled < 1), L = R.log, iron = R.dead * 2, emb = R.dead + (R.cap && R.cap.dead ? 5 : 0);
+  for (const a of S.army.slice()) if (a.dn) hDownEnd(a, Math.random() < (won ? .92 : .45), false);   // (the street is quiet now: whoever still lies in it is seen to)
+  S.raids++; S.raid = null;
+  const took = HRES.filter(r => R.took[r]).map(r => R.took[r] + ' ' + r);
+  hReport(won ? 'THE RAID IS BROKEN' : R.sacked ? 'THE HEARTH WAS SACKED' : 'THEY ARE GONE', won ? '#ffd35a' : '#ff6b6b', [
+    [rv.n + ' of ' + rv.hold + ': ' + HRAID_N[R.k].toLowerCase() + (R.night ? ', by night' : ''), HRCOL[rv.col][0]],
+    [R.n0 + ' came. ' + R.dead + (R.dead === 1 ? ' lies' : ' lie') + ' in the street, ' + R.fled + ' ran.', '#e9dcc0'],
+    L.saved.length ? ['carried home: ' + L.saved.join(', '), '#ff9a8a'] : null, L.fell.length ? ['dead: ' + L.fell.join(', '), '#ff6b6b'] : null,
+    !L.saved.length && !L.fell.length && S.army.length ? ['every one of yours is on their feet', '#7ddc6f'] : null,
+    L.prom.length ? ['earned a rank: ' + L.prom.join(', '), '#ffd35a'] : null,
+    L.gate.length ? ['broken through: the ' + L.gate.join(' and the ') + ' gate', '#ff9a8a'] : null, L.burned.length ? ['lost to fire: the ' + L.burned.join(', the '), '#ff9a8a'] : null,
+    R.sacked ? ['a third of the store went down the road with them', '#ff6b6b'] : took.length ? ['taken: ' + took.join(', '), '#ff9a8a'] : null,
+    won ? ['off them: ' + iron + ' iron, ' + emb + ' ember', '#8fb4d8'] : null]);
   if (won) {
-    S.won++; rv.beat++; const iron = R.dead * 2, emb = R.dead + (R.cap && R.cap.dead ? 5 : 0); S.stock.iron += iron; S.stock.ember += emb;
-    for (const a of S.army) if (a.f && !a.f.dead && hFit(a)) a.xp += .5; for (const q of HARMY.sq) q.mor = min(1, q.mor + .25);
+    S.won++; rv.beat++; S.stock.iron += iron; S.stock.ember += emb;
+    for (const a of S.army) if (a.f && !a.f.dead && hFit(a)) { a.xp += .5; if (Math.random() < .7) a.cheer = 60 + ((Math.random() * 90) | 0); } for (const q of HARMY.sq) q.mor = min(1, q.mor + .25);
     G.banner = { text: 'THE RAID IS BROKEN', sub: R.dead + ' of ' + R.n0 + ' lie in the street. off them: ' + iron + ' iron, ' + emb + ' ember', t: 0 }; hSay(rv.n + ' of ' + rv.hold + ' is beaten back.' + (rv.beat >= 2 ? ' Their camp could be answered now: it lies ' + hSideW(rv.side) + ' along the road.' : ''), '#ffd35a'); sfx('quest', 0);
-  } else if (!R.sacked) { const took = HRES.filter(r => R.took[r]).map(r => R.took[r] + ' ' + r); G.banner = { text: 'THEY ARE GONE', sub: took.length ? 'with ' + took.join(', ') : 'and they will be back', t: 0 }; hSay(rv.n + "'s people are gone" + (took.length ? ', with ' + took.join(', ') + '.' : '.'), '#ff9a8a'); }
+  } else if (!R.sacked) { G.banner = { text: 'THEY ARE GONE', sub: took.length ? 'with ' + took.join(', ') : 'and they will be back', t: 0 }; hSay(rv.n + "'s people are gone" + (took.length ? ', with ' + took.join(', ') + '.' : '.'), '#ff9a8a'); }
   rv.str = min(12, rv.str + (won ? .6 : 1)); S.nextRaid = hRaidGap(); G.dirty = true;
 }
 // they came while you were out on the road: what you left behind answers for itself
@@ -209,6 +228,7 @@ function hRaidAway(R) {
   for (const a of home) if (Math.random() < (held ? .12 : .32)) { a.w = 14000; a.hp = .1; if (a.f) { a.f.gone = true; a.f = null; } hurt++; }
   if (held) { S.won++; rv.beat++; S.stock.iron += R.n0; S.stock.ember += floor(R.n0 / 2); }
   else { for (const r of HRES) S.stock[r] = floor(S.stock[r] * .72); const ks = Object.keys(S.lots).filter(k => S.lots[k].lv > 0 && hKeyRow(k) === 'n'); if (ks.length && R.k === 'fire') hSetFire(ks[(Math.random() * ks.length) | 0]); for (const s of ['w', 'e']) if (S.gate[s].lv) S.gate[s].hp = floor(S.gate[s].hp * .4); }
+  hReport(held ? 'HEARTHHOLD HELD' : 'HEARTHHOLD WAS RAIDED', held ? '#ffd35a' : '#ff6b6b', [[rv.n + ' of ' + rv.hold + ': ' + HRAID_N[R.k].toLowerCase() + ', while you were out on the road', HRCOL[rv.col][0]], [held ? 'those you left behind broke it' : 'nobody could stop them: they took a share of the store', '#e9dcc0'], hurt ? [hurt + ' of yours wounded, and abed', '#ff9a8a'] : null, held ? ['off them: ' + R.n0 + ' iron, ' + floor(R.n0 / 2) + ' ember', '#8fb4d8'] : null]);
   G.banner = { text: held ? 'HEARTHHOLD HELD' : 'HEARTHHOLD WAS RAIDED', sub: (held ? 'those you left behind broke ' + rv.n + "'s raid" : rv.n + ' of ' + rv.hold + ' took a share of the store') + (hurt ? '. ' + hurt + ' wounded' : ''), t: 0 };
   hSay(held ? 'Word from home: the garrison held against ' + rv.n + '.' : 'Word from home: ' + rv.n + ' of ' + rv.hold + ' came, and nobody could stop them.', held ? '#ffd35a' : '#ff6b6b'); sfx(held ? 'quest' : 'roar', 0);
   rv.str = min(12, rv.str + (held ? .6 : 1)); S.nextRaid = hRaidGap(); G.dirty = true;
@@ -235,11 +255,13 @@ function hRaidTick() {
     if (f.team === 'p' && !f.dead && !f.noHit && abs(f.x + 3 - mid) < 120) def = true;
     if (f.raider !== R || f.gone) continue;
     if (f.dead) { if (!f.counted) { f.counted = 1; R.dead++; R.mor -= f.rk.cap ? .4 : .9 / R.n0; hRaiderDrops(f); if (f.loot) { hAdd(f.loot[0], f.loot[1], f.x); f.loot = null; } if (f.rk.cap) { hSay(rv.n + ' is down!', '#ffd35a'); for (const q of HARMY.sq) q.mor = min(1, q.mor + .2); } } if (f.deadT > 90) f.gone = true; continue; }
-    alive++; if (f.torch && G.time % 5 === 0 && !hearthOver()) P(f.x + 3 + f.face * 4, f.y + 2, frand(-.2, .2), frand(-.9, -.4), 14, fpick(SPARK), { glow: 1, g: -.01 });
+    alive++; if ((f.torch || f.lamp) && G.time % 5 === 0 && !hearthOver()) P(f.x + 3 + f.face * 4, f.y + 2, frand(-.2, .2), frand(-.9, -.4), 14, fpick(SPARK), { glow: 1, g: -.01 });
     const g = hGateOf(f.rside); if (g.lv && g.hp > 0 && !f.inside && !f.flee) { const lim = hGateX(f.rside) + f.rside * 9; if ((f.x + 3 - lim) * f.rside < 0) { f.x = lim - 3; if (f.vx * f.rside < 0) f.vx = 0; } }
   }
   // a standing gate stops what is shot at it from the road (those behind it shoot out through its slits)
   for (const q of G.projs) { const o = q.owner; if (!o || o.raider !== R || o.inside || q.life <= 1) continue; const g = hGateOf(o.rside), gx = hGateX(o.rside); if (g.lv && g.hp > 0 && (q.x - gx) * o.rside < 3 && q.y > hGround() - 60) { q.life = 1; q.dmg = 0; if (!hearthOver() && abs(gx - G.p.x) < 420) { sparks(gx + o.rside * 3, q.y, 3); sfx('thud', 12); } } }
+  if (alive && R.t % 170 === 60 && !R.routed) sfx('drum', 0);   // (their drum, while they still mean it)
+  if (alive && G.time - (R.gateT || -9) < 3) R.mor -= R.k === 'probe' ? .00025 : .00006;   // (kept standing outside a shut gate, they lose heart: a handful sent to look soon has seen enough)
   if (R.mor < HRT[rv.trait].flee && !R.routed && alive) { R.routed = 1; for (const f of G.fighters) if (f.raider === R && !f.dead && (!f.rk.cap || R.mor < .15)) f.flee = 1; hSay('They are breaking: ' + rv.n + "'s people run for the road.", '#ffd35a'); sfx('horn', 0); }
   if (G.time - R.atFire <= 2 && !def && !R.sacked) { if (++R.hold > 900) hSack(R); } else R.hold = max(0, R.hold - 2);
   if (!R.wave.length && !alive && R.t > 60) hRaidEnd(R);

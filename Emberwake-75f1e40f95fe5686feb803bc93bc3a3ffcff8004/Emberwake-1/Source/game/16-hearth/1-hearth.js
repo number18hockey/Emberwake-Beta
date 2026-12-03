@@ -15,7 +15,7 @@
 //    HS.folk    the people: { n name, sk look, job (a lot key) or null, ... where they are and what they are doing }
 //  A lot is 9 tiles wide; lot i has its middle 14 + (|i| - 1) * 9 tiles from the fire; the plaza is the 19 tiles between.
 // ============================================================
-const TOWN = { view: 'walk', camX: 0, camY: 0, zoomD: 0, sel: null, speed: 1, feed: [], pops: [], drag: null, gkey: '', gcv: null, gx: null, ncv: null, nx: null, tip: null, t: 0, scav: null, hoverKey: null, hoverFolk: null, overUi: false, razeAsk: null, vl: 0, vt: 0, z: 2, mx: 0, my: 0, esc: -1 };
+const TOWN = { view: 'walk', camX: 0, camY: 0, zoomD: 0, sel: null, speed: 1, feed: [], pops: [], drag: null, gkey: '', gcv: null, gx: null, ncv: null, nx: null, tip: null, t: 0, scav: null, hoverKey: null, hoverFolk: null, overUi: false, razeAsk: null, vl: 0, vt: 0, z: 2, mx: 0, my: 0, esc: -1, report: null };
 let HS = null;
 const HRES = ['wood', 'stone', 'food', 'iron', 'ember'], HCOST = ['wood', 'stone', 'iron', 'ember'];
 const HRES_COL = { wood: '#d9a066', stone: '#c3c7d8', food: '#9bcc68', iron: '#8fb4d8', ember: '#ff9a3d' };
@@ -56,6 +56,8 @@ function hAdd(res, n, wx) { const k = min(n, max(0, hCap() - HS.stock[res])); if
 function hSay(text, col) { const F = TOWN.feed; if (F.length && F[0].text === text && F[0].t < 200) return; F.unshift({ text, col: col || '#d8d4e6', t: 0 }); if (F.length > 5) F.pop(); }
 function hPop(wx, text, col) { if (hearthOver()) { if (TOWN.pops.length < 24) TOWN.pops.push({ x: wx, text, col, t: 0 }); } else if (G.p && abs(wx - G.p.x) < 400) numPop(wx, hGround() - 26, text, col); }
 function hDirty() { G.dirty = true; }
+// the words that jump out of a fight (PERFECT, CLASH...) are for your own blows: a street full of soldiers stays readable
+function hLoud(f) { return !WORLD.hearth || f === G.p || f === HMOB.me; }
 // the town's own count of days, from the day its ground was first walked
 const hTownDay = () => 1 + max(0, floor(worldDays() - (HS.born || 0)));
 
@@ -66,7 +68,7 @@ function hearthNew() {
   return { v: 1, fire: 0, fuel: 0, low: 0, stock: { wood: 0, stone: 0, food: 0, iron: 0, ember: 0 }, lots: {}, queue: [], ruins, folk: [], sites: {}, come: 0, eat: 0, hungry: 0, days: 0, told: {}, ...hArmyBlank(), ...hRaidBlank() };
 }
 function hearthLoad(d) {
-  TOWN.sel = null; TOWN.feed = []; TOWN.pops = []; TOWN.gkey = ''; TOWN.scav = null; TOWN.speed = 1; TOWN.view = 'walk'; TOWN.drag = null; TOWN.razeAsk = null; TOWN.hoverKey = null; TOWN.hoverFolk = null; hSiteClear();
+  TOWN.sel = null; TOWN.feed = []; TOWN.pops = []; TOWN.report = null; TOWN.gkey = ''; TOWN.scav = null; TOWN.speed = 1; TOWN.view = 'walk'; TOWN.drag = null; TOWN.razeAsk = null; TOWN.hoverKey = null; TOWN.hoverFolk = null; hSiteClear();
   hArmyLoad(null, null);
   if (d === undefined) { HS = null; return; }
   const S = hearthNew(); HS = S; if (!d || typeof d !== 'object') return;
@@ -195,7 +197,8 @@ function hearthTick() {
   // the fire eats wood out of the store; unfed it burns low
   if (S.fire > 0) {
     S.fuel -= (.5 + .25 * S.fire) / 36000;
-    if (S.fuel < .45 && S.stock.wood >= hFeedCost()) { S.stock.wood -= hFeedCost(); S.fuel = min(1, S.fuel + .5); }
+    if (S.doused > 0) S.doused--;   // (put out by raiders: it takes a while to coax back)
+    else if (S.fuel < .45 && S.stock.wood >= hFeedCost()) { S.stock.wood -= hFeedCost(); S.fuel = min(1, S.fuel + .5); }
     if (S.fuel <= 0) { S.fuel = 0; if (!S.low) { S.low = 1; hSay('The fire burns low. It needs wood.', '#ff9a8a'); } } else if (S.low && S.fuel > .2) S.low = 0;
   }
   // builders take one job at a time
@@ -215,6 +218,7 @@ function hearthTick() {
   if (TOWN.view === 'over' && p && (p.dead || p.hurtT > 0 || !hAtHome(p.x + 3) || DIM)) hearthView('walk');
   for (let i = TOWN.feed.length - 1; i >= 0; i--) if (++TOWN.feed[i].t > 420) TOWN.feed.splice(i, 1);
   for (let i = TOWN.pops.length - 1; i >= 0; i--) if (++TOWN.pops[i].t > 70) TOWN.pops.splice(i, 1);
+  if (TOWN.report && ++TOWN.report.t > 1300) TOWN.report = null;
   if (G.time % 600 === 0) { S.days = worldDays(); G.dirty = true; }
 }
 function hearthView(v) {

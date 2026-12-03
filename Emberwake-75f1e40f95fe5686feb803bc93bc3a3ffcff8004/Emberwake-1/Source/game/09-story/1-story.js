@@ -269,7 +269,7 @@ function interactables() {
   if (netGuest()) for (const o of L) if (o.host) o.act = () => { say('That is for ' + (COOP.hostName || 'your host') + ' to do in their world.'); sfx('deny'); };
   return L;
 }
-function nearestInteract() { const p = G.p; if (!p || p.dead || G.cine) return null; let best = null, bd = 1e9; for (const o of interactables()) { if (o.hide && o.hide()) continue; const d = abs(p.x + 3 - o.x); if (d < o.r && abs(p.y + p.h - o.y) < 30 && d < bd) { bd = d; best = o; } } return best; }
+function nearestInteract() { const p = G.p; if (!p || p.dead || G.cine) return null; let best = null, bd = 1e9; for (const o of interactables()) { if (o.hide && o.hide()) continue; const d = abs(p.x + 3 - o.x), dd = d - (o.pri || 0); if (d < o.r && abs(p.y + p.h - o.y) < 30 && dd < bd) { bd = dd; best = o; } } return best; }   // (pri: a thing that cannot wait is chosen over nearer ones)
 function interact() { if (G.dialog || G.cine) return; const o = nearestInteract(); if (o) o.act(); }
 function npcTalk(n) { n.talkT = 120; if (n.kind === 'wick') wickTalk(); else if (n.kind === 'juno') junoTalk(); else if (n.kind === 'bram') bramTalk(); else if (n.kind === 'pell') pellTalk(); else folkTalk(n); }
 function shrineAct() {

@@ -45,7 +45,7 @@ function startDodge(f, md, I) {
 }
 function perfectDodge(f) {
   if (f.perfected) return; f.perfected = true; f.riposte = f === G.p && boonHas('riposte') ? 120 : 80; f.stam = min(f.maxstam, f.stam + 30); f.iDodge = max(f.iDodge, 18); f.ghostReq = true;
-  numPop(f.x + 3, f.y - 8, 'PERFECT', '#8ff5e6');
+  if (hLoud(f)) numPop(f.x + 3, f.y - 8, 'PERFECT', '#8ff5e6');
   if (f === G.p) { if (slowOK()) G.slowT = 26; G.flash = max(G.flash, .25); G.flashCol = '143,245,230'; sfx('perfect', 0); comboHit(true); G.flags.perfect = true; }
   else fsx(f, 'reflect', 0);
 }
@@ -99,7 +99,7 @@ function hurtFighter(f, dmg, fromX, o = {}) {
     f.takenT = 70; if (!(soft && f.atk && f.atk.phase === 1)) { f.atk = null; f.state = 'normal'; f.lastMove = null; f.chainT = 0; f.glintT = 0; } f.buf = null;
   } else fsx(f, 'hit2', 0);
   // a blow that lands takes your rhythm with it; one that catches you mid wind-up takes all of it
-  if (!o.env && !o.dot) { if (caught) { f.tempo = 0; numPop(f.x + 3, f.y - 14, 'CAUGHT', '#ff6b6b'); fsx(f, 'caught', 0); } else if (f.tempo > 0) tempoAdd(f, -2); quickStep(f, -(caught ? QK.LOSE_CAUGHT : soft ? QK.LOSE_SOFT : QK.LOSE_HURT)); }
+  if (!o.env && !o.dot) { if (caught) { f.tempo = 0; if (hLoud(f)) numPop(f.x + 3, f.y - 14, 'CAUGHT', '#ff6b6b'); fsx(f, 'caught', 0); } else if (f.tempo > 0) tempoAdd(f, -2); quickStep(f, -(caught ? QK.LOSE_CAUGHT : soft ? QK.LOSE_SOFT : QK.LOSE_HURT)); }
   if (f === G.p && o.env) { sfx('hurt', 0); numPop(f.x + 3, f.y - 4, dmg, '#9adcf0'); }
   else if (f === G.p) {
     G.combo.n = 0; G.combo.pts = 0; G.combo.t = 0; addShake(4.5); G.hitstop = max(G.hitstop, 5); sfx('hurt', 0); G.flash = .24; G.flashCol = '226,72,59';

@@ -445,12 +445,12 @@ function ambient() {
   else if ((b === 'ash' || b === 'ring') && G.time % 4 === 0) { if (Math.random() < .5) P(cx + frand(VS.vw), cy + VS.vh * frand(.3, 1), frand(-.2, .2), frand(-.5, -.2), 200, fpick(SPARK), { g: -.002, fr: 1, glow: 1 }); else P(cx + frand(VS.vw + 40), cy - 4, frand(-.4, -.1), frand(.3, .6), 340, '#a19baa', { g: 0, fr: 1 }); }
   else if (b === 'deep' && G.time % 9 === 0) P(cx + frand(VS.vw), cy + frand(VS.vh), frand(-.1, .1), frand(-.1, .1), 200, fpick(['#4fd8c8', '#8ff5e6']), { g: 0, fr: 1, glow: 1 });
 }
-function snapCam() { const p = G.p; G.cam.x = G.cam.px = camX(p.x + 3 - VS.vw / 2); G.cam.y = G.cam.py = camY(p.y + 4 - VS.vh / 2 - 8); }
+function snapCam() { const p = G.p; G.cam.x = G.cam.px = camX(p.x + 3 - VS.vw / 2); G.cam.y = G.cam.py = camY(p.y + 4 - VS.vh / 2 - 8 - hearthCamLift()); }
 function tickCam() {
   const c = G.cam, p = brCamTarget() || G.p; c.px = c.x; c.py = c.y;
   const lx = (mouse.x / VS.s - VS.vw / 2) * .15, ly = (mouse.y / VS.s - VS.vh / 2) * .15, free = !UI.open && !G.dialog && !G.cine && !G.link;
   const spy = G.spy && free && !WORLD.arena && hasItem('spyglass') ? 1 : 0; if (G.spy && !spy && !hasItem('spyglass')) G.spy = false;
-  let tx = p.x + 3 - VS.vw / 2 + (free ? lx * (1 + spy * 9) : 0), ty = p.y + 4 - VS.vh / 2 + (free ? ly * (1 + spy * 7) : 0) - (G.boss ? 22 : 8), k = spy ? .06 : .14;
+  let tx = p.x + 3 - VS.vw / 2 + (free ? lx * (1 + spy * 9) : 0), ty = p.y + 4 - VS.vh / 2 + (free ? ly * (1 + spy * 7) : 0) - (G.boss ? 22 : 8) - (p === G.p ? hearthCamLift() : 0), k = spy ? .06 : .14;
   const ci = G.cine;
   if (ci) { const u = ci.t < 70 ? ease.io(ci.t / 70) : ci.t > ci.dur - 50 ? 1 - ease.io((ci.t - ci.dur + 50) / 50) : 1; tx = lerp(tx, ci.x - VS.vw / 2, u); ty = lerp(ty, ci.y - VS.vh / 2, u); k = .2; }
   else if (G.link) { const L = G.link, e = L.e, f = L.f; tx = (f.x + e.x + e.w / 2 + 3) / 2 - VS.vw / 2; ty = (f.y + e.y + e.h / 2 + 4) / 2 - VS.vh / 2 - 6; k = .2; }

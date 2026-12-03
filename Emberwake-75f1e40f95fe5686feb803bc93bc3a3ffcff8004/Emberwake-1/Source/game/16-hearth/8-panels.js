@@ -27,8 +27,8 @@ function hStockRow(c, x, y, dry, gap = 7) {
     }
     cx += w + gap;
   }
-  { const s = S.folk.length + '/' + hBeds(), w = 10 + textW(s);
-    if (!dry) { c.drawImage(HICON.folk, cx, y); textS(c, s, cx + 10, y, '#e9dcc0'); if (inR(cx - 3, y - 4, w + 7, 15)) { TOWN.tip = [['PEOPLE  ' + S.folk.length + ', beds for ' + hBeds(), '#e9dcc0'], [hIdle() + ' without work (they build with you)', '#b9bdd0'], ['L lists them all', '#8b8fa3']]; hit(cx - 3, y - 4, w + 7, 15, () => { toggleUI('hearth'); sfx('ui'); }); } }
+  { const all = S.folk.length + S.army.length, beds = hBeds(), s = all + '/' + beds, w = 10 + textW(s);   // (a soldier needs a bed as much as a woodcutter does)
+    if (!dry) { c.drawImage(HICON.folk, cx, y); textS(c, s, cx + 10, y, '#e9dcc0'); if (inR(cx - 3, y - 4, w + 7, 15)) { TOWN.tip = [['PEOPLE  ' + all + ', beds for ' + beds, '#e9dcc0'], ...(S.army.length ? [[S.army.length + ' of them under arms', '#b9bdd0']] : []), [hIdle() + ' without work (they build with you)', '#b9bdd0'], [S.fire && all >= beds ? 'every bed is taken: nobody new will come' : 'L lists them all', S.fire && all >= beds ? '#ff9a8a' : '#8b8fa3']]; hit(cx - 3, y - 4, w + 7, 15, () => { toggleUI('hearth'); sfx('ui'); }); } }
     cx += w; }
   return cx - x;
 }
@@ -49,7 +49,16 @@ function hGoalCard(c, x, y, w) {
   if (g.of) bar(c, x + 7, y + h - 6, w - 14, 3, g.n / g.of, '#ff8a3d', '#b85a1e');
   return h;
 }
-function hFeedDraw(c, x, y, w) { TOWN.feed.forEach((f, i) => { c.globalAlpha = clamp((420 - f.t) / 60, 0, 1) * (1 - i * .12); wrapText(f.text, w).slice(0, 2).forEach(l => { textS(c, l, x, y, f.col); y += 9; }); y += 2; }); c.globalAlpha = 1; }
+function hFeedDraw(c, x, y, w) { TOWN.feed.forEach((f, i) => { c.globalAlpha = clamp((420 - f.t) / 60, 0, 1) * (1 - i * .12); wrapText(f.text, w).slice(0, 3).forEach(l => { textS(c, l, x, y, f.col); y += 9; }); y += 2; }); c.globalAlpha = 1; }
+
+// the telling of a raid, once it is over: it stays a while, or until it is closed
+function hReportDraw(c, y, box) {
+  const Rp = TOWN.report; if (!Rp || Rp.t < 0 || UI.open) return; const uw = VS.uw, w = min(uw - 12, 224), x = round((uw - w) / 2), rows = [];
+  for (const [t, col] of Rp.lines) for (const l of wrapText(t, w - 16)) rows.push([l, col]);
+  const h = 19 + rows.length * 9 + 3; c.globalAlpha = clamp(min(Rp.t / 20, (1300 - Rp.t) / 60), 0, 1);
+  hBox(c, x, y, w, h, Rp.col); textS(c, Rp.title, x + 8, y + 5, Rp.col); rows.forEach((r, i) => drawText(c, r[0], x + 8, y + 18 + i * 9, r[1])); c.globalAlpha = 1;
+  if (box) box(x, y, w, h); button(c, x + w - 15, y + 3, 12, 11, 'x', () => { TOWN.report = null; sfx('ui'); });
+}
 
 // ---------------- over the street ----------------
 function hearthHud(c) {
@@ -64,7 +73,7 @@ function hearthHud(c) {
   if (hAtHome(p.x + 3)) button(c, uw - 70, uh - 18, 66, 13, 'TOWN [TAB]', () => hearthView('over'));
   else { const d = hMid() - (p.x + 3), s = (d < 0 ? '< ' : '') + 'HEARTH ' + round(abs(d) / T) + (d > 0 ? ' >' : ''); textS(c, s, uw - 5 - textW(s), uh - 14, '#ff8a3d'); }
   if (TOWN.scav) { const s = hSite(TOWN.scav.k); if (s) { const kk = VS.s / VS.ui, ux = round((p.x + 3 - G.rcx) * kk), uy = round((p.y - 9 - G.rcy) * kk), n = hSiteLeft(s); bar(c, ux - 16, uy, 32, 3, TOWN.scav.t / 42, '#ffd35a', '#b8860b'); for (let i = 0; i < HSITE[s.kind].of; i++) { c.fillStyle = i < n ? '#fff1a8' : '#4a4460'; c.fillRect(ux - 16 + i * 5, uy + 6, 3, 2); } } }
-  hArmyHud(c);
+  hArmyHud(c); if (!G.boss && !G.duel && !HARMY.wheel) hReportDraw(c, 40);
   if (TOWN.tip) drawTip(c, TOWN.tip);
 }
 
@@ -92,7 +101,7 @@ function drawTownHud(c) {
   if (!open) { const ah = hArmyStrip(c, 4, uh - 26 - 13 * [0, 1, 2].filter(i => S.army.some(a => a.sq === i)).length - (TOWN.sel || HARMY.psel >= 0 ? 102 : 0), true); if (ah) box(4, uh - 26 - ah - (TOWN.sel || HARMY.psel >= 0 ? 102 : 0), 132, ah); }
   if (HARMY.place >= 0 && !open) textC(c, 'click the road where squad ' + HSQ[HARMY.place].n + ' is to hold', uw / 2, bh + 8, '#ffd35a', 1, textO);
   if (!TOWN.sel && HARMY.psel < 0 && !open) textS(c, uw > 420 ? 'click a plot or the hearth   drag: look around   wheel: closer   TAB: walk the street' : 'click a plot   TAB: the street', 6, uh - 12, '#6a6485');
-  if (!open) hCard(c, box);
+  if (!open) { hCard(c, box); hReportDraw(c, bh + 24, box); }
   // under the mouse: a person, or a lot not yet chosen
   if (!TOWN.tip && !over && !open) {
     const f = TOWN.hoverFolk, hk = TOWN.hoverKey;
@@ -189,7 +198,7 @@ function drawHearthPanel(c) {
   const tab = HARMY.tab | 0; panel(c, x, y, w, h, ['THE PEOPLE OF HEARTHHOLD', 'UNDER ARMS', 'THE FALLEN'][tab]); button(c, x + w - 14, y + 1, 12, 10, 'x', () => { closeUI(); sfx('ui'); });
   ['PEOPLE', 'SOLDIERS', 'FALLEN'].forEach((t, i) => button(c, x + 6 + i * 58, y + h - 16, 55, 13, t, () => { HARMY.tab = i; UI.scroll = 0; sfx('ui'); }, { on: tab === i }));
   if (tab) { const s = tab === 1 ? S.army.length + ' of ' + hArmyCap() : S.fallen.length + ' names'; drawText(c, s, x + w - 22 - textW(s), y + 3, '#b9bdd0'); (tab === 1 ? hArmyRoll : hFallenRoll)(c, x, y + 18, w, h - 38); return; }
-  { const s = S.folk.length + ' here, beds for ' + hBeds(); drawText(c, s, x + w - 22 - textW(s), y + 3, '#b9bdd0'); }
+  { const s = S.folk.length + ' here' + (S.army.length ? ', ' + S.army.length + ' under arms' : '') + ', beds for ' + hBeds(); drawText(c, s, x + w - 22 - textW(s), y + 3, '#b9bdd0'); }
   const rows = max(1, floor((h - 58) / 11)), top = clamp(UI.scroll | 0, 0, max(0, S.folk.length - rows)); UI.scroll = top;
   if (!S.folk.length) wrapText('Nobody yet. Light the fire, raise a roof, keep a little food by: someone on the road will see it.', w - 20).forEach((l, i) => drawText(c, l, x + 10, y + 22 + i * 10, '#b9bdd0'));
   S.folk.slice(top, top + rows).forEach((f, i) => { const d = hFolkDoing(f), yy = y + 18 + i * 11; if (i & 1) { c.fillStyle = 'rgba(255,255,255,.03)'; c.fillRect(x + 4, yy - 2, w - 8, 11); } drawText(c, f.n, x + 9, yy, '#ffd35a'); drawText(c, d[0], x + 70, yy, f.job ? '#fff' : '#8b8fa3'); drawText(c, d[1], x + 150, yy, '#b9bdd0'); });

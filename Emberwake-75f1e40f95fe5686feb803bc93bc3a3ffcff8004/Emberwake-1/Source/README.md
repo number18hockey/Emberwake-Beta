@@ -44,7 +44,7 @@ The rival wardens who raid the town are played by the game. A page with no serve
 | `guide/` | the guide's chapters (Markdown) and its pictures |
 | `mac/` | the Mac app's parts: the launcher, the window script, `Info.plist`, the icon |
 | `tests/` | automated checks (see `tests/README.md`) |
-| `tools/` | helpers for looking after the project (`guide_pictures.py` retakes the guide's pictures from the game) |
+| `tools/` | helpers for looking after the project (`guide_pictures.py` retakes the guide's pictures from the game, `hearth_pictures.py` the Hearth chapter's) |
 
 ## The game's code
 

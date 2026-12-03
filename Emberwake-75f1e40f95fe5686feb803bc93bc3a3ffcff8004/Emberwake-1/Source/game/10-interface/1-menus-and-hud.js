@@ -256,7 +256,7 @@ function drawHUD(c) {
   if (G.leadDone) { const t = G.leadDone.t; c.globalAlpha = clamp(min(t / 15, (200 - t) / 30), 0, 1); textC(c, 'LEAD FOLLOWED : ' + G.leadDone.title, uw / 2, 48, '#7ddc6f', 1, textO); c.globalAlpha = 1; }
   if (!SETTINGS.fpsMode) G.picks.forEach((q, i) => { c.globalAlpha = clamp((200 - q.t) / 40, 0, 1); const ic = IT[q.id].icon, y = uh - 16 - i * 12; c.drawImage(ic, 4, y - (ic.height >> 1) + 4); textS(c, `+${q.n} ${IT[q.id].name}`, 24, y, '#fff'); }); c.globalAlpha = 1;
   if (G.sayCur && !UI.open && !G.dialog) {
-    const s = G.sayCur, col = s.who === 'vesper' ? '#8ff5e6' : s.who === 'wick' ? '#ffd35a' : '#ff8a3d', w = min(300, uw - 30), lines = wrapText(s.text, w - 16), h = lines.length * 9 + 8, x = round((uw - w) / 2), y = hb.y - 22 - h; let left = floor(s.t / 1.4);
+    const s = G.sayCur, col = s.who === 'vesper' ? '#8ff5e6' : s.who === 'wick' ? '#ffd35a' : '#ff8a3d', w = min(300, uw - 30), lines = wrapText(s.text, w - 16), h = lines.length * 9 + 8, x = round((uw - w) / 2), y = hb.y - (WORLD.hearth ? 32 : 22) - h; let left = floor(s.t / 1.4);
     // (the say bubble: a slim kit card, its bar in the speaker's colour)
     c.globalAlpha = clamp((s.text.length * 1.4 + 190 - s.t) / 30, 0, 1); c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 3); c.fillStyle = 'rgba(22,17,34,.9)'; c.fillRect(x, y, w, h + 1); c.fillStyle = col; c.fillRect(x, y, w, 2);
     lines.forEach((l, i) => { if (left <= 0) return; drawText(c, l.slice(0, left), x + 8, y + 6 + i * 9, s.who === 'vesper' ? '#c9fff6' : '#fff1a8'); left -= l.length + 1; }); c.globalAlpha = 1;

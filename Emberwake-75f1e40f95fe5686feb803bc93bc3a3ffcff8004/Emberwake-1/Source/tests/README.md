@@ -33,6 +33,8 @@ The Hearth: the town the page opens on (`game/16-hearth`). These open the page a
 
 - `opening.py` The first minutes: the page opens on the plan of a cold hearth with nothing in the store, TAB goes down to the street and back, the wreck by the road is picked over, the spark is struck, a tent goes up, someone comes, and the town is still there after a reload. `?classic` still gives the old home page.
 - `town.py` A town grows: the store's room, yards and the people who work them, hauling, the fire's reach, better buildings, taking one down, the plan under the mouse, the ledger (L), night, and small and narrow windows.
+- `army.py` Soldiers: the barracks' room and training, posts on both roads, the three arms, the order wheel (held Z, with real keys), following, a fight won and the kills counted, holding, a second squad under its own order, falling back, a rank earned, a soldier down and carried out (F) or left to their fate, wounds bound, emberkin, a party out and home, and all of it kept through a reload.
+- `raids.py` The others on the road: the two wardens, a gate raised, the horn and the warning, each kind of raid (a probe, an assault held outside the gate, a gate broken and mended, fire set and beaten out, a bucket line, thieves, the hearth sacked), what is told afterwards, a raid that comes while you are away, a camp broken and taken, the morning carts, and all of it kept through a reload.
 
 ### playing
 
