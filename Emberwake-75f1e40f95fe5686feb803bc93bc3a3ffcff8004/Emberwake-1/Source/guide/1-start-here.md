@@ -1,8 +1,10 @@
 # Start here
 
-Emberwake is a 2D pixel-art open-world game. Dig, build, craft and fight across an endless world and seven other worlds beneath and above it, alone or with up to three friends. Fighting is about timing, not mashing: blows in time come faster and faster, and only then do quick hands pay. The FFA Arcade (it took the place of the Cinder Ring) has ten weapon-focused arenas, for practice against three echo bots or for private matches with friends by code. The Ashfall Trials, a survival match for twelve, and the Wilds, a survival match for thirty-two, are arenas of their own. No internet is needed to play alone.
+Emberwake is a 2D pixel-art game about a fire beside an old road. You begin with nothing but a ring of cold stones. You scavenge what was left along the road, light the hearth, and build a town round it. People come to the light. You put them to work, make soldiers of some of them, lead them yourself, and hold the town against the other wardens of the road, who send raids against it. *The Hearth* tells you how.
 
-![The home screen: alone, with friends, the arenas](pictures/title.jpg)
+In the street the game is the one it always was: you walk, dig, build, craft and fight with your own hands. Fighting is about timing, not mashing: blows in time come faster and faster, and only then do quick hands pay. No internet is needed.
+
+![A town some way along, seen from above](pictures/hearth_town.jpg)
 
 ## What's in the folder
 
@@ -33,15 +35,27 @@ Double-click **Emberwake.html** to play in your web browser (Chrome, Safari, Edg
 
 It plays in the browser of a phone or a tablet too. Touch controls appear by themselves (see *Controls: On a phone or tablet*).
 
-## Signing in
+## Your town
 
-The game opens on the **ACCOUNTS** board. The first time, choose **+ CREATE ACCOUNT**: type a name and a password (eight characters or more, typed twice), pick a look and a **hat**, and you are in. After that, **SELECT** your account, type its password and choose **LOG IN**.
+There is nothing to sign in to. The game opens straight on your town, and saves it by itself in the browser you play in (or in the app). The app and each browser keep their own town.
+
+## The game as it was
+
+Before the Hearth, Emberwake opened on a home page: accounts, worlds you forge and explore alone or with up to three friends, seven other worlds beneath and above them, the FFA Arcade with its ten arenas, the Ashfall Trials and the Wilds. All of it is still in the file. Add **?classic** to the end of the page's address (`Emberwake.html?classic`) and the page opens on it as before. The Mac app has no address to add it to, so use the HTML file for it.
+
+The rest of this chapter, the chapters *Playing together* and *Battle royale*, and the parts of the others about accounts, worlds and the home page, are about that game.
+
+![The home page of the game as it was: alone, with friends, the arenas](pictures/title.jpg)
+
+### Signing in
+
+The game as it was opens on the **ACCOUNTS** board. The first time, choose **+ CREATE ACCOUNT**: type a name and a password (eight characters or more, typed twice), pick a look and a **hat**, and you are in. After that, **SELECT** your account, type its password and choose **LOG IN**.
 
 - **An account lives in this browser** (or in the app). Nothing is sent anywhere, so there is nobody to ask if you forget the password.
 - **Your worlds are yours.** Each account has its own list of worlds. Worlds made before there were accounts go to the first account made.
 - Above the **WORLDS** board you see your account's name and **SIGN OUT**. Click the name to come back to the ACCOUNTS board, where **CHANGE LOOK** lets you choose another look or hat, and **+ CREATE ACCOUNT** makes one for somebody else who plays here.
 
-## Your saves
+### Your saves
 
 Saves stay on the computer you play on, with the account that made them. The app and each browser keep their own accounts and their own saves.
 

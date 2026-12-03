@@ -20,7 +20,7 @@ async def main():
             seen.add(st[0]); phase2 = phase2 or st[2] == 2
             if k in (14, 40): ims.append((await h.shot()).resize((640, 360))); labels.append('dim %d %s' % (d, st))
             if k > 10 and st[0] not in ('intro', 'dying'):
-                await h.ev("(()=>{ const b=G.boss; if(b && !b.invuln) damageEnemy(b, 90, 0, 0, {}); })()")
+                await h.ev("(()=>{ const b=G.boss; if(b && !b.invuln) damageEnemy(b, max(90, b.maxhp / 60), 0, 0, {}); })()")
             t = k
         fl = await h.ev("[G.flags.tyrantDead, G.flags.rootmotherDead, G.flags.matriarchDead, G.drops.map(d=>d.id+':'+d.n).join(','), G.p.maxhp, G.banner&&G.banner.text]")
         print('  states', sorted(seen), 'phase2', phase2, 'steps', t, 'after', fl)
@@ -37,7 +37,7 @@ async def main():
         if not st: break
         seen.add(st[0])
         if k == 20: ims.append((await h.shot()).resize((640, 360))); labels.append('shepherd %s' % st)
-        if k > 10 and st[0] not in ('intro', 'dying'): await h.ev("(()=>{ const b=G.boss; if(b && !b.invuln && !b.noHit) damageEnemy(b, 90, 0, 0, {}); })()")
+        if k > 10 and st[0] not in ('intro', 'dying'): await h.ev("(()=>{ const b=G.boss; if(b && !b.invuln && !b.noHit) damageEnemy(b, max(90, b.maxhp / 60), 0, 0, {}); })()")
     print('shepherd states', sorted(seen), await h.ev("[G.flags.shepherdDead, G.drops.map(d=>d.id+':'+d.n).join(',')]"))
     print('errs', h.errs[:8])
     sheet(ims, 2, shot('t105_bosses.png'), labels)

@@ -10,8 +10,13 @@
 const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null, out: [], tiles: new Set(), stns: new Set(), applying: false, ghostFx: false, nid: 1, ghosts: new Map(), hghosts: new Map(), chat: [], note: '', t: 0, saveT: 0, uid: 0, takenU: new Set(), tookU: new Map(), hostName: '', busy: false, code: '', reply: '', err: '', chatOpen: false };
 // (NETV says which games can play together: only those with the same number. It went up to 7 when hats, the Wilds and the two
 // new lands came in: a game without them could not read what this one sends, so the two are told to share the newest files.
-// It went up to 8 with the quickening of the fighting: old and new games strike by different numbers)
-const NETV = 8, MAXG = 3;
+// It went up to 8 with the quickening of the fighting: old and new games strike by different numbers.
+// It went up to 9 with the far worlds: the welcome says which other worlds are made the new way, WORLD.dimv.
+// It went up to 10 with the old places on the road: the host keeps the lamps and cradles ('cu'), and the welcome carries them;
+// the welcome and the world state also carry the host's Furnace Gate (hg) and the guardians it has beaten (gf); in the same 10
+// (never released before it) the host tells a friend that an ambush is coming for them ('cue').
+// It went up to 11 when the far guardians' hazards came to aim at a guest too: 'hz' carries the shards' marks and a whiteout)
+const NETV = 11, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
 const netLive = () => netGuest() ? !!COOP.joined : netHost() && [...COOP.peers.values()].some(P => P.ok);
@@ -118,7 +123,7 @@ function coopReset() {
   for (const P of COOP.peers.values()) { try { P.dc && P.dc.close(); } catch (e) { } try { P.pc && P.pc.close(); } catch (e) { } if (P.f) P.f.gone = true; }
   if (COOP.pend && COOP.pend.pc) try { COOP.pend.pc.close(); } catch (e) { }
   for (const g of COOP.ghosts.values()) g.dead = true; for (const f of COOP.hghosts.values()) f.gone = true;
-  Object.assign(COOP, { role: null, me: '', pend: null, code: '', reply: '', busy: false, note: '', err: '', chatOpen: false, joined: false, br: false, ring: false, locks: new Map(), myLock: -1, slow: false, entering: false, backlog: [] }); COOP.peers.clear(); COOP.ghosts.clear(); COOP.hghosts.clear(); COOP.tiles.clear(); COOP.stns.clear(); COOP.takenU.clear(); COOP.tookU.clear(); COOP.applying = false;
+  Object.assign(COOP, { role: null, me: '', hostGates: 0, pend: null, code: '', reply: '', busy: false, note: '', err: '', chatOpen: false, joined: false, br: false, ring: false, locks: new Map(), myLock: -1, slow: false, entering: false, backlog: [] }); COOP.peers.clear(); COOP.ghosts.clear(); COOP.hghosts.clear(); COOP.tiles.clear(); COOP.stns.clear(); COOP.takenU.clear(); COOP.tookU.clear(); COOP.applying = false;
   if (G.fighters) G.fighters = G.fighters.filter(f => !f.gone); WORLD.guest = false;
 }
 function coopLeave() {
@@ -160,9 +165,11 @@ function onMsg(P, m, raw) {
     case 'pj': if (!H && m.id !== COOP.me) { const Q = peerFor(m.id, m); Q.name = cleanName(m.n) || Q.name; chatLine('', Q.name + ' joined', '#7ddc6f'); } return;
     case 'pl': if (!H) { dropLocks(m.id); const Q = COOP.peers.get(m.id); if (Q && Q.ghostPeer) { COOP.peers.delete(m.id); if (Q.f) Q.f.gone = true; chatLine('', Q.name + ' left', '#8b8fa3'); } } return;
     case 'tiles': if (Array.isArray(m.d)) { applyTiles(m.d); if (H) { const back = tilesBack(m.d); sendAll(m, P); if (back.length) sendTo(P, { t: 'tiles', d: back }); } } return;
+    case 'cu': loreCuMsg(P, m, H); return;   // (the lamps and cradles: 14-lore-places.js)
     case 'stn': if (m.o && typeof m.o === 'object') { netApplyStn(m.o); if (H) sendAll(m, P); } return;
     case 'chat': { const s = String(m.s || '').slice(0, 120), n = cleanName(H ? P.name : m.n) || 'WAKER'; if (!s) return; chatLine(n, s); if (H) sendAll({ t: 'chat', n, s }, P); return; }
     case 'shot': netGhostShot(m); if (H) sendAll(m, P); return;
+    case 'singularity': netSingularityIn(P, m); if (H) sendAll(m, P); return;
     case 'boom': { const x = num(m.x), y = num(m.y); if (G.p && abs(G.p.x - x) < 120 * T && abs(G.p.y - y) < 80 * T) blastFelt(x, y); if (H) sendAll(m, P); return; }
     case 'lk': onLock(P, m); return;
     case 'drop': netDropIn(m); if (H) sendAll(m, P); return;
@@ -182,6 +189,7 @@ function onMsg(P, m, raw) {
     case 'bossdown': if (!H) onBossDown(m); return;
     case 'hurt': if (!H) onHurt(m); return;
     case 'hz': if (!H) onHaz(m); return;
+    case 'cue': if (!H) ambushCue(!!m.w); return;   // (the dark: an ambush is coming for this player)
     case 'world': if (!H) onWorld(m); return;
     case 'dim': if (!H) onDim(m); return;
     case 'kick': if (!H) { guestSave(); coopReset(); G.state = 'join'; COOP.err = 'The host is full.'; } return;
@@ -198,7 +206,7 @@ function hostWelcome(P) {
   if ([...COOP.peers.values()].filter(Q => Q.ok).length >= brMaxG()) { sendTo(P, { t: 'kick' }); return; }
   const b = worldBlob(); b.drops = [];
   const p = G.p, pos = [r1(p.x + (Math.random() < .5 ? -14 : 14)), r1(p.y)];
-  sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {} }, dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT,
+  sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {}, dimv: WORLD.dimv || '' }, hg: gateState(), gf: armGates(), dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT, cu: loreCuList(),
     players: [...COOP.peers.values()].filter(Q => Q.ok && Q !== P).map(Q => ({ id: Q.id, n: Q.name })) });
   P.ok = true; P.seen = new Map(); P.hseen = new Set(); makeRemote(P, { x: pos[0], y: pos[1], n: P.name, sk: P.skin, ht: P.hat });
   sendAll({ t: 'pj', id: P.id, n: P.name }, P); chatLine('', P.name + ' joined your world', '#7ddc6f'); COOP.note = ''; sfx('quest', 0);
@@ -207,18 +215,18 @@ function hostWelcome(P) {
 function backlogStart() { COOP.entering = true; COOP.backlog = []; }
 function backlogEnd() { const L = COOP.backlog || []; COOP.entering = false; COOP.backlog = []; for (const [P, m, raw] of L) { if (!COOP.role) return; try { onMsg(P, m, raw); } catch (e) { console.warn('coop', e); } } }
 function guestEnter(m) {
-  const w = m.world || {}; COOP.me = String(m.id || 'g?'); COOP.hostName = cleanName(m.host) || COOP.hostName; COOP.joined = true; COOP.retry = null; backlogStart();
+  const w = m.world || {}; COOP.me = String(m.id || 'g?'); COOP.hostName = cleanName(m.host) || COOP.hostName; COOP.joined = true; COOP.retry = null; COOP.hostGates = m.gf | 0; backlogStart();
   const HP = COOP.peers.get('h'); if (HP) { HP.ok = true; HP.name = COOP.hostName || HP.name; }
   G.state = 'loading'; G.loadMsg = 'Joining ' + String(w.name || 'a world').slice(0, 30) + '...';
   setTimeout(() => {
     COOP.applying = true;
     try {
       Object.assign(WORLD, { id: String(w.id || 'shared'), name: String(w.name || 'Shared World').slice(0, 30), seed: w.seed | 0, size: clamp(w.size | 0, 0, 2), shape: clamp(w.shape | 0, 0, 2), mode: w.mode ? 1 : 0, land: LANDS[w.land | 0] ? w.land | 0 : 1, fork: w.fork ? 1 : 0, arena: false });
-      WORLD.legacy = cleanLegacy(w.legacy); WORLD.gates = cleanGates(w.gates); WORLD.known = null;
-      netLeave(); SEED = WORLD.seed; initEndless(); fixLeadTexts(); freshSession(); for (const k in DSTASH) delete DSTASH[k];
+      WORLD.legacy = cleanLegacy(w.legacy); WORLD.gates = cleanGates(w.gates); WORLD.known = null; WORLD.dimv = typeof w.dimv === 'string' && /^[01]{8}$/.test(w.dimv) ? w.dimv : '';
+      COOP.hg = cleanGateState(m.hg); netLeave(); SEED = WORLD.seed; initEndless(); fixLeadTexts(); freshSession(); for (const k in DSTASH) delete DSTASH[k];
       WORLD.legacy = cleanLegacy(w.legacy); WORLD.guest = true; PLC.clear();
       const d = DIMP[m.dim | 0] && (m.dim | 0) ? m.dim | 0 : 0; if (d) initDim(d);
-      loadBlob(m.blob || {}); const pos = Array.isArray(m.pos) ? m.pos : [SPAWN_X * T, (VIL_Y - 3) * T];
+      loadBlob(m.blob || {}); loreCuIn(m.cu); const pos = Array.isArray(m.pos) ? m.pos : [SPAWN_X * T, (VIL_Y - 3) * T];
       if (!d) streamTo(SPAWN_X * T, true); streamTo(num(pos[0], SPAWN_X * T), true); settlePlaced();
       G.p = newPlayer(); G.fighters = [G.p]; guestLoad(); G.p.name = coopName();
       G.p.x = G.p.px = num(pos[0], G.p.x); G.p.y = G.p.py = num(pos[1], G.p.y); let n = 0; while (boxHits(G.p.x, G.p.y, G.p.w, G.p.h) && n++ < 60) G.p.y = G.p.py = G.p.y - T;
@@ -249,7 +257,7 @@ function guestLoad() {
   G.worn = new Set((Array.isArray(o.worn) ? o.worn : []).filter(id => IT[id] && IT[id].pack)); INV_N = packCap();
   (Array.isArray(o.inv) ? o.inv : []).forEach((s, i) => { if (Array.isArray(s) && i < INV_N && IT[s[0]]) inv[i] = { id: s[0], n: clamp(s[1] | 0, 1, IT[s[0]].stack) }; });
   if (Array.isArray(o.gear)) GEAR_SLOTS.forEach((s, k) => { const id = o.gear[k]; if (IT[id] && IT[id].type === 'armor' && IT[id].slot === s) G.gear[s] = { id, n: 1 }; });
-  if (IT[o.off] && IT[o.off].type === 'weapon') G.gear.off = { id: o.off, n: 1 };
+  if (canOffhand(o.off)) G.gear.off = { id: o.off, n: 1 };
   trinkLoad(o.boons);
   G.food = clamp(num(o.food, 100), 0, 100); if (o.mast && typeof o.mast === 'object') for (const k in o.mast) if (STYLES[k] && isFinite(o.mast[k])) G.mast[k] = +o.mast[k];
   G.pairsKnown = new Set(Array.isArray(o.pairs) ? o.pairs.filter(isStyleId) : []); G.known = new Set(Array.isArray(o.known) ? o.known : []); G.movesUsed = new Set(Array.isArray(o.used) ? o.used : []);
@@ -263,13 +271,14 @@ function fighterState(f, me) {
   const o = { x: r1(f.x), y: r1(f.y), vx: r2(f.vx), vy: r2(f.vy), f: f.face, g: f.onGround ? 1 : 0, st: f.dead ? 4 : f.state === 'dodge' ? 2 : f.hurtT > 0 ? 3 : a ? 1 : 0, hp: max(0, round(f.hp)), mhp: round(f.maxhp || 100),
     w: held && held.id ? held.id : '', m: a ? a.id : '', wa: a && a.W ? a.W.id : '', an: f.atkN | 0, mp: a ? a.phase : 0, mt: a ? r1(a.pt) : 0, ma: a ? r2(a.aimA || 0) : 0, md: a ? round(a.dist || 40) : 0, mc: a ? a.charge | 0 : 0, mf: a ? a.face : f.face, tp: f.tempo | 0,
     tt: f.toolT | 0, tc: f.toolCharge | 0, tw: f.swingTool ? (f.swingTool === HAND ? 'hand' : f.swingTool.id || '') : '', tk: r2(f.toolK || 0), tn: f.throwT | 0, iv: f.inv > 0 || f.iDodge > 0 ? 1 : 0, dd: f.dodgeDir | 0, n: f.name || '', sk: f.skin | 0, ht: f.hat | 0, tr: f.trail | 0 };
+  if (me) { o.of = G.gear && G.gear.off ? G.gear.off.id : ''; o.sb = f.shieldBlocking ? 1 : 0; o.sd = f.shieldDisabled | 0; }
   if (f.hat) o.ht = f.hat | 0;   // (only said when there is one: a hat is chosen before the journey and never changes on the way)
   if (me) { o.gr = GEAR_SLOTS.map(s => G.gear && G.gear[s] ? G.gear[s].id : '').join(','); o.d = DIM; if (G.away) o.aw = 1; }
   o.ts = round(performance.now()); return o;
 }
 function makeRemote(Q, s) {
   const f = newFighter(num(s.x, G.p ? G.p.x : 0), num(s.y, G.p ? G.p.y : 0), { remote: true, coop: true, peer: Q.id, team: 'p', name: cleanName(s.n) || Q.name || 'WAKER', skin: clamp(s.sk | 0, 0, SKINS.length - 1), hat: clamp(s.ht | 0, 0, 3), trail: clamp(s.tr | 0, 0, BR_TRAILS.length - 1), snaps: [], spawnT: 30 });
-  f.wid = ''; Q.f = f; G.fighters.push(f); return f;
+  f.wid = ''; f.offhand = s.of || ''; f.shieldBlocking = !!s.sb; f.shieldDisabled = clamp(s.sd | 0, 0, 180); Q.f = f; G.fighters.push(f); return f;
 }
 function pushSnap(f, s) {
   const S = f.snaps || (f.snaps = []), now = performance.now();
@@ -284,6 +293,9 @@ function pushSnap(f, s) {
   S.push(s); if (S.length > 30) S.shift(); f.away = !!s.aw;
   if (s.n && !f.hollow) f.name = cleanName(s.n) || f.name; if (s.sk !== undefined) f.skin = clamp(s.sk | 0, 0, f.hollow ? 11 : SKINS.length - 1); if (s.ht !== undefined) f.hat = clamp(s.ht | 0, 0, 3); if (s.tr !== undefined) f.trail = clamp(s.tr | 0, 0, BR_TRAILS.length - 1);
   f.hp = num(s.hp, f.hp); f.maxhp = num(s.mhp, f.maxhp || 100); f.inDim = s.d;
+  if (s.of !== undefined) f.offhand = s.of === 'shield' ? 'shield' : '';
+  if (s.sb !== undefined) f.shieldBlocking = !!s.sb;
+  if (s.sd !== undefined) f.shieldDisabled = clamp(s.sd | 0, 0, 180);
   if (s.gr !== undefined && s.gr !== f.grKey) { f.grKey = s.gr; const ids = String(s.gr).split(','); f.gearObj = {}; GEAR_SLOTS.forEach((k, i) => { if (IT[ids[i]] && IT[ids[i]].type === 'armor') f.gearObj[k] = { id: ids[i], n: 1 }; }); f.gskin = null; }
 }
 // replay a remote Waker about a tenth of a second behind, so it moves smoothly
@@ -432,9 +444,10 @@ function onFoes(m) {
   for (const q of Array.isArray(m.e) ? m.e : []) {
     const id = q[0], d = q[1]; if (!d || typeof d !== 'object') continue; let g = COOP.ghosts.get(id);
     if (!g) { if (!q[2] || typeof d.type !== 'string') continue; g = { ghost: true, nid: id, x: num(d.x), y: num(d.y), px: num(d.x), py: num(d.y), vx: 0, vy: 0, w: 8, h: 8, hp: 1, maxhp: 1, flash: 0, t: 0, dead: false }; COOP.ghosts.set(id, g); G.enemies.push(g); }
-    for (const k in d) { let v = d[k]; if (k === 'x' || k === 'y') continue; if (plainObj(v)) { if (v.$e !== undefined) { const r = COOP.ghosts.get(v.$e); if (!r) (g._ref || (g._ref = {}))[k] = v.$e; v = r || null; } else v = Object.assign({}, v); } g[k] = v; }
+    const r0 = g.rage; for (const k in d) { let v = d[k]; if (k === 'x' || k === 'y') continue; if (plainObj(v)) { if (v.$e !== undefined) { const r = COOP.ghosts.get(v.$e); if (!r) (g._ref || (g._ref = {}))[k] = v.$e; v = r || null; } else v = Object.assign({}, v); } g[k] = v; }
     if (d.x !== undefined) g.ax = num(d.x); if (d.y !== undefined) g.ay = num(d.y); g.heardT = 0; g.dead = false;
     if (g.boss && !G.boss) G.boss = g;
+    if (g.boss && g.rage && !r0 && !q[2]) rageShow(g);   // (a guardian the host sees rage rages here too)
   }
   for (const id of Array.isArray(m.x) ? m.x : []) { const g = COOP.ghosts.get(id); if (g) { g.dead = true; COOP.ghosts.delete(id); if (G.boss === g) G.boss = null; } }
   for (const q of Array.isArray(m.h) ? m.h : []) {
@@ -503,22 +516,54 @@ function onHdie(m) { if (!G.p || abs(G.p.x - num(m.x)) > 70 * T) return; const f
 function onBossDown(m) { const g = COOP.ghosts.get(m.id); if (!g) return; COOP.ghosts.delete(m.id); g.state = 'dying'; if (G.p && abs(G.p.x - g.x) < 90 * T) { COOP.ghostFx = true; try { bossDown(g); } finally { COOP.ghostFx = false; } } g.dead = true; if (G.boss === g) G.boss = null; }
 // a guardian's lightning and fire pillars: the host says where, and each player's own game decides whether it caught them
 function onHaz(m) {
+  if (m.k === 'shard' || m.k === 'gust') { onHazFar(m); return; }
   if (!G.p || (m.k !== 'bolt' && m.k !== 'pillar')) return; const x = num(m.x), y = num(m.y), d = clamp(m.d | 0, 1, 200); if (abs(x - G.p.x) > 90 * T) return;
   G.trails.push({ kind: 'warn', x, y, life: d, max: d }); (G.dhaz || (G.dhaz = [])).push({ kind: m.k, x, y, delay: d, life: clamp(m.l | 0, 1, 60), dmg: clamp(num(m.dmg, 24), 0, 60), hurt: !!m.h, net: true });
 }
 // shots: everyone sees everyone's arrows; only the shooter's game counts the hits
 function netShotOut(pr) {
-  if (!COOP.role || COOP.applying || pr.ghost || pr.arm || pr.net) return; if (netGuest() && !(pr.owner === G.p)) return;
+  if (!COOP.role || COOP.applying || pr.ghost || pr.arm && pr.type !== 'charged_orb' || pr.net) return; if (netGuest() && !(pr.owner === G.p)) return;
   sendAll({ t: 'shot', k: pr.type, x: r1(pr.x), y: r1(pr.y), vx: r2(pr.vx), vy: r2(pr.vy), g: round(pr.g * 1000) / 1000, r: pr.r, l: pr.life | 0, b: pr.boom | 0 });
+}
+function netSingularityOut(s) {
+  if (!COOP.role || COOP.applying || !s || s.network) return;
+  s.netId = COOP.me + ':' + (++COOP.uid); s.network = true;
+  sendAll({ t: 'singularity', id: s.netId, o: COOP.me, x: r1(s.x), y: r1(s.y), remove: 0 });
+}
+function netSingularityIn(P, m) {
+  if (typeof m.id !== 'string' || m.id.length > 80) return;
+  const existing = SINGULARITIES.find(s => s.netId === m.id);
+  if (m.remove) {
+    if (!existing) return;
+    if (m.blast) { COOP.applying = true; try { detonateSingularity(existing, P.f || null, true); } finally { COOP.applying = false; } }
+    else SINGULARITIES.splice(SINGULARITIES.indexOf(existing), 1);
+    return;
+  }
+  if (existing || SINGULARITIES.length >= 32) return;
+  const x = clamp(num(m.x, -1), 0, WW * T), y = clamp(num(m.y, -1), 0, WH * T);
+  if (!inW(floor(x / T), floor(y / T)) || solidAt(floor(x / T), floor(y / T))) return;
+  const ownerId = typeof m.o === 'string' ? m.o.slice(0, 80) : '';
+  const owner = ownerId === COOP.me ? G.p : COOP.peers.get(ownerId)?.f || P.f || null;
+  COOP.applying = true;
+  try {
+    if (placeGravitySingularity(x, y, owner, true, true)) {
+      const singularity = SINGULARITIES[SINGULARITIES.length - 1]; singularity.netId = m.id; singularity.network = true;
+    }
+  } finally { COOP.applying = false; }
+}
+function netSingularityRemove(s, blast = false) {
+  if (!COOP.role || COOP.applying || !s || !s.network || !s.netId) return;
+  sendAll({ t: 'singularity', id: s.netId, remove: 1, blast: blast ? 1 : 0 });
 }
 function netGhostShot(m) {
   if (typeof m.k !== 'string' || !G.p || abs(num(m.x) - G.p.x) > 90 * T) return;
-  spawnProj({ type: m.k, owner: null, ghost: true, net: true, x: num(m.x), y: num(m.y), vx: clamp(num(m.vx), -16, 16), vy: clamp(num(m.vy), -16, 16), g: clamp(num(m.g), 0, .5), r: clamp(num(m.r, 3), 1, 14), life: clamp(num(m.l, 120), 1, 400), boom: m.b | 0, dmg: 0 });
+  spawnProj({ type: m.k, owner: null, arm: m.k === 'charged_orb' ? 1 : 0, ghost: true, net: true, x: num(m.x), y: num(m.y), vx: clamp(num(m.vx), -16, 16), vy: clamp(num(m.vy), -16, 16), g: clamp(num(m.g), 0, .5), r: clamp(num(m.r, 3), 1, 14), life: clamp(num(m.l, 120), 1, 400), boom: m.b | 0, dmg: 0 });
 }
 // things you throw down for a friend: they are there for everyone, until someone picks them up
 function netDropOut(d) { if (wildOn() || !COOP.role || COOP.applying || !d) return; d.uid = COOP.me + ':' + (++COOP.uid); sendAll({ t: 'drop', u: d.uid, id: d.id, n: d.n, x: r1(d.x), y: r1(d.y), vx: r2(d.vx), vy: r2(d.vy) }); }
 function netDropIn(m) { if (!IT[m.id] || !(m.n > 0) || typeof m.u !== 'string' || G.drops.some(d => d.uid === m.u)) return; const x = num(m.x), y = num(m.y); G.drops.push({ id: m.id, n: clamp(m.n | 0, 1, IT[m.id].stack), x, y, px: x, py: y, w: 6, h: 6, vx: num(m.vx), vy: num(m.vy), t: 0, delay: 40, onGround: false, uid: m.u }); }
-function netTakeIn(m) { for (let i = G.drops.length - 1; i >= 0; i--) if (G.drops[i].uid === m.u) G.drops.splice(i, 1); }
+// (the host's world keeps its relics once: one a friend picks up there has come, as if the host had)
+function netTakeIn(m) { for (let i = G.drops.length - 1; i >= 0; i--) if (G.drops[i].uid === m.u) { if (netHost()) relicTaken(G.drops[i].id); G.drops.splice(i, 1); } }
 function netTook(d) {
   if (wildOn()) { brTook(d); return; } if (!COOP.role || !d.uid) return;
   // the host's own pick-up obeys the same first-come rule; a guest remembers what it took until the host may say it was second
@@ -529,11 +574,13 @@ function netTaken(u) { COOP.takenU.add(u); if (COOP.takenU.size > 3000) COOP.tak
 function netUntake(m) { const t = COOP.tookU.get(m.u); if (!t) return; COOP.tookU.delete(m.u); removeItem(t[0], t[1]); say('A friend reached it first.'); }
 
 // ---------------- the sky and the clock follow the host ----------------
-function worldState() { return { t: 'world', c: r2(G.clock * 1e4) / 1e4, ev: G.ev || null, dev: G.dev || null, devT: G.devT | 0, d: r2(worldDays()), wx: G.wx ? [G.wx.k, G.wx.t | 0, r2(G.wx.a)] : 0 }; }
+function worldState() { return { t: 'world', c: r2(G.clock * 1e4) / 1e4, ev: G.ev || null, dev: G.dev || null, devT: G.devT | 0, d: r2(worldDays()), wx: G.wx ? [G.wx.k, G.wx.t | 0, r2(G.wx.a)] : 0, gf: armGates(), hg: gateState() }; }
 function onWorld(m) {
   const c = num(m.c, G.clock); if (abs(c - G.clock) > .002 && abs(c - G.clock) < .998) G.clock = c;
   G.ev = m.ev && typeof m.ev === 'object' ? m.ev : null; G.dev = m.dev && typeof m.dev === 'object' ? m.dev : null; G.devT = m.devT | 0;
   if (isFinite(m.d) && abs(m.d - worldDays()) > .02) G.days = max(0, +m.d);
+  COOP.hostGates = m.gf | 0;   // (the guardians the host has beaten: what a guest may forge)
+  if (m.hg) COOP.hg = cleanGateState(m.hg);
   const w = m.wx; if (Array.isArray(w) && (w[0] === 'rain' || w[0] === 'snow' || w[0] === 'hail')) { if (!G.wx || G.wx.k !== w[0]) G.wx = { k: w[0], t: w[1] | 0, a: clamp(num(w[2], 0), 0, 1) }; else G.wx.t = w[1] | 0; } else if (G.wx && G.wx.t > 240) G.wx.t = 240;
 }
 // through a rift: the host leads, everyone follows

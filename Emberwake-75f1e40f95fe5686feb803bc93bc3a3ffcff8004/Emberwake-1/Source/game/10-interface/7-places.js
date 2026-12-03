@@ -136,7 +136,7 @@ function worldSwatch(m) {
 const worldProg = m => (m.mode ? 'free forge' : m.v < 3 ? 'old world (will regrow)' : (m.e | 0) + ' of 3 embers') + ' - ' + fmtTime(m.played || 0);
 const worldKind = m => (m.land | 0) >= 4 && m.endless ? [traitsOf(m.seed).map(k => TRAITS[k].n.toLowerCase()).join(', '), '#6fb9c9']
   : [`${MODE_N[m.mode ? 1 : 0]} - ${m.endless ? (GEN_RANGE_N[m.size | 0] || 'Normal') + ' range' : SIZE_N[m.size | 0] || ''} - ${SHAPE_N[m.shape | 0] || ''}`, '#6a6485'];
-function worldsNew() { G.state = 'create'; Object.assign(FORM, { name: 'World ' + (SAVE.list.length + 1), seed: rollSeed() }); UI.focus = 'name'; KIT.sy.forge = 0; sfx('ui'); }
+function worldsNew() { G.state = 'create'; Object.assign(FORM, { name: 'World ' + (SAVE.list.length + 1), seed: rollSeed(), dark: darkPre() }); UI.focus = 'name'; KIT.sy.forge = 0; sfx('ui'); }
 function worldsPaste() { G.state = 'wpaste'; COOP.err = ''; G.worldNote = ''; sfx('ui'); }
 function worldsPlay(m) { if (!m) return; UI.confirm = null; openWorld(m); sfx('quest', 0); }
 function worldsSee(j) { const v = WORLDS.vis || 1; if (j < UI.scroll) UI.scroll = j; else if (j >= UI.scroll + v) UI.scroll = j - v + 1; }
@@ -227,7 +227,10 @@ function worldsKeys(e) {
 // ---------------- FORGE A NEW WORLD: THE ANVIL ----------------
 const FORGE = { t: -1e9, x: 0, y: 0 };
 function forgeRoll() { FORM.seed = rollSeed(); FORGE.t = performance.now(); sfx('clang'); }
-function forgeGo() { UI.focus = null; createWorld({ name: FORM.name.trim() || 'World', seed: FORM.seed, size: FORM.size, shape: FORM.shape, mode: FORM.mode, skin: FORM.skin }); sfx('quest', 0); }
+const DARK_N = ['GENTLE', 'TRUE', 'CRUEL'], DARK_D = ['easy', 'normal', 'hard'];
+// THE DARK starts where the player's own setting is, but never below TRUE: forging a world never makes a CRUEL player's game gentler
+const darkPre = () => max(1, DARK_D.indexOf(SETTINGS.diff));
+function forgeGo() { UI.focus = null; if (DARK_D[FORM.dark]) { SETTINGS.diff = DARK_D[FORM.dark]; saveSettings(); } createWorld({ name: FORM.name.trim() || 'World', seed: FORM.seed, size: FORM.size, shape: FORM.shape, mode: FORM.mode, skin: FORM.skin }); sfx('quest', 0); }
 // ROLL throws 16 sparks off the seed box for 700 ms
 function forgeSparks(c) {
   const t = (performance.now() - FORGE.t) / 1000, ga = c.globalAlpha; if (t < 0 || t > .7) return;
@@ -260,13 +263,14 @@ function forgeRight(c, x, y, w) {
   yy += kchooser(c, x, yy, w, 'RANGE', GEN_RANGE_N, 'size');
   yy += kchooser(c, x, yy, w, 'SHAPE', SHAPE_N, 'shape');
   yy += kchooser(c, x, yy, w, 'MODE', MODE_N, 'mode');
+  if (FORM.dark === undefined) FORM.dark = darkPre(); yy += kchooser(c, x, yy, w, 'THE DARK', DARK_N, 'dark');
   yy += 2 + klook(c, x, yy, w, { hat: false });
   return yy - y;
 }
 function drawCreate(c) {
   menuBackdrop(c, 'create'); kview('create');
   const S = KIT.sizes, narrow = menuMode() === 'narrow', fh = KIT.T ? 34 : 28, ch = S.ah + 6;
-  const leftH = fh * 2 + 6 + forgeTraitsH, rightH = ch * 3 + 2 + S.tileH + S.gap + 2, foot = S.bh + 10;
+  const leftH = fh * 2 + 6 + forgeTraitsH, rightH = ch * 4 + 2 + S.tileH + S.gap + 2, foot = S.bh + 10;
   const F = menuFrame('create', 480, 29 + (narrow ? leftH + 8 + rightH : max(leftH, rightH)) + 6 + foot); menuHero(c, 'create', F);
   const K = kcard(c, F.x, F.y, F.w, F.h, 'create', 'FORGE A NEW WORLD', { foot: true, i: 0 });
   if (narrow) {

@@ -2,7 +2,7 @@
 # Runs the tests and says which ones had trouble.
 #
 #   python3 run.py                      every group (takes about half an hour)
-#   python3 run.py together             one group: playing, world, other-worlds, fighting, together, battle-royale
+#   python3 run.py together             one group: hearth, playing, world, other-worlds, fighting, together, battle-royale
 #   python3 run.py together/relay.py    one test
 #
 # Each test prints what it saw; read its lines to judge the results. This runner flags a test
@@ -10,7 +10,7 @@
 import os, subprocess, sys, time
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
-GROUPS = ['playing', 'world', 'other-worlds', 'fighting', 'together', 'battle-royale']
+GROUPS = ['hearth', 'playing', 'world', 'other-worlds', 'fighting', 'together', 'battle-royale']
 
 
 def pick(args):

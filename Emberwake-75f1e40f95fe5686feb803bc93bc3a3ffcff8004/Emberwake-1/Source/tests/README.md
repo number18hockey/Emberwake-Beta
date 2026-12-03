@@ -23,9 +23,18 @@ python3 tests/together/relay.py           # or run a test by itself
 
 The runner flags a test that crashes or whose game page reports an error; read each test's lines to judge the rest.
 
-The multiplayer tests run several game windows on one computer and stand in for the internet: `helpers/broker.py` is a small local message board (it can also lose and delay messages on purpose, like a far-away one), and `helpers/mock_room.js` stands in for claude.ai's live room. `helpers/harness.py` drives one window for the single-player tests, and `helpers/where.py` finds the game and the screenshots folder from wherever the project is.
+The multiplayer tests run several game windows on one computer and stand in for the internet: `helpers/broker.py` is a small local message board (it can also lose and delay messages on purpose, like a far-away one), and `helpers/mock_room.js` stands in for claude.ai's live room. `helpers/harness.py` drives one window for the single-player tests, `helpers/hearth.py` drives the town for the tests in `hearth`, and `helpers/where.py` finds the game and the screenshots folder from wherever the project is (`GAME_URL` is the old home page, `HEARTH_URL` the page as it opens now).
 
 ## The tests
+
+### hearth
+
+The Hearth: the town the page opens on (`game/16-hearth`). These open the page as a new visitor does; every other group opens it with `?classic`, which is the old home page.
+
+- `opening.py` The first minutes: the page opens on the plan of a cold hearth with nothing in the store, TAB goes down to the street and back, the wreck by the road is picked over, the spark is struck, a tent goes up, someone comes, and the town is still there after a reload. `?classic` still gives the old home page.
+- `town.py` A town grows: the store's room, yards and the people who work them, hauling, the fire's reach, better buildings, taking one down, the plan under the mouse, the ledger (L), night, and small and narrow windows.
+- `army.py` Soldiers: the barracks' room and training, posts on both roads, the three arms, the order wheel (held Z, with real keys), following, a fight won and the kills counted, holding, a second squad under its own order, falling back, a rank earned, a soldier down and carried out (F) or left to their fate, wounds bound, emberkin, a party out and home, and all of it kept through a reload.
+- `raids.py` The others on the road: the two wardens, a gate raised, the horn and the warning, each kind of raid (a probe, an assault held outside the gate, a gate broken and mended, fire set and beaten out, a bucket line, thieves, the hearth sacked), what is told afterwards, a raid that comes while you are away, a camp broken and taken, the morning carts, and all of it kept through a reload.
 
 ### playing
 
@@ -60,8 +69,9 @@ The land, digging, places, events and saving.
 - `surface_wonders.py` The surface's places: the four gates, the old observatory, a fallen star, a sun shrine, sunstone.
 - `world_character.py` What makes a world its own: the three traits and what each does to the land and to play, the moods of the lands, the curios (each one used), the seasons and the weather. **Also checks that worlds made before traits still come out tile for tile as they did** (it holds the hashes of five old lands).
 - `weather.py` What the weather does: rain, snow, a thunderstorm, fog and ashfall slow you, make the ground slick, take your breath or hide you; a roof keeps it off; rain puts fire out and lightning starts one; and the rare creatures each kind brings come and go with it. **Also checks that a clear sky, an arena, another world and the title change nothing.**
-- `new_lands.py` The Mosswood and the Willowmere: in every world made since land 5 (and land 6, today's) some of each lies a walk from home, with its own ground, plants, oaks and willows, places, moss deer and willow hens (by day only, and what they leave; wild pigs by night too). Worlds made as land 1 to 4 have neither, a saved world keeps its land, and a Waker walks across both without getting stuck.
+- `new_lands.py` The Mosswood and the Willowmere: in every world made since land 5 (and lands 6 and 7; 7 is today's) some of each lies a walk from home, with its own ground, plants, oaks and willows, places, moss deer and willow hens (by day only, and what they leave; wild pigs by night too). Worlds made as land 1 to 4 have neither, a saved world keeps its land, and a Waker walks across both without getting stuck.
 - `fork_worlds.py` A world made in the game's other branch (the one that first had accounts and hats; its saves name a hat and no land) opens on exactly the land that branch made (a chest's weapon of a kind since taken out counts as the kind it became): tile hashes taken from that branch's own build for nine worlds on the surface and three through the rift, which saves count as such a world and which do not, that it stays one after saving here, that it has no gates and no lead to one, and that a friend who joins stands on the same land. Starts the local message board: run it by itself.
+- `old_lands_hold.py` Every world made before land 7 (today's) holds, tile for tile and chest for chest: seeds 4242, 777 and 2024 in lands 1 to 6, 3000 columns either side of home, against the hashes taken before v3 (`land_hashes.json`); and recipes 0 to 575 keep what they make.
 
 ### other-worlds
 

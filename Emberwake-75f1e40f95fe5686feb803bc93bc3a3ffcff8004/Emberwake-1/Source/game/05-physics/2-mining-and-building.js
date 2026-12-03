@@ -77,7 +77,7 @@ function swing(p, tool, k = 0) {
   if (hit.soft && (TP[t].decor || (TP[t].dyn && !MAT[t]))) { pluck(hit.tx, hit.ty, tool); return; }
   const q = tool.id ? qBonus(tool.id) : 0, crit = Math.random() < .05 + q * .25 + k * .12;
   const out = { n: 0, broke: 0, hard: 0, wrong: 0, mat: 0, direct: i, by: p, crit, k };
-  const mul = (WORLD.mode === 1 ? 3 : 1) * (1 + q) * (1 + k * .9) * (crit ? 1.45 : 1) * gearMul('mine');
+  const mul = (WORLD.mode === 1 ? 3 : WORLD.hearth ? 2.4 : 1) * (1 + q) * (1 + k * .9) * (crit ? 1.45 : 1) * gearMul('mine');
   if (TP[t].stalk) chopStalk(hit, tool, out, mul);
   else crater(hit.x, hit.y, hit.ux, hit.uy, tool, mul, out, hit.soft ? 1.6 : 1);
   const [ox, oy] = openSpot(hit.x, hit.y, hit.ux, hit.uy); emitYield(ox, oy);
@@ -419,6 +419,14 @@ function tickHunger() {
 const hasUtil = id => (WORLD.mode === 1 && ['lantern', 'compass', 'fieldmap', 'magnet', 'toolbelt'].includes(id)) || countItem(id) > 0;
 function useUtil(it, tx, ty, near) {
   const p = G.p, liq = inW(tx, ty) ? TP[tiles[ty * WW + tx]].liquid || 0 : 0;
+  if (it.u === 'gravity_singularity') {
+    const x = mouse.wx, y = mouse.wy, reach = 5 * T;
+    const arena = FFA.active && FFA.mode === 'singularity';
+    if (hypot(x - (p.x + p.w / 2), y - (p.y + p.h / 2)) > reach + 1e-6 ||
+        !placeGravitySingularity(x, y, arena ? (NET.me || 'local') : p, !arena)) { say('Choose an open position within five blocks.'); return; }
+    if (!arena) removeItem(it.id, 1);
+    return;
+  }
   if (it.u === 'pack') { wearPack(it.id); return; }
   if (it.u === 'jug') { if (near && liq === 1) { removeItem('jug', 1); const l = addItem('jug_w', 1); if (l) spawnDrop('jug_w', 1, p.x + 3, p.y); sfx('pickup', 0); splash(tx, ty); } else say('Click water to fill the jug.'); return; }
   if (it.u === 'bucket') { if (near && liq && (liq === 1 || it.id === 'bucket2')) { setTile(tx, ty, AIR); swapHeld(it.id, liq === 1 ? 'bucket_w' : 'bucket_c'); splash(tx, ty); } else say(it.id === 'bucket' ? 'Click water to scoop it.' : 'Click water or cinder to scoop it.'); return; }

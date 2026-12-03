@@ -10,6 +10,7 @@
 //  material gives that material's gift.
 // ============================================================
 const GEAR_SLOTS = ['head', 'body', 'legs', 'feet'], GEAR_SHARE = { head: .2, body: .4, legs: .25, feet: .15 };
+const canOffhand = id => !!(IT[id] && (IT[id].type === 'weapon' || IT[id].offhand));
 const GEAR_NAMES = { soft: ['Hood', 'Jerkin', 'Leggings', 'Boots'], crest: ['Cap', 'Cuirass', 'Greaves', 'Boots'], helm: ['Helm', 'Breastplate', 'Cuisses', 'Sabatons'] };
 // c: main, shade, dark, light. prot and wt are for the whole set
 const AMAT = {
@@ -155,7 +156,7 @@ function wear(id) {
 function toastGear(it) { const g = gearStats(); numPop(G.p.x + 3, G.p.y - 6, `${it.name}`, '#e8edf2', .8); G.gearNote = { t: 0, text: `PROT ${g.prot}  ${g.cls.n}` + (g.set ? `  ${AMAT[g.set].n.toUpperCase()} SET` : ''), col: g.cls.col }; }
 function gearSlotClick(slot) {
   const h = UI.held, cur = G.gear[slot];
-  if (slot === 'off') { if (h && (!IT[h.id] || IT[h.id].type !== 'weapon' || h.n > 1)) { sfx('deny'); return; } G.gear.off = h ? { id: h.id, n: 1 } : null; UI.held = cur || null; GEAR_C = null; G.dirty = true; sfx('ui'); return; }
+  if (slot === 'off') { if (h && (!canOffhand(h.id) || h.n > 1)) { sfx('deny'); return; } G.gear.off = h ? { id: h.id, n: 1 } : null; UI.held = cur || null; GEAR_C = null; G.dirty = true; sfx('ui'); return; }
   if (h) { const it = IT[h.id]; if (!it || it.type !== 'armor' || it.slot !== slot) { sfx('deny'); return; } G.gear[slot] = { id: h.id, n: 1 }; UI.held = cur || null; GEAR_C = null; toastGear(it); }
   else if (cur) { UI.held = cur; G.gear[slot] = null; GEAR_C = null; }
   G.dirty = true; sfx('ui');
@@ -194,7 +195,7 @@ function drawGearPanel(c, x, y) {
     if (hov && cur && !h) tip = itemTip(IT[cur.id]); else if (hov && !cur && !h) tip = [[s.toUpperCase(), '#ffd35a'], ['Drop armour here, or right click it in your pack.', '#b9bdd0']];
     hit(sx, sy, 18, 18, () => gearSlotClick(s));
   });
-  { const sx = x + 80, hov = inR(sx, y, 18, 18), cur = G.gear.off, h = UI.held, fits = h && IT[h.id] && IT[h.id].type === 'weapon'; slotBox(c, sx, y, fits, hov); if (cur) drawStack(c, cur, sx, y); else drawText(c, 'OFF', sx + 3, y + 6, '#3d3a52'); if (hov && cur && !h) tip = itemTip(IT[cur.id]); else if (hov && !cur && !h) tip = [['OFF HAND', '#ffd35a'], ['A second weapon. [X] swaps it into your hand. Swap right after a style lands for a pair finisher.', '#b9bdd0']]; hit(sx, y, 18, 18, () => gearSlotClick('off')); }
+  { const sx = x + 80, hov = inR(sx, y, 18, 18), cur = G.gear.off, h = UI.held, fits = h && canOffhand(h.id); slotBox(c, sx, y, fits, hov); if (cur) drawStack(c, cur, sx, y); else drawText(c, 'OFF', sx + 3, y + 6, '#3d3a52'); if (hov && cur && !h) tip = itemTip(IT[cur.id]); else if (hov && !cur && !h) tip = [['OFF HAND', '#ffd35a'], ['Equip a second weapon, Shield or Charged Orb here.', '#b9bdd0']]; hit(sx, y, 18, 18, () => gearSlotClick('off')); }
   const tx = x + 104; textS(c, `PROT ${g.prot}`, tx, y - 1, '#e8edf2'); textS(c, `-${round(g.dr * 100)}%`, tx + 50, y - 1, '#8b8fa3');
   textS(c, `LOAD ${round(g.load * 10) / 10}`, tx, y + 8, '#e8edf2'); textS(c, g.cls.n, tx + 50, y + 8, g.cls.col);
   if (g.set) textS(c, AMAT[g.set].set.split(':')[0].toUpperCase() + ' SET', tx, y + 17, '#ffd35a');

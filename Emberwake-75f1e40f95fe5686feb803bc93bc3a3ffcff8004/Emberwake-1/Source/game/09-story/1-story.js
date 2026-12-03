@@ -91,6 +91,7 @@ function fixLeadTexts() {
   LEADS.spire.text = `An old lookout stands out on the land to the ${sideOf(SPOTS.spire ? SPOTS.spire.x : 0)}. Something is carved at the top.`;
   LEADS.gate.text = `A door at the ${sideOf(GATE_X)} edge of the world with three sockets. It wants all three embers.`;
   LEADS.mine.text = `An old mine shaft in Rustfall, ${sideOf(MINE_X)} of the village, drops all the way to the road through the Deep.`;
+  waysLeadTexts();   // (the worlds' leads keep only their titles: 4-ways-in.js)
 }
 const LEAD_ORDER = Object.keys(LEADS);
 function learn(id, quiet) { if (!LEADS[id] || G.leads.has(id) || LEADS[id].done()) return; G.leads.add(id); G.dirty = true; if (!quiet) { G.note = { text: 'New lead: ' + LEADS[id].title, t: 0 }; sfx('quest', 0); } if (!G.pin && LEADS[id].at && !quiet) G.pin = id; }
@@ -235,6 +236,7 @@ function onCraft(id) {
   G.dirty = true;
 }
 function onPickup(id) {
+  relicTaken(id);
   if ((id === 'rock' || id === 'flint') && !G.flags.saidKnap) { G.flags.saidKnap = true; say('A good stone. Press [K] to knap it into a blade or a tool head.'); }
   if (id === 'glowcap') unlock('glowcap');
   if (id === 'nunchaku') unlock('w_chuks');
@@ -253,12 +255,12 @@ function interactables() {
     L.push({ x: SHRINE_X * T + 4, y: SHRINE_Y * T, r: 34, label: F.wardenDead ? 'rekindle the shrine' : 'offer your flame', act: shrineAct, hide: () => G.boss || G.duel, host: 1 });
     L.push({ x: SHRINE2_X * T + 4, y: SHRINE2_Y * T, r: 34, label: 'touch the mirror', act: mirrorAct, hide: () => G.duel || G.boss, host: 1 });
     L.push({ x: GATE_X * T + 4, y: GATE_Y * T, r: 28, label: F.gateOpen ? 'step into the Kiln Heart' : 'inspect the gate', act: gateAct, host: 1 });
-    dimInteract(L); placeInteract(L); furnInteract(L, floor((G.p.x + 3) / T), floor((G.p.y + 10) / T)); wonderInteract(L); curioInteract(L);
+    dimInteract(L); placeInteract(L); furnInteract(L, floor((G.p.x + 3) / T), floor((G.p.y + 10) / T)); wonderInteract(L); curioInteract(L); cairnInteract(L);
     if (SPOTS.board) L.push({ x: SPOTS.board.x * T + 4, y: SPOTS.board.y * T, r: 14, label: 'read the notice board', act: boardAct });
     const p = G.p, ptx = floor((p.x + 3) / T), pty = floor((p.y + 10) / T);
     for (const o of tileObjs.values()) { if (abs(o.x - ptx) > 6 || abs(o.y - pty) > 5) continue; const k = STATIONS[o.id]; if (k) L.push({ x: o.x * T + 4, y: (o.y + 1) * T, r: 14, label: k === 'way' ? 'touch the waystone' : k === 'rift' ? 'step into the ' + TP[o.id].name.toLowerCase() : 'use the ' + TP[o.id].name.toLowerCase(), act: () => openStation(o.x, o.y) }); else if (o.id === BEDROLL) L.push({ x: o.x * T + 4, y: (o.y + 1) * T, r: 12, label: 'sleep', act: () => sleepAt(o.x, o.y) }); }
     for (let y = pty - 3; y <= pty + 2; y++) for (let x = ptx - 4; x <= ptx + 4; x++) { const t = tileAt(x, y); if ((t === DOORC || t === DOORO) && tileAt(x, y + 1) !== t) L.push({ x: x * T + 4, y: (y + 1) * T, r: 34, label: t === DOORC ? 'open the door' : 'close the door', act: () => toggleDoor(x, y) }); }
-    if (SPOTS.camp) L.push({ x: SPOTS.camp.x * T + 4, y: SPOTS.camp.y * T, r: 12, label: 'rest by the fire', act: campAct });
+    if (WORLD.hearth) hearthInteract(L); else if (SPOTS.camp) L.push({ x: SPOTS.camp.x * T + 4, y: SPOTS.camp.y * T, r: 12, label: 'rest by the fire', act: campAct });
     { const d = G.enemies.find(e => e.type === 'dummy' && !e.tempPost); if (d) L.push({ x: d.x + 4, y: d.y + d.h, r: 22, label: G.drill ? 'stop the drill' : 'drill at the post', act: () => startDrill(0, 0, d) }); }
     if (SPOTS.spire) L.push({ x: SPOTS.spire.x * T + 4, y: SPOTS.spire.y * T, r: 18, label: 'read the carving', act: spireAct });
     for (const o of tileObjs.values()) if (o.id === PEDESTAL && pedItem(o)) L.push({ x: o.x * T + 4, y: (o.y + 1) * T, r: 16, label: 'take the ' + IT[pedItem(o)].name, act: () => pedTake(o) });
@@ -267,7 +269,7 @@ function interactables() {
   if (netGuest()) for (const o of L) if (o.host) o.act = () => { say('That is for ' + (COOP.hostName || 'your host') + ' to do in their world.'); sfx('deny'); };
   return L;
 }
-function nearestInteract() { const p = G.p; if (!p || p.dead || G.cine) return null; let best = null, bd = 1e9; for (const o of interactables()) { if (o.hide && o.hide()) continue; const d = abs(p.x + 3 - o.x); if (d < o.r && abs(p.y + p.h - o.y) < 30 && d < bd) { bd = d; best = o; } } return best; }
+function nearestInteract() { const p = G.p; if (!p || p.dead || G.cine) return null; let best = null, bd = 1e9; for (const o of interactables()) { if (o.hide && o.hide()) continue; const d = abs(p.x + 3 - o.x), dd = d - (o.pri || 0); if (d < o.r && abs(p.y + p.h - o.y) < 30 && dd < bd) { bd = dd; best = o; } } return best; }   // (pri: a thing that cannot wait is chosen over nearer ones)
 function interact() { if (G.dialog || G.cine) return; const o = nearestInteract(); if (o) o.act(); }
 function npcTalk(n) { n.talkT = 120; if (n.kind === 'wick') wickTalk(); else if (n.kind === 'juno') junoTalk(); else if (n.kind === 'bram') bramTalk(); else if (n.kind === 'pell') pellTalk(); else folkTalk(n); }
 function shrineAct() {
@@ -282,7 +284,8 @@ function gateAct() {
   if (F.gateOpen) { F.dim1 = true; learn('kiln', true); openRift(GATE_X, GATE_Y - 1); return; }
   if (n < 3) { say(n ? `The gate is warm. ${n === 1 ? 'One' : 'Two'} of its three sockets hum${n === 1 ? 's' : ''} as you come near. The rest are cold.` : 'A furnace door taller than any stalk. Three sockets, all of them cold.'); return; }
   F.gateOpen = true; F.dim1 = true; G.dirty = true; unlock('kiln'); learn('kiln');
-  const gx = GATE_X, gy = GATE_Y; for (let y = gy - 4; y < gy; y++) for (let x = gx + 1; x < gx + 18; x++) if (inW(x, y) && TP[tileAt(x, y)].hard < Infinity) setTile(x, y, AIR);
+  // (land 7: the open door is the way in, so no tunnel is cut into the hill)
+  const gx = GATE_X, gy = GATE_Y; if (!LAND7()) for (let y = gy - 4; y < gy; y++) for (let x = gx + 1; x < gx + 18; x++) if (inW(x, y) && TP[tileAt(x, y)].hard < Infinity) setTile(x, y, AIR);
   startCine({ x: (gx + 8) * T, y: (gy - 3) * T, title: 'THE KILN HEART', sub: 'beyond it the Kiln Heart burns open. Cinderdeep is waiting', dur: 260 });
   sfx('roar', 0); addShake(8); G.flash = .6; G.flashCol = '255,180,100';
 }
@@ -330,7 +333,7 @@ function discover(L) {
 // ---------------- the people of Hearthhold ----------------
 function spawnNPCs() {
   G.npcs = []; G.enemies = G.enemies.filter(e => e.type !== 'dummy');
-  if (WORLD.arena || !SPOTS.camp) return;
+  if (WORLD.arena || !SPOTS.camp || WORLD.hearth) return;
   const gy = VIL_Y, add = (kind, skin, x, o) => G.npcs.push(Object.assign({ kind, skin, x: x * T + 1, y: gy * T - 20, face: 1, t: 0, vx: 0, wait: 0, hidden: false }, o));
   add('wick', 5, SPOTS.camp.x - 3); add('juno', 6, SPOTS.juno.x, { face: -1 }); add('bram', 7, SPOTS.bram.x); add('pell', 8, SPOTS.pell.x, { roam: [SPOTS.pell.x - 4, SPOTS.pell.x + 3] });
   const W = SPOTS.walk || []; W.forEach((r, i) => add('folk', i & 1 ? 10 : 9, (r[0] + r[1]) >> 1, { roam: r, folk: true }));

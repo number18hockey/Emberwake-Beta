@@ -107,11 +107,11 @@ function wxMobLeave() {
 }
 function wxMob(form) {
   const p = G.p, ptx = floor((p.x + 3) / T), pty = floor((p.y + 10) / T); if (!inW(ptx, pty) || WORLD.mode === 1 || G.boss || G.duel || G.cine || G.time < 900 || G.dialog) return;
-  if (realmAt(ptx, pty) !== 'surface' || placeAt(ptx, pty) === 'village' || abs(ptx - SPAWN_X) < VIL_W + 14) return;
+  if (realmAt(ptx, pty) !== 'surface' || placeAt(ptx, pty) === 'village' || abs(ptx - SPAWN_X) < VIL_W + 14 || (!V3OFF() && atHearth(ptx, false))) return;   // (v3: nothing of the weather hunts round the hearth)
   let n = 0; for (const e of G.enemies) if (!e.dead && WXMOB.has(e.type)) n++; if (n >= (form === 'storm' ? 2 : 1 + (Math.random() < .3 ? 1 : 0))) return;
   const type = fpick(WXMOBS[form]), fly = MOBX[type] && MOBX[type].stats.fly;
   for (let k = 0; k < 16; k++) {
-    const tx = ptx + (Math.random() < .5 ? -1 : 1) * floor(frand(ceil(VS.vw / T / 2) + 2, ceil(VS.vw / T / 2) + 18)); if (tx < 6 || tx > WW - 7) continue;
+    const tx = ptx + (Math.random() < .5 ? -1 : 1) * floor(frand(ceil(VS.vw / T / 2) + 2, ceil(VS.vw / T / 2) + 18)); if (tx < 6 || tx > WW - 7 || (!V3OFF() && atHearth(tx, false))) continue;
     let y = max(2, pty - 30); while (y < min(WH - 2, pty + 30) && !solidAt(tx, y)) y++; if (y >= min(WH - 2, pty + 30) || liqAt(tx * T + 4, (y - 1) * T + 4) || wxCovered(tx * T + 4, (y - 1) * T)) continue;
     const e = spawnMob(type, tx, y); if (fly) e.y = e.py = (y - 9) * T; return;
   }

@@ -89,22 +89,25 @@ function buildCurioArt() {
   CURIO_SPR.cart = spr(['........................', '..wwwwwwwwwwwwwwww......', '..wdddddddddddddDw......', '..wdDdddDdddDddddw..hh..', '..wddddddddddddddw.hh...', '..wwwwwwwwwwwwwwwwhh....', '...TTTTTTTTTTTTTTT......', '....ooo.......T.........', '...o.s.o......T.........', '..o..s..o.....TT........', '..osssss.o..............', '..o..s..o...............', '...o.s.o................', '....ooo.................'], { w: '#7a5a40', d: '#a07a50', D: '#8a6a48', T: '#4a3220', h: '#5a4030', o: '#3a2a20', s: '#5a4030' });
   { const [c, x] = mk(44, 26); x.strokeStyle = '#e6dccc'; x.lineWidth = 2; for (let k = 0; k < 4; k++) { const cx = 7 + k * 10, r = 13 - abs(k - 1.5) * 2; x.beginPath(); x.moveTo(cx, 26); x.quadraticCurveTo(cx - 5, 26 - r * 1.7, cx + 6, 26 - r * 1.75); x.stroke(); }
     x.fillStyle = '#b8a890'; for (let k = 0; k < 4; k++) x.fillRect(5 + k * 10, 23, 5, 3); x.fillStyle = '#e6dccc'; x.fillRect(2, 24, 40, 2); CURIO_SPR.ribs = outlined(c); }
+  buildLoreArt();
 }
-function drawCurio(w, o) { const q = CURIO_AT.get(o.y * WW + o.x), s = q && CURIO_SPR[q.k]; if (s) w.drawImage(s.img, o.x * T + s.ox, o.y * T + s.oy); }
+function drawCurio(w, o) { const q = CURIO_AT.get(o.y * WW + o.x), s = q && CURIO_SPR[q.k]; if (s) w.drawImage(s.img, o.x * T + s.ox, o.y * T + s.oy); else if (q && LORE_K[q.k]) loreDraw(w, o, q); }
 // the glow of a spring, the ring of a stone that has just been struck, the stone it is time to strike
 function curioGlow(f, x0, x1, y0, y1) {
+  loreFrame();
   if (!CURIO_AT.size) return;
   for (const o of tileObjs.values()) {
     if (o.id !== CURIO || o.x < x0 || o.x > x1 || o.y < y0 || o.y > y1) continue; const q = CURIO_AT.get(o.y * WW + o.x); if (!q) continue; const px = o.x * T, py = o.y * T;
     if (q.k === 'spring') { f.globalAlpha = .3 + .1 * sin(G.time * .06); f.fillStyle = '#ffb347'; f.fillRect(px - 2, py + 2, 12, 4); f.globalAlpha = 1; if (G.time % 9 === 0) P(px + frand(8), py + 3, 0, -.25, 40, fpick(['#ffd35a', '#fff1a8']), { g: -.003, fr: 1, glow: 1 }); }
     else if (q.k === 'mile') { f.globalAlpha = .35 + .15 * sin(G.time * .05 + o.x); f.fillStyle = '#ffd35a'; f.fillRect(px + 3, py - 1, 3, 3); f.globalAlpha = 1; }
+    else if (LORE_K[q.k]) loreGlow(f, o, q, px, py);
     else if (q.k[0] === 's' && q.k.length === 2) {
       const S = G.sing, j = +q.k[1], h = 9 + j * 5; if (q.ringT > G.time) { f.globalAlpha = (q.ringT - G.time) / 40; f.fillStyle = '#8ff5e6'; f.fillRect(px, py + 8 - h, 7, h); f.globalAlpha = 1; }
       if (S && S.base === q.base && S.n === j && G.time - S.t >= SING_LO && G.time - S.t <= SING_HI) { f.fillStyle = '#ffffff'; f.fillRect(px + 2, py + 5 - h, 3, 1); f.fillRect(px + 3, py + 4 - h, 1, 3); }
     }
   }
 }
-function curioLights(x0, x1) { if (!CURIO_AT.size) return; for (const o of tileObjs.values()) { if (o.id !== CURIO || o.x < x0 - 20 || o.x > x1 + 20) continue; const q = CURIO_AT.get(o.y * WW + o.x); if (q && q.k === 'spring') addLight(o.x * T + 4, o.y * T + 2, .7, .45, .2); else if (q && q.k === 'mile') addLight(o.x * T + 4, o.y * T, .3, .24, .1); } }
+function curioLights(x0, x1) { if (!CURIO_AT.size) return; for (const o of tileObjs.values()) { if (o.id !== CURIO || o.x < x0 - 20 || o.x > x1 + 20) continue; const q = CURIO_AT.get(o.y * WW + o.x); if (q && q.k === 'spring') addLight(o.x * T + 4, o.y * T + 2, .7, .45, .2); else if (q && q.k === 'mile') addLight(o.x * T + 4, o.y * T, .3, .24, .1); else if (q && LORE_K[q.k]) loreLight(o, q); } }
 
 // ---------------- using them ----------------
 const SING_LO = 24, SING_HI = 52;
@@ -117,6 +120,7 @@ function curioInteract(L) {
     else if (q.k === 'rest') L.push(Object.assign(at, { label: curioUsed(i) ? 'the stance is yours now' : 'study the stance', act: () => restAct(i, q) }));
     else if (q.k === 'spring') L.push(Object.assign(at, { label: worldDays() - curioDay(i) < 1 ? 'the spring is resting' : 'drink from the spring', act: () => springAct(i, o) }));
     else if (q.k === 'note') L.push(Object.assign(at, { label: 'read the note', act: () => noteAct(i, q) }));
+    else if (LORE_K[q.k]) loreAct(L, o, q, i, at);
     else if (q.k[0] === 's') L.push(Object.assign(at, { r: 9, label: 'strike the stone', act: () => stoneAct(i, q, o) }));
   }
 }
@@ -165,5 +169,7 @@ function stoneAct(i, q, o) {
 function drawMileWay(c, uw, y) {
   const W = G.way, p = G.p; if (!W || !p || WORLD.arena || DIM) return 0; const d = W.x * T - p.x, m = round(abs(d) / T);
   if (m < 26 || G.time - W.t > 60 * 60 * 12 || G.time < W.t) { G.way = null; return 0; }
+  // (a broken door, or the Arc Compass, gives only a mark, a direction and a count: ◇ → N)
+  if (W.k === 'door' || W.k === 'lore') { const s = `${d > 0 ? '→' : '←'} ${m}`, w = textW(s) + 20, x = uw - w - 4; c.fillStyle = 'rgba(18,13,31,.62)'; c.fillRect(x, y, w, 12); c.fillStyle = '#ffd35a'; c.fillRect(x, y, 2, 12); for (let j = 0; j <= 4; j++) { c.fillRect(x + 5 + j, y + 6 - j, 1, 1); c.fillRect(x + 5 + j, y + 6 + j, 1, 1); c.fillRect(x + 13 - j, y + 6 - j, 1, 1); c.fillRect(x + 13 - j, y + 6 + j, 1, 1); } textS(c, s, x + 16, y + 2, '#ffd35a'); return 14; }
   const s = `MILESTONE : ${W.n} ${d > 0 ? '→' : '←'} ${m}`, w = textW(s) + 12, x = uw - w - 4; c.fillStyle = 'rgba(18,13,31,.62)'; c.fillRect(x, y, w, 12); c.fillStyle = '#8ff5e6'; c.fillRect(x, y, 2, 12); textS(c, s, x + 6, y + 2, '#8ff5e6'); return 14;
 }

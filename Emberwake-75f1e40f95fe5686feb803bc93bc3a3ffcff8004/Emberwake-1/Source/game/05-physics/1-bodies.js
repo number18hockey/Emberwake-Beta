@@ -96,6 +96,7 @@ function tickDrops() {
 // ghost = a copy of someone else's shot, shown on this screen only: their own browser decides what it hits.
 function spawnProj(o) {
   const pr = Object.assign({ x: 0, y: 0, vx: 0, vy: 0, r: 3, dmg: 5, owner: null, life: 120, type: 'bolt', g: 0, hits: new Set(), t: 0, kb: [2, -1], boom: 0 }, o); pr.px = pr.x; pr.py = pr.y;
+  if (HURT_K !== 1 && !pr.owner) pr.dmg = max(1, round(pr.dmg * HURT_K));   // (the dark: a creature's shot hits as hard as it does)
   if (COOP.ghostFx) pr.ghost = true;
   G.projs.push(pr); if (pr.owner && (pr.owner === G.p || (pr.owner.brBot && !pr.owner.remote)) && !pr.ghost) netShot(pr); netShotOut(pr); return pr;
 }
@@ -150,7 +151,7 @@ function tickProjs() {
             if (!pr.pierce) { dead = true; break; }
           }
         }
-      } else for (const f of G.fighters) if ((f.team === 'p' || wildOn() && f.brIn && !f.noHit) && !f.dead && (!f.remote || (f.coop && netHost())) && circBox(pr.x, pr.y, pr.r, f)) { const hit = hurtFighter(f, pr.dmg, pr.x - pr.vx * 6, pr.shock || pr.frost ? { shock: pr.shock, cold: pr.frost } : undefined); if (hit && pr.frost) applyStatus(f, 'frost', null, { d: 90 }); if (hit && pr.burn) applyStatus(f, 'burn', null, { d: 120 }); if (hit && pr.poison) applyStatus(f, 'poison', null, { d: 150 }); if ((hit || f.clashAt === G.time) && !pr.pierce) dead = true; }
+      } else for (const f of G.fighters) if ((f.team === 'p' || wildOn() && f.brIn && !f.noHit) && !f.dead && f !== pr.spare && (!f.remote || (f.coop && netHost())) && circBox(pr.x, pr.y, pr.r, f)) { const hit = hurtFighter(f, pr.dmg, pr.x - pr.vx * 6, pr.shock || pr.frost ? { shock: pr.shock, cold: pr.frost } : undefined); if (hit && pr.frost) applyStatus(f, 'frost', null, { d: 90 }); if (hit && pr.burn) applyStatus(f, 'burn', null, { d: 120 }); if (hit && pr.poison) applyStatus(f, 'poison', null, { d: 150 }); if ((hit || f.clashAt === G.time) && !pr.pierce) dead = true; }
     }
     // (a thrown weapon that hits, lands or runs out of flight turns for home instead)
     if (dead && pr.ret && !pr.ghost && pr.owner && !pr.owner.dead) { pr.back = true; pr.bt = 0; pr.g = 0; continue; }

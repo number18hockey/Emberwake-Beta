@@ -112,6 +112,7 @@ function itemTip(it) {
     const q = qBonus(it.id), tr = ['bleed', 'poison', 'frost', 'burn', 'steal', 'stag'].filter(k => it[k]).map(k => ({ bleed: 'bleeds', poison: 'poisons', frost: 'chills', burn: 'burns', steal: 'drinks life', stag: 'staggers' }[k]));
     L.push([`${it.dmg} damage${q ? ` (${q > 0 ? '+' : ''}${round(q * 100)}% ${QN[qTier(G.quality[it.id])].toLowerCase()})` : ''}${it.wsp ? (it.wsp < .95 ? ', quick' : it.wsp > 1.08 ? ', slow' : '') : ''}`, '#fff']);
     if (tr.length || it.crit) L.push([[...tr, it.crit ? 'keen' : ''].filter(Boolean).join(', '), '#ffb347']);
+    { const kt = kindTip(it); L.push([kt[0], '#b9bdd0']); if (kt[1]) L.push([kt[1], '#ffb347']); }   // reach, speed and weight; what this kind does
     L.push([`${Object.keys(MOVESETS[it.set].moves).filter(k => !isStyleId(k)).length} forms` + kb('  [C]', ''), '#8ff5e6']); if (STYLES[weaponType(it)]) L.push([`styles: rank ${styleLevel(weaponType(it))}/5 (V)`, '#ffd35a']);
   }
   else if (it.type === 'tool') L.push([`${{ pick: 'pick', axe: 'axe', shovel: 'shovel', hammer: 'hammer', knife: 'knife' }[it.kind]} : power ${it.power}, works ${TIER_N[it.tier].replace(/^an? /, '').replace(' tool', '')} rock and softer`, '#fff']);
@@ -235,7 +236,7 @@ function drawHUD(c) {
     if (G.armT > 0 && !UI.open) { c.globalAlpha = min(1, G.armT / 30); textO(c, id ? IT[id].name : 'no sidearms', ax + 22, ay + 5, id ? '#ffd35a' : '#8b8fa3'); c.globalAlpha = 1; } }
   const it = heldItem(); if (it && G.selT > 0 && !UI.open) { c.globalAlpha = min(1, G.selT / 30); textC(c, it.name, uw / 2, hb.y - 14, '#fff'); c.globalAlpha = 1; }
   // objective / ring status
-  if (!UI.open) { if (WORLD.royale) brHud(c); else if (A) drawRingStatus(c); else if (!SETTINGS.fpsMode) { G.miniH = drawMinimap(c); drawObjective(c); } }
+  if (!UI.open) { if (WORLD.royale) brHud(c); else if (A) drawRingStatus(c); else if (!SETTINGS.fpsMode) { G.miniH = drawMinimap(c); if (!(WORLD.hearth && hGoal())) drawObjective(c); } }
   // move feed
   let fy = round(uh * .34);
   if (!SETTINGS.fpsMode && moveNamesOn()) G.feed.forEach((f, i) => { const a = clamp(1 - (f.t - 150) / 60, 0, 1) * (1 - i * .16); if (a <= 0) return; c.globalAlpha = a; const x = 6 + (f.t < 6 ? (6 - f.t) * -3 : 0); if (f.isNew) { textO(c, 'NEW FORM', x, fy, '#8ff5e6'); fy += 9; } textO(c, f.name, x, fy, f.isNew ? '#ffd35a' : f.fresh ? '#fff' : '#8b8fa3'); if (i === 0 && !f.fresh) drawText(c, 'dull', x + textW(f.name) + 5, fy, '#6a6485'); fy += 10; });
@@ -255,7 +256,7 @@ function drawHUD(c) {
   if (G.leadDone) { const t = G.leadDone.t; c.globalAlpha = clamp(min(t / 15, (200 - t) / 30), 0, 1); textC(c, 'LEAD FOLLOWED : ' + G.leadDone.title, uw / 2, 48, '#7ddc6f', 1, textO); c.globalAlpha = 1; }
   if (!SETTINGS.fpsMode) G.picks.forEach((q, i) => { c.globalAlpha = clamp((200 - q.t) / 40, 0, 1); const ic = IT[q.id].icon, y = uh - 16 - i * 12; c.drawImage(ic, 4, y - (ic.height >> 1) + 4); textS(c, `+${q.n} ${IT[q.id].name}`, 24, y, '#fff'); }); c.globalAlpha = 1;
   if (G.sayCur && !UI.open && !G.dialog) {
-    const s = G.sayCur, col = s.who === 'vesper' ? '#8ff5e6' : s.who === 'wick' ? '#ffd35a' : '#ff8a3d', w = min(300, uw - 30), lines = wrapText(s.text, w - 16), h = lines.length * 9 + 8, x = round((uw - w) / 2), y = hb.y - 22 - h; let left = floor(s.t / 1.4);
+    const s = G.sayCur, col = s.who === 'vesper' ? '#8ff5e6' : s.who === 'wick' ? '#ffd35a' : '#ff8a3d', w = min(300, uw - 30), lines = wrapText(s.text, w - 16), h = lines.length * 9 + 8, x = round((uw - w) / 2), y = hb.y - (WORLD.hearth ? 32 : 22) - h; let left = floor(s.t / 1.4);
     // (the say bubble: a slim kit card, its bar in the speaker's colour)
     c.globalAlpha = clamp((s.text.length * 1.4 + 190 - s.t) / 30, 0, 1); c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 3); c.fillStyle = 'rgba(22,17,34,.9)'; c.fillRect(x, y, w, h + 1); c.fillStyle = col; c.fillRect(x, y, w, 2);
     lines.forEach((l, i) => { if (left <= 0) return; drawText(c, l.slice(0, left), x + 8, y + 6 + i * 9, s.who === 'vesper' ? '#c9fff6' : '#fff1a8'); left -= l.length + 1; }); c.globalAlpha = 1;
@@ -379,10 +380,10 @@ function drawUI(c) {
     if (G.dialog) drawDialog(c);
   } else {
     if (UI.open && UI.open !== 'score') menuVeil(c, UI.open);
-    drawHUD(c);
+    if (hearthOver()) drawTownHud(c); else { drawHUD(c); if (WORLD.hearth) hearthHud(c); }
     if (UI.open === 'inv') drawInv(c); else if (UI.open === 'codex') drawCodex(c); else if (UI.open === 'pause') drawPause(c); else if (UI.open === 'coop') drawCoopPanel(c);
-    else if (UI.open === 'book') drawBook(c); else if (UI.open === 'stn') drawStation(c); else if (UI.open === 'knap') drawKnap(c); else if (UI.open === 'map') drawMap(c); else if (UI.open === 'board') drawBoard(c); else if (UI.open === 'rift') drawRiftUI(c); else if (UI.open === 'echo') drawEchoUI(c); else if (UI.open === 'ending') drawEndingUI(c);
-    if (!SETTINGS.fpsMode) drawCompass(c);
+    else if (UI.open === 'book') drawBook(c); else if (UI.open === 'stn') drawStation(c); else if (UI.open === 'knap') drawKnap(c); else if (UI.open === 'map') drawMap(c); else if (UI.open === 'board') drawBoard(c); else if (UI.open === 'rift') drawRiftUI(c); else if (UI.open === 'echo') drawEchoUI(c); else if (UI.open === 'ending') drawEndingUI(c); else if (UI.open === 'hearth') drawHearthPanel(c);
+    if (!SETTINGS.fpsMode && !hearthOver()) drawCompass(c);
     if (WORLD.arena && !WORLD.royale && keys.Tab && !UI.open) drawScore(c);
     if (G.dialog) drawDialog(c);
     if (UI.held) drawStack(c, UI.held, mouse.ux - 9, mouse.uy - 9);

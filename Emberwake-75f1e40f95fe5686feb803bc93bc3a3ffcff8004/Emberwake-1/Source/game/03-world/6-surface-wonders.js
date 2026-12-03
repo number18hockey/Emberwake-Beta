@@ -48,6 +48,8 @@ TIER_N.push('a rimesteel tool', 'an hourbrass tool', 'a stormsilver tool', 'a da
 // the land it had already seen, and once worked out they never move (they are saved with the world)
 let FROST_X = -1e5, CLOCK_X = -1e5, STORMG_X = -1e5, RING_X = -1e5, OBS_X = -1e5, FROST_Y = 0, CLOCK_Y = 0, STORMG_Y = 0, RING_Y = 0;
 const GATE_D = { frost: -1500, clock: 1750, storm: -2150, ring: 2500, obs: -820 };
+// (land 7: deeper, the later the world, and never on top of a story place or another gate)
+const GATE_D7 = { obs: -950, frost: -1800, clock: 2400, storm: -3100, ring: 4300 };
 const GATE_INFO = {
   frost: { d: 4, tile: FROSTGATE, name: 'THE FROST GATE', key: 'frost_key', sub: 'a door into the long winter' },
   clock: { d: 5, tile: CLOCKGATE, name: 'THE STOPPED CLOCKTOWER', key: 'hour_key', sub: 'its hands stopped at the hour the ring broke' },
@@ -61,11 +63,16 @@ function wondersInit(s) {
   if (forkLand()) { FROST_X = CLOCK_X = STORMG_X = RING_X = OBS_X = -1e5; WORLD.gates = null; return; }
   const G0 = cleanGates(WORLD.gates), K = WORLD.land >= 3 ? null : WORLD.known;
   const at = k => {
-    if (G0) return G0[k]; let x = X0 + s * GATE_D[k];
+    if (G0) return G0[k]; let x = X0 + s * (LAND7() ? GATE_D7 : GATE_D)[k];
     if (K) { if (x > X0) x = max(x, K[1] + 330); else x = min(x, K[0] - 330); }
     return clamp(x, 400, EW - 400);
   };
   FROST_X = at('frost'); CLOCK_X = at('clock'); STORMG_X = at('storm'); RING_X = at('ring'); OBS_X = at('obs');
+  if (LAND7() && !G0) {
+    // each steps 40 outward, up to 12 times, until it is 150 clear of the story's places and of the gates before it
+    const placed = [SHRINE_X, SHRINE2_X, MINE_X, FORGE_X, GATE_X, BLADE_X, SPIRE_X, SKY_X], clearOf = x => { const o = sign(x - X0) || 1; for (let n = 0; n < 12 && placed.some(q => abs(q - x) < 150); n++) x += o * 40; placed.push(x); return clamp(x, 400, EW - 400); };
+    OBS_X = clearOf(OBS_X); FROST_X = clearOf(FROST_X); CLOCK_X = clearOf(CLOCK_X); STORMG_X = clearOf(STORMG_X); RING_X = clearOf(RING_X);
+  }
   WORLD.gates = { frost: FROST_X, clock: CLOCK_X, storm: STORMG_X, ring: RING_X, obs: OBS_X };
   // the country each sits in: a peak in the cold, a green moor, dry stony heights, the ash
   FORCE.push({ x: FROST_X, r: 90, t: .06, h: .5 }, { x: CLOCK_X, r: 70, t: .5, h: .5 }, { x: STORMG_X, r: 80, t: .5, h: .22 }, { x: RING_X, r: 90, t: .84, h: .82 }, { x: OBS_X, r: 50, t: .5, h: .45 });
@@ -219,18 +226,19 @@ function sunShrineAct(o) {
 }
 function telescopeAct() {
   const F = G.flags; sfx('quest', 0); F.charted = 1; G.dirty = true;
-  for (const k of ['g_frost', 'g_clock', 'g_storm', 'g_ring']) learn(k, true);
+  // (only the gates that burn on the horizon are charted)
+  F.chartG = Object.keys(GATE_INFO).filter(k => gateLit(k) || F['dim' + GATE_INFO[k].d]); for (const k of F.chartG) learn('g_' + k, true);
   // the nearest fallen stars and shrines, out to a long way
   const px = floor((G.p.x + 3) / T); F.stars = []; for (let k = floor(px / 1100) - 4; k <= floor(px / 1100) + 4; k++) { const c = craterOf(k); if (c) F.stars.push(c.x); }
   F.suns = []; for (let k = floor(px / 900) - 5; k <= floor(px / 900) + 5; k++) { const s = shrineOf(k); if (s) F.suns.push(s.x); }
-  G.banner = { text: 'THE SKY CHART', sub: 'the gates, fallen stars and sun shrines are on your map [M]', t: 0 };
-  say('Four lights on the horizon that are not stars. And where the stars did fall, the ground is still scorched.');
+  G.banner = { text: 'THE SKY CHART', sub: 'lights, marked [M]', t: 0 };
+  say('Lights on the horizon. Not stars.');
 }
 function gateOpenAct(k) {
   const Gi = GATE_INFO[k], F = G.flags, d = Gi.d;
   if (DIM || netGuest()) return;
   if (F['dim' + d]) { enterDim(d); return; }
-  if (k === 'storm' && !(G.ev && G.ev.id === 'thunder' && G.ev.fade > .3)) { say(hasItem(Gi.key) ? 'The key fits, but the door is dead stone. It wants a thunderstorm.' : 'A door with no handle, under a rod that has been struck a thousand times. It only opens in a thunderstorm, and it wants a Storm Key.'); learn('g_storm', true); sfx('deny'); return; }
+  if (k === 'storm' && !(G.ev && G.ev.id === 'thunder' && G.ev.fade > .3)) { say('Dead stone. It waits for weather.'); learn('g_storm', true); sfx('deny'); return; }
   if (!hasItem(Gi.key)) { say(GATE_HINT[k]); learn('g_' + k, true); sfx('deny'); return; }
   if (k !== 'ring') removeItem(Gi.key, 1);
   F['dim' + d] = true; G.dirty = true; sfx('quest', 0); G.flash = .8; G.flashCol = '255,240,200';
@@ -246,7 +254,7 @@ const GATE_HINT = {
 function mapWonders(c, at, near, label, vx, vw) {
   const F = G.flags; if (DIM || !F.charted) return;
   const dot = (tx, ty, col, name) => { const [lx, ly] = at(tx, ty); if (lx < vx - 20 || lx > vx + vw + 20) return; c.fillStyle = '#120d1f'; c.fillRect(round(lx) - 2, round(ly) - 2, 5, 5); c.fillStyle = col; c.fillRect(round(lx) - 1, round(ly) - 1, 3, 3); near(lx, ly, name); if (MAPV.z >= 1.5) label(name, lx, ly, col); };
-  for (const k in GATE_INFO) dot(gateX(k), (SPOTS[k + 'gate'] || { y: BASE_Y }).y || BASE_Y, '#e0d2ff', GATE_INFO[k].name);
+  for (const k in GATE_INFO) if (!F.chartG || F.chartG.includes(k)) dot(gateX(k), (SPOTS[k + 'gate'] || { y: BASE_Y }).y || BASE_Y, '#e0d2ff', GATE_INFO[k].name);
   for (const x of F.stars || []) dot(x, surf(x), '#c9d8ff', 'a fallen star');
   for (const x of F.suns || []) if (!F['sun' + x]) dot(x, surf(x), '#ffd35a', 'a sun shrine');
 }

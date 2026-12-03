@@ -18,12 +18,13 @@ function realmFx(a) {
 function realmFxHit(fx, f, e, dmg, crit, hx, hy, a) {
   if (!fx || !e || e.fighter || !f) return; const P0 = f === G.p, wfx = G.wfx || (G.wfx = []);
   if (hx === undefined) { hx = e.x + e.w / 2; hy = e.y + e.h / 2; }
+  // (rime of strength 1 shatters on a heavy blow only, at most once a second for each foe; 2 or more on a critical too, twice a second)
   if (fx.rime && !e.dead) {
-    const s = e.st;
-    if (s && s.frost > 0 && (fx.big || crit)) { s.frost = 0; damageEnemy(e, max(1, round(dmg * (.5 + .25 * fx.rime))), 0, -1, { stop: 3, hx, hy }); burst(hx, hy, 16, ['#ffffff', '#c9fff6', '#8fd0d8'], 2.4, 26); sfx('shatter', 30); numPop(hx, hy - 10, 'SHATTER', '#c9fff6'); }
+    const s = e.st, two = fx.rime >= 2;
+    if (s && s.frost > 0 && (fx.big || (two && crit)) && !(e.shatT > G.time)) { s.frost = 0; e.shatT = G.time + (two ? 30 : 60); damageEnemy(e, max(1, round(dmg * (.5 + .25 * fx.rime))), 0, -1, { stop: 3, hx, hy }); burst(hx, hy, 16, ['#ffffff', '#c9fff6', '#8fd0d8'], 2.4, 26); sfx('shatter', 30); numPop(hx, hy - 10, 'SHATTER', '#c9fff6'); }
     else applyStatus(e, 'frost', f, { d: 80 + fx.rime * 40 });
   }
-  if (fx.echo) for (let k = 1; k <= fx.echo; k++) wfx.push({ k: 'echo', e, f, dmg: max(1, round(dmg * .35)), t: 16 * k });
+  if (fx.echo) for (let k = 1; k <= fx.echo; k++) wfx.push({ k: 'echo', e, f, dmg: max(1, round(dmg * (fx.echo >= 2 ? .25 : .2))), t: 16 * k });
   if (fx.arc) {
     let from = e; const hit = new Set([e.root || e]);
     for (let j = 0; j < 1 + fx.arc; j++) {
@@ -32,6 +33,8 @@ function realmFxHit(fx, f, e, dmg, crit, hx, hy, a) {
       damageEnemy(best, max(1, round(dmg * .45)), 0, -1, { stop: 2 }); if (!best.boss) best.stun = max(best.stun || 0, 18); from = best;
     }
     if (hit.size > 1) sfx('bolt', 40);
+    // (with no second foe near, the arc grounds into the one it struck)
+    else if (!e.dead) { damageEnemy(e, max(1, round(dmg * .3)), 0, -1, { stop: 1 }); G.trails.push({ kind: 'beam', x: e.x + e.w / 2, y: e.y - 6, x2: e.x + e.w / 2 + 2, y2: e.y + e.h, w: 1, life: 4, max: 4, col: '#9ab0ff' }); }
   }
   if (fx.rad) { if (HOLLOWISH.has((e.root || e).type) && !e.dead) damageEnemy(e, max(1, round(dmg * .3 * fx.rad)), 0, 0, { dot: 1 }); if (P0 && f.hp < f.maxhp && Math.random() < .5) f.hp = min(f.maxhp, f.hp + fx.rad); burst(hx, hy, 6, ['#fff1a8', '#ffd35a'], 1.4, 18, { glow: 1 }); }
   if (fx.stop) for (const q of foesOf(f)) if (!q.dead && !q.boss && !q.fighter && hypot(q.x - e.x, q.y - e.y) < 72) { q.stun = max(q.stun || 0, 60); P(q.x + q.w / 2, q.y - 3, 0, -.3, 40, '#ffd35a', { g: 0, glow: 1 }); }
@@ -42,7 +45,11 @@ function tickWeaponFx() {
   const L = G.wfx; if (!L || !L.length) return;
   for (let i = L.length - 1; i >= 0; i--) {
     const q = L[i]; if (--q.t > 0) continue; L.splice(i, 1);
-    if (q.k === 'echo') { const r = q.e.root || q.e; if (!q.e.dead && !r.dead && !r.invuln) { damageEnemy(q.e, q.dmg, 0, 0, { dot: 1 }); burst(q.e.x + q.e.w / 2, q.e.y + q.e.h / 2, 6, ['#ffd35a', '#fff1a8'], 1.2, 16, { glow: 1 }); sfx('clink', 40); } }
+    if (q.k === 'echo') {
+      // (a fighter, the hollowborn or Vesper, takes the echo as a fighter's blow, so it falls or yields as a fighter does)
+      const e = q.e, r = e.root || e, ok = e.fighter ? !e.dead && !e.noHit && !e.remote : !e.dead && !r.dead && !r.invuln;
+      if (ok) { if (e.fighter) dotTick(e, q.dmg, '#ffd35a'); else damageEnemy(e, q.dmg, 0, 0, { dot: 1 }); burst(e.x + e.w / 2, e.y + e.h / 2, 6, ['#ffd35a', '#fff1a8'], 1.2, 16, { glow: 1 }); sfx('clink', 40); }
+    }
     else if (q.k === 'spike') { if (!solidAt(floor(q.x / T), floor((q.y - 4) / T))) { spawnProj({ type: 'icespike', owner: q.f, x: q.x, y: q.y - 6, vx: 0, vy: 0, g: 0, r: 6, dmg: q.dmg, life: 30, pierce: true, phase: 1, kb: [0, -2.5], hits: new Set() }); sfx('crack', 40); } }
     else if (q.k === 'bolt') { G.trails.push({ kind: 'bolt', x: q.x, y: q.y, life: 10, max: 10, seed: (Math.random() * 1e9) | 0 }); G.bolt = 12; addShake(3); sfx('boom', 30); for (const e of foesOf(q.f)) if (!e.dead && !e.noHit && !e.fighter && abs(e.x + e.w / 2 - q.x) < 16 && e.y + e.h > q.y - 140) damageEnemy(e, q.dmg, 0, -2, { stop: 2 }); }
   }

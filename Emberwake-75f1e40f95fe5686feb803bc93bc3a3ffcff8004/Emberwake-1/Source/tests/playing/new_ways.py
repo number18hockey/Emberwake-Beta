@@ -123,8 +123,9 @@ async def main():
 
     # ---- the land's animals have room of their own (husks about do not keep them away, nor they the husks), they are not all
     #      hares, and what has been about a while goes on its way once it is out of sight ----
-    an = await h.ev("""(() => { const p = G.p; let x = -1; for (let d = 60; d < 2500 && x < 0; d++) for (const s of [1, -1]) { const c = X0 + s * d; if (x < 0 && landName(biomeAt(c), c) === 'GREENFELT MOOR' && [...Array(70)].every((_, k) => landName(biomeAt(c - 35 + k), c - 35 + k) === 'GREENFELT MOOR')) x = c; }
-      streamTo(x * T, true); let y = 3; while (y < WH - 3 && !solidAt(x, y)) y++; p.x = p.px = x * T + 1; p.y = p.py = (y - 3) * T; p.vx = p.vy = 0; snapCam();
+    #      (on the moor past the Hearth, where v3's danger lets foes come by day, and on the ground, not a sky island above it)
+    an = await h.ev("""(() => { const p = G.p; let x = -1; for (let d = 60; d < 2500 && x < 0; d++) for (const s of [1, -1]) { const c = X0 + s * d; if (x < 0 && reachD(c) > ZONE_D[0] + 40 && landName(biomeAt(c), c) === 'GREENFELT MOOR' && [...Array(70)].every((_, k) => landName(biomeAt(c - 35 + k), c - 35 + k) === 'GREENFELT MOOR')) x = c; }
+      streamTo(x * T, true); let y = max(3, (heights[x] | 0) - 8); while (y < WH - 3 && !solidAt(x, y)) y++; p.x = p.px = x * T + 1; p.y = p.py = (y - 3) * T; p.vx = p.vy = 0; snapCam();
       const t0 = G.time; G.time = 9000; G.clock = .35; updateSun(); const out = { at: x };
       for (const [k, fill] of [['with husks about', 'husk'], ['with hares about', 'ashhare']]) { const o = {}; for (let i = 0; i < 200; i++) { G.enemies.length = 0; for (let j = 0; j < 6; j++) G.enemies.push(mkEnemy(fill, p.x + 40 + j * 9, p.y)); G.spawnT = 0; G.spawnK = -1; G.cine = null; spawnTick0(); for (const e of G.enemies.slice(6)) o[e.type] = (o[e.type] || 0) + 1; } out[k] = o; }
       const far = mkEnemy('wildpig', p.x + VS.vw, p.y), near = mkEnemy('wildpig', p.x + 20, p.y), foe = mkEnemy('husk', p.x + VS.vw, p.y);
@@ -139,6 +140,12 @@ async def main():
     ok.append(('a beast long about goes once it is out of sight; one in sight stays, and a foe stays longer', an['roam'] == [False, True, True]))
 
     # ---- the ash adder: a venomous bite poisons for a long while and turns the stomach ----
+    # (on a stretch with no sky island's updraft vent: in land 7 the moor spot above can stand right under one, and the vent
+    #  lifts you off the ground before the adder can reach you)
+    await h.ev("""(() => { const p = G.p; let tx = floor((p.x + 3) / T); const clear = x => !VENTS.some(v => v.cx / T > x - 16 && v.cx / T < x + 46);
+      for (let k = 0; k < 600 && !clear(tx); k++) tx++; streamTo(tx * T, true); let y = max(3, (heights[tx] | 0) - 8); while (y < WH - 3 && !solidAt(tx, y)) y++;
+      p.x = p.px = tx * T + 1; p.y = p.py = (y - 3) * T; p.vx = p.vy = 0; snapCam(); })()""")
+    await h.step(30, "G.enemies.length = 0;")
     await h.ev(FLAT); await h.step(10, "G.enemies.length = 0;")
     await h.ev("""(() => { G.enemies.length = 0; const p = G.p; p.hp = p.maxhp; p.sick = 0; p.inv = 0; p.hurtT = 0; if (p.st) p.st.poison = 0; const e = spawnMob('adder', floor((p.x + 3) / T) + 4, floor((p.y + p.h) / T)); e.y = p.y + p.h - e.h; e.x = p.x + 30; })()""")
     for i in range(40):
@@ -162,7 +169,7 @@ async def main():
         lay.append(await w.ev("[WORLD.land, SHRINE_X - X0, SHRINE2_X - X0, BLADE_X - X0, SPIRE_X - X0, SKY_X - X0, feltAt(X0) === FELT_G]"))
         await w.stop()
     res['land 6 places (two seeds)'] = lay
-    ok.append(('a new world is land 6, and two seeds lay the story\'s places out differently', lay[0][0] == 6 and lay[0][1:6] != lay[1][1:6]))
+    ok.append(('a new world is land 7, and two seeds lay the story\'s places out differently', lay[0][0] == 7 and lay[0][1:6] != lay[1][1:6]))
     ok.append(('the village\'s moor has green turf in a new world', lay[0][6] and lay[1][6]))
 
     for k, v in res.items(): print(k, '=>', v)

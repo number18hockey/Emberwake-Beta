@@ -62,6 +62,17 @@ function noise(dur, vol, f0, f1, q = 1, type = 'bandpass', delay = 0) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .5); s.stop(t + dur + .03);
 }
+// one low drone at a time (the far worlds, the cold of far places): one pair of oscillators through a lowpass, eased toward
+// what it is asked for; silent when muted or in an arena. Made the first time it is asked to sound, never more than once
+let DRONE = null;
+function droneSet(f1, f2, type, gain) {
+  if (!AC || !master) return; const g = muted || WORLD.arena ? 0 : max(0, gain);
+  try {
+    if (!DRONE) { if (g <= 0) return; const o1 = AC.createOscillator(), o2 = AC.createOscillator(), lp = AC.createBiquadFilter(), gn = AC.createGain(); lp.type = 'lowpass'; lp.frequency.value = 900; gn.gain.value = 0; o1.connect(lp); o2.connect(lp); lp.connect(gn); gn.connect(master); o1.start(); o2.start(); DRONE = { o1, o2, gn, type: '' }; }
+    const t = AC.currentTime; if (DRONE.type !== type) { DRONE.o1.type = DRONE.o2.type = type; DRONE.type = type; }
+    DRONE.o1.frequency.setTargetAtTime(f1, t, 2); DRONE.o2.frequency.setTargetAtTime(f2, t, 2); DRONE.gn.gain.setTargetAtTime(g, t, 2);
+  } catch (e) { }
+}
 const SFX = {
   swing() { noise(.13, .22, 2200, 600, 1.4); },
   swing2() { noise(.12, .22, 1500, 2600, 1.4); },

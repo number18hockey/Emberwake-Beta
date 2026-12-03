@@ -101,9 +101,11 @@ async def run():
     ok.append(('each mood has its own name', len(set(b for a, b, c in names)) >= len(names) - 1 and all(b for a, b, c in names)))
     ims = []; labels = []
     stat = {}
+    # (only the columns of the mood itself are counted: the spot is that mood 50 paces either way, and in land 7 the lands lie where the
+    #  moved gates push them, so the 60 looked at can reach a few columns into the next land, as a flower of the Mosswood beside the Burnt Moor)
     for k in kinds:
         x = m['at'][k]; await h.goto(x); await h.ev("G.clock = .3; updateSun(); G.wx = null; G.enemies.length = 0; 1"); await h.step(25)
-        stat[k] = await h.ev("(() => { const x0 = %d; let trees = 0, fl = 0, ash = 0, cry = 0, bones = 0, gl = 0, reed = 0, salt = 0; for (let x = x0 - 60; x < x0 + 60; x++) { if (treeTops.has(x)) trees++; const y = heights[x], t = tiles[(y - 1) * WW + x], g = tiles[y * WW + x]; if (t === FLOWER) fl++; if (t === CRYSTAL) cry++; if (t === BONES) bones++; if (t === GLOWCAP) gl++; if (t === REED) reed++; if (g === ASH) ash++; if (g === SALT) salt++; } return { trees, fl, ash, cry, bones, gl, reed, salt, banner: G.biomeN }; })()" % x)
+        stat[k] = await h.ev("(() => { const x0 = %d; let trees = 0, fl = 0, ash = 0, cry = 0, bones = 0, gl = 0, reed = 0, salt = 0; for (let x = x0 - 60; x < x0 + 60; x++) { if (biomeE(x) !== biomeE(x0) || moodAt(x) !== moodAt(x0)) continue; if (treeTops.has(x)) trees++; const y = heights[x], t = tiles[(y - 1) * WW + x], g = tiles[y * WW + x]; if (t === FLOWER) fl++; if (t === CRYSTAL) cry++; if (t === BONES) bones++; if (t === GLOWCAP) gl++; if (t === REED) reed++; if (g === ASH) ash++; if (g === SALT) salt++; } return { trees, fl, ash, cry, bones, gl, reed, salt, banner: G.biomeN }; })()" % x)
         if k[-1] != '0' and len(ims) < 6: ims.append(await h.shot()); labels.append('%s  %s' % (k, stat[k]['banner']))
     for k in kinds: print('    %-8s %s' % (k, {a: b for a, b in stat[k].items() if b}))
     ok.append(('walking into a mood shows its name', all(stat[k]['banner'] for k in kinds)))
@@ -169,7 +171,7 @@ async def run():
     under = await h.ev("(() => { const p = G.p, tx = floor(p.x / T); let y = heights[tx] + 30; while (y < DEEP_Y && solidAt(tx, y)) y++; if (y >= DEEP_Y) return -1; p.x = p.px = tx * T + 1; p.y = p.py = (y - 2) * T; G.parts.length = 0; G.wx = { k: 'rain', t: 4000, a: 1 }; for (let i = 0; i < 30; i++) wxParticles(); return G.parts.filter(q => q.rain).length; })()")
     ok.append(('no rain underground', under <= 0))
     sv = await h.ev("(() => { G.days = 7.25; G.curios = { 123: 7 }; const d = snapshotWorld(); return [d.days, d.land, JSON.stringify(d.curios)]; })()")
-    ok.append(('the day of the year, the land version and used curios are saved', sv[0] == 7.25 and sv[1] == 6 and sv[2] == '{"123":7}'))
+    ok.append(('the day of the year, the land version and used curios are saved', sv[0] == 7.25 and sv[1] == 7 and sv[2] == '{"123":7}'))
     sheet([im_elder.resize((330, 240)), im_rain.resize((426, 240)), im_snow.resize((426, 240))][1:], 2, shot('world_weather.png'), ['rain in Kindling', 'snow in Ashrest'])
 
     bad = [n for n, v in ok if not v]

@@ -25,13 +25,15 @@ let GENQ = 0;
 // how a world's land is shaped: 1 for the oldest worlds, 2 for those made when the lands first grew, 3 for new ones
 // (cl: how fast the climate changes, so how wide a land is; wide/tall: the hills; blend: how far one land runs into the next;
 //  dim: how wide the lands of the other worlds are)
-const LANDS = { 1: { cl: 1, wide: 1, tall: 1, blend: 60, dim: 1 }, 2: { cl: .5, wide: .7, tall: 1.25, blend: 110, dim: 1 }, 3: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 4: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 5: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 6: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 } };
+const LANDS = { 1: { cl: 1, wide: 1, tall: 1, blend: 60, dim: 1 }, 2: { cl: .5, wide: .7, tall: 1.25, blend: 110, dim: 1 }, 3: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 4: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 5: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 6: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 }, 7: { cl: .32, wide: .62, tall: 1.3, blend: 150, dim: .55 } };
 // (4: the lands of 3, and the world's own traits and moods on top: see 8-traits-and-moods.js)
 // (5: all of 4, and two more lands in the mild middle of the world: the Mosswood and the Willowmere. A world keeps the
 //  number it was made with, so no hill of an older world moves; LAND_NEW is what a world made today gets)
 // (6: all of 5, and wild plants (potatoes, herbs, nettles, nightshade, cactus), greener lands, more kinds of land, and
 //  the story's places laid out by the seed instead of always in one order: see LAND6 below and 12-varied-lands.js)
-const LAND_NEW = 6, hasNewLands = () => (WORLD.land | 0) >= 5, LAND6 = () => (WORLD.land | 0) >= 6;
+// (7: all of 6, and the v3 update on top ("Further Out"): the old places on the road, and the gates and far ends of the other
+//  worlds. Until those are added, land 7 comes out exactly as land 6; every older land stays as it was: tests/world/old_lands_hold.py)
+const LAND_NEW = 7, hasNewLands = () => (WORLD.land | 0) >= 5, LAND6 = () => (WORLD.land | 0) >= 6, LAND7 = () => (WORLD.land | 0) >= 7;
 // (and one more kind of old world: the game had another branch for a while, the one that first had accounts and hats, and a world
 //  made there has land 1 or 2 with the two new lands grown into it its own way, everywhere and from the start. Such a world is
 //  marked WORLD.fork and its land is made exactly as that branch made it, tile for tile, so all you built there stands where it stood)
@@ -136,20 +138,21 @@ const SKINDS = { moor: ['hut', 'camp', 'circle', 'tower', 'well', 'graves'], mos
 function structOf(k) { return pmemo('s' + k, () => structOf0(k)); }
 function structOf0(k) {
   const x = k * 150 + 30 + floor(hh(k, 802, SEED) * 90), nu = newLand(x - 16) && newLand(x + 16);
-  if (hh(k, 801, SEED) > (nu ? .74 : .55)) return null;
+  if (hh(k, 801, SEED) > (nu ? (LAND7() ? .74 - .28 * loreAge(x) : .74) : .55)) return null;   // (land 7: fewer, the further out)
   if (inWindow(x, 26) || lakeAt(x) || lakeAt(x + 6) || lakeAt(x - 6)) return null;
   if (nu && bigNear(x, 18)) return null;
   // only on fairly level ground, so a building never stands in a pit or against a bank
   { const h0 = surf(x + 3); for (const o of [-14, -10, -6, -2, 2, 6, 10, 14, 18]) if (abs(surf(x + o) - h0) > 4) return null; }
-  const kinds = (nu ? forkLand() ? SKINDS_FORK : SKINDS2 : SKINDS)[biomeE(x)]; if (!kinds) return null; return { x, kind: kinds[floor(hh(k, 803, SEED) * kinds.length)] };
+  const kinds = (nu ? forkLand() ? SKINDS_FORK : SKINDS2 : SKINDS)[biomeE(x)]; if (!kinds) return null; const kind = kinds[floor(hh(k, 803, SEED) * kinds.length)];
+  return { x, kind: kind === 'den' && LAND7() && reachD(x) < 900 ? 'camp' : kind };   // (land 7: nothing sleeps in a den this close to home)
 }
-const reservedAt = x => { if (inWindow(x, 6)) return true; const k = floor(x / 150); for (const q of [k, k - 1, k + 1]) { const s = structOf(q); if (s && x > s.x - 13 && x < s.x + 16) return true; } return placeReserved(x); };
+const reservedAt = x => { if (inWindow(x, 6)) return true; const k = floor(x / 150); for (const q of [k, k - 1, k + 1]) { const s = structOf(q); if (s && x > s.x - 13 && x < s.x + 16) return true; } return placeReserved(x) || (LAND7() && loreNear(x)); };
 
 // ---------------- the world for a new seed ----------------
 function initEndless() {
   DIM = 0; GISLE.clear(); rng = mulberry32(SEED); WORLD.arena = false; WORLD.endless = 1; resetWorld(EW, EH); traitsInit();
   CST = new Uint8Array(NCH); CPROG = new Uint8Array(NCH); SURF = new Int16Array(EW).fill(-32768); BIO = new Uint8Array(EW); LAKES.clear(); PEND.mods.clear(); PEND.walls.clear(); PEND.stn.clear();
-  BASE_Y = 132; DEEP_Y = WH - 76; DRIFT_Y = BASE_Y - 40; UD0 = BASE_Y + 64; UD1 = DEEP_Y - 18; CRATER_R = 44; VIL_W = 46; LOOT.clear();
+  BASE_Y = 132; DEEP_Y = WH - 76; DRIFT_Y = BASE_Y - 40; UD0 = BASE_Y + 64; UD1 = DEEP_Y - 18; CRATER_R = 44; VIL_W = WORLD.hearth ? 70 : 46; LOOT.clear();   // (the Hearth: a wider flat, for a town that grows)
   roadY = roadE;
   // the story's places sit at fixed distances from the village; which side each is on depends on the seed
   const s = hh(1, 2, SEED) < .5 ? 1 : -1;
@@ -165,13 +168,16 @@ function initEndless() {
   fl(SPAWN_X, VIL_W + 2, 18); fl(SHRINE2_X, 27, 8); fl(GATE_X, 12, 10); fl(SHRINE_X, 27, 8); fl(MINE_X, 7, 6); fl(BLADE_X + 3, 6, 6); fl(SPIRE_X + 3, 6, 6);
   // [x0, x1, protect depth]: no caves, lakes, trees or wandering structures here
   WINDOWS = [[X0 - VIL_W - 20, X0 + VIL_W + 20, 34], [SHRINE_X - 32, SHRINE_X + 32, 20], [SHRINE2_X - 32, SHRINE2_X + 32, 20], [GATE_X - 14, GATE_X + 22, 20], [MINE_X - 10, MINE_X + 11, 12], [BLADE_X - 5, BLADE_X + 11, 12], [SPIRE_X - 5, SPIRE_X + 11, 12], [SKY_X - 32, SKY_X + 32, 0]];
+  if (WORLD.hearth) reserve(SPAWN_X - VIL_W - 4, SPAWN_X + VIL_W + 4, 2);   // (the Hearth: nothing grows in front of the town's street)
   VIL_Y = FLATS[0].h; SHRINE2_Y = FLATS[1].h; GATE_Y = FLATS[2].h; SHRINE_Y = FLATS[3].h; MINE_Y = FLATS[4].h; FORGE_Y = WH - 12;
   { let lo = 1e9; for (let x = SKY_X - 40; x <= SKY_X + 40; x += 4) lo = min(lo, Hraw(x)); SKY_Y = clamp(round(min(DRIFT_Y - 22, lo - 50)), 14, DRIFT_Y - 10); }
   REACH_X = SHRINE2_X; RUST_X = MINE_X; SEGS = [];
   // where the relics will be, so the journal can point the way before that land has formed (made exact when it forms)
   Object.assign(SPOTS, { flask: { x: FORGE_X - 29, y: FORGE_Y - 3 }, keeper: { x: FORGE_X + 8, y: FORGE_Y }, blade: { x: BLADE_X + 2, y: FLATS[5].h - 20 }, spire: { x: SPIRE_X + 3, y: FLATS[6].h - 20 }, hook: { x: SKY_X, y: SKY_Y - 1 } });
   // the gates past the three floors, the old observatory
-  wondersInit(s);
+  wondersInit(LAND7() ? sN : s);   // (land 7: the gates follow the seed's layout, further out: 6-surface-wonders.js)
+  // (the old places on the road, anchored after the gates: 14-lore-places.js)
+  loreAnchors();
   MODS_ON = true;
 }
 function genWorld() { initEndless(); streamTo(SPAWN_X * T, true); }
@@ -228,7 +234,7 @@ function terrainColumn(x) {
   // the surface: grass, plants, a tree now and then, and something to climb where the ground steps up hard
   for (let y = max(3, hs - 2); y < min(WH - 4, hs + 3); y++) { const i = y * WW + x; if (tiles[i] === DIRT && !TP[tiles[i - WW]].full && !TP[tiles[i - WW]].liquid && !walls[i - WW]) tiles[i] = GRASS; }
   decorColumn(x, hs, b, L, M);
-  if (!vil && !L && !reservedAt(x) && !curioNear(x)) treeColumn(x, hs, b, M);
+  if (!vil && !L && !reservedAt(x) && !curioNear(x) && !(LAND7() && lampNear(x))) treeColumn(x, hs, b, M);
   for (const [nx, side] of [[x - 1, -1], [x + 1, 1]]) {
     const hn = surf(nx); if (hs - hn < 5 || lakeAt(nx) || inWindow(x, 2)) continue;
     const aid = b === 'reach' ? GLASSROOT : b === 'scoria' || b === 'dunes' || b === 'ash' ? RUSTCHAIN : CREEPER;
@@ -307,9 +313,11 @@ function finishChunk(cx) {
   if (here(BLADE_X)) { const keep = SPOTS.towerTop; SPOTS.towerTop = null; STRUCT_B.tower(BLADE_X); const at = SPOTS.towerTop || { x: BLADE_X + 2, y: groundAt(BLADE_X + 2) - 1 }; SPOTS.towerTop = keep || SPOTS.towerTop; dyn(at.x, at.y, PEDESTAL); SPOTS.blade = { x: at.x, y: at.y }; mark('relic', 'THE OLD WATCH', 'something glints at the top', BLADE_X + 3, at.y, 10); }
   if (here(SPIRE_X)) { const tx = SPIRE_X, gy = flatten(tx - 2, tx + 8, STONE); tower(tx, gy, 7, 19, { ruin: true, name: 'spire' }); dyn(tx + 3, gy - 1, POT); dyn(tx + 2, gy - 9, POT); tiles[(gy - 1) * WW + tx + 5] = POT; mark('spire', 'THE BROKEN SPIRE', 'an old watch over the moor', tx + 3, gy - 6, 14); SPOTS.spire = { x: tx + 3, y: gy - 20 }; }
   // wandering structures
-  for (let k = floor(x0 / 150) - 1; k <= floor(x1 / 150) + 1; k++) { const s = structOf(k); if (s && here(s.x)) { const fn = STRUCT_B[s.kind]; if (fn && fn(s.x)) reserve(s.x - 9, s.x + 12, 1); } }
+  for (let k = floor(x0 / 150) - 1; k <= floor(x1 / 150) + 1; k++) { const s = structOf(k); if (s && here(s.x)) { const fn = STRUCT_B[s.kind], n0 = PROPS.length; if (fn && fn(s.x)) { reserve(s.x - 9, s.x + 12, 1); if (LAND7()) agePass(s.x - 13, s.x + 16, heights[s.x], loreAge(s.x), n0, true); } } }
   // hamlets, forts, castles, pyramids, temples, the Sunken Halls, camps and nests (only in land you had not seen before they existed)
-  placesFinish(cx, x0, x1, here);
+  { const n0 = PROPS.length; placesFinish(cx, x0, x1, here);
+    // (land 7: the big places are older the further out they stand: 14-lore-places.js)
+    if (LAND7()) for (let k = floor(x0 / bigW()) - 1; k <= floor(x1 / bigW()) + 1; k++) { const s = bigOf(k); if (s && here(s.x) && s.kind !== 'observatory') agePass(s.x - s.w - 2, s.x + s.w + 2, heights[s.x], loreAge(s.x), n0, true); } }
   // small things on the road between them (worlds with traits only)
   curiosFinish(cx, x0, x1, here);
   // the gates, fallen stars, sun shrines, sunstone and the flowers that keep their hours
@@ -318,6 +326,8 @@ function finishChunk(cx) {
   for (let k = floor(x0 / 260); k <= floor(x1 / 260); k++) { const x = k * 260 + 40 + floor(hh(k, 1011, SEED) * 180); if (here(x) && hh(k, 1001, SEED) < .45 && !inWindow(x, 40)) mineTunnel(x, heights[x] + 22 + floor(hh(k, 1012, SEED) * 48)); }
   for (let k = floor(x0 / 300); k <= floor(x1 / 300); k++) { const x = k * 300 + 40 + floor(hh(k, 1021, SEED) * 220), y = heights[x] + 40 + floor(hh(k, 1022, SEED) * (DEEP_Y - 60 - heights[x])); if (here(x) && hh(k, 1002, SEED) < .4 && !inWindow(x, 30) && y < DEEP_Y - 16) geode(x, y, 6 + floor(hh(k, 1023, SEED) * 4)); }
   for (let k = floor(x0 / 400); k <= floor(x1 / 400); k++) { const x = k * 400 + 30 + floor(hh(k, 1031, SEED) * 330), y = heights[x] + 22 + floor(hh(k, 1032, SEED) * 58); if (here(x) && hh(k, 1003, SEED) < .4 && !inWindow(x, 30) && y < DEEP_Y - 12) vaultAt(x, y); }
+  // the old places on the road, and the Lamp Road (land 7 only: 14-lore-places.js)
+  loreFinish(cx, x0, x1, here);
   // islands on the wind, and vents beneath every other one
   for (let k = floor(x0 / 80) - 1; k <= floor(x1 / 80) + 1; k++) {
     const sh = WORLD.shape, icx = k * 80 + 15 + floor(hh(k, 902, SEED) * 50); if (!here(icx) || hh(k, 901, SEED) > min(.94, (sh === 1 ? .72 : sh === 2 ? .2 : .42) + (WT_ON && WT.skytorn ? .32 : 0))) continue;
@@ -330,7 +340,7 @@ function finishChunk(cx) {
   for (let k = 0; k < 3; k++) { const x = randi(x0, x1 - 1), y = randi(DEEP_Y + 4, WH - 8); if (abs(x - FORGE_X) > 50 && abs(x - MINE_X) > 8 && tileAt(x, y) === AIR) poolAt(x, y, CINDER, 26, 5); }
   // things to see: foliage in front, stalactites and crystals behind
   for (let x = x0 + randi(0, 5); x < x1; x += randi(3, 8)) {
-    if (RESV[x] > 1) continue; const h = heights[x], t = tileAt(x, h), b = biomeE(x); if (!TP[t].solid || TP[t].ghost || tileAt(x, h - 1) === WATER || tileAt(x, h - 1) !== AIR && !TP[tileAt(x, h - 1)].decor) continue;
+    if (RESV[x] > 1 || LAND7() && (loreNear(x) || lampNear(x))) continue; const h = heights[x], t = tileAt(x, h), b = biomeE(x);   // (land 7: no grass in front of the old places) if (!TP[t].solid || TP[t].ghost || tileAt(x, h - 1) === WATER || tileAt(x, h - 1) !== AIR && !TP[tileAt(x, h - 1)].decor) continue;
     if (b === 'dunes' && rand() < .7) continue; const Mo = WT_ON ? moodOf(x, b) : MOOD0; if (Mo.folSkip && rand() < Mo.folSkip) continue;
     const set = FOL[Mo.fol || (b === 'ash' ? 'ash' : b === 'reach' ? 'reach' : b === 'scoria' || b === 'dunes' ? 'scoria' : b === 'mosswood' || b === 'willowmere' ? b : LAND6() ? 'mosswood' : 'moor')]; fgOn(set[randi(0, set.length - 1)], x, h, { lit: 1 });
   }
@@ -375,7 +385,10 @@ function setPiece(kind) {
     for (let x = SHRINE2_X - 26; x <= SHRINE2_X + 26; x++) { tiles[SHRINE2_Y * WW + x] = abs(x - SHRINE2_X) % 6 === 0 ? BRICK : SNOW; tiles[(SHRINE2_Y + 1) * WW + x] = BRICK; }
     pillars(SHRINE2_X, SHRINE2_Y); dyn(SHRINE2_X, SHRINE2_Y - 1, SHRINE2); reserve(SHRINE2_X - 27, SHRINE2_X + 27, 2); mark('court', 'THE MIRROR COURT', 'where the Glass Waker waits', SHRINE2_X, SHRINE2_Y - 4, 30);
   } else {
-    GATE_Y = heights[GATE_X]; clearAbove(GATE_X, 10, GATE_Y); for (let x = GATE_X - 9; x <= GATE_X + 9; x++) tiles[GATE_Y * WW + x] = BRICK; dyn(GATE_X, GATE_Y - 1, GATE); reserve(GATE_X - 10, GATE_X + 10, 2);
+    GATE_Y = heights[GATE_X]; clearAbove(GATE_X, 10, GATE_Y); for (let x = GATE_X - 9; x <= GATE_X + 9; x++) tiles[GATE_Y * WW + x] = BRICK;
+    // (land 7: a brick arch round the door; its feet are back wall, so the road goes on through it)
+    if (LAND7()) bp(GATE_X - 5, GATE_Y - 13, ['..BBBBBBB..', '.BB,,,,,BB.', 'B,,,,,,,,,B', 'B,,,,,,,,,B', 'B,,,,,,,,,B', 'B,,,,,,,,,B', 'B,,,,,,,,,B', 'B,,,,,,,,,B', 'B,,,,,,,,,B', ',,,,,,,,,,,', ',,,,,,,,,,,', ',,,,,,,,,,,', ',,,,,,,,,,,'], { B: [BRICK, W_BRICK], ',': [AIR, W_BRICK] });
+    dyn(GATE_X, GATE_Y - 1, GATE); reserve(GATE_X - 10, GATE_X + 10, 2);
     mark('gate', 'THE FURNACE GATE', 'three embers open it', GATE_X, GATE_Y - 4, 22);
   }
 }

@@ -78,7 +78,7 @@ async def main():
     b = await what("d.land = 2; d.fork = 1; delete d.hat"); check('a save that says it is of the other branch is', b['fork'] == 1 and b['land'] == 2 and b['moss'] > 50, str(b))
     await opened(pg, "Object.assign(WORLD, { id: 'nw', name: 'New', seed: 4242, size: 1, shape: 0, mode: 0, arena: false }); startWorld(null); 1")
     n = json.loads(await pg.evaluate(FACTS)); meta = await pg.evaluate("worldMeta()")
-    check('a new world is land 6, not of the other branch, and its save says nothing of a fork or a hat', n['fork'] == 0 and n['land'] == 6 and 'fork' not in meta and 'hat' not in meta and meta['land'] == 6, str(n))
+    check('a new world is land 7, not of the other branch, and its save says nothing of a fork or a hat', n['fork'] == 0 and n['land'] == 7 and 'fork' not in meta and 'hat' not in meta and meta['land'] == 7, str(n))
 
     # ---- 2. the land, against the other branch's own build
     bad = 0
@@ -103,12 +103,12 @@ async def main():
     check('(a world with gates still gets that lead)', await pg.evaluate("G.leads.has('g_frost')"))
 
     # ---- 3b. jobs left working at a kiln: a job is saved under its recipe's number, and that branch counts its recipes
-    #          differently from 227 on (its roof tile is 268, flower pot 269, stained glasses 270 and 271; the jug, 93, is the same)
+    #          differently (its jug is 93, roof tile 268, flower pot 269, stained glasses 270 and 271): each job is found again by what it makes
     await opened(pg, OPEN + '(' + SAVE % (12345, 0, 2, 0) + ')')
-    k = json.loads(await pg.evaluate(r"""(() => { const x = floor(G.p.x / T) + 6, y = heights[x] - 1, i = y * WW + x, j = i + 3, brick = RECIPES.findIndex(r => r.st === 'kiln' && r.out === 'brick');
+    k = json.loads(await pg.evaluate(r"""(() => { const x = floor(G.p.x / T) + 6, y = heights[x] - 1, i = y * WW + x, j = i + 3, brick = RECIPES.findIndex(r => r.st === 'kiln' && r.out === 'brick'), jug = RECIPES.findIndex(r => r.st === 'kiln' && r.out === 'jug');
       setTile(x, y, FURNACE); setTile(x + 3, y, FURNACE);
       applyStn([{ i, t: FURNACE, slots: [[93, 5, 'jug'], [268, 7, 'rooftile'], [269, 9, 'flowerpot'], [270, 11, 'stained_r']] }, { i: j, t: FURNACE, slots: [[271, 13, 'stained_b'], 0, [268, 5, 'no_such_thing'], [brick, 21, 'brick']] }]);
-      const see = i => stnState(i, FURNACE).slots.map(s => s ? [RECIPES[s.r].st, RECIPES[s.r].out, s.t] : 0), a = see(i), b = see(j), right = stnState(j, FURNACE).slots[3].r === brick && stnState(i, FURNACE).slots[0].r === 93;
+      const see = i => stnState(i, FURNACE).slots.map(s => s ? [RECIPES[s.r].st, RECIPES[s.r].out, s.t] : 0), a = see(i), b = see(j), right = stnState(j, FURNACE).slots[3].r === brick && stnState(i, FURNACE).slots[0].r === jug;
       const kept = encodeStn().filter(o => o.i === i || o.i === j); STN.delete(i); STN.delete(j); applyStn(kept);
       return JSON.stringify({ a, b, right, again: [see(i), see(j)] }); })()"""))
     check('four kiln jobs saved under that branch\'s numbers are still working on the same things, as far along', k['a'] == [['kiln', 'jug', 5], ['kiln', 'rooftile', 7], ['kiln', 'flowerpot', 9], ['kiln', 'stained_r', 11]], json.dumps(k['a']))

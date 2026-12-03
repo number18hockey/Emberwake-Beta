@@ -56,7 +56,7 @@ const FAM_TEMPO_T = { sword: 'heavy blows spend embers best', spear: 'a clean po
 const atkSpd = a => a.tm || a.W.wsp || 1;
 // the lengths of a blow: a.q is the cadence it was begun at (none for a blow replayed from someone else's game)
 const atkBB = a => (a.f && a.f.bb || 0) + (a.setName === 'chuks' ? 2 : 0);
-function atkWind(a) { const w = a.m.wind * atkSpd(a), q = a.q | 0; return a.btn === 'L' && q ? max(min(1, round(w)), round(w * (1 - QK.WIND * q))) : round(w); }
+function atkWind(a) { const w = a.m.wind * atkSpd(a), q = a.q | 0, r = a.btn === 'L' && q ? max(min(1, round(w)), round(w * (1 - QK.WIND * q))) : round(w); return a.f && a.f.tellW ? max(r, a.f.tellW) : r; }   // (tellW: a guardian on the fighter rig shows every blow at least this long, the dark's tell floor)
 function atkRec(a) { return round(a.m.rec * atkSpd(a) * (1 - QK.REC * (a.q | 0)) * (a.rushed ? 1.7 : 1)) + (a.whiff ? 4 : 0); }
 function beatOpen(a) { return max(2, QK.FLOOR - atkWind(a) - a.act, floor(a.m.rec * atkSpd(a) * (1 - QK.REC * (a.q | 0)) * .5)); }
 // how many ticks the glint stays bright: it narrows as the cadence climbs
@@ -81,7 +81,7 @@ Object.assign(SFX, {
 
 function tempoAdd(f, n) {
   const t0 = f.tempo | 0; f.tempo = clamp(t0 + n, 0, TEMPO_MAX); if (n > 0) { const W = heldOf(f); f.tempoT = TEMPO_HOLD * (W && W.set === 'fangs' ? 1.7 : 1); }
-  if (f.tempo === TEMPO_MAX && t0 < TEMPO_MAX) { fsx(f, 'ablaze', 0); numPop(f.x + 3, f.y - 12, 'ABLAZE', '#ffd35a'); }
+  if (f.tempo === TEMPO_MAX && t0 < TEMPO_MAX) { fsx(f, 'ablaze', 0); if (hLoud(f)) numPop(f.x + 3, f.y - 12, 'ABLAZE', '#ffd35a'); }
 }
 function tickTempo(f) {
   if (f.tempo > 0 && !(WORLD.royale && trKeepTempo(f)) && --f.tempoT <= 0) { f.tempo--; f.tempoT = 50; }
@@ -218,7 +218,7 @@ function tryClash(f, dmg, fromX, o) {
     poiseHit(root, (root.mpz || max(10, root.maxhp * .55)) * .5, {});
   }
   sparks(hx, hy, 14, a.face, 3.2, ['#ffffff', '#fff1a8', '#8ff5e6']); G.trails.push({ kind: 'ring', x: hx, y: hy, r: 16, life: 8, max: 8 }, { kind: 'hit', x: hx, y: hy, life: 7, max: 7, a: 0, big: true });
-  numPop(fx, f.y - 12, 'CLASH', '#8ff5e6'); fsx(f, 'clash', 0);
+  if (hLoud(f) || by === G.p) numPop(fx, f.y - 12, 'CLASH', '#8ff5e6'); fsx(f, 'clash', 0);
   if (f === G.p || by === G.p) { G.hitstop = max(G.hitstop, 6); addShake(3.5); }
   if (WORLD.royale && !BR.wild) { if (f === G.p) BR.st.clash = (BR.st.clash | 0) + 1; if (by && !by.dead && (trAmps(f, a.W) || []).includes('thorn')) strike(f, by, 10, a.face * 2, -1, { stop: 2 }); }
   if (f === G.p) { comboHit(true); if (WORLD.royale) brFavor(6); if (G.drill) drillNote('clash'); }
@@ -254,7 +254,8 @@ function arrowStrike(pr, ow, e) {
 
 // SUNDER: a heavy blow on a foe whose guard is broken. Once for each time it reels.
 function tempoSunder(a, e, hx, hy) {
-  const f = a.f; numPop(hx, hy - 18, 'SUNDER', '#ffd35a', 2); addShake(6); sfx('broken', 0); sfx('crit', 0); G.trails.push({ kind: 'ring', x: hx, y: hy, r: 30, life: 12, max: 12 }, { kind: 'hit', x: hx, y: hy, life: 8, max: 8, a: PI / 4, big: true });
+  const f = a.f; { const r = e.root || e; if (r.boss && r.bt && r.stagT > 0) r.sunT = G.time + r.stagT; }   // (a guardian sundered while it reels is open for the rest of it)
+  numPop(hx, hy - 18, 'SUNDER', '#ffd35a', 2); addShake(6); sfx('broken', 0); sfx('crit', 0); G.trails.push({ kind: 'ring', x: hx, y: hy, r: 30, life: 12, max: 12 }, { kind: 'hit', x: hx, y: hy, life: 8, max: 8, a: PI / 4, big: true });
   burst(hx, hy, 26, ['#ffd35a', '#fff1a8', '#ffffff'], 3.4, 30, { glow: 1 }); f.stam = min(f.maxstam, f.stam + 25); tempoAdd(f, 2);
   if (f === G.p) { G.hitstop = max(G.hitstop, 8); if (slowOK()) G.slowT = max(G.slowT, 10); }
 }
@@ -262,7 +263,7 @@ function tempoSunder(a, e, hx, hy) {
 // and so does anything from behind. Breaking its guard drops the shield while it reels.
 function wardRoll(e) {
   if (WORLD.arena || e.boss || e.fly || e.root || e.elder || !hasPoise(e) || e.maxhp < 40 || e.maxhp > 600 || e.type === 'golem' || e.type === 'rustback' || e.type === 'serpent' || e.type === 'lurker') return;
-  if (Math.random() < (DIM ? .16 : .08) * (wt('shields') ? 3 : 1)) { e.warded = true; e.name = 'Warded ' + (e.name || 'foe'); e.hp = e.maxhp = round(e.maxhp * 1.15); }
+  if (Math.random() < (DIM ? .16 : .08) * (wt('shields') ? 3 : 1) * wardZ(e)) { e.warded = true; e.name = 'Warded ' + (e.name || 'foe'); e.hp = e.maxhp = round(e.maxhp * 1.15); }
 }
 function wardGlance(e, root, kx, o) {
   if (!root.warded || root.stagT > 0 || o.dot || o.gb || o.thorn || !kx || sign(kx) !== -(e.dir || 1)) return false;

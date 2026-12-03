@@ -409,6 +409,7 @@ function genWorldLegacy() {
 }
 // ---------------- Hearthhold: houses, a dojo, a smithy, a watchtower, a well ----------------
 function buildVillage() {
+  if (WORLD.hearth) { buildHearthground(); return; }   // (the Hearth: bare ground and a cold ring of stones: 16-hearth)
   const c = SPAWN_X, wide = VIL_W >= 46; let gy = heights[c]; { let s = 0; for (let x = c - VIL_W; x <= c + VIL_W; x++) s += heights[x]; gy = round(s / (2 * VIL_W + 1)); }
   VIL_Y = gy;
   for (let x = c - VIL_W - 3; x <= c + VIL_W + 3; x++) { for (let y = gy - 40; y < gy; y++) { tiles[y * WW + x] = AIR; walls[y * WW + x] = 0; } for (let y = gy; y < gy + 12; y++) if (!TP[tiles[y * WW + x]].solid || TP[tiles[y * WW + x]].liquid) tiles[y * WW + x] = y < gy + 5 ? DIRT : STONE; heights[x] = gy; }
@@ -518,16 +519,14 @@ function genArena(mode) {
   const fy = 60; SPAWN_X = 75; SHRINE_X = SHRINE2_X = GATE_X = -9999; BASE_Y = fy; DEEP_Y = 9999; DRIFT_Y = -99; VIL_Y = -999;
   for (let x = 0; x < WW; x++) {
     heights[x] = fy;
-    for (let y = fy; y < WH; y++) tiles[y * WW + x] = y >= WH - 3 ? (mode === 'knockback' ? AIR : BEDROCK) : y < fy + 2 ? BRICK : STONE;
-    for (let y = 8; y < fy; y++) { if (x < 3 || x >= WW - 3) tiles[y * WW + x] = BEDROCK; else if (x % 14 < 2 && y > fy - 26 || (y > fy - 28 && y <= fy - 26)) walls[y * WW + x] = W_RUIN; }
+    if (mode === 'singularity') tiles[fy * WW + x] = GRASS;
+    else for (let y = fy; y < WH; y++) tiles[y * WW + x] = y >= WH - 3 ? (mode === 'knockback' ? AIR : BEDROCK) : y < fy + 2 ? BRICK : STONE;
+    if (mode !== 'singularity') for (let y = 8; y < fy; y++) { if (x < 3 || x >= WW - 3) tiles[y * WW + x] = BEDROCK; else if (x % 14 < 2 && y > fy - 26 || (y > fy - 28 && y <= fy - 26)) walls[y * WW + x] = W_RUIN; }
   }
   const plat = (x0, x1, y) => { for (let x = x0; x <= x1; x++) tiles[y * WW + x] = PLATFORM; };
   const block = (x0, x1, y0, y1) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) tiles[y * WW + x] = BRICK; };
-  plat(16, 36, 53); plat(113, 133, 53); plat(48, 58, 55); plat(91, 101, 55); block(61, 88, 50, 51); plat(36, 52, 46); plat(97, 113, 46); plat(66, 83, 41); plat(20, 31, 39); plat(118, 129, 39);
-  if (mode === 'crystal') {
-    plat(48, 101, 55); block(69, 80, 51, 53);
-    for (const [x, y] of [[56, 54], [95, 54], [64, 50], [85, 50], [74, 40]]) setTile(x, y, CRYSTAL);
-  } else if (mode === 'mace') {
+  if (mode !== 'singularity') { plat(16, 36, 53); plat(113, 133, 53); plat(48, 58, 55); plat(91, 101, 55); block(61, 88, 50, 51); plat(36, 52, 46); plat(97, 113, 46); plat(66, 83, 41); plat(20, 31, 39); plat(118, 129, 39); }
+  if (mode === 'mace') {
     plat(42, 59, 49); plat(90, 107, 49); plat(65, 84, 36); block(70, 79, 45, 50);
   } else if (mode === 'spear') {
     for (let x = 61; x <= 88; x++) for (let y = 50; y <= 51; y++) tiles[y * WW + x] = AIR;
@@ -548,7 +547,7 @@ function genArena(mode) {
   } else if (mode === 'random') {
     plat(36, 54, 46); plat(95, 113, 46); block(72, 77, 47, 53);
   }
-  for (const [x, y] of [[14, 52], [42, 52], [70, 44], [79, 44], [107, 52], [135, 52], [28, 34], [121, 34], [56, 52], [93, 52]]) setTile(x, y, TORCH);
+  if (mode !== 'singularity') for (const [x, y] of [[14, 52], [42, 52], [70, 44], [79, 44], [107, 52], [135, 52], [28, 34], [121, 34], [56, 52], [93, 52]]) setTile(x, y, TORCH);
   MODS_ON = false;
 }
 function encodeMods() { const a = [...MODS].sort((p, q) => p[0] - q[0]); let prev = 0; return a.map(([i, t]) => { const s = (i - prev).toString(36) + '.' + t.toString(36); prev = i; return s; }).join(','); }
@@ -630,13 +629,15 @@ function getChunk(cx, cy) {
 function pruneChunks(ccx, ccy) { if (chunks.size < 110) return; for (const [k, c] of chunks) if (abs(c.cx - ccx) > 7 || abs(c.cy - ccy) > 5) chunks.delete(k); }
 
 // ---------------- lighting ----------------
-let LW = 0, LH = 0, lr, lg, lb, ld, limg, lmc, lmx, LX0 = 0, LY0 = 0;
+let LW = 0, LH = 0, lr, lg, lb, ld, lfl, limg, lmc, lmx, LX0 = 0, LY0 = 0;
 const dynLights = [];
 function addLight(x, y, r, g, b) { dynLights.push(x, y, r, g, b); }
 function computeLight(x0, y0, w, h, sun) {
   LX0 = x0; LY0 = y0;
-  if (w !== LW || h !== LH) { LW = w; LH = h; lr = new Float32Array(w * h); lg = new Float32Array(w * h); lb = new Float32Array(w * h); ld = new Float32Array(w * h);[lmc, lmx] = mk(w, h); limg = lmx.createImageData(w, h); }
+  if (w !== LW || h !== LH) { LW = w; LH = h; lr = new Float32Array(w * h); lg = new Float32Array(w * h); lb = new Float32Array(w * h); ld = new Float32Array(w * h); lfl = new Float32Array(w);[lmc, lmx] = mk(w, h); limg = lmx.createImageData(w, h); }
   const s0 = sun[0], s1 = sun[1], s2 = sun[2];
+  // (the other worlds: a faint floor of light under the ground by the rift, none far out: .05 x (1 - dimK))
+  const flo = DIM > 0; if (flo) for (let x = 0; x < w; x++) lfl[x] = .05 * (1 - dimK(x0 + x));
   for (let y = 0; y < h; y++) {
     const ty = y0 + y;
     for (let x = 0; x < w; x++) {
@@ -644,7 +645,7 @@ function computeLight(x0, y0, w, h, sun) {
       if (ty < 0) { r = s0; g = s1; b = s2; }
       else if (tx >= 0 && tx < WW && ty < WH) {
         const k = ty * WW + tx, p = TP[tiles[k]];
-        if (p.full) d = .72; else { if (p.liquid === 1) d = .8; if ((!walls[k] || WSKY[walls[k]]) && ty < SKYL[tx]) { r = s0; g = s1; b = s2; } else if (ty >= DEEP_Y) { r = .17; g = .07; b = .06; } else if (wildOn()) { if (ty > BR_HOT - 24) { r = .32; g = .11; b = .05; } else { r = .135; g = .14; b = .19; } } }
+        if (p.full) d = .72; else { if (p.liquid === 1) d = .8; if ((!walls[k] || WSKY[walls[k]]) && ty < SKYL[tx]) { r = s0; g = s1; b = s2; } else if (ty >= DEEP_Y) { r = .17; g = .07; b = .06; } else if (wildOn()) { if (ty > BR_HOT - 24) { r = .32; g = .11; b = .05; } else { r = .135; g = .14; b = .19; } } else if (flo) r = g = b = lfl[x]; }
         if (p.light) { const L = p.light; if (L[0] > r) r = L[0]; if (L[1] > g) g = L[1]; if (L[2] > b) b = L[2]; }
       } else d = .5;
       lr[i] = r; lg[i] = g; lb[i] = b; ld[i] = d;

@@ -2,6 +2,37 @@
 
 Newest first.
 
+## The Hearth
+
+- **The page opens on a town, not a home page.** A ring of cold stones beside the old road, and nothing else. Scavenge what the dark left along the road, strike the spark, and build: homes, stores, woodcutters, fields, stonecutters, a forge, a barracks, watchtowers, a healer, a tavern. *The Hearth* is its chapter.
+- **From above, and from the street.** **Tab** goes between the plan of the town and the street itself. It is one town at one moment: nothing stops while you change.
+- **The fire is the town.** Six fires, from a spark to the undying fire. Each takes in one more plot on each side of the road.
+- **People.** Wanderers come to a fire with a free bed. Workplaces take the hands they need. The rest build with you, carry water, go out along the road in a party, or take up arms.
+- **An army you command.** Blades, pikes and bows in three squads. Hold **Z** for the order wheel: follow me, hold here, charge, fall back, strike that one, rally. From above, each squad has a card of its own.
+- **Soldiers who can fight.** They hold a line, put shields up against arrows, answer whoever shoots at them, step back to mend, and come for whoever is on you. They earn ranks. A squad's heart can break, and be rallied.
+- **Down is not dead.** A soldier who falls lies there while the fight goes on. Hold that ground, or carry them out (**F**), and they live. Bind a hurt soldier's wounds between fights.
+- **Emberkin.** Companions kindled out of the hearth itself, for ember. They go where you go.
+- **Raids.** Two other wardens hold fires out along the road (the game plays them). Probes, assaults behind a captain, both roads at once, thieves, fire-raisers, by day or by night. A horn sounds first, and a watchtower tells you what is coming.
+- **Gates, towers, buckets.** Close a road with a gate, put an archer up high, beat a fire out yourself or send a bucket line.
+- **The telling of it.** After a raid a card says who came, who of yours was carried home, who died, who earned a rank, and what it cost.
+- **Their camps.** Break a warden's raids and you can march on their camp, put out their fire and light your own. Carts come in from it every morning.
+- **The game as it was** is still in the file: add **?classic** to the page's address (see *Start here*).
+- **Fixed:** in endless worlds, anything that finds its own way (the bots, the echoes, and now soldiers) could not plan a path through the eastern half of the world. It can now.
+
+## Further out
+
+- **Home is safe; the road is not.** Round Hearthhold nothing hunts by day, and little comes by night. Every step further out the nights grow darker, your own light smaller and what lives there older: packs of **ash wolves** that come from both sides, something that only moves while your back is turned, elders with names, ambushes. A torch lights the ground round you, and no further.
+- **The lamps.** Lit lamps line the road near home, and nothing is born within a dozen paces of one. Further out the posts stand cold (a torch relights one), then broken, then there are none.
+- **THE DARK.** Forging a world asks how dark it is: **GENTLE**, **TRUE** or **CRUEL**, the same setting as the difficulty.
+- **The ash you leave.** On TRUE and CRUEL, die out past the lamps (or in a guardian's fight, or in another world) and what you carried to build with waits in a heap of ash where you fell. Go back for it.
+- **Weapons are earned.** Each metal now forges three weapons, from three different families, for about twice the bars. Some rows of the anvil bear a guardian's mark until that guardian has fallen. Every other weapon is found: on the elders far out, in the chests of old places, deeper in the other worlds. A few exist only once in a world.
+- **Each weapon its own.** Every metal has its own shape, colours and trail, and every kind of weapon does one thing the others do not (hover over it, or hold your finger on it, to see what). A bow loosed on the glint strikes harder.
+- **Old places.** In worlds forged from now on, things stand along the road and far past it that someone left there. What they mean is yours to work out.
+- **The guardians are real fights.** More health, a temper when they are hurt, sealed ground, company, and new moves. Every blow shows itself first: read it, stop swinging, and step out of it. Vesper no longer flinches from light blows once hers has begun.
+- **The other worlds are easier to find.** At night, look to the horizon. Near a way through, the compass trembles, and things from the other side wander out. The Furnace Gate's sockets light one by one. Inside, each world is quiet by its rift and darker the further you go, and something waits at each end.
+- **Old worlds** keep every hill where it was. The old places and the new gates come only in worlds forged from now on, and the other worlds' new places only in the ones you have not yet entered. The weapons, the dark and the guardians are the same everywhere.
+- Old and new versions cannot play together.
+
 ## Greener, wilder worlds
 
 - **Settings** at the top right of the home page hold every switch: sound (now remembered), attack names, controls, difficulty, crafting, effects, screen motion and FPS mode. The menu's SETTINGS tab has the same ones.

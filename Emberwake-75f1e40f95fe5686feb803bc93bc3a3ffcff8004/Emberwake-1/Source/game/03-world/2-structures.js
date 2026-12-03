@@ -23,7 +23,10 @@ const lootRank = id => /^(deep|ember|kblade|kmaul)/.test(id) ? 3 : /^(steel|glas
 function fillLoot(i, key) {
   const R = mulberry32((SEED ^ (i * 2654435761)) >>> 0), items = new Array(20).fill(null); let k = 0;
   const far = clamp(abs((i % WW) - SPAWN_X) / 1800, .15, 1), cap = 6;
-  for (const [id, ch, a, b] of LOOT_T[key] || []) { const rk = lootRank(id), c2 = ch * [1, .75, .45 * far, .25 * far][rk]; if (IT[id] && R() < c2 && k < cap) { const n = a + floor(R() * (b - a + 1) * (rk >= 2 ? .6 : 1)); items[k++] = { id, n: max(1, min(n, IT[id].stack)) }; } }
+  // (a key may name a second table after a '+': land 7's old places roll one more time, from the arms tables. Those tables, and
+  // land 7's sky caches, give their weapons at the chances they name: no lowering by rank, which the older tables need)
+  const pk = key.indexOf('+'), roll = t => { const flat = t === 'skyarms7' || t.startsWith('arms_'); for (const [id, ch, a, b] of LOOT_T[t] || []) { const rk = flat ? 0 : lootRank(id), c2 = ch * [1, .75, .45 * far, .25 * far][rk]; if (IT[id] && R() < c2 && k < cap) { const n = a + floor(R() * (b - a + 1) * (rk >= 2 ? .6 : 1)); items[k++] = { id, n: max(1, min(n, IT[id].stack)) }; } } };
+  roll(pk < 0 ? key : key.slice(0, pk)); if (pk >= 0) roll(key.slice(pk + 1));
   if (!k) items[0] = { id: 'torch', n: 3 };
   for (let q = items.length - 1; q > 0; q--) { const j = floor(R() * (q + 1)); [items[q], items[j]] = [items[j], items[q]]; }
   return items;

@@ -30,6 +30,12 @@ For internet use, deploy the game and service on the same origin behind HTTPS, a
 
 `build.py` refuses to build if two files define the same name, because in one big script the second would silently replace the first. If Node.js is installed, it also checks the code for syntax errors.
 
+## What the page opens on
+
+The page opens straight into **the Hearth**: your town, seen from above, with nothing in it. The old home page, the sign-in board, the arenas and the story worlds are all still in the build and still work: add `?classic` to the address (`Emberwake.html?classic`) and the page opens on them as it used to. Every test outside `tests/hearth` runs that way.
+
+The rival wardens who raid the town are played by the game. A page with no server behind it cannot hold a shared world of real players; the town is kept in the browser like any other world.
+
 ## What's where
 
 | Folder | What is in it |
@@ -38,7 +44,7 @@ For internet use, deploy the game and service on the same origin behind HTTPS, a
 | `guide/` | the guide's chapters (Markdown) and its pictures |
 | `mac/` | the Mac app's parts: the launcher, the window script, `Info.plist`, the icon |
 | `tests/` | automated checks (see `tests/README.md`) |
-| `tools/` | helpers for looking after the project (`guide_pictures.py` retakes the guide's pictures from the game) |
+| `tools/` | helpers for looking after the project (`guide_pictures.py` retakes the guide's pictures from the game, `hearth_pictures.py` the Hearth chapter's) |
 
 ## The game's code
 
@@ -60,6 +66,8 @@ The game is plain JavaScript in one page, with no libraries and no image files: 
 | `12-playing-together` | co-op (sharing a world), game codes, the relay |
 | `13-saving` | accounts (a name and a password kept in this browser, each with its own worlds) and worlds: create, list, load, save |
 | `14-main` | the sky, drawing, the game loop (a frame that goes wrong is caught and the game carries on), input, start-up; `2-atmosphere.js` is the look of the air (glow, grading, mist, each world's stars, the ember wake, timed trails); `3-touch.js` is the touch controls of a phone or tablet (their buttons are in the page in `build.py`) |
+| `15-social` | the social board (accounts on the optional service, friends, chat) |
+| `16-hearth` | **the Hearth, the game the page now opens on**: a town on the road that you build up from a cold ring of stones. `1-hearth.js` is the town itself (the fire, the store, lots, building, the day's work, saving), `2-art.js` every building's picture, `3-overhead.js` the plan seen from above, `4-street.js` the same town as the place you walk in, `5-folk.js` its people (work, hauling, parties sent down the road), `6-army.js` soldiers, squads, orders and how they fight, and the emberkin, `7-raids.js` the rival wardens, their raids, gates, towers, fire and camps, `8-panels.js` what is written over it all, `9-boot.js` the start (keep it last in the folder) |
 
 **Old worlds must not change.** The land is worked out from the seed, so any change to how it is made would move every hill in every saved world. Each world remembers which version of the land it was made with (`WORLD.land`); new rules apply only from the next version up (traits, moods and curios are land 4; the Mosswood and the Willowmere are land 5; the wild plants, green turf, warmth in stretches, each land's fourth face, the story's places laid out by the seed and the new sky islands are land 6: `LAND6()`). `LAND_NEW` in `03-world/3-endless.js` is the version a world made today gets: it is 6 now. To change how land is made, raise `LAND_NEW` and make the new rule apply only from that number up. `tests/world/world_character.py` checks that older lands still come out tile for tile, `tests/world/fork_worlds.py` checks the other branch's worlds against numbers taken from its own build, and `tests/world/new_lands.py` checks the two new lands.
 

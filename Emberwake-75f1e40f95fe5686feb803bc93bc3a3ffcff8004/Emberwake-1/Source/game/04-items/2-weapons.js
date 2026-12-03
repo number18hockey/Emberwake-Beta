@@ -14,8 +14,8 @@ const WMAT = {
   bronze: { n: 'Sunbronze', base: 11, w: '#ffe0a0', b: '#f0b060', B: '#a8702e', g: '#6a4418', h: '#5c8290', x: '#ffd35a' },
   rust: { n: 'Rustplate', base: 12, w: '#f0a070', b: '#bd5a36', B: '#7a3222', g: '#5a2018', h: '#5a4030', x: '#ffd3a0', stag: 1, t: 'Heavy plates: blows stagger longer.' },
   chitin: { n: 'Chitin', base: 12, w: '#c9a0e0', b: '#8a6a9a', B: '#4a3a5a', g: '#2a1e36', h: '#3a2a20', x: '#9a5ad0', poison: 1, t: 'Venom-lined: every blow poisons.' },
-  iron: { n: 'Hollow Iron', base: 13, w: '#efe8ff', b: '#cfc3ee', B: '#8f7fc0', g: '#5a4a8a', h: '#365058', x: '#cfc3ee' },
-  steel: { n: 'Nightsteel', base: 16, w: '#ffffff', b: '#c5ccd8', B: '#8a94a4', g: '#4a5464', h: '#22343f', x: '#8ff5e6', crit: .1, t: 'Keen: more blows land as critical hits.' },
+  iron: { n: 'Hollow Iron', base: 13, w: '#e4dcff', b: '#b8a8e8', B: '#6f5fa8', g: '#5a4a8a', h: '#6a7a90', x: '#cfc3ee' },
+  steel: { n: 'Nightsteel', base: 16, w: '#f4f8ff', b: '#a8b8cc', B: '#5a6a80', g: '#4a5464', h: '#4a6070', x: '#8ff5e6', crit: .1, t: 'Keen: more blows land as critical hits.' },
   glass: { n: 'Skyglass', base: 16, w: '#ffffff', b: '#c9fff6', B: '#6fb9c9', g: '#dcf7f5', h: '#8f88a0', x: '#ffffff', frost: 1, cold: true, t: 'Cold: blows slow foes to a crawl.' },
   deep: { n: 'Hollowdeep', base: 18, w: '#e0a0a0', b: '#8a3a44', B: '#4a1e26', g: '#2a0e14', h: '#3a2a20', x: '#ff7a5a', steal: .08, t: 'Hungry: blows give some health back.' },
   ember: { n: 'Embersteel', base: 20, w: '#fff1a8', b: '#ffb347', B: '#e2542b', g: '#7a2a14', h: '#3a2a20', x: '#ffd35a', burn: 1, glow: true, t: 'Blows set foes alight.' }
@@ -74,18 +74,22 @@ function bowSpr(h, M, curl) {
   return c;
 }
 function nunIcon(st) { const [c, x] = mk(16, 16); drawNun(x, 4, 12, -PI / 3, -PI / 8, st); return outlined(c); }
+// (v3) the later metals' own colours, so no two near-white metals read alike, and the gloom and dawn bases
+const WMAT_V3 = { prism: { b: '#ffd0f4', B: '#8a6ad0', x: '#9ad0ff' }, rime: { w: '#f4ffff', b: '#bff0ff', B: '#5aa0c0' }, storm: { w: '#d8e0ff', b: '#7a8ad8', B: '#3a4278', x: '#ffffff' }, gloom: { base: 30 }, dawn: { base: 58 } };
 function buildWeapons() {
+  for (const k in WMAT_V3) if (WMAT[k]) Object.assign(WMAT[k], WMAT_V3[k]);
   weaponsRegone();
   const sizeBars = [0, 1, 2, 3, 4, 5], bar = { copper: 'copper_bar', bronze: 'bronze_bar', iron: 'iron_bar', steel: 'steel_bar', ember: 'ember_bar', glass: 'skyglass' };
   const legacy = { 'spear:wood': 'spear', 'daggers:copper': 'fangs', 'warhammer:iron': 'maul' };
   for (const [ty, mt] of WLIST) {
     const T0 = WTYPE[ty], M = WMAT[mt], id = `${mt}_${ty}`, dmg = round(M.base * T0.k);
     let held = null, grip = [0, 0], nun = null;
-    if (T0.rows) { const pal = { h: M.h, p: M.g, g: M.g, w: M.w, b: M.b, B: M.B, x: M.x }; held = spr(T0.rows, pal); grip = T0.grip; }
-    else if (T0.bow) { held = bowSpr(T0.bow, M, T0.curl); grip = [7, T0.bow >> 1]; }
-    else nun = { st: mt === 'bone' ? '#e6dccc' : M.h, cap: M.x, l1: M.w, l2: M.B, end: T0.nun, n: T0.nun === 'blade' ? 5 : T0.nun === 'ball' ? 4 : 3, head: M.b };
+    const hl = handleLit(M.h);   // (a dark handle is lightened, so it shows at night)
+    if (T0.rows) { const pal = { h: hl, p: M.g, g: M.g, w: M.w, b: M.b, B: M.B, x: M.x }; held = spr(motif(T0.rows, mt, T0.set), pal); grip = T0.grip; }
+    else if (T0.bow) { held = bowSpr(T0.bow, hl === M.h ? M : Object.assign({}, M, { h: hl }), T0.curl); grip = [7, T0.bow >> 1]; }
+    else nun = { st: mt === 'bone' ? '#e6dccc' : ty === 'nunchaku' ? M.b : hl, cap: M.x, l1: M.w, l2: M.B, end: T0.nun, n: T0.nun === 'blade' ? 5 : T0.nun === 'ball' ? 4 : 3, head: M.b };
     const o = { name: `${M.n} ${T0.n}`, type: 'weapon', set: T0.set, dmg, len: T0.len, wsp: T0.sp, stack: 1, held, grip, dual: !!T0.dual, desc: [T0.d, M.t].filter(Boolean).join(' '), tier: mt, wtype: ty };
-    for (const k of ['bleed', 'poison', 'frost', 'burn', 'steal', 'glow', 'cold', 'stag']) if (M[k] || T0[k]) o[k] = max(M[k] || 0, T0[k] || 0) || M[k] || T0[k];
+    for (const k of ['bleed', 'poison', 'frost', 'burn', 'steal', 'glow', 'cold', 'stag', 'rime', 'echo', 'arc', 'radiance']) if (M[k] || T0[k]) o[k] = max(M[k] || 0, T0[k] || 0) || M[k] || T0[k];
     o.crit = (M.crit || 0) + (T0.crit || 0);
     if (T0.set === 'bow') o.ammo = true;
     if (nun) { o.chuks = true; o.nun = nun; }

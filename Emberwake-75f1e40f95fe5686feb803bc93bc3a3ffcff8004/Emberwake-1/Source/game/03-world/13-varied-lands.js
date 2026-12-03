@@ -84,7 +84,7 @@ function skyFeature(icx, icy, a, k) {
   const put = (x, y, t) => { if (tileAt(x, y) === AIR) tiles[y * WW + x] = t; };
   if (r < .22) { if (a >= 7) withRng(hh(icx, 1450, SEED) * 4294967296, () => skyhouse(icx)); return; }
   if (r < .38) { chestAt(icx, top - 1, 'skynest'); for (const dx of [-2, -1, 1, 2]) put(icx + dx, top - 1, STICKS); mark('sn' + icx, 'A SKY NEST', 'something big nests up here', icx, top - 3, 6); small(); return; }
-  if (r < .5) { chestAt(icx, top - 1, 'skyarms' + floor(hh(k, 915, SEED) * SKY_ARMS.length)); for (const dx of [-2, 2]) for (let j = 1; j <= 2; j++) put(icx + dx, top - j, CUTSTONE); mark('sa' + icx, 'A SKY CACHE', 'weapons left where no one walks', icx, top - 4, 6); small(); return; }
+  if (r < .5) { chestAt(icx, top - 1, LAND7() && LOOT_T.skyarms7 ? 'skyarms7' : 'skyarms' + floor(hh(k, 915, SEED) * SKY_ARMS.length)); for (const dx of [-2, 2]) for (let j = 1; j <= 2; j++) put(icx + dx, top - j, CUTSTONE); mark('sa' + icx, 'A SKY CACHE', 'weapons left where no one walks', icx, top - 4, 6); small(); return; }
   if (r < .6) { chestAt(icx, top - 1, 'skyglide'); put(icx - 2, top - 1, BEAM); put(icx - 2, top - 2, BEAM); return; }
   if (r < .78) { for (let dx = -a + 1; dx <= a - 1; dx++) { const t = skyIsleTop(icx + dx, icy); if (t > 0 && hh(icx + dx, t, 913) < .45) put(icx + dx, t - 1, hh(icx + dx, t, 914) < .7 ? CRYSTAL : MINT); } return; }
   // (and the rest are bare: wind, and a long way down)

@@ -5,7 +5,10 @@ TESTS = os.path.dirname(HELPERS)                            # Source/tests
 SOURCE = os.path.dirname(TESTS)                             # Source
 GAME_DIR = os.path.dirname(SOURCE)                          # the Emberwake folder
 GAME = os.path.join(GAME_DIR, 'Emberwake.html')             # the game, as Source/build.py makes it
-GAME_URL = pathlib.Path(GAME).as_uri()
+# '?classic' opens the original game (sign-in board, home page, worlds, the Ring), which these tests are about;
+# without it the page goes straight into the Hearth (game/16-hearth), which tests/hearth looks at
+GAME_URL = pathlib.Path(GAME).as_uri() + '?classic'
+HEARTH_URL = pathlib.Path(GAME).as_uri()
 SCREENSHOTS = os.path.join(TESTS, 'screenshots')
 # Google Chrome where it is installed in the usual Linux place; otherwise Playwright's own Chromium
 CHROME = {'executable_path': '/usr/bin/google-chrome'} if os.path.exists('/usr/bin/google-chrome') else {}

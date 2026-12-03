@@ -1,0 +1,83 @@
+# Driving the Hearth (the town the page opens on: game/16-hearth) in a real browser, for the tests in tests/hearth.
+# A test makes a Town, pokes the game with js(), lets time pass with step(), says what it expects with check(),
+# and ends with done(). Every Town starts from nothing: a new browser profile, so a new town on a cold hearth.
+import json, sys
+from playwright.sync_api import sync_playwright
+from where import HEARTH_URL, CHROME, shot
+
+# a town some way along: a great fire, homes, a barn, a barracks, two towers, people, and six trained soldiers
+GROWN = """(() => {
+  HS.fire = 3; HS.fuel = 1; Object.assign(HS.stock, { wood: 250, stone: 250, food: 150, iron: 90, ember: 20 });
+  const L = (k, kind, lv) => { HS.lots[k] = { k: kind, lv, up: 0, b: 0, seed: 5, acc: 0 }; delete HS.ruins[k]; };
+  L('-1n', 'house', 2); L('-2n', 'house', 2); L('1n', 'store', 2); L('2n', 'barracks', 2); L('-3n', 'tower', 1); L('3n', 'tower', 2);
+  for (let i = 0; i < 9; i++) hFolkCome(); hAssign();
+  for (const c of ['blade', 'blade', 'pike', 'pike', 'bow', 'bow']) hTrain(c);
+  for (const a of HS.army) a.tr = 1;
+  G.says = []; G.sayCur = null; return [HS.folk.length, HS.army.length];
+})()"""
+
+
+class Town:
+    def __init__(self, size=(1280, 720), query=''):
+        self.errs, self.bad = [], 0
+        self.pw = sync_playwright().start()
+        self.b = self.pw.chromium.launch(**CHROME)
+        self.pg = self.b.new_page(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=1)
+        self.pg.on('pageerror', lambda e: self.errs.append('PAGEERROR ' + str(e)))
+        self.pg.on('console', lambda m: self.errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
+        self.pg.goto(HEARTH_URL + query)
+        if 'classic' not in query:
+            self.wait_play()
+
+    def wait_play(self):
+        self.pg.wait_for_function("typeof G !== 'undefined' && G.state === 'play' && typeof HS !== 'undefined' && !!HS", timeout=60000)
+        self.pg.evaluate("G.manual = true")   # the test turns the clock by hand from here on
+
+    def other(self, query=''):
+        """A second visitor in the same browser with nothing kept from the first: a new page on the game."""
+        pg = self.b.new_context(viewport={'width': 1280, 'height': 720}).new_page()
+        pg.on('pageerror', lambda e: self.errs.append('PAGEERROR ' + str(e)))
+        pg.goto(HEARTH_URL + query)
+        return pg
+
+    def js(self, expr):
+        return self.pg.evaluate(expr)
+
+    def step(self, n=1):
+        return self.pg.evaluate("(n) => { for (let i = 0; i < n; i++) tick(); render(1); return G.time; }", n)
+
+    def until(self, cond, most=6000, by=50):
+        """Let time pass until a thing is true (or 'most' ticks have gone); says whether it came true."""
+        return self.pg.evaluate("([c, most, by]) => { const f = new Function('return (' + c + ')'); let n = 0; while (n < most && !f()) { for (let i = 0; i < by; i++) tick(); n += by; } render(1); return !!f(); }", [cond, most, by])
+
+    def shot(self, name):
+        self.pg.evaluate("render(1)")
+        self.pg.screenshot(path=shot(name))
+
+    def key(self, k):
+        self.pg.keyboard.press(k)
+
+    def click(self, x, y):
+        self.pg.mouse.click(x, y)
+        self.pg.evaluate("render(1); render(1)")
+
+    def reload(self):
+        self.pg.reload()
+        self.wait_play()
+
+    def grow(self):
+        return self.js(GROWN)
+
+    def check(self, what, ok, detail=''):
+        if not ok:
+            self.bad += 1
+        print(('ok      ' if ok else 'FAILED  ') + what + ((' :: ' + (detail if isinstance(detail, str) else json.dumps(detail))[:300]) if detail != '' else ''), flush=True)
+
+    def done(self):
+        for e in self.errs[:10]:
+            print(e[:400])
+        print('errors on the page: %d   checks that failed: %d' % (len(self.errs), self.bad))
+        self.b.close()
+        self.pw.stop()
+        if self.bad or self.errs:
+            sys.exit(1)

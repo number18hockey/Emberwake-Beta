@@ -16,28 +16,28 @@ const ECHOES = [
     ['Below and Above', 'The old maps had three more floors to the world: one below that burned, one below that grew, and one above that shone. The maps also had dragons, so nobody believed them.']
   ],
   [ // Cinderdeep
-    ['The Furnace', 'Cinderdeep is the bottom of the Dawnforge\'s chimney. Everything the ring ever burned fell down here and kept burning.'],
-    ['The Kilnworks', 'The smiths had a second village down here, for the work too hot to do in daylight. Their kilns still glow. Their doors still open from the inside.'],
-    ['Cinderite', 'Cinderite is ordinary ore that has been molten for so long it forgot how to be solid all the way through. Hammer it fast. It remembers.'],
-    ['The Tyrant', 'The Tyrant was a bellows once: a great walking furnace that kept the deep heat moving. With no one to give it orders it decided the heat was its own.'],
-    ['Eruptions', 'Every so often the deep remembers the ring and tries to send it more fire. None of it gets that far. It comes back down on whoever is walking.'],
-    ['Wax and Moons', 'The red moon over the Waking Lands is Cinderdeep\'s light seen from above, through the cracks. What walks under it walks up from here.']
+    ['The Furnace', 'It was lit from above.'],
+    ['The Kilnworks', 'They fired something too big to lift.'],
+    ['Cinderite', 'Ore that remembers being coal.'],
+    ['The Tyrant', 'It keeps the heat. It was asked to.'],
+    ['Eruptions', 'The floor breathes out.'],
+    ['Wax and Moons', 'Red light overhead. Your sky, from below.']
   ],
   [ // the Rootdark
-    ['Where Roots Drink', 'Every tree on the surface has a root that goes all the way down to the Rootdark. The trees are fine. It is the roots that are strange.'],
-    ['Glowcaps', 'The glowcaps make their own light because nothing else down here will. They grow toward anything warm, which is why they grow toward you.'],
-    ['The Gardener', 'The Rootmother was planted, not born. Someone wanted the world\'s roots kept, and gave the job to something that would never get bored of it.'],
-    ['Hounds', 'Gloam hounds hunt by heat and run in threes. If you can see one, the other two can already see you.'],
-    ['Lantern Moths', 'The moths carry wax in their wings and burn it slowly, all their lives. Lamplighters on the surface used to trade for it. Wick still has a candle of it, somewhere.'],
-    ['The Taproots', 'At the very bottom the roots braid into one root as wide as a hill. Something is moving inside it, slowly, upward.']
+    ['Where Roots Drink', 'Every root here points up.'],
+    ['Glowcaps', 'They glow for something blind.'],
+    ['The Gardener', 'Someone planted this dark in rows.'],
+    ['Hounds', 'They hunt warmth. Keep yours small.'],
+    ['Lantern Moths', 'They fly at a light you cannot see.'],
+    ['The Taproots', 'Deeper, the roots hold glass.']
   ],
   [ // the Glass Expanse
-    ['The Broken Sky', 'When the ring cracked, the sky under it cracked too. These islands are the pieces that did not fall. They are still deciding whether to.'],
-    ['The Hush', 'Out where the islands thin, there is no wind and no sound. Shout and your voice just stops a little way from your mouth.'],
-    ['Starfall', 'The stars that fall on the Waking Lands are not stars. They are flakes of this place, shaken loose, still glowing on the way down.'],
-    ['The Matriarch', 'The Matriarch was the ring\'s lens: the piece that took the forge\'s fire and made it into light. Without the ring she makes it into other things.'],
-    ['Prismglass', 'Prismglass is sky that set hard. It cuts because it still thinks it is a sunbeam.'],
-    ['The Void', 'There is nothing under the islands. Falling into it is not like falling. It is like being put back where you were, minus something.']
+    ['The Broken Sky', 'It fell, and kept falling.'],
+    ['The Hush', 'Something listens instead.'],
+    ['Starfall', 'What you catch at home is ours.'],
+    ['The Matriarch', 'Every shard faces her. She faces away.'],
+    ['Prismglass', 'Light goes in whole.'],
+    ['The Void', 'Down is not a direction.']
   ]
 ];
 const LORE_N = ECHOES.map(a => a.length);
@@ -118,6 +118,7 @@ function dimInteract(L) {
     else if (o.id === COLDHEARTH && DIM === 7) L.push({ x: o.x * T + 4, y: (o.y + 1) * T, r: 22, label: G.flags.hollowDead ? 'sit by the hearth' : hasItem('dawnring') ? 'set the Dawnring on the hearth' + (hasItem('ember_offering') ? ' (offering)' : '') : 'look at the cold hearth', act: hearthAct, hide: () => !!G.boss, host: 1 });
     else if (o.id === DALTAR && DIM) L.push({ x: o.x * T + 4, y: (o.y + 1) * T, r: 18, label: (G.flags[BOSSES[DIMP[DIM].boss].flag] ? 'wake the guardian again' : 'wake the guardian') + (hasItem(DIM_OFFER[DIMP[DIM].boss]) ? ' (offering)' : ''), act: altarAct, hide: () => !!G.boss, host: 1 });
   }
+  waysInteract(L);   // (the doors at the far end of the floors: 4-ways-in.js)
 }
 // ---------------- the sky's colour during an event ----------------
 function eventSun() {

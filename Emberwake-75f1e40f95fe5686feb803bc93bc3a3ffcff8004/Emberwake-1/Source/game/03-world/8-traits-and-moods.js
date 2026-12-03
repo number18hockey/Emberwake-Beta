@@ -155,8 +155,11 @@ const ELDER_OK = new Set(['husk', 'mite', 'thornback', 'rustback', 'mote', 'cind
 function traitSpawned(e, tx, ty, under) {
   if (!e || DIM || WORLD.arena || under) return;   // (the caves keep their own ways)
   const M = moodOf(tx, biomeAt(tx)); if (M.few && Math.random() < .5 && !e.fly) { e.dead = true; return; }
-  if (wt('elder') && ELDER_OK.has(e.type) && Math.random() < .09) { makeElder(e); return; }
-  if (wt('feral') && PACK_OK.has(e.type) && !e.elder) {
+  // (the dark: elders and packs grow more common the farther out; none round the Hearth)
+  const v3 = !V3OFF(), z = v3 ? dangerZ(tx, ty) : 0, home = v3 && atHearth(tx, false);
+  const ech = home ? 0 : v3 ? max(zv('elder', z) * (SETTINGS.diff === 'hard' ? 1.5 : 1), wt('elder') ? .09 : 0) : wt('elder') ? .09 : 0;
+  if (ELDER_OK.has(e.type) && Math.random() < ech) { makeElder(e); elderName(e, tx, z); return; }
+  if (!home && (wt('feral') || v3 && Math.random() < zv('pack', z)) && PACK_OK.has(e.type) && !e.elder) {
     e.hp = e.maxhp = max(4, round(e.maxhp * .8));
     const side = Math.random() < .5 ? -1 : 1;
     for (let k = 0, n = Math.random() < .5 ? 1 : 2; k < n; k++) {
@@ -176,7 +179,8 @@ function makeElder(e) {
 function elderDrops(e, cx, cy) {
   spawnDrop('shard', randi(2, 3), cx, cy); spawnDrop('cinder', randi(3, 5), cx, cy); rollDrops(e.type, cx, cy); rollDrops(e.type, cx, cy);
   if (Math.random() < .5) spawnDrop(fpick(['salve', 'whetstone', 'jerky', 'glowcap']), 1, cx, cy);
-  burst(cx, cy, 26, ['#ffd35a', '#fff1a8', '#ffffff'], 3, 46, { glow: 1, g: -.01 }); numPop(cx, cy - 18, 'ELDER FELLED', '#ffd35a'); sfx('quest', 0);
+  armsDrop(e, cx, cy);   // (far out, an elder carries a weapon no one makes any more)
+  burst(cx, cy, 26, ['#ffd35a', '#fff1a8', '#ffffff'], 3, 46, { glow: 1, g: -.01 }); numPop(cx, cy - 18, e.ename || 'ELDER FELLED', '#ffd35a'); sfx('quest', 0);
 }
 // the clock: long nights and long days stretch one half of it
 function traitClock(c) {
