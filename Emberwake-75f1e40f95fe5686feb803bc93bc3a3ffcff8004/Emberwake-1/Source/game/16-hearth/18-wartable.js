@@ -272,12 +272,12 @@ function hTableCard(c, x, y, w, h, small) {
   for (const l of hTableWords(s, R, seen)) for (const q of wrapText(l[0], w - 16).slice(0, 2)) { drawText(c, q, x + 8, ly, l[1]); ly += 9; }
   if (!kinds.length) return; ly = max(ly + 3, y + h - 68);
   // what for
-  let bx = x + 8; for (const k of kinds) { const D = HMIS[k], bw = textW(D.n) + 12; button(c, bx, ly, bw, 13, D.n, () => { T.k = k; sfx('ui'); }, { on: T.k === k }); if (inR(bx, ly, bw, 13)) TOWN.tip = [[D.n, '#ffd35a'], ...wrapText(D.d, 190).map(l => [l, '#e9dcc0'])]; bx += bw + 3; }
+  let bx = x + 8; for (const k of kinds) { const D = HMIS[k], bw = textW(D.n) + 12; hTableBtn(c, bx, ly, bw, 13, D.n, () => { T.k = k; sfx('ui'); }, { on: T.k === k }); if (inR(bx, ly, bw, 13)) TOWN.tip = [[D.n, '#ffd35a'], ...wrapText(D.d, 190).map(l => [l, '#e9dcc0'])]; bx += bw + 3; }
   // who
   ly += 17; drawText(c, 'who goes', x + 8, ly + 3, '#b9bdd0'); bx = x + 14 + textW('who goes');
   for (let i = 0; i < 4; i++) {
     const n = hSquadFitN(i), lab = HSQ[i].n + ' ' + n, bw = textW(lab) + 10; if (!n) T.sq &= ~(1 << i); const on = !!(T.sq >> i & 1);
-    button(c, bx, ly, bw, 13, lab, () => hTableSq(i), { on, off: !n, col: HSQ[i].col });
+    hTableBtn(c, bx, ly, bw, 13, lab, () => hTableSq(i), { on, off: !n, col: HSQ[i].col });
     if (inR(bx, ly, bw, 13)) { const W = hMissionWho(1 << i), cnt = {}; for (const a of W[0]) cnt[HCLS[a.c].n.toLowerCase()] = (cnt[HCLS[a.c].n.toLowerCase()] | 0) + 1; for (const q of W[1]) cnt[q.k] = (cnt[q.k] | 0) + 1; TOWN.tip = [[i < 3 ? 'SQUAD ' + HSQ[i].n : 'THE PACK', HSQ[i].col], [n ? Object.keys(cnt).map(q => cnt[q] + ' ' + q).join(', ') : 'nobody in it is fit to go', '#e9dcc0'], [mobileDevice ? 'touch: they go, or stay' : 'click (or ' + (i + 1) + '): they go, or stay', '#8b8fa3']]; }
     bx += bw + 3;
   }
@@ -286,8 +286,10 @@ function hTableCard(c, x, y, w, h, small) {
   const l1 = !any ? 'nobody is chosen to go' : foe > 0 ? 'theirs ' + r1(foe) + ', yours ' + r1(us) + ': ' + hOddsWord(p) : s ? 'nobody holds it: no fight is looked for' : ['the road there is safe enough', 'the road there is not safe', 'it is dangerous ground'][min(2, R.ring | 0)];
   drawText(c, l1, x + 8, ly, !any ? '#8b8fa3' : foe > 0 ? (p >= .55 ? '#7ddc6f' : p >= .45 ? '#ffd35a' : '#ff9a8a') : '#b9bdd0');
   drawText(c, touchFitLabel(HMHINT[type] || '', w - 16), x + 8, ly + 9, '#6a6485'); drawText(c, 'out and home in about ' + (secs < 100 ? secs + ' s' : r1(secs / 60) + ' min'), x + 8, ly + 19, '#8b8fa3');
-  const why = hMissionWhy(T.k, s, R, T.sq); button(c, x + w - 74, y + h - 17, 66, 13, 'SEND THEM', hTableSend, { off: !!why }); if (inR(x + w - 74, y + h - 17, 66, 13)) TOWN.tip = [[D.n + ': ' + (s ? hSiteName(s) : seen ? R.name : 'unknown ground'), '#ffd35a'], [why || (mobileDevice ? 'they leave at once' : 'they leave at once (ENTER)'), why ? '#ff9a8a' : '#8b8fa3']];
+  const why = hMissionWhy(T.k, s, R, T.sq); hTableBtn(c, x + w - 74, y + h - 17, 66, 13, 'SEND THEM', hTableSend, { off: !!why }); if (inR(x + w - 74, y + h - 17, 66, 13)) TOWN.tip = [[D.n + ': ' + (s ? hSiteName(s) : seen ? R.name : 'unknown ground'), '#ffd35a'], [why || (mobileDevice ? 'they leave at once' : 'they leave at once (ENTER)'), why ? '#ff9a8a' : '#8b8fa3']];
 }
+// a button on the table: under a finger, what takes the touch is a little bigger than what is drawn
+function hTableBtn(c, x, y, w, h, label, fn, o) { const n = HITS_NEXT.length; button(c, x, y, w, h, label, fn, o); if (mobileDevice && HITS_NEXT.length > n) { const H = HITS_NEXT[HITS_NEXT.length - 1]; H.x -= 1; H.w += 2; H.y -= 2; H.h += 4; } }
 // who is out, and how far along
 function hTableOut(c, x, y, w, h) {
   const S = HS; hBox(c, x, y, w, h, '#8ff5e6'); textS(c, 'OUT ON THE ROADS', x + 8, y + 5, '#8ff5e6'); let ly = y + 19;
@@ -296,7 +298,7 @@ function hTableOut(c, x, y, w, h) {
     if (ly + 10 > y + h) break; const D = HMIS[M.k], out = M.st === 'out', f = out ? M.t / (M.t0 + M.tw) : M.t / M.tb; let bx = x + 8;
     for (let i = 0; i < 4; i++) if (M.sq >> i & 1) { const tw = textW(HSQ[i].n) + 4; c.fillStyle = HSQ[i].col; c.fillRect(bx, ly - 1, tw, 9); drawText(c, HSQ[i].n, bx + 2, ly, '#120d1f'); bx += tw + 2; }
     drawText(c, touchFitLabel(D.v + ' ' + hMissionAt(M), x + w - 104 - bx), bx + 3, ly, '#e9dcc0'); bar(c, x + w - 98, ly + 2, 40, 3, f, out ? '#ffd35a' : '#7ddc6f', out ? '#b8860b' : '#3a6a35');
-    if (out && M.t < M.t0) button(c, x + w - 52, ly - 2, 44, 11, 'RECALL', () => hMissionRecall(M)); else drawText(c, out ? 'at it' : 'coming home', x + w - 52, ly, '#8b8fa3');
+    if (out && M.t < M.t0) hTableBtn(c, x + w - 52, ly - 2, 44, 11, 'RECALL', () => hMissionRecall(M)); else drawText(c, out ? 'at it' : 'coming home', x + w - 52, ly, '#8b8fa3');
     ly += 13;
   }
 }

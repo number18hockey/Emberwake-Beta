@@ -82,8 +82,8 @@ function hUnitTick(u) {
   hMove(u);
 }
 function hMove(u) {
-  let vx = 0, vy = 0; const K = u.st === 'stun' ? 0 : u.st === 'wind' ? (u.lung ? 0 : .25) : u.st === 'rec' ? .45 : u.st === 'roll' || u.st === 'guard' ? 0 : 1;
-  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * K * (u.lame > HU.t ? .55 : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; } }
+  let vx = 0, vy = 0, want = 0; const K = u.st === 'stun' ? 0 : u.st === 'wind' ? (u.lung ? 0 : .25) : u.st === 'rec' ? .45 : u.st === 'roll' || u.st === 'guard' ? 0 : 1;
+  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * K * (u.lame > HU.t ? .55 : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
   if (u.dash) { vx += u.dash[0]; vy += u.dash[1]; if (--u.dash[2] <= 0) u.dash = null; }
   // bodies do not pass through one another
   if (!u.ghost) hNear(u.x, u.y, 14, o => {
@@ -91,14 +91,22 @@ function hMove(u) {
     if (d < m && d > .01) { const k = (m - d) * (o.team === u.team ? .2 : .42) * min(2, o.mass / u.mass); vx += dx / d * k; vy += dy / d * k; } else if (d <= .01) { vx += hh(u.id, o.id, 3) - .5; vy += hh(o.id, u.id, 4) - .5; }
   });
   vx += u.kx; vy += u.ky; u.kx *= .78; u.ky *= .78; if (abs(u.kx) < .05) u.kx = 0; if (abs(u.ky) < .05) u.ky = 0;
-  u.blk = null;
+  u.blk = null; u.blkT = 0;
   if (vx || vy) {
     if (u.fly || hFree(u.x, u.y, u.r, u.team)) { u.x += vx; u.y += vy; }   // (in the air, or already inside something: nothing holds them)
-    else { let b = hFree(u.x + vx, u.y, u.r, u.team); if (!b) u.x += vx; else if (b !== 1) u.blk = b; b = hFree(u.x, u.y + vy, u.r, u.team); if (!b) u.y += vy; else if (b !== 1) u.blk = b; }
+    else { let b = hFree(u.x + vx, u.y, u.r, u.team); if (!b) u.x += vx; else if (b !== 1) u.blk = b; else u.blkT = 1; b = hFree(u.x, u.y + vy, u.r, u.team); if (!b) u.y += vy; else if (b !== 1) u.blk = b; else u.blkT = 1; }   // (what held them: a thing that stands there, or the ground itself)
     if (!hInCountry(u.x, u.y, 4)) { u.x = clamp(u.x, HC.x0 + 5, HC.x0 + HC.W - 5); u.y = clamp(u.y, HC.y0 + 5, HC.y0 + HC.H - 5); }
   }
   const sp = hypot(u.x - u.px, u.y - u.py); u.moving = sp > .12 ? min(1, sp / u.spd) : 0; if (u.moving) u.walk += sp * .2;
-  if (u.mx !== null && K && sp < .1 && hypot(u.mx - u.x, u.my - u.y) > 6) u.stuck++; else u.stuck = 0;
+  // (held up: going at less than a third of what they would. Creeping along the side of a thing is being held up too)
+  if (u.mx !== null && K && sp < max(.1, want * .3) && hypot(u.mx - u.x, u.my - u.y) > 6) u.stuck++; else u.stuck = 0;
+  // (and so is going to and fro at the corner of a thing and getting nowhere: where they stood a while ago is looked at)
+  if (u.mx === null || !K || u.lp || u.fly) u.wT = 0;
+  else {
+    if (u.blk && !u.blk.g || u.blkT) u.wB = (u.wB | 0) + 1;
+    if (!u.wT) { u.wT = HU.t + 24; u.wx = u.x; u.wy = u.y; u.wB = 0; }
+    else if (HU.t >= u.wT) { if (u.wB > 5 && hypot(u.x - u.wx, u.y - u.wy) < 4 * u.spd * u.pace && hypot(u.mx - u.x, u.my - u.y) > 6) u.lpAsk = HU.t + 2; u.wT = HU.t + 24; u.wx = u.x; u.wy = u.y; u.wB = 0; }
+  }
   if (u.st === 'idle' || u.st === 'rec') { if (u.aim !== undefined) u.ang = u.aim; else if (u.tgt) u.ang = atan2(u.tgt.y - u.y, u.tgt.x - u.x); else if (u.moving > .3 && u.mx !== null) u.ang = atan2(u.my - u.y, u.mx - u.x); else if (u.sq && u.atSlot) u.ang = u.sa; }
   const c = cos(u.ang); if (c > .25) u.face = 1; else if (c < -.25) u.face = -1;
 }
@@ -122,18 +130,25 @@ function hLocalPath(u, x, y) {
     }
   }
   if (best === start || bd > d0 - 2) return null; const pts = []; for (let o = best; o !== start && o >= 0; o = from[o]) pts.push([ox + (o % N) * S, oy + ((o / N) | 0) * S]); pts.reverse();
-  const out = pts.filter((q, i) => i % 3 === 2 || i === pts.length - 1); return out.length ? out : null;
+  // (of its steps, only the turns are kept: and a turn is left out only where the straight walk past it is clear for a body of this size)
+  const clear = (ax, ay, bx, by) => { const n = ceil(hypot(bx - ax, by - ay) / 2); for (let i = 1; i < n; i++) if (hFree(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, u.r, u.team)) return false; return true; };
+  const out = []; let ax = u.x, ay = u.y, i = 0;
+  while (i < pts.length) { let j = min(pts.length - 1, i + 6); while (j > i && !clear(ax, ay, pts[j][0], pts[j][1])) j--; out.push(pts[j]); ax = pts[j][0]; ay = pts[j][1]; i = j + 1; }
+  return out.length ? out : null;
 }
 function hWalkTo(u, x, y, pace) {
-  u.pace = pace || 1; const d = hypot(x - u.x, y - u.y); if (d < 2) { u.mx = null; u.lp = null; return true; }
+  u.pace = pace || 1; const d = hypot(x - u.x, y - u.y), ask = u.lpAsk >= HU.t; u.lpAsk = 0; if (d < 2) { u.mx = null; u.lp = null; return true; }
   if (u.lp) {   // (on the way round something: each turn of it in order)
-    const L = u.lp; if (HU.t > L.t || u.stuck > 12 || hypot(L.gx - x, L.gy - y) > 40) { u.lp = null; if (u.stuck > 12) u.lpWait = HU.t + 50; }
-    else { const p = L.pts[L.i]; if (hypot(p[0] - u.x, p[1] - u.y) < 3 && ++L.i >= L.pts.length) u.lp = null; else { u.mx = L.pts[L.i][0]; u.my = L.pts[L.i][1]; return false; } }
+    const L = u.lp; if (HU.t > L.t || u.stuck > 24 || hypot(L.gx - x, L.gy - y) > 40) { u.lp = null; if (u.stuck > 24) u.lpWait = HU.t + 50; }
+    // (a turn is taken on the spot, not a step short of it: the way round a corner has no room to spare)
+    else { const p = L.pts[L.i]; if (hypot(p[0] - u.x, p[1] - u.y) < 1 && ++L.i >= L.pts.length) u.lp = null; else { u.mx = L.pts[L.i][0]; u.my = L.pts[L.i][1]; return false; } }
   }
-  if (u.stuck > 20 && !u.fly && u.blk && !u.blk.g && HU.t > (u.lpWait | 0)) {
-    const pts = hLocalPath(u, x, y); u.stuck = 0;
+  if ((u.stuck > 20 && (u.blk && !u.blk.g || u.blkT) || ask) && !u.fly && HU.t > (u.lpWait | 0)) {   // (the corner of a pool can be clipped as a stone can: the map of the ground is coarse there too)
+    // (on a found way it is the next turn of that way that is to be got to, not the far end of it: the two would pull against each other)
+    const P = u.path && hypot(u.gx - x, u.gy - y) <= 28 ? u.path : null, p = P ? P[min(u.pi, P.length - 1)] : null, pts = hLocalPath(u, p ? p[0] : x, p ? p[1] : y); u.stuck = 0;
     if (pts) { u.lp = { pts, i: 0, t: HU.t + 60 + pts.length * 30, gx: x, gy: y }; u.mx = pts[0][0]; u.my = pts[0][1]; return false; }
-    u.lpWait = HU.t + 150;
+    if (p && u.pi < P.length - 1) u.pi++;   // (that turn cannot be got to from here: the one after it, then)
+    else u.lpWait = HU.t + 150;
   }
   if (u.fly || d < 26 || hWalkLine(u.x, u.y, x, y, u.light, u.team)) { u.mx = x; u.my = y; u.path = null; u.noWay = 0; return false; }
   if (!u.path || hypot(u.gx - x, u.gy - y) > 28 || u.stuck > 40) {

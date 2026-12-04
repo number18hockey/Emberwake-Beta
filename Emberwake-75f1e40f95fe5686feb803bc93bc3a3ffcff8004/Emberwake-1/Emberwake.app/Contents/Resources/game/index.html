@@ -28107,7 +28107,18 @@ function hGoalCard(c, x, y, w) {
   if (g.of) bar(c, x + 7, y + h - 6, w - 14, 3, g.n / g.of, '#ff8a3d', '#b85a1e');
   return h;
 }
-function hFeedDraw(c, x, y, w) { TOWN.feed.forEach((f, i) => { c.globalAlpha = clamp((420 - f.t) / 60, 0, 1) * (1 - i * .12); wrapText(f.text, w).slice(0, 3).forEach(l => { textS(c, l, x, y, f.col); y += 9; }); y += 2; }); c.globalAlpha = 1; }
+// (on a phone the stick is under it: the three newest, and two lines of each. A line the banner stands across gives way to it while it is up)
+function hFeedDraw(c, x, y, w, B) {
+  const n = mobileDevice ? 3 : 5, m = mobileDevice ? 2 : 3;
+  TOWN.feed.slice(0, n).forEach((f, i) => { const a = clamp((420 - f.t) / 60, 0, 1) * (1 - i * .12); wrapText(f.text, w).slice(0, m).forEach(l => { c.globalAlpha = B && y + 9 > B[1] && y < B[3] && x + textW(l) > B[0] && x < B[2] ? a * (1 - B[4]) : a; textS(c, l, x, y, f.col); y += 9; }); y += 2; });
+  c.globalAlpha = 1;
+}
+// where the banner stands when one is up, and how solid it is: [left, top, right, bottom, 0 to 1]
+function hBannerBox(uw, uh) {
+  const B = G.banner; if (!B || B.t < 0) return null;
+  const sc = textW(B.text, 2) > uw - 8 ? 1 : 2, subs = B.sub ? wrapText(B.sub, uw - 12) : [], y = round(uh * .24); let w = textW(B.text, sc); for (const l of subs) w = max(w, textW(l));
+  return [uw / 2 - w / 2 - 3, y - 3, uw / 2 + w / 2 + 3, y + (subs.length ? 22 + subs.length * 10 : sc * 9) + 2, clamp(min(B.t / 25, (230 - B.t) / 30), 0, 1)];
+}
 
 // the telling of a raid, once it is over: it stays a while, or until it is closed
 function hReportDraw(c, y, box) {
@@ -28198,7 +28209,7 @@ function drawTownHud(c) {
   let ly = bh + 5; const lx = mob ? max(4, touchBarRight() + 3) : 4, gw = min(176, uw - mw - 12 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
   if (mob) { ly += hVitals(c, lx, ly, box) + 3; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 3; } }
   if (!cmd) { const gh = gw > 90 ? hGoalCard(c, lx, ly, gw) : 0; if (gh) { box(lx, ly, gw, gh); ly += gh + 4; } }
-  hFeedDraw(c, lx + 2, ly, max(gw, 120));
+  hFeedDraw(c, lx + 2, ly, max(gw, 120), hBannerBox(uw, uh));
   // middle: a raid on its way, and the telling of the last one
   { const rh = hRaidHud(c, bh + 5); hReportDraw(c, bh + 9 + rh, box); }
   // bottom left: the squads, and yourself
@@ -28859,8 +28870,8 @@ function hUnitTick(u) {
   hMove(u);
 }
 function hMove(u) {
-  let vx = 0, vy = 0; const K = u.st === 'stun' ? 0 : u.st === 'wind' ? (u.lung ? 0 : .25) : u.st === 'rec' ? .45 : u.st === 'roll' || u.st === 'guard' ? 0 : 1;
-  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * K * (u.lame > HU.t ? .55 : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; } }
+  let vx = 0, vy = 0, want = 0; const K = u.st === 'stun' ? 0 : u.st === 'wind' ? (u.lung ? 0 : .25) : u.st === 'rec' ? .45 : u.st === 'roll' || u.st === 'guard' ? 0 : 1;
+  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * K * (u.lame > HU.t ? .55 : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
   if (u.dash) { vx += u.dash[0]; vy += u.dash[1]; if (--u.dash[2] <= 0) u.dash = null; }
   // bodies do not pass through one another
   if (!u.ghost) hNear(u.x, u.y, 14, o => {
@@ -28868,14 +28879,22 @@ function hMove(u) {
     if (d < m && d > .01) { const k = (m - d) * (o.team === u.team ? .2 : .42) * min(2, o.mass / u.mass); vx += dx / d * k; vy += dy / d * k; } else if (d <= .01) { vx += hh(u.id, o.id, 3) - .5; vy += hh(o.id, u.id, 4) - .5; }
   });
   vx += u.kx; vy += u.ky; u.kx *= .78; u.ky *= .78; if (abs(u.kx) < .05) u.kx = 0; if (abs(u.ky) < .05) u.ky = 0;
-  u.blk = null;
+  u.blk = null; u.blkT = 0;
   if (vx || vy) {
     if (u.fly || hFree(u.x, u.y, u.r, u.team)) { u.x += vx; u.y += vy; }   // (in the air, or already inside something: nothing holds them)
-    else { let b = hFree(u.x + vx, u.y, u.r, u.team); if (!b) u.x += vx; else if (b !== 1) u.blk = b; b = hFree(u.x, u.y + vy, u.r, u.team); if (!b) u.y += vy; else if (b !== 1) u.blk = b; }
+    else { let b = hFree(u.x + vx, u.y, u.r, u.team); if (!b) u.x += vx; else if (b !== 1) u.blk = b; else u.blkT = 1; b = hFree(u.x, u.y + vy, u.r, u.team); if (!b) u.y += vy; else if (b !== 1) u.blk = b; else u.blkT = 1; }   // (what held them: a thing that stands there, or the ground itself)
     if (!hInCountry(u.x, u.y, 4)) { u.x = clamp(u.x, HC.x0 + 5, HC.x0 + HC.W - 5); u.y = clamp(u.y, HC.y0 + 5, HC.y0 + HC.H - 5); }
   }
   const sp = hypot(u.x - u.px, u.y - u.py); u.moving = sp > .12 ? min(1, sp / u.spd) : 0; if (u.moving) u.walk += sp * .2;
-  if (u.mx !== null && K && sp < .1 && hypot(u.mx - u.x, u.my - u.y) > 6) u.stuck++; else u.stuck = 0;
+  // (held up: going at less than a third of what they would. Creeping along the side of a thing is being held up too)
+  if (u.mx !== null && K && sp < max(.1, want * .3) && hypot(u.mx - u.x, u.my - u.y) > 6) u.stuck++; else u.stuck = 0;
+  // (and so is going to and fro at the corner of a thing and getting nowhere: where they stood a while ago is looked at)
+  if (u.mx === null || !K || u.lp || u.fly) u.wT = 0;
+  else {
+    if (u.blk && !u.blk.g || u.blkT) u.wB = (u.wB | 0) + 1;
+    if (!u.wT) { u.wT = HU.t + 24; u.wx = u.x; u.wy = u.y; u.wB = 0; }
+    else if (HU.t >= u.wT) { if (u.wB > 5 && hypot(u.x - u.wx, u.y - u.wy) < 4 * u.spd * u.pace && hypot(u.mx - u.x, u.my - u.y) > 6) u.lpAsk = HU.t + 2; u.wT = HU.t + 24; u.wx = u.x; u.wy = u.y; u.wB = 0; }
+  }
   if (u.st === 'idle' || u.st === 'rec') { if (u.aim !== undefined) u.ang = u.aim; else if (u.tgt) u.ang = atan2(u.tgt.y - u.y, u.tgt.x - u.x); else if (u.moving > .3 && u.mx !== null) u.ang = atan2(u.my - u.y, u.mx - u.x); else if (u.sq && u.atSlot) u.ang = u.sa; }
   const c = cos(u.ang); if (c > .25) u.face = 1; else if (c < -.25) u.face = -1;
 }
@@ -28899,18 +28918,25 @@ function hLocalPath(u, x, y) {
     }
   }
   if (best === start || bd > d0 - 2) return null; const pts = []; for (let o = best; o !== start && o >= 0; o = from[o]) pts.push([ox + (o % N) * S, oy + ((o / N) | 0) * S]); pts.reverse();
-  const out = pts.filter((q, i) => i % 3 === 2 || i === pts.length - 1); return out.length ? out : null;
+  // (of its steps, only the turns are kept: and a turn is left out only where the straight walk past it is clear for a body of this size)
+  const clear = (ax, ay, bx, by) => { const n = ceil(hypot(bx - ax, by - ay) / 2); for (let i = 1; i < n; i++) if (hFree(ax + (bx - ax) * i / n, ay + (by - ay) * i / n, u.r, u.team)) return false; return true; };
+  const out = []; let ax = u.x, ay = u.y, i = 0;
+  while (i < pts.length) { let j = min(pts.length - 1, i + 6); while (j > i && !clear(ax, ay, pts[j][0], pts[j][1])) j--; out.push(pts[j]); ax = pts[j][0]; ay = pts[j][1]; i = j + 1; }
+  return out.length ? out : null;
 }
 function hWalkTo(u, x, y, pace) {
-  u.pace = pace || 1; const d = hypot(x - u.x, y - u.y); if (d < 2) { u.mx = null; u.lp = null; return true; }
+  u.pace = pace || 1; const d = hypot(x - u.x, y - u.y), ask = u.lpAsk >= HU.t; u.lpAsk = 0; if (d < 2) { u.mx = null; u.lp = null; return true; }
   if (u.lp) {   // (on the way round something: each turn of it in order)
-    const L = u.lp; if (HU.t > L.t || u.stuck > 12 || hypot(L.gx - x, L.gy - y) > 40) { u.lp = null; if (u.stuck > 12) u.lpWait = HU.t + 50; }
-    else { const p = L.pts[L.i]; if (hypot(p[0] - u.x, p[1] - u.y) < 3 && ++L.i >= L.pts.length) u.lp = null; else { u.mx = L.pts[L.i][0]; u.my = L.pts[L.i][1]; return false; } }
+    const L = u.lp; if (HU.t > L.t || u.stuck > 24 || hypot(L.gx - x, L.gy - y) > 40) { u.lp = null; if (u.stuck > 24) u.lpWait = HU.t + 50; }
+    // (a turn is taken on the spot, not a step short of it: the way round a corner has no room to spare)
+    else { const p = L.pts[L.i]; if (hypot(p[0] - u.x, p[1] - u.y) < 1 && ++L.i >= L.pts.length) u.lp = null; else { u.mx = L.pts[L.i][0]; u.my = L.pts[L.i][1]; return false; } }
   }
-  if (u.stuck > 20 && !u.fly && u.blk && !u.blk.g && HU.t > (u.lpWait | 0)) {
-    const pts = hLocalPath(u, x, y); u.stuck = 0;
+  if ((u.stuck > 20 && (u.blk && !u.blk.g || u.blkT) || ask) && !u.fly && HU.t > (u.lpWait | 0)) {   // (the corner of a pool can be clipped as a stone can: the map of the ground is coarse there too)
+    // (on a found way it is the next turn of that way that is to be got to, not the far end of it: the two would pull against each other)
+    const P = u.path && hypot(u.gx - x, u.gy - y) <= 28 ? u.path : null, p = P ? P[min(u.pi, P.length - 1)] : null, pts = hLocalPath(u, p ? p[0] : x, p ? p[1] : y); u.stuck = 0;
     if (pts) { u.lp = { pts, i: 0, t: HU.t + 60 + pts.length * 30, gx: x, gy: y }; u.mx = pts[0][0]; u.my = pts[0][1]; return false; }
-    u.lpWait = HU.t + 150;
+    if (p && u.pi < P.length - 1) u.pi++;   // (that turn cannot be got to from here: the one after it, then)
+    else u.lpWait = HU.t + 150;
   }
   if (u.fly || d < 26 || hWalkLine(u.x, u.y, x, y, u.light, u.team)) { u.mx = x; u.my = y; u.path = null; u.noWay = 0; return false; }
   if (!u.path || hypot(u.gx - x, u.gy - y) > 28 || u.stuck > 40) {
@@ -29558,12 +29584,15 @@ function hSquadMove(q) {
     if (!q.goal) { q.ax = q.cx; q.ay = q.cy; return; }
   }
   if (!q.goal) return;
-  if (!q.path || !q.path.length) { const got = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light }); q.path = got && got.length ? got : [[q.goal[0], q.goal[1]]]; q.pi = 0; }
+  // (no way found at all: straight there if nothing stands between, and otherwise they stay where they are)
+  if (!q.path || !q.path.length) { const got = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light }); q.path = got && got.length ? got : hOpenLine(q.ax, q.ay, q.goal[0], q.goal[1], q.team) ? [[q.goal[0], q.goal[1]]] : [[q.ax, q.ay]]; q.pi = 0; }
   if (q.off > 60) q.held = (q.held | 0) + 1; else if (q.off < 30) q.held = 0;   // (a band waits for whoever is held up behind a gate; but not for ever)
   const P = q.path, p = P[min(q.pi, P.length - 1)], d = hypot(p[0] - q.ax, p[1] - q.ay), sp = q.slow * q.pace * (q.ord === 'back' || q.ord === 'charge' ? 1.2 : 1) * (q.off > 60 ? (q.held > 420 ? .5 : 0) : q.off > 36 ? .3 : q.off > 20 ? .65 : 1) / hSlowAt(q.ax, q.ay, q.light);
   if (d <= sp + .5) {
     q.ax = p[0]; q.ay = p[1];
     if (++q.pi >= P.length) {
+      // (only part of the way was found: on from here, for as long as each leg brings them nearer)
+      if (P.partial) { if (q.legG !== q.goal) { q.legG = q.goal; q.legD = 1e9; } const left = hypot(q.goal[0] - q.ax, q.goal[1] - q.ay); if (left > 40 && left < q.legD - 24) { q.legD = left; q.path = null; return; } }
       q.path = null; if (q.way && q.way.length) { q.goal = q.way.shift(); return; }
       q.goal = null; q.way = null; if (q.gdir !== null) { q.dir = q.gdir; q.gdir = null; }
       if (q.ord === 'flank') { q.ord = 'charge'; q.form = 'wedge'; q.key = ''; } else if (q.ord === 'back' || q.ord === 'move') q.ord = 'hold';
@@ -30362,12 +30391,12 @@ function hTableCard(c, x, y, w, h, small) {
   for (const l of hTableWords(s, R, seen)) for (const q of wrapText(l[0], w - 16).slice(0, 2)) { drawText(c, q, x + 8, ly, l[1]); ly += 9; }
   if (!kinds.length) return; ly = max(ly + 3, y + h - 68);
   // what for
-  let bx = x + 8; for (const k of kinds) { const D = HMIS[k], bw = textW(D.n) + 12; button(c, bx, ly, bw, 13, D.n, () => { T.k = k; sfx('ui'); }, { on: T.k === k }); if (inR(bx, ly, bw, 13)) TOWN.tip = [[D.n, '#ffd35a'], ...wrapText(D.d, 190).map(l => [l, '#e9dcc0'])]; bx += bw + 3; }
+  let bx = x + 8; for (const k of kinds) { const D = HMIS[k], bw = textW(D.n) + 12; hTableBtn(c, bx, ly, bw, 13, D.n, () => { T.k = k; sfx('ui'); }, { on: T.k === k }); if (inR(bx, ly, bw, 13)) TOWN.tip = [[D.n, '#ffd35a'], ...wrapText(D.d, 190).map(l => [l, '#e9dcc0'])]; bx += bw + 3; }
   // who
   ly += 17; drawText(c, 'who goes', x + 8, ly + 3, '#b9bdd0'); bx = x + 14 + textW('who goes');
   for (let i = 0; i < 4; i++) {
     const n = hSquadFitN(i), lab = HSQ[i].n + ' ' + n, bw = textW(lab) + 10; if (!n) T.sq &= ~(1 << i); const on = !!(T.sq >> i & 1);
-    button(c, bx, ly, bw, 13, lab, () => hTableSq(i), { on, off: !n, col: HSQ[i].col });
+    hTableBtn(c, bx, ly, bw, 13, lab, () => hTableSq(i), { on, off: !n, col: HSQ[i].col });
     if (inR(bx, ly, bw, 13)) { const W = hMissionWho(1 << i), cnt = {}; for (const a of W[0]) cnt[HCLS[a.c].n.toLowerCase()] = (cnt[HCLS[a.c].n.toLowerCase()] | 0) + 1; for (const q of W[1]) cnt[q.k] = (cnt[q.k] | 0) + 1; TOWN.tip = [[i < 3 ? 'SQUAD ' + HSQ[i].n : 'THE PACK', HSQ[i].col], [n ? Object.keys(cnt).map(q => cnt[q] + ' ' + q).join(', ') : 'nobody in it is fit to go', '#e9dcc0'], [mobileDevice ? 'touch: they go, or stay' : 'click (or ' + (i + 1) + '): they go, or stay', '#8b8fa3']]; }
     bx += bw + 3;
   }
@@ -30376,8 +30405,10 @@ function hTableCard(c, x, y, w, h, small) {
   const l1 = !any ? 'nobody is chosen to go' : foe > 0 ? 'theirs ' + r1(foe) + ', yours ' + r1(us) + ': ' + hOddsWord(p) : s ? 'nobody holds it: no fight is looked for' : ['the road there is safe enough', 'the road there is not safe', 'it is dangerous ground'][min(2, R.ring | 0)];
   drawText(c, l1, x + 8, ly, !any ? '#8b8fa3' : foe > 0 ? (p >= .55 ? '#7ddc6f' : p >= .45 ? '#ffd35a' : '#ff9a8a') : '#b9bdd0');
   drawText(c, touchFitLabel(HMHINT[type] || '', w - 16), x + 8, ly + 9, '#6a6485'); drawText(c, 'out and home in about ' + (secs < 100 ? secs + ' s' : r1(secs / 60) + ' min'), x + 8, ly + 19, '#8b8fa3');
-  const why = hMissionWhy(T.k, s, R, T.sq); button(c, x + w - 74, y + h - 17, 66, 13, 'SEND THEM', hTableSend, { off: !!why }); if (inR(x + w - 74, y + h - 17, 66, 13)) TOWN.tip = [[D.n + ': ' + (s ? hSiteName(s) : seen ? R.name : 'unknown ground'), '#ffd35a'], [why || (mobileDevice ? 'they leave at once' : 'they leave at once (ENTER)'), why ? '#ff9a8a' : '#8b8fa3']];
+  const why = hMissionWhy(T.k, s, R, T.sq); hTableBtn(c, x + w - 74, y + h - 17, 66, 13, 'SEND THEM', hTableSend, { off: !!why }); if (inR(x + w - 74, y + h - 17, 66, 13)) TOWN.tip = [[D.n + ': ' + (s ? hSiteName(s) : seen ? R.name : 'unknown ground'), '#ffd35a'], [why || (mobileDevice ? 'they leave at once' : 'they leave at once (ENTER)'), why ? '#ff9a8a' : '#8b8fa3']];
 }
+// a button on the table: under a finger, what takes the touch is a little bigger than what is drawn
+function hTableBtn(c, x, y, w, h, label, fn, o) { const n = HITS_NEXT.length; button(c, x, y, w, h, label, fn, o); if (mobileDevice && HITS_NEXT.length > n) { const H = HITS_NEXT[HITS_NEXT.length - 1]; H.x -= 1; H.w += 2; H.y -= 2; H.h += 4; } }
 // who is out, and how far along
 function hTableOut(c, x, y, w, h) {
   const S = HS; hBox(c, x, y, w, h, '#8ff5e6'); textS(c, 'OUT ON THE ROADS', x + 8, y + 5, '#8ff5e6'); let ly = y + 19;
@@ -30386,7 +30417,7 @@ function hTableOut(c, x, y, w, h) {
     if (ly + 10 > y + h) break; const D = HMIS[M.k], out = M.st === 'out', f = out ? M.t / (M.t0 + M.tw) : M.t / M.tb; let bx = x + 8;
     for (let i = 0; i < 4; i++) if (M.sq >> i & 1) { const tw = textW(HSQ[i].n) + 4; c.fillStyle = HSQ[i].col; c.fillRect(bx, ly - 1, tw, 9); drawText(c, HSQ[i].n, bx + 2, ly, '#120d1f'); bx += tw + 2; }
     drawText(c, touchFitLabel(D.v + ' ' + hMissionAt(M), x + w - 104 - bx), bx + 3, ly, '#e9dcc0'); bar(c, x + w - 98, ly + 2, 40, 3, f, out ? '#ffd35a' : '#7ddc6f', out ? '#b8860b' : '#3a6a35');
-    if (out && M.t < M.t0) button(c, x + w - 52, ly - 2, 44, 11, 'RECALL', () => hMissionRecall(M)); else drawText(c, out ? 'at it' : 'coming home', x + w - 52, ly, '#8b8fa3');
+    if (out && M.t < M.t0) hTableBtn(c, x + w - 52, ly - 2, 44, 11, 'RECALL', () => hMissionRecall(M)); else drawText(c, out ? 'at it' : 'coming home', x + w - 52, ly, '#8b8fa3');
     ly += 13;
   }
 }

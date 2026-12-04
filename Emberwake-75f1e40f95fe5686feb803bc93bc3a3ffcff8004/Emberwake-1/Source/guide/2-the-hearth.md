@@ -264,7 +264,7 @@ When it is over, a card tells it: who came and how many of them lie in the stree
 
 The whole of it works under a finger.
 
-- **The stick** at the left walks you. At the right are **STRIKE**, **GUARD**, **ROLL** and **RUN**, and **USE** for whatever you stand by. You strike at the nearest enemy, or the way you are walking.
+- **The stick** at the left walks you, with **RUN** and **ROLL** beside it. At the right are **STRIKE** and **GUARD**, and **USE** for whatever you stand by. You strike at the nearest enemy, or the way you are walking.
 - The pills down the left edge: **POT** (when you carry one), **HEAL** (a salve) and **MENU**.
 - Under the map: **COMMAND**, **WAR TABLE** and **PEOPLE**.
 - **Orders.** Touch a squad's row and its orders open in the middle of the screen: touch one and it is given.

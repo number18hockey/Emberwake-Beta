@@ -19,15 +19,18 @@ t.check('with one, all it wants is meat from your pack (what you carry goes into
 t.pg.evaluate(WALK, [den[0] + 10, den[1] + 30, 6000]); t.step(40); t.js("HS.pack.food = 12")
 sp = t.js("hSiteParts(HC.sites[%d]).spot" % den[3])
 t.pg.evaluate(WALK, [sp[0] + 14, sp[1] + 14, 900]); t.step(12)
-for k in range(4):   # (what the den held is nearer, and is taken up first)
+paid = 0
+for k in range(4):   # (what the den held is nearer, and is taken up first: if that was meat, there is more in the pack than before)
     lab = t.js("HWD.near && HWD.near.label")
     if not lab or t.js("HS.beasts.length"): break
+    had = t.js("HS.pack.food")
     t.js("keys.KeyE = true; pressed.KeyE = true"); t.step(1); t.js("pressed.KeyE = false"); t.step(100); t.js("keys.KeyE = false"); t.step(8)
+    if t.js("HS.beasts.length"): paid = had - t.js("HS.pack.food")
 b = t.js("HS.beasts.map(b => ({n: b.n, k: b.k, role: b.role, lv: hBeastLv(b), up: !!(b.u && hAlive(b.u))}))")
 t.check('E held beside it brings it home with you: it has a name, and walks at your heel', len(b) == 1 and b[0]['k'] == kind and b[0]['role'] == 'heel' and b[0]['up'] and bool(b[0]['n']), [b, lab])
 t.step(200); t.js("render(1); render(1)"); t.shot('hearth_beasts_heel.png')
 d = t.js("[Math.round(hDist(HS.beasts[0].u, HU.cmd)), HS.pack.food, hYoungAt(HC.sites[%d]) || '', JSON.stringify(HWD.perk)]" % den[3])
-t.check('it stays by you, the meat is paid, and the den has no second one', d[0] < 60 and d[1] < 12 and d[2] == '', d)
+t.check('it stays by you, the meat is paid, and the den has no second one', d[0] < 60 and paid > 0 and d[2] == '', [d, paid])
 
 # kept three ways
 r = t.js("(() => { const b = HS.beasts[0]; hBeastRole(b, 'pack'); for (let i = 0; i < 120; i++) tick(); const a = [b.role, b.u.sq === HARMY.q[3], HARMY.q[3].n]; hBeastRole(b, 'pen'); for (let i = 0; i < 60; i++) tick(); return a.concat([b.role, !b.u.sq]); })()")

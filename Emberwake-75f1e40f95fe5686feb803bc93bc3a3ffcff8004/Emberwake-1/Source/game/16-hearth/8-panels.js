@@ -49,7 +49,18 @@ function hGoalCard(c, x, y, w) {
   if (g.of) bar(c, x + 7, y + h - 6, w - 14, 3, g.n / g.of, '#ff8a3d', '#b85a1e');
   return h;
 }
-function hFeedDraw(c, x, y, w) { TOWN.feed.forEach((f, i) => { c.globalAlpha = clamp((420 - f.t) / 60, 0, 1) * (1 - i * .12); wrapText(f.text, w).slice(0, 3).forEach(l => { textS(c, l, x, y, f.col); y += 9; }); y += 2; }); c.globalAlpha = 1; }
+// (on a phone the stick is under it: the three newest, and two lines of each. A line the banner stands across gives way to it while it is up)
+function hFeedDraw(c, x, y, w, B) {
+  const n = mobileDevice ? 3 : 5, m = mobileDevice ? 2 : 3;
+  TOWN.feed.slice(0, n).forEach((f, i) => { const a = clamp((420 - f.t) / 60, 0, 1) * (1 - i * .12); wrapText(f.text, w).slice(0, m).forEach(l => { c.globalAlpha = B && y + 9 > B[1] && y < B[3] && x + textW(l) > B[0] && x < B[2] ? a * (1 - B[4]) : a; textS(c, l, x, y, f.col); y += 9; }); y += 2; });
+  c.globalAlpha = 1;
+}
+// where the banner stands when one is up, and how solid it is: [left, top, right, bottom, 0 to 1]
+function hBannerBox(uw, uh) {
+  const B = G.banner; if (!B || B.t < 0) return null;
+  const sc = textW(B.text, 2) > uw - 8 ? 1 : 2, subs = B.sub ? wrapText(B.sub, uw - 12) : [], y = round(uh * .24); let w = textW(B.text, sc); for (const l of subs) w = max(w, textW(l));
+  return [uw / 2 - w / 2 - 3, y - 3, uw / 2 + w / 2 + 3, y + (subs.length ? 22 + subs.length * 10 : sc * 9) + 2, clamp(min(B.t / 25, (230 - B.t) / 30), 0, 1)];
+}
 
 // the telling of a raid, once it is over: it stays a while, or until it is closed
 function hReportDraw(c, y, box) {
@@ -140,7 +151,7 @@ function drawTownHud(c) {
   let ly = bh + 5; const lx = mob ? max(4, touchBarRight() + 3) : 4, gw = min(176, uw - mw - 12 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
   if (mob) { ly += hVitals(c, lx, ly, box) + 3; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 3; } }
   if (!cmd) { const gh = gw > 90 ? hGoalCard(c, lx, ly, gw) : 0; if (gh) { box(lx, ly, gw, gh); ly += gh + 4; } }
-  hFeedDraw(c, lx + 2, ly, max(gw, 120));
+  hFeedDraw(c, lx + 2, ly, max(gw, 120), hBannerBox(uw, uh));
   // middle: a raid on its way, and the telling of the last one
   { const rh = hRaidHud(c, bh + 5); hReportDraw(c, bh + 9 + rh, box); }
   // bottom left: the squads, and yourself

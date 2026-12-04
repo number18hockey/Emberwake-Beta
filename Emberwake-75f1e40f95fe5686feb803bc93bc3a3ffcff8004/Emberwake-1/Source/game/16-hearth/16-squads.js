@@ -62,12 +62,15 @@ function hSquadMove(q) {
     if (!q.goal) { q.ax = q.cx; q.ay = q.cy; return; }
   }
   if (!q.goal) return;
-  if (!q.path || !q.path.length) { const got = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light }); q.path = got && got.length ? got : [[q.goal[0], q.goal[1]]]; q.pi = 0; }
+  // (no way found at all: straight there if nothing stands between, and otherwise they stay where they are)
+  if (!q.path || !q.path.length) { const got = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light }); q.path = got && got.length ? got : hOpenLine(q.ax, q.ay, q.goal[0], q.goal[1], q.team) ? [[q.goal[0], q.goal[1]]] : [[q.ax, q.ay]]; q.pi = 0; }
   if (q.off > 60) q.held = (q.held | 0) + 1; else if (q.off < 30) q.held = 0;   // (a band waits for whoever is held up behind a gate; but not for ever)
   const P = q.path, p = P[min(q.pi, P.length - 1)], d = hypot(p[0] - q.ax, p[1] - q.ay), sp = q.slow * q.pace * (q.ord === 'back' || q.ord === 'charge' ? 1.2 : 1) * (q.off > 60 ? (q.held > 420 ? .5 : 0) : q.off > 36 ? .3 : q.off > 20 ? .65 : 1) / hSlowAt(q.ax, q.ay, q.light);
   if (d <= sp + .5) {
     q.ax = p[0]; q.ay = p[1];
     if (++q.pi >= P.length) {
+      // (only part of the way was found: on from here, for as long as each leg brings them nearer)
+      if (P.partial) { if (q.legG !== q.goal) { q.legG = q.goal; q.legD = 1e9; } const left = hypot(q.goal[0] - q.ax, q.goal[1] - q.ay); if (left > 40 && left < q.legD - 24) { q.legD = left; q.path = null; return; } }
       q.path = null; if (q.way && q.way.length) { q.goal = q.way.shift(); return; }
       q.goal = null; q.way = null; if (q.gdir !== null) { q.dir = q.gdir; q.gdir = null; }
       if (q.ord === 'flank') { q.ord = 'charge'; q.form = 'wedge'; q.key = ''; } else if (q.ord === 'back' || q.ord === 'move') q.ord = 'hold';

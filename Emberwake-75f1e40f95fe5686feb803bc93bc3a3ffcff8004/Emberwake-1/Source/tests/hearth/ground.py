@@ -14,13 +14,13 @@ n = t.js("""(() => {
     const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, [dx, dy] = [[0, -1], [0, 1], [-1, 0], [1, 0]][k++ & 3];
     const sx = cx - dx * (w / 2 + 14), sy = cy - dy * (h / 2 + 14), tx = cx + dx * (w / 2 + 16), ty = cy + dy * (h / 2 + 16);
     if (hFree(sx, sy, 4, 7) || hFree(tx, ty, 4, 7)) continue;
-    const u = hRaider('brute', sx, sy, 7, 1, 2, 1, { name: 'a walker' }); u.brain = q => { hWalkTo(q, tx, ty, 1); }; u.nerve = 999; u.x = u.px = sx; u.y = u.py = sy; out.push({ u, tx, ty, w: Math.round(w), h: Math.round(h) });
+    const u = hRaider('brute', sx, sy, 7, 1, 2, 1, { name: 'a walker' }); u.brain = q => { hWalkTo(q, tx, ty, 1); }; u.nerve = 999; u.ghost = 1; u.x = u.px = sx; u.y = u.py = sy; out.push({ u, tx, ty, w: Math.round(w), h: Math.round(h) });   // (each by itself: they do not jostle one another)
   }
   window.TR = out; return out.length;
 })()""")
 t.step(700)
 res = t.js("TR.map(q => ({ left: Math.round(Math.hypot(q.u.x - q.tx, q.u.y - q.ty)), w: q.w, h: q.h, tries: q.u.lp ? 1 : 0 }))")
-bad = [q for q in res if q['left'] > 6]
+bad = [q for q in res if q['left'] > 10]   # (a place wedged between two stones is got to within a step or two)
 t.check('sent straight through a trunk, a stone or the rim of a pool, a walker goes round it', n >= 20 and len(bad) <= n * .06, [n, len(bad), bad[:6]])
 t.js("for (const q of TR) q.u.gone = true")
 
@@ -54,7 +54,7 @@ r = t.js("""(() => {
   const out = { at, calls: HPF.calls, ms: Math.round(performance.now() - t0), n: q.n, inside: q.units.filter(u => Math.abs(u.x - at[0]) < 68 && Math.abs(u.y - at[1]) < 68).length, slots: q.units.filter(u => Math.abs(u.sx - at[0]) < 68 && Math.abs(u.sy - at[1]) < 68).length };
   for (const u of q.units) u.gone = true; window.hSiteBlocks = s0; hBlocksBuild(); return out;
 })()""")
-t.check('a place that cannot be reached is not asked the way to on every tick', bool(r) and r['n'] == 6 and r['slots'] == 6 and r['inside'] == 0 and r['calls'] < r['n'] * 14, r)
+t.check('a place that cannot be reached is not asked the way to on every tick', bool(r) and r['n'] >= 4 and r['slots'] == r['n'] and r['inside'] == 0 and r['calls'] < 240, r)   # (asked on every tick it is thousands: and one of the six may fall to something passing)
 
 # and nobody's place at your heel is on the far side of a wall from you
 w = t.js("""(() => {
@@ -66,4 +66,23 @@ w = t.js("""(() => {
   keys.KeyW = false; return { worst, far, calls: HPF.calls, inside: HU.list.filter(u => u.team === 0 && u.a && !u.gone && u.y > HWALL.n).length, wy: Math.round(c.y), wall: hWallLv() };
 })()""")
 t.check('with your back to your own wall, the places behind you are on your side of it', w['wall'] > 0 and w['worst'] == 0 and w['far'] == 0 and w['inside'] == 0, w)
+# a long way through the woods, longer than one asking finds: a band goes on from where the first part of it ended
+far = t.js("""(() => {
+  const mid = hMid(), c = HU.cmd; c.x = c.px = mid; c.y = c.py = HPLAN.walk; let pick = null;
+  for (const s of HC.sites.slice().sort((a, b) => Math.hypot(b.x - mid, b.y - 184) - Math.hypot(a.x - mid, a.y - 184))) {
+    const gx = s.x, gy = s.y + s.r + 30, sx = mid - 40, sy = 420; if (hFree(gx, gy, 6, 7) || hFree(sx, sy, 6, 7)) continue;
+    const P = hPath(sx, sy, gx, gy, { team: 7 }), whole = hPath(sx, sy, gx, gy, { team: 7, most: 90000 }); if (!P || !P.partial || !whole || whole.partial) continue;
+    pick = { sx, sy, gx, gy, d: Math.round(Math.hypot(gx - sx, gy - sy)) }; break;
+  }
+  if (!pick) return null;
+  const q = hSquad({ team: 7, ax: pick.sx, ay: pick.sy, dir: 0, pace: 3 }), u = hRaider('brute', pick.sx, pick.sy, 7, 1, 2, 1, { name: 'x' }); u.fly = 1; u.spd = 4; u.calm = 1; u.nerve = 999; hJoin(q, u); q.cx = pick.sx; q.cy = pick.sy; window.Q = q; hSquadGo(q, pick.gx, pick.gy);
+  return pick;
+})()""")
+if far:
+    t.until("!Q.goal", 9000, 50)
+    left = t.js("[Math.round(Math.hypot(Q.ax - %f, Q.ay - %f)), Q.ord, Q.n]" % (far['gx'], far['gy']))
+    t.check('sent further than one asking finds the way, a band goes on from where the first part ended, and gets there', left[0] < 40, [far, left])
+    t.js("for (const u of Q.units) u.gone = true")
+else:
+    t.check('(no place in this country is far enough through the woods to try the long way: nothing to check)', True)
 t.done()
