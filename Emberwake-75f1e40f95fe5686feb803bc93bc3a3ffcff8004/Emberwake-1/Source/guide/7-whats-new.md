@@ -16,6 +16,7 @@ Newest first.
 - **Gates, towers, buckets.** Close a road with a gate, put an archer up high, beat a fire out yourself or send a bucket line.
 - **The telling of it.** After a raid a card says who came, who of yours was carried home, who died, who earned a rank, and what it cost.
 - **Their camps.** Break a warden's raids and you can march on their camp, put out their fire and light your own. Carts come in from it every morning.
+- **On a phone or tablet.** From above there is only the plan: tap a plot, slide along the road, **+** and **-** to come closer. In the street an **ORDERS** button opens the orders under your finger.
 - **The game as it was** is still in the file: add **?classic** to the page's address (see *Start here*).
 - **Fixed:** in endless worlds, anything that finds its own way (the bots, the echoes, and now soldiers) could not plan a path through the eastern half of the world. It can now.
 

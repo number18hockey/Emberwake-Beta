@@ -18,11 +18,14 @@ GROWN = """(() => {
 
 
 class Town:
-    def __init__(self, size=(1280, 720), query=''):
+    def __init__(self, size=(1280, 720), query='', phone=False):
         self.errs, self.bad = [], 0
         self.pw = sync_playwright().start()
         self.b = self.pw.chromium.launch(**CHROME)
-        self.pg = self.b.new_page(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=1)
+        if phone:   # a touch screen and no mouse: the page then shows its stick, its round buttons and its pills
+            self.pg = self.b.new_context(viewport={'width': size[0], 'height': size[1]}, is_mobile=True, has_touch=True, device_scale_factor=2).new_page()
+        else:
+            self.pg = self.b.new_page(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=1)
         self.pg.on('pageerror', lambda e: self.errs.append('PAGEERROR ' + str(e)))
         self.pg.on('console', lambda m: self.errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
         self.pg.goto(HEARTH_URL + query)
@@ -60,6 +63,23 @@ class Town:
     def click(self, x, y):
         self.pg.mouse.click(x, y)
         self.pg.evaluate("render(1); render(1)")
+
+    def tags(self):
+        """Everything on the picture that takes a click or a finger and has a name: [name, x, y], x and y on the page."""
+        return self.pg.evaluate("(() => { const r = cv.getBoundingClientRect(), k = r.width / cv.width; return HITS.filter(h => h.tag).map(h => [h.tag, Math.round(r.left + (h.x + h.w / 2) * VS.ui * k), Math.round(r.top + (h.y + h.h / 2) * VS.ui * k)]); })()")
+
+    def look(self):
+        """Draw the picture afresh (twice: what can be touched is known a frame after it is drawn), and the touch controls with it."""
+        self.pg.evaluate("syncMobileControls(); render(1); render(1); syncMobileControls()")
+
+    def tap(self, name):
+        """A finger on the button of that name. Says whether there was one."""
+        self.look()
+        at = [q for q in self.tags() if q[0] == 'btn:' + name]
+        if at:
+            self.pg.touchscreen.tap(at[-1][1], at[-1][2])
+            self.look()
+        return bool(at)
 
     def reload(self):
         self.pg.reload()

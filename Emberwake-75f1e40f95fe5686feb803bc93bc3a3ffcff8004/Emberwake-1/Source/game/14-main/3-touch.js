@@ -120,15 +120,22 @@ function touchClear(x, y, w, h) {
   }
   return true;
 }
+// Where the pills down the left edge end, in ui px (0 on a computer): what the Hearth draws at the left of the street starts after them.
+function touchBarRight() {
+  if (!mobileDevice) return 0; const r = cv.getBoundingClientRect(), b = document.getElementById('mobileBar').getBoundingClientRect();
+  return b.width && b.left < r.left + r.width / 2 ? ceil((b.right - r.left) * cv.width / (r.width || 1) / VS.ui) : 0;
+}
 function syncMobileControls() {
   if (!mobileDevice) return; // (a mouse's clicks and keys are its own business)
   // a finished match shows its own end panel (PLAY AGAIN, LEAVE): the sticks would only lie over it
   // (and nothing to steer or strike with while you lie dead: the death screen is left clear)
   const play = G.state === 'play' && !G.dialog && !G.cine, over = WORLD.royale && BR.on && BR.phase === 'over', visible = play && !UI.open && !over && !(G.p && G.p.dead);
-  mobileControls.classList.toggle('visible', visible); mobileControls.classList.toggle('panel', play && !!UI.open); mobileControls.setAttribute('aria-hidden', String(!play));
+  // the Hearth: from above there is nothing to steer or strike with, so only MENU stays; and while the orders stand open under a finger, the stick and the round buttons step aside
+  const hearth = visible && !!WORLD.hearth, plan = hearth && hearthOver(), orders = hearth && !plan && hWheelOn();
+  mobileControls.classList.toggle('visible', visible); mobileControls.classList.toggle('plan', plan); mobileControls.classList.toggle('orders', orders); mobileControls.classList.toggle('panel', play && !!UI.open); mobileControls.setAttribute('aria-hidden', String(!play));
   // no button for what would do nothing: there is no pack in the FFA Arcade, no map there or before you have drawn one, and nobody to talk to alone
   if (visible) { const ring = WORLD.arena && !WORLD.royale; touchPackBtn.classList.toggle('off', ring); touchMapBtn.classList.toggle('off', ring || (!WORLD.royale && !hasUtil('fieldmap'))); touchChatBtn.classList.toggle('off', !COOP.role); touchPactBtn.classList.toggle('off', !wildOn()); }
-  if (!visible && (stickPointer !== null || mouse.l || mouse.r)) clearMobileInput();
+  if ((!visible || plan || orders) && (stickPointer !== null || mouse.l || mouse.r)) clearMobileInput();   // (a thumb still down on what has just gone holds nothing)
   // a finger still on DASH when the buttons go or you fall (a panel opens, you leave for the title) no longer holds Shift:
   // or a tap in the pack would be a Shift-click until it lifts
   if (touchDash && (!visible || !G.p || G.p.dead)) { touchDash = false; keys.ShiftLeft = false; }
