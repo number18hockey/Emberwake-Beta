@@ -22,15 +22,17 @@ You are the warden: the one figure that is yours to walk.
 | **M** | the war table: the whole country, and the day stopped |
 | **L** | the roll of the town: people, soldiers, beasts, the fallen |
 | **T** | the town book: everything in the store and how each is made, the council's work, the deeds |
+| **R** | the realm: its talk, its roll, the four houses, the market and the other hearths (once the fire is a campfire) |
 | **Click** | a plot to build on it, a building for its card, the hearth to raise the fire, the road at a lamp for a gate |
 | **1x 2x 3x** | at the top right: how fast the day goes by. With an enemy near, it goes at its own pace whatever you chose |
 | **Esc** or **P** | the menu |
 
 ## The screen
 
-- **Along the top** is the town at a glance: the fire, with the town's level and how much fuel it has; then everything in the store, raw things first, then what the workshops make, then the rare things; your people against your beds; your renown; how fast the day goes; and the day and the hour. Point at any of it to be told what it is, where it comes from and what it is for, and click a store to open the town book at its page.
+- **Along the top** is the town at a glance: the fire, with the town's level and how much fuel it has; then everything in the store, raw things first, then what the workshops make, then the rare things; your people against your beds; your renown; once the realm has opened, your silver; how fast the day goes; and the day and the hour. Point at any of it to be told what it is, where it comes from and what it is for, and click a store to open the town book at its page.
 - **At the top left**, while the town is young, a card says what would help most next. Under it runs the town's news.
-- **At the top right** is the country round you (click it for the war table), and under it **COMMAND**, **WAR TABLE**, **TOWN** and **PEOPLE**, each with its key.
+- **At the top right** is the country round you (click it for the war table), and under it **COMMAND**, **WAR TABLE**, **TOWN**, **PEOPLE** and (once it has opened) **REALM**, each with its key.
+- **At the bottom right**, on a computer, the last of the realm's talk. It keeps out of the way of a fight. Click it for the realm's book.
 - **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Above them is a row for each squad.
 - **Cards.** Click a plot, a building, the hearth or a gate and its card opens at the bottom of the screen (in the middle, on a phone): what it is, its level in pips, what it does now, what the next level would do and what that costs (in red, what you are short of). Point at a greyed button and it says why it cannot be pressed (on a phone, keep a finger on it).
 - **Word across the top.** A deed, or something the council has learned, comes as a notice under the top bar, and goes again by itself.
@@ -401,13 +403,44 @@ When it is over, a card tells it: who came and how many of them lie in the stree
 
 **Their halls.** A warden can be answered. From the war table a squad can raid a hall for its carts, burn its stores, or storm it. Or go yourself: march there with your squads, empty it, and hold **E** at their fire to put it out and light your own. The hall is yours then, its carts come to your store every morning, and that warden troubles nobody again. When all three halls burn your fire, the country is yours.
 
+## The realm
+
+Beyond the hills lies the rest of the realm: twenty-two other hearths, each with a warden, a name and a temper of its own, and most of them sworn to one of four great houses. **Every one of them is played by the game, for your town alone.** There are no other players in it: Emberwake is a single page with no server behind it, so the talk, the offers, the bids and the raids are all the game's own doing, and the realm says so wherever it is shown.
+
+It opens when your fire is a **CAMPFIRE**. **R** (or **REALM** at the side) opens its book. The realm's money is **silver**, along the top of the screen: you start with 60, and earn more by selling, by raiding, and from the prizes of the seasons and of your house.
+
+![The realm's book, at its talk](pictures/hearth_realm.jpg)
+
+**The talk.** What the wardens of the realm say: trade calls, boasts, news of wars, and what they make of you. **REALM**, **TRADE** and (once you are sworn) **HOUSE** show one kind of talk at a time. Click a warden's name to see their hearth. You can call out too: **HAIL**, **SELLING** or **BUYING** (the goods shown at the right), or **A BOAST**, and somebody answers. A call for goods often brings an offer to the market. A number on **REALM** counts what was said that touches you: news of the realm, your house's talk, and anything said of your town.
+
+**The roll.** Every hearth with yours: renown, might, fire, silver and raids won. Click a heading to sort by it. Every seven days a **season** ends, and the realm names the three hearths that gained the most renown in it. If one of them is yours, you are paid: 3 relics and 150 silver for first, 2 and 90 for second, 1 and 50 for third.
+
+**The houses.** Four great houses, each with a creed that helps those sworn to it:
+
+| House | What it gives its sworn |
+| --- | --- |
+| **THE ASHEN CROWN** | raids in the realm carry off a quarter more, and its soldiers hold a little longer |
+| **THE SALTMARCH COMPACT** | buy a tenth cheaper and sell a tenth dearer |
+| **THE EMBER OATH** | a fifth more renown for every deed |
+| **THE IRON MOOT** | squads drill a third faster, and recruits train in half the time |
+
+From a **GREAT FIRE** you can swear to one. Give to its chest (25 silver, or the goods the house wants most) to rise in it: a **BANNER-BEARER** is given 40 silver and a relic, a **KNIGHT OF THE HOUSE** a sellsword at veteran rank, and a **HOUSE CAPTAIN** 200 silver and three relics. Now and then two houses go to war for a few days, and a war is won by raids: yours count for your house, and a house at war with yours pays bands to ride against you. Leave a house and its wardens think the worse of you, and no house will take you for three days.
+
+**The market.** The realm's prices, which move with what is short and what is plenty. The wardens' offers to sell and to buy are listed, green where they are better than the realm's price. What you buy comes by cart, after a while on the road. Up to three offers of your own can stand at once (the goods leave the store until they are taken, or you take them back). A fair price is taken in a few hours, a cheap one sooner, a greedy one seldom. On **THE BLOCK** rarer things are auctioned: a chest of relics, cut crystal, a sellsword, an old war banner. A bid is paid at once, a beaten bid comes back to you, and a late bid holds the block open a little longer.
+
+**The hearths.** Every hearth, nearest first, and what it thinks of you. Send an **envoy** (10 silver): when they come back they tell you what they saw, and the hearth thinks better of you. After that you can buy its wares (what it makes most of) under the realm's price, three loads a day, unless it is cold to you. Or **RIDE ON THEM**: choose squads and send them as you would from the war table (the war table's three parties count). The road takes hours, and nobody watches the fight: it is weighed, as at the war table. Win and they carry off silver, the hearth's goods and food, and renown, and the realm talks of it. But a warden who was robbed remembers, and may pay a warden of your own country to ride against you.
+
+![A hearth of the realm: an envoy, its wares, and a raid](pictures/hearth_realm_hearths.jpg)
+
+The realm goes on while you play: its hearths grow, raid each other, raise their fires and change their prices, a day of the realm for each day of yours.
+
 ## On a phone or tablet
 
 The whole of it works under a finger.
 
 - **The stick** at the left walks you, with **RUN** and **ROLL** beside it. At the right are **STRIKE** and **GUARD**, and **USE** for whatever you stand by. You strike at the nearest enemy, or the way you are walking.
 - The pills down the left edge: **POT** (when you carry one), **HEAL** (a salve) and **MENU**.
-- Under the map: **COMMAND**, **WAR TABLE**, **TOWN** (the town book) and **PEOPLE**.
+- Under the map: **COMMAND**, **WAR TABLE**, **TOWN** (the town book), **PEOPLE** and **REALM**.
 - The stores along the top wrap onto a second row when the screen is held upright. Touch one for the town book.
 - **Orders.** Touch a squad's row and its orders open in the middle of the screen: touch one and it is given.
 - **COMMAND** is the command view: touch a squad's row to choose it, then the ground to send it. **ON FOOT** puts you back.
@@ -416,9 +449,9 @@ The whole of it works under a finger.
 
 ## What is saved, and who the others are
 
-The town is saved by itself, in this browser (or in the app), every little while and whenever something changes: the town, the country, your people, your beasts, parties on the road, what the council knows and is learning, the deeds, and the other wardens.
+The town is saved by itself, in this browser (or in the app), every little while and whenever something changes: the town, the country, your people, your beasts, parties on the road, what the council knows and is learning, the deeds, the other wardens, and the realm.
 
-The other wardens are made for your town and played by the game. Emberwake is a single page with nothing behind it, so nobody else's town is on the other end of the road, and nothing happens while the page is shut.
+The other wardens, and every warden of the realm, are made for your town and played by the game. Emberwake is a single page with nothing behind it, so nobody else's town is on the other end of the road. Nothing happens while the page is shut: when it is opened again, the realm works out a day of its own for every four hours it was shut (at most a week of them) and tells you what came of them.
 
 ## The earlier game
 

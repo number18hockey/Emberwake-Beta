@@ -107,6 +107,13 @@ def main():
     t.js("HBOOK.tab = 1"); t.step(2); save(t, 'hearth_council.jpg')
     t.js("HBOOK.tab = 3"); t.step(2); save(t, 'hearth_army.jpg'); t.key('KeyT'); t.step(3); t.js(CLEAR)
 
+    # the realm: two of its days gone by, the town sworn to the Compact and a greeting called out; its talk, and one of its hearths
+    t.js("(() => { const R = HS.realm; R.ag = 240; hSwear(1); for (let d = 0; d < 2; d++) { R.t = Math.floor(R.t) + .9999; tick(); } for (let k = 0; k < 6; k++) hRealmChat(); R.me.cd = 0; hRealmCall('hail'); })()")
+    t.until("(() => { const T = HS.realm.talk, i = T.map(q => q[1]).lastIndexOf(-1); return i >= 0 && T.slice(i + 1).some(q => q[1] >= 0); })()", 2400, 60)
+    t.pg.mouse.move(1118, 628); t.js(CLEAR); t.js("HS.realm.me.cd = 0"); t.key('KeyR'); t.step(3); save(t, 'hearth_realm.jpg')
+    t.js("(() => { const R = HS.realm, i = hRealmOrder().find(i => R.w[i].h !== R.me.h); R.w[i].vis = 1; hRealmSee(i); })()"); t.step(2); save(t, 'hearth_realm_hearths.jpg')
+    t.key('KeyR'); t.step(3); t.js(CLEAR)
+
     # the war table: what is known of the country, and a party on the road
     t.js("""(() => { const h = HC.regs.find(R => R.home); for (const R of HC.regs) if (Math.abs(R.i - h.i) <= 1 && Math.abs(R.j - h.j) <= 1) HS.seen[R.id] = 1;
       const s = HC.sites.filter(q => q.kind === 'camp' && HS.seen[q.reg] && hSiteHeld(q).length)[0]; if (s) hMissionSend('raid', s, HC.regs[s.reg], 2); })()""")

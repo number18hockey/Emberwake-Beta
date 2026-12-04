@@ -44,13 +44,13 @@ function hMissionLoad(S, d) {
   if (Array.isArray(d.news)) for (const q of d.news.slice(0, 8)) if (Array.isArray(q) && typeof q[1] === 'string') S.news.push([q[0] | 0, q[1].slice(0, 220), typeof q[2] === 'string' ? q[2].slice(0, 9) : '']);
   if (Array.isArray(d.missions)) for (const q of d.missions.slice(0, 4)) {
     if (!q || !HMIS[q.k]) continue; const who = (Array.isArray(q.who) ? q.who : []).map(i => S.army[i]).filter(a => a && !a.aw), pk = (Array.isArray(q.pk) ? q.pk : []).map(i => S.beasts[i]).filter(b => b && !b.aw); if (!who.length && !pk.length) continue;
-    const M = { id: ++S.mid, k: q.k, site: isFinite(q.site) ? q.site | 0 : -1, reg: clamp(q.reg | 0, 0, HREG.cols * HREG.rows - 1), sq: (q.sq | 0) & 15, who, pk, st: q.st === 'back' ? 'back' : 'out', t: max(0, q.t | 0), t0: max(60, q.t0 | 0), tw: max(0, q.tw | 0), tb: max(60, q.tb | 0), x0: num(q.x0, 0), y0: num(q.y0, 0), x1: num(q.x1, 0), y1: num(q.y1, 0), res: q.res && typeof q.res === 'object' ? q.res : null };
+    const M = { id: ++S.mid, k: q.k, rw: isFinite(q.rw) && q.rw >= 0 ? q.rw | 0 : -1, site: isFinite(q.site) ? q.site | 0 : -1, reg: clamp(q.reg | 0, 0, HREG.cols * HREG.rows - 1), sq: (q.sq | 0) & 15, who, pk, st: q.st === 'back' ? 'back' : 'out', t: max(0, q.t | 0), t0: max(60, q.t0 | 0), tw: max(0, q.tw | 0), tb: max(60, q.tb | 0), x0: num(q.x0, 0), y0: num(q.y0, 0), x1: num(q.x1, 0), y1: num(q.y1, 0), res: q.res && typeof q.res === 'object' ? q.res : null };
     if (M.st === 'back' && !M.res) M.res = { win: 0, lines: [], loot: {}, lost: [], recalled: 1 };
     for (const a of who) a.aw = M.id; for (const b of pk) b.aw = M.id; S.missions.push(M);
   }
 }
 function hMissionSave() {
-  const S = HS; return { news: S.news, missions: S.missions.map(M => ({ k: M.k, site: M.site, reg: M.reg, sq: M.sq, who: M.who.map(a => S.army.indexOf(a)).filter(i => i >= 0), pk: M.pk.map(b => S.beasts.indexOf(b)).filter(i => i >= 0), st: M.st, t: M.t | 0, t0: M.t0, tw: M.tw, tb: M.tb, x0: round(M.x0), y0: round(M.y0), x1: round(M.x1), y1: round(M.y1), res: M.res })) };
+  const S = HS; return { news: S.news, missions: S.missions.map(M => ({ k: M.k, rw: M.rw >= 0 ? M.rw : -1, site: M.site, reg: M.reg, sq: M.sq, who: M.who.map(a => S.army.indexOf(a)).filter(i => i >= 0), pk: M.pk.map(b => S.beasts.indexOf(b)).filter(i => i >= 0), st: M.st, t: M.t | 0, t0: M.t0, tw: M.tw, tb: M.tb, x0: round(M.x0), y0: round(M.y0), x1: round(M.x1), y1: round(M.y1), res: M.res })) };
 }
 function hMissionBegin() { HWT.sel = null; HWT.sq = 0; HWT.k = ''; }
 function hNews(text, col) { const S = HS; if (!S || !S.news) return; S.news.unshift([hTownDay(), text, col || '']); if (S.news.length > 8) S.news.pop(); }
@@ -92,7 +92,7 @@ const hOddsWord = p => p >= .85 ? 'it should be yours' : p >= .68 ? 'the odds ar
 function hMissionFrom(bits) { let x = 0, y = 0, n = 0; for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (bits >> i & 1 && q && q.n) { x += q.cx; y += q.cy; n++; } } return n ? [x / n, y / n] : [hMid(), 184]; }
 const hRoadT = (x0, y0, x1, y1) => { const k = hTech('roads') ? .67 : 1; return clamp(round(hypot(x1 - x0, y1 - y0) / 1.05 * k), round(420 * k), 7200); };   // (pathfinders: a third faster)
 function hMissionSqName(bits) { const n = []; for (let i = 0; i < 3; i++) if (bits >> i & 1) n.push(HSQ[i].n); const s = n.length ? (n.length > 1 ? 'Squads ' : 'Squad ') + n.join(' and ') : ''; return s + (bits & 8 ? (s ? ' and the pack' : 'The pack') : ''); }
-function hMissionAt(M) { const s = HC.sites[M.site], R = HC.regs[M.reg] || HC.regs[0]; return s ? hSiteName(s) : HS.seen[R.id] ? R.name : 'the dark ' + hWay(R.cx, R.cy).replace('a short way ', ''); }
+function hMissionAt(M) { if (M.rw >= 0 && HS.realm && HS.realm.w[M.rw]) return HS.realm.w[M.rw].hn + ', in the realm'; const s = HC.sites[M.site], R = HC.regs[M.reg] || HC.regs[0]; return s ? hSiteName(s) : HS.seen[R.id] ? R.name : 'the dark ' + hWay(R.cx, R.cy).replace('a short way ', ''); }
 function hMissionWhy(k, s, R, bits) {
   const S = HS; if (!HMIS[k] || !hMissionKinds(s, R).includes(k)) return 'there is nothing to be done there';
   if (!bits) return 'choose who goes: a squad, or the pack'; const W = hMissionWho(bits); if (!W[0].length && !W[1].length) return 'nobody in it is fit to go';
@@ -134,11 +134,12 @@ function hMissionFight(M, foe, type, res, light) {
   }
 }
 function hMissionResolve(M) {
-  const S = HS, s = HC.sites[M.site] || null, R = HC.regs[M.reg] || HC.regs[0], k = M.k, res = M.res = { win: 1, lines: [], loot: {}, lost: [], hurt: 0, prom: [], where: s ? 'at ' + hSiteName(s) : 'in ' + R.name };
+  const S = HS, RW = M.rw >= 0 && S.realm ? S.realm.w[M.rw] : null, s = RW ? null : HC.sites[M.site] || null, R = HC.regs[M.reg] || HC.regs[0], k = M.k, res = M.res = { win: 1, lines: [], loot: {}, lost: [], hurt: 0, prom: [], where: RW ? 'at ' + RW.hn : s ? 'at ' + hSiteName(s) : 'in ' + R.name };
   M.who = M.who.filter(a => S.army.includes(a)); M.pk = M.pk.filter(b => S.beasts.includes(b)); if (!M.who.length && !M.pk.length) { res.win = 0; return; }
   const ring = R.ring | 0, r0 = new Map(M.who.map(a => [a, hRankOf(a)])), add = (r, n) => { n = round(n); if (n > 0) res.loot[r] = (res.loot[r] | 0) + n; }, cap = t => t[0].toUpperCase() + t.slice(1), say = (t, col) => res.lines.push([t, col || '#e9dcc0']);
   let news = '';
-  if (k === 'scout') {
+  if (RW) news = hRealmSack(M, RW, res, add, say);
+  else if (k === 'scout') {
     S.seen[R.id] = 1; say(R.name + ' is on your map: ' + HBIO_N[R.bio] + (ring > 1 ? ', and dangerous ground.' : '.'));
     for (const q of HC.sites.filter(q => q.reg === R.id).slice(0, 4)) { const rv = q.kind === 'hold' ? hRivalOf(q) : null; say(cap(hSiteName(q)) + (rv ? ', the hall of ' + rv.n : '') + ': ' + (q.kind === 'grove' ? 'good water' : hSiteWho(q)) + '.', '#b9bdd0'); }
     if (Math.random() < (.05 + .07 * ring) * (hMissionPow(M.who, M.pk, 'scout') > 2.4 ? .35 : 1)) { say('They were seen, and had to cut their way out.', '#ff9a8a'); hMissionFight(M, 1 + ring * 1.2, 'men', res, 1); res.win = 1; }
@@ -184,6 +185,7 @@ function hMissionHome(M) {
   const got = []; for (const r of HRES) if (res.loot && res.loot[r]) { const k = hAdd(r, res.loot[r]); if (k) got.push(k + ' ' + r); }
   const nm = hMissionSqName(M.sq), none = !n && !abed, lines = (res.lines || []).slice(0, 6).map(l => Array.isArray(l) ? l : [String(l), '#e9dcc0']);
   if (res.recalled) lines.push(['Called home before they got there.', '#b9bdd0']);
+  if (res.ag && S.realm) { S.realm.ag += res.ag; lines.push(['silver: ' + res.ag, '#ffd35a']); }
   if (got.length) lines.push(['into the store: ' + got.join(', '), '#7ddc6f']); else if (res.loot && Object.keys(res.loot).length) lines.push(['the store is full: what they carried was left at the door', '#ff9a8a']);
   if (res.lost && res.lost.length) lines.push(['did not come home: ' + res.lost.join(', '), '#ff6b6b']);
   if (res.hurt) lines.push([res.hurt + ' hurt' + (abed ? ', ' + abed + ' of them carried to bed' : ''), '#ff9a8a']); else if (res.fought && !none) lines.push(['every one of them is on their feet', '#7ddc6f']);

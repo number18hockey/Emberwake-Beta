@@ -177,7 +177,7 @@ function hDeedsTick() {
   const S = HS, quiet = HEC.quiet; HEC.quiet = 0;
   for (const D of HDEED) {
     if (S.deeds[D.id] || !D.ok(S)) continue;
-    S.deeds[D.id] = hTownDay(); S.renown += D.rn; hDirty();
+    S.deeds[D.id] = hTownDay(); S.renown += round(D.rn * (hCreed('fire') ? 1.2 : 1)); hDirty();
     if (quiet) continue;   // (counted on the first look at a town from before deeds: renown, and nothing said)
     for (const r in D.g) hAdd(r, D.g[r]);
     hToast('DEED: ' + D.n, D.d + '.  +' + D.rn + ' renown' + (hGoods(D.g) ? ', ' + hGoods(D.g) : ''), HUI.gold, HUI_IC.star); sfx('quest', 0);

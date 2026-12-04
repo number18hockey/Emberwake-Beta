@@ -2,6 +2,16 @@
 
 Newest first.
 
+## The realm beyond the hills
+
+- **The realm.** Once the fire is a campfire, the rest of the realm opens beyond the hills: twenty-two other hearths, each with a warden and a temper of its own. **All of them are played by the game, for your town alone**: there are no other players and no server, and the realm says so wherever it is shown. **R** opens its book (**REALM** at the side, and on a phone).
+- **Its talk**: trade calls, boasts, news of wars, and what the wardens make of you, in the book and, on a computer, at the foot of the screen. Call out yourself, and somebody answers.
+- **The roll** of every hearth, and a season every seven days whose best three are named and paid.
+- **Four great houses**, each with a creed of its own (raids, trade, renown, drill). Swear to one from a great fire, give to its chest and rise in it. Houses go to war, and a war is won by raids.
+- **The market**: prices that move, the wardens' offers, three offers of your own, and an auction block for relics, crystal, steel, a sellsword and an old war banner. It is paid for in **silver**, new along the top of the screen.
+- **The hearths**: send an envoy, buy a hearth's wares, or send squads to raid it (the fight is weighed, as at the war table). A warden you rob may pay a warden of your own country to ride against you.
+- While the page is shut, the realm works out a day of its own for every four hours (at most a week of them), and tells you what came of them.
+
 ## Soldiers who learn
 
 - **Drill, from a rabble to war-wise.** Each squad has a drill, I to IV, learned at the barracks one squad at a time while it keeps the town. A rabble charges whoever is nearest. A drilled squad chooses its foes, sets its pikes against a charge and puts its shields up under arrows. A disciplined one keeps its line (and a line blocks better), its bows step back from a blade and shoot as they go, its hurt step back to mend, and it falls back in order instead of running. A war-wise squad fights as one: a shield wall against arrows, volleys at one mark, pikes set together, two to stand over anyone who falls, and the enemy's captain marked.

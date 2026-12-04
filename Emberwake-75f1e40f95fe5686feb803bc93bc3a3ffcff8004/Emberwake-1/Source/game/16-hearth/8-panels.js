@@ -39,6 +39,7 @@ function hTopBar(c, uw, box) {
   const items = [], folkS = all + '/' + beds;
   for (let g = 0; g < 3; g++) { const L = known.filter(r => HRES_INFO[r].g === g); L.forEach((r, i) => items.push({ r, w: HICON[r].width + 8 + textW(String(floor(S.stock[r]))), end: i === L.length - 1 })); }
   items.push({ folk: 1, w: HICON.folk.width + 8 + textW(folkS) }); if (S.renown) items.push({ rn: 1, w: HUI_IC.crown.width + 8 + textW(String(S.renown)) });
+  if (hRealmOn()) items.push({ ag: 1, w: HUI_IC.coin.width + 8 + textW(String(S.realm.ag)) });   // (silver: the realm's coin, once there is a realm)
   let cw = 0; for (const it of items) cw += it.w + 3 + (it.end ? 8 : 0);
   const fw = 30 + max(textW(nm), 66), dayS = 'DAY ' + hTownDay(), hourS = hHourWord(), rw = 3 * 15 + 14 + 10 + textW(dayS) + 4 + textW(hourS), one = fw + cw + rw + 10 <= uw;
   // where each goes
@@ -68,6 +69,9 @@ function hTopBar(c, uw, box) {
       const w = hChip(c, x, y, HICON.folk, folkS, all >= beds && S.fire ? HUI.bad : HUI.paper);
       if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = [['PEOPLE  ' + all + ', beds for ' + beds, HUI.paper, HICON.folk], ...(S.army.length ? [[S.army.length + ' of them under arms', HUI.dim]] : []), [hIdle() + ' without work (they build with you)', HUI.dim], [S.fire && all >= beds ? 'every bed is taken: nobody new will come' : (mob ? 'PEOPLE' : 'L') + ' lists them all', S.fire && all >= beds ? HUI.bad : HUI.mute]];
       hit(x - 1, y - 2, w + 3, 15, () => { if (UI.open !== 'hearth') toggleUI('hearth'); sfx('ui'); }, false, 'btn:stock people');
+    } else if (it.ag) {
+      const w = hChip(c, x, y, HUI_IC.coin, S.realm.ag, HR_AG); if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = hSilverTip();
+      hit(x - 1, y - 2, w + 3, 15, () => hRealmOpen(3), false, 'btn:stock silver');
     } else {
       const w = hChip(c, x, y, HUI_IC.crown, S.renown, HUI.gold, { lit: 1 });
       if (inR(x - 1, y - 2, w + 3, 15)) { const D = hNextDeed(); TOWN.tip = [['RENOWN ' + S.renown, HUI.gold, HUI_IC.crown], ['what the town is known for: its deeds', HUI.paper], ...(D ? [['next: ' + D.n.toLowerCase() + ' (' + D.d + ')', HUI.dim]] : []), [(mob ? 'TOWN' : 'T') + ': the town book', HUI.mute]]; }
@@ -203,8 +207,9 @@ function drawTownHud(c) {
   const big = uw > 330, mw = big ? 104 : 70, mh = big ? 64 : 44, mx = uw - mw - 6, my = bh + 7;
   hPlate(c, mx - 3, my - 3, mw + 6, mh + 6, 'card'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hTableToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh);
   { let ry = my + mh + 6; const bw = mob ? mw + 2 : 98, bht = mob ? 17 : 14, bx = uw - 5 - bw;
-    const B = [[cmd ? 'ON FOOT' : 'COMMAND', () => hCmdView(!TOWN.cmdv), 'TAB', cmd ? HUI_IC.boots : HUI_IC.eye, 'look down on the field: choose squads, send them, set how they stand. the day slows to a crawl'], ['WAR TABLE', hTableToggle, 'M', HUI_IC.map, 'the whole country: who holds what, and where a squad could be sent without you'], ['TOWN', () => toggleUI('town'), 'T', HUI_IC.book, 'the town book: what is in the stores and how it is made, what the council is learning, the deeds'], ['PEOPLE', () => toggleUI('hearth'), 'L', HICON.folk, 'everyone in the town, and what each is doing']];
-    for (const q of B) { if (hBtn(c, bx, ry, bw, bht, q[0], q[1], { on: q[2] === 'TAB' && cmd, icon: q[3], key: q[2], left: 1, tip: [[q[0], HUI.gold, q[3]], ...wrapText(q[4], 190).map(l => [l, HUI.dim])] }) || inR(bx, ry, bw, bht)) over = true; ry += bht + 3; } }
+    const B = [[cmd ? 'ON FOOT' : 'COMMAND', () => hCmdView(!TOWN.cmdv), 'TAB', cmd ? HUI_IC.boots : HUI_IC.eye, 'look down on the field: choose squads, send them, set how they stand. the day slows to a crawl'], ['WAR TABLE', hTableToggle, 'M', HUI_IC.map, 'the whole country: who holds what, and where a squad could be sent without you'], ['TOWN', () => toggleUI('town'), 'T', HUI_IC.book, 'the town book: what is in the stores and how it is made, what the council is learning, the deeds'], ['PEOPLE', () => toggleUI('hearth'), 'L', HICON.folk, 'everyone in the town, and what each is doing'],
+      ...(hRealmOn() ? [['REALM', () => hRealmOpen(), 'R', hRIc('banner'), 'the realm beyond the hills: its talk, its roll, the four houses, the market and the other hearths. Every warden in it is played by the game', (c, x, y, w, h) => hRealmBadge(c, x, y, w, h, 'R')]] : [])];
+    for (const q of B) { if (hBtn(c, bx, ry, bw, bht, q[0], q[1], { on: q[2] === 'TAB' && cmd, icon: q[3], key: q[2], left: 1, tip: [[q[0], HUI.gold, q[3]], ...wrapText(q[4], 190).map(l => [l, HUI.dim])] }) || inR(bx, ry, bw, bht)) over = true; if (q[5]) q[5](c, bx, ry, bw, bht); ry += bht + (uh < 340 && !mob ? 2 : 3); } }   // (closer together on a short screen: five of them, and a card under them)
   // left: (on a phone, yourself first) what to do next, then the news
   let ly = bh + 7; const lx = mob ? max(5, touchBarRight() + 4) : 6, gw = min(184, uw - mw - 18 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
   if (mob) { ly += hVitals(c, lx, ly, box) + 4; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; } }
@@ -219,7 +224,7 @@ function drawTownHud(c) {
     const ls = wrapText(mob ? 'touch the ground: the chosen squads go there. touch a foe: at them' : 'click the ground: the chosen squads go there. click a foe: at them. right-drag or W A S D: look around', max(150, min(r[2] - 8, uw - 300)));
     ls.forEach((l, i) => hStrip(c, uw / 2, r[1] - 6 - (ls.length - i) * 13, l)); }
   else hCard(c, box);
-  hAskDraw(c, box);
+  hAskDraw(c, box); hRealmCorner(c, uw, uh, box);
   if (HARMY.wheel) hWheelDraw(c);
   // what the fire says: a strip of warm glass, the words coming as they are spoken
   if (G.sayCur && !G.dialog) {

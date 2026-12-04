@@ -6,6 +6,8 @@ from hearth import Town
 
 t = Town()
 g = t.grow(); t.step(60)
+# (the wardens of the country kept at peace the while: raids are raids.py's, and a soldier lost in one would be missed when the town is read back)
+t.js("for (const r of HS.rivals) hTruce(r, 60)")
 t.check('a town some way along: three at work, six under arms', g == [3, 6], g)
 t.check('a plot that is taken cannot be built on again, and one beyond the light cannot be built on yet', t.js("hWhyNot('1n', 'house')") != '' and t.js("hWhyNot('9n', 'house')") != '', t.js("[hWhyNot('1n', 'house'), hWhyNot('9n', 'house')]"))
 
@@ -58,5 +60,7 @@ t.shot('hearth_town_night.png')
 
 # written down, and read back
 b = t.js("(() => { const d = JSON.parse(JSON.stringify(hearthSave())), q = () => ({lots: Object.keys(HS.lots).sort().map(k => k + ':' + HS.lots[k].k + HS.lots[k].lv).join(), folk: HS.folk.length, army: HS.army.map(a => a.n + a.c).join(), fire: HS.fire, wood: Math.round(HS.stock.wood)}), a = q(); hearthLoad(d); hearthBegin(false); for (let i = 0; i < 60; i++) tick(); return [a, q(), HU.list.filter(u => u.team === 0 && !u.dead && !u.gone).length]; })()")
-t.check('the town written down and read back is the same town, with its people on their feet', b[0] == b[1] and b[2] >= 6, b)
+# (the wood is let run a little: in the sixty ticks after it is read back the fire burns some and the yards bring some)
+same = all(b[0][k] == b[1][k] for k in b[0] if k != 'wood') and abs(b[0]['wood'] - b[1]['wood']) <= 3
+t.check('the town written down and read back is the same town, with its people on their feet', same and b[2] >= 6, b)
 t.done()

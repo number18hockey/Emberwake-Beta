@@ -15657,7 +15657,7 @@ function drawUI(c) {
     if (UI.open && UI.open !== 'score') menuVeil(c, UI.open);
     if (hearthOver()) drawTownHud(c); else drawHUD(c);
     if (UI.open === 'inv') drawInv(c); else if (UI.open === 'codex') drawCodex(c); else if (UI.open === 'pause') drawPause(c); else if (UI.open === 'coop') drawCoopPanel(c);
-    else if (UI.open === 'book') drawBook(c); else if (UI.open === 'stn') drawStation(c); else if (UI.open === 'knap') drawKnap(c); else if (UI.open === 'map') drawMap(c); else if (UI.open === 'board') drawBoard(c); else if (UI.open === 'rift') drawRiftUI(c); else if (UI.open === 'echo') drawEchoUI(c); else if (UI.open === 'ending') drawEndingUI(c); else if (UI.open === 'hearth') drawHearthPanel(c); else if (UI.open === 'wartable') drawWarTable(c); else if (UI.open === 'town') drawTownBook(c);
+    else if (UI.open === 'book') drawBook(c); else if (UI.open === 'stn') drawStation(c); else if (UI.open === 'knap') drawKnap(c); else if (UI.open === 'map') drawMap(c); else if (UI.open === 'board') drawBoard(c); else if (UI.open === 'rift') drawRiftUI(c); else if (UI.open === 'echo') drawEchoUI(c); else if (UI.open === 'ending') drawEndingUI(c); else if (UI.open === 'hearth') drawHearthPanel(c); else if (UI.open === 'wartable') drawWarTable(c); else if (UI.open === 'town') drawTownBook(c); else if (UI.open === 'realm') drawRealmBook(c);
     if (!SETTINGS.fpsMode && !hearthOver()) drawCompass(c);
     if (WORLD.arena && !WORLD.royale && keys.Tab && !UI.open) drawScore(c);
     if (G.dialog) drawDialog(c);
@@ -26343,7 +26343,7 @@ function hearthNew() {
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
   return { v: 3, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, folk: [], come: 0, eat: 0, hungry: 0, days: 0, told: {},
-    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank() };
+    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), realm: null };
 }
 function hearthLoad(d) {
   Object.assign(TOWN, { sel: null, feed: [], pops: [], report: null, repq: [], speed: 1, drag: null, razeAsk: null, hoverKey: null, hoverFolk: null, hoverUnit: null, cmdv: false, snap: 1, ask: null, bkey: '', tip: null, zoomD: 0 });
@@ -26369,7 +26369,7 @@ function hearthLoad(d) {
   if (d.seen && typeof d.seen === 'object') for (const k in d.seen) S.seen[k] = 1;
   if (d.drop && isFinite(d.drop.x) && isFinite(d.drop.y) && d.drop.pack) { S.drop = { x: +d.drop.x, y: +d.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, d.drop.pack[r] | 0); }
   if (d.cmd && isFinite(d.cmd.x) && isFinite(d.cmd.y)) S.cmd = { x: +d.cmd.x, y: +d.cmd.y, hp: clamp(num(d.cmd.hp, 1), .1, 1) };
-  hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d);
+  hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hRealmLoad(S, d.realm);
   hAssign();
 }
 function hearthSave() {
@@ -26377,7 +26377,7 @@ function hearthSave() {
   for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; if (L.rx) lots[k].rx = L.rx; }
   const stock = {}; for (const r of HRES) stock[r] = r1(S.stock[r]);
   return Object.assign({ v: 3, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), told: S.told, born: S.born,
-    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave());
+    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), { realm: hRealmSave() });
 }
 // what of the town cannot be walked through, as one word: when it changes, the ground is read again
 function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate.e.lv; for (const k in S.lots) { const L = S.lots[k]; s += k + L.k + (L.lv + (L.up ? 1 : 0)); } return s; }
@@ -26387,7 +26387,7 @@ function hearthBegin(fresh) {
   hCountryMake(); HC.lit = -1; hCountryTown(); hBlocksBuild(); TOWN.bkey = hBlockKey();
   hUnitsBegin();
   { const c = S.cmd, at = c && hInCountry(c.x, c.y, 30) && hFree(c.x, c.y, 4, 0) === 0 ? [c.x, c.y] : [hMid() + 18, HPLAN.fire + 16], u = hCmdMake(at[0], at[1]); if (c) u.hp = max(1, round(u.maxhp * c.hp)); HWD.reg = -1; HWD.fall = 0; HWD.fade = 0; HWD.act = null; HWD.near = null; HWD.danger = 0; }
-  hSitesBegin(); hArmyBegin(); hRaidBegin(); hBeastBegin(); hMissionBegin();
+  hSitesBegin(); hArmyBegin(); hRaidBegin(); hBeastBegin(); hMissionBegin(); hRealmBegin();
   Object.assign(TOWN, { snap: 1, cmdv: false, zoomD: 0, sel: null });
   G.banner = { text: 'HEARTHHOLD', sub: fresh ? 'a cold hearth on the old road. it is yours to light' : S.fire ? 'day ' + hTownDay() + '. the fire is ' + (S.low ? 'low' : 'lit') : 'the hearth is still cold', t: 0 };
   if (fresh) { say('A ring of cold stones, the stubs of old walls, and the road running out both ways into the trees.'); say(mobileDevice ? 'A fire needs wood. Some lies fallen along the road: walk out with the stick, stand by it and hold USE.' : 'A fire needs wood. Some lies fallen along the road: walk out (W A S D), stand by it and hold E.'); }
@@ -26483,7 +26483,7 @@ function hearthTick() {
   if (S.fire > 0 && --S.come <= 0) { S.come = round((2400 + ((Math.random() * 2400) | 0)) * hComeK()); if (!S.low && S.folk.length + S.army.length < hBeds() && (S.stock.food >= 4 || S.folk.length < 3) && S.hungry < 7) { hFolkCome(); if (S.folk.length === 1) S.come = 500; } }
   // everyone: the townsfolk, then whoever fights, then you, then what each side wants done
   hFolkTick(day && !hRaidOn());
-  hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hEconTick();
+  hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hEconTick(); hRealmTick();
   // something was built, raised or taken down: what can be walked through is read again
   if (TOWN.t % 6 === 0) { const k = hBlockKey(); if (k !== TOWN.bkey) { TOWN.bkey = k; hCountryTown(); hBlocksBuild(); } }
   for (let i = TOWN.feed.length - 1; i >= 0; i--) if (++TOWN.feed[i].t > 420) TOWN.feed.splice(i, 1);
@@ -26524,6 +26524,7 @@ function hearthKey(k, e) {
   if (open === 'wartable') { if (k === 'Escape') hTableToggle(); else hTableKey(k); pressed[k] = false; return true; }
   if (k === 'KeyL' && (!open || open === 'hearth')) { toggleUI('hearth'); pressed[k] = false; return true; }
   if (k === 'KeyT' && (!open || open === 'town')) { toggleUI('town'); pressed[k] = false; return true; }
+  if (k === 'KeyR' && hRealmOn() && (!open || open === 'realm')) { hRealmOpen(); pressed[k] = false; return true; }
   if (k === 'Tab') { if (!open) hCmdView(!TOWN.cmdv); pressed[k] = false; return true; }
   // (a panel is open: Escape and P close it the old way, the sound key still works, and nothing else is anyone's)
   if (open) { if (k === 'Escape' || k === 'KeyP' || k === 'KeyO') return false; pressed[k] = false; return true; }
@@ -27436,7 +27437,7 @@ function hTrainWhy(cls) {
 function hTrain(cls) {
   if (hTrainWhy(cls)) { sfx('deny'); return false; } const C = HCLS[cls], F = HS.folk, f = hFreeHand(), cnt = [0, 0, 0]; for (const a of HS.army) cnt[a.sq]++;
   F.splice(F.indexOf(f), 1); hPay(C.c);
-  HS.army.push({ id: HS.aid = (HS.aid | 0) + 1, n: f.n, sk: f.sk, c: cls, xp: 0, hp: 1, sq: cnt.indexOf(min(...cnt)), tr: C.t * 60, k: 0, w: 0, u: null, aw: 0 });
+  HS.army.push({ id: HS.aid = (HS.aid | 0) + 1, n: f.n, sk: f.sk, c: cls, xp: 0, hp: 1, sq: cnt.indexOf(min(...cnt)), tr: round(C.t * 60 * (hCreed('drill') ? .5 : 1)), k: 0, w: 0, u: null, aw: 0 });
   hSay(f.n + ' takes up the ' + C.w + '. Training at the yard.', '#8ff5e6'); hAssign(); hDirty(); sfx('craft', 0); return true;
 }
 // a soldier is let go: back to the town, with no trade
@@ -27448,7 +27449,7 @@ function hDismiss(a) {
 function hSoldierStats(a, u) {
   const C = HCLS[a.c], r = hRankOf(a), W = HARMS_W[hArmsW()], A = HARMS_A[hArmsA()], dl = hDrillOf(a.sq), k = u.maxhp ? u.hp / u.maxhp : a.hp, tav = hKindOn('tavern'), P = r >= 2 ? a.c : '', P2 = r >= 3 ? a.c : '';
   u.maxhp = round(C.hp * (1 + .16 * r)); u.hp = max(1, round(u.maxhp * k)); u.kit = C.kit; u.dm = C.dm * (1 + .09 * r) * W.dm * (tav ? 1.05 : 1); u.sh = (C.sh || 0) + (P === 'blade' ? .1 : 0); u.arm = (C.arm || 0) + A.arm * (C.light || a.c === 'bow' ? .6 : 1);   // (bows, scouts and medics go lighter)
-  u.spd = C.spd; u.skill = min(.95, .5 + .12 * r + .03 * (dl - 1)); u.nerve = 58 + 9 * r + 4 * (dl - 1) + (tav ? 6 : 0); u.light = C.light || 0; u.fastK = a.c === 'scout' ? 1 : 0; u.sneak = a.c === 'scout' ? 1 : 0; u.name = a.n;
+  u.spd = C.spd; u.skill = min(.95, .5 + .12 * r + .03 * (dl - 1)); u.nerve = 58 + 9 * r + 4 * (dl - 1) + (tav ? 6 : 0) + hRealmNerve(); u.light = C.light || 0; u.fastK = a.c === 'scout' ? 1 : 0; u.sneak = a.c === 'scout' ? 1 : 0; u.name = a.n;
   // the arts of the ranks (12-units.js asks for each where a blow is struck or taken)
   u.riposte = P2 === 'blade'; u.rch = P === 'pike' ? 4 : 0; u.impale = P2 === 'pike'; u.rng = P === 'bow' ? 1.16 : 1; u.twin = P2 === 'bow'; u.sunder = P === 'axe'; u.whirl = P2 === 'axe'; u.dodge = P === 'scout' ? .15 : 0; u.cutter = P2 === 'scout';
   u.medic = C.heal ? 1 + (r >= 2 ? 1 : 0) + (r >= 3 ? 1 : 0) : 0; u.ins = r >= 2 ? r - 1 : 0;
@@ -27531,7 +27532,7 @@ function hSquadKeep(i) {
 }
 // ---------------- drill: how well a squad thinks ----------------
 // learned at the barracks, a squad at a time, while the squad goes on keeping the town; a war college teaches twice as fast
-const hDrillDays = n => HDRILL[n].days / (hBarLv() >= 5 ? 2 : 1);
+const hDrillDays = n => HDRILL[n].days / (hBarLv() >= 5 ? 2 : 1) / (hCreed('drill') ? 1.33 : 1);
 function hDrillWhy(i) {
   const Q = HS.sq[i], D = HDRILL[(Q.dl || 1) + 1]; if (!D) return 'as well drilled as soldiers get'; if (Q.dt) return 'drilling now';
   if (!hKindOn('barracks')) return 'needs a drill yard'; if (hBarLv() < D.bar) return 'needs a ' + HB.barracks.lv[D.bar - 1].n.toLowerCase();
@@ -28375,6 +28376,7 @@ function hTopBar(c, uw, box) {
   const items = [], folkS = all + '/' + beds;
   for (let g = 0; g < 3; g++) { const L = known.filter(r => HRES_INFO[r].g === g); L.forEach((r, i) => items.push({ r, w: HICON[r].width + 8 + textW(String(floor(S.stock[r]))), end: i === L.length - 1 })); }
   items.push({ folk: 1, w: HICON.folk.width + 8 + textW(folkS) }); if (S.renown) items.push({ rn: 1, w: HUI_IC.crown.width + 8 + textW(String(S.renown)) });
+  if (hRealmOn()) items.push({ ag: 1, w: HUI_IC.coin.width + 8 + textW(String(S.realm.ag)) });   // (silver: the realm's coin, once there is a realm)
   let cw = 0; for (const it of items) cw += it.w + 3 + (it.end ? 8 : 0);
   const fw = 30 + max(textW(nm), 66), dayS = 'DAY ' + hTownDay(), hourS = hHourWord(), rw = 3 * 15 + 14 + 10 + textW(dayS) + 4 + textW(hourS), one = fw + cw + rw + 10 <= uw;
   // where each goes
@@ -28404,6 +28406,9 @@ function hTopBar(c, uw, box) {
       const w = hChip(c, x, y, HICON.folk, folkS, all >= beds && S.fire ? HUI.bad : HUI.paper);
       if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = [['PEOPLE  ' + all + ', beds for ' + beds, HUI.paper, HICON.folk], ...(S.army.length ? [[S.army.length + ' of them under arms', HUI.dim]] : []), [hIdle() + ' without work (they build with you)', HUI.dim], [S.fire && all >= beds ? 'every bed is taken: nobody new will come' : (mob ? 'PEOPLE' : 'L') + ' lists them all', S.fire && all >= beds ? HUI.bad : HUI.mute]];
       hit(x - 1, y - 2, w + 3, 15, () => { if (UI.open !== 'hearth') toggleUI('hearth'); sfx('ui'); }, false, 'btn:stock people');
+    } else if (it.ag) {
+      const w = hChip(c, x, y, HUI_IC.coin, S.realm.ag, HR_AG); if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = hSilverTip();
+      hit(x - 1, y - 2, w + 3, 15, () => hRealmOpen(3), false, 'btn:stock silver');
     } else {
       const w = hChip(c, x, y, HUI_IC.crown, S.renown, HUI.gold, { lit: 1 });
       if (inR(x - 1, y - 2, w + 3, 15)) { const D = hNextDeed(); TOWN.tip = [['RENOWN ' + S.renown, HUI.gold, HUI_IC.crown], ['what the town is known for: its deeds', HUI.paper], ...(D ? [['next: ' + D.n.toLowerCase() + ' (' + D.d + ')', HUI.dim]] : []), [(mob ? 'TOWN' : 'T') + ': the town book', HUI.mute]]; }
@@ -28539,8 +28544,9 @@ function drawTownHud(c) {
   const big = uw > 330, mw = big ? 104 : 70, mh = big ? 64 : 44, mx = uw - mw - 6, my = bh + 7;
   hPlate(c, mx - 3, my - 3, mw + 6, mh + 6, 'card'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hTableToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh);
   { let ry = my + mh + 6; const bw = mob ? mw + 2 : 98, bht = mob ? 17 : 14, bx = uw - 5 - bw;
-    const B = [[cmd ? 'ON FOOT' : 'COMMAND', () => hCmdView(!TOWN.cmdv), 'TAB', cmd ? HUI_IC.boots : HUI_IC.eye, 'look down on the field: choose squads, send them, set how they stand. the day slows to a crawl'], ['WAR TABLE', hTableToggle, 'M', HUI_IC.map, 'the whole country: who holds what, and where a squad could be sent without you'], ['TOWN', () => toggleUI('town'), 'T', HUI_IC.book, 'the town book: what is in the stores and how it is made, what the council is learning, the deeds'], ['PEOPLE', () => toggleUI('hearth'), 'L', HICON.folk, 'everyone in the town, and what each is doing']];
-    for (const q of B) { if (hBtn(c, bx, ry, bw, bht, q[0], q[1], { on: q[2] === 'TAB' && cmd, icon: q[3], key: q[2], left: 1, tip: [[q[0], HUI.gold, q[3]], ...wrapText(q[4], 190).map(l => [l, HUI.dim])] }) || inR(bx, ry, bw, bht)) over = true; ry += bht + 3; } }
+    const B = [[cmd ? 'ON FOOT' : 'COMMAND', () => hCmdView(!TOWN.cmdv), 'TAB', cmd ? HUI_IC.boots : HUI_IC.eye, 'look down on the field: choose squads, send them, set how they stand. the day slows to a crawl'], ['WAR TABLE', hTableToggle, 'M', HUI_IC.map, 'the whole country: who holds what, and where a squad could be sent without you'], ['TOWN', () => toggleUI('town'), 'T', HUI_IC.book, 'the town book: what is in the stores and how it is made, what the council is learning, the deeds'], ['PEOPLE', () => toggleUI('hearth'), 'L', HICON.folk, 'everyone in the town, and what each is doing'],
+      ...(hRealmOn() ? [['REALM', () => hRealmOpen(), 'R', hRIc('banner'), 'the realm beyond the hills: its talk, its roll, the four houses, the market and the other hearths. Every warden in it is played by the game', (c, x, y, w, h) => hRealmBadge(c, x, y, w, h, 'R')]] : [])];
+    for (const q of B) { if (hBtn(c, bx, ry, bw, bht, q[0], q[1], { on: q[2] === 'TAB' && cmd, icon: q[3], key: q[2], left: 1, tip: [[q[0], HUI.gold, q[3]], ...wrapText(q[4], 190).map(l => [l, HUI.dim])] }) || inR(bx, ry, bw, bht)) over = true; if (q[5]) q[5](c, bx, ry, bw, bht); ry += bht + (uh < 340 && !mob ? 2 : 3); } }   // (closer together on a short screen: five of them, and a card under them)
   // left: (on a phone, yourself first) what to do next, then the news
   let ly = bh + 7; const lx = mob ? max(5, touchBarRight() + 4) : 6, gw = min(184, uw - mw - 18 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
   if (mob) { ly += hVitals(c, lx, ly, box) + 4; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; } }
@@ -28555,7 +28561,7 @@ function drawTownHud(c) {
     const ls = wrapText(mob ? 'touch the ground: the chosen squads go there. touch a foe: at them' : 'click the ground: the chosen squads go there. click a foe: at them. right-drag or W A S D: look around', max(150, min(r[2] - 8, uw - 300)));
     ls.forEach((l, i) => hStrip(c, uw / 2, r[1] - 6 - (ls.length - i) * 13, l)); }
   else hCard(c, box);
-  hAskDraw(c, box);
+  hAskDraw(c, box); hRealmCorner(c, uw, uh, box);
   if (HARMY.wheel) hWheelDraw(c);
   // what the fire says: a strip of warm glass, the words coming as they are spoken
   if (G.sayCur && !G.dialog) {
@@ -30680,13 +30686,13 @@ function hMissionLoad(S, d) {
   if (Array.isArray(d.news)) for (const q of d.news.slice(0, 8)) if (Array.isArray(q) && typeof q[1] === 'string') S.news.push([q[0] | 0, q[1].slice(0, 220), typeof q[2] === 'string' ? q[2].slice(0, 9) : '']);
   if (Array.isArray(d.missions)) for (const q of d.missions.slice(0, 4)) {
     if (!q || !HMIS[q.k]) continue; const who = (Array.isArray(q.who) ? q.who : []).map(i => S.army[i]).filter(a => a && !a.aw), pk = (Array.isArray(q.pk) ? q.pk : []).map(i => S.beasts[i]).filter(b => b && !b.aw); if (!who.length && !pk.length) continue;
-    const M = { id: ++S.mid, k: q.k, site: isFinite(q.site) ? q.site | 0 : -1, reg: clamp(q.reg | 0, 0, HREG.cols * HREG.rows - 1), sq: (q.sq | 0) & 15, who, pk, st: q.st === 'back' ? 'back' : 'out', t: max(0, q.t | 0), t0: max(60, q.t0 | 0), tw: max(0, q.tw | 0), tb: max(60, q.tb | 0), x0: num(q.x0, 0), y0: num(q.y0, 0), x1: num(q.x1, 0), y1: num(q.y1, 0), res: q.res && typeof q.res === 'object' ? q.res : null };
+    const M = { id: ++S.mid, k: q.k, rw: isFinite(q.rw) && q.rw >= 0 ? q.rw | 0 : -1, site: isFinite(q.site) ? q.site | 0 : -1, reg: clamp(q.reg | 0, 0, HREG.cols * HREG.rows - 1), sq: (q.sq | 0) & 15, who, pk, st: q.st === 'back' ? 'back' : 'out', t: max(0, q.t | 0), t0: max(60, q.t0 | 0), tw: max(0, q.tw | 0), tb: max(60, q.tb | 0), x0: num(q.x0, 0), y0: num(q.y0, 0), x1: num(q.x1, 0), y1: num(q.y1, 0), res: q.res && typeof q.res === 'object' ? q.res : null };
     if (M.st === 'back' && !M.res) M.res = { win: 0, lines: [], loot: {}, lost: [], recalled: 1 };
     for (const a of who) a.aw = M.id; for (const b of pk) b.aw = M.id; S.missions.push(M);
   }
 }
 function hMissionSave() {
-  const S = HS; return { news: S.news, missions: S.missions.map(M => ({ k: M.k, site: M.site, reg: M.reg, sq: M.sq, who: M.who.map(a => S.army.indexOf(a)).filter(i => i >= 0), pk: M.pk.map(b => S.beasts.indexOf(b)).filter(i => i >= 0), st: M.st, t: M.t | 0, t0: M.t0, tw: M.tw, tb: M.tb, x0: round(M.x0), y0: round(M.y0), x1: round(M.x1), y1: round(M.y1), res: M.res })) };
+  const S = HS; return { news: S.news, missions: S.missions.map(M => ({ k: M.k, rw: M.rw >= 0 ? M.rw : -1, site: M.site, reg: M.reg, sq: M.sq, who: M.who.map(a => S.army.indexOf(a)).filter(i => i >= 0), pk: M.pk.map(b => S.beasts.indexOf(b)).filter(i => i >= 0), st: M.st, t: M.t | 0, t0: M.t0, tw: M.tw, tb: M.tb, x0: round(M.x0), y0: round(M.y0), x1: round(M.x1), y1: round(M.y1), res: M.res })) };
 }
 function hMissionBegin() { HWT.sel = null; HWT.sq = 0; HWT.k = ''; }
 function hNews(text, col) { const S = HS; if (!S || !S.news) return; S.news.unshift([hTownDay(), text, col || '']); if (S.news.length > 8) S.news.pop(); }
@@ -30728,7 +30734,7 @@ const hOddsWord = p => p >= .85 ? 'it should be yours' : p >= .68 ? 'the odds ar
 function hMissionFrom(bits) { let x = 0, y = 0, n = 0; for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (bits >> i & 1 && q && q.n) { x += q.cx; y += q.cy; n++; } } return n ? [x / n, y / n] : [hMid(), 184]; }
 const hRoadT = (x0, y0, x1, y1) => { const k = hTech('roads') ? .67 : 1; return clamp(round(hypot(x1 - x0, y1 - y0) / 1.05 * k), round(420 * k), 7200); };   // (pathfinders: a third faster)
 function hMissionSqName(bits) { const n = []; for (let i = 0; i < 3; i++) if (bits >> i & 1) n.push(HSQ[i].n); const s = n.length ? (n.length > 1 ? 'Squads ' : 'Squad ') + n.join(' and ') : ''; return s + (bits & 8 ? (s ? ' and the pack' : 'The pack') : ''); }
-function hMissionAt(M) { const s = HC.sites[M.site], R = HC.regs[M.reg] || HC.regs[0]; return s ? hSiteName(s) : HS.seen[R.id] ? R.name : 'the dark ' + hWay(R.cx, R.cy).replace('a short way ', ''); }
+function hMissionAt(M) { if (M.rw >= 0 && HS.realm && HS.realm.w[M.rw]) return HS.realm.w[M.rw].hn + ', in the realm'; const s = HC.sites[M.site], R = HC.regs[M.reg] || HC.regs[0]; return s ? hSiteName(s) : HS.seen[R.id] ? R.name : 'the dark ' + hWay(R.cx, R.cy).replace('a short way ', ''); }
 function hMissionWhy(k, s, R, bits) {
   const S = HS; if (!HMIS[k] || !hMissionKinds(s, R).includes(k)) return 'there is nothing to be done there';
   if (!bits) return 'choose who goes: a squad, or the pack'; const W = hMissionWho(bits); if (!W[0].length && !W[1].length) return 'nobody in it is fit to go';
@@ -30770,11 +30776,12 @@ function hMissionFight(M, foe, type, res, light) {
   }
 }
 function hMissionResolve(M) {
-  const S = HS, s = HC.sites[M.site] || null, R = HC.regs[M.reg] || HC.regs[0], k = M.k, res = M.res = { win: 1, lines: [], loot: {}, lost: [], hurt: 0, prom: [], where: s ? 'at ' + hSiteName(s) : 'in ' + R.name };
+  const S = HS, RW = M.rw >= 0 && S.realm ? S.realm.w[M.rw] : null, s = RW ? null : HC.sites[M.site] || null, R = HC.regs[M.reg] || HC.regs[0], k = M.k, res = M.res = { win: 1, lines: [], loot: {}, lost: [], hurt: 0, prom: [], where: RW ? 'at ' + RW.hn : s ? 'at ' + hSiteName(s) : 'in ' + R.name };
   M.who = M.who.filter(a => S.army.includes(a)); M.pk = M.pk.filter(b => S.beasts.includes(b)); if (!M.who.length && !M.pk.length) { res.win = 0; return; }
   const ring = R.ring | 0, r0 = new Map(M.who.map(a => [a, hRankOf(a)])), add = (r, n) => { n = round(n); if (n > 0) res.loot[r] = (res.loot[r] | 0) + n; }, cap = t => t[0].toUpperCase() + t.slice(1), say = (t, col) => res.lines.push([t, col || '#e9dcc0']);
   let news = '';
-  if (k === 'scout') {
+  if (RW) news = hRealmSack(M, RW, res, add, say);
+  else if (k === 'scout') {
     S.seen[R.id] = 1; say(R.name + ' is on your map: ' + HBIO_N[R.bio] + (ring > 1 ? ', and dangerous ground.' : '.'));
     for (const q of HC.sites.filter(q => q.reg === R.id).slice(0, 4)) { const rv = q.kind === 'hold' ? hRivalOf(q) : null; say(cap(hSiteName(q)) + (rv ? ', the hall of ' + rv.n : '') + ': ' + (q.kind === 'grove' ? 'good water' : hSiteWho(q)) + '.', '#b9bdd0'); }
     if (Math.random() < (.05 + .07 * ring) * (hMissionPow(M.who, M.pk, 'scout') > 2.4 ? .35 : 1)) { say('They were seen, and had to cut their way out.', '#ff9a8a'); hMissionFight(M, 1 + ring * 1.2, 'men', res, 1); res.win = 1; }
@@ -30820,6 +30827,7 @@ function hMissionHome(M) {
   const got = []; for (const r of HRES) if (res.loot && res.loot[r]) { const k = hAdd(r, res.loot[r]); if (k) got.push(k + ' ' + r); }
   const nm = hMissionSqName(M.sq), none = !n && !abed, lines = (res.lines || []).slice(0, 6).map(l => Array.isArray(l) ? l : [String(l), '#e9dcc0']);
   if (res.recalled) lines.push(['Called home before they got there.', '#b9bdd0']);
+  if (res.ag && S.realm) { S.realm.ag += res.ag; lines.push(['silver: ' + res.ag, '#ffd35a']); }
   if (got.length) lines.push(['into the store: ' + got.join(', '), '#7ddc6f']); else if (res.loot && Object.keys(res.loot).length) lines.push(['the store is full: what they carried was left at the door', '#ff9a8a']);
   if (res.lost && res.lost.length) lines.push(['did not come home: ' + res.lost.join(', '), '#ff6b6b']);
   if (res.hurt) lines.push([res.hurt + ' hurt' + (abed ? ', ' + abed + ' of them carried to bed' : ''), '#ff9a8a']); else if (res.fought && !none) lines.push(['every one of them is on their feet', '#7ddc6f']);
@@ -31577,7 +31585,7 @@ function hDeedsTick() {
   const S = HS, quiet = HEC.quiet; HEC.quiet = 0;
   for (const D of HDEED) {
     if (S.deeds[D.id] || !D.ok(S)) continue;
-    S.deeds[D.id] = hTownDay(); S.renown += D.rn; hDirty();
+    S.deeds[D.id] = hTownDay(); S.renown += round(D.rn * (hCreed('fire') ? 1.2 : 1)); hDirty();
     if (quiet) continue;   // (counted on the first look at a town from before deeds: renown, and nothing said)
     for (const r in D.g) hAdd(r, D.g[r]);
     hToast('DEED: ' + D.n, D.d + '.  +' + D.rn + ' renown' + (hGoods(D.g) ? ', ' + hGoods(D.g) : ''), HUI.gold, HUI_IC.star); sfx('quest', 0);
@@ -31911,6 +31919,767 @@ function hWorksIcons() {
     for (const [cx, h, w] of [[8, 12, 2], [12, 15, 2], [16, 9, 1], [4, 8, 1]]) for (let y = 0; y < h; y++) { const hw = y < 2 ? 0 : min(w, (y - 1) >> 1); for (let x = -hw; x <= hw; x++) px(cx + x, 17 - h + y, C[x < 0 ? 3 : x === 0 ? 2 : 1]); px(cx + hw, 17 - h + y, C[0]); }
     o.glow.push([11, 8, 20, 1]);
   };
+}
+
+// ============================================================
+//  THE HEARTH: the realm.
+//  Beyond your country lies the rest of the realm: twenty-two hearths, each with its warden, most of them sworn to one
+//  of four great houses. NONE OF IT IS PEOPLE. Every warden of the realm is played by the game, for your town alone,
+//  and the realm says so wherever it is shown (and the guide says it too). It goes on while you play, and catches up a
+//  little on the time you were away: a day of the realm for every four hours, at most a week of it.
+//    the roll      every hearth with yours: renown, might, fire, silver, raids won; and a season every seven days,
+//                  whose best three (by renown gained in it) are named, and paid when one of them is you
+//    the houses    four, each with a creed that helps its sworn; swear to one, give to its chest, rise in it. Houses go
+//                  to war with each other, and a war is won by raids
+//    the talk      what the realm's wardens say: trade calls, boasts, word of wars, what they make of you. You can call
+//                  out too (a handful of things a warden says), and somebody answers
+//    the market    the realm's prices (they move with what is short and what is plenty), wardens' offers to sell and to
+//                  buy, offers of your own that are taken (or not) by how fair they are, and an auction block
+//    the hearths   an envoy to see them (and after that, their wares at their own prices), or squads sent to raid them:
+//                  the road takes hours, and nobody watches the fight (it is weighed like the war table's)
+//  Paid for in silver (HS.realm.ag). Kept with the town as HS.realm, made from the town's seed the first time.
+//  It opens when the town's fire is a campfire.
+// ============================================================
+const HHOUSE = [
+  { n: 'THE ASHEN CROWN', s: 'the Crown', col: '#e0574f', dk: '#4a1c1c', motto: 'what is taken is kept', creed: 'war', cd: 'raids in the realm carry off a quarter more, and its soldiers hold a little longer', want: 'iron' },
+  { n: 'THE SALTMARCH COMPACT', s: 'the Compact', col: '#4fc0c8', dk: '#183c42', motto: 'every road a market', creed: 'trade', cd: 'its sworn buy a tenth cheaper and sell a tenth dearer', want: 'planks' },
+  { n: 'THE EMBER OATH', s: 'the Oath', col: '#ffb04a', dk: '#4a2c0c', motto: 'the fire before all', creed: 'fire', cd: 'every deed is told further: a fifth more renown', want: 'food' },
+  { n: 'THE IRON MOOT', s: 'the Moot', col: '#a8b4d8', dk: '#262c40', motto: 'drilled, armed, ready', creed: 'drill', cd: 'squads drill a third faster, and recruits train in half the time', want: 'steel' }];
+const HHRANK = [['SWORN', 0], ['BANNER-BEARER', 60], ['KNIGHT OF THE HOUSE', 200], ['HOUSE CAPTAIN', 500]];
+const HHRANK_GIFT = ['', '40 silver and a relic', 'a sellsword at veteran rank', '200 silver and three relics'];
+const HRP = { wood: 1, stone: 1, food: 1, ore: 2, iron: 5, planks: 3, blocks: 3, ember: 9, steel: 14, crystal: 40, relics: 90 };   // a thing's worth in silver, neither short nor plenty
+const HRP_K = Object.keys(HRP), HRLV = [0, 0, 30, 90, 180, 320, 520, 800, 1150, 1e9];
+const HRW_F = ['Aldric', 'Berthe', 'Cassia', 'Dunstan', 'Elsbeth', 'Falko', 'Gunnar', 'Hilde', 'Ivo', 'Jorund', 'Kestra', 'Leofric', 'Mathild', 'Nyle', 'Osric', 'Perrin', 'Quenby', 'Rolf', 'Sigrun', 'Tamsin', 'Ulf', 'Vesna', 'Wystan', 'Yrsa', 'Anselm', 'Brenna', 'Cuthbert', 'Dagmar', 'Eamon', 'Frida', 'Godric', 'Helka'];
+const HRW_L = ['Crowe', 'Vale', 'Ashby', 'Holt', 'Marsh', 'Fenwick', 'Stroud', 'Blackwood', 'Harrow', 'Kettle', 'Lark', 'Rook', 'Pike', 'Moss', 'Wolfe', 'Greaves', 'Brack', 'Coppice', 'Dunn', 'Ferrow', 'Gale', 'Hollis'];
+const HRW_A = ['Ash', 'Black', 'Cold', 'Elder', 'Fern', 'Glass', 'Hollow', 'Long', 'Mill', 'North', 'Oak', 'Red', 'Salt', 'Thorn', 'Wolf', 'High', 'Raven', 'Bright', 'Dun', 'Fox'];
+const HRW_B = ['mere', 'wick', 'stead', 'fell', 'barrow', 'gate', 'haven', 'combe', 'ridge', 'watch', 'ton', 'marsh', 'ley', 'brook', 'hithe', 'cliff'];
+const HRW_SP = ['wood', 'wood', 'stone', 'food', 'food', 'ore', 'iron', 'iron', 'planks', 'blocks', 'steel', 'ember', 'crystal'];
+const HTOWN_N = 'Hearthhold';
+// what kind of warden: how ready they are to ride, and what they say when nothing much is happening
+const HRTMP = {
+  bold: { raid: .5, idle: ['Who wants a fight? My blades are bored.', 'Rode out at dawn, rode back by noon. A good day.', 'Any band on the north road: come and find me.', 'I will take on any two hearths in the realm. Any two.'] },
+  wary: { raid: .2, idle: ['Wolves on the east road again. Go in company.', 'Doubled the watch tonight. Something in the woods.', 'The gate held. That is all I ask of a day.', 'Anyone seen riders without banners? Twice this week.'] },
+  sly: { raid: .35, idle: ['Interesting, who buys iron this week, and who sells it.', 'I hear a great deal. I say very little.', 'Some gates are thinner than they look.', 'A word to the wise: count your carts.'] },
+  cruel: { raid: .55, idle: ['The weak feed the strong. They always have.', 'Burned out a camp of outlaws. Slept well after.', 'I remember every slight. Every one.', 'Mercy is a thing you can afford until you cannot.'] },
+  kind: { raid: .1, idle: ['A good harvest here. Anyone short of food, say so.', 'Lit the lamps early tonight. Safe roads, all.', 'Our healer wants herbs, if anyone passes the fens.', 'New faces at the fire again. The realm is growing.'] },
+  proud: { raid: .3, idle: ['Raised another tower. The finest stonework in the realm.', 'My hall will stand when yours are ash.', 'Those who doubt us can count our banners.', 'A hearth is judged by its walls. Mine are judged well.'] }
+};
+// the auction block: what comes up on it, and roughly what it goes for
+const HAUC = [
+  { k: 'relics', n: 'A CHEST OF RELICS', d: 'three relics, out of a barrow in the north', v: 230, g: ['relics', 3] },
+  { k: 'crystal', n: 'CUT CRYSTAL', d: 'six crystals, cut and sound', v: 210, g: ['crystal', 6] },
+  { k: 'steel', n: 'A CARTLOAD OF STEEL', d: 'thirty bars, tempered', v: 330, g: ['steel', 30] },
+  { k: 'ember', n: 'A JAR OF EMBERS', d: 'twenty embers that will not go out', v: 170, g: ['ember', 20] },
+  { k: 'sword', n: 'A SELLSWORD', d: 'a veteran of three houses\' wars, who will fight in yours', v: 260, need: 'barracks' },
+  { k: 'banner', n: 'AN OLD WAR BANNER', d: 'carried at the Ford of Ash: every soldier of yours holds a little longer under it', v: 300, once: 1 }];
+const HAUC_K = Object.fromEntries(HAUC.map(q => [q.k, q]));
+
+// ---------------- made, kept, read back ----------------
+function hRealmMake() {
+  const R0 = mulberry32((SEED ^ 0x5245414c) | 0), pick = a => a[(R0() * a.length) | 0], used = new Set([...HRH, ...HRN]), T = Object.keys(HRTMP);
+  const F = hShuffle(HRW_F.filter(n => !HNAMES.includes(n) && !used.has(n)), R0), L = hShuffle(HRW_L.filter(n => !HNAMES.includes(n)), R0), w = [];
+  for (let i = 0; i < 22; i++) w.push(hRealmWarden(R0, pick, used, F[i % F.length] + ' ' + L[i % L.length], i < 20 ? i % 4 : -1, T));
+  const m = {}; for (const g of HRP_K) m[g] = r2(.85 + R0() * .3);
+  return { v: 1, on: 0, t: 0, at: 0, w, war: [], me: { h: -1, st: 0, got: 0, r0: 0, won: 0, left: 0, banner: 0, cd: 0 }, ag: 60, sn: 1, se: 7, mk: { m, tr: {}, l: [], my: [], a: [], id: 0 }, talk: [], rq: [], env: [], cart: [], hire: [], away: null, seen: null, un: 0 };
+}
+function hRealmWarden(R0, pick, used, n, h, T) {
+  // (no doubled letter where the two halves meet: Millmere, not Millley)
+  let hn = ''; for (let k = 0; k < 40 && (!hn || used.has(hn)); k++) { const a = pick(HRW_A), b = pick(HRW_B); hn = a.slice(-1).toLowerCase() === b[0] ? '' : a + b; } if (!hn) hn = 'Farmere'; used.add(hn);
+  const lv = clamp(1 + floor(R0() * R0() * 7), 1, 7), rn = round(HRLV[lv] + R0() * (HRLV[lv + 1] - HRLV[lv]) * .8);
+  return { n, hn, h, tr: pick(T), lv, rn, r0: rn, mt: r1(lv * 1.6 * (.8 + R0() * .4)), ag: round(40 + lv * 30 * (.6 + R0() * .8)), sp: pick(HRW_SP), op: round((R0() - .5) * 30), rw: 0, vis: 0, d: r2(.12 + R0() * .33), dir: R0() < .5 ? -1 : 1, fall: 0, wq: 0 };
+}
+function hRealmLoad(S, d) {
+  S.realm = null; if (!d || typeof d !== 'object' || !Array.isArray(d.w) || d.w.length < 4) return;
+  const R = hRealmMake(), n0 = (v, a, b, def) => clamp(num(v, def), a, b);
+  R.w = d.w.slice(0, 30).filter(q => q && typeof q.n === 'string' && typeof q.hn === 'string').map(q => ({ n: q.n.slice(0, 24), hn: q.hn.slice(0, 20), h: clamp(isFinite(q.h) ? q.h | 0 : -1, -1, 3), tr: HRTMP[q.tr] ? q.tr : 'wary', lv: n0(q.lv, 1, 8, 1) | 0, rn: max(0, q.rn | 0), r0: max(0, q.r0 | 0), mt: n0(q.mt, 1, 20, 2), ag: max(0, q.ag | 0), sp: HRP[q.sp] ? q.sp : 'wood', op: n0(q.op, -100, 100, 0) | 0, rw: max(0, q.rw | 0), vis: q.vis ? 1 : 0, d: n0(q.d, .05, 1, .3), dir: q.dir < 0 ? -1 : 1, fall: 0, wq: max(0, q.wq | 0) }));
+  if (R.w.length < 4) return;
+  const I = i => isFinite(i) && i >= 0 && i < R.w.length;
+  R.on = d.on ? 1 : 0; R.t = max(0, num(d.t, 0)); R.at = max(0, num(d.at, 0)); R.ag = max(0, d.ag | 0); R.sn = max(1, d.sn | 0); R.se = max(R.t, num(d.se, R.t + 7));
+  if (Array.isArray(d.war)) R.war = d.war.slice(0, 2).filter(q => q && q.a >= 0 && q.a < 4 && q.b >= 0 && q.b < 4 && q.a !== q.b).map(q => ({ a: q.a | 0, b: q.b | 0, end: num(q.end, R.t + 3), sa: max(0, q.sa | 0), sb: max(0, q.sb | 0) }));
+  if (d.me && typeof d.me === 'object') { const m = d.me; R.me = { h: clamp(isFinite(m.h) ? m.h | 0 : -1, -1, 3), st: max(0, m.st | 0), got: m.got & 15, r0: max(0, m.r0 | 0), won: max(0, m.won | 0), left: max(0, num(m.left, 0)), banner: m.banner ? 1 : 0, cd: 0 }; }
+  const M = d.mk && typeof d.mk === 'object' ? d.mk : {}, K = R.mk; K.id = max(0, M.id | 0);
+  if (M.m) for (const g of HRP_K) K.m[g] = clamp(num(M.m[g], 1), .55, 2.2);
+  const G = q => q && HRP[q.g] && q.n > 0;
+  if (Array.isArray(M.l)) K.l = M.l.slice(0, 14).filter(q => G(q) && I(q.w)).map(q => ({ id: q.id | 0, w: q.w | 0, k: q.k === 'b' ? 'b' : 's', g: q.g, n: q.n | 0, p: max(1, q.p | 0), e: num(q.e, R.t + 1) }));
+  if (Array.isArray(M.my)) K.my = M.my.slice(0, 3).filter(G).map(q => ({ id: q.id | 0, k: q.k === 'b' ? 'b' : 's', g: q.g, n: q.n | 0, p: max(1, q.p | 0), e: num(q.e, R.t + 3) }));
+  if (Array.isArray(M.a)) K.a = M.a.slice(0, 3).filter(q => q && HAUC_K[q.k]).map(q => ({ id: q.id | 0, k: q.k, cur: max(1, q.cur | 0), by: isFinite(q.by) && (q.by === -1 || q.by === -9 || I(q.by)) ? q.by | 0 : -9, end: num(q.end, R.t + .5), mine: max(0, q.mine | 0), bid: Array.isArray(q.bid) ? q.bid.filter(b => Array.isArray(b) && I(b[0])).map(b => [b[0] | 0, max(1, b[1] | 0)]) : [] }));
+  if (Array.isArray(d.talk)) R.talk = d.talk.slice(-60).filter(q => Array.isArray(q) && typeof q[3] === 'string').map(q => [num(q[0], 0), isFinite(q[1]) ? q[1] | 0 : -2, ['realm', 'trade', 'house'].includes(q[2]) ? q[2] : 'realm', q[3].slice(0, 160), typeof q[4] === 'string' ? q[4].slice(0, 24) : '']);
+  if (Array.isArray(d.env)) R.env = d.env.slice(0, 2).filter(q => q && I(q.w)).map(q => ({ w: q.w | 0, t: num(q.t, R.t) }));
+  if (Array.isArray(d.cart)) R.cart = d.cart.slice(0, 12).filter(q => Array.isArray(q) && HRP[q[0]]).map(q => [q[0], max(0, q[1] | 0), num(q[2], R.t), String(q[3] || '').slice(0, 20)]);
+  if (Array.isArray(d.hire)) R.hire = d.hire.slice(0, 3).filter(q => q && I(q.w)).map(q => ({ w: q.w | 0, at: num(q.at, R.t), h: isFinite(q.h) ? q.h | 0 : -1 }));
+  S.realm = R;
+}
+function hRealmSave() {
+  const R = HS && HS.realm; if (!R) return null; const K = R.mk;
+  return { v: 1, on: R.on, t: r2(R.t), at: Date.now(), ag: R.ag | 0, sn: R.sn, se: r2(R.se), w: R.w.map(W => ({ n: W.n, hn: W.hn, h: W.h, tr: W.tr, lv: W.lv, rn: W.rn | 0, r0: W.r0 | 0, mt: r1(W.mt), ag: W.ag | 0, sp: W.sp, op: W.op | 0, rw: W.rw, vis: W.vis, d: W.d, dir: W.dir, wq: W.wq | 0 })),
+    war: R.war, me: R.me, mk: { id: K.id, m: K.m, l: K.l, my: K.my, a: K.a }, talk: R.talk.slice(-60), env: R.env, cart: R.cart, hire: R.hire };
+}
+// the world has opened: the realm is made if it is not, and it catches up on the time the page was shut
+function hRealmBegin() {
+  const S = HS; if (!S.realm) S.realm = hRealmMake(); const R = S.realm;
+  HRUI.sel = -1; HRUI.sq = 0; R.seen = null; R.rq = [];
+  if (R.on && R.at > 0) { const h = (Date.now() - R.at) / 3.6e6; if (h > .25) hRealmAway(h); }
+  R.at = Date.now(); if (!R.mk.l.length) for (let i = 0; i < 9; i++) hRealmList(); while (R.mk.a.length < 2 && hRealmAucNew());
+}
+// while the page was shut: offers of yours that were taken, and (for every four hours) a day of the realm
+function hRealmAway(h) {
+  const R = HS.realm, n = min(7, floor(h / 4)), lines = [], ag = R.ag;
+  for (let i = 0; i < min(48, round(h * 6)); i++) hRealmFill(lines);
+  for (let i = 0; i < n; i++) { R.t = floor(R.t) + 1; hRealmDay(lines); }
+  if (R.ag > ag) lines.unshift('your silver: ' + ag + ' then, ' + R.ag + ' now');
+  R.away = { h: r1(h), n, lines: lines.slice(0, 10) };
+  if (n || lines.length) hToast('THE REALM MOVED ON', n ? n + (n === 1 ? ' day' : ' days') + ' of it while you were away' : 'while you were away', '#8ff5e6', HUI_IC.map);
+}
+
+// ---------------- small things ----------------
+const hRealmOn = () => !!(HS && HS.realm && HS.realm.on);
+const hFireA = lv => { const s = HFIRE[lv].n.toLowerCase(); return s.startsWith('the ') ? s : 'a ' + s; };
+const hCreed = k => { const R = HS && HS.realm; return !!R && R.me.h >= 0 && HHOUSE[R.me.h].creed === k; };
+const hRealmNerve = () => { const R = HS && HS.realm; return R ? (R.me.banner ? 5 : 0) + (hCreed('war') ? 4 : 0) : 0; };
+const hRealmPrice = g => max(1, round(HRP[g] * HS.realm.mk.m[g]));
+const hRealmLive = () => HS.realm.w.map((W, i) => i).filter(i => !HS.realm.w[i].fall);
+const hHouseRank = () => { const s = HS.realm.me.st; let r = 0; for (let i = 1; i < HHRANK.length; i++) if (s >= HHRANK[i][1]) r = i; return r; };
+const hOpWord = op => op >= 40 ? 'friendly' : op >= 10 ? 'cordial' : op > -10 ? 'wary of you' : op > -40 ? 'cold' : 'hostile';
+const hOpCol = op => op >= 10 ? '#7ddc6f' : op > -10 ? '#b9bdd0' : op > -40 ? '#ffb04a' : '#ff6b6b';
+const hRealmMight = () => r1(hMissionPow(HS.army.filter(a => !a.aw), HS.beasts.filter(b => !b.aw), 'men') * 10);
+const hRealmWarOf = (a, b) => a < 0 || b < 0 ? null : HS.realm.war.find(q => q.a === a && q.b === b || q.a === b && q.b === a) || null;
+const hRealmLot = g => { const v = HRP[g]; return v <= 1.2 ? 20 + 10 * ((Math.random() * 5) | 0) : v <= 5 ? 10 + 5 * ((Math.random() * 5) | 0) : v <= 14 ? 5 + 5 * ((Math.random() * 3) | 0) : 1 + ((Math.random() * (v < 60 ? 5 : 2)) | 0); };
+// a buyer's price and a seller's: the Compact's sworn do a tenth better either way
+const hRealmCost = (n, p) => ceil(n * p * (hCreed('trade') ? .9 : 1)), hRealmGet = (n, p) => floor(n * p * (hCreed('trade') ? 1.1 : 1));
+function hRealmSay(who, ch, s) {
+  const R = HS.realm; R.talk.push([r2(R.t), who, ch, s, who >= 0 && R.w[who] ? R.w[who].n : '']); if (R.talk.length > 60) R.talk.shift();
+  // (unread: only what touches you. News of the realm, your house's talk, and anything said of your town)
+  if (who !== -1 && !(UI.open === 'realm' && HRUI.tab === 0) && (who === -2 || ch === 'house' || s.includes(HTOWN_N))) R.un = min(99, (R.un | 0) + 1); HRUI.lastT = G.time;
+}
+const hRealmReply = (w, ch, s, dt) => HS.realm.rq.push({ at: HS.realm.t + (dt || .01 + Math.random() * .02), w, ch, s });
+function hRealmStanding(n) {
+  const R = HS.realm; if (R.me.h < 0) return; const r0 = hHouseRank(); R.me.st = max(0, R.me.st + n); const r = hHouseRank();
+  for (let k = r0 + 1; k <= r; k++) if (!(R.me.got >> k & 1)) {
+    R.me.got |= 1 << k; const H = HHOUSE[R.me.h];
+    if (k === 1) { R.ag += 40; hAdd('relics', 1); } else if (k === 2) hRealmSellsword(); else { R.ag += 200; hAdd('relics', 3); }
+    hToast(H.n + ': ' + HHRANK[k][0], 'the house gives ' + HHRANK_GIFT[k], H.col, HUI_IC.star); hSay('In ' + H.n.toLowerCase() + ' you are ' + HHRANK[k][0].toLowerCase() + ' now. The house gives ' + HHRANK_GIFT[k] + '.', H.col); sfx('quest', 0);
+  }
+  G.dirty = true;
+}
+// a sellsword: a veteran who rides in to join the smallest squad
+function hRealmSellsword() {
+  const S = HS, used = new Set([...S.folk.map(f => f.n), ...S.army.map(a => a.n)]), free = HNAMES.filter(n => !used.has(n)), cnt = [0, 0, 0]; for (const a of S.army) cnt[a.sq]++;
+  const c = hCreed('war') ? 'axe' : hCreed('drill') ? 'pike' : fpick(['blade', 'pike', 'bow']), n = free.length ? fpick(free) : fpick(HNAMES), sq = cnt.indexOf(min(...cnt));
+  S.army.push({ id: S.aid = (S.aid | 0) + 1, n, sk: 20 + ((Math.random() * 8) | 0), c, xp: HRANK_XP[2], hp: 1, sq, tr: 0, k: 3, w: 0, u: null, aw: 0 });
+  hSay(n + ', a sellsword, rides in and joins squad ' + HSQ[sq].n + ': a veteran ' + HCLS[c].n.toLowerCase() + '.', '#ffd35a'); hAssign(); G.dirty = true;
+}
+
+// ---------------- each tick ----------------
+const HRUI = { tab: 0, ch: 'all', back: 0, g: 'planks', mk: 0, pk: 's', ai: 1, fi: 3, sel: -1, sq: 0, roll: 'rn', leave: 0, n: 1, lastT: 0, lastQ: 0 };   // (n: time to the next idle word)
+function hRealmTick() {
+  const S = HS, R = S.realm; if (!R) return;
+  if (!R.on) { if (S.fire >= 2) { R.on = 1; R.t = max(R.t, 0); R.se = R.t + 7; R.me.r0 = S.renown | 0; for (const W of R.w) W.r0 = W.rn; hToast('THE REALM', 'other hearths beyond the hills, all played by the game. ' + (mobileDevice ? 'REALM' : 'R') + ': the realm', '#8ff5e6', HUI_IC.map); hSay('Riders on the road speak of the realm beyond the hills: other hearths, four great houses, a market at the crossroads. (The realm is played by the game.)', '#8ff5e6'); hRealmSay(-2, 'realm', 'A new fire is seen in the west: ' + HTOWN_N + '. The realm takes note.'); } return; }
+  const d0 = floor(R.t); R.t += 1 / 36000; if (floor(R.t) > d0) hRealmDay(null);
+  const t = HU.t;
+  if (t % 60 === 0) { while (R.rq.length && R.rq[0].at <= R.t) { const q = R.rq.shift(); hRealmSay(q.w, q.ch, q.s); } }
+  if (t % 120 === 0) hRealmWatch();
+  if (t % 300 === 0) hRealmAucTick();
+  if (t % 600 === 0) { hRealmFill(null); hRealmRoads(); }
+  if (--HRUI.n <= 0) { HRUI.n = 900 + ((Math.random() * 1500) | 0); hRealmChat(); }
+}
+// the roads: carts that come in, envoys that come back, and those the realm has paid to ride against you
+function hRealmRoads() {
+  const S = HS, R = S.realm;
+  for (const q of R.cart.slice()) if (R.t >= q[2]) { R.cart.splice(R.cart.indexOf(q), 1); const k = hAdd(q[0], q[1]); hSay('Carts in from ' + (q[3] || 'the realm') + ': ' + k + ' ' + q[0] + (k < q[1] ? ' (the store had no room for the rest)' : '') + '.', '#7ddc6f'); sfx('craft', 0); }
+  for (const e of R.env.slice()) if (R.t >= e.t) { R.env.splice(R.env.indexOf(e), 1); hRealmEnvoyBack(e.w); }
+  for (const h of R.hire.slice()) {
+    if (R.t < h.at) continue; if (R.t > h.at + 2) { R.hire.splice(R.hire.indexOf(h), 1); continue; } if (S.raid || S.fire < 2) continue;
+    const ok = S.rivals.map((r, i) => i).filter(i => !S.rivals[i].out && !S.rivals[i].truce && S.rivals[i].cd <= 0); if (!ok.length) continue;
+    const ri = fpick(ok), Rd = hRaidStart(undefined, ri); R.hire.splice(R.hire.indexOf(h), 1); if (!Rd) continue;
+    const W = R.w[h.w], rv = S.rivals[ri], by = h.h >= 0 ? HHOUSE[h.h].n.toLowerCase() : W.n + ' of ' + W.hn;
+    hSay(rv.n + ' of ' + rv.hold + ' rides against you, and it is ' + by + ' paying for it.', '#ff9a8a'); hNews(rv.n + ' rode against you in the pay of ' + by + '.', '#ff9a8a'); hRealmReply(h.w, 'realm', fpick(['Let ' + HTOWN_N + ' see how it likes it.', 'Silver well spent.', 'Somebody had to answer ' + HTOWN_N + '.']), .005);
+  }
+}
+// what the realm notices about you: your fire, raids broken at your gate, a hall taken, a name growing
+function hRealmWatch() {
+  const S = HS, R = S.realm, out = S.rivals.filter(r => r.out).length, s = R.seen || (R.seen = { fire: S.fire, won: S.won, rn: S.renown, out });
+  const react = T => { const L = hRealmLive(), w = fpick(L); hRealmReply(w, 'realm', fpick(T), .005 + Math.random() * .02); };
+  if (S.fire > s.fire) react(['Seen the new light at ' + HTOWN_N + '? ' + cap1(hFireA(S.fire)) + ' now, they say.', HTOWN_N + ' has raised its fire. Somebody is busy out west.', cap1(hFireA(S.fire)) + ' at ' + HTOWN_N + '. That place is coming up.']);
+  if (S.won > s.won) react(['Heard ' + HTOWN_N + ' broke a raid at its gate.', 'Another band dead on ' + HTOWN_N + '\'s road. A hard place to rob.', 'Whoever rode at ' + HTOWN_N + ' came home short.']);
+  if (out > s.out) react([HTOWN_N + ' has taken a warden\'s hall. The west has a new master.', 'One fewer warden in the west. ' + HTOWN_N + ' put out their fire.']);
+  if (S.renown >= s.rn + 40) { react(['Everyone is talking about ' + HTOWN_N + ' this week.', HTOWN_N + '\'s name keeps coming up at my fire.', 'Who is this warden of ' + HTOWN_N + '?']); s.rn = S.renown; }
+  s.fire = S.fire; s.won = S.won; s.out = out;
+}
+// what somebody says when nothing in particular has happened: a trade call, the auction, the house, the wars, the weather
+function hRealmChat() {
+  const R = HS.realm, L = hRealmLive(), r = Math.random(), W = i => R.w[i];
+  if (r < .4 && R.mk.l.length) {
+    const C = R.mk.l.filter(q => q.id !== HRUI.lastQ), q = fpick(C.length ? C : R.mk.l), w = W(q.w), g = q.g; HRUI.lastQ = q.id;   // (not the same offer twice running)
+    hRealmSay(q.w, 'trade', q.k === 's' ? fpick(['Selling ' + q.n + ' ' + g + ' at ' + w.hn + ', ' + q.p + ' silver each.', q.n + ' ' + g + ' for sale. ' + q.p + ' a piece, and no haggling.', 'Who needs ' + g + '? ' + q.n + ' of it here, ' + q.p + ' each.'])
+      : fpick(['Buying ' + g + ': ' + q.n + ' of it, ' + q.p + ' silver each.', 'Wanted at ' + w.hn + ': ' + g + ', ' + q.n + ' of it. Paying ' + q.p + ' a piece.', 'Short of ' + g + '. ' + q.p + ' each for ' + q.n + '.'])); return;
+  }
+  if (r < .52 && R.mk.a.length) { const a = fpick(R.mk.a), Q = HAUC_K[a.k]; if (a.by >= 0) hRealmSay(a.by, 'trade', fpick(['My bid stands on ' + Q.n.toLowerCase() + ': ' + a.cur + '.', a.cur + ' for ' + Q.n.toLowerCase() + '. Anyone braver?'])); else hRealmSay(fpick(L), 'trade', Q.n.toLowerCase().replace(/^a /, 'The ') + ' on the block. Anyone bidding?'); return; }
+  if (r < .66 && R.me.h >= 0) { const M = L.filter(i => W(i).h === R.me.h); if (M.length) { const i = fpick(M), war = R.war.find(q => q.a === R.me.h || q.b === R.me.h), foe = war ? HHOUSE[war.a === R.me.h ? war.b : war.a] : null;
+    hRealmSay(i, 'house', foe ? fpick(['Every raid on ' + foe.s + ' counts. Ride while it lasts.', foe.s + ' will break before we do.', 'Keep your gates shut: ' + foe.s + ' is hiring riders.']) : fpick(['The house stands well this season.', 'Remember the chest: what we give, we all get back.', HHOUSE[R.me.h].motto[0].toUpperCase() + HHOUSE[R.me.h].motto.slice(1) + '.'])); return; } }
+  if (r < .76 && R.war.length) { const q = fpick(R.war), i = fpick(L.filter(i => W(i).h === q.a || W(i).h === q.b).concat(L)), me = W(i).h, foe = HHOUSE[me === q.a ? q.b : q.a]; hRealmSay(i, 'realm', me === q.a || me === q.b ? fpick(['Burn ' + foe.s + ' out of the realm.', 'Three of ' + foe.s + '\'s carts on fire this morning. Good work.', 'This war ends when ' + foe.s + ' says it does. Not before.']) : fpick(['The war between ' + HHOUSE[q.a].s + ' and ' + HHOUSE[q.b].s + ' is good for the price of iron.', 'Keeping out of the houses\' war. Wise, I think.'])); return; }
+  const i = fpick(L); hRealmSay(i, 'realm', fpick(HRTMP[W(i).tr].idle));
+}
+
+// ---------------- a day of the realm ----------------
+function hRealmDay(lines) {
+  const S = HS, R = S.realm, L = () => hRealmLive(), note = s => { if (lines) lines.push(s); };
+  // the wardens grow
+  for (const W of R.w) {
+    W.rn += round(3 + W.lv * 2.5 + Math.random() * 5); W.ag += round(W.lv * 6 + Math.random() * 10); W.mt = r1(min(20, W.mt + .04 + W.lv * .02)); W.wq = 0;
+    while (W.lv < 8 && W.rn >= HRLV[W.lv + 1]) { W.lv++; W.mt = r1(min(20, W.mt + 1)); hRealmSay(-2, 'realm', W.n + ' of ' + W.hn + ' has raised their fire: ' + hFireA(W.lv) + ' now.'); note(W.hn + ' raised its fire'); }
+    if (R.me.h >= 0 && hRealmWarOf(R.me.h, W.h)) W.op = max(-100, W.op - 6); else if (W.op < 0) W.op = min(0, W.op + 2);
+  }
+  // raids between hearths: one to three a day, the houses at war first
+  for (let k = 1 + ((Math.random() * 3) | 0); k > 0; k--) {
+    const war = R.war.length && Math.random() < .6 ? fpick(R.war) : null, A = L().filter(i => !war || R.w[i].h === war.a || R.w[i].h === war.b); if (A.length < 2) continue;
+    let ai = A[0], best = -1; for (const i of A) { const s = Math.random() * (HRTMP[R.w[i].tr].raid + .2); if (s > best) { best = s; ai = i; } }
+    const a = R.w[ai], foes = A.filter(i => i !== ai && (war ? R.w[i].h !== a.h : R.w[i].h !== a.h || a.h < 0)); if (!foes.length) continue;
+    const bi = fpick(foes), b = R.w[bi], win = Math.random() < a.mt / (a.mt + b.mt), wn = win ? a : b, ls = win ? b : a, wi = win ? ai : bi, li = win ? bi : ai, loot = min(ls.ag, round(15 + ls.ag * .2));
+    wn.ag += loot; ls.ag -= loot; wn.rn += 10; wn.rw++; ls.mt = max(1, r1(ls.mt - .3)); if (war) { if (wn.h === war.a) war.sa++; else war.sb++; }
+    hRealmSay(wi, 'realm', win ? fpick([b.hn + '\'s gate is splinters. Who is next?', 'Rode on ' + b.hn + ' last night. Came home heavy.', b.n + ' will need a new gate.']) : fpick([a.n + ' tried my gate. It held.', a.n + ' came at ' + wn.hn + ' and went home lighter.', 'Ask ' + a.n + ' how my walls are.']));
+    if (Math.random() < .5) hRealmReply(li, 'realm', fpick(['This is not over.', 'We will remember it.', 'Next time it is my turn.', 'Lucky. Once.']));
+    note(wn.hn + ' had the better of ' + ls.hn);
+  }
+  // wars end, and begin
+  for (const q of R.war.slice()) if (R.t >= q.end) {
+    R.war.splice(R.war.indexOf(q), 1); const wh = q.sa >= q.sb ? q.a : q.b, lh = wh === q.a ? q.b : q.a, hi = max(q.sa, q.sb), lo = min(q.sa, q.sb);
+    hRealmSay(-2, 'realm', 'The war is over: ' + HHOUSE[wh].n + ' had the better of ' + HHOUSE[lh].n + ', ' + hi + ' raids to ' + lo + '.'); note(HHOUSE[wh].s + ' won its war with ' + HHOUSE[lh].s);
+    if (R.me.h === wh) { R.ag += 40; hRealmStanding(20); hToast('YOUR HOUSE WON ITS WAR', HHOUSE[lh].n.toLowerCase() + ' is beaten. the house pays 40 silver', HHOUSE[wh].col, HUI_IC.crown); }
+    else if (R.me.h === lh) hToast('YOUR HOUSE LOST ITS WAR', HHOUSE[wh].n.toLowerCase() + ' had the better of it', '#ff9a8a', HUI_IC.skull);
+  }
+  if (R.war.length < 2 && Math.random() < .16) {
+    const a = (Math.random() * 4) | 0, b = (a + 1 + ((Math.random() * 3) | 0)) % 4;
+    if (!hRealmWarOf(a, b) && !R.war.some(q => q.a === a || q.b === a) ) {
+      R.war.push({ a, b, end: r2(R.t + 3 + Math.random() * 3), sa: 0, sb: 0 }); hRealmSay(-2, 'realm', 'WAR: ' + HHOUSE[a].n + ' against ' + HHOUSE[b].n + '.'); note(HHOUSE[a].s + ' went to war with ' + HHOUSE[b].s);
+      if (R.me.h === a || R.me.h === b) { const foe = HHOUSE[R.me.h === a ? b : a]; hToast('YOUR HOUSE IS AT WAR', 'with ' + foe.n.toLowerCase() + ': raids on its hearths count for yours', foe.col, HUI_IC.sword); }
+    }
+  }
+  // a house at war with yours pays riders against you
+  if (R.me.h >= 0 && Math.random() < .22) { const q = R.war.find(q => q.a === R.me.h || q.b === R.me.h); if (q) { const fh = q.a === R.me.h ? q.b : q.a, M = L().filter(i => R.w[i].h === fh); if (M.length && R.hire.length < 2) R.hire.push({ w: fpick(M), at: r2(R.t + .2 + Math.random() * .6), h: fh }); } }
+  // a hearth goes cold now and then, and somebody else lights one
+  if (Math.random() < .05) {
+    const weak = L().filter(i => R.w[i].lv <= 2 && R.w[i].mt < 3.2); if (weak.length) {
+      const i = fpick(weak), W = R.w[i], used = new Set([...R.w.map(q => q.hn), ...HRH]), names = new Set(R.w.map(q => q.n)), F = HRW_F.filter(n => !HNAMES.includes(n)), Lr = HRW_L.filter(n => !HNAMES.includes(n));
+      let n = ''; for (let k = 0; k < 30 && (!n || names.has(n)); k++) n = fpick(F) + ' ' + fpick(Lr);
+      hRealmSay(-2, 'realm', W.hn + '\'s fire has gone cold. ' + W.n + ' is gone from the realm.'); note(W.hn + '\'s fire went cold');
+      const N = hRealmWarden(Math.random, fpick, used, n, W.h, Object.keys(HRTMP)); N.lv = 1; N.rn = N.r0 = 0; N.mt = 1.5; N.ag = 50; R.w[i] = N;
+      R.mk.l = R.mk.l.filter(q => q.w !== i); for (const a of R.mk.a) a.bid = a.bid.filter(b => b[0] !== i); hRealmReply(-2, 'realm', 'A new fire is lit at ' + N.hn + ': ' + N.n + ' keeps it.', .01);
+    }
+  }
+  hRealmMarketDay(lines);
+  if (R.t >= R.se) hRealmSeason(lines);
+  G.dirty = true;
+}
+// the season: seven days, and the three who gained the most renown in them
+function hRealmSeason(lines) {
+  const S = HS, R = S.realm, rows = R.w.map((W, i) => ({ i, g: W.rn - W.r0, n: W.n + ' of ' + W.hn })).concat([{ i: -1, g: (S.renown | 0) - R.me.r0, n: 'you, at ' + HTOWN_N }]).sort((a, b) => b.g - a.g), me = rows.findIndex(q => q.i === -1);
+  hRealmSay(-2, 'realm', 'SEASON ' + R.sn + ' IS OVER. First: ' + rows[0].n + ' (+' + rows[0].g + '). Second: ' + rows[1].n + '. Third: ' + rows[2].n + '.');
+  if (lines) lines.push('season ' + R.sn + ' ended: you were ' + (me + 1) + hNth(me + 1));
+  if (me < 3) { const P = [[3, 150], [2, 90], [1, 50]][me]; hAdd('relics', P[0]); R.ag += P[1]; hToast('SEASON ' + R.sn + ': ' + ['FIRST', 'SECOND', 'THIRD'][me] + ' IN THE REALM', P[0] + (P[0] > 1 ? ' relics' : ' relic') + ' and ' + P[1] + ' silver', '#ffd35a', HUI_IC.crown); hSay('The realm names ' + HTOWN_N + ' ' + ['first', 'second', 'third'][me] + ' of the season: ' + P[0] + (P[0] > 1 ? ' relics' : ' relic') + ' and ' + P[1] + ' silver.', '#ffd35a'); sfx('quest', 0); }
+  else hSay('The season in the realm is over: ' + HTOWN_N + ' was ' + (me + 1) + hNth(me + 1) + '.', '#b9bdd0');
+  R.sn++; R.se = floor(R.t) + 7; R.me.r0 = S.renown | 0; for (const W of R.w) W.r0 = W.rn;
+}
+const hNth = n => n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
+
+// ---------------- the market ----------------
+function hRealmMarketDay(lines) {
+  const R = HS.realm, M = R.mk;
+  for (const g of HRP_K) { const o = M.m[g], m = clamp(o * (1 + (Math.random() - .5) * .14) + (1 - o) * .1, .55, 2.2); M.m[g] = r2(m); M.tr[g] = m > o + .02 ? 1 : m < o - .02 ? -1 : 0; }
+  if (Math.random() < .35) { const g = fpick(HRP_K.slice(0, 9)), up = Math.random() < .55; M.m[g] = r2(clamp(M.m[g] * (up ? 1.35 : .7), .55, 2.2)); M.tr[g] = up ? 1 : -1; hRealmSay(-2, 'trade', up ? cap1(g) + ' is short across the realm: the price is up.' : 'There is ' + g + ' to spare everywhere: it sells cheap this week.'); }
+  M.l = M.l.filter(q => q.e > R.t); while (M.l.length < 10) hRealmList();
+  for (const o of M.my.slice()) if (o.e <= R.t) { hRealmTakeBack(o); if (lines) lines.push('nobody took your offer of ' + o.n + ' ' + o.g); }
+  while (M.a.length < 2 && hRealmAucNew());
+}
+const cap1 = s => s[0].toUpperCase() + s.slice(1);
+function hRealmList(wi) {
+  const R = HS.realm, M = R.mk, sell = Math.random() < .6; let i = wi === undefined ? fpick(hRealmLive()) : wi;
+  for (let k = 0; k < 6 && wi === undefined && sell && M.l.some(q => q.w === i && q.k === 's'); k++) i = fpick(hRealmLive());   // (a warden has one cart of their own goods out at a time)
+  const W = R.w[i], g = sell ? W.sp : fpick(HRP_K.filter(q => q !== W.sp && q !== 'relics')), p0 = hRealmPrice(g);
+  const q = { id: ++M.id, w: i, k: sell ? 's' : 'b', g, n: hRealmLot(g), p: max(1, round(p0 * (sell ? .85 + Math.random() * .2 : .98 + Math.random() * .27))), e: r2(R.t + 1 + Math.random() * 1.5) }; M.l.push(q); return q;
+}
+// buying a warden's offer: paid now, the goods come by cart (the further the hearth, the longer)
+function hRealmBuyWhy(q) { const R = HS.realm; if (R.ag < hRealmCost(q.n, q.p)) return 'not enough silver'; if (hCap() - HS.stock[q.g] < q.n) return 'no room in the store for it'; return ''; }
+function hRealmBuy(q) {
+  const R = HS.realm, M = R.mk; if (!M.l.includes(q) || q.k !== 's' || hRealmBuyWhy(q)) { sfx('deny'); return false; } const W = R.w[q.w], cost = hRealmCost(q.n, q.p);
+  R.ag -= cost; W.ag += cost; W.op = min(100, W.op + 2); M.l.splice(M.l.indexOf(q), 1); R.cart.push([q.g, q.n, r2(R.t + .03 + W.d * .25), W.hn]); M.m[q.g] = r2(clamp(M.m[q.g] * (1 + min(.12, q.n * HRP[q.g] / 2500)), .55, 2.2));
+  hRealmSay(-1, 'trade', 'I will take your ' + q.g + ', ' + W.n + '.'); hRealmReply(q.w, 'trade', fpick(['Done. The carts leave today.', 'A fair deal. Good roads to them.', 'Sold, ' + HTOWN_N + '. Pleasure.']), .004);
+  hSay('Bought ' + q.n + ' ' + q.g + ' from ' + W.hn + ' for ' + cost + ' silver. The carts are on the road.', '#ffd35a'); sfx('craft', 0); G.dirty = true; return true;
+}
+// selling into a warden's call: out of the store now, silver now
+function hRealmSellWhy(q) { return HS.stock[q.g] < q.n ? 'not that much ' + q.g + ' in the store' : ''; }
+function hRealmSell(q) {
+  const R = HS.realm, M = R.mk; if (!M.l.includes(q) || q.k !== 'b' || hRealmSellWhy(q)) { sfx('deny'); return false; } const W = R.w[q.w], got = hRealmGet(q.n, q.p);
+  HS.stock[q.g] -= q.n; R.ag += got; W.ag = max(0, W.ag - got); W.op = min(100, W.op + 2); M.l.splice(M.l.indexOf(q), 1); M.m[q.g] = r2(clamp(M.m[q.g] * (1 - min(.12, q.n * HRP[q.g] / 2500)), .55, 2.2));
+  hRealmSay(-1, 'trade', q.n + ' ' + q.g + ' on its way to ' + W.hn + '.'); hRealmReply(q.w, 'trade', fpick(['Good ' + q.g + ', ' + HTOWN_N + '.', 'Received with thanks.', 'Just what we needed.']), .004);
+  hSay('Sold ' + q.n + ' ' + q.g + ' to ' + W.hn + ' for ' + got + ' silver.', '#ffd35a'); sfx('craft', 0); G.dirty = true; return true;
+}
+// an offer of your own: what you sell goes out of the store until it is taken (or comes back), what you buy is paid for now
+function hRealmPostWhy(k, g, n, f) {
+  const R = HS.realm, p = max(1, round(hRealmPrice(g) * f)); if (R.mk.my.length >= 3) return 'three offers of yours stand already';
+  return k === 's' ? (HS.stock[g] < n ? 'not that much ' + g + ' in the store' : '') : R.ag < n * p ? 'not enough silver' : '';
+}
+function hRealmPost(k, g, n, f) {
+  const R = HS.realm; if (!HRP[g] || hRealmPostWhy(k, g, n, f)) { sfx('deny'); return false; } const p = max(1, round(hRealmPrice(g) * f));
+  if (k === 's') HS.stock[g] -= n; else R.ag -= n * p; R.mk.my.push({ id: ++R.mk.id, k, g, n, p, e: r2(R.t + 3) });
+  hRealmSay(-1, 'trade', k === 's' ? 'Selling ' + n + ' ' + g + ' at ' + HTOWN_N + ', ' + p + ' each.' : 'Buying ' + g + ': ' + n + ' of it, ' + p + ' each.'); sfx('ui'); G.dirty = true; return true;
+}
+function hRealmTakeBack(o) { const R = HS.realm, i = R.mk.my.indexOf(o); if (i < 0) return; R.mk.my.splice(i, 1); if (o.k === 's') hAdd(o.g, o.n); else R.ag += o.n * o.p; G.dirty = true; }
+// now and then somebody takes an offer of yours: soon if it is fair, seldom if it is greedy (looked at every 0.4 hours of the realm)
+const hFillP = r => clamp(.09 * Math.pow(r, 6), .002, .6);
+function hRealmFill(lines) {
+  const R = HS.realm, M = R.mk;
+  for (const o of M.my.slice()) {
+    const fair = hRealmPrice(o.g), ratio = o.k === 's' ? fair / o.p : o.p / fair; if (Math.random() > hFillP(ratio)) continue;
+    const i = fpick(hRealmLive().filter(i => R.w[i].op > -40)), W = R.w[i]; if (!W) continue; M.my.splice(M.my.indexOf(o), 1);
+    if (o.k === 's') { const got = hRealmGet(o.n, o.p); R.ag += got; hToast('SOLD: ' + o.n + ' ' + o.g.toUpperCase(), 'to ' + W.n + ' of ' + W.hn + ', for ' + got + ' silver', '#ffd35a', HUI_IC.coin); if (lines) lines.push(W.hn + ' bought your ' + o.n + ' ' + o.g + ' (' + got + ' silver)'); }
+    else { R.cart.push([o.g, o.n, r2(R.t + .03 + W.d * .25), W.hn]); hToast('BOUGHT: ' + o.n + ' ' + o.g.toUpperCase(), W.n + ' of ' + W.hn + ' sells: the carts are on the road', '#ffd35a', HUI_IC.coin); if (lines) lines.push(W.hn + ' sold you ' + o.n + ' ' + o.g); }
+    hRealmSay(i, 'trade', o.k === 's' ? 'Took ' + HTOWN_N + '\'s ' + o.g + '. Fair price.' : 'Sent ' + HTOWN_N + ' the ' + o.g + ' it wanted.'); sfx('craft', 0); G.dirty = true;
+  }
+}
+// ---------------- the auction block ----------------
+function hRealmAucNew() {
+  const R = HS.realm, M = R.mk, have = new Set(M.a.map(a => a.k)), C = HAUC.filter(q => !have.has(q.k) && !(q.once && R.me.banner) && (!q.need || hKindOn(q.need))); if (!C.length) return false;
+  const q = fpick(C), bid = hShuffle(hRealmLive(), Math.random).slice(0, 2 + ((Math.random() * 3) | 0)).map(i => [i, round(q.v * (.7 + Math.random() * .9))]);
+  M.a.push({ id: ++M.id, k: q.k, cur: round(q.v * .45), by: -9, end: r2(R.t + .45 + Math.random() * .5), mine: 0, bid }); return true;
+}
+const hAucInc = a => max(5, round(a.cur * .08));
+const hAucNeed = a => a.by === -9 ? a.cur : a.cur + hAucInc(a);
+function hRealmBidWhy(a) { const R = HS.realm; if (a.by === -1) return 'the top bid is yours'; if (R.ag < hAucNeed(a)) return 'not enough silver'; if (a.k === 'sword' && !hKindOn('barracks')) return 'needs a barracks'; return ''; }
+function hRealmBid(a) {
+  const R = HS.realm; if (!R.mk.a.includes(a) || hRealmBidWhy(a)) { sfx('deny'); return false; } const need = hAucNeed(a);
+  R.ag -= need; a.cur = need; a.by = -1; a.mine = need; if (a.end - R.t < .02) a.end = r2(R.t + .02);   // (a bid at the last moment holds the block open a little)
+  hRealmSay(-1, 'trade', need + ' for ' + HAUC_K[a.k].n.toLowerCase() + '.'); sfx('ui'); G.dirty = true; return true;
+}
+function hRealmAucTick() {
+  const R = HS.realm, M = R.mk;
+  for (const a of M.a.slice()) {
+    const Q = HAUC_K[a.k];
+    if (R.t >= a.end) {
+      M.a.splice(M.a.indexOf(a), 1);
+      if (a.by === -1) { hRealmGive(Q); hToast('WON: ' + Q.n, 'for ' + a.cur + ' silver', '#ffd35a', HUI_IC.star); hSay('The block is yours: ' + Q.n.toLowerCase() + ', for ' + a.cur + ' silver.', '#ffd35a'); const o = a.bid.find(b => R.w[b[0]] && !R.w[b[0]].fall); if (o) hRealmReply(o[0], 'trade', 'Well bid, ' + HTOWN_N + '.', .004); sfx('quest', 0); }
+      else if (a.by >= 0) { const W = R.w[a.by]; W.ag = max(0, W.ag - a.cur); hRealmSay(-2, 'trade', W.n + ' of ' + W.hn + ' takes ' + Q.n.toLowerCase() + ' for ' + a.cur + ' silver.'); }
+      G.dirty = true; continue;
+    }
+    const late = a.end - R.t < .06; if (Math.random() > (late ? .6 : .3)) continue;
+    const need = hAucNeed(a), C = a.bid.filter(b => b[0] !== a.by && b[1] >= need && R.w[b[0]] && !R.w[b[0]].fall && R.w[b[0]].ag >= need); if (!C.length) continue;
+    const b = fpick(C); if (a.by === -1) { R.ag += a.mine; a.mine = 0; hToast('OUTBID: ' + Q.n, R.w[b[0]].n + ' bids ' + need, '#ff9a8a', HUI_IC.coin); }
+    a.cur = need; a.by = b[0]; if (Math.random() < .4) hRealmSay(b[0], 'trade', fpick([need + ' for ' + Q.n.toLowerCase() + '.', need + '. Your move.', 'I say ' + need + '.']));
+  }
+  while (M.a.length < 2 && R.t % 1 > .1 && hRealmAucNew());
+}
+function hRealmGive(Q) { const R = HS.realm; if (Q.g) hAdd(Q.g[0], Q.g[1]); else if (Q.k === 'sword') hRealmSellsword(); else if (Q.k === 'banner') { R.me.banner = 1; for (const a of HS.army) if (a.u) hSoldierStats(a, a.u); } }
+
+// ---------------- the houses ----------------
+function hSwearWhy(h) {
+  const R = HS.realm; if (R.me.h === h) return 'you are sworn to it'; if (R.me.h >= 0) return 'you are sworn to ' + HHOUSE[R.me.h].s; if (HS.fire < 3) return hNeedFire(3);
+  if (R.t < R.me.left) return 'not so soon after leaving a house'; return '';
+}
+function hSwear(h) {
+  const R = HS.realm; if (hSwearWhy(h)) { sfx('deny'); return false; } const H = HHOUSE[h]; R.me.h = h; R.me.st = 0; R.me.got = 1;
+  for (const W of R.w) if (W.h === h) W.op = min(100, W.op + 15); else if (hRealmWarOf(h, W.h)) W.op = max(-100, W.op - 20);
+  hToast('SWORN TO ' + H.n, H.cd, H.col, HUI_IC.star); hSay('You swear yourself and ' + HTOWN_N + ' to ' + H.n.toLowerCase() + ': "' + H.motto + '".', H.col); sfx('quest', 0);
+  const M = hRealmLive().filter(i => R.w[i].h === h); for (const i of M.slice(0, 3)) hRealmReply(i, 'house', fpick(['Welcome to the house, ' + HTOWN_N + '.', 'Good. We could use another fire in the west.', 'Swear well and ride hard.']));
+  for (const a of HS.army) if (a.u) hSoldierStats(a, a.u); G.dirty = true; return true;
+}
+function hLeaveHouse() {
+  const R = HS.realm; if (R.me.h < 0) return; const H = HHOUSE[R.me.h]; for (const W of R.w) if (W.h === R.me.h) W.op = max(-100, W.op - 25);
+  hSay('You leave ' + H.n.toLowerCase() + '. Its wardens will not forget it.', '#ff9a8a'); R.me.h = -1; R.me.st = 0; R.me.got = 0; R.me.left = r2(R.t + 3); sfx('deny'); for (const a of HS.army) if (a.u) hSoldierStats(a, a.u); G.dirty = true;
+}
+// giving to the house's chest: silver, or what the house wants most
+const hTitheG = () => HHOUSE[HS.realm.me.h].want, hTitheN = g => g === 'steel' ? 5 : 20;
+function hTitheWhy(k) { const R = HS.realm; if (R.me.h < 0) return 'sworn to no house'; if (k === 'ag') return R.ag < 25 ? 'not enough silver' : ''; const g = hTitheG(); return HS.stock[g] < hTitheN(g) ? 'not enough ' + g : ''; }
+function hTithe(k) {
+  const R = HS.realm; if (hTitheWhy(k)) { sfx('deny'); return false; } const H = HHOUSE[R.me.h];
+  if (k === 'ag') R.ag -= 25; else HS.stock[hTitheG()] -= hTitheN(hTitheG());
+  hSay('To the chest of ' + H.n.toLowerCase() + ': ' + (k === 'ag' ? '25 silver' : hTitheN(hTitheG()) + ' ' + hTitheG()) + '.', H.col); hRealmStanding(k === 'ag' ? 12 : 15); sfx('craft', 0); return true;
+}
+
+// ---------------- the hearths: envoys, wares and raids ----------------
+function hRealmEnvoyWhy(i) { const R = HS.realm, W = R.w[i]; if (!W || W.fall) return 'nobody there'; if (R.env.some(e => e.w === i)) return 'an envoy is on the road to them'; if (R.env.length >= 2) return 'two envoys are out already'; if (R.ag < 10) return 'not enough silver'; return ''; }
+function hRealmEnvoy(i) { const R = HS.realm, W = R.w[i]; if (hRealmEnvoyWhy(i)) { sfx('deny'); return false; } R.ag -= 10; R.env.push({ w: i, t: r2(R.t + W.d * 2) }); hSay('An envoy rides for ' + W.hn + ', ' + hRoadWord(W) + ' on the road each way.', '#8ff5e6'); sfx('horn', 0); G.dirty = true; return true; }
+const hRoadWord = W => { const h = round(W.d * 24 * (hTech('roads') ? .67 : 1)); return 'about ' + h + (h === 1 ? ' hour' : ' hours'); };
+function hRealmEnvoyBack(i) {
+  const R = HS.realm, W = R.w[i]; if (!W) return; const same = W.h >= 0 && W.h === R.me.h, H = W.h >= 0 ? HHOUSE[W.h] : null;
+  W.vis = 1; W.op = min(100, W.op + 12 + (same ? 10 : 0)); const ppl = round(4 + W.lv * 5 + W.mt), gift = (W.tr === 'kind' || W.tr === 'proud') && W.op > 15;
+  const lines = [[W.n + ' keeps ' + hFireA(W.lv) + ' at ' + W.hn + (H ? ', sworn to ' + H.n.toLowerCase() : ', sworn to no house') + '.', '#e9dcc0'], ['About ' + ppl + ' people, and ' + (W.mt < 4 ? 'a few spears' : W.mt < 8 ? 'a warband' : W.mt < 13 ? 'a host' : 'an army') + ' at the gate. A ' + W.tr + ' warden.', '#b9bdd0'],
+    ['They make ' + W.sp + ', and will sell it to you at their own price now.', '#7ddc6f'], ['They are ' + hOpWord(W.op) + '.', hOpCol(W.op)]];
+  if (gift) { const g = W.sp === 'crystal' ? 'crystal' : W.sp, n = g === 'crystal' ? 1 : round(hRealmLot(g) / 2); R.cart.push([g, n, r2(R.t + .01), W.hn]); lines.push(['They sent a gift back with the envoy: ' + n + ' ' + g + '.', '#ffd35a']); }
+  hReport('YOUR ENVOY IS BACK FROM ' + W.hn.toUpperCase(), '#8ff5e6', lines, 20); hSay('Your envoy is back from ' + W.hn + '.', '#8ff5e6'); sfx('quest', 0); G.dirty = true;
+}
+// a visited hearth's own wares: what it makes, a little under the realm's price, so much a day
+const hWaresP = i => max(1, round(hRealmPrice(HS.realm.w[i].sp) * (HS.realm.w[i].op >= 40 ? .8 : .88)));
+const hWaresN = i => { const g = HS.realm.w[i].sp; return HRP[g] <= 1.2 ? 30 : HRP[g] <= 5 ? 15 : HRP[g] <= 14 ? 5 : 1; };
+function hWaresWhy(i) { const R = HS.realm, W = R.w[i]; if (!W.vis) return 'send an envoy first'; if (W.op < 0) return 'they will not trade with you'; if (W.wq >= 3) return 'nothing more today'; if (R.ag < hRealmCost(hWaresN(i), hWaresP(i))) return 'not enough silver'; if (hCap() - HS.stock[W.sp] < hWaresN(i)) return 'no room in the store'; return ''; }
+function hWares(i) {
+  const R = HS.realm, W = R.w[i]; if (hWaresWhy(i)) { sfx('deny'); return false; } const n = hWaresN(i), cost = hRealmCost(n, hWaresP(i));
+  R.ag -= cost; W.ag += cost; W.wq++; R.cart.push([W.sp, n, r2(R.t + .02 + W.d * .2), W.hn]); hSay('Bought ' + n + ' ' + W.sp + ' from ' + W.hn + ' for ' + cost + ' silver.', '#ffd35a'); sfx('craft', 0); G.dirty = true; return true;
+}
+// a raid on a hearth of the realm: sent from here like a war table party, and weighed the same way when it gets there
+const hRealmFoe = W => W.mt * 1.4;
+function hRealmRaidWhy(i, bits) {
+  const S = HS, R = S.realm, W = R.w[i]; if (!W || W.fall) return 'nobody there'; if (W.h >= 0 && W.h === R.me.h) return 'they are of your own house'; if (S.missions.some(M => M.rw === i)) return 'your people are on the road to them';
+  if (!bits) return 'choose who goes'; const Wh = hMissionWho(bits); if (!Wh[0].length && !Wh[1].length) return 'nobody in it is fit to go'; if (S.missions.length >= 3) return 'three parties are out already'; return HWD.fall ? 'not now' : '';
+}
+function hRealmRaid(i, bits) {
+  const S = HS, R = S.realm, W = R.w[i]; if (hRealmRaidWhy(i, bits)) { sfx('deny'); return false; }
+  const Wh = hMissionWho(bits), who = Wh[0], pk = Wh[1], from = hMissionFrom(bits), road = round(W.d * 36000 * (hTech('roads') ? .67 : 1)); let sq = 0; for (const a of who) sq |= 1 << a.sq; if (pk.length) sq |= 8;
+  const M = { id: ++S.mid, k: 'raid', site: -1, reg: 0, rw: i, sq, who, pk, st: 'out', t: 0, t0: road, tw: 500, tb: road, x0: from[0], y0: from[1], x1: W.dir < 0 ? HC.x0 + 6 : HC.x0 + HC.W - 6, y1: 184, res: null };
+  for (const a of who) { a.aw = M.id; const u = a.u; if (u) { a.hp = clamp(u.hp / u.maxhp, .05, 1); u.gone = true; a.u = null; } }
+  for (const b of pk) { b.aw = M.id; const u = b.u; if (u) { b.hp = clamp(u.hp / u.maxhp, .05, 1); u.gone = true; b.u = null; } }
+  S.missions.push(M); HRUI.sq = 0; sfx('horn', 0); hSay(hMissionSqName(sq) + (hManyOf(sq) ? ' ride' : ' rides') + ' for ' + W.hn + ', in the realm: ' + hRoadWord(W) + ' on the road.', '#8ff5e6');
+  if (W.h >= 0) hRealmReply(i, 'realm', fpick(['Riders from ' + HTOWN_N + ' on the road. Coming here, are they?', 'My scouts see banners from the west.']), .02); G.dirty = true; return true;
+}
+// (called by the war table when they get there: the fight is weighed, and the realm hears of it)
+function hRealmSack(M, W, res, add, say) {
+  const R = HS.realm, i = R.w.indexOf(W);
+  hMissionFight(M, hRealmFoe(W), 'men', res, 0);
+  if (!M.who.length && !M.pk.length) { say('Nobody came away from ' + W.hn + '.', '#ff6b6b'); W.rn += 8; hRealmReply(i, 'realm', fpick([HTOWN_N + ' sent us its soldiers. We sent back none.', 'Tell ' + HTOWN_N + ' to send more next time.']), .004); return 'Nobody you sent against ' + W.hn + ' came home.'; }
+  if (res.win) {
+    const k = hCreed('war') ? 1.25 : 1, ag = round(min(W.ag * .4, 30 + W.ag * .25) * k), rn = 8 + W.lv * 3; W.ag = max(0, W.ag - ag); res.ag = ag;
+    add(W.sp, hRealmLot(W.sp) * k); add('food', (10 + W.lv * 4) * k); W.op = max(-100, W.op - 35); W.mt = max(1, r1(W.mt - .6)); R.me.won++; HS.renown += rn;
+    say('They fell on ' + W.hn + ' and carried off what they could.', '#7ddc6f'); say('the realm talks of it: +' + rn + ' renown', '#ffd35a');
+    const war = hRealmWarOf(R.me.h, W.h); if (war) { if (war.a === R.me.h) war.sa++; else war.sb++; hRealmStanding(12); say('It counts for ' + HHOUSE[R.me.h].n.toLowerCase() + ' in its war.', HHOUSE[R.me.h].col); }
+    hRealmSay(-2, 'realm', HTOWN_N + ' sacked ' + W.hn + '.'); hRealmReply(i, 'realm', fpick(['We will remember ' + HTOWN_N + '.', 'They caught us asleep. It will not happen twice.', HTOWN_N + ' has made an enemy today.']), .004);
+    if (Math.random() < HRTMP[W.tr].raid + .15) R.hire.push({ w: i, at: r2(R.t + .3 + Math.random() * .8), h: -1 });
+    return 'Your people sacked ' + W.hn + ', in the realm. ' + W.n + ' will not forget it.';
+  }
+  W.op = max(-100, W.op - 15); W.rn += 6; say('They were thrown back from the gate of ' + W.hn + '.', '#ff9a8a'); hRealmReply(i, 'realm', fpick(['Somebody from ' + HTOWN_N + ' tried my gate. Ask them how it went.', 'Sent ' + HTOWN_N + '\'s riders home with nothing.']), .004);
+  return 'Your people were thrown back from ' + W.hn + '.';
+}
+
+// ---------------- calling out ----------------
+const HRCALL = [['HAIL', 'hail'], ['SELLING', 'sell'], ['BUYING', 'buy'], ['A BOAST', 'boast']];
+function hRealmCallWhy() { const R = HS.realm; return R.me.cd > R.t ? 'give them a moment to answer' : ''; }
+function hRealmCall(k) {
+  const R = HS.realm, L = hRealmLive(), g = HRUI.g; if (hRealmCallWhy()) { sfx('deny'); return false; } R.me.cd = R.t + .012; const by = op => L.filter(i => op ? R.w[i].op >= op : true);
+  if (k === 'hail') {
+    hRealmSay(-1, 'realm', fpick(['Hail, the realm. ' + HTOWN_N + '\'s fire is lit.', 'Good roads to all from ' + HTOWN_N + '.', 'Hail. Any news on the roads?']));
+    hShuffle(L.slice(), Math.random).slice(0, 1 + ((Math.random() * 3) | 0)).forEach((i, n) => { const W = R.w[i]; hRealmReply(i, 'realm', W.op >= 10 ? fpick(['Hail, ' + HTOWN_N + '.', 'Well met, west.', 'Good roads to you too.', 'Quiet here. Long may it last.']) : W.op > -40 ? fpick(['Hail.', 'We hear you.', 'Keep to your own roads.']) : fpick(['We know who you are, ' + HTOWN_N + '.', 'Hail yourself.']), .004 + n * .006); });
+  } else if (k === 'sell') {
+    hRealmSay(-1, 'trade', 'Selling ' + g + ' at ' + HTOWN_N + '. Who wants it?'); const C = by(-39).filter(i => R.w[i].sp !== g); if (C.length && Math.random() < .85) { const i = fpick(C), q = hRealmList(i); q.k = 'b'; q.g = g; q.n = hRealmLot(g); q.p = max(1, round(hRealmPrice(g) * (1 + Math.random() * .12))); q.e = r2(R.t + 1); hRealmReply(i, 'trade', 'I will take ' + q.n + ' of it at ' + q.p + ' each, ' + HTOWN_N + '. The offer stands a day.', .006); }
+  } else if (k === 'buy') {
+    hRealmSay(-1, 'trade', 'Buying ' + g + '. Who has it?'); const C = by(-39), S = C.filter(i => R.w[i].sp === g), i = S.length ? fpick(S) : C.length && Math.random() < .5 ? fpick(C) : -1;
+    if (i >= 0 && g !== 'relics') { const q = hRealmList(i); q.k = 's'; q.g = g; q.n = hRealmLot(g); q.p = max(1, round(hRealmPrice(g) * (.92 + Math.random() * .14))); q.e = r2(R.t + 1); hRealmReply(i, 'trade', q.n + ' ' + g + ' here, ' + q.p + ' each. Yours if you want it.', .006); }
+    else hRealmReply(fpick(L), 'trade', 'Nobody has ' + g + ' to spare this week, I think.', .008);
+  } else {
+    hRealmSay(-1, 'realm', fpick([HTOWN_N + '\'s walls have never fallen.', 'The best-drilled squads in the realm are at ' + HTOWN_N + '.', 'Come and see our fire, any of you, if you dare the road.']));
+    for (const i of hShuffle(L.slice(), Math.random).slice(0, 2)) { const W = R.w[i]; hRealmReply(i, 'realm', W.tr === 'proud' || W.tr === 'cruel' ? fpick(['Words are cheap in the west.', 'We will see how long that lasts.', 'Bold talk for a young fire.']) : W.tr === 'bold' ? fpick(['I like you, ' + HTOWN_N + '. Maybe I will visit.', 'Is that a challenge?']) : fpick(['Good for you, ' + HTOWN_N + '.', 'May it stay so.', 'Fair enough.']), .005 + Math.random() * .01); }
+  }
+  sfx('ui'); return true;
+}
+
+// ============================================================
+//  THE HEARTH: the realm's book (R, or REALM at the side), and what of the realm shows on the town's own screen: your
+//  silver along the top, the button at the side (marked with what has been said that touches you), and on a computer a
+//  small window of the talk in the corner.
+//    TALK      what is said in the realm, by channel, newest at the foot; and four things you can call out yourself
+//    ROLL      every hearth and yours: renown, the season, might, raids won. The season's best three are paid
+//    HOUSES    the four houses: their creeds and wars, swearing to one, its chest, your rank in it
+//    MARKET    the wardens' offers, offers of your own, the auction block
+//    HEARTHS   each hearth, nearest first: what is known of it, an envoy, its wares, a raid
+//  The foot of every page says it: every other warden of the realm is played by the game.
+// ============================================================
+const HRIC = {}, HR_AG = '#d8dce8', HR_TEAL = '#8ff5e6', HR_CH = { realm: '#8ff5e6', trade: '#ffd35a' };
+function hRealmIcons() {
+  HRIC.talk = spr(['.oooooo.', 'oTTTTTTo', 'oTdTdTdo', 'oTTTTTTo', '.oToooo.', '.oo.....', '........'], { o: '#2f7c76', T: '#c8faf3', d: '#2f7c76' });
+  HRIC.banner = spr(['O.......', 'pRRRRRr.', 'pRRRRRr.', 'pRRRRr..', 'pRRr....', 'p.......', 'p.......', 'd.......'], { O: '#fff1c8', p: '#dcb57a', R: '#e0574f', r: '#9c3530', d: '#5e4126' });
+}
+const hRIc = k => HRIC[k] || (hRealmIcons(), HRIC[k]);
+const HR_TABS = ['TALK', 'ROLL', 'HOUSES', 'MARKET', 'HEARTHS'];
+// open the book (at a page), or shut it
+function hRealmOpen(tab) {
+  if (!hRealmOn()) { sfx('deny'); return; }
+  if (tab === undefined && UI.open === 'realm') { closeUI(); sfx('ui'); return; }
+  if (UI.open !== 'realm') toggleUI('realm'); else sfx('ui');
+  if (tab !== undefined) { HRUI.tab = tab; UI.scroll = 0; }
+  if (HRUI.tab === 0) { HS.realm.un = 0; HRUI.back = 0; }
+}
+// who said it: a warden (in their house's colour), you, or news of the realm
+function hRealmWho(w, nm) {
+  if (w === -1) return ['you', HUI.gold]; if (w === -2) return ['news', HR_TEAL];
+  const W = HS.realm.w[w]; return [nm || (W ? W.n : 'someone'), W && W.h >= 0 ? HHOUSE[W.h].col : '#c9c4d8'];
+}
+function hWardenTip(i) {
+  const R = HS.realm, W = R.w[i]; if (!W) return null; const H = W.h >= 0 ? HHOUSE[W.h] : null, war = R.me.h >= 0 && hRealmWarOf(R.me.h, W.h);
+  return [[W.n.toUpperCase() + ' OF ' + W.hn.toUpperCase(), H ? H.col : HUI.paper, HUI_IC.fire], [(H ? 'sworn to ' + H.n.toLowerCase() : 'sworn to no house') + (W.vis ? ', a ' + W.tr + ' warden' : ''), HUI.paper],
+    [hFireA(W.lv) + ', renown ' + W.rn + ', raids won ' + W.rw, HUI.dim], ['they are ' + hOpWord(W.op) + (war ? ': their house is at war with yours' : ''), hOpCol(W.op)], ['(played by the game)', HUI.mute]];
+}
+// the hearths nearest first; and going to one's page from wherever its name is
+const hRealmOrder = () => { const R = HS.realm; return R.w.map((W, i) => i).sort((a, b) => R.w[a].d - R.w[b].d); };
+function hRealmSee(i) { HRUI.tab = 4; HRUI.sel = i; UI.scroll = max(0, hRealmOrder().indexOf(i) - 3); sfx('ui'); }
+// how long ago in the realm's hours, and how long something still has
+const hRealmAgo = t => { const h = (HS.realm.t - t) * 24; return h < 1 ? 'now' : h < 24 ? floor(h) + 'h' : floor(h / 24) + 'd'; };
+const hRealmLeft = e => { const h = (e - HS.realm.t) * 24; return h < 1 ? 'under an hour' : h < 24 ? round(h) + 'h' : floor(h / 24) + 'd ' + round(h % 24) + 'h'; };
+const hRealmRowBg = (c, x, y, w, k, on) => { if (on) { c.fillStyle = 'rgba(255,211,90,.12)'; c.fillRect(x, y, w, 10); } else if (inR(x, y, w, 10)) { c.fillStyle = 'rgba(255,236,200,.07)'; c.fillRect(x, y, w, 10); } else if (k & 1) { c.fillStyle = 'rgba(255,236,200,.035)'; c.fillRect(x, y, w, 10); } };
+
+// ---------------- the book ----------------
+function drawRealmBook(c) {
+  const S = HS; if (!S || !hRealmOn()) { closeUI(); return; } const R = S.realm, uw = VS.uw, uh = VS.uh, w = min(uw - 12, 452), h = min(uh - 22, w < 400 ? 330 : 262), x = round((uw - w) / 2), y = round((uh - h) / 2) + 4;
+  hPlate(c, x, y, w, h, 'panel'); hit(x, y, w, h, () => { });
+  hPlaque(c, x + w / 2, y - 5, 'THE REALM');
+  hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { closeUI(); sfx('ui'); });
+  const ics = [hRIc('talk'), HUI_IC.crown, hRIc('banner'), HUI_IC.coin, HUI_IC.fire], tw = min(68, floor((w - (w < 400 ? 34 : 100)) / HR_TABS.length)); let tx = x + 8;
+  HR_TABS.forEach((t, i) => { hBtn(c, tx, y + 9, tw, 13, t, () => { HRUI.tab = i; UI.scroll = 0; if (!i) { R.un = 0; HRUI.back = 0; } sfx('ui'); }, { on: HRUI.tab === i, icon: ics[i], tag: 'btn:realm ' + t.toLowerCase() }); tx += tw + 4; });
+  if (R.un && HRUI.tab) hRealmBadge(c, x + 8, y + 9, tw, 13);
+  { const s = String(R.ag), rx = x + w - 24 - textW(s) - 12; if (rx > tx + 2) { c.drawImage(HUI_IC.coin, rx, y + 12); textS(c, s, rx + 11, y + 12, HR_AG); if (inR(rx, y + 10, textW(s) + 12, 11)) TOWN.tip = hSilverTip(); } }
+  const bx = x + 8, by = y + 28, bw = w - 16, bh = h - 44;
+  [hRealmTalk, hRealmRoll, hRealmHouses, hRealmMarket, hRealmHearths][HRUI.tab](c, bx, by, bw, bh);
+  // the foot of every page: what the realm is
+  { const a = 'every other warden of the realm is played by the game, for your town alone', s = textW(a) <= w - 24 ? a : 'every other warden here is played by the game'; textC(c, s, x + w / 2, y + h - 12, HUI.mute, 1, drawText); }
+  if (TOWN.tip) hTipDraw(c, TOWN.tip);
+}
+const hSilverTip = () => [['SILVER ' + HS.realm.ag, HR_AG, HUI_IC.coin], ['the realm\'s coin: from trade, raids, the houses and the season', HUI.paper], ['spent at the market and the auction block, and on envoys', HUI.dim], [(mobileDevice ? 'REALM' : 'R') + ': the realm', HUI.mute]];
+
+// ---------------- the talk ----------------
+function hRealmTalk(c, x, y, w, h) {
+  const R = HS.realm, chs = [['ALL', 'all', 'everything said in the realm'], ['REALM', 'realm', 'news, boasts, wars, and what they make of you'], ['TRADE', 'trade', 'offers to sell and to buy, and the auction block']];
+  if (R.me.h >= 0) chs.push(['HOUSE', 'house', 'the wardens of ' + HHOUSE[R.me.h].n.toLowerCase() + ', among themselves']); else if (HRUI.ch === 'house') HRUI.ch = 'all';
+  let cx = x; for (const [n, k, d] of chs) { hBtn(c, cx, y, 44, 12, n, () => { HRUI.ch = k; HRUI.back = 0; sfx('ui'); }, { on: HRUI.ch === k, col: k === 'house' ? HHOUSE[R.me.h].col : HR_CH[k], tag: 'btn:realm ch ' + k, tip: [[n, HUI.gold], [d, HUI.dim]] }); cx += 47; }
+  { const s = 'day ' + (floor(R.t) + 1) + ' of the realm'; if (cx + textW(s) + 6 < x + w) drawText(c, s, x + w - textW(s), y + 3, HUI.mute); }
+  // the log: newest at the foot. The wheel (or a finger) goes back through what was said
+  const ly = y + 16, lh = h - 47, L = R.talk.filter(q => HRUI.ch === 'all' || q[2] === HRUI.ch), most = max(0, L.length - 1), tw = w - 36;
+  hPlate(c, x, ly, w, lh, 'inset'); HRUI.back = clamp(HRUI.back | 0, 0, most);
+  if (most) KIT.scrollers.push({ x, y: ly, w, h: lh, by: d => { HRUI.back = clamp(HRUI.back - d, 0, most); } });
+  if (!L.length) textC(c, 'quiet on the roads, for now', x + w / 2, ly + round(lh / 2) - 4, HUI.mute, 1, drawText);
+  let yy = ly + lh - 12;
+  for (let k = L.length - 1 - HRUI.back; k >= 0 && yy >= ly + 3; k--) {
+    const q = L[k], [nm, col] = hRealmWho(q[1], q[4]), ls = wrapText(nm + ': ' + q[3], tw), cc = q[2] === 'house' ? (R.me.h >= 0 ? HHOUSE[R.me.h].col : HUI.dim) : HR_CH[q[2]] || HUI.dim, top = yy - (ls.length - 1) * 9, nw = textW(nm);
+    ls.forEach((l, j) => {
+      const ty = top + j * 9; if (ty < ly + 3) return;
+      if (j) { drawText(c, l, x + 32, ty, HUI.paper); return; }
+      c.fillStyle = cc; c.fillRect(x + 4, ty, 2, 7); drawText(c, hRealmAgo(q[0]), x + 9, ty, HUI.mute);
+      textS(c, nm, x + 32, ty, col); drawText(c, l.slice(nm.length), x + 32 + nw, ty, q[1] === -2 ? '#cfeee9' : q[1] === -1 ? '#fff1c8' : HUI.paper);
+      if (q[1] >= 0 && R.w[q[1]]) { if (inR(x + 32, ty - 1, nw, 9)) TOWN.tip = hWardenTip(q[1]); hit(x + 32, ty - 1, nw, 9, () => hRealmSee(q[1]), false, 'btn:realm who ' + q[1]); }
+    });
+    yy = top - 11;
+  }
+  if (HRUI.back) hBtn(c, x + w - 56, ly + lh - 15, 52, 12, 'NEWEST', () => { HRUI.back = 0; sfx('ui'); }, { tag: 'btn:realm newest' });
+  // calling out: SELLING and BUYING are about the goods at the right
+  const cy = y + h - 27, why = hRealmCallWhy(), G0 = HRP_K.filter(hKnown); if (!G0.includes(HRUI.g)) HRUI.g = G0.includes('planks') ? 'planks' : G0[0];
+  drawText(c, 'call out', x, cy + 3, HUI.dim); let bx = x + textW('call out') + 6; const cw = w < 400 ? 46 : 54, g = HRUI.g;
+  const D = { hail: 'a greeting to the realm: somebody answers, warmly or not, by what they make of you', sell: 'that you have ' + g + ' to sell: somebody may ask for it, and their offer goes up at the market', buy: 'that you want ' + g + ': somebody may offer it, at the market', boast: 'a boast of ' + HTOWN_N + ': the proud and the cruel take it badly' };
+  for (const [n, k] of HRCALL) { hBtn(c, bx, cy, cw, 12, n, () => hRealmCall(k), { off: !!why, why, tag: 'btn:realm call ' + k, tip: [['CALL OUT: ' + n, HUI.gold], ...wrapText(D[k], 180).map(l => [l, HUI.dim])] }); bx += cw + 3; }
+  bx += 4; const step = d => { HRUI.g = G0[(G0.indexOf(HRUI.g) + G0.length + d) % G0.length]; sfx('ui'); };
+  hBtn(c, bx, cy, 10, 12, '<', () => step(-1), { tag: 'btn:realm g <' }); c.drawImage(HICON[g], bx + 13, cy + 2); drawText(c, g, bx + 24, cy + 3, HRES_COL[g]); hBtn(c, bx + 58, cy, 10, 12, '>', () => step(1), { tag: 'btn:realm g >' });
+  drawText(c, touchFitLabel('SELLING and BUYING are about the goods at the right', w), x, y + h - 10, HUI.mute);
+}
+
+// ---------------- the roll ----------------
+function hRealmRoll(c, x, y, w, h) {
+  const S = HS, R = S.realm, left = max(0, R.se - R.t), narrow = w < 430; if (narrow && HRUI.roll === 'rw') HRUI.roll = 'rn'; const k = HRUI.roll;
+  const rows = R.w.map((W, i) => ({ i, n: W.n, hn: W.hn, h: W.h, lv: W.lv, rn: W.rn, g: W.rn - W.r0, mt: round(hRealmFoe(W) * 10), rw: W.rw }))
+    .concat([{ i: -1, n: 'you', hn: HTOWN_N, h: R.me.h, lv: S.fire, rn: S.renown | 0, g: (S.renown | 0) - R.me.r0, mt: round(hRealmMight()), rw: R.me.won }]);
+  const byG = rows.slice().sort((a, b) => b.g - a.g || b.rn - a.rn), place = byG.findIndex(q => q.i === -1) + 1; rows.sort((a, b) => b[k] - a[k] || b.rn - a.rn);
+  hHead(c, x, y, w, 'SEASON ' + R.sn, HUI.gold, left < 1 ? 'it ends today' : 'it ends in ' + ceil(left) + (ceil(left) === 1 ? ' day' : ' days'));
+  let ly = y + 11; for (const l of wrapText('The three who gain the most renown in a season are paid: the first 3 relics and 150 silver, the second 2 and 90, the third 1 and 50.', w)) { drawText(c, l, x, ly, HUI.dim); ly += 9; }
+  drawText(c, 'This season you stand ' + place + hNth(place) + ' of ' + rows.length + ', +' + max(0, (S.renown | 0) - R.me.r0) + ' renown.', x, ly, place <= 3 ? HUI.good : HUI.paper); ly += 12;
+  // the table: the numbers sort it
+  const P = narrow ? { nm: 20, hn: floor(w * .36), hs: -1, lv: -1, rn: w - 80, g: w - 40, mt: w - 2, rw: -1 } : { nm: 20, hn: 112, hs: 176, lv: 236, rn: 296, g: 340, mt: 378, rw: 414 };
+  const head = (s, px, key, right) => { const tx = right ? x + px - textW(s) : x + px, on = key === k; drawText(c, s, tx, ly, on ? HUI.gold : key ? HUI.dim : HUI.mute); if (key) { if (inR(tx - 2, ly - 2, textW(s) + 4, 11)) TOWN.tip = [['SORT BY ' + s, HUI.gold]]; hit(tx - 2, ly - 2, textW(s) + 4, 11, () => { HRUI.roll = key; UI.scroll = 0; sfx('ui'); }, false, 'btn:realm sort ' + key); if (on) { c.fillStyle = HUI.gold; c.fillRect(tx, ly + 8, textW(s), 1); } } };
+  head('#', 2); head('WARDEN', P.nm); head('HEARTH', P.hn); if (P.hs > 0) head('HOUSE', P.hs); if (P.lv > 0) head('FIRE', P.lv); head('RENOWN', P.rn, 'rn', 1); head('SEASON', P.g, 'g', 1); head('MIGHT', P.mt, 'mt', 1); if (P.rw > 0) head('RAIDS', P.rw, 'rw', 1);
+  ly += 11; const vis = max(2, floor((y + h - ly) / 10)), me = rows.findIndex(q => q.i === -1); pscroller({ x, y: ly, w, h: vis * 10 }, rows.length, vis); const top = UI.scroll;
+  // (you are always on it: when the rows shown would leave you out, you take the last of them)
+  const shown = rows.slice(top, top + vis).map((q, j) => [q, top + j]); if (me < top || me >= top + vis) shown[shown.length - 1] = [rows[me], me];
+  shown.forEach(([q, r], j) => {
+    const ry = ly + j * 10, mine = q.i === -1, hc = q.h >= 0 ? HHOUSE[q.h].col : '#5f5a72', rt = (s, px, col) => drawText(c, s, x + px - textW(s), ry, col);
+    if (mine) { c.fillStyle = 'rgba(255,211,90,.13)'; c.fillRect(x, ry - 1, w, 10); if (r !== top + j) { c.fillStyle = HUI.br[3]; c.fillRect(x, ry - 2, w, 1); } } else hRealmRowBg(c, x, ry - 1, w, j, false);
+    drawText(c, String(r + 1), x + 2, ry, r < 3 ? HUI.gold : HUI.mute); c.fillStyle = hc; c.fillRect(x + 14, ry + 1, 3, 6);
+    drawText(c, touchFitLabel(q.n, P.hn - P.nm - 4), x + P.nm, ry, mine ? HUI.gold : HUI.text); drawText(c, touchFitLabel(q.hn, (P.hs > 0 ? P.hs : P.rn - 34) - P.hn - 4), x + P.hn, ry, mine ? HUI.gold : HUI.dim);
+    if (P.hs > 0) drawText(c, q.h >= 0 ? HHOUSE[q.h].s : '-', x + P.hs, ry, q.h >= 0 ? hc : HUI.mute);
+    if (P.lv > 0) drawText(c, HROMAN[q.lv] || '0', x + P.lv, ry, HUI.ember); rt(String(q.rn), P.rn, HUI.gold); rt((q.g > 0 ? '+' : '') + q.g, P.g, q.g > 0 ? HUI.good : HUI.mute); rt(String(q.mt), P.mt, HUI.text); if (P.rw > 0) rt(String(q.rw), P.rw, HUI.dim);
+    if (inR(x, ry - 1, w, 10)) TOWN.tip = mine ? [['YOU, AT ' + HTOWN_N.toUpperCase(), HUI.gold, HUI_IC.fire], [(R.me.h >= 0 ? 'sworn to ' + HHOUSE[R.me.h].n.toLowerCase() : 'sworn to no house') + ', renown ' + (S.renown | 0), HUI.paper], [HFIRE[S.fire].n.toLowerCase() + ', raids won in the realm ' + R.me.won, HUI.dim], ['might: everyone fit to fight, weighed as the war table weighs them', HUI.dim]] : hWardenTip(q.i);
+    if (!mine) hit(x, ry - 1, w, 10, () => hRealmSee(q.i), false, 'btn:realm row ' + q.i);
+  });
+}
+
+// ---------------- the houses ----------------
+function hRealmHouses(c, x, y, w, h) {
+  const R = HS.realm, me = R.me.h;
+  const s = me >= 0 ? 'You are sworn to ' + HHOUSE[me].n + ': ' + HHRANK[hHouseRank()][0].toLowerCase() + ', standing ' + R.me.st + '.' : HS.fire < 3 ? 'Sworn to no house. Swearing to one ' + hNeedFire(3) + '.' : R.t < R.me.left ? 'Sworn to no house. No house will take you so soon after leaving one.' : 'Sworn to no house. Swear to one: its creed helps you, and its wars are yours.';
+  drawText(c, touchFitLabel(s, w), x, y + 1, me >= 0 ? HHOUSE[me].col : HUI.dim);
+  const cw = floor((w - 4) / 2), ch = floor((h - 13) / 2) - 2;
+  for (let i = 0; i < 4; i++) hHouseCard(c, i, x + (i % 2) * (cw + 4), y + 12 + floor(i / 2) * (ch + 4), cw, ch);
+}
+function hHouseCard(c, i, x, y, w, h) {
+  const R = HS.realm, H = HHOUSE[i], mine = R.me.h === i, war = R.war.find(q => q.a === i || q.b === i), n = R.w.filter(W => W.h === i).length;
+  const cnt = textW(H.n + n + ' hearths') + 24 <= w ? n + ' hearths' : String(n);
+  hPlate(c, x, y, w, h, 'card', H.col); textS(c, touchFitLabel(H.n, w - 18 - textW(cnt)), x + 6, y + 5, H.col); drawText(c, cnt, x + w - 6 - textW(cnt), y + 5, HUI.dim);
+  if (inR(x + w - 8 - textW(cnt), y + 3, textW(cnt) + 4, 11)) TOWN.tip = [[H.n, H.col], [n + ' of the realm\'s hearths are sworn to it', HUI.dim]];
+  drawText(c, touchFitLabel('"' + H.motto + '"', w - 12), x + 6, y + 15, HUI.dim);
+  let ly = y + 26; for (const l of wrapText(H.cd, w - 12)) { drawText(c, l, x + 6, ly, HUI.paper); ly += 9; }
+  ly += 2;
+  if (war) { const foe = war.a === i ? war.b : war.a, us = war.a === i ? war.sa : war.sb, them = war.a === i ? war.sb : war.sa, d = max(1, ceil(war.end - R.t));
+    for (const l of wrapText('AT WAR with ' + HHOUSE[foe].s + ': ' + us + (us === 1 ? ' raid' : ' raids') + ' to ' + them + ', ' + d + (d === 1 ? ' day' : ' days') + ' left', w - 12).slice(0, 2)) { drawText(c, l, x + 6, ly, '#ff9a8a'); ly += 9; } }
+  else { drawText(c, 'at peace', x + 6, ly, HUI.mute); ly += 9; }
+  ly += 2;
+  const by = y + h - 17;
+  if (mine) {
+    // your rank in it, how far to the next, and the house's chest
+    const r = hHouseRank(), nx = HHRANK[r + 1]; drawText(c, HHRANK[r][0] + (nx ? '' : ', the highest'), x + 6, ly, HUI.gold);
+    if (nx) { const s = R.me.st + ' / ' + nx[1]; drawText(c, s, x + w - 6 - textW(s), ly, HUI.dim); if (ly + 13 < by) hBar(c, x + 6, ly + 10, w - 12, 3, (R.me.st - HHRANK[r][1]) / (nx[1] - HHRANK[r][1]), H.col); }
+    if (inR(x, ly - 1, w, 15)) TOWN.tip = [['YOUR RANK: ' + HHRANK[r][0], H.col, HUI_IC.star], ...(nx ? [['next: ' + nx[0].toLowerCase() + ', at standing ' + nx[1], HUI.paper], ['the house gives ' + HHRANK_GIFT[r + 1], HUI.good]] : []), ['standing: from the chest, raids in the house\'s wars, and wars won', HUI.dim]];
+    const bw = floor((w - 18) / 3), g = hTitheG(), gn = hTitheN(g), ic = bw > 60, sure = HRUI.leave && G.time - HRUI.leave < 240, wa = hTitheWhy('ag'), wg = hTitheWhy('g');
+    hBtn(c, x + 6, by, bw, 13, '25 SILVER', () => hTithe('ag'), { off: !!wa, why: wa, icon: ic ? HUI_IC.coin : null, tag: 'btn:realm tithe ag', tip: [['GIVE 25 SILVER TO THE CHEST', H.col, HUI_IC.coin], ['standing +12', HUI.dim]] });
+    hBtn(c, x + 9 + bw, by, bw, 13, gn + ' ' + g.toUpperCase(), () => hTithe('g'), { off: !!wg, why: wg, icon: ic ? HICON[g] : null, tag: 'btn:realm tithe g', tip: [['GIVE ' + gn + ' ' + g.toUpperCase() + ' TO THE CHEST', H.col, HICON[g]], ['what the house wants most: standing +15', HUI.dim]] });
+    hBtn(c, x + 12 + 2 * bw, by, bw, 13, sure ? 'SURE?' : 'LEAVE', () => { if (sure) { HRUI.leave = 0; hLeaveHouse(); } else { HRUI.leave = G.time; sfx('ui'); } }, { danger: 1, tag: 'btn:realm leave', tip: [['LEAVE ' + H.n, HUI.bad], ['its wardens will think worse of you, and no house will take you for 3 days', HUI.dim], ...(sure ? [] : [['(press twice)', HUI.mute]])] });
+  } else if (R.me.h < 0) {
+    const why = hSwearWhy(i), nb = 'SWEAR TO ' + H.s.toUpperCase();
+    hBtn(c, x + 6, by, w - 12, 13, nb, () => hSwear(i), { off: !!why, why, main: !why, icon: hRIc('banner'), tag: 'btn:realm swear ' + i, tip: [['SWEAR TO ' + H.n, H.col], ...wrapText('its creed: ' + H.cd, 190).map(l => [l, HUI.paper]), ['its own wardens think better of you; those at war with it, worse', HUI.dim]] });
+  } else { const L = hRealmWarOf(R.me.h, i) ? wrapText('AT WAR WITH YOUR HOUSE: raids on its hearths count for yours', w - 12).slice(0, 2) : ['not your house']; L.forEach((l, j) => drawText(c, l, x + 6, by + 6 - (L.length - 1 - j) * 9, L.length > 1 || hRealmWarOf(R.me.h, i) ? '#ff9a8a' : HUI.mute)); }
+}
+
+// ---------------- the market ----------------
+const HR_F = [.7, .8, .9, 1, 1.1, 1.25, 1.4];
+const hRealmAmts = g => HRP[g] <= 1.2 ? [10, 20, 50, 100, 200] : HRP[g] <= 5 ? [5, 10, 20, 40, 80] : HRP[g] <= 14 ? [1, 2, 5, 10, 20] : [1, 2, 3, 5];
+const hPriceWord = (k, f) => k === 's' ? (f < .85 ? 'cheap' : f < .97 ? 'a little cheap' : f < 1.03 ? 'fair' : f < 1.2 ? 'a little dear' : 'dear') : (f < .85 ? 'mean' : f < .97 ? 'a little low' : f < 1.03 ? 'fair' : f < 1.2 ? 'a little high' : 'generous');
+function hRealmMarket(c, x, y, w, h) {
+  const R = HS.realm, tabs = [['OFFERS', 'what the wardens are selling, and what they want'], ['YOUR OFFERS', 'the realm\'s prices, and offers of your own'], ['THE BLOCK', 'the auction block']];
+  let bx = x; tabs.forEach(([n, d], i) => { const bw = textW(n) + 14; hBtn(c, bx, y, bw, 12, n, () => { HRUI.mk = i; UI.scroll = 0; sfx('ui'); }, { on: HRUI.mk === i, tag: 'btn:realm mk ' + i, tip: [[n, HUI.gold], [d, HUI.dim]] }); bx += bw + 3; });
+  { const s = R.ag + ' silver', sx = x + w - textW(s); if (sx - 11 > bx) { c.drawImage(HUI_IC.coin, sx - 11, y + 2); textS(c, s, sx, y + 2, HR_AG); if (inR(sx - 12, y, textW(s) + 12, 11)) TOWN.tip = hSilverTip(); } }
+  const by = y + 17, bh = h - 17;
+  if (HRUI.mk === 0) hMarketOffers(c, x, by, w, bh); else if (HRUI.mk === 1) hMarketMine(c, x, by, w, bh); else hMarketBlock(c, x, by, w, bh);
+}
+// the wardens' offers: sells first, by kind
+function hMarketOffers(c, x, y, w, h) {
+  const R = HS.realm, L = R.mk.l.slice().sort((a, b) => (a.k === b.k ? 0 : a.k === 's' ? -1 : 1) || HRP_K.indexOf(a.g) - HRP_K.indexOf(b.g) || a.p - b.p), narrow = w < 400, rh = 14, vis = max(1, floor((h - 12) / rh));
+  if (!L.length) { textC(c, 'no offers on the roads today', x + w / 2, y + 30, HUI.mute, 1, drawText); return; }
+  pscroller({ x, y, w, h: vis * rh }, L.length, vis); const top = UI.scroll;
+  L.slice(top, top + vis).forEach((q, k) => {
+    const ry = y + k * rh, W = R.w[q.w], sell = q.k === 's', fair = hRealmPrice(q.g), tot = sell ? hRealmCost(q.n, q.p) : hRealmGet(q.n, q.p), why = sell ? hRealmBuyWhy(q) : hRealmSellWhy(q), good = sell ? q.p < fair : q.p > fair, bad = sell ? q.p > fair : q.p < fair, bw = 66;
+    if (k & 1) { c.fillStyle = 'rgba(255,236,200,.035)'; c.fillRect(x, ry, w, rh); }
+    drawText(c, sell ? 'SELLS' : 'BUYS', x + 3, ry + 3, sell ? HUI.good : HUI.gold); c.drawImage(HICON[q.g], x + 33, ry + 2); drawText(c, q.n + ' ' + q.g, x + 45, ry + 3, HRES_COL[q.g]);
+    drawText(c, q.p + ' each', x + 106, ry + 3, good ? HUI.good : bad ? HUI.bad : HUI.text); drawText(c, touchFitLabel(W.hn, narrow ? w - bw - 156 : 64), x + 150, ry + 3, W.h >= 0 ? HHOUSE[W.h].col : HUI.dim);
+    if (!narrow) drawText(c, 'for ' + hRealmLeft(q.e), x + 218, ry + 3, HUI.mute);
+    hBtn(c, x + w - bw - 2, ry + 1, bw, 12, (sell ? 'BUY ' : 'SELL ') + tot, () => sell ? hRealmBuy(q) : hRealmSell(q), { off: !!why, why, icon: HUI_IC.coin, tag: 'btn:realm take ' + q.id,
+      tip: [[(sell ? 'BUY ' : 'SELL ') + q.n + ' ' + q.g.toUpperCase(), HUI.gold, HICON[q.g]], [sell ? 'you pay ' + tot + ' silver now; carts bring it in about ' + max(1, round((.03 + W.d * .25) * 24)) + ' hours' : 'out of your store now, and ' + tot + ' silver to you', HUI.paper], ...(hCreed('trade') ? [['a tenth better: you are of the Compact', '#4fc0c8']] : [])] });
+    if (inR(x, ry, w - bw - 4, rh)) TOWN.tip = [[W.hn.toUpperCase() + (sell ? ' SELLS ' : ' WANTS ') + q.n + ' ' + q.g.toUpperCase(), W.h >= 0 ? HHOUSE[W.h].col : HUI.paper, HICON[q.g]], [q.p + ' silver each; the realm\'s price is ' + fair, good ? HUI.good : bad ? HUI.bad : HUI.paper], ['offered by ' + W.n + ', for ' + hRealmLeft(q.e) + ' more', HUI.dim], ...(why ? [[why, HUI.bad]] : [])];
+  });
+  drawText(c, touchFitLabel('green: better than the realm\'s price. What you buy comes by cart', w), x, y + h - 9, HUI.mute);
+}
+// the realm's prices, and an offer of your own (three at most, each standing three days)
+function hMarketMine(c, x, y, w, h) {
+  const R = HS.realm, M = R.mk, G0 = HRP_K.filter(hKnown), lw = w < 400 ? 146 : 186; if (!G0.includes(HRUI.g)) HRUI.g = G0[0]; const g = HRUI.g;
+  hHead(c, x, y, lw - 6, 'THE REALM\'S PRICES');
+  G0.forEach((r, k) => {
+    const ry = y + 12 + k * 11, p = hRealmPrice(r), tr = M.tr[r] | 0, n = floor(HS.stock[r]);
+    hRealmRowBg(c, x, ry - 1, lw - 6, k, r === g); c.drawImage(HICON[r], x + 2, ry); drawText(c, r, x + 14, ry + 1, HRES_COL[r]);
+    const ps = String(p); textS(c, ps, x + 80 - textW(ps), ry + 1, HUI.gold);
+    if (tr) { c.fillStyle = tr > 0 ? '#ffb04a' : '#8fd0ff'; for (let j = 0; j < 3; j++) c.fillRect(tr > 0 ? x + 87 - j : x + 85 + j, ry + 2 + j, tr > 0 ? 1 + 2 * j : 5 - 2 * j, 1); }   // (a little mark: going up, or down)
+    const ns = String(n); drawText(c, ns, x + lw - 10 - textW(ns), ry + 1, HUI.dim);
+    if (inR(x, ry - 1, lw - 6, 11)) TOWN.tip = [[r.toUpperCase() + ': ' + p + ' SILVER', HRES_COL[r], HICON[r]], [tr > 0 ? 'the price is going up: it is short' : tr < 0 ? 'the price is going down: there is plenty' : 'the price is steady', HUI.paper], ['you have ' + n, HUI.dim]];
+    hit(x, ry - 1, lw - 6, 11, () => { HRUI.g = r; sfx('ui'); }, false, 'btn:realm good ' + r);
+  });
+  drawText(c, 'you have', x + lw - 10 - textW('you have'), y + 14 + G0.length * 11, HUI.mute);
+  // a new offer
+  const rx = x + lw + 2, rw = w - lw - 2, A = hRealmAmts(g); HRUI.ai = clamp(HRUI.ai | 0, 0, A.length - 1); HRUI.fi = clamp(HRUI.fi | 0, 0, HR_F.length - 1);
+  const k = HRUI.pk, n = A[HRUI.ai], f = HR_F[HRUI.fi], p = max(1, round(hRealmPrice(g) * f)), why = hRealmPostWhy(k, g, n, f), fair = hRealmPrice(g), hrs = .4 / hFillP(k === 's' ? fair / p : p / fair);
+  hHead(c, rx, y, rw, 'AN OFFER OF YOURS', HUI.gold, M.my.length + ' of 3'); let ry = y + 13;
+  hBtn(c, rx, ry, 40, 12, 'SELL', () => { HRUI.pk = 's'; sfx('ui'); }, { on: k === 's', tag: 'btn:realm pk s' }); hBtn(c, rx + 43, ry, 40, 12, 'BUY', () => { HRUI.pk = 'b'; sfx('ui'); }, { on: k === 'b', tag: 'btn:realm pk b' });
+  c.drawImage(HICON[g], rx + 90, ry + 2); drawText(c, g, rx + 101, ry + 3, HRES_COL[g]); ry += 17;
+  const stepper = (lab, val, dn, up, offDn, offUp, tag, col) => { drawText(c, lab, rx, ry + 3, HUI.dim); hBtn(c, rx + 44, ry, 12, 12, '-', dn, { off: offDn, tag: 'btn:realm ' + tag + ' -' }); textC(c, val, rx + 82, ry + 3, col || HUI.text, 1, drawText); hBtn(c, rx + 108, ry, 12, 12, '+', up, { off: offUp, tag: 'btn:realm ' + tag + ' +' }); };
+  stepper('amount', String(n), () => { HRUI.ai--; sfx('ui'); }, () => { HRUI.ai++; sfx('ui'); }, HRUI.ai <= 0, HRUI.ai >= A.length - 1, 'n'); ry += 15;
+  stepper('price', p + ' each', () => { HRUI.fi--; sfx('ui'); }, () => { HRUI.fi++; sfx('ui'); }, HRUI.fi <= 0, HRUI.fi >= HR_F.length - 1, 'p', f < .97 || f > 1.03 ? '#ffb04a' : HUI.text);
+  drawText(c, hPriceWord(k, f), rx + 126, ry + 3, f < .97 || f > 1.03 ? '#ffb04a' : HUI.good); ry += 16;
+  for (const l of wrapText(k === 's' ? n + ' ' + g + ' leave the store till somebody takes them: ' + hRealmGet(n, p) + ' silver then.' : n * p + ' silver now, put by till somebody sells.', rw)) { drawText(c, l, rx, ry, HUI.paper); ry += 9; }
+  drawText(c, touchFitLabel(hrs < 1.5 ? 'Likely taken within the hour or two.' : hrs < 20 ? 'Likely taken in about ' + round(hrs) + ' hours.' : hrs < 60 ? 'Likely taken in a day or two.' : 'It may lapse before anyone takes it.', rw), rx, ry, hrs < 20 ? HUI.dim : '#ffb04a'); ry += 12;
+  hBtn(c, rx, ry, 74, 13, 'POST IT', () => hRealmPost(k, g, n, f), { off: !!why, why, main: !why, tag: 'btn:realm post', tip: [['POST AN OFFER TO ' + (k === 's' ? 'SELL ' : 'BUY ') + n + ' ' + g.toUpperCase(), HUI.gold, HICON[g]], ['at ' + p + ' each. It stands three days; take it back when you like', HUI.dim]] });
+  ry += 20;
+  // yours, standing
+  hHead(c, rx, ry, rw, 'STANDING'); ry += 12;
+  if (!M.my.length) drawText(c, 'none', rx + 8, ry, HUI.mute);
+  for (const o of M.my) {
+    drawText(c, touchFitLabel((o.k === 's' ? 'SELLING ' : 'BUYING ') + o.n + ' ' + o.g + ' at ' + o.p, rw - 74), rx, ry + 2, o.k === 's' ? HUI.good : HUI.gold);
+    if (inR(rx, ry, rw - 70, 12)) TOWN.tip = [[(o.k === 's' ? 'SELLING ' : 'BUYING ') + o.n + ' ' + o.g.toUpperCase(), HUI.gold, HICON[o.g]], ['at ' + o.p + ' each, for ' + hRealmLeft(o.e) + ' more', HUI.dim], ['if nobody takes it, it comes back to you', HUI.mute]];
+    hBtn(c, rx + rw - 66, ry, 64, 12, 'TAKE BACK', () => { hRealmTakeBack(o); sfx('ui'); }, { tag: 'btn:realm back ' + o.id }); ry += 15;
+  }
+}
+// the auction block
+function hMarketBlock(c, x, y, w, h) {
+  const R = HS.realm, A = R.mk.a;
+  if (!A.length) { textC(c, 'nothing on the block today: more comes up tomorrow', x + w / 2, y + 30, HUI.mute, 1, drawText); return; }
+  const ch = min(62, floor((h - 12) / max(2, A.length)) - 4);
+  A.forEach((a, k) => {
+    const Q = HAUC_K[a.k], cy = y + k * (ch + 4), why = hRealmBidWhy(a), need = hAucNeed(a), mine = a.by === -1, left = (a.end - R.t) * 24, Wb = a.by >= 0 ? R.w[a.by] : null;
+    hPlate(c, x, cy, w, ch, 'card', mine ? HUI.good : HUI.gold); textS(c, Q.n, x + 6, cy + 5, HUI.gold);
+    { const s = left < 1 ? 'closes within the hour' : 'closes in ' + round(left) + 'h'; drawText(c, s, x + w - 6 - textW(s), cy + 5, left < 1 ? '#ffb04a' : HUI.dim); }
+    wrapText(cap1(Q.d) + '.', w - 92).slice(0, 2).forEach((l, i) => drawText(c, l, x + 6, cy + 16 + i * 9, HUI.paper));
+    drawText(c, touchFitLabel(a.by === -9 ? 'no bids yet: it opens at ' + a.cur : mine ? 'the top bid is yours: ' + a.cur : 'top bid ' + a.cur + ', ' + (Wb ? Wb.n + ' of ' + Wb.hn : 'somebody'), w - 92), x + 6, cy + ch - 12, mine ? HUI.good : a.by === -9 ? HUI.dim : '#ffb04a');
+    hBtn(c, x + w - 80, cy + ch - 18, 74, 13, mine ? 'YOURS' : 'BID ' + need, () => hRealmBid(a), { off: !!why, why, main: !why, icon: HUI_IC.coin, tag: 'btn:realm bid ' + a.id, tip: [['BID ' + need + ' ON ' + Q.n, HUI.gold, HUI_IC.coin], ['paid now; if somebody bids over you, it comes back', HUI.dim]] });
+  });
+  drawText(c, touchFitLabel('A beaten bid comes back to you. A late bid holds the block open a little.', w), x, y + h - 9, HUI.mute);
+}
+
+// ---------------- the hearths ----------------
+function hRealmHearths(c, x, y, w, h) {
+  const S = HS, R = S.realm, O = hRealmOrder(), narrow = w < 400, lw = narrow ? w : 192, rows = narrow ? 8 : max(1, floor((h - 12) / 10)), lh = rows * 10 + 12;
+  if (HRUI.sel < 0 || !R.w[HRUI.sel]) HRUI.sel = O[0];
+  hHead(c, x, y, lw - 4, 'NEAREST FIRST', HUI.gold, 'road');
+  pscroller({ x, y: y + 11, w: lw, h: rows * 10 }, O.length, rows); const top = UI.scroll;
+  O.slice(top, top + rows).forEach((i, k) => {
+    const W = R.w[i], ry = y + 12 + k * 10, hc = W.h >= 0 ? HHOUSE[W.h].col : '#5f5a72', out = S.missions.some(M => M.rw === i), env = R.env.some(e => e.w === i);
+    hRealmRowBg(c, x, ry - 1, lw - 4, k, i === HRUI.sel); c.fillStyle = hc; c.fillRect(x + 2, ry + 1, 3, 6);
+    drawText(c, W.hn, x + 8, ry, i === HRUI.sel ? HUI.gold : HUI.text); drawText(c, HROMAN[W.lv], x + 78, ry, HUI.ember); drawText(c, hOpWord(W.op).replace(' of you', ''), x + 98, ry, hOpCol(W.op));
+    if (narrow) drawText(c, touchFitLabel(W.n, lw - 210), x + 160, ry, HUI.dim);
+    if (out) c.drawImage(HUI_IC.sword, x + lw - 38, ry); else if (env) c.drawImage(HUI_IC.boots, x + lw - 38, ry); else if (W.vis) c.drawImage(HUI_IC.eye, x + lw - 38, ry);
+    const s = max(1, round(W.d * 24 * (hTech('roads') ? .67 : 1))) + 'h'; drawText(c, s, x + lw - 6 - textW(s), ry, HUI.dim);
+    if (inR(x, ry - 1, lw - 4, 10)) TOWN.tip = [...hWardenTip(i).slice(0, 4), ...(out ? [['your people are on the road to them', '#ff9a8a']] : env ? [['your envoy is on the road to them', HR_TEAL]] : W.vis ? [['your envoy has been there', HUI.dim]] : [])];
+    hit(x, ry - 1, lw - 4, 10, () => { HRUI.sel = i; sfx('ui'); }, false, 'btn:realm hearth ' + i);
+  });
+  hRealmHearth(c, HRUI.sel, narrow ? x : x + lw + 4, narrow ? y + lh + 4 : y, narrow ? w : w - lw - 4, narrow ? h - lh - 4 : h);
+}
+// one hearth: what is known of it, an envoy and its wares, and a raid
+function hRealmHearth(c, i, x, y, w, h) {
+  const S = HS, R = S.realm, W = R.w[i], H = W.h >= 0 ? HHOUSE[W.h] : null, war = R.me.h >= 0 && hRealmWarOf(R.me.h, W.h), mine = W.h >= 0 && W.h === R.me.h;
+  hPlate(c, x, y, w, h, 'card', H ? H.col : null); textS(c, W.hn.toUpperCase(), x + 6, y + 5, H ? H.col : HUI.paper); { const s = 'kept by ' + W.n; drawText(c, s, x + w - 6 - textW(s), y + 5, HUI.dim); }
+  let ly = y + 17; const line = (s, col) => { for (const l of wrapText(s, w - 12)) { drawText(c, l, x + 6, ly, col); ly += 9; } };
+  line((H ? 'sworn to ' + H.n.toLowerCase() : 'sworn to no house') + (W.vis ? '; a ' + W.tr + ' warden' : ''), H ? H.col : HUI.dim);
+  line(cap1(hFireA(W.lv)) + '; renown ' + W.rn + ', raids won ' + W.rw + ', might ' + round(hRealmFoe(W) * 10), HUI.paper);
+  line(W.vis ? 'They make ' + W.sp + ', and have ' + W.ag + ' silver put by.' : 'Send an envoy to learn what they make, and what they have.', W.vis ? HUI.paper : HUI.mute);
+  line('They are ' + hOpWord(W.op) + '.' + (war ? ' Their house is at war with yours.' : mine ? ' They are of your house.' : ''), hOpCol(W.op));
+  line('The road: ' + hRoadWord(W) + ' each way.', HUI.dim); ly += 3;
+  // an envoy, and their wares
+  const ew = hRealmEnvoyWhy(i), ww = hWaresWhy(i), bw = floor((w - 15) / 2), wn = hWaresN(i), wc = hRealmCost(wn, hWaresP(i)), env = R.env.find(e => e.w === i);
+  hBtn(c, x + 6, ly, bw, 13, env ? 'ENVOY OUT' : W.vis ? 'ENVOY AGAIN' : 'SEND AN ENVOY', () => hRealmEnvoy(i), { off: !!ew, why: ew, icon: HUI_IC.boots, tag: 'btn:realm envoy ' + i, tip: [['AN ENVOY TO ' + W.hn.toUpperCase(), HR_TEAL, HUI_IC.boots], ['10 silver. They see the hearth and come back with what they learned:', HUI.paper], ['after that its wares are yours to buy, and they think better of you', HUI.dim], ...(env ? [['back in about ' + max(1, round((env.t - R.t) * 24)) + ' hours', HR_TEAL]] : [])] });
+  hBtn(c, x + 9 + bw, ly, bw, 13, W.vis ? 'BUY ' + wn + ' ' + W.sp.toUpperCase() + ', ' + wc : 'THEIR WARES', () => hWares(i), { off: !!ww, why: ww, icon: W.vis ? HICON[W.sp] : null, tag: 'btn:realm wares ' + i, tip: [['THEIR WARES', HUI.gold], [W.vis ? wn + ' ' + W.sp + ' at ' + hWaresP(i) + ' each (the realm\'s price is ' + hRealmPrice(W.sp) + '): ' + wc + ' silver' : 'what they make, a little under the realm\'s price', HUI.paper], ['three loads a day at most; the friendly sell cheaper', HUI.dim]] });
+  ly += 19;
+  // a raid
+  hHead(c, x + 6, ly, w - 12, 'A RAID', '#ff9a8a'); ly += 12;
+  const M = S.missions.find(M => M.rw === i);
+  if (M) { const t = M.st === 'out' ? M.t0 - M.t : M.t0 + M.tw + M.tb - M.t; line(M.st === 'out' && M.t < M.t0 ? hMissionSqName(M.sq) + (hManyOf(M.sq) ? ' are' : ' is') + ' on the road to them: about ' + max(1, round(t / 1500)) + ' hours yet' : M.st === 'out' ? 'They are at the gate of ' + W.hn + ' now.' : 'Your people are on their way home.', '#ff9a8a'); return; }
+  if (mine) { line('They are of your own house.', HUI.mute); return; }
+  drawText(c, 'who goes', x + 6, ly + 3, HUI.dim); let bx = x + 10 + textW('who goes');
+  for (let s = 0; s < 4; s++) {
+    const n = hSquadFitN(s), lab = HSQ[s].n + ' ' + n, b2 = textW(lab) + 10; if (!n) HRUI.sq &= ~(1 << s);
+    hBtn(c, bx, ly, b2, 12, lab, () => { if (!hSquadFitN(s)) { sfx('deny'); return; } HRUI.sq ^= 1 << s; sfx('ui'); }, { on: !!(HRUI.sq >> s & 1), off: !n, col: HSQ[s].col, tag: 'btn:realm sq ' + s, tip: [[s < 3 ? 'SQUAD ' + HSQ[s].n : 'THE PACK', HSQ[s].col], [n ? n + ' fit to go' : 'nobody in it is fit to go', HUI.dim]] }); bx += b2 + 3;
+  }
+  ly += 16; const Wh = hMissionWho(HRUI.sq), any = Wh[0].length + Wh[1].length > 0, us = hMissionPow(Wh[0], Wh[1], 'men'), foe = hRealmFoe(W), p = hOdds(us / foe);
+  line(!any ? 'Choose who goes.' : 'Theirs ' + round(foe * 10) + ', yours ' + round(us * 10) + ': ' + hOddsWord(p) + '.', !any ? HUI.mute : p >= .55 ? HUI.good : p >= .45 ? HUI.gold : HUI.bad);
+  { const k = hCreed('war') ? 1.25 : 1; line('If it goes well: about ' + round(min(W.ag * .4, 30 + W.ag * .25) * k) + ' silver, their ' + W.sp + ' and food, and ' + (8 + W.lv * 3) + ' renown.', HUI.paper); }
+  line('Nobody watches the fight: it is weighed, as at the war table.', HUI.mute);
+  const why = hRealmRaidWhy(i, HRUI.sq), rw = min(w - 12, 96);
+  hBtn(c, x + w - 6 - rw, y + h - 18, rw, 13, 'RIDE ON THEM', () => hRealmRaid(i, HRUI.sq), { off: !!why, why, main: !why, icon: HUI_IC.sword, tag: 'btn:realm raid ' + i,
+    tip: [['RAID ' + W.hn.toUpperCase(), '#ff9a8a', HUI_IC.sword], ['if it goes well: a share of their silver, what they make, food, and renown', HUI.paper], ['they will think worse of you, and may pay riders to come at you', HUI.dim], ...(war ? [['it counts in your house\'s war', H ? H.col : HUI.gold]] : [])] });
+}
+
+// ---------------- on the town's own screen ----------------
+// the side button's mark: how much has been said that touches you since you last read the talk
+function hRealmBadge(c, x, y, w, h, key) {
+  const n = HS.realm.un | 0; if (!n) return; const s = n > 9 ? '9+' : String(n), bw = textW(s) + 5, kw = key && !mobileDevice ? textW(key) + 8 : 0, bx = round(x + w - kw - bw - 3), by = round(y + (h - 8) / 2);
+  c.fillStyle = HUI.ink; c.fillRect(bx - 1, by - 1, bw + 2, 10); c.fillStyle = '#1f7a72'; c.fillRect(bx, by, bw, 8); c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(bx, by, bw, 1); drawText(c, s, bx + 3, by, '#eafffb');
+}
+// on a computer, a small window of the talk in the corner: the last three things said (the book has the rest)
+function hRealmCorner(c, uw, uh, box) {
+  // (at the foot on the right, below the south row of plots. Not while there is a fight near, when the screen is the fight's,
+  //  nor while the fire speaks, whose words also run along the foot)
+  const R = HS && HS.realm; if (!R || !R.on || mobileDevice || TOWN.cmdv || TOWN.sel || TOWN.ask || G.sayCur || HWD.danger || HWD.fall || HS.raid || uw < 480) return;
+  const w = min(212, round(uw * .34)), L = R.talk.slice(uh < 340 ? -2 : -3); if (!L.length) return;
+  const h = 14 + L.length * 9 + 2, x = uw - 6 - w, y = uh - 4 - h;
+  c.globalAlpha = G.time - HRUI.lastT < 1200 || inR(x, y, w, h) ? 1 : .6;
+  hPlate(c, x, y, w, h, 'glass'); c.fillStyle = HR_TEAL; c.fillRect(x, y, 1, h); c.drawImage(hRIc('banner'), x + 4, y + 3); drawText(c, 'THE REALM', x + 14, y + 3, HUI.dim);
+  hKeyCap(c, x + w - 14, y + 2, 'R'); if (R.un) { const s = R.un + ' new'; drawText(c, s, x + w - 18 - textW(s), y + 3, HR_TEAL); }
+  L.forEach((q, i) => { const [nm, col] = hRealmWho(q[1], q[4]), ty = y + 14 + i * 9, nw = textW(nm); textS(c, nm, x + 5, ty, col); drawText(c, touchFitLabel(q[3], w - 14 - nw), x + 9 + nw, ty, HUI.paper); });
+  c.globalAlpha = 1; box(x, y, w, h); hit(x, y, w, h, () => hRealmOpen(0), false, 'btn:realm corner');
+  if (inR(x, y, w, h)) TOWN.tip = [['THE TALK OF THE REALM', HR_TEAL, hRIc('talk')], ['click (or R) for the realm\'s book', HUI.dim], ['every warden in it is played by the game', HUI.mute]];
 }
 
 // ============================================================
