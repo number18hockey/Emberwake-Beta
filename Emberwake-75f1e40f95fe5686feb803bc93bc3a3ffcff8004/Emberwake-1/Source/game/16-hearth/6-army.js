@@ -100,7 +100,9 @@ const hSquadMen = i => HS.army.filter(a => a.sq === i && a.f && !a.f.dead && a.t
 // ---------------- one tick of the army ----------------
 function hArmyTick() {
   const S = HS, p = G.p, A = HARMY; if (!S || !p) return; A.t++; if (A.rally > 0) A.rally--;
-  if (A.wheel) { if (!keys.KeyZ || p.dead || UI.open || G.dialog || TOWN.view !== 'walk') hWheelClose(!!keys.KeyZ); else { A.wheel.t++; G.slowT = max(G.slowT, 2); } }
+  if (A.wheel) { const W = A.wheel, shut = p.dead || UI.open || G.dialog || TOWN.view !== 'walk';
+    if (W.tap) { if (shut || ++W.t > 900) A.wheel = null; else G.slowT = max(G.slowT, 2); }
+    else if (!keys.KeyZ || shut) hWheelClose(!!keys.KeyZ); else { W.t++; G.slowT = max(G.slowT, 2); } }
   const tc = A.tc; tc.clear();
   for (const a of S.army.slice()) {
     if (a.dn) { hDownTick(a); continue; }
@@ -283,7 +285,7 @@ function hSoldierThink(f) {
     return J;
   }
   B.tgt = null; B.retarget = 40; B.home = null; const there = hWalk(f, I, sl.x, sl.dir);
-  if (a.cheer > 0) { a.cheer--; if (there) { I.wx = cx + sl.dir * 4; I.wy = f.y - 40; if (f.onGround && a.cheer % 32 === 0) { I.jumpP = I.jumpH = true; if (a.cheer % 64 === 0) hBark(f, fpick(HBARK.cheer), '#ffd35a'); } } }   // (it is over, and they are alive: weapons up)
+  if (a.cheer > 0) { a.cheer--; if (there) { I.wx = cx + sl.dir * 4; I.wy = f.y - 40; if (f.onGround && (a.cheer + a.id * 7) % 32 === 0) { I.jumpP = I.jumpH = true; if (HARMY.t >= (R.cheerT || 0)) { R.cheerT = HARMY.t + 90; hBark(f, fpick(HBARK.cheer), '#ffd35a'); } } } }   // (it is over, and they are alive: weapons up)
   return I;
 }
 
@@ -310,19 +312,23 @@ function hRally() {
 }
 // the wheel: hold Z, lean the mouse toward an order, let go
 const HWHEEL = [['FOLLOW ME', 'follow'], ['CHARGE', 'charge'], ['HOLD HERE', 'hold'], ['FALL BACK', 'back'], ['STRIKE THAT ONE', 'focus'], ['RALLY', 'rally']];
-function hWheelOpen() {
+function hWheelOpen(tap) {
   const A = HARMY, p = G.p; if (A.wheel || !HS.army.some(a => a.f && hFit(a))) return false;
+  if (tap === true) {   // (no key to hold on a phone: the wheel stands in the middle of the screen until an order is touched, or anywhere else)
+    let near = null, nd = 220; for (const e of foesOf(p)) { if (e.dead || e.noHit || e.type === 'dummy') continue; const d = hypot(e.x + e.w / 2 - (p.x + 3), e.y + e.h / 2 - (p.y + 8)); if (d < nd) { nd = d; near = e; } }
+    A.wheel = { t: 0, tap: 1, ux: round(VS.uw / 2), uy: round(VS.uh / 2) - 14, wx: p.x + 3 + (p.face || 1) * 200, foe: near, pick: -1 }; sfx('ui'); return true;
+  }
   const wx = G.rcx + mouse.x / VS.s, wy = G.rcy + mouse.y / VS.s; let foe = null, fd = 44;
   for (const e of foesOf(p)) { if (e.dead || e.noHit || e.type === 'dummy') continue; const d = hypot(e.x + e.w / 2 - wx, e.y + e.h / 2 - wy); if (d < fd) { fd = d; foe = e; } }
   A.wheel = { t: 0, ux: clamp(mouse.x / VS.ui, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(mouse.y / VS.ui, 56, VS.uh - 56), wx, foe, pick: -1 }; sfx('ui'); return true;
 }
-function hWheelPick(W = HARMY.wheel) { const dx = mouse.x / VS.ui - W.ux, dy = mouse.y / VS.ui - W.uy; if (hypot(dx, dy) < 10) return -1; return ((round((atan2(dy, dx) + PI / 2) / (PI / 3)) % 6) + 6) % 6; }
-function hWheelClose(cancel) {
-  const A = HARMY, W = A.wheel, p = G.p; A.wheel = null; if (!W || cancel) return;
-  const k = hWheelPick(W), o = k < 0 ? (W.t < 14 ? (HS.sq.some((q, i) => A.sel >> i & 1 && A.sq[i].n && q.o !== 'follow') ? 'follow' : 'hold') : '') : HWHEEL[k][1];
+function hWheelPick(W = HARMY.wheel) { if (W.tap) return -1; const dx = mouse.x / VS.ui - W.ux, dy = mouse.y / VS.ui - W.uy; if (hypot(dx, dy) < 10) return -1; return ((round((atan2(dy, dx) + PI / 2) / (PI / 3)) % 6) + 6) % 6; }
+function hWheelClose(cancel) { const A = HARMY, W = A.wheel; A.wheel = null; if (!W || cancel) return; hWheelDo(W, hWheelPick(W)); }
+function hWheelDo(W, k) {
+  const A = HARMY, p = G.p, o = k < 0 ? (W.t < 14 && !W.tap ? (HS.sq.some((q, i) => A.sel >> i & 1 && A.sq[i].n && q.o !== 'follow') ? 'follow' : 'hold') : '') : HWHEEL[k][1];
   if (!o) return;
   if (o === 'rally') hRally(); else if (o === 'focus') { if (W.foe && !W.foe.dead) { hOrder('focus', 0, W.foe); numPop(W.foe.x + W.foe.w / 2, W.foe.y - 8, 'MARKED', '#ff6b6b'); } else sfx('deny'); }
-  else hOrder(o, o === 'hold' ? (k < 0 ? p.x + 3 : clamp(W.wx, p.x - 420, p.x + 420)) : W.wx);
+  else hOrder(o, o === 'hold' ? (k < 0 || W.tap ? p.x + 3 : clamp(W.wx, p.x - 420, p.x + 420)) : W.wx);
 }
 function hArmyKey(k) {
   const A = HARMY; if (!HS || !HS.army.length) return false;
@@ -367,10 +373,12 @@ function hArmyPlan(list, lights, x0, x1, al) {
   for (const pr of G.projs) { if (pr.type !== 'arrow' || pr.x < x0 || pr.x > x1) continue; const x = round(pr.x), y = HPLAN.walk + clamp(round(pr.y - by), -60, 2); list.push([HPLAN.walk + 2, () => { ctx.fillStyle = '#fff1a8'; ctx.fillRect(x - (pr.vx > 0 ? 3 : 0), y, 4, 1); }]); }
 }
 // the squads, as a strip of the interface: banner, who is in it (each a pip: full, hurt, resting), the order, the heart. Returns its height
+// (how wide the strip is: room for the fullest squad's pips and the longest order beside them, so neither is written over the other)
+function hStripW() { let n = 0; for (let i = 0; i < 3; i++) n = max(n, HS.army.filter(a => a.sq === i).length); return max(132, 116 + 6 * n); }
 function hArmyStrip(c, x, y, click) {
-  const S = HS, A = HARMY; if (!S || !S.army.length) return 0; let yy = y;
+  const S = HS, A = HARMY; if (!S || !S.army.length) return 0; let yy = y; const w = hStripW();
   for (let i = 0; i < 3; i++) {
-    const all = S.army.filter(a => a.sq === i), R = A.sq[i], Q = S.sq[i], q = HSQ[i]; if (!all.length) continue; const on = click ? A.psel === i : !!(A.sel >> i & 1), w = 132;
+    const all = S.army.filter(a => a.sq === i), R = A.sq[i], Q = S.sq[i], q = HSQ[i]; if (!all.length) continue; const on = click ? A.psel === i : !!(A.sel >> i & 1);
     c.fillStyle = on ? 'rgba(18,13,31,.82)' : 'rgba(18,13,31,.55)'; c.fillRect(x, yy, w, 12); c.fillStyle = q.col; c.fillRect(x, yy, 2, 12); c.fillStyle = on ? '#ffd35a' : '#4a4460'; c.fillRect(x + 2, yy + 11, w - 2, 1);
     drawText(c, q.n, x + 5, yy + 3, q.col); let px = x + 22;
     for (const a of all) { const f = a.f, k = hAbed(a) ? -1 : f && !f.dead ? f.hp / f.maxhp : a.hp; c.fillStyle = INK; c.fillRect(px - 1, yy + 2, 5, 8); c.fillStyle = a.dn ? ((G.time >> 3) & 1 ? '#ff6b6b' : '#5a3040') : a.w > 0 ? '#5a3040' : a.tr > 0 ? '#3f6a78' : a.c === 'blade' ? '#bfc3d6' : a.c === 'pike' ? '#c9a06a' : '#8fcf7a'; c.fillRect(px, yy + 3, 3, 6); if (k >= 0 && k < 1) { c.fillStyle = '#120d1f'; c.fillRect(px, yy + 3, 3, round(6 * (1 - k))); } if (a.rest) { c.fillStyle = '#ff9a8a'; c.fillRect(px, yy + 8, 3, 1); } px += 6; }
@@ -382,25 +390,33 @@ function hArmyStrip(c, x, y, click) {
   return yy - y;
 }
 function hWheelDraw(c) {
-  const A = HARMY, W = A.wheel; if (!W) return; const k = hWheelPick(), u = min(1, W.t / 5), R = 40 * (.6 + .4 * u), p = G.p;
+  const A = HARMY, W = A.wheel; if (!W) return; const k = hWheelPick(), u = min(1, W.t / 5), R = (W.tap ? 58 : 40) * (.6 + .4 * u), p = G.p, bh = W.tap ? 10 : 6;   // (bh: half a label's height, taller where a finger must find it)
   c.globalAlpha = .55 * u; c.fillStyle = '#0e0b14'; c.beginPath(); c.arc(W.ux, W.uy, R + 16, 0, TAU); c.fill(); c.globalAlpha = u;
+  if (W.tap) hit(0, 0, VS.uw, VS.uh, () => { A.wheel = null; sfx('ui'); }, false, 'btn:orders away');   // (a touch anywhere else puts it away)
   HWHEEL.forEach((w, i) => {
     const a = -PI / 2 + i * PI / 3, x = round(W.ux + cos(a) * R), y = round(W.uy + sin(a) * R), on = i === k, off = (w[1] === 'focus' && !W.foe) || (w[1] === 'rally' && A.rally > 0);
     const lab = w[1] === 'charge' ? (W.wx >= p.x + 3 ? 'CHARGE >' : '< CHARGE') : w[1] === 'rally' && A.rally > 0 ? 'RALLY ' + ceil(A.rally / 60) : w[0], tw = textW(lab) + 8;
-    const cs = cos(a), bx = abs(cs) < .1 ? round(x - tw / 2) : cs > 0 ? x - 10 : x + 10 - tw;   // (the side labels grow away from the middle, so a long one never lies over its neighbour)
-    c.fillStyle = INK; c.fillRect(bx - 1, y - 7, tw + 2, 14); c.fillStyle = on && !off ? '#ffd35a' : '#231f31'; c.fillRect(bx, y - 6, tw, 12);
+    const cs = cos(a), bx = clamp(abs(cs) < .1 ? round(x - tw / 2) : cs > 0 ? x - 10 : x + 10 - tw, 2, max(2, VS.uw - tw - 2));   // (the side labels grow away from the middle, so a long one never lies over its neighbour; none leaves a narrow screen)
+    c.fillStyle = INK; c.fillRect(bx - 1, y - bh - 1, tw + 2, bh * 2 + 2); c.fillStyle = on && !off ? '#ffd35a' : '#231f31'; c.fillRect(bx, y - bh, tw, bh * 2);
+    if (W.tap && !off) { c.fillStyle = '#4a4460'; c.fillRect(bx, y - bh, tw, 1); c.fillRect(bx, y + bh - 1, tw, 1); }
     drawText(c, lab, bx + 4, y - 3, off ? '#6a6485' : on ? '#120d1f' : '#fff');
+    if (W.tap) hit(bx - 2, y - bh - 2, tw + 4, bh * 2 + 4, () => { A.wheel = null; if (off) sfx('deny'); else hWheelDo(W, i); }, false, 'btn:order ' + w[1]);
   });
-  const sel = [0, 1, 2].filter(i => A.sel >> i & 1 && A.sq[i].n); let sx = W.ux - sel.length * 7;
-  for (const i of sel) { c.fillStyle = INK; c.fillRect(sx, W.uy - 6, 12, 12); c.fillStyle = HSQ[i].col; c.fillRect(sx + 1, W.uy - 5, 10, 10); textC(c, HSQ[i].n, sx + 6, W.uy - 3, '#120d1f', 1, drawText); sx += 14; }
-  if (!sel.length) textC(c, 'NO SQUAD', W.ux, W.uy - 3, '#ff9a8a', 1, drawText);
-  textC(c, '1 2 3: one squad   0: all', W.ux, W.uy + R + 20, '#b9bdd0', 1, textS); c.globalAlpha = 1;
+  // the squads the order is for (by touch: every squad that has anyone, to be chosen by a finger)
+  const has = [0, 1, 2].filter(i => A.sq[i].n), sel = has.filter(i => A.sel >> i & 1), shown = W.tap ? has : sel; let sx = W.ux - shown.length * 7;
+  for (const i of shown) { const on = sel.includes(i); c.globalAlpha = u * (on ? 1 : .4); c.fillStyle = INK; c.fillRect(sx, W.uy - 6, 12, 12); c.fillStyle = HSQ[i].col; c.fillRect(sx + 1, W.uy - 5, 10, 10); textC(c, HSQ[i].n, sx + 6, W.uy - 3, '#120d1f', 1, drawText);
+    if (W.tap) hit(sx - 1, W.uy - 9, 14, 18, () => { A.sel = A.sel === 1 << i ? 7 : 1 << i; sfx('ui'); }, false, 'btn:orders squad ' + HSQ[i].n); sx += 14; }
+  c.globalAlpha = u; if (!sel.length) textC(c, 'NO SQUAD', W.ux, W.uy - (W.tap ? 16 : 3), '#ff9a8a', 1, drawText);
+  const tip = W.tap ? (has.length > 1 ? 'touch an order   (a squad first: that one alone)' : 'touch an order') : '1 2 3: one squad   0: all';
+  if (W.tap) { const tw = textW(tip) + 10; c.globalAlpha = .6 * u; c.fillStyle = '#0e0b14'; c.fillRect(round(W.ux - tw / 2), round(W.uy + R + 17), tw, 13); c.globalAlpha = u; }
+  textC(c, tip, W.ux, W.uy + R + 20, '#b9bdd0', 1, textS); c.globalAlpha = 1;
 }
 // the street's interface: the squads at the left, and the wheel
-function hArmyHud(c) {
-  const S = HS; if (!S || !S.army.length) return; const h = hArmyStrip(c, 4, 52, false);
-  if (h && !HARMY.wheel && !S.told.z) textS(c, 'hold Z: orders', 5, 54 + h, '#8b8fa3');
-  if (HARMY.wheel) { S.told.z = 1; hWheelDraw(c); }
+function hArmyHud(c, x = 4, y = 52) {
+  const S = HS; if (!S || !S.army.length) return 0; const h = hArmyStrip(c, x, y, false);
+  if (h && !HARMY.wheel && !S.told.z && !mobileDevice) textS(c, 'hold Z: orders', x + 1, y + 2 + h, '#8b8fa3');
+  if (HARMY.wheel) S.told.z = 1;   // (the wheel itself is drawn by 8-panels.js, over everything else on the street)
+  return h;
 }
 
 // ---------------- cards and the roll (called by 8-panels.js) ----------------

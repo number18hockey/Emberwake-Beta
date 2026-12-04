@@ -10,7 +10,12 @@
 // n: the line the far row stands on. s: the near row's. r0..r1: the road. fire: the hearth. top..bot, half: the plan's edges
 const HPLAN = { n: 168, s: 244, r0: 172, r1: 197, top: -40, bot: 360, half: 800, fire: 160, walk: 187 };
 const hRgb = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
-function hPlanZoom() { const zmin = max(1, ceil(max(VS.W / (HPLAN.half * 2), VS.H / (HPLAN.bot - HPLAN.top)))); return clamp(max(zmin, floor(VS.H / 300)) + TOWN.zoomD, zmin, zmin + 3); }
+// (a screen taller than it is wide, a phone held upright, would show two doors of the street if the plan had to fill it:
+// there the plan lies as a band across the middle, and the dark above and below it is where the cards are)
+function hPlanZoom() {
+  const tall = VS.H > VS.W * 1.15, zw = VS.W / (HPLAN.half * 2), zh = VS.H / (HPLAN.bot - HPLAN.top), zmin = max(1, ceil(tall ? zw : max(zw, zh)));
+  return clamp(max(zmin, tall ? round(VS.W / 340) : floor(VS.H / 300)) + TOWN.zoomD, zmin, zmin + 3);
+}
 function hPlanWheel(d) { const z0 = hPlanZoom(); TOWN.zoomD = clamp(TOWN.zoomD - d, 0, 3); if (hPlanZoom() === z0) TOWN.zoomD = clamp(TOWN.zoomD + d, 0, 3); }
 // how far from the road the forest stands, north and south, at x: pushed back where the fire's light holds the ground
 function hPlanEdge(x, lit) { const d = abs(x) - lit, c = d < -30 ? 1 : d > 30 ? 0 : (30 - d) / 60; return [lerp(150, 104, c), lerp(232, 274, c), c]; }
@@ -97,7 +102,7 @@ function hearthRenderOver(al) {
   // the view: keys push it, the mouse drags it
   if (free) { const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); TOWN.camX += kx * 10 / Z; TOWN.camY += ky * 10 / Z; }
   const D = TOWN.drag; let pick = false; if (D) { if (mouse.held && free) { const dx = (mouse.x - D.x) / Z, dy = (mouse.y - D.y) / Z; if (abs(dx) + abs(dy) > 4) D.moved = 1; if (D.moved) { TOWN.camX = D.cx - dx; TOWN.camY = D.cy - dy; } } else { pick = !D.moved && free; TOWN.drag = null; } }
-  TOWN.camX = clamp(TOWN.camX, mid - HPLAN.half + vw / 2, mid + HPLAN.half - vw / 2); TOWN.camY = clamp(TOWN.camY, HPLAN.top + vh / 2, HPLAN.bot - vh / 2);
+  TOWN.camX = clamp(TOWN.camX, mid - HPLAN.half + vw / 2, mid + HPLAN.half - vw / 2); TOWN.camY = vh >= HPLAN.bot - HPLAN.top ? (HPLAN.top + HPLAN.bot) / 2 : clamp(TOWN.camY, HPLAN.top + vh / 2, HPLAN.bot - vh / 2);
   const left = round((TOWN.camX - vw / 2) * Z) / Z, top = round((TOWN.camY - vh / 2) * Z) / Z, reach = hReach(), nk = clamp(1.2 - G.dn * 1.35, 0, .66);
   TOWN.vl = left; TOWN.vt = top; TOWN.z = Z; TOWN.mx = left + mouse.x / Z; TOWN.my = top + mouse.y / Z;
   // (a press that was let go without dragging chooses what is under it: worked out now, so a tap with no mouse before it counts)
@@ -143,6 +148,8 @@ function hearthRenderOver(al) {
   // the frame around what is under the mouse, and what is chosen
   if (TOWN.hoverKey && TOWN.hoverKey !== TOWN.sel) { const r = hLotRect(TOWN.hoverKey); hFrame(ctx, r[0], r[1], r[2], r[3], 'rgba(255,241,168,.75)', 5); }
   if (TOWN.sel) { const r = hLotRect(TOWN.sel), b = (performance.now() / 300 | 0) & 1; hFrame(ctx, r[0] - b, r[1] - b, r[2] + b * 2, r[3] + b * 2, '#ffd35a', 7); }
+  // (the plan as a band: the trees at its edges go off into the dark)
+  if (vh > HPLAN.bot - HPLAN.top) for (const [y0, y1] of [[HPLAN.top, HPLAN.top + 56], [HPLAN.bot, HPLAN.bot - 56]]) { const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, '#0e0b14'); g.addColorStop(1, 'rgba(14,11,20,0)'); ctx.fillStyle = g; ctx.fillRect(left, min(y0, y1), vw, 56); }
   // the interface
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (G.flash > .01) { ctx.fillStyle = `rgba(${G.flashCol},${min(.4, G.flash * .65)})`; ctx.fillRect(0, 0, W, H); }

@@ -70,10 +70,15 @@ function hearthHud(c) {
   const gw = min(170, uw - 220), gx = uw - gw - 4, gy = 8 + (G.miniH || 0), gh = gw > 90 ? hGoalCard(c, gx, gy, gw) : 0;
   hFeedDraw(c, gx + 2, gy + gh + 5, gw - 4);
   if (!G.boss && !G.duel) hRaidHud(c, uw - 230 >= hStockRow(c, 0, 0, true) + 12 ? 21 : 63);
-  if (hAtHome(p.x + 3)) button(c, uw - 70, uh - 18, 66, 13, 'TOWN [TAB]', () => hearthView('over'));
-  else { const d = hMid() - (p.x + 3), s = (d < 0 ? '< ' : '') + 'HEARTH ' + round(abs(d) / T) + (d > 0 ? ' >' : ''); textS(c, s, uw - 5 - textW(s), uh - 14, '#ff8a3d'); }
+  // (on a phone the pills stand down the left edge and thumbs lie over both lower corners: the squads, TOWN and ORDERS move in beside the pills)
+  // (a narrow window keeps its stock at the left, so the squads stand under it; and where a phone's pills are in the way, beside them, with ORDERS and TOWN where no thumb lies)
+  const mob = mobileDevice, sy = uw - 230 >= hStockRow(c, 0, 0, true) + 12 ? 52 : 80, sx = mob && S.army.length && !touchClear(4, sy, hStripW(), 66) ? touchBarRight() + 4 : mob && !touchClear(4, sy, 104, 22) ? touchBarRight() + 4 : 4;
+  const ah = hArmyHud(c, sx, sy), my = ah ? sy + ah + 2 : sy, ord = mob && S.army.some(a => a.f && hFit(a)), mx = sx + (ord ? 60 : 0);
+  if (ord && !HARMY.wheel) button(c, sx, my, 56, 20, 'ORDERS', () => hWheelOpen(true));
+  if (hAtHome(p.x + 3)) { if (mob) button(c, mx, my, 44, 20, 'TOWN', () => hearthView('over')); else button(c, uw - 70, uh - 18, 66, 13, 'TOWN [TAB]', () => hearthView('over')); }
+  else { const d = hMid() - (p.x + 3), s = (d < 0 ? '< ' : '') + 'HEARTH ' + round(abs(d) / T) + (d > 0 ? ' >' : ''); if (mob) textS(c, s, mx + 2, my + 6, '#ff8a3d'); else textS(c, s, uw - 5 - textW(s), uh - 14, '#ff8a3d'); }
   if (TOWN.scav) { const s = hSite(TOWN.scav.k); if (s) { const kk = VS.s / VS.ui, ux = round((p.x + 3 - G.rcx) * kk), uy = round((p.y - 9 - G.rcy) * kk), n = hSiteLeft(s); bar(c, ux - 16, uy, 32, 3, TOWN.scav.t / 42, '#ffd35a', '#b8860b'); for (let i = 0; i < HSITE[s.kind].of; i++) { c.fillStyle = i < n ? '#fff1a8' : '#4a4460'; c.fillRect(ux - 16 + i * 5, uy + 6, 3, 2); } } }
-  hArmyHud(c); if (!G.boss && !G.duel && !HARMY.wheel) hReportDraw(c, 40);
+  if (HARMY.wheel) hWheelDraw(c); if (!G.boss && !G.duel && !HARMY.wheel) hReportDraw(c, 40);
   if (TOWN.tip) drawTip(c, TOWN.tip);
 }
 
@@ -98,9 +103,11 @@ function drawTownHud(c) {
   const gw = min(176, uw - 12), gh = hGoalCard(c, 4, bh + 5, gw); if (gh) box(4, bh + 5, gw, gh);
   hFeedDraw(c, 6, bh + 9 + gh, gw);
   hRaidHud(c, bh + 5); if (uw > 380) { hRoadStrip(c, uw - 146, bh + 12, 138); box(uw - 150, bh + 5, 146, 15); }
-  if (!open) { const ah = hArmyStrip(c, 4, uh - 26 - 13 * [0, 1, 2].filter(i => S.army.some(a => a.sq === i)).length - (TOWN.sel || HARMY.psel >= 0 ? 102 : 0), true); if (ah) box(4, uh - 26 - ah - (TOWN.sel || HARMY.psel >= 0 ? 102 : 0), 132, ah); }
+  if (!open) { const ah = hArmyStrip(c, 4, uh - 26 - 13 * [0, 1, 2].filter(i => S.army.some(a => a.sq === i)).length - (TOWN.sel || HARMY.psel >= 0 ? 102 : 0), true); if (ah) box(4, uh - 26 - ah - (TOWN.sel || HARMY.psel >= 0 ? 102 : 0), hStripW(), ah); }
   if (HARMY.place >= 0 && !open) textC(c, 'click the road where squad ' + HSQ[HARMY.place].n + ' is to hold', uw / 2, bh + 8, '#ffd35a', 1, textO);
-  if (!TOWN.sel && HARMY.psel < 0 && !open) textS(c, uw > 420 ? 'click a plot or the hearth   drag: look around   wheel: closer   TAB: walk the street' : 'click a plot   TAB: the street', 6, uh - 12, '#6a6485');
+  if (!TOWN.sel && HARMY.psel < 0 && !open) textS(c, mobileDevice ? (uw > 420 ? 'tap a plot or the hearth   slide: look around   STREET: walk it' : 'tap a plot   slide: look around') : uw > 420 ? 'click a plot or the hearth   drag: look around   wheel: closer   TAB: walk the street' : 'click a plot   TAB: the street', 6, uh - 12, '#6a6485');
+  // (no wheel under a finger: closer and further are two buttons)
+  if (mobileDevice && !open && !TOWN.sel && HARMY.psel < 0) { button(c, uw - 28, uh - 26, 24, 20, '+', () => { hPlanWheel(-1); sfx('ui'); }); button(c, uw - 56, uh - 26, 24, 20, '-', () => { hPlanWheel(1); sfx('ui'); }); }
   if (!open) { hCard(c, box); hReportDraw(c, bh + 24, box); }
   // under the mouse: a person, or a lot not yet chosen
   if (!TOWN.tip && !over && !open) {

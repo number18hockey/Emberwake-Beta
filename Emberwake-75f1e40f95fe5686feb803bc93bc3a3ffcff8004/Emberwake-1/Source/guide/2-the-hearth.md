@@ -6,7 +6,7 @@ The game opens on a ring of cold stones beside an old road. You have nothing: no
 
 ## Two ways of looking at one town
 
-There is one town, and two ways to be in it. **Tab** goes from one to the other, and nothing stops while you do.
+There is one town, and two ways to be in it. **Tab** goes from one to the other (on a phone: the **STREET** and **TOWN** buttons), and nothing stops while you do.
 
 - **From above** you plan it. Click a plot to build there, click a building to see who works in it, click the hearth to raise the fire. Drag to look along the road, and turn the mouse wheel to come closer. **1x 2x 3x** at the top (or the keys **1**, **2**, **3**) let the day go by faster.
 - **In the street** you walk it yourself, with the same hands as ever (see *Controls*): you fight, dig, craft, talk to your people, and walk out of the town along the road in either direction.
@@ -97,6 +97,8 @@ In the street, **hold Z**. Time slows, and the wheel opens under the mouse. Lean
 
 While the wheel is open, **1**, **2** and **3** choose one squad, and **0** all of them, so one squad can hold the gate while another goes round. A quick tap of **Z** means *follow me*, or *hold here* if they already follow.
 
+On a phone there is an **ORDERS** button instead: see *On a phone or tablet*, further down.
+
 From above, click a squad's strip for its card: **POSTS**, **WITH ME**, **HOLD AT...** (then click the road), **CHARGE** either way, **FALL BACK**.
 
 ### How they fight
@@ -159,6 +161,14 @@ When it is over, a card tells it: who came and how many of them lie in the stree
 | **1 2 3** (from above) | how fast the day goes by |
 
 Everything else is as in *Controls*.
+
+### On a phone or tablet
+
+The whole of it works under a finger.
+
+- **From above** there is no stick and there are no round buttons, only **MENU**. Tap a plot to choose it, slide to look along the road, and use **+** and **-** at the bottom right to come closer. **STREET** at the top goes down to it. Held upright, the phone shows the plan as a band across the middle of the screen. On its side it shows more of the road.
+- **In the street** the stick and the round buttons are as in *Controls*. Beside the pills stand your squads, and under them **ORDERS** and **TOWN**.
+- **ORDERS** opens the orders in the middle of the screen, and the street slows while they are open. Touch one and it is given. With more than one squad, touch a squad's badge in the middle first, and the order goes to that squad alone. Touch anywhere else to put them away. *Hold here* means where you stand, *charge* the way you face, and *strike that one* marks the nearest enemy.
 
 ## What is saved, and who the others are
 
