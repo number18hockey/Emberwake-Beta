@@ -1,33 +1,47 @@
 # The Hearth
 
-The game opens on a ring of cold stones beside an old road. You have nothing: no wood, no people, no walls. Everything after that you find, build, train and hold.
+The game opens on a ring of cold stones beside an old road, seen from above. You have nothing: no wood, no people, no walls. Everything after that you find, build, train and hold, and all of it is played from above: the town, the country round it, and every fight.
 
-![The first minute: a cold hearth beside the road, seen from above](pictures/hearth_cold.jpg)
+![The first minute: a cold hearth beside the road](pictures/hearth_cold.jpg)
 
-## Two ways of looking at one town
+## The keys
 
-There is one town, and two ways to be in it. **Tab** goes from one to the other (on a phone: the **STREET** and **TOWN** buttons), and nothing stops while you do.
+You are the warden: the one figure that is yours to walk.
 
-- **From above** you plan it. Click a plot to build there, click a building to see who works in it, click the hearth to raise the fire. Drag to look along the road, and turn the mouse wheel to come closer. **1x 2x 3x** at the top (or the keys **1**, **2**, **3**) let the day go by faster.
-- **In the street** you walk it yourself, with the same hands as ever (see *Controls*): you fight, dig, craft, talk to your people, and walk out of the town along the road in either direction.
+| Key | What it does |
+| --- | --- |
+| **W A S D** | walk. **Shift** runs, while you have breath for it |
+| **Left mouse** | strike, the way the mouse points. Three blows in a row, and the third is the heavy one. Held down, the blows keep coming |
+| **Right mouse** | guard, for as long as your breath lasts. Run out of breath behind it and your guard breaks |
+| **Space** | roll: the way you are going, or away from where you look. Nothing touches you for a moment |
+| **E** (or **F**) | use what you stand by. Most things want it **held**: cut wood, search a wreck, bind a wound, beat out a fire |
+| **H** | a salve: nearly half your wounds, at once |
+| **G** | a fire pot, thrown where you look |
+| **Q** (hold) | the order wheel. **1 2 3** choose a squad, **4** the pack, **0** everyone |
+| **Tab** | the command view: the whole field from above, and the day slowed to a crawl |
+| **M** | the war table: the whole country, and the day stopped |
+| **L** | the roll of the town: people, soldiers, beasts, the fallen |
+| **Click** | a plot to build on it, a building for its card, the hearth to raise the fire, the road at a lamp for a gate |
+| **1x 2x 3x** | at the top right: how fast the day goes by. With an enemy near, it goes at its own pace whatever you chose |
+| **Esc** or **P** | the menu |
 
-![The same town from above, with the garrison chosen](pictures/hearth_plan.jpg)
-
-![And from the street](pictures/hearth_street.jpg)
+At the bottom left stand your wounds, your breath, your salves and fire pots, and what is on your back. Above them is a row for each squad.
 
 ## Start with nothing
 
-1. **Walk out along the road.** Press **Tab** for the street and walk east or west. A little way out lies something the dark left behind: a wrecked cart one way, a fallen camp the other. Stand at it and **hold F** to scavenge it, a handful at a time, until it is picked clean.
-2. **Come home and strike the spark.** Six wood wakes the hearth: press **F** at the cold stones (the wood in your pack counts).
-3. **Build.** From above, click a lit plot. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutters' camp and a field. While the town is young, a card at the top says what would help most next.
+1. **Find wood.** Fallen wood lies along the road in both directions. Stand by a log and **hold E**.
+2. **Strike the spark.** Six pieces of wood wake the hearth: go to the ring of stones and press **E**.
+3. **Build.** Click a pegged plot beside the fire. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutters' camp and a field.
 
-More lies further out: carts and camps near home; old stacks of arms, seams of ore and ruined cellars further along the road, where the nights are worse. You can still dig and cut for yourself anywhere, as before, but you no longer have to: what a town needs in bulk, its people bring in.
+While the town is young, a card at the top left says what would help most next, and it is worth following: a campfire, stone, a drill yard, a first soldier, the wolf den near home, a watchtower, a gate, a kennel, the war table.
 
-**Stow your pack.** Press **F** at the store or at the hearth and everything you carry that the town can use goes into the store. Food in your top row stays with you: those are your rations.
+**What you carry is not the town's until it is home.** Wood, stone, food, iron and ember go into your pack as you gather them, and into the store when you walk by the fire or past a store's door. Your pack holds more as the fire grows.
+
+**What there is to gather.** Fallen wood, loose stone and berries near home. Old wrecks hold iron (and are never refilled). Seams of ore lie in the crags, and shards of ember in the ash lands. Most of it grows back after a few days. Deer, hares and boar are meat.
 
 ## The fire
 
-The fire is the town. Its light holds a number of plots on each side of the road, and only lit ground can be built on. Raise it and the dark gives up one more plot each way.
+The fire is the town. Its light holds a number of plots on each side of the road, and only lit ground can be built on. Click the hearth to raise it.
 
 | The fire | It costs | Its light holds |
 | --- | --- | --- |
@@ -42,140 +56,228 @@ The fire feeds itself from the wood in the store. With no wood there it burns lo
 
 ## What you can build
 
-Buildings stand on the far side of the street, and fields and the well on the near side. A building goes up faster when hands with no trade build with you (up to four). Most can be raised again later into something better. Where old walls stand, build there and their stone is yours.
+Buildings stand on the far side of the street; fields, the well and the kennel on the near side. A building goes up faster when hands with no trade build with you (up to four). Most can be raised again later into something better.
 
 | It is | It needs | What it does |
 | --- | --- | --- |
-| **HOME**: hide tent, cottage, townhouse | a spark | beds for 2, 4 or 6. Wanderers stay only where there is a bed, and soldiers need one too |
-| **STORE**: stockpile, barn, granary | a spark | the pile by the fire holds only 40 of each thing. A store keeps 150, 400 or 1000 more |
+| **HOME**: hide tent, cottage, townhouse | a spark | beds for 2, 4 or 6. Wanderers stay only where there is a bed |
+| **STORE**: stockpile, barn, granary | a spark | the pile by the fire holds only 40 of each thing. A store keeps 150, 400 or 1000 |
 | **WOODCUTTERS**: camp, saw yard | a spark | its people bring in wood |
 | **FIELD** | a spark | food. The first three mouths find their own, and everyone after that needs feeding |
 | **STONECUTTERS**: yard, masons' lodge | a campfire | its people bring in stone |
 | **WELL** (one) | a campfire | every field gives a quarter more |
-| **FORGE**: bloomery, forge, armoury | a campfire | its people dig and smelt iron. A better forge arms every soldier better |
+| **FORGE**: bloomery, forge, armoury | a campfire | its people dig and smelt iron. A better forge arms every soldier better, and arms you (see *Your own arms*) |
 | **BARRACKS**: drill yard, barracks, garrison | a campfire | makes soldiers of people with no trade: room for 4, 8 or 12 |
 | **WATCHTOWER**: platform, watchtower, stone tower | a campfire | an archer up high. A raid is seen sooner, you are told what is in it, and whatever comes near is shot at |
+| **KENNEL**: kennel, beast yard, menagerie | a campfire (a great fire for the yard, a beacon for the menagerie) | pens for 2, 4 or 6 beasts (see *Beasts*) |
 | **HEALER** (one) | a great fire | the wounded are carried here: more of them live, and they are abed half as long |
 | **TAVERN** (one) | a great fire | wanderers come twice as often, and soldiers keep their nerve |
 
+**Gates.** Click the road at either lamp: a **PALISADE AND GATE** (40 wood), later a **STONE WALL AND GATE**. Whoever comes down that road must break the gate before they are in the street. Your own people pass through it.
+
 ## Your people
 
-Wanderers come to a fire that burns well, if there is a free bed and something to eat. A workplace takes the hands it needs by itself: **+** and **-** on its card say how many. Anyone left over has **no trade**, and those are the hands that build with you, carry buckets to a fire, go out along the road in a party, and can be trained as soldiers.
+Wanderers come to a fire that burns well, if there is a free bed and something to eat. A workplace takes the hands it needs by itself: **+** and **-** on its card say how many. Anyone left over has **no trade**: those are the hands that build with you, carry buckets to a fire, and can be trained as soldiers.
 
-- From above, point at a person to see who they are and what they are doing. In the street, **F** talks to them.
-- **L** opens the roll of the town: its **PEOPLE**, those **UNDER ARMS**, and **THE FALLEN**.
+- Point at a person to see who they are and what they are doing. **E** beside one talks to them.
+- **L** opens the roll of the town: **PEOPLE**, **SOLDIERS**, **BEASTS** and **THE FALLEN**.
 - With nothing to eat, hungry hands work at half the pace, and in the end somebody leaves.
+- Work is done by daylight. At night the lamps are lit and the town sleeps.
 
-**A party down the road.** From above, click the road at either end of the street (at the lamp) and choose **SEND A PARTY**. Up to three people with no trade go out that way and come back a few minutes later with what they could carry. Alone, about one in ten does not come back. Send a squad **WITH** them and nobody is lost, and they bring more, but a squad on the road is not at its post. Nobody goes out in the dark, or with raiders about.
+![A town some way along](pictures/hearth_town.jpg)
+
+## Your own arms
+
+You begin with a club and no armour. Click a **forge**: its card sells you the next sword (copper, iron, steel), the next armour (leather, mail, plate) and a shield, each for iron, and each needing a good enough forge. A shield makes your guard last longer and stops arrows.
+
+- **Salves** are boiled at the hearth (its card): 4 food and a piece of wood. You carry up to five. **H** drinks one.
+- **Fire pots** are made at a forge that is more than a bloomery. You carry up to four. **G** throws one where you look, and it burns whoever stands there.
+- **A spring** under old trees mends you completely, and those with you by half, once a day.
+
+**If you fall**, somebody carries you home. You wake by the fire with half your life, later in the day, and what you had on your back lies where you fell until you go and take it up.
 
 ## Soldiers
 
-At the barracks, train someone with no trade. It takes a little iron and most of a minute.
+At the barracks, train someone with no trade. It takes wood, a little iron and most of a minute.
 
 | | What they are |
 | --- | --- |
-| **BLADE** | sword and shield: the front of the line. They take the blow so the others need not, and put their shields up when arrows come |
-| **PIKE** | a long spear from the second rank: it reaches past the shields |
-| **BOW** | an archer. Stands well back, shoots at the weakest, and gives ground to a blade |
+| **BLADE** | sword and shield: the front of the line. They take the blow so the others need not |
+| **PIKE** | a long spear from the second rank: it reaches past the shields, and set against a charge it stops it dead |
+| **BOW** | an archer. Stands well back, shoots those without shields first, and gives ground to a blade |
+| **AXE** | a two-handed axe: slow, and it goes through shields, gates and anything big. Needs a real barracks, not a drill yard |
+| **SCOUT** | light and quick. Runs down archers and the routed, sees further, and is not seen in a wood until close |
 
 A soldier who fights earns a rank: **RECRUIT**, **SOLDIER**, **VETERAN**, **CHAMPION**. Each is harder to kill and hits harder.
 
-Your soldiers stand in three **squads**: **I**, **II** and **III** (the roll, **L**, moves someone from one to another). The strip at the left shows each squad: a pip for every soldier, the order it is under, and under it how its heart is holding.
+Your soldiers stand in three **squads**: **I**, **II** and **III** (the roll, **L**, moves someone from one to another). Beasts you keep in the pack are a fourth, **PK**. Each squad's row at the bottom left shows a pip for every soldier and the order it is under. Left to themselves, squads stand at their **posts** in the town, and go to whichever road a raid comes by.
 
-### Giving orders
+### Orders
 
-![The wheel: hold Z, lean the mouse toward an order, let go](pictures/hearth_orders.jpg)
+![The wheel: hold Q, lean the mouse toward an order, let go](pictures/hearth_orders.jpg)
 
-In the street, **hold Z**. Time slows, and the wheel opens under the mouse. Lean the mouse toward an order and let go.
+**Hold Q.** The fight slows and the wheel opens under the mouse. Lean the mouse toward an order and let go.
 
-- **FOLLOW ME**: they come with you, and step in front of you when something shows.
-- **HOLD HERE**: a line where you pointed. Nothing draws them off it.
-- **CHARGE**: forward, the way you pointed, until they meet something.
-- **FALL BACK**: out of the fight, to the fire. The shields cover the others as they go.
-- **STRIKE THAT ONE**: everyone goes for the enemy that was under the mouse when you opened the wheel. Mark a captain.
-- **RALLY**: those near you take heart and get their breath back, and a squad that broke turns round. It can be called again after about half a minute.
+- **FOLLOW ME**: they come with you, behind you on the march and in front of you when an enemy shows.
+- **HOLD THERE**: a line where the mouse pointed. Nothing draws them off it.
+- **CHARGE**: at whoever is in front of them.
+- **FLANK**: round the enemy's side in column, then into their rear.
+- **FALL BACK**: out of the fight, bows first, the blades covering.
+- **STRIKE THAT ONE**: everyone goes for the enemy that was under the mouse. Mark a captain, or the one with the axe at your gate.
+- **RALLY**: your own voice. Those running turn round, and the badly hurt stand up. It can be called again after a while.
+- **FORMATION**: how they stand (see below).
 
-While the wheel is open, **1**, **2** and **3** choose one squad, and **0** all of them, so one squad can hold the gate while another goes round. A quick tap of **Z** means *follow me*, or *hold here* if they already follow.
+Before you let go, **1**, **2** and **3** choose one squad, **4** the pack and **0** everyone, so one squad can hold the road while another goes round.
 
-On a phone there is an **ORDERS** button instead: see *On a phone or tablet*, further down.
+### The command view
 
-From above, click a squad's strip for its card: **POSTS**, **WITH ME**, **HOLD AT...** (then click the road), **CHARGE** either way, **FALL BACK**.
+![The command view: squads chosen, and the bar of orders](pictures/hearth_plan.jpg)
+
+**Tab** lifts you above the field, and the day slows to a crawl while you look. Click a squad (or press its number) to choose it. Then click the ground and it goes there; click an enemy and it goes at them. The bar at the bottom has every order, and the four ways to stand:
+
+- **LINE**: shields in front, pikes behind them, bows well back.
+- **WEDGE**: a point to break a line with.
+- **RING**: facing out all round, the bows and the hurt inside.
+- **LOOSE**: spread wide. Arrows find fewer.
+
+Drag with the right button, or use **W A S D**, to look around. **Tab** again puts you back on your feet.
 
 ### How they fight
 
-They are not yours to steer blow by blow, and they do not need it. Blades close, pikes strike past them, archers stay back and pick the weakest. Somebody who shoots at them gets answered. A soldier who is badly hurt steps behind the line to mend, and comes back. If you are the one in trouble, the nearest of them come for whoever is on you. What they need from you is what a commander gives: where to stand, when to go, when to get out, and who to kill first.
+They are not yours to steer blow by blow, and they do not need it. Blades close, pikes strike past them, archers stay back and pick their marks. A soldier who is badly hurt steps behind the line to mend, and comes back. If you are the one in trouble, the nearest of them come for whoever is on you. What they need from you is what a commander gives: where to stand, how to stand, when to go, when to get out, and who to kill first.
 
-A squad's heart can break: when friends go down and nobody answers, it runs for the fire. **RALLY** turns it round.
+A squad's heart can break: when friends go down and nobody answers, it runs. **RALLY** turns it round.
+
+![A fight at an outlaws' camp](pictures/hearth_battle.jpg)
 
 ### Down is not dead
 
-![A soldier down outside the gate: the white cross, and the time left under it](pictures/hearth_battle.jpg)
+A soldier who falls is **down**, not dead: a mark beats over them, with the time they have left. What happens next is yours to change.
 
-A soldier who falls is **down**, not dead: a white cross beats over them, and the bar under it is the time they have left. What happens next is yours to change.
-
-- **Hold the ground they lie on**, and they are most likely carried home alive when the bar runs out.
-- **Reach them yourself** and press **F**: you carry them out of the fight, and they live.
+- **Hold the ground they lie on**, and they are most likely carried home alive.
+- **Reach them yourself** and hold **E**: you bind them, and they live.
 - Leave them under the enemy's feet, and most die there. Their names go on the roll of the fallen, with the day and the place.
 
-Someone carried home is abed for a good while (half as long with a healer). Out of the thick of it, **F** beside a hurt soldier **binds their wounds**: it gives back a good part of their health, and each needs a while before it helps twice.
+Someone carried home is abed for a good while (half as long with a healer). Out of the thick of it, **E** beside a hurt soldier binds their wounds.
+
+## The country
+
+Hearthvale is one of fifteen stretches of country: woods, moors, fens, crags and ash lands, each with a name. Every town gets a different country. What you have not walked lies dark on your maps until you, a squad or a hawk has looked at it. Further from home it is richer and worse.
+
+| A place | What it is |
+| --- | --- |
+| **A den** | wolves, a boar wallow or a bear's cave, by the land it lies in. Wolves circle and dart in from behind. Boars and bears leave you alone until you come close |
+| **A barrow** | the dark's own: husks that stand among the stones until something living comes near, and worse |
+| **A ruin** | what is left of somebody's tower, lived in by whoever found it, with a cache worth having |
+| **A camp** | outlaws: a fire, tents, a watch, and men who fight as a band |
+| **A mine** | an old adit with something living in it. Clear it and claim it (**E**), and it sends iron home every morning |
+| **A spring** | nothing here means harm. Drink, once a day |
+| **A hall** | another warden's, inside its palisade (see *The other wardens*) |
+
+A place you have cleared stays quiet for some days, and then somebody or something moves in again. Walk into one with your squads at your heel, or send a squad without you from the war table.
+
+## The war table
+
+![The war table: what is known of the country, and a party on the road](pictures/hearth_table.jpg)
+
+**M** lays the whole country on one board, and the day stops while you look. Click a place, or a stretch of ground, and choose what is to be done there; choose who goes (**1 2 3**, and **4** for the pack); and **SEND THEM** (or **Enter**).
+
+| The errand | What it is |
+| --- | --- |
+| **SCOUT** | dark ground: it is put on your map, and who holds each place in it is known |
+| **FORAGE** | ground you know: they work it a while and carry home what it gives. Wood from a wood, stone from crags, iron from the ash |
+| **HUNT** | ground you know, for meat; or a den, to clear it |
+| **RAID** | a place somebody holds: fall on them and carry off what they kept |
+| **BURN** | an outlaws' camp, or a warden's stores. They are weaker for it and slower to come again, and it is remembered |
+| **TAKE** | a mine, to hold it; or a warden's hall, to put out their fire and light yours |
+
+Nobody watches such a fight. It is weighed: what goes against what is there. The card tells you the odds in words before you send anyone (*it should be yours*, *it could go either way*, *it would be folly*), and who is worth most at it:
+
+- **Blades** stand best against men. **Pikes** stop beasts. **Bows** do best against the dead and at hunting. **Axes** are worth half as much again against walls. **Scouts** are poor in a stand-up fight, and the best there is at scouting and foraging.
+- **Hounds** track and hunt. **Boars** carry. A **bear** is worth four soldiers in a fight and nothing as a scout. A **hawk** sees most of all.
+
+Three parties can be out at once. A party on the road can be **RECALLED**. Whoever is out is not at your gate, and those who come home hurt are abed for a while. Some do not come home. When they are back, a card tells how it went.
+
+The right of the board lists the other wardens, and under it **word on the road**: what they have done to each other and to the country while you were busy.
+
+## Beasts
+
+![The pack: a hound, a boar and a hawk, and a bear at heel](pictures/hearth_beasts.jpg)
+
+What lived in a den need not all die. When you clear a den yourself, a young one is left alone in it for a few days. With a **kennel** at home and meat in your pack, hold **E** beside it and it comes home with you. A **hawk** can be called down at a spring the same way.
+
+| | In the pack | At your heel |
+| --- | --- | --- |
+| **HOUND** (a wolf cub, 4 food) | quick and loyal: it runs down bowmen, and whoever breaks and runs | it noses out one more of whatever you gather |
+| **BOAR** (a piglet, 6 food) | thick-skinned, and it charges: men go down in front of it | your pack holds 12 more |
+| **BEAR** (a cub, 10 food) | slow, vast and very hard to stop | you have 30 more life |
+| **HAWK** (5 food) | nothing on the ground can reach it, and it stoops on bowmen | the land round you is put on your map |
+
+A bear or a hawk wants a **beast yard**, not a kennel. Click the kennel for its card, where each beast is kept one of three ways:
+
+- **PEN**: at the kennel. It mends fastest there, and can be **trained** (food, and daylight).
+- **PACK**: the fourth squad. It takes orders like any other, and can be sent out from the war table.
+- **HEEL**: one only. It goes where you go, fights what comes at you, and lends you something of its own.
+
+Beasts grow by what they kill and by training, to level 5. A kennel can teach as far as level 2, a yard to 4, a menagerie to 5. At level 3 each learns a thing of its own: the hound **hamstrings** what it bites, the boar **tramples** through three at once, the bear **roars** the heart out of them, the hawk goes for the eyes. A beast that goes down drags itself home hurt more often than it dies.
 
 ## Emberkin
 
-From a **CAMPFIRE** up, the hearth can give you a companion: **KINDLE AN EMBERKIN** on the hearth's card, or **F** at the hearth, for 6 ember. It is a little of your own fire on two legs. It goes wherever you go, out on the road too, fights beside you with knives of flame, lights the dark round it, and needs no bed and no bread. If it is put out, another can be kindled. A bigger fire keeps more of them alive: two at first, three from a beacon, four at the undying fire.
+From a **CAMPFIRE** up, the hearth can give you another kind of companion: **KINDLE AN EMBERKIN** on the hearth's card, for 6 ember. It is a little of your own fire on two legs. It goes wherever you go, fights beside you, and needs no bed and no bread. If it is put out, another can be kindled. A bigger fire keeps more of them alive: two at first, three from a beacon, four at the undying fire.
 
-## The others on the road
+## The other wardens
 
-You are not the only warden on the old road. One holds a fire out to the west and one to the east, and every few minutes one of them sends something your way. It is not the same thing twice.
+You are not the only warden in this country. Three others hold halls of their own somewhere in it, each with a name, a hall and a temper, and they are different in every town:
+
+- the **bold** come straight on, and do not run early;
+- the **wary** test you first, and leave when it costs;
+- the **sly** show you one hand and strike with the other;
+- the **cruel** come with fire, for the houses.
+
+They grow stronger by the day, raid each other, clear places you had your eye on, and remember what you do to them. Once you have a drill yard (or by the third day) they start to come for you, every few minutes, and not the same way twice.
 
 | What comes | What it is |
 | --- | --- |
 | **A PROBE** | a handful, to see what you have. They leave when it costs them |
-| **AN ASSAULT** | shields, spears and bows behind a captain. Break the captain and the rest lose heart |
+| **AN ASSAULT** | shields, spears and bows behind a captain. Kill the captain and the rest lose heart |
 | **BOTH ROADS AT ONCE** | the second lot a little after the first |
 | **THIEVES** | fast and quiet: into the store and out with what they can carry. Cut one down and what they took is dropped |
 | **FIRE-RAISERS** | torches behind a screen of blades. A building alight loses a level if nobody puts it out |
 
-![A raid at the east gate, by night](pictures/hearth_raid.jpg)
+![A raid at the gate](pictures/hearth_raid.jpg)
 
-A **horn** sounds first, and the strip under the stock counts the raid in. A watchtower sees further: more warning, and it tells you what is coming and down which road. Then:
+A **horn** sounds first, and a strip at the top counts how many of them are left. A watchtower sees further: more warning, and it tells you who is coming, how many and down which road. Then:
 
-- **A gate.** From above, click the road at a lamp: a **PALISADE GATE** (40 wood), later a **STONE GATE**. Whoever comes down that road must break it before they are in the street. Swords do little to it: it is their brutes and their captain who break a gate, so mark those first (*strike that one*). Fire eats a palisade and does next to nothing to stone. Your own people pass through a gate and shoot out through it, and a broken one is mended by day out of the wood store.
-- **Fire.** A building alight shows it. In the street, **F** beats the fire out. From above, **BUCKET LINE** on its card sends hands with no trade.
+- **A gate** holds them until it is broken. Swords do little to it: it is their axes that break one, so mark those first (*strike that one*).
+- **Fire.** A building alight shows it. Go to it and hold **E** to beat it out, or click it and order a **BUCKET LINE**.
 - **The hearth.** If they take the hearth and hold it, the fire is put out for a while and a third of the store goes down the road with them.
-- **If you are away** on the road when they arrive, the soldiers you left stand or fall by their own strength, and you are told how it went.
 
 When it is over, a card tells it: who came and how many of them lie in the street, who of yours was carried home, who died, who earned a rank, what was broken or burned, and what was taken off them.
 
 ![The telling of it, afterwards](pictures/hearth_report.jpg)
 
-**Their camps.** A warden whose raids you have broken can be answered. Their camp lies far out along their road. March there (take your squads: *follow me*), break it, and at their fire press **F**: you put it out and light your own. The camp is yours then, carts come in from it every morning, and somebody new settles further out.
+**Riders.** Now and then a warden sends a rider with terms: pay in wood and food, and there are three days of peace; refuse, and it is held against you. A warden you have beaten twice may offer peace of their own accord. While a peace holds, their people will not touch yours, and yours must not touch theirs: break it and they will not forget. A peace made while their raid is already on the road calls it home.
 
-## The keys of the Hearth
+**Their halls.** A warden can be answered. From the war table a squad can raid a hall for its carts, burn its stores, or storm it. Or go yourself: march there with your squads, empty it, and hold **E** at their fire to put it out and light your own. The hall is yours then, its carts come to your store every morning, and that warden troubles nobody again. When all three halls burn your fire, the country is yours.
 
-| Key | What it does |
-| --- | --- |
-| **Tab** | from above to the street, and back |
-| **Z** (hold) | the order wheel. With it open, **1 2 3** choose a squad and **0** all of them |
-| **F** | scavenge (hold), strike the spark, stow your pack, talk, carry a fallen soldier out, bind wounds, beat out a fire, kindle an emberkin |
-| **L** | the roll: people, soldiers, the fallen |
-| **1 2 3** (from above) | how fast the day goes by |
-
-Everything else is as in *Controls*.
-
-### On a phone or tablet
+## On a phone or tablet
 
 The whole of it works under a finger.
 
-- **From above** there is no stick and there are no round buttons, only **MENU**. Tap a plot to choose it, slide to look along the road, and use **+** and **-** at the bottom right to come closer. **STREET** at the top goes down to it. Held upright, the phone shows the plan as a band across the middle of the screen. On its side it shows more of the road.
-- **In the street** the stick and the round buttons are as in *Controls*. Beside the pills stand your squads, and under them **ORDERS** and **TOWN**.
-- **ORDERS** opens the orders in the middle of the screen, and the street slows while they are open. Touch one and it is given. With more than one squad, touch a squad's badge in the middle first, and the order goes to that squad alone. Touch anywhere else to put them away. *Hold here* means where you stand, *charge* the way you face, and *strike that one* marks the nearest enemy.
+- **The stick** at the left walks you. At the right are **STRIKE**, **GUARD**, **ROLL** and **RUN**, and **USE** for whatever you stand by. You strike at the nearest enemy, or the way you are walking.
+- The pills down the left edge: **POT** (when you carry one), **HEAL** (a salve) and **MENU**.
+- Under the map: **COMMAND**, **WAR TABLE** and **PEOPLE**.
+- **Orders.** Touch a squad's row and its orders open in the middle of the screen: touch one and it is given.
+- **COMMAND** is the command view: touch a squad's row to choose it, then the ground to send it. **ON FOOT** puts you back.
+- **Build** by touching a plot, and touch a building for its card.
+- Held upright, the war table puts its cards under the board instead of beside it.
 
 ## What is saved, and who the others are
 
-The town is saved by itself, in this browser (or in the app), every little while and whenever something changes.
+The town is saved by itself, in this browser (or in the app), every little while and whenever something changes: the town, the country, your people, your beasts, parties on the road, and the other wardens.
 
-The other wardens are played by the game. Emberwake is a single page with nothing behind it, so nobody else's town is on the other end of the road, and nobody raids you while the page is shut.
+The other wardens are made for your town and played by the game. Emberwake is a single page with nothing behind it, so nobody else's town is on the other end of the road, and nothing happens while the page is shut.
 
 ## The earlier game
 
-Everything Emberwake was before is still in the file: the accounts, the worlds you forge, playing together, the arenas. The page no longer opens on it. *Start here: The game as it was* says how to reach it.
+Everything Emberwake was before is still in the file: the accounts, the worlds you forge and dig in from the side, playing together, the arenas. The page no longer opens on it. *Start here: The game as it was* says how to reach it.

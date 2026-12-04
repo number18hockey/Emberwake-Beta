@@ -1,5 +1,7 @@
 # Controls
 
+These are the keys of **the game as it was** (the one behind **?classic**: see *Start here*). The town the page opens on has keys of its own, listed at the top of *The Hearth*.
+
 | Key | What it does |
 | --- | --- |
 | **A / D** | move |

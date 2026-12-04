@@ -26508,7 +26508,7 @@ function hGoal() {
   if (!has('mason')) return { t: "BUILD A STONECUTTERS' YARD", s: 'stone for cottages, barns and walls', n: floor(S.stock.wood), of: 20 };
   if (!has('barracks')) return { t: 'MARK OUT A DRILL YARD', s: 'the road is not safe, and a light draws more than wanderers', n: floor(min(S.stock.wood, 30) + min(S.stock.stone, 10)), of: 40 };
   if (!S.army.length) return { t: 'TRAIN A SOLDIER', s: tap + ' the drill yard. it takes someone with no trade, and a little iron: old wrecks along the road have some', n: 0, of: 1 };
-  { const den = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home); if (den && !hLandOf(den).c && S.army.length < 9) return { t: 'CLEAR THE WOLF DEN', s: 'it lies ' + hWay(den.x, den.y) + ' of the fire. take your soldiers: ' + (mobileDevice ? 'ORDERS' : 'Q') + ' calls them to follow', n: min(3, S.army.length), of: 3 }; }
+  { const den = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home); if (den && !hLandOf(den).c && S.army.length < 9) return { t: 'CLEAR THE WOLF DEN', s: 'it lies ' + hWay(den.x, den.y) + ' of the fire. take your soldiers: ' + (mobileDevice ? "touch a squad's row, then FOLLOW ME" : 'hold Q, then FOLLOW ME'), n: min(3, S.army.length), of: 3 }; }
   if (S.raids && !has('tower')) return { t: 'RAISE A WATCH PLATFORM', s: 'someone up high sees a raid sooner, tells you what is in it, and shoots', n: floor(S.stock.wood), of: 30 };
   if (S.raids && !S.gate.w.lv && !S.gate.e.lv) return { t: 'CLOSE A ROAD WITH A GATE', s: tap + ' the road at either lamp. they must break it before they are in the street', n: floor(S.stock.wood), of: 40 };
   if (!has('kennel') && !S.told.kennel) return { t: 'BUILD A KENNEL', s: 'on the near side of the street. what lived in a den you have cleared can be brought home and tamed', n: floor(min(S.stock.wood, 25) + min(S.stock.stone, 5)), of: 30 };
@@ -27409,7 +27409,7 @@ function hSquadKeep(i) {
 function hSoldierFall(u, by) {
   const a = u.a; if (!a || a.dn) return false; u.st = 'down'; u.flee = 0; u.rest = 0; a.dn = { t: HDOWN_T, where: hWhere(u.x, u.y) }; hRaidNote('down', a.n);
   hSay(a.n + ' is down ' + a.dn.where + '!', '#ff9a8a'); if (u.sq) { u.sq.key = ''; const b = u.sq.units.find(o => o !== u && hAlive(o) && hDist(o, u) < 120); if (b) hBark(b, Math.random() < .5 ? a.n + ' is down!' : fpick(HBARK.down), '#ff9a8a'); }
-  if (!HS.told.down) { HS.told.down = 1; say('A soldier down is not a soldier dead. Reach them and bind them (E), or hold the ground they lie on, and they will live.'); }
+  if (!HS.told.down) { HS.told.down = 1; say('A soldier down is not a soldier dead. Reach them and bind them (' + (mobileDevice ? 'USE' : 'E') + '), or hold the ground they lie on, and they will live.'); }
   G.dirty = true; return true;
 }
 function hDownTick(a) {
@@ -27544,8 +27544,9 @@ function hArmyStrip(c, x, y) {
     for (const a of all) { const u = a.u, k = hAbed(a) ? -1 : u && hAlive(u) ? u.hp / u.maxhp : a.hp; c.fillStyle = INK; c.fillRect(px - 1, yy + 2, 5, 8); c.fillStyle = a.dn ? ((G.time >> 3) & 1 ? '#ff6b6b' : '#5a3040') : a.w > 0 ? '#5a3040' : a.tr > 0 ? '#3f6a78' : a.aw ? '#4a4460' : i === 3 ? '#9bcc68' : HCLS[a.c].pip; c.fillRect(px, yy + 3, 3, 6); if (k >= 0 && k < 1) { c.fillStyle = '#120d1f'; c.fillRect(px, yy + 3, 3, round(6 * (1 - k))); } if (u && u.rest) { c.fillStyle = '#ff9a8a'; c.fillRect(px, yy + 8, 3, 1); } px += 6; }
     const word = q.n ? (Q.o === 'post' && q.ord !== 'charge' ? HORD.post : HORD[q.ord] || 'HOLDING') : all.some(a => a.tr > 0) ? 'TRAINING' : all.some(a => a.aw) ? 'AWAY' : 'ABED'; drawText(c, word, x + w - 4 - textW(word), yy + 3, on ? '#fff' : '#8b8fa3');
     if (q.n) { c.fillStyle = '#231f31'; c.fillRect(x + 22, yy + 11, 40, 1); c.fillStyle = q.mor < 35 ? '#ff6b6b' : '#ffd35a'; c.fillRect(x + 22, yy + 11, round(40 * clamp(q.mor / 100, 0, 1)), 1); }
-    hit(x, yy, w, 12, () => { A.sel = A.sel === 1 << i ? 15 : 1 << i; sfx('ui'); }, false, 'btn:squad ' + sq.n);
-    if (inR(x, yy, w, 12)) TOWN.tip = [['SQUAD ' + sq.n + ': ' + word.toLowerCase(), sq.col], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), '#e9dcc0'], [mobileDevice ? 'touch: orders are for this squad alone' : 'click (or ' + (i + 1) + '): orders are for this squad alone', '#8b8fa3']];
+    // (under a finger there is no Q to hold: a touch on a squad's row chooses it and opens the orders; from above the bar of orders is already there)
+    hit(x, yy, w, 12, () => { if (mobileDevice && !TOWN.cmdv && q.n) { A.sel = 1 << i; if (!hWheelOpen(true)) sfx('ui'); } else { A.sel = A.sel === 1 << i ? 15 : 1 << i; sfx('ui'); } }, false, 'btn:squad ' + sq.n);
+    if (inR(x, yy, w, 12)) TOWN.tip = [['SQUAD ' + sq.n + ': ' + word.toLowerCase(), sq.col], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), '#e9dcc0'], [mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', '#8b8fa3']];
     yy += 13;
   }
   return yy - y;
@@ -27580,7 +27581,8 @@ function hCmdBar(c) {
     ['FLANK <', () => hFlankBtn(-1), false, !foe, 'round their left side in column, then into their rear'], ['FLANK >', () => hFlankBtn(1), false, !foe, 'round their right side in column, then into their rear'], ['FALL BACK', () => hOrder('back'), q0 && q0.ord === 'back', !any, 'out of it, bows first, the blades covering'],
     ['POSTS', () => hOrder('post'), Q0 && Q0.o === 'post', !any, 'home, each squad to its own place in the town'], ['RALLY' + (A.rally > 0 ? ' ' + ceil(A.rally / 60) : ''), hRally, false, A.rally > 0, 'your own voice: the running turn, and the hurt stand up']];
   const F = [['LINE', 'line'], ['WEDGE', 'wedge'], ['RING', 'ring'], ['LOOSE', 'loose']], FT = { line: 'shields in front, pikes behind them, bows well back', wedge: 'a point to break a line with', ring: 'facing out all round, the bows and the hurt inside', loose: 'spread wide: arrows find fewer' };
-  let w1 = 0; for (const b of B) w1 += textW(b[0]) + 13; let w2 = 0; for (const f of F) w2 += textW(f[0]) + 13; const two = w1 + w2 + 10 > uw - 8, w = min(uw - 4, two ? max(w1, w2) + 4 : w1 + w2 + 12), h = two ? 37 : 21, x = round((uw - w) / 2), y = uh - h - 4;
+  // (the bar takes two rows where it must: a narrow window, or where one row would lie over your own vitals, bottom left)
+  let w1 = 0; for (const b of B) w1 += textW(b[0]) + 13; let w2 = 0; for (const f of F) w2 += textW(f[0]) + 13; const two = w1 + w2 + 10 > uw - 8 || (!mobileDevice && (uw - w1 - w2 - 12) / 2 < 158), w = min(uw - 4, two ? max(w1, w2) + 4 : w1 + w2 + 12), h = two ? 37 : 21, xc = round((uw - w) / 2), x = !mobileDevice && xc < 158 && w + 160 <= uw ? 158 : xc, y = uh - h - 4;
   c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = 'rgba(24,19,36,.92)'; c.fillRect(x, y, w, h); c.fillStyle = '#ffd35a'; c.fillRect(x, y, w, 1);
   let bx = x + 4; for (const b of B) { const bw = textW(b[0]) + 10; button(c, bx, y + 4, bw, 14, b[0], b[1], { on: !!b[2], off: !!b[3] }); if (inR(bx, y + 4, bw, 14)) TOWN.tip = [[b[0], '#ffd35a'], [b[4], '#b9bdd0']]; bx += bw + 3; }
   bx = two ? x + 4 : bx + 6; const fy = two ? y + 20 : y + 4;
@@ -27658,7 +27660,7 @@ function hHeelBrain(u) {
   const c = HU.cmd; if (!c || c.st === 'down') { u.tgt = null; return; } let t = u.tgt;
   if ((HU.t + u.id) % 10 === 0 || (t && !hAlive(t))) { t = hAlive(c.hurtBy) && HU.t - (c.hurtT | 0) < 240 ? c.hurtBy : hFoeNear(c, 130, (o, d) => d + hDist(u, o) * .5 - (o === u.tgt ? 20 : 0) + (o.flee > 0 ? 60 : 0)); if (t && (t.calm || hDist(c, t) > 200)) t = null; u.tgt = t; }
   if (t) { hFight(u, t, false); return; }
-  const a = c.ang + PI + ((u.heel | 0) - 1.5) * .7, x = c.x + cos(a) * 20, y = c.y + sin(a) * 15, d = hypot(x - u.x, y - u.y);
+  const a = c.ang + PI + ((u.heel | 0) - 1.5) * .7, open = hOpenLine(c.x, c.y, c.x + cos(a) * 20, c.y + sin(a) * 15, 0), x = open ? c.x + cos(a) * 20 : c.x, y = open ? c.y + sin(a) * 15 : c.y, d = hypot(x - u.x, y - u.y);
   if (d > 460) { u.x = u.px = c.x - cos(c.ang) * 14; u.y = u.py = c.y - sin(c.ang) * 14; u.path = null; } else if (d > 6) hWalkTo(u, x, y, d > 70 ? 1.3 : d > 24 ? 1.1 : .8);
 }
 
@@ -27740,7 +27742,7 @@ function hGateRaise(side) {
 function hGateBlockHurt(b, dmg, u) { const K = u ? u.kit : 'fist', lv = hGateOf(b.side).lv; hGateHurt(b.side, dmg * (K === 'axe' || K === 'maul' ? .7 : K === 'club' || K === 'gore' ? .45 : K === 'torch' ? (lv > 1 ? .15 : 1.5) : .2), u); }
 function hGateHurt(side, d, u) {
   const g = hGateOf(side), S = HS; if (!g.lv || g.down) return; g.hp -= d; g.flash = 5; g.hitT = HU.t;
-  if (u && u.team !== 0 && !S.told.gate && HKIT[u.kit].heavy) { S.told.gate = 1; say('Swords do little to a gate. It is their axes that break one: mark the one who carries it (hold Q, STRIKE THAT ONE) and the gate stands longer.'); }
+  if (u && u.team !== 0 && !S.told.gate && HKIT[u.kit].heavy) { S.told.gate = 1; say('Swords do little to a gate. It is their axes that break one: mark the one who carries it (' + (mobileDevice ? "touch a squad's row" : 'hold Q') + ', STRIKE THAT ONE) and the gate stands longer.'); }
   if (g.hp <= 0) { g.hp = 0; g.down = 1; const b = HC.gates[side < 0 ? 1 : 2]; if (b) b.open = true; hRaidNote('gate', hSideW(side)); hSay('The ' + hSideW(side) + ' gate is down!', '#ff6b6b'); sfx('brk', 0); G.shake = max(G.shake, 4); hFx('burst', hGateX(side), 184, { life: 22 }); G.dirty = true; }
 }
 // by day, with nobody at it, a gate is mended out of the wood store; it shuts again once a quarter of it stands
@@ -27811,7 +27813,7 @@ function hTowerTick() {
 }
 
 // ---------------- a building alight ----------------
-function hSetFire(key) { const L = HS.lots[key]; if (!L || L.fire || L.lv < 1) return; L.fire = 1; L.out = 0; L.bucket = 0; hSay('The ' + hDef(L).n.toLowerCase() + ' is burning!', '#ff6b6b'); sfx('fire', 0); G.dirty = true; if (!HS.told.burn) { HS.told.burn = 1; say('A building alight loses a level if it is left. Go to it and beat it out (E), or choose it and order a bucket line.'); } }
+function hSetFire(key) { const L = HS.lots[key]; if (!L || L.fire || L.lv < 1) return; L.fire = 1; L.out = 0; L.bucket = 0; hSay('The ' + hDef(L).n.toLowerCase() + ' is burning!', '#ff6b6b'); sfx('fire', 0); G.dirty = true; if (!HS.told.burn) { HS.told.burn = 1; say('A building alight loses a level if it is left. Go to it and beat it out (' + (mobileDevice ? 'USE' : 'E') + '), or choose it and order a bucket line.'); } }
 function hPutOut(key, by) { const L = HS.lots[key]; if (!L || !L.fire) return; L.fire = 0; L.out = 0; L.bucket = 0; hSay((by || 'The fire at the ' + hDef(L).n.toLowerCase()) + (by ? ' beat out the fire at the ' + hDef(L).n.toLowerCase() + '.' : ' is out.'), '#7ddc6f'); sfx('heal', 0); G.dirty = true; }
 function hFireTick() {
   const S = HS, raid = hRaidOn(), well = hKindOn('well');
@@ -27869,7 +27871,7 @@ function hRaidHorn(R) {
   sfx('horn', 0); sfx('howl', 0); G.shake = max(G.shake, 1.5);
   G.banner = { text: tower ? HRAID_N[R.k] : 'A HORN ON THE ROAD', sub: tower ? rv.n + ' of ' + rv.hold + ', ' + R.n0 + ' strong, from the ' + (R.two ? 'west and the east' : hSideW(R.side)) : 'something is coming from the ' + hSideW(R.side) + '. no watchtower: no knowing what', t: 0 };
   hSay(tower ? 'The watch calls it: ' + rv.n + ' of ' + rv.hold + ' is on the ' + hSideW(R.side) + ' road, ' + R.n0 + ' strong.' : 'A horn. Something is coming down the ' + hSideW(R.side) + ' road.', '#ff9a8a');
-  if (!S.told.raid) { S.told.raid = 1; say('They have seen your light. Squads at their posts stand to the road it comes by. Hold Q to give an order; TAB shows the whole field from above, and slows the day while you look.'); }
+  if (!S.told.raid) { S.told.raid = 1; say('They have seen your light. Squads at their posts stand to the road it comes by. ' + (mobileDevice ? "Touch a squad's row to give it an order; COMMAND shows" : 'Hold Q to give an order; TAB shows') + ' the whole field from above, and slows the day while you look.'); }
 }
 // a marching band, a step further along its road
 function hRaidMarch(R, g) {
@@ -27928,6 +27930,7 @@ function hReport(title, col, lines, wait) { const Rp = { t: wait === undefined ?
 function hRaidEnd(R) {
   const S = HS, rv = S.rivals[R.ri], won = !R.sacked && (R.dead >= R.n0 * .5 || R.routed || R.fled < 1), L = R.log, iron = R.dead * 2, emb = R.dead + (R.cap && R.cap.dead ? 5 : 0);
   for (const a of S.army.slice()) if (a.dn) hDownEnd(a, Math.random() < (won ? .92 : .45), false);   // (the field is quiet now: whoever still lies on it is seen to)
+  if (R.called) { S.raid = null; R.st = 'end'; S.nextRaid = hRaidGap(); if (R.seen) hSay(rv.n + "'s people turn for home. The peace holds.", '#7ddc6f'); G.dirty = true; return; }   // (called home by a peace made while they were on the road)
   S.raids++; S.raid = null; R.st = 'end';
   const took = HRES.filter(r => R.took[r] > 0).map(r => R.took[r] + ' ' + r);
   hReport(won ? 'THE RAID IS BROKEN' : R.sacked ? 'THE HEARTH WAS SACKED' : 'THEY ARE GONE', won ? '#ffd35a' : '#ff6b6b', [
@@ -27954,6 +27957,7 @@ function hRaidFight(R) {
     if (u.dead || u.gone) continue; const q = u.sq, h = q && q.home;
     if (h && (u.flee > 0 || (q.wb && q.wb.st === 'retreat')) && hypot(u.x - h[0], u.y - h[1]) < 90) { u.gone = true; R.fled++; continue; }
     if (R.onT > 3600 && hypot(u.x - mid, u.y - 184) > hTownHalf() + 1000 && !(c && hDist(c, u) < 520)) { u.gone = true; R.fled++; continue; }
+    if (R.onT > 19000 && (!u.onScreen || R.onT > 24000 || !(HU.t - u.hurtT < 600))) { u.gone = true; R.fled++; continue; }   // (no raid lasts for ever: long after they gave it up, whoever is still about has slipped away)
     alive++; if (u.onScreen) seen = true;
   }
   if (alive && seen && R.onT % 180 === 60 && !R.routed) sfx('drum', 0);   // (their drum, while they still mean it)
@@ -27969,7 +27973,7 @@ function hRaidTick() {
     if (S.fire < 2 || !(S.raids || hKindOn('barracks') || hTownDay() >= 3)) return; if (!S.nextRaid) S.nextRaid = 5400 + ((Math.random() * 5400) | 0);   // (nobody comes until there is a yard to drill in, or the third day)
     if (--S.nextRaid > 0) return; if (!hRaidStart()) S.nextRaid = 3600; return;
   }
-  R.t++; for (const g of R.groups) if (g.st === 'march') hRaidMarch(R, g);
+  R.t++; for (const g of R.groups) if (g.st === 'march') { if (!(g.x === g.x && g.y === g.y) || R.t > 26000) { g.x = hGateX(g.side) + g.side * 240; g.y = 184; g.pi = g.pts.length; } hRaidMarch(R, g); }
   if (R.st === 'on') hRaidFight(R);
 }
 
@@ -27991,7 +27995,11 @@ function hNewDay(d) {
   G.dirty = true;
 }
 function hAsk(title, col, lines, opts) { TOWN.ask = { title, col, lines, opts, t: 0 }; sfx('quest', 0); }
-function hTruce(r, days) { r.truce = hTownDay() + days; r.grudge = 0; HU.truce[3 + HS.rivals.indexOf(r)] = 1; hNews('Peace with ' + r.n + ' of ' + r.hold + ', until day ' + r.truce + '.', '#7ddc6f'); G.dirty = true; }
+function hRaidCallOff(R) {
+  R.called = 1; R.leaving = 1; for (const g of R.groups) if (g.st === 'march') { g.st = 'out'; R.fled += g.comp.length; }
+  for (const q of HQ.list) if (q.raid === R && q.wb) hRaidLeave(q); if (R.st !== 'on') { R.st = 'on'; R.onT = 0; }
+}
+function hTruce(r, days) { r.truce = hTownDay() + days; r.grudge = 0; HU.truce[3 + HS.rivals.indexOf(r)] = 1; if (HS.raid && HS.raid.ri === HS.rivals.indexOf(r) && !HS.raid.sacked) hRaidCallOff(HS.raid); hNews('Peace with ' + r.n + ' of ' + r.hold + ', until day ' + r.truce + '.', '#7ddc6f'); G.dirty = true; }
 // one of the others has cleared a place near their own hall: it lies quiet a while, as if you had done it (and they took what was in it)
 function hRivalClears(r) {
   const C = HC, st = C.sites[r.site]; if (!st) return; const R0 = C.regs[st.reg];
@@ -28551,6 +28559,7 @@ function hPath(x0, y0, x1, y1, o) {
       mark[nb] = run; g[nb] = ng; f[nb] = ng + hE(nb); from[nb] = cur; push(nb);
     }
   }
+  if (!found && seen > most) { if (P.fullT !== G.time) { P.fullT = G.time; P.full = 0; } P.full++; }   // (a search that ran out: they are counted, so that one tick is not asked for many)
   const tiles = []; for (let o = found ? goal : best; o >= 0; o = from[o]) tiles.push(o); tiles.reverse(); if (tiles.length < 2 && !found) return null;
   // the corners of it: wherever the straight line to a later tile is as good, the tiles between are left out
   const pts = tiles.map(o => [C.x0 + (o % tw) * 16 + 8, C.y0 + ((o / tw) | 0) * 16 + 8]); if (found) pts[pts.length - 1] = [x1, y1]; pts[0] = [x0, y0];
@@ -28559,6 +28568,12 @@ function hPath(x0, y0, x1, y1, o) {
   out.partial = !found; return out;
 }
 const HPF_DX = [1, -1, 0, 0, 1, 1, -1, -1], HPF_DY = [0, 0, 1, -1, 1, -1, 1, -1];
+// whether nothing that cannot be crossed at all (water, rock, a wall) lies on the straight line between two points
+function hOpenLine(ax, ay, bx, by, team) {
+  const d = hypot(bx - ax, by - ay), n = ceil(d / 6); let last = -1;
+  for (let i = 0; i <= n; i++) { const t = n ? i / n : 0, o = hTileOf(ax + (bx - ax) * t, ay + (by - ay) * t); if (o === last) continue; last = o; if (!hTileCost(o, true, team)) return false; }
+  return true;
+}
 // whether the straight line between two points is open ground the whole way (no wood for the heavy, no gate for a foe)
 function hWalkLine(ax, ay, bx, by, light, team) {
   const C = HC, d = hypot(bx - ax, by - ay), n = ceil(d / 6); let last = -1;
@@ -28866,12 +28881,47 @@ function hMove(u) {
 }
 // ---------------- walking somewhere ----------------
 // Point a unit at a place: straight at it when the way is open, else along a path (found again when the place has moved)
+// Something small stands in the way that the map of the ground does not know (a trunk, a stone, a low wall, the rim
+// of a pool). The way round it is looked for close by, on a fine grid that knows every box: steps of 4, 112 each way.
+// Gives the turns of it as [x, y] pairs, ending as near the place as can be got to; or null if that is no nearer than here.
+const HLP = { n: 57, seen: new Uint16Array(57 * 57), from: new Int16Array(57 * 57), q: new Int16Array(57 * 57), run: 0 };
+function hLocalPath(u, x, y) {
+  const N = HLP.n, h = N >> 1, S = 4, ox = u.x - h * S, oy = u.y - h * S, seen = HLP.seen, from = HLP.from, Q = HLP.q; if (++HLP.run > 65000) { HLP.run = 1; seen.fill(0); }
+  const run = HLP.run, tx = clamp(round((x - ox) / S), 0, N - 1), ty = clamp(round((y - oy) / S), 0, N - 1), start = h * N + h, d0 = hypot(h - tx, h - ty); let a = 0, b = 0, best = start, bd = d0;
+  Q[b++] = start; seen[start] = run; from[start] = -1;
+  while (a < b) {
+    const o = Q[a++], cx = o % N, cy = (o / N) | 0, d = hypot(cx - tx, cy - ty); if (d < bd) { bd = d; best = o; if (d < 1) break; }
+    for (let k = 0; k < 8; k++) {
+      const ex = HPF_DX[k], ey = HPF_DY[k], X = cx + ex, Y = cy + ey; if (X < 0 || Y < 0 || X >= N || Y >= N) continue; const p = Y * N + X; if (seen[p] === run) continue;
+      if (hFree(ox + X * S, oy + Y * S, u.r, u.team)) { seen[p] = run; continue; }
+      if (ex && ey && (hFree(ox + X * S, oy + cy * S, u.r, u.team) || hFree(ox + cx * S, oy + Y * S, u.r, u.team))) continue;   // (no cutting a corner)
+      seen[p] = run; from[p] = o; Q[b++] = p;
+    }
+  }
+  if (best === start || bd > d0 - 2) return null; const pts = []; for (let o = best; o !== start && o >= 0; o = from[o]) pts.push([ox + (o % N) * S, oy + ((o / N) | 0) * S]); pts.reverse();
+  const out = pts.filter((q, i) => i % 3 === 2 || i === pts.length - 1); return out.length ? out : null;
+}
 function hWalkTo(u, x, y, pace) {
-  u.pace = pace || 1; const d = hypot(x - u.x, y - u.y); if (d < 2) { u.mx = null; return true; }
-  if (u.fly || d < 26 || hWalkLine(u.x, u.y, x, y, u.light, u.team)) { u.mx = x; u.my = y; u.path = null; return false; }
+  u.pace = pace || 1; const d = hypot(x - u.x, y - u.y); if (d < 2) { u.mx = null; u.lp = null; return true; }
+  if (u.lp) {   // (on the way round something: each turn of it in order)
+    const L = u.lp; if (HU.t > L.t || u.stuck > 12 || hypot(L.gx - x, L.gy - y) > 40) { u.lp = null; if (u.stuck > 12) u.lpWait = HU.t + 50; }
+    else { const p = L.pts[L.i]; if (hypot(p[0] - u.x, p[1] - u.y) < 3 && ++L.i >= L.pts.length) u.lp = null; else { u.mx = L.pts[L.i][0]; u.my = L.pts[L.i][1]; return false; } }
+  }
+  if (u.stuck > 20 && !u.fly && u.blk && !u.blk.g && HU.t > (u.lpWait | 0)) {
+    const pts = hLocalPath(u, x, y); u.stuck = 0;
+    if (pts) { u.lp = { pts, i: 0, t: HU.t + 60 + pts.length * 30, gx: x, gy: y }; u.mx = pts[0][0]; u.my = pts[0][1]; return false; }
+    u.lpWait = HU.t + 150;
+  }
+  if (u.fly || d < 26 || hWalkLine(u.x, u.y, x, y, u.light, u.team)) { u.mx = x; u.my = y; u.path = null; u.noWay = 0; return false; }
   if (!u.path || hypot(u.gx - x, u.gy - y) > 28 || u.stuck > 40) {
-    if (u.pathT > HU.t && u.path) { /* (asked not long ago: keep to the old way a moment longer) */ }
-    else { u.pathT = HU.t + 45 + (u.id % 20); u.path = hPath(u.x, u.y, x, y, { light: u.light, team: u.team }); u.pi = 0; u.gx = x; u.gy = y; u.stuck = 0; if (!u.path) { u.mx = x; u.my = y; return false; } }
+    // (asked not long ago, or the map has been asked enough this tick: the old way a moment longer, or with none, straight at it)
+    if (u.pathT > HU.t && (u.path || u.noWay) || HPF.fullT === G.time && HPF.full > 1) { if (!u.path) { u.mx = x; u.my = y; return false; } }
+    else {
+      const P = u.path = hPath(u.x, u.y, x, y, { light: u.light, team: u.team }); u.pi = 0; u.gx = x; u.gy = y; u.stuck = 0;
+      // (no way, or only part of one: the longer that goes on, the longer between askings. A search that finds nothing is the dearest kind)
+      u.noWay = !P || P.partial ? min(6, (u.noWay | 0) + 1) : 0; u.pathT = HU.t + 45 + (u.id % 20) + u.noWay * 60;
+      if (!P) { u.mx = x; u.my = y; return false; }
+    }
   }
   const P = u.path; while (u.pi < P.length - 1 && hypot(P[u.pi][0] - u.x, P[u.pi][1] - u.y) < 9) u.pi++;
   u.mx = P[u.pi][0]; u.my = P[u.pi][1]; if (u.pi >= P.length - 1 && P.partial && hypot(u.mx - u.x, u.my - u.y) < 12) u.path = null;
@@ -29499,7 +29549,7 @@ function hSquadMove(q) {
     if (f) { const a = atan2(f.y - c.y, f.x - c.x); q.dir = hTurn(q.dir, a, .12); tx = c.x + cos(q.dir) * fore; ty = c.y + sin(q.dir) * fore; }
     else { if (c.moving > .3) q.dir = hTurn(q.dir, atan2(c.y - c.py, c.x - c.px), .07); tx = c.x - cos(q.dir) * back; ty = c.y - sin(q.dir) * back; }
     const side = q.side || 0; tx += -sin(q.dir) * side; ty += cos(q.dir) * side;
-    if (hFree(tx, ty, 3, q.team)) { tx = c.x; ty = c.y; }
+    if (hFree(tx, ty, 3, q.team) || !hOpenLine(c.x, c.y, tx, ty, q.team)) { tx = c.x; ty = c.y; }   // (never on the far side of a wall from you)
     const d = hypot(tx - q.ax, ty - q.ay); if (d > 400) { q.ax = tx; q.ay = ty; } else if (d > 1) { const sp = min(d, max(c.spd * 1.25, d * .1)); q.ax += (tx - q.ax) / d * sp; q.ay += (ty - q.ay) / d * sp; }
     return;
   }
@@ -29509,7 +29559,8 @@ function hSquadMove(q) {
   }
   if (!q.goal) return;
   if (!q.path || !q.path.length) { const got = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light }); q.path = got && got.length ? got : [[q.goal[0], q.goal[1]]]; q.pi = 0; }
-  const P = q.path, p = P[min(q.pi, P.length - 1)], d = hypot(p[0] - q.ax, p[1] - q.ay), sp = q.slow * q.pace * (q.ord === 'back' || q.ord === 'charge' ? 1.2 : 1) * (q.off > 60 ? 0 : q.off > 36 ? .3 : q.off > 20 ? .65 : 1) / hSlowAt(q.ax, q.ay, q.light);   // (a band waits for whoever is held up behind a gate)
+  if (q.off > 60) q.held = (q.held | 0) + 1; else if (q.off < 30) q.held = 0;   // (a band waits for whoever is held up behind a gate; but not for ever)
+  const P = q.path, p = P[min(q.pi, P.length - 1)], d = hypot(p[0] - q.ax, p[1] - q.ay), sp = q.slow * q.pace * (q.ord === 'back' || q.ord === 'charge' ? 1.2 : 1) * (q.off > 60 ? (q.held > 420 ? .5 : 0) : q.off > 36 ? .3 : q.off > 20 ? .65 : 1) / hSlowAt(q.ax, q.ay, q.light);
   if (d <= sp + .5) {
     q.ax = p[0]; q.ay = p[1];
     if (++q.pi >= P.length) {
@@ -29547,7 +29598,13 @@ function hSlotPlan(q) {
 }
 function hSlots(q) {
   const key = q.form + ':' + q.units.length + ':' + q.n; if (key !== q.key) { q.key = key; hSlotPlan(q); }
-  const c = cos(q.dir), s = sin(q.dir); for (const p of q.plan) { const u = p[0]; u.sx = q.ax + c * p[1] - s * p[2]; u.sy = q.ay + s * p[1] + c * p[2]; u.sa = q.dir + p[3]; }
+  const c = cos(q.dir), s = sin(q.dir);
+  for (const p of q.plan) {
+    const u = p[0]; let x = q.ax + c * p[1] - s * p[2], y = q.ay + s * p[1] + c * p[2];
+    // (a place with a wall or water between it and the rest is no place: closer in, until there is none)
+    if (!hOpenLine(q.ax, q.ay, x, y, q.team)) { x = (x + q.ax) / 2; y = (y + q.ay) / 2; if (!hOpenLine(q.ax, q.ay, x, y, q.team)) { x = q.ax; y = q.ay; } }
+    u.sx = x; u.sy = y; u.sa = q.dir + p[3];
+  }
 }
 // ---------------- one of a squad ----------------
 // how far from their place each will go for someone

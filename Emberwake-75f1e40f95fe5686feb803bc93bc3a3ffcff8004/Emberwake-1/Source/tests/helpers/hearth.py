@@ -5,6 +5,9 @@ import json, sys
 from playwright.sync_api import sync_playwright
 from where import HEARTH_URL, CHROME, shot
 
+# walk the warden to a point with the keys (W A S D), the way a player does: [x, y, most ticks] -> [ticks taken, x, y, life]
+WALK = """([x, y, most]) => { const u = HU.cmd; let n = 0; while (n < most && Math.hypot(x - u.x, y - u.y) > 9) { keys.KeyA = x < u.x - 3; keys.KeyD = x > u.x + 3; keys.KeyW = y < u.y - 3; keys.KeyS = y > u.y + 3; tick(); n++; } keys.KeyA = keys.KeyD = keys.KeyW = keys.KeyS = false; render(1); return [n, Math.round(u.x), Math.round(u.y), Math.round(u.hp)]; }"""
+
 # a town some way along: a great fire, homes, a barn, a barracks, two towers, people, and six trained soldiers
 GROWN = """(() => {
   HS.fire = 3; HS.fuel = 1; Object.assign(HS.stock, { wood: 250, stone: 250, food: 150, iron: 90, ember: 20 });

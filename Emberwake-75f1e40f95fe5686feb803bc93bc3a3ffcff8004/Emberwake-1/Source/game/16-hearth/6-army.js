@@ -159,7 +159,7 @@ function hSquadKeep(i) {
 function hSoldierFall(u, by) {
   const a = u.a; if (!a || a.dn) return false; u.st = 'down'; u.flee = 0; u.rest = 0; a.dn = { t: HDOWN_T, where: hWhere(u.x, u.y) }; hRaidNote('down', a.n);
   hSay(a.n + ' is down ' + a.dn.where + '!', '#ff9a8a'); if (u.sq) { u.sq.key = ''; const b = u.sq.units.find(o => o !== u && hAlive(o) && hDist(o, u) < 120); if (b) hBark(b, Math.random() < .5 ? a.n + ' is down!' : fpick(HBARK.down), '#ff9a8a'); }
-  if (!HS.told.down) { HS.told.down = 1; say('A soldier down is not a soldier dead. Reach them and bind them (E), or hold the ground they lie on, and they will live.'); }
+  if (!HS.told.down) { HS.told.down = 1; say('A soldier down is not a soldier dead. Reach them and bind them (' + (mobileDevice ? 'USE' : 'E') + '), or hold the ground they lie on, and they will live.'); }
   G.dirty = true; return true;
 }
 function hDownTick(a) {
@@ -294,8 +294,9 @@ function hArmyStrip(c, x, y) {
     for (const a of all) { const u = a.u, k = hAbed(a) ? -1 : u && hAlive(u) ? u.hp / u.maxhp : a.hp; c.fillStyle = INK; c.fillRect(px - 1, yy + 2, 5, 8); c.fillStyle = a.dn ? ((G.time >> 3) & 1 ? '#ff6b6b' : '#5a3040') : a.w > 0 ? '#5a3040' : a.tr > 0 ? '#3f6a78' : a.aw ? '#4a4460' : i === 3 ? '#9bcc68' : HCLS[a.c].pip; c.fillRect(px, yy + 3, 3, 6); if (k >= 0 && k < 1) { c.fillStyle = '#120d1f'; c.fillRect(px, yy + 3, 3, round(6 * (1 - k))); } if (u && u.rest) { c.fillStyle = '#ff9a8a'; c.fillRect(px, yy + 8, 3, 1); } px += 6; }
     const word = q.n ? (Q.o === 'post' && q.ord !== 'charge' ? HORD.post : HORD[q.ord] || 'HOLDING') : all.some(a => a.tr > 0) ? 'TRAINING' : all.some(a => a.aw) ? 'AWAY' : 'ABED'; drawText(c, word, x + w - 4 - textW(word), yy + 3, on ? '#fff' : '#8b8fa3');
     if (q.n) { c.fillStyle = '#231f31'; c.fillRect(x + 22, yy + 11, 40, 1); c.fillStyle = q.mor < 35 ? '#ff6b6b' : '#ffd35a'; c.fillRect(x + 22, yy + 11, round(40 * clamp(q.mor / 100, 0, 1)), 1); }
-    hit(x, yy, w, 12, () => { A.sel = A.sel === 1 << i ? 15 : 1 << i; sfx('ui'); }, false, 'btn:squad ' + sq.n);
-    if (inR(x, yy, w, 12)) TOWN.tip = [['SQUAD ' + sq.n + ': ' + word.toLowerCase(), sq.col], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), '#e9dcc0'], [mobileDevice ? 'touch: orders are for this squad alone' : 'click (or ' + (i + 1) + '): orders are for this squad alone', '#8b8fa3']];
+    // (under a finger there is no Q to hold: a touch on a squad's row chooses it and opens the orders; from above the bar of orders is already there)
+    hit(x, yy, w, 12, () => { if (mobileDevice && !TOWN.cmdv && q.n) { A.sel = 1 << i; if (!hWheelOpen(true)) sfx('ui'); } else { A.sel = A.sel === 1 << i ? 15 : 1 << i; sfx('ui'); } }, false, 'btn:squad ' + sq.n);
+    if (inR(x, yy, w, 12)) TOWN.tip = [['SQUAD ' + sq.n + ': ' + word.toLowerCase(), sq.col], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), '#e9dcc0'], [mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', '#8b8fa3']];
     yy += 13;
   }
   return yy - y;
@@ -330,7 +331,8 @@ function hCmdBar(c) {
     ['FLANK <', () => hFlankBtn(-1), false, !foe, 'round their left side in column, then into their rear'], ['FLANK >', () => hFlankBtn(1), false, !foe, 'round their right side in column, then into their rear'], ['FALL BACK', () => hOrder('back'), q0 && q0.ord === 'back', !any, 'out of it, bows first, the blades covering'],
     ['POSTS', () => hOrder('post'), Q0 && Q0.o === 'post', !any, 'home, each squad to its own place in the town'], ['RALLY' + (A.rally > 0 ? ' ' + ceil(A.rally / 60) : ''), hRally, false, A.rally > 0, 'your own voice: the running turn, and the hurt stand up']];
   const F = [['LINE', 'line'], ['WEDGE', 'wedge'], ['RING', 'ring'], ['LOOSE', 'loose']], FT = { line: 'shields in front, pikes behind them, bows well back', wedge: 'a point to break a line with', ring: 'facing out all round, the bows and the hurt inside', loose: 'spread wide: arrows find fewer' };
-  let w1 = 0; for (const b of B) w1 += textW(b[0]) + 13; let w2 = 0; for (const f of F) w2 += textW(f[0]) + 13; const two = w1 + w2 + 10 > uw - 8, w = min(uw - 4, two ? max(w1, w2) + 4 : w1 + w2 + 12), h = two ? 37 : 21, x = round((uw - w) / 2), y = uh - h - 4;
+  // (the bar takes two rows where it must: a narrow window, or where one row would lie over your own vitals, bottom left)
+  let w1 = 0; for (const b of B) w1 += textW(b[0]) + 13; let w2 = 0; for (const f of F) w2 += textW(f[0]) + 13; const two = w1 + w2 + 10 > uw - 8 || (!mobileDevice && (uw - w1 - w2 - 12) / 2 < 158), w = min(uw - 4, two ? max(w1, w2) + 4 : w1 + w2 + 12), h = two ? 37 : 21, xc = round((uw - w) / 2), x = !mobileDevice && xc < 158 && w + 160 <= uw ? 158 : xc, y = uh - h - 4;
   c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = 'rgba(24,19,36,.92)'; c.fillRect(x, y, w, h); c.fillStyle = '#ffd35a'; c.fillRect(x, y, w, 1);
   let bx = x + 4; for (const b of B) { const bw = textW(b[0]) + 10; button(c, bx, y + 4, bw, 14, b[0], b[1], { on: !!b[2], off: !!b[3] }); if (inR(bx, y + 4, bw, 14)) TOWN.tip = [[b[0], '#ffd35a'], [b[4], '#b9bdd0']]; bx += bw + 3; }
   bx = two ? x + 4 : bx + 6; const fy = two ? y + 20 : y + 4;
@@ -408,6 +410,6 @@ function hHeelBrain(u) {
   const c = HU.cmd; if (!c || c.st === 'down') { u.tgt = null; return; } let t = u.tgt;
   if ((HU.t + u.id) % 10 === 0 || (t && !hAlive(t))) { t = hAlive(c.hurtBy) && HU.t - (c.hurtT | 0) < 240 ? c.hurtBy : hFoeNear(c, 130, (o, d) => d + hDist(u, o) * .5 - (o === u.tgt ? 20 : 0) + (o.flee > 0 ? 60 : 0)); if (t && (t.calm || hDist(c, t) > 200)) t = null; u.tgt = t; }
   if (t) { hFight(u, t, false); return; }
-  const a = c.ang + PI + ((u.heel | 0) - 1.5) * .7, x = c.x + cos(a) * 20, y = c.y + sin(a) * 15, d = hypot(x - u.x, y - u.y);
+  const a = c.ang + PI + ((u.heel | 0) - 1.5) * .7, open = hOpenLine(c.x, c.y, c.x + cos(a) * 20, c.y + sin(a) * 15, 0), x = open ? c.x + cos(a) * 20 : c.x, y = open ? c.y + sin(a) * 15 : c.y, d = hypot(x - u.x, y - u.y);
   if (d > 460) { u.x = u.px = c.x - cos(c.ang) * 14; u.y = u.py = c.y - sin(c.ang) * 14; u.path = null; } else if (d > 6) hWalkTo(u, x, y, d > 70 ? 1.3 : d > 24 ? 1.1 : .8);
 }

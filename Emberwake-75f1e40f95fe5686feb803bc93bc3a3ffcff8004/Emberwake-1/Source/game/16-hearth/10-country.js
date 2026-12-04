@@ -208,6 +208,7 @@ function hPath(x0, y0, x1, y1, o) {
       mark[nb] = run; g[nb] = ng; f[nb] = ng + hE(nb); from[nb] = cur; push(nb);
     }
   }
+  if (!found && seen > most) { if (P.fullT !== G.time) { P.fullT = G.time; P.full = 0; } P.full++; }   // (a search that ran out: they are counted, so that one tick is not asked for many)
   const tiles = []; for (let o = found ? goal : best; o >= 0; o = from[o]) tiles.push(o); tiles.reverse(); if (tiles.length < 2 && !found) return null;
   // the corners of it: wherever the straight line to a later tile is as good, the tiles between are left out
   const pts = tiles.map(o => [C.x0 + (o % tw) * 16 + 8, C.y0 + ((o / tw) | 0) * 16 + 8]); if (found) pts[pts.length - 1] = [x1, y1]; pts[0] = [x0, y0];
@@ -216,6 +217,12 @@ function hPath(x0, y0, x1, y1, o) {
   out.partial = !found; return out;
 }
 const HPF_DX = [1, -1, 0, 0, 1, 1, -1, -1], HPF_DY = [0, 0, 1, -1, 1, -1, 1, -1];
+// whether nothing that cannot be crossed at all (water, rock, a wall) lies on the straight line between two points
+function hOpenLine(ax, ay, bx, by, team) {
+  const d = hypot(bx - ax, by - ay), n = ceil(d / 6); let last = -1;
+  for (let i = 0; i <= n; i++) { const t = n ? i / n : 0, o = hTileOf(ax + (bx - ax) * t, ay + (by - ay) * t); if (o === last) continue; last = o; if (!hTileCost(o, true, team)) return false; }
+  return true;
+}
 // whether the straight line between two points is open ground the whole way (no wood for the heavy, no gate for a foe)
 function hWalkLine(ax, ay, bx, by, light, team) {
   const C = HC, d = hypot(bx - ax, by - ay), n = ceil(d / 6); let last = -1;

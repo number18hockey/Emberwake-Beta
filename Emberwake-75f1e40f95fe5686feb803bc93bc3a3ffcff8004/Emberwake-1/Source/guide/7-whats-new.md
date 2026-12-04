@@ -2,7 +2,26 @@
 
 Newest first.
 
-## The Hearth
+## The Hearth, from above
+
+- **Everything is seen from above now.** The town, the country and every fight are one continuous place that you walk with **W A S D**: no more going from a plan down into a side-on street. *The Hearth* is rewritten for it.
+- **A country, not a road.** Fifteen stretches of land round your vale, different for every town: woods, moors, fens, crags and ash lands, with wolf dens, boar wallows, bears' caves, barrows, ruins, outlaw camps, old mines and springs in them. What you have not seen lies dark on the map.
+- **Your own hands.** Strike in threes (the third blow is the heavy one), guard, roll, run. Salves from the hearth, fire pots and better arms from the forge. Fall, and you wake by the fire with your pack lying where you dropped it.
+- **Five kinds of soldier.** Blades, pikes and bows, and now **axes** (through shields, gates and anything big) and **scouts** (quick, far-sighted, unseen in a wood).
+- **Formations and tactics.** Line, wedge, ring and loose order. The order wheel (hold **Q**) has follow, hold, charge, **flank**, fall back, strike that one, rally. **Tab** is a command view from above that slows the day: choose squads, click where they go.
+- **Enemies that think.** War bands form a line when they see you, skirmish with their bows, send their quick ones round your side, and fall back in order when it costs too much. Wolves circle and dart in from behind. Boars and bears leave you alone until you crowd them. Husks have no fear and no plan.
+- **The war table (M).** The whole country on one board. Send a squad, or the pack, without you: to scout, forage, hunt, raid, burn or take. Each arm is worth more at what it is good at, and the card tells you the odds before you send anyone.
+- **Three other wardens**, made afresh for every town, each with a name, a hall and a temper (bold, wary, sly or cruel). They grow, raid each other, clear places, send riders with terms, hold grudges, and come for you in five different ways. Take all three halls and the country is yours.
+- **Beasts.** Clear a den yourself and a young one can be carried home to a **kennel**: hounds, boars, bears, and hawks called down at a spring. Keep one at your heel, run others as a pack that takes orders like a squad, train them, and each learns a trick of its own.
+- **Places that live.** A cleared den, camp or ruin is lived in again after some days. A claimed mine sends iron home each morning, and a taken hall sends carts.
+- **Better pictures.** New ground, trees, water and crags; new buildings for the places of the country; every soldier, raider and beast drawn from above with their own arms.
+- **On a phone or tablet** it is all there: a stick, **STRIKE**, **GUARD**, **ROLL**, **RUN** and **USE**; touch a squad's row for its orders; **COMMAND** and **WAR TABLE** under the map.
+- **The side-on game** (worlds you forge and dig in, playing together, the arenas) is still in the file behind **?classic**.
+
+## The Hearth, as it first was
+
+*(This is how the Hearth began. It was side-on in the street then, and has since been remade from above: see the entry before this one.)*
+
 
 - **The page opens on a town, not a home page.** A ring of cold stones beside the old road, and nothing else. Scavenge what the dark left along the road, strike the spark, and build: homes, stores, woodcutters, fields, stonecutters, a forge, a barracks, watchtowers, a healer, a tavern. *The Hearth* is its chapter.
 - **From above, and from the street.** **Tab** goes between the plan of the town and the street itself. It is one town at one moment: nothing stops while you change.

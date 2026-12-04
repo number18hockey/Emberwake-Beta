@@ -1,125 +1,68 @@
-# Soldiers: who can be trained and how many, where they stand, what they carry, the order wheel (hold Z) with real
-# keys, following, a fight, holding ground, splitting into squads, falling back, ranks, a soldier down and carried
-# out, binding wounds, emberkin, a party sent down the road, and all of it still there after a reload.
+# Soldiers: three squads and their arms, orders (the wheel under a held Q, the view from above under TAB), following you,
+# a march to a place by a click on the ground, how they stand, a fight at the wolf den won with them, and training another.
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
-from hearth import Town
+from hearth import Town, WALK
 
 t = Town()
-r = t.grow()
-t.check('a grown town: nine came, six of them took up arms', r == [3, 6], r)
-t.check('a barracks holds eight', t.js("hArmyCap()") == 8)
-t.check('training takes someone with no trade', t.js("hTrainWhy('blade')") == '', t.js("hTrainWhy('blade')"))
-r = t.js("(() => { const f0 = HS.folk.length, ok = hTrain('pike'), a = HS.army[HS.army.length - 1]; return [ok, HS.army.length, f0 - HS.folk.length, a.c, a.tr > 0]; })()")
-t.check('one of the townsfolk becomes a recruit at the yard', r == [True, 7, 1, 'pike', True], r)
-t.js("(() => { hTrain('bow'); })()")
-t.check('a full barracks takes no more', 'no room' in t.js("hTrainWhy('blade')"), t.js("[HS.army.length, hTrainWhy('blade')]"))
-t.js("(() => { for (const a of HS.army) a.tr = 1; G.says = []; G.sayCur = null; })()")
+t.grow(); t.step(200)
+a = t.js("({army: HS.army.map(a => a.c + a.sq).join(' '), up: HS.army.filter(a => a.u && hAlive(a.u)).length, sq: HARMY.q.map(q => q.n), ord: HARMY.q.map(q => q.ord).join()})")
+t.check('six soldiers stand in three squads, each at a post in the town', a['up'] == 6 and a['sq'][:3] == [2, 2, 2], a)
+t.shot('hearth_army_posts.png')
 
-# down in the street: at their posts, on both roads, each with their own arms
-t.key('Tab'); t.step(260)
-r = t.js("HS.army.map(a => [a.c, a.tr, a.f ? Math.sign(a.f.x + 3 - hMid()) : 0, a.f ? a.f.wid : '', a.f ? a.f.offhand : ''])")
-t.check('trained, and standing in the street', all(q[1] == 0 and q[2] != 0 for q in r), r)
-t.check('posts on both roads', any(q[2] < 0 for q in r) and any(q[2] > 0 for q in r), [q[2] for q in r])
-arms = {'blade': ('copper_shortsword', 'shield'), 'pike': ('flint_spear', None), 'bow': ('wood_shortbow', None)}
-t.check('blades carry sword and shield, pikes a spear, bows a bow', all(q[3] == arms[q[0]][0] and q[4] == arms[q[0]][1] for q in r), r)
+# with me
+t.js("HARMY.sel = 7; hOrder('follow')"); t.step(60)
+mid = t.js("hMid()")
+w = t.pg.evaluate(WALK, [mid + 260, 186, 1500]); t.step(240)
+d = t.js("HARMY.q.slice(0, 3).map(q => [q.ord, Math.round(Math.hypot(q.cx - HU.cmd.x, q.cy - HU.cmd.y))])")
+t.check('told to follow, every squad comes along the road with you', all(q[0] == 'follow' and q[1] < 130 for q in d), [w, d])
 
-# the wheel: hold Z, lean the mouse to an order, let go
-t.js("(() => { G.p.x = hMid() + 20; G.p.px = G.p.x; snapCam(); })()"); t.step(30)
-t.pg.mouse.move(640, 300); t.pg.keyboard.down('KeyZ'); t.step(8)
-r = t.js("[!!HARMY.wheel, G.slowT > 0]")
-t.check('holding Z opens the wheel and slows the street', r == [True, True], r)
-t.shot('hearth_army_wheel.png')
-t.pg.mouse.move(640, 200); t.step(2)
-t.check('leaning up picks FOLLOW ME', t.js("HWHEEL[hWheelPick()][1]") == 'follow', t.js("hWheelPick()"))
-t.pg.keyboard.up('KeyZ'); t.step(4)
-t.check('letting go gives the order', t.js("[!!HARMY.wheel, HS.sq[0].o]") == [False, 'follow'], t.js("[!!HARMY.wheel, HS.sq.map(q => q.o)]"))
+# the wheel, under a real key
+t.pg.keyboard.down('KeyQ'); t.step(12)
+on = t.js("!!HARMY.wheel"); t.js("render(1); render(1)"); t.shot('hearth_army_wheel.png')
+t.pg.keyboard.up('KeyQ'); t.step(6)
+t.check('holding Q opens the wheel of orders, and letting go puts it away', on and not t.js("!!HARMY.wheel"), [on, t.js("!!HARMY.wheel")])
 
-# they come with you
-t.js("(() => { G.p.x = hMid() + 170; G.p.px = G.p.x; G.p.face = 1; snapCam(); })()")
-ok = t.until("HS.army.every(a => a.f && Math.abs(a.f.x - G.p.x) < 150)", 2400)
-t.check('the squad follows where you go', ok, t.js("HS.army.map(a => a.f ? Math.round(a.f.x - G.p.x) : null)"))
-r = t.js("(() => { const b = HS.army.filter(a => a.c === 'blade').map(a => (a.f.x - G.p.x)), w = HS.army.filter(a => a.c === 'bow').map(a => (a.f.x - G.p.x)); return [Math.max(...b), Math.max(...w)]; })()")
-t.shot('hearth_army_follow.png')
+# the view from above: one squad chosen, and sent somewhere with a click on the ground
+t.key('Tab'); t.step(20)
+v = t.js("[TOWN.cmdv, hearthSpeed()]")
+t.check('TAB looks down on the field, and the day slows while you do', v[0] is True and v[1] < 1, v)
+t.key('Digit1'); t.step(2)
+t.js("for (let i = 0; i < 60; i++) render(1)")   # (the view draws back over a few frames: let it settle before pointing)
+gx = mid + 60
+p = t.js("(() => { const x = %d, y = 186; return [(x - TOWN.vl) * TOWN.z, (y - TOWN.vt) * TOWN.z, TOWN.z, HARMY.sel]; })()" % gx)
+t.pg.mouse.move(p[0], p[1]); t.js("render(1); render(1)")
+t.click(p[0], p[1]); t.step(4); t.js("render(1); render(1)"); t.shot('hearth_army_above.png')
+t.key('Tab'); t.step(5)
+ok = t.until("Math.hypot(HARMY.q[0].ax - %d, HARMY.q[0].ay - 186) < 30 && Math.hypot(HARMY.q[0].cx - %d, HARMY.q[0].cy - 186) < 70" % (gx, gx), 3000, 20)
+o = t.js("HARMY.q.slice(0, 3).map(q => [q.ord, Math.round(q.cx - hMid()), Math.round(q.cy)])")
+t.check('the chosen squad marches to where you pointed; the others stay with you', ok and o[0][0] != 'follow' and o[1][0] == 'follow' and o[2][0] == 'follow', o)
 
-# a fight: things of the dark come up the road, and the line meets them
-t.js("(() => { const tx = Math.floor((G.p.x + 230) / T); G.spawnT = 1e9; for (let i = 0; i < 3; i++) { const e = spawnMob('husk', tx + i * 3, groundAt(tx + i * 3) - 3); if (e) e.hTest = 1; } })()")
-n0 = t.js("G.enemies.filter(e => !e.dead && e.hTest).length")
-t.step(90); t.shot('hearth_army_fight.png')
-r = t.js("HARMY.sq[0].foes.length")
-LEFT = "G.enemies.filter(e => !e.dead && e.hTest).length === 0"   # (those three: others may wander up the road by themselves)
-ok = t.until(LEFT, 2400)
-if not ok:   # one that was hurt and hangs back out of reach is not followed: the squad stays by you. Send them, as you would
-    t.js("(() => { const e = G.enemies.find(q => !q.dead && q.hTest); HARMY.sel = 7; hOrder('charge', e.x); })()")
-    ok = t.until(LEFT, 2400); t.js("(() => { HARMY.sel = 7; hOrder('follow', 0); })()"); t.until("HS.army.every(a => a.f && Math.abs(a.f.x - G.p.x) < 150)", 1200)
-k = t.js("[HS.army.reduce((n, a) => n + a.k, 0), HS.army.filter(a => a.f && !a.f.dead).length, Math.round(G.p.hp)]")
-t.check('three husks came, and the squad saw them', n0 == 3 and r >= 1, [n0, r])
-t.check('they are shot and cut down without you lifting a hand, and the kills are theirs', ok and k[0] >= 2, k)
+# how they stand
+t.js("HARMY.sel = 7; hOrder('form', 'wedge')"); t.step(5)
+t.check('a squad can be told how to stand', t.js("HS.sq.slice(0, 3).map(q => q.form).join()") == 'wedge,wedge,wedge', t.js("HS.sq.map(q => q.form).join()"))
 
-# hold here; a second squad with its own order
-x = t.js("Math.round(G.p.x + 3)")
-t.check('HOLD plants the squad where you say', t.js("(() => { HARMY.sel = 7; return hOrder('hold', %d); })()" % x) is True and t.js("HS.sq[0].o") == 'hold')
-t.js("(() => { G.p.x = hMid() - 30; G.p.px = G.p.x; snapCam(); })()"); t.step(400)
-r = t.js("HS.army.filter(a => a.f && !a.f.dead).map(a => Math.round(a.f.x + 3 - %d))" % x)
-t.check('they stay on that ground when you walk away', len(r) >= 5 and all(abs(d) < 80 for d in r), r)
-t.js("(() => { const b = HS.army.filter(a => a.c === 'bow'); for (const a of b) a.sq = 1; })()"); t.step(10)
-t.check('bows moved to squad II: two squads', t.js("[HARMY.sq[0].n > 0, HARMY.sq[1].n > 0]") == [True, True], t.js("HARMY.sq.map(q => q.n)"))
-t.js("(() => { HARMY.sel = 2; hOrder('follow', 0); HARMY.sel = 7; })()")
-t.check('an order to one squad leaves the other be', t.js("HS.sq.slice(0, 2).map(q => q.o)") == ['hold', 'follow'], t.js("HS.sq.map(q => q.o)"))
-t.js("(() => { HARMY.sel = 7; hOrder('back', 0); })()")
-t.check('FALL BACK sends them for the fire', t.js("HS.sq.slice(0, 2).map(q => q.o)") == ['back', 'back'])
-ok = t.until("HS.sq[0].o === 'post' && HS.sq[1].o === 'post'", 3000)
-t.check('and by the fire they go back to their posts', ok, t.js("[HS.sq.map(q => q.o), HS.army.map(a => a.f ? Math.round(a.f.x - hMid()) : null)]"))
+# a fight: everyone with you, out to the wolf den
+t.js("HARMY.sel = 7; hOrder('form', 'line'); hOrder('follow')"); t.step(200)
+den = t.js("(() => { const s = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home); return [s.x, s.y, s.r, s.id, hDenKind(s), hSiteHeld(s).length]; })()")
+t.check('a den lies in your own vale, with something living in it', den[5] >= 1, den)
+t.pg.evaluate(WALK, [den[0], den[1] + den[2] + 60, 6000])
+t.pg.evaluate(WALK, [den[0], den[1] + 34, 700])
+t.step(60); t.js("render(1); render(1)"); t.shot('hearth_army_den.png')
+won = t.until("(HS.land[%d] || {}).c > 0 || HU.cmd.st === 'down' || HWD.fall > 0" % den[3], 6000, 30)
+r = t.js("({cleared: (HS.land[%d] || {}).c > 0, you: Math.round(HU.cmd.hp), kills: HS.army.reduce((n, a) => n + a.k, 0), up: HS.army.filter(a => a.u && hAlive(a.u)).length, down: HS.army.filter(a => a.dn).length, goal: hGoal().t})" % den[3])
+t.check('your soldiers fight beside you, and the den is cleared', won and r['cleared'] and r['you'] > 0, r)
+t.check('the kills are counted to those who made them', r['kills'] >= 1, r)
+t.shot('hearth_army_won.png')
 
-# rank
-r = t.js("(() => { const a = HS.army.find(q => q.c === 'blade'); a.xp = 3; return [hRankOf(a), HRANK[hRankOf(a)]]; })()"); t.step(5)
-t.check('three kills make a recruit a soldier, and a harder one', r == [1, 'SOLDIER'] and t.js("HS.army.find(q => q.c === 'blade').f.maxhp") == 111, [r, t.js("HS.army.find(q => q.c === 'blade').f.maxhp")])
-
-# a soldier down: carried out by you, or left to their luck
-t.until("HS.army.every(a => a.f && !a.f.dead)", 600)
-r = t.js("(() => { const a = HS.army.find(q => q.c === 'pike' && q.f); G.p.x = a.f.x - 8; G.p.px = G.p.x; killFighter(a.f, null); return a.n; })()"); t.step(3)
-d = t.js("(() => { const a = HS.army.find(q => q.dn); const o = nearestInteract(); return [a ? a.n : null, a ? a.dn.t : 0, o ? o.label : '', hFit(a)]; })()")
-t.check('struck down, a soldier lies where they fell, their fate open', d[0] == r and d[1] > 400 and d[3] is False, d)
-t.check('you can reach them (F)', 'carry ' + r in d[2], d[2])
-t.shot('hearth_army_down.png')
-n = t.js("HS.army.length")
-t.js("nearestInteract().act()"); t.step(3)
-w = t.js("(() => { const a = HS.army.find(q => q.n === %r); return [!!a, a && a.w > 0, !!(a && a.dn), HS.army.length]; })()" % r)
-t.check('carried out by you, they live: wounded and abed', w == [True, True, False, n], w)
-r2 = t.js("(() => { const a = HS.army.find(q => q.f && !q.f.dead && hFit(q)); G.p.x = hMid() + 250; G.p.px = G.p.x; killFighter(a.f, null); return [a.n, HS.army.length, HS.fallen.length]; })()")
-t.step(560)
-w = t.js("(() => { const a = HS.army.find(q => q.n === %r); return [a ? (a.w > 0 ? 'abed' : 'fit?') : 'dead', HS.army.length, HS.fallen.length, HS.army.some(q => q.dn)]; })()" % r2[0])
-t.check('left alone, it is settled in a few breaths: carried home, or a name on the stones', w[0] in ('abed', 'dead') and w[1] + w[2] == r2[1] + r2[2] and w[3] is False, [r2, w])
-
-# binding wounds
-r = t.js("(() => { const a = HS.army.find(q => q.f && !q.f.dead && hFit(q)); a.f.hp = Math.round(a.f.maxhp * .3); a.f.lastHp = a.f.hp; const h0 = a.f.hp, can = hBindable(a), ok = hBind(a); return [can, ok, a.f.hp > h0 + 20, hBindable(a)]; })()")
-t.check('a hurt soldier can be bound up, once in a while', r == [True, True, True, False], r)
-
-# emberkin
-r = t.js("(() => { HS.stock.ember = 20; return [hKinCap(), hKindle(), hKindle(), hKindle(), HS.kin.length, HS.stock.ember, hKinWhy()]; })()")
-t.check('a great fire keeps two emberkin alive, six ember each', r[:6] == [2, True, True, False, 2, 8] and 'keep 2' in r[6], r)
-t.step(40)
-t.js("(() => { G.p.x = hMid() + 720; G.p.px = G.p.x; streamTo(G.p.x, true); G.p.y = G.p.py = (groundAt(Math.floor(G.p.x / T)) - 3) * T; snapCam(); })()")
-ok = t.until("HS.kin.every(k => k.f && !k.f.dead && Math.abs(k.f.x - G.p.x) < 120)", 900)
-t.check('they follow you out past the last light', ok, t.js("HS.kin.map(k => k.f ? Math.round(k.f.x - G.p.x) : null)"))
-t.shot('hearth_army_emberkin.png')
-t.js("(() => { G.p.x = hMid() - 30; G.p.px = G.p.x; G.p.y = G.p.py = hGround() - 21; snapCam(); })()"); t.step(60)
-
-# a party down the road
-t.js("(() => { for (let i = 0; i < 3; i++) hFolkCome(); while (G.dn < .5) tick(); G.says = []; G.sayCur = null; })()")
-r = t.js("(() => { const s0 = HRES.reduce((n, r) => n + HS.stock[r], 0), why = hPartyWhy(-1), ok = hPartySend(-1, -1); return [why, ok, HS.party.length, HS.folk.filter(f => f.party).length, hPartyWhy(-1), s0]; })()")
-t.check('hands with no trade can be sent down a road, one party each way', r[0] == '' and r[1] is True and r[2] == 1 and r[3] >= 1 and 'already' in r[4], r)
-ok = t.until("HS.folk.filter(f => f.party).every(f => f.out > 0)", 4000)
-t.check('they walk out past the lamp', ok, t.js("HS.folk.filter(f => f.party).map(f => [f.st, f.out | 0])"))
-t.js("(() => { for (const f of HS.folk) if (f.party && f.out > 40) f.out = 40; HS.stock.food = 100; })()")
-ok = t.until("HS.party.length === 0", 4000, 10)
-h = t.js("HS.folk.filter(f => f.carry && f.st === 'haul').map(f => [f.carry, f.n8])")
-t.check('and come home with what they could carry', ok and len(h) >= 1 and all(q[1] >= 1 for q in h), h)
-t.check('which goes into the store', t.until("!HS.folk.some(f => f.carry && f.st === 'haul')", 3000), t.js("HS.folk.map(f => [f.st, f.carry])"))
-
-# kept
-before = t.js("(() => { hOrder('follow', 0); saveWorld(1); return {army: HS.army.map(a => a.n + ':' + a.c + ':' + a.sq).join(), abed: HS.army.filter(a => a.w > 0).length, kin: HS.kin.length, fallen: HS.fallen.length}; })()")
-t.pg.wait_for_timeout(1500); t.reload(); t.step(3)
-after = t.js("({army: HS.army.map(a => a.n + ':' + a.c + ':' + a.sq).join(), abed: HS.army.filter(a => a.w > 0).length, kin: HS.kin.length, fallen: HS.fallen.length})")
-t.check('the soldiers, their squads, the wounded, the fallen and the emberkin are all there after a reload', before == after, [before, after])
+# another under arms
+t.pg.evaluate(WALK, [mid + 10, 186, 6000]); t.step(30)
+t.js("(() => { Object.assign(HS.stock, { wood: 250, stone: 250, food: 150, iron: 90, ember: 20 }); G.clock = .3; })()")
+why = t.js("hTrainWhy('axe')")
+n0 = t.js("HS.army.length")
+t.check('an axe can be put to training at the barracks', why == '' and t.js("hTrain('axe')") and t.js("HS.army.length") == n0 + 1 and t.js("HS.army[HS.army.length - 1].tr") > 0, [why, t.js("hArmyCap()")])
+t.js("TOWN.speed = 3")
+t.check('and in time stands in a squad with the rest', t.until("(() => { const a = HS.army[HS.army.length - 1]; return a.tr <= 0 && !!a.u; })()", 40000, 100), t.js("JSON.stringify(HS.army.map(a => [a.c, a.tr, a.sq]))"))
+t.js("TOWN.speed = 1")
+t.check('a soldier can be sent back to the town', t.js("(() => { const n = HS.army.length; hDismiss(HS.army[n - 1]); return HS.army.length === n - 1; })()"))
 t.done()

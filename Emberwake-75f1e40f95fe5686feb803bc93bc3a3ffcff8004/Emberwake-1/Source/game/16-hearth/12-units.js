@@ -104,12 +104,47 @@ function hMove(u) {
 }
 // ---------------- walking somewhere ----------------
 // Point a unit at a place: straight at it when the way is open, else along a path (found again when the place has moved)
+// Something small stands in the way that the map of the ground does not know (a trunk, a stone, a low wall, the rim
+// of a pool). The way round it is looked for close by, on a fine grid that knows every box: steps of 4, 112 each way.
+// Gives the turns of it as [x, y] pairs, ending as near the place as can be got to; or null if that is no nearer than here.
+const HLP = { n: 57, seen: new Uint16Array(57 * 57), from: new Int16Array(57 * 57), q: new Int16Array(57 * 57), run: 0 };
+function hLocalPath(u, x, y) {
+  const N = HLP.n, h = N >> 1, S = 4, ox = u.x - h * S, oy = u.y - h * S, seen = HLP.seen, from = HLP.from, Q = HLP.q; if (++HLP.run > 65000) { HLP.run = 1; seen.fill(0); }
+  const run = HLP.run, tx = clamp(round((x - ox) / S), 0, N - 1), ty = clamp(round((y - oy) / S), 0, N - 1), start = h * N + h, d0 = hypot(h - tx, h - ty); let a = 0, b = 0, best = start, bd = d0;
+  Q[b++] = start; seen[start] = run; from[start] = -1;
+  while (a < b) {
+    const o = Q[a++], cx = o % N, cy = (o / N) | 0, d = hypot(cx - tx, cy - ty); if (d < bd) { bd = d; best = o; if (d < 1) break; }
+    for (let k = 0; k < 8; k++) {
+      const ex = HPF_DX[k], ey = HPF_DY[k], X = cx + ex, Y = cy + ey; if (X < 0 || Y < 0 || X >= N || Y >= N) continue; const p = Y * N + X; if (seen[p] === run) continue;
+      if (hFree(ox + X * S, oy + Y * S, u.r, u.team)) { seen[p] = run; continue; }
+      if (ex && ey && (hFree(ox + X * S, oy + cy * S, u.r, u.team) || hFree(ox + cx * S, oy + Y * S, u.r, u.team))) continue;   // (no cutting a corner)
+      seen[p] = run; from[p] = o; Q[b++] = p;
+    }
+  }
+  if (best === start || bd > d0 - 2) return null; const pts = []; for (let o = best; o !== start && o >= 0; o = from[o]) pts.push([ox + (o % N) * S, oy + ((o / N) | 0) * S]); pts.reverse();
+  const out = pts.filter((q, i) => i % 3 === 2 || i === pts.length - 1); return out.length ? out : null;
+}
 function hWalkTo(u, x, y, pace) {
-  u.pace = pace || 1; const d = hypot(x - u.x, y - u.y); if (d < 2) { u.mx = null; return true; }
-  if (u.fly || d < 26 || hWalkLine(u.x, u.y, x, y, u.light, u.team)) { u.mx = x; u.my = y; u.path = null; return false; }
+  u.pace = pace || 1; const d = hypot(x - u.x, y - u.y); if (d < 2) { u.mx = null; u.lp = null; return true; }
+  if (u.lp) {   // (on the way round something: each turn of it in order)
+    const L = u.lp; if (HU.t > L.t || u.stuck > 12 || hypot(L.gx - x, L.gy - y) > 40) { u.lp = null; if (u.stuck > 12) u.lpWait = HU.t + 50; }
+    else { const p = L.pts[L.i]; if (hypot(p[0] - u.x, p[1] - u.y) < 3 && ++L.i >= L.pts.length) u.lp = null; else { u.mx = L.pts[L.i][0]; u.my = L.pts[L.i][1]; return false; } }
+  }
+  if (u.stuck > 20 && !u.fly && u.blk && !u.blk.g && HU.t > (u.lpWait | 0)) {
+    const pts = hLocalPath(u, x, y); u.stuck = 0;
+    if (pts) { u.lp = { pts, i: 0, t: HU.t + 60 + pts.length * 30, gx: x, gy: y }; u.mx = pts[0][0]; u.my = pts[0][1]; return false; }
+    u.lpWait = HU.t + 150;
+  }
+  if (u.fly || d < 26 || hWalkLine(u.x, u.y, x, y, u.light, u.team)) { u.mx = x; u.my = y; u.path = null; u.noWay = 0; return false; }
   if (!u.path || hypot(u.gx - x, u.gy - y) > 28 || u.stuck > 40) {
-    if (u.pathT > HU.t && u.path) { /* (asked not long ago: keep to the old way a moment longer) */ }
-    else { u.pathT = HU.t + 45 + (u.id % 20); u.path = hPath(u.x, u.y, x, y, { light: u.light, team: u.team }); u.pi = 0; u.gx = x; u.gy = y; u.stuck = 0; if (!u.path) { u.mx = x; u.my = y; return false; } }
+    // (asked not long ago, or the map has been asked enough this tick: the old way a moment longer, or with none, straight at it)
+    if (u.pathT > HU.t && (u.path || u.noWay) || HPF.fullT === G.time && HPF.full > 1) { if (!u.path) { u.mx = x; u.my = y; return false; } }
+    else {
+      const P = u.path = hPath(u.x, u.y, x, y, { light: u.light, team: u.team }); u.pi = 0; u.gx = x; u.gy = y; u.stuck = 0;
+      // (no way, or only part of one: the longer that goes on, the longer between askings. A search that finds nothing is the dearest kind)
+      u.noWay = !P || P.partial ? min(6, (u.noWay | 0) + 1) : 0; u.pathT = HU.t + 45 + (u.id % 20) + u.noWay * 60;
+      if (!P) { u.mx = x; u.my = y; return false; }
+    }
   }
   const P = u.path; while (u.pi < P.length - 1 && hypot(P[u.pi][0] - u.x, P[u.pi][1] - u.y) < 9) u.pi++;
   u.mx = P[u.pi][0]; u.my = P[u.pi][1]; if (u.pi >= P.length - 1 && P.partial && hypot(u.mx - u.x, u.my - u.y) < 12) u.path = null;

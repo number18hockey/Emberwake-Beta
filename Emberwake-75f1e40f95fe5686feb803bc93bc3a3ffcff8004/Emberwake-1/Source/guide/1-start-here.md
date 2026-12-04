@@ -1,10 +1,10 @@
 # Start here
 
-Emberwake is a 2D pixel-art game about a fire beside an old road. You begin with nothing but a ring of cold stones. You scavenge what was left along the road, light the hearth, and build a town round it. People come to the light. You put them to work, make soldiers of some of them, lead them yourself, and hold the town against the other wardens of the road, who send raids against it. *The Hearth* tells you how.
+Emberwake is a pixel-art game about a fire beside an old road, played from above. You begin with nothing but a ring of cold stones. You gather what lies along the road, light the hearth, and build a town round it. People come to the light. You put them to work, make soldiers of some of them, and lead them yourself: across a country of woods, moors and crags that is different for every town, against what lives in it, and against three other wardens who hold halls of their own and send raids against yours. You tame beasts out of the dens you clear, send squads out from a war table, and in the end take the others' halls or are worn down by them. *The Hearth* tells you how.
 
-In the street the game is the one it always was: you walk, dig, build, craft and fight with your own hands. Fighting is about timing, not mashing: blows in time come faster and faster, and only then do quick hands pay. No internet is needed.
+You walk and fight with your own hands, and your soldiers fight beside you in formations you choose. No internet is needed.
 
-![A town some way along, seen from above](pictures/hearth_town.jpg)
+![A town some way along](pictures/hearth_town.jpg)
 
 ## What's in the folder
 
@@ -41,7 +41,7 @@ There is nothing to sign in to. The game opens straight on your town, and saves 
 
 ## The game as it was
 
-Before the Hearth, Emberwake opened on a home page: accounts, worlds you forge and explore alone or with up to three friends, seven other worlds beneath and above them, the FFA Arcade with its ten arenas, the Ashfall Trials and the Wilds. All of it is still in the file. Add **?classic** to the end of the page's address (`Emberwake.html?classic`) and the page opens on it as before. The Mac app has no address to add it to, so use the HTML file for it.
+Before the Hearth, Emberwake was a game seen from the side, and opened on a home page: accounts, worlds you forge and explore alone or with up to three friends, seven other worlds beneath and above them, the FFA Arcade with its ten arenas, the Ashfall Trials and the Wilds. All of it is still in the file. Add **?classic** to the end of the page's address (`Emberwake.html?classic`) and the page opens on it as before. The Mac app has no address to add it to, so use the HTML file for it.
 
 The rest of this chapter, the chapters *Playing together* and *Battle royale*, and the parts of the others about accounts, worlds and the home page, are about that game.
 

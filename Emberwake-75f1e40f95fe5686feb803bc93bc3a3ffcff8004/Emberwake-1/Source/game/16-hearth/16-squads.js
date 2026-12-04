@@ -53,7 +53,7 @@ function hSquadMove(q) {
     if (f) { const a = atan2(f.y - c.y, f.x - c.x); q.dir = hTurn(q.dir, a, .12); tx = c.x + cos(q.dir) * fore; ty = c.y + sin(q.dir) * fore; }
     else { if (c.moving > .3) q.dir = hTurn(q.dir, atan2(c.y - c.py, c.x - c.px), .07); tx = c.x - cos(q.dir) * back; ty = c.y - sin(q.dir) * back; }
     const side = q.side || 0; tx += -sin(q.dir) * side; ty += cos(q.dir) * side;
-    if (hFree(tx, ty, 3, q.team)) { tx = c.x; ty = c.y; }
+    if (hFree(tx, ty, 3, q.team) || !hOpenLine(c.x, c.y, tx, ty, q.team)) { tx = c.x; ty = c.y; }   // (never on the far side of a wall from you)
     const d = hypot(tx - q.ax, ty - q.ay); if (d > 400) { q.ax = tx; q.ay = ty; } else if (d > 1) { const sp = min(d, max(c.spd * 1.25, d * .1)); q.ax += (tx - q.ax) / d * sp; q.ay += (ty - q.ay) / d * sp; }
     return;
   }
@@ -63,7 +63,8 @@ function hSquadMove(q) {
   }
   if (!q.goal) return;
   if (!q.path || !q.path.length) { const got = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light }); q.path = got && got.length ? got : [[q.goal[0], q.goal[1]]]; q.pi = 0; }
-  const P = q.path, p = P[min(q.pi, P.length - 1)], d = hypot(p[0] - q.ax, p[1] - q.ay), sp = q.slow * q.pace * (q.ord === 'back' || q.ord === 'charge' ? 1.2 : 1) * (q.off > 60 ? 0 : q.off > 36 ? .3 : q.off > 20 ? .65 : 1) / hSlowAt(q.ax, q.ay, q.light);   // (a band waits for whoever is held up behind a gate)
+  if (q.off > 60) q.held = (q.held | 0) + 1; else if (q.off < 30) q.held = 0;   // (a band waits for whoever is held up behind a gate; but not for ever)
+  const P = q.path, p = P[min(q.pi, P.length - 1)], d = hypot(p[0] - q.ax, p[1] - q.ay), sp = q.slow * q.pace * (q.ord === 'back' || q.ord === 'charge' ? 1.2 : 1) * (q.off > 60 ? (q.held > 420 ? .5 : 0) : q.off > 36 ? .3 : q.off > 20 ? .65 : 1) / hSlowAt(q.ax, q.ay, q.light);
   if (d <= sp + .5) {
     q.ax = p[0]; q.ay = p[1];
     if (++q.pi >= P.length) {
@@ -101,7 +102,13 @@ function hSlotPlan(q) {
 }
 function hSlots(q) {
   const key = q.form + ':' + q.units.length + ':' + q.n; if (key !== q.key) { q.key = key; hSlotPlan(q); }
-  const c = cos(q.dir), s = sin(q.dir); for (const p of q.plan) { const u = p[0]; u.sx = q.ax + c * p[1] - s * p[2]; u.sy = q.ay + s * p[1] + c * p[2]; u.sa = q.dir + p[3]; }
+  const c = cos(q.dir), s = sin(q.dir);
+  for (const p of q.plan) {
+    const u = p[0]; let x = q.ax + c * p[1] - s * p[2], y = q.ay + s * p[1] + c * p[2];
+    // (a place with a wall or water between it and the rest is no place: closer in, until there is none)
+    if (!hOpenLine(q.ax, q.ay, x, y, q.team)) { x = (x + q.ax) / 2; y = (y + q.ay) / 2; if (!hOpenLine(q.ax, q.ay, x, y, q.team)) { x = q.ax; y = q.ay; } }
+    u.sx = x; u.sy = y; u.sa = q.dir + p[3];
+  }
 }
 // ---------------- one of a squad ----------------
 // how far from their place each will go for someone

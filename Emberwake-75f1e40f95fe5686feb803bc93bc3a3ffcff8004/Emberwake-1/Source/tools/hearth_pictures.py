@@ -1,56 +1,124 @@
 #!/usr/bin/env python3
 # Takes the Hearth chapter's pictures straight from the game, so they always match it:
 #   python3 tools/hearth_pictures.py      (from Source; then python3 build.py)
-# Needs what the tests need (Playwright and Pillow). Saves to Source/guide/pictures/.
-import io, os, sys
+# Needs what the tests need (Playwright and Pillow). Saves to Source/guide/pictures/ (or to a folder you name).
+# Every run is a new country, so no two runs give quite the same pictures: look at them before you keep them.
+import io, math, os, sys
 SOURCE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(SOURCE, 'tests', 'helpers'))
 from hearth import Town
 from PIL import Image
 
-OUT = os.path.join(SOURCE, 'guide', 'pictures')
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(SOURCE, 'guide', 'pictures')
+ONLY = set(sys.argv[2:])
 
-# a town well along: a beacon, both sides of the street built, gates on both roads, people and two squads
-TOWN = """(() => {
-  HS.fire = 6; HS.fuel = 1; HS.born = worldDays() - 11; Object.assign(HS.stock, { wood: 640, stone: 512, food: 388, iron: 127, ember: 34 }); HS.raids = 6; HS.won = 5;
+# a town well along: a high beacon, both rows built, a wall with a gate on each road, people, soldiers and beasts
+GROWN = """(() => {
+  HS.fire = 5; HS.fuel = 1; HS.born = worldDays() - 16; Object.assign(HS.stock, { wood: 640, stone: 512, food: 388, iron: 127, ember: 34 }); HS.raids = 6; HS.won = 5;
   const L = (k, kind, lv) => { HS.lots[k] = { k: kind, lv, up: 0, b: 0, seed: (k.length * 7 + kind.length * 3) % 90, acc: 0 }; delete HS.ruins[k]; };
   // (the homes and the yard first, so there are hands with no trade to arm: once a workplace stands, it takes them)
-  L('-3n', 'house', 3); L('-1n', 'house', 3); L('5n', 'house', 3); L('2n', 'barracks', 3);
+  L('-3n', 'house', 3); L('-1n', 'house', 3); L('4n', 'house', 3); L('2n', 'barracks', 3);
   for (let i = 0; i < 20; i++) hFolkCome();
-  for (const c of ['blade', 'blade', 'blade', 'pike', 'pike', 'bow', 'bow', 'bow']) hTrain(c);
-  HS.army.forEach((a, i) => { a.tr = 0; a.xp = [12, 4, 0, 5, 1, 11, 3, 0][i]; a.k = Math.round(a.xp); if (a.c === 'bow') a.sq = 1; });
-  L('-6n', 'tower', 3); L('-5n', 'lumber', 2); L('-4n', 'mason', 2); L('-2n', 'tavern', 1);
-  L('1n', 'store', 3); L('3n', 'forge', 3); L('4n', 'healer', 1); L('6n', 'tower', 2);
-  L('-3s', 'farm', 1); L('-2s', 'farm', 1); L('-1s', 'well', 1); L('1s', 'farm', 1); L('2s', 'farm', 1); hAssign();
-  HS.gate.w = { lv: 1, hp: 480 }; HS.gate.e = { lv: 2, hp: 1400 }; HS.nextRaid = 1e9; HS.told = { z: 1, raid: 1, kin: 1, down: 1, gate: 1 };
-  HS.stock.ember += 12; hKindle(); hKindle(); TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; return [HS.folk.length, HS.army.length];
+  for (const c of ['blade', 'blade', 'blade', 'pike', 'pike', 'pike', 'bow', 'bow', 'bow', 'axe', 'scout']) hTrain(c);
+  HS.army.forEach((a, i) => { a.tr = 0; a.xp = [12, 4, 0, 5, 1, 0, 11, 3, 0, 6, 2][i] || 0; });
+  L('-5n', 'tower', 2); L('-4n', 'lumber', 2); L('-2n', 'mason', 2); L('1n', 'store', 3); L('3n', 'forge', 2); L('5n', 'tower', 3);
+  L('-3s', 'farm', 1); L('-2s', 'farm', 1); L('-1s', 'well', 1); L('1s', 'kennel', 3); L('2s', 'farm', 1); L('3s', 'farm', 1); hAssign();
+  const mk = (k, role, xp) => HS.beasts.push({ id: ++HS.bid, n: fpick(HBN), k, xp, hp: 1, role, tr: 0, w: 0, kl: 0, u: null, aw: 0 });
+  mk('hound', 'pack', 9); mk('boar', 'pack', 5); mk('hawk', 'pack', 3); mk('bear', 'heel', 14);
+  HS.gate.w = { lv: 1, hp: HGATE[1].hp }; HS.gate.e = { lv: 1, hp: HGATE[1].hp }; HS.nextRaid = 1e9; HS.gear.salve = 2; HS.gear.pots = 1;
+  for (const k of ['z', 'raid', 'kin', 'down', 'gate', 'table', 'fire', 'cmd', 'beast', 'site']) HS.told[k] = 1;
+  hBlocksBuild(); return [HS.folk.length, HS.army.length, HS.beasts.length];
 })()"""
-CLEAR = "(() => { TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; G.nums.length = 0; })()"
+CLEAR = "(() => { TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; G.nums.length = 0; TOWN.report = null; TOWN.repq = []; TOWN.ask = null; })()"
+# morning light, whatever the hour was
+DAY = "(() => { G.clock = .32; for (let i = 0; i < 3; i++) tick(); })()"
+# the warden and everyone at heel set down at a point, as if they had walked there: [x, y, facing]
+PUT = """([x, y, a]) => {
+  const c = HU.cmd; c.x = c.px = x; c.y = c.py = y; c.ang = a; HARMY.sel = 15; hOrder('follow');
+  for (const q of HARMY.q) if (q && q.n) { q.dir = a; q.ax = q.cx = x - Math.cos(a) * 26; q.ay = q.cy = y - Math.sin(a) * 26; q.goal = null; q.path = null; let i = 0; for (const u of q.units) { u.x = u.px = q.ax - Math.cos(a) * (8 + (i >> 2) * 9) - Math.sin(a) * ((i & 3) - 1.5) * 9; u.y = u.py = q.ay - Math.sin(a) * (8 + (i >> 2) * 9) + Math.cos(a) * ((i & 3) - 1.5) * 9; u.path = null; u.lp = null; i++; } }
+  for (const u of HU.list) if (u.team === 0 && !u.sq && !u.cmd && !u.gone && (u.b || u.heel !== undefined)) { u.x = u.px = x - 14; u.y = u.py = y + 10; u.path = null; }
+  TOWN.camX = x; TOWN.camY = y; TOWN.snap = 1;
+}"""
+
+
+# open ground to stand on in front of an outlaws' camp that is held, not far from home: where, and which way it faces
+CAMP = """(() => {
+  const C = HC, mid = hMid(); let best = null;
+  const camps = C.sites.filter(s => s.kind === 'camp' && hSiteHeld(s).length).sort((a, b) => Math.hypot(a.x - mid, a.y - 184) - Math.hypot(b.x - mid, b.y - 184)).slice(0, 5);
+  camps.forEach((S, ci) => { for (let k = 0; k < 16; k++) {
+    const a = k / 16 * 6.283, x = S.x - Math.cos(a) * (S.r + 150), y = S.y - Math.sin(a) * (S.r + 150); let open = 0, ok = true;
+    for (let j = -6; j <= 6 && ok; j++) for (let i = -6; i <= 6 && ok; i++) { const X = x + i * 16, Y = y + j * 16; if (!hInCountry(X, Y, 40)) { ok = false; break; } const kd = C.k[hTileOf(X, Y)]; if (Math.max(Math.abs(i), Math.abs(j)) <= 3 && !HK_COST[kd]) ok = false; if (kd === HK.grass || kd === HK.road) open++; }
+    if (ok && !hOpenLine(x, y, S.x - Math.cos(a) * (S.r + 20), S.y - Math.sin(a) * (S.r + 20), 0)) ok = false;
+    const score = open - ci * 12; if (ok && (!best || score > best.score)) best = { score, x, y, a, sx: S.x, sy: S.y, r: S.r, id: S.id };
+  } });
+  return best;
+})()"""
 
 
 def save(t, name):
-    t.js("render(1)"); png = t.pg.screenshot(); os.makedirs(OUT, exist_ok=True)
-    Image.open(io.BytesIO(png)).convert('RGB').save(os.path.join(OUT, name), 'JPEG', quality=86, optimize=True, progressive=True); print('saved', name)
+    if ONLY and name not in ONLY:
+        return
+    t.js("for (let i = 0; i < 60; i++) render(1)"); png = t.pg.screenshot(); os.makedirs(OUT, exist_ok=True)
+    Image.open(io.BytesIO(png)).convert('RGB').save(os.path.join(OUT, name), 'JPEG', quality=86, optimize=True, progressive=True); print('saved', name, flush=True)
 
 
 def main():
     t = Town((1120, 630))
-    # the first minute: a cold hearth, seen from above
-    t.step(30); t.js(CLEAR); t.step(2); save(t, 'hearth_cold.jpg')
-    t.js(TOWN); t.js("(() => { while (G.dn < .9 || ((G.clock % 1) + 1) % 1 > .3) tick(); })()"); t.step(600); t.js(CLEAR)
-    t.js("(() => { TOWN.camX = hMid() - 40; TOWN.sel = null; })()"); t.step(3); save(t, 'hearth_town.jpg')
-    t.js("TOWN.sel = '2n'"); t.step(3); save(t, 'hearth_plan.jpg')
-    # the street, with the squads at their posts
-    t.js("TOWN.sel = null"); t.key('Tab'); t.step(30)
-    t.js("(() => { G.p.x = hMid() + 150; G.p.px = G.p.x; G.p.face = -1; snapCam(); })()"); t.step(200); t.js(CLEAR); t.step(2); save(t, 'hearth_street.jpg')
-    # orders
-    t.js("(() => { G.p.x = hMid() + hTownHalf() - 120; G.p.px = G.p.x; G.p.face = 1; snapCam(); HARMY.sel = 7; hOrder('follow', 0); })()"); t.step(240); t.js(CLEAR)
-    t.pg.mouse.move(520, 250); t.pg.keyboard.down('KeyZ'); t.step(10); t.pg.mouse.move(610, 300); t.step(3); save(t, 'hearth_orders.jpg'); t.pg.keyboard.up('KeyZ'); t.step(3)
-    # a raid at the east gate, by night
-    t.js("(() => { HARMY.sel = 7; hOrder('post', 0); while (G.dn > .12) tick(); HS.rivals.find(q => q.side === 1).str = 6; hRaidTick(); const R = HS.raid = hRaidPlan('assault', 1); hRaidHorn(R); R.warn = 20; })()")
-    t.until("HS.raid && HS.raid.st === 'on' && !HS.raid.wave.length", 900, 10); t.step(300); t.js(CLEAR); t.js("TOWN.report = null"); t.step(2); save(t, 'hearth_raid.jpg')
-    t.js("hGateHurt(1, 1e5)"); t.step(260); t.js(CLEAR); t.step(2); save(t, 'hearth_battle.jpg')
-    t.js("(() => { for (const f of G.fighters) if (f.raider && !f.dead) killFighter(f, G.p); })()"); t.until("!HS.raid", 600, 10); t.step(170); t.js(CLEAR); t.step(2); save(t, 'hearth_report.jpg')
+    # the first minute: a cold hearth beside the road
+    t.step(128); save(t, 'hearth_cold.jpg')
+    print('town', t.js(GROWN)); t.js(DAY); t.step(900); t.js(DAY); t.js(CLEAR)
+    mid = t.js("hMid()")
+
+    # a town some way along: the whole of it, from the command view
+    t.js("(() => { const c = HU.cmd; c.x = c.px = hMid() + 26; c.y = c.py = HPLAN.walk + 4; c.ang = 0; })()"); t.step(60); t.js(CLEAR)
+    t.key('Tab'); t.step(40); t.js("(() => { TOWN.camX = hMid(); TOWN.camY = HPLAN.walk - 6; TOWN.snap = 1; HARMY.sel = 0; })()"); t.step(4); save(t, 'hearth_town.jpg')
+    t.key('Tab'); t.step(30)
+
+    # the pack: a hound, a boar and a hawk, and a bear at heel, in front of the kennel
+    t.js("(() => { const c = HU.cmd, x = hLotPx(1) - 30, y = HPLAN.s - 30; c.x = c.px = x; c.y = c.py = y; c.ang = Math.PI / 2; HARMY.sel = 8; hOrder('follow'); HARMY.sel = 0; TOWN.camX = x; TOWN.camY = y; TOWN.snap = 1; })()")
+    t.step(260); t.js(CLEAR); t.js("TOWN.sel = '1s'"); t.step(6); save(t, 'hearth_beasts.jpg'); t.js("TOWN.sel = null; HARMY.sel = 8; hOrder('post'); HARMY.sel = 0")
+
+    # out in the country: everyone at heel, on the way to the nearest outlaws' camp
+    camp = t.js(CAMP)
+    print('camp', camp)
+    if camp:
+        ang = camp['a']; sx, sy = camp['x'], camp['y']
+        t.pg.evaluate(PUT, [sx, sy, ang]); t.js("hOrder('form', 'line')"); t.step(50); t.js(DAY); t.js(CLEAR)
+        # the wheel: Q held, the mouse leaning toward an order
+        t.pg.mouse.move(560, 300); t.pg.keyboard.down('KeyQ'); t.step(12); t.pg.mouse.move(650, 262); t.step(4); save(t, 'hearth_orders.jpg')
+        t.pg.mouse.move(560, 300); t.step(2); t.pg.keyboard.up('KeyQ'); t.step(3)
+        # the command view: squads chosen, and the bar of orders
+        t.key('Tab'); t.step(40); t.js("(() => { HARMY.sel = 3; TOWN.camX = %f; TOWN.camY = %f; TOWN.snap = 1; })()" % ((sx + camp['sx']) / 2, (sy + camp['sy']) / 2)); t.step(4); t.js(CLEAR); save(t, 'hearth_plan.jpg')
+        t.key('Tab'); t.step(20)
+        # the fight: in at the charge
+        t.pg.evaluate(PUT, [camp['sx'] - math.cos(ang) * (camp['r'] + 46), camp['sy'] - math.sin(ang) * (camp['r'] + 46), ang]); t.step(30); t.pg.mouse.move(560 + math.cos(ang) * 90, 315 + math.sin(ang) * 90)
+        t.js("HARMY.sel = 15; hOrder('charge'); HARMY.sel = 0"); t.until("HU.list.filter(u => u.team !== 0 && !u.dead && !u.gone && u.onScreen && u.hurtT > HU.t - 60).length >= 2", 900, 10); t.step(50); t.js(CLEAR); save(t, 'hearth_battle.jpg')
+        # home again, whole
+        t.js("(() => { for (const u of HU.list) if (u.team !== 0 && u.onScreen) u.gone = true; for (const a of HS.army) a.hp = 1; })()")
+    t.pg.evaluate(PUT, [mid + 30, 191, 0]); t.js("HARMY.sel = 15; hOrder('post'); HARMY.sel = 0"); t.step(400); t.js(DAY); t.js(CLEAR)
+
+    # the war table: what is known of the country, and a party on the road
+    t.js("""(() => { const h = HC.regs.find(R => R.home); for (const R of HC.regs) if (Math.abs(R.i - h.i) <= 1 && Math.abs(R.j - h.j) <= 1) HS.seen[R.id] = 1;
+      const s = HC.sites.filter(q => q.kind === 'camp' && HS.seen[q.reg] && hSiteHeld(q).length)[0]; if (s) hMissionSend('raid', s, HC.regs[s.reg], 2); })()""")
+    t.step(700); t.js(CLEAR); t.key('KeyM'); t.step(3)
+    t.js("(() => { const s = HC.sites.filter(q => q.kind === 'den' && HS.seen[q.reg])[0] || HC.sites.filter(q => HS.seen[q.reg])[0]; if (s) { HWT.sel = { site: s.id, reg: s.reg }; HWT.sq = 9; HWT.k = hMissionKinds(s, HC.regs[s.reg])[0]; } })()")
+    t.step(2); save(t, 'hearth_table.jpg'); t.key('Escape'); t.step(3)
+    t.js("(() => { for (const M of HS.missions.slice()) hMissionRecall(M); })()"); t.until("!HS.missions.length", 6000, 50); t.step(60); t.js(CLEAR)
+
+    # a raid at the gate, toward evening: whichever gate they come to, once four of them are at it
+    NEAR = "(() => { const R = HS.raid; if (!R) return 0; for (const s of [-1, 1]) { let n = 0; for (const u of R.units) if (!u.dead && !u.gone && Math.abs(u.x - hGateX(s)) < 100 && Math.abs(u.y - 184) < 90) n++; if (n >= 4) return s; } return 0; })()"
+    side = 0
+    for go in range(4):   # (a raid can be thrown back before it is ever at the gate: then the next one)
+        kind = t.js("(() => { for (const r of HS.rivals) { r.cd = 0; r.truce = 0; } HS.raid = null; TOWN.report = null; TOWN.repq = []; for (const a of HS.army) a.hp = 1; const R = hRaidStart('assault') || hRaidStart(); return R ? R.k : null; })()")
+        t.until("HS.raid && HS.raid.st === 'on'", 30000, 20); t.until("!HS.raid || " + NEAR, 12000, 10); side = t.js(NEAR)
+        print('raid', kind, 'at gate', side, flush=True)
+        if side: break
+    t.js("(() => { const c = HU.cmd, s = %d || 1; c.x = c.px = hGateX(s) - s * 84; c.y = c.py = 203; c.ang = s > 0 ? 0 : Math.PI; TOWN.camX = c.x; TOWN.camY = c.y; TOWN.snap = 1; G.clock = .57; })()" % side)
+    t.pg.mouse.move(560 + (side or 1) * 96, 283); t.step(12); t.js("G.clock = .57"); t.step(3)
+    t.js("(() => { TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; G.nums.length = 0; })()"); save(t, 'hearth_raid.jpg')
+    # the telling of it, afterwards
+    t.js("(() => { const R = HS.raid; if (!R) return; let k = 0; for (const u of R.units) if (!u.dead && !u.gone) { if (k++ % 3 === 2) { u.gone = true; R.fled++; } else hHit(HU.cmd, u, 9999, {}); } })()")
+    t.pg.mouse.move(700, 520); t.until("!HS.raid", 3000, 10); t.step(300); t.js("(() => { TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; G.nums.length = 0; })()"); save(t, 'hearth_report.jpg')
     t.done()
 
 

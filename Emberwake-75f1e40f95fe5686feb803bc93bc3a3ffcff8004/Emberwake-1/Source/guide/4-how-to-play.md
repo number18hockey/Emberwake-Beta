@@ -1,5 +1,7 @@
 # How to play
 
+This chapter is about **the game as it was** (behind **?classic**: see *Start here*). For the town the page opens on, read *The Hearth*.
+
 ![Hearthhold, the last lit village, where you start](pictures/world.jpg)
 
 You wake with nothing. Everything after that is up to you: there is no wrong order, and nothing forces you along.
