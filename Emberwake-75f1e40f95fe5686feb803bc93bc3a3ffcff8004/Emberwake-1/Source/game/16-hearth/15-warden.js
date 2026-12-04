@@ -1,0 +1,154 @@
+// ============================================================
+//  THE HEARTH: you, the warden, on foot in the country.
+//  You are a unit like any other (12-units.js) whose brain is the keys and the mouse:
+//    WASD            walk (SHIFT: run, while the breath lasts)      the mouse       where you look, and strike
+//    left button     strike: the third blow of a run is the heavy one, and takes in whoever stands beside
+//    right button    guard: what comes from in front is stopped; raised at the last moment it turns the blow and staggers them
+//    SPACE           roll out from under it                         E (or F)        whatever can be done here: hold it to work
+//    H               a salve                                        G               a fire pot, thrown where you look
+//  What you gather goes into your pack (HS.pack) and is the town's once you carry it home to the fire or a store.
+//  Fall, and you wake by the hearth some hours later; the pack lies where you fell until you go back for it.
+//    HWD        the warden's moment (never saved)                    hWardenTick     a tick of all this
+//    hNearScan what could be done from where you stand (HWD.near)    hWorldClick     a press on the world itself
+// ============================================================
+const HWD = { near: null, act: null, danger: 0, fade: 0, fall: 0, combo: 0, comboT: 0, hold: 0, reg: -1, spent: 0, gkey: '', perk: { carry: 0, hp: 0, find: 0, see: 0 }, told: 0, bankT: 0 };
+// what the forge can put in your hand and on your back: [wood, stone, iron, ember]; forge: the level of forge it needs
+const HGEAR_W = [{ n: 'A CLUB', kit: 'club', it: 'wood_club', dm: 1 }, { n: 'COPPER SWORD', kit: 'sword', it: 'copper_shortsword', dm: 1.15, c: [0, 0, 6], forge: 1 }, { n: 'IRON SWORD', kit: 'sword', it: 'iron_sword', dm: 1.5, c: [0, 0, 18], forge: 2 }, { n: 'STEEL SWORD', kit: 'sword', it: 'steel_sword', dm: 1.9, c: [0, 0, 36, 4], forge: 3 }];
+const HGEAR_A = [{ n: 'NO ARMOUR', arm: 0 }, { n: 'LEATHER', arm: .15, c: [10, 0, 2], forge: 1 }, { n: 'MAIL', arm: .3, c: [0, 0, 20], forge: 2 }, { n: 'PLATE', arm: .42, c: [0, 0, 40, 6], forge: 3 }];
+const HGEAR_S = { n: 'A SHIELD', c: [10, 0, 4], forge: 1 }, HGEAR_SALVE = { n: 'SALVE', c: [1, 0, 0, 0], food: 4 }, HGEAR_POT = { n: 'FIRE POT', c: [2, 0, 0, 2], forge: 2 };
+// what lies about to be gathered: res, how much a load is, how many loads, ticks for a load, days until it is there again (0: never)
+const HNODE = {
+  log: { res: 'wood', per: 4, of: 3, t: 44, lab: 'cut wood', snd: 'chop', back: 3 }, stone: { res: 'stone', per: 3, of: 3, t: 52, lab: 'break stone', snd: 'mine', back: 4 },
+  berry: { res: 'food', per: 3, of: 2, t: 30, lab: 'pick berries', snd: 'pickup', back: 2 }, wreck: { res: 'iron', per: 2, of: 2, t: 58, lab: 'search the wreck', snd: 'clink', back: 0, also: ['wood', 3] },
+  ore: { res: 'iron', per: 3, of: 3, t: 66, lab: 'dig ore', snd: 'mine', back: 6 }, shard: { res: 'ember', per: 2, of: 2, t: 60, lab: 'take the ember', snd: 'ting', back: 8 }
+};
+function mobileStickOn() { return stickPointer !== null; }
+const hPackBlank = () => ({ wood: 0, stone: 0, food: 0, iron: 0, ember: 0 });
+const hPackN = () => { let n = 0; for (const r of HRES) n += HS.pack[r]; return n; };
+const hPackCap = () => 24 + 6 * min(4, HS.fire) + HWD.perk.carry;
+// into the pack: as much as it will hold. Returns how much went in
+function hPackAdd(res, n) { const k = min(n, hPackCap() - hPackN()); if (k <= 0) return 0; HS.pack[res] += k; G.dirty = true; return k; }
+// home: what you carry goes into the store (whatever the store has no room for stays on your back)
+function hBank(quiet) {
+  const S = HS, got = []; for (const r of HRES) { const n = S.pack[r]; if (!n) continue; const k = min(n, max(0, hCap() - S.stock[r])); if (k <= 0) continue; S.stock[r] += k; S.pack[r] -= k; got.push('+' + k + ' ' + r); }
+  if (got.length) { G.dirty = true; sfx('pickup', 0); hSay('Brought home: ' + got.join(', ') + '.', '#7ddc6f'); if (HU.cmd) hPopAt(HU.cmd.x, HU.cmd.y - 30, got[0], '#7ddc6f'); }
+  else if (!quiet && hPackN()) hSay('The store is full (' + hCap() + ' of each). A bigger store holds more.', '#ff9a8a');
+  return got.length > 0;
+}
+function hNodeLeft(n) {
+  const D = HNODE[n.k]; if (!D) return 1; const q = HS.nodes[n.id];
+  if (abs(n.x - hMid()) < hTownHalf() + 24 && n.y > 96 && n.y < 262) return 0;   // (the town has grown over it)
+  if (!q) return D.of; if (q[1] && worldDays() >= q[1]) { delete HS.nodes[n.id]; return D.of; } return D.of - q[0];
+}
+function hNodeTake(n) {
+  const D = HNODE[n.k], S = HS, u = HU.cmd; if (hNodeLeft(n) <= 0) return false;
+  const per = D.per + (HWD.perk.find && n.k !== 'shard' ? 1 : 0), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); return false; }
+  if (D.also) hPackAdd(D.also[0], D.also[1]);
+  const q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); q[0]++; if (q[0] >= D.of) q[1] = D.back ? r2(worldDays() + D.back) : 0;
+  sfx(D.snd, 0); hPopAt(n.x, n.y - 18, '+' + k + ' ' + D.res, HRES_COL[D.res]); hFx('dust', n.x, n.y - 4, { life: 16 }); G.dirty = true;
+  if (hPackN() >= hPackCap()) hSay('Your pack is full. Carry it home.', '#ffd35a');
+  return hNodeLeft(n) > 0;
+}
+// ---------------- the warden as a unit ----------------
+function hCmdMake(x, y) {
+  const u = hUnit({ team: 0, x, y, r: 4, hp: 100, maxhp: 100, spd: 1.45, kit: 'club', nerve: 999, mass: 1.25, skill: 1.45, name: 'you', brain: hCmdBrain, cmd: 1, stam: 100, light: 1, guard: 0, guardT: 0, inv: 0, onFall: hCmdFall, onHurt: hCmdHurt });
+  HU.cmd = u; HWD.gkey = ''; hCmdGear(); u.hp = u.maxhp; return u;
+}
+// what you carry and wear, as the unit and its picture have it
+function hCmdGear() {
+  const u = HU.cmd, g = HS.gear, key = g.w + ':' + g.a + ':' + g.sh + ':' + HS.fire + ':' + HWD.perk.hp + ':' + G.skin; if (!u || key === HWD.gkey) return; HWD.gkey = key;
+  const W = HGEAR_W[g.w], k = u.maxhp ? u.hp / u.maxhp : 1; u.kit = W.kit; u.dm = W.dm * (1 + .05 * HS.fire); u.arm = HGEAR_A[g.a].arm; u.maxhp = 100 + 8 * HS.fire + HWD.perk.hp; u.hp = max(1, round(u.maxhp * k));
+  u.look = hLookMan(SK[G.skin] || SK[0], IT[W.it] && IT[W.it].held ? IT[W.it] : null, g.sh ? IT.shield : null, { kit: 'sword' });
+}
+// which way the keys (or the thumb) say to go
+function hStickXY() {
+  let x = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), y = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  if (mobileDevice && stickPointer !== null && (TSTICK[0] || TSTICK[1])) { x = TSTICK[0]; y = TSTICK[1]; }
+  const d = hypot(x, y); return d > 1 ? [x / d, y / d] : [x, y];
+}
+function hCmdBrain(u) {
+  const open = !!UI.open || !!G.dialog || HWD.fall !== 0, free = !open && !TOWN.cmdv, wheel = !!HARMY.wheel;
+  if (u.st === 'roll') { if (--u.stT <= 0) { u.st = 'idle'; u.cd = 3; } return; }
+  let [kx, ky] = free ? hStickXY() : [0, 0]; const mv = !!(kx || ky);
+  if (free) { if (mobileDevice) { const f = HWD.danger ? hFoeNear(u, 70) : null; if (f) u.aim = atan2(f.y - u.y, f.x - u.x); else if (mv) u.aim = atan2(ky, kx); } else u.aim = atan2(TOWN.my - (u.y - 9), TOWN.mx - u.x); }
+  // the guard: up while the button is held and there is breath for it
+  const g = free && !wheel && mouse.r && u.stam > 1 && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; } else { u.guard = 0; if (u.stam <= 1 && mouse.r && u.st === 'idle') { u.st = 'stun'; u.stT = 26; mouse.r = false; hPopAt(u.x, u.y - 28, 'GUARD BROKEN', '#ff9a8a'); } }
+  if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = u.guard ? .42 : run ? 1.32 : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
+  if (!free || wheel) { HWD.hold = 0; return; }
+  // the roll: the way you are going, or away from where you look
+  if (pressed.Space && u.stam >= 20 && (u.st === 'idle' || u.st === 'rec')) { const a = mv ? atan2(ky, kx) : u.aim + PI; u.st = 'roll'; u.stT = 16; u.inv = 15; u.dash = [cos(a) * 3.1, sin(a) * 3.1, 15]; u.stam -= 20; HWD.spent = HU.t; u.guard = 0; HWD.act = null; sfx('dodge', 0); hFx('dust', u.x, u.y - 2, { life: 14 }); return; }
+  // blows: one for each press; held, they keep coming
+  if (mouse.l) HWD.hold++; else HWD.hold = 0;
+  if ((mouse.lp || HWD.hold > 14) && u.st === 'idle' && u.cd <= 0 && !u.guard && !TOWN.hoverKey) {
+    if (HU.t - HWD.comboT > 48) HWD.combo = 0; const fin = HWD.combo === 2; HWD.combo = fin ? 0 : HWD.combo + 1; HWD.comboT = HU.t; HWD.act = null;
+    u.hitMul = fin ? 1.8 : 1; u.cleave = fin ? 3 : 2; u.fast = fin ? 1.15 : .8; u.rch = fin ? 3 : 0; hAttack(u, u.aim === undefined ? u.ang : u.aim, null); if (fin) u.dash = [cos(u.aa) * 1.6, sin(u.aa) * 1.6, 6];
+  }
+  if (pressed.KeyH) hUseSalve(); if (pressed.KeyG) hThrowPot();
+}
+function hCmdHurt(u, a, dmg, blocked) { if (!blocked && dmg > 0) { G.flash = max(G.flash, .22); G.flashCol = '190,40,40'; HWD.act = null; } }
+function hCmdFall(u, by) { u.st = 'down'; u.hp = 0; u.guard = 0; HWD.fall = 1; HWD.act = null; sfx('die', 0); G.shake = 6; hSay('You are down.', '#ff6b6b'); return true; }
+// hours later, by the fire: what you carried lies where you fell
+function hCmdWake() {
+  const u = HU.cmd, S = HS; if (hPackN()) { S.drop = { x: round(u.x), y: round(u.y), k: 'bundle', seed: 0, pack: S.pack }; S.pack = hPackBlank(); }
+  u.x = u.px = hMid() + 16; u.y = u.py = HPLAN.fire + 14; u.st = 'idle'; u.hp = round(u.maxhp * .5); u.stam = 100; u.inv = 150; u.kx = u.ky = 0; u.flee = 0; u.tgt = null; HWD.fall = -80; TOWN.snap = 1; TOWN.cmdv = false;
+  G.clock = (G.clock + .14) % 1; if (typeof hArmyRecall === 'function') hArmyRecall();
+  G.banner = { text: 'YOU WAKE BY THE FIRE', sub: S.drop ? 'someone carried you home. your pack lies where you fell' : 'someone carried you home', t: 0 }; hSay(S.drop ? 'You were carried home. What you had on your back is still out there, where you fell.' : 'You were carried home.', '#ff9a8a'); G.dirty = true;
+}
+function hUseSalve() { const u = HU.cmd, g = HS.gear; if (!g.salve || u.hp >= u.maxhp || u.st === 'down') { sfx('deny'); return; } g.salve--; u.hp = min(u.maxhp, u.hp + round(u.maxhp * .45)); sfx('heal', 0); hPopAt(u.x, u.y - 28, '+' + round(u.maxhp * .45), '#7ddc6f'); hFx('ring', u.x, u.y - 4, { life: 20, r: 16, col: '#7ddc6f' }); G.dirty = true; }
+function hThrowPot() {
+  const u = HU.cmd, g = HS.gear; if (!g.pots || u.st !== 'idle') { sfx('deny'); return; } g.pots--; const d = min(150, hypot(TOWN.mx - u.x, TOWN.my - u.y)), a = u.aim === undefined ? u.ang : u.aim;
+  hShootAt(u, u.x + cos(a) * d, u.y + sin(a) * d, { shot: 3.2, dmg: 0, proj: 'pot', snd: 'swing2' }, null); u.st = 'rec'; u.stT = 18; u.struck = HU.t; G.dirty = true;
+}
+// ---------------- what can be done from here ----------------
+// The nearest thing within reach: { x, y, label, ref, hold (ticks of E it takes; 0: at once), act() (true: do it again) }
+function hNearScan() {
+  const u = HU.cmd, S = HS; let best = null, bd = 1e9; if (!u || u.st === 'down') { HWD.near = null; return; }
+  const put = (x, y, R, o, bias = 0) => { const d = hypot(x - u.x, y - u.y); if (d < R && d + bias < bd) { bd = d + bias; best = Object.assign({ x, y, hold: 0, ref: o.ref || o.label }, o); } };
+  // one of yours, down: nothing matters more
+  if (typeof hDownNear === 'function') hDownNear(put);
+  if (S.drop) put(S.drop.x, S.drop.y, 22, { label: 'take up your pack', ref: S.drop, act: () => { for (const r of HRES) hPackAdd(r, S.drop.pack[r] | 0); S.drop = null; sfx('pickup', 0); hSay('You have your pack again.', '#7ddc6f'); } }, -8);
+  for (const n of HC.nodes) { if (abs(n.x - u.x) > 24 || abs(n.y - u.y) > 24) continue; const left = hNodeLeft(n); if (left > 0) put(n.x, n.y, 21, { label: HNODE[n.k].lab, ref: n, hold: HNODE[n.k].t, w: 8, h: 16, act: () => hNodeTake(n) }); }
+  if (hAtHome(u.x) && abs(u.y - 184) < 110) {
+    for (const key in S.lots) { const L = S.lots[key]; if (!L.fire) continue; const r = hLotRect(key); put(r[0] + r[2] / 2, r[1] + r[3] + 4, 40, { label: 'beat out the fire', ref: L, hold: 70, h: 30, act: () => { hPutOut(key, 'You'); } }, -20); }
+    for (const f of S.folk) if (!f.out && !f.in) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hFolkTalk(f) }, 6);
+    if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
+  }
+  if (typeof hSiteNear === 'function') hSiteNear(put); if (typeof hBeastNear === 'function') hBeastNear(put);
+  HWD.near = best; if (HWD.act && (!best || best.ref !== HWD.act.n)) HWD.act = null;
+}
+function hInteract() {
+  const N = HWD.near; if (!N) return; if (!N.hold) { HWD.act = null; N.act(); hNearScan(); return; }
+  if (!HWD.act) HWD.act = { n: N.ref, t: 0, of: N.hold };
+}
+// a press on the world itself (the interface has had its turn first)
+function hWorldClick(btn) {
+  const u = HU.cmd; if (!u || HWD.fall !== 0) return;
+  if (TOWN.cmdv) { if (typeof hCmdvClick === 'function') hCmdvClick(btn); return; }
+  if (btn !== 0) { mouse.r = true; mouse.rp = true; return; }
+  if (TOWN.hoverKey) { hPlanPick(); return; }
+  if (TOWN.sel && !HWD.danger) { TOWN.sel = null; TOWN.razeAsk = null; sfx('ui'); return; }
+  if (mobileDevice) { const f = TOWN.hoverFolk; if (f && hypot(f.x - u.x, f.y - u.y) < 60) hFolkTalk(f); return; }   // (under a thumb the buttons strike: a finger on the world chooses)
+  mouse.l = true; mouse.lp = true;
+}
+// under a thumb: LIGHT and GUARD look to whoever of theirs is nearest
+function hTouchAim() { const u = HU.cmd; if (!u) return; const f = hFoeNear(u, 80); if (f) u.aim = atan2(f.y - u.y, f.x - u.x); }
+// ---------------- a tick of the warden ----------------
+function hWardenTick() {
+  const u = HU.cmd, S = HS; if (!u) return;
+  if (HWD.fall > 0) { HWD.fall++; HWD.fade = min(1, HWD.fall / 80); if (HWD.fall > 150) hCmdWake(); return; }
+  if (HWD.fall < 0) { HWD.fall++; HWD.fade = -HWD.fall / 80; } else HWD.fade = 0;
+  hCmdGear();
+  if (u.guard) HWD.spent = HU.t; if (HU.t - HWD.spent > 28 && u.stam < 100) u.stam = min(100, u.stam + .55);
+  const home = hAtHome(u.x) && abs(u.y - 184) < 120;
+  if (HU.t % 10 === 0) { HWD.danger = hFoeNear(u, 170) ? 1 : 0; if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? 1.5 : u.hp < u.maxhp * .5 ? .35 : 0)); }
+  if (HU.t % 6 === 0) hNearScan();
+  // E (or F): at once, or held until the work is done; held on, it goes on to the next load
+  const E = keys.KeyE || keys.KeyF, free = !UI.open && !G.dialog && !TOWN.cmdv;
+  if (free && (pressed.KeyE || pressed.KeyF)) hInteract();
+  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n) HWD.act = null; else if (++A.t >= A.of) { const again = HWD.near.act(); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; } }
+  // home: what is on your back goes into the store when you come by the fire or a store's door
+  if (home && hPackN() && HU.t - HWD.bankT > 90) { const d = hStoreDoor(u.x); if (hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < 44 || hypot(u.x - d[0], u.y - d[1]) < 30) { HWD.bankT = HU.t; hBank(false); } }
+  // a new part of the country: its name, once
+  if (HU.t % 30 === 0) { const R = hRegAt(u.x, u.y); if (R.id !== HWD.reg) { if (HWD.reg >= 0 && !home) { G.banner = { text: R.name.toUpperCase(), sub: R.home ? 'the vale your fire stands in' : HBIO_N[R.bio] + (typeof hRegWord === 'function' ? hRegWord(R) : ''), t: 0 }; } HWD.reg = R.id; if (S.seen && !S.seen[R.id]) { S.seen[R.id] = 1; G.dirty = true; } } }
+  if (HU.t % 300 === 0) { S.cmd = { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) }; }
+}

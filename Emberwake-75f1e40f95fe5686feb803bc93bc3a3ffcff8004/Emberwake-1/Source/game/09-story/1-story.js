@@ -260,7 +260,7 @@ function interactables() {
     const p = G.p, ptx = floor((p.x + 3) / T), pty = floor((p.y + 10) / T);
     for (const o of tileObjs.values()) { if (abs(o.x - ptx) > 6 || abs(o.y - pty) > 5) continue; const k = STATIONS[o.id]; if (k) L.push({ x: o.x * T + 4, y: (o.y + 1) * T, r: 14, label: k === 'way' ? 'touch the waystone' : k === 'rift' ? 'step into the ' + TP[o.id].name.toLowerCase() : 'use the ' + TP[o.id].name.toLowerCase(), act: () => openStation(o.x, o.y) }); else if (o.id === BEDROLL) L.push({ x: o.x * T + 4, y: (o.y + 1) * T, r: 12, label: 'sleep', act: () => sleepAt(o.x, o.y) }); }
     for (let y = pty - 3; y <= pty + 2; y++) for (let x = ptx - 4; x <= ptx + 4; x++) { const t = tileAt(x, y); if ((t === DOORC || t === DOORO) && tileAt(x, y + 1) !== t) L.push({ x: x * T + 4, y: (y + 1) * T, r: 34, label: t === DOORC ? 'open the door' : 'close the door', act: () => toggleDoor(x, y) }); }
-    if (WORLD.hearth) hearthInteract(L); else if (SPOTS.camp) L.push({ x: SPOTS.camp.x * T + 4, y: SPOTS.camp.y * T, r: 12, label: 'rest by the fire', act: campAct });
+    if (!WORLD.hearth && SPOTS.camp) L.push({ x: SPOTS.camp.x * T + 4, y: SPOTS.camp.y * T, r: 12, label: 'rest by the fire', act: campAct });
     { const d = G.enemies.find(e => e.type === 'dummy' && !e.tempPost); if (d) L.push({ x: d.x + 4, y: d.y + d.h, r: 22, label: G.drill ? 'stop the drill' : 'drill at the post', act: () => startDrill(0, 0, d) }); }
     if (SPOTS.spire) L.push({ x: SPOTS.spire.x * T + 4, y: SPOTS.spire.y * T, r: 18, label: 'read the carving', act: spireAct });
     for (const o of tileObjs.values()) if (o.id === PEDESTAL && pedItem(o)) L.push({ x: o.x * T + 4, y: (o.y + 1) * T, r: 16, label: 'take the ' + IT[pedItem(o)].name, act: () => pedTake(o) });

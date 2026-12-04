@@ -1,0 +1,264 @@
+// ============================================================
+//  THE HEARTH: everyone who walks the country, and how they fight.
+//  Seen from above, every body is a unit: you, your soldiers, the beasts, the dark's things, other wardens' men.
+//  A unit stands at x, y, looks along ang, and is moved each tick toward wherever its brain last pointed it (mx, my).
+//    hUnit            makes one                         hUnitsTick      a tick of all of them, their arrows and their dead
+//    hAttack/hStrike  a blow: wound up, landed, got over (HKIT says how long each kind of weapon takes)
+//    hHit             what a blow does: shields stop what comes from the front, a blow from the side or behind
+//                     bites deeper, a set pike stops a charge, and every wound is felt in the nerve
+//    hMorale          nerve: outnumbered and bleeding they break and run; near friends and the warden they hold
+//    hFight / hFoeNear / hWalkTo    what brains are built from: close and strike (or stand off and shoot), choose, walk
+//  Teams: 0 yours, 1 the wild, 2 the dark, 3 and up the other wardens.
+// ============================================================
+const HU = { list: [], grid: null, used: [], gw: 0, gh: 0, cmd: null, projs: [], fx: [], id: 0, t: 0, spr: new Map(), kills: 0, truce: {} };
+// reach and arc (half-width, radians) of a blow; wind: ticks before it lands; rec: ticks after; dmg; kb: how hard it shoves
+const HKIT = {
+  sword: { reach: 15, arc: .95, wind: 11, rec: 15, dmg: 10, kb: 1.6, snd: 'swing' },
+  spear: { reach: 27, arc: .36, wind: 15, rec: 19, dmg: 11, kb: 1.2, snd: 'thrust', pike: 1 },
+  bow: { range: 180, wind: 30, rec: 22, dmg: 9, shot: 4.6, min: 30, snd: 'bolt' },
+  axe: { reach: 18, arc: 1.25, wind: 25, rec: 27, dmg: 21, kb: 3.4, snd: 'heavy', cleave: 1, heavy: 1 },
+  club: { reach: 14, arc: .9, wind: 14, rec: 18, dmg: 8, kb: 2, snd: 'swing' },
+  torch: { reach: 13, arc: .8, wind: 13, rec: 17, dmg: 6, kb: 1, snd: 'swing2', burn: 1 },
+  knife: { reach: 11, arc: .7, wind: 7, rec: 11, dmg: 6, kb: .6, snd: 'swing2', stab: 1 },
+  bite: { reach: 11, arc: .8, wind: 8, rec: 20, dmg: 8, kb: 1, lunge: 2.4 },
+  gore: { reach: 13, arc: .6, wind: 11, rec: 28, dmg: 13, kb: 4.2, lunge: 3.2, charge: 1 },
+  maul: { reach: 17, arc: 1.2, wind: 21, rec: 25, dmg: 22, kb: 3.6, snd: 'heavy', cleave: 1, heavy: 1 },
+  claw: { reach: 12, arc: .85, wind: 15, rec: 21, dmg: 9, kb: 1, snd: 'swing2' },
+  stoop: { reach: 12, arc: 1.4, wind: 5, rec: 46, dmg: 6, kb: .4 },
+  fist: { reach: 10, arc: .8, wind: 10, rec: 16, dmg: 4, kb: 1 }
+};
+function hUnit(o) {
+  const u = Object.assign({
+    id: ++HU.id, team: 0, x: 0, y: 0, px: 0, py: 0, r: 4, ang: 0, face: 1, hp: 50, maxhp: 50, spd: 1.1, pace: 1, kit: 'fist', dm: 1, sh: 0, arm: 0, light: 0, mass: 1, skill: .5,
+    nerve: 60, mor: 60, st: 'idle', stT: 0, cd: 0, aa: 0, tgt: null, mx: null, my: null, kx: 0, ky: 0, path: null, pi: 0, pathT: 0, gx: 0, gy: 0, stuck: 0,
+    sq: null, sx: 0, sy: 0, sa: 0, flee: 0, dead: false, gone: false, deadT: 0, walk: 0, moving: 0, flash: 0, blk: null, brace: 0, calm: 0, fly: 0, look: null, brain: null, name: ''
+  }, o);
+  u.px = u.x; u.py = u.y; if (!o.mor) u.mor = u.nerve; HU.list.push(u); return u;
+}
+const hAlive = u => !!u && !u.dead && !u.gone && u.st !== 'down';
+const hDist = (a, b) => hypot(a.x - b.x, a.y - b.y);
+// who is whose enemy. The wild is nobody's until it is roused (calm); someone creeping through a wood is not seen until close;
+// and a warden you have a truce with is not your enemy, nor you theirs (HU.truce, by team)
+function hHostile(u, o, d) { return o.team !== u.team && !o.calm && !u.calm && !(HU.truce[o.team] && u.team === 0) && !(HU.truce[u.team] && o.team === 0) && !(o.sneak && d > 46 && hKindAt(o.x, o.y) === HK.wood); }
+// ---------------- who is near whom ----------------
+function hGridBuild() {
+  const U = HU; if (!U.grid) { U.gw = HC.W >> 5; U.gh = HC.H >> 5; U.grid = new Array(U.gw * U.gh); } for (const i of U.used) U.grid[i].length = 0; U.used.length = 0;
+  for (const u of U.list) { if (u.dead || u.gone) continue; const i = clamp((u.y - HC.y0) >> 5, 0, U.gh - 1) * U.gw + clamp((u.x - HC.x0) >> 5, 0, U.gw - 1); let a = U.grid[i]; if (!a) a = U.grid[i] = []; if (!a.length) U.used.push(i); a.push(u); }
+}
+// (fn is called for everyone in the squares a circle touches: it must measure for itself)
+function hNear(x, y, r, fn) {
+  const U = HU; if (!U.grid) return; const i0 = max(0, (x - r - HC.x0) >> 5), i1 = min(U.gw - 1, (x + r - HC.x0) >> 5), j0 = max(0, (y - r - HC.y0) >> 5), j1 = min(U.gh - 1, (y + r - HC.y0) >> 5);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const a = U.grid[j * U.gw + i]; if (a) for (let k = 0; k < a.length; k++) fn(a[k]); }
+}
+// the best enemy within R: the nearest, unless score(o, d) says otherwise (lower is better)
+function hFoeNear(u, R, score) {
+  let best = null, bs = 1e9;
+  hNear(u.x, u.y, R, o => { if (o === u || !hAlive(o)) return; const d = hDist(u, o); if (d > R || !hHostile(u, o, d)) return; const s = score ? score(o, d) : d; if (s < bs) { bs = s; best = o; } });
+  return best;
+}
+function hCount(x, y, R, team, foes) { let n = 0; hNear(x, y, R, o => { if (hAlive(o) && !o.calm && (foes ? o.team !== team : o.team === team) && hypot(o.x - x, o.y - y) <= R) n += o.mass > 1.4 ? 2 : 1; }); return n; }
+
+// ---------------- a tick of everyone ----------------
+// a world has opened: nobody is anywhere yet
+function hUnitsBegin() { const U = HU; U.list = []; U.projs = []; U.fx = []; U.cmd = null; U.t = 0; U.kills = 0; U.truce = {}; U.grid = null; U.used = []; HQ.list = []; HQ.t = 0; }
+function hUnitsTick() {
+  const U = HU; U.t++; hGridBuild(); let gone = false;
+  for (const u of U.list) {
+    u.px = u.x; u.py = u.y; if (u.gone) { gone = true; continue; } if (u.dead) { if (++u.deadT > 1500) u.gone = true; continue; }
+    hUnitTick(u);
+  }
+  hProjTick(); for (let i = U.fx.length - 1; i >= 0; i--) if (++U.fx[i].t >= U.fx[i].life) U.fx.splice(i, 1);
+  if (gone) U.list = U.list.filter(u => !u.gone);
+}
+function hUnitTick(u) {
+  if (u.flash > 0) u.flash--; if (u.cd > 0) u.cd--; if (u.inv > 0) u.inv--; if (u.st === 'down') return;
+  if (u.tgt && !hAlive(u.tgt)) u.tgt = null;
+  if (u.st === 'stun') { if (--u.stT <= 0) u.st = 'idle'; }
+  else if (u.st === 'wind') { if (--u.stT <= 0) hStrike(u); }
+  else if (u.st === 'rec') { if (--u.stT <= 0) { u.st = 'idle'; u.cd = max(u.cd, round((2 + Math.random() * 12) * (1.5 - u.skill))); } }
+  u.mx = null; u.pace = 1; u.brace = 0;
+  if (u.flee > 0) hFleeStep(u); else if (u.brain) u.brain(u);
+  if (u.nerve < 900 && (HU.t + u.id) % 20 === 0) hMorale(u);
+  hMove(u);
+}
+function hMove(u) {
+  let vx = 0, vy = 0; const K = u.st === 'stun' ? 0 : u.st === 'wind' ? (u.lung ? 0 : .25) : u.st === 'rec' ? .45 : u.st === 'roll' || u.st === 'guard' ? 0 : 1;
+  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * K * (u.lame > HU.t ? .55 : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; } }
+  if (u.dash) { vx += u.dash[0]; vy += u.dash[1]; if (--u.dash[2] <= 0) u.dash = null; }
+  // bodies do not pass through one another
+  if (!u.ghost) hNear(u.x, u.y, 14, o => {
+    if (o === u || o.dead || o.st === 'down' || o.fly !== u.fly || o.ghost) return; const dx = u.x - o.x, dy = u.y - o.y, d = hypot(dx, dy), m = u.r + o.r + (o.team === u.team ? 1.5 : 0);
+    if (d < m && d > .01) { const k = (m - d) * (o.team === u.team ? .2 : .42) * min(2, o.mass / u.mass); vx += dx / d * k; vy += dy / d * k; } else if (d <= .01) { vx += hh(u.id, o.id, 3) - .5; vy += hh(o.id, u.id, 4) - .5; }
+  });
+  vx += u.kx; vy += u.ky; u.kx *= .78; u.ky *= .78; if (abs(u.kx) < .05) u.kx = 0; if (abs(u.ky) < .05) u.ky = 0;
+  u.blk = null;
+  if (vx || vy) {
+    if (u.fly || hFree(u.x, u.y, u.r, u.team)) { u.x += vx; u.y += vy; }   // (in the air, or already inside something: nothing holds them)
+    else { let b = hFree(u.x + vx, u.y, u.r, u.team); if (!b) u.x += vx; else if (b !== 1) u.blk = b; b = hFree(u.x, u.y + vy, u.r, u.team); if (!b) u.y += vy; else if (b !== 1) u.blk = b; }
+    if (!hInCountry(u.x, u.y, 4)) { u.x = clamp(u.x, HC.x0 + 5, HC.x0 + HC.W - 5); u.y = clamp(u.y, HC.y0 + 5, HC.y0 + HC.H - 5); }
+  }
+  const sp = hypot(u.x - u.px, u.y - u.py); u.moving = sp > .12 ? min(1, sp / u.spd) : 0; if (u.moving) u.walk += sp * .2;
+  if (u.mx !== null && K && sp < .1 && hypot(u.mx - u.x, u.my - u.y) > 6) u.stuck++; else u.stuck = 0;
+  if (u.st === 'idle' || u.st === 'rec') { if (u.aim !== undefined) u.ang = u.aim; else if (u.tgt) u.ang = atan2(u.tgt.y - u.y, u.tgt.x - u.x); else if (u.moving > .3 && u.mx !== null) u.ang = atan2(u.my - u.y, u.mx - u.x); else if (u.sq && u.atSlot) u.ang = u.sa; }
+  const c = cos(u.ang); if (c > .25) u.face = 1; else if (c < -.25) u.face = -1;
+}
+// ---------------- walking somewhere ----------------
+// Point a unit at a place: straight at it when the way is open, else along a path (found again when the place has moved)
+function hWalkTo(u, x, y, pace) {
+  u.pace = pace || 1; const d = hypot(x - u.x, y - u.y); if (d < 2) { u.mx = null; return true; }
+  if (u.fly || d < 26 || hWalkLine(u.x, u.y, x, y, u.light, u.team)) { u.mx = x; u.my = y; u.path = null; return false; }
+  if (!u.path || hypot(u.gx - x, u.gy - y) > 28 || u.stuck > 40) {
+    if (u.pathT > HU.t && u.path) { /* (asked not long ago: keep to the old way a moment longer) */ }
+    else { u.pathT = HU.t + 45 + (u.id % 20); u.path = hPath(u.x, u.y, x, y, { light: u.light, team: u.team }); u.pi = 0; u.gx = x; u.gy = y; u.stuck = 0; if (!u.path) { u.mx = x; u.my = y; return false; } }
+  }
+  const P = u.path; while (u.pi < P.length - 1 && hypot(P[u.pi][0] - u.x, P[u.pi][1] - u.y) < 9) u.pi++;
+  u.mx = P[u.pi][0]; u.my = P[u.pi][1]; if (u.pi >= P.length - 1 && P.partial && hypot(u.mx - u.x, u.my - u.y) < 12) u.path = null;
+  return false;
+}
+// ---------------- blows ----------------
+function hAttack(u, ang, tgt) {
+  const K = HKIT[u.kit]; u.st = 'wind'; u.stT = max(3, round(K.wind * (u.fast || 1))); u.aa = ang; u.ang = ang; u.atkT = tgt || null; u.lung = 0;
+  if (K.snd && u.onScreen) sfx(K.snd, 60);
+}
+function hStrike(u) {
+  const K = HKIT[u.kit], a = u.aa; u.st = 'rec'; u.stT = round(K.rec * (u.fast || 1)); u.struck = HU.t;
+  if (K.range) { const t = u.atkT; if (hAlive(t)) hShoot(u, t, K); else if (u.aimAt) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); return; }
+  if (K.lunge) { u.dash = [cos(a) * K.lunge, sin(a) * K.lunge, 5]; }
+  const reach = K.reach + (K.lunge ? K.lunge * 3 : 0) + (u.rch || 0), hits = []; hFx('slash', u.x + cos(a) * 6, u.y + sin(a) * 6 - 9, { a, r: reach, arc: K.arc, life: 8, team: u.team });
+  hNear(u.x, u.y, reach + 10, o => {
+    if (o === u || !hAlive(o) || o.team === u.team || o.fly && !u.fly && u.kit !== 'spear') return; const d = hDist(u, o); if (d > reach + o.r) return;
+    if (o !== u.atkT && !hHostile(u, o, d) && !(u === HU.cmd && o.team !== 0)) return;
+    let da = atan2(o.y - u.y, o.x - u.x) - a; da = atan2(sin(da), cos(da)); if (abs(da) > K.arc + (d < 8 ? .6 : 0)) return; hits.push([abs(da) + d * .02 - (o === u.atkT ? 2 : 0), o]);
+  });
+  hits.sort((p, q) => p[0] - q[0]); const n = K.cleave ? 3 : u.cleave || 1; let any = false;
+  for (let i = 0; i < min(n, hits.length); i++) { hHit(u, hits[i][1], K.dmg * u.dm * (u.hitMul || 1), { kit: K }); any = true; }
+  // a gate, a wall, a door: whatever stands in the way can be hacked at
+  if (!any && u.hack && hBlockNear(u, u.hack, reach + 4)) { hHackBlock(u, u.hack, K.dmg * u.dm * (K.heavy ? 1.6 : 1)); any = true; }
+  if (K.burn && u.burnKey && typeof hSetFire === 'function') { const r = hLotRect(u.burnKey); if (r && u.x > r[0] - 14 && u.x < r[0] + r[2] + 14 && abs(u.y - (r[1] + r[3])) < 26) hSetFire(u.burnKey); }
+  u.hitMul = 0; u.charging = 0; if (u.onStrike) u.onStrike(u, any);
+}
+const hBlockNear = (u, b, R) => u.x > b.x0 - R && u.x < b.x1 + R && u.y > b.y0 - R && u.y < b.y1 + R;
+function hHackBlock(u, b, dmg) { hFx('spark', clamp(u.x, b.x0, b.x1), clamp(u.y, b.y0, b.y1) - 8, { life: 8 }); if (u.onScreen) sfx('chop', 90); if (b.hurt) b.hurt(b, dmg, u); }
+// what a blow does to the one it lands on. o.arrow: it came through the air (from the angle o.ang)
+function hHit(a, v, dmg, o) {
+  o = o || {}; const K = o.kit || HKIT.fist, from = o.arrow ? o.ang + PI : atan2((a ? a.y : v.y) - v.y, (a ? a.x : v.x + 1) - v.x);
+  let rel = from - v.ang; rel = abs(atan2(sin(rel), cos(rel)));   // 0: the blow comes from where they are looking
+  const rear = rel > 2.1, side = !rear && rel > 1.15, big = v.mass > 1.6; let blocked = false, word = '';
+  if (v.inv > 0) return 0;
+  // a set pike stops a charge, and the charger takes the point
+  if (a && a.charging && !o.arrow && v.brace && HKIT[v.kit].pike && rel < .95) { hHit(v, a, HKIT[v.kit].dmg * v.dm * 1.7, { kit: HKIT[v.kit] }); a.charging = 0; hFx('spark', v.x + cos(v.ang) * 10, v.y + sin(v.ang) * 10 - 8, { life: 8 }); return 0; }
+  if (v.guard && rel < 1.25) { blocked = true; word = v.guardT < 9 ? 'PARRY' : ''; if (word && a && !o.arrow) { a.st = 'stun'; a.stT = 46; } }
+  else if (v.sh > 0 && !rear && v.st !== 'stun' && v.st !== 'wind') { let c = v.sh * (side ? .45 : 1) * (v.brace ? 1.4 : 1) * (o.arrow ? 1.35 : 1) * (K.heavy ? .55 : 1); if (Math.random() < min(.92, c)) blocked = true; }
+  if (blocked) { dmg *= o.arrow ? 0 : K.heavy ? .4 : .12; hFx('spark', v.x + cos(from) * 5, v.y + sin(from) * 5 - 10, { life: 7 }); if (v.onScreen) sfx(o.arrow ? 'thud' : 'clang', 70); if (word) hPopAt(v.x, v.y - 26, word, '#8ff5e6'); if (v.guard) v.stam = max(0, v.stam - (K.heavy ? 34 : 16)); }
+  else {
+    if (rear) dmg *= K.stab ? 2.4 : 1.6; else if (side) dmg *= 1.25;
+    if (a && a.charging) { dmg *= 1.5; a.charging = 0; if (!big) { v.st = 'stun'; v.stT = 22; } }
+    if (o.arrow && hKindAt(v.x, v.y) === HK.wood && Math.random() < .35) { hFx('spark', v.x, v.y - 12, { life: 5 }); return 0; }
+    dmg *= 1 - v.arm;
+  }
+  dmg = max(0, dmg); v.hp -= dmg; v.flash = 5; v.hurtBy = a; v.hurtT = HU.t; if (a && a.team !== v.team) v.calm = 0;
+  if (!blocked) {
+    const kb = (K.kb || 1) / v.mass; v.kx += -cos(from) * kb; v.ky += -sin(from) * kb;
+    if (K.heavy && !big && v.st !== 'down') { v.st = 'stun'; v.stT = 16; } else if (v.st === 'wind' && dmg > v.maxhp * .16 && !big) { v.st = 'stun'; v.stT = 9; }
+    v.mor -= dmg / v.maxhp * 42 + (rear ? 7 : side ? 3 : 0);
+    hFx('hit', v.x, v.y - 10, { life: 9, a: from + PI, col: v.blood || '#c9423a' }); if (v.onScreen) sfx(dmg > 14 ? 'hit2' : 'hit', 45);
+    if (a === HU.cmd || v === HU.cmd) hPopAt(v.x + (Math.random() - .5) * 6, v.y - 24, String(max(1, round(dmg))) + (rear ? '!' : ''), v === HU.cmd ? '#ff9a8a' : rear ? '#ffd35a' : '#fff1a8');
+    if (a === HU.cmd && G.shake < 2) G.shake = min(3, G.shake + (K.heavy ? 2 : .8));
+  }
+  if (v.sq) v.sq.hurtT = HU.t; if (v.onHurt) v.onHurt(v, a, dmg, blocked); if (a && a.onHit && !blocked) a.onHit(a, v, dmg);
+  if (v.hp <= 0) hFell(v, a);
+  return dmg;
+}
+function hFell(u, by) {
+  u.hp = 0; u.tgt = null; u.mx = null; u.st = 'idle';
+  // those who stood near feel it; those who did it take heart
+  hNear(u.x, u.y, 90, o => { if (!hAlive(o) || o === u || hDist(o, u) > 90) return; if (o.team === u.team) o.mor -= u.cap ? 22 : 8; else if (!o.calm) o.mor = min(100, o.mor + 4); });
+  if (by && by.onKill) by.onKill(by, u);
+  if (u.onFall && u.onFall(u, by)) return;   // (some are only down: their fate hangs a while)
+  u.dead = true; u.deadT = 0; if (u.onScreen) sfx(u.dieSnd || 'die', 80); if (u.onDie) u.onDie(u, by); if (by && by.team === 0) HU.kills++;
+}
+// ---------------- arrows, and whatever else is thrown ----------------
+function hShoot(u, t, K) {
+  const d = hDist(u, t), tt = d / K.shot, lead = min(1, tt / 30), tx = t.x + (t.x - t.px) * tt * lead, ty = t.y + (t.y - t.py) * tt * lead, err = d * (.105 - .05 * u.skill);
+  hShootAt(u, tx + (Math.random() + Math.random() - 1) * err, ty + (Math.random() + Math.random() - 1) * err, K, t);
+}
+function hShootAt(u, tx, ty, K, t) {
+  const d = hypot(tx - u.x, ty - u.y) || 1, n = max(4, round(d / K.shot)); if (u.onScreen) sfx(K.snd || 'bolt', 50);
+  const p = { x: u.x, y: u.y, sx: u.x, sy: u.y, tx, ty, t: 0, n, team: u.team, dmg: K.dmg * u.dm * (u.hitMul || 1), from: u, tgt: t, k: K.proj || 'arrow', ang: atan2(ty - u.y, tx - u.x), K };
+  // shot from outside at someone behind the town's wall: as often as not the wall takes it
+  if (u.team !== 0 && p.k === 'arrow' && typeof hWallCross === 'function') { const w = hWallCross(u.x, u.y, tx, ty); if (w && Math.random() < .55) { p.tx = w[0]; p.ty = w[1]; p.n = max(4, round(hypot(w[0] - u.x, w[1] - u.y) / K.shot)); p.dud = 1; } }
+  HU.projs.push(p);
+}
+function hProjTick() {
+  const P = HU.projs;
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i]; p.t++; const k = p.t / p.n; p.x = lerp(p.sx, p.tx, k); p.y = lerp(p.sy, p.ty, k); if (p.t < p.n) continue; P.splice(i, 1);
+    if (p.k === 'pot') { hFireBurst(p.tx, p.ty, p.from); continue; }
+    if (p.dud) { hFx('stuck', p.tx, p.ty - 8, { life: 240, a: p.ang }); continue; }
+    // it comes down: on the one it was meant for if they are still about there, or on whoever of theirs is
+    let hit = null, bd = 7.5; hNear(p.tx, p.ty, 12, o => { if (!hAlive(o) || o.team === p.team || o.calm && o !== p.tgt) return; const d = hypot(o.x - p.tx, o.y - p.ty) - (o === p.tgt ? 2.5 : 0) - (o.r - 4); if (d < bd) { bd = d; hit = o; } });
+    if (hit) hHit(p.from && !p.from.gone ? p.from : null, hit, p.dmg, { arrow: 1, ang: p.ang, kit: p.K }); else hFx('stuck', p.tx, p.ty, { life: 240, a: p.ang });
+  }
+}
+// a fire pot bursts: everyone near is burned, and the ground burns a while
+function hFireBurst(x, y, from) {
+  hFx('burst', x, y, { life: 26 }); sfx('boom', 80); G.shake = max(G.shake, 3);
+  hNear(x, y, 40, o => { if (!hAlive(o) || o.team === (from ? from.team : -1)) return; const d = hypot(o.x - x, o.y - y); if (d < 34) { hHit(null, o, 26 * (1 - d / 60), { kit: { kb: 2.5, heavy: 1 }, arrow: 1, ang: atan2(o.y - y, o.x - x) }); o.mor -= 12; } });
+}
+// ---------------- nerve ----------------
+function hMorale(u) {
+  const mine = hCount(u.x, u.y, 84, u.team, false), theirs = hCount(u.x, u.y, 84, u.team, true); let d = (u.nerve - u.mor) * .04;
+  if (theirs) { d += theirs > mine * 2 ? -3.2 : theirs > mine * 1.4 ? -1.2 : mine > theirs * 1.5 ? 1.6 : .3; if (u.hp < u.maxhp * .35) d -= 1.4; }
+  else d += 2.5;
+  const c = HU.cmd; if (u.team === 0 && c && hAlive(c) && hDist(u, c) < 120) d += 1.8;
+  if (u.sq && u.sq.cap && hAlive(u.sq.cap) && u.sq.cap !== u) d += 1; if (u.sq && u.sq.rally > HU.t) d += 4;
+  u.mor = clamp(u.mor + d, 0, 100);
+  if (u.mor < 16 && theirs && !u.flee && u.st !== 'down') { u.flee = 200 + ((Math.random() * 160) | 0); u.tgt = null; if (u.st === 'wind') u.st = 'idle'; if (u.onRout) u.onRout(u); }
+}
+// running: away from whoever is nearest, toward where their own are (the squad's home), until the nerve comes back
+function hFleeStep(u) {
+  u.flee--; u.pace = 1.12; const f = (HU.t + u.id) % 10 === 0 || !u.fleeTo ? hFoeNear(u, 130) : null, S = u.sq;
+  if ((HU.t + u.id) % 10 === 0 || !u.fleeTo) { const hx = S && S.home ? S.home[0] : u.x, hy = S && S.home ? S.home[1] : u.y; let ax = hx - u.x, ay = hy - u.y; const hd = hypot(ax, ay) || 1; ax /= hd; ay /= hd; if (f) { const d = hDist(u, f) || 1; ax += (u.x - f.x) / d * 1.4; ay += (u.y - f.y) / d * 1.4; } const n = hypot(ax, ay) || 1; u.fleeTo = [u.x + ax / n * 90, u.y + ay / n * 90]; u.fleeFoe = !!f; }
+  hWalkTo(u, u.fleeTo[0], u.fleeTo[1], 1.12);
+  if (u.flee <= 0) { if (u.fleeFoe && hFoeNear(u, 110)) u.flee = 90; else { u.mor = max(u.mor, 46); u.fleeTo = null; if (u.onRally) u.onRally(u); } }
+}
+// ---------------- what brains are built from ----------------
+// Close with one enemy and strike; or, with a bow, stand off and shoot. hold: do not leave the spot for it.
+function hFight(u, t, hold) {
+  const K = HKIT[u.kit], d = hDist(u, t), ang = atan2(t.y - u.y, t.x - u.x); u.tgt = t;
+  if (K.range) {
+    const R = K.range * (u.rng || 1);
+    if (!hold && d < K.min + 10 && !t.calm) { u.mx = u.x - cos(ang) * 30; u.my = u.y - sin(ang) * 30; u.pace = 1; }   // give ground to a blade
+    else if (d > R) { if (!hold) hWalkTo(u, t.x, t.y, 1); }
+    else if (u.st === 'idle' && u.cd <= 0) hAttack(u, ang, t);
+    return;
+  }
+  const reach = K.reach + t.r + (u.rch || 0) - 1;
+  // (someone winding up something heavy at them: the quick step out of its reach)
+  if (t.st === 'wind' && t.atkT === u && HKIT[t.kit].heavy && u.st === 'idle' && t.stT > 5 && !hold && hh(u.id, t.struck | 0, HU.t >> 6) < u.skill) { u.mx = u.x - cos(ang) * 16; u.my = u.y - sin(ang) * 16; u.pace = 1.15; return; }
+  if (d > reach) { if (!hold) { if (d < 40) { u.mx = t.x - cos(ang) * (reach - 3); u.my = t.y - sin(ang) * (reach - 3); } else hWalkTo(u, t.x, t.y, 1); } }
+  else if (d < reach * .5 && !hold && K.reach > 20) { u.mx = u.x - cos(ang) * 8; u.my = u.y - sin(ang) * 8; }   // (a long weapon wants room)
+  if (d <= reach + 1.5 && u.st === 'idle' && u.cd <= 0) hAttack(u, ang, t);
+}
+// ---------------- small things seen for a moment: the sweep of a blow, sparks, words ----------------
+function hFx(k, x, y, o) { if (HU.fx.length < 160) HU.fx.push(Object.assign({ k, x, y, t: 0, life: 10 }, o)); }
+function hPopAt(x, y, text, col) { if (TOWN.pops.length < 28) TOWN.pops.push({ x, y, text, col, t: 0 }); }
+function hFxDraw(c, al) {
+  for (const f of HU.fx) {
+    const k = f.t / f.life;
+    if (f.k === 'slash') { if (f.t > 7) continue; c.globalAlpha = (1 - k) * .85; c.fillStyle = f.team === 0 ? '#fff6d8' : '#ffd0c4'; const n = max(4, round(f.arc * f.r * .55)); for (let i = 0; i <= n; i++) { const a = f.a - f.arc + (f.arc * 2) * (i / n) * min(1, (f.t + 2) / 4), r = f.r - 1; c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r * .8), 2, 2); if (i % 2 === 0) c.fillRect(round(f.x + cos(a) * (r - 3)), round(f.y + sin(a) * (r - 3) * .8), 1, 1); } c.globalAlpha = 1; }
+    else if (f.k === 'hit') { c.fillStyle = f.col; for (let i = 0; i < 5; i++) { const a = f.a + (hh(i, f.t0 || (f.t0 = (Math.random() * 999) | 0), 1) - .5) * 1.8, r = 2 + k * (7 + i * 2); c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r + k * k * 8), 1 + (i & 1), 1 + (i & 1)); } }
+    else if (f.k === 'spark') { c.fillStyle = k < .5 ? '#fff6d8' : '#ffd35a'; for (let i = 0; i < 4; i++) { const a = i * 1.57 + .6, r = 1 + k * 6; c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r), 1, 1); } if (f.t < 3) c.fillRect(round(f.x) - 1, round(f.y) - 1, 3, 3); }
+    else if (f.k === 'stuck') { c.globalAlpha = min(1, (1 - k) * 4); c.fillStyle = '#8a6644'; c.fillRect(round(f.x), round(f.y) - 5, 1, 5); c.fillStyle = '#e8e3d2'; c.fillRect(round(f.x) - 1, round(f.y) - 6, 3, 1); c.globalAlpha = 1; }
+    else if (f.k === 'burst') { c.globalAlpha = 1 - k; for (let i = 0; i < 14; i++) { const a = i * .449, r = 4 + k * 30 * (.6 + hh(i, 3, 7) * .6); c.fillStyle = i % 3 ? '#ff8a3d' : '#ffd35a'; c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r * .7 - k * 6), 3, 3); } c.globalAlpha = 1; }
+    else if (f.k === 'ring') { c.globalAlpha = (1 - k) * .8; c.strokeStyle = f.col || '#fff1a8'; c.lineWidth = 1; c.beginPath(); c.ellipse(f.x, f.y, (f.r || 20) * (.3 + k * .7), (f.r || 20) * (.3 + k * .7) * .6, 0, 0, 6.283); c.stroke(); c.globalAlpha = 1; }
+    else if (f.k === 'dust') { c.globalAlpha = (1 - k) * .5; c.fillStyle = '#c9b998'; c.fillRect(round(f.x + (hh(f.life, 2, 3) - .5) * 6), round(f.y - k * 5), 2, 2); c.globalAlpha = 1; }
+  }
+  // what is in the air: an arrow rises and comes down
+  for (const p of HU.projs) {
+    const k = (p.t + al) / p.n, x = lerp(p.sx, p.tx, k), y = lerp(p.sy, p.ty, k), d = hypot(p.tx - p.sx, p.ty - p.sy), z = sin(min(1, k) * PI) * min(34, d * .16) + 10 * (1 - k);
+    if (p.k === 'pot') { c.fillStyle = '#3d2a1e'; c.fillRect(round(x) - 2, round(y - z) - 2, 4, 4); c.fillStyle = '#ff8a3d'; c.fillRect(round(x) - 1, round(y - z) - 4, 2, 2); continue; }
+    const a = atan2((p.ty - p.sy) - cos(min(1, k) * PI) * min(34, d * .16) * 2.4, p.tx - p.sx); c.fillStyle = 'rgba(10,7,20,.25)'; c.fillRect(round(x) - 1, round(y), 3, 1);
+    c.fillStyle = '#e8e3d2'; for (let i = 0; i < 6; i++) c.fillRect(round(x - cos(a) * i), round(y - z - sin(a) * i), 1, 1); c.fillStyle = '#8b8fa5'; c.fillRect(round(x + cos(a)), round(y - z + sin(a)), 1, 1);
+  }
+}

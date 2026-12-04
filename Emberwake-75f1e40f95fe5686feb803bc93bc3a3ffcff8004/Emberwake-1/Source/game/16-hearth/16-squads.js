@@ -1,0 +1,198 @@
+// ============================================================
+//  THE HEARTH: squads. Nobody in the country fights alone.
+//  Every armed body (yours, a warband, a wolf pack, the dark's things) is a squad: an anchor on the ground (ax, ay),
+//  a facing (dir), a formation, and an order. The formation gives each of its people a place to stand by what they
+//  carry: shields in front, pikes a step behind reaching past them, beasts on the wings, bows well back.
+//    orders   follow  with the warden: behind them on the march, in front of them when something shows
+//             hold    on the anchor (walking there first, if a goal is set): nobody leaves the line to chase
+//             charge  at them: everyone picks their own, and goes
+//             flank   round the side of whatever is in front, in column, then into its rear
+//             back    out of it, bows first, to the goal; then hold there
+//    forms    line  wedge  ring  loose  column
+//  From their place each one picks whom to fight (hPick), by what they are good against, and fights (hSqBrain):
+//  the badly hurt step behind the line and mend; pikes set themselves against whatever runs at them; shields go up
+//  under arrows; bows shoot the ones without shields first and give ground to a blade.
+//  A squad that thinks for itself has a brain. hWarband is the one that men use: march, form up, stand off and
+//  shoot while it pays, walk in, charge the last stretch, send the quick ones round the side, and leave when it costs.
+// ============================================================
+const HQ = { list: [], t: 0 };
+const HFORM = ['line', 'wedge', 'ring', 'loose', 'column'];
+const hTurn = (a, b, k) => { const d = atan2(sin(b - a), cos(b - a)); return a + d * k; };
+function hSquad(o) {
+  const q = Object.assign({ id: ++HU.id, team: 0, units: [], ord: 'hold', form: 'line', ax: 0, ay: 0, dir: 0, goal: null, gdir: null, path: null, pi: 0, way: null, tgt: null, brain: null, home: null, cap: null, rally: 0, hurtT: -9999, arrT: -9999, n: 0, n0: 0, cx: 0, cy: 0, mor: 60, slow: 1, off: 0, foe: null, fd: 1e9, fn: 0, fx: 0, fy: 0, fbows: 0, t: (Math.random() * 30) | 0, col: '', gone: false, keep: 0, key: '', plan: [], pace: .92, see: 300, idleT: 0 }, o);
+  HQ.list.push(q); return q;
+}
+const hRankFor = u => HKIT[u.kit].range ? 3 : HKIT[u.kit].pike ? 1 : u.look && !u.look.man ? 2 : 0;
+function hJoin(q, u) { if (u.sq && u.sq !== q) { const i = u.sq.units.indexOf(u); if (i >= 0) u.sq.units.splice(i, 1); u.sq.key = ''; } u.sq = q; if (!q.units.includes(u)) q.units.push(u); q.n0 = max(q.n0, q.units.length); q.key = ''; if (!u.brain) u.brain = hSqBrain; if (u.rank === undefined) u.rank = hRankFor(u); u.sx = u.x; u.sy = u.y; return u; }
+function hSquadsTick() {
+  HQ.t++; let gone = false;
+  if (HQ.t % 9 === 0) { for (const u of HU.list) u.tn = 0; for (const u of HU.list) if (u.tgt && !u.dead) u.tgt.tn = (u.tgt.tn | 0) + 1; }
+  for (const q of HQ.list) { if (q.gone) { gone = true; continue; } hSquadTick(q); }
+  if (gone) HQ.list = HQ.list.filter(q => !q.gone);
+}
+function hSquadTick(q) {
+  let n = 0, sx = 0, sy = 0, mor = 0, slow = 9, off = 0, m = 0;
+  for (let i = q.units.length - 1; i >= 0; i--) { const u = q.units[i]; if (u.gone || u.dead || u.sq !== q) { q.units.splice(i, 1); q.key = ''; continue; } if (u.st === 'down') continue; n++; sx += u.x; sy += u.y; mor += u.mor; if (u.spd < slow) slow = u.spd; if (!u.flee && !u.rest) { off += hypot(u.x - u.sx, u.y - u.sy); m++; } }
+  q.n = n; if (!n) { if (!q.units.length && !q.keep) q.gone = true; q.fn = 0; q.foe = null; return; }
+  q.cx = sx / n; q.cy = sy / n; q.mor = mor / n; q.slow = slow; q.off = m ? off / m : 0;
+  if ((HQ.t + q.t) % 15 === 0) { hSquadLook(q); if (q.brain) q.brain(q); }
+  hSquadMove(q); hSlots(q);
+}
+// what is in front of them: how many, where the middle of them is, and the nearest
+function hSquadLook(q) {
+  let fn = 0, k = 0, fx = 0, fy = 0, near = null, nd = 1e9, bows = 0; const me = q.units[0], R = q.see;
+  hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.calm) return; const d = hypot(o.x - q.cx, o.y - q.cy); if (d > R || !hHostile(me, o, d)) return; if (o.flee > 0 && d > 60) return; fn += o.mass > 1.4 ? 2 : 1; k++; fx += o.x; fy += o.y; if (HKIT[o.kit].range) bows++; if (d < nd) { nd = d; near = o; } });
+  q.fn = fn; q.foe = near; q.fd = nd; q.fbows = bows; if (k) { q.fx = fx / k; q.fy = fy / k; q.idleT = 0; } else q.idleT += 15;
+  if (q.tgt && !hAlive(q.tgt)) q.tgt = null;
+}
+// the anchor: where the squad is, as a body
+function hSquadMove(q) {
+  const c = HU.cmd;
+  if (q.ord === 'follow' && c) {
+    const f = q.foe && q.fd < 200 && hDist(q.foe, c) < 230 ? q.foe : null, back = q.back || 28, fore = q.fore || 24; let tx, ty;
+    if (f) { const a = atan2(f.y - c.y, f.x - c.x); q.dir = hTurn(q.dir, a, .12); tx = c.x + cos(q.dir) * fore; ty = c.y + sin(q.dir) * fore; }
+    else { if (c.moving > .3) q.dir = hTurn(q.dir, atan2(c.y - c.py, c.x - c.px), .07); tx = c.x - cos(q.dir) * back; ty = c.y - sin(q.dir) * back; }
+    const side = q.side || 0; tx += -sin(q.dir) * side; ty += cos(q.dir) * side;
+    if (hFree(tx, ty, 3, q.team)) { tx = c.x; ty = c.y; }
+    const d = hypot(tx - q.ax, ty - q.ay); if (d > 400) { q.ax = tx; q.ay = ty; } else if (d > 1) { const sp = min(d, max(c.spd * 1.25, d * .1)); q.ax += (tx - q.ax) / d * sp; q.ay += (ty - q.ay) / d * sp; }
+    return;
+  }
+  if (q.ord === 'charge') {   // at them: the anchor goes with whoever is furthest forward
+    const t = hAlive(q.tgt) ? q.tgt : q.foe; if (t) { q.dir = hTurn(q.dir, atan2(t.y - q.cy, t.x - q.cx), .2); q.ax = q.cx + cos(q.dir) * 14; q.ay = q.cy + sin(q.dir) * 14; q.goal = null; return; }
+    if (!q.goal) { q.ax = q.cx; q.ay = q.cy; return; }
+  }
+  if (!q.goal) return;
+  if (!q.path || !q.path.length) { const got = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light }); q.path = got && got.length ? got : [[q.goal[0], q.goal[1]]]; q.pi = 0; }
+  const P = q.path, p = P[min(q.pi, P.length - 1)], d = hypot(p[0] - q.ax, p[1] - q.ay), sp = q.slow * q.pace * (q.ord === 'back' || q.ord === 'charge' ? 1.2 : 1) * (q.off > 60 ? 0 : q.off > 36 ? .3 : q.off > 20 ? .65 : 1) / hSlowAt(q.ax, q.ay, q.light);   // (a band waits for whoever is held up behind a gate)
+  if (d <= sp + .5) {
+    q.ax = p[0]; q.ay = p[1];
+    if (++q.pi >= P.length) {
+      q.path = null; if (q.way && q.way.length) { q.goal = q.way.shift(); return; }
+      q.goal = null; q.way = null; if (q.gdir !== null) { q.dir = q.gdir; q.gdir = null; }
+      if (q.ord === 'flank') { q.ord = 'charge'; q.form = 'wedge'; q.key = ''; } else if (q.ord === 'back' || q.ord === 'move') q.ord = 'hold';
+      if (q.onArrive) q.onArrive(q);
+    }
+  } else { q.ax += (p[0] - q.ax) / d * sp; q.ay += (p[1] - q.ay) / d * sp; q.dir = hTurn(q.dir, atan2(p[1] - q.ay, p[0] - q.ax), q.ord === 'back' ? 0 : .1); }
+}
+// send a squad somewhere: it walks there (in the formation it has) and holds, facing dir (or the way it came)
+function hSquadGo(q, x, y, dir, ord) { q.ord = ord || 'move'; q.goal = [x, y]; q.gdir = dir === undefined ? null : dir; q.path = null; q.way = null; q.tgt = null; if (hypot(x - q.ax, y - q.ay) > 700) { q.ax = q.cx; q.ay = q.cy; } }
+// round the side of whatever is in front of them, and into its rear
+function hFlank(q, side) {
+  if (!q.fn && !hAlive(q.tgt)) return false; const fx = q.fn ? q.fx : q.tgt.x, fy = q.fn ? q.fy : q.tgt.y, a = atan2(fy - q.cy, fx - q.cx), px = -sin(a) * side, py = cos(a) * side;
+  q.ord = 'flank'; q.form = 'column'; q.key = ''; q.ax = q.cx; q.ay = q.cy; q.way = [[fx + cos(a) * 64 + px * 34, fy + sin(a) * 64 + py * 34]]; q.goal = [fx + px * 118 - cos(a) * 14, fy + py * 118 - sin(a) * 14]; q.gdir = null; q.path = null; return true;
+}
+// ---------------- formations ----------------
+// each one's place, measured from the anchor: [unit, forward, sideways, how far their facing is turned from the squad's]
+function hSlotPlan(q) {
+  const U = q.units.filter(u => u.st !== 'down' && !u.dead).sort((a, b) => a.rank - b.rank || a.id - b.id), out = [], sp = q.form === 'loose' ? 19 : 11;
+  if (q.form === 'ring') {
+    const fr = U.filter(u => u.rank < 3 && !u.rest), inn = U.filter(u => u.rank >= 3 || u.rest), R = q.ringR || max(12, fr.length * 11 / 6.283);
+    fr.forEach((u, i) => { const a = i / fr.length * 6.283; out.push([u, cos(a) * R, sin(a) * R, q.ringIn ? a + PI : a]); }); inn.forEach((u, i) => { const a = i * 2.4, r = min(max(0, R - 9), 3 + i * 2.5); out.push([u, cos(a) * r, sin(a) * r, a]); });
+  } else if (q.form === 'wedge') {
+    let row = 0, k = 0; const B = [];
+    for (const u of U) { if (u.rank >= 3 || u.rest) { B.push(u); continue; } out.push([u, -row * 10, (k - row / 2) * 12, 0]); if (++k > row) { k = 0; row++; } }
+    B.forEach((u, i) => out.push([u, -(row + 1) * 10 - 10, (i - (B.length - 1) / 2) * 12, 0]));
+  } else if (q.form === 'column') U.forEach((u, i) => out.push([u, -(i >> 1) * 12, i & 1 ? 6 : -6, 0]));
+  else {
+    const ranks = [[], [], [], []]; for (const u of U) ranks[u.rest ? 3 : min(3, u.rank)].push(u); let depth = 0;
+    ranks.forEach((Rk, r) => { if (!Rk.length) return; if (r === 3 && depth) depth += 12; const per = r === 2 ? 99 : 9, rows = ceil(Rk.length / per); Rk.forEach((u, i) => { const row = (i / per) | 0, inRow = min(per, Rk.length - row * per), j = i - row * per; out.push([u, -depth - row * 11, r === 2 ? (j & 1 ? 1 : -1) * (((ranks[0].length || ranks[1].length || 2) * sp) / 2 + 10 + (j >> 1) * 12) : (j - (inRow - 1) / 2) * sp + (r === 1 ? sp / 2 : 0), 0]); }); depth += r === 2 ? 0 : rows * 11; });
+  }
+  q.plan = out;
+}
+function hSlots(q) {
+  const key = q.form + ':' + q.units.length + ':' + q.n; if (key !== q.key) { q.key = key; hSlotPlan(q); }
+  const c = cos(q.dir), s = sin(q.dir); for (const p of q.plan) { const u = p[0]; u.sx = q.ax + c * p[1] - s * p[2]; u.sy = q.ay + s * p[1] + c * p[2]; u.sa = q.dir + p[3]; }
+}
+// ---------------- one of a squad ----------------
+// how far from their place each will go for someone
+function hLeash(q, bow) { const o = q.ord; return o === 'charge' ? 230 : o === 'follow' ? (bow ? 24 : 64) : o === 'hold' ? (bow ? 0 : q.leash || 20) : bow ? -999 : 12; }
+function hPick(u, q, R) {
+  const K = HKIT[u.kit], bow = !!K.range, sx = u.sx, sy = u.sy;
+  return hFoeNear(u, R + 40, (o, d) => {
+    const ds = hypot(o.x - sx, o.y - sy); if (ds > R + o.r) return 1e9; let s = bow ? d * .45 : ds;
+    if (bow) { if (d < K.min) s += 160; s += o.sh > 0 ? 34 : 0; s -= o.torch || o.burnKey ? 70 : 0; s -= HKIT[o.kit].range ? 22 : 0; s += o.hp / o.maxhp * 18; }
+    else if (K.pike) s -= o.mass > 1.4 || o.charging ? 26 : 0; else if (K.heavy) s -= o.sh > 0 ? 18 : 0; else if (u.fastK) s -= (HKIT[o.kit].range ? 44 : 0) + (o.flee > 0 ? 30 : 0);
+    if (o.flee > 0 && !u.fastK) s += 70;
+    return s + (o.tn | 0) * (bow ? 4 : 12) - (o === u.tgt ? 16 : 0);
+  });
+}
+function hSqBrain(u) {
+  const q = u.sq; if (!q) return; const K = HKIT[u.kit], bow = !!K.range, ord = q.ord, dart = u.dart > HU.t;
+  // the badly hurt step out of the line, and come back when they can stand
+  if (u.rest) { if (u.hp > u.maxhp * .58 || ord === 'charge') { u.rest = 0; q.key = ''; if (u.onRest) u.onRest(u, 0); } else if ((HU.t + u.id) % 40 === 0 && HU.t - (u.hurtT | 0) > 150) u.hp = min(u.maxhp, u.hp + 1); }
+  else if (u.man && !u.cap && u.hp < u.maxhp * .3 && ord !== 'charge' && q.n > 1) { u.rest = 1; q.key = ''; u.tgt = null; if (u.onRest) u.onRest(u, 1); }
+  // whom to fight: looked at afresh a few times a second
+  let t = u.tgt;
+  if ((HU.t + u.id) % 9 === 0 || (t && !hAlive(t))) {
+    const lea = u.rest ? -6 : dart ? 260 : hLeash(q, bow), R = (bow ? K.range * (u.rng || 1) : K.reach + 6) + lea, c = HU.cmd; t = null;
+    if (dart && hAlive(q.tgt)) t = q.tgt;
+    else if (u.ward > HU.t && c && hAlive(c.hurtBy)) t = c.hurtBy;
+    else if (hAlive(q.tgt) && lea > -100 && (ord === 'charge' || hypot(q.tgt.x - u.sx, q.tgt.y - u.sy) < R + (bow ? 0 : 36))) t = q.tgt;   // the one that was marked
+    else if (R > 3) t = hPick(u, q, R);
+    u.tgt = t;
+  }
+  if (t && !bow && !dart && ord !== 'charge' && !(u.ward > HU.t) && hypot(t.x - u.sx, t.y - u.sy) > K.reach + t.r + max(0, hLeash(q, false)) + (t === q.tgt ? 44 : 8)) { u.tgt = t = null; }
+  // something that can be broken stands in the way (a gate): it is remembered a moment, and broken before anyone behind it is fought
+  if (u.blk && u.blk.hurt && u.team !== (u.blk.own | 0) && !u.blk.open) { u.hack = u.blk; u.hackT = HU.t + 50; }
+  const hk = u.hackT > HU.t && u.hack && !u.hack.open && !bow && ord !== 'back' ? u.hack : null;
+  if (t && !(hk && hDist(u, t) > K.reach + t.r + 2)) {
+    u.atSlot = false; const dt = hDist(u, t);
+    // a run-up: beasts that gore, and anyone sent in at a charge, hit harder at the end of it (and a set pike is waiting)
+    if (!bow && u.st === 'idle' && dt > 44 && dt < 170 && (K.charge || ord === 'charge' && !u.rest)) u.charging = 1; else if (dt > 190) u.charging = 0;
+    hFight(u, t, bow && ord !== 'charge' && ord !== 'follow'); if (K.pike && u.st === 'idle' && (t.charging || t.mass > 1.4) && dt < 70) u.brace = 1; return;
+  }
+  u.charging = 0;
+  // nobody: to their place; and whatever stands in the way and can be broken is broken
+  const d = hypot(u.sx - u.x, u.sy - u.y); u.atSlot = d < 4;
+  if (hk) { if (hBlockNear(u, hk, K.reach + 2)) { if (u.st === 'idle' && u.cd <= 0) hAttack(u, atan2(clamp(u.y, hk.y0, hk.y1) - u.y, clamp(u.x, hk.x0, hk.x1) - u.x) || 0, null); } else hWalkTo(u, clamp(u.x, hk.x0, hk.x1), clamp(u.y, hk.y0, hk.y1), 1); return; }
+  if (!u.atSlot) hWalkTo(u, u.sx, u.sy, (ord === 'back' ? (bow ? 1.3 : 1.05) : d > 46 ? 1.3 : d > 16 ? 1.12 : .9) * (u.charging ? 1.25 : 1));
+  if (u.atSlot && ord === 'hold') { if (K.pike && q.fd < 150) u.brace = 1; else if (u.sh > 0 && q.arrT > HU.t) u.brace = 1; }
+}
+// ---------------- the mind of a band of men ----------------
+// q.wb: { trait (HRT), st, goal [x, y] where they are bound, post [x, y, dir] where they stand guard, leash, noRun }
+function hWarband(q) {
+  const W = q.wb, T = HRT[W.trait] || HRT.bold, t = HQ.t, lost = 1 - q.n / max(1, q.n0);
+  if (q.ord === 'flank') return;
+  // it has cost too much, or the heart has gone out of them: away, in what order they can keep
+  if (W.st !== 'retreat' && !W.noRun && q.fn && (lost > 1 - T.flee * .85 || q.mor < 24 || (q.cap && !hAlive(q.cap) && lost > .3))) { W.st = 'retreat'; q.form = 'loose'; q.key = ''; q.tgt = null; if (q.home) hSquadGo(q, q.home[0], q.home[1], undefined, 'back'); else { q.ord = 'back'; q.goal = [q.cx - cos(q.dir) * 500, q.cy - sin(q.dir) * 500]; q.path = null; } if (q.onBreak) q.onBreak(q); return; }
+  if (W.st === 'retreat') { if (!q.goal) { if (q.onHome) q.onHome(q); else if (!q.fn) { W.st = 'idle'; q.n0 = q.units.length; } } return; }
+  // a garrison does not follow anyone far from what it guards
+  if (W.post && W.leash && hypot(q.cx - W.post[0], q.cy - W.post[1]) > W.leash) { W.st = 'home'; W.t0 = t; q.form = 'column'; q.key = ''; hSquadGo(q, W.post[0], W.post[1], W.post[2]); return; }
+  if (W.st === 'home') { if (q.goal && !(q.fd < 46)) return; W.st = 'idle'; }
+  const f = q.foe;
+  if (!f || q.fd > (W.see || 250)) {   // nobody in sight: on with what they came for
+    if (W.st !== 'march' && W.st !== 'guard') {
+      if (W.goal) { W.st = 'march'; q.form = 'column'; q.key = ''; hSquadGo(q, W.goal[0], W.goal[1]); }
+      else { W.st = 'guard'; q.form = W.form || 'line'; q.key = ''; if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); else q.ord = 'hold'; }
+    } else if (W.st === 'march' && !q.goal && q.ord === 'hold') { if (q.onThere) q.onThere(q); }
+    return;
+  }
+  const a = atan2(q.fy - q.cy, q.fx - q.cx), bows = q.units.some(u => HKIT[u.kit].range && hAlive(u)), strong = q.n >= q.fn * (W.trait === 'bold' || W.trait === 'cruel' ? .75 : W.trait === 'wary' ? 1.4 : 1.05);
+  if (W.st === 'march' || W.st === 'guard' || W.st === 'idle') {   // seen: stop where they are and make a line of it
+    W.st = 'form'; W.t0 = t; q.goal = null; q.path = null; q.way = null; q.ord = 'hold'; q.form = 'line'; q.key = ''; q.ax = q.cx; q.ay = q.cy; q.dir = a;
+    // the sly keep a hand behind their back: the quick ones go round while the line holds the eye
+    if (W.trait === 'sly' && q.n >= 5 && !W.split) { W.split = 1; const fast = q.units.filter(u => hAlive(u) && !HKIT[u.kit].range && u !== q.cap).sort((p, o) => o.spd - p.spd).slice(0, max(2, (q.n * .4) | 0)); const q2 = hSquad({ team: q.team, brain: hWarband, home: q.home, col: q.col, wb: Object.assign({}, W, { st: 'charge', split: 1, post: null, goal: W.goal }), onBreak: q.onBreak, onHome: q.onHome, raid: q.raid }); for (const u of fast) hJoin(q2, u); q2.cx = q.cx; q2.cy = q.cy; q2.fx = q.fx; q2.fy = q.fy; q2.fn = q.fn; q2.dir = a; hFlank(q2, hh(q.id, 5, 7) < .5 ? -1 : 1); if (q.kids) q.kids.push(q2); }
+    return;
+  }
+  if (q.ord === 'hold' && !q.goal) q.dir = hTurn(q.dir, a, .4);
+  if (W.st === 'form') { if (t - W.t0 > 50 || q.fd < 90) { W.st = bows && q.fd > 100 && W.trait !== 'bold' ? 'skirmish' : 'advance'; W.t0 = t; } return; }
+  if (W.st === 'skirmish') {   // stand off and shoot while it pays: until they come in, or it has gone on long enough, or their arrows are winning it
+    if (q.fd < 84 || t - W.t0 > (W.trait === 'wary' ? 840 : 400) || (q.fbows > 1 && HU.t - q.hurtT < 60 && t - W.t0 > 150)) { W.st = strong || q.fd < 84 || !W.post ? 'advance' : 'skirmish'; W.t0 = t; }
+    return;
+  }
+  if (W.st === 'advance') {   // walk in, in the line; the last stretch at a run
+    if (q.fd < 80) { W.st = 'charge'; q.ord = 'charge'; q.goal = null; q.tgt = null; W.t0 = t; if (q.units[0].onScreen) sfx('drum', 240); return; }
+    if (!q.goal || hypot(q.goal[0] - (q.fx - cos(a) * 50), q.goal[1] - (q.fy - sin(a) * 50)) > 34) { hSquadGo(q, q.fx - cos(a) * 50, q.fy - sin(a) * 50, a); q.dir = a; }
+    return;
+  }
+  if (W.st === 'charge' && q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; }
+}
+// ---------------- small things everyone here uses ----------------
+function hBark(u, text, col) { if (u && u.onScreen && TOWN.pops.length < 24) TOWN.pops.push({ x: u.x, y: u.y - 28, text, col: col || '#fff1a8', t: 0 }); }
+// where a point is, in words
+function hWhere(x, y) {
+  const d = x - hMid(), h = hTownHalf();
+  if (abs(d) < h + 60 && y > 80 && y < 290) return abs(d) < 50 && abs(y - 170) < 40 ? 'by the fire' : abs(d) < h - 30 ? 'in the street' : 'at the ' + (d < 0 ? 'west' : 'east') + ' gate';
+  let s = null, sd = 150; for (const st of HC.sites) { const dd = hypot(st.x - x, st.y - y); if (dd < sd) { sd = dd; s = st; } }
+  return s && typeof hSiteName === 'function' ? 'at ' + hSiteName(s) : 'in ' + hRegAt(x, y).name;
+}

@@ -1,0 +1,124 @@
+// ============================================================
+//  THE HEARTH: the world on the screen.
+//  Everything is seen from above and a little to the south: the ground lies flat, and whatever stands on it
+//  (buildings, trees, people, beasts) is drawn upright, the further things first, so the nearer cover them.
+//    hearthRenderOver   a frame: the ground, what stands, what flies, the night and its lights, the marks over heads
+//    hCamStep           the view follows the warden, and leans toward the mouse; in the command view (TAB) it is free
+//    hTownList          the town's part of what stands        hThingsList   the country's: trees, crags, what can be gathered
+// ============================================================
+function hCamStep(vw, vh, free, al) {
+  const Tn = TOWN, C = HC, u = HU.cmd, Z = Tn.z || 2;
+  if (Tn.cmdv) { if (free) { const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); Tn.camX += kx * 13 / Z; Tn.camY += ky * 13 / Z; } const D = Tn.drag; if (D) { if (mouse.r && free) { Tn.camX = D.cx - (mouse.x - D.x) / Z; Tn.camY = D.cy - (mouse.y - D.y) / Z; } else Tn.drag = null; } }
+  else if (u) {
+    const lean = mobileDevice || !free ? 0 : 1, tx = lerp(u.px, u.x, al) + clamp((mouse.x / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, ty = lerp(u.py, u.y, al) - 12 + clamp((mouse.y / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;
+    if (Tn.snap) { Tn.camX = tx; Tn.camY = ty; Tn.snap = 0; } else { Tn.camX += (tx - Tn.camX) * .14; Tn.camY += (ty - Tn.camY) * .14; }
+  }
+  if (Tn.cmdv && u) { Tn.camX = clamp(Tn.camX, u.x - 520, u.x + 520); Tn.camY = clamp(Tn.camY, u.y - 300, u.y + 300); }   // (a commander sees the field they stand on, not the whole country)
+  Tn.camX = clamp(Tn.camX, C.x0 + vw / 2, C.x0 + C.W - vw / 2); Tn.camY = clamp(Tn.camY, C.y0 + vh / 2, C.y0 + C.H - vh / 2);
+}
+// the town's part of what stands: [y, 2, fn] for each thing, and its lights
+function hTownList(list, lights, shine, x0, x1) {
+  const S = HS, mid = hMid(), reach = hReach();
+  for (const i of HLOTS) for (const row of ['n', 's']) {
+    const key = i + row, L = S.lots[key], mx = hLotPx(i), by = row === 'n' ? HPLAN.n : HPLAN.s, lot = abs(i) <= reach; if (mx < x0 || mx > x1) continue;
+    if (lot && !L) list.push([by - 30, 2, () => hPlotMarks(ctx, mx, by, row)]);
+    if (L) {
+      list.push([by, 2, () => { const s = hLotDraw(ctx, L, mx, by); if (s && L.lv > 0) hLive(ctx, s, mx - s.ax, by - s.h); }]);
+      if (L.lv > 0) { const s = hearthSprite(L.k, L.lv, L.seed); shine.push([s, mx - s.ax, by - s.h, L.fire]); if (L.fire) lights.push([mx, by - 18, 54]); if (S.fire && !S.low) { if (s.win.length) lights.push([mx - s.ax + s.door, by - 10, 30]); for (const q of s.glow) lights.push([mx - s.ax + q[0], by - s.h + q[1], q[2] * 1.2]); } }
+    } else if (row === 'n' && S.ruins[key]) list.push([by, 2, () => { const s = hearthSprite('ruin', 0, S.ruins[key] % 7); if (!lot) ctx.globalAlpha = .62; ctx.drawImage(s.cv, mx - s.ax, by - s.h); ctx.globalAlpha = 1; }]);
+  }
+  if (mid > x0 && mid < x1) { const s = hHearthSpr(); list.push([HPLAN.fire, 2, () => { ctx.drawImage(s.cv, mid - s.ax, HPLAN.fire - s.h); if (S.fire && !S.low) hSmoke(ctx, mid, HPLAN.fire - s.h - 3, 3); }]); }
+  if (S.fire) {
+    lights.push([mid, HPLAN.fire - 6, S.low ? 50 : 84 + 24 * S.fire]);
+    list.push([HPLAN.fire + 5, 2, () => { const s = hearthSprite('pile', hPileLv(), 0); ctx.drawImage(s.cv, mid - 30 - s.ax, HPLAN.fire + 5 - s.h); }]);
+    for (const sg of [-1, 1]) { const lx = round(mid + sg * hTownHalf()), s = hearthSprite('lamp', S.low ? 0 : 1, 0); if (lx < x0 || lx > x1) continue; list.push([HPLAN.n + 2, 2, () => ctx.drawImage(s.cv, lx - s.ax, HPLAN.n + 2 - s.h)]); if (!S.low) { lights.push([lx, HPLAN.n - 30, 40]); shine.push([s, lx - s.ax, HPLAN.n + 2 - s.h]); } }
+    if (typeof hWallList === 'function') hWallList(list, lights, x0, x1);
+  }
+}
+const HNODE_LV = { log: 0, stone: 1, berry: 2, wreck: 3, ore: 4, shard: 5, bundle: 6 };
+// the country's part: whatever stands in the squares of ground the view takes in
+function hThingsList(list, lights, x0, x1, y0, y1) {
+  const C = HC, u = HU.cmd, i0 = max(0, floor((x0 - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((x1 - C.x0) / 256)), j0 = max(0, floor((y0 - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((y1 - C.y0) / 256));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of hThings(i, j)) if (t[1] > x0 && t[1] < x1 && t[0] > y0 && t[0] < y1) list.push([t[0], 0, t]);
+  for (const n of C.nodes) if (n.x > x0 && n.x < x1 && n.y > y0 && n.y < y1 && hNodeLeft(n) > 0) { list.push([n.y, 3, n]); if (n.k === 'shard') lights.push([n.x, n.y - 6, 26]); }
+  if (HS.drop) { const d = HS.drop; if (d.x > x0 && d.x < x1) list.push([d.y, 3, d]); }
+}
+function hearthRenderOver(al) {
+  const S = HS, C = HC, u = HU.cmd, Z = hPlanZoom(), W = VS.W, H = VS.H, vw = W / Z, vh = H / Z, mid = hMid(), free = !UI.open && !G.dialog; if (!S || !C.k) return;
+  TOWN.z = Z; hCamStep(vw, vh, free, al);
+  const left = round((TOWN.camX - vw / 2) * Z) / Z, top = round((TOWN.camY - vh / 2) * Z) / Z, nk = clamp(1.2 - G.dn * 1.35, 0, .7);
+  TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; TOWN.mx = left + mouse.x / Z; TOWN.my = top + mouse.y / Z;
+  // what is under the mouse, at home and at peace: a plot, a building, the hearth, a gate
+  const home = u && hAtHome(u.x) && abs(u.y - 184) < 150, calm = !HWD.danger && !TOWN.cmdv;
+  TOWN.hoverKey = free && home && calm && !TOWN.overUi && !mobileStickOn() ? hPlanAt(TOWN.mx, TOWN.my) : null; TOWN.hoverFolk = null;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0e0b14'; ctx.fillRect(0, 0, W, H);
+  const shx = G.shake > .3 ? round((Math.random() - .5) * G.shake) / Z : 0, shy = G.shake > .3 ? round((Math.random() - .5) * G.shake) / Z : 0;
+  ctx.setTransform(Z, 0, 0, Z, -(left + shx) * Z, -(top + shy) * Z); wctx = ctx;
+  hGroundDraw(ctx, left, top, vw, vh);
+  hMarksDraw(ctx, al);
+  // everything that stands, back to front
+  const list = [], lights = [], shine = [], x0 = left - 70, x1 = left + vw + 70, y0 = top - 12, y1 = top + vh + 76;
+  if (x1 > mid - 900 && x0 < mid + 900 && y1 > -60 && y0 < 380) hTownList(list, lights, shine, x0, x1);
+  hThingsList(list, lights, x0, x1, y0, y1);
+  hSitesList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
+  for (const f of S.folk) {
+    if (f.out || f.in || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue; const fx = lerp(f.px, f.x, al), fy = lerp(f.py, f.y, al); list.push([f.y, 2, () => hFolkDraw(f, fx, fy, true)]);
+    if (abs(TOWN.mx - fx) < 6 && TOWN.my > fy - 22 && TOWN.my < fy + 2 && !TOWN.overUi) TOWN.hoverFolk = f;
+  }
+  TOWN.hoverUnit = null;
+  for (const q of HU.list) {
+    const on = q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1; q.onScreen = on; if (!on) continue; list.push([q.dead || q.st === 'down' ? q.y - 6 : q.y, 1, q]);
+    if (!q.dead) { if (q.torch || q === u) lights.push([q.x, q.y - 8, q === u ? 62 : q.torch]); if (abs(TOWN.mx - q.x) < 7 && TOWN.my > q.y - 24 && TOWN.my < q.y + 3 && q !== u) TOWN.hoverUnit = q; }
+  }
+  list.sort((a, b) => a[0] - b[0]);
+  const ux = u ? lerp(u.px, u.x, al) : 0, uy = u ? lerp(u.py, u.y, al) : 0;
+  for (const e of list) {
+    const k = e[1];
+    if (k === 0) { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); if (u && s.h > 18 && abs(ux - t[1]) < s.ax + 2 && uy < t[0] && uy > t[0] - s.h + 4) { ctx.globalAlpha = .4; ctx.drawImage(s.cv, t[1] - s.ax, t[0] - s.h); ctx.globalAlpha = 1; } else ctx.drawImage(s.cv, t[1] - s.ax, t[0] - s.h); }
+    else if (k === 1) { const q = e[2]; hUnitDraw(ctx, q, lerp(q.px, q.x, al), lerp(q.py, q.y, al)); }
+    else if (k === 3) { const n = e[2], s = hearthSprite('node', HNODE_LV[n.k], n.seed | 0); ctx.drawImage(s.cv, n.x - s.ax, n.y - s.h); }
+    else e[2]();
+  }
+  // whoever stands behind a tree or a wall is still seen through it, faintly
+  for (const e of list) if (e[1] === 1 && !e[2].dead) { const q = e[2]; hUnitDraw(ctx, q, lerp(q.px, q.x, al), lerp(q.py, q.y, al), q === u || q.team === 0 ? .5 : .4); }
+  hFxDraw(ctx, al);
+  // night, the lights, and everything that burns
+  if (nk > .02) hPlanNight(left, top, vw, vh, lights, nk);
+  if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
+  { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
+  // what is marked over heads: wounds, the fallen, who is whose
+  hOverDraw(ctx, al, x0, x1, y0, y1);
+  // the frame around what is under the mouse, and what is chosen
+  if (TOWN.hoverKey && TOWN.hoverKey !== TOWN.sel) { const r = hLotRect(TOWN.hoverKey); hFrame(ctx, r[0], r[1], r[2], r[3], 'rgba(255,241,168,.75)', 5); }
+  if (TOWN.sel) { const r = hLotRect(TOWN.sel), b = (performance.now() / 300 | 0) & 1; hFrame(ctx, r[0] - b, r[1] - b, r[2] + b * 2, r[3] + b * 2, '#ffd35a', 7); }
+  // words that rise off things
+  for (const q of TOWN.pops) { ctx.globalAlpha = clamp((70 - q.t) / 20, 0, 1); textC(ctx, q.text, round(q.x), round((q.y === undefined ? HPLAN.n - 44 : q.y) - q.t * .3), q.col, 1, textO); } ctx.globalAlpha = 1;
+  // the interface
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (G.flash > .01) { ctx.fillStyle = `rgba(${G.flashCol},${min(.4, G.flash * .65)})`; ctx.fillRect(0, 0, W, H); }
+  if (HWD.fade > 0) { ctx.fillStyle = 'rgba(8,6,14,' + min(1, HWD.fade).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+  menuUi(); ctx.setTransform(VS.ui, 0, 0, VS.ui, 0, 0); mouse.ux = mouse.x / VS.ui; mouse.uy = mouse.y / VS.ui;
+  drawUI(ctx);
+}
+// what lies on the ground under everyone: where the squads are bound, who is chosen, what you could do here
+function hMarksDraw(c, al) {
+  const u = HU.cmd, N = HWD.near;
+  if (typeof hSquadMarks === 'function') hSquadMarks(c, al);
+  if (N && u && !TOWN.cmdv) { const b = (performance.now() / 260 | 0) & 1; c.fillStyle = 'rgba(255,241,168,' + (b ? .5 : .32) + ')'; const w = N.w || 9; c.fillRect(round(N.x - w), round(N.y) + 1, w * 2, 1); c.fillRect(round(N.x - w + 2), round(N.y) + 2, w * 2 - 4, 1); }
+}
+// over heads, after the night has been laid on: these are yours to read, not the world's to light
+function hOverDraw(c, al, x0, x1, y0, y1) {
+  const u = HU.cmd;
+  for (const q of HU.list) {
+    if (!q.onScreen || q.dead) continue; const x = round(lerp(q.px, q.x, al)), y = round(lerp(q.py, q.y, al)), top = y - (q.look && q.look.man ? 27 * (q.look.k || 1) : 16 * (q.look ? q.look.k || 1 : 1)) - (q.fly ? 18 : 0);
+    if (q.st === 'down') { if (typeof hDownMark === 'function' && q.a) hDownMark(c, x, y - 14, q.a.dn ? q.a.dn.t / HDOWN_T : 1); continue; }
+    if (q.hp < q.maxhp - .5 && !q.calm) { const w = q.mass > 1.5 ? 13 : 9, k = clamp(q.hp / q.maxhp, 0, 1); c.fillStyle = '#120d1f'; c.fillRect(x - (w >> 1) - 1, top - 1, w + 2, 3); c.fillStyle = q.team === 0 ? (k > .5 ? '#7fc97f' : k > .25 ? '#ffd35a' : '#ff6b6b') : '#e2483b'; c.fillRect(x - (w >> 1), top, max(1, round(w * k)), 1); }
+    if (q.flee > 0) { c.fillStyle = '#f4efe6'; c.fillRect(x + 3, top - 6, 1, 5); c.fillRect(x + 4, top - 6, 3, 2); }
+    if (q.sq && q.sq.col && q.team === 0 && q !== u && (TOWN.cmdv || HARMY.wheel)) { c.fillStyle = q.sq.col; c.fillRect(x - 1, top - 4, 3, 2); c.fillRect(x, top - 2, 1, 1); }
+    if (q.mark > HU.t) { const b = (HU.t >> 3) & 1; c.fillStyle = '#ff6b6b'; c.fillRect(x - 4 - b, top - 5, 2, 1); c.fillRect(x + 3 + b, top - 5, 2, 1); c.fillRect(x - 4 - b, top - 5, 1, 2); c.fillRect(x + 4 + b, top - 5, 1, 2); }
+  }
+  // what you could do here
+  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open) { const s = (mobileDevice ? '' : '[E] ') + N.label, w = textW(s); c.fillStyle = 'rgba(18,13,31,.8)'; c.fillRect(round(N.x - w / 2) - 3, round(N.y - (N.h || 22)) - 11, w + 6, 11); textC(c, s, round(N.x), round(N.y - (N.h || 22)) - 9, '#fff1a8', 1, textS); if (HWD.act && HWD.act.n === N.ref) { const k = HWD.act.t / HWD.act.of; c.fillStyle = '#120d1f'; c.fillRect(round(N.x) - 11, round(N.y - (N.h || 22)) + 2, 22, 3); c.fillStyle = '#ffd35a'; c.fillRect(round(N.x) - 10, round(N.y - (N.h || 22)) + 3, round(20 * k), 1); } }
+  // the warden's own mark, when the eye is elsewhere
+  if (u && TOWN.cmdv && !u.dead) { const x = round(lerp(u.px, u.x, al)), y = round(lerp(u.py, u.y, al)), b = round(sin(performance.now() / 260) * 1.5); c.fillStyle = '#120d1f'; c.fillRect(x - 3, y - 33 + b, 7, 3); c.fillRect(x - 2, y - 30 + b, 5, 1); c.fillRect(x - 1, y - 29 + b, 3, 1); c.fillStyle = '#ff8a3d'; c.fillRect(x - 2, y - 32 + b, 5, 1); c.fillRect(x - 1, y - 31 + b, 3, 1); c.fillRect(x, y - 30 + b, 1, 1); }
+}

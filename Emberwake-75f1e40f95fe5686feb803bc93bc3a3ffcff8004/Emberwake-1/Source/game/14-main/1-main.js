@@ -187,7 +187,7 @@ function renderView(al) {
   fireLights(cx, cy);
   for (const e of G.enemies) if (e.type === 'cinderling' && !e.dead && e.x > cx - 60 && e.x < cx + VS.vw + 60) addLight(e.x + 4, e.y + 4, .7, .32, .1);
   for (let k = kx0; k <= kx1; k++) { const bk = PROPB.get(k); if (bk) for (const q of bk) if (q.light && q.x > cx - 120 && q.x < cx + VS.vw + 120 && q.y > cy - 120 && q.y < cy + VS.vh + 120) { const fl = .93 + .07 * sin(G.time * .21 + q.x); addLight(q.x + (q.img.width >> 1), q.y + (q.lyo !== undefined ? q.lyo : q.img.height * .6), q.light[0] * fl, q.light[1] * fl, q.light[2] * fl); } }
-  if (!WORLD.arena) { stationLights(); curioLights(vx0, vx1); if (WORLD.hearth) hearthLights(cx, cy); } else if (wildOn()) stationLights();
+  if (!WORLD.arena) { stationLights(); curioLights(vx0, vx1); } else if (wildOn()) stationLights();
   for (const o of tileObjs.values()) if (o.id === PEDESTAL && pedItem(o) && o.x > vx0 - 20 && o.x < vx1 + 20) addLight(o.x * T + 4, o.y * T - 6, .5, .45, .3);
   const pods = [];
   for (const [tx, tr] of treeTops) {
@@ -211,7 +211,6 @@ function renderView(al) {
   const CP = CH * T, c0x = floor(cx / CP), c1x = floor((cx + VS.vw) / CP), c0y = floor(cy / CP), c1y = floor((cy + VS.vh) / CP);
   for (let yy = max(0, c0y); yy <= c1y; yy++) for (let xx = max(0, c0x); xx <= c1x; xx++) { if (xx * CH >= WW || yy * CH >= WH) continue; w.drawImage(getChunk(xx, yy).cv, xx * CP, yy * CP); }
   pruneChunks(c0x, c0y);
-  if (WORLD.hearth) hearthBack(w, cx, cy);   // (the town's buildings stand behind everything that moves)
   for (const o of tileObjs.values()) {
     if (o.x < vx0 - 4 || o.x > vx1 + 4 || o.y < vy0 - 4 || o.y > vy1 + 4) continue; const px = o.x * T, py = o.y * T;
     if (o.id === TORCH) w.drawImage(SPR.torch, px + 2, py + 2); else if (o.id === BENCH) w.drawImage(SPR.bench, px - 4, py); else if (o.id === FURNACE) w.drawImage(SPR.furnace, px - 3, py - 3);
@@ -262,7 +261,6 @@ function renderView(al) {
   drawCairn(al);
   for (const e of G.enemies) if (!e.dead && e.x > cx - 90 && e.x < cx + VS.vw + 90 && e.y > cy - 90 && e.y < cy + VS.vh + 90) drawEnemy(e, al);
   for (const n of G.npcs) if (n.x > cx - 60 && n.x < cx + VS.vw + 60) drawNPC(n, al);
-  if (WORLD.hearth) hearthActors(al, cx, cy);
   for (const f of G.fighters) { if (f === p || (f.onBarge && !WORLD.royale) || f.dead && f.deadT > 60 || f.x < cx - 90 || f.x > cx + VS.vw + 90 || f.y < cy - 90 || f.y > cy + VS.vh + 90) continue; if (f.spawnT > 0 && (G.time >> 2) & 1) continue; drawFighter(f, al); }
   if (showP) drawFighter(p, al);
   if (WORLD.royale) brActors(ctx, al);
@@ -286,7 +284,7 @@ function renderView(al) {
   for (const fi of G.fires) { const a = min(1, fi.life / 40); for (let X = fi.x0; X < fi.x1; X += 2) { const hg = 2 + ((hh(X | 0, fi.y, G.time >> 2) * 7) | 0) * a - abs(X - (fi.x0 + fi.x1) / 2) / 8; if (hg <= 0) continue; f.globalAlpha = .75 * a; f.fillStyle = (X >> 1) & 1 ? '#ffd35a' : '#ff7a2a'; f.fillRect(round(X), round(fi.y - hg), 2, round(hg)); } f.globalAlpha = .18 * a; f.fillStyle = '#ff7a2a'; f.fillRect(round(fi.x0), round(fi.y - 8), round(fi.x1 - fi.x0), 8); } f.globalAlpha = 1;
   drawFires(f, cx, cy, true);
   for (const v of VENTS) { if (v.cx < cx - 30 || v.cx > cx + VS.vw + 30) continue; for (let k = 0; k < 7; k++) { const span = (v.gy - v.top) * T, yy = v.gy * T - ((G.time * (1.6 + k * .2) + k * 53) % span), xx = v.cx + sin(G.time * .04 + k * 2.1) * 7; if (yy < cy - 10 || yy > cy + VS.vh + 10) continue; f.globalAlpha = .22 * min(1, (v.gy * T - yy) / 40); f.fillStyle = '#dcf7f5'; f.fillRect(round(xx), round(yy), 1, 6); } } f.globalAlpha = 1;
-  curioGlow(f, vx0, vx1, vy0, vy1); if (WORLD.hearth) hearthGlow(f, cx, cy);
+  curioGlow(f, vx0, vx1, vy0, vy1);
   const nightK = clamp(1.3 - G.dn * 1.5, .15, 1);
   for (const st of STRUCTS) { if (!st.win || st.a < .1 || st.px > cx + VS.vw || st.px + st.fac.cv.width < cx || st.py > cy + VS.vh || st.py + st.fac.cv.height < cy) continue; for (const [wx, wy, ww, wh] of st.fac.win) { const k = nightK * st.a * (.88 + .12 * sin(G.time * .05 + wx * 3)); f.globalAlpha = k * .35; f.fillStyle = '#ff9a3d'; f.fillRect(st.px + wx - 2, st.py + wy - 2, ww + 4, wh + 4); f.globalAlpha = k * .75; f.fillStyle = '#ffb347'; f.fillRect(st.px + wx, st.py + wy, ww, wh); } }
   f.globalAlpha = 1;
@@ -445,12 +443,12 @@ function ambient() {
   else if ((b === 'ash' || b === 'ring') && G.time % 4 === 0) { if (Math.random() < .5) P(cx + frand(VS.vw), cy + VS.vh * frand(.3, 1), frand(-.2, .2), frand(-.5, -.2), 200, fpick(SPARK), { g: -.002, fr: 1, glow: 1 }); else P(cx + frand(VS.vw + 40), cy - 4, frand(-.4, -.1), frand(.3, .6), 340, '#a19baa', { g: 0, fr: 1 }); }
   else if (b === 'deep' && G.time % 9 === 0) P(cx + frand(VS.vw), cy + frand(VS.vh), frand(-.1, .1), frand(-.1, .1), 200, fpick(['#4fd8c8', '#8ff5e6']), { g: 0, fr: 1, glow: 1 });
 }
-function snapCam() { const p = G.p; G.cam.x = G.cam.px = camX(p.x + 3 - VS.vw / 2); G.cam.y = G.cam.py = camY(p.y + 4 - VS.vh / 2 - 8 - hearthCamLift()); }
+function snapCam() { const p = G.p; G.cam.x = G.cam.px = camX(p.x + 3 - VS.vw / 2); G.cam.y = G.cam.py = camY(p.y + 4 - VS.vh / 2 - 8); }
 function tickCam() {
   const c = G.cam, p = brCamTarget() || G.p; c.px = c.x; c.py = c.y;
   const lx = (mouse.x / VS.s - VS.vw / 2) * .15, ly = (mouse.y / VS.s - VS.vh / 2) * .15, free = !UI.open && !G.dialog && !G.cine && !G.link;
   const spy = G.spy && free && !WORLD.arena && hasItem('spyglass') ? 1 : 0; if (G.spy && !spy && !hasItem('spyglass')) G.spy = false;
-  let tx = p.x + 3 - VS.vw / 2 + (free ? lx * (1 + spy * 9) : 0), ty = p.y + 4 - VS.vh / 2 + (free ? ly * (1 + spy * 7) : 0) - (G.boss ? 22 : 8) - (p === G.p ? hearthCamLift() : 0), k = spy ? .06 : .14;
+  let tx = p.x + 3 - VS.vw / 2 + (free ? lx * (1 + spy * 9) : 0), ty = p.y + 4 - VS.vh / 2 + (free ? ly * (1 + spy * 7) : 0) - (G.boss ? 22 : 8), k = spy ? .06 : .14;
   const ci = G.cine;
   if (ci) { const u = ci.t < 70 ? ease.io(ci.t / 70) : ci.t > ci.dur - 50 ? 1 - ease.io((ci.t - ci.dur + 50) / 50) : 1; tx = lerp(tx, ci.x - VS.vw / 2, u); ty = lerp(ty, ci.y - VS.vh / 2, u); k = .2; }
   else if (G.link) { const L = G.link, e = L.e, f = L.f; tx = (f.x + e.x + e.w / 2 + 3) / 2 - VS.vw / 2; ty = (f.y + e.y + e.h / 2 + 4) / 2 - VS.vh / 2 - 6; k = .2; }
@@ -467,18 +465,19 @@ function refreshFoes() {
   }
 }
 function tick() {
+  if (WORLD.hearth) { hearthStep(); return; }   // (the Hearth is another game on the same clock: 16-hearth/1-hearth.js)
   if (WORLD.endless && G.p) streamTo(G.p.x + 3);
   G.time++; if (!WORLD.arena) { const dc = traitClock(G.clock) * seasonClock(G.clock) / 36000; G.clock = (G.clock + dc) % 1; G.played += 1 / 60; tickYear(dc); } updateSun(); tickDanger();
   if (G.dialog && !WORLD.arena && !netLive()) { tickParts(); tickStory(); tickCam(); endTick(); return; }
   coopTick();
   refreshFoes(); tickPlayer();
-  for (const f of G.fighters) { if (f === G.p) continue; if (f.remote) { if (f.coop || f.ghostH) coopReplay(f); else tickRemote(f); } else if (f.ai) { if (f.onBarge) brBotRide(f); else if (f.brBot && BR.wild && BR.t < BR_HOLD && BR.phase === 'drop') brHover(f); else { tickFighter(f, f.brBot ? brBotThink(f) : f.isClone ? cloneThink(f) : f.hThink ? f.hThink(f) : f.soldier ? hSoldierThink(f) : aiThink(f)); if (f.brBot) brBotAfter(f); } } }
+  for (const f of G.fighters) { if (f === G.p) continue; if (f.remote) { if (f.coop || f.ghostH) coopReplay(f); else tickRemote(f); } else if (f.ai) { if (f.onBarge) brBotRide(f); else if (f.brBot && BR.wild && BR.t < BR_HOLD && BR.phase === 'drop') brHover(f); else { tickFighter(f, f.brBot ? brBotThink(f) : f.isClone ? cloneThink(f) : aiThink(f)); if (f.brBot) brBotAfter(f); } } }
   if (G.duel) tickDuel();
   tickEnemies(); spawnTick(); tickDrops(); tickProjs(); tickSingularities(); tickParts(); tickStory(); tickStructs(); if (!netGuest() || wildOn()) tickLiquids(); tickCam(); ambient(); ambientMore(); wxParticles(); tickWeatherWays(); tickWeatherYouFeel(); atmoTick();
   if (!WORLD.arena) { tickFalling(); tickFelled(); tickRubble(); tickDoors(); tickDrill(); tickStations(); if (!G.away) tickHunger(); tickBrews(); if (!netGuest()) tickRegrow(); tickDims(); tickLairs(); tickBless(); tickFurniture(); tickMeal(); if (G.time % 20 === 0) { mapReveal(); G.magR = hasUtil('magnet') ? 76 : 36; } }
   // the Wilds is a whole land: what falls, burns, opens and is made there goes on as in the open world
   if (wildOn()) { tickFalling(); tickFelled(); tickRubble(); tickDoors(); tickDrill(); tickStations(); tickHunger(); tickBrews(); }
-  if (WORLD.arena) arenaTick(); else if (WORLD.hearth) hearthTick();
+  if (WORLD.arena) arenaTick();
   if (G.combo.t > 0 && --G.combo.t <= 0) { G.combo.n = 0; G.combo.pts = 0; }
   if (G.slowT > 0) G.slowT--; if (G.selT > 0) G.selT--;
   G.bars = approach(G.bars || 0, max(G.barT || 0, G.cine || G.link ? 1 : 0), .08); G.barT = 0;
@@ -508,7 +507,7 @@ function frameStep(now) {
   try { sigTick(); if (COOP.role) pingTick(rafT); coopRetryTick(rafT); netKeepAwake(!!(SIG.code || COOP.role || (BR.on && BR.via !== 'solo'))); } catch (e) { console.warn('net', e); }
   if (G.manual) return;
   if (G.state === 'play' && (UI.open !== 'pause' || WORLD.arena || netLive())) {
-    G.tscale += ((G.slowT > 0 ? .3 : 1) - G.tscale) * .25; acc += dt * 60 * G.tscale * hearthSpeed(); let n = 0;   // (the Hearth: seen from above, the day can be hurried)
+    G.tscale += ((G.slowT > 0 ? .3 : 1) - G.tscale) * .25; acc += dt * 60 * G.tscale * hearthSpeed(); let n = 0;   // (the Hearth: the day can be hurried, slowed to command by, or stopped over the war table)
     const most = shared ? 30 : 6;
     // (the clock stands still in a hit-stop, so the arena's sends keep their own count through one)
     while (acc >= 1 && n < most) { if (G.hitstop > 0) { G.hitstop--; tickParts(); G.shake *= .86; if (WORLD.arena && (G.hsN = (G.hsN | 0) + 1) % 3 === 0) netSend(); } else safeTick(); acc -= 1; n++; }
@@ -593,7 +592,7 @@ addEventListener('keydown', e => {
   if (G.state === 'brlobby') { if (k === 'Escape') { brLeave(); sfx('ui'); } return; }
   if (G.state !== 'play') { if (k === 'Escape') menuBack(); return; }
   if (G.dialog) { if (k === 'KeyF' || k === 'Space' || k === 'Enter' || k === 'KeyE') { dialogAdvance(); pressed[k] = false; } return; }
-  if (WORLD.hearth && hearthKey(k, e)) return;   // (the Hearth's own keys: Tab for the town from above, and its panels)
+  if (WORLD.hearth && hearthKey(k, e)) return;   // (the Hearth's own keys: every key there is its own)
   if (k === 'Escape' || k === 'KeyP' && !wildOn()) { if (UI.open) { closeUI(); sfx('ui'); } else toggleUI('pause'); return; }
   if ((k === 'Enter' || k === 'NumpadEnter') && chatKey()) return;
   if (k === 'KeyM' && WORLD.royale) { if (G.p && G.p.onBarge) BR.mapHide = !BR.mapHide; else BR.mapOpen = !BR.mapOpen; sfx('ui'); return; }
@@ -632,7 +631,7 @@ cv.addEventListener('wheel', e => {
   if (G.state === 'shop') { COSMETIC_SHOP.scroll = clamp(COSMETIC_SHOP.scroll + d, 0, max(0, BR_SHOP_ITEMS.filter(k => k.kind === COSMETIC_SHOP.tab).length - COSMETIC_SHOP.rows)); return; }
   if (G.state === 'brform' && BR.wild && BR.menuTab !== 'queue') { BR.menuScroll = clamp(BR.menuScroll + d, 0, max(0, BR_SHOP_ITEMS.length - BR.menuRows)); return; }
   if (G.state !== 'play') return;
-  if (hearthOver() && !UI.open) { hPlanWheel(d); return; }   // (the Hearth: the wheel brings the town plan closer)
+  if (hearthOver() && !UI.open) { hPlanWheel(d); return; }   // (the Hearth: the wheel brings the ground closer)
   if (UI.open === 'map') mapZoom(d);
   else if (UI.open) UI.scroll = max(0, UI.scroll + d * (UI.open === 'inv' ? 1 : 2));
   else if (!G.dialog) { const n = hotN(); G.sel = (G.sel + d + n) % n; G.selT = 120; if (G.p.atk && G.p.atk.phase < 2) endAttack(G.p); }

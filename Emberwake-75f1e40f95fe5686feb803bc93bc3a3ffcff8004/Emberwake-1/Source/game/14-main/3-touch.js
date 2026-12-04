@@ -7,6 +7,7 @@
 const mobileControls = document.getElementById('mobileControls'), mobileTextInput = document.getElementById('mobileTextInput');
 const movePad = document.getElementById('movePad'), moveKnob = document.getElementById('moveKnob');
 let stickPointer = null, canvasTouchPointer = null, touchAim = false, touchTap = null, touchDash = false;
+const TSTICK = [0, 0];   // where the thumb holds the stick, each way from -1 to 1 (the Hearth walks by it: every way, not only left and right)
 if (mobileDevice) document.documentElement.classList.add('touch');
 // ---------------- small screens ----------------
 // a label wider than its box is drawn smaller, and a field shows the end of what is typed. A computer draws both as it always did.
@@ -50,7 +51,7 @@ mobileTextInput.addEventListener('keydown', e => {
 // ---------------- the stick ----------------
 function virtualKey(code, down) { if (down && !keys[code]) pressed[code] = true; keys[code] = down; }
 function clearMobileInput() {
-  stickPointer = null; moveKnob.style.transform = 'translate(-50%,-50%)'; touchAim = false;
+  stickPointer = null; moveKnob.style.transform = 'translate(-50%,-50%)'; touchAim = false; TSTICK[0] = TSTICK[1] = 0;
   for (const k of ['KeyA', 'KeyD', 'ArrowDown', 'Space', 'KeyF']) keys[k] = false;
   mouse.l = mouse.r = false;
   document.querySelectorAll('#mobileControls .pressed').forEach(el => el.classList.remove('pressed'));
@@ -60,14 +61,16 @@ function updateStick(e) {
   let dx = clamp((e.clientX - cx) / radius, -1, 1), dy = clamp((e.clientY - cy) / radius, -1, 1), d = hypot(dx, dy);
   if (d < .2) dx = dy = 0;
   else if (d > 1) { dx /= d; dy /= d; }
+  TSTICK[0] = dx; TSTICK[1] = dy;
   moveKnob.style.transform = `translate(calc(-50% + ${round(dx * radius)}px), calc(-50% + ${round(dy * radius)}px))`;
+  if (WORLD.hearth && G.state === 'play') return;   // (the Hearth reads the stick itself)
   virtualKey('KeyA', dx < -.22); virtualKey('KeyD', dx > .22); virtualKey('ArrowDown', dy > .48);
 }
 movePad.addEventListener('pointerdown', e => { e.preventDefault(); stickPointer = e.pointerId; movePad.setPointerCapture(e.pointerId); audioInit(); updateStick(e); });
 movePad.addEventListener('pointermove', e => { if (e.pointerId === stickPointer) { e.preventDefault(); updateStick(e); } });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) movePad.addEventListener(type, e => {
   if (e.pointerId !== stickPointer) return;
-  stickPointer = null; moveKnob.style.transform = 'translate(-50%,-50%)';
+  stickPointer = null; moveKnob.style.transform = 'translate(-50%,-50%)'; TSTICK[0] = TSTICK[1] = 0;
   virtualKey('KeyA', false); virtualKey('KeyD', false); virtualKey('ArrowDown', false);
 });
 // ---------------- the buttons ----------------
@@ -84,6 +87,7 @@ function bindTouchButton(id, down, up) {
 }
 // the attack buttons strike at whoever is in front of you, or straight ahead; a finger on the world aims where it points
 function mobileAim() {
+  if (WORLD.hearth) { hTouchAim(); return; }   // (the Hearth's warden looks to whoever of theirs is nearest)
   if (!G.p || (!mouse.l && !mouse.r)) return; const p = G.p, fc = p.face || 1; let best = null, bd = 64;
   for (const e of p.foes || []) { if (e.dead || e.noHit) continue; const dx = e.x + e.w / 2 - p.x - 3, dy = e.y + e.h / 2 - p.y - 10, d = hypot(dx, dy); if (d < bd && abs(dy) < 40 && (dx * fc > 0 || abs(dx) < 14)) { bd = d; best = e; } }
   mouse.x = clamp(((best ? best.x + best.w / 2 : p.x + 3 + fc * 40) - G.rcx) * VS.s, 0, VS.W);
@@ -101,7 +105,11 @@ bindTouchButton('mobileJump', () => { if (touchPlay()) virtualKey('Space', true)
 bindTouchButton('mobileDash', () => { if (touchPlay()) { virtualKey('ShiftLeft', true); touchDash = true; } }, () => { if (touchDash) { touchDash = false; virtualKey('ShiftLeft', false); } });
 // USE is the F key, and it can be held: rekindling a fallen teammate in the Trials takes a held F
 bindTouchButton('mobileUse', () => { if (touchPlay()) virtualKey('KeyF', true); }, () => virtualKey('KeyF', false));
-for (const [id, code] of [['mobilePack', 'KeyE'], ['mobileMap', 'KeyM'], ['mobileHeal', 'KeyH'], ['mobilePact', 'KeyP'], ['mobileMenu', 'Escape']]) bindTouchButton(id, () => { if (touchPlay()) tapKey(code); });
+for (const [id, code] of [['mobilePack', 'KeyE'], ['mobileMap', 'KeyM'], ['mobileHeal', 'KeyH'], ['mobilePact', 'KeyP'], ['mobileMenu', 'Escape']]) bindTouchButton(id, () => { if (touchPlay()) tapKey(id === 'mobilePack' && WORLD.hearth ? 'KeyG' : code); });   // (in the Hearth the first pill is POT: the G key)
+// what the buttons say: in the Hearth they are the warden's own (roll, run, guard, strike, a fire pot)
+const TOUCH_WORDS = { mobileJump: ['JUMP', 'ROLL'], mobileDash: ['DASH', 'RUN'], attackHeavy: ['HEAVY', 'GUARD'], attackLight: ['LIGHT', 'STRIKE'], mobilePack: ['PACK', 'POT'] };
+let touchWordsFor = -1;
+function touchWords(hearth) { if (touchWordsFor === +hearth) return; touchWordsFor = +hearth; for (const id in TOUCH_WORDS) document.getElementById(id).textContent = TOUCH_WORDS[id][+hearth]; }
 bindTouchButton('mobileClose', () => { if (UI.open) { closeUI(); sfx('ui'); } });
 // CHAT is the ENTER key of a world shared with friends: it opens the line to type on, under the finger's own press so that the phone's keyboard comes up with it
 bindTouchButton('mobileChat', () => { if (touchPlay() && !COOP.chatOpen && chatKey()) drawChatBox(ctx); });
@@ -130,11 +138,12 @@ function syncMobileControls() {
   // a finished match shows its own end panel (PLAY AGAIN, LEAVE): the sticks would only lie over it
   // (and nothing to steer or strike with while you lie dead: the death screen is left clear)
   const play = G.state === 'play' && !G.dialog && !G.cine, over = WORLD.royale && BR.on && BR.phase === 'over', visible = play && !UI.open && !over && !(G.p && G.p.dead);
-  // the Hearth: from above there is nothing to steer or strike with, so only MENU stays; and while the orders stand open under a finger, the stick and the round buttons step aside
-  const hearth = visible && !!WORLD.hearth, plan = hearth && hearthOver(), orders = hearth && !plan && hWheelOn();
+  // the Hearth: looking down to command, or with a card open, there is nothing to steer or strike with, so only MENU stays; and while the orders stand open under a finger, the stick and the round buttons step aside
+  const hearth = visible && !!WORLD.hearth, plan = hearth && (TOWN.cmdv || !!TOWN.sel || !!TOWN.ask), orders = hearth && !plan && hWheelOn();
   mobileControls.classList.toggle('visible', visible); mobileControls.classList.toggle('plan', plan); mobileControls.classList.toggle('orders', orders); mobileControls.classList.toggle('panel', play && !!UI.open); mobileControls.setAttribute('aria-hidden', String(!play));
   // no button for what would do nothing: there is no pack in the FFA Arcade, no map there or before you have drawn one, and nobody to talk to alone
-  if (visible) { const ring = WORLD.arena && !WORLD.royale; touchPackBtn.classList.toggle('off', ring); touchMapBtn.classList.toggle('off', ring || (!WORLD.royale && !hasUtil('fieldmap'))); touchChatBtn.classList.toggle('off', !COOP.role); touchPactBtn.classList.toggle('off', !wildOn()); }
+  touchWords(!!WORLD.hearth);
+  if (visible) { const ring = WORLD.arena && !WORLD.royale; touchPackBtn.classList.toggle('off', ring || (hearth && !(HS && HS.gear && HS.gear.pots > 0))); touchMapBtn.classList.toggle('off', ring || (!WORLD.royale && !hasUtil('fieldmap'))); touchChatBtn.classList.toggle('off', !COOP.role); touchPactBtn.classList.toggle('off', !wildOn()); }
   if ((!visible || plan || orders) && (stickPointer !== null || mouse.l || mouse.r)) clearMobileInput();   // (a thumb still down on what has just gone holds nothing)
   // a finger still on DASH when the buttons go or you fall (a panel opens, you leave for the title) no longer holds Shift:
   // or a tap in the pack would be a Shift-click until it lifts

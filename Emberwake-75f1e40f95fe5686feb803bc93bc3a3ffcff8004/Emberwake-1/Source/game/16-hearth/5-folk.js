@@ -1,8 +1,7 @@
 // ============================================================
 //  THE HEARTH: its people.
-//  Everyone who comes to the fire is one of these: a name, a look, a place along the street (x, in world pixels)
-//  and across it (y, on the town plan), and what they are doing. Both views draw the same people in the same
-//  places: from the street you see x, from above you see both.
+//  Everyone who comes to the fire is one of these: a name, a look, a place along the street (x) and across it (y),
+//  and what they are doing. They keep to the town: its street, its yards and doors, and the road out past the lamps.
 //    st      'come' walking in from the road    'idle' no work: wanders, or goes to whatever is being built
 //            'start' to the yard                'leave' off past the lamps, tool on the shoulder (then out: away)
 //            'back' home with a load            'haul' carrying what the yard has made to the store
@@ -61,32 +60,7 @@ function hFolkLoad(f, L, D) {
   const n = min(12, floor(L.acc || 0)); if (n < 1) { f.carry = null; f.st = 'start'; f.t = 0; return; }
   L.acc -= n; f.n8 = n; f.carry = D.res; f.st = 'haul'; const d = hStoreDoor(f.x); hGo(f, d[0], d[1]);
 }
-// ---------------- parties: hands with no trade, sent down the road ----------------
-// Up to three people with nothing to do go out along one road and come back, a few minutes later, with what they
-// could carry. The road is not safe: now and then one of them does not come back, unless a squad walks with them
-// (and a squad out on the road is a squad not at its post).
-const HPARTY_T = 7200, HPARTY_LOOT = [['wood', 9, 15, .34], ['stone', 6, 11, .24], ['food', 5, 9, .2], ['iron', 2, 4, .16], ['ember', 1, 2, .06]];
-function hPartyWhy(side) {
-  const S = HS; if (!S.fire) return 'light the fire first'; if (S.party.some(q => q.side === side)) return 'a party is out that way already';
-  if (S.raid) return 'not with raiders about'; if (G.dn < .3) return 'not in the dark'; if (!S.folk.some(f => !f.job && !f.out && !f.party)) return 'nobody is free: it takes hands with no trade'; return '';
-}
-function hPartySend(side, sq) {
-  const S = HS; if (hPartyWhy(side)) { sfx('deny'); return false; } const who = S.folk.filter(f => !f.job && !f.out && !f.party).slice(0, 3), id = ++S.pid, esc = sq >= 0 ? S.army.filter(a => a.sq === sq && hFit(a)) : [];
-  for (const f of who) { f.party = id; f.st = 'party'; f.in = 0; f.tool = null; hGo(f, hMid() + side * (hTownHalf() + 90), f.lane); }
-  for (const a of esc) a.aw = HPARTY_T + 500;
-  S.party.push({ id, side, n: who.length, esc: esc.length ? sq : -1, t: HPARTY_T });
-  hSay(who.map(f => f.n).join(', ') + (who.length > 1 ? ' set' : ' sets') + ' out along the ' + hSideW(side) + ' road' + (esc.length ? ', with squad ' + HSQ[sq].n + ' beside them.' : '.'), '#8ff5e6'); sfx('ui'); hDirty(); return true;
-}
-// one of a party, back at the lamp (or not)
-function hPartyHome(f) {
-  const S = HS, P = S.party.find(q => q.id === f.party), side = P ? P.side : 1, esc = P && P.esc >= 0; f.party = 0;
-  if (P && --P.n <= 0) S.party.splice(S.party.indexOf(P), 1);
-  if (!esc && Math.random() < .1 && S.folk.length > 2) { S.folk.splice(S.folk.indexOf(f), 1); hSay(f.n + ' did not come back from the ' + hSideW(side) + ' road.', '#ff6b6b'); hAssign(); G.dirty = true; return; }
-  let r = Math.random(), L = HPARTY_LOOT[0]; for (const q of HPARTY_LOOT) { if (r < q[3]) { L = q; break; } r -= q[3]; }
-  f.carry = L[0]; f.n8 = round((L[1] + Math.random() * (L[2] - L[1])) * (esc ? 1.3 : 1) * (1 + .15 * hLand()));
-  f.x = f.px = hMid() + side * (hTownHalf() + 90); f.y = f.py = f.lane; f.st = 'haul'; const d = hStoreDoor(hMid()); hGo(f, d[0], d[1]);
-}
-function hFolkSound(f, name) { if (hearthOver() ? Math.random() < .4 : G.p && abs(f.x - G.p.x) < 200) sfx(name, 14); }
+function hFolkSound(f, name) { const u = HU.cmd; if (u && abs(f.x - u.x) < 260 && abs(f.y - u.y) < 180) sfx(name, 14); }
 function hFolkTick(day) {
   const S = HS, mid = hMid(), half = hTownHalf(), site = S.queue.length && S.lots[S.queue[0]] ? S.queue[0] : null; let bN = 0;
   const houses = Object.keys(S.lots).filter(k => S.lots[k].k === 'house' && S.lots[k].lv > 0);
@@ -95,10 +69,10 @@ function hFolkTick(day) {
     const L = f.job ? S.lots[f.job] : null, D = L ? HB[L.k] : null;
     if (f.job && !L) { hFolkFree(f); continue; }
     if (f.out) {   // away past the last lamp; back when the load is cut
-      if (--f.out > 0) continue; f.out = 0; if (f.party) { const n0 = S.folk.length; hPartyHome(f); if (S.folk.length < n0) i--; continue; } if (!D) { f.st = 'idle'; continue; } f.carry = D.res; f.st = 'back'; hGoLot(f, f.job); continue;
+      if (--f.out > 0) continue; f.out = 0; if (!D) { f.st = 'idle'; continue; } f.carry = D.res; f.st = 'back'; hGoLot(f, f.job); continue;
     }
     // night: whoever has a load in hand brings it in, then everyone goes home
-    if (!day && f.st !== 'home' && f.st !== 'back' && f.st !== 'haul' && f.st !== 'come' && f.st !== 'party') {
+    if (!day && f.st !== 'home' && f.st !== 'back' && f.st !== 'haul' && f.st !== 'come') {
       f.st = 'home'; f.in = 0; f.tool = null;
       if (houses.length) { f.hk = houses[i % houses.length]; hGoLot(f, f.hk); } else { f.hk = null; hGo(f, mid + (i % 2 ? 1 : -1) * (15 + ((i * 7) % 5) * 6), HPLAN.fire + 3 + (i * 3) % 8); }
     }
@@ -122,7 +96,6 @@ function hFolkTick(day) {
         if (hStep(f, .55)) { f.t = 0; if (D.res === 'food') f.st = 'field'; else { f.st = 'leave'; f.tool = D.tool; hGo(f, mid + (hKeyI(f.job) < 0 ? -1 : 1) * (half + 90), f.lane); } }
         break;
       case 'leave': if (hStep(f, .6)) f.out = 420 + ((Math.random() * 420) | 0); break;
-      case 'party': if (!f.party) { f.st = 'idle'; break; } if (hStep(f, .6)) f.out = HPARTY_T; break;
       case 'back': f.tool = null; hGoLot(f, f.job); if (hStep(f, .5)) hFolkLoad(f, L, D); break;
       case 'haul':
         if (hStep(f, .5)) { const k = hAdd(f.carry, f.n8, f.x); if (L && k < f.n8) L.acc = min(60, (L.acc || 0) + f.n8 - k); f.carry = null; f.n8 = 0; f.st = f.job ? 'start' : 'idle'; f.t = 0; }
@@ -143,10 +116,10 @@ function hFolkTalk(f) {
 // what someone is doing, in a few words (for the plan's tooltip and the ledger)
 function hFolkDoing(f) {
   const L = f.job && HS.lots[f.job], trade = L ? (L.k === 'lumber' ? 'woodcutter' : L.k === 'mason' ? 'stonecutter' : L.k === 'farm' ? 'farmer' : L.k === 'forge' ? 'smith' : 'worker') : 'no trade yet';
-  const now = f.party ? (f.out ? 'out with a party' : 'setting out with a party') : f.out ? 'out past the lamps' : f.in ? 'asleep' : f.st === 'home' ? (f.act === 'warm' ? 'by the fire' : 'going home') : f.st === 'haul' ? 'carrying ' + f.n8 + ' ' + f.carry + ' to the store' : f.st === 'back' ? 'coming in with a load' : f.st === 'leave' ? 'setting out' : f.st === 'field' ? 'in the field' : f.st === 'come' ? 'walking in' : f.act === 'build' ? 'building' : f.st === 'start' ? 'going to work' : 'idle';
+  const now = f.out ? 'out past the lamps' : f.in ? 'asleep' : f.st === 'home' ? (f.act === 'warm' ? 'by the fire' : 'going home') : f.st === 'haul' ? 'carrying ' + f.n8 + ' ' + f.carry + ' to the store' : f.st === 'back' ? 'coming in with a load' : f.st === 'leave' ? 'setting out' : f.st === 'field' ? 'in the field' : f.st === 'come' ? 'walking in' : f.act === 'build' ? 'building' : f.st === 'start' ? 'going to work' : 'idle';
   return [trade, now];
 }
-// one person, feet at (x, y). plan: seen on the town plan (lit evenly); else in the street (lit by the world)
+// one person, feet at (x, y)
 function hFolkDraw(f, x, y, plan) {
   const S = SK[f.sk] || SK[9], t = TOWN.t + f.seed, moving = f.mv === 1 || (plan && f.mv === 2);
   drawEnt(48, 24, 40, c => {
@@ -160,10 +133,4 @@ function hFolkDraw(f, x, y, plan) {
     else if (f.act === 'warm') { P.armA = .25 + sin(t * .04) * .06; P.armB = .45; P.armExt = .85; P.armBext = .85; P.lean = .06; }
     c.save(); c.scale(f.face, 1); drawRig(c, P, S, wp && wp.held ? wp : null, null, off); c.restore();
   }, x, y, plan ? { unlit: 1 } : { ly: -10 });
-}
-// the people in the street (called by the renderer, between the creatures and the fighters)
-function hearthActors(al, cx, cy) {
-  const S = HS; if (!S || DIM) return; const by = hGround();
-  for (const f of S.folk) { if (f.out || f.in) continue; const x = lerp(f.px, f.x, al); if (x < cx - 40 || x > cx + VS.vw + 40) continue; hFolkDraw(f, x, by, false); }
-  hArmyActors(al, cx, cy);
 }
