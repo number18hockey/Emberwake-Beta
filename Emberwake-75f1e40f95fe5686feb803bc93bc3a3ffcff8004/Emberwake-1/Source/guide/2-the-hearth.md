@@ -170,7 +170,7 @@ Wanderers come to a fire that burns well, if there is a free bed and something t
 
 ## Your own arms
 
-You begin with a club, no armour and flint tools. Click a **forge** and turn its card to **ARMS** (a gold mark on the tab means something there can be made now). Its smiths make the next sword (copper, iron, steel), the next armour (leather, mail, plate), a shield and fire pots, each for iron (the best of them want ember too) and each needing a good enough forge. A shield makes your guard last longer and stops arrows.
+You begin with a club, no armour and flint tools. Click a **forge** and turn its card to **ARMS** (a gold mark on the tab means something there can be made now). Its smiths make the next sword (copper, iron, steel), the next armour (leather, mail, plate), a shield and fire pots, each for iron (the steel sword and plate want steel too) and each needing a good enough forge. A shield makes your guard last longer and stops arrows.
 
 They make your **tools** too, and better tools bring more home from every place you gather, and quicker:
 
@@ -198,10 +198,59 @@ At the barracks, train someone with no trade. It takes wood, a little iron and m
 | **BOW** | an archer. Stands well back, shoots those without shields first, and gives ground to a blade |
 | **AXE** | a two-handed axe: slow, and it goes through shields, gates and anything big. Needs a real barracks, not a drill yard |
 | **SCOUT** | light and quick. Runs down archers and the routed, sees further, and is not seen in a wood until close |
+| **MEDIC** | carries bandages more than a cudgel. Keeps to the back, binds whoever is worst hurt, and gets the fallen up before it is too late. Sent out from the war table, fewer are left behind. Needs a real barracks and a **healer** in the town |
 
-A soldier who fights earns a rank: **RECRUIT**, **SOLDIER**, **VETERAN**, **CHAMPION**. Each is harder to kill and hits harder.
+Your soldiers stand in three **squads**: **I**, **II** and **III** (the roll, **L**, moves someone from one to another). Beasts you keep in the pack are a fourth, **PK**. Each squad's row at the bottom left shows a pip for every soldier and the order it is under, and under its banner four small marks for its drill. Left to themselves, squads stand at their **posts** in the town, and go to whichever road a raid comes by.
 
-Your soldiers stand in three **squads**: **I**, **II** and **III** (the roll, **L**, moves someone from one to another). Beasts you keep in the pack are a fourth, **PK**. Each squad's row at the bottom left shows a pip for every soldier and the order it is under. Left to themselves, squads stand at their **posts** in the town, and go to whichever road a raid comes by.
+![The army's page of the town book: each squad's drill, the armoury, and what rank teaches](pictures/hearth_army.jpg)
+
+The barracks card's **THE ARMY** button (or **T**, then **ARMY**) opens the army's page of the town book: each squad's drill and the next one, the armoury, and what each arm learns with rank.
+
+### Drill
+
+How well a squad thinks is its **drill**, from I to IV. A new squad is a rabble. Drilling is learned at the barracks one squad at a time, while the squad goes on keeping the town; a war college teaches it twice as fast.
+
+| Drill | What the squad does | It costs | It takes | It needs |
+| --- | --- | --- | --- | --- |
+| **I: RABBLE** | charges blindly: each goes for whoever is nearest, and chases too far | | | |
+| **II: DRILLED** | chooses its foes. Bows shoot archers and the unshielded first, the others finish the badly hurt, and the squad keeps to its post. Pikes are set against a charge, and shields go up under arrows | 20 wood, 30 food | a third of a day | a drill yard |
+| **III: DISCIPLINED** | keeps formation: a line blocks better. Bows keep their distance from a blade and shoot as they go. The badly hurt step back to mend, and the shaken fall back in order instead of running | 20 iron, 10 planks, 60 food | more than half a day | a barracks |
+| **IV: WAR-WISE** | fights as one: a **shield wall** when the arrows come (behind it an arrow does a third of its harm), a **volley** at one mark, **pikes set** together against a charge, two to **stand over** anyone who falls, and the enemy's captain marked for everyone | 10 steel, a relic, 100 food | a day | a stone barracks |
+
+The bands that come against you are drilled too, and the stronger the band the better: a small one charges like a rabble, and the worst of them are war-wise.
+
+### The armoury
+
+Arms and armour are given out to **every soldier at once**, from the same page, and the soldiers are drawn in what they wear: padded coats, mail, plate, and ember plate.
+
+| Arms | What they do | They cost | They need |
+| --- | --- | --- | --- |
+| **BRONZE ARMS** | what the yard had | | |
+| **IRON ARMS** | every blow a sixth harder | 20 wood, 40 iron | a forge |
+| **STEEL ARMS** | every blow a third harder | 10 planks, 24 steel | an armoury |
+| **EMBER-FORGED ARMS** | every blow half as hard again | 20 ember, 30 steel, 3 crystal | an armoury and the undying fire |
+
+| Armour | What it does | It costs | It needs |
+| --- | --- | --- | --- |
+| **PADDED COATS** | quilted cloth and leather | | |
+| **MAIL** | blows hurt a twelfth less | 50 iron | a forge |
+| **PLATE** | blows hurt a sixth less | 10 iron, 30 steel | an armoury |
+| **EMBER PLATE** | blows hurt a quarter less | 20 ember, 40 steel, 2 relics | an armoury and the undying fire |
+
+Bows, scouts and medics wear it lighter, and get a little more than half of the good of it.
+
+### Rank
+
+A soldier who fights earns a rank: **RECRUIT**, **SOLDIER**, **VETERAN**, **CHAMPION**. Each is harder to kill and hits harder, and at veteran and champion each arm learns an **art** of its own. A veteran wears a pale mark over their head in a fight, a champion two gold ones. Point at a soldier on the roll (**L**) to see what they know.
+
+| | At veteran | At champion |
+| --- | --- | --- |
+| **BLADE** | **shield-wise**: the shield is up a tenth more often | **riposte**: a blow caught on the shield staggers whoever struck it |
+| **PIKE** | **long reach**: the point reaches a hand further | **impale**: set against a charge, the point goes half as deep again |
+| **BOW** | **keen eye**: shoots a sixth further | **two arrows**: every third time, a second arrow follows the first |
+| **AXE** | **sunder**: each blow that lands strips some of the armour it hit | **whirlwind**: a swing takes in five, not three |
+| **SCOUT** | **slippery**: one blow in seven is simply not there when it lands | **throat-cutter**: a stab from behind does a third more again |
+| **MEDIC** | **quick hands**: binds a quarter of a wound, and sooner | **field surgeon**: gets the fallen up twice as fast, and mends all near a little |
 
 ### Orders
 
@@ -235,9 +284,9 @@ Drag with the right button, or use **W A S D**, to look around. **Tab** again pu
 
 ### How they fight
 
-They are not yours to steer blow by blow, and they do not need it. Blades close, pikes strike past them, archers stay back and pick their marks. A soldier who is badly hurt steps behind the line to mend, and comes back. If you are the one in trouble, the nearest of them come for whoever is on you. What they need from you is what a commander gives: where to stand, how to stand, when to go, when to get out, and who to kill first.
+They are not yours to steer blow by blow, and they do not need it. Blades close, pikes strike past them, archers stay back and pick their marks, and the better drilled the squad the better it does all of it (see **Drill**). A disciplined soldier who is badly hurt steps behind the line to mend, and comes back. If you are the one in trouble, the nearest of them come for whoever is on you. What they need from you is what a commander gives: where to stand, how to stand, when to go, when to get out, and who to kill first.
 
-A squad's heart can break: when friends go down and nobody answers, it runs. **RALLY** turns it round.
+A squad's heart can break: when friends go down and nobody answers, it runs. A disciplined squad falls back in order instead, and a war-wise one holds longer still. **RALLY** turns it round.
 
 ![A fight at an outlaws' camp](pictures/hearth_battle.jpg)
 
@@ -247,6 +296,7 @@ A soldier who falls is **down**, not dead: a mark beats over them, with the time
 
 - **Hold the ground they lie on**, and they are most likely carried home alive.
 - **Reach them yourself** and hold **E**: you bind them, and they live.
+- **A medic** near them goes to them, and while the medic works the time stops running out. In a few moments they are back on their feet with a little life, and back in the fight.
 - Leave them under the enemy's feet, and most die there. Their names go on the roll of the fallen, with the day and the place.
 
 Someone carried home is abed for a good while (half as long with a healer). Out of the thick of it, **E** beside a hurt soldier binds their wounds.

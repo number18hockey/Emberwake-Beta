@@ -30,6 +30,7 @@ const HMPOW = { hound: 1.1, boar: 1.7, bear: 4, hawk: .9 };
 // what each arm is worth against what it meets (men, beasts, the dead, walls) and at the quiet work; anything not named is worth 1
 const HMATCH = {
   blade: { men: 1.2 }, pike: { beast: 1.4 }, bow: { dead: 1.3, beast: 1.2, hunt: 1.5 }, axe: { walls: 1.5, dead: 1.2 }, scout: { men: .6, beast: .6, dead: .6, walls: .6, scout: 2, forage: 1.5, hunt: 1.3 },
+  medic: { men: .5, beast: .5, dead: .5, walls: .3, scout: .6, hunt: .6 },   // (no great fighter: what a medic brings is fewer left behind)
   hound: { beast: 1.25, hunt: 1.4, scout: 1.6 }, boar: { forage: 1.5, hunt: 1.2 }, bear: { men: 1.2, walls: .8, scout: .4 }, hawk: { scout: 2, hunt: 1.4, walls: .5 }
 };
 const HTCOL = { den: '#d9a066', barrow: '#b9a8d8', ruin: '#c3c7d8', camp: '#ff6b6b', mine: '#8fb4d8', hold: '#ff9a8a', grove: '#8ff5e6' };
@@ -118,7 +119,7 @@ function hMissionTick() {
 // ---------------- what happened out there ----------------
 // the fight nobody saw: who was hurt and who did not come away, by how the two sides weighed. light: a brush, not a battle
 function hMissionFight(M, foe, type, res, light) {
-  const S = HS, us = hMissionPow(M.who, M.pk, type), ratio = us / max(.1, foe), win = Math.random() < hOdds(ratio), heal = hKindOn('healer') ? .7 : 1;
+  const S = HS, us = hMissionPow(M.who, M.pk, type), ratio = us / max(.1, foe), win = Math.random() < hOdds(ratio), heal = (hKindOn('healer') ? .7 : 1) * (M.who.some(a => HCLS[a.c].heal) ? .6 : 1);
   res.win = win ? 1 : 0; res.fought = 1; res.ratio = ratio;
   const hurtP = (win ? clamp(.5 / ratio, .05, .6) : clamp(.45 + .25 / max(.3, ratio), 0, .9)) * (light ? .6 : 1), dieP = (win ? clamp(.22 / ratio, .02, .3) : .38) * heal;
   for (const a of M.who.slice()) {

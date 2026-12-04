@@ -197,15 +197,15 @@ const hToolOf = () => HTOOL[(HS && HS.gear.t) | 0] || HTOOL[0];
 // ---------------- the town book (T) ----------------
 const HBOOK = { tab: 0 };
 function drawTownBook(c) {
-  const S = HS; if (!S) { closeUI(); return; } const uw = VS.uw, uh = VS.uh, w = min(uw - 12, 452), h = min(uh - 22, 262), x = round((uw - w) / 2), y = round((uh - h) / 2) + 4;
+  const S = HS; if (!S) { closeUI(); return; } const uw = VS.uw, uh = VS.uh, w = min(uw - 12, 452), h = min(uh - 22, w < 400 ? 330 : 262), x = round((uw - w) / 2), y = round((uh - h) / 2) + 4;   // (a held-up phone: narrower, so taller)
   hPlate(c, x, y, w, h, 'panel'); hit(x, y, w, h, () => { });
   hPlaque(c, x + w / 2, y - 5, 'THE TOWN BOOK');
   hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { closeUI(); sfx('ui'); });
-  const tabs = ['STORES', 'COUNCIL', 'DEEDS'], tw = min(80, floor((w - 60) / 3)); let tx = x + 8;
-  tabs.forEach((t, i) => { hBtn(c, tx, y + 9, tw, 13, t, () => { HBOOK.tab = i; UI.scroll = 0; sfx('ui'); }, { on: HBOOK.tab === i, icon: [HICON.wood, HUI_IC.flask, HUI_IC.star][i] }); tx += tw + 4; });
-  { const s = 'renown ' + S.renown; c.drawImage(HUI_IC.crown, x + w - 30 - textW(s) - 10, y + 12); textS(c, s, x + w - 30 - textW(s), y + 12, HUI.gold); }
+  const tabs = ['STORES', 'COUNCIL', 'DEEDS', 'ARMY'], tw = min(80, floor((w - 60) / tabs.length)); let tx = x + 8;
+  tabs.forEach((t, i) => { hBtn(c, tx, y + 9, tw, 13, t, () => { HBOOK.tab = i; UI.scroll = 0; sfx('ui'); }, { on: HBOOK.tab === i, icon: [HICON.wood, HUI_IC.flask, HUI_IC.star, HUI_IC.sword][i], tag: 'btn:book ' + t.toLowerCase() }); tx += tw + 4; });
+  { const s = 'renown ' + S.renown, rx = x + w - 30 - textW(s) - 10; if (rx > tx + 4) { c.drawImage(HUI_IC.crown, rx, y + 12); textS(c, s, rx + 10, y + 12, HUI.gold); } }   // (where there is no room, the deeds page says it)
   const bx = x + 8, by = y + 28, bw = w - 16, bh = h - 36;
-  if (HBOOK.tab === 0) hBookStores(c, bx, by, bw, bh); else if (HBOOK.tab === 1) hBookCouncil(c, bx, by, bw, bh); else hBookDeeds(c, bx, by, bw, bh);
+  if (HBOOK.tab === 0) hBookStores(c, bx, by, bw, bh); else if (HBOOK.tab === 1) hBookCouncil(c, bx, by, bw, bh); else if (HBOOK.tab === 3) hBookArmy(c, bx, by, bw, bh); else hBookDeeds(c, bx, by, bw, bh);
   if (TOWN.tip) hTipDraw(c, TOWN.tip);
 }
 // what the town has, kind by kind, and how each better thing is made
@@ -268,7 +268,7 @@ function hBookCouncil(c, x, y, w, h) {
 }
 // what the town has done, and what is still ahead of it
 function hBookDeeds(c, x, y, w, h) {
-  const S = HS, done = HDEED.filter(D => S.deeds[D.id]).length; hHead(c, x, y, w, 'DEEDS', HUI.gold, done + ' of ' + HDEED.length + ' done');
+  const S = HS, done = HDEED.filter(D => S.deeds[D.id]).length; hHead(c, x, y, w, 'DEEDS', HUI.gold, done + ' of ' + HDEED.length + ' done' + (w < 400 ? ', renown ' + S.renown : ''));
   const rh = 16, cols = w > 360 ? 2 : 1, all = floor((h - 14) / rh) * cols >= HDEED.length, rows = max(1, floor((h - (all ? 14 : 24)) / rh)),   // (room kept under them for 'n to m of 26' when they do not all fit)
     per = rows * cols, top = clamp(UI.scroll | 0, 0, max(0, HDEED.length - per)), cw = floor((w - (cols - 1) * 4) / cols); UI.scroll = top;
   HDEED.slice(top, top + per).forEach((D, i) => {

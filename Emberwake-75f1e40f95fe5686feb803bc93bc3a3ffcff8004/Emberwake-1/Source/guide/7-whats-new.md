@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Soldiers who learn
+
+- **Drill, from a rabble to war-wise.** Each squad has a drill, I to IV, learned at the barracks one squad at a time while it keeps the town. A rabble charges whoever is nearest. A drilled squad chooses its foes, sets its pikes against a charge and puts its shields up under arrows. A disciplined one keeps its line (and a line blocks better), its bows step back from a blade and shoot as they go, its hurt step back to mend, and it falls back in order instead of running. A war-wise squad fights as one: a shield wall against arrows, volleys at one mark, pikes set together, two to stand over anyone who falls, and the enemy's captain marked.
+- **The bands that come against you are drilled too**, and the stronger the band, the better it fights.
+- **The armoury.** Iron, steel and ember-forged arms, and mail, plate and ember plate, for every soldier at once. They are drawn in what they wear.
+- **The arts of rank.** At veteran and at champion each arm learns something of its own: the blade's riposte, the pike's long reach, the bow's two arrows, the axe's whirlwind, the scout's slipperiness, the medic's quick hands. Veterans and champions wear their marks over their heads in a fight.
+- **The medic**, a sixth kind of soldier, for a town with a healer: binds the worst hurt, and gets the fallen back on their feet before their time runs out.
+- **The army's page** in the town book (**T**, or **THE ARMY** on the barracks card): every squad's drill and the next, the armoury, and what each rank teaches.
+- Shields now really do go up when arrows fall on a squad (they were meant to, and did not).
+- The warden's steel sword and plate are made of steel now. A greyed button that waits on the undying fire no longer says "needs a THE UNDYING FIRE".
+
 ## A deeper town, and a new face on it
 
 - **New things to keep, and chains to make them.** Raw ore, worked-up **planks**, **blocks**, iron and **steel**, and the rare **ember**, **crystal** and **relics**. A sawmill saws wood into planks, a stoneworks dresses stone into blocks, a forge smelts ore into iron, and an armoury tempers iron into steel. Workshops take what they need from the store by themselves, never the fire's wood, and say so when they stand idle.

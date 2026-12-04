@@ -12,6 +12,15 @@
 //  From their place each one picks whom to fight (hPick), by what they are good against, and fights (hSqBrain):
 //  the badly hurt step behind the line and mend; pikes set themselves against whatever runs at them; shields go up
 //  under arrows; bows shoot the ones without shields first and give ground to a blade.
+//  How much of that a squad does is its drill, q.dl (1 to 4; 2 for anyone not told otherwise):
+//    I    a rabble: each runs at whoever is nearest, leaves the line to chase them, fights on hurt; bows stand and shoot
+//    II   drilled: they choose (the badly hurt, archers, the unshielded), spread their blows, hold the line, pikes set
+//         against a charge, shields up under arrows
+//    III  disciplined: a line stands shoulder to shoulder (u.line: it blocks better, and holds its nerve), bows keep their
+//         distance and shoot as they go, the badly hurt step back to mend, and the shaken step back instead of running
+//    IV   war-wise: the squad works as one (hSquadArts): a shield wall under arrows, volleys at one mark, pikes set
+//         together against a charge, two to stand over anyone who falls, and the enemy's captain marked
+//  Your squads learn it at the barracks; a warden's band has as much of it as the warden is strong (7-raids.js).
 //  A squad that thinks for itself has a brain. hWarband is the one that men use: march, form up, stand off and
 //  shoot while it pays, walk in, charge the last stretch, send the quick ones round the side, and leave when it costs.
 // ============================================================
@@ -19,7 +28,7 @@ const HQ = { list: [], t: 0 };
 const HFORM = ['line', 'wedge', 'ring', 'loose', 'column'];
 const hTurn = (a, b, k) => { const d = atan2(sin(b - a), cos(b - a)); return a + d * k; };
 function hSquad(o) {
-  const q = Object.assign({ id: ++HU.id, team: 0, units: [], ord: 'hold', form: 'line', ax: 0, ay: 0, dir: 0, goal: null, gdir: null, path: null, pi: 0, way: null, tgt: null, brain: null, home: null, cap: null, rally: 0, hurtT: -9999, arrT: -9999, n: 0, n0: 0, cx: 0, cy: 0, mor: 60, slow: 1, off: 0, foe: null, fd: 1e9, fn: 0, fx: 0, fy: 0, fbows: 0, t: (Math.random() * 30) | 0, col: '', gone: false, keep: 0, key: '', plan: [], pace: .92, see: 300, idleT: 0 }, o);
+  const q = Object.assign({ id: ++HU.id, team: 0, units: [], ord: 'hold', form: 'line', ax: 0, ay: 0, dir: 0, goal: null, gdir: null, path: null, pi: 0, way: null, tgt: null, brain: null, home: null, cap: null, rally: 0, hurtT: -9999, arrT: -9999, wallT: 0, setT: 0, dl: 2, n: 0, n0: 0, cx: 0, cy: 0, mor: 60, slow: 1, off: 0, foe: null, fd: 1e9, fn: 0, fx: 0, fy: 0, fbows: 0, t: (Math.random() * 30) | 0, col: '', gone: false, keep: 0, key: '', plan: [], pace: .92, see: 300, idleT: 0 }, o);
   HQ.list.push(q); return q;
 }
 const hRankFor = u => HKIT[u.kit].range ? 3 : HKIT[u.kit].pike ? 1 : u.look && !u.look.man ? 2 : 0;
@@ -35,8 +44,10 @@ function hSquadTick(q) {
   for (let i = q.units.length - 1; i >= 0; i--) { const u = q.units[i]; if (u.gone || u.dead || u.sq !== q) { q.units.splice(i, 1); q.key = ''; continue; } if (u.st === 'down') continue; n++; sx += u.x; sy += u.y; mor += u.mor; if (u.spd < slow) slow = u.spd; if (!u.flee && !u.rest) { off += hypot(u.x - u.sx, u.y - u.sy); m++; } }
   q.n = n; if (!n) { if (!q.units.length && !q.keep) q.gone = true; q.fn = 0; q.foe = null; return; }
   q.cx = sx / n; q.cy = sy / n; q.mor = mor / n; q.slow = slow; q.off = m ? off / m : 0;
-  if ((HQ.t + q.t) % 15 === 0) { hSquadLook(q); if (q.brain) q.brain(q); }
+  if ((HQ.t + q.t) % 15 === 0) { hSquadLook(q); if (q.brain) q.brain(q); if (q.dl >= 4) hSquadArts(q); }
   hSquadMove(q); hSlots(q);
+  // (war-wise: whoever was sent to stand over a fallen friend stands there, whatever the formation says)
+  if (q.dl >= 4) for (const u of q.units) { const f = u.cover; if (!f) continue; if (!f.a || !f.a.dn || f.gone || f.st !== 'down' || !hAlive(u)) { u.cover = null; continue; } u.sx = f.x + (u.id & 1 ? 9 : -9); u.sy = f.y + 3; u.sa = atan2(q.fy - f.y, q.fx - f.x) || q.dir; }
 }
 // what is in front of them: how many, where the middle of them is, and the nearest
 function hSquadLook(q) {
@@ -115,22 +126,24 @@ function hSlots(q) {
 }
 // ---------------- one of a squad ----------------
 // how far from their place each will go for someone
-function hLeash(q, bow) { const o = q.ord; return o === 'charge' ? 230 : o === 'follow' ? (bow ? 24 : 64) : o === 'hold' ? (bow ? 0 : q.leash || 20) : bow ? -999 : 12; }
+function hLeash(q, bow) { const o = q.ord, raw = q.dl < 2; return o === 'charge' ? 230 : o === 'follow' ? (bow ? 24 : raw ? 110 : 64) : o === 'hold' ? (bow ? 0 : raw ? 60 : q.leash || 20) : bow ? -999 : 12; }   // (a rabble leaves its line to chase)
 function hPick(u, q, R) {
   const K = HKIT[u.kit], bow = !!K.range, sx = u.sx, sy = u.sy;
+  if (q.dl < 2) return hFoeNear(u, R + 40, (o, d) => hypot(o.x - sx, o.y - sy) > R + o.r ? 1e9 : d - (o === u.tgt ? 10 : 0));   // (a rabble: whoever is nearest)
   return hFoeNear(u, R + 40, (o, d) => {
     const ds = hypot(o.x - sx, o.y - sy); if (ds > R + o.r) return 1e9; let s = bow ? d * .45 : ds;
     if (bow) { if (d < K.min) s += 160; s += o.sh > 0 ? 34 : 0; s -= o.torch || o.burnKey ? 70 : 0; s -= HKIT[o.kit].range ? 22 : 0; s += o.hp / o.maxhp * 18; }
     else if (K.pike) s -= o.mass > 1.4 || o.charging ? 26 : 0; else if (K.heavy) s -= o.sh > 0 ? 18 : 0; else if (u.fastK) s -= (HKIT[o.kit].range ? 44 : 0) + (o.flee > 0 ? 30 : 0);
+    if (!bow) s -= (1 - o.hp / o.maxhp) * 22;   // (the badly hurt are finished first)
     if (o.flee > 0 && !u.fastK) s += 70;
     return s + (o.tn | 0) * (bow ? 4 : 12) - (o === u.tgt ? 16 : 0);
   });
 }
 function hSqBrain(u) {
-  const q = u.sq; if (!q) return; const K = HKIT[u.kit], bow = !!K.range, ord = q.ord, dart = u.dart > HU.t;
-  // the badly hurt step out of the line, and come back when they can stand
-  if (u.rest) { if (u.hp > u.maxhp * .58 || ord === 'charge') { u.rest = 0; q.key = ''; if (u.onRest) u.onRest(u, 0); } else if ((HU.t + u.id) % 40 === 0 && HU.t - (u.hurtT | 0) > 150) u.hp = min(u.maxhp, u.hp + 1); }
-  else if (u.man && !u.cap && u.hp < u.maxhp * .3 && ord !== 'charge' && q.n > 1) { u.rest = 1; q.key = ''; u.tgt = null; if (u.onRest) u.onRest(u, 1); }
+  const q = u.sq; if (!q) return; const K = HKIT[u.kit], bow = !!K.range, ord = q.ord, dart = u.dart > HU.t, dl = q.dl; u.line = 0;
+  // the badly hurt step out of the line (a disciplined squad), and come back when they can stand and have their nerve again
+  if (u.rest) { if ((u.hp > u.maxhp * .58 && u.mor > 38) || ord === 'charge') { u.rest = 0; q.key = ''; if (u.onRest) u.onRest(u, 0); } else if ((HU.t + u.id) % 40 === 0 && HU.t - (u.hurtT | 0) > 150) u.hp = min(u.maxhp, u.hp + 1); }
+  else if (dl >= 3 && u.man && !u.cap && u.hp < u.maxhp * .3 && ord !== 'charge' && q.n > 1) { u.rest = 1; q.key = ''; u.tgt = null; if (u.onRest) u.onRest(u, 1); }
   // whom to fight: looked at afresh a few times a second
   let t = u.tgt;
   if ((HU.t + u.id) % 9 === 0 || (t && !hAlive(t))) {
@@ -147,16 +160,57 @@ function hSqBrain(u) {
   const hk = u.hackT > HU.t && u.hack && !u.hack.open && !bow && ord !== 'back' ? u.hack : null;
   if (t && !(hk && hDist(u, t) > K.reach + t.r + 2)) {
     u.atSlot = false; const dt = hDist(u, t);
+    // a disciplined bow keeps its distance: a blade comes, it steps back through its own and shoots as it goes
+    if (bow && dl >= 3 && ord !== 'charge' && !u.rest && u.st === 'idle') {
+      const m = hFoeNear(u, 58, (o, d) => HKIT[o.kit].range || o.calm ? 1e9 : d);
+      if (m) { const a = atan2(u.y - m.y, u.x - m.x), bx = u.x + cos(a) * 26, by = u.y + sin(a) * 26; if (hypot(bx - u.sx, by - u.sy) < 80 && !hFree(bx, by, 3, u.team)) { u.tgt = t; u.mx = bx; u.my = by; u.pace = 1.15; if (hDist(u, m) > 30 && u.cd <= 0 && dt <= K.range * (u.rng || 1)) hAttack(u, atan2(t.y - u.y, t.x - u.x), t); return; } }
+    }
     // a run-up: beasts that gore, and anyone sent in at a charge, hit harder at the end of it (and a set pike is waiting)
     if (!bow && u.st === 'idle' && dt > 44 && dt < 170 && (K.charge || ord === 'charge' && !u.rest)) u.charging = 1; else if (dt > 190) u.charging = 0;
-    hFight(u, t, bow && ord !== 'charge' && ord !== 'follow'); if (K.pike && u.st === 'idle' && (t.charging || t.mass > 1.4) && dt < 70) u.brace = 1; return;
+    hFight(u, t, bow && (dl < 2 || ord !== 'charge' && ord !== 'follow'));   // (a rabble's bows never give ground)
+    if (K.pike && u.st === 'idle' && (dl >= 2 && (t.charging || t.mass > 1.4) && dt < 70 || q.setT > HU.t)) u.brace = 1;
+    if (dl >= 3 && ord !== 'charge' && hypot(u.x - u.sx, u.y - u.sy) < 14) u.line = 1;
+    return;
   }
   u.charging = 0;
   // nobody: to their place; and whatever stands in the way and can be broken is broken
   const d = hypot(u.sx - u.x, u.sy - u.y); u.atSlot = d < 4;
   if (hk) { if (hBlockNear(u, hk, K.reach + 2)) { if (u.st === 'idle' && u.cd <= 0) hAttack(u, atan2(clamp(u.y, hk.y0, hk.y1) - u.y, clamp(u.x, hk.x0, hk.x1) - u.x) || 0, null); } else hWalkTo(u, clamp(u.x, hk.x0, hk.x1), clamp(u.y, hk.y0, hk.y1), 1); return; }
   if (!u.atSlot) hWalkTo(u, u.sx, u.sy, (ord === 'back' ? (bow ? 1.3 : 1.05) : d > 46 ? 1.3 : d > 16 ? 1.12 : .9) * (u.charging ? 1.25 : 1));
-  if (u.atSlot && ord === 'hold') { if (K.pike && q.fd < 150) u.brace = 1; else if (u.sh > 0 && q.arrT > HU.t) u.brace = 1; }
+  if (u.atSlot && (ord === 'hold' || ord === 'follow')) { if (K.pike && dl >= 2 && (q.fd < 150 && ord === 'hold' || q.setT > HU.t)) u.brace = 1; else if (u.sh > 0 && (dl >= 2 && q.arrT > HU.t || q.wallT > HU.t)) u.brace = 1; }
+  if (dl >= 3 && u.atSlot && ord !== 'charge' && !u.rest) u.line = 1;
+}
+// ---------------- a war-wise squad: what it does together ----------------
+// a few times a second: each of these when it is called for, and then not again for a while (q.arts holds when)
+function hSquadArts(q) {
+  const t = HU.t, U = q.units.filter(u => hAlive(u) && !u.rest && !(u.flee > 0)), A = q.arts || (q.arts = {}); if (!U.length) return;
+  const say = (u, s, col) => { if (u) hBark(u, s, col || '#ffd35a'); };
+  // a shield wall: arrows are falling on them, and there are shields to make one. Everyone behind it takes a third of an arrow
+  if (q.arrT > t && (A.wall | 0) < t && q.ord !== 'charge') { const S = U.filter(u => u.sh > 0); if (S.length >= 2) { q.wallT = t + 360; A.wall = t + 960; say(S[0], 'SHIELD WALL!'); hFx('ring', q.cx, q.cy - 4, { life: 26, r: 26, col: q.col || '#8ff5e6' }); } }
+  // a volley: every bow at one mark at once (the marked one, or whoever matters most), and it lands harder for it
+  if (q.fn && (A.vol | 0) < t) {
+    const B = U.filter(u => HKIT[u.kit].range && u.st === 'idle'); if (B.length >= 2) {
+      const R = HKIT[B[0].kit].range, m = hAlive(q.tgt) ? q.tgt : hFoeNear(B[0], R * 1.1, (o, d) => d - (o.cap ? 90 : 0) - (HKIT[o.kit].range ? 40 : 0) - (o.mass > 1.4 ? 30 : 0) + o.hp / o.maxhp * 20);
+      const L = m ? B.filter(u => hDist(u, m) <= HKIT[u.kit].range * (u.rng || 1) && hDist(u, m) > HKIT[u.kit].min) : [];
+      if (L.length >= 2) { A.vol = t + 600; for (const u of L) { u.tgt = m; u.cd = 0; u.hitMul = 1.3; hAttack(u, atan2(m.y - u.y, m.x - u.x), m); } say(L[0], 'LOOSE!'); }
+    }
+  }
+  // pikes set together: something comes at them at a run, or something big. The points go deeper, and the shields are up
+  if ((A.set | 0) < t && q.fn) { const P = U.filter(u => HKIT[u.kit].pike); if (P.length) { const c = hFoeNear(P[0], 120, (o, d) => o.charging || o.mass > 1.4 || (o.sq && o.sq.ord === 'charge') ? d : 1e9); if (c) { q.setT = t + 300; A.set = t + 720; say(P[0], 'SET PIKES!'); } } }
+  // whoever leads them is marked: their captain (and, by a warden's band, you)
+  if (q.team !== 0 && q.tgt === HU.cmd && t > (A.capT | 0)) q.tgt = null;
+  if (!hAlive(q.tgt) && (A.cap | 0) < t && q.foe) {
+    let cap = null; const me = U[0];
+    if (q.team === 0) hNear(q.cx, q.cy, 230, o => { if (!cap && hAlive(o) && o.cap && o.team !== 0 && !o.calm && hHostile(me, o, hDist(me, o))) cap = o; });
+    else { const c = HU.cmd; if (c && hAlive(c) && hypot(c.x - q.cx, c.y - q.cy) < 230 && hHostile(me, c, hDist(me, c))) cap = c; }
+    if (cap) { q.tgt = cap; A.cap = t + 1200; A.capT = t + 420; if (q.team === 0) { cap.mark = t + 600; say(me, 'Their captain! Bring them down!', '#ff9a8a'); } else say(me, 'The warden! Take the warden!', '#ff9a8a'); }
+  }
+  // two to stand over anyone of theirs who falls, until they are got up or carried
+  if (q.team === 0) for (const f of q.units) {
+    if (f.st !== 'down' || !f.a || !f.a.dn) continue; const n = U.filter(u => u.cover === f).length; if (n >= 2) continue;
+    const C = U.filter(u => !u.cover && !HKIT[u.kit].range && !u.medic && hDist(u, f) < 220).sort((a, b) => hDist(a, f) - hDist(b, f)).slice(0, 2 - n);
+    for (const u of C) u.cover = f; if (C.length) say(C[0], 'Stand over ' + f.a.n + '!');
+  }
 }
 // ---------------- the mind of a band of men ----------------
 // q.wb: { trait (HRT), st, goal [x, y] where they are bound, post [x, y, dir] where they stand guard, leash, noRun }
@@ -181,7 +235,7 @@ function hWarband(q) {
   if (W.st === 'march' || W.st === 'guard' || W.st === 'idle') {   // seen: stop where they are and make a line of it
     W.st = 'form'; W.t0 = t; q.goal = null; q.path = null; q.way = null; q.ord = 'hold'; q.form = 'line'; q.key = ''; q.ax = q.cx; q.ay = q.cy; q.dir = a;
     // the sly keep a hand behind their back: the quick ones go round while the line holds the eye
-    if (W.trait === 'sly' && q.n >= 5 && !W.split) { W.split = 1; const fast = q.units.filter(u => hAlive(u) && !HKIT[u.kit].range && u !== q.cap).sort((p, o) => o.spd - p.spd).slice(0, max(2, (q.n * .4) | 0)); const q2 = hSquad({ team: q.team, brain: hWarband, home: q.home, col: q.col, wb: Object.assign({}, W, { st: 'charge', split: 1, post: null, goal: W.goal }), onBreak: q.onBreak, onHome: q.onHome, raid: q.raid }); for (const u of fast) hJoin(q2, u); q2.cx = q.cx; q2.cy = q.cy; q2.fx = q.fx; q2.fy = q.fy; q2.fn = q.fn; q2.dir = a; hFlank(q2, hh(q.id, 5, 7) < .5 ? -1 : 1); if (q.kids) q.kids.push(q2); }
+    if (W.trait === 'sly' && q.n >= 5 && !W.split) { W.split = 1; const fast = q.units.filter(u => hAlive(u) && !HKIT[u.kit].range && u !== q.cap).sort((p, o) => o.spd - p.spd).slice(0, max(2, (q.n * .4) | 0)); const q2 = hSquad({ team: q.team, dl: q.dl, brain: hWarband, home: q.home, col: q.col, wb: Object.assign({}, W, { st: 'charge', split: 1, post: null, goal: W.goal }), onBreak: q.onBreak, onHome: q.onHome, raid: q.raid }); for (const u of fast) hJoin(q2, u); q2.cx = q.cx; q2.cy = q.cy; q2.fx = q.fx; q2.fy = q.fy; q2.fn = q.fn; q2.dir = a; hFlank(q2, hh(q.id, 5, 7) < .5 ? -1 : 1); if (q.kids) q.kids.push(q2); }
     return;
   }
   if (q.ord === 'hold' && !q.goal) q.dir = hTurn(q.dir, a, .4);

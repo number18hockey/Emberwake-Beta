@@ -5,7 +5,8 @@
 //    hUnit            makes one                         hUnitsTick      a tick of all of them, their arrows and their dead
 //    hAttack/hStrike  a blow: wound up, landed, got over (HKIT says how long each kind of weapon takes)
 //    hHit             what a blow does: shields stop what comes from the front, a blow from the side or behind
-//                     bites deeper, a set pike stops a charge, and every wound is felt in the nerve
+//                     bites deeper, a set pike stops a charge, and every wound is felt in the nerve. A soldier's rank
+//                     arts (6-army.js) come in here too: riposte, impale, sunder, a dodge, the throat-cutter
 //    hMorale          nerve: outnumbered and bleeding they break and run; near friends and the warden they hold
 //    hFight / hFoeNear / hWalkTo    what brains are built from: close and strike (or stand off and shoot), choose, walk
 //  Teams: 0 yours, 1 the wild, 2 the dark, 3 and up the other wardens.
@@ -172,7 +173,7 @@ function hAttack(u, ang, tgt) {
 }
 function hStrike(u) {
   const K = HKIT[u.kit], a = u.aa; u.st = 'rec'; u.stT = round(K.rec * (u.fast || 1)); u.struck = HU.t;
-  if (K.range) { const t = u.atkT; if (hAlive(t)) hShoot(u, t, K); else if (u.aimAt) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); return; }
+  if (K.range) { const t = u.atkT; if (hAlive(t)) { hShoot(u, t, K); if (u.twin && (u.shots = (u.shots | 0) + 1) % 3 === 0) hShoot(u, t, K); } else if (u.aimAt) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); u.hitMul = 0; return; }
   if (K.lunge) { u.dash = [cos(a) * K.lunge, sin(a) * K.lunge, 5]; }
   const reach = K.reach + (K.lunge ? K.lunge * 3 : 0) + (u.rch || 0), hits = []; hFx('slash', u.x + cos(a) * 6, u.y + sin(a) * 6 - 9, { a, r: reach, arc: K.arc, life: 8, team: u.team });
   hNear(u.x, u.y, reach + 10, o => {
@@ -180,7 +181,7 @@ function hStrike(u) {
     if (o !== u.atkT && !hHostile(u, o, d) && !(u === HU.cmd && o.team !== 0)) return;
     let da = atan2(o.y - u.y, o.x - u.x) - a; da = atan2(sin(da), cos(da)); if (abs(da) > K.arc + (d < 8 ? .6 : 0)) return; hits.push([abs(da) + d * .02 - (o === u.atkT ? 2 : 0), o]);
   });
-  hits.sort((p, q) => p[0] - q[0]); const n = K.cleave ? 3 : u.cleave || 1; let any = false;
+  hits.sort((p, q) => p[0] - q[0]); const n = K.cleave ? (u.whirl ? 5 : 3) : u.cleave || 1; let any = false;
   for (let i = 0; i < min(n, hits.length); i++) { hHit(u, hits[i][1], K.dmg * u.dm * (u.hitMul || 1), { kit: K }); any = true; }
   // a gate, a wall, a door: whatever stands in the way can be hacked at
   if (!any && u.hack && hBlockNear(u, u.hack, reach + 4)) { hHackBlock(u, u.hack, K.dmg * u.dm * (K.heavy ? 1.6 : 1)); any = true; }
@@ -196,15 +197,19 @@ function hHit(a, v, dmg, o) {
   const rear = rel > 2.1, side = !rear && rel > 1.15, big = v.mass > 1.6; let blocked = false, word = '';
   if (v.inv > 0) return 0;
   // a set pike stops a charge, and the charger takes the point
-  if (a && a.charging && !o.arrow && v.brace && HKIT[v.kit].pike && rel < .95) { hHit(v, a, HKIT[v.kit].dmg * v.dm * 1.7, { kit: HKIT[v.kit] }); a.charging = 0; hFx('spark', v.x + cos(v.ang) * 10, v.y + sin(v.ang) * 10 - 8, { life: 8 }); return 0; }
+  if (v.sq && o.arrow) v.sq.arrT = HU.t + 150;   // (arrows are falling on them: shields up)
+  // a set pike stops a charge, and the charger takes the point (deeper from a champion, and from pikes set together)
+  if (a && a.charging && !o.arrow && v.brace && HKIT[v.kit].pike && rel < .95) { hHit(v, a, HKIT[v.kit].dmg * v.dm * (v.impale ? 2.4 : 1.7) * (v.sq && v.sq.setT > HU.t ? 1.3 : 1), { kit: HKIT[v.kit] }); a.charging = 0; hFx('spark', v.x + cos(v.ang) * 10, v.y + sin(v.ang) * 10 - 8, { life: 8 }); return 0; }
   if (v.guard && rel < 1.25) { blocked = true; word = v.guardT < 9 ? 'PARRY' : ''; if (word && a && !o.arrow) { a.st = 'stun'; a.stT = 46; } }
-  else if (v.sh > 0 && !rear && v.st !== 'stun' && v.st !== 'wind') { let c = v.sh * (side ? .45 : 1) * (v.brace ? 1.4 : 1) * (o.arrow ? 1.35 : 1) * (K.heavy ? .55 : 1); if (Math.random() < min(.92, c)) blocked = true; }
-  if (blocked) { dmg *= o.arrow ? 0 : K.heavy ? .4 : .12; hFx('spark', v.x + cos(from) * 5, v.y + sin(from) * 5 - 10, { life: 7 }); if (v.onScreen) sfx(o.arrow ? 'thud' : 'clang', 70); if (word) hPopAt(v.x, v.y - 26, word, '#8ff5e6'); if (v.guard) v.stam = max(0, v.stam - (K.heavy ? 34 : 16)); }
+  else if (v.sh > 0 && !rear && v.st !== 'stun' && v.st !== 'wind') { let c = v.sh * (side ? .45 : 1) * (v.brace ? 1.4 : 1) * (o.arrow ? 1.35 : 1) * (K.heavy ? .55 : 1) * (v.line ? 1.15 : 1); if (Math.random() < min(.92, c)) blocked = true; if (blocked && v.riposte && a && !o.arrow && !K.heavy && a.st !== 'stun' && Math.random() < .5) { a.st = 'stun'; a.stT = 30; word = 'RIPOSTE'; } }
+  if (blocked) { dmg *= o.arrow ? 0 : K.heavy ? .4 : .12; hFx('spark', v.x + cos(from) * 5, v.y + sin(from) * 5 - 10, { life: 7 }); if (v.onScreen) sfx(o.arrow ? 'thud' : 'clang', 70); if (word && v.onScreen) hPopAt(v.x, v.y - 26, word, '#8ff5e6'); if (v.guard) v.stam = max(0, v.stam - (K.heavy ? 34 : 16)); }
   else {
-    if (rear) dmg *= K.stab ? 2.4 : 1.6; else if (side) dmg *= 1.25;
+    if (v.dodge && v.st !== 'stun' && v.st !== 'wind' && Math.random() < v.dodge) { if (v.onScreen) hPopAt(v.x, v.y - 26, 'DODGE', '#8fd0d8'); return 0; }   // (a scout who is not there when it lands)
+    if (o.arrow && v.sq && v.sq.wallT > HU.t) dmg *= .35;   // (behind a shield wall)
+    if (rear) dmg *= K.stab ? (a && a.cutter ? 3.2 : 2.4) : 1.6; else if (side) dmg *= 1.25;
     if (a && a.charging) { dmg *= 1.5; a.charging = 0; if (!big) { v.st = 'stun'; v.stT = 22; } }
     if (o.arrow && hKindAt(v.x, v.y) === HK.wood && Math.random() < .35) { hFx('spark', v.x, v.y - 12, { life: 5 }); return 0; }
-    dmg *= 1 - v.arm;
+    dmg *= 1 - v.arm; if (a && a.sunder && v.arm > 0) v.arm = max(0, v.arm - .04);   // (an axe that knows how: each blow strips some of it)
   }
   dmg = max(0, dmg); v.hp -= dmg; v.flash = 5; v.hurtBy = a; v.hurtT = HU.t; if (a && a.team !== v.team) v.calm = 0;
   if (!blocked) {
@@ -261,9 +266,14 @@ function hMorale(u) {
   if (theirs) { d += theirs > mine * 2 ? -3.2 : theirs > mine * 1.4 ? -1.2 : mine > theirs * 1.5 ? 1.6 : .3; if (u.hp < u.maxhp * .35) d -= 1.4; }
   else d += 2.5;
   const c = HU.cmd; if (u.team === 0 && c && hAlive(c) && hDist(u, c) < 120) d += 1.8;
-  if (u.sq && u.sq.cap && hAlive(u.sq.cap) && u.sq.cap !== u) d += 1; if (u.sq && u.sq.rally > HU.t) d += 4;
+  if (u.sq && u.sq.cap && hAlive(u.sq.cap) && u.sq.cap !== u) d += 1; if (u.sq && u.sq.rally > HU.t) d += 4; if (u.line) d += .5;   // (a friend's shoulder against yours)
   u.mor = clamp(u.mor + d, 0, 100);
-  if (u.mor < 16 && theirs && !u.flee && u.st !== 'down') { u.flee = 200 + ((Math.random() * 160) | 0); u.tgt = null; if (u.st === 'wind') u.st = 'idle'; if (u.onRout) u.onRout(u); }
+  // they break: a better drilled squad breaks later; and a disciplined one first steps back behind its own line, and runs only if it gets worse there
+  const Q = u.sq, dl = Q ? Q.dl || 2 : 2, low = dl >= 4 ? 7 : dl >= 3 ? 11 : 16;
+  if (u.mor < low && theirs && !u.flee && u.st !== 'down') {
+    if (dl >= 3 && u.man && !u.rest && !u.cap && Q.n > 1 && Q.ord !== 'charge') { u.rest = 1; Q.key = ''; u.tgt = null; u.mor = low + 8; if (u.onRest) u.onRest(u, 1); return; }
+    u.flee = 200 + ((Math.random() * 160) | 0); u.tgt = null; if (u.st === 'wind') u.st = 'idle'; if (u.onRout) u.onRout(u);
+  }
 }
 // running: away from whoever is nearest, toward where their own are (the squad's home), until the nerve comes back
 function hFleeStep(u) {

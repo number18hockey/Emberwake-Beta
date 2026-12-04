@@ -220,7 +220,7 @@ function hRaidOut(R, g) {
   // home: back along the way they came, a good bowshot and more
   let hx = g.x, hy = g.y, left = 640; for (let i = g.pi - 1; i >= 0 && left > 0; i--) { const p = g.pts[i], d = hypot(p[0] - hx, p[1] - hy) || 1; if (d >= left) { hx += (p[0] - hx) / d * left; hy += (p[1] - hy) / d * left; left = 0; } else { hx = p[0]; hy = p[1]; left -= d; } }
   const make = (list, wb, o) => {
-    if (!list.length) return; const q = hSquad(Object.assign({ team, brain: hWarband, home: [hx, hy], col: HRCOL[rv.col][0], raid: R, wb: Object.assign({ trait: rv.trait, st: 'idle' }, wb), onBreak: hRaidBroke, onHome: hRaidHome, ax: g.x, ay: g.y, dir, kids: R.sq }, o));
+    if (!list.length) return; const q = hSquad(Object.assign({ team, dl: 1 + R.tier, brain: hWarband, home: [hx, hy], col: HRCOL[rv.col][0], raid: R, wb: Object.assign({ trait: rv.trait, st: 'idle' }, wb), onBreak: hRaidBroke, onHome: hRaidHome, ax: g.x, ay: g.y, dir, kids: R.sq }, o));
     list.forEach((cls, i) => { const u = hRaider(cls, g.x + ((i * 37) % 44) - 22, g.y + ((i * 53) % 32) - 16, team, rv.col, rv.str, R.tier, { raid: R, onDie: hRaiderDie, name: cls === 'captain' ? rv.n : cls === 'thief' ? 'a thief' : cls === 'torch' ? 'a fire-raiser' : rv.n + "'s " + cls, ang: dir }); if (u.cap) { q.cap = u; R.cap = u; } if (o && o.each) o.each(u); hJoin(q, u); R.units.push(u); });
     q.cx = g.x; q.cy = g.y; R.sq.push(q);
   };

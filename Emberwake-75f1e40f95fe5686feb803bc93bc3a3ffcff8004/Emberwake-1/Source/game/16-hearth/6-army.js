@@ -2,10 +2,15 @@
 //  THE HEARTH: its soldiers.
 //  A soldier is one of the townsfolk who took up arms at the barracks: the same name, the same face. Each is a unit
 //  in the country like you (12-units.js) and stands in one of three squads (16-squads.js gives the squad its
-//  formation and each of them their place in it). There are five arms, and each is good against something:
+//  formation and each of them their place in it). There are six arms, and each is good for something:
 //    BLADE  sword and shield: the front of the line           PIKE   a long spear from the second rank: set, it stops a charge
 //    BOW    stands well back and shoots the unshielded        AXE    slow and heavy: breaks shields, gates and big things
 //    SCOUT  quick and quiet: runs down bows and the routed, and is not seen in a wood until close
+//    MEDIC  at the back with bandages: binds the hurt in the fight and gets the fallen up (a town with a healer)
+//  How well a squad thinks is its DRILL, I to IV (HDRILL), raised at the barracks: a raw squad runs at whoever is nearest;
+//  a war-wise one makes a shield wall, looses volleys and sets its pikes together. What they carry and wear is the
+//  ARMOURY's (HARMS_W, HARMS_A), bought for everyone at once. And each soldier who lives long enough learns the art
+//  of their arm: one at VETERAN, another at CHAMPION (HPERK).
 //  What you can tell a squad (hold Q for the wheel, or TAB for the view from above, where the day slows):
 //    post    home, each squad at its own place in the town      follow  with you: behind on the march, in front when a foe shows
 //    hold    walk to where you point, form up facing them, and stand: nothing draws them off it
@@ -15,17 +20,46 @@
 //  them (E) and they stand again; hold the ground they lie on and they are carried home alive; leave it to the enemy
 //  and most die.
 //  HS.army  [{ id, n name, sk look, c class, xp, hp 0..1, sq squad, tr training left, k kills, w wounded (ticks abed), dn down, aw away (a mission's id) }]
-//  HS.sq    [{ o order kept (post, follow, hold), x, y, dir, form }] x 4 (the fourth is the beasts' pack)
+//  HS.sq    [{ o order kept (post, follow, hold), x, y, dir, form, dl drill 1..4, dt the drill being learned (0: none), dp how far }] x 4 (the fourth is the beasts' pack)
+//  HS.arms  { w, a }  the armoury: the tier of the weapons and of the armour every soldier has
 //  HS.fallen  [[name, class, day, where]]
 // ============================================================
 const HCLS = {
-  blade: { n: 'BLADE', d: 'Sword and shield: the front of the line. They take the blow so the others need not.', wid: ['copper_shortsword', 'bronze_sword', 'iron_sword', 'steel_sword'], off: 1, kit: 'sword', lk: 'sword', hp: 96, dm: 1, sh: .62, arm: .14, spd: 1.22, c: [8, 0, 5], t: 55, pip: '#bfc3d6', w: 'sword' },
-  pike: { n: 'PIKE', d: 'A long spear from the second rank: it reaches past the shields, and set against a charge it stops it dead.', wid: ['flint_spear', 'bronze_spear', 'iron_spear', 'steel_halberd'], kit: 'spear', lk: 'spear', hp: 78, dm: 1, arm: .08, spd: 1.2, c: [12, 0, 3], t: 50, pip: '#c9a06a', w: 'pike' },
-  bow: { n: 'BOW', d: 'An archer. Stands well back, shoots those without shields first, and gives ground to a blade.', wid: ['wood_shortbow', 'wood_shortbow', 'bone_recurve', 'glass_longbow'], kit: 'bow', lk: 'bow', hp: 58, dm: 1, arm: .04, spd: 1.28, c: [14, 0, 1], t: 50, pip: '#8fcf7a', w: 'bow' },
-  axe: { n: 'AXE', d: 'A two-handed axe: slow, and it goes through shields, gates and anything big. Needs a real barracks.', wid: ['bronze_battleaxe', 'bronze_battleaxe', 'iron_battleaxe', 'steel_greataxe'], kit: 'axe', lk: 'axe', hp: 88, dm: 1, arm: .1, spd: 1.18, c: [10, 0, 9], t: 65, need: 2, pip: '#e2946a', w: 'axe' },
-  scout: { n: 'SCOUT', d: 'Light and quick. Runs down archers and the routed, sees further, and is not seen in a wood until close.', wid: ['flint_daggers', 'flint_daggers', 'iron_daggers', 'steel_daggers'], kit: 'knife', lk: 'sword', hp: 56, dm: 1.25, arm: .04, spd: 1.62, light: 1, c: [6, 0, 2], t: 40, pip: '#8fd0d8', w: 'knives' }
+  blade: { n: 'BLADE', d: 'Sword and shield: the front of the line. They take the blow so the others need not.', wid: ['copper_shortsword', 'bronze_sword', 'iron_sword', 'steel_sword', 'ember_sword'], off: 1, kit: 'sword', lk: 'sword', hp: 96, dm: 1, sh: .62, arm: .14, spd: 1.22, c: [8, 0, 5], t: 55, pip: '#bfc3d6', w: 'sword' },
+  pike: { n: 'PIKE', d: 'A long spear from the second rank: it reaches past the shields, and set against a charge it stops it dead.', wid: ['flint_spear', 'bronze_spear', 'iron_spear', 'steel_halberd', 'ember_halberd'], kit: 'spear', lk: 'spear', hp: 78, dm: 1, arm: .08, spd: 1.2, c: [12, 0, 3], t: 50, pip: '#c9a06a', w: 'pike' },
+  bow: { n: 'BOW', d: 'An archer. Stands well back, shoots those without shields first, and gives ground to a blade.', wid: ['wood_shortbow', 'wood_shortbow', 'bone_recurve', 'glass_longbow', 'ember_longbow'], kit: 'bow', lk: 'bow', hp: 58, dm: 1, arm: .04, spd: 1.28, c: [14, 0, 1], t: 50, pip: '#8fcf7a', w: 'bow' },
+  axe: { n: 'AXE', d: 'A two-handed axe: slow, and it goes through shields, gates and anything big. Needs a real barracks.', wid: ['bronze_battleaxe', 'bronze_battleaxe', 'iron_battleaxe', 'steel_greataxe', 'ember_axe'], kit: 'axe', lk: 'axe', hp: 88, dm: 1, arm: .1, spd: 1.18, c: [10, 0, 9], t: 65, need: 2, pip: '#e2946a', w: 'axe' },
+  scout: { n: 'SCOUT', d: 'Light and quick. Runs down archers and the routed, sees further, and is not seen in a wood until close.', wid: ['flint_daggers', 'flint_daggers', 'iron_daggers', 'steel_daggers', 'dawn_daggers'], kit: 'knife', lk: 'sword', hp: 56, dm: 1.25, arm: .04, spd: 1.62, light: 1, c: [6, 0, 2], t: 40, pip: '#8fd0d8', w: 'knives' },
+  medic: { n: 'MEDIC', d: 'Carries bandages more than a cudgel. Keeps to the back, binds whoever is worst hurt, and gets the fallen up before it is too late.', wid: ['wood_club', 'wood_club', 'wood_club', 'wood_club', 'wood_club'], kit: 'club', lk: 'sword', hp: 64, dm: .55, arm: .04, spd: 1.3, light: 1, c: hC({ wood: 6, food: 12 }), t: 45, need: 2, heal: 1, pip: '#f2e8d6', w: 'bandages' }
 };
-const HCLS_K = ['blade', 'pike', 'bow', 'axe', 'scout'];
+const HCLS_K = ['blade', 'pike', 'bow', 'axe', 'scout', 'medic'];
+// what each arm learns of its own: the first art at VETERAN, the second at CHAMPION
+const HPERK = {
+  blade: [['SHIELD-WISE', 'the shield is up a tenth more often'], ['RIPOSTE', 'a blow caught on the shield staggers whoever struck it']],
+  pike: [['LONG REACH', 'the point reaches a hand further'], ['IMPALE', 'set against a charge, the point goes half as deep again']],
+  bow: [['KEEN EYE', 'shoots a sixth further'], ['TWO ARROWS', 'every third time, a second arrow follows the first']],
+  axe: [['SUNDER', 'each blow that lands strips some of the armour it hit'], ['WHIRLWIND', 'a swing takes in five, not three']],
+  scout: [['SLIPPERY', 'one blow in seven is simply not there when it lands'], ['THROAT-CUTTER', 'a stab from behind does a third more again']],
+  medic: [['QUICK HANDS', 'binds a quarter of a wound, and sooner'], ['FIELD SURGEON', 'gets the fallen up twice as fast, and mends all near a little']]
+};
+// a squad's drill: how well it thinks. bar: the barracks it needs; days: how long it takes to learn
+const HDRILL = [null,
+  { n: 'RABBLE', d: 'runs at whoever is nearest and breaks the line to chase them; fights on hurt until it falls; bows stand and shoot what is closest', s: 'charges blindly' },
+  { n: 'DRILLED', d: 'chooses its foes: finishes the badly hurt, goes for archers, spreads its blows; holds its line; pikes set against a charge; shields go up under arrows', s: 'chooses its foes', c: hC({ wood: 20, food: 30 }), days: .3, bar: 1 },
+  { n: 'DISCIPLINED', d: 'stands shoulder to shoulder (a line blocks better); bows keep their distance and shoot as they go; the badly hurt step back to mend; the shaken fall back in order instead of running', s: 'keeps formation, kites, mends', c: hC({ iron: 20, planks: 10, food: 60 }), days: .6, bar: 2 },
+  { n: 'WAR-WISE', d: 'fights as one: a shield wall when the arrows come, a volley at one mark, pikes set together against a charge, two to stand over anyone who falls, and their captain marked', s: 'shield wall, volleys, set pikes', c: hC({ steel: 10, relics: 1, food: 100 }), days: 1, bar: 4 }];
+const HDRILL_RN = ['', 'I', 'II', 'III', 'IV'];
+// the armoury: what every soldier carries (t: which of their arm's weapons it is) and wears. fire: the town level it needs
+const HARMS_W = [
+  { n: 'BRONZE ARMS', s: 'BRONZE', d: 'bronze and flint, what the yard had', e: 'what the yard had', dm: 1, t: 1 },
+  { n: 'IRON ARMS', s: 'IRON', d: 'iron edges and heads: every blow a sixth harder', e: 'every blow a sixth harder', dm: 1.16, t: 2, c: hC({ wood: 20, iron: 40 }), forge: 2 },
+  { n: 'STEEL ARMS', s: 'STEEL', d: 'tempered steel: every blow a third harder', e: 'every blow a third harder', dm: 1.33, t: 3, c: hC({ planks: 10, steel: 24 }), forge: 3 },
+  { n: 'EMBER-FORGED ARMS', s: 'EMBER', d: 'steel quenched in the hearth: every blow half as hard again, and they shine', e: 'blows half as hard again', dm: 1.5, t: 4, c: hC({ ember: 20, steel: 30, crystal: 3 }), forge: 3, fire: 6 }];
+const HARMS_A = [
+  { n: 'PADDED COATS', s: 'PADDED', d: 'quilted cloth and leather', e: 'quilted cloth and leather', arm: 0 },
+  { n: 'MAIL', s: 'MAIL', d: 'iron rings: blows hurt a twelfth less', e: 'blows hurt a twelfth less', arm: .08, c: hC({ iron: 50 }), forge: 2 },
+  { n: 'PLATE', s: 'PLATE', d: 'steel plates over the mail: blows hurt a sixth less', e: 'blows hurt a sixth less', arm: .16, c: hC({ iron: 10, steel: 30 }), forge: 3 },
+  { n: 'EMBER PLATE', s: 'EMBER', d: 'plate blackened in the hearth: blows hurt a quarter less', e: 'blows hurt a quarter less', arm: .24, c: hC({ ember: 20, steel: 40, relics: 2 }), forge: 3, fire: 6 }];
 const HRANK = ['RECRUIT', 'SOLDIER', 'VETERAN', 'CHAMPION'], HRANK_XP = [0, 3, 10, 26];
 const HSQ = [{ n: 'I', col: '#e2483b', dk: '#8f2f36' }, { n: 'II', col: '#5aa9e6', dk: '#2f5f8f' }, { n: 'III', col: '#ffd35a', dk: '#b8860b' }, { n: 'PK', col: '#9bcc68', dk: '#4a6c34' }];
 const HORD = { post: 'AT THEIR POSTS', follow: 'WITH YOU', hold: 'HOLDING', move: 'MOVING', charge: 'CHARGING', flank: 'FLANKING', back: 'FALLING BACK' };
@@ -43,28 +77,36 @@ SFX.drum = () => { noise(.12, .3, 90, 60, 1.2, 'lowpass'); noise(.1, .22, 90, 60
 const hItem = id => IT[id] && IT[id].held ? IT[id] : null;
 
 // ---------------- kept with the town ----------------
-const hSqBlank = () => ({ o: 'post', x: 0, y: 0, dir: 0, form: 'line' });
-function hArmyBlank() { return { army: [], fallen: [], sq: [0, 1, 2, 3].map(hSqBlank), aid: 0, kin: [] }; }
+const hSqBlank = () => ({ o: 'post', x: 0, y: 0, dir: 0, form: 'line', dl: 1, dt: 0, dp: 0 });
+function hArmyBlank() { return { army: [], fallen: [], sq: [0, 1, 2, 3].map(hSqBlank), aid: 0, kin: [], arms: { w: 0, a: 0 } }; }
 function hArmyLoad(S, d) {
   Object.assign(HARMY, { q: [], sel: 15, wheel: null, rally: 0, t: 0, tab: 0 });
   if (!S || !d) return;
   if (Array.isArray(d.army)) for (const q of d.army.slice(0, 40)) { if (!Array.isArray(q) || !HCLS[q[2]]) continue; S.army.push({ id: ++S.aid, n: String(q[0]).slice(0, 12), sk: q[1] | 0, c: q[2], xp: max(0, num(q[3], 0)), hp: clamp(num(q[4], 1), .05, 1), sq: clamp(q[5] | 0, 0, 2), tr: max(0, q[6] | 0), k: max(0, q[7] | 0), w: max(0, q[8] | 0), u: null, aw: 0 }); }
   if (Array.isArray(d.fallen)) S.fallen = d.fallen.filter(q => Array.isArray(q)).slice(-40).map(q => [String(q[0]).slice(0, 12), HCLS[q[1]] ? q[1] : 'blade', q[2] | 0, String(q[3] || '').slice(0, 40)]);
   if (Array.isArray(d.kin)) for (const q of d.kin.slice(0, 6)) if (Array.isArray(q) && typeof q[0] === 'string') S.kin.push({ id: ++S.aid, n: q[0].slice(0, 12), hp: clamp(num(q[1], 1), .05, 1), u: null });
-  if (Array.isArray(d.sq)) d.sq.slice(0, 4).forEach((q, i) => { if (!q) return; const o = q.o === 'follow' ? 'follow' : q.o === 'post' || !isFinite(q.y) ? 'post' : 'hold'; S.sq[i] = { o, x: num(q.x, 0), y: num(q.y, 0), dir: num(q.dir, 0), form: HFORM.includes(q.form) && q.form !== 'column' ? q.form : 'line' }; });
+  // (a town kept from before there were drills: its squads already knew what a drilled squad knows; and its soldiers carry what its forge gave them)
+  if (Array.isArray(d.sq)) d.sq.slice(0, 4).forEach((q, i) => { if (!q) return; const o = q.o === 'follow' ? 'follow' : q.o === 'post' || !isFinite(q.y) ? 'post' : 'hold', dl = clamp(q.dl === undefined ? 2 : q.dl | 0, 1, 4), dt = (q.dt | 0) > dl && (q.dt | 0) <= 4 ? q.dt | 0 : 0; S.sq[i] = { o, x: num(q.x, 0), y: num(q.y, 0), dir: num(q.dir, 0), form: HFORM.includes(q.form) && q.form !== 'column' ? q.form : 'line', dl, dt, dp: dt ? clamp(num(q.dp, 0), 0, 1) : 0 }; });
+  S.arms = d.arms && typeof d.arms === 'object' ? { w: clamp(d.arms.w | 0, 0, HARMS_W.length - 1), a: clamp(d.arms.a | 0, 0, HARMS_A.length - 1) } : Array.isArray(d.army) ? { w: -1, a: -1 } : { w: 0, a: 0 };
 }
-function hArmySave() { const S = HS; return { army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), a.dn ? .1 : r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.dn ? 14000 : a.w | 0]), fallen: S.fallen, sq: S.sq.map(q => ({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form })), kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp)]) }; }
+function hArmySave() { const S = HS; return { army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), a.dn ? .1 : r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.dn ? 14000 : a.w | 0]), fallen: S.fallen, sq: S.sq.map(q => ({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 })), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp)]) }; }
 
 // ---------------- who they are ----------------
 const hRankOf = a => { let r = 0; for (let i = 1; i < 4; i++) if (a.xp >= HRANK_XP[i]) r = i; return r; };
 const hForgeLv = () => { const k = hKindOn('forge'); return k ? HS.lots[k].lv : 0; };
+const hDrillOf = i => (HS.sq[i] && HS.sq[i].dl) || 1;
+const hArmsW = () => clamp(HS.arms ? HS.arms.w : 0, 0, HARMS_W.length - 1), hArmsA = () => clamp(HS.arms ? HS.arms.a : 0, 0, HARMS_A.length - 1);
+// (each look is drawn for every armour, every arm and every squad: SK 28 on)
+const hSoldierSk = a => 28 + (hArmsA() * HCLS_K.length + HCLS_K.indexOf(a.c)) * 3 + a.sq;
+const hGearKey = a => hArmsW() * 1e5 + hArmsA() * 1e4 + hDrillOf(a.sq) * 100 + hRankOf(a) * 10 + a.sq;
+const hPerkOf = a => { const r = hRankOf(a); return r >= 2 ? HPERK[a.c].slice(0, r - 1) : []; };
 const hBarLv = () => { let l = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'barracks') l = max(l, L.lv); } return l; };
 const hFit = a => a.tr <= 0 && !(a.w > 0) && !a.aw && !a.dn;
 const hAbed = a => a.w > 0 || !!a.dn;   // out of it: abed, or lying where they fell
 function hArmyCap() { let n = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'barracks' && L.lv > 0) n += hDef(L).troops; } return n; }
 const hFreeHand = () => HS.folk.find(q => !q.job && !q.out && !q.in) || HS.folk.find(q => !q.job && !q.out);
 function hTrainWhy(cls) {
-  const C = HCLS[cls]; if (!hKindOn('barracks')) return 'needs a drill yard'; if (C.need && hBarLv() < C.need) return 'needs a BARRACKS, not a yard'; if (HS.army.length >= hArmyCap()) return 'no room: a bigger barracks holds more';
+  const C = HCLS[cls]; if (!hKindOn('barracks')) return 'needs a drill yard'; if (C.need && hBarLv() < C.need) return 'needs a BARRACKS, not a yard'; if (C.heal && !hKindOn('healer')) return 'needs a HEALER in the town'; if (HS.army.length >= hArmyCap()) return 'no room: a bigger barracks holds more';
   if (!hFreeHand()) return 'nobody is free: it takes someone with no trade'; const lack = hLack(C.c); return lack ? 'not enough ' + lack : '';
 }
 function hTrain(cls) {
@@ -78,24 +120,30 @@ function hDismiss(a) {
   const S = HS, i = S.army.indexOf(a); if (i < 0) return; if (a.dn || a.aw) { sfx('deny'); return; } S.army.splice(i, 1); const u = a.u; if (u) u.gone = true;
   const f = hFolkNew(a.n, a.sk, null); if (u && hAtHome(u.x) && abs(u.y - 184) < 60) { f.x = f.px = u.x; f.y = f.py = clamp(u.y, HPLAN.r0, HPLAN.r1); } S.folk.push(f); hSay(a.n + ' has laid down arms.'); hAssign(); hDirty(); sfx('ui');
 }
+// what a soldier is: their arm, their rank, their squad's drill, and what the armoury gives them (the light arms wear less of it)
 function hSoldierStats(a, u) {
-  const C = HCLS[a.c], r = hRankOf(a), fl = hForgeLv(), k = u.maxhp ? u.hp / u.maxhp : a.hp, tav = hKindOn('tavern');
-  u.maxhp = round(C.hp * (1 + .16 * r)); u.hp = max(1, round(u.maxhp * k)); u.kit = C.kit; u.dm = C.dm * (1 + .09 * r) * (1 + .12 * fl) * (tav ? 1.05 : 1); u.sh = C.sh || 0; u.arm = (C.arm || 0) + .03 * fl;
-  u.spd = C.spd; u.skill = min(.92, .5 + .12 * r); u.nerve = 58 + 9 * r + (tav ? 6 : 0); u.light = C.light || 0; u.fastK = C.light ? 1 : 0; u.sneak = a.c === 'scout' ? 1 : 0; u.name = a.n;
-  u.look = hLookMan(SK[28 + HCLS_K.indexOf(a.c) * 3 + a.sq] || SK[28], hItem(C.wid[min(3, fl)]) || hItem('copper_shortsword'), C.off ? IT.shield : null, { kit: C.lk }); u.gkey = fl * 16 + r * 4 + a.sq; u.rank = hRankFor(u);
+  const C = HCLS[a.c], r = hRankOf(a), W = HARMS_W[hArmsW()], A = HARMS_A[hArmsA()], dl = hDrillOf(a.sq), k = u.maxhp ? u.hp / u.maxhp : a.hp, tav = hKindOn('tavern'), P = r >= 2 ? a.c : '', P2 = r >= 3 ? a.c : '';
+  u.maxhp = round(C.hp * (1 + .16 * r)); u.hp = max(1, round(u.maxhp * k)); u.kit = C.kit; u.dm = C.dm * (1 + .09 * r) * W.dm * (tav ? 1.05 : 1); u.sh = (C.sh || 0) + (P === 'blade' ? .1 : 0); u.arm = (C.arm || 0) + A.arm * (C.light || a.c === 'bow' ? .6 : 1);   // (bows, scouts and medics go lighter)
+  u.spd = C.spd; u.skill = min(.95, .5 + .12 * r + .03 * (dl - 1)); u.nerve = 58 + 9 * r + 4 * (dl - 1) + (tav ? 6 : 0); u.light = C.light || 0; u.fastK = a.c === 'scout' ? 1 : 0; u.sneak = a.c === 'scout' ? 1 : 0; u.name = a.n;
+  // the arts of the ranks (12-units.js asks for each where a blow is struck or taken)
+  u.riposte = P2 === 'blade'; u.rch = P === 'pike' ? 4 : 0; u.impale = P2 === 'pike'; u.rng = P === 'bow' ? 1.16 : 1; u.twin = P2 === 'bow'; u.sunder = P === 'axe'; u.whirl = P2 === 'axe'; u.dodge = P === 'scout' ? .15 : 0; u.cutter = P2 === 'scout';
+  u.medic = C.heal ? 1 + (r >= 2 ? 1 : 0) + (r >= 3 ? 1 : 0) : 0; u.ins = r >= 2 ? r - 1 : 0;
+  u.look = hLookMan(SK[hSoldierSk(a)] || SK[28], hItem(C.wid[W.t]) || hItem(C.wid[3]) || hItem('copper_shortsword'), C.off ? IT.shield : null, { kit: C.lk }); u.gkey = hGearKey(a); u.rank = C.heal ? 3 : hRankFor(u);
 }
 function hSoldierUnit(a) {
   const q = HARMY.q[a.sq]; let x = q.ax + ((a.id * 37) % 21) - 10, y = q.ay + ((a.id * 53) % 15) - 7; if (hFree(x, y, 4, 0)) { x = hMid() + ((a.id * 37) % 60) - 30; y = HPLAN.walk + ((a.id * 11) % 14); }
-  const u = hUnit({ team: 0, x, y, man: 1, a, onFall: hSoldierFall, onKill: hSoldierKill, onRest: hSoldierRest, onRout: hSoldierRout }); hSoldierStats(a, u); u.hp = max(1, round(u.maxhp * a.hp)); u.mor = u.nerve; a.u = u; hJoin(q, u); return u;
+  const u = hUnit({ team: 0, x, y, man: 1, a, brain: HCLS[a.c].heal ? hMedicBrain : null, onFall: hSoldierFall, onKill: hSoldierKill, onRest: hSoldierRest, onRout: hSoldierRout }); hSoldierStats(a, u); u.hp = max(1, round(u.maxhp * a.hp)); u.mor = u.nerve; a.u = u; hJoin(q, u); return u;
 }
 function hSoldierKill(u, v) { if (u.a && v.team !== 0 && !v.prey) hCredit(u.a, u, v); }
 function hSoldierRest(u, on) { hBark(u, fpick(on ? HBARK.hit : HBARK.rest), on ? '#ff9a8a' : '#fff1a8'); }
 function hSoldierRout(u) { const q = u.sq; if (q && HU.t - (q.routT || -999) > 300) { q.routT = HU.t; hBark(u, 'Run!', '#ff9a8a'); if (u.a) hSay(u.a.n + ' has lost heart, and runs.', '#ff9a8a'); } }
-function hCredit(a, u, v) {
-  const r0 = hRankOf(a); a.k++; a.xp += v.cap ? 3 : v.mass > 1.4 ? 1.5 : 1; const r = hRankOf(a);
-  if (Math.random() < .35) hBark(u, fpick(HBARK.kill));
-  if (r > r0) { hSoldierStats(a, u); u.hp = u.maxhp; hRaidNote('prom', a.n); hSay(a.n + ' has earned it: ' + HRANK[r].toLowerCase() + '.', '#ffd35a'); hBark(u, HRANK[r] + '!', '#ffd35a'); hFx('ring', u.x, u.y - 4, { life: 26, r: 18, col: '#ffd35a' }); if (u.onScreen) sfx('newmove', 0); }
-  G.dirty = true;
+function hCredit(a, u, v) { a.k++; if (Math.random() < .35) hBark(u, fpick(HBARK.kill)); hXp(a, u, v.cap ? 3 : v.mass > 1.4 ? 1.5 : 1); }
+// a soldier learns by living through it: by kills, and a medic by those they bind. A new rank is told, with its art
+function hXp(a, u, n) {
+  const r0 = hRankOf(a); a.xp += n; const r = hRankOf(a); G.dirty = true; if (r <= r0) return;
+  const P = r >= 2 ? HPERK[a.c][r - 2] : null; hRaidNote('prom', a.n); hSay(a.n + ' has earned it: ' + HRANK[r].toLowerCase() + '.' + (P ? ' ' + P[0] + ': ' + P[1] + '.' : ''), '#ffd35a');
+  if (P) hToast(a.n.toUpperCase() + ': ' + HRANK[r], P[0].toLowerCase() + ': ' + P[1], '#ffd35a', HUI_IC.star);
+  if (u && hAlive(u)) { hSoldierStats(a, u); u.hp = u.maxhp; hBark(u, HRANK[r] + '!', '#ffd35a'); hFx('ring', u.x, u.y - 4, { life: 26, r: 18, col: '#ffd35a' }); if (u.onScreen) sfx('newmove', 0); }
 }
 // where each squad stands when the order is only to keep the town: I at the west gate, II at the east, III and the pack by
 // the fire. When a horn has sounded from one road, the first two both stand to it (a watchtower that has seen both keeps them split)
@@ -109,7 +157,7 @@ function hPostFor(i) {
 function hArmyBegin() {
   const S = HS, A = HARMY, c = HU.cmd; A.q = []; A.wheel = null; A.sel = 15;
   for (let i = 0; i < 4; i++) {
-    const Q = S.sq[i] || (S.sq[i] = hSqBlank()), q = hSquad({ team: 0, slot: i, col: HSQ[i].col, keep: 1, home: [hMid(), HPLAN.walk], side: [-38, 38, 0, 0][i], back: i === 2 ? 46 : i === 3 ? 30 : 26, form: Q.form || 'line', see: 300 }); A.q.push(q);
+    const Q = S.sq[i] || (S.sq[i] = hSqBlank()), q = hSquad({ team: 0, slot: i, dl: i < 3 ? Q.dl || 1 : 2, col: HSQ[i].col, keep: 1, home: [hMid(), HPLAN.walk], side: [-38, 38, 0, 0][i], back: i === 2 ? 46 : i === 3 ? 30 : 26, form: Q.form || 'line', see: 300 }); A.q.push(q);
     if (Q.o === 'follow' && c) { q.ord = 'follow'; q.ax = c.x; q.ay = c.y + 20; } else if (Q.o === 'hold' && hInCountry(Q.x, Q.y, 20)) { q.ax = Q.x; q.ay = Q.y; q.dir = Q.dir; } else { Q.o = 'post'; const P = hPostFor(i); q.ax = P[0]; q.ay = P[1]; q.dir = P[2]; }
   }
   for (const a of S.army) a.u = null; for (const k of S.kin) k.u = null;
@@ -120,13 +168,15 @@ function hArmyTick() {
   const S = HS, A = HARMY, c = HU.cmd; if (!S || !A.q.length) return; A.t++; if (A.rally > 0) A.rally--;
   const W = A.wheel; if (W) { const shut = !c || c.st === 'down' || UI.open || G.dialog || TOWN.cmdv; if (shut || (W.tap && ++W.t > 900)) A.wheel = null; else { G.slowT = max(G.slowT, 2); if (!W.tap) { W.t++; if (!keys.KeyQ) hWheelClose(false); } } }
   const fire = [hMid(), HPLAN.fire];
+  if (!S.arms || S.arms.w < 0) { const t = clamp(hForgeLv() - 1, 0, 2); S.arms = { w: t, a: t }; }   // (a town from before the armoury: what its forge had made them)
+  if (A.t % 30 === 0) hDrillTick(30);
   for (const a of S.army.slice()) {
     if (a.dn) { hDownTick(a); continue; }
     if (a.w > 0) { if (--a.w <= 0) { a.hp = .6; hSay(a.n + ' is on their feet again.', '#7ddc6f'); } continue; }
     if (a.aw) continue;   // (out on a mission: the war table brings them home)
     if (a.tr > 0) { if (G.dn > .3 && --a.tr <= 0) { a.tr = 0; hSay(a.n + ' has finished training: a ' + HCLS[a.c].n.toLowerCase() + ' of squad ' + HSQ[a.sq].n + '.', '#ffd35a'); sfx('quest', 0); G.dirty = true; } continue; }
     let u = a.u; if (u && (u.gone || u.dead)) u = a.u = null; if (!u) u = hSoldierUnit(a);
-    if (u.gkey !== hForgeLv() * 16 + hRankOf(a) * 4 + a.sq) hSoldierStats(a, u);
+    if (u.gkey !== hGearKey(a)) hSoldierStats(a, u);
     if (u.sq !== A.q[a.sq]) hJoin(A.q[a.sq], u);   // (moved to another squad in the ledger)
     if ((HU.t + a.id) % 30 === 0 && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 300) u.hp = min(u.maxhp, u.hp + (hypot(u.x - fire[0], u.y - fire[1]) < 130 && S.fire ? 3 : 1));
   }
@@ -141,7 +191,7 @@ function hArmyTick() {
 // a squad's standing order, kept true: at their posts they go back to them; a charge with nobody left to charge stands where it ended;
 // and whatever comes inside the town brings out the squads posted in it
 function hSquadKeep(i) {
-  const S = HS, q = HARMY.q[i], Q = S.sq[i]; if (!q.n) { if (Q.o !== 'follow' && Q.o !== 'post') Q.o = 'post'; return; }
+  const S = HS, q = HARMY.q[i], Q = S.sq[i]; q.dl = i < 3 ? Q.dl || 1 : 2; if (!q.n) { if (Q.o !== 'follow' && Q.o !== 'post') Q.o = 'post'; return; }
   if (HU.t % 20 !== i * 3) return; q.form0 = q.form0 || Q.form;
   if (q.ord === 'charge' && !q.fn && !q.goal && !hAlive(q.tgt) && q.idleT > 90) { q.ord = 'hold'; q.ax = q.cx; q.ay = q.cy; q.sally = 0; q.form = Q.form; q.key = ''; const u = q.units.find(hAlive); if (Q.o !== 'post') hBark(u, 'Ground taken.'); }
   if (q.ord !== 'flank' && q.ord !== 'charge' && q.form === 'column' && !q.goal) { q.form = Q.form; q.key = ''; }
@@ -155,6 +205,71 @@ function hSquadKeep(i) {
   }
   if (q.ord === 'follow') Q.o = 'follow'; else { Q.o = 'hold'; Q.x = q.goal ? q.goal[0] : q.ax; Q.y = q.goal ? q.goal[1] : q.ay; Q.dir = q.gdir === null ? q.dir : q.gdir; }
 }
+// ---------------- drill: how well a squad thinks ----------------
+// learned at the barracks, a squad at a time, while the squad goes on keeping the town; a war college teaches twice as fast
+const hDrillDays = n => HDRILL[n].days / (hBarLv() >= 5 ? 2 : 1);
+function hDrillWhy(i) {
+  const Q = HS.sq[i], D = HDRILL[(Q.dl || 1) + 1]; if (!D) return 'as well drilled as soldiers get'; if (Q.dt) return 'drilling now';
+  if (!hKindOn('barracks')) return 'needs a drill yard'; if (hBarLv() < D.bar) return 'needs a ' + HB.barracks.lv[D.bar - 1].n.toLowerCase();
+  if (!HS.army.some(a => a.sq === i)) return 'nobody in the squad to drill'; const lack = hLack(D.c); return lack ? 'not enough ' + lack : '';
+}
+function hDrill(i) {
+  if (hDrillWhy(i)) { sfx('deny'); return false; } const Q = HS.sq[i], n = (Q.dl || 1) + 1; hPay(HDRILL[n].c); Q.dt = n; Q.dp = 0;
+  hSay('Squad ' + HSQ[i].n + ' goes to the yard to drill: ' + HDRILL[n].n.toLowerCase() + '.', '#8ff5e6'); sfx('drum', 0); hDirty(); return true;
+}
+function hDrillTick(n) {
+  const S = HS; if (hBarLv() < 1) return;   // (no yard: the drill waits)
+  for (let i = 0; i < 3; i++) {
+    const Q = S.sq[i]; if (!Q.dt) continue; Q.dp += n / (hDrillDays(Q.dt) * 36000); if (Q.dp < 1) continue;
+    Q.dl = Q.dt; Q.dt = 0; Q.dp = 0; const D = HDRILL[Q.dl], q = HARMY.q[i]; if (q) { q.dl = Q.dl; q.key = ''; }
+    hToast('SQUAD ' + HSQ[i].n + ': DRILL ' + HDRILL_RN[Q.dl], D.n.toLowerCase() + ': ' + D.s, '#8ff5e6', HUI_IC.sword); hSay('Squad ' + HSQ[i].n + ' is ' + D.n.toLowerCase() + ' now: it ' + D.s + '.', '#8ff5e6'); sfx('quest', 0); hDirty();
+  }
+}
+// the armoury: better arms and armour for every soldier at once
+function hArmsWhy(k) {
+  const L = k === 'w' ? HARMS_W : HARMS_A, T = L[(HS.arms[k] | 0) + 1]; if (!T) return 'the best there is';
+  if (hForgeLv() < T.forge) return T.forge >= 3 ? 'needs an ARMOURY' : 'needs a FORGE'; if (T.fire && HS.fire < T.fire) return hNeedFire(T.fire);
+  const lack = hLack(T.c); return lack ? 'not enough ' + lack : '';
+}
+function hArmsUp(k) {
+  if (hArmsWhy(k)) { sfx('deny'); return false; } const L = k === 'w' ? HARMS_W : HARMS_A, T = L[HS.arms[k] + 1]; hPay(T.c); HS.arms[k]++;
+  hToast(T.n, 'every soldier: ' + T.d, '#ffd35a', k === 'w' ? HUI_IC.sword : HUI_IC.shield || HUI_IC.sword); hSay('The armoury gives out ' + T.n.toLowerCase() + '. ' + T.d[0].toUpperCase() + T.d.slice(1) + '.', '#ffd35a'); sfx('craft', 0); hDirty(); return true;
+}
+// ---------------- the medic ----------------
+// they look about them for whoever needs them most: anyone of theirs lying down first, then the worst hurt. They go to
+// them (a foe at their own elbow is fought first), bind them, and otherwise keep to the back of the squad like a bow
+function hCareFor(u) {
+  let best = null, bs = 1e9; const R = 200;
+  for (const a of HS.army) { const o = a.u; if (!a.dn || !o || o.gone || o.careBy && o.careBy !== u && hAlive(o.careBy)) continue; const d = hDist(u, o); if (d > R || hCount(o.x, o.y, 34, 0, true) > 1) continue; if (d - 120 < bs) { bs = d - 120; best = o; } }
+  if (best) return best;
+  hNear(u.x, u.y, 130, o => { if (!hAlive(o) || o.team !== 0 || o === u || o.kin || !o.man || o.hp >= o.maxhp * .62 || (o.healT | 0) > HU.t) return; const s = o.hp / o.maxhp * 100 + hDist(u, o) * .25 - (o === HU.cmd ? 12 : 0); if (s < bs) { bs = s; best = o; } });
+  return best;
+}
+function hMedicBrain(u) {
+  const q = u.sq, lv = u.medic | 0; if (!q || u.rest || q.ord === 'back') { u.care = null; hSqBrain(u); return; }
+  if ((HU.t + u.id) % 15 === 0 || (u.care && !(u.care.st === 'down' ? u.care.a && u.care.a.dn : hAlive(u.care) && u.care.hp < u.care.maxhp * .9))) u.care = hCareFor(u);
+  if (u.healCd > 0) u.healCd--;
+  if (lv >= 3 && (HU.t + u.id) % 60 === 0) hNear(u.x, u.y, 44, o => { if (hAlive(o) && o.team === 0 && o.man && o.hp < o.maxhp) o.hp = min(o.maxhp, o.hp + 2); });
+  const p = u.care, near = hFoeNear(u, 20);
+  if (!p || (near && !(p.st === 'down' && hDist(u, p) < 12))) { u.bindN = 0; hSqBrain(u); return; }
+  const d = hDist(u, p); u.atSlot = false; u.tgt = null;
+  if (d > 10) { u.bindN = 0; hWalkTo(u, p.x - (p.x > u.x ? 7 : -7), p.y, d > 40 ? 1.25 : 1); return; }
+  u.ang = atan2(p.y - u.y, p.x - u.x); u.face = p.x >= u.x ? 1 : -1; u.brace = 1;
+  if (p.st === 'down') {   // the fallen: a few breaths of work, and they stand
+    p.careBy = u; if ((u.bindN = (u.bindN | 0) + 1) % 20 === 0) hFx('ring', p.x, p.y - 4, { life: 14, r: 8, col: '#7ddc6f' });
+    if (u.bindN >= (lv >= 3 ? 75 : 150)) { u.bindN = 0; u.care = null; hMedicRaise(p.a, u); }
+    return;
+  }
+  if (u.healCd > 0) return;
+  const n = round(p.maxhp * (lv >= 2 ? .25 : .18)); p.hp = min(p.maxhp, p.hp + n); p.healT = HU.t + 150; if (p.rest && p.hp > p.maxhp * .58) { p.rest = 0; if (p.sq) p.sq.key = ''; }
+  u.healCd = lv >= 2 ? 170 : 240; u.care = null; hPopAt(p.x, p.y - 24, '+' + n, '#7ddc6f'); hFx('ring', p.x, p.y - 4, { life: 18, r: 12, col: '#7ddc6f' }); if (p.onScreen) sfx('heal', 120);
+  if (Math.random() < .3) hBark(u, fpick(['Hold still.', 'There. Back in it.', 'Only a scratch.']), '#7ddc6f'); if (u.a) hXp(u.a, u, .34);
+}
+function hMedicRaise(a, m) {
+  const u = a && a.u; if (!a || !a.dn || !u || u.gone) return; a.dn = null; u.careBy = null; u.st = 'idle'; u.hp = round(u.maxhp * .3); u.inv = 60; u.mor = max(u.mor, 55); u.rest = 1; u.flee = 0; if (u.sq) u.sq.key = '';
+  hRaidNote('saved', a.n); hSay(m.name + ' gets ' + a.n + ' back on their feet.', '#7ddc6f'); hPopAt(u.x, u.y - 26, 'SAVED', '#7ddc6f'); hFx('ring', u.x, u.y - 4, { life: 24, r: 16, col: '#7ddc6f' }); if (u.onScreen) sfx('heal', 60);
+  hBark(u, fpick(HBARK.bound), '#7ddc6f'); if (m.a) hXp(m.a, m, 1); G.dirty = true;
+}
 // ---------------- down, and what becomes of them ----------------
 function hSoldierFall(u, by) {
   const a = u.a; if (!a || a.dn) return false; u.st = 'down'; u.flee = 0; u.rest = 0; a.dn = { t: HDOWN_T, where: hWhere(u.x, u.y) }; hRaidNote('down', a.n);
@@ -163,7 +278,9 @@ function hSoldierFall(u, by) {
   G.dirty = true; return true;
 }
 function hDownTick(a) {
-  const D = a.dn, u = a.u; if (!u || u.gone) { hDownEnd(a, Math.random() < .5, false); return; } if (--D.t > 0) return;
+  const D = a.dn, u = a.u; if (!u || u.gone) { hDownEnd(a, Math.random() < .5, false); return; }
+  if (u.careBy && hAlive(u.careBy) && hDist(u.careBy, u) < 14) return;   // (a medic at their side: their time stands still)
+  if (--D.t > 0) return;
   const fr = hCount(u.x, u.y, 70, 0, false), fo = hCount(u.x, u.y, 70, 0, true), healer = !!hKindOn('healer');
   hDownEnd(a, Math.random() < clamp((healer ? .8 : .5) + (fr && !fo ? .25 : 0) - (fo && !fr ? .3 : 0) + (fr > fo ? .1 : 0), .08, .97), false);
 }
@@ -292,12 +409,13 @@ function hArmyStrip(c, x, y) {
     hPlate(c, x, yy, w, 12, 'glass'); if (on) { c.fillStyle = 'rgba(255,211,90,.1)'; c.fillRect(x, yy, w, 12); c.fillStyle = HUI.gold; c.fillRect(x + 2, yy + 11, w - 2, 1); }
     c.fillStyle = sq.dk || sq.col; c.fillRect(x, yy, 14, 12); c.fillStyle = sq.col; c.fillRect(x, yy, 2, 12); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x + 2, yy, 12, 1);
     textC(c, sq.n, x + 8, yy + 2, '#fff', 1, textS); let px = x + 20;
+    if (i < 3) { const dl = hDrillOf(i); for (let k = 0; k < 4; k++) { c.fillStyle = k < dl ? HUI.gold : 'rgba(0,0,0,.5)'; c.fillRect(x + 2 + k * 3, yy + 10, 2, 1); } }   // (its drill: four marks under the banner)
     for (const a of all) { const u = a.u, k = hAbed(a) ? -1 : u && hAlive(u) ? u.hp / u.maxhp : a.hp; c.fillStyle = INK; c.fillRect(px - 1, yy + 2, 5, 8); c.fillStyle = a.dn ? ((G.time >> 3) & 1 ? '#ff6b6b' : '#5a3040') : a.w > 0 ? '#5a3040' : a.tr > 0 ? '#3f6a78' : a.aw ? '#4a4460' : i === 3 ? '#9bcc68' : HCLS[a.c].pip; c.fillRect(px, yy + 3, 3, 6); if (k >= 0 && k < 1) { c.fillStyle = '#120d1f'; c.fillRect(px, yy + 3, 3, round(6 * (1 - k))); } if (u && u.rest) { c.fillStyle = '#ff9a8a'; c.fillRect(px, yy + 8, 3, 1); } px += 6; }
     const word = q.n ? (Q.o === 'post' && q.ord !== 'charge' ? HORD.post : HORD[q.ord] || 'HOLDING') : all.some(a => a.tr > 0) ? 'TRAINING' : all.some(a => a.aw) ? 'AWAY' : 'ABED'; drawText(c, word, x + w - 4 - textW(word), yy + 3, on ? HUI.gold : HUI.dim);
     if (q.n) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(x + 20, yy + 10, 40, 1); c.fillStyle = q.mor < 35 ? '#ff6b6b' : '#ffd35a'; c.fillRect(x + 20, yy + 10, round(40 * clamp(q.mor / 100, 0, 1)), 1); }
     // (under a finger there is no Q to hold: a touch on a squad's row chooses it and opens the orders; from above the bar of orders is already there)
     hit(x, yy, w, 12, () => { if (mobileDevice && !TOWN.cmdv && q.n) { A.sel = 1 << i; if (!hWheelOpen(true)) sfx('ui'); } else { A.sel = A.sel === 1 << i ? 15 : 1 << i; sfx('ui'); } }, false, 'btn:squad ' + sq.n);
-    if (inR(x, yy, w, 12)) TOWN.tip = [['SQUAD ' + sq.n + ': ' + word.toLowerCase(), sq.col, HUI_IC.sword], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), HUI.paper], ...(q.n ? [['heart: ' + round(q.mor) + ' of 100', q.mor < 35 ? HUI.bad : HUI.dim]] : []), [mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', HUI.mute]];
+    if (inR(x, yy, w, 12)) TOWN.tip = [['SQUAD ' + sq.n + ': ' + word.toLowerCase(), sq.col, HUI_IC.sword], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), HUI.paper], ...(q.n ? [['heart: ' + round(q.mor) + ' of 100', q.mor < 35 ? HUI.bad : HUI.dim]] : []), ...(i < 3 ? [['drill ' + HDRILL_RN[hDrillOf(i)] + ', ' + HDRILL[hDrillOf(i)].n.toLowerCase() + ': ' + HDRILL[hDrillOf(i)].s, '#8ff5e6']] : []), [mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', HUI.mute]];
     yy += 13;
   }
   return yy - y;
@@ -345,12 +463,81 @@ function hFlankBtn(side) { const A = HARMY; let n = 0; for (const i of hSelList(
 
 // ---------------- cards and the roll (called by 8-panels.js) ----------------
 // the barracks: five ways to arm someone who has no trade
+// the barracks: six ways to arm someone who has no trade; how drilled each squad is, and what the armoury gives them
 function hCardBarracks(c, tx, ly, tw, key, L) {
   const S = HS, n = S.army.length, cap = hArmyCap(), free = S.folk.filter(f => !f.job && !f.out).length;
-  c.drawImage(HUI_IC.sword, tx, ly); drawText(c, 'soldiers ' + n + ' of ' + cap, tx + 11, ly, n < cap ? HUI.text : HUI.bad); { const s = 'idle hands: ' + free, sx = tx + 11 + textW('soldiers ' + n + ' of ' + cap) + 12; c.drawImage(HICON.folk, sx, ly); drawText(c, s, sx + 10, ly, free ? HUI.text : HUI.bad); } ly += 12; let bx = tx; const bw = min(52, floor((tw - 4) / 5) - 2);
+  { const lab = 'THE ARMY', bw = textW(lab) + 30, can = n && ([0, 1, 2].some(i => !hDrillWhy(i)) || ['w', 'a'].some(k => !hArmsWhy(k)));
+    hBtn(c, tx + tw - 11 - bw, ly - 13, bw, 11, lab, hArmyPage, { icon: HUI_IC.sword, main: !!can, tag: 'btn:army', tip: [['THE ARMY', HUI.gold, HUI_IC.sword], ["each squad's drill, the armoury, and what every rank learns", HUI.dim], [can ? 'something can be done there now' : 'the town book, at its army page', can ? HUI.good : HUI.mute]] }); }
+  c.drawImage(HUI_IC.sword, tx, ly); drawText(c, 'soldiers ' + n + ' of ' + cap, tx + 11, ly, n < cap ? HUI.text : HUI.bad); { const s = 'idle hands: ' + free, sx = tx + 11 + textW('soldiers ' + n + ' of ' + cap) + 12; c.drawImage(HICON.folk, sx, ly); drawText(c, s, sx + 10, ly, free ? HUI.text : HUI.bad); } ly += 12; let bx = tx; const bw = min(52, floor((tw - 4) / HCLS_K.length) - 2);
+  const stack = HCLS_K.some(k => hCostW(HCLS[k].c) > bw - 2);   // (a narrow card: each cost one above the other, so none runs into the next)
   for (const k of HCLS_K) { const C = HCLS[k], why = hTrainWhy(k); c.fillStyle = C.pip; c.fillRect(bx + 2, ly + 15, bw - 4, 1);
-    hBtn(c, bx, ly, bw, 14, C.n, () => hTrain(k), { off: !!why, why, tip: [['TRAIN A ' + C.n, HUI.gold, HUI_IC.sword], ...wrapText(C.d, 190).map(l => [l, HUI.paper]), [why || 'trains for ' + C.t + 's of daylight', why ? HUI.bad : HUI.mute]] }); hCostRow(c, C.c, bx + 1, ly + 18, false); bx += bw + 2; }
-  return ly + 28;
+    hBtn(c, bx, ly, bw, 14, C.n, () => hTrain(k), { off: !!why, why, tag: 'btn:train ' + k, tip: [['TRAIN A ' + C.n, HUI.gold, HUI_IC.sword], ...wrapText(C.d, 190).map(l => [l, HUI.paper]), [why || 'trains for ' + C.t + 's of daylight', why ? HUI.bad : HUI.mute]] });
+    if (stack) { let cy = ly + 18; HCOST.forEach((r, j) => { const n = C.c[j] | 0; if (!n) return; const one = HCOST.map((q, m) => m === j ? n : 0); hCostRow(c, one, bx + 1, cy, false); cy += 9; }); } else hCostRow(c, C.c, bx + 1, ly + 18, false); bx += bw + 2; }
+  ly += stack ? 40 : 31;
+  // each squad's drill, at a glance; and what everyone carries and wears
+  drawText(c, 'DRILL', tx, ly, HUI.dim); let px = tx + textW('DRILL') + 8;
+  for (let i = 0; i < 3; i++) { const Q = S.sq[i]; drawText(c, HSQ[i].n, px, ly, HSQ[i].col); px += textW(HSQ[i].n) + 3; hPips(c, px, ly + 1, 4, Q.dl || 1, HSQ[i].col, { next: !!Q.dt }); px += 32; }
+  ly += 12; c.drawImage(HUI_IC.sword, tx, ly); drawText(c, HARMS_W[hArmsW()].n.toLowerCase() + ', ' + HARMS_A[hArmsA()].n.toLowerCase(), tx + 11, ly, HUI.paper);
+  return ly + 10;
+}
+const hArmyPage = () => { HBOOK.tab = 3; UI.scroll = 0; if (UI.open !== 'town') toggleUI('town'); sfx('ui'); };
+// text kept to a width: a little smaller first, then cut
+function hTextIn(c, s, x, y, room, col) { const k = min(1, room / max(1, textW(s))); if (k >= .74) drawText(c, s, x, y + (k < 1 ? 1 : 0), col, k); else drawText(c, touchFitLabel(s, room), x, y, col); }
+// ---------------- the army's page in the town book ----------------
+// each squad's drill (and the next, with what it costs), the armoury (the same), and what each arm learns with rank
+function hBookArmy(c, x, y, w, h) {
+  const two = w >= 400, lw = two ? floor(w * .57) : w, rx = two ? x + lw + 6 : x, rw = two ? w - lw - 6 : w, bl = hBarLv();
+  hHead(c, x, y, lw, 'THE SQUADS AND THEIR DRILL', HUI.gold, bl ? HB.barracks.lv[bl - 1].n.toLowerCase() : 'no barracks'); let ly = y + 12;
+  const sh = two ? min(72, floor((h - 12) / 3)) : 46; for (let i = 0; i < 3; i++) { hArmySquadRow(c, x, ly, lw, sh - 3, i); ly += sh; }
+  let ry = two ? y : ly + 1; const fl = hForgeLv(); hHead(c, rx, ry, rw, 'THE ARMOURY', HUI.gold, fl ? HB.forge.lv[fl - 1].n.toLowerCase() : 'no forge'); ry += 12;
+  const ah = two ? 42 : 32; for (const k of ['w', 'a']) { hArmsRow(c, rx, ry, rw, ah - 3, k, two); ry += ah; }
+  // what rank teaches: each arm's art at veteran (pale), and at champion (gold)
+  hHead(c, rx, ry + 1, rw, 'WHAT RANK TEACHES'); ry += 13;
+  const cols = two ? 1 : 2, cw = floor((rw - (cols - 1) * 6) / cols), rh = two ? max(9, min(12, floor((y + h - ry) / HCLS_K.length))) : 10;
+  HCLS_K.forEach((k, j) => {
+    const C = HCLS[k], P = HPERK[k], cx = rx + (j % cols) * (cw + 6), cy = ry + floor(j / cols) * rh, nw = two ? 40 : textW(C.n) + 10;
+    if (cy + 8 > y + h) return; c.fillStyle = C.pip; c.fillRect(cx, cy + 1, 2, 6); drawText(c, C.n, cx + 4, cy, C.pip);
+    if (two) { const aw = floor((cw - nw - 6) / 2); hTextIn(c, P[0][0].toLowerCase(), cx + nw, cy, aw, HUI.paper); hTextIn(c, P[1][0].toLowerCase(), cx + nw + aw + 6, cy, aw, HUI.gold); }
+    else hTextIn(c, P[0][0].toLowerCase() + ', ' + P[1][0].toLowerCase(), cx + nw, cy, cw - nw, HUI.paper);
+    if (inR(cx, cy - 1, cw, rh)) TOWN.tip = [[C.n + ': THE ARTS OF ITS RANKS', C.pip, HUI_IC.star], ['at veteran, ' + P[0][0].toLowerCase() + ':', HUI.gold], ...wrapText(P[0][1], 200).map(l => [l, HUI.paper]), ['at champion, ' + P[1][0].toLowerCase() + ':', HUI.gold], ...wrapText(P[1][1], 200).map(l => [l, HUI.paper])];
+  });
+}
+// one squad: who is in it, how drilled it is and what that means, and the next drill (or how far it has got with it)
+function hArmySquadRow(c, x, y, w, rh, i) {
+  const S = HS, Q = S.sq[i], dl = Q.dl || 1, D = HDRILL[dl], N = HDRILL[dl + 1], why = hDrillWhy(i), all = S.army.filter(a => a.sq === i), col = HSQ[i].col;
+  hPlate(c, x, y, w, rh, 'inset'); c.fillStyle = HSQ[i].dk; c.fillRect(x + 1, y + 1, 3, rh - 2); c.fillStyle = col; c.fillRect(x + 1, y + 1, 1, rh - 2);
+  if (inR(x, y, w, rh)) TOWN.tip = [['SQUAD ' + HSQ[i].n + ', DRILL ' + HDRILL_RN[dl] + ': ' + D.n, col, HUI_IC.sword], ...wrapText(D.d, 200).map(l => [l, HUI.paper]), ...(N ? [['next, ' + N.n.toLowerCase() + ': ' + N.s, HUI.dim]] : [['nothing more to teach them', HUI.gold]])];
+  const nm = 'SQUAD ' + HSQ[i].n; textS(c, nm, x + 8, y + 3, col); let px = x + 8 + textW(nm) + 6;
+  { const s = 'DRILL ' + HDRILL_RN[dl]; hPips(c, x + w - 27, y + 5, 4, dl, HUI.gold, { next: !!Q.dt }); drawText(c, s, x + w - 31 - textW(s), y + 3, HUI.gold); }
+  const room = w - 40 - textW('DRILL IV') - (px - x); for (const a of all) { if (px + 5 > x + 8 + textW(nm) + 6 + room) break; c.fillStyle = HUI.ink; c.fillRect(px - 1, y + 3, 5, 8); c.fillStyle = a.tr > 0 ? '#3f6a78' : hAbed(a) ? '#5a3040' : HCLS[a.c].pip; c.fillRect(px, y + 4, 3, 6); px += 5; }
+  if (!all.length) drawText(c, 'nobody in it', px, y + 3, HUI.mute);
+  drawText(c, D.n, x + 8, y + 15, '#8ff5e6'); hTextIn(c, D.s, x + 14 + textW(D.n), y + 15, w - 22 - textW(D.n), HUI.paper);
+  const nx = rh >= 56 && N && !Q.dt, my = nx ? y + 39 : y + 27;
+  if (all.length && my + 9 <= y + rh - 15) { const n = {}; for (const a of all) n[a.c] = (n[a.c] | 0) + 1; const s = HCLS_K.filter(k => n[k]).map(k => n[k] + ' ' + HCLS[k].n.toLowerCase() + (n[k] > 1 ? 's' : '')).join(', '), fit = all.filter(hFit).length; hTextIn(c, s + (fit < all.length ? ', ' + fit + ' fit' : ''), x + 8, my, w - 16, HUI.mute); }
+  if (nx) { const s = 'next, ' + N.n.toLowerCase() + ': '; drawText(c, s, x + 8, y + 27, HUI.mute); hTextIn(c, N.s, x + 8 + textW(s), y + 27, w - 16 - textW(s), HUI.dim); }
+  const by = y + rh - 14;
+  if (Q.dt) {
+    const left = (1 - Q.dp) * hDrillDays(Q.dt) * 24, s = left < 1 ? 'nearly done' : 'about ' + ceil(left) + (ceil(left) === 1 ? ' hour' : ' hours'), lab = 'DRILLING: ' + HDRILL[Q.dt].n;
+    drawText(c, lab, x + 8, by + 1, '#8ff5e6'); drawText(c, s, x + w - 6 - textW(s), by + 1, HUI.dim); hBar(c, x + 8, by + 10, w - 16, 2, Q.dp, '#8ff5e6');
+  } else if (N) {
+    const lab = 'DRILL: ' + N.n, bw = textW(lab) + 12, hard = why && !why.startsWith('not enough') && why !== 'drilling now';
+    hBtn(c, x + 8, by, bw, 12, lab, () => hDrill(i), { off: !!why, main: !why, why, tag: 'btn:drill ' + HSQ[i].n, tip: [['DRILL ' + HDRILL_RN[dl + 1] + ': ' + N.n, '#8ff5e6', HUI_IC.sword], ...wrapText(N.d, 200).map(l => [l, HUI.paper]), ['takes ' + r1(hDrillDays(dl + 1)) + ' days at the yard; the squad keeps the town meanwhile', HUI.dim]] });
+    if (hard) hTextIn(c, why, x + 14 + bw, by + 2, w - bw - 20, HUI.bad); else hCostRow(c, N.c, x + 14 + bw, by + 2, false);
+  } else drawText(c, 'as well drilled as soldiers get', x + 8, by + 1, HUI.gold);
+}
+// one side of the armoury: what they have now, and the next (with what it costs, or what stands in the way)
+function hArmsRow(c, x, y, w, rh, k, two) {
+  const L = k === 'w' ? HARMS_W : HARMS_A, t = k === 'w' ? hArmsW() : hArmsA(), T = L[t], N = L[t + 1], why = hArmsWhy(k);
+  hPlate(c, x, y, w, rh, 'inset'); c.drawImage(k === 'w' ? HUI_IC.sword : HUI_IC.heart, x + 4, y + 3);
+  if (inR(x, y, w, rh)) TOWN.tip = [[T.n, HUI.gold, k === 'w' ? HUI_IC.sword : HUI_IC.heart], [T.d, HUI.paper], ['every soldier' + (k === 'a' ? ' (bows, scouts and medics wear lighter)' : ''), HUI.dim], ...(N ? [['next: ' + N.n.toLowerCase() + ', ' + N.d, HUI.dim]] : [])];
+  hTextIn(c, T.n, x + 15, y + 3, w - 50, HUI.gold); hPips(c, x + w - 26, y + 5, L.length, t + 1, HUI.gold);
+  if (two) hTextIn(c, T.e || T.d, x + 15, y + 14, w - 20, HUI.dim);
+  const by = y + rh - 14;
+  if (N) {
+    const lab = 'TO ' + N.s, bw = textW(lab) + 12, hard = why && !why.startsWith('not enough');
+    hBtn(c, x + (two ? 4 : 15), by, bw, 12, lab, () => hArmsUp(k), { off: !!why, main: !why, why, tag: 'btn:arms ' + k, tip: [[N.n, HUI.gold, HUI_IC.up], [N.d, HUI.paper], ['for every soldier, at once', HUI.dim]] });
+    const cx = x + (two ? 4 : 15) + bw + 5; if (hard) hTextIn(c, why, cx, by + 2, x + w - 4 - cx, HUI.bad); else hCostRow(c, N.c, cx, by + 2, false);
+  } else drawText(c, 'the best there is', x + (two ? 4 : 15), by + 2, HUI.gold);
 }
 // the roll of soldiers, and the fallen (tabs of the people's ledger)
 function hArmyRoll(c, x, y, w, h) {
@@ -358,7 +545,9 @@ function hArmyRoll(c, x, y, w, h) {
   if (!S.army.length) { wrapText(hKindOn('barracks') ? 'Nobody under arms. At the drill yard, anyone with no trade can be trained: walk up to the yard and choose it.' : 'No soldiers, and nowhere to make them. A drill yard needs a campfire.', w - 20).forEach((l, i) => drawText(c, l, x + 10, y + 4 + i * 10, '#b9bdd0')); return; }
   S.army.slice(top, top + rows).forEach((a, i) => {
     const yy = y + i * 12, u = a.u, k = hAbed(a) ? 0 : u && hAlive(u) ? u.hp / u.maxhp : a.hp; if (i & 1) { c.fillStyle = 'rgba(255,236,200,.035)'; c.fillRect(x + 6, yy - 2, w - 12, 12); }
-    c.fillStyle = HCLS[a.c].pip; c.fillRect(x + 9, yy, 2, 7); drawText(c, a.n, x + 14, yy, HUI.gold); drawText(c, HRANK[hRankOf(a)].toLowerCase() + ' ' + HCLS[a.c].n.toLowerCase(), x + 66, yy, HCLS[a.c].pip);
+    const r = hRankOf(a); c.fillStyle = HCLS[a.c].pip; c.fillRect(x + 9, yy, 2, 7); drawText(c, a.n, x + 14, yy, HUI.gold); drawText(c, HRANK[r].toLowerCase() + ' ' + HCLS[a.c].n.toLowerCase(), x + 66, yy, HCLS[a.c].pip);
+    if (r >= 2) { c.fillStyle = r > 2 ? HUI.gold : '#d8dce8'; c.fillRect(x + 61, yy + 1, 3, 1); c.fillRect(x + 62, yy + 2, 1, 1); if (r > 2) { c.fillRect(x + 61, yy + 4, 3, 1); c.fillRect(x + 62, yy + 5, 1, 1); } }
+    if (inR(x + 6, yy - 2, w - 92, 12)) { const P = HPERK[a.c], nx = HRANK_XP[r + 1]; TOWN.tip = [[a.n.toUpperCase() + ', ' + HRANK[r].toLowerCase() + ' ' + HCLS[a.c].n.toLowerCase(), HCLS[a.c].pip, HUI_IC.sword], [a.k + (a.k === 1 ? ' kill' : ' kills') + ', squad ' + HSQ[a.sq].n + ' (drill ' + HDRILL_RN[hDrillOf(a.sq)] + ')', HUI.paper], ...hPerkOf(a).map(q => [q[0].toLowerCase() + ': ' + q[1], HUI.gold]), ...(nx ? [[HRANK[r + 1].toLowerCase() + ' at ' + nx + ' (now ' + floor(a.xp) + ')' + (r + 1 >= 2 ? ': ' + P[r - 1][0].toLowerCase() : ''), HUI.dim]] : [])]; }
     drawText(c, a.dn ? 'DOWN' : a.w > 0 ? 'wounded' : a.tr > 0 ? 'training ' + ceil(a.tr / 60) + 's' : a.aw ? 'away' : a.k + (a.k === 1 ? ' kill' : ' kills'), x + 150, yy, hAbed(a) ? HUI.bad : a.tr > 0 ? '#8ff5e6' : HUI.dim); hBar(c, x + 204, yy + 2, 26, 3, k, k < .35 ? '#ff6b6b' : '#7ddc6f', { dark: '#3a6a35' });
     for (let s = 0; s < 3; s++) hBtn(c, x + w - 78 + s * 16, yy - 2, 15, 11, HSQ[s].n, () => { if (a.aw) { sfx('deny'); return; } a.sq = s; sfx('ui'); hDirty(); }, { on: a.sq === s, col: HSQ[s].col, tag: 'btn:' + HSQ[s].n });
     hBtn(c, x + w - 28, yy - 2, 20, 11, 'OUT', () => hDismiss(a), { danger: 1, tip: [['SEND ' + a.n.toUpperCase() + ' HOME', HUI.bad], ['they lay down arms and go back to the work of the town', HUI.dim]] });
@@ -369,15 +558,26 @@ function hFallenRoll(c, x, y, w, h) {
   if (!F.length) { drawText(c, 'No names are cut into the hearth stones. Keep it so.', x + 10, y + 4, '#b9bdd0'); return; }
   F.slice().reverse().slice(top, top + rows).forEach((q, i) => { const yy = y + i * 11; drawText(c, q[0], x + 9, yy, '#e9dcc0'); drawText(c, HCLS[q[1]].n.toLowerCase(), x + 70, yy, '#8b8fa3'); drawText(c, 'day ' + q[2] + ', ' + q[3], x + 110, yy, '#b9bdd0'); });
 }
-// the looks of the five arms in the three squads' colours (SK 28 to 42): helm or hood, coat, and the squad's colour at the throat
+// the looks of the six arms in the three squads' colours, in each of the four armours (SK 28 to 99): helm or hood, coat, and
+// the squad's colour at the throat. Padded coats and leather caps; mail; bright plate; plate blackened in the hearth with ember at the edges.
+// (the light arms, bows, scouts and medics, keep their hoods and coats and wear the armour under them: it shows at the skirt and the belt)
+const HARMOUR_LOOK = [   // helm, helm's brow, body, its light edge, its shade, sleeve, sleeve's shade
+  ['#6a4a30', '#8a6440', '#8a7a5a', '#a8966e', '#5a4a32', '#8a7a5a', '#5a4a32'], ['#8b8fa5', '#bfc3d6', '#7c8094', '#a4a8bc', '#565a6c', '#8b8fa5', '#6a6e82'],
+  ['#a9b0c8', '#eef2fa', '#aab2c8', '#dfe4f0', '#6a7088', '#bfc6da', '#8a90a8'], ['#3a3440', '#ff8a3d', '#2e2a34', '#4a4452', '#17141c', '#3a3440', '#231f2a']];
 function hArmyLooks() {
   const skinT = ['#e9b999', '#c98a64', '#d9a682', '#a87050'];
-  const heads = { blade: ['..mmm..', '.mmmmm.', 'mmMMMmm', '.msmys.', '.sssss.', '..sss..'], pike: ['..mmm..', '.mmmmm.', 'MMMMMMM', '.sssys.', '.sssss.', '..sss..'], bow: ['..ggg..', '.ggggg.', 'ggsssg.', 'gsssys.', 'ggssss.', '.g.ss..'], axe: ['.m...m.', '.mmmmm.', 'mmMmMmm', '.mssys.', '.sbbbs.', '..bbb..'], scout: ['..ggg..', '.ggggg.', 'gggggg.', 'ggssys.', '.gssss.', '..gss..'] };
-  HCLS_K.forEach((k, ci) => HSQ.slice(0, 3).forEach((q, si) => {
-    const sk = skinT[(ci + si) % 4], pal = k === 'bow' ? { g: '#3f5a3a', s: sk, y: '#1d131b' } : k === 'scout' ? { g: '#4a4a52', s: sk, y: '#1d131b' } : { m: '#8b8fa5', M: '#bfc3d6', s: sk, y: '#1d131b', b: '#5a3a22' };
-    const torso = k === 'blade' ? { C: '#7c8094', c: '#a4a8bc', d: '#565a6c', e: q.col, b: '#3d2a1e' } : k === 'pike' ? { C: '#7a5a3a', c: '#96724c', d: '#5a4028', e: q.col, b: '#2a2019' } : k === 'bow' ? { C: '#4f6a45', c: '#688a5c', d: '#3a5033', e: q.col, b: '#4a3220' } : k === 'axe' ? { C: '#5a3a2a', c: '#7a5238', d: '#3a2418', e: q.col, b: '#8b8fa5' } : { C: '#4a4a52', c: '#62626c', d: '#33333a', e: q.col, b: '#2a2019' };
-    const limbs = k === 'blade' ? LIMBS('#565a6c', '#3f4252', '#2a2019', '#8b8fa5', '#6a6e82', sk, '#a87050') : k === 'pike' ? LIMBS('#5a4a3a', '#42362a', '#231c16', '#96724c', '#7a5a3a', sk, '#a87050') : k === 'bow' ? LIMBS('#4a4234', '#352f25', '#231c16', '#688a5c', '#4f6a45', sk, '#a87050') : k === 'axe' ? LIMBS('#4a3a30', '#352a22', '#1d1612', sk, '#a87050', sk, '#a87050') : LIMBS('#3a3a42', '#2a2a30', '#17171c', '#62626c', '#4a4a52', sk, '#a87050');
-    SK[28 + ci * 3 + si] = folk(heads[k], pal, -3, -6, torso, limbs, [q.col, q.dk]);
+  const heads = { blade: ['..mmm..', '.mmmmm.', 'mmMMMmm', '.msmys.', '.sssss.', '..sss..'], pike: ['..mmm..', '.mmmmm.', 'MMMMMMM', '.sssys.', '.sssss.', '..sss..'], bow: ['..ggg..', '.ggggg.', 'ggsssg.', 'gsssys.', 'ggssss.', '.g.ss..'], axe: ['.m...m.', '.mmmmm.', 'mmMmMmm', '.mssys.', '.sbbbs.', '..bbb..'], scout: ['..ggg..', '.ggggg.', 'gggggg.', 'ggssys.', '.gssss.', '..gss..'], medic: ['..wrw..', '.wrrrw.', 'wwsssw.', 'wsssys.', 'wwssss.', '.w.ss..'] };
+  const own = { pike: ['#7a5a3a', '#96724c', '#5a4028'], axe: ['#5a3a2a', '#7a5238', '#3a2418'] }, lite = { bow: ['#4f6a45', '#688a5c', '#3a5033', '#4a3220'], scout: ['#4a4a52', '#62626c', '#33333a', '#2a2019'], medic: ['#d8d0c0', '#f2ece0', '#a89e8c', '#5a3a22'] };
+  for (let t = 0; t < HARMOUR_LOOK.length; t++) HCLS_K.forEach((k, ci) => HSQ.slice(0, 3).forEach((q, si) => {
+    const sk = skinT[(ci + si) % 4], L = HARMOUR_LOOK[t], O = own[k], T = lite[k], ember = t === 3;
+    const pal = k === 'bow' ? { g: '#3f5a3a', s: sk, y: '#1d131b' } : k === 'scout' ? { g: '#4a4a52', s: sk, y: '#1d131b' } : k === 'medic' ? { w: '#e8e0d0', r: '#c9423a', s: sk, y: '#1d131b' } : { m: L[0], M: L[1], s: sk, y: '#1d131b', b: '#5a3a22' };
+    // (a pike or an axe keeps its own leather under padding, and a leather skirt under mail)
+    const torso = T ? { C: T[0], c: T[1], d: t ? ['', '#6a6e82', '#8a90a8', '#231f2a'][t] : T[2], e: k === 'medic' ? '#c9423a' : q.col, b: ember ? '#ff8a3d' : t === 2 ? '#bfc6da' : T[3] }
+      : { C: O && t === 0 ? O[0] : L[2], c: O && t === 0 ? O[1] : L[3], d: O && t < 2 ? O[2] : L[4], e: q.col, b: ember ? '#ff8a3d' : k === 'axe' ? '#8b8fa5' : '#3d2a1e' };
+    const limbs = k === 'blade' ? LIMBS('#565a6c', '#3f4252', t >= 2 ? '#6a7088' : '#2a2019', L[5], L[6], sk, '#a87050') : k === 'pike' ? LIMBS('#5a4a3a', '#42362a', t >= 2 ? '#6a7088' : '#231c16', t ? L[5] : '#96724c', t ? L[6] : '#7a5a3a', sk, '#a87050')
+      : k === 'bow' ? LIMBS('#4a4234', '#352f25', '#231c16', '#688a5c', '#4f6a45', sk, '#a87050') : k === 'axe' ? LIMBS('#4a3a30', '#352a22', t >= 2 ? '#6a7088' : '#1d1612', sk, '#a87050', sk, '#a87050')
+      : k === 'scout' ? LIMBS('#3a3a42', '#2a2a30', '#17171c', '#62626c', '#4a4a52', sk, '#a87050') : LIMBS('#5a5048', '#423a34', '#231c16', '#e8e0d0', '#c8beac', sk, '#a87050');
+    SK[28 + (t * HCLS_K.length + ci) * 3 + si] = folk(heads[k], pal, -3, -6, torso, limbs, [q.col, q.dk]);
   }));
   // an emberkin: all flame, with two dark eyes
   HKSK = SK.length; SK[HKSK] = folk(['..y.y..', '.yyoy..', 'yoooooy', '.okoko.', '.ooooo.', '..ooo..'], { y: '#ffd35a', o: '#ff8a3d', k: '#3a1408' }, -3, -6, { C: '#c2501c', c: '#ff8a3d', d: '#7a2a10', e: '#ffd35a', b: '#3a1408' }, LIMBS('#c2501c', '#8a3212', '#3a1408', '#ff8a3d', '#c2501c', '#ffd35a', '#ff8a3d'), ['#ffd35a', '#ff7a2a']);

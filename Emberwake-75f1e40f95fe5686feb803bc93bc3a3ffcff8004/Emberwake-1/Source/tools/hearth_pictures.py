@@ -13,7 +13,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(SOURCE, 'guide', 'pictu
 ONLY = set(sys.argv[2:])
 
 # a town well along: a high beacon, both rows built (workshops and a council hall among them), a wall with a gate on each road,
-# people, soldiers and beasts, a council at work and the deeds it has earned
+# people, soldiers (in mail, with iron arms, their squads drilled and one at the yard) and beasts, a council at work and the deeds it has earned
 GROWN = """(() => {
   HS.fire = 5; HS.fuel = 1; HS.born = worldDays() - 16; Object.assign(HS.stock, { wood: 640, stone: 512, food: 388, iron: 127, ember: 34, ore: 46, planks: 88, blocks: 64, steel: 12, crystal: 2, relics: 1 }); HS.raids = 6; HS.won = 5;
   const L = (k, kind, lv) => { HS.lots[k] = { k: kind, lv, up: 0, b: 0, seed: (k.length * 7 + kind.length * 3) % 90, acc: 0 }; delete HS.ruins[k]; };
@@ -22,6 +22,7 @@ GROWN = """(() => {
   for (let i = 0; i < 20; i++) hFolkCome();
   for (const c of ['blade', 'blade', 'blade', 'pike', 'pike', 'pike', 'bow', 'bow', 'bow', 'axe', 'scout']) hTrain(c);
   HS.army.forEach((a, i) => { a.tr = 0; a.xp = [12, 4, 0, 5, 1, 0, 11, 3, 0, 6, 2][i] || 0; });
+  Object.assign(HS.sq[0], { dl: 3 }); Object.assign(HS.sq[1], { dl: 2, dt: 3, dp: .35 }); Object.assign(HS.sq[2], { dl: 2 }); HS.arms = { w: 1, a: 1 };
   L('-5n', 'tower', 2); L('-4n', 'lumber', 2); L('-2n', 'mason', 2); L('1n', 'store', 4); L('3n', 'forge', 3); L('4n', 'council', 2); L('5n', 'tower', 3);
   L('-5s', 'mine', 2); L('-4s', 'sawmill', 2); L('-3s', 'farm', 2); L('-2s', 'farm', 1); L('-1s', 'well', 1); L('1s', 'kennel', 3); L('2s', 'farm', 1); L('3s', 'farm', 1); L('4s', 'stoneworks', 1); hAssign();
   const mk = (k, role, xp) => HS.beasts.push({ id: ++HS.bid, n: fpick(HBN), k, xp, hp: 1, role, tr: 0, w: 0, kl: 0, u: null, aw: 0 });
@@ -101,9 +102,10 @@ def main():
         t.js("(() => { for (const u of HU.list) if (u.team !== 0 && u.onScreen) u.gone = true; for (const a of HS.army) a.hp = 1; })()")
     t.pg.evaluate(PUT, [mid + 30, 191, 0]); t.js("HARMY.sel = 15; hOrder('post'); HARMY.sel = 0"); t.step(400); t.js(DAY); t.js(CLEAR)
 
-    # the town book: the stores and their chains, then the council's page
+    # the town book: the stores and their chains, the council's page, and the army's
     t.pg.mouse.move(1000, 600); t.key('KeyT'); t.step(3); t.js("HBOOK.tab = 0"); t.step(2); save(t, 'hearth_book.jpg')
-    t.js("HBOOK.tab = 1"); t.step(2); save(t, 'hearth_council.jpg'); t.key('KeyT'); t.step(3); t.js(CLEAR)
+    t.js("HBOOK.tab = 1"); t.step(2); save(t, 'hearth_council.jpg')
+    t.js("HBOOK.tab = 3"); t.step(2); save(t, 'hearth_army.jpg'); t.key('KeyT'); t.step(3); t.js(CLEAR)
 
     # the war table: what is known of the country, and a party on the road
     t.js("""(() => { const h = HC.regs.find(R => R.home); for (const R of HC.regs) if (Math.abs(R.i - h.i) <= 1 && Math.abs(R.j - h.j) <= 1) HS.seen[R.id] = 1;

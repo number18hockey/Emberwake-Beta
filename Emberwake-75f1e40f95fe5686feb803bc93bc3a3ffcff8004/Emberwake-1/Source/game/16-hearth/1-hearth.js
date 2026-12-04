@@ -37,6 +37,7 @@ const HFIRE = [{ n: 'COLD HEARTH' }, { n: 'SPARK', c: [6] }, { n: 'CAMPFIRE', c:
   { n: 'THE UNDYING FIRE', c: hC({ wood: 100, stone: 300, iron: 120, ember: 60, planks: 60, blocks: 60, steel: 10 }), hall: 2 },
   { n: 'CROWN OF EMBERS', c: hC({ wood: 150, blocks: 120, steel: 40, ember: 80, crystal: 6 }), hall: 3, tech: 'crystal' },
   { n: 'THE SUNHEARTH', c: hC({ planks: 150, blocks: 200, steel: 80, ember: 120, crystal: 12, relics: 6 }), hall: 4, tech: 'sun' }];
+const hNeedFire = n => { const s = HFIRE[n].n; return 'needs ' + (s.startsWith('THE ') ? s : 'a ' + s); };   // ('needs a BEACON', 'needs THE UNDYING FIRE')
 // what can be built. row: 'n' a building on the far side of the street, 's' a yard on the near side. fire: the hearth it needs
 // (a level of its own may ask for a bigger one). c: cost. t: seconds to build. one: the town has one at most.
 // res: what its workers bring in from outside (rate: per worker, per day of work). make: what its workers make of what is
@@ -160,7 +161,7 @@ function hWhyNot(key, kind) {
   const D = HB[kind], i = hKeyI(key); if (!D || D.row !== hKeyRow(key)) return 'not here';
   if (abs(i) > hReach()) return 'the light does not reach this far';
   if (HS.lots[key]) return 'something stands here';
-  if (HS.fire < D.fire) return 'needs a ' + HFIRE[D.fire].n;
+  if (HS.fire < D.fire) return hNeedFire(D.fire);
   if (D.one && Object.values(HS.lots).some(L => L.k === kind)) return 'the town has one';
   const lack = hLack(D.lv[0].c); return lack ? 'not enough ' + lack : '';
 }
@@ -170,7 +171,7 @@ function hBuild(key, kind) {
   if (HS.ruins[key]) { delete HS.ruins[key]; if (hAdd('stone', 6, hLotPx(hKeyI(key)))) hSay('Old stone, pulled out of the ruin. It will serve again.'); }
   sfx('place', 0); hDirty(); return true;
 }
-function hUpgradeWhy(key) { const L = HS.lots[key], N = L && hNext(L); if (!L || L.up) return 'being built'; if (L.fire) return 'it is burning'; if (!N) return 'as good as it gets'; if (N.fire && HS.fire < N.fire) return 'needs a ' + HFIRE[N.fire].n; const lack = hLack(N.c); return lack ? 'not enough ' + lack : ''; }
+function hUpgradeWhy(key) { const L = HS.lots[key], N = L && hNext(L); if (!L || L.up) return 'being built'; if (L.fire) return 'it is burning'; if (!N) return 'as good as it gets'; if (N.fire && HS.fire < N.fire) return hNeedFire(N.fire); const lack = hLack(N.c); return lack ? 'not enough ' + lack : ''; }
 function hUpgrade(key) { if (hUpgradeWhy(key)) { sfx('deny'); return false; } const L = HS.lots[key]; hPay(hNext(L).c); L.up = 1; L.b = 0; HS.queue.push(key); sfx('place', 0); hDirty(); return true; }
 function hBuilt(key) {
   const L = HS.lots[key]; L.lv++; L.up = 0; L.b = 0; HS.queue = HS.queue.filter(k => k !== key);

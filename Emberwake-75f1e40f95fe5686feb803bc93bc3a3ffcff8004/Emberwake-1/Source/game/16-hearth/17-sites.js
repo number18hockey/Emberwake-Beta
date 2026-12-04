@@ -167,7 +167,7 @@ function hSiteSpawn(s) {
   }
   if (men.length) {
     const team = rv ? 3 + HS.rivals.indexOf(rv) : 9, col = rv ? rv.col : 3, str = rv ? rv.str : 1 + s.lv * 1.3, tier = rv ? hTier(rv) : clamp(s.lv - 1, 0, 2), a = atan2(s.y - 184, s.x - hMid());
-    const q = hSquad({ team, brain: hWarband, ax: post[0], ay: post[1], dir: post[2], col: HRCOL[col][0], home: rv ? [s.x, s.y + 30] : [s.x + cos(a) * 540, s.y + sin(a) * 540], onHome: rv ? null : hScatter, wb: { trait: rv ? rv.trait : ['bold', 'wary', 'sly', 'wary'][s.seed % 4], st: 'idle', post, leash: rv ? 330 : 280, see: 230, noRun: rv ? 1 : 0 } });
+    const q = hSquad({ team, dl: 1 + tier, brain: hWarband, ax: post[0], ay: post[1], dir: post[2], col: HRCOL[col][0], home: rv ? [s.x, s.y + 30] : [s.x + cos(a) * 540, s.y + sin(a) * 540], onHome: rv ? null : hScatter, wb: { trait: rv ? rv.trait : ['bold', 'wary', 'sly', 'wary'][s.seed % 4], st: 'idle', post, leash: rv ? 330 : 280, see: 230, noRun: rv ? 1 : 0 } });
     men.forEach((cls, i) => { const u = hRaider(cls, post[0] + ((i * 37) % 70) - 35, post[1] + ((i * 53) % 36) - 18, team, col, str, tier, { pk: cls, site: s.id, onDie: hWildDie, drop: cls === 'captain' ? ['iron', 6, 1] : ['iron', 1, .4], ang: PI / 2, name: cls === 'captain' ? (rv ? rv.n : 'the outlaw chief') : rv ? rv.n + "'s " + cls : 'an outlaw' }); if (rv) u.onHurt = hHoldHurt; if (u.cap) q.cap = u; hJoin(q, u); V.units.push(u); });
     q.cx = post[0]; q.cy = post[1]; V.sq.push(q);
   }

@@ -134,5 +134,10 @@ function hUnitDraw(c, u, x, y, ghost) {
   if (u.fly) { c.save(); c.translate(X, Y); c.rotate(u.ang); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
   else if (u.face < 0) { c.save(); c.translate(X, Y); c.scale(-1, 1); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
   else c.drawImage(s.cv, X - s.ox, Y - s.oy);
+  // over a veteran a silver chevron, over a champion two of gold (a soldier's rank, seen from across the field)
+  if (u.ins && !u.dead && u.st !== 'down' && !ghost) {
+    const ty = Y - s.oy - 3, col = u.ins > 1 ? '#ffd35a' : '#d8dce8', n = u.ins > 1 ? 2 : 1; c.fillStyle = 'rgba(14,11,20,.55)'; c.fillRect(X - 3, ty - 2 - (n - 1) * 3, 7, 4 + (n - 1) * 3);
+    c.fillStyle = col; for (let k = 0; k < n; k++) { const yy = ty - k * 3; c.fillRect(X - 2, yy - 1, 1, 1); c.fillRect(X + 2, yy - 1, 1, 1); c.fillRect(X - 1, yy, 1, 1); c.fillRect(X + 1, yy, 1, 1); c.fillRect(X, yy + 1, 1, 1); }
+  }
   c.globalAlpha = 1;
 }
