@@ -351,7 +351,7 @@ function hEnvoy(r, kind) {
 }
 // a warden's hold is taken: their people scatter, and its carts come to you
 function hHoldTake(r) {
-  const S = HS; if (r.out) return; r.out = 1; r.truce = 0; delete HU.truce[3 + S.rivals.indexOf(r)]; hAdd('ember', 8); hAdd('iron', 14); hDirty();
+  const S = HS; if (r.out) return; r.out = 1; r.truce = 0; delete HU.truce[3 + S.rivals.indexOf(r)]; hAdd('ember', 8); hAdd('iron', 14); hAdd('relics', hTech('relicl') ? 4 : 2); hDirty();
   if (S.raid && S.rivals[S.raid.ri] === r) { for (const q of HQ.list) if (q.raid === S.raid && q.wb) hRaidLeave(q); for (const g of S.raid.groups) if (g.st === 'march') g.st = 'out'; }
   G.banner = { text: r.hold.toUpperCase() + ' IS YOURS', sub: 'its fire burns for Hearthhold now. carts will come in each morning', t: 0 }; G.flash = .5; G.flashCol = '255,170,80'; sfx('shrine', 0); sfx('fire', 0); G.shake = max(G.shake, 2);
   hSay('You put out ' + r.n + "'s fire and light your own. " + r.hold + ' is yours.', '#ffd35a'); hNews(r.hold + ' has fallen to Hearthhold. ' + r.n + ' is a warden of nothing now.', '#ffd35a');
@@ -365,19 +365,21 @@ function hRaidHud(c, y) {
   const S = HS, R = S && S.raid; if (!R || (R.st === 'march' && !R.seen)) return 0; const uw = VS.uw, rv = S.rivals[R.ri], warn = R.st === 'march', left = warn ? ceil(hRaidEta(R)) : 0, tower = !!hKindOn('tower');
   let n = 0; if (!warn) { for (const u of R.units) if (!u.dead && !u.gone) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; }
   const s = warn ? (tower ? rv.n.toUpperCase() + ', ' + R.n0 + ' STRONG, FROM THE ' : 'RAID FROM THE ') + hSideW(R.side).toUpperCase() + '  ' + floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : (tower ? rv.n.toUpperCase() + ': ' : 'RAID: ') + n + ' LEFT', w = textW(s) + 20, x = round((uw - w) / 2), pulse = warn && (G.time >> 4) & 1;
-  c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, 15); c.fillStyle = pulse ? '#5c2c24' : '#3a1820'; c.fillRect(x, y, w, 13); c.fillStyle = '#ff6b6b'; c.fillRect(x, y, w, 1);
-  textC(c, s, uw / 2, y + 3, '#ffd9c0', 1, drawText);
-  if (!warn && R.hold > 0) { c.fillStyle = '#231f31'; c.fillRect(x + 4, y + 11, w - 8, 1); c.fillStyle = '#ff6b6b'; c.fillRect(x + 4, y + 11, round((w - 8) * clamp(R.hold / 900, 0, 1)), 1); if (inR(x, y, w, 13)) TOWN.tip = [['THEY ARE AT THE HEARTH', '#ff6b6b'], ['drive them off it before the bar fills, or it is sacked', '#e9dcc0']]; }
-  return 17;
+  hPlate(c, x - 8, y, w + 16, 14, 'card', '#ff6b6b'); if (pulse) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 8, y, w + 16, 14); }
+  c.drawImage(HUI_IC.skull, x - 3, y + 3); c.drawImage(HUI_IC.skull, x + w - 5, y + 3); textC(c, s, uw / 2, y + 4, '#ffd9c0', 1, textS);
+  if (!warn && R.hold > 0) { hBar(c, x + 4, y + 11, w - 8, 2, clamp(R.hold / 900, 0, 1), '#ff6b6b'); if (inR(x, y, w, 14)) TOWN.tip = [['THEY ARE AT THE HEARTH', '#ff6b6b', HUI_IC.skull], ['drive them off it before the bar fills, or it is sacked', HUI.paper]]; }
+  else if (warn && inR(x, y, w, 14)) TOWN.tip = [['A RAID IS COMING', '#ff6b6b', HUI_IC.skull], [tower ? 'the watchtower saw them: ' + R.n0 + ' of them' : 'a watchtower would say who, and how many', HUI.paper], ['shut the gates, man the posts, call the squads home', HUI.dim]];
+  return 18;
 }
 // a road's end chosen: its wall and gate
 function hCardGate(c, x, y, w, h, side) {
-  const g = hGateOf(side), N = HGATE[g.lv + 1], s = hearthSprite('gate', max(1, g.lv), 0), tx = x + 76, tw = w - 86, by = y + h - 19, ring = hWallLv() > 0;
-  c.fillStyle = '#231f31'; c.fillRect(x + 6, y + 6, 62, h - 12); if (!g.lv) c.globalAlpha = .4; hThumb(c, s, x + 8, y + 8, 58, h - 18); c.globalAlpha = 1;
-  textS(c, 'THE ' + hSideW(side).toUpperCase() + ' ROAD: ' + (g.lv ? (g.lv > 1 ? 'STONE GATE' : 'TIMBER GATE') + (g.down ? ' (DOWN)' : '') : 'OPEN'), tx, y + 6, '#ffd35a'); let ly = y + 19;
-  wrapText(g.lv ? (g.down ? 'Broken through. It is mended by day, out of the wood store, once nobody is at it.' : 'Whoever comes down this road must break it first. Your own people pass, and those behind the wall are hard to hit from outside it.') : ring ? 'The palisade stands, but this road runs straight through it. A gate here would shut the ring.' : 'Nothing stands between this road and the street. A gate brings a palisade round the whole town with it.', tw).slice(0, 3).forEach(l => { drawText(c, l, tx, ly, '#b9bdd0'); ly += 9; });
-  if (g.lv) { bar(c, tx, ly + 3, min(110, tw), 3, g.hp / HGATE[g.lv].hp, '#ffd35a', '#b8860b'); drawText(c, round(g.hp) + ' of ' + HGATE[g.lv].hp, tx + min(110, tw) + 6, ly + 1, '#fff'); }
-  if (N) { const why = hGateWhy(side), lab = (g.lv ? 'IN STONE' : 'BUILD A GATE'), bw = textW(lab) + 14; button(c, tx, by, bw, 14, lab, () => hGateRaise(side), { off: !!why }); hCostRow(c, N.c, tx + bw + 6, by + 3, false); if (inR(tx, by, bw, 14)) TOWN.tip = [[N.n, '#ffd35a'], [why || (g.lv ? 'stone: fire does nothing to it, and it takes three times the breaking' : 'they must break it before they are in the street'), why ? '#ff9a8a' : '#b9bdd0']]; }
+  const g = hGateOf(side), N = HGATE[g.lv + 1], s = hearthSprite('gate', max(1, g.lv), 0), pw = 74, tx = x + pw + 16, tw = w - pw - 28, by = y + h - 21, ring = hWallLv() > 0;
+  hPlate(c, x + 8, y + 9, pw, h - 30, 'inset'); if (!g.lv) c.globalAlpha = .4; hThumb(c, s, x + 11, y + 12, pw - 6, h - 37); c.globalAlpha = 1; hPips(c, x + 8 + round((pw - 10) / 2), y + h - 16, 2, g.lv, HUI.gold);
+  drawText(c, g.lv ? (g.lv > 1 ? 'STONE GATE' : 'TIMBER GATE') + (g.down ? ': BROKEN THROUGH' : '') : 'OPEN: NOTHING STANDS IN THE WAY', tx, y + 9, g.down ? HUI.bad : g.lv ? HUI.dim : '#ffb0a6'); let ly = y + 21;
+  wrapText(g.lv ? (g.down ? 'Broken through. It is mended by day, out of the wood store, once nobody is at it.' : 'Whoever comes down this road must break it first. Your own people pass, and those behind the wall are hard to hit from outside it.') : ring ? 'The palisade stands, but this road runs straight through it. A gate here would shut the ring.' : 'Nothing stands between this road and the street. A gate brings a palisade round the whole town with it.', tw).slice(0, 3).forEach(l => { drawText(c, l, tx, ly, HUI.dim); ly += 9; });
+  if (g.lv) { const bw = min(110, tw - 64); c.drawImage(HUI_IC.heart, tx, ly + 2); hBar(c, tx + 11, ly + 3, bw, 4, g.hp / HGATE[g.lv].hp, g.down ? '#ff6b6b' : HUI.gold, { shine: !g.down }); drawText(c, round(g.hp) + ' of ' + HGATE[g.lv].hp, tx + 17 + bw, ly + 2, HUI.text); }
+  if (N) { const why = hGateWhy(side); hRaiseRow(c, tx, by, x + w - 10 - tx, g.lv ? 'IN STONE' : 'BUILD A GATE', g.lv ? 'STONE' : 'GATE', N.c, () => hGateRaise(side), { off: !!why, main: !why, icon: HUI_IC.up, why, tag: 'btn:gate', tip: [[N.n, HUI.gold, HUI_IC.up], [g.lv ? 'stone: fire does nothing to it, and it takes three times the breaking' : 'they must break it before they are in the street', HUI.dim]] }); }
+  else drawText(c, 'as strong as a gate gets', tx, by + 4, HUI.gold);
 }
 // the looks of those who come: four sets of colours (three wardens' and the roads' own outlaws), each with a foot soldier, a brute, a runner and a captain
 function hRaidLooks() {

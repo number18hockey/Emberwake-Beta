@@ -382,7 +382,7 @@ function drawUI(c) {
     if (UI.open && UI.open !== 'score') menuVeil(c, UI.open);
     if (hearthOver()) drawTownHud(c); else drawHUD(c);
     if (UI.open === 'inv') drawInv(c); else if (UI.open === 'codex') drawCodex(c); else if (UI.open === 'pause') drawPause(c); else if (UI.open === 'coop') drawCoopPanel(c);
-    else if (UI.open === 'book') drawBook(c); else if (UI.open === 'stn') drawStation(c); else if (UI.open === 'knap') drawKnap(c); else if (UI.open === 'map') drawMap(c); else if (UI.open === 'board') drawBoard(c); else if (UI.open === 'rift') drawRiftUI(c); else if (UI.open === 'echo') drawEchoUI(c); else if (UI.open === 'ending') drawEndingUI(c); else if (UI.open === 'hearth') drawHearthPanel(c); else if (UI.open === 'wartable') drawWarTable(c);
+    else if (UI.open === 'book') drawBook(c); else if (UI.open === 'stn') drawStation(c); else if (UI.open === 'knap') drawKnap(c); else if (UI.open === 'map') drawMap(c); else if (UI.open === 'board') drawBoard(c); else if (UI.open === 'rift') drawRiftUI(c); else if (UI.open === 'echo') drawEchoUI(c); else if (UI.open === 'ending') drawEndingUI(c); else if (UI.open === 'hearth') drawHearthPanel(c); else if (UI.open === 'wartable') drawWarTable(c); else if (UI.open === 'town') drawTownBook(c);
     if (!SETTINGS.fpsMode && !hearthOver()) drawCompass(c);
     if (WORLD.arena && !WORLD.royale && keys.Tab && !UI.open) drawScore(c);
     if (G.dialog) drawDialog(c);

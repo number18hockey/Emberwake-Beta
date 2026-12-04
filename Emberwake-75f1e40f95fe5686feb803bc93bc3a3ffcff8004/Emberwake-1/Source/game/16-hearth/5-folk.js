@@ -5,7 +5,8 @@
 //    st      'come' walking in from the road    'idle' no work: wanders, or goes to whatever is being built
 //            'start' to the yard                'leave' off past the lamps, tool on the shoulder (then out: away)
 //            'back' home with a load            'haul' carrying what the yard has made to the store
-//            'field' working the rows           'home' night: to a door (in: inside), or the fire if there is no roof
+//            'field' working the rows, or at the bench of a workshop (a sawmill, a stoneworks, the forge)
+//            'home' night: to a door (in: inside), or the fire if there is no roof
 //    The yard makes its goods by itself while it has workers (hearthTick); these walks are what carries them in.
 // ============================================================
 const HNAMES = ['Maren', 'Tobin', 'Isolde', 'Garrick', 'Wren', 'Odo', 'Sabine', 'Corvin', 'Hale', 'Linnet', 'Bryn', 'Edda', 'Fenn', 'Rosa', 'Aldous', 'Mirel', 'Jory', 'Thessa', 'Brannoc', 'Ysolt', 'Kester', 'Nell', 'Osric', 'Pia', 'Rurik', 'Senna', 'Tamsin', 'Ulf', 'Vesna', 'Wystan', 'Anwen', 'Calder', 'Dara', 'Emrys', 'Faye', 'Gwil', 'Hesper', 'Ivo', 'Lorne', 'Moss'];
@@ -15,6 +16,11 @@ const HTALK = {
   lumber: ['The trees past the east lamp are thick as a wall. We take the edge of them.', 'Wood for the fire, wood for the walls. It never stops.', 'Things move in the trees at dusk. We come in before then.'],
   mason: ['There is good stone in the hill, under all that ash.', 'A wall of this will still be here when we are not.', 'Stone is slow. Stone is always slow.'],
   farm: ['The ground here was a field once. It remembers.', 'Rain would help. Rain always helps.', 'Feed them and they stay. That is the whole of it.'],
+  mine: ['The hill gives ore if you ask it right. And if you hit it hard.', 'Red in the rock means iron. Black means you dug too deep.', 'It is warm down there. Nobody likes to say why.'],
+  sawmill: ['Two logs in, one good plank out. The rest is the fire\'s.', 'Mind your fingers. I mind mine.', 'Planks make a house that does not lean.'],
+  stoneworks: ['Rough stone is a promise. A dressed block keeps it.', 'Square, plumb, and true. Again.', 'You can hear a bad block. It rings wrong.'],
+  forge: ['Ore in, iron out. Some days I think the fire does the work and I just watch.', 'Bring me ore and wood, and I will give you iron.', 'Steel wants patience. And ember. Mostly ember.'],
+  short: ['Nothing to work with. Bring the store something and I will turn it into something better.', 'The bench is idle. Not my doing.'],
   night: ['Keep the fire fed. I sleep better.', 'Quiet tonight. I do not trust it.', 'Sit a while. The dark is on the other side of the lamps.']
 };
 const HCARRY = {};
@@ -46,6 +52,7 @@ function hStoreDoor(x) {
 }
 // one step toward where they are going: out to the road, along it, then across to the door. True once there.
 function hStep(f, sp) {
+  if (hTech('cobbles')) sp *= 1.33;   // (cobbled streets)
   const dx = f.tx - f.x;
   if (abs(dx) > 1.5) {
     if (abs(f.y - f.lane) > 1.2 && abs(dx) > 12) { f.y += clamp(f.lane - f.y, -sp * 1.3, sp * 1.3); f.mv = 2; f.ph += sp * .42; }
@@ -58,7 +65,7 @@ function hStep(f, sp) {
 // take up what the yard has made and set off for the store with it
 function hFolkLoad(f, L, D) {
   const n = min(12, floor(L.acc || 0)); if (n < 1) { f.carry = null; f.st = 'start'; f.t = 0; return; }
-  L.acc -= n; f.n8 = n; f.carry = D.res; f.st = 'haul'; const d = hStoreDoor(f.x); hGo(f, d[0], d[1]);
+  L.acc -= n; f.n8 = n; f.carry = hLotRes(L); f.st = 'haul'; const d = hStoreDoor(f.x); hGo(f, d[0], d[1]);
 }
 function hFolkSound(f, name) { const u = HU.cmd; if (u && abs(f.x - u.x) < 260 && abs(f.y - u.y) < 180) sfx(name, 14); }
 function hFolkTick(day) {
@@ -69,7 +76,7 @@ function hFolkTick(day) {
     const L = f.job ? S.lots[f.job] : null, D = L ? HB[L.k] : null;
     if (f.job && !L) { hFolkFree(f); continue; }
     if (f.out) {   // away past the last lamp; back when the load is cut
-      if (--f.out > 0) continue; f.out = 0; if (!D) { f.st = 'idle'; continue; } f.carry = D.res; f.st = 'back'; hGoLot(f, f.job); continue;
+      if (--f.out > 0) continue; f.out = 0; if (!D) { f.st = 'idle'; continue; } f.carry = hLotRes(L); f.st = 'back'; hGoLot(f, f.job); continue;
     }
     // night: whoever has a load in hand brings it in, then everyone goes home
     if (!day && f.st !== 'home' && f.st !== 'back' && f.st !== 'haul' && f.st !== 'come') {
@@ -93,7 +100,7 @@ function hFolkTick(day) {
         hStep(f, .42); break;
       case 'start':
         hGoLot(f, f.job); f.tool = null;
-        if (hStep(f, .55)) { f.t = 0; if (D.res === 'food') f.st = 'field'; else { f.st = 'leave'; f.tool = D.tool; hGo(f, mid + (hKeyI(f.job) < 0 ? -1 : 1) * (half + 90), f.lane); } }
+        if (hStep(f, .55)) { f.t = 0; if (D.res === 'food' || D.make) f.st = 'field'; else { f.st = 'leave'; f.tool = D.tool; hGo(f, mid + (hKeyI(f.job) < 0 ? -1 : 1) * (half + 90), f.lane); } }
         break;
       case 'leave': if (hStep(f, .6)) f.out = 420 + ((Math.random() * 420) | 0); break;
       case 'back': f.tool = null; hGoLot(f, f.job); if (hStep(f, .5)) hFolkLoad(f, L, D); break;
@@ -102,21 +109,25 @@ function hFolkTick(day) {
         break;
       case 'field':
         if (f.t > 560 && (L.acc || 0) >= 3) { hFolkLoad(f, L, D); break; }
-        if (f.t % 170 === 1) hGo(f, hLotPx(hKeyI(f.job)) + frand(-26, 26), HPLAN.s - frand(3, 14));
-        if (hStep(f, .4)) f.act = ((f.t / 85) | 0) % 2 ? 'hoe' : 'tend';
+        if (f.t % 170 === 1) { const nr = hKeyRow(f.job) === 'n'; hGo(f, hLotPx(hKeyI(f.job)) + frand(-26, 26) * (D.make ? .6 : 1), nr ? HPLAN.n + frand(2, 7) : HPLAN.s - frand(3, 14)); }
+        if (hStep(f, .4)) {
+          if (!D.make) f.act = ((f.t / 85) | 0) % 2 ? 'hoe' : 'tend';
+          else if (L.short) f.act = '';   // (nothing to work: they stand at the bench and wait)
+          else { f.act = L.k === 'sawmill' ? 'saw' : L.k === 'stoneworks' ? 'chisel' : 'smith'; f.face = hLotPx(hKeyI(f.job)) >= f.x ? 1 : -1; if ((TOWN.t + f.seed) % 64 === 9) hFolkSound(f, f.act === 'saw' ? 'saw' : f.act === 'chisel' ? 'chisel' : 'clink'); }
+        }
         break;
       default: f.st = 'idle';
     }
   }
 }
 function hFolkTalk(f) {
-  const L = f.job && HS.lots[f.job], k = G.dn < .3 ? 'night' : L ? L.k : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
+  const L = f.job && HS.lots[f.job], k = G.dn < .3 ? 'night' : L ? (L.short ? 'short' : L.k) : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
   say(f.n + ': ' + lines[(f.seed + floor(worldDays() * 3)) % lines.length], 'wick'); sfx('ui');
 }
 // what someone is doing, in a few words (for the plan's tooltip and the ledger)
 function hFolkDoing(f) {
-  const L = f.job && HS.lots[f.job], trade = L ? (L.k === 'lumber' ? 'woodcutter' : L.k === 'mason' ? 'stonecutter' : L.k === 'farm' ? 'farmer' : L.k === 'forge' ? 'smith' : 'worker') : 'no trade yet';
-  const now = f.out ? 'out past the lamps' : f.in ? 'asleep' : f.st === 'home' ? (f.act === 'warm' ? 'by the fire' : 'going home') : f.st === 'haul' ? 'carrying ' + f.n8 + ' ' + f.carry + ' to the store' : f.st === 'back' ? 'coming in with a load' : f.st === 'leave' ? 'setting out' : f.st === 'field' ? 'in the field' : f.st === 'come' ? 'walking in' : f.act === 'build' ? 'building' : f.st === 'start' ? 'going to work' : 'idle';
+  const L = f.job && HS.lots[f.job], trade = L ? ({ lumber: 'woodcutter', mason: 'stonecutter', farm: 'farmer', forge: 'smith', mine: 'miner', sawmill: 'sawyer', stoneworks: 'mason' })[L.k] || 'worker' : 'no trade yet';
+  const now = f.out ? 'out past the lamps' : f.in ? 'asleep' : f.st === 'home' ? (f.act === 'warm' ? 'by the fire' : 'going home') : f.st === 'haul' ? 'carrying ' + f.n8 + ' ' + f.carry + ' to the store' : f.st === 'back' ? 'coming in with a load' : f.st === 'leave' ? 'setting out' : f.st === 'field' ? (L && HB[L.k].make ? (L.short ? 'waiting: nothing to work' : 'making ' + hLotRes(L)) : 'in the field') : f.st === 'come' ? 'walking in' : f.act === 'build' ? 'building' : f.st === 'start' ? 'going to work' : 'idle';
   return [trade, now];
 }
 // one person, feet at (x, y)
@@ -128,6 +139,8 @@ function hFolkDraw(f, x, y, plan) {
     if (f.carry) { off = HCARRY[f.carry] || null; P.armB = .35; P.armBext = .9; P.armA = .55; P.armExt = .75; P.lean = .06; }
     else if (f.tool && IT[f.tool] && IT[f.tool].held) { wp = IT[f.tool]; P.armA = -.45; P.armExt = .7; P.wAng = -2.25; }
     else if (f.act === 'build') { wp = IT.stone_hammer; const u = (t % 40) / 40; P.wAng = lerp(-2.6, .9, ease.out3(u)); P.armA = P.wAng; P.armExt = 1; P.lean = .12; }
+    else if (f.act === 'saw') { wp = IT.flint_axe; const u = (t % 30) / 30; P.wAng = -1.2 + sin(u * PI * 2) * .5; P.armA = P.wAng; P.armExt = .85 + sin(u * PI * 2) * .12; P.lean = .18; }
+    else if (f.act === 'smith' || f.act === 'chisel') { wp = IT.stone_hammer; const s = f.act === 'smith' ? 52 : 26, u = (t % s) / s; P.wAng = lerp(f.act === 'smith' ? -2.4 : -1.4, .7, ease.out3(u)); P.armA = P.wAng; P.armExt = .9; P.lean = .2; P.crouch = f.act === 'chisel' ? 3 : 0; }
     else if (f.act === 'hoe') { wp = IT.stone_shovel; const u = (t % 56) / 56; P.wAng = lerp(-1.9, 1.25, ease.out3(u)); P.armA = P.wAng * .8; P.armExt = 1; P.lean = .25; }
     else if (f.act === 'tend') { P.crouch = 4; P.lean = .35; P.head = .3; P.armA = 1.4 + sin(t * .2) * .2; P.armB = 1.3; }
     else if (f.act === 'warm') { P.armA = .25 + sin(t * .04) * .06; P.armB = .45; P.armExt = .85; P.armBext = .85; P.lean = .06; }

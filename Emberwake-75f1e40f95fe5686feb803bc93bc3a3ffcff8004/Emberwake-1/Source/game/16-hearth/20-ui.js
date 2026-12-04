@@ -1,0 +1,168 @@
+// ============================================================
+//  THE HEARTH: the look of everything written over the world.
+//  One family for every box, button and bar of the town: dark iron plates in a bronze rim, set with brass rivets, their
+//  names cast on plaques. All sizes are in ui px (640x360 on a 1280x720 screen); every stroke lands on a whole pixel.
+//    hPlate    a box. 'panel' a window of its own (double rim, iron corners), 'card' a smaller box (one rim, rivets),
+//              'inset' a slot let into another, 'glass' a strip laid over the world. acc: a coloured edge along the top
+//    hPlaque   a name cast in brass, centred on a frame's top edge          hHead    a heading and its rule
+//    hBtn      a button. main: the one thing to do here (ember); on: chosen; off: not now (o.why says why, on hover)
+//    hChip     a picture and a number in a slot                              hBar     a bar that fills (ticks, a shine)
+//    hPips     filled and empty marks (levels, workers)                      hTipDraw what is under the pointer
+//    hToast    word of something done, slid down from the top bar            HUI_IC   the interface's small pictures
+// ============================================================
+const HUI = {
+  ink: '#0d0a14', gold: '#ffd35a', ember: '#ff8a3d', paper: '#e9dcc0', text: '#efe8f6', dim: '#aaa5be', mute: '#6f6888', bad: '#ff8f80', good: '#8fe07c', sky: '#8fd0ff',
+  br: ['#22170f', '#3d2a1a', '#5e4126', '#835d36', '#ad8550', '#dcb57a'],   // bronze, dark to light
+  ir: ['#100d16', '#19151f', '#221d2b', '#2c2637', '#3a3247', '#51475f'],   // iron, dark to light
+  cache: new Map(), toasts: []
+};
+const HUI_IC = {};
+const hUiCache = (k, make) => { let v = HUI.cache.get(k); if (!v) { if (HUI.cache.size > 180) HUI.cache.clear(); v = make(); HUI.cache.set(k, v); } return v; };
+
+// ---------------- frames ----------------
+function hPlate(c, x, y, w, h, style = 'card', acc) {
+  x = round(x); y = round(y); w = round(w); h = round(h); if (w < 4 || h < 4) return;
+  c.drawImage(hUiCache('f|' + style + '|' + w + 'x' + h + '|' + (acc || ''), () => hPlateImg(style, w, h, acc)), x - 1, y - 1);
+}
+function hPlateImg(style, w, h, acc) {
+  const [cv, x] = mk(w + 2, h + 2), B = HUI.br, I = HUI.ir, r = (a, b, ww, hh2, col) => { if (ww > 0 && hh2 > 0) { x.fillStyle = col; x.fillRect(a, b, ww, hh2); } };
+  const glass = style === 'glass', inset = style === 'inset', panel = style === 'panel';
+  r(0, 0, w + 2, h + 2, glass ? 'rgba(13,10,20,.55)' : HUI.ink);
+  const g = x.createLinearGradient(0, 1, 0, h + 1);
+  if (glass) { g.addColorStop(0, 'rgba(24,18,32,.8)'); g.addColorStop(1, 'rgba(14,10,20,.7)'); }
+  else if (inset) { g.addColorStop(0, '#0f0c14'); g.addColorStop(1, '#16121d'); }
+  else { g.addColorStop(0, panel ? '#2a2333' : '#272030'); g.addColorStop(.5, '#1e1927'); g.addColorStop(1, '#16121c'); }
+  x.fillStyle = g; x.fillRect(1, 1, w, h);
+  if (inset) { r(1, 1, w, 1, 'rgba(0,0,0,.55)'); r(1, 1, 1, h, 'rgba(0,0,0,.35)'); r(1, h, w, 1, 'rgba(255,236,200,.07)'); r(w, 1, 1, h, 'rgba(255,236,200,.05)'); return cv; }
+  if (glass) { r(1, 1, w, 1, 'rgba(255,236,200,.06)'); return cv; }
+  // the plate is flecked: old iron, worked by hand
+  for (let k = 0, n = (w * h / 46) | 0; k < n; k++) { const px = 3 + ((hh(k, w, 3) * (w - 4)) | 0), py = 3 + ((hh(k, h, 7) * (h - 4)) | 0); r(px, py, 1, 1, hh(k, 5, 9) < .5 ? 'rgba(255,236,200,.035)' : 'rgba(0,0,0,.22)'); }
+  // the bronze rim: lit along the top and the left, in shade along the bottom and the right
+  r(1, 1, w, 1, B[4]); r(1, 1, 1, h, B[3]); r(1, h, w, 1, B[1]); r(w, 1, 1, h, B[2]);
+  if (panel) { r(2, 2, w - 2, 1, B[2]); r(2, 2, 1, h - 2, B[2]); r(2, h - 1, w - 2, 1, B[1]); r(w - 1, 2, 1, h - 2, B[1]); r(3, 3, w - 4, 1, HUI.ink); r(3, 3, 1, h - 4, HUI.ink); r(3, h - 2, w - 4, 1, 'rgba(255,236,200,.05)'); }
+  const t = panel ? 3 : 2;
+  r(t + 1, t + 1, w - t * 2, 1, 'rgba(255,236,200,.07)');
+  if (acc) { r(t + 1, t + 1, w - t * 2, 1, acc); for (let i = 0; i < 7; i++) r(t + 1, t + 2 + i, w - t * 2, 1, rgbaHex(acc, .15 * (1 - i / 7))); }
+  // iron at the corners, a brass rivet in each
+  for (const [cx, cy, sx, sy] of [[1, 1, 1, 1], [w, 1, -1, 1], [1, h, 1, -1], [w, h, -1, -1]]) {
+    if (panel) { for (let i = 0; i < 7; i++) { r(cx + sx * i, cy, 1, 1, I[5]); r(cx, cy + sy * i, 1, 1, I[5]); r(cx + sx * i, cy + sy, 1, 1, I[3]); r(cx + sx, cy + sy * i, 1, 1, I[3]); } }
+    const rx = cx + sx * (panel ? 2 : 1) - (sx < 0 ? 1 : 0), ry = cy + sy * (panel ? 2 : 1) - (sy < 0 ? 1 : 0);
+    r(rx, ry, 2, 2, B[5]); r(rx + 1, ry + 1, 1, 1, B[2]); r(rx, ry, 1, 1, '#fff1c8');
+  }
+  return cv;
+}
+// a name cast in brass: a plaque with two tails, centred at cx, its top at y. Returns its width
+function hPlaque(c, cx, y, text, o = {}) {
+  const B = HUI.br, tw = textW(text), w = tw + 16, x = round(cx - w / 2), col = o.col || '#ffe7a6';
+  c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, w + 2, 12); c.fillRect(x - 5, y + 2, 5, 7); c.fillRect(x + w, y + 2, 5, 7);
+  c.fillStyle = B[2]; c.fillRect(x - 4, y + 3, 4, 5); c.fillRect(x + w, y + 3, 4, 5); c.fillStyle = B[0]; c.fillRect(x - 4, y + 7, 4, 1); c.fillRect(x + w, y + 7, 4, 1); c.fillStyle = HUI.ink; c.fillRect(x - 4, y + 5, 1, 1); c.fillRect(x + w + 3, y + 5, 1, 1);
+  c.drawImage(hUiCache('plq|' + w, () => { const [cv, g] = mk(w, 10), gr = g.createLinearGradient(0, 0, 0, 10); gr.addColorStop(0, B[4]); gr.addColorStop(.45, B[3]); gr.addColorStop(1, B[1]); g.fillStyle = gr; g.fillRect(0, 0, w, 10); g.fillStyle = B[5]; g.fillRect(0, 0, w, 1); g.fillStyle = B[0]; g.fillRect(0, 9, w, 1); g.fillStyle = B[5]; g.fillRect(2, 4, 2, 2); g.fillRect(w - 4, 4, 2, 2); g.fillStyle = B[1]; g.fillRect(3, 5, 1, 1); g.fillRect(w - 3, 5, 1, 1); return cv; }), x, y);
+  textS(c, text, x + 8, y + 1, col, 1, '#1d1008');
+  return w;
+}
+// a heading: a brass diamond, the words, and a rule out to the edge
+function hHead(c, x, y, w, text, col = HUI.gold, right) {
+  const B = HUI.br; c.fillStyle = HUI.ink; c.fillRect(x, y + 1, 5, 5); c.fillStyle = B[4]; c.fillRect(x + 2, y + 1, 1, 1); c.fillRect(x + 1, y + 2, 3, 1); c.fillRect(x + 2, y + 3, 1, 1); c.fillStyle = B[5]; c.fillRect(x + 2, y + 2, 1, 1);
+  const tw = textS(c, text, x + 8, y, col), rw = right ? textW(right) + 6 : 0;
+  if (right) drawText(c, right, x + w - textW(right), y, HUI.dim);
+  const lx = x + 12 + tw, lw = w - (lx - x) - rw; if (lw > 2) { c.fillStyle = B[2]; c.fillRect(lx, y + 3, lw, 1); c.fillStyle = B[0]; c.fillRect(lx, y + 4, lw, 1); }
+}
+// ---------------- controls ----------------
+function hBtn(c, x, y, w, h, label, fn, o = {}) {
+  x = round(x); y = round(y); w = round(w); h = round(h);
+  const off = !!o.off, over = inR(x, y, w, h), hv = !off && over, on = !!o.on, main = !!o.main && !off, danger = !!o.danger && !off, I = HUI.ir, B = HUI.br;
+  const rim = off ? '#2d2838' : hv ? HUI.gold : on ? '#e0b050' : main ? '#e8803a' : danger ? '#a5463c' : B[3];
+  const t0 = off ? I[1] : main ? (hv ? '#a3431a' : '#843414') : on ? '#4d3e22' : danger ? (hv ? '#5a2424' : '#431c1e') : hv ? I[5] : I[4];
+  const t1 = off ? I[1] : main ? (hv ? '#722d11' : '#5c240e') : on ? '#352a19' : danger ? (hv ? '#3e1819' : '#2f1416') : hv ? I[3] : I[2];
+  c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = rim; c.fillRect(x, y, w, h);
+  const half = (h - 2) >> 1; c.fillStyle = t0; c.fillRect(x + 1, y + 1, w - 2, half); c.fillStyle = t1; c.fillRect(x + 1, y + 1 + half, w - 2, h - 2 - half);
+  if (!off) { c.fillStyle = 'rgba(255,240,214,.18)'; c.fillRect(x + 1, y + 1, w - 2, 1); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x + 1, y + h - 2, w - 2, 1); }
+  if (main && !hv) { const k = .5 + .5 * sin(performance.now() / 380); c.fillStyle = 'rgba(255,190,110,' + (.06 + .08 * k).toFixed(3) + ')'; c.fillRect(x + 1, y + 1, w - 2, h - 2); }
+  let ix = 0, kw = 0;
+  if (o.icon) { const im = o.icon; c.globalAlpha = off ? .45 : 1; c.drawImage(im, x + 4, y + round((h - im.height) / 2)); c.globalAlpha = 1; ix = im.width + 3; }
+  if (o.key && !mobileDevice && w > textW(label) + ix + textW(o.key) + 22) { kw = textW(o.key) + 5; const kx = x + w - kw - 3, ky = y + round((h - 9) / 2); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(kx, ky, kw, 9); c.fillStyle = 'rgba(255,236,200,.12)'; c.fillRect(kx, ky, kw, 1); drawText(c, o.key, kx + 3, ky + 1, off ? HUI.mute : HUI.dim); kw += 3; }
+  const room = w - 8 - ix - kw, sc = touchFit(label, room), s = textW(label) * sc <= room + .5 ? label : touchFitLabel(label, room);
+  const col = off ? HUI.mute : main ? '#fff1c8' : hv || on ? HUI.gold : danger ? '#ffb0a6' : (o.col || HUI.text);
+  if (o.left) drawText(c, s, x + 4 + ix, y + round((h - 8 * sc) / 2), col, sc); else textC(c, s, x + (w + ix - kw) / 2, y + round((h - 8 * sc) / 2), col, sc, drawText);
+  if (!off) hit(x, y, w, h, fn, false, o.tag || 'btn:' + label);
+  if (over && (o.tip || (off && o.why))) TOWN.tip = o.tip ? (off && o.why ? [...o.tip, [o.why, HUI.bad]] : o.tip) : [[label, HUI.mute], [o.why, HUI.bad]];
+  return hv;
+}
+// a picture and a number in a slot. warn: red, the slot is full. Returns its width
+function hChip(c, x, y, ic, s, col, o = {}) {
+  s = String(s); const iw = ic ? ic.width + 2 : 0, w = iw + textW(s) + 6, h = o.h || 11;
+  if (!o.bare) { c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = o.warn ? '#3b171b' : o.lit ? '#2f2616' : '#14101a'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(x, y, w, 1); c.fillStyle = 'rgba(255,236,200,.06)'; c.fillRect(x, y + h - 1, w, 1); }
+  if (ic) c.drawImage(ic, x + 2, y + round((h - ic.height) / 2));
+  textS(c, s, x + 3 + iw, y + round((h - 8) / 2) + 1, o.warn ? HUI.bad : col || HUI.text);
+  return w;
+}
+// a bar that fills. o: ticks (marks across it), shine (a glint running along it), dark (its lower edge), bg
+function hBar(c, x, y, w, h, k, col, o = {}) {
+  x = round(x); y = round(y); k = clamp(k || 0, 0, 1); c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = o.bg || '#15111b'; c.fillRect(x, y, w, h);
+  c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(x, y, w, 1);
+  const fw = round(w * k);
+  if (fw > 0) {
+    c.fillStyle = col; c.fillRect(x, y, fw, h); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(x, y, fw, 1); if (h > 2) { c.fillStyle = o.dark || 'rgba(0,0,0,.32)'; c.fillRect(x, y + h - 1, fw, 1); }
+    if (o.shine && fw > 6) { const p = (performance.now() / 9) % (w + 40) - 20, sx = max(x, round(x + p)), ex = min(x + fw, round(x + p + 6)); if (ex > sx) { c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(sx, y, ex - sx, h); } }
+    if (fw < w && h > 2) { c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x + fw - 1, y, 1, h); }
+  }
+  if (o.ticks) { c.fillStyle = 'rgba(0,0,0,.38)'; for (let i = 1; i < o.ticks; i++) c.fillRect(x + round(w * i / o.ticks), y, 1, h); }
+}
+// n marks, the first 'lit' of them filled: a level, workers at a yard. Returns the width
+function hPips(c, x, y, n, lit, col = HUI.gold, o = {}) {
+  const s = o.s || 4, gap = o.gap || 2;
+  for (let i = 0; i < n; i++) { const px = x + i * (s + gap); c.fillStyle = HUI.ink; c.fillRect(px - 1, y - 1, s + 2, s + 2); c.fillStyle = i < lit ? col : '#2a2433'; c.fillRect(px, y, s, s); if (i < lit) { c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(px, y, s, 1); } else if (o.next && i === lit) { c.fillStyle = rgbaHex(col, .35 + .25 * sin(performance.now() / 200)); c.fillRect(px, y, s, s); } }
+  return n * (s + gap) - gap;
+}
+// ---------------- what is under the pointer ----------------
+// lines: [text, colour, picture?]. The first is the name, set off from the rest by a rule
+// (on a touch screen, only while a finger is down: a lifted finger leaves the pointer where it was)
+function hTipDraw(c, lines) {
+  if (!lines || !lines.length || (mobileDevice && !mouse.held)) return; let w = 0; for (const l of lines) w = max(w, textW(l[0]) + (l[2] ? l[2].width + 3 : 0)); w += 12;
+  const two = lines.length > 1, h = lines.length * 9 + 9 + (two ? 4 : 0), x = clamp(round(mouse.ux + 12), 2, round(VS.uw - w - 3)), y = clamp(round(mouse.uy + 12), 2, round(VS.uh - h - 3));
+  hPlate(c, x, y, w, h, 'card', lines[0][1] || HUI.gold);
+  lines.forEach((l, i) => { const ty = y + 5 + i * 9 + (i && two ? 4 : 0); let tx = x + 6; if (l[2]) { c.drawImage(l[2], tx, ty); tx += l[2].width + 3; } (i ? drawText : textS)(c, l[0], tx, ty, l[1] || HUI.text); });
+  if (two) { c.fillStyle = HUI.br[2]; c.fillRect(x + 5, y + 15, w - 10, 1); c.fillStyle = HUI.br[0]; c.fillRect(x + 5, y + 16, w - 10, 1); }
+}
+// ---------------- word of something done ----------------
+function hToast(title, sub, col, ic) { const T = HUI.toasts; if (T.some(q => q.title === title && q.sub === sub)) return; T.push({ title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0 }); if (T.length > 5) T.splice(1, 1); }
+function hToastDraw(c, y0) {
+  const T = HUI.toasts; if (!T.length) return 0; const q = T[0]; q.t++; if (q.t > 300) { T.shift(); return 0; }
+  const a = clamp(min(q.t / 14, (300 - q.t) / 30), 0, 1), subs = q.sub ? wrapText(q.sub, min(VS.uw - 40, 230)) : [], tw = max(textW(q.title) + (q.ic ? q.ic.width + 4 : 0), ...subs.map(l => textW(l))), w = tw + 20, h = 15 + subs.length * 9;
+  const x = round((VS.uw - w) / 2), y = round(y0 + (1 - min(1, q.t / 14)) * -10) + 4;
+  c.globalAlpha = a; hPlate(c, x, y, w, h, 'card', q.col);
+  let tx = x + 10; if (q.ic) { c.drawImage(q.ic, tx, y + 5); tx += q.ic.width + 4; } textS(c, q.title, tx, y + 5, q.col);
+  subs.forEach((l, i) => drawText(c, l, x + 10, y + 15 + i * 9, HUI.paper)); c.globalAlpha = 1;
+  return h + 6;
+}
+// ---------------- the interface's own small pictures ----------------
+function hUiIcons() {
+  const Y = { y: '#ff7a2a', Y: '#ffb04a', o: '#ffd35a', O: '#fff1a8', d: '#6b4a2a' };
+  HUI_IC.fire = spr(['...y....', '..yY....', '..yYy...', '.yYoYy..', '.yoOoy..', 'yYoOOoy.', '.yoOoy..', '..ddd...'], Y);
+  HUI_IC.fireOut = spr(['........', '........', '...a....', '..aAa...', '.aAAAa..', '.aAAAa..', '..aaa...', '..ddd...'], { a: '#3d3549', A: '#51475f', d: '#3b2a1e' });
+  HUI_IC.bed = spr(['........', 'w.......', 'wpp.....', 'wppsssss', 'wbbbbbbw', 'w......w'], { w: '#a8845c', p: '#e9dcc0', s: '#8fb4d8', b: '#6e4d33' });
+  HUI_IC.sword = spr(['......s.', '.....sS.', '....sS..', '.h.sS...', '..hS....', '..gh....', '.g..h...', 'g.......'], { s: '#e8ecf5', S: '#9aa3b8', h: '#c9a44a', g: '#8a6644' });
+  HUI_IC.sun = spr(['...y....', '.y.Y.y..', '..YOY...', 'yYOOOYy.', '..YOY...', '.y.Y.y..', '...y....'], { y: '#ffb04a', Y: '#ffd35a', O: '#fff1a8' });
+  HUI_IC.moon = spr(['..mmm...', '.mMm....', 'mMm.....', 'mMm...s.', 'mMm.....', '.mMm....', '..mmm...'], { m: '#8fb4d8', M: '#d8e6ff', s: '#fff1a8' });
+  HUI_IC.book = spr(['.bbbbbb.', 'bBppppBb', 'bBpllpBb', 'bBppppBb', 'bBpllpBb', 'bBppppBb', '.bbrbbb.'], { b: '#5c2c24', B: '#8c3c27', p: '#e9dcc0', l: '#8b7d62', r: '#ffd35a' });
+  HUI_IC.map = spr(['mMm.mMm.', 'mpmMmpm.', 'mppmpxm.', 'mPpmppm.', 'mppmpmm.', 'mmmMmmm.'], { m: '#6e604b', M: '#ad9b7c', p: '#c9b998', P: '#74b04e', x: '#d9534f' });
+  HUI_IC.eye = spr(['..eeee..', '.eWWWWe.', 'eWWiiWWe', 'eWiIIiWe', '.eWiiWe.', '..eeee..'], { e: '#8b8fa3', W: '#e9dcc0', i: '#4f8fc0', I: '#120d1f' });
+  HUI_IC.boots = spr(['.bb.....', '.bb.....', '.bb.bb..', '.bbbbb..', 'bbbbbb..', 'dddddd..'], { b: '#8a6644', d: '#3d2a1e' });
+  HUI_IC.crown = spr(['y..y..y.', 'yy.y.yy.', 'yYyYyYy.', 'yYYrYYy.', 'dddddd..'], { y: '#ffd35a', Y: '#ffb04a', r: '#d9534f', d: '#8a6a2a' });
+  HUI_IC.flask = spr(['..gg....', '..gg....', '.g..g...', 'g.cc.g..', 'gcCCcg..', '.gggg...'], { g: '#c3c7d8', c: '#7ddc6f', C: '#c8f5a0' });
+  HUI_IC.star = spr(['...y....', '...Y....', 'yYYOYYy.', '.yYOYy..', '..yYy...', '.yy.yy..', '.y...y..'], { y: '#ffb04a', Y: '#ffd35a', O: '#fff1a8' });
+  HUI_IC.starOff = spr(['...y....', '...y....', 'yyy.yyy.', '.y...y..', '..y.y...', '.yy.yy..', '.y...y..'], { y: '#4a4460' });
+  HUI_IC.hammer = spr(['iiiii...', 'iIIIi...', '..w.....', '..w.....', '..w.....', '..w.....'], { i: '#8b8fa5', I: '#bfc3d6', w: '#a8845c' });
+  HUI_IC.up = spr(['...g....', '..gGg...', '.gGGGg..', '...G....', '...G....'], { g: '#5a9a48', G: '#9be07c' });
+  HUI_IC.heart = spr(['.rr.rr..', 'rRWrRRr.', 'rRRRRRr.', '.rRRRr..', '..rRr...', '...r....'], { r: '#8f2f36', R: '#e2483b', W: '#ffb0a6' });
+  HUI_IC.bolt = spr(['...y.', '..y..', '.yyy.', '..y..', '.y...'], { y: '#ffd35a' });
+  HUI_IC.pack = spr(['..bbb...', '.b...b..', 'bBBBBBb.', 'bBbybBb.', 'bBBBBBb.', '.bbbbb..'], { b: '#553a27', B: '#8a6644', y: '#c9a44a' });
+  HUI_IC.clock = spr(['.cccc..', 'cWWWWc.', 'cWWkWc.', 'cWkkWc.', 'cWWWWc.', '.cccc..'], { c: '#8b8fa5', W: '#e9dcc0', k: '#3d2a1e' });
+  HUI_IC.pick = spr(['.iiii...', 'i..w.i..', '...w....', '...w....', '...w....'], { i: '#bfc3d6', w: '#a8845c' });
+  HUI_IC.lock = spr(['.ggg.', 'g...g', 'ggggg', 'gGkGg', 'ggggg'], { g: '#6f6888', G: '#8b8fa3', k: '#1d1a29' });
+  HUI_IC.tick = spr(['.....g', '....g.', 'g..g..', '.gg...'], { g: '#8fe07c' });
+  HUI_IC.arrow = spr(['..a..', '...a.', 'aaaaa', '...a.', '..a..'], { a: '#ad8550' });
+  HUI_IC.coin = spr(['.yyy.', 'yYOYy', 'yOYYy', 'yYYYy', '.ddd.'], { y: '#c9a44a', Y: '#ffd35a', O: '#fff1a8', d: '#8a6a2a' });
+  HUI_IC.speed = spr(['y...y...', 'yy..yy..', 'yyy.yyy.', 'yy..yy..', 'y...y...'], { y: '#b9bdd0' });
+  HUI_IC.skull = spr(['.www.', 'wkwkw', 'wwwww', '.w.w.'], { w: '#e9dcc0', k: '#120d1f' });
+}

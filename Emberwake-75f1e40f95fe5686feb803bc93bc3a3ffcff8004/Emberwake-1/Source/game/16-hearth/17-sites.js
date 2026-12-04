@@ -7,7 +7,7 @@
 //    camp    outlaws: a fire, tents, a watch, and a band of men who fight as a band (hWarband)
 //    hold    another warden's hall inside its palisade, with their garrison and the warden. Empty it, put out their
 //            fire and light your own, and it is yours: its carts come to your store every morning
-//    mine    an old adit with something living in it. Cleared and claimed, it sends iron home each day
+//    mine    an old adit with something living in it. Cleared and claimed, it sends ore home each day
 //    grove   a spring under old trees: nothing here means harm, and the water mends whoever drinks, once a day
 //  What a place looks like is made from its seed (hSiteParts) and never changes; who is in it is made when you
 //  (or a squad of yours) come near, and put away again when you are far off, remembering how many were left.
@@ -180,10 +180,10 @@ function hSiteTell(s, n) {
     : s.kind === 'mine' ? 'An old mine. Something has moved into it.' : rv ? rv.hold + ': the hall of ' + rv.n + '. ' + (rv.truce ? 'There is peace between you: keep your blade down here.' : n + ' of their people stand between you and its fire.') : '';
 }
 function hSiteLoot(s) {
-  const lv = s.lv, d = hDenKind(s), q = { wood: 0, stone: 0, food: 0, iron: 0, ember: 0 };
+  const lv = s.lv, d = hDenKind(s), q = hPackBlank(), rl = hTech('relicl') ? 2 : 1;
   if (s.kind === 'den') { q.food = d === 'wolf' ? 3 + 2 * lv : d === 'boar' ? 6 + 3 * lv : 10 + 4 * lv; q.ember = max(0, lv - 1); }
-  else if (s.kind === 'barrow') { q.ember = 2 + 2 * lv; q.iron = 3 + 3 * lv; } else if (s.kind === 'ruin') { q.wood = 6; q.stone = 6 + 2 * lv; q.iron = 2 + 2 * lv; q.ember = lv > 1 ? 1 : 0; }
-  else if (s.kind === 'camp') { q.food = 6 + 3 * lv; q.wood = 8; q.iron = 3 + 2 * lv; } else if (s.kind === 'mine') { q.iron = 8 + 4 * lv; q.stone = 6; } else return null;
+  else if (s.kind === 'barrow') { q.ember = 2 + 2 * lv; q.iron = 3 + 3 * lv; q.relics = (lv >= 2 ? 1 : 0) * rl + (lv >= 3 ? rl : 0); } else if (s.kind === 'ruin') { q.wood = 6; q.stone = 6 + 2 * lv; q.iron = 2 + 2 * lv; q.ember = lv > 1 ? 1 : 0; q.relics = lv >= 2 ? rl : 0; }
+  else if (s.kind === 'camp') { q.food = 6 + 3 * lv; q.wood = 8; q.iron = 3 + 2 * lv; } else if (s.kind === 'mine') { q.ore = 8 + 4 * lv; q.stone = 6; q.crystal = lv >= 3 ? 1 : 0; } else return null;
   return q;
 }
 // the last of them is dead, or gone: the place is quiet
@@ -191,7 +191,7 @@ function hSiteCleared(s, V) {
   const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s); L.c = max(.01, r2(worldDays())); L.n = 0; L.left = hSiteLoot(s); G.dirty = true; sfx('quest', 0);
   for (const a of HS.army) { const u = a.u; if (u && hAlive(u) && hypot(u.x - s.x, u.y - s.y) < 320) { a.xp += s.kind === 'hold' ? 1.5 : .6; u.mor = min(100, u.mor + 20); if (Math.random() < .4) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }
   if (rv) { rv.str = max(1, rv.str - 1.5); rv.cd = max(rv.cd, 7200); G.banner = { text: nm.toUpperCase() + ' HAS FALLEN', sub: 'put out their fire and light your own, and it is yours', t: 0 }; hSay('Nobody is left to hold ' + nm + '. Its fire is yours to take.', '#ffd35a'); return; }
-  G.banner = { text: nm.toUpperCase() + ' IS QUIET', sub: s.kind === 'den' ? 'what is in it is yours. a young one could be raised by hand, with a kennel to keep it' : s.kind === 'mine' ? 'take what it holds, and claim it: it will send iron home' : 'what they kept is yours to carry off', t: 0 };
+  G.banner = { text: nm.toUpperCase() + ' IS QUIET', sub: s.kind === 'den' ? 'what is in it is yours. a young one could be raised by hand, with a kennel to keep it' : s.kind === 'mine' ? 'take what it holds, and claim it: it will send ore home' : 'what they kept is yours to carry off', t: 0 };
   hSay(nm[0].toUpperCase() + nm.slice(1) + ' is cleared.', '#ffd35a');
 }
 function hSiteTake(s) {
@@ -213,11 +213,11 @@ function hSiteNear(put) {
     if (!L.c || L.own) continue;
     if (s.kind === 'hold') { const rv = hRivalOf(s); if (rv && !rv.out) put(sp[0], sp[1], 28, { label: 'put out ' + rv.n + "'s fire, and light your own", ref: s, hold: 90, h: 24, act: () => { L.own = 1; hHoldTake(rv); } }); continue; }
     if (L.left) put(sp[0], sp[1], 26, { label: HSITE_TAKE[s.kind], ref: s, hold: 50, h: 24, act: () => hSiteTake(s) });
-    else if (s.kind === 'mine') put(sp[0], sp[1], 26, { label: 'claim the mine for Hearthhold', ref: s, hold: 60, h: 24, act: () => { L.own = 1; G.dirty = true; sfx('quest', 0); G.banner = { text: 'THE MINE IS YOURS', sub: 'a cart of iron will come home from it each morning', t: 0 }; hSay('The mine is Hearthhold\'s now.', '#ffd35a'); } });
+    else if (s.kind === 'mine') put(sp[0], sp[1], 26, { label: 'claim the mine for Hearthhold', ref: s, hold: 60, h: 24, act: () => { L.own = 1; G.dirty = true; sfx('quest', 0); G.banner = { text: 'THE MINE IS YOURS', sub: 'a cart of ore will come home from it each morning', t: 0 }; hSay('The mine is Hearthhold\'s now.', '#ffd35a'); } });
   }
 }
 // each morning: what the places you hold send home. Returns how many sent a cart
-function hLandDay(d) { let n = 0; for (const s of HC.sites) { const L = HS.land[s.id]; if (s.kind === 'mine' && L && L.own) { hAdd('iron', 3 + s.lv); hAdd('stone', 2); n++; } } return n; }
+function hLandDay(d) { let n = 0; for (const s of HC.sites) { const L = HS.land[s.id]; if (s.kind === 'mine' && L && L.own) { hAdd('ore', 3 + s.lv); hAdd('stone', 2); n++; } } return n; }
 
 // ---------------- the minds of what lives out here ----------------
 // someone not of theirs, come too near (those who creep are nearer before they are noticed)

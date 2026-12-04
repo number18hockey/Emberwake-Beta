@@ -5,11 +5,15 @@
 //  You are the warden: one figure on that ground (15-warden.js), with a town to raise and soldiers to lead.
 //
 //  HS is the town (saved with its world). TOWN is what is on screen now (never saved).
-//    HS.fire    the hearth's level, 0 cold to 6. The fire's light is the town's ground: it holds HS.fire lots each way
+//    HS.fire    the hearth's level, 0 cold to 8: the town's level. Its light is the town's ground: it holds HS.fire lots
+//               each way, up to seven
 //    HS.fuel    0 to 1: the fire eats wood from the store by itself; unfed, it burns low and nobody new comes
-//    HS.stock   { wood, stone, food, iron, ember }: what the town has       HS.pack   what is on your own back
+//    HS.stock   what the town has, one count for each of HRES        HS.pack   what is on your own back
+//               raw: wood, stone, food, ore. made: planks, blocks, iron, steel (21-economy.js). rare: ember, crystal, relics
 //    HS.lots    what stands where: key = lot number + row ('-2n' far side of the street, '3s' near side, '0p' the hearth)
-//               { k kind, lv level standing (0 while first built), up being built, b progress 0..1, seed, w workers wanted, acc made but not yet hauled }
+//               { k kind, lv level standing (0 while first built), up being built, b progress 0..1, seed, w workers wanted, acc made but not yet hauled,
+//                 rx which of its works a workshop is set to (the forge: iron or steel) }
+//    HS.tech, HS.res, HS.deeds, HS.renown    what the council has learned and is learning, the deeds done (21-economy.js)
 //    HS.folk    the people: { n name, sk look, job (a lot key) or null, ... where they are and what they are doing }
 //    HS.gear    what you carry: { w weapon, a armour, sh shield, salve, pots }     HS.land   what is known of each place (17-sites.js)
 //  A lot is 72 pixels wide; lot i has its middle 14 + (|i| - 1) * 9 tiles from the fire.
@@ -17,45 +21,76 @@
 // ============================================================
 const TOWN = { camX: 0, camY: 0, zoomD: 0, sel: null, speed: 1, feed: [], pops: [], drag: null, ncv: null, nx: null, tip: null, t: 0, hoverKey: null, hoverFolk: null, hoverUnit: null, overUi: false, razeAsk: null, vl: 0, vt: 0, vw: 0, vh: 0, z: 2, mx: 0, my: 0, report: null, repq: [], cmdv: false, snap: 1, ask: null, bkey: '', bpage: 0 };
 let HS = null;
-const HRES = ['wood', 'stone', 'food', 'iron', 'ember'], HCOST = ['wood', 'stone', 'iron', 'ember'];
-const HRES_COL = { wood: '#d9a066', stone: '#c3c7d8', food: '#9bcc68', iron: '#8fb4d8', ember: '#ff9a3d' };
+const HRES = ['wood', 'stone', 'food', 'iron', 'ember', 'ore', 'planks', 'blocks', 'steel', 'crystal', 'relics'];
+// a price is an array in this order. The first four are what the old prices were written in; hC writes one by name
+const HCOST = ['wood', 'stone', 'iron', 'ember', 'planks', 'blocks', 'steel', 'crystal', 'relics', 'ore', 'food'];
+const hC = o => HCOST.map(r => o[r] | 0);
+const HRES_COL = { wood: '#d9a066', stone: '#c3c7d8', food: '#9bcc68', iron: '#8fb4d8', ember: '#ff9a3d', ore: '#d0937a', planks: '#f2c57c', blocks: '#e6dcc4', steel: '#dfe9f7', crystal: '#c79bff', relics: '#72e6c8' };
 // a Hearth world is always seen from above
 function hearthOver() { return !!WORLD.hearth && G.state === 'play'; }
 // how fast the day runs: as you set it; a quarter while you look down on the field to command; stopped over the war table
 function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable') return 0; return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.danger || HWD.fall ? min(1, TOWN.speed) : TOWN.speed; }
-// the hearth, level by level: its name, and what raising it to that level costs [wood, stone, iron, ember]
-const HFIRE = [{ n: 'COLD HEARTH' }, { n: 'SPARK', c: [6] }, { n: 'CAMPFIRE', c: [20, 10] }, { n: 'GREAT FIRE', c: [50, 40, 8] }, { n: 'BEACON', c: [60, 100, 30, 8] }, { n: 'HIGH BEACON', c: [80, 180, 60, 25] }, { n: 'THE UNDYING FIRE', c: [100, 300, 120, 60] }];
-// what can be built. row: 'n' a building on the far side of the street, 's' a yard on the near side. fire: the hearth it needs.
-// res: what its workers bring in (rate: per worker, per day of work). c: cost [wood, stone, iron, ember]. t: seconds to build.
+// the hearth, level by level: the town's level. Its name, what raising it to that level costs, and what else it needs:
+// hall, the council hall of that level standing; tech, something the council has learned (21-economy.js)
+const HFIRE = [{ n: 'COLD HEARTH' }, { n: 'SPARK', c: [6] }, { n: 'CAMPFIRE', c: [20, 10] }, { n: 'GREAT FIRE', c: [50, 40, 8] }, { n: 'BEACON', c: [60, 100, 30, 8] },
+  { n: 'HIGH BEACON', c: hC({ wood: 80, stone: 180, iron: 60, ember: 25, planks: 30, blocks: 20 }), hall: 1 },
+  { n: 'THE UNDYING FIRE', c: hC({ wood: 100, stone: 300, iron: 120, ember: 60, planks: 60, blocks: 60, steel: 10 }), hall: 2 },
+  { n: 'CROWN OF EMBERS', c: hC({ wood: 150, blocks: 120, steel: 40, ember: 80, crystal: 6 }), hall: 3, tech: 'crystal' },
+  { n: 'THE SUNHEARTH', c: hC({ planks: 150, blocks: 200, steel: 80, ember: 120, crystal: 12, relics: 6 }), hall: 4, tech: 'sun' }];
+// what can be built. row: 'n' a building on the far side of the street, 's' a yard on the near side. fire: the hearth it needs
+// (a level of its own may ask for a bigger one). c: cost. t: seconds to build. one: the town has one at most.
+// res: what its workers bring in from outside (rate: per worker, per day of work). make: what its workers make of what is
+// in the store, there at the yard: a list of works, each { out, in: what one of it takes, k: how fast against the yard's
+// rate, lv: the yard's level it needs, tech: what the council must have learned first }
 const HB = {
-  house: { n: 'HOME', row: 'n', fire: 1, d: 'Beds under a roof. Wanderers stay where there is one.', lv: [{ n: 'HIDE TENT', c: [8], t: 14, beds: 2 }, { n: 'COTTAGE', c: [30, 12], t: 40, beds: 4 }, { n: 'TOWNHOUSE', c: [40, 60, 10], t: 80, beds: 6 }] },
-  store: { n: 'STORE', row: 'n', fire: 1, d: 'Room to keep what is brought home. What is on your back goes in as you pass its door.', lv: [{ n: 'STOCKPILE', c: [10], t: 14, cap: 150 }, { n: 'BARN', c: [50, 20], t: 50, cap: 400 }, { n: 'GRANARY', c: [60, 120, 20], t: 100, cap: 1000 }] },
-  lumber: { n: 'WOODCUTTERS', row: 'n', fire: 1, res: 'wood', tool: 'flint_axe', d: 'Its folk go out to the trees and come home with wood.', lv: [{ n: "WOODCUTTERS' CAMP", c: [12], t: 18, slots: 2, rate: 40 }, { n: 'SAW YARD', c: [45, 20], t: 50, slots: 4, rate: 52 }] },
-  mason: { n: 'STONECUTTERS', row: 'n', fire: 2, res: 'stone', tool: 'flint_pick', d: 'Its folk break stone out of the hills and cart it in.', lv: [{ n: "STONECUTTERS' YARD", c: [20], t: 22, slots: 2, rate: 30 }, { n: "MASONS' LODGE", c: [40, 40, 5], t: 55, slots: 4, rate: 42 }] },
-  farm: { n: 'FIELD', row: 's', fire: 1, res: 'food', tool: 'stone_shovel', d: 'Two pairs of hands and a little patience: food for the town.', lv: [{ n: 'FIELD', c: [10], t: 16, slots: 2, rate: 36 }] },
-  well: { n: 'WELL', row: 's', fire: 2, one: 1, d: 'Water within reach: every field gives a quarter more.', lv: [{ n: 'WELL', c: [0, 20], t: 25 }] },
-  forge: { n: 'FORGE', row: 'n', fire: 2, res: 'iron', tool: 'flint_pick', d: 'Its folk dig ore out of the old seams and smelt it. A better forge arms every soldier better.', lv: [{ n: 'BLOOMERY', c: [20, 30], t: 40, slots: 2, rate: 7 }, { n: 'FORGE', c: [40, 60, 12], t: 70, slots: 3, rate: 9 }, { n: 'ARMOURY', c: [60, 120, 40, 6], t: 110, slots: 4, rate: 11 }] },
-  barracks: { n: 'BARRACKS', row: 'n', fire: 2, d: 'Where townsfolk with no trade are made into soldiers.', lv: [{ n: 'DRILL YARD', c: [30, 10], t: 40, troops: 4 }, { n: 'BARRACKS', c: [50, 60, 10], t: 80, troops: 8 }, { n: 'GARRISON', c: [80, 140, 40], t: 130, troops: 12 }] },
-  tower: { n: 'WATCHTOWER', row: 'n', fire: 2, d: 'An archer up high: a raid is seen sooner, and what comes near is shot at.', lv: [{ n: 'WATCH PLATFORM', c: [30], t: 35, range: 150, dmg: 8, up: 44 }, { n: 'WATCHTOWER', c: [40, 70, 8], t: 70, range: 185, dmg: 12, up: 58 }, { n: 'STONE TOWER', c: [40, 160, 30], t: 110, range: 215, dmg: 17, up: 76 }] },
-  healer: { n: 'HEALER', row: 'n', fire: 3, one: 1, d: 'The wounded are carried here, and most of them walk out again.', lv: [{ n: "HEALER'S HUT", c: [40, 20, 0, 2], t: 50 }] },
-  tavern: { n: 'TAVERN', row: 'n', fire: 3, one: 1, d: 'Word of a warm room travels: wanderers come twice as often, and soldiers keep their nerve.', lv: [{ n: 'TAVERN', c: [60, 30, 4], t: 60 }] },
-  kennel: { n: 'KENNEL', row: 's', fire: 2, one: 1, d: 'Pens for what you bring home alive from the dens. A beast kept here can be fed, trained and taken out to war.', lv: [{ n: 'KENNEL', c: [25, 5], t: 30, pens: 2 }, { n: 'BEAST YARD', c: [40, 40, 6], t: 60, pens: 4, fire: 3 }, { n: 'MENAGERIE', c: [60, 90, 20, 4], t: 100, pens: 6, fire: 4 }] }
+  house: { n: 'HOME', row: 'n', fire: 1, d: 'Beds under a roof. Wanderers stay where there is one.', lv: [{ n: 'HIDE TENT', c: [8], t: 14, beds: 2 }, { n: 'COTTAGE', c: [30, 12], t: 40, beds: 4 }, { n: 'TOWNHOUSE', c: [40, 60, 10], t: 80, beds: 6 },
+    { n: 'STONE HOUSE', c: hC({ planks: 30, blocks: 30, iron: 10 }), t: 100, beds: 8, fire: 4 }, { n: 'MANOR', c: hC({ planks: 50, blocks: 60, steel: 10 }), t: 140, beds: 10, fire: 6 }] },
+  store: { n: 'STORE', row: 'n', fire: 1, d: 'Room to keep what is brought home. What is on your back goes in as you pass its door.', lv: [{ n: 'STOCKPILE', c: [10], t: 14, cap: 150 }, { n: 'BARN', c: [50, 20], t: 50, cap: 400 }, { n: 'GRANARY', c: [60, 120, 20], t: 100, cap: 1000 },
+    { n: 'WAREHOUSE', c: hC({ planks: 60, blocks: 40, iron: 20 }), t: 120, cap: 1800, fire: 4 }, { n: 'VAULT', c: hC({ planks: 40, blocks: 100, steel: 20 }), t: 160, cap: 3000, fire: 6 }] },
+  lumber: { n: 'WOODCUTTERS', row: 'n', fire: 1, res: 'wood', tool: 'flint_axe', d: 'Its folk go out to the trees and come home with wood.', lv: [{ n: "WOODCUTTERS' CAMP", c: [12], t: 18, slots: 2, rate: 40 }, { n: 'SAW YARD', c: [45, 20], t: 50, slots: 4, rate: 52 },
+    { n: 'TIMBER LODGE', c: hC({ planks: 30, stone: 30, iron: 10 }), t: 80, slots: 5, rate: 60, fire: 3 }, { n: "FORESTERS' HALL", c: hC({ planks: 50, blocks: 30, steel: 6 }), t: 120, slots: 6, rate: 70, fire: 5 }] },
+  mason: { n: 'STONECUTTERS', row: 'n', fire: 2, res: 'stone', tool: 'flint_pick', d: 'Its folk break stone out of the hills and cart it in.', lv: [{ n: "STONECUTTERS' YARD", c: [20], t: 22, slots: 2, rate: 30 }, { n: "MASONS' LODGE", c: [40, 40, 5], t: 55, slots: 4, rate: 42 },
+    { n: 'QUARRY', c: hC({ planks: 30, iron: 12, wood: 20 }), t: 80, slots: 5, rate: 50, fire: 3 }, { n: 'DEEP QUARRY', c: hC({ planks: 40, blocks: 30, steel: 6 }), t: 120, slots: 6, rate: 58, fire: 5 }] },
+  farm: { n: 'FIELD', row: 's', fire: 1, res: 'food', tool: 'stone_shovel', d: 'Two pairs of hands and a little patience: food for the town.', lv: [{ n: 'FIELD', c: [10], t: 16, slots: 2, rate: 36 },
+    { n: 'FENCED FIELD', c: hC({ wood: 20, planks: 8 }), t: 30, slots: 3, rate: 42, fire: 3 }, { n: 'WATERED FIELD', c: hC({ planks: 20, blocks: 12, iron: 6 }), t: 50, slots: 4, rate: 48, fire: 5 }] },
+  well: { n: 'WELL', row: 's', fire: 2, one: 1, d: 'Water within reach: every field gives more.', lv: [{ n: 'WELL', c: [0, 20], t: 25, boost: .25 }, { n: 'PUMP HOUSE', c: hC({ planks: 20, blocks: 20, iron: 10 }), t: 60, boost: .4, fire: 4 }] },
+  mine: { n: 'MINE', row: 's', fire: 2, res: 'ore', tool: 'flint_pick', d: 'Its folk dig ore out of the old seams in the hills. A forge smelts it into iron.', lv: [{ n: 'PROSPECT PIT', c: [25, 10], t: 30, slots: 2, rate: 16 },
+    { n: 'MINE HEAD', c: hC({ wood: 40, stone: 30, planks: 10 }), t: 60, slots: 3, rate: 20, fire: 3 }, { n: 'DEEP SHAFT', c: hC({ planks: 40, blocks: 30, iron: 20 }), t: 100, slots: 4, rate: 26, fire: 5 }, { n: 'GREAT MINE', c: hC({ planks: 60, blocks: 60, steel: 20 }), t: 140, slots: 5, rate: 32, fire: 7 }] },
+  sawmill: { n: 'SAWMILL', row: 's', fire: 2, make: [{ n: 'SAW PLANKS', out: 'planks', in: { wood: 2 } }], d: 'Logs in, planks out: two loads of wood make one of planks.', lv: [{ n: 'SAW PIT', c: [25, 5], t: 30, slots: 2, rate: 20 },
+    { n: 'SAWMILL', c: hC({ wood: 40, stone: 20, iron: 6 }), t: 60, slots: 3, rate: 24, fire: 3 }, { n: 'WATER SAWMILL', c: hC({ planks: 30, blocks: 20, iron: 12 }), t: 100, slots: 4, rate: 30, fire: 5 }] },
+  forge: { n: 'FORGE', row: 'n', fire: 2, make: [{ n: 'SMELT IRON', out: 'iron', in: { ore: 2, wood: 1 } }, { n: 'TEMPER STEEL', out: 'steel', in: { iron: 2, ember: 1 }, k: .5, lv: 3, tech: 'steel' }], d: 'Its smiths smelt ore into iron, and later temper iron into steel. A better forge arms every soldier better.',
+    lv: [{ n: 'BLOOMERY', c: [20, 30], t: 40, slots: 2, rate: 7 }, { n: 'FORGE', c: [40, 60, 12], t: 70, slots: 3, rate: 9 }, { n: 'ARMOURY', c: [60, 120, 40, 6], t: 110, slots: 4, rate: 11 },
+      { n: 'STEELWORKS', c: hC({ planks: 30, blocks: 40, iron: 40, ember: 10 }), t: 140, slots: 5, rate: 13, fire: 5 }, { n: 'EMBER FORGE', c: hC({ blocks: 60, steel: 30, crystal: 4, ember: 30 }), t: 180, slots: 6, rate: 15, fire: 7 }] },
+  stoneworks: { n: 'STONEWORKS', row: 's', fire: 3, make: [{ n: 'DRESS STONE', out: 'blocks', in: { stone: 2 } }], d: 'Rough stone squared into blocks: two loads of stone make one of blocks.', lv: [{ n: "MASONS' BENCH", c: hC({ wood: 30, stone: 30 }), t: 40, slots: 2, rate: 14 },
+    { n: 'STONEWORKS', c: hC({ planks: 20, stone: 40, iron: 8 }), t: 70, slots: 3, rate: 18, fire: 4 }, { n: 'CUTTING YARD', c: hC({ planks: 40, blocks: 30, steel: 6 }), t: 110, slots: 4, rate: 24, fire: 6 }] },
+  barracks: { n: 'BARRACKS', row: 'n', fire: 2, d: 'Where townsfolk with no trade are made into soldiers.', lv: [{ n: 'DRILL YARD', c: [30, 10], t: 40, troops: 4 }, { n: 'BARRACKS', c: [50, 60, 10], t: 80, troops: 8 }, { n: 'GARRISON', c: [80, 140, 40], t: 130, troops: 12 },
+    { n: 'STONE BARRACKS', c: hC({ planks: 40, blocks: 60, iron: 30 }), t: 150, troops: 16, fire: 5 }, { n: 'WAR COLLEGE', c: hC({ blocks: 80, steel: 30, relics: 1 }), t: 200, troops: 20, fire: 7 }] },
+  tower: { n: 'WATCHTOWER', row: 'n', fire: 2, d: 'An archer up high: a raid is seen sooner, and what comes near is shot at.', lv: [{ n: 'WATCH PLATFORM', c: [30], t: 35, range: 150, dmg: 8, up: 44 }, { n: 'WATCHTOWER', c: [40, 70, 8], t: 70, range: 185, dmg: 12, up: 58 }, { n: 'STONE TOWER', c: [40, 160, 30], t: 110, range: 215, dmg: 17, up: 76 },
+    { n: 'BALLISTA TOWER', c: hC({ planks: 30, blocks: 60, steel: 10 }), t: 140, range: 245, dmg: 24, up: 76, fire: 5 }] },
+  healer: { n: 'HEALER', row: 'n', fire: 3, one: 1, d: 'The wounded are carried here, and most of them walk out again.', lv: [{ n: "HEALER'S HUT", c: [40, 20, 0, 2], t: 50 },
+    { n: 'INFIRMARY', c: hC({ wood: 20, planks: 30, blocks: 20 }), t: 80, fire: 4 }, { n: 'HOUSE OF MENDING', c: hC({ blocks: 50, steel: 6, crystal: 1 }), t: 120, fire: 6 }] },
+  tavern: { n: 'TAVERN', row: 'n', fire: 3, one: 1, d: 'Word of a warm room travels: wanderers come twice as often, and soldiers keep their nerve.', lv: [{ n: 'TAVERN', c: [60, 30, 4], t: 60 },
+    { n: 'INN', c: hC({ planks: 40, blocks: 20 }), t: 90, fire: 4 }, { n: 'FEAST HALL', c: hC({ planks: 60, blocks: 50, steel: 4 }), t: 130, fire: 6 }] },
+  kennel: { n: 'KENNEL', row: 's', fire: 2, one: 1, d: 'Pens for what you bring home alive from the dens. A beast kept here can be fed, trained and taken out to war.', lv: [{ n: 'KENNEL', c: [25, 5], t: 30, pens: 2 }, { n: 'BEAST YARD', c: [40, 40, 6], t: 60, pens: 4, fire: 3 }, { n: 'MENAGERIE', c: [60, 90, 20, 4], t: 100, pens: 6, fire: 4 },
+    { n: "BEASTMASTERS' LODGE", c: hC({ planks: 40, blocks: 40, steel: 8 }), t: 130, pens: 8, fire: 6 }] },
+  council: { n: 'COUNCIL HALL', row: 'n', fire: 3, one: 1, d: "Where the town's best minds meet. What they learn makes every trade better, and the fire cannot be raised past a beacon without them.",
+    lv: [{ n: 'MOOT HALL', c: hC({ wood: 60, stone: 40, iron: 6 }), t: 60 }, { n: 'COUNCIL HALL', c: hC({ planks: 40, blocks: 30, iron: 15 }), t: 100, fire: 4 }, { n: 'GUILDHALL', c: hC({ planks: 60, blocks: 80, steel: 15 }), t: 150, fire: 6 }, { n: 'HIGH SEAT', c: hC({ blocks: 120, steel: 40, crystal: 6, relics: 2 }), t: 200, fire: 7 }] }
 };
-const HLOTS = [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6];
+const HLOTS = [-7, -6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6, 7];
 const hLotX = i => SPAWN_X + (i ? sign(i) * (14 + (abs(i) - 1) * 9) : 0);   // a lot's middle, in tiles
 const hLotPx = i => hLotX(i) * T + 4, hMid = () => SPAWN_X * T + 4, hGround = () => VIL_Y * T;
-const hReach = () => HS ? min(6, HS.fire) : 0;
+const hReach = () => HS ? min(7, HS.fire) : 0;   // (the last level of the fire is not wider, only brighter: the roads come in past the seventh lot)
 const hTownHalf = () => (hReach() ? 18.5 + (hReach() - 1) * 9 : 10) * T;   // half the lit street, in pixels
 const hAtHome = x => abs(x - hMid()) < hTownHalf() + 40;
 const hKeyI = key => parseInt(key, 10), hKeyRow = key => key[key.length - 1];
 const hDef = L => HB[L.k].lv[max(0, L.lv - 1)], hNext = L => HB[L.k].lv[L.lv] || null;
 const hKindOn = kind => { for (const k in HS.lots) if (HS.lots[k].k === kind && HS.lots[k].lv > 0) return k; return null; };
-function hCap() { let c = 40; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'store' && L.lv > 0) c += hDef(L).cap; } return c; }
-function hBeds() { let b = HS.fire > 0 ? 2 : 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'house' && L.lv > 0) b += hDef(L).beds; } return b; }
+function hCap() { let c = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'store' && L.lv > 0) c += hDef(L).cap; } return 40 + round(c * (hTech('granary') ? 1.25 : 1)); }
+function hBeds() { let b = HS.fire > 0 ? 2 : 0; const more = hTech('charter') ? 2 : 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'house' && L.lv > 0) b += hDef(L).beds + more; } return b; }
 const hCan = c => !c || HCOST.every((r, k) => HS.stock[r] >= (c[k] | 0));
-const hLack = c => { for (let k = 0; k < 4; k++) if (HS.stock[HCOST[k]] < ((c && c[k]) | 0)) return HCOST[k]; return ''; };
+const hLack = c => { if (c) for (let k = 0; k < HCOST.length; k++) if (HS.stock[HCOST[k]] < (c[k] | 0)) return HCOST[k]; return ''; };
 function hPay(c) { if (c) HCOST.forEach((r, k) => { HS.stock[r] -= c[k] | 0; }); G.dirty = true; }
-function hAdd(res, n, wx) { const k = min(n, max(0, hCap() - HS.stock[res])); if (k > 0) { HS.stock[res] += k; G.dirty = true; if (wx !== undefined) hPop(wx, '+' + k, HRES_COL[res]); } return k; }
+function hAdd(res, n, wx) { const k = min(n, max(0, hCap() - HS.stock[res])); if (k > 0) { HS.stock[res] += k; hEver(res, k); G.dirty = true; if (wx !== undefined) hPop(wx, '+' + k, HRES_COL[res]); } return k; }
 function hSay(text, col) { const F = TOWN.feed; if (F.length && F[0].text === text && F[0].t < 200) return; F.unshift({ text, col: col || '#d8d4e6', t: 0 }); if (F.length > 5) F.pop(); }
 function hPop(wx, text, col) { if (TOWN.pops.length < 24) TOWN.pops.push({ x: wx, text, col, t: 0 }); }
 function hDirty() { G.dirty = true; }
@@ -66,22 +101,24 @@ const hTownDay = () => 1 + max(0, floor(worldDays() - (HS.born || 0)));
 
 // ---------------- a new town, a town read from its save, a town written to it ----------------
 function hearthNew() {
-  const R = mulberry32((SEED ^ 0x48454152) | 0), ruins = {};
-  for (const i of HLOTS) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);
-  return { v: 2, fire: 0, fuel: 0, low: 0, stock: { wood: 0, stone: 0, food: 0, iron: 0, ember: 0 }, lots: {}, queue: [], ruins, folk: [], come: 0, eat: 0, hungry: 0, days: 0, told: {},
-    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank() };
+  const R = mulberry32((SEED ^ 0x48454152) | 0), ruins = {}, stock = {};
+  for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
+  for (const r of HRES) stock[r] = 0;
+  return { v: 3, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, folk: [], come: 0, eat: 0, hungry: 0, days: 0, told: {},
+    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank() };
 }
 function hearthLoad(d) {
   Object.assign(TOWN, { sel: null, feed: [], pops: [], report: null, repq: [], speed: 1, drag: null, razeAsk: null, hoverKey: null, hoverFolk: null, hoverUnit: null, cmdv: false, snap: 1, ask: null, bkey: '', tip: null, zoomD: 0 });
   hArmyLoad(null, null);
   if (d === undefined) { HS = null; return; }
   const S = hearthNew(); HS = S; if (!d || typeof d !== 'object') return;
-  S.fire = clamp(d.fire | 0, 0, 6); S.fuel = clamp(num(d.fuel, 0), 0, 1); S.come = num(d.come, 0); S.eat = num(d.eat, 0); S.hungry = max(0, d.hungry | 0); S.days = max(0, num(d.days, 0));
+  S.fire = clamp(d.fire | 0, 0, HFIRE.length - 1); S.fuel = clamp(num(d.fuel, 0), 0, 1); S.come = num(d.come, 0); S.eat = num(d.eat, 0); S.hungry = max(0, d.hungry | 0); S.days = max(0, num(d.days, 0));
   for (const r of HRES) S.stock[r] = max(0, num(d.stock && d.stock[r], 0));
-  if (d.ruins && typeof d.ruins === 'object') { S.ruins = {}; for (const k in d.ruins) if (/^-?[1-6]n$/.test(k)) S.ruins[k] = d.ruins[k] | 0; }
+  if (d.ruins && typeof d.ruins === 'object') { S.ruins = {}; for (const k in d.ruins) if (/^-?[1-7]n$/.test(k)) S.ruins[k] = d.ruins[k] | 0; }
   if (d.lots && typeof d.lots === 'object') for (const k in d.lots) {
-    const q = d.lots[k]; if (!q || !HB[q.k] || !/^-?[0-6][nsp]$/.test(k) || HB[q.k].row !== hKeyRow(k)) continue;
+    const q = d.lots[k]; if (!q || !HB[q.k] || !/^-?[0-7][nsp]$/.test(k) || HB[q.k].row !== hKeyRow(k)) continue;
     const L = { k: q.k, lv: clamp(q.lv | 0, 0, HB[q.k].lv.length), up: q.up ? 1 : 0, b: clamp(num(q.b, 0), 0, 1), seed: q.seed | 0, acc: max(0, num(q.acc, 0)) }; if (q.w !== undefined) L.w = max(0, q.w | 0);
+    if (HB[q.k].make && q.rx) L.rx = clamp(q.rx | 0, 0, HB[q.k].make.length - 1);
     if (L.lv >= HB[q.k].lv.length) L.up = 0; if (!L.lv && !L.up) continue; S.lots[k] = L; if (L.up) S.queue.push(k); delete S.ruins[k];
   }
   if (Array.isArray(d.folk)) for (const q of d.folk.slice(0, 80)) if (Array.isArray(q) && typeof q[0] === 'string') S.folk.push(hFolkNew(q[0].slice(0, 12), q[1] | 0, typeof q[2] === 'string' && S.lots[q[2]] ? q[2] : null));
@@ -89,20 +126,20 @@ function hearthLoad(d) {
   if (isFinite(d.born)) S.born = +d.born;
   // the warden's own: the pack, what is carried and worn, where they stood
   if (d.pack && typeof d.pack === 'object') for (const r of HRES) S.pack[r] = max(0, d.pack[r] | 0);
-  if (d.gear && typeof d.gear === 'object') { const g = d.gear; S.gear = { w: clamp(g.w | 0, 0, HGEAR_W.length - 1), a: clamp(g.a | 0, 0, HGEAR_A.length - 1), sh: g.sh ? 1 : 0, salve: clamp(g.salve | 0, 0, 9), pots: clamp(g.pots | 0, 0, 9) }; }
+  if (d.gear && typeof d.gear === 'object') { const g = d.gear; S.gear = { w: clamp(g.w | 0, 0, HGEAR_W.length - 1), a: clamp(g.a | 0, 0, HGEAR_A.length - 1), sh: g.sh ? 1 : 0, salve: clamp(g.salve | 0, 0, 9), pots: clamp(g.pots | 0, 0, 9), t: clamp(g.t | 0, 0, HTOOL.length - 1) }; }
   if (d.nodes && typeof d.nodes === 'object') for (const k in d.nodes) if (Array.isArray(d.nodes[k])) S.nodes[k] = [d.nodes[k][0] | 0, num(d.nodes[k][1], 0)];
   if (d.seen && typeof d.seen === 'object') for (const k in d.seen) S.seen[k] = 1;
   if (d.drop && isFinite(d.drop.x) && isFinite(d.drop.y) && d.drop.pack) { S.drop = { x: +d.drop.x, y: +d.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, d.drop.pack[r] | 0); }
   if (d.cmd && isFinite(d.cmd.x) && isFinite(d.cmd.y)) S.cmd = { x: +d.cmd.x, y: +d.cmd.y, hp: clamp(num(d.cmd.hp, 1), .1, 1) };
-  hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d);
+  hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d);
   hAssign();
 }
 function hearthSave() {
   const S = HS; if (!S) return null; const lots = {}, u = HU.cmd;
-  for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; }
+  for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; if (L.rx) lots[k].rx = L.rx; }
   const stock = {}; for (const r of HRES) stock[r] = r1(S.stock[r]);
-  return Object.assign({ v: 2, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), told: S.told, born: S.born,
-    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hArmySave(), hRaidSave(), hBeastSave(), hMissionSave());
+  return Object.assign({ v: 3, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), told: S.told, born: S.born,
+    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave());
 }
 // what of the town cannot be walked through, as one word: when it changes, the ground is read again
 function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate.e.lv; for (const k in S.lots) { const L = S.lots[k]; s += k + L.k + (L.lv + (L.up ? 1 : 0)); } return s; }
@@ -138,35 +175,43 @@ function hUpgrade(key) { if (hUpgradeWhy(key)) { sfx('deny'); return false; } co
 function hBuilt(key) {
   const L = HS.lots[key]; L.lv++; L.up = 0; L.b = 0; HS.queue = HS.queue.filter(k => k !== key);
   hSay('The ' + hDef(L).n.toLowerCase() + ' is finished.', '#ffd35a'); sfx('craft', 0); hDirty(); hAssign();
+  if (L.lv > 1) hToast(hDef(L).n, 'raised to level ' + L.lv + ' of ' + HB[L.k].lv.length, HUI.gold, HUI_IC.up);
   hFx('ring', hLotPx(hKeyI(key)), (hKeyRow(key) === 'n' ? HPLAN.n : HPLAN.s) - 6, { life: 26, r: 30, col: '#ffd35a' });
 }
 // (taking a thing down gives back half of what went into it)
 function hRaze(key) {
-  const L = HS.lots[key]; if (!L) return; const D = HB[L.k], back = [0, 0, 0, 0];
-  for (let l = 0; l < L.lv + (L.up ? 1 : 0) && l < D.lv.length; l++) D.lv[l].c.forEach((n, k) => { back[k] += n; });
+  const L = HS.lots[key]; if (!L) return; const D = HB[L.k], back = HCOST.map(() => 0);
+  for (let l = 0; l < L.lv + (L.up ? 1 : 0) && l < D.lv.length; l++) D.lv[l].c.forEach((n, k) => { back[k] += n | 0; });
   HCOST.forEach((r, k) => { HS.stock[r] = min(max(hCap(), HS.stock[r]), HS.stock[r] + floor(back[k] / 2)); });
   if (L.wf) L.wf.gone = true;
   delete HS.lots[key]; HS.queue = HS.queue.filter(k => k !== key); for (const f of HS.folk) if (f.job === key) hFolkFree(f);
   hSay('The ' + D.n.toLowerCase() + ' is taken down.'); sfx('brk', 0); hDirty(); hAssign();
 }
 const hFeedCost = () => 2 + HS.fire;
-function hFireWhy() { const N = HFIRE[HS.fire + 1]; if (!N) return 'it will never go out now'; const lack = hLack(N.c); return lack ? 'not enough ' + lack : ''; }
+function hFireWhy() {
+  const N = HFIRE[HS.fire + 1]; if (!N) return 'nothing burns brighter';
+  if (N.hall && hHallLv() < N.hall) return 'needs a ' + HB.council.lv[N.hall - 1].n.toLowerCase() + ' in the town';
+  if (N.tech && !hTech(N.tech)) return 'the council must learn ' + hTechOf(N.tech).n.toLowerCase() + ' first';
+  const lack = hLack(N.c); return lack ? 'not enough ' + lack : '';
+}
 function hRaiseFire() {
   if (!HS.fire) hBank(true);   // (the first wood goes straight from your pack to the stones)
   if (hFireWhy()) { sfx('deny'); if (!HS.fire) say('The stones are cold. Six pieces of wood would be enough for a spark.'); return false; }
   hPay(HFIRE[HS.fire + 1].c); HS.fire++; HS.fuel = 1; HS.low = 0; hDirty();
   G.flash = .5; G.flashCol = '255,170,80'; sfx('fire', 0); sfx('shrine', 0); G.shake = max(G.shake, 5); hFx('burst', hMid(), HPLAN.fire - 8, { life: 26 }); hFx('ring', hMid(), HPLAN.fire - 4, { life: 34, r: 60, col: '#ffb04a' });
-  G.banner = { text: HS.fire === 1 ? 'THE HEARTH IS LIT' : HFIRE[HS.fire].n, sub: HS.fire === 1 ? 'light is ground you hold. others will see it' : 'the light reaches further: ' + hReach() + ' lots each way', t: 0 };
+  G.banner = { text: HS.fire === 1 ? 'THE HEARTH IS LIT' : HFIRE[HS.fire].n, sub: HS.fire === 1 ? 'light is ground you hold. others will see it' : HS.fire > 7 ? 'the town is all it can be. the whole country sees it' : 'town level ' + HS.fire + '. the light reaches ' + hReach() + ' lots each way', t: 0 };
   if (HS.fire === 1) { HS.come = 200; say('There. Now it can be seen from the road, and the road is not empty. Someone will come.'); say((mobileDevice ? 'Tap' : 'Click') + ' one of the pegged plots beside the fire and raise a tent: a wanderer stays where there is a bed.'); }
   return true;
 }
 
 // ---------------- who works where ----------------
-const hWorkKeys = () => Object.keys(HS.lots).filter(k => HS.lots[k].lv > 0 && HB[HS.lots[k].k].res).sort((a, b) => (HB[HS.lots[a].k].res === 'food' ? 0 : 1) - (HB[HS.lots[b].k].res === 'food' ? 0 : 1));
+// (food first: a town that is not fed works at half the pace. Then what is gathered, then what is made of it)
+const hWorkOrder = L => HB[L.k].res === 'food' ? 0 : HB[L.k].res ? 1 : 2;
+const hWorkKeys = () => Object.keys(HS.lots).filter(k => HS.lots[k].lv > 0 && hJob(HB[HS.lots[k].k])).sort((a, b) => hWorkOrder(HS.lots[a]) - hWorkOrder(HS.lots[b]));
 const hWorkers = key => HS.folk.filter(f => f.job === key).length;
-const hWant = L => min(hDef(L).slots, L.w === undefined ? hDef(L).slots : L.w);
+const hWant = L => min(hHands(L), L.w === undefined ? hHands(L) : L.w);
 function hAssign() {
-  const F = HS.folk; for (const f of F) if (f.job && !(HS.lots[f.job] && HS.lots[f.job].lv > 0 && HB[HS.lots[f.job].k].res)) hFolkFree(f);
+  const F = HS.folk; for (const f of F) if (f.job && !(HS.lots[f.job] && HS.lots[f.job].lv > 0 && hJob(HB[HS.lots[f.job].k]))) hFolkFree(f);
   for (const key of hWorkKeys()) {
     const L = HS.lots[key], want = hWant(L), have = F.filter(f => f.job === key);
     while (have.length > want) hFolkFree(have.pop());
@@ -190,17 +235,17 @@ function hearthTick() {
   }
   // builders take one job at a time
   if (S.queue.length) { const key = S.queue[0], L = S.lots[key]; if (!L || !L.up) S.queue.shift(); else { L.b += hBuildK() / (hNext(L).t * 60); if (L.b >= 1) hBuilt(key); } }
-  // work by daylight: what is made waits at the yard until someone carries it in
-  if (day && !hRaidOn()) { const well = hKindOn('well') ? 1.25 : 1, eff = S.hungry > 6 ? .5 : 1; for (const key in S.lots) { const L = S.lots[key], D = HB[L.k]; if (!D.res || L.lv < 1) continue; const n = hWorkers(key); if (n) L.acc = min(60, (L.acc || 0) + hDef(L).rate * n * eff * (D.res === 'food' ? well : 1) / 21600); } }
+  // work by daylight: what is made waits at the yard until someone carries it in (a workshop takes what it works from the store)
+  if (day && !hRaidOn()) for (const key in S.lots) { const L = S.lots[key]; if (L.lv < 1 || !hJob(HB[L.k])) continue; const n = hWorkers(key); if (n) hWorkTick(key, L, n); }
   // mouths (the first three find their own; a beast in the pens eats as it is fed: 19-beasts.js)
   S.eat += max(0, S.folk.length + S.army.length - 3) * 8 / 36000;
   while (S.eat >= 1) { S.eat--; if (S.stock.food >= 1) { S.stock.food--; S.hungry = 0; } else if (++S.hungry === 7) hSay('There is nothing to eat. Hungry hands work at half the pace.', '#ff9a8a'); }
   if (S.hungry > 40 && S.folk.length > 3) { const f = S.folk.filter(q => !q.out).pop(); if (f) { S.folk.splice(S.folk.indexOf(f), 1); S.hungry = 12; hSay(f.n + ' has left to find food elsewhere.', '#ff9a8a'); hAssign(); } }
   // wanderers come to the light
-  if (S.fire > 0 && --S.come <= 0) { S.come = round((2400 + ((Math.random() * 2400) | 0)) * (hKindOn('tavern') ? .5 : 1)); if (!S.low && S.folk.length + S.army.length < hBeds() && (S.stock.food >= 4 || S.folk.length < 3) && S.hungry < 7) { hFolkCome(); if (S.folk.length === 1) S.come = 500; } }
+  if (S.fire > 0 && --S.come <= 0) { S.come = round((2400 + ((Math.random() * 2400) | 0)) * hComeK()); if (!S.low && S.folk.length + S.army.length < hBeds() && (S.stock.food >= 4 || S.folk.length < 3) && S.hungry < 7) { hFolkCome(); if (S.folk.length === 1) S.come = 500; } }
   // everyone: the townsfolk, then whoever fights, then you, then what each side wants done
   hFolkTick(day && !hRaidOn());
-  hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick();
+  hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hEconTick();
   // something was built, raised or taken down: what can be walked through is read again
   if (TOWN.t % 6 === 0) { const k = hBlockKey(); if (k !== TOWN.bkey) { TOWN.bkey = k; hCountryTown(); hBlocksBuild(); } }
   for (let i = TOWN.feed.length - 1; i >= 0; i--) if (++TOWN.feed[i].t > 420) TOWN.feed.splice(i, 1);
@@ -240,6 +285,7 @@ function hearthKey(k, e) {
   if (k === 'KeyM' && (!open || open === 'wartable')) { hTableToggle(); pressed[k] = false; return true; }
   if (open === 'wartable') { if (k === 'Escape') hTableToggle(); else hTableKey(k); pressed[k] = false; return true; }
   if (k === 'KeyL' && (!open || open === 'hearth')) { toggleUI('hearth'); pressed[k] = false; return true; }
+  if (k === 'KeyT' && (!open || open === 'town')) { toggleUI('town'); pressed[k] = false; return true; }
   if (k === 'Tab') { if (!open) hCmdView(!TOWN.cmdv); pressed[k] = false; return true; }
   // (a panel is open: Escape and P close it the old way, the sound key still works, and nothing else is anyone's)
   if (open) { if (k === 'Escape' || k === 'KeyP' || k === 'KeyO') return false; pressed[k] = false; return true; }
@@ -276,7 +322,19 @@ function hGoal() {
   if (S.raids && !S.gate.w.lv && !S.gate.e.lv) return { t: 'CLOSE A ROAD WITH A GATE', s: tap + ' the road at either lamp. they must break it before they are in the street', n: floor(S.stock.wood), of: 40 };
   if (!has('kennel') && !S.told.kennel) return { t: 'BUILD A KENNEL', s: 'on the near side of the street. what lived in a den you have cleared can be brought home and tamed', n: floor(min(S.stock.wood, 25) + min(S.stock.stone, 5)), of: 30 };
   if (has('kennel') && !S.beasts.length && !S.told.beast) return { t: 'BRING A YOUNG ONE HOME', s: 'a den you have cleared has one left alone in it, for a few days. it wants meat from your pack: hunt on the way' };
-  if (S.fire < 3) return { t: 'RAISE A GREAT FIRE', s: '50 wood, 40 stone and 8 iron. iron lies in old wrecks, and in the hills', n: floor(min(S.stock.wood, 50) + min(S.stock.stone, 40) + min(S.stock.iron, 8)), of: 98 };
+  if (!has('mine')) return { t: 'DIG A MINE', s: 'on the near side of the street: its folk bring ore in from the hills. you can dig it yourself too', n: floor(min(S.stock.wood, 25) + min(S.stock.stone, 10)), of: 35 };
+  if (!has('forge')) return { t: 'BUILD A BLOOMERY', s: 'a forge smelts ore into iron: two ore and a wood make one', n: floor(min(S.stock.wood, 20) + min(S.stock.stone, 30)), of: 50 };
+  if (S.fire < 3) return { t: 'RAISE A GREAT FIRE', s: '50 wood, 40 stone and 8 iron. the forge makes iron of ore; old wrecks have a little', n: floor(min(S.stock.wood, 50) + min(S.stock.stone, 40) + min(S.stock.iron, 8)), of: 98 };
   if (!S.told.table) return { t: 'LOOK AT THE WAR TABLE', s: (mobileDevice ? 'WAR TABLE' : 'M') + ': the whole country, who holds what, and where a squad could be sent without you' };
+  const book = mobileDevice ? 'TOWN' : 'T';
+  if (!has('sawmill')) return { t: 'BUILD A SAW PIT', s: 'two wood make a plank. the better buildings all want planks', n: floor(min(S.stock.wood, 25) + min(S.stock.stone, 5)), of: 30 };
+  if (!has('council')) return { t: 'RAISE A MOOT HALL', s: 'the council learns what makes every trade better. the high fires need it', n: floor(min(S.stock.wood, 60) + min(S.stock.stone, 40) + min(S.stock.iron, 6)), of: 106 };
+  if (!S.res && !Object.keys(S.tech).length) return { t: 'SET THE COUNCIL TO WORK', s: book + ': the town book. choose what the council learns first' };
+  if (S.fire < 4) return { t: 'RAISE A BEACON', s: '60 wood, 100 stone, 30 iron and 8 ember. ember glows in shards out in the wild', n: floor(min(S.stock.wood, 60) + min(S.stock.stone, 100) + min(S.stock.iron, 30) + min(S.stock.ember, 8)), of: 198 };
+  if (!has('stoneworks')) return { t: "BUILD A MASONS' BENCH", s: 'two stone make a dressed block. stone houses and the high fires want blocks', n: floor(min(S.stock.wood, 30) + min(S.stock.stone, 30)), of: 60 };
+  if (!hTech('steel')) return { t: 'LEARN STEELMAKING', s: book + ': the council can learn it once it meets in a council hall', n: S.res && S.res.id === 'steel' ? round(S.res.p * 100) : 0, of: 100 };
+  if (!((S.made.steel || 0) >= 1)) return { t: 'TEMPER STEEL', s: 'raise the forge to an armoury, give it hands, and set it to TEMPER STEEL' };
+  if (S.fire < 5) return { t: 'RAISE A HIGH BEACON', s: 'town level 5: wants planks and blocks, and a moot hall in the town', n: S.fire, of: 5 };
+  const D = hNextDeed(); if (D) return { t: D.n, s: D.d + '. a deed: +' + D.rn + ' renown', n: D.at ? min(D.of, D.at(S)) : undefined, of: D.of };
   return null;
 }

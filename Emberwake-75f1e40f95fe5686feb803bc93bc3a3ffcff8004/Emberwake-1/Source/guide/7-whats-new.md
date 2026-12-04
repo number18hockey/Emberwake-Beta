@@ -2,6 +2,18 @@
 
 Newest first.
 
+## A deeper town, and a new face on it
+
+- **New things to keep, and chains to make them.** Raw ore, worked-up **planks**, **blocks**, iron and **steel**, and the rare **ember**, **crystal** and **relics**. A sawmill saws wood into planks, a stoneworks dresses stone into blocks, a forge smelts ore into iron, and an armoury tempers iron into steel. Workshops take what they need from the store by themselves, never the fire's wood, and say so when they stand idle.
+- **Eight town levels.** The fire goes past the undying fire to the **CROWN OF EMBERS** and **THE SUNHEARTH**. From the high beacon up, each wants better stuff, a bigger council hall, and at the top things only the council can learn.
+- **Every building goes higher.** Homes to manors, stores to vaults, forges to an ember forge, barracks to a war college, and the rest. The new ones: a **mine**, a **sawmill**, a **stoneworks** and the **council hall**.
+- **The council.** Eighteen things to learn in three branches (the trades, the town, the road), one at a time: better yards and workshops, bigger stores, more beds, faster roads, the whole map, steel, crystal, and the rite for the last fire.
+- **Deeds and renown.** Twenty-six deeds, from the first light to the Sunhearth. Each is told once and pays in renown and goods.
+- **Your own tools.** Flint, iron, steel and crystal-edged: each set brings more home from every place, quicker. Steel tools cut the crystal that grows far out in the crags and the ash.
+- **The town book (T).** Every store and its chain, the council's page, and the deeds.
+- **A new face.** Every screen of the town is redrawn in bronze and iron: a top bar with the fire, every store and the day; framed cards with level pips, what the next level would do, and costs in red where you are short; a tip for anything you point at, saying why a greyed button cannot be pressed; notices for deeds and learning; the forge's **ARMS** face; a short card for ground the fire does not reach, with the level that lights it. It is laid out afresh for a phone held either way.
+- Foraging in the crags now brings home ore, and a mine you hold sends ore: the forge makes iron of it.
+
 ## The Hearth, from above
 
 - **Everything is seen from above now.** The town, the country and every fight are one continuous place that you walk with **W A S D**: no more going from a plan down into a side-on street. *The Hearth* is rewritten for it.

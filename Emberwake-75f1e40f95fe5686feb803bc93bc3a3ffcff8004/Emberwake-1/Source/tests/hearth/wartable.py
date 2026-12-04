@@ -60,6 +60,6 @@ t.check('and comes back as it went', t.until("!HS.missions.length", 2000, 20) an
 
 # a mine taken, and what it sends
 mn = t.js("""(() => { TOWN.report = null; TOWN.repq = []; const s = HC.sites.find(q => q.kind === 'mine'); if (!s) return null; const R = HC.regs[s.reg], L = hLandOf(s); L.c = worldDays(); L.n = 0; L.left = null;
-  const ok = hMissionSend('take', s, R, 4), M = HS.missions[0]; M.t = M.t0 + M.tw - 1; tick(); tick(); return {ok, own: L.own, name: hSiteName(s), iron: (HS.stock.iron = 5, hNewDay(hTownDay() + 30), HS.stock.iron)}; })()""")
-t.check('a quiet mine can be taken by a squad, and sends iron home each morning', mn is None or (mn['ok'] and mn['own'] == 1 and mn['name'] == 'your mine' and mn['iron'] > 5), mn)
+  const ok = hMissionSend('take', s, R, 4), M = HS.missions[0]; M.t = M.t0 + M.tw - 1; tick(); tick(); return {ok, own: L.own, name: hSiteName(s), ore: (HS.stock.ore = 5, hNewDay(hTownDay() + 30), HS.stock.ore)}; })()""")
+t.check('a quiet mine can be taken by a squad, and sends ore home each morning (the forge makes iron of it)', mn is None or (mn['ok'] and mn['own'] == 1 and mn['name'] == 'your mine' and mn['ore'] > 5), mn)
 t.done()

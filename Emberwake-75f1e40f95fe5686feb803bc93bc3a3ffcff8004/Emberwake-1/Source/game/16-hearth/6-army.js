@@ -289,14 +289,15 @@ function hArmyStrip(c, x, y) {
   const S = HS, A = HARMY; if (!S || !A.q.length) return 0; let yy = y; const w = hStripW();
   for (let i = 0; i < 4; i++) {
     const all = hSquadRows(i), q = A.q[i], Q = S.sq[i], sq = HSQ[i]; if (!all.length) continue; const on = !!(A.sel >> i & 1);
-    c.fillStyle = on ? 'rgba(18,13,31,.82)' : 'rgba(18,13,31,.5)'; c.fillRect(x, yy, w, 12); c.fillStyle = sq.col; c.fillRect(x, yy, 2, 12); c.fillStyle = on ? '#ffd35a' : '#4a4460'; c.fillRect(x + 2, yy + 11, w - 2, 1);
-    drawText(c, sq.n, x + 5, yy + 3, sq.col); let px = x + 22;
+    hPlate(c, x, yy, w, 12, 'glass'); if (on) { c.fillStyle = 'rgba(255,211,90,.1)'; c.fillRect(x, yy, w, 12); c.fillStyle = HUI.gold; c.fillRect(x + 2, yy + 11, w - 2, 1); }
+    c.fillStyle = sq.dk || sq.col; c.fillRect(x, yy, 14, 12); c.fillStyle = sq.col; c.fillRect(x, yy, 2, 12); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x + 2, yy, 12, 1);
+    textC(c, sq.n, x + 8, yy + 2, '#fff', 1, textS); let px = x + 20;
     for (const a of all) { const u = a.u, k = hAbed(a) ? -1 : u && hAlive(u) ? u.hp / u.maxhp : a.hp; c.fillStyle = INK; c.fillRect(px - 1, yy + 2, 5, 8); c.fillStyle = a.dn ? ((G.time >> 3) & 1 ? '#ff6b6b' : '#5a3040') : a.w > 0 ? '#5a3040' : a.tr > 0 ? '#3f6a78' : a.aw ? '#4a4460' : i === 3 ? '#9bcc68' : HCLS[a.c].pip; c.fillRect(px, yy + 3, 3, 6); if (k >= 0 && k < 1) { c.fillStyle = '#120d1f'; c.fillRect(px, yy + 3, 3, round(6 * (1 - k))); } if (u && u.rest) { c.fillStyle = '#ff9a8a'; c.fillRect(px, yy + 8, 3, 1); } px += 6; }
-    const word = q.n ? (Q.o === 'post' && q.ord !== 'charge' ? HORD.post : HORD[q.ord] || 'HOLDING') : all.some(a => a.tr > 0) ? 'TRAINING' : all.some(a => a.aw) ? 'AWAY' : 'ABED'; drawText(c, word, x + w - 4 - textW(word), yy + 3, on ? '#fff' : '#8b8fa3');
-    if (q.n) { c.fillStyle = '#231f31'; c.fillRect(x + 22, yy + 11, 40, 1); c.fillStyle = q.mor < 35 ? '#ff6b6b' : '#ffd35a'; c.fillRect(x + 22, yy + 11, round(40 * clamp(q.mor / 100, 0, 1)), 1); }
+    const word = q.n ? (Q.o === 'post' && q.ord !== 'charge' ? HORD.post : HORD[q.ord] || 'HOLDING') : all.some(a => a.tr > 0) ? 'TRAINING' : all.some(a => a.aw) ? 'AWAY' : 'ABED'; drawText(c, word, x + w - 4 - textW(word), yy + 3, on ? HUI.gold : HUI.dim);
+    if (q.n) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(x + 20, yy + 10, 40, 1); c.fillStyle = q.mor < 35 ? '#ff6b6b' : '#ffd35a'; c.fillRect(x + 20, yy + 10, round(40 * clamp(q.mor / 100, 0, 1)), 1); }
     // (under a finger there is no Q to hold: a touch on a squad's row chooses it and opens the orders; from above the bar of orders is already there)
     hit(x, yy, w, 12, () => { if (mobileDevice && !TOWN.cmdv && q.n) { A.sel = 1 << i; if (!hWheelOpen(true)) sfx('ui'); } else { A.sel = A.sel === 1 << i ? 15 : 1 << i; sfx('ui'); } }, false, 'btn:squad ' + sq.n);
-    if (inR(x, yy, w, 12)) TOWN.tip = [['SQUAD ' + sq.n + ': ' + word.toLowerCase(), sq.col], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), '#e9dcc0'], [mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', '#8b8fa3']];
+    if (inR(x, yy, w, 12)) TOWN.tip = [['SQUAD ' + sq.n + ': ' + word.toLowerCase(), sq.col, HUI_IC.sword], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), HUI.paper], ...(q.n ? [['heart: ' + round(q.mor) + ' of 100', q.mor < 35 ? HUI.bad : HUI.dim]] : []), [mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', HUI.mute]];
     yy += 13;
   }
   return yy - y;
@@ -310,9 +311,9 @@ function hWheelDraw(c) {
     const a = -PI / 2 + i * TAU / N, x = round(W.ux + cos(a) * R), y = round(W.uy + sin(a) * R * (W.tap ? 1.15 : 1)), on = i === k, off = (w[1] === 'focus' && !hAlive(W.foe)) || (w[1] === 'rally' && A.rally > 0) || (w[1] === 'flank' && !anyFoe);
     const lab = w[1] === 'rally' && A.rally > 0 ? 'RALLY ' + ceil(A.rally / 60) : w[1] === 'form' ? 'FORM: ' + (HS.sq[hSelList()[0] | 0].form || 'line').toUpperCase() : w[0], tw = textW(lab) + 8;
     const cs = cos(a), bx = clamp(abs(cs) < .1 ? round(x - tw / 2) : cs > 0 ? x - 10 : x + 10 - tw, 2, max(2, VS.uw - tw - 2));   // (the side labels grow away from the middle, so a long one never lies over its neighbour; none leaves a narrow screen)
-    c.fillStyle = INK; c.fillRect(bx - 1, y - bh - 1, tw + 2, bh * 2 + 2); c.fillStyle = on && !off ? '#ffd35a' : '#231f31'; c.fillRect(bx, y - bh, tw, bh * 2);
-    if (W.tap && !off) { c.fillStyle = '#4a4460'; c.fillRect(bx, y - bh, tw, 1); c.fillRect(bx, y + bh - 1, tw, 1); }
-    drawText(c, lab, bx + 4, y - 3, off ? '#6a6485' : on ? '#120d1f' : '#fff');
+    c.fillStyle = HUI.ink; c.fillRect(bx - 1, y - bh - 1, tw + 2, bh * 2 + 2); c.fillStyle = on && !off ? HUI.gold : off ? '#2d2838' : HUI.br[3]; c.fillRect(bx, y - bh, tw, bh * 2);
+    c.fillStyle = on && !off ? '#5a4724' : off ? HUI.ir[1] : HUI.ir[3]; c.fillRect(bx + 1, y - bh + 1, tw - 2, bh * 2 - 2); if (!off) { c.fillStyle = 'rgba(255,240,214,.16)'; c.fillRect(bx + 1, y - bh + 1, tw - 2, 1); }
+    drawText(c, lab, bx + 4, y - 3, off ? HUI.mute : on ? HUI.gold : HUI.text);
     if (W.tap) hit(bx - 2, y - bh - 2, tw + 4, bh * 2 + 4, () => { if (off) { sfx('deny'); A.wheel = null; } else { if (w[1] !== 'form') A.wheel = null; hWheelDo(W, i); } }, false, 'btn:order ' + w[1]);
   });
   // the squads the order is for (by touch: every squad that has anyone, to be chosen by a finger)
@@ -332,11 +333,12 @@ function hCmdBar(c) {
     ['POSTS', () => hOrder('post'), Q0 && Q0.o === 'post', !any, 'home, each squad to its own place in the town'], ['RALLY' + (A.rally > 0 ? ' ' + ceil(A.rally / 60) : ''), hRally, false, A.rally > 0, 'your own voice: the running turn, and the hurt stand up']];
   const F = [['LINE', 'line'], ['WEDGE', 'wedge'], ['RING', 'ring'], ['LOOSE', 'loose']], FT = { line: 'shields in front, pikes behind them, bows well back', wedge: 'a point to break a line with', ring: 'facing out all round, the bows and the hurt inside', loose: 'spread wide: arrows find fewer' };
   // (the bar takes two rows where it must: a narrow window, or where one row would lie over your own vitals, bottom left)
-  let w1 = 0; for (const b of B) w1 += textW(b[0]) + 13; let w2 = 0; for (const f of F) w2 += textW(f[0]) + 13; const two = w1 + w2 + 10 > uw - 8 || (!mobileDevice && (uw - w1 - w2 - 12) / 2 < 158), w = min(uw - 4, two ? max(w1, w2) + 4 : w1 + w2 + 12), h = two ? 37 : 21, xc = round((uw - w) / 2), x = !mobileDevice && xc < 158 && w + 160 <= uw ? 158 : xc, y = uh - h - 4;
-  c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = 'rgba(24,19,36,.92)'; c.fillRect(x, y, w, h); c.fillStyle = '#ffd35a'; c.fillRect(x, y, w, 1);
-  let bx = x + 4; for (const b of B) { const bw = textW(b[0]) + 10; button(c, bx, y + 4, bw, 14, b[0], b[1], { on: !!b[2], off: !!b[3] }); if (inR(bx, y + 4, bw, 14)) TOWN.tip = [[b[0], '#ffd35a'], [b[4], '#b9bdd0']]; bx += bw + 3; }
+  let w1 = 0; for (const b of B) w1 += textW(b[0]) + 13; let w2 = 0; for (const f of F) w2 += textW(f[0]) + 13; const two = w1 + w2 + 10 > uw - 8 || (!mobileDevice && (uw - w1 - w2 - 12) / 2 < 174), w = min(uw - 4, two ? max(w1, w2) + 4 : w1 + w2 + 12), h = two ? 37 : 21, xc = round((uw - w) / 2), x = !mobileDevice && xc < 174 && w + 176 <= uw ? 174 : xc, y = uh - h - 4;   // (174: clear of your own vitals, bottom left)
+  hPlate(c, x, y, w, h, 'card', HUI.gold);
+  let bx = x + 4; for (const b of B) { const bw = textW(b[0]) + 10; hBtn(c, bx, y + 4, bw, 14, b[0], b[1], { on: !!b[2], off: !!b[3], tip: [[b[0], HUI.gold], ...wrapText(b[4], 190).map(l => [l, HUI.dim])], why: !any ? 'choose a squad first' : 'there is no foe in front of them' }); bx += bw + 3; }
+  if (!two) { c.fillStyle = HUI.br[2]; c.fillRect(bx + 2, y + 5, 1, 12); c.fillStyle = HUI.br[0]; c.fillRect(bx + 3, y + 5, 1, 12); }
   bx = two ? x + 4 : bx + 6; const fy = two ? y + 20 : y + 4;
-  for (const f of F) { const bw = textW(f[0]) + 10; button(c, bx, fy, bw, 14, f[0], () => hOrder('form', f[1]), { on: Q0 && Q0.form === f[1], off: !any, col: '#8ff5e6' }); if (inR(bx, fy, bw, 14)) TOWN.tip = [[f[0], '#8ff5e6'], [FT[f[1]], '#b9bdd0']]; bx += bw + 3; }
+  for (const f of F) { const bw = textW(f[0]) + 10; hBtn(c, bx, fy, bw, 14, f[0], () => hOrder('form', f[1]), { on: Q0 && Q0.form === f[1], off: !any, col: '#8ff5e6', tip: [['FORM ' + f[0], '#8ff5e6'], ...wrapText(FT[f[1]], 190).map(l => [l, HUI.dim])], why: 'choose a squad first' }); bx += bw + 3; }
   return [x, y, w, h];
 }
 function hFlankBtn(side) { const A = HARMY; let n = 0; for (const i of hSelList()) { const q = A.q[i]; if (q.fn && hFlank(q, side)) { HS.sq[i].o = 'hold'; q.sally = 0; n++; } } if (n) { sfx('horn', 200); hBark(A.q[hSelList()[0]].units.find(hAlive), fpick(HBARK.flank)); } else sfx('deny'); }
@@ -345,9 +347,9 @@ function hFlankBtn(side) { const A = HARMY; let n = 0; for (const i of hSelList(
 // the barracks: five ways to arm someone who has no trade
 function hCardBarracks(c, tx, ly, tw, key, L) {
   const S = HS, n = S.army.length, cap = hArmyCap(), free = S.folk.filter(f => !f.job && !f.out).length;
-  drawText(c, 'soldiers ' + n + ' of ' + cap + '    hands with no trade: ' + free, tx, ly, free && n < cap ? '#fff' : '#ff9a8a'); ly += 12; let bx = tx; const bw = min(50, floor((tw - 4) / 5) - 2);
-  for (const k of HCLS_K) { const C = HCLS[k], why = hTrainWhy(k); button(c, bx, ly, bw, 14, C.n, () => hTrain(k), { off: !!why }); hCostRow(c, C.c, bx + 1, ly + 17, false);
-    if (inR(bx, ly, bw, 14)) TOWN.tip = [['TRAIN A ' + C.n, '#ffd35a'], ...wrapText(C.d, 190).map(l => [l, '#e9dcc0']), [why || 'trains for ' + C.t + 's of daylight', why ? '#ff9a8a' : '#8b8fa3']]; bx += bw + 2; }
+  c.drawImage(HUI_IC.sword, tx, ly); drawText(c, 'soldiers ' + n + ' of ' + cap, tx + 11, ly, n < cap ? HUI.text : HUI.bad); { const s = 'idle hands: ' + free, sx = tx + 11 + textW('soldiers ' + n + ' of ' + cap) + 12; c.drawImage(HICON.folk, sx, ly); drawText(c, s, sx + 10, ly, free ? HUI.text : HUI.bad); } ly += 12; let bx = tx; const bw = min(52, floor((tw - 4) / 5) - 2);
+  for (const k of HCLS_K) { const C = HCLS[k], why = hTrainWhy(k); c.fillStyle = C.pip; c.fillRect(bx + 2, ly + 15, bw - 4, 1);
+    hBtn(c, bx, ly, bw, 14, C.n, () => hTrain(k), { off: !!why, why, tip: [['TRAIN A ' + C.n, HUI.gold, HUI_IC.sword], ...wrapText(C.d, 190).map(l => [l, HUI.paper]), [why || 'trains for ' + C.t + 's of daylight', why ? HUI.bad : HUI.mute]] }); hCostRow(c, C.c, bx + 1, ly + 18, false); bx += bw + 2; }
   return ly + 28;
 }
 // the roll of soldiers, and the fallen (tabs of the people's ledger)
@@ -355,11 +357,11 @@ function hArmyRoll(c, x, y, w, h) {
   const S = HS, rows = max(1, floor((h - 12) / 12)), top = clamp(UI.scroll | 0, 0, max(0, S.army.length - rows)); UI.scroll = top;
   if (!S.army.length) { wrapText(hKindOn('barracks') ? 'Nobody under arms. At the drill yard, anyone with no trade can be trained: walk up to the yard and choose it.' : 'No soldiers, and nowhere to make them. A drill yard needs a campfire.', w - 20).forEach((l, i) => drawText(c, l, x + 10, y + 4 + i * 10, '#b9bdd0')); return; }
   S.army.slice(top, top + rows).forEach((a, i) => {
-    const yy = y + i * 12, u = a.u, k = hAbed(a) ? 0 : u && hAlive(u) ? u.hp / u.maxhp : a.hp; if (i & 1) { c.fillStyle = 'rgba(255,255,255,.03)'; c.fillRect(x + 4, yy - 2, w - 8, 12); }
-    drawText(c, a.n, x + 9, yy, '#ffd35a'); drawText(c, HRANK[hRankOf(a)].toLowerCase() + ' ' + HCLS[a.c].n.toLowerCase(), x + 62, yy, HCLS[a.c].pip);
-    drawText(c, a.dn ? 'DOWN' : a.w > 0 ? 'wounded' : a.tr > 0 ? 'training ' + ceil(a.tr / 60) + 's' : a.aw ? 'away' : a.k + (a.k === 1 ? ' kill' : ' kills'), x + 150, yy, hAbed(a) ? '#ff9a8a' : a.tr > 0 ? '#8ff5e6' : '#b9bdd0'); bar(c, x + 204, yy + 2, 26, 3, k, k < .35 ? '#ff6b6b' : '#7ddc6f', '#3a6a35');
-    for (let s = 0; s < 3; s++) button(c, x + w - 76 + s * 16, yy - 2, 15, 11, HSQ[s].n, () => { if (a.aw) { sfx('deny'); return; } a.sq = s; sfx('ui'); hDirty(); }, { on: a.sq === s });
-    button(c, x + w - 26, yy - 2, 18, 11, 'OUT', () => hDismiss(a), { col: '#ff9a8a' });
+    const yy = y + i * 12, u = a.u, k = hAbed(a) ? 0 : u && hAlive(u) ? u.hp / u.maxhp : a.hp; if (i & 1) { c.fillStyle = 'rgba(255,236,200,.035)'; c.fillRect(x + 6, yy - 2, w - 12, 12); }
+    c.fillStyle = HCLS[a.c].pip; c.fillRect(x + 9, yy, 2, 7); drawText(c, a.n, x + 14, yy, HUI.gold); drawText(c, HRANK[hRankOf(a)].toLowerCase() + ' ' + HCLS[a.c].n.toLowerCase(), x + 66, yy, HCLS[a.c].pip);
+    drawText(c, a.dn ? 'DOWN' : a.w > 0 ? 'wounded' : a.tr > 0 ? 'training ' + ceil(a.tr / 60) + 's' : a.aw ? 'away' : a.k + (a.k === 1 ? ' kill' : ' kills'), x + 150, yy, hAbed(a) ? HUI.bad : a.tr > 0 ? '#8ff5e6' : HUI.dim); hBar(c, x + 204, yy + 2, 26, 3, k, k < .35 ? '#ff6b6b' : '#7ddc6f', { dark: '#3a6a35' });
+    for (let s = 0; s < 3; s++) hBtn(c, x + w - 78 + s * 16, yy - 2, 15, 11, HSQ[s].n, () => { if (a.aw) { sfx('deny'); return; } a.sq = s; sfx('ui'); hDirty(); }, { on: a.sq === s, col: HSQ[s].col, tag: 'btn:' + HSQ[s].n });
+    hBtn(c, x + w - 28, yy - 2, 20, 11, 'OUT', () => hDismiss(a), { danger: 1, tip: [['SEND ' + a.n.toUpperCase() + ' HOME', HUI.bad], ['they lay down arms and go back to the work of the town', HUI.dim]] });
   });
 }
 function hFallenRoll(c, x, y, w, h) {

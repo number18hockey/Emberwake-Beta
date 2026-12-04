@@ -32,6 +32,7 @@ function hearthSprite(kind, lv, seed) {
 function hearthDraw(kind, lv, seed) {
   const o = { win: [], smoke: [], glow: [], flag: [], fire: [], door: 0 }, R = mulberry32((seed + 3) * 7919 + lv * 131 + kind.length * 1013 + kind.charCodeAt(0) * 17);
   const K = hearthKit(R, o); (HDRAW[kind] || HDRAW.house)(K, lv, o);
+  if (HTOP[kind] && lv > HTOP[kind]) hGrow(K, o, lv - HTOP[kind]);   // (raised past its last picture: 22-works-art.js)
   K.atop(() => { K.sh(0, K.H - 2, K.W, 2, .28); K.sh(0, K.H - 4, K.W, 2, .1); });
   if (kind !== 'wall' && kind !== 'farm') hearthRim(K);
   o.cv = K.cv; o.w = K.W; o.h = K.H; o.ax = K.W >> 1; if (!o.door) o.door = o.ax; return o;
@@ -473,4 +474,5 @@ function hearthIcons() {
     const c = cloth[i], sk = skinT[i % 4];
     SK[20 + i] = folk(rows, { h: hair, c: hair, s: sk, y: '#1d131b', b: hair }, -3, -6, { C: c[0], c: c[1], d: c[2], e: c[3], b: '#4a3220' }, LIMBS('#4a4234', '#352f25', '#231c16', c[1], c[2], sk, '#a87050'));
   });
+  hWorksIcons(); hUiIcons();
 }

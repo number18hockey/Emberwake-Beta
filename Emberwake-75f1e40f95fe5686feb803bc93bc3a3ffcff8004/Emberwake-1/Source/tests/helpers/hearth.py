@@ -6,7 +6,13 @@ from playwright.sync_api import sync_playwright
 from where import HEARTH_URL, CHROME, shot
 
 # walk the warden to a point with the keys (W A S D), the way a player does: [x, y, most ticks] -> [ticks taken, x, y, life]
-WALK = """([x, y, most]) => { const u = HU.cmd; let n = 0; while (n < most && Math.hypot(x - u.x, y - u.y) > 9) { keys.KeyA = x < u.x - 3; keys.KeyD = x > u.x + 3; keys.KeyW = y < u.y - 3; keys.KeyS = y > u.y + 3; tick(); n++; } keys.KeyA = keys.KeyD = keys.KeyW = keys.KeyS = false; render(1); return [n, Math.round(u.x), Math.round(u.y), Math.round(u.hp)]; }"""
+# (straight at it, with the keys; where something stands in the way and nothing moves for a while, a step to one side
+# and then on: a person would walk round it)
+WALK = """([x, y, most]) => { const u = HU.cmd; let n = 0, lx = u.x, ly = u.y, dodge = 0, side = 0; while (n < most && Math.hypot(x - u.x, y - u.y) > 9) {
+  if (dodge > 0) dodge--; else { keys.KeyA = x < u.x - 3; keys.KeyD = x > u.x + 3; keys.KeyW = y < u.y - 3; keys.KeyS = y > u.y + 3; }
+  tick(); n++;
+  if (n % 30 === 0) { if (!dodge && Math.hypot(u.x - lx, u.y - ly) < 3) { const up = Math.abs(y - u.y) > Math.abs(x - u.x); side ^= 1; keys.KeyA = up && !!side; keys.KeyD = up && !side; keys.KeyW = !up && !!side; keys.KeyS = !up && !side; dodge = 45; } lx = u.x; ly = u.y; } }
+  keys.KeyA = keys.KeyD = keys.KeyW = keys.KeyS = false; render(1); return [n, Math.round(u.x), Math.round(u.y), Math.round(u.hp)]; }"""
 
 # a town some way along: a great fire, homes, a barn, a barracks, two towers, people, and six trained soldiers
 GROWN = """(() => {

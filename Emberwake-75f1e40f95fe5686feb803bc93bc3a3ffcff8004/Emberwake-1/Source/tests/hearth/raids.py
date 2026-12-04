@@ -62,7 +62,7 @@ t.check('left alone, they grow stronger by the day', sum(s1) > sum(s0), [s0, s1]
 t.check('and what they do to each other, and to the country, is heard of', len(news) >= 3, news)
 
 # a hall taken
-r = t.js("(() => { const r = HS.rivals[1], s = HC.sites[r.site]; hLandOf(s).own = 1; hHoldTake(r); return {out: r.out, held: hSiteHeld(s).length, banner: G.banner && G.banner.text, name: r.hold.toUpperCase()}; })()")
+r = t.js("(() => { G.banner = null; G.bannerQ.length = 0; const r = HS.rivals[1], s = HC.sites[r.site]; hLandOf(s).own = 1; hHoldTake(r); return {out: r.out, held: hSiteHeld(s).length, banner: G.banner && G.banner.text, name: r.hold.toUpperCase()}; })()")
 t.check('a hall whose fire you put out is yours', r['out'] == 1 and r['held'] == 0 and r['name'] in (r['banner'] or ''), r)
 c = t.js("(() => { Object.assign(HS.stock, { wood: 10, stone: 10, food: 10, iron: 10, ember: 0 }); hNewDay(hTownDay() + 20); TOWN.ask = null; return HS.stock.wood; })()")
 t.check('its carts come in to you each morning', c > 10, c)

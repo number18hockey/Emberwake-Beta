@@ -12,24 +12,27 @@ from PIL import Image
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(SOURCE, 'guide', 'pictures')
 ONLY = set(sys.argv[2:])
 
-# a town well along: a high beacon, both rows built, a wall with a gate on each road, people, soldiers and beasts
+# a town well along: a high beacon, both rows built (workshops and a council hall among them), a wall with a gate on each road,
+# people, soldiers and beasts, a council at work and the deeds it has earned
 GROWN = """(() => {
-  HS.fire = 5; HS.fuel = 1; HS.born = worldDays() - 16; Object.assign(HS.stock, { wood: 640, stone: 512, food: 388, iron: 127, ember: 34 }); HS.raids = 6; HS.won = 5;
+  HS.fire = 5; HS.fuel = 1; HS.born = worldDays() - 16; Object.assign(HS.stock, { wood: 640, stone: 512, food: 388, iron: 127, ember: 34, ore: 46, planks: 88, blocks: 64, steel: 12, crystal: 2, relics: 1 }); HS.raids = 6; HS.won = 5;
   const L = (k, kind, lv) => { HS.lots[k] = { k: kind, lv, up: 0, b: 0, seed: (k.length * 7 + kind.length * 3) % 90, acc: 0 }; delete HS.ruins[k]; };
   // (the homes and the yard first, so there are hands with no trade to arm: once a workplace stands, it takes them)
-  L('-3n', 'house', 3); L('-1n', 'house', 3); L('4n', 'house', 3); L('2n', 'barracks', 3);
+  L('-3n', 'house', 5); L('-1n', 'house', 4); L('2n', 'barracks', 3);
   for (let i = 0; i < 20; i++) hFolkCome();
   for (const c of ['blade', 'blade', 'blade', 'pike', 'pike', 'pike', 'bow', 'bow', 'bow', 'axe', 'scout']) hTrain(c);
   HS.army.forEach((a, i) => { a.tr = 0; a.xp = [12, 4, 0, 5, 1, 0, 11, 3, 0, 6, 2][i] || 0; });
-  L('-5n', 'tower', 2); L('-4n', 'lumber', 2); L('-2n', 'mason', 2); L('1n', 'store', 3); L('3n', 'forge', 2); L('5n', 'tower', 3);
-  L('-3s', 'farm', 1); L('-2s', 'farm', 1); L('-1s', 'well', 1); L('1s', 'kennel', 3); L('2s', 'farm', 1); L('3s', 'farm', 1); hAssign();
+  L('-5n', 'tower', 2); L('-4n', 'lumber', 2); L('-2n', 'mason', 2); L('1n', 'store', 4); L('3n', 'forge', 3); L('4n', 'council', 2); L('5n', 'tower', 3);
+  L('-5s', 'mine', 2); L('-4s', 'sawmill', 2); L('-3s', 'farm', 2); L('-2s', 'farm', 1); L('-1s', 'well', 1); L('1s', 'kennel', 3); L('2s', 'farm', 1); L('3s', 'farm', 1); L('4s', 'stoneworks', 1); hAssign();
   const mk = (k, role, xp) => HS.beasts.push({ id: ++HS.bid, n: fpick(HBN), k, xp, hp: 1, role, tr: 0, w: 0, kl: 0, u: null, aw: 0 });
   mk('hound', 'pack', 9); mk('boar', 'pack', 5); mk('hawk', 'pack', 3); mk('bear', 'heel', 14);
   HS.gate.w = { lv: 1, hp: HGATE[1].hp }; HS.gate.e = { lv: 1, hp: HGATE[1].hp }; HS.nextRaid = 1e9; HS.gear.salve = 2; HS.gear.pots = 1;
   for (const k of ['z', 'raid', 'kin', 'down', 'gate', 'table', 'fire', 'cmd', 'beast', 'site']) HS.told[k] = 1;
+  HS.tech = { axes: 1, plough: 1, saws: 1, lamps: 1, packs: 1, steel: 1 }; HS.res = { id: 'seams', p: .45 }; HS.gear.t = 1; HS.made = { planks: 140, iron: 60, blocks: 30, steel: 4 }; HS.ever.ore = 90; HS.ever.crystal = 2;
+  for (const D of HDEED) if (!HS.deeds[D.id] && D.ok(HS)) { HS.deeds[D.id] = 1; HS.renown += D.rn; }
   hBlocksBuild(); return [HS.folk.length, HS.army.length, HS.beasts.length];
 })()"""
-CLEAR = "(() => { TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; G.nums.length = 0; TOWN.report = null; TOWN.repq = []; TOWN.ask = null; })()"
+CLEAR = "(() => { TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; G.nums.length = 0; TOWN.report = null; TOWN.repq = []; TOWN.ask = null; HUI.toasts.length = 0; })()"
 # morning light, whatever the hour was
 DAY = "(() => { G.clock = .32; for (let i = 0; i < 3; i++) tick(); })()"
 # the warden and everyone at heel set down at a point, as if they had walked there: [x, y, facing]
@@ -64,6 +67,7 @@ def save(t, name):
 
 def main():
     t = Town((1120, 630))
+    t.pg.mouse.move(1118, 628)   # (out of the way, in the far corner: one left at the top left would hold the fire's tip open on every picture)
     # the first minute: a cold hearth beside the road
     t.step(128); save(t, 'hearth_cold.jpg')
     print('town', t.js(GROWN)); t.js(DAY); t.step(900); t.js(DAY); t.js(CLEAR)
@@ -96,6 +100,10 @@ def main():
         # home again, whole
         t.js("(() => { for (const u of HU.list) if (u.team !== 0 && u.onScreen) u.gone = true; for (const a of HS.army) a.hp = 1; })()")
     t.pg.evaluate(PUT, [mid + 30, 191, 0]); t.js("HARMY.sel = 15; hOrder('post'); HARMY.sel = 0"); t.step(400); t.js(DAY); t.js(CLEAR)
+
+    # the town book: the stores and their chains, then the council's page
+    t.pg.mouse.move(1000, 600); t.key('KeyT'); t.step(3); t.js("HBOOK.tab = 0"); t.step(2); save(t, 'hearth_book.jpg')
+    t.js("HBOOK.tab = 1"); t.step(2); save(t, 'hearth_council.jpg'); t.key('KeyT'); t.step(3); t.js(CLEAR)
 
     # the war table: what is known of the country, and a party on the road
     t.js("""(() => { const h = HC.regs.find(R => R.home); for (const R of HC.regs) if (Math.abs(R.i - h.i) <= 1 && Math.abs(R.j - h.j) <= 1) HS.seen[R.id] = 1;

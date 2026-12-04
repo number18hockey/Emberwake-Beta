@@ -21,11 +21,19 @@ You are the warden: the one figure that is yours to walk.
 | **Tab** | the command view: the whole field from above, and the day slowed to a crawl |
 | **M** | the war table: the whole country, and the day stopped |
 | **L** | the roll of the town: people, soldiers, beasts, the fallen |
+| **T** | the town book: everything in the store and how each is made, the council's work, the deeds |
 | **Click** | a plot to build on it, a building for its card, the hearth to raise the fire, the road at a lamp for a gate |
 | **1x 2x 3x** | at the top right: how fast the day goes by. With an enemy near, it goes at its own pace whatever you chose |
 | **Esc** or **P** | the menu |
 
-At the bottom left stand your wounds, your breath, your salves and fire pots, and what is on your back. Above them is a row for each squad.
+## The screen
+
+- **Along the top** is the town at a glance: the fire, with the town's level and how much fuel it has; then everything in the store, raw things first, then what the workshops make, then the rare things; your people against your beds; your renown; how fast the day goes; and the day and the hour. Point at any of it to be told what it is, where it comes from and what it is for, and click a store to open the town book at its page.
+- **At the top left**, while the town is young, a card says what would help most next. Under it runs the town's news.
+- **At the top right** is the country round you (click it for the war table), and under it **COMMAND**, **WAR TABLE**, **TOWN** and **PEOPLE**, each with its key.
+- **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Above them is a row for each squad.
+- **Cards.** Click a plot, a building, the hearth or a gate and its card opens at the bottom of the screen (in the middle, on a phone): what it is, its level in pips, what it does now, what the next level would do and what that costs (in red, what you are short of). Point at a greyed button and it says why it cannot be pressed (on a phone, keep a finger on it).
+- **Word across the top.** A deed, or something the council has learned, comes as a notice under the top bar, and goes again by itself.
 
 ## Start with nothing
 
@@ -33,47 +41,121 @@ At the bottom left stand your wounds, your breath, your salves and fire pots, an
 2. **Strike the spark.** Six pieces of wood wake the hearth: go to the ring of stones and press **E**.
 3. **Build.** Click a pegged plot beside the fire. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutters' camp and a field.
 
-While the town is young, a card at the top left says what would help most next, and it is worth following: a campfire, stone, a drill yard, a first soldier, the wolf den near home, a watchtower, a gate, a kennel, the war table.
+While the town is young, a card at the top left says what would help most next, and it is worth following: a campfire, a drill yard, a first soldier, the wolf den near home, a watchtower, a gate, a kennel, a mine and a bloomery, the war table, a saw pit, a moot hall and the council's first work, and on up to steel and a high beacon. After that it points at the next deed.
 
-**What you carry is not the town's until it is home.** Wood, stone, food, iron and ember go into your pack as you gather them, and into the store when you walk by the fire or past a store's door. Your pack holds more as the fire grows.
+**What you carry is not the town's until it is home.** Whatever you gather goes into your pack, and into the store when you walk by the fire or past a store's door. Your pack holds more as the fire grows.
 
-**What there is to gather.** Fallen wood, loose stone and berries near home. Old wrecks hold iron (and are never refilled). Seams of ore lie in the crags, and shards of ember in the ash lands. Most of it grows back after a few days. Deer, hares and boar are meat.
+**What there is to gather.** Fallen wood, loose stone and berries near home. Old wrecks hold scrap iron (and are never refilled). Seams of ore lie in the crags (a forge makes iron of it), and shards of ember in the ash lands. Far out in the crags and the ash, crystal grows in the rock: only steel tools cut it, unless the council has learned how. Most of it grows back after a few days. Deer, hares and boar are meat. Better tools bring more home from every place (see *Your own arms*).
 
 ## The fire
 
-The fire is the town. Its light holds a number of plots on each side of the road, and only lit ground can be built on. Click the hearth to raise it.
+The fire is the town, and its level is the town's level: there are eight. Its light holds a number of plots on each side of the road, and only lit ground can be built on. Click the hearth to raise it. Past a beacon, the fire also wants a council hall big enough to keep it, and the last two want things only the council can learn (see *The council*).
 
-| The fire | It costs | Its light holds |
-| --- | --- | --- |
-| **SPARK** | 6 wood | 1 plot each way |
-| **CAMPFIRE** | 20 wood, 10 stone | 2 |
-| **GREAT FIRE** | 50 wood, 40 stone, 8 iron | 3 |
-| **BEACON** | 60 wood, 100 stone, 30 iron, 8 ember | 4 |
-| **HIGH BEACON** | 80 wood, 180 stone, 60 iron, 25 ember | 5 |
-| **THE UNDYING FIRE** | 100 wood, 300 stone, 120 iron, 60 ember | 6 |
+| | The fire | It costs | Its light holds | It also needs |
+| --- | --- | --- | --- | --- |
+| **I** | **SPARK** | 6 wood | 1 plot each way | |
+| **II** | **CAMPFIRE** | 20 wood, 10 stone | 2 | |
+| **III** | **GREAT FIRE** | 50 wood, 40 stone, 8 iron | 3 | |
+| **IV** | **BEACON** | 60 wood, 100 stone, 30 iron, 8 ember | 4 | |
+| **V** | **HIGH BEACON** | 80 wood, 180 stone, 60 iron, 25 ember, 30 planks, 20 blocks | 5 | a moot hall |
+| **VI** | **THE UNDYING FIRE** | 100 wood, 300 stone, 120 iron, 60 ember, 60 planks, 60 blocks, 10 steel | 6 | a council hall |
+| **VII** | **CROWN OF EMBERS** | 150 wood, 80 ember, 120 blocks, 40 steel, 6 crystal | 7 | a guildhall, and *crystal lore* |
+| **VIII** | **THE SUNHEARTH** | 120 ember, 150 planks, 200 blocks, 80 steel, 12 crystal, 6 relics | 7, and brighter | a high seat, and *the Sunhearth rite* |
 
 The fire feeds itself from the wood in the store. With no wood there it burns low: nobody comes to a dying light, and nothing can be kindled from it.
 
 ## What you can build
 
-Buildings stand on the far side of the street; fields, the well and the kennel on the near side. A building goes up faster when hands with no trade build with you (up to four). Most can be raised again later into something better.
+Buildings stand on the far side of the street; fields, the well, the kennel, the mine and the workshops for planks and blocks on the near side. A building goes up faster when hands with no trade build with you (up to four). Every one of them can be raised again into something better, level by level, and its card says what the next level would do. The higher levels want a bigger fire, and are built of better stuff: planks and blocks, then steel, and at the very top crystal and relics.
 
-| It is | It needs | What it does |
+| It is (each of its levels) | It needs | What it does |
 | --- | --- | --- |
-| **HOME**: hide tent, cottage, townhouse | a spark | beds for 2, 4 or 6. Wanderers stay only where there is a bed |
-| **STORE**: stockpile, barn, granary | a spark | the pile by the fire holds only 40 of each thing. A store keeps 150, 400 or 1000 |
-| **WOODCUTTERS**: camp, saw yard | a spark | its people bring in wood |
-| **FIELD** | a spark | food. The first three mouths find their own, and everyone after that needs feeding |
-| **STONECUTTERS**: yard, masons' lodge | a campfire | its people bring in stone |
-| **WELL** (one) | a campfire | every field gives a quarter more |
-| **FORGE**: bloomery, forge, armoury | a campfire | its people dig and smelt iron. A better forge arms every soldier better, and arms you (see *Your own arms*) |
-| **BARRACKS**: drill yard, barracks, garrison | a campfire | makes soldiers of people with no trade: room for 4, 8 or 12 |
-| **WATCHTOWER**: platform, watchtower, stone tower | a campfire | an archer up high. A raid is seen sooner, you are told what is in it, and whatever comes near is shot at |
-| **KENNEL**: kennel, beast yard, menagerie | a campfire (a great fire for the yard, a beacon for the menagerie) | pens for 2, 4 or 6 beasts (see *Beasts*) |
-| **HEALER** (one) | a great fire | the wounded are carried here: more of them live, and they are abed half as long |
-| **TAVERN** (one) | a great fire | wanderers come twice as often, and soldiers keep their nerve |
+| **HOME**: hide tent, cottage, townhouse, stone house, manor | a spark | beds for 2, 4, 6, 8 or 10. Wanderers stay only where there is a bed |
+| **STORE**: stockpile, barn, granary, warehouse, vault | a spark | the pile by the fire holds only 40 of each thing. A store keeps 150, 400, 1000, 1800 or 3000 more |
+| **WOODCUTTERS**: camp, saw yard, timber lodge, foresters' hall | a spark | its people bring in wood |
+| **FIELD**: field, fenced field, watered field | a spark | food. The first three mouths find their own, and everyone after that needs feeding |
+| **STONECUTTERS**: yard, masons' lodge, quarry, deep quarry | a campfire | its people bring in stone |
+| **MINE**: prospect pit, mine head, deep shaft, great mine | a campfire | its people dig ore out of the hills |
+| **SAWMILL**: saw pit, sawmill, water sawmill | a campfire | saws wood into planks |
+| **FORGE**: bloomery, forge, armoury, steelworks, ember forge | a campfire | smelts ore into iron, and from an armoury on can temper steel. A better forge arms every soldier better, and makes arms and tools for you (see *Your own arms*) |
+| **WELL** (one): well, pump house | a campfire | every field gives a quarter more (two fifths with a pump house) |
+| **BARRACKS**: drill yard, barracks, garrison, stone barracks, war college | a campfire | makes soldiers of people with no trade: room for 4, 8, 12, 16 or 20 |
+| **WATCHTOWER**: platform, watchtower, stone tower, ballista tower | a campfire | an archer up high. A raid is seen sooner, you are told what is in it, and whatever comes near is shot at |
+| **KENNEL**: kennel, beast yard, menagerie, beastmasters' lodge | a campfire (a great fire for the yard, a beacon for the menagerie, the undying fire for the lodge) | pens for 2, 4, 6 or 8 beasts (see *Beasts*) |
+| **STONEWORKS**: masons' bench, stoneworks, cutting yard | a great fire | dresses stone into blocks |
+| **HEALER** (one): healer's hut, infirmary, house of mending | a great fire | the wounded are carried here: more of them live, and they are abed half as long |
+| **TAVERN** (one): tavern, inn, feast hall | a great fire | wanderers come twice as often (and more often at each level), and soldiers keep their nerve |
+| **COUNCIL HALL** (one): moot hall, council hall, guildhall, high seat | a great fire | the town's best minds: see *The council* |
 
 **Gates.** Click the road at either lamp: a **PALISADE AND GATE** (40 wood), later a **STONE WALL AND GATE**. Whoever comes down that road must break the gate before they are in the street. Your own people pass through it.
+
+## What the town makes
+
+Everything the town keeps is one of three kinds, and the top bar shows them in this order:
+
+| | What it is | Where it comes from |
+| --- | --- | --- |
+| **Raw** | wood, stone, food, ore | gathered: by you, by the people of the yards, by parties from the war table, and (ore) by the mines you hold out in the country |
+| **Made** | planks, blocks, iron, steel | worked up in the workshops, out of what is in the store |
+| **Rare** | ember, crystal, relics | found, never made: ember in the ash lands and on raiders; crystal in deep shafts and the far crags and ash; relics in barrows, ruins and other wardens' halls |
+
+The workshops, and what each takes:
+
+| It makes | Where | Out of |
+| --- | --- | --- |
+| **planks** | a sawmill | two wood for one |
+| **blocks** | a stoneworks | two stone for one |
+| **iron** | a forge | two ore and a wood for one (old wrecks hold a little scrap iron too) |
+| **steel** | an armoury (a forge of the third level), once the council knows *steelmaking* | two iron and an ember for one |
+
+A workshop takes what it works straight from the store as it goes, as long as it has hands: **+** and **-** on its card say how many, as for any yard. It never takes the wood the fire needs. When there is nothing to spare it stands idle, and its card says what it is short of. A forge does one work at a time: choose **SMELT IRON** or **TEMPER STEEL** on its card.
+
+![The town book: the stores, and the chains that make them](pictures/hearth_book.jpg)
+
+**The town book** (**T**, or a click on any store along the top) has a page for the stores: every kind, how much there is against how much the stores hold, how much comes in or goes out in a day, and each chain with what it has made so far or why it is standing idle.
+
+## The council
+
+![The council's page: three branches, and what is being learned](pictures/hearth_council.jpg)
+
+A **council hall** (one to a town, from a great fire) is where the town's best minds meet. Set it to learn something on the council's page of the town book (its card has a button for it). The town pays for it when the work starts; it takes a part of a day or more; and then it is known for good, and felt at once. The council learns one thing at a time. A bigger hall can learn deeper things, and learns the shallow ones quicker.
+
+**THE TRADES**
+
+| What it learns | It needs | What it does | It costs |
+| --- | --- | --- | --- |
+| **IRON AXES** | a moot hall | woodcutters bring in a fifth more | 30 wood, 10 iron |
+| **THE IRON PLOUGH** | a moot hall | every field gives a fifth more | 30 wood, 12 iron |
+| **SAW PITS** | a moot hall | sawmills cut a third more planks | 40 wood, 8 iron |
+| **STONE DRESSING** | a council hall, and saw pits | stoneworks square a third more blocks | 15 iron, 20 planks |
+| **DEEP SEAMS** | a council hall | mines bring up a quarter more ore, and a deep shaft turns up crystal now and then | 20 iron, 30 planks, 20 blocks |
+| **STEELMAKING** | a council hall | an armoury can temper steel | 30 iron, 6 ember, 20 blocks |
+| **STEEL TOOLS** | a guildhall, and steelmaking | every yard and workshop works a fifth faster | 30 planks, 20 steel |
+| **MASTER GUILDS** | a high seat, and steel tools | every yard and workshop takes one more pair of hands | 20 steel, 4 crystal, 2 relics |
+
+**THE TOWN**
+
+| What it learns | It needs | What it does | It costs |
+| --- | --- | --- | --- |
+| **LAMPLIGHTERS** | a moot hall | wanderers come a third more often | 40 wood, 4 iron |
+| **GRANARY KEEPING** | a council hall | every store holds a quarter more | 25 planks, 15 blocks |
+| **COBBLED STREETS** | a council hall | townsfolk go about their work a third faster | 40 stone, 30 blocks |
+| **TOWN CHARTER** | a guildhall, and granary keeping | every home has two beds more | 40 planks, 40 blocks, 6 steel |
+| **THE SUNHEARTH RITE** | a high seat, and crystal lore | what the last fire needs | 20 steel, 6 crystal, 4 relics |
+
+**THE ROAD**
+
+| What it learns | It needs | What it does | It costs |
+| --- | --- | --- | --- |
+| **PACK FRAMES** | a moot hall | your pack holds half as much again | 30 wood, 6 iron |
+| **CARTOGRAPHY** | a moot hall | the war table shows the whole country, and every place in it | 20 wood, 8 iron, 20 food |
+| **PATHFINDERS** | a council hall | parties from the war table go and come back a third faster | 20 planks, 40 food |
+| **RELIC LORE** | a guildhall | barrows, ruins and halls give up twice the relics | 20 blocks, 8 steel, 1 relic |
+| **CRYSTAL LORE** | a guildhall, and deep seams | crystal can be cut with any tools, and the crown of embers can be lit | 15 ember, 30 blocks, 12 steel |
+
+## Deeds and renown
+
+Some of what a town does is remembered: its first light, the first roof, five souls and then ten and twenty, the first ore, the first iron smelted, the first planks and blocks and steel, the first den cleared and the first raid broken, a warden's hall taken, a building raised as high as it goes, ten things learned, and each fire in turn up to the last. There are twenty-six. Each is told once, as it happens, and pays: **renown**, which is what the town is known for and stands on the top bar, and a gift of goods to the store (ten planks for the first planks, a few relics for the great deeds). The deeds page of the town book lists them all, done and to come, and how far along the counted ones are. While the town is young, the card at the top left points at the next one.
 
 ## Your people
 
@@ -88,7 +170,16 @@ Wanderers come to a fire that burns well, if there is a free bed and something t
 
 ## Your own arms
 
-You begin with a club and no armour. Click a **forge**: its card sells you the next sword (copper, iron, steel), the next armour (leather, mail, plate) and a shield, each for iron, and each needing a good enough forge. A shield makes your guard last longer and stops arrows.
+You begin with a club, no armour and flint tools. Click a **forge** and turn its card to **ARMS** (a gold mark on the tab means something there can be made now). Its smiths make the next sword (copper, iron, steel), the next armour (leather, mail, plate), a shield and fire pots, each for iron (the best of them want ember too) and each needing a good enough forge. A shield makes your guard last longer and stops arrows.
+
+They make your **tools** too, and better tools bring more home from every place you gather, and quicker:
+
+| Your tools | What they do | They cost | The forge they need |
+| --- | --- | --- | --- |
+| **FLINT TOOLS** | what you set out with | | |
+| **IRON TOOLS** | one more from every load, and quicker at it | 8 iron, 4 planks | any |
+| **STEEL TOOLS** | two more from every load, quicker still, and they cut crystal | 6 steel, 6 planks | an armoury |
+| **CRYSTAL-EDGED TOOLS** | three more from every load, in half the time | 6 steel, 3 crystal | a steelworks |
 
 - **Salves** are boiled at the hearth (its card): 4 food and a piece of wood. You carry up to five. **H** drinks one.
 - **Fire pots** are made at a forge that is more than a bloomery. You carry up to four. **G** throws one where you look, and it burns whoever stands there.
@@ -170,7 +261,7 @@ Hearthvale is one of fifteen stretches of country: woods, moors, fens, crags and
 | **A barrow** | the dark's own: husks that stand among the stones until something living comes near, and worse |
 | **A ruin** | what is left of somebody's tower, lived in by whoever found it, with a cache worth having |
 | **A camp** | outlaws: a fire, tents, a watch, and men who fight as a band |
-| **A mine** | an old adit with something living in it. Clear it and claim it (**E**), and it sends iron home every morning |
+| **A mine** | an old adit with something living in it. Clear it and claim it (**E**), and it sends ore home every morning |
 | **A spring** | nothing here means harm. Drink, once a day |
 | **A hall** | another warden's, inside its palisade (see *The other wardens*) |
 
@@ -185,7 +276,7 @@ A place you have cleared stays quiet for some days, and then somebody or somethi
 | The errand | What it is |
 | --- | --- |
 | **SCOUT** | dark ground: it is put on your map, and who holds each place in it is known |
-| **FORAGE** | ground you know: they work it a while and carry home what it gives. Wood from a wood, stone from crags, iron from the ash |
+| **FORAGE** | ground you know: they work it a while and carry home what it gives. Wood from a wood, stone and ore from crags, old iron from the ash |
 | **HUNT** | ground you know, for meat; or a den, to clear it |
 | **RAID** | a place somebody holds: fall on them and carry off what they kept |
 | **BURN** | an outlaws' camp, or a warden's stores. They are weaker for it and slower to come again, and it is remembered |
@@ -223,7 +314,7 @@ Beasts grow by what they kill and by training, to level 5. A kennel can teach as
 
 ## Emberkin
 
-From a **CAMPFIRE** up, the hearth can give you another kind of companion: **KINDLE AN EMBERKIN** on the hearth's card, for 6 ember. It is a little of your own fire on two legs. It goes wherever you go, fights beside you, and needs no bed and no bread. If it is put out, another can be kindled. A bigger fire keeps more of them alive: two at first, three from a beacon, four at the undying fire.
+From a **CAMPFIRE** up, the hearth can give you another kind of companion: **KINDLE AN EMBERKIN** on the hearth's card, for 6 ember. It is a little of your own fire on two legs. It goes wherever you go, fights beside you, and needs no bed and no bread. If it is put out, another can be kindled. A bigger fire keeps more of them alive: two at first, three from a beacon, four at the undying fire, five at the Sunhearth.
 
 ## The other wardens
 
@@ -266,7 +357,8 @@ The whole of it works under a finger.
 
 - **The stick** at the left walks you, with **RUN** and **ROLL** beside it. At the right are **STRIKE** and **GUARD**, and **USE** for whatever you stand by. You strike at the nearest enemy, or the way you are walking.
 - The pills down the left edge: **POT** (when you carry one), **HEAL** (a salve) and **MENU**.
-- Under the map: **COMMAND**, **WAR TABLE** and **PEOPLE**.
+- Under the map: **COMMAND**, **WAR TABLE**, **TOWN** (the town book) and **PEOPLE**.
+- The stores along the top wrap onto a second row when the screen is held upright. Touch one for the town book.
 - **Orders.** Touch a squad's row and its orders open in the middle of the screen: touch one and it is given.
 - **COMMAND** is the command view: touch a squad's row to choose it, then the ground to send it. **ON FOOT** puts you back.
 - **Build** by touching a plot, and touch a building for its card.
@@ -274,7 +366,7 @@ The whole of it works under a finger.
 
 ## What is saved, and who the others are
 
-The town is saved by itself, in this browser (or in the app), every little while and whenever something changes: the town, the country, your people, your beasts, parties on the road, and the other wardens.
+The town is saved by itself, in this browser (or in the app), every little while and whenever something changes: the town, the country, your people, your beasts, parties on the road, what the council knows and is learning, the deeds, and the other wardens.
 
 The other wardens are made for your town and played by the game. Emberwake is a single page with nothing behind it, so nobody else's town is on the other end of the road, and nothing happens while the page is shut.
 

@@ -20,17 +20,19 @@ const HGEAR_S = { n: 'A SHIELD', c: [10, 0, 4], forge: 1 }, HGEAR_SALVE = { n: '
 const HNODE = {
   log: { res: 'wood', per: 4, of: 3, t: 44, lab: 'cut wood', snd: 'chop', back: 3 }, stone: { res: 'stone', per: 3, of: 3, t: 52, lab: 'break stone', snd: 'mine', back: 4 },
   berry: { res: 'food', per: 3, of: 2, t: 30, lab: 'pick berries', snd: 'pickup', back: 2 }, wreck: { res: 'iron', per: 2, of: 2, t: 58, lab: 'search the wreck', snd: 'clink', back: 0, also: ['wood', 3] },
-  ore: { res: 'iron', per: 3, of: 3, t: 66, lab: 'dig ore', snd: 'mine', back: 6 }, shard: { res: 'ember', per: 2, of: 2, t: 60, lab: 'take the ember', snd: 'ting', back: 8 }
+  ore: { res: 'ore', per: 3, of: 3, t: 66, lab: 'dig ore', snd: 'mine', back: 6 }, shard: { res: 'ember', per: 2, of: 2, t: 60, lab: 'take the ember', snd: 'ting', back: 8 },
+  crystal: { res: 'crystal', per: 1, of: 2, t: 96, lab: 'cut the crystal', snd: 'ting', back: 12, hard: 1 }   // (hard: only steel tools cut it, or what the council knows of it)
 };
+const hCrystalOk = () => (HS.gear.t | 0) >= 2 || hTech('crystal');
 function mobileStickOn() { return stickPointer !== null; }
-const hPackBlank = () => ({ wood: 0, stone: 0, food: 0, iron: 0, ember: 0 });
+const hPackBlank = () => { const p = {}; for (const r of HRES) p[r] = 0; return p; };
 const hPackN = () => { let n = 0; for (const r of HRES) n += HS.pack[r]; return n; };
-const hPackCap = () => 24 + 6 * min(4, HS.fire) + HWD.perk.carry;
+const hPackCap = () => round((24 + 6 * min(4, HS.fire) + HWD.perk.carry) * (hTech('packs') ? 1.5 : 1));
 // into the pack: as much as it will hold. Returns how much went in
 function hPackAdd(res, n) { const k = min(n, hPackCap() - hPackN()); if (k <= 0) return 0; HS.pack[res] += k; G.dirty = true; return k; }
 // home: what you carry goes into the store (whatever the store has no room for stays on your back)
 function hBank(quiet) {
-  const S = HS, got = []; for (const r of HRES) { const n = S.pack[r]; if (!n) continue; const k = min(n, max(0, hCap() - S.stock[r])); if (k <= 0) continue; S.stock[r] += k; S.pack[r] -= k; got.push('+' + k + ' ' + r); }
+  const S = HS, got = []; for (const r of HRES) { const n = S.pack[r]; if (!n) continue; const k = min(n, max(0, hCap() - S.stock[r])); if (k <= 0) continue; S.stock[r] += k; S.pack[r] -= k; hEver(r, k); got.push('+' + k + ' ' + r); }
   if (got.length) { G.dirty = true; sfx('pickup', 0); hSay('Brought home: ' + got.join(', ') + '.', '#7ddc6f'); if (HU.cmd) hPopAt(HU.cmd.x, HU.cmd.y - 30, got[0], '#7ddc6f'); }
   else if (!quiet && hPackN()) hSay('The store is full (' + hCap() + ' of each). A bigger store holds more.', '#ff9a8a');
   return got.length > 0;
@@ -42,7 +44,7 @@ function hNodeLeft(n) {
 }
 function hNodeTake(n) {
   const D = HNODE[n.k], S = HS, u = HU.cmd; if (hNodeLeft(n) <= 0) return false;
-  const per = D.per + (HWD.perk.find && n.k !== 'shard' ? 1 : 0), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); return false; }
+  const soft = n.k !== 'shard' && n.k !== 'crystal', per = D.per + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); return false; }
   if (D.also) hPackAdd(D.also[0], D.also[1]);
   const q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); q[0]++; if (q[0] >= D.of) q[1] = D.back ? r2(worldDays() + D.back) : 0;
   sfx(D.snd, 0); hPopAt(n.x, n.y - 18, '+' + k + ' ' + D.res, HRES_COL[D.res]); hFx('dust', n.x, n.y - 4, { life: 16 }); G.dirty = true;
@@ -107,7 +109,7 @@ function hNearScan() {
   // one of yours, down: nothing matters more
   if (typeof hDownNear === 'function') hDownNear(put);
   if (S.drop) put(S.drop.x, S.drop.y, 22, { label: 'take up your pack', ref: S.drop, act: () => { for (const r of HRES) hPackAdd(r, S.drop.pack[r] | 0); S.drop = null; sfx('pickup', 0); hSay('You have your pack again.', '#7ddc6f'); } }, -8);
-  for (const n of HC.nodes) { if (abs(n.x - u.x) > 24 || abs(n.y - u.y) > 24) continue; const left = hNodeLeft(n); if (left > 0) put(n.x, n.y, 21, { label: HNODE[n.k].lab, ref: n, hold: HNODE[n.k].t, w: 8, h: 16, act: () => hNodeTake(n) }); }
+  for (const n of HC.nodes) { if (abs(n.x - u.x) > 24 || abs(n.y - u.y) > 24) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, 21, { label: 'crystal: only steel tools cut it', ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, 21, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k), w: 8, h: 16, act: () => hNodeTake(n) }); }
   if (hAtHome(u.x) && abs(u.y - 184) < 110) {
     for (const key in S.lots) { const L = S.lots[key]; if (!L.fire) continue; const r = hLotRect(key); put(r[0] + r[2] / 2, r[1] + r[3] + 4, 40, { label: 'beat out the fire', ref: L, hold: 70, h: 30, act: () => { hPutOut(key, 'You'); } }, -20); }
     for (const f of S.folk) if (!f.out && !f.in) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hFolkTalk(f) }, 6);

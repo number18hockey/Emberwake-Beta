@@ -35,7 +35,7 @@ function hTownList(list, lights, shine, x0, x1) {
     if (typeof hWallList === 'function') hWallList(list, lights, x0, x1);
   }
 }
-const HNODE_LV = { log: 0, stone: 1, berry: 2, wreck: 3, ore: 4, shard: 5, bundle: 6 };
+const HNODE_LV = { log: 0, stone: 1, berry: 2, wreck: 3, ore: 4, shard: 5, bundle: 6, crystal: 7 };
 // the country's part: whatever stands in the squares of ground the view takes in
 function hThingsList(list, lights, x0, x1, y0, y1) {
   const C = HC, u = HU.cmd, i0 = max(0, floor((x0 - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((x1 - C.x0) / 256)), j0 = max(0, floor((y0 - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((y1 - C.y0) / 256));
@@ -118,7 +118,7 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
     if (q.mark > HU.t) { const b = (HU.t >> 3) & 1; c.fillStyle = '#ff6b6b'; c.fillRect(x - 4 - b, top - 5, 2, 1); c.fillRect(x + 3 + b, top - 5, 2, 1); c.fillRect(x - 4 - b, top - 5, 1, 2); c.fillRect(x + 4 + b, top - 5, 1, 2); }
   }
   // what you could do here
-  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open) { const s = (mobileDevice ? '' : '[E] ') + N.label, w = textW(s); c.fillStyle = 'rgba(18,13,31,.8)'; c.fillRect(round(N.x - w / 2) - 3, round(N.y - (N.h || 22)) - 11, w + 6, 11); textC(c, s, round(N.x), round(N.y - (N.h || 22)) - 9, '#fff1a8', 1, textS); if (HWD.act && HWD.act.n === N.ref) { const k = HWD.act.t / HWD.act.of; c.fillStyle = '#120d1f'; c.fillRect(round(N.x) - 11, round(N.y - (N.h || 22)) + 2, 22, 3); c.fillStyle = '#ffd35a'; c.fillRect(round(N.x) - 10, round(N.y - (N.h || 22)) + 3, round(20 * k), 1); } }
+  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open) { hPrompt(c, N.x, N.y - (N.h || 22) - 13, N.label); if (HWD.act && HWD.act.n === N.ref) hBar(c, round(N.x) - 12, round(N.y - (N.h || 22)) + 3, 24, 3, HWD.act.t / HWD.act.of, HUI.gold, { shine: 1 }); }
   // the warden's own mark, when the eye is elsewhere
   if (u && TOWN.cmdv && !u.dead) { const x = round(lerp(u.px, u.x, al)), y = round(lerp(u.py, u.y, al)), b = round(sin(performance.now() / 260) * 1.5); c.fillStyle = '#120d1f'; c.fillRect(x - 3, y - 33 + b, 7, 3); c.fillRect(x - 2, y - 30 + b, 5, 1); c.fillRect(x - 1, y - 29 + b, 3, 1); c.fillStyle = '#ff8a3d'; c.fillRect(x - 2, y - 32 + b, 5, 1); c.fillRect(x - 1, y - 31 + b, 3, 1); c.fillRect(x, y - 30 + b, 1, 1); }
 }

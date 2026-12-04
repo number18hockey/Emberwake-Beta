@@ -194,22 +194,23 @@ function hBeastTip(b) {
 // one beast as a line: who, what, how it is, how it is kept, and the yard's teaching
 function hBeastRow(c, b, x, yy, w) {
   const K = HBK[b.k], lv = hBeastLv(b), u = b.u, k = b.w > 0 ? .15 : u && hAlive(u) ? u.hp / u.maxhp : b.hp, why = hBeastTrainWhy(b);
-  drawText(c, b.n, x, yy, K.col); drawText(c, K.n.toLowerCase() + ' ' + lv, x + 46, yy, '#e9dcc0'); bar(c, x + 90, yy + 2, 20, 3, k, k < .35 ? '#ff6b6b' : '#7ddc6f', '#3a6a35');
+  drawText(c, b.n, x, yy, K.col); drawText(c, K.n.toLowerCase() + ' ' + lv, x + 46, yy, HUI.paper); hBar(c, x + 90, yy + 2, 20, 3, k, k < .35 ? '#ff6b6b' : '#7ddc6f', { dark: '#3a6a35' });
   if (inR(x, yy - 2, 112, 11)) TOWN.tip = hBeastTip(b);
-  let bx = x + 116; if (b.w > 0 || b.aw) { drawText(c, b.aw ? 'away, with a squad' : 'hurt: mending in its pen', bx, yy, '#ff9a8a'); return; }
-  for (const [r, lab, bw, tip] of [['pen', 'PEN', 22, 'at the kennel: it mends fastest there'], ['pack', 'PACK', 26, 'squad PK: it takes orders like the others'], ['heel', 'HEEL', 26, 'with you, one only: ' + K.pw]]) {
-    button(c, bx, yy - 2, bw, 11, lab, () => hBeastRole(b, r), { on: b.role === r }); if (inR(bx, yy - 2, bw, 11)) TOWN.tip = [[lab, '#9bcc68'], [tip, '#b9bdd0']]; bx += bw + 2;
+  let bx = x + 116; if (b.w > 0 || b.aw) { drawText(c, b.aw ? 'away, with a squad' : 'hurt: mending in its pen', bx, yy, HUI.bad); return; }
+  // (each button as wide as its word wants: the kit's buttons cut a word short rather than squeeze it)
+  for (const [r, lab, tip] of [['pen', 'PEN', 'at the kennel: it mends fastest there'], ['pack', 'PACK', 'squad PK: it takes orders like the others'], ['heel', 'HEEL', 'with you, one only: ' + K.pw]]) {
+    const bw = textW(lab) + 10; hBtn(c, bx, yy - 2, bw, 11, lab, () => hBeastRole(b, r), { on: b.role === r, tip: [[lab, '#9bcc68'], [tip, HUI.dim]] }); bx += bw + 2;
   }
   if (b.tr > 0) { drawText(c, 'training ' + ceil(b.tr / 60) + 's', bx + 3, yy, '#8ff5e6'); return; }
-  if (bx + 34 > x + w) return; button(c, bx + 2, yy - 2, 32, 11, 'TRAIN', () => hBeastTrain(b), { off: !!why, col: '#8ff5e6' });
-  if (inR(bx + 2, yy - 2, 32, 11)) TOWN.tip = [['TRAIN ' + b.n.toUpperCase(), '#8ff5e6'], lv < 5 ? [hTrainFood(lv) + ' food and ' + round(hTrainT(lv) / 60) + 's of daylight: to level ' + (lv + 1), '#e9dcc0'] : ['level 5', '#e9dcc0'], ...(lv === 2 ? [['it learns to ' + K.learn, '#ffd35a']] : []), ...(why ? [[why, '#ff9a8a']] : [])];
+  const tw2 = textW('TRAIN') + 10; if (bx + 2 + tw2 > x + w) return; hBtn(c, bx + 2, yy - 2, tw2, 11, 'TRAIN', () => hBeastTrain(b), { off: !!why, col: '#8ff5e6' });
+  if (inR(bx + 2, yy - 2, tw2, 11)) TOWN.tip = [['TRAIN ' + b.n.toUpperCase(), '#8ff5e6'], lv < 5 ? [hTrainFood(lv) + ' food and ' + round(hTrainT(lv) / 60) + 's of daylight: to level ' + (lv + 1), HUI.paper] : ['level 5', HUI.paper], ...(lv === 2 ? [['it learns to ' + K.learn, HUI.gold]] : []), ...(why ? [[why, HUI.bad]] : [])];
 }
 // the kennel's own card (8-panels.js draws the frame)
 function hCardKennel(c, tx, ly, tw, key, L) {
   const B = HS.beasts, pens = hPens(), per = 4, pages = max(1, ceil(B.length / per)), pg = HBEASTS.page = clamp(HBEASTS.page | 0, 0, pages - 1), s = 'pens ' + B.length + ' of ' + pens;
-  drawText(c, s, tx, ly, B.length < pens ? '#fff' : '#ff9a8a');
-  if (!B.length) { wrapText('Empty pens. Clear a den, and a young one left alone in it can be carried home: it wants meat from your pack. A beast yard can keep a bear, or a hawk from a spring.', tw).slice(0, 4).forEach((l, i) => drawText(c, l, tx, ly + 12 + i * 9, '#b9bdd0')); return; }
-  if (pages > 1) { const px = tx + textW(s) + 10; button(c, px, ly - 2, 12, 10, '<', () => { HBEASTS.page = (pg + pages - 1) % pages; sfx('ui'); }); drawText(c, (pg + 1) + '/' + pages, px + 15, ly, '#b9bdd0'); button(c, px + 32, ly - 2, 12, 10, '>', () => { HBEASTS.page = (pg + 1) % pages; sfx('ui'); }); }
+  drawText(c, s, tx, ly, B.length < pens ? HUI.text : HUI.bad);
+  if (!B.length) { wrapText('Empty pens. Clear a den, and a young one left alone in it can be carried home: it wants meat from your pack. A beast yard can keep a bear, or a hawk from a spring.', tw).slice(0, 4).forEach((l, i) => drawText(c, l, tx, ly + 12 + i * 9, HUI.dim)); return; }
+  if (pages > 1) { const px = tx + textW(s) + 10; hBtn(c, px, ly - 2, 12, 10, '<', () => { HBEASTS.page = (pg + pages - 1) % pages; sfx('ui'); }); drawText(c, (pg + 1) + '/' + pages, px + 15, ly, HUI.dim); hBtn(c, px + 32, ly - 2, 12, 10, '>', () => { HBEASTS.page = (pg + 1) % pages; sfx('ui'); }); }
   B.slice(pg * per, pg * per + per).forEach((b, i) => hBeastRow(c, b, tx, ly + 12 + i * 12, tw));
 }
 // the roll of them (a tab of the people's ledger)
@@ -217,7 +218,7 @@ function hBeastRoll(c, x, y, w, h) {
   const B = HS.beasts, rows = max(1, floor((h - 12) / 12)), top = clamp(UI.scroll | 0, 0, max(0, B.length - rows)), t0 = TOWN.tip; UI.scroll = top; TOWN.tip = null;
   if (!B.length) wrapText(hKindOn('kennel') ? 'The pens are empty. Clear a den and a young one is left alone in it: bring meat in your pack, and it will come home with you. A hawk can be called down at a spring, with a beast yard to keep it.' : 'No beasts, and nowhere to keep one. A kennel stands on the near side of the street, and needs a campfire.', w - 20).forEach((l, i) => drawText(c, l, x + 10, y + 4 + i * 10, '#b9bdd0'));
   B.slice(top, top + rows).forEach((b, i) => { const yy = y + 2 + i * 12; if (i & 1) { c.fillStyle = 'rgba(255,255,255,.03)'; c.fillRect(x + 4, yy - 3, w - 8, 12); } hBeastRow(c, b, x + 9, yy, w - 18); });
-  if (TOWN.tip) drawTip(c, TOWN.tip); TOWN.tip = t0;
+  if (TOWN.tip) hTipDraw(c, TOWN.tip); TOWN.tip = t0;
 }
 
 // ---------------- the kennel itself: a low hut, a fenced yard each side of it, a trough ----------------

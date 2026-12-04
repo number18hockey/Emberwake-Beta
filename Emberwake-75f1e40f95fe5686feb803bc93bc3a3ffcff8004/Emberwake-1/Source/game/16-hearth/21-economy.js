@@ -1,0 +1,284 @@
+// ============================================================
+//  THE HEARTH: what the town makes, what it learns, and what it is remembered for.
+//    The chains    raw things are gathered, by you and by the yards' folk: wood, stone, food, ore. Workshops make better
+//                  things of them, taking what they work from the store: wood -> planks (a sawmill), stone -> blocks (a
+//                  stoneworks), ore and wood -> iron, iron and ember -> steel (a forge). Ember, crystal and relics are
+//                  found, never made: shards in the wild, deep shafts and far seams, barrows, ruins and other wardens' halls.
+//    The council   a council hall's people learn one thing at a time (HTECH): better trades, bigger stores, more beds,
+//                  the whole map... and the two last fires cannot be lit without what they know. HS.tech, HS.res
+//    Deeds         what the town has done (HDEED). Each is told once, and pays: renown (HS.renown) and goods
+//    Tools         your own (HTOOL, HS.gear.t): each better set takes more from what you gather, and takes it quicker
+//    The town book (T) shows all three: the stores and their chains, the council's work, the deeds.
+// ============================================================
+const HRES_INFO = {
+  wood: { g: 0, from: 'fallen wood and standing trees: you, and woodcutters', use: 'nearly everything. the fire eats it too' },
+  stone: { g: 0, from: 'stone in the hills: you, and stonecutters', use: 'walls, towers, and blocks at a stoneworks' },
+  food: { g: 0, from: 'fields, berries, and what you hunt', use: 'every mouth past the first three; salves; beasts' },
+  ore: { g: 0, from: 'seams in the hills: you, a mine, and mines you hold', use: 'a forge smelts it into iron' },
+  planks: { g: 1, from: 'a sawmill: two wood make one', use: 'better homes, workshops and halls' },
+  blocks: { g: 1, from: 'a stoneworks: two stone make one', use: 'stone buildings, and the high fires' },
+  iron: { g: 1, from: 'a forge: two ore and a wood make one. old wrecks hold scrap', use: 'soldiers, arms, tools' },
+  steel: { g: 1, from: 'a forge of the third level: two iron and an ember make one', use: 'the best of everything' },
+  ember: { g: 2, from: 'glowing shards in the wild; raiders carry it', use: 'the fire, steel, the emberkin' },
+  crystal: { g: 2, from: 'deep shafts, and crystal seams in the far country', use: 'the crown of embers; crystal tools' },
+  relics: { g: 2, from: 'barrows, ruins, and the halls of other wardens', use: 'the last works of the town' }
+};
+const HRES_GRP = ['RAW', 'MADE', 'RARE'];
+// the chains, as the town book draws them: what goes in, where, and what comes out
+const HCHAIN = [{ a: ['wood', 'wood'], by: 'sawmill', to: 'planks' }, { a: ['stone', 'stone'], by: 'stoneworks', to: 'blocks' }, { a: ['ore', 'ore', 'wood'], by: 'forge', to: 'iron' }, { a: ['iron', 'iron', 'ember'], by: 'forge', lv: 3, to: 'steel', tech: 'steel' }];
+function hEconBlank() { return { tech: {}, res: null, deeds: {}, renown: 0, ever: {}, made: {} }; }
+function hEconLoad(S, d) {
+  if (d.tech && typeof d.tech === 'object') for (const k in d.tech) if (hTechOf(k)) S.tech[k] = 1;
+  if (d.res && hTechOf(d.res.id) && !S.tech[d.res.id]) S.res = { id: d.res.id, p: clamp(num(d.res.p, 0), 0, 1) };
+  if (d.deeds && typeof d.deeds === 'object') for (const k in d.deeds) if (HDEED.some(q => q.id === k)) S.deeds[k] = max(1, d.deeds[k] | 0);
+  S.renown = max(0, d.renown | 0);
+  for (const key of ['ever', 'made']) if (d[key] && typeof d[key] === 'object') for (const r of HRES) if (d[key][r] > 0) S[key][r] = r1(+d[key][r]);
+  for (const r of HRES) if (S.stock[r] > 0 && !S.ever[r]) S.ever[r] = r1(S.stock[r]);
+  // (a town from before there were deeds: what it has already done is counted, quietly, and pays in renown only)
+  if ((d.v | 0) < 3) { HEC.quiet = 1; }
+}
+function hEconSave() { const S = HS; return { tech: S.tech, res: S.res ? { id: S.res.id, p: r2(S.res.p) } : null, deeds: S.deeds, renown: S.renown, ever: S.ever, made: S.made }; }
+const HEC = { quiet: 0 };
+// whatever came into the store, counted for the deeds and for what the stock row shows
+function hEver(r, k) { if (k > 0 && HS) HS.ever[r] = r1((HS.ever[r] || 0) + k); }
+const hKnown = r => r === 'wood' || r === 'stone' || r === 'food' || (HS.ever[r] || 0) > 0 || HS.stock[r] >= 1 || HS.pack[r] > 0 || ((r === 'iron' || r === 'ember') && HS.fire >= 2) || (r === 'ore' && HS.fire >= 2);
+const hHas = kind => Object.values(HS.lots).some(L => L.k === kind && L.lv > 0);
+
+// ---------------- the workshops ----------------
+const hJob = D => !!(D.res || D.make);
+const hRecipeOk = (L, m) => !m.lv || (L.lv >= m.lv && (!m.tech || hTech(m.tech)));
+function hRecipe(L) { const D = HB[L.k]; if (!D.make) return null; const m = D.make[L.rx | 0]; return m && hRecipeOk(L, m) ? m : D.make[0]; }
+const hLotRes = L => HB[L.k].res || hRecipe(L).out;
+const hHands = L => hDef(L).slots + (hTech('guilds') ? 1 : 0);
+// how hard a yard works against its plain rate: full bellies, water, what the council has learned
+function hWorkK(L) {
+  const D = HB[L.k]; let k = HS.hungry > 6 ? .5 : 1;
+  if (D.res === 'food') { const w = hKindOn('well'); k *= 1 + (w ? hDef(HS.lots[w]).boost || .25 : 0) + (hTech('plough') ? .2 : 0); }
+  if (L.k === 'lumber' && hTech('axes')) k *= 1.2;
+  if (L.k === 'sawmill' && hTech('saws')) k *= 1.33;
+  if (L.k === 'stoneworks' && hTech('chisels')) k *= 1.33;
+  if (L.k === 'mine' && hTech('seams')) k *= 1.25;
+  if (hTech('tools')) k *= 1.2;
+  const m = hRecipe(L); if (m && m.k) k *= m.k;
+  return k;
+}
+// what a yard makes in a day of work with n pairs of hands
+const hLotRate = (L, n) => hDef(L).rate * n * hWorkK(L);
+// what a workshop leaves in the store for others: enough wood to keep the fire fed for a while
+const hKeep = r => r === 'wood' && HS.fire ? hFeedCost() * 3 : 0;
+// a tick of one yard's work. A workshop takes what it needs from the store as it goes, and stands idle when there is none
+function hWorkTick(key, L, n) {
+  let k = hLotRate(L, n) / 21600; const m = hRecipe(L);
+  if (m) { for (const r in m.in) k = min(k, max(0, HS.stock[r] - hKeep(r)) / m.in[r]); L.short = k <= 1e-9 ? 1 : 0; if (L.short) return; for (const r in m.in) HS.stock[r] -= k * m.in[r]; HS.made[m.out] = (HS.made[m.out] || 0) + k; }
+  L.acc = min(60, (L.acc || 0) + k);
+  // (a deep shaft, once the council knows the seams, turns up a crystal now and then)
+  if (L.k === 'mine' && L.lv >= 3 && hTech('seams')) { L.cr = (L.cr || 0) + k * .03; if (L.cr >= 1) { L.cr--; if (hAdd('crystal', 1, hLotPx(hKeyI(key)))) hSay('Something glitters in the spoil from the deep shaft: crystal.', '#c79bff'); } }
+}
+// set a workshop to another of its works. What it had made of the last is carried in first
+function hRecipeSet(key, i) {
+  const L = HS.lots[key], D = L && HB[L.k]; if (!D || !D.make || !D.make[i] || !hRecipeOk(L, D.make[i]) || (L.rx | 0) === i) return;
+  const was = hRecipe(L).out, n = floor(L.acc || 0); if (n > 0) hAdd(was, n, hLotPx(hKeyI(key))); L.acc = 0; L.rx = i; sfx('ui'); hDirty();
+  hSay('The ' + hDef(L).n.toLowerCase() + ' turns to ' + D.make[i].n.toLowerCase() + '.', '#ffd35a');
+}
+// what a day brings in and takes out of one kind of stock, as things stand
+function hRate(res) {
+  const S = HS; let r = 0;
+  for (const k in S.lots) { const L = S.lots[k], D = HB[L.k]; if (L.lv < 1 || !hJob(D)) continue; const n = hWorkers(k); if (!n) continue; const d = hLotRate(L, n), m = hRecipe(L); if (hLotRes(L) === res) r += d; if (m && m.in[res]) r -= d * m.in[res]; }
+  if (res === 'food') r -= max(0, S.folk.length + S.army.length - 3) * 8;
+  if (res === 'wood' && S.fire) r -= (1 + .5 * S.fire) * hFeedCost();
+  return r;
+}
+// how long a wanderer takes to come, against the plain wait: a tavern (more at each level), lamplighters
+const hComeK = () => { const t = hKindOn('tavern'); return (t ? [1, .5, .42, .35][HS.lots[t].lv] || .5 : 1) * (hTech('lamps') ? .67 : 1); };
+
+// ---------------- the council ----------------
+// br: 0 the trades, 1 the town, 2 the road. tier: the council hall's level it needs. req: what must be learned first
+const HTECH = [
+  { id: 'axes', br: 0, tier: 1, n: 'IRON AXES', d: 'woodcutters bring in a fifth more', c: hC({ wood: 30, iron: 10 }) },
+  { id: 'plough', br: 0, tier: 1, n: 'THE IRON PLOUGH', d: 'every field gives a fifth more', c: hC({ wood: 30, iron: 12 }) },
+  { id: 'saws', br: 0, tier: 1, n: 'SAW PITS', d: 'sawmills cut a third more planks', c: hC({ wood: 40, iron: 8 }) },
+  { id: 'chisels', br: 0, tier: 2, n: 'STONE DRESSING', d: 'stoneworks square a third more blocks', c: hC({ planks: 20, iron: 15 }), req: 'saws' },
+  { id: 'seams', br: 0, tier: 2, n: 'DEEP SEAMS', d: 'mines bring up a quarter more ore, and a deep shaft turns up crystal', c: hC({ planks: 30, blocks: 20, iron: 20 }) },
+  { id: 'steel', br: 0, tier: 2, n: 'STEELMAKING', d: 'an armoury (a forge of the third level) can temper steel', c: hC({ blocks: 20, iron: 30, ember: 6 }) },
+  { id: 'tools', br: 0, tier: 3, n: 'STEEL TOOLS', d: 'every yard and workshop works a fifth faster', c: hC({ planks: 30, steel: 20 }), req: 'steel' },
+  { id: 'guilds', br: 0, tier: 4, n: 'MASTER GUILDS', d: 'every yard and workshop takes one more pair of hands', c: hC({ steel: 20, crystal: 4, relics: 2 }), req: 'tools' },
+  { id: 'lamps', br: 1, tier: 1, n: 'LAMPLIGHTERS', d: 'wanderers come a third more often', c: hC({ wood: 40, iron: 4 }) },
+  { id: 'granary', br: 1, tier: 2, n: 'GRANARY KEEPING', d: 'every store holds a quarter more', c: hC({ planks: 25, blocks: 15 }) },
+  { id: 'cobbles', br: 1, tier: 2, n: 'COBBLED STREETS', d: 'townsfolk go about their work a third faster', c: hC({ stone: 40, blocks: 30 }) },
+  { id: 'charter', br: 1, tier: 3, n: 'TOWN CHARTER', d: 'every home has two beds more', c: hC({ planks: 40, blocks: 40, steel: 6 }), req: 'granary' },
+  { id: 'sun', br: 1, tier: 4, n: 'THE SUNHEARTH RITE', d: 'what the last fire needs: without it the hearth goes no higher than a crown', c: hC({ steel: 20, crystal: 6, relics: 4 }), req: 'crystal' },
+  { id: 'packs', br: 2, tier: 1, n: 'PACK FRAMES', d: 'your pack holds half as much again', c: hC({ wood: 30, iron: 6 }) },
+  { id: 'maps', br: 2, tier: 1, n: 'CARTOGRAPHY', d: 'the war table shows the whole country, and every place in it', c: hC({ wood: 20, iron: 8, food: 20 }) },
+  { id: 'roads', br: 2, tier: 2, n: 'PATHFINDERS', d: 'parties sent from the war table go and come back a third faster', c: hC({ planks: 20, food: 40 }) },
+  { id: 'relicl', br: 2, tier: 3, n: 'RELIC LORE', d: 'barrows, ruins and halls give up twice the relics', c: hC({ blocks: 20, steel: 8, relics: 1 }) },
+  { id: 'crystal', br: 2, tier: 3, n: 'CRYSTAL LORE', d: 'crystal can be cut with any tools, and the crown of embers can be lit', c: hC({ blocks: 30, steel: 12, ember: 15 }), req: 'seams' }
+];
+const HTECH_BR = ['THE TRADES', 'THE TOWN', 'THE ROAD'], HTECH_DAYS = [0, .35, .7, 1.2, 1.8], HTECH_RN = ['', 'I', 'II', 'III', 'IV'];
+const hTech = id => !!(HS && HS.tech && HS.tech[id]);
+const hTechOf = id => HTECH.find(q => q.id === id);
+const hHallLv = () => { const k = hKindOn('council'); return k ? HS.lots[k].lv : 0; };
+function hResearchWhy(T) {
+  if (hTech(T.id)) return 'learned'; if (HS.res) return HS.res.id === T.id ? 'being learned now' : 'the council is busy';
+  const hl = hHallLv(); if (!hl) return 'needs a moot hall'; if (hl < T.tier) return 'needs a ' + HB.council.lv[T.tier - 1].n.toLowerCase();
+  if (T.req && !hTech(T.req)) return 'learn ' + hTechOf(T.req).n.toLowerCase() + ' first';
+  const lack = hLack(T.c); return lack ? 'not enough ' + lack : '';
+}
+function hResearch(T) {
+  if (hResearchWhy(T)) { sfx('deny'); return false; }
+  hPay(T.c); HS.res = { id: T.id, p: 0 }; sfx('quest', 0); hSay('The council sets to work: ' + T.n.toLowerCase() + '.', '#8ff5e6'); hDirty(); return true;
+}
+// days the council needs for a thing, as it is housed now
+const hResearchDays = T => HTECH_DAYS[T.tier] / (1 + .25 * max(0, hHallLv() - T.tier));
+function hResearchTick() {
+  const R = HS.res; if (!R) return; const T = hTechOf(R.id); if (!T || hTech(T.id)) { HS.res = null; return; } if (hHallLv() < 1) return;   // (no hall: the work waits)
+  R.p += 1 / (hResearchDays(T) * 36000);
+  if (R.p >= 1) {
+    HS.res = null; HS.tech[T.id] = 1; hDirty(); sfx('shrine', 0);
+    hToast(T.n, 'the council has learned it: ' + T.d, '#8ff5e6', HUI_IC.flask); hSay('The council has learned ' + T.n.toLowerCase() + ': ' + T.d + '.', '#8ff5e6');
+    if (T.id === 'maps') for (const Rg of HC.regs) HS.seen[Rg.id] = 1;
+    hAssign();
+  }
+}
+
+// ---------------- deeds ----------------
+// ok: done yet. n / of: how far along (for those that count). rn: renown. g: the goods that come with it
+const hSouls = S => S.folk.length + S.army.length;
+const hTopped = S => Object.values(S.lots).some(L => L.lv > 1 && L.lv >= HB[L.k].lv.length);
+const HDEED = [
+  { id: 'light', n: 'FIRST LIGHT', d: 'strike the spark', ok: S => S.fire >= 1, rn: 5, g: { wood: 10 } },
+  { id: 'roof', n: 'A ROOF OVERHEAD', d: 'raise a home', ok: () => hHas('house'), rn: 5, g: { food: 10 } },
+  { id: 'five', n: 'FIVE SOULS', d: 'five people in the town', ok: S => hSouls(S) >= 5, at: hSouls, of: 5, rn: 10, g: { wood: 20, stone: 10 } },
+  { id: 'camp', n: 'A CAMPFIRE', d: 'raise the hearth to a campfire', ok: S => S.fire >= 2, rn: 10, g: { stone: 20 } },
+  { id: 'arms', n: 'UNDER ARMS', d: 'train a soldier', ok: S => S.army.length >= 1, rn: 10, g: { iron: 4 } },
+  { id: 'den', n: 'THE DEN CLEARED', d: 'clear a den of what lives in it', ok: () => HC.sites.some(s => s.kind === 'den' && hLandOf(s).c), rn: 15, g: { food: 20 } },
+  { id: 'ore', n: 'INTO THE HILLS', d: 'bring ore home', ok: S => (S.ever.ore || 0) >= 1, rn: 10, g: { ore: 10 } },
+  { id: 'bloom', n: 'THE FIRST BLOOM', d: 'smelt iron at a forge', ok: S => (S.made.iron || 0) >= 1, rn: 15, g: { wood: 20, ore: 10 } },
+  { id: 'planks', n: 'SAWN TIMBER', d: 'saw planks at a sawmill', ok: S => (S.made.planks || 0) >= 1, rn: 15, g: { planks: 10 } },
+  { id: 'great', n: 'A GREAT FIRE', d: 'town level 3', ok: S => S.fire >= 3, rn: 20, g: { iron: 10 } },
+  { id: 'gate', n: 'THE GATE HELD', d: 'break a raid', ok: S => (S.won | 0) >= 1, rn: 20, g: { stone: 30, iron: 6 } },
+  { id: 'ten', n: 'TEN SOULS', d: 'ten people in the town', ok: S => hSouls(S) >= 10, at: hSouls, of: 10, rn: 20, g: { food: 30, planks: 10 } },
+  { id: 'moot', n: 'THE COUNCIL MEETS', d: 'raise a moot hall', ok: () => hHallLv() >= 1, rn: 20, g: { planks: 10, iron: 6 } },
+  { id: 'learn', n: 'LEARNING', d: 'the council learns something', ok: S => Object.keys(S.tech).length >= 1, rn: 15, g: { iron: 10 } },
+  { id: 'blocks', n: 'SQUARED STONE', d: 'dress stone into blocks', ok: S => (S.made.blocks || 0) >= 1, rn: 15, g: { blocks: 10 } },
+  { id: 'beacon', n: 'A BEACON', d: 'town level 4', ok: S => S.fire >= 4, rn: 25, g: { ember: 6 } },
+  { id: 'steel', n: 'TEMPERED', d: 'temper steel at an armoury', ok: S => (S.made.steel || 0) >= 1, rn: 25, g: { steel: 4 } },
+  { id: 'twenty', n: 'TWENTY SOULS', d: 'twenty people in the town', ok: S => hSouls(S) >= 20, at: hSouls, of: 20, rn: 30, g: { blocks: 20, planks: 20 } },
+  { id: 'hold', n: 'A HOLD TAKEN', d: "take another warden's hall", ok: S => S.rivals.some(r => r.out), rn: 40, g: { relics: 2 } },
+  { id: 'crystal', n: 'STARLIGHT IN STONE', d: 'find crystal', ok: S => (S.ever.crystal || 0) >= 1, rn: 30, g: { ember: 10 } },
+  { id: 'high', n: 'A HIGH BEACON', d: 'town level 5', ok: S => S.fire >= 5, rn: 30, g: { steel: 6 } },
+  { id: 'best', n: 'MASTERWORK', d: 'raise a building as high as it goes', ok: hTopped, rn: 30, g: { relics: 1 } },
+  { id: 'undying', n: 'THE UNDYING FIRE', d: 'town level 6', ok: S => S.fire >= 6, rn: 40, g: { crystal: 2 } },
+  { id: 'wise', n: 'A LEARNED TOWN', d: 'the council learns ten things', ok: S => Object.keys(S.tech).length >= 10, at: S => Object.keys(S.tech).length, of: 10, rn: 40, g: { relics: 1 } },
+  { id: 'crown', n: 'THE CROWN OF EMBERS', d: 'town level 7', ok: S => S.fire >= 7, rn: 60, g: { relics: 2 } },
+  { id: 'sun', n: 'THE SUNHEARTH', d: 'town level 8: the last fire', ok: S => S.fire >= 8, rn: 100, g: {} }
+];
+const hGoods = g => Object.keys(g).filter(r => g[r] > 0).map(r => g[r] + ' ' + r).join(', ');
+function hDeedsTick() {
+  const S = HS, quiet = HEC.quiet; HEC.quiet = 0;
+  for (const D of HDEED) {
+    if (S.deeds[D.id] || !D.ok(S)) continue;
+    S.deeds[D.id] = hTownDay(); S.renown += D.rn; hDirty();
+    if (quiet) continue;   // (counted on the first look at a town from before deeds: renown, and nothing said)
+    for (const r in D.g) hAdd(r, D.g[r]);
+    hToast('DEED: ' + D.n, D.d + '.  +' + D.rn + ' renown' + (hGoods(D.g) ? ', ' + hGoods(D.g) : ''), HUI.gold, HUI_IC.star); sfx('quest', 0);
+    hSay('A deed: ' + D.n.toLowerCase() + '. +' + D.rn + ' renown' + (hGoods(D.g) ? '; ' + hGoods(D.g) + ' to the store' : '') + '.', '#ffd35a');
+    break;   // (one at a time: the next is told a moment later)
+  }
+}
+const hNextDeed = () => HDEED.find(D => !HS.deeds[D.id]);
+function hEconTick() { hResearchTick(); if (TOWN.t % 60 === 7) hDeedsTick(); }
+
+// ---------------- your tools ----------------
+// more: what each take from a place in the wild brings beyond the plain load. k: how long a load takes, against the plain time
+const HTOOL = [{ n: 'FLINT TOOLS', more: 0, k: 1, d: 'what you set out with' }, { n: 'IRON TOOLS', c: hC({ iron: 8, planks: 4 }), forge: 1, more: 1, k: .85, d: 'one more from every load you gather, and quicker at it' },
+  { n: 'STEEL TOOLS', c: hC({ steel: 6, planks: 6 }), forge: 3, more: 2, k: .7, d: 'two more from every load, quicker still; they cut crystal' }, { n: 'CRYSTAL-EDGED TOOLS', c: hC({ steel: 6, crystal: 3 }), forge: 4, more: 3, k: .55, d: 'three more from every load, in half the time' }];
+const hToolOf = () => HTOOL[(HS && HS.gear.t) | 0] || HTOOL[0];
+
+// ---------------- the town book (T) ----------------
+const HBOOK = { tab: 0 };
+function drawTownBook(c) {
+  const S = HS; if (!S) { closeUI(); return; } const uw = VS.uw, uh = VS.uh, w = min(uw - 12, 452), h = min(uh - 22, 262), x = round((uw - w) / 2), y = round((uh - h) / 2) + 4;
+  hPlate(c, x, y, w, h, 'panel'); hit(x, y, w, h, () => { });
+  hPlaque(c, x + w / 2, y - 5, 'THE TOWN BOOK');
+  hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { closeUI(); sfx('ui'); });
+  const tabs = ['STORES', 'COUNCIL', 'DEEDS'], tw = min(80, floor((w - 60) / 3)); let tx = x + 8;
+  tabs.forEach((t, i) => { hBtn(c, tx, y + 9, tw, 13, t, () => { HBOOK.tab = i; UI.scroll = 0; sfx('ui'); }, { on: HBOOK.tab === i, icon: [HICON.wood, HUI_IC.flask, HUI_IC.star][i] }); tx += tw + 4; });
+  { const s = 'renown ' + S.renown; c.drawImage(HUI_IC.crown, x + w - 30 - textW(s) - 10, y + 12); textS(c, s, x + w - 30 - textW(s), y + 12, HUI.gold); }
+  const bx = x + 8, by = y + 28, bw = w - 16, bh = h - 36;
+  if (HBOOK.tab === 0) hBookStores(c, bx, by, bw, bh); else if (HBOOK.tab === 1) hBookCouncil(c, bx, by, bw, bh); else hBookDeeds(c, bx, by, bw, bh);
+  if (TOWN.tip) hTipDraw(c, TOWN.tip);
+}
+// what the town has, kind by kind, and how each better thing is made
+function hBookStores(c, x, y, w, h) {
+  const S = HS, cap = hCap(), lw = min(236, floor(w * .55)), narrow = lw < 226, bw = narrow ? 30 : 46; let ly = y;   // (narrow: a held-up phone. a shorter bar, and the rate without its '/day')
+  for (let g = 0; g < 3; g++) {
+    hHead(c, x, ly, lw - 6, HRES_GRP[g], HUI.gold, g === 0 ? 'store holds ' + cap + ' of each' : ''); ly += 11;
+    for (const r of HRES) {
+      if (HRES_INFO[r].g !== g) continue; const kn = hKnown(r), n = floor(S.stock[r]), d = round(hRate(r)), ry = ly, hv = inR(x, ry - 1, lw - 6, 11);
+      if (hv) { c.fillStyle = 'rgba(255,236,200,.06)'; c.fillRect(x, ry - 1, lw - 6, 11); }
+      c.globalAlpha = kn ? 1 : .4; c.drawImage(HICON[r], x + 2, ry); drawText(c, kn ? r.toUpperCase() : '???', x + 13, ry + 1, kn ? HRES_COL[r] : HUI.mute);
+      if (kn) { textS(c, String(n), x + 82, ry + 1, n >= cap ? HUI.bad : HUI.text); hBar(c, x + 108, ry + 3, bw, 3, n / cap, HRES_COL[r]); if (d) drawText(c, (d > 0 ? '+' : '') + d + (narrow ? '' : '/day'), x + 114 + bw, ry + 1, d < 0 ? HUI.bad : HUI.good); }
+      c.globalAlpha = 1;
+      if (hv) TOWN.tip = kn ? [[r.toUpperCase() + '  ' + n + ' of ' + cap, HRES_COL[r], HICON[r]], ['from: ' + HRES_INFO[r].from, HUI.paper], ['for: ' + HRES_INFO[r].use, HUI.dim], [d ? (d > 0 ? '+' : '') + d + ' a day, as things stand' : 'nothing comes in by itself yet', d < 0 ? HUI.bad : HUI.mute]] : [['NOT YET FOUND', HUI.mute], ['from: ' + HRES_INFO[r].from, HUI.dim]];
+      ly += 11;
+    }
+    ly += 3;
+  }
+  // the chains
+  const cx = x + lw + 4, cw = w - lw - 4; hHead(c, cx, y, cw, 'HOW BETTER THINGS ARE MADE'); let cy = y + 13; const rh = min(30, floor((h - 16) / HCHAIN.length));
+  for (const C of HCHAIN) {
+    const D = HB[C.by], have = hKindOn(C.by), lvOk = !C.lv || (have && S.lots[have].lv >= C.lv), techOk = !C.tech || hTech(C.tech), live = have && lvOk && techOk;
+    hPlate(c, cx, cy, cw, rh - 3, 'inset'); const tw = 34, ty = cy + max(2, round((rh - 3) / 2) - 9);
+    // the workshop on the left; what goes in and what comes out over what stands in the way (or how much it has made)
+    { const sp = hearthSprite(C.by, max(1, C.lv || 1), 3); c.globalAlpha = live ? 1 : .35; hThumb(c, sp, cx + 3, cy + 2, tw, rh - 7); c.globalAlpha = 1; }
+    let px = cx + tw + 8; const parts = {}; for (const r of C.a) parts[r] = (parts[r] || 0) + 1;
+    for (const r in parts) { const s = String(parts[r]); drawText(c, s, px, ty + 1, HUI.text); px += textW(s) + 1; c.drawImage(HICON[r], px, ty); px += 12; }
+    c.drawImage(HUI_IC.arrow, px, ty + 1); px += 9; drawText(c, '1', px, ty + 1, HUI.text); px += textW('1') + 1; c.drawImage(HICON[C.to], px, ty); drawText(c, C.to, px + 11, ty + 1, HRES_COL[C.to]);
+    const why = !have ? 'build a ' + D.n.toLowerCase() : !lvOk ? 'raise the forge to an armoury' : !techOk ? 'the council must learn ' + hTechOf(C.tech).n.toLowerCase() : '', made = round(S.made[C.to] || 0);
+    drawText(c, why || (made ? made + ' made so far' : 'ready: give it hands'), cx + tw + 8, ty + 11, why ? HUI.mute : made ? HUI.dim : HUI.good);
+    if (inR(cx, cy, cw, rh - 3)) TOWN.tip = [[D.n + ': ' + C.to.toUpperCase(), HRES_COL[C.to], HICON[C.to]], [C.a.length + ' loads in, one out: ' + HRES_INFO[C.to].from, HUI.paper], [why || 'staffed from its card: click the building', why ? HUI.bad : HUI.dim]];
+    cy += rh;
+  }
+}
+// what the council knows, is learning, and could learn
+function hBookCouncil(c, x, y, w, h) {
+  const S = HS, hl = hHallLv(), R = S.res, T0 = R && hTechOf(R.id);
+  hPlate(c, x, y, w, 26, 'inset');
+  if (T0) { c.drawImage(HUI_IC.flask, x + 5, y + 4); textS(c, 'LEARNING: ' + T0.n, x + 16, y + 4, '#8ff5e6'); const left = (1 - R.p) * hResearchDays(T0), s = left < .05 ? 'nearly done' : left < 1 ? round(left * 24) + ' hours left' : r1(left) + ' days left'; drawText(c, s, x + w - 5 - textW(s), y + 4, HUI.dim); hBar(c, x + 6, y + 16, w - 12, 4, R.p, '#8ff5e6', { shine: 1, ticks: 10 }); }
+  else if (!hl) { textS(c, 'THE COUNCIL HAS NOWHERE TO MEET', x + 6, y + 4, HUI.mute); drawText(c, 'raise a moot hall (a ' + HFIRE[3].n.toLowerCase() + ' first): then choose here what it learns', x + 6, y + 15, HUI.dim); }
+  else { textS(c, 'THE COUNCIL IS IDLE', x + 6, y + 4, HUI.gold); drawText(c, HB.council.lv[hl - 1].n.toLowerCase() + ': it can learn up to tier ' + HTECH_RN[hl] + '. choose below', x + 6, y + 15, HUI.dim); }
+  const cw = floor((w - 8) / 3), ty = y + 32;
+  for (let b = 0; b < 3; b++) {
+    const bx = x + b * (cw + 4), list = HTECH.filter(T => T.br === b); hHead(c, bx, ty, cw, HTECH_BR[b]);
+    const rh = min(24, floor((h - 46) / 6));
+    list.forEach((T, i) => {
+      const ry = ty + 12 + i * rh, done = hTech(T.id), now = R && R.id === T.id, why = hResearchWhy(T), can = !why, hv = inR(bx, ry, cw, rh - 3), locked = !done && !now && (hl < T.tier || (T.req && !hTech(T.req)));
+      hPlate(c, bx, ry, cw, rh - 3, 'inset');
+      c.fillStyle = done ? 'rgba(255,211,90,.14)' : now ? 'rgba(143,245,230,.12)' : can && hv ? 'rgba(255,236,200,.08)' : 'rgba(0,0,0,0)'; c.fillRect(bx + 1, ry + 1, cw - 2, rh - 5);
+      c.fillStyle = done ? HUI.gold : now ? '#8ff5e6' : can ? HUI.br[4] : HUI.ir[4]; c.fillRect(bx, ry, 2, rh - 3);
+      const room = cw - 26, k = min(1, room / textW(T.n)), fit = k >= .72;   // (a long name is drawn a little smaller before it is ever cut)
+      drawText(c, fit ? T.n : touchFitLabel(T.n, room), bx + 6, ry + 3 + (k < 1 && fit ? 1 : 0), done ? HUI.gold : now ? '#8ff5e6' : locked ? HUI.mute : HUI.text, fit ? k : 1);
+      drawText(c, HTECH_RN[T.tier], bx + cw - 5 - textW(HTECH_RN[T.tier]), ry + 3, HUI.mute);
+      if (done) c.drawImage(HUI_IC.tick, bx + cw - 18, ry + rh - 11); else if (locked) c.drawImage(HUI_IC.lock, bx + cw - 18, ry + rh - 11);
+      if (rh >= 20) { if (now) hBar(c, bx + 6, ry + rh - 9, cw - 28, 2, R.p, '#8ff5e6'); else if (!done) hCostRow(c, T.c, bx + 6, ry + 12, false); }
+      if (hv) TOWN.tip = [[T.n, done ? HUI.gold : '#8ff5e6', HUI_IC.flask], ...wrapText(T.d, 190).map(l => [l, HUI.paper]), [done ? 'learned' : now ? 'being learned now' : 'takes ' + r1(hResearchDays(T)) + ' days (tier ' + HTECH_RN[T.tier] + ')', HUI.dim], ...(why && !done && !now ? [[why, HUI.bad]] : can ? [['click: set the council to it', HUI.good]] : [])];
+      if (can) hit(bx, ry, cw, rh - 3, () => hResearch(T), false, 'btn:learn ' + T.id);
+    });
+  }
+}
+// what the town has done, and what is still ahead of it
+function hBookDeeds(c, x, y, w, h) {
+  const S = HS, done = HDEED.filter(D => S.deeds[D.id]).length; hHead(c, x, y, w, 'DEEDS', HUI.gold, done + ' of ' + HDEED.length + ' done');
+  const rh = 16, cols = w > 360 ? 2 : 1, all = floor((h - 14) / rh) * cols >= HDEED.length, rows = max(1, floor((h - (all ? 14 : 24)) / rh)),   // (room kept under them for 'n to m of 26' when they do not all fit)
+    per = rows * cols, top = clamp(UI.scroll | 0, 0, max(0, HDEED.length - per)), cw = floor((w - (cols - 1) * 4) / cols); UI.scroll = top;
+  HDEED.slice(top, top + per).forEach((D, i) => {
+    const col = floor(i / rows), row = i % rows, dx = x + col * (cw + 4), dy = y + 13 + row * rh, ok = !!S.deeds[D.id], next = !ok && D === hNextDeed();
+    hPlate(c, dx, dy, cw, rh - 2, 'inset'); if (ok) { c.fillStyle = 'rgba(255,211,90,.1)'; c.fillRect(dx + 1, dy + 1, cw - 2, rh - 4); }
+    c.drawImage(ok ? HUI_IC.star : HUI_IC.starOff, dx + 3, dy + 3);
+    drawText(c, touchFitLabel(D.n, cw - 70), dx + 14, dy + 4, ok ? HUI.gold : next ? HUI.text : HUI.dim);
+    const rs = '+' + D.rn; drawText(c, rs, dx + cw - 4 - textW(rs), dy + 4, ok ? HUI.gold : HUI.mute); c.drawImage(HUI_IC.crown, dx + cw - 14 - textW(rs), dy + 5);
+    if (!ok && D.of) { const k = min(1, D.at(S) / D.of); hBar(c, dx + cw - 52 - textW(rs), dy + 6, 30, 2, k, HUI.gold); }
+    if (inR(dx, dy, cw, rh - 2)) TOWN.tip = [[D.n, ok ? HUI.gold : HUI.dim, ok ? HUI_IC.star : HUI_IC.starOff], [D.d, HUI.paper], ['+' + D.rn + ' renown' + (hGoods(D.g) ? ', ' + hGoods(D.g) : ''), HUI.gold], [ok ? 'done on day ' + S.deeds[D.id] : D.of ? min(D.of, D.at(S)) + ' of ' + D.of : 'not yet', ok ? HUI.good : HUI.mute]];
+  });
+  if (HDEED.length > per) drawText(c, (top + 1) + ' to ' + min(HDEED.length, top + per) + ' of ' + HDEED.length + '  (' + pwheel() + ')', x, y + h - 8, HUI.mute);
+}

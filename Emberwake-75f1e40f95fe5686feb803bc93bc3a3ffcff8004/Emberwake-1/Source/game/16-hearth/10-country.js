@@ -119,11 +119,11 @@ function hCountryMake() {
   // what lies about to be gathered: more of it, and richer, the further from home
   C.nodes = [];
   const near = (i, j, k) => { for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const X = i + x, Y = j + y; if (X >= 0 && Y >= 0 && X < tw && Y < th && C.k[Y * tw + X] === k) return true; } return false; };
-  const node = (reg, k, ok, x0, y0, x1, y1) => {
+  const node = (reg, k, ok, x0, y0, x1, y1, rng = R) => {
     for (let t = 0; t < 70; t++) {
-      const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0), i = (x - C.x0) >> 4, j = (y - C.y0) >> 4, o = j * tw + i; if (i < 1 || j < 1 || i >= tw - 1 || j >= th - 1 || C.k[o] !== HK.grass || !C.ok[o]) continue;
+      const x = x0 + rng() * (x1 - x0), y = y0 + rng() * (y1 - y0), i = (x - C.x0) >> 4, j = (y - C.y0) >> 4, o = j * tw + i; if (i < 1 || j < 1 || i >= tw - 1 || j >= th - 1 || C.k[o] !== HK.grass || !C.ok[o]) continue;
       if (abs(x - hMid()) < 170 && y > 90 && y < 290) continue; if (ok && t < 50 && !ok(i, j)) continue; if (C.nodes.some(q => abs(q.x - x) + abs(q.y - y) < 40) || C.sites.some(q => hypot(q.x - x, q.y - y) < q.r + 12)) continue;
-      C.nodes.push({ id: C.nodes.length, k, x: round(x), y: round(y), reg: reg.id, seed: (R() * 997) | 0 }); return;
+      C.nodes.push({ id: C.nodes.length, k, x: round(x), y: round(y), reg: reg.id, seed: (rng() * 997) | 0 }); return;
     }
   };
   for (const reg of C.regs) {
@@ -132,6 +132,8 @@ function hCountryMake() {
     all('log', b === 'vale' || b === 'wood' ? 6 : 2, (i, j) => near(i, j, HK.wood)); all('stone', b === 'crag' ? 6 : b === 'moor' ? 4 : 3, null); all('berry', b === 'fen' ? 2 : b === 'ash' ? 0 : 4, null);
     all('wreck', reg.home ? 1 : 2, (i, j) => near(i, j, HK.road)); all('ore', b === 'crag' ? 5 : b === 'moor' || b === 'ash' ? 2 : reg.ring ? 1 : 0, b === 'crag' ? (i, j) => near(i, j, HK.rock) : null); all('shard', b === 'ash' ? 5 : reg.ring === 2 ? 1 : 0, null);
   }
+  // crystal, in the far crags and the ash: placed by a hand of its own, so that the rest of the country is as it always was
+  { const R2 = mulberry32((SEED ^ 0x43525953) | 0); for (const reg of C.regs) { if (reg.home) continue; const b = reg.bio, n = b === 'crag' || b === 'ash' ? (reg.ring | 0) : reg.ring === 2 ? 1 : 0; for (let q = 0; q < n; q++) node(reg, 'crystal', b === 'crag' ? (i, j) => near(i, j, HK.rock) : null, reg.x + 40, reg.y + 40, reg.x + HREG.w - 40, reg.y + HREG.h - 40, R2); } }
   hBlocksBuild();
   C.ms = round(performance.now() - t0);
 }
