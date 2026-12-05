@@ -25980,6 +25980,12 @@ function accountNote(text, error = false) {
   el.classList.toggle('error', !!error);
 }
 function accountShow(page, note = '') {
+  if (page === 'auth') {
+    onlineHide();
+    G.state = 'accounts';
+    ACCOUNT.msg = note ? { text: note, kind: 'warn' } : null;
+    return;
+  }
   accountPanel();
   ONLINE.page = page;
   ONLINE.open = true;
@@ -25987,19 +25993,7 @@ function accountShow(page, note = '') {
   const body = document.getElementById('accountBody');
   const lead = document.getElementById('accountLead');
   accountNote(note);
-  if (page === 'auth') {
-    lead.textContent = 'Sign in or create an account to enter your private town.';
-    body.innerHTML = `<form id="accountLogin">
-      <label for="accountIdentity">Username or email</label><input class="accountField" id="accountIdentity" name="username" autocomplete="username" required>
-      <label for="accountPassword">Password</label><input class="accountField" id="accountPassword" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required>
-      <label class="accountCheck"><input id="accountRemember" type="checkbox" checked> Remember me on this device</label>
-      <div class="accountButtons"><button class="accountButton primary" type="submit">LOG IN</button><button class="accountButton" id="accountShowRegister" type="button">CREATE ACCOUNT</button><button class="accountButton" id="accountShowRecovery" type="button">FORGOT PASSWORD?</button></div>
-    </form>`;
-    body.querySelector('#accountLogin').addEventListener('submit', e => { e.preventDefault(); onlineAuthenticate(false); });
-    body.querySelector('#accountShowRegister').addEventListener('click', () => accountShow('register'));
-    body.querySelector('#accountShowRecovery').addEventListener('click', () => accountShow('recover'));
-    body.querySelector('#accountIdentity').focus();
-  } else if (page === 'register') {
+  if (page === 'register') {
     lead.textContent = 'Choose a unique username, a recovery email, and a password of at least 8 characters.';
     body.innerHTML = `<form id="accountRegister">
       <label for="accountUsername">Username</label><input class="accountField" id="accountUsername" name="username" minlength="3" maxlength="18" pattern="[A-Za-z0-9_-]{3,18}" autocomplete="username" required>
