@@ -150,7 +150,7 @@ function hearthBegin(fresh) {
   hCountryMake(); HC.lit = -1; hCountryTown(); hBlocksBuild(); TOWN.bkey = hBlockKey();
   hUnitsBegin();
   { const c = S.cmd, at = c && hInCountry(c.x, c.y, 30) && hFree(c.x, c.y, 4, 0) === 0 ? [c.x, c.y] : [hMid() + 18, HPLAN.fire + 16], u = hCmdMake(at[0], at[1]); if (c) u.hp = max(1, round(u.maxhp * c.hp)); HWD.reg = -1; HWD.fall = 0; HWD.fade = 0; HWD.act = null; HWD.near = null; HWD.danger = 0; }
-  hSitesBegin(); hArmyBegin(); hRaidBegin(); hBeastBegin(); hMissionBegin(); hRealmBegin();
+  hSitesBegin(); hArmyBegin(); hRaidBegin(); hBeastBegin(); hMissionBegin(); hRealmBegin(); hVilReset();
   Object.assign(TOWN, { snap: 1, cmdv: false, zoomD: 0, sel: null });
   G.banner = { text: 'HEARTHHOLD', sub: fresh ? 'a cold hearth on the old road. it is yours to light' : S.fire ? 'day ' + hTownDay() + '. the fire is ' + (S.low ? 'low' : 'lit') : 'the hearth is still cold', t: 0 };
   if (fresh) { say('A ring of cold stones, the stubs of old walls, and the road running out both ways into the trees.'); say(mobileDevice ? 'A fire needs wood. Some lies fallen along the road: walk out with the stick, stand by it and hold USE.' : 'A fire needs wood. Some lies fallen along the road: walk out (W A S D), stand by it and hold E.'); }
@@ -177,7 +177,7 @@ function hBuilt(key) {
   const L = HS.lots[key]; L.lv++; L.up = 0; L.b = 0; HS.queue = HS.queue.filter(k => k !== key);
   hSay('The ' + hDef(L).n.toLowerCase() + ' is finished.', '#ffd35a'); sfx('craft', 0); hDirty(); hAssign();
   if (L.lv > 1) hToast(hDef(L).n, 'raised to level ' + L.lv + ' of ' + HB[L.k].lv.length, HUI.gold, HUI_IC.up);
-  hFx('ring', hLotPx(hKeyI(key)), (hKeyRow(key) === 'n' ? HPLAN.n : HPLAN.s) - 6, { life: 26, r: 30, col: '#ffd35a' });
+  hFx('ring', hLotPx(hKeyI(key)), (hKeyRow(key) === 'n' ? HPLAN.n : HPLAN.s) - 6, { life: 26, r: 30, col: '#ffd35a' }); hVilCheer(hLotPx(hKeyI(key)));
 }
 // (taking a thing down gives back half of what went into it)
 function hRaze(key) {
@@ -198,7 +198,7 @@ function hFireWhy() {
 function hRaiseFire() {
   if (!HS.fire) hBank(true);   // (the first wood goes straight from your pack to the stones)
   if (hFireWhy()) { sfx('deny'); if (!HS.fire) say('The stones are cold. Six pieces of wood would be enough for a spark.'); return false; }
-  hPay(HFIRE[HS.fire + 1].c); HS.fire++; HS.fuel = 1; HS.low = 0; hDirty();
+  hPay(HFIRE[HS.fire + 1].c); HS.fire++; HS.fuel = 1; HS.low = 0; hDirty(); hVilFest();
   G.flash = .5; G.flashCol = '255,170,80'; sfx('fire', 0); sfx('shrine', 0); G.shake = max(G.shake, 5); hFx('burst', hMid(), HPLAN.fire - 8, { life: 26 }); hFx('ring', hMid(), HPLAN.fire - 4, { life: 34, r: 60, col: '#ffb04a' });
   G.banner = { text: HS.fire === 1 ? 'THE HEARTH IS LIT' : HFIRE[HS.fire].n, sub: HS.fire === 1 ? 'light is ground you hold. others will see it' : HS.fire > 7 ? 'the town is all it can be. the whole country sees it' : 'town level ' + HS.fire + '. the light reaches ' + hReach() + ' lots each way', t: 0 };
   if (HS.fire === 1) { HS.come = 200; say('There. Now it can be seen from the road, and the road is not empty. Someone will come.'); say((mobileDevice ? 'Tap' : 'Click') + ' one of the pegged plots beside the fire and raise a tent: a wanderer stays where there is a bed.'); }
@@ -246,7 +246,7 @@ function hearthTick() {
   if (S.fire > 0 && --S.come <= 0) { S.come = round((2400 + ((Math.random() * 2400) | 0)) * hComeK()); if (!S.low && S.folk.length + S.army.length < hBeds() && (S.stock.food >= 4 || S.folk.length < 3) && S.hungry < 7) { hFolkCome(); if (S.folk.length === 1) S.come = 500; } }
   // everyone: the townsfolk, then whoever fights, then you, then what each side wants done
   hFolkTick(day && !hRaidOn());
-  hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hEconTick(); hRealmTick();
+  hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hEconTick(); hRealmTick(); hVilTick();
   // something was built, raised or taken down: what can be walked through is read again
   if (TOWN.t % 6 === 0) { const k = hBlockKey(); if (k !== TOWN.bkey) { TOWN.bkey = k; hCountryTown(); hBlocksBuild(); } }
   for (let i = TOWN.feed.length - 1; i >= 0; i--) if (++TOWN.feed[i].t > 420) TOWN.feed.splice(i, 1);

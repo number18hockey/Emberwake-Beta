@@ -34,6 +34,7 @@ function hTownList(list, lights, shine, x0, x1) {
     for (const sg of [-1, 1]) { const lx = round(mid + sg * hTownHalf()), s = hearthSprite('lamp', S.low ? 0 : 1, 0); if (lx < x0 || lx > x1) continue; list.push([HPLAN.n + 2, 2, () => ctx.drawImage(s.cv, lx - s.ax, HPLAN.n + 2 - s.h)]); if (!S.low) { lights.push([lx, HPLAN.n - 30, 40]); shine.push([s, lx - s.ax, HPLAN.n + 2 - s.h]); } }
     if (typeof hWallList === 'function') hWallList(list, lights, x0, x1);
   }
+  hVilList(list, lights, shine, x0, x1);
 }
 const HNODE_LV = { log: 0, stone: 1, berry: 2, wreck: 3, ore: 4, shard: 5, bundle: 6, crystal: 7 };
 // the country's part: whatever stands in the squares of ground the view takes in
@@ -45,7 +46,7 @@ function hThingsList(list, lights, x0, x1, y0, y1) {
 }
 function hearthRenderOver(al) {
   const S = HS, C = HC, u = HU.cmd, Z = hPlanZoom(), W = VS.W, H = VS.H, vw = W / Z, vh = H / Z, mid = hMid(), free = !UI.open && !G.dialog; if (!S || !C.k) return;
-  TOWN.z = Z; hCamStep(vw, vh, free, al);
+  TOWN.z = Z; TOWN.al = al; hCamStep(vw, vh, free, al);
   const left = round((TOWN.camX - vw / 2) * Z) / Z, top = round((TOWN.camY - vh / 2) * Z) / Z, nk = clamp(1.2 - G.dn * 1.35, 0, .7);
   TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; TOWN.mx = left + mouse.x / Z; TOWN.my = top + mouse.y / Z;
   // what is under the mouse, at home and at peace: a plot, a building, the hearth, a gate
@@ -54,7 +55,7 @@ function hearthRenderOver(al) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0e0b14'; ctx.fillRect(0, 0, W, H);
   const shx = G.shake > .3 ? round((Math.random() - .5) * G.shake) / Z : 0, shy = G.shake > .3 ? round((Math.random() - .5) * G.shake) / Z : 0;
   ctx.setTransform(Z, 0, 0, Z, -(left + shx) * Z, -(top + shy) * Z); wctx = ctx;
-  hGroundDraw(ctx, left, top, vw, vh);
+  hGroundDraw(ctx, left, top, vw, vh); hVilGround(ctx, left, top, vw, vh);
   hMarksDraw(ctx, al);
   // everything that stands, back to front
   const list = [], lights = [], shine = [], x0 = left - 70, x1 = left + vw + 70, y0 = top - 12, y1 = top + vh + 76;
@@ -86,6 +87,7 @@ function hearthRenderOver(al) {
   if (nk > .02) hPlanNight(left, top, vw, vh, lights, nk);
   if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
   { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
+  hVilOver(ctx);
   // what is marked over heads: wounds, the fallen, who is whose
   hOverDraw(ctx, al, x0, x1, y0, y1);
   // the frame around what is under the mouse, and what is chosen

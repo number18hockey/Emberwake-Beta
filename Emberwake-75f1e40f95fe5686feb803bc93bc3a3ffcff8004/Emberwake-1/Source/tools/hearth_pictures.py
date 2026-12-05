@@ -66,6 +66,26 @@ def save(t, name):
     Image.open(io.BytesIO(png)).convert('RGB').save(os.path.join(OUT, name), 'JPEG', quality=86, optimize=True, progressive=True); print('saved', name, flush=True)
 
 
+# the village: the square on a market morning, and the same at dusk with the lamplighter on the round.
+# The squads are sent to hold the east end for these two (they would fill the square), the bear at heel goes to its pen (it would
+# stand in front of a stall), and three fields are given no hands
+# (and nothing else more than it has), so that there are people with no trade about, to look over the stalls and sit by the
+# fire. All of it is put back afterwards.
+def village(t, mid):
+    t.js("HARMY.sel = 15; hOrder('hold', %d, 191); HARMY.sel = 0; for (const b of HS.beasts) if (b.role === 'heel') { b.heelT = 1; hBeastRole(b, 'pen'); }" % (mid + 330))
+    t.js("(() => { for (const k of hWorkKeys()) HS.lots[k].w = ['-2s', '2s', '3s'].includes(k) ? 0 : HS.folk.filter(f => f.job === k).length; hAssign(); for (const f of HS.folk) if (!f.job) { f.x = f.px = hMid() + (Math.random() - .5) * 200; f.y = f.py = f.lane; f.st = 'idle'; f.t = 0; f.wait = 30; } })()")
+    # (the mouse at the top of the screen leans the view up the street, onto the far row)
+    stand = "(([x, y]) => { const c = HU.cmd; c.x = c.px = hMid() + x; c.y = c.py = y; c.ang = Math.PI / 2; TOWN.snap = 1; })"
+    t.pg.mouse.move(560, 2)
+    t.js("(() => { G.clock = .2; for (let i = 0; i < 3; i++) tick(); })()"); t.step(500)
+    t.pg.evaluate(stand, [-44, 212]); t.step(40); t.js(CLEAR); save(t, 'hearth_village.jpg')
+    # dusk: the round begun at the market and gone out along the west end, the lamps lit so far, and the idle at the fire
+    t.js("(() => { G.clock = .586; for (let i = 0; i < 3; i++) tick(); HVIL.lit = {}; HVIL.ppl = HVIL.ppl.filter(e => e.k !== 'lamp'); })()")
+    t.until("HVIL.lit['s-3'] && !HVIL.lit['s-2']", 4000, 10)
+    t.pg.evaluate(stand, [-100, 200]); t.step(30); t.js(CLEAR); save(t, 'hearth_dusk.jpg')
+    t.pg.mouse.move(1118, 628); t.js(DAY); t.js("(() => { HVIL.lit = {}; for (const k of hWorkKeys()) delete HS.lots[k].w; hAssign(); for (const b of HS.beasts) if (b.heelT) { delete b.heelT; hBeastRole(b, 'heel'); } })()"); t.pg.evaluate(PUT, [mid + 30, 191, 0]); t.js("HARMY.sel = 15; hOrder('post'); HARMY.sel = 0"); t.step(60); t.js(CLEAR)
+
+
 def main():
     t = Town((1120, 630))
     t.pg.mouse.move(1118, 628)   # (out of the way, in the far corner: one left at the top left would hold the fire's tip open on every picture)
@@ -78,6 +98,7 @@ def main():
     t.js("(() => { const c = HU.cmd; c.x = c.px = hMid() + 26; c.y = c.py = HPLAN.walk + 4; c.ang = 0; })()"); t.step(60); t.js(CLEAR)
     t.key('Tab'); t.step(40); t.js("(() => { TOWN.camX = hMid(); TOWN.camY = HPLAN.walk - 6; TOWN.snap = 1; HARMY.sel = 0; })()"); t.step(4); save(t, 'hearth_town.jpg')
     t.key('Tab'); t.step(30)
+    village(t, mid)
 
     # the pack: a hound, a boar and a hawk, and a bear at heel, in front of the kennel
     t.js("(() => { const c = HU.cmd, x = hLotPx(1) - 30, y = HPLAN.s - 30; c.x = c.px = x; c.y = c.py = y; c.ang = Math.PI / 2; HARMY.sel = 8; hOrder('follow'); HARMY.sel = 0; TOWN.camX = x; TOWN.camY = y; TOWN.snap = 1; })()")

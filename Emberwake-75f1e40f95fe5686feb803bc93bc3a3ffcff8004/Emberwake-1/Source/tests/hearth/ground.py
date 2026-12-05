@@ -24,9 +24,10 @@ bad = [q for q in res if q['left'] > 10]   # (a place wedged between two stones 
 t.check('sent straight through a trunk, a stone or the rim of a pool, a walker goes round it', n >= 20 and len(bad) <= n * .06, [n, len(bad), bad[:6]])
 t.js("for (const q of TR) q.u.gone = true")
 
-# a band falling back, with a spring in its way
+# a band falling back, with a spring in its way (up to four of them, from wherever in this country one can be set up)
 out = []
-for k in range(4):
+for k in range(16):
+    if len(out) >= 4: break
     r = t.pg.evaluate("""(k) => {
       const gs = HC.sites.filter(s => s.kind === 'grove'), s = gs[k % gs.length]; if (!s) return null;
       for (let j = 0; j < 12; j++) { const a = k * 1.3 + j * .52, sx = s.x + Math.cos(a) * 120, sy = s.y + Math.sin(a) * 120, hx = s.x - Math.cos(a) * 480, hy = s.y - Math.sin(a) * 480;

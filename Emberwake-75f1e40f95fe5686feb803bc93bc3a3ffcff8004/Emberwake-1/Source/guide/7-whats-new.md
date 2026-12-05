@@ -2,6 +2,16 @@
 
 Newest first.
 
+## A living village
+
+- **A street that grows.** The square is relaid at a great fire and widened at a high beacon, a market is paved beside it, and the cobbles run out along the street as the fire grows (all of it once the council knows *cobbled streets*). Paths are worn to the yards, with stones in them as the yards are raised, and every door has its step.
+- **Lamps, and someone to light them.** Lamps along both sides of the street. At dusk the lamplighter lights them one by one, and in the morning they go out a few at a time.
+- **Things that stand about**: benches, a cookfire, signposts, trees, fences that turn to stone, two market stalls, a fountain, a notice board once the realm is open, and bunting for a festival.
+- **People who are nobody's workers.** Children at play in the street (more as the homes are raised), stallkeepers, a night watch once there is a tower or a wall, and carters bringing the realm's goods up to the store. **E** talks to any of them. The notice board opens the realm's talk, and a stall its market.
+- **Your own people at their ease.** They stop to talk, look over the stalls, wave as you go by, sit by the fire in the evening, cheer what is built, and dance round the fire when it is raised.
+- **A picture for every level.** The upper levels of every building are drawn anew: the stone house and the manor, the warehouse and the vault, the timber lodge and the foresters' hall, the quarry and the deep quarry, the steelworks and the ember forge, the stone barracks and the war college, the ballista tower, the infirmary and the house of mending, the inn and the feast hall, and the beastmasters' lodge. Fenced fields have their fence, and watered fields their ditch.
+- None of it is saved: it is worked out from the town whenever it is wanted.
+
 ## The realm beyond the hills
 
 - **The realm.** Once the fire is a campfire, the rest of the realm opens beyond the hills: twenty-two other hearths, each with a warden and a temper of its own. **All of them are played by the game, for your town alone**: there are no other players and no server, and the realm says so wherever it is shown. **R** opens its book (**REALM** at the side, and on a phone).

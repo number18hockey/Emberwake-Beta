@@ -162,7 +162,7 @@ function hRealmTick() {
 // the roads: carts that come in, envoys that come back, and those the realm has paid to ride against you
 function hRealmRoads() {
   const S = HS, R = S.realm;
-  for (const q of R.cart.slice()) if (R.t >= q[2]) { R.cart.splice(R.cart.indexOf(q), 1); const k = hAdd(q[0], q[1]); hSay('Carts in from ' + (q[3] || 'the realm') + ': ' + k + ' ' + q[0] + (k < q[1] ? ' (the store had no room for the rest)' : '') + '.', '#7ddc6f'); sfx('craft', 0); }
+  for (const q of R.cart.slice()) if (R.t >= q[2]) { R.cart.splice(R.cart.indexOf(q), 1); const k = hAdd(q[0], q[1]); hVilCart(q[0]); hSay('Carts in from ' + (q[3] || 'the realm') + ': ' + k + ' ' + q[0] + (k < q[1] ? ' (the store had no room for the rest)' : '') + '.', '#7ddc6f'); sfx('craft', 0); }
   for (const e of R.env.slice()) if (R.t >= e.t) { R.env.splice(R.env.indexOf(e), 1); hRealmEnvoyBack(e.w); }
   for (const h of R.hire.slice()) {
     if (R.t < h.at) continue; if (R.t > h.at + 2) { R.hire.splice(R.hire.indexOf(h), 1); continue; } if (S.raid || S.fire < 2) continue;

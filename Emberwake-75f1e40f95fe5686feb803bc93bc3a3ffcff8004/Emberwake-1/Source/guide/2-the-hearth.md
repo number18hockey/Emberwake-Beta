@@ -170,6 +170,24 @@ Wanderers come to a fire that burns well, if there is a free bed and something t
 
 ![A town some way along](pictures/hearth_town.jpg)
 
+## The village
+
+A town is more than its buildings, and the rest of it grows with the fire too.
+
+- **The street.** At a great fire the old square by the hearth is relaid with setts, and a little market is paved beside it. From a beacon the cobbles run out along the street, further at each fire: the whole of it at a crown of embers, or as soon as the council knows *cobbled streets*. At a high beacon the square is widened and kerbed, and the street gets a gutter. A path is worn to every yard on the near side (stepping stones in it once the yard is raised, flagstones after that), and every door on the far side has its step.
+- **The lamps.** From a campfire there is a lamp at each gap between the buildings on the far side; from a great fire two more at the corners of the market; from a beacon one on the near side of every gap as well, and from a high beacon the far side's lamps fly banners. At dusk **the lamplighter** comes out, lights them one by one and goes home again. In the morning they go out a few at a time. While the fire burns low, they stay dark.
+- **What stands about.** Signposts at either end of the town. From a campfire, benches on the square, a cookfire, trees in the gardens behind the far side, and fences along the near side's yards (stone ones beside a yard of the third level). Once the realm is open, a **notice board**. From a great fire, two **market stalls**, open from early morning until late in the day. From a high beacon, a fountain, gilded at the Sunhearth. Bunting goes up from lamp to lamp for a festival, and stays up for good from a crown of embers.
+- **Who lives in it.** **Children** play in the street by day, tag and other games: one for every level a home has past a hide tent, six at most. They run home when raiders come, and go in when the light starts to go. **Stallkeepers** keep the stalls in market hours. Once there is a watchtower or a wall, **the watch** walks the street from end to end all night. When goods come in off the realm's roads (from its market, or a hearth's wares), **a carter** pushes them up the street to the store.
+- **Your people at their ease.** Those with no work just now are not left standing about. Two who meet stop to talk; some go and look over the stalls; they wave as you go by. Late in the day they drift to the fire and the benches, to sit and warm their hands. When a building is finished whoever is near turns to cheer it, and when the fire is raised the town holds a festival: bunting, sparks off the hearth, and everyone with nothing to do dancing round it.
+- **E** beside any of them talks to them. At the notice board **E** reads it (the realm's talk), and at an open stall it looks over the stall (the realm's market).
+- **Every level of every building has a picture of its own** now, up to the manor, the vault, the foresters' hall, the deep quarry, the ember forge, the war college, the ballista tower, the house of mending, the feast hall and the beastmasters' lodge.
+
+![The square on a market morning](pictures/hearth_village.jpg)
+
+None of this is saved: it is worked out afresh from the town (its fire, its homes, its walls and the hour) whenever it is wanted. The children, the lamplighter, the watch, the stallkeepers and the carters are the game's own, like everyone else in your town.
+
+![Dusk: the lamplighter on the round, and the town by the fire](pictures/hearth_dusk.jpg)
+
 ## Your own arms
 
 You begin with a club, no armour and flint tools. Click a **forge** and turn its card to **ARMS** (a gold mark on the tab means something there can be made now). Its smiths make the next sword (copper, iron, steel), the next armour (leather, mail, plate), a shield and fire pots, each for iron (the steel sword and plate want steel too) and each needing a good enough forge. A shield makes your guard last longer and stops arrows.

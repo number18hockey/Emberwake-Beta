@@ -31,8 +31,9 @@ function hearthSprite(kind, lv, seed) {
 }
 function hearthDraw(kind, lv, seed) {
   const o = { win: [], smoke: [], glow: [], flag: [], fire: [], door: 0 }, R = mulberry32((seed + 3) * 7919 + lv * 131 + kind.length * 1013 + kind.charCodeAt(0) * 17);
-  const K = hearthKit(R, o); (HDRAW[kind] || HDRAW.house)(K, lv, o);
-  if (HTOP[kind] && lv > HTOP[kind]) hGrow(K, o, lv - HTOP[kind]);   // (raised past its last picture: 22-works-art.js)
+  const K = hearthKit(R, o), hi = !!(HHIGH[kind] && HHIGH[kind](K, lv, o));   // (the upper levels' own pictures: 26-high-art.js)
+  if (!hi) (HDRAW[kind] || HDRAW.house)(K, lv, o);
+  if (!hi && HTOP[kind] && lv > HTOP[kind]) hGrow(K, o, lv - HTOP[kind]);   // (raised past its last picture: 22-works-art.js)
   K.atop(() => { K.sh(0, K.H - 2, K.W, 2, .28); K.sh(0, K.H - 4, K.W, 2, .1); });
   if (kind !== 'wall' && kind !== 'farm') hearthRim(K);
   o.cv = K.cv; o.w = K.W; o.h = K.H; o.ax = K.W >> 1; if (!o.door) o.door = o.ax; return o;
@@ -398,9 +399,13 @@ const HDRAW = {
     butt(46); butt(32); rc(6, by - 7, 9, 1, HPAL.wood[4]); rc(7, by - 6, 1, 6, HPAL.wood[2]); rc(13, by - 6, 1, 6, HPAL.wood[2]); for (let i = 0; i < 3; i++) { rc(8 + i * 2, by - 12, 1, 5, HPAL.wood[5]); px(8 + i * 2, by - 13, '#e0d4b8'); } K.line(18, by - 12, 22, by - 1, HPAL.wood[4]); K.line(18, by - 12, 19, by - 1, HPAL.cloth[4]); o.door = 14;
   },
   farm(K, lv, o) {
-    const { rc, px, ri } = K; K.begin(64, 20); const by = 19, crop = lv % 3;
+    const { rc, px, ri } = K, wet = lv >= 3; K.begin(64, wet ? 23 : 20); const by = 19, crop = lv % 3;
+    // a fenced field (2 on): posts and rails along its back, behind the crop
+    if (lv >= 2) { for (let x = 1; x < 64; x += 7) { rc(x, by - 12, 2, 12, HPAL.wood[2]); rc(x, by - 12, 1, 12, HPAL.wood[4]); px(x, by - 13, HPAL.wood[5]); } rc(0, by - 10, 64, 1, HPAL.wood[4]); rc(0, by - 9, 64, 1, HPAL.wood[1]); rc(0, by - 6, 64, 1, HPAL.wood[3]); }
     for (let i = 0; i < 15; i++) { const x = 2 + i * 4; rc(x, by - 1, 3, 2, HPAL.dirt[1 + (i & 1)]); const h = 3 + ri(0, 2) + (crop === 2 ? 3 : 0); if (crop === 0) { rc(x + 1, by - 1 - h, 1, h, HPAL.leaf[3]); px(x, by - h, HPAL.leaf[4]); px(x + 2, by - h + 1, HPAL.leaf[2]); } else if (crop === 1) { rc(x + 1, by - 1 - h, 1, h, HPAL.hay[1]); rc(x + 1, by - 2 - h, 1, 2, HPAL.hay[3]); px(x, by - 1 - h, HPAL.hay[2]); } else { rc(x + 1, by - 1 - h, 1, h, HPAL.leaf[2]); px(x, by - h + 1, HPAL.leaf[4]); px(x + 2, by - h + 3, HPAL.leaf[3]); px(x + 1, by - 2 - h, '#d9534f'); } }
     rc(60, by - 12, 1, 12, HPAL.wood[3]); rc(57, by - 9, 7, 1, HPAL.wood[3]); rc(58, by - 11, 5, 5, HPAL.cloth[2]); rc(59, by - 14, 3, 3, HPAL.hay[2]); rc(58, by - 15, 5, 1, HPAL.hay[0]); o.door = 30;
+    // a watered field (3): a ditch along its front with a sluice board, a bucket left by it
+    if (wet) { rc(0, by + 1, 64, 3, HPAL.dirt[1]); rc(0, by + 2, 64, 1, '#3d6a8a'); for (let x = 2; x < 64; x += 5) px(x, by + 2, '#8fc3e0'); rc(0, by + 1, 64, 1, HPAL.dirt[3]); rc(21, by, 2, 4, HPAL.wood[3]); rc(21, by, 2, 1, HPAL.wood[5]); rc(42, by - 3, 4, 4, HPAL.wood[3]); rc(42, by - 3, 4, 1, HPAL.iron[3]); px(43, by - 4, HPAL.iron[4]); }
   },
   // ---- things left out in the wild to be carried home: a broken cart, a fallen camp, an old stack of arms, a seam of ore ----
   site(K, lv, o) {
