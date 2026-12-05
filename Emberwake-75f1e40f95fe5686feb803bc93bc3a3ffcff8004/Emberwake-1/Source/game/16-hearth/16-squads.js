@@ -149,7 +149,7 @@ function hPick(u, q, R) {
     else if (K.pike) s -= o.mass > 1.4 || o.charging ? 26 : 0; else if (K.heavy) s -= o.sh > 0 ? 18 : 0; else if (u.fastK) s -= (HKIT[o.kit].range ? 44 : 0) + (o.flee > 0 ? 30 : 0);
     if (!bow) s -= (1 - o.hp / o.maxhp) * 22;   // (the badly hurt are finished first)
     if (o.flee > 0 && !u.fastK) s += 70;
-    return s + (o.tn | 0) * (bow ? 4 : 12) - (o === u.tgt ? 16 : 0);
+    return s + (o.tn | 0) * (bow ? 4 : 12) - (o === u.tgt ? 16 : 0) - hWitchPick(u, o);   // (the cursed, the stunned, whoever casts, whoever is on ours: 28-witch.js)
   });
 }
 function hSqBrain(u) {

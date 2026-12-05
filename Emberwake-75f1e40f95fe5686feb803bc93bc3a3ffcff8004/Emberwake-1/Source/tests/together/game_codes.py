@@ -28,13 +28,19 @@ async def main():
         return False
     res = {}; ims = []
     bA, A = await page('HOST'); bB, B = await page('GUEST'); bC, C = await page('THIRD')
-    await A.evaluate("Object.assign(WORLD,{id:'codeworld',name:'Code Test',seed:777,size:1,shape:0,mode:0,arena:false}); G.skin=0; FORM.nick='ALPHA'; startWorld(null);")
+    await A.evaluate("FORM.nick='ALPHA'; createWorld({name:'Code Test',seed:777,size:1,shape:0,mode:0,skin:0});")
     await wait(A, "G.state==='intro'||G.state==='play'")
     await A.evaluate("if (G.state==='intro') beginPlay(true); G.says.length=0; G.sayCur=null; G.cine=null; G.p.inv=999999;")
+    created_code = await A.evaluate("WORLD.gcode")
+    assert len(created_code) == 6 and all(ch in 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' for ch in created_code), 'new world should receive a six-character join code'
+    await A.evaluate("saveWorld(true)")
+    saved_code = await A.evaluate("JSON.parse(LS.get(profileKey('w.' + WORLD.id))).gcode")
+    assert saved_code == created_code, 'new world join code should persist in its save'
     # the host opens PLAY TOGETHER: a code appears and the board connects
     await A.evaluate("UI.open = 'coop';")
     t0 = time.time(); ready = await wait(A, "!!COOP.gcode && sigReady()", 8000)
     code = await A.evaluate("COOP.gcode"); res['host code, ready'] = [code, ready, round(time.time() - t0, 1)]
+    assert code == created_code, 'hosting should use the code assigned when the world was created'
     ims.append(Image.open(io.BytesIO(await A.screenshot())))
     # the friend: JOIN A FRIEND, types the code into the box, presses JOIN (real typing)
     await B.evaluate("FORM.nick = 'BRAVO'; FORM.skin = 2; G.state = 'join'; COOP.long = false;")

@@ -109,6 +109,7 @@ function hFigure(L, f, k, flash) {
   const key = L.key + f + k + (flash ? 'F' : ''); let s = HU.spr.get(key); if (s) return s;
   if (HU.spr.size > 2600) HU.spr.clear();
   if (L.man) { const P = hManPose(L.kit, f, k); if (L.hat) P.hat = L.hat; s = hSnap(96, 44, 66, c => { if (L.k !== 1) c.scale(L.k, L.k); drawRig(c, P, L.S, L.w, null, L.off); }, flash); }
+  else if (L.rig && HRIG[L.rig]) s = hSnap(96, 44, 76, c => { if (L.k !== 1) c.scale(L.k, L.k); HRIG[L.rig](c, f, k, L); }, flash);   // (the shapeless: wraiths, spirits, golems, 30-bestiary.js)
   else if (HBIRD[L.beast]) s = hSnap(40, 20, 20, c => { if (L.k !== 1) c.scale(L.k, L.k); hBirdRig(c, HBIRD[L.beast], f, k); }, flash);
   else s = hSnap(96, 44, 70, c => { if (L.k !== 1) c.scale(L.k, L.k); hBeastRig(c, HBEAST[L.beast], f, k, L.tint); }, flash);
   HU.spr.set(key, s); return s;
@@ -128,7 +129,8 @@ function hFrameOf(u) {
 }
 function hUnitDraw(c, u, x, y, ghost) {
   const L = u.look; if (!L) return; const fr = hFrameOf(u), s = hFigure(L, fr[0], fr[1], u.flash > 2 && !u.dead), X = round(x), up = u.fly ? 18 + sin((HU.t + u.id * 9) * .05) * 2 : 0, Y = round(y - up);
-  if (ghost) c.globalAlpha = ghost; else if (u.dead && u.deadT > 1300) c.globalAlpha = max(0, 1 - (u.deadT - 1300) / 200);
+  const veil = (u.lurk || u.ghost) && !u.dead ? hVeil(u) : 1;   // (a pack lying up in the trees, a wraith: 30-bestiary.js)
+  if (ghost) c.globalAlpha = ghost * veil; else if (u.dead && u.deadT > 1300) c.globalAlpha = max(0, 1 - (u.deadT - 1300) / 200); else if (veil < 1) c.globalAlpha = veil;
   // the shadow
   if (!u.dead && !ghost) { c.fillStyle = 'rgba(10,7,20,.26)'; const w = u.fly ? 4 : round(u.r * 1.2 * (L.man ? 1 : 1.5)); c.fillRect(X - w, round(y) - 1, w * 2 + 1, 2); c.fillRect(X - w + 1, round(y) - 2, w * 2 - 1, 4); }
   if (u.fly) { c.save(); c.translate(X, Y); c.rotate(u.ang); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }

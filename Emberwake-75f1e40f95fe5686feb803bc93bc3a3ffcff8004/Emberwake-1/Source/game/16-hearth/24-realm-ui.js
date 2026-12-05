@@ -1,7 +1,6 @@
 // ============================================================
 //  THE HEARTH: the realm's book (R, or REALM on the dock), and what of the realm shows on the town's own screen: your
-//  silver along the top, REALM on the dock (28-ledger.js: marked with what has been said that touches you), and on a
-//  computer a small window of the talk in the corner.
+//  silver along the top, and REALM on the dock (35-ledger.js), marked with how much has been said that you have not read.
 //    TALK      what is said in the realm, by channel, newest at the foot; and four things you can call out yourself
 //    ROLL      every hearth and yours: renown, the season, might, raids won. The season's best three are paid
 //    HOUSES    the four houses: their creeds and wars, swearing to one, its chest, your rank in it

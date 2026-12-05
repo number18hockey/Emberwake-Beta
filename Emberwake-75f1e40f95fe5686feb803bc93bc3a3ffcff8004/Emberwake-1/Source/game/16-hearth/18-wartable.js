@@ -140,7 +140,7 @@ function hMissionResolve(M) {
   let news = '';
   if (RW) news = hRealmSack(M, RW, res, add, say);
   else if (k === 'scout') {
-    S.seen[R.id] = 1; say(R.name + ' is on your map: ' + HBIO_N[R.bio] + (ring > 1 ? ', and dangerous ground.' : '.'));
+    S.seen[R.id] = 1; if (typeof hFogRegion === 'function') hFogRegion(R); say(R.name + ' is on your map: ' + HBIO_N[R.bio] + (ring > 1 ? ', and dangerous ground.' : '.'));
     for (const q of HC.sites.filter(q => q.reg === R.id).slice(0, 4)) { const rv = q.kind === 'hold' ? hRivalOf(q) : null; say(cap(hSiteName(q)) + (rv ? ', the hall of ' + rv.n : '') + ': ' + (q.kind === 'grove' ? 'good water' : hSiteWho(q)) + '.', '#b9bdd0'); }
     if (Math.random() < (.05 + .07 * ring) * (hMissionPow(M.who, M.pk, 'scout') > 2.4 ? .35 : 1)) { say('They were seen, and had to cut their way out.', '#ff9a8a'); hMissionFight(M, 1 + ring * 1.2, 'men', res, 1); res.win = 1; }
   } else if (!s) {

@@ -4,8 +4,9 @@
 //    BUILD (B)          every kind of building: its price, what it needs and what it does. Choose one, then a lit plot
 //                       for it: click the plot, or drag the building out of the ledger and let go over it
 //    TOWN (T)           the stores and how each thing is made; the people and what each is doing (L)
-//    ARMY (X)           the squads, their drill and the armoury; the soldiers, the beasts and the fallen
-//    FORGE & MAGIC (C)  your own arms and tools, salves and fire pots, and the emberkin
+//    ARMY (K)           the squads, their drill and the armoury; the soldiers, the beasts and the fallen
+//    FORGE & MAGIC (F)  your own arms and tools, salves and fire pots, and the emberkin; once anything of witchcraft is
+//                       found, the grimoire's five parts as well: spells, runes, brews, lore, bestiary (34-grimoire.js)
 //    UPGRADES (U)       what the council learns
 //    QUESTS (J)         what to do next, the town's next level and what is worth doing now; the deeds; the chronicle
 //                       of all that has been said; the keys
@@ -18,19 +19,19 @@
 //    hNeedDraw     what the price under the pointer would take out of each store, marked along the top bar
 //    hLog          the chronicle: everything said in the town (hSay writes to it), newest first
 // ============================================================
-const HLED = { tab: 'build', sec: { town: 'stores', army: 'squads', quests: 'now' }, tabs: null };
+const HLED = { tab: 'build', sec: { town: 'stores', army: 'squads', forge: 'arms', quests: 'now' }, tabs: null };
 function hLedTabs() {
   return HLED.tabs || (HLED.tabs = [
     { id: 'build', n: 'BUILD', title: 'BUILD', key: 'B', ic: HUI_IC.hammer, tip: 'every kind of building: its price, what it needs and what it does. choose one, then a lit plot', draw: hLedBuild },
     { id: 'town', n: 'TOWN', title: 'THE TOWN', key: 'T', ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk]], draw: hLedTown },
-    { id: 'army', n: 'ARMY', title: 'THE ARMY', key: 'X', ic: HUI_IC.sword, tip: 'the squads, their drill and the armoury; the soldiers, the beasts and the fallen', secs: [['squads', 'SQUADS', HUI_IC.shield], ['soldiers', 'SOLDIERS', HUI_IC.sword], ['beasts', 'BEASTS', HUI_IC.heart], ['fallen', 'FALLEN', HUI_IC.skull]], draw: hLedArmy },
-    { id: 'forge', n: 'FORGE', title: 'FORGE & MAGIC', key: 'C', ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake', draw: hLedForge },
+    { id: 'army', n: 'ARMY', title: 'THE ARMY', key: 'K', ic: HUI_IC.sword, tip: 'the squads, their drill and the armoury; the soldiers, the beasts and the fallen', secs: [['squads', 'SQUADS', HUI_IC.shield], ['soldiers', 'SOLDIERS', HUI_IC.sword], ['beasts', 'BEASTS', HUI_IC.heart], ['fallen', 'FALLEN', HUI_IC.skull]], draw: hLedArmy },
+    { id: 'forge', n: 'FORGE', title: 'FORGE & MAGIC', key: 'F', ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake; and once you have found any, your spells, runes, brews and lore, and the bestiary', get secs() { return hGrimAny() ? hLedMagicSecs() : null; }, draw: hLedForgeTab },
     { id: 'upgrades', n: 'UPGRADES', title: 'UPGRADES', key: 'U', ic: HUI_IC.up, tip: 'what the council learns: every trade, the town and the road made better', draw: hBookCouncil },
     { id: 'quests', n: 'QUESTS', title: 'QUESTS', key: 'J', ic: HUI_IC.star, tip: 'what to do next and the town\'s next level; the deeds; the chronicle of all that has happened; the keys', secs: [['now', 'NOW', HUI_IC.star], ['deeds', 'DEEDS', HUI_IC.crown], ['log', 'CHRONICLE', HUI_IC.book], ['keys', 'KEYS', null]], draw: hLedQuests }
   ]);
 }
 const hLedTab = id => hLedTabs().find(q => q.id === id) || hLedTabs()[0];
-const HLED_KEY = { KeyB: 'build', KeyT: 'town', KeyX: 'army', KeyC: 'forge', KeyU: 'upgrades', KeyJ: 'quests', KeyL: 'town' };
+const HLED_KEY = { KeyB: 'build', KeyT: 'town', KeyK: 'army', KeyF: 'forge', KeyU: 'upgrades', KeyJ: 'quests', KeyL: 'town' };   // (Z X C V are the spells: 28-witch.js)
 // open the ledger at a tab (and a part of it). The tab that is open already, asked for again with no part named, shuts it
 function hLedger(tab, sec) {
   if (!HS) return; const open = UI.open === 'town', T = hLedTab(tab);
@@ -44,7 +45,8 @@ function drawTownBook(c) {
   const S = HS; if (!S) { closeUI(); return; }
   const uw = VS.uw, uh = VS.uh, w = min(uw - 10, 500), h = min(uh - 28, w < 400 ? 340 : 292), x = round((uw - w) / 2), y = round((uh - h) / 2) + 6;   // (a phone held upright: narrower, so taller)
   const tabs = hLedTabs(), T = hLedTab(HLED.tab), sec = HLED.sec[T.id];
-  hPlate(c, x, y, w, h, 'panel'); hit(x, y, w, h, () => { }); hPlaque(c, x + w / 2, y - 5, T.title);
+  const magic = T.id === 'forge' && hGrimAny() && HGRIM_TABS.some(t => t.k === sec);   // (a page of the grimoire: the book's own colour)
+  hPlate(c, x, y, w, h, 'panel', magic ? '#c58cf2' : undefined); hit(x, y, w, h, () => { }); hPlaque(c, x + w / 2, y - 5, T.title, magic ? { col: '#efd6ff' } : undefined);
   hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { closeUI(); sfx('ui'); }, { tag: 'btn:close ledger' });
   // (the tabs share the width; on a narrow window, only their pictures)
   const tw = floor((w - 30 - (tabs.length - 1) * 2) / tabs.length), pic = tw < 44; let tx = x + 7;
@@ -55,7 +57,9 @@ function drawTownBook(c) {
   }
   let cy = y + 26;
   if (T.secs) {
-    let sx = x + 8; for (const [id, n, ic] of T.secs) { const bw = textW(n) + (ic ? 22 : 12); hBtn(c, sx, cy, bw, 12, n, () => { if (HLED.sec[T.id] !== id) { HLED.sec[T.id] = id; UI.scroll = 0; sfx('ui'); } }, { on: sec === id, icon: ic || undefined, tag: 'btn:sec ' + id }); sx += bw + 3; }
+    const secs = T.secs, ew = T.id === 'forge' && hWitchOn() ? 76 : 0, room = w - 16 - ew, pics = secs.reduce((a, q) => a + textW(q[1]) + (q[2] ? 25 : 15), 0) <= room;
+    let sx = x + 8; for (const [id, n, ic] of secs) { const bw = textW(n) + (ic && pics ? 22 : 12); hBtn(c, sx, cy, bw, 12, n, () => { if (HLED.sec[T.id] !== id) { HLED.sec[T.id] = id; UI.scroll = 0; HGRIM.slot = -1; HGRIM.pick = ''; sfx('ui'); } }, { on: sec === id, icon: pics && ic || undefined, tag: 'btn:sec ' + id }); sx += bw + 3; }
+    if (ew) hLedEssence(c, x + w - 8 - ew + 4, cy + 1, ew - 4);
     c.fillStyle = HUI.br[1]; c.fillRect(x + 8, cy + 15, w - 16, 1); cy += 19;
   } else cy += 2;
   T.draw(c, x + 8, cy, w - 16, y + h - 7 - cy, sec);
@@ -230,6 +234,19 @@ function hLedForge(c, x, y, w, h) {
   if (S.fire >= 2) { const why = hKinWhy(); hForgeRow(c, rx, ry, rw, 20, { n: 'AN EMBERKIN', ic: HUI_IC.fire, c: HKIN_COST, why, lab: 'WAKE', d: 'a little of your own fire on two legs: it goes where you go, fights what you fight, and needs no bed and no bread. ' + S.kin.length + ' of ' + hKinCap() + ' burn now', make: hKindle }); ry += 22; }
   else { drawText(c, 'a campfire can wake an emberkin', rx + 2, ry + 2, HUI.mute); ry += 12; }
 }
+// FORGE & MAGIC: the forge's ARMS, or (once anything of witchcraft is found) one of the grimoire's five parts
+function hLedMagicSecs() { return [['arms', 'ARMS', HUI_IC.anvil], ...HGRIM_TABS.map((t, i) => [t.k, t.n, [HWIC.book, HWIC.r2, HWIC.brew, HWIC.lore, HWIC.best][i]])]; }
+function hLedForgeTab(c, x, y, w, h) {
+  const i = hGrimAny() ? HGRIM_TABS.findIndex(t => t.k === HLED.sec.forge) : -1;
+  if (i < 0) { hLedForge(c, x, y, w, h); return; }
+  HGRIM.tab = i; [hGrimSpells, hGrimRunes, hGrimBrews, hGrimLore, hGrimBeasts][i](c, x, y, w, h - 9, HS.witch); hRuneRow(c, x + 2, y + h - 8, w - 4, '#5a2f5a', 3);
+}
+// the essence, at the right of the parts of FORGE & MAGIC
+function hLedEssence(c, x, y, w) {
+  const W = HS.witch, m = hEssMax(), s = floor(W.ess) + '/' + m, bw = w - 13 - textW(s);
+  c.drawImage(HWIC.ess, x, y + 2); hBar(c, x + 8, y + 4, bw, 3, W.ess / m, '#c58cf2', { dark: '#7a4aa8' }); drawText(c, s, x + w - textW(s), y + 2, '#d8c8f0');
+  if (inR(x, y, w, 12)) TOWN.tip = [['ESSENCE  ' + s, '#c58cf2', HWIC.ess], ['what spells are paid in. it fills by itself,', HUI.paper], ['faster after dark, and twice as fast by the old stones', HUI.paper]];
+}
 // a thing that can be made: its picture, name and price, and MAKE
 function hForgeRow(c, x, y, w, h, o, noForge) {
   const off = !!o.why || noForge, lab = o.lab || 'MAKE', bw = textW(lab) + 14, cw = hCostW(o.c);
@@ -304,8 +321,8 @@ function hLedChronicle(c, x, y, w, h) {
 function hLog(text, col) { const L = TOWN.log; if (L.length && L[0].text === text) return; L.unshift({ text, col: col || '#d8d4e6', d: hTownDay(), h: hHourWord().toLowerCase() }); if (L.length > 120) L.pop(); }
 // every key there is, in one place
 function hLedKeys(c, x, y, w, h) {
-  const K = [['WALKING AND FIGHTING', [['W A S D', 'walk'], ['SHIFT', 'run'], ['LEFT MOUSE', 'strike: the third in a row is heavy'], ['RIGHT MOUSE', 'guard'], ['SPACE', 'roll'], ['E or F', 'use; hold it to work'], ['H', 'a salve'], ['G', 'throw a fire pot']]],
-    ['THE TOWN', [['B', 'build'], ['T', 'the town: stores, and people (L)'], ['X', 'the army'], ['C', 'forge & magic'], ['U', 'upgrades'], ['J', 'quests'], ['M', 'the war table'], ['R', 'the realm']]],
+  const K = [['WALKING AND FIGHTING', [['W A S D', 'walk'], ['SHIFT', 'run'], ['LEFT MOUSE', 'strike: the third in a row is heavy'], ['RIGHT MOUSE', 'guard'], ['SPACE', 'roll'], ['E', 'use; hold it to work'], ['Z X C V', 'the four spells to hand'], ['H', 'a salve'], ['G', 'throw a fire pot']]],
+    ['THE TOWN', [['B', 'build'], ['T', 'the town: stores, and people (L)'], ['K', 'the army'], ['F', 'forge & magic'], ['U', 'upgrades'], ['J', 'quests'], ['M', 'the war table'], ['R', 'the realm']]],
     ['COMMAND', [['Q (hold)', 'the order wheel'], ['1 2 3, 4, 0', 'a squad, the pack, all'], ['TAB', 'look down on the field'], ['DRAG', 'from above: choose squads in a box'], ['ESC', 'put away, shut, or the menu'], ['1x 2x 3x', 'how fast the day goes (top right)']]]];
   const cols = w >= 380 ? 2 : 1, cw = floor((w - 8 * (cols - 1)) / cols); let col = 0, ly = y;
   for (const [hd, rows] of K) {

@@ -1,4 +1,4 @@
-# The ledger and the dock (game/16-hearth/28-ledger.js): one window for all that the town is, in six tabs.
+# The ledger and the dock (game/16-hearth/35-ledger.js): one window for all that the town is, in six tabs.
 # Checked here: each tab's key opens it and the same key shuts it; the dock along the foot has a button for each tab and
 # the war table, and REALM once there is a realm, each with its key over its corner, and a press on one opens its tab;
 # a building chosen in BUILD is laid out by a press on one of the lit plots (not on ground it cannot go on), Escape puts
@@ -16,13 +16,13 @@ t.pg.mouse.move(640, 250); t.js("render(1); render(1)")
 
 # ---------------- the tabs and their keys ----------------
 seen = []
-for k, tab in [('KeyB', 'build'), ('KeyT', 'town'), ('KeyX', 'army'), ('KeyC', 'forge'), ('KeyU', 'upgrades'), ('KeyJ', 'quests')]:
+for k, tab in [('KeyB', 'build'), ('KeyT', 'town'), ('KeyK', 'army'), ('KeyF', 'forge'), ('KeyU', 'upgrades'), ('KeyJ', 'quests')]:
     t.key(k); t.step(2); a = t.js("[UI.open, HLED.tab]")
     t.key(k); t.step(2); b = t.js("UI.open")
     seen.append([k, a, b])
-TABS = dict(KeyB='build', KeyT='town', KeyX='army', KeyC='forge', KeyU='upgrades', KeyJ='quests')
+TABS = dict(KeyB='build', KeyT='town', KeyK='army', KeyF='forge', KeyU='upgrades', KeyJ='quests')
 t.check('each tab of the ledger has its key: it opens it, and shuts it again', all(q[1] == ['town', TABS[q[0]]] and q[2] in (None, '') for q in seen), seen)
-t.key('KeyB'); t.step(2); t.key('KeyX'); t.step(2)
+t.key('KeyB'); t.step(2); t.key('KeyK'); t.step(2)
 t.check('a tab\'s key while another is open turns to it', t.js("[UI.open, HLED.tab]") == ['town', 'army'], t.js("[UI.open, HLED.tab]"))
 t.key('KeyM'); t.step(2)
 t.check('M goes straight from the ledger to the war table', t.js("UI.open") == 'wartable', t.js("UI.open"))

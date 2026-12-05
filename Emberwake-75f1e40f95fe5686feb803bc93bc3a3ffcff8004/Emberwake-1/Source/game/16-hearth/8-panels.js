@@ -2,10 +2,10 @@
 //  THE HEARTH: what is written over the world (the look of it all is 20-ui.js).
 //    drawTownHud      the top bar (the fire and its level, the stores by kind, people, renown, the day, how fast it
 //                     runs), the task at hand, the news, the map of what lies around, your own wounds and pack, the
-//                     squads, word of things done, the dock along the foot (28-ledger.js) and the card of whatever lot is
+//                     squads, word of things done, the dock along the foot (35-ledger.js) and the card of whatever lot is
 //                     chosen, over the dock
 //    hCard...         the cards: build, raise, staff, set to work, take down; the hearth; the forge's arms and tools
-//  The ledger (B T X C U J), the dock, laying a building out and the chronicle are in 28-ledger.js.
+//  The ledger (B T K F U J), the dock, laying a building out and the chronicle are in 35-ledger.js.
 // ============================================================
 // (the older names, kept for the files that still draw with them: they draw in the new look now)
 function hBox(c, x, y, w, h, col) { hPlate(c, x, y, w, h, 'card', col && col !== '#4a4460' ? col : null); }
@@ -145,7 +145,9 @@ function hMiniDraw(c, x, y, w, h) {
   const dot = (p, col, n = 3) => { if (!inb(p)) return; c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, n, n); c.fillStyle = col; c.fillRect(p[0] - 1 + (n > 2 ? 1 : 0), p[1] - 1 + (n > 2 ? 1 : 0), n > 2 ? n - 2 : n, n > 2 ? n - 2 : n); };
   // ground not yet walked lies in the dark
   for (const R of C.regs) if (!S.seen[R.id]) { const p0 = P(R.x, R.y), p1 = P(R.x + HREG.w, R.y + HREG.h), x0 = max(x, p0[0]), y0 = max(y, p0[1]), x1 = min(x + w, p1[0]), y1 = min(y + h, p1[1]); if (x1 > x0 && y1 > y0) { c.fillStyle = 'rgba(14,11,20,.74)'; c.fillRect(x0, y0, x1 - x0, y1 - y0); } }
+  hFogMini(c, x, y, w, h, sx, sy);   // (and what of a region known nobody of yours has seen yet: 32-fog.js)
   for (const st of C.sites) { if (!S.seen[st.reg]) continue; const L = S.land[st.id], rv = st.kind === 'hold' ? hRivalOf(st) : null; dot(P(st.x, st.y), L && L.own ? '#7ddc6f' : rv && !rv.out ? HRCOL[rv.col][0] : L && L.c ? '#8b8fa3' : st.kind === 'grove' ? '#8ff5e6' : '#ff9a8a'); }
+  hWildMini(dot, P);   // (the old places found: 31-wild-places.js)
   { const p = P(hMid(), 184); if (inb(p)) { c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = S.fire ? (S.low ? '#b85a1e' : '#ff8a3d') : '#8b8fa3'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); if (S.fire) { c.fillStyle = '#ffd35a'; c.fillRect(p[0], p[1], 1, 1); } } }
   const R = S.raid; if (R && (R.seen || R.st === 'on') && b) for (const g of R.groups) if (g.st === 'march') dot(P(g.x, g.y), '#ff6b6b');
   if (S.drop) dot(P(S.drop.x, S.drop.y), '#ffd35a');
@@ -208,18 +210,19 @@ function drawTownHud(c) {
   hPlate(c, mx - 3, my - 3, mw + 6, mh + 6, 'card'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hTableToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh);
   if (inR(mx, my, mw, mh)) TOWN.tip = [['THE COUNTRY ROUND ABOUT', HUI.gold, HUI_IC.map], [(mob ? 'touch' : 'click, or M') + ': the war table', HUI.mute]];
   if (mob) hDockPhone(c, mx - 2, my + mh + 7, mw + 4, box);
-  // left: (on a phone, yourself first) the task at hand, then the news
+  // left: (on a phone, yourself first: the spells to hand, your wounds, the squads) the task at hand, then the news
   let ly = bh + 7; const lx = mob ? max(5, touchBarRight() + 4) : 6, gw = min(184, uw - mw - 18 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
-  if (mob) { ly += hVitals(c, lx, ly, box) + 4; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; } }
+  if (mob) { const sh = hSpellStrip(c, lx, ly, box); if (sh) ly += sh + 3; ly += hVitals(c, lx, ly, box) + 4; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; } }
   if (!cmd && !TOWN.place && gw > 90) { const gh = hQuestTrack(c, lx, ly, gw, box); if (gh) ly += gh + 5; }
-  // middle: a raid on its way, word of what was done (kept clear of the column on the left where there is room for it),
-  // and the telling of the last raid; then the news down the left, giving way to them where there is not. While a building
-  // is in hand, what it is and how to put it down
-  { const rh = hRaidHud(c, bh + 5), tb = hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh + (tb ? tb[3] - tb[1] + 6 : 0), box);
+  // middle: a raid on its way and whatever great thing is near (34-grimoire.js), word of what was done (kept clear of the
+  // column on the left where there is room for it), and the telling of the last raid; then the news down the left, giving
+  // way to them where there is not. While a building is in hand, what it is and how to put it down
+  { const rh0 = hRaidHud(c, bh + 5), rh = rh0 + hBossBar(c, bh + 5 + rh0), tb = hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh + (tb ? tb[3] - tb[1] + 6 : 0), box);
     if (TOWN.place) hPlaceHint(c, uw, bh + 5 + rh + (tb ? tb[3] - tb[1] + 4 : 0));
     hFeedDraw(c, lx + 3, ly, max(gw - 6, 120), [hBannerBox(uw, uh), tb, rb]); }
-  // bottom left: the squads, and yourself; over them, the way to look down on the field (TAB)
-  if (!mob) { const vy = uh - 40; hVitals(c, 5, vy, box); const rows = hStripRows(); let ty = vy; if (rows) { const sy = vy - 13 * rows - 4; box(5, sy, hStripW(), 13 * rows); hArmyStrip(c, 5, sy); ty = sy; } hCmdBtn(c, 5, ty - 17, box); }
+  // bottom left: yourself; over your wounds the spells to hand (34-grimoire.js), over them the squads, and over those the
+  // way to look down on the field (TAB)
+  if (!mob) { const vy = uh - 40; hVitals(c, 5, vy, box); const sh = hSpellStrip(c, 5, vy - 26, box), rows = hStripRows(); let ty = vy - (sh ? 26 : 0); if (rows) { const sy = ty - 13 * rows - 4; box(5, sy, hStripW(), 13 * rows); hArmyStrip(c, 5, sy); ty = sy; } hCmdBtn(c, 5, ty - 17, box); }
   // bottom middle: the orders (in the view from above), or the dock and over it the card of what is chosen. (foot: the
   // lowest line clear of them all, for the fire's words and the keys to stand on)
   let foot = uh - 4;
@@ -438,6 +441,7 @@ function hArmsList() {
   if (!g.sh) out.push({ n: HGEAR_S.n, ic: HUI_IC.heart, c: HGEAR_S.c, why: lack(HGEAR_S.c), d: 'your guard holds longer, and stops arrows', go: () => { g.sh = 1; } });
   out.push({ n: HGEAR_POT.n, ic: HUI_IC.fire, c: HGEAR_POT.c, why: fl < HGEAR_POT.forge ? 'needs a better forge' : g.pots >= HPOT_MAX ? 'you carry all you can' : lack(HGEAR_POT.c), d: 'thrown where you look: it burns whoever stands there. you carry ' + g.pots + ' of ' + HPOT_MAX, go: () => { g.pots++; } });
   if (Tl) out.push({ n: Tl.n, now: hToolOf().n, ic: HUI_IC.pick, c: Tl.c, why: fl < Tl.forge ? 'needs a ' + HB.forge.lv[Tl.forge - 1].n.toLowerCase() : lack(Tl.c), d: Tl.d, go: () => { g.t = (g.t | 0) + 1; } });
+  hWitchArms(out, fl, lack);   // (the masterworks: 29-runes.js)
   return out;
 }
 function hCardArms(c, tx, ly, tw, by) {

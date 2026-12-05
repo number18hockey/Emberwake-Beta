@@ -194,7 +194,7 @@ const HTOOL = [{ n: 'FLINT TOOLS', more: 0, k: 1, d: 'what you set out with' }, 
   { n: 'STEEL TOOLS', c: hC({ steel: 6, planks: 6 }), forge: 3, more: 2, k: .7, d: 'two more from every load, quicker still; they cut crystal' }, { n: 'CRYSTAL-EDGED TOOLS', c: hC({ steel: 6, crystal: 3 }), forge: 4, more: 3, k: .55, d: 'three more from every load, in half the time' }];
 const hToolOf = () => HTOOL[(HS && HS.gear.t) | 0] || HTOOL[0];
 
-// ---------------- the pages of the ledger (28-ledger.js) that live here: the stores, the council and the deeds ----------------
+// ---------------- the pages of the ledger (35-ledger.js) that live here: the stores, the council and the deeds ----------------
 // what the town has, kind by kind, and how each better thing is made
 function hBookStores(c, x, y, w, h) {
   const S = HS, cap = hCap(), lw = min(236, floor(w * .55)), narrow = lw < 226, bw = narrow ? 30 : 46; let ly = y;   // (narrow: a held-up phone. a shorter bar, and the rate without its '/day')

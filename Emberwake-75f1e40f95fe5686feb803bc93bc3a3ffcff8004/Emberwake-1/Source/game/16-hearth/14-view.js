@@ -62,7 +62,7 @@ function hearthRenderOver(al) {
   const list = [], lights = [], shine = [], x0 = left - 70, x1 = left + vw + 70, y0 = top - 12, y1 = top + vh + 76;
   if (x1 > mid - 900 && x0 < mid + 900 && y1 > -60 && y0 < 380) hTownList(list, lights, shine, x0, x1);
   hThingsList(list, lights, x0, x1, y0, y1);
-  hSitesList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
+  hSitesList(list, lights, shine, x0, x1, y0, y1); hWildList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
   for (const f of S.folk) {
     if (f.out || f.in || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue; const fx = lerp(f.px, f.x, al), fy = lerp(f.py, f.y, al); list.push([f.y, 2, () => hFolkDraw(f, fx, fy, true)]);
     if (abs(TOWN.mx - fx) < 6 && TOWN.my > fy - 22 && TOWN.my < fy + 2 && !TOWN.overUi) TOWN.hoverFolk = f;
@@ -72,6 +72,7 @@ function hearthRenderOver(al) {
     const on = q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1; q.onScreen = on; if (!on) continue; list.push([q.dead || q.st === 'down' ? q.y - 6 : q.y, 1, q]);
     if (!q.dead) { if (q.torch || q === u) lights.push([q.x, q.y - 8, q === u ? 62 : q.torch]); if (abs(TOWN.mx - q.x) < 7 && TOWN.my > q.y - 24 && TOWN.my < q.y + 3 && q !== u) TOWN.hoverUnit = q; }
   }
+  hWitchLights(lights, x0, x1, y0, y1);   // (fire on the ground, spells in the air, lanterns carried: 28-witch.js)
   list.sort((a, b) => a[0] - b[0]);
   const ux = u ? lerp(u.px, u.x, al) : 0, uy = u ? lerp(u.py, u.y, al) : 0;
   for (const e of list) {
@@ -83,12 +84,14 @@ function hearthRenderOver(al) {
   }
   // whoever stands behind a tree or a wall is still seen through it, faintly
   for (const e of list) if (e[1] === 1 && !e[2].dead) { const q = e[2]; hUnitDraw(ctx, q, lerp(q.px, q.x, al), lerp(q.py, q.y, al), q === u || q.team === 0 ? .5 : .4); }
-  hFxDraw(ctx, al);
+  hFxDraw(ctx, al); hAirUnder(ctx, al);   // (the mist, the ash on the wind: 33-witch-air.js)
   // night, the lights, and everything that burns
   if (nk > .02) hPlanNight(left, top, vw, vh, lights, nk);
   if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
   { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
-  hVilOver(ctx); hFeelLit(ctx, al);
+  hVilOver(ctx); hFeelLit(ctx, al); hWitchOver(ctx, al); hAirOver(ctx, al);
+  // what nobody of yours has seen yet lies under the fog; what glows in the old places shows through it (32, 31)
+  hFogDraw(ctx, left, top, vw, vh); hWildGlow(ctx, al);
   // what is marked over heads: wounds, the fallen, who is whose
   hOverDraw(ctx, al, x0, x1, y0, y1);
   // the frame around what is under the mouse, and what is chosen
@@ -108,6 +111,7 @@ function hearthRenderOver(al) {
 function hMarksDraw(c, al) {
   const u = HU.cmd, N = HWD.near;
   if (typeof hSquadMarks === 'function') hSquadMarks(c, al);
+  hWitchMarks(c, al);   // (what is about to land, and what lingers: 28-witch.js)
   if (TOWN.place) hPlaceDraw(c);   // (a building in hand: where it could go)
   if (N && u && !TOWN.cmdv) { const b = (performance.now() / 260 | 0) & 1; c.fillStyle = 'rgba(255,241,168,' + (b ? .5 : .32) + ')'; const w = N.w || 9; c.fillRect(round(N.x - w), round(N.y) + 1, w * 2, 1); c.fillRect(round(N.x - w + 2), round(N.y) + 2, w * 2 - 4, 1); }
 }
@@ -115,7 +119,7 @@ function hMarksDraw(c, al) {
 function hOverDraw(c, al, x0, x1, y0, y1) {
   const u = HU.cmd;
   for (const q of HU.list) {
-    if (!q.onScreen || q.dead) continue; const x = round(lerp(q.px, q.x, al)), y = round(lerp(q.py, q.y, al)), top = y - (q.look && q.look.man ? 27 * (q.look.k || 1) : 16 * (q.look ? q.look.k || 1 : 1)) - (q.fly ? 18 : 0);
+    if (!q.onScreen || q.dead) continue; const x = round(lerp(q.px, q.x, al)), y = round(lerp(q.py, q.y, al)), top = y - (q.look && q.look.man ? 27 * (q.look.k || 1) : (q.look && q.look.ht ? q.look.ht + 4 : 16) * (q.look ? q.look.k || 1 : 1)) - (q.fly ? 18 : 0);
     if (q.st === 'down') { if (typeof hDownMark === 'function' && q.a) hDownMark(c, x, y - 14, q.a.dn ? q.a.dn.t / HDOWN_T : 1); continue; }
     if (q.hp < q.maxhp - .5 && !q.calm) { const w = q.mass > 1.5 ? 13 : 9, k = clamp(q.hp / q.maxhp, 0, 1); c.fillStyle = '#120d1f'; c.fillRect(x - (w >> 1) - 1, top - 1, w + 2, 3); c.fillStyle = q.team === 0 ? (k > .5 ? '#7fc97f' : k > .25 ? '#ffd35a' : '#ff6b6b') : '#e2483b'; c.fillRect(x - (w >> 1), top, max(1, round(w * k)), 1); }
     if (q.flee > 0) { c.fillStyle = '#f4efe6'; c.fillRect(x + 3, top - 6, 1, 5); c.fillRect(x + 4, top - 6, 3, 2); }

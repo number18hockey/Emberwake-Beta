@@ -504,7 +504,7 @@ function hFlankBtn(side) { const A = HARMY; let n = 0; for (const i of hSelList(
 function hCardBarracks(c, tx, ly, tw, key, L) {
   const S = HS, n = S.army.length, cap = hArmyCap(), free = S.folk.filter(f => !f.job && !f.out).length;
   { const lab = 'THE ARMY', bw = textW(lab) + 30, can = n && ([0, 1, 2].some(i => !hDrillWhy(i)) || ['w', 'a'].some(k => !hArmsWhy(k)));
-    hBtn(c, tx + tw - 11 - bw, ly - 13, bw, 11, lab, hArmyPage, { icon: HUI_IC.sword, main: !!can, tag: 'btn:army', tip: [['THE ARMY', HUI.gold, HUI_IC.sword], ["each squad's drill, the armoury, and what every rank learns", HUI.dim], [can ? 'something can be done there now' : 'the ledger, at ARMY (X)', can ? HUI.good : HUI.mute]] }); }
+    hBtn(c, tx + tw - 11 - bw, ly - 13, bw, 11, lab, hArmyPage, { icon: HUI_IC.sword, main: !!can, tag: 'btn:army', tip: [['THE ARMY', HUI.gold, HUI_IC.sword], ["each squad's drill, the armoury, and what every rank learns", HUI.dim], [can ? 'something can be done there now' : 'the ledger, at ARMY (K)', can ? HUI.good : HUI.mute]] }); }
   c.drawImage(HUI_IC.sword, tx, ly); drawText(c, 'soldiers ' + n + ' of ' + cap, tx + 11, ly, n < cap ? HUI.text : HUI.bad); { const s = 'idle hands: ' + free, sx = tx + 11 + textW('soldiers ' + n + ' of ' + cap) + 12; c.drawImage(HICON.folk, sx, ly); drawText(c, s, sx + 10, ly, free ? HUI.text : HUI.bad); } ly += 12; let bx = tx; const bw = min(52, floor((tw - 4) / HCLS_K.length) - 2);
   const stack = HCLS_K.some(k => hCostW(HCLS[k].c) > bw - 2);   // (a narrow card: each cost one above the other, so none runs into the next)
   for (const k of HCLS_K) { const C = HCLS[k], why = hTrainWhy(k); c.fillStyle = C.pip; c.fillRect(bx + 2, ly + 15, bw - 4, 1);

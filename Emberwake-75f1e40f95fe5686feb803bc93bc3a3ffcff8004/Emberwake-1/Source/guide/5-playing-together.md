@@ -6,6 +6,8 @@ Up to four people can play in one world. One of you hosts: it is their world, an
 
 Open your world, press **Esc** and choose **PLAY TOGETHER**. Your game shows a **game code**, six letters and numbers like `K7P2QX`. Tell it to your friends: say it, text it, anything.
 
+Every new world gets its own code when it is created, and keeps that code in its save. Friends can join while someone is hosting the world; the code alone does not keep the world online.
+
 You can host from **Emberwake.html** in a web browser (on Windows, a Mac or anything else) or from the Mac app, and friends can join from either. Keep the game open while friends play: switching to another window or tab is fine, but closing it ends the game for everyone. PLAY TOGETHER also shows how many message boards your network reached and whether a direct line is possible.
 
 ![PLAY TOGETHER, with a friend in the world](pictures/together.jpg)

@@ -14,15 +14,16 @@ You are the warden: the one figure that is yours to walk.
 | **Left mouse** | strike, the way the mouse points. Three blows in a row, and the third is the heavy one: it lunges, hits harder, and everything stops for a heartbeat when it lands. Held down, the blows keep coming. Clicked while a blow is still going, the next one comes the moment it can |
 | **Right mouse** | guard, for as long as your breath lasts. Run out of breath behind it and your guard breaks |
 | **Space** | roll: the way you are going, or away from where you look. Nothing touches you for a moment. Pressed in the middle of a blow, the roll comes the moment the blow lands. With too little breath for it, the breath bar flashes red and you stay where you are |
-| **E** (or **F**) | use what you stand by. Most things want it **held**: cut wood, search a wreck, bind a wound, beat out a fire |
+| **E** | use what you stand by. Most things want it **held**: cut wood, search a wreck, bind a wound, beat out a fire |
 | **H** | a salve: nearly half your wounds, at once |
 | **G** | a fire pot, thrown where you look |
+| **Z X C V** | cast the spell on that key, at what the mouse points at (see *Witchcraft*) |
 | **Q** (hold) | the order wheel. **1 2 3** choose a squad, **4** the pack, **0** everyone |
 | **Tab** | the command view: the whole field from above, and the day slowed to a crawl |
 | **B** | the ledger at **BUILD**: every building there is, its price, and what it does |
 | **T** | the ledger at **THE TOWN**: the stores and how each thing is made; and the people (**L** opens it at the people) |
-| **X** | the ledger at **THE ARMY**: the squads and their drill, the armoury, the soldiers, the beasts and the fallen |
-| **C** | the ledger at **FORGE & MAGIC**: your own arms and tools, salves, fire pots and the emberkin |
+| **K** | the ledger at **THE ARMY**: the squads and their drill, the armoury, the soldiers, the beasts and the fallen |
+| **F** | the ledger at **FORGE & MAGIC**: your own arms and tools, salves, fire pots and the emberkin; and once you know any witchcraft, the grimoire: your spells and which four are to hand, the runes, the brews, the pages found in the old places, and the bestiary |
 | **U** | the ledger at **UPGRADES**: what the council learns |
 | **J** | the ledger at **QUESTS**: what to do next, the town's next level, the deeds, the chronicle of all that has happened, and every key |
 | **M** | the war table: the whole country, and the day stopped |
@@ -37,7 +38,7 @@ You are the warden: the one figure that is yours to walk.
 - **At the top left** is the task at hand: what would help most next, and how far along it is. Click it (or press **J**) for **QUESTS**. Under it the town's news: the three newest things said, a line each. Point at a line that is cut short to read all of it; everything said is kept in the chronicle (**QUESTS**, **CHRONICLE**).
 - **At the top right** is the country round you. Click it (or press **M**) for the war table.
 - **Along the foot** is the dock: **BUILD**, **TOWN**, **ARMY**, **FORGE**, **UPGRADES**, **QUESTS**, **MAP** and (once it has opened) **REALM**, each with its key over its corner. A gold mark on one means something can be done there now (a council sitting idle, a squad that can be drilled, something the forge can make you); a number on **REALM** is word in the realm you have not read.
-- **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Above them is a row for each squad, and over that **COMMAND** (**Tab**). When a blow lands on you, what it took stays pale on the life bar for a moment and then drains away; a salve flashes it green. The breath bar flashes red when you ask for more than you have, and the pack row when your pack is full. Badly hurt, the edges of the screen redden.
+- **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Once you know a spell, the **spell strip** sits over your wounds: the four spells to hand, each with its key, shaded while it cools (with the seconds left) and reddened while you are short of the essence for it, and your essence along the bottom. Above them is a row for each squad, and over that **COMMAND** (**Tab**). When a blow lands on you, what it took stays pale on the life bar for a moment and then drains away; a salve flashes it green. The breath bar flashes red when you ask for more than you have, and the pack row when your pack is full. Badly hurt, the edges of the screen redden.
 - **Cards.** Click a plot, a building, the hearth or a gate and its card opens over the dock (in the middle, on a phone): what it is, its level in pips, what it does now, what the next level would do and what that costs (in red, what you are short of). Point at a greyed button and it says why it cannot be pressed (on a phone, keep a finger on it).
 - **Prices.** Point at anything with a price, in a card or the ledger, and each store it would take from is ringed along the top bar with how much it would take: green where there is enough, red where there is not.
 
@@ -49,8 +50,8 @@ All the town's books are one window, the ledger, with a tab for each part of the
 | --- | --- | --- |
 | **BUILD** | **B** | every building, in five groups (homes and stores; food and materials; workshops; defence and army; the town), with its price, how many stand, and why it cannot be built now if it cannot. Point at one for what it does and what it becomes. Under them, what is going up and how far along each is |
 | **THE TOWN** | **T** | **STORES**: every kind of thing the town keeps, and how each better thing is made. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron |
-| **THE ARMY** | **X** | **SQUADS**: each squad's drill and the next, the armoury, what rank teaches. **SOLDIERS**, **BEASTS** and **THE FALLEN** |
-| **FORGE & MAGIC** | **C** | what the forge can make for your own hands (blades, armour, a shield, fire pots, tools), what you carry, and what the hearth itself can give: a salve, and an emberkin |
+| **THE ARMY** | **K** | **SQUADS**: each squad's drill and the next, the armoury, what rank teaches. **SOLDIERS**, **BEASTS** and **THE FALLEN** |
+| **FORGE & MAGIC** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and what the hearth itself can give: a salve, and an emberkin. Once you have found anything of witchcraft, the grimoire's five parts as well, with your essence beside them: **SPELLS** (which four are to hand), **RUNES**, **BREWS**, **LORE** and the **BESTIARY** |
 | **UPGRADES** | **U** | the council's page: all it could learn, and what each would do |
 | **QUESTS** | **J** | **NOW**: the task at hand, the town's next level with its price and what else it needs (and **RAISE**), and a short list of what is worth doing now, each a click from where it is done. **DEEDS**. **CHRONICLE**: everything said in the town, day by day. **KEYS**: every key |
 
@@ -61,8 +62,10 @@ There are two ways to build:
 - **From the ledger.** Press **B**, then a building. The ledger shuts and every plot it could stand on glows; over one, a ghost of it stands there. Click the plot to build it there. Hold **Shift** to keep it in hand for another, and press **Esc** or the right button to put it away. Or drag the building straight out of the ledger and let go over a glowing plot. If none of its plots are in view, a glowing point at the edge of the screen shows which way they are. You lay buildings out at home, not out in the country.
 - **From the ground.** Click a pegged plot, and its card shows what could stand there.
 - **Word across the top.** A deed, or something the council has learned, comes as a notice under the top bar, and goes again by itself. On a narrow window it stands beside the news down the left, or the news gives way to it while it is there.
+- **A great foe.** While one of the great ones of the country is near (see *The country*), its name and its wounds go across the top of the screen.
 - **Using things.** Stand by something you can use and its name shows over it, with **E**. Hold **E** and the line under the name fills as the work goes.
 - **Over the field**, numbers rise off whoever is struck (white as the blow lands, and big for a heavy blow, one from behind or the last), and off whatever you gather; two at once keep clear of each other. Chips fly off a log or a rock at every stroke of a tool, dust goes up round a building as it rises and again when it is done, a puff where someone falls, and embers climb off the hearth all night. The view runs a little ahead of the way you are going, and eases back when you stop.
+- **The fog and the night.** Ground nobody of yours has seen lies under a fog, on the field and on the corner map (see *The country*). After dark, mist lies on the marshes, fireflies rise in the pinewoods, ash drifts over the borderlands, and a wisp hangs over anything buried that nobody has dug up.
 - The **CALM** screen motion (in **SETTINGS**) leaves out the heartbeat's stop when a heavy blow lands, and keeps the red edge of a bad wound still.
 
 ## Start with nothing
@@ -146,7 +149,7 @@ A workshop takes what it works straight from the store as it goes, as long as it
 
 ## The council
 
-![The council's page: three branches, and what is being learned](pictures/hearth_council.jpg)
+![The ledger at UPGRADES: the council's three branches, and what is being learned](pictures/hearth_council.jpg)
 
 A **council hall** (one to a town, from a great fire) is where the town's best minds meet. Set it to learn something under **UPGRADES** in the ledger (**U**; its card has a button for it). The town pays for it when the work starts; it takes a part of a day or more; and then it is known for good, and felt at once. The council learns one thing at a time. A bigger hall can learn deeper things, and learns the shallow ones quicker.
 
@@ -192,7 +195,7 @@ Some of what a town does is remembered: its first light, the first roof, five so
 Wanderers come to a fire that burns well, if there is a free bed and something to eat. A workplace takes the hands it needs by itself: **+** and **-** on its card say how many. Anyone left over has **no trade**: those are the hands that build with you, carry buckets to a fire, and can be trained as soldiers.
 
 - Point at a person to see who they are and what they are doing. **E** beside one talks to them.
-- **L** opens the ledger at the town's people; **X** has the soldiers, the beasts and the fallen.
+- **L** opens the ledger at the town's people; **K** has the soldiers, the beasts and the fallen.
 - With nothing to eat, hungry hands work at half the pace, and in the end somebody leaves.
 - Work is done by daylight. At night the lamps are lit and the town sleeps.
 
@@ -235,6 +238,88 @@ They make your **tools** too, and better tools bring more home from every place 
 
 **If you fall**, somebody carries you home. You wake by the fire with half your life, later in the day, and what you had on your back lies where you fell until you go and take it up.
 
+## Witchcraft
+
+The warden is a hedge-witch as well as a fighter. The first spell comes the moment the hearth is lit: **EMBER BOLT**, a spark of the fire, thrown. The other eleven are out in the country: in its old places (see *The country*), with the three great ones that rule it, and in two inks brewed at a cauldron.
+
+![FORGE & MAGIC, open at the grimoire's spells](pictures/hearth_grimoire.jpg)
+
+**Essence** pays for every spell. You have sixty, and it fills by itself: slowly by day, nearly twice as fast after dark, and twice as fast again beside the standing stones or a rune obelisk. Waking the standing stones deepens it by ten for good.
+
+**Casting.** Four spells are to hand at a time, on **Z**, **X**, **C** and **V**, and on the spell strip over your wounds. A key casts its spell at what the mouse points at (no further than the spell reaches); a click on its slot casts it at the nearest foe. A spell costs its essence and then cools a while before it can be cast again. Every spell that wounds grows stronger with the fire, an eighth more for each of its levels. What a spell calls down on the ground (Dread, Thundercall, the Bane of Rot, the Wall of Flame) is marked there first and lands after a breath, so whoever is quick enough to see it coming can get out of it. What the dark's own call down on you is marked first too (a witch's blight, a golem's slam, a cult's curse): watch the ground.
+
+**HEXES & CURSES**
+
+| The spell | What it does | Essence | It cools | Where it is found |
+| --- | --- | --- | --- | --- |
+| **WITHERING HEX** | one foe cursed: every blow on it bites deeper, its own land softer, and your squads go for it first | 12 | 3s | a bargain at the crossroads shrine |
+| **BLOOD LEECH** | the life drawn out of one foe, a little at a time, into your own wounds | 16 | 8s | a grimoire in a sealed crypt |
+| **DREAD** | a circle of terror: whoever stands in it breaks and runs. The dead only stagger | 22 | 16s | the Hollow Baron keeps it |
+| **BANE OF ROT** | rotten ground: whoever stands on it sickens, slows and is cursed while it lasts | 28 | 22s | the Barrow King keeps it |
+
+**ARCANE & ELEMENTS**
+
+| The spell | What it does | Essence | It cools | Where it is found |
+| --- | --- | --- | --- | --- |
+| **EMBER BOLT** | a spark of the hearth, thrown: it burns what it strikes | 8 | 1s | the hearth, when it is first lit |
+| **RIME NOVA** | a ring of frost out from you: all in it are slowed, and a blow being wound up is broken | 18 | 12s | the standing stones, woken after dark |
+| **THUNDERCALL** | lightning, after a breath: it strikes through shields, and stuns | 24 | 10s | the first ruined watchtower whose beacon you light |
+| **WALL OF FLAME** | the ground alight a while: what crosses it burns, and most will not cross it | 22 | 18s | salamander ink, brewed |
+
+**WITCHCRAFT & RITUALS**
+
+| The spell | What it does | Essence | It cools | Where it is found |
+| --- | --- | --- | --- | --- |
+| **CALL THE FAMILIAR** | your bound familiar comes to fight at your side a while (with none bound, a raven) | 20 | 40s | a grimoire in a hedge-witch's hut |
+| **WAR CHANT** | everyone of yours near you hits harder and holds their nerve, a while | 24 | 30s | war-drum ink, brewed |
+| **RAISE THE FALLEN** | the dead near where you look get up and fight for you until the spell runs out | 30 | 45s | Mother Gristle keeps it |
+| **HEDGE WARD** | a circle on the ground: yours inside it take less, and mend | 22 | 24s | the Ash Choir's grimoire, at a ritual clearing |
+
+**The grimoire** is five parts of the ledger's **FORGE & MAGIC** (**F**), there once you have found anything of witchcraft, with your essence beside them. **SPELLS**: every spell, and where the ones you have not found are said to be; click a slot and then a spell to put it to hand (the first four you learn go to hand by themselves). **RUNES**: the eight runes, and cutting them (below). **BREWS**: the cauldron, and the draughts you carry, to drink. **LORE**: the pages found in the old places. **BESTIARY**: everything met in the wild, how many of each you have killed, how each is beaten, what bites it and what glances off it, and what it leaves.
+
+**Reagents.** The stranger things of the country leave something behind when you or yours kill them near you, and it goes into your **satchel**, not the store (the grimoire shows it):
+
+| Reagent | Left by |
+| --- | --- |
+| **DIRE FANG** | dire wolves (now and then a grey one) |
+| **GRAVE ASH** | husks, gaunts, barrow-wights and bone golems |
+| **BOTTLED WISP** | bog wraiths |
+| **HEARTWOOD** | forest spirits |
+| **CULT SIGIL** | cultists |
+| **HAG'S EYE** | coven witches |
+| **BLACK CINDER** | corrupted knights |
+| **GOLEM MARROW** | bone golems |
+| **MANDRAKE** | it grows where witches have been: forest spirits, cultists, coven witches and barrow-wights carry it, and the old places give it up |
+
+**Runes** are cut at home, once the town has a forge, from the grimoire's runes page: five for a blade and three for a coat. A blade rune and a coat rune can be cut into your own, and a blade rune and a coat rune into **every soldier's** at once, for three times as much. Cutting another in its place takes the first one out. A rune glows in the blade's sweep, and on a coat after dark.
+
+| The rune | Into | What it does | It is cut with | Where it is learned |
+| --- | --- | --- | --- | --- |
+| **KAUN** | a blade | what it strikes catches alight | black cinder, mandrake, 2 ember | a rune obelisk |
+| **ISA** | a blade | what it strikes is slowed | bottled wisp, mandrake, 2 ember | a rune obelisk |
+| **THURS** | a blade | what it strikes is cursed a while | cult sigil, hag's eye, 2 ember | the crossroads, or Mother Gristle |
+| **SOWILO** | a blade | it bites the dark's own things half again as deep | 2 grave ash, heartwood, 3 ember | the reliquary |
+| **URUZ** | a blade | a fifth of every wound it gives mends whoever holds it | 2 dire fang, golem marrow, 3 ember | the Barrow King |
+| **ALGIZ** | a coat | nearly a fifth less of every blow gets through | heartwood, golem marrow, 2 ember | a rune obelisk |
+| **EHWAZ** | a coat | a quarter of every blow struck in close comes back on whoever struck it | dire fang, black cinder, 2 ember | the Hollow Baron |
+| **BERKANA** | a coat | wounds close by themselves, even in a fight | 2 heartwood, mandrake, 2 ember | a rune obelisk |
+
+**The cauldron.** Your own hearth, lit, is one; so is a hedge-witch's, once you have found her hut. Stand by one and brew from the grimoire's brews page. You carry up to five of each draught, and drink them from the same page.
+
+| The brew | Out of | What it does |
+| --- | --- | --- |
+| **ESSENCE PHILTRE** | hag's eye, mandrake | forty essence back, at once |
+| **WOLFSBLOOD** | 2 dire fang, mandrake | you, and everyone of yours near you, run faster and strike harder, a while |
+| **IRONBARK TONIC** | heartwood, mandrake | you, and everyone of yours near you, take less from every blow and mend a little, a while |
+| **WITCH-FIRE OIL** | black cinder, mandrake | every blade of yours sets what it strikes alight, for most of a day |
+| **NIGHT-EYE DRAUGHT** | bottled wisp, mandrake | you see far into the dark, and the fog draws back further from you, until the sun is up |
+| **SALAMANDER INK** | 2 black cinder, mandrake | written into the grimoire: the **WALL OF FLAME** |
+| **WAR-DRUM INK** | 2 dire fang, cult sigil, mandrake | written into the grimoire: the **WAR CHANT** |
+
+**Masterworks.** Once you know a spell, the forge's **ARMS** card also lists a masterwork, one at a time, made only with what the wild gives and only at a forge that is more than a bloomery. First the **RUNE-FORGED BLADE** (16 iron, 4 ember, 3 dire fang and a golem marrow): your own blows land a sixth harder. Then **WITCH-WARDED MAIL** (20 iron, 3 ember, 2 black cinder and 2 heartwood): a tenth less of every blow gets through to you.
+
+**A familiar.** Once you know **CALL THE FAMILIAR**, a dire wolf, a forest spirit or a bog wraith that you or yours beat nearly to death yields instead of dying, and waits a while. Stand beside it and hold **E** to bind it (it takes 20 essence). It is your familiar then: the spell brings it to fight at your side a while, stronger as the fire grows, and called again while it is out, it is made whole. You keep one at a time; bind another and the first goes free. With none bound, the spell calls a raven.
+
 ## Soldiers
 
 At the barracks, train someone with no trade. It takes wood, a little iron and most of a minute.
@@ -248,11 +333,11 @@ At the barracks, train someone with no trade. It takes wood, a little iron and m
 | **SCOUT** | light and quick. Runs down archers and the routed, sees further, and is not seen in a wood until close |
 | **MEDIC** | carries bandages more than a cudgel. Keeps to the back, binds whoever is worst hurt, and gets the fallen up before it is too late. Sent out from the war table, fewer are left behind. Needs a real barracks and a **healer** in the town |
 
-Your soldiers stand in three **squads**: **I**, **II** and **III** (the soldiers' roll, **X**, moves someone from one to another). Beasts you keep in the pack are a fourth, **PK**. Each squad's row at the bottom left shows a pip for every soldier and the order it is under, and under its banner four small marks for its drill. Left to themselves, squads stand at their **posts** in the town, and go to whichever road a raid comes by.
+Your soldiers stand in three **squads**: **I**, **II** and **III** (the soldiers' roll, **K**, moves someone from one to another). Beasts you keep in the pack are a fourth, **PK**. Each squad's row at the bottom left shows a pip for every soldier and the order it is under, and under its banner four small marks for its drill. Left to themselves, squads stand at their **posts** in the town, and go to whichever road a raid comes by.
 
 ![The ledger at THE ARMY: each squad's drill, the armoury, and what rank teaches](pictures/hearth_army.jpg)
 
-The barracks card's **THE ARMY** button (or **X**) opens the ledger at the army: each squad's drill and the next one, the armoury, and what each arm learns with rank.
+The barracks card's **THE ARMY** button (or **K**) opens the ledger at the army: each squad's drill and the next one, the armoury, and what each arm learns with rank.
 
 ### Drill
 
@@ -289,7 +374,7 @@ Bows, scouts and medics wear it lighter, and get a little more than half of the 
 
 ### Rank
 
-A soldier who fights earns a rank: **RECRUIT**, **SOLDIER**, **VETERAN**, **CHAMPION**. Each is harder to kill and hits harder, and at veteran and champion each arm learns an **art** of its own. A veteran wears a pale mark over their head in a fight, a champion two gold ones. Point at a soldier on the roll (**X**, **SOLDIERS**) to see what they know.
+A soldier who fights earns a rank: **RECRUIT**, **SOLDIER**, **VETERAN**, **CHAMPION**. Each is harder to kill and hits harder, and at veteran and champion each arm learns an **art** of its own. A veteran wears a pale mark over their head in a fight, a champion two gold ones. Point at a soldier on the roll (**K**, **SOLDIERS**) to see what they know.
 
 | | At veteran | At champion |
 | --- | --- | --- |
@@ -334,6 +419,10 @@ Drag with the right button, or use **W A S D**, to look around. **Tab** again pu
 
 They are not yours to steer blow by blow, and they do not need it. Blades close, pikes strike past them, archers stay back and pick their marks, and the better drilled the squad the better it does all of it (see **Drill**). A disciplined soldier who is badly hurt steps behind the line to mend, and comes back. If you are the one in trouble, the nearest of them come for whoever is on you. What they need from you is what a commander gives: where to stand, how to stand, when to go, when to get out, and who to kill first.
 
+They watch the ground, too. A blow that is marked before it lands (a golem's slam, a witch's blight, the curse a cult calls down, your own Thundercall) is stepped out of by whoever is quick enough to see it coming, and the more skilled and the better drilled, the surer. A drilled squad goes first for whoever is cursed (your **WITHERING HEX** marks a foe for every one of them), stunned or casting, and its blades turn on whoever is at your archers, your medics or you. The bands that come against you fight the same way.
+
+After dark one soldier in each squad carries a lantern (never a bowman: their hands are full). It lights the way, and it is what the enemy's archers aim at first. By day it is put out.
+
 A squad's heart can break: when friends go down and nobody answers, it runs. A disciplined squad falls back in order instead, and a war-wise one holds longer still. **RALLY** turns it round.
 
 ![A fight at an outlaws' camp](pictures/hearth_battle.jpg)
@@ -351,7 +440,9 @@ Someone carried home is abed for a good while (half as long with a healer). Out 
 
 ## The country
 
-Hearthvale is one of fifteen stretches of country: woods, moors, fens, crags and ash lands, each with a name. Every town gets a different country. What you have not walked lies dark on your maps until you, a squad or a hawk has looked at it. Further from home it is richer and worse.
+Hearthvale is one of fifteen stretches of country: misty pinewoods, windswept moors, cursed marshes, ancient highlands and the ruined borderlands, each with a name. Every town gets a different country. What you have not walked lies dark on your maps until you, a squad or a hawk has looked at it. Further from home it is richer and worse.
+
+**The fog.** Over the ground itself, and over the corner map, a fog lies wherever nobody of yours has looked. It draws back from you as you walk (further with a hawk at your shoulder, or the night-eye draught in you), from your soldiers, from the top of a watchtower, and from any stretch your scouts have put on the map; once drawn back, it stays back. The home vale is clear from the first. Once the council knows **CARTOGRAPHY**, the corner map is drawn whole (the ground is still under its fog until somebody looks).
 
 | A place | What it is |
 | --- | --- |
@@ -364,6 +455,44 @@ Hearthvale is one of fifteen stretches of country: woods, moors, fens, crags and
 | **A hall** | another warden's, inside its palisade (see *The other wardens*) |
 
 A place you have cleared stays quiet for some days, and then somebody or something moves in again. Walk into one with your squads at your heel, or send a squad without you from the war table.
+
+### What walks out there
+
+Beyond the wolves, the boars and the husks, older things walk the country, each with a shape of its own, a way of fighting, a weakness, and something it leaves (see *Witchcraft*). The bestiary in the grimoire fills in as you meet them.
+
+| | Where, and when | What to know |
+| --- | --- | --- |
+| **DIRE WOLVES** | the misty pinewoods, after dark (and the moors, far out) | a wolf the size of a pony. They lie unseen in the trees until you are nearly on them, come all at once, and howl in more of their kind. Fire bites deep |
+| **BOG WRAITHS** | the cursed marshes, after dark | rags and marsh-light. Blades and arrows pass half through them; fire and the sun rune do not. Where they wail, the ground sickens. Gone by dawn |
+| **FOREST SPIRITS** | the pinewoods, by day (now and then the home vale) | bark and moss on long legs. They let you pass, and mend the wild about them, until struck. Fire, above all |
+| **CULTISTS** | the moors, the marshes by day, and the borderlands | hooded bands sworn to the Ash Choir. They keep their distance and curse; when the first falls, the rest blow a horn for more. Close on them fast |
+| **COVEN WITCHES** | the cursed marshes, after dark | they blight the ground they point at, send crows, and are somewhere else when a blade comes near. Watch the ground; strike after she blinks |
+| **CORRUPTED KNIGHTS** | the ancient highlands and the ruined borderlands | black plate with a coal inside, in a line behind shields, at a charge. A heavy blow, a blow from the side, or the sun rune |
+| **BONE GOLEMS** | the highlands and the borderlands, after dark | slow, and terribly strong. The slam is marked on the ground before it lands: be elsewhere, then use a club or a maul |
+
+And three **great ones** rule their parts of the country, each from a lair far out, riding their bounds after dark: **THE HOLLOW BARON** from his burnt hall in the ruined borderlands, **MOTHER GRISTLE** from her hut on stilts in the cursed marshes, and **THE BARROW KING** from his crypt in the ancient highlands. Each changes at half strength. Killed, each sends a hoard home (iron, ember, relics, crystal) and gives up a spell and a rune of its own.
+
+### The old places
+
+Older than the towns, and stranger, the old places stand off the roads. Come near one and it is found: it goes on the corner map, and a page of its lore goes into the grimoire. Stand at it and its name shows, with **E**.
+
+![The standing stones after dark, and a lantern in every squad](pictures/hearth_witch_stones.jpg)
+
+| A place | What it is |
+| --- | --- |
+| **THE STANDING STONES** | a ring of nine near home, one fallen. By day they are only stones. After dark, hold **E** to wake them: your essence runs ten deeper for good, and they teach **RIME NOVA**. Essence fills twice as fast beside them |
+| **A RUNE OBELISK** | black, with a rune cut deep into it. Read it (**E**) and the rune is yours, with twenty essence. There are four |
+| **A HEDGE-WITCH'S HUT** | nobody is home. Her grimoire teaches **CALL THE FAMILIAR**, and the cauldron by her door is one you can brew at |
+| **A SEALED CRYPT** | the dead come out of it as you come near. Beaten, the sarcophagus can be opened: **BLOOD LEECH**, a relic and some ember |
+| **A RUINED WATCHTOWER** | climb it and light the beacon: the fog draws back a long way round it, and the land about it goes on your map. The first teaches **THUNDERCALL**. There are two |
+| **A BURNED CAMP** | search the ashes: a little iron and food, grave ash and mandrake. There are two |
+| **A RITUAL CLEARING** | cultists of the Ash Choir, singing. Beaten, their grimoire teaches **HEDGE WARD** |
+| **THE CROSSROADS SHRINE** | an empty dish where the tracks meet. After dark, leave three ember in it (from your pack or the store): **WITHERING HEX**, and before long the rune **THURS** |
+| **A RELIQUARY** | knights in black plate before a broken wall. Beaten, it opens: relics, crystal, and the rune **SOWILO** |
+| **A HIDDEN CACHE** | buried, and marked by nothing but a wisp after dark. Dig it up for goods and reagents. There are four |
+| **THE LAIRS** | the great ones' own: the Hollow Hall, the hut on stilts and the Barrow King's crypt |
+
+Where a place is kept (the crypt, the clearing, the reliquary and the lairs), its keepers come out as you come near, and nothing is to be had there until they are beaten. Once beaten, they do not come back.
 
 ## The war table
 
@@ -485,6 +614,7 @@ The realm goes on while you play: its hearths grow, raid each other, raise their
 The whole of it works under a finger.
 
 - **The stick** at the left walks you, with **RUN** and **ROLL** beside it. At the right are **STRIKE** and **GUARD**, and **USE** for whatever you stand by. You strike at the nearest enemy, or the way you are walking.
+- **Spells.** Touch a slot of the spell strip over your wounds and its spell is cast at the nearest foe. The grimoire is in the ledger (**LEDGER**, then **FORGE**); in it, touch a slot and then a spell to put it to hand.
 - The pills down the left edge: **POT** (when you carry one), **HEAL** (a salve) and **MENU**.
 - Under the map: **COMMAND**, **LEDGER** (the ledger, at the tab last open), **WAR TABLE** and **REALM**.
 - The stores along the top wrap onto a second row when the screen is held upright. Touch one for the stores in the ledger.
@@ -495,7 +625,7 @@ The whole of it works under a finger.
 
 ## What is saved, and who the others are
 
-The town is saved by itself, in this browser (or in the app), every little while and whenever something changes: the town, the country, your people, your beasts, parties on the road, what the council knows and is learning, the deeds, the other wardens, and the realm.
+The town is saved by itself, in this browser (or in the app), every little while and whenever something changes: the town, the country, your people, your beasts, parties on the road, what the council knows and is learning, the deeds, the other wardens, and the realm. Your witchcraft is kept with it: the spells you know and which are to hand, your essence, the runes and what they are cut into, your satchel and draughts, the masterworks, your familiar, the lore and the bestiary, what you have done at each of the old places, and the fog as you left it.
 
 The other wardens, and every warden of the realm, are made for your town and played by the game. Emberwake is a single page with nothing behind it, so nobody else's town is on the other end of the road. Nothing happens while the page is shut: when it is opened again, the realm works out a day of its own for every four hours it was shut (at most a week of them) and tells you what came of them.
 
