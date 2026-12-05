@@ -43,14 +43,14 @@ function hFolkCome() {
 const hGo = (f, x, y) => { f.tx = x; f.ty = y; };
 // to a lot: a building's door on the far side of the street, or into a yard on the near side
 function hGoLot(f, key) {
-  const L = HS.lots[key], mx = hLotPx(hKeyI(key)); if (!L) return;
-  if (hKeyRow(key) === 's') hGo(f, mx + ((f.seed * 7) % 40) - 20, HPLAN.s - 5 - (f.seed % 9));
-  else { const s = hearthSprite(L.k, max(1, L.lv), L.seed); hGo(f, mx - s.ax + s.door + (f.seed % 5) - 2, HPLAN.n + 1); }
+  const L = HS.lots[key]; if (!L) return;
+  if (hKeyRow(key) === 's') { const mx = hLotAt(key)[0]; hGo(f, mx + ((f.seed * 7) % 40) - 20, HPLAN.s - 5 - (f.seed % 9)); }
+  else { const p = hLotStand(key, f.seed, true); hGo(f, p[0], p[1]); }
 }
 // the nearest place that takes goods in: a store's door, or the pile by the fire
 function hStoreDoor(x) {
   let best = [hMid() - 30, HPLAN.fire + 5], bd = abs(x - best[0]);
-  for (const key in HS.lots) { const L = HS.lots[key]; if (L.k !== 'store' || L.lv < 1) continue; const s = hearthSprite('store', L.lv, L.seed), dx = hLotPx(hKeyI(key)) - s.ax + s.door, d = abs(x - dx); if (d < bd) { bd = d; best = [dx, HPLAN.n + 1]; } }
+  for (const key in HS.lots) { const L = HS.lots[key]; if (L.k !== 'store' || L.lv < 1) continue; const s = hearthSprite('store', L.lv, L.seed), dx = hLotAt(key)[0] - s.ax + s.door, d = abs(x - dx); if (d < bd) { bd = d; best = [dx, HPLAN.n + 1]; } }
   return best;
 }
 // one step toward where they are going: out to the road, along it, then across to the door. True once there.
@@ -73,7 +73,7 @@ function hFolkLoad(f, L, D) {
 function hFolkSound(f, name) { const u = HU.cmd; if (u && abs(f.x - u.x) < 260 && abs(f.y - u.y) < 180) sfx(name, 14); }
 function hFolkTick(day) {
   const S = HS, mid = hMid(), half = hTownHalf(), site = S.queue.length && S.lots[S.queue[0]] ? S.queue[0] : null; let bN = 0, gi = 0;
-  const houses = Object.keys(S.lots).filter(k => S.lots[k].k === 'house' && S.lots[k].lv > 0);
+  const houses = Object.keys(S.lots).filter(k => (S.lots[k].k === 'house' || S.lots[k].k === 'keep') && S.lots[k].lv > 0);   // (the keep has beds too)
   const fest = hVilFestOn(), eve = hVilEve() && day, spots = eve ? hVilSpots() : null, u = HU.cmd, calm = !hRaidOn() && !HWD.danger, idleN = fest ? S.folk.filter(f => !f.job && !f.out).length : 0;
   for (let i = 0; i < S.folk.length; i++) {
     const f = S.folk[i]; f.px = f.x; f.py = f.y; f.t++; f.mv = 0; f.act = ''; if (f.cheer > 0) f.cheer--;
@@ -106,8 +106,8 @@ function hFolkTick(day) {
           else { f.face = g.x >= f.x ? 1 : -1; f.act = 'chat'; break; }
         }
         if (site && bN < 4) {   // (the first four idle pairs of hands are the ones that count: hBuildK)
-          const sx = hLotPx(hKeyI(site)) + ((i * 29) % 44) - 22, sy = hKeyRow(site) === 's' ? HPLAN.s - 12 + (i * 7) % 10 : HPLAN.n + 2 + (i * 5) % 4; bN++; hGo(f, sx, sy);
-          if (hStep(f, .6)) { f.act = 'build'; f.face = hLotPx(hKeyI(site)) >= f.x ? 1 : -1; if ((TOWN.t + f.seed) % 40 === 26) hFolkSound(f, (i & 1) ? 'thud' : 'saw'); }
+          const [sx, sy] = hLotStand(site, i); bN++; hGo(f, sx, sy);
+          if (hStep(f, .6)) { f.act = 'build'; f.face = hLotAt(site)[0] >= f.x ? 1 : -1; if ((TOWN.t + f.seed) % 40 === 26) hFolkSound(f, (i & 1) ? 'thud' : 'saw'); }
           break;
         }
         if (fest) {   // (round the fire, hand to hand)
@@ -138,11 +138,11 @@ function hFolkTick(day) {
         break;
       case 'field':
         if (f.t > 560 && (L.acc || 0) >= 3) { hFolkLoad(f, L, D); break; }
-        if (f.t % 170 === 1) { const nr = hKeyRow(f.job) === 'n'; hGo(f, hLotPx(hKeyI(f.job)) + frand(-26, 26) * (D.make ? .6 : 1), nr ? HPLAN.n + frand(2, 7) : HPLAN.s - frand(3, 14)); }
+        if (f.t % 170 === 1) { const nr = hKeyRow(f.job) === 'n'; hGo(f, hLotAt(f.job)[0] + frand(-26, 26) * (D.make ? .6 : 1), nr ? HPLAN.n + frand(2, 7) : HPLAN.s - frand(3, 14)); }
         if (hStep(f, .4)) {
           if (!D.make) f.act = ((f.t / 85) | 0) % 2 ? 'hoe' : 'tend';
           else if (L.short) f.act = '';   // (nothing to work: they stand at the bench and wait)
-          else { f.act = L.k === 'sawmill' ? 'saw' : L.k === 'stoneworks' ? 'chisel' : 'smith'; f.face = hLotPx(hKeyI(f.job)) >= f.x ? 1 : -1; if ((TOWN.t + f.seed) % 64 === 9) hFolkSound(f, f.act === 'saw' ? 'saw' : f.act === 'chisel' ? 'chisel' : 'clink'); }
+          else { f.act = L.k === 'sawmill' ? 'saw' : L.k === 'stoneworks' ? 'chisel' : 'smith'; f.face = hLotAt(f.job)[0] >= f.x ? 1 : -1; if ((TOWN.t + f.seed) % 64 === 9) hFolkSound(f, f.act === 'saw' ? 'saw' : f.act === 'chisel' ? 'chisel' : 'clink'); }
         }
         break;
       default: f.st = 'idle';

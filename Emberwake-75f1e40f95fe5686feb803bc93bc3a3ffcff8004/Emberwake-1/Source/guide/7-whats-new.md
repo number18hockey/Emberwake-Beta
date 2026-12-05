@@ -2,6 +2,22 @@
 
 Newest first.
 
+## A medieval town: the keep, seven new buildings, and walls of stone
+
+- **The keep.** A hall of your own, on its own ground behind the fire, and the heart of the town: a thatched **longhouse**, then a **great hall** of stone and timber, a **stone keep** between two wings, and at the last a **castle keep** of four turrets capped in slate. Each gives beds and room in the stores, the stone keep and the castle a bowman on the roof, and each level is proclaimed when it is finished.
+- **Seven more buildings**, one of each to a town, each with three levels and a picture for every one:
+  - the **windmill** (post mill, windmill & granary, great mill): every field gives more, and the town eats less;
+  - the **market** (stalls, square, hall): its traders sell what you have plenty of for what you are short of;
+  - the **archery range** (butts, range, longbow yard): your archers, and the bowmen on towers, the keep and the gatehouses, hit harder and reach further;
+  - the **apothecary** (herb garden, apothecary, stillroom): salves for half the food that mend more, more of them carried, and one made for you each morning;
+  - the **stables** (paddock, stables, horse yard): parties from the war table are quicker on the road;
+  - the **witch's tower** (alchemist's tower, witch's tower, star tower), once you know some witchcraft: spells cost less, come round sooner, and there is more essence to draw on;
+  - the **runic shrine** (runestone, runic shrine, circle of runes), once you know some witchcraft: every rune bites deeper, and essence fills fast near it.
+- **Walls that grow with the town.** The palisade has log watch posts at its corners. The stone wall has merlons and square corner towers. And from a high beacon a third level, the **gatehouse**: round towers capped in slate over a portcullis, battlements of dressed stone hung with banners and lit with torches, and a bowman on each gatehouse.
+- **Bridges.** Where the roads cross water there are bridges now, with posts along the rails and a lantern at each corner.
+- **The build list** is in six groups: the keep and homes, food and materials, craft and trade, defence and military, town life, and mysticism.
+- **Oak, parchment and wax.** The bar along the top and the dock are dark oak bound in iron. The task at hand is a note of parchment under a wax seal; word of something done comes sealed in wax of its own colour; and great news is proclaimed on a scroll that unrolls across the screen.
+
 ## One ledger, and a cleaner screen
 
 - **The ledger.** Everything the town is now lives in one window with six tabs, each with its own key: **BUILD** (**B**), **THE TOWN** (**T**: the stores and your people, **L** for the people), **THE ARMY** (**K**: squads, soldiers, beasts and the fallen), **FORGE & MAGIC** (**F**: the forge's arms, and the grimoire's five parts once you know any witchcraft), **UPGRADES** (**U**: the council) and **QUESTS** (**J**: what to do next, the deeds, the chronicle and the keys). A tab's key shuts it again, another tab's key turns to that tab, and **M** and **R** go straight on to the war table and the realm. **Z X C V** stay the spells, and on a computer **E** alone is the use key.

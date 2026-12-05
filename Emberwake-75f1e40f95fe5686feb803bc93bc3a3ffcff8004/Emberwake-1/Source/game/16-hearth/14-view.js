@@ -20,14 +20,8 @@ function hCamStep(vw, vh, free, al) {
 // the town's part of what stands: [y, 2, fn] for each thing, and its lights
 function hTownList(list, lights, shine, x0, x1) {
   const S = HS, mid = hMid(), reach = hReach();
-  for (const i of HLOTS) for (const row of ['n', 's']) {
-    const key = i + row, L = S.lots[key], mx = hLotPx(i), by = row === 'n' ? HPLAN.n : HPLAN.s, lot = abs(i) <= reach; if (mx < x0 || mx > x1) continue;
-    if (lot && !L) list.push([by - 30, 2, () => hPlotMarks(ctx, mx, by, row)]);
-    if (L) {
-      list.push([by, 2, () => { const s = hLotDraw(ctx, L, mx, by); if (s && L.lv > 0) hLive(ctx, s, mx - s.ax, by - s.h); }]);
-      if (L.lv > 0) { const s = hearthSprite(L.k, L.lv, L.seed); shine.push([s, mx - s.ax, by - s.h, L.fire]); if (L.fire) lights.push([mx, by - 18, 54]); if (S.fire && !S.low) { if (s.win.length) lights.push([mx - s.ax + s.door, by - 10, 30]); for (const q of s.glow) lights.push([mx - s.ax + q[0], by - s.h + q[1], q[2] * 1.2]); } }
-    } else if (row === 'n' && S.ruins[key]) list.push([by, 2, () => { const s = hearthSprite('ruin', 0, S.ruins[key] % 7); if (!lot) ctx.globalAlpha = .62; ctx.drawImage(s.cv, mx - s.ax, by - s.h); ctx.globalAlpha = 1; }]);
-  }
+  for (const i of HLOTS) for (const row of ['n', 's']) { const mx = hLotPx(i); if (mx >= x0 && mx <= x1) hLotList(list, lights, shine, i + row, abs(i) <= reach); }
+  if (mid > x0 - 64 && mid < x1 + 64) hLotList(list, lights, shine, HKEEP, S.fire >= HB.keep.fire);   // (the keep, behind the fire)
   if (mid > x0 && mid < x1) { const s = hHearthSpr(); list.push([HPLAN.fire, 2, () => { ctx.drawImage(s.cv, mid - s.ax, HPLAN.fire - s.h); if (S.fire && !S.low) hSmoke(ctx, mid, HPLAN.fire - s.h - 3, 3); }]); }
   if (S.fire) {
     lights.push([mid, HPLAN.fire - 6, S.low ? 50 : 84 + 24 * S.fire]);
@@ -37,11 +31,20 @@ function hTownList(list, lights, shine, x0, x1) {
   }
   hVilList(list, lights, shine, x0, x1);
 }
+// one lot's part: what stands on it and its lights, or pegs where something could (lot: the light reaches it), or a ruin
+function hLotList(list, lights, shine, key, lot) {
+  const S = HS, L = S.lots[key], row = hKeyRow(key), [mx, by] = hLotAt(key);
+  if (lot && !L) list.push([by - 30, 2, () => hPlotMarks(ctx, mx, by, row)]);
+  if (L) {
+    list.push([by, 2, () => { const s = hLotDraw(ctx, L, mx, by); if (s && L.lv > 0) hLive(ctx, s, mx - s.ax, by - s.h); }]);
+    if (L.lv > 0) { const s = hearthSprite(L.k, L.lv, L.seed); shine.push([s, mx - s.ax, by - s.h, L.fire]); if (L.fire) lights.push([mx, by - 18, 54]); if (S.fire && !S.low) { if (s.win.length) lights.push([mx - s.ax + s.door, by - 10, 30]); for (const q of s.glow) lights.push([mx - s.ax + q[0], by - s.h + q[1], q[2] * 1.2]); } }
+  } else if (row === 'n' && S.ruins[key]) list.push([by, 2, () => { const s = hearthSprite('ruin', 0, S.ruins[key] % 7); if (!lot) ctx.globalAlpha = .62; ctx.drawImage(s.cv, mx - s.ax, by - s.h); ctx.globalAlpha = 1; }]);
+}
 const HNODE_LV = { log: 0, stone: 1, berry: 2, wreck: 3, ore: 4, shard: 5, bundle: 6, crystal: 7 };
 // the country's part: whatever stands in the squares of ground the view takes in
 function hThingsList(list, lights, x0, x1, y0, y1) {
   const C = HC, u = HU.cmd, i0 = max(0, floor((x0 - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((x1 - C.x0) / 256)), j0 = max(0, floor((y0 - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((y1 - C.y0) / 256));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of hThings(i, j)) if (t[1] > x0 && t[1] < x1 && t[0] > y0 && t[0] < y1) list.push([t[0], 0, t]);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of hThings(i, j)) if (t[1] > x0 && t[1] < x1 && t[0] > y0 && t[0] < y1) { list.push([t[0], 0, t]); if (t[2] === 'bpost' && t[3]) lights.push([t[1] + 3, t[0] - 15, 30]); }
   for (const n of C.nodes) if (n.x > x0 && n.x < x1 && n.y > y0 && n.y < y1 && hNodeLeft(n) > 0) { list.push([n.y, 3, n]); if (n.k === 'shard') lights.push([n.x, n.y - 6, 26]); }
   if (HS.drop) { const d = HS.drop; if (d.x > x0 && d.x < x1) list.push([d.y, 3, d]); }
 }

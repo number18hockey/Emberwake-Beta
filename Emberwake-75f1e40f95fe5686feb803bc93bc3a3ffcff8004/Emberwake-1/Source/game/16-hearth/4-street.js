@@ -54,6 +54,21 @@ function hFlame(c, x, y, size, k) {
 function hLive(c, s, x, y) {
   if (HS.fire && !HS.low) for (const q of s.smoke) hSmoke(c, x + q[0], y + q[1]);
   for (const q of s.flag) hFlag(c, x + q[0], y + q[1]);
+  for (const q of s.sail) hSails(c, x + q[0], y + q[1], q[2], hSailTurn(x));
+}
+// how far round a windmill's sails have come: they turn by day and stand still in the dark, or while there is fighting
+const HSAIL = { t: -1, a: 0 };
+function hSailTurn(x) { if (HSAIL.t !== TOWN.t) { HSAIL.t = TOWN.t; HSAIL.a = (HSAIL.a + (G.dn > .3 && !hRaidOn() ? .021 : 0)) % TAU; } return HSAIL.a + x * .37; }
+// a windmill's sails about its hub (r: their reach): four stocks, each with a latticed sail of cloth along it.
+// k: how many pixels of the canvas one of the picture's is (a thumbnail draws them small)
+function hSails(c, x, y, r, a, k = 1) {
+  const W = HPAL.wood, Cl = HPAL.cloth, P = (px, py, col) => { c.fillStyle = col; c.fillRect(round(x + px * k), round(y + py * k), max(1, round(k)), max(1, round(k))); };
+  for (let i = 0; i < 4; i++) {
+    const t = a + i * PI / 2, ca = cos(t), sa = sin(t);
+    for (let d = round(r * .28); d <= r; d++) for (let s = 1; s <= 4; s++) P(ca * d - sa * s, sa * d + ca * s, s === 4 || d % 4 === 0 ? W[2] : (d + i) % 2 ? Cl[4] : Cl[5]);
+    for (let d = 1; d <= r + 1; d++) P(ca * d, sa * d, d > r ? W[4] : W[1]);
+  }
+  P(-1, -1, HPAL.iron[2]); P(0, -1, HPAL.iron[3]); P(-1, 0, HPAL.iron[3]); P(0, 0, HPAL.iron[4]);
 }
 // what shines on a picture: its windows after dark (nk: 0 by day to 1 at night), coals, lanterns and flames
 function hGlowOf(c, s, x, y, nk) {

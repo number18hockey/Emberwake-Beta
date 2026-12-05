@@ -42,7 +42,7 @@ const hKenLv = () => { const k = hKindOn('kennel'); return k ? HS.lots[k].lv : 0
 const hPens = () => { const k = hKindOn('kennel'); return k ? hDef(HS.lots[k]).pens : 0; };
 const hTrainFood = lv => 3 + 3 * lv, hTrainT = lv => (20 + 15 * lv) * 60;
 // where one of them stands when it is at home: in front of the kennel (by the fire, if there is no kennel)
-function hPenSpot(b) { const k = hKindOn('kennel'), o = ((b.id * 37) % 44) - 22; return k ? [hLotPx(hKeyI(k)) + o, HPLAN.s + 5 + (b.id * 5) % 7] : [hMid() - 34 + o * .5, HPLAN.walk + 22]; }
+function hPenSpot(b) { const k = hKindOn('kennel'), o = ((b.id * 37) % 44) - 22; return k ? [hLotAt(k)[0] + o, HPLAN.s + 5 + (b.id * 5) % 7] : [hMid() - 34 + o * .5, HPLAN.walk + 22]; }
 function hBeastStats(b, u) {
   const B = HBST[b.k], lv = hBeastLv(b), k = u.gkey ? u.hp / u.maxhp : b.hp;
   u.maxhp = round(B.hp * (b.k === 'hound' ? 1.3 : 1) * (1 + .15 * (lv - 1))); u.hp = max(1, round(u.maxhp * k)); u.dm = (B.dm || 1) * (1 + .1 * (lv - 1));

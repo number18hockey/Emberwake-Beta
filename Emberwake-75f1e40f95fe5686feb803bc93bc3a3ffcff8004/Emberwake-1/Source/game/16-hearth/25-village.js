@@ -48,7 +48,7 @@ function hVilPaint() {
   // for each column: the middle of a path to a yard of the near row (and its yard's level), and a doorstep of the far row
   const pc = new Float32Array(W).fill(-1e4), pv = new Uint8Array(W), ps = new Uint8Array(W), dc = new Float32Array(W).fill(-1e4), dv = new Uint8Array(W);
   for (const key in S.lots) {
-    const L = S.lots[key]; if (L.lv < 1) continue; const mx = hLotPx(hKeyI(key));
+    const L = S.lots[key]; if (L.lv < 1 || key === HKEEP) continue; const mx = hLotAt(key)[0];
     if (hKeyRow(key) === 's') { const c = mx + ((L.seed * 13) % 13) - 6 - X0; for (let x = max(0, floor(c - 9)); x < min(W, c + 10); x++) { pc[x] = c; pv[x] = L.lv; ps[x] = L.seed & 15; } }
     else { const s = hearthSprite(L.k, L.lv, L.seed), c = mx - s.ax + s.door - X0; for (let x = max(0, floor(c - 6)); x < min(W, c + 7); x++) { dc[x] = c; dv[x] = L.lv; } }
   }
@@ -180,7 +180,7 @@ function hVilNew(k, x, y, o) { const e = Object.assign({ k, id: ++HVIL.id, x, y,
 // a door of the far row near x (a home's first, if asked), or the edge of the square
 function hVilDoor(x, homes) {
   let best = null, bd = 1e9;
-  for (const key in HS.lots) { const L = HS.lots[key]; if (L.lv < 1 || hKeyRow(key) !== 'n' || (homes && L.k !== 'house')) continue; const s = hearthSprite(L.k, L.lv, L.seed), dx = hLotPx(hKeyI(key)) - s.ax + s.door, d = abs(dx - x); if (d < bd) { bd = d; best = [dx, HPLAN.n + 1, key]; } }
+  for (const key in HS.lots) { const L = HS.lots[key]; if (L.lv < 1 || hKeyRow(key) !== 'n' || key === HKEEP || (homes && L.k !== 'house')) continue; const s = hearthSprite(L.k, L.lv, L.seed), dx = hLotAt(key)[0] - s.ax + s.door, d = abs(dx - x); if (d < bd) { bd = d; best = [dx, HPLAN.n + 1, key]; } }
   return best || [hMid() + (x < hMid() ? -76 : 76), HPLAN.r0 + 2, null];
 }
 // a step toward where they are going: out to their lane, along it, then across (the same way the townsfolk walk)
@@ -218,10 +218,10 @@ function hVilTick() {
   if (hVilCount('kid') < want && (V.first || TOWN.t % 53 === 0)) {
     const homes = Object.keys(S.lots).filter(k => S.lots[k].k === 'house' && S.lots[k].lv >= 2), used = new Set(V.ppl.filter(e => e.k === 'kid').map(e => e.n));
     const n = HVKID.find(q => !used.has(q)) || 'Pip', key = homes[HVKID.indexOf(n) % homes.length], L = key && S.lots[key];
-    if (L) { const s = hearthSprite('house', L.lv, L.seed), dx = hLotPx(hKeyI(key)) - s.ax + s.door, e = hVilNew('kid', dx, HPLAN.n + 1, { n, home: key, hx: dx, hy: HPLAN.n + 1, st: 'play', sk: 20 + (HVKID.indexOf(n) % 8) }); if (V.first) { e.x = e.px = mid + frand(-60, 60); e.y = e.py = frand(HPLAN.r0 + 6, HVPLAY.y1); } }
+    if (L) { const s = hearthSprite('house', L.lv, L.seed), dx = hLotAt(key)[0] - s.ax + s.door, e = hVilNew('kid', dx, HPLAN.n + 1, { n, home: key, hx: dx, hy: HPLAN.n + 1, st: 'play', sk: 20 + (HVKID.indexOf(n) % 8) }); if (V.first) { e.x = e.px = mid + frand(-60, 60); e.y = e.py = frand(HPLAN.r0 + 6, HVPLAY.y1); } }
   }
   // the night watch, once there is a tower or a wall to keep
-  if (hVilWatchOn() && G.dn <= .3 && !raid && !hVilCount('watch')) { const tw = Object.keys(S.lots).find(k => S.lots[k].k === 'tower' && S.lots[k].lv > 0), d = tw ? hVilDoor(hLotPx(hKeyI(tw))) : hVilDoor(mid); hVilNew('watch', d[0], d[1], { hx: d[0], hy: d[1], sk: 25, st: 'walk', side: d[0] < mid ? -1 : 1 }); }
+  if (hVilWatchOn() && G.dn <= .3 && !raid && !hVilCount('watch')) { const tw = Object.keys(S.lots).find(k => S.lots[k].k === 'tower' && S.lots[k].lv > 0), d = tw ? hVilDoor(hLotAt(tw)[0]) : hVilDoor(mid); hVilNew('watch', d[0], d[1], { hx: d[0], hy: d[1], sk: 25, st: 'walk', side: d[0] < mid ? -1 : 1 }); }
   // the stallkeepers, while the market is open
   if (hVilMarket()) for (const p of hVilProps()) if (p.stall !== undefined && !V.ppl.some(e => e.k === 'keep' && e.stall === p.stall && !e.gone)) { const d = hVilDoor(p.x); hVilNew('keep', d[0], d[1], { hx: d[0], hy: d[1], stall: p.stall, g: p.g, sx: p.x, sy: p.y, sk: 21 + p.stall * 3, st: 'go' }); }
   for (const e of V.ppl) hVilOne(e, raid, fest);

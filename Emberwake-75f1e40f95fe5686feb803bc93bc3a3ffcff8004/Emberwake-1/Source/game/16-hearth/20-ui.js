@@ -1,19 +1,26 @@
 // ============================================================
 //  THE HEARTH: the look of everything written over the world.
 //  One family for every box, button and bar of the town: dark iron plates in a bronze rim, set with brass rivets, their
-//  names cast on plaques. All sizes are in ui px (640x360 on a 1280x720 screen); every stroke lands on a whole pixel.
+//  names cast on plaques; the bar across the top and the dock along the bottom of dark oak bound in iron; what is
+//  proclaimed on parchment, and sealed in wax. All sizes are in ui px (640x360 on a 1280x720 screen); every stroke lands
+//  on a whole pixel.
 //    hPlate    a box. 'panel' a window of its own (double rim, iron corners), 'card' a smaller box (one rim, rivets),
-//              'inset' a slot let into another, 'glass' a strip laid over the world. acc: a coloured edge along the top
+//              'inset' a slot let into another, 'glass' a strip laid over the world, 'wood' oak boards with iron bands at
+//              the ends, 'parch' a sheet of parchment (write on it in HUI.inkP). acc: a coloured edge along the top
 //    hPlaque   a name cast in brass, centred on a frame's top edge          hHead    a heading and its rule
+//    hSeal     a seal of wax, a picture pressed into it                      hScroll  a scroll held open, unrolling
 //    hBtn      a button. main: the one thing to do here (ember); on: chosen; off: not now (o.why says why, on hover)
 //    hChip     a picture and a number in a slot                              hBar     a bar that fills (ticks, a shine)
 //    hPips     filled and empty marks (levels, workers)                      hTipDraw what is under the pointer
-//    hToast    word of something done, slid down from the top bar            HUI_IC   the interface's small pictures
+//    hToast    word of something done, slid down from the top bar, sealed   HUI_IC   the interface's small pictures
 // ============================================================
 const HUI = {
   ink: '#0d0a14', gold: '#ffd35a', ember: '#ff8a3d', paper: '#e9dcc0', text: '#efe8f6', dim: '#aaa5be', mute: '#6f6888', bad: '#ff8f80', good: '#8fe07c', sky: '#8fd0ff',
   br: ['#22170f', '#3d2a1a', '#5e4126', '#835d36', '#ad8550', '#dcb57a'],   // bronze, dark to light
   ir: ['#100d16', '#19151f', '#221d2b', '#2c2637', '#3a3247', '#51475f'],   // iron, dark to light
+  wd: ['#130c08', '#1d140d', '#281b12', '#332318', '#402d1f', '#53392a', '#6a4a35'],   // oak, stained dark: dark to light
+  pa: ['#4b3522', '#76593a', '#a08158', '#c2a676', '#d8c193', '#e6d4ab', '#f1e4c4'],   // parchment: the scorched edge to the clean middle
+  inkP: '#3a2414', inkR: '#a3301c', wax: '#9b2226',   // ink on parchment, its red for a first letter; the wax of a seal
   cache: new Map(), toasts: []
 };
 const HUI_IC = {};
@@ -25,6 +32,7 @@ function hPlate(c, x, y, w, h, style = 'card', acc) {
   c.drawImage(hUiCache('f|' + style + '|' + w + 'x' + h + '|' + (acc || ''), () => hPlateImg(style, w, h, acc)), x - 1, y - 1);
 }
 function hPlateImg(style, w, h, acc) {
+  if (style === 'wood') return hWoodImg(w, h, acc); if (style === 'parch') return hParchImg(w, h, acc);
   const [cv, x] = mk(w + 2, h + 2), B = HUI.br, I = HUI.ir, r = (a, b, ww, hh2, col) => { if (ww > 0 && hh2 > 0) { x.fillStyle = col; x.fillRect(a, b, ww, hh2); } };
   const glass = style === 'glass', inset = style === 'inset', panel = style === 'panel';
   r(0, 0, w + 2, h + 2, glass ? 'rgba(13,10,20,.55)' : HUI.ink);
@@ -49,6 +57,99 @@ function hPlateImg(style, w, h, acc) {
     const rx = cx + sx * (panel ? 2 : 1) - (sx < 0 ? 1 : 0), ry = cy + sy * (panel ? 2 : 1) - (sy < 0 ? 1 : 0);
     r(rx, ry, 2, 2, B[5]); r(rx + 1, ry + 1, 1, 1, B[2]); r(rx, ry, 1, 1, '#fff1c8');
   }
+  return cv;
+}
+// ---------------- oak, parchment and wax ----------------
+// boards of oak laid along the strip (X, Y, w, h) of g: each its own shade, the grain in long streaks, a knot here and
+// there, and where one board ends along its length and the next begins, a joint with a nail either side of it
+function hWoodPaint(g, X, Y, w, h, seed = 0) {
+  const D = HUI.wd, n = max(1, round(h / 8)), r = (a, b, ww, hh2, col) => { if (ww > 0 && hh2 > 0) { g.fillStyle = col; g.fillRect(a, b, ww, hh2); } };
+  for (let i = 0; i < n; i++) {
+    const y0 = Y + round(i * h / n), bh = Y + round((i + 1) * h / n) - y0, q = i + seed * 7, s = hh(q, 3, 5) < .5 ? 2 : 3;
+    r(X, y0, w, bh, D[s]);
+    for (let k = 0, m = (w * bh / 22) | 0; k < m; k++) { const gx = X + ((hh(k, q, 13) * w) | 0); r(gx, y0 + 1 + ((hh(k, q, 11) * (bh - 1)) | 0), min(3 + ((hh(k, q, 17) * 28) | 0), X + w - gx), 1, hh(k, q, 19) < .72 ? D[s - 1] : D[s + 1]); }
+    if (bh > 5) for (let k = 0; k < w / 150; k++) if (hh(k, q, 23) < .6) { const kx = X + 8 + ((hh(k, q, 29) * (w - 16)) | 0), ky = y0 + 2 + ((hh(k, q, 31) * (bh - 4)) | 0); r(kx - 2, ky - 1, 6, 3, D[s - 1]); r(kx - 1, ky, 4, 1, D[0]); r(kx, ky - 1, 2, 1, D[s + 1]); }
+    r(X, y0, w, 1, i ? D[0] : D[s + 2]); if (bh > 3) r(X, y0 + 1, w, 1, D[s + 1]);   // (the seam with the board above, and under it the board's edge in the light; the top board's own edge, lit)
+    for (let jx = X + 24 + ((hh(q, w, 37) * 80) | 0); jx < X + w - 16; jx += 70 + ((hh(jx, q, 41) * 90) | 0)) { r(jx, y0 + 1, 1, bh - 1, D[0]); r(jx + 1, y0 + 1, 1, bh - 1, D[s + 1]); if (bh > 4) { const ny = y0 + (bh >> 1) - 1; hNail(g, jx - 4, ny); hNail(g, jx + 3, ny); } }
+  }
+}
+// the head of an iron nail, 2 px across
+function hNail(g, x, y) { g.fillStyle = HUI.ir[5]; g.fillRect(x, y, 2, 2); g.fillStyle = '#9d94b0'; g.fillRect(x, y, 1, 1); g.fillStyle = HUI.ir[0]; g.fillRect(x + 1, y + 1, 1, 1); }
+function hWoodImg(w, h, acc) {
+  const [cv, x] = mk(w + 2, h + 2), I = HUI.ir, n = max(1, round(h / 8)), r = (a, b, ww, hh2, col) => { if (ww > 0 && hh2 > 0) { x.fillStyle = col; x.fillRect(a, b, ww, hh2); } };
+  r(0, 0, w + 2, h + 2, HUI.ink); hWoodPaint(x, 1, 1, w, h, w + h); r(1, h, w, 1, HUI.wd[0]);
+  if (acc) { r(1, 1, w, 1, acc); for (let i = 0; i < 5; i++) r(1, 2 + i, w, 1, rgbaHex(acc, .13 * (1 - i / 5))); }
+  // a band of iron round each end, nailed through every board
+  for (const bx of [2, w - 4]) { r(bx, 1, 4, h, I[3]); r(bx, 1, 1, h, I[5]); r(bx + 3, 1, 1, h, I[1]); r(bx, 1, 4, 1, I[5]); r(bx, h, 4, 1, I[0]); for (let i = 0; i < n; i++) hNail(x, bx + 1, round((i + .5) * h / n)); }
+  return cv;
+}
+// a sheet of parchment w by h: clean in the middle and browned for edge px in from its edges, mottled, a fibre here and there
+function hParchCv(w, h, edge = 3) {
+  const [cv, x] = mk(w, h), im = x.createImageData(w, h), d = im.data, P = HUI.pa.map(hexRGB);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const e = min(i, w - 1 - i, j, h - 1 - j), n = hh(i, j, 3), m = hh(i >> 3, j >> 2, 5) * .6 + hh(i >> 4, j >> 3, 7) * .5;
+    const v = 6.3 - m - (e < edge ? (edge - e) * 1.2 : 0) + (n - .5) * .8 - (n < .04 ? 1 : 0) - (hh(i >> 3, j, 9) < .035 ? .8 : 0);
+    const p = P[clamp(round(v), 0, 6)], o = (j * w + i) * 4; d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = 255;
+  }
+  x.putImageData(im, 0, 0); return cv;
+}
+function hParchImg(w, h, acc) {
+  const [cv, x] = mk(w + 2, h + 2); x.fillStyle = HUI.ink; x.fillRect(0, 0, w + 2, h + 2); x.drawImage(hParchCv(w, h, 3), 1, 1);
+  if (acc) { x.fillStyle = acc; x.fillRect(1, 1, w, 1); }
+  return cv;
+}
+// a picture in one colour, its shape kept (kept for each picture and colour)
+const HTINT = new WeakMap();
+function hTint(im, col) {
+  let m = HTINT.get(im); if (!m) HTINT.set(im, m = new Map()); let v = m.get(col);
+  if (!v) { const [cv, g] = mk(im.width, im.height); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, im.width, im.height); m.set(col, v = cv); }
+  return v;
+}
+// the wax a bright colour of the interface leans to: its hue, deep and strong (gold gives amber wax, sky blue a deep blue)
+function hWax(col) {
+  if (!col || col[0] !== '#' || col.length !== 7) return HUI.wax;
+  return hUiCache('wax|' + col, () => {
+    const [R, G2, B] = hexRGB(col).map(v => v / 255), hi = max(R, G2, B), dl = hi - min(R, G2, B); if (dl < .08) return HUI.wax;
+    const hu = hi === R ? ((G2 - B) / dl + 6) % 6 : hi === G2 ? (B - R) / dl + 2 : (R - G2) / dl + 4, C = .68 * .62, X = C * (1 - abs(hu % 2 - 1)), m = .34 - C / 2;
+    const q = hu < 1 ? [C, X, 0] : hu < 2 ? [X, C, 0] : hu < 3 ? [0, C, X] : hu < 4 ? [0, X, C] : hu < 5 ? [X, 0, C] : [C, 0, X];
+    return '#' + q.map(v => clamp(round((v + m) * 255), 0, 255).toString(16).padStart(2, '0')).join('');
+  });
+}
+// a seal of wax, centred at cx, cy: a round of it squeezed out unevenly at its edge and lit from above on the left, a ring
+// pressed into it, and the picture ic stamped in the middle (the town's flame if none). r: its radius; col: its wax
+function hSeal(c, cx, cy, r = 6, ic, col = HUI.wax) {
+  const o = r + 2; c.drawImage(hUiCache('seal|' + r + '|' + col, () => hSealImg(r, col)), round(cx) - o, round(cy) - o);
+  const mark = ic || HUI_IC.fire; if (!mark) return; const x = round(cx - mark.width / 2), y = round(cy - mark.height / 2);
+  c.drawImage(hTint(mark, mix(col, '#000000', .6)), x + 1, y + 1); c.drawImage(hTint(mark, mix(col, '#ffffff', .55)), x, y);
+}
+function hSealImg(r, col) {
+  const o = r + 2, S = o * 2 + 1, [cv, g] = mk(S, S), L2 = mix(col, '#ffffff', .45), L1 = mix(col, '#ffffff', .2), D1 = mix(col, '#000000', .3), D2 = mix(col, '#000000', .55), ring = r * .72, ph = r * 1.7;
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const dx = i - o, dy = j - o, d = hypot(dx, dy), a = Math.atan2(dy, dx), R = r + .35 * sin(a * 3 + ph) + .25 * sin(a * 5 + ph * 2); if (d > R + 1) continue;
+    const lit = -(dx + dy) / (r * 1.45);   // (1 at the top left, -1 at the bottom right)
+    g.fillStyle = d > R ? HUI.ink : abs(d - ring) < .5 ? (dx + dy < 0 ? D2 : L1) : d > ring ? (lit > .42 ? L1 : lit < -.38 ? D1 : col) : mix(col, '#000000', .16);
+    g.fillRect(i, j, 1, 1);
+  }
+  g.fillStyle = L2; g.fillRect(o - round(r * .55), o - round(r * .62), 2, 1);   // (a glint where the light catches it)
+  return cv;
+}
+// a scroll held open between its two rolls: w by h of sheet, k (0..1) of it unrolled from the middle out. Returns where the
+// sheet is now, [x, y, w, h], to write on
+function hScroll(c, cx, y, w, h, k = 1) {
+  const sw = round(w * clamp(k, 0, 1)), x = round(cx - sw / 2), roll = hUiCache('roll|' + h, () => hRollImg(h));
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x - 6, y + 3, sw + 12, h + 1);
+  c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, sw + 2, h + 2);
+  if (sw > 0) c.drawImage(hUiCache('scroll|' + w + 'x' + h, () => hParchCv(w, h, 2)), round((w - sw) / 2), 0, sw, h, x, y, sw, h);
+  c.drawImage(roll, x - 8, y - 6); c.drawImage(roll, x + sw - 1, y - 6);
+  return [x, y, sw, h];
+}
+// one end of a scroll, rolled up: the sheet wound round a rod, standing upright, a wooden knob at either end of the rod
+function hRollImg(h) {
+  const RH = h + 12, [cv, g] = mk(9, RH), P = HUI.pa, D = HUI.wd, r = (a, b, ww, hh2, col) => { g.fillStyle = col; g.fillRect(a, b, ww, hh2); };
+  for (const ky of [0, RH - 4]) { r(2, ky, 5, 4, HUI.ink); r(3, ky + 1, 3, 2, D[4]); r(3, ky + 1, 1, 1, D[6]); r(5, ky + 2, 1, 1, D[2]); }
+  r(0, 3, 9, RH - 6, HUI.ink); [P[1], P[3], P[5], P[6], P[5], P[3], P[2]].forEach((col, i) => r(1 + i, 4, 1, RH - 8, col));
+  r(1, 4, 7, 1, P[4]); r(3, 4, 3, 1, P[1]); r(4, 4, 1, 1, P[0]);   // (its top: the turns of the sheet round the rod)
+  r(1, RH - 5, 7, 1, P[1]);   // (in shade along its foot)
   return cv;
 }
 // a name cast in brass: a plaque with two tails, centred at cx, its top at y. Returns its width
@@ -131,12 +232,13 @@ function hToast(title, sub, col, ic) { const T = HUI.toasts; if (T.some(q => q.t
 // it stands, [left, top, right, bottom, how solid], for the news down the left to give way to)
 function hToastDraw(c, y0, xl = 0, xr = VS.uw) {
   const T = HUI.toasts; if (!T.length) return null; const q = T[0]; q.t++; if (q.t > 300) { T.shift(); return null; }
-  const room = xr - xl, fit = room >= 150, a = clamp(min(q.t / 14, (300 - q.t) / 30), 0, 1), subs = q.sub ? wrapText(q.sub, fit ? min(230, room - 20) : min(VS.uw - 40, 230)) : [];
-  const tw = max(textW(q.title) + (q.ic ? q.ic.width + 4 : 0), ...subs.map(l => textW(l))), w = tw + 20, h = 15 + subs.length * 9;
+  const room = xr - xl, fit = room >= 164, a = clamp(min(q.t / 14, (300 - q.t) / 30), 0, 1), subs = q.sub ? wrapText(q.sub, fit ? min(216, room - 34) : min(VS.uw - 54, 216)) : [];
+  const tw = max(textW(q.title), ...subs.map(l => textW(l))), w = tw + 34, h = max(19, 15 + subs.length * 9);
   let x = round((VS.uw - w) / 2); if (fit && x < xl) x = xl + max(0, floor((room - w) / 2)); const y = round(y0 + (1 - min(1, q.t / 14)) * -10) + 4;
-  c.globalAlpha = a; hPlate(c, x, y, w, h, 'card', q.col);
-  let tx = x + 10; if (q.ic) { c.drawImage(q.ic, tx, y + 5); tx += q.ic.width + 4; } textS(c, q.title, tx, y + 5, q.col);
-  subs.forEach((l, i) => drawText(c, l, x + 10, y + 15 + i * 9, HUI.paper)); c.globalAlpha = 1;
+  // (sealed, like a letter: its picture pressed into wax of its own colour)
+  c.globalAlpha = a; hPlate(c, x, y, w, h, 'card', q.col); hSeal(c, x + 12, y + round(h / 2), 7, q.ic, hWax(q.col));
+  textS(c, q.title, x + 24, y + 5, q.col);
+  subs.forEach((l, i) => drawText(c, l, x + 24, y + 15 + i * 9, HUI.paper)); c.globalAlpha = 1;
   return [x, y, x + w, y + h, a];
 }
 // ---------------- the interface's own small pictures ----------------

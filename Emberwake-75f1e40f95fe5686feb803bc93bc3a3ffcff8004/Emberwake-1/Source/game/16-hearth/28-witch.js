@@ -32,7 +32,9 @@ const HSPELL = {
   ward: { n: 'HEDGE WARD', p: 'rite', cost: 22, cd: 1440, rng: 150, r: 56, col: '#ffe08a', d: 'a circle of protection on the ground: yours inside it take less, and mend', how: "the Ash Choir's grimoire, taken at a ritual clearing" }
 };
 const HSPELL_K = Object.keys(HSPELL), HSPELL_KEYS = ['KeyZ', 'KeyX', 'KeyC', 'KeyV'], HSPELL_CAP = ['Z', 'X', 'C', 'V'];
-const hEssMax = () => 60 + ((HS && HS.witch && HS.witch.max) | 0);
+const hEssMax = () => 60 + ((HS && HS.witch && HS.witch.max) | 0) + (HS ? hEssMore() : 0);
+// what a spell costs and how long until it comes round again: the witch's tower takes some off both (36-buildings.js)
+const hSpellCost = D => round(D.cost * (1 - (HS ? hSpellK() : 0))), hSpellCd = D => round(D.cd * (1 - (HS ? hSpellK() : 0)));
 const hWitchOn = () => !!(HS && HS.witch && HS.witch.known.length);
 const hSpellPow = () => 1 + .12 * min(8, HS ? HS.fire : 0);
 Object.assign(SFX, {
@@ -59,7 +61,7 @@ function hWitchBlank() { return { ess: 60, max: 0, known: [], slot: ['', '', '',
 function hWitchLoad(S, d) {
   const W = S.witch = hWitchBlank(); if (!d || typeof d !== 'object') return;
   const list = (a, ok) => Array.isArray(a) ? a.filter((k, i) => typeof k === 'string' && ok(k) && a.indexOf(k) === i) : [];
-  W.max = clamp(d.max | 0, 0, 60); W.ess = clamp(num(d.ess, 60), 0, 60 + W.max);
+  W.max = clamp(d.max | 0, 0, 60); W.ess = clamp(num(d.ess, 60), 0, HS === S ? hEssMax() : 60 + W.max);   // (with a witch's tower: its lots are read before this)
   W.known = list(d.known, k => !!HSPELL[k]); if (Array.isArray(d.slot)) W.slot = [0, 1, 2, 3].map(i => W.known.includes(d.slot[i]) && d.slot.indexOf(d.slot[i]) === i ? d.slot[i] : '');
   W.runes = list(d.runes, k => typeof HRUNE !== 'undefined' && !!HRUNE[k]);
   for (const s of ['rune', 'arun']) if (d[s] && typeof d[s] === 'object') for (const p of ['w', 'a']) { const k = d[s][p]; if (W.runes.includes(k) && HRUNE[k].on === p) W[s][p] = k; }
@@ -122,7 +124,7 @@ function hCastWhy(k) {
   const W = HS.witch, u = HU.cmd, D = HSPELL[k]; if (!W || !D || !W.known.includes(k)) return 'not known';
   if (!u || u.st === 'down' || HWD.fall) return 'you are down';
   if (HWITCH.cd[k] > 0) return 'not ready yet';
-  if (W.ess < D.cost) return 'not enough essence';
+  if (W.ess < hSpellCost(D)) return 'not enough essence';
   if (u.st === 'stun' || u.st === 'roll' || u.st === 'wind') return 'busy';
   if (TOWN.cmdv || UI.open) return 'not now';
   return '';
@@ -141,7 +143,7 @@ function hCast(k, near) {
   const why = hCastWhy(k); if (why) { sfx('deny'); if (why === 'not enough essence') HWITCH.lowT = HU.t; else if (why === 'not ready yet') HWITCH.waitT = HU.t; return false; }
   const W = HS.witch, u = HU.cmd, D = HSPELL[k], A = hAimAt(D, near);
   if (!HCAST[k](u, A, D)) { sfx('deny'); return false; }
-  W.ess -= D.cost; HWITCH.cd[k] = D.cd; HWITCH.castT = HU.t; HWITCH.castK = k;
+  W.ess -= hSpellCost(D); HWITCH.cd[k] = hSpellCd(D); HWITCH.castT = HU.t; HWITCH.castK = k;
   if (u.st === 'idle' || u.st === 'rec') { u.st = 'rec'; u.stT = 14; u.struck = HU.t; }
   hFx('ring', u.x, u.y - 4, { life: 16, r: 11, col: D.col }); sfx('cast', 0); G.dirty = true; return true;
 }
@@ -269,18 +271,19 @@ function hWitchDmg(a, v, dmg, o, blocked) {
   dmg *= hWoundK(v, dt);
   if (v.ws) { if (v.ws.hex > t) dmg *= 1.35; if (v.ws.ward > t) dmg *= .6; if (v.ws.bark > t) dmg *= .8; }
   if (a && a.ws) { if (a.ws.chant > t) dmg *= 1.25; if (a.ws.hex > t) dmg *= .85; }
-  const rw = a ? hRuneOf(a, 'w') : '', ra = hRuneOf(v, 'a');
-  if (rw === 'sowilo' && hDarkOf(v)) dmg *= 1.5;
-  if (ra === 'algiz') dmg *= .82;
+  // (a rune does more when the town has a runic shrine: rk, 36-buildings.js. Only your own side carries them)
+  const rw = a ? hRuneOf(a, 'w') : '', ra = hRuneOf(v, 'a'), rk = rw || ra ? hRuneK() : 1;
+  if (rw === 'sowilo' && hDarkOf(v)) dmg *= 1 + .5 * rk;
+  if (ra === 'algiz') dmg *= 1 - .18 * rk;
   if (a === HU.cmd && HS.witch.mw.w && !K.spell && !o.arrow) dmg *= 1.15;
   if (v === HU.cmd && HS.witch.mw.a) dmg *= .9;
   if (!blocked && a && a !== v && a.team !== v.team) {
-    if (rw === 'kaun' && !K.spell) hStatus(v, 'burn', 180, a, { bd: 2 });
+    if (rw === 'kaun' && !K.spell) hStatus(v, 'burn', round(180 * rk), a, { bd: 2 });
     else if (HWITCH.oil > t && a.team === 0 && !K.spell) hStatus(v, 'burn', 150, a, { bd: 2 });
-    if (rw === 'isa' && !K.spell) hStatus(v, 'chill', 180, a);
-    if (rw === 'thurs' && !K.spell) hStatus(v, 'hex', 240, a);
-    if (rw === 'uruz' && hAlive(a)) a.hp = min(a.maxhp, a.hp + dmg * .2);
-    if (ra === 'ehwaz' && !o.arrow && hAlive(a)) HWITCH.thorns.push([a, dmg * .25, v]);
+    if (rw === 'isa' && !K.spell) hStatus(v, 'chill', round(180 * rk), a);
+    if (rw === 'thurs' && !K.spell) hStatus(v, 'hex', round(240 * rk), a);
+    if (rw === 'uruz' && hAlive(a)) a.hp = min(a.maxhp, a.hp + dmg * .2 * rk);
+    if (ra === 'ehwaz' && !o.arrow && hAlive(a)) HWITCH.thorns.push([a, dmg * .25 * rk, v]);
     if (K.burn && K.spell) hStatus(v, 'burn', K.burn, a, { bd: K.bd || 3 });
     if (K.hex) hStatus(v, 'hex', K.hex, a);
     if (K.chill) hStatus(v, 'chill', K.chill, a);

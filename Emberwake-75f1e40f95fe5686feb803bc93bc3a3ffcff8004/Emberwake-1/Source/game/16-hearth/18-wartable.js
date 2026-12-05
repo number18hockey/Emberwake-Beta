@@ -90,7 +90,7 @@ const hOdds = r => clamp(Math.pow(r, 1.7) / (1 + Math.pow(r, 1.7)), .03, .97);
 const hOddsWord = p => p >= .85 ? 'it should be yours' : p >= .68 ? 'the odds are good' : p >= .55 ? 'better than even' : p >= .45 ? 'it could go either way' : p >= .3 ? 'the odds are against you' : 'it would be folly';
 // where those who would go are now, as one point; and how long the road out is from there
 function hMissionFrom(bits) { let x = 0, y = 0, n = 0; for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (bits >> i & 1 && q && q.n) { x += q.cx; y += q.cy; n++; } } return n ? [x / n, y / n] : [hMid(), 184]; }
-const hRoadT = (x0, y0, x1, y1) => { const k = hTech('roads') ? .67 : 1; return clamp(round(hypot(x1 - x0, y1 - y0) / 1.05 * k), round(420 * k), 7200); };   // (pathfinders: a third faster)
+const hRoadT = (x0, y0, x1, y1) => { const k = (hTech('roads') ? .67 : 1) * hRideK(); return clamp(round(hypot(x1 - x0, y1 - y0) / 1.05 * k), round(420 * k), 7200); };   // (pathfinders: a third faster. Horses from the stables: 36-buildings.js)
 function hMissionSqName(bits) { const n = []; for (let i = 0; i < 3; i++) if (bits >> i & 1) n.push(HSQ[i].n); const s = n.length ? (n.length > 1 ? 'Squads ' : 'Squad ') + n.join(' and ') : ''; return s + (bits & 8 ? (s ? ' and the pack' : 'The pack') : ''); }
 function hMissionAt(M) { if (M.rw >= 0 && HS.realm && HS.realm.w[M.rw]) return HS.realm.w[M.rw].hn + ', in the realm'; const s = HC.sites[M.site], R = HC.regs[M.reg] || HC.regs[0]; return s ? hSiteName(s) : HS.seen[R.id] ? R.name : 'the dark ' + hWay(R.cx, R.cy).replace('a short way ', ''); }
 function hMissionWhy(k, s, R, bits) {

@@ -253,7 +253,7 @@ function hWildTick() {
     const d = hypot(p.x - c.x, p.y - c.y); if ((p.k === 'stones' || p.k === 'obelisk') && d < p.r + 70) near = 1;   // (essence fills twice as fast by the old stones)
     if (!W.wild[p.id] && c.st !== 'down' && d < (p.k === 'cache' ? 40 : p.r + 110)) hWildFound(p);
   }
-  HWITCH.near = near; if (HU.t % 30) return;
+  HWITCH.near = near || hShrineNear(c); if (HU.t % 30) return;   // (and by the town's runic shrine: 36-buildings.js)
   // the keepers: out when you come near, put away again when you are far off (and never again, once they are beaten)
   for (const p of C.wild) {
     if (!HWILD_KEEP[p.k]) continue; const V = HWILD.live[p.id]; let d = hypot(p.x - c.x, p.y - c.y);

@@ -106,7 +106,7 @@ function hCmdWake() {
   G.clock = (G.clock + .14) % 1; if (typeof hArmyRecall === 'function') hArmyRecall();
   G.banner = { text: 'YOU WAKE BY THE FIRE', sub: S.drop ? 'someone carried you home. your pack lies where you fell' : 'someone carried you home', t: 0 }; hSay(S.drop ? 'You were carried home. What you had on your back is still out there, where you fell.' : 'You were carried home.', '#ff9a8a'); G.dirty = true;
 }
-function hUseSalve() { const u = HU.cmd, g = HS.gear; if (!g.salve || u.hp >= u.maxhp || u.st === 'down') { sfx('deny'); return; } g.salve--; u.hp = min(u.maxhp, u.hp + round(u.maxhp * .45)); sfx('heal', 0); hPopAt(u.x, u.y - 28, '+' + round(u.maxhp * .45), '#7ddc6f'); hFx('ring', u.x, u.y - 4, { life: 20, r: 16, col: '#7ddc6f' }); G.dirty = true; }
+function hUseSalve() { const u = HU.cmd, g = HS.gear; if (!g.salve || u.hp >= u.maxhp || u.st === 'down') { sfx('deny'); return; } g.salve--; const n = round(u.maxhp * hSalveMend()); u.hp = min(u.maxhp, u.hp + n); sfx('heal', 0); hPopAt(u.x, u.y - 28, '+' + n, '#7ddc6f'); hFx('ring', u.x, u.y - 4, { life: 20, r: 16, col: '#7ddc6f' }); G.dirty = true; }
 function hThrowPot() {
   const u = HU.cmd, g = HS.gear; if (!g.pots || u.st !== 'idle') { sfx('deny'); return; } g.pots--; const d = min(150, hypot(TOWN.mx - u.x, TOWN.my - u.y)), a = u.aim === undefined ? u.ang : u.aim;
   hShootAt(u, u.x + cos(a) * d, u.y + sin(a) * d, { shot: 3.2, dmg: 0, proj: 'pot', snd: 'swing2' }, null); u.st = 'rec'; u.stT = 18; u.struck = HU.t; G.dirty = true;

@@ -81,8 +81,8 @@ function hRuneCut(k, army) {
 function hRuneSlash(u) { const k = hRuneOf(u, 'w'); return k ? HRUNE[k].col : null; }
 // berkana mends; a carved coat glows faintly in the dark (33-witch-air.js draws the glow)
 function hRuneTick() {
-  if (HU.t % 60) return; const W = HS.witch;
-  for (const u of HU.list) { if (!hAlive(u) || u.team !== 0 || u.hp >= u.maxhp) continue; if (hRuneOf(u, 'a') === 'berkana') u.hp = min(u.maxhp, u.hp + (u === HU.cmd ? 1.6 : 1)); if (u.ws && u.ws.mend > HU.t) u.hp = min(u.maxhp, u.hp + 1); }
+  if (HU.t % 60) return; const W = HS.witch, rk = W.rune.a === 'berkana' || W.arun.a === 'berkana' ? hRuneK() : 1;
+  for (const u of HU.list) { if (!hAlive(u) || u.team !== 0 || u.hp >= u.maxhp) continue; if (hRuneOf(u, 'a') === 'berkana') u.hp = min(u.maxhp, u.hp + (u === HU.cmd ? 1.6 : 1) * rk); if (u.ws && u.ws.mend > HU.t) u.hp = min(u.maxhp, u.hp + 1); }
   if (W.rune.a === 'berkana' && HU.cmd && HU.cmd.hp < HU.cmd.maxhp && HU.cmd.onScreen && HU.t % 240 === 0) hFx('ring', HU.cmd.x, HU.cmd.y - 4, { life: 18, r: 10, col: HRUNE.berkana.col });
 }
 

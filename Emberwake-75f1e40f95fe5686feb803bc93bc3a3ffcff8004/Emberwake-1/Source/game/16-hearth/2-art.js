@@ -5,6 +5,7 @@
 //    win    window panes [x, y, w, h] that glow at night          smoke  chimney tops [x, y]
 //    glow   coals and lanterns [x, y, r, kind]                    flag   banner poles [x, y] (the cloth is drawn live)
 //    door   where folk go in (x from the picture's left)          fire   an open flame [x, y, size]
+//    sail   a windmill's hub [x, y, reach]: its sails are drawn live, turning (4-street.js hSails)
 //  A picture stands on its bottom row; ax is its middle. Light comes from the upper left.
 // ============================================================
 const HPAL = {
@@ -30,7 +31,7 @@ function hearthSprite(kind, lv, seed) {
   return s;
 }
 function hearthDraw(kind, lv, seed) {
-  const o = { win: [], smoke: [], glow: [], flag: [], fire: [], door: 0 }, R = mulberry32((seed + 3) * 7919 + lv * 131 + kind.length * 1013 + kind.charCodeAt(0) * 17);
+  const o = { win: [], smoke: [], glow: [], flag: [], fire: [], sail: [], door: 0 }, R = mulberry32((seed + 3) * 7919 + lv * 131 + kind.length * 1013 + kind.charCodeAt(0) * 17);
   const K = hearthKit(R, o), hi = !!(HHIGH[kind] && HHIGH[kind](K, lv, o));   // (the upper levels' own pictures: 26-high-art.js)
   if (!hi) (HDRAW[kind] || HDRAW.house)(K, lv, o);
   if (!hi && HTOP[kind] && lv > HTOP[kind]) hGrow(K, o, lv - HTOP[kind]);   // (raised past its last picture: 22-works-art.js)
@@ -298,15 +299,6 @@ const HDRAW = {
   },
   // ---- the well ----
   well(K, lv, o) { const { rc, px } = K; K.begin(24, 30); const by = 29; K.stone(4, by - 8, 16, 9); rc(3, by - 9, 18, 2, HPAL.stone[4]); rc(3, by - 9, 18, 1, HPAL.stone[5]); K.post(5, by - 9, 14, HPAL.wood, 2); K.post(17, by - 9, 14, HPAL.wood, 2); K.roof(1, by - 29, 22, 7, 'wood', 5); rc(6, by - 19, 12, 1, HPAL.wood[4]); rc(12, by - 18, 1, 6, HPAL.cloth[2]); rc(10, by - 12, 5, 3, HPAL.wood[3]); rc(10, by - 12, 5, 1, HPAL.iron[3]); px(19, by - 18, HPAL.iron[4]); px(20, by - 17, HPAL.iron[4]); K.tuft(0, by); K.tuft(20, by); o.door = 12; },
-  // ---- a market stall under a striped awning ----
-  market(K, lv, o) {
-    const { rc, px, ri } = K; K.begin(44, 34); const by = 33, cs = [['#8c3c27', '#e0d4b8'], ['#35435c', '#e0d4b8'], ['#34682f', '#dcc47c']][ri(0, 2)];
-    K.post(3, by, 26, HPAL.wood, 2); K.post(38, by, 26, HPAL.wood, 2); K.awning(0, by - 29, 44, 7, cs[0], cs[1]);
-    K.board(4, by - 11, 35, 4); rc(4, by - 7, 35, 7, HPAL.wood[1]); K.plank(5, by - 7, 33, 7, HPAL.wood);
-    for (let i = 0; i < 9; i++) { const c = ['#d9534f', '#e8a23c', '#74b04e', '#c9aa5c', '#96523f'][ri(0, 4)]; rc(6 + i * 3 + ri(0, 1), by - 13, 2, 2, c); px(6 + i * 3, by - 13, 'rgba(255,255,255,.3)'); }
-    rc(8, by - 22, 1, 8, HPAL.cloth[2]); rc(7, by - 15, 3, 3, '#aa5133'); rc(30, by - 22, 1, 6, HPAL.cloth[2]); rc(28, by - 17, 5, 2, HPAL.hay[2]); K.lantern(20, by - 21);
-    K.crate(40, by, 5); K.sack(-1 + 1, by); o.door = 22;
-  },
   // ---- the healer's round hut, herbs drying at the door ----
   healer(K, lv, o) {
     const { rc, px, ri } = K; K.begin(44, 46); const by = 45, x0 = 7, w = 30, wy = by - 17;
@@ -386,17 +378,12 @@ const HDRAW = {
     K.roof(-0, by - 63, 40, 9, S ? 'slate' : 'wood', 5); for (const lx of [2, 37]) rc(lx, by - 55, 1, 7, HPAL.wood[3]);
     K.lantern(10, by - 34); K.lantern(27, by - 34); o.gate = [9, by - 36, 22, 36]; o.flag.push([20, by - 63 - 8 + 9]); o.door = 20;
   },
-  // ---- the training yard, the range and the fields: low things on the near side of the street ----
+  // ---- the training yard and the fields: low things on the near side of the street (the range and the market: 39-trade-art.js) ----
   yard(K, lv, o) {
     const { rc, px } = K; K.begin(60, 26); const by = 25;
     const dummy = (x) => { rc(x, by - 13, 1, 13, HPAL.wood[3]); rc(x - 3, by - 10, 7, 1, HPAL.wood[3]); rc(x - 2, by - 12, 5, 6, HPAL.hay[2]); rc(x - 2, by - 12, 1, 6, HPAL.hay[3]); rc(x - 1, by - 15, 3, 3, HPAL.hay[1]); rc(x - 2, by - 9, 5, 1, HPAL.cloth[1]); };
     dummy(10); dummy(30); rc(44, by - 12, 1, 12, HPAL.wood[3]); rc(52, by - 12, 1, 12, HPAL.wood[3]); rc(43, by - 11, 11, 1, HPAL.wood[4]); for (let i = 0; i < 3; i++) { rc(45 + i * 3, by - 10, 1, 9, HPAL.wood[4]); rc(45 + i * 3 - 1, by - 7 - (i & 1), 1, 3, HPAL.iron[4]); }
     for (let i = 0; i < 16; i++) px(2 + i * 4 - (i & 1), by, HPAL.dirt[4]); o.door = 20;
-  },
-  range(K, lv, o) {
-    const { rc, px } = K; K.begin(60, 24); const by = 23;
-    const butt = (x) => { rc(x - 4, by - 12, 9, 11, HPAL.hay[1]); rc(x - 4, by - 12, 9, 1, HPAL.hay[3]); rc(x - 3, by - 10, 7, 7, '#e0d4b8'); rc(x - 2, by - 9, 5, 5, '#8c3c27'); rc(x - 1, by - 8, 3, 3, '#e0d4b8'); px(x, by - 7, '#8c3c27'); rc(x - 5, by - 2, 1, 3, HPAL.wood[3]); rc(x + 5, by - 2, 1, 3, HPAL.wood[3]); };
-    butt(46); butt(32); rc(6, by - 7, 9, 1, HPAL.wood[4]); rc(7, by - 6, 1, 6, HPAL.wood[2]); rc(13, by - 6, 1, 6, HPAL.wood[2]); for (let i = 0; i < 3; i++) { rc(8 + i * 2, by - 12, 1, 5, HPAL.wood[5]); px(8 + i * 2, by - 13, '#e0d4b8'); } K.line(18, by - 12, 22, by - 1, HPAL.wood[4]); K.line(18, by - 12, 19, by - 1, HPAL.cloth[4]); o.door = 14;
   },
   farm(K, lv, o) {
     const { rc, px, ri } = K, wet = lv >= 3; K.begin(64, wet ? 23 : 20); const by = 19, crop = lv % 3;

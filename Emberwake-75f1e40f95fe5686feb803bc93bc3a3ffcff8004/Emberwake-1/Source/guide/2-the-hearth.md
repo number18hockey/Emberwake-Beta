@@ -41,6 +41,7 @@ You are the warden: the one figure that is yours to walk.
 - **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Once you know a spell, the **spell strip** sits over your wounds: the four spells to hand, each with its key, shaded while it cools (with the seconds left) and reddened while you are short of the essence for it, and your essence along the bottom. Above them is a row for each squad, and over that **COMMAND** (**Tab**). When a blow lands on you, what it took stays pale on the life bar for a moment and then drains away; a salve flashes it green. The breath bar flashes red when you ask for more than you have, and the pack row when your pack is full. Badly hurt, the edges of the screen redden.
 - **Cards.** Click a plot, a building, the hearth or a gate and its card opens over the dock (in the middle, on a phone): what it is, its level in pips, what it does now, what the next level would do and what that costs (in red, what you are short of). Point at a greyed button and it says why it cannot be pressed (on a phone, keep a finger on it).
 - **Prices.** Point at anything with a price, in a card or the ledger, and each store it would take from is ringed along the top bar with how much it would take: green where there is enough, red where there is not.
+- **What it is made of.** The bar along the top and the dock are dark oak bound in iron; windows and cards are iron in a bronze rim. The task at hand is a note of parchment under a wax seal. Word of something done comes sealed in wax of its own colour, and great news (the fire raised, a level of the keep finished, a hold taken) is proclaimed on a scroll that unrolls across the screen, under a seal on red ribbons.
 
 ### The ledger
 
@@ -48,7 +49,7 @@ All the town's books are one window, the ledger, with a tab for each part of the
 
 | Tab | Key | What is in it |
 | --- | --- | --- |
-| **BUILD** | **B** | every building, in five groups (homes and stores; food and materials; workshops; defence and army; the town), with its price, how many stand, and why it cannot be built now if it cannot. Point at one for what it does and what it becomes. Under them, what is going up and how far along each is |
+| **BUILD** | **B** | every building, in six groups (the keep and homes; food and materials; craft and trade; defence and military; town life; mysticism), with its price, how many stand, and why it cannot be built now if it cannot. Point at one for what it does and what it becomes. Under them, what is going up and how far along each is |
 | **THE TOWN** | **T** | **STORES**: every kind of thing the town keeps, and how each better thing is made. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron |
 | **THE ARMY** | **K** | **SQUADS**: each squad's drill and the next, the armoury, what rank teaches. **SOLDIERS**, **BEASTS** and **THE FALLEN** |
 | **FORGE & MAGIC** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and what the hearth itself can give: a salve, and an emberkin. Once you have found anything of witchcraft, the grimoire's five parts as well, with your essence beside them: **SPELLS** (which four are to hand), **RUNES**, **BREWS**, **LORE** and the **BESTIARY** |
@@ -99,7 +100,7 @@ The fire feeds itself from the wood in the store. With no wood there it burns lo
 
 ## What you can build
 
-Buildings stand on the far side of the street; fields, the well, the kennel, the mine and the workshops for planks and blocks on the near side. A building goes up faster when hands with no trade build with you (up to four). Every one of them can be raised again into something better, level by level, and its card says what the next level would do. The higher levels want a bigger fire, and are built of better stuff: planks and blocks, then steel, and at the very top crystal and relics.
+Buildings stand on the far side of the street; fields, the well, the kennel, the mine, the workshops for planks and blocks and most of the newer buildings (the market, the archery range, the apothecary, the shrine and the stables) on the near side. The keep has a ground of its own, behind the fire. A building goes up faster when hands with no trade build with you (up to four). Every one of them can be raised again into something better, level by level, and its card says what the next level would do. The higher levels want a bigger fire, and are built of better stuff: planks and blocks, then steel, and at the very top crystal and relics.
 
 | It is (each of its levels) | It needs | What it does |
 | --- | --- | --- |
@@ -119,8 +120,18 @@ Buildings stand on the far side of the street; fields, the well, the kennel, the
 | **HEALER** (one): healer's hut, infirmary, house of mending | a great fire | the wounded are carried here: more of them live, and they are abed half as long |
 | **TAVERN** (one): tavern, inn, feast hall | a great fire | wanderers come twice as often (and more often at each level), and soldiers keep their nerve |
 | **COUNCIL HALL** (one): moot hall, council hall, guildhall, high seat | a great fire | the town's best minds: see *The council* |
+| **KEEP** (one, behind the fire): longhouse, great hall, stone keep, castle keep | a campfire (a great fire for the hall, a high beacon for the stone keep, the crown of embers for the castle) | the town's own hall: beds for 3, 5, 7 or 10, and room for 100, 300, 600 or 1000 more of each thing. From a stone keep, a bowman on its roof shoots at whatever comes in reach |
+| **WINDMILL** (one): post mill, windmill & granary, great mill | a great fire | every field gives a tenth more (a fifth, then three tenths), and the town eats a tenth less (a fifth, then a quarter) |
+| **MARKET** (one): market stalls, market square, market hall | a great fire | its traders sell what you have plenty of for what you are short of: wood for stone, stone for wood; food for ore from the square, planks for iron in the hall. Choose the trade on its card |
+| **ARCHERY RANGE** (one): archery butts, archery range, longbow yard | a great fire | your archers, and the bowmen on the towers, the keep and the gatehouses, hit a tenth harder (a fifth, then three tenths) and reach half that much further |
+| **APOTHECARY** (one): herb garden, apothecary, stillroom | a great fire | salves take half the food, each mends more, and you carry one more at each level. From the apothecary on, a salve is made for you every morning you are short of one |
+| **STABLES** (one): paddock, stables, horse yard | a great fire | parties sent from the war table ride out and home a fifth quicker (a third, then twice as quick) |
+| **WITCH'S TOWER** (one): alchemist's tower, witch's tower, star tower | a beacon, once you know some witchcraft | spells cost a tenth less essence and come round a tenth sooner (a fifth, then three tenths), and there are 10, 20 or 30 more essence to draw on |
+| **RUNIC SHRINE** (one): runestone, runic shrine, circle of runes | a beacon, once you know some witchcraft | every rune you have cut bites 15% deeper (30%, then 45%), and essence fills twice as fast close by it, as by the standing stones |
 
-**Gates.** Click the road at either lamp: a **PALISADE AND GATE** (40 wood), later a **STONE WALL AND GATE**. Whoever comes down that road must break the gate before they are in the street. Your own people pass through it.
+![A stone keep behind the fire, and the walls of a high beacon behind it](pictures/hearth_keep.jpg)
+
+**Walls and gates.** Click the road at either lamp: a **PALISADE AND GATE** (40 wood), with log watch posts at the corners of the ring; later a **STONE WALL AND GATE**, merlons along it and square towers at its corners; and from a high beacon a **GATEHOUSE** (40 planks, 120 blocks, 15 steel): two round towers capped in slate over a portcullis, battlements of dressed stone with banners and torches along them, round towers at the corners, and a bowman on each gatehouse who shoots at whatever comes down the road. Whoever comes down that road must break the gate before they are in the street. Your own people pass through it.
 
 ## What the town makes
 
@@ -210,6 +221,7 @@ A town is more than its buildings, and the rest of it grows with the fire too.
 - **What stands about.** Signposts at either end of the town. From a campfire, benches on the square, a cookfire, trees in the gardens behind the far side, and fences along the near side's yards (stone ones beside a yard of the third level). Once the realm is open, a **notice board**. From a great fire, two **market stalls**, open from early morning until late in the day. From a high beacon, a fountain, gilded at the Sunhearth. Bunting goes up from lamp to lamp for a festival, and stays up for good from a crown of embers.
 - **Who lives in it.** **Children** play in the street by day, tag and other games: one for every level a home has past a hide tent, six at most. They run home when raiders come, and go in when the light starts to go. **Stallkeepers** keep the stalls in market hours. Once there is a watchtower or a wall, **the watch** walks the street from end to end all night. When goods come in off the realm's roads (from its market, or a hearth's wares), **a carter** pushes them up the street to the store.
 - **Your people at their ease.** Those with no work just now are not left standing about. Two who meet stop to talk; some go and look over the stalls; they wave as you go by. Late in the day they drift to the fire and the benches, to sit and warm their hands. When a building is finished whoever is near turns to cheer it, and when the fire is raised the town holds a festival: bunting, sparks off the hearth, and everyone with nothing to do dancing round it.
+- **Bridges.** Where the roads cross a river or a mere, a bridge of planks with posts along its rails and a lantern at each corner, lit at dusk.
 - **E** beside any of them talks to them. At the notice board **E** reads it (the realm's talk), and at an open stall it looks over the stall (the realm's market).
 - **Every level of every building has a picture of its own** now, up to the manor, the vault, the foresters' hall, the deep quarry, the ember forge, the war college, the ballista tower, the house of mending, the feast hall and the beastmasters' lodge.
 
@@ -244,7 +256,7 @@ The warden is a hedge-witch as well as a fighter. The first spell comes the mome
 
 ![FORGE & MAGIC, open at the grimoire's spells](pictures/hearth_grimoire.jpg)
 
-**Essence** pays for every spell. You have sixty, and it fills by itself: slowly by day, nearly twice as fast after dark, and twice as fast again beside the standing stones or a rune obelisk. Waking the standing stones deepens it by ten for good.
+**Essence** pays for every spell. You have sixty, and it fills by itself: slowly by day, nearly twice as fast after dark, and twice as fast again beside the standing stones, a rune obelisk or the town's own runic shrine. Waking the standing stones deepens it by ten for good, and a witch's tower in the town by ten more at each of its levels.
 
 **Casting.** Four spells are to hand at a time, on **Z**, **X**, **C** and **V**, and on the spell strip over your wounds. A key casts its spell at what the mouse points at (no further than the spell reaches); a click on its slot casts it at the nearest foe. A spell costs its essence and then cools a while before it can be cast again. Every spell that wounds grows stronger with the fire, an eighth more for each of its levels. What a spell calls down on the ground (Dread, Thundercall, the Bane of Rot, the Wall of Flame) is marked there first and lands after a breath, so whoever is quick enough to see it coming can get out of it. What the dark's own call down on you is marked first too (a witch's blight, a golem's slam, a cult's curse): watch the ground.
 

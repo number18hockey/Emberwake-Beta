@@ -81,7 +81,7 @@ function hCountryMake() {
     fw[o] += mix(0) + (1 - m) * .5; fh[o] = lerp(-1, fh[o] + mix(1), m); fm[o] = lerp(-1, fm[o] + mix(2), m); fa[o] = round(clamp(mix(3), 0, 1) * 255); fd[o] = round(clamp(mix(4), 0, 1) * 255);
   }
   // rivers, and the roads: each drawn into a map of how far off it is
-  const dw = C.dw = W >> 2, dh = C.dh = H >> 2; C.wt = new Uint8Array(dw * dh).fill(255); C.rd = new Uint8Array(dw * dh).fill(255); C.rivers = []; C.roads = [];
+  const dw = C.dw = W >> 2, dh = C.dh = H >> 2; C.wt = new Uint8Array(dw * dh).fill(255); C.rd = new Uint8Array(dw * dh).fill(255); C.rivers = []; C.roads = []; C.brT = null;
   const sg = R() < .5 ? 1 : -1;
   for (const [bx, amp] of [[mx + sg * (1260 + R() * 340), 150], [mx - sg * (2380 + R() * 480), 190]]) { const p1 = R() * 6, p2 = R() * 6, pts = []; for (let y = -24; y <= H + 24; y += 4) { const x = bx + sin(y * .0031 + p1) * amp + sin(y * .0083 + p2) * 55; if (((y + 24) / 4) % 8 === 0) pts.push([x + C.x0, y + C.y0]); hStamp(C.wt, x, y, 14 + sin(y * .011 + p1) * 3); } C.rivers.push(pts); }
   const road = (ax, ay, bx, by, hw, wob) => {
@@ -175,7 +175,7 @@ function hBlocksBuild() {
 // the town's own: the buildings of the far row, what stands in the near one, the hearth, and the walls and gates
 function hTownBlocks() {
   const S = HS, mid = hMid();
-  for (const key in S.lots) { const L = S.lots[key], row = hKeyRow(key), mx = hLotPx(hKeyI(key)); if (L.k === 'farm' || L.k === 'range' || L.k === 'yard') continue; const s = hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), w = min(60, s.w - 6); if (row === 'n') hBlock(mx - w / 2, HPLAN.n - 11, mx + w / 2, HPLAN.n, { lot: key }); else hBlock(mx - min(w, 22) / 2, HPLAN.s - 9, mx + min(w, 22) / 2, HPLAN.s - 1, { lot: key }); }
+  for (const key in S.lots) { const L = S.lots[key], row = hKeyRow(key), [mx, by] = hLotAt(key); if (L.k === 'farm' || L.k === 'range' || L.k === 'yard') continue; const s = hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), w = min(key === HKEEP ? 104 : 60, s.w - 6); if (row === 'n') hBlock(mx - w / 2, by - (key === HKEEP ? 18 : 11), mx + w / 2, by, { lot: key }); else hBlock(mx - min(w, 22) / 2, HPLAN.s - 9, mx + min(w, 22) / 2, HPLAN.s - 1, { lot: key }); }
   hBlock(mid - 13, HPLAN.fire - 9, mid + 13, HPLAN.fire - 1, { lot: '0p' });
   if (typeof hWallBlocks === 'function') hWallBlocks();
 }
@@ -241,7 +241,23 @@ function hWalkLine(ax, ay, bx, by, light, team) {
   return true;
 }
 
-// ---------------- what stands on the ground: trees, crags, reeds ----------------
+// ---------------- what stands on the ground: trees, crags, reeds, the bridges' posts ----------------
+// the bridges: down each side of a road where it is over a river, a post every so far, and a lantern on a post at each
+// end (as [y, x, 'bpost', 0 or 1, seed]; worked out once for each country, from its roads and its rivers)
+function hBridgePosts() {
+  const C = HC; if (C.brT) return C.brT; const out = C.brT = [];
+  for (const r of C.roads) {
+    const P = r.pts, sm = [], off = r.hw + 5;
+    for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], d = hypot(bx - ax, by - ay) || 1, n = max(1, round(d / 4)); for (let k = 0; k < n; k++) sm.push([lerp(ax, bx, k / n), lerp(ay, by, k / n), (bx - ax) / d, (by - ay) / d]); }
+    const post = (q, lv, s) => { const x = q[0] - q[3] * off * s, y = q[1] + q[2] * off * s; if (hInCountry(x, y, 16)) out.push([round(y), round(x), 'bpost', lv, out.length]); };
+    for (let i = 0, a = -1; i <= sm.length; i++) {
+      const wet = i < sm.length && hMapAt(C.wt, sm[i][0] - C.x0, sm[i][1] - C.y0) < 152;
+      if (wet && a < 0) a = i;
+      else if (!wet && a >= 0) { const b = i - 1; if (b - a >= 2) { for (let k = a + 1; k < b; k += 5) { post(sm[k], 0, 1); post(sm[k], 0, -1); } for (const e of [max(0, a - 1), min(sm.length - 1, b + 1)]) { post(sm[e], 1, 1); post(sm[e], 1, -1); } } a = -1; }
+    }
+  }
+  return out;
+}
 // each: [y, x, kind, level, seed]. Made a square of the country at a time (256 pixels), and kept
 function hThings(cx, cy) {
   const C = HC, key = cy * 64 + cx; let T = C.things.get(key); if (T) return T;
@@ -268,6 +284,7 @@ function hThings(cx, cy) {
     } else if (k === HK.rock) { put('wild', 6, 0, 0); if (h4 > .5) put('wild', 7, h3 * 10 - 5, 6); }
     else if (k === HK.marsh) { if (h3 < .55) put('wild', 11); if (h3 > .93) put('wild', 1); }
   }
+  for (const b of hBridgePosts()) { const bx = b[1] - C.x0, by = b[0] - C.y0; if (bx >= x0 && bx < x0 + 256 && by >= y0 && by < y0 + 256) list.push(b); }
   list.sort((a, b) => a[0] - b[0]); list.x0 = x0; list.y0 = y0; list.x1 = x0 + 256; list.y1 = y0 + 256; C.things.set(key, list); return list;
 }
 
@@ -345,7 +362,7 @@ function hChunkRows(ch, rows) {
   const g = ch.g; g.putImageData(ch.img, 0, 0); ch.img = null; ch.N = null;
   // the shade under whatever stands here
   g.fillStyle = 'rgba(10,7,20,.2)';
-  for (const t of hThings(ch.cx, ch.cy)) { const big = t[2] === 'wild' && t[3] >= 2 && t[3] <= 5 || t[2] === 'tree' && t[3] < 2, w = big ? 9 : t[2] === 'wild' && t[3] === 6 ? 0 : 4; if (!w) continue; const X = t[1] - C.x0 - X0, Y = t[0] - C.y0 - Y0; g.fillRect(X - w, Y - 1, w * 2, 3); g.fillRect(X - w + 2, Y - 2, w * 2 - 4, 5); }
+  for (const t of hThings(ch.cx, ch.cy)) { const big = t[2] === 'wild' && t[3] >= 2 && t[3] <= 5 || t[2] === 'tree' && t[3] < 2, w = big ? 9 : t[2] === 'wild' && t[3] === 6 ? 0 : t[2] === 'bpost' ? 2 : 4; if (!w) continue; const X = t[1] - C.x0 - X0, Y = t[0] - C.y0 - Y0; g.fillRect(X - w, Y - 1, w * 2, 3); g.fillRect(X - w + 2, Y - 2, w * 2 - 4, 5); }
 }
 // the ground under a view of the world
 function hGroundDraw(c, left, top, vw, vh) {

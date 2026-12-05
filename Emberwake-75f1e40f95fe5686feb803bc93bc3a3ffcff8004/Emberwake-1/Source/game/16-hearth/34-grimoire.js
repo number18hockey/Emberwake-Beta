@@ -90,12 +90,12 @@ function hGrimSpells(c, x, y, w, h, W) {
       drawText(c, kn ? hGrimCut(D.n, cw - 32) : '? ? ?', cx + 17, ry + 5, kn ? D.col : HUI.mute);
       if (sl >= 0) { const s = cap(sl); hKeyCap(c, cx + cw - textW(s) - 10, ry + 4, s); }
       if (rh >= 26) {
-        const lines = kn ? [D.cost + ' essence, ' + r1(D.cd / 60) + 's cooldown'] : wrapText('found: ' + D.how, cw - 12).slice(0, max(1, floor((rh - 16) / 9)));
+        const lines = kn ? [hSpellCost(D) + ' essence, ' + r1(hSpellCd(D) / 60) + 's cooldown'] : wrapText('found: ' + D.how, cw - 12).slice(0, max(1, floor((rh - 16) / 9)));
         lines.forEach((l, j) => drawText(c, l, cx + 6, ry + 15 + j * 9, kn ? HUI.dim : HUI.mute));
-        if (kn && rh >= 36) { const cd = HWITCH.cd[k] | 0; hBar(c, cx + 6, ry + rh - 9, cw - 12, 2, cd > 0 ? 1 - cd / D.cd : 1, cd > 0 ? HUI.ir[5] : D.col); }
+        if (kn && rh >= 36) { const cd = HWITCH.cd[k] | 0; hBar(c, cx + 6, ry + rh - 9, cw - 12, 2, cd > 0 ? 1 - min(1, cd / hSpellCd(D)) : 1, cd > 0 ? HUI.ir[5] : D.col); }
       }
       if (kn) hit(cx, ry, cw, rh - 3, () => { if (HGRIM.slot >= 0) hSlotSet(HGRIM.slot, k); else { HGRIM.pick = on ? '' : k; sfx('ui'); } }, false, 'btn:spell ' + k);
-      if (hv) TOWN.tip = kn ? [[D.n, D.col, hSpellIc(k)], ...wrapText(D.d, 200).map(l => [l, HUI.paper]), [D.cost + ' essence. ready again after ' + r1(D.cd / 60) + 's' + (D.rng ? '. reaches ' + D.rng : ''), HUI.dim], [sl >= 0 ? 'to hand: ' + (mob ? 'slot ' + (sl + 1) : cap(sl)) : 'not to hand: click it, then a slot', sl >= 0 ? HUI.good : HUI.mute]]
+      if (hv) TOWN.tip = kn ? [[D.n, D.col, hSpellIc(k)], ...wrapText(D.d, 200).map(l => [l, HUI.paper]), [hSpellCost(D) + ' essence. ready again after ' + r1(hSpellCd(D) / 60) + 's' + (D.rng ? '. reaches ' + D.rng : ''), HUI.dim], [sl >= 0 ? 'to hand: ' + (mob ? 'slot ' + (sl + 1) : cap(sl)) : 'not to hand: click it, then a slot', sl >= 0 ? HUI.good : HUI.mute]]
         : [['A SPELL NOT YET FOUND', HUI.mute, HWIC.unknown], ['of ' + HPATH[p].n.toLowerCase(), HPATH[p].col], ...wrapText('said to be found: ' + D.how, 200).map(l => [l, HUI.dim])];
     });
   });
@@ -203,17 +203,17 @@ function hSpellStrip(c, x, y, box) {
   hPlate(c, x, y, w, h, 'card'); box(x, y, w, h);
   const sw = 38;
   for (let i = 0; i < 4; i++) {
-    const sx = x + 3 + i * (sw + 1), sy = y + 3, k = W.slot[i], D = k && HSPELL[k], cd = k ? HWITCH.cd[k] | 0 : 0, poor = D && W.ess < D.cost, hv = inR(sx, sy, sw, 13);
+    const sx = x + 3 + i * (sw + 1), sy = y + 3, k = W.slot[i], D = k && HSPELL[k], cd = k ? HWITCH.cd[k] | 0 : 0, poor = D && W.ess < hSpellCost(D), hv = inR(sx, sy, sw, 13);
     c.fillStyle = HUI.ink; c.fillRect(sx, sy, sw, 13); c.fillStyle = hv ? '#2a2236' : '#17121e'; c.fillRect(sx + 1, sy + 1, sw - 2, 11);
     if (D) {
       c.globalAlpha = cd > 0 || poor ? .45 : 1; c.drawImage(hSpellIc(k), sx + 2, sy + 2); c.globalAlpha = 1;
-      if (cd > 0) { const f = cd / D.cd; c.fillStyle = 'rgba(10,8,16,.6)'; c.fillRect(sx + 1, sy + 1, sw - 2, round(11 * f)); const s = cd > 60 ? String(ceil(cd / 60)) : ''; if (s) drawText(c, s, sx + 13, sy + 3, HUI.dim); }
+      if (cd > 0) { const f = min(1, cd / hSpellCd(D)); c.fillStyle = 'rgba(10,8,16,.6)'; c.fillRect(sx + 1, sy + 1, sw - 2, round(11 * f)); const s = cd > 60 ? String(ceil(cd / 60)) : ''; if (s) drawText(c, s, sx + 13, sy + 3, HUI.dim); }
       else if (poor) { c.fillStyle = 'rgba(226,72,59,.18)'; c.fillRect(sx + 1, sy + 1, sw - 2, 11); }
       else { c.fillStyle = D.col; c.fillRect(sx + 1, sy + 12, sw - 2, 1); if (t - HWITCH.castT < 12 && HWITCH.castK === k) { c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(sx + 1, sy + 1, sw - 2, 11); } }
     } else drawText(c, '-', sx + 5, sy + 3, HUI.mute);
     const kc = mob ? String(i + 1) : HSPELL_CAP[i]; drawText(c, kc, sx + sw - 3 - textW(kc), sy + 3, D ? HUI.paper : HUI.mute);
     if (D) hit(sx, sy, sw, 13, () => hCastSlot(i, true), false, 'btn:cast ' + (i + 1));
-    if (hv) TOWN.tip = D ? [[D.n, D.col, hSpellIc(k)], [D.cost + ' essence' + (cd > 0 ? ', ready in ' + r1(cd / 60) + 's' : poor ? ': not enough essence' : ''), cd > 0 || poor ? HUI.bad : HUI.paper], [(mob ? 'touch' : kc + ', or click') + ': cast it at the nearest foe' + (mob ? '' : ' (' + kc + ' casts at the pointer)'), HUI.dim]] : [['AN EMPTY SLOT', HUI.mute], ['the grimoire (' + (mob ? 'GRIMOIRE' : 'B') + ') puts a spell here', HUI.dim]];
+    if (hv) TOWN.tip = D ? [[D.n, D.col, hSpellIc(k)], [hSpellCost(D) + ' essence' + (cd > 0 ? ', ready in ' + r1(cd / 60) + 's' : poor ? ': not enough essence' : ''), cd > 0 || poor ? HUI.bad : HUI.paper], [(mob ? 'touch' : kc + ', or click') + ': cast it at the nearest foe' + (mob ? '' : ' (' + kc + ' casts at the pointer)'), HUI.dim]] : [['AN EMPTY SLOT', HUI.mute], ['the grimoire (' + (mob ? 'GRIMOIRE' : 'B') + ') puts a spell here', HUI.dim]];
   }
   const ek = W.ess / hEssMax(); c.drawImage(HWIC.ess, x + 3, y + 16); hBar(c, x + 11, y + 18, w - 40, 2, ek, low ? '#ff9a8a' : '#c58cf2', { dark: '#7a4aa8', shine: ek >= 1 });
   const s = String(floor(W.ess)); drawText(c, s, x + w - 4 - textW(s), y + 15, low ? HUI.bad : '#d8c8f0');

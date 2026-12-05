@@ -50,10 +50,10 @@ const hRecipeOk = (L, m) => !m.lv || (L.lv >= m.lv && (!m.tech || hTech(m.tech))
 function hRecipe(L) { const D = HB[L.k]; if (!D.make) return null; const m = D.make[L.rx | 0]; return m && hRecipeOk(L, m) ? m : D.make[0]; }
 const hLotRes = L => HB[L.k].res || hRecipe(L).out;
 const hHands = L => hDef(L).slots + (hTech('guilds') ? 1 : 0);
-// how hard a yard works against its plain rate: full bellies, water, what the council has learned
+// how hard a yard works against its plain rate: full bellies, water and the mill, what the council has learned
 function hWorkK(L) {
   const D = HB[L.k]; let k = HS.hungry > 6 ? .5 : 1;
-  if (D.res === 'food') { const w = hKindOn('well'); k *= 1 + (w ? hDef(HS.lots[w]).boost || .25 : 0) + (hTech('plough') ? .2 : 0); }
+  if (D.res === 'food') k *= 1 + hFieldK() + (hTech('plough') ? .2 : 0);   // (the well's water, the mill's grinding: 36-buildings.js)
   if (L.k === 'lumber' && hTech('axes')) k *= 1.2;
   if (L.k === 'sawmill' && hTech('saws')) k *= 1.33;
   if (L.k === 'stoneworks' && hTech('chisels')) k *= 1.33;
@@ -72,19 +72,19 @@ function hWorkTick(key, L, n) {
   if (m) { for (const r in m.in) k = min(k, max(0, HS.stock[r] - hKeep(r)) / m.in[r]); L.short = k <= 1e-9 ? 1 : 0; if (L.short) return; for (const r in m.in) HS.stock[r] -= k * m.in[r]; HS.made[m.out] = (HS.made[m.out] || 0) + k; }
   L.acc = min(60, (L.acc || 0) + k);
   // (a deep shaft, once the council knows the seams, turns up a crystal now and then)
-  if (L.k === 'mine' && L.lv >= 3 && hTech('seams')) { L.cr = (L.cr || 0) + k * .03; if (L.cr >= 1) { L.cr--; if (hAdd('crystal', 1, hLotPx(hKeyI(key)))) hSay('Something glitters in the spoil from the deep shaft: crystal.', '#c79bff'); } }
+  if (L.k === 'mine' && L.lv >= 3 && hTech('seams')) { L.cr = (L.cr || 0) + k * .03; if (L.cr >= 1) { L.cr--; if (hAdd('crystal', 1, hLotAt(key)[0])) hSay('Something glitters in the spoil from the deep shaft: crystal.', '#c79bff'); } }
 }
 // set a workshop to another of its works. What it had made of the last is carried in first
 function hRecipeSet(key, i) {
   const L = HS.lots[key], D = L && HB[L.k]; if (!D || !D.make || !D.make[i] || !hRecipeOk(L, D.make[i]) || (L.rx | 0) === i) return;
-  const was = hRecipe(L).out, n = floor(L.acc || 0); if (n > 0) hAdd(was, n, hLotPx(hKeyI(key))); L.acc = 0; L.rx = i; sfx('ui'); hDirty();
+  const was = hRecipe(L).out, n = floor(L.acc || 0); if (n > 0) hAdd(was, n, hLotAt(key)[0]); L.acc = 0; L.rx = i; sfx('ui'); hDirty();
   hSay('The ' + hDef(L).n.toLowerCase() + ' turns to ' + D.make[i].n.toLowerCase() + '.', '#ffd35a');
 }
 // what a day brings in and takes out of one kind of stock, as things stand
 function hRate(res) {
   const S = HS; let r = 0;
   for (const k in S.lots) { const L = S.lots[k], D = HB[L.k]; if (L.lv < 1 || !hJob(D)) continue; const n = hWorkers(k); if (!n) continue; const d = hLotRate(L, n), m = hRecipe(L); if (hLotRes(L) === res) r += d; if (m && m.in[res]) r -= d * m.in[res]; }
-  if (res === 'food') r -= max(0, S.folk.length + S.army.length - 3) * 8;
+  if (res === 'food') r -= max(0, S.folk.length + S.army.length - 3) * 8 * (1 - hThrift());
   if (res === 'wood' && S.fire) r -= (1 + .5 * S.fire) * hFeedCost();
   return r;
 }
