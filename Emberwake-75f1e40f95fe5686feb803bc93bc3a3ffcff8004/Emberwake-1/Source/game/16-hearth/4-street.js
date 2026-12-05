@@ -39,10 +39,12 @@ function hSmoke(c, x, y, big = 2) {
     c.fillStyle = 'rgba(176,170,190,' + a.toFixed(2) + ')'; c.fillRect(round(sx - r / 2), round(sy - r / 2), r, r);
   }
 }
-// a banner on its pole, in the town's colours
-function hFlag(c, x, y) {
-  for (let k = 0; k < 7; k++) { const dy = round(sin(TOWN.t * .12 - k * .8 + x) * (k * .22)); c.fillStyle = k % 3 === 2 ? '#a93a2a' : '#d9532f'; c.fillRect(x + 1 + k, y + dy + (k > 4 ? 1 : 0), 1, k > 4 ? 2 : 4); }
-  c.fillStyle = '#ffd35a'; c.fillRect(x + 2, y + 1 + round(sin(TOWN.t * .12 - 1.6 + x) * .4), 2, 1);
+// a banner on its pole, in the town's colours (or its own: [dark, light, device])
+const HFLAG_TOWN = ['#a93a2a', '#d9532f', '#ffd35a'];
+function hFlag(c, x, y, col) {
+  const [dk, lt, dv] = col || HFLAG_TOWN;
+  for (let k = 0; k < 7; k++) { const dy = round(sin(TOWN.t * .12 - k * .8 + x) * (k * .22)); c.fillStyle = k % 3 === 2 ? dk : lt; c.fillRect(x + 1 + k, y + dy + (k > 4 ? 1 : 0), 1, k > 4 ? 2 : 4); }
+  c.fillStyle = dv; c.fillRect(x + 2, y + 1 + round(sin(TOWN.t * .12 - 1.6 + x) * .4), 2, 1);
 }
 // an open flame: flickering columns, hot at the heart (k: how well it is fed)
 function hFlame(c, x, y, size, k) {
@@ -53,7 +55,7 @@ function hFlame(c, x, y, size, k) {
 // what moves on a picture and is lit like it: chimney smoke (when the fire is fed) and banners
 function hLive(c, s, x, y) {
   if (HS.fire && !HS.low) for (const q of s.smoke) hSmoke(c, x + q[0], y + q[1]);
-  for (const q of s.flag) hFlag(c, x + q[0], y + q[1]);
+  for (const q of s.flag) hFlag(c, x + q[0], y + q[1], q[2]);
   for (const q of s.sail) hSails(c, x + q[0], y + q[1], q[2], hSailTurn(x));
 }
 // how far round a windmill's sails have come: they turn by day and stand still in the dark, or while there is fighting

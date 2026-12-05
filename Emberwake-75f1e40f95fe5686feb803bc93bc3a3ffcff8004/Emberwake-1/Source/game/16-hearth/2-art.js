@@ -3,7 +3,7 @@
 //  Every building is drawn once, by code, into a small canvas and kept (HART). One picture serves both views: from
 //  the street, behind the people, and from above, on the town plan. Each comes with what moves on it at run time:
 //    win    window panes [x, y, w, h] that glow at night          smoke  chimney tops [x, y]
-//    glow   coals and lanterns [x, y, r, kind]                    flag   banner poles [x, y] (the cloth is drawn live)
+//    glow   coals and lanterns [x, y, r, kind]                    flag   banner poles [x, y, colours?] (the cloth is drawn live)
 //    door   where folk go in (x from the picture's left)          fire   an open flame [x, y, size]
 //    sail   a windmill's hub [x, y, reach]: its sails are drawn live, turning (4-street.js hSails)
 //  A picture stands on its bottom row; ax is its middle. Light comes from the upper left.
