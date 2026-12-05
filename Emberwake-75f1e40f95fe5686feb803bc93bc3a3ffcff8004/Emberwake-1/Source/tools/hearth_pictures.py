@@ -59,11 +59,35 @@ CAMP = """(() => {
 })()"""
 
 
+SAVED = set()
+
+
 def save(t, name):
     if ONLY and name not in ONLY:
         return
     t.js("for (let i = 0; i < 60; i++) render(1)"); png = t.pg.screenshot(); os.makedirs(OUT, exist_ok=True)
-    Image.open(io.BytesIO(png)).convert('RGB').save(os.path.join(OUT, name), 'JPEG', quality=86, optimize=True, progressive=True); print('saved', name, flush=True)
+    Image.open(io.BytesIO(png)).convert('RGB').save(os.path.join(OUT, name), 'JPEG', quality=86, optimize=True, progressive=True); print('saved', name, flush=True); SAVED.add(name)
+
+
+# witchcraft some way along: spells, runes cut, a satchel, two draughts, pages of lore and of the bestiary, and the old places near home found
+WITCH = """(() => {
+  const W = HS.witch; for (const k of ['bolt', 'frost', 'hex', 'leech', 'familiar', 'ward', 'storm']) hLearn(k, '');
+  W.slot = ['bolt', 'hex', 'frost', 'storm']; W.runes = ['kaun', 'isa', 'algiz', 'sowilo']; W.rune = { w: 'kaun', a: 'algiz' }; W.arun = { w: 'sowilo', a: '' };
+  Object.assign(W.bag, { fang: 3, ash: 5, wisp: 2, heart: 1, sigil: 2, eye: 1, cinder: 2, root: 4 }); W.brews = { ess: 2, night: 1 }; W.ess = 46; W.max = 10;
+  W.lore = ['stones', 'rune1', 'rune2', 'hut', 'crypt', 'tower', 'camp']; W.seen = { wolf: [1, 14], dire: [1, 3], boar: [1, 4], husk: [1, 9], wraith: [1, 2], cultist: [1, 5] };
+  for (const p of HC.wild) if (['obelisk', 'hut', 'crypt', 'tower', 'camp'].includes(p.k) && HC.regs[p.reg].ring <= 1) W.wild[p.id] = 2; HBESTS.t = 1e12;
+})()"""
+
+
+# the grimoire, open at its spells; and the standing stones after dark, the squads behind you with their lanterns
+def witchcraft(t):
+    t.js(WITCH); t.js(CLEAR)
+    t.pg.mouse.move(1118, 628); t.key('KeyB'); t.step(3); save(t, 'hearth_grimoire.jpg'); t.key('KeyB'); t.step(3)
+    # (just south of the ring, facing it, the squads behind; the mouse a little above the middle leans the view onto the stones)
+    p = t.js("(() => { const p = HC.wild.find(q => q.k === 'stones'); return [p.x, p.y, p.r]; })()")
+    t.pg.evaluate(PUT, [p[0], p[1] + p[2] + 34, -math.pi / 2]); t.pg.mouse.move(560, 190)
+    t.js("G.clock = .8; for (let i = 0; i < 300; i++) { tick(); render(1); }"); t.js(CLEAR); save(t, 'hearth_witch_stones.jpg')
+    t.pg.mouse.move(1118, 628); t.pg.evaluate(PUT, [t.js("hMid()") + 30, 191, 0]); t.js("HBESTS.t = 0"); t.js(DAY); t.step(200); t.js(CLEAR)
 
 
 # the village: the square on a market morning, and the same at dusk with the lamplighter on the round.
@@ -93,6 +117,9 @@ def main():
     t.step(128); save(t, 'hearth_cold.jpg')
     print('town', t.js(GROWN)); t.js(DAY); t.step(900); t.js(DAY); t.js(CLEAR)
     mid = t.js("hMid()")
+    witchcraft(t)
+    if ONLY and ONLY <= SAVED:   # (asked only for these: the rest need not be taken)
+        t.done(); return
 
     # a town some way along: the whole of it, from the command view
     t.js("(() => { const c = HU.cmd; c.x = c.px = hMid() + 26; c.y = c.py = HPLAN.walk + 4; c.ang = 0; })()"); t.step(60); t.js(CLEAR)

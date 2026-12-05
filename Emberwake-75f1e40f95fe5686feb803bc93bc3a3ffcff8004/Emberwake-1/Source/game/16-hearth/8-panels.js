@@ -152,7 +152,9 @@ function hMiniDraw(c, x, y, w, h) {
   const dot = (p, col, n = 3) => { if (!inb(p)) return; c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, n, n); c.fillStyle = col; c.fillRect(p[0] - 1 + (n > 2 ? 1 : 0), p[1] - 1 + (n > 2 ? 1 : 0), n > 2 ? n - 2 : n, n > 2 ? n - 2 : n); };
   // ground not yet walked lies in the dark
   for (const R of C.regs) if (!S.seen[R.id]) { const p0 = P(R.x, R.y), p1 = P(R.x + HREG.w, R.y + HREG.h), x0 = max(x, p0[0]), y0 = max(y, p0[1]), x1 = min(x + w, p1[0]), y1 = min(y + h, p1[1]); if (x1 > x0 && y1 > y0) { c.fillStyle = 'rgba(14,11,20,.74)'; c.fillRect(x0, y0, x1 - x0, y1 - y0); } }
+  hFogMini(c, x, y, w, h, sx, sy);   // (and what of a region known nobody of yours has seen yet: 32-fog.js)
   for (const st of C.sites) { if (!S.seen[st.reg]) continue; const L = S.land[st.id], rv = st.kind === 'hold' ? hRivalOf(st) : null; dot(P(st.x, st.y), L && L.own ? '#7ddc6f' : rv && !rv.out ? HRCOL[rv.col][0] : L && L.c ? '#8b8fa3' : st.kind === 'grove' ? '#8ff5e6' : '#ff9a8a'); }
+  hWildMini(dot, P);   // (the old places found: 31-wild-places.js)
   { const p = P(hMid(), 184); if (inb(p)) { c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = S.fire ? (S.low ? '#b85a1e' : '#ff8a3d') : '#8b8fa3'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); if (S.fire) { c.fillStyle = '#ffd35a'; c.fillRect(p[0], p[1], 1, 1); } } }
   const R = S.raid; if (R && (R.seen || R.st === 'on') && b) for (const g of R.groups) if (g.st === 'march') dot(P(g.x, g.y), '#ff6b6b');
   if (S.drop) dot(P(S.drop.x, S.drop.y), '#ffd35a');
@@ -213,18 +215,20 @@ function drawTownHud(c) {
   hPlate(c, mx - 3, my - 3, mw + 6, mh + 6, 'card'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hTableToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh);
   { let ry = my + mh + 6; const bw = mob ? mw + 2 : 98, bht = mob ? 17 : 14, bx = uw - 5 - bw;
     const B = [[cmd ? 'ON FOOT' : 'COMMAND', () => hCmdView(!TOWN.cmdv), 'TAB', cmd ? HUI_IC.boots : HUI_IC.eye, 'look down on the field: choose squads, send them, set how they stand. the day slows to a crawl'], ['WAR TABLE', hTableToggle, 'M', HUI_IC.map, 'the whole country: who holds what, and where a squad could be sent without you'], ['TOWN', () => toggleUI('town'), 'T', HUI_IC.book, 'the town book: what is in the stores and how it is made, what the council is learning, the deeds'], ['PEOPLE', () => toggleUI('hearth'), 'L', HICON.folk, 'everyone in the town, and what each is doing'],
-      ...(hRealmOn() ? [['REALM', () => hRealmOpen(), 'R', hRIc('banner'), 'the realm beyond the hills: its talk, its roll, the four houses, the market and the other hearths. Every warden in it is played by the game', (c, x, y, w, h) => hRealmBadge(c, x, y, w, h, 'R')]] : [])];
+      ...(hRealmOn() ? [['REALM', () => hRealmOpen(), 'R', hRIc('banner'), 'the realm beyond the hills: its talk, its roll, the four houses, the market and the other hearths. Every warden in it is played by the game', (c, x, y, w, h) => hRealmBadge(c, x, y, w, h, 'R')]] : []),
+      ...(hGrimAny() ? [['GRIMOIRE', () => hGrimOpen(), 'B', HWIC.book, 'your spells and which four are to hand, the runes and the brews, the pages found in the old places, and the bestiary']] : [])];
     for (const q of B) { if (hBtn(c, bx, ry, bw, bht, q[0], q[1], { on: q[2] === 'TAB' && cmd, icon: q[3], key: q[2], left: 1, tip: [[q[0], HUI.gold, q[3]], ...wrapText(q[4], 190).map(l => [l, HUI.dim])] }) || inR(bx, ry, bw, bht)) over = true; if (q[5]) q[5](c, bx, ry, bw, bht); ry += bht + (uh < 340 && !mob ? 2 : 3); } }   // (closer together on a short screen: five of them, and a card under them)
   // left: (on a phone, yourself first) what to do next, then the news
   let ly = bh + 7; const lx = mob ? max(5, touchBarRight() + 4) : 6, gw = min(184, uw - mw - 18 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
-  if (mob) { ly += hVitals(c, lx, ly, box) + 4; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; } }
+  if (mob) { const sh = hSpellStrip(c, lx, ly, box); if (sh) ly += sh + 3; ly += hVitals(c, lx, ly, box) + 4; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; } }
   if (!cmd) { const gh = gw > 90 ? hGoalCard(c, lx, ly, gw) : 0; if (gh) { box(lx, ly, gw, gh); ly += gh + 6; } }
   // middle: a raid on its way, word of what was done (kept clear of the column on the left where there is room for it),
   // and the telling of the last raid; then the news down the left, giving way to them where there is not
-  { const rh = hRaidHud(c, bh + 5), tb = hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh + (tb ? tb[3] - tb[1] + 6 : 0), box);
+  { const rh0 = hRaidHud(c, bh + 5), rh = rh0 + hBossBar(c, bh + 5 + rh0), tb = hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh + (tb ? tb[3] - tb[1] + 6 : 0), box);
     hFeedDraw(c, lx + 3, ly, max(gw - 6, 120), [hBannerBox(uw, uh), tb, rb]); }
   // bottom left: the squads, and yourself
-  if (!mob) { const vy = uh - 40; hVitals(c, 5, vy, box); const rows = hStripRows(); if (rows) { const sy = vy - 13 * rows - 4; box(5, sy, hStripW(), 13 * rows); hArmyStrip(c, 5, sy); } }
+  // (and over your wounds, the spells to hand: 34-grimoire.js)
+  if (!mob) { const vy = uh - 40; hVitals(c, 5, vy, box); const sh = hSpellStrip(c, 5, vy - 26, box), rows = hStripRows(); if (rows) { const sy = vy - (sh ? 26 : 0) - 13 * rows - 4; box(5, sy, hStripW(), 13 * rows); hArmyStrip(c, 5, sy); } }
   // bottom middle: the orders (in the view from above), or the card of what is chosen
   if (cmd) { const n = HITS_NEXT.length, r = hCmdBar(c); hUnder(n, r[0], r[1], r[2], r[3]); if (inR(r[0], r[1], r[2], r[3])) over = true;
     const ls = wrapText(mob ? 'touch the ground: the chosen squads go there. touch a foe: at them' : 'click the ground: the chosen squads go there. click a foe: at them. right-drag or W A S D: look around', max(150, r[2] - 8));
@@ -436,6 +440,7 @@ function hArmsList() {
   if (!g.sh) out.push({ n: HGEAR_S.n, ic: HUI_IC.heart, c: HGEAR_S.c, why: lack(HGEAR_S.c), d: 'your guard holds longer, and stops arrows', go: () => { g.sh = 1; } });
   out.push({ n: HGEAR_POT.n, ic: HUI_IC.fire, c: HGEAR_POT.c, why: fl < HGEAR_POT.forge ? 'needs a better forge' : g.pots >= HPOT_MAX ? 'you carry all you can' : lack(HGEAR_POT.c), d: 'thrown where you look: it burns whoever stands there. you carry ' + g.pots + ' of ' + HPOT_MAX, go: () => { g.pots++; } });
   if (Tl) out.push({ n: Tl.n, now: hToolOf().n, ic: HUI_IC.pick, c: Tl.c, why: fl < Tl.forge ? 'needs a ' + HB.forge.lv[Tl.forge - 1].n.toLowerCase() : lack(Tl.c), d: Tl.d, go: () => { g.t = (g.t | 0) + 1; } });
+  hWitchArms(out, fl, lack);   // (the masterworks: 29-runes.js)
   return out;
 }
 function hCardArms(c, tx, ly, tw, by) {

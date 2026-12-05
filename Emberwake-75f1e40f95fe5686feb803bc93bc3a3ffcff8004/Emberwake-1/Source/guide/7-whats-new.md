@@ -2,6 +2,19 @@
 
 Newest first.
 
+## Witchcraft and the wild
+
+- **The warden is a hedge-witch.** Twelve spells in three paths (hexes and curses, arcane and elements, witchcraft and rituals), paid for in **essence**, which fills by itself and faster after dark. The first, the **ember bolt**, comes when the hearth is lit; the rest are found in the country, kept by its great ones, or brewed. Four are to hand on **Z X C V** and on the new spell strip over your wounds (on a phone, touch a slot). What a spell calls down on the ground is marked there first and lands after a breath.
+- **The grimoire** (**B**, or **GRIMOIRE** at the side): your spells and which four are to hand, the runes, the cauldron and your draughts, the pages of lore found in the old places, and a bestiary of everything you have met, how many you have killed, and how each is beaten.
+- **Reagents, runes and brews.** The stranger things of the country leave fangs, ash, wisps, heartwood, sigils, eyes, cinders and marrow. Eight runes are cut at the forge into your own blade and coat, or into every soldier's: fire, ice, a curse, the sun against the dark, blows that mend you, blows turned aside, blows sent back, wounds that close. The hearth and a hedge-witch's hut are cauldrons, for draughts and for two inks that each teach a spell. The forge can make two masterworks out of what the wild gives.
+- **New things in the country**, each with a shape of its own, a way of fighting, a weakness and something it leaves: dire wolves that lie unseen in the pines and howl in more, bog wraiths, forest spirits, cultists of the Ash Choir who curse from a distance and blow a horn for help, coven witches who blight the ground and blink away, corrupted knights in a line behind shields, and bone golems whose slam you can see coming. Three great ones rule the far country and ride their bounds after dark: the Hollow Baron, Mother Gristle and the Barrow King. A great foe near puts its name and wounds across the top.
+- **A familiar.** With the right rite known, a dire wolf, a forest spirit or a bog wraith beaten nearly to death yields, and can be bound (hold **E**). A spell calls it to your side.
+- **The old places**: standing stones that wake after dark, rune obelisks, a hedge-witch's hut, a sealed crypt, ruined watchtowers with a beacon to light, burned camps, a ritual clearing, a crossroads shrine that answers a gift of ember, a reliquary behind black knights, caches buried under a wisp, and the great ones' lairs. Each is found as you come near, goes on the corner map, and gives a page of lore.
+- **The fog of war.** The country lies under a fog until you, your soldiers, your scouts, a watchtower or a hawk at your shoulder have seen it, on the field and on the corner map; and it is kept with the town.
+- **Squads that read the fight.** Your soldiers step out of a strike that is marked on the ground (the better drilled, the surer), and a drilled squad goes first for whoever is cursed, stunned or casting, and peels whoever is at your archers, your medics or you. After dark one in each squad carries a lantern, and the enemy's archers aim at it.
+- **The night is darker and stranger**: mist on the marshes, fireflies in the pinewoods, ash over the borderlands, a glow in the old stones, and the regions have new names: misty pinewoods, windswept moors, cursed marshes, ancient highlands, the ruined borderlands.
+- A town from before all this keeps everything it had, and wakes with the old places in its country and the fog drawn back from wherever it had already been.
+
 ## How it answers you
 
 - **Blows you can feel.** Numbers jump off whoever is struck and drift away, kept clear of each other so that two blows read as two. The heavy third blow, one from behind and the last stop everything for a heartbeat and come up big, and someone who falls leaves a puff of dust.

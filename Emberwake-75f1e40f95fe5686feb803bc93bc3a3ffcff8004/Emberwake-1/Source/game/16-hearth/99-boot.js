@@ -25,5 +25,5 @@ function hearthBoot() {
   if (meta) hearthOpen(meta); else hearthFresh();
   return true;
 }
-hearthIcons(); hArmyLooks(); hRaidLooks(); hSiteLooks();
+hearthIcons(); hArmyLooks(); hRaidLooks(); hSiteLooks(); hWitchLooks();
 if (!HEARTH_CLASSIC) hearthBoot();

@@ -16,7 +16,7 @@ const HK = { grass: 0, road: 1, wood: 2, water: 3, rock: 4, marsh: 5, bridge: 6 
 const HK_COST = [1, .8, 2.2, 0, 0, 1.7, .85];   // how slow each is to cross (0: it cannot be crossed)
 // what a region's kind of land does to the country's three fields, in spreads of each: [woods, rock, wet, ash, dry]
 const HBIO = { vale: [-.1, -.6, -.5, 0, 0], wood: [.9, -.4, -.2, 0, 0], moor: [-.9, .1, -.3, 0, .85], fen: [-.2, -.8, 1.1, 0, .12], crag: [-.3, 1.1, -.6, 0, .55], ash: [-.5, .3, -.3, 1, .3] };
-const HBIO_N = { vale: 'vale', wood: 'woodland', moor: 'moor', fen: 'fen', crag: 'crags', ash: 'ashland' };
+const HBIO_N = { vale: 'vale', wood: 'misty pinewood', moor: 'windswept moor', fen: 'cursed marsh', crag: 'ancient highlands', ash: 'ruined borderlands' };
 const HWOOD = .2, HROCK = 1.5, HMARSH = 1.3, HPOOL = 2;
 const HC = { key: null, x0: 0, y0: 0, W: HREG.cols * HREG.w, H: HREG.rows * HREG.h, tw: 0, th: 0, k: null, sol: null, gt: null, ok: null, fw: null, fh: null, fm: null, fa: null, fd: null, rd: null, wt: null, dw: 0, dh: 0, regs: [], sites: [], nodes: [], roads: [], rivers: [], blocks: [], gates: {}, bgrid: new Map(), chunks: new Map(), things: new Map(), map: null, mapKey: '', lit: -1, use: 0, painted: 0, rows: 0 };
 const hSm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -140,6 +140,8 @@ function hCountryMake() {
   }
   // crystal, in the far crags and the ash: placed by a hand of its own, so that the rest of the country is as it always was
   { const R2 = mulberry32((SEED ^ 0x43525953) | 0); for (const reg of C.regs) { if (reg.home) continue; const b = reg.bio, n = b === 'crag' || b === 'ash' ? (reg.ring | 0) : reg.ring === 2 ? 1 : 0; for (let q = 0; q < n; q++) node(reg, 'crystal', b === 'crag' ? (i, j) => near(i, j, HK.rock) : null, reg.x + 40, reg.y + 40, reg.x + HREG.w - 40, reg.y + HREG.h - 40, R2); } }
+  // the old places of the country (31-wild-places.js): last of all, by a hand of their own, so the rest is as it was
+  C.wild = []; C.wildG = null; if (typeof hWildMake === 'function') hWildMake();
   hBlocksBuild();
   C.ms = round(performance.now() - t0);
 }
@@ -163,6 +165,7 @@ function hBlocksBuild() {
   const C = HC; if (!C.k) return; C.blocks.length = 0; C.bgrid.clear(); C.sol.fill(0); C.gt.fill(0); C.gates = {};
   if (HS) hTownBlocks();
   if (typeof hSiteBlocks === 'function') hSiteBlocks();
+  if (typeof hWildBlocks === 'function') hWildBlocks();
   for (const b of C.blocks) {
     for (let j = floor(b.y0 / 64); j <= floor(b.y1 / 64); j++) for (let i = floor(b.x0 / 64); i <= floor(b.x1 / 64); i++) { const key = j * 8192 + i; let a = C.bgrid.get(key); if (!a) C.bgrid.set(key, a = []); a.push(b); }
     const i0 = max(0, (b.x0 - C.x0) >> 4), i1 = min(C.tw - 1, (b.x1 - C.x0) >> 4), j0 = max(0, (b.y0 - C.y0) >> 4), j1 = min(C.th - 1, (b.y1 - C.y0) >> 4);
@@ -242,7 +245,7 @@ function hWalkLine(ax, ay, bx, by, light, team) {
 // each: [y, x, kind, level, seed]. Made a square of the country at a time (256 pixels), and kept
 function hThings(cx, cy) {
   const C = HC, key = cy * 64 + cx; let T = C.things.get(key); if (T) return T;
-  const list = [], x0 = cx * 256, y0 = cy * 256, lit = hTownHalf(), sites = C.sites.filter(s => s.x - C.x0 > x0 - s.r - 20 && s.x - C.x0 < x0 + 276 + s.r && s.y - C.y0 > y0 - s.r - 20 && s.y - C.y0 < y0 + 276 + s.r);
+  const list = [], x0 = cx * 256, y0 = cy * 256, lit = hTownHalf(), sites = (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > x0 - s.r - 20 && s.x - C.x0 < x0 + 276 + s.r && s.y - C.y0 > y0 - s.r - 20 && s.y - C.y0 < y0 + 276 + s.r);
   for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
     const tx = (x0 >> 4) + i, ty = (y0 >> 4) + j; if (tx >= C.tw || ty >= C.th) continue; const k = C.k[ty * C.tw + tx], h1 = hh(tx, ty, 71), h2 = hh(tx, ty, 72), h3 = hh(tx, ty, 73), h4 = hh(tx, ty, 74);
     const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), put = (kind, lv, ox = 0, oy = 0) => list.push([round(Y + oy), round(X + ox), kind, lv, (h4 * 997) | 0]);
@@ -281,7 +284,7 @@ function hChunk(cx, cy, now) {
     // slow noise, one value for each 4 by 4 block, so the grass lies in soft patches; and the town's own edge of the wood, for each column
     for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) N[j * NW + i] = fbm(((X0 >> 2) + i) * .11, ((Y0 >> 2) + j) * .11 + 31.7, 2);
     for (let x = 0; x < S; x++) { const e = hPlanEdge(X0 + x - mid, lit); eN[x] = e[0]; eS[x] = e[1]; eC[x] = e[2]; }
-    ch = { cv: m[0], g: m[1], img: m[1].createImageData(S, S), row: 0, N, eN, eS, eC, use: C.use, x0: X0, y0: Y0, x1: X0 + S, y1: Y0 + S, cx, cy, sites: C.sites.filter(s => s.x - C.x0 > X0 - s.r && s.x - C.x0 < X0 + S + s.r && s.y - C.y0 > Y0 - s.r && s.y - C.y0 < Y0 + S + s.r) };
+    ch = { cv: m[0], g: m[1], img: m[1].createImageData(S, S), row: 0, N, eN, eS, eC, use: C.use, x0: X0, y0: Y0, x1: X0 + S, y1: Y0 + S, cx, cy, sites: (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > X0 - s.r && s.x - C.x0 < X0 + S + s.r && s.y - C.y0 > Y0 - s.r && s.y - C.y0 < Y0 + S + s.r) };
     C.chunks.set(key, ch);
     if (C.chunks.size > 120) { let old = null, ok = 0; for (const [k2, v] of C.chunks) if (v !== ch && (!old || v.use < old.use)) { old = v; ok = k2; } C.chunks.delete(ok); }
   }

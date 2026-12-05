@@ -79,12 +79,13 @@ function hUnitTick(u) {
   else if (u.st === 'rec') { if (--u.stT <= 0) { u.st = 'idle'; u.cd = max(u.cd, round((2 + Math.random() * 12) * (1.5 - u.skill))); } }
   u.mx = null; u.pace = 1; u.brace = 0;
   if (u.flee > 0) hFleeStep(u); else if (u.brain) u.brain(u);
+  if (HWITCH.zones.length) hWitchDodge(u);   // (something about to land where they stand: out of it, if they see it in time)
   if (u.nerve < 900 && (HU.t + u.id) % 20 === 0) hMorale(u);
   hMove(u);
 }
 function hMove(u) {
   let vx = 0, vy = 0, want = 0; const K = u.st === 'stun' ? 0 : u.st === 'wind' ? (u.lung ? 0 : .25) : u.st === 'rec' ? .45 : u.st === 'roll' || u.st === 'guard' ? 0 : 1;
-  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * K * (u.lame > HU.t ? .55 : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
+  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * K * (u.lame > HU.t ? .55 : 1) * (u.haste > HU.t ? 1.22 : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
   if (u.dash) { vx += u.dash[0]; vy += u.dash[1]; if (--u.dash[2] <= 0) u.dash = null; }
   // bodies do not pass through one another
   if (!u.ghost) hNear(u.x, u.y, 14, o => {
@@ -175,9 +176,9 @@ function hStrike(u) {
   const K = HKIT[u.kit], a = u.aa; u.st = 'rec'; u.stT = round(K.rec * (u.fast || 1)); u.struck = HU.t;
   if (K.range) { const t = u.atkT; if (hAlive(t)) { hShoot(u, t, K); if (u.twin && (u.shots = (u.shots | 0) + 1) % 3 === 0) hShoot(u, t, K); } else if (u.aimAt) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); u.hitMul = 0; return; }
   if (K.lunge) { u.dash = [cos(a) * K.lunge, sin(a) * K.lunge, 5]; }
-  const reach = K.reach + (K.lunge ? K.lunge * 3 : 0) + (u.rch || 0), hits = []; hFx('slash', u.x + cos(a) * 6, u.y + sin(a) * 6 - 9, { a, r: reach, arc: K.arc, life: 8, team: u.team });
+  const reach = K.reach + (K.lunge ? K.lunge * 3 : 0) + (u.rch || 0), hits = []; hFx('slash', u.x + cos(a) * 6, u.y + sin(a) * 6 - 9, { a, r: reach, arc: K.arc, life: 8, team: u.team, col: hRuneSlash(u) });
   hNear(u.x, u.y, reach + 10, o => {
-    if (o === u || !hAlive(o) || o.team === u.team || o.fly && !u.fly && u.kit !== 'spear') return; const d = hDist(u, o); if (d > reach + o.r) return;
+    if (o === u || !hAlive(o) || o.team === u.team || o.fly && !o.low && !u.fly && u.kit !== 'spear') return; const d = hDist(u, o); if (d > reach + o.r) return;   // (low: a crow come down to peck, in reach of a blade)
     if (o !== u.atkT && !hHostile(u, o, d) && !(u === HU.cmd && o.team !== 0)) return;
     let da = atan2(o.y - u.y, o.x - u.x) - a; da = atan2(sin(da), cos(da)); if (abs(da) > K.arc + (d < 8 ? .6 : 0)) return; hits.push([abs(da) + d * .02 - (o === u.atkT ? 2 : 0), o]);
   });
@@ -200,8 +201,8 @@ function hHit(a, v, dmg, o) {
   if (v.sq && o.arrow) v.sq.arrT = HU.t + 150;   // (arrows are falling on them: shields up)
   // a set pike stops a charge, and the charger takes the point (deeper from a champion, and from pikes set together)
   if (a && a.charging && !o.arrow && v.brace && HKIT[v.kit].pike && rel < .95) { hHit(v, a, HKIT[v.kit].dmg * v.dm * (v.impale ? 2.4 : 1.7) * (v.sq && v.sq.setT > HU.t ? 1.3 : 1), { kit: HKIT[v.kit] }); a.charging = 0; hFx('spark', v.x + cos(v.ang) * 10, v.y + sin(v.ang) * 10 - 8, { life: 8 }); return 0; }
-  if (v.guard && rel < 1.25) { blocked = true; word = v.guardT < 9 ? 'PARRY' : ''; if (word && a && !o.arrow) { a.st = 'stun'; a.stT = 46; } }
-  else if (v.sh > 0 && !rear && v.st !== 'stun' && v.st !== 'wind') { let c = v.sh * (side ? .45 : 1) * (v.brace ? 1.4 : 1) * (o.arrow ? 1.35 : 1) * (K.heavy ? .55 : 1) * (v.line ? 1.15 : 1); if (Math.random() < min(.92, c)) blocked = true; if (blocked && v.riposte && a && !o.arrow && !K.heavy && a.st !== 'stun' && Math.random() < .5) { a.st = 'stun'; a.stT = 30; word = 'RIPOSTE'; } }
+  if (v.guard && rel < 1.25 && !o.pierce) { blocked = true; word = v.guardT < 9 ? 'PARRY' : ''; if (word && a && !o.arrow) { a.st = 'stun'; a.stT = 46; } }
+  else if (v.sh > 0 && !rear && v.st !== 'stun' && v.st !== 'wind' && !o.pierce) { let c = v.sh * (side ? .45 : 1) * (v.brace ? 1.4 : 1) * (o.arrow ? 1.35 : 1) * (K.heavy ? .55 : 1) * (v.line ? 1.15 : 1); if (Math.random() < min(.92, c)) blocked = true; if (blocked && v.riposte && a && !o.arrow && !K.heavy && a.st !== 'stun' && Math.random() < .5) { a.st = 'stun'; a.stT = 30; word = 'RIPOSTE'; } }
   if (blocked) { dmg *= o.arrow ? 0 : K.heavy ? .4 : .12; hFx('spark', v.x + cos(from) * 5, v.y + sin(from) * 5 - 10, { life: 7 }); if (v.onScreen) sfx(o.arrow ? 'thud' : 'clang', 70); if (word && v.onScreen) hPopAt(v.x, v.y - 26, word, '#8ff5e6'); if (v.guard) v.stam = max(0, v.stam - (K.heavy ? 34 : 16)); }
   else {
     if (v.dodge && v.st !== 'stun' && v.st !== 'wind' && Math.random() < v.dodge) { if (v.onScreen) hPopAt(v.x, v.y - 26, 'DODGE', '#8fd0d8'); return 0; }   // (a scout who is not there when it lands)
@@ -211,7 +212,7 @@ function hHit(a, v, dmg, o) {
     if (o.arrow && hKindAt(v.x, v.y) === HK.wood && Math.random() < .35) { hFx('spark', v.x, v.y - 12, { life: 5 }); return 0; }
     dmg *= 1 - v.arm; if (a && a.sunder && v.arm > 0) v.arm = max(0, v.arm - .04);   // (an axe that knows how: each blow strips some of it)
   }
-  dmg = max(0, dmg); v.hp -= dmg; v.flash = 5; v.hurtBy = a; v.hurtT = HU.t; if (a && a.team !== v.team) v.calm = 0;
+  dmg = max(0, hWitchDmg(a, v, dmg, o, blocked)); v.hp -= dmg; v.flash = 5; v.hurtBy = a; v.hurtT = HU.t; if (a && a.team !== v.team) v.calm = 0;   // (hWitchDmg: hexes, chants, wards, runes, what it is weak to: 28-witch.js)
   if (!blocked) {
     const kb = (K.kb || 1) / v.mass; v.kx += -cos(from) * kb; v.ky += -sin(from) * kb;
     if (K.heavy && !big && v.st !== 'down') { v.st = 'stun'; v.stT = 16; } else if (v.st === 'wind' && dmg > v.maxhp * .16 && !big) { v.st = 'stun'; v.stT = 9; }
@@ -249,7 +250,9 @@ function hShootAt(u, tx, ty, K, t) {
 function hProjTick() {
   const P = HU.projs;
   for (let i = P.length - 1; i >= 0; i--) {
-    const p = P[i]; p.t++; const k = p.t / p.n; p.x = lerp(p.sx, p.tx, k); p.y = lerp(p.sy, p.ty, k); if (p.t < p.n) continue; P.splice(i, 1);
+    const p = P[i]; p.t++; const k = p.t / p.n; p.x = lerp(p.sx, p.tx, k); p.y = lerp(p.sy, p.ty, k);
+    if (p.K && p.K.spell) { if (hWitchFly(p, p.t >= p.n)) P.splice(i, 1); continue; }   // (a spell flies straight, and strikes the first it meets: 28-witch.js)
+    if (p.t < p.n) continue; P.splice(i, 1);
     if (p.k === 'pot') { hFireBurst(p.tx, p.ty, p.from); continue; }
     if (p.dud) { hFx('stuck', p.tx, p.ty - 8, { life: 240, a: p.ang }); continue; }
     // it comes down: on the one it was meant for if they are still about there, or on whoever of theirs is
@@ -308,7 +311,7 @@ function hPopAt(x, y, text, col, o) { if (TOWN.pops.length < 28) TOWN.pops.push(
 function hFxDraw(c, al) {
   for (const f of HU.fx) {
     const k = f.t / f.life, K = HFXK[f.k]; if (K !== undefined) { if (K) K(c, f, k, f.t + al); continue; }   // (the newer kinds: 27-feel.js)
-    if (f.k === 'slash') { if (f.t > 7) continue; c.globalAlpha = (1 - k) * .85; c.fillStyle = f.team === 0 ? '#fff6d8' : '#ffd0c4'; const n = max(4, round(f.arc * f.r * .55)); for (let i = 0; i <= n; i++) { const a = f.a - f.arc + (f.arc * 2) * (i / n) * min(1, (f.t + 2) / 4), r = f.r - 1; c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r * .8), 2, 2); if (i % 2 === 0) c.fillRect(round(f.x + cos(a) * (r - 3)), round(f.y + sin(a) * (r - 3) * .8), 1, 1); } c.globalAlpha = 1; }
+    if (f.k === 'slash') { if (f.t > 7) continue; c.globalAlpha = (1 - k) * .85; c.fillStyle = f.col || (f.team === 0 ? '#fff6d8' : '#ffd0c4'); const n = max(4, round(f.arc * f.r * .55)); for (let i = 0; i <= n; i++) { const a = f.a - f.arc + (f.arc * 2) * (i / n) * min(1, (f.t + 2) / 4), r = f.r - 1; c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r * .8), 2, 2); if (i % 2 === 0) c.fillRect(round(f.x + cos(a) * (r - 3)), round(f.y + sin(a) * (r - 3) * .8), 1, 1); } c.globalAlpha = 1; }
     else if (f.k === 'hit') { c.fillStyle = f.col; for (let i = 0; i < 5; i++) { const a = f.a + (hh(i, f.t0 || (f.t0 = (Math.random() * 999) | 0), 1) - .5) * 1.8, r = 2 + k * (7 + i * 2); c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r + k * k * 8), 1 + (i & 1), 1 + (i & 1)); } }
     else if (f.k === 'spark') { c.fillStyle = k < .5 ? '#fff6d8' : '#ffd35a'; for (let i = 0; i < 4; i++) { const a = i * 1.57 + .6, r = 1 + k * 6; c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r), 1, 1); } if (f.t < 3) c.fillRect(round(f.x) - 1, round(f.y) - 1, 3, 3); }
     else if (f.k === 'stuck') { c.globalAlpha = min(1, (1 - k) * 4); c.fillStyle = '#8a6644'; c.fillRect(round(f.x), round(f.y) - 5, 1, 5); c.fillStyle = '#e8e3d2'; c.fillRect(round(f.x) - 1, round(f.y) - 6, 3, 1); c.globalAlpha = 1; }
@@ -319,6 +322,7 @@ function hFxDraw(c, al) {
   // what is in the air: an arrow rises and comes down
   for (const p of HU.projs) {
     const k = (p.t + al) / p.n, x = lerp(p.sx, p.tx, k), y = lerp(p.sy, p.ty, k), d = hypot(p.tx - p.sx, p.ty - p.sy), z = sin(min(1, k) * PI) * min(34, d * .16) + 10 * (1 - k);
+    if (p.K && p.K.spell) { hWitchProjDraw(c, p, x, y, k); continue; }
     if (p.k === 'pot') { c.fillStyle = '#3d2a1e'; c.fillRect(round(x) - 2, round(y - z) - 2, 4, 4); c.fillStyle = '#ff8a3d'; c.fillRect(round(x) - 1, round(y - z) - 4, 2, 2); continue; }
     const a = atan2((p.ty - p.sy) - cos(min(1, k) * PI) * min(34, d * .16) * 2.4, p.tx - p.sx); c.fillStyle = 'rgba(10,7,20,.25)'; c.fillRect(round(x) - 1, round(y), 3, 1);
     c.fillStyle = '#e8e3d2'; for (let i = 0; i < 6; i++) c.fillRect(round(x - cos(a) * i), round(y - z - sin(a) * i), 1, 1); c.fillStyle = '#8b8fa5'; c.fillRect(round(x + cos(a)), round(y - z + sin(a)), 1, 1);
