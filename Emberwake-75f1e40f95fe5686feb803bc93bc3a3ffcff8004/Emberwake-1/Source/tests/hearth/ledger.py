@@ -1,0 +1,109 @@
+# The ledger and the dock (game/16-hearth/28-ledger.js): one window for all that the town is, in six tabs.
+# Checked here: each tab's key opens it and the same key shuts it; the dock along the foot has a button for each tab and
+# the war table, and REALM once there is a realm, each with its key over its corner, and a press on one opens its tab;
+# a building chosen in BUILD is laid out by a press on one of the lit plots (not on ground it cannot go on), Escape puts
+# it away, and one dragged out of the ledger stands where it is let go; the price under the pointer is marked along the
+# top bar; the task at hand is a press away from QUESTS; the news down the left keeps three lines and the chronicle keeps
+# them all, a deed's word with them; and from above, a box drawn round a squad chooses it, and a press on the ground that
+# stays put sends the chosen there.
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
+from hearth import Town
+
+t = Town()
+t.step(60); t.grow(); t.js("HS.nextRaid = 1e9; G.clock = .3; HS.fire = 5; HUI.toasts.length = 0; Object.assign(HS.stock, { wood: 300, stone: 300 })"); t.step(120)
+t.pg.mouse.move(640, 250); t.js("render(1); render(1)")
+
+# ---------------- the tabs and their keys ----------------
+seen = []
+for k, tab in [('KeyB', 'build'), ('KeyT', 'town'), ('KeyX', 'army'), ('KeyC', 'forge'), ('KeyU', 'upgrades'), ('KeyJ', 'quests')]:
+    t.key(k); t.step(2); a = t.js("[UI.open, HLED.tab]")
+    t.key(k); t.step(2); b = t.js("UI.open")
+    seen.append([k, a, b])
+TABS = dict(KeyB='build', KeyT='town', KeyX='army', KeyC='forge', KeyU='upgrades', KeyJ='quests')
+t.check('each tab of the ledger has its key: it opens it, and shuts it again', all(q[1] == ['town', TABS[q[0]]] and q[2] in (None, '') for q in seen), seen)
+t.key('KeyB'); t.step(2); t.key('KeyX'); t.step(2)
+t.check('a tab\'s key while another is open turns to it', t.js("[UI.open, HLED.tab]") == ['town', 'army'], t.js("[UI.open, HLED.tab]"))
+t.key('KeyM'); t.step(2)
+t.check('M goes straight from the ledger to the war table', t.js("UI.open") == 'wartable', t.js("UI.open"))
+t.key('KeyM'); t.step(2)
+
+# ---------------- the dock ----------------
+t.js("render(1); render(1)")
+dock = [q for q in t.tags() if q[0].startswith('btn:dock ')]
+t.check('the dock has a button for each tab, the war table and the realm', sorted(q[0][9:] for q in dock) == sorted(['build', 'town', 'army', 'forge', 'upgrades', 'quests', 'map', 'realm']), [q[0] for q in dock])
+w, h = t.js("[innerWidth, innerHeight]")
+t.check('all of it along the foot of the screen, clear of your wounds at the left', all(q[2] > h * .85 and q[1] > 172 * 2 and q[1] < w for q in dock), dock)
+at = [q for q in dock if q[0] == 'btn:dock forge']
+t.pg.mouse.move(at[0][1], at[0][2]); t.click(at[0][1], at[0][2])
+t.check('a press on one opens its tab', t.js("[UI.open, HLED.tab]") == ['town', 'forge'], t.js("[UI.open, HLED.tab]"))
+t.js("closeUI(); render(1); render(1)")
+at = [q for q in t.tags() if q[0] == 'btn:quest']
+if at:
+    t.pg.mouse.move(at[0][1], at[0][2]); t.click(at[0][1], at[0][2])
+t.check('the task at hand, at the top left, is a press away from QUESTS', bool(at) and t.js("[UI.open, HLED.tab, HLED.sec.quests]") == ['town', 'quests', 'now'], [bool(at), t.js("[UI.open, HLED.tab]")])
+t.shot('hearth_ledger_quests.png')
+t.js("closeUI()")
+
+# ---------------- laying a building out ----------------
+# (home, by the fourth plot east: lit and free on both sides of the street)
+t.js("HU.cmd.x = hLotPx(4); HU.cmd.y = 186; TOWN.snap = 1; for (let i = 0; i < 40; i++) tick(); render(1); render(1)")
+px = "(k => { const r = hLotRect(k), Z = TOWN.z; return [Math.round((r[0] + r[2] / 2 - TOWN.vl) * Z), Math.round((r[1] + r[3] / 2 - TOWN.vt) * Z)]; })"
+t.key('KeyB'); t.step(2); t.js("render(1); render(1)")
+at = [q for q in t.tags() if q[0] == 'btn:build house']
+w0 = t.js("HS.stock.wood")
+t.pg.mouse.move(at[0][1], at[0][2]); t.js("render(1); render(1)")
+need = t.js("TOWN.need && TOWN.need[0]")
+t.check('the price of what is under the pointer is marked along the top bar', need == t.js("HB.house.lv[0].c[0]"), need)
+t.click(at[0][1], at[0][2])
+r = t.js("[UI.open, TOWN.place && TOWN.place.k, hPlaceKeys('house')]")
+t.check('a press on a building in BUILD shuts the ledger with it in hand, and lights the plots it could stand on', r[0] in (None, '') and r[1] == 'house' and '4n' in r[2], r)
+xy = t.js(px + "('4s')")
+t.pg.mouse.move(xy[0], xy[1]); t.click(xy[0], xy[1])
+t.check('a press on ground it cannot go on builds nothing, and it stays in hand', t.js("[!HS.lots['4s'], TOWN.place && TOWN.place.k]") == [True, 'house'], t.js("[JSON.stringify(HS.lots['4s'] || null), !!TOWN.place]"))
+xy = t.js(px + "('4n')")
+t.pg.mouse.move(xy[0], xy[1]); t.js("render(1); render(1)"); t.shot('hearth_ledger_place.png')
+tip = t.js("TOWN.tip && TOWN.tip[0][0]")
+t.click(xy[0], xy[1])
+r = t.js("[HS.lots['4n'] && HS.lots['4n'].k, !!TOWN.place, HS.stock.wood]")
+t.check('over a lit plot it says so; a press puts it down there, paid for, and it is out of hand', tip == 'PUT IT HERE' and r[0] == 'house' and not r[1] and r[2] == w0 - t.js("HB.house.lv[0].c[0]"), [tip, r, w0])
+t.js("hPlaceStart('farm', false)"); t.key('Escape'); t.step(2)
+t.check('Escape puts a building in hand away', t.js("TOWN.place") is None, t.js("JSON.stringify(TOWN.place)"))
+# a field, carried out of the ledger and let go over the near side of the street
+t.key('KeyB'); t.step(2); t.js("render(1); render(1)")
+at = [q for q in t.tags() if q[0] == 'btn:build farm']
+k = t.js("hPlaceKeys('farm').find(k => { const r = hLotRect(k); return r[0] > TOWN.vl + 10 && r[0] + r[2] < TOWN.vl + TOWN.vw - 10; })")
+xy = t.js(px + "('%s')" % k)
+t.pg.mouse.move(at[0][1], at[0][2]); t.pg.mouse.down(); t.js("render(1); render(1)")
+for i in range(1, 9):
+    t.pg.mouse.move(at[0][1] + (xy[0] - at[0][1]) * i / 8, at[0][2] + (xy[1] - at[0][2]) * i / 8); t.js("render(1)")
+t.js("render(1)"); held = t.js("[UI.open, TOWN.place && TOWN.place.drag]")
+t.pg.mouse.up(); t.js("render(1); render(1)")
+t.check('a field dragged out of the ledger stands where it is let go', held[0] in (None, '') and held[1] == 1 and t.js("HS.lots['%s'] && HS.lots['%s'].k" % (k, k)) == 'farm' and t.js("TOWN.place") is None, [k, held, t.js("JSON.stringify(HS.lots['%s'] || null)" % k)])
+
+# ---------------- the news and the chronicle ----------------
+t.js("for (let i = 0; i < 6; i++) hSay('word number ' + i); HEC.quiet = 0; HS.deeds = {}; HUI.toasts.length = 0; hDeedsTick(); render(1); render(1)")
+r = t.js("[TOWN.feed.length, TOWN.feed.map(f => f.text).join('|'), TOWN.log.slice(0, 9).map(e => e.text).join('|'), HUI.toasts.map(q => q.title).join('|')]")
+t.check('the news down the left keeps the three newest', r[0] == 3 and 'word number 5' in r[1] and 'word number 2' not in r[1], r[:2])
+t.check('the chronicle keeps them all, and a deed\'s word, which goes to the toast and not the news', all(('word number %d' % i) in r[2] for i in range(6)) and 'A deed: ' in r[2] and 'DEED' not in r[1] and 'DEED: ' in r[3], r)
+t.js("hLedger('quests', 'log'); render(1); render(1)"); t.shot('hearth_ledger_chronicle.png'); t.js("closeUI()")
+
+# ---------------- from above ----------------
+t.js("HU.cmd.x = hMid(); HU.cmd.y = 186; for (let i = 0; i < 60; i++) tick(); render(1)")
+t.key('Tab'); t.step(20); t.js("for (let i = 0; i < 60; i++) render(1)")
+# (squad II stands a little east of the middle of the view, everyone else well to the west of it)
+b = t.js("""(() => { const cx = Math.round(TOWN.camX), cy = Math.round(TOWN.camY) + 10; HARMY.q.forEach((q, i) => q && q.units.filter(hAlive).forEach((u, k) => { u.x = u.px = i === 1 ? cx + 60 + k * 12 : cx - 160 - i * 30 - k * 10; u.y = u.py = cy; }));
+  render(1); render(1); const s = (x, y) => [Math.round((x - TOWN.vl) * TOWN.z), Math.round((y - TOWN.vt) * TOWN.z)]; return [s(cx + 40, cy - 40), s(cx + 110, cy + 16)]; })()""")
+t.js("HARMY.sel = 1")
+t.pg.mouse.move(b[0][0], b[0][1]); t.pg.mouse.down(); t.js("render(1)")
+t.pg.mouse.move(b[1][0], b[1][1], steps=4); t.js("render(1); render(1)"); t.shot('hearth_ledger_box.png')
+t.pg.mouse.up(); t.js("render(1); render(1)")
+sel = t.js("HARMY.sel")
+t.check('from above, a box drawn round a squad chooses it', sel == 2, [sel, b])
+gx = t.js("hMid() - 80")
+xy = t.js("[Math.round((%d - TOWN.vl) * TOWN.z), Math.round((186 - TOWN.vt) * TOWN.z)]" % gx)
+t.pg.mouse.move(xy[0], xy[1]); t.click(xy[0], xy[1])
+o = t.js("HARMY.q[1].goal && [Math.round(HARMY.q[1].goal[0] - %d), Math.round(HARMY.q[1].goal[1])]" % gx)
+t.check('and a press on the ground that stays put sends the chosen there', o is not None and abs(o[0]) < 4 and abs(o[1] - 186) < 4, o)
+t.key('Tab'); t.step(5)
+t.done()

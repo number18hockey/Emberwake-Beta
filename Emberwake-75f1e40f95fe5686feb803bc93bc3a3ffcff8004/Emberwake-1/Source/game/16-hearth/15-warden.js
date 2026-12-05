@@ -136,6 +136,7 @@ function hInteract() {
 function hWorldClick(btn) {
   const u = HU.cmd; if (!u || HWD.fall !== 0) return;
   if (TOWN.cmdv) { if (typeof hCmdvClick === 'function') hCmdvClick(btn); return; }
+  if (TOWN.place) { hPlaceClick(btn); return; }   // (a building in hand: a press puts it down, or the right button puts it away)
   if (btn !== 0) { mouse.r = true; mouse.rp = true; return; }
   if (TOWN.hoverKey) { hPlanPick(); return; }
   if (TOWN.sel && !HWD.danger) { TOWN.sel = null; TOWN.razeAsk = null; sfx('ui'); return; }

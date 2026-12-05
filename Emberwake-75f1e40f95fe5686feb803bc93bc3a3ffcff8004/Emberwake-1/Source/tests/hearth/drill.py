@@ -75,7 +75,7 @@ at = [q for q in t.tags() if q[0] == 'btn:army']
 if at:
     t.pg.mouse.move(at[-1][1], at[-1][2]); t.click(at[-1][1], at[-1][2])
 tags = [q[0] for q in t.tags()]
-t.check('the barracks opens the army\'s page: each squad\'s drill (none for a squad as drilled as can be), and the armoury', bool(at) and t.js("UI.open") == 'town' and t.js("HBOOK.tab") == 3 and 'btn:drill II' in tags and 'btn:drill I' not in tags and 'btn:arms w' in tags, [bool(at), t.js("[UI.open, HBOOK.tab]"), [q for q in tags if 'drill' in q or 'arms' in q]])
+t.check('the barracks opens the army\'s page of the ledger: each squad\'s drill (none for a squad as drilled as can be), and the armoury', bool(at) and t.js("[UI.open, HLED.tab, HLED.sec.army]") == ['town', 'army', 'squads'] and 'btn:drill II' in tags and 'btn:drill I' not in tags and 'btn:arms w' in tags, [bool(at), t.js("[UI.open, HLED.tab, HLED.sec.army]"), [q for q in tags if 'drill' in q or 'arms' in q]])
 t.shot('hearth_army_page.png')
 t.js("closeUI()")
 

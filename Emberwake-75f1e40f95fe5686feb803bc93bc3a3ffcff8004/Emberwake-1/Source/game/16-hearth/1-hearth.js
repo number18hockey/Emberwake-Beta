@@ -19,7 +19,7 @@
 //  A lot is 72 pixels wide; lot i has its middle 14 + (|i| - 1) * 9 tiles from the fire.
 //    hearthStep   one tick of a Hearth world (the old game's tick stands aside)      hearthTick   the town's part of it
 // ============================================================
-const TOWN = { camX: 0, camY: 0, zoomD: 0, sel: null, speed: 1, feed: [], pops: [], drag: null, ncv: null, nx: null, tip: null, t: 0, hoverKey: null, hoverFolk: null, hoverUnit: null, overUi: false, razeAsk: null, vl: 0, vt: 0, vw: 0, vh: 0, z: 2, mx: 0, my: 0, report: null, repq: [], cmdv: false, snap: 1, ask: null, bkey: '', bpage: 0 };
+const TOWN = { camX: 0, camY: 0, zoomD: 0, sel: null, speed: 1, feed: [], pops: [], drag: null, ncv: null, nx: null, tip: null, t: 0, hoverKey: null, hoverFolk: null, hoverUnit: null, overUi: false, razeAsk: null, vl: 0, vt: 0, vw: 0, vh: 0, z: 2, mx: 0, my: 0, report: null, repq: [], cmdv: false, snap: 1, ask: null, bkey: '', bpage: 0, log: [], place: null, box: null, need: null, needN: null };
 let HS = null;
 const HRES = ['wood', 'stone', 'food', 'iron', 'ember', 'ore', 'planks', 'blocks', 'steel', 'crystal', 'relics'];
 // a price is an array in this order. The first four are what the old prices were written in; hC writes one by name
@@ -92,7 +92,8 @@ const hCan = c => !c || HCOST.every((r, k) => HS.stock[r] >= (c[k] | 0));
 const hLack = c => { if (c) for (let k = 0; k < HCOST.length; k++) if (HS.stock[HCOST[k]] < (c[k] | 0)) return HCOST[k]; return ''; };
 function hPay(c) { if (c) HCOST.forEach((r, k) => { HS.stock[r] -= c[k] | 0; }); G.dirty = true; }
 function hAdd(res, n, wx) { const k = min(n, max(0, hCap() - HS.stock[res])); if (k > 0) { HS.stock[res] += k; hEver(res, k); G.dirty = true; if (wx !== undefined) hPop(wx, '+' + k, HRES_COL[res]); } return k; }
-function hSay(text, col) { const F = TOWN.feed; if (F.length && F[0].text === text && F[0].t < 200) return; F.unshift({ text, col: col || '#d8d4e6', t: 0 }); if (F.length > 5) F.pop(); }
+// (the news at the top left keeps the last three for a little while; the chronicle in QUESTS keeps them all)
+function hSay(text, col) { const F = TOWN.feed; hLog(text, col); if (F.length && F[0].text === text && F[0].t < 200) return; F.unshift({ text, col: col || '#d8d4e6', t: 0 }); if (F.length > 3) F.pop(); }
 function hPop(wx, text, col) { if (TOWN.pops.length < 24) TOWN.pops.push({ x: wx, text, col, t: 0 }); }
 function hDirty() { G.dirty = true; }
 // the words that jump out of a fight (PERFECT, CLASH...) are for your own blows: a street full of soldiers stays readable
@@ -110,7 +111,7 @@ function hearthNew() {
 }
 function hearthLoad(d) {
   hFeelReset();
-  Object.assign(TOWN, { sel: null, feed: [], pops: [], report: null, repq: [], speed: 1, drag: null, razeAsk: null, hoverKey: null, hoverFolk: null, hoverUnit: null, cmdv: false, snap: 1, ask: null, bkey: '', tip: null, zoomD: 0 });
+  Object.assign(TOWN, { sel: null, feed: [], pops: [], report: null, repq: [], speed: 1, drag: null, razeAsk: null, hoverKey: null, hoverFolk: null, hoverUnit: null, cmdv: false, snap: 1, ask: null, bkey: '', tip: null, zoomD: 0, log: [], place: null, box: null, need: null, needN: null });
   hArmyLoad(null, null);
   if (d === undefined) { HS = null; return; }
   const S = hearthNew(); HS = S; if (!d || typeof d !== 'object') return;
@@ -250,7 +251,7 @@ function hearthTick() {
   hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hEconTick(); hRealmTick(); hVilTick(); hFeelTick();
   // something was built, raised or taken down: what can be walked through is read again
   if (TOWN.t % 6 === 0) { const k = hBlockKey(); if (k !== TOWN.bkey) { TOWN.bkey = k; hCountryTown(); hBlocksBuild(); } }
-  for (let i = TOWN.feed.length - 1; i >= 0; i--) if (++TOWN.feed[i].t > 420) TOWN.feed.splice(i, 1);
+  for (let i = TOWN.feed.length - 1; i >= 0; i--) if (++TOWN.feed[i].t > 330) TOWN.feed.splice(i, 1);
   for (let i = TOWN.pops.length - 1; i >= 0; i--) if (++TOWN.pops[i].t > 70) TOWN.pops.splice(i, 1);
   if (TOWN.report && ++TOWN.report.t > (TOWN.repq.length ? 700 : 1300)) TOWN.report = null;
   if (!TOWN.report && TOWN.repq.length) TOWN.report = TOWN.repq.shift();   // (the next telling, once the last is read)
@@ -273,7 +274,7 @@ function hearthStep() {
 // looking down on the field to command (TAB), and back to your own two feet
 function hCmdView(on) {
   const u = HU.cmd; if (on && (!u || u.st === 'down' || HWD.fall)) { sfx('deny'); return; }
-  TOWN.cmdv = !!on; TOWN.sel = null; TOWN.razeAsk = null; TOWN.drag = null; HARMY.wheel = null; if (on && u) { TOWN.camX = u.x; TOWN.camY = u.y - 12; } else TOWN.snap = 0; sfx('ui');
+  TOWN.cmdv = !!on; TOWN.sel = null; TOWN.razeAsk = null; TOWN.drag = null; TOWN.place = null; TOWN.box = null; HARMY.wheel = null; if (on && u) { TOWN.camX = u.x; TOWN.camY = u.y - 12; } else TOWN.snap = 0; sfx('ui');
 }
 // the war table (M): the whole country at once. The day stands still while it is open, so nothing is waiting to be cleared when it shuts
 function hTableToggle() {
@@ -284,15 +285,17 @@ function hTableToggle() {
 // the Hearth's own keys. Everything the warden does with a key is read in the tick (15-warden.js); these open and close things.
 function hearthKey(k, e) {
   if (!HS || G.dialog) return false; const open = UI.open;
-  if (k === 'KeyM' && (!open || open === 'wartable')) { hTableToggle(); pressed[k] = false; return true; }
+  const swap = !open || open === 'town' || open === 'realm';   // (from one book straight to another)
+  if (k === 'KeyM' && (swap || open === 'wartable')) { hTableToggle(); pressed[k] = false; return true; }
   if (open === 'wartable') { if (k === 'Escape') hTableToggle(); else hTableKey(k); pressed[k] = false; return true; }
-  if (k === 'KeyL' && (!open || open === 'hearth')) { toggleUI('hearth'); pressed[k] = false; return true; }
-  if (k === 'KeyT' && (!open || open === 'town')) { toggleUI('town'); pressed[k] = false; return true; }
-  if (k === 'KeyR' && hRealmOn() && (!open || open === 'realm')) { hRealmOpen(); pressed[k] = false; return true; }
+  // (the ledger's tabs: B T X C U J, and L for the town's people. A key opens its tab, or shuts it if it is the one open)
+  { const tab = HLED_KEY[k]; if (tab && swap) { if (k === 'KeyL') hLedger('town', open === 'town' && HLED.tab === 'town' && HLED.sec.town === 'people' ? undefined : 'people'); else hLedger(tab); pressed[k] = false; return true; } }
+  if (k === 'KeyR' && hRealmOn() && swap) { hRealmOpen(); pressed[k] = false; return true; }
   if (k === 'Tab') { if (!open) hCmdView(!TOWN.cmdv); pressed[k] = false; return true; }
   // (a panel is open: Escape and P close it the old way, the sound key still works, and nothing else is anyone's)
   if (open) { if (k === 'Escape' || k === 'KeyP' || k === 'KeyO') return false; pressed[k] = false; return true; }
   if (k === 'Escape') {
+    if (TOWN.place) { TOWN.place = null; sfx('ui'); pressed[k] = false; return true; }
     if (HARMY.wheel) { hWheelClose(true); pressed[k] = false; return true; }
     if (TOWN.ask && TOWN.ask.esc) { const f = TOWN.ask.esc; TOWN.ask = null; f(); pressed[k] = false; return true; }
     if (TOWN.cmdv) { hCmdView(false); pressed[k] = false; return true; }

@@ -19,9 +19,13 @@ You are the warden: the one figure that is yours to walk.
 | **G** | a fire pot, thrown where you look |
 | **Q** (hold) | the order wheel. **1 2 3** choose a squad, **4** the pack, **0** everyone |
 | **Tab** | the command view: the whole field from above, and the day slowed to a crawl |
+| **B** | the ledger at **BUILD**: every building there is, its price, and what it does |
+| **T** | the ledger at **THE TOWN**: the stores and how each thing is made; and the people (**L** opens it at the people) |
+| **X** | the ledger at **THE ARMY**: the squads and their drill, the armoury, the soldiers, the beasts and the fallen |
+| **C** | the ledger at **FORGE & MAGIC**: your own arms and tools, salves, fire pots and the emberkin |
+| **U** | the ledger at **UPGRADES**: what the council learns |
+| **J** | the ledger at **QUESTS**: what to do next, the town's next level, the deeds, the chronicle of all that has happened, and every key |
 | **M** | the war table: the whole country, and the day stopped |
-| **L** | the roll of the town: people, soldiers, beasts, the fallen |
-| **T** | the town book: everything in the store and how each is made, the council's work, the deeds |
 | **R** | the realm: its talk, its roll, the four houses, the market and the other hearths (once the fire is a campfire) |
 | **Click** | a plot to build on it, a building for its card, the hearth to raise the fire, the road at a lamp for a gate |
 | **1x 2x 3x** | at the top right: how fast the day goes by. With an enemy near, it goes at its own pace whatever you chose |
@@ -29,12 +33,33 @@ You are the warden: the one figure that is yours to walk.
 
 ## The screen
 
-- **Along the top** is the town at a glance: the fire, with the town's level and how much fuel it has; then everything in the store, raw things first, then what the workshops make, then the rare things; your people against your beds; your renown; once the realm has opened, your silver; how fast the day goes; and the day and the hour. Point at any of it to be told what it is, where it comes from and what it is for, and click a store to open the town book at its page. When a store changes by more than a little, it lights up for a moment (green as it fills, red as it empties) with how much under it. The wood the fire burns one stick at a time does not.
-- **At the top left**, while the town is young, a card says what would help most next. Under it runs the town's news.
-- **At the top right** is the country round you (click it for the war table), and under it **COMMAND**, **WAR TABLE**, **TOWN**, **PEOPLE** and (once it has opened) **REALM**, each with its key.
-- **At the bottom right**, on a computer, the last of the realm's talk. It keeps out of the way of a fight. Click it for the realm's book.
-- **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Above them is a row for each squad. When a blow lands on you, what it took stays pale on the life bar for a moment and then drains away; a salve flashes it green. The breath bar flashes red when you ask for more than you have, and the pack row when your pack is full. Badly hurt, the edges of the screen redden.
-- **Cards.** Click a plot, a building, the hearth or a gate and its card opens at the bottom of the screen (in the middle, on a phone): what it is, its level in pips, what it does now, what the next level would do and what that costs (in red, what you are short of). Point at a greyed button and it says why it cannot be pressed (on a phone, keep a finger on it).
+- **Along the top** is the town at a glance: the fire, with the town's level and how much fuel it has; then everything in the store, raw things first, then what the workshops make, then the rare things; your people against your beds; your renown; once the realm has opened, your silver; how fast the day goes; and the day and the hour. Point at any of it to be told what it is, where it comes from and what it is for, and click a store to open the ledger at **THE TOWN**, **STORES** (your people at **PEOPLE**, your renown at the deeds). When a store changes by more than a little, it lights up for a moment (green as it fills, red as it empties) with how much under it. The wood the fire burns one stick at a time does not.
+- **At the top left** is the task at hand: what would help most next, and how far along it is. Click it (or press **J**) for **QUESTS**. Under it the town's news: the three newest things said, a line each. Point at a line that is cut short to read all of it; everything said is kept in the chronicle (**QUESTS**, **CHRONICLE**).
+- **At the top right** is the country round you. Click it (or press **M**) for the war table.
+- **Along the foot** is the dock: **BUILD**, **TOWN**, **ARMY**, **FORGE**, **UPGRADES**, **QUESTS**, **MAP** and (once it has opened) **REALM**, each with its key over its corner. A gold mark on one means something can be done there now (a council sitting idle, a squad that can be drilled, something the forge can make you); a number on **REALM** is word in the realm you have not read.
+- **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Above them is a row for each squad, and over that **COMMAND** (**Tab**). When a blow lands on you, what it took stays pale on the life bar for a moment and then drains away; a salve flashes it green. The breath bar flashes red when you ask for more than you have, and the pack row when your pack is full. Badly hurt, the edges of the screen redden.
+- **Cards.** Click a plot, a building, the hearth or a gate and its card opens over the dock (in the middle, on a phone): what it is, its level in pips, what it does now, what the next level would do and what that costs (in red, what you are short of). Point at a greyed button and it says why it cannot be pressed (on a phone, keep a finger on it).
+- **Prices.** Point at anything with a price, in a card or the ledger, and each store it would take from is ringed along the top bar with how much it would take: green where there is enough, red where there is not.
+
+### The ledger
+
+All the town's books are one window, the ledger, with a tab for each part of the town. Each tab has its key, and the same key shuts it again; another tab's key turns to that tab, and **M** or **R** go straight to the war table or the realm.
+
+| Tab | Key | What is in it |
+| --- | --- | --- |
+| **BUILD** | **B** | every building, in five groups (homes and stores; food and materials; workshops; defence and army; the town), with its price, how many stand, and why it cannot be built now if it cannot. Point at one for what it does and what it becomes. Under them, what is going up and how far along each is |
+| **THE TOWN** | **T** | **STORES**: every kind of thing the town keeps, and how each better thing is made. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron |
+| **THE ARMY** | **X** | **SQUADS**: each squad's drill and the next, the armoury, what rank teaches. **SOLDIERS**, **BEASTS** and **THE FALLEN** |
+| **FORGE & MAGIC** | **C** | what the forge can make for your own hands (blades, armour, a shield, fire pots, tools), what you carry, and what the hearth itself can give: a salve, and an emberkin |
+| **UPGRADES** | **U** | the council's page: all it could learn, and what each would do |
+| **QUESTS** | **J** | **NOW**: the task at hand, the town's next level with its price and what else it needs (and **RAISE**), and a short list of what is worth doing now, each a click from where it is done. **DEEDS**. **CHRONICLE**: everything said in the town, day by day. **KEYS**: every key |
+
+### Laying a building out
+
+There are two ways to build:
+
+- **From the ledger.** Press **B**, then a building. The ledger shuts and every plot it could stand on glows; over one, a ghost of it stands there. Click the plot to build it there. Hold **Shift** to keep it in hand for another, and press **Esc** or the right button to put it away. Or drag the building straight out of the ledger and let go over a glowing plot. If none of its plots are in view, a glowing point at the edge of the screen shows which way they are. You lay buildings out at home, not out in the country.
+- **From the ground.** Click a pegged plot, and its card shows what could stand there.
 - **Word across the top.** A deed, or something the council has learned, comes as a notice under the top bar, and goes again by itself. On a narrow window it stands beside the news down the left, or the news gives way to it while it is there.
 - **Using things.** Stand by something you can use and its name shows over it, with **E**. Hold **E** and the line under the name fills as the work goes.
 - **Over the field**, numbers rise off whoever is struck (white as the blow lands, and big for a heavy blow, one from behind or the last), and off whatever you gather; two at once keep clear of each other. Chips fly off a log or a rock at every stroke of a tool, dust goes up round a building as it rises and again when it is done, a puff where someone falls, and embers climb off the hearth all night. The view runs a little ahead of the way you are going, and eases back when you stop.
@@ -44,9 +69,9 @@ You are the warden: the one figure that is yours to walk.
 
 1. **Find wood.** Fallen wood lies along the road in both directions. Stand by a log and **hold E**.
 2. **Strike the spark.** Six pieces of wood wake the hearth: go to the ring of stones and press **E**.
-3. **Build.** Click a pegged plot beside the fire. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutters' camp and a field.
+3. **Build.** Press **B** (or **BUILD** in the dock), choose a hide tent, and click a glowing plot beside the fire; or click a pegged plot and choose from its card. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutters' camp and a field.
 
-While the town is young, a card at the top left says what would help most next, and it is worth following: a campfire, a drill yard, a first soldier, the wolf den near home, a watchtower, a gate, a kennel, a mine and a bloomery, the war table, a saw pit, a moot hall and the council's first work, and on up to steel and a high beacon. After that it points at the next deed.
+While the town is young, the task at the top left says what would help most next, and it is worth following: a campfire, a drill yard, a first soldier, the wolf den near home, a watchtower, a gate, a kennel, a mine and a bloomery, the war table, a saw pit, a moot hall and the council's first work, and on up to steel and a high beacon. After that it points at the next deed.
 
 **What you carry is not the town's until it is home.** Whatever you gather goes into your pack, and into the store when you walk by the fire or past a store's door. Your pack holds more as the fire grows.
 
@@ -115,15 +140,15 @@ The workshops, and what each takes:
 
 A workshop takes what it works straight from the store as it goes, as long as it has hands: **+** and **-** on its card say how many, as for any yard. It never takes the wood the fire needs. When there is nothing to spare it stands idle, and its card says what it is short of. A forge does one work at a time: choose **SMELT IRON** or **TEMPER STEEL** on its card.
 
-![The town book: the stores, and the chains that make them](pictures/hearth_book.jpg)
+![The ledger at THE TOWN: the stores, and the chains that make them](pictures/hearth_book.jpg)
 
-**The town book** (**T**, or a click on any store along the top) has a page for the stores: every kind, how much there is against how much the stores hold, how much comes in or goes out in a day, and each chain with what it has made so far or why it is standing idle.
+**The stores** (**T**, or a click on any store along the top) are a page of the ledger: every kind, how much there is against how much the stores hold, how much comes in or goes out in a day, and each chain with what it has made so far or why it is standing idle.
 
 ## The council
 
 ![The council's page: three branches, and what is being learned](pictures/hearth_council.jpg)
 
-A **council hall** (one to a town, from a great fire) is where the town's best minds meet. Set it to learn something on the council's page of the town book (its card has a button for it). The town pays for it when the work starts; it takes a part of a day or more; and then it is known for good, and felt at once. The council learns one thing at a time. A bigger hall can learn deeper things, and learns the shallow ones quicker.
+A **council hall** (one to a town, from a great fire) is where the town's best minds meet. Set it to learn something under **UPGRADES** in the ledger (**U**; its card has a button for it). The town pays for it when the work starts; it takes a part of a day or more; and then it is known for good, and felt at once. The council learns one thing at a time. A bigger hall can learn deeper things, and learns the shallow ones quicker.
 
 **THE TRADES**
 
@@ -160,14 +185,14 @@ A **council hall** (one to a town, from a great fire) is where the town's best m
 
 ## Deeds and renown
 
-Some of what a town does is remembered: its first light, the first roof, five souls and then ten and twenty, the first ore, the first iron smelted, the first planks and blocks and steel, the first den cleared and the first raid broken, a warden's hall taken, a building raised as high as it goes, ten things learned, and each fire in turn up to the last. There are twenty-six. Each is told once, as it happens, and pays: **renown**, which is what the town is known for and stands on the top bar, and a gift of goods to the store (ten planks for the first planks, a few relics for the great deeds). The deeds page of the town book lists them all, done and to come, and how far along the counted ones are. While the town is young, the card at the top left points at the next one.
+Some of what a town does is remembered: its first light, the first roof, five souls and then ten and twenty, the first ore, the first iron smelted, the first planks and blocks and steel, the first den cleared and the first raid broken, a warden's hall taken, a building raised as high as it goes, ten things learned, and each fire in turn up to the last. There are twenty-six. Each is told once, as it happens, and pays: **renown**, which is what the town is known for and stands on the top bar, and a gift of goods to the store (ten planks for the first planks, a few relics for the great deeds). **DEEDS** in **QUESTS** (**J**) lists them all, done and to come, and how far along the counted ones are. Once the town is past its first steps, the task at the top left points at the next one.
 
 ## Your people
 
 Wanderers come to a fire that burns well, if there is a free bed and something to eat. A workplace takes the hands it needs by itself: **+** and **-** on its card say how many. Anyone left over has **no trade**: those are the hands that build with you, carry buckets to a fire, and can be trained as soldiers.
 
 - Point at a person to see who they are and what they are doing. **E** beside one talks to them.
-- **L** opens the roll of the town: **PEOPLE**, **SOLDIERS**, **BEASTS** and **THE FALLEN**.
+- **L** opens the ledger at the town's people; **X** has the soldiers, the beasts and the fallen.
 - With nothing to eat, hungry hands work at half the pace, and in the end somebody leaves.
 - Work is done by daylight. At night the lamps are lit and the town sleeps.
 
@@ -223,11 +248,11 @@ At the barracks, train someone with no trade. It takes wood, a little iron and m
 | **SCOUT** | light and quick. Runs down archers and the routed, sees further, and is not seen in a wood until close |
 | **MEDIC** | carries bandages more than a cudgel. Keeps to the back, binds whoever is worst hurt, and gets the fallen up before it is too late. Sent out from the war table, fewer are left behind. Needs a real barracks and a **healer** in the town |
 
-Your soldiers stand in three **squads**: **I**, **II** and **III** (the roll, **L**, moves someone from one to another). Beasts you keep in the pack are a fourth, **PK**. Each squad's row at the bottom left shows a pip for every soldier and the order it is under, and under its banner four small marks for its drill. Left to themselves, squads stand at their **posts** in the town, and go to whichever road a raid comes by.
+Your soldiers stand in three **squads**: **I**, **II** and **III** (the soldiers' roll, **X**, moves someone from one to another). Beasts you keep in the pack are a fourth, **PK**. Each squad's row at the bottom left shows a pip for every soldier and the order it is under, and under its banner four small marks for its drill. Left to themselves, squads stand at their **posts** in the town, and go to whichever road a raid comes by.
 
-![The army's page of the town book: each squad's drill, the armoury, and what rank teaches](pictures/hearth_army.jpg)
+![The ledger at THE ARMY: each squad's drill, the armoury, and what rank teaches](pictures/hearth_army.jpg)
 
-The barracks card's **THE ARMY** button (or **T**, then **ARMY**) opens the army's page of the town book: each squad's drill and the next one, the armoury, and what each arm learns with rank.
+The barracks card's **THE ARMY** button (or **X**) opens the ledger at the army: each squad's drill and the next one, the armoury, and what each arm learns with rank.
 
 ### Drill
 
@@ -264,7 +289,7 @@ Bows, scouts and medics wear it lighter, and get a little more than half of the 
 
 ### Rank
 
-A soldier who fights earns a rank: **RECRUIT**, **SOLDIER**, **VETERAN**, **CHAMPION**. Each is harder to kill and hits harder, and at veteran and champion each arm learns an **art** of its own. A veteran wears a pale mark over their head in a fight, a champion two gold ones. Point at a soldier on the roll (**L**) to see what they know.
+A soldier who fights earns a rank: **RECRUIT**, **SOLDIER**, **VETERAN**, **CHAMPION**. Each is harder to kill and hits harder, and at veteran and champion each arm learns an **art** of its own. A veteran wears a pale mark over their head in a fight, a champion two gold ones. Point at a soldier on the roll (**X**, **SOLDIERS**) to see what they know.
 
 | | At veteran | At champion |
 | --- | --- | --- |
@@ -296,7 +321,7 @@ Before you let go, **1**, **2** and **3** choose one squad, **4** the pack and *
 
 ![The command view: squads chosen, and the bar of orders](pictures/hearth_plan.jpg)
 
-**Tab** lifts you above the field, and the day slows to a crawl while you look. Click a squad (or press its number) to choose it. Then click the ground and it goes there; click an enemy and it goes at them. The bar at the bottom has every order, and the four ways to stand:
+**Tab** (or **COMMAND**, over the squads' rows) lifts you above the field, and the day slows to a crawl while you look. Click a squad (or press its number) to choose it, or drag a box round as many squads as you want. Then click the ground and they go there; click an enemy and they go at them. The bar at the bottom has every order, and the four ways to stand:
 
 - **LINE**: shields in front, pikes behind them, bows well back.
 - **WEDGE**: a point to break a line with.
@@ -428,7 +453,7 @@ When it is over, a card tells it: who came and how many of them lie in the stree
 
 Beyond the hills lies the rest of the realm: twenty-two other hearths, each with a warden, a name and a temper of its own, and most of them sworn to one of four great houses. **Every one of them is played by the game, for your town alone.** There are no other players in it: Emberwake is a single page with no server behind it, so the talk, the offers, the bids and the raids are all the game's own doing, and the realm says so wherever it is shown.
 
-It opens when your fire is a **CAMPFIRE**. **R** (or **REALM** at the side) opens its book. The realm's money is **silver**, along the top of the screen: you start with 60, and earn more by selling, by raiding, and from the prizes of the seasons and of your house.
+It opens when your fire is a **CAMPFIRE**. **R** (or **REALM** on the dock along the foot of the screen) opens its book. The realm's money is **silver**, along the top of the screen: you start with 60, and earn more by selling, by raiding, and from the prizes of the seasons and of your house.
 
 ![The realm's book, at its talk](pictures/hearth_realm.jpg)
 
@@ -461,8 +486,8 @@ The whole of it works under a finger.
 
 - **The stick** at the left walks you, with **RUN** and **ROLL** beside it. At the right are **STRIKE** and **GUARD**, and **USE** for whatever you stand by. You strike at the nearest enemy, or the way you are walking.
 - The pills down the left edge: **POT** (when you carry one), **HEAL** (a salve) and **MENU**.
-- Under the map: **COMMAND**, **WAR TABLE**, **TOWN** (the town book), **PEOPLE** and **REALM**.
-- The stores along the top wrap onto a second row when the screen is held upright. Touch one for the town book.
+- Under the map: **COMMAND**, **LEDGER** (the ledger, at the tab last open), **WAR TABLE** and **REALM**.
+- The stores along the top wrap onto a second row when the screen is held upright. Touch one for the stores in the ledger.
 - **Orders.** Touch a squad's row and its orders open in the middle of the screen: touch one and it is given.
 - **COMMAND** is the command view: touch a squad's row to choose it, then the ground to send it. **ON FOOT** puts you back.
 - **Build** by touching a plot, and touch a building for its card.

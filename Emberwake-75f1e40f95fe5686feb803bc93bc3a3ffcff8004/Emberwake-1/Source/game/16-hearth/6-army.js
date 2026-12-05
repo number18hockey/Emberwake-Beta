@@ -71,7 +71,7 @@ const HBARK = {
 };
 const HDOWN_T = 540;   // how long a fallen soldier's fate hangs: nine seconds
 // what is on screen and in the air now (never saved): the squads as they stand (q), which are chosen (sel, a bit each), the wheel
-const HARMY = { q: [], sel: 15, wheel: null, rally: 0, t: 0, tab: 0, guardT: 0 };
+const HARMY = { q: [], sel: 15, wheel: null, rally: 0, t: 0, guardT: 0 };
 SFX.horn = () => { tone('sawtooth', 147, 196, .5, .07); tone('sawtooth', 196, 262, .8, .06, .22); };
 SFX.drum = () => { noise(.12, .3, 90, 60, 1.2, 'lowpass'); noise(.1, .22, 90, 60, 1.2, 'lowpass', .18); };
 const hItem = id => IT[id] && IT[id].held ? IT[id] : null;
@@ -369,13 +369,30 @@ function hArmyKey(k) {
 const hWheelOn = () => !!HARMY.wheel;
 // the view from above: a press on the world chooses a squad, or sends the chosen ones
 function hCmdvClick(btn) {
-  const A = HARMY, t = TOWN.hoverUnit, x = TOWN.mx, y = TOWN.my;
+  const A = HARMY, t = TOWN.hoverUnit, x = TOWN.vl + mouse.x / TOWN.z, y = TOWN.vt + mouse.y / TOWN.z;   // (where the pointer is now, not where it was when the view was last drawn)
   if (btn !== 0) { TOWN.drag = { x: mouse.x, y: mouse.y, cx: TOWN.camX, cy: TOWN.camY }; mouse.r = true; return; }
   if (t && t.team === 0 && t.sq && t.sq.slot !== undefined && t !== HU.cmd) { A.sel = 1 << t.sq.slot; sfx('ui'); return; }
   const foe = t && t.team !== 0 && hAlive(t) && (!t.calm || t.prey) ? t : hFoeAt(x, y, 14);
   if (foe) { foe.calm = 0; foe.mark = HU.t + 600; hOrder('charge', foe.x, foe.y, foe); return; }
-  if (hFree(x, y, 3, 0) === 1) { sfx('deny'); return; }
-  hOrder('hold', x, y); hFx('ring', x, y, { life: 22, r: 14, col: '#fff1a8' });
+  // (on a computer the press waits to be let go: a drag first draws a box, and the squads in it are chosen; a press that
+  // stays put sends the chosen there. Under a finger it sends them at once)
+  if (!mobileDevice) { TOWN.box = { sx: mouse.x, sy: mouse.y, ux: mouse.ux, uy: mouse.uy, x, y, moved: 0 }; return; }
+  hSendTo(x, y);
+}
+function hSendTo(x, y) { if (hFree(x, y, 3, 0) === 1) { sfx('deny'); return; } hOrder('hold', x, y); hFx('ring', x, y, { life: 22, r: 14, col: '#fff1a8' }); }
+// each frame, from above: a press on the ground let go (send them there), or a box drawn round squads (choose them)
+function hBoxTick() {
+  const B = TOWN.box; if (!B) return; if (!TOWN.cmdv || UI.open) { TOWN.box = null; return; }
+  if (abs(mouse.x - B.sx) + abs(mouse.y - B.sy) > 6 * VS.ui) B.moved = 1; if (mouse.held) return; TOWN.box = null;
+  if (!B.moved) { hSendTo(B.x, B.y); return; }
+  const mx = TOWN.vl + mouse.x / TOWN.z, my = TOWN.vt + mouse.y / TOWN.z, x0 = min(B.x, mx), x1 = max(B.x, mx), y0 = min(B.y, my) - 6, y1 = max(B.y, my) + 14; let m = 0;   // (a soldier's feet are at y: their body stands above)
+  for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (q && q.n && q.units.some(u => hAlive(u) && u.x >= x0 && u.x <= x1 && u.y >= y0 && u.y <= y1)) m |= 1 << i; }
+  if (m) { HARMY.sel = m; sfx('ui'); } else sfx('deny');
+}
+// the box being drawn
+function hBoxDraw(c) {
+  const B = TOWN.box; if (!B || !B.moved) return; const x = round(min(B.ux, mouse.ux)), y = round(min(B.uy, mouse.uy)), w = round(abs(mouse.ux - B.ux)), h = round(abs(mouse.uy - B.uy));
+  c.fillStyle = 'rgba(255,211,90,.08)'; c.fillRect(x, y, w, h); c.fillStyle = '#ffd35a'; for (let i = 0; i < w; i += 4) { c.fillRect(x + i, y, 2, 1); c.fillRect(x + i, y + h, 2, 1); } for (let j = 0; j < h; j += 4) { c.fillRect(x, y + j, 1, 2); c.fillRect(x + w, y + j, 1, 2); }
 }
 
 // ---------------- what is drawn ----------------
@@ -487,7 +504,7 @@ function hFlankBtn(side) { const A = HARMY; let n = 0; for (const i of hSelList(
 function hCardBarracks(c, tx, ly, tw, key, L) {
   const S = HS, n = S.army.length, cap = hArmyCap(), free = S.folk.filter(f => !f.job && !f.out).length;
   { const lab = 'THE ARMY', bw = textW(lab) + 30, can = n && ([0, 1, 2].some(i => !hDrillWhy(i)) || ['w', 'a'].some(k => !hArmsWhy(k)));
-    hBtn(c, tx + tw - 11 - bw, ly - 13, bw, 11, lab, hArmyPage, { icon: HUI_IC.sword, main: !!can, tag: 'btn:army', tip: [['THE ARMY', HUI.gold, HUI_IC.sword], ["each squad's drill, the armoury, and what every rank learns", HUI.dim], [can ? 'something can be done there now' : 'the town book, at its army page', can ? HUI.good : HUI.mute]] }); }
+    hBtn(c, tx + tw - 11 - bw, ly - 13, bw, 11, lab, hArmyPage, { icon: HUI_IC.sword, main: !!can, tag: 'btn:army', tip: [['THE ARMY', HUI.gold, HUI_IC.sword], ["each squad's drill, the armoury, and what every rank learns", HUI.dim], [can ? 'something can be done there now' : 'the ledger, at ARMY (X)', can ? HUI.good : HUI.mute]] }); }
   c.drawImage(HUI_IC.sword, tx, ly); drawText(c, 'soldiers ' + n + ' of ' + cap, tx + 11, ly, n < cap ? HUI.text : HUI.bad); { const s = 'idle hands: ' + free, sx = tx + 11 + textW('soldiers ' + n + ' of ' + cap) + 12; c.drawImage(HICON.folk, sx, ly); drawText(c, s, sx + 10, ly, free ? HUI.text : HUI.bad); } ly += 12; let bx = tx; const bw = min(52, floor((tw - 4) / HCLS_K.length) - 2);
   const stack = HCLS_K.some(k => hCostW(HCLS[k].c) > bw - 2);   // (a narrow card: each cost one above the other, so none runs into the next)
   for (const k of HCLS_K) { const C = HCLS[k], why = hTrainWhy(k); c.fillStyle = C.pip; c.fillRect(bx + 2, ly + 15, bw - 4, 1);
@@ -500,7 +517,7 @@ function hCardBarracks(c, tx, ly, tw, key, L) {
   ly += 12; c.drawImage(HUI_IC.sword, tx, ly); drawText(c, HARMS_W[hArmsW()].n.toLowerCase() + ', ' + HARMS_A[hArmsA()].n.toLowerCase(), tx + 11, ly, HUI.paper);
   return ly + 10;
 }
-const hArmyPage = () => { HBOOK.tab = 3; UI.scroll = 0; if (UI.open !== 'town') toggleUI('town'); sfx('ui'); };
+const hArmyPage = () => hLedger('army', 'squads');
 // text kept to a width: a little smaller first, then cut
 function hTextIn(c, s, x, y, room, col) { const k = min(1, room / max(1, textW(s))); if (k >= .74) drawText(c, s, x, y + (k < 1 ? 1 : 0), col, k); else drawText(c, touchFitLabel(s, room), x, y, col); }
 // ---------------- the army's page in the town book ----------------

@@ -181,7 +181,7 @@ function hDeedsTick() {
     if (quiet) continue;   // (counted on the first look at a town from before deeds: renown, and nothing said)
     for (const r in D.g) hAdd(r, D.g[r]);
     hToast('DEED: ' + D.n, D.d + '.  +' + D.rn + ' renown' + (hGoods(D.g) ? ', ' + hGoods(D.g) : ''), HUI.gold, HUI_IC.star); sfx('quest', 0);
-    hSay('A deed: ' + D.n.toLowerCase() + '. +' + D.rn + ' renown' + (hGoods(D.g) ? '; ' + hGoods(D.g) + ' to the store' : '') + '.', '#ffd35a');
+    hLog('A deed: ' + D.n.toLowerCase() + '. +' + D.rn + ' renown' + (hGoods(D.g) ? '; ' + hGoods(D.g) + ' to the store' : '') + '.', '#ffd35a');
     break;   // (one at a time: the next is told a moment later)
   }
 }
@@ -194,20 +194,7 @@ const HTOOL = [{ n: 'FLINT TOOLS', more: 0, k: 1, d: 'what you set out with' }, 
   { n: 'STEEL TOOLS', c: hC({ steel: 6, planks: 6 }), forge: 3, more: 2, k: .7, d: 'two more from every load, quicker still; they cut crystal' }, { n: 'CRYSTAL-EDGED TOOLS', c: hC({ steel: 6, crystal: 3 }), forge: 4, more: 3, k: .55, d: 'three more from every load, in half the time' }];
 const hToolOf = () => HTOOL[(HS && HS.gear.t) | 0] || HTOOL[0];
 
-// ---------------- the town book (T) ----------------
-const HBOOK = { tab: 0 };
-function drawTownBook(c) {
-  const S = HS; if (!S) { closeUI(); return; } const uw = VS.uw, uh = VS.uh, w = min(uw - 12, 452), h = min(uh - 22, w < 400 ? 330 : 262), x = round((uw - w) / 2), y = round((uh - h) / 2) + 4;   // (a held-up phone: narrower, so taller)
-  hPlate(c, x, y, w, h, 'panel'); hit(x, y, w, h, () => { });
-  hPlaque(c, x + w / 2, y - 5, 'THE TOWN BOOK');
-  hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { closeUI(); sfx('ui'); });
-  const tabs = ['STORES', 'COUNCIL', 'DEEDS', 'ARMY'], tw = min(80, floor((w - 60) / tabs.length)); let tx = x + 8;
-  tabs.forEach((t, i) => { hBtn(c, tx, y + 9, tw, 13, t, () => { HBOOK.tab = i; UI.scroll = 0; sfx('ui'); }, { on: HBOOK.tab === i, icon: [HICON.wood, HUI_IC.flask, HUI_IC.star, HUI_IC.sword][i], tag: 'btn:book ' + t.toLowerCase() }); tx += tw + 4; });
-  { const s = 'renown ' + S.renown, rx = x + w - 30 - textW(s) - 10; if (rx > tx + 4) { c.drawImage(HUI_IC.crown, rx, y + 12); textS(c, s, rx + 10, y + 12, HUI.gold); } }   // (where there is no room, the deeds page says it)
-  const bx = x + 8, by = y + 28, bw = w - 16, bh = h - 36;
-  if (HBOOK.tab === 0) hBookStores(c, bx, by, bw, bh); else if (HBOOK.tab === 1) hBookCouncil(c, bx, by, bw, bh); else if (HBOOK.tab === 3) hBookArmy(c, bx, by, bw, bh); else hBookDeeds(c, bx, by, bw, bh);
-  if (TOWN.tip) hTipDraw(c, TOWN.tip);
-}
+// ---------------- the pages of the ledger (28-ledger.js) that live here: the stores, the council and the deeds ----------------
 // what the town has, kind by kind, and how each better thing is made
 function hBookStores(c, x, y, w, h) {
   const S = HS, cap = hCap(), lw = min(236, floor(w * .55)), narrow = lw < 226, bw = narrow ? 30 : 46; let ly = y;   // (narrow: a held-up phone. a shorter bar, and the rate without its '/day')

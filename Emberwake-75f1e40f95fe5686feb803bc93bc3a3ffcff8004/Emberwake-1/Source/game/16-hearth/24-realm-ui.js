@@ -1,7 +1,7 @@
 // ============================================================
-//  THE HEARTH: the realm's book (R, or REALM at the side), and what of the realm shows on the town's own screen: your
-//  silver along the top, the button at the side (marked with what has been said that touches you), and on a computer a
-//  small window of the talk in the corner.
+//  THE HEARTH: the realm's book (R, or REALM on the dock), and what of the realm shows on the town's own screen: your
+//  silver along the top, REALM on the dock (28-ledger.js: marked with what has been said that touches you), and on a
+//  computer a small window of the talk in the corner.
 //    TALK      what is said in the realm, by channel, newest at the foot; and four things you can call out yourself
 //    ROLL      every hearth and yours: renown, the season, might, raids won. The season's best three are paid
 //    HOUSES    the four houses: their creeds and wars, swearing to one, its chest, your rank in it
@@ -297,18 +297,4 @@ function hRealmHearth(c, i, x, y, w, h) {
 function hRealmBadge(c, x, y, w, h, key) {
   const n = HS.realm.un | 0; if (!n) return; const s = n > 9 ? '9+' : String(n), bw = textW(s) + 5, kw = key && !mobileDevice ? textW(key) + 8 : 0, bx = round(x + w - kw - bw - 3), by = round(y + (h - 8) / 2);
   c.fillStyle = HUI.ink; c.fillRect(bx - 1, by - 1, bw + 2, 10); c.fillStyle = '#1f7a72'; c.fillRect(bx, by, bw, 8); c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(bx, by, bw, 1); drawText(c, s, bx + 3, by, '#eafffb');
-}
-// on a computer, a small window of the talk in the corner: the last three things said (the book has the rest)
-function hRealmCorner(c, uw, uh, box) {
-  // (at the foot on the right, below the south row of plots. Not while there is a fight near, when the screen is the fight's,
-  //  nor while the fire speaks, whose words also run along the foot)
-  const R = HS && HS.realm; if (!R || !R.on || mobileDevice || TOWN.cmdv || TOWN.sel || TOWN.ask || G.sayCur || HWD.danger || HWD.fall || HS.raid || uw < 480) return;
-  const w = min(212, round(uw * .34)), L = R.talk.slice(uh < 340 ? -2 : -3); if (!L.length) return;
-  const h = 14 + L.length * 9 + 2, x = uw - 6 - w, y = uh - 4 - h;
-  c.globalAlpha = G.time - HRUI.lastT < 1200 || inR(x, y, w, h) ? 1 : .6;
-  hPlate(c, x, y, w, h, 'glass'); c.fillStyle = HR_TEAL; c.fillRect(x, y, 1, h); c.drawImage(hRIc('banner'), x + 4, y + 3); drawText(c, 'THE REALM', x + 14, y + 3, HUI.dim);
-  hKeyCap(c, x + w - 14, y + 2, 'R'); if (R.un) { const s = R.un + ' new'; drawText(c, s, x + w - 18 - textW(s), y + 3, HR_TEAL); }
-  L.forEach((q, i) => { const [nm, col] = hRealmWho(q[1], q[4]), ty = y + 14 + i * 9, nw = textW(nm); textS(c, nm, x + 5, ty, col); drawText(c, touchFitLabel(q[3], w - 14 - nw), x + 9 + nw, ty, HUI.paper); });
-  c.globalAlpha = 1; box(x, y, w, h); hit(x, y, w, h, () => hRealmOpen(0), false, 'btn:realm corner');
-  if (inR(x, y, w, h)) TOWN.tip = [['THE TALK OF THE REALM', HR_TEAL, hRIc('talk')], ['click (or R) for the realm\'s book', HUI.dim], ['every warden in it is played by the game', HUI.mute]];
 }

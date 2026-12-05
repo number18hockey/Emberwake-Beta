@@ -15,7 +15,7 @@ t = Town()
 # ---------------- before, and the opening ----------------
 b = t.js("[!!HS.realm, hRealmOn(), HS.fire]")
 t.js("closeUI()"); t.key('r'); t.step(1)
-t.check('a new town has a realm made, but closed: R does nothing, and there is no silver along the top', b[0] and not b[1] and t.js("UI.open") is None and not [q for q in t.tags() if q[0] in ('btn:REALM', 'btn:stock silver')], [b, t.js("UI.open")])
+t.check('a new town has a realm made, but closed: R does nothing, and there is no silver along the top', b[0] and not b[1] and t.js("UI.open") is None and not [q for q in t.tags() if q[0] in ('btn:REALM', 'btn:dock realm', 'btn:stock silver')], [b, t.js("UI.open")])
 t.grow(); t.js("HUI.toasts.length = 0"); t.step(60)
 o = t.js("(() => { const R = HS.realm, T = HUI.toasts.find(q => q.title === 'THE REALM'); return [R.on, R.w.length, new Set(R.w.map(W => W.n)).size, new Set(R.w.map(W => W.hn)).size, [0, 1, 2, 3].map(h => R.w.filter(W => W.h === h).length), T && T.sub, R.w.some(W => HNAMES.includes(W.n.split(' ')[0])), R.ag]; })()")
 t.check('with a fire to be seen from the hills, the realm opens: 22 hearths, each name its own, all four houses with sworn hearths', o[0] == 1 and o[1] == 22 and o[2] == 22 and o[3] == 22 and min(o[4]) >= 3 and not o[6] and o[7] == 60, o)
@@ -110,7 +110,7 @@ t.check('the season ends: the realm names its best three, and first is paid thre
 # ---------------- the book ----------------
 t.js("closeUI(); HS.realm.un = 3; TOWN.sel = null; G.says = []; G.sayCur = null; render(1); render(1)")
 tags = [q[0] for q in t.tags()]
-t.check('the town\'s screen shows the realm: silver along the top, a REALM button at the side, the talk in the corner', 'btn:stock silver' in tags and 'btn:REALM' in tags and 'btn:realm corner' in tags, [q for q in tags if 'realm' in q.lower() or 'silver' in q])
+t.check('the town\'s screen shows the realm: silver along the top, and REALM in the dock', 'btn:stock silver' in tags and 'btn:dock realm' in tags, [q for q in tags if 'realm' in q.lower() or 'silver' in q])
 t.key('r'); t.js("render(1); render(1)")
 o = t.js("[UI.open, HRUI.tab, HS.realm.un]")
 tags = [q[0] for q in t.tags()]

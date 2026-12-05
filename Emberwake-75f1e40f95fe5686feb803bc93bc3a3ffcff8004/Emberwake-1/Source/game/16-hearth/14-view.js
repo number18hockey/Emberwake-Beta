@@ -108,6 +108,7 @@ function hearthRenderOver(al) {
 function hMarksDraw(c, al) {
   const u = HU.cmd, N = HWD.near;
   if (typeof hSquadMarks === 'function') hSquadMarks(c, al);
+  if (TOWN.place) hPlaceDraw(c);   // (a building in hand: where it could go)
   if (N && u && !TOWN.cmdv) { const b = (performance.now() / 260 | 0) & 1; c.fillStyle = 'rgba(255,241,168,' + (b ? .5 : .32) + ')'; const w = N.w || 9; c.fillRect(round(N.x - w), round(N.y) + 1, w * 2, 1); c.fillRect(round(N.x - w + 2), round(N.y) + 2, w * 2 - 4, 1); }
 }
 // over heads, after the night has been laid on: these are yours to read, not the world's to light

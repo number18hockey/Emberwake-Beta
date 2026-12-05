@@ -86,6 +86,7 @@ function hBtn(c, x, y, w, h, label, fn, o = {}) {
   if (o.left) drawText(c, s, x + 4 + ix, y + round((h - 8 * sc) / 2), col, sc); else textC(c, s, x + (w + ix - kw) / 2, y + round((h - 8 * sc) / 2), col, sc, drawText);
   if (!off) hit(x, y, w, h, fn, false, o.tag || 'btn:' + label);
   if (over && (o.tip || (off && o.why))) TOWN.tip = o.tip ? (off && o.why ? [...o.tip, [o.why, HUI.bad]] : o.tip) : [[label, HUI.mute], [o.why, HUI.bad]];
+  if (over && o.cost) hNeedOn(o.cost);   // (cost: its price, marked along the top bar while the pointer is on it)
   return hv;
 }
 // a picture and a number in a slot. warn: red, the slot is full. Returns its width
@@ -161,6 +162,8 @@ function hUiIcons() {
   HUI_IC.bolt = spr(['...y.', '..y..', '.yyy.', '..y..', '.y...'], { y: '#ffd35a' });
   HUI_IC.pack = spr(['..bbb...', '.b...b..', 'bBBBBBb.', 'bBbybBb.', 'bBBBBBb.', '.bbbbb..'], { b: '#553a27', B: '#8a6644', y: '#c9a44a' });
   HUI_IC.clock = spr(['.cccc..', 'cWWWWc.', 'cWWkWc.', 'cWkkWc.', 'cWWWWc.', '.cccc..'], { c: '#8b8fa5', W: '#e9dcc0', k: '#3d2a1e' });
+  HUI_IC.shield = spr(['iiiiiii.', 'iRRyRRi.', 'iRRyRRi.', 'iyyyyyi.', '.iRyRi..', '..iyi...', '...i....'], { i: '#8b8fa5', R: '#a8432e', y: '#ffd35a' });
+  HUI_IC.anvil = spr(['......o.', 'IIIIII.O', 'iIIIIii.', '..iii...', '.iiiii..', 'dddddd..'], { i: '#8b8fa5', I: '#c9cddd', d: '#3d2a1e', o: '#ffb04a', O: '#ffd35a' });
   HUI_IC.pick = spr(['.iiii...', 'i..w.i..', '...w....', '...w....', '...w....'], { i: '#bfc3d6', w: '#a8845c' });
   HUI_IC.lock = spr(['.ggg.', 'g...g', 'ggggg', 'gGkGg', 'ggggg'], { g: '#6f6888', G: '#8b8fa3', k: '#1d1a29' });
   HUI_IC.tick = spr(['.....g', '....g.', 'g..g..', '.gg...'], { g: '#8fe07c' });

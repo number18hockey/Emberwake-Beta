@@ -61,8 +61,9 @@ t.js("HS.res = { id: 'plough', p: .5 }; TOWN.sel = '-4n'; render(1); render(1)")
 at = [q for q in t.tags() if q[0] == 'btn:council']
 if at:
     t.pg.mouse.move(at[-1][1], at[-1][2]); t.js("render(1); render(1)"); t.click(at[-1][1], at[-1][2])
-t.check("the council hall's card has the way to the council's page of the town book", bool(at) and t.js("[UI.open, HBOOK.tab]") == ['town', 1], [bool(at), t.js("[UI.open, HBOOK.tab]")])
-t.key('KeyT'); t.step(2); t.js("HS.res = null; HS.tech = {}")
+t.check("the council hall's card has the way to the council's page: UPGRADES in the ledger", bool(at) and t.js("[UI.open, HLED.tab]") == ['town', 'upgrades'], [bool(at), t.js("[UI.open, HLED.tab]")])
+t.key('KeyU'); t.step(2); t.js("HS.res = null; HS.tech = {}")
+t.check('and U, its key, puts it away', t.js("UI.open") in (None, ''), t.js("UI.open"))
 
 # ground the fire does not reach: a short card, saying which level lights it, with the way to the hearth
 r = t.js("(() => { const far = HLOTS.find(i => Math.abs(i) > hReach()); return far === undefined ? null : [far, hReach()]; })()")
@@ -77,18 +78,19 @@ t.js("TOWN.sel = null")
 # the top bar and the town book
 t.js("render(1); render(1)")
 tags = [q[0] for q in t.tags()]
-t.check('the stores along the top bar each take a click: to the town book', all(('btn:stock ' + r) in tags for r in ('wood', 'stone', 'food', 'iron', 'planks', 'people')), [q for q in tags if q.startswith('btn:stock')])
+t.check('the stores along the top bar each take a click: to the stores in the ledger', all(('btn:stock ' + r) in tags for r in ('wood', 'stone', 'food', 'iron', 'planks', 'people')), [q for q in tags if q.startswith('btn:stock')])
 t.key('KeyT'); t.step(2)
-t.check('T opens the town book', t.js("UI.open") == 'town', t.js("UI.open"))
-t.js("HBOOK.tab = 1; HS.res = null; render(1); render(1)")
+t.check('T opens the ledger at the town', t.js("[UI.open, HLED.tab]") == ['town', 'town'], t.js("[UI.open, HLED.tab]"))
+t.key('KeyU'); t.step(2); t.js("HS.res = null; render(1); render(1)")
+t.check('U turns it to the upgrades', t.js("[UI.open, HLED.tab]") == ['town', 'upgrades'], t.js("[UI.open, HLED.tab]"))
 at = [q for q in t.tags() if q[0] == 'btn:learn axes']
 if at:
     t.pg.mouse.move(at[-1][1], at[-1][2]); t.js("render(1); render(1)"); t.click(at[-1][1], at[-1][2])
 t.check('its council page sets the council to work with a click', bool(at) and t.js("HS.res && HS.res.id") == 'axes', [bool(at), t.js("JSON.stringify(HS.res)")])
-for tab in range(3):
-    t.js("HBOOK.tab = %d; render(1); render(1)" % tab); t.shot('hearth_book_%d.png' % tab)
+for i, tab in enumerate(['upgrades', 'quests', 'town']):
+    t.js("HLED.tab = '%s'; UI.open = 'town'; render(1); render(1)" % tab); t.shot('hearth_book_%d.png' % i)
 t.key('KeyT'); t.step(2)
-t.check('and T puts it away', t.js("UI.open") in (None, ''), t.js("UI.open"))
+t.check('and T, on the town\'s own tab, puts it away', t.js("UI.open") in (None, ''), t.js("UI.open"))
 
 # written down, and read back (compared at once: a town read back can earn a deed in its first moments, crystal in the store being one)
 b = t.js("""(() => { HS.stock.ore = 7; HS.stock.steel = 3; HS.stock.crystal = 2; HS.stock.relics = 1; const q = () => JSON.stringify({ tech: HS.tech, res: HS.res && HS.res.id, deeds: Object.keys(HS.deeds).sort(), renown: HS.renown, made: Object.keys(HS.made).sort(), t: HS.gear.t | 0,

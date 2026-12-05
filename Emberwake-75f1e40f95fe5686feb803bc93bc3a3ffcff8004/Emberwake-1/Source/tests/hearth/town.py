@@ -46,10 +46,10 @@ t.check('a building can be taken down, and its plot is free again', t.js("!HS.lo
 
 # the ledger
 t.key('KeyL'); t.step(3)
-t.check('L opens the ledger of everyone in the town', t.js("UI.open") == 'hearth')
-for tab in range(4):
-    t.js("HARMY.tab = %d" % tab); t.js("render(1); render(1)")
-t.js("HARMY.tab = 0; render(1); render(1)"); t.shot('hearth_town_ledger.png')
+t.check('L opens the ledger at everyone in the town', t.js("[UI.open, HLED.tab, HLED.sec.town]") == ['town', 'town', 'people'], t.js("[UI.open, HLED.tab, HLED.sec.town]"))
+for sec in ['soldiers', 'beasts', 'fallen', 'squads']:
+    t.js("hLedger('army', '%s'); render(1); render(1)" % sec)
+t.js("hLedger('town', 'people'); render(1); render(1)"); t.shot('hearth_town_ledger.png')
 t.key('Escape'); t.step(3)
 t.check('Escape puts it away', t.js("UI.open") in (None, ''), t.js("UI.open"))
 

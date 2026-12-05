@@ -2,6 +2,16 @@
 
 Newest first.
 
+## One ledger, and a cleaner screen
+
+- **The ledger.** Everything the town is now lives in one window with six tabs, each with its own key: **BUILD** (**B**), **THE TOWN** (**T**: the stores and your people, **L** for the people), **THE ARMY** (**X**: squads, soldiers, beasts and the fallen), **FORGE & MAGIC** (**C**), **UPGRADES** (**U**: the council) and **QUESTS** (**J**: what to do next, the deeds, the chronicle and the keys). A tab's key shuts it again, another tab's key turns to that tab, and **M** and **R** go straight on to the war table and the realm.
+- **The dock.** A row of buttons along the foot of the screen, one for each tab, the war table and the realm, with its key over its corner. A small gold mark on a tab or a button means there is something you could do there now.
+- **Building where you point.** Choose a building in **BUILD** and the ledger shuts with it in hand: every plot it could stand on glows, a press on one puts it down there, and pointing at one that will not do says why. Drag a building out of the ledger and let it go over a plot to the same end. Off screen, arrows at the edges point the way to the nearest plots. **Esc** puts it away.
+- **Prices you can see.** Point at anything that costs, and what it would take is marked on the stores along the top, red where you are short.
+- **The task at hand** at the top left, with how far along it is; a press opens **QUESTS**. Under it the news is three short lines, and everything said is kept in the **CHRONICLE**, day by day. Deeds come as notices and no longer crowd the news.
+- **COMMAND** sits over the squads at the bottom left. From above, drag a box round squads to choose them, then click the ground to send them.
+- The realm's corner button is gone: the realm is on the dock (**R**). The old town book and the goals card are folded into the ledger.
+
 ## How it answers you
 
 - **Blows you can feel.** Numbers jump off whoever is struck and drift away, kept clear of each other so that two blows read as two. The heavy third blow, one from behind and the last stop everything for a heartbeat and come up big, and someone who falls leaves a puff of dust.
