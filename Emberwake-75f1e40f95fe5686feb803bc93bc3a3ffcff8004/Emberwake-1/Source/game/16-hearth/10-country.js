@@ -190,7 +190,7 @@ function hFree(x, y, r, team) {
 function hSlowAt(x, y, light) { const k = HC.k[hTileOf(x, y)]; return k === HK.wood ? (light ? 1.25 : 1.75) : k === HK.marsh ? (light ? 1.3 : 1.6) : k === HK.road || k === HK.bridge ? .88 : 1; }
 
 // ---------------- finding the way ----------------
-const HPF = { g: null, f: null, from: null, mark: null, heap: null, run: 0, n: 0, calls: 0, longT: -1e9 };   // (longT: when the last long look for a band was taken)
+const HPF = { g: null, f: null, from: null, mark: null, heap: null, hk: null, run: 0, n: 0, calls: 0, longT: -1e9 };   // (longT: when the last long look for a band was taken)
 function hTileCost(o, light, team) {
   const C = HC, k = C.k[o], c = HK_COST[k]; if (!c || C.sol[o]) return 0;
   if (C.gt[o]) { const g = C.gates[C.gt[o]]; if (g && !g.open && (g.own | 0) !== team) return c + 26; }
@@ -200,17 +200,22 @@ function hTileCost(o, light, team) {
 // Gives the corners of the way as [x, y] pairs ending at the goal (or as near it as the search got), or null.
 function hPath(x0, y0, x1, y1, o) {
   const C = HC, tw = C.tw, th = C.th, n = tw * th, P = HPF, light = !!(o && o.light), team = (o && o.team) | 0, most = (o && o.most) || 9000; if (!C.k) return null;
-  if (!P.g) { P.g = new Float32Array(n); P.f = new Float32Array(n); P.from = new Int32Array(n); P.mark = new Uint32Array(n); P.heap = new Int32Array(n); }
-  const run = ++P.run, g = P.g, f = P.f, from = P.from, mark = P.mark, heap = P.heap; let hn = 0; P.calls++;
+  if (!P.g || P.g.length < n) { P.g = new Float32Array(n); P.f = new Float32Array(n); P.from = new Int32Array(n); P.mark = new Uint32Array(n); P.heap = new Int32Array(n); P.hk = new Float32Array(n); }
+  const run = ++P.run, g = P.g, f = P.f, from = P.from, mark = P.mark; let heap = P.heap, hk = P.hk, hn = 0, key = 0; P.calls++;
   const sx = clamp((x0 - C.x0) >> 4, 0, tw - 1), sy = clamp((y0 - C.y0) >> 4, 0, th - 1); let gx = clamp((x1 - C.x0) >> 4, 0, tw - 1), gy = clamp((y1 - C.y0) >> 4, 0, th - 1);
   // (the goal is inside something: the nearest tile that can be stood on will do)
   if (!hTileCost(gy * tw + gx, light, team)) { let best = -1, bd = 1e9; for (let r = 1; r <= 7 && best < 0; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (max(abs(i), abs(j)) !== r) continue; const X = gx + i, Y = gy + j; if (X < 0 || Y < 0 || X >= tw || Y >= th || !hTileCost(Y * tw + X, light, team)) continue; const d = i * i + j * j; if (d < bd) { bd = d; best = Y * tw + X; } } if (best < 0) return null; gx = best % tw; gy = (best / tw) | 0; x1 = C.x0 + gx * 16 + 8; y1 = C.y0 + gy * 16 + 8; }
   const start = sy * tw + sx, goal = gy * tw + gx, hE = o => { const dx = abs(o % tw - gx), dy = abs(((o / tw) | 0) - gy); return (max(dx, dy) + .414 * min(dx, dy)) * 1.3; };
-  const push = o => { let i = hn++; heap[i] = o; while (i > 0) { const p = (i - 1) >> 1; if (f[heap[p]] <= f[o]) break; heap[i] = heap[p]; i = p; } heap[i] = o; };
-  const pop = () => { const top = heap[0], last = heap[--hn]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= hn) break; if (c + 1 < hn && f[heap[c + 1]] < f[heap[c]]) c++; if (f[heap[c]] >= f[last]) break; heap[i] = heap[c]; i = c; } heap[i] = last; return top; };
+  // the open list: a heap of tiles, each with the f it was put in with. A tile put in again with a better f leaves the old
+  // entry behind, which is passed over when it comes up (key > f); and the heap grows when that leaves it full
+  const push = o => {
+    if (hn >= heap.length) { const H = new Int32Array(heap.length * 2), K = new Float32Array(heap.length * 2); H.set(heap); K.set(hk); P.heap = heap = H; P.hk = hk = K; }
+    const k = f[o]; let i = hn++; while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= k) break; heap[i] = heap[p]; hk[i] = hk[p]; i = p; } heap[i] = o; hk[i] = k;
+  };
+  const pop = () => { const top = heap[0], last = heap[--hn], lk = hk[hn]; key = hk[0]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= hn) break; if (c + 1 < hn && hk[c + 1] < hk[c]) c++; if (hk[c] >= lk) break; heap[i] = heap[c]; hk[i] = hk[c]; i = c; } heap[i] = last; hk[i] = lk; return top; };
   mark[start] = run; g[start] = 0; f[start] = hE(start); from[start] = -1; push(start); let seen = 0, best = start, bestH = f[start], found = false;
   while (hn) {
-    const cur = pop(); if (cur === goal) { found = true; break; } if (++seen > most) break;
+    const cur = pop(); if (key > f[cur]) continue; if (cur === goal) { found = true; break; } if (++seen > most) break;   // (an old entry for a tile since found a better way to)
     const cx = cur % tw, cy = (cur / tw) | 0, hc = f[cur] - g[cur]; if (hc < bestH) { bestH = hc; best = cur; }
     for (let d = 0; d < 8; d++) {
       const ex = HPF_DX[d], ey = HPF_DY[d], X = cx + ex, Y = cy + ey; if (X < 0 || Y < 0 || X >= tw || Y >= th) continue; const nb = Y * tw + X, c = hTileCost(nb, light, team); if (!c) continue;
@@ -220,7 +225,7 @@ function hPath(x0, y0, x1, y1, o) {
     }
   }
   if (!found && seen > most) { if (P.fullT !== G.time) { P.fullT = G.time; P.full = 0; } P.full++; }   // (a search that ran out: they are counted, so that one tick is not asked for many)
-  const tiles = []; for (let o = found ? goal : best; o >= 0; o = from[o]) tiles.push(o); tiles.reverse(); if (tiles.length < 2 && !found) return null;
+  const tiles = []; for (let o = found ? goal : best; o >= 0 && tiles.length <= n; o = from[o]) tiles.push(o); tiles.reverse(); if (tiles.length < 2 && !found) return null;
   // the corners of it: wherever the straight line to a later tile is as good, the tiles between are left out
   const pts = tiles.map(o => [C.x0 + (o % tw) * 16 + 8, C.y0 + ((o / tw) | 0) * 16 + 8]); if (found) pts[pts.length - 1] = [x1, y1]; pts[0] = [x0, y0];
   const out = []; let a = 0; while (a < pts.length - 1) { let b = min(pts.length - 1, a + 14); while (b > a + 1 && !hWalkLine(pts[a][0], pts[a][1], pts[b][0], pts[b][1], light, team)) b--; out.push(pts[b]); a = b; }

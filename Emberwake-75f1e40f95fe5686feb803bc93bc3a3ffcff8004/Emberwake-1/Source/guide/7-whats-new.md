@@ -17,6 +17,7 @@ Newest first.
 - **Bridges.** Where the roads cross water there are bridges now, with posts along the rails and a lantern at each corner.
 - **The build list** is in six groups: the keep and homes, food and materials, craft and trade, defence and military, town life, and mysticism.
 - **Oak, parchment and wax.** The bar along the top and the dock are dark oak bound in iron. The task at hand is a note of parchment under a wax seal; word of something done comes sealed in wax of its own colour; and great news is proclaimed on a scroll that unrolls across the screen.
+- **Finding the way.** The long search for a road across the country (a band sent far off, raiders making for your gate) let its list of places to try fall out of order. It gave up long before it should have, and once in a great while it froze the game. Now it keeps its order, finds the whole way, and is quick about it.
 
 ## One ledger, and a cleaner screen
 

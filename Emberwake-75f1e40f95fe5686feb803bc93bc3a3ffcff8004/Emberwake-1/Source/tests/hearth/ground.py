@@ -44,9 +44,10 @@ for k in range(16):
     out.append([r, home, t.js("[Q.n, Math.round(Q.off), Q.held | 0]")]); t.js("for (const u of Q.units) u.gone = true")
 t.check('a band falling back past a spring is not held there: all of it gets home', len(out) >= 1 and all(q[1] for q in out), out)
 # a place nobody can get to: four walls with open ground inside them and no door, and a band whose places are in the middle
+# (looked for south of the town first, then further afield if the near ground there is all wood and stone)
 r = t.js("""(() => {
   const C = HC, mid = hMid(); let at = null;
-  for (let k = 0; k < 60 && !at; k++) { const x = mid - 400 + (k % 10) * 90, y = 640 + ((k / 10) | 0) * 80; let ok = true; for (let j = -7; j <= 7 && ok; j++) for (let i = -7; i <= 7 && ok; i++) if (!hTileCost(hTileOf(x + i * 16, y + j * 16), false, 7) || hFree(x + i * 16, y + j * 16, 5, 7)) ok = false; if (ok) at = [x, y]; }
+  for (let k = 0; k < 300 && !at; k++) { const w = k >= 60, x = w ? mid - 1200 + ((k - 60) % 20) * 120 : mid - 400 + (k % 10) * 90, y = w ? 560 + (((k - 60) / 20) | 0) * 90 : 640 + ((k / 10) | 0) * 80; let ok = true; for (let j = -7; j <= 7 && ok; j++) for (let i = -7; i <= 7 && ok; i++) if (!hTileCost(hTileOf(x + i * 16, y + j * 16), false, 7) || hFree(x + i * 16, y + j * 16, 5, 7)) ok = false; if (ok) at = [x, y]; }
   if (!at) return null;
   const s0 = hSiteBlocks, X = at[0], Y = at[1]; window.hSiteBlocks = () => { s0(); for (const [a, b, c, d] of [[-84, -84, 84, -78], [-84, 78, 84, 84], [-84, -84, -78, 84], [78, -84, 84, 84]]) hBlock(X + a, Y + b, X + c, Y + d, { thin: 1 }); }; hBlocksBuild();
   const c = HU.cmd; c.x = c.px = at[0] + 1200; c.y = c.py = at[1];
@@ -86,4 +87,21 @@ if far:
     t.js("for (const u of Q.units) u.gone = true")
 else:
     t.check('(no place in this country is far enough through the woods to try the long way: nothing to check)', True)
+# the long look (as a band's long leg asks it, and a raid's way to the gate): from the town to every place out in the
+# country. Its open list stays in order and never overruns, so it nearly always gets there, and never hangs
+pf = t.js("""(() => {
+  const mid = hMid(); let tried = 0, whole = 0, crash = 0, ms = 0;
+  for (const s of HC.sites) { const gx = s.x, gy = s.y + s.r + 30, sx = mid - 40, sy = 420; if (hFree(gx, gy, 6, 7) || hFree(sx, sy, 6, 7)) continue; tried++;
+    const t0 = performance.now(); try { const w = hPath(sx, sy, gx, gy, { team: 7, most: 90000 }); if (w && !w.partial) whole++; } catch (e) { crash++; } ms = Math.max(ms, performance.now() - t0); }
+  return { tried, whole, crash, worstMs: Math.round(ms) };
+})()""")
+t.check('the long look for the way to every place in the country never overruns, and nearly always gets there', pf['tried'] >= 10 and pf['crash'] == 0 and pf['whole'] >= pf['tried'] * .7, pf)
+# and an open list that fills is made bigger: the same way is found as with room to spare
+g = t.js("""(() => {
+  const mid = hMid(), s = HC.sites.find(s => !hFree(s.x, s.y + s.r + 30, 6, 7)); if (!s) return null;
+  const a = hPath(mid - 40, 420, s.x, s.y + s.r + 30, { team: 7, most: 90000 }); HPF.heap = new Int32Array(8); HPF.hk = new Float32Array(8);
+  const b = hPath(mid - 40, 420, s.x, s.y + s.r + 30, { team: 7, most: 90000 });
+  return { same: JSON.stringify(a) === JSON.stringify(b), grown: HPF.heap.length, keys: HPF.hk.length, corners: a ? a.length : 0 };
+})()""")
+t.check('an open list that fills is made bigger, and the same way is found', bool(g) and g['same'] and g['grown'] > 8 and g['grown'] == g['keys'] and g['corners'] > 0, g)
 t.done()
