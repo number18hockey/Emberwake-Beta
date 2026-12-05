@@ -214,7 +214,7 @@ async function onlineStart() {
   const reset = new URLSearchParams(location.search).get('reset');
   if (reset) { ONLINE.resetToken = reset; accountShow('reset'); return; }
   const token = onlineReadToken();
-  if (!token) { accountShow('auth'); return; }
+  if (!token) { onlineHide(); G.state = 'accounts'; return; }
   ONLINE.token = token;
   try {
     await onlineEnsureProfileFromSession();
@@ -233,7 +233,9 @@ async function onlineStart() {
   } catch (e) {
     ONLINE.token = ''; ONLINE.user = null;
     try { localStorage.removeItem('ew.account.token'); sessionStorage.removeItem('ew.account.token'); } catch (err) { }
-    accountShow('auth', 'Please sign in to continue.');
+    onlineHide();
+    ACCOUNT.msg = { text: 'Online session expired. Sign in to your account to continue.', kind: 'warn' };
+    G.state = 'accounts';
   }
 }
 async function onlineEnsureProfileFromSession() {
