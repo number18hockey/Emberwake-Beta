@@ -24734,7 +24734,7 @@ function seedFrom(text) {
 }
 const FORGE_KIT_OLD = ['sword', 'spear', 'fangs', 'maul', 'bow', 'nunchaku', 'pick2', 'torch', 'plank', 'brick', 'platform', 'dirt', 'stone', 'sandstone', 'snow', 'sand', 'ash', 'deepstone', 'bench', 'furnace', 'salve', 'kblade', 'kmaul', 'vpike', 'vfangs', 'shuriken', 'hook', 'flask', 'smoke'];
 function createWorld(o) {
-  Object.assign(WORLD, { id: Date.now().toString(36) + ((Math.random() * 46656) | 0).toString(36), name: o.name || 'Aldermere', seed: seedFrom(o.seed), size: o.size, shape: o.shape, mode: o.mode, arena: false, hearth: o.hearth ? 1 : 0 });
+  Object.assign(WORLD, { id: Date.now().toString(36) + ((Math.random() * 46656) | 0).toString(36), name: o.name || 'Aldermere', seed: seedFrom(o.seed), size: o.size, shape: o.shape, mode: o.mode, arena: false, hearth: o.hearth ? 1 : 0, gcode: sigNewCode() });
   G.skin = o.skin; accountSaveProfile(); startWorld(null);
 }
 async function openWorld(meta) {
@@ -24764,7 +24764,8 @@ function startWorld(data) {
     WORLD.dimv = dimvOf(data);
     netLeave(); if (COOP.role) coopLeave(); WORLD.guest = false; SEED = WORLD.seed; initEndless(); fixLeadTexts(); freshSession(); for (const k in DSTASH) delete DSTASH[k];
     // the world's game code stays the same from one session to the next, so friends can come back with it
-    WORLD.gcode = data && typeof data.gcode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(data.gcode) ? data.gcode : '';
+    WORLD.gcode = data && typeof data.gcode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(data.gcode) ? data.gcode :
+      !data && typeof WORLD.gcode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(WORLD.gcode) ? WORLD.gcode : sigNewCode();
     // new places only grow where a world made before them had not yet been
     WORLD.legacy = !data ? {} : (data.gen | 0) >= 2 ? cleanLegacy(data.legacy) : legacyOf(data); PLC.clear();
     // you saved standing in another world: that world is the one made now; the rest wait as their edits
