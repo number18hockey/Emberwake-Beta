@@ -126,14 +126,17 @@ function hTipDraw(c, lines) {
 }
 // ---------------- word of something done ----------------
 function hToast(title, sub, col, ic) { const T = HUI.toasts; if (T.some(q => q.title === title && q.sub === sub)) return; T.push({ title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0 }); if (T.length > 5) T.splice(1, 1); }
-function hToastDraw(c, y0) {
-  const T = HUI.toasts; if (!T.length) return 0; const q = T[0]; q.t++; if (q.t > 300) { T.shift(); return 0; }
-  const a = clamp(min(q.t / 14, (300 - q.t) / 30), 0, 1), subs = q.sub ? wrapText(q.sub, min(VS.uw - 40, 230)) : [], tw = max(textW(q.title) + (q.ic ? q.ic.width + 4 : 0), ...subs.map(l => textW(l))), w = tw + 20, h = 15 + subs.length * 9;
-  const x = round((VS.uw - w) / 2), y = round(y0 + (1 - min(1, q.t / 14)) * -10) + 4;
+// (between xl and xr when there is room there: clear of the column down the left and the map on the right; says where
+// it stands, [left, top, right, bottom, how solid], for the news down the left to give way to)
+function hToastDraw(c, y0, xl = 0, xr = VS.uw) {
+  const T = HUI.toasts; if (!T.length) return null; const q = T[0]; q.t++; if (q.t > 300) { T.shift(); return null; }
+  const room = xr - xl, fit = room >= 150, a = clamp(min(q.t / 14, (300 - q.t) / 30), 0, 1), subs = q.sub ? wrapText(q.sub, fit ? min(230, room - 20) : min(VS.uw - 40, 230)) : [];
+  const tw = max(textW(q.title) + (q.ic ? q.ic.width + 4 : 0), ...subs.map(l => textW(l))), w = tw + 20, h = 15 + subs.length * 9;
+  let x = round((VS.uw - w) / 2); if (fit && x < xl) x = xl + max(0, floor((room - w) / 2)); const y = round(y0 + (1 - min(1, q.t / 14)) * -10) + 4;
   c.globalAlpha = a; hPlate(c, x, y, w, h, 'card', q.col);
   let tx = x + 10; if (q.ic) { c.drawImage(q.ic, tx, y + 5); tx += q.ic.width + 4; } textS(c, q.title, tx, y + 5, q.col);
   subs.forEach((l, i) => drawText(c, l, x + 10, y + 15 + i * 9, HUI.paper)); c.globalAlpha = 1;
-  return h + 6;
+  return [x, y, x + w, y + h, a];
 }
 // ---------------- the interface's own small pictures ----------------
 function hUiIcons() {

@@ -226,7 +226,12 @@ function hTableMap(c, mx, my, k) {
     const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y, seen = S.seen[R.id];
     if (!seen) { c.fillStyle = 'rgba(12,9,20,.82)'; c.fillRect(x, y, w, h); textC(c, '?', x + w / 2, y + h / 2 - 4, '#4a4460', 1, drawText); }
     c.fillStyle = 'rgba(255,255,255,.08)'; if (R.i) c.fillRect(x, y, 1, h); if (R.j) c.fillRect(x, y, w, 1);
-    if (seen && w > 50) { c.globalAlpha = .85; textC(c, R.name, x + w / 2, y + 3, R.home ? '#ffd35a' : '#e9dcc0', min(1, (w - 6) / textW(R.name)), textS); c.globalAlpha = 1; }
+    // (its name along the top, or dropped a little to clear the mark of a place that would sit on it there, or failing
+    // that slid to one side along the top)
+    if (seen && w > 50) { const sc = min(1, (w - 6) / textW(R.name)), half = textW(R.name) * sc / 2;
+      const on = (cx, ty) => C.sites.some(s => { if (!S.seen[s.reg]) return false; const p = P(s.x, s.y); return abs(p[0] + .5 - cx) < half + 5.5 && p[1] + 4 > ty && p[1] - (s.kind === 'hold' ? 7 : 4) < ty + 8; });
+      let tx = x + w / 2, ty = y + 3; if (on(tx, ty)) { let d = 2; while (d <= 18 && on(tx, y + 3 + d)) d += 2; if (d <= 18) ty += d; else tx = [x + w - 3 - half, x + 3 + half].find(cx => !on(cx, ty)) || tx; }
+      c.globalAlpha = .85; textC(c, R.name, round(tx), ty, R.home ? '#ffd35a' : '#e9dcc0', sc, textS); c.globalAlpha = 1; }
     if (sel && sel.site < 0 && sel.reg === R.id) hFrame(c, x + 2, y + 2, w - 4, h - 4, '#ffd35a', 7); else if (hv && hv.site < 0 && hv.reg === R.id) hFrame(c, x + 2, y + 2, w - 4, h - 4, 'rgba(255,255,255,.5)', 5);
   }
   for (const s of C.sites) {
@@ -307,15 +312,15 @@ function hTableOut(c, x, y, w, h) {
 }
 // the other wardens: who they are, how strong, and how things stand between you
 function hTableWardens(c, x, y, w, h) {
-  const S = HS; hBox(c, x, y, w, h, '#ff9a8a'); textS(c, 'THE OTHER WARDENS', x + 6, y + 5, '#ff9a8a', min(1, (w - 12) / textW('THE OTHER WARDENS'))); let ly = y + 19;
+  const S = HS, cut = h < 41 + S.rivals.length * 30, rh = cut ? 20 : 30; hBox(c, x, y, w, h, '#ff9a8a'); textS(c, 'THE OTHER WARDENS', x + 6, y + 5, '#ff9a8a', min(1, (w - 12) / textW('THE OTHER WARDENS'))); let ly = y + 19;   // (cut short, two lines each: where each one's hall is, is under the pointer)
   for (const r of S.rivals) {
-    if (ly + 27 > y + h) break; const st = HC.sites[r.site], seen = st && S.seen[st.reg], col = HRCOL[r.col][0];
+    if (ly + rh - 3 > y + h) break; const st = HC.sites[r.site], seen = st && S.seen[st.reg], col = HRCOL[r.col][0];
     c.fillStyle = INK; c.fillRect(x + 5, ly - 1, 7, 9); c.fillStyle = r.out ? '#7ddc6f' : col; c.fillRect(x + 6, ly, 5, 7); drawText(c, r.n, x + 15, ly, r.out ? '#8b8fa3' : col); const sw = r.out ? 'gone' : hStrWord(r); drawText(c, sw, x + w - 6 - textW(sw), ly, '#b9bdd0');
-    { const wh = st ? (seen ? HC.regs[st.reg].name : hWay(st.x, st.y)) : '', full = 'of ' + r.hold + (wh ? ', ' + wh : ''); drawText(c, textW(full) <= w - 12 ? full : touchFitLabel('of ' + r.hold, w - 12), x + 6, ly + 9, '#8b8fa3'); }
-    if (seen && !r.out) hit(x, ly - 2, w, 29, () => { HWT.sel = { site: st.id, reg: st.reg }; sfx('ui'); }, false, 'btn:warden ' + r.n);
+    if (!cut) { const wh = st ? (seen ? HC.regs[st.reg].name : hWay(st.x, st.y)) : '', full = 'of ' + r.hold + (wh ? ', ' + wh : ''); drawText(c, textW(full) <= w - 12 ? full : touchFitLabel('of ' + r.hold, w - 12), x + 6, ly + 9, '#8b8fa3'); }
+    if (seen && !r.out) hit(x, ly - 2, w, rh - 1, () => { HWT.sel = { site: st.id, reg: st.reg }; sfx('ui'); }, false, 'btn:warden ' + r.n);
     const rel = r.out ? ['its fire is yours', '#7ddc6f'] : r.truce ? ['at peace until day ' + r.truce, '#7ddc6f'] : r.grudge >= 2 ? ['means to pay you back', '#ff6b6b'] : r.grudge > 0 ? ['holds it against you', '#ff9a8a'] : r.beat ? ['wary of you', '#b9bdd0'] : ['watching you', '#b9bdd0'];
-    drawText(c, rel[0], x + 6, ly + 18, rel[1]); if (inR(x, ly - 2, w, 29)) TOWN.tip = [[r.n + ' of ' + r.hold, col], [st ? (seen ? 'in ' + HC.regs[st.reg].name + ', ' : 'somewhere ') + hWay(st.x, st.y) + ' of your fire' : '', '#b9bdd0'], [r.out ? 'their hall burns your fire now' : HRT[r.trait].d, '#e9dcc0'], ...(r.out ? [] : [[r.beat ? 'beaten back from your gate ' + r.beat + (r.beat === 1 ? ' time' : ' times') : 'has not yet been beaten at your gate', '#8b8fa3']])];
-    ly += 30;
+    drawText(c, rel[0], x + 6, ly + rh - 12, rel[1]); if (inR(x, ly - 2, w, rh - 1)) TOWN.tip = [[r.n + ' of ' + r.hold, col], [st ? (seen ? 'in ' + HC.regs[st.reg].name + ', ' : 'somewhere ') + hWay(st.x, st.y) + ' of your fire' : '', '#b9bdd0'], [r.out ? 'their hall burns your fire now' : HRT[r.trait].d, '#e9dcc0'], ...(r.out ? [] : [[r.beat ? 'beaten back from your gate ' + r.beat + (r.beat === 1 ? ' time' : ' times') : 'has not yet been beaten at your gate', '#8b8fa3']])];
+    ly += rh;
   }
   if (ly + 20 <= y + h) { const fit = S.army.filter(hFit).length, bs = S.beasts.filter(b => b.role === 'pack').length; drawText(c, 'yours: ' + S.army.length + ' under arms', x + 6, y + h - 21, '#e9dcc0'); drawText(c, fit + ' fit' + (bs ? ', ' + bs + ' in the pack' : ''), x + 6, y + h - 12, '#8b8fa3'); }
 }
@@ -331,14 +336,22 @@ function drawWarTable(c) {
   const small = uw < 600 || uh < 320;
   if (small) {   // a small screen: the board alone; the chosen place lies over the foot of it
     const k = min((uw - 12) / C.tw, (uh - 22) / C.th), mw = round(C.tw * k), mx = round((uw - mw) / 2), my = 17, M = hTableMap(c, mx, my, k), by = my + M[1] + 5;
-    if (uh - by >= 160) {   // a tall screen: everything else stands under the board, one thing below the next
+    if (uh - by >= 160 && uw >= 440) {   // a tall screen wide enough for two columns under the board
+      // (on the left the place, and the news under it where there is room for both; on the right who is out, and the other
+      // wardens, cut short where room is short, with the news under them if it is not on the left and there is room)
+      const x = 6, bh = uh - 5 - by, cw = round((uw - 18) / 2), rx = x + cw + 6, rw = uw - rx - 6, oh = min(bh - 40, 21 + max(1, S.missions.length) * 13), ch = bh >= 200 ? 140 : bh, left = ch < bh;
+      hTableCard(c, x, by, cw, ch, false); if (left) hTableNews(c, x, by + ch + 4, cw, bh - ch - 4);
+      hTableOut(c, rx, by, rw, oh); let y = by + oh + 4; const room = uh - 5 - y, full = 41 + S.rivals.length * 30, cut = 21 + S.rivals.length * 20;
+      const wh = !left && room - cut - 4 >= 40 ? (room - full - 4 >= 40 ? full : cut) : room;
+      if (wh >= cut) { hTableWardens(c, rx, y, rw, wh); y += wh + 4; } if (!left && uh - 5 - y >= 40) hTableNews(c, rx, y, rw, uh - 5 - y);
+    } else if (uh - by >= 160) {   // a tall, narrow screen: everything else stands under the board, one thing below the next
       const x = 6, w = uw - 12; let y = by; hTableCard(c, x, y, w, 118, false); y += 122;
       const oh = 21 + max(1, S.missions.length) * 13; if (y + oh <= uh - 5) { hTableOut(c, x, y, w, oh); y += oh + 4; }
       const wh = 41 + S.rivals.length * 30; if (y + wh <= uh - 5) { hTableWardens(c, x, y, w, wh); y += wh + 4; }
       if (uh - 5 - y >= 40) hTableNews(c, x, y, w, uh - 5 - y);
     } else if (T.sel) { const h = min(118, uh - 24), w = min(uw - 8, 330), x = round((uw - w) / 2), y = uh - h - 5; hit(x, y, w, h, () => { }); hTableCard(c, x, y, w, h, true); }
     else if (S.missions.length) { const M = S.missions[0], s = hMissionSqName(M.sq) + ': ' + HMIS[M.k].v + ' ' + hMissionAt(M) + (M.st === 'back' ? ', coming home' : ''); textC(c, touchFitLabel(s, uw - 20), uw / 2, uh - 16, '#8ff5e6', 1, textS); }
-    else textC(c, 'touch a place, or open ground', uw / 2, uh - 16, '#8b8fa3', 1, textS);
+    else textC(c, (mobileDevice ? 'touch' : 'click') + ' a place, or open ground', uw / 2, uh - 16, '#8b8fa3', 1, textS);
   } else {
     const mx = 10, my = 18, side = uw - (mx + C.tw + 6) - 8, k = side >= 110 ? 1 : (uw - 20) / C.tw, M = hTableMap(c, mx, my, k), by = my + M[1] + 6, bh = uh - by - 8, cw = min(322, round((uw - 26) * .52));
     if (side >= 110) hTableWardens(c, mx + M[0] + 6, my, side, M[1]);

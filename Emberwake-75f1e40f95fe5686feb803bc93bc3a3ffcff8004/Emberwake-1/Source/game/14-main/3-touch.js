@@ -128,6 +128,13 @@ function touchClear(x, y, w, h) {
   }
   return true;
 }
+// Where the CLOSE pill (a phone's, with a panel open) begins across, in ui px, if it comes down as far as y0..y1 (Infinity if
+// it does not, or is not there): the town's top bar wraps its row of stores short of it.
+function touchCloseLeft(y0, y1) {
+  if (!mobileDevice) return Infinity; const el = document.getElementById('mobileClose'), b = el && el.getBoundingClientRect(); if (!b || !b.width) return Infinity;
+  const r = cv.getBoundingClientRect(), k = cv.width / (r.width || 1) / VS.ui;
+  return (b.bottom - r.top) * k > y0 && (b.top - r.top) * k < y1 ? (b.left - r.left) * k : Infinity;
+}
 // Where the pills down the left edge end, in ui px (0 on a computer): what the Hearth draws at the left of the street starts after them.
 function touchBarRight() {
   if (!mobileDevice) return 0; const r = cv.getBoundingClientRect(), b = document.getElementById('mobileBar').getBoundingClientRect();

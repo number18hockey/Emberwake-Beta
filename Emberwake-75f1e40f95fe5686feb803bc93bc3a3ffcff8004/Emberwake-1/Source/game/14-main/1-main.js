@@ -30,7 +30,9 @@ function resize() {
   // a phone is too small for the menus (too short held sideways, too narrow held upright), so there the picture is drawn as for a bigger window and shown smaller
   const z = mobileDevice ? clamp(max(660 / innerHeight, 720 / innerWidth), 1, 2) : 1, W = max(320, round(innerWidth * z)), H = max(240, round(innerHeight * z)); cv.width = W; cv.height = H;
   // the world is drawn at a whole-pixel scale that shows about 40 to 55 tiles from top to bottom; menus keep their own size
-  VS.W = W; VS.H = H; VS.s = clamp(floor(H / 300), 2, 6); VS.ui = clamp(round(H / 250), 2, 6) >= 4 ? 3 : 2;
+  // (the menus and the town's own panels drawn three times over only where the window is wide as well as tall: a window
+  // half a big screen across would have them crowded into 320 across)
+  VS.W = W; VS.H = H; VS.s = clamp(floor(H / 300), 2, 6); VS.ui = clamp(round(H / 250), 2, 6) >= 4 && (mobileDevice || W >= 1680) ? 3 : 2;
   // (held upright, a phone's picture is tall and narrow: by its height alone everything would be drawn too big for its width)
   if (mobileDevice) { VS.s = min(VS.s, max(2, floor(W / 190))); if (W < 1080) VS.ui = 2; }
   VS.baseUi = VS.ui;   // (menuUi, in the menu kit, may draw a phone held upright's menus bigger than this)

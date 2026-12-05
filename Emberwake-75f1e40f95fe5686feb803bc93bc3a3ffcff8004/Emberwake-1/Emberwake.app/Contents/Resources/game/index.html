@@ -24901,7 +24901,9 @@ function resize() {
   // a phone is too small for the menus (too short held sideways, too narrow held upright), so there the picture is drawn as for a bigger window and shown smaller
   const z = mobileDevice ? clamp(max(660 / innerHeight, 720 / innerWidth), 1, 2) : 1, W = max(320, round(innerWidth * z)), H = max(240, round(innerHeight * z)); cv.width = W; cv.height = H;
   // the world is drawn at a whole-pixel scale that shows about 40 to 55 tiles from top to bottom; menus keep their own size
-  VS.W = W; VS.H = H; VS.s = clamp(floor(H / 300), 2, 6); VS.ui = clamp(round(H / 250), 2, 6) >= 4 ? 3 : 2;
+  // (the menus and the town's own panels drawn three times over only where the window is wide as well as tall: a window
+  // half a big screen across would have them crowded into 320 across)
+  VS.W = W; VS.H = H; VS.s = clamp(floor(H / 300), 2, 6); VS.ui = clamp(round(H / 250), 2, 6) >= 4 && (mobileDevice || W >= 1680) ? 3 : 2;
   // (held upright, a phone's picture is tall and narrow: by its height alone everything would be drawn too big for its width)
   if (mobileDevice) { VS.s = min(VS.s, max(2, floor(W / 190))); if (W < 1080) VS.ui = 2; }
   VS.baseUi = VS.ui;   // (menuUi, in the menu kit, may draw a phone held upright's menus bigger than this)
@@ -25834,6 +25836,13 @@ function touchClear(x, y, w, h) {
   }
   return true;
 }
+// Where the CLOSE pill (a phone's, with a panel open) begins across, in ui px, if it comes down as far as y0..y1 (Infinity if
+// it does not, or is not there): the town's top bar wraps its row of stores short of it.
+function touchCloseLeft(y0, y1) {
+  if (!mobileDevice) return Infinity; const el = document.getElementById('mobileClose'), b = el && el.getBoundingClientRect(); if (!b || !b.width) return Infinity;
+  const r = cv.getBoundingClientRect(), k = cv.width / (r.width || 1) / VS.ui;
+  return (b.bottom - r.top) * k > y0 && (b.top - r.top) * k < y1 ? (b.left - r.left) * k : Infinity;
+}
 // Where the pills down the left edge end, in ui px (0 on a computer): what the Hearth draws at the left of the street starts after them.
 function touchBarRight() {
   if (!mobileDevice) return 0; const r = cv.getBoundingClientRect(), b = document.getElementById('mobileBar').getBoundingClientRect();
@@ -26346,6 +26355,7 @@ function hearthNew() {
     pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), realm: null };
 }
 function hearthLoad(d) {
+  hFeelReset();
   Object.assign(TOWN, { sel: null, feed: [], pops: [], report: null, repq: [], speed: 1, drag: null, razeAsk: null, hoverKey: null, hoverFolk: null, hoverUnit: null, cmdv: false, snap: 1, ask: null, bkey: '', tip: null, zoomD: 0 });
   hArmyLoad(null, null);
   if (d === undefined) { HS = null; return; }
@@ -26412,7 +26422,7 @@ function hUpgradeWhy(key) { const L = HS.lots[key], N = L && hNext(L); if (!L ||
 function hUpgrade(key) { if (hUpgradeWhy(key)) { sfx('deny'); return false; } const L = HS.lots[key]; hPay(hNext(L).c); L.up = 1; L.b = 0; HS.queue.push(key); sfx('place', 0); hDirty(); return true; }
 function hBuilt(key) {
   const L = HS.lots[key]; L.lv++; L.up = 0; L.b = 0; HS.queue = HS.queue.filter(k => k !== key);
-  hSay('The ' + hDef(L).n.toLowerCase() + ' is finished.', '#ffd35a'); sfx('craft', 0); hDirty(); hAssign();
+  hSay('The ' + hDef(L).n.toLowerCase() + ' is finished.', '#ffd35a'); sfx('craft', 0); hDirty(); hAssign(); hFeelBuilt(key);
   if (L.lv > 1) hToast(hDef(L).n, 'raised to level ' + L.lv + ' of ' + HB[L.k].lv.length, HUI.gold, HUI_IC.up);
   hFx('ring', hLotPx(hKeyI(key)), (hKeyRow(key) === 'n' ? HPLAN.n : HPLAN.s) - 6, { life: 26, r: 30, col: '#ffd35a' }); hVilCheer(hLotPx(hKeyI(key)));
 }
@@ -26483,7 +26493,7 @@ function hearthTick() {
   if (S.fire > 0 && --S.come <= 0) { S.come = round((2400 + ((Math.random() * 2400) | 0)) * hComeK()); if (!S.low && S.folk.length + S.army.length < hBeds() && (S.stock.food >= 4 || S.folk.length < 3) && S.hungry < 7) { hFolkCome(); if (S.folk.length === 1) S.come = 500; } }
   // everyone: the townsfolk, then whoever fights, then you, then what each side wants done
   hFolkTick(day && !hRaidOn());
-  hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hEconTick(); hRealmTick(); hVilTick();
+  hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hEconTick(); hRealmTick(); hVilTick(); hFeelTick();
   // something was built, raised or taken down: what can be walked through is read again
   if (TOWN.t % 6 === 0) { const k = hBlockKey(); if (k !== TOWN.bkey) { TOWN.bkey = k; hCountryTown(); hBlocksBuild(); } }
   for (let i = TOWN.feed.length - 1; i >= 0; i--) if (++TOWN.feed[i].t > 420) TOWN.feed.splice(i, 1);
@@ -27821,13 +27831,33 @@ function hCmdBar(c) {
     ['FLANK <', () => hFlankBtn(-1), false, !foe, 'round their left side in column, then into their rear'], ['FLANK >', () => hFlankBtn(1), false, !foe, 'round their right side in column, then into their rear'], ['FALL BACK', () => hOrder('back'), q0 && q0.ord === 'back', !any, 'out of it, bows first, the blades covering'],
     ['POSTS', () => hOrder('post'), Q0 && Q0.o === 'post', !any, 'home, each squad to its own place in the town'], ['RALLY' + (A.rally > 0 ? ' ' + ceil(A.rally / 60) : ''), hRally, false, A.rally > 0, 'your own voice: the running turn, and the hurt stand up']];
   const F = [['LINE', 'line'], ['WEDGE', 'wedge'], ['RING', 'ring'], ['LOOSE', 'loose']], FT = { line: 'shields in front, pikes behind them, bows well back', wedge: 'a point to break a line with', ring: 'facing out all round, the bows and the hurt inside', loose: 'spread wide: arrows find fewer' };
-  // (the bar takes two rows where it must: a narrow window, or where one row would lie over your own vitals, bottom left)
-  let w1 = 0; for (const b of B) w1 += textW(b[0]) + 13; let w2 = 0; for (const f of F) w2 += textW(f[0]) + 13; const two = w1 + w2 + 10 > uw - 8 || (!mobileDevice && (uw - w1 - w2 - 12) / 2 < 174), w = min(uw - 4, two ? max(w1, w2) + 4 : w1 + w2 + 12), h = two ? 37 : 21, xc = round((uw - w) / 2), x = !mobileDevice && xc < 174 && w + 176 <= uw ? 174 : xc, y = uh - h - 4;   // (174: clear of your own vitals, bottom left)
+  // (as few rows as will fit clear of your own vitals, bottom left (174 across), the rows as even as they can be and broken
+  // where the orders fall into groups (between those that go at them and those that come away, or before the forms; never
+  // between the two flanks); only where nothing fits beside the vitals, over the whole width)
+  const bw = q => textW(q[0]) + 10, seq = B.concat([null], F), N = seq.length, sep = B.length, iw = q => q === null ? 8 : bw(q) + 3;
+  const rw = (a, b) => { let t = 5; for (let i = a; i < b; i++) if (seq[i] !== null || (i > a && i < b - 1)) t += iw(seq[i]); return t; };
+  const clear = mobileDevice ? 0 : 174; let rows = null, w = 0, x;
+  for (const aw of clear && uw - clear - 6 >= 190 ? [uw - clear - 6, uw - 4] : [uw - 4]) {
+    for (let n = 1; n <= 4 && !rows; n++) {
+      let best = 1e9, bc = null; const go = (from, left, cuts) => { if (left === 1) { const ends = cuts.concat([N]); let m = 0; ends.forEach((e, k) => { m = max(m, rw(k ? ends[k - 1] : 0, e)); }); let sc = m; for (const e of cuts) sc -= e === 4 || e === sep || e === sep + 1 ? 12 : e === 3 ? -40 : 0; if (m <= aw && sc < best) { best = sc; bc = cuts; } return; } for (let e = from + 1; e < N; e++) go(e, left - 1, cuts.concat([e])); };
+      go(0, n, []); if (!bc) continue;
+      const ends = bc.concat([N]); rows = ends.map((e, k) => seq.slice(k ? ends[k - 1] : 0, e).filter((q, i, a) => q !== null || (i > 0 && i < a.length - 1))); ends.forEach((e, k) => { w = max(w, rw(k ? ends[k - 1] : 0, e)); });
+    }
+    if (rows) break;
+  }
+  if (!rows) { rows = [B, F]; w = max(rw(0, sep), rw(sep + 1, N)); }
+  w = min(uw - 4, w); const h = rows.length * 17 + 4, xc = round((uw - w) / 2), y = uh - h - 4; x = xc < clear && w + clear + 2 <= uw ? clear : xc;
   hPlate(c, x, y, w, h, 'card', HUI.gold);
-  let bx = x + 4; for (const b of B) { const bw = textW(b[0]) + 10; hBtn(c, bx, y + 4, bw, 14, b[0], b[1], { on: !!b[2], off: !!b[3], tip: [[b[0], HUI.gold], ...wrapText(b[4], 190).map(l => [l, HUI.dim])], why: !any ? 'choose a squad first' : 'there is no foe in front of them' }); bx += bw + 3; }
-  if (!two) { c.fillStyle = HUI.br[2]; c.fillRect(bx + 2, y + 5, 1, 12); c.fillStyle = HUI.br[0]; c.fillRect(bx + 3, y + 5, 1, 12); }
-  bx = two ? x + 4 : bx + 6; const fy = two ? y + 20 : y + 4;
-  for (const f of F) { const bw = textW(f[0]) + 10; hBtn(c, bx, fy, bw, 14, f[0], () => hOrder('form', f[1]), { on: Q0 && Q0.form === f[1], off: !any, col: '#8ff5e6', tip: [['FORM ' + f[0], '#8ff5e6'], ...wrapText(FT[f[1]], 190).map(l => [l, HUI.dim])], why: 'choose a squad first' }); bx += bw + 3; }
+  rows.forEach((r, ri) => {
+    let bx = x + 4; const by = y + 4 + ri * 17;
+    for (const q of r) {
+      if (q === null) { c.fillStyle = HUI.br[2]; c.fillRect(bx + 2, by + 1, 1, 12); c.fillStyle = HUI.br[0]; c.fillRect(bx + 3, by + 1, 1, 12); bx += 8; continue; }   // (between the orders and the forms)
+      const W = bw(q), f = F.includes(q);
+      if (f) hBtn(c, bx, by, W, 14, q[0], () => hOrder('form', q[1]), { on: Q0 && Q0.form === q[1], off: !any, col: '#8ff5e6', tip: [['FORM ' + q[0], '#8ff5e6'], ...wrapText(FT[q[1]], 190).map(l => [l, HUI.dim])], why: 'choose a squad first' });
+      else hBtn(c, bx, by, W, 14, q[0], q[1], { on: !!q[2], off: !!q[3], tip: [[q[0], HUI.gold], ...wrapText(q[4], 190).map(l => [l, HUI.dim])], why: !any ? 'choose a squad first' : 'there is no foe in front of them' });
+      bx += W + 3;
+    }
+  });
   return [x, y, w, h];
 }
 function hFlankBtn(side) { const A = HARMY; let n = 0; for (const i of hSelList()) { const q = A.q[i]; if (q.fn && hFlank(q, side)) { HS.sq[i].o = 'hold'; q.sally = 0; n++; } } if (n) { sfx('horn', 200); hBark(A.q[hSelList()[0]].units.find(hAlive), fpick(HBARK.flank)); } else sfx('deny'); }
@@ -28426,8 +28456,9 @@ function hTopBar(c, uw, box) {
   let cw = 0; for (const it of items) cw += it.w + 3 + (it.end ? 8 : 0);
   const fw = 30 + max(textW(nm), 66), dayS = 'DAY ' + hTownDay(), hourS = hHourWord(), rw = 3 * 15 + 14 + 10 + textW(dayS) + 4 + textW(hourS), one = fw + cw + rw + 10 <= uw;
   // where each goes
-  let x = one ? fw + 4 : 4, row = 0; const x1 = uw - 4;
-  for (const it of items) { if (!one && x + it.w > x1 && x > 4) { row++; x = 4; } it.x = x; it.row = row; x += it.w + 3 + (it.end ? 8 : 0); }
+  // (on a phone with a panel open, a row that CLOSE would lie over ends short of it)
+  let x = one ? fw + 4 : 4, row = 0; const x1 = uw - 4, xe = r => mob && UI.open ? min(x1, touchCloseLeft(20 + r * 13, 34 + r * 13) - 4) : x1;
+  for (const it of items) { if (!one && x + it.w > xe(row) && x > 4) { row++; x = 4; } it.x = x; it.row = row; x += it.w + 3 + (it.end ? 8 : 0); }
   const bh = one ? 21 : 34 + row * 13;
   c.drawImage(hUiCache('tbar|' + uw + '|' + bh, () => { const [cv, g] = mk(uw, bh + 4), gr = g.createLinearGradient(0, 0, 0, bh); gr.addColorStop(0, '#2b2435'); gr.addColorStop(.6, '#1d1826'); gr.addColorStop(1, '#15111b'); g.fillStyle = gr; g.fillRect(0, 0, uw, bh);
     for (let k = 0; k < uw * bh / 40; k++) { g.fillStyle = hh(k, 3, 1) < .5 ? 'rgba(255,236,200,.03)' : 'rgba(0,0,0,.2)'; g.fillRect((hh(k, 7, 2) * uw) | 0, 1 + ((hh(k, 9, 4) * (bh - 3)) | 0), 1, 1); }
@@ -28444,25 +28475,26 @@ function hTopBar(c, uw, box) {
   for (let k = 0; k < items.length; k++) {
     const it = items[k], x = it.x, y = one ? 5 : 22 + it.row * 13, nx = items[k + 1];
     if (it.r) {
-      const r = it.r, n = floor(S.stock[r]), w = hChip(c, x, y, HICON[r], n, HRES_COL[r], { warn: n >= cap });
+      const r = it.r, n = floor(S.stock[r]), w = hChip(c, x, y, HICON[r], n, HRES_COL[r], { warn: n >= cap }); hFeelChip(c, 'r' + r, n, x, y, w, bh);
       if (inR(x - 1, y - 2, w + 3, 15)) { const d = round(hRate(r)); TOWN.tip = [[r.toUpperCase() + '  ' + n + ' of ' + cap, HRES_COL[r], HICON[r]], [d ? (d > 0 ? '+' : '') + d + ' a day, as things stand' : 'nothing comes in by itself yet', d < 0 ? HUI.bad : HUI.dim], ['from: ' + HRES_INFO[r].from, HUI.paper], [n >= cap ? 'the store is full: build a bigger one' : 'for: ' + HRES_INFO[r].use, n >= cap ? HUI.bad : HUI.mute]]; }
       hit(x - 1, y - 2, w + 3, 15, () => { HBOOK.tab = 0; if (UI.open !== 'town') toggleUI('town'); sfx('ui'); }, false, 'btn:stock ' + r);
       if (it.end && nx && nx.row === it.row) { const sx = x + w + 4; c.fillStyle = HUI.br[3]; c.fillRect(sx, y + 4, 2, 2); c.fillStyle = HUI.br[1]; c.fillRect(sx + 1, y + 5, 1, 1); }
     } else if (it.folk) {
-      const w = hChip(c, x, y, HICON.folk, folkS, all >= beds && S.fire ? HUI.bad : HUI.paper);
+      const w = hChip(c, x, y, HICON.folk, folkS, all >= beds && S.fire ? HUI.bad : HUI.paper); hFeelChip(c, 'folk', all, x, y, w, bh, 1);
       if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = [['PEOPLE  ' + all + ', beds for ' + beds, HUI.paper, HICON.folk], ...(S.army.length ? [[S.army.length + ' of them under arms', HUI.dim]] : []), [hIdle() + ' without work (they build with you)', HUI.dim], [S.fire && all >= beds ? 'every bed is taken: nobody new will come' : (mob ? 'PEOPLE' : 'L') + ' lists them all', S.fire && all >= beds ? HUI.bad : HUI.mute]];
       hit(x - 1, y - 2, w + 3, 15, () => { if (UI.open !== 'hearth') toggleUI('hearth'); sfx('ui'); }, false, 'btn:stock people');
     } else if (it.ag) {
-      const w = hChip(c, x, y, HUI_IC.coin, S.realm.ag, HR_AG); if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = hSilverTip();
+      const w = hChip(c, x, y, HUI_IC.coin, S.realm.ag, HR_AG); hFeelChip(c, 'ag', S.realm.ag, x, y, w, bh, 1); if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = hSilverTip();
       hit(x - 1, y - 2, w + 3, 15, () => hRealmOpen(3), false, 'btn:stock silver');
     } else {
-      const w = hChip(c, x, y, HUI_IC.crown, S.renown, HUI.gold, { lit: 1 });
+      const w = hChip(c, x, y, HUI_IC.crown, S.renown, HUI.gold, { lit: 1 }); hFeelChip(c, 'rn', S.renown, x, y, w, bh, 1);
       if (inR(x - 1, y - 2, w + 3, 15)) { const D = hNextDeed(); TOWN.tip = [['RENOWN ' + S.renown, HUI.gold, HUI_IC.crown], ['what the town is known for: its deeds', HUI.paper], ...(D ? [['next: ' + D.n.toLowerCase() + ' (' + D.d + ')', HUI.dim]] : []), [(mob ? 'TOWN' : 'T') + ': the town book', HUI.mute]]; }
       hit(x - 1, y - 2, w + 3, 15, () => { HBOOK.tab = 2; if (UI.open !== 'town') toggleUI('town'); sfx('ui'); }, false, 'btn:stock renown');
     }
   }
   // the day, and how fast it runs
-  let rx = uw - 4; for (let sp = 3; sp >= 1; sp--) { rx -= 15; hBtn(c, rx, 4, 14, 12, sp + 'x', () => { TOWN.speed = sp; sfx('ui'); }, { on: TOWN.speed === sp, tip: [['HOW FAST THE DAY RUNS', HUI.gold, HUI_IC.speed], ['never faster than 1x while something is at you', HUI.dim]] }); }
+  // (on a touch screen with a panel open, CLOSE stands where these would be: and the day runs at 1x under a panel anyway)
+  let rx = uw - 4; for (let sp = 3; sp >= 1; sp--) { rx -= 15; if (!(mobileDevice && UI.open)) hBtn(c, rx, 4, 14, 12, sp + 'x', () => { TOWN.speed = sp; sfx('ui'); }, { on: TOWN.speed === sp, tip: [['HOW FAST THE DAY RUNS', HUI.gold, HUI_IC.speed], ['never faster than 1x while something is at you', HUI.dim]] }); }
   { const night = G.dn < .3, ic = night ? HUI_IC.moon : HUI_IC.sun, short = rx - 8 - textW(dayS) - ic.width - 3 < fw, tw = textW(dayS) + (short ? 0 : 4 + textW(hourS)), dx = rx - 8 - tw - ic.width - 3;
     if (dx > (one ? fw + cw : fw)) { c.drawImage(ic, dx, 5); textS(c, dayS, dx + ic.width + 3, 6, HUI.paper); if (!short) drawText(c, hourS, dx + ic.width + 7 + textW(dayS), 6, night ? HUI.sky : HUI.dim); } }
   return bh;
@@ -28479,11 +28511,11 @@ function hGoalCard(c, x, y, w) {
 }
 // the news, newest first, each on its own strip of glass. (On a phone: the three newest, two lines of each. A line the
 // banner stands across gives way to it while it is up)
-function hFeedDraw(c, x, y, w, B) {
+function hFeedDraw(c, x, y, w, Bs) {
   const n = mobileDevice ? 3 : 5, m = mobileDevice ? 2 : 3;
   TOWN.feed.slice(0, n).forEach((f, i) => {
     const a = clamp((420 - f.t) / 60, 0, 1) * (1 - i * .12), ls = wrapText(f.text, w).slice(0, m); if (a <= 0) return; let lw = 0; for (const l of ls) lw = max(lw, textW(l));
-    const hit2 = B && y + ls.length * 9 > B[1] && y < B[3] && x + lw > B[0] && x < B[2]; c.globalAlpha = hit2 ? a * (1 - B[4]) : a;
+    let k = 0; for (const B of Bs) if (B && y + ls.length * 9 > B[1] && y - 2 < B[3] && x + lw + 5 > B[0] && x - 3 < B[2]) k = max(k, B[4]); c.globalAlpha = a * (1 - k);   // (under the banner, word of something done or the telling of a raid: it gives way)
     hPlate(c, x - 3, y - 2, lw + 8, ls.length * 9 + 3, 'glass'); c.fillStyle = f.col; c.fillRect(x - 3, y - 2, 1, ls.length * 9 + 3);
     ls.forEach(l => { textS(c, l, x + 1, y, f.col); y += 9; }); y += 4;
   });
@@ -28497,11 +28529,12 @@ function hBannerBox(uw, uh) {
 }
 // the telling of a raid, once it is over: it stays a while, or until it is closed
 function hReportDraw(c, y, box) {
-  const Rp = TOWN.report; if (!Rp || Rp.t < 0 || UI.open) return; const uw = VS.uw, w = min(uw - 12, 232), x = round((uw - w) / 2), rows = [];
+  const Rp = TOWN.report; if (!Rp || Rp.t < 0 || UI.open) return null; const uw = VS.uw, w = min(uw - 12, 232), x = round((uw - w) / 2), rows = [];
   for (const [t, col] of Rp.lines) for (const l of wrapText(t, w - 18)) rows.push([l, col]);
   const h = 21 + rows.length * 9 + 4; c.globalAlpha = clamp(min(Rp.t / 20, (1300 - Rp.t) / 60), 0, 1);
   hPlate(c, x, y, w, h, 'card', Rp.col); c.drawImage(HUI_IC.sword, x + 6, y + 5); textS(c, Rp.title, x + 17, y + 6, Rp.col); rows.forEach((r, i) => drawText(c, r[0], x + 9, y + 20 + i * 9, r[1])); c.globalAlpha = 1;
   if (box) box(x, y, w, h); hBtn(c, x + w - 15, y + 4, 11, 11, 'x', () => { TOWN.report = null; sfx('ui'); });
+  return [x, y, x + w, y + h, clamp(min(Rp.t / 20, (1300 - Rp.t) / 60), 0, 1)];
 }
 
 // ---------------- the warden's own ----------------
@@ -28509,16 +28542,16 @@ function hReportDraw(c, y, box) {
 function hVitals(c, x, y, box) {
   const S = HS, u = HU.cmd, g = S.gear, w = 162, h = 35, hk = clamp(u.hp / u.maxhp, 0, 1), mob = mobileDevice, low = hk < .3 && (G.time >> 3) & 1;
   hPlate(c, x, y, w, h, 'card', hk < .3 ? '#e2483b' : null); box(x, y, w, h);
-  c.drawImage(HUI_IC.heart, x + 5, y + 4); hBar(c, x + 15, y + 5, 86, 5, hk, low ? '#ff9a8a' : '#e2483b', { dark: '#8f2f36', shine: hk < .3 }); drawText(c, String(max(0, ceil(u.hp))), x + 105, y + 4, '#ffd9c0');
-  c.drawImage(HUI_IC.bolt, x + 7, y + 13); hBar(c, x + 15, y + 14, 86, 3, u.stam / 100, u.stam < 20 ? '#ff9a8a' : '#ffd35a', { dark: '#b8860b' });
+  c.drawImage(HUI_IC.heart, x + 5, y + 4); hBar(c, x + 15, y + 5, 86, 5, hk, low ? '#ff9a8a' : '#e2483b', { dark: '#8f2f36', shine: hk < .3 }); hFeelLife(c, x + 15, y + 5, 86, 5, hk); drawText(c, String(max(0, ceil(u.hp))), x + 105, y + 4, '#ffd9c0');
+  c.drawImage(HUI_IC.bolt, x + 7, y + 13); hBar(c, x + 15, y + 14, 86, 3, u.stam / 100, u.stam < 20 ? '#ff9a8a' : '#ffd35a', { dark: '#b8860b' }); hFeelBreath(c, x + 15, y + 14, 86, 3);
   if (inR(x, y, 120, 19)) TOWN.tip = [['YOU', HUI.gold, HUI_IC.heart], [HGEAR_W[g.w].n.toLowerCase() + ', ' + HGEAR_A[g.a].n.toLowerCase() + (g.sh ? ', and a shield' : ''), HUI.paper], [hToolOf().n.toLowerCase(), HUI.dim], ['a forge makes better', HUI.mute]];
   // the salve and the pot: little slots on the right
   const slot = (sx, n, col, top, lab, lines) => { c.fillStyle = HUI.ink; c.fillRect(sx - 1, y + 3, 9, 11); c.fillStyle = '#14101a'; c.fillRect(sx, y + 4, 7, 9); c.fillStyle = n ? col : HUI.ir[4]; c.fillRect(sx + 1, y + 7, 5, 5); c.fillStyle = n ? top : HUI.ir[5]; c.fillRect(sx + 2, y + 5, 3, 2); drawText(c, String(n), sx + 10, y + 5, n ? HUI.text : HUI.mute); if (inR(sx - 2, y + 2, 18, 13)) TOWN.tip = [[lab, col], ...lines]; };
   slot(x + 122, g.salve, '#7ddc6f', '#e9dcc0', 'SALVE', [[(mob ? 'HEAL' : 'H') + ': nearly half your wounds, at once', HUI.paper], ['made at the hearth, from food and a little wood', HUI.mute]]);
   slot(x + 142, g.pots, '#ff8a3d', '#ffd35a', 'FIRE POT', [[(mob ? 'POT' : 'G') + ': thrown where you look. it burns whoever stands there', HUI.paper], ['made at a forge', HUI.mute]]);
   // the pack
-  c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x + 4, y + 21, w - 8, 11); c.drawImage(HUI_IC.pack, x + 5, y + 23);
-  const n = hPackN(), cap = hPackCap(), s = n + '/' + cap; let px = x + 15; drawText(c, s, px, y + 23, n >= cap ? HUI.bad : HUI.dim); px += textW(s) + 5;
+  const packLit = hFeelPackLit(); c.fillStyle = packLit ? 'rgba(226,72,59,.32)' : 'rgba(0,0,0,.3)'; c.fillRect(x + 4, y + 21, w - 8, 11); c.drawImage(HUI_IC.pack, x + 5, y + 23);
+  const n = hPackN(), cap = hPackCap(), s = n + '/' + cap; let px = x + 15; drawText(c, s, px, y + 23, packLit ? '#ff9a8a' : n >= cap ? HUI.bad : HUI.dim); px += textW(s) + 5;
   for (const r of HRES) if (S.pack[r]) { const t = String(S.pack[r]); if (px + 10 + textW(t) > x + w - 4) break; c.drawImage(HICON[r], px, y + 22); drawText(c, t, px + 10, y + 23, HRES_COL[r]); px += 13 + textW(t); }
   if (inR(x, y + 20, w, 15)) TOWN.tip = [['YOUR PACK  ' + n + ' of ' + cap, HUI.gold, HUI_IC.pack], ["what you gather is the town's once it is carried home:", HUI.paper], ["walk by the fire, or past a store's door", HUI.paper]];
   return h;
@@ -28573,9 +28606,11 @@ function hBigWords(c, uw, uh) {
   if (B.sub) wrapText(B.sub, uw - 12).forEach((l, i) => textC(c, l, uw / 2, y + 22 + i * 10, '#fff', 1, textO)); c.globalAlpha = 1;
 }
 // what can be done here, said over the thing itself: a key and the words
-function hPrompt(c, x, y, label) {
+// what E would do here; held, its underline fills as the work goes (so nothing hangs over the work itself)
+function hPrompt(c, x, y, label, prog) {
   const k = mobileDevice ? '' : 'E', kw = k ? textW(k) + 9 : 0, w = textW(label) + 10 + kw, bx = round(x - w / 2), by = round(y);
   hPlate(c, bx, by, w, 13, 'glass'); c.fillStyle = HUI.br[3]; c.fillRect(bx, by + 12, w, 1); if (k) hKeyCap(c, bx + 3, by + 2, k); textS(c, label, bx + 5 + kw, by + 3, '#fff1a8');
+  if (prog !== undefined) { const f = round((w - 2) * clamp(prog, 0, 1)); c.fillStyle = HUI.ir[0]; c.fillRect(bx + 1, by + 11, w - 2, 3); c.fillStyle = HUI.gold; c.fillRect(bx + 1, by + 11, f, 3); c.fillStyle = '#fff6d8'; c.fillRect(bx + 1, by + 11, f, 1); }
 }
 
 // ---------------- everything written over the world ----------------
@@ -28597,15 +28632,16 @@ function drawTownHud(c) {
   let ly = bh + 7; const lx = mob ? max(5, touchBarRight() + 4) : 6, gw = min(184, uw - mw - 18 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
   if (mob) { ly += hVitals(c, lx, ly, box) + 4; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; } }
   if (!cmd) { const gh = gw > 90 ? hGoalCard(c, lx, ly, gw) : 0; if (gh) { box(lx, ly, gw, gh); ly += gh + 6; } }
-  hFeedDraw(c, lx + 3, ly, max(gw - 6, 120), hBannerBox(uw, uh));
-  // middle: a raid on its way, word of what was done, and the telling of the last raid
-  { const rh = hRaidHud(c, bh + 5), th = hToastDraw(c, bh + 5 + rh); hReportDraw(c, bh + 9 + rh + th, box); }
+  // middle: a raid on its way, word of what was done (kept clear of the column on the left where there is room for it),
+  // and the telling of the last raid; then the news down the left, giving way to them where there is not
+  { const rh = hRaidHud(c, bh + 5), tb = hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh + (tb ? tb[3] - tb[1] + 6 : 0), box);
+    hFeedDraw(c, lx + 3, ly, max(gw - 6, 120), [hBannerBox(uw, uh), tb, rb]); }
   // bottom left: the squads, and yourself
   if (!mob) { const vy = uh - 40; hVitals(c, 5, vy, box); const rows = hStripRows(); if (rows) { const sy = vy - 13 * rows - 4; box(5, sy, hStripW(), 13 * rows); hArmyStrip(c, 5, sy); } }
   // bottom middle: the orders (in the view from above), or the card of what is chosen
   if (cmd) { const n = HITS_NEXT.length, r = hCmdBar(c); hUnder(n, r[0], r[1], r[2], r[3]); if (inR(r[0], r[1], r[2], r[3])) over = true;
-    const ls = wrapText(mob ? 'touch the ground: the chosen squads go there. touch a foe: at them' : 'click the ground: the chosen squads go there. click a foe: at them. right-drag or W A S D: look around', max(150, min(r[2] - 8, uw - 300)));
-    ls.forEach((l, i) => hStrip(c, uw / 2, r[1] - 6 - (ls.length - i) * 13, l)); }
+    const ls = wrapText(mob ? 'touch the ground: the chosen squads go there. touch a foe: at them' : 'click the ground: the chosen squads go there. click a foe: at them. right-drag or W A S D: look around', max(150, r[2] - 8));
+    ls.forEach((l, i) => hStrip(c, round(r[0] + r[2] / 2), r[1] - 6 - (ls.length - i) * 13, l)); }   // (over the bar, and as wide: clear of the squads, bottom left)
   else hCard(c, box);
   hAskDraw(c, box); hRealmCorner(c, uw, uh, box);
   if (HARMY.wheel) hWheelDraw(c);
@@ -28827,7 +28863,9 @@ function hCardArms(c, tx, ly, tw, by) {
   });
 }
 // a label cut to fit its button
-function touchFitLabel(s, w) { while (s.length > 3 && textW(s) > w) s = s.slice(0, -1); return s; }
+// (a label too long for its room is cut at a whole word where it can be, and ends '..' so that it reads as cut; one of
+// three letters or fewer, like the x that closes a panel, is left whole, and nothing is cut to less than three letters)
+function touchFitLabel(s, w) { if (s.length <= 3 || textW(s) <= w) return s; const t = fitText(s, w); return t.length >= 5 ? t : s.slice(0, 3); }
 const HSALVE_MAX = 5, HPOT_MAX = 4;
 function hSalveWhy() { const S = HS; return S.gear.salve >= HSALVE_MAX ? 'you carry all you can' : S.stock.food < HGEAR_SALVE.food ? 'not enough food' : hLack(HGEAR_SALVE.c) ? 'not enough ' + hLack(HGEAR_SALVE.c) : ''; }
 function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } hPay(HGEAR_SALVE.c); S.stock.food -= HGEAR_SALVE.food; S.gear.salve++; sfx('craft', 0); hSay('A salve, boiled down over the fire. You carry ' + S.gear.salve + '.', '#7ddc6f'); G.dirty = true; }
@@ -28844,11 +28882,12 @@ function drawHearthPanel(c) {
   hPlate(c, inner[0], inner[1], inner[2], inner[3], 'inset');
   const rh = 12, rows = max(1, floor((inner[3] - 16) / rh)), top = clamp(UI.scroll | 0, 0, max(0, S.folk.length - rows)); UI.scroll = top;
   if (!S.folk.length) wrapText('Nobody yet. Light the fire, raise a roof, keep a little food by: someone on the road will see it.', w - 32).forEach((l, i) => drawText(c, l, x + 16, y + 26 + i * 10, HUI.dim));
+  const dx = inner[0] + 89 + textW('no trade yet');   // (what they are doing: clear of the longest trade)
   S.folk.slice(top, top + rows).forEach((f, i) => {
     const d = hFolkDoing(f), yy = inner[1] + 4 + i * rh, L = f.job && S.lots[f.job], r = L && hJob(HB[L.k]) ? hLotRes(L) : null;
     if (i & 1) { c.fillStyle = 'rgba(255,236,200,.035)'; c.fillRect(inner[0] + 1, yy - 2, inner[2] - 2, rh); }
     c.drawImage(HICON.folk, inner[0] + 4, yy - 1); drawText(c, f.n, inner[0] + 15, yy, HUI.gold);
-    if (r) c.drawImage(HICON[r], inner[0] + 70, yy - 1); drawText(c, d[0], inner[0] + 81, yy, f.job ? HUI.text : HUI.mute); drawText(c, d[1], inner[0] + 150, yy, HUI.dim);
+    if (r) c.drawImage(HICON[r], inner[0] + 70, yy - 1); drawText(c, d[0], inner[0] + 81, yy, f.job ? HUI.text : HUI.mute); drawText(c, d[1], dx, yy, HUI.dim);
   });
   if (S.folk.length > rows) drawText(c, (top + 1) + ' to ' + min(S.folk.length, top + rows) + ' of ' + S.folk.length + '  (' + pwheel() + ')', inner[0] + 4, inner[1] + inner[3] - 11, HUI.mute);
   // a day's coming and going of each thing the town keeps
@@ -28967,6 +29006,12 @@ function hCountryMake() {
     site(reg, main, cx, cy, main === 'hold' ? (reg.ring === 1 ? 1 : 2) : reg.bio === 'ash' ? 3 : lv, 1);
     for (const kind of hShuffle(['den', 'ruin', 'barrow', 'grove', 'ruin', 'den'], R).slice(0, 2)) { const p = spot(reg, 0); if (p) site(reg, reg.bio === 'ash' && kind === 'den' ? 'barrow' : kind, p[0], p[1], reg.ring); }
   }
+  // (a country with fewer than two outlaws' camps has nearly nobody on its roads to fear and little on the war table to
+  // raid or burn: the den or barrow at the heart of a stretch of wood or moor, the nearest home first, is made one, and
+  // only then one in fen or crag, until there are two; most countries have that already and are left just as they were)
+  { const soft = s => C.regs[s.reg].bio === 'wood' || C.regs[s.reg].bio === 'moor' ? 0 : 1;
+    const can = C.sites.filter(s => s.main && (s.kind === 'den' || s.kind === 'barrow') && C.regs[s.reg].bio !== 'ash').sort((a, b) => soft(a) - soft(b) || C.regs[a.reg].ring - C.regs[b.reg].ring || a.id - b.id);
+    for (let k = 2 - C.sites.filter(s => s.kind === 'camp').length, i = 0; k > 0 && i < can.length; k--, i++) { can[i].kind = 'camp'; can[i].r = HSITE_R.camp; } }
   // a track leads to every place that is not on a road already
   for (const st of C.sites) { const reg = C.regs[st.reg]; if (st.main) continue; if (reg.home) road(st.x - C.x0, st.y - C.y0, mx + (st.x < hMid() ? -700 : 700), my, 4, 60); else road(st.x - C.x0, st.y - C.y0, reg.cx - C.x0, reg.cy - C.y0, 4, 60); }
   // what each tile is
@@ -29039,7 +29084,7 @@ function hFree(x, y, r, team) {
 function hSlowAt(x, y, light) { const k = HC.k[hTileOf(x, y)]; return k === HK.wood ? (light ? 1.25 : 1.75) : k === HK.marsh ? (light ? 1.3 : 1.6) : k === HK.road || k === HK.bridge ? .88 : 1; }
 
 // ---------------- finding the way ----------------
-const HPF = { g: null, f: null, from: null, mark: null, heap: null, run: 0, n: 0, calls: 0 };
+const HPF = { g: null, f: null, from: null, mark: null, heap: null, run: 0, n: 0, calls: 0, longT: -1e9 };   // (longT: when the last long look for a band was taken)
 function hTileCost(o, light, team) {
   const C = HC, k = C.k[o], c = HK_COST[k]; if (!c || C.sol[o]) return 0;
   if (C.gt[o]) { const g = C.gates[C.gt[o]]; if (g && !g.open && (g.own | 0) !== team) return c + 26; }
@@ -29503,15 +29548,17 @@ function hHit(a, v, dmg, o) {
     if (K.heavy && !big && v.st !== 'down') { v.st = 'stun'; v.stT = 16; } else if (v.st === 'wind' && dmg > v.maxhp * .16 && !big) { v.st = 'stun'; v.stT = 9; }
     v.mor -= dmg / v.maxhp * 42 + (rear ? 7 : side ? 3 : 0);
     hFx('hit', v.x, v.y - 10, { life: 9, a: from + PI, col: v.blood || '#c9423a' }); if (v.onScreen) sfx(dmg > 14 ? 'hit2' : 'hit', 45);
-    if (a === HU.cmd || v === HU.cmd) hPopAt(v.x + (Math.random() - .5) * 6, v.y - 24, String(max(1, round(dmg))) + (rear ? '!' : ''), v === HU.cmd ? '#ff9a8a' : rear ? '#ffd35a' : '#fff1a8');
+    const hard = a === HU.cmd && (a.hitMul > 1.5 || rear || v.hp <= 0);   // (a finishing blow, one from behind, or the last: big, and a moment's stop)
+    if (a === HU.cmd || v === HU.cmd) hPopAt(v.x + (Math.random() - .5) * 6, v.y - 24, String(max(1, round(dmg))) + (rear ? '!' : ''), v === HU.cmd ? '#ff9a8a' : rear ? '#ffd35a' : '#fff1a8', { dmg: 1, big: hard });
     if (a === HU.cmd && G.shake < 2) G.shake = min(3, G.shake + (K.heavy ? 2 : .8));
+    if (hard && !(typeof calmOn === 'function' && calmOn())) G.hitstop = max(G.hitstop | 0, v.hp <= 0 ? 4 : 3);
   }
   if (v.sq) v.sq.hurtT = HU.t; if (v.onHurt) v.onHurt(v, a, dmg, blocked); if (a && a.onHit && !blocked) a.onHit(a, v, dmg);
   if (v.hp <= 0) hFell(v, a);
   return dmg;
 }
 function hFell(u, by) {
-  u.hp = 0; u.tgt = null; u.mx = null; u.st = 'idle';
+  u.hp = 0; u.tgt = null; u.mx = null; u.st = 'idle'; if (u.onScreen) hFx('puff', u.x, u.y - 3, { life: 24, r: 9 });
   // those who stood near feel it; those who did it take heart
   hNear(u.x, u.y, 90, o => { if (!hAlive(o) || o === u || hDist(o, u) > 90) return; if (o.team === u.team) o.mor -= u.cap ? 22 : 8; else if (!o.calm) o.mor = min(100, o.mor + 4); });
   if (by && by.onKill) by.onKill(by, u);
@@ -29588,10 +29635,10 @@ function hFight(u, t, hold) {
 }
 // ---------------- small things seen for a moment: the sweep of a blow, sparks, words ----------------
 function hFx(k, x, y, o) { if (HU.fx.length < 160) HU.fx.push(Object.assign({ k, x, y, t: 0, life: 10 }, o)); }
-function hPopAt(x, y, text, col) { if (TOWN.pops.length < 28) TOWN.pops.push({ x, y, text, col, t: 0 }); }
+function hPopAt(x, y, text, col, o) { if (TOWN.pops.length < 28) TOWN.pops.push(hFeelStack(Object.assign({ x, y, text, col, t: 0, vx: frand(-.12, .12) }, o))); }
 function hFxDraw(c, al) {
   for (const f of HU.fx) {
-    const k = f.t / f.life;
+    const k = f.t / f.life, K = HFXK[f.k]; if (K !== undefined) { if (K) K(c, f, k, f.t + al); continue; }   // (the newer kinds: 27-feel.js)
     if (f.k === 'slash') { if (f.t > 7) continue; c.globalAlpha = (1 - k) * .85; c.fillStyle = f.team === 0 ? '#fff6d8' : '#ffd0c4'; const n = max(4, round(f.arc * f.r * .55)); for (let i = 0; i <= n; i++) { const a = f.a - f.arc + (f.arc * 2) * (i / n) * min(1, (f.t + 2) / 4), r = f.r - 1; c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r * .8), 2, 2); if (i % 2 === 0) c.fillRect(round(f.x + cos(a) * (r - 3)), round(f.y + sin(a) * (r - 3) * .8), 1, 1); } c.globalAlpha = 1; }
     else if (f.k === 'hit') { c.fillStyle = f.col; for (let i = 0; i < 5; i++) { const a = f.a + (hh(i, f.t0 || (f.t0 = (Math.random() * 999) | 0), 1) - .5) * 1.8, r = 2 + k * (7 + i * 2); c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r + k * k * 8), 1 + (i & 1), 1 + (i & 1)); } }
     else if (f.k === 'spark') { c.fillStyle = k < .5 ? '#fff6d8' : '#ffd35a'; for (let i = 0; i < 4; i++) { const a = i * 1.57 + .6, r = 1 + k * 6; c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r), 1, 1); } if (f.t < 3) c.fillRect(round(f.x) - 1, round(f.y) - 1, 3, 3); }
@@ -29765,7 +29812,8 @@ function hCamStep(vw, vh, free, al) {
   const Tn = TOWN, C = HC, u = HU.cmd, Z = Tn.z || 2;
   if (Tn.cmdv) { if (free) { const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); Tn.camX += kx * 13 / Z; Tn.camY += ky * 13 / Z; } const D = Tn.drag; if (D) { if (mouse.r && free) { Tn.camX = D.cx - (mouse.x - D.x) / Z; Tn.camY = D.cy - (mouse.y - D.y) / Z; } else Tn.drag = null; } }
   else if (u) {
-    const lean = mobileDevice || !free ? 0 : 1, tx = lerp(u.px, u.x, al) + clamp((mouse.x / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, ty = lerp(u.py, u.y, al) - 12 + clamp((mouse.y / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;
+    if (Tn.snap) HFEEL.lx = HFEEL.ly = 0;   // (and ahead of the way you go: 27-feel.js)
+    const [lx, ly] = Tn.snap ? [0, 0] : hFeelLead(u, vw, vh, free), lean = mobileDevice || !free ? 0 : 1, tx = lerp(u.px, u.x, al) + lx + clamp((mouse.x / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, ty = lerp(u.py, u.y, al) - 12 + ly + clamp((mouse.y / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;
     if (Tn.snap) { Tn.camX = tx; Tn.camY = ty; Tn.snap = 0; } else { Tn.camX += (tx - Tn.camX) * .14; Tn.camY += (ty - Tn.camY) * .14; }
   }
   if (Tn.cmdv && u) { Tn.camX = clamp(Tn.camX, u.x - 520, u.x + 520); Tn.camY = clamp(Tn.camY, u.y - 300, u.y + 300); }   // (a commander sees the field they stand on, not the whole country)
@@ -29842,16 +29890,17 @@ function hearthRenderOver(al) {
   if (nk > .02) hPlanNight(left, top, vw, vh, lights, nk);
   if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
   { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
-  hVilOver(ctx);
+  hVilOver(ctx); hFeelLit(ctx, al);
   // what is marked over heads: wounds, the fallen, who is whose
   hOverDraw(ctx, al, x0, x1, y0, y1);
   // the frame around what is under the mouse, and what is chosen
   if (TOWN.hoverKey && TOWN.hoverKey !== TOWN.sel) { const r = hLotRect(TOWN.hoverKey); hFrame(ctx, r[0], r[1], r[2], r[3], 'rgba(255,241,168,.75)', 5); }
   if (TOWN.sel) { const r = hLotRect(TOWN.sel), b = (performance.now() / 300 | 0) & 1; hFrame(ctx, r[0] - b, r[1] - b, r[2] + b * 2, r[3] + b * 2, '#ffd35a', 7); }
   // words that rise off things
-  for (const q of TOWN.pops) { ctx.globalAlpha = clamp((70 - q.t) / 20, 0, 1); textC(ctx, q.text, round(q.x), round((q.y === undefined ? HPLAN.n - 44 : q.y) - q.t * .3), q.col, 1, textO); } ctx.globalAlpha = 1;
+  hFeelPops(ctx, al);
   // the interface
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (u && u.hp > 0) hFeelEdge(ctx, W, H, u.hp / u.maxhp);
   if (G.flash > .01) { ctx.fillStyle = `rgba(${G.flashCol},${min(.4, G.flash * .65)})`; ctx.fillRect(0, 0, W, H); }
   if (HWD.fade > 0) { ctx.fillStyle = 'rgba(8,6,14,' + min(1, HWD.fade).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
   menuUi(); ctx.setTransform(VS.ui, 0, 0, VS.ui, 0, 0); mouse.ux = mouse.x / VS.ui; mouse.uy = mouse.y / VS.ui;
@@ -29875,7 +29924,7 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
     if (q.mark > HU.t) { const b = (HU.t >> 3) & 1; c.fillStyle = '#ff6b6b'; c.fillRect(x - 4 - b, top - 5, 2, 1); c.fillRect(x + 3 + b, top - 5, 2, 1); c.fillRect(x - 4 - b, top - 5, 1, 2); c.fillRect(x + 4 + b, top - 5, 1, 2); }
   }
   // what you could do here
-  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open) { hPrompt(c, N.x, N.y - (N.h || 22) - 13, N.label); if (HWD.act && HWD.act.n === N.ref) hBar(c, round(N.x) - 12, round(N.y - (N.h || 22)) + 3, 24, 3, HWD.act.t / HWD.act.of, HUI.gold, { shine: 1 }); }
+  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open) { hPrompt(c, N.x, N.y - (N.h || 22) - 13, N.label, HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined); }
   // the warden's own mark, when the eye is elsewhere
   if (u && TOWN.cmdv && !u.dead) { const x = round(lerp(u.px, u.x, al)), y = round(lerp(u.py, u.y, al)), b = round(sin(performance.now() / 260) * 1.5); c.fillStyle = '#120d1f'; c.fillRect(x - 3, y - 33 + b, 7, 3); c.fillRect(x - 2, y - 30 + b, 5, 1); c.fillRect(x - 1, y - 29 + b, 3, 1); c.fillStyle = '#ff8a3d'; c.fillRect(x - 2, y - 32 + b, 5, 1); c.fillRect(x - 1, y - 31 + b, 3, 1); c.fillRect(x, y - 30 + b, 1, 1); }
 }
@@ -29893,7 +29942,7 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
 //    HWD        the warden's moment (never saved)                    hWardenTick     a tick of all this
 //    hNearScan what could be done from where you stand (HWD.near)    hWorldClick     a press on the world itself
 // ============================================================
-const HWD = { near: null, act: null, danger: 0, fade: 0, fall: 0, combo: 0, comboT: 0, hold: 0, reg: -1, spent: 0, gkey: '', perk: { carry: 0, hp: 0, find: 0, see: 0 }, told: 0, bankT: 0 };
+const HWD = { near: null, act: null, danger: 0, fade: 0, fall: 0, combo: 0, comboT: 0, hold: 0, abuf: -99, rbuf: -99, reg: -1, spent: 0, gkey: '', perk: { carry: 0, hp: 0, find: 0, see: 0 }, told: 0, bankT: 0 };
 // what the forge can put in your hand and on your back: c, the cost (in HCOST's order, [wood, stone, iron, ember, ...], or hC by name); forge: the level of forge it needs
 const HGEAR_W = [{ n: 'A CLUB', kit: 'club', it: 'wood_club', dm: 1 }, { n: 'COPPER SWORD', kit: 'sword', it: 'copper_shortsword', dm: 1.15, c: [0, 0, 6], forge: 1 }, { n: 'IRON SWORD', kit: 'sword', it: 'iron_sword', dm: 1.5, c: [0, 0, 18], forge: 2 }, { n: 'STEEL SWORD', kit: 'sword', it: 'steel_sword', dm: 1.9, c: hC({ iron: 10, steel: 14 }), forge: 3 }];
 const HGEAR_A = [{ n: 'NO ARMOUR', arm: 0 }, { n: 'LEATHER', arm: .15, c: [10, 0, 2], forge: 1 }, { n: 'MAIL', arm: .3, c: [0, 0, 20], forge: 2 }, { n: 'PLATE', arm: .42, c: hC({ iron: 12, steel: 20 }), forge: 3 }];
@@ -29926,11 +29975,11 @@ function hNodeLeft(n) {
 }
 function hNodeTake(n) {
   const D = HNODE[n.k], S = HS, u = HU.cmd; if (hNodeLeft(n) <= 0) return false;
-  const soft = n.k !== 'shard' && n.k !== 'crystal', per = D.per + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); return false; }
+  const soft = n.k !== 'shard' && n.k !== 'crystal', per = D.per + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); HFEEL.packFull = G.time; return false; }
   if (D.also) hPackAdd(D.also[0], D.also[1]);
   const q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); q[0]++; if (q[0] >= D.of) q[1] = D.back ? r2(worldDays() + D.back) : 0;
-  sfx(D.snd, 0); hPopAt(n.x, n.y - 18, '+' + k + ' ' + D.res, HRES_COL[D.res]); hFx('dust', n.x, n.y - 4, { life: 16 }); G.dirty = true;
-  if (hPackN() >= hPackCap()) hSay('Your pack is full. Carry it home.', '#ffd35a');
+  sfx(D.snd, 0); hPopAt(n.x, n.y - 18, '+' + k + ' ' + D.res, HRES_COL[D.res]); hFx('dust', n.x, n.y - 4, { life: 16 }); hFeelStrike(n, true); G.dirty = true;
+  if (hPackN() >= hPackCap()) { hSay('Your pack is full. Carry it home.', '#ffd35a'); HFEEL.packFull = G.time; }
   return hNodeLeft(n) > 0;
 }
 // ---------------- the warden as a unit ----------------
@@ -29952,18 +30001,27 @@ function hStickXY() {
 }
 function hCmdBrain(u) {
   const open = !!UI.open || !!G.dialog || HWD.fall !== 0, free = !open && !TOWN.cmdv, wheel = !!HARMY.wheel;
+  // a press a moment early still counts: a blow asked for while the last is still going is kept long enough to
+  // follow it as soon as it is done (a blow with the club takes 25 ticks: 11 to wind up, 14 to recover), and a roll the same
+  if (free && !wheel) { if (pressed.Space) HWD.rbuf = HU.t; if (mouse.lp && !TOWN.hoverKey) HWD.abuf = HU.t; }
   if (u.st === 'roll') { if (--u.stT <= 0) { u.st = 'idle'; u.cd = 3; } return; }
   let [kx, ky] = free ? hStickXY() : [0, 0]; const mv = !!(kx || ky);
   if (free) { if (mobileDevice) { const f = HWD.danger ? hFoeNear(u, 70) : null; if (f) u.aim = atan2(f.y - u.y, f.x - u.x); else if (mv) u.aim = atan2(ky, kx); } else u.aim = atan2(TOWN.my - (u.y - 9), TOWN.mx - u.x); }
   // the guard: up while the button is held and there is breath for it
-  const g = free && !wheel && mouse.r && u.stam > 1 && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; } else { u.guard = 0; if (u.stam <= 1 && mouse.r && u.st === 'idle') { u.st = 'stun'; u.stT = 26; mouse.r = false; hPopAt(u.x, u.y - 28, 'GUARD BROKEN', '#ff9a8a'); } }
+  const g = free && !wheel && mouse.r && u.stam > 1 && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; } else { u.guard = 0; if (u.stam <= 1 && mouse.r && u.st === 'idle') { u.st = 'stun'; u.stT = 26; mouse.r = false; hPopAt(u.x, u.y - 28, 'GUARD BROKEN', '#ff9a8a'); HFEEL.noBreath = G.time; } }
+  if (mv && (keys.ShiftLeft || keys.ShiftRight) && u.stam <= 4) HFEEL.noBreath = G.time;   // (no breath left to run on: the bar says so)
   if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = u.guard ? .42 : run ? 1.32 : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
   if (!free || wheel) { HWD.hold = 0; return; }
-  // the roll: the way you are going, or away from where you look
-  if (pressed.Space && u.stam >= 20 && (u.st === 'idle' || u.st === 'rec')) { const a = mv ? atan2(ky, kx) : u.aim + PI; u.st = 'roll'; u.stT = 16; u.inv = 15; u.dash = [cos(a) * 3.1, sin(a) * 3.1, 15]; u.stam -= 20; HWD.spent = HU.t; u.guard = 0; HWD.act = null; sfx('dodge', 0); hFx('dust', u.x, u.y - 2, { life: 14 }); return; }
+  // the roll: the way you are going, or away from where you look (asked for in the middle of a blow, it waits for
+  // the blow to land, however long the wind-up, and comes the moment it does)
+  if (u.st === 'wind' && HU.t - HWD.rbuf <= 12) HWD.rbuf = HU.t;
+  const rollNow = pressed.Space || HU.t - HWD.rbuf <= 12;
+  if (rollNow && u.stam < 20 && pressed.Space) hFeelNoBreath();
+  if (rollNow && u.stam >= 20 && (u.st === 'idle' || u.st === 'rec')) { HWD.rbuf = -99; const a = mv ? atan2(ky, kx) : u.aim + PI; u.st = 'roll'; u.stT = 16; u.inv = 15; u.dash = [cos(a) * 3.1, sin(a) * 3.1, 15]; u.stam -= 20; HWD.spent = HU.t; u.guard = 0; HWD.act = null; sfx('dodge', 0); hFx('dust', u.x, u.y - 2, { life: 14 }); return; }
   // blows: one for each press; held, they keep coming
   if (mouse.l) HWD.hold++; else HWD.hold = 0;
-  if ((mouse.lp || HWD.hold > 14) && u.st === 'idle' && u.cd <= 0 && !u.guard && !TOWN.hoverKey) {
+  if ((mouse.lp || HU.t - HWD.abuf <= 18 || HWD.hold > 14) && u.st === 'idle' && u.cd <= 0 && !u.guard && !TOWN.hoverKey) {
+    HWD.abuf = -99;
     if (HU.t - HWD.comboT > 48) HWD.combo = 0; const fin = HWD.combo === 2; HWD.combo = fin ? 0 : HWD.combo + 1; HWD.comboT = HU.t; HWD.act = null;
     u.hitMul = fin ? 1.8 : 1; u.cleave = fin ? 3 : 2; u.fast = fin ? 1.15 : .8; u.rch = fin ? 3 : 0; hAttack(u, u.aim === undefined ? u.ang : u.aim, null); if (fin) u.dash = [cos(u.aa) * 1.6, sin(u.aa) * 1.6, 6];
   }
@@ -30030,7 +30088,7 @@ function hWardenTick() {
   // E (or F): at once, or held until the work is done; held on, it goes on to the next load
   const E = keys.KeyE || keys.KeyF, free = !UI.open && !G.dialog && !TOWN.cmdv;
   if (free && (pressed.KeyE || pressed.KeyF)) hInteract();
-  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n) HWD.act = null; else if (++A.t >= A.of) { const again = HWD.near.act(); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; } }
+  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n) HWD.act = null; else if (++A.t >= A.of) { const again = HWD.near.act(); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
   // home: what is on your back goes into the store when you come by the fire or a store's door
   if (home && hPackN() && HU.t - HWD.bankT > 90) { const d = hStoreDoor(u.x); if (hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < 44 || hypot(u.x - d[0], u.y - d[1]) < 30) { HWD.bankT = HU.t; hBank(false); } }
   // a new part of the country: its name, once
@@ -30113,15 +30171,28 @@ function hSquadMove(q) {
     if (!q.goal) { q.ax = q.cx; q.ay = q.cy; return; }
   }
   if (!q.goal) return;
-  // (no way found at all: straight there if nothing stands between, and otherwise they stay where they are)
-  if (!q.path || !q.path.length) { const got = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light }); q.path = got && got.length ? got : hOpenLine(q.ax, q.ay, q.goal[0], q.goal[1], q.team) ? [[q.goal[0], q.goal[1]]] : [[q.ax, q.ay]]; q.pi = 0; }
+  // (no way found at all: straight there if nothing stands between, and otherwise they stay where they are; but staying
+  // counts as only part of the way, so that a band in a bay with no step from it nearer the goal takes the long look below)
+  if (!q.path || !q.path.length) { const got = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light }); q.path = got && got.length ? got : hOpenLine(q.ax, q.ay, q.goal[0], q.goal[1], q.team) ? [[q.goal[0], q.goal[1]]] : Object.assign([[q.ax, q.ay]], { partial: true }); q.pi = 0; }
   if (q.off > 60) q.held = (q.held | 0) + 1; else if (q.off < 30) q.held = 0;   // (a band waits for whoever is held up behind a gate; but not for ever)
   const P = q.path, p = P[min(q.pi, P.length - 1)], d = hypot(p[0] - q.ax, p[1] - q.ay), sp = q.slow * q.pace * (q.ord === 'back' || q.ord === 'charge' ? 1.2 : 1) * (q.off > 60 ? (q.held > 420 ? .5 : 0) : q.off > 36 ? .3 : q.off > 20 ? .65 : 1) / hSlowAt(q.ax, q.ay, q.light);
   if (d <= sp + .5) {
     q.ax = p[0]; q.ay = p[1];
     if (++q.pi >= P.length) {
-      // (only part of the way was found: on from here, for as long as each leg brings them nearer)
-      if (P.partial) { if (q.legG !== q.goal) { q.legG = q.goal; q.legD = 1e9; } const left = hypot(q.goal[0] - q.ax, q.goal[1] - q.ay); if (left > 40 && left < q.legD - 24) { q.legD = left; q.path = null; return; } }
+      // (only part of the way was found: on from here, for as long as each leg brings them nearer; and where one does not, as
+      // where the short way is shut by water or rock and the way round leads off from the goal first, one long look for the
+      // whole of the way before they give it up)
+      if (P.partial) {
+        if (q.legG !== q.goal) { q.legG = q.goal; q.legD = 1e9; q.legLong = 0; } const left = hypot(q.goal[0] - q.ax, q.goal[1] - q.ay), no = q.lookNo;
+        if (left > 40 && left < q.legD - 24) { q.legD = left; q.path = null; return; }
+        // (the long look is dear: one at a time across the land, any other band that wants one waiting its turn where it
+        // stands; and a band whose long look found no way does not take it again from about there for a goal about there)
+        if (left > 40 && !q.legLong && !(no && hypot(no[0] - q.goal[0], no[1] - q.goal[1]) < 96 && hypot(no[2] - q.ax, no[3] - q.ay) < 64)) {
+          const since = HU.t - HPF.longT; if (since >= 0 && since < 20) { q.path = Object.assign([[q.ax, q.ay]], { partial: true }); q.pi = 0; return; }
+          q.legLong = 1; HPF.longT = HU.t; const W = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light, most: 90000 });
+          if (W && W.length && !W.partial) { q.path = W; q.pi = 0; return; } q.lookNo = [q.goal[0], q.goal[1], q.ax, q.ay];
+        }
+      }
       q.path = null; if (q.way && q.way.length) { q.goal = q.way.shift(); return; }
       q.goal = null; q.way = null; if (q.gdir !== null) { q.dir = q.gdir; q.gdir = null; }
       if (q.ord === 'flank') { q.ord = 'charge'; q.form = 'wedge'; q.key = ''; } else if (q.ord === 'back' || q.ord === 'move') q.ord = 'hold';
@@ -30292,7 +30363,8 @@ function hWarband(q) {
   if (W.st === 'charge' && q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; }
 }
 // ---------------- small things everyone here uses ----------------
-function hBark(u, text, col) { if (u && u.onScreen && TOWN.pops.length < 24) TOWN.pops.push({ x: u.x, y: u.y - 28, text, col: col || '#fff1a8', t: 0 }); }
+// a shout over someone's head (not the same words twice at once: three squads that all see the same thing say it once)
+function hBark(u, text, col) { if (!u || !u.onScreen || TOWN.pops.length >= 24 || TOWN.pops.some(p => p.text === text && p.t < 45)) return; TOWN.pops.push(hFeelStack({ x: u.x, y: u.y - 28, text, col: col || '#fff1a8', t: 0 })); }
 // where a point is, in words
 function hWhere(x, y) {
   const d = x - hMid(), h = hTownHalf();
@@ -30917,7 +30989,12 @@ function hTableMap(c, mx, my, k) {
     const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y, seen = S.seen[R.id];
     if (!seen) { c.fillStyle = 'rgba(12,9,20,.82)'; c.fillRect(x, y, w, h); textC(c, '?', x + w / 2, y + h / 2 - 4, '#4a4460', 1, drawText); }
     c.fillStyle = 'rgba(255,255,255,.08)'; if (R.i) c.fillRect(x, y, 1, h); if (R.j) c.fillRect(x, y, w, 1);
-    if (seen && w > 50) { c.globalAlpha = .85; textC(c, R.name, x + w / 2, y + 3, R.home ? '#ffd35a' : '#e9dcc0', min(1, (w - 6) / textW(R.name)), textS); c.globalAlpha = 1; }
+    // (its name along the top, or dropped a little to clear the mark of a place that would sit on it there, or failing
+    // that slid to one side along the top)
+    if (seen && w > 50) { const sc = min(1, (w - 6) / textW(R.name)), half = textW(R.name) * sc / 2;
+      const on = (cx, ty) => C.sites.some(s => { if (!S.seen[s.reg]) return false; const p = P(s.x, s.y); return abs(p[0] + .5 - cx) < half + 5.5 && p[1] + 4 > ty && p[1] - (s.kind === 'hold' ? 7 : 4) < ty + 8; });
+      let tx = x + w / 2, ty = y + 3; if (on(tx, ty)) { let d = 2; while (d <= 18 && on(tx, y + 3 + d)) d += 2; if (d <= 18) ty += d; else tx = [x + w - 3 - half, x + 3 + half].find(cx => !on(cx, ty)) || tx; }
+      c.globalAlpha = .85; textC(c, R.name, round(tx), ty, R.home ? '#ffd35a' : '#e9dcc0', sc, textS); c.globalAlpha = 1; }
     if (sel && sel.site < 0 && sel.reg === R.id) hFrame(c, x + 2, y + 2, w - 4, h - 4, '#ffd35a', 7); else if (hv && hv.site < 0 && hv.reg === R.id) hFrame(c, x + 2, y + 2, w - 4, h - 4, 'rgba(255,255,255,.5)', 5);
   }
   for (const s of C.sites) {
@@ -30998,15 +31075,15 @@ function hTableOut(c, x, y, w, h) {
 }
 // the other wardens: who they are, how strong, and how things stand between you
 function hTableWardens(c, x, y, w, h) {
-  const S = HS; hBox(c, x, y, w, h, '#ff9a8a'); textS(c, 'THE OTHER WARDENS', x + 6, y + 5, '#ff9a8a', min(1, (w - 12) / textW('THE OTHER WARDENS'))); let ly = y + 19;
+  const S = HS, cut = h < 41 + S.rivals.length * 30, rh = cut ? 20 : 30; hBox(c, x, y, w, h, '#ff9a8a'); textS(c, 'THE OTHER WARDENS', x + 6, y + 5, '#ff9a8a', min(1, (w - 12) / textW('THE OTHER WARDENS'))); let ly = y + 19;   // (cut short, two lines each: where each one's hall is, is under the pointer)
   for (const r of S.rivals) {
-    if (ly + 27 > y + h) break; const st = HC.sites[r.site], seen = st && S.seen[st.reg], col = HRCOL[r.col][0];
+    if (ly + rh - 3 > y + h) break; const st = HC.sites[r.site], seen = st && S.seen[st.reg], col = HRCOL[r.col][0];
     c.fillStyle = INK; c.fillRect(x + 5, ly - 1, 7, 9); c.fillStyle = r.out ? '#7ddc6f' : col; c.fillRect(x + 6, ly, 5, 7); drawText(c, r.n, x + 15, ly, r.out ? '#8b8fa3' : col); const sw = r.out ? 'gone' : hStrWord(r); drawText(c, sw, x + w - 6 - textW(sw), ly, '#b9bdd0');
-    { const wh = st ? (seen ? HC.regs[st.reg].name : hWay(st.x, st.y)) : '', full = 'of ' + r.hold + (wh ? ', ' + wh : ''); drawText(c, textW(full) <= w - 12 ? full : touchFitLabel('of ' + r.hold, w - 12), x + 6, ly + 9, '#8b8fa3'); }
-    if (seen && !r.out) hit(x, ly - 2, w, 29, () => { HWT.sel = { site: st.id, reg: st.reg }; sfx('ui'); }, false, 'btn:warden ' + r.n);
+    if (!cut) { const wh = st ? (seen ? HC.regs[st.reg].name : hWay(st.x, st.y)) : '', full = 'of ' + r.hold + (wh ? ', ' + wh : ''); drawText(c, textW(full) <= w - 12 ? full : touchFitLabel('of ' + r.hold, w - 12), x + 6, ly + 9, '#8b8fa3'); }
+    if (seen && !r.out) hit(x, ly - 2, w, rh - 1, () => { HWT.sel = { site: st.id, reg: st.reg }; sfx('ui'); }, false, 'btn:warden ' + r.n);
     const rel = r.out ? ['its fire is yours', '#7ddc6f'] : r.truce ? ['at peace until day ' + r.truce, '#7ddc6f'] : r.grudge >= 2 ? ['means to pay you back', '#ff6b6b'] : r.grudge > 0 ? ['holds it against you', '#ff9a8a'] : r.beat ? ['wary of you', '#b9bdd0'] : ['watching you', '#b9bdd0'];
-    drawText(c, rel[0], x + 6, ly + 18, rel[1]); if (inR(x, ly - 2, w, 29)) TOWN.tip = [[r.n + ' of ' + r.hold, col], [st ? (seen ? 'in ' + HC.regs[st.reg].name + ', ' : 'somewhere ') + hWay(st.x, st.y) + ' of your fire' : '', '#b9bdd0'], [r.out ? 'their hall burns your fire now' : HRT[r.trait].d, '#e9dcc0'], ...(r.out ? [] : [[r.beat ? 'beaten back from your gate ' + r.beat + (r.beat === 1 ? ' time' : ' times') : 'has not yet been beaten at your gate', '#8b8fa3']])];
-    ly += 30;
+    drawText(c, rel[0], x + 6, ly + rh - 12, rel[1]); if (inR(x, ly - 2, w, rh - 1)) TOWN.tip = [[r.n + ' of ' + r.hold, col], [st ? (seen ? 'in ' + HC.regs[st.reg].name + ', ' : 'somewhere ') + hWay(st.x, st.y) + ' of your fire' : '', '#b9bdd0'], [r.out ? 'their hall burns your fire now' : HRT[r.trait].d, '#e9dcc0'], ...(r.out ? [] : [[r.beat ? 'beaten back from your gate ' + r.beat + (r.beat === 1 ? ' time' : ' times') : 'has not yet been beaten at your gate', '#8b8fa3']])];
+    ly += rh;
   }
   if (ly + 20 <= y + h) { const fit = S.army.filter(hFit).length, bs = S.beasts.filter(b => b.role === 'pack').length; drawText(c, 'yours: ' + S.army.length + ' under arms', x + 6, y + h - 21, '#e9dcc0'); drawText(c, fit + ' fit' + (bs ? ', ' + bs + ' in the pack' : ''), x + 6, y + h - 12, '#8b8fa3'); }
 }
@@ -31022,14 +31099,22 @@ function drawWarTable(c) {
   const small = uw < 600 || uh < 320;
   if (small) {   // a small screen: the board alone; the chosen place lies over the foot of it
     const k = min((uw - 12) / C.tw, (uh - 22) / C.th), mw = round(C.tw * k), mx = round((uw - mw) / 2), my = 17, M = hTableMap(c, mx, my, k), by = my + M[1] + 5;
-    if (uh - by >= 160) {   // a tall screen: everything else stands under the board, one thing below the next
+    if (uh - by >= 160 && uw >= 440) {   // a tall screen wide enough for two columns under the board
+      // (on the left the place, and the news under it where there is room for both; on the right who is out, and the other
+      // wardens, cut short where room is short, with the news under them if it is not on the left and there is room)
+      const x = 6, bh = uh - 5 - by, cw = round((uw - 18) / 2), rx = x + cw + 6, rw = uw - rx - 6, oh = min(bh - 40, 21 + max(1, S.missions.length) * 13), ch = bh >= 200 ? 140 : bh, left = ch < bh;
+      hTableCard(c, x, by, cw, ch, false); if (left) hTableNews(c, x, by + ch + 4, cw, bh - ch - 4);
+      hTableOut(c, rx, by, rw, oh); let y = by + oh + 4; const room = uh - 5 - y, full = 41 + S.rivals.length * 30, cut = 21 + S.rivals.length * 20;
+      const wh = !left && room - cut - 4 >= 40 ? (room - full - 4 >= 40 ? full : cut) : room;
+      if (wh >= cut) { hTableWardens(c, rx, y, rw, wh); y += wh + 4; } if (!left && uh - 5 - y >= 40) hTableNews(c, rx, y, rw, uh - 5 - y);
+    } else if (uh - by >= 160) {   // a tall, narrow screen: everything else stands under the board, one thing below the next
       const x = 6, w = uw - 12; let y = by; hTableCard(c, x, y, w, 118, false); y += 122;
       const oh = 21 + max(1, S.missions.length) * 13; if (y + oh <= uh - 5) { hTableOut(c, x, y, w, oh); y += oh + 4; }
       const wh = 41 + S.rivals.length * 30; if (y + wh <= uh - 5) { hTableWardens(c, x, y, w, wh); y += wh + 4; }
       if (uh - 5 - y >= 40) hTableNews(c, x, y, w, uh - 5 - y);
     } else if (T.sel) { const h = min(118, uh - 24), w = min(uw - 8, 330), x = round((uw - w) / 2), y = uh - h - 5; hit(x, y, w, h, () => { }); hTableCard(c, x, y, w, h, true); }
     else if (S.missions.length) { const M = S.missions[0], s = hMissionSqName(M.sq) + ': ' + HMIS[M.k].v + ' ' + hMissionAt(M) + (M.st === 'back' ? ', coming home' : ''); textC(c, touchFitLabel(s, uw - 20), uw / 2, uh - 16, '#8ff5e6', 1, textS); }
-    else textC(c, 'touch a place, or open ground', uw / 2, uh - 16, '#8b8fa3', 1, textS);
+    else textC(c, (mobileDevice ? 'touch' : 'click') + ' a place, or open ground', uw / 2, uh - 16, '#8b8fa3', 1, textS);
   } else {
     const mx = 10, my = 18, side = uw - (mx + C.tw + 6) - 8, k = side >= 110 ? 1 : (uw - 20) / C.tw, M = hTableMap(c, mx, my, k), by = my + M[1] + 6, bh = uh - by - 8, cw = min(322, round((uw - 26) * .52));
     if (side >= 110) hTableWardens(c, mx + M[0] + 6, my, side, M[1]);
@@ -31414,14 +31499,17 @@ function hTipDraw(c, lines) {
 }
 // ---------------- word of something done ----------------
 function hToast(title, sub, col, ic) { const T = HUI.toasts; if (T.some(q => q.title === title && q.sub === sub)) return; T.push({ title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0 }); if (T.length > 5) T.splice(1, 1); }
-function hToastDraw(c, y0) {
-  const T = HUI.toasts; if (!T.length) return 0; const q = T[0]; q.t++; if (q.t > 300) { T.shift(); return 0; }
-  const a = clamp(min(q.t / 14, (300 - q.t) / 30), 0, 1), subs = q.sub ? wrapText(q.sub, min(VS.uw - 40, 230)) : [], tw = max(textW(q.title) + (q.ic ? q.ic.width + 4 : 0), ...subs.map(l => textW(l))), w = tw + 20, h = 15 + subs.length * 9;
-  const x = round((VS.uw - w) / 2), y = round(y0 + (1 - min(1, q.t / 14)) * -10) + 4;
+// (between xl and xr when there is room there: clear of the column down the left and the map on the right; says where
+// it stands, [left, top, right, bottom, how solid], for the news down the left to give way to)
+function hToastDraw(c, y0, xl = 0, xr = VS.uw) {
+  const T = HUI.toasts; if (!T.length) return null; const q = T[0]; q.t++; if (q.t > 300) { T.shift(); return null; }
+  const room = xr - xl, fit = room >= 150, a = clamp(min(q.t / 14, (300 - q.t) / 30), 0, 1), subs = q.sub ? wrapText(q.sub, fit ? min(230, room - 20) : min(VS.uw - 40, 230)) : [];
+  const tw = max(textW(q.title) + (q.ic ? q.ic.width + 4 : 0), ...subs.map(l => textW(l))), w = tw + 20, h = 15 + subs.length * 9;
+  let x = round((VS.uw - w) / 2); if (fit && x < xl) x = xl + max(0, floor((room - w) / 2)); const y = round(y0 + (1 - min(1, q.t / 14)) * -10) + 4;
   c.globalAlpha = a; hPlate(c, x, y, w, h, 'card', q.col);
   let tx = x + 10; if (q.ic) { c.drawImage(q.ic, tx, y + 5); tx += q.ic.width + 4; } textS(c, q.title, tx, y + 5, q.col);
   subs.forEach((l, i) => drawText(c, l, x + 10, y + 15 + i * 9, HUI.paper)); c.globalAlpha = 1;
-  return h + 6;
+  return [x, y, x + w, y + h, a];
 }
 // ---------------- the interface's own small pictures ----------------
 function hUiIcons() {
@@ -32505,7 +32593,7 @@ function hRealmTalk(c, x, y, w, h) {
   if (HRUI.back) hBtn(c, x + w - 56, ly + lh - 15, 52, 12, 'NEWEST', () => { HRUI.back = 0; sfx('ui'); }, { tag: 'btn:realm newest' });
   // calling out: SELLING and BUYING are about the goods at the right
   const cy = y + h - 27, why = hRealmCallWhy(), G0 = HRP_K.filter(hKnown); if (!G0.includes(HRUI.g)) HRUI.g = G0.includes('planks') ? 'planks' : G0[0];
-  drawText(c, 'call out', x, cy + 3, HUI.dim); let bx = x + textW('call out') + 6; const cw = w < 400 ? 46 : 54, g = HRUI.g;
+  drawText(c, 'call out', x, cy + 3, HUI.dim); let bx = x + textW('call out') + 6; const cw = max(w < 400 ? 46 : 54, ...HRCALL.map(([n]) => textW(n) + 10)), g = HRUI.g;   // (wide enough for the longest word)
   const D = { hail: 'a greeting to the realm: somebody answers, warmly or not, by what they make of you', sell: 'that you have ' + g + ' to sell: somebody may ask for it, and their offer goes up at the market', buy: 'that you want ' + g + ': somebody may offer it, at the market', boast: 'a boast of ' + HTOWN_N + ': the proud and the cruel take it badly' };
   for (const [n, k] of HRCALL) { hBtn(c, bx, cy, cw, 12, n, () => hRealmCall(k), { off: !!why, why, tag: 'btn:realm call ' + k, tip: [['CALL OUT: ' + n, HUI.gold], ...wrapText(D[k], 180).map(l => [l, HUI.dim])] }); bx += cw + 3; }
   bx += 4; const step = d => { HRUI.g = G0[(G0.indexOf(HRUI.g) + G0.length + d) % G0.length]; sfx('ui'); };
@@ -32660,7 +32748,8 @@ function hMarketBlock(c, x, y, w, h) {
 
 // ---------------- the hearths ----------------
 function hRealmHearths(c, x, y, w, h) {
-  const S = HS, R = S.realm, O = hRealmOrder(), narrow = w < 400, lw = narrow ? w : 192, rows = narrow ? 8 : max(1, floor((h - 12) / 10)), lh = rows * 10 + 12;
+  // (narrow, the list stands over the hearth chosen from it, and gives up rows, down to three, so that the hearth has its room)
+  const S = HS, R = S.realm, O = hRealmOrder(), narrow = w < 400, lw = narrow ? w : 192, rows = narrow ? clamp(floor((h - 4 - 168 - 12) / 10), 3, 8) : max(1, floor((h - 12) / 10)), lh = rows * 10 + 12;
   if (HRUI.sel < 0 || !R.w[HRUI.sel]) HRUI.sel = O[0];
   hHead(c, x, y, lw - 4, 'NEAREST FIRST', HUI.gold, 'road');
   pscroller({ x, y: y + 11, w: lw, h: rows * 10 }, O.length, rows); const top = UI.scroll;
@@ -32704,7 +32793,7 @@ function hRealmHearth(c, i, x, y, w, h) {
   ly += 16; const Wh = hMissionWho(HRUI.sq), any = Wh[0].length + Wh[1].length > 0, us = hMissionPow(Wh[0], Wh[1], 'men'), foe = hRealmFoe(W), p = hOdds(us / foe);
   line(!any ? 'Choose who goes.' : 'Theirs ' + round(foe * 10) + ', yours ' + round(us * 10) + ': ' + hOddsWord(p) + '.', !any ? HUI.mute : p >= .55 ? HUI.good : p >= .45 ? HUI.gold : HUI.bad);
   { const k = hCreed('war') ? 1.25 : 1; line('If it goes well: about ' + round(min(W.ag * .4, 30 + W.ag * .25) * k) + ' silver, their ' + W.sp + ' and food, and ' + (8 + W.lv * 3) + ' renown.', HUI.paper); }
-  line('Nobody watches the fight: it is weighed, as at the war table.', HUI.mute);
+  if (ly + 9 <= y + h - 20) line('Nobody watches the fight: it is weighed, as at the war table.', HUI.mute);   // (where there is room for it over the button)
   const why = hRealmRaidWhy(i, HRUI.sq), rw = min(w - 12, 96);
   hBtn(c, x + w - 6 - rw, y + h - 18, rw, 13, 'RIDE ON THEM', () => hRealmRaid(i, HRUI.sq), { off: !!why, why, main: !why, icon: HUI_IC.sword, tag: 'btn:realm raid ' + i,
     tip: [['RAID ' + W.hn.toUpperCase(), '#ff9a8a', HUI_IC.sword], ['if it goes well: a share of their silver, what they make, food, and renown', HUI.paper], ['they will think worse of you, and may pay riders to come at you', HUI.dim], ...(war ? [['it counts in your house\'s war', H ? H.col : HUI.gold]] : [])] });
@@ -32975,7 +33064,7 @@ function hVilOne(e, raid, fest) {
       break;
     }
     case 'watch': {
-      if (e.st === 'home' || raid || G.dn > .3) { e.st = 'home'; home(); break; }
+      if (e.st === 'home' || raid || G.dn > .3 || !hVilWatchOn()) { e.st = 'home'; home(); break; }
       if (e.st === 'look') { e.face = e.side; e.act = 'look'; if (e.t > 170) { e.st = 'walk'; e.side = -e.side; e.t = 0; } break; }
       e.tx = mid + e.side * (hTownHalf() - 26); e.ty = HPLAN.walk - 1; e.lane = HPLAN.walk - 1;
       if (hVilStep(e, .42)) { e.st = 'look'; e.t = 0; }
@@ -33662,6 +33751,152 @@ const HHIGH = {
     K.tuft(0, by); K.tuft(62, by); o.door = 33; return true;
   }
 };
+
+// ============================================================
+//  THE HEARTH: how it answers you.
+//  The small things that make a blow land and a load feel heavy: the view leaning ahead of the way you go, what flies
+//  off a tool or a fall, embers off the hearth, a moment's stop when a big blow lands, numbers that jump up and then
+//  drift (kept clear of one another), the stores along the top lit for a moment when they change, a life bar that shows
+//  what a wound took before it drains, a breath bar that says no, and the edge of the screen reddening when you are
+//  badly hurt. None of it is saved.
+//    hFeelLead     the view's lead: where the warden is going, eased in and out (hCamStep adds it)
+//    hFeelTick     a tick of it: embers off the hearth, dust at a run or a roll, dust and knocks at a building going up
+//    hFeelChips    bits of wood, stone or ore off a stroke of a tool (hFeelStrike: off the side you work at)
+//    hFeelBuilt    dust round a building finished
+//    HFXK          how the new kinds of effect are drawn (hFxDraw asks it for any kind it does not know)
+//    hFeelLit      what glows: drawn after the dark is laid on, so it shows at night
+//    hFeelStack    a word or number kept clear of those already rising        hFeelPops   all of them, drawn
+//    hFeelChip     a store along the top, lit green or red for a moment when it changes, and by how much
+//    hFeelLife     the life bar's wound and mending        hFeelBreath   the breath bar's no        hFeelEdge   the red edge
+// ============================================================
+const HFEEL = { lx: 0, ly: 0, chip: {}, hp: -1, hpG: 0, hpT: 0, heal: -99, noBreath: -99, packFull: -99, bK: {} };
+function hFeelReset() { Object.assign(HFEEL, { lx: 0, ly: 0, chip: {}, hp: -1, hpG: 0, hpT: 0, heal: -99, noBreath: -99, packFull: -99, bK: {} }); }
+
+// ---------------- the view ----------------
+// The way you are going: the view runs a little ahead of you (further the faster you go), and eases back when you stop.
+function hFeelLead(u, vw, vh, free) {
+  const F = HFEEL, vx = u.x - u.px, vy = u.y - u.py, go = free && hypot(vx, vy) > .15 && u.st !== 'down';
+  const tx = go ? clamp(vx * 24, -vw * .11, vw * .11) : 0, ty = go ? clamp(vy * 18, -vh * .09, vh * .09) : 0;
+  F.lx += (tx - F.lx) * .045; F.ly += (ty - F.ly) * .045; return [F.lx, F.ly];
+}
+
+// ---------------- a tick ----------------
+function hFeelTick() {
+  const S = HS, u = HU.cmd; if (!S || !u) return; const mid = hMid(), room = HU.fx.length < 110;
+  // embers off the hearth while it burns (more of them the bigger it is)
+  if (S.fire && !S.low && room && HU.t % max(5, 17 - S.fire * 1.5 | 0) === 0) {
+    const s = hHearthSpr(), q = s.fire.length ? s.fire[(Math.random() * s.fire.length) | 0] : [s.ax, 6, 4];
+    hFx('ember', mid - s.ax + q[0] + frand(-2, 2), HPLAN.fire - s.h + q[1] - 3, { life: 44 + ((Math.random() * 40) | 0), ph: Math.random() * 6.3, dr: frand(-.12, .12) });
+  }
+  // your feet: dust at a run, and behind a roll
+  if (u.onScreen && !u.dead && u.st !== 'down') {
+    const vx = u.x - u.px, vy = u.y - u.py, sp = hypot(vx, vy);
+    if (u.st === 'roll' ? HU.t % 3 === 0 : sp > 1.6 && HU.t % 7 === 0) hFx('dust', u.x - vx * 2 + frand(-2, 2), u.y + frand(-1, 1), { life: 12 + ((Math.random() * 6) | 0) });
+  }
+  // a building going up: knocks and dust while it grows
+  if (HU.t % 9 === 0) for (const key of S.queue) {
+    const L = S.lots[key]; if (!L || !L.up) continue; const was = HFEEL.bK[key]; HFEEL.bK[key] = L.b; if (was === undefined || L.b <= was) continue;
+    const r = hLotRect(key), x = r[0] + 6 + Math.random() * max(4, r[2] - 12), y = r[1] + r[3] - 2 - Math.random() * 6;
+    if (Math.random() < .5) hFx('dust', x, y, { life: 16 }); else hFx('spark', x, y - 8 - Math.random() * 10, { life: 7 });
+  }
+}
+
+// ---------------- what flies ----------------
+// a stroke of a tool: chips in the colour of what it is cut from, thrown up and falling back
+function hFeelChips(x, y, col, n, c2) {
+  for (let i = 0; i < (n || 5); i++) { const a = -PI / 2 + frand(-1.25, 1.25), v = frand(.6, 1.5); hFx('chip', x + frand(-3, 3), y + frand(-2, 1), { life: 20 + ((Math.random() * 12) | 0), vx: cos(a) * v, vy: sin(a) * v * 1.05, col, c2: c2 || col, sz: Math.random() < .5 ? 2 : 1, fl: y + 4 + Math.random() * 3 }); }
+}
+// (light and dark of each: fresh-cut wood and bark, the stone's face and its shadow, and so on, so they read on grass)
+const HCHIP = { wood: ['#f0d9a4', '#9a7148'], stone: ['#eeeaf6', '#8b8fa5'], food: ['#ff6a4a', '#8ee07a'], ore: ['#d8c8b0', '#f0a850'], crystal: ['#c4fff6', '#ffffff'], iron: ['#e2e6f0', '#7a8094'] };
+function hFeelChipsOf(x, y, res, n) { const P = HCHIP[res] || HCHIP.stone; hFeelChips(x, y, P[0], n, P[1]); }
+// a stroke on something lying about: chips off the side you are working at (and a spark off anything hard)
+function hFeelStrike(n, many) {
+  const u = HU.cmd, D = n && HNODE[n.k]; if (!D) return; const sx = u ? clamp(u.x - n.x, -5, 5) : 0;
+  hFeelChipsOf(n.x + sx, n.y - 5, D.res, many ? 9 : 5);
+  if (D.res !== 'wood' && D.res !== 'food') hFx('spark', n.x + sx, n.y - 6, { life: 6 });
+}
+// a building finished: dust thrown out from all along its foot
+function hFeelBuilt(key) {
+  const r = hLotRect(key); if (!r) return;
+  for (let i = 0; i < 10; i++) hFx('dust', r[0] + 2 + (r[2] - 4) * (i / 9) + frand(-2, 2), r[1] + r[3] - 1 + frand(-2, 2), { life: 16 + ((Math.random() * 10) | 0) });
+  hFx('puff', r[0] + r[2] / 2, r[1] + r[3] - 3, { life: 26, r: min(30, r[2] / 2) });
+}
+// the new kinds: (c, f, k, t) with k how far through its life it is, and t its age in ticks (between ticks too)
+const HFXK = {
+  chip: (c, f, k, t) => {
+    let x = f.x + f.vx * t, y = f.y + f.vy * t + .085 * t * t; if (y > f.fl) { y = f.fl; x = f.x + f.vx * min(t, f.land || (f.land = t)); }
+    c.globalAlpha = k > .7 ? (1 - k) / .3 : 1; c.fillStyle = (f.t & 2) ? f.c2 : f.col; c.fillRect(round(x), round(y), f.sz || 1, f.sz === 2 && y < f.fl ? 1 + (f.t & 1) : 1); c.globalAlpha = 1;   // (turning over as it flies)
+  },
+  puff: (c, f, k) => {
+    const R = f.r || 10; c.fillStyle = '#c9b998';
+    for (let i = 0; i < 5; i++) { const a = i * 1.257 + .4, d = R * (.25 + k * .75), s = max(1, round((1 - k) * 4 + 1)); c.globalAlpha = (1 - k) * .42; c.fillRect(round(f.x + cos(a) * d) - (s >> 1), round(f.y + sin(a) * d * .45 - k * 5) - (s >> 1), s, s); }
+    c.globalAlpha = 1;
+  },
+  ember: null   // (drawn by hFeelLit, over the dark)
+};
+// what glows, over the night: embers rising off the hearth, flickering as they go
+function hFeelLit(c, al) {
+  for (const f of HU.fx) {
+    if (f.k !== 'ember') continue; const t = f.t + al, k = t / f.life;
+    const x = f.x + sin(t * .11 + f.ph) * 2.2 + f.dr * t, y = f.y - t * .42; c.globalAlpha = (1 - k) * (.55 + .45 * sin(t * .5 + f.ph * 3));
+    c.fillStyle = k < .3 ? '#fff1a8' : k < .65 ? '#ffd35a' : '#ff8a3d'; c.fillRect(round(x), round(y), 1, 1);
+  }
+  c.globalAlpha = 1;
+}
+
+// ---------------- words that rise ----------------
+// a new one is lifted clear of any still rising from the same place, so two blows in a row read as two numbers
+const hPopRise = t => t < 7 ? t * 1.3 : 9.1 + (t - 7) * .26;
+function hFeelStack(q) {
+  const y0 = v => (v.y === undefined ? HPLAN.n - 44 : v.y) - hPopRise(v.t);
+  for (let n = 0; n < 4; n++) { const hit = TOWN.pops.some(p => p.t < 24 && abs(p.x - q.x) < 18 && abs(y0(p) - y0(q)) < 8); if (!hit) break; q.y = (q.y === undefined ? HPLAN.n - 44 : q.y) - 8; }
+  return q;
+}
+// up quickly, then drifting, a little to one side; a hard blow's number big for a moment, a wound's white for one
+function hFeelPops(c, al) {
+  for (const q of TOWN.pops) {
+    const t = q.t + al, y0 = q.y === undefined ? HPLAN.n - 44 : q.y, x = q.x + (q.vx || 0) * t;
+    c.globalAlpha = clamp((70 - t) / 20, 0, 1);
+    textC(c, q.text, round(x), round(y0 - hPopRise(t)), q.dmg && q.t < 3 ? '#ffffff' : q.col, q.big && q.t < 5 ? 2 : 1, textO);
+  }
+  c.globalAlpha = 1;
+}
+
+// ---------------- the bars ----------------
+// a store along the top: lit for a moment when it changes by more than a crumb (the fire's wood going one by one is not
+// worth a flash; people, silver and renown are, by one), and the change shown under it
+function hFeelChip(c, key, n, x, y, w, under, least = 2) {
+  const F = HFEEL.chip, now = G.time; let q = F[key];
+  if (!q || now - q.seen > 30) { F[key] = { n, t: -999, d: 0, seen: now }; return; }   // (first seen, or seen again after a while: nothing to light)
+  q.seen = now; if (n !== q.n) { const d = n - q.n; q.d = now - q.t < 45 ? q.d + d : d; q.t = now; q.n = n; }
+  const age = now - q.t; if (age >= 45 || abs(q.d) < least) return;
+  const k = 1 - age / 45, up = q.d > 0, s = (up ? '+' : '') + q.d;
+  c.globalAlpha = .34 * k; c.fillStyle = up ? '#7ddc6f' : '#e2483b'; c.fillRect(x - 1, y - 2, w + 3, 13);
+  c.globalAlpha = min(1, k * 1.6); textC(c, s, round(x + w / 2), round(under + 2 + age * .09), up ? '#9bf08a' : '#ff9a8a', 1, textO); c.globalAlpha = 1;
+}
+// the life bar: a wound leaves what it took lit pale for a moment, then drains away; mending flashes green
+function hFeelLife(c, x, y, w, h, k) {
+  const F = HFEEL, now = G.time;
+  if (F.hp < 0) { F.hp = F.hpG = k; return; }
+  if (k < F.hp - .002) { F.hpG = max(F.hpG, F.hp); F.hpT = now; }
+  else if (k > F.hp + .025) F.heal = now;
+  F.hp = k; if (F.hpG < k) F.hpG = k; else if (now - F.hpT > 28) F.hpG = max(k, F.hpG - .014);
+  if (F.hpG > k + .003) { c.fillStyle = '#ffd9c0'; c.fillRect(x + round(w * k), y, max(1, round(w * (F.hpG - k))), h); }
+  const ha = now - F.heal; if (ha < 24) { c.globalAlpha = .55 * (1 - ha / 24); c.fillStyle = '#b6ff9e'; c.fillRect(x, y, round(w * k), h); c.globalAlpha = 1; }
+}
+// the breath bar says no: a roll or a guard asked for with too little breath
+function hFeelBreath(c, x, y, w, h) {
+  const a = G.time - HFEEL.noBreath; if (a > 36 || ((a >> 2) & 1)) return;
+  c.fillStyle = '#ff6b6b'; c.fillRect(x - 1, y - 1, w + 2, 1); c.fillRect(x - 1, y + h, w + 2, 1); c.fillRect(x - 1, y, 1, h); c.fillRect(x + w, y, 1, h);
+}
+const hFeelNoBreath = () => { if (G.time - HFEEL.noBreath > 20) { HFEEL.noBreath = G.time; sfx('deny'); } };
+const hFeelPackLit = () => G.time - HFEEL.packFull < 48 && !((G.time >> 2) & 1);
+// badly hurt: the edge of the screen reddens, beating slowly (softer, and still, in the calm setting)
+function hFeelEdge(c, W, H, k) {
+  if (k >= .3 || k <= 0) return; const calm = typeof calmOn === 'function' && calmOn(), deep = 1 - k / .3;
+  const a = (calm ? .34 : .42 + .18 * sin(G.time * .11)) * (.55 + .45 * deep), g = c.createRadialGradient(W / 2, H / 2, min(W, H) * .3, W / 2, H / 2, hypot(W, H) / 2);
+  g.addColorStop(0, 'rgba(196,24,30,0)'); g.addColorStop(.55, 'rgba(196,24,30,' + (a * .4).toFixed(3) + ')'); g.addColorStop(1, 'rgba(196,24,30,' + a.toFixed(3) + ')'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+}
 
 // ============================================================
 //  THE HEARTH: how the game opens.

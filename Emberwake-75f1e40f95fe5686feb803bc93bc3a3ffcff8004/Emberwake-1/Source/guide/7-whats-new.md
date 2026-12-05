@@ -2,6 +2,18 @@
 
 Newest first.
 
+## How it answers you
+
+- **Blows you can feel.** Numbers jump off whoever is struck and drift away, kept clear of each other so that two blows read as two. The heavy third blow, one from behind and the last stop everything for a heartbeat and come up big, and someone who falls leaves a puff of dust.
+- **A press a moment early still counts.** A blow clicked while the last is still going comes the moment it can, and a roll pressed in the middle of a blow comes the moment the blow lands.
+- **The view runs ahead** of the way you go, and eases back when you stop.
+- **Things fly.** Chips off a log or a rock at every stroke of a tool, dust behind a run or a roll, knocks and dust round a building going up and a cloud when it is done, and embers off the hearth, glowing over the night.
+- **Bars that tell you things.** A store along the top lights up green or red for a moment when it changes, with by how much. The life bar holds what a blow took, pale, before it drains away, and flashes green for a salve. The breath bar flashes red when you ask for more than you have, the pack row when your pack is full, and badly hurt, the edges of the screen redden. Holding **E**, the line under what you are doing fills as the work goes.
+- **CALM** screen motion leaves out the stops and keeps the red edge still.
+- **Fixed on small and narrow windows**: the bar of orders in the command view takes as many rows as it needs to stand clear of your own bars, with its help over it; word of a deed keeps clear of the news; a window half a big screen across draws its panels at a size that fits; the war table, under 1200 across, lays out in two columns under the board, so that the other wardens and the news are not lost; the realm's list of hearths gives up rows so that the hearth chosen from it fits; and a label too long for its room is cut at a whole word and ends *..*.
+- **Fixed on phones**: the day's speed buttons step aside for **CLOSE** while a panel is open, and with the phone held upright the stores along the top wrap short of it.
+- **Fixed elsewhere**: the people roll's columns no longer run together; the realm's call-out buttons fit their words; the same shout from three squads at once is heard once; the war table says *click* on a computer, and no name on it is hidden under the mark of a place; a band sent far across the country that finds water or rock across its way no longer stops where it is, half way there: it looks for the long way round; and a country is never made without outlaws in it (one in a hundred had no camp at all, and so nothing to raid or burn and nobody on the roads): there are always at least two camps.
+
 ## A living village
 
 - **A street that grows.** The square is relaid at a great fire and widened at a high beacon, a market is paved beside it, and the cobbles run out along the street as the fire grows (all of it once the council knows *cobbled streets*). Paths are worn to the yards, with stones in them as the yards are raised, and every door has its step.

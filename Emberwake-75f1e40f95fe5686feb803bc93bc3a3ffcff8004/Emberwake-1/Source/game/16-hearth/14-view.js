@@ -10,7 +10,8 @@ function hCamStep(vw, vh, free, al) {
   const Tn = TOWN, C = HC, u = HU.cmd, Z = Tn.z || 2;
   if (Tn.cmdv) { if (free) { const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); Tn.camX += kx * 13 / Z; Tn.camY += ky * 13 / Z; } const D = Tn.drag; if (D) { if (mouse.r && free) { Tn.camX = D.cx - (mouse.x - D.x) / Z; Tn.camY = D.cy - (mouse.y - D.y) / Z; } else Tn.drag = null; } }
   else if (u) {
-    const lean = mobileDevice || !free ? 0 : 1, tx = lerp(u.px, u.x, al) + clamp((mouse.x / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, ty = lerp(u.py, u.y, al) - 12 + clamp((mouse.y / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;
+    if (Tn.snap) HFEEL.lx = HFEEL.ly = 0;   // (and ahead of the way you go: 27-feel.js)
+    const [lx, ly] = Tn.snap ? [0, 0] : hFeelLead(u, vw, vh, free), lean = mobileDevice || !free ? 0 : 1, tx = lerp(u.px, u.x, al) + lx + clamp((mouse.x / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, ty = lerp(u.py, u.y, al) - 12 + ly + clamp((mouse.y / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;
     if (Tn.snap) { Tn.camX = tx; Tn.camY = ty; Tn.snap = 0; } else { Tn.camX += (tx - Tn.camX) * .14; Tn.camY += (ty - Tn.camY) * .14; }
   }
   if (Tn.cmdv && u) { Tn.camX = clamp(Tn.camX, u.x - 520, u.x + 520); Tn.camY = clamp(Tn.camY, u.y - 300, u.y + 300); }   // (a commander sees the field they stand on, not the whole country)
@@ -87,16 +88,17 @@ function hearthRenderOver(al) {
   if (nk > .02) hPlanNight(left, top, vw, vh, lights, nk);
   if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
   { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
-  hVilOver(ctx);
+  hVilOver(ctx); hFeelLit(ctx, al);
   // what is marked over heads: wounds, the fallen, who is whose
   hOverDraw(ctx, al, x0, x1, y0, y1);
   // the frame around what is under the mouse, and what is chosen
   if (TOWN.hoverKey && TOWN.hoverKey !== TOWN.sel) { const r = hLotRect(TOWN.hoverKey); hFrame(ctx, r[0], r[1], r[2], r[3], 'rgba(255,241,168,.75)', 5); }
   if (TOWN.sel) { const r = hLotRect(TOWN.sel), b = (performance.now() / 300 | 0) & 1; hFrame(ctx, r[0] - b, r[1] - b, r[2] + b * 2, r[3] + b * 2, '#ffd35a', 7); }
   // words that rise off things
-  for (const q of TOWN.pops) { ctx.globalAlpha = clamp((70 - q.t) / 20, 0, 1); textC(ctx, q.text, round(q.x), round((q.y === undefined ? HPLAN.n - 44 : q.y) - q.t * .3), q.col, 1, textO); } ctx.globalAlpha = 1;
+  hFeelPops(ctx, al);
   // the interface
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (u && u.hp > 0) hFeelEdge(ctx, W, H, u.hp / u.maxhp);
   if (G.flash > .01) { ctx.fillStyle = `rgba(${G.flashCol},${min(.4, G.flash * .65)})`; ctx.fillRect(0, 0, W, H); }
   if (HWD.fade > 0) { ctx.fillStyle = 'rgba(8,6,14,' + min(1, HWD.fade).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
   menuUi(); ctx.setTransform(VS.ui, 0, 0, VS.ui, 0, 0); mouse.ux = mouse.x / VS.ui; mouse.uy = mouse.y / VS.ui;
@@ -120,7 +122,7 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
     if (q.mark > HU.t) { const b = (HU.t >> 3) & 1; c.fillStyle = '#ff6b6b'; c.fillRect(x - 4 - b, top - 5, 2, 1); c.fillRect(x + 3 + b, top - 5, 2, 1); c.fillRect(x - 4 - b, top - 5, 1, 2); c.fillRect(x + 4 + b, top - 5, 1, 2); }
   }
   // what you could do here
-  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open) { hPrompt(c, N.x, N.y - (N.h || 22) - 13, N.label); if (HWD.act && HWD.act.n === N.ref) hBar(c, round(N.x) - 12, round(N.y - (N.h || 22)) + 3, 24, 3, HWD.act.t / HWD.act.of, HUI.gold, { shine: 1 }); }
+  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open) { hPrompt(c, N.x, N.y - (N.h || 22) - 13, N.label, HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined); }
   // the warden's own mark, when the eye is elsewhere
   if (u && TOWN.cmdv && !u.dead) { const x = round(lerp(u.px, u.x, al)), y = round(lerp(u.py, u.y, al)), b = round(sin(performance.now() / 260) * 1.5); c.fillStyle = '#120d1f'; c.fillRect(x - 3, y - 33 + b, 7, 3); c.fillRect(x - 2, y - 30 + b, 5, 1); c.fillRect(x - 1, y - 29 + b, 3, 1); c.fillStyle = '#ff8a3d'; c.fillRect(x - 2, y - 32 + b, 5, 1); c.fillRect(x - 1, y - 31 + b, 3, 1); c.fillRect(x, y - 30 + b, 1, 1); }
 }

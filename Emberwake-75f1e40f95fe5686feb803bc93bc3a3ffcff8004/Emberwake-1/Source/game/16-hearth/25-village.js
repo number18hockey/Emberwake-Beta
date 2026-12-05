@@ -242,7 +242,7 @@ function hVilOne(e, raid, fest) {
       break;
     }
     case 'watch': {
-      if (e.st === 'home' || raid || G.dn > .3) { e.st = 'home'; home(); break; }
+      if (e.st === 'home' || raid || G.dn > .3 || !hVilWatchOn()) { e.st = 'home'; home(); break; }
       if (e.st === 'look') { e.face = e.side; e.act = 'look'; if (e.t > 170) { e.st = 'walk'; e.side = -e.side; e.t = 0; } break; }
       e.tx = mid + e.side * (hTownHalf() - 26); e.ty = HPLAN.walk - 1; e.lane = HPLAN.walk - 1;
       if (hVilStep(e, .42)) { e.st = 'look'; e.t = 0; }

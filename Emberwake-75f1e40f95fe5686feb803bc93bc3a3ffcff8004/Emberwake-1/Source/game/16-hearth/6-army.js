@@ -450,13 +450,33 @@ function hCmdBar(c) {
     ['FLANK <', () => hFlankBtn(-1), false, !foe, 'round their left side in column, then into their rear'], ['FLANK >', () => hFlankBtn(1), false, !foe, 'round their right side in column, then into their rear'], ['FALL BACK', () => hOrder('back'), q0 && q0.ord === 'back', !any, 'out of it, bows first, the blades covering'],
     ['POSTS', () => hOrder('post'), Q0 && Q0.o === 'post', !any, 'home, each squad to its own place in the town'], ['RALLY' + (A.rally > 0 ? ' ' + ceil(A.rally / 60) : ''), hRally, false, A.rally > 0, 'your own voice: the running turn, and the hurt stand up']];
   const F = [['LINE', 'line'], ['WEDGE', 'wedge'], ['RING', 'ring'], ['LOOSE', 'loose']], FT = { line: 'shields in front, pikes behind them, bows well back', wedge: 'a point to break a line with', ring: 'facing out all round, the bows and the hurt inside', loose: 'spread wide: arrows find fewer' };
-  // (the bar takes two rows where it must: a narrow window, or where one row would lie over your own vitals, bottom left)
-  let w1 = 0; for (const b of B) w1 += textW(b[0]) + 13; let w2 = 0; for (const f of F) w2 += textW(f[0]) + 13; const two = w1 + w2 + 10 > uw - 8 || (!mobileDevice && (uw - w1 - w2 - 12) / 2 < 174), w = min(uw - 4, two ? max(w1, w2) + 4 : w1 + w2 + 12), h = two ? 37 : 21, xc = round((uw - w) / 2), x = !mobileDevice && xc < 174 && w + 176 <= uw ? 174 : xc, y = uh - h - 4;   // (174: clear of your own vitals, bottom left)
+  // (as few rows as will fit clear of your own vitals, bottom left (174 across), the rows as even as they can be and broken
+  // where the orders fall into groups (between those that go at them and those that come away, or before the forms; never
+  // between the two flanks); only where nothing fits beside the vitals, over the whole width)
+  const bw = q => textW(q[0]) + 10, seq = B.concat([null], F), N = seq.length, sep = B.length, iw = q => q === null ? 8 : bw(q) + 3;
+  const rw = (a, b) => { let t = 5; for (let i = a; i < b; i++) if (seq[i] !== null || (i > a && i < b - 1)) t += iw(seq[i]); return t; };
+  const clear = mobileDevice ? 0 : 174; let rows = null, w = 0, x;
+  for (const aw of clear && uw - clear - 6 >= 190 ? [uw - clear - 6, uw - 4] : [uw - 4]) {
+    for (let n = 1; n <= 4 && !rows; n++) {
+      let best = 1e9, bc = null; const go = (from, left, cuts) => { if (left === 1) { const ends = cuts.concat([N]); let m = 0; ends.forEach((e, k) => { m = max(m, rw(k ? ends[k - 1] : 0, e)); }); let sc = m; for (const e of cuts) sc -= e === 4 || e === sep || e === sep + 1 ? 12 : e === 3 ? -40 : 0; if (m <= aw && sc < best) { best = sc; bc = cuts; } return; } for (let e = from + 1; e < N; e++) go(e, left - 1, cuts.concat([e])); };
+      go(0, n, []); if (!bc) continue;
+      const ends = bc.concat([N]); rows = ends.map((e, k) => seq.slice(k ? ends[k - 1] : 0, e).filter((q, i, a) => q !== null || (i > 0 && i < a.length - 1))); ends.forEach((e, k) => { w = max(w, rw(k ? ends[k - 1] : 0, e)); });
+    }
+    if (rows) break;
+  }
+  if (!rows) { rows = [B, F]; w = max(rw(0, sep), rw(sep + 1, N)); }
+  w = min(uw - 4, w); const h = rows.length * 17 + 4, xc = round((uw - w) / 2), y = uh - h - 4; x = xc < clear && w + clear + 2 <= uw ? clear : xc;
   hPlate(c, x, y, w, h, 'card', HUI.gold);
-  let bx = x + 4; for (const b of B) { const bw = textW(b[0]) + 10; hBtn(c, bx, y + 4, bw, 14, b[0], b[1], { on: !!b[2], off: !!b[3], tip: [[b[0], HUI.gold], ...wrapText(b[4], 190).map(l => [l, HUI.dim])], why: !any ? 'choose a squad first' : 'there is no foe in front of them' }); bx += bw + 3; }
-  if (!two) { c.fillStyle = HUI.br[2]; c.fillRect(bx + 2, y + 5, 1, 12); c.fillStyle = HUI.br[0]; c.fillRect(bx + 3, y + 5, 1, 12); }
-  bx = two ? x + 4 : bx + 6; const fy = two ? y + 20 : y + 4;
-  for (const f of F) { const bw = textW(f[0]) + 10; hBtn(c, bx, fy, bw, 14, f[0], () => hOrder('form', f[1]), { on: Q0 && Q0.form === f[1], off: !any, col: '#8ff5e6', tip: [['FORM ' + f[0], '#8ff5e6'], ...wrapText(FT[f[1]], 190).map(l => [l, HUI.dim])], why: 'choose a squad first' }); bx += bw + 3; }
+  rows.forEach((r, ri) => {
+    let bx = x + 4; const by = y + 4 + ri * 17;
+    for (const q of r) {
+      if (q === null) { c.fillStyle = HUI.br[2]; c.fillRect(bx + 2, by + 1, 1, 12); c.fillStyle = HUI.br[0]; c.fillRect(bx + 3, by + 1, 1, 12); bx += 8; continue; }   // (between the orders and the forms)
+      const W = bw(q), f = F.includes(q);
+      if (f) hBtn(c, bx, by, W, 14, q[0], () => hOrder('form', q[1]), { on: Q0 && Q0.form === q[1], off: !any, col: '#8ff5e6', tip: [['FORM ' + q[0], '#8ff5e6'], ...wrapText(FT[q[1]], 190).map(l => [l, HUI.dim])], why: 'choose a squad first' });
+      else hBtn(c, bx, by, W, 14, q[0], q[1], { on: !!q[2], off: !!q[3], tip: [[q[0], HUI.gold], ...wrapText(q[4], 190).map(l => [l, HUI.dim])], why: !any ? 'choose a squad first' : 'there is no foe in front of them' });
+      bx += W + 3;
+    }
+  });
   return [x, y, w, h];
 }
 function hFlankBtn(side) { const A = HARMY; let n = 0; for (const i of hSelList()) { const q = A.q[i]; if (q.fn && hFlank(q, side)) { HS.sq[i].o = 'hold'; q.sally = 0; n++; } } if (n) { sfx('horn', 200); hBark(A.q[hSelList()[0]].units.find(hAlive), fpick(HBARK.flank)); } else sfx('deny'); }

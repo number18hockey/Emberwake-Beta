@@ -29,7 +29,9 @@ m = t.js("({n: HS.missions.length, k: HS.missions[0] && HS.missions[0].k, who: H
 t.check('squad I goes out: they are on the road, and not at your gate', m['n'] == 1 and m['k'] == 'scout' and m['who'] == 2 and m['away'] == 2 and m['here'] == n0 - 2, [m, n0])
 
 # the pack, to hunt the den in your own vale
-den = t.js("(() => { const s = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home), R = HC.regs[s.reg]; HWT.sel = { site: s.id, reg: s.reg }; HWT.sq = 8; HWT.k = 'hunt'; return {id: s.id, kinds: hMissionKinds(s, R), why: hMissionWhy('hunt', s, R, 8), foe: hMissionFoe('hunt', s), us: hMissionPow(...hMissionWho(8), hSiteType(s, 'hunt')), type: hSiteType(s, 'hunt')}; })()")
+# (where your own people stand by a place that is awake, nobody is sent to it from here: you are to lead them. The den is
+# the nearest place to the town, and in some countries it lies close enough to a post for that: here it is let sleep first)
+den = t.js("(() => { const s = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home), R = HC.regs[s.reg]; if (hSiteWatched(s)) hSiteDespawn(s); HWT.sel = { site: s.id, reg: s.reg }; HWT.sq = 8; HWT.k = 'hunt'; return {id: s.id, kinds: hMissionKinds(s, R), why: hMissionWhy('hunt', s, R, 8), foe: hMissionFoe('hunt', s), us: hMissionPow(...hMissionWho(8), hSiteType(s, 'hunt')), type: hSiteType(s, 'hunt')}; })()")
 t.check('a den can be hunted, and the pack weighs well against beasts', den['kinds'] == ['hunt'] and den['why'] == '' and den['type'] == 'beast' and den['us'] > den['foe'], den)
 t.js("render(1); render(1)"); t.shot('hearth_table_hunt.png')
 t.js("hTableSend()")

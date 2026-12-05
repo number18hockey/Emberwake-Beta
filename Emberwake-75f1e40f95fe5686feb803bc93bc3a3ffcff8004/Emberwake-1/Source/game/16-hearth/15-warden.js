@@ -11,7 +11,7 @@
 //    HWD        the warden's moment (never saved)                    hWardenTick     a tick of all this
 //    hNearScan what could be done from where you stand (HWD.near)    hWorldClick     a press on the world itself
 // ============================================================
-const HWD = { near: null, act: null, danger: 0, fade: 0, fall: 0, combo: 0, comboT: 0, hold: 0, reg: -1, spent: 0, gkey: '', perk: { carry: 0, hp: 0, find: 0, see: 0 }, told: 0, bankT: 0 };
+const HWD = { near: null, act: null, danger: 0, fade: 0, fall: 0, combo: 0, comboT: 0, hold: 0, abuf: -99, rbuf: -99, reg: -1, spent: 0, gkey: '', perk: { carry: 0, hp: 0, find: 0, see: 0 }, told: 0, bankT: 0 };
 // what the forge can put in your hand and on your back: c, the cost (in HCOST's order, [wood, stone, iron, ember, ...], or hC by name); forge: the level of forge it needs
 const HGEAR_W = [{ n: 'A CLUB', kit: 'club', it: 'wood_club', dm: 1 }, { n: 'COPPER SWORD', kit: 'sword', it: 'copper_shortsword', dm: 1.15, c: [0, 0, 6], forge: 1 }, { n: 'IRON SWORD', kit: 'sword', it: 'iron_sword', dm: 1.5, c: [0, 0, 18], forge: 2 }, { n: 'STEEL SWORD', kit: 'sword', it: 'steel_sword', dm: 1.9, c: hC({ iron: 10, steel: 14 }), forge: 3 }];
 const HGEAR_A = [{ n: 'NO ARMOUR', arm: 0 }, { n: 'LEATHER', arm: .15, c: [10, 0, 2], forge: 1 }, { n: 'MAIL', arm: .3, c: [0, 0, 20], forge: 2 }, { n: 'PLATE', arm: .42, c: hC({ iron: 12, steel: 20 }), forge: 3 }];
@@ -44,11 +44,11 @@ function hNodeLeft(n) {
 }
 function hNodeTake(n) {
   const D = HNODE[n.k], S = HS, u = HU.cmd; if (hNodeLeft(n) <= 0) return false;
-  const soft = n.k !== 'shard' && n.k !== 'crystal', per = D.per + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); return false; }
+  const soft = n.k !== 'shard' && n.k !== 'crystal', per = D.per + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); HFEEL.packFull = G.time; return false; }
   if (D.also) hPackAdd(D.also[0], D.also[1]);
   const q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); q[0]++; if (q[0] >= D.of) q[1] = D.back ? r2(worldDays() + D.back) : 0;
-  sfx(D.snd, 0); hPopAt(n.x, n.y - 18, '+' + k + ' ' + D.res, HRES_COL[D.res]); hFx('dust', n.x, n.y - 4, { life: 16 }); G.dirty = true;
-  if (hPackN() >= hPackCap()) hSay('Your pack is full. Carry it home.', '#ffd35a');
+  sfx(D.snd, 0); hPopAt(n.x, n.y - 18, '+' + k + ' ' + D.res, HRES_COL[D.res]); hFx('dust', n.x, n.y - 4, { life: 16 }); hFeelStrike(n, true); G.dirty = true;
+  if (hPackN() >= hPackCap()) { hSay('Your pack is full. Carry it home.', '#ffd35a'); HFEEL.packFull = G.time; }
   return hNodeLeft(n) > 0;
 }
 // ---------------- the warden as a unit ----------------
@@ -70,18 +70,27 @@ function hStickXY() {
 }
 function hCmdBrain(u) {
   const open = !!UI.open || !!G.dialog || HWD.fall !== 0, free = !open && !TOWN.cmdv, wheel = !!HARMY.wheel;
+  // a press a moment early still counts: a blow asked for while the last is still going is kept long enough to
+  // follow it as soon as it is done (a blow with the club takes 25 ticks: 11 to wind up, 14 to recover), and a roll the same
+  if (free && !wheel) { if (pressed.Space) HWD.rbuf = HU.t; if (mouse.lp && !TOWN.hoverKey) HWD.abuf = HU.t; }
   if (u.st === 'roll') { if (--u.stT <= 0) { u.st = 'idle'; u.cd = 3; } return; }
   let [kx, ky] = free ? hStickXY() : [0, 0]; const mv = !!(kx || ky);
   if (free) { if (mobileDevice) { const f = HWD.danger ? hFoeNear(u, 70) : null; if (f) u.aim = atan2(f.y - u.y, f.x - u.x); else if (mv) u.aim = atan2(ky, kx); } else u.aim = atan2(TOWN.my - (u.y - 9), TOWN.mx - u.x); }
   // the guard: up while the button is held and there is breath for it
-  const g = free && !wheel && mouse.r && u.stam > 1 && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; } else { u.guard = 0; if (u.stam <= 1 && mouse.r && u.st === 'idle') { u.st = 'stun'; u.stT = 26; mouse.r = false; hPopAt(u.x, u.y - 28, 'GUARD BROKEN', '#ff9a8a'); } }
+  const g = free && !wheel && mouse.r && u.stam > 1 && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; } else { u.guard = 0; if (u.stam <= 1 && mouse.r && u.st === 'idle') { u.st = 'stun'; u.stT = 26; mouse.r = false; hPopAt(u.x, u.y - 28, 'GUARD BROKEN', '#ff9a8a'); HFEEL.noBreath = G.time; } }
+  if (mv && (keys.ShiftLeft || keys.ShiftRight) && u.stam <= 4) HFEEL.noBreath = G.time;   // (no breath left to run on: the bar says so)
   if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = u.guard ? .42 : run ? 1.32 : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
   if (!free || wheel) { HWD.hold = 0; return; }
-  // the roll: the way you are going, or away from where you look
-  if (pressed.Space && u.stam >= 20 && (u.st === 'idle' || u.st === 'rec')) { const a = mv ? atan2(ky, kx) : u.aim + PI; u.st = 'roll'; u.stT = 16; u.inv = 15; u.dash = [cos(a) * 3.1, sin(a) * 3.1, 15]; u.stam -= 20; HWD.spent = HU.t; u.guard = 0; HWD.act = null; sfx('dodge', 0); hFx('dust', u.x, u.y - 2, { life: 14 }); return; }
+  // the roll: the way you are going, or away from where you look (asked for in the middle of a blow, it waits for
+  // the blow to land, however long the wind-up, and comes the moment it does)
+  if (u.st === 'wind' && HU.t - HWD.rbuf <= 12) HWD.rbuf = HU.t;
+  const rollNow = pressed.Space || HU.t - HWD.rbuf <= 12;
+  if (rollNow && u.stam < 20 && pressed.Space) hFeelNoBreath();
+  if (rollNow && u.stam >= 20 && (u.st === 'idle' || u.st === 'rec')) { HWD.rbuf = -99; const a = mv ? atan2(ky, kx) : u.aim + PI; u.st = 'roll'; u.stT = 16; u.inv = 15; u.dash = [cos(a) * 3.1, sin(a) * 3.1, 15]; u.stam -= 20; HWD.spent = HU.t; u.guard = 0; HWD.act = null; sfx('dodge', 0); hFx('dust', u.x, u.y - 2, { life: 14 }); return; }
   // blows: one for each press; held, they keep coming
   if (mouse.l) HWD.hold++; else HWD.hold = 0;
-  if ((mouse.lp || HWD.hold > 14) && u.st === 'idle' && u.cd <= 0 && !u.guard && !TOWN.hoverKey) {
+  if ((mouse.lp || HU.t - HWD.abuf <= 18 || HWD.hold > 14) && u.st === 'idle' && u.cd <= 0 && !u.guard && !TOWN.hoverKey) {
+    HWD.abuf = -99;
     if (HU.t - HWD.comboT > 48) HWD.combo = 0; const fin = HWD.combo === 2; HWD.combo = fin ? 0 : HWD.combo + 1; HWD.comboT = HU.t; HWD.act = null;
     u.hitMul = fin ? 1.8 : 1; u.cleave = fin ? 3 : 2; u.fast = fin ? 1.15 : .8; u.rch = fin ? 3 : 0; hAttack(u, u.aim === undefined ? u.ang : u.aim, null); if (fin) u.dash = [cos(u.aa) * 1.6, sin(u.aa) * 1.6, 6];
   }
@@ -148,7 +157,7 @@ function hWardenTick() {
   // E (or F): at once, or held until the work is done; held on, it goes on to the next load
   const E = keys.KeyE || keys.KeyF, free = !UI.open && !G.dialog && !TOWN.cmdv;
   if (free && (pressed.KeyE || pressed.KeyF)) hInteract();
-  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n) HWD.act = null; else if (++A.t >= A.of) { const again = HWD.near.act(); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; } }
+  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n) HWD.act = null; else if (++A.t >= A.of) { const again = HWD.near.act(); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
   // home: what is on your back goes into the store when you come by the fire or a store's door
   if (home && hPackN() && HU.t - HWD.bankT > 90) { const d = hStoreDoor(u.x); if (hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < 44 || hypot(u.x - d[0], u.y - d[1]) < 30) { HWD.bankT = HU.t; hBank(false); } }
   // a new part of the country: its name, once

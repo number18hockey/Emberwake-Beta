@@ -40,7 +40,8 @@ g = t.js("""(() => { const paint = () => { HVIL.gk = hVilGroundKey(); hVilPaint(
   return [out, s0, s1, d0, d1, HVIL.cv.width, HVIL.cv.height]; })()""" % (LOT, LOT))
 f2, f3, f4, f7 = g[0]
 t.check('a campfire: the street is still earth, and so is the square', f2 == [0, 0, 0, 0], f2)
-t.check('a great fire: the square is relaid, and a market paved beside it; the street is not cobbled yet', f3[0] == 0 and f3[2] > 1000 and f3[3] > 150, f3)
+# (a strip of the square by the street: from 151 to 240 of its 240 pixels laid over 150 towns, by how many stones are worn away)
+t.check('a great fire: the square is relaid, and a market paved beside it; the street is not cobbled yet', f3[0] == 0 and f3[2] > 1000 and f3[3] > 100, f3)
 t.check('a beacon: cobbles out along the street from the square, not yet to its ends; the last fires: all of it', f4[0] > 240 and f4[1] == 0 and f7[1] > 576, [f4, f7])
 t.check('a path is worn to a yard of the near row once it is built, and a step at the door of the far row', g[1] == 0 and g[2] > 20 and g[3] == 0 and g[4] > 10, g[1:5])
 

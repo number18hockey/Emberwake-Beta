@@ -86,7 +86,7 @@ function hRealmTalk(c, x, y, w, h) {
   if (HRUI.back) hBtn(c, x + w - 56, ly + lh - 15, 52, 12, 'NEWEST', () => { HRUI.back = 0; sfx('ui'); }, { tag: 'btn:realm newest' });
   // calling out: SELLING and BUYING are about the goods at the right
   const cy = y + h - 27, why = hRealmCallWhy(), G0 = HRP_K.filter(hKnown); if (!G0.includes(HRUI.g)) HRUI.g = G0.includes('planks') ? 'planks' : G0[0];
-  drawText(c, 'call out', x, cy + 3, HUI.dim); let bx = x + textW('call out') + 6; const cw = w < 400 ? 46 : 54, g = HRUI.g;
+  drawText(c, 'call out', x, cy + 3, HUI.dim); let bx = x + textW('call out') + 6; const cw = max(w < 400 ? 46 : 54, ...HRCALL.map(([n]) => textW(n) + 10)), g = HRUI.g;   // (wide enough for the longest word)
   const D = { hail: 'a greeting to the realm: somebody answers, warmly or not, by what they make of you', sell: 'that you have ' + g + ' to sell: somebody may ask for it, and their offer goes up at the market', buy: 'that you want ' + g + ': somebody may offer it, at the market', boast: 'a boast of ' + HTOWN_N + ': the proud and the cruel take it badly' };
   for (const [n, k] of HRCALL) { hBtn(c, bx, cy, cw, 12, n, () => hRealmCall(k), { off: !!why, why, tag: 'btn:realm call ' + k, tip: [['CALL OUT: ' + n, HUI.gold], ...wrapText(D[k], 180).map(l => [l, HUI.dim])] }); bx += cw + 3; }
   bx += 4; const step = d => { HRUI.g = G0[(G0.indexOf(HRUI.g) + G0.length + d) % G0.length]; sfx('ui'); };
@@ -241,7 +241,8 @@ function hMarketBlock(c, x, y, w, h) {
 
 // ---------------- the hearths ----------------
 function hRealmHearths(c, x, y, w, h) {
-  const S = HS, R = S.realm, O = hRealmOrder(), narrow = w < 400, lw = narrow ? w : 192, rows = narrow ? 8 : max(1, floor((h - 12) / 10)), lh = rows * 10 + 12;
+  // (narrow, the list stands over the hearth chosen from it, and gives up rows, down to three, so that the hearth has its room)
+  const S = HS, R = S.realm, O = hRealmOrder(), narrow = w < 400, lw = narrow ? w : 192, rows = narrow ? clamp(floor((h - 4 - 168 - 12) / 10), 3, 8) : max(1, floor((h - 12) / 10)), lh = rows * 10 + 12;
   if (HRUI.sel < 0 || !R.w[HRUI.sel]) HRUI.sel = O[0];
   hHead(c, x, y, lw - 4, 'NEAREST FIRST', HUI.gold, 'road');
   pscroller({ x, y: y + 11, w: lw, h: rows * 10 }, O.length, rows); const top = UI.scroll;
@@ -285,7 +286,7 @@ function hRealmHearth(c, i, x, y, w, h) {
   ly += 16; const Wh = hMissionWho(HRUI.sq), any = Wh[0].length + Wh[1].length > 0, us = hMissionPow(Wh[0], Wh[1], 'men'), foe = hRealmFoe(W), p = hOdds(us / foe);
   line(!any ? 'Choose who goes.' : 'Theirs ' + round(foe * 10) + ', yours ' + round(us * 10) + ': ' + hOddsWord(p) + '.', !any ? HUI.mute : p >= .55 ? HUI.good : p >= .45 ? HUI.gold : HUI.bad);
   { const k = hCreed('war') ? 1.25 : 1; line('If it goes well: about ' + round(min(W.ag * .4, 30 + W.ag * .25) * k) + ' silver, their ' + W.sp + ' and food, and ' + (8 + W.lv * 3) + ' renown.', HUI.paper); }
-  line('Nobody watches the fight: it is weighed, as at the war table.', HUI.mute);
+  if (ly + 9 <= y + h - 20) line('Nobody watches the fight: it is weighed, as at the war table.', HUI.mute);   // (where there is room for it over the button)
   const why = hRealmRaidWhy(i, HRUI.sq), rw = min(w - 12, 96);
   hBtn(c, x + w - 6 - rw, y + h - 18, rw, 13, 'RIDE ON THEM', () => hRealmRaid(i, HRUI.sq), { off: !!why, why, main: !why, icon: HUI_IC.sword, tag: 'btn:realm raid ' + i,
     tip: [['RAID ' + W.hn.toUpperCase(), '#ff9a8a', HUI_IC.sword], ['if it goes well: a share of their silver, what they make, food, and renown', HUI.paper], ['they will think worse of you, and may pay riders to come at you', HUI.dim], ...(war ? [['it counts in your house\'s war', H ? H.col : HUI.gold]] : [])] });

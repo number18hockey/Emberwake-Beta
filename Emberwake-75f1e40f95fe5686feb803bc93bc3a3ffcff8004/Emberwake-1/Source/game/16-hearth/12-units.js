@@ -217,15 +217,17 @@ function hHit(a, v, dmg, o) {
     if (K.heavy && !big && v.st !== 'down') { v.st = 'stun'; v.stT = 16; } else if (v.st === 'wind' && dmg > v.maxhp * .16 && !big) { v.st = 'stun'; v.stT = 9; }
     v.mor -= dmg / v.maxhp * 42 + (rear ? 7 : side ? 3 : 0);
     hFx('hit', v.x, v.y - 10, { life: 9, a: from + PI, col: v.blood || '#c9423a' }); if (v.onScreen) sfx(dmg > 14 ? 'hit2' : 'hit', 45);
-    if (a === HU.cmd || v === HU.cmd) hPopAt(v.x + (Math.random() - .5) * 6, v.y - 24, String(max(1, round(dmg))) + (rear ? '!' : ''), v === HU.cmd ? '#ff9a8a' : rear ? '#ffd35a' : '#fff1a8');
+    const hard = a === HU.cmd && (a.hitMul > 1.5 || rear || v.hp <= 0);   // (a finishing blow, one from behind, or the last: big, and a moment's stop)
+    if (a === HU.cmd || v === HU.cmd) hPopAt(v.x + (Math.random() - .5) * 6, v.y - 24, String(max(1, round(dmg))) + (rear ? '!' : ''), v === HU.cmd ? '#ff9a8a' : rear ? '#ffd35a' : '#fff1a8', { dmg: 1, big: hard });
     if (a === HU.cmd && G.shake < 2) G.shake = min(3, G.shake + (K.heavy ? 2 : .8));
+    if (hard && !(typeof calmOn === 'function' && calmOn())) G.hitstop = max(G.hitstop | 0, v.hp <= 0 ? 4 : 3);
   }
   if (v.sq) v.sq.hurtT = HU.t; if (v.onHurt) v.onHurt(v, a, dmg, blocked); if (a && a.onHit && !blocked) a.onHit(a, v, dmg);
   if (v.hp <= 0) hFell(v, a);
   return dmg;
 }
 function hFell(u, by) {
-  u.hp = 0; u.tgt = null; u.mx = null; u.st = 'idle';
+  u.hp = 0; u.tgt = null; u.mx = null; u.st = 'idle'; if (u.onScreen) hFx('puff', u.x, u.y - 3, { life: 24, r: 9 });
   // those who stood near feel it; those who did it take heart
   hNear(u.x, u.y, 90, o => { if (!hAlive(o) || o === u || hDist(o, u) > 90) return; if (o.team === u.team) o.mor -= u.cap ? 22 : 8; else if (!o.calm) o.mor = min(100, o.mor + 4); });
   if (by && by.onKill) by.onKill(by, u);
@@ -302,10 +304,10 @@ function hFight(u, t, hold) {
 }
 // ---------------- small things seen for a moment: the sweep of a blow, sparks, words ----------------
 function hFx(k, x, y, o) { if (HU.fx.length < 160) HU.fx.push(Object.assign({ k, x, y, t: 0, life: 10 }, o)); }
-function hPopAt(x, y, text, col) { if (TOWN.pops.length < 28) TOWN.pops.push({ x, y, text, col, t: 0 }); }
+function hPopAt(x, y, text, col, o) { if (TOWN.pops.length < 28) TOWN.pops.push(hFeelStack(Object.assign({ x, y, text, col, t: 0, vx: frand(-.12, .12) }, o))); }
 function hFxDraw(c, al) {
   for (const f of HU.fx) {
-    const k = f.t / f.life;
+    const k = f.t / f.life, K = HFXK[f.k]; if (K !== undefined) { if (K) K(c, f, k, f.t + al); continue; }   // (the newer kinds: 27-feel.js)
     if (f.k === 'slash') { if (f.t > 7) continue; c.globalAlpha = (1 - k) * .85; c.fillStyle = f.team === 0 ? '#fff6d8' : '#ffd0c4'; const n = max(4, round(f.arc * f.r * .55)); for (let i = 0; i <= n; i++) { const a = f.a - f.arc + (f.arc * 2) * (i / n) * min(1, (f.t + 2) / 4), r = f.r - 1; c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r * .8), 2, 2); if (i % 2 === 0) c.fillRect(round(f.x + cos(a) * (r - 3)), round(f.y + sin(a) * (r - 3) * .8), 1, 1); } c.globalAlpha = 1; }
     else if (f.k === 'hit') { c.fillStyle = f.col; for (let i = 0; i < 5; i++) { const a = f.a + (hh(i, f.t0 || (f.t0 = (Math.random() * 999) | 0), 1) - .5) * 1.8, r = 2 + k * (7 + i * 2); c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r + k * k * 8), 1 + (i & 1), 1 + (i & 1)); } }
     else if (f.k === 'spark') { c.fillStyle = k < .5 ? '#fff6d8' : '#ffd35a'; for (let i = 0; i < 4; i++) { const a = i * 1.57 + .6, r = 1 + k * 6; c.fillRect(round(f.x + cos(a) * r), round(f.y + sin(a) * r), 1, 1); } if (f.t < 3) c.fillRect(round(f.x) - 1, round(f.y) - 1, 3, 3); }

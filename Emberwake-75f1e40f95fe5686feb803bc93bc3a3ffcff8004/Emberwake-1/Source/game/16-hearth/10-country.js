@@ -109,6 +109,12 @@ function hCountryMake() {
     site(reg, main, cx, cy, main === 'hold' ? (reg.ring === 1 ? 1 : 2) : reg.bio === 'ash' ? 3 : lv, 1);
     for (const kind of hShuffle(['den', 'ruin', 'barrow', 'grove', 'ruin', 'den'], R).slice(0, 2)) { const p = spot(reg, 0); if (p) site(reg, reg.bio === 'ash' && kind === 'den' ? 'barrow' : kind, p[0], p[1], reg.ring); }
   }
+  // (a country with fewer than two outlaws' camps has nearly nobody on its roads to fear and little on the war table to
+  // raid or burn: the den or barrow at the heart of a stretch of wood or moor, the nearest home first, is made one, and
+  // only then one in fen or crag, until there are two; most countries have that already and are left just as they were)
+  { const soft = s => C.regs[s.reg].bio === 'wood' || C.regs[s.reg].bio === 'moor' ? 0 : 1;
+    const can = C.sites.filter(s => s.main && (s.kind === 'den' || s.kind === 'barrow') && C.regs[s.reg].bio !== 'ash').sort((a, b) => soft(a) - soft(b) || C.regs[a.reg].ring - C.regs[b.reg].ring || a.id - b.id);
+    for (let k = 2 - C.sites.filter(s => s.kind === 'camp').length, i = 0; k > 0 && i < can.length; k--, i++) { can[i].kind = 'camp'; can[i].r = HSITE_R.camp; } }
   // a track leads to every place that is not on a road already
   for (const st of C.sites) { const reg = C.regs[st.reg]; if (st.main) continue; if (reg.home) road(st.x - C.x0, st.y - C.y0, mx + (st.x < hMid() ? -700 : 700), my, 4, 60); else road(st.x - C.x0, st.y - C.y0, reg.cx - C.x0, reg.cy - C.y0, 4, 60); }
   // what each tile is
@@ -181,7 +187,7 @@ function hFree(x, y, r, team) {
 function hSlowAt(x, y, light) { const k = HC.k[hTileOf(x, y)]; return k === HK.wood ? (light ? 1.25 : 1.75) : k === HK.marsh ? (light ? 1.3 : 1.6) : k === HK.road || k === HK.bridge ? .88 : 1; }
 
 // ---------------- finding the way ----------------
-const HPF = { g: null, f: null, from: null, mark: null, heap: null, run: 0, n: 0, calls: 0 };
+const HPF = { g: null, f: null, from: null, mark: null, heap: null, run: 0, n: 0, calls: 0, longT: -1e9 };   // (longT: when the last long look for a band was taken)
 function hTileCost(o, light, team) {
   const C = HC, k = C.k[o], c = HK_COST[k]; if (!c || C.sol[o]) return 0;
   if (C.gt[o]) { const g = C.gates[C.gt[o]]; if (g && !g.open && (g.own | 0) !== team) return c + 26; }

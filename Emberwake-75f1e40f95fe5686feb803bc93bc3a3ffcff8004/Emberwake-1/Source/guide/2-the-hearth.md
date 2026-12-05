@@ -11,9 +11,9 @@ You are the warden: the one figure that is yours to walk.
 | Key | What it does |
 | --- | --- |
 | **W A S D** | walk. **Shift** runs, while you have breath for it |
-| **Left mouse** | strike, the way the mouse points. Three blows in a row, and the third is the heavy one. Held down, the blows keep coming |
+| **Left mouse** | strike, the way the mouse points. Three blows in a row, and the third is the heavy one: it lunges, hits harder, and everything stops for a heartbeat when it lands. Held down, the blows keep coming. Clicked while a blow is still going, the next one comes the moment it can |
 | **Right mouse** | guard, for as long as your breath lasts. Run out of breath behind it and your guard breaks |
-| **Space** | roll: the way you are going, or away from where you look. Nothing touches you for a moment |
+| **Space** | roll: the way you are going, or away from where you look. Nothing touches you for a moment. Pressed in the middle of a blow, the roll comes the moment the blow lands. With too little breath for it, the breath bar flashes red and you stay where you are |
 | **E** (or **F**) | use what you stand by. Most things want it **held**: cut wood, search a wreck, bind a wound, beat out a fire |
 | **H** | a salve: nearly half your wounds, at once |
 | **G** | a fire pot, thrown where you look |
@@ -29,13 +29,16 @@ You are the warden: the one figure that is yours to walk.
 
 ## The screen
 
-- **Along the top** is the town at a glance: the fire, with the town's level and how much fuel it has; then everything in the store, raw things first, then what the workshops make, then the rare things; your people against your beds; your renown; once the realm has opened, your silver; how fast the day goes; and the day and the hour. Point at any of it to be told what it is, where it comes from and what it is for, and click a store to open the town book at its page.
+- **Along the top** is the town at a glance: the fire, with the town's level and how much fuel it has; then everything in the store, raw things first, then what the workshops make, then the rare things; your people against your beds; your renown; once the realm has opened, your silver; how fast the day goes; and the day and the hour. Point at any of it to be told what it is, where it comes from and what it is for, and click a store to open the town book at its page. When a store changes by more than a little, it lights up for a moment (green as it fills, red as it empties) with how much under it. The wood the fire burns one stick at a time does not.
 - **At the top left**, while the town is young, a card says what would help most next. Under it runs the town's news.
 - **At the top right** is the country round you (click it for the war table), and under it **COMMAND**, **WAR TABLE**, **TOWN**, **PEOPLE** and (once it has opened) **REALM**, each with its key.
 - **At the bottom right**, on a computer, the last of the realm's talk. It keeps out of the way of a fight. Click it for the realm's book.
-- **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Above them is a row for each squad.
+- **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Above them is a row for each squad. When a blow lands on you, what it took stays pale on the life bar for a moment and then drains away; a salve flashes it green. The breath bar flashes red when you ask for more than you have, and the pack row when your pack is full. Badly hurt, the edges of the screen redden.
 - **Cards.** Click a plot, a building, the hearth or a gate and its card opens at the bottom of the screen (in the middle, on a phone): what it is, its level in pips, what it does now, what the next level would do and what that costs (in red, what you are short of). Point at a greyed button and it says why it cannot be pressed (on a phone, keep a finger on it).
-- **Word across the top.** A deed, or something the council has learned, comes as a notice under the top bar, and goes again by itself.
+- **Word across the top.** A deed, or something the council has learned, comes as a notice under the top bar, and goes again by itself. On a narrow window it stands beside the news down the left, or the news gives way to it while it is there.
+- **Using things.** Stand by something you can use and its name shows over it, with **E**. Hold **E** and the line under the name fills as the work goes.
+- **Over the field**, numbers rise off whoever is struck (white as the blow lands, and big for a heavy blow, one from behind or the last), and off whatever you gather; two at once keep clear of each other. Chips fly off a log or a rock at every stroke of a tool, dust goes up round a building as it rises and again when it is done, a puff where someone falls, and embers climb off the hearth all night. The view runs a little ahead of the way you are going, and eases back when you stop.
+- The **CALM** screen motion (in **SETTINGS**) leaves out the heartbeat's stop when a heavy blow lands, and keeps the red edge of a bad wound still.
 
 ## Start with nothing
 
@@ -330,7 +333,7 @@ Hearthvale is one of fifteen stretches of country: woods, moors, fens, crags and
 | **A den** | wolves, a boar wallow or a bear's cave, by the land it lies in. Wolves circle and dart in from behind. Boars and bears leave you alone until you come close |
 | **A barrow** | the dark's own: husks that stand among the stones until something living comes near, and worse |
 | **A ruin** | what is left of somebody's tower, lived in by whoever found it, with a cache worth having |
-| **A camp** | outlaws: a fire, tents, a watch, and men who fight as a band |
+| **A camp** | outlaws: a fire, tents, a watch, and men who fight as a band. Every country has at least two, and while one stands its bands are about in the land round it by day |
 | **A mine** | an old adit with something living in it. Clear it and claim it (**E**), and it sends ore home every morning |
 | **A spring** | nothing here means harm. Drink, once a day |
 | **A hall** | another warden's, inside its palisade (see *The other wardens*) |

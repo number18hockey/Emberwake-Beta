@@ -73,15 +73,28 @@ function hSquadMove(q) {
     if (!q.goal) { q.ax = q.cx; q.ay = q.cy; return; }
   }
   if (!q.goal) return;
-  // (no way found at all: straight there if nothing stands between, and otherwise they stay where they are)
-  if (!q.path || !q.path.length) { const got = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light }); q.path = got && got.length ? got : hOpenLine(q.ax, q.ay, q.goal[0], q.goal[1], q.team) ? [[q.goal[0], q.goal[1]]] : [[q.ax, q.ay]]; q.pi = 0; }
+  // (no way found at all: straight there if nothing stands between, and otherwise they stay where they are; but staying
+  // counts as only part of the way, so that a band in a bay with no step from it nearer the goal takes the long look below)
+  if (!q.path || !q.path.length) { const got = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light }); q.path = got && got.length ? got : hOpenLine(q.ax, q.ay, q.goal[0], q.goal[1], q.team) ? [[q.goal[0], q.goal[1]]] : Object.assign([[q.ax, q.ay]], { partial: true }); q.pi = 0; }
   if (q.off > 60) q.held = (q.held | 0) + 1; else if (q.off < 30) q.held = 0;   // (a band waits for whoever is held up behind a gate; but not for ever)
   const P = q.path, p = P[min(q.pi, P.length - 1)], d = hypot(p[0] - q.ax, p[1] - q.ay), sp = q.slow * q.pace * (q.ord === 'back' || q.ord === 'charge' ? 1.2 : 1) * (q.off > 60 ? (q.held > 420 ? .5 : 0) : q.off > 36 ? .3 : q.off > 20 ? .65 : 1) / hSlowAt(q.ax, q.ay, q.light);
   if (d <= sp + .5) {
     q.ax = p[0]; q.ay = p[1];
     if (++q.pi >= P.length) {
-      // (only part of the way was found: on from here, for as long as each leg brings them nearer)
-      if (P.partial) { if (q.legG !== q.goal) { q.legG = q.goal; q.legD = 1e9; } const left = hypot(q.goal[0] - q.ax, q.goal[1] - q.ay); if (left > 40 && left < q.legD - 24) { q.legD = left; q.path = null; return; } }
+      // (only part of the way was found: on from here, for as long as each leg brings them nearer; and where one does not, as
+      // where the short way is shut by water or rock and the way round leads off from the goal first, one long look for the
+      // whole of the way before they give it up)
+      if (P.partial) {
+        if (q.legG !== q.goal) { q.legG = q.goal; q.legD = 1e9; q.legLong = 0; } const left = hypot(q.goal[0] - q.ax, q.goal[1] - q.ay), no = q.lookNo;
+        if (left > 40 && left < q.legD - 24) { q.legD = left; q.path = null; return; }
+        // (the long look is dear: one at a time across the land, any other band that wants one waiting its turn where it
+        // stands; and a band whose long look found no way does not take it again from about there for a goal about there)
+        if (left > 40 && !q.legLong && !(no && hypot(no[0] - q.goal[0], no[1] - q.goal[1]) < 96 && hypot(no[2] - q.ax, no[3] - q.ay) < 64)) {
+          const since = HU.t - HPF.longT; if (since >= 0 && since < 20) { q.path = Object.assign([[q.ax, q.ay]], { partial: true }); q.pi = 0; return; }
+          q.legLong = 1; HPF.longT = HU.t; const W = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light, most: 90000 });
+          if (W && W.length && !W.partial) { q.path = W; q.pi = 0; return; } q.lookNo = [q.goal[0], q.goal[1], q.ax, q.ay];
+        }
+      }
       q.path = null; if (q.way && q.way.length) { q.goal = q.way.shift(); return; }
       q.goal = null; q.way = null; if (q.gdir !== null) { q.dir = q.gdir; q.gdir = null; }
       if (q.ord === 'flank') { q.ord = 'charge'; q.form = 'wedge'; q.key = ''; } else if (q.ord === 'back' || q.ord === 'move') q.ord = 'hold';
@@ -252,7 +265,8 @@ function hWarband(q) {
   if (W.st === 'charge' && q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; }
 }
 // ---------------- small things everyone here uses ----------------
-function hBark(u, text, col) { if (u && u.onScreen && TOWN.pops.length < 24) TOWN.pops.push({ x: u.x, y: u.y - 28, text, col: col || '#fff1a8', t: 0 }); }
+// a shout over someone's head (not the same words twice at once: three squads that all see the same thing say it once)
+function hBark(u, text, col) { if (!u || !u.onScreen || TOWN.pops.length >= 24 || TOWN.pops.some(p => p.text === text && p.t < 45)) return; TOWN.pops.push(hFeelStack({ x: u.x, y: u.y - 28, text, col: col || '#fff1a8', t: 0 })); }
 // where a point is, in words
 function hWhere(x, y) {
   const d = x - hMid(), h = hTownHalf();

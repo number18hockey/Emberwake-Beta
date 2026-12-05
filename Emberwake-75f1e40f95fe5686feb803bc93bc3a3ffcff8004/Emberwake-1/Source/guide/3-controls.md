@@ -62,7 +62,7 @@ Touch controls appear by themselves, whichever way up you hold it. With a mouse 
 - **Crafting: SIMPLE** (the default). At a station you click what you want and it is made after a short bar fills (shift-click makes five). Fires and kilns work whenever they have fuel, and light themselves from your sticks or logs; food never burns. **HANDS-ON** brings back the station games (sawing, the potter's wheel, the bellows, the anvil...), heat and the kiln's damper, and food that chars if you forget it.
 
 - **Effects: FULL** (the default): the glow of fires and blades, the colour each land and season gives the air, the morning mist, the embers your Waker trails at a run, and rain running down the screen. **Effects: PLAIN** turns those off; try it if the game stutters on an older machine.
-- **Screen motion: FULL** (the default). **CALM** shakes the screen less, and keeps it still when you are sick (it only tints).
+- **Screen motion: FULL** (the default). **CALM** shakes the screen less, and keeps it still when you are sick (it only tints). In the town it also leaves out the moment's stop when a heavy blow lands, and keeps the red edge of a bad wound still.
 - **FPS MODE: OFF** (the default). Turn it on to stop particle effects and hide the lesser parts of the HUD, for a cleaner and smoother view. Health, stamina, the hotbar, boss bars and a clear aiming cross stay. The game stays side-on (it is not a first-person view), and the world, the fighting and play with friends are the same.
 
 The menu also shows the **day and the season**, and what kind of world this one is (its three traits).
