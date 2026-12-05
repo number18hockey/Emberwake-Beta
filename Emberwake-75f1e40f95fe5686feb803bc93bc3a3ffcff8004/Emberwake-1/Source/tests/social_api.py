@@ -26,9 +26,9 @@ class SocialApiTests(unittest.TestCase):
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.base = f"http://127.0.0.1:{self.server.server_port}"
-        self.alice = self.call("POST", "/api/register", {"username": "Alice", "password": "password-one"})
-        self.bob = self.call("POST", "/api/register", {"username": "Bob", "password": "password-two"})
-        self.eve = self.call("POST", "/api/register", {"username": "Eve", "password": "password-three"})
+        self.alice = self.call("POST", "/api/register", {"username": "Alice", "email": "alice@example.test", "password": "password-one"})
+        self.bob = self.call("POST", "/api/register", {"username": "Bob", "email": "bob@example.test", "password": "password-two"})
+        self.eve = self.call("POST", "/api/register", {"username": "Eve", "email": "eve@example.test", "password": "password-three"})
 
     def tearDown(self):
         self.server.shutdown()
@@ -61,13 +61,17 @@ class SocialApiTests(unittest.TestCase):
             row = db.execute("SELECT salt,password_hash FROM users WHERE username_key='alice'").fetchone()
             self.assertNotEqual(row["password_hash"], b"password-one")
             self.assertEqual(len(row["salt"]), 16)
-        self.call("POST", "/api/register", {"username": "aLiCe", "password": "password-four"}, expected=409)
+        self.call("POST", "/api/register", {"username": "aLiCe", "email": "alice2@example.test", "password": "password-four"}, expected=409)
+        self.call("POST", "/api/register", {"username": "Other", "email": "alice@example.test", "password": "password-four"}, expected=409)
+        email_login = self.call("POST", "/api/login", {"username": "alice@example.test", "password": "password-one"})
+        self.assertEqual(email_login["user"]["username"], "Alice")
 
     def test_service_serves_game_with_social_entrypoint(self):
         with urlopen(self.base + "/Emberwake.html", timeout=5) as response:
             page = response.read().decode("utf-8")
-        self.assertIn("socialOpen", page)
-        self.assertIn("SOCIAL", page)
+        self.assertIn("onlineAuthenticate", page)
+        self.assertIn("PRIVATE TOWN", page)
+        self.assertNotIn("EMBERWAKE SOCIAL", page)
 
     def test_friend_requests_gate_private_messages(self):
         self.call("POST", "/api/messages", {"to": "Bob", "text": "hello"}, self.alice["token"], expected=400)
@@ -126,8 +130,154 @@ class SocialApiTests(unittest.TestCase):
 
     def test_authentication_required_and_message_size_bounded(self):
         self.call("GET", "/api/social", expected=401)
+        self.call("GET", "/api/me", expected=401)
+        self.assertEqual(self.call("GET", "/api/me", token=self.alice["token"])["user"]["username"], "Alice")
         self.add_friends()
         self.call("POST", "/api/messages", {"to": "Bob", "text": "x" * 501, "clientKey": "message-key-02"}, self.alice["token"], expected=400)
+
+    def test_private_towns_are_account_scoped_and_revision_checked(self):
+        alice_town = self.call("GET", "/api/town", token=self.alice["token"])
+        bob_town = self.call("GET", "/api/town", token=self.bob["token"])
+        self.assertEqual(alice_town["snapshot"], {})
+        self.assertEqual(bob_town["snapshot"], {})
+        saved = self.call(
+            "POST", "/api/town/save",
+            {"snapshot": {"name": "Alice's town", "stock": {"wood": 12}}, "revision": 0},
+            self.alice["token"],
+        )
+        self.assertEqual(saved["revision"], 1)
+        self.assertEqual(
+            self.call("GET", "/api/town", token=self.alice["token"])["snapshot"]["name"],
+            "Alice's town",
+        )
+        self.assertEqual(self.call("GET", "/api/town", token=self.bob["token"])["snapshot"], {})
+        self.call(
+            "POST", "/api/town/save",
+            {"snapshot": {"name": "stale overwrite"}, "revision": 0},
+            self.alice["token"], expected=409,
+        )
+        self.call(
+            "POST", "/api/town/save",
+            {"snapshot": [], "revision": 1},
+            self.alice["token"], expected=400,
+        )
+
+    def test_town_invites_are_private_expiring_and_closeable(self):
+        self.call(
+            "POST", "/api/town/save",
+            {"snapshot": {"town": {"stock": {"wood": 1}, "cmd": {"x": 5, "y": 6}}}, "revision": 0},
+            self.alice["token"],
+        )
+        hosted = self.call("POST", "/api/town/host", {}, self.alice["token"])
+        self.assertRegex(hosted["code"], r"^[A-HJ-NP-Z2-9]{12}$")
+        self.call("POST", "/api/town/join", {"code": hosted["code"]}, self.alice["token"], expected=400)
+        self.call("POST", "/api/town/join", {"code": hosted["code"]}, self.bob["token"])
+        visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
+        self.assertEqual(visitor["role"], "visitor")
+        self.assertEqual(visitor["snapshot"]["town"]["stock"]["wood"], 1)
+        owner = self.call("GET", "/api/town/session", token=self.alice["token"])
+        self.assertEqual(owner["role"], "host")
+        self.assertEqual(owner["visitors"], ["Bob"])
+        self.call(
+            "POST", "/api/town/session/save",
+            {
+                "code": hosted["code"], "revision": visitor["revision"],
+                "snapshot": {"town": {"stock": {"wood": 9}, "cmd": {"x": 100, "y": 200}}},
+            },
+            self.bob["token"],
+        )
+        shared = self.call("GET", "/api/town/session", token=self.alice["token"])
+        self.assertEqual(shared["snapshot"]["town"]["stock"]["wood"], 9)
+        self.assertEqual(shared["snapshot"]["town"]["cmd"], {"x": 5, "y": 6})
+        self.assertEqual(self.call("GET", "/api/town", token=self.bob["token"])["snapshot"], {})
+        self.call(
+            "POST", "/api/town/session/save",
+            {
+                "code": hosted["code"], "revision": visitor["revision"],
+                "snapshot": {"town": {"stock": {"wood": 12}}},
+            },
+            self.bob["token"], expected=409,
+        )
+        self.call("POST", "/api/town/host/close", {}, self.alice["token"])
+        self.call("GET", "/api/town/session", token=self.bob["token"], expected=400)
+        self.call("POST", "/api/town/join", {"code": "INVALID"}, self.eve["token"], expected=400)
+
+    def test_town_player_presence_is_limited_to_session_members(self):
+        self.call(
+            "POST", "/api/town/save",
+            {"snapshot": {"town": {"cmd": {"x": 20, "y": 30}}}, "revision": 0},
+            self.alice["token"],
+        )
+        hosted = self.call("POST", "/api/town/host", {}, self.alice["token"])
+        self.call("POST", "/api/town/join", {"code": hosted["code"]}, self.bob["token"])
+        self.call(
+            "POST", "/api/town/player",
+            {"code": hosted["code"], "x": 45.5, "y": 62, "skin": 1, "hat": 2},
+            self.bob["token"],
+        )
+        self.call(
+            "POST", "/api/town/player",
+            {"code": hosted["code"], "x": 20, "y": 30, "skin": 0, "hat": 0},
+            self.alice["token"],
+        )
+        bob_view = self.call("GET", "/api/town/session", token=self.bob["token"])
+        self.assertEqual(bob_view["players"][0]["username"], "Alice")
+        bob_players = self.call("GET", "/api/town/players", token=self.bob["token"])
+        self.assertEqual(bob_players["players"][0]["username"], "Alice")
+        alice_view = self.call("GET", "/api/town/session", token=self.alice["token"])
+        self.assertEqual(alice_view["players"][0]["username"], "Bob")
+        self.assertEqual((alice_view["players"][0]["x"], alice_view["players"][0]["y"]), (45.5, 62))
+        self.call(
+            "POST", "/api/town/player",
+            {"code": hosted["code"], "x": 100001, "y": 62, "skin": 1, "hat": 2},
+            self.bob["token"], expected=400,
+        )
+        self.call("GET", "/api/town/players", token=self.eve["token"], expected=400)
+        self.call(
+            "POST", "/api/town/player",
+            {"code": hosted["code"], "x": 0, "y": 0, "skin": 0, "hat": 0},
+            self.eve["token"], expected=400,
+        )
+
+    def test_global_market_purchases_are_shared_atomic_and_idempotent(self):
+        self.call(
+            "POST", "/api/town/save",
+            {"snapshot": {"town": {"stock": {"wood": 3}}}, "revision": 0},
+            self.alice["token"],
+        )
+        self.call(
+            "POST", "/api/town/save",
+            {"snapshot": {"town": {"stock": {"wood": 0}}}, "revision": 0},
+            self.bob["token"],
+        )
+        listing = self.call(
+            "POST", "/api/market/list",
+            {"itemId": "wood", "itemName": "Wood", "stock": 3, "unitPrice": 20, "revision": 1},
+            self.alice["token"],
+        )["listingId"]
+        self.assertEqual(self.call("GET", "/api/market", token=self.bob["token"])["listings"][0]["stock"], 3)
+        purchase = {"listingId": listing, "quantity": 2, "requestKey": "market-purchase-0001"}
+        first = self.call("POST", "/api/market/buy", purchase, self.bob["token"])
+        retry = self.call("POST", "/api/market/buy", purchase, self.bob["token"])
+        self.assertEqual(first, retry)
+        self.assertEqual(first["coins"], social_server.STARTER_COINS - 40)
+        self.assertEqual(first["townRevision"], 2)
+        self.assertEqual(
+            self.call("GET", "/api/town", token=self.bob["token"])["snapshot"]["town"]["stock"]["wood"],
+            2,
+        )
+        self.assertEqual(self.call("GET", "/api/market", token=self.eve["token"])["listings"][0]["stock"], 1)
+        self.assertEqual(self.call("GET", "/api/social", token=self.alice["token"])["coins"], social_server.STARTER_COINS + 40)
+        self.call(
+            "POST", "/api/market/buy",
+            {"listingId": listing, "quantity": 2, "requestKey": "market-purchase-0002"},
+            self.eve["token"], expected=409,
+        )
+        self.call(
+            "POST", "/api/market/buy",
+            {"listingId": listing, "quantity": 1, "requestKey": purchase["requestKey"]},
+            self.bob["token"], expected=409,
+        )
 
 
 if __name__ == "__main__":

@@ -321,7 +321,7 @@ function hearthStep() {
   hearthTick();
   if (G.slowT > 0) G.slowT--;
   if (G.savedNote && ++G.savedNote.t > 120) G.savedNote = null;
-  if (WORLD.id && G.dirty && ++G.saveT > 3600) saveWorld(true);
+  if (WORLD.id && G.dirty && ++G.saveT > (ONLINE.token && WORLD.hearth ? 120 : 3600)) saveWorld(true);
   endTick();
 }
 // looking down on the field to command (TAB), and back to your own two feet

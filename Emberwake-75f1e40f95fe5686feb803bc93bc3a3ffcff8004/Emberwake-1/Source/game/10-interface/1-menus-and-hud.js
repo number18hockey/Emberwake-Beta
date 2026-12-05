@@ -192,16 +192,15 @@ function drawTitle(c) {
     titleCard(c, x0, cy, cw, ch, 'ALONE', '#ffd35a', 'fire', alone);
     titleCard(c, x0 + cw + gap, cy, cw, ch, 'WITH FRIENDS', '#7ddc6f', 'friends', friends);
     titleCard(c, x0 + (cw + gap) * 2, cy, cw, ch, 'THE ARENAS', '#ff6b6b', 'arena', arenas);
-    const by = min(uh - 30, cy + ch + 10), bw = min(96, floor((uw - 40) / 3)), bx = round((uw - bw * 3 - 8) / 2);
+    const by = min(uh - 30, cy + ch + 10), bw = min(112, floor((uw - 32) / 2)), bx = round((uw - bw * 2 - 8) / 2);
     button(c, bx, by, bw, 14, 'HOW TO PLAY', howto);
-    button(c, bx + bw + 4, by, bw, 14, 'COSMETIC SHOP', shop);
-    button(c, bx + (bw + 4) * 2, by, bw, 14, 'SOCIAL', socialOpen);
+    button(c, bx + bw + 8, by, bw, 14, 'COSMETIC SHOP', shop);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
   } else {
     // a narrow window: one plain column
     const bw = min(176, uw - 16), bx = round((uw - bw) / 2); let by = max(ly + 56, round(uh * .36));
     for (const r of [...alone, ...friends, ...arenas]) { button(c, bx, by, bw, 16, r[0], r[1], r[2] || {}); by += 19; }
-    for (const [l, fn] of [['SETTINGS', () => { G.state = 'settings'; sfx('ui'); }], ['HOW TO PLAY', howto], ['COSMETIC SHOP', shop], ['SOCIAL', socialOpen]]) { button(c, bx, by, bw, 14, l, fn); by += 16; }
+    for (const [l, fn] of [['SETTINGS', () => { G.state = 'settings'; sfx('ui'); }], ['HOW TO PLAY', howto], ['COSMETIC SHOP', shop]]) { button(c, bx, by, bw, 14, l, fn); by += 16; }
   }
   const vs = 'version ' + GAME_VERSION; textS(c, vs, uw - textW(vs) - 4, uh - 10, '#6a6485');
 }

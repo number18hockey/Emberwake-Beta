@@ -66,6 +66,14 @@ function hUnitsTick() {
   const U = HU; U.t++; hGridBuild(); let gone = false;
   for (const u of U.list) {
     u.px = u.x; u.py = u.y; if (u.gone) { gone = true; continue; } if (u.dead) { if (++u.deadT > 1500) u.gone = true; continue; }
+    if (u.onlineRemote) {
+      const dx = u.netX - u.x, dy = u.netY - u.y;
+      u.x += dx * .35; u.y += dy * .35;
+      const step = hypot(u.x - u.px, u.y - u.py);
+      u.moving = step > .08 ? min(1, step / max(.1, u.spd)) : 0;
+      if (u.moving) u.walk += step * .2;
+      continue;
+    }
     hUnitTick(u);
   }
   hProjTick(); for (let i = U.fx.length - 1; i >= 0; i--) if (++U.fx[i].t >= U.fx[i].life) U.fx.splice(i, 1);

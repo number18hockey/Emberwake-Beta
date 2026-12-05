@@ -1,347 +1,492 @@
-// ---------------- Emberwake Social ----------------
-const SOCIAL = { token: '', user: null, state: null, open: false, chatUser: '', lastMessage: 0, busy: false, polling: false, messageLoad: null, messageSending: false, pendingMessage: null };
+// Online accounts, private towns, friend codes, and the shared market.
+const ONLINE = {
+  token: '', user: null, profileId: '', open: false, page: 'auth', busy: false,
+  role: '', code: '', revision: 0, ownRevision: 0, lastPoll: 0, saving: false, savePromise: null, pendingSnapshot: null, conflict: false,
+  players: [], units: new Map(), note: '', error: '', resetToken: '', market: []
+};
 
-function socialBuildPanel() {
-  if (document.getElementById('socialOverlay')) return;
+function accountApi(path, body, method) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (ONLINE.token) headers.Authorization = 'Bearer ' + ONLINE.token;
+  return fetch('/api/' + path, {
+    method: method || (body === undefined ? 'GET' : 'POST'),
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: 'no-store'
+  }).then(async response => {
+    let data;
+    try { data = await response.json(); }
+    catch (e) { throw new Error('The account service returned an unreadable response.'); }
+    if (!response.ok) throw new Error(data && typeof data.error === 'string' ? data.error : 'The account request failed.');
+    return data;
+  }).catch(error => {
+    if (error instanceof TypeError) throw new Error('Account service unavailable. Open the game from its online service.');
+    throw error;
+  });
+}
+
+function accountPanel() {
+  if (document.getElementById('accountOverlay')) return;
   const style = document.createElement('style');
   style.textContent = `
-    #socialOverlay{display:none;position:fixed;inset:0;z-index:5;align-items:center;justify-content:center;padding:16px;background:rgba(8,6,13,.82);font:14px/1.4 system-ui,sans-serif;color:#e8edf2}
-    #socialOverlay.open{display:flex}
-    #socialCard{display:flex;flex-direction:column;width:min(900px,100%);height:min(660px,100%);background:#16121f;border:1px solid #4a4460;border-top:3px solid #7ddc6f;border-radius:8px;box-shadow:0 12px 50px #000b;overflow:hidden}
-    #socialHeader{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #3d3a52}
-    #socialHeader h2{flex:1;margin:0;color:#7ddc6f;font:700 18px Menlo,Consolas,monospace;letter-spacing:2px}
-    #socialContent{display:flex;flex:1;min-height:0}
-    #socialAuth{width:min(360px,100%);margin:auto;padding:20px}
-    #socialAuth h3{margin:0 0 6px;color:#ffd35a}
-    #socialAuth p,#socialNote{color:#b9bdd0}
-    #socialMain{display:none;flex:1;min-height:0}
-    #socialSide{width:280px;min-width:220px;display:flex;flex-direction:column;gap:12px;padding:12px;border-right:1px solid #3d3a52;overflow:auto}
-    #socialChat{display:flex;flex:1;min-width:0;flex-direction:column;padding:12px}
-    .socialSection{border:1px solid #3d3a52;border-radius:6px;padding:8px}
-    .socialSection h3{margin:0 0 7px;color:#ffd35a;font:700 12px Menlo,Consolas,monospace;letter-spacing:1px}
-    .socialRow{display:flex;align-items:center;gap:6px;margin:5px 0}
-    .socialRow button:first-child{flex:1;text-align:left}
-    .socialRow small{display:block;color:#8b8fa3}
-    .socialForm{display:flex;gap:6px;margin-top:8px}
-    .socialForm input{min-width:0;flex:1}
-    .socialInput{width:100%;margin:5px 0 10px}
-    #socialMessages{flex:1;min-height:120px;overflow:auto;padding:6px;background:#100d17;border:1px solid #3d3a52;border-radius:6px}
-    .socialMessage{margin:5px 0;padding:6px 8px;border-radius:6px;background:#211b2c;overflow-wrap:anywhere}
-    .socialMessage.mine{background:#1c302c}
-    .socialMessage strong{color:#ffd35a}
-    .socialMessage p{margin:2px 0 0;white-space:pre-wrap}
-    #socialChatControls{display:flex;gap:6px;margin-top:8px}
-    #socialChatControls input[type=text]{flex:1;min-width:0}
-    #socialGiftControls{display:flex;gap:6px;margin-top:8px}
-    #socialGiftControls input{width:90px}
-    #socialNote{min-height:20px;margin:8px 0 0}
-    #socialNote.error{color:#ff9a8a}
-    .socialButton{border:1px solid #4a4460;border-radius:5px;padding:7px 10px;background:#262234;color:#e8edf2;font:600 13px system-ui,sans-serif;cursor:pointer}
-    .socialButton:hover{border-color:#7ddc6f;color:#fff1a8}
-    .socialButton.primary{border-color:#7ddc6f;color:#fff1a8}
-    .socialButton.danger{border-color:#9c4a4a;color:#ff9a8a}
-    .socialButton:disabled{opacity:.5;cursor:default}
-    .socialField{box-sizing:border-box;border:1px solid #4a4460;border-radius:4px;padding:8px;background:#0e0b14;color:#e8edf2;font:14px system-ui,sans-serif}
-    .socialField:focus{outline:2px solid #7ddc6f;outline-offset:1px}
-    @media(max-width:620px){#socialOverlay{padding:7px}#socialCard{height:100%}#socialHeader{padding:10px}#socialHeader h2{font-size:15px}#socialContent{flex-direction:column}#socialAuth{box-sizing:border-box}#socialSide{box-sizing:border-box;width:100%;min-width:0;max-height:42%;border-right:0;border-bottom:1px solid #3d3a52;padding:8px;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:6px}#socialSide>.socialSection{min-width:0}#socialChat{padding:8px}#socialMessages{min-height:90px}}
+    #accountOverlay{display:none;position:fixed;inset:0;z-index:5;align-items:center;justify-content:center;padding:16px;background:rgba(8,6,13,.86);font:14px/1.45 system-ui,sans-serif;color:#e8edf2}
+    #accountOverlay.open{display:flex}
+    #accountCard{box-sizing:border-box;width:min(460px,100%);max-height:100%;overflow:auto;padding:22px;background:#16121f;border:1px solid #4a4460;border-top:3px solid #ffb347;border-radius:8px;box-shadow:0 12px 50px #000b}
+    #accountCard h1{margin:0 0 5px;color:#ffd35a;font:700 20px Menlo,Consolas,monospace;letter-spacing:2px}
+    #accountCard h2{margin:16px 0 8px;color:#ffd35a;font:700 13px Menlo,Consolas,monospace;letter-spacing:1px}
+    #accountCard p{color:#b9bdd0}
+    .accountField{box-sizing:border-box;width:100%;margin:5px 0 12px;padding:10px;border:1px solid #4a4460;border-radius:4px;background:#0e0b14;color:#e8edf2;font:14px system-ui,sans-serif}
+    .accountField:focus{outline:2px solid #ffb347;outline-offset:1px}
+    .accountButtons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .accountButton{border:1px solid #4a4460;border-radius:5px;padding:9px 12px;background:#262234;color:#e8edf2;font:700 12px system-ui,sans-serif;letter-spacing:.5px;cursor:pointer}
+    .accountButton:hover{border-color:#ffb347;color:#fff1a8}
+    .accountButton.primary{border-color:#ffb347;color:#fff1a8}
+    .accountButton:disabled{opacity:.55;cursor:default}
+    .accountNote{min-height:20px;margin-top:12px;color:#b9bdd0}
+    .accountNote.error{color:#ff9a8a}
+    .accountCheck{display:flex;align-items:center;gap:7px;color:#b9bdd0}
+    .accountCode{padding:14px;border:1px dashed #ffb347;border-radius:5px;background:#100d17;color:#fff1a8;font:700 22px Menlo,Consolas,monospace;letter-spacing:4px;text-align:center;user-select:all}
+    @media(max-width:520px){#accountOverlay{padding:8px}#accountCard{padding:17px}}
   `;
   document.head.appendChild(style);
   const overlay = document.createElement('div');
-  overlay.id = 'socialOverlay';
-  overlay.innerHTML = `
-    <section id="socialCard" role="dialog" aria-modal="true" aria-labelledby="socialTitle">
-      <header id="socialHeader"><h2 id="socialTitle">EMBERWAKE SOCIAL</h2><span id="socialWallet"></span><button class="socialButton" id="socialClose" type="button">CLOSE</button></header>
-      <div id="socialContent">
-        <form id="socialAuth">
-          <h3>Online account</h3>
-          <p>Separate from your local Emberwake save account. Use the same username to find friends.</p>
-          <label for="socialUsername">Username</label><input class="socialField socialInput" id="socialUsername" name="username" minlength="3" maxlength="18" pattern="[A-Za-z0-9_-]{3,18}" autocomplete="username" required>
-          <label for="socialPassword">Password</label><input class="socialField socialInput" id="socialPassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required>
-          <div class="socialRow"><button class="socialButton primary" id="socialSignIn" type="submit">SIGN IN</button><button class="socialButton" id="socialRegister" type="button">CREATE ONLINE ACCOUNT</button></div>
-          <p>Online activity is shared with accepted friends only. Coins here are separate from arena coins.</p>
-        </form>
-        <div id="socialMain">
-          <aside id="socialSide">
-            <section class="socialSection"><h3>ADD A FRIEND</h3><form id="socialAddForm" class="socialForm"><input class="socialField" id="socialAddName" aria-label="Friend username" placeholder="Username" maxlength="18" required><button class="socialButton primary" type="submit">ADD</button></form></section>
-            <section class="socialSection"><h3>REQUESTS</h3><div id="socialRequests"></div></section>
-            <section class="socialSection"><h3>FRIENDS</h3><div id="socialFriends"></div></section>
-            <button class="socialButton" id="socialLogout" type="button">SIGN OUT</button>
-          </aside>
-          <section id="socialChat">
-            <div id="socialChatHeading">Choose a friend to chat.</div>
-            <div id="socialMessages" aria-live="polite"></div>
-            <form id="socialChatControls"><input class="socialField" id="socialMessageText" type="text" maxlength="500" placeholder="Message your friend..." autocomplete="off" disabled><button class="socialButton primary" type="submit" disabled>SEND</button></form>
-            <form id="socialGiftControls"><input class="socialField" id="socialCoinAmount" type="number" min="1" max="10000" value="1" aria-label="Coins to send" disabled><button class="socialButton" type="submit" disabled>SEND COINS</button></form>
-          </section>
-        </div>
-      </div>
-      <div id="socialNote" role="status" aria-live="polite"></div>
-    </section>`;
+  overlay.id = 'accountOverlay';
+  overlay.innerHTML = `<section id="accountCard" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <h1 id="accountTitle">EMBERWAKE</h1><p id="accountLead"></p><div id="accountBody"></div>
+    <div id="accountNote" class="accountNote" role="status" aria-live="polite"></div></section>`;
   document.body.appendChild(overlay);
-  document.getElementById('socialClose').addEventListener('click', socialClose);
-  document.getElementById('socialAuth').addEventListener('submit', e => { e.preventDefault(); socialAuthenticate(false); });
-  document.getElementById('socialRegister').addEventListener('click', () => socialAuthenticate(true));
-  document.getElementById('socialAddForm').addEventListener('submit', e => { e.preventDefault(); socialAddFriend(); });
-  document.getElementById('socialChatControls').addEventListener('submit', e => { e.preventDefault(); socialSendMessage(); });
-  document.getElementById('socialGiftControls').addEventListener('submit', e => { e.preventDefault(); socialSendCoins(); });
-  document.getElementById('socialLogout').addEventListener('click', socialLogout);
-  overlay.addEventListener('click', e => { if (e.target === overlay) socialClose(); });
-  window.addEventListener('keydown', e => { if (SOCIAL.open && e.key === 'Escape' && !e.target.matches('input')) { e.preventDefault(); socialClose(); } });
+  window.addEventListener('keydown', e => {
+    if (ONLINE.open && e.key === 'Escape' && !e.target.matches('input')) {
+      if (ONLINE.page === 'host') onlineHide();
+      else if (ONLINE.page === 'market') onlineMenu();
+    }
+  });
 }
 
-async function socialApi(path, body, method) {
-  const headers = { 'Content-Type': 'application/json' };
-  if (SOCIAL.token) headers.Authorization = 'Bearer ' + SOCIAL.token;
-  let response;
-  try {
-    response = await fetch('/api/' + path, {
-      method: method || (body === undefined ? 'GET' : 'POST'),
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      cache: 'no-store'
-    });
-  } catch (e) {
-    throw new Error('Social service unavailable. Open Emberwake from the online service server.');
-  }
-  let data;
-  try { data = await response.json(); } catch (e) { throw new Error('The social service returned an unreadable response.'); }
-  if (!response.ok) throw new Error(data && typeof data.error === 'string' ? data.error : 'The social request failed.');
-  return data;
-}
-
-function socialNote(message, error = false) {
-  const el = document.getElementById('socialNote');
+function accountNote(text, error = false) {
+  const el = document.getElementById('accountNote');
   if (!el) return;
-  el.textContent = message || '';
+  el.textContent = text || '';
   el.classList.toggle('error', !!error);
 }
-
-function socialOpen() {
-  socialBuildPanel();
-  SOCIAL.open = true;
-  document.getElementById('socialOverlay').classList.add('open');
-  socialNote('');
-  if (SOCIAL.token) socialRefresh();
-  else {
-    const field = document.getElementById('socialUsername');
-    if (!field.value && ACCOUNT.active) field.value = ACCOUNT.active.name;
-    field.focus();
+function accountShow(page, note = '') {
+  accountPanel();
+  ONLINE.page = page;
+  ONLINE.open = true;
+  document.getElementById('accountOverlay').classList.add('open');
+  const body = document.getElementById('accountBody');
+  const lead = document.getElementById('accountLead');
+  accountNote(note);
+  if (page === 'auth') {
+    lead.textContent = 'Sign in or create an account to enter your private town.';
+    body.innerHTML = `<form id="accountLogin">
+      <label for="accountIdentity">Username or email</label><input class="accountField" id="accountIdentity" name="username" autocomplete="username" required>
+      <label for="accountPassword">Password</label><input class="accountField" id="accountPassword" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required>
+      <label class="accountCheck"><input id="accountRemember" type="checkbox" checked> Remember me on this device</label>
+      <div class="accountButtons"><button class="accountButton primary" type="submit">LOG IN</button><button class="accountButton" id="accountShowRegister" type="button">CREATE ACCOUNT</button><button class="accountButton" id="accountShowRecovery" type="button">FORGOT PASSWORD?</button></div>
+    </form>`;
+    body.querySelector('#accountLogin').addEventListener('submit', e => { e.preventDefault(); onlineAuthenticate(false); });
+    body.querySelector('#accountShowRegister').addEventListener('click', () => accountShow('register'));
+    body.querySelector('#accountShowRecovery').addEventListener('click', () => accountShow('recover'));
+    body.querySelector('#accountIdentity').focus();
+  } else if (page === 'register') {
+    lead.textContent = 'Choose a unique username, a recovery email, and a password of at least 8 characters.';
+    body.innerHTML = `<form id="accountRegister">
+      <label for="accountUsername">Username</label><input class="accountField" id="accountUsername" name="username" minlength="3" maxlength="18" pattern="[A-Za-z0-9_-]{3,18}" autocomplete="username" required>
+      <label for="accountEmail">Email for password recovery</label><input class="accountField" id="accountEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
+      <label for="accountPassword">Password</label><input class="accountField" id="accountPassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+      <label for="accountConfirm">Confirm password</label><input class="accountField" id="accountConfirm" name="confirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+      <label class="accountCheck"><input id="accountRemember" type="checkbox" checked> Remember me on this device</label>
+      <div class="accountButtons"><button class="accountButton primary" type="submit">CREATE ACCOUNT</button><button class="accountButton" id="accountBack" type="button">BACK TO LOG IN</button></div>
+    </form>`;
+    body.querySelector('#accountRegister').addEventListener('submit', e => { e.preventDefault(); onlineAuthenticate(true); });
+    body.querySelector('#accountBack').addEventListener('click', () => accountShow('auth'));
+    body.querySelector('#accountUsername').focus();
+  } else if (page === 'recover') {
+    lead.textContent = 'We will email a one-time password reset link if the account is registered.';
+    body.innerHTML = `<form id="accountRecover">
+      <label for="accountEmail">Account email</label><input class="accountField" id="accountEmail" name="email" type="email" autocomplete="email" required>
+      <div class="accountButtons"><button class="accountButton primary" type="submit">SEND RESET LINK</button><button class="accountButton" id="accountBack" type="button">BACK TO LOG IN</button></div>
+    </form>`;
+    body.querySelector('#accountRecover').addEventListener('submit', e => { e.preventDefault(); onlineRecover(); });
+    body.querySelector('#accountBack').addEventListener('click', () => accountShow('auth'));
+    body.querySelector('#accountEmail').focus();
+  } else if (page === 'reset') {
+    lead.textContent = 'Choose a new password for your Emberwake account.';
+    body.innerHTML = `<form id="accountReset">
+      <label for="accountPassword">New password</label><input class="accountField" id="accountPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+      <label for="accountConfirm">Confirm new password</label><input class="accountField" id="accountConfirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+      <div class="accountButtons"><button class="accountButton primary" type="submit">RESET PASSWORD</button></div>
+    </form>`;
+    body.querySelector('#accountReset').addEventListener('submit', e => { e.preventDefault(); onlineResetPassword(); });
+    body.querySelector('#accountPassword').focus();
+  } else if (page === 'menu') {
+    lead.textContent = `Signed in as ${ONLINE.user.username}. Choose where to go.`;
+    body.innerHTML = `<div class="accountButtons"><button class="accountButton primary" id="accountPrivate">PRIVATE TOWN</button><button class="accountButton primary" id="accountJoin">JOIN A FRIEND</button></div>
+      <div id="accountJoinForm" hidden><h2>JOIN A FRIEND</h2><label for="accountCode">Invitation code</label><input class="accountField" id="accountCode" maxlength="12" autocomplete="off" placeholder="12-character code"><div class="accountButtons"><button class="accountButton primary" id="accountJoinSubmit">JOIN</button><button class="accountButton" id="accountJoinBack">BACK</button></div></div>
+      <div class="accountButtons"><button class="accountButton" id="accountLogout">SIGN OUT</button></div>`;
+    body.querySelector('#accountPrivate').addEventListener('click', onlinePrivateTown);
+    body.querySelector('#accountJoin').addEventListener('click', () => { body.querySelector('#accountJoinForm').hidden = false; body.querySelector('#accountJoin').hidden = true; body.querySelector('#accountCode').focus(); });
+    body.querySelector('#accountJoinBack').addEventListener('click', () => { body.querySelector('#accountJoinForm').hidden = true; body.querySelector('#accountJoin').hidden = false; });
+    body.querySelector('#accountJoinSubmit').addEventListener('click', onlineJoinTown);
+    body.querySelector('#accountLogout').addEventListener('click', onlineLogout);
+  } else if (page === 'host') {
+    lead.textContent = 'Your private town is open to friends. Share this invitation code.';
+    body.innerHTML = `<div class="accountCode" id="accountHostCode"></div><div class="accountButtons"><button class="accountButton" id="accountCopyCode">COPY CODE</button><button class="accountButton primary" id="accountCloseHost">CLOSE SESSION</button></div>`;
+    body.querySelector('#accountHostCode').textContent = ONLINE.code;
+    body.querySelector('#accountCopyCode').addEventListener('click', () => copyText(ONLINE.code, 'code'));
+    body.querySelector('#accountCloseHost').addEventListener('click', onlineCloseHost);
+  } else if (page === 'market') {
+    onlineMarketDraw(body, lead);
   }
 }
-
-function socialClose() {
-  SOCIAL.open = false;
-  document.getElementById('socialOverlay')?.classList.remove('open');
+function onlineHide() {
+  ONLINE.open = false;
+  document.getElementById('accountOverlay')?.classList.remove('open');
 }
-
-function socialSetSignedIn() {
-  const signedIn = !!SOCIAL.token;
-  document.getElementById('socialAuth').style.display = signedIn ? 'none' : 'block';
-  document.getElementById('socialMain').style.display = signedIn ? 'flex' : 'none';
-  document.getElementById('socialWallet').textContent = signedIn ? `${SOCIAL.state?.coins || 0} EMBER COINS` : '';
-}
-
-async function socialAuthenticate(create) {
-  if (SOCIAL.busy) return;
-  const username = document.getElementById('socialUsername').value.trim();
-  const password = document.getElementById('socialPassword').value;
-  SOCIAL.busy = true;
-  socialNote(create ? 'Creating online account...' : 'Signing in...');
+function onlineMenu(note = '') { accountShow('menu', note); }
+function onlineTokenStore(remember) {
   try {
-    const result = await socialApi(create ? 'register' : 'login', { username, password });
-    SOCIAL.token = result.token;
-    SOCIAL.user = result.user;
-    document.getElementById('socialPassword').value = '';
-    socialSetSignedIn();
-    await socialRefresh();
-    await socialPresence();
-    socialNote('Signed in as ' + SOCIAL.user.username + '.');
-  } catch (e) {
-    socialNote(e.message, true);
-  } finally { SOCIAL.busy = false; }
+    if (remember) { localStorage.setItem('ew.account.token', ONLINE.token); sessionStorage.removeItem('ew.account.token'); }
+    else { sessionStorage.setItem('ew.account.token', ONLINE.token); localStorage.removeItem('ew.account.token'); }
+  } catch (e) { accountNote('This browser cannot remember the session. You can still play until the page closes.', true); }
 }
-
-async function socialLogout() {
-  try { await socialApi('logout', {}); }
-  catch (e) { socialNote(e.message, true); return; }
-  SOCIAL.token = ''; SOCIAL.user = null; SOCIAL.state = null; SOCIAL.chatUser = ''; SOCIAL.lastMessage = 0; SOCIAL.pendingMessage = null;
-  socialSetSignedIn();
-  document.getElementById('socialFriends').replaceChildren();
-  document.getElementById('socialRequests').replaceChildren();
-  document.getElementById('socialMessages').replaceChildren();
-  document.getElementById('socialWallet').textContent = '';
-  socialNote('Signed out.');
+function onlineReadToken() {
+  try { return localStorage.getItem('ew.account.token') || sessionStorage.getItem('ew.account.token') || ''; }
+  catch (e) { return ''; }
 }
-
-async function socialRefresh() {
-  if (!SOCIAL.token || SOCIAL.polling) return;
-  SOCIAL.polling = true;
+async function onlineAuthenticate(create) {
+  if (ONLINE.busy) return;
+  const get = id => document.getElementById(id)?.value || '';
+  const password = get('accountPassword');
+  if (create && password !== get('accountConfirm')) { accountNote('The passwords do not match.', true); return; }
+  ONLINE.busy = true;
+  accountNote(create ? 'Creating account...' : 'Signing in...');
   try {
-    SOCIAL.state = await socialApi('social');
-    socialSetSignedIn();
-    socialRenderLists();
-    if (SOCIAL.chatUser) await socialLoadMessages(false);
-  } catch (e) {
-    socialNote(e.message, true);
-    if (/session expired|sign in/i.test(e.message)) {
-      SOCIAL.token = ''; SOCIAL.user = null; SOCIAL.state = null; socialSetSignedIn();
+    const body = create
+      ? { username: get('accountUsername').trim(), email: get('accountEmail').trim(), password }
+      : { username: get('accountIdentity').trim(), password };
+    const result = await accountApi(create ? 'register' : 'login', body);
+    ONLINE.token = result.token; ONLINE.user = result.user;
+    onlineTokenStore(document.getElementById('accountRemember')?.checked !== false);
+    document.getElementById('accountPassword').value = '';
+    document.getElementById('accountConfirm')?.value && (document.getElementById('accountConfirm').value = '');
+    await onlineEnsureProfile();
+    if (HEARTH_CLASSIC) { onlineHide(); G.state = 'title'; }
+    else onlineMenu(create ? 'Account created.' : 'Welcome back.');
+  } catch (e) { accountNote(e.message, true); }
+  finally { ONLINE.busy = false; }
+}
+async function onlineRecover() {
+  try {
+    accountNote('Requesting a reset link...');
+    const result = await accountApi('password/forgot', { email: document.getElementById('accountEmail').value.trim() });
+    accountNote(result.message || 'If an account matches, a reset link will be sent.');
+  } catch (e) { accountNote(e.message, true); }
+}
+async function onlineResetPassword() {
+  const password = document.getElementById('accountPassword').value;
+  if (password !== document.getElementById('accountConfirm').value) { accountNote('The passwords do not match.', true); return; }
+  try {
+    await accountApi('password/reset', { token: ONLINE.resetToken, password });
+    ONLINE.resetToken = '';
+    history.replaceState(null, '', location.pathname);
+    accountShow('auth', 'Password reset. Sign in with your new password.');
+  } catch (e) { accountNote(e.message, true); }
+}
+async function onlineEnsureProfile() {
+  const key = ONLINE.user.username.toLowerCase();
+  ONLINE.profileId = 'online-' + key;
+  let profile = ACCOUNT.profiles.find(p => p.id === ONLINE.profileId);
+  if (!profile) {
+    profile = { id: ONLINE.profileId, name: ONLINE.user.username, skin: 0, hat: 0, trail: 0 };
+    ACCOUNT.profiles.push(profile);
+    if (!writeAccountProfiles()) throw new Error('Could not save this account profile in the browser.');
+  }
+  if (!accountSwitch(profile.id)) throw new Error('Could not activate this account profile.');
+}
+function onlineClearPlayers() {
+  for (const u of ONLINE.units.values()) u.gone = true;
+  ONLINE.units.clear();
+  ONLINE.players = [];
+}
+async function onlineStart() {
+  const reset = new URLSearchParams(location.search).get('reset');
+  if (reset) { ONLINE.resetToken = reset; accountShow('reset'); return; }
+  const token = onlineReadToken();
+  if (!token) { accountShow('auth'); return; }
+  ONLINE.token = token;
+  try {
+    await onlineEnsureProfileFromSession();
+    const ownTown = await accountApi('town');
+    ONLINE.revision = ONLINE.ownRevision = ownTown.revision | 0;
+    let active = null;
+    try { active = await accountApi('town/session'); } catch (e) { }
+    if (active && active.role === 'host') { ONLINE.role = 'host'; ONLINE.code = active.code; }
+    if (active && active.role === 'visitor' && active.snapshot?.town) {
+      ONLINE.role = 'visitor'; ONLINE.code = active.code; ONLINE.revision = active.revision | 0;
+      ONLINE.players = active.players || []; ONLINE.units.clear();
+      onlineHide(); hearthOpen({ id: active.snapshot.id, name: active.snapshot.name }, active.snapshot); return;
     }
-  } finally { SOCIAL.polling = false; }
+    if (HEARTH_CLASSIC) { onlineHide(); G.state = 'title'; return; }
+    onlineMenu();
+  } catch (e) {
+    ONLINE.token = ''; ONLINE.user = null;
+    try { localStorage.removeItem('ew.account.token'); sessionStorage.removeItem('ew.account.token'); } catch (err) { }
+    accountShow('auth', 'Please sign in to continue.');
+  }
 }
-
-function socialRenderLists() {
-  const state = SOCIAL.state;
-  if (!state) return;
-  const requests = document.getElementById('socialRequests');
-  const friends = document.getElementById('socialFriends');
-  requests.replaceChildren(); friends.replaceChildren();
-  for (const username of state.incoming) {
-    const row = document.createElement('div'); row.className = 'socialRow';
-    const name = document.createElement('span'); name.textContent = username; name.style.flex = '1'; row.appendChild(name);
-    for (const [label, accept] of [['ACCEPT', true], ['NO', false]]) {
-      const button = document.createElement('button'); button.type = 'button'; button.className = 'socialButton'; button.textContent = label;
-      button.addEventListener('click', () => socialRespond(username, accept)); row.appendChild(button);
-    }
-    requests.appendChild(row);
-  }
-  for (const username of state.outgoing) {
-    const row = document.createElement('div'); row.className = 'socialRow'; row.textContent = username + ' · pending'; requests.appendChild(row);
-  }
-  for (const friend of state.friends) {
-    const subtitle = friend.online ? `Online${friend.activity ? ' · ' + friend.activity : ''}` : 'Offline';
-    const row = document.createElement('div'); row.className = 'socialRow';
-    const open = document.createElement('button'); open.type = 'button'; open.className = 'socialButton'; open.textContent = friend.username;
-    const sub = document.createElement('small'); sub.textContent = subtitle; open.appendChild(sub);
-    open.addEventListener('click', () => socialSelectFriend(friend.username)); row.appendChild(open);
-    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'socialButton danger'; remove.textContent = '×';
-    remove.setAttribute('aria-label', 'Remove ' + friend.username); remove.addEventListener('click', () => socialRemoveFriend(friend.username)); row.appendChild(remove);
-    friends.appendChild(row);
-  }
-  if (!state.incoming.length && !state.outgoing.length) requests.textContent = 'No requests.';
-  if (!state.friends.length) friends.textContent = 'No friends yet.';
+async function onlineEnsureProfileFromSession() {
+  const user = await accountApi('me');
+  ONLINE.user = user.user;
+  await onlineEnsureProfile();
 }
-
-async function socialAddFriend() {
-  const input = document.getElementById('socialAddName'), username = input.value.trim();
+async function onlinePrivateTown() {
+  if (ONLINE.busy) return;
+  ONLINE.busy = true;
+  accountNote('Loading your private town...');
   try {
-    await socialApi('friends/request', { username });
-    input.value = ''; await socialRefresh(); socialNote('Friend request sent.');
-  } catch (e) { socialNote(e.message, true); }
+    const remote = await accountApi('town');
+    ONLINE.role = ONLINE.role === 'host' ? 'host' : 'owner'; ONLINE.code = ONLINE.role === 'host' ? ONLINE.code : ''; ONLINE.revision = ONLINE.ownRevision = remote.revision | 0;
+    onlineClearPlayers();
+    await onlineEnsureProfile();
+    onlineHide();
+    const data = remote.snapshot;
+    if (data && data.id && data.hearth && data.town) hearthOpen({ id: data.id, name: data.name }, data);
+    else hearthFresh();
+  } catch (e) { accountNote(e.message, true); }
+  finally { ONLINE.busy = false; }
 }
-
-async function socialRespond(username, accept) {
+async function onlineJoinTown() {
+  if (ONLINE.busy) return;
+  const code = document.getElementById('accountCode').value.trim().toUpperCase();
+  ONLINE.busy = true;
+  accountNote('Checking invitation...');
   try {
-    await socialApi('friends/respond', { username, accept });
-    await socialRefresh(); socialNote(accept ? 'Friend request accepted.' : 'Friend request declined.');
-  } catch (e) { socialNote(e.message, true); }
+    await accountApi('town/join', { code });
+    const session = await accountApi('town/session');
+    if (session.role !== 'visitor' || !session.snapshot?.town) throw new Error('The invitation did not open a saved town.');
+    ONLINE.role = 'visitor'; ONLINE.code = session.code; ONLINE.revision = session.revision | 0;
+    ONLINE.players = session.players || []; ONLINE.units.clear();
+    await onlineEnsureProfile();
+    onlineHide();
+    hearthOpen({ id: session.snapshot.id, name: session.snapshot.name }, session.snapshot);
+  } catch (e) { accountNote(e.message, true); }
+  finally { ONLINE.busy = false; }
 }
-
-async function socialRemoveFriend(username) {
-  if (!window.confirm('Remove ' + username + ' from your friends?')) return;
+async function onlineHost() {
+  if (!['owner', 'host'].includes(ONLINE.role) || !WORLD.hearth || ONLINE.role === 'visitor') return;
+  if (ONLINE.role === 'host') { accountShow('host'); return; }
   try {
-    await socialApi('friends/remove', { username });
-    if (SOCIAL.chatUser === username) socialSelectFriend('');
-    await socialRefresh(); socialNote('Friend removed.');
-  } catch (e) { socialNote(e.message, true); }
+    const result = await accountApi('town/host', {});
+    ONLINE.code = result.code; ONLINE.role = 'host';
+    accountShow('host');
+  } catch (e) { accountShow('menu', e.message); }
 }
-
-function socialSelectFriend(username) {
-  SOCIAL.chatUser = username;
-  SOCIAL.lastMessage = 0;
-  document.getElementById('socialChatHeading').textContent = username ? 'Chat with ' + username : 'Choose a friend to chat.';
-  document.getElementById('socialMessages').replaceChildren();
-  for (const el of document.querySelectorAll('#socialChatControls input, #socialChatControls button, #socialGiftControls input, #socialGiftControls button')) el.disabled = !username;
-  if (username) socialLoadMessages(true);
+async function onlineCloseHost() {
+  try {
+    if (G.state === 'play' && WORLD.hearth) saveWorld(true);
+    if (ONLINE.savePromise && !(await ONLINE.savePromise)) throw new Error('The town did not save. Try again before closing the session.');
+    await accountApi('town/host/close', {});
+    ONLINE.role = 'owner'; ONLINE.code = '';
+    onlineClearPlayers();
+    onlineHide();
+  } catch (e) { accountNote(e.message, true); }
 }
-
-function socialAddMessages(messages) {
-  const box = document.getElementById('socialMessages');
-  for (const message of messages) {
-    if (message.id <= SOCIAL.lastMessage) continue;
-    const row = document.createElement('article');
-    row.className = 'socialMessage' + (message.from === SOCIAL.user.username ? ' mine' : '');
-    const sender = document.createElement('strong'); sender.textContent = message.from;
-    const body = document.createElement('p'); body.textContent = message.text;
-    row.append(sender, body); box.appendChild(row);
-    SOCIAL.lastMessage = Math.max(SOCIAL.lastMessage, message.id);
+async function onlineLeaveTown() {
+  if (G.state === 'play' && WORLD.hearth) saveWorld(true);
+  if (ONLINE.savePromise && !(await ONLINE.savePromise)) {
+    accountShow('menu', 'The town did not save. Try again before leaving the session.');
+    return;
   }
-  box.scrollTop = box.scrollHeight;
+  try { await accountApi('town/leave', {}); }
+  catch (e) { console.warn('Town leave request failed:', e); }
+  ONLINE.role = '';
+  ONLINE.code = '';
+  onlineClearPlayers();
+  ONLINE.conflict = false;
+  WORLD.guest = true;
+  quitToTitle();
+  onlineMenu();
 }
-
-async function socialLoadMessages(reset) {
-  if (!SOCIAL.chatUser) return;
-  if (reset) SOCIAL.lastMessage = 0;
-  const username = SOCIAL.chatUser;
-  if (SOCIAL.messageLoad) {
-    const active = SOCIAL.messageLoad;
-    await active.promise;
-    if (SOCIAL.chatUser !== username) return;
-    if (active.username === username) return;
-    return socialLoadMessages(false);
-  }
-  const load = (async () => {
+async function onlineLogout() {
+  if (ONLINE.busy) return;
+  ONLINE.busy = true;
+  try {
+    if (ONLINE.role === 'host') await accountApi('town/host/close', {});
+    else if (ONLINE.role === 'visitor') await accountApi('town/leave', {});
+    await accountApi('logout', {});
+  } catch (e) { accountNote(e.message, true); ONLINE.busy = false; return; }
+  try { localStorage.removeItem('ew.account.token'); sessionStorage.removeItem('ew.account.token'); } catch (e) { }
+  ONLINE.token = ''; ONLINE.user = null; ONLINE.role = ''; ONLINE.code = '';
+  onlineClearPlayers();
+  ONLINE.busy = false;
+  G.state = 'accounts';
+  accountShow('auth', 'You have signed out.');
+}
+function onlineSaveTown(snapshot) {
+  if (!ONLINE.token || !WORLD.hearth || ONLINE.conflict) return Promise.resolve(false);
+  ONLINE.pendingSnapshot = snapshot;
+  ONLINE.saveFailed = false;
+  if (ONLINE.saving) return ONLINE.savePromise || Promise.resolve(false);
+  ONLINE.saving = true;
+  ONLINE.savePromise = (async () => {
     try {
-      const query = new URLSearchParams({ with: username, after: String(SOCIAL.lastMessage) });
-      const result = await socialApi('messages?' + query, undefined, 'GET');
-      if (SOCIAL.chatUser !== username) return;
-      socialAddMessages(result.messages);
-    } catch (e) { socialNote(e.message, true); }
+      while (ONLINE.pendingSnapshot && !ONLINE.conflict) {
+        const next = ONLINE.pendingSnapshot;
+        ONLINE.pendingSnapshot = null;
+        try {
+          const route = ONLINE.role === 'visitor' ? 'town/session/save' : 'town/save';
+          const result = await accountApi(route, { snapshot: next, revision: ONLINE.revision, code: ONLINE.code });
+          ONLINE.revision = result.revision | 0;
+          if (ONLINE.role !== 'visitor') ONLINE.ownRevision = ONLINE.revision;
+          ONLINE.saveFailed = false;
+        } catch (e) {
+          ONLINE.saveFailed = true;
+          if (e.message.includes('changed since it was loaded')) {
+            ONLINE.conflict = true;
+            ONLINE.pendingSnapshot = null;
+            accountShow('menu', 'Town changed on another device. Reopen it to avoid overwriting newer progress.');
+          } else {
+            G.dirty = true;
+            console.warn('Town save failed:', e.message);
+          }
+        }
+      }
+      return !ONLINE.saveFailed && !ONLINE.conflict;
+    } finally {
+      ONLINE.saving = false;
+      ONLINE.savePromise = null;
+    }
   })();
-  SOCIAL.messageLoad = { username, promise: load };
-  try { await load; }
-  finally { if (SOCIAL.messageLoad?.promise === load) SOCIAL.messageLoad = null; }
+  return ONLINE.savePromise;
 }
-
-function socialMessageKey() {
-  if (window.crypto?.randomUUID) return crypto.randomUUID().replace(/-/g, '');
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
-}
-
-async function socialSendMessage() {
-  const field = document.getElementById('socialMessageText'), text = field.value.trim();
-  if (!SOCIAL.chatUser || !text || SOCIAL.messageSending) return;
-  const to = SOCIAL.chatUser;
-  if (!SOCIAL.pendingMessage || SOCIAL.pendingMessage.to !== to || SOCIAL.pendingMessage.text !== text) {
-    SOCIAL.pendingMessage = { to, text, clientKey: socialMessageKey() };
+async function onlinePoll() {
+  if (!ONLINE.token || !['host', 'visitor'].includes(ONLINE.role) || ONLINE.saving) return;
+  try {
+    const session = await accountApi('town/session');
+    ONLINE.players = session.players || [];
+    onlineUpdatePlayers();
+    if (session.revision > ONLINE.revision && session.snapshot?.town && G.state === 'play' && WORLD.hearth) {
+      if (!G.dirty) { onlineApplyTown(session.snapshot); ONLINE.revision = session.revision | 0; onlineUpdatePlayers(); }
+    }
+  } catch (e) {
+    if (ONLINE.role === 'visitor' && /not connected|no longer connected|expired/i.test(e.message)) {
+      ONLINE.role = ''; ONLINE.code = ''; onlineClearPlayers(); WORLD.guest = true; quitToTitle(); onlineMenu('The host session ended. You have returned to the main menu.');
+    } else if (ONLINE.role === 'host' && /expired/i.test(e.message)) {
+      ONLINE.role = 'owner'; ONLINE.code = '';
+      onlineClearPlayers();
+    }
   }
-  const pending = SOCIAL.pendingMessage;
-  SOCIAL.messageSending = true;
+}
+async function onlinePlayerPulse() {
+  if (!ONLINE.token || !['host', 'visitor'].includes(ONLINE.role) || !WORLD.hearth || !HU.cmd) return;
+  const u = HU.cmd;
   try {
-    await socialApi('messages', { to, text, clientKey: pending.clientKey });
-    if (SOCIAL.pendingMessage === pending) SOCIAL.pendingMessage = null;
-    if (field.value.trim() === text && SOCIAL.chatUser === to) field.value = '';
-    await socialLoadMessages(false);
-  } catch (e) { socialNote(e.message, true); }
-  finally { SOCIAL.messageSending = false; }
+    await accountApi('town/player', {
+      code: ONLINE.code, x: u.x, y: u.y, skin: G.skin | 0,
+      hat: ACCOUNT.profiles.find(p => p.id === ONLINE.profileId)?.hat | 0
+    });
+  } catch (e) {
+    if (ONLINE.role === 'visitor' && /session|connected|unavailable/i.test(e.message)) onlinePoll();
+  }
 }
-
-async function socialSendCoins() {
-  if (!SOCIAL.chatUser) return;
-  const amount = Number(document.getElementById('socialCoinAmount').value);
-  const requestKey = window.crypto && crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : Date.now().toString(36) + Math.random().toString(36).slice(2);
+async function onlinePeerPoll() {
+  if (!ONLINE.token || !['host', 'visitor'].includes(ONLINE.role) || !WORLD.hearth) return;
   try {
-    const result = await socialApi('coins/send', { to: SOCIAL.chatUser, amount, requestKey });
-    SOCIAL.state.coins = result.coins;
-    socialSetSignedIn(); await socialLoadMessages(false); socialNote(`Sent ${amount} online Ember coin${amount === 1 ? '' : 's'} to ${SOCIAL.chatUser}.`);
-  } catch (e) { socialNote(e.message, true); }
+    const result = await accountApi('town/players');
+    ONLINE.players = result.players || [];
+    onlineUpdatePlayers();
+  } catch (e) {
+    if (ONLINE.role === 'visitor' && /not connected|no longer connected|expired/i.test(e.message)) onlinePoll();
+  }
 }
-
-function socialActivity() {
-  if (G.state === 'play') return WORLD.arena ? 'Playing in an arena' : 'Exploring ' + String(WORLD.name || 'a world').slice(0, 40);
-  if (G.state === 'title') return 'At the home screen';
-  return 'Playing Emberwake';
+function onlineUpdatePlayers() {
+  if (!WORLD.hearth || !Array.isArray(ONLINE.players)) return;
+  const seen = new Set();
+  for (const p of ONLINE.players) {
+    if (!p || typeof p.username !== 'string' || p.username.toLowerCase() === ONLINE.user?.username.toLowerCase()) continue;
+    const id = String(p.id);
+    seen.add(id);
+    let u = ONLINE.units.get(id);
+    if (!u) {
+      u = hUnit({
+        team: 0, x: Number(p.x), y: Number(p.y), r: 4, hp: 100, maxhp: 100,
+        spd: 0, ghost: true, onlineRemote: true, netX: Number(p.x), netY: Number(p.y),
+        name: p.username, onlineName: p.username,
+        look: hLookMan(SK[clamp(p.skin | 0, 0, SKINS.length - 1)] || SK[0], null, null, { kit: 'sword', hat: clamp(p.hat | 0, 0, 3) })
+      });
+      ONLINE.units.set(id, u);
+    }
+    if (!HU.list.includes(u)) HU.list.push(u);
+    u.netX = Number(p.x); u.netY = Number(p.y);
+    if (u.netX < u.x - .1) u.face = -1;
+    else if (u.netX > u.x + .1) u.face = 1;
+    u.name = u.onlineName = p.username;
+    u.look = hLookMan(SK[clamp(p.skin | 0, 0, SKINS.length - 1)] || SK[0], null, null, { kit: 'sword', hat: clamp(p.hat | 0, 0, 3) });
+  }
+  for (const [id, u] of ONLINE.units) if (!seen.has(id)) { u.gone = true; ONLINE.units.delete(id); }
 }
-
-async function socialPresence() {
-  if (!SOCIAL.token) return;
-  try { await socialApi('presence', { activity: socialActivity() }); }
-  catch (e) { if (/session expired|sign in/i.test(e.message)) { SOCIAL.token = ''; SOCIAL.user = null; SOCIAL.state = null; socialSetSignedIn(); } }
+function onlineApplyTown(snapshot) {
+  if (!snapshot?.town || !WORLD.hearth) return;
+  const player = HU.cmd && { x: HU.cmd.x, y: HU.cmd.y, hp: HU.cmd.hp };
+  try {
+    hearthLoad(snapshot.town);
+    hearthBegin(false);
+    if (player && HU.cmd) { HU.cmd.x = HU.cmd.px = player.x; HU.cmd.y = HU.cmd.py = player.y; HU.cmd.hp = player.hp; }
+    G.dirty = false;
+  } catch (e) { console.warn('Could not apply a shared town update:', e); }
 }
-
-setInterval(() => {
-  if (SOCIAL.token && document.visibilityState === 'visible') socialPresence();
-}, 20_000);
-
-setInterval(() => {
-  if (SOCIAL.token && SOCIAL.open && document.visibilityState === 'visible') socialRefresh();
-}, 5_000);
+async function onlineMarket() {
+  try {
+    const result = await accountApi('market');
+    ONLINE.market = result.listings;
+    accountShow('market');
+  } catch (e) { accountShow('menu', e.message); }
+}
+function onlineMarketDraw(body, lead) {
+  lead.textContent = 'One marketplace shared by every private town.';
+  const rows = Array.isArray(ONLINE.market) ? ONLINE.market : [];
+  body.innerHTML = `<div id="marketRows"></div><h2>LIST TOWN RESOURCES</h2>
+    <label for="marketItem">Resource</label><select class="accountField" id="marketItem">${HRES.map(r => `<option value="${r}">${r}</option>`).join('')}</select>
+    <label for="marketQty">Quantity</label><input class="accountField" id="marketQty" type="number" min="1" max="100000" value="1">
+    <label for="marketPrice">Price per item</label><input class="accountField" id="marketPrice" type="number" min="1" max="1000000" value="1">
+    <div class="accountButtons"><button class="accountButton primary" id="marketList">LIST</button><button class="accountButton" id="marketBack">BACK</button></div>`;
+  const container = body.querySelector('#marketRows');
+  if (!rows.length) container.textContent = 'No active listings.';
+  for (const item of rows) {
+    const row = document.createElement('div'); row.className = 'accountButtons';
+    const label = document.createElement('span'); label.textContent = `${item.item_name} ×${item.stock} · ${item.unit_price} coins each · ${item.seller}`; row.appendChild(label);
+    const buy = document.createElement('button'); buy.className = 'accountButton'; buy.textContent = 'BUY 1';
+    buy.addEventListener('click', () => onlineBuy(item.id)); row.appendChild(buy); container.appendChild(row);
+  }
+  body.querySelector('#marketList').addEventListener('click', onlineMarketList);
+  body.querySelector('#marketBack').addEventListener('click', onlineMenu);
+}
+async function onlineMarketList() {
+  try {
+    const result = await accountApi('market/list', {
+      itemId: document.getElementById('marketItem').value,
+      itemName: document.getElementById('marketItem').selectedOptions[0].textContent,
+      stock: Number(document.getElementById('marketQty').value),
+      unitPrice: Number(document.getElementById('marketPrice').value),
+      revision: ONLINE.ownRevision
+    });
+    ONLINE.ownRevision = result.townRevision | 0;
+    if (HS && HS.stock && ONLINE.role !== 'visitor') HS.stock[document.getElementById('marketItem').value] -= Number(document.getElementById('marketQty').value);
+    await onlineMarket();
+  } catch (e) { accountNote(e.message, true); }
+}
+async function onlineBuy(listingId) {
+  try {
+    const requestKey = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const item = ONLINE.market.find(row => row.id === listingId);
+    const result = await accountApi('market/buy', { listingId, quantity: 1, requestKey });
+    ONLINE.ownRevision = result.townRevision | 0;
+    if (HS && item && HS.stock && ONLINE.role !== 'visitor') HS.stock[item.item_id] = (HS.stock[item.item_id] || 0) + 1;
+    await onlineMarket();
+  } catch (e) { accountNote(e.message, true); }
+}
+window.setInterval(() => { if (ONLINE.token && ONLINE.role) onlinePoll(); }, 2500);
+window.setInterval(onlinePlayerPulse, 400);
+window.setInterval(onlinePeerPoll, 600);
