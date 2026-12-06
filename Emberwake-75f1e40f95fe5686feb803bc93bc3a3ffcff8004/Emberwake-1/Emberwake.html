@@ -39548,6 +39548,10 @@ async function hearthOpen(meta, remoteData) {
 }
 function hearthBoot() {
   onlineHide();
+  // (nobody signs in on the way in: the towns kept on this device with no account are the ones the title's ENTER THE
+  // HEARTH opens. accountBoot left the list empty for a sign-in that no longer comes, and the town saved last time would
+  // be passed over for a new one, and then dropped from the list by the new one's first save)
+  if (!ACCOUNT.active) { SAVE.list = readLocalIndex(); sortWorlds(); }
 }
 hearthIcons(); hArmyLooks(); hRaidLooks(); hSiteLooks(); hWitchLooks(); hTownLifeLooks();
 hearthBoot();

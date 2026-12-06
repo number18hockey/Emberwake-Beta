@@ -1,7 +1,8 @@
 # Driving the Hearth (the town: game/16-hearth) in a real browser, for the tests in tests/hearth.
-# The page opens on the account sign-in board, and an account's town comes from its server (15-social). The tests have
-# no server: where the page stops on the board, the town is opened as the page used to open it, kept on this device
-# under a profile of its own (the one it was saved under, if there is one, or a new one).
+# The page opens on the title, where ENTER THE HEARTH opens the town kept on this device (or a new one): the tests do
+# what pressing it does. Where the page stops on the account sign-in board instead (as it opened before), whose towns
+# come from a server (15-social) the tests do not have, the town is opened as the page used to open it, kept on this
+# device under a profile of its own (the one it was saved under, if there is one, or a new one).
 # A test makes a Town, pokes the game with js(), lets time pass with step(), says what it expects with check(),
 # and ends with done(). Every Town starts from nothing: a new browser profile, so a new town on a cold hearth.
 import json, sys
@@ -35,12 +36,18 @@ OPEN_LOCAL = """() => { if (typeof G === 'undefined' || G.state !== 'accounts' |
   if (!accountSwitch('hearth')) return false; UI.focus = null; if (typeof onlineHide === 'function') onlineHide();
   const meta = SAVE.list.find(m => m && m.hearth); if (meta) hearthOpen(meta); else hearthFresh(); return true; }"""
 IN_PLAY = "typeof G !== 'undefined' && G.state === 'play' && typeof HS !== 'undefined' && !!HS"
+# (the page is on the title, as it opens now: the title's own ENTER THE HEARTH, what a press of it does whether by a mouse
+# or a finger: the town kept on this device, or a new one)
+ON_TITLE = "typeof G !== 'undefined' && G.state === 'title' && typeof hearthFresh === 'function'"
+ENTER_TITLE = """() => { if (!(%s)) return false; render(1); render(1);
+  const b = HITS.find(row => row.tag === 'btn:ENTER THE HEARTH'); if (!b || !b.fn) return false; b.fn(); return true; }""" % ON_TITLE
 
 
 def open_town(pg):
-    """Wait for the page to settle on the town or on the sign-in board; from the board, open the town kept here."""
-    pg.wait_for_function("(%s) || (typeof G !== 'undefined' && G.state === 'accounts')" % IN_PLAY, timeout=60000)
-    if pg.evaluate(OPEN_LOCAL):
+    """Wait for the page to settle on the town, the title or the sign-in board; from the title or the board, open the
+    town kept here."""
+    pg.wait_for_function("(%s) || (%s) || (typeof G !== 'undefined' && G.state === 'accounts')" % (IN_PLAY, ON_TITLE), timeout=60000)
+    if pg.evaluate(ENTER_TITLE) or pg.evaluate(OPEN_LOCAL):
         pg.wait_for_function(IN_PLAY, timeout=60000)
 
 

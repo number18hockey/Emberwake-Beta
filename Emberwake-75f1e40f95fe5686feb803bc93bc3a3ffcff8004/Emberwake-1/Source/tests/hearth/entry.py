@@ -24,6 +24,12 @@ def check(label, ok, detail=''):
         bad += 1
 
 
+# (served from a server, the page is asked for /favicon.ico by the browser itself: it names no icon, the test's server has
+# none, and Chrome logs the 404 as an error. Not the game's: any other file not found still counts)
+def favicon(m):
+    return (m.location or {}).get('url', '').endswith('/favicon.ico')
+
+
 def click_title_button(page, label):
     page.evaluate("G.state = 'title'; render(1); render(1)")
     point = page.evaluate("""label => {
@@ -58,7 +64,7 @@ try:
         host_context.add_init_script("window.EW_BROKERS = ['ws://127.0.0.1:18831/mqtt'];")
         host = host_context.new_page()
         host.on('pageerror', lambda e: errors.append('host: ' + str(e)))
-        host.on('console', lambda m: errors.append('host console: ' + m.text) if m.type == 'error' else None)
+        host.on('console', lambda m: errors.append('host console: ' + m.text) if m.type == 'error' and not favicon(m) else None)
         host.goto(base)
         host.wait_for_function("typeof G !== 'undefined' && typeof ONLINE !== 'undefined'")
         check('startup has no online login overlay',
@@ -78,7 +84,7 @@ try:
         guest_context.add_init_script("window.EW_BROKERS = ['ws://127.0.0.1:18831/mqtt'];")
         guest = guest_context.new_page()
         guest.on('pageerror', lambda e: errors.append('guest: ' + str(e)))
-        guest.on('console', lambda m: errors.append('guest console: ' + m.text) if m.type == 'error' else None)
+        guest.on('console', lambda m: errors.append('guest console: ' + m.text) if m.type == 'error' and not favicon(m) else None)
         guest.goto(base)
         guest.wait_for_function("typeof G !== 'undefined' && typeof ONLINE !== 'undefined'")
         check('clicking JOIN A FRIEND opens the join-code flow directly',

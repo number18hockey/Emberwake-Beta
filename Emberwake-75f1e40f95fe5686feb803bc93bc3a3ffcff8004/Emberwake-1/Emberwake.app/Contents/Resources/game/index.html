@@ -15448,29 +15448,34 @@ function drawTitle(c) {
   titleEmbers(c, uw, uh);
   const ly = round(uh * .09); { const r = c.createRadialGradient(uw / 2, ly + 16, 4, uw / 2, ly + 16, 150); r.addColorStop(0, 'rgba(255,140,60,.26)'); r.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = r; c.fillRect(uw / 2 - 160, ly - 40, 320, 120); }
   drawLogo(c, ly, TITLE_SUBS[((now / 6000) | 0) % TITLE_SUBS.length]);
-  const nick = () => { if (!FORM.nick) FORM.nick = cleanName(G.nick) || 'WAKER' + ((Math.random() * 90 + 10) | 0); };
-  const last = SAVE.list && SAVE.list[0];
-  const goWorlds = note => { G.state = 'worlds'; UI.scroll = 0; UI.confirm = null; G.menuNote = ''; G.worldNote = note || ''; sfx('ui'); };
-  const alone = [
-    last ? ['CONTINUE', () => { openWorld(last); sfx('quest', 0); }, { col: '#ffd35a' }]
-         : ['BEGIN', () => { G.state = 'create'; Object.assign(FORM, { name: 'World 1', seed: rollSeed() }); UI.focus = 'name'; sfx('ui'); }, { col: '#ffd35a' }],
-    ['WORLDS', () => goWorlds('')]];
+  const enterHearth = () => {
+    const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
+    if (saved) hearthOpen(saved);
+    else hearthFresh();
+    sfx('quest', 0);
+  };
+  const enterHearthForHosting = () => {
+    const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
+    if (saved) hearthOpen(saved);
+    else hearthFresh();
+    UI.open = 'coop';
+    setTimeout(() => { if (G.state === 'play') sigHost('world'); }, 100);
+    sfx('quest', 0);
+  };
+  const alone = [['ENTER THE HEARTH', enterHearth, { col: '#ffd35a' }]];
   const friends = [
-    ['JOIN A FRIEND', () => { G.state = 'join'; UI.focus = null; COOP.err = ''; COOP.note = ''; COOP.long = false; nick(); sfx('ui'); }],
-    ['HOST A WORLD', () => goWorlds('Open a world, then press P and choose PLAY TOGETHER for a code.')]];
-  const howto = () => { G.state = 'howto'; sfx('ui'); };
+    ['JOIN A FRIEND', () => { G.state = 'join'; COOP.long = false; COOP.err = ''; COOP.note = ''; sfx('ui'); }],
+    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }]];
   if (uw >= 430) {
     const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = round((uw - cw * 2 - gap) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(2);
-    titleCard(c, x0, cy, cw, ch, 'ALONE', '#ffd35a', 'fire', alone);
-    titleCard(c, x0 + cw + gap, cy, cw, ch, 'WITH FRIENDS', '#7ddc6f', 'friends', friends);
-    const by = min(uh - 30, cy + ch + 10), bw = min(112, uw - 32), bx = round((uw - bw) / 2);
-    button(c, bx, by, bw, 14, 'HOW TO PLAY', howto);
+    titleCard(c, x0, cy, cw, ch, 'HEARTH', '#ffd35a', 'fire', alone);
+    titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
   } else {
     // a narrow window: one plain column
     const bw = min(176, uw - 16), bx = round((uw - bw) / 2); let by = max(ly + 56, round(uh * .36));
     for (const r of [...alone, ...friends]) { button(c, bx, by, bw, 16, r[0], r[1], r[2] || {}); by += 19; }
-    for (const [l, fn] of [['SETTINGS', () => { G.state = 'settings'; sfx('ui'); }], ['HOW TO PLAY', howto]]) { button(c, bx, by, bw, 14, l, fn); by += 16; }
+    button(c, bx, by, bw, 14, 'SETTINGS', () => { G.state = 'settings'; sfx('ui'); });
   }
   const vs = 'version ' + GAME_VERSION; textS(c, vs, uw - textW(vs) - 4, uh - 10, '#6a6485');
 }
@@ -23150,6 +23155,9 @@ function onMsg(P, m, raw) {
   switch (m.t) {
     case 'hello': if (H && !P.ok && COOP.br) { brRtcWelcome(P, m); return; } if (!H || P.ok) return; P.name = cleanName(m.n) || P.name || 'WAKER'; P.skin = clamp(m.sk | 0, 0, SKINS.length - 1); P.hat = clamp(m.ht | 0, 0, 3); P.trail = clamp(m.tr | 0, 0, BR_TRAILS.length - 1); hostWelcome(P); return;
     case 'welcome': if (H || COOP.joined) return; guestEnter(m); return;
+    case 'htown':
+      if (!H && WORLD.hearth && m.town && typeof m.town === 'object') hearthLoad(m.town);
+      return;
     case 'me': {
       const id = H ? P.id : m.id; if (!id || id === COOP.me) return; const Q = H ? P : COOP.peers.get(id) || peerFor(id, m);
       if (!Q || !m.s) return; if (!Q.f) makeRemote(Q, m.s); pushSnap(Q.f, m.s); if (H) { m.id = P.id; sendAll(m, P, 'me:' + P.id); } return;
@@ -23198,7 +23206,8 @@ function hostWelcome(P) {
   if ([...COOP.peers.values()].filter(Q => Q.ok).length >= brMaxG()) { sendTo(P, { t: 'kick' }); return; }
   const b = worldBlob(); b.drops = [];
   const p = G.p, pos = [r1(p.x + (Math.random() < .5 ? -14 : 14)), r1(p.y)];
-  sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {}, dimv: WORLD.dimv || '' }, hg: gateState(), gf: armGates(), dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT, cu: loreCuList(),
+  const town = WORLD.hearth ? hearthSave() : null;
+  sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, hearth: WORLD.hearth ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {}, dimv: WORLD.dimv || '' }, town, hg: gateState(), gf: armGates(), dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT, cu: loreCuList(),
     players: [...COOP.peers.values()].filter(Q => Q.ok && Q !== P).map(Q => ({ id: Q.id, n: Q.name })) });
   P.ok = true; P.seen = new Map(); P.hseen = new Set(); makeRemote(P, { x: pos[0], y: pos[1], n: P.name, sk: P.skin, ht: P.hat });
   sendAll({ t: 'pj', id: P.id, n: P.name }, P); chatLine('', P.name + ' joined your world', '#7ddc6f'); COOP.note = ''; sfx('quest', 0);
@@ -23209,6 +23218,20 @@ function backlogEnd() { const L = COOP.backlog || []; COOP.entering = false; COO
 function guestEnter(m) {
   const w = m.world || {}; COOP.me = String(m.id || 'g?'); COOP.hostName = cleanName(m.host) || COOP.hostName; COOP.joined = true; COOP.retry = null; COOP.hostGates = m.gf | 0; backlogStart();
   const HP = COOP.peers.get('h'); if (HP) { HP.ok = true; HP.name = COOP.hostName || HP.name; }
+  if (w.hearth) {
+    G.state = 'loading';
+    G.loadMsg = 'Joining ' + String(w.name || 'the Hearth').slice(0, 30) + '...';
+    setTimeout(() => {
+      COOP.applying = true;
+      try {
+        Object.assign(WORLD, { id: String(w.id || 'hearth'), name: String(w.name || 'Hearthhold').slice(0, 30), seed: w.seed | 0, size: clamp(w.size | 0, 0, 2), shape: clamp(w.shape | 0, 0, 2), mode: 0, arena: false, hearth: 1, guest: true });
+        G.skin = clamp(FORM.skin | 0, 0, SKINS.length - 1);
+        startWorld({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: 0, hearth: 1, skin: G.skin, town: m.town && typeof m.town === 'object' ? m.town : null });
+        G.banner = { text: WORLD.name.toUpperCase(), sub: 'in ' + (COOP.hostName || 'a friend') + "'s Hearth", t: 0 };
+      } finally { COOP.applying = false; backlogEnd(); }
+    }, 40);
+    return;
+  }
   G.state = 'loading'; G.loadMsg = 'Joining ' + String(w.name || 'a world').slice(0, 30) + '...';
   setTimeout(() => {
     COOP.applying = true;
@@ -24091,7 +24114,12 @@ function sigTick() {
   if (COOP.peers.size) rlyTick(now);
   if (SIG.room && SIG.roomDirty && now - (SIG.roomT || 0) > RLY_ROOM.ms) sigRoomPush();
   if (SIG.role === 'host') {
-    if (now - SIG.sayT > 2000) { SIG.sayT = now; const n = [...COOP.peers.values()].filter(P => P.ok).length; sigSend({ t: 'host', n: coopName(), mode: SIG.mode || 'world', w: SIG.mode === 'br' || SIG.mode === 'wilds' ? '' : WORLD.name, v: NETV, gv: GAME_VERSION + 'v' + NETV, full: n >= brMaxG() ? 1 : 0 }); }
+    if (now - SIG.sayT > 2000) {
+      SIG.sayT = now;
+      const n = [...COOP.peers.values()].filter(P => P.ok).length;
+      sigSend({ t: 'host', n: coopName(), mode: SIG.mode || 'world', w: SIG.mode === 'br' || SIG.mode === 'wilds' ? '' : WORLD.name, v: NETV, gv: GAME_VERSION + 'v' + NETV, full: n >= brMaxG() ? 1 : 0 });
+      if (WORLD.hearth) sendAll({ t: 'htown', town: hearthSave() });
+    }
     for (const [g, P] of SIG.guests) if (COOP.peers.get(P.id) !== P && !P.ok && now - P.connT > 30000) SIG.guests.delete(g);
     if (!SIG.viaRoom && NET.room && !window.EW_BROKERS && !COOP.peers.size) { const c = SIG.code, md = SIG.mode; sigStart(c, 'host', sigHostMsg); SIG.mode = md; }
     return;
@@ -24773,7 +24801,7 @@ function startWorld(data) {
     WORLD.gates = data ? cleanGates(data.gates) : null; WORLD.known = data && !WORLD.gates ? legacyOf(data)[0] || null : null;
     // which other worlds are made as version 1 (a save from before it: those it never entered)
     WORLD.dimv = dimvOf(data);
-    netLeave(); if (COOP.role) coopLeave(); WORLD.guest = !!(WORLD.hearth && ONLINE.role === 'visitor'); SEED = WORLD.seed; initEndless(); fixLeadTexts(); freshSession(); for (const k in DSTASH) delete DSTASH[k];
+    netLeave(); if (COOP.role && !(WORLD.hearth && netGuest())) coopLeave(); WORLD.guest = !!(WORLD.hearth && (ONLINE.role === 'visitor' || netGuest())); SEED = WORLD.seed; initEndless(); fixLeadTexts(); freshSession(); for (const k in DSTASH) delete DSTASH[k];
     // the world's game code stays the same from one session to the next, so friends can come back with it
     WORLD.gcode = data && typeof data.gcode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(data.gcode) ? data.gcode :
       !data && typeof WORLD.gcode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(WORLD.gcode) ? WORLD.gcode : sigNewCode();
@@ -25537,8 +25565,8 @@ SHARDMOON = spr(['.....w.....', '....wWc....', '....WWc....', '...wWWcc...', '..
 accountBoot(); netBoot();
 Object.assign(WORLD, { id: '', name: 'Aldermere', seed: (Math.random() * 1e9) | 0, size: 0, shape: (Math.random() * 3) | 0, mode: 0, arena: false });
 SEED = WORLD.seed; genWorld(); freshSession(); G.p = newPlayer(); G.fighters = [G.p]; spawnNPCs(); G.clock = .3; updateSun();
-// the game opens on the accounts board; signing in leads to the title
-G.state = 'accounts'; G.cam.x = G.cam.px = camX((SPAWN_X - 70) * T); G.cam.y = G.cam.py = camY(heights[SPAWN_X - 40] * T - VS.vh * .62); titleScene();
+// the game opens directly on the Hearth title
+G.state = 'title'; G.cam.x = G.cam.px = camX((SPAWN_X - 70) * T); G.cam.y = G.cam.py = camY(heights[SPAWN_X - 40] * T - VS.vh * .62); titleScene();
 requestAnimationFrame(frame);
 
 // ============================================================
@@ -25911,6 +25939,7 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addE
 // Online accounts, private towns, friend codes, and the shared market.
 const ONLINE = {
   token: '', user: null, profileId: '', open: false, page: 'auth', busy: false,
+  guest: false,
   role: '', code: '', revision: 0, ownRevision: 0, lastPoll: 0, saving: false, savePromise: null, pendingSnapshot: null, conflict: false,
   players: [], visitors: [], units: new Map(), permission: '', entering: false,
   note: '', error: '', resetToken: '', market: []
@@ -26010,6 +26039,7 @@ function accountShow(page, note = '') {
     accountPanel();
     ONLINE.page = 'auth';
     ONLINE.open = true;
+    document.getElementById('accountTitle').textContent = 'EMBERWAKE';
     document.getElementById('accountOverlay').classList.add('open');
     G.state = 'accounts';
     const body = document.getElementById('accountBody');
@@ -26031,6 +26061,7 @@ function accountShow(page, note = '') {
   accountPanel();
   ONLINE.page = page;
   ONLINE.open = true;
+  document.getElementById('accountTitle').textContent = ['register', 'recover', 'reset'].includes(page) ? 'EMBERWAKE' : 'SHARED WORLDS';
   document.getElementById('accountOverlay').classList.add('open');
   const body = document.getElementById('accountBody');
   const lead = document.getElementById('accountLead');
@@ -26066,16 +26097,26 @@ function accountShow(page, note = '') {
     </form>`;
     body.querySelector('#accountReset').addEventListener('submit', e => { e.preventDefault(); onlineResetPassword(); });
     body.querySelector('#accountPassword').focus();
+  } else if (page === 'connecting') {
+    lead.textContent = 'Connecting to shared worlds and preparing your guest profile...';
+    body.replaceChildren();
+  } else if (page === 'unavailable') {
+    lead.textContent = 'Shared worlds are unavailable right now. Your local Hearth is still playable offline.';
+    body.innerHTML = `<div class="accountButtons"><button class="accountButton primary" id="accountRetry">RETRY</button><button class="accountButton" id="accountClose">CLOSE</button></div>`;
+    body.querySelector('#accountRetry').addEventListener('click', () => onlineConnect(note));
+    body.querySelector('#accountClose').addEventListener('click', onlineHide);
   } else if (page === 'menu') {
-    lead.textContent = `Signed in as ${ONLINE.user.username}. Choose where to go.`;
+    lead.textContent = ONLINE.guest
+      ? `Playing as ${ONLINE.user.username}. This guest profile is saved in this browser. Choose PRIVATE WORLD to host or JOIN WORLD to enter a code.`
+      : `Signed in as ${ONLINE.user.username}. Choose PRIVATE WORLD to host or JOIN WORLD to enter a code. Press P in your Hearth to share it and assign roles.`;
     body.innerHTML = `<div class="accountButtons"><button class="accountButton primary" id="accountPrivate">PRIVATE WORLD</button><button class="accountButton primary" id="accountJoin">JOIN WORLD</button></div>
       <div id="accountJoinForm" hidden><h2>JOIN WORLD</h2><label for="accountCode">World code</label><input class="accountField" id="accountCode" maxlength="12" autocomplete="off" placeholder="12-character code"><div class="accountButtons"><button class="accountButton primary" id="accountJoinSubmit">JOIN</button><button class="accountButton" id="accountJoinBack">BACK</button></div></div>
-      <div class="accountButtons"><button class="accountButton" id="accountLogout">SIGN OUT</button></div>`;
+      <div class="accountButtons"><button class="accountButton" id="accountMenuClose">CLOSE</button></div>`;
     body.querySelector('#accountPrivate').addEventListener('click', onlinePrivateTown);
     body.querySelector('#accountJoin').addEventListener('click', () => { body.querySelector('#accountJoinForm').hidden = false; body.querySelector('#accountJoin').hidden = true; body.querySelector('#accountCode').focus(); });
     body.querySelector('#accountJoinBack').addEventListener('click', () => { body.querySelector('#accountJoinForm').hidden = true; body.querySelector('#accountJoin').hidden = false; });
     body.querySelector('#accountJoinSubmit').addEventListener('click', onlineJoinTown);
-    body.querySelector('#accountLogout').addEventListener('click', onlineLogout);
+    body.querySelector('#accountMenuClose').addEventListener('click', onlineHide);
   } else if (page === 'host') {
     lead.textContent = 'Share this code. Anyone who joins waits until you assign them a role.';
     body.innerHTML = `<div class="accountCode" id="accountHostCode"></div><div class="accountButtons"><button class="accountButton" id="accountCopyCode">COPY CODE</button><button class="accountButton primary" id="accountCloseHost">CLOSE SESSION</button></div><h2>PEOPLE IN YOUR TOWN</h2><div id="accountVisitors"></div>`;
@@ -26136,6 +26177,28 @@ function onlineHide() {
   document.getElementById('accountOverlay')?.classList.remove('open');
 }
 function onlineMenu(note = '') { accountShow('menu', note); }
+async function onlineConnect(note = '') {
+  if (ONLINE.busy) return;
+  ONLINE.busy = true;
+  accountShow('connecting', note);
+  try {
+    if (!ONLINE.token) {
+      const session = await accountApi('guest', {});
+      ONLINE.token = session.token;
+      ONLINE.user = session.user;
+      ONLINE.guest = true;
+      onlineTokenStore(true);
+    } else if (!ONLINE.user) {
+      await onlineEnsureProfileFromSession();
+    }
+    await onlineEnsureProfile();
+    onlineMenu(note);
+  } catch (e) {
+    accountShow('unavailable', e.message);
+  } finally {
+    ONLINE.busy = false;
+  }
+}
 function onlineTokenStore(remember) {
   try {
     if (remember) { localStorage.setItem('ew.account.token', ONLINE.token); sessionStorage.removeItem('ew.account.token'); }
@@ -26159,6 +26222,7 @@ async function onlineAuthenticate(create) {
       : { username: get('accountIdentity').trim(), password };
     const result = await accountApi(create ? 'register' : 'login', body);
     ONLINE.token = result.token; ONLINE.user = result.user;
+    ONLINE.guest = false;
     onlineTokenStore(document.getElementById('accountRemember')?.checked !== false);
     document.getElementById('accountPassword').value = '';
     document.getElementById('accountConfirm')?.value && (document.getElementById('accountConfirm').value = '');
@@ -26204,7 +26268,7 @@ async function onlineStart() {
   const reset = new URLSearchParams(location.search).get('reset');
   if (reset) { ONLINE.resetToken = reset; accountShow('reset'); return; }
   const token = onlineReadToken();
-  if (!token) { accountShow('auth'); return; }
+  if (!token) { onlineHide(); return; }
   ONLINE.token = token;
   try {
     await onlineEnsureProfileFromSession();
@@ -26221,16 +26285,18 @@ async function onlineStart() {
       else accountShow('waiting');
       return;
     }
-    onlineMenu();
+    onlineHide();
   } catch (e) {
     ONLINE.token = ''; ONLINE.user = null;
     try { localStorage.removeItem('ew.account.token'); sessionStorage.removeItem('ew.account.token'); } catch (err) { }
-    accountShow('auth', 'Could not load your online session: ' + e.message);
+    ONLINE.guest = false;
+    onlineHide();
   }
 }
 async function onlineEnsureProfileFromSession() {
   const user = await accountApi('me');
   ONLINE.user = user.user;
+  ONLINE.guest = user.user.username.startsWith('Guest_');
   await onlineEnsureProfile();
 }
 async function onlinePrivateTown() {
@@ -26343,11 +26409,11 @@ async function onlineLogout() {
   } catch (e) { accountNote(e.message, true); ONLINE.busy = false; return; }
   try { localStorage.removeItem('ew.account.token'); sessionStorage.removeItem('ew.account.token'); } catch (e) { }
   ONLINE.token = ''; ONLINE.user = null; ONLINE.role = ''; ONLINE.code = '';
+  ONLINE.guest = false;
   ONLINE.visitors = []; ONLINE.entering = false; onlineSetPermission('');
   onlineClearPlayers();
   ONLINE.busy = false;
-  G.state = 'accounts';
-  accountShow('auth', 'You have signed out.');
+  await onlineConnect('Started a new guest profile.');
 }
 function onlineSaveTown(snapshot) {
   if (!ONLINE.token || !WORLD.hearth || ONLINE.conflict || !onlineCanSave()) return Promise.resolve(false);
@@ -26893,6 +26959,9 @@ function hearthKey(k, e) {
     if (TOWN.cmdv) { hCmdView(false); pressed[k] = false; return true; }
     if (TOWN.sel) { TOWN.sel = null; TOWN.razeAsk = null; sfx('ui'); pressed[k] = false; return true; }
     return false;
+  }
+  if (k === 'KeyP' && ONLINE.token && WORLD.hearth && ['owner', 'host'].includes(ONLINE.role)) {
+    onlineHost(); pressed[k] = false; return true;
   }
   if (onlineCanBuild() && hArmyKey(k)) return true;
   if (k === 'KeyP' || k === 'KeyO') return false;
@@ -39478,7 +39547,11 @@ async function hearthOpen(meta, remoteData) {
   onlineUpdatePlayers();
 }
 function hearthBoot() {
-  onlineStart();
+  onlineHide();
+  // (nobody signs in on the way in: the towns kept on this device with no account are the ones the title's ENTER THE
+  // HEARTH opens. accountBoot left the list empty for a sign-in that no longer comes, and the town saved last time would
+  // be passed over for a new one, and then dropped from the list by the new one's first save)
+  if (!ACCOUNT.active) { SAVE.list = readLocalIndex(); sortWorlds(); }
 }
 hearthIcons(); hArmyLooks(); hRaidLooks(); hSiteLooks(); hWitchLooks(); hTownLifeLooks();
 hearthBoot();
