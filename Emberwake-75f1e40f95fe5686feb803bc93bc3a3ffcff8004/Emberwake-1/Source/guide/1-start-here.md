@@ -41,7 +41,7 @@ There is nothing to sign in to. The game opens straight on your town, and saves 
 
 ## The game as it was
 
-Before the Hearth, Emberwake was a game seen from the side, and opened on a home page: accounts, worlds you forge and explore alone or with up to three friends, seven other worlds beneath and above them, the FFA Arcade with its ten arenas, the Ashfall Trials and the Wilds. All of it is still in the file. Add **?classic** to the end of the page's address (`Emberwake.html?classic`) and the page opens on it as before. The Mac app has no address to add it to, so use the HTML file for it.
+This archived section describes an earlier side-view version of Emberwake. That game is no longer available; the current game opens directly on the top-down Hearth.
 
 The rest of this chapter, the chapters *Playing together* and *Battle royale*, and the parts of the others about accounts, worlds and the home page, are about that game.
 

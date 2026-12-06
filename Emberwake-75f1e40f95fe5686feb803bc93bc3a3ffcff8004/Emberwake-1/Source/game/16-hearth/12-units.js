@@ -182,25 +182,28 @@ function hAttack(u, ang, tgt) {
 }
 function hStrike(u) {
   const K = HKIT[u.kit], a = u.aa; u.st = 'rec'; u.stT = round(K.rec * (u.fast || 1)); u.struck = HU.t;
-  if (K.range) { const t = u.atkT; if (hAlive(t)) { hShoot(u, t, K); if (u.twin && (u.shots = (u.shots | 0) + 1) % 3 === 0) hShoot(u, t, K); } else if (u.aimAt) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); u.hitMul = 0; return; }
+  const canDamageTarget = o => onlineCanBuild() || !!o && o.team === 1 && !!(o.kind || o.beast);
+  if (K.range) { const t = u.atkT; if (hAlive(t) && canDamageTarget(t)) { hShoot(u, t, K); if (u.twin && (u.shots = (u.shots | 0) + 1) % 3 === 0) hShoot(u, t, K); } else if (u.aimAt && onlineCanBuild()) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); u.hitMul = 0; return; }
   if (K.lunge) { u.dash = [cos(a) * K.lunge, sin(a) * K.lunge, 5]; }
   const reach = K.reach + (K.lunge ? K.lunge * 3 : 0) + (u.rch || 0), hits = []; hFx('slash', u.x + cos(a) * 6, u.y + sin(a) * 6 - 9, { a, r: reach, arc: K.arc, life: 8, team: u.team, col: hRuneSlash(u) });
   hNear(u.x, u.y, reach + 10, o => {
-    if (o === u || !hAlive(o) || o.team === u.team || o.fly && !o.low && !u.fly && u.kit !== 'spear') return; const d = hDist(u, o); if (d > reach + o.r) return;   // (low: a crow come down to peck, in reach of a blade)
+    if (o === u || !hAlive(o) || o.team === u.team || !canDamageTarget(o) || o.fly && !o.low && !u.fly && u.kit !== 'spear') return; const d = hDist(u, o); if (d > reach + o.r) return;   // (low: a crow come down to peck, in reach of a blade)
     if (o !== u.atkT && !hHostile(u, o, d) && !(u === HU.cmd && o.team !== 0)) return;
     let da = atan2(o.y - u.y, o.x - u.x) - a; da = atan2(sin(da), cos(da)); if (abs(da) > K.arc + (d < 8 ? .6 : 0)) return; hits.push([abs(da) + d * .02 - (o === u.atkT ? 2 : 0), o]);
   });
   hits.sort((p, q) => p[0] - q[0]); const n = K.cleave ? (u.whirl ? 5 : 3) : u.cleave || 1; let any = false;
   for (let i = 0; i < min(n, hits.length); i++) { hHit(u, hits[i][1], K.dmg * u.dm * (u.hitMul || 1), { kit: K }); any = true; }
   // a gate, a wall, a door: whatever stands in the way can be hacked at
-  if (!any && u.hack && hBlockNear(u, u.hack, reach + 4)) { hHackBlock(u, u.hack, K.dmg * u.dm * (K.heavy ? 1.6 : 1)); any = true; }
-  if (K.burn && u.burnKey && typeof hSetFire === 'function') { const r = hLotRect(u.burnKey); if (r && u.x > r[0] - 14 && u.x < r[0] + r[2] + 14 && abs(u.y - (r[1] + r[3])) < 26) hSetFire(u.burnKey); }
+  if (onlineCanBuild() && !any && u.hack && hBlockNear(u, u.hack, reach + 4)) { hHackBlock(u, u.hack, K.dmg * u.dm * (K.heavy ? 1.6 : 1)); any = true; }
+  if (onlineCanBuild() && K.burn && u.burnKey && typeof hSetFire === 'function') { const r = hLotRect(u.burnKey); if (r && u.x > r[0] - 14 && u.x < r[0] + r[2] + 14 && abs(u.y - (r[1] + r[3])) < 26) hSetFire(u.burnKey); }
   u.hitMul = 0; u.charging = 0; if (u.onStrike) u.onStrike(u, any);
 }
 const hBlockNear = (u, b, R) => u.x > b.x0 - R && u.x < b.x1 + R && u.y > b.y0 - R && u.y < b.y1 + R;
 function hHackBlock(u, b, dmg) { hFx('spark', clamp(u.x, b.x0, b.x1), clamp(u.y, b.y0, b.y1) - 8, { life: 8 }); if (u.onScreen) sfx('chop', 90); if (b.hurt) b.hurt(b, dmg, u); }
 // what a blow does to the one it lands on. o.arrow: it came through the air (from the angle o.ang)
 function hHit(a, v, dmg, o) {
+  if (v === HU.cmd && !onlineCanFight()) return 0;
+  if (a === HU.cmd && !onlineCanBuild() && !(onlineCanFight() && v.team === 1 && (v.kind || v.beast))) return 0;
   o = o || {}; const K = o.kit || HKIT.fist, from = o.arrow ? o.ang + PI : atan2((a ? a.y : v.y) - v.y, (a ? a.x : v.x + 1) - v.x);
   let rel = from - v.ang; rel = abs(atan2(sin(rel), cos(rel)));   // 0: the blow comes from where they are looking
   const rear = rel > 2.1, side = !rear && rel > 1.15, big = v.mass > 1.6; let blocked = false, word = '';

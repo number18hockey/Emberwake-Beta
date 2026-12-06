@@ -137,7 +137,6 @@ Newest first.
 - **Places that live.** A cleared den, camp or ruin is lived in again after some days. A claimed mine sends iron home each morning, and a taken hall sends carts.
 - **Better pictures.** New ground, trees, water and crags; new buildings for the places of the country; every soldier, raider and beast drawn from above with their own arms.
 - **On a phone or tablet** it is all there: a stick, **STRIKE**, **GUARD**, **ROLL**, **RUN** and **USE**; touch a squad's row for its orders; **COMMAND** and **WAR TABLE** under the map.
-- **The side-on game** (worlds you forge and dig in, playing together, the arenas) is still in the file behind **?classic**.
 
 ## The Hearth, as it first was
 
@@ -157,7 +156,6 @@ Newest first.
 - **The telling of it.** After a raid a card says who came, who of yours was carried home, who died, who earned a rank, and what it cost.
 - **Their camps.** Break a warden's raids and you can march on their camp, put out their fire and light your own. Carts come in from it every morning.
 - **On a phone or tablet.** From above there is only the plan: tap a plot, slide along the road, **+** and **-** to come closer. In the street an **ORDERS** button opens the orders under your finger.
-- **The game as it was** is still in the file: add **?classic** to the page's address (see *Start here*).
 - **Fixed:** in endless worlds, anything that finds its own way (the bots, the echoes, and now soldiers) could not plan a path through the eastern half of the world. It can now.
 
 ## Further out

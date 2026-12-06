@@ -23,15 +23,17 @@ python3 tests/together/relay.py           # or run a test by itself
 
 The runner flags a test that crashes or whose game page reports an error; read each test's lines to judge the rest.
 
-The multiplayer tests run several game windows on one computer and stand in for the internet: `helpers/broker.py` is a small local message board (it can also lose and delay messages on purpose, like a far-away one), and `helpers/mock_room.js` stands in for claude.ai's live room. `helpers/harness.py` drives one window for the single-player tests, `helpers/hearth.py` drives the town for the tests in `hearth`, and `helpers/where.py` finds the game and the screenshots folder from wherever the project is (`GAME_URL` is the old home page, `HEARTH_URL` the page as it opens now).
+`helpers/harness.py` drives one window for the single-player tests, `helpers/hearth.py` drives the town for the tests in `hearth`, and `helpers/where.py` finds the game and the screenshots folder from wherever the project is. The old side-view test groups are archived and are not run; the current game opens directly on the Hearth.
 
 ## The tests
 
 ### hearth
 
-The Hearth: the town the page opens on (`game/16-hearth`). These open the page as a new visitor does; every other group opens it with `?classic`, which is the old home page.
+The Hearth: the town the page opens on (`game/16-hearth`). These open the page as a new visitor does.
 
-- `opening.py` The first minutes: the page opens on a cold hearth seen from above with nothing owned; the country is there (fifteen regions, its places, three other wardens); the warden walks out with the keys, cuts wood (E held), strikes the spark, a tent and a stockpile go up, someone comes, and the town, the country and the wardens are the same after a reload. `?classic` still gives the old home page.
+- `opening.py` The first minutes: the page opens on a cold hearth seen from above with nothing owned; the country is there (fifteen regions, its places, three other wardens); the warden walks out with the keys, cuts wood (E held), strikes the spark, a tent and a stockpile go up, someone comes, and the town, the country and the wardens are the same after a reload.
+
+The shared-world API and role permissions are covered by `python3 -m unittest social_api` from this directory.
 - `town.py` A town grows: what can be built where and why not, a plot's card under the mouse, the fire's reach, yards and the people who work them, a morning's yield, a kennel raised a level, taking a building down, the ledger (L), night, and the town written down and read back.
 - `army.py` Soldiers: squads at their posts, following, the order wheel (held Q, with real keys), the command view (TAB) and a squad sent by a click on the ground, formations, a fight at the den near home won with the kills counted, an axe trained, a soldier dismissed.
 - `raids.py` The others: three wardens with names, halls and tempers (different for another visitor), a raid that comes up the road, is fought and ends, the telling of it and the word on the road, a rider with terms, a peace and the breaking of it, a peace that calls home a raid already at the gate, a raid that would never end being ended, their growing and quarrels, a hall taken and its morning carts, and the country won.

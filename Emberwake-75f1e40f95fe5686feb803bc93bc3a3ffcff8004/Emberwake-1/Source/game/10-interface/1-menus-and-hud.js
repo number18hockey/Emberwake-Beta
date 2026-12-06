@@ -94,7 +94,7 @@ function slotClick(i, btn) {
 }
 function uiMouseDown(btn) {
   UI.focus = null; UI.dn = btn === 0 ? { x: mouse.ux, y: mouse.uy, had: !!UI.held } : null;
-  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (inR(h.x, h.y, h.w, h.h)) { h.fn(btn); if (UI.open === 'stn' && UI.stn && COOP.role) COOP.stns.add(UI.stn.i); return true; } }
+  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (inR(h.x, h.y, h.w, h.h)) { if (hearthOver() && ONLINE.role === 'visitor' && !onlineCanBuild() && h.fn !== hWorldClick) return true; h.fn(btn); if (UI.open === 'stn' && UI.stn && COOP.role) COOP.stns.add(UI.stn.i); return true; } }
   if (G.state !== 'play' || G.dialog) return true;
   if (UI.open === 'inv' && UI.held) { dropHeld(); return true; }
   return !!UI.open && UI.open !== 'score';
@@ -173,29 +173,34 @@ function drawTitle(c) {
   titleEmbers(c, uw, uh);
   const ly = round(uh * .09); { const r = c.createRadialGradient(uw / 2, ly + 16, 4, uw / 2, ly + 16, 150); r.addColorStop(0, 'rgba(255,140,60,.26)'); r.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = r; c.fillRect(uw / 2 - 160, ly - 40, 320, 120); }
   drawLogo(c, ly, TITLE_SUBS[((now / 6000) | 0) % TITLE_SUBS.length]);
-  const nick = () => { if (!FORM.nick) FORM.nick = cleanName(G.nick) || 'WAKER' + ((Math.random() * 90 + 10) | 0); };
-  const last = SAVE.list && SAVE.list[0];
-  const goWorlds = note => { G.state = 'worlds'; UI.scroll = 0; UI.confirm = null; G.menuNote = ''; G.worldNote = note || ''; sfx('ui'); };
-  const alone = [
-    last ? ['CONTINUE', () => { openWorld(last); sfx('quest', 0); }, { col: '#ffd35a' }]
-         : ['BEGIN', () => { G.state = 'create'; Object.assign(FORM, { name: 'World 1', seed: rollSeed() }); UI.focus = 'name'; sfx('ui'); }, { col: '#ffd35a' }],
-    ['WORLDS', () => goWorlds('')]];
+  const enterHearth = () => {
+    const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
+    if (saved) hearthOpen(saved);
+    else hearthFresh();
+    sfx('quest', 0);
+  };
+  const enterHearthForHosting = () => {
+    const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
+    if (saved) hearthOpen(saved);
+    else hearthFresh();
+    UI.open = 'coop';
+    setTimeout(() => { if (G.state === 'play') sigHost('world'); }, 100);
+    sfx('quest', 0);
+  };
+  const alone = [['ENTER THE HEARTH', enterHearth, { col: '#ffd35a' }]];
   const friends = [
-    ['JOIN A FRIEND', () => { G.state = 'join'; UI.focus = null; COOP.err = ''; COOP.note = ''; COOP.long = false; nick(); sfx('ui'); }],
-    ['HOST A WORLD', () => goWorlds('Open a world, then press P and choose PLAY TOGETHER for a code.')]];
-  const howto = () => { G.state = 'howto'; sfx('ui'); };
+    ['JOIN A FRIEND', () => { G.state = 'join'; COOP.long = false; COOP.err = ''; COOP.note = ''; sfx('ui'); }],
+    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }]];
   if (uw >= 430) {
     const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = round((uw - cw * 2 - gap) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(2);
-    titleCard(c, x0, cy, cw, ch, 'ALONE', '#ffd35a', 'fire', alone);
-    titleCard(c, x0 + cw + gap, cy, cw, ch, 'WITH FRIENDS', '#7ddc6f', 'friends', friends);
-    const by = min(uh - 30, cy + ch + 10), bw = min(112, uw - 32), bx = round((uw - bw) / 2);
-    button(c, bx, by, bw, 14, 'HOW TO PLAY', howto);
+    titleCard(c, x0, cy, cw, ch, 'HEARTH', '#ffd35a', 'fire', alone);
+    titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
   } else {
     // a narrow window: one plain column
     const bw = min(176, uw - 16), bx = round((uw - bw) / 2); let by = max(ly + 56, round(uh * .36));
     for (const r of [...alone, ...friends]) { button(c, bx, by, bw, 16, r[0], r[1], r[2] || {}); by += 19; }
-    for (const [l, fn] of [['SETTINGS', () => { G.state = 'settings'; sfx('ui'); }], ['HOW TO PLAY', howto]]) { button(c, bx, by, bw, 14, l, fn); by += 16; }
+    button(c, bx, by, bw, 14, 'SETTINGS', () => { G.state = 'settings'; sfx('ui'); });
   }
   const vs = 'version ' + GAME_VERSION; textS(c, vs, uw - textW(vs) - 4, uh - 10, '#6a6485');
 }

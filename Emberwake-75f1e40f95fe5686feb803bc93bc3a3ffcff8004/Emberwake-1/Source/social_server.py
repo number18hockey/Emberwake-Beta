@@ -31,7 +31,7 @@ STARTER_COINS = max(0, min(100_000, int(os.environ.get("EMBERWAKE_STARTER_COINS"
 SESSION_SECONDS = 30 * 24 * 60 * 60
 TOWN_SESSION_SECONDS = 60
 TOWN_SNAPSHOT_BYTES = 8 * 1024 * 1024
-TOWN_PERMISSIONS = {"view", "explore", "build", "coop"}
+TOWN_PERMISSIONS = {"spectator", "adventure", "partner"}
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_-]{3,18}$")
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,253}\.[^@\s]{2,}$")
 REQUEST_KEY_RE = re.compile(r"^[A-Za-z0-9_-]{8,80}$")
@@ -187,6 +187,12 @@ def init_db(path):
         if "permission" not in visitor_columns:
             db.execute("ALTER TABLE town_visitors ADD COLUMN permission TEXT")
         db.execute(
+            "UPDATE town_visitors SET permission=CASE permission "
+            "WHEN 'view' THEN 'spectator' WHEN 'explore' THEN 'adventure' "
+            "WHEN 'build' THEN 'partner' WHEN 'coop' THEN 'partner' ELSE permission END "
+            "WHERE permission IN ('view','explore','build','coop')"
+        )
+        db.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS users_email_key_idx "
             "ON users(email_key) WHERE email_key IS NOT NULL"
         )
@@ -292,6 +298,8 @@ class SocialHandler(SimpleHTTPRequestHandler):
         method, route = self.command, path.path
         try:
             with database(self.db_path) as db:
+                if method == "POST" and route == "/api/guest":
+                    return self.guest_route(db)
                 if method == "POST" and route in ("/api/register", "/api/login"):
                     return self.auth_route(db, route)
                 if method == "POST" and route == "/api/password/forgot":
@@ -416,6 +424,48 @@ class SocialHandler(SimpleHTTPRequestHandler):
             "token": token,
             "user": public_user(row),
             "expiresAt": expires,
+        })
+
+    def guest_route(self, db):
+        if not self.rate_limit("guest-session", 30, 300):
+            return self.send_json(429, {"error": "Too many guest profiles were created from this network. Try again later."})
+        uid = None
+        now = int(time.time())
+        for _ in range(8):
+            username = "Guest_" + secrets.token_urlsafe(9)
+            salt = secrets.token_bytes(16)
+            password_hash = hash_password(secrets.token_urlsafe(32), salt)
+            try:
+                with db:
+                    cur = db.execute(
+                        "INSERT INTO users(username,username_key,email,email_key,salt,password_hash,created_at) "
+                        "VALUES(?,?,NULL,NULL,?,?,?)",
+                        (username, username.casefold(), salt, password_hash, now),
+                    )
+                    uid = cur.lastrowid
+                    db.execute("INSERT INTO wallets(user_id,coins) VALUES(?,0)", (uid,))
+                    db.execute(
+                        "INSERT INTO private_towns(owner_id,snapshot,revision,updated_at) VALUES(?,'{}',0,?)",
+                        (uid, now),
+                    )
+                break
+            except sqlite3.IntegrityError:
+                uid = None
+        if uid is None:
+            return self.send_json(503, {"error": "Could not create a guest profile. Please try again."})
+        row = db.execute("SELECT id,username FROM users WHERE id=?", (uid,)).fetchone()
+        token = secrets.token_urlsafe(32)
+        expires = now + SESSION_SECONDS
+        db.execute(
+            "INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)",
+            (hash_token(token), uid, expires),
+        )
+        db.commit()
+        return self.send_json(200, {
+            "token": token,
+            "user": public_user(row),
+            "expiresAt": expires,
+            "guest": True,
         })
 
     def password_forgot(self, db):
@@ -598,7 +648,7 @@ class SocialHandler(SimpleHTTPRequestHandler):
         if isinstance(visitor_id, bool) or not isinstance(visitor_id, int) or visitor_id <= 0:
             raise ValueError("Choose a valid visitor.")
         if not isinstance(permission, str) or (permission != "deny" and permission not in TOWN_PERMISSIONS):
-            raise ValueError("Choose view, explore, build, co-op, or deny.")
+            raise ValueError("Choose spectator, adventure, partner, or deny.")
         now = int(time.time())
         with db:
             host = db.execute(
@@ -862,8 +912,8 @@ class SocialHandler(SimpleHTTPRequestHandler):
             if now - membership["visitor_heartbeat_at"] > TOWN_SESSION_SECONDS:
                 db.execute("DELETE FROM town_visitors WHERE code=? AND user_id=?", (code, user["id"]))
                 raise ValueError("Your town session has expired.")
-            if membership["permission"] not in ("build", "coop"):
-                raise ValueError("Your town permission does not allow building or saving changes.")
+            if membership["permission"] not in ("adventure", "partner"):
+                raise ValueError("Your town role does not allow saving changes.")
             saved = db.execute(
                 "SELECT snapshot,revision FROM private_towns WHERE owner_id=?",
                 (membership["owner_id"],),
@@ -877,9 +927,38 @@ class SocialHandler(SimpleHTTPRequestHandler):
                 })
             world = json.loads(saved["snapshot"])
             previous_town = world.get("town")
-            if isinstance(previous_town, dict) and "cmd" in previous_town:
-                snapshot["town"]["cmd"] = previous_town["cmd"]
-            world["town"] = snapshot["town"]
+            if membership["permission"] == "adventure":
+                merged_town = dict(previous_town) if isinstance(previous_town, dict) else {}
+                visitor_town = snapshot["town"]
+                for key in ("nodes", "seen"):
+                    value = visitor_town.get(key)
+                    if value is not None:
+                        if not isinstance(value, dict):
+                            raise ValueError("Exploration data must be an object.")
+                        merged_town[key] = value
+                visitor_stock = visitor_town.get("stock")
+                if visitor_stock is not None:
+                    if not isinstance(visitor_stock, dict):
+                        raise ValueError("Town stock must be an object.")
+                    previous_stock = merged_town.get("stock", {})
+                    if not isinstance(previous_stock, dict):
+                        raise ValueError("Saved town stock is invalid.")
+                    stock = dict(previous_stock)
+                    for resource, value in visitor_stock.items():
+                        if resource not in TOWN_RESOURCES:
+                            continue
+                        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+                            raise ValueError("Town stock contains an invalid amount.")
+                        current = stock.get(resource, 0)
+                        if isinstance(current, bool) or not isinstance(current, (int, float)) or not math.isfinite(current) or current < 0:
+                            raise ValueError("Saved town stock contains an invalid amount.")
+                        stock[resource] = max(current, value)
+                    merged_town["stock"] = stock
+                world["town"] = merged_town
+            else:
+                if isinstance(previous_town, dict) and "cmd" in previous_town:
+                    snapshot["town"]["cmd"] = previous_town["cmd"]
+                world["town"] = snapshot["town"]
             encoded = json.dumps(world, separators=(",", ":"), allow_nan=False)
             if len(encoded.encode("utf-8")) > TOWN_SNAPSHOT_BYTES:
                 raise ValueError("Town snapshot is too large to save.")

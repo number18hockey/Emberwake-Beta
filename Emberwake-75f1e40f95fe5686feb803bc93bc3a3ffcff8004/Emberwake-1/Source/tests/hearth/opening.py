@@ -10,14 +10,11 @@ t.check('the page opens on the town, and you stand in it', s['state'] == 'play' 
 t.check('you start with nothing: a cold hearth, an empty store, an empty pack, nobody', s['fire'] == 0 and sum(s['stock']) == 0 and s['pack'] == 0 and s['folk'] == 0 and s['army'] == 0, s)
 t.check('the first thing asked of you is wood', 'WOOD' in s['goal'], s['goal'])
 t.check('a country lies round it: fifteen stretches of ground, places in them, and three other wardens', s['regs'] == 15 and s['sites'] >= 30 and s['rivals'] == 3, s)
+x0 = t.js('HU.cmd.x')
+t.pg.keyboard.down('d'); t.step(30); t.pg.keyboard.up('d')
+x1 = t.js('HU.cmd.x')
+t.check('holding D moves the warden through the keyboard controls', x1 > x0 + 10, [x0, x1])
 t.step(5); t.shot('hearth_opening.png')
-
-# the old game is still in the build, behind ?classic
-c = t.other('?classic')
-c.wait_for_function("typeof G !== 'undefined' && G.state !== 'loading' && G.state !== 'boot'", timeout=60000)
-cs = c.evaluate("({state: G.state, hs: !!HS})")
-t.check('?classic opens the original sign-in board, with no town', cs['state'] == 'accounts' and not cs['hs'], cs)
-c.close()
 
 # out along the road with W A S D to the nearest fallen wood, and E held to gather it
 log = t.js("(() => { const u = HU.cmd; let b = null, bd = 1e9; for (const n of HC.nodes) if (n.k === 'log') { const d = Math.hypot(n.x - u.x, n.y - u.y); if (d < bd) { bd = d; b = n; } } return [b.x, b.y, Math.round(bd)]; })()")

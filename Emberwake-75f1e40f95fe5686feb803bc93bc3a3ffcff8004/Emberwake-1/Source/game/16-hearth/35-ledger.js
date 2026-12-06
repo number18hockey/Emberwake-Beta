@@ -35,7 +35,7 @@ const hLedTab = id => hLedTabs().find(q => q.id === id) || hLedTabs()[0];
 const HLED_KEY = { KeyB: 'build', KeyT: 'town', KeyK: 'army', KeyF: 'forge', KeyU: 'upgrades', KeyJ: 'quests', KeyL: 'town' };   // (Z X C V are the spells: 28-witch.js)
 // open the ledger at a tab (and a part of it). The tab that is open already, asked for again with no part named, shuts it
 function hLedger(tab, sec) {
-  if (!HS) return; const open = UI.open === 'town', T = hLedTab(tab);
+  if (!HS || !onlineCanBuild()) return; const open = UI.open === 'town', T = hLedTab(tab);
   if (open && HLED.tab === T.id && (!sec || HLED.sec[T.id] === sec)) { if (!sec) { closeUI(); sfx('ui'); } return; }
   if (!open) { closeUI(); UI.open = 'town'; }
   if (HLED.tab !== T.id || (sec && HLED.sec[T.id] !== sec)) UI.scroll = 0;

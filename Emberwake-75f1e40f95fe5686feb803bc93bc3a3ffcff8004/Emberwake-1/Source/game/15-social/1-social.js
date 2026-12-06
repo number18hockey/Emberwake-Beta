@@ -1,14 +1,16 @@
 // Online accounts, private towns, friend codes, and the shared market.
 const ONLINE = {
   token: '', user: null, profileId: '', open: false, page: 'auth', busy: false,
+  guest: false,
   role: '', code: '', revision: 0, ownRevision: 0, lastPoll: 0, saving: false, savePromise: null, pendingSnapshot: null, conflict: false,
   players: [], visitors: [], units: new Map(), permission: '', entering: false,
   note: '', error: '', resetToken: '', market: []
 };
-const ONLINE_PERMISSION_LEVELS = ['view', 'explore', 'build', 'coop'];
-const onlineCanExplore = () => ONLINE.role !== 'visitor' || ['explore', 'build', 'coop'].includes(ONLINE.permission);
-const onlineCanBuild = () => ONLINE.role !== 'visitor' || ['build', 'coop'].includes(ONLINE.permission);
-const onlineCanFight = () => ONLINE.role !== 'visitor' || ONLINE.permission === 'coop';
+const ONLINE_PERMISSION_LEVELS = ['spectator', 'adventure', 'partner'];
+const onlineCanExplore = () => ONLINE.role !== 'visitor' || ONLINE_PERMISSION_LEVELS.includes(ONLINE.permission);
+const onlineCanBuild = () => ONLINE.role !== 'visitor' || ONLINE.permission === 'partner';
+const onlineCanFight = () => ONLINE.role !== 'visitor' || ['adventure', 'partner'].includes(ONLINE.permission);
+const onlineCanSave = () => ONLINE.role !== 'visitor' || ['adventure', 'partner'].includes(ONLINE.permission);
 function onlineSetPermission(permission) {
   const next = ONLINE_PERMISSION_LEVELS.includes(permission) ? permission : '';
   if (ONLINE.permission === next) return;
@@ -17,6 +19,7 @@ function onlineSetPermission(permission) {
   for (const k in pressed) pressed[k] = false;
   if (typeof HWD !== 'undefined') { HWD.act = null; HWD.hold = 0; HWD.abuf = HWD.rbuf = -99; }
   if (typeof TOWN !== 'undefined') TOWN.place = null;
+  if (!onlineCanBuild() && typeof TOWN !== 'undefined') { closeUI(); TOWN.cmdv = false; if (typeof HARMY !== 'undefined') HARMY.wheel = null; }
   if (!onlineCanExplore() && typeof HU !== 'undefined' && HU.cmd) {
     HU.cmd.mx = HU.cmd.x; HU.cmd.my = HU.cmd.y;
   }
@@ -31,6 +34,9 @@ function accountApi(path, body, method) {
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store'
   }).then(async response => {
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+      throw new Error('The online world service is not configured at this address.');
+    }
     let data;
     try { data = await response.json(); }
     catch (e) { throw new Error('The account service returned an unreadable response.'); }
@@ -92,14 +98,32 @@ function accountNote(text, error = false) {
 }
 function accountShow(page, note = '') {
   if (page === 'auth') {
-    onlineHide();
+    accountPanel();
+    ONLINE.page = 'auth';
+    ONLINE.open = true;
+    document.getElementById('accountTitle').textContent = 'EMBERWAKE';
+    document.getElementById('accountOverlay').classList.add('open');
     G.state = 'accounts';
-    ACCOUNT.msg = note ? { text: note, kind: 'warn' } : null;
+    const body = document.getElementById('accountBody');
+    const lead = document.getElementById('accountLead');
+    lead.textContent = 'Sign in or create an account to host or join a shared top-down world.';
+    body.innerHTML = `<form id="accountLogin">
+      <label for="accountIdentity">Username or email</label><input class="accountField" id="accountIdentity" name="identity" autocomplete="username" required>
+      <label for="accountPassword">Password</label><input class="accountField" id="accountPassword" name="password" type="password" autocomplete="current-password" required>
+      <label class="accountCheck"><input id="accountRemember" type="checkbox" checked> Remember me on this device</label>
+      <div class="accountButtons"><button class="accountButton primary" type="submit">SIGN IN</button><button class="accountButton" id="accountRegisterButton" type="button">CREATE ACCOUNT</button><button class="accountButton" id="accountRecoverButton" type="button">FORGOT PASSWORD?</button></div>
+    </form>`;
+    body.querySelector('#accountLogin').addEventListener('submit', e => { e.preventDefault(); onlineAuthenticate(false); });
+    body.querySelector('#accountRegisterButton').addEventListener('click', () => accountShow('register'));
+    body.querySelector('#accountRecoverButton').addEventListener('click', () => accountShow('recover'));
+    accountNote(note);
+    document.getElementById('accountIdentity').focus();
     return;
   }
   accountPanel();
   ONLINE.page = page;
   ONLINE.open = true;
+  document.getElementById('accountTitle').textContent = ['register', 'recover', 'reset'].includes(page) ? 'EMBERWAKE' : 'SHARED WORLDS';
   document.getElementById('accountOverlay').classList.add('open');
   const body = document.getElementById('accountBody');
   const lead = document.getElementById('accountLead');
@@ -135,25 +159,35 @@ function accountShow(page, note = '') {
     </form>`;
     body.querySelector('#accountReset').addEventListener('submit', e => { e.preventDefault(); onlineResetPassword(); });
     body.querySelector('#accountPassword').focus();
+  } else if (page === 'connecting') {
+    lead.textContent = 'Connecting to shared worlds and preparing your guest profile...';
+    body.replaceChildren();
+  } else if (page === 'unavailable') {
+    lead.textContent = 'Shared worlds are unavailable right now. Your local Hearth is still playable offline.';
+    body.innerHTML = `<div class="accountButtons"><button class="accountButton primary" id="accountRetry">RETRY</button><button class="accountButton" id="accountClose">CLOSE</button></div>`;
+    body.querySelector('#accountRetry').addEventListener('click', () => onlineConnect(note));
+    body.querySelector('#accountClose').addEventListener('click', onlineHide);
   } else if (page === 'menu') {
-    lead.textContent = `Signed in as ${ONLINE.user.username}. Choose where to go.`;
-    body.innerHTML = `<div class="accountButtons"><button class="accountButton primary" id="accountPrivate">PRIVATE TOWN</button><button class="accountButton primary" id="accountJoin">JOIN TOP-DOWN TOWN</button></div>
-      <div id="accountJoinForm" hidden><h2>JOIN TOP-DOWN TOWN</h2><label for="accountCode">Invitation code</label><input class="accountField" id="accountCode" maxlength="12" autocomplete="off" placeholder="12-character code"><div class="accountButtons"><button class="accountButton primary" id="accountJoinSubmit">JOIN</button><button class="accountButton" id="accountJoinBack">BACK</button></div></div>
-      <div class="accountButtons"><button class="accountButton" id="accountLogout">SIGN OUT</button></div>`;
+    lead.textContent = ONLINE.guest
+      ? `Playing as ${ONLINE.user.username}. This guest profile is saved in this browser. Choose PRIVATE WORLD to host or JOIN WORLD to enter a code.`
+      : `Signed in as ${ONLINE.user.username}. Choose PRIVATE WORLD to host or JOIN WORLD to enter a code. Press P in your Hearth to share it and assign roles.`;
+    body.innerHTML = `<div class="accountButtons"><button class="accountButton primary" id="accountPrivate">PRIVATE WORLD</button><button class="accountButton primary" id="accountJoin">JOIN WORLD</button></div>
+      <div id="accountJoinForm" hidden><h2>JOIN WORLD</h2><label for="accountCode">World code</label><input class="accountField" id="accountCode" maxlength="12" autocomplete="off" placeholder="12-character code"><div class="accountButtons"><button class="accountButton primary" id="accountJoinSubmit">JOIN</button><button class="accountButton" id="accountJoinBack">BACK</button></div></div>
+      <div class="accountButtons"><button class="accountButton" id="accountMenuClose">CLOSE</button></div>`;
     body.querySelector('#accountPrivate').addEventListener('click', onlinePrivateTown);
     body.querySelector('#accountJoin').addEventListener('click', () => { body.querySelector('#accountJoinForm').hidden = false; body.querySelector('#accountJoin').hidden = true; body.querySelector('#accountCode').focus(); });
     body.querySelector('#accountJoinBack').addEventListener('click', () => { body.querySelector('#accountJoinForm').hidden = true; body.querySelector('#accountJoin').hidden = false; });
     body.querySelector('#accountJoinSubmit').addEventListener('click', onlineJoinTown);
-    body.querySelector('#accountLogout').addEventListener('click', onlineLogout);
+    body.querySelector('#accountMenuClose').addEventListener('click', onlineHide);
   } else if (page === 'host') {
-    lead.textContent = 'Share this code. Anyone who joins waits until you choose their permission.';
+    lead.textContent = 'Share this code. Anyone who joins waits until you assign them a role.';
     body.innerHTML = `<div class="accountCode" id="accountHostCode"></div><div class="accountButtons"><button class="accountButton" id="accountCopyCode">COPY CODE</button><button class="accountButton primary" id="accountCloseHost">CLOSE SESSION</button></div><h2>PEOPLE IN YOUR TOWN</h2><div id="accountVisitors"></div>`;
     body.querySelector('#accountHostCode').textContent = ONLINE.code;
     body.querySelector('#accountCopyCode').addEventListener('click', () => copyText(ONLINE.code, 'code'));
     body.querySelector('#accountCloseHost').addEventListener('click', onlineCloseHost);
     onlineRenderVisitors();
   } else if (page === 'waiting') {
-    lead.textContent = 'Your request has reached the owner. You will enter the top-down Hearth after they approve you.';
+    lead.textContent = 'Your request has reached the host. You can enter the world after they assign you a role.';
     body.innerHTML = `<div class="accountButtons"><button class="accountButton" id="accountCancelJoin">CANCEL REQUEST</button></div>`;
     body.querySelector('#accountCancelJoin').addEventListener('click', onlineLeaveTown);
   } else if (page === 'market') {
@@ -180,13 +214,13 @@ function onlineRenderVisitors() {
     actions.className = 'accountVisitorActions';
     const select = document.createElement('select');
     select.className = 'accountField';
-    for (const [value, label] of [['view', 'CAN VIEW'], ['explore', 'CAN EXPLORE'], ['build', 'CAN BUILD'], ['coop', 'CO-OP']]) {
+    for (const [value, label] of [['spectator', 'SPECTATOR — WANDER ONLY'], ['adventure', 'ADVENTURE — HUNT & GATHER'], ['partner', 'PARTNER — FULL ACCESS']]) {
       const option = document.createElement('option');
       option.value = value;
       option.textContent = label;
       select.appendChild(option);
     }
-    select.value = visitor.permission || 'view';
+    select.value = visitor.permission || 'spectator';
     const grant = document.createElement('button');
     grant.className = 'accountButton primary';
     grant.textContent = visitor.permission ? 'UPDATE' : 'GRANT';
@@ -205,6 +239,28 @@ function onlineHide() {
   document.getElementById('accountOverlay')?.classList.remove('open');
 }
 function onlineMenu(note = '') { accountShow('menu', note); }
+async function onlineConnect(note = '') {
+  if (ONLINE.busy) return;
+  ONLINE.busy = true;
+  accountShow('connecting', note);
+  try {
+    if (!ONLINE.token) {
+      const session = await accountApi('guest', {});
+      ONLINE.token = session.token;
+      ONLINE.user = session.user;
+      ONLINE.guest = true;
+      onlineTokenStore(true);
+    } else if (!ONLINE.user) {
+      await onlineEnsureProfileFromSession();
+    }
+    await onlineEnsureProfile();
+    onlineMenu(note);
+  } catch (e) {
+    accountShow('unavailable', e.message);
+  } finally {
+    ONLINE.busy = false;
+  }
+}
 function onlineTokenStore(remember) {
   try {
     if (remember) { localStorage.setItem('ew.account.token', ONLINE.token); sessionStorage.removeItem('ew.account.token'); }
@@ -228,12 +284,12 @@ async function onlineAuthenticate(create) {
       : { username: get('accountIdentity').trim(), password };
     const result = await accountApi(create ? 'register' : 'login', body);
     ONLINE.token = result.token; ONLINE.user = result.user;
+    ONLINE.guest = false;
     onlineTokenStore(document.getElementById('accountRemember')?.checked !== false);
     document.getElementById('accountPassword').value = '';
     document.getElementById('accountConfirm')?.value && (document.getElementById('accountConfirm').value = '');
     await onlineEnsureProfile();
-    if (HEARTH_CLASSIC) { onlineHide(); G.state = 'title'; }
-    else onlineMenu(create ? 'Account created.' : 'Welcome back.');
+    onlineMenu(create ? 'Account created.' : 'Welcome back.');
   } catch (e) { accountNote(e.message, true); }
   finally { ONLINE.busy = false; }
 }
@@ -274,7 +330,7 @@ async function onlineStart() {
   const reset = new URLSearchParams(location.search).get('reset');
   if (reset) { ONLINE.resetToken = reset; accountShow('reset'); return; }
   const token = onlineReadToken();
-  if (!token) { onlineHide(); G.state = 'accounts'; return; }
+  if (!token) { onlineHide(); return; }
   ONLINE.token = token;
   try {
     await onlineEnsureProfileFromSession();
@@ -291,19 +347,18 @@ async function onlineStart() {
       else accountShow('waiting');
       return;
     }
-    if (HEARTH_CLASSIC) { onlineHide(); G.state = 'title'; return; }
-    onlineMenu();
+    onlineHide();
   } catch (e) {
     ONLINE.token = ''; ONLINE.user = null;
     try { localStorage.removeItem('ew.account.token'); sessionStorage.removeItem('ew.account.token'); } catch (err) { }
+    ONLINE.guest = false;
     onlineHide();
-    ACCOUNT.msg = { text: 'Online session expired. Sign in to your account to continue.', kind: 'warn' };
-    G.state = 'accounts';
   }
 }
 async function onlineEnsureProfileFromSession() {
   const user = await accountApi('me');
   ONLINE.user = user.user;
+  ONLINE.guest = user.user.username.startsWith('Guest_');
   await onlineEnsureProfile();
 }
 async function onlinePrivateTown() {
@@ -416,14 +471,14 @@ async function onlineLogout() {
   } catch (e) { accountNote(e.message, true); ONLINE.busy = false; return; }
   try { localStorage.removeItem('ew.account.token'); sessionStorage.removeItem('ew.account.token'); } catch (e) { }
   ONLINE.token = ''; ONLINE.user = null; ONLINE.role = ''; ONLINE.code = '';
+  ONLINE.guest = false;
   ONLINE.visitors = []; ONLINE.entering = false; onlineSetPermission('');
   onlineClearPlayers();
   ONLINE.busy = false;
-  G.state = 'accounts';
-  accountShow('auth', 'You have signed out.');
+  await onlineConnect('Started a new guest profile.');
 }
 function onlineSaveTown(snapshot) {
-  if (!ONLINE.token || !WORLD.hearth || ONLINE.conflict || (ONLINE.role === 'visitor' && !onlineCanBuild())) return Promise.resolve(false);
+  if (!ONLINE.token || !WORLD.hearth || ONLINE.conflict || !onlineCanSave()) return Promise.resolve(false);
   ONLINE.pendingSnapshot = snapshot;
   ONLINE.saveFailed = false;
   if (ONLINE.saving) return ONLINE.savePromise || Promise.resolve(false);
