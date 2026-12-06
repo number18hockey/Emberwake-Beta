@@ -25943,6 +25943,9 @@ function accountApi(path, body, method) {
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store'
   }).then(async response => {
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+      throw new Error('The online world service is not configured at this address.');
+    }
     let data;
     try { data = await response.json(); }
     catch (e) { throw new Error('The account service returned an unreadable response.'); }
@@ -26004,9 +26007,25 @@ function accountNote(text, error = false) {
 }
 function accountShow(page, note = '') {
   if (page === 'auth') {
-    onlineHide();
+    accountPanel();
+    ONLINE.page = 'auth';
+    ONLINE.open = true;
+    document.getElementById('accountOverlay').classList.add('open');
     G.state = 'accounts';
-    ACCOUNT.msg = note ? { text: note, kind: 'warn' } : null;
+    const body = document.getElementById('accountBody');
+    const lead = document.getElementById('accountLead');
+    lead.textContent = 'Sign in or create an account to host or join a shared top-down world.';
+    body.innerHTML = `<form id="accountLogin">
+      <label for="accountIdentity">Username or email</label><input class="accountField" id="accountIdentity" name="identity" autocomplete="username" required>
+      <label for="accountPassword">Password</label><input class="accountField" id="accountPassword" name="password" type="password" autocomplete="current-password" required>
+      <label class="accountCheck"><input id="accountRemember" type="checkbox" checked> Remember me on this device</label>
+      <div class="accountButtons"><button class="accountButton primary" type="submit">SIGN IN</button><button class="accountButton" id="accountRegisterButton" type="button">CREATE ACCOUNT</button><button class="accountButton" id="accountRecoverButton" type="button">FORGOT PASSWORD?</button></div>
+    </form>`;
+    body.querySelector('#accountLogin').addEventListener('submit', e => { e.preventDefault(); onlineAuthenticate(false); });
+    body.querySelector('#accountRegisterButton').addEventListener('click', () => accountShow('register'));
+    body.querySelector('#accountRecoverButton').addEventListener('click', () => accountShow('recover'));
+    accountNote(note);
+    document.getElementById('accountIdentity').focus();
     return;
   }
   accountPanel();
@@ -26185,7 +26204,7 @@ async function onlineStart() {
   const reset = new URLSearchParams(location.search).get('reset');
   if (reset) { ONLINE.resetToken = reset; accountShow('reset'); return; }
   const token = onlineReadToken();
-  if (!token) { onlineHide(); G.state = 'accounts'; return; }
+  if (!token) { accountShow('auth'); return; }
   ONLINE.token = token;
   try {
     await onlineEnsureProfileFromSession();
@@ -26206,9 +26225,7 @@ async function onlineStart() {
   } catch (e) {
     ONLINE.token = ''; ONLINE.user = null;
     try { localStorage.removeItem('ew.account.token'); sessionStorage.removeItem('ew.account.token'); } catch (err) { }
-    onlineHide();
-    ACCOUNT.msg = { text: 'Online session expired. Sign in to your account to continue.', kind: 'warn' };
-    G.state = 'accounts';
+    accountShow('auth', 'Could not load your online session: ' + e.message);
   }
 }
 async function onlineEnsureProfileFromSession() {

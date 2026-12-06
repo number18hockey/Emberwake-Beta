@@ -71,6 +71,8 @@ class SocialApiTests(unittest.TestCase):
             page = response.read().decode("utf-8")
         self.assertIn("onlineAuthenticate", page)
         self.assertIn("PRIVATE WORLD", page)
+        self.assertIn("Username or email", page)
+        self.assertIn("JOIN WORLD", page)
         self.assertNotIn("EMBERWAKE SOCIAL", page)
 
     def test_friend_requests_gate_private_messages(self):
