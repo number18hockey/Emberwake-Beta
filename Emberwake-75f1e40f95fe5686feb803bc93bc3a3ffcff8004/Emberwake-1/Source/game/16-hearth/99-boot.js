@@ -21,5 +21,5 @@ async function hearthOpen(meta, remoteData) {
 function hearthBoot() {
   onlineStart();
 }
-hearthIcons(); hArmyLooks(); hRaidLooks(); hSiteLooks(); hWitchLooks();
+hearthIcons(); hArmyLooks(); hRaidLooks(); hSiteLooks(); hWitchLooks(); hTownLifeLooks();
 hearthBoot();

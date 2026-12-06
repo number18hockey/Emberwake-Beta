@@ -2,7 +2,7 @@
 //  THE HEARTH: the village itself, and the life in it.
 //  A town is more than its buildings: the stones of its street and the paths to its yards, its lamps, benches,
 //  fences and stalls, and the people who are nobody's workers: children at play, the lamplighter at dusk, the night
-//  watch, the stallkeepers, the carters off the realm's roads. All of it grows with the town (its fire, its homes, its
+//  watch, the stallkeepers, the innkeeper (42-townlife.js), the carters off the realm's roads. All of it grows with the town (its fire, its homes, its
 //  walls), and none of it is saved: it is worked out afresh from the town whenever it is wanted.
 //    hVilGround   the paving and the paths, painted over the ground once for each shape of the town
 //    hVilList     what stands (lamps, benches, stalls, the board, the fountain, fences, trees, bunting) and the village's people
@@ -17,6 +17,7 @@ const HVTALK = {
   kid: ['Tag! You are it!', 'We are playing wardens and raiders. I am the warden.', 'Is it true the fire can be seen from the whole country?', 'My mother says the lamps keep the dark out. I am not afraid of it anyway.', 'When I am big I will have a sword and a hound.'],
   lamp: ['Every lamp in the town, every evening, one by one. Somebody has to.', 'Oil from the store and a light from the hearth. That is all there is to it.', 'The dark comes in fast this time of year. I go faster.'],
   watch: ['All quiet on the road. So far.', 'End to end till the sun is up. Get some sleep, warden.', 'Something moved past the west lamp. A fox, I think. I hope.'],
+  inn: ['Ale by the door, a fire inside. Mind the step: I have just swept it.', 'They all come by after dark. The talk is better than the ale.', 'Wanderers ask for the warden by name now. Did you know that?'],
   cart: ['Goods off the roads, from a hearth beyond the hills.', 'Mind the cart. The wheel sticks.', 'A long road, and a good one, mostly.'],
   stall: [['Turnips! Onions! The fields did well this week.', 'Fresh from the rows this morning. Well, yesterday.'], ['Good wool, good linen. Feel that.', 'Cloth from three hearths over. The dye holds.'], ['Pots, jugs, bowls. Mind the stack.', 'Fired in the kiln by the river. Not one cracked. Yet.'], ['Bread! Smoked fish! Still warm, the bread.', 'Fish from the marsh, salted. Keeps all winter.']]
 };
@@ -224,6 +225,7 @@ function hVilTick() {
   if (hVilWatchOn() && G.dn <= .3 && !raid && !hVilCount('watch')) { const tw = Object.keys(S.lots).find(k => S.lots[k].k === 'tower' && S.lots[k].lv > 0), d = tw ? hVilDoor(hLotAt(tw)[0]) : hVilDoor(mid); hVilNew('watch', d[0], d[1], { hx: d[0], hy: d[1], sk: 25, st: 'walk', side: d[0] < mid ? -1 : 1 }); }
   // the stallkeepers, while the market is open
   if (hVilMarket()) for (const p of hVilProps()) if (p.stall !== undefined && !V.ppl.some(e => e.k === 'keep' && e.stall === p.stall && !e.gone)) { const d = hVilDoor(p.x); hVilNew('keep', d[0], d[1], { hx: d[0], hy: d[1], stall: p.stall, g: p.g, sx: p.x, sy: p.y, sk: 21 + p.stall * 3, st: 'go' }); }
+  hInnTick(raid);   // (the tavern's keeper: 42-townlife.js)
   for (const e of V.ppl) hVilOne(e, raid, fest);
   if (V.ppl.some(e => e.gone)) V.ppl = V.ppl.filter(e => !e.gone);
   V.first = 0;
@@ -261,6 +263,7 @@ function hVilOne(e, raid, fest) {
       else { e.tx = e.hx; e.ty = e.hy; e.lane = HPLAN.walk + 2; e.act = 'push'; if (hVilStep(e, .55)) e.gone = 1; }
       break;
     }
+    case 'inn': hInnOne(e, raid, home); break;
     case 'kid': {
       if (raid || !(fest || (G.clock > .03 && G.clock < .55)) || !S.lots[e.home]) { e.st = 'home'; }
       if (e.st === 'home') { e.tx = e.hx; e.ty = e.hy; if (hVilRun(e, raid ? 1.05 : .7)) e.gone = 1; break; }
@@ -326,8 +329,9 @@ function hVilDraw(e, x, y) {
     else if (a === 'unload') { const u = (t % 50) / 50; P.lean = .25 + sin(u * TAU) * .1; P.armA = .9 - sin(u * TAU) * .5; P.armB = 1.0 - sin(u * TAU) * .4; P.crouch = 1 + abs(sin(u * PI)) * 2; }
     else if (a === 'push') { P.armA = .15; P.armB = .25; P.armExt = 1; P.armBext = 1; P.lean = .16; }
     else if (a === 'look') { P.head = -.15; P.armA = 1.35; }
+    else if (HACT[a]) { const w = HACT[a].pose(P, t, e); if (w) wp = w; }   // (the innkeeper's: 42-townlife.js)
     if (e.k === 'watch') { wp = IT.flint_spear; P.wAng = -1.62; if (a !== 'cheer') { P.armA = .62; P.armExt = .72; } P.armB = .95; P.armBext = .8; }
-    c.save(); c.scale(e.face * k, k); drawRig(c, P, S, wp && wp.held ? wp : null, null, null);
+    c.save(); c.scale(e.face * k, k); drawRig(c, P, S, wp && wp.held ? wp : null, null, null); if (HACT[a] && HACT[a].prop) HACT[a].prop(c, P, t, e);
     // what is carried that the rig cannot hold: the lamplighter's pole, the watch's lantern
     if (e.k === 'lamp') { const h = hVilHand(P, true), up = a === 'light', ex = up ? 7 : -6, ey = up ? -22 : -19; c.fillStyle = HPAL.wood[2]; for (let i = 0; i <= 22; i++) c.fillRect(round(h[0] + ex * i / 22), round(h[1] + ey * i / 22), 1, 1); c.fillStyle = HPAL.iron[3]; c.fillRect(round(h[0] + ex) - 1, round(h[1] + ey) - 1, 2, 2); held = [h[0] + ex, h[1] + ey - 1]; }
     if (e.k === 'watch') { const h = hVilHand(P, false); c.fillStyle = HPAL.iron[1]; c.fillRect(round(h[0]) - 1, round(h[1]), 3, 4); c.fillStyle = '#ffd98a'; c.fillRect(round(h[0]), round(h[1]) + 1, 1, 2); held = [h[0], h[1] + 2]; }
@@ -360,7 +364,7 @@ function hVilNear(put) {
     if (p.stall !== undefined && hVilStallOpen(p)) { const L = HVTALK.stall[p.g & 3]; put(p.x, p.y + 4, 22, { label: 'look over the stall', ref: 'vstall' + p.stall, h: 30, act: () => { say('Stallkeeper: ' + L[floor(worldDays() * 3 + p.stall) % L.length], 'wick'); sfx('ui'); hRealmOpen(3); } }); }
   }
   for (const e of HVIL.ppl) {
-    if (e.gone) continue; const who = e.k === 'kid' ? e.n : e.k === 'lamp' ? 'the lamplighter' : e.k === 'watch' ? 'the watch' : e.k === 'cart' ? 'the carter' : null; if (!who) continue;
+    if (e.gone) continue; const who = e.k === 'kid' ? e.n : e.k === 'lamp' ? 'the lamplighter' : e.k === 'watch' ? 'the watch' : e.k === 'cart' ? 'the carter' : e.k === 'inn' ? 'the innkeeper' : null; if (!who) continue;
     const L = HVTALK[e.k]; put(e.x, e.y, 13, { label: 'talk to ' + who, ref: e, h: e.k === 'kid' ? 20 : 26, act: () => { say((e.k === 'kid' ? e.n : cap1(who.replace('the ', ''))) + ': ' + L[(e.seed + floor(worldDays() * 3)) % L.length], 'wick'); sfx('ui'); } }, 7);
   }
 }

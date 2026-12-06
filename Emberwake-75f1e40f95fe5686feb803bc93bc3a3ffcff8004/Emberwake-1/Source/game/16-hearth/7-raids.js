@@ -82,9 +82,18 @@ function hGateHurt(side, d, u) {
   if (g.hp <= 0) { g.hp = 0; g.down = 1; const b = HC.gates[side < 0 ? 1 : 2]; if (b) b.open = true; hRaidNote('gate', hSideW(side)); hSay('The ' + hSideW(side) + ' gate is down!', '#ff6b6b'); sfx('brk', 0); G.shake = max(G.shake, 4); hFx('burst', hGateX(side), 184, { life: 22 }); G.dirty = true; }
 }
 // by day, with nobody at it, a gate is mended out of the wood store; it shuts again once a quarter of it stands
+// (and whoever is free mends it as fast again, by hand: 42-townlife.js)
 function hGateTick() {
   const S = HS; if (HU.t % 12 || hRaidOn() || G.dn < .3) return;
-  for (const s of ['w', 'e']) { const g = S.gate[s]; if (!g.lv || g.hp >= HGATE[g.lv].hp || HU.t - (g.hitT | 0) < 600) continue; if (g.hp % 20 < 1) { if (S.stock.wood < 1) continue; S.stock.wood--; } g.hp = min(HGATE[g.lv].hp, g.hp + 1); if (g.down && g.hp > HGATE[g.lv].hp * .25) { g.down = 0; const b = HC.gates[s === 'w' ? 1 : 2]; if (b) b.open = false; hSay('The ' + (s === 'w' ? 'west' : 'east') + ' gate is hung again.', '#7ddc6f'); } }
+  for (const s of ['w', 'e']) { const g = S.gate[s]; if (!g.lv || g.hp >= HGATE[g.lv].hp || HU.t - (g.hitT | 0) < 600) continue; hGateMendStep(s); }
+}
+// a gate mended by one: a piece of wood from the store for every twenty; hung again once a quarter of it stands
+function hGateMendStep(s) {
+  const S = HS, g = S.gate[s]; if (!g.lv || g.hp >= HGATE[g.lv].hp) return false;
+  if (g.hp % 20 < 1) { if (S.stock.wood < 1) return false; S.stock.wood--; }
+  g.hp = min(HGATE[g.lv].hp, g.hp + 1);
+  if (g.down && g.hp > HGATE[g.lv].hp * .25) { g.down = 0; const b = HC.gates[s === 'w' ? 1 : 2]; if (b) b.open = false; hSay('The ' + (s === 'w' ? 'west' : 'east') + ' gate is hung again.', '#7ddc6f'); }
+  return true;
 }
 // what cannot be walked through (10-country.js asks): the ring, and a gate across each road that has one
 function hWallBlocks() {
