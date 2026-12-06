@@ -52,6 +52,12 @@ at = [q for q in t.tags() if q[0] == 'btn:learn axes']
 if at:
     t.pg.mouse.move(at[0][1], at[0][2]); t.js("render(1); render(1)"); t.click(at[0][1], at[0][2])
 t.check('a card sets the council to work with a click', bool(at) and t.js("HS.res && HS.res.id") == 'axes', [bool(at), t.js("JSON.stringify(HS.res)")])
+# what must come first from another tree (steel tools, after steelmaking): a sign of it in its own column, leading there
+at, tip = [q for q in t.tags() if q[0] == 'btn:tree link steel'], None
+if at:
+    t.pg.mouse.move(at[0][1], at[0][2]); t.js("render(1); render(1)"); tip = t.js("TOWN.tip && TOWN.tip[0][0]"); t.click(at[0][1], at[0][2])
+r = t.js("[UI.open, HLED.tab, HLED.sec.upgrades]")
+t.check("steel tools' first step is in the forge's tree: a sign of it in its own column, which leads there", bool(at) and tip == 'STEELMAKING' and r == ['town', 'upgrades', 'craft'], [bool(at), tip, r])
 t.js("HS.res = null; HS.tech = {}; HLED.sec.upgrades = 'war'; render(1); render(1)")
 at = [q for q in t.tags() if q[0] == 'btn:tree tier 2']
 if at:
@@ -68,6 +74,8 @@ r = t.js("(() => { const t0 = HS.tier; HS.tier = 2; const c = hCap(), d = hResea
 t.check('a village: the stores hold a tenth more, and the council learns a fifth faster', abs((r[1] - 40) / (r[0] - 40) - 1.1) < .02 and abs(r[2] / r[3] - 1.2) < .001, r)
 r = t.js("['chisels', 'ram', 'shield'].map(id => hResearchWhy(hTechOf(id)))")
 t.check('in a village: what must come first, and what wants a fort taken, say so', r == ['learn saw pits first', 'needs a fort taken', 'learn drill sergeants first'], r)
+r = t.js("[...['chisels', 'ram'].map(id => hTreeWhyFace(hTechOf(id), hResearchWhy(hTechOf(id)))), hTreeWhyFace(hTechOf('veteran'), 'learn shield wall or skirmishers first')]")   # (veteran captains are deeper than a village: their pair is asked for as it will be)
+t.check("on a card's face, short: what comes first after 'after' (either of a pair, as its lines show)", r == ['after saw pits', 'needs a fort taken', 'after either one'], r)
 
 # a stronghold taken (the least of them in this country: a stockade, most often): a trophy of its rank, paid for once;
 # the walled town follows

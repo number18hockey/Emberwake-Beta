@@ -11,7 +11,9 @@ den = t.js("(() => { const s = HC.sites.find(q => q.kind === 'den' && HC.regs[q.
 kind = {'wolf': 'hound', 'boar': 'boar', 'bear': 'bear'}[den[4]]
 t.check('a den just cleared has a young one left alone in it', den[5] == kind, den)
 t.check('with no kennel there is nowhere to keep it', t.js("hTameWhy('%s')" % kind) != '', t.js("hTameWhy('%s')" % kind))
-t.js("HS.lots['1s'] = { k: 'kennel', lv: 3, up: 0, b: 0, seed: 5, acc: 0 }"); t.step(30)
+# (the pack goes into the store at the fire no sooner than 90 ticks after it last did: a world whose warden brought
+# something home just before would keep the meat on their back, and the check would fail by the luck of the country)
+t.js("HS.lots['1s'] = { k: 'kennel', lv: 3, up: 0, b: 0, seed: 5, acc: 0 }; HWD.bankT = -1e9"); t.step(30)
 w = t.js("(() => { const a = hTameWhy('%s'); HS.pack.food = 12; return [a, hTameWhy('%s')]; })()" % (kind, kind))
 t.check('with one, all it wants is meat from your pack (what you carry goes into the store as you pass the fire: hunt on the way)', 'food' in w[0] and w[1] == '', w)
 

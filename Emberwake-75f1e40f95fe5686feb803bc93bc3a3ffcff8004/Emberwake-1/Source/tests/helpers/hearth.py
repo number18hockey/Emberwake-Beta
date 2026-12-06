@@ -83,7 +83,9 @@ class Town:
         return self.pg.evaluate("([c, most, by]) => { const f = new Function('return (' + c + ')'); let n = 0; while (n < most && !f()) { for (let i = 0; i < by; i++) tick(); n += by; } render(1); return !!f(); }", [cond, most, by])
 
     def shot(self, name):
-        self.pg.evaluate("render(1)")
+        # (the touch controls as the game's own loop leaves them, every frame: or a phone's picture shows them as they
+        # stood before a panel opened or closed)
+        self.pg.evaluate("syncMobileControls(); render(1)")
         self.pg.screenshot(path=shot(name))
 
     def key(self, k):
