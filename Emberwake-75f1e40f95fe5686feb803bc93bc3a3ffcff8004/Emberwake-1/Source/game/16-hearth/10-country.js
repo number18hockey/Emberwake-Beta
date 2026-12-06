@@ -142,6 +142,8 @@ function hCountryMake() {
   { const R2 = mulberry32((SEED ^ 0x43525953) | 0); for (const reg of C.regs) { if (reg.home) continue; const b = reg.bio, n = b === 'crag' || b === 'ash' ? (reg.ring | 0) : reg.ring === 2 ? 1 : 0; for (let q = 0; q < n; q++) node(reg, 'crystal', b === 'crag' ? (i, j) => near(i, j, HK.rock) : null, reg.x + 40, reg.y + 40, reg.x + HREG.w - 40, reg.y + HREG.h - 40, R2); } }
   // the old places of the country (31-wild-places.js): last of all, by a hand of their own, so the rest is as it was
   C.wild = []; C.wildG = null; if (typeof hWildMake === 'function') hWildMake();
+  // the strongholds (41-castles.js): last of all, on ground of their own, so the rest is as it was
+  C.castles = null; if (typeof hCastlesMake === 'function') hCastlesMake();
   hBlocksBuild();
   C.ms = round(performance.now() - t0);
 }

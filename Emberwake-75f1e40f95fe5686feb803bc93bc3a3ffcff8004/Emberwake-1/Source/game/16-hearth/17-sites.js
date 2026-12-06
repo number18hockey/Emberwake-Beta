@@ -64,6 +64,8 @@ function hSiteParts(s) {
   } else if (s.kind === 'ruin') {
     pl(7, -26, -14, { b: [12, 9] }); pl(5, 12, -24, { b: [17, 5] }); pl(5, 40, 8, { b: [17, 5] }); pl(6, -2, 20); box(-13, 20, 4, 5); box(11, 20, 4, 5); pl(12, 10, -2, { b: [10, 5] }); wild(7, -44, 14); wild(7, 30, 30); wild(0, 46, -30);
     P.spot = [x + 10, y + 6]; P.post = [x, y + 36, PI / 2];
+  } else if ((s.kind === 'camp' || s.kind === 'hold') && hCastleOf(s)) {   // (behind walls of its own: 41-castles.js)
+    const K = P.castle = hCastleOf(s), lt = K.loot.find(q => q.role === 'keep') || K.loot[0]; P.spot = lt ? [lt.x, lt.y] : [K.x, K.y]; P.post = [K.posts.yard[0], K.posts.yard[1], PI / 2];
   } else if (s.kind === 'camp') {
     pl(8, 0, 0, { fire: 62, b: [6, 4] }); const n = 2 + lv; for (let i = 0; i < n; i++) { const a = PI * (1.12 + .76 * (n > 1 ? i / (n - 1) : .5)); pl(74, cos(a) * 50, sin(a) * 34 - 4, { b: [11, 7] }); }
     pl(73, 62, 30, { b: [8, 4] }); pl(12, -24, 6, { b: [10, 5] }); put('node', 3, 44, -4); pl(11, -70, 26, { b: [16, 3], thin: 1 }); pl(11, -70, -30, { b: [16, 3], thin: 1 });
@@ -84,12 +86,13 @@ function hSiteParts(s) {
   HSITE.parts.set(s.id, P); return P;
 }
 // what cannot be walked through (10-country.js asks, with the town's own)
-function hSiteBlocks() { for (const s of HC.sites) for (const p of hSiteParts(s).list) if (p.b) hBlock(p.x - p.b[0], p.y - p.b[1], p.x + p.b[0], p.y, p.thin ? { thin: 1 } : null); }
+function hSiteBlocks() { for (const s of HC.sites) { const P = hSiteParts(s); if (P.castle) hCastleBlocks(s, P.castle); for (const p of P.list) if (p.b) hBlock(p.x - p.b[0], p.y - p.b[1], p.x + p.b[0], p.y, p.thin ? { thin: 1 } : null); } }
 // a place's fires burn while somebody keeps them: whoever holds it, or you
 const hSiteLit = (s, L) => s.kind === 'hold' ? true : !L.c;
 // what stands, for the frame being drawn (14-view.js asks)
 function hSitesList(list, lights, shine, x0, x1, y0, y1) {
   for (const s of HC.sites) {
+    const K = hSiteParts(s).castle; if (K) { hCastleList(s, K, list, lights, shine, x0, x1, y0, y1); continue; }
     if (s.x + s.r + 90 < x0 || s.x - s.r - 90 > x1 || s.y + s.r + 60 < y0 || s.y - s.r - 100 > y1) continue; const L = hLandOf(s), lit = hSiteLit(s, L);
     for (const p of hSiteParts(s).list) {
       if (!p.k || p.x < x0 || p.x > x1 || p.y < y0 - 10 || p.y > y1 + 50) continue;
