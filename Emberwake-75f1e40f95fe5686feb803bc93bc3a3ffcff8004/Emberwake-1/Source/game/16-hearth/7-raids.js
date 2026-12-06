@@ -175,7 +175,7 @@ function hRaidPlan(wantK, wantRi) {
     for (let i = 0; i < n1; i++) G1.push(i === 0 && size >= 5 ? 'captain' : i % 4 === 3 ? 'archer' : i % 3 === 1 ? 'spear' : i % 3 === 2 ? 'brute' : 'shield');
     if (two) for (let i = 0; i < size - n1 + 1; i++) G2.push(i % 3 === 2 ? 'archer' : i % 2 ? 'brute' : 'shield');
   }
-  const grp = (sd, comp, wait) => { const fx = st.x, fy = st.y + st.r + 14, tx = hGateX(sd) + sd * 70, P = hPath(fx, fy, tx, 184, { team, most: 60000 }) || [[tx, 184]]; return { side: sd, comp, wait, st: 'march', x: fx, y: fy, pts: [[fx, fy], ...P], pi: 1 }; };
+  const grp = (sd, comp, wait) => { const [fx, fy] = hSiteDoor(st), tx = hGateX(sd) + sd * 70, P = hPath(fx, fy, tx, 184, { team, most: 60000 }) || [[tx, 184]]; return { side: sd, comp, wait, st: 'march', x: fx, y: fy, pts: [[fx, fy], ...P], pi: 1 }; };
   const groups = [grp(side, G1, 0)]; if (G2.length) groups.push(grp(-side, G2, 240));
   return { k, ri, side, two: G2.length ? 1 : 0, tier: hTier(rv), groups, t: 0, onT: 0, st: 'march', n0: G1.length + G2.length, dead: 0, fled: 0, seen: 0, hold: 0, atT: -999, took: {}, units: [], sq: [], cap: null, routed: 0, sacked: 0, night: night ? 1 : 0, log: { down: [], saved: [], fell: [], prom: [], burned: [], gate: [] } };
 }

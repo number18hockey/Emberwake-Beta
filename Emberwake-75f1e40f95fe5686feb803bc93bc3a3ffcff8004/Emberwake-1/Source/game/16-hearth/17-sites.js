@@ -37,9 +37,17 @@ const HSITE_TAKE = { den: 'search the den', barrow: 'open the barrow', ruin: 'se
 const hLandOf = s => HS.land[s.id] || (HS.land[s.id] = { c: 0, n: -1, own: 0, left: null, d: 0, y: 0 });
 function hLandLoad(S, d) {
   S.land = {}; if (!d || typeof d !== 'object') return;
-  for (const k in d) { const q = d[k], id = k | 0; if (!Array.isArray(q) || id < 0 || id > 99) continue; const left = Array.isArray(q[3]) ? {} : null; if (left) HRES.forEach((r, i) => { left[r] = max(0, q[3][i] | 0); }); S.land[id] = { c: max(0, num(q[0], 0)), n: q[1] | 0, own: q[2] ? 1 : 0, left, d: q[4] | 0, y: max(0, num(q[5], 0)) }; }
+  for (const k in d) { const q = d[k], id = k | 0; if (!Array.isArray(q) || id < 0 || id > 99) continue; const left = Array.isArray(q[3]) ? {} : null; if (left) HRES.forEach((r, i) => { left[r] = max(0, q[3][i] | 0); }); const L = S.land[id] = { c: max(0, num(q[0], 0)), n: q[1] | 0, own: q[2] ? 1 : 0, left, d: q[4] | 0, y: max(0, num(q[5], 0)) };
+    if (q.length > 6) { L.g = clamp(num(q[6], 1), 0, 1); if ((q[7] | 0) >= 0) L.m = q[7] | 0; L.lt = max(0, q[8] | 0); L.gi = clamp(num(q[9], 1), 0, 1); } }   // (a stronghold's: 41-castles.js)
 }
-function hLandSave() { const out = {}; for (const k in HS.land) { const L = HS.land[k]; if (L.c || L.n >= 0 || L.own || L.d || L.y) out[k] = [r2(L.c), L.n, L.own, L.left ? HRES.map(r => L.left[r] | 0) : 0, L.d | 0, r2(L.y || 0)]; } return out; }
+function hLandSave() {
+  const out = {};
+  for (const k in HS.land) {
+    const L = HS.land[k], fort = L.m !== undefined || L.g < 1 || L.gi < 1 || L.lt;
+    if (L.c || L.n >= 0 || L.own || L.d || L.y || fort) out[k] = [r2(L.c), L.n, L.own, L.left ? HRES.map(r => L.left[r] | 0) : 0, L.d | 0, r2(L.y || 0)].concat(fort ? [r2(L.g === undefined ? 1 : L.g), L.m === undefined ? -1 : L.m, L.lt | 0, r2(L.gi === undefined ? 1 : L.gi)] : []);
+  }
+  return out;
+}
 function hSitesBegin() { HSITE.live = {}; HSITE.amb = []; HSITE.ambT = 0; }
 
 // ---------------- what each place is ----------------
@@ -105,7 +113,8 @@ function hSitesList(list, lights, shine, x0, x1, y0, y1) {
 }
 // who holds a place when it is at full strength
 function hSiteComp(s) {
-  const lv = s.lv, h = s.seed, out = [], add = (k, n) => { for (let i = 0; i < n; i++) out.push(k); };
+  const lv = s.lv, h = s.seed, out = [], add = (k, n) => { for (let i = 0; i < n; i++) out.push(k); }, K = (s.kind === 'camp' || s.kind === 'hold') && hCastleOf(s);
+  if (K) return hCastleComp(s, K);   // (behind walls: its captain, its barracks, and the rest, in that order: 41-castles.js)
   if (s.kind === 'den') { const d = hDenKind(s); if (d === 'wolf') add('wolf', 2 + lv); else if (d === 'boar') add('boar', 1 + lv); else add('bear', lv >= 3 ? 2 : 1); }
   else if (s.kind === 'barrow') { add('husk', 2 + 2 * lv); if (lv >= 2) add('gaunt', lv - 1); if (lv >= 3) add('wight', 1); }
   else if (s.kind === 'ruin') { if (h & 1 || HC.regs[s.reg].home) add('husk', 1 + lv); else { add('brute', 1 + (lv >> 1)); add('archer', 1); add('spear', lv >> 1); } }
@@ -115,7 +124,7 @@ function hSiteComp(s) {
   return out;
 }
 // how many are there now (as far as anyone knows), and how much of a fight that is
-function hSiteHeld(s) { const L = hLandOf(s), V = HSITE.live[s.id], comp = hSiteComp(s); if (L.own || (s.kind === 'hold' && (hRivalOf(s) || {}).out)) return []; if (V) return V.units.filter(u => !u.dead && !u.gone && !u.prey).map(u => u.pk); if (L.c) return worldDays() < L.c + HSITE_BACK[s.kind] ? [] : comp; return L.n >= 0 ? comp.slice(0, L.n) : comp; }
+function hSiteHeld(s) { const L = hLandOf(s), V = HSITE.live[s.id], comp = hSiteComp(s); if (L.own || (s.kind === 'hold' && (hRivalOf(s) || {}).out)) return []; if (V) return V.units.filter(u => !u.dead && !u.gone && !u.prey).map(u => u.pk).concat(V.res ? V.res.map(i => V.comp[i]) : []); if (L.c) return worldDays() < L.c + HSITE_BACK[s.kind] ? [] : comp; const K = hCastleOf(s); if (K && s.kind !== 'grove') { const dead = hCastleDead(L, comp, hCastleRoles(K, comp)); return comp.filter((k, i) => !(dead & (1 << i))); } return L.n >= 0 ? comp.slice(0, L.n) : comp; }
 function hSiteStr(s) { const rv = s.kind === 'hold' ? hRivalOf(s) : null; let p = 0; for (const k of hSiteHeld(s)) p += HPOW[k] || 1; return p * (rv ? 1 + .07 * rv.str : 1 + .12 * (s.lv - 1)); }
 function hSiteName(s) { const L = HS.land[s.id], mine = L && L.own; if (s.kind === 'hold') { const rv = hRivalOf(s); return rv ? rv.hold : 'the hold'; } return s.kind === 'den' ? 'the ' + ({ wolf: 'wolf den', boar: 'boar wallow', bear: "bear's cave" })[hDenKind(s)] : s.kind === 'barrow' ? 'the barrow' : s.kind === 'ruin' ? 'the old tower' : s.kind === 'camp' ? "the outlaws' camp" : s.kind === 'mine' ? (mine ? 'your mine' : 'the old mine') : 'the spring'; }
 function hSiteWho(s) { const H = hSiteHeld(s); if (!H.length) return 'nobody'; const n = {}; for (const k of H) { const w = HRK[k] ? (s.kind === 'hold' ? 'soldier' : 'outlaw') : k; n[w] = (n[w] | 0) + 1; } return Object.keys(n).map(w => n[w] + ' ' + (n[w] > 1 ? (w === 'wolf' ? 'wolves' : w + 's') : w)).join(', '); }
@@ -161,7 +170,8 @@ function hSiteSpawn(s) {
   const L = hLandOf(s), P = hSiteParts(s), post = P.post, V = HSITE.live[s.id] = { units: [], sq: [], n0: 0, told: 0, blood: 0 }, reg = HC.regs[s.reg];
   if (s.kind === 'grove') { ['stag', 'doe', 'doe'].forEach((k, i) => V.units.push(hBeastUnit(k, s.x + 30 + i * 14, s.y + 26 + (i & 1) * 12, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie }))); return; }
   const rv = s.kind === 'hold' ? hRivalOf(s) : null; if (L.own || (rv && rv.out)) return;
-  if (L.c) { if (worldDays() < L.c + HSITE_BACK[s.kind]) return; L.c = 0; L.n = -1; L.left = null; G.dirty = true; }
+  if (L.c) { if (worldDays() < L.c + HSITE_BACK[s.kind]) return; L.c = 0; L.n = -1; L.left = null; G.dirty = true; if (P.castle) { delete L.m; L.g = L.gi = 1; L.lt = 0; } }
+  if (P.castle) { hCastleSpawn(s, P.castle, V, L, rv); return; }   // (everyone at their post: 41-castles.js)
   const comp = hSiteComp(s), list = L.n >= 0 ? comp.slice(0, L.n) : comp, men = list.filter(k => HRK[k]), husks = list.filter(k => k === 'husk' || k === 'wight'); V.n0 = list.length; if (!list.length) return;
   for (const kind of ['wolf', 'boar', 'bear', 'gaunt']) { const n = list.filter(k => k === kind).length; if (n) V.sq.push(hWildBand(kind, n, post[0], post[1], kind === 'gaunt' ? 2 : 1, { post, dark: kind === 'gaunt' ? 1 : 0, noRun: kind === 'gaunt' || kind === 'bear' ? 1 : 0, bold: kind === 'gaunt' ? 1 : 0 }, V.units)); }
   if (husks.length) {
@@ -175,7 +185,7 @@ function hSiteSpawn(s) {
     q.cx = post[0]; q.cy = post[1]; V.sq.push(q);
   }
 }
-function hSiteDespawn(s) { const V = HSITE.live[s.id], L = hLandOf(s); if (!V) return; let n = 0; for (const u of V.units) if (!u.dead && !u.gone) { if (!u.prey) n++; u.gone = true; } for (const q of V.sq) q.gone = true; if (V.n0 && !L.c) L.n = n; delete HSITE.live[s.id]; }
+function hSiteDespawn(s) { const V = HSITE.live[s.id], L = hLandOf(s); if (!V) return; if (V.k && V.n0 && !L.c) hCastleKeep(V, L); let n = V.res ? V.res.length : 0; for (const u of V.units) if (!u.dead && !u.gone) { if (!u.prey) n++; u.gone = true; } for (const q of V.sq) q.gone = true; if (V.n0 && !L.c) L.n = n; delete HSITE.live[s.id]; }
 function hSiteTell(s, n) {
   const rv = s.kind === 'hold' ? hRivalOf(s) : null, d = hDenKind(s);
   return s.kind === 'den' ? (d === 'wolf' ? 'Wolf tracks, and a den under the bank. They have not winded you yet.' : d === 'boar' ? 'A wallow, and boar in it. Left alone, they leave you alone.' : "A bear's cave. It will not come out for less than you.")
@@ -211,7 +221,7 @@ function hSpring(s) {
 function hSiteNear(put) {
   const c = HU.cmd;
   for (const s of HC.sites) {
-    if (abs(s.x - c.x) > s.r + 20 || abs(s.y - c.y) > s.r + 20) continue; const L = hLandOf(s), sp = hSiteParts(s).spot;
+    const K = hCastleOf(s); if (K ? c.x < K.x0 - 30 || c.x > K.x1 + 30 || c.y < K.yN - 30 || c.y > K.yS + 50 : abs(s.x - c.x) > s.r + 20 || abs(s.y - c.y) > s.r + 20) continue; const L = hLandOf(s), sp = hSiteParts(s).spot;
     if (s.kind === 'grove') { if ((L.d | 0) !== hTownDay()) put(sp[0], sp[1], 26, { label: 'drink at the spring', ref: s, hold: 40, h: 24, act: () => hSpring(s) }); continue; }
     if (!L.c || L.own) continue;
     if (s.kind === 'hold') { const rv = hRivalOf(s); if (rv && !rv.out) put(sp[0], sp[1], 28, { label: 'put out ' + rv.n + "'s fire, and light your own", ref: s, hold: 90, h: 24, act: () => { L.own = 1; hHoldTake(rv); } }); continue; }
@@ -220,7 +230,7 @@ function hSiteNear(put) {
   }
 }
 // each morning: what the places you hold send home. Returns how many sent a cart
-function hLandDay(d) { let n = 0; for (const s of HC.sites) { const L = HS.land[s.id]; if (s.kind === 'mine' && L && L.own) { hAdd('ore', 3 + s.lv); hAdd('stone', 2); n++; } } return n; }
+function hLandDay(d) { hCastleMend(); let n = 0; for (const s of HC.sites) { const L = HS.land[s.id]; if (s.kind === 'mine' && L && L.own) { hAdd('ore', 3 + s.lv); hAdd('stone', 2); n++; } } return n; }
 
 // ---------------- the minds of what lives out here ----------------
 // someone not of theirs, come too near (those who creep are nearer before they are noticed)
@@ -283,7 +293,7 @@ function hAmbTick() {
   A.amb = A.amb.filter(u => { if (u.gone || u.dead) return false; if (hDist(u, c) > 860 && !u.onScreen) { u.gone = true; return false; } return true; });
   if (A.amb.length >= 13 || HU.t < A.ambT) return; A.ambT = HU.t + 200 + ((Math.random() * 380) | 0);
   const a = Math.random() * TAU, d = 400 + Math.random() * 130, x = c.x + cos(a) * d, y = c.y + sin(a) * d * .68;
-  if (!hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60)) return;
+  if (!hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
   const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring === 2 || b === 'ash', L = A.amb, prey = (k, n) => { for (let i = 0; i < n; i++) L.push(hBeastUnit(k, x + i * 13, y + (i & 1) * 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie })); };
   if (day) {
     if (r < .3 && b !== 'ash') { prey('stag', 1); prey('doe', 1 + (r < .15 ? 1 : 0)); } else if (r < .52) prey('hare', 1 + (r < .4 ? 1 : 0)); else if (r < .64) prey('fox', 1);
@@ -306,12 +316,12 @@ function hOutlaws(x, y, n, ring, list) {
 
 // ---------------- a tick of all this ----------------
 function hSitesTick() {
-  const c = HU.cmd; if (!c || !HC.k) return; hAmbTick(); if (HU.t % 30) return;
+  const c = HU.cmd; if (!c || !HC.k) return; hAmbTick(); hCastlesTick(); if (HU.t % 30) return;
   const pts = [[c.x, c.y]]; for (const q of HARMY.q) if (q.n && q.ord !== 'follow') pts.push([q.cx, q.cy]);
   for (const s of HC.sites) {
     let d = 1e9; for (const p of pts) d = min(d, hypot(p[0] - s.x, p[1] - s.y)); const V = HSITE.live[s.id];
     if (!V) { if (d < 760) hSiteSpawn(s); continue; } if (d > 1150) { hSiteDespawn(s); continue; } if (!V.n0) continue;
-    let n = 0; for (const u of V.units) if (!u.dead && !u.gone && !u.prey) n++;
+    let n = V.res ? V.res.length : 0; for (const u of V.units) if (!u.dead && !u.gone && !u.prey) n++;
     if (!V.told && n && hypot(c.x - s.x, c.y - s.y) < s.r + 170) { V.told = 1; const w = hSiteTell(s, n); if (w) hSay(w, '#b9bdd0'); }
     if (!n && !hLandOf(s).c) hSiteCleared(s, V);
   }

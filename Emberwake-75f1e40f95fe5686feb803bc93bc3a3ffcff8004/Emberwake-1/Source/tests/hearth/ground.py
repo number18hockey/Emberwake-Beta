@@ -10,7 +10,8 @@ t.grow(); t.step(30)
 # one walker for each small thing that stands on the ground, sent from one side of it straight to the other
 n = t.js("""(() => {
   const C = HC, out = []; let k = 0;
-  for (const b of C.blocks) { if (b.g || b.lot || b.thin) continue; const w = b.x1 - b.x0, h = b.y1 - b.y0; if (w > 60 || h > 14) continue;
+  // (not what stands inside a stronghold's walls: going round it there can mean going through a wall, by way of the gate)
+  for (const b of C.blocks) { if (b.g || b.lot || b.thin || b.cz !== undefined) continue; const w = b.x1 - b.x0, h = b.y1 - b.y0; if (w > 60 || h > 14) continue;
     const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, [dx, dy] = [[0, -1], [0, 1], [-1, 0], [1, 0]][k++ & 3];
     const sx = cx - dx * (w / 2 + 14), sy = cy - dy * (h / 2 + 14), tx = cx + dx * (w / 2 + 16), ty = cy + dy * (h / 2 + 16);
     if (hFree(sx, sy, 4, 7) || hFree(tx, ty, 4, 7)) continue;

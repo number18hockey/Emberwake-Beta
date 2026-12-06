@@ -52,7 +52,8 @@ function hSquadTick(q) {
 // what is in front of them: how many, where the middle of them is, and the nearest
 function hSquadLook(q) {
   let fn = 0, k = 0, fx = 0, fy = 0, near = null, nd = 1e9, bows = 0; const me = q.units[0], R = q.see;
-  hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.calm) return; const d = hypot(o.x - q.cx, o.y - q.cy); if (d > R || !hHostile(me, o, d)) return; if (o.flee > 0 && d > 60) return; fn += o.mass > 1.4 ? 2 : 1; k++; fx += o.x; fy += o.y; if (HKIT[o.kit].range) bows++; if (d < nd) { nd = d; near = o; } });
+  // (q.field: a squad that has one minds only whoever is in it, as a garrison minds its own walls: 41-castles.js)
+  hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.calm || q.field && !q.field(o)) return; const d = hypot(o.x - q.cx, o.y - q.cy); if (d > R || !hHostile(me, o, d)) return; if (o.flee > 0 && d > 60) return; fn += o.mass > 1.4 ? 2 : 1; k++; fx += o.x; fy += o.y; if (HKIT[o.kit].range) bows++; if (d < nd) { nd = d; near = o; } });
   q.fn = fn; q.foe = near; q.fd = nd; q.fbows = bows; if (k) { q.fx = fx / k; q.fy = fy / k; q.idleT = 0; } else q.idleT += 15;
   if (q.tgt && !hAlive(q.tgt)) q.tgt = null;
 }
@@ -141,10 +142,10 @@ function hSlots(q) {
 // how far from their place each will go for someone
 function hLeash(q, bow) { const o = q.ord, raw = q.dl < 2; return o === 'charge' ? 230 : o === 'follow' ? (bow ? 24 : raw ? 110 : 64) : o === 'hold' ? (bow ? 0 : raw ? 60 : q.leash || 20) : bow ? -999 : 12; }   // (a rabble leaves its line to chase)
 function hPick(u, q, R) {
-  const K = HKIT[u.kit], bow = !!K.range, sx = u.sx, sy = u.sy;
-  if (q.dl < 2) return hFoeNear(u, R + 40, (o, d) => hypot(o.x - sx, o.y - sy) > R + o.r ? 1e9 : d - (o === u.tgt ? 10 : 0));   // (a rabble: whoever is nearest)
+  const K = HKIT[u.kit], bow = !!K.range, sx = u.sx, sy = u.sy, fl = q.field;
+  if (q.dl < 2) return hFoeNear(u, R + 40, (o, d) => hypot(o.x - sx, o.y - sy) > R + o.r || fl && !fl(o) ? 1e9 : d - (o === u.tgt ? 10 : 0));   // (a rabble: whoever is nearest)
   return hFoeNear(u, R + 40, (o, d) => {
-    const ds = hypot(o.x - sx, o.y - sy); if (ds > R + o.r) return 1e9; let s = bow ? d * .45 : ds;
+    const ds = hypot(o.x - sx, o.y - sy); if (ds > R + o.r || fl && !fl(o)) return 1e9; let s = bow ? d * .45 : ds;
     if (bow) { if (d < K.min) s += 160; s += o.sh > 0 ? 34 : 0; s -= o.torch || o.burnKey ? 70 : 0; s -= HKIT[o.kit].range ? 22 : 0; s += o.hp / o.maxhp * 18; }
     else if (K.pike) s -= o.mass > 1.4 || o.charging ? 26 : 0; else if (K.heavy) s -= o.sh > 0 ? 18 : 0; else if (u.fastK) s -= (HKIT[o.kit].range ? 44 : 0) + (o.flee > 0 ? 30 : 0);
     if (!bow) s -= (1 - o.hp / o.maxhp) * 22;   // (the badly hurt are finished first)
@@ -215,7 +216,7 @@ function hSquadArts(q) {
   if (!hAlive(q.tgt) && (A.cap | 0) < t && q.foe) {
     let cap = null; const me = U[0];
     if (q.team === 0) hNear(q.cx, q.cy, 230, o => { if (!cap && hAlive(o) && o.cap && o.team !== 0 && !o.calm && hHostile(me, o, hDist(me, o))) cap = o; });
-    else { const c = HU.cmd; if (c && hAlive(c) && hypot(c.x - q.cx, c.y - q.cy) < 230 && hHostile(me, c, hDist(me, c))) cap = c; }
+    else { const c = HU.cmd; if (c && hAlive(c) && hypot(c.x - q.cx, c.y - q.cy) < 230 && hHostile(me, c, hDist(me, c)) && !(q.field && !q.field(c))) cap = c; }
     if (cap) { q.tgt = cap; A.cap = t + 1200; A.capT = t + 420; if (q.team === 0) { cap.mark = t + 600; say(me, 'Their captain! Bring them down!', '#ff9a8a'); } else say(me, 'The warden! Take the warden!', '#ff9a8a'); }
   }
   // two to stand over anyone of theirs who falls, until they are got up or carried

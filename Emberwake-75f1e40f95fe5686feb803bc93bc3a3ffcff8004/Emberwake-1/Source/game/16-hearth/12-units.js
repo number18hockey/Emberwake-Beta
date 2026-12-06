@@ -253,6 +253,8 @@ function hShootAt(u, tx, ty, K, t) {
   const p = { x: u.x, y: u.y, sx: u.x, sy: u.y, tx, ty, t: 0, n, team: u.team, dmg: K.dmg * u.dm * (u.hitMul || 1), from: u, tgt: t, k: K.proj || 'arrow', ang: atan2(ty - u.y, tx - u.x), K };
   // shot from outside at someone behind the town's wall: as often as not the wall takes it
   if (u.team !== 0 && p.k === 'arrow' && typeof hWallCross === 'function') { const w = hWallCross(u.x, u.y, tx, ty); if (w && Math.random() < .55) { p.tx = w[0]; p.ty = w[1]; p.n = max(4, round(hypot(w[0] - u.x, w[1] - u.y) / K.shot)); p.dud = 1; } }
+  // (and across a stronghold's wall, either way, unless it is shot from up on it: more often than not the wall takes it)
+  if (!p.dud && !u.tower && p.k === 'arrow' && HC.castles) { const w = hCastleCross(u.x, u.y, tx, ty); if (w && Math.random() < .6) { p.tx = w[0]; p.ty = w[1]; p.n = max(4, round(hypot(w[0] - u.x, w[1] - u.y) / K.shot)); p.dud = 1; } }
   HU.projs.push(p);
 }
 function hProjTick() {
