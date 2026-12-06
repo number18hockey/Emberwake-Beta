@@ -362,6 +362,9 @@ function hearthKey(k, e) {
     if (TOWN.sel) { TOWN.sel = null; TOWN.razeAsk = null; sfx('ui'); pressed[k] = false; return true; }
     return false;
   }
+  if (k === 'KeyP' && ONLINE.token && WORLD.hearth && ['owner', 'host'].includes(ONLINE.role)) {
+    onlineHost(); pressed[k] = false; return true;
+  }
   if (onlineCanBuild() && hArmyKey(k)) return true;
   if (k === 'KeyP' || k === 'KeyO') return false;
   return true;   // (W A S D, SPACE, E, H, G...: the tick reads them. None of the old game's keys mean anything here)

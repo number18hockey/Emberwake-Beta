@@ -34,7 +34,9 @@ The game connects its account flow and Hearth to authenticated town storage (`GE
 
 ## What the page opens on
 
-The page opens on account sign-in or registration. After signing in, the menu leads to the player's saved Private Town or to the invitation-code screen for a **top-down Hearth**; the owner must approve a visitor before the town loads. The older side-view worlds are no longer available as a playable mode. Both account and town persistence require the Python service above.
+The page opens on the regular local-account screen, without the online sign-in overlay. After choosing a local profile, the title screen offers **ENTER THE HEARTH**, **JOIN A WORLD**, and **HOST A WORLD**; the old side-view world and P2P join routes are no longer exposed as playable choices. Online account sign-in appears only when a player chooses a shared-world action. A host signs in, opens **PRIVATE WORLD**, then presses **P** in the Hearth to share an invitation code and assign visitor roles. A visitor enters that code and waits for the host to assign **Spectator**, **Adventure**, or **Partner** access before the town loads.
+
+GitHub Pages is static and does not host the required API. The world-code flow therefore needs the Python service above deployed on the same HTTPS origin before it can work across devices; without it, the game reports the API error instead of silently treating the request as successful.
 
 The three rival wardens are made afresh for each town from its seed (names, halls, tempers) and played by the game: they grow, quarrel, send riders and raid. The Hearth still saves in the browser; it does not yet use the service's town APIs for cross-device persistence or multiplayer.
 

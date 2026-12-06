@@ -157,7 +157,7 @@ function accountShow(page, note = '') {
     body.querySelector('#accountReset').addEventListener('submit', e => { e.preventDefault(); onlineResetPassword(); });
     body.querySelector('#accountPassword').focus();
   } else if (page === 'menu') {
-    lead.textContent = `Signed in as ${ONLINE.user.username}. Choose where to go.`;
+    lead.textContent = `Signed in as ${ONLINE.user.username}. Choose PRIVATE WORLD to host or JOIN WORLD to enter a code. Press P in your Hearth to share it and assign roles.`;
     body.innerHTML = `<div class="accountButtons"><button class="accountButton primary" id="accountPrivate">PRIVATE WORLD</button><button class="accountButton primary" id="accountJoin">JOIN WORLD</button></div>
       <div id="accountJoinForm" hidden><h2>JOIN WORLD</h2><label for="accountCode">World code</label><input class="accountField" id="accountCode" maxlength="12" autocomplete="off" placeholder="12-character code"><div class="accountButtons"><button class="accountButton primary" id="accountJoinSubmit">JOIN</button><button class="accountButton" id="accountJoinBack">BACK</button></div></div>
       <div class="accountButtons"><button class="accountButton" id="accountLogout">SIGN OUT</button></div>`;
@@ -294,7 +294,7 @@ async function onlineStart() {
   const reset = new URLSearchParams(location.search).get('reset');
   if (reset) { ONLINE.resetToken = reset; accountShow('reset'); return; }
   const token = onlineReadToken();
-  if (!token) { accountShow('auth'); return; }
+  if (!token) { onlineHide(); return; }
   ONLINE.token = token;
   try {
     await onlineEnsureProfileFromSession();
@@ -311,7 +311,7 @@ async function onlineStart() {
       else accountShow('waiting');
       return;
     }
-    onlineMenu();
+    onlineHide();
   } catch (e) {
     ONLINE.token = ''; ONLINE.user = null;
     try { localStorage.removeItem('ew.account.token'); sessionStorage.removeItem('ew.account.token'); } catch (err) { }
