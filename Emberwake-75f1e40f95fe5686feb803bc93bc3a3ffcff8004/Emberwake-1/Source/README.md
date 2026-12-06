@@ -34,7 +34,7 @@ The game connects its account flow and Hearth to authenticated town storage (`GE
 
 ## What the page opens on
 
-The page opens on account sign-in or registration. After signing in, the two-option menu leads to the player's saved Private Town or to an invitation-code join screen. The old home page, arenas, story worlds, and other existing game modes remain in the build; `?classic` opens their original title screen after authentication. Both account and town persistence require the Python service above.
+The page opens on account sign-in or registration. After signing in, the two-option menu leads to the player's saved Private Town or to an invitation-code join screen. The old home page, arenas, story worlds, and existing classic worlds remain in the build; `?classic` opens their original title screen after authentication. Forging a new world from that screen now starts the top-down Hearth. Both account and town persistence require the Python service above.
 
 The three rival wardens are made afresh for each town from its seed (names, halls, tempers) and played by the game: they grow, quarrel, send riders and raid. The Hearth still saves in the browser; it does not yet use the service's town APIs for cross-device persistence or multiplayer.
 

@@ -91,6 +91,11 @@ async def main():
         }
         print(checks)
         assert all(checks.values()), 'One or more account/save checks failed.'
+        await h.ev("""Object.assign(FORM, {name:'Hearth world',seed:'hearth-test',size:1,shape:0,mode:0,skin:0,dark:''}); forgeGo();""")
+        await h.pg.wait_for_function("G.state === 'play' && WORLD.hearth === 1 && !!HS", timeout=60000)
+        forged = await h.ev("({name: WORLD.name, seed: WORLD.seed, town: !!HS, command: !!HU.cmd})")
+        expected_seed = await h.ev("seedFrom('hearth-test')")
+        assert forged == {'name': 'Hearth world', 'seed': expected_seed, 'town': True, 'command': True}, forged
         print('errors:', h.errs[:8] or 'none')
     finally:
         await h.stop()
