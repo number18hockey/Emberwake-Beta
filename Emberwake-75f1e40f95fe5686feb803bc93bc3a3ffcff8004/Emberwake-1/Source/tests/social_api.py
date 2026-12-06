@@ -66,13 +66,45 @@ class SocialApiTests(unittest.TestCase):
         email_login = self.call("POST", "/api/login", {"username": "alice@example.test", "password": "password-one"})
         self.assertEqual(email_login["user"]["username"], "Alice")
 
+    def test_guest_profiles_can_host_and_join_without_passwords(self):
+        host = self.call("POST", "/api/guest", {})
+        visitor = self.call("POST", "/api/guest", {})
+        self.assertRegex(host["user"]["username"], r"^Guest_[A-Za-z0-9_-]{12}$")
+        self.assertTrue(host["guest"])
+        self.assertNotEqual(host["token"], visitor["token"])
+        self.assertEqual(self.call("GET", "/api/me", token=host["token"])["user"], host["user"])
+        with social_server.database(self.db_path) as db:
+            row = db.execute(
+                "SELECT email,password_hash FROM users WHERE username_key=?",
+                (host["user"]["username"].casefold(),),
+            ).fetchone()
+            self.assertIsNone(row["email"])
+            self.assertNotEqual(row["password_hash"], b"")
+            self.assertIsNotNone(db.execute(
+                "SELECT 1 FROM private_towns WHERE owner_id=(SELECT id FROM users WHERE username_key=?)",
+                (host["user"]["username"].casefold(),),
+            ).fetchone())
+        hosted = self.call("POST", "/api/town/host", {}, host["token"])
+        self.call("POST", "/api/town/join", {"code": hosted["code"]}, visitor["token"])
+        request = self.call("GET", "/api/town/session", token=visitor["token"])
+        self.assertEqual(request["status"], "pending")
+        owner = self.call("GET", "/api/town/session", token=host["token"])
+        self.call(
+            "POST", "/api/town/permission",
+            {"userId": owner["visitors"][0]["id"], "permission": "adventure"},
+            host["token"],
+        )
+        approved = self.call("GET", "/api/town/session", token=visitor["token"])
+        self.assertEqual(approved["permission"], "adventure")
+        self.assertEqual(approved["status"], "approved")
+
     def test_service_serves_game_with_social_entrypoint(self):
         with urlopen(self.base + "/Emberwake.html", timeout=5) as response:
             page = response.read().decode("utf-8")
-        self.assertIn("onlineAuthenticate", page)
+        self.assertIn("accountApi('guest'", page)
         self.assertIn("PRIVATE WORLD", page)
-        self.assertIn("Username or email", page)
         self.assertIn("JOIN WORLD", page)
+        self.assertIn("Shared worlds are unavailable right now", page)
         self.assertNotIn("EMBERWAKE SOCIAL", page)
 
     def test_friend_requests_gate_private_messages(self):

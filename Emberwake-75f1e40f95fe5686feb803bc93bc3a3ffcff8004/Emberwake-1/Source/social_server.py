@@ -298,6 +298,8 @@ class SocialHandler(SimpleHTTPRequestHandler):
         method, route = self.command, path.path
         try:
             with database(self.db_path) as db:
+                if method == "POST" and route == "/api/guest":
+                    return self.guest_route(db)
                 if method == "POST" and route in ("/api/register", "/api/login"):
                     return self.auth_route(db, route)
                 if method == "POST" and route == "/api/password/forgot":
@@ -422,6 +424,48 @@ class SocialHandler(SimpleHTTPRequestHandler):
             "token": token,
             "user": public_user(row),
             "expiresAt": expires,
+        })
+
+    def guest_route(self, db):
+        if not self.rate_limit("guest-session", 30, 300):
+            return self.send_json(429, {"error": "Too many guest profiles were created from this network. Try again later."})
+        uid = None
+        now = int(time.time())
+        for _ in range(8):
+            username = "Guest_" + secrets.token_urlsafe(9)
+            salt = secrets.token_bytes(16)
+            password_hash = hash_password(secrets.token_urlsafe(32), salt)
+            try:
+                with db:
+                    cur = db.execute(
+                        "INSERT INTO users(username,username_key,email,email_key,salt,password_hash,created_at) "
+                        "VALUES(?,?,NULL,NULL,?,?,?)",
+                        (username, username.casefold(), salt, password_hash, now),
+                    )
+                    uid = cur.lastrowid
+                    db.execute("INSERT INTO wallets(user_id,coins) VALUES(?,0)", (uid,))
+                    db.execute(
+                        "INSERT INTO private_towns(owner_id,snapshot,revision,updated_at) VALUES(?,'{}',0,?)",
+                        (uid, now),
+                    )
+                break
+            except sqlite3.IntegrityError:
+                uid = None
+        if uid is None:
+            return self.send_json(503, {"error": "Could not create a guest profile. Please try again."})
+        row = db.execute("SELECT id,username FROM users WHERE id=?", (uid,)).fetchone()
+        token = secrets.token_urlsafe(32)
+        expires = now + SESSION_SECONDS
+        db.execute(
+            "INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)",
+            (hash_token(token), uid, expires),
+        )
+        db.commit()
+        return self.send_json(200, {
+            "token": token,
+            "user": public_user(row),
+            "expiresAt": expires,
+            "guest": True,
         })
 
     def password_forgot(self, db):

@@ -180,13 +180,12 @@ function drawTitle(c) {
     sfx('quest', 0);
   };
   const openOnline = note => {
-    if (ONLINE.token && ONLINE.user) onlineMenu(note);
-    else accountShow('auth', note);
+    onlineConnect(note);
     sfx('ui');
   };
   const alone = [['ENTER THE HEARTH', enterHearth, { col: '#ffd35a' }]];
   const friends = [
-    ['JOIN A WORLD', () => openOnline('Sign in to enter a world code and request a role.')],
+    ['JOIN A WORLD', () => openOnline('Enter a world code and request a role.')],
     ['HOST A WORLD', () => openOnline('Open PRIVATE WORLD, then press P in the Hearth to share it and assign roles.')]];
   if (uw >= 430) {
     const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = round((uw - cw * 2 - gap) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(2);

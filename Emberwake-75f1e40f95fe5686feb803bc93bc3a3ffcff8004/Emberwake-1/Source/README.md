@@ -34,7 +34,7 @@ The game connects its account flow and Hearth to authenticated town storage (`GE
 
 ## What the page opens on
 
-The page opens on the regular local-account screen, without the online sign-in overlay. After choosing a local profile, the title screen offers **ENTER THE HEARTH**, **JOIN A WORLD**, and **HOST A WORLD**; the old side-view world and P2P join routes are no longer exposed as playable choices. Online account sign-in appears only when a player chooses a shared-world action. A host signs in, opens **PRIVATE WORLD**, then presses **P** in the Hearth to share an invitation code and assign visitor roles. A visitor enters that code and waits for the host to assign **Spectator**, **Adventure**, or **Partner** access before the town loads.
+The page opens on the regular local-account screen, without an online sign-in overlay. After choosing a local profile, the title screen offers **ENTER THE HEARTH**, **JOIN A WORLD**, and **HOST A WORLD**; the old side-view world and P2P join routes are no longer exposed as playable choices. Shared-world actions create a password-free guest profile automatically. A host opens **PRIVATE WORLD**, then presses **P** in the Hearth to share an invitation code and assign visitor roles. A visitor enters that code and waits for the host to assign **Spectator**, **Adventure**, or **Partner** access before the town loads. Guest profiles are saved on that browser; clearing its site data loses access to that profile and its private town.
 
 GitHub Pages is static and does not host the required API. The world-code flow therefore needs the Python service above deployed on the same HTTPS origin before it can work across devices; without it, the game reports the API error instead of silently treating the request as successful.
 

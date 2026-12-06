@@ -2,11 +2,11 @@
 
 ## Open the Hearth
 
-The game starts on its regular account screen. Sign in or create a local profile, then choose **ENTER THE HEARTH** to play the top-down game. Your Hearth can be played offline and is saved in this browser.
+The game starts on its regular local-account screen. Choose a local profile, then choose **ENTER THE HEARTH** to play the top-down game. Your Hearth can be played offline and is saved in this browser.
 
 ## Host a shared world
 
-Choose **HOST A WORLD** on the title screen and sign in to your online account. Open **PRIVATE WORLD** to load your saved town. In the Hearth, press **P** to start a shared session and show its invitation code. Keep the game open while friends are visiting.
+Choose **HOST A WORLD** on the title screen. No online username or password is needed; the game creates a guest profile for this browser. Open **PRIVATE WORLD** to load your saved town. In the Hearth, press **P** to start a shared session and show its invitation code. Keep the game open while friends are visiting.
 
 The host panel lists visitors and lets you assign or change their role, or revoke access:
 
@@ -16,7 +16,9 @@ The host panel lists visitors and lets you assign or change their role, or revok
 
 ## Join a world
 
-Choose **JOIN A WORLD**, sign in to your online account, and enter the host's code. You wait in the host's visitor list until they assign you a role. Once approved, you enter their top-down Hearth with the permissions they chose.
+Choose **JOIN A WORLD** and enter the host's code directly; the game creates a guest profile for this browser without showing a login page. You wait in the host's visitor list until they assign you a role. Once approved, you enter their top-down Hearth with the permissions they chose.
+
+Guest profiles and their private towns are tied to the browser that created them. Clearing that browser's site data removes the saved guest access.
 
 ## Online service requirement
 

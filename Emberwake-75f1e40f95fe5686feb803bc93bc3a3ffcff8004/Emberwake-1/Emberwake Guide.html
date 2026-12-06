@@ -508,13 +508,14 @@ footer{text-align:center;color:#6a6485;font-size:13px;padding:0 0 30px}
 <section>
 <h1 id="playing-together">Playing together</h1>
 <h2 id="open-the-hearth">Open the Hearth</h2>
-<p>The game starts on its regular account screen. Sign in or create a local profile, then choose <b>ENTER THE HEARTH</b> to play the top-down game. Your Hearth can be played offline and is saved in this browser.</p>
+<p>The game starts on its regular local-account screen. Choose a local profile, then choose <b>ENTER THE HEARTH</b> to play the top-down game. Your Hearth can be played offline and is saved in this browser.</p>
 <h2 id="host-a-shared-world">Host a shared world</h2>
-<p>Choose <b>HOST A WORLD</b> on the title screen and sign in to your online account. Open <b>PRIVATE WORLD</b> to load your saved town. In the Hearth, press <b>P</b> to start a shared session and show its invitation code. Keep the game open while friends are visiting.</p>
+<p>Choose <b>HOST A WORLD</b> on the title screen. No online username or password is needed; the game creates a guest profile for this browser. Open <b>PRIVATE WORLD</b> to load your saved town. In the Hearth, press <b>P</b> to start a shared session and show its invitation code. Keep the game open while friends are visiting.</p>
 <p>The host panel lists visitors and lets you assign or change their role, or revoke access:</p>
 <ul><li><b>Spectator</b> can wander as a ghost but cannot act.</li><li><b>Adventure</b> can fight animals and gather resources, but cannot change the town.</li><li><b>Partner</b> has all permissions.</li></ul>
 <h2 id="join-a-world">Join a world</h2>
-<p>Choose <b>JOIN A WORLD</b>, sign in to your online account, and enter the host's code. You wait in the host's visitor list until they assign you a role. Once approved, you enter their top-down Hearth with the permissions they chose.</p>
+<p>Choose <b>JOIN A WORLD</b> and enter the host's code directly; the game creates a guest profile for this browser without showing a login page. You wait in the host's visitor list until they assign you a role. Once approved, you enter their top-down Hearth with the permissions they chose.</p>
+<p>Guest profiles and their private towns are tied to the browser that created them. Clearing that browser's site data removes the saved guest access.</p>
 <h2 id="online-service-requirement">Online service requirement</h2>
 <p>Online accounts and shared worlds need the Emberwake social API. A static GitHub Pages site does not provide that API by itself, so account registration and cross-device joining will not work there until the service is deployed and configured. For local testing, start <code>social_server.py</code> as described in the source README. For internet use, host the game and service behind HTTPS on the same origin with persistent database storage.</p>
 </section>
