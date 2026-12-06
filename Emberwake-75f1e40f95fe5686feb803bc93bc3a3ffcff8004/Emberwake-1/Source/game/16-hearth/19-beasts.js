@@ -45,9 +45,9 @@ const hTrainFood = lv => 3 + 3 * lv, hTrainT = lv => (20 + 15 * lv) * 60;
 function hPenSpot(b) { const k = hKindOn('kennel'), o = ((b.id * 37) % 44) - 22; return k ? [hLotAt(k)[0] + o, HPLAN.s + 5 + (b.id * 5) % 7] : [hMid() - 34 + o * .5, HPLAN.walk + 22]; }
 function hBeastStats(b, u) {
   const B = HBST[b.k], lv = hBeastLv(b), k = u.gkey ? u.hp / u.maxhp : b.hp;
-  u.maxhp = round(B.hp * (b.k === 'hound' ? 1.3 : 1) * (1 + .15 * (lv - 1))); u.hp = max(1, round(u.maxhp * k)); u.dm = (B.dm || 1) * (1 + .1 * (lv - 1));
+  u.maxhp = round(B.hp * (b.k === 'hound' ? 1.3 : 1) * (1 + .15 * (lv - 1)) * hTreeBindK()); u.hp = max(1, round(u.maxhp * k)); u.dm = (B.dm || 1) * (1 + .1 * (lv - 1)) * hTreeBindK();
   u.skill = min(.9, .5 + .08 * lv); u.nerve = B.nerve > 900 ? 999 : B.nerve + 5 * lv; u.cleave = b.k === 'boar' && lv >= 3 ? 3 : 0; u.fastK = b.k === 'hound' || b.k === 'hawk' ? 1 : 0;
-  u.look = hLookBeast(b.k, { k: [0, .82, .92, 1, 1.05, 1.1][lv] }); u.name = b.n; u.gkey = lv;
+  u.look = hLookBeast(b.k, { k: [0, .82, .92, 1, 1.05, 1.1][lv] }); u.name = b.n; u.gkey = lv; u.bind = hTech('bind');
 }
 function hBeastSpawn(b, role, at) {
   const c = HU.cmd, q = HARMY.q[3], p = at || (role === 'heel' ? [c.x - 10, c.y + 6] : role === 'pack' ? [q.ax + ((b.id * 37) % 21) - 10, q.ay + ((b.id * 53) % 15) - 7] : hPenSpot(b));
@@ -163,7 +163,7 @@ function hBeastTick() {
     if (b.w > 0) { if (u) { u.gone = true; b.u = null; } if (--b.w <= 0) { b.hp = .6; hSay(b.n + ' is on its feet again.', '#7ddc6f'); G.dirty = true; } continue; }
     if (b.tr > 0 && G.dn > .3 && --b.tr <= 0) { b.tr = 0; hBeastXp(b, max(0, HBLV[min(5, hBeastLv(b) + 1)] - b.xp)); sfx('quest', 0); }
     const role = b.tr > 0 ? 'pen' : b.role; if (!u) u = hBeastSpawn(b, role);
-    if (u.gkey !== hBeastLv(b)) hBeastStats(b, u); if (u.role !== role) hBeastSet(b, u, role);
+    if (u.gkey !== hBeastLv(b) || u.bind !== hTech('bind')) hBeastStats(b, u); if (u.role !== role) hBeastSet(b, u, role);
     if ((HU.t + u.id) % 30 === 0 && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 300) u.hp = min(u.maxhp, u.hp + (role === 'pen' ? 3 : 1));
     if (b.k === 'bear' && u.gkey >= 3) hRoar(u);
     if (role === 'heel' && hAlive(u)) heel = b;

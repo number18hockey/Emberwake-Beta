@@ -93,7 +93,7 @@ function hUnitTick(u) {
 }
 function hMove(u) {
   let vx = 0, vy = 0, want = 0; const K = u.st === 'stun' ? 0 : u.st === 'wind' ? (u.lung ? 0 : .25) : u.st === 'rec' ? .45 : u.st === 'roll' || u.st === 'guard' ? 0 : 1;
-  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * K * (u.lame > HU.t ? .55 : 1) * (u.haste > HU.t ? 1.22 : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
+  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * hTreePaceK(u) * K * (u.lame > HU.t ? .55 : 1) * (u.haste > HU.t ? 1.22 : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
   if (u.dash) { vx += u.dash[0]; vy += u.dash[1]; if (--u.dash[2] <= 0) u.dash = null; }
   // bodies do not pass through one another
   if (!u.ghost) hNear(u.x, u.y, 14, o => {
@@ -220,6 +220,7 @@ function hHit(a, v, dmg, o) {
     if (o.arrow && hKindAt(v.x, v.y) === HK.wood && Math.random() < .35) { hFx('spark', v.x, v.y - 12, { life: 5 }); return 0; }
     dmg *= 1 - v.arm; if (a && a.sunder && v.arm > 0) v.arm = max(0, v.arm - .04);   // (an axe that knows how: each blow strips some of it)
   }
+  dmg *= hTreeHitK(a, v);   // (a shield wall; mantlets under a stronghold's bows: 46-trees.js)
   dmg = max(0, hWitchDmg(a, v, dmg, o, blocked)); v.hp -= dmg; v.flash = 5; v.hurtBy = a; v.hurtT = HU.t; if (a && a.team !== v.team) v.calm = 0;   // (hWitchDmg: hexes, chants, wards, runes, what it is weak to: 28-witch.js)
   if (!blocked) {
     const kb = (K.kb || 1) / v.mass; v.kx += -cos(from) * kb; v.ky += -sin(from) * kb;

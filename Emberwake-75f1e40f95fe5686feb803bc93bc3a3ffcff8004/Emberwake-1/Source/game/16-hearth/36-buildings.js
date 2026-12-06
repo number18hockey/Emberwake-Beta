@@ -17,7 +17,7 @@
 const hLvOf = kind => { const k = hKindOn(kind); return k ? HS.lots[k].lv : 0; };
 const hGive = (kind, f) => { const k = hKindOn(kind); return k ? hDef(HS.lots[k])[f] || 0 : 0; };
 const hFieldK = () => hGive('well', 'boost') + hGive('mill', 'boost');
-const hThrift = () => hGive('mill', 'thrift');
+const hThrift = () => hGive('mill', 'thrift') + hTreeThrift();   // (tithe barns: 46-trees.js)
 const hBowK = () => hGive('range', 'bowk');
 const hSalveLv = () => hGive('apothecary', 'salve');
 const hSalveMax = () => HSALVE_MAX + hSalveLv();
@@ -25,7 +25,7 @@ const hSalveMend = () => .45 + .07 * hSalveLv();
 const hSalveFood = () => hSalveLv() ? ceil(HGEAR_SALVE.food / 2) : HGEAR_SALVE.food;
 const hEssMore = () => hGive('spire', 'ess');
 const hSpellK = () => hGive('spire', 'spell');
-const hRuneK = () => 1 + hGive('shrine', 'rune');
+const hRuneK = () => (1 + hGive('shrine', 'rune')) * (hTech('runes') ? 1.33 : 1);   // (runecarving: 46-trees.js)
 const hRideK = () => 1 - hGive('stables', 'ride');
 // craft-buildings ask for some of the craft to be known first
 const hWitWhy = kind => HB[kind] && HB[kind].wit && !hGrimAny() ? 'once you know some witchcraft' : '';

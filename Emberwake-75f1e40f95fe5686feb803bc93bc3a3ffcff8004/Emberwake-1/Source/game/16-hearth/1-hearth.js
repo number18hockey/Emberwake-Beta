@@ -137,7 +137,7 @@ const hKeyI = key => parseInt(key, 10), hKeyRow = key => key[key.length - 1];
 const hDef = L => HB[L.k].lv[max(0, L.lv - 1)], hNext = L => HB[L.k].lv[L.lv] || null;
 const hKindOn = kind => { for (const k in HS.lots) if (HS.lots[k].k === kind && HS.lots[k].lv > 0) return k; return null; };
 // (stores and the keep give room, homes and the keep beds: a lot that gives either says so at its level)
-function hCap() { let c = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.lv > 0) c += hDef(L).cap || 0; } return 40 + round(c * (hTech('granary') ? 1.25 : 1)); }
+function hCap() { let c = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.lv > 0) c += hDef(L).cap || 0; } return 40 + round(c * (hTech('granary') ? 1.25 : 1) * (hTierHas(3) ? 1.1 : 1) * hTreeCapK()); }
 function hBeds() { let b = HS.fire > 0 ? 2 : 0; const more = hTech('charter') ? 2 : 0; for (const k in HS.lots) { const L = HS.lots[k], d = L.lv > 0 ? hDef(L) : null; if (d && d.beds) b += d.beds + (L.k === 'house' ? more : 0); } return b; }
 const hCan = c => !c || HCOST.every((r, k) => HS.stock[r] >= (c[k] | 0));
 const hLack = c => { if (c) for (let k = 0; k < HCOST.length; k++) if (HS.stock[HCOST[k]] < (c[k] | 0)) return HCOST[k]; return ''; };
@@ -158,7 +158,7 @@ function hearthNew() {
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
   return { v: 3, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, folk: [], come: 0, eat: 0, hungry: 0, days: 0, told: {},
-    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank() };
+    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), ...hTierBlank() };
 }
 function hearthLoad(d) {
   hFeelReset();
@@ -185,7 +185,7 @@ function hearthLoad(d) {
   if (d.seen && typeof d.seen === 'object') for (const k in d.seen) S.seen[k] = 1;
   if (d.drop && isFinite(d.drop.x) && isFinite(d.drop.y) && d.drop.pack) { S.drop = { x: +d.drop.x, y: +d.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, d.drop.pack[r] | 0); }
   if (d.cmd && isFinite(d.cmd.x) && isFinite(d.cmd.y)) S.cmd = { x: +d.cmd.x, y: +d.cmd.y, hp: clamp(num(d.cmd.hp, 1), .1, 1) };
-  hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch);
+  hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch); hTierLoad(S, d);
   hAssign();
 }
 function hearthSave() {
@@ -193,7 +193,7 @@ function hearthSave() {
   for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; if (L.rx) lots[k].rx = L.rx; }
   const stock = {}; for (const r of HRES) stock[r] = r1(S.stock[r]);
   return Object.assign({ v: 3, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), told: S.told, born: S.born,
-    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave() });
+    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave() }, hTierSave());
 }
 // what of the town cannot be walked through, as one word: when it changes, the ground is read again
 function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate.e.lv; for (const k in S.lots) { const L = S.lots[k]; s += k + L.k + (L.lv + (L.up ? 1 : 0)); } return s; }
@@ -276,7 +276,7 @@ function hAssign() {
 }
 const hIdle = () => HS.folk.filter(f => !f.job).length;
 // how fast a thing goes up: you alone at 1, half as much again for each pair of idle hands, up to four
-const hBuildK = () => 1 + .5 * min(4, hIdle());
+const hBuildK = () => (1 + .5 * min(4, hIdle())) * hTreeBuildK();   // (great works: 46-trees.js)
 
 // ---------------- one tick of the town ----------------
 function hearthTick() {
@@ -387,15 +387,18 @@ function hGoal() {
   if (!has('forge')) return { t: 'BUILD A BLOOMERY', s: 'a forge smelts ore into iron: two ore and a wood make one', n: floor(min(S.stock.wood, 20) + min(S.stock.stone, 30)), of: 50 };
   if (S.fire < 3) return { t: 'RAISE A GREAT FIRE', s: '50 wood, 40 stone and 8 iron. the forge makes iron of ore; old wrecks have a little', n: floor(min(S.stock.wood, 50) + min(S.stock.stone, 40) + min(S.stock.iron, 8)), of: 98 };
   if (!S.told.table) return { t: 'LOOK AT THE WAR TABLE', s: (mobileDevice ? 'WAR TABLE' : 'M') + ': the whole country, who holds what, and where a squad could be sent without you' };
-  const book = mobileDevice ? 'TOWN' : 'T';
+  const book = mobileDevice ? 'UPGRADES' : 'U';   // (the upgrade trees, in the ledger: 46-trees.js)
   if (!has('sawmill')) return { t: 'BUILD A SAW PIT', s: 'two wood make a plank. the better buildings all want planks', n: floor(min(S.stock.wood, 25) + min(S.stock.stone, 5)), of: 30 };
   if (!has('council')) return { t: 'RAISE A MOOT HALL', s: 'the council learns what makes every trade better. the high fires need it', n: floor(min(S.stock.wood, 60) + min(S.stock.stone, 40) + min(S.stock.iron, 6)), of: 106 };
-  if (!S.res && !Object.keys(S.tech).length) return { t: 'SET THE COUNCIL TO WORK', s: book + ': the town book. choose what the council learns first' };
+  if (!S.res && !Object.keys(S.tech).length && hTierLv() < 2) { const g = hTierGoal(); if (g) return g; }   // (the council learns nothing for a camp: 45-tiers.js)
+  if (!S.res && !Object.keys(S.tech).length) return { t: 'SET THE COUNCIL TO WORK', s: book + ': the upgrade trees. choose what the council learns first' };
   if (S.fire < 4) return { t: 'RAISE A BEACON', s: '60 wood, 100 stone, 30 iron and 8 ember. ember glows in shards out in the wild', n: floor(min(S.stock.wood, 60) + min(S.stock.stone, 100) + min(S.stock.iron, 30) + min(S.stock.ember, 8)), of: 198 };
   if (!has('stoneworks')) return { t: "BUILD A MASONS' BENCH", s: 'two stone make a dressed block. stone houses and the high fires want blocks', n: floor(min(S.stock.wood, 30) + min(S.stock.stone, 30)), of: 60 };
-  if (!hTech('steel')) return { t: 'LEARN STEELMAKING', s: book + ': the council can learn it once it meets in a council hall', n: S.res && S.res.id === 'steel' ? round(S.res.p * 100) : 0, of: 100 };
+  if (!hTech('steel') && !S.res && hTierLv() < 3) { const g = hTierGoal(); if (g) return g; }   // (what is in the second column wants a village)
+  if (!hTech('steel')) return { t: 'LEARN STEELMAKING', s: book + ': in the tree of the forge and witchcraft. the council can learn it in a village', n: S.res && S.res.id === 'steel' ? round(S.res.p * 100) : 0, of: 100 };
   if (!((S.made.steel || 0) >= 1)) return { t: 'TEMPER STEEL', s: 'raise the forge to an armoury, give it hands, and set it to TEMPER STEEL' };
   if (S.fire < 5) return { t: 'RAISE A HIGH BEACON', s: 'town level 5: wants planks and blocks, and a moot hall in the town', n: S.fire, of: 5 };
+  { const g = hTierGoal(); if (g) return g; }   // (from here on, the next tier of the town; then the deeds)
   const D = hNextDeed(); if (D) return { t: D.n, s: D.d + '. a deed: +' + D.rn + ' renown', n: D.at ? min(D.of, D.at(S)) : undefined, of: D.of };
   return null;
 }

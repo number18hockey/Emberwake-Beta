@@ -322,7 +322,7 @@ function hBindBeast(u) {
 function hCallFamiliar(c) {
   const W = HS.witch, k = W.fam ? W.fam.k : 'crow', old = HU.list.find(u => u.famU && !u.dead && !u.gone);
   if (old) { old.sum = HU.t + 2400; old.hp = old.maxhp; hFx('ring', old.x, old.y - 4, { life: 20, r: 12, col: '#8fe07c' }); sfx('rite', 0); return true; }
-  const a = c.ang + PI, x = c.x + cos(a) * 16, y = c.y + sin(a) * 10, lv = 1 + .1 * min(8, HS.fire);
+  const a = c.ang + PI, x = c.x + cos(a) * 16, y = c.y + sin(a) * 10, lv = (1 + .1 * min(8, HS.fire)) * hTreeBindK();
   const u = k === 'crow' ? hUnit({ team: 0, x, y, kit: 'stoop', hp: 44, maxhp: 44, spd: 2.2, fly: 1, low: 1, r: 3, nerve: 999, skill: .8, dm: 1.8, look: hLookBeast('crow'), name: 'your raven', bk: 'crow', dieSnd: 'thud' })
     : hCre(k, x, y, { team: 0, calm: 0, name: 'your ' + HFAM[k].n, onDie: null, onHurt: null, drop: null, wk: null, light: 1, lurk: 0, sneak: 0 });
   u.maxhp = u.hp = round(u.maxhp * lv); u.dm *= lv; u.brain = hSumBrain; u.sum = HU.t + 2400; u.famU = 1; u.mor = u.nerve = 999;

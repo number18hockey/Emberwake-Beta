@@ -34,7 +34,8 @@ const HSPELL = {
 const HSPELL_K = Object.keys(HSPELL), HSPELL_KEYS = ['KeyZ', 'KeyX', 'KeyC', 'KeyV'], HSPELL_CAP = ['Z', 'X', 'C', 'V'];
 const hEssMax = () => 60 + ((HS && HS.witch && HS.witch.max) | 0) + (HS ? hEssMore() : 0);
 // what a spell costs and how long until it comes round again: the witch's tower takes some off both (36-buildings.js)
-const hSpellCost = D => round(D.cost * (1 - (HS ? hSpellK() : 0))), hSpellCd = D => round(D.cd * (1 - (HS ? hSpellK() : 0)));
+// (and the upgrade trees take a third off a path's: 46-trees.js)
+const hSpellCost = D => round(D.cost * (1 - (HS ? hSpellK() : 0)) * (HS ? hTreeSpellK(D) : 1)), hSpellCd = D => round(D.cd * (1 - (HS ? hSpellK() : 0)) * (HS ? hTreeSpellK(D) : 1));
 const hWitchOn = () => !!(HS && HS.witch && HS.witch.known.length);
 const hSpellPow = () => 1 + .12 * min(8, HS ? HS.fire : 0);
 Object.assign(SFX, {
@@ -102,7 +103,7 @@ function hWitchTick() {
   const S = HS, W = S && S.witch; if (!W) return; HWITCH.t++;
   // the first spell: the hearth's own spark answers the hand that lit it
   if (S.fire > 0 && !W.known.includes('bolt') && !W.told.bolt) { W.told.bolt = 1; hLearn('bolt', 'the fire knows the hand that lit it'); }
-  const top = hEssMax(), night = G.dn <= .3; if (W.ess < top) W.ess = min(top, W.ess + (night ? 1.25 : .65) * (HWITCH.near ? 2 : 1) / 60); else if (W.ess > top) W.ess = top;
+  const top = hEssMax(), night = G.dn <= .3; if (W.ess < top) W.ess = min(top, W.ess + (night ? 1.25 : .65) * (HWITCH.near ? 2 : 1) * hTreeEssK() / 60); else if (W.ess > top) W.ess = top;
   for (const k in HWITCH.cd) if (HWITCH.cd[k] > 0) HWITCH.cd[k]--;
   hZonesTick(); hStatusTick(); hSumTick();
   if (HWITCH.thorns.length) { const T = HWITCH.thorns.splice(0); for (const [a, n, v] of T) if (hAlive(a)) hWound(a, n, v, 'edge'); }

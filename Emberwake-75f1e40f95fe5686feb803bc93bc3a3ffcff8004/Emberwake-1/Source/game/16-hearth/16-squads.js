@@ -78,7 +78,7 @@ function hSquadMove(q) {
   // counts as only part of the way, so that a band in a bay with no step from it nearer the goal takes the long look below)
   if (!q.path || !q.path.length) { const got = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light }); q.path = got && got.length ? got : hOpenLine(q.ax, q.ay, q.goal[0], q.goal[1], q.team) ? [[q.goal[0], q.goal[1]]] : Object.assign([[q.ax, q.ay]], { partial: true }); q.pi = 0; }
   if (q.off > 60) q.held = (q.held | 0) + 1; else if (q.off < 30) q.held = 0;   // (a band waits for whoever is held up behind a gate; but not for ever)
-  const P = q.path, p = P[min(q.pi, P.length - 1)], d = hypot(p[0] - q.ax, p[1] - q.ay), sp = q.slow * q.pace * (q.ord === 'back' || q.ord === 'charge' ? 1.2 : 1) * (q.off > 60 ? (q.held > 420 ? .5 : 0) : q.off > 36 ? .3 : q.off > 20 ? .65 : 1) / hSlowAt(q.ax, q.ay, q.light);
+  const P = q.path, p = P[min(q.pi, P.length - 1)], d = hypot(p[0] - q.ax, p[1] - q.ay), sp = q.slow * q.pace * hTreeSqPaceK(q) * (q.ord === 'back' || q.ord === 'charge' ? 1.2 : 1) * (q.off > 60 ? (q.held > 420 ? .5 : 0) : q.off > 36 ? .3 : q.off > 20 ? .65 : 1) / hSlowAt(q.ax, q.ay, q.light);
   if (d <= sp + .5) {
     q.ax = p[0]; q.ay = p[1];
     if (++q.pi >= P.length) {

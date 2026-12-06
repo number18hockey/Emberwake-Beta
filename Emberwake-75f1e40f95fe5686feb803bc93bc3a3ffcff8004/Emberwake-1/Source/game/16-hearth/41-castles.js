@@ -480,7 +480,7 @@ function hCastleGateHp(s, K, inner) { const L = hLandOf(s), v = inner ? L.gi : L
 function hCastleGateHurt(b, dmg, u) {
   const s = HC.sites[b.cz], K = s && hCastleOf(s); if (!K) return; const L = hLandOf(s), inner = !!b.inner, kit = u ? u.kit : 'fist', wood = HCT[K.tier].timber;
   const k = kit === 'axe' || kit === 'maul' ? (wood ? 1 : .7) : kit === 'club' || kit === 'gore' ? (wood ? .7 : .45) : kit === 'torch' ? (wood ? 2 : .15) : wood ? .45 : .2;
-  const full = inner ? HCT_IN : K.ghp, was = hCastleGateHp(s, K, inner); if (was <= 0) return; const now = max(0, was - dmg * k / full);
+  const full = inner ? HCT_IN : K.ghp, was = hCastleGateHp(s, K, inner); if (was <= 0) return; const now = max(0, was - dmg * k * hTreeRamK(u) / full);   // (siege craft: 46-trees.js)
   if (inner) L.gi = now; else L.g = now; b.flash = 5; b.hitT = HU.t; G.dirty = true; hCastleAlarm(s, u);
   if (u === HU.cmd && !HS.told.cgate) { HS.told.cgate = 1; say(wood ? 'A gate of logs: an axe goes through it fastest, and a torch burns it. Your soldiers hack at a shut gate of their own accord.' : 'Stone, and oak bound with iron: a sword hardly marks it. Axes and mauls break a gate; your soldiers hack at it of their own accord, under the bows on its towers.'); }
   if (now <= 0) { b.open = true; sfx('brk', 0); G.shake = max(G.shake, 4); hFx('burst', (b.x0 + b.x1) / 2, b.y0, { life: 22 }); hSay((inner ? 'The inner gate of ' : 'The gate of ') + hSiteName(s) + ' is broken through!', '#ffd35a'); }
@@ -510,7 +510,7 @@ function hCastleBows(s, K, V, L, rv) {
     if (!T || T.down) return;
     if (!own) {   // (stormed: one of yours at its foot inside the walls, and none of theirs by)
       let foe = 0, mine = 0; hNear(fx, fy, 64, o => { if (!hAlive(o) || o.calm || o.onlineRemote) return; const d = hypot(o.x - fx, o.y - fy); if (o.team === team) { if (d < 64) mine = 1; } else if (o.team === 0 && d < 36 && hCastleIn(K, o.x, o.y)) foe = 1; });
-      T.storm = foe && !mine ? T.storm + 6 : max(0, T.storm - 3);
+      T.storm = foe && !mine ? T.storm + hTreeStorm() : max(0, T.storm - 3);   // (scaling ladders: 46-trees.js)
       if (T.storm >= 84) { T.down = 1; hSay('The ' + nm + ' is taken: its bow is silent.', '#ffd35a'); if (abs(fx - TOWN.camX) < 420) sfx('brk', 0); hCastleAlarm(s, null); return; }
     }
     if (T.cdT > HU.t) return;

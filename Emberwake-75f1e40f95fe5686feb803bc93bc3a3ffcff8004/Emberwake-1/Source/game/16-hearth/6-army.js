@@ -98,12 +98,12 @@ const hDrillOf = i => (HS.sq[i] && HS.sq[i].dl) || 1;
 const hArmsW = () => clamp(HS.arms ? HS.arms.w : 0, 0, HARMS_W.length - 1), hArmsA = () => clamp(HS.arms ? HS.arms.a : 0, 0, HARMS_A.length - 1);
 // (each look is drawn for every armour, every arm and every squad: SK 28 on)
 const hSoldierSk = a => 28 + (hArmsA() * HCLS_K.length + HCLS_K.indexOf(a.c)) * 3 + a.sq;
-const hGearKey = a => hLvOf('range') * 1e6 + hArmsW() * 1e5 + hArmsA() * 1e4 + hDrillOf(a.sq) * 100 + hRankOf(a) * 10 + a.sq;
+const hGearKey = a => hLvOf('range') * 1e6 + hArmsW() * 1e5 + hArmsA() * 1e4 + hDrillOf(a.sq) * 100 + hRankOf(a) * 10 + a.sq + hTreeGearK() * 1e7;
 const hPerkOf = a => { const r = hRankOf(a); return r >= 2 ? HPERK[a.c].slice(0, r - 1) : []; };
 const hBarLv = () => { let l = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'barracks') l = max(l, L.lv); } return l; };
 const hFit = a => a.tr <= 0 && !(a.w > 0) && !a.aw && !a.dn;
 const hAbed = a => a.w > 0 || !!a.dn;   // out of it: abed, or lying where they fell
-function hArmyCap() { let n = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'barracks' && L.lv > 0) n += hDef(L).troops; } return n; }
+function hArmyCap() { let n = 0, b = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'barracks' && L.lv > 0) { n += hDef(L).troops; b++; } } return n + (n && hTierHas(4) ? 4 : 0) + hTreeArmy(b); }   // (muster rolls: 46-trees.js)   // (a walled town: room for four more, 45-tiers.js)
 const hFreeHand = () => HS.folk.find(q => !q.job && !q.out && !q.in) || HS.folk.find(q => !q.job && !q.out);
 function hTrainWhy(cls) {
   const C = HCLS[cls]; if (!hKindOn('barracks')) return 'needs a drill yard'; if (C.need && hBarLv() < C.need) return 'needs a BARRACKS, not a yard'; if (C.heal && !hKindOn('healer')) return 'needs a HEALER in the town'; if (HS.army.length >= hArmyCap()) return 'no room: a bigger barracks holds more';
@@ -112,7 +112,7 @@ function hTrainWhy(cls) {
 function hTrain(cls) {
   if (hTrainWhy(cls)) { sfx('deny'); return false; } const C = HCLS[cls], F = HS.folk, f = hFreeHand(), cnt = [0, 0, 0]; for (const a of HS.army) cnt[a.sq]++;
   F.splice(F.indexOf(f), 1); hPay(C.c);
-  HS.army.push({ id: HS.aid = (HS.aid | 0) + 1, n: f.n, sk: f.sk, c: cls, xp: 0, hp: 1, sq: cnt.indexOf(min(...cnt)), tr: round(C.t * 60 * (hCreed('drill') ? .5 : 1)), k: 0, w: 0, u: null, aw: 0 });
+  HS.army.push({ id: HS.aid = (HS.aid | 0) + 1, n: f.n, sk: f.sk, c: cls, xp: hTech('veteran') ? HRANK_XP[1] : 0, hp: 1, sq: cnt.indexOf(min(...cnt)), tr: round(C.t * 60 * (hCreed('drill') ? .5 : 1)), k: 0, w: 0, u: null, aw: 0 });
   hSay(f.n + ' takes up the ' + C.w + '. Training at the yard.', '#8ff5e6'); hAssign(); hDirty(); sfx('craft', 0); return true;
 }
 // a soldier is let go: back to the town, with no trade
@@ -123,11 +123,11 @@ function hDismiss(a) {
 // what a soldier is: their arm, their rank, their squad's drill, and what the armoury gives them (the light arms wear less of it)
 function hSoldierStats(a, u) {
   const C = HCLS[a.c], r = hRankOf(a), W = HARMS_W[hArmsW()], A = HARMS_A[hArmsA()], dl = hDrillOf(a.sq), k = u.maxhp ? u.hp / u.maxhp : a.hp, tav = hKindOn('tavern'), P = r >= 2 ? a.c : '', P2 = r >= 3 ? a.c : '';
-  u.maxhp = round(C.hp * (1 + .16 * r)); u.hp = max(1, round(u.maxhp * k)); u.kit = C.kit; u.dm = C.dm * (1 + .09 * r) * W.dm * (tav ? 1.05 : 1); u.sh = (C.sh || 0) + (P === 'blade' ? .1 : 0); u.arm = (C.arm || 0) + A.arm * (C.light || a.c === 'bow' ? .6 : 1);   // (bows, scouts and medics go lighter)
+  u.maxhp = round(C.hp * (1 + .16 * r) * (hTech('elite') ? 1.2 : 1)); u.hp = max(1, round(u.maxhp * k)); u.kit = C.kit; u.dm = C.dm * (1 + .09 * r) * W.dm * (tav ? 1.05 : 1); u.sh = (C.sh || 0) + (P === 'blade' ? .1 : 0); u.arm = (C.arm || 0) + A.arm * (C.light || a.c === 'bow' ? .6 : 1);   // (bows, scouts and medics go lighter)
   if (a.c === 'bow') u.dm *= 1 + hBowK();   // (the archery range: 36-buildings.js)
-  u.spd = C.spd; u.skill = min(.95, .5 + .12 * r + .03 * (dl - 1)); u.nerve = 58 + 9 * r + 4 * (dl - 1) + (tav ? 6 : 0) + hRealmNerve(); u.light = C.light || 0; u.fastK = a.c === 'scout' ? 1 : 0; u.sneak = a.c === 'scout' ? 1 : 0; u.name = a.n;
+  u.spd = C.spd; u.skill = min(.95, .5 + .12 * r + .03 * (dl - 1)); u.nerve = 58 + 9 * r + 4 * (dl - 1) + (tav ? 6 : 0) + hRealmNerve() + (hTech('banners') ? 12 : 0); u.light = C.light || 0; u.fastK = a.c === 'scout' ? 1 : 0; u.sneak = a.c === 'scout' ? 1 : 0; u.name = a.n;
   // the arts of the ranks (12-units.js asks for each where a blow is struck or taken)
-  u.riposte = P2 === 'blade'; u.rch = P === 'pike' ? 4 : 0; u.impale = P2 === 'pike'; u.rng = (P === 'bow' ? 1.16 : 1) * (a.c === 'bow' ? 1 + hBowK() / 2 : 1); u.twin = P2 === 'bow'; u.sunder = P === 'axe'; u.whirl = P2 === 'axe'; u.dodge = P === 'scout' ? .15 : 0; u.cutter = P2 === 'scout';
+  u.riposte = P2 === 'blade'; u.rch = P === 'pike' ? 4 : 0; u.impale = P2 === 'pike'; u.rng = (P === 'bow' ? 1.16 : 1) * (a.c === 'bow' ? (1 + hBowK() / 2) * (hTech('skirm') ? 1.2 : 1) : 1); u.twin = P2 === 'bow'; u.sunder = P === 'axe'; u.whirl = P2 === 'axe'; u.dodge = P === 'scout' ? .15 : 0; u.cutter = P2 === 'scout';
   u.medic = C.heal ? 1 + (r >= 2 ? 1 : 0) + (r >= 3 ? 1 : 0) : 0; u.ins = r >= 2 ? r - 1 : 0;
   u.look = hLookMan(SK[hSoldierSk(a)] || SK[28], hItem(C.wid[W.t]) || hItem(C.wid[3]) || hItem('copper_shortsword'), C.off ? IT.shield : null, { kit: C.lk }); u.gkey = hGearKey(a); u.rank = C.heal ? 3 : hRankFor(u);
 }
@@ -209,7 +209,7 @@ function hSquadKeep(i) {
 }
 // ---------------- drill: how well a squad thinks ----------------
 // learned at the barracks, a squad at a time, while the squad goes on keeping the town; a war college teaches twice as fast
-const hDrillDays = n => HDRILL[n].days / (hBarLv() >= 5 ? 2 : 1) / (hCreed('drill') ? 1.33 : 1);
+const hDrillDays = n => HDRILL[n].days / (hBarLv() >= 5 ? 2 : 1) / (hCreed('drill') ? 1.33 : 1) / hTreeDrillK();
 function hDrillWhy(i) {
   const Q = HS.sq[i], D = HDRILL[(Q.dl || 1) + 1]; if (!D) return 'as well drilled as soldiers get'; if (Q.dt) return 'drilling now';
   if (!hKindOn('barracks')) return 'needs a drill yard'; if (hBarLv() < D.bar) return 'needs a ' + HB.barracks.lv[D.bar - 1].n.toLowerCase();
@@ -230,7 +230,7 @@ function hDrillTick(n) {
 // the armoury: better arms and armour for every soldier at once
 function hArmsWhy(k) {
   const L = k === 'w' ? HARMS_W : HARMS_A, T = L[(HS.arms[k] | 0) + 1]; if (!T) return 'the best there is';
-  if (hForgeLv() < T.forge) return T.forge >= 3 ? 'needs an ARMOURY' : 'needs a FORGE'; if (T.fire && HS.fire < T.fire) return hNeedFire(T.fire);
+  if (hForgeLv() < T.forge) return T.forge >= 3 ? 'needs an ARMOURY' : 'needs a FORGE'; const nf = hTreeArmsFire(T); if (nf && HS.fire < nf) return hNeedFire(nf);
   const lack = hLack(T.c); return lack ? 'not enough ' + lack : '';
 }
 function hArmsUp(k) {

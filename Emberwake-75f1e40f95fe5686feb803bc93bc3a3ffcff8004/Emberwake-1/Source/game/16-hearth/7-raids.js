@@ -77,7 +77,7 @@ function hGateRaise(side) {
 // what hacks at a gate, and how much of the blow it feels: axes and clubs break one, fire eats timber, and swords do next to nothing
 function hGateBlockHurt(b, dmg, u) { const K = u ? u.kit : 'fist', lv = hGateOf(b.side).lv; hGateHurt(b.side, dmg * (K === 'axe' || K === 'maul' ? .7 : K === 'club' || K === 'gore' ? .45 : K === 'torch' ? (lv > 1 ? .15 : 1.5) : .2), u); }
 function hGateHurt(side, d, u) {
-  const g = hGateOf(side), S = HS; if (!g.lv || g.down) return; g.hp -= d; g.flash = 5; g.hitT = HU.t;
+  const g = hGateOf(side), S = HS; if (!g.lv || g.down) return; g.hp -= d / hTreeGateK(); g.flash = 5; g.hitT = HU.t;
   if (u && u.team !== 0 && !S.told.gate && HKIT[u.kit].heavy) { S.told.gate = 1; say('Swords do little to a gate. It is their axes that break one: mark the one who carries it (' + (mobileDevice ? "touch a squad's row" : 'hold Q') + ', STRIKE THAT ONE) and the gate stands longer.'); }
   if (g.hp <= 0) { g.hp = 0; g.down = 1; const b = HC.gates[side < 0 ? 1 : 2]; if (b) b.open = true; hRaidNote('gate', hSideW(side)); hSay('The ' + hSideW(side) + ' gate is down!', '#ff6b6b'); sfx('brk', 0); G.shake = max(G.shake, 4); hFx('burst', hGateX(side), 184, { life: 22 }); G.dirty = true; }
 }
@@ -126,14 +126,14 @@ function hTowerTick() {
     const L = S.lots[key]; if (L.lv < 1 || L.fire || (L.cdT | 0) > HU.t) continue; const d = hDef(L); if (!d.range) continue; const [x, by] = hLotAt(key), y = by - 4;
     const W = L.wu || (L.wu = { team: 0, id: 9000 + hKeyI(key), dm: 1, skill: .72, calm: 0, x, y, px: x, py: y }); W.x = W.px = x; W.y = W.py = y; W.dm = 1 + .1 * hForgeLv(); W.onScreen = abs(x - TOWN.camX) < 400 && abs(y - TOWN.camY) < 260;
     const t = hFoeNear(W, d.range * (1 + bk / 2), (o, dd) => dd + (o.sh > 0 ? 30 : 0) - (o.torch ? 60 : 0)); if (!t) { L.cdT = HU.t + 18; continue; }
-    L.cdT = HU.t + 84 - L.lv * 10; W.dir = t.x < x ? -1 : 1; W.shotT = HU.t; W.gap = 84 - L.lv * 10; hShoot(W, t, { shot: 5.2, dmg: d.dmg * (1 + bk), snd: 'bolt' });   // (dir, shotT, gap: how the bowman up there is drawn, 43-defence.js)
+    L.cdT = HU.t + 84 - L.lv * 10; W.dir = t.x < x ? -1 : 1; W.shotT = HU.t; W.gap = 84 - L.lv * 10; hShoot(W, t, { shot: 5.2, dmg: d.dmg * (1 + bk) * hTownBowK(), snd: 'bolt' });   // (dir, shotT, gap: how the bowman up there is drawn, 43-defence.js)
   }
   // (and one on the tall tower of each gatehouse, while it stands)
   for (const sg of [-1, 1]) {
     const g = hGateOf(sg), B = g.lv && HGATE[g.lv].bow; if (!B || g.down || (g.cdT | 0) > HU.t) continue; const x = hGateX(sg), y = 163;
     const W = g.wu || (g.wu = { team: 0, id: 9100 + sg, dm: 1, skill: .72, calm: 0, x, y, px: x, py: y }); W.x = W.px = x; W.y = W.py = y; W.dm = 1 + .1 * hForgeLv(); W.onScreen = abs(x - TOWN.camX) < 400 && abs(y - TOWN.camY) < 260;
     const t = hFoeNear(W, B.range * (1 + bk / 2), (o, dd) => dd + (o.sh > 0 ? 30 : 0) - (o.torch ? 60 : 0)); if (!t) { g.cdT = HU.t + 18; continue; }
-    g.cdT = HU.t + 54; W.dir = t.x < x ? -1 : 1; W.shotT = HU.t; W.gap = 54; hShoot(W, t, { shot: 5.2, dmg: B.dmg * (1 + bk), snd: 'bolt' });
+    g.cdT = HU.t + 54; W.dir = t.x < x ? -1 : 1; W.shotT = HU.t; W.gap = 54; hShoot(W, t, { shot: 5.2, dmg: B.dmg * (1 + bk) * hTownBowK(), snd: 'bolt' });
   }
 }
 
@@ -161,7 +161,7 @@ function hBurnPick(x) { const S = HS; let key = null, bd = 1e9; for (const k in 
 // ---------------- the raid ----------------
 // what happened in it, kept for the telling afterwards (who went down, who was carried out, who died, who earned a rank, what burned)
 function hRaidNote(kind, what) { const R = HS && HS.raid; if (R && R.log && R.log[kind] && !R.log[kind].includes(what)) R.log[kind].push(what); }
-const hRaidGap = () => round(12000 + Math.random() * 9600);   // between one raid and the next: three to six minutes
+const hRaidGap = () => round((12000 + Math.random() * 9600) * (hTierHas(4) ? 1.2 : 1));   // between one raid and the next: three to six minutes
 const hRaidOn = () => !!(HS && HS.raid && HS.raid.st === 'on');
 const hSpot = () => { let lv = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'tower') lv = max(lv, L.lv); } return [1100, 1700, 2000, 2300][lv]; };
 // (wantK, wantRi: a kind and a warden asked for by name; the tests use them)
@@ -343,6 +343,7 @@ function hEnvoy(r, kind) {
 // a warden's hold is taken: their people scatter, and its carts come to you
 function hHoldTake(r) {
   const S = HS; if (r.out) return; r.out = 1; r.truce = 0; delete HU.truce[3 + S.rivals.indexOf(r)]; hAdd('ember', 8); hAdd('iron', 14); hAdd('relics', hTech('relicl') ? 4 : 2); hDirty();
+  { const s = HC.sites && HC.sites[r.site], K = s && hCastleOf(s); if (s) hTrophy(s, K ? HCT_RANK[K.tier] : 3); }   // (its trophy: 45-tiers.js)
   if (S.raid && S.rivals[S.raid.ri] === r) { for (const q of HQ.list) if (q.raid === S.raid && q.wb) hRaidLeave(q); for (const g of S.raid.groups) if (g.st === 'march') g.st = 'out'; }
   G.banner = { text: r.hold.toUpperCase() + ' IS YOURS', sub: 'its fire burns for Hearthhold now. carts will come in each morning', t: 0 }; G.flash = .5; G.flashCol = '255,170,80'; sfx('shrine', 0); sfx('fire', 0); G.shake = max(G.shake, 2);
   hSay('You put out ' + r.n + "'s fire and light your own. " + r.hold + ' is yours.', '#ffd35a'); hNews(r.hold + ' has fallen to Hearthhold. ' + r.n + ' is a warden of nothing now.', '#ffd35a');

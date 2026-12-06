@@ -204,6 +204,7 @@ function hSiteLoot(s) {
 function hSiteCleared(s, V) {
   const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s), K = s.kind !== 'grove' && hCastleOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; G.dirty = true; sfx('quest', 0);
   if (!K) L.left = hSiteLoot(s);   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js)
+  if (K && s.kind === 'camp') hTrophy(s, HCT_RANK[K.tier]);   // (an outlaws' stronghold, of whatever rank: a trophy, 45-tiers.js; a warden's hall is one when it is taken)
   // (and the harder the place, the more those who took it learn)
   const xp = K ? [0, .6, .9, 1.5, 2.2][HCT_RANK[K.tier]] : s.kind === 'hold' ? 1.5 : .6, at = K ? [K.x, (K.yN + K.yS) / 2] : [s.x, s.y];
   for (const a of HS.army) { const u = a.u; if (u && hAlive(u) && hypot(u.x - at[0], u.y - at[1]) < 320) { a.xp += xp; u.mor = min(100, u.mor + 20); if (Math.random() < .4) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }

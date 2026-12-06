@@ -42,7 +42,7 @@ function hTopBar(c, uw, box) {
   items.push({ folk: 1, w: HICON.folk.width + 8 + textW(folkS) }); if (S.renown) items.push({ rn: 1, w: HUI_IC.crown.width + 8 + textW(String(S.renown)) });
   if (hRealmOn()) items.push({ ag: 1, w: HUI_IC.coin.width + 8 + textW(String(S.realm.ag)) });   // (silver: the realm's coin, once there is a realm)
   let cw = 0; for (const it of items) cw += it.w + 3 + (it.end ? 8 : 0);
-  const fw = 30 + max(textW(nm), 66), dayS = 'DAY ' + hTownDay(), hourS = hHourWord(), rw = 3 * 15 + 14 + 10 + textW(dayS) + 4 + textW(hourS), one = fw + cw + rw + 10 <= uw;
+  const fw = 48 + max(textW(nm), 66), dayS = 'DAY ' + hTownDay(), hourS = hHourWord(), rw = 3 * 15 + 14 + 10 + textW(dayS) + 4 + textW(hourS), one = fw + cw + rw + 10 <= uw;
   // where each goes
   // (on a phone with a panel open, a row that CLOSE would lie over ends short of it)
   let x = one ? fw + 4 : 4, row = 0; const x1 = uw - 4, xe = r => mob && UI.open ? min(x1, touchCloseLeft(20 + r * 13, 34 + r * 13) - 4) : x1;
@@ -58,7 +58,8 @@ function hTopBar(c, uw, box) {
   hMedal(c, 2, 0, S.fire > 0); const fx = 27;
   textS(c, nm, fx, 3, !S.fire ? HUI.mute : S.low ? HUI.bad : HUI.gold);
   if (S.fire) hBar(c, fx, 13, 34, 3, S.fuel, S.low ? HUI.bad : HUI.ember, { shine: !S.low }); hPips(c, fx + (S.fire ? 39 : 0), 13, 8, S.fire, HUI.gold, { s: 2, gap: 1 });
-  if (inR(0, 0, fw, 20)) TOWN.tip = [['TOWN LEVEL ' + HROMAN[S.fire] + ' OF VIII: ' + nm, HUI.ember, S.fire ? HUI_IC.fire : HUI_IC.fireOut], [!S.fire ? 'cold: wood would wake it' : S.low ? 'burning low: no wood in the store' : 'fed from the store by itself, about ' + round((1 + .5 * S.fire) * hFeedCost()) + ' wood a day', S.low ? HUI.bad : HUI.paper], ['its light holds ' + hReach() + ' of 7 lots each way', HUI.dim], [(mob ? 'touch' : 'click') + ' the hearth to raise it', HUI.mute]];
+  hTierHud(c, fw - 9, 10);   // (what the town is, as a seal after the fire's name: 45-tiers.js)
+  if (inR(0, 0, fw - 18, 20)) TOWN.tip = [['TOWN LEVEL ' + HROMAN[S.fire] + ' OF VIII: ' + nm, HUI.ember, S.fire ? HUI_IC.fire : HUI_IC.fireOut], [!S.fire ? 'cold: wood would wake it' : S.low ? 'burning low: no wood in the store' : 'fed from the store by itself, about ' + round((1 + .5 * S.fire) * hFeedCost()) + ' wood a day', S.low ? HUI.bad : HUI.paper], ['its light holds ' + hReach() + ' of 7 lots each way', HUI.dim], [(mob ? 'touch' : 'click') + ' the hearth to raise it', HUI.mute]];
   // the chips
   for (let k = 0; k < items.length; k++) {
     const it = items[k], x = it.x, y = one ? 5 : 22 + it.row * 13, nx = items[k + 1];
@@ -378,7 +379,7 @@ function hCardCouncil(c, tx, ly, tw) {
   } else {
     drawText(c, 'THE COUNCIL SITS IDLE', tx + 11, ly, HUI.dim); ly += 12;
     const can = HTECH.filter(q => !hResearchWhy(q)).length;
-    wrapText(can ? can + (can === 1 ? ' thing it could' : ' things it could') + ' set itself to now' : 'nothing it could learn yet: more in the store, or a bigger hall', tw).slice(0, 2).forEach(l => { drawText(c, l, tx, ly, can ? HUI.good : HUI.mute); ly += 9; }); ly += 1;
+    wrapText(can ? can + (can === 1 ? ' thing it could' : ' things it could') + ' set itself to now' : 'nothing it could learn yet: more in the store, or the town a tier higher', tw).slice(0, 2).forEach(l => { drawText(c, l, tx, ly, can ? HUI.good : HUI.mute); ly += 9; }); ly += 1;
     drawText(c, 'known: ' + Object.keys(S.tech).length + ' of ' + HTECH.length, tx, ly, HUI.mute);
   }
 }

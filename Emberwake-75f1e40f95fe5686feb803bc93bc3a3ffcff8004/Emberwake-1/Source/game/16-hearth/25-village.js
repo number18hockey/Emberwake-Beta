@@ -150,15 +150,16 @@ function hVilList(list, lights, shine, x0, x1) {
     if (p.fountain) { const s = hearthSprite('fountain', p.lv, 0); list.push([p.y, 2, () => { ctx.drawImage(s.cv, p.x - s.ax, p.y - s.h); hVilSpray(ctx, p.x, p.y - 17); }]); continue; }
     const s = hearthSprite(p.k, p.lv, p.seed); list.push([p.y, 2, () => ctx.drawImage(s.cv, p.x - s.ax, p.y - s.h)]);
   }
-  // the lamps of the street, lit or not; banners on the far side's from a high beacon
+  // the lamps of the street, lit or not; banners on the far side's from a high beacon, or once the town is a village
   const lamps = hVilLamps();
   for (const l of lamps) {
-    if (l.x < x0 - 10 || l.x > x1 + 10) continue; const on = !!V.lit[l.id], s = hearthSprite('lamp', on ? 1 : 0, 0), flag = S.fire >= 5 && l.id[0] === 'n';
+    if (l.x < x0 - 10 || l.x > x1 + 10) continue; const on = !!V.lit[l.id], s = hearthSprite('lamp', on ? 1 : 0, 0), flag = (S.fire >= 5 || hTierHas(3)) && l.id[0] === 'n';
     list.push([l.y, 2, () => { ctx.drawImage(s.cv, l.x - s.ax, l.y - s.h); if (flag) hFlag(ctx, l.x + 1, l.y - 29); }]);
     if (on) { lights.push([l.x, l.y - 30, 42]); shine.push([s, l.x - s.ax, l.y - s.h]); }
   }
-  // bunting from lamp to lamp along the far side: for a festival, and for good once the fire is a crown of embers
-  if (V.fest > 0 || S.fire >= 7) {
+  // bunting from lamp to lamp along the far side: for a festival, and for good once the fire is a crown of embers or the
+  // town is a walled town (45-tiers.js)
+  if (V.fest > 0 || S.fire >= 7 || hTierHas(4)) {
     const N = lamps.filter(l => l.id[0] === 'n').map(l => l.x).concat([mid - hTownHalf(), mid + hTownHalf()]).sort((a, b) => a - b);
     for (let i = 0; i + 1 < N.length; i++) { const xa = N[i], xb = N[i + 1]; if (xb < x0 || xa > x1 || (xa < mid && xb > mid)) continue; list.push([HPLAN.n + 4, 2, () => hVilBunting(ctx, xa + 3, xb - 2, HPLAN.n - 31)]); }
   }

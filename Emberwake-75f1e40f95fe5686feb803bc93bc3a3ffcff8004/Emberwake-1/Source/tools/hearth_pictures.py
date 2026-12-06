@@ -150,6 +150,18 @@ QUIET = "(() => { TOWN.pops.length = 0; HWITCH.boss = null; })()"
 WHOLE = "(() => { for (const a of HS.army) { if (a.dn) hDownEnd(a, true, true); a.hp = 1; if (a.u && hAlive(a.u)) { a.u.hp = a.u.maxhp; a.u.inv = 0; } } })()"
 
 
+# the town's tiers and the upgrade trees: the nearest stronghold taken (a trophy), the town come up to its tier, the
+# TIERS page; the settlement's tree; and the warband's, with a choice made in it (skirmishers, over the shield wall)
+def tiers(t):
+    t.js("""(() => { const mid = hMid(), s = HC.sites.filter(q => q.kind === 'camp' && hCastleOf(q)).sort((a, b) => Math.hypot(a.x - mid, a.y - 184) - Math.hypot(b.x - mid, b.y - 184))[0];
+      if (s) hTrophy(s, HCT_RANK[hCastleOf(s).tier]); for (let i = 0; i < 5; i++) hTierTick(); })()""")
+    t.pg.mouse.move(1000, 600); t.js(CLEAR)
+    t.js("hLedger('quests', 'tiers')"); t.step(2); save(t, 'hearth_tiers.jpg')
+    t.js("hLedger('upgrades', 'town')"); t.step(2); save(t, 'hearth_council.jpg')
+    t.js("(() => { Object.assign(HS.tech, { maps: 1, muster: 1, drill: 1, skirm: 1 }); hLedger('upgrades', 'war'); })()"); t.step(2); save(t, 'hearth_trees.jpg')
+    t.js("(() => { for (const k of ['maps', 'muster', 'drill', 'skirm']) delete HS.tech[k]; HLED.sec.upgrades = 'town'; closeUI(); })()"); t.step(3); t.js(CLEAR); t.pg.mouse.move(1118, 628)
+
+
 def strongholds(t):
     pick = t.js(SEEDED + '(50)'); t.step(4); print('strongholds', pick, flush=True)
     # (the land round them already seen: the fog of the country before would lie over them)
@@ -203,6 +215,7 @@ def main():
     t.pg.mouse.move(560, 2); t.step(40); t.js(CLEAR); save(t, 'hearth_keep.jpg'); t.pg.mouse.move(1118, 628)
     village(t, mid)
     townlife(t, mid)
+    tiers(t)
     if ONLY and ONLY <= SAVED:   # (asked only for pictures taken by now)
         t.done(); return
 
@@ -231,9 +244,8 @@ def main():
         t.js("(() => { for (const u of HU.list) if (u.team !== 0 && u.onScreen) u.gone = true; for (const a of HS.army) a.hp = 1; })()")
     t.pg.evaluate(PUT, [mid + 30, 191, 0]); t.js("HARMY.sel = 15; hOrder('post'); HARMY.sel = 0"); t.step(400); t.js(DAY); t.js(CLEAR)
 
-    # the town book: the stores and their chains, the council's page, and the army's
+    # the town book: the stores and their chains, and the army's page (the upgrade trees: tiers(), above)
     t.pg.mouse.move(1000, 600); t.js("hLedger('town', 'stores')"); t.step(3); save(t, 'hearth_book.jpg')
-    t.js("hLedger('upgrades')"); t.step(2); save(t, 'hearth_council.jpg')
     t.js("hLedger('army', 'squads')"); t.step(2); save(t, 'hearth_army.jpg'); t.js('closeUI()'); t.step(3); t.js(CLEAR)
 
     # the realm: two of its days gone by, the town sworn to the Compact and a greeting called out; its talk, and one of its hearths

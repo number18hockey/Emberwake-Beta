@@ -31,7 +31,7 @@ t.js("HS.tech = {}; HS.lots['4n'].lv = 1; HS.lots['4n'].rx = 0")
 r = t.js("""(() => { const T = hTechOf('saws'), w0 = HS.stock.wood, why = hResearchWhy(T), ok = hResearch(T), busy = hResearchWhy(hTechOf('axes')), deep = (HS.res = null, hResearchWhy(hTechOf('chisels'))); HS.res = { id: 'saws', p: 0 };
   let n = 0; while (HS.res && n < 200000) { hResearchTick(); n++; } return { why, ok, paid: w0 - HS.stock.wood, busy, deep, learned: hTech('saws'), ticks: n, days: hResearchDays(T) }; })()""")
 t.check('the moot hall can set itself to learn saw pits, and it is paid for', r['why'] == '' and r['ok'] is True and r['paid'] > 0, r)
-t.check('one thing at a time, and a deeper thing wants a bigger hall', r['busy'] == 'the council is busy' and r['deep'].startswith('needs a'), r)
+t.check('one thing at a time, and a deeper thing wants a bigger town (a village: its tiers, 45-tiers.js)', r['busy'] == 'the council is busy' and r['deep'] == 'needs a village', r)
 t.check('in the days it takes, it is learned', r['learned'] is True and abs(r['ticks'] - r['days'] * 36000) < 50, r)
 r = t.js("(() => { const L = HS.lots['2s']; return [hLotRate(L, 2), hDef(L).rate * 2]; })()")
 t.check('and what is learned is felt: the saw pits work faster', r[0] > r[1], r)

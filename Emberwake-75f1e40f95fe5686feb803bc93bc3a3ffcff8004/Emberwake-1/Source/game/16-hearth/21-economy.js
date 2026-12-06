@@ -58,6 +58,8 @@ function hWorkK(L) {
   if (L.k === 'sawmill' && hTech('saws')) k *= 1.33;
   if (L.k === 'stoneworks' && hTech('chisels')) k *= 1.33;
   if (L.k === 'mine' && hTech('seams')) k *= 1.25;
+  if (L.k === 'forge' && hTech('bellows')) k *= 1.33;   // (the upgrade trees: 46-trees.js)
+  if (L.k === 'market' && hTech('fairs')) k *= 1.5;
   if (hTech('tools')) k *= 1.2;
   const m = hRecipe(L); if (m && m.k) k *= m.k;
   return k;
@@ -89,10 +91,12 @@ function hRate(res) {
   return r;
 }
 // how long a wanderer takes to come, against the plain wait: a tavern (more at each level), lamplighters
-const hComeK = () => { const t = hKindOn('tavern'); return (t ? [1, .5, .42, .35][HS.lots[t].lv] || .5 : 1) * (hTech('lamps') ? .67 : 1); };
+const hComeK = () => { const t = hKindOn('tavern'); return (t ? [1, .5, .42, .35][HS.lots[t].lv] || .5 : 1) * (hTech('lamps') ? .67 : 1) * (hTierHas(2) ? .83 : 1) * hTreeComeK(); };   // (a hamlet: word of it gets about)
 
 // ---------------- the council ----------------
-// br: 0 the trades, 1 the town, 2 the road. tier: the council hall's level it needs. req: what must be learned first
+// br: 0 the trades, 1 the town, 2 the road (the old lists: hBookCouncil). tier: its column in the upgrade trees, opened by
+// the town's tier (46-trees.js, 45-tiers.js); a hall of that level or better learns it at the plain pace. req: what must be
+// learned first (or a list: any one of them). The trees' own fields (tb, tr, alt, won, ds) and the new ones: 46-trees.js
 const HTECH = [
   { id: 'axes', br: 0, tier: 1, n: 'IRON AXES', d: 'woodcutters bring in a fifth more', c: hC({ wood: 30, iron: 10 }) },
   { id: 'plough', br: 0, tier: 1, n: 'THE IRON PLOUGH', d: 'every field gives a fifth more', c: hC({ wood: 30, iron: 12 }) },
@@ -119,8 +123,10 @@ const hTechOf = id => HTECH.find(q => q.id === id);
 const hHallLv = () => { const k = hKindOn('council'); return k ? HS.lots[k].lv : 0; };
 function hResearchWhy(T) {
   if (hTech(T.id)) return 'learned'; if (HS.res) return HS.res.id === T.id ? 'being learned now' : 'the council is busy';
-  const hl = hHallLv(); if (!hl) return 'needs a moot hall'; if (hl < T.tier) return 'needs a ' + HB.council.lv[T.tier - 1].n.toLowerCase();
-  if (T.req && !hTech(T.req)) return 'learn ' + hTechOf(T.req).n.toLowerCase() + ' first';
+  const hl = hHallLv(); if (!hl) return 'needs a moot hall';
+  if (hTierLv() < T.tier + 1) return 'needs a ' + HTIER[T.tier + 1].n.toLowerCase();   // (its column opens with the town's tier: 45-tiers.js)
+  if (T.won && hTrophyTop() < T.won) return T.won >= 3 ? 'needs a castle taken' : T.won >= 2 ? 'needs a fort taken' : 'needs a stronghold taken';
+  const rq = hTechReqs(T); if (rq.length && !rq.some(id => hTech(id))) return 'learn ' + rq.map(id => hTechOf(id).n.toLowerCase()).join(' or ') + ' first';
   const lack = hLack(T.c); return lack ? 'not enough ' + lack : '';
 }
 function hResearch(T) {
@@ -128,12 +134,15 @@ function hResearch(T) {
   hPay(T.c); HS.res = { id: T.id, p: 0 }; sfx('quest', 0); hSay('The council sets to work: ' + T.n.toLowerCase() + '.', '#8ff5e6'); hDirty(); return true;
 }
 // days the council needs for a thing, as it is housed now
-const hResearchDays = T => HTECH_DAYS[T.tier] / (1 + .25 * max(0, hHallLv() - T.tier));
+// (a bigger hall than the thing needs: a quarter faster for each level more; a smaller: a quarter slower, but never past
+// twice as slow. a village: more heads round the table)
+const hResearchDays = T => HTECH_DAYS[T.tier] / max(.5, 1 + .25 * (hHallLv() - T.tier)) / (hTierHas(3) ? 1.2 : 1);
 function hResearchTick() {
   const R = HS.res; if (!R) return; const T = hTechOf(R.id); if (!T || hTech(T.id)) { HS.res = null; return; } if (hHallLv() < 1) return;   // (no hall: the work waits)
   R.p += 1 / (hResearchDays(T) * 36000);
   if (R.p >= 1) {
     HS.res = null; HS.tech[T.id] = 1; hDirty(); sfx('shrine', 0);
+    if (T.alt && HS.tech[T.alt]) { delete HS.tech[T.alt]; hSay('The town puts ' + hTechOf(T.alt).n.toLowerCase() + ' aside for ' + T.n.toLowerCase() + '.', '#c58cf2'); }   // (a choice: one of the pair at a time)
     hToast(T.n, 'the council has learned it: ' + T.d, '#8ff5e6', HUI_IC.flask); hSay('The council has learned ' + T.n.toLowerCase() + ': ' + T.d + '.', '#8ff5e6');
     if (T.id === 'maps') for (const Rg of HC.regs) HS.seen[Rg.id] = 1;
     hAssign();
@@ -177,7 +186,7 @@ function hDeedsTick() {
   const S = HS, quiet = HEC.quiet; HEC.quiet = 0;
   for (const D of HDEED) {
     if (S.deeds[D.id] || !D.ok(S)) continue;
-    S.deeds[D.id] = hTownDay(); S.renown += round(D.rn * (hCreed('fire') ? 1.2 : 1)); hDirty();
+    S.deeds[D.id] = hTownDay(); S.renown += round(D.rn * (hCreed('fire') ? 1.2 : 1) * hRenownK()); hDirty();
     if (quiet) continue;   // (counted on the first look at a town from before deeds: renown, and nothing said)
     for (const r in D.g) hAdd(r, D.g[r]);
     hToast('DEED: ' + D.n, D.d + '.  +' + D.rn + ' renown' + (hGoods(D.g) ? ', ' + hGoods(D.g) : ''), HUI.gold, HUI_IC.star); sfx('quest', 0);
@@ -186,7 +195,7 @@ function hDeedsTick() {
   }
 }
 const hNextDeed = () => HDEED.find(D => !HS.deeds[D.id]);
-function hEconTick() { hResearchTick(); if (TOWN.t % 60 === 7) hDeedsTick(); }
+function hEconTick() { hResearchTick(); if (TOWN.t % 60 === 7) hDeedsTick(); if (TOWN.t % 60 === 37) hTierTick(); }   // (the town's tiers: 45-tiers.js)
 
 // ---------------- your tools ----------------
 // more: what each take from a place in the wild brings beyond the plain load. k: how long a load takes, against the plain time

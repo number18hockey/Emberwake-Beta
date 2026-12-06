@@ -34,7 +34,7 @@ You are the warden: the one figure that is yours to walk.
 
 ## The screen
 
-- **Along the top** is the town at a glance: the fire, with the town's level and how much fuel it has; then everything in the store, raw things first, then what the workshops make, then the rare things; your people against your beds; your renown; once the realm has opened, your silver; how fast the day goes; and the day and the hour. Point at any of it to be told what it is, where it comes from and what it is for, and click a store to open the ledger at **THE TOWN**, **STORES** (your people at **PEOPLE**, your renown at the deeds). When a store changes by more than a little, it lights up for a moment (green as it fills, red as it empties) with how much under it. The wood the fire burns one stick at a time does not.
+- **Along the top** is the town at a glance: the fire, with the town's level and how much fuel it has, and the town's seal, which is its tier (see *The town's tiers*); then everything in the store, raw things first, then what the workshops make, then the rare things; your people against your beds; your renown; once the realm has opened, your silver; how fast the day goes; and the day and the hour. Point at any of it to be told what it is, where it comes from and what it is for, and click a store to open the ledger at **THE TOWN**, **STORES** (your people at **PEOPLE**, your renown at the deeds). When a store changes by more than a little, it lights up for a moment (green as it fills, red as it empties) with how much under it. The wood the fire burns one stick at a time does not.
 - **At the top left** is the task at hand: what would help most next, and how far along it is. Click it (or press **J**) for **QUESTS**. Under it the town's news: the three newest things said, a line each. Point at a line that is cut short to read all of it; everything said is kept in the chronicle (**QUESTS**, **CHRONICLE**).
 - **At the top right** is the country round you. Click it (or press **M**) for the war table.
 - **Along the foot** is the dock: **BUILD**, **TOWN**, **ARMY**, **FORGE**, **UPGRADES**, **QUESTS**, **MAP** and (once it has opened) **REALM**, each with its key over its corner. A gold mark on one means something can be done there now (a council sitting idle, a squad that can be drilled, something the forge can make you); a number on **REALM** is word in the realm you have not read.
@@ -53,8 +53,8 @@ All the town's books are one window, the ledger, with a tab for each part of the
 | **THE TOWN** | **T** | **STORES**: every kind of thing the town keeps, and how each better thing is made. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron |
 | **THE ARMY** | **K** | **SQUADS**: each squad's drill and the next, the armoury, what rank teaches. **SOLDIERS**, **BEASTS** and **THE FALLEN** |
 | **FORGE & MAGIC** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and what the hearth itself can give: a salve, and an emberkin. Once you have found anything of witchcraft, the grimoire's five parts as well, with your essence beside them: **SPELLS** (which four are to hand), **RUNES**, **BREWS**, **LORE** and the **BESTIARY** |
-| **UPGRADES** | **U** | the council's page: all it could learn, and what each would do |
-| **QUESTS** | **J** | **NOW**: the task at hand, the town's next level with its price and what else it needs (and **RAISE**), and a short list of what is worth doing now, each a click from where it is done. **DEEDS**. **CHRONICLE**: everything said in the town, day by day. **KEYS**: every key |
+| **UPGRADES** | **U** | the upgrade trees: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & WITCHCRAFT**, each in four columns opened by the town's tiers, with what the council is learning along the top |
+| **QUESTS** | **J** | **NOW**: the task at hand, the town's next level with its price and what else it needs (and **RAISE**), the next tier and what it still wants, and a short list of what is worth doing now, each a click from where it is done. **TIERS**: what the town is, what the next tier wants and brings, and the strongholds taken. **DEEDS**. **CHRONICLE**: everything said in the town, day by day. **KEYS**: every key |
 
 ### Laying a building out
 
@@ -158,44 +158,95 @@ A workshop takes what it works straight from the store as it goes, as long as it
 
 **The stores** (**T**, or a click on any store along the top) are a page of the ledger: every kind, how much there is against how much the stores hold, how much comes in or goes out in a day, and each chain with what it has made so far or why it is standing idle.
 
-## The council
+## The town's tiers
 
-![The ledger at UPGRADES: the council's three branches, and what is being learned](pictures/hearth_council.jpg)
+![QUESTS, TIERS: what the town is, what the next tier wants and what it brings, what has been granted, and the strongholds taken](pictures/hearth_tiers.jpg)
 
-A **council hall** (one to a town, from a great fire) is where the town's best minds meet. Set it to learn something under **UPGRADES** in the ledger (**U**; its card has a button for it). The town pays for it when the work starts; it takes a part of a day or more; and then it is known for good, and felt at once. The council learns one thing at a time. A bigger hall can learn deeper things, and learns the shallow ones quicker.
+Besides its fire, the town has a tier: what the country calls it. After a cold hearth, which is no town at all, there are five: a **camp**, a **hamlet**, a **village**, a **walled town** and a **citadel**. Each wants several things of the town at once. When the town has them all, the new tier is proclaimed, pays renown and goods, makes something better for good, and opens the next column of the upgrade trees (see *The council and the upgrade trees*). The town rises one tier at a time, a moment apart, and never loses one.
 
-**THE TRADES**
+| Tier | It wants | It brings |
+| --- | --- | --- |
+| **CAMP** | a spark | a fire on the road. The council learns nothing for a camp |
+| **HAMLET** | a campfire, 2 homes and 6 people | 15 renown; 40 wood, 25 stone and 20 food. Wanderers come a fifth more often. The first column of the upgrades |
+| **VILLAGE** | a great fire, a great hall (the keep), 12 people, a tavern or a market, and a palisade and gate | 30 renown; 25 planks and 20 iron. The stores hold a tenth more, and the council learns a fifth faster. The second column |
+| **WALLED TOWN** | a high beacon, a stone keep, a stone wall and gate, 20 people, and a stronghold taken | 50 renown; 30 blocks, 8 steel and 12 ember. Room for four more under arms, and raids come a fifth less often. The third column |
+| **CITADEL** | a crown of embers, a castle keep, a gatehouse and battlements, 30 people, and a castle taken | 100 renown; 3 relics, 3 crystal and 20 steel. A quarter more renown from every deed and stronghold, and the town's bows strike a quarter harder. The fourth column |
 
-| What it learns | It needs | What it does | It costs |
-| --- | --- | --- | --- |
-| **IRON AXES** | a moot hall | woodcutters bring in a fifth more | 30 wood, 10 iron |
-| **THE IRON PLOUGH** | a moot hall | every field gives a fifth more | 30 wood, 12 iron |
-| **SAW PITS** | a moot hall | sawmills cut a third more planks | 40 wood, 8 iron |
-| **STONE DRESSING** | a council hall, and saw pits | stoneworks square a third more blocks | 15 iron, 20 planks |
-| **DEEP SEAMS** | a council hall | mines bring up a quarter more ore, and a deep shaft turns up crystal now and then | 20 iron, 30 planks, 20 blocks |
-| **STEELMAKING** | a council hall | an armoury can temper steel | 30 iron, 6 ember, 20 blocks |
-| **STEEL TOOLS** | a guildhall, and steelmaking | every yard and workshop works a fifth faster | 30 planks, 20 steel |
-| **MASTER GUILDS** | a high seat, and steel tools | every yard and workshop takes one more pair of hands | 20 steel, 4 crystal, 2 relics |
+**The seal.** The town's seal sits on the top bar beside the fire. Point at it for the tier and what the next one still wants; click it for **QUESTS**, **TIERS**. There the five seals stand in a row, lit as far as the town has come. Under them: what the next tier wants (each thing ticked, or a click from where it is done), what it brings, all the town has been granted so far, and its trophies. Once the town's first steps are behind it, the task at the top left points at the next tier, and **NOW** shows it beside the town's next level.
 
-**THE TOWN**
+**The town shows it.** A standard stands by the hearth and grows with the town: a rag on a stake for a camp, a pennant for a hamlet, a hung banner for a village, a swallow-tailed one on an iron-shod pole for a walled town, and for a citadel a gonfalon on a stone plinth between two braziers. From a village on, the lamps along the far side of the street carry banners; from a walled town, bunting is strung across it.
 
-| What it learns | It needs | What it does | It costs |
-| --- | --- | --- | --- |
-| **LAMPLIGHTERS** | a moot hall | wanderers come a third more often | 40 wood, 4 iron |
-| **GRANARY KEEPING** | a council hall | every store holds a quarter more | 25 planks, 15 blocks |
-| **COBBLED STREETS** | a council hall | townsfolk go about their work a third faster | 40 stone, 30 blocks |
-| **TOWN CHARTER** | a guildhall, and granary keeping | every home has two beds more | 40 planks, 40 blocks, 6 steel |
-| **THE SUNHEARTH RITE** | a high seat, and crystal lore | what the last fire needs | 20 steel, 6 crystal, 4 relics |
+### Trophies
 
-**THE ROAD**
+Every stronghold taken is a trophy, of its walls' rank: an outlaws' camp cleared, or a warden's hall whose fire you put out and light with your own. Each is told once and pays renown: **AN OUTLAW'S STANDARD** for a stockade (10), **A CHIEF'S WAR-AXE** for a fort (20), **THE KEYS OF** a castle (45) and **THE IRON CROWN OF** a fortress (70), each of those two with the hall's name. A warden's hall with no walls counts as a castle. The trophies stand in a row at the foot of **TIERS**, each a click from the war table. A walled town wants a stronghold of any kind taken, and a citadel a castle or a fortress: one of the other wardens' halls. **SIEGE CRAFT**, in the upgrades, wants a fort.
 
-| What it learns | It needs | What it does | It costs |
-| --- | --- | --- | --- |
-| **PACK FRAMES** | a moot hall | your pack holds half as much again | 30 wood, 6 iron |
-| **CARTOGRAPHY** | a moot hall | the war table shows the whole country, and every place in it | 20 wood, 8 iron, 20 food |
-| **PATHFINDERS** | a council hall | parties from the war table go and come back a third faster | 20 planks, 40 food |
-| **RELIC LORE** | a guildhall | barrows, ruins and halls give up twice the relics | 20 blocks, 8 steel, 1 relic |
-| **CRYSTAL LORE** | a guildhall, and deep seams | crystal can be cut with any tools, and the crown of embers can be lit | 15 ember, 30 blocks, 12 steel |
+## The council and the upgrade trees
+
+![The ledger at UPGRADES: the settlement's tree, its columns under the tiers that open them, and what the council is learning](pictures/hearth_council.jpg)
+
+A **council hall** (one to a town, from a great fire) is where the town's best minds meet. Set it to learn something under **UPGRADES** in the ledger (**U**; the hall's card has a button for it). The town pays when the work starts. The work takes a part of a day or more, and then the thing is known for good and felt at once. The council learns one thing at a time.
+
+What it can learn is drawn as three trees, one to a page: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & WITCHCRAFT** (on a narrow screen, **SETTLEMENT**, **WARBAND** and **FORGE & WITCH**). Each has four columns, one for each tier past a camp: the first opens when the town is a hamlet, the fourth when it is a citadel. A shut column is greyed, with a lock on its head; click the head for what the tier still wants. A line joins a card to what must be learned before it, lit once that is known. A line forked from two cards means either will do, and a stub at a card's edge comes from another tree (its tip says which). Two cards joined by a purple bracket marked **OR** are a choice. The town holds to one of them only, and learning the other puts the first aside: it is paid for and learned in its turn, like anything else. A few things want a stronghold of a kind taken first, and say so.
+
+A card says what the thing does in a few words and what it costs (in red, what the store is short of). Once it is known, it says so; while it is being learned, it shows how far along it is; and when it cannot be learned yet, it says why. Point at it for all of it. The strip along the top says what the council is at and how long it has to go, or that it sits idle and how many things it could learn now.
+
+**The hall.** Any council hall can learn anything in an open column. A bigger hall is quicker: the first column takes a moot hall a third of a day, the fourth takes a high seat nearly two. A hall smaller than the column is slower, but never more than twice as slow; a village learns a fifth faster again.
+
+**SETTLEMENT & ECONOMY**
+
+| Column | What it learns | It needs | What it does | It costs |
+| --- | --- | --- | --- | --- |
+| I | **IRON AXES** | a hamlet | woodcutters bring in a fifth more | 30 wood, 10 iron |
+| I | **THE IRON PLOUGH** | a hamlet | every field gives a fifth more | 30 wood, 12 iron |
+| I | **SAW PITS** | a hamlet | sawmills cut a third more planks | 40 wood, 8 iron |
+| I | **LAMPLIGHTERS** | a hamlet | wanderers come a third more often | 40 wood, 4 iron |
+| I | **PACK FRAMES** | a hamlet | your pack holds half as much again | 30 wood, 6 iron |
+| II | **GRANARY KEEPING** | a village | every store holds a quarter more | 25 planks, 15 blocks |
+| II | **STONE DRESSING** | a village, and saw pits | stoneworks square a third more blocks | 15 iron, 20 planks |
+| II | **COBBLED STREETS** | a village | townsfolk go about their work a third faster | 40 stone, 30 blocks |
+| III | **STEEL TOOLS** | a walled town, and steelmaking | every yard and workshop works a fifth faster | 30 planks, 20 steel |
+| III | **TOWN CHARTER** | a walled town, and granary keeping | every home has two beds more | 40 planks, 40 blocks, 6 steel |
+| III | **MASTER MASONS** | a walled town, and stone dressing | the town's gates and walls take half again as much to break | 20 iron, 60 blocks, 8 steel |
+| III | **MARKET FAIRS** | a walled town | wanderers come half again as often, and the market trades half again as fast. *Or* tithe barns, not both | 40 planks, 20 blocks, 6 steel |
+| III | **TITHE BARNS** | a walled town | the town eats a fifth less, and every store holds a fifth more. *Or* market fairs, not both | 40 planks, 30 blocks, 6 steel |
+| IV | **MASTER GUILDS** | a citadel, and steel tools | every yard and workshop takes one more pair of hands | 20 steel, 4 crystal, 2 relics |
+| IV | **GREAT WORKS** | a citadel, and master masons | every building goes up half again as fast | 60 planks, 60 blocks, 20 steel, 2 relics |
+
+![The warband's tree: a choice made, skirmishers over the shield wall, and the veteran captains that want either](pictures/hearth_trees.jpg)
+
+**WARBAND & TACTICS**
+
+| Column | What it learns | It needs | What it does | It costs |
+| --- | --- | --- | --- | --- |
+| I | **CARTOGRAPHY** | a hamlet | the war table shows the whole country, and every place in it | 20 wood, 8 iron, 20 food |
+| I | **MUSTER ROLLS** | a hamlet | every barracks has room for two more | 40 wood, 6 iron, 30 food |
+| I | **DRILL SERGEANTS** | a hamlet | a squad is drilled a third faster | 30 wood, 10 iron |
+| II | **PATHFINDERS** | a village | parties sent from the war table go and come back a third faster | 20 planks, 40 food |
+| II | **SIEGE CRAFT** | a village, and a fort taken | your people break a stronghold's gate twice as fast: you have seen how a fort's gate is made | 30 iron, 40 planks, 10 blocks |
+| II | **SHIELD WALL** | a village, and drill sergeants | a squad standing in a line or a ring takes a fifth less from blows and arrows. *Or* skirmishers, not both | 20 iron, 20 planks |
+| II | **SKIRMISHERS** | a village, and drill sergeants | a squad in loose order moves a fifth faster, and your bows reach a fifth further. *Or* shield wall, not both | 20 iron, 20 planks |
+| III | **WAR BANNERS** | a walled town | every squad marches under its own banner: its soldiers stand their ground longer, and steady again sooner when they are shaken | 30 planks, 4 steel, 40 food |
+| III | **MANTLETS** | a walled town, and siege craft | the bows on a stronghold's towers and walls do a third less to your soldiers | 20 iron, 50 planks, 6 steel |
+| III | **VETERAN CAPTAINS** | a walled town, and either shield wall or skirmishers | a new soldier leaves the yard a soldier, not a recruit | 30 planks, 8 steel, 60 food |
+| IV | **SCALING LADDERS** | a citadel, and mantlets | your soldiers go up a stronghold's towers twice as fast: the bows on them are silenced sooner | 30 iron, 60 planks, 12 steel |
+| IV | **HOUSECARLS** | a citadel, and veteran captains | every soldier is chosen, fed and armed as a lord's own: a fifth more life | 30 steel, 2 relics, 80 food |
+
+**FORGING & WITCHCRAFT**
+
+| Column | What it learns | It needs | What it does | It costs |
+| --- | --- | --- | --- | --- |
+| I | **GREAT BELLOWS** | a hamlet | the forge works a third faster | 30 wood, 20 stone, 8 iron |
+| I | **HEDGE WITCHERY** | a hamlet | essence fills a third faster | 20 wood, 4 ember, 30 food |
+| II | **STEELMAKING** | a village | an armoury (a forge of the third level) can temper steel | 30 iron, 6 ember, 20 blocks |
+| II | **DEEP SEAMS** | a village | mines bring up a quarter more ore, and a deep shaft turns up crystal | 20 iron, 30 planks, 20 blocks |
+| II | **RUNECARVING** | a village, and hedge witchery | runes cut on your arms and on your soldiers' are a third stronger | 10 iron, 12 ember, 20 blocks |
+| III | **EMBER-FORGING** | a walled town, and steelmaking | ember arms and ember plate can be forged from a high beacon on, not only at the undying fire | 30 ember, 20 blocks, 15 steel |
+| III | **CRYSTAL LORE** | a walled town, and deep seams | crystal can be cut with any tools, and the crown of embers can be lit | 15 ember, 30 blocks, 12 steel |
+| III | **RELIC LORE** | a walled town | barrows, ruins and halls give up twice the relics | 20 blocks, 8 steel, 1 relic |
+| III | **BLOOD AND BONE** | a walled town, and runecarving | hexes and curses cost a third less, and come round a third sooner. *Or* star and storm, not both | 25 ember, 20 blocks, 6 steel |
+| III | **STAR AND STORM** | a walled town, and runecarving | arcane and elemental spells cost a third less, and come round a third sooner. *Or* blood and bone, not both | 25 ember, 20 blocks, 6 steel |
+| IV | **THE SUNHEARTH RITE** | a citadel, and crystal lore | what the last fire needs: without it the hearth goes no higher than a crown | 20 steel, 6 crystal, 4 relics |
+| IV | **BINDING CIRCLES** | a citadel, and either blood and bone or star and storm | your familiar and your tamed beasts are a quarter stronger | 40 ember, 4 crystal, 2 relics |
 
 ## Deeds and renown
 
@@ -573,6 +624,7 @@ The further out the place, the more there is.
 
 - **A camp**, once it has fallen: hold **E** by its fire to raise the banner of Hearthhold on its wall. It is yours then, and nobody lives there again: its gate opens for your people and for nobody else, its bows shoot at your enemies, and a cart comes home from it every morning (wood and food, and iron from a fort).
 - **A hall**: put out the warden's fire by its fire, and light your own (see *The other wardens*). Its gate and its bows are yours too.
+- **A trophy.** Every stronghold taken, camp or hall, is a trophy for the town, with renown by how hard it was. The later tiers want them (see *Trophies*).
 - **From the war table** a party can raid a stronghold, burn it, or take it (a fallen camp, or a hall). Sent to burn or take a fort, a castle or a fortress, a party fights as against walls; a raid on one, or anything at a stockade, is a fight with men. Whatever a party empties, it carries off all that was kept there, unless it was sent to burn it.
 
 The other wardens empty them too, and carry off what was kept there.

@@ -7,7 +7,8 @@
 //    ARMY (K)           the squads, their drill and the armoury; the soldiers, the beasts and the fallen
 //    FORGE & MAGIC (F)  your own arms and tools, salves and fire pots, and the emberkin; once anything of witchcraft is
 //                       found, the grimoire's five parts as well: spells, runes, brews, lore, bestiary (34-grimoire.js)
-//    UPGRADES (U)       what the council learns
+//    UPGRADES (U)       what the council learns, in three trees (46-trees.js): the settlement, the warband, the forge
+//                       and witchcraft; each column opens with a tier of the town
 //    QUESTS (J)         what to do next, the town's next level and what is worth doing now; the deeds; the chronicle
 //                       of all that has been said; the keys
 //  A tab is a row of hLedTabs(): its name, its key, its picture, its parts (secs) and the function that draws it.
@@ -19,15 +20,15 @@
 //    hNeedDraw     what the price under the pointer would take out of each store, marked along the top bar
 //    hLog          the chronicle: everything said in the town (hSay writes to it), newest first
 // ============================================================
-const HLED = { tab: 'build', sec: { town: 'stores', army: 'squads', forge: 'arms', quests: 'now' }, tabs: null };
+const HLED = { tab: 'build', sec: { town: 'stores', army: 'squads', forge: 'arms', upgrades: 'town', quests: 'now' }, tabs: null };
 function hLedTabs() {
   return HLED.tabs || (HLED.tabs = [
     { id: 'build', n: 'BUILD', title: 'BUILD', key: 'B', ic: HUI_IC.hammer, tip: 'every kind of building: its price, what it needs and what it does. choose one, then a lit plot', draw: hLedBuild },
     { id: 'town', n: 'TOWN', title: 'THE TOWN', key: 'T', ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk]], draw: hLedTown },
     { id: 'army', n: 'ARMY', title: 'THE ARMY', key: 'K', ic: HUI_IC.sword, tip: 'the squads, their drill and the armoury; the soldiers, the beasts and the fallen', secs: [['squads', 'SQUADS', HUI_IC.shield], ['soldiers', 'SOLDIERS', HUI_IC.sword], ['beasts', 'BEASTS', HUI_IC.heart], ['fallen', 'FALLEN', HUI_IC.skull]], draw: hLedArmy },
     { id: 'forge', n: 'FORGE', title: 'FORGE & MAGIC', key: 'F', ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake; and once you have found any, your spells, runes, brews and lore, and the bestiary', get secs() { return hGrimAny() ? hLedMagicSecs() : null; }, draw: hLedForgeTab },
-    { id: 'upgrades', n: 'UPGRADES', title: 'UPGRADES', key: 'U', ic: HUI_IC.up, tip: 'what the council learns: every trade, the town and the road made better', draw: hBookCouncil },
-    { id: 'quests', n: 'QUESTS', title: 'QUESTS', key: 'J', ic: HUI_IC.star, tip: 'what to do next and the town\'s next level; the deeds; the chronicle of all that has happened; the keys', secs: [['now', 'NOW', HUI_IC.star], ['deeds', 'DEEDS', HUI_IC.crown], ['log', 'CHRONICLE', HUI_IC.book], ['keys', 'KEYS', null]], draw: hLedQuests }
+    { id: 'upgrades', n: 'UPGRADES', title: 'UPGRADES', key: 'U', ic: HUI_IC.up, tip: 'what the council learns, in three trees: the settlement and its trades, the warband and its tactics, the forge and witchcraft. each column opens with a tier of the town', get secs() { return hTreeSecs(); }, draw: hLedTrees },   // (hBookCouncil, the old three lists, is kept)
+    { id: 'quests', n: 'QUESTS', title: 'QUESTS', key: 'J', ic: HUI_IC.star, tip: 'what to do next and the town\'s next level; its tiers, from a camp to a citadel, and the strongholds taken; the deeds; the chronicle of all that has happened; the keys', secs: [['now', 'NOW', HUI_IC.star], ['tiers', 'TIERS', hTierIc(4)], ['deeds', 'DEEDS', HUI_IC.crown], ['log', 'CHRONICLE', HUI_IC.book], ['keys', 'KEYS', null]], draw: hLedQuests }
   ]);
 }
 const hLedTab = id => hLedTabs().find(q => q.id === id) || hLedTabs()[0];
@@ -68,7 +69,7 @@ function drawTownBook(c) {
 // a gold mark on a tab where something can be done now
 function hLedHint(id) {
   const S = HS;
-  if (id === 'upgrades') return hHallLv() > 0 && !S.res;
+  if (id === 'upgrades') return hHallLv() > 0 && !S.res && HTECH.some(T => !hResearchWhy(T));
   if (id === 'forge') return hForgeLv() > 0 && hArmsList().some(o => !o.why);
   if (id === 'army') return S.army.length > 0 && ([0, 1, 2].some(i => !hDrillWhy(i)) || ['w', 'a'].some(k => !hArmsWhy(k)));
   return false;
@@ -264,6 +265,7 @@ function hForgeRow(c, x, y, w, h, o, noForge) {
 
 // ---------------- QUESTS ----------------
 function hLedQuests(c, x, y, w, h, sec) {
+  if (sec === 'tiers') { hLedTiers(c, x, y, w, h); return; }   // (45-tiers.js)
   if (sec === 'deeds') { hBookDeeds(c, x, y, w, h); return; }
   if (sec === 'log') { hLedChronicle(c, x, y, w, h); return; }
   if (sec === 'keys') { hLedKeys(c, x, y, w, h); return; }
@@ -274,7 +276,9 @@ function hLedQuests(c, x, y, w, h, sec) {
       if (g.of && isFinite(g.n)) { const s = min(g.n, g.of) + '/' + g.of; hBar(c, x + 4, ly + 3, lw - 12 - textW(s), 3, g.n / g.of, HUI.ember, { ticks: min(10, g.of), shine: 1 }); drawText(c, s, x + lw - 4 - textW(s), ly + 1, HUI.dim); ly += 10; } }
     else drawText(c, 'Nothing is asked of the town now: it is all it can be.', x + 4, ly, HUI.dim);
     // the town's next level
-    ly = max(ly + 8, y + 70); hLedFireRow(c, x, ly, lw, y + h - ly); }
+    ly = max(ly + 8, y + 70); ly = hLedFireRow(c, x, ly, lw, y + h - ly);
+    // and what the town is to be next (45-tiers.js), where there is room for it
+    if (two) hTierBlock(c, x, ly + 6, lw, y + h - ly - 6); }
   // worth doing now
   { let ry = two ? y : y + 150; hHead(c, rx, ry, rw, 'WORTH DOING NOW', HUI.gold); ry += 13; const A = hAdvice();
     if (!A.length) drawText(c, 'All is in hand.', rx + 4, ry, HUI.dim);
@@ -284,10 +288,10 @@ function hLedQuests(c, x, y, w, h, sec) {
       if (a.go) { hit(rx, ry, rw, 19, () => { a.go(); sfx('ui'); }, false, 'btn:advice ' + a.id); if (over) TOWN.tip = [[a.t.toUpperCase(), a.col || HUI.gold, a.ic], [a.where || 'click to go to it', HUI.dim]]; }
       ry += 21; } }
 }
-// the fire's next level: what it costs, what else it needs, and RAISE
+// the fire's next level: what it costs, what else it needs, and RAISE. Returns the y under it
 function hLedFireRow(c, x, y, w, h) {
   const S = HS, N = HFIRE[S.fire + 1]; hHead(c, x, y, w, 'THE NEXT LEVEL OF THE TOWN', HUI.ember, 'now ' + HROMAN[S.fire] + ' of VIII'); let ly = y + 13;
-  if (!N) { drawText(c, 'The Sunhearth: it will never go out now.', x + 4, ly, HUI.gold); return; }
+  if (!N) { drawText(c, 'The Sunhearth: it will never go out now.', x + 4, ly, HUI.gold); return ly + 10; }
   textS(c, HROMAN[S.fire + 1] + ': ' + N.n, x + 4, ly, HUI.gold); ly += 11;
   drawText(c, S.fire + 1 <= 7 ? 'its light takes in one more plot each way' : 'the light is as wide as it will be: this is for what it means', x + 4, ly, HUI.dim); ly += 11;
   let rx = x + 4; const need = (ok, s) => { c.drawImage(ok ? HUI_IC.tick : HUI_IC.lock, rx, ly + 1); drawText(c, s, rx + 8, ly, ok ? HUI.good : HUI.bad); rx += 14 + textW(s); };
@@ -296,6 +300,7 @@ function hLedFireRow(c, x, y, w, h) {
   if (cw + bw + 12 <= w) { hCostRow(c, N.c, x + 4, ly + 4, false); hBtn(c, x + w - bw - 2, ly, bw, 15, 'RAISE', hRaiseFire, { off: !!why, main: !why, icon: HUI_IC.up, why, cost: N.c, tag: 'btn:raise fire', tip: [['TOWN LEVEL ' + HROMAN[S.fire + 1] + ': ' + N.n, HUI.gold, HUI_IC.fire], ['raised from here, or at the hearth', HUI.dim]] }); }
   else { hCostRow(c, N.c, x + 4, ly, false); ly += 11; hBtn(c, x + 4, ly, bw, 15, 'RAISE', hRaiseFire, { off: !!why, main: !why, icon: HUI_IC.up, why, cost: N.c, tag: 'btn:raise fire' }); }
   if (inR(x, y, w, ly + 16 - y)) hNeedOn(N.c);
+  return ly + 16;
 }
 // what would help most now, as a few lines that each lead to where it is done
 function hAdvice() {
@@ -305,6 +310,7 @@ function hAdvice() {
   if (S.fire && S.folk.length + S.army.length >= hBeds()) out.push({ id: 'beds', ic: HUI_IC.bed, t: 'Every bed is taken: nobody new will stay. Raise a home.', go: () => hLedger('build'), where: 'BUILD' });
   if (S.stock.food < 25 && hRate('food') < 0) out.push({ id: 'food', ic: HICON.food, t: 'Food is running short: plant a field, or hunt.', col: HUI.bad, go: () => hLedger('build'), where: 'BUILD' });
   { const cap = hCap(), full = HRES.find(r => S.stock[r] >= cap * .95 && cap > 0 && hKnown(r)); if (full) out.push({ id: 'full', ic: HICON[full], t: 'The store is full of ' + full + ': raise a store, or build another.', go: () => hLedger('build'), where: 'BUILD' }); }
+  { const t = hTierLv() + 1, T = HTIER[t]; if (T && t >= 2 && T.need.length - hTierDone(t) === 1) { const N = hTierNeedOf(T.need.find(q => !hTierOk(q))); out.push({ id: 'tier', ic: hTierIc(t), t: 'Hearthhold could be a ' + T.n.toLowerCase() + ': it wants only ' + N.s + '.', col: HUI.gold, go: () => hLedger('quests', 'tiers'), where: 'QUESTS, TIERS' }); } }
   if (hHallLv() && !S.res) out.push({ id: 'council', ic: HUI_IC.flask, t: 'The council sits idle: choose what it learns.', col: HUI.gold, go: () => hLedger('upgrades'), where: 'UPGRADES' });
   if (S.army.length && [0, 1, 2].some(i => !hDrillWhy(i))) out.push({ id: 'drill', ic: HUI_IC.shield, t: 'A squad can be drilled to think better in a fight.', go: () => hLedger('army', 'squads'), where: 'ARMY' });
   if (hForgeLv() && hArmsList().some(o => !o.why)) { const o = hArmsList().find(q => !q.why); out.push({ id: 'arms', ic: o.ic, t: 'The forge can make you ' + o.n.toLowerCase() + '.', go: () => hLedger('forge'), where: 'FORGE & MAGIC' }); }
