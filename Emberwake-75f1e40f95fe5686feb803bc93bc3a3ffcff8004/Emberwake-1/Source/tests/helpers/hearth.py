@@ -56,8 +56,7 @@ class Town:
         self.pg.on('pageerror', lambda e: self.errs.append('PAGEERROR ' + str(e)))
         self.pg.on('console', lambda m: self.errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
         self.pg.goto(HEARTH_URL + query)
-        if 'classic' not in query:
-            self.wait_play()
+        self.wait_play()
 
     def wait_play(self):
         open_town(self.pg)
@@ -68,8 +67,7 @@ class Town:
         pg = self.b.new_context(viewport={'width': 1280, 'height': 720}).new_page()
         pg.on('pageerror', lambda e: self.errs.append('PAGEERROR ' + str(e)))
         pg.goto(HEARTH_URL + query)
-        if 'classic' not in query:
-            open_town(pg)
+        open_town(pg)
         return pg
 
     def js(self, expr):

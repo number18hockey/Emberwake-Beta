@@ -220,6 +220,7 @@ function hWhyNot(key, kind) {
   const lack = hLack(D.lv[0].c); return lack ? 'not enough ' + lack : '';
 }
 function hBuild(key, kind) {
+  if (!onlineCanBuild()) return;
   if (hWhyNot(key, kind)) { sfx('deny'); return false; }
   hPay(HB[kind].lv[0].c); HS.lots[key] = { k: kind, lv: 0, up: 1, b: 0, seed: (Math.random() * 97) | 0, acc: 0 }; HS.queue.push(key);
   if (HS.ruins[key]) { delete HS.ruins[key]; if (hAdd('stone', 6, hLotAt(key)[0])) hSay('Old stone, pulled out of the ruin. It will serve again.'); }
@@ -327,11 +328,13 @@ function hearthStep() {
 }
 // looking down on the field to command (TAB), and back to your own two feet
 function hCmdView(on) {
+  if (!onlineCanBuild()) return;
   const u = HU.cmd; if (on && (!u || u.st === 'down' || HWD.fall)) { sfx('deny'); return; }
   TOWN.cmdv = !!on; TOWN.sel = null; TOWN.razeAsk = null; TOWN.drag = null; TOWN.place = null; TOWN.box = null; HARMY.wheel = null; if (on && u) { TOWN.camX = u.x; TOWN.camY = u.y - 12; } else TOWN.snap = 0; sfx('ui');
 }
 // the war table (M): the whole country at once. The day stands still while it is open, so nothing is waiting to be cleared when it shuts
 function hTableToggle() {
+  if (!onlineCanBuild()) return;
   if (UI.open === 'wartable') { closeUI(); for (const k in pressed) pressed[k] = false; mouse.lp = mouse.rp = mouse.hp = false; mouse.l = mouse.r = false; sfx('ui'); return; }
   if (HWD.fall || !HU.cmd) { sfx('deny'); return; }
   closeUI(); TOWN.cmdv = false; HARMY.wheel = null; UI.open = 'wartable'; UI.scroll = 0; hTableOpen(); sfx('ui');
@@ -339,6 +342,8 @@ function hTableToggle() {
 // the Hearth's own keys. Everything the warden does with a key is read in the tick (15-warden.js); these open and close things.
 function hearthKey(k, e) {
   if (!HS || G.dialog) return false; const open = UI.open;
+  if (!onlineCanBuild() && open === 'wartable') { closeUI(); pressed[k] = false; return true; }
+  if (!onlineCanBuild() && (HLED_KEY[k] || k === 'KeyM' || k === 'KeyR' || k === 'Tab')) { pressed[k] = false; keys[k] = false; return true; }
   const swap = !open || open === 'town' || open === 'realm';   // (from one book straight to another)
   if (k === 'KeyM' && (swap || open === 'wartable')) { hTableToggle(); pressed[k] = false; return true; }
   if (open === 'wartable') { if (k === 'Escape') hTableToggle(); else hTableKey(k); pressed[k] = false; return true; }
@@ -357,7 +362,7 @@ function hearthKey(k, e) {
     if (TOWN.sel) { TOWN.sel = null; TOWN.razeAsk = null; sfx('ui'); pressed[k] = false; return true; }
     return false;
   }
-  if (hArmyKey(k)) return true;
+  if (onlineCanBuild() && hArmyKey(k)) return true;
   if (k === 'KeyP' || k === 'KeyO') return false;
   return true;   // (W A S D, SPACE, E, H, G...: the tick reads them. None of the old game's keys mean anything here)
 }

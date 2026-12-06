@@ -15369,7 +15369,7 @@ function slotClick(i, btn) {
 }
 function uiMouseDown(btn) {
   UI.focus = null; UI.dn = btn === 0 ? { x: mouse.ux, y: mouse.uy, had: !!UI.held } : null;
-  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (inR(h.x, h.y, h.w, h.h)) { h.fn(btn); if (UI.open === 'stn' && UI.stn && COOP.role) COOP.stns.add(UI.stn.i); return true; } }
+  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (inR(h.x, h.y, h.w, h.h)) { if (hearthOver() && ONLINE.role === 'visitor' && !onlineCanBuild() && h.fn !== hWorldClick) return true; h.fn(btn); if (UI.open === 'stn' && UI.stn && COOP.role) COOP.stns.add(UI.stn.i); return true; } }
   if (G.state !== 'play' || G.dialog) return true;
   if (UI.open === 'inv' && UI.held) { dropHeld(); return true; }
   return !!UI.open && UI.open !== 'score';
@@ -25915,10 +25915,11 @@ const ONLINE = {
   players: [], visitors: [], units: new Map(), permission: '', entering: false,
   note: '', error: '', resetToken: '', market: []
 };
-const ONLINE_PERMISSION_LEVELS = ['view', 'explore', 'build', 'coop'];
-const onlineCanExplore = () => ONLINE.role !== 'visitor' || ['explore', 'build', 'coop'].includes(ONLINE.permission);
-const onlineCanBuild = () => ONLINE.role !== 'visitor' || ['build', 'coop'].includes(ONLINE.permission);
-const onlineCanFight = () => ONLINE.role !== 'visitor' || ONLINE.permission === 'coop';
+const ONLINE_PERMISSION_LEVELS = ['spectator', 'adventure', 'partner'];
+const onlineCanExplore = () => ONLINE.role !== 'visitor' || ONLINE_PERMISSION_LEVELS.includes(ONLINE.permission);
+const onlineCanBuild = () => ONLINE.role !== 'visitor' || ONLINE.permission === 'partner';
+const onlineCanFight = () => ONLINE.role !== 'visitor' || ['adventure', 'partner'].includes(ONLINE.permission);
+const onlineCanSave = () => ONLINE.role !== 'visitor' || ['adventure', 'partner'].includes(ONLINE.permission);
 function onlineSetPermission(permission) {
   const next = ONLINE_PERMISSION_LEVELS.includes(permission) ? permission : '';
   if (ONLINE.permission === next) return;
@@ -25927,6 +25928,7 @@ function onlineSetPermission(permission) {
   for (const k in pressed) pressed[k] = false;
   if (typeof HWD !== 'undefined') { HWD.act = null; HWD.hold = 0; HWD.abuf = HWD.rbuf = -99; }
   if (typeof TOWN !== 'undefined') TOWN.place = null;
+  if (!onlineCanBuild() && typeof TOWN !== 'undefined') { closeUI(); TOWN.cmdv = false; if (typeof HARMY !== 'undefined') HARMY.wheel = null; }
   if (!onlineCanExplore() && typeof HU !== 'undefined' && HU.cmd) {
     HU.cmd.mx = HU.cmd.x; HU.cmd.my = HU.cmd.y;
   }
@@ -26047,8 +26049,8 @@ function accountShow(page, note = '') {
     body.querySelector('#accountPassword').focus();
   } else if (page === 'menu') {
     lead.textContent = `Signed in as ${ONLINE.user.username}. Choose where to go.`;
-    body.innerHTML = `<div class="accountButtons"><button class="accountButton primary" id="accountPrivate">PRIVATE TOWN</button><button class="accountButton primary" id="accountJoin">JOIN TOP-DOWN TOWN</button></div>
-      <div id="accountJoinForm" hidden><h2>JOIN TOP-DOWN TOWN</h2><label for="accountCode">Invitation code</label><input class="accountField" id="accountCode" maxlength="12" autocomplete="off" placeholder="12-character code"><div class="accountButtons"><button class="accountButton primary" id="accountJoinSubmit">JOIN</button><button class="accountButton" id="accountJoinBack">BACK</button></div></div>
+    body.innerHTML = `<div class="accountButtons"><button class="accountButton primary" id="accountPrivate">PRIVATE WORLD</button><button class="accountButton primary" id="accountJoin">JOIN WORLD</button></div>
+      <div id="accountJoinForm" hidden><h2>JOIN WORLD</h2><label for="accountCode">World code</label><input class="accountField" id="accountCode" maxlength="12" autocomplete="off" placeholder="12-character code"><div class="accountButtons"><button class="accountButton primary" id="accountJoinSubmit">JOIN</button><button class="accountButton" id="accountJoinBack">BACK</button></div></div>
       <div class="accountButtons"><button class="accountButton" id="accountLogout">SIGN OUT</button></div>`;
     body.querySelector('#accountPrivate').addEventListener('click', onlinePrivateTown);
     body.querySelector('#accountJoin').addEventListener('click', () => { body.querySelector('#accountJoinForm').hidden = false; body.querySelector('#accountJoin').hidden = true; body.querySelector('#accountCode').focus(); });
@@ -26056,14 +26058,14 @@ function accountShow(page, note = '') {
     body.querySelector('#accountJoinSubmit').addEventListener('click', onlineJoinTown);
     body.querySelector('#accountLogout').addEventListener('click', onlineLogout);
   } else if (page === 'host') {
-    lead.textContent = 'Share this code. Anyone who joins waits until you choose their permission.';
+    lead.textContent = 'Share this code. Anyone who joins waits until you assign them a role.';
     body.innerHTML = `<div class="accountCode" id="accountHostCode"></div><div class="accountButtons"><button class="accountButton" id="accountCopyCode">COPY CODE</button><button class="accountButton primary" id="accountCloseHost">CLOSE SESSION</button></div><h2>PEOPLE IN YOUR TOWN</h2><div id="accountVisitors"></div>`;
     body.querySelector('#accountHostCode').textContent = ONLINE.code;
     body.querySelector('#accountCopyCode').addEventListener('click', () => copyText(ONLINE.code, 'code'));
     body.querySelector('#accountCloseHost').addEventListener('click', onlineCloseHost);
     onlineRenderVisitors();
   } else if (page === 'waiting') {
-    lead.textContent = 'Your request has reached the owner. You will enter the top-down Hearth after they approve you.';
+    lead.textContent = 'Your request has reached the host. You can enter the world after they assign you a role.';
     body.innerHTML = `<div class="accountButtons"><button class="accountButton" id="accountCancelJoin">CANCEL REQUEST</button></div>`;
     body.querySelector('#accountCancelJoin').addEventListener('click', onlineLeaveTown);
   } else if (page === 'market') {
@@ -26090,13 +26092,13 @@ function onlineRenderVisitors() {
     actions.className = 'accountVisitorActions';
     const select = document.createElement('select');
     select.className = 'accountField';
-    for (const [value, label] of [['view', 'CAN VIEW'], ['explore', 'CAN EXPLORE'], ['build', 'CAN BUILD'], ['coop', 'CO-OP']]) {
+    for (const [value, label] of [['spectator', 'SPECTATOR — WANDER ONLY'], ['adventure', 'ADVENTURE — HUNT & GATHER'], ['partner', 'PARTNER — FULL ACCESS']]) {
       const option = document.createElement('option');
       option.value = value;
       option.textContent = label;
       select.appendChild(option);
     }
-    select.value = visitor.permission || 'view';
+    select.value = visitor.permission || 'spectator';
     const grant = document.createElement('button');
     grant.className = 'accountButton primary';
     grant.textContent = visitor.permission ? 'UPDATE' : 'GRANT';
@@ -26142,8 +26144,7 @@ async function onlineAuthenticate(create) {
     document.getElementById('accountPassword').value = '';
     document.getElementById('accountConfirm')?.value && (document.getElementById('accountConfirm').value = '');
     await onlineEnsureProfile();
-    if (HEARTH_CLASSIC) { onlineHide(); G.state = 'title'; }
-    else onlineMenu(create ? 'Account created.' : 'Welcome back.');
+    onlineMenu(create ? 'Account created.' : 'Welcome back.');
   } catch (e) { accountNote(e.message, true); }
   finally { ONLINE.busy = false; }
 }
@@ -26201,7 +26202,6 @@ async function onlineStart() {
       else accountShow('waiting');
       return;
     }
-    if (HEARTH_CLASSIC) { onlineHide(); G.state = 'title'; return; }
     onlineMenu();
   } catch (e) {
     ONLINE.token = ''; ONLINE.user = null;
@@ -26333,7 +26333,7 @@ async function onlineLogout() {
   accountShow('auth', 'You have signed out.');
 }
 function onlineSaveTown(snapshot) {
-  if (!ONLINE.token || !WORLD.hearth || ONLINE.conflict || (ONLINE.role === 'visitor' && !onlineCanBuild())) return Promise.resolve(false);
+  if (!ONLINE.token || !WORLD.hearth || ONLINE.conflict || !onlineCanSave()) return Promise.resolve(false);
   ONLINE.pendingSnapshot = snapshot;
   ONLINE.saveFailed = false;
   if (ONLINE.saving) return ONLINE.savePromise || Promise.resolve(false);
@@ -26735,6 +26735,7 @@ function hWhyNot(key, kind) {
   const lack = hLack(D.lv[0].c); return lack ? 'not enough ' + lack : '';
 }
 function hBuild(key, kind) {
+  if (!onlineCanBuild()) return;
   if (hWhyNot(key, kind)) { sfx('deny'); return false; }
   hPay(HB[kind].lv[0].c); HS.lots[key] = { k: kind, lv: 0, up: 1, b: 0, seed: (Math.random() * 97) | 0, acc: 0 }; HS.queue.push(key);
   if (HS.ruins[key]) { delete HS.ruins[key]; if (hAdd('stone', 6, hLotAt(key)[0])) hSay('Old stone, pulled out of the ruin. It will serve again.'); }
@@ -26842,11 +26843,13 @@ function hearthStep() {
 }
 // looking down on the field to command (TAB), and back to your own two feet
 function hCmdView(on) {
+  if (!onlineCanBuild()) return;
   const u = HU.cmd; if (on && (!u || u.st === 'down' || HWD.fall)) { sfx('deny'); return; }
   TOWN.cmdv = !!on; TOWN.sel = null; TOWN.razeAsk = null; TOWN.drag = null; TOWN.place = null; TOWN.box = null; HARMY.wheel = null; if (on && u) { TOWN.camX = u.x; TOWN.camY = u.y - 12; } else TOWN.snap = 0; sfx('ui');
 }
 // the war table (M): the whole country at once. The day stands still while it is open, so nothing is waiting to be cleared when it shuts
 function hTableToggle() {
+  if (!onlineCanBuild()) return;
   if (UI.open === 'wartable') { closeUI(); for (const k in pressed) pressed[k] = false; mouse.lp = mouse.rp = mouse.hp = false; mouse.l = mouse.r = false; sfx('ui'); return; }
   if (HWD.fall || !HU.cmd) { sfx('deny'); return; }
   closeUI(); TOWN.cmdv = false; HARMY.wheel = null; UI.open = 'wartable'; UI.scroll = 0; hTableOpen(); sfx('ui');
@@ -26854,6 +26857,8 @@ function hTableToggle() {
 // the Hearth's own keys. Everything the warden does with a key is read in the tick (15-warden.js); these open and close things.
 function hearthKey(k, e) {
   if (!HS || G.dialog) return false; const open = UI.open;
+  if (!onlineCanBuild() && open === 'wartable') { closeUI(); pressed[k] = false; return true; }
+  if (!onlineCanBuild() && (HLED_KEY[k] || k === 'KeyM' || k === 'KeyR' || k === 'Tab')) { pressed[k] = false; keys[k] = false; return true; }
   const swap = !open || open === 'town' || open === 'realm';   // (from one book straight to another)
   if (k === 'KeyM' && (swap || open === 'wartable')) { hTableToggle(); pressed[k] = false; return true; }
   if (open === 'wartable') { if (k === 'Escape') hTableToggle(); else hTableKey(k); pressed[k] = false; return true; }
@@ -26872,7 +26877,7 @@ function hearthKey(k, e) {
     if (TOWN.sel) { TOWN.sel = null; TOWN.razeAsk = null; sfx('ui'); pressed[k] = false; return true; }
     return false;
   }
-  if (hArmyKey(k)) return true;
+  if (onlineCanBuild() && hArmyKey(k)) return true;
   if (k === 'KeyP' || k === 'KeyO') return false;
   return true;   // (W A S D, SPACE, E, H, G...: the tick reads them. None of the old game's keys mean anything here)
 }
@@ -29898,25 +29903,28 @@ function hAttack(u, ang, tgt) {
 }
 function hStrike(u) {
   const K = HKIT[u.kit], a = u.aa; u.st = 'rec'; u.stT = round(K.rec * (u.fast || 1)); u.struck = HU.t;
-  if (K.range) { const t = u.atkT; if (hAlive(t)) { hShoot(u, t, K); if (u.twin && (u.shots = (u.shots | 0) + 1) % 3 === 0) hShoot(u, t, K); } else if (u.aimAt) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); u.hitMul = 0; return; }
+  const canDamageTarget = o => onlineCanBuild() || !!o && o.team === 1 && !!(o.kind || o.beast);
+  if (K.range) { const t = u.atkT; if (hAlive(t) && canDamageTarget(t)) { hShoot(u, t, K); if (u.twin && (u.shots = (u.shots | 0) + 1) % 3 === 0) hShoot(u, t, K); } else if (u.aimAt && onlineCanBuild()) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); u.hitMul = 0; return; }
   if (K.lunge) { u.dash = [cos(a) * K.lunge, sin(a) * K.lunge, 5]; }
   const reach = K.reach + (K.lunge ? K.lunge * 3 : 0) + (u.rch || 0), hits = []; hFx('slash', u.x + cos(a) * 6, u.y + sin(a) * 6 - 9, { a, r: reach, arc: K.arc, life: 8, team: u.team, col: hRuneSlash(u) });
   hNear(u.x, u.y, reach + 10, o => {
-    if (o === u || !hAlive(o) || o.team === u.team || o.fly && !o.low && !u.fly && u.kit !== 'spear') return; const d = hDist(u, o); if (d > reach + o.r) return;   // (low: a crow come down to peck, in reach of a blade)
+    if (o === u || !hAlive(o) || o.team === u.team || !canDamageTarget(o) || o.fly && !o.low && !u.fly && u.kit !== 'spear') return; const d = hDist(u, o); if (d > reach + o.r) return;   // (low: a crow come down to peck, in reach of a blade)
     if (o !== u.atkT && !hHostile(u, o, d) && !(u === HU.cmd && o.team !== 0)) return;
     let da = atan2(o.y - u.y, o.x - u.x) - a; da = atan2(sin(da), cos(da)); if (abs(da) > K.arc + (d < 8 ? .6 : 0)) return; hits.push([abs(da) + d * .02 - (o === u.atkT ? 2 : 0), o]);
   });
   hits.sort((p, q) => p[0] - q[0]); const n = K.cleave ? (u.whirl ? 5 : 3) : u.cleave || 1; let any = false;
   for (let i = 0; i < min(n, hits.length); i++) { hHit(u, hits[i][1], K.dmg * u.dm * (u.hitMul || 1), { kit: K }); any = true; }
   // a gate, a wall, a door: whatever stands in the way can be hacked at
-  if (!any && u.hack && hBlockNear(u, u.hack, reach + 4)) { hHackBlock(u, u.hack, K.dmg * u.dm * (K.heavy ? 1.6 : 1)); any = true; }
-  if (K.burn && u.burnKey && typeof hSetFire === 'function') { const r = hLotRect(u.burnKey); if (r && u.x > r[0] - 14 && u.x < r[0] + r[2] + 14 && abs(u.y - (r[1] + r[3])) < 26) hSetFire(u.burnKey); }
+  if (onlineCanBuild() && !any && u.hack && hBlockNear(u, u.hack, reach + 4)) { hHackBlock(u, u.hack, K.dmg * u.dm * (K.heavy ? 1.6 : 1)); any = true; }
+  if (onlineCanBuild() && K.burn && u.burnKey && typeof hSetFire === 'function') { const r = hLotRect(u.burnKey); if (r && u.x > r[0] - 14 && u.x < r[0] + r[2] + 14 && abs(u.y - (r[1] + r[3])) < 26) hSetFire(u.burnKey); }
   u.hitMul = 0; u.charging = 0; if (u.onStrike) u.onStrike(u, any);
 }
 const hBlockNear = (u, b, R) => u.x > b.x0 - R && u.x < b.x1 + R && u.y > b.y0 - R && u.y < b.y1 + R;
 function hHackBlock(u, b, dmg) { hFx('spark', clamp(u.x, b.x0, b.x1), clamp(u.y, b.y0, b.y1) - 8, { life: 8 }); if (u.onScreen) sfx('chop', 90); if (b.hurt) b.hurt(b, dmg, u); }
 // what a blow does to the one it lands on. o.arrow: it came through the air (from the angle o.ang)
 function hHit(a, v, dmg, o) {
+  if (v === HU.cmd && !onlineCanFight()) return 0;
+  if (a === HU.cmd && !onlineCanBuild() && !(onlineCanFight() && v.team === 1 && (v.kind || v.beast))) return 0;
   o = o || {}; const K = o.kit || HKIT.fist, from = o.arrow ? o.ang + PI : atan2((a ? a.y : v.y) - v.y, (a ? a.x : v.x + 1) - v.x);
   let rel = from - v.ang; rel = abs(atan2(sin(rel), cos(rel)));   // 0: the blow comes from where they are looking
   const rear = rel > 2.1, side = !rear && rel > 1.15, big = v.mass > 1.6; let blocked = false, word = '';
@@ -30415,6 +30423,7 @@ function hStickXY() {
 function hCmdBrain(u) {
   const open = !!UI.open || !!G.dialog || HWD.fall !== 0, free = !open && !TOWN.cmdv, wheel = !!HARMY.wheel;
   const canMove = onlineCanExplore(), canFight = onlineCanFight();
+  u.ghost = ONLINE.role === 'visitor' && ONLINE.permission === 'spectator'; u.calm = !canFight;
   // a press a moment early still counts: a blow asked for while the last is still going is kept long enough to
   // follow it as soon as it is done (a blow with the club takes 25 ticks: 11 to wind up, 14 to recover), and a roll the same
   if (free && !wheel && canFight) { if (pressed.Space) HWD.rbuf = HU.t; if (mouse.lp && !TOWN.hoverKey) HWD.abuf = HU.t; }
@@ -30440,8 +30449,8 @@ function hCmdBrain(u) {
     if (HU.t - HWD.comboT > 48) HWD.combo = 0; const fin = HWD.combo === 2; HWD.combo = fin ? 0 : HWD.combo + 1; HWD.comboT = HU.t; HWD.act = null;
     u.hitMul = fin ? 1.8 : 1; u.cleave = fin ? 3 : 2; u.fast = fin ? 1.15 : .8; u.rch = fin ? 3 : 0; hAttack(u, u.aim === undefined ? u.ang : u.aim, null); if (fin) u.dash = [cos(u.aa) * 1.6, sin(u.aa) * 1.6, 6];
   }
-  if (pressed.KeyH) hUseSalve(); if (pressed.KeyG) hThrowPot();
-  hWitchKeys(u);   // (Z X C V: the spells to hand, 28-witch.js)
+  if (pressed.KeyH) hUseSalve(); if (canBuild && pressed.KeyG) hThrowPot();
+  if (canBuild) hWitchKeys(u);   // (Z X C V: the spells to hand, 28-witch.js)
 }
 function hCmdHurt(u, a, dmg, blocked) { if (!blocked && dmg > 0) { G.flash = max(G.flash, .22); G.flashCol = '190,40,40'; HWD.act = null; } }
 function hCmdFall(u, by) { u.st = 'down'; u.hp = 0; u.guard = 0; HWD.fall = 1; HWD.act = null; sfx('die', 0); G.shake = 6; hSay('You are down.', '#ff6b6b'); return true; }
@@ -30465,7 +30474,7 @@ function hNearScan() {
   // one of yours, down: nothing matters more
   if (typeof hDownNear === 'function') hDownNear(put);
   if (S.drop) put(S.drop.x, S.drop.y, 22, { label: 'take up your pack', ref: S.drop, act: () => { for (const r of HRES) hPackAdd(r, S.drop.pack[r] | 0); S.drop = null; sfx('pickup', 0); hSay('You have your pack again.', '#7ddc6f'); } }, -8);
-  for (const n of HC.nodes) { if (n.cz || abs(n.x - u.x) > 24 || abs(n.y - u.y) > 24) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, 21, { label: 'crystal: only steel tools cut it', ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, 21, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k), w: 8, h: 16, act: () => hNodeTake(n) }); }
+  for (const n of HC.nodes) { if (n.cz || abs(n.x - u.x) > 24 || abs(n.y - u.y) > 24) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, 21, { label: 'crystal: only steel tools cut it', ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, 21, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k), w: 8, h: 16, gather: true, act: () => hNodeTake(n) }); }
   if (hAtHome(u.x) && abs(u.y - 184) < 110) {
     for (const key in S.lots) { const L = S.lots[key]; if (!L.fire) continue; const r = hLotRect(key); put(r[0] + r[2] / 2, r[1] + r[3] + 4, 40, { label: 'beat out the fire', ref: L, hold: 70, h: 30, act: () => { hPutOut(key, 'You'); } }, -20); }
     for (const f of S.folk) if (!f.out && !f.in) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hFolkTalk(f) }, 6);
@@ -30483,13 +30492,13 @@ function hInteract() {
 // a press on the world itself (the interface has had its turn first)
 function hWorldClick(btn) {
   const u = HU.cmd; if (!u || HWD.fall !== 0) return;
-  if (!onlineCanBuild()) return;
-  if (TOWN.cmdv) { if (typeof hCmdvClick === 'function') hCmdvClick(btn); return; }
-  if (TOWN.place) { hPlaceClick(btn); return; }   // (a building in hand: a press puts it down, or the right button puts it away)
-  if (btn !== 0) { mouse.r = true; mouse.rp = true; return; }
-  if (TOWN.hoverKey) { hPlanPick(); return; }
+  const canBuild = onlineCanBuild();
+  if (TOWN.cmdv) { if (canBuild && typeof hCmdvClick === 'function') hCmdvClick(btn); return; }
+  if (TOWN.place) { if (canBuild) hPlaceClick(btn); return; }   // (a building in hand: a press puts it down, or the right button puts it away)
+  if (btn !== 0) { if (canBuild) { mouse.r = true; mouse.rp = true; } return; }
+  if (TOWN.hoverKey) { if (canBuild) hPlanPick(); return; }
   if (TOWN.sel && !HWD.danger) { TOWN.sel = null; TOWN.razeAsk = null; sfx('ui'); return; }
-  if (mobileDevice) { const f = TOWN.hoverFolk; if (f && hypot(f.x - u.x, f.y - u.y) < 60) hFolkTalk(f); return; }   // (under a thumb the buttons strike: a finger on the world chooses)
+  if (mobileDevice) { const f = TOWN.hoverFolk; if (canBuild && f && hypot(f.x - u.x, f.y - u.y) < 60) hFolkTalk(f); return; }   // (under a thumb the buttons strike: a finger on the world chooses)
   mouse.l = true; mouse.lp = true;
 }
 // under a thumb: LIGHT and GUARD look to whoever of theirs is nearest
@@ -30505,10 +30514,11 @@ function hWardenTick() {
   if (HU.t % 10 === 0) { HWD.danger = hFoeNear(u, 170) ? 1 : 0; if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? 1.5 : u.hp < u.maxhp * .5 ? .35 : 0)); }
   if (HU.t % 6 === 0) hNearScan();
   // E (or F): at once, or held until the work is done; held on, it goes on to the next load
-  const canBuild = onlineCanBuild(), E = keys.KeyE || keys.KeyF, free = !UI.open && !G.dialog && !TOWN.cmdv;
-  if (canBuild && free && (pressed.KeyE || pressed.KeyF)) hInteract();
-  if (!canBuild) HWD.act = null;
-  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n) HWD.act = null; else if (++A.t >= A.of) { const again = HWD.near.act(); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
+  const canBuild = onlineCanBuild(), canGather = onlineCanFight(), E = keys.KeyE || keys.KeyF, free = !UI.open && !G.dialog && !TOWN.cmdv;
+  const canInteract = canBuild || canGather && !!HWD.near?.gather;
+  if (canInteract && free && (pressed.KeyE || pressed.KeyF)) hInteract();
+  if (!canInteract) HWD.act = null;
+  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n || !(canBuild || canGather && HWD.near.gather)) HWD.act = null; else if (++A.t >= A.of) { const again = HWD.near.act(); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
   // home: what is on your back goes into the store when you come by the fire or a store's door
   if (home && hPackN() && HU.t - HWD.bankT > 90) { const d = hStoreDoor(u.x); if (hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < 44 || hypot(u.x - d[0], u.y - d[1]) < 30) { HWD.bankT = HU.t; hBank(false); } }
   // a new part of the country: its name, once
@@ -33068,6 +33078,7 @@ const hRIc = k => HRIC[k] || (hRealmIcons(), HRIC[k]);
 const HR_TABS = ['TALK', 'ROLL', 'HOUSES', 'MARKET', 'HEARTHS'];
 // open the book (at a page), or shut it
 function hRealmOpen(tab) {
+  if (!onlineCanBuild()) return;
   if (!hRealmOn()) { sfx('deny'); return; }
   if (tab === undefined && UI.open === 'realm') { closeUI(); sfx('ui'); return; }
   if (UI.open !== 'realm') toggleUI('realm'); else sfx('ui');
@@ -36164,7 +36175,7 @@ const hLedTab = id => hLedTabs().find(q => q.id === id) || hLedTabs()[0];
 const HLED_KEY = { KeyB: 'build', KeyT: 'town', KeyK: 'army', KeyF: 'forge', KeyU: 'upgrades', KeyJ: 'quests', KeyL: 'town' };   // (Z X C V are the spells: 28-witch.js)
 // open the ledger at a tab (and a part of it). The tab that is open already, asked for again with no part named, shuts it
 function hLedger(tab, sec) {
-  if (!HS) return; const open = UI.open === 'town', T = hLedTab(tab);
+  if (!HS || !onlineCanBuild()) return; const open = UI.open === 'town', T = hLedTab(tab);
   if (open && HLED.tab === T.id && (!sec || HLED.sec[T.id] === sec)) { if (!sec) { closeUI(); sfx('ui'); } return; }
   if (!open) { closeUI(); UI.open = 'town'; }
   if (HLED.tab !== T.id || (sec && HLED.sec[T.id] !== sec)) UI.scroll = 0;
@@ -39391,7 +39402,6 @@ function hTreeCard(c, x, y, w, h, T, B) {
 // ============================================================
 //  THE HEARTH: account sign-in, a two-choice town menu, and the player's saved private town.
 // ============================================================
-const HEARTH_CLASSIC = /[?&#]classic\b/.test(location.search + location.hash);
 function hearthFresh() { createWorld({ name: 'Hearthhold', seed: '', size: 1, shape: 0, mode: 0, skin: G.skin | 0, hearth: 1 }); }
 async function hearthOpen(meta, remoteData) {
   G.state = 'loading'; G.loadMsg = 'Waking ' + (meta.name || 'Hearthhold') + '...'; let data = null;

@@ -1,7 +1,6 @@
 // ============================================================
 //  THE HEARTH: account sign-in, a two-choice town menu, and the player's saved private town.
 // ============================================================
-const HEARTH_CLASSIC = /[?&#]classic\b/.test(location.search + location.hash);
 function hearthFresh() { createWorld({ name: 'Hearthhold', seed: '', size: 1, shape: 0, mode: 0, skin: G.skin | 0, hearth: 1 }); }
 async function hearthOpen(meta, remoteData) {
   G.state = 'loading'; G.loadMsg = 'Waking ' + (meta.name || 'Hearthhold') + '...'; let data = null;

@@ -48,7 +48,7 @@ HASH = """((d, span) => {
 
 async def write_gold(base):
     h = await H().start(seed=SEED)
-    await h.pg.goto(pathlib.Path(base).resolve().as_uri() + '?classic'); await h.pg.wait_for_timeout(700)
+    await h.pg.goto(pathlib.Path(base).resolve().as_uri()); await h.pg.wait_for_timeout(700)
     await h.ev("ACCOUNT.active = { id: 'test', name: 'TEST', skin: 0, hat: 0 }; SAVE.list = readLocalIndex(); Object.assign(WORLD,{id:'t',name:'T',seed:%d,size:1,shape:0,mode:0,arena:false}); G.skin=0; startWorld(null);" % SEED)
     for i in range(100):
         if await h.ev("G.state") in ('intro', 'play'): break

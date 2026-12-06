@@ -70,7 +70,7 @@ class SocialApiTests(unittest.TestCase):
         with urlopen(self.base + "/Emberwake.html", timeout=5) as response:
             page = response.read().decode("utf-8")
         self.assertIn("onlineAuthenticate", page)
-        self.assertIn("PRIVATE TOWN", page)
+        self.assertIn("PRIVATE WORLD", page)
         self.assertNotIn("EMBERWAKE SOCIAL", page)
 
     def test_friend_requests_gate_private_messages(self):
@@ -181,12 +181,12 @@ class SocialApiTests(unittest.TestCase):
         self.assertEqual(owner["visitors"][0]["username"], "Bob")
         self.call(
             "POST", "/api/town/permission",
-            {"userId": owner["visitors"][0]["id"], "permission": "build"},
+            {"userId": owner["visitors"][0]["id"], "permission": "partner"},
             self.alice["token"],
         )
         visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
         self.assertEqual(visitor["status"], "approved")
-        self.assertEqual(visitor["permission"], "build")
+        self.assertEqual(visitor["permission"], "partner")
         self.assertEqual(visitor["snapshot"]["town"]["stock"]["wood"], 1)
         self.call(
             "POST", "/api/town/session/save",
@@ -215,7 +215,7 @@ class SocialApiTests(unittest.TestCase):
     def test_town_permissions_require_owner_approval_and_gate_saves(self):
         self.call(
             "POST", "/api/town/save",
-            {"snapshot": {"town": {"stock": {"wood": 1}}}, "revision": 0},
+            {"snapshot": {"town": {"stock": {"wood": 1}, "pack": {"wood": 0}, "fire": 0, "lots": {}, "land": {}}}, "revision": 0},
             self.alice["token"],
         )
         hosted = self.call("POST", "/api/town/host", {}, self.alice["token"])
@@ -231,7 +231,7 @@ class SocialApiTests(unittest.TestCase):
         )
         self.call(
             "POST", "/api/town/permission",
-            {"userId": visitor_id, "permission": "explore"},
+            {"userId": visitor_id, "permission": "spectator"},
             self.eve["token"], expected=400,
         )
         self.call(
@@ -240,48 +240,79 @@ class SocialApiTests(unittest.TestCase):
             self.alice["token"], expected=400,
         )
 
-        for permission in ("view", "explore"):
-            self.call(
-                "POST", "/api/town/permission",
-                {"userId": visitor_id, "permission": permission},
-                self.alice["token"],
-            )
-            visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
-            self.assertEqual(visitor["permission"], permission)
-            self.call(
-                "POST", "/api/town/session/save",
-                {
-                    "code": hosted["code"], "revision": visitor["revision"],
-                    "snapshot": {"town": {"stock": {"wood": 99}}},
-                },
-                self.bob["token"], expected=400,
-            )
-
-        revision = 1
-        for permission in ("build", "coop"):
-            self.call(
-                "POST", "/api/town/permission",
-                {"userId": visitor_id, "permission": permission},
-                self.alice["token"],
-            )
-            visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
-            self.assertEqual(visitor["permission"], permission)
-            saved = self.call(
-                "POST", "/api/town/session/save",
-                {
-                    "code": hosted["code"], "revision": revision,
-                    "snapshot": {"town": {"stock": {"wood": 99}}},
-                },
-                self.bob["token"],
-            )
-            revision = saved["revision"]
+        self.call(
+            "POST", "/api/town/permission",
+            {"userId": visitor_id, "permission": "spectator"},
+            self.alice["token"],
+        )
+        visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
+        self.assertEqual(visitor["permission"], "spectator")
+        self.call(
+            "POST", "/api/town/session/save",
+            {
+                "code": hosted["code"], "revision": visitor["revision"],
+                "snapshot": {"town": {"stock": {"wood": 99}}},
+            },
+            self.bob["token"], expected=400,
+        )
 
         self.call(
             "POST", "/api/town/permission",
-            {"userId": visitor_id, "permission": "deny"},
+            {"userId": visitor_id, "permission": "adventure"},
             self.alice["token"],
         )
-        self.call("GET", "/api/town/session", token=self.bob["token"], expected=400)
+        visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
+        self.assertEqual(visitor["permission"], "adventure")
+        self.call(
+            "POST", "/api/town/session/save",
+            {
+                "code": hosted["code"], "revision": visitor["revision"],
+                "snapshot": {"town": {
+                    "stock": {"wood": 99}, "nodes": {"gathered": 1},
+                    "seen": {"region": 1}, "land": {"cleared": 1},
+                    "pack": {"wood": 999}, "fire": 99, "lots": {"new": {"k": "house"}},
+                }},
+            },
+            self.bob["token"],
+        )
+        adventure_view = self.call("GET", "/api/town/session", token=self.alice["token"])
+        shared_town = adventure_view["snapshot"]["town"]
+        self.assertEqual(shared_town["stock"]["wood"], 99)
+        self.assertEqual(shared_town["nodes"], {"gathered": 1})
+        self.assertEqual(shared_town["seen"], {"region": 1})
+        self.assertEqual(shared_town["land"], {})
+        self.assertEqual(shared_town["pack"], {"wood": 0})
+        self.assertEqual(shared_town["fire"], 0)
+        self.assertNotIn("new", shared_town["lots"])
+
+        revision = visitor["revision"] + 1
+        self.call(
+            "POST", "/api/town/permission",
+            {"userId": visitor_id, "permission": "partner"},
+            self.alice["token"],
+        )
+        visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
+        self.assertEqual(visitor["permission"], "partner")
+        saved = self.call(
+            "POST", "/api/town/session/save",
+            {
+                "code": hosted["code"], "revision": revision,
+                "snapshot": {"town": {"stock": {"wood": 100}, "fire": 3, "lots": {"house": {"k": "house"}}}},
+            },
+            self.bob["token"],
+        )
+        self.assertEqual(saved["revision"], revision + 1)
+
+    def test_existing_town_roles_are_migrated(self):
+        hosted = self.call("POST", "/api/town/host", {}, self.alice["token"])
+        self.call("POST", "/api/town/join", {"code": hosted["code"]}, self.bob["token"])
+        visitor_id = self.call("GET", "/api/town/session", token=self.alice["token"])["visitors"][0]["id"]
+        for old_role, new_role in (("view", "spectator"), ("explore", "adventure"), ("build", "partner"), ("coop", "partner")):
+            with social_server.database(self.db_path) as db:
+                db.execute("UPDATE town_visitors SET permission=? WHERE user_id=?", (old_role, visitor_id))
+            social_server.init_db(self.db_path)
+            visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
+            self.assertEqual(visitor["permission"], new_role)
 
     def test_town_player_presence_is_limited_to_session_members(self):
         self.call(
@@ -294,7 +325,7 @@ class SocialApiTests(unittest.TestCase):
         visitor_id = self.call("GET", "/api/town/session", token=self.alice["token"])["visitors"][0]["id"]
         self.call(
             "POST", "/api/town/permission",
-            {"userId": visitor_id, "permission": "explore"},
+            {"userId": visitor_id, "permission": "adventure"},
             self.alice["token"],
         )
         self.call(

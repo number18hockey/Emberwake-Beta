@@ -1,6 +1,6 @@
 # Controls
 
-These are the keys of **the game as it was** (the one behind **?classic**: see *Start here*). The town the page opens on has keys of its own, listed at the top of *The Hearth*.
+This archived chapter describes controls for an earlier side-view version of Emberwake. For the current top-down game, see the controls at the beginning of *The Hearth*.
 
 | Key | What it does |
 | --- | --- |

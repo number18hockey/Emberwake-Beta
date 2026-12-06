@@ -19,7 +19,7 @@ async def main():
         pg = await ctx.new_page()
         pg.on('pageerror', lambda e: errs.append(name + ' PAGEERROR: ' + str(e)))
         pg.on('console', lambda m: errs.append(name + ' ' + m.type + ': ' + m.text) if m.type == 'error' and 'favicon' not in m.text and '404' not in m.text else None)
-        await pg.goto('http://127.0.0.1:8766/Emberwake.html?classic'); await pg.wait_for_timeout(1500)
+        await pg.goto('http://127.0.0.1:8766/Emberwake.html'); await pg.wait_for_timeout(1500)
         await pg.evaluate("G.nick = %r; G.skin = 1; SETTINGS.diff = 'normal'; brLobbyEnter('room', 'brtest');" % name); return pg
     async def wait(pg, js, ms=15000):
         for i in range(ms // 100):

@@ -1,6 +1,6 @@
 # How to play
 
-This chapter is about **the game as it was** (behind **?classic**: see *Start here*). For the town the page opens on, read *The Hearth*.
+This archived chapter describes an earlier side-view version of Emberwake. For the current top-down game, read *The Hearth*.
 
 ![Hearthhold, the last lit village, where you start](pictures/world.jpg)
 

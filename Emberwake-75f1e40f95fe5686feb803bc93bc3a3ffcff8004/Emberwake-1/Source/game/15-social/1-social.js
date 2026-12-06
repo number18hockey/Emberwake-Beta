@@ -5,10 +5,11 @@ const ONLINE = {
   players: [], visitors: [], units: new Map(), permission: '', entering: false,
   note: '', error: '', resetToken: '', market: []
 };
-const ONLINE_PERMISSION_LEVELS = ['view', 'explore', 'build', 'coop'];
-const onlineCanExplore = () => ONLINE.role !== 'visitor' || ['explore', 'build', 'coop'].includes(ONLINE.permission);
-const onlineCanBuild = () => ONLINE.role !== 'visitor' || ['build', 'coop'].includes(ONLINE.permission);
-const onlineCanFight = () => ONLINE.role !== 'visitor' || ONLINE.permission === 'coop';
+const ONLINE_PERMISSION_LEVELS = ['spectator', 'adventure', 'partner'];
+const onlineCanExplore = () => ONLINE.role !== 'visitor' || ONLINE_PERMISSION_LEVELS.includes(ONLINE.permission);
+const onlineCanBuild = () => ONLINE.role !== 'visitor' || ONLINE.permission === 'partner';
+const onlineCanFight = () => ONLINE.role !== 'visitor' || ['adventure', 'partner'].includes(ONLINE.permission);
+const onlineCanSave = () => ONLINE.role !== 'visitor' || ['adventure', 'partner'].includes(ONLINE.permission);
 function onlineSetPermission(permission) {
   const next = ONLINE_PERMISSION_LEVELS.includes(permission) ? permission : '';
   if (ONLINE.permission === next) return;
@@ -17,6 +18,7 @@ function onlineSetPermission(permission) {
   for (const k in pressed) pressed[k] = false;
   if (typeof HWD !== 'undefined') { HWD.act = null; HWD.hold = 0; HWD.abuf = HWD.rbuf = -99; }
   if (typeof TOWN !== 'undefined') TOWN.place = null;
+  if (!onlineCanBuild() && typeof TOWN !== 'undefined') { closeUI(); TOWN.cmdv = false; if (typeof HARMY !== 'undefined') HARMY.wheel = null; }
   if (!onlineCanExplore() && typeof HU !== 'undefined' && HU.cmd) {
     HU.cmd.mx = HU.cmd.x; HU.cmd.my = HU.cmd.y;
   }
@@ -137,8 +139,8 @@ function accountShow(page, note = '') {
     body.querySelector('#accountPassword').focus();
   } else if (page === 'menu') {
     lead.textContent = `Signed in as ${ONLINE.user.username}. Choose where to go.`;
-    body.innerHTML = `<div class="accountButtons"><button class="accountButton primary" id="accountPrivate">PRIVATE TOWN</button><button class="accountButton primary" id="accountJoin">JOIN TOP-DOWN TOWN</button></div>
-      <div id="accountJoinForm" hidden><h2>JOIN TOP-DOWN TOWN</h2><label for="accountCode">Invitation code</label><input class="accountField" id="accountCode" maxlength="12" autocomplete="off" placeholder="12-character code"><div class="accountButtons"><button class="accountButton primary" id="accountJoinSubmit">JOIN</button><button class="accountButton" id="accountJoinBack">BACK</button></div></div>
+    body.innerHTML = `<div class="accountButtons"><button class="accountButton primary" id="accountPrivate">PRIVATE WORLD</button><button class="accountButton primary" id="accountJoin">JOIN WORLD</button></div>
+      <div id="accountJoinForm" hidden><h2>JOIN WORLD</h2><label for="accountCode">World code</label><input class="accountField" id="accountCode" maxlength="12" autocomplete="off" placeholder="12-character code"><div class="accountButtons"><button class="accountButton primary" id="accountJoinSubmit">JOIN</button><button class="accountButton" id="accountJoinBack">BACK</button></div></div>
       <div class="accountButtons"><button class="accountButton" id="accountLogout">SIGN OUT</button></div>`;
     body.querySelector('#accountPrivate').addEventListener('click', onlinePrivateTown);
     body.querySelector('#accountJoin').addEventListener('click', () => { body.querySelector('#accountJoinForm').hidden = false; body.querySelector('#accountJoin').hidden = true; body.querySelector('#accountCode').focus(); });
@@ -146,14 +148,14 @@ function accountShow(page, note = '') {
     body.querySelector('#accountJoinSubmit').addEventListener('click', onlineJoinTown);
     body.querySelector('#accountLogout').addEventListener('click', onlineLogout);
   } else if (page === 'host') {
-    lead.textContent = 'Share this code. Anyone who joins waits until you choose their permission.';
+    lead.textContent = 'Share this code. Anyone who joins waits until you assign them a role.';
     body.innerHTML = `<div class="accountCode" id="accountHostCode"></div><div class="accountButtons"><button class="accountButton" id="accountCopyCode">COPY CODE</button><button class="accountButton primary" id="accountCloseHost">CLOSE SESSION</button></div><h2>PEOPLE IN YOUR TOWN</h2><div id="accountVisitors"></div>`;
     body.querySelector('#accountHostCode').textContent = ONLINE.code;
     body.querySelector('#accountCopyCode').addEventListener('click', () => copyText(ONLINE.code, 'code'));
     body.querySelector('#accountCloseHost').addEventListener('click', onlineCloseHost);
     onlineRenderVisitors();
   } else if (page === 'waiting') {
-    lead.textContent = 'Your request has reached the owner. You will enter the top-down Hearth after they approve you.';
+    lead.textContent = 'Your request has reached the host. You can enter the world after they assign you a role.';
     body.innerHTML = `<div class="accountButtons"><button class="accountButton" id="accountCancelJoin">CANCEL REQUEST</button></div>`;
     body.querySelector('#accountCancelJoin').addEventListener('click', onlineLeaveTown);
   } else if (page === 'market') {
@@ -180,13 +182,13 @@ function onlineRenderVisitors() {
     actions.className = 'accountVisitorActions';
     const select = document.createElement('select');
     select.className = 'accountField';
-    for (const [value, label] of [['view', 'CAN VIEW'], ['explore', 'CAN EXPLORE'], ['build', 'CAN BUILD'], ['coop', 'CO-OP']]) {
+    for (const [value, label] of [['spectator', 'SPECTATOR — WANDER ONLY'], ['adventure', 'ADVENTURE — HUNT & GATHER'], ['partner', 'PARTNER — FULL ACCESS']]) {
       const option = document.createElement('option');
       option.value = value;
       option.textContent = label;
       select.appendChild(option);
     }
-    select.value = visitor.permission || 'view';
+    select.value = visitor.permission || 'spectator';
     const grant = document.createElement('button');
     grant.className = 'accountButton primary';
     grant.textContent = visitor.permission ? 'UPDATE' : 'GRANT';
@@ -232,8 +234,7 @@ async function onlineAuthenticate(create) {
     document.getElementById('accountPassword').value = '';
     document.getElementById('accountConfirm')?.value && (document.getElementById('accountConfirm').value = '');
     await onlineEnsureProfile();
-    if (HEARTH_CLASSIC) { onlineHide(); G.state = 'title'; }
-    else onlineMenu(create ? 'Account created.' : 'Welcome back.');
+    onlineMenu(create ? 'Account created.' : 'Welcome back.');
   } catch (e) { accountNote(e.message, true); }
   finally { ONLINE.busy = false; }
 }
@@ -291,7 +292,6 @@ async function onlineStart() {
       else accountShow('waiting');
       return;
     }
-    if (HEARTH_CLASSIC) { onlineHide(); G.state = 'title'; return; }
     onlineMenu();
   } catch (e) {
     ONLINE.token = ''; ONLINE.user = null;
@@ -423,7 +423,7 @@ async function onlineLogout() {
   accountShow('auth', 'You have signed out.');
 }
 function onlineSaveTown(snapshot) {
-  if (!ONLINE.token || !WORLD.hearth || ONLINE.conflict || (ONLINE.role === 'visitor' && !onlineCanBuild())) return Promise.resolve(false);
+  if (!ONLINE.token || !WORLD.hearth || ONLINE.conflict || !onlineCanSave()) return Promise.resolve(false);
   ONLINE.pendingSnapshot = snapshot;
   ONLINE.saveFailed = false;
   if (ONLINE.saving) return ONLINE.savePromise || Promise.resolve(false);
