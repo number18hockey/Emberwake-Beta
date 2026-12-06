@@ -8,7 +8,8 @@ from where import GAME_URL, CHROME, shot
 from playwright.async_api import async_playwright
 from PIL import Image
 
-WORLD = """void (() => { Object.assign(WORLD, { id: 'phone', name: 'Phone', seed: 12345, size: 1, shape: 0, mode: 0, arena: false }); G.skin = 0; startWorld(null); })()"""
+# (hearth: 0, as typing the name ran FORGE WORLD, and a forged world now starts the Hearth: this one is the old world on a phone)
+WORLD = """void (() => { Object.assign(WORLD, { id: 'phone', name: 'Phone', seed: 12345, size: 1, shape: 0, mode: 0, arena: false, hearth: 0 }); G.skin = 0; startWorld(null); })()"""
 AWAKE = """void (() => { if (G.state === 'intro') beginPlay(true); G.says.length = 0; G.sayCur = null; G.spawnT = 1e9; G.found = new Set(LANDMARKS.map(l => l.id)); for (const r of ['drift', 'under', 'deep']) G.found.add('realm_' + r); G.cine = null; G.dialog = null; })()"""
 # a flat, empty stretch of ground under the Waker, who cannot be hurt
 GROUND = """(() => { const p = G.p, x = floor((p.x + 3) / T), gy = heights[x]; p.glide = false; for (let q = x - 14; q <= x + 14; q++) { for (let y = gy - 9; y < gy; y++) setTile(q, y, AIR); for (let y = gy; y < gy + 4; y++) setTile(q, y, DIRT); } p.x = p.px = x * T; p.y = p.py = gy * T - p.h - 1; p.vx = p.vy = 0; p.inv = 1e9; p.hp = p.maxhp; G.enemies.length = 0; snapCam(); return [x, gy]; })()"""
@@ -60,8 +61,8 @@ async def phone(pw, label, w, h):
         await pg.wait_for_timeout(100); entered = await pg.evaluate("[FORM.accountName, FORM.accountPassword, FORM.accountConfirm]"); await picture()
         await press("HITS.find(h => String(h.fn).includes('accountCreate'))"); await until("G.state === 'title'", 8000)
         out['signin'] = [board, fields, entered, await pg.evaluate("[G.state, ACCOUNT.active && ACCOUNT.active.name, !!(ACCOUNT.active && ACCOUNT.active.hash), JSON.stringify(ACCOUNT.profiles).includes('p@ss')]")]
-        # ---- the home screen, and a name typed with the phone's keyboard ----
-        out['touch'] = await pg.evaluate('mobileDevice'); out['fits'] = await pg.evaluate("HITS.length >= 7 && HITS.every(h => h.x >= 0 && h.y >= 0 && h.x + h.w <= VS.uw && h.y + h.h <= VS.uh)"); await picture()
+        # ---- the home screen (six buttons since the arenas and the shop left it), and a name typed with the phone's keyboard ----
+        out['touch'] = await pg.evaluate('mobileDevice'); out['fits'] = await pg.evaluate("HITS.length >= 6 && HITS.every(h => h.x >= 0 && h.y >= 0 && h.x + h.w <= VS.uw && h.y + h.h <= VS.uh)"); await picture()
         x, y = await ui(*await pg.evaluate("[HITS[0].x + HITS[0].w / 2, HITS[0].y + HITS[0].h / 2]")); await hold(x, y, 80); await pg.wait_for_timeout(200)
         out['begin'] = [await pg.evaluate('G.state'), await pg.evaluate('UI.focus'), await typing()]
         await pg.evaluate("FORM.name = ''; mobileTextInput.value = ''; 0"); await pg.keyboard.type('Ash-fen 2!'); await pg.keyboard.press('Backspace'); await pg.keyboard.type("é" + 'x' * 30); name = await pg.evaluate('FORM.name')
