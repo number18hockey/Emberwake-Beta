@@ -437,7 +437,7 @@ After dark one soldier in each squad carries a lantern (never a bowman: their ha
 
 A squad's heart can break: when friends go down and nobody answers, it runs. A disciplined squad falls back in order instead, and a war-wise one holds longer still. **RALLY** turns it round.
 
-![A fight at an outlaws' camp](pictures/hearth_battle.jpg)
+![A fight at the gate of an outlaws' stockade](pictures/hearth_battle.jpg)
 
 ### Down is not dead
 
@@ -461,10 +461,10 @@ Hearthvale is one of fifteen stretches of country: misty pinewoods, windswept mo
 | **A den** | wolves, a boar wallow or a bear's cave, by the land it lies in. Wolves circle and dart in from behind. Boars and bears leave you alone until you come close |
 | **A barrow** | the dark's own: husks that stand among the stones until something living comes near, and worse |
 | **A ruin** | what is left of somebody's tower, lived in by whoever found it, with a cache worth having |
-| **A camp** | outlaws: a fire, tents, a watch, and men who fight as a band. Every country has at least two, and while one stands its bands are about in the land round it by day |
+| **A camp** | outlaws, who fight as a band, behind stakes: a stockade near home, a fort further out (see *Strongholds*). Every country has at least two, and while one stands its bands are about in the land round it by day |
 | **A mine** | an old adit with something living in it. Clear it and claim it (**E**), and it sends ore home every morning |
 | **A spring** | nothing here means harm. Drink, once a day |
-| **A hall** | another warden's, inside its palisade (see *The other wardens*) |
+| **A hall** | another warden's, behind stone walls: a castle, or far out a fortress (see *Strongholds* and *The other wardens*) |
 
 A place you have cleared stays quiet for some days, and then somebody or something moves in again. Walk into one with your squads at your heel, or send a squad without you from the war table.
 
@@ -506,6 +506,51 @@ Older than the towns, and stranger, the old places stand off the roads. Come nea
 
 Where a place is kept (the crypt, the clearing, the reliquary and the lairs), its keepers come out as you come near, and nothing is to be had there until they are beaten. Once beaten, they do not come back.
 
+## Strongholds
+
+![A fortress stormed: its gate broken in, the fight in the outer ward, and the inner wall and the keep beyond](pictures/hearth_fortress.jpg)
+
+Nobody out there sleeps in the open. Every outlaws' camp stands behind stakes and every other warden's hall behind stone, each with one gate, on its south side, and most with a track up to it from the road. The further from home, the harder:
+
+| | Where | What it is |
+| --- | --- | --- |
+| **A STOCKADE** | an outlaws' camp near home | a ring of stakes, a way in of logs, and a bow on a watch platform at each end. Tents round a fire, and five or so to keep it |
+| **A FORT** | an outlaws' camp further out | stakes, a watch post of logs at each corner, a gate of logs with a bow over it, and the chief's longhouse. A dozen of them, two asleep in the longhouse. Only the biggest man the back posts |
+| **A CASTLE** | the hall of the warden nearest home | coursed stone, a square tower at each corner, a gatehouse, a stone keep, a barracks and a forge. A dozen and more, four asleep in the barracks |
+| **A FORTRESS** | the halls of the two wardens far out | dressed stone, six round towers, a great gatehouse with two bows over it, and an inner wall, with a gate of its own, round the keep, the armoury and the stores. Near twenty, six in the barracks |
+
+**Who keeps it.** A guard stands out in front of the gate. Men muster in the yard, a patrol goes round inside the walls, a reserve sleeps in the barracks, and in front of the keep stands its captain: the outlaws' chief, or the warden of the hall themself (in a fortress, as its lord, and harder to put down than any of them). Each keeps to its own ground: the guard fights whoever comes up to the gate, those inside fight whoever gets in, and the bows on the towers shoot at anyone of yours in reach. How many keep a hall goes by how strong its warden has grown.
+
+**Breaking in.**
+
+- **The gate** is shut to all but its own until it is broken. Axes and mauls break it best; a club does less, and a blade little. A gate of logs (a stockade's or a fort's) burns, and a torch does twice what an axe does to it; stone does not burn. A bar over a struck gate shows how much of it still stands. Broken, it stands open, and while they hold the place it is half mended each morning.
+- **The horn.** Strike the gate, get inside, or break open what they keep, and the horn goes up: the yard and the patrol make a line behind the gate, and the barracks turn out, one at a time.
+- **The bows** are out of reach on their towers, and arrows shot up at them across a wall mostly end in the wall. Get inside, stand at a tower's foot with none of theirs by, and it is stormed: its bow is silent.
+- **A fortress** has a second gate in its inner wall, to be broken in its turn, and its keep, armoury and stores are behind it.
+- **Who of theirs is dead stays dead.** Go away and come back, or send a party to thin them, and only those left are there.
+
+With nobody left to hold it, it falls, and it is quiet for some days (a camp eight, a hall three) before it is lived in again, whole: its garrison, its gate, and all it keeps. The harder the place, the more the soldiers who took it learn.
+
+![An outlaws' fort fallen: its stores broken open, the squads holding the ground before its gate, and the warden at its armoury](pictures/hearth_fort.jpg)
+
+**What is kept there.** Stand by it and hold **E** to break it open, from inside the walls (in a fortress, from inside the inner wall), and not while one of theirs stands over it. What will not go in your pack is left there, to **carry off the rest of the spoils** when you come back for it.
+
+| | What it holds |
+| --- | --- |
+| **THE STORES** | food and timber; planks from a fort up, and stone from a castle up |
+| **THE ARMOURY** | iron; ore from a fort up, and steel from a castle up. Not in a stockade |
+| **THE STRONGROOM** | in the keep: ember and iron; in a warden's hall, a relic (two in a fortress, and twice as many with **RELIC LORE**); and in a fortress, crystal. Not in a stockade |
+
+The further out the place, the more there is.
+
+**Taking it.**
+
+- **A camp**, once it has fallen: hold **E** by its fire to raise the banner of Hearthhold on its wall. It is yours then, and nobody lives there again: its gate opens for your people and for nobody else, its bows shoot at your enemies, and a cart comes home from it every morning (wood and food, and iron from a fort).
+- **A hall**: put out the warden's fire by its fire, and light your own (see *The other wardens*). Its gate and its bows are yours too.
+- **From the war table** a party can raid a stronghold, burn it, or take it (a fallen camp, or a hall). Sent to burn or take a fort, a castle or a fortress, a party fights as against walls; a raid on one, or anything at a stockade, is a fight with men. Whatever a party empties, it carries off all that was kept there, unless it was sent to burn it.
+
+The other wardens empty them too, and carry off what was kept there.
+
 ## The war table
 
 ![The war table: what is known of the country, and a party on the road](pictures/hearth_table.jpg)
@@ -519,7 +564,7 @@ Where a place is kept (the crypt, the clearing, the reliquary and the lairs), it
 | **HUNT** | ground you know, for meat; or a den, to clear it |
 | **RAID** | a place somebody holds: fall on them and carry off what they kept |
 | **BURN** | an outlaws' camp, or a warden's stores. They are weaker for it and slower to come again, and it is remembered |
-| **TAKE** | a mine, to hold it; or a warden's hall, to put out their fire and light yours |
+| **TAKE** | a mine, to hold it; a fallen camp behind stakes, to raise your banner over it; or a warden's hall, to put out their fire and light yours |
 
 Nobody watches such a fight. It is weighed: what goes against what is there. The card tells you the odds in words before you send anyone (*it should be yours*, *it could go either way*, *it would be folly*), and who is worth most at it:
 
@@ -588,7 +633,7 @@ When it is over, a card tells it: who came and how many of them lie in the stree
 
 **Riders.** Now and then a warden sends a rider with terms: pay in wood and food, and there are three days of peace; refuse, and it is held against you. A warden you have beaten twice may offer peace of their own accord. While a peace holds, their people will not touch yours, and yours must not touch theirs: break it and they will not forget. A peace made while their raid is already on the road calls it home.
 
-**Their halls.** A warden can be answered. From the war table a squad can raid a hall for its carts, burn its stores, or storm it. Or go yourself: march there with your squads, empty it, and hold **E** at their fire to put it out and light your own. The hall is yours then, its carts come to your store every morning, and that warden troubles nobody again. When all three halls burn your fire, the country is yours.
+**Their halls.** A warden can be answered. From the war table a squad can raid a hall for its carts, burn its stores, or storm it. Or go yourself: march there with your squads, break in and empty it (see *Strongholds*), and hold **E** at their fire to put it out and light your own. The hall is yours then, its carts come to your store every morning, and that warden troubles nobody again. When all three halls burn your fire, the country is yours.
 
 ## The realm
 

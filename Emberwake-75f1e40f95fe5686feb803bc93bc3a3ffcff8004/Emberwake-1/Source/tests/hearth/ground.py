@@ -45,19 +45,21 @@ for k in range(16):
     out.append([r, home, t.js("[Q.n, Math.round(Q.off), Q.held | 0]")]); t.js("for (const u of Q.units) u.gone = true")
 t.check('a band falling back past a spring is not held there: all of it gets home', len(out) >= 1 and all(q[1] for q in out), out)
 # a place nobody can get to: four walls with open ground inside them and no door, and a band whose places are in the middle
-# (looked for south of the town first, then further afield if the near ground there is all wood and stone)
+# (looked for south of the town first, then further afield if the near ground there is all wood and stone; and well clear of
+# every stronghold, whose bows and garrison would fall on the band)
 r = t.js("""(() => {
   const C = HC, mid = hMid(); let at = null;
-  for (let k = 0; k < 300 && !at; k++) { const w = k >= 60, x = w ? mid - 1200 + ((k - 60) % 20) * 120 : mid - 400 + (k % 10) * 90, y = w ? 560 + (((k - 60) / 20) | 0) * 90 : 640 + ((k / 10) | 0) * 80; let ok = true; for (let j = -7; j <= 7 && ok; j++) for (let i = -7; i <= 7 && ok; i++) if (!hTileCost(hTileOf(x + i * 16, y + j * 16), false, 7) || hFree(x + i * 16, y + j * 16, 5, 7)) ok = false; if (ok) at = [x, y]; }
+  for (let k = 0; k < 300 && !at; k++) { const w = k >= 60, x = w ? mid - 1200 + ((k - 60) % 20) * 120 : mid - 400 + (k % 10) * 90, y = w ? 560 + (((k - 60) / 20) | 0) * 90 : 640 + ((k / 10) | 0) * 80; let ok = true; for (let j = -7; j <= 7 && ok; j++) for (let i = -7; i <= 7 && ok; i++) if (!hTileCost(hTileOf(x + i * 16, y + j * 16), false, 7) || hFree(x + i * 16, y + j * 16, 5, 7)) ok = false; if (ok && Object.values(C.castles || {}).every(K => x < K.x0 - 400 || x > K.x1 + 400 || y < K.yN - 400 || y > K.yS + 400)) at = [x, y]; }
   if (!at) return null;
   const s0 = hSiteBlocks, X = at[0], Y = at[1]; window.hSiteBlocks = () => { s0(); for (const [a, b, c, d] of [[-84, -84, 84, -78], [-84, 78, 84, 84], [-84, -84, -78, 84], [78, -84, 84, 84]]) hBlock(X + a, Y + b, X + c, Y + d, { thin: 1 }); }; hBlocksBuild();
   const c = HU.cmd; c.x = c.px = at[0] + 1200; c.y = c.py = at[1];
   const q = hSquad({ team: 7, ax: at[0], ay: at[1], dir: 0 }); ['brute', 'spear', 'brute', 'shield', 'archer', 'spear'].forEach((cls, i) => hJoin(q, hRaider(cls, at[0] - 150 + i * 8, at[1] - 10 + (i & 1) * 12, 7, 1, 2, 1, { name: 'x' })));
+  for (const u of q.units) u.hp = u.maxhp = 1e5;   // (too tough to fall to anything passing: it is the way they are asked that is looked at)
   HPF.calls = 0; const t0 = performance.now(); for (let i = 0; i < 900; i++) tick();
   const out = { at, calls: HPF.calls, ms: Math.round(performance.now() - t0), n: q.n, inside: q.units.filter(u => Math.abs(u.x - at[0]) < 68 && Math.abs(u.y - at[1]) < 68).length, slots: q.units.filter(u => Math.abs(u.sx - at[0]) < 68 && Math.abs(u.sy - at[1]) < 68).length };
   for (const u of q.units) u.gone = true; window.hSiteBlocks = s0; hBlocksBuild(); return out;
 })()""")
-t.check('a place that cannot be reached is not asked the way to on every tick', bool(r) and r['n'] >= 4 and r['slots'] == r['n'] and r['inside'] == 0 and r['calls'] < 240, r)   # (asked on every tick it is thousands: and one of the six may fall to something passing)
+t.check('a place that cannot be reached is not asked the way to on every tick', bool(r) and r['n'] >= 4 and r['slots'] == r['n'] and r['inside'] == 0 and r['calls'] < 240, r)   # (asked on every tick it is thousands)
 
 # and nobody's place at your heel is on the far side of a wall from you
 w = t.js("""(() => {

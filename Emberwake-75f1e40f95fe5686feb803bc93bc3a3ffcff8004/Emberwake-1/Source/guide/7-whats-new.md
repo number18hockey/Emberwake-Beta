@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Strongholds: stockades, forts, castles and fortresses
+
+- **Every camp and hall stands behind walls now**, and the further from home the harder it is. An outlaws' camp near home is a **stockade** (stakes, a way in of logs, a bow on a platform at each end); further out, a **fort** (log watch posts at its corners, a gate with a bow over it, the chief's longhouse). The warden nearest home holds a **castle** (stone, square corner towers, a gatehouse, a keep and a barracks); the two far out hold **fortresses** (six round towers, a great gatehouse, and an inner wall round the keep, the armoury and the stores). Each has one gate, on its south side, and most a track up to it from the road.
+- **A garrison at its posts.** A guard out in front of the gate, men in the yard, a patrol going round, a reserve asleep in the barracks, the captain in front of the keep (in a fortress, the warden as its lord), and bows up on the towers.
+- **Storming one.** Axes and mauls break a gate, and fire burns one of logs; a bar over it shows how much still stands. Strike it, or get inside, and the horn goes up: the yard makes a line behind the gate and the barracks turn out. Arrows shot up across a wall mostly end in it; stand at a tower's foot inside the walls and its bow is silenced. A fortress's inner gate must be broken too. Who of theirs is dead stays dead when you come back. The harder the place, the more your soldiers learn for taking it.
+- **What they keep.** The stores, the armoury and the strongroom of the keep, each a chest you hold **E** at to break open from inside the walls (in a fortress, inside the inner wall too), once nobody of theirs stands over it: food, timber, planks and stone; iron, ore and steel; ember, relics and crystal. What will not go in your pack waits there for you.
+- **Taking one.** Raise the banner of Hearthhold by a fallen camp's fire and it is yours: its gate and its bows are yours, and a cart comes home from it every morning. A hall is taken by its fire, as before, and its gate and bows are yours too. From the war table a party can take a fallen camp, fights as against walls when sent to burn or take a fort, a castle or a fortress, and carries off all that was kept in a place it empties.
+
 ## A medieval town: the keep, seven new buildings, and walls of stone
 
 - **The keep.** A hall of your own, on its own ground behind the fire, and the heart of the town: a thatched **longhouse**, then a **great hall** of stone and timber, a **stone keep** between two wings, and at the last a **castle keep** of four turrets capped in slate. Each gives beds and room in the stores, the stone keep and the castle a bowman on the roof, and each level is proclaimed when it is finished.

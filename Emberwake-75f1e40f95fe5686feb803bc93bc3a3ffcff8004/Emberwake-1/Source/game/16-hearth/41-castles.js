@@ -83,6 +83,28 @@ function hCastlesMake() {
     for (const n of C.nodes) if (n.x > x0 && n.x < x1 && n.y > y0 && n.y < y1) n.cz = 1;
   }
   C.wildG = (C.wildG || []).concat(ground);
+  for (const id in C.castles) hCastleTrack(C.castles[id]);
+}
+// a track from its gate out to the nearest road in front of it, so that the way you come is the way in (none where water,
+// the country's edge or another stronghold is in the way). Drawn into the roads' own map, so trees keep off it, and the
+// tiles under it made road; nothing else of the country is touched
+function hCastleTrack(K) {
+  const C = HC, ax = K.gate.x, ay = K.yS + 4, mx = ax, my = K.yS + 48, s = K.id % 2 ? 1 : -1; let best = null, bd = 600;
+  for (const r of C.roads) for (const p of r.pts) { if (p[1] < K.yS + 24) continue; const d = hypot(p[0] - mx, p[1] - my); if (d < bd) { bd = d; best = p; } }
+  if (!best || bd < 12) return;
+  const d = bd, nx = -(best[1] - my) / d, ny = (best[0] - mx) / d, at = (leg, t) => leg ? [lerp(mx, best[0], t) + nx * sin(t * PI) * 12 * s, lerp(my, best[1], t) + ny * sin(t * PI) * 12 * s] : [ax, lerp(ay, my, t)];
+  const legs = [[0, ceil((my - ay) / 3)], [1, ceil(d / 3)]];
+  for (const [leg, n] of legs) for (let k = 0; k <= n; k++) {
+    const [x, y] = at(leg, k / n); if (!hInCountry(x, y, 8) || hMapAt(C.wt, x - C.x0, y - C.y0) < 160) return;
+    for (const id in C.castles) { const Q = C.castles[id]; if (Q !== K && x > Q.x0 - 12 && x < Q.x1 + 12 && y > Q.yN - 12 && y < Q.yS + 12) return; }
+  }
+  const pts = [], tiles = new Set();
+  for (const [leg, n] of legs) for (let k = 0; k <= n; k++) {
+    const [x, y] = at(leg, k / n); hStamp(C.rd, x - C.x0, y - C.y0, 4); if (leg && (k % 8 === 0 || k === n)) pts.push([round(x), round(y)]); else if (!leg && !k) pts.push([round(x), round(y)]);
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const ti = floor((x - C.x0) / 16) + i, tj = floor((y - C.y0) / 16) + j; if (ti >= 0 && tj >= 0 && ti < C.tw && tj < C.th) tiles.add(tj * C.tw + ti); }
+  }
+  C.roads.push({ pts, hw: 4 });
+  for (const o of tiles) { if (C.k[o] === HK.water || C.k[o] === HK.bridge) continue; if (hKindPx((o % C.tw) * 16 + 8, ((o / C.tw) | 0) * 16 + 8, C.sites) === HK.road) C.k[o] = HK.road; }
 }
 // the nearest spot (out to 240) where its walls, and the ground in front of its gate, are dry and clear of every other place
 function hCastleSpot(s, T) {
@@ -548,7 +570,10 @@ function hCastleBreak(s, K, p) {
 function hCastleNear(s, K, L, put) {
   const rv = s.kind === 'hold' ? hRivalOf(s) : null; if (rv && rv.truce && !L.c) return;   // (in a peace, what is theirs stays theirs)
   let rest = 0; if (L.left) for (const r of HRES) rest += L.left[r] | 0;
+  // (only from inside its walls, not through them; and in a fortress, only from the same side of its inner wall)
+  const c = HU.cmd; if (!c || !hCastleIn(K, c.x, c.y)) return; const ward = !!K.inner && c.y < K.inner.y;
   for (const p of K.loot) {
+    if (K.inner && (p.y < K.inner.y) !== ward) continue;
     if (!hCastleOpened(L, p)) { if (!hCastleWatched(s, p)) put(p.x, p.y, 24, { label: 'break open ' + HCLOOT[p.role], ref: 'cl' + s.id + ':' + p.i, hold: 70, h: 22, act: () => hCastleBreak(s, K, p) }); }
     else if (rest) put(p.x, p.y, 24, { label: 'carry off the rest of the spoils', ref: 'cr' + s.id, hold: 40, h: 22, act: () => hSiteTake(s) });
   }
