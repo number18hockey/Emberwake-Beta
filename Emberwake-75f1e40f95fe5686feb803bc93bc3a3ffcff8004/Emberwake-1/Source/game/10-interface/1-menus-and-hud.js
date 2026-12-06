@@ -135,7 +135,7 @@ function drawLogo(c, cy, sub) {
   if (sub) textC(c, sub, uw / 2, cy + sc * 8 + 6, '#fff', 1, textO);
 }
 // ---------------- the home screen ----------------
-// A dusk view of the land with embers rising through it, and three boards: alone, with friends, the arenas.
+// A dusk view of the land with embers rising through it, and two boards: alone, with friends.
 const TITLE = { pan: null, subI: 0 };
 const TITLE_SUBS = ['THREE EMBERS : GO ANYWHERE', 'SEVEN WORLDS UNDER A BROKEN RING', 'EVERY BLOW IS A CHOICE', 'DIG, BUILD, FIGHT, WAKE THE DAWN'];
 function titleScene() { G.clock = .6; updateSun(); TITLE.pan = null; }
@@ -183,25 +183,19 @@ function drawTitle(c) {
   const friends = [
     ['JOIN A FRIEND', () => { G.state = 'join'; UI.focus = null; COOP.err = ''; COOP.note = ''; COOP.long = false; nick(); sfx('ui'); }],
     ['HOST A WORLD', () => goWorlds('Open a world, then press P and choose PLAY TOGETHER for a code.')]];
-  const arenas = [
-    ['FFA ARCADE', () => { G.state = 'ring'; UI.focus = null; nick(); sfx('ui'); }],
-    ['THE ASHFALL TRIALS', () => { G.state = 'brform'; UI.focus = null; nick(); if (FORM.brcode === undefined) FORM.brcode = ''; sfx('ui'); }]];
-  const shop = () => { G.state = 'shop'; COSMETIC_SHOP.scroll = 0; sfx('ui'); }, howto = () => { G.state = 'howto'; sfx('ui'); };
+  const howto = () => { G.state = 'howto'; sfx('ui'); };
   if (uw >= 430) {
-    const cw = min(158, floor((uw - 28) / 3)), gap = min(10, floor((uw - cw * 3) / 4)), x0 = round((uw - cw * 3 - gap * 2) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(2);
+    const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = round((uw - cw * 2 - gap) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(2);
     titleCard(c, x0, cy, cw, ch, 'ALONE', '#ffd35a', 'fire', alone);
     titleCard(c, x0 + cw + gap, cy, cw, ch, 'WITH FRIENDS', '#7ddc6f', 'friends', friends);
-    titleCard(c, x0 + (cw + gap) * 2, cy, cw, ch, 'THE ARENAS', '#ff6b6b', 'arena', arenas);
-    const by = min(uh - 30, cy + ch + 10), bw = min(96, floor((uw - 40) / 3)), bx = round((uw - bw * 3 - 8) / 2);
+    const by = min(uh - 30, cy + ch + 10), bw = min(112, uw - 32), bx = round((uw - bw) / 2);
     button(c, bx, by, bw, 14, 'HOW TO PLAY', howto);
-    button(c, bx + bw + 4, by, bw, 14, 'COSMETIC SHOP', shop);
-    button(c, bx + (bw + 4) * 2, by, bw, 14, 'SOCIAL', socialOpen);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
   } else {
     // a narrow window: one plain column
     const bw = min(176, uw - 16), bx = round((uw - bw) / 2); let by = max(ly + 56, round(uh * .36));
-    for (const r of [...alone, ...friends, ...arenas]) { button(c, bx, by, bw, 16, r[0], r[1], r[2] || {}); by += 19; }
-    for (const [l, fn] of [['SETTINGS', () => { G.state = 'settings'; sfx('ui'); }], ['HOW TO PLAY', howto], ['COSMETIC SHOP', shop], ['SOCIAL', socialOpen]]) { button(c, bx, by, bw, 14, l, fn); by += 16; }
+    for (const r of [...alone, ...friends]) { button(c, bx, by, bw, 16, r[0], r[1], r[2] || {}); by += 19; }
+    for (const [l, fn] of [['SETTINGS', () => { G.state = 'settings'; sfx('ui'); }], ['HOW TO PLAY', howto]]) { button(c, bx, by, bw, 14, l, fn); by += 16; }
   }
   const vs = 'version ' + GAME_VERSION; textS(c, vs, uw - textW(vs) - 4, uh - 10, '#6a6485');
 }

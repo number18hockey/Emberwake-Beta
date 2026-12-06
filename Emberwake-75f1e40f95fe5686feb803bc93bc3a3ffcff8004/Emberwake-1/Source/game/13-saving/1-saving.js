@@ -215,12 +215,20 @@ function snapshotWorld() {
   }, WORLD.hearth ? { town: hearthSave() } : null);
 }
 function saveWorld(quiet) {
+  if (WORLD.hearth && ONLINE && ONLINE.role === 'visitor' && G.dirty && G.p) {
+    const data = snapshotWorld();
+    onlineSaveTown(data);
+    G.dirty = false; G.saveT = 0;
+    if (!quiet) G.savedNote = { t: 0, ok: true };
+    return;
+  }
   if (WORLD.arena || WORLD.guest || !WORLD.id || (G.state !== 'play' && G.state !== 'intro') || !G.p) return;
   const data = snapshotWorld(), meta = worldMeta();
   const okLocal = LS.set(profileKey('w.' + WORLD.id), JSON.stringify(data));
   const i = SAVE.list.findIndex(m => m.id === WORLD.id); if (i < 0) SAVE.list.unshift(meta); else SAVE.list[i] = Object.assign(SAVE.list[i], meta);
   sortWorlds(); writeLocalIndex(); G.dirty = false; G.saveT = 0;
   if (SAVE.db) { SAVE.pending = { data, owner: accountId(), worlds: SAVE.list.map(m => Object.assign({}, m)) }; if (!SAVE.busy) pumpSaves(); }
+  if (WORLD.hearth && ONLINE && ONLINE.token && ONLINE.role) onlineSaveTown(data);
   if (!quiet) G.savedNote = { t: 0, ok: okLocal || !!SAVE.db };
 }
 async function pumpSaves() {
@@ -312,7 +320,7 @@ function startWorld(data) {
     WORLD.gates = data ? cleanGates(data.gates) : null; WORLD.known = data && !WORLD.gates ? legacyOf(data)[0] || null : null;
     // which other worlds are made as version 1 (a save from before it: those it never entered)
     WORLD.dimv = dimvOf(data);
-    netLeave(); if (COOP.role) coopLeave(); WORLD.guest = false; SEED = WORLD.seed; initEndless(); fixLeadTexts(); freshSession(); for (const k in DSTASH) delete DSTASH[k];
+    netLeave(); if (COOP.role) coopLeave(); WORLD.guest = !!(WORLD.hearth && ONLINE.role === 'visitor'); SEED = WORLD.seed; initEndless(); fixLeadTexts(); freshSession(); for (const k in DSTASH) delete DSTASH[k];
     // the world's game code stays the same from one session to the next, so friends can come back with it
     WORLD.gcode = data && typeof data.gcode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(data.gcode) ? data.gcode :
       !data && typeof WORLD.gcode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(WORLD.gcode) ? WORLD.gcode : sigNewCode();
