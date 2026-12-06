@@ -30439,7 +30439,7 @@ function hStickXY() {
 }
 function hCmdBrain(u) {
   const open = !!UI.open || !!G.dialog || HWD.fall !== 0, free = !open && !TOWN.cmdv, wheel = !!HARMY.wheel;
-  const canMove = onlineCanExplore(), canFight = onlineCanFight();
+  const canBuild = onlineCanBuild(), canMove = onlineCanExplore(), canFight = onlineCanFight();
   u.ghost = ONLINE.role === 'visitor' && ONLINE.permission === 'spectator'; u.calm = !canFight;
   // a press a moment early still counts: a blow asked for while the last is still going is kept long enough to
   // follow it as soon as it is done (a blow with the club takes 25 ticks: 11 to wind up, 14 to recover), and a roll the same

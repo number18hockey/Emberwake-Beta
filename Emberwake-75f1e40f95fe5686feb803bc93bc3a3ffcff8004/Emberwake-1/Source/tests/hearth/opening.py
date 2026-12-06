@@ -10,6 +10,10 @@ t.check('the page opens on the town, and you stand in it', s['state'] == 'play' 
 t.check('you start with nothing: a cold hearth, an empty store, an empty pack, nobody', s['fire'] == 0 and sum(s['stock']) == 0 and s['pack'] == 0 and s['folk'] == 0 and s['army'] == 0, s)
 t.check('the first thing asked of you is wood', 'WOOD' in s['goal'], s['goal'])
 t.check('a country lies round it: fifteen stretches of ground, places in them, and three other wardens', s['regs'] == 15 and s['sites'] >= 30 and s['rivals'] == 3, s)
+x0 = t.js('HU.cmd.x')
+t.pg.keyboard.down('d'); t.step(30); t.pg.keyboard.up('d')
+x1 = t.js('HU.cmd.x')
+t.check('holding D moves the warden through the keyboard controls', x1 > x0 + 10, [x0, x1])
 t.step(5); t.shot('hearth_opening.png')
 
 # out along the road with W A S D to the nearest fallen wood, and E held to gather it
