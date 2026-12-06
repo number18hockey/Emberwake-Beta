@@ -11,6 +11,7 @@ SOURCE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SOURCE))
 sys.path.insert(0, str(SOURCE / 'tests' / 'helpers'))
 import social_server
+from broker import Broker
 from where import CHROME
 
 bad = 0
@@ -45,63 +46,60 @@ server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
 server.social_db = db_path
 thread = threading.Thread(target=server.serve_forever, daemon=True)
 thread.start()
+broker = Broker(18831).start()
 base = f'http://127.0.0.1:{server.server_port}/Emberwake.html'
 
 try:
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(**CHROME)
+        host_browser = pw.chromium.launch(**CHROME)
+        guest_browser = pw.chromium.launch(**CHROME)
         errors = []
-        host_context = browser.new_context()
+        host_context = host_browser.new_context()
+        host_context.add_init_script("window.EW_BROKERS = ['ws://127.0.0.1:18831/mqtt'];")
         host = host_context.new_page()
         host.on('pageerror', lambda e: errors.append('host: ' + str(e)))
+        host.on('console', lambda m: errors.append('host console: ' + m.text) if m.type == 'error' else None)
         host.goto(base)
         host.wait_for_function("typeof G !== 'undefined' && typeof ONLINE !== 'undefined'")
         check('startup has no online login overlay',
-              host.evaluate("G.state === 'accounts' && !document.getElementById('accountOverlay')?.classList.contains('open')"))
+              host.evaluate("G.state !== 'accounts' && !document.getElementById('accountOverlay')?.classList.contains('open')"))
 
-        check('clicking HOST A WORLD opens the guest world menu, not a login form',
+        check('clicking HOST A WORLD opens the Hearth host menu, not a login form',
               click_title_button(host, 'HOST A WORLD'))
-        host.wait_for_selector('#accountPrivate', timeout=15000)
-        check('host flow has no username or password form',
-              host.locator('#accountLogin, #accountIdentity, #accountPassword').count() == 0
-              and host.locator('#accountTitle').inner_text() == 'SHARED WORLDS')
-        host.locator('#accountPrivate').click()
         host.wait_for_function("G.state === 'play' && WORLD.hearth === 1 && !!HU.cmd", timeout=60000)
-        host.evaluate('saveWorld(true)')
-        host.wait_for_function("ONLINE.revision > 0", timeout=30000)
-        host.keyboard.press('p')
-        host.wait_for_selector('#accountHostCode', timeout=15000)
-        code = host.locator('#accountHostCode').inner_text()
+        host.wait_for_function("SIG.code && SIG.code.length === 6", timeout=15000)
+        code = host.evaluate("SIG.code")
+        check('host flow has a six-character join code',
+              len(code) == 6)
+        check('host flow has no shared-world login',
+              host.evaluate("!document.getElementById('accountOverlay')?.classList.contains('open')"))
 
-        guest_context = browser.new_context()
+        guest_context = guest_browser.new_context()
+        guest_context.add_init_script("window.EW_BROKERS = ['ws://127.0.0.1:18831/mqtt'];")
         guest = guest_context.new_page()
         guest.on('pageerror', lambda e: errors.append('guest: ' + str(e)))
+        guest.on('console', lambda m: errors.append('guest console: ' + m.text) if m.type == 'error' else None)
         guest.goto(base)
         guest.wait_for_function("typeof G !== 'undefined' && typeof ONLINE !== 'undefined'")
-        check('clicking JOIN A WORLD opens the code flow directly, not a login form',
-              click_title_button(guest, 'JOIN A WORLD'))
-        guest.wait_for_selector('#accountJoin', timeout=15000)
-        check('join flow has no username or password form',
-              guest.locator('#accountLogin, #accountIdentity, #accountPassword').count() == 0
-              and guest.locator('#accountTitle').inner_text() == 'SHARED WORLDS')
-        guest_name = guest.evaluate('ONLINE.user.username')
-        guest.locator('#accountJoin').click()
-        guest.locator('#accountCode').fill(code)
-        guest.locator('#accountJoinSubmit').click()
-        guest.wait_for_function("ONLINE.role === 'visitor' && ONLINE.page === 'waiting'", timeout=15000)
-
-        host.wait_for_function("ONLINE.visitors.some(visitor => visitor.username === %r)" % guest_name, timeout=15000)
-        host.locator('.accountVisitor select').first.select_option('adventure')
-        host.locator('.accountVisitor button').filter(has_text='GRANT').first.click()
-        guest.wait_for_function(
-            "G.state === 'play' && WORLD.hearth === 1 && !!HS && !!HU.cmd && ONLINE.role === 'visitor' && ONLINE.permission === 'adventure'",
-            timeout=30000,
-        )
-        check('joining the invite enters the top-down Hearth with the assigned role',
-              guest.evaluate("G.state === 'play' && WORLD.hearth === 1 && !!HS && ONLINE.permission === 'adventure'"))
-        check('the joined world is not the legacy platformer',
-              guest.evaluate("WORLD.hearth === 1 && G.state === 'play' && !!HU.cmd && WORLD.arena === false"))
-        browser.close()
+        check('clicking JOIN A FRIEND opens the join-code flow directly',
+              click_title_button(guest, 'JOIN A FRIEND'))
+        guest.wait_for_function("G.state === 'join'", timeout=15000)
+        guest.locator('#ew-gcin').fill(code)
+        guest.keyboard.press('Enter')
+        guest.wait_for_function("COOP.joined && WORLD.hearth === 1 && G.state === 'play'", timeout=30000)
+        check('joining the code enters the host Hearth',
+              guest.evaluate("COOP.joined && WORLD.hearth === 1 && G.state === 'play' && !!HS && !!HU.cmd"))
+        host.wait_for_function("[...COOP.peers.values()].some(P => P.ok)", timeout=15000)
+        check('host and guest share the same Hearth world',
+              host.evaluate("WORLD.id") == guest.evaluate("WORLD.id"))
+        check('guest receives the host town state',
+              guest.evaluate("HS && HS.fire === 0 && !!HU.cmd"))
+        host.evaluate("HS.stock.wood = 17")
+        guest.wait_for_function("HS && HS.stock.wood === 17", timeout=10000)
+        check('host Hearth updates reach the guest',
+              guest.evaluate("HS.stock.wood === 17"))
+        host_browser.close()
+        guest_browser.close()
 finally:
     server.shutdown()
     server.server_close()

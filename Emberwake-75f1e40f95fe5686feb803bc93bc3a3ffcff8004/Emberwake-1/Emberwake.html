@@ -15454,18 +15454,22 @@ function drawTitle(c) {
     else hearthFresh();
     sfx('quest', 0);
   };
-  const openOnline = note => {
-    onlineConnect(note);
-    sfx('ui');
+  const enterHearthForHosting = () => {
+    const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
+    if (saved) hearthOpen(saved);
+    else hearthFresh();
+    UI.open = 'coop';
+    setTimeout(() => { if (G.state === 'play') sigHost('world'); }, 100);
+    sfx('quest', 0);
   };
   const alone = [['ENTER THE HEARTH', enterHearth, { col: '#ffd35a' }]];
   const friends = [
-    ['JOIN A WORLD', () => openOnline('Enter a world code and request a role.')],
-    ['HOST A WORLD', () => openOnline('Open PRIVATE WORLD, then press P in the Hearth to share it and assign roles.')]];
+    ['JOIN A FRIEND', () => { G.state = 'join'; COOP.long = false; COOP.err = ''; COOP.note = ''; sfx('ui'); }],
+    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }]];
   if (uw >= 430) {
     const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = round((uw - cw * 2 - gap) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(2);
     titleCard(c, x0, cy, cw, ch, 'HEARTH', '#ffd35a', 'fire', alone);
-    titleCard(c, x0 + cw + gap, cy, cw, ch, 'SHARED WORLDS', '#7ddc6f', 'friends', friends);
+    titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
   } else {
     // a narrow window: one plain column
@@ -23151,6 +23155,9 @@ function onMsg(P, m, raw) {
   switch (m.t) {
     case 'hello': if (H && !P.ok && COOP.br) { brRtcWelcome(P, m); return; } if (!H || P.ok) return; P.name = cleanName(m.n) || P.name || 'WAKER'; P.skin = clamp(m.sk | 0, 0, SKINS.length - 1); P.hat = clamp(m.ht | 0, 0, 3); P.trail = clamp(m.tr | 0, 0, BR_TRAILS.length - 1); hostWelcome(P); return;
     case 'welcome': if (H || COOP.joined) return; guestEnter(m); return;
+    case 'htown':
+      if (!H && WORLD.hearth && m.town && typeof m.town === 'object') hearthLoad(m.town);
+      return;
     case 'me': {
       const id = H ? P.id : m.id; if (!id || id === COOP.me) return; const Q = H ? P : COOP.peers.get(id) || peerFor(id, m);
       if (!Q || !m.s) return; if (!Q.f) makeRemote(Q, m.s); pushSnap(Q.f, m.s); if (H) { m.id = P.id; sendAll(m, P, 'me:' + P.id); } return;
@@ -23199,7 +23206,8 @@ function hostWelcome(P) {
   if ([...COOP.peers.values()].filter(Q => Q.ok).length >= brMaxG()) { sendTo(P, { t: 'kick' }); return; }
   const b = worldBlob(); b.drops = [];
   const p = G.p, pos = [r1(p.x + (Math.random() < .5 ? -14 : 14)), r1(p.y)];
-  sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {}, dimv: WORLD.dimv || '' }, hg: gateState(), gf: armGates(), dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT, cu: loreCuList(),
+  const town = WORLD.hearth ? hearthSave() : null;
+  sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, hearth: WORLD.hearth ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {}, dimv: WORLD.dimv || '' }, town, hg: gateState(), gf: armGates(), dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT, cu: loreCuList(),
     players: [...COOP.peers.values()].filter(Q => Q.ok && Q !== P).map(Q => ({ id: Q.id, n: Q.name })) });
   P.ok = true; P.seen = new Map(); P.hseen = new Set(); makeRemote(P, { x: pos[0], y: pos[1], n: P.name, sk: P.skin, ht: P.hat });
   sendAll({ t: 'pj', id: P.id, n: P.name }, P); chatLine('', P.name + ' joined your world', '#7ddc6f'); COOP.note = ''; sfx('quest', 0);
@@ -23210,6 +23218,20 @@ function backlogEnd() { const L = COOP.backlog || []; COOP.entering = false; COO
 function guestEnter(m) {
   const w = m.world || {}; COOP.me = String(m.id || 'g?'); COOP.hostName = cleanName(m.host) || COOP.hostName; COOP.joined = true; COOP.retry = null; COOP.hostGates = m.gf | 0; backlogStart();
   const HP = COOP.peers.get('h'); if (HP) { HP.ok = true; HP.name = COOP.hostName || HP.name; }
+  if (w.hearth) {
+    G.state = 'loading';
+    G.loadMsg = 'Joining ' + String(w.name || 'the Hearth').slice(0, 30) + '...';
+    setTimeout(() => {
+      COOP.applying = true;
+      try {
+        Object.assign(WORLD, { id: String(w.id || 'hearth'), name: String(w.name || 'Hearthhold').slice(0, 30), seed: w.seed | 0, size: clamp(w.size | 0, 0, 2), shape: clamp(w.shape | 0, 0, 2), mode: 0, arena: false, hearth: 1, guest: true });
+        G.skin = clamp(FORM.skin | 0, 0, SKINS.length - 1);
+        startWorld({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: 0, hearth: 1, skin: G.skin, town: m.town && typeof m.town === 'object' ? m.town : null });
+        G.banner = { text: WORLD.name.toUpperCase(), sub: 'in ' + (COOP.hostName || 'a friend') + "'s Hearth", t: 0 };
+      } finally { COOP.applying = false; backlogEnd(); }
+    }, 40);
+    return;
+  }
   G.state = 'loading'; G.loadMsg = 'Joining ' + String(w.name || 'a world').slice(0, 30) + '...';
   setTimeout(() => {
     COOP.applying = true;
@@ -24092,7 +24114,12 @@ function sigTick() {
   if (COOP.peers.size) rlyTick(now);
   if (SIG.room && SIG.roomDirty && now - (SIG.roomT || 0) > RLY_ROOM.ms) sigRoomPush();
   if (SIG.role === 'host') {
-    if (now - SIG.sayT > 2000) { SIG.sayT = now; const n = [...COOP.peers.values()].filter(P => P.ok).length; sigSend({ t: 'host', n: coopName(), mode: SIG.mode || 'world', w: SIG.mode === 'br' || SIG.mode === 'wilds' ? '' : WORLD.name, v: NETV, gv: GAME_VERSION + 'v' + NETV, full: n >= brMaxG() ? 1 : 0 }); }
+    if (now - SIG.sayT > 2000) {
+      SIG.sayT = now;
+      const n = [...COOP.peers.values()].filter(P => P.ok).length;
+      sigSend({ t: 'host', n: coopName(), mode: SIG.mode || 'world', w: SIG.mode === 'br' || SIG.mode === 'wilds' ? '' : WORLD.name, v: NETV, gv: GAME_VERSION + 'v' + NETV, full: n >= brMaxG() ? 1 : 0 });
+      if (WORLD.hearth) sendAll({ t: 'htown', town: hearthSave() });
+    }
     for (const [g, P] of SIG.guests) if (COOP.peers.get(P.id) !== P && !P.ok && now - P.connT > 30000) SIG.guests.delete(g);
     if (!SIG.viaRoom && NET.room && !window.EW_BROKERS && !COOP.peers.size) { const c = SIG.code, md = SIG.mode; sigStart(c, 'host', sigHostMsg); SIG.mode = md; }
     return;
@@ -24774,7 +24801,7 @@ function startWorld(data) {
     WORLD.gates = data ? cleanGates(data.gates) : null; WORLD.known = data && !WORLD.gates ? legacyOf(data)[0] || null : null;
     // which other worlds are made as version 1 (a save from before it: those it never entered)
     WORLD.dimv = dimvOf(data);
-    netLeave(); if (COOP.role) coopLeave(); WORLD.guest = !!(WORLD.hearth && ONLINE.role === 'visitor'); SEED = WORLD.seed; initEndless(); fixLeadTexts(); freshSession(); for (const k in DSTASH) delete DSTASH[k];
+    netLeave(); if (COOP.role && !(WORLD.hearth && netGuest())) coopLeave(); WORLD.guest = !!(WORLD.hearth && (ONLINE.role === 'visitor' || netGuest())); SEED = WORLD.seed; initEndless(); fixLeadTexts(); freshSession(); for (const k in DSTASH) delete DSTASH[k];
     // the world's game code stays the same from one session to the next, so friends can come back with it
     WORLD.gcode = data && typeof data.gcode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(data.gcode) ? data.gcode :
       !data && typeof WORLD.gcode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(WORLD.gcode) ? WORLD.gcode : sigNewCode();
@@ -25538,8 +25565,8 @@ SHARDMOON = spr(['.....w.....', '....wWc....', '....WWc....', '...wWWcc...', '..
 accountBoot(); netBoot();
 Object.assign(WORLD, { id: '', name: 'Aldermere', seed: (Math.random() * 1e9) | 0, size: 0, shape: (Math.random() * 3) | 0, mode: 0, arena: false });
 SEED = WORLD.seed; genWorld(); freshSession(); G.p = newPlayer(); G.fighters = [G.p]; spawnNPCs(); G.clock = .3; updateSun();
-// the game opens on the accounts board; signing in leads to the title
-G.state = 'accounts'; G.cam.x = G.cam.px = camX((SPAWN_X - 70) * T); G.cam.y = G.cam.py = camY(heights[SPAWN_X - 40] * T - VS.vh * .62); titleScene();
+// the game opens directly on the Hearth title
+G.state = 'title'; G.cam.x = G.cam.px = camX((SPAWN_X - 70) * T); G.cam.y = G.cam.py = camY(heights[SPAWN_X - 40] * T - VS.vh * .62); titleScene();
 requestAnimationFrame(frame);
 
 // ============================================================
@@ -39478,7 +39505,7 @@ async function hearthOpen(meta, remoteData) {
   onlineUpdatePlayers();
 }
 function hearthBoot() {
-  onlineStart();
+  onlineHide();
 }
 hearthIcons(); hArmyLooks(); hRaidLooks(); hSiteLooks(); hWitchLooks(); hTownLifeLooks();
 hearthBoot();

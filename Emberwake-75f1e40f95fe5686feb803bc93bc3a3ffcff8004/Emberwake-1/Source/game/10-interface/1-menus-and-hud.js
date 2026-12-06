@@ -179,18 +179,22 @@ function drawTitle(c) {
     else hearthFresh();
     sfx('quest', 0);
   };
-  const openOnline = note => {
-    onlineConnect(note);
-    sfx('ui');
+  const enterHearthForHosting = () => {
+    const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
+    if (saved) hearthOpen(saved);
+    else hearthFresh();
+    UI.open = 'coop';
+    setTimeout(() => { if (G.state === 'play') sigHost('world'); }, 100);
+    sfx('quest', 0);
   };
   const alone = [['ENTER THE HEARTH', enterHearth, { col: '#ffd35a' }]];
   const friends = [
-    ['JOIN A WORLD', () => openOnline('Enter a world code and request a role.')],
-    ['HOST A WORLD', () => openOnline('Open PRIVATE WORLD, then press P in the Hearth to share it and assign roles.')]];
+    ['JOIN A FRIEND', () => { G.state = 'join'; COOP.long = false; COOP.err = ''; COOP.note = ''; sfx('ui'); }],
+    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }]];
   if (uw >= 430) {
     const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = round((uw - cw * 2 - gap) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(2);
     titleCard(c, x0, cy, cw, ch, 'HEARTH', '#ffd35a', 'fire', alone);
-    titleCard(c, x0 + cw + gap, cy, cw, ch, 'SHARED WORLDS', '#7ddc6f', 'friends', friends);
+    titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
   } else {
     // a narrow window: one plain column

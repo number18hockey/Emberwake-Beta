@@ -18,7 +18,7 @@ async function hearthOpen(meta, remoteData) {
   onlineUpdatePlayers();
 }
 function hearthBoot() {
-  onlineStart();
+  onlineHide();
 }
 hearthIcons(); hArmyLooks(); hRaidLooks(); hSiteLooks(); hWitchLooks(); hTownLifeLooks();
 hearthBoot();
