@@ -70,17 +70,19 @@ function hStickXY() {
 }
 function hCmdBrain(u) {
   const open = !!UI.open || !!G.dialog || HWD.fall !== 0, free = !open && !TOWN.cmdv, wheel = !!HARMY.wheel;
+  const canMove = onlineCanExplore(), canFight = onlineCanFight();
   // a press a moment early still counts: a blow asked for while the last is still going is kept long enough to
   // follow it as soon as it is done (a blow with the club takes 25 ticks: 11 to wind up, 14 to recover), and a roll the same
-  if (free && !wheel) { if (pressed.Space) HWD.rbuf = HU.t; if (mouse.lp && !TOWN.hoverKey) HWD.abuf = HU.t; }
+  if (free && !wheel && canFight) { if (pressed.Space) HWD.rbuf = HU.t; if (mouse.lp && !TOWN.hoverKey) HWD.abuf = HU.t; }
   if (u.st === 'roll') { if (--u.stT <= 0) { u.st = 'idle'; u.cd = 3; } return; }
-  let [kx, ky] = free ? hStickXY() : [0, 0]; const mv = !!(kx || ky);
+  let [kx, ky] = free && canMove ? hStickXY() : [0, 0]; const mv = !!(kx || ky);
   if (free) { if (mobileDevice) { const f = HWD.danger ? hFoeNear(u, 70) : null; if (f) u.aim = atan2(f.y - u.y, f.x - u.x); else if (mv) u.aim = atan2(ky, kx); } else u.aim = atan2(TOWN.my - (u.y - 9), TOWN.mx - u.x); }
   // the guard: up while the button is held and there is breath for it
-  const g = free && !wheel && mouse.r && u.stam > 1 && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; } else { u.guard = 0; if (u.stam <= 1 && mouse.r && u.st === 'idle') { u.st = 'stun'; u.stT = 26; mouse.r = false; hPopAt(u.x, u.y - 28, 'GUARD BROKEN', '#ff9a8a'); HFEEL.noBreath = G.time; } }
+  const g = canFight && free && !wheel && mouse.r && u.stam > 1 && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; } else { u.guard = 0; if (canFight && u.stam <= 1 && mouse.r && u.st === 'idle') { u.st = 'stun'; u.stT = 26; mouse.r = false; hPopAt(u.x, u.y - 28, 'GUARD BROKEN', '#ff9a8a'); HFEEL.noBreath = G.time; } }
   if (mv && (keys.ShiftLeft || keys.ShiftRight) && u.stam <= 4) HFEEL.noBreath = G.time;   // (no breath left to run on: the bar says so)
   if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = u.guard ? .42 : run ? 1.32 : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
   if (!free || wheel) { HWD.hold = 0; return; }
+  if (!canFight) { HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }
   // the roll: the way you are going, or away from where you look (asked for in the middle of a blow, it waits for
   // the blow to land, however long the wind-up, and comes the moment it does)
   if (u.st === 'wind' && HU.t - HWD.rbuf <= 12) HWD.rbuf = HU.t;
@@ -137,6 +139,7 @@ function hInteract() {
 // a press on the world itself (the interface has had its turn first)
 function hWorldClick(btn) {
   const u = HU.cmd; if (!u || HWD.fall !== 0) return;
+  if (!onlineCanBuild()) return;
   if (TOWN.cmdv) { if (typeof hCmdvClick === 'function') hCmdvClick(btn); return; }
   if (TOWN.place) { hPlaceClick(btn); return; }   // (a building in hand: a press puts it down, or the right button puts it away)
   if (btn !== 0) { mouse.r = true; mouse.rp = true; return; }
@@ -158,8 +161,9 @@ function hWardenTick() {
   if (HU.t % 10 === 0) { HWD.danger = hFoeNear(u, 170) ? 1 : 0; if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? 1.5 : u.hp < u.maxhp * .5 ? .35 : 0)); }
   if (HU.t % 6 === 0) hNearScan();
   // E (or F): at once, or held until the work is done; held on, it goes on to the next load
-  const E = keys.KeyE || keys.KeyF, free = !UI.open && !G.dialog && !TOWN.cmdv;
-  if (free && (pressed.KeyE || pressed.KeyF)) hInteract();
+  const canBuild = onlineCanBuild(), E = keys.KeyE || keys.KeyF, free = !UI.open && !G.dialog && !TOWN.cmdv;
+  if (canBuild && free && (pressed.KeyE || pressed.KeyF)) hInteract();
+  if (!canBuild) HWD.act = null;
   const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n) HWD.act = null; else if (++A.t >= A.of) { const again = HWD.near.act(); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
   // home: what is on your back goes into the store when you come by the fire or a store's door
   if (home && hPackN() && HU.t - HWD.bankT > 90) { const d = hStoreDoor(u.x); if (hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < 44 || hypot(u.x - d[0], u.y - d[1]) < 30) { HWD.bankT = HU.t; hBank(false); } }

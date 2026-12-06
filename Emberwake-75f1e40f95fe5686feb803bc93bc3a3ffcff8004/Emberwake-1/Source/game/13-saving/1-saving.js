@@ -215,6 +215,10 @@ function snapshotWorld() {
   }, WORLD.hearth ? { town: hearthSave() } : null);
 }
 function saveWorld(quiet) {
+  if (WORLD.hearth && ONLINE && ONLINE.role === 'visitor' && !onlineCanBuild()) {
+    G.dirty = false; G.saveT = 0;
+    return;
+  }
   if (WORLD.hearth && ONLINE && ONLINE.role === 'visitor' && G.dirty && G.p) {
     const data = snapshotWorld();
     onlineSaveTown(data);

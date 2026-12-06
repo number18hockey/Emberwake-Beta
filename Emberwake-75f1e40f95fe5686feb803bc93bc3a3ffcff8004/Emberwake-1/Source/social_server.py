@@ -31,6 +31,7 @@ STARTER_COINS = max(0, min(100_000, int(os.environ.get("EMBERWAKE_STARTER_COINS"
 SESSION_SECONDS = 30 * 24 * 60 * 60
 TOWN_SESSION_SECONDS = 60
 TOWN_SNAPSHOT_BYTES = 8 * 1024 * 1024
+TOWN_PERMISSIONS = {"view", "explore", "build", "coop"}
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_-]{3,18}$")
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,253}\.[^@\s]{2,}$")
 REQUEST_KEY_RE = re.compile(r"^[A-Za-z0-9_-]{8,80}$")
@@ -138,6 +139,7 @@ def init_db(path):
                 user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 joined_at INTEGER NOT NULL,
                 heartbeat_at INTEGER NOT NULL,
+                permission TEXT,
                 PRIMARY KEY(code, user_id)
             );
             CREATE TABLE IF NOT EXISTS town_players (
@@ -181,6 +183,9 @@ def init_db(path):
             db.execute("ALTER TABLE users ADD COLUMN email TEXT")
         if "email_key" not in user_columns:
             db.execute("ALTER TABLE users ADD COLUMN email_key TEXT")
+        visitor_columns = {row["name"] for row in db.execute("PRAGMA table_info(town_visitors)")}
+        if "permission" not in visitor_columns:
+            db.execute("ALTER TABLE town_visitors ADD COLUMN permission TEXT")
         db.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS users_email_key_idx "
             "ON users(email_key) WHERE email_key IS NOT NULL"
@@ -328,6 +333,8 @@ class SocialHandler(SimpleHTTPRequestHandler):
                     return self.town_close(db, user)
                 if method == "POST" and route == "/api/town/join":
                     return self.town_join(db, user)
+                if method == "POST" and route == "/api/town/permission":
+                    return self.town_permission(db, user)
                 if method == "GET" and route == "/api/town/session":
                     return self.town_session(db, user)
                 if method == "GET" and route == "/api/town/players":
@@ -574,10 +581,54 @@ class SocialHandler(SimpleHTTPRequestHandler):
                 raise ValueError("You are already the owner of this town.")
             db.execute("DELETE FROM town_visitors WHERE user_id=?", (user["id"],))
             db.execute(
-                "INSERT INTO town_visitors(code,user_id,joined_at,heartbeat_at) VALUES(?,?,?,?)",
+                "DELETE FROM town_players WHERE user_id=?",
+                (user["id"],),
+            )
+            db.execute(
+                "INSERT INTO town_visitors(code,user_id,joined_at,heartbeat_at,permission) "
+                "VALUES(?,?,?,?,NULL)",
                 (code, user["id"], now, now),
             )
         return self.send_json(200, {"ok": True, "code": code})
+
+    def town_permission(self, db, user):
+        data = self.read_json()
+        visitor_id = data.get("userId")
+        permission = data.get("permission")
+        if isinstance(visitor_id, bool) or not isinstance(visitor_id, int) or visitor_id <= 0:
+            raise ValueError("Choose a valid visitor.")
+        if not isinstance(permission, str) or (permission != "deny" and permission not in TOWN_PERMISSIONS):
+            raise ValueError("Choose view, explore, build, co-op, or deny.")
+        now = int(time.time())
+        with db:
+            host = db.execute(
+                "SELECT code,heartbeat_at FROM town_sessions WHERE owner_id=?",
+                (user["id"],),
+            ).fetchone()
+            if not host or now - host["heartbeat_at"] > TOWN_SESSION_SECONDS:
+                raise ValueError("Open your town session before changing visitor permissions.")
+            visitor = db.execute(
+                "SELECT permission FROM town_visitors WHERE code=? AND user_id=?",
+                (host["code"], visitor_id),
+            ).fetchone()
+            if not visitor:
+                raise ValueError("That visitor is no longer waiting in your town.")
+            if permission == "deny":
+                db.execute(
+                    "DELETE FROM town_players WHERE code=? AND user_id=?",
+                    (host["code"], visitor_id),
+                )
+                db.execute(
+                    "DELETE FROM town_visitors WHERE code=? AND user_id=?",
+                    (host["code"], visitor_id),
+                )
+            else:
+                db.execute(
+                    "UPDATE town_visitors SET permission=?,heartbeat_at=? "
+                    "WHERE code=? AND user_id=?",
+                    (permission, now, host["code"], visitor_id),
+                )
+        return self.send_json(200, {"ok": True, "permission": None if permission == "deny" else permission})
 
     def town_session(self, db, user):
         now = int(time.time())
@@ -601,7 +652,8 @@ class SocialHandler(SimpleHTTPRequestHandler):
             if not row:
                 raise RuntimeError("The account's private town is missing.")
             visitors = db.execute(
-                "SELECT u.username FROM town_visitors v JOIN users u ON u.id=v.user_id "
+                "SELECT u.id,u.username,v.permission FROM town_visitors v "
+                "JOIN users u ON u.id=v.user_id "
                 "WHERE v.code=? AND v.heartbeat_at>=? ORDER BY u.username_key",
                 (owner_session["code"], now - TOWN_SESSION_SECONDS),
             ).fetchall()
@@ -611,11 +663,15 @@ class SocialHandler(SimpleHTTPRequestHandler):
                 "code": owner_session["code"],
                 "snapshot": json.loads(row["snapshot"]),
                 "revision": row["revision"],
-                "visitors": [v["username"] for v in visitors],
+                "visitors": [
+                    {"id": v["id"], "username": v["username"], "permission": v["permission"]}
+                    for v in visitors
+                ],
                 "players": players,
             })
         visitor = db.execute(
-            "SELECT s.code,s.owner_id,s.heartbeat_at,v.heartbeat_at AS visitor_heartbeat_at "
+            "SELECT s.code,s.owner_id,s.heartbeat_at,v.heartbeat_at AS visitor_heartbeat_at,"
+            "v.permission "
             "FROM town_visitors v "
             "JOIN town_sessions s ON s.code=v.code "
             "WHERE v.user_id=?",
@@ -636,6 +692,15 @@ class SocialHandler(SimpleHTTPRequestHandler):
                 "UPDATE town_visitors SET heartbeat_at=? WHERE code=? AND user_id=?",
                 (now, visitor["code"], user["id"]),
             )
+        if visitor["permission"] is None:
+            return self.send_json(200, {
+                "role": "visitor",
+                "status": "pending",
+                "host": visitor["owner_id"],
+                "code": visitor["code"],
+                "permission": None,
+                "players": [],
+            })
         row = db.execute(
             "SELECT snapshot,revision FROM private_towns WHERE owner_id=?",
             (visitor["owner_id"],),
@@ -644,8 +709,10 @@ class SocialHandler(SimpleHTTPRequestHandler):
             raise RuntimeError("The town owner's private town is missing.")
         return self.send_json(200, {
             "role": "visitor",
+            "status": "approved",
             "host": visitor["owner_id"],
             "code": visitor["code"],
+            "permission": visitor["permission"],
             "snapshot": json.loads(row["snapshot"]),
             "revision": row["revision"],
             "players": self.town_players(db, visitor["code"], user["id"], now),
@@ -668,7 +735,8 @@ class SocialHandler(SimpleHTTPRequestHandler):
             code = host["code"]
         else:
             visitor = db.execute(
-                "SELECT s.code,s.heartbeat_at,v.heartbeat_at AS visitor_heartbeat_at "
+                "SELECT s.code,s.heartbeat_at,v.heartbeat_at AS visitor_heartbeat_at,"
+                "v.permission "
                 "FROM town_visitors v JOIN town_sessions s ON s.code=v.code WHERE v.user_id=?",
                 (user["id"],),
             ).fetchone()
@@ -682,6 +750,8 @@ class SocialHandler(SimpleHTTPRequestHandler):
                 with db:
                     db.execute("DELETE FROM town_visitors WHERE user_id=?", (user["id"],))
                 raise ValueError("Your town session has expired.")
+            if visitor["permission"] is None:
+                raise ValueError("The town owner has not approved your request yet.")
             with db:
                 db.execute(
                     "UPDATE town_visitors SET heartbeat_at=? WHERE code=? AND user_id=?",
@@ -696,7 +766,11 @@ class SocialHandler(SimpleHTTPRequestHandler):
     def town_players(db, code, exclude_user_id, now):
         rows = db.execute(
             "SELECT p.user_id,u.username,p.x,p.y,p.skin,p.hat FROM town_players p "
-            "JOIN users u ON u.id=p.user_id WHERE p.code=? AND p.user_id!=? AND p.updated_at>=? "
+            "JOIN users u ON u.id=p.user_id "
+            "JOIN town_sessions s ON s.code=p.code "
+            "LEFT JOIN town_visitors v ON v.code=p.code AND v.user_id=p.user_id "
+            "WHERE p.code=? AND p.user_id!=? AND p.updated_at>=? "
+            "AND (p.user_id=s.owner_id OR v.permission IS NOT NULL) "
             "ORDER BY p.user_id",
             (code, exclude_user_id, now - 15),
         ).fetchall()
@@ -728,11 +802,13 @@ class SocialHandler(SimpleHTTPRequestHandler):
                 return self.send_json(404, {"error": "That town session is unavailable."})
             if session["owner_id"] != user["id"]:
                 member = db.execute(
-                    "SELECT heartbeat_at FROM town_visitors WHERE code=? AND user_id=?",
+                    "SELECT heartbeat_at,permission FROM town_visitors WHERE code=? AND user_id=?",
                     (code, user["id"]),
                 ).fetchone()
                 if not member or now - member["heartbeat_at"] > TOWN_SESSION_SECONDS:
                     raise ValueError("You are not connected to that town.")
+                if member["permission"] is None:
+                    raise ValueError("The town owner has not approved your request yet.")
             db.execute(
                 "INSERT INTO town_players(code,user_id,x,y,skin,hat,updated_at) VALUES(?,?,?,?,?,?,?) "
                 "ON CONFLICT(code,user_id) DO UPDATE SET x=excluded.x,y=excluded.y,"
@@ -743,6 +819,10 @@ class SocialHandler(SimpleHTTPRequestHandler):
 
     def town_leave(self, db, user):
         with db:
+            db.execute(
+                "DELETE FROM town_players WHERE user_id=?",
+                (user["id"],),
+            )
             db.execute("DELETE FROM town_visitors WHERE user_id=?", (user["id"],))
         return self.send_json(200, {"ok": True})
 
@@ -768,7 +848,8 @@ class SocialHandler(SimpleHTTPRequestHandler):
         with db:
             db.execute("BEGIN IMMEDIATE")
             membership = db.execute(
-                "SELECT s.owner_id,s.heartbeat_at,v.heartbeat_at AS visitor_heartbeat_at "
+                "SELECT s.owner_id,s.heartbeat_at,v.heartbeat_at AS visitor_heartbeat_at,"
+                "v.permission "
                 "FROM town_visitors v JOIN town_sessions s ON s.code=v.code "
                 "WHERE v.code=? AND v.user_id=?",
                 (code, user["id"]),
@@ -781,6 +862,8 @@ class SocialHandler(SimpleHTTPRequestHandler):
             if now - membership["visitor_heartbeat_at"] > TOWN_SESSION_SECONDS:
                 db.execute("DELETE FROM town_visitors WHERE code=? AND user_id=?", (code, user["id"]))
                 raise ValueError("Your town session has expired.")
+            if membership["permission"] not in ("build", "coop"):
+                raise ValueError("Your town permission does not allow building or saving changes.")
             saved = db.execute(
                 "SELECT snapshot,revision FROM private_towns WHERE owner_id=?",
                 (membership["owner_id"],),

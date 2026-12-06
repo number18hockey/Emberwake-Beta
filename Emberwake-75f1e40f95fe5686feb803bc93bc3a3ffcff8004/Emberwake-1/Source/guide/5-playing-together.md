@@ -1,5 +1,13 @@
 # Playing together
 
+## The top-down Hearth
+
+The normal game opens on the top-down Hearth. Open the pause menu and choose **HOST** to share it. A friend signs in, chooses **JOIN TOP-DOWN TOWN**, and enters your code. They wait outside the town until you choose **CAN VIEW**, **CAN EXPLORE**, **CAN BUILD**, or **CO-OP** in the host panel. View can watch and pan; explore can move but not change the town; build can interact and edit but not fight; co-op has the full controls. You can change or revoke that permission while the session is open.
+
+The side-view instructions below are for the older game, available through the explicit `?classic` entry point. Its worlds and saves remain there; they are not the destination for top-down town invitations.
+
+## The side-view game (`?classic`)
+
 Up to four people can play in one world. One of you hosts: it is their world, and they save it. It works on any internet connection: home Wi-Fi, a phone hotspot, a school or office network.
 
 ## Hosting

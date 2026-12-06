@@ -174,10 +174,20 @@ class SocialApiTests(unittest.TestCase):
         self.call("POST", "/api/town/join", {"code": hosted["code"]}, self.bob["token"])
         visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
         self.assertEqual(visitor["role"], "visitor")
-        self.assertEqual(visitor["snapshot"]["town"]["stock"]["wood"], 1)
+        self.assertEqual(visitor["status"], "pending")
+        self.assertNotIn("snapshot", visitor)
         owner = self.call("GET", "/api/town/session", token=self.alice["token"])
         self.assertEqual(owner["role"], "host")
-        self.assertEqual(owner["visitors"], ["Bob"])
+        self.assertEqual(owner["visitors"][0]["username"], "Bob")
+        self.call(
+            "POST", "/api/town/permission",
+            {"userId": owner["visitors"][0]["id"], "permission": "build"},
+            self.alice["token"],
+        )
+        visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
+        self.assertEqual(visitor["status"], "approved")
+        self.assertEqual(visitor["permission"], "build")
+        self.assertEqual(visitor["snapshot"]["town"]["stock"]["wood"], 1)
         self.call(
             "POST", "/api/town/session/save",
             {
@@ -202,6 +212,77 @@ class SocialApiTests(unittest.TestCase):
         self.call("GET", "/api/town/session", token=self.bob["token"], expected=400)
         self.call("POST", "/api/town/join", {"code": "INVALID"}, self.eve["token"], expected=400)
 
+    def test_town_permissions_require_owner_approval_and_gate_saves(self):
+        self.call(
+            "POST", "/api/town/save",
+            {"snapshot": {"town": {"stock": {"wood": 1}}}, "revision": 0},
+            self.alice["token"],
+        )
+        hosted = self.call("POST", "/api/town/host", {}, self.alice["token"])
+        self.call("POST", "/api/town/join", {"code": hosted["code"]}, self.bob["token"])
+        visitor_id = self.call("GET", "/api/town/session", token=self.alice["token"])["visitors"][0]["id"]
+        pending = self.call("GET", "/api/town/session", token=self.bob["token"])
+        self.assertEqual(pending["status"], "pending")
+        self.call("GET", "/api/town/players", token=self.bob["token"], expected=400)
+        self.call(
+            "POST", "/api/town/player",
+            {"code": hosted["code"], "x": 4, "y": 5, "skin": 0, "hat": 0},
+            self.bob["token"], expected=400,
+        )
+        self.call(
+            "POST", "/api/town/permission",
+            {"userId": visitor_id, "permission": "explore"},
+            self.eve["token"], expected=400,
+        )
+        self.call(
+            "POST", "/api/town/permission",
+            {"userId": visitor_id, "permission": "owner"},
+            self.alice["token"], expected=400,
+        )
+
+        for permission in ("view", "explore"):
+            self.call(
+                "POST", "/api/town/permission",
+                {"userId": visitor_id, "permission": permission},
+                self.alice["token"],
+            )
+            visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
+            self.assertEqual(visitor["permission"], permission)
+            self.call(
+                "POST", "/api/town/session/save",
+                {
+                    "code": hosted["code"], "revision": visitor["revision"],
+                    "snapshot": {"town": {"stock": {"wood": 99}}},
+                },
+                self.bob["token"], expected=400,
+            )
+
+        revision = 1
+        for permission in ("build", "coop"):
+            self.call(
+                "POST", "/api/town/permission",
+                {"userId": visitor_id, "permission": permission},
+                self.alice["token"],
+            )
+            visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
+            self.assertEqual(visitor["permission"], permission)
+            saved = self.call(
+                "POST", "/api/town/session/save",
+                {
+                    "code": hosted["code"], "revision": revision,
+                    "snapshot": {"town": {"stock": {"wood": 99}}},
+                },
+                self.bob["token"],
+            )
+            revision = saved["revision"]
+
+        self.call(
+            "POST", "/api/town/permission",
+            {"userId": visitor_id, "permission": "deny"},
+            self.alice["token"],
+        )
+        self.call("GET", "/api/town/session", token=self.bob["token"], expected=400)
+
     def test_town_player_presence_is_limited_to_session_members(self):
         self.call(
             "POST", "/api/town/save",
@@ -210,6 +291,12 @@ class SocialApiTests(unittest.TestCase):
         )
         hosted = self.call("POST", "/api/town/host", {}, self.alice["token"])
         self.call("POST", "/api/town/join", {"code": hosted["code"]}, self.bob["token"])
+        visitor_id = self.call("GET", "/api/town/session", token=self.alice["token"])["visitors"][0]["id"]
+        self.call(
+            "POST", "/api/town/permission",
+            {"userId": visitor_id, "permission": "explore"},
+            self.alice["token"],
+        )
         self.call(
             "POST", "/api/town/player",
             {"code": hosted["code"], "x": 45.5, "y": 62, "skin": 1, "hat": 2},
