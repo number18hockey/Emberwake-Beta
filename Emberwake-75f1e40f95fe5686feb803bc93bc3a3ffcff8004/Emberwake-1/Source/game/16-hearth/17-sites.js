@@ -73,7 +73,7 @@ function hSiteParts(s) {
     pl(7, -26, -14, { b: [12, 9] }); pl(5, 12, -24, { b: [17, 5] }); pl(5, 40, 8, { b: [17, 5] }); pl(6, -2, 20); box(-13, 20, 4, 5); box(11, 20, 4, 5); pl(12, 10, -2, { b: [10, 5] }); wild(7, -44, 14); wild(7, 30, 30); wild(0, 46, -30);
     P.spot = [x + 10, y + 6]; P.post = [x, y + 36, PI / 2];
   } else if ((s.kind === 'camp' || s.kind === 'hold') && hCastleOf(s)) {   // (behind walls of its own: 41-castles.js)
-    const K = P.castle = hCastleOf(s), lt = K.loot.find(q => q.role === 'keep') || K.loot[0]; P.spot = lt ? [lt.x, lt.y] : [K.x, K.y]; P.post = [K.posts.yard[0], K.posts.yard[1], PI / 2];
+    const K = P.castle = hCastleOf(s); P.spot = K.fire; P.post = [K.posts.yard[0], K.posts.yard[1], PI / 2];   // (its spot: by its fire)
   } else if (s.kind === 'camp') {
     pl(8, 0, 0, { fire: 62, b: [6, 4] }); const n = 2 + lv; for (let i = 0; i < n; i++) { const a = PI * (1.12 + .76 * (n > 1 ? i / (n - 1) : .5)); pl(74, cos(a) * 50, sin(a) * 34 - 4, { b: [11, 7] }); }
     pl(73, 62, 30, { b: [8, 4] }); pl(12, -24, 6, { b: [10, 5] }); put('node', 3, 44, -4); pl(11, -70, 26, { b: [16, 3], thin: 1 }); pl(11, -70, -30, { b: [16, 3], thin: 1 });
@@ -126,7 +126,7 @@ function hSiteComp(s) {
 // how many are there now (as far as anyone knows), and how much of a fight that is
 function hSiteHeld(s) { const L = hLandOf(s), V = HSITE.live[s.id], comp = hSiteComp(s); if (L.own || (s.kind === 'hold' && (hRivalOf(s) || {}).out)) return []; if (V) return V.units.filter(u => !u.dead && !u.gone && !u.prey).map(u => u.pk).concat(V.res ? V.res.map(i => V.comp[i]) : []); if (L.c) return worldDays() < L.c + HSITE_BACK[s.kind] ? [] : comp; const K = hCastleOf(s); if (K && s.kind !== 'grove') { const dead = hCastleDead(L, comp, hCastleRoles(K, comp)); return comp.filter((k, i) => !(dead & (1 << i))); } return L.n >= 0 ? comp.slice(0, L.n) : comp; }
 function hSiteStr(s) { const rv = s.kind === 'hold' ? hRivalOf(s) : null; let p = 0; for (const k of hSiteHeld(s)) p += HPOW[k] || 1; return p * (rv ? 1 + .07 * rv.str : 1 + .12 * (s.lv - 1)); }
-function hSiteName(s) { const L = HS.land[s.id], mine = L && L.own; if (s.kind === 'hold') { const rv = hRivalOf(s); return rv ? rv.hold : 'the hold'; } return s.kind === 'den' ? 'the ' + ({ wolf: 'wolf den', boar: 'boar wallow', bear: "bear's cave" })[hDenKind(s)] : s.kind === 'barrow' ? 'the barrow' : s.kind === 'ruin' ? 'the old tower' : s.kind === 'camp' ? "the outlaws' camp" : s.kind === 'mine' ? (mine ? 'your mine' : 'the old mine') : 'the spring'; }
+function hSiteName(s) { const L = HS.land[s.id], mine = L && L.own; if (s.kind === 'hold') { const rv = hRivalOf(s); return rv ? rv.hold : 'the hold'; } return s.kind === 'den' ? 'the ' + ({ wolf: 'wolf den', boar: 'boar wallow', bear: "bear's cave" })[hDenKind(s)] : s.kind === 'barrow' ? 'the barrow' : s.kind === 'ruin' ? 'the old tower' : s.kind === 'camp' ? (hCastleOf(s) ? (mine ? 'your ' : "the outlaws' ") + hCastleOf(s).tier : "the outlaws' camp") : s.kind === 'mine' ? (mine ? 'your mine' : 'the old mine') : 'the spring'; }
 function hSiteWho(s) { const H = hSiteHeld(s); if (!H.length) return 'nobody'; const n = {}; for (const k of H) { const w = HRK[k] ? (s.kind === 'hold' ? 'soldier' : 'outlaw') : k; n[w] = (n[w] | 0) + 1; } return Object.keys(n).map(w => n[w] + ' ' + (n[w] > 1 ? (w === 'wolf' ? 'wolves' : w + 's') : w)).join(', '); }
 // what the land says about itself, under its name, the first time you walk into it
 function hRegWord(R) {
@@ -189,10 +189,11 @@ function hSiteDespawn(s) { const V = HSITE.live[s.id], L = hLandOf(s); if (!V) r
 function hSiteTell(s, n) {
   const rv = s.kind === 'hold' ? hRivalOf(s) : null, d = hDenKind(s);
   return s.kind === 'den' ? (d === 'wolf' ? 'Wolf tracks, and a den under the bank. They have not winded you yet.' : d === 'boar' ? 'A wallow, and boar in it. Left alone, they leave you alone.' : "A bear's cave. It will not come out for less than you.")
-    : s.kind === 'barrow' ? 'A barrow. Whatever was laid in it has not stayed lying.' : s.kind === 'ruin' ? 'A ruin, and somebody living in what is left of it.' : s.kind === 'camp' ? "Smoke: an outlaws' camp, " + n + ' of them round the fire.'
+    : s.kind === 'barrow' ? 'A barrow. Whatever was laid in it has not stayed lying.' : s.kind === 'ruin' ? 'A ruin, and somebody living in what is left of it.' : s.kind === 'camp' ? (hCastleOf(s) ? (hCastleOf(s).tier === 'fort' ? "An outlaws' fort: stakes, a tower of logs at each corner with a bow on it, and " + n + ' of them behind its gate.' : "Stakes, and smoke behind them: an outlaws' stockade, " + n + ' of them inside.') : "Smoke: an outlaws' camp, " + n + ' of them round the fire.')
     : s.kind === 'mine' ? 'An old mine. Something has moved into it.' : rv ? rv.hold + ': the hall of ' + rv.n + '. ' + (rv.truce ? 'There is peace between you: keep your blade down here.' : n + ' of their people stand between you and its fire.') : '';
 }
 function hSiteLoot(s) {
+  if (s.kind !== 'grove' && hCastleOf(s)) return hCastleSpoils(s, hCastleOf(s));   // (a stronghold's: all that is kept in it, 41-castles.js)
   const lv = s.lv, d = hDenKind(s), q = hPackBlank(), rl = hTech('relicl') ? 2 : 1;
   if (s.kind === 'den') { q.food = d === 'wolf' ? 3 + 2 * lv : d === 'boar' ? 6 + 3 * lv : 10 + 4 * lv; q.ember = max(0, lv - 1); }
   else if (s.kind === 'barrow') { q.ember = 2 + 2 * lv; q.iron = 3 + 3 * lv; q.relics = (lv >= 2 ? 1 : 0) * rl + (lv >= 3 ? rl : 0); } else if (s.kind === 'ruin') { q.wood = 6; q.stone = 6 + 2 * lv; q.iron = 2 + 2 * lv; q.ember = lv > 1 ? 1 : 0; q.relics = lv >= 2 ? rl : 0; }
@@ -201,10 +202,13 @@ function hSiteLoot(s) {
 }
 // the last of them is dead, or gone: the place is quiet
 function hSiteCleared(s, V) {
-  const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s); L.c = max(.01, r2(worldDays())); L.n = 0; L.left = hSiteLoot(s); G.dirty = true; sfx('quest', 0);
-  for (const a of HS.army) { const u = a.u; if (u && hAlive(u) && hypot(u.x - s.x, u.y - s.y) < 320) { a.xp += s.kind === 'hold' ? 1.5 : .6; u.mor = min(100, u.mor + 20); if (Math.random() < .4) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }
+  const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s), K = s.kind !== 'grove' && hCastleOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; G.dirty = true; sfx('quest', 0);
+  if (!K) L.left = hSiteLoot(s);   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js)
+  // (and the harder the place, the more those who took it learn)
+  const xp = K ? [0, .6, .9, 1.5, 2.2][HCT_RANK[K.tier]] : s.kind === 'hold' ? 1.5 : .6, at = K ? [K.x, (K.yN + K.yS) / 2] : [s.x, s.y];
+  for (const a of HS.army) { const u = a.u; if (u && hAlive(u) && hypot(u.x - at[0], u.y - at[1]) < 320) { a.xp += xp; u.mor = min(100, u.mor + 20); if (Math.random() < .4) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }
   if (rv) { rv.str = max(1, rv.str - 1.5); rv.cd = max(rv.cd, 7200); G.banner = { text: nm.toUpperCase() + ' HAS FALLEN', sub: 'put out their fire and light your own, and it is yours', t: 0 }; hSay('Nobody is left to hold ' + nm + '. Its fire is yours to take.', '#ffd35a'); return; }
-  G.banner = { text: nm.toUpperCase() + ' IS QUIET', sub: s.kind === 'den' ? 'what is in it is yours. a young one could be raised by hand, with a kennel to keep it' : s.kind === 'mine' ? 'take what it holds, and claim it: it will send ore home' : 'what they kept is yours to carry off', t: 0 };
+  G.banner = { text: nm.toUpperCase() + ' IS QUIET', sub: K ? 'break open what they kept, and raise your banner by its fire: then it is yours, and sends a cart home each morning' : s.kind === 'den' ? 'what is in it is yours. a young one could be raised by hand, with a kennel to keep it' : s.kind === 'mine' ? 'take what it holds, and claim it: it will send ore home' : 'what they kept is yours to carry off', t: 0 };
   hSay(nm[0].toUpperCase() + nm.slice(1) + ' is cleared.', '#ffd35a');
 }
 function hSiteTake(s) {
@@ -223,14 +227,15 @@ function hSiteNear(put) {
   for (const s of HC.sites) {
     const K = hCastleOf(s); if (K ? c.x < K.x0 - 30 || c.x > K.x1 + 30 || c.y < K.yN - 30 || c.y > K.yS + 50 : abs(s.x - c.x) > s.r + 20 || abs(s.y - c.y) > s.r + 20) continue; const L = hLandOf(s), sp = hSiteParts(s).spot;
     if (s.kind === 'grove') { if ((L.d | 0) !== hTownDay()) put(sp[0], sp[1], 26, { label: 'drink at the spring', ref: s, hold: 40, h: 24, act: () => hSpring(s) }); continue; }
+    if (K) hCastleNear(s, K, L, put);   // (its stores, the rest of its spoils, and a fallen camp's banner: 41-castles.js)
     if (!L.c || L.own) continue;
     if (s.kind === 'hold') { const rv = hRivalOf(s); if (rv && !rv.out) put(sp[0], sp[1], 28, { label: 'put out ' + rv.n + "'s fire, and light your own", ref: s, hold: 90, h: 24, act: () => { L.own = 1; hHoldTake(rv); } }); continue; }
-    if (L.left) put(sp[0], sp[1], 26, { label: HSITE_TAKE[s.kind], ref: s, hold: 50, h: 24, act: () => hSiteTake(s) });
+    if (K) continue; if (L.left) put(sp[0], sp[1], 26, { label: HSITE_TAKE[s.kind], ref: s, hold: 50, h: 24, act: () => hSiteTake(s) });
     else if (s.kind === 'mine') put(sp[0], sp[1], 26, { label: 'claim the mine for Hearthhold', ref: s, hold: 60, h: 24, act: () => { L.own = 1; G.dirty = true; sfx('quest', 0); G.banner = { text: 'THE MINE IS YOURS', sub: 'a cart of ore will come home from it each morning', t: 0 }; hSay('The mine is Hearthhold\'s now.', '#ffd35a'); } });
   }
 }
 // each morning: what the places you hold send home. Returns how many sent a cart
-function hLandDay(d) { hCastleMend(); let n = 0; for (const s of HC.sites) { const L = HS.land[s.id]; if (s.kind === 'mine' && L && L.own) { hAdd('ore', 3 + s.lv); hAdd('stone', 2); n++; } } return n; }
+function hLandDay(d) { hCastleMend(); let n = hCastleCarts(); for (const s of HC.sites) { const L = HS.land[s.id]; if (s.kind === 'mine' && L && L.own) { hAdd('ore', 3 + s.lv); hAdd('stone', 2); n++; } } return n; }
 
 // ---------------- the minds of what lives out here ----------------
 // someone not of theirs, come too near (those who creep are nearer before they are noticed)

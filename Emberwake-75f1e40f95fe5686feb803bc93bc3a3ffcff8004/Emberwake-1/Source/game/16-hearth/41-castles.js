@@ -12,9 +12,10 @@
 //  Who keeps it (17-sites.js asks hCastleRoles): a guard on the gate, men in the yard, a patrol going round inside, a
 //  reserve asleep in the barracks that turns out when the horn goes, and in front of the keep its captain: the warden
 //  of the hall themself, or the outlaws' chief. Up on the towers are bows (not men you can reach: storm the tower's
-//  foot, inside the wall, and its bow is silenced). What is kept there (the armoury, the stores, the strongroom) can be
-//  broken open and carried off once nobody stands over it. A camp whose stakes you hold can fly your banner, and sends
-//  a cart home each morning; a warden's hall is taken as it always was, by its fire (7-raids.js: hHoldTake).
+//  foot, inside the wall, and its bow is silenced). What is kept there (the stores, the armoury, the strongroom) can be
+//  broken open and carried off once nobody stands over it. A fallen camp can fly your banner: then it is not lived in
+//  again, its gate and its bows are yours, and it sends a cart home each morning; a warden's hall is taken as it always
+//  was, by its fire (7-raids.js: hHoldTake), and its gate and bows are yours too.
 //  Kept with the town, in HS.land[id] (17-sites.js): g, how much of the gate still stands (1 whole, 0 broken; gi, the
 //  inner gate's); m, which of the garrison are dead (a bit for each, in hSiteComp's order); lt, which stores have been
 //  broken open.
@@ -119,6 +120,8 @@ function hCastlePlan(s, tier, lay, cx, cy, wet) {
   K.yard = [K.x0 + 4, K.yN + 4, K.x1 - 4, K.yS - 2];
   // (built where the water is: whatever would stand in it is left out)
   if (wet) { K.blds = K.blds.filter(b => hCastleDry(b.x - b.b[0], b.y - b.b[1] - 6, b.x + b.b[0], b.y + 2)); K.towers = K.towers.filter(t => hCastleDry(t.x - 6, t.y - 6, t.x + 6, t.y)); K.loot = K.loot.filter(q => hCastleDry(q.x - 4, q.y - 4, q.x + 4, q.y + 4)); }
+  // (where its fire is: a hall's is put out there, and a fallen camp's banner goes up beside it)
+  const fb = K.blds.find(b => b.o && b.o.fire); K.fire = fb ? [fb.x, fb.y + 10] : [K.posts.yard[0], K.posts.yard[1]];
   return K;
 }
 function hCastleDry(x0, y0, x1, y1) { for (let y = y0; y <= y1; y += 4) for (let x = x0; x <= x1; x += 4) { const k = HC.k[hTileOf(x, y)]; if (k === HK.water || k === HK.bridge) return false; } return true; }
@@ -180,6 +183,28 @@ function hBowman(c, x, y, ci, dir, hot) {
   c.fillStyle = '#c98a64'; c.fillRect(x - 1, y - 6, 3, 2); c.fillStyle = HPAL.iron[4]; c.fillRect(x - 1, y - 7, 3, 1);
   c.fillStyle = HPAL.wood[4]; const bx = x + (dir < 0 ? -2 : 2); c.fillRect(bx, y - 6, 1, 5); c.fillRect(bx + (dir < 0 ? -1 : 1), y - 7, 1, 1); c.fillRect(bx + (dir < 0 ? -1 : 1), y - 1, 1, 1);
   if (hot) { c.fillStyle = '#fff1a8'; c.fillRect(bx + (dir < 0 ? -1 : 1), y - 4, 1, 1); }
+}
+// what is kept, where it is kept (x, y: its foot): the stores a crate and a sack, the armoury a chest bound with iron
+// under a rack of spears, the strongroom an iron-bound box with a brass lock. Broken open: the lid thrown back and the
+// inside dark, a crate stove in, the rack bare
+function hCastleChest(c, x, y, role, open) {
+  const Wd = HPAL.wood, I = HPAL.iron, Cl = HPAL.cloth; x = round(x); y = round(y);
+  c.fillStyle = 'rgba(10,8,14,.3)'; c.fillRect(x - 8, y - 1, 16, 2);
+  if (role === 'store') {
+    c.fillStyle = INK; c.fillRect(x - 7, y - 9, 10, 9); c.fillStyle = Wd[open ? 2 : 3]; c.fillRect(x - 6, y - 8, 8, 7); c.fillStyle = Wd[1]; c.fillRect(x - 6, y - 5, 8, 1); c.fillRect(x - 3, y - 8, 1, 7); c.fillStyle = Wd[5]; c.fillRect(x - 6, y - 8, 8, 1);
+    if (open) { c.fillStyle = INK; c.fillRect(x - 5, y - 8, 4, 4); c.fillStyle = Wd[2]; c.fillRect(x - 9, y - 1, 4, 1); c.fillRect(x + 4, y, 3, 1); }
+    else { c.fillStyle = INK; c.fillRect(x + 2, y - 7, 6, 7); c.fillStyle = Cl[3]; c.fillRect(x + 3, y - 6, 4, 5); c.fillStyle = Cl[5]; c.fillRect(x + 3, y - 6, 2, 1); c.fillStyle = Cl[1]; c.fillRect(x + 4, y - 7, 2, 1); }
+    return;
+  }
+  if (role === 'armory') {   // (the rack behind, then the chest)
+    c.fillStyle = Wd[1]; c.fillRect(x - 7, y - 16, 14, 1); c.fillRect(x - 7, y - 16, 1, 9); c.fillRect(x + 6, y - 16, 1, 9);
+    if (!open) { for (let k = -4; k <= 4; k += 3) { c.fillStyle = Wd[4]; c.fillRect(x + k, y - 17, 1, 10); c.fillStyle = I[5]; c.fillRect(x + k, y - 19, 1, 2); } }
+  }
+  const gold = role === 'keep';
+  c.fillStyle = INK; c.fillRect(x - 6, y - 8, 12, 8); c.fillStyle = gold ? I[2] : Wd[2]; c.fillRect(x - 5, y - 7, 10, 6); c.fillStyle = gold ? I[3] : Wd[3]; c.fillRect(x - 5, y - 7, 10, 2);
+  c.fillStyle = gold ? I[4] : I[3]; c.fillRect(x - 4, y - 7, 1, 6); c.fillRect(x + 3, y - 7, 1, 6);
+  if (open) { c.fillStyle = INK; c.fillRect(x - 6, y - 12, 12, 4); c.fillStyle = gold ? I[3] : Wd[3]; c.fillRect(x - 5, y - 11, 10, 2); c.fillStyle = '#120d0b'; c.fillRect(x - 5, y - 7, 10, 2); }
+  else { c.fillStyle = gold ? '#e0b44a' : I[4]; c.fillRect(x - 1, y - 6, 2, 2); if (gold) { c.fillStyle = '#fff1a8'; c.fillRect(x - 1, y - 6, 1, 1); } }
 }
 // the yard inside the walls: the trodden earth of the bailey, a cobbled way from the gate up to the keep, a step of
 // cobbles before each door that matters, and (in a fortress) the inner ward paved from wall to wall. Grass comes up along
@@ -259,7 +284,7 @@ function hCastleList(s, K, list, lights, shine, x0, x1, y0, y1) {
   for (const [x, runs] of [[K.x0, R.w], [K.x1, R.e]]) for (let y = K.yN + 8; y < K.yS - 4; y += 16) { const ya = y; list.push([min(K.yS - 6, ya + 12), 2, () => { for (let k = 0; k < 4; k++) { const yy = ya + k * 4; if (yy >= K.yS - 4 || !runs.some(r => yy >= r[0] && yy <= r[1])) continue; hWallSlab(ctx, x, yy, art, hg || 11 + ((yy >> 2) & 1), art > 1 && (yy >> 3) & 1); } }]); }
   // the towers, and the bows up them
   for (const t of K.towers) {
-    const sp = pic(t.k, t.lv, K.seed), T = V && V.tw ? V.tw[K.towers.indexOf(t)] : null, man = !own && t.bow && (V ? T && !T.down : lit);
+    const sp = pic(t.k, t.lv, K.seed), T = V && V.tw ? V.tw[K.towers.indexOf(t)] : null, man = t.bow && (V ? T && !T.down : lit);   // (yours, once it is yours)
     list.push([t.y - 1, 2, () => { hCastleSp(ctx, sp, t.x, t.y, fl, lit); if (man && art < 3) hBowman(ctx, t.x + t.top[0], t.y + t.top[1], ci, T ? T.dir : 1, T && HU.t - T.shotT < 8); else if (man && T && HU.t - T.shotT < 8) { ctx.fillStyle = '#fff1a8'; ctx.fillRect(t.x, t.y + t.top[1] - 2, 1, 2); } }]);
     if (lit) for (const q of sp.fire) lights.push([t.x - sp.ax + q[0], t.y - sp.h + q[1] - 3, 32]);
   }
@@ -273,7 +298,7 @@ function hCastleList(s, K, list, lights, shine, x0, x1, y0, y1) {
       if (fade) ctx.globalAlpha = .6; hCastleSp(ctx, sp, G.x, gy + 1, fl, lit); ctx.globalAlpha = 1;
       const r = sp.gate || [((sp.w - 22) >> 1), sp.h - 22, 22, 21], hp = hCastleGateHp(s, K, inner), st = hp <= 0 ? 'broken' : b && (b.open || b.pass) ? 'open' : 'shut';
       hCastleDoor(ctx, tx + r[0], ty + r[1], r[2], r[3], gl, st, b && b.flash > 0); if (b && b.flash > 0) b.flash--;
-      if (!inner) for (const [bx, by] of G.bows) { const T = V && V.gw ? V.gw[G.bows.findIndex(q => q[0] === bx)] : null; if (!own && (V ? T && !T.down : lit) && art < 3) hBowman(ctx, bx, by, ci, T ? T.dir : 1, T && HU.t - T.shotT < 8); }
+      if (!inner) for (const [bx, by] of G.bows) { const T = V && V.gw ? V.gw[G.bows.findIndex(q => q[0] === bx)] : null; if ((V ? T && !T.down : lit) && art < 3) hBowman(ctx, bx, by, ci, T ? T.dir : 1, T && HU.t - T.shotT < 8); }
       if (hp > 0 && hp < 1 && V) { ctx.fillStyle = INK; ctx.fillRect(G.x - 11, ty - 5, 22, 3); ctx.fillStyle = '#ffd35a'; ctx.fillRect(G.x - 10, ty - 4, max(1, round(20 * hp)), 1); }
     }]);
     if (lit) { lights.push([G.x - 14, gy - 18, 30]); lights.push([G.x + 14, gy - 18, 30]); }
@@ -285,6 +310,8 @@ function hCastleList(s, K, list, lights, shine, x0, x1, y0, y1) {
     list.push([B.y, 2, () => hCastleSp(ctx, sp, B.x, B.y, fl, lit)]);
     shine.push([sp, B.x - sp.ax, B.y - sp.h, 0, lit ? 1 : 0]); if (lit) { if (sp.win.length) lights.push([B.x - sp.ax + sp.door, B.y - 10, 30]); for (const q of sp.glow) lights.push([B.x - sp.ax + q[0], B.y - sp.h + q[1], q[2] * 1.2]); }
   }
+  // what is kept there, whole or broken open
+  for (const p of K.loot) list.push([p.y - .5, 2, () => hCastleChest(ctx, p.x, p.y, p.role, hCastleOpened(L, p))]);
   // your own colours over a stronghold you hold
   if (own) list.push([K.yS + 4, 2, () => hBannerDraw(ctx, K.gate.x + (K.gate.w >> 1) + 6, K.yS + 6, 2)]);
 }
@@ -353,12 +380,14 @@ function hCastleRoles(K, comp) {
   if (P.patrol) pick('patrol', K.tier === 'fortress' ? 3 : 2, ['spear', 'brute', 'shield']);
   return out;
 }
-// which of them are dead (a bit for each). A place kept before this knew only how many were left: the reserve goes first,
-// then the yard, the patrol, the gate and the keep, and the captain last
+// which of them are dead (a bit for each): those the place knows by name (L.m), and then, where it knows only how many are
+// left (L.n: a place kept before strongholds, or a party from the war table that thinned them), more of them: the reserve
+// first, then the yard, the patrol, the gate and the keep, and the captain last
 function hCastleDead(L, comp, roles) {
-  const n = comp.length, full = n >= 31 ? 0x7fffffff : (1 << n) - 1; if (L.m !== undefined) return L.m & full; if (!(L.n >= 0) || L.n >= n) return 0;
-  let dead = 0, alive = n; for (const r of ['res', 'yard', 'patrol', 'gate', 'keep']) for (let i = n - 1; i >= 0 && alive > L.n; i--) if (roles[i] === r && comp[i] !== 'captain' && !(dead & (1 << i))) { dead |= 1 << i; alive--; }
-  if (alive > L.n && comp[0] === 'captain') dead |= 1; return dead;
+  const n = comp.length, full = n >= 31 ? 0x7fffffff : (1 << n) - 1; let dead = L.m !== undefined ? L.m & full : 0, alive = 0;
+  for (let i = 0; i < n; i++) if (!(dead & (1 << i))) alive++; if (!(L.n >= 0) || alive <= L.n) return dead;
+  for (const r of ['res', 'yard', 'patrol', 'gate', 'keep']) for (let i = n - 1; i >= 0 && alive > L.n; i--) if (roles[i] === r && comp[i] !== 'captain' && !(dead & (1 << i))) { dead |= 1 << i; alive--; }
+  if (alive > L.n && comp[0] === 'captain' && !(dead & 1)) dead |= 1; return dead;
 }
 const hCastleIn = (K, x, y) => x > K.x0 && x < K.x1 && y > K.yN && y < K.yS;
 // whom each post fights
@@ -481,6 +510,62 @@ function hCastleCross(ax, ay, bx, by) {
     for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, y = ay + (by - ay) * t; if (hCastleIn(K, x, y) !== a) return abs(y - K.yS) < 8 && x > K.gate.x0 && x < K.gate.x1 && K.gb && K.gb.open ? null : [x, y]; }
   }
   return null;
+}
+
+// ---------------- what is kept there, and taking it ----------------
+// By its kind: the stores (food and timber), the armoury (iron; steel behind stone), and from the fort up the strongroom
+// in the keep (ember; relics in a warden's hall). Each can be broken open once none of theirs stands over it, fallen or
+// not (it sounds the horn): what will not go on your back waits with the place (L.left) until you come back for it, and
+// L.lt keeps which have been broken open. Once the place is lived in again they are full again
+const HCLOOT = { store: 'the stores', armory: 'the armoury', keep: 'the strongroom' };
+const HCT_RANK = { stockade: 1, fort: 2, castle: 3, fortress: 4 };
+function hCastleHoard(s, K, role) {
+  const t = HCT_RANK[K.tier], q = hPackBlank();
+  if (role === 'store') { q.food = 8 + 6 * t + 2 * s.lv; q.wood = 6 + 4 * t; if (t >= 2) q.planks = 3 * t; if (t >= 3) q.stone = 4 * t; }
+  else if (role === 'armory') { q.iron = 4 + 4 * t + s.lv; if (t >= 2) q.ore = 2 * t; if (t >= 3) q.steel = 2 * t - 4; }
+  else { q.ember = 1 + 2 * t; q.iron = 2 * t; if (s.kind === 'hold') q.relics = (t >= 4 ? 2 : 1) * (hTech('relicl') ? 2 : 1); if (t >= 4) q.crystal = 1; }
+  return q;
+}
+const hCastleLtAll = K => (1 << K.loot.length) - 1;
+const hCastleOpened = (L, p) => ((L.lt | 0) >> p.i & 1) === 1;
+// all that is still in it, kept and left (17-sites.js: hSiteLoot: what a party from the war table carries off, the lot)
+function hCastleSpoils(s, K) {
+  const L = hLandOf(s), q = hPackBlank();
+  for (const p of K.loot) if (!hCastleOpened(L, p)) { const h = hCastleHoard(s, K, p.role); for (const r of HRES) q[r] += h[r]; }
+  if (L.left) for (const r of HRES) q[r] += L.left[r] | 0;
+  return q;
+}
+// whether one of theirs stands over it
+function hCastleWatched(s, p) { const V = HSITE.live[s.id]; if (!V || !V.sd) return false; let w = false; hNear(p.x, p.y, 80, o => { if (!w && hAlive(o) && o.team === V.sd.team && hypot(o.x - p.x, o.y - p.y) < 80) w = true; }); return w; }
+// broken open: onto the pile of what is to be carried off, and as much of it as you can carry onto your back
+function hCastleBreak(s, K, p) {
+  const L = hLandOf(s); if (hCastleOpened(L, p)) return false; const h = hCastleHoard(s, K, p.role); L.lt = (L.lt | 0) | 1 << p.i; L.left = L.left || hPackBlank();
+  for (const r of HRES) L.left[r] = (L.left[r] | 0) + h[r];
+  sfx('brk', 0); hFx('burst', p.x, p.y - 8, { life: 18 }); hPopAt(p.x, p.y - 24, HCLOOT[p.role].slice(4).toUpperCase() + ' BROKEN OPEN', '#ffd35a'); G.dirty = true;
+  if (!L.c) hCastleAlarm(s, HU.cmd); return hSiteTake(s);
+}
+// what the warden can do here (17-sites.js: hSiteNear asks): break open what is kept, carry off the rest, raise a banner
+function hCastleNear(s, K, L, put) {
+  const rv = s.kind === 'hold' ? hRivalOf(s) : null; if (rv && rv.truce && !L.c) return;   // (in a peace, what is theirs stays theirs)
+  let rest = 0; if (L.left) for (const r of HRES) rest += L.left[r] | 0;
+  for (const p of K.loot) {
+    if (!hCastleOpened(L, p)) { if (!hCastleWatched(s, p)) put(p.x, p.y, 24, { label: 'break open ' + HCLOOT[p.role], ref: 'cl' + s.id + ':' + p.i, hold: 70, h: 22, act: () => hCastleBreak(s, K, p) }); }
+    else if (rest) put(p.x, p.y, 24, { label: 'carry off the rest of the spoils', ref: 'cr' + s.id, hold: 40, h: 22, act: () => hSiteTake(s) });
+  }
+  if (s.kind === 'camp' && L.c && !L.own) put(K.fire[0], K.fire[1], 28, { label: 'raise the banner of Hearthhold on its wall', ref: 'cb' + s.id, hold: 90, h: 24, act: () => hCastleRaise(s, K) });
+}
+// your banner over a camp that has fallen: it is not lived in again, its gate and its bows are yours, and each morning
+// it sends a cart home (hCastleCarts)
+function hCastleRaise(s, K) {
+  const L = hLandOf(s); if (L.own) return false; L.own = 1; G.dirty = true; sfx('quest', 0); sfx('horn', 0); hFx('ring', K.fire[0], K.fire[1] - 6, { life: 30, r: 34, col: '#ffd35a' });
+  G.banner = { text: 'THE ' + K.tier.toUpperCase() + ' IS YOURS', sub: 'your banner is on its wall and your bows are on its towers. a cart will come home from it each morning', t: 0 };
+  hSay('Your banner goes up over the ' + K.tier + '. It is Hearthhold\'s now.', '#ffd35a'); hNews("An outlaws' " + K.tier + ' in ' + HC.regs[s.reg].name + ' flies the banner of Hearthhold now.', '#ffd35a');
+  return false;
+}
+// each morning, from every camp that flies your banner (17-sites.js: hLandDay). Returns how many sent one
+function hCastleCarts() {
+  let n = 0; for (const s of HC.sites) { const L = HS.land[s.id], K = s.kind === 'camp' && L && L.own ? hCastleOf(s) : null; if (!K) continue; const t = HCT_RANK[K.tier]; hAdd('wood', 3 + 2 * t); hAdd('food', 3 + 2 * t); if (t >= 2) hAdd('iron', t); n++; }
+  return n;
 }
 
 // ---------------- a tick of each stronghold with its people about ----------------

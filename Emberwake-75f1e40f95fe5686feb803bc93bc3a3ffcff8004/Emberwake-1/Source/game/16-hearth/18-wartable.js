@@ -20,7 +20,7 @@ const HMIS = {
   hunt: { n: 'HUNT', v: 'hunting', work: 1200, d: 'For meat. A den is cleared by it; open ground gives game.' },
   raid: { n: 'RAID', v: 'raiding', work: 500, d: 'Fall on whoever holds it, and carry off what they kept.' },
   burn: { n: 'BURN', v: 'burning', work: 500, d: 'Fire in their stores. They are weaker for it and slower to come again, and it will be remembered.' },
-  take: { n: 'TAKE', v: 'storming', work: 700, d: 'Break in, and hold it: a mine sends ore home each morning, and a hall sends carts.' }
+  take: { n: 'TAKE', v: 'storming', work: 700, d: 'Break in, and hold it: a mine sends ore home each morning, a camp behind stakes flies your banner and sends a cart, and a hall sends carts.' }
 };
 // who is worth most at it, by what is met there
 const HMHINT = { men: 'blades stand best against men', beast: 'pikes stop beasts; bows and hounds bring them down', dead: 'bows and axes do best against the dead', walls: 'axes are worth half as much again against walls', scout: 'scouts, hounds and hawks see most, and are seen least', forage: 'scouts and boars carry most', hunt: 'bows, hounds and hawks bring in most' };
@@ -72,12 +72,12 @@ function hMissionKinds(s, R) {
   const seen = !!HS.seen[R.id]; if (!s) return seen ? ['scout', 'forage', 'hunt'] : ['scout'];
   const L = HS.land[s.id], held = hSiteHeld(s).length > 0, rv = s.kind === 'hold' ? hRivalOf(s) : null;
   if (s.kind === 'den') return held ? ['hunt'] : []; if (s.kind === 'hold') return rv && !rv.out ? ['raid', 'burn', 'take'] : [];
-  if (s.kind === 'mine') return L && L.own ? [] : held ? ['raid', 'take'] : ['take']; if (s.kind === 'camp') return held ? ['raid', 'burn'] : [];
+  if (s.kind === 'mine') return L && L.own ? [] : held ? ['raid', 'take'] : ['take']; if (s.kind === 'camp') return held ? ['raid', 'burn'] : hCastleOf(s) && L && L.c && !L.own ? ['take'] : [];   // (a fallen camp behind stakes: your banner on it)
   return s.kind === 'grove' ? [] : held ? ['raid'] : [];
 }
 // what they would meet there: the kind of fight it is, and how much of one
-function hSiteType(s, k) { if (s.kind === 'hold' && k !== 'raid') return 'walls'; const H = hSiteComp(s); let b = 0, d = 0; for (const q of H) { if (q === 'wolf' || q === 'boar' || q === 'bear') b++; else if (q === 'husk' || q === 'gaunt' || q === 'wight') d++; } return b * 2 > H.length ? 'beast' : d * 2 > H.length ? 'dead' : 'men'; }
-function hMissionFoe(k, s) { return hSiteStr(s) * (s.kind === 'hold' ? (k === 'raid' ? .6 : k === 'burn' ? .8 : 1.3) : 1); }
+function hSiteType(s, k) { const K = s.kind !== 'grove' && hCastleOf(s); if ((s.kind === 'hold' || K && K.tier !== 'stockade') && k !== 'raid') return 'walls'; const H = hSiteComp(s); let b = 0, d = 0; for (const q of H) { if (q === 'wolf' || q === 'boar' || q === 'bear') b++; else if (q === 'husk' || q === 'gaunt' || q === 'wight') d++; } return b * 2 > H.length ? 'beast' : d * 2 > H.length ? 'dead' : 'men'; }
+function hMissionFoe(k, s) { const K = s.kind !== 'grove' && hCastleOf(s); return hSiteStr(s) * (s.kind === 'hold' ? (k === 'raid' ? .6 : k === 'burn' ? .8 : 1.3) : 1) * (K && k !== 'raid' ? 1 + .08 * HCT_RANK[K.tier] : 1); }   // (and its walls stand with them, unless all you are after is the carts on the road)
 function hMissionPow(who, pk, type) {
   const fl = hForgeLv(); let p = 0;
   for (const a of who) p += 1.25 * (1 + .28 * hRankOf(a)) * (1 + .1 * fl) * (.5 + .5 * hHpOf(a)) * (HMATCH[a.c][type] || 1);
@@ -161,8 +161,10 @@ function hMissionResolve(M) {
       else if (k === 'burn') { rv.str = max(1, rv.str - 2); rv.cd = max(rv.cd, 72000); rv.grudge += 3; say('The stores of ' + rv.hold + ' are burning. ' + rv.n + ' will be a while coming again.', '#7ddc6f'); news = 'The stores of ' + rv.hold + ' burned, and it was your people who lit them.'; }
       else { L.c = max(.01, r2(worldDays())); L.n = 0; L.left = null; L.own = 1; say(rv.hold + ' is stormed: its fire is put out, and yours lit.', '#ffd35a'); hHoldTake(rv); }
     } else if (res.win) {
-      const loot = k === 'burn' ? null : held ? hSiteLoot(s) : L.left; if (held) { L.c = max(.01, r2(worldDays())) + (k === 'burn' ? HSITE_BACK[s.kind] : 0); L.n = 0; } L.left = null; if (loot) for (const r in loot) add(r, loot[r]);
-      if (k === 'take' && s.kind === 'mine') { L.own = 1; say('The old mine is ' + (held ? 'cleared and ' : '') + 'claimed: a cart of ore will come home from it each morning.', '#7ddc6f'); news = 'The old mine in ' + R.name + ' is worked for Hearthhold now.'; }
+      // (a stronghold: all that was kept in it comes away, or burns, whoever still held it)
+      const K = hCastleOf(s), loot = k === 'burn' ? null : held || K ? hSiteLoot(s) : L.left; if (held) { L.c = max(.01, r2(worldDays())) + (k === 'burn' ? HSITE_BACK[s.kind] : 0); L.n = 0; } if (K) L.lt = hCastleLtAll(K); L.left = null; if (loot) for (const r in loot) add(r, loot[r]);
+      if (k === 'take' && K && s.kind === 'camp') { L.own = 1; say('Your banner flies over the ' + K.tier + ' now: a cart will come home from it each morning.', '#7ddc6f'); news = "An outlaws' " + K.tier + ' in ' + R.name + ' flies the banner of Hearthhold now.'; }
+      else if (k === 'take' && s.kind === 'mine') { L.own = 1; say('The old mine is ' + (held ? 'cleared and ' : '') + 'claimed: a cart of ore will come home from it each morning.', '#7ddc6f'); news = 'The old mine in ' + R.name + ' is worked for Hearthhold now.'; }
       else { say(k === 'burn' ? 'The camp is burned to the ground. Nobody will winter there.' : cap(nm) + ' is cleared, and what was in it is on its way home.', '#7ddc6f'); news = cap(nm) + ' in ' + R.name + (k === 'burn' ? ' was burned out by your people.' : ' was cleared by your people.'); }
     } else {
       if (!rv && held) L.n = max(1, round(held * (1 - clamp(res.ratio * .45, .1, .6)))); if (rv) rv.grudge += 1;
@@ -258,11 +260,12 @@ function hTableWords(s, R, seen) {
   const S = HS, out = [];
   if (!s) { if (!seen) return [['Nobody of yours has been there. Scouts would put it on the map, and say who holds what.', '#b9bdd0']]; const n = HC.sites.filter(q => q.reg === R.id).length; return [['It gives ' + Object.keys(HFORAGE[R.bio] || HFORAGE.vale).join(', ') + ' to those who work it. ' + (R.home ? 'Your own vale.' : ['Quiet ground.', 'Not safe ground.', 'Dangerous ground.'][min(2, R.ring | 0)]) + ' ' + n + (n === 1 ? ' place' : ' places') + ' known in it.', '#b9bdd0']]; }
   const L = S.land[s.id], rv = s.kind === 'hold' ? hRivalOf(s) : null, held = hSiteHeld(s);
-  if (rv) { if (rv.out) return [['Yours. Its carts come in each morning.', '#7ddc6f']]; out.push([rv.n + ': ' + HRT[rv.trait].d + '.', HRCOL[rv.col][0]]); out.push(['Held by ' + hSiteWho(s) + ': ' + hStrWord(rv) + '.' + (rv.truce ? ' There is peace between you: this would break it.' : ''), rv.truce ? '#ff9a8a' : '#e9dcc0']); return out; }
+  const K = s.kind !== 'grove' && hCastleOf(s), behind = K ? ', behind ' + (K.tier === 'stockade' ? 'a stockade' : K.tier === 'fort' ? 'the stakes of a fort' : 'the walls of a ' + K.tier) : '';
+  if (rv) { if (rv.out) return [['Yours. Its carts come in each morning, and its bows are yours.', '#7ddc6f']]; out.push([rv.n + ': ' + HRT[rv.trait].d + '.', HRCOL[rv.col][0]]); out.push(['Held by ' + hSiteWho(s) + behind + ': ' + hStrWord(rv) + '.' + (rv.truce ? ' There is peace between you: this would break it.' : ''), rv.truce ? '#ff9a8a' : '#e9dcc0']); return out; }
   if (s.kind === 'grove') return [['A spring. Its water mends whoever drinks, once a day. Nothing to send anyone for: go yourself.', '#b9bdd0']];
-  if (L && L.own) return [['Yours. A cart of ore comes home from it each morning.', '#7ddc6f']];
-  if (held.length) return [['Held by ' + hSiteWho(s) + '.', '#e9dcc0']];
-  const d = L && L.c ? ceil(L.c + HSITE_BACK[s.kind] - worldDays()) : 0; return [['Quiet: nobody holds it' + (d > 0 ? ', for ' + d + (d === 1 ? ' more day.' : ' more days.') : '.') + (s.kind === 'mine' ? ' It could be claimed.' : ''), '#b9bdd0']];
+  if (L && L.own) return [[K ? 'Yours: your banner is on its wall and your bows on its towers. A cart comes home from it each morning.' : 'Yours. A cart of ore comes home from it each morning.', '#7ddc6f']];
+  if (held.length) return [['Held by ' + hSiteWho(s) + behind + '.', '#e9dcc0']];
+  const d = L && L.c ? ceil(L.c + HSITE_BACK[s.kind] - worldDays()) : 0; return [['Quiet: nobody holds it' + (d > 0 ? ', for ' + d + (d === 1 ? ' more day.' : ' more days.') : '.') + (s.kind === 'mine' ? ' It could be claimed.' : K ? ' Raise your banner by its fire, and it stays yours.' : ''), '#b9bdd0']];
 }
 // the chosen place: what is known, what could be done there, who is to go, and how it weighs
 function hTableCard(c, x, y, w, h, small) {
