@@ -1,4 +1,7 @@
-# Driving the Hearth (the town the page opens on: game/16-hearth) in a real browser, for the tests in tests/hearth.
+# Driving the Hearth (the town: game/16-hearth) in a real browser, for the tests in tests/hearth.
+# The page opens on the account sign-in board, and an account's town comes from its server (15-social). The tests have
+# no server: where the page stops on the board, the town is opened as the page used to open it, kept on this device
+# under a profile of its own (the one it was saved under, if there is one, or a new one).
 # A test makes a Town, pokes the game with js(), lets time pass with step(), says what it expects with check(),
 # and ends with done(). Every Town starts from nothing: a new browser profile, so a new town on a cold hearth.
 import json, sys
@@ -26,6 +29,21 @@ GROWN = """(() => {
 })()"""
 
 
+# (the page is on the sign-in board: open the town kept on this device, or a new one)
+OPEN_LOCAL = """() => { if (typeof G === 'undefined' || G.state !== 'accounts' || typeof hearthFresh !== 'function') return false;
+  let p = ACCOUNT.profiles.find(v => v.id === 'hearth'); if (!p) { p = { id: 'hearth', name: 'Warden', skin: 0, hat: 0, trail: 0 }; ACCOUNT.profiles.push(p); writeAccountProfiles(); }
+  if (!accountSwitch('hearth')) return false; UI.focus = null; if (typeof onlineHide === 'function') onlineHide();
+  const meta = SAVE.list.find(m => m && m.hearth); if (meta) hearthOpen(meta); else hearthFresh(); return true; }"""
+IN_PLAY = "typeof G !== 'undefined' && G.state === 'play' && typeof HS !== 'undefined' && !!HS"
+
+
+def open_town(pg):
+    """Wait for the page to settle on the town or on the sign-in board; from the board, open the town kept here."""
+    pg.wait_for_function("(%s) || (typeof G !== 'undefined' && G.state === 'accounts')" % IN_PLAY, timeout=60000)
+    if pg.evaluate(OPEN_LOCAL):
+        pg.wait_for_function(IN_PLAY, timeout=60000)
+
+
 class Town:
     def __init__(self, size=(1280, 720), query='', phone=False):
         self.errs, self.bad = [], 0
@@ -42,7 +60,7 @@ class Town:
             self.wait_play()
 
     def wait_play(self):
-        self.pg.wait_for_function("typeof G !== 'undefined' && G.state === 'play' && typeof HS !== 'undefined' && !!HS", timeout=60000)
+        open_town(self.pg)
         self.pg.evaluate("G.manual = true")   # the test turns the clock by hand from here on
 
     def other(self, query=''):
@@ -50,6 +68,8 @@ class Town:
         pg = self.b.new_context(viewport={'width': 1280, 'height': 720}).new_page()
         pg.on('pageerror', lambda e: self.errs.append('PAGEERROR ' + str(e)))
         pg.goto(HEARTH_URL + query)
+        if 'classic' not in query:
+            open_town(pg)
         return pg
 
     def js(self, expr):
