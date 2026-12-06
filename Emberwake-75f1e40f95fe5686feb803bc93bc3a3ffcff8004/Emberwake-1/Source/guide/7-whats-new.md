@@ -2,6 +2,15 @@
 
 Newest first.
 
+## A town that runs itself
+
+- **The town at work, where you can see it.** Woodcutters walk out of the nearer gate to the trees past it, fell them and carry the logs home; quarrymen break stone at the face; miners dig the pit and, once there is a shaft, go down it and come up with the ore. The anvil rings and the bellows breathe at the forge, sawdust and stone chips fly at the sawmill and the stoneworks, and traders haggle at the market. Builders go to the store between blows for what the building is made of. What is made, and how fast, is as it was.
+- **Chores.** Those with no trade mend a gate that was hacked at, and run water to a fire; every bucket thrown puts it out sooner. The tavern has an innkeeper, and after dark some of the town stand drinking there.
+- **The bell.** A belfry on the green beside the keep. When raiders reach the town, or a beast gets inside the walls, one of the town runs to its rope and rings it, and everyone else makes for the keep (or indoors, while there is no keep). When it is over the all clear rings, and they go back to what they were doing.
+- **The watch.** A bowman of the town stands on every watchtower, on a stone keep's roof and on each gatehouse, turned to whatever he last shot at; on a stone wall, with a barracks, two sentries walk the north wall behind the merlons.
+- **Squads on their beat.** On a quiet day the squads at their posts walk a beat: the gate squads in toward the square and back, the third the length of the street. Out of a raid, a gate squad goes out to meet what comes up its road, and back to its post after.
+- **Signs over heads.** A small sign says what each of your people is about: a hammer at work, a sack carrying, a moon at rest, a question with nothing to do, a red badge running for cover, a bell for the one ringing it, and a shield over a squad on its beat and over the night watch. The lamplighter, the innkeeper, the stallkeepers and the carters have them too. **TOWN MARKS** in the settings shows them for those near you (and everyone while you look over the whole field), for everyone, or for nobody; the tip over someone has the same sign beside what they are doing.
+
 ## Strongholds: stockades, forts, castles and fortresses
 
 - **Every camp and hall stands behind walls now**, and the further from home the harder it is. An outlaws' camp near home is a **stockade** (stakes, a way in of logs, a bow on a platform at each end); further out, a **fort** (log watch posts at its corners, a gate with a bow over it, the chief's longhouse). The warden nearest home holds a **castle** (stone, square corner towers, a gatehouse, a keep and a barracks); the two far out hold **fortresses** (six round towers, a great gatehouse, and an inner wall round the keep, the armoury and the stores). Each has one gate, on its south side, and most a track up to it from the road.

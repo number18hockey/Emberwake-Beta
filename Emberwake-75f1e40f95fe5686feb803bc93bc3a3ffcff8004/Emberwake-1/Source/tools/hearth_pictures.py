@@ -116,6 +116,25 @@ def village(t, mid):
     t.pg.mouse.move(1118, 628); t.js(DAY); t.js("(() => { HVIL.lit = {}; for (const k of hWorkKeys()) delete HS.lots[k].w; hAssign(); for (const b of HS.beasts) if (b.heelT) { delete b.heelT; hBeastRole(b, 'heel'); } })()"); t.pg.evaluate(PUT, [mid + 30, 191, 0]); t.js("HARMY.sel = 15; hOrder('post'); HARMY.sel = 0"); t.step(60); t.js(CLEAR)
 
 
+# the town keeping itself: at work on a quiet morning, with the signs over heads (TOWN MARKS: ALL); then raiders at the gates,
+# the bell rung, its ringer at the rope and the town making for the keep. Afterwards the raiders are put down, the all clear
+# rung, and the town set to rights (the rivals as they were, no raid to come, the gates whole and nothing burning)
+def townlife(t, mid):
+    stand = "(([x, y]) => { const c = HU.cmd; c.x = c.px = hMid() + x; c.y = c.py = y; c.ang = Math.PI / 2; TOWN.snap = 1; })"
+    t.js(DAY); t.step(600)
+    t.pg.mouse.move(560, 2)
+    t.pg.evaluate(stand, [190, 196]); t.js("SETTINGS.marks = 'all'"); t.step(40); t.js(CLEAR); save(t, 'hearth_work.jpg'); t.js("SETTINGS.marks = 'near'")
+    t.js("""(() => { window._rv = HS.rivals.map(r => [r.cd, r.truce]); for (const r of HS.rivals) { r.cd = 0; r.truce = 0; } HS.raid = null; const R = hRaidStart('assault') || hRaidStart(); if (!R) return;
+      for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 240; g.y = 184; g.pi = g.pts.length; } })()""")
+    t.pg.evaluate(stand, [40, 200])
+    print('bell', t.until("HDEF.ringer && HDEF.ringer.act === 'ring' && HDEF.swing > 26", 900, 1))
+    t.js(CLEAR); save(t, 'hearth_bell.jpg')
+    t.js("(() => { for (const u of HU.list) if (u.team >= 3 && hAlive(u)) hHit(null, u, 9999); })()"); print('all clear', t.until("!HDEF.on && !HDEF.toll", 3000, 20)); t.step(200)
+    t.js("""(() => { (window._rv || []).forEach(([cd, truce], i) => { const r = HS.rivals[i]; if (r) { r.cd = cd; r.truce = truce; } }); HS.raid = null; HS.nextRaid = 1e9;
+      for (const s of ['w', 'e']) { const g = HS.gate[s]; if (g.lv) { g.hp = HGATE[g.lv].hp; g.down = 0; } } for (const k in HS.lots) { const L = HS.lots[k]; if (L.fire) { L.fire = 0; L.out = 0; delete L.bucket; } } })()""")
+    t.js(WHOLE); t.pg.mouse.move(1118, 628); t.js(DAY); t.js(CLEAR); t.pg.evaluate(PUT, [mid + 30, 191, 0]); t.js("HARMY.sel = 15; hOrder('post'); HARMY.sel = 0"); t.step(60); t.js(CLEAR)
+
+
 # the strongholds, on the country of seed 50 (it has one of each on dry ground): a fortress stormed, its gate broken in and the
 # squads through it; and an outlaws' fort fallen, its stores broken open and the warden at its armoury.
 # Taken last (the country is not the one the town began with afterwards).
@@ -183,6 +202,9 @@ def main():
     t.js("(() => { const c = HU.cmd; c.x = c.px = hMid() + 40; c.y = c.py = HPLAN.fire + 26; c.ang = -Math.PI / 2; TOWN.snap = 1; })()")
     t.pg.mouse.move(560, 2); t.step(40); t.js(CLEAR); save(t, 'hearth_keep.jpg'); t.pg.mouse.move(1118, 628)
     village(t, mid)
+    townlife(t, mid)
+    if ONLY and ONLY <= SAVED:   # (asked only for pictures taken by now)
+        t.done(); return
 
     # the pack: a hound, a boar and a hawk, and a bear at heel, in front of the kennel
     t.js("(() => { const c = HU.cmd, x = hLotPx(1) - 30, y = HPLAN.s - 30; c.x = c.px = x; c.y = c.py = y; c.ang = Math.PI / 2; HARMY.sel = 8; hOrder('follow'); HARMY.sel = 0; TOWN.camX = x; TOWN.camY = y; TOWN.snap = 1; })()")

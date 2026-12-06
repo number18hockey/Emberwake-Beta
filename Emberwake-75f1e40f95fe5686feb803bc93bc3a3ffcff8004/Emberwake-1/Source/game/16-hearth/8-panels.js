@@ -169,7 +169,7 @@ function hAskDraw(c, box) {
 // what is under the mouse, if it is somebody
 function hUnitTip(q) {
   const k = q.hp / q.maxhp, hw = q.st === 'down' ? 'down' : k > .85 ? 'unhurt' : k > .5 ? 'hurt' : k > .25 ? 'badly hurt' : 'nearly done';
-  if (q.a && q.a.c) return [[q.a.n + ', ' + HCLS[q.a.c].n.toLowerCase(), HSQ[q.a.sq].col, HUI_IC.sword], [HRANK[hRankOf(q.a)].toLowerCase() + ' of squad ' + HSQ[q.a.sq].n + ': ' + hw, HUI.paper]];
+  if (q.a && q.a.c) { const sd = q.team === 0 && q.sq ? hSquadDoing(q.sq) : null; return [[q.a.n + ', ' + HCLS[q.a.c].n.toLowerCase(), HSQ[q.a.sq].col, HUI_IC.sword], [HRANK[hRankOf(q.a)].toLowerCase() + ' of squad ' + HSQ[q.a.sq].n + ': ' + hw, HUI.paper], ...(sd ? [[sd[0], HUI.dim, hMarkIc(sd[1])]] : [])]; }   // (and what a posted squad is about: 44-marks.js)
   if (q.b) return [...hBeastTip(q.b).slice(0, 2), [(q.role === 'pack' ? 'runs with the pack' : q.role === 'heel' ? 'at your heel' : q.b.tr > 0 ? 'training' : 'in its pen') + ': ' + hw, HUI.dim]];
   const mine = q.team === 0, wild = q.team === 1;
   return [[(q.name || 'someone').toUpperCase(), mine ? '#9bcc68' : wild ? '#d9a066' : '#ff9a8a', mine ? null : HUI_IC.skull], [q.prey ? 'it will run' : q.calm ? 'it has not seen you' : mine ? hw : q.flee > 0 ? 'running' : hw, HUI.paper]];
@@ -264,7 +264,7 @@ function drawTownHud(c) {
     const f = TOWN.hoverFolk, hk = TOWN.hoverKey, q = TOWN.hoverUnit;
     if (TOWN.place && hk) TOWN.tip = hPlaceTip(hk);
     else if (q && (cmd || !HWD.danger)) TOWN.tip = hUnitTip(q);
-    else if (f) { const d = hFolkDoing(f); TOWN.tip = [[f.n, HUI.gold, HICON.folk], [d[0], HUI.text], [d[1], HUI.dim]]; }
+    else if (f) { const d = hFolkDoing(f); TOWN.tip = [[f.n, HUI.gold, HICON.folk], [d[0], HUI.text], [d[1], HUI.dim, hMarkIc(hMarkOf(f))]]; }
     else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [['THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold], [g.lv ? HGATE[g.lv].n.toLowerCase() + (g.hp <= 0 ? ', broken through' : '') : 'open: click to close it with a gate', HUI.dim]]; } }
     else if (hk && hk !== TOWN.sel) { const L = S.lots[hk], i = hKeyI(hk); TOWN.tip = hk === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], ['town level ' + HROMAN[S.fire] + ': ' + HFIRE[S.fire].n.toLowerCase(), HUI.dim]] : abs(i) > hReach() ? [['BEYOND THE LIGHT', HUI.mute]] : L ? hLotTip(hk, L) : [[hKeyRow(hk) === 's' ? 'OPEN GROUND' : S.ruins[hk] ? 'OLD WALLS' : 'EMPTY PLOT', '#fff1a8', HUI_IC.hammer], ['click to build', HUI.mute]]; }
   }

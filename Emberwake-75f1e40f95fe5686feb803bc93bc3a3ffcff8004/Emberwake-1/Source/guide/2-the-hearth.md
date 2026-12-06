@@ -109,7 +109,7 @@ Buildings stand on the far side of the street; fields, the well, the kennel, the
 | **WOODCUTTERS**: camp, saw yard, timber lodge, foresters' hall | a spark | its people bring in wood |
 | **FIELD**: field, fenced field, watered field | a spark | food. The first three mouths find their own, and everyone after that needs feeding |
 | **STONECUTTERS**: yard, masons' lodge, quarry, deep quarry | a campfire | its people bring in stone |
-| **MINE**: prospect pit, mine head, deep shaft, great mine | a campfire | its people dig ore out of the hills |
+| **MINE**: prospect pit, mine head, deep shaft, great mine | a campfire | its people dig ore out of the hills: in the open at a prospect pit, and from a mine head on they go down the shaft and come up with the ore |
 | **SAWMILL**: saw pit, sawmill, water sawmill | a campfire | saws wood into planks |
 | **FORGE**: bloomery, forge, armoury, steelworks, ember forge | a campfire | smelts ore into iron, and from an armoury on can temper steel. A better forge arms every soldier better, and makes arms and tools for you (see *Your own arms*) |
 | **WELL** (one): well, pump house | a campfire | every field gives a quarter more (two fifths with a pump house) |
@@ -211,6 +211,32 @@ Wanderers come to a fire that burns well, if there is a free bed and something t
 - Work is done by daylight. At night the lamps are lit and the town sleeps.
 
 ![A town some way along](pictures/hearth_town.jpg)
+
+### The town at work
+
+- **At their trade, where you can see it.** Woodcutters walk out of the nearer gate to the trees past it, fell one and carry the logs home. Quarrymen break stone at the quarry's face. Miners dig the pit and, once there is a shaft, go down it and come up with the ore. At the forge the anvil rings and the bellows breathe; sawdust flies at the sawmill, chips at the stoneworks, and traders haggle at the market. What a yard makes is carried to the store.
+- **Builders** go to the store between blows for what the building is made of, and carry it back.
+- **Chores.** Those with no trade mend a gate that was hacked at (faster than it mends by itself, out of the same wood), and run water to a fire: every bucket thrown puts it out sooner. A fire takes a mender off the gate.
+- **The tavern** has an innkeeper at its door, and after dark some of the town stand drinking there before bed.
+- What is made, and how fast, is as it was: a yard counts its hands wherever they stand.
+
+### When the bell rings
+
+- **The bell.** From a campfire a belfry stands on the green beside the keep. When raiders reach the town, or a beast gets inside the walls, it is rung. Whoever is nearest runs to the rope; everyone else drops what they are doing and makes for the keep (indoors, while there is no keep; by the fire, while there is no roof at all). Those out past the lamps or down the mine finish the load in hand first, and then come in and make for the keep too. A bucket line still gets its hands, and those with no trade put out what burns.
+- **The all clear.** When it is over the bell rings twice more, higher, and the town comes out and goes back to what it was doing. A load still in hand goes on to the store.
+- **The watch.** A bowman of the town stands on every watchtower, on a stone keep's roof and on each gatehouse, turned to whatever he last shot at. Once the wall is of stone and there is a barracks, two sentries walk the north wall behind its merlons.
+- **The squads at their posts** walk a beat on a quiet day: the gate squads in toward the square and back, the third squad the length of the street. Out of a raid, a gate squad goes out to meet whatever comes up the road to its gate, and goes back to its post when that is done (or when it has chased too far). Once a raid has been seen, they stand at their posts.
+
+![The bell rung: the ringer at the rope, and the town making for the keep](pictures/hearth_bell.jpg)
+
+### At a glance
+
+- A small sign over a head says what they are about: a **hammer** at work (or on the way to it), a **sack** carrying, a **moon** at rest (home for the night, by the fire, at the tavern or the stalls, in talk), a **question** with no trade and nothing to do, a red badge with a **!** running for cover, a **bell** for whoever rings it. A squad walking its beat has a **shield** over its first man, and so does the night watch on his round.
+- The village's own people show them too: the lamplighter, the innkeeper and the stallkeepers at work, the carter with his load. The children at play show none, until they run. A few standing together at the same thing share one sign.
+- **TOWN MARKS** in the settings: **NEAR** (as it starts) shows the signs of those a few steps from you, and everyone's while you look over the whole field (see *The command view*) or the bell has rung. **ALL** shows everyone's, and **OFF** none.
+- Point at someone and the tip has the same sign beside what they are doing. Point at a soldier of a posted squad and it says what his squad is about.
+
+![The town at work, with its signs (TOWN MARKS: ALL)](pictures/hearth_work.jpg)
 
 ## The village
 

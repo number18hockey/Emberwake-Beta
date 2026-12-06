@@ -100,9 +100,9 @@ t.check('a warden who was robbed pays a band of the country to ride against you'
 t.js("(() => { if (HS.raid) { for (const u of HU.list) if (u.team === 2) u.gone = true; HS.raid = null; } })()"); t.step(5)
 
 # ---------------- the days of the realm, and its seasons ----------------
-d = t.js("""(() => { const R = HS.realm, rn = R.w.map(W => W.rn), m = JSON.stringify(R.mk.m), n = R.talk.length; R.t = Math.floor(R.t) + .99; for (let i = 0; i < 400; i++) tick();
-  return [R.w.every((W, i) => W.rn > rn[i]), JSON.stringify(R.mk.m) !== m, R.talk.length > n, R.mk.l.length >= 10]; })()""")
-t.check('a day of the realm: every hearth grows, prices move, there is news, and the market fills again', all(d), d)
+d = t.js("""(() => { const R = HS.realm, rn = R.w.map(W => W.rn), nm = R.w.map(W => W.n), m = JSON.stringify(R.mk.m), n = R.talk.length; R.t = Math.floor(R.t) + .99; for (let i = 0; i < 400; i++) tick();
+  return [R.w.every((W, i) => W.rn > rn[i] || W.n !== nm[i]), JSON.stringify(R.mk.m) !== m, R.talk.length > n, R.mk.l.length >= 10]; })()""")
+t.check('a day of the realm: every hearth grows (or went cold, and another was lit in its place), prices move, there is news, and the market fills again', all(d), d)
 s = t.js("""(() => { const R = HS.realm, S = HS; R.me.r0 = 0; S.renown = 9000; R.se = R.t; HUI.toasts.length = 0; const r0 = S.stock.relics, ag = R.ag, sn = R.sn; hRealmDay(null);
   return [R.sn - sn, S.stock.relics - r0, R.ag - ag, HUI.toasts.map(q => q.title).join('|'), R.me.r0, R.se - Math.floor(R.t)]; })()""")
 t.check('the season ends: the realm names its best three, and first is paid three relics and 150 silver; the next season begins', s[0] == 1 and s[1] == 3 and s[2] >= 150 and 'FIRST IN THE REALM' in s[3] and s[4] == 9000 and s[5] == 7, s)
