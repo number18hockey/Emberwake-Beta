@@ -1,0 +1,210 @@
+// ============================================================
+//  THE HEARTH: the town keeps itself (7-raids.js has who comes against it; 6-army.js the squads at their posts; 5-folk.js
+//  and 42-townlife.js the townsfolk and their day).
+//    the bell      a belfry on the green beside the keep. When raiders reach the town, or anything that means harm is
+//                  inside the walls, it is rung (hDefTick): one of the folk runs to its rope, and everyone else drops
+//                  what they are doing and makes for the keep (or indoors, while there is no keep), those out past the
+//                  lamps hurrying home first. When it is over it rings the all clear, and they go back to what they were at
+//    the watch     a bowman of the town up on every watchtower, on a stone keep's roof and on a gatehouse's tall tower,
+//                  turned to whatever he last shot at (the bows that hTowerTick looses); and once the ring is of stone and
+//                  there is a garrison, two sentries walking the north wall
+//    the squads    at their posts on a quiet day they walk a beat (hBeatAt): the gate squads in toward the square and back,
+//                  the third the length of the street. Out of a raid, a gate squad goes out to meet whatever comes up the
+//                  road at its gate (hInterceptFoe), and back to its post when that is done
+//  None of it is saved: a town opened again is a quiet one.
+// ============================================================
+const HDEF = { w: null, on: 0, raid: 0, toll: 0, tt: 0, clear: 0, swing: 0, sw0: 36, ringer: null, foeT: -9999, beat: [], looks: {} };
+SFX.bell = () => { const f = 311; tone('sine', f, f * .998, 2.6, .12); tone('sine', f * .5, f * .5, 3, .05); tone('sine', f * 2, f * 1.997, 1.6, .05); tone('sine', f * 2.4, f * 2.39, 1.2, .045); tone('sine', f * 3, f * 2.99, .9, .03); tone('triangle', f * 4.2, f * 4.17, .5, .018); noise(.04, .14, 2600, 1800, 2); };
+SFX.bellhi = () => { const f = 494; tone('sine', f, f, 1.8, .08); tone('sine', f * 2, f * 1.998, 1.1, .035); tone('sine', f * 2.4, f * 2.39, .8, .03); tone('sine', f * 3, f * 2.99, .6, .02); noise(.03, .1, 3200, 2200, 2); };
+
+// ---------------- the bell ----------------
+// the keep, while it stands and is not alight: everyone fits in its hall
+function hKeepOpen() { const K = HS.lots[HKEEP]; return K && K.k === 'keep' && K.lv > 0 && !K.fire ? K : null; }
+// anything that means harm, inside the walls, out of a raid
+function hFoeInTown() {
+  const mid = hMid(), half = hTownHalf();
+  for (const o of HU.list) if (o.team !== 0 && hAlive(o) && !o.calm && !(o.flee > 0) && !o.prey && !o.onlineRemote && !HU.truce[o.team] && abs(o.x - mid) < half + 4 && o.y > 104 && o.y < 276) return o;
+  return null;
+}
+function hDefTick() {
+  const S = HS, D = HDEF; if (!S) return;
+  if (D.w !== S) { D.w = S; D.on = 0; D.raid = 0; D.toll = 0; D.clear = 0; D.swing = 0; D.ringer = null; D.foeT = -9999; D.beat = []; }
+  const raid = hRaidOn();
+  if (!raid && TOWN.t % 20 === 0 && hFoeInTown()) D.foeT = TOWN.t;
+  const on = raid || TOWN.t - D.foeT < 600;   // (a beast in the street rings it too, until it has been gone a while)
+  if (on && !D.on) hAlarm(raid); else if (!on && D.on) hAllClear();
+  if (D.toll > 0 && --D.tt <= 0) {
+    const r = D.ringer;
+    if (D.rung && !D.clear && r && r.act !== 'ring' && ++D.wait < 300) D.tt = 1;   // (after the first stroke it waits for whoever runs to the rope: a while, and no longer)
+    else {
+      D.rung = 1; D.toll--; D.tt = D.clear ? 100 : 46; D.swing = D.sw0 = D.clear ? 50 : 36; sfx(D.clear ? 'bellhi' : 'bell', 0);
+      const p = hBelfry(); if (p) hFx('ring', p.x, p.y - 31, { r: D.clear ? 14 : 20, life: 30, col: '#ffd98a' });
+      if (!D.toll) D.clear = 0;
+    }
+  }
+  if (D.swing > 0) D.swing--;
+}
+function hAlarm(raid) {
+  const S = HS, D = HDEF; D.on = 1; D.raid = raid ? 1 : 0; D.toll = raid ? 7 : 4; D.tt = 1; D.clear = 0; D.rung = 0; D.wait = 0;
+  // whoever is out past the lamps hurries back (not those down the mine: they are as safe there as anywhere)
+  for (const f of S.folk) if (f.out > 0 && f.st !== 'shaft') f.out = min(f.out, 40 + f.seed % 80);
+  // and someone runs for the rope: whoever is nearest the belfry, and free to
+  const b = hBellAt(); D.ringer = null;
+  if (b) { let bd = 440; for (const f of S.folk) { if (f.out || f.st === 'come' || (f.chore && f.chore[0] === 'f')) continue; const d = abs(f.x - b[0]) + abs(f.y - b[1]) * 2; if (d < bd) { bd = d; D.ringer = f; } } }
+  if (S.folk.length) hSay(raid ? 'The bell! ' + (hKeepOpen() ? 'Everyone into the keep.' : 'Everyone indoors.') : 'Something is inside the walls. The bell rings, and the town ' + (hKeepOpen() ? 'makes for the keep.' : 'goes indoors.'), '#ff9a8a');
+}
+function hAllClear() {
+  const D = HDEF, out = HS.folk.some(f => f.shel); D.on = 0; D.raid = 0; D.toll = 2; D.tt = 40; D.clear = 1; D.ringer = null;
+  if (out) hSay('The all clear: the town comes out, and goes back to what it was doing.', '#7ddc6f');
+}
+// the belfry, and where its ringer stands: a step out from its left post (the side away from the store's corner)
+function hBelfry() { return hVilProps().find(q => q.bell) || null; }
+function hBellAt() { const p = hBelfry(); return p ? [p.x - 15, p.y + 1] : null; }
+// the belfry: two posts on a footing of stone, the headstock across them and a little roof of boards (the bell is drawn
+// on its own, as it swings: hBellDraw)
+HDRAW.belfry = function (K, lv, o) {
+  const { rc, px } = K, Wd = HPAL.wood, S = HPAL.stone; K.begin(26, 48); const by = 47;
+  K.stone(2, by - 3, 22, 4, S, true);
+  K.post(4, by - 3, 34, Wd, 3); K.post(19, by - 3, 34, Wd, 3);
+  rc(2, by - 38, 22, 3, Wd[2]); rc(2, by - 38, 22, 1, Wd[5]); rc(2, by - 35, 22, 1, Wd[0]);
+  for (const x of [7, 18]) { px(x, by - 34, Wd[3]); px(x + (x < 10 ? 1 : -1), by - 34, Wd[2]); }
+  rc(7, by - 12, 12, 1, Wd[3]); rc(7, by - 11, 12, 1, Wd[1]);   // (a rail low down, for the rope's cleat)
+  rc(2, by - 14, 2, 2, HPAL.iron[3]);   // (the cleat the rope is tied off to, on the left post)
+  K.roof(0, by - 47, 26, 10, 'wood', 6);
+  K.tuft(0, by); K.tuft(22, by); o.bell = [13, by - 35]; o.door = 13;
+};
+// the bell, hung at (x, y) and swung by a (a pixel bell: each row slides a little further over as it swings), its clapper
+// lagging, and its rope
+function hBellDraw(c, x, y, a, rx, ry) {
+  const B = ['#3c2412', '#6e4520', '#a0692a', '#d39a44', '#f2d27a'], W = [1, 2, 2, 3, 3, 3, 4, 4], s = sin(a);
+  c.fillStyle = HPAL.wood[4]; c.fillRect(x - 1, y - 1, 3, 1);
+  for (let r = 0; r < 8; r++) { const dx = round(s * r * .8), hw = W[r]; c.fillStyle = INK; c.fillRect(x + dx - hw - 1, y + r, hw * 2 + 3, 1); }
+  c.fillStyle = INK; c.fillRect(x + round(s * 6.4) - 4, y + 8, 9, 1);
+  for (let r = 0; r < 8; r++) {
+    const dx = round(s * r * .8), hw = W[r], l = x + dx - hw;
+    c.fillStyle = r === 7 ? B[2] : B[3]; c.fillRect(l, y + r, hw * 2 + 1, 1);
+    c.fillStyle = B[4]; c.fillRect(l, y + r, 1, 1); c.fillStyle = B[1]; c.fillRect(l + hw * 2, y + r, 1, 1);
+    if (r === 4) { c.fillStyle = B[2]; c.fillRect(l + 1, y + r, hw * 2 - 1, 1); }
+  }
+  c.fillStyle = B[0]; c.fillRect(x + round(s * 9) - 1 + round(-s * 2), y + 8, 2, 2);   // (the clapper)
+  // the rope, from the wheel down to the cleat (or to a hand on it)
+  c.fillStyle = '#c9b48a'; const x0 = x + 4 + round(s * 2), y0 = y + 1, n = max(1, ry - y0);
+  for (let i = 0; i < n; i++) { const k = i / n; c.fillRect(round(lerp(x0, rx, k * k)), y0 + i, 1, 1); }
+}
+// the town keeps a belfry once it has a fire worth raiding (25-village.js puts it among the village's things)
+function hBelfryList(list, p) {
+  const s = hearthSprite('belfry', 0, 0), D = HDEF;
+  list.push([p.y, 2, () => {
+    const tx = p.x - s.ax, ty = p.y - s.h; ctx.drawImage(s.cv, tx, ty);
+    const k = D.swing / D.sw0, a = sin((1 - k) * PI * 2) * k * .75, f = D.ringer, hand = f && f.act === 'ring' && !f.in;
+    hBellDraw(ctx, tx + s.bell[0], ty + s.bell[1], a, hand ? round(f.x) + 2 : tx + 3, hand ? round(f.y) - 19 + round(k * 4) : ty + s.h - 15);
+  }]);
+}
+
+// ---------------- the townsfolk take cover ----------------
+// where one of them is to go: the keep (in by the side doors, round the fire), their home, or else down by the fire
+function hShelterAt(f, i, houses) {
+  if (hKeepOpen()) { const p = hLotStand(HKEEP, f.seed); return [p[0], p[1], 1]; }
+  const hk = f.hk && HS.lots[f.hk] && HS.lots[f.hk].lv > 0 ? f.hk : houses.length ? houses[i % houses.length] : null;
+  if (hk) { const p = hLotStand(hk, f.seed, true); return [p[0], p[1], 1]; }
+  return [hMid() + (i % 2 ? 1 : -1) * (15 + ((i * 7) % 5) * 6), HPLAN.fire + 3 + (i * 3) % 8, 0];
+}
+// while the bell has rung: true for anyone it has sent for cover (5-folk.js asks it before anything else they would do).
+// A bucket line ordered in a raid still wants its hands, and whoever is walking in off the road comes on in
+function hShelter(f, i, houses, T) {
+  const D = HDEF;
+  if (!D.on) { if (f.shel) hShelterEnd(f); return false; }
+  if (f.st === 'come' || (f.chore && f.chore[0] === 'f') || (!f.job && T.C.some(q => q.k === 'fire' && (T.ch[q.id] | 0) < q.n))) {   // (hChore takes them to the fire)
+    if (f.shel) { f.shel = 0; f.in = 0; } return false;
+  }
+  if (!f.shel) {
+    f.shel = 1; f.in = 0; f.pub = null; f.tool = null; f.wave = 0; f.cheer = 0; f.act = '';
+    if (f.chore) hChoreEnd(f);
+    if (f.chat) { if (f.chat.chat === f) f.chat.chat = null; f.chat = null; }
+  }
+  if (f === D.ringer) {   // (to the rope first, and pull until the bell has said it)
+    const b = hBellAt();
+    if (b && D.toll > 0 && !D.clear) { f.in = 0; hGo(f, b[0], b[1]); if (hStep(f, 1.25)) { f.act = 'ring'; f.face = 1; } else f.act = 'flee'; return true; }   // (at a run)
+    D.ringer = null;
+  }
+  if (f.in) return true;
+  const p = hShelterAt(f, i, houses); hGo(f, p[0], p[1]);
+  if (hStep(f, .82)) { if (p[2]) f.in = 1; else { f.act = 'cower'; f.face = hMid() >= f.x ? 1 : -1; } }
+  else f.act = 'flee';
+  return true;
+}
+// the all clear: out again, and back to it (a load still in hand goes on to the store)
+function hShelterEnd(f) {
+  f.shel = 0; f.in = 0; f.act = '';
+  if (f.st === 'haul') { const d = hStoreDoor(f.x); hGo(f, d[0], d[1]); return; }
+  if (f.st === 'back' || f.st === 'chore' || f.st === 'come') return;
+  f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 20 + f.seed % 120; f.ws = null; f.tool = null;
+}
+// how they look: running with an arm up, crouched by the fire with their arms over their heads, hauling on the rope
+Object.assign(HACT, {
+  flee: { pose(P, t) { P.armA = -2 + sin(t * .4) * .4; P.armExt = .95; P.armB = -1.6 - sin(t * .4) * .3; P.armBext = .8; P.lean = .14; return null; } },
+  cower: { pose(P, t) { P.crouch = 5; P.lean = .3; P.head = .3; P.armA = -2.5 + sin(t * .3) * .08; P.armB = -2.3; P.armExt = .55; P.armBext = .55; return null; } },
+  ring: { pose(P) { const k = HDEF.swing / HDEF.sw0, u = sin(min(1, k) * PI); P.armA = -2.7 + u * 1.5; P.armB = -2.5 + u * 1.5; P.armExt = 1; P.armBext = 1; P.crouch = u * 2.5; P.lean = -.06 + u * .12; return null; } }
+});
+
+// ---------------- the watch ----------------
+// the town's bowmen and sentries: soldiers' coats in the first squad's colours, armed as the armoury has them
+function hWatchLook(kind) {
+  const a = hArmsA(), w = hArmsW(), key = kind + a + ':' + w, Lk = HDEF.looks;
+  if (!Lk[key]) { const C = HCLS[kind]; Lk[key] = hLookMan(SK[hSoldierSk({ c: kind, sq: 0 })] || SK[28], hItem(C.wid[w]) || hItem(C.wid[0]), null, { kit: C.lk, k: .86 }); }
+  return Lk[key];
+}
+function hFigAt(c, s, x, y, dir) { const X = round(x), Y = round(y); if (dir < 0) { c.save(); c.translate(X, Y); c.scale(-1, 1); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); } else c.drawImage(s.cv, X - s.ox, Y - s.oy); }
+// a bowman up on a tower (x, y: where his feet are), with the shot hTowerTick keeps for him (W): drawing, loosing, or
+// looking one way and the other while there is nothing to shoot at
+function hWatchman(c, x, y, W) {
+  const L = hWatchLook('bow'), since = W && W.shotT !== undefined ? HU.t - W.shotT : 1e9, gap = W && W.gap || 60;
+  const s = since < 10 ? hFigure(L, 's', 0) : since < 220 && since > gap - 28 ? hFigure(L, 'a', 2) : hFigure(L, 'i', ((TOWN.t + round(x)) >> 5) & 1);
+  hFigAt(c, s, x, y, since < 1500 ? W.dir || 1 : (((TOWN.t + round(x) * 13) / 520) | 0) & 1 ? 1 : -1);
+}
+// a picture with a place for one (s.man: [x, his feet, and the rows of it that stand in front of him]) and the one in it
+function hManOn(c, s, sx, sy, W) {
+  const m = s.man; if (!m) return; hWatchman(c, sx + m[0], sy + m[1], W);
+  if (m[2] !== undefined) c.drawImage(s.cv, 0, m[2], s.w, m[3] - m[2] + 1, sx, sy + m[2], s.w, m[3] - m[2] + 1);   // (the rail, or the parapet, in front of him)
+}
+// two sentries on the walk of the north wall, each up and down its own stretch of it, a while at each end. The wall's
+// picture (cv, drawn at wx: 40-walls.js) is drawn again over his legs, from the tops of the merlons to the coping, so he
+// walks behind the parapet and shows through the gaps in it
+function hSentryList(list, x0, x1, lv, cv, wx) {
+  if (lv < 2 || !hKindOn('barracks') || !cv) return;
+  const mid = hMid(), half = hTownHalf(), oy = HWALL.n + 3 - cv.height, top = cv.height - 1 - (lv > 2 ? 17 : 13), y = oy + top + 1, r0 = top - 7, rh = 9, L = hWatchLook('pike');
+  for (const sg of [-1, 1]) {
+    const a = mid + sg * 76, b = mid + sg * (half - 34); if (abs(b - a) < 40) continue;
+    const walk = abs(b - a) / .26, rest = 300, per = 2 * (walk + rest), t = (TOWN.t + (sg > 0 ? round(per * .37) : 0)) % per;
+    let x, dir, mv = 1;
+    if (t < walk) { x = a + (b - a) * t / walk; dir = sg; } else if (t < walk + rest) { x = b; dir = -sg; mv = 0; }
+    else if (t < 2 * walk + rest) { x = b + (a - b) * (t - walk - rest) / walk; dir = -sg; } else { x = a; dir = sg; mv = 0; }
+    if (x < x0 - 20 || x > x1 + 20) continue;
+    const k = ((t / 7) | 0) % 6, sx = clamp(round(x) - 10 - wx, 0, cv.width - 20);
+    list.push([HWALL.n + 2.5, 2, () => { hFigAt(ctx, hFigure(L, mv ? 'w' : 'i', mv ? k : (TOWN.t >> 5) & 1), x, y, dir); ctx.drawImage(cv, sx, r0, 20, rh, wx + sx, oy + r0, 20, rh); }]);
+  }
+}
+
+// ---------------- the squads at their posts ----------------
+const HBEAT_K = [[-.5], [.5], [-.84, .84]];   // (each squad's far turn, as a share of the half street out from the middle)
+const hBeatCalm = (q, i) => i < 3 && q.n > 0 && !(HS.raid && HS.raid.seen) && !HDEF.on && G.dn > .3 && (q.ord === 'hold' || q.ord === 'move') && HU.t - (q.hurtT | 0) > 900;   // (move: on its way along the beat)
+// where a posted squad should be now (P: its post): its post, or on a quiet day the next stop of its beat. A squad that
+// went out after something at its gate is called back once it is a long way down the road
+function hBeatAt(i, q, P) {
+  const D = HDEF, B = D.beat[i] || (D.beat[i] = { k: 0, at: 0, on: 0 });
+  if (q.sally === 2 && q.ord === 'charge' && i < 2 && abs(q.cx - hGateX(i ? 1 : -1)) > 300) { q.ord = 'hold'; q.tgt = null; q.sally = 0; q.goal = null; q.ax = q.cx; q.ay = q.cy; q.form = HS.sq[i].form; q.key = ''; hBark(q.units.find(hAlive), 'Back to the gate.'); }
+  if (!hBeatCalm(q, i)) { if (B.on) { B.on = 0; B.k = 0; B.at = 0; if (q.ord === 'hold' || q.ord === 'move') hSquadGo(q, P[0], P[1], P[2]); } return P; }
+  const mid = hMid(), half = hTownHalf(), way = k => [mid + k * half, HPLAN.walk + (i === 2 ? 12 : -2), k < 0 ? PI : 0], K = HBEAT_K[i];
+  const pts = K.length > 1 ? [P, way(K[0]), P, way(K[1])] : [P, way(K[0])], n = pts.length, W = pts[B.k % n];
+  B.on = 1; if (q.goal || hypot(q.ax - W[0], q.ay - W[1]) > 10) return W;   // (on the way there)
+  if (!B.at) { B.at = HU.t; return W; }
+  if (HU.t - B.at < (B.k % n ? 240 : 840) + (i * 131) % 240) return W;   // (a while at each stop, longest at the post)
+  B.k++; B.at = 0; q.form = 'column'; q.key = ''; return pts[B.k % n];
+}
+// out of a raid: whatever means harm and comes up the road to within a long bowshot of a gate squad's own gate
+function hInterceptFoe(q, i) {
+  if (i > 1 || !q.n || HS.raid) return null;
+  const u0 = q.units.find(hAlive); if (!u0) return null; const sg = i ? 1 : -1, gx = hGateX(sg), mid = hMid(), half = hTownHalf(); let foe = null, fd = 170;
+  for (const o of HU.list) { if (!hAlive(o) || o.team === 0 || o.calm || o.flee > 0 || o.prey || o.onlineRemote || (o.x - mid) * sg < half + 4 || abs(o.y - 184) > 110) continue; const d = hypot(o.x - gx, o.y - 184); if (d < fd && hHostile(u0, o, d)) { fd = d; foe = o; } }
+  return foe;
+}

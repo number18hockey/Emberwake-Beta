@@ -36,7 +36,7 @@ function hLotList(list, lights, shine, key, lot) {
   const S = HS, L = S.lots[key], row = hKeyRow(key), [mx, by] = hLotAt(key);
   if (lot && !L) list.push([by - 30, 2, () => hPlotMarks(ctx, mx, by, row)]);
   if (L) {
-    list.push([by, 2, () => { const s = hLotDraw(ctx, L, mx, by); if (s && L.lv > 0) hLive(ctx, s, mx - s.ax, by - s.h); }]);
+    list.push([by, 2, () => { const s = hLotDraw(ctx, L, mx, by); if (s && L.lv > 0) { if (s.man && !L.fire && !L.up && hDef(L).range) hManOn(ctx, s, mx - s.ax, by - s.h, L.wu); hLive(ctx, s, mx - s.ax, by - s.h); } }]);   // (a bowman up on it: 43-defence.js)
     if (L.lv > 0) { const s = hearthSprite(L.k, L.lv, L.seed); shine.push([s, mx - s.ax, by - s.h, L.fire]); if (L.fire) lights.push([mx, by - 18, 54]); if (S.fire && !S.low) { if (s.win.length) lights.push([mx - s.ax + s.door, by - 10, 30]); for (const q of s.glow) lights.push([mx - s.ax + q[0], by - s.h + q[1], q[2] * 1.2]); } }
   } else if (row === 'n' && S.ruins[key]) list.push([by, 2, () => { const s = hearthSprite('ruin', 0, S.ruins[key] % 7); if (!lot) ctx.globalAlpha = .62; ctx.drawImage(s.cv, mx - s.ax, by - s.h); ctx.globalAlpha = 1; }]);
 }

@@ -23,7 +23,7 @@ o = t.js("""(() => { const out = {}; for (const f of [0, 1, 2, 3, 4, 5, 8]) { HS
   out[f] = [P.map(p => p.k).sort().join(' '), hVilLamps().length, (f >= 3 ? 2 : 0) + (f >= 2 ? 2 * (r - 1) : 0) + (f >= 4 ? 2 * (r - 1) : 0), P.some(p => p.fountain && p.lv === 1)]; }
   HS.fire = 0; return out; })()""")
 t.check('a cold hearth: nothing in the street. a spark: a signpost at each end of it, and no lamps yet', o['0'][:2] == ['', 0] and o['1'][:2] == ['signpost signpost', 0], [o['0'], o['1']])
-t.check('a campfire: benches by the fire, a cookfire, a tree in each gap behind the far row, and a lamp in each gap', o['2'][0] == 'bench bench cookfire signpost signpost tree tree' and o['2'][1] == o['2'][2] == 2, o['2'])
+t.check('a campfire: benches by the fire, a cookfire, the alarm bell on the green, a tree in each gap behind the far row, and a lamp in each gap', o['2'][0] == 'belfry bench bench cookfire signpost signpost tree tree' and o['2'][1] == o['2'][2] == 2, o['2'])
 t.check('a great fire: two stalls of a market, and lamps at its corners; a beacon: lamps on the near side of the street too', 'stall stall' in o['3'][0] and o['3'][1] == o['3'][2] == 6 and o['4'][1] == o['4'][2] == 14, [o['3'], o['4']])
 t.check('a high beacon: a fountain in the square; the last fire: the fountain gilded, and a lamp at every gap of the whole street', 'fountain' in o['5'][0] and o['5'][1] == o['5'][2] and not o['5'][3] and o['8'][1] == o['8'][2] == 26 and o['8'][3], [o['5'], o['8']])
 o = t.js("""(() => { HS.fire = 3; const F = () => hVilProps().filter(p => p.k === 'fence'), n0 = F().length; %s('1s', 'farm', 1); const a = F().map(p => [p.lv, p.x - hMid()]), bush = hVilProps().some(p => p.k === 'tree' && p.lv === 2);

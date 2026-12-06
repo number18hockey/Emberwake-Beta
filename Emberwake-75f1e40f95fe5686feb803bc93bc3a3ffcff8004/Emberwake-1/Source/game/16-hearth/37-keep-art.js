@@ -136,7 +136,7 @@ HDRAW.keep = function (K, lv, o) {
     for (const yy of [db - 12, db - 4]) { rc(cx - 7, yy, 14, 1, I[2]); for (let x = cx - 6; x < cx + 7; x += 3) px(x, yy, I[4]); } px(cx - 2, db - 8, I[5]); px(cx + 2, db - 8, I[5]);
     steps(cx, by, 20);
     torch(cx - 13, db - 15); torch(cx + 13, db - 15);
-    K.ivy(3, wy + 2, 8, 26); K.barrel(98, by); K.crate(92, by, 6); K.tuft(0, by); o.door = cx; return;
+    K.ivy(3, wy + 2, 8, 26); K.barrel(98, by); K.crate(92, by, 6); K.tuft(0, by); o.door = cx; o.man = [cx + 12, ty - 3, ty - 11, ty - 1]; return;
   }
 
   // ---- the castle keep: a great tower of dressed stone under a steep roof, a round turret at each corner capped in
@@ -182,7 +182,7 @@ HDRAW.keep = function (K, lv, o) {
   arms(cx - 3, gt + 3); for (const s of [-1, 1]) slit(cx + s * 10, gt + 5, 6);
   steps(cx, by, 22);
   torch(cx - 12, db - 20); torch(cx + 12, db - 20);
-  K.ivy(2, wy + 4, 8, 28); K.tuft(0, by); K.tuft(114, by); o.door = cx;
+  K.ivy(2, wy + 4, 8, 28); K.tuft(0, by); K.tuft(114, by); o.door = cx; o.man = [cx + 13, ky - 2, ky - 6, ky - 1];
 };
 
 HDRAW.stables = function (K, lv, o) {

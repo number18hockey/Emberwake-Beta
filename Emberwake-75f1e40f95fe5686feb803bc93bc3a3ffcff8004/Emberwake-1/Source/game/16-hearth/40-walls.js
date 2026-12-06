@@ -73,6 +73,7 @@ function hWallList(list, lights, x0, x1) {
     list.push([y + 2, 2, () => { ctx.drawImage(cv, wx, top); if (lit) for (const q of HWCV.torch) { const tx = wx + q[0]; if (tx > x0 && tx < x1) hFlame(ctx, tx, top + q[1], 1.2, fk); } }]);
     if (lit) for (const q of HWCV.torch) { const tx = wx + q[0]; if (tx > x0 - 40 && tx < x1 + 40) lights.push([tx, top + q[1] - 3, 30]); }
   }
+  hSentryList(list, x0, x1, lv, cv, wx);   // (the sentries on the north wall: 43-defence.js)
   const ct = hearthSprite('ctower', lv, 0);
   for (const sg of [-1, 1]) {
     const x = mid + sg * X, g = hGateOf(sg); if (x < x0 - 40 || x > x1 + 40) continue;
@@ -84,7 +85,7 @@ function hWallList(list, lights, x0, x1) {
     if (!g.lv) continue;
     // the gate: a tower on the far side of the road and a bastion on the near (posts of logs, at first), the doors between
     const gt = hearthSprite('gtower', g.lv, 0), gb = hearthSprite('gbast', g.lv, 0);
-    list.push([167, 2, () => hTowerDraw(ctx, gt, x, 167, lit, fk)]); list.push([203, 2, () => hTowerDraw(ctx, gb, x, 203, lit, fk)]);
+    list.push([167, 2, () => hTowerDraw(ctx, gt, x, 167, lit, fk)]); list.push([203, 2, () => { hTowerDraw(ctx, gb, x, 203, lit, fk); if (gb.man && !g.down && HGATE[g.lv].bow) hManOn(ctx, gb, x - gb.ax, 203 - gb.h, g.wu); }]);   // (its bowman: 43-defence.js)
     if (lit) for (const [s, b] of [[gt, 167], [gb, 203]]) for (const q of s.fire) lights.push([x - s.ax + q[0], b - s.h + q[1] - 3, 36]);
     // (open by day in peace, and for any friend who comes up to it)
     const open = g.down || quiet || hCount(x, 184, 30, 0, false) > 0 || S.folk.some(f => !f.out && !f.in && abs(f.x - x) < 24);
@@ -146,7 +147,7 @@ Object.assign(HDRAW, {
     const { rc } = K, I = HPAL.iron;
     if (lv < 2) { K.begin(10, 24); const by = 23; hRingLogs(K, 1, by, 3, 18); rc(0, by - 9, 10, 1, HPAL.cloth[1]); rc(3, by - 21, 4, 2, I[3]); rc(3, by - 21, 4, 1, I[4]); o.fire.push([5, by - 21, 1.4]); return; }
     if (lv === 2) { K.begin(16, 30); const by = 29, x0 = 2, w = 12, wy = by - 19; K.stone(x0, wy, w, 20, HPAL.stone, true); K.lit(x0, wy, w, 19); hRingCren(K, x0, wy, w); rc(x0 + 9, wy + 5, 1, 3, I[3]); o.fire.push([x0 + 9, wy + 5, 1.1]); return; }
-    K.begin(22, 34); const by = 33, x0 = 3, w = 16, wy = by - 22; hRingRound(K, x0, wy, w, 23); hRingCren(K, x0, wy, w); hRingSlit(K, x0 + 7, wy + 7, 5); rc(x0 + 13, wy + 5, 1, 3, I[3]); o.fire.push([x0 + 13, wy + 5, 1.1]);
+    K.begin(22, 34); const by = 33, x0 = 3, w = 16, wy = by - 22; hRingRound(K, x0, wy, w, 23); hRingCren(K, x0, wy, w); hRingSlit(K, x0 + 7, wy + 7, 5); rc(x0 + 13, wy + 5, 1, 3, I[3]); o.fire.push([x0 + 13, wy + 5, 1.1]); o.man = [x0 + 8, wy + 1, wy - 6, wy + 1];
   }
 });
 // the gatehouse, face on, for the ledger's list and the gate's card (the lower levels keep the first pictures, 2-art.js)

@@ -355,7 +355,7 @@ const HHIGH = {
     rc(p0 + pw - 2, py - 24, 1, 19, Wd[4]); px(p0 + pw - 2, py - 25, '#ffd35a'); o.flag.push([p0 + pw - 2, py - 24]);
     for (const sy of [top + 8, top + 26, top + 44]) { rc(cx, sy, 1, 8, '#120d16'); rc(cx - 1, sy + 3, 3, 1, '#120d16'); rc(cx - 1, sy - 1, 3, 1, S[5]); }
     K.win(x0 + 3, top + 16, 3, 5); K.win(x0 + w - 6, top + 34, 3, 5);
-    K.door(cx - 4, by - 13, 8, 12); rc(cx - 5, by - 15, 10, 2, S[5]); K.ivy(x0 - 4, by - 30, 8, 30); o.door = cx; return true;
+    K.door(cx - 4, by - 13, 8, 12); rc(cx - 5, by - 15, 10, 2, S[5]); K.ivy(x0 - 4, by - 30, 8, 30); o.door = cx; o.man = [bx - 10, py + 2, py - 5, py + 3]; return true;
   },
   // ---- the healer: 2 the infirmary, 3 the house of mending ----
   healer(K, lv, o) {

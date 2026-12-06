@@ -288,14 +288,14 @@ const HDRAW = {
       rc(2, top - 2, 26, 3, Wd[2]); rc(2, top - 2, 26, 1, Wd[5]); rc(2, top + 1, 26, 1, Wd[0]);
       for (let i = 0; i < 6; i++) rc(3 + i * 5, top - 9, 1, 7, Wd[3]); rc(2, top - 10, 26, 1, Wd[4]); rc(2, top - 6, 26, 1, Wd[2]);
       for (const lx of [3, 26]) rc(lx, top - 20, 1, 11, Wd[3]); K.roof(0, top - 27, 30, 8, lv === 1 ? 'thatch' : 'wood', 6);
-      rc(19, top - 6, 4, 4, HPAL.iron[1]); rc(20, top - 7, 2, 1, '#ffb347'); o.fire.push([21, top - 7, 3]); o.glow.push([21, top - 8, 14, 'lamp']); o.door = 15; return;
+      rc(19, top - 6, 4, 4, HPAL.iron[1]); rc(20, top - 7, 2, 1, '#ffb347'); o.fire.push([21, top - 7, 3]); o.glow.push([21, top - 8, 14, 'lamp']); o.door = 15; o.man = [10, top - 1, top - 10, top]; return;
     }
     K.begin(34, 92); const by = 91, x0 = 6, w = 22, top = by - 70;
     K.stone(x0, top, w, by - top + 1, HPAL.stone, true); K.lit(x0, top, w, by - top); K.door(x0 + 7, by - 12, 8, 12); rc(x0 + 6, by - 14, 10, 2, HPAL.stone[5]);
     for (const wy of [by - 30, by - 48]) K.win(x0 + 9, wy, 3, 7);
     K.stone(x0 - 3, top - 6, w + 6, 8, HPAL.stone, true); rc(x0 - 3, top + 2, w + 6, 1, HPAL.stone[0]); for (let i = 0; i < 5; i++) { rc(x0 - 3 + i * 6, top - 11, 4, 5, HPAL.stone[3]); rc(x0 - 3 + i * 6, top - 11, 4, 1, HPAL.stone[5]); rc(x0 - 3 + i * 6 + 3, top - 10, 1, 4, HPAL.stone[1]); }
     rc(x0 + 9, top - 12, 5, 6, HPAL.iron[1]); rc(x0 + 10, top - 13, 3, 1, '#ffb347'); o.fire.push([x0 + 11, top - 13, 5]); o.glow.push([x0 + 11, top - 14, 20, 'lamp']);
-    rc(x0 + w + 1, top - 26, 1, 16, HPAL.wood[4]); o.flag.push([x0 + w + 1, top - 26]); K.ivy(x0, by - 26, 6, 26); o.door = x0 + 11;
+    rc(x0 + w + 1, top - 26, 1, 16, HPAL.wood[4]); o.flag.push([x0 + w + 1, top - 26]); K.ivy(x0, by - 26, 6, 26); o.door = x0 + 11; o.man = [x0 + 4, top - 4, top - 11, top + 1];
   },
   // ---- the well ----
   well(K, lv, o) { const { rc, px } = K; K.begin(24, 30); const by = 29; K.stone(4, by - 8, 16, 9); rc(3, by - 9, 18, 2, HPAL.stone[4]); rc(3, by - 9, 18, 1, HPAL.stone[5]); K.post(5, by - 9, 14, HPAL.wood, 2); K.post(17, by - 9, 14, HPAL.wood, 2); K.roof(1, by - 29, 22, 7, 'wood', 5); rc(6, by - 19, 12, 1, HPAL.wood[4]); rc(12, by - 18, 1, 6, HPAL.cloth[2]); rc(10, by - 12, 5, 3, HPAL.wood[3]); rc(10, by - 12, 5, 1, HPAL.iron[3]); px(19, by - 18, HPAL.iron[4]); px(20, by - 17, HPAL.iron[4]); K.tuft(0, by); K.tuft(20, by); o.door = 12; },

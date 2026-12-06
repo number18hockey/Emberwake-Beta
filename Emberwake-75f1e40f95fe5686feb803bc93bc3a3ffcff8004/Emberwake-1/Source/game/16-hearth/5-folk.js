@@ -9,6 +9,8 @@
 //            'field' working the rows or the quarry's face, or at the bench of a workshop (a sawmill, a stoneworks, the forge)
 //            'chore' no trade, and wanted: mending a gate, or carrying water to a fire
 //            'home' night: to a door (in: inside), or the fire if there is no roof; some by way of the tavern (pub)
+//    shel    over all of these: the bell has rung, and they make for the keep (in: inside), or indoors, or the fire if
+//            there is no roof; one of them runs to ring it. At the all clear they pick up where they left off (43-defence.js)
 //    The yard makes its goods by itself while it has workers (hearthTick); these walks are what carries them in.
 //    Where the work is and how it looks, the builders' trips to the store, the chores and the tavern: 42-townlife.js.
 //    Those with nothing to do have a life of their own (25-village.js has the places): late in the day they drift to the
@@ -92,6 +94,7 @@ function hFolkTick(day) {
       if (f.st === 'shaft') { hFolkLoad(f, L, D); continue; }   // (up out of the mine, and the ore straight to the store)
       f.st = 'back'; hGoLot(f, f.job); continue;
     }
+    if (hShelter(f, i, houses, T)) continue;   // (the bell has rung: into the keep, or indoors: 43-defence.js)
     if (hChore(f, T, site)) continue;   // (a gate to mend, a fire to carry water to)
     // night: whoever has a load in hand brings it in, then everyone goes home (some by way of the tavern)
     if (!day && !(fest && !f.job) && f.st !== 'home' && f.st !== 'back' && f.st !== 'haul' && f.st !== 'come') {

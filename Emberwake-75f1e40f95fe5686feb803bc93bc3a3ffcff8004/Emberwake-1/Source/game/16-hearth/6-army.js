@@ -197,9 +197,10 @@ function hSquadKeep(i) {
   if (q.ord === 'charge' && !q.fn && !q.goal && !hAlive(q.tgt) && q.idleT > 90) { q.ord = 'hold'; q.ax = q.cx; q.ay = q.cy; q.sally = 0; q.form = Q.form; q.key = ''; const u = q.units.find(hAlive); if (Q.o !== 'post') hBark(u, 'Ground taken.'); }
   if (q.ord !== 'flank' && q.ord !== 'charge' && q.form === 'column' && !q.goal) { q.form = Q.form; q.key = ''; }
   if (Q.o === 'post') {
-    const P = hPostFor(i), mid = hMid(), half = hTownHalf(); let foe = null, fd = 1e9;
+    const P = hBeatAt(i, q, hPostFor(i)), mid = hMid(), half = hTownHalf(); let foe = null, fd = 1e9, out = 0;   // (on a quiet day, the next stop of its beat: 43-defence.js)
     for (const o of HU.list) { if (!hAlive(o) || o.team === 0 || o.calm || o.flee > 0 || abs(o.x - mid) > half + 4 || o.y < 104 || o.y > 276) continue; const d = hypot(o.x - q.cx, o.y - q.cy); if (d < fd && hHostile(q.units[0], o, d)) { fd = d; foe = o; } }
-    if (foe) { if (q.ord !== 'charge') { q.ord = 'charge'; q.sally = 1; q.goal = null; hBark(q.units.find(hAlive), 'They are inside!', '#ff9a8a'); } q.tgt = hAlive(q.tgt) ? q.tgt : foe; }
+    if (!foe && (foe = hInterceptFoe(q, i))) out = 1;   // (out of a raid, a gate squad goes out to whatever comes up the road to its gate)
+    if (foe) { if (q.ord !== 'charge') { q.ord = 'charge'; q.sally = out ? 2 : 1; q.goal = null; hBark(q.units.find(hAlive), out ? 'At the gate! With me!' : 'They are inside!', '#ff9a8a'); } q.tgt = hAlive(q.tgt) ? q.tgt : foe; }
     else if (q.ord === 'hold' && !q.goal && hypot(q.ax - P[0], q.ay - P[1]) > 8) hSquadGo(q, P[0], P[1], P[2]);
     else if (q.ord === 'follow') { hSquadGo(q, P[0], P[1], P[2]); }
     return;

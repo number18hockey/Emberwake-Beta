@@ -25,8 +25,8 @@ const HVTALK = {
 const hVilDark = () => HS.fire > 0 && !HS.low && G.dn < .82;
 // late in the day, before dark: when those with nothing to do drift to the fire
 const hVilEve = () => G.clock > .47 && G.clock < .7 && G.dn > .3;
-const hVilFestOn = () => HVIL.fest > 0 && !hRaidOn() && !HWD.danger;
-const hVilMarket = () => HS.fire >= 3 && G.clock > .07 && G.clock < .5 && !hRaidOn() && !HWD.danger;
+const hVilFestOn = () => HVIL.fest > 0 && !hRaidOn() && !HWD.danger && !HDEF.on;
+const hVilMarket = () => HS.fire >= 3 && G.clock > .07 && G.clock < .5 && !hRaidOn() && !HWD.danger && !HDEF.on;   // (no market while the bell has rung: 43-defence.js)
 
 // ---------------- the ground: paving and paths ----------------
 // The street is cobbled outward from the square as the fire grows (the whole of it once the council has learned to
@@ -125,6 +125,7 @@ function hVilProps() {
   const mid = hMid(), P = [], f = S.fire, put = (k, lv, seed, x, y, o) => P.push(Object.assign({ k, lv, seed, x: round(x), y }, o || {}));
   if (f >= 2) { put('bench', 0, 1, mid - 52, 151, { seats: [-4, 4] }); put('bench', 0, 2, mid + 52, 151, { seats: [-4, 4] }); put('cookfire', 1, 3, mid - 72, 217, { fire: 1 }); }
   if (f >= 2 && hRealmOn()) put('board', 0, 4, mid + 72, 216, { board: 1 });
+  if (f >= 2) put('belfry', 0, 7, mid + 74, 140, { bell: 1 });   // (the alarm bell, on the green beside the keep: 43-defence.js)
   if (f >= 3) { put('stall', 0, 0, mid - 40, 225, { stall: 0, g: (SEED >> 2) & 3 }); put('stall', 0, 0, mid + 40, 225, { stall: 1, g: ((SEED >> 2) + 1) & 3 }); }
   if (f >= 5) put('fountain', f >= 8 ? 1 : 0, 5, mid, 222, { fountain: 1 });
   if (f >= 1) for (const sg of [-1, 1]) put('signpost', sg < 0 ? 0 : 1, 6, mid + sg * (hTownHalf() - 12), HPLAN.r1 + 10);
@@ -145,6 +146,7 @@ function hVilList(list, lights, shine, x0, x1) {
     if (p.stall !== undefined) { const s = hearthSprite('stall', p.g * 2 + (hVilStallOpen(p) ? 1 : 0), 0); list.push([p.y, 2, () => ctx.drawImage(s.cv, p.x - s.ax, p.y - s.h)]); continue; }
     if (p.fire) { const on = !S.low, s = hearthSprite('cookfire', on ? 1 : 0, 0); list.push([p.y, 2, () => { ctx.drawImage(s.cv, p.x - s.ax, p.y - s.h); if (on) hSmoke(ctx, p.x, p.y - 16, 2); }]); if (on) { shine.push([s, p.x - s.ax, p.y - s.h]); lights.push([p.x, p.y - 4, 36]); } continue; }
     if (p.board) { const s = hearthSprite('board', S.realm && S.realm.un > 0 ? 1 : 0, 0); list.push([p.y, 2, () => ctx.drawImage(s.cv, p.x - s.ax, p.y - s.h)]); continue; }
+    if (p.bell) { hBelfryList(list, p); continue; }
     if (p.fountain) { const s = hearthSprite('fountain', p.lv, 0); list.push([p.y, 2, () => { ctx.drawImage(s.cv, p.x - s.ax, p.y - s.h); hVilSpray(ctx, p.x, p.y - 17); }]); continue; }
     const s = hearthSprite(p.k, p.lv, p.seed); list.push([p.y, 2, () => ctx.drawImage(s.cv, p.x - s.ax, p.y - s.h)]);
   }
@@ -207,7 +209,7 @@ function hVilWatchOn() { if (!HS.fire) return false; if (hWallLv() > 0) return t
 // the play: a box on the street through the square and the market's edge
 const HVPLAY = { x: 70, y0: 176, y1: 207 };
 function hVilTick() {
-  const S = HS, V = HVIL; if (!S) return; const mid = hMid(), raid = hRaidOn() || !!HWD.danger, fest = hVilFestOn();
+  const S = HS, V = HVIL; if (!S) return; const mid = hMid(), raid = hRaidOn() || !!HWD.danger || !!HDEF.on, fest = hVilFestOn();
   if (V.fest > 0) { V.fest--; if (fest && S.fire && V.fest % 22 === 0) hFx('spark', mid + frand(-12, 12), HPLAN.fire - 34 - frand(0, 16), { life: 16 }); }
   // the lamps: lit one by one by the lamplighter at dusk (all at once if the town is first seen after dark), out by ones in the morning
   const lamps = hVilLamps();
