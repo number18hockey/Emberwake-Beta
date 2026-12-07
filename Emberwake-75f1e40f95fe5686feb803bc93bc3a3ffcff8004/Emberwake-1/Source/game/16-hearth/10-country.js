@@ -63,8 +63,8 @@ const hInTown = (dx, py) => abs(dx) < 800 && py > -40 && py < 360;
 // what kind of ground a point of the country is. sites: the places whose clearings might take it in
 function hKindPx(lx, ly, sites) {
   const C = HC, dx = lx - C.W / 2, py = ly + C.y0, rd = hMapAt(C.rd, lx, ly); hFields(lx, ly);
-  if (HFREE.cut.size && HFREE.cut.has((ly >> 4) * C.tw + (lx >> 4))) return HK.grass;   // (wood the town has felled: 47-freeform.js)
-  if (hInTown(dx, py)) { if (rd < 128) return HK.road; if (hSanctClear(lx + C.x0, py)) return HK.grass; const e = hPlanEdge(dx, hTownHalf()); return hTownWood(py, e[0], e[1]) ? HK.wood : HK.grass; }
+  if (!C.lay && HFREE.cut.size && HFREE.cut.has((ly >> 4) * C.tw + (lx >> 4))) return HK.grass;   // (wood the town has felled: 47-freeform.js)
+  if (hInTown(dx, py)) { if (rd < 128) return HK.road; if (!C.lay && hSanctClear(lx + C.x0, py)) return HK.grass; const e = hPlanEdge(dx, C.lay || hTownHalf()); return hTownWood(py, e[0], e[1]) ? HK.wood : HK.grass; }
   // (a river is water a little past its banks, and a bridge is wider than its road: at the scale of tiles neither may have a gap)
   const water = hMapAt(C.wt, lx, ly) < 152 || HF_m > HPOOL;
   if (rd < (water ? 158 : 128)) return water ? HK.bridge : HK.road;
@@ -80,7 +80,11 @@ const hTownWood = (py, eN, eS) => py < eN - 6 ? (py > eN - 70 || HF_w > HWOOD) :
 function hCountryMake() {
   const C = HC, key = SEED + ':' + C.cv; if (C.key === key) return; C.key = key; const t0 = performance.now(), V2 = C.cv > 1, WB = BALANCE_CONFIG.world, hi = (HREG.cols - 1) >> 1, hj = (HREG.rows - 1) >> 1;
   const R = mulberry32((SEED ^ 0x434f554e) | 0), W = C.W, H = C.H, tw = C.tw = W >> 4, th = C.th = H >> 4, LW = tw + 1, mx = W / 2, my = H / 2 + .5;
-  C.x0 = round(hMid() - W / 2); C.y0 = 184 - H / 2; C.chunks.clear(); C.things.clear(); C.map = null; C.lit = hTownHalf();
+  C.x0 = round(hMid() - W / 2); C.y0 = 184 - H / 2; C.chunks.clear(); C.things.clear(); C.map = null;
+  // (laid out as the country was before the town grew or felled anything, and before the sanctuary cleared its ground
+  // (it clears its own as it is laid out), so that every place in it stands where it stood the first time, whatever
+  // world was open before and however big the town now is: 1-hearth.js puts the town as it is now on it straight after)
+  C.lay = BALANCE_CONFIG.build.land.rx[0]; C.lit = C.lay;
   // the regions, and the land each is
   // (each ring's lands, shuffled in turn: the first worlds' two lists are shuffled exactly as they always were)
   const lands = WB.lands[C.cv].map(l => hShuffle(l.slice(), R)), nl = [0, 0, 0, 0], used = new Set(); C.regs = []; C.glades = [];
@@ -171,6 +175,7 @@ function hCountryMake() {
   C.sanct = null; if (typeof hSanctMake === 'function') hSanctMake();
   // what is met along the roads, and the waystones (49-wayside.js): after the sanctuary, on ground of its own
   C.way = null; if (typeof hWayMake === 'function') hWayMake();
+  C.lay = 0;
   hBlocksBuild();
   C.ms = round(performance.now() - t0);
 }

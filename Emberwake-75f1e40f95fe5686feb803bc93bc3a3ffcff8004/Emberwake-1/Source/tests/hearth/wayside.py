@@ -51,6 +51,12 @@ r = t.js("""(() => { const seed = SEED, out = []; for (const s of [7, 31]) { SEE
   const d = JSON.parse(JSON.stringify(hearthSave())); delete d.cv; hearthLoad(d); hearthBegin(false); out.push([HC.way.stones.length, HC.way.spots.length, HC.regs.length]);
   SEED = seed; const e = JSON.parse(JSON.stringify(hearthSave())); e.cv = 2; hearthLoad(e); HC.key = null; hearthBegin(false); return out; })()""")
 t.check('every world has its waystones and its places, the same each time it is opened; an old world too', all(x[0] >= 10 and x[1] >= 20 for x in r[:2]) and r[0][2] and r[1][2] and r[2][0] >= 10 and r[2][1] >= 12 and r[2][2] == 15, r)
+# (and wherever it is opened from, and however big the town has grown since: the sanctuary and the places by the roads stand where they stood)
+r = t.js("""(() => { const seed = SEED, f0 = HS.fire, t0 = HS.tier, out = [], snap = () => JSON.stringify([HC.way.spots.map(p => p.x + ',' + p.y), HC.way.stones.map(p => p.x + ',' + p.y), HC.sanct.list.map(q => q.k + q.x + ',' + q.y)]);
+  for (const s of [7, 31, 12]) { SEED = s; HC.key = null; hearthBegin(false); const a = snap(); HC.key = null; hearthBegin(false); const b = snap(); const h0 = hTownHalf();
+    HS.fire = 6; HS.tier = 3; HC.key = null; hearthBegin(false); const c = snap(), h1 = hTownHalf(); HS.fire = f0; HS.tier = t0; out.push([s, a === b, a === c, h1 > h0]); }
+  SEED = seed; HC.key = null; hearthBegin(false); return out; })()""")
+t.check('the same wherever it is opened from, and however big the town has grown since (the sanctuary too)', all(x[1] and x[2] and x[3] for x in r), r)
 t.js("HS.fire = 1; HS.fuel = 1; HS.witch.told.bolt = 1; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; G.clock = .35; HS.stock.food = 30"); t.step(5)
 print(json.dumps(t.js(LAY)))
 

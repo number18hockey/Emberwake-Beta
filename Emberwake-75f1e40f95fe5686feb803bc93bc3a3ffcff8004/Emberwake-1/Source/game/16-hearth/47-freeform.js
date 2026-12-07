@@ -280,6 +280,7 @@ function hFreeBegin() {
   const old = HFREE.cut; HFREE.cut = new Set(); for (const r of S.cut) { const o = hTo(r); if (o >= 0) HFREE.cut.add(o); }
   for (const o of old) if (!HFREE.cut.has(o) && o < C.k.length) { C.k[o] = hKindPx((o % C.tw) * 16 + 8, ((o / C.tw) | 0) * 16 + 8, C.sites); hTileRedo(o); }
   for (const o of HFREE.cut) if (C.k[o] !== HK.grass) { C.k[o] = HK.grass; hTileRedo(o); }
+  HC.lit = -1; hCountryTown();   // (the street as wide as the town now is, before the marks on its wood are read back: 10-country.js lays the country out as it first was)
   HFREE.fell = new Set(); S.fell = S.fell.filter(e => { const o = hTo(e[0]); if (o < 0 || HFREE.fell.has(o) || C.k[o] !== HK.wood) return false; if (e[1] && !S.lots[e[1]]) e[1] = 0; HFREE.fell.add(o); return true; }); hFellWaitSet();
   for (const o of HFREE.under) hTileRedo(o); HFREE.under = new Set(); hWearInit();
 }
