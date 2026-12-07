@@ -1,8 +1,8 @@
 # The town's new buildings and its walls (game/16-hearth/36-buildings.js, 40-walls.js; their pictures in 37-, 38- and
 # 39-...-art.js), and the interface's oak, parchment and wax (20-ui.js).
-# Checked here: the keep on its own ground behind the fire and nowhere else (beds and room in the stores as homes and
-# stores give them; a bowman on its roof once it is of stone; a save that puts it anywhere else, or anything else there,
-# not believed); the windmill (every field gives more, the town eats less); the market (a trade: wood sold for stone);
+# Checked here: the keep, one to a town: laid out on the land like any building, or (in a town of the old street) on its
+# own ground behind the fire, where nothing else goes (beds and room in the stores as homes and stores give them; a bowman
+# on its roof once it is of stone; a save that puts it on another plot of the street, or anything else there, not believed); the windmill (every field gives more, the town eats less); the market (a trade: wood sold for stone);
 # the archery range (archers hit harder and reach further, and so do the bowmen on the towers); the apothecary (salves
 # cheaper, more of them carried, each mending more, one made each morning from its second level); the witch's tower (only
 # once some witchcraft is known; spells cheaper and sooner, more essence); the runic shrine (runes bite deeper, essence
@@ -18,12 +18,13 @@ LOT = "((k, kind, lv) => { HS.lots[k] = { k: kind, lv, up: 0, b: 0, seed: 5, acc
 t.js("(() => { HS.fire = 3; HS.fuel = 1; HS.nextRaid = 1e9; HS.come = 1e9; for (const r of HRES) HS.stock[r] = 400; G.says = []; G.sayCur = null; })()")
 
 # ---------------- the keep ----------------
-o = t.js("""(() => { HS.fire = 1; const a = hWhyNot('0n', 'keep'); HS.fire = 3; const b = hWhyNot('0n', 'keep'), c = hWhyNot('1n', 'keep'), d = hWhyNot('0n', 'house'), e = hPlaceKeys('keep');
-  return [a, b, c, d, e]; })()""")
-t.check('the keep: not before a campfire; then only on its own ground behind the fire, and nothing else there', o[0] == 'needs a CAMPFIRE' and o[1] == '' and o[2] == 'not here' and o[3] == 'not here' and o[4] == ['0n'], o)
+o = t.js("""(() => { HS.fire = 1; const a = hWhyNot('0n', 'keep'), a2 = hKindWhy('keep'); HS.fire = 3; const b = hWhyNot('0n', 'keep'), c = hWhyNot('1n', 'keep'), d = hWhyNot('0n', 'house');
+  let e = null; for (let y = 200; y < 330 && !e; y += 6) for (let x = hMid() - 200; x < hMid() + 200 && !e; x += 6) { const g = hGridAt('keep', x, y, 5); if (!hFreeWhy('keep', g[0], g[1], { seed: 5 })) e = g; }
+  return [a, a2, b, c, d, !!e]; })()""")
+t.check('the keep: not before a campfire; then on the land like any building, or on its own ground behind the fire (where nothing else goes)', o[0] == 'needs a CAMPFIRE' and o[1] == 'needs a CAMPFIRE' and o[2] == '' and o[3] == 'not here' and o[4] == 'not here' and o[5], o)
 o = t.js("""(() => { const b0 = hBeds(), c0 = hCap(); hBuild('0n', 'keep'); const L = HS.lots['0n'], q = HS.queue.includes('0n'); for (let i = 0; i < 4000 && L.up; i++) tick();
-  const b1 = hBeds(), c1 = hCap(), again = hPlaceKeys('keep'); return [q, L.lv, b1 - b0, c1 - c0, again, hLotAt('0n')[1] === HPLAN.keep]; })()""")
-t.check('built behind the fire, a longhouse: beds for three and room for a hundred more of each', o[0] and o[1] == 1 and o[2] == 3 and o[3] == 100 and o[4] == [] and o[5], o)
+  const b1 = hBeds(), c1 = hCap(), again = hKindWhy('keep'), g = hGridAt('keep', hMid() + 100, 250, 5); return [q, L.lv, b1 - b0, c1 - c0, again, hFreeWhy('keep', g[0], g[1], { seed: 5 }), hLotAt('0n')[1] === HPLAN.keep]; })()""")
+t.check('built behind the fire, a longhouse: beds for three and room for a hundred more of each; and a town has but one', o[0] and o[1] == 1 and o[2] == 3 and o[3] == 100 and o[4] == 'the town has one' and o[5] == 'the town has one' and o[6], o)
 o = t.js("""(() => { const L = HS.lots['0n'], before = hDef(L).range; L.lv = 3; HS.fire = 5;
   const f = hUnit({ team: 1, x: hMid() + 120, y: HPLAN.keep + 40, hp: 9999, maxhp: 9999 }), n0 = HU.projs.length; let shot = 0;
   for (let i = 0; i < 120 && !shot; i++) { tick(); if (HU.projs.some(p => p.from === L.wu)) shot = 1; } f.gone = true; return [before || 0, hDef(L).range, shot, hGiveLines(L, hDef(L)).map(l => l[1])]; })()""")

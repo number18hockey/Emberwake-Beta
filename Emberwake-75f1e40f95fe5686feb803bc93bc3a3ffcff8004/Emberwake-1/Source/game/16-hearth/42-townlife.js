@@ -39,7 +39,7 @@ function hWoodSpots(sg) {
 // the tree a woodcutter goes to: past the gate on the side their lodge stands (or the other, if that side has none);
 // they share the nearest few, going round them a tree at a time
 function hWoodFor(f) {
-  const sg = hKeyI(f.job) < 0 ? -1 : 1; let A = hWoodSpots(sg); if (!A.length) A = hWoodSpots(-sg); if (!A.length) return null;
+  const sg = hLotSide(f.job); let A = hWoodSpots(sg); if (!A.length) A = hWoodSpots(-sg); if (!A.length) return null;
   f.trip = (f.trip | 0) + 1; return A[(f.seed + f.trip * 3) % min(A.length, 6)];
 }
 // where the mine's mouth is: in front of the dark door of its adit
@@ -88,13 +88,13 @@ function hWorkOut(f, L) {
 // where in the yard a worker stands, moving along it now and then: quarrymen along the quarry's face (the stone is on its
 // right), smiths either side of the forge's mouth, everyone else anywhere about the yard
 function hFieldSpot(f, L, D) {
-  const key = f.job, mx = hLotAt(key)[0];
+  const key = f.job, [mx, by] = hLotAt(key);   // (by: the line the lot's foot is on, wherever it was put down)
   if (L.k === 'mason' || L.k === 'forge') {
     const s = hearthSprite(L.k, max(1, L.lv), L.seed);
-    if (L.k === 'mason') return [mx + frand(-2, max(4, s.w - s.ax - 10)), HPLAN.n + frand(2, 6)];
-    return [mx - s.ax + s.door + (f.seed & 1 ? 1 : -1) * frand(7, 16), HPLAN.n + frand(2, 6)];
+    if (L.k === 'mason') return [mx + frand(-2, max(4, s.w - s.ax - 10)), by + frand(2, 6)];
+    return [mx - s.ax + s.door + (f.seed & 1 ? 1 : -1) * frand(7, 16), by + frand(2, 6)];
   }
-  return [mx + frand(-26, 26) * (D.make ? .6 : 1), hKeyRow(key) === 'n' ? HPLAN.n + frand(2, 7) : HPLAN.s - frand(3, 14)];
+  return [mx + frand(-26, 26) * (D.make ? .6 : 1), hKeyRow(key) === 'n' ? by + frand(2, 7) : by - frand(3, 14)];
 }
 // at the work: what they do there, and what flies off it at each blow
 function hFieldWork(f, L, D) {
@@ -111,7 +111,7 @@ function hFieldWork(f, L, D) {
     const s = hearthSprite(L.k, max(1, L.lv), L.seed), door = mx - s.ax + s.door;
     if ((f.seed & 1) && ((t / 640) | 0) % 3 === 1) {   // (a turn at the bellows: the fire in the forge's mouth roars up)
       f.act = 'bellows'; f.face = door >= f.x ? 1 : -1;
-      if (t % 40 === 10) { hFolkSound(f, 'bellows'); for (let k = 0; k < 2; k++) hFx('spark', door + frand(-3, 3), HPLAN.n - 9 - frand(0, 7), { life: 8 }); }
+      if (t % 40 === 10) { hFolkSound(f, 'bellows'); for (let k = 0; k < 2; k++) hFx('spark', door + frand(-3, 3), hLotAt(f.job)[1] - 9 - frand(0, 7), { life: 8 }); }
       return;
     }
     f.act = 'smith'; if (t % 52 === 25) { const x = f.x + f.face * 9, y = f.y - 6; hFx('spark', x, y, { life: 6 }); hFeelChips(x, y, '#ffd35a', 3, '#ff8a3d'); if ((t / 52 | 0) & 1) hFolkSound(f, 'anvil'); }
@@ -221,7 +221,7 @@ function hPub(f, i) {
     f.pub = null; if (f.hk) hGoLot(f, f.hk); else hGo(f, hMid() + (i % 2 ? 1 : -1) * 22, HPLAN.fire + 5); return false;
   }
   const s = hearthSprite('tavern', L.lv, L.seed), door = hLotAt(f.pub)[0] - s.ax + s.door, k = f.seed % 8;
-  hGo(f, door + (k < 4 ? -1 : 1) * (9 + (k % 4) * 6), HPLAN.n + 4 + ((f.seed >> 3) % 6));
+  hGo(f, door + (k < 4 ? -1 : 1) * (9 + (k % 4) * 6), hLotAt(f.pub)[1] + 4 + ((f.seed >> 3) % 6));
   if (!hStep(f, .5)) return true;
   const t = TOWN.t + f.seed; f.act = (t % 1100) < 50 ? 'toast' : 'drink'; f.face = door >= f.x ? 1 : -1;
   return true;
@@ -230,15 +230,15 @@ function hPub(f, i) {
 // tankard for whoever comes; indoors when the last of them go home (25-village.js asks, as for its own people)
 function hInnTick(raid) {
   const key = hKindOn('tavern'); if (!key || raid || hVilCount('inn') || G.clock < .02 || G.clock >= HPUB_LATE) return;
-  const L = HS.lots[key], s = hearthSprite('tavern', L.lv, L.seed), x = hLotAt(key)[0] - s.ax + s.door;
-  hVilNew('inn', x, HPLAN.n + 1, { hx: x, hy: HPLAN.n + 1, key, sk: 26, st: 'sweep', lane: HPLAN.n + 6 });
+  const L = HS.lots[key], s = hearthSprite('tavern', L.lv, L.seed), [mx, by] = hLotAt(key), x = mx - s.ax + s.door;
+  hVilNew('inn', x, by + 1, { hx: x, hy: by + 1, key, sk: 26, st: 'sweep', lane: by + 6 });
 }
 function hInnOne(e, raid, home) {
   const L = HS.lots[e.key]; if (e.st === 'home' || raid || !L || L.lv < 1 || G.clock < .02 || G.clock >= HPUB_LATE) { e.st = 'home'; home(); return; }
-  const s = hearthSprite('tavern', L.lv, L.seed), door = hLotAt(e.key)[0] - s.ax + s.door;
-  if (G.dn <= .3 || hVilEve()) { e.tx = door + 5; e.ty = HPLAN.n + 2; if (hVilStep(e, .5)) { e.act = 'serve'; e.face = -1; } return; }
-  if (e.st === 'sweep') { e.tx = door + sin((e.t + e.seed) * .012) * 16; e.ty = HPLAN.n + 4; hVilStep(e, .3); e.act = 'sweep'; if (e.t > 520) { e.st = 'host'; e.t = 0; } return; }
-  e.tx = door - 6; e.ty = HPLAN.n + 2; if (hVilStep(e, .45)) { e.act = 'host'; e.face = 1; } if (e.t > 700) { e.st = 'sweep'; e.t = 0; }
+  const s = hearthSprite('tavern', L.lv, L.seed), [mx, by] = hLotAt(e.key), door = mx - s.ax + s.door;
+  if (G.dn <= .3 || hVilEve()) { e.tx = door + 5; e.ty = by + 2; if (hVilStep(e, .5)) { e.act = 'serve'; e.face = -1; } return; }
+  if (e.st === 'sweep') { e.tx = door + sin((e.t + e.seed) * .012) * 16; e.ty = by + 4; hVilStep(e, .3); e.act = 'sweep'; if (e.t > 520) { e.st = 'host'; e.t = 0; } return; }
+  e.tx = door - 6; e.ty = by + 2; if (hVilStep(e, .45)) { e.act = 'host'; e.face = 1; } if (e.t > 700) { e.st = 'sweep'; e.t = 0; }
 }
 
 // ---------------- how it is all drawn ----------------

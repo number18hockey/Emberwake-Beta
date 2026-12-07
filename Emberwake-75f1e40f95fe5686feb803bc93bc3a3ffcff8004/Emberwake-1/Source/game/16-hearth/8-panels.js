@@ -263,7 +263,7 @@ function drawTownHud(c) {
   // under the mouse: someone, or a lot not yet chosen
   if (!TOWN.tip && !over) {
     const f = TOWN.hoverFolk, hk = TOWN.hoverKey, q = TOWN.hoverUnit;
-    if (TOWN.place && hk) TOWN.tip = hPlaceTip(hk);
+    if (TOWN.place && (hk || TOWN.place.k !== 'gate')) TOWN.tip = hPlaceTip(hk);   // (on the land: will it go here)
     else if (q && (cmd || !HWD.danger)) TOWN.tip = hUnitTip(q);
     else if (f) { const d = hFolkDoing(f); TOWN.tip = [[f.n, HUI.gold, HICON.folk], [d[0], HUI.text], [d[1], HUI.dim, hMarkIc(hMarkOf(f))]]; }
     else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [['THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold], [g.lv ? HGATE[g.lv].n.toLowerCase() + (g.hp <= 0 ? ', broken through' : '') : 'open: click to close it with a gate', HUI.dim]]; } }
@@ -447,7 +447,7 @@ function hCardFire(c, x, y, w, h) {
   }
   if (N) {
     const first = !S.fire, can = first ? S.stock.wood + S.pack.wood >= N.c[0] : !hFireWhy();
-    hRaiseRow(c, tx, by, x + w - 10 - tx, first ? 'STRIKE THE SPARK' : 'RAISE: ' + N.n, first ? 'LIGHT' : 'RAISE', N.c, hRaiseFire, { off: !can, main: can, icon: HUI_IC.up, why: first ? 'not enough wood' : hFireWhy(), tag: 'btn:raise fire', tip: [['TOWN LEVEL ' + HROMAN[S.fire + 1] + ': ' + N.n, HUI.gold, HUI_IC.fire], [first ? 'the wood in your pack counts' : S.fire + 1 <= 7 ? 'the light takes in one more lot each way' : 'the light reaches as far as it ever will: this is for what it means', HUI.dim]] }, first);
+    hRaiseRow(c, tx, by, x + w - 10 - tx, first ? 'STRIKE THE SPARK' : 'RAISE: ' + N.n, first ? 'LIGHT' : 'RAISE', N.c, hRaiseFire, { off: !can, main: can, icon: HUI_IC.up, why: first ? 'not enough wood' : hFireWhy(), tag: 'btn:raise fire', tip: [['TOWN LEVEL ' + HROMAN[S.fire + 1] + ': ' + N.n, HUI.gold, HUI_IC.fire], [first ? 'the wood in your pack counts' : S.fire + 1 <= 7 ? 'its light claims more land to build on' : 'the light reaches as far as it ever will: this is for what it means', HUI.dim]] }, first);
   } else drawText(c, 'It will never go out now.', tx, by + 4, HUI.gold);
   if (S.fire) { const why = hSalveWhy(), bx = x + w - 80; hBtn(c, bx, ky, 70, 14, 'SALVE', hMakeSalve, { off: !!why, icon: HUI_IC.flask, why, tip: [['MAKE A SALVE', '#7ddc6f', HUI_IC.flask], [hSalveFood() + ' food and ' + HGEAR_SALVE.c[0] + ' wood, boiled down over the fire', HUI.paper], ['you carry ' + S.gear.salve + ' of ' + hSalveMax(), HUI.mute]] }); }
 }

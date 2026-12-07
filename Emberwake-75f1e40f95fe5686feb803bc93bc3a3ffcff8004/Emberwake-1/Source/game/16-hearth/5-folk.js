@@ -19,7 +19,7 @@
 // ============================================================
 const HNAMES = ['Maren', 'Tobin', 'Isolde', 'Garrick', 'Wren', 'Odo', 'Sabine', 'Corvin', 'Hale', 'Linnet', 'Bryn', 'Edda', 'Fenn', 'Rosa', 'Aldous', 'Mirel', 'Jory', 'Thessa', 'Brannoc', 'Ysolt', 'Kester', 'Nell', 'Osric', 'Pia', 'Rurik', 'Senna', 'Tamsin', 'Ulf', 'Vesna', 'Wystan', 'Anwen', 'Calder', 'Dara', 'Emrys', 'Faye', 'Gwil', 'Hesper', 'Ivo', 'Lorne', 'Moss'];
 const HTALK = {
-  idle: ['No work for me yet. Give me a yard and I will fill your store.', 'I can swing a hammer. Mark out a plot and watch.', 'I saw your light from the ridge. First light I had seen in nine days.'],
+  idle: ['No work for me yet. Give me a yard and I will fill your store.', 'I can swing a hammer. Lay a building out and watch.', 'I saw your light from the ridge. First light I had seen in nine days.'],
   build: ['Hold that beam. No, higher.', 'It goes up faster with more of us on it.', 'Good timber, this. It will stand.'],
   lumber: ['The trees past the east lamp are thick as a wall. We take the edge of them.', 'Wood for the fire, wood for the walls. It never stops.', 'Things move in the trees at dusk. We come in before then.'],
   mason: ['There is good stone in the hill, under all that ash.', 'A wall of this will still be here when we are not.', 'Stone is slow. Stone is always slow.'],
@@ -49,18 +49,20 @@ const hGo = (f, x, y) => { f.tx = x; f.ty = y; };
 // to a lot: a building's door on the far side of the street, or into a yard on the near side
 function hGoLot(f, key) {
   const L = HS.lots[key]; if (!L) return;
-  if (hKeyRow(key) === 's') { const mx = hLotAt(key)[0]; hGo(f, mx + ((f.seed * 7) % 40) - 20, HPLAN.s - 5 - (f.seed % 9)); }
+  if (hKeyRow(key) === 's') { const [mx, by] = hLotAt(key); hGo(f, mx + ((f.seed * 7) % 40) - 20, by - 5 - (f.seed % 9)); }
   else { const p = hLotStand(key, f.seed, true); hGo(f, p[0], p[1]); }
 }
 // the nearest place that takes goods in: a store's door, or the pile by the fire
 function hStoreDoor(x) {
   let best = [hMid() - 30, HPLAN.fire + 5], bd = abs(x - best[0]);
-  for (const key in HS.lots) { const L = HS.lots[key]; if (L.k !== 'store' || L.lv < 1) continue; const s = hearthSprite('store', L.lv, L.seed), dx = hLotAt(key)[0] - s.ax + s.door, d = abs(x - dx); if (d < bd) { bd = d; best = [dx, HPLAN.n + 1]; } }
+  for (const key in HS.lots) { const L = HS.lots[key]; if (L.k !== 'store' || L.lv < 1) continue; const s = hearthSprite('store', L.lv, L.seed), [mx, by] = hLotAt(key), dx = mx - s.ax + s.door, d = abs(x - dx); if (d < bd) { bd = d; best = [dx, by + 1]; } }
   return best;
 }
-// one step toward where they are going: out to the road, along it, then across to the door. True once there.
+// one step toward where they are going, round whatever stands in the way (47-freeform.js). True once there. (Where there is
+// no country to walk, the old street walk: out to the road, along it, then across to the door)
 function hStep(f, sp) {
   if (hTech('cobbles')) sp *= 1.33;   // (cobbled streets)
+  const r = hRoute(f, sp); if (r !== null) return r;
   const dx = f.tx - f.x;
   if (abs(dx) > 1.5) {
     if (abs(f.y - f.lane) > 1.2 && abs(dx) > 12) { f.y += clamp(f.lane - f.y, -sp * 1.3, sp * 1.3); f.mv = 2; f.ph += sp * .42; }
@@ -77,7 +79,7 @@ function hFolkLoad(f, L, D) {
 }
 function hFolkSound(f, name) { const u = HU.cmd; if (u && abs(f.x - u.x) < 260 && abs(f.y - u.y) < 180) sfx(name, 14); }
 function hFolkTick(day) {
-  const S = HS, mid = hMid(), half = hTownHalf(), site = S.queue.length && S.lots[S.queue[0]] ? S.queue[0] : null; let bN = 0, gi = 0;
+  const S = HS, mid = hMid(), half = hTownHalf(), site = S.queue.length && S.lots[S.queue[0]] ? S.queue[0] : null, fell = HFREE.fspot, fellM = BALANCE_CONFIG.build.clear.hands; let bN = 0, gi = 0, fN = 0;
   const houses = Object.keys(S.lots).filter(k => (S.lots[k].k === 'house' || S.lots[k].k === 'keep') && S.lots[k].lv > 0);   // (the keep has beds too)
   const fest = hVilFestOn(), eve = hVilEve() && day, spots = eve ? hVilSpots() : null, u = HU.cmd, calm = !hRaidOn() && !HWD.danger, idleN = fest ? S.folk.filter(f => !f.job && !f.out).length : 0;
   const T = hTLTally(S);   // (the chores that want hands, and who is at them: 42-townlife.js)
@@ -118,6 +120,8 @@ function hFolkTick(day) {
           if (--f.ct <= 0 || g.chat !== f || g.st !== 'idle' || g.out || g.in || abs(g.x - f.x) > 30 || fest || (site && bN < 4)) { const cc = TOWN.t + 360 + ((Math.random() * 480) | 0); if (g.chat === f) { g.chat = null; g.cc = cc; } f.chat = null; f.cc = cc; f.t = f.wait; }
           else { f.face = g.x >= f.x ? 1 : -1; f.act = 'chat'; break; }
         }
+        if (fell && fN < fellM && !fest) { hFeller(f, fell, fN++); break; }   // (trees marked for felling: the first few idle pairs of hands at them, axes out: 47-freeform.js)
+        if (f.fellT) { f.fellT = 0; f.tool = null; }
         if (site && bN < 4) { bN++; hBuilder(f, site, i, T); break; }   // (the first four idle pairs of hands are the ones that count: hBuildK. At it, and to the store for more: 42-townlife.js)
         if (fest) {   // (round the fire, hand to hand)
           const a = gk / max(1, idleN) * TAU + TOWN.t * .006, tx = mid + cos(a) * 56, ty = 172 + sin(a) * 13, dx = clamp(tx - f.x, -.7, .7), dy = clamp(ty - f.y, -.7, .7);
@@ -138,7 +142,7 @@ function hFolkTick(day) {
       }
       case 'start':
         hGoLot(f, f.job); f.tool = null;
-        if (hStep(f, .55)) { f.t = 0; if (hWorkGo(f, L, D)) break; if (D.res === 'food' || D.make) f.st = 'field'; else { f.st = 'leave'; f.tool = D.tool; hGo(f, mid + (hKeyI(f.job) < 0 ? -1 : 1) * (half + 90), f.lane); } }
+        if (hStep(f, .55)) { f.t = 0; if (hWorkGo(f, L, D)) break; if (D.res === 'food' || D.make) f.st = 'field'; else { f.st = 'leave'; f.tool = D.tool; hGo(f, mid + hLotSide(f.job) * (half + 90), f.lane); } }
         break;
       case 'leave': if (hStep(f, .6)) f.out = 420 + ((Math.random() * 420) | 0); break;
       case 'wood': case 'fell': case 'shaft': hWorkOut(f, L); break;   // (out to the trees, or down the mine: 42-townlife.js)

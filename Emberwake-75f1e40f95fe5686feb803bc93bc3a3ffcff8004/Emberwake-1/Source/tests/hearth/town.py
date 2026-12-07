@@ -1,4 +1,4 @@
-# A town grows: plots chosen with the mouse, yards and the people who work them, what they bring in, better buildings,
+# A town grows: buildings chosen with the mouse, yards and the people who work them, what they bring in, better buildings,
 # taking one down, a kennel, the ledger (L), night, and the whole of it written down and read back.
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
@@ -11,12 +11,17 @@ t.js("for (const r of HS.rivals) hTruce(r, 60)")
 t.check('a town some way along: three at work, six under arms', g == [3, 6], g)
 t.check('a plot that is taken cannot be built on again, and one beyond the light cannot be built on yet', t.js("hWhyNot('1n', 'house')") != '' and t.js("hWhyNot('9n', 'house')") != '', t.js("[hWhyNot('1n', 'house'), hWhyNot('9n', 'house')]"))
 
-# a plot is chosen with the mouse: its card stands open with what could be raised there
-p = t.js("(() => { const r = hLotRect('1s'); return [(r[0] + r[2] / 2 - TOWN.vl) * TOWN.z, (r[1] + r[3] / 2 - TOWN.vt) * TOWN.z]; })()")
+# open ground is not a plot: a click on it chooses nothing (BUILD lays a building out on it). A building is chosen with
+# the mouse: its card stands open with what it is and what the next level would be
+p = t.js("(() => { const x = hLotPx(1), y = 236; return [(x - TOWN.vl) * TOWN.z, (y - TOWN.vt) * TOWN.z, hPlanAt(x, y)]; })()")
+t.pg.mouse.move(p[0], p[1]); t.step(3); t.js("render(1); render(1)")
+t.click(p[0], p[1]); t.step(2); t.js("render(1); render(1)")
+t.check('a click on open ground chooses nothing, and opens no card', p[2] is None and t.js("TOWN.sel") is None, [p, t.js("TOWN.sel")])
+p = t.js("(() => { const r = hLotRect('1n'); return [(r[0] + r[2] / 2 - TOWN.vl) * TOWN.z, (r[1] + r[3] / 2 - TOWN.vt) * TOWN.z]; })()")
 t.pg.mouse.move(p[0], p[1]); t.step(3); t.js("render(1); render(1)")
 t.click(p[0], p[1]); t.step(2); t.js("render(1); render(1)")
 tags = [q[0] for q in t.tags()]
-t.check('a click on an empty plot opens its card, with what could be raised there', t.js("TOWN.sel") == '1s' and any(q.startswith('btn:build') for q in tags), [t.js("TOWN.sel"), tags[:14]])
+t.check('a click on a building opens its card, with its next level', t.js("TOWN.sel") == '1n' and 'btn:raise' in tags, [t.js("TOWN.sel"), tags[:20]])
 t.shot('hearth_town_card.png'); t.js("TOWN.sel = null")
 
 # yards, and the people who work them (the fire is fed higher first: its light is the ground you can build on)

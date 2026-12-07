@@ -28,7 +28,7 @@ You are the warden: the one figure that is yours to walk.
 | **J** | the ledger at **QUESTS**: what to do next, the town's next level, the deeds, the chronicle of all that has happened, and every key |
 | **M** | the war table: the whole country, and the day stopped |
 | **R** | the realm: its talk, its roll, the four houses, the market and the other hearths (once the fire is a campfire) |
-| **Click** | a plot to build on it, a building for its card, the hearth to raise the fire, the road at a lamp for a gate |
+| **Click** | a building for its card, the hearth to raise the fire, the road at a lamp for a gate |
 | **1x 2x 3x** | at the top right: how fast the day goes by. With an enemy near, it goes at its own pace whatever you chose |
 | **Esc** or **P** | the menu |
 
@@ -39,7 +39,7 @@ You are the warden: the one figure that is yours to walk.
 - **At the top right** is the country round you. Click it (or press **M**) for the war table.
 - **Along the foot** is the dock: **BUILD**, **TOWN**, **ARMY**, **FORGE**, **UPGRADES**, **QUESTS**, **MAP** and (once it has opened) **REALM**, each with its key over its corner. A gold mark on one means something can be done there now (a council sitting idle, a squad that can be drilled, something the forge can make you); a number on **REALM** is word in the realm you have not read.
 - **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Once you know a spell, the **spell strip** sits over your wounds: the four spells to hand, each with its key, shaded while it cools (with the seconds left) and reddened while you are short of the essence for it, and your essence along the bottom. Above them is a row for each squad, and over that **COMMAND** (**Tab**). When a blow lands on you, what it took stays pale on the life bar for a moment and then drains away; a salve flashes it green. The breath bar flashes red when you ask for more than you have, and the pack row when your pack is full. Badly hurt, the edges of the screen redden.
-- **Cards.** Click a plot, a building, the hearth or a gate and its card opens over the dock (in the middle, on a phone): what it is, its level in pips, what it does now, what the next level would do and what that costs (in red, what you are short of). Point at a greyed button and it says why it cannot be pressed (on a phone, keep a finger on it).
+- **Cards.** Click a building, the hearth or a gate and its card opens over the dock (in the middle, on a phone): what it is, its level in pips, what it does now, what the next level would do and what that costs (in red, what you are short of). Point at a greyed button and it says why it cannot be pressed (on a phone, keep a finger on it).
 - **Prices.** Point at anything with a price, in a card or the ledger, and each store it would take from is ringed along the top bar with how much it would take: green where there is enough, red where there is not.
 - **What it is made of.** The bar along the top and the dock are dark oak bound in iron; windows and cards are iron in a bronze rim. The task at hand is a note of parchment under a wax seal. Word of something done comes sealed in wax of its own colour, and great news (the fire raised, a level of the keep finished, a hold taken) is proclaimed on a scroll that unrolls across the screen, under a seal on red ribbons.
 
@@ -49,7 +49,7 @@ All the town's books are one window, the ledger, with a tab for each part of the
 
 | Tab | Key | What is in it |
 | --- | --- | --- |
-| **BUILD** | **B** | every building, in six groups (the keep and homes; food and materials; craft and trade; defence and military; town life; mysticism), with its price, how many stand, and why it cannot be built now if it cannot. Point at one for what it does and what it becomes. Under them, what is going up and how far along each is |
+| **BUILD** | **B** | every building, in seven groups (the keep and homes; the land, with **CLEAR TREES**, lanterns, border braziers and wayfires; food and materials; craft and trade; defence and military; town life; mysticism), with its price, how many stand, and why it cannot be built now if it cannot. Point at one for what it does, what it becomes and the squares it takes. Under them, what is going up and how far along each is |
 | **THE TOWN** | **T** | **STORES**: every kind of thing the town keeps, and how each better thing is made. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron |
 | **THE ARMY** | **K** | **SQUADS**: each squad's drill and the next, the armoury, what rank teaches. **SOLDIERS**, **BEASTS** and **THE FALLEN** |
 | **FORGE & MAGIC** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and what the hearth itself can give: a salve, and an emberkin. Once you have found anything of witchcraft, the grimoire's five parts as well, with your essence beside them: **SPELLS** (which four are to hand), **RUNES**, **BREWS**, **LORE** and the **BESTIARY** |
@@ -58,10 +58,17 @@ All the town's books are one window, the ledger, with a tab for each part of the
 
 ### Laying a building out
 
-There are two ways to build:
+The fire's light claims **the land**: a broad, rounded stretch of ground about the hearth and the road, and the town may build anywhere on it. While something is in hand, its edge shows as a ring of gold pegs over a faint wash. It grows with the fire, with each tier of the town past a camp, and round every border brazier (see *The fire*).
 
-- **From the ledger.** Press **B**, then a building. The ledger shuts and every plot it could stand on glows; over one, a ghost of it stands there. Click the plot to build it there. Hold **Shift** to keep it in hand for another, and press **Esc** or the right button to put it away. Or drag the building straight out of the ledger and let go over a glowing plot. If none of its plots are in view, a glowing point at the edge of the screen shows which way they are. You lay buildings out at home, not out in the country.
-- **From the ground.** Click a pegged plot, and its card shows what could stand there.
+![Laying a building out: an inn in hand, its squares green, the trees that would come down first notched, and the edge of the land pegged out in gold](pictures/hearth_build.jpg)
+
+- **Putting a building down.** Press **B**, then a building. The ledger shuts, and under the pointer stand the squares it would take, held to the grid, with a ghost of it over them: green where it will go, red where it will not, and the tip says why (outside the land; rock, water or bog under it; on the road; too close to another building; on the hearth's square, the green beside it or the market place over the road). Click to put it there. Hold **Shift** to keep it in hand for another, and press **Esc** or the right button to put it away. Or drag the building straight out of the ledger and let go on the land. You lay buildings out at home, not out in the country (all but a wayfire, below).
+- **The ground each takes.** A lantern, a border brazier or a wayfire takes one square; a home, a store, a watchtower, a well or a shrine two by two; a field, a woodcutters' camp, an archery range, a market or an apothecary three by two; the keep and the kennel four by four; anything else three by three. A building keeps the step before its door clear. One whose picture grows wider as it is raised needs the room beside it to grow, and its card says what stands in the way.
+- **Trees.** Put a building down on wooded ground and the trees under it (and just in front, where they would hide it) are marked to come down first; it waits until they have. Marked trees fall one at a time, quicker for each of the town with no trade who takes an axe to them (up to three), and every tile of wood felled is 2 wood in the store. **CLEAR TREES** (in **BUILD**, under **THE LAND**) marks trees ahead of time: press and drag over them on the land. The right button takes the marks off where it is pressed, or puts it away. An old ruin under a new building gives up its stone.
+- **Past the walls.** A **border brazier** (from a campfire) is set just outside the land. Built and lit, it claims a ring of ground about it, built on like the town's own for as long as the hearth burns. The town keeps one at a campfire, two from a great fire, three from a high beacon and four from a crown of embers. A **wayfire** is lit anywhere near where you stand, out in the country too, up to four of them: a light in the dark, and whoever rests by one mends.
+- **What stood there.** A street lamp, a garden tree, a fence or a signpost makes way for a building put down over it, and is back if the building is taken down.
+- **The ways between.** The town's people walk round buildings, not through them, and their feet wear the ground they cross most, first into a track and then a path, each quicker underfoot. Grass grows back over a way nobody walks any more.
+- **A town from before.** A town laid out on the old plots, along the street, keeps its buildings where they stand, each with the room it will grow into.
 - **Word across the top.** A deed, or something the council has learned, comes as a notice under the top bar, and goes again by itself. On a narrow window it stands beside the news down the left, or the news gives way to it while it is there.
 - **A great foe.** While one of the great ones of the country is near (see *The country*), its name and its wounds go across the top of the screen.
 - **Using things.** Stand by something you can use and its name shows over it, with **E**. Hold **E** and the line under the name fills as the work goes.
@@ -73,7 +80,7 @@ There are two ways to build:
 
 1. **Find wood.** Fallen wood lies along the road in both directions. Stand by a log and **hold E**.
 2. **Strike the spark.** Six pieces of wood wake the hearth: go to the ring of stones and press **E**.
-3. **Build.** Press **B** (or **BUILD** in the dock), choose a hide tent, and click a glowing plot beside the fire; or click a pegged plot and choose from its card. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutters' camp and a field.
+3. **Build.** Press **B** (or **BUILD** in the dock), choose a hide tent, and put it down on the land by the fire, where its squares show green. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutters' camp and a field.
 
 While the town is young, the task at the top left says what would help most next, and it is worth following: a campfire, a drill yard, a first soldier, the wolf den near home, a watchtower, a gate, a kennel, a mine and a bloomery, the war table, a saw pit, a moot hall and the council's first work, and on up to steel and a high beacon. After that it points at the next deed.
 
@@ -83,24 +90,24 @@ While the town is young, the task at the top left says what would help most next
 
 ## The fire
 
-The fire is the town, and its level is the town's level: there are eight. Its light holds a number of plots on each side of the road, and only lit ground can be built on. Click the hearth to raise it. Past a beacon, the fire also wants a council hall big enough to keep it, and the last two want things only the council can learn (see *The council*).
+The fire is the town, and its level is the town's level: there are eight. Its light claims the land the town builds on, more of it at every level, and only lit ground can be built on. Each tier of the town past a camp makes it a little wider and deeper again. Click the hearth to raise it. Past a beacon, the fire also wants a council hall big enough to keep it, and the last two want things only the council can learn (see *The council*).
 
-| | The fire | It costs | Its light holds | It also needs |
+| | The fire | It costs | Its land, in squares (across, deep) | It also needs |
 | --- | --- | --- | --- | --- |
-| **I** | **SPARK** | 6 wood | 1 plot each way | |
-| **II** | **CAMPFIRE** | 20 wood, 10 stone | 2 | |
-| **III** | **GREAT FIRE** | 50 wood, 40 stone, 8 iron | 3 | |
-| **IV** | **BEACON** | 60 wood, 100 stone, 30 iron, 8 ember | 4 | |
-| **V** | **HIGH BEACON** | 80 wood, 180 stone, 60 iron, 25 ember, 30 planks, 20 blocks | 5 | a moot hall |
-| **VI** | **THE UNDYING FIRE** | 100 wood, 300 stone, 120 iron, 60 ember, 60 planks, 60 blocks, 10 steel | 6 | a council hall |
-| **VII** | **CROWN OF EMBERS** | 150 wood, 80 ember, 120 blocks, 40 steel, 6 crystal | 7 | a guildhall, and *crystal lore* |
-| **VIII** | **THE SUNHEARTH** | 120 ember, 150 planks, 200 blocks, 80 steel, 12 crystal, 6 relics | 7, and brighter | a high seat, and *the Sunhearth rite* |
+| **I** | **SPARK** | 6 wood | 17 by 7 | |
+| **II** | **CAMPFIRE** | 20 wood, 10 stone | 25 by 10 | |
+| **III** | **GREAT FIRE** | 50 wood, 40 stone, 8 iron | 29 by 11 | |
+| **IV** | **BEACON** | 60 wood, 100 stone, 30 iron, 8 ember | 33 by 11 | |
+| **V** | **HIGH BEACON** | 80 wood, 180 stone, 60 iron, 25 ember, 30 planks, 20 blocks | 38 by 12 | a moot hall |
+| **VI** | **THE UNDYING FIRE** | 100 wood, 300 stone, 120 iron, 60 ember, 60 planks, 60 blocks, 10 steel | 43 by 13 | a council hall |
+| **VII** | **CROWN OF EMBERS** | 150 wood, 80 ember, 120 blocks, 40 steel, 6 crystal | 48 by 13 | a guildhall, and *crystal lore* |
+| **VIII** | **THE SUNHEARTH** | 120 ember, 150 planks, 200 blocks, 80 steel, 12 crystal, 6 relics | 48 by 13, and brighter | a high seat, and *the Sunhearth rite* |
 
 The fire feeds itself from the wood in the store. With no wood there it burns low: nobody comes to a dying light, and nothing can be kindled from it.
 
 ## What you can build
 
-Buildings stand on the far side of the street; fields, the well, the kennel, the mine, the workshops for planks and blocks and most of the newer buildings (the market, the archery range, the apothecary, the shrine and the stables) on the near side. The keep has a ground of its own, behind the fire. A building goes up faster when hands with no trade build with you (up to four). Every one of them can be raised again into something better, level by level, and its card says what the next level would do. The higher levels want a bigger fire, and are built of better stuff: planks and blocks, then steel, and at the very top crystal and relics.
+Anything can stand anywhere on the land, on either side of the road (see *Laying a building out*); the town has one keep. A building goes up faster when hands with no trade build with you (up to four). Every one of them can be raised again into something better, level by level, and its card says what the next level would do. The higher levels want a bigger fire, and are built of better stuff: planks and blocks, then steel, and at the very top crystal and relics.
 
 | It is (each of its levels) | It needs | What it does |
 | --- | --- | --- |
@@ -293,9 +300,9 @@ Wanderers come to a fire that burns well, if there is a free bed and something t
 
 A town is more than its buildings, and the rest of it grows with the fire too.
 
-- **The street.** At a great fire the old square by the hearth is relaid with setts, and a little market is paved beside it. From a beacon the cobbles run out along the street, further at each fire: the whole of it at a crown of embers, or as soon as the council knows *cobbled streets*. At a high beacon the square is widened and kerbed, and the street gets a gutter. A path is worn to every yard on the near side (stepping stones in it once the yard is raised, flagstones after that), and every door on the far side has its step.
-- **The lamps.** From a campfire there is a lamp at each gap between the buildings on the far side; from a great fire two more at the corners of the market; from a beacon one on the near side of every gap as well, and from a high beacon the far side's lamps fly banners. At dusk **the lamplighter** comes out, lights them one by one and goes home again. In the morning they go out a few at a time. While the fire burns low, they stay dark.
-- **What stands about.** Signposts at either end of the town. From a campfire, benches on the square, a cookfire, trees in the gardens behind the far side, and fences along the near side's yards (stone ones beside a yard of the third level). Once the realm is open, a **notice board**. From a great fire, two **market stalls**, open from early morning until late in the day. From a high beacon, a fountain, gilded at the Sunhearth. Bunting goes up from lamp to lamp for a festival, and stays up for good from a crown of embers.
+- **The street.** At a great fire the old square by the hearth is relaid with setts, and a little market is paved beside it. From a beacon the cobbles run out along the street, further at each fire: the whole of it at a crown of embers, or as soon as the council knows *cobbled streets*. At a high beacon the square is widened and kerbed, and the street gets a gutter. On the old plots, a path is worn to every yard on the near side (stepping stones in it once the yard is raised, flagstones after that), and every door on the far side has its step. Wherever the town's people come and go, their own feet wear tracks and then paths between the buildings (see *Laying a building out*).
+- **The lamps.** From a campfire, lamps stand along the far side of the street, a lot's width apart; from a great fire two more at the corners of the market; from a beacon a row along the near side as well, and from a high beacon the far side's lamps fly banners. A building put down where a lamp stood takes its place. Lanterns of your own (in **BUILD**, under **THE LAND**) go wherever you like. At dusk **the lamplighter** comes out, lights them one by one and goes home again. In the morning they go out a few at a time. While the fire burns low, they stay dark.
+- **What stands about.** Signposts at either end of the town. From a campfire, benches and a belfry on the green, a cookfire, trees in the gardens behind the far side, and fences along the near side's yards on the old plots (stone ones beside a yard of the third level). The green and the market place are kept clear of buildings. Once the realm is open, a **notice board**. From a great fire, two **market stalls**, open from early morning until late in the day. From a high beacon, a fountain, gilded at the Sunhearth. Bunting goes up from lamp to lamp for a festival, and stays up for good from a crown of embers.
 - **Who lives in it.** **Children** play in the street by day, tag and other games: one for every level a home has past a hide tent, six at most. They run home when raiders come, and go in when the light starts to go. **Stallkeepers** keep the stalls in market hours. Once there is a watchtower or a wall, **the watch** walks the street from end to end all night. When goods come in off the realm's roads (from its market, or a hearth's wares), **a carter** pushes them up the street to the store.
 - **Your people at their ease.** Those with no work just now are not left standing about. Two who meet stop to talk; some go and look over the stalls; they wave as you go by. Late in the day they drift to the fire and the benches, to sit and warm their hands. When a building is finished whoever is near turns to cheer it, and when the fire is raised the town holds a festival: bunting, sparks off the hearth, and everyone with nothing to do dancing round it.
 - **Bridges.** Where the roads cross a river or a mere, a bridge of planks with posts along its rails and a lantern at each corner, lit at dusk.
@@ -755,7 +762,7 @@ The whole of it works under a finger.
 - The stores along the top wrap onto a second row when the screen is held upright. Touch one for the stores in the ledger.
 - **Orders.** Touch a squad's row and its orders open in the middle of the screen: touch one and it is given.
 - **COMMAND** is the command view: touch a squad's row to choose it, then the ground to send it. **ON FOOT** puts you back.
-- **Build** by touching a plot, and touch a building for its card.
+- **Build** from **BUILD**: touch a building, then touch the land where it should go (its squares show green or red), and touch the same spot again to put it there. The **x** on the word across the top puts it away. Touch a building for its card.
 - Held upright, the war table puts its cards under the board instead of beside it.
 
 ## What is saved, and who the others are

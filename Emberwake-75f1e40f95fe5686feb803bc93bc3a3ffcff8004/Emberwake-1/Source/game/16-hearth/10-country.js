@@ -44,6 +44,7 @@ const hInTown = (dx, py) => abs(dx) < 800 && py > -40 && py < 360;
 // what kind of ground a point of the country is. sites: the places whose clearings might take it in
 function hKindPx(lx, ly, sites) {
   const C = HC, dx = lx - C.W / 2, py = ly + C.y0, rd = hMapAt(C.rd, lx, ly); hFields(lx, ly);
+  if (HFREE.cut.size && HFREE.cut.has((ly >> 4) * C.tw + (lx >> 4))) return HK.grass;   // (wood the town has felled: 47-freeform.js)
   if (hInTown(dx, py)) { if (rd < 128) return HK.road; const e = hPlanEdge(dx, hTownHalf()); return hTownWood(py, e[0], e[1]) ? HK.wood : HK.grass; }
   // (a river is water a little past its banks, and a bridge is wider than its road: at the scale of tiles neither may have a gap)
   const water = hMapAt(C.wt, lx, ly) < 152 || HF_m > HPOOL;
@@ -168,6 +169,7 @@ function hBlocksBuild() {
   if (HS) hTownBlocks();
   if (typeof hSiteBlocks === 'function') hSiteBlocks();
   if (typeof hWildBlocks === 'function') hWildBlocks();
+  HFREE.gen++;   // (what is walked round has changed: the town's people look for their ways again)
   for (const b of C.blocks) {
     for (let j = floor(b.y0 / 64); j <= floor(b.y1 / 64); j++) for (let i = floor(b.x0 / 64); i <= floor(b.x1 / 64); i++) { const key = j * 8192 + i; let a = C.bgrid.get(key); if (!a) C.bgrid.set(key, a = []); a.push(b); }
     const i0 = max(0, (b.x0 - C.x0) >> 4), i1 = min(C.tw - 1, (b.x1 - C.x0) >> 4), j0 = max(0, (b.y0 - C.y0) >> 4), j1 = min(C.th - 1, (b.y1 - C.y0) >> 4);
@@ -175,9 +177,17 @@ function hBlocksBuild() {
   }
 }
 // the town's own: the buildings of the far row, what stands in the near one, the hearth, and the walls and gates
+// (a lot put down where you liked: its building, as wide as its picture and as deep as half its height, its foot on its
+// line; a thing on a post, its post. Its whole ground is kept clear of trees and stones: hUnderSet)
 function hTownBlocks() {
-  const S = HS, mid = hMid();
-  for (const key in S.lots) { const L = S.lots[key], row = hKeyRow(key), [mx, by] = hLotAt(key); if (L.k === 'farm' || L.k === 'range' || L.k === 'yard') continue; const s = hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), w = min(key === HKEEP ? 104 : 60, s.w - 6); if (row === 'n') hBlock(mx - w / 2, by - (key === HKEEP ? 18 : 11), mx + w / 2, by, { lot: key }); else hBlock(mx - min(w, 22) / 2, HPLAN.s - 9, mx + min(w, 22) / 2, HPLAN.s - 1, { lot: key }); }
+  const S = HS, mid = hMid(), under = [];
+  for (const key in S.lots) {
+    const L = S.lots[key]; if (L.x === undefined) continue; under.push(hApron(hLotBox(key))); if (L.k === 'farm' || L.k === 'range') continue;
+    const s = hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), b = hLotBox(key), row = HB[L.k].row, w = max(4, min(b[2] - b[0] - 6, s.w - 4)), d = row === 'x' ? 5 : row === 's' ? min(b[3] - b[1] - 8, 14) : min(b[3] - b[1] - 6, max(12, round(s.h * .5)));
+    hBlock(L.x - w / 2, L.y - d, L.x + w / 2, L.y - 1, { lot: key });
+  }
+  hUnderSet(under);
+  for (const key in S.lots) { const L = S.lots[key], row = hKeyRow(key), [mx, by] = hLotAt(key); if (L.x !== undefined || L.k === 'farm' || L.k === 'range' || L.k === 'yard') continue; const s = hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), w = min(key === HKEEP ? 104 : 60, s.w - 6); if (row === 'n') hBlock(mx - w / 2, by - (key === HKEEP ? 18 : 11), mx + w / 2, by, { lot: key }); else hBlock(mx - min(w, 22) / 2, HPLAN.s - 9, mx + min(w, 22) / 2, HPLAN.s - 1, { lot: key }); }
   hBlock(mid - 13, HPLAN.fire - 9, mid + 13, HPLAN.fire - 1, { lot: '0p' });
   if (typeof hWallBlocks === 'function') hWallBlocks();
 }
@@ -196,7 +206,7 @@ const HPF = { g: null, f: null, from: null, mark: null, heap: null, hk: null, ru
 function hTileCost(o, light, team) {
   const C = HC, k = C.k[o], c = HK_COST[k]; if (!c || C.sol[o]) return 0;
   if (C.gt[o]) { const g = C.gates[C.gt[o]]; if (g && !g.open && (g.own | 0) !== team) return c + 26; }
-  return light && k === HK.wood ? 1.25 : c;
+  return (light && k === HK.wood ? 1.25 : c) * (HFREE.ck ? HFREE.ck[o] : 1);   // (a worn path is the cheaper way: 47-freeform.js)
 }
 // A*, over the tiles. o.light: goes through woods easily. o.team: whose (anyone but yours must break a gate to pass it).
 // Gives the corners of the way as [x, y] pairs ending at the goal (or as near it as the search got), or null.
@@ -272,6 +282,8 @@ function hThings(cx, cy) {
   for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
     const tx = (x0 >> 4) + i, ty = (y0 >> 4) + j; if (tx >= C.tw || ty >= C.th) continue; const k = C.k[ty * C.tw + tx], h1 = hh(tx, ty, 71), h2 = hh(tx, ty, 72), h3 = hh(tx, ty, 73), h4 = hh(tx, ty, 74);
     const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), put = (kind, lv, ox = 0, oy = 0) => list.push([round(Y + oy), round(X + ox), kind, lv, (h4 * 997) | 0]);
+    // (under a building nothing stands; where the town felled the wood, a stump, and here and there a bush: 47-freeform.js)
+    if (HFREE.under.has(ty * C.tw + tx)) continue; if (HFREE.cut.has(ty * C.tw + tx)) { if (h3 < .34) put('tree', 3); else if (h3 < .42) put('tree', 2); continue; }
     if (sites.some(s => hypot(X - s.x, Y - s.y) < s.r * .86)) continue;
     if (k === HK.wood) {
       hFields(lx, ly); const ash = HF_a > .5, dry = HF_d > .5;

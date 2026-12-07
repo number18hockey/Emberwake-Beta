@@ -106,13 +106,14 @@ function hVilGround(c, left, top, vw, vh) {
 
 // ---------------- what stands: lamps, benches, the market, fences, trees ----------------
 // The lamps: one at each gap between the lots of the far row, inside the two at the town's ends (from a campfire);
-// from a beacon, one on the near side of each gap too; and two at the corners of the market (from a great fire).
+// from a beacon, one on the near side of each gap too; and two at the corners of the market (from a great fire). One
+// that a building has been put down over is not there (47-freeform.js)
 function hVilLamps() {
-  const S = HS, r = hReach(), key = S.fire + ':' + r + ':' + hMid(); if (HVIL.lk === key) return HVIL.lamps; HVIL.lk = key;
+  const S = HS, r = hReach(), key = S.fire + ':' + r + ':' + hMid() + ':' + HFREE.gen; if (HVIL.lk === key) return HVIL.lamps; HVIL.lk = key;
   const mid = hMid(), L = [];
   if (S.fire >= 3) for (const sg of [-1, 1]) L.push({ id: 'q' + sg, x: mid + sg * 88, y: HPLAN.r1 + 6 });
   if (S.fire >= 2) for (let g = 1; g < r; g++) for (const sg of [-1, 1]) { const x = mid + sg * (148 + 72 * (g - 1)); L.push({ id: 'n' + sg * g, x, y: HPLAN.n + 3 }); if (S.fire >= 4) L.push({ id: 's' + sg * g, x, y: HPLAN.r1 + 6 }); }
-  return HVIL.lamps = L;
+  return HVIL.lamps = L.filter(l => !hUnderLot(l.x, l.y));
 }
 // the lamplighter's round: the market's two, then out along the far side of the west end and back along the near side, then the east
 function hVilRoute() {
@@ -121,8 +122,10 @@ function hVilRoute() {
   return out;
 }
 function hVilProps() {
-  const S = HS, r = hReach(), key = S.fire + ':' + r + ':' + hRealmOn() + ':' + hMid() + ':' + Object.keys(S.lots).filter(k => hKeyRow(k) === 's' && S.lots[k].lv > 0).map(k => k + S.lots[k].lv).join(','); if (HVIL.pk === key) return HVIL.props; HVIL.pk = key;
-  const mid = hMid(), P = [], f = S.fire, put = (k, lv, seed, x, y, o) => P.push(Object.assign({ k, lv, seed, x: round(x), y }, o || {}));
+  const S = HS, r = hReach(), key = S.fire + ':' + r + ':' + hRealmOn() + ':' + hMid() + ':' + HFREE.gen + ':' + Object.keys(S.lots).filter(k => hKeyRow(k) === 's' && S.lots[k].lv > 0).map(k => k + S.lots[k].lv).join(','); if (HVIL.pk === key) return HVIL.props; HVIL.pk = key;
+  // (the green and the market place are kept clear of buildings for good; a garden tree, a fence or a signpost that a
+  // building has been put down over is not there: 47-freeform.js)
+  const mid = hMid(), P = [], f = S.fire, put = (k, lv, seed, x, y, o) => { if ((k === 'tree' || k === 'fence' || k === 'signpost') && hUnderLot(x, y)) return; P.push(Object.assign({ k, lv, seed, x: round(x), y }, o || {})); };
   if (f >= 2) { put('bench', 0, 1, mid - 52, 151, { seats: [-4, 4] }); put('bench', 0, 2, mid + 52, 151, { seats: [-4, 4] }); put('cookfire', 1, 3, mid - 72, 217, { fire: 1 }); }
   if (f >= 2 && hRealmOn()) put('board', 0, 4, mid + 72, 216, { board: 1 });
   if (f >= 2) put('belfry', 0, 7, mid + 74, 140, { bell: 1 });   // (the alarm bell, on the green beside the keep: 43-defence.js)
@@ -184,11 +187,12 @@ function hVilNew(k, x, y, o) { const e = Object.assign({ k, id: ++HVIL.id, x, y,
 // a door of the far row near x (a home's first, if asked), or the edge of the square
 function hVilDoor(x, homes) {
   let best = null, bd = 1e9;
-  for (const key in HS.lots) { const L = HS.lots[key]; if (L.lv < 1 || hKeyRow(key) !== 'n' || key === HKEEP || (homes && L.k !== 'house')) continue; const s = hearthSprite(L.k, L.lv, L.seed), dx = hLotAt(key)[0] - s.ax + s.door, d = abs(dx - x); if (d < bd) { bd = d; best = [dx, HPLAN.n + 1, key]; } }
+  for (const key in HS.lots) { const L = HS.lots[key]; if (L.lv < 1 || hKeyRow(key) !== 'n' || key === HKEEP || (homes && L.k !== 'house')) continue; const s = hearthSprite(L.k, L.lv, L.seed), [mx, by] = hLotAt(key), dx = mx - s.ax + s.door, d = abs(dx - x); if (d < bd) { bd = d; best = [dx, by + 1, key]; } }
   return best || [hMid() + (x < hMid() ? -76 : 76), HPLAN.r0 + 2, null];
 }
 // a step toward where they are going: out to their lane, along it, then across (the same way the townsfolk walk)
 function hVilStep(e, sp) {
+  const r = hRoute(e, sp); if (r !== null) { if (!r) e.mv = 1; return r; }   // (round whatever stands in the way: 47-freeform.js)
   const dx = e.tx - e.x;
   if (abs(dx) > 1.5) {
     if (abs(e.y - e.lane) > 1.2 && abs(dx) > 12) { e.y += clamp(e.lane - e.y, -sp * 1.3, sp * 1.3); e.mv = 1; e.ph += sp * .42; }
@@ -222,7 +226,7 @@ function hVilTick() {
   if (hVilCount('kid') < want && (V.first || TOWN.t % 53 === 0)) {
     const homes = Object.keys(S.lots).filter(k => S.lots[k].k === 'house' && S.lots[k].lv >= 2), used = new Set(V.ppl.filter(e => e.k === 'kid').map(e => e.n));
     const n = HVKID.find(q => !used.has(q)) || 'Pip', key = homes[HVKID.indexOf(n) % homes.length], L = key && S.lots[key];
-    if (L) { const s = hearthSprite('house', L.lv, L.seed), dx = hLotAt(key)[0] - s.ax + s.door, e = hVilNew('kid', dx, HPLAN.n + 1, { n, home: key, hx: dx, hy: HPLAN.n + 1, st: 'play', sk: 20 + (HVKID.indexOf(n) % 8) }); if (V.first) { e.x = e.px = mid + frand(-60, 60); e.y = e.py = frand(HPLAN.r0 + 6, HVPLAY.y1); } }
+    if (L) { const s = hearthSprite('house', L.lv, L.seed), [mx, by] = hLotAt(key), dx = mx - s.ax + s.door, e = hVilNew('kid', dx, by + 1, { n, home: key, hx: dx, hy: by + 1, st: 'play', sk: 20 + (HVKID.indexOf(n) % 8) }); if (V.first) { e.x = e.px = mid + frand(-60, 60); e.y = e.py = frand(HPLAN.r0 + 6, HVPLAY.y1); } }
   }
   // the night watch, once there is a tower or a wall to keep
   if (hVilWatchOn() && G.dn <= .3 && !raid && !hVilCount('watch')) { const tw = Object.keys(S.lots).find(k => S.lots[k].k === 'tower' && S.lots[k].lv > 0), d = tw ? hVilDoor(hLotAt(tw)[0]) : hVilDoor(mid); hVilNew('watch', d[0], d[1], { hx: d[0], hy: d[1], sk: 25, st: 'walk', side: d[0] < mid ? -1 : 1 }); }
@@ -261,7 +265,7 @@ function hVilOne(e, raid, fest) {
     }
     case 'cart': {
       if (raid && e.st !== 'out') { e.st = 'out'; e.load = 0; }
-      if (e.st === 'in') { const d = hStoreDoor(e.x); e.tx = d[0] - e.side * 12; e.ty = HPLAN.n + 6; e.lane = HPLAN.walk + 2; e.act = 'push'; if (hVilStep(e, .5)) { e.st = 'unload'; e.t = 0; } }
+      if (e.st === 'in') { const d = hStoreDoor(e.x); e.tx = d[0] - e.side * 12; e.ty = d[1] + 5; e.lane = HPLAN.walk + 2; e.act = 'push'; if (hVilStep(e, .5)) { e.st = 'unload'; e.t = 0; } }
       else if (e.st === 'unload') { e.act = 'unload'; e.face = e.side < 0 ? 1 : -1; if (e.t === 50) e.load = 0; if (e.t > 90) e.st = 'out'; }
       else { e.tx = e.hx; e.ty = e.hy; e.lane = HPLAN.walk + 2; e.act = 'push'; if (hVilStep(e, .55)) e.gone = 1; }
       break;

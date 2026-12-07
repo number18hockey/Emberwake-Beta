@@ -1,8 +1,8 @@
 # The ledger and the dock (game/16-hearth/35-ledger.js): one window for all that the town is, in six tabs.
 # Checked here: each tab's key opens it and the same key shuts it; the dock along the foot has a button for each tab and
 # the war table, and REALM once there is a realm, each with its key over its corner, and a press on one opens its tab;
-# a building chosen in BUILD is laid out by a press on one of the lit plots (not on ground it cannot go on), Escape puts
-# it away, and one dragged out of the ledger stands where it is let go; the price under the pointer is marked along the
+# a building chosen in BUILD is in hand with its ghost on the ground, and a press puts it down where the ghost is green (not
+# where it is red, and the tip says why), Escape puts it away, and one dragged out of the ledger stands where it is let go; the price under the pointer is marked along the
 # top bar; the task at hand is a press away from QUESTS; the news down the left keeps three lines and the chronicle keeps
 # them all, a deed's word with them; and from above, a box drawn round a squad chooses it, and a press on the ground that
 # stays put sends the chosen there.
@@ -46,9 +46,15 @@ t.shot('hearth_ledger_quests.png')
 t.js("closeUI()")
 
 # ---------------- laying a building out ----------------
-# (home, by the fourth plot east: lit and free on both sides of the street)
-t.js("HU.cmd.x = hLotPx(4); HU.cmd.y = 186; TOWN.snap = 1; for (let i = 0; i < 40; i++) tick(); render(1); render(1)")
-px = "(k => { const r = hLotRect(k), Z = TOWN.z; return [Math.round((r[0] + r[2] / 2 - TOWN.vl) * Z), Math.round((r[1] + r[3] / 2 - TOWN.vt) * Z)]; })"
+# (home, east of the fire: open land on both sides of the road)
+t.js("HU.cmd.x = hMid() + 300; HU.cmd.y = 186; TOWN.snap = 1; for (let i = 0; i < 40; i++) tick(); render(1); render(1)")
+# a point of the world on the page; and the middle of the nearest ground to the warden that the thing in hand would take
+# (its ghost green there; with no trees to fell first)
+scr = "(([x, y]) => [Math.round((x - TOWN.vl) * TOWN.z), Math.round((y - TOWN.vt) * TOWN.z)])"
+spot = """(kind => { const seed = TOWN.place ? TOWN.place.seed : 5, u = HU.cmd, c = BALANCE_CONFIG.build.cell, fd = hFoot(kind, 1, seed)[1], out = [];
+  for (let y = TOWN.vt + 40; y < TOWN.vt + TOWN.vh - 60; y += 6) for (let x = TOWN.vl + 40; x < TOWN.vl + TOWN.vw - 40; x += 6) {
+    const g = hGridAt(kind, x, y, seed); if (hFreeWhy(kind, g[0], g[1], { seed }) || HFREE.chk.fell.length) continue; out.push([Math.hypot(g[0] - u.x, g[1] - u.y), g[0], g[1] - fd * c / 2]); }
+  out.sort((a, b) => a[0] - b[0]); const q = out[0]; return q ? [Math.round((q[1] - TOWN.vl) * TOWN.z), Math.round((q[2] - TOWN.vt) * TOWN.z)] : null; })"""
 t.key('KeyB'); t.step(2); t.js("render(1); render(1)")
 at = [q for q in t.tags() if q[0] == 'btn:build house']
 w0 = t.js("HS.stock.wood")
@@ -56,30 +62,36 @@ t.pg.mouse.move(at[0][1], at[0][2]); t.js("render(1); render(1)")
 need = t.js("TOWN.need && TOWN.need[0]")
 t.check('the price of what is under the pointer is marked along the top bar', need == t.js("HB.house.lv[0].c[0]"), need)
 t.click(at[0][1], at[0][2])
-r = t.js("[UI.open, TOWN.place && TOWN.place.k, hPlaceKeys('house')]")
-t.check('a press on a building in BUILD shuts the ledger with it in hand, and lights the plots it could stand on', r[0] in (None, '') and r[1] == 'house' and '4n' in r[2], r)
-xy = t.js(px + "('4s')")
-t.pg.mouse.move(xy[0], xy[1]); t.click(xy[0], xy[1])
-t.check('a press on ground it cannot go on builds nothing, and it stays in hand', t.js("[!HS.lots['4s'], TOWN.place && TOWN.place.k]") == [True, 'house'], t.js("[JSON.stringify(HS.lots['4s'] || null), !!TOWN.place]"))
-xy = t.js(px + "('4n')")
+r = t.js("[UI.open, TOWN.place && TOWN.place.k, !!hPlaceGhost(), hPlaceKeys('house')]")
+t.check('a press on a building in BUILD shuts the ledger with it in hand, its ghost on the ground under the pointer (and no plots: it goes anywhere on the land)', r[0] in (None, '') and r[1] == 'house' and r[2] and r[3] == [], r)
+n0 = t.js("Object.keys(HS.lots).length")
+xy = t.js(scr + "([hMid(), 140])")
+t.pg.mouse.move(xy[0], xy[1]); t.js("render(1); render(1)")
+tip = t.js("TOWN.tip && TOWN.tip.map(l => l[0])")
+t.click(xy[0], xy[1])
+r = t.js("[Object.keys(HS.lots).length, TOWN.place && TOWN.place.k]")
+t.check('over ground it cannot go on (the square about the hearth) the tip says why; a press there builds nothing, and it stays in hand', bool(tip) and tip[0] == 'NOT HERE' and "square" in tip[1] and r == [n0, 'house'], [tip, r, n0])
+xy = t.js(spot + "('house')")
 t.pg.mouse.move(xy[0], xy[1]); t.js("render(1); render(1)"); t.shot('hearth_ledger_place.png')
 tip = t.js("TOWN.tip && TOWN.tip[0][0]")
+g = t.js("(() => { const g = hPlaceGhost(); return g && [g.x, g.y, g.why]; })()")
 t.click(xy[0], xy[1])
-r = t.js("[HS.lots['4n'] && HS.lots['4n'].k, !!TOWN.place, HS.stock.wood]")
-t.check('over a lit plot it says so; a press puts it down there, paid for, and it is out of hand', tip == 'PUT IT HERE' and r[0] == 'house' and not r[1] and r[2] == w0 - t.js("HB.house.lv[0].c[0]"), [tip, r, w0])
+r = t.js("(([x, y]) => { const k = Object.keys(HS.lots).find(k => HS.lots[k].x === x && HS.lots[k].y === y) || null; return [k, k && HS.lots[k].k, !!TOWN.place, HS.stock.wood, HS.queue.includes(k)]; })(%s)" % [g[0], g[1]])
+t.check('over open land the ghost is green and the tip says so; a press puts it down just there, paid for, and it is out of hand', tip == 'PUT IT HERE' and g[2] == '' and r[1] == 'house' and r[0][0] == 'b' and not r[2] and r[3] == w0 - t.js("HB.house.lv[0].c[0]") and r[4], [tip, g, r, w0])
 t.js("hPlaceStart('farm', false)"); t.key('Escape'); t.step(2)
 t.check('Escape puts a building in hand away', t.js("TOWN.place") is None, t.js("JSON.stringify(TOWN.place)"))
-# a field, carried out of the ledger and let go over the near side of the street
+# a field, carried out of the ledger and let go over open land
 t.key('KeyB'); t.step(2); t.js("render(1); render(1)")
 at = [q for q in t.tags() if q[0] == 'btn:build farm']
-k = t.js("hPlaceKeys('farm').find(k => { const r = hLotRect(k); return r[0] > TOWN.vl + 10 && r[0] + r[2] < TOWN.vl + TOWN.vw - 10; })")
-xy = t.js(px + "('%s')" % k)
 t.pg.mouse.move(at[0][1], at[0][2]); t.pg.mouse.down(); t.js("render(1); render(1)")
+xy = t.js(spot + "('farm')")
 for i in range(1, 9):
     t.pg.mouse.move(at[0][1] + (xy[0] - at[0][1]) * i / 8, at[0][2] + (xy[1] - at[0][2]) * i / 8); t.js("render(1)")
 t.js("render(1)"); held = t.js("[UI.open, TOWN.place && TOWN.place.drag]")
+g = t.js("(() => { const g = hPlaceGhost(); return g && [g.x, g.y, g.why]; })()")
 t.pg.mouse.up(); t.js("render(1); render(1)")
-t.check('a field dragged out of the ledger stands where it is let go', held[0] in (None, '') and held[1] == 1 and t.js("HS.lots['%s'] && HS.lots['%s'].k" % (k, k)) == 'farm' and t.js("TOWN.place") is None, [k, held, t.js("JSON.stringify(HS.lots['%s'] || null)" % k)])
+r = t.js("(([x, y]) => { const k = Object.keys(HS.lots).find(k => HS.lots[k].x === x && HS.lots[k].y === y) || null; return [k, k && HS.lots[k].k]; })(%s)" % [g[0], g[1]])
+t.check('a field dragged out of the ledger stands where it is let go', held[0] in (None, '') and held[1] == 1 and g[2] == '' and r[1] == 'farm' and t.js("TOWN.place") is None, [held, g, r])
 
 # ---------------- the news and the chronicle ----------------
 t.js("for (let i = 0; i < 6; i++) hSay('word number ' + i); HEC.quiet = 0; HS.deeds = {}; HUI.toasts.length = 0; hDeedsTick(); render(1); render(1)")

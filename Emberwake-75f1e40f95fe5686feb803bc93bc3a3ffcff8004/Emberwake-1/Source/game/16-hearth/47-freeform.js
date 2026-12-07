@@ -1,0 +1,373 @@
+// ============================================================
+//  THE HEARTH: building where you like.
+//  The town is not a row of plots. The fire's light claims land about it, a rounded square stretched along the old road
+//  that grows with the fire and with the town's tier, and every lit border brazier claims a ring of ground past the walls
+//  (hClaim). Anything may be put down anywhere on that land, its squares laid on a grid (BALANCE_CONFIG.build): each kind
+//  covers so many squares across and deep, and goes where those are clear of other buildings, of the road and the
+//  hearth's square, of water, rock and bog. Trees under it are felled first by the idle folk (it is not raised until
+//  they are down), and an old ruin under it gives up its stone. Braziers and wayfires may go past the land: the frontier.
+//  The town's people find their way round what stands (hRoute): straight where the way is open, else round it. Where
+//  they walk most they wear tracks, then paths, into the ground; a path is quicker underfoot, and the way-finder keeps to it.
+//    hClaim / hOnClaim    the land, and whether a point is on it        hFoot / hLotBox   a kind's squares, a lot's ground
+//    hFreeWhy             why a kind cannot go at a point ('' if it can)   hBuildAt   put one down there
+//    hFell*               trees marked for felling, and the felling      hWear*     the worn paths     hRoute   walking round
+//  A tile is kept in the save by where it lies from the hearth's own tile (hTref), not by where it lies in the country.
+// ============================================================
+const HFREE = { land: null, lt: -1, lhs: null, fixed: '', cut: new Set(), under: new Set(), fell: new Set(), wait: new Set(), fellN: 0, fspot: null,
+  ck: null, wear: null, wl: null, wi0: 0, wj0: 0, ww: 0, wh: 0, wcv: null, wg: null, wimg: null, rt: 0, gen: 0, chk: null, sndT: 0, ul: [], ulg: -1, ulh: null };
+const HWEAR_ABC = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const HKEPT = { square: "the hearth's square", green: 'the green by the hearth', market: 'the market place' };
+
+// ---------------- tiles, as they lie from the hearth ----------------
+const hTi0 = () => (hMid() - HC.x0) >> 4, hTj0 = () => (HPLAN.fire - HC.y0) >> 4;
+const hTref = o => ((o % HC.tw) - hTi0() + 512) * 1024 + (((o / HC.tw) | 0) - hTj0() + 512);
+function hTo(r) { const i = ((r / 1024) | 0) - 512 + hTi0(), j = (r % 1024) - 512 + hTj0(); return i >= 0 && j >= 0 && i < HC.tw && j < HC.th ? j * HC.tw + i : -1; }
+const hTileX = o => HC.x0 + (o % HC.tw) * 16 + 8, hTileY = o => HC.y0 + ((o / HC.tw) | 0) * 16 + 8;
+const hBoxHit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+// a tile's ground has changed: what stands on it, its square of painted ground and the small map are worked out again
+function hTileRedo(o) { const C = HC, key = (((o / C.tw) | 0) >> 4) * 64 + ((o % C.tw) >> 4); C.things.delete(key); C.chunks.delete(key); C.map = null; }
+
+// ---------------- the land ----------------
+// the rounded square about the road at the fire (as wide as the fire's level and the town's tier make it), and a ring
+// about every built border brazier while the hearth is lit. Worked out once a tick
+function hClaim() {
+  const S = HS, B = BALANCE_CONFIG.build, f = S ? clamp(S.fire | 0, 0, 8) : 0, t = S ? max(0, (S.tier | 0) - 1) : 0, A = HFREE.land;
+  if (A && HFREE.lt === TOWN.t && HFREE.lhs === S && A.f === f && A.t === t) return A;
+  const rings = []; if (S && f > 0) for (const k in S.lots) { const L = S.lots[k]; if (L.k === 'brazier' && L.lv > 0 && L.x !== undefined) rings.push([L.x, L.y - 3, B.brazier.r]); }
+  const rx = B.land.rx[f] + t * B.land.tier[0], ry = min(B.land.deepest, B.land.ry[f] + t * B.land.tier[1]), key = rx + ':' + ry + ':' + rings.map(r => r[0] + ',' + r[1]).join(';');
+  HFREE.lt = TOWN.t; HFREE.lhs = S; if (A && A.key === key && A.cx === hMid()) { A.f = f; A.t = t; return A; }
+  return HFREE.land = { cx: hMid(), cy: B.land.cy, rx, ry, rings, key, f, t, n: B.land.round };
+}
+function hOnClaim(x, y, m = 0) {
+  const A = hClaim(), dx = abs(x - A.cx) / (A.rx + m), dy = abs(y - A.cy) / (A.ry + m); if (dx ** A.n + dy ** A.n <= 1) return true;
+  for (const r of A.rings) if (hypot(x - r[0], y - r[1]) <= r[2] + m) return true; return false;
+}
+// how far a point lies past the land (0 on it)
+function hClaimGap(x, y) {
+  const A = hClaim(), dx = x - A.cx, dy = y - A.cy, q = (abs(dx / A.rx) ** A.n + abs(dy / A.ry) ** A.n) ** (1 / A.n); let g = q <= 1 ? 0 : hypot(dx, dy) * (1 - 1 / q);
+  for (const r of A.rings) g = min(g, max(0, hypot(x - r[0], y - r[1]) - r[2])); return g;
+}
+// each tick: the walls stand just outside the land, and so many ways may be looked for
+function hClaimFix() {
+  const A = hClaim(); HFREE.rt = BALANCE_CONFIG.route.perTick; if (HFREE.fixed === A.key) return;
+  HFREE.fixed = A.key; HWALL.n = round(A.cy - A.ry - 10); HWALL.s = round(A.cy + A.ry + 10);
+}
+
+// ---------------- what a building covers ----------------
+// the squares a kind covers at a level, [across, deep]: as BALANCE_CONFIG has it, or as many more across as its picture
+// is wider (a building raised wider must have room beside it to grow)
+function hFoot(kind, lv, seed) {
+  const B = BALANCE_CONFIG.build, F = B.footprint[kind] || B.footprint.other; if (!HB[kind]) return F;
+  const s = hearthSprite(kind, max(1, lv | 0), seed | 0); return [max(F[0], ceil((s.w - 6) / B.cell)), F[1]];
+}
+// the ground a lot covers, [x0, y0, x1, y1], its front edge on the line it stands on; at a level (else at the level it
+// stands at, or is being raised to)
+function hLotBox(key, lv) {
+  const L = HS.lots[key], [x, y] = hLotAt(key), c = BALANCE_CONFIG.build.cell; if (!L) return [x - 30, y - 30, x + 30, y];
+  // (a lot of the old street was laid out to fit its plot at every level: the room it will grow into is kept for it)
+  const old = L.x === undefined, [fw, fd] = hFoot(L.k, old ? HB[L.k].lv.length : lv || max(1, L.lv + (L.up ? 1 : 0)), L.seed); let y0 = y - fd * c;
+  if (old && key !== HKEEP && hKeyRow(key) === 's') y0 = max(y0, HPLAN.r1 + 4);   // (an old yard by the road stops short of it)
+  return [x - fw * c / 2, y0, x + fw * c / 2, y];
+}
+// a lot's ground with the strip in front of it (and a little either side) where no tree may stand to hide it
+function hApron(b) { const A = BALANCE_CONFIG.build.apron; return [b[0] - A.side, b[1], b[2] + A.side, b[3] + A.front]; }
+// an old ruin's stones, where the street's plots were
+function hRuinBox(key) { const s = hearthSprite('ruin', 0, HS.ruins[key] % 7), x = hLotPx(hKeyI(key)), y = HPLAN.n; return [x - s.w / 2, y - min(s.h, 26), x + s.w / 2, y]; }
+// which way a lot lies from the fire (-1 west, 1 east), and a number for it that no other lot has
+const hLotSide = key => hLotAt(key)[0] < hMid() ? -1 : 1;
+const hLotNum = key => key[0] === 'b' ? 100 + (parseInt(key.slice(1), 10) | 0) : hKeyI(key) | 0;
+// where a kind would go with the pointer at (mx, my): its squares on the grid, about the pointer. [x, y]: its foot.
+// Pointing on the far side of the road's middle puts it on the far side, its front on the grid run back from the road's
+// near edge (and never over the road); pointing on the near side puts it on the near side, its back on the grid run
+// down from the road's far edge
+function hGridAt(kind, mx, my, seed) {
+  const B = BALANCE_CONFIG.build, c = B.cell, [fw, fd] = hFoot(kind, 1, seed), gx = hMid() - c / 2, [rn, rs] = B.street;
+  const x0 = gx + round((mx - fw * c / 2 - gx) / c) * c;
+  const y1 = my < (rn + rs) / 2 ? min(rn, rn + round((my + fd * c / 2 - rn) / c) * c) : max(rs, rs + round((my - fd * c / 2 - rs) / c) * c) + fd * c;
+  return [x0 + fw * c / 2, y1];
+}
+
+// ---------------- whether it may go there ----------------
+// what the town must have before a kind can be laid out at all ('' if nothing). lack: whether being short counts
+function hKindWhy(kind, lack) {
+  const S = HS, D = HB[kind], B = BALANCE_CONFIG.build; if (!D) return 'not here'; if (S.fire < D.fire) return hNeedFire(D.fire);
+  const wit = hWitWhy(kind); if (wit) return wit;
+  let n = 0; for (const k in S.lots) if (S.lots[k].k === kind) n++;
+  if (D.one && n) return 'the town has one';
+  if (kind === 'brazier') { const m = B.brazier.most[clamp(S.fire, 0, 8)]; if (n >= m) return 'the fire keeps ' + m + ' lit at most: raise it for more'; }
+  if (kind === 'campfire' && n >= B.wayfire.most) return B.wayfire.most + ' wayfires at most';
+  const short = lack !== false && hLack(D.lv[0].c); return short ? 'not enough ' + short : '';
+}
+// whether the ground in a box will take a kind ('' if it will). skip: a lot not to count (the one being raised in place);
+// grow: it is that one, raised wider. Fills HFREE.chk: the tiles of wood to fell, the ruins to clear, the tiles that will not do
+function hSpotWhy(kind, box, skip, grow) {
+  const S = HS, B = BALANCE_CONFIG.build, C = HC, chk = HFREE.chk, [x0, y0, x1, y1] = box, mx = (x0 + x1) / 2;
+  // where: on the land; a brazier within reach of it; a wayfire where the warden stands
+  if (!grow) {
+    if (kind === 'campfire') { const u = HU.cmd; if (!u || hypot(u.x - mx, u.y - y1) > B.wayfire.near) return 'too far from you: a wayfire is lit near where you stand'; }
+    else if (kind === 'brazier') { if (hClaimGap(mx, y1) > B.brazier.reach) return 'too far past the land: set it nearer the walls'; }
+    else for (const [px, py] of [[x0 + 2, y0 + 2], [x1 - 2, y0 + 2], [x0 + 2, y1 - 2], [x1 - 2, y1 - 2], [mx, (y0 + y1) / 2]]) if (!hOnClaim(px, py)) return 'outside the land: raise the fire, or light a border brazier';
+  }
+  // the country under it: no water, rock or bog, and the road kept clear. Trees are felled first: those under it, and
+  // those just in front of it that would hide it (its apron)
+  let why = ''; const ap = hApron(box), i0 = (floor(ap[0]) - C.x0) >> 4, i1 = (ceil(ap[2]) - 1 - C.x0) >> 4, j0 = (floor(ap[1]) - C.y0) >> 4, j1 = (ceil(ap[3]) - 1 - C.y0) >> 4;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const cx = C.x0 + i * 16 + 8, cy = C.y0 + j * 16 + 8, on = cx > x0 - 8 && cx < x1 + 8 && cy > y0 - 8 && cy < y1 + 8;   // (a tile under it, not only in its apron)
+    if (i < 0 || j < 0 || i >= C.tw || j >= C.th) { if (on) why = why || 'off the edge of the country'; continue; }
+    const o = j * C.tw + i, k = C.k[o], w = !on ? '' : k === HK.water || k === HK.bridge ? 'water' : k === HK.rock ? 'too steep: rock' : k === HK.marsh ? 'too wet: bog' : k === HK.road ? 'the road is kept clear' : '';
+    if (w) { chk.bad.push(o); why = why || w; } else if (k === HK.wood && (on || (cx > ap[0] && cx < ap[2] && cy > ap[1] && cy < ap[3]))) chk.fell.push(o);
+  }
+  if (why) return why;
+  // the ground kept clear about the hearth, the walls and gates, the places of the wild, and every other building (with
+  // the step before its door)
+  const mid = hMid(); for (const n in B.kept) { const q = B.kept[n]; if (hBoxHit(box, [mid + q[0], q[1], mid + q[2], q[3]])) return HKEPT[n] + ' is kept clear'; }
+  for (const b of C.blocks) if (!b.lot && hBoxHit(box, [b.x0, b.y0, b.x1, b.y1])) return b.wall || b.g ? 'the wall is in the way' : 'something stands here';
+  const me = [x0, y0, x1, y1 + 8];
+  for (const k in S.lots) { if (k === skip) continue; const b = hLotBox(k); if (hBoxHit(me, [b[0], b[1], b[2], b[3] + 8])) return grow ? 'no room to grow: the ' + HB[S.lots[k].k].n.toLowerCase() + ' is in the way' : 'too close to the ' + HB[S.lots[k].k].n.toLowerCase(); }
+  for (const k in S.ruins) if (!S.lots[k] && hBoxHit(box, hRuinBox(k))) chk.ruin.push(k);
+  return '';
+}
+// why a kind cannot be put down with its foot at (x, y) ('' if it can). o.seed: its look; o.skip, o.lv: a lot raised in
+// place to that level (only its room to grow is asked)
+function hFreeWhy(kind, x, y, o) {
+  const c = BALANCE_CONFIG.build.cell, grow = !!(o && o.skip); HFREE.chk = { fell: [], ruin: [], bad: [], box: null };
+  if (!HB[kind] || !HC.k) return 'not here';
+  const [fw, fd] = hFoot(kind, (o && o.lv) || 1, o && o.seed), box = HFREE.chk.box = [x - fw * c / 2, y - fd * c, x + fw * c / 2, y];
+  const kw = grow ? '' : hKindWhy(kind, false); if (kw) return kw;
+  const sw = hSpotWhy(kind, box, grow ? o.skip : null, grow); if (sw) return sw;
+  const short = grow ? '' : hLack(HB[kind].lv[0].c); return short ? 'not enough ' + short : '';
+}
+// a lot about to be raised a level: whether its picture, wider, has the room
+// (HFREE.chk is left with what would be felled for it: nothing, unless it grows wider)
+function hGrowWhy(key) {
+  const L = HS.lots[key]; HFREE.chk = { fell: [], ruin: [], bad: [], box: null };
+  if (!L || L.x === undefined || !HB[L.k].lv[L.lv]) return '';   // (a lot of the old street has its room kept: hLotBox)
+  const now = hFoot(L.k, max(1, L.lv), L.seed), nx = hFoot(L.k, L.lv + 1, L.seed); if (nx[0] <= now[0]) return '';
+  const [x, y] = hLotAt(key); return hFreeWhy(L.k, x, y, { skip: key, lv: L.lv + 1, seed: L.seed });
+}
+// put one down with its foot at (x, y): paid for, its ground marked for felling, any ruin under it cleared for its stone.
+// Gives the new lot's key, or null
+function hBuildAt(kind, x, y, seed) {
+  if (!onlineCanBuild()) return null; x = round(x); y = round(y); seed = seed === undefined ? (Math.random() * 97) | 0 : seed | 0;
+  if (hFreeWhy(kind, x, y, { seed })) { sfx('deny'); return null; }
+  const S = HS, chk = HFREE.chk, key = kind === 'keep' ? HKEEP : 'b' + (S.lid = (S.lid | 0) + 1);
+  hPay(HB[kind].lv[0].c); S.lots[key] = { k: kind, lv: 0, up: 1, b: 0, seed, acc: 0, x, y }; S.queue.push(key);
+  if (chk.ruin.length) { for (const r of chk.ruin) delete S.ruins[r]; if (hAdd('stone', BALANCE_CONFIG.build.ruin.stone * chk.ruin.length, x)) hSay('Old stone, pulled out of the ruin. It will serve again.'); }
+  if (chk.fell.length) hFellAdd(chk.fell, key);
+  sfx('place', 0); hDirty(); return key;
+}
+
+// ---------------- felling ----------------
+// A mark is [the tile as it lies from the hearth, the lot it is cleared for (or 0: marked with CLEAR TREES)]. The marks of
+// the building that goes up next are cut first; a lot does not rise while its ground still has trees on it
+function hFellAdd(tiles, key) {
+  const S = HS;
+  for (const o of tiles) { if (HFREE.fell.has(o)) { if (key) { const r = hTref(o), e = S.fell.find(q => q[0] === r); if (e && !e[1]) e[1] = key; } continue; } HFREE.fell.add(o); S.fell.push([hTref(o), key || 0]); }
+  hFellWaitSet();
+}
+function hFellWaitSet() { HFREE.wait = new Set(HS.fell.filter(e => e[1]).map(e => e[1])); }
+const hFellWait = key => HFREE.wait.has(key);
+function hFellDrop(e) { const S = HS, i = S.fell.indexOf(e); if (i >= 0) S.fell.splice(i, 1); HFREE.fell.delete(hTo(e[0])); hFellWaitSet(); }
+// the mark being cut now
+function hFellNow() { const S = HS; if (!S.fell.length) return null; const site = S.queue[0]; return (site && S.fell.find(q => q[1] === site)) || S.fell[0]; }
+// a tile of wood cut: grass and stumps from now on (felled: by hand, and the wood goes to the store)
+function hCutTile(o, felled) {
+  const S = HS, C = HC; if (HFREE.cut.has(o)) return; HFREE.cut.add(o); S.cut.push(hTref(o)); C.k[o] = HK.grass; hTileRedo(o);
+  if (!felled) return; const x = hTileX(o), y = hTileY(o), u = HU.cmd;
+  hAdd('wood', BALANCE_CONFIG.build.clear.wood, x); hFx('dust', x, y, { life: 16 }); hFeelChipsOf(x, y - 6, 'wood', 5);
+  if (u && abs(u.x - x) < 300 && abs(u.y - y) < 200) sfx('brk', 30);
+}
+// each tick: the mark being cut comes down by so much (you at 1, and each feller at it 1 more); where it is, for the fellers
+function hFellTick() {
+  const S = HS, E = hFellNow(), n = HFREE.fellN; HFREE.fellN = 0; HFREE.fspot = null; if (!E) return;
+  const o = hTo(E[0]); if (o < 0 || HC.k[o] !== HK.wood) { hFellDrop(E); S.fellB = 0; return; }   // (gone already)
+  HFREE.fspot = [hTileX(o), hTileY(o) + 4, o];
+  S.fellB = (S.fellB || 0) + (1 + n) / BALANCE_CONFIG.build.clear.ticks; if (S.fellB < 1) return;
+  S.fellB = 0; hFellDrop(E); hCutTile(o, true);
+}
+// one of the idle folk at the tree being cut (n: which of them): round its trunk, and the axe
+function hFeller(f, at, n) {
+  const x = at[0] + (n & 1 ? -1 : 1) * (8 + (n >> 1) * 5), y = at[1] + (n % 3) - 1; hGo(f, x, y); f.tool = 'flint_axe'; f.fellT = TOWN.t;
+  if (!hStep(f, .6)) return; f.act = 'chop'; f.face = at[0] >= f.x ? 1 : -1; HFREE.fellN++;
+  const t = TOWN.t + f.seed; if (t % 44 === 22) { hFeelChipsOf(at[0], at[1] - 9, 'wood', 3); if ((t / 44 | 0) & 1) hFolkSound(f, 'chop'); }
+}
+// CLEAR TREES: the wood in the three by three tiles about a point is marked for felling, on the land only. undo: the marks
+// made there with CLEAR TREES are taken off. Gives how many changed
+function hClearAt(x, y, undo) {
+  const C = HC, S = HS, B = BALANCE_CONFIG.build.clear; if (!C.k) return 0; const i = (x - C.x0) >> 4, j = (y - C.y0) >> 4, at = [];
+  for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const I = i + a, J = j + b; if (I >= 0 && J >= 0 && I < C.tw && J < C.th) at.push(J * C.tw + I); }
+  if (undo) { let n = 0; for (const o of at) { const r = hTref(o), e = S.fell.find(q => q[0] === r && !q[1]); if (e) { hFellDrop(e); n++; } } return n; }
+  const add = at.filter(o => C.k[o] === HK.wood && !HFREE.fell.has(o) && hOnClaim(hTileX(o), hTileY(o), 8)), room = B.most - S.fell.length;
+  if (!add.length) return 0; if (room <= 0) { if (HFREE.sndT < TOWN.t) { HFREE.sndT = TOWN.t + 60; sfx('deny'); hSay('Enough is marked for now: let them cut that first.'); } return 0; }
+  hFellAdd(add.slice(0, room), 0); if (HFREE.sndT < TOWN.t) { HFREE.sndT = TOWN.t + 8; sfx('ui'); } return min(room, add.length);
+}
+
+// ---------------- worn ground ----------------
+// A count for each tile of the town's ground (HPLAN's box): one more each time someone walks onto it, a little less as
+// time passes. At paths.faint a track shows, at paths.worn a path; the way-finder holds them cheaper, and feet are quicker on them
+function hWearInit() {
+  const C = HC, S = HS; HFREE.wi0 = max(0, (hMid() - HPLAN.half - C.x0) >> 4); HFREE.wj0 = max(0, (HPLAN.top - C.y0) >> 4);
+  HFREE.ww = min(C.tw - HFREE.wi0, ((HPLAN.half * 2) >> 4) + 1); HFREE.wh = min(C.th - HFREE.wj0, ((HPLAN.bot - HPLAN.top) >> 4) + 1);
+  const n = HFREE.ww * HFREE.wh, W = S.wear; HFREE.wear = new Float32Array(n); HFREE.wl = new Uint8Array(n);
+  if (W && W.w === HFREE.ww && W.h === HFREE.wh && typeof W.s === 'string' && W.s.length === n) for (let q = 0; q < n; q++) HFREE.wear[q] = max(0, HWEAR_ABC.indexOf(W.s[q]));
+  if (!HFREE.ck || HFREE.ck.length !== C.tw * C.th) HFREE.ck = new Float32Array(C.tw * C.th); HFREE.ck.fill(1);
+  const m = mk(HFREE.ww * 16, HFREE.wh * 16); HFREE.wcv = m[0]; HFREE.wg = m[1]; HFREE.wimg = null;
+  for (let q = 0; q < n; q++) hWearLvSet(q);
+}
+const hWearQ = o => { if (!HFREE.wear) return -1; const i = (o % HC.tw) - HFREE.wi0, j = ((o / HC.tw) | 0) - HFREE.wj0; return i >= 0 && j >= 0 && i < HFREE.ww && j < HFREE.wh ? j * HFREE.ww + i : -1; };
+function hWearAdd(o) { const q = hWearQ(o); if (q < 0) return; const W = HFREE.wear; W[q] = min(BALANCE_CONFIG.paths.most, W[q] + 1); hWearLvSet(q); }
+// how worn a tile is: 0 ground, 1 a track, 2 a path
+const hWearLv = o => { const q = hWearQ(o); return q < 0 ? 0 : HFREE.wl[q]; };
+function hWearLvSet(q) {
+  const P = BALANCE_CONFIG.paths, v = HFREE.wear[q], l = v >= P.worn ? 2 : v >= P.faint ? 1 : 0; if (HFREE.wl[q] === l) return;
+  HFREE.wl[q] = l; HFREE.ck[(HFREE.wj0 + ((q / HFREE.ww) | 0)) * HC.tw + HFREE.wi0 + q % HFREE.ww] = P.cost[l]; hWearPaint(q, l);
+}
+// a tile of the worn ground drawn afresh: nothing, a scatter of bare earth, or a path that runs into the next tile's
+function hWearPaint(q, l) {
+  const g = HFREE.wg; if (!g) return; const i = q % HFREE.ww, j = (q / HFREE.ww) | 0, gx = (HFREE.wi0 + i) * 16, gy = (HFREE.wj0 + j) * 16;
+  const im = HFREE.wimg || (HFREE.wimg = g.createImageData(16, 16)), a = im.data, D = HFREE.dirt || (HFREE.dirt = HPAL.dirt.map(hRgb));
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const p = (y * 16 + x) * 4, n = hh((gx + x) >> 1, (gy + y) >> 1, 61), dx = (x - 7.5) / 8, dy = (y - 7.5) / 8, r = dx * dx + dy * dy;
+    const on = l === 2 ? r < 1.3 + (n - .5) * .7 : l === 1 ? r < .55 + (n - .5) * .6 && n > .28 : false;
+    if (!on) { a[p + 3] = 0; continue; } const c = D[n < .3 ? 2 : n < .75 ? 3 : 4]; a[p] = c[0]; a[p + 1] = c[1]; a[p + 2] = c[2]; a[p + 3] = l === 2 ? 210 : 130;
+  }
+  g.putImageData(im, i * 16, j * 16);
+}
+// (as it is kept: one letter a tile)
+function hWearSave() {
+  if (!HFREE.wear || HFREE.lhs !== HS) return HS.wear || null; let s = ''; const W = HFREE.wear;
+  for (let q = 0; q < W.length; q++) s += HWEAR_ABC[clamp(round(W[q]), 0, HWEAR_ABC.length - 1)];
+  return { w: HFREE.ww, h: HFREE.wh, s };
+}
+function hWearDraw(c) { if (HFREE.wcv && HC.k && HFREE.lhs === HS) c.drawImage(HFREE.wcv, HC.x0 + HFREE.wi0 * 16, HC.y0 + HFREE.wj0 * 16); }
+
+// ---------------- walking round what stands ----------------
+// One step toward (e.tx, e.ty) for one of the town's people: straight where the way is open the whole way, else along a
+// way found over the tiles (only so many are looked for each tick: the rest go straight a moment longer). True once
+// there; null where there is no country to walk (the old street walk is used). Each tile walked onto is worn a little
+function hRoute(e, sp) {
+  const C = HC; if (!C.k || !HFREE.ck) return null; const tx = e.tx, ty = e.ty;
+  if (abs(tx - e.x) <= 1.5 && abs(ty - e.y) <= 1) return true;
+  let R = e.rt; if (R && (R.g !== HFREE.gen || hypot(R.tx - tx, R.ty - ty) > 14)) R = e.rt = null;
+  if (!R) {
+    if (hWalkLine(e.x, e.y, tx, ty, true, 0)) R = e.rt = { tx, ty, g: HFREE.gen, p: null, i: 0 };
+    else if (HFREE.rt > 0) { HFREE.rt--; const p = hPath(e.x, e.y, tx, ty, { light: true, most: BALANCE_CONFIG.route.most }); R = e.rt = { tx, ty, g: HFREE.gen, p: p && p.length > 1 ? p : null, i: 0 }; }
+  }
+  let gx = tx, gy = ty;
+  if (R) { R.tx = tx; R.ty = ty; if (R.p) { const P = R.p, sh = ((e.seed | 0) % 5) - 2; while (R.i < P.length - 1 && hypot(P[R.i][0] + sh - e.x, P[R.i][1] + sh - e.y) < 3) R.i++; if (R.i < P.length - 1) { gx = P[R.i][0] + sh; gy = P[R.i][1] + sh; } } }
+  const o0 = hTileOf(e.x, e.y), k = BALANCE_CONFIG.paths.speed[hWearLv(o0)], mx = gx - e.x, my = gy - e.y, d = hypot(mx, my), st = min(d, sp * k);
+  if (d > .01) { e.x += mx / d * st; e.y += my / d * st; if (abs(mx) > .3) e.face = mx > 0 ? 1 : -1; }
+  e.mv = abs(my) > abs(mx) * 1.5 ? 2 : 1; e.ph += sp * .42;
+  const o = hTileOf(e.x, e.y); if (o !== e.wo) { e.wo = o; hWearAdd(o); }
+  return false;
+}
+
+// ---------------- each tick, and a town opened ----------------
+function hFreeTick() {
+  hFellTick();
+  // a wayfire: whoever of yours rests by it mends
+  if (TOWN.t % 60 === 0) { const S = HS, k = BALANCE_CONFIG.build.wayfire.heal; for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'campfire' || L.lv < 1 || L.x === undefined) continue; for (const u of HU.list) if (u.team === 0 && !u.dead && u.st !== 'down' && u.hp < u.maxhp && abs(u.x - L.x) < 40 && abs(u.y - L.y) < 28) { u.hp = min(u.maxhp, u.hp + k); if (u.onScreen) hFx('spark', u.x, u.y - 12, { life: 10 }); } } }
+  // worn ground grows over again
+  const P = BALANCE_CONFIG.paths; if (HFREE.wear && TOWN.t % P.fadeEvery === 0) { const W = HFREE.wear; for (let q = 0; q < W.length; q++) if (W[q] > 0) { W[q] *= P.fade; if (W[q] < .05) W[q] = 0; hWearLvSet(q); } }
+}
+// the world has just opened (its country made): the felled and the marked, as tiles of this country, and any felled in
+// a town opened before put back as it grew; the worn ground; the walls fitted to the land
+function hFreeBegin() {
+  const S = HS, C = HC; HFREE.land = null; HFREE.lhs = null; HFREE.fixed = ''; HFREE.gen++; HFREE.fellN = 0; HFREE.fspot = null; hClaimFix();
+  const old = HFREE.cut; HFREE.cut = new Set(); for (const r of S.cut) { const o = hTo(r); if (o >= 0) HFREE.cut.add(o); }
+  for (const o of old) if (!HFREE.cut.has(o) && o < C.k.length) { C.k[o] = hKindPx((o % C.tw) * 16 + 8, ((o / C.tw) | 0) * 16 + 8, C.sites); hTileRedo(o); }
+  for (const o of HFREE.cut) if (C.k[o] !== HK.grass) { C.k[o] = HK.grass; hTileRedo(o); }
+  HFREE.fell = new Set(); S.fell = S.fell.filter(e => { const o = hTo(e[0]); if (o < 0 || HFREE.fell.has(o) || C.k[o] !== HK.wood) return false; if (e[1] && !S.lots[e[1]]) e[1] = 0; HFREE.fell.add(o); return true; }); hFellWaitSet();
+  for (const o of HFREE.under) hTileRedo(o); HFREE.under = new Set(); hWearInit();
+}
+// (from the town's own save: hearthLoad)
+function hFreeLoad(S, d) {
+  if (Array.isArray(d.cut)) S.cut = d.cut.filter(r => Number.isInteger(r) && r > 0).slice(0, 20000);
+  if (Array.isArray(d.fell)) S.fell = d.fell.filter(e => Array.isArray(e) && Number.isInteger(e[0])).slice(0, BALANCE_CONFIG.build.clear.most + 400).map(e => [e[0], typeof e[1] === 'string' ? e[1] : 0]);
+  if (d.wear && typeof d.wear === 'object' && typeof d.wear.s === 'string') S.wear = { w: d.wear.w | 0, h: d.wear.h | 0, s: d.wear.s };
+  S.lid = max(S.lid | 0, d.lid | 0); for (const k in S.lots) if (k[0] === 'b') S.lid = max(S.lid, parseInt(k.slice(1), 10) | 0); S.fellB = clamp(num(d.fellB, 0), 0, 1);
+}
+function hFreeSave() { const S = HS; return { cut: S.cut, fell: S.fell, wear: hWearSave(), lid: S.lid | 0, fellB: r2(S.fellB || 0) }; }
+// whether a point of the ground lies under a building put down where you liked: a lamp, a garden tree, a fence or a
+// signpost of the old street that stood there makes way for it (25-village.js)
+function hUnderLot(x, y) {
+  const F = HFREE; if (F.ulg !== F.gen || F.ulh !== HS) { F.ulg = F.gen; F.ulh = HS; F.ul = []; for (const k in HS.lots) if (HS.lots[k].x !== undefined) F.ul.push(hLotBox(k)); }
+  for (const b of F.ul) if (x > b[0] && x < b[2] && y > b[1] && y <= b[3]) return true; return false;
+}
+// the tiles under every building (nothing grows or lies there); any that changed are drawn again
+function hUnderSet(boxes) {
+  const C = HC, U = new Set();
+  for (const b of boxes) { const i0 = max(0, (floor(b[0]) - C.x0) >> 4), i1 = min(C.tw - 1, (ceil(b[2]) - C.x0) >> 4), j0 = max(0, (floor(b[1]) - C.y0) >> 4), j1 = min(C.th - 1, (ceil(b[3]) - C.y0) >> 4);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const cx = C.x0 + i * 16 + 8, cy = C.y0 + j * 16 + 8; if (cx > b[0] && cx < b[2] && cy > b[1] && cy < b[3] + 4) U.add(j * C.tw + i); } }
+  for (const o of U) if (!HFREE.under.has(o)) hTileRedo(o); for (const o of HFREE.under) if (!U.has(o)) hTileRedo(o);
+  HFREE.under = U;
+}
+
+// ---------------- what is seen: the land's edge, the marks, the ghost ----------------
+// the edge of the land (and the braziers' rings) as a ring of pegs and a faint wash: while something is in hand. Each peg
+// has a dark foot under it, so that it reads over the trees as well as over the grass. far: how far past it a frontier
+// work may go (a brazier), or the reach about the warden (a wayfire)
+function hClaimDraw(c, k, kind) {
+  const A = hClaim(), B = BALANCE_CONFIG.build, e = 2 / A.n, sq = (v, p) => sign(v) * abs(v) ** p;
+  // (a point of the edge, a of the way round: a rounded square for the land, a circle for a ring)
+  const at = (cx, cy, rx, ry, a, p) => [cx + rx * sq(cos(a), p), cy + ry * sq(sin(a), p)];
+  const ring = (cx, cy, rx, ry, p, col, step) => { const n = max(24, round((rx + ry) * PI / step)), Q = [];
+    for (let i = 0; i < n; i++) { const q = at(cx, cy, rx, ry, i / n * TAU, p); Q.push(round(q[0]), round(q[1])); }
+    c.fillStyle = 'rgba(24,14,8,.5)'; for (let i = 0; i < Q.length; i += 2) c.fillRect(Q[i] - 1, Q[i + 1] - 1, 4, 4);
+    c.fillStyle = col; for (let i = 0; i < Q.length; i += 2) c.fillRect(Q[i], Q[i + 1], 2, 2); };
+  const wash = (cx, cy, rx, ry, p) => { c.beginPath(); for (let i = 0; i <= 96; i++) { const q = at(cx, cy, rx, ry, i / 96 * TAU, p); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); } c.fill(); };
+  c.fillStyle = 'rgba(255,211,90,.05)'; wash(A.cx, A.cy, A.rx, A.ry, e); for (const r of A.rings) wash(r[0], r[1], r[2], r[2], 1);
+  const col = 'rgba(255,211,90,' + (.5 + .3 * k).toFixed(3) + ')'; ring(A.cx, A.cy, A.rx, A.ry, e, col, 5); for (const r of A.rings) ring(r[0], r[1], r[2], r[2], 1, col, 5);
+  if (kind === 'brazier') { const R = B.brazier.reach; ring(A.cx, A.cy, A.rx + R, A.ry + R, e, 'rgba(255,154,61,' + (.3 + .2 * k).toFixed(3) + ')', 9); }
+  if (kind === 'campfire') { const u = HU.cmd; if (u) ring(u.x, u.y, B.wayfire.near, B.wayfire.near, 1, 'rgba(255,154,61,' + (.35 + .2 * k).toFixed(3) + ')', 9); }
+}
+// trees marked for felling: a notch on each, and how far along the one being cut is
+function hFreeMarks(c) {
+  if (!HFREE.fell.size) return; const l = TOWN.vl - 16, r = TOWN.vl + TOWN.vw + 16, t = TOWN.vt - 16, b = TOWN.vt + TOWN.vh + 16, k = ((performance.now() / 300) | 0) & 1;
+  for (const o of HFREE.fell) { const x = hTileX(o), y = hTileY(o); if (x < l || x > r || y < t || y > b) continue; c.fillStyle = HUI.ink; c.fillRect(x - 3, y - 1, 7, 3); c.fillStyle = k ? '#ffd35a' : '#e8b84a'; c.fillRect(x - 2, y, 5, 1); c.fillRect(x, y - 2 + k, 1, 2); }
+  const F = HFREE.fspot; if (F && HS.fellB > 0) { const x = F[0] - 8, y = F[1] + 4; c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, 18, 3); c.fillStyle = '#ffd35a'; c.fillRect(x, y, round(16 * clamp(HS.fellB, 0, 1)), 1); }
+}
+// where the thing in hand would go now: { x, y, why, chk }, worked out once for each square it is over
+function hPlaceGhost() {
+  const P = TOWN.place; if (!P || P.k === 'gate' || P.k === 'clear') return null; const [x, y] = hGridAt(P.k, TOWN.mx, TOWN.my, P.seed), key = x + ',' + y + ':' + TOWN.t;
+  if (P.g && P.g.key === key) return P.g; const why = hFreeWhy(P.k, x, y, { seed: P.seed }); return P.g = { x, y, why, chk: HFREE.chk, key, at: x + ',' + y };
+}
+// over the ground while it is in hand: the squares it would take, green where it will go and red where it will not;
+// a notch on each tree that would come down first; and a ghost of it
+function hGhostDraw(c, k) {
+  const g = hPlaceGhost(); if (!g) return; const P = TOWN.place, cell = BALANCE_CONFIG.build.cell, b = g.chk.box; if (!b) return;
+  const ok = !g.why, fill = ok ? 'rgba(127,201,127,' : 'rgba(226,72,59,', edge = ok ? '#9bea8f' : '#ff6b6b';
+  for (let y = b[1]; y < b[3] - 1; y += cell) for (let x = b[0]; x < b[2] - 1; x += cell) { c.fillStyle = fill + (.18 + .08 * k).toFixed(3) + ')'; c.fillRect(round(x) + 1, round(y) + 1, cell - 2, cell - 2); }
+  hFrame(c, round(b[0]), round(b[1]), round(b[2] - b[0]), round(b[3] - b[1]), edge, 6);
+  for (const o of g.chk.bad) { c.fillStyle = 'rgba(255,107,107,.45)'; c.fillRect(hTileX(o) - 8, hTileY(o) - 8, 16, 16); }
+  for (const o of g.chk.fell) { const x = hTileX(o), y = hTileY(o); c.fillStyle = '#ffd35a'; c.fillRect(x - 2, y, 5, 1); c.fillRect(x, y - 2, 1, 2); }
+  const s = hearthSprite(P.k, 1, P.seed); c.globalAlpha = ok ? .62 + .12 * k : .38; c.drawImage(s.cv, round(g.x - s.ax), round(g.y - s.h)); c.globalAlpha = 1;
+}
+// CLEAR TREES in hand: the square of tiles it marks
+function hClearDraw(c, k) {
+  const C = HC; if (!C.k) return; const i = (TOWN.mx - C.x0) >> 4, j = (TOWN.my - C.y0) >> 4, x = C.x0 + (i - 1) * 16, y = C.y0 + (j - 1) * 16;
+  c.fillStyle = 'rgba(255,211,90,' + (.08 + .06 * k).toFixed(3) + ')'; c.fillRect(x, y, 48, 48); hFrame(c, x, y, 48, 48, '#ffd35a', 6);
+}
+
+// ---------------- the frontier's own: a border brazier and a wayfire ----------------
+Object.assign(HDRAW, {
+  // an iron bowl on a stone post; burning once it is built
+  brazier(K, lv, o) {
+    const { rc, px } = K, S = HPAL.stone, I = HPAL.iron; K.begin(16, 30); const by = 29, cx = 8;
+    K.stone(cx - 5, by - 4, 10, 4, S, true); rc(cx - 4, by - 5, 8, 1, S[4]);
+    rc(cx - 2, by - 18, 4, 13, S[2]); rc(cx - 2, by - 18, 1, 13, S[4]); rc(cx + 1, by - 18, 1, 13, S[1]); rc(cx - 3, by - 10, 6, 1, I[2]);
+    rc(cx - 6, by - 22, 12, 4, I[2]); rc(cx - 6, by - 22, 12, 1, I[4]); rc(cx - 5, by - 18, 10, 1, I[1]); px(cx - 6, by - 23, I[3]); px(cx + 5, by - 23, I[3]);
+    if (lv > 0) { rc(cx - 4, by - 23, 8, 1, '#ffb347'); px(cx - 2, by - 24, '#ff7a2a'); px(cx + 1, by - 24, '#ffd35a'); o.fire.push([cx, by - 23, 5]); o.glow.push([cx, by - 26, 52, 'fire']); }
+    else rc(cx - 4, by - 23, 8, 1, HPAL.ash[2]);
+    o.door = cx;
+  },
+  // a ring of stones with logs laid in it, and the fire
+  campfire(K, lv, o) {
+    const { rc, px } = K, S = HPAL.stone, Wd = HPAL.wood; K.begin(22, 14); const by = 13, cx = 11;
+    rc(cx - 5, by - 3, 11, 3, lv > 0 ? '#24140c' : HPAL.ash[2]);
+    for (const [x, y] of [[cx - 9, by - 2], [cx - 6, by], [cx - 2, by], [cx + 2, by], [cx + 6, by], [cx + 8, by - 2], [cx - 7, by - 4], [cx + 6, by - 4], [cx - 2, by - 5], [cx + 2, by - 5]]) { rc(x, y - 1, 3, 2, S[3]); px(x, y - 1, S[5]); px(x + 2, y, S[1]); }
+    K.line(cx - 4, by - 2, cx + 3, by - 6, Wd[3]); K.line(cx + 4, by - 2, cx - 3, by - 6, Wd[2]);
+    if (lv > 0) { px(cx, by - 6, '#ffd35a'); px(cx - 1, by - 5, '#ff7a2a'); px(cx + 1, by - 4, '#ffb347'); o.fire.push([cx, by - 5, 4]); o.glow.push([cx, by - 7, 44, 'fire']); }
+    o.door = cx;
+  }
+});

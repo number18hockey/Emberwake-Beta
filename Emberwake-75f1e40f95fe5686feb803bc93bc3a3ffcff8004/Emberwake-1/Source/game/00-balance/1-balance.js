@@ -1,0 +1,59 @@
+// ============================================================
+//  BALANCE_CONFIG: the numbers the game is tuned by, kept in one place, first of everything, so that how big, how far
+//  and how fast are changed here and nowhere else. Plain numbers only: nothing here calls anything.
+//  Each section says which part of the game reads it. A number lives here once something reads it, and each part of
+//  the game brings its own numbers under this roof as it is reworked.
+// ============================================================
+const BALANCE_CONFIG = {
+  // ---- building the town where you like (16-hearth/47-freeform.js) ----
+  build: {
+    cell: 24,   // one square of the building grid, in world pixels (the ground's own tiles are 16)
+    // the old road through the town, from..to down the screen: the grid runs out from its two edges, so whatever is put
+    // down beside the road stands flush with it on either side
+    street: [168, 200],
+    // the land the town may build on: a rounded square about the old road (cy, the road's line), stretched along it. Its
+    // half-width (rx) and half-depth (ry) at each level of the fire, cold (0) to the last (8); what each settlement tier past
+    // a camp adds to them; how square it is (2: an oval; the higher, the fuller its corners); and the deepest it goes (the
+    // town's own ground ends not far past that). The walls and their gates stand just outside it. At each level there is
+    // room for what that level lets the town build: two deep beside the road from a spark (a tent, a stockpile, a
+    // woodcutters' camp and a field, round the green and the market place), four deep from a campfire (a great hall or a
+    // beast pen past the green, or past the market place over the road)
+    land: { cy: 184, rx: [80, 200, 300, 350, 400, 460, 520, 580, 580], ry: [56, 84, 124, 130, 136, 144, 152, 160, 160], tier: [20, 6], round: 4, deepest: 160 },
+    // a border brazier, once lit, claims a ring of ground about it (r) past the walls. It must be set within reach of land
+    // already claimed, and the town keeps no more of them than most[the fire's level]
+    brazier: { r: 104, reach: 80, most: [0, 0, 1, 2, 2, 3, 3, 4, 4] },
+    // a wayfire may be lit anywhere the warden can see from where they stand (near), and the town keeps most of them
+    wayfire: { near: 200, most: 4, heal: 1.5 },
+    // how many squares of the grid each kind covers, across and deep. A building whose picture grows wider than that as
+    // it is raised takes the squares it needs, and there must be room beside it to grow
+    footprint: {
+      lamp: [1, 1], brazier: [1, 1], campfire: [1, 1],
+      house: [2, 2], store: [2, 2], tower: [2, 2], well: [2, 2], shrine: [2, 2],
+      farm: [3, 2], lumber: [3, 2], range: [3, 2], market: [3, 2], apothecary: [3, 2],
+      keep: [4, 4], kennel: [4, 4],
+      other: [3, 3]
+    },
+    // the works that may stand outside the land
+    frontier: ['brazier', 'campfire'],
+    // ground about the hearth that nothing is ever built on, each [from, to] across from the fire's middle, and from..to
+    // down the screen: the hearth's own square; the green beside it (its benches and the belfry); and the market place
+    // over the road (the stalls, the cookfire, the notice board and the fountain)
+    kept: { square: [-46, 124, 46, 174], green: [-64, 120, 90, 168], market: [-88, 200, 88, 230] },
+    // felling the trees off a square of ground (a 16-pixel tile): the wood it gives, how long one pair of hands takes
+    // (in ticks), how many hands go to it at once, and how much may be marked at a time
+    clear: { wood: 2, ticks: 150, hands: 3, most: 240 },
+    // trees that would stand in front of a building (further down the screen, so drawn over it) are felled with its own:
+    // this far below its front edge, and this far either side
+    apron: { front: 18, side: 4 },
+    // stone pulled out of an old ruin a new building goes over
+    ruin: { stone: 6 }
+  },
+  // ---- the paths the town's people wear into the ground (47-freeform.js) ----
+  // A square of ground a body walks over gains one (a whole crossing of it); every fadeEvery ticks all of it is kept
+  // at fade of what it was. At faint it shows as a track, at worn as a path. cost: how dear the way-finder holds a
+  // square of plain ground, a track and a path; speed: how much quicker a body goes along them. most: the most a square holds
+  paths: { fade: .985, fadeEvery: 600, faint: 6, worn: 18, most: 60, cost: [1, .88, .74], speed: [1, 1.04, 1.1] },
+  // ---- finding the way about the town (5-folk.js, 25-village.js, 47-freeform.js) ----
+  // perTick: how many walkers may look for a way round in one tick (the rest walk straight a moment longer)
+  route: { perTick: 5, most: 2400 }
+};

@@ -23,7 +23,7 @@
 const HLED = { tab: 'build', sec: { town: 'stores', army: 'squads', forge: 'arms', upgrades: 'town', quests: 'now' }, tabs: null };
 function hLedTabs() {
   return HLED.tabs || (HLED.tabs = [
-    { id: 'build', n: 'BUILD', title: 'BUILD', key: 'B', ic: HUI_IC.hammer, tip: 'every kind of building: its price, what it needs and what it does. choose one, then a lit plot', draw: hLedBuild },
+    { id: 'build', n: 'BUILD', title: 'BUILD', key: 'B', ic: HUI_IC.hammer, tip: 'every kind of building: its price, what it needs and what it does. choose one, then where it goes on the land', draw: hLedBuild },
     { id: 'town', n: 'TOWN', title: 'THE TOWN', key: 'T', ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk]], draw: hLedTown },
     { id: 'army', n: 'ARMY', title: 'THE ARMY', key: 'K', ic: HUI_IC.sword, tip: 'the squads, their drill and the armoury; the soldiers, the beasts and the fallen', secs: [['squads', 'SQUADS', HUI_IC.shield], ['soldiers', 'SOLDIERS', HUI_IC.sword], ['beasts', 'BEASTS', HUI_IC.heart], ['fallen', 'FALLEN', HUI_IC.skull]], draw: hLedArmy },
     { id: 'forge', n: 'FORGE', title: 'FORGE & MAGIC', key: 'F', ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake; and once you have found any, your spells, runes, brews and lore, and the bestiary', get secs() { return hGrimAny() ? hLedMagicSecs() : null; }, draw: hLedForgeTab },
@@ -76,13 +76,15 @@ function hLedHint(id) {
 }
 
 // ---------------- BUILD ----------------
-// what can be built, in groups. ('gate' is the palisade across both roads, and the stone wall after it; the keep has its
-// own ground, behind the fire)
-const HLED_GRP = [['THE KEEP AND HOMES', ['keep', 'house', 'store']], ['FOOD AND MATERIALS', ['farm', 'mill', 'well', 'lumber', 'mason', 'mine']],
+// what can be built, in groups. ('gate' is the palisade across both roads, and the stone wall after it. 'clear' is no
+// building: it marks trees on the land for felling. Everything else goes anywhere on the land: 47-freeform.js)
+const HLED_GRP = [['THE KEEP AND HOMES', ['keep', 'house', 'store']], ['THE LAND', ['clear', 'lamp', 'brazier', 'campfire']], ['FOOD AND MATERIALS', ['farm', 'mill', 'well', 'lumber', 'mason', 'mine']],
   ['CRAFT AND TRADE', ['sawmill', 'stoneworks', 'forge', 'market']], ['DEFENCE AND MILITARY', ['gate', 'tower', 'barracks', 'range', 'stables', 'kennel']],
   ['TOWN LIFE', ['tavern', 'healer', 'apothecary', 'council']], ['MYSTICISM', ['spire', 'shrine']]];
 // can the warden lay anything out from where they stand: only at home, where the plots can be seen
 const hPlaceHome = () => { const u = HU.cmd; return !!u && hAtHome(u.x) && abs(u.y - 184) < 150 && !HWD.fall; };
+// (a wayfire is lit wherever you are)
+const hPlaceCan = kind => kind === 'campfire' ? !!HU.cmd && !HWD.fall : hPlaceHome();
 // all there is to know of one kind before it is built: its name, price, picture, what it does, how many stand, and why it
 // cannot be laid out now (or '')
 function hBuildInfo(kind) {
@@ -92,17 +94,12 @@ function hBuildInfo(kind) {
     return { kind, n: N.n, c: N.c, s: hearthSprite('gate', min(top, lv + 1), 0), d: 'Shuts a road into the town: whoever comes down it must break the gate first. Your own people pass through.', have: [-1, 1].filter(s => hGateOf(s).lv).length + ' of 2 roads',
       why: both ? 'both roads have gatehouses' : S.fire < 2 ? hNeedFire(2) : hRaidOn() ? 'not while they are at it' : open.length ? '' : hGateWhy(hGateOf(-1).lv <= hGateOf(1).lv ? -1 : 1), lv: HGATE.slice(1).map(q => q.n) };
   }
-  const D = HB[kind], n = Object.values(S.lots).filter(L => L.k === kind).length, keys = hPlaceKeys(kind);
-  const why = S.fire < D.fire ? hNeedFire(D.fire) : hWitWhy(kind) || (D.one && n ? 'the town has one' : hLack(D.lv[0].c) ? 'not enough ' + hLack(D.lv[0].c) : !keys.length ? (hReach() < 7 ? 'no free plot in the light: raise the fire' : 'no free plot') : '');
-  return { kind, n: D.lv[0].n, c: D.lv[0].c, s: hearthSprite(kind, 1, 0), d: D.d, have: n ? n + ' standing' : '', why, row: D.row, lv: D.lv.map(q => q.n) };
+  if (kind === 'clear') { const n = S.fell.length; return { kind, n: 'CLEAR TREES', c: null, s: hearthSprite('tree', 3, 0), d: 'Mark trees on the land to be felled: the idle folk cut them down, the wood goes to the store, and the ground is clear to build on. Whatever is put down on wooded ground has its own trees felled first.', have: n ? n + ' marked' : '', why: S.fire < 1 ? hNeedFire(1) : '', lv: null }; }
+  const D = HB[kind]; let n = 0; for (const k in S.lots) if (S.lots[k].k === kind) n++;
+  return { kind, n: D.lv[0].n, c: D.lv[0].c, s: hearthSprite(kind, 1, 0), d: D.d, have: n ? n + ' standing' : '', why: hKindWhy(kind), row: D.row, lv: D.lv.map(q => q.n), foot: hFoot(kind, 1, 0) };
 }
-// the plots one kind could go on now
-function hPlaceKeys(kind) {
-  if (kind === 'gate') return ['gw', 'ge'].filter(k => !hGateWhy(k === 'gw' ? -1 : 1));
-  const D = HB[kind]; if (!D) return []; if (kind === 'keep') return HS.lots[HKEEP] ? [] : [HKEEP];   // (the keep goes only on its own ground)
-  const out = []; for (const i of HLOTS) { const key = i + D.row; if (abs(i) <= hReach() && !HS.lots[key]) out.push(key); }
-  return out.sort((a, b) => abs(hKeyI(a)) - abs(hKeyI(b)));
-}
+// the plots one kind could go on now: only a gate has them (across a road, at the lamp); everything else goes on the land
+function hPlaceKeys(kind) { return kind === 'gate' ? ['gw', 'ge'].filter(k => !hGateWhy(k === 'gw' ? -1 : 1)) : []; }
 function hLedBuild(c, x, y, w, h) {
   const S = HS, home = hPlaceHome(), cols = w >= 380 ? 2 : 1, cw = floor((w - (cols - 1) * 8) / cols), rh = 23, q = S.queue.filter(k => S.lots[k] && S.lots[k].up), qh = q.length ? 22 : 0;
   // (the groups, laid down the columns as evenly as they go: a group is never split)
@@ -112,7 +109,7 @@ function hLedBuild(c, x, y, w, h) {
   HIT_CLIP = { y0: y, y1: y + room }; c.save(); c.beginPath(); c.rect(x - 2, y - 1, w + 4, room + 1); c.clip();
   for (const [G0, k, top] of place) {
     const gx = x + k * (cw + 8); let gy = y + top - off; hHead(c, gx, gy, cw, G0.g, HUI.gold); gy += 12;
-    for (const kind of G0.kinds) { if (gy + rh > y - rh && gy < y + room) hBuildRow(c, gx, gy, cw, rh - 2, hBuildInfo(kind), home); gy += rh; }
+    for (const kind of G0.kinds) { if (gy + rh > y - rh && gy < y + room) hBuildRow(c, gx, gy, cw, rh - 2, hBuildInfo(kind), home || kind === 'campfire'); gy += rh; }
   }
   c.restore(); HIT_CLIP = null;
   if (need > room) { const s = (sc + 1) + '/' + (ceil((need - room) / rh) + 1) + ' (' + pwheel() + ')'; drawText(c, s, x + w - textW(s), y + room - 8, HUI.mute); }
@@ -134,8 +131,8 @@ function hBuildRow(c, x, y, w, h, B, home) {
   if (B.why) drawText(c, fitText(B.why, w - 36), x + 32, y + 11, HUI.bad); else hCostRow(c, B.c, x + 32, y + 11, false);
   const tip = [[B.n, HUI.gold, HUI_IC.hammer], ...wrapText(B.d, 200).map(l => [l, HUI.paper])];
   if (B.lv && B.lv.length > 1) tip.push(['raised later: ' + B.lv.slice(1).map(s => s.toLowerCase()).join(', '), HUI.dim]);
-  tip.push([B.kind === 'gate' ? 'it goes across a road, at the lamp' : B.kind === 'keep' ? 'on its own ground, behind the fire' : B.row === 's' ? 'on the near side of the street' : 'on the far side of the street', HUI.mute]);
-  if (B.why || !home) tip.push([B.why || 'walk home to lay it out', HUI.bad]); else tip.push([(mobileDevice ? 'touch it' : 'click it, or drag it') + ', then a glowing plot', HUI.good]);
+  tip.push([B.kind === 'gate' ? 'it goes across a road, at the lamp' : B.kind === 'clear' ? 'on the land: over the trees you want gone' : B.kind === 'brazier' ? 'just past the land: the ring it claims is land too' : B.kind === 'campfire' ? 'anywhere near where you stand, out in the country too' : 'anywhere on the land: ' + B.foot[0] + ' by ' + B.foot[1] + ' squares', HUI.mute]);
+  if (B.why || !home) tip.push([B.why || 'walk home to lay it out', HUI.bad]); else tip.push([(mobileDevice ? 'touch it' : 'click it, or drag it') + (B.kind === 'gate' ? ', then a glowing gateway' : B.kind === 'clear' ? ', then mark the trees' : ', then put it down on the land'), HUI.good]);
   if (inR(x, y, w, h)) { TOWN.tip = tip; hNeedOn(B.c); }
   if (!off) hit(x, y, w, h, () => hPlaceStart(B.kind, true), false, 'btn:build ' + B.kind);
 }
@@ -145,8 +142,8 @@ function hBuildRow(c, x, y, w, h, B, home) {
 // there; so does letting go over one after a drag from the ledger. Escape, or the right button, puts it away. Shift keeps
 // it in hand for another)
 function hPlaceStart(kind, drag) {
-  if (!hPlaceHome()) { sfx('deny'); return; } const B = hBuildInfo(kind); if (B.why) { sfx('deny'); return; }
-  TOWN.place = { k: kind, drag: drag ? 1 : 0, x0: mouse.x, y0: mouse.y, moved: 0 }; TOWN.sel = null; TOWN.razeAsk = null; closeUI(); sfx('ui');
+  if (!hPlaceCan(kind)) { sfx('deny'); return; } const B = hBuildInfo(kind); if (B.why) { sfx('deny'); return; }
+  TOWN.place = { k: kind, drag: drag ? 1 : 0, x0: mouse.x, y0: mouse.y, moved: 0, seed: (Math.random() * 97) | 0, g: null, pin: null, paint: 0 }; TOWN.sel = null; TOWN.razeAsk = null; closeUI(); sfx('ui');
 }
 const hPlaceOk = key => { const P = TOWN.place; return !!P && !!key && (P.k === 'gate' ? (key === 'gw' || key === 'ge') && !hGateWhy(key === 'gw' ? -1 : 1) : !hWhyNot(key, P.k)); };
 function hPlaceDo(key) {
@@ -155,16 +152,34 @@ function hPlaceDo(key) {
   if (ok) { const gate = key === 'gw' || key === 'ge', at = gate ? null : hLotAt(key); hFx('ring', gate ? hGateX(key === 'gw' ? -1 : 1) : at[0], gate ? HPLAN.walk : at[1] - 12, { life: 20, r: 26, col: '#ffd35a' }); if (!(keys.ShiftLeft || keys.ShiftRight) || hBuildInfo(P.k).why) TOWN.place = null; }
   return ok;
 }
-function hPlaceClick(btn) { if (btn !== 0) { TOWN.place = null; sfx('ui'); return; } const k = TOWN.hoverKey; if (hPlaceOk(k)) hPlaceDo(k); else sfx('deny'); }
-// each frame: a drag out of the ledger ends where the button is let go
-function hPlaceTick() {
-  const P = TOWN.place; if (!P) return; if (!hPlaceHome() || HWD.danger && hRaidOn() && P.k === 'gate' || UI.open) { TOWN.place = null; return; }
-  if (!P.drag) return; if (abs(mouse.x - P.x0) + abs(mouse.y - P.y0) > 12 * VS.ui) P.moved = 1;
-  if (!mouse.held) { P.drag = 0; if (P.moved && hPlaceOk(TOWN.hoverKey)) hPlaceDo(TOWN.hoverKey); }
+// put what is in hand down where its ghost stands (true if it went); shift keeps another in hand
+function hPlacePut() {
+  const P = TOWN.place, g = hPlaceGhost(); if (!g) return false; if (g.why) { sfx('deny'); return false; }
+  const key = hBuildAt(P.k, g.x, g.y, P.seed); if (!key) return false;
+  hFx('ring', g.x, g.y - 10, { life: 20, r: 26, col: '#ffd35a' }); P.seed = (Math.random() * 97) | 0; P.g = null; P.pin = null;
+  if (!(keys.ShiftLeft || keys.ShiftRight) || hBuildInfo(P.k).why) TOWN.place = null; return true;
 }
-// over the ground: every plot it could go on glows, and over the one under the pointer stands a ghost of it
+function hPlaceClick(btn) {
+  const P = TOWN.place; TOWN.mx = TOWN.vl + mouse.x / (TOWN.z || 2); TOWN.my = TOWN.vt + mouse.y / (TOWN.z || 2);   // (where the press is now, not where the pointer was last drawn)
+  if (P.k === 'clear') { if (btn !== 0) { if (!hClearAt(TOWN.mx, TOWN.my, true)) { TOWN.place = null; sfx('ui'); } } else { hClearAt(TOWN.mx, TOWN.my); P.paint = 1; } return; }   // (the right button takes marks off, or puts it away)
+  if (btn !== 0) { TOWN.place = null; sfx('ui'); return; }
+  if (P.k === 'gate') { const k = TOWN.hoverKey; if (hPlaceOk(k)) hPlaceDo(k); else sfx('deny'); return; }
+  const g = hPlaceGhost(); if (!g) return;
+  if (mobileDevice && P.pin !== g.at) { P.pin = g.at; sfx('ui'); return; }   // (under a finger: the first touch shows where it would go, a second on the same spot puts it there)
+  hPlacePut();
+}
+// each frame: a drag out of the ledger ends where the button is let go; CLEAR TREES marks all it is dragged over
+function hPlaceTick() {
+  const P = TOWN.place; if (!P) return; if (!hPlaceCan(P.k) || HWD.danger && hRaidOn() && P.k === 'gate' || UI.open) { TOWN.place = null; return; }
+  if (P.k === 'clear') { if (P.paint) { if (mouse.held) hClearAt(TOWN.mx, TOWN.my); else P.paint = 0; } return; }
+  if (!P.drag) return; if (abs(mouse.x - P.x0) + abs(mouse.y - P.y0) > 12 * VS.ui) P.moved = 1;
+  if (!mouse.held) { P.drag = 0; if (P.moved) { if (P.k !== 'gate') { const g = hPlaceGhost(); if (g && !g.why) hPlacePut(); } else if (hPlaceOk(TOWN.hoverKey)) hPlaceDo(TOWN.hoverKey); } }
+}
+// over the ground: the land's edge, and the squares the thing in hand would take with a ghost of it over them; a gate's
+// plots (across the roads) glow
 function hPlaceDraw(c) {
   const P = TOWN.place; if (!P) return; const t = performance.now(), k = .5 + .5 * sin(t / 220), hk = TOWN.hoverKey;
+  if (P.k !== 'gate') { hClaimDraw(c, k, P.k); if (P.k === 'clear') hClearDraw(c, k); else hGhostDraw(c, k); return; }
   for (const key of hPlaceKeys(P.k)) {
     const [rx, ry, rw, rh] = hLotRect(key), on = key === hk; c.fillStyle = 'rgba(255,211,90,' + (on ? .2 : .06 + .06 * k).toFixed(3) + ')'; c.fillRect(rx + 1, ry + 1, rw - 2, rh - 2);
     hFrame(c, rx, ry, rw, rh, on ? '#fff1a8' : 'rgba(255,211,90,' + (.55 + .35 * k).toFixed(3) + ')', on ? 8 : 5);
@@ -180,12 +195,22 @@ function hPlaceDraw(c) {
 }
 // over a plot while a building is in hand: will it go here, and if not, why not
 function hPlaceTip(key) {
-  const P = TOWN.place, gate = P.k === 'gate', why = gate ? (key === 'gw' || key === 'ge' ? hGateWhy(key === 'gw' ? -1 : 1) : 'a gate goes across a road, at the lamp') : hWhyNot(key, P.k);
+  const P = TOWN.place;
+  if (P.k === 'clear') return [['CLEAR TREES', HUI.gold, HUI_IC.hammer], [(mobileDevice ? 'touch and drag' : 'press and drag') + ' over the trees on the land', HUI.dim], [HS.fell.length + ' marked, of ' + BALANCE_CONFIG.build.clear.most + ' at most', HUI.mute]];
+  if (P.k !== 'gate') {
+    const g = hPlaceGhost(); if (!g) return null; const n = g.chk.fell.length;
+    return g.why ? [['NOT HERE', HUI.bad, HUI_IC.lock], [g.why, HUI.dim]] : [['PUT IT HERE', HUI.good, HUI_IC.tick], [(mobileDevice ? (P.pin === g.at ? 'touch again' : 'touch') : 'click') + ': ' + hBuildInfo(P.k).n.toLowerCase(), HUI.dim],
+      ...(n ? [[n + (n > 1 ? ' tiles' : ' tile') + ' of wood to fell first', HUI.mute]] : []), ...(g.chk.ruin.length ? [['the old ruin gives up its stone', HUI.mute]] : [])];
+  }
+  const gate = P.k === 'gate', why = gate ? (key === 'gw' || key === 'ge' ? hGateWhy(key === 'gw' ? -1 : 1) : 'a gate goes across a road, at the lamp') : hWhyNot(key, P.k);
   return why ? [['NOT HERE', HUI.bad, HUI_IC.lock], [why === 'not here' ? (HB[P.k].row === 'n' ? 'it goes on the far side of the street' : 'it goes on the near side of the street') : why, HUI.dim]] : [['PUT IT HERE', HUI.good, HUI_IC.tick], [(mobileDevice ? 'touch' : 'click') + ': ' + hBuildInfo(P.k).n.toLowerCase(), HUI.dim]];
 }
 // the word over it all while a building is in hand
 function hPlaceHint(c, uw, y) {
-  const P = TOWN.place; if (!P) return; const B = hBuildInfo(P.k), s = 'LAYING OUT: ' + B.n, sub = (mobileDevice ? 'touch' : P.drag ? 'let go over' : 'click') + ' a glowing plot' + (mobileDevice ? '' : '.  shift: another.  esc or right-click: put it away');
+  const P = TOWN.place; if (!P) return; const B = hBuildInfo(P.k), s = (P.k === 'clear' ? 'MARKING: ' : 'LAYING OUT: ') + B.n;
+  const sub = P.k === 'gate' ? (mobileDevice ? 'touch' : P.drag ? 'let go over' : 'click') + ' a glowing gateway' + (mobileDevice ? '' : '.  shift: another.  esc or right-click: put it away')
+    : P.k === 'clear' ? (mobileDevice ? 'touch and drag over the trees' : 'press and drag over the trees.  right-click: unmark, or put it away')
+    : mobileDevice ? 'touch the land, then touch the same spot again' : (P.drag ? 'let go on the land' : 'click on the land') + '.  shift: another.  esc or right-click: put it away';
   const w = max(textW(s) + hCostW(B.c) + 30, textW(sub) + 16), x = round((uw - w) / 2); hPlate(c, x, y, w, 25, 'card', HUI.gold);
   c.drawImage(HUI_IC.hammer, x + 6, y + 4); textS(c, s, x + 17, y + 4, HUI.gold); hCostRow(c, B.c, x + 25 + textW(s), y + 4, false); drawText(c, sub, x + 8, y + 14, HUI.dim); hNeedOn(B.c);
   if (mobileDevice) hBtn(c, x + w - 16, y + 3, 12, 11, 'x', () => { TOWN.place = null; sfx('ui'); });
@@ -293,7 +318,7 @@ function hLedFireRow(c, x, y, w, h) {
   const S = HS, N = HFIRE[S.fire + 1]; hHead(c, x, y, w, 'THE NEXT LEVEL OF THE TOWN', HUI.ember, 'now ' + HROMAN[S.fire] + ' of VIII'); let ly = y + 13;
   if (!N) { drawText(c, 'The Sunhearth: it will never go out now.', x + 4, ly, HUI.gold); return ly + 10; }
   textS(c, HROMAN[S.fire + 1] + ': ' + N.n, x + 4, ly, HUI.gold); ly += 11;
-  drawText(c, S.fire + 1 <= 7 ? 'its light takes in one more plot each way' : 'the light is as wide as it will be: this is for what it means', x + 4, ly, HUI.dim); ly += 11;
+  drawText(c, S.fire + 1 <= 7 ? 'its light claims more land to build on' : 'the light is as wide as it will be: this is for what it means', x + 4, ly, HUI.dim); ly += 11;
   let rx = x + 4; const need = (ok, s) => { c.drawImage(ok ? HUI_IC.tick : HUI_IC.lock, rx, ly + 1); drawText(c, s, rx + 8, ly, ok ? HUI.good : HUI.bad); rx += 14 + textW(s); };
   if (N.hall) need(hHallLv() >= N.hall, HB.council.lv[N.hall - 1].n.toLowerCase()); if (N.tech) need(hTech(N.tech), hTechOf(N.tech).n.toLowerCase()); if (N.hall || N.tech) ly += 11;
   const first = !S.fire, why = first ? 'strike it at the hearth itself: stand by it and press ' + (mobileDevice ? 'USE' : 'E') : hFireWhy(), cw = hCostW(N.c), bw = 52;

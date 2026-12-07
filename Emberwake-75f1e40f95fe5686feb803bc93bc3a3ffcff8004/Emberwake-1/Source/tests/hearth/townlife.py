@@ -101,7 +101,9 @@ t.check('the signs are drawn over everyone without a fault (each its own picture
 t.check('pointing at a soldier of a posted squad says what his squad is about', all(isinstance(w, str) and w for w in o[1]), o[1])
 t.js("(() => { G.dialog = null; UI.open = null; })()")
 for k in range(10):   # (the view leans toward the mouse: point again until it is still)
+    # (and nobody else, of the town or under arms, stands where the pointer will be: the street by the fire is busy)
     geo = t.js("""(() => { const u = HU.cmd; let f = window._tf; if (!f) f = window._tf = HS.folk.find(f => f.job && !f.in && !f.out && !f.shel); f.x = f.px = u.x + 30; f.y = f.py = u.y; f.mv = 0;
+      for (const g of [...HS.folk, ...HU.list]) if (g !== f && g !== u && Math.abs(g.x - f.x) < 16 && Math.abs(g.y - f.y) < 32) { g.y += 60; g.py = g.y; }
       const c = document.querySelector('canvas'), r = c.getBoundingClientRect(); return [f.n, (f.x - TOWN.vl) * TOWN.z * r.width / VS.W + r.left, (f.y - 12 - TOWN.vt) * TOWN.z * r.height / VS.H + r.top, TOWN.hoverFolk === f]; })()""")
     if geo[3]: break
     t.pg.mouse.move(geo[1], geo[2]); t.js("render(1)")

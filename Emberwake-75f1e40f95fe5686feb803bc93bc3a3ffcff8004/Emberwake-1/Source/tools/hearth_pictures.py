@@ -162,6 +162,36 @@ def tiers(t):
     t.js("(() => { for (const k of ['maps', 'muster', 'drill', 'skirm']) delete HS.tech[k]; HLED.sec.upgrades = 'town'; closeUI(); })()"); t.step(3); t.js(CLEAR); t.pg.mouse.move(1118, 628)
 
 
+# laying a building out: the warden on the near side of the street toward its east end, the land's edge pegged out in
+# gold past the last buildings, and an inn in hand over open ground (as near the middle of the view as there is room for
+# one, with a square to spare all round, so that the view leaning toward the pointer cannot tip it onto its neighbour),
+# its squares green
+LAYOUT = """(() => { const c = HU.cmd, x = hMid() + 330, y = HPLAN.s - 10; c.x = c.px = x; c.y = c.py = y; c.ang = 0; c.path = null; c.mx = null; c.st = 'idle'; TOWN.snap = 1; })()"""
+SPOT = """(kind => { const u = HU.cmd, ok = (x, y, open) => !hFreeWhy(kind, x, y, { seed: 3 }) && (!open || !HFREE.chk.fell.length); let best = null, bd = 1e9;
+  for (const open of [1, 0]) { if (best) break;
+    for (let y = u.y - 110; y <= u.y + 90; y += 6) for (let x = u.x - 220; x <= u.x + 220; x += 6) { const g = hGridAt(kind, x, y, 3), d = Math.hypot(g[0] - u.x - 30, g[1] - u.y);
+      if (d >= bd || !ok(g[0], g[1], open) || open && ![[-24, 0], [24, 0], [0, -24], [0, 24]].every(([a, b]) => ok(g[0] + a, g[1] + b, 0))) continue; best = g; bd = d; } }
+  if (!best) return null; const c = HU.cmd; c.x = c.px = best[0] + 50; c.y = c.py = Math.min(best[1] - 24, 184 + 140); TOWN.snap = 1;   // (the warden just beside it, so the view is on it; and at home, or nothing is laid out)
+  return [best[0], best[1] - hFoot(kind, 1, 3)[1] * 12]; })"""
+# (where a point of the ground is on the screen now)
+ONSCREEN = "(([x, y]) => [Math.round((x - TOWN.vl) * TOWN.z), Math.round((y - TOWN.vt) * TOWN.z)])"
+
+
+def layout(t):
+    t.js(LAYOUT); t.js(DAY); t.step(60); t.js(CLEAR)
+    kind = t.js("['tavern', 'house'].find(k => !hBuildInfo(k).why)")
+    t.js("(k => { hPlaceStart(k, false); TOWN.place.seed = 3; })('%s')" % kind)
+    at = t.js(SPOT + "('%s')" % kind); print('layout', kind, at, flush=True)
+    if at:
+        # (the view leans a little toward the pointer: aim again once it has, until the ghost stands on the spot)
+        t.step(40)
+        for _ in range(4):
+            xy = t.js(ONSCREEN + '(%s)' % at); t.pg.mouse.move(xy[0], xy[1]); t.step(30); t.js("for (let i = 0; i < 60; i++) render(1)")
+        print('ghost', t.js("(() => { const g = hPlaceGhost(); return g && [g.x, g.y, g.why, g.chk.fell.length]; })()"), flush=True)
+        t.js(CLEAR); save(t, 'hearth_build.jpg')
+    t.js("TOWN.place = null"); t.pg.mouse.move(1118, 628); t.step(3)
+
+
 def strongholds(t):
     pick = t.js(SEEDED + '(50)'); t.step(4); print('strongholds', pick, flush=True)
     # (the land round them already seen: the fog of the country before would lie over them)
@@ -216,6 +246,7 @@ def main():
     village(t, mid)
     townlife(t, mid)
     tiers(t)
+    layout(t)
     if ONLY and ONLY <= SAVED:   # (asked only for pictures taken by now)
         t.done(); return
 

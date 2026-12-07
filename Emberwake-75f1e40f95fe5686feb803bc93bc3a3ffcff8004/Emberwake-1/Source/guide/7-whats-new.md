@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Build where you like
+
+- **The plots are gone.** The fire's light now claims **the land**, a broad, rounded stretch of ground about the hearth and the road, and anything can be built anywhere on it, on either side of the road. While a building is in hand its edge is a ring of gold pegs. It grows with every level of the fire, with every tier of the town past a camp, and round every border brazier.
+- **Squares and a ghost.** Each kind takes its own squares of a grid: a lantern one; a home, a store or a watchtower two by two; a field or a woodcutters' camp three by two; the keep and the kennel four by four; most others three by three. Under the pointer the squares show green where it will go and red where it will not, with a ghost of it over them, and the tip says why not: rock, water or bog, the road, outside the land, too close to another building. A building that grows wider as it is raised needs the room to grow.
+- **Felling.** Building on wooded ground marks the trees under it, and they come down before the walls go up, quicker with the town's idle hands at them; every tile felled is wood for the store. **CLEAR TREES** marks trees ahead of time: drag over them, and the right button takes the marks off.
+- **THE LAND**, a new group in **BUILD**: **CLEAR TREES**; the **LANTERN**, wherever you like; the **BORDER BRAZIER**, set just past the land, which claims a ring of ground round it to build on while the hearth burns (one at a campfire, up to four in time); and the **WAYFIRE**, lit near where you stand, out in the country too, where whoever rests mends.
+- **Ways round, and worn paths.** The town's people find their way round buildings instead of through them, and their feet wear the ground they cross most into tracks and then paths, quicker underfoot. Grass grows back over a way nobody walks.
+- **Kept clear.** The hearth's square, the green beside it and the market place over the road are never built on. A street lamp, a garden tree, a fence or a signpost makes way for a building put down over it.
+- **A town from before** keeps its buildings where they stood on the old plots, each with the room it will grow into, and goes on from there.
+- **On a phone**: touch a building in **BUILD**, touch the land to see where it would go, and touch the same spot again to put it there.
+
 ## Tiers, trophies and the upgrade trees
 
 - **The town's tiers.** Hearthhold is a **camp** once its fire is lit, then a **hamlet**, a **village**, a **walled town** and at the last a **citadel**. Each tier wants several things at once (the fire, the keep, homes, people, an inn or a market, walls, strongholds taken). Each is proclaimed when it comes, pays renown and goods, makes something better for good (wanderers, the stores, the council's pace, room under arms, fewer raids, renown, the town's bows), and opens a column of the upgrade trees. The town rises one tier at a time. A town from before tiers comes up to its own quietly, with nothing paid twice.
