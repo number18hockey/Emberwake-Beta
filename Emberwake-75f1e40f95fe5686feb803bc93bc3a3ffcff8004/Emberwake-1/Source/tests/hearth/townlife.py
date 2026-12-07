@@ -41,7 +41,11 @@ o = t.js("""(() => { HS.gate.e.hp = HGATE[HS.gate.e.lv].hp; hSetFire('-1n'); con
   const o0 = L.out; for (let k = 0; k < 600; k++) tick(); return [d, L.out - o0]; })()""")
 t.check('a fire: water is carried to it and thrown on it, and each bucket puts it out sooner', o[0] and o[1] > 700, o)
 t.js("(() => { const L = HS.lots['-1n']; L.fire = 0; L.out = 0; delete L.bucket; })()")
-o = t.js("""(() => { G.clock = .64; for (let i = 0; i < 3; i++) tick(); let pub = 0, inn = 0; for (let i = 0; i < 900; i++) { tick(); pub = Math.max(pub, HS.folk.filter(f => f.pub && (f.act === 'drink' || f.act === 'toast')).length); inn = inn || HVIL.ppl.some(e => e.k === 'inn'); } return [pub, inn]; })()""")
+# (no beast about the warden: with one near, nobody goes for a drink. Only two in five of the town are drinkers, and the
+# tavern can be the length of the street from their yards: they are given till well before it closes, at .74, to get there)
+o = t.js("""(() => { G.clock = .64; for (let n = 0, e; n < 20 && (e = hFoeNear(HU.cmd, 320)); n++) hHit(null, e, 9999); for (let i = 0; i < 3; i++) tick(); let pub = 0, inn = 0, danger = 0, i = 0;
+  for (; i < 2400 && !(pub && inn); i++) { tick(); pub = Math.max(pub, HS.folk.filter(f => f.pub && (f.act === 'drink' || f.act === 'toast')).length); inn = inn || HVIL.ppl.some(e => e.k === 'inn'); if (HWD.danger) danger++; }
+  return [pub, inn, { ticks: i, danger, going: HS.folk.filter(f => f.pub).length, feast: hVilFestOn(), clock: Math.round(G.clock * 1000) / 1000 }]; })()""")
 t.check('after dark the innkeeper is at the tavern door, and some of the town stand drinking there', o[0] > 0 and o[1], o)
 t.js(DAY); t.step(300)
 
