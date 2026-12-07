@@ -5,6 +5,51 @@
 //  the game brings its own numbers under this roof as it is reworked.
 // ============================================================
 const BALANCE_CONFIG = {
+  // ---- the country about the town (16-hearth/10-country.js, 31-wild-places.js, 41-castles.js) ----
+  world: {
+    // how many regions across and deep the country is, by its version: a world keeps the version it was begun with (1,
+    // five by three, for every world begun before the country grew; 2, seven by five, for every world begun since). The
+    // town stands in the middle region; each ring of regions about it is wilder than the one inside it
+    grids: { 1: [5, 3], 2: [7, 5] },
+    now: 2,
+    // the lands of each ring (in the order they are shuffled from): ring 1, ring 2 and, in a country with one, ring 3,
+    // the far borderlands. The first worlds' are kept exactly, so that they are made as they always were
+    lands: {
+      1: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'], ['ash', 'crag', 'moor', 'ash', 'wood', 'fen']],
+      2: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'],
+          ['ash', 'crag', 'moor', 'wood', 'fen', 'crag', 'moor', 'wood', 'fen', 'wood', 'moor', 'crag', 'ash', 'fen', 'wood', 'moor'],
+          ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood']]
+    },
+    // in a country of the second kind: a third river; ridges of rock along the high ground (how many in each region of
+    // crag, and of moor or ash past the first ring; how high its spine stands, rock being 1.5, and how wide), and glades in the woods
+    // (how many in each region of wood, how wide, and one in so many with a pool in it)
+    rivers: 3,
+    ridges: { crag: 2, moor: 1, ash: 1, rise: 2.4, wide: [50, 76], legs: [4, 6], leg: [150, 260] },
+    glades: { n: 2, r: [64, 112], pool: 3 },
+    // the halls of the other wardens: in which rings they stand (one in each), and how far a band out of one may look
+    // for its way to the town (the way-finder's budget, in squares of ground)
+    halls: [3, 2, 1],
+    // the wild places of a country of the second kind, how many of each (the first kind keeps its old few: four
+    // obelisks and caches, two towers and camps, one of the rest). The three lairs stand in its far ring
+    wild: { obelisk: 6, hut: 2, crypt: 2, tower: 3, camp: 4, clearing: 3, cross: 2, shrine: 2, cache: 7 },
+    raidSearch: { 1: 60000, 2: 160000 }
+  },
+  // ---- the sanctuary about the cold hearth (16-hearth/48-sanctuary.js) ----
+  sanctuary: {
+    // where each is looked for, out from the hearth: across (toward the nearest outlaws' camp, or away from it where it
+    // is less than 0) and down the screen (the road runs at 184)
+    at: { sign: 900, oldfire: 372, watch: 1080, watchY: 40, smithy: -960, smithyY: 290, runes: 140, runesY: 560 },
+    brazier: { wood: 4, fire: 2 },                          // relighting the cold brazier: the wood, and the hearth's level it waits for
+    watch: { wood: 14, stone: 8, see: 1300, spot: 1700 },   // repairing the watchtower; how far it shows the country, and sees a raid
+    smithy: { wood: 10, stone: 12 },                        // repairing the forge
+    smelt: { ore: 2, wood: 1, iron: 1, hold: 50 },          // one smelting at it: what it takes and gives, and how long it is held
+    runes: { ess: 20, bless: 30 },                          // essence with the first rune, and with each day's blessing (which also mends)
+    timber: 8,                                              // the stacked timber at the woodsman's block
+    grove: { r: 190, logs: 4 },                             // the old timber: how wide, and how many fallen logs lie at its edge
+    ore: 3,                                                 // ore lying at the outcrop's foot
+    sign: 520,                                              // how much of the country about the camp the signpost shows
+    scout: 420                                              // how near the palisade you must come to have scouted it
+  },
   // ---- building the town where you like (16-hearth/47-freeform.js) ----
   build: {
     cell: 24,   // one square of the building grid, in world pixels (the ground's own tiles are 16)

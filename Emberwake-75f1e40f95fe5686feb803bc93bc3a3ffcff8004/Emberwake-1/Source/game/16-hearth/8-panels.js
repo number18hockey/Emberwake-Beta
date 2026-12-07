@@ -59,7 +59,7 @@ function hTopBar(c, uw, box) {
   textS(c, nm, fx, 3, !S.fire ? HUI.mute : S.low ? HUI.bad : HUI.gold);
   if (S.fire) hBar(c, fx, 13, 34, 3, S.fuel, S.low ? HUI.bad : HUI.ember, { shine: !S.low }); hPips(c, fx + (S.fire ? 39 : 0), 13, 8, S.fire, HUI.gold, { s: 2, gap: 1 });
   hTierHud(c, fw - 9, 10);   // (what the town is, as a seal after the fire's name: 45-tiers.js)
-  if (inR(0, 0, fw - 18, 20)) TOWN.tip = [['TOWN LEVEL ' + HROMAN[S.fire] + ' OF VIII: ' + nm, HUI.ember, S.fire ? HUI_IC.fire : HUI_IC.fireOut], [!S.fire ? 'cold: wood would wake it' : S.low ? 'burning low: no wood in the store' : 'fed from the store by itself, about ' + round((1 + .5 * S.fire) * hFeedCost()) + ' wood a day', S.low ? HUI.bad : HUI.paper], ['its light holds ' + hReach() + ' of 7 lots each way', HUI.dim], [(mob ? 'touch' : 'click') + ' the hearth to raise it', HUI.mute]];
+  if (inR(0, 0, fw - 18, 20)) TOWN.tip = [['TOWN LEVEL ' + HROMAN[S.fire] + ' OF VIII: ' + nm, HUI.ember, S.fire ? HUI_IC.fire : HUI_IC.fireOut], [!S.fire ? 'cold: wood would wake it' : S.low ? 'burning low: no wood in the store' : 'fed from the store by itself, about ' + round((1 + .5 * S.fire) * hFeedCost()) + ' wood a day', S.low ? HUI.bad : HUI.paper], ['its light claims the land ' + hLandSquares() + ' squares across, about the road', HUI.dim], [(mob ? 'touch' : 'click') + ' the hearth to raise it', HUI.mute]];
   // the chips
   for (let k = 0; k < items.length; k++) {
     const it = items[k], x = it.x, y = one ? 5 : 22 + it.row * 13, nx = items[k + 1];
@@ -149,6 +149,7 @@ function hMiniDraw(c, x, y, w, h) {
   hFogMini(c, x, y, w, h, sx, sy);   // (and what of a region known nobody of yours has seen yet: 32-fog.js)
   for (const st of C.sites) { if (!S.seen[st.reg]) continue; const L = S.land[st.id], rv = st.kind === 'hold' ? hRivalOf(st) : null; dot(P(st.x, st.y), L && L.own ? '#7ddc6f' : rv && !rv.out ? HRCOL[rv.col][0] : L && L.c ? '#8b8fa3' : st.kind === 'grove' ? '#8ff5e6' : '#ff9a8a'); }
   hWildMini(dot, P);   // (the old places found: 31-wild-places.js)
+  hSanctMini(dot, P);   // (and the sanctuary about the hearth: 48-sanctuary.js)
   { const p = P(hMid(), 184); if (inb(p)) { c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = S.fire ? (S.low ? '#b85a1e' : '#ff8a3d') : '#8b8fa3'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); if (S.fire) { c.fillStyle = '#ffd35a'; c.fillRect(p[0], p[1], 1, 1); } } }
   const R = S.raid; if (R && (R.seen || R.st === 'on') && b) for (const g of R.groups) if (g.st === 'march') dot(P(g.x, g.y), '#ff6b6b');
   if (S.drop) dot(P(S.drop.x, S.drop.y), '#ffd35a');
@@ -434,7 +435,7 @@ function hCardFire(c, x, y, w, h) {
   let ly = y + 9; drawText(c, 'TOWN LEVEL ' + HROMAN[S.fire] + ' OF VIII', tx, ly, HUI.ember); ly += 11;
   const txt = !S.fire ? 'A ring of cold stones. Wood would wake it, and a fire can be seen from the road.' : S.low ? 'It burns low. There is no wood in the store to feed it, and nobody comes to a dying light.' : 'It feeds itself from the store: about ' + round((1 + .5 * S.fire) * hFeedCost()) + ' wood a day.';
   wrapText(txt, tw).slice(0, 2).forEach(l => { drawText(c, l, tx, ly, HUI.dim); ly += 9; }); ly += 2;
-  // the light: seven lots each way, the ones it holds lit
+  // the light: how far it reaches, of the seven steps it can
   if (S.fire) { drawText(c, 'LIGHT', tx, ly, HUI.mute); hPips(c, tx + 32, ly + 1, 7, hReach(), '#ffd98a', { s: 5, gap: 2 }); ly += 11; }
   // what the next fire wants beyond goods: a hall, something learned
   if (N && (N.hall || N.tech)) { let rx = tx; const need = (ok, s) => { c.drawImage(ok ? HUI_IC.tick : HUI_IC.lock, rx, ly + 1); drawText(c, s, rx + 8, ly, ok ? HUI.good : HUI.bad); rx += 14 + textW(s); };

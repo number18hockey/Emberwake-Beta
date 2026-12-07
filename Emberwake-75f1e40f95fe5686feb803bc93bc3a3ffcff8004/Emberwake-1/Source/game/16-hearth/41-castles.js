@@ -6,6 +6,10 @@
 //    castle     coursed stone, a square tower at each corner, a gatehouse; a stone keep             the near warden's hall
 //    fortress   dressed stone, round towers under slate, a great gatehouse; an inner wall, and       the far wardens' halls
 //               behind it the keep, the armoury and the storehouse
+//               (out in the borderlands of a wider country, the third ring: a great fortress, laid    the farthest hall
+//               out on the grand plan. Half as wide again, a tower more on each long wall, the keep
+//               between two towers of its own in an inner ward with a chapel, and two barracks, kennels
+//               and a drill yard in the outer)
 //  A stronghold stands on the nearest dry ground to where its place was put, and the wood is cut back from it; nothing
 //  else in the country moves for it. Its wall is a line nobody walks through but at the gate, and the gate is shut to
 //  anyone not of the garrison until it is broken (axes do it; swords hardly), the place falls, or there is peace.
@@ -29,7 +33,9 @@ const HCT = {
   stockade: { n: 'stockade', H: 72, N: -56, S: 50, wall: 1, pass: 16, ghp: 240, timber: 1, bow: { dmg: 5, range: 150, cd: 110 } },
   fort: { n: 'fort', H: 80, N: -62, S: 56, wall: 1, pass: 16, ghp: 480, timber: 1, bow: { dmg: 5, range: 160, cd: 104 } },
   castle: { n: 'castle', H: 116, N: -92, S: 86, wall: 2, pass: 32, ghp: 1300, bow: { dmg: 6, range: 175, cd: 96 } },
-  fortress: { n: 'fortress', H: 136, N: -104, S: 96, wall: 3, pass: 32, ghp: 2400, bow: { dmg: 7, range: 185, cd: 92 }, inner: -16 }
+  fortress: { n: 'fortress', H: 136, N: -104, S: 96, wall: 3, pass: 32, ghp: 2400, bow: { dmg: 7, range: 185, cd: 92 }, inner: -16 },
+  // (the grand plan: not a kind of its own but the way a fortress in the far ring is laid out; its kind stays a fortress)
+  grand: { n: 'fortress', H: 196, N: -156, S: 124, wall: 3, pass: 32, ghp: 3200, bow: { dmg: 7, range: 185, cd: 92 }, inner: -34 }
 };
 const HCT_IN = 700;   // what the inner gate of a fortress takes to break
 const hCastleTier = s => s.kind === 'camp' ? (s.lv >= 2 ? 'fort' : 'stockade') : s.kind === 'hold' ? (HC.regs[s.reg].ring >= 2 ? 'fortress' : 'castle') : '';
@@ -58,6 +64,14 @@ function hCastleLayout(tier) {
     blds: [['keep', 3, 0, -40, 50, 16, 'keep'], ['barracks', 3, -74, 48, 30, 14, 'barracks'], ['forge', 3, 78, 48, 27, 12, 'armory'], ['store', 1, 86, -52, 22, 8, 'store'], ['well', 1, -86, -54, 8, 5], ['place', 8, -30, 14, 6, 4, '', { fire: 72 }]],
     posts: { yard: [16, 26], gate: [0, 28], res: [-74, 56], keep: [0, -22], patrol: [[-40, 66], [40, 66], [40, -8], [-40, -8]] }, loot: { keep: [0, -28], armory: [78, 56], store: [86, -44] }
   };
+  if (tier === 'grand') return {   // a fortress on the grand plan
+    gate: ['cgate', 3, 72, [0, -58]], gbow: 2, inner: ['cgate', 0, 52], mid: [-104, 34],
+    towers: [['ctower', 3, -76, -80, [0, -31], 'west keep tower'], ['ctower', 3, 76, -80, [0, -31], 'east keep tower']],
+    blds: [['keep', 4, 0, -92, 54, 16, 'keep'], ['forge', 3, -142, -52, 27, 12, 'armory'], ['store', 3, 142, -52, 28, 12, 'store'], ['shrine', 3, -140, -118, 28, 8], ['well', 1, 148, -116, 8, 5],
+      ['barracks', 4, -132, 78, 30, 14, 'barracks'], ['barracks', 4, 134, 58, 30, 14], ['yard', 1, -128, 114, 26, 6], ['kennel', 2, 134, 114, 30, 8],
+      ['place', 'c14', -86, 104, 11, 7], ['place', 'c14', 88, 106, 11, 7], ['well', 1, 54, 20, 8, 5], ['place', 8, -52, 28, 6, 4, '', { fire: 76 }]],
+    posts: { yard: [0, 62], gate: [0, 30], res: [-132, 86], keep: [0, -70], patrol: [[-64, 98], [64, 98], [64, 2], [-64, 2]] }, loot: { keep: [0, -80], armory: [-142, -44], store: [142, -44] }
+  };
   return {   // the fortress
     gate: ['cgate', 3, 72, [0, -58]], gbow: 2, inner: ['cgate', 0, 52], mid: [-40],
     blds: [['keep', 4, 0, -50, 54, 16, 'keep'], ['forge', 3, -100, -38, 27, 12, 'armory'], ['store', 3, 100, -38, 28, 12, 'store'], ['barracks', 4, -86, 60, 30, 14, 'barracks'], ['yard', 1, 86, 66, 26, 6], ['place', 'c14', 98, 20, 11, 7], ['well', 1, -30, 18, 8, 5], ['place', 8, 34, 26, 6, 4, '', { fire: 72 }]],
@@ -73,7 +87,8 @@ function hCastlesMake() {
   const C = HC; C.castles = {}; const ground = [];
   for (const s of C.sites) {
     const tier = hCastleTier(s); if (!tier) continue;
-    let T = HCT[tier], lay = tier, at = hCastleSpot(s, T), wet = 0;
+    let T = HCT[tier], lay = tier === 'fortress' && HC.regs[s.reg].ring >= 3 ? 'grand' : tier, at = hCastleSpot(s, HCT[lay], lay === 'grand' ? 400 : 240), wet = 0;
+    if (!at && lay === 'grand') { lay = 'fortress'; at = hCastleSpot(s, T); }   // (no room for the grand plan: a fortress's own)
     if (!at && tier === 'fortress') { lay = 'castle'; at = hCastleSpot(s, HCT.castle); }   // (no room for a fortress: the castle's plan, in the fortress's stone)
     if (!at) { at = [s.x, s.y]; wet = 1; }   // (no dry ground anywhere near: it is built where it is, and the water is its wall where there is water)
     const K = hCastlePlan(s, tier, lay, at[0], at[1], wet); C.castles[s.id] = K; ground.push({ x: K.x, y: round(K.y + (K.yS - K.yN) / 2 + K.yN - K.y), r: round(hypot(K.H, (K.yS - K.yN) / 2) + 26), castle: s.id });
@@ -106,8 +121,8 @@ function hCastleTrack(K) {
   C.roads.push({ pts, hw: 4 });
   for (const o of tiles) { if (C.k[o] === HK.water || C.k[o] === HK.bridge) continue; if (hKindPx((o % C.tw) * 16 + 8, ((o / C.tw) | 0) * 16 + 8, C.sites) === HK.road) C.k[o] = HK.road; }
 }
-// the nearest spot (out to 240) where its walls, and the ground in front of its gate, are dry and clear of every other place
-function hCastleSpot(s, T) {
+// the nearest spot (out to 240, or as far as reach) where its walls, and the ground in front of its gate, are dry and clear of every other place
+function hCastleSpot(s, T, reach) {
   const C = HC, others = C.sites.concat(C.wild || []);
   const ok = (cx, cy) => {
     const x0 = cx - T.H - 16, x1 = cx + T.H + 16, y0 = cy + T.N - 16, y1 = cy + T.S + 44; if (!hInCountry(x0, y0, 40) || !hInCountry(x1, y1, 40)) return false;
@@ -116,7 +131,7 @@ function hCastleSpot(s, T) {
     for (let y = y0; y <= y1; y += 8) for (let x = x0; x <= x1; x += 8) { const k = C.k[hTileOf(x, y)]; if (k === HK.water || k === HK.bridge) return false; }
     return true;
   };
-  for (let d = 0; d <= 240; d += 8) { const n = max(1, round(d * TAU / 16)); for (let i = 0; i < n; i++) { const a = i / n * TAU, cx = round(s.x + cos(a) * d), cy = round(s.y + sin(a) * d); if (ok(cx, cy)) return [cx, cy]; } }
+  for (let d = 0; d <= (reach || 240); d += 8) { const n = max(1, round(d * TAU / 16)); for (let i = 0; i < n; i++) { const a = i / n * TAU, cx = round(s.x + cos(a) * d), cy = round(s.y + sin(a) * d); if (ok(cx, cy)) return [cx, cy]; } }
   return null;
 }
 // the plan, in the country's own measure: where the walls and the gate are, what stands where, where each of the
@@ -125,7 +140,7 @@ function hCastlePlan(s, tier, lay, cx, cy, wet) {
   const C = HC, T = HCT[tier], G = HCT[lay], L = hCastleLayout(lay), art = T.wall, at = p => p ? [cx + p[0], cy + p[1]] : null;
   // (the way through the gate is whole squares of the ground, so that the way is found through it as it is walked)
   const gx0 = C.x0 + round((cx - G.pass / 2 - C.x0) / 16) * 16, gx1 = gx0 + G.pass, gx = (gx0 + gx1) / 2;
-  const K = { id: s.id, tier, lay, art, wet, x: cx, y: cy, H: G.H, x0: cx - G.H, x1: cx + G.H, yN: cy + G.N, yS: cy + G.S, ghp: tier === lay ? T.ghp : round(T.ghp * .8),
+  const K = { id: s.id, tier, lay, art, wet, x: cx, y: cy, H: G.H, x0: cx - G.H, x1: cx + G.H, yN: cy + G.N, yS: cy + G.S, ghp: tier === lay || lay === 'grand' ? G.ghp : round(T.ghp * .8),
     gate: { x: gx, x0: gx0, x1: gx1, y: cy + G.S, art: L.gate, w: L.gate[2], bows: L.gbow === 2 ? [[gx - 26, cy + G.S - 50], [gx + 26, cy + G.S - 50]] : L.gate[3] ? [[gx + L.gate[3][0], cy + G.S + L.gate[3][1]]] : [] },
     inner: null, towers: [], blds: [], loot: [], posts: {}, seed: s.seed };
   if (G.inner) { const iy = cy + G.inner, ix0 = C.x0 + round((cx - 16 - C.x0) / 16) * 16; K.inner = { x: ix0 + 16, x0: ix0, x1: ix0 + 32, y: iy, art: L.inner, w: L.inner[2] }; }
@@ -386,20 +401,22 @@ HDRAW.cgate = function (K, lv, o) {
 // Those inside fight only whoever is inside (or in the gateway, once the gate is open or broken), and the gate's men only
 // whoever comes up to it: what stands off and shoots is for the bows on the towers. Which of them are dead is kept with
 // the place (L.m: a bit for each, in this order), so that a garrison you have thinned stays thinned
-const HCASTLE_RES = { stockade: [], fort: ['spear', 'archer'], castle: ['shield', 'spear', 'archer', 'brute'], fortress: ['shield', 'shield', 'spear', 'archer', 'archer', 'brute'] };
+const HCASTLE_RES = { stockade: [], fort: ['spear', 'archer'], castle: ['shield', 'spear', 'archer', 'brute'], fortress: ['shield', 'shield', 'spear', 'archer', 'archer', 'brute'],
+  grand: ['shield', 'shield', 'spear', 'spear', 'archer', 'archer', 'brute', 'brute'] };   // (a fortress on the grand plan keeps two barracks)
+const hCastleRes = K => HCASTLE_RES[K.lay === 'grand' ? 'grand' : K.tier];
 const HCHIEF = ['Osric Blackhand', 'Wulfgar the Lame', 'Red Hild', 'Grimbald Crowfoot', 'Ragna One-Eye', 'Hereward the Wolf', 'Ealdric Scar', 'Mother Ysolde', 'Cuthred Ashbeard', 'Sigrun the Grey'];
 function hCastleComp(s, K) {
   const lv = s.lv, out = [], add = (k, n) => { for (let i = 0; i < n; i++) out.push(k); }; let cap = 0;
   if (s.kind === 'camp') { add('shield', 1 + lv); add('brute', 1 + lv); add('archer', lv); add('spear', max(0, lv - 1)); cap = lv >= 2 ? 1 : 0; }
   else { const rv = hRivalOf(s), n = rv ? clamp(round(5 + 2 * lv + rv.str * .6), 6, 15) : 8; for (let i = 0; i < n; i++) out.push(i % 4 === 3 ? 'archer' : i % 4 === 1 ? 'spear' : i % 4 === 2 ? 'brute' : 'shield'); cap = 1; }
-  return (cap ? ['captain'] : []).concat(HCASTLE_RES[K.tier], out);
+  return (cap ? ['captain'] : []).concat(hCastleRes(K), out);
 }
 function hCastleRoles(K, comp) {
-  const P = K.posts, cap = comp[0] === 'captain' ? 1 : 0, nr = HCASTLE_RES[K.tier].length, out = comp.map((k, i) => i < cap ? 'keep' : i < cap + nr ? 'res' : 'yard');
+  const P = K.posts, cap = comp[0] === 'captain' ? 1 : 0, nr = hCastleRes(K).length, out = comp.map((k, i) => i < cap ? 'keep' : i < cap + nr ? 'res' : 'yard');
   const pick = (role, n, kinds) => { for (const k of kinds) for (let i = cap + nr; i < comp.length && n > 0; i++) if (out[i] === 'yard' && comp[i] === k) { out[i] = role; n--; } };
   pick('gate', 1, ['shield', 'brute']); pick('gate', 1, ['spear', 'brute', 'shield']); if (K.tier === 'fortress') pick('gate', 1, ['brute', 'shield', 'spear']);   // (no bow at the gate: a bow stands behind the line, and that is in the gateway)
   if (P.keep) pick('keep', K.tier === 'fort' ? 1 : 2, ['shield', 'spear']);
-  if (P.patrol) pick('patrol', K.tier === 'fortress' ? 3 : 2, ['spear', 'brute', 'shield']);
+  if (P.patrol) pick('patrol', K.lay === 'grand' ? 4 : K.tier === 'fortress' ? 3 : 2, ['spear', 'brute', 'shield']);
   return out;
 }
 // which of them are dead (a bit for each): those the place knows by name (L.m), and then, where it knows only how many are

@@ -42,6 +42,8 @@ function hOnClaim(x, y, m = 0) {
   const A = hClaim(), dx = abs(x - A.cx) / (A.rx + m), dy = abs(y - A.cy) / (A.ry + m); if (dx ** A.n + dy ** A.n <= 1) return true;
   for (const r of A.rings) if (hypot(x - r[0], y - r[1]) <= r[2] + m) return true; return false;
 }
+// how wide the land is, in squares of the building grid (the fire's tip and its banner say)
+const hLandSquares = () => round(2 * hClaim().rx / BALANCE_CONFIG.build.cell);
 // how far a point lies past the land (0 on it)
 function hClaimGap(x, y) {
   const A = hClaim(), dx = x - A.cx, dy = y - A.cy, q = (abs(dx / A.rx) ** A.n + abs(dy / A.ry) ** A.n) ** (1 / A.n); let g = q <= 1 ? 0 : hypot(dx, dy) * (1 - 1 / q);
@@ -92,7 +94,8 @@ function hGridAt(kind, mx, my, seed) {
 function hKindWhy(kind, lack) {
   const S = HS, D = HB[kind], B = BALANCE_CONFIG.build; if (!D) return 'not here'; if (S.fire < D.fire) return hNeedFire(D.fire);
   const wit = hWitWhy(kind); if (wit) return wit;
-  let n = 0; for (const k in S.lots) if (S.lots[k].k === kind) n++;
+  // (the sanctuary's old brazier, rekindled, is the town's over and above what the fire keeps: 48-sanctuary.js)
+  let n = 0; for (const k in S.lots) if (S.lots[k].k === kind && !(kind === 'brazier' && hSanctOld(S.lots[k]))) n++;
   if (D.one && n) return 'the town has one';
   if (kind === 'brazier') { const m = B.brazier.most[clamp(S.fire, 0, 8)]; if (n >= m) return 'the fire keeps ' + m + ' lit at most: raise it for more'; }
   if (kind === 'campfire' && n >= B.wayfire.most) return B.wayfire.most + ' wayfires at most';

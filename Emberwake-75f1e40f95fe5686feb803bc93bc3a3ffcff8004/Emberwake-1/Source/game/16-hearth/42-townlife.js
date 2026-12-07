@@ -26,7 +26,7 @@ function hWoodSpots(sg) {
       for (let j = max(0, floor((ya - C.y0) / 256)); j <= min((C.H >> 8) - 1, floor((yb - C.y0) / 256)); j++)
         for (let i = max(0, floor((xa - C.x0) / 256)); i <= min((C.W >> 8) - 1, floor((xb - C.x0) / 256)); i++)
           for (const t of hThings(i, j)) {
-            const ty = t[0], tx = t[1], lv = t[3]; if (t[2] !== 'wild' || !(lv === 0 || (lv >= 2 && lv <= 5)) || tx < xa || tx > xb || ty < ya || ty > yb || abs(ty - 184) < 24) continue;
+            const ty = t[0], tx = t[1], lv = t[3]; if (t[2] !== 'wild' || !(lv === 0 || (lv >= 2 && lv <= 5) || (lv >= 12 && lv <= 14)) || tx < xa || tx > xb || ty < ya || ty > yb || abs(ty - 184) < 24) continue;
             const sx = tx - s * 7, sy = ty + 1;
             if (abs(sx - mid) < half + 28 || !hInCountry(sx, sy, 20) || !hOpenLine(sx, 184, sx, sy, 0) || hInCastle(sx, sy, 240) || C.sites.some(q => q.kind !== 'grove' && hypot(q.x - sx, q.y - sy) < q.r + 120)) continue;
             out.push([sx, sy, s, tx, ty, abs(sx - gx) + abs(sy - 184) * .7]);

@@ -25,7 +25,8 @@ P = t.js("(HC.wild || []).map(p => ({id: p.id, k: p.k, boss: p.boss || '', reg: 
 kinds = sorted(set(p['k'] for p in P))
 t.check('the country has its old places, of every kind', len(P) >= 18 and kinds == sorted(['stones', 'obelisk', 'hut', 'crypt', 'tower', 'camp', 'clearing', 'cross', 'shrine', 'cache', 'lair']), [len(P), kinds])
 lairs = {p['boss']: p for p in P if p['k'] == 'lair'}
-t.check('three of them lairs, one for each great one, out in the far ring', sorted(lairs) == ['baron', 'gristle', 'king'] and all(p['ring'] == 2 for p in lairs.values()), [(k, p['bio'], p['ring']) for k, p in lairs.items()])
+far_ring = t.js("Math.max(...HC.regs.map(R => R.ring))")
+t.check('three of them lairs, one for each great one, out in the far ring', sorted(lairs) == ['baron', 'gristle', 'king'] and all(p['ring'] == far_ring for p in lairs.values()), [(k, p['bio'], p['ring'], far_ring) for k, p in lairs.items()])
 r = t.js("""(() => { const mid = hMid(), bad = []; for (const p of HC.wild) { if (hInTown(p.x - mid, p.y) || (Math.abs(p.x - mid) < 860 && p.y > -110 - p.r && p.y < 430 + p.r)) bad.push(['town', p.id]);
   for (const s of HC.sites) if (Math.hypot(s.x - p.x, s.y - p.y) < s.r + p.r + 50) bad.push(['site', p.id, s.id]); for (const q of HC.wild) if (q !== p && Math.hypot(q.x - p.x, q.y - p.y) < q.r + p.r + 100) bad.push(['place', p.id, q.id]);
   const k = HC.k[hTileOf(p.x, p.y)]; if (k === HK.water || k === HK.road) bad.push(['ground', p.id, k]); } return bad; })()""")
@@ -138,7 +139,7 @@ t.js("hGrimOpen('lore'); render(1); render(1)"); t.shot('hearth_wild_lore.png');
 # ---------------- kept ----------------
 r = t.js("""(() => { const q = () => JSON.stringify([HS.witch.wild, HS.witch.wday, HS.witch.lore]), a = q(), f = Array.from(HFOG.bits).join(''), d = JSON.parse(JSON.stringify(hearthSave()));
   hearthLoad(d); hearthBegin(false); for (let i = 0; i < 30; i++) tick(); return [a === q(), f === Array.from(HFOG.bits).join(''), d.witch.fog.length, OOPS.n]; })()""")
-t.check('written down and read back: the places as they were left, and the fog to the square', r[0] and r[1] and 500 < r[2] < 1400 and r[3] == 0, r)
+t.check('written down and read back: the places as they were left, and the fog to the square (a bit to a square)', r[0] and r[1] and 500 < r[2] < 2400 and r[3] == 0, r)
 r = t.js("""(() => { const d = JSON.parse(JSON.stringify(hearthSave())); d.witch.fog = ''; d.seen = {}; for (const R of HC.regs) if (R.ring === 1) d.seen[R.id] = 1; hearthLoad(d); hearthBegin(false); tick();
   const R1 = HC.regs.find(r => r.ring === 1), R2 = HC.regs.find(r => r.ring === 2 && !hFogSeen(r.cx, r.cy)); return [hFogSeen(R1.cx, R1.cy), !!R2]; })()""")
 t.check('a town from before there was fog: what it had already seen is seen, and the rest is under it', r == [True, True], r)

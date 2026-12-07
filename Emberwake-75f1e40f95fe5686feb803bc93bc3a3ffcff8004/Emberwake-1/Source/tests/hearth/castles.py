@@ -25,7 +25,7 @@ t.grow(); t.step(200)
 # its halls' wardens as a new town there would have them (how many keep a hall goes by its warden's strength too)
 TIERS = ('stockade', 'fort', 'castle', 'fortress')
 MAKE = """(seed => { SEED = seed; HC.key = null; hCountryMake(); HS.rivals = []; hRaidBegin(); for (const rv of HS.rivals) { rv.truce = 0; rv.out = 0; } HU.truce = {};
-  const by = {}; for (const K of Object.values(HC.castles)) { const s = HC.sites[K.id]; if (K.wet || K.tier !== K.lay || by[K.tier] !== undefined) continue; by[K.tier] = K.id; } return by; })"""
+  const ring = K => HC.regs[HC.sites[K.id].reg].ring * 10 + HC.sites[K.id].lv, by = {}; for (const K of Object.values(HC.castles).sort((a, b) => ring(a) - ring(b))) { const s = HC.sites[K.id]; if (K.wet || K.tier !== K.lay || by[K.tier] !== undefined) continue; by[K.tier] = K.id; } return by; })"""
 seed = 50
 pick = t.js(MAKE + '(%d)' % seed)
 while not all(k in pick for k in TIERS) and seed < 120:
@@ -37,10 +37,10 @@ t.js("HARMY.sel = 7; hOrder('hold'); 0")
 
 # which each is, and how hard
 o = t.js("""(() => { const out = { bad: [] }; for (const K of Object.values(HC.castles)) { const s = HC.sites[K.id], ring = HC.regs[s.reg].ring;
-    if (K.tier === 'stockade' && !(s.kind === 'camp' && s.lv === 1 && ring === 1) || K.tier === 'fort' && !(s.kind === 'camp' && s.lv >= 2) || K.tier === 'castle' && !(s.kind === 'hold' && ring === 1) || K.tier === 'fortress' && !(s.kind === 'hold' && ring === 2)) out.bad.push([K.tier, s.kind, s.lv, ring]); }
+    if (K.tier === 'stockade' && !(s.kind === 'camp' && s.lv === 1 && ring === 1) || K.tier === 'fort' && !(s.kind === 'camp' && s.lv >= 2) || K.tier === 'castle' && !(s.kind === 'hold' && ring === 1) || K.tier === 'fortress' && !(s.kind === 'hold' && ring >= 2) || K.lay === 'grand' && ring < 3) out.bad.push([K.tier, s.kind, s.lv, ring]); }
   out.hard = %s.map(id => { const K = HC.castles[id], s = HC.sites[id]; return [K.tier, hSiteComp(s).length, K.ghp, K.towers.filter(q => q.bow).length + K.gate.bows.length, !!K.inner]; }); return out; })()""" % [pick[k] for k in TIERS])
 print('hard', o['hard'])
-t.check('a camp of the first ring is a stockade and one further on a fort; a hall of the near ring is a castle, of the far ring a fortress', o['bad'] == [], o['bad'])
+t.check('a camp of the first ring is a stockade and one further on a fort; a hall of the near ring is a castle, further out a fortress', o['bad'] == [], o['bad'])
 h = o['hard']
 t.check('each is harder than the one before: more of them, a stronger gate, as many bows or more; only the fortress has an inner ward',
         all(h[j][1] > h[j - 1][1] and h[j][2] > h[j - 1][2] and h[j][3] >= h[j - 1][3] for j in range(1, 4)) and [q[4] for q in h] == [False, False, False, True], h)
@@ -220,4 +220,25 @@ o = t.js("""(ids => { const out = []; for (const id of ids) { const K = HC.castl
     const L = hLandOf(HC.sites[id]); L.lt = 0; render(1); L.lt = hCastleLtAll(K); render(1); out.push([K.tier, K.loot.length]); } return out; })(%s)""" % [pick[k] for k in TIERS])
 t.check('every stronghold is drawn, its chests shut and broken open, without a fault', [q[0] for q in o] == list(TIERS) and all(q[1] >= 1 for q in o), o)
 t.shot('hearth_castles.png')
+
+# ---------------- a great fortress, out in the borderlands of a wider country ----------------
+GRAND = """(seed => { SEED = seed; HC.key = null; hCountryMake(); HS.rivals = []; hRaidBegin(); for (const rv of HS.rivals) { rv.truce = 0; rv.out = 0; } HU.truce = {};
+  const G = Object.values(HC.castles).find(K => K.lay === 'grand'), F = Object.values(HC.castles).find(K => K.lay === 'fortress' && K.tier === 'fortress'); return G ? [G.id, F ? F.id : -1] : null; })"""
+seed = 50; gp = t.js(GRAND + '(%d)' % seed)
+while not gp and seed < 90:
+    seed += 1; gp = t.js(GRAND + '(%d)' % seed)
+t.step(4); print('grand', seed, gp, flush=True)
+t.check('a country of the second kind has a great fortress in its far ring', bool(gp), [seed, gp])
+if gp:
+    g = t.js("""(([id, fid]) => { const K = HC.castles[id], s = HC.sites[id], F = fid >= 0 ? HC.castles[fid] : null, sum = K => [K.tier, HC.regs[HC.sites[K.id].reg].ring, K.x1 - K.x0, K.yS - K.yN, K.ghp, K.towers.length, K.towers.filter(q => q.bow).length + K.gate.bows.length, !!K.inner, hSiteComp(HC.sites[K.id]).length, K.blds.filter(b => b.k === 'barracks').length, K.loot.map(p => p.role).sort().join()];
+      const r = HC.roads.find(r => r.hw === 4 && r.pts.length && Math.abs(r.pts[0][0] - K.gate.x) < 2 && Math.abs(r.pts[0][1] - (K.yS + 4)) < 2);
+      return { g: sum(K), f: F && sum(F), track: !!r, open: hOpenLine(K.gate.x, K.yS + 60, K.gate.x, K.yS + 160, 0) }; })(%s)""" % gp)
+    print('grand', g, flush=True)
+    G, F = g['g'], g['f']
+    t.check('it is a fortress, on the grand plan: wider and deeper, with more towers', G[0] == 'fortress' and G[1] >= 3 and (not F or (G[2] > F[2] and G[3] > F[3] and G[5] > F[5])), [G, F])
+    t.check('a stronger gate, more bows, an inner ward, two barracks, and more to keep it than a fortress of the near rings', G[4] > (F[4] if F else 2400) and G[7] and G[9] >= 2 and (not F or (G[6] >= F[6] and G[8] > F[8])), [G, F])
+    t.check('its strongroom, armoury and stores, and a track down from its gate', G[10] == 'armory,keep,store' and g['track'] and g['open'], g)
+    o = t.js("""(id => { const K = HC.castles[id], c = HU.cmd; c.x = c.px = K.x; c.y = c.py = K.yS + 40; TOWN.snap = 1; for (let i = 0; i < 3; i++) { tick(); render(1); } const L = hLandOf(HC.sites[id]); L.lt = hCastleLtAll(K); render(1); L.lt = 0; render(1); return K.loot.length; })(%d)""" % gp[0])
+    t.check('and it is drawn without a fault', o >= 3, o)
+    t.shot('hearth_castles_grand.png')
 t.done()

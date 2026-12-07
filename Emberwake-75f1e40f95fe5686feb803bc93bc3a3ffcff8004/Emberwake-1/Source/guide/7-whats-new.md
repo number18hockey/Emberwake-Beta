@@ -2,6 +2,16 @@
 
 Newest first.
 
+## A wider country, and a sanctuary at the start
+
+- **A country more than twice the size.** A world begun now lies in **thirty-five** stretches of country, seven across and five deep, in three rings about the home vale. Past the second ring are **the far borderlands**, deadly ground of ash, crag and marsh, where the three great ones keep their lairs and the farthest warden keeps their hall. There are more of the old places in it: six rune obelisks, three ruined watchtowers, four burned camps, seven hidden caches, three ritual clearings, and two of the hut, the crypt, the crossroads shrine and the reliquary. A world begun before keeps the country it was begun with, as it was.
+- **Grander land.** A third river, with stone bridges where the roads cross the water. **Ridges** of rock along the crags (and the moors and the ash further out): a high spine with a cliff down each side. And **glades** in the woods, open grass ringed by the trees, some with a pool in them.
+- **The great fortress.** The warden out in the far borderlands holds a fortress on the grand plan: half as wide again, ten towers, a gate that takes a third more breaking, an inner ward where the keep stands between two towers of its own beside a chapel, two barracks and a drill yard in the outer ward, and more than twenty to hold it.
+- **The sanctuary.** The town no longer starts in an empty wood. About the cold hearth are a **signpost** on the road toward the nearest outlaws (read, it puts their camp on your map), a **cold border brazier** on the street's verge, a **ruined watchtower** and a **fallen forge** to make good (the tower then watches the road as a watch platform does, and from the forge two ore and a wood smelt an iron, as often as you like), an **iron outcrop** with ore at its foot, a **grove** of old timber with a woodsman's block, logs and a stack of cut timber, and a **runic shrine** that teaches a rune and then blesses you once a day. Every world has it, a world from before too.
+- **Three goals to start.** The task at the top left now begins with **BUILD A WOODCUTTER'S LODGE** (for the grove), **REKINDLE THE BORDER BRAZIER** (from a campfire, four wood: it becomes one of the town's border braziers, claiming its ring of ground, over and above the ones the fire keeps), and **SCOUT THE BANDIT PALISADE** (go near enough to the outlaws' camp to count its stakes).
+- **The fire's tip** says how wide the land it claims is, in squares of the building grid, where it still spoke of lots.
+- **BALANCE_CONFIG** now holds the country's numbers (its size, lands, rivers, ridges, glades, halls and old places) and the sanctuary's.
+
 ## Build where you like
 
 - **The plots are gone.** The fire's light now claims **the land**, a broad, rounded stretch of ground about the hearth and the road, and anything can be built anywhere on it, on either side of the road. While a building is in hand its edge is a ring of gold pegs. It grows with every level of the fire, with every tier of the town past a camp, and round every border brazier.

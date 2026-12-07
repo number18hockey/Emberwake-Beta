@@ -83,19 +83,39 @@ function hWildMake() {
     return null;
   };
   const regs = f => hShuffle(C.regs.filter(f), R), home = C.regs.filter(r => r.home), r1 = r => r.ring === 1, r2 = r => r.ring === 2;
-  put('stones', home.concat(regs(r => r1(r) && (r.bio === 'moor' || r.bio === 'wood'))));
-  { const rs = regs(r => !r.home && r.bio !== 'fen'); for (const reg of rs.slice(0, 4)) put('obelisk', [reg].concat(rs)); }
-  put('hut', regs(r => r1(r) && (r.bio === 'fen' || r.bio === 'wood')));
-  put('crypt', regs(r => r1(r) && r.bio !== 'fen'));
-  { const rs = regs(r => r1(r) && r.bio !== 'fen'); for (const reg of rs.slice(0, 2)) put('tower', [reg].concat(rs)); }
-  { const rs = regs(r => !r.home && r.bio !== 'ash'); for (const reg of rs.slice(0, 2)) put('camp', [reg].concat(rs)); }
-  put('clearing', regs(r => !r.home && (r.bio === 'wood' || r.bio === 'moor')));
-  put('cross', regs(r1), { cross: 1 });
-  put('shrine', regs(r => r2(r) && r.bio !== 'fen').concat(regs(r1)));
-  { const rs = regs(r => !r.home); for (const reg of rs.slice(0, 4)) put('cache', [reg].concat(rs)); }
-  put('lair', regs(r => r2(r) && r.bio === 'ash').concat(regs(r2)), { p: { boss: 'baron' } });
-  put('lair', regs(r => r2(r) && r.bio === 'fen').concat(regs(r2)), { p: { boss: 'gristle' } });
-  put('lair', regs(r => r2(r) && r.bio === 'crag').concat(regs(r2)), { p: { boss: 'king' } });
+  if (C.cv === 2) {
+    // a country of the second kind: more of each across the wider land, and the three old lairs out in the far
+    // borderlands, the ring past the second (the numbers: BALANCE_CONFIG.world.wild)
+    const N = BALANCE_CONFIG.world.wild, mid2 = r => r.ring === 1 || r.ring === 2, r3 = r => r.ring >= 3;
+    const many = (k, n, f, o) => { const rs = regs(f); for (const reg of rs.slice(0, n)) put(k, [reg].concat(rs), o); };
+    put('stones', home.concat(regs(r => r1(r) && (r.bio === 'moor' || r.bio === 'wood'))));
+    many('obelisk', N.obelisk, r => !r.home && r.bio !== 'fen');
+    many('hut', N.hut, r => mid2(r) && (r.bio === 'fen' || r.bio === 'wood'));
+    many('crypt', N.crypt, r => mid2(r) && r.bio !== 'fen');
+    many('tower', N.tower, r => mid2(r) && r.bio !== 'fen');
+    many('camp', N.camp, r => !r.home && r.bio !== 'ash');
+    many('clearing', N.clearing, r => !r.home && (r.bio === 'wood' || r.bio === 'moor'));
+    many('cross', N.cross, r1, { cross: 1 });
+    { const rs = regs(r => r.ring >= 2 && r.bio !== 'fen').concat(regs(r1)); for (const reg of rs.slice(0, N.shrine)) put('shrine', [reg].concat(rs)); }
+    many('cache', N.cache, r => !r.home);
+    put('lair', regs(r => r3(r) && r.bio === 'ash').concat(regs(r3)), { p: { boss: 'baron' } });
+    put('lair', regs(r => r3(r) && r.bio === 'fen').concat(regs(r3)), { p: { boss: 'gristle' } });
+    put('lair', regs(r => r3(r) && r.bio === 'crag').concat(regs(r3)), { p: { boss: 'king' } });
+  } else {   // (the first worlds' places, made exactly as they always were)
+    put('stones', home.concat(regs(r => r1(r) && (r.bio === 'moor' || r.bio === 'wood'))));
+    { const rs = regs(r => !r.home && r.bio !== 'fen'); for (const reg of rs.slice(0, 4)) put('obelisk', [reg].concat(rs)); }
+    put('hut', regs(r => r1(r) && (r.bio === 'fen' || r.bio === 'wood')));
+    put('crypt', regs(r => r1(r) && r.bio !== 'fen'));
+    { const rs = regs(r => r1(r) && r.bio !== 'fen'); for (const reg of rs.slice(0, 2)) put('tower', [reg].concat(rs)); }
+    { const rs = regs(r => !r.home && r.bio !== 'ash'); for (const reg of rs.slice(0, 2)) put('camp', [reg].concat(rs)); }
+    put('clearing', regs(r => !r.home && (r.bio === 'wood' || r.bio === 'moor')));
+    put('cross', regs(r1), { cross: 1 });
+    put('shrine', regs(r => r2(r) && r.bio !== 'fen').concat(regs(r1)));
+    { const rs = regs(r => !r.home); for (const reg of rs.slice(0, 4)) put('cache', [reg].concat(rs)); }
+    put('lair', regs(r => r2(r) && r.bio === 'ash').concat(regs(r2)), { p: { boss: 'baron' } });
+    put('lair', regs(r => r2(r) && r.bio === 'fen').concat(regs(r2)), { p: { boss: 'gristle' } });
+    put('lair', regs(r => r2(r) && r.bio === 'crag').concat(regs(r2)), { p: { boss: 'king' } });
+  }
   // each (but a cache, which is hidden) is a clearing: the wood, the marsh and the rock inside it are open ground
   C.wildG = P.filter(p => p.k !== 'cache');
   for (const p of C.wildG) for (let j = floor((p.y - p.r - C.y0) / 16); j <= floor((p.y + p.r - C.y0) / 16); j++) for (let i = floor((p.x - p.r - C.x0) / 16); i <= floor((p.x + p.r - C.x0) / 16); i++) {

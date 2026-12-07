@@ -138,7 +138,7 @@ def townlife(t, mid):
 # the strongholds, on the country of seed 50 (it has one of each on dry ground): a fortress stormed, its gate broken in and the
 # squads through it; and an outlaws' fort fallen, its stores broken open and the warden at its armoury.
 # Taken last (the country is not the one the town began with afterwards).
-STRONG = {'hearth_fortress.jpg', 'hearth_fort.jpg'}
+STRONG = {'hearth_fortress.jpg', 'hearth_fort.jpg', 'hearth_grand.jpg'}
 SEEDED = """(seed => { SEED = seed; HC.key = null; hCountryMake(); HS.rivals = []; hRaidBegin(); for (const rv of HS.rivals) { rv.truce = 0; rv.out = 0; } HU.truce = {};
   const by = {}; for (const K of Object.values(HC.castles)) if (!K.wet && K.tier === K.lay && by[K.tier] === undefined) by[K.tier] = K.id; return by; })"""
 STAND = "(([x, y, a]) => { const c = HU.cmd; c.x = c.px = x; c.y = c.py = y; c.ang = a; c.path = null; c.mx = null; c.st = 'idle'; c.inv = 1e9; TOWN.snap = 1; })"
@@ -192,8 +192,29 @@ def layout(t):
     t.js("TOWN.place = null"); t.pg.mouse.move(1118, 628); t.step(3)
 
 
+# the sanctuary on the first morning (nothing of it has been made good in the grown town): the fallen forge in its
+# clearing, the warden come up to it from the road
+SANCT = {'hearth_sanctuary.jpg'}
+
+
+def sanctuary(t):
+    p = t.js("(() => { const s = hSanctAt('smithy'); return s && [s.x, s.y]; })()")
+    if not p: return
+    t.pg.evaluate(STAND, [p[0] + 44, p[1] + 30, -math.pi / 2]); t.js(DAY); t.pg.mouse.move(560, 2); t.step(40)
+    t.js(CLEAR); t.js(QUIET); save(t, 'hearth_sanctuary.jpg'); t.pg.mouse.move(1118, 628)
+    t.pg.evaluate(STAND, [t.js("hMid()") + 30, 191, 0]); t.step(20)
+
+
 def strongholds(t):
     pick = t.js(SEEDED + '(50)'); t.step(4); print('strongholds', pick, flush=True)
+    # a great fortress, out in the far borderlands: the whole of it, from the command view, the warden well down the
+    # track from its gate (that country has one: seed 50 is of the wider kind)
+    g = t.js("(() => { const K = Object.values(HC.castles).find(K => K.lay === 'grand'); return K && { id: K.id, x: K.x, yN: K.yN, yS: K.yS, gx: K.gate.x }; })()")
+    if g:
+        t.js("(id => hFogRegion(HC.regs[HC.sites[id].reg]))(%d)" % g['id']); t.js(DAY)
+        t.pg.evaluate(STAND, [g['gx'] + 24, g['yS'] + 170, -math.pi / 2]); t.step(20)
+        t.key('Tab'); t.step(30); t.js("(() => { TOWN.camX = %f; TOWN.camY = %f; TOWN.snap = 1; HARMY.sel = 0; })()" % (g['x'], (g['yN'] + g['yS']) / 2 + 30)); t.step(4)
+        t.js(CLEAR); t.js(QUIET); save(t, 'hearth_grand.jpg'); t.key('Tab'); t.step(20)
     # (the land round them already seen: the fog of the country before would lie over them)
     t.js("(ids => { for (const id of ids) hFogRegion(HC.regs[HC.sites[id].reg]); })(%s)" % list(pick.values()))
     t.js("(() => { HS.nextRaid = 1e9; for (const u of HU.list) if (u.boss) u.calm = 1; })()"); t.js(WHOLE); t.js(DAY)
@@ -232,7 +253,8 @@ def main():
     print('town', t.js(GROWN)); t.js(DAY); t.step(900); t.js(DAY); t.js(CLEAR)
     mid = t.js("hMid()")
     witchcraft(t)
-    if ONLY and ONLY <= SAVED | STRONG:   # (asked only for these: the rest need not be taken)
+    sanctuary(t)
+    if ONLY and ONLY <= SAVED | STRONG | SANCT:   # (asked only for these: the rest need not be taken)
         if ONLY & STRONG: strongholds(t)
         t.done(); return
 

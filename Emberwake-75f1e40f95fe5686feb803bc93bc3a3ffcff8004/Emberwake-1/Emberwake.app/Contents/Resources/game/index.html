@@ -64,6 +64,51 @@ const GAME_VERSION = '2026.12.07';
 //  the game brings its own numbers under this roof as it is reworked.
 // ============================================================
 const BALANCE_CONFIG = {
+  // ---- the country about the town (16-hearth/10-country.js, 31-wild-places.js, 41-castles.js) ----
+  world: {
+    // how many regions across and deep the country is, by its version: a world keeps the version it was begun with (1,
+    // five by three, for every world begun before the country grew; 2, seven by five, for every world begun since). The
+    // town stands in the middle region; each ring of regions about it is wilder than the one inside it
+    grids: { 1: [5, 3], 2: [7, 5] },
+    now: 2,
+    // the lands of each ring (in the order they are shuffled from): ring 1, ring 2 and, in a country with one, ring 3,
+    // the far borderlands. The first worlds' are kept exactly, so that they are made as they always were
+    lands: {
+      1: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'], ['ash', 'crag', 'moor', 'ash', 'wood', 'fen']],
+      2: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'],
+          ['ash', 'crag', 'moor', 'wood', 'fen', 'crag', 'moor', 'wood', 'fen', 'wood', 'moor', 'crag', 'ash', 'fen', 'wood', 'moor'],
+          ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood']]
+    },
+    // in a country of the second kind: a third river; ridges of rock along the high ground (how many in each region of
+    // crag, and of moor or ash past the first ring; how high its spine stands, rock being 1.5, and how wide), and glades in the woods
+    // (how many in each region of wood, how wide, and one in so many with a pool in it)
+    rivers: 3,
+    ridges: { crag: 2, moor: 1, ash: 1, rise: 2.4, wide: [50, 76], legs: [4, 6], leg: [150, 260] },
+    glades: { n: 2, r: [64, 112], pool: 3 },
+    // the halls of the other wardens: in which rings they stand (one in each), and how far a band out of one may look
+    // for its way to the town (the way-finder's budget, in squares of ground)
+    halls: [3, 2, 1],
+    // the wild places of a country of the second kind, how many of each (the first kind keeps its old few: four
+    // obelisks and caches, two towers and camps, one of the rest). The three lairs stand in its far ring
+    wild: { obelisk: 6, hut: 2, crypt: 2, tower: 3, camp: 4, clearing: 3, cross: 2, shrine: 2, cache: 7 },
+    raidSearch: { 1: 60000, 2: 160000 }
+  },
+  // ---- the sanctuary about the cold hearth (16-hearth/48-sanctuary.js) ----
+  sanctuary: {
+    // where each is looked for, out from the hearth: across (toward the nearest outlaws' camp, or away from it where it
+    // is less than 0) and down the screen (the road runs at 184)
+    at: { sign: 900, oldfire: 372, watch: 1080, watchY: 40, smithy: -960, smithyY: 290, runes: 140, runesY: 560 },
+    brazier: { wood: 4, fire: 2 },                          // relighting the cold brazier: the wood, and the hearth's level it waits for
+    watch: { wood: 14, stone: 8, see: 1300, spot: 1700 },   // repairing the watchtower; how far it shows the country, and sees a raid
+    smithy: { wood: 10, stone: 12 },                        // repairing the forge
+    smelt: { ore: 2, wood: 1, iron: 1, hold: 50 },          // one smelting at it: what it takes and gives, and how long it is held
+    runes: { ess: 20, bless: 30 },                          // essence with the first rune, and with each day's blessing (which also mends)
+    timber: 8,                                              // the stacked timber at the woodsman's block
+    grove: { r: 190, logs: 4 },                             // the old timber: how wide, and how many fallen logs lie at its edge
+    ore: 3,                                                 // ore lying at the outcrop's foot
+    sign: 520,                                              // how much of the country about the camp the signpost shows
+    scout: 420                                              // how near the palisade you must come to have scouted it
+  },
   // ---- building the town where you like (16-hearth/47-freeform.js) ----
   build: {
     cell: 24,   // one square of the building grid, in world pixels (the ground's own tiles are 16)
@@ -26824,15 +26869,17 @@ function hearthNew() {
   const R = mulberry32((SEED ^ 0x48454152) | 0), ruins = {}, stock = {};
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
-  return { v: 3, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, told: {},
-    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), ...hTierBlank() };
+  return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, told: {},
+    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), ...hTierBlank() };
 }
 function hearthLoad(d) {
   hFeelReset();
   Object.assign(TOWN, { sel: null, feed: [], pops: [], report: null, repq: [], speed: 1, drag: null, razeAsk: null, hoverKey: null, hoverFolk: null, hoverUnit: null, cmdv: false, snap: 1, ask: null, bkey: '', tip: null, zoomD: 0, log: [], place: null, box: null, need: null, needN: null });
   hArmyLoad(null, null);
   if (d === undefined) { HS = null; return; }
-  const S = hearthNew(); HS = S; if (!d || typeof d !== 'object') return;
+  // (the country keeps the size it was begun at: a world saved before the country grew has no word of it, and is the old five by three)
+  const S = hearthNew(); HS = S; if (!d || typeof d !== 'object') { hCountrySize(S.cv); return; }
+  S.cv = d.cv === 2 ? 2 : 1; hCountrySize(S.cv);
   S.fire = clamp(d.fire | 0, 0, HFIRE.length - 1); S.fuel = clamp(num(d.fuel, 0), 0, 1); S.come = num(d.come, 0); S.eat = num(d.eat, 0); S.hungry = max(0, d.hungry | 0); S.days = max(0, num(d.days, 0));
   for (const r of HRES) S.stock[r] = max(0, num(d.stock && d.stock[r], 0));
   if (d.ruins && typeof d.ruins === 'object') { S.ruins = {}; for (const k in d.ruins) if (/^-?[1-7]n$/.test(k)) S.ruins[k] = d.ruins[k] | 0; }
@@ -26856,15 +26903,15 @@ function hearthLoad(d) {
   if (d.seen && typeof d.seen === 'object') for (const k in d.seen) S.seen[k] = 1;
   if (d.drop && isFinite(d.drop.x) && isFinite(d.drop.y) && d.drop.pack) { S.drop = { x: +d.drop.x, y: +d.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, d.drop.pack[r] | 0); }
   if (d.cmd && isFinite(d.cmd.x) && isFinite(d.cmd.y)) S.cmd = { x: +d.cmd.x, y: +d.cmd.y, hp: clamp(num(d.cmd.hp, 1), .1, 1) };
-  hFreeLoad(S, d); hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch); hTierLoad(S, d);
+  hFreeLoad(S, d); hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch); hTierLoad(S, d); hSanctLoad(S, d.sanct);
   hAssign();
 }
 function hearthSave() {
   const S = HS; if (!S) return null; const lots = {}, u = HU.cmd;
   for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; if (L.rx) lots[k].rx = L.rx; if (L.x !== undefined) { lots[k].x = L.x; lots[k].y = L.y; } }
   const stock = {}; for (const r of HRES) stock[r] = r1(S.stock[r]);
-  return Object.assign({ v: 3, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), told: S.told, born: S.born,
-    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave() }, hTierSave());
+  return Object.assign({ v: 3, cv: S.cv, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), told: S.told, born: S.born,
+    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave() }, hTierSave());
 }
 // what of the town cannot be walked through, as one word: when it changes, the ground is read again
 function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate.e.lv + ':' + hClaim().key; for (const k in S.lots) { const L = S.lots[k]; s += k + L.k + (L.lv + (L.up ? 1 : 0)) + (L.x !== undefined ? '@' + L.x + ',' + L.y : ''); } return s; }
@@ -26928,7 +26975,7 @@ function hRaiseFire() {
   if (hFireWhy()) { sfx('deny'); if (!HS.fire) say('The stones are cold. Six pieces of wood would be enough for a spark.'); return false; }
   hPay(HFIRE[HS.fire + 1].c); HS.fire++; HS.fuel = 1; HS.low = 0; hDirty(); hVilFest();
   G.flash = .5; G.flashCol = '255,170,80'; sfx('fire', 0); sfx('shrine', 0); G.shake = max(G.shake, 5); hFx('burst', hMid(), HPLAN.fire - 8, { life: 26 }); hFx('ring', hMid(), HPLAN.fire - 4, { life: 34, r: 60, col: '#ffb04a' });
-  G.banner = { text: HS.fire === 1 ? 'THE HEARTH IS LIT' : HFIRE[HS.fire].n, sub: HS.fire === 1 ? 'light is ground you hold. others will see it' : HS.fire > 7 ? 'the town is all it can be. the whole country sees it' : 'town level ' + HS.fire + '. the light reaches ' + hReach() + ' lots each way', t: 0 };
+  G.banner = { text: HS.fire === 1 ? 'THE HEARTH IS LIT' : HFIRE[HS.fire].n, sub: HS.fire === 1 ? 'light is ground you hold. others will see it' : HS.fire > 7 ? 'the town is all it can be. the whole country sees it' : 'town level ' + HS.fire + '. its light claims the land ' + hLandSquares() + ' squares across, about the road', t: 0 };
   if (HS.fire === 1) { HS.come = 200; say('There. Now it can be seen from the road, and the road is not empty. Someone will come.'); say('Open BUILD' + (mobileDevice ? '' : ' (B)') + ' and lay a tent out on the land by the fire, wherever you like: a wanderer stays where there is a bed.'); }
   return true;
 }
@@ -27052,10 +27099,12 @@ function hGoal() {
   if (!S.fire) { const w = floor(S.stock.wood + S.pack.wood); return w < 6 ? { t: 'FIND WOOD FOR THE FIRE', s: 'fallen wood lies along the road, both ways. stand by it and hold ' + E, n: w, of: 6 } : { t: 'STRIKE THE SPARK', s: 'go to the ring of cold stones and press ' + E }; }
   if (!has('house')) return { t: 'RAISE A TENT', s: 'open BUILD' + (mobileDevice ? '' : ' (B)') + ' and put one down on the land by the fire', n: floor(S.stock.wood), of: 8 };
   if (!has('store')) return { t: 'BUILD A STOCKPILE', s: 'the pile by the fire holds only 40 of each', n: floor(S.stock.wood), of: 10 };
-  if (!has('lumber')) return { t: "BUILD A WOODCUTTERS' CAMP", s: 'its folk bring wood in while you are away', n: floor(S.stock.wood), of: 12 };
+  if (!has('lumber')) { const g = HC.sanct && HC.sanct.grove; return { t: "BUILD A WOODCUTTER'S LODGE", s: g ? 'its folk fell the old timber of the grove ' + hWay(g.x, g.y) + ', and bring wood in while you are away' : 'its folk bring wood in while you are away', n: floor(S.stock.wood), of: 12 }; }
   if (!has('farm')) return { t: 'PLANT A FIELD', s: 'on open land by the fire. more than three mouths need feeding', n: floor(S.stock.wood), of: 10 };
   if (S.fire < 2) return { t: 'RAISE THE HEARTH TO A CAMPFIRE', s: '20 wood and 10 stone: the light takes in more ground. ' + tap + ' the hearth', n: floor(min(S.stock.wood, 20) + min(S.stock.stone, 10)), of: 30 };
+  { const p = hSanctAt('oldfire'), B = BALANCE_CONFIG.sanctuary.brazier; if (p && !hSanctLitGoal()) return { t: 'REKINDLE THE BORDER BRAZIER', s: 'the cold brazier ' + hWay(p.x, p.y) + ' of the fire, along the street. ' + B.wood + ' wood, and hold ' + E + ' by it: its light claims ground of its own', n: floor(min(S.stock.wood + S.pack.wood, B.wood)), of: B.wood }; }
   if (!has('mason')) return { t: "BUILD A STONECUTTERS' YARD", s: 'stone for cottages, barns and walls', n: floor(S.stock.wood), of: 20 };
+  { const cm = hSanctCamp(); if (cm && !hSanctScoutGoal()) return { t: 'SCOUT THE BANDIT PALISADE', s: 'outlaws hold a palisade ' + hWay(cm.x, cm.y) + (hSanctAt('sign') ? ': the signpost on that road points the way' : '') + '. go near enough to count the stakes, and come home' }; }
   if (!has('barracks')) return { t: 'MARK OUT A DRILL YARD', s: 'the road is not safe, and a light draws more than wanderers', n: floor(min(S.stock.wood, 30) + min(S.stock.stone, 10)), of: 40 };
   if (!S.army.length) return { t: 'TRAIN A SOLDIER', s: tap + ' the drill yard. it takes someone with no trade, and a little iron: old wrecks along the road have some', n: 0, of: 1 };
   { const den = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home); if (den && !hLandOf(den).c && S.army.length < 9) return { t: 'CLEAR THE WOLF DEN', s: 'it lies ' + hWay(den.x, den.y) + ' of the fire. take your soldiers: ' + (mobileDevice ? "touch a squad's row, then FOLLOW ME" : 'hold Q, then FOLLOW ME'), n: min(3, S.army.length), of: 3 }; }
@@ -28046,7 +28095,7 @@ function hXp(a, u, n) {
 // where each squad stands when the order is only to keep the town: I at the west gate, II at the east, III and the pack by
 // the fire. When a horn has sounded from one road, the first two both stand to it (a watchtower that has seen both keeps them split)
 function hPostFor(i) {
-  const S = HS, mid = hMid(), half = hTownHalf(), R = S.raid, one = R && R.st !== 'end' && R.side && !(R.two && hKindOn('tower')) ? R.side : 0;
+  const S = HS, mid = hMid(), half = hTownHalf(), R = S.raid, one = R && R.st !== 'end' && R.side && !(R.two && (hKindOn('tower') || hSanctWatch())) ? R.side : 0;
   if (i === 2) return [mid + 42, HPLAN.walk + 16, one ? (one < 0 ? PI : 0) : PI / 2]; if (i === 3) return [mid - 46, HPLAN.walk + 20, one ? (one < 0 ? PI : 0) : PI / 2];
   const sg = one || (i === 0 ? -1 : 1), deep = one && (i === 0 ? -1 : 1) !== one ? 34 : 0;
   return [mid + sg * (half - 30 - deep), HPLAN.walk - 2, sg < 0 ? PI : 0];
@@ -28603,7 +28652,7 @@ function hRaidSave() { const S = HS; return { rivals: S.rivals.map(r => ({ n: r.
 // the world has opened and its country is made: the other wardens are whoever holds its three halls
 function hRaidBegin() {
   const S = HS, holds = HC.sites.filter(s => s.kind === 'hold'), old = S.rivals, R = mulberry32((SEED ^ 0x52495641) | 0), names = hShuffle(HRN.slice(), R), places = hShuffle(HRH.slice(), R), traits = hShuffle(Object.keys(HRT), R);
-  S.rivals = holds.map((s, i) => { const o = old[i], keep = !!o && o.site === s.id; return { n: keep ? o.n : names[i], hold: keep ? o.hold : places[i], trait: keep ? o.trait : traits[i], str: o ? o.str : 1 + i * .5 + (HC.regs[s.reg].ring === 2 ? .5 : 0), col: i, beat: o ? o.beat : 0, site: s.id, out: keep ? o.out : 0, cd: keep ? o.cd : 0, grudge: keep ? o.grudge : 0, truce: keep ? o.truce : 0, asked: keep ? o.asked : 0, peace: keep ? o.peace : 0 }; });
+  S.rivals = holds.map((s, i) => { const o = old[i], keep = !!o && o.site === s.id; return { n: keep ? o.n : names[i], hold: keep ? o.hold : places[i], trait: keep ? o.trait : traits[i], str: o ? o.str : 1 + i * .5 + (HC.regs[s.reg].ring >= 2 ? .5 + (HC.regs[s.reg].ring - 2) * .5 : 0), col: i, beat: o ? o.beat : 0, site: s.id, out: keep ? o.out : 0, cd: keep ? o.cd : 0, grudge: keep ? o.grudge : 0, truce: keep ? o.truce : 0, asked: keep ? o.asked : 0, peace: keep ? o.peace : 0 }; });
   HU.truce = {}; S.rivals.forEach((r, i) => { if (r.truce) HU.truce[3 + i] = 1; }); S.raid = null; TOWN.ask = null;
 }
 const hRivalOf = site => HS.rivals.find(r => r.site === site.id) || null;
@@ -28717,7 +28766,7 @@ function hBurnPick(x) { const S = HS; let key = null, bd = 1e9; for (const k in 
 function hRaidNote(kind, what) { const R = HS && HS.raid; if (R && R.log && R.log[kind] && !R.log[kind].includes(what)) R.log[kind].push(what); }
 const hRaidGap = () => round((12000 + Math.random() * 9600) * (hTierHas(4) ? 1.2 : 1));   // between one raid and the next: three to six minutes
 const hRaidOn = () => !!(HS && HS.raid && HS.raid.st === 'on');
-const hSpot = () => { let lv = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'tower') lv = max(lv, L.lv); } return [1100, 1700, 2000, 2300][lv]; };
+const hSpot = () => { let lv = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'tower') lv = max(lv, L.lv); } return max([1100, 1700, 2000, 2300][lv], hSanctWatch() ? BALANCE_CONFIG.sanctuary.watch.spot : 0); };   // (the old watchtower, made good, sees as far as a platform: 48-sanctuary.js)
 // (wantK, wantRi: a kind and a warden asked for by name; the tests use them)
 function hRaidPlan(wantK, wantRi) {
   const S = HS, live = S.rivals.filter((r, i) => !r.out && !r.truce && r.cd <= 0 && (wantRi === undefined || i === wantRi)); if (!live.length) return null;
@@ -28738,7 +28787,7 @@ function hRaidPlan(wantK, wantRi) {
     for (let i = 0; i < n1; i++) G1.push(i === 0 && size >= 5 ? 'captain' : i % 4 === 3 ? 'archer' : i % 3 === 1 ? 'spear' : i % 3 === 2 ? 'brute' : 'shield');
     if (two) for (let i = 0; i < size - n1 + 1; i++) G2.push(i % 3 === 2 ? 'archer' : i % 2 ? 'brute' : 'shield');
   }
-  const grp = (sd, comp, wait) => { const [fx, fy] = hSiteDoor(st), tx = hGateX(sd) + sd * 70, P = hPath(fx, fy, tx, 184, { team, most: 60000 }) || [[tx, 184]]; return { side: sd, comp, wait, st: 'march', x: fx, y: fy, pts: [[fx, fy], ...P], pi: 1 }; };
+  const grp = (sd, comp, wait) => { const [fx, fy] = hSiteDoor(st), tx = hGateX(sd) + sd * 70, P = hPath(fx, fy, tx, 184, { team, most: BALANCE_CONFIG.world.raidSearch[HC.cv] || 60000 }) || [[tx, 184]]; return { side: sd, comp, wait, st: 'march', x: fx, y: fy, pts: [[fx, fy], ...P], pi: 1 }; };
   const groups = [grp(side, G1, 0)]; if (G2.length) groups.push(grp(-side, G2, 240));
   return { k, ri, side, two: G2.length ? 1 : 0, tier: hTier(rv), groups, t: 0, onT: 0, st: 'march', n0: G1.length + G2.length, dead: 0, fled: 0, seen: 0, hold: 0, atT: -999, took: {}, units: [], sq: [], cap: null, routed: 0, sacked: 0, night: night ? 1 : 0, log: { down: [], saved: [], fell: [], prom: [], burned: [], gate: [] } };
 }
@@ -28746,7 +28795,7 @@ function hRaidPlan(wantK, wantRi) {
 function hRaidStart(wantK, wantRi) { const R = hRaidPlan(wantK, wantRi); if (R) HS.raid = R; return R; }
 function hRaidEta(R) { let far = 0; for (const g of R.groups) { if (g.st !== 'march') continue; let d = g.wait * .85, x = g.x, y = g.y; for (let i = g.pi; i < g.pts.length; i++) { d += hypot(g.pts[i][0] - x, g.pts[i][1] - y); x = g.pts[i][0]; y = g.pts[i][1]; } far = max(far, d - 280); } return max(0, far / .85 / 60); }
 function hRaidHorn(R) {
-  const S = HS, rv = S.rivals[R.ri], tower = !!hKindOn('tower'); R.seen = 1;
+  const S = HS, rv = S.rivals[R.ri], tower = !!hKindOn('tower') || hSanctWatch(); R.seen = 1;
   sfx('horn', 0); sfx('howl', 0); G.shake = max(G.shake, 1.5);
   G.banner = { text: tower ? HRAID_N[R.k] : 'A HORN ON THE ROAD', sub: tower ? rv.n + ' of ' + rv.hold + ', ' + R.n0 + ' strong, from the ' + (R.two ? 'west and the east' : hSideW(R.side)) : 'something is coming from the ' + hSideW(R.side) + '. no watchtower: no knowing what', t: 0 };
   hSay(tower ? 'The watch calls it: ' + rv.n + ' of ' + rv.hold + ' is on the ' + hSideW(R.side) + ' road, ' + R.n0 + ' strong.' : 'A horn. Something is coming down the ' + hSideW(R.side) + ' road.', '#ff9a8a');
@@ -28908,7 +28957,7 @@ const hLand = () => HS.rivals.filter(r => r.out).length;
 // ---------------- the interface (called by 8-panels.js) ----------------
 // the strip under the stock: a raid seen on the road, or one going on
 function hRaidHud(c, y) {
-  const S = HS, R = S && S.raid; if (!R || (R.st === 'march' && !R.seen)) return 0; const uw = VS.uw, rv = S.rivals[R.ri], warn = R.st === 'march', left = warn ? ceil(hRaidEta(R)) : 0, tower = !!hKindOn('tower');
+  const S = HS, R = S && S.raid; if (!R || (R.st === 'march' && !R.seen)) return 0; const uw = VS.uw, rv = S.rivals[R.ri], warn = R.st === 'march', left = warn ? ceil(hRaidEta(R)) : 0, tower = !!hKindOn('tower') || hSanctWatch();
   let n = 0; if (!warn) { for (const u of R.units) if (!u.dead && !u.gone) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; }
   const s = warn ? (tower ? rv.n.toUpperCase() + ', ' + R.n0 + ' STRONG, FROM THE ' : 'RAID FROM THE ') + hSideW(R.side).toUpperCase() + '  ' + floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : (tower ? rv.n.toUpperCase() + ': ' : 'RAID: ') + n + ' LEFT', w = textW(s) + 20, x = round((uw - w) / 2), pulse = warn && (G.time >> 4) & 1;
   hPlate(c, x - 8, y, w + 16, 14, 'card', '#ff6b6b'); if (pulse) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 8, y, w + 16, 14); }
@@ -28999,7 +29048,7 @@ function hTopBar(c, uw, box) {
   textS(c, nm, fx, 3, !S.fire ? HUI.mute : S.low ? HUI.bad : HUI.gold);
   if (S.fire) hBar(c, fx, 13, 34, 3, S.fuel, S.low ? HUI.bad : HUI.ember, { shine: !S.low }); hPips(c, fx + (S.fire ? 39 : 0), 13, 8, S.fire, HUI.gold, { s: 2, gap: 1 });
   hTierHud(c, fw - 9, 10);   // (what the town is, as a seal after the fire's name: 45-tiers.js)
-  if (inR(0, 0, fw - 18, 20)) TOWN.tip = [['TOWN LEVEL ' + HROMAN[S.fire] + ' OF VIII: ' + nm, HUI.ember, S.fire ? HUI_IC.fire : HUI_IC.fireOut], [!S.fire ? 'cold: wood would wake it' : S.low ? 'burning low: no wood in the store' : 'fed from the store by itself, about ' + round((1 + .5 * S.fire) * hFeedCost()) + ' wood a day', S.low ? HUI.bad : HUI.paper], ['its light holds ' + hReach() + ' of 7 lots each way', HUI.dim], [(mob ? 'touch' : 'click') + ' the hearth to raise it', HUI.mute]];
+  if (inR(0, 0, fw - 18, 20)) TOWN.tip = [['TOWN LEVEL ' + HROMAN[S.fire] + ' OF VIII: ' + nm, HUI.ember, S.fire ? HUI_IC.fire : HUI_IC.fireOut], [!S.fire ? 'cold: wood would wake it' : S.low ? 'burning low: no wood in the store' : 'fed from the store by itself, about ' + round((1 + .5 * S.fire) * hFeedCost()) + ' wood a day', S.low ? HUI.bad : HUI.paper], ['its light claims the land ' + hLandSquares() + ' squares across, about the road', HUI.dim], [(mob ? 'touch' : 'click') + ' the hearth to raise it', HUI.mute]];
   // the chips
   for (let k = 0; k < items.length; k++) {
     const it = items[k], x = it.x, y = one ? 5 : 22 + it.row * 13, nx = items[k + 1];
@@ -29089,6 +29138,7 @@ function hMiniDraw(c, x, y, w, h) {
   hFogMini(c, x, y, w, h, sx, sy);   // (and what of a region known nobody of yours has seen yet: 32-fog.js)
   for (const st of C.sites) { if (!S.seen[st.reg]) continue; const L = S.land[st.id], rv = st.kind === 'hold' ? hRivalOf(st) : null; dot(P(st.x, st.y), L && L.own ? '#7ddc6f' : rv && !rv.out ? HRCOL[rv.col][0] : L && L.c ? '#8b8fa3' : st.kind === 'grove' ? '#8ff5e6' : '#ff9a8a'); }
   hWildMini(dot, P);   // (the old places found: 31-wild-places.js)
+  hSanctMini(dot, P);   // (and the sanctuary about the hearth: 48-sanctuary.js)
   { const p = P(hMid(), 184); if (inb(p)) { c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = S.fire ? (S.low ? '#b85a1e' : '#ff8a3d') : '#8b8fa3'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); if (S.fire) { c.fillStyle = '#ffd35a'; c.fillRect(p[0], p[1], 1, 1); } } }
   const R = S.raid; if (R && (R.seen || R.st === 'on') && b) for (const g of R.groups) if (g.st === 'march') dot(P(g.x, g.y), '#ff6b6b');
   if (S.drop) dot(P(S.drop.x, S.drop.y), '#ffd35a');
@@ -29374,7 +29424,7 @@ function hCardFire(c, x, y, w, h) {
   let ly = y + 9; drawText(c, 'TOWN LEVEL ' + HROMAN[S.fire] + ' OF VIII', tx, ly, HUI.ember); ly += 11;
   const txt = !S.fire ? 'A ring of cold stones. Wood would wake it, and a fire can be seen from the road.' : S.low ? 'It burns low. There is no wood in the store to feed it, and nobody comes to a dying light.' : 'It feeds itself from the store: about ' + round((1 + .5 * S.fire) * hFeedCost()) + ' wood a day.';
   wrapText(txt, tw).slice(0, 2).forEach(l => { drawText(c, l, tx, ly, HUI.dim); ly += 9; }); ly += 2;
-  // the light: seven lots each way, the ones it holds lit
+  // the light: how far it reaches, of the seven steps it can
   if (S.fire) { drawText(c, 'LIGHT', tx, ly, HUI.mute); hPips(c, tx + 32, ly + 1, 7, hReach(), '#ffd98a', { s: 5, gap: 2 }); ly += 11; }
   // what the next fire wants beyond goods: a hall, something learned
   if (N && (N.hall || N.tech)) { let rx = tx; const need = (ok, s) => { c.drawImage(ok ? HUI_IC.tick : HUI_IC.lock, rx, ly + 1); drawText(c, s, rx + 8, ly, ok ? HUI.good : HUI.bad); rx += 14 + textW(s); };
@@ -29425,10 +29475,13 @@ function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } 
 
 // ============================================================
 //  THE HEARTH: the country.
-//  The town stands in the middle of a country five regions across and three deep, all of it seen from above and
-//  all of it made from the world's seed: woods, moors, fens, crags and the ashen land the dark has taken, two
-//  rivers, the old road running east and west through the town, and the tracks that join one region to the next.
-//    hCountryMake   makes it (once for each world)            hCountryTown   the town's own ground, again, as the light grows
+//  The town stands in the middle of a country seven regions across and five deep (a world begun before the country
+//  grew keeps the five by three it was made with: BALANCE_CONFIG.world), all of it seen from above and all of it made
+//  from the world's seed: woods, moors, fens, crags and the ashen land the dark has taken, rivers, ridges of rock,
+//  glades in the woods, the old road running east and west through the town, and the tracks that join one region to
+//  the next. Each ring of regions about the town is wilder than the one inside it: the third, the far borderlands.
+//    hCountrySize   how big it is, by the world's version      hCountryMake   makes it (once for each world)
+//    hCountryTown   the town's own ground, again, as the light grows
 //    HC.k           what each 16-pixel tile is (HK)            hKindAt / hCostAt / hFree   what is underfoot, and whether one can stand there
 //    hPath          a way from here to there (A*)              hWalkLine      whether the straight line is as good
 //    hChunk         the ground, painted a square at a time     hThings        what stands on it: trees, crags, reeds
@@ -29442,8 +29495,13 @@ const HK_COST = [1, .8, 2.2, 0, 0, 1.7, .85];   // how slow each is to cross (0:
 // what a region's kind of land does to the country's three fields, in spreads of each: [woods, rock, wet, ash, dry]
 const HBIO = { vale: [-.1, -.6, -.5, 0, 0], wood: [.9, -.4, -.2, 0, 0], moor: [-.9, .1, -.3, 0, .85], fen: [-.2, -.8, 1.1, 0, .12], crag: [-.3, 1.1, -.6, 0, .55], ash: [-.5, .3, -.3, 1, .3] };
 const HBIO_N = { vale: 'vale', wood: 'misty pinewood', moor: 'windswept moor', fen: 'cursed marsh', crag: 'ancient highlands', ash: 'ruined borderlands' };
-const HWOOD = .2, HROCK = 1.5, HMARSH = 1.3, HPOOL = 2;
-const HC = { key: null, x0: 0, y0: 0, W: HREG.cols * HREG.w, H: HREG.rows * HREG.h, tw: 0, th: 0, k: null, sol: null, gt: null, ok: null, fw: null, fh: null, fm: null, fa: null, fd: null, rd: null, wt: null, dw: 0, dh: 0, regs: [], sites: [], nodes: [], roads: [], rivers: [], blocks: [], gates: {}, bgrid: new Map(), chunks: new Map(), things: new Map(), map: null, mapKey: '', lit: -1, use: 0, painted: 0, rows: 0 };
+const HWOOD = .2, HROCK = 1.5, HMARSH = 1.3, HPOOL = 2, HCLIFF = 26;   // (HCLIFF: how tall a cliff's face is painted, in pixels)
+const HC = { key: null, cv: 1, glades: [], sanct: null, x0: 0, y0: 0, W: HREG.cols * HREG.w, H: HREG.rows * HREG.h, tw: 0, th: 0, k: null, sol: null, gt: null, ok: null, fw: null, fh: null, fm: null, fa: null, fd: null, rd: null, wt: null, dw: 0, dh: 0, regs: [], sites: [], nodes: [], roads: [], rivers: [], blocks: [], gates: {}, bgrid: new Map(), chunks: new Map(), things: new Map(), map: null, mapKey: '', lit: -1, use: 0, painted: 0, rows: 0 };
+// how big the country of a world is, by the version it was begun with (BALANCE_CONFIG.world.grids): set before the world's
+// town is read, since some of what is kept with it is measured in regions
+function hCountrySize(cv) {
+  const G2 = BALANCE_CONFIG.world.grids, v = G2[cv] ? cv : 1; HC.cv = v; HREG.cols = G2[v][0]; HREG.rows = G2[v][1]; HC.W = HREG.cols * HREG.w; HC.H = HREG.rows * HREG.h;
+}
 const hSm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 function hShuffle(a, R) { for (let i = a.length - 1; i > 0; i--) { const j = floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 const HREG_PRE = ['Alder', 'Crow', 'Harrow', 'Wend', 'Stag', 'Thorn', 'Mire', 'Hollow', 'Raven', 'Bracken', 'Elder', 'Fallow', 'Grey', 'Cold', 'Wither', 'Kettle', 'Marrow', 'Dun', 'Wolf', 'Sallow', 'Black', 'Rook', 'Hob', 'Long'];
@@ -29455,6 +29513,17 @@ function hFields(lx, ly) {
   const a = (1 - fx) * (1 - fy), b = fx * (1 - fy), c = (1 - fx) * fy, d = fx * fy;
   HF_w = C.fw[o] * a + C.fw[o + 1] * b + C.fw[o + LW] * c + C.fw[o + LW + 1] * d; HF_h = C.fh[o] * a + C.fh[o + 1] * b + C.fh[o + LW] * c + C.fh[o + LW + 1] * d;
   HF_m = C.fm[o] * a + C.fm[o + 1] * b + C.fm[o + LW] * c + C.fm[o + LW + 1] * d; HF_a = (C.fa[o] * a + C.fa[o + 1] * b + C.fa[o + LW] * c + C.fa[o + LW + 1] * d) / 255; HF_d = (C.fd[o] * a + C.fd[o + 1] * b + C.fd[o + LW] * c + C.fd[o + LW + 1] * d) / 255;
+}
+// the height of the land alone (the painter asks it often, about the cliffs)
+function hFh(lx, ly) {
+  const C = HC, tx = clamp(lx >> 4, 0, C.tw - 1), ty = clamp(ly >> 4, 0, C.th - 1), fx = clamp((lx - tx * 16) / 16, 0, 1), fy = clamp((ly - ty * 16) / 16, 0, 1), LW = C.tw + 1, o = ty * LW + tx, f = C.fh;
+  return (f[o] * (1 - fx) + f[o + 1] * fx) * (1 - fy) + (f[o + LW] * (1 - fx) + f[o + LW + 1] * fx) * fy;
+}
+// whether a point is bare rock, as the painter has it: high ground, off the roads, out of the water, outside every place
+// (off the bottom of the country it is: no cliff is painted there)
+function hRockPx(lx, ly, sites) {
+  const C = HC; if (ly >= C.H) return true; if (hFh(lx, ly) <= HROCK || hMapAt(C.rd, lx, ly) <= 176 || hMapAt(C.wt, lx, ly) < 150) return false;
+  for (const s of sites) { const dx = lx + C.x0 - s.x, dy = ly + C.y0 - s.y; if (dx * dx + dy * dy < s.r * s.r) return false; } return true;
 }
 // how far a point is from the nearest road (or river), read off its map: under 128 is on it, and each 5 more is a pixel further off
 function hMapAt(map, lx, ly) {
@@ -29470,7 +29539,7 @@ const hInTown = (dx, py) => abs(dx) < 800 && py > -40 && py < 360;
 function hKindPx(lx, ly, sites) {
   const C = HC, dx = lx - C.W / 2, py = ly + C.y0, rd = hMapAt(C.rd, lx, ly); hFields(lx, ly);
   if (HFREE.cut.size && HFREE.cut.has((ly >> 4) * C.tw + (lx >> 4))) return HK.grass;   // (wood the town has felled: 47-freeform.js)
-  if (hInTown(dx, py)) { if (rd < 128) return HK.road; const e = hPlanEdge(dx, hTownHalf()); return hTownWood(py, e[0], e[1]) ? HK.wood : HK.grass; }
+  if (hInTown(dx, py)) { if (rd < 128) return HK.road; if (hSanctClear(lx + C.x0, py)) return HK.grass; const e = hPlanEdge(dx, hTownHalf()); return hTownWood(py, e[0], e[1]) ? HK.wood : HK.grass; }
   // (a river is water a little past its banks, and a bridge is wider than its road: at the scale of tiles neither may have a gap)
   const water = hMapAt(C.wt, lx, ly) < 152 || HF_m > HPOOL;
   if (rd < (water ? 158 : 128)) return water ? HK.bridge : HK.road;
@@ -29484,13 +29553,14 @@ function hKindPx(lx, ly, sites) {
 // (HF_w must be current: hFields)
 const hTownWood = (py, eN, eS) => py < eN - 6 ? (py > eN - 70 || HF_w > HWOOD) : py > eS + 6 ? (py < eS + 70 || HF_w > HWOOD) : false;
 function hCountryMake() {
-  const C = HC; if (C.key === SEED) return; C.key = SEED; const t0 = performance.now();
+  const C = HC, key = SEED + ':' + C.cv; if (C.key === key) return; C.key = key; const t0 = performance.now(), V2 = C.cv > 1, WB = BALANCE_CONFIG.world, hi = (HREG.cols - 1) >> 1, hj = (HREG.rows - 1) >> 1;
   const R = mulberry32((SEED ^ 0x434f554e) | 0), W = C.W, H = C.H, tw = C.tw = W >> 4, th = C.th = H >> 4, LW = tw + 1, mx = W / 2, my = H / 2 + .5;
   C.x0 = round(hMid() - W / 2); C.y0 = 184 - H / 2; C.chunks.clear(); C.things.clear(); C.map = null; C.lit = hTownHalf();
   // the regions, and the land each is
-  const b1 = hShuffle(['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'], R), b2 = hShuffle(['ash', 'crag', 'moor', 'ash', 'wood', 'fen'], R), used = new Set(); let n1 = 0, n2 = 0; C.regs = [];
+  // (each ring's lands, shuffled in turn: the first worlds' two lists are shuffled exactly as they always were)
+  const lands = WB.lands[C.cv].map(l => hShuffle(l.slice(), R)), nl = [0, 0, 0, 0], used = new Set(); C.regs = []; C.glades = [];
   for (let j = 0; j < HREG.rows; j++) for (let i = 0; i < HREG.cols; i++) {
-    const home = i === 2 && j === 1, ring = max(abs(i - 2), abs(j - 1)), bio = home ? 'vale' : ring === 1 ? b1[n1++] : b2[n2++]; let name = 'Hearthvale';
+    const home = i === hi && j === hj, ring = max(abs(i - hi), abs(j - hj)), bio = home ? 'vale' : lands[ring - 1][nl[ring]++]; let name = 'Hearthvale';
     if (!home) do { const suf = HREG_SUF[bio]; name = HREG_PRE[floor(R() * HREG_PRE.length)] + suf[floor(R() * suf.length)]; } while (used.has(name)); used.add(name);
     C.regs.push({ i, j, id: j * HREG.cols + i, ring, bio, home, name, x: C.x0 + i * HREG.w, y: C.y0 + j * HREG.h, cx: home ? hMid() : round(C.x0 + (i + .5) * HREG.w + (R() - .5) * 420), cy: home ? 184.5 : round(C.y0 + (j + .5) * HREG.h + (R() - .5) * 300) });
   }
@@ -29506,10 +29576,11 @@ function hCountryMake() {
     const m = hSm(520, 1000, hypot(lx - mx, (ly - my) * 1.6));
     fw[o] += mix(0) + (1 - m) * .5; fh[o] = lerp(-1, fh[o] + mix(1), m); fm[o] = lerp(-1, fm[o] + mix(2), m); fa[o] = round(clamp(mix(3), 0, 1) * 255); fd[o] = round(clamp(mix(4), 0, 1) * 255);
   }
+  if (V2) hCountryShape(LW, th);
   // rivers, and the roads: each drawn into a map of how far off it is
   const dw = C.dw = W >> 2, dh = C.dh = H >> 2; C.wt = new Uint8Array(dw * dh).fill(255); C.rd = new Uint8Array(dw * dh).fill(255); C.rivers = []; C.roads = []; C.brT = null;
-  const sg = R() < .5 ? 1 : -1;
-  for (const [bx, amp] of [[mx + sg * (1260 + R() * 340), 150], [mx - sg * (2380 + R() * 480), 190]]) { const p1 = R() * 6, p2 = R() * 6, pts = []; for (let y = -24; y <= H + 24; y += 4) { const x = bx + sin(y * .0031 + p1) * amp + sin(y * .0083 + p2) * 55; if (((y + 24) / 4) % 8 === 0) pts.push([x + C.x0, y + C.y0]); hStamp(C.wt, x, y, 14 + sin(y * .011 + p1) * 3); } C.rivers.push(pts); }
+  const sg = R() < .5 ? 1 : -1, RV = [[mx + sg * (1260 + R() * 340), 150], [mx - sg * (2380 + R() * 480), 190]]; if (V2 && WB.rivers > 2) RV.push([mx + sg * (3900 + R() * 500), 210]);
+  for (const [bx, amp] of RV) { const p1 = R() * 6, p2 = R() * 6, pts = []; for (let y = -24; y <= H + 24; y += 4) { const x = bx + sin(y * .0031 + p1) * amp + sin(y * .0083 + p2) * 55; if (((y + 24) / 4) % 8 === 0) pts.push([x + C.x0, y + C.y0]); hStamp(C.wt, x, y, 14 + sin(y * .011 + p1) * 3); } C.rivers.push(pts); }
   const road = (ax, ay, bx, by, hw, wob) => {
     const d = hypot(bx - ax, by - ay) || 1, n = ceil(d / 3), nx = -(by - ay) / d, ny = (bx - ax) / d, ph = R() * 90, pts = [];
     for (let k = 0; k <= n; k++) { const t = k / n, o = sin(t * PI) * wob * (fbm(t * 3.1 + ph, ph * 1.7, 2) - .5) * 2.6, x = lerp(ax, bx, t) + nx * o, y = lerp(ay, by, t) + ny * o; hStamp(C.rd, x, y, hw); if (k % 8 === 0 || k === n) pts.push([x + C.x0, y + C.y0]); }
@@ -29517,22 +29588,23 @@ function hCountryMake() {
   };
   const nd = (i, j) => { const r = C.regs[j * HREG.cols + i]; return [r.cx - C.x0, r.cy - C.y0]; };
   for (let j = 0; j < HREG.rows; j++) {
-    const hw = j === 1 ? 10 : 6;
-    for (let i = 0; i < HREG.cols - 1; i++) { let a = nd(i, j), b = nd(i + 1, j); if (j === 1 && i === 1) b = [mx - 800, my]; if (j === 1 && i === 2) a = [mx + 800, my]; road(a[0], a[1], b[0], b[1], hw, 110); }
+    const hw = j === hj ? 10 : 6;
+    for (let i = 0; i < HREG.cols - 1; i++) { let a = nd(i, j), b = nd(i + 1, j); if (j === hj && i === hi - 1) b = [mx - 800, my]; if (j === hj && i === hi) a = [mx + 800, my]; road(a[0], a[1], b[0], b[1], hw, 110); }
     const a = nd(0, j), b = nd(HREG.cols - 1, j); road(-30, a[1] + (R() - .5) * 80, a[0], a[1], hw, 40); road(b[0], b[1], W + 30, b[1] + (R() - .5) * 80, hw, 40);
   }
   road(mx - 800, my, mx + 800, my, 10, 0);
-  for (let i = 0; i < HREG.cols; i++) for (let j = 0; j < HREG.rows - 1; j++) { let a = nd(i, j), b = nd(i, j + 1); if (i === 2 && j === 0) b = [mx - 640, my]; if (i === 2 && j === 1) a = [mx + 640, my]; road(a[0], a[1], b[0], b[1], 6, 90); }
+  for (let i = 0; i < HREG.cols; i++) for (let j = 0; j < HREG.rows - 1; j++) { let a = nd(i, j), b = nd(i, j + 1); if (i === hi && j === hj - 1) b = [mx - 640, my]; if (i === hi && j === hj) a = [mx + 640, my]; road(a[0], a[1], b[0], b[1], 6, 90); }
   // the places of the country: one at the heart of each region, by its crossroads, and others off in its corners
   C.sites = [];
   const wet = (x, y) => hMapAt(C.wt, x - C.x0, y - C.y0) < 200, site = (reg, kind, x, y, lv, main) => { const st = { id: C.sites.length, reg: reg.id, kind, x: round(x), y: round(y), r: HSITE_R[kind], lv, main: main ? 1 : 0, seed: (R() * 1e6) | 0 }; C.sites.push(st); return st; };
   const spot = (reg, far) => { for (let k = 0; k < 60; k++) { const x = reg.x + 170 + R() * (HREG.w - 340), y = reg.y + 150 + R() * (HREG.h - 300); if (wet(x, y) || hInTown(x - hMid(), y)) continue; if (hypot(x - hMid(), y - 184) < far) continue; if (C.sites.some(q => hypot(q.x - x, q.y - y) < 300)) continue; return [x, y]; } return null; };
-  const holds = hShuffle(C.regs.filter(r => r.ring === 2 && r.bio !== 'ash'), R).slice(0, 2).map(r => r.id); holds.push(hShuffle(C.regs.filter(r => r.ring === 1), R)[0].id);
+  const holds = V2 ? WB.halls.map(rg => hShuffle(C.regs.filter(r => r.ring === rg && r.bio !== 'ash'), R)[0].id)
+    : hShuffle(C.regs.filter(r => r.ring === 2 && r.bio !== 'ash'), R).slice(0, 2).map(r => r.id); if (!V2) holds.push(hShuffle(C.regs.filter(r => r.ring === 1), R)[0].id);
   for (const reg of C.regs) {
     if (reg.home) { for (const kind of ['den', 'ruin', 'barrow']) { const p = spot(reg, kind === 'ruin' ? 420 : 560); if (p) site(reg, kind, p[0], p[1], 1); } continue; }
     const ang = R() * 6.283, cx = reg.cx + cos(ang) * 96, cy = reg.cy + sin(ang) * 96, lv = reg.ring + (R() < .35 ? 1 : 0);
     const main = holds.includes(reg.id) ? 'hold' : reg.bio === 'ash' ? 'barrow' : reg.bio === 'crag' ? (R() < .6 ? 'mine' : 'den') : reg.bio === 'fen' ? (R() < .5 ? 'barrow' : 'den') : R() < .55 ? 'camp' : R() < .5 ? 'den' : 'barrow';
-    site(reg, main, cx, cy, main === 'hold' ? (reg.ring === 1 ? 1 : 2) : reg.bio === 'ash' ? 3 : lv, 1);
+    site(reg, main, cx, cy, main === 'hold' ? min(3, reg.ring) : reg.bio === 'ash' ? 3 + (reg.ring > 2 ? 1 : 0) : lv, 1);
     for (const kind of hShuffle(['den', 'ruin', 'barrow', 'grove', 'ruin', 'den'], R).slice(0, 2)) { const p = spot(reg, 0); if (p) site(reg, reg.bio === 'ash' && kind === 'den' ? 'barrow' : kind, p[0], p[1], reg.ring); }
   }
   // (a country with fewer than two outlaws' camps has nearly nobody on its roads to fear and little on the war table to
@@ -29562,16 +29634,48 @@ function hCountryMake() {
     const x0 = reg.x + 40, y0 = reg.y + 40, x1 = reg.x + HREG.w - 40, y1 = reg.y + HREG.h - 40, b = reg.bio, all = (k, n, ok) => { for (let q = 0; q < n; q++) node(reg, k, ok, x0, y0, x1, y1); };
     if (reg.home) { for (const sgn of [-1, 1]) { node(reg, 'log', null, hMid() + sgn * 250, 196, hMid() + sgn * 420, 224); node(reg, 'log', null, hMid() + sgn * 430, 150, hMid() + sgn * 640, 226); node(reg, 'stone', null, hMid() + sgn * 380, 150, hMid() + sgn * 700, 226); node(reg, 'wreck', null, hMid() + sgn * 520, 147, hMid() + sgn * 780, 168); node(reg, 'berry', null, hMid() + sgn * 300, 200, hMid() + sgn * 620, 230); } }
     all('log', b === 'vale' || b === 'wood' ? 6 : 2, (i, j) => near(i, j, HK.wood)); all('stone', b === 'crag' ? 6 : b === 'moor' ? 4 : 3, null); all('berry', b === 'fen' ? 2 : b === 'ash' ? 0 : 4, null);
-    all('wreck', reg.home ? 1 : 2, (i, j) => near(i, j, HK.road)); all('ore', b === 'crag' ? 5 : b === 'moor' || b === 'ash' ? 2 : reg.ring ? 1 : 0, b === 'crag' ? (i, j) => near(i, j, HK.rock) : null); all('shard', b === 'ash' ? 5 : reg.ring === 2 ? 1 : 0, null);
+    all('wreck', reg.home ? 1 : 2, (i, j) => near(i, j, HK.road)); all('ore', b === 'crag' ? 5 : b === 'moor' || b === 'ash' ? 2 : reg.ring ? 1 : 0, b === 'crag' ? (i, j) => near(i, j, HK.rock) : null); all('shard', b === 'ash' ? 5 : reg.ring >= 2 ? 1 : 0, null);
   }
   // crystal, in the far crags and the ash: placed by a hand of its own, so that the rest of the country is as it always was
-  { const R2 = mulberry32((SEED ^ 0x43525953) | 0); for (const reg of C.regs) { if (reg.home) continue; const b = reg.bio, n = b === 'crag' || b === 'ash' ? (reg.ring | 0) : reg.ring === 2 ? 1 : 0; for (let q = 0; q < n; q++) node(reg, 'crystal', b === 'crag' ? (i, j) => near(i, j, HK.rock) : null, reg.x + 40, reg.y + 40, reg.x + HREG.w - 40, reg.y + HREG.h - 40, R2); } }
+  { const R2 = mulberry32((SEED ^ 0x43525953) | 0); for (const reg of C.regs) { if (reg.home) continue; const b = reg.bio, n = b === 'crag' || b === 'ash' ? (reg.ring | 0) : reg.ring >= 2 ? 1 : 0; for (let q = 0; q < n; q++) node(reg, 'crystal', b === 'crag' ? (i, j) => near(i, j, HK.rock) : null, reg.x + 40, reg.y + 40, reg.x + HREG.w - 40, reg.y + HREG.h - 40, R2); } }
   // the old places of the country (31-wild-places.js): last of all, by a hand of their own, so the rest is as it was
   C.wild = []; C.wildG = null; if (typeof hWildMake === 'function') hWildMake();
   // the strongholds (41-castles.js): last of all, on ground of their own, so the rest is as it was
   C.castles = null; if (typeof hCastlesMake === 'function') hCastlesMake();
+  // the sanctuary about the hearth (48-sanctuary.js): after the strongholds, on ground of its own
+  C.sanct = null; if (typeof hSanctMake === 'function') hSanctMake();
   hBlocksBuild();
   C.ms = round(performance.now() - t0);
+}
+// the land of a country of the second kind, shaped further before its tiles are read (by a hand of its own): ridges of
+// rock along the high ground, which a road or a river cuts through (a pass, a gorge), and glades in the woods, a few of
+// them with a pool. LW, th: the lattice's width and the tiles down
+function hCountryShape(LW, th) {
+  const C = HC, R = mulberry32((SEED ^ 0x52494447) | 0), Q = BALANCE_CONFIG.world, RG = Q.ridges, GL = Q.glades, fh = C.fh, fw = C.fw, fm = C.fm, mx = C.W / 2, my = C.H / 2;
+  const bump = (cx, cy, r, f) => { const i0 = max(0, floor((cx - r) / 16)), i1 = min(LW - 1, ceil((cx + r) / 16)), j0 = max(0, floor((cy - r) / 16)), j1 = min(th, ceil((cy + r) / 16)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * LW + i, hypot(i * 16 - cx, j * 16 - cy)); };
+  for (const reg of C.regs) {
+    if (reg.home) continue; const x0 = reg.x - C.x0, y0 = reg.y - C.y0, n = reg.bio === 'crag' ? RG.crag : reg.ring >= 2 ? RG[reg.bio] | 0 : 0;
+    // a ridge: a few legs, turning a little at each, highest along its middle and tapering to its two ends, its width
+    // swelling and narrowing as it goes. Its spine stands at rise however low the land about it lies (so that it is one
+    // unbroken wall of rock, with a cliff along its foot), and lifts the ground about it a little as well
+    for (let k = 0; k < n; k++) {
+      const legs = RG.legs[0] + floor(R() * (RG.legs[1] - RG.legs[0] + 1)), w = RG.wide[0] + R() * (RG.wide[1] - RG.wide[0]), P = [[x0 + 220 + R() * (HREG.w - 440), y0 + 200 + R() * (HREG.h - 400)]]; let a = R() * TAU;
+      const ph = R() * TAU; for (let l = 0; l < legs; l++) { a += (R() - .5) * 1.2; const d = RG.leg[0] + R() * (RG.leg[1] - RG.leg[0]), p = P[P.length - 1]; P.push([clamp(p[0] + cos(a) * d, 40, C.W - 40), clamp(p[1] + sin(a) * d * .7, 40, C.H - 40)]); }
+      let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (const p of P) { bx0 = min(bx0, p[0]); by0 = min(by0, p[1]); bx1 = max(bx1, p[0]); by1 = max(by1, p[1]); }
+      const m = w * 3, i0 = max(0, floor((bx0 - m) / 16)), i1 = min(LW - 1, ceil((bx1 + m) / 16)), j0 = max(0, floor((by0 - m) / 16)), j1 = min(th, ceil((by1 + m) / 16));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const px = i * 16, py = j * 16; let best = 1e9, bt = 0;
+        for (let s = 1; s < P.length; s++) { const [ax, ay] = P[s - 1], [bx, by] = P[s], vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1, t = clamp(((px - ax) * vx + (py - ay) * vy) / L2, 0, 1), d = hypot(px - ax - vx * t, py - ay - vy * t); if (d < best) { best = d; bt = (s - 1 + t) / (P.length - 1); } }
+        if (best < m) { const wl = w * (.82 + .3 * sin(bt * 11 + ph)), g = Math.sqrt(sin(PI * (.06 + .88 * bt))) * Math.exp(-(best * best) / (2 * wl * wl)), o = j * LW + i; fh[o] = max(fh[o] + RG.rise * .35 * g, RG.rise * g); }
+      }
+    }
+    // glades: the wood thinned to nothing in a ring, a pool in one of them now and then
+    if (reg.bio === 'wood') for (let k = 0; k < GL.n; k++) {
+      const r = GL.r[0] + R() * (GL.r[1] - GL.r[0]), cx = x0 + 200 + R() * (HREG.w - 400), cy = y0 + 180 + R() * (HREG.h - 360), pool = R() * GL.pool < 1;
+      bump(cx, cy, r * 1.4, (o, d) => { const t = 1 - hSm(r * .7, r * 1.4, d); fw[o] -= 2.6 * t; if (pool) fm[o] += 2.7 * (1 - hSm(r * .12, r * .42, d)); });
+      C.glades.push({ x: round(cx + C.x0), y: round(cy + C.y0), r: round(r) });
+    }
+  }
 }
 const HSITE_R = { den: 74, barrow: 84, ruin: 84, camp: 104, hold: 176, mine: 84, grove: 64 };
 const hRegAt = (x, y) => HC.regs[clamp(floor((y - HC.y0) / HREG.h), 0, HREG.rows - 1) * HREG.cols + clamp(floor((x - HC.x0) / HREG.w), 0, HREG.cols - 1)];
@@ -29594,6 +29698,7 @@ function hBlocksBuild() {
   if (HS) hTownBlocks();
   if (typeof hSiteBlocks === 'function') hSiteBlocks();
   if (typeof hWildBlocks === 'function') hWildBlocks();
+  if (typeof hSanctBlocks === 'function') hSanctBlocks();
   HFREE.gen++;   // (what is walked round has changed: the town's people look for their ways again)
   for (const b of C.blocks) {
     for (let j = floor(b.y0 / 64); j <= floor(b.y1 / 64); j++) for (let i = floor(b.x0 / 64); i <= floor(b.x1 / 64); i++) { const key = j * 8192 + i; let a = C.bgrid.get(key); if (!a) C.bgrid.set(key, a = []); a.push(b); }
@@ -29684,18 +29789,23 @@ function hWalkLine(ax, ay, bx, by, light, team) {
 }
 
 // ---------------- what stands on the ground: trees, crags, reeds, the bridges' posts ----------------
-// the bridges: down each side of a road where it is over a river, a post every so far, and a lantern on a post at each
-// end (as [y, x, 'bpost', 0 or 1, seed]; worked out once for each country, from its roads and its rivers)
+// the bridges: down each side of a road where it is over a river, a post every so far, and a lantern at each end (as
+// [y, x, 'bpost', level, seed]; worked out once for each country, from its roads and its rivers). A road crosses on a
+// bridge of stone (its parapet's piers 0, its lantern pillars 1); a track on a footbridge of timber (2 and 3), and out.tb
+// keeps where each of those stands, so the painter lays planks there and setts everywhere else
 function hBridgePosts() {
-  const C = HC; if (C.brT) return C.brT; const out = C.brT = [];
+  const C = HC; if (C.brT) return C.brT; const out = C.brT = []; out.tb = [];
   for (const r of C.roads) {
-    const P = r.pts, sm = [], off = r.hw + 5;
+    const P = r.pts, sm = [], off = r.hw + 5, tim = r.hw <= 4 ? 2 : 0;
     for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], d = hypot(bx - ax, by - ay) || 1, n = max(1, round(d / 4)); for (let k = 0; k < n; k++) sm.push([lerp(ax, bx, k / n), lerp(ay, by, k / n), (bx - ax) / d, (by - ay) / d]); }
-    const post = (q, lv, s) => { const x = q[0] - q[3] * off * s, y = q[1] + q[2] * off * s; if (hInCountry(x, y, 16)) out.push([round(y), round(x), 'bpost', lv, out.length]); };
+    const post = (q, lv, s) => { const x = q[0] - q[3] * off * s, y = q[1] + q[2] * off * s; if (hInCountry(x, y, 16)) out.push([round(y), round(x), 'bpost', lv + tim, out.length]); };
     for (let i = 0, a = -1; i <= sm.length; i++) {
       const wet = i < sm.length && hMapAt(C.wt, sm[i][0] - C.x0, sm[i][1] - C.y0) < 152;
       if (wet && a < 0) a = i;
-      else if (!wet && a >= 0) { const b = i - 1; if (b - a >= 2) { for (let k = a + 1; k < b; k += 5) { post(sm[k], 0, 1); post(sm[k], 0, -1); } for (const e of [max(0, a - 1), min(sm.length - 1, b + 1)]) { post(sm[e], 1, 1); post(sm[e], 1, -1); } } a = -1; }
+      else if (!wet && a >= 0) {
+        const b = i - 1;
+        if (tim) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let k = max(0, a - 2); k <= min(sm.length - 1, b + 2); k++) { x0 = min(x0, sm[k][0]); y0 = min(y0, sm[k][1]); x1 = max(x1, sm[k][0]); y1 = max(y1, sm[k][1]); } out.tb.push([x0 - off - 6, y0 - off - 6, x1 + off + 6, y1 + off + 6]); }
+        if (b - a >= 2) { for (let k = a + 1; k < b; k += 5) { post(sm[k], 0, 1); post(sm[k], 0, -1); } for (const e of [max(0, a - 1), min(sm.length - 1, b + 1)]) { post(sm[e], 1, 1); post(sm[e], 1, -1); } } a = -1; }
     }
   }
   return out;
@@ -29706,17 +29816,27 @@ function hThings(cx, cy) {
   const list = [], x0 = cx * 256, y0 = cy * 256, lit = hTownHalf(), sites = (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > x0 - s.r - 20 && s.x - C.x0 < x0 + 276 + s.r && s.y - C.y0 > y0 - s.r - 20 && s.y - C.y0 < y0 + 276 + s.r);
   for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
     const tx = (x0 >> 4) + i, ty = (y0 >> 4) + j; if (tx >= C.tw || ty >= C.th) continue; const k = C.k[ty * C.tw + tx], h1 = hh(tx, ty, 71), h2 = hh(tx, ty, 72), h3 = hh(tx, ty, 73), h4 = hh(tx, ty, 74);
-    const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), put = (kind, lv, ox = 0, oy = 0) => list.push([round(Y + oy), round(X + ox), kind, lv, (h4 * 997) | 0]);
+    const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), put = (kind, lv, ox = 0, oy = 0, sd = (h4 * 997) | 0) => list.push([round(Y + oy), round(X + ox), kind, lv, sd]);
     // (under a building nothing stands; where the town felled the wood, a stump, and here and there a bush: 47-freeform.js)
     if (HFREE.under.has(ty * C.tw + tx)) continue; if (HFREE.cut.has(ty * C.tw + tx)) { if (h3 < .34) put('tree', 3); else if (h3 < .42) put('tree', 2); continue; }
     if (sites.some(s => hypot(X - s.x, Y - s.y) < s.r * .86)) continue;
     if (k === HK.wood) {
-      hFields(lx, ly); const ash = HF_a > .5, dry = HF_d > .5;
+      hFields(lx, ly); const ash = HF_a > .5, dry = HF_d > .5, deep = HF_w - HWOOD, ox = (h3 - .5) * 14 + (h1 < .5 ? 8 : -8), oy = (h4 - .5) * 12;
       if (hMapAt(C.rd, lx, ly) < 150) { if (h3 < .3) put('tree', 2); continue; }
-      put('wild', ash ? (h3 < .7 ? 0 : 1) : dry ? (h3 < .62 ? 3 : h3 < .8 ? 2 : 4) : h3 < .46 ? 2 : h3 < .8 ? 3 : h3 < .9 ? 4 : 5);
-      if (h4 > .42 && !ash) put('wild', h4 > .8 ? 3 : dry ? 3 : 2, (h3 - .5) * 14 + (h1 < .5 ? 8 : -8), (h4 - .5) * 12);
-      if (h4 < .1) put('tree', 2, 6, 5);
+      if (ash) { put('wild', h3 < .7 ? 0 : 1); if (h4 < .1) put('tree', 2, 6, 5); continue; }
+      // (the sanctuary's grove of old timber: the giants stand close, with fern and saplings between: 48-sanctuary.js)
+      if (hSanctGrove(X, Y)) { if (h3 < .42) { put('wild', dry ? 12 : 13, 0, 0, ((h4 * 997) | 0) % 37); if (h4 < .45) put('wild', 16, ox, oy + 4); } else if (h3 < .6) put('wild', 15, ox, oy); else if (h3 > .94) put('wild', 17, -ox, 5); else if (h4 < .5) put('wild', 16, ox * .5, oy); continue; }
+      // (in the heart of a wood the giants stand, a tall fir where the land is dry, else a great broadleaf, turning where
+      // the year has turned in that stretch of it; and under them, fern)
+      if (deep > .75 && h3 < .3) { put('wild', dry ? 12 : fbm(tx * .031, ty * .031 + 9.1, 1) > .6 ? 14 : 13, 0, 0, ((h4 * 997) | 0) % 37); if (h4 < .5) put('wild', 16, ox, oy + 4); continue; }
+      // (at its edge the wood is young: birch, saplings, a broadleaf here and there, fern and bushes along it)
+      if (deep < .2) { put('wild', h3 < .3 ? 4 : h3 < .55 ? 2 : h3 < .72 ? 15 : dry ? 3 : 2); if (h4 > .6) put('wild', h4 > .85 ? 16 : 15, ox, oy); else if (h4 < .14) put('tree', 2, 6, 5); continue; }
+      put('wild', dry ? (h3 < .62 ? 3 : h3 < .8 ? 2 : 4) : h3 < .46 ? 2 : h3 < .8 ? 3 : h3 < .9 ? 4 : 5);
+      if (h4 > .42) put('wild', h4 > .8 ? 3 : dry ? 3 : 2, ox, oy);
+      if (h4 < .1) put('tree', 2, 6, 5); else if (h3 > .955) put('wild', 17, -ox, 5); else if (h1 > .88) put('wild', 16, -ox * .6, 6);
     } else if (k === HK.grass) {
+      // (at the foot of a cliff, the stone that has come down off it)
+      if (ty > 0 && C.k[(ty - 1) * C.tw + tx] === HK.rock) { if (h3 < .3) put('wild', 7, 0, -3); else if (h3 < .38) put('wild', 6, 0, -2); continue; }
       if (hInTown(dx, Y)) {
         // (where the town has cut the wood back: stumps, and bushes at the new edge)
         const wasWood = Y < 144 || Y > 238, lots = abs(dx) < lit + 30 && Y > 92 && Y < 262; if (lots) { if (h3 > .97 && (Y < 100 || Y > 256)) put('tree', 2); continue; }
@@ -29725,7 +29845,12 @@ function hThings(cx, cy) {
       if (hMapAt(C.rd, lx, ly) < 150) continue; hFields(lx, ly);
       if (HF_a > .5) { if (h3 < .035) put('wild', 0); else if (h3 < .07) put('wild', 9); else if (h3 < .1) put('tree', 4); }
       else if (h3 < .012) put('wild', HF_d > .5 ? 3 : 2); else if (h3 < .05) put('tree', 2); else if (h3 < .075) put('tree', 4); else if (h3 < .11 && HF_d < .5) put('wild', 8); else if (h3 < .13 && HF_d > .5) put('wild', 10);
-    } else if (k === HK.rock) { put('wild', 6, 0, 0); if (h4 > .5) put('wild', 7, h3 * 10 - 5, 6); }
+    } else if (k === HK.rock) {
+      // (the cliff's face is painted on the ground: on a tile whose lower edge is the face nothing stands; on the high
+      // ground above it a boulder here and there, loose stones, a wind-bent pine where the land is not ashen)
+      if (ty + 1 < C.th && C.k[(ty + 1) * C.tw + tx] !== HK.rock) continue; hFields(lx, ly);
+      if (h3 < .14) put('wild', 6); else if (h3 < .27) put('wild', 7, h3 * 10 - 5, 2); else if (h3 > .95 && HF_a < .5) put('wild', 3, 0, 0, ((h4 * 997) | 0) % 37);
+    }
     else if (k === HK.marsh) { if (h3 < .55) put('wild', 11); if (h3 > .93) put('wild', 1); }
   }
   for (const b of hBridgePosts()) { const bx = b[1] - C.x0, by = b[0] - C.y0; if (bx >= x0 && bx < x0 + 256 && by >= y0 && by < y0 + 256) list.push(b); }
@@ -29745,7 +29870,12 @@ function hChunk(cx, cy, now) {
     // slow noise, one value for each 4 by 4 block, so the grass lies in soft patches; and the town's own edge of the wood, for each column
     for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) N[j * NW + i] = fbm(((X0 >> 2) + i) * .11, ((Y0 >> 2) + j) * .11 + 31.7, 2);
     for (let x = 0; x < S; x++) { const e = hPlanEdge(X0 + x - mid, lit); eN[x] = e[0]; eS[x] = e[1]; eC[x] = e[2]; }
-    ch = { cv: m[0], g: m[1], img: m[1].createImageData(S, S), row: 0, N, eN, eS, eC, use: C.use, x0: X0, y0: Y0, x1: X0 + S, y1: Y0 + S, cx, cy, sites: (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > X0 - s.r && s.x - C.x0 < X0 + S + s.r && s.y - C.y0 > Y0 - s.r && s.y - C.y0 < Y0 + S + s.r) };
+    ch = { cv: m[0], g: m[1], img: m[1].createImageData(S, S), row: 0, N, eN, eS, eC, use: C.use, x0: X0, y0: Y0, x1: X0 + S, y1: Y0 + S, cx, cy, sites: (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > X0 - s.r && s.x - C.x0 < X0 + S + s.r && s.y - C.y0 > Y0 - s.r && s.y - C.y0 < Y0 + S + s.r),
+      tb: hBridgePosts().tb.filter(b => b[2] > X0 + C.x0 && b[0] < X0 + S + C.x0 && b[3] > Y0 + C.y0 && b[1] < Y0 + S + C.y0),   // (tb: the footbridges of timber here)
+      // and, for each column, what the painter knows of the rock: whether each of the six rows above was rock (a bit
+      // each, the last row lowest), how far down the rock is known to go on unbroken, and where it was found to end
+      up: new Uint8Array(S), vr: new Int32Array(S).fill(-1), nr: new Int32Array(S) };
+    for (let x = 0; x < S; x++) for (let d = 6; d >= 1; d--) ch.up[x] = (ch.up[x] << 1) | (Y0 - d >= 0 && hRockPx(X0 + x, Y0 - d, ch.sites) ? 1 : 0);
     C.chunks.set(key, ch);
     if (C.chunks.size > 120) { let old = null, ok = 0; for (const [k2, v] of C.chunks) if (v !== ch && (!old || v.use < old.use)) { old = v; ok = k2; } C.chunks.delete(ok); }
   }
@@ -29756,13 +29886,13 @@ function hChunk(cx, cy, now) {
 }
 let HGP = null;
 function hChunkRows(ch, rows) {
-  const C = HC, S = 256, a = ch.img.data, X0 = ch.x0, Y0 = ch.y0, mid = C.W / 2, N = ch.N, NW = (S >> 2) + 1, eN = ch.eN, eS = ch.eS, eC = ch.eC, sites = ch.sites, y1 = min(S, ch.row + rows);
+  const C = HC, S = 256, a = ch.img.data, X0 = ch.x0, Y0 = ch.y0, mid = C.W / 2, N = ch.N, NW = (S >> 2) + 1, eN = ch.eN, eS = ch.eS, eC = ch.eC, sites = ch.sites, y1 = min(S, ch.row + rows), up = ch.up, vr = ch.vr, nr = ch.nr;
   if (!HGP) { const P = HGROUND; HGP = { GR: P.GR.map(hRgb), HE: P.HE.map(hRgb), AS: P.AS.map(hRgb), MR: P.MR.map(hRgb), WA: P.WA.map(hRgb), FL: P.FL.map(hRgb), DR: HPAL.dirt.map(hRgb), ST: HPAL.stone.map(hRgb), WD: HPAL.wood.map(hRgb) }; }
   const { GR, HE, AS, MR, WA, FL, DR, ST, WD } = HGP;
   for (let y = ch.row; y < y1; y++) {
     const ly = Y0 + y, py = ly + C.y0;
     for (let x = 0; x < S; x++) {
-      const lx = X0 + x, dx = lx - mid, n = N[(y >> 2) * NW + (x >> 2)], sp = hh(lx, ly, 17), o = (y * S + x) * 4, rdv = hMapAt(C.rd, lx, ly); let c; hFields(lx, ly);
+      const lx = X0 + x, dx = lx - mid, n = N[(y >> 2) * NW + (x >> 2)], sp = hh(lx, ly, 17), o = (y * S + x) * 4, rdv = hMapAt(C.rd, lx, ly); let c, dk = 1, rk = false; hFields(lx, ly);
       if (hInTown(dx, py)) {
         const rd = abs(py - 184.5) - (12.5 + (hh(lx >> 2, 9, SEED) - .5) * 3), pl = (dx / 82) * (dx / 82) + ((py - 174) / 46) * ((py - 174) / 46), hr = (dx / 21) * (dx / 21) + ((py - 155) / 9) * ((py - 155) / 9);
         if (hr < 1) c = DR[hr > .7 ? 2 : sp < .25 ? 2 : 1];
@@ -29776,38 +29906,63 @@ function hChunkRows(ch, rows) {
         } else if (rd < 2.5 && sp < .55) c = DR[sp < .2 ? 2 : 3];
         else if (rdv < 128 + (sp - .5) * 14) c = DR[n + (sp - .5) * .5 > .56 ? 4 : 3];   // (the tracks that leave the road)
         else {
-          const wood = hTownWood(py, eN[x], eS[x]), t = n + (sp - .5) * .24 - (wood ? .16 : 0);
+          const wood = hTownWood(py, eN[x], eS[x]) && !hSanctClear(lx + C.x0, py), t = n + (sp - .5) * .24 - (wood ? .16 : 0);
           c = GR[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < .014) c = GR[0]; else if (sp > .993 && !wood && eC[x] > .5) c = FL[(lx + ly) % 3];
           if (!wood && eC[x] > .5 && ((py > 118 && py < 170) || (py > 200 && py < 252)) && sp > .9) c = GR[5];
         }
       } else {
         const wtv = hMapAt(C.wt, lx, ly), pool = HF_m - HPOOL, water = wtv < 128 || pool > 0, road = rdv < 128 + (sp - .5) * 16;
         let st = null, sd = 9; for (const s of sites) { const d = hypot(lx + C.x0 - s.x, py - s.y) / s.r; if (d < sd) { sd = d; st = s; } }
-        if ((wtv < 152 || pool > 0) && rdv < 158) { const pk = (lx + ly) & 3; c = rdv > 150 ? WD[sp < .5 ? 0 : 1] : WD[pk === 0 ? 1 : sp < .2 ? 2 : sp > .85 ? 4 : 3]; }   // a bridge: planks, and a rail down each side
+        if ((wtv < 152 || pool > 0) && rdv < 158) {
+          let tim = false; for (const b of ch.tb) if (lx + C.x0 > b[0] && lx + C.x0 < b[2] && py > b[1] && py < b[3]) { tim = true; break; }
+          if (tim) { const pk = (lx + ly) & 3; c = rdv > 150 ? WD[sp < .5 ? 0 : 1] : WD[pk === 0 ? 1 : sp < .2 ? 2 : sp > .85 ? 4 : 3]; }   // a footbridge: planks, and a rail down each side
+          else if (rdv > 140) c = rdv > 152 ? ST[1] : rdv > 146 ? ST[3] : ST[sp < .2 ? 4 : 5];   // a bridge of stone: its parapets, coped
+          else { const rowI = ly >> 2, off = (rowI & 1) * 3, gx = (lx + off) % 6, gy = ly & 3, cell = hh(((lx + off) / 6) | 0, rowI, 61); c = gx === 0 || gy === 0 ? ST[1] : gy === 1 ? ST[cell > .7 ? 5 : 4] : ST[cell > .8 ? 4 : cell > .4 ? 3 : 2]; }   // and its deck, laid in setts
+        }
         else if (water) {
           const depth = max(wtv < 128 ? (128 - wtv) / 5 : 0, pool > 0 ? pool * 26 : 0), rip = ((lx + (ly >> 1) * 3) % 17 === 0 || (lx * 3 + ly * 5) % 41 === 0) && sp > .35;
           c = depth < 1.6 ? (sp < .5 ? WA[5] : WA[4]) : WA[depth < 4 ? 3 : depth < 8 ? 2 : 1]; if (rip && depth >= 1.6) c = WA[depth < 6 ? 4 : 3]; if (depth > 9 && sp < .2) c = WA[0];
+          if (rdv < 172) c = WA[depth < 1.6 ? 3 : 0];   // (a bridge's shadow on the water, either side of it)
         }
         else if (road) { const mm = n + (sp - .5) * .5; c = DR[mm > .58 ? 4 : 3]; if (sp > .99) c = ST[4]; else if (sp < .04) c = DR[2]; }
         else if (rdv < 141 && sp < .5) c = DR[sp < .18 ? 2 : 3];
         else if (wtv < 150 + sp * 14 || pool > -.09 - sp * .05) c = sp < .3 ? DR[3] : sp < .55 ? DR[4] : MR[4];   // the bank
         else if (st && sd < .34 + n * .5 + (sp - .5) * .16) c = HF_a > .5 ? AS[sp < .5 ? 1 : 2] : DR[n + (sp - .5) * .5 > .55 ? 3 : 2];   // a place's trodden ground
-        else if (HF_h > HROCK + (sp - .5) * .05 && rdv > 176 && !(st && sd < 1)) { const fx = hh(lx >> 3, (ly >> 3) + ((lx >> 3) & 1), 5), e = HF_h - HROCK; c = e < .07 ? ST[1] : ST[fx < .25 ? 2 : fx < .7 ? 3 : 4]; if (e >= .07 && sp > .96) c = ST[5]; if (e >= .07 && ((lx + ly * 2) % 11 === 0) && fx > .4) c = ST[2]; }
+        else if (HF_h > HROCK + (sp - .5) * .05 && rdv > 176 && !(st && sd < 1)) {
+          // bare rock. Over its lower edge, its face: the brow catching the light, then the stone falling away in streaks,
+          // darker to its foot. Above that its top, weathered, moss on it where the land is damp, its back edge lit
+          const fx = hh(lx >> 3, (ly >> 3) + ((lx >> 3) & 1), 5), near = HF_h - HROCK < .5 || rdv < 250 || wtv < 200 || (st && sd < 1.5); let dd = 0; rk = true;
+          // (how far down to its edge: known already, or looked for past where the rock is known to go on)
+          if (near) { if (nr[x] > ly) dd = nr[x] - ly; else { nr[x] = 0; for (let yy = max(ly + 1, vr[x] + 1); yy <= ly + HCLIFF; yy++) { if (!hRockPx(lx, yy, sites)) { nr[x] = yy; break; } vr[x] = yy; } dd = nr[x] ? nr[x] - ly : 0; } if (dd > HCLIFF) dd = 0; }
+          if (dd) {
+            const col = hh(lx >> 1, ly >> 4, 77); c = dd >= HCLIFF - 1 ? ST[5] : dd >= HCLIFF - 3 ? ST[4] : ST[col < .3 ? 1 : col < .78 ? 2 : 3];
+            if (dd < HCLIFF - 3) { if (dd < HCLIFF * .3) c = ST[col < .78 ? 1 : 2]; else if ((ly + ((col * 5) | 0)) % 6 === 0 && col > .45) c = ST[3]; if (sp > .985) c = ST[0]; }
+          } else {
+            const t = n + (sp - .5) * .3 + (fx - .5) * .16; c = ST[t < .36 ? 2 : t < .62 ? 3 : 4]; if (sp > .965) c = ST[5]; else if (((lx + ly * 2) % 13 === 0) && fx > .55) c = ST[2];
+            if (HF_a < .4 && HF_d < .6 && n + (hh(lx >> 1, ly >> 1, 23) - .5) * .2 > .64) c = MR[sp < .5 ? 3 : 4];
+            if (near && !(up[x] & 2)) c = ST[5];
+          }
+        }
         else if (HF_m > HMARSH + (sp - .5) * .1 && !(st && sd < 1)) { const t = n + (sp - .5) * .3; c = MR[t < .34 ? 0 : t < .48 ? 1 : t < .6 ? 2 : t < .74 ? 3 : 4]; if (hh(lx >> 2, ly >> 2, 9) > .87) c = MR[5]; }
         else {
           const wood = HF_w > HWOOD && !(st && sd < 1), t = n + (sp - .5) * .24 - (wood ? .16 : 0), q = hh(lx >> 1, ly >> 1, 5), pal = q < HF_a ? AS : q < HF_d * .9 ? HE : GR;
           c = pal[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < .014) c = pal[0]; else if (sp > .994 && !wood && pal === GR) c = FL[(lx + ly) % 3]; else if (sp > .99 && pal === AS) c = ST[4];
         }
+        // (at the foot of a cliff, its shadow)
+        if (!rk && !water && (up[x] & 37)) dk = up[x] & 1 ? .56 : up[x] & 4 ? .7 : .85;
       }
-      a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255;
+      up[x] = ((up[x] << 1) | (rk ? 1 : 0)) & 63;
+      a[o] = c[0] * dk; a[o + 1] = c[1] * dk; a[o + 2] = c[2] * dk; a[o + 3] = 255;
     }
   }
   ch.row = y1; if (y1 < S) return;
   const g = ch.g; g.putImageData(ch.img, 0, 0); ch.img = null; ch.N = null;
   // the shade under whatever stands here
   g.fillStyle = 'rgba(10,7,20,.2)';
-  for (const t of hThings(ch.cx, ch.cy)) { const big = t[2] === 'wild' && t[3] >= 2 && t[3] <= 5 || t[2] === 'tree' && t[3] < 2, w = big ? 9 : t[2] === 'wild' && t[3] === 6 ? 0 : t[2] === 'bpost' ? 2 : 4; if (!w) continue; const X = t[1] - C.x0 - X0, Y = t[0] - C.y0 - Y0; g.fillRect(X - w, Y - 1, w * 2, 3); g.fillRect(X - w + 2, Y - 2, w * 2 - 4, 5); }
+  for (const t of hThings(ch.cx, ch.cy)) { const w = hShadeW(t[2], t[3]); if (!w) continue; const X = t[1] - C.x0 - X0, Y = t[0] - C.y0 - Y0; g.fillRect(X - w, Y - 1, w * 2, 3); g.fillRect(X - w + 2, Y - 2, w * 2 - 4, 5); }
 }
+// how wide the shade under a thing that stands is (0: none, it has its own)
+function hShadeW(k, v) { if (k === 'bpost') return v === 1 ? 4 : 2; if (k === 'tree') return v < 2 ? 9 : 4; if (k !== 'wild') return 4; return v >= 12 && v <= 14 ? 14 : v >= 2 && v <= 5 ? 9 : v === 6 || v >= 16 ? 0 : v === 15 ? 3 : 4; }
 // the ground under a view of the world
 function hGroundDraw(c, left, top, vw, vh) {
   const C = HC; C.use++; C.painted = 0; C.rows = 72;
@@ -29818,7 +29973,7 @@ function hGroundDraw(c, left, top, vw, vh) {
 }
 // the whole country as a small picture, a pixel for each tile: the war table's map, and the corner map
 function hCountryMap() {
-  const C = HC, key = SEED + ':' + C.lit; if (C.map && C.mapKey === key) return C.map; C.mapKey = key;
+  const C = HC, key = C.key + ':' + C.lit; if (C.map && C.mapKey === key) return C.map; C.mapKey = key;
   const m = mk(C.tw, C.th), g = m[1], img = g.createImageData(C.tw, C.th), a = img.data, LW = C.tw + 1;
   const col = [[70, 127, 59], [147, 128, 94], [42, 84, 46], [41, 84, 122], [109, 108, 122], [47, 78, 56], [138, 102, 68]], ash = [78, 71, 82], ashW = [52, 47, 58], heath = [110, 117, 65];
   for (let j = 0; j < C.th; j++) for (let i = 0; i < C.tw; i++) {
@@ -29834,6 +29989,7 @@ function hCountryMap() {
 //  What grows and lies out in the country (HDRAW.wild), what can be gathered (HDRAW.node), and what was built out
 //  there by other hands (HDRAW.den, barrow, tent, palis...). Drawn once each, by code, like the town's own (2-art).
 //    wild   0 dead tree  1 snag  2 broadleaf  3 pine  4 birch  5 great oak  6 crag  7 stones  8 flowers  9 bones  10 gorse  11 reeds
+//           and the deep wood's own: 12 tall fir  13 great broadleaf  14 the same, turning  15 sapling  16 fern  17 a fallen trunk
 //    node   0 fallen log  1 loose stone  2 berry bush  3 a wrecked cart  4 ore  5 ember shard  6 a bundle someone dropped
 // ============================================================
 function hBlob(K, cx, cy, r, P, sq = 1.25) { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { if (x * x + y * y * sq > r * r) continue; const d = (x + y) / r; K.px(round(cx + x), round(cy + y), P[d < -.75 ? 4 : d < -.2 ? 3 : d > .7 ? 1 : 2]); } }
@@ -29867,11 +30023,57 @@ HDRAW.wild = function (K, lv, o) {
     for (const [ox, oy, r] of [[0, 0, cr * .78], [-cr * .5, cr * .28, cr * .62], [cr * .52, cr * .22, cr * .6], [-cr * .2, -cr * .34, cr * .62], [cr * .3, -cr * .3, cr * .56], [0, cr * .42, cr * .58]]) hBlob(K, cx + ox, cr * .9 + 2 + oy, round(r), L);
     for (let k = 0; k < w * 2; k++) { const X = ri(2, w - 3), Y = ri(2, cr * 2 - 2); K.atop(() => px(X, Y, L[R() < .55 ? 1 : 3])); } K.atop(() => K.sh(0, cr * 2 - 3, w, 4, .25)); return;
   }
-  if (lv === 6) { const w = 20 + ri(0, 9), h = 15 + ri(0, 9); K.begin(w, h + 1); hRock(K, 0, h, w, h); if (R() < .4) K.atop(() => { for (let k = 0; k < 5; k++) px(ri(2, w - 3), ri(1, 4), L[2]); }); return; }
+  if (lv === 6) {   // a crag: a tor of split stone, a long low boulder, a tumble of three, or a slab stood on end; some with lichen or moss
+    const v = ri(0, 3), Li = ['#9a9a5a', '#b8a24a', '#7a8c5a'][ri(0, 2)];
+    if (v === 0) { const w = 20 + ri(0, 9), h = 15 + ri(0, 9); K.begin(w, h + 1); hRock(K, 0, h, w, h); }
+    else if (v === 1) { const w = 22 + ri(0, 8), h = 9 + ri(0, 3); K.begin(w, h + 1); hRock(K, 0, h, w, h); K.atop(() => rc(0, 0, w, 2, S[4])); }
+    else if (v === 2) { K.begin(26, 15); hRock(K, 0, 14, 12, 10); hRock(K, 8, 14, 11, 13); hRock(K, 17, 14, 9, 7); }
+    else { const w = 10 + ri(0, 3), h = 19 + ri(0, 6); K.begin(w + 6, h + 1); hRock(K, 3, h, w, h); hRock(K, 0, h, 6, 5); hRock(K, w + 1, h, 5, 4); }
+    const n = ri(0, 2); if (n) K.atop(() => { for (let k = 0; k < 4 + n * 3; k++) px(ri(1, K.W - 2), ri(1, max(2, K.H >> 1)), n === 1 ? Li : L[2]); }); return;
+  }
   if (lv === 7) { HDRAW.tree(K, 4, o); return; }
   if (lv === 8) { K.begin(9, 7); const F = ['#ffd35a', '#f4efe6', '#e88bd0', '#8fc0ff'][ri(0, 3)]; for (let x = 0; x < 9; x += 1 + (R() < .5 ? 1 : 0)) { const h = ri(2, 5); rc(x, 7 - h, 1, h, L[R() < .5 ? 3 : 4]); if (R() < .45) px(x, 6 - h, F); } return; }
   if (lv === 9) { K.begin(11, 5); const B = ['#8d8778', '#c9c3b0', '#e8e3d2']; K.line(1, 3, 8, 2, B[1]); px(0, 2, B[2]); px(0, 4, B[2]); px(9, 1, B[2]); px(9, 3, B[2]); rc(3, 0, 3, 2, B[1]); px(4, 1, '#2a2630'); px(6, 4, B[0]); px(2, 4, B[0]); return; }
   if (lv === 10) { const w = 12 + ri(0, 3), P = R() < .5 ? ['', '#3d5a2c', '#587a36', '#7a9a48', '#9ab85e'] : ['', '#4a3a5c', '#6a4c7c', '#8a629a', '#a880b4'], F = P[1] === '#3d5a2c' ? '#ffd35a' : '#d9a8e8'; K.begin(w, 9); hBlob(K, 4, 5, 4, P, 1.5); hBlob(K, w - 5, 5, 4, P, 1.5); hBlob(K, w >> 1, 4, 4, P, 1.3); for (let k = 0; k < 6; k++) { const X = ri(1, w - 2), Y = ri(1, 5); K.atop(() => px(X, Y, F)); } return; }
+  // ---- the deep wood's own (10-country.js sets them out by how far into a wood a tile lies: the young at its edge, the
+  //      giants in its heart, and fern and old fallen trunks on its floor) ----
+  if (lv === 12) {   // a tall fir: tier on tier, its top well over the rest of the wood
+    const w = 21 + ri(0, 5), h = 50 + ri(0, 8), cx = w >> 1, bot = h - 8, n = 6, F = ['#0d221e', '#14352a', '#1c4932', '#27603f', '#387a4f', '#549566'];
+    K.begin(w, h); rc(cx - 1, bot - 2, 3, h - bot + 2, Wd[1]); rc(cx - 1, bot - 2, 1, h - bot + 2, Wd[3]); px(cx - 2, h - 1, Wd[1]); px(cx + 2, h - 1, Wd[0]);
+    for (let t = 0; t < n; t++) {
+      const y0 = round(1 + (bot - 1) * t / n * .9), y1 = min(bot, round(1 + (bot - 1) * (t + 1.4) / n * .9)), hw1 = round(1.5 + (cx - 1.5) * (t + 1) / n);
+      for (let y = y0; y <= y1; y++) { const f = (y - y0) / max(1, y1 - y0), hw = max(1, round(hw1 * (.3 + .7 * f))); for (let x = -hw; x <= hw; x++) { const u = x / hw; px(cx + x, y, F[y === y1 ? 1 : u < -.45 ? 4 : u < .15 ? 3 : u < .6 ? 2 : 1]); } }
+      for (let x = -hw1; x <= hw1; x += 2 + ri(0, 1)) px(cx + x, y1 + 1, F[1]);
+    }
+    for (let k = 0; k < w; k++) { const X = ri(2, w - 3), Y = ri(4, bot - 2); K.atop(() => px(X, Y, F[R() < .4 ? 5 : 0])); }
+    px(cx, 0, F[4]); return;
+  }
+  if (lv === 13 || lv === 14) {   // a great broadleaf, the roof of the deep wood: green (a few nearly black), or turning gold, copper or russet
+    const w = 44 + ri(0, 8), cx = w >> 1, cr = (w >> 1) - 2, h = cr * 2 + 12 + ri(0, 3), tb = h - 17;
+    const P = lv === 13 ? (R() < .3 ? ['', '#1b3a22', '#285a2c', '#3c7834', '#5a9a44'] : L) : [['', '#5a3214', '#8a4c1c', '#c27a2a', '#e8a844'], ['', '#4a2018', '#7a3422', '#a8502c', '#d07a40'], ['', '#4e4a16', '#7a7422', '#a8a032', '#d4c95a']][ri(0, 2)];
+    K.begin(w, h); rc(cx - 3, tb, 7, h - tb, Wd[2]); rc(cx - 3, tb, 2, h - tb, Wd[4]); rc(cx + 3, tb, 1, h - tb, Wd[0]); rc(cx - 5, h - 2, 11, 1, Wd[1]);
+    for (const [dx, c] of [[-6, Wd[1]], [-5, Wd[2]], [5, Wd[1]], [6, Wd[0]]]) px(cx + dx, h - 1, c);
+    K.line(cx, tb + 2, cx - 9, tb - 6, Wd[2], 2); K.line(cx + 1, tb + 2, cx + 9, tb - 5, Wd[1], 2); K.line(cx, tb, cx - 2, tb - 12, Wd[2], 2);
+    for (const [ox, oy, r] of [[0, 0, .8], [-.55, .25, .6], [.55, .22, .6], [-.25, -.36, .62], [.32, -.3, .58], [0, .42, .56], [-.62, -.05, .42], [.62, -.04, .42]]) hBlob(K, cx + ox * cr, cr + 1 + oy * cr, round(r * cr), P);
+    for (let k = 0; k < w * 2.4; k++) { const X = ri(2, w - 3), Y = ri(2, round(cr * 1.9)); K.atop(() => px(X, Y, P[R() < .55 ? 1 : 3])); }
+    for (let k = 0; k < 6; k++) { const X = ri(4, w - 5), Y = ri(3, round(cr * .9)); K.atop(() => { px(X, Y, P[4]); px(X + 1, Y, P[4]); }); }
+    K.atop(() => K.sh(0, round(cr * 1.8), w, 6, .28)); return;
+  }
+  if (lv === 15) {   // a sapling, where the wood is coming on
+    const h = 15 + ri(0, 5), cx = 5, P = ['', L[2], L[3], L[4], L[5]]; K.begin(11, h);
+    rc(cx, 6, 1, h - 6, Wd[3]); px(cx - 1, h - 1, Wd[2]); px(cx + 1, h - 1, Wd[1]); hBlob(K, cx, 5, 4, P, 1.3); hBlob(K, cx - 2, 8, 3, P, 1.4); hBlob(K, cx + 2, 9, 2, P, 1.4); return;
+  }
+  if (lv === 16) {   // fern and bracken, on the wood's floor (a few of them gone brown)
+    const w = 13 + ri(0, 4), cx = w >> 1, P = R() < .25 ? ['#5a4a22', '#8a6a2c', '#b08c3c'] : [L[2], L[3], L[4]]; K.begin(w, 9);
+    for (let f = 0; f < 5; f++) { const a = -2.6 + f * .55 + (R() - .5) * .3, n = 4 + ri(0, 3); for (let s = 0; s <= n; s++) { const X = round(cx + cos(a) * s * 1.3), Y = round(8 + sin(a) * s * .9); px(X, Y, P[s > n - 2 ? 2 : 1]); if (s & 1) px(X, Y - 1, P[0]); } }
+    return;
+  }
+  if (lv === 17) {   // an old trunk come down long ago: moss along it, a bracket of fungus at its end
+    const w = 30 + ri(0, 8); K.begin(w, 10); rc(2, 3, w - 6, 6, Wd[1]); rc(2, 3, w - 6, 2, Wd[3]); rc(2, 8, w - 6, 1, Wd[0]); for (let x = 4; x < w - 6; x += ri(3, 6)) px(x, 5 + ri(0, 2), Wd[0]);
+    rc(w - 5, 2, 3, 8, Wd[3]); rc(w - 4, 3, 2, 6, Wd[4]); px(w - 4, 5, Wd[2]);
+    for (let x = 3; x < w - 6; x++) if (R() < .6) px(x, 3, L[R() < .5 ? 3 : 4]); for (let k = 0; k < 4; k++) px(ri(3, w - 8), 4, L[2]);
+    px(1, 7, '#d9c9a0'); px(0, 8, '#e8dcc0'); if (R() < .5) { px(8, 2, '#d9534f'); px(9, 2, '#d9534f'); } return;
+  }
   K.begin(10, 14); for (let x = 0; x < 10; x += 1 + (R() < .6 ? 1 : 0)) { const h = ri(6, 12); rc(x, 14 - h, 1, h, ['#4a6c44', '#5d8050', '#7a9a5a'][ri(0, 2)]); if (R() < .4) rc(x, 13 - h, 1, 3, '#6b4a2f'); }
 };
 HDRAW.node = function (K, lv, o) {
@@ -30433,7 +30635,7 @@ const HNODE_LV = { log: 0, stone: 1, berry: 2, wreck: 3, ore: 4, shard: 5, bundl
 // the country's part: whatever stands in the squares of ground the view takes in
 function hThingsList(list, lights, x0, x1, y0, y1) {
   const C = HC, u = HU.cmd, i0 = max(0, floor((x0 - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((x1 - C.x0) / 256)), j0 = max(0, floor((y0 - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((y1 - C.y0) / 256));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of hThings(i, j)) if (t[1] > x0 && t[1] < x1 && t[0] > y0 && t[0] < y1) { list.push([t[0], 0, t]); if (t[2] === 'bpost' && t[3]) lights.push([t[1] + 3, t[0] - 15, 30]); }
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of hThings(i, j)) if (t[1] > x0 && t[1] < x1 && t[0] > y0 && t[0] < y1) { list.push([t[0], 0, t]); if (t[2] === 'bpost' && (t[3] & 1)) lights.push(t[3] === 1 ? [t[1], t[0] - 23, 34] : [t[1] + 3, t[0] - 15, 30]); }
   for (const n of C.nodes) if (n.x > x0 && n.x < x1 && n.y > y0 && n.y < y1 && !n.cz && hNodeLeft(n) > 0) { list.push([n.y, 3, n]); if (n.k === 'shard') lights.push([n.x, n.y - 6, 26]); }
   if (HS.drop) { const d = HS.drop; if (d.x > x0 && d.x < x1) list.push([d.y, 3, d]); }
 }
@@ -30454,7 +30656,7 @@ function hearthRenderOver(al) {
   const list = [], lights = [], shine = [], x0 = left - 70, x1 = left + vw + 70, y0 = top - 12, y1 = top + vh + 76;
   if (x1 > mid - 900 && x0 < mid + 900 && y1 > -60 && y0 < 380) hTownList(list, lights, shine, x0, x1);
   hThingsList(list, lights, x0, x1, y0, y1);
-  hSitesList(list, lights, shine, x0, x1, y0, y1); hWildList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
+  hSitesList(list, lights, shine, x0, x1, y0, y1); hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
   for (const f of S.folk) {
     if (f.out || f.in || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue; const fx = lerp(f.px, f.x, al), fy = lerp(f.py, f.y, al); list.push([f.y, 2, () => hFolkDraw(f, fx, fy, true)]);
     if (abs(TOWN.mx - fx) < 6 && TOWN.my > fy - 22 && TOWN.my < fy + 2 && !TOWN.overUi) TOWN.hoverFolk = f;
@@ -30659,7 +30861,7 @@ function hNearScan() {
     if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
   }
   if (typeof hSiteNear === 'function') hSiteNear(put); if (typeof hBeastNear === 'function') hBeastNear(put);
-  if (typeof hWildNear === 'function') hWildNear(put); if (typeof hBindNear === 'function') hBindNear(put);   // (the wild places, and a beast that can be bound: 30, 31)
+  if (typeof hWildNear === 'function') hWildNear(put); if (typeof hSanctNear === 'function') hSanctNear(put); if (typeof hBindNear === 'function') hBindNear(put);   // (the wild places, and a beast that can be bound: 30, 31)
   HWD.near = best; if (HWD.act && (!best || best.ref !== HWD.act.n)) HWD.act = null;
 }
 function hInteract() {
@@ -31020,7 +31222,7 @@ const HSITE_TAKE = { den: 'search the den', barrow: 'open the barrow', ruin: 'se
 const hLandOf = s => HS.land[s.id] || (HS.land[s.id] = { c: 0, n: -1, own: 0, left: null, d: 0, y: 0 });
 function hLandLoad(S, d) {
   S.land = {}; if (!d || typeof d !== 'object') return;
-  for (const k in d) { const q = d[k], id = k | 0; if (!Array.isArray(q) || id < 0 || id > 99) continue; const left = Array.isArray(q[3]) ? {} : null; if (left) HRES.forEach((r, i) => { left[r] = max(0, q[3][i] | 0); }); const L = S.land[id] = { c: max(0, num(q[0], 0)), n: q[1] | 0, own: q[2] ? 1 : 0, left, d: q[4] | 0, y: max(0, num(q[5], 0)) };
+  for (const k in d) { const q = d[k], id = k | 0; if (!Array.isArray(q) || id < 0 || id > 255) continue; const left = Array.isArray(q[3]) ? {} : null; if (left) HRES.forEach((r, i) => { left[r] = max(0, q[3][i] | 0); }); const L = S.land[id] = { c: max(0, num(q[0], 0)), n: q[1] | 0, own: q[2] ? 1 : 0, left, d: q[4] | 0, y: max(0, num(q[5], 0)) };
     if (q.length > 6) { L.g = clamp(num(q[6], 1), 0, 1); if ((q[7] | 0) >= 0) L.m = q[7] | 0; L.lt = max(0, q[8] | 0); L.gi = clamp(num(q[9], 1), 0, 1); } }   // (a stronghold's: 41-castles.js)
 }
 function hLandSave() {
@@ -31283,7 +31485,7 @@ function hAmbTick() {
   if (A.amb.length >= 13 || HU.t < A.ambT) return; A.ambT = HU.t + 200 + ((Math.random() * 380) | 0);
   const a = Math.random() * TAU, d = 400 + Math.random() * 130, x = c.x + cos(a) * d, y = c.y + sin(a) * d * .68;
   if (!hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
-  const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring === 2 || b === 'ash', L = A.amb, prey = (k, n) => { for (let i = 0; i < n; i++) L.push(hBeastUnit(k, x + i * 13, y + (i & 1) * 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie })); };
+  const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring >= 2 || b === 'ash', L = A.amb, prey = (k, n) => { for (let i = 0; i < n; i++) L.push(hBeastUnit(k, x + i * 13, y + (i & 1) * 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie })); };
   if (day) {
     if (r < .3 && b !== 'ash') { prey('stag', 1); prey('doe', 1 + (r < .15 ? 1 : 0)); } else if (r < .52) prey('hare', 1 + (r < .4 ? 1 : 0)); else if (r < .64) prey('fox', 1);
     else if (r < .74 && R.ring && (b === 'fen' || b === 'wood' || b === 'moor')) hWildBand('boar', 2, x, y, 1, { post: [x, y, 0] }, L);
@@ -31648,7 +31850,7 @@ function hTableMap(c, mx, my, k) {
 // what is known of the chosen place, in a line or two
 function hTableWords(s, R, seen) {
   const S = HS, out = [];
-  if (!s) { if (!seen) return [['Nobody of yours has been there. Scouts would put it on the map, and say who holds what.', '#b9bdd0']]; const n = HC.sites.filter(q => q.reg === R.id).length; return [['It gives ' + Object.keys(HFORAGE[R.bio] || HFORAGE.vale).join(', ') + ' to those who work it. ' + (R.home ? 'Your own vale.' : ['Quiet ground.', 'Not safe ground.', 'Dangerous ground.'][min(2, R.ring | 0)]) + ' ' + n + (n === 1 ? ' place' : ' places') + ' known in it.', '#b9bdd0']]; }
+  if (!s) { if (!seen) return [['Nobody of yours has been there. Scouts would put it on the map, and say who holds what.', '#b9bdd0']]; const n = HC.sites.filter(q => q.reg === R.id).length; return [['It gives ' + Object.keys(HFORAGE[R.bio] || HFORAGE.vale).join(', ') + ' to those who work it. ' + (R.home ? 'Your own vale.' : ['Quiet ground.', 'Not safe ground.', 'Dangerous ground.', 'Deadly ground: the far borderlands.'][min(3, R.ring | 0)]) + ' ' + n + (n === 1 ? ' place' : ' places') + ' known in it.', '#b9bdd0']]; }
   const L = S.land[s.id], rv = s.kind === 'hold' ? hRivalOf(s) : null, held = hSiteHeld(s);
   const K = s.kind !== 'grove' && hCastleOf(s), behind = K ? ', behind ' + (K.tier === 'stockade' ? 'a stockade' : K.tier === 'fort' ? 'the stakes of a fort' : 'the walls of a ' + K.tier) : '';
   if (rv) { if (rv.out) return [['Yours. Its carts come in each morning, and its bows are yours.', '#7ddc6f']]; out.push([rv.n + ': ' + HRT[rv.trait].d + '.', HRCOL[rv.col][0]]); out.push(['Held by ' + hSiteWho(s) + behind + ': ' + hStrWord(rv) + '.' + (rv.truce ? ' There is peace between you: this would break it.' : ''), rv.truce ? '#ff9a8a' : '#e9dcc0']); return out; }
@@ -31684,7 +31886,7 @@ function hTableCard(c, x, y, w, h, small) {
   }
   // how it weighs
   ly += 17; const W = hMissionWho(T.sq), any = W[0].length + W[1].length > 0, D = HMIS[T.k], foe = s ? hMissionFoe(T.k, s) : 0, type = s ? hSiteType(s, T.k) : T.k, us = hMissionPow(W[0], W[1], type), from = hMissionFrom(T.sq), secs = round((hRoadT(from[0], from[1], tx, ty) + D.work + hRoadT(tx, ty, hMid(), 184)) / 60), p = foe > 0 ? hOdds(us / foe) : 1;
-  const l1 = !any ? 'nobody is chosen to go' : foe > 0 ? 'theirs ' + r1(foe) + ', yours ' + r1(us) + ': ' + hOddsWord(p) : s ? 'nobody holds it: no fight is looked for' : ['the road there is safe enough', 'the road there is not safe', 'it is dangerous ground'][min(2, R.ring | 0)];
+  const l1 = !any ? 'nobody is chosen to go' : foe > 0 ? 'theirs ' + r1(foe) + ', yours ' + r1(us) + ': ' + hOddsWord(p) : s ? 'nobody holds it: no fight is looked for' : ['the road there is safe enough', 'the road there is not safe', 'it is dangerous ground', 'it is deadly ground'][min(3, R.ring | 0)];
   drawText(c, l1, x + 8, ly, !any ? '#8b8fa3' : foe > 0 ? (p >= .55 ? '#7ddc6f' : p >= .45 ? '#ffd35a' : '#ff9a8a') : '#b9bdd0');
   drawText(c, touchFitLabel(HMHINT[type] || '', w - 16), x + 8, ly + 9, '#6a6485'); drawText(c, 'out and home in about ' + (secs < 100 ? secs + ' s' : r1(secs / 60) + ' min'), x + 8, ly + 19, '#8b8fa3');
   const why = hMissionWhy(T.k, s, R, T.sq); hTableBtn(c, x + w - 74, y + h - 17, 66, 13, 'SEND THEM', hTableSend, { off: !!why }); if (inR(x + w - 74, y + h - 17, 66, 13)) TOWN.tip = [[D.n + ': ' + (s ? hSiteName(s) : seen ? R.name : 'unknown ground'), '#ffd35a'], [why || (mobileDevice ? 'they leave at once' : 'they leave at once (ENTER)'), why ? '#ff9a8a' : '#8b8fa3']];
@@ -31746,7 +31948,8 @@ function drawWarTable(c) {
     else if (S.missions.length) { const M = S.missions[0], s = hMissionSqName(M.sq) + ': ' + HMIS[M.k].v + ' ' + hMissionAt(M) + (M.st === 'back' ? ', coming home' : ''); textC(c, touchFitLabel(s, uw - 20), uw / 2, uh - 16, '#8ff5e6', 1, textS); }
     else textC(c, (mobileDevice ? 'touch' : 'click') + ' a place, or open ground', uw / 2, uh - 16, '#8b8fa3', 1, textS);
   } else {
-    const mx = 10, my = 18, side = uw - (mx + C.tw + 6) - 8, k = side >= 110 ? 1 : (uw - 20) / C.tw, M = hTableMap(c, mx, my, k), by = my + M[1] + 6, bh = uh - by - 8, cw = min(322, round((uw - 26) * .52));
+    // (the board is drawn as large as leaves the place's card room under it: the whole of a five-by-three country, a seven-by-five a little smaller)
+    const mx = 10, my = 18, k0 = clamp((uh - 162) / C.th, .3, 1), side = uw - (mx + round(C.tw * k0) + 6) - 8, k = side >= 110 ? k0 : min(k0, (uw - 20) / C.tw), M = hTableMap(c, mx, my, k), by = my + M[1] + 6, bh = uh - by - 8, cw = min(322, round((uw - 26) * .52));
     if (side >= 110) hTableWardens(c, mx + M[0] + 6, my, side, M[1]);
     hTableCard(c, mx, by, cw, bh, false); const rx = mx + cw + 6, rw = uw - rx - 8, oh = min(bh - 40, 19 + max(1, S.missions.length) * 13 + 2);
     hTableOut(c, rx, by, rw, oh); hTableNews(c, rx, by + oh + 5, rw, bh - oh - 5);
@@ -34737,6 +34940,7 @@ function hWitchTick() {
   if (HWITCH.thorns.length) { const T = HWITCH.thorns.splice(0); for (const [a, n, v] of T) if (hAlive(a)) hWound(a, n, v, 'edge'); }
   if (typeof hBestTick === 'function') hBestTick();
   if (typeof hWildTick === 'function') hWildTick();
+  if (typeof hSanctTick === 'function') hSanctTick();
   if (typeof hFogTick === 'function') hFogTick();
   if (typeof hRuneTick === 'function') hRuneTick();
   if (HU.t % 30 === 0 && typeof hAirLanterns === 'function') hAirLanterns();   // (a lantern in each squad after dark: 33-witch-air.js)
@@ -34999,6 +35203,7 @@ function hWitchLights(lights, x0, x1, y0, y1) {
   for (const u of HU.list) if (u.onScreen && !u.dead && u.ws && u.ws.burn > HU.t) lights.push([u.x, u.y - 8, 26]);
   if (typeof hAirLights === 'function') hAirLights(lights, x0, x1, y0, y1);
   if (typeof hWildLights === 'function') hWildLights(lights, x0, x1, y0, y1);
+  if (typeof hSanctLights === 'function') hSanctLights(lights, x0, x1, y0, y1);
 }
 // the dark's own looks for what is raised (99-boot.js asks, with the others)
 const HWSK = { raised: 0 };
@@ -35601,19 +35806,39 @@ function hWildMake() {
     return null;
   };
   const regs = f => hShuffle(C.regs.filter(f), R), home = C.regs.filter(r => r.home), r1 = r => r.ring === 1, r2 = r => r.ring === 2;
-  put('stones', home.concat(regs(r => r1(r) && (r.bio === 'moor' || r.bio === 'wood'))));
-  { const rs = regs(r => !r.home && r.bio !== 'fen'); for (const reg of rs.slice(0, 4)) put('obelisk', [reg].concat(rs)); }
-  put('hut', regs(r => r1(r) && (r.bio === 'fen' || r.bio === 'wood')));
-  put('crypt', regs(r => r1(r) && r.bio !== 'fen'));
-  { const rs = regs(r => r1(r) && r.bio !== 'fen'); for (const reg of rs.slice(0, 2)) put('tower', [reg].concat(rs)); }
-  { const rs = regs(r => !r.home && r.bio !== 'ash'); for (const reg of rs.slice(0, 2)) put('camp', [reg].concat(rs)); }
-  put('clearing', regs(r => !r.home && (r.bio === 'wood' || r.bio === 'moor')));
-  put('cross', regs(r1), { cross: 1 });
-  put('shrine', regs(r => r2(r) && r.bio !== 'fen').concat(regs(r1)));
-  { const rs = regs(r => !r.home); for (const reg of rs.slice(0, 4)) put('cache', [reg].concat(rs)); }
-  put('lair', regs(r => r2(r) && r.bio === 'ash').concat(regs(r2)), { p: { boss: 'baron' } });
-  put('lair', regs(r => r2(r) && r.bio === 'fen').concat(regs(r2)), { p: { boss: 'gristle' } });
-  put('lair', regs(r => r2(r) && r.bio === 'crag').concat(regs(r2)), { p: { boss: 'king' } });
+  if (C.cv === 2) {
+    // a country of the second kind: more of each across the wider land, and the three old lairs out in the far
+    // borderlands, the ring past the second (the numbers: BALANCE_CONFIG.world.wild)
+    const N = BALANCE_CONFIG.world.wild, mid2 = r => r.ring === 1 || r.ring === 2, r3 = r => r.ring >= 3;
+    const many = (k, n, f, o) => { const rs = regs(f); for (const reg of rs.slice(0, n)) put(k, [reg].concat(rs), o); };
+    put('stones', home.concat(regs(r => r1(r) && (r.bio === 'moor' || r.bio === 'wood'))));
+    many('obelisk', N.obelisk, r => !r.home && r.bio !== 'fen');
+    many('hut', N.hut, r => mid2(r) && (r.bio === 'fen' || r.bio === 'wood'));
+    many('crypt', N.crypt, r => mid2(r) && r.bio !== 'fen');
+    many('tower', N.tower, r => mid2(r) && r.bio !== 'fen');
+    many('camp', N.camp, r => !r.home && r.bio !== 'ash');
+    many('clearing', N.clearing, r => !r.home && (r.bio === 'wood' || r.bio === 'moor'));
+    many('cross', N.cross, r1, { cross: 1 });
+    { const rs = regs(r => r.ring >= 2 && r.bio !== 'fen').concat(regs(r1)); for (const reg of rs.slice(0, N.shrine)) put('shrine', [reg].concat(rs)); }
+    many('cache', N.cache, r => !r.home);
+    put('lair', regs(r => r3(r) && r.bio === 'ash').concat(regs(r3)), { p: { boss: 'baron' } });
+    put('lair', regs(r => r3(r) && r.bio === 'fen').concat(regs(r3)), { p: { boss: 'gristle' } });
+    put('lair', regs(r => r3(r) && r.bio === 'crag').concat(regs(r3)), { p: { boss: 'king' } });
+  } else {   // (the first worlds' places, made exactly as they always were)
+    put('stones', home.concat(regs(r => r1(r) && (r.bio === 'moor' || r.bio === 'wood'))));
+    { const rs = regs(r => !r.home && r.bio !== 'fen'); for (const reg of rs.slice(0, 4)) put('obelisk', [reg].concat(rs)); }
+    put('hut', regs(r => r1(r) && (r.bio === 'fen' || r.bio === 'wood')));
+    put('crypt', regs(r => r1(r) && r.bio !== 'fen'));
+    { const rs = regs(r => r1(r) && r.bio !== 'fen'); for (const reg of rs.slice(0, 2)) put('tower', [reg].concat(rs)); }
+    { const rs = regs(r => !r.home && r.bio !== 'ash'); for (const reg of rs.slice(0, 2)) put('camp', [reg].concat(rs)); }
+    put('clearing', regs(r => !r.home && (r.bio === 'wood' || r.bio === 'moor')));
+    put('cross', regs(r1), { cross: 1 });
+    put('shrine', regs(r => r2(r) && r.bio !== 'fen').concat(regs(r1)));
+    { const rs = regs(r => !r.home); for (const reg of rs.slice(0, 4)) put('cache', [reg].concat(rs)); }
+    put('lair', regs(r => r2(r) && r.bio === 'ash').concat(regs(r2)), { p: { boss: 'baron' } });
+    put('lair', regs(r => r2(r) && r.bio === 'fen').concat(regs(r2)), { p: { boss: 'gristle' } });
+    put('lair', regs(r => r2(r) && r.bio === 'crag').concat(regs(r2)), { p: { boss: 'king' } });
+  }
   // each (but a cache, which is hidden) is a clearing: the wood, the marsh and the rock inside it are open ground
   C.wildG = P.filter(p => p.k !== 'cache');
   for (const p of C.wildG) for (let j = floor((p.y - p.r - C.y0) / 16); j <= floor((p.y + p.r - C.y0) / 16); j++) for (let i = floor((p.x - p.r - C.x0) / 16); i <= floor((p.x + p.r - C.x0) / 16); i++) {
@@ -37917,9 +38142,16 @@ HDRAW.gate = function (K, lv, o) {
 };
 
 // ---------------- the bridges' posts (10-country.js puts them down each side of a road over a river) ----------------
+// A road crosses on a bridge of stone: 0 a pier of its parapet, 1 a lantern pillar at each end of it. A track crosses on
+// a footbridge of timber: 2 a post of its rail, 3 a lantern hung on a post
 HDRAW.bpost = function (K, lv, o) {
-  const { rc, px } = K, Wd = HPAL.wood, I = HPAL.iron;
-  if (!lv) { K.begin(4, 10); rc(1, 2, 2, 8, Wd[3]); rc(1, 2, 1, 8, Wd[5]); rc(0, 1, 4, 2, Wd[2]); rc(0, 1, 4, 1, Wd[4]); rc(0, 5, 4, 1, HPAL.cloth[2]); return; }
+  const { rc, px } = K, Wd = HPAL.wood, I = HPAL.iron, S = HPAL.stone;
+  if (lv === 0) { K.begin(6, 11); rc(1, 3, 4, 8, S[3]); rc(1, 3, 1, 8, S[4]); rc(4, 3, 1, 8, S[2]); rc(1, 7, 4, 1, S[2]); rc(0, 1, 6, 2, S[4]); rc(0, 1, 6, 1, S[5]); px(5, 2, S[2]); return; }
+  if (lv === 1) {
+    K.begin(9, 27); rc(2, 9, 5, 18, S[3]); rc(2, 9, 1, 18, S[4]); rc(6, 9, 1, 18, S[2]); for (let y = 13; y < 25; y += 4) rc(2, y, 5, 1, S[2]);
+    rc(1, 7, 7, 2, S[4]); rc(1, 7, 7, 1, S[5]); rc(1, 25, 7, 2, S[2]); rc(1, 25, 7, 1, S[4]); K.lantern(3, 2); rc(4, 6, 1, 1, I[3]); return;
+  }
+  if (lv === 2) { K.begin(4, 10); rc(1, 2, 2, 8, Wd[3]); rc(1, 2, 1, 8, Wd[5]); rc(0, 1, 4, 2, Wd[2]); rc(0, 1, 4, 1, Wd[4]); rc(0, 5, 4, 1, HPAL.cloth[2]); return; }
   // a lantern on a post, hung from an arm over the road
   K.begin(9, 24); rc(1, 4, 2, 20, Wd[3]); rc(1, 4, 1, 20, Wd[5]); rc(0, 22, 4, 2, Wd[2]); rc(1, 4, 7, 1, Wd[4]); px(2, 5, Wd[2]); px(3, 6, Wd[2]);
   rc(6, 5, 1, 2, I[3]); K.lantern(5, 7); px(6, 3, I[4]);
@@ -37933,6 +38165,10 @@ HDRAW.bpost = function (K, lv, o) {
 //    castle     coursed stone, a square tower at each corner, a gatehouse; a stone keep             the near warden's hall
 //    fortress   dressed stone, round towers under slate, a great gatehouse; an inner wall, and       the far wardens' halls
 //               behind it the keep, the armoury and the storehouse
+//               (out in the borderlands of a wider country, the third ring: a great fortress, laid    the farthest hall
+//               out on the grand plan. Half as wide again, a tower more on each long wall, the keep
+//               between two towers of its own in an inner ward with a chapel, and two barracks, kennels
+//               and a drill yard in the outer)
 //  A stronghold stands on the nearest dry ground to where its place was put, and the wood is cut back from it; nothing
 //  else in the country moves for it. Its wall is a line nobody walks through but at the gate, and the gate is shut to
 //  anyone not of the garrison until it is broken (axes do it; swords hardly), the place falls, or there is peace.
@@ -37956,7 +38192,9 @@ const HCT = {
   stockade: { n: 'stockade', H: 72, N: -56, S: 50, wall: 1, pass: 16, ghp: 240, timber: 1, bow: { dmg: 5, range: 150, cd: 110 } },
   fort: { n: 'fort', H: 80, N: -62, S: 56, wall: 1, pass: 16, ghp: 480, timber: 1, bow: { dmg: 5, range: 160, cd: 104 } },
   castle: { n: 'castle', H: 116, N: -92, S: 86, wall: 2, pass: 32, ghp: 1300, bow: { dmg: 6, range: 175, cd: 96 } },
-  fortress: { n: 'fortress', H: 136, N: -104, S: 96, wall: 3, pass: 32, ghp: 2400, bow: { dmg: 7, range: 185, cd: 92 }, inner: -16 }
+  fortress: { n: 'fortress', H: 136, N: -104, S: 96, wall: 3, pass: 32, ghp: 2400, bow: { dmg: 7, range: 185, cd: 92 }, inner: -16 },
+  // (the grand plan: not a kind of its own but the way a fortress in the far ring is laid out; its kind stays a fortress)
+  grand: { n: 'fortress', H: 196, N: -156, S: 124, wall: 3, pass: 32, ghp: 3200, bow: { dmg: 7, range: 185, cd: 92 }, inner: -34 }
 };
 const HCT_IN = 700;   // what the inner gate of a fortress takes to break
 const hCastleTier = s => s.kind === 'camp' ? (s.lv >= 2 ? 'fort' : 'stockade') : s.kind === 'hold' ? (HC.regs[s.reg].ring >= 2 ? 'fortress' : 'castle') : '';
@@ -37985,6 +38223,14 @@ function hCastleLayout(tier) {
     blds: [['keep', 3, 0, -40, 50, 16, 'keep'], ['barracks', 3, -74, 48, 30, 14, 'barracks'], ['forge', 3, 78, 48, 27, 12, 'armory'], ['store', 1, 86, -52, 22, 8, 'store'], ['well', 1, -86, -54, 8, 5], ['place', 8, -30, 14, 6, 4, '', { fire: 72 }]],
     posts: { yard: [16, 26], gate: [0, 28], res: [-74, 56], keep: [0, -22], patrol: [[-40, 66], [40, 66], [40, -8], [-40, -8]] }, loot: { keep: [0, -28], armory: [78, 56], store: [86, -44] }
   };
+  if (tier === 'grand') return {   // a fortress on the grand plan
+    gate: ['cgate', 3, 72, [0, -58]], gbow: 2, inner: ['cgate', 0, 52], mid: [-104, 34],
+    towers: [['ctower', 3, -76, -80, [0, -31], 'west keep tower'], ['ctower', 3, 76, -80, [0, -31], 'east keep tower']],
+    blds: [['keep', 4, 0, -92, 54, 16, 'keep'], ['forge', 3, -142, -52, 27, 12, 'armory'], ['store', 3, 142, -52, 28, 12, 'store'], ['shrine', 3, -140, -118, 28, 8], ['well', 1, 148, -116, 8, 5],
+      ['barracks', 4, -132, 78, 30, 14, 'barracks'], ['barracks', 4, 134, 58, 30, 14], ['yard', 1, -128, 114, 26, 6], ['kennel', 2, 134, 114, 30, 8],
+      ['place', 'c14', -86, 104, 11, 7], ['place', 'c14', 88, 106, 11, 7], ['well', 1, 54, 20, 8, 5], ['place', 8, -52, 28, 6, 4, '', { fire: 76 }]],
+    posts: { yard: [0, 62], gate: [0, 30], res: [-132, 86], keep: [0, -70], patrol: [[-64, 98], [64, 98], [64, 2], [-64, 2]] }, loot: { keep: [0, -80], armory: [-142, -44], store: [142, -44] }
+  };
   return {   // the fortress
     gate: ['cgate', 3, 72, [0, -58]], gbow: 2, inner: ['cgate', 0, 52], mid: [-40],
     blds: [['keep', 4, 0, -50, 54, 16, 'keep'], ['forge', 3, -100, -38, 27, 12, 'armory'], ['store', 3, 100, -38, 28, 12, 'store'], ['barracks', 4, -86, 60, 30, 14, 'barracks'], ['yard', 1, 86, 66, 26, 6], ['place', 'c14', 98, 20, 11, 7], ['well', 1, -30, 18, 8, 5], ['place', 8, 34, 26, 6, 4, '', { fire: 72 }]],
@@ -38000,7 +38246,8 @@ function hCastlesMake() {
   const C = HC; C.castles = {}; const ground = [];
   for (const s of C.sites) {
     const tier = hCastleTier(s); if (!tier) continue;
-    let T = HCT[tier], lay = tier, at = hCastleSpot(s, T), wet = 0;
+    let T = HCT[tier], lay = tier === 'fortress' && HC.regs[s.reg].ring >= 3 ? 'grand' : tier, at = hCastleSpot(s, HCT[lay], lay === 'grand' ? 400 : 240), wet = 0;
+    if (!at && lay === 'grand') { lay = 'fortress'; at = hCastleSpot(s, T); }   // (no room for the grand plan: a fortress's own)
     if (!at && tier === 'fortress') { lay = 'castle'; at = hCastleSpot(s, HCT.castle); }   // (no room for a fortress: the castle's plan, in the fortress's stone)
     if (!at) { at = [s.x, s.y]; wet = 1; }   // (no dry ground anywhere near: it is built where it is, and the water is its wall where there is water)
     const K = hCastlePlan(s, tier, lay, at[0], at[1], wet); C.castles[s.id] = K; ground.push({ x: K.x, y: round(K.y + (K.yS - K.yN) / 2 + K.yN - K.y), r: round(hypot(K.H, (K.yS - K.yN) / 2) + 26), castle: s.id });
@@ -38033,8 +38280,8 @@ function hCastleTrack(K) {
   C.roads.push({ pts, hw: 4 });
   for (const o of tiles) { if (C.k[o] === HK.water || C.k[o] === HK.bridge) continue; if (hKindPx((o % C.tw) * 16 + 8, ((o / C.tw) | 0) * 16 + 8, C.sites) === HK.road) C.k[o] = HK.road; }
 }
-// the nearest spot (out to 240) where its walls, and the ground in front of its gate, are dry and clear of every other place
-function hCastleSpot(s, T) {
+// the nearest spot (out to 240, or as far as reach) where its walls, and the ground in front of its gate, are dry and clear of every other place
+function hCastleSpot(s, T, reach) {
   const C = HC, others = C.sites.concat(C.wild || []);
   const ok = (cx, cy) => {
     const x0 = cx - T.H - 16, x1 = cx + T.H + 16, y0 = cy + T.N - 16, y1 = cy + T.S + 44; if (!hInCountry(x0, y0, 40) || !hInCountry(x1, y1, 40)) return false;
@@ -38043,7 +38290,7 @@ function hCastleSpot(s, T) {
     for (let y = y0; y <= y1; y += 8) for (let x = x0; x <= x1; x += 8) { const k = C.k[hTileOf(x, y)]; if (k === HK.water || k === HK.bridge) return false; }
     return true;
   };
-  for (let d = 0; d <= 240; d += 8) { const n = max(1, round(d * TAU / 16)); for (let i = 0; i < n; i++) { const a = i / n * TAU, cx = round(s.x + cos(a) * d), cy = round(s.y + sin(a) * d); if (ok(cx, cy)) return [cx, cy]; } }
+  for (let d = 0; d <= (reach || 240); d += 8) { const n = max(1, round(d * TAU / 16)); for (let i = 0; i < n; i++) { const a = i / n * TAU, cx = round(s.x + cos(a) * d), cy = round(s.y + sin(a) * d); if (ok(cx, cy)) return [cx, cy]; } }
   return null;
 }
 // the plan, in the country's own measure: where the walls and the gate are, what stands where, where each of the
@@ -38052,7 +38299,7 @@ function hCastlePlan(s, tier, lay, cx, cy, wet) {
   const C = HC, T = HCT[tier], G = HCT[lay], L = hCastleLayout(lay), art = T.wall, at = p => p ? [cx + p[0], cy + p[1]] : null;
   // (the way through the gate is whole squares of the ground, so that the way is found through it as it is walked)
   const gx0 = C.x0 + round((cx - G.pass / 2 - C.x0) / 16) * 16, gx1 = gx0 + G.pass, gx = (gx0 + gx1) / 2;
-  const K = { id: s.id, tier, lay, art, wet, x: cx, y: cy, H: G.H, x0: cx - G.H, x1: cx + G.H, yN: cy + G.N, yS: cy + G.S, ghp: tier === lay ? T.ghp : round(T.ghp * .8),
+  const K = { id: s.id, tier, lay, art, wet, x: cx, y: cy, H: G.H, x0: cx - G.H, x1: cx + G.H, yN: cy + G.N, yS: cy + G.S, ghp: tier === lay || lay === 'grand' ? G.ghp : round(T.ghp * .8),
     gate: { x: gx, x0: gx0, x1: gx1, y: cy + G.S, art: L.gate, w: L.gate[2], bows: L.gbow === 2 ? [[gx - 26, cy + G.S - 50], [gx + 26, cy + G.S - 50]] : L.gate[3] ? [[gx + L.gate[3][0], cy + G.S + L.gate[3][1]]] : [] },
     inner: null, towers: [], blds: [], loot: [], posts: {}, seed: s.seed };
   if (G.inner) { const iy = cy + G.inner, ix0 = C.x0 + round((cx - 16 - C.x0) / 16) * 16; K.inner = { x: ix0 + 16, x0: ix0, x1: ix0 + 32, y: iy, art: L.inner, w: L.inner[2] }; }
@@ -38313,20 +38560,22 @@ HDRAW.cgate = function (K, lv, o) {
 // Those inside fight only whoever is inside (or in the gateway, once the gate is open or broken), and the gate's men only
 // whoever comes up to it: what stands off and shoots is for the bows on the towers. Which of them are dead is kept with
 // the place (L.m: a bit for each, in this order), so that a garrison you have thinned stays thinned
-const HCASTLE_RES = { stockade: [], fort: ['spear', 'archer'], castle: ['shield', 'spear', 'archer', 'brute'], fortress: ['shield', 'shield', 'spear', 'archer', 'archer', 'brute'] };
+const HCASTLE_RES = { stockade: [], fort: ['spear', 'archer'], castle: ['shield', 'spear', 'archer', 'brute'], fortress: ['shield', 'shield', 'spear', 'archer', 'archer', 'brute'],
+  grand: ['shield', 'shield', 'spear', 'spear', 'archer', 'archer', 'brute', 'brute'] };   // (a fortress on the grand plan keeps two barracks)
+const hCastleRes = K => HCASTLE_RES[K.lay === 'grand' ? 'grand' : K.tier];
 const HCHIEF = ['Osric Blackhand', 'Wulfgar the Lame', 'Red Hild', 'Grimbald Crowfoot', 'Ragna One-Eye', 'Hereward the Wolf', 'Ealdric Scar', 'Mother Ysolde', 'Cuthred Ashbeard', 'Sigrun the Grey'];
 function hCastleComp(s, K) {
   const lv = s.lv, out = [], add = (k, n) => { for (let i = 0; i < n; i++) out.push(k); }; let cap = 0;
   if (s.kind === 'camp') { add('shield', 1 + lv); add('brute', 1 + lv); add('archer', lv); add('spear', max(0, lv - 1)); cap = lv >= 2 ? 1 : 0; }
   else { const rv = hRivalOf(s), n = rv ? clamp(round(5 + 2 * lv + rv.str * .6), 6, 15) : 8; for (let i = 0; i < n; i++) out.push(i % 4 === 3 ? 'archer' : i % 4 === 1 ? 'spear' : i % 4 === 2 ? 'brute' : 'shield'); cap = 1; }
-  return (cap ? ['captain'] : []).concat(HCASTLE_RES[K.tier], out);
+  return (cap ? ['captain'] : []).concat(hCastleRes(K), out);
 }
 function hCastleRoles(K, comp) {
-  const P = K.posts, cap = comp[0] === 'captain' ? 1 : 0, nr = HCASTLE_RES[K.tier].length, out = comp.map((k, i) => i < cap ? 'keep' : i < cap + nr ? 'res' : 'yard');
+  const P = K.posts, cap = comp[0] === 'captain' ? 1 : 0, nr = hCastleRes(K).length, out = comp.map((k, i) => i < cap ? 'keep' : i < cap + nr ? 'res' : 'yard');
   const pick = (role, n, kinds) => { for (const k of kinds) for (let i = cap + nr; i < comp.length && n > 0; i++) if (out[i] === 'yard' && comp[i] === k) { out[i] = role; n--; } };
   pick('gate', 1, ['shield', 'brute']); pick('gate', 1, ['spear', 'brute', 'shield']); if (K.tier === 'fortress') pick('gate', 1, ['brute', 'shield', 'spear']);   // (no bow at the gate: a bow stands behind the line, and that is in the gateway)
   if (P.keep) pick('keep', K.tier === 'fort' ? 1 : 2, ['shield', 'spear']);
-  if (P.patrol) pick('patrol', K.tier === 'fortress' ? 3 : 2, ['spear', 'brute', 'shield']);
+  if (P.patrol) pick('patrol', K.lay === 'grand' ? 4 : K.tier === 'fortress' ? 3 : 2, ['spear', 'brute', 'shield']);
   return out;
 }
 // which of them are dead (a bit for each): those the place knows by name (L.m), and then, where it knows only how many are
@@ -38564,7 +38813,7 @@ function hWoodSpots(sg) {
       for (let j = max(0, floor((ya - C.y0) / 256)); j <= min((C.H >> 8) - 1, floor((yb - C.y0) / 256)); j++)
         for (let i = max(0, floor((xa - C.x0) / 256)); i <= min((C.W >> 8) - 1, floor((xb - C.x0) / 256)); i++)
           for (const t of hThings(i, j)) {
-            const ty = t[0], tx = t[1], lv = t[3]; if (t[2] !== 'wild' || !(lv === 0 || (lv >= 2 && lv <= 5)) || tx < xa || tx > xb || ty < ya || ty > yb || abs(ty - 184) < 24) continue;
+            const ty = t[0], tx = t[1], lv = t[3]; if (t[2] !== 'wild' || !(lv === 0 || (lv >= 2 && lv <= 5) || (lv >= 12 && lv <= 14)) || tx < xa || tx > xb || ty < ya || ty > yb || abs(ty - 184) < 24) continue;
             const sx = tx - s * 7, sy = ty + 1;
             if (abs(sx - mid) < half + 28 || !hInCountry(sx, sy, 20) || !hOpenLine(sx, 184, sx, sy, 0) || hInCastle(sx, sy, 240) || C.sites.some(q => q.kind !== 'grove' && hypot(q.x - sx, q.y - sy) < q.r + 120)) continue;
             out.push([sx, sy, s, tx, ty, abs(sx - gx) + abs(sy - 184) * .7]);
@@ -39691,6 +39940,8 @@ function hOnClaim(x, y, m = 0) {
   const A = hClaim(), dx = abs(x - A.cx) / (A.rx + m), dy = abs(y - A.cy) / (A.ry + m); if (dx ** A.n + dy ** A.n <= 1) return true;
   for (const r of A.rings) if (hypot(x - r[0], y - r[1]) <= r[2] + m) return true; return false;
 }
+// how wide the land is, in squares of the building grid (the fire's tip and its banner say)
+const hLandSquares = () => round(2 * hClaim().rx / BALANCE_CONFIG.build.cell);
 // how far a point lies past the land (0 on it)
 function hClaimGap(x, y) {
   const A = hClaim(), dx = x - A.cx, dy = y - A.cy, q = (abs(dx / A.rx) ** A.n + abs(dy / A.ry) ** A.n) ** (1 / A.n); let g = q <= 1 ? 0 : hypot(dx, dy) * (1 - 1 / q);
@@ -39741,7 +39992,8 @@ function hGridAt(kind, mx, my, seed) {
 function hKindWhy(kind, lack) {
   const S = HS, D = HB[kind], B = BALANCE_CONFIG.build; if (!D) return 'not here'; if (S.fire < D.fire) return hNeedFire(D.fire);
   const wit = hWitWhy(kind); if (wit) return wit;
-  let n = 0; for (const k in S.lots) if (S.lots[k].k === kind) n++;
+  // (the sanctuary's old brazier, rekindled, is the town's over and above what the fire keeps: 48-sanctuary.js)
+  let n = 0; for (const k in S.lots) if (S.lots[k].k === kind && !(kind === 'brazier' && hSanctOld(S.lots[k]))) n++;
   if (D.one && n) return 'the town has one';
   if (kind === 'brazier') { const m = B.brazier.most[clamp(S.fire, 0, 8)]; if (n >= m) return 'the fire keeps ' + m + ' lit at most: raise it for more'; }
   if (kind === 'campfire' && n >= B.wayfire.most) return B.wayfire.most + ' wayfires at most';
@@ -40020,6 +40272,361 @@ Object.assign(HDRAW, {
     o.door = cx;
   }
 });
+
+// ============================================================
+//  THE HEARTH: the sanctuary. The country just about the cold hearth as it is found on the first morning, the places a
+//  warden starts out from. Laid out once with the country (hSanctMake), by a hand of its own and last of all, so that
+//  everything else in the country is as it was; the town's side of the road toward the nearest outlaws' camp, and the
+//  other side:
+//    sign      on the road toward the camp, past the town's ground: read, it puts the camp on your map
+//    oldfire   a cold border brazier on the street's far verge, past the field: from a campfire up, four wood relight it,
+//              and from then on it is one of the town's border braziers, claiming its ring of ground (47-freeform.js)
+//    watch     a ruined watchtower on the camp's side: repaired, it sees a raid coming as far as a watch platform does,
+//              and from its top a long way of the country goes on your map (7-raids.js asks hSanctWatch)
+//    smithy    a forge fallen in, on the other side: repaired, two ore and a wood smelt an iron at it, as often as you like
+//    outcrop   iron in the rock above the forge, and ore lying at its foot
+//    grove     a stand of old timber, the giants of the wood (10-country.js asks HC.sanct.grove), and at its edge a
+//              woodsman's block, fallen logs to cut and a stack of timber already cut (taken once)
+//    runes     a runic shrine south of the town: knelt at, it teaches the next rune; after that, a blessing once a day
+//  The three goals of the start ask after it (1-hearth.js: hGoal): a woodcutter's lodge for the grove, the brazier
+//  rekindled, and the outlaws' palisade scouted. Its numbers: BALANCE_CONFIG.sanctuary.
+//  Kept with the town, in HS.sanct: what has been read, lit, repaired and taken; the day of the last blessing; whether
+//  the palisade has been scouted.
+// ============================================================
+
+const HSANCT_N = { sign: 'the signpost', oldfire: 'the cold brazier', watch: 'the old watchtower', smithy: 'the fallen forge', outcrop: 'the iron outcrop', camp: "the woodsman's block", runes: 'the runic shrine' };
+function hSanctBlank() { return { sign: 0, lit: 0, watch: 0, smithy: 0, runes: 0, bless: 0, timber: 0, scout: 0 }; }
+function hSanctLoad(S, d) { const q = S.sanct = hSanctBlank(); if (!d || typeof d !== 'object') return; for (const k in q) q[k] = max(0, d[k] | 0); }
+function hSanctSave() { return Object.assign({}, HS.sanct); }
+const hSanctAt = k => HC.sanct ? HC.sanct.list.find(p => p.k === k) || null : null;
+const hSanctCamp = () => HC.sanct && HC.sanct.camp >= 0 ? HC.sites[HC.sanct.camp] || null : null;
+// whether the old watchtower stands again (a watch platform's eyes, out on the road)
+const hSanctWatch = () => !!(HS && HS.sanct && HS.sanct.watch && hSanctAt('watch'));
+// whether the cold brazier is under a building put down over it, before it was lit (then it is gone)
+// whether a lot is the cold brazier, rekindled (it stands where the cold one stood; it is not counted against the
+// braziers the fire keeps: 47-freeform.js)
+const hSanctOld = L => { const p = HS && HS.sanct && HS.sanct.lit ? hSanctAt('oldfire') : null; return !!p && L.x === p.x && L.y === p.y; };
+const hSanctBuried = p => !HS.sanct.lit && typeof hUnderLot === 'function' && hUnderLot(p.x, p.y - 2);
+
+// ---------------- laid out with the country ----------------
+function hSanctMake() {
+  const C = HC, B = BALANCE_CONFIG.sanctuary, A = B.at, R = mulberry32((SEED ^ 0x53414e43) | 0), mid = hMid(), P = [];
+  // which way the first trouble lies: the nearest outlaws' camp (its side of the road is the sanctuary's '+')
+  let cm = null, cd = 1e9; for (const s of C.sites) if (s.kind === 'camp') { const d = hypot(s.x - mid, s.y - 184); if (d < cd) { cd = d; cm = s; } }
+  const sd = cm && cm.x < mid ? -1 : 1, Q = C.sanct = { list: P, camp: cm ? cm.id : -1, side: sd, grove: null };
+  // dry, open ground that can be walked to, clear of every other place; well off the road (verge: on its verge; town:
+  // in the town's own band, where nothing gathered may lie under it)
+  const ok = (x, y, r, o) => {
+    if (!hInCountry(x, y, r + 40)) return false; const t = hTileOf(x, y), k = C.k[t]; if (!C.ok[t] || !HK_COST[k] || k === HK.road || k === HK.bridge || (o.town && k !== HK.grass)) return false;
+    if (!o.town && hInTown(x - mid, y)) return false;
+    const lx = x - C.x0, ly = y - C.y0, rd = hMapAt(C.rd, lx, ly); if (o.verge ? rd < 140 || rd > 192 : rd < (o.town ? 140 : 188)) return false; if (hMapAt(C.wt, lx, ly) < 200) return false;
+    for (let i = 0; i < 8; i++) { const a = i * PI / 4, X = x + cos(a) * r * .8, Y = y + sin(a) * r * .6, kk = hInCountry(X, Y, 8) ? C.k[hTileOf(X, Y)] : HK.water; if (kk === HK.water || kk === HK.bridge || (!o.verge && kk === HK.road)) return false; }
+    for (const s of C.sites) if (hypot(s.x - x, s.y - y) < s.r + r + 30) return false;
+    for (const q of C.wild || []) if (hypot(q.x - x, q.y - y) < q.r + r + 40) return false;
+    if (hInCastle(x, y, r + 40)) return false;
+    for (const q of P) if (hypot(q.x - x, q.y - y) < q.r + r + 30) return false;
+    if (o.town) for (const n of C.nodes) if (abs(n.x - x) + abs(n.y - y) < r + 24) return false;
+    return true;
+  };
+  const find = (k, px, py, r, o = {}) => {
+    for (let d = 0; d <= (o.far || 300); d += 12) {
+      const n = max(1, round(d * TAU / 24)), a0 = R() * TAU;
+      for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, x = round(px + cos(a) * d), y = round(py + sin(a) * d * .8); if (ok(x, y, r, o)) { const p = { k, x, y, r, seed: (R() * 997) | 0, town: o.town ? 1 : 0 }; P.push(p); return p; } }
+    }
+    return null;
+  };
+  // the signpost: on the road's verge, out past the town's ground toward the camp
+  { const x = mid + sd * A.sign; let by = 184, br = 1e9; for (let y = -60; y < 430; y += 4) { const rd = hMapAt(C.rd, x - C.x0, y - C.y0); if (rd < br) { br = rd; by = y; } }
+    if (!find('sign', x, by - 24, 16, { verge: 1, far: 160 })) find('sign', x, by - 40, 16, { far: 240 }); }
+  // the cold brazier, the watchtower, the fallen forge and the outcrop over it, the shrine
+  // (where the street's verge there is crowded, a little smaller, further along it, over the road, or on the other side)
+  for (const [s, y, r, far] of [[1, 228, 40, 96], [1, 228, 32, 180], [1, 140, 32, 160], [-1, 228, 32, 180], [-1, 140, 32, 160]]) if (find('oldfire', mid + s * sd * A.oldfire, y, r, { town: 1, far })) break;
+  find('watch', mid + sd * A.watch, A.watchY, 50);
+  const sm = find('smithy', mid + sd * A.smithy, A.smithyY, 56);
+  const oc = sm ? find('outcrop', sm.x - sd * 30, sm.y - 190, 70, { far: 260 }) : null;
+  find('runes', mid + sd * A.runes, A.runesY, 46);
+  // the grove: of the stretches of wood about the town, the thickest, and at its edge nearest home the woodsman's block
+  let cp = null; { let best = null, bs = 0;
+    for (let a = 0; a < 16; a++) for (const d of [680, 880, 1080]) {
+      const ang = a / 16 * TAU, x = round(mid + cos(ang) * d), y = round(184 + sin(ang) * d * .7); if (!hInCountry(x, y, B.grove.r + 40) || hInTown(x - mid, y)) continue;
+      if (C.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 80) || (C.wild || []).some(q => hypot(q.x - x, q.y - y) < q.r + 80) || hInCastle(x, y, 120) || P.some(q => hypot(q.x - x, q.y - y) < q.r + B.grove.r + 20)) continue;
+      let n = 0, of = 0; for (let j = -150; j <= 150; j += 30) for (let i = -150; i <= 150; i += 30) { if (i * i + j * j > 150 * 150) continue; of++; if (C.k[hTileOf(x + i, y + j)] === HK.wood) n++; }
+      const sc = n / of - d / 20000; if (sc > bs) { bs = sc; best = [x, y]; }
+    }
+    if (best && bs > .2) {
+      const [gx, gy] = best, d = hypot(mid - gx, 184 - gy) || 1; Q.grove = { x: gx, y: gy, r: B.grove.r };
+      cp = find('camp', round(gx + (mid - gx) / d * B.grove.r * .8), round(gy + (184 - gy) / d * B.grove.r * .8), 54, { far: 200 });
+    }
+  }
+  // each is open ground: the wood, the marsh and the rock in it made grass (in the town's band, only its wood, which
+  // 10-country.js keeps cleared there as it reads the town's tiles: hSanctClear), nothing that grows stands in it
+  // (10-country.js reads C.wildG), and what lay under it is out of reach
+  for (const p of P) {
+    for (let j = floor((p.y - p.r - C.y0) / 16); j <= floor((p.y + p.r * 1.7 - C.y0) / 16); j++) for (let i = floor((p.x - p.r - C.x0) / 16); i <= floor((p.x + p.r - C.x0) / 16); i++) {
+      if (i < 0 || j < 0 || i >= C.tw || j >= C.th) continue; const o = j * C.tw + i, k = C.k[o];
+      if ((k === HK.wood || (!p.town && (k === HK.marsh || k === HK.rock))) && hSanctOpen(p, C.x0 + i * 16 + 8, C.y0 + j * 16 + 8)) C.k[o] = HK.grass;
+    }
+    for (const n of C.nodes) if (!n.sanct && hypot(n.x - p.x, n.y - p.y) < p.r * .7) n.cz = 1;
+  }
+  // (and what lies to be gathered about them, on the open ground made so)
+  if (cp) hSanctNodes(cp, 'log', B.grove.logs, 34, 76, R);
+  if (oc) hSanctNodes(oc, 'ore', B.ore, 50, 110, R, 1);
+  C.wildG = (C.wildG || []).concat(P.map(p => ({ x: p.x, y: p.y, r: p.r, sanct: p.k })));
+}
+// what lies to be gathered about a place: n of kind k, from d0 to d1 out from it (under: below it, at its foot, while
+// there is room there), on open ground that can be walked to. Put after everything else in the country, so every other's number stays its own
+function hSanctNodes(p, k, n, d0, d1, R, under) {
+  const C = HC;
+  for (let q = 0, t = 0; q < n && t < 400; t++) {
+    const a = under && t < 150 ? PI * (.15 + .7 * R()) : R() * TAU, d = d0 + R() * (d1 - d0), x = round(p.x + cos(a) * d), y = round(p.y + sin(a) * d * .7), o = hTileOf(x, y);
+    if (!hInCountry(x, y, 20) || C.k[o] !== HK.grass || !C.ok[o] || hMapAt(C.rd, x - C.x0, y - C.y0) < 150) continue;
+    if (C.nodes.some(m => !m.cz && abs(m.x - x) + abs(m.y - y) < 34) || C.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 12)) continue;
+    C.nodes.push({ id: C.nodes.length, k, x, y, reg: hRegAt(x, y).id, seed: (R() * 997) | 0, sanct: 1 }); q++;
+  }
+}
+// whether a point of the town's own band is the sanctuary's ground, kept open (10-country.js asks, when it reads the
+// town's tiles: the cold brazier's ring stays clear however the wood about the town stands)
+function hSanctClear(x, y) { const Q = HC.sanct; if (!Q) return false; for (const p of Q.list) if (p.town && hSanctOpen(p, x, y)) return true; return false; }
+// the open ground of a place: a ring of it, reaching further toward the viewer, so that no tall tree stands in front of it
+const hSanctOpen = (p, x, y) => hypot(x - p.x, (y - p.y) * (y > p.y ? .6 : 1)) < p.r;
+// the grove's giants (10-country.js asks, for a tile of wood): a tall fir where the land is dry, else a great broadleaf
+function hSanctGrove(X, Y) { const g = HC.sanct && HC.sanct.grove; return !!g && hypot(X - g.x, (Y - g.y) * 1.2) < g.r; }
+
+// ---------------- what each looks like ----------------
+// [{ k, lv, x, y, seed, b: what cannot be walked through, as [half width, depth] }], as each now stands
+function hSanctParts(p) {
+  const S = HS.sanct, x = p.x, y = p.y, out = [], put = (k, lv, ox, oy, o) => { const q = Object.assign({ k, lv, x: x + ox, y: y + oy, seed: (p.seed + out.length * 13) % 97 }, o); out.push(q); return q; };
+  if (p.k === 'sign') put('poi', HC.sanct.side > 0 ? 18 : 19, 0, 0, { b: [2, 2] });
+  else if (p.k === 'oldfire') { if (!S.lit && !hSanctBuried(p)) { put('brazier', 0, 0, 0); put('wild', 9, -9, 4); } }
+  else if (p.k === 'watch') { put('poi', S.watch ? 23 : 22, 0, 0, { b: [12, 8] }); put('wild', 7, 26, 10); if (!S.watch) { put('wild', 6, -28, 14); put('poi', 17, 18, 22); } else put('place', 5, -30, 18); }
+  else if (p.k === 'smithy') { put('poi', S.smithy ? 21 : 20, 0, 0, { b: [26, 10] }); put('wild', 9, 34, 12); if (!S.smithy) put('wild', 17, -22, 16); }
+  else if (p.k === 'outcrop') { put('poi', 28, 0, 0, { b: [30, 12] }); put('wild', 7, -40, 8); put('wild', 7, 38, 4); }
+  else if (p.k === 'camp') { put('poi', 25, -14, 6, { b: [5, 3] }); if (!S.timber) put('poi', 26, 16, 0, { b: [14, 5] }); put('wild', 17, -6, -16); put('wild', 16, 26, 14); }
+  else if (p.k === 'runes') { put('poi', 24, 0, 0, { b: [16, 8] }); put('place', 4, -34, 10, { b: [4, 3] }); put('place', 4, 32, 12, { b: [4, 3] }); put('wild', 16, -20, 24); }
+  return out;
+}
+// what cannot be walked through (10-country.js asks, with the rest of the country's)
+function hSanctBlocks() { if (!HC.sanct || !HS) return; for (const p of HC.sanct.list) for (const q of hSanctParts(p)) if (q.b) hBlock(q.x - q.b[0], q.y - q.b[1], q.x + q.b[0], q.y); }
+// what stands, for the frame being drawn (14-view.js asks)
+function hSanctList(list, lights, shine, x0, x1, y0, y1) {
+  const C = HC; if (!C.sanct || !HS) return; const S = HS.sanct;
+  for (const p of C.sanct.list) {
+    if (p.x + p.r + 90 < x0 || p.x - p.r - 90 > x1 || p.y + p.r + 60 < y0 || p.y - p.r - 100 > y1) continue;
+    for (const q of hSanctParts(p)) {
+      if (q.x < x0 || q.x > x1 || q.y < y0 - 10 || q.y > y1 + 70) continue; const sp = hearthSprite(q.k, q.lv, q.seed); list.push([q.y, 0, [q.y, q.x, q.k, q.lv, q.seed]]);
+      if (sp.glow.length || sp.fire.length || sp.win.length) shine.push([sp, q.x - sp.ax, q.y - sp.h, 0, 1]);
+      for (const f of sp.fire) list.push([q.y + .5, 2, () => hFlame(ctx, q.x - sp.ax + f[0], q.y - sp.h + f[1], f[2], .9)]);
+    }
+    if (p.k === 'watch' && S.watch) lights.push([p.x, p.y - 64, 80]);
+  }
+}
+// what gives light after dark (28-witch.js asks)
+function hSanctLights(lights, x0, x1, y0, y1) {
+  const C = HC; if (!C.sanct || !HS) return; const S = HS.sanct;
+  for (const p of C.sanct.list) {
+    if (p.x < x0 - 120 || p.x > x1 + 120 || p.y < y0 - 140 || p.y > y1 + 140) continue;
+    if (p.k === 'smithy' && S.smithy) lights.push([p.x - 4, p.y - 12, 44]);
+    else if (p.k === 'runes') lights.push([p.x, p.y - 22, S.runes ? 40 : 30]);
+    else if (p.k === 'camp') lights.push([p.x - 14, p.y, 18]);
+  }
+}
+// on the small map: each place, once it has been near enough to see (8-panels.js asks)
+function hSanctMini(dot, P) {
+  const C = HC; if (!C.sanct || !HS) return; const S = HS.sanct;
+  for (const p of C.sanct.list) { if (p.k === 'oldfire' && (S.lit || hSanctBuried(p))) continue; if (!hFogSeen(p.x, p.y)) continue; dot(P(p.x, p.y), p.k === 'runes' ? '#8fd8ff' : p.k === 'oldfire' ? '#ff9a3d' : '#d8c8a0', 2); }
+}
+
+// ---------------- what can be done at each ----------------
+// what is short of a price, in your pack and the store together ('' if nothing); and paying it, from the pack first
+function hSanctLack(c) { const S = HS; for (const r in c) if ((S.pack[r] | 0) + (S.stock[r] | 0) < c[r]) return r; return ''; }
+function hSanctPay(c) { const S = HS; for (const r in c) { let n = c[r]; const a = min(n, S.pack[r] | 0); S.pack[r] -= a; n -= a; S.stock[r] = max(0, S.stock[r] - n); } G.dirty = true; }
+const hSanctCost = c => Object.keys(c).map(r => c[r] + ' ' + r).join(', ');
+function hSanctNear(put) {
+  const C = HC, c = HU.cmd; if (!C.sanct || !HS || !c) return; const S = HS.sanct, B = BALANCE_CONFIG.sanctuary;
+  for (const p of C.sanct.list) {
+    if (abs(p.x - c.x) > p.r + 40 || abs(p.y - c.y) > p.r + 40) continue; const sx = p.x, sy = p.y + 10;
+    if (p.k === 'sign') put(sx, sy, 28, { label: S.sign ? 'read the signpost again' : 'read the signpost', ref: 'sanct:sign', h: 26, act: () => hSanctRead(p) }, -4);
+    else if (p.k === 'oldfire' && !S.lit && !hSanctBuried(p)) {
+      const c0 = { wood: B.brazier.wood }, cold = HS.fire < B.brazier.fire, lack = hSanctLack(c0);
+      put(sx, p.y + 6, 26, cold ? { label: 'the brazier wants a campfire at the hearth first', ref: 'sanct:fire', h: 24, act: () => { sfx('deny'); hSay('Its light would claim nothing for a hearth this low. Raise the hearth to a campfire first.', '#ff9a8a'); } }
+        : { label: lack ? 'rekindle the brazier: wants ' + hSanctCost(c0) : 'rekindle the brazier (' + hSanctCost(c0) + ')', ref: 'sanct:fire', hold: lack ? 0 : 50, h: 24, act: () => hSanctKindle(p) }, -6);
+    }
+    else if (p.k === 'watch') {
+      const c0 = { wood: B.watch.wood, stone: B.watch.stone }, lack = hSanctLack(c0);
+      put(sx, sy, 34, S.watch ? { label: 'look out from the watchtower', ref: 'sanct:look', hold: 30, h: 30, act: () => hSanctLook(p) }
+        : { label: lack ? 'repair the watchtower: wants ' + hSanctCost(c0) : 'repair the watchtower (' + hSanctCost(c0) + ')', ref: 'sanct:watch', hold: lack ? 0 : 90, h: 30, act: () => hSanctMend(p, 'watch', c0) }, -6);
+    }
+    else if (p.k === 'smithy') {
+      const c0 = { wood: B.smithy.wood, stone: B.smithy.stone }, M = B.smelt, cs = { ore: M.ore, wood: M.wood };
+      if (!S.smithy) { const lack = hSanctLack(c0); put(sx, sy, 34, { label: lack ? 'repair the forge: wants ' + hSanctCost(c0) : 'repair the forge (' + hSanctCost(c0) + ')', ref: 'sanct:smithy', hold: lack ? 0 : 90, h: 30, act: () => hSanctMend(p, 'smithy', c0) }, -6); }
+      else { const lack = hSanctLack(cs); put(sx, sy, 34, { label: lack ? 'smelt iron: wants ' + hSanctCost(cs) : 'smelt iron (' + hSanctCost(cs) + ')', ref: 'sanct:smelt', hold: lack ? 0 : M.hold, h: 30, act: () => hSanctSmelt(p) }, -6); }
+    }
+    else if (p.k === 'camp' && !S.timber) put(p.x + 16, p.y + 8, 26, { label: 'take the cut timber (+' + B.timber + ' wood)', ref: 'sanct:timber', hold: 40, h: 22, act: () => hSanctTimber(p) }, -4);
+    else if (p.k === 'runes') {
+      const today = hTownDay(); if (!S.runes) put(sx, sy, 32, { label: 'kneel at the runic shrine', ref: 'sanct:runes', hold: 60, h: 30, act: () => hSanctKneel(p) }, -6);
+      else if (S.bless !== today) put(sx, sy, 32, { label: "ask the shrine's blessing", ref: 'sanct:bless', hold: 40, h: 30, act: () => hSanctBless(p) }, -6);
+      else put(sx, sy, 32, { label: 'the shrine has blessed you today', ref: 'sanct:blessed', h: 30, act: () => hSay('The runes are quiet. Come back tomorrow.', '#8fd8ff') }, -6);
+    }
+  }
+}
+// the signpost: the name of the place the road goes to, and under it the outlaws' red mark. The camp goes on your map
+function hSanctRead(p) {
+  const S = HS, cm = hSanctCamp(), B = BALANCE_CONFIG.sanctuary; sfx('chime', 0);
+  if (!cm) { hSay('The signpost reads only "the town". Its other arm has rotted away.', '#d8c8a0'); return; }
+  const R = HC.regs[cm.reg], first = !S.sanct.sign; S.sanct.sign = 1; S.seen[cm.reg] = 1; if (typeof hFogReveal === 'function') hFogReveal(cm.x, cm.y, B.sign); G.dirty = true;
+  hSay('The signpost reads "' + R.name + '", ' + hWay(cm.x, cm.y) + '. Under it someone has cut a red mark: outlaws hold a palisade that way.', '#ffd35a');
+  if (first) G.banner = { text: 'THE ROAD TO ' + R.name.toUpperCase(), sub: 'an outlaws\' palisade lies ' + hWay(cm.x, cm.y) + ': it is on your map now', t: 0 };
+}
+// the cold brazier rekindled: from now on a border brazier of the town's, where it stands, already lit
+function hSanctKindle(p) {
+  const S = HS, B = BALANCE_CONFIG.sanctuary, c0 = { wood: B.brazier.wood }; if (S.fire < B.brazier.fire || S.sanct.lit) return false;
+  if (hSanctLack(c0)) { sfx('deny'); hSay('It wants ' + hSanctCost(c0) + ', from your pack or your store.', '#ff9a8a'); return false; }
+  hSanctPay(c0); S.sanct.lit = 1; const key = 'b' + (S.lid = (S.lid | 0) + 1); S.lots[key] = { k: 'brazier', lv: 1, up: 0, b: 0, seed: p.seed % 97, acc: 0, x: p.x, y: p.y };
+  sfx('fire', 0); hFx('ring', p.x, p.y - 20, { life: 24, r: 30, col: '#ffb347' }); if (typeof hClaimFix === 'function') hClaimFix(); hDirty();
+  G.banner = { text: 'THE BORDER BRAZIER BURNS', sub: 'its light claims the ground about it: build there as on the town\'s own land', t: 0 };
+  hSay('The old brazier catches. Its ring of light is the town\'s ground now.', '#ffb347'); return false;
+}
+// the watchtower or the forge made good
+function hSanctMend(p, k, c0) {
+  const S = HS; if (S.sanct[k]) return false; if (hSanctLack(c0)) { sfx('deny'); hSay('It wants ' + hSanctCost(c0) + ', from your pack or your store.', '#ff9a8a'); return false; }
+  hSanctPay(c0); S.sanct[k] = 1; sfx('build', 0); sfx('hammer', 0); hFx('dust', p.x, p.y - 4, { life: 18 }); TOWN.bkey = ''; hDirty();
+  if (k === 'watch') { G.banner = { text: 'THE WATCHTOWER STANDS', sub: 'a raid on the road is seen from it as far as from a watch platform', t: 0 }; hSanctLook(p); }
+  else { G.banner = { text: 'THE FORGE IS LIT AGAIN', sub: 'two ore and a wood smelt an iron here, as often as you like', t: 0 }; hSay('The forge draws again. Ore from the outcrop above it can be smelted here.', '#ffb347'); }
+  return false;
+}
+// from the top of the tower: the country about it on your map
+function hSanctLook(p) {
+  const S = HS, B = BALANCE_CONFIG.sanctuary; sfx('fire', 0); let n = typeof hFogReveal === 'function' ? hFogReveal(p.x, p.y, B.watch.see) : 0;
+  for (const R of HC.regs) if (!S.seen[R.id] && hypot(R.cx - p.x, R.cy - p.y) < B.watch.see) { S.seen[R.id] = 1; n++; }
+  hSay(n ? 'From the top you can see a long way. The country about it is on your map now.' : 'The road is quiet, as far as you can see from up here.', '#ffd35a'); G.dirty = true; return false;
+}
+function hSanctSmelt(p) {
+  const S = HS, M = BALANCE_CONFIG.sanctuary.smelt, cs = { ore: M.ore, wood: M.wood }; if (!S.sanct.smithy) return false;
+  if (hSanctLack(cs)) { sfx('deny'); hSay('Smelting wants ' + hSanctCost(cs) + ', from your pack or your store.', '#ff9a8a'); return false; }
+  hSanctPay(cs); let k = hPackAdd('iron', M.iron); if (k < M.iron) k += hAdd('iron', M.iron - k); sfx('anvil', 0);
+  hPopAt(p.x, p.y - 34, '+' + M.iron + ' iron', HRES_COL.iron); hFx('dust', p.x - 6, p.y - 14, { life: 10 }); return !hSanctLack(cs);   // (held, it goes on while the ore lasts)
+}
+function hSanctTimber(p) {
+  const S = HS, n = BALANCE_CONFIG.sanctuary.timber; if (S.sanct.timber) return false; S.sanct.timber = 1; TOWN.bkey = '';
+  let k = hPackAdd('wood', n); if (k < n) k += hAdd('wood', n - k); sfx('pickup', 0); if (k) hPopAt(p.x + 16, p.y - 20, '+' + k + ' wood', HRES_COL.wood);
+  hSay(k < n ? 'Good timber, cut and left to season. Your pack and the store could not hold all of it.' : 'Good timber, cut and left to season. Whoever cut it never came back for it.', '#d8c8a0'); hDirty(); return false;
+}
+function hSanctKneel(p) {
+  const S = HS, W = S.witch, B = BALANCE_CONFIG.sanctuary.runes; if (S.sanct.runes) return false; S.sanct.runes = 1; S.sanct.bless = hTownDay();
+  sfx('rite', 0); sfx('shrine', 0); hFx('ring', p.x, p.y - 6, { life: 28, r: 34, col: '#8fd8ff' }); G.dirty = true;
+  if (W) { W.ess = min(hEssMax(), W.ess + B.ess); const k = HWILD_RUNES.find(r => !W.runes.includes(r)); if (k) { hRuneLearn(k, 'cut into the shrine\'s stone'); return false; } }
+  hSay('The stones are warm under your hands. Your essence runs full.', '#8fd8ff'); return false;
+}
+function hSanctBless(p) {
+  const S = HS, W = S.witch, B = BALANCE_CONFIG.sanctuary.runes, u = HU.cmd, today = hTownDay(); if (S.sanct.bless === today) return false; S.sanct.bless = today;
+  if (u && u.st !== 'down') u.hp = u.maxhp; if (W) W.ess = min(hEssMax(), W.ess + B.bless);
+  sfx('shrine', 0); hFx('ring', p.x, p.y - 6, { life: 24, r: 28, col: '#8fd8ff' }); hSay('The shrine\'s blessing: your wounds close, and your essence rises.', '#8fd8ff'); G.dirty = true; return false;
+}
+
+// ---------------- a tick of it ----------------
+// the palisade scouted: near enough to it to count its stakes (28-witch.js asks, with the old places)
+function hSanctTick() {
+  const S = HS, u = HU.cmd; if (!S || !S.sanct || !u || S.sanct.scout || HU.t % 20 || u.st === 'down') return;
+  const cm = hSanctCamp(); if (!cm) return; const K = typeof hCastleOf === 'function' ? hCastleOf(cm) : null, cx = K ? K.x : cm.x, cy = K ? (K.yN + K.yS) / 2 : cm.y;
+  if (hypot(u.x - cx, u.y - cy) > BALANCE_CONFIG.sanctuary.scout) return;
+  S.sanct.scout = 1; S.seen[cm.reg] = 1; if (typeof hFogReveal === 'function') hFogReveal(cx, cy, 360); G.dirty = true; sfx('quest', 0);
+  const n = typeof hSiteComp === 'function' ? hSiteComp(cm).length : 0, L = hLandOf(cm), left = L.n >= 0 ? min(n, L.n) : n;
+  G.banner = { text: 'THE PALISADE, SCOUTED', sub: left ? 'about ' + left + ' outlaws hold it. take soldiers, or go round it' : 'it stands empty', t: 0 };
+  hSay(left ? 'Stakes, a watch platform each side of the gate, and about ' + left + ' of them inside. Not a fight for one alone.' : 'The palisade stands empty now.', '#ffd35a');
+}
+// the goals' own questions (1-hearth.js: hGoal). A town already past them is not sent back to them
+function hSanctLitGoal() { const S = HS; return !!S.sanct.lit || !hSanctAt('oldfire') || Object.values(S.lots).some(L => L.k === 'brazier' && L.lv > 0) || S.fire >= 3; }
+function hSanctScoutGoal() { const S = HS, cm = hSanctCamp(); if (S.sanct.scout || !cm) return true; const L = HS.land[cm.id]; return !!(L && (L.c > 0 || L.own)) || Object.values(S.lots).some(L2 => L2.k === 'barracks'); }
+
+// ---------------- the pictures (the place-of-the-wild kit's, numbered on from it: 31-wild-places.js) ----------------
+const HSANCT_ART = {
+  // a signpost: an arm toward the camp with the outlaws' red mark cut in it, and one back toward the fire with a flame
+  // (18: the camp to the east; 19: to the west)
+  18: (K, o) => hSanctSignArt(K, 1), 19: (K, o) => hSanctSignArt(K, -1),
+  // the forge fallen in: its hearth of stone, its chimney broken off, the roof's timbers down across it, the anvil
+  20: (K, o) => {
+    const { rc, px, ri } = K, S = HPAL.stone, Wd = HPAL.wood, I = HPAL.iron; K.begin(58, 40);
+    K.stone(6, 18, 26, 22, S, true); rc(6, 18, 26, 1, S[5]); let top = 0; for (let x = 6; x < 32; x++) { if (x % 2) top = clamp(top + ri(-2, 2), 0, 6); K.g.clearRect(x, 18, 1, top); }
+    rc(13, 30, 12, 10, '#140f14'); rc(14, 31, 10, 1, HPAL.ash[3]); for (let k = 0; k < 6; k++) px(ri(14, 23), ri(33, 38), HPAL.ash[ri(1, 3)]);
+    K.stone(10, 6, 7, 14, S); rc(9, 6, 9, 1, S[4]); K.g.clearRect(10, 6, 3, 3); K.g.clearRect(15, 6, 2, 1);
+    K.line(30, 39, 52, 14, Wd[2], 2); K.line(36, 39, 56, 22, Wd[1], 2); K.line(26, 22, 50, 38, Wd[3], 2); K.line(40, 14, 56, 18, Wd[2]);
+    for (const [tx, ty] of [[44, 30], [50, 26], [38, 34]]) { rc(tx, ty, 4, 2, HPAL.thatch[1]); px(tx + 1, ty, HPAL.thatch[3]); }
+    rc(34, 33, 9, 3, I[2]); rc(33, 32, 11, 1, I[4]); rc(37, 36, 3, 4, I[1]); rc(35, 39, 7, 1, I[2]);
+    hRock(K, 0, 39, 7, 4); hRock(K, 48, 39, 8, 4); K.atop(() => K.ivy(6, 26, 10, 14)); K.tuft(2, 39); K.tuft(53, 39);
+  },
+  // the forge made good: under a thatch on posts, the stone forge and its chimney, smoke from it and the fire in it, the
+  // anvil on its block, a quench tub, tongs on the wall
+  21: (K, o) => {
+    const { rc, px } = K, S = HPAL.stone, Wd = HPAL.wood, I = HPAL.iron; K.begin(58, 52);
+    for (const pxx of [3, 53]) K.post(pxx, 51, 34, Wd, 3); K.roof(0, 10, 58, 10, 'thatch', 5); rc(2, 19, 54, 1, HPAL.beam[1]);
+    K.stone(8, 30, 24, 22, S, true); rc(8, 30, 24, 1, S[5]); K.chim(15, 0, 8, 12, S); rc(13, 38, 14, 10, '#1b0c08'); rc(14, 41, 12, 6, '#5a1a0c'); rc(15, 43, 10, 3, '#c9452c'); rc(17, 44, 6, 1, '#ffb347'); px(19, 42, '#ffd35a');
+    o.glow.push([20, 44, 16, 'coal']); o.fire.push([20, 42, 3]);
+    rc(36, 42, 3, 10, Wd[2]); rc(35, 41, 5, 1, Wd[4]); rc(33, 38, 11, 3, I[3]); rc(32, 37, 13, 1, I[5]); rc(42, 38, 3, 1, I[3]); rc(36, 41, 5, 1, I[1]);
+    rc(46, 44, 8, 8, Wd[2]); rc(46, 44, 8, 1, Wd[4]); rc(47, 45, 6, 2, '#2e4a6b'); rc(46, 48, 8, 1, I[2]);
+    K.line(40, 22, 42, 30, I[3]); K.line(44, 22, 42, 30, I[2]); K.lit(8, 30, 24, 22); K.tuft(1, 51); K.tuft(55, 51);
+  },
+  // the watchtower in ruin: a stump of stone, its top broken jagged and open, stones fallen at its foot, ivy up it
+  22: (K, o) => {
+    const { rc, ri } = K, S = HPAL.stone; K.begin(30, 48);
+    K.stone(5, 10, 20, 38, S, true); K.lit(5, 10, 20, 38); let top = 0; for (let x = 5; x < 25; x++) { top = clamp(top + ri(-3, 3), 0, 14); K.g.clearRect(x, 10, 1, top); }
+    rc(11, 30, 7, 12, '#120d16'); rc(12, 29, 5, 1, '#120d16'); rc(13, 18, 3, 5, '#120d16');
+    hRock(K, 0, 47, 8, 5); hRock(K, 22, 47, 8, 4); K.atop(() => { K.ivy(5, 24, 10, 24); K.sh(19, 10, 6, 38, .18); }); K.tuft(9, 47); K.tuft(19, 47);
+  },
+  // the watchtower made good: stone to the top, a timber hoard round its head, and a beacon burning in an iron basket
+  23: (K, o) => {
+    const { rc, px } = K, S = HPAL.stone, Wd = HPAL.wood, I = HPAL.iron; K.begin(32, 74);
+    K.stone(6, 26, 20, 48, S, true); K.lit(6, 26, 20, 48); rc(12, 58, 8, 16, '#120d16'); K.door(12, 60, 8, 14, { dark: 1 }); rc(14, 36, 3, 5, '#120d16'); px(15, 38, '#ffb347');
+    rc(2, 18, 28, 8, Wd[2]); rc(2, 18, 28, 1, Wd[4]); rc(2, 25, 28, 1, Wd[0]); for (let x = 3; x < 30; x += 4) rc(x, 19, 1, 6, Wd[1]); for (const sx of [3, 27]) rc(sx, 26, 2, 5, Wd[1]);
+    rc(4, 10, 2, 8, Wd[2]); rc(26, 10, 2, 8, Wd[2]); rc(4, 9, 24, 2, Wd[3]); rc(4, 9, 24, 1, Wd[5]);
+    rc(12, 3, 8, 5, I[2]); rc(11, 2, 10, 1, I[4]); for (let x = 12; x < 20; x += 2) rc(x, 3, 1, 5, I[1]); rc(15, 8, 2, 2, I[1]);
+    rc(13, 1, 6, 2, '#ffb347'); px(15, 0, '#ffd35a'); o.fire.push([16, 2, 5]); o.glow.push([16, 2, 30, 'fire']);
+    K.atop(() => K.ivy(6, 60, 8, 14)); K.tuft(4, 73); K.tuft(25, 73);
+  },
+  // the runic shrine: a tall stone on a dais of two steps, its rune lit from within, a lesser stone either side
+  24: (K, o) => {
+    const { rc, px } = K, S = HPAL.stone, O = ['#1d2333', '#283246', '#35435c', '#475875', '#5e7190', '#7a8dab']; K.begin(50, 46);
+    K.stone(2, 38, 46, 8, S, true); rc(2, 38, 46, 1, S[5]); K.stone(8, 32, 34, 7, S, true); rc(8, 32, 34, 1, S[5]);
+    rc(19, 4, 12, 28, O[1]); rc(20, 2, 10, 2, O[1]); rc(22, 1, 6, 1, O[2]); rc(19, 4, 2, 28, O[3]); rc(29, 4, 2, 28, O[0]); rc(21, 3, 8, 1, O[4]);
+    for (const [gx, gy] of [[24, 8], [25, 9], [26, 10], [25, 11], [24, 12], [25, 13], [25, 14], [25, 15], [24, 16], [26, 16], [25, 17]]) px(gx, gy, '#8fd8ff'); px(25, 12, '#d8f4ff');
+    o.glow.push([25, 12, 14, 'rune']);
+    for (const sx of [6, 38]) { rc(sx, 20, 6, 12, O[1]); rc(sx + 1, 18, 4, 2, O[1]); rc(sx, 20, 1, 12, O[3]); px(sx + 2, 24, '#8fd8ff'); px(sx + 3, 26, '#8fd8ff'); }
+    K.lit(2, 32, 46, 14); K.tuft(0, 45); K.tuft(47, 45);
+  },
+  // the woodsman's block: a stump with an axe left in it, chips about it
+  25: (K, o) => {
+    const { rc, px } = K, Wd = HPAL.wood, I = HPAL.iron; K.begin(18, 16);
+    rc(4, 8, 10, 8, Wd[2]); rc(4, 8, 1, 8, Wd[4]); rc(13, 8, 1, 8, Wd[1]); rc(4, 7, 10, 2, '#c9a06a'); rc(6, 7, 6, 1, '#e0c08a'); px(8, 8, Wd[3]);
+    K.line(9, 7, 14, 1, Wd[3]); rc(7, 5, 4, 3, I[3]); px(7, 5, I[5]); px(10, 7, I[1]);
+    for (const [cx, cy] of [[1, 14], [15, 13], [2, 11], [16, 15]]) rc(cx, cy, 2, 1, '#c9a06a');
+  },
+  // the timber cut and stacked to season, on bearers, a stake each end
+  26: (K, o) => {
+    const { rc } = K, Wd = HPAL.wood; K.begin(32, 18); rc(2, 15, 28, 2, Wd[1]);
+    K.logpile(3, 15, 7, 3); K.post(1, 17, 12, Wd, 2); K.post(29, 17, 12, Wd, 2); rc(0, 4, 4, 1, Wd[4]); rc(28, 4, 4, 1, Wd[4]);
+  },
+  // the iron outcrop: a knuckle of rock streaked with rust, a seam of ore in it, a pick left leaning on it
+  28: (K, o) => {
+    const { rc, px, ri, R } = K, S = HPAL.stone, Wd = HPAL.wood, I = HPAL.iron, RU = ['#4a2418', '#6e3420', '#9a4a26', '#c2652e']; K.begin(68, 46);
+    hRock(K, 2, 45, 64, 42); K.atop(() => {
+      for (let k = 0; k < 7; k++) { const x0 = ri(6, 60), y0 = ri(10, 26), len = ri(8, 18); for (let t = 0; t < len; t++) { px(x0 + round(t * .3), y0 + t, RU[t < 3 ? 3 : 2]); if (R() < .5) px(x0 + round(t * .3) + 1, y0 + t, RU[1]); } }
+      for (let x = 14; x < 54; x++) { const y = round(28 + sin(x * .21) * 3); px(x, y, RU[0]); px(x, y + 1, RU[1]); if (R() < .25) px(x, y - 1, '#d8a27a'); }
+      K.sh(40, 4, 26, 42, .16);
+    });
+    K.line(54, 44, 60, 30, Wd[3]); rc(57, 28, 7, 2, I[3]); px(57, 29, I[5]); hRock(K, 0, 45, 10, 6); K.tuft(12, 45); K.tuft(46, 45);
+  }
+};
+function hSanctSignArt(K, f) {
+  const { rc, px } = K, Wd = HPAL.wood; K.begin(32, 34); const cx = 15, mx = x => f > 0 ? x : 31 - x;
+  K.post(cx, 33, 30, Wd, 3); rc(cx - 1, 3, 5, 1, Wd[4]);
+  // the upper arm, toward the camp: pointed at its end, the red mark cut in it
+  for (let x = 4; x < 28; x++) { const tip = x > 24 ? x - 24 : 0; rc(mx(x), 7 + tip, 1, 6 - tip * 2, x % 5 === 0 ? Wd[2] : Wd[3]); }
+  rc(f > 0 ? 4 : 5, 7, 23, 1, Wd[5]); for (const [x, y] of [[17, 9], [18, 10], [19, 9], [18, 9], [20, 10], [16, 10]]) px(mx(x), y, '#c9452c');
+  // the lower arm, home: shorter, and a flame burnt into it
+  for (let x = 6; x < 25; x++) { const tip = x < 9 ? 9 - x : 0; rc(mx(x), 16 + tip, 1, 5 - tip * 2, x % 4 === 0 ? Wd[2] : Wd[3]); }
+  rc(f > 0 ? 9 : 7, 16, 16, 1, Wd[5]); px(mx(13), 18, '#ffb347'); px(mx(13), 17, '#ffd35a'); px(mx(12), 19, '#c9452c'); px(mx(14), 19, '#c9452c');
+  K.tuft(cx - 5, 33); K.tuft(cx + 4, 33);
+}
+{ const base = HDRAW.poi; HDRAW.poi = function (K, lv, o) { const f = HSANCT_ART[lv]; if (f) f(K, o); else base(K, lv, o); }; }
 
 // ============================================================
 //  THE HEARTH: account sign-in, a two-choice town menu, and the player's saved private town.

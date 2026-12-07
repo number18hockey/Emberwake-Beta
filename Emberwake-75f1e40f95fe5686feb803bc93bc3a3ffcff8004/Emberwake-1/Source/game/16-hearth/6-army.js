@@ -149,7 +149,7 @@ function hXp(a, u, n) {
 // where each squad stands when the order is only to keep the town: I at the west gate, II at the east, III and the pack by
 // the fire. When a horn has sounded from one road, the first two both stand to it (a watchtower that has seen both keeps them split)
 function hPostFor(i) {
-  const S = HS, mid = hMid(), half = hTownHalf(), R = S.raid, one = R && R.st !== 'end' && R.side && !(R.two && hKindOn('tower')) ? R.side : 0;
+  const S = HS, mid = hMid(), half = hTownHalf(), R = S.raid, one = R && R.st !== 'end' && R.side && !(R.two && (hKindOn('tower') || hSanctWatch())) ? R.side : 0;
   if (i === 2) return [mid + 42, HPLAN.walk + 16, one ? (one < 0 ? PI : 0) : PI / 2]; if (i === 3) return [mid - 46, HPLAN.walk + 20, one ? (one < 0 ? PI : 0) : PI / 2];
   const sg = one || (i === 0 ? -1 : 1), deep = one && (i === 0 ? -1 : 1) !== one ? 34 : 0;
   return [mid + sg * (half - 30 - deep), HPLAN.walk - 2, sg < 0 ? PI : 0];

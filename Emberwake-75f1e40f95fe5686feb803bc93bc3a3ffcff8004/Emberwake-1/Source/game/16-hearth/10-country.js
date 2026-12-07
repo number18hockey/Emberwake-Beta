@@ -1,9 +1,12 @@
 // ============================================================
 //  THE HEARTH: the country.
-//  The town stands in the middle of a country five regions across and three deep, all of it seen from above and
-//  all of it made from the world's seed: woods, moors, fens, crags and the ashen land the dark has taken, two
-//  rivers, the old road running east and west through the town, and the tracks that join one region to the next.
-//    hCountryMake   makes it (once for each world)            hCountryTown   the town's own ground, again, as the light grows
+//  The town stands in the middle of a country seven regions across and five deep (a world begun before the country
+//  grew keeps the five by three it was made with: BALANCE_CONFIG.world), all of it seen from above and all of it made
+//  from the world's seed: woods, moors, fens, crags and the ashen land the dark has taken, rivers, ridges of rock,
+//  glades in the woods, the old road running east and west through the town, and the tracks that join one region to
+//  the next. Each ring of regions about the town is wilder than the one inside it: the third, the far borderlands.
+//    hCountrySize   how big it is, by the world's version      hCountryMake   makes it (once for each world)
+//    hCountryTown   the town's own ground, again, as the light grows
 //    HC.k           what each 16-pixel tile is (HK)            hKindAt / hCostAt / hFree   what is underfoot, and whether one can stand there
 //    hPath          a way from here to there (A*)              hWalkLine      whether the straight line is as good
 //    hChunk         the ground, painted a square at a time     hThings        what stands on it: trees, crags, reeds
@@ -17,8 +20,13 @@ const HK_COST = [1, .8, 2.2, 0, 0, 1.7, .85];   // how slow each is to cross (0:
 // what a region's kind of land does to the country's three fields, in spreads of each: [woods, rock, wet, ash, dry]
 const HBIO = { vale: [-.1, -.6, -.5, 0, 0], wood: [.9, -.4, -.2, 0, 0], moor: [-.9, .1, -.3, 0, .85], fen: [-.2, -.8, 1.1, 0, .12], crag: [-.3, 1.1, -.6, 0, .55], ash: [-.5, .3, -.3, 1, .3] };
 const HBIO_N = { vale: 'vale', wood: 'misty pinewood', moor: 'windswept moor', fen: 'cursed marsh', crag: 'ancient highlands', ash: 'ruined borderlands' };
-const HWOOD = .2, HROCK = 1.5, HMARSH = 1.3, HPOOL = 2;
-const HC = { key: null, x0: 0, y0: 0, W: HREG.cols * HREG.w, H: HREG.rows * HREG.h, tw: 0, th: 0, k: null, sol: null, gt: null, ok: null, fw: null, fh: null, fm: null, fa: null, fd: null, rd: null, wt: null, dw: 0, dh: 0, regs: [], sites: [], nodes: [], roads: [], rivers: [], blocks: [], gates: {}, bgrid: new Map(), chunks: new Map(), things: new Map(), map: null, mapKey: '', lit: -1, use: 0, painted: 0, rows: 0 };
+const HWOOD = .2, HROCK = 1.5, HMARSH = 1.3, HPOOL = 2, HCLIFF = 26;   // (HCLIFF: how tall a cliff's face is painted, in pixels)
+const HC = { key: null, cv: 1, glades: [], sanct: null, x0: 0, y0: 0, W: HREG.cols * HREG.w, H: HREG.rows * HREG.h, tw: 0, th: 0, k: null, sol: null, gt: null, ok: null, fw: null, fh: null, fm: null, fa: null, fd: null, rd: null, wt: null, dw: 0, dh: 0, regs: [], sites: [], nodes: [], roads: [], rivers: [], blocks: [], gates: {}, bgrid: new Map(), chunks: new Map(), things: new Map(), map: null, mapKey: '', lit: -1, use: 0, painted: 0, rows: 0 };
+// how big the country of a world is, by the version it was begun with (BALANCE_CONFIG.world.grids): set before the world's
+// town is read, since some of what is kept with it is measured in regions
+function hCountrySize(cv) {
+  const G2 = BALANCE_CONFIG.world.grids, v = G2[cv] ? cv : 1; HC.cv = v; HREG.cols = G2[v][0]; HREG.rows = G2[v][1]; HC.W = HREG.cols * HREG.w; HC.H = HREG.rows * HREG.h;
+}
 const hSm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 function hShuffle(a, R) { for (let i = a.length - 1; i > 0; i--) { const j = floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 const HREG_PRE = ['Alder', 'Crow', 'Harrow', 'Wend', 'Stag', 'Thorn', 'Mire', 'Hollow', 'Raven', 'Bracken', 'Elder', 'Fallow', 'Grey', 'Cold', 'Wither', 'Kettle', 'Marrow', 'Dun', 'Wolf', 'Sallow', 'Black', 'Rook', 'Hob', 'Long'];
@@ -30,6 +38,17 @@ function hFields(lx, ly) {
   const a = (1 - fx) * (1 - fy), b = fx * (1 - fy), c = (1 - fx) * fy, d = fx * fy;
   HF_w = C.fw[o] * a + C.fw[o + 1] * b + C.fw[o + LW] * c + C.fw[o + LW + 1] * d; HF_h = C.fh[o] * a + C.fh[o + 1] * b + C.fh[o + LW] * c + C.fh[o + LW + 1] * d;
   HF_m = C.fm[o] * a + C.fm[o + 1] * b + C.fm[o + LW] * c + C.fm[o + LW + 1] * d; HF_a = (C.fa[o] * a + C.fa[o + 1] * b + C.fa[o + LW] * c + C.fa[o + LW + 1] * d) / 255; HF_d = (C.fd[o] * a + C.fd[o + 1] * b + C.fd[o + LW] * c + C.fd[o + LW + 1] * d) / 255;
+}
+// the height of the land alone (the painter asks it often, about the cliffs)
+function hFh(lx, ly) {
+  const C = HC, tx = clamp(lx >> 4, 0, C.tw - 1), ty = clamp(ly >> 4, 0, C.th - 1), fx = clamp((lx - tx * 16) / 16, 0, 1), fy = clamp((ly - ty * 16) / 16, 0, 1), LW = C.tw + 1, o = ty * LW + tx, f = C.fh;
+  return (f[o] * (1 - fx) + f[o + 1] * fx) * (1 - fy) + (f[o + LW] * (1 - fx) + f[o + LW + 1] * fx) * fy;
+}
+// whether a point is bare rock, as the painter has it: high ground, off the roads, out of the water, outside every place
+// (off the bottom of the country it is: no cliff is painted there)
+function hRockPx(lx, ly, sites) {
+  const C = HC; if (ly >= C.H) return true; if (hFh(lx, ly) <= HROCK || hMapAt(C.rd, lx, ly) <= 176 || hMapAt(C.wt, lx, ly) < 150) return false;
+  for (const s of sites) { const dx = lx + C.x0 - s.x, dy = ly + C.y0 - s.y; if (dx * dx + dy * dy < s.r * s.r) return false; } return true;
 }
 // how far a point is from the nearest road (or river), read off its map: under 128 is on it, and each 5 more is a pixel further off
 function hMapAt(map, lx, ly) {
@@ -45,7 +64,7 @@ const hInTown = (dx, py) => abs(dx) < 800 && py > -40 && py < 360;
 function hKindPx(lx, ly, sites) {
   const C = HC, dx = lx - C.W / 2, py = ly + C.y0, rd = hMapAt(C.rd, lx, ly); hFields(lx, ly);
   if (HFREE.cut.size && HFREE.cut.has((ly >> 4) * C.tw + (lx >> 4))) return HK.grass;   // (wood the town has felled: 47-freeform.js)
-  if (hInTown(dx, py)) { if (rd < 128) return HK.road; const e = hPlanEdge(dx, hTownHalf()); return hTownWood(py, e[0], e[1]) ? HK.wood : HK.grass; }
+  if (hInTown(dx, py)) { if (rd < 128) return HK.road; if (hSanctClear(lx + C.x0, py)) return HK.grass; const e = hPlanEdge(dx, hTownHalf()); return hTownWood(py, e[0], e[1]) ? HK.wood : HK.grass; }
   // (a river is water a little past its banks, and a bridge is wider than its road: at the scale of tiles neither may have a gap)
   const water = hMapAt(C.wt, lx, ly) < 152 || HF_m > HPOOL;
   if (rd < (water ? 158 : 128)) return water ? HK.bridge : HK.road;
@@ -59,13 +78,14 @@ function hKindPx(lx, ly, sites) {
 // (HF_w must be current: hFields)
 const hTownWood = (py, eN, eS) => py < eN - 6 ? (py > eN - 70 || HF_w > HWOOD) : py > eS + 6 ? (py < eS + 70 || HF_w > HWOOD) : false;
 function hCountryMake() {
-  const C = HC; if (C.key === SEED) return; C.key = SEED; const t0 = performance.now();
+  const C = HC, key = SEED + ':' + C.cv; if (C.key === key) return; C.key = key; const t0 = performance.now(), V2 = C.cv > 1, WB = BALANCE_CONFIG.world, hi = (HREG.cols - 1) >> 1, hj = (HREG.rows - 1) >> 1;
   const R = mulberry32((SEED ^ 0x434f554e) | 0), W = C.W, H = C.H, tw = C.tw = W >> 4, th = C.th = H >> 4, LW = tw + 1, mx = W / 2, my = H / 2 + .5;
   C.x0 = round(hMid() - W / 2); C.y0 = 184 - H / 2; C.chunks.clear(); C.things.clear(); C.map = null; C.lit = hTownHalf();
   // the regions, and the land each is
-  const b1 = hShuffle(['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'], R), b2 = hShuffle(['ash', 'crag', 'moor', 'ash', 'wood', 'fen'], R), used = new Set(); let n1 = 0, n2 = 0; C.regs = [];
+  // (each ring's lands, shuffled in turn: the first worlds' two lists are shuffled exactly as they always were)
+  const lands = WB.lands[C.cv].map(l => hShuffle(l.slice(), R)), nl = [0, 0, 0, 0], used = new Set(); C.regs = []; C.glades = [];
   for (let j = 0; j < HREG.rows; j++) for (let i = 0; i < HREG.cols; i++) {
-    const home = i === 2 && j === 1, ring = max(abs(i - 2), abs(j - 1)), bio = home ? 'vale' : ring === 1 ? b1[n1++] : b2[n2++]; let name = 'Hearthvale';
+    const home = i === hi && j === hj, ring = max(abs(i - hi), abs(j - hj)), bio = home ? 'vale' : lands[ring - 1][nl[ring]++]; let name = 'Hearthvale';
     if (!home) do { const suf = HREG_SUF[bio]; name = HREG_PRE[floor(R() * HREG_PRE.length)] + suf[floor(R() * suf.length)]; } while (used.has(name)); used.add(name);
     C.regs.push({ i, j, id: j * HREG.cols + i, ring, bio, home, name, x: C.x0 + i * HREG.w, y: C.y0 + j * HREG.h, cx: home ? hMid() : round(C.x0 + (i + .5) * HREG.w + (R() - .5) * 420), cy: home ? 184.5 : round(C.y0 + (j + .5) * HREG.h + (R() - .5) * 300) });
   }
@@ -81,10 +101,11 @@ function hCountryMake() {
     const m = hSm(520, 1000, hypot(lx - mx, (ly - my) * 1.6));
     fw[o] += mix(0) + (1 - m) * .5; fh[o] = lerp(-1, fh[o] + mix(1), m); fm[o] = lerp(-1, fm[o] + mix(2), m); fa[o] = round(clamp(mix(3), 0, 1) * 255); fd[o] = round(clamp(mix(4), 0, 1) * 255);
   }
+  if (V2) hCountryShape(LW, th);
   // rivers, and the roads: each drawn into a map of how far off it is
   const dw = C.dw = W >> 2, dh = C.dh = H >> 2; C.wt = new Uint8Array(dw * dh).fill(255); C.rd = new Uint8Array(dw * dh).fill(255); C.rivers = []; C.roads = []; C.brT = null;
-  const sg = R() < .5 ? 1 : -1;
-  for (const [bx, amp] of [[mx + sg * (1260 + R() * 340), 150], [mx - sg * (2380 + R() * 480), 190]]) { const p1 = R() * 6, p2 = R() * 6, pts = []; for (let y = -24; y <= H + 24; y += 4) { const x = bx + sin(y * .0031 + p1) * amp + sin(y * .0083 + p2) * 55; if (((y + 24) / 4) % 8 === 0) pts.push([x + C.x0, y + C.y0]); hStamp(C.wt, x, y, 14 + sin(y * .011 + p1) * 3); } C.rivers.push(pts); }
+  const sg = R() < .5 ? 1 : -1, RV = [[mx + sg * (1260 + R() * 340), 150], [mx - sg * (2380 + R() * 480), 190]]; if (V2 && WB.rivers > 2) RV.push([mx + sg * (3900 + R() * 500), 210]);
+  for (const [bx, amp] of RV) { const p1 = R() * 6, p2 = R() * 6, pts = []; for (let y = -24; y <= H + 24; y += 4) { const x = bx + sin(y * .0031 + p1) * amp + sin(y * .0083 + p2) * 55; if (((y + 24) / 4) % 8 === 0) pts.push([x + C.x0, y + C.y0]); hStamp(C.wt, x, y, 14 + sin(y * .011 + p1) * 3); } C.rivers.push(pts); }
   const road = (ax, ay, bx, by, hw, wob) => {
     const d = hypot(bx - ax, by - ay) || 1, n = ceil(d / 3), nx = -(by - ay) / d, ny = (bx - ax) / d, ph = R() * 90, pts = [];
     for (let k = 0; k <= n; k++) { const t = k / n, o = sin(t * PI) * wob * (fbm(t * 3.1 + ph, ph * 1.7, 2) - .5) * 2.6, x = lerp(ax, bx, t) + nx * o, y = lerp(ay, by, t) + ny * o; hStamp(C.rd, x, y, hw); if (k % 8 === 0 || k === n) pts.push([x + C.x0, y + C.y0]); }
@@ -92,22 +113,23 @@ function hCountryMake() {
   };
   const nd = (i, j) => { const r = C.regs[j * HREG.cols + i]; return [r.cx - C.x0, r.cy - C.y0]; };
   for (let j = 0; j < HREG.rows; j++) {
-    const hw = j === 1 ? 10 : 6;
-    for (let i = 0; i < HREG.cols - 1; i++) { let a = nd(i, j), b = nd(i + 1, j); if (j === 1 && i === 1) b = [mx - 800, my]; if (j === 1 && i === 2) a = [mx + 800, my]; road(a[0], a[1], b[0], b[1], hw, 110); }
+    const hw = j === hj ? 10 : 6;
+    for (let i = 0; i < HREG.cols - 1; i++) { let a = nd(i, j), b = nd(i + 1, j); if (j === hj && i === hi - 1) b = [mx - 800, my]; if (j === hj && i === hi) a = [mx + 800, my]; road(a[0], a[1], b[0], b[1], hw, 110); }
     const a = nd(0, j), b = nd(HREG.cols - 1, j); road(-30, a[1] + (R() - .5) * 80, a[0], a[1], hw, 40); road(b[0], b[1], W + 30, b[1] + (R() - .5) * 80, hw, 40);
   }
   road(mx - 800, my, mx + 800, my, 10, 0);
-  for (let i = 0; i < HREG.cols; i++) for (let j = 0; j < HREG.rows - 1; j++) { let a = nd(i, j), b = nd(i, j + 1); if (i === 2 && j === 0) b = [mx - 640, my]; if (i === 2 && j === 1) a = [mx + 640, my]; road(a[0], a[1], b[0], b[1], 6, 90); }
+  for (let i = 0; i < HREG.cols; i++) for (let j = 0; j < HREG.rows - 1; j++) { let a = nd(i, j), b = nd(i, j + 1); if (i === hi && j === hj - 1) b = [mx - 640, my]; if (i === hi && j === hj) a = [mx + 640, my]; road(a[0], a[1], b[0], b[1], 6, 90); }
   // the places of the country: one at the heart of each region, by its crossroads, and others off in its corners
   C.sites = [];
   const wet = (x, y) => hMapAt(C.wt, x - C.x0, y - C.y0) < 200, site = (reg, kind, x, y, lv, main) => { const st = { id: C.sites.length, reg: reg.id, kind, x: round(x), y: round(y), r: HSITE_R[kind], lv, main: main ? 1 : 0, seed: (R() * 1e6) | 0 }; C.sites.push(st); return st; };
   const spot = (reg, far) => { for (let k = 0; k < 60; k++) { const x = reg.x + 170 + R() * (HREG.w - 340), y = reg.y + 150 + R() * (HREG.h - 300); if (wet(x, y) || hInTown(x - hMid(), y)) continue; if (hypot(x - hMid(), y - 184) < far) continue; if (C.sites.some(q => hypot(q.x - x, q.y - y) < 300)) continue; return [x, y]; } return null; };
-  const holds = hShuffle(C.regs.filter(r => r.ring === 2 && r.bio !== 'ash'), R).slice(0, 2).map(r => r.id); holds.push(hShuffle(C.regs.filter(r => r.ring === 1), R)[0].id);
+  const holds = V2 ? WB.halls.map(rg => hShuffle(C.regs.filter(r => r.ring === rg && r.bio !== 'ash'), R)[0].id)
+    : hShuffle(C.regs.filter(r => r.ring === 2 && r.bio !== 'ash'), R).slice(0, 2).map(r => r.id); if (!V2) holds.push(hShuffle(C.regs.filter(r => r.ring === 1), R)[0].id);
   for (const reg of C.regs) {
     if (reg.home) { for (const kind of ['den', 'ruin', 'barrow']) { const p = spot(reg, kind === 'ruin' ? 420 : 560); if (p) site(reg, kind, p[0], p[1], 1); } continue; }
     const ang = R() * 6.283, cx = reg.cx + cos(ang) * 96, cy = reg.cy + sin(ang) * 96, lv = reg.ring + (R() < .35 ? 1 : 0);
     const main = holds.includes(reg.id) ? 'hold' : reg.bio === 'ash' ? 'barrow' : reg.bio === 'crag' ? (R() < .6 ? 'mine' : 'den') : reg.bio === 'fen' ? (R() < .5 ? 'barrow' : 'den') : R() < .55 ? 'camp' : R() < .5 ? 'den' : 'barrow';
-    site(reg, main, cx, cy, main === 'hold' ? (reg.ring === 1 ? 1 : 2) : reg.bio === 'ash' ? 3 : lv, 1);
+    site(reg, main, cx, cy, main === 'hold' ? min(3, reg.ring) : reg.bio === 'ash' ? 3 + (reg.ring > 2 ? 1 : 0) : lv, 1);
     for (const kind of hShuffle(['den', 'ruin', 'barrow', 'grove', 'ruin', 'den'], R).slice(0, 2)) { const p = spot(reg, 0); if (p) site(reg, reg.bio === 'ash' && kind === 'den' ? 'barrow' : kind, p[0], p[1], reg.ring); }
   }
   // (a country with fewer than two outlaws' camps has nearly nobody on its roads to fear and little on the war table to
@@ -137,16 +159,48 @@ function hCountryMake() {
     const x0 = reg.x + 40, y0 = reg.y + 40, x1 = reg.x + HREG.w - 40, y1 = reg.y + HREG.h - 40, b = reg.bio, all = (k, n, ok) => { for (let q = 0; q < n; q++) node(reg, k, ok, x0, y0, x1, y1); };
     if (reg.home) { for (const sgn of [-1, 1]) { node(reg, 'log', null, hMid() + sgn * 250, 196, hMid() + sgn * 420, 224); node(reg, 'log', null, hMid() + sgn * 430, 150, hMid() + sgn * 640, 226); node(reg, 'stone', null, hMid() + sgn * 380, 150, hMid() + sgn * 700, 226); node(reg, 'wreck', null, hMid() + sgn * 520, 147, hMid() + sgn * 780, 168); node(reg, 'berry', null, hMid() + sgn * 300, 200, hMid() + sgn * 620, 230); } }
     all('log', b === 'vale' || b === 'wood' ? 6 : 2, (i, j) => near(i, j, HK.wood)); all('stone', b === 'crag' ? 6 : b === 'moor' ? 4 : 3, null); all('berry', b === 'fen' ? 2 : b === 'ash' ? 0 : 4, null);
-    all('wreck', reg.home ? 1 : 2, (i, j) => near(i, j, HK.road)); all('ore', b === 'crag' ? 5 : b === 'moor' || b === 'ash' ? 2 : reg.ring ? 1 : 0, b === 'crag' ? (i, j) => near(i, j, HK.rock) : null); all('shard', b === 'ash' ? 5 : reg.ring === 2 ? 1 : 0, null);
+    all('wreck', reg.home ? 1 : 2, (i, j) => near(i, j, HK.road)); all('ore', b === 'crag' ? 5 : b === 'moor' || b === 'ash' ? 2 : reg.ring ? 1 : 0, b === 'crag' ? (i, j) => near(i, j, HK.rock) : null); all('shard', b === 'ash' ? 5 : reg.ring >= 2 ? 1 : 0, null);
   }
   // crystal, in the far crags and the ash: placed by a hand of its own, so that the rest of the country is as it always was
-  { const R2 = mulberry32((SEED ^ 0x43525953) | 0); for (const reg of C.regs) { if (reg.home) continue; const b = reg.bio, n = b === 'crag' || b === 'ash' ? (reg.ring | 0) : reg.ring === 2 ? 1 : 0; for (let q = 0; q < n; q++) node(reg, 'crystal', b === 'crag' ? (i, j) => near(i, j, HK.rock) : null, reg.x + 40, reg.y + 40, reg.x + HREG.w - 40, reg.y + HREG.h - 40, R2); } }
+  { const R2 = mulberry32((SEED ^ 0x43525953) | 0); for (const reg of C.regs) { if (reg.home) continue; const b = reg.bio, n = b === 'crag' || b === 'ash' ? (reg.ring | 0) : reg.ring >= 2 ? 1 : 0; for (let q = 0; q < n; q++) node(reg, 'crystal', b === 'crag' ? (i, j) => near(i, j, HK.rock) : null, reg.x + 40, reg.y + 40, reg.x + HREG.w - 40, reg.y + HREG.h - 40, R2); } }
   // the old places of the country (31-wild-places.js): last of all, by a hand of their own, so the rest is as it was
   C.wild = []; C.wildG = null; if (typeof hWildMake === 'function') hWildMake();
   // the strongholds (41-castles.js): last of all, on ground of their own, so the rest is as it was
   C.castles = null; if (typeof hCastlesMake === 'function') hCastlesMake();
+  // the sanctuary about the hearth (48-sanctuary.js): after the strongholds, on ground of its own
+  C.sanct = null; if (typeof hSanctMake === 'function') hSanctMake();
   hBlocksBuild();
   C.ms = round(performance.now() - t0);
+}
+// the land of a country of the second kind, shaped further before its tiles are read (by a hand of its own): ridges of
+// rock along the high ground, which a road or a river cuts through (a pass, a gorge), and glades in the woods, a few of
+// them with a pool. LW, th: the lattice's width and the tiles down
+function hCountryShape(LW, th) {
+  const C = HC, R = mulberry32((SEED ^ 0x52494447) | 0), Q = BALANCE_CONFIG.world, RG = Q.ridges, GL = Q.glades, fh = C.fh, fw = C.fw, fm = C.fm, mx = C.W / 2, my = C.H / 2;
+  const bump = (cx, cy, r, f) => { const i0 = max(0, floor((cx - r) / 16)), i1 = min(LW - 1, ceil((cx + r) / 16)), j0 = max(0, floor((cy - r) / 16)), j1 = min(th, ceil((cy + r) / 16)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * LW + i, hypot(i * 16 - cx, j * 16 - cy)); };
+  for (const reg of C.regs) {
+    if (reg.home) continue; const x0 = reg.x - C.x0, y0 = reg.y - C.y0, n = reg.bio === 'crag' ? RG.crag : reg.ring >= 2 ? RG[reg.bio] | 0 : 0;
+    // a ridge: a few legs, turning a little at each, highest along its middle and tapering to its two ends, its width
+    // swelling and narrowing as it goes. Its spine stands at rise however low the land about it lies (so that it is one
+    // unbroken wall of rock, with a cliff along its foot), and lifts the ground about it a little as well
+    for (let k = 0; k < n; k++) {
+      const legs = RG.legs[0] + floor(R() * (RG.legs[1] - RG.legs[0] + 1)), w = RG.wide[0] + R() * (RG.wide[1] - RG.wide[0]), P = [[x0 + 220 + R() * (HREG.w - 440), y0 + 200 + R() * (HREG.h - 400)]]; let a = R() * TAU;
+      const ph = R() * TAU; for (let l = 0; l < legs; l++) { a += (R() - .5) * 1.2; const d = RG.leg[0] + R() * (RG.leg[1] - RG.leg[0]), p = P[P.length - 1]; P.push([clamp(p[0] + cos(a) * d, 40, C.W - 40), clamp(p[1] + sin(a) * d * .7, 40, C.H - 40)]); }
+      let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9; for (const p of P) { bx0 = min(bx0, p[0]); by0 = min(by0, p[1]); bx1 = max(bx1, p[0]); by1 = max(by1, p[1]); }
+      const m = w * 3, i0 = max(0, floor((bx0 - m) / 16)), i1 = min(LW - 1, ceil((bx1 + m) / 16)), j0 = max(0, floor((by0 - m) / 16)), j1 = min(th, ceil((by1 + m) / 16));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const px = i * 16, py = j * 16; let best = 1e9, bt = 0;
+        for (let s = 1; s < P.length; s++) { const [ax, ay] = P[s - 1], [bx, by] = P[s], vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1, t = clamp(((px - ax) * vx + (py - ay) * vy) / L2, 0, 1), d = hypot(px - ax - vx * t, py - ay - vy * t); if (d < best) { best = d; bt = (s - 1 + t) / (P.length - 1); } }
+        if (best < m) { const wl = w * (.82 + .3 * sin(bt * 11 + ph)), g = Math.sqrt(sin(PI * (.06 + .88 * bt))) * Math.exp(-(best * best) / (2 * wl * wl)), o = j * LW + i; fh[o] = max(fh[o] + RG.rise * .35 * g, RG.rise * g); }
+      }
+    }
+    // glades: the wood thinned to nothing in a ring, a pool in one of them now and then
+    if (reg.bio === 'wood') for (let k = 0; k < GL.n; k++) {
+      const r = GL.r[0] + R() * (GL.r[1] - GL.r[0]), cx = x0 + 200 + R() * (HREG.w - 400), cy = y0 + 180 + R() * (HREG.h - 360), pool = R() * GL.pool < 1;
+      bump(cx, cy, r * 1.4, (o, d) => { const t = 1 - hSm(r * .7, r * 1.4, d); fw[o] -= 2.6 * t; if (pool) fm[o] += 2.7 * (1 - hSm(r * .12, r * .42, d)); });
+      C.glades.push({ x: round(cx + C.x0), y: round(cy + C.y0), r: round(r) });
+    }
+  }
 }
 const HSITE_R = { den: 74, barrow: 84, ruin: 84, camp: 104, hold: 176, mine: 84, grove: 64 };
 const hRegAt = (x, y) => HC.regs[clamp(floor((y - HC.y0) / HREG.h), 0, HREG.rows - 1) * HREG.cols + clamp(floor((x - HC.x0) / HREG.w), 0, HREG.cols - 1)];
@@ -169,6 +223,7 @@ function hBlocksBuild() {
   if (HS) hTownBlocks();
   if (typeof hSiteBlocks === 'function') hSiteBlocks();
   if (typeof hWildBlocks === 'function') hWildBlocks();
+  if (typeof hSanctBlocks === 'function') hSanctBlocks();
   HFREE.gen++;   // (what is walked round has changed: the town's people look for their ways again)
   for (const b of C.blocks) {
     for (let j = floor(b.y0 / 64); j <= floor(b.y1 / 64); j++) for (let i = floor(b.x0 / 64); i <= floor(b.x1 / 64); i++) { const key = j * 8192 + i; let a = C.bgrid.get(key); if (!a) C.bgrid.set(key, a = []); a.push(b); }
@@ -259,18 +314,23 @@ function hWalkLine(ax, ay, bx, by, light, team) {
 }
 
 // ---------------- what stands on the ground: trees, crags, reeds, the bridges' posts ----------------
-// the bridges: down each side of a road where it is over a river, a post every so far, and a lantern on a post at each
-// end (as [y, x, 'bpost', 0 or 1, seed]; worked out once for each country, from its roads and its rivers)
+// the bridges: down each side of a road where it is over a river, a post every so far, and a lantern at each end (as
+// [y, x, 'bpost', level, seed]; worked out once for each country, from its roads and its rivers). A road crosses on a
+// bridge of stone (its parapet's piers 0, its lantern pillars 1); a track on a footbridge of timber (2 and 3), and out.tb
+// keeps where each of those stands, so the painter lays planks there and setts everywhere else
 function hBridgePosts() {
-  const C = HC; if (C.brT) return C.brT; const out = C.brT = [];
+  const C = HC; if (C.brT) return C.brT; const out = C.brT = []; out.tb = [];
   for (const r of C.roads) {
-    const P = r.pts, sm = [], off = r.hw + 5;
+    const P = r.pts, sm = [], off = r.hw + 5, tim = r.hw <= 4 ? 2 : 0;
     for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], d = hypot(bx - ax, by - ay) || 1, n = max(1, round(d / 4)); for (let k = 0; k < n; k++) sm.push([lerp(ax, bx, k / n), lerp(ay, by, k / n), (bx - ax) / d, (by - ay) / d]); }
-    const post = (q, lv, s) => { const x = q[0] - q[3] * off * s, y = q[1] + q[2] * off * s; if (hInCountry(x, y, 16)) out.push([round(y), round(x), 'bpost', lv, out.length]); };
+    const post = (q, lv, s) => { const x = q[0] - q[3] * off * s, y = q[1] + q[2] * off * s; if (hInCountry(x, y, 16)) out.push([round(y), round(x), 'bpost', lv + tim, out.length]); };
     for (let i = 0, a = -1; i <= sm.length; i++) {
       const wet = i < sm.length && hMapAt(C.wt, sm[i][0] - C.x0, sm[i][1] - C.y0) < 152;
       if (wet && a < 0) a = i;
-      else if (!wet && a >= 0) { const b = i - 1; if (b - a >= 2) { for (let k = a + 1; k < b; k += 5) { post(sm[k], 0, 1); post(sm[k], 0, -1); } for (const e of [max(0, a - 1), min(sm.length - 1, b + 1)]) { post(sm[e], 1, 1); post(sm[e], 1, -1); } } a = -1; }
+      else if (!wet && a >= 0) {
+        const b = i - 1;
+        if (tim) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let k = max(0, a - 2); k <= min(sm.length - 1, b + 2); k++) { x0 = min(x0, sm[k][0]); y0 = min(y0, sm[k][1]); x1 = max(x1, sm[k][0]); y1 = max(y1, sm[k][1]); } out.tb.push([x0 - off - 6, y0 - off - 6, x1 + off + 6, y1 + off + 6]); }
+        if (b - a >= 2) { for (let k = a + 1; k < b; k += 5) { post(sm[k], 0, 1); post(sm[k], 0, -1); } for (const e of [max(0, a - 1), min(sm.length - 1, b + 1)]) { post(sm[e], 1, 1); post(sm[e], 1, -1); } } a = -1; }
     }
   }
   return out;
@@ -281,17 +341,27 @@ function hThings(cx, cy) {
   const list = [], x0 = cx * 256, y0 = cy * 256, lit = hTownHalf(), sites = (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > x0 - s.r - 20 && s.x - C.x0 < x0 + 276 + s.r && s.y - C.y0 > y0 - s.r - 20 && s.y - C.y0 < y0 + 276 + s.r);
   for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
     const tx = (x0 >> 4) + i, ty = (y0 >> 4) + j; if (tx >= C.tw || ty >= C.th) continue; const k = C.k[ty * C.tw + tx], h1 = hh(tx, ty, 71), h2 = hh(tx, ty, 72), h3 = hh(tx, ty, 73), h4 = hh(tx, ty, 74);
-    const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), put = (kind, lv, ox = 0, oy = 0) => list.push([round(Y + oy), round(X + ox), kind, lv, (h4 * 997) | 0]);
+    const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), put = (kind, lv, ox = 0, oy = 0, sd = (h4 * 997) | 0) => list.push([round(Y + oy), round(X + ox), kind, lv, sd]);
     // (under a building nothing stands; where the town felled the wood, a stump, and here and there a bush: 47-freeform.js)
     if (HFREE.under.has(ty * C.tw + tx)) continue; if (HFREE.cut.has(ty * C.tw + tx)) { if (h3 < .34) put('tree', 3); else if (h3 < .42) put('tree', 2); continue; }
     if (sites.some(s => hypot(X - s.x, Y - s.y) < s.r * .86)) continue;
     if (k === HK.wood) {
-      hFields(lx, ly); const ash = HF_a > .5, dry = HF_d > .5;
+      hFields(lx, ly); const ash = HF_a > .5, dry = HF_d > .5, deep = HF_w - HWOOD, ox = (h3 - .5) * 14 + (h1 < .5 ? 8 : -8), oy = (h4 - .5) * 12;
       if (hMapAt(C.rd, lx, ly) < 150) { if (h3 < .3) put('tree', 2); continue; }
-      put('wild', ash ? (h3 < .7 ? 0 : 1) : dry ? (h3 < .62 ? 3 : h3 < .8 ? 2 : 4) : h3 < .46 ? 2 : h3 < .8 ? 3 : h3 < .9 ? 4 : 5);
-      if (h4 > .42 && !ash) put('wild', h4 > .8 ? 3 : dry ? 3 : 2, (h3 - .5) * 14 + (h1 < .5 ? 8 : -8), (h4 - .5) * 12);
-      if (h4 < .1) put('tree', 2, 6, 5);
+      if (ash) { put('wild', h3 < .7 ? 0 : 1); if (h4 < .1) put('tree', 2, 6, 5); continue; }
+      // (the sanctuary's grove of old timber: the giants stand close, with fern and saplings between: 48-sanctuary.js)
+      if (hSanctGrove(X, Y)) { if (h3 < .42) { put('wild', dry ? 12 : 13, 0, 0, ((h4 * 997) | 0) % 37); if (h4 < .45) put('wild', 16, ox, oy + 4); } else if (h3 < .6) put('wild', 15, ox, oy); else if (h3 > .94) put('wild', 17, -ox, 5); else if (h4 < .5) put('wild', 16, ox * .5, oy); continue; }
+      // (in the heart of a wood the giants stand, a tall fir where the land is dry, else a great broadleaf, turning where
+      // the year has turned in that stretch of it; and under them, fern)
+      if (deep > .75 && h3 < .3) { put('wild', dry ? 12 : fbm(tx * .031, ty * .031 + 9.1, 1) > .6 ? 14 : 13, 0, 0, ((h4 * 997) | 0) % 37); if (h4 < .5) put('wild', 16, ox, oy + 4); continue; }
+      // (at its edge the wood is young: birch, saplings, a broadleaf here and there, fern and bushes along it)
+      if (deep < .2) { put('wild', h3 < .3 ? 4 : h3 < .55 ? 2 : h3 < .72 ? 15 : dry ? 3 : 2); if (h4 > .6) put('wild', h4 > .85 ? 16 : 15, ox, oy); else if (h4 < .14) put('tree', 2, 6, 5); continue; }
+      put('wild', dry ? (h3 < .62 ? 3 : h3 < .8 ? 2 : 4) : h3 < .46 ? 2 : h3 < .8 ? 3 : h3 < .9 ? 4 : 5);
+      if (h4 > .42) put('wild', h4 > .8 ? 3 : dry ? 3 : 2, ox, oy);
+      if (h4 < .1) put('tree', 2, 6, 5); else if (h3 > .955) put('wild', 17, -ox, 5); else if (h1 > .88) put('wild', 16, -ox * .6, 6);
     } else if (k === HK.grass) {
+      // (at the foot of a cliff, the stone that has come down off it)
+      if (ty > 0 && C.k[(ty - 1) * C.tw + tx] === HK.rock) { if (h3 < .3) put('wild', 7, 0, -3); else if (h3 < .38) put('wild', 6, 0, -2); continue; }
       if (hInTown(dx, Y)) {
         // (where the town has cut the wood back: stumps, and bushes at the new edge)
         const wasWood = Y < 144 || Y > 238, lots = abs(dx) < lit + 30 && Y > 92 && Y < 262; if (lots) { if (h3 > .97 && (Y < 100 || Y > 256)) put('tree', 2); continue; }
@@ -300,7 +370,12 @@ function hThings(cx, cy) {
       if (hMapAt(C.rd, lx, ly) < 150) continue; hFields(lx, ly);
       if (HF_a > .5) { if (h3 < .035) put('wild', 0); else if (h3 < .07) put('wild', 9); else if (h3 < .1) put('tree', 4); }
       else if (h3 < .012) put('wild', HF_d > .5 ? 3 : 2); else if (h3 < .05) put('tree', 2); else if (h3 < .075) put('tree', 4); else if (h3 < .11 && HF_d < .5) put('wild', 8); else if (h3 < .13 && HF_d > .5) put('wild', 10);
-    } else if (k === HK.rock) { put('wild', 6, 0, 0); if (h4 > .5) put('wild', 7, h3 * 10 - 5, 6); }
+    } else if (k === HK.rock) {
+      // (the cliff's face is painted on the ground: on a tile whose lower edge is the face nothing stands; on the high
+      // ground above it a boulder here and there, loose stones, a wind-bent pine where the land is not ashen)
+      if (ty + 1 < C.th && C.k[(ty + 1) * C.tw + tx] !== HK.rock) continue; hFields(lx, ly);
+      if (h3 < .14) put('wild', 6); else if (h3 < .27) put('wild', 7, h3 * 10 - 5, 2); else if (h3 > .95 && HF_a < .5) put('wild', 3, 0, 0, ((h4 * 997) | 0) % 37);
+    }
     else if (k === HK.marsh) { if (h3 < .55) put('wild', 11); if (h3 > .93) put('wild', 1); }
   }
   for (const b of hBridgePosts()) { const bx = b[1] - C.x0, by = b[0] - C.y0; if (bx >= x0 && bx < x0 + 256 && by >= y0 && by < y0 + 256) list.push(b); }
@@ -320,7 +395,12 @@ function hChunk(cx, cy, now) {
     // slow noise, one value for each 4 by 4 block, so the grass lies in soft patches; and the town's own edge of the wood, for each column
     for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) N[j * NW + i] = fbm(((X0 >> 2) + i) * .11, ((Y0 >> 2) + j) * .11 + 31.7, 2);
     for (let x = 0; x < S; x++) { const e = hPlanEdge(X0 + x - mid, lit); eN[x] = e[0]; eS[x] = e[1]; eC[x] = e[2]; }
-    ch = { cv: m[0], g: m[1], img: m[1].createImageData(S, S), row: 0, N, eN, eS, eC, use: C.use, x0: X0, y0: Y0, x1: X0 + S, y1: Y0 + S, cx, cy, sites: (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > X0 - s.r && s.x - C.x0 < X0 + S + s.r && s.y - C.y0 > Y0 - s.r && s.y - C.y0 < Y0 + S + s.r) };
+    ch = { cv: m[0], g: m[1], img: m[1].createImageData(S, S), row: 0, N, eN, eS, eC, use: C.use, x0: X0, y0: Y0, x1: X0 + S, y1: Y0 + S, cx, cy, sites: (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > X0 - s.r && s.x - C.x0 < X0 + S + s.r && s.y - C.y0 > Y0 - s.r && s.y - C.y0 < Y0 + S + s.r),
+      tb: hBridgePosts().tb.filter(b => b[2] > X0 + C.x0 && b[0] < X0 + S + C.x0 && b[3] > Y0 + C.y0 && b[1] < Y0 + S + C.y0),   // (tb: the footbridges of timber here)
+      // and, for each column, what the painter knows of the rock: whether each of the six rows above was rock (a bit
+      // each, the last row lowest), how far down the rock is known to go on unbroken, and where it was found to end
+      up: new Uint8Array(S), vr: new Int32Array(S).fill(-1), nr: new Int32Array(S) };
+    for (let x = 0; x < S; x++) for (let d = 6; d >= 1; d--) ch.up[x] = (ch.up[x] << 1) | (Y0 - d >= 0 && hRockPx(X0 + x, Y0 - d, ch.sites) ? 1 : 0);
     C.chunks.set(key, ch);
     if (C.chunks.size > 120) { let old = null, ok = 0; for (const [k2, v] of C.chunks) if (v !== ch && (!old || v.use < old.use)) { old = v; ok = k2; } C.chunks.delete(ok); }
   }
@@ -331,13 +411,13 @@ function hChunk(cx, cy, now) {
 }
 let HGP = null;
 function hChunkRows(ch, rows) {
-  const C = HC, S = 256, a = ch.img.data, X0 = ch.x0, Y0 = ch.y0, mid = C.W / 2, N = ch.N, NW = (S >> 2) + 1, eN = ch.eN, eS = ch.eS, eC = ch.eC, sites = ch.sites, y1 = min(S, ch.row + rows);
+  const C = HC, S = 256, a = ch.img.data, X0 = ch.x0, Y0 = ch.y0, mid = C.W / 2, N = ch.N, NW = (S >> 2) + 1, eN = ch.eN, eS = ch.eS, eC = ch.eC, sites = ch.sites, y1 = min(S, ch.row + rows), up = ch.up, vr = ch.vr, nr = ch.nr;
   if (!HGP) { const P = HGROUND; HGP = { GR: P.GR.map(hRgb), HE: P.HE.map(hRgb), AS: P.AS.map(hRgb), MR: P.MR.map(hRgb), WA: P.WA.map(hRgb), FL: P.FL.map(hRgb), DR: HPAL.dirt.map(hRgb), ST: HPAL.stone.map(hRgb), WD: HPAL.wood.map(hRgb) }; }
   const { GR, HE, AS, MR, WA, FL, DR, ST, WD } = HGP;
   for (let y = ch.row; y < y1; y++) {
     const ly = Y0 + y, py = ly + C.y0;
     for (let x = 0; x < S; x++) {
-      const lx = X0 + x, dx = lx - mid, n = N[(y >> 2) * NW + (x >> 2)], sp = hh(lx, ly, 17), o = (y * S + x) * 4, rdv = hMapAt(C.rd, lx, ly); let c; hFields(lx, ly);
+      const lx = X0 + x, dx = lx - mid, n = N[(y >> 2) * NW + (x >> 2)], sp = hh(lx, ly, 17), o = (y * S + x) * 4, rdv = hMapAt(C.rd, lx, ly); let c, dk = 1, rk = false; hFields(lx, ly);
       if (hInTown(dx, py)) {
         const rd = abs(py - 184.5) - (12.5 + (hh(lx >> 2, 9, SEED) - .5) * 3), pl = (dx / 82) * (dx / 82) + ((py - 174) / 46) * ((py - 174) / 46), hr = (dx / 21) * (dx / 21) + ((py - 155) / 9) * ((py - 155) / 9);
         if (hr < 1) c = DR[hr > .7 ? 2 : sp < .25 ? 2 : 1];
@@ -351,38 +431,63 @@ function hChunkRows(ch, rows) {
         } else if (rd < 2.5 && sp < .55) c = DR[sp < .2 ? 2 : 3];
         else if (rdv < 128 + (sp - .5) * 14) c = DR[n + (sp - .5) * .5 > .56 ? 4 : 3];   // (the tracks that leave the road)
         else {
-          const wood = hTownWood(py, eN[x], eS[x]), t = n + (sp - .5) * .24 - (wood ? .16 : 0);
+          const wood = hTownWood(py, eN[x], eS[x]) && !hSanctClear(lx + C.x0, py), t = n + (sp - .5) * .24 - (wood ? .16 : 0);
           c = GR[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < .014) c = GR[0]; else if (sp > .993 && !wood && eC[x] > .5) c = FL[(lx + ly) % 3];
           if (!wood && eC[x] > .5 && ((py > 118 && py < 170) || (py > 200 && py < 252)) && sp > .9) c = GR[5];
         }
       } else {
         const wtv = hMapAt(C.wt, lx, ly), pool = HF_m - HPOOL, water = wtv < 128 || pool > 0, road = rdv < 128 + (sp - .5) * 16;
         let st = null, sd = 9; for (const s of sites) { const d = hypot(lx + C.x0 - s.x, py - s.y) / s.r; if (d < sd) { sd = d; st = s; } }
-        if ((wtv < 152 || pool > 0) && rdv < 158) { const pk = (lx + ly) & 3; c = rdv > 150 ? WD[sp < .5 ? 0 : 1] : WD[pk === 0 ? 1 : sp < .2 ? 2 : sp > .85 ? 4 : 3]; }   // a bridge: planks, and a rail down each side
+        if ((wtv < 152 || pool > 0) && rdv < 158) {
+          let tim = false; for (const b of ch.tb) if (lx + C.x0 > b[0] && lx + C.x0 < b[2] && py > b[1] && py < b[3]) { tim = true; break; }
+          if (tim) { const pk = (lx + ly) & 3; c = rdv > 150 ? WD[sp < .5 ? 0 : 1] : WD[pk === 0 ? 1 : sp < .2 ? 2 : sp > .85 ? 4 : 3]; }   // a footbridge: planks, and a rail down each side
+          else if (rdv > 140) c = rdv > 152 ? ST[1] : rdv > 146 ? ST[3] : ST[sp < .2 ? 4 : 5];   // a bridge of stone: its parapets, coped
+          else { const rowI = ly >> 2, off = (rowI & 1) * 3, gx = (lx + off) % 6, gy = ly & 3, cell = hh(((lx + off) / 6) | 0, rowI, 61); c = gx === 0 || gy === 0 ? ST[1] : gy === 1 ? ST[cell > .7 ? 5 : 4] : ST[cell > .8 ? 4 : cell > .4 ? 3 : 2]; }   // and its deck, laid in setts
+        }
         else if (water) {
           const depth = max(wtv < 128 ? (128 - wtv) / 5 : 0, pool > 0 ? pool * 26 : 0), rip = ((lx + (ly >> 1) * 3) % 17 === 0 || (lx * 3 + ly * 5) % 41 === 0) && sp > .35;
           c = depth < 1.6 ? (sp < .5 ? WA[5] : WA[4]) : WA[depth < 4 ? 3 : depth < 8 ? 2 : 1]; if (rip && depth >= 1.6) c = WA[depth < 6 ? 4 : 3]; if (depth > 9 && sp < .2) c = WA[0];
+          if (rdv < 172) c = WA[depth < 1.6 ? 3 : 0];   // (a bridge's shadow on the water, either side of it)
         }
         else if (road) { const mm = n + (sp - .5) * .5; c = DR[mm > .58 ? 4 : 3]; if (sp > .99) c = ST[4]; else if (sp < .04) c = DR[2]; }
         else if (rdv < 141 && sp < .5) c = DR[sp < .18 ? 2 : 3];
         else if (wtv < 150 + sp * 14 || pool > -.09 - sp * .05) c = sp < .3 ? DR[3] : sp < .55 ? DR[4] : MR[4];   // the bank
         else if (st && sd < .34 + n * .5 + (sp - .5) * .16) c = HF_a > .5 ? AS[sp < .5 ? 1 : 2] : DR[n + (sp - .5) * .5 > .55 ? 3 : 2];   // a place's trodden ground
-        else if (HF_h > HROCK + (sp - .5) * .05 && rdv > 176 && !(st && sd < 1)) { const fx = hh(lx >> 3, (ly >> 3) + ((lx >> 3) & 1), 5), e = HF_h - HROCK; c = e < .07 ? ST[1] : ST[fx < .25 ? 2 : fx < .7 ? 3 : 4]; if (e >= .07 && sp > .96) c = ST[5]; if (e >= .07 && ((lx + ly * 2) % 11 === 0) && fx > .4) c = ST[2]; }
+        else if (HF_h > HROCK + (sp - .5) * .05 && rdv > 176 && !(st && sd < 1)) {
+          // bare rock. Over its lower edge, its face: the brow catching the light, then the stone falling away in streaks,
+          // darker to its foot. Above that its top, weathered, moss on it where the land is damp, its back edge lit
+          const fx = hh(lx >> 3, (ly >> 3) + ((lx >> 3) & 1), 5), near = HF_h - HROCK < .5 || rdv < 250 || wtv < 200 || (st && sd < 1.5); let dd = 0; rk = true;
+          // (how far down to its edge: known already, or looked for past where the rock is known to go on)
+          if (near) { if (nr[x] > ly) dd = nr[x] - ly; else { nr[x] = 0; for (let yy = max(ly + 1, vr[x] + 1); yy <= ly + HCLIFF; yy++) { if (!hRockPx(lx, yy, sites)) { nr[x] = yy; break; } vr[x] = yy; } dd = nr[x] ? nr[x] - ly : 0; } if (dd > HCLIFF) dd = 0; }
+          if (dd) {
+            const col = hh(lx >> 1, ly >> 4, 77); c = dd >= HCLIFF - 1 ? ST[5] : dd >= HCLIFF - 3 ? ST[4] : ST[col < .3 ? 1 : col < .78 ? 2 : 3];
+            if (dd < HCLIFF - 3) { if (dd < HCLIFF * .3) c = ST[col < .78 ? 1 : 2]; else if ((ly + ((col * 5) | 0)) % 6 === 0 && col > .45) c = ST[3]; if (sp > .985) c = ST[0]; }
+          } else {
+            const t = n + (sp - .5) * .3 + (fx - .5) * .16; c = ST[t < .36 ? 2 : t < .62 ? 3 : 4]; if (sp > .965) c = ST[5]; else if (((lx + ly * 2) % 13 === 0) && fx > .55) c = ST[2];
+            if (HF_a < .4 && HF_d < .6 && n + (hh(lx >> 1, ly >> 1, 23) - .5) * .2 > .64) c = MR[sp < .5 ? 3 : 4];
+            if (near && !(up[x] & 2)) c = ST[5];
+          }
+        }
         else if (HF_m > HMARSH + (sp - .5) * .1 && !(st && sd < 1)) { const t = n + (sp - .5) * .3; c = MR[t < .34 ? 0 : t < .48 ? 1 : t < .6 ? 2 : t < .74 ? 3 : 4]; if (hh(lx >> 2, ly >> 2, 9) > .87) c = MR[5]; }
         else {
           const wood = HF_w > HWOOD && !(st && sd < 1), t = n + (sp - .5) * .24 - (wood ? .16 : 0), q = hh(lx >> 1, ly >> 1, 5), pal = q < HF_a ? AS : q < HF_d * .9 ? HE : GR;
           c = pal[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < .014) c = pal[0]; else if (sp > .994 && !wood && pal === GR) c = FL[(lx + ly) % 3]; else if (sp > .99 && pal === AS) c = ST[4];
         }
+        // (at the foot of a cliff, its shadow)
+        if (!rk && !water && (up[x] & 37)) dk = up[x] & 1 ? .56 : up[x] & 4 ? .7 : .85;
       }
-      a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255;
+      up[x] = ((up[x] << 1) | (rk ? 1 : 0)) & 63;
+      a[o] = c[0] * dk; a[o + 1] = c[1] * dk; a[o + 2] = c[2] * dk; a[o + 3] = 255;
     }
   }
   ch.row = y1; if (y1 < S) return;
   const g = ch.g; g.putImageData(ch.img, 0, 0); ch.img = null; ch.N = null;
   // the shade under whatever stands here
   g.fillStyle = 'rgba(10,7,20,.2)';
-  for (const t of hThings(ch.cx, ch.cy)) { const big = t[2] === 'wild' && t[3] >= 2 && t[3] <= 5 || t[2] === 'tree' && t[3] < 2, w = big ? 9 : t[2] === 'wild' && t[3] === 6 ? 0 : t[2] === 'bpost' ? 2 : 4; if (!w) continue; const X = t[1] - C.x0 - X0, Y = t[0] - C.y0 - Y0; g.fillRect(X - w, Y - 1, w * 2, 3); g.fillRect(X - w + 2, Y - 2, w * 2 - 4, 5); }
+  for (const t of hThings(ch.cx, ch.cy)) { const w = hShadeW(t[2], t[3]); if (!w) continue; const X = t[1] - C.x0 - X0, Y = t[0] - C.y0 - Y0; g.fillRect(X - w, Y - 1, w * 2, 3); g.fillRect(X - w + 2, Y - 2, w * 2 - 4, 5); }
 }
+// how wide the shade under a thing that stands is (0: none, it has its own)
+function hShadeW(k, v) { if (k === 'bpost') return v === 1 ? 4 : 2; if (k === 'tree') return v < 2 ? 9 : 4; if (k !== 'wild') return 4; return v >= 12 && v <= 14 ? 14 : v >= 2 && v <= 5 ? 9 : v === 6 || v >= 16 ? 0 : v === 15 ? 3 : 4; }
 // the ground under a view of the world
 function hGroundDraw(c, left, top, vw, vh) {
   const C = HC; C.use++; C.painted = 0; C.rows = 72;
@@ -393,7 +498,7 @@ function hGroundDraw(c, left, top, vw, vh) {
 }
 // the whole country as a small picture, a pixel for each tile: the war table's map, and the corner map
 function hCountryMap() {
-  const C = HC, key = SEED + ':' + C.lit; if (C.map && C.mapKey === key) return C.map; C.mapKey = key;
+  const C = HC, key = C.key + ':' + C.lit; if (C.map && C.mapKey === key) return C.map; C.mapKey = key;
   const m = mk(C.tw, C.th), g = m[1], img = g.createImageData(C.tw, C.th), a = img.data, LW = C.tw + 1;
   const col = [[70, 127, 59], [147, 128, 94], [42, 84, 46], [41, 84, 122], [109, 108, 122], [47, 78, 56], [138, 102, 68]], ash = [78, 71, 82], ashW = [52, 47, 58], heath = [110, 117, 65];
   for (let j = 0; j < C.th; j++) for (let i = 0; i < C.tw; i++) {

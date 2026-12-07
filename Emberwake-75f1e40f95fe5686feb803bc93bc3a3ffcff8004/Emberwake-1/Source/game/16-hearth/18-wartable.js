@@ -258,7 +258,7 @@ function hTableMap(c, mx, my, k) {
 // what is known of the chosen place, in a line or two
 function hTableWords(s, R, seen) {
   const S = HS, out = [];
-  if (!s) { if (!seen) return [['Nobody of yours has been there. Scouts would put it on the map, and say who holds what.', '#b9bdd0']]; const n = HC.sites.filter(q => q.reg === R.id).length; return [['It gives ' + Object.keys(HFORAGE[R.bio] || HFORAGE.vale).join(', ') + ' to those who work it. ' + (R.home ? 'Your own vale.' : ['Quiet ground.', 'Not safe ground.', 'Dangerous ground.'][min(2, R.ring | 0)]) + ' ' + n + (n === 1 ? ' place' : ' places') + ' known in it.', '#b9bdd0']]; }
+  if (!s) { if (!seen) return [['Nobody of yours has been there. Scouts would put it on the map, and say who holds what.', '#b9bdd0']]; const n = HC.sites.filter(q => q.reg === R.id).length; return [['It gives ' + Object.keys(HFORAGE[R.bio] || HFORAGE.vale).join(', ') + ' to those who work it. ' + (R.home ? 'Your own vale.' : ['Quiet ground.', 'Not safe ground.', 'Dangerous ground.', 'Deadly ground: the far borderlands.'][min(3, R.ring | 0)]) + ' ' + n + (n === 1 ? ' place' : ' places') + ' known in it.', '#b9bdd0']]; }
   const L = S.land[s.id], rv = s.kind === 'hold' ? hRivalOf(s) : null, held = hSiteHeld(s);
   const K = s.kind !== 'grove' && hCastleOf(s), behind = K ? ', behind ' + (K.tier === 'stockade' ? 'a stockade' : K.tier === 'fort' ? 'the stakes of a fort' : 'the walls of a ' + K.tier) : '';
   if (rv) { if (rv.out) return [['Yours. Its carts come in each morning, and its bows are yours.', '#7ddc6f']]; out.push([rv.n + ': ' + HRT[rv.trait].d + '.', HRCOL[rv.col][0]]); out.push(['Held by ' + hSiteWho(s) + behind + ': ' + hStrWord(rv) + '.' + (rv.truce ? ' There is peace between you: this would break it.' : ''), rv.truce ? '#ff9a8a' : '#e9dcc0']); return out; }
@@ -294,7 +294,7 @@ function hTableCard(c, x, y, w, h, small) {
   }
   // how it weighs
   ly += 17; const W = hMissionWho(T.sq), any = W[0].length + W[1].length > 0, D = HMIS[T.k], foe = s ? hMissionFoe(T.k, s) : 0, type = s ? hSiteType(s, T.k) : T.k, us = hMissionPow(W[0], W[1], type), from = hMissionFrom(T.sq), secs = round((hRoadT(from[0], from[1], tx, ty) + D.work + hRoadT(tx, ty, hMid(), 184)) / 60), p = foe > 0 ? hOdds(us / foe) : 1;
-  const l1 = !any ? 'nobody is chosen to go' : foe > 0 ? 'theirs ' + r1(foe) + ', yours ' + r1(us) + ': ' + hOddsWord(p) : s ? 'nobody holds it: no fight is looked for' : ['the road there is safe enough', 'the road there is not safe', 'it is dangerous ground'][min(2, R.ring | 0)];
+  const l1 = !any ? 'nobody is chosen to go' : foe > 0 ? 'theirs ' + r1(foe) + ', yours ' + r1(us) + ': ' + hOddsWord(p) : s ? 'nobody holds it: no fight is looked for' : ['the road there is safe enough', 'the road there is not safe', 'it is dangerous ground', 'it is deadly ground'][min(3, R.ring | 0)];
   drawText(c, l1, x + 8, ly, !any ? '#8b8fa3' : foe > 0 ? (p >= .55 ? '#7ddc6f' : p >= .45 ? '#ffd35a' : '#ff9a8a') : '#b9bdd0');
   drawText(c, touchFitLabel(HMHINT[type] || '', w - 16), x + 8, ly + 9, '#6a6485'); drawText(c, 'out and home in about ' + (secs < 100 ? secs + ' s' : r1(secs / 60) + ' min'), x + 8, ly + 19, '#8b8fa3');
   const why = hMissionWhy(T.k, s, R, T.sq); hTableBtn(c, x + w - 74, y + h - 17, 66, 13, 'SEND THEM', hTableSend, { off: !!why }); if (inR(x + w - 74, y + h - 17, 66, 13)) TOWN.tip = [[D.n + ': ' + (s ? hSiteName(s) : seen ? R.name : 'unknown ground'), '#ffd35a'], [why || (mobileDevice ? 'they leave at once' : 'they leave at once (ENTER)'), why ? '#ff9a8a' : '#8b8fa3']];
@@ -356,7 +356,8 @@ function drawWarTable(c) {
     else if (S.missions.length) { const M = S.missions[0], s = hMissionSqName(M.sq) + ': ' + HMIS[M.k].v + ' ' + hMissionAt(M) + (M.st === 'back' ? ', coming home' : ''); textC(c, touchFitLabel(s, uw - 20), uw / 2, uh - 16, '#8ff5e6', 1, textS); }
     else textC(c, (mobileDevice ? 'touch' : 'click') + ' a place, or open ground', uw / 2, uh - 16, '#8b8fa3', 1, textS);
   } else {
-    const mx = 10, my = 18, side = uw - (mx + C.tw + 6) - 8, k = side >= 110 ? 1 : (uw - 20) / C.tw, M = hTableMap(c, mx, my, k), by = my + M[1] + 6, bh = uh - by - 8, cw = min(322, round((uw - 26) * .52));
+    // (the board is drawn as large as leaves the place's card room under it: the whole of a five-by-three country, a seven-by-five a little smaller)
+    const mx = 10, my = 18, k0 = clamp((uh - 162) / C.th, .3, 1), side = uw - (mx + round(C.tw * k0) + 6) - 8, k = side >= 110 ? k0 : min(k0, (uw - 20) / C.tw), M = hTableMap(c, mx, my, k), by = my + M[1] + 6, bh = uh - by - 8, cw = min(322, round((uw - 26) * .52));
     if (side >= 110) hTableWardens(c, mx + M[0] + 6, my, side, M[1]);
     hTableCard(c, mx, by, cw, bh, false); const rx = mx + cw + 6, rw = uw - rx - 8, oh = min(bh - 40, 19 + max(1, S.missions.length) * 13 + 2);
     hTableOut(c, rx, by, rw, oh); hTableNews(c, rx, by + oh + 5, rw, bh - oh - 5);

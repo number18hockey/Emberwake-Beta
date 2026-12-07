@@ -80,9 +80,29 @@ The fire's light claims **the land**: a broad, rounded stretch of ground about t
 
 1. **Find wood.** Fallen wood lies along the road in both directions. Stand by a log and **hold E**.
 2. **Strike the spark.** Six pieces of wood wake the hearth: go to the ring of stones and press **E**.
-3. **Build.** Press **B** (or **BUILD** in the dock), choose a hide tent, and put it down on the land by the fire, where its squares show green. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutters' camp and a field.
+3. **Build.** Press **B** (or **BUILD** in the dock), choose a hide tent, and put it down on the land by the fire, where its squares show green. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutter's lodge and a field.
 
-While the town is young, the task at the top left says what would help most next, and it is worth following: a campfire, a drill yard, a first soldier, the wolf den near home, a watchtower, a gate, a kennel, a mine and a bloomery, the war table, a saw pit, a moot hall and the council's first work, and on up to steel and a high beacon. After that it points at the next deed.
+While the town is young, the task at the top left says what would help most next, and it is worth following. The first three of it are the sanctuary's (below): **BUILD A WOODCUTTER'S LODGE** for the old timber of the grove, **REKINDLE THE BORDER BRAZIER** once the hearth is a campfire, and **SCOUT THE BANDIT PALISADE** once there is a stonecutters' yard. After those: a drill yard, a first soldier, the wolf den near home, a watchtower, a gate, a kennel, a mine and a bloomery, the war table, a saw pit, a moot hall and the council's first work, and on up to steel and a high beacon. After that it points at the next deed.
+
+### The sanctuary
+
+The town does not start in an empty wood. About the cold hearth, on the first morning, lie the remains of whoever kept it before, each a place to stand at and hold **E**:
+
+![The fallen forge on the first morning, in its clearing out in the wood past the town](pictures/hearth_sanctuary.jpg)
+
+| A place | Where | What is done there |
+| --- | --- | --- |
+| **THE SIGNPOST** | on the road, toward the nearest outlaws' camp | read it, and the road's name and the camp go on your map |
+| **THE COLD BRAZIER** | on the street's verge, a short way from the fire | from a campfire up, four wood rekindle it (from your pack or the store). From then on it is one of the town's border braziers, already lit, and its ring of ground is land to build on. It is the town's over and above the braziers the fire keeps. Build over it before it is lit and it is gone |
+| **THE OLD WATCHTOWER** | out past the town, on the outlaws' side | 14 wood and 8 stone make it good. Then it sees a raid on the road as far as a watch platform does, and from its top you can look out over the country round it (it goes on your map) |
+| **THE FALLEN FORGE** | out past the town, on the other side | 10 wood and 12 stone make it good. Then two ore and a wood smelt an iron at it, as often as you like: hold **E** and it goes on while the ore lasts |
+| **THE IRON OUTCROP** | in the rock above the forge | ore lies at its foot, to be gathered like any other |
+| **THE GROVE** | the thickest stretch of wood near home | the giants of the wood stand close in it. At its edge nearest home is a woodsman's block, logs to cut, and a stack of cut timber (eight wood) to take, once |
+| **THE RUNIC SHRINE** | south of the town | kneel at it for the next rune you do not know, and twenty essence. After that it gives a blessing once a day: your wounds closed and thirty essence |
+
+**The palisade.** Go near enough to the outlaws' camp the signpost points to (you need not go in) and it is scouted: how many hold it is told, and the goal goes on. A town that has already taken or cleared the camp, or has a drill yard, is not asked to scout it.
+
+The sanctuary is laid out in every world, a world from before it was made too, as it was on the first morning.
 
 **What you carry is not the town's until it is home.** Whatever you gather goes into your pack, and into the store when you walk by the fire or past a store's door. Your pack holds more as the fire grows.
 
@@ -536,7 +556,11 @@ Someone carried home is abed for a good while (half as long with a healer). Out 
 
 ## The country
 
-Hearthvale is one of fifteen stretches of country: misty pinewoods, windswept moors, cursed marshes, ancient highlands and the ruined borderlands, each with a name. Every town gets a different country. What you have not walked lies dark on your maps until you, a squad or a hawk has looked at it. Further from home it is richer and worse.
+Hearthvale is one of thirty-five stretches of country, seven across and five deep: misty pinewoods, windswept moors, cursed marshes, ancient highlands and the ruined borderlands, each with a name. They lie in rings about the home vale: the eight round it, the sixteen past those, and out at the edge the far borderlands, deadly ground, mostly ash, crag and marsh. Every town gets a different country. What you have not walked lies dark on your maps until you, a squad or a hawk has looked at it. Further from home it is richer and worse.
+
+The land itself is grander than it was: three rivers cross it, with stone bridges where the roads meet them; ridges of rock run along the crags (and the moors and the ash past the first ring), a cliff on each side of a high spine; and the woods open into glades, some with a pool in them.
+
+**A world begun before the country grew** keeps its old country of fifteen stretches, in two rings, and everything in it, as it was. Only a world begun now has the wider one.
 
 **The fog.** Over the ground itself, and over the corner map, a fog lies wherever nobody of yours has looked. It draws back from you as you walk (further with a hawk at your shoulder, or the night-eye draught in you), from your soldiers, from the top of a watchtower, and from any stretch your scouts have put on the map; once drawn back, it stays back. The home vale is clear from the first. Once the council knows **CARTOGRAPHY**, the corner map is drawn whole (the ground is still under its fog until somebody looks).
 
@@ -577,22 +601,26 @@ Older than the towns, and stranger, the old places stand off the roads. Come nea
 | A place | What it is |
 | --- | --- |
 | **THE STANDING STONES** | a ring of nine near home, one fallen. By day they are only stones. After dark, hold **E** to wake them: your essence runs ten deeper for good, and they teach **RIME NOVA**. Essence fills twice as fast beside them |
-| **A RUNE OBELISK** | black, with a rune cut deep into it. Read it (**E**) and the rune is yours, with twenty essence. There are four |
+| **A RUNE OBELISK** | black, with a rune cut deep into it. Read it (**E**) and the rune is yours, with twenty essence. There are four (six in the wider country) |
 | **A HEDGE-WITCH'S HUT** | nobody is home. Her grimoire teaches **CALL THE FAMILIAR**, and the cauldron by her door is one you can brew at |
 | **A SEALED CRYPT** | the dead come out of it as you come near. Beaten, the sarcophagus can be opened: **BLOOD LEECH**, a relic and some ember |
-| **A RUINED WATCHTOWER** | climb it and light the beacon: the fog draws back a long way round it, and the land about it goes on your map. The first teaches **THUNDERCALL**. There are two |
-| **A BURNED CAMP** | search the ashes: a little iron and food, grave ash and mandrake. There are two |
+| **A RUINED WATCHTOWER** | climb it and light the beacon: the fog draws back a long way round it, and the land about it goes on your map. The first teaches **THUNDERCALL**. There are two (three in the wider country) |
+| **A BURNED CAMP** | search the ashes: a little iron and food, grave ash and mandrake. There are two (four in the wider country) |
 | **A RITUAL CLEARING** | cultists of the Ash Choir, singing. Beaten, their grimoire teaches **HEDGE WARD** |
 | **THE CROSSROADS SHRINE** | an empty dish where the tracks meet. After dark, leave three ember in it (from your pack or the store): **WITHERING HEX**, and before long the rune **THURS** |
 | **A RELIQUARY** | knights in black plate before a broken wall. Beaten, it opens: relics, crystal, and the rune **SOWILO** |
-| **A HIDDEN CACHE** | buried, and marked by nothing but a wisp after dark. Dig it up for goods and reagents. There are four |
-| **THE LAIRS** | the great ones' own: the Hollow Hall, the hut on stilts and the Barrow King's crypt |
+| **A HIDDEN CACHE** | buried, and marked by nothing but a wisp after dark. Dig it up for goods and reagents. There are four (seven in the wider country) |
+| **THE LAIRS** | the great ones' own: the Hollow Hall, the hut on stilts and the Barrow King's crypt, out in the far ring |
+
+In the wider country there are two of the hut, the crypt, the crossroads shrine and the reliquary, and three ritual clearings.
 
 Where a place is kept (the crypt, the clearing, the reliquary and the lairs), its keepers come out as you come near, and nothing is to be had there until they are beaten. Once beaten, they do not come back.
 
 ## Strongholds
 
 ![A fortress stormed: its gate broken in, the fight in the outer ward, and the inner wall and the keep beyond](pictures/hearth_fortress.jpg)
+
+![A great fortress out in the far borderlands, from the command view: ten towers, the great gatehouse, the barracks in the outer ward, and the keep between its two towers in the inner ward](pictures/hearth_grand.jpg)
 
 Nobody out there sleeps in the open. Every outlaws' camp stands behind stakes and every other warden's hall behind stone, each with one gate, on its south side, and most with a track up to it from the road. The further from home, the harder:
 
@@ -601,7 +629,8 @@ Nobody out there sleeps in the open. Every outlaws' camp stands behind stakes an
 | **A STOCKADE** | an outlaws' camp near home | a ring of stakes, a way in of logs, and a bow on a watch platform at each end. Tents round a fire, and five or so to keep it |
 | **A FORT** | an outlaws' camp further out | stakes, a watch post of logs at each corner, a gate of logs with a bow over it, and the chief's longhouse. A dozen of them, two asleep in the longhouse. Only the biggest man the back posts |
 | **A CASTLE** | the hall of the warden nearest home | coursed stone, a square tower at each corner, a gatehouse, a stone keep, a barracks and a forge. A dozen and more, four asleep in the barracks |
-| **A FORTRESS** | the halls of the two wardens far out | dressed stone, six round towers, a great gatehouse with two bows over it, and an inner wall, with a gate of its own, round the keep, the armoury and the stores. Near twenty, six in the barracks |
+| **A FORTRESS** | the halls of the two wardens far out (in the wider country, the one in its second ring) | dressed stone, six round towers, a great gatehouse with two bows over it, and an inner wall, with a gate of its own, round the keep, the armoury and the stores. Near twenty, six in the barracks |
+| **A GREAT FORTRESS** | in the wider country, the hall of the warden out in the far borderlands | a fortress on the grand plan: half as wide again and deeper, ten towers (one more on each long wall, and two about the keep), a gate that takes a third more breaking, and an inner ward where the keep stands between two towers of its own beside a chapel and a well. Two barracks, a drill yard and kennels in the outer ward. More than twenty to keep it, eight in the barracks, and four on patrol |
 
 **Who keeps it.** A guard stands out in front of the gate. Men muster in the yard, a patrol goes round inside the walls, a reserve sleeps in the barracks, and in front of the keep stands its captain: the outlaws' chief, or the warden of the hall themself (in a fortress, as its lord, and harder to put down than any of them). Each keeps to its own ground: the guard fights whoever comes up to the gate, those inside fight whoever gets in, and the bows on the towers shoot at anyone of yours in reach. How many keep a hall goes by how strong its warden has grown.
 

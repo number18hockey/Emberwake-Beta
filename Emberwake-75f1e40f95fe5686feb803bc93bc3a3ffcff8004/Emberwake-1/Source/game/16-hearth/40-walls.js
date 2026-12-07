@@ -163,9 +163,16 @@ HDRAW.gate = function (K, lv, o) {
 };
 
 // ---------------- the bridges' posts (10-country.js puts them down each side of a road over a river) ----------------
+// A road crosses on a bridge of stone: 0 a pier of its parapet, 1 a lantern pillar at each end of it. A track crosses on
+// a footbridge of timber: 2 a post of its rail, 3 a lantern hung on a post
 HDRAW.bpost = function (K, lv, o) {
-  const { rc, px } = K, Wd = HPAL.wood, I = HPAL.iron;
-  if (!lv) { K.begin(4, 10); rc(1, 2, 2, 8, Wd[3]); rc(1, 2, 1, 8, Wd[5]); rc(0, 1, 4, 2, Wd[2]); rc(0, 1, 4, 1, Wd[4]); rc(0, 5, 4, 1, HPAL.cloth[2]); return; }
+  const { rc, px } = K, Wd = HPAL.wood, I = HPAL.iron, S = HPAL.stone;
+  if (lv === 0) { K.begin(6, 11); rc(1, 3, 4, 8, S[3]); rc(1, 3, 1, 8, S[4]); rc(4, 3, 1, 8, S[2]); rc(1, 7, 4, 1, S[2]); rc(0, 1, 6, 2, S[4]); rc(0, 1, 6, 1, S[5]); px(5, 2, S[2]); return; }
+  if (lv === 1) {
+    K.begin(9, 27); rc(2, 9, 5, 18, S[3]); rc(2, 9, 1, 18, S[4]); rc(6, 9, 1, 18, S[2]); for (let y = 13; y < 25; y += 4) rc(2, y, 5, 1, S[2]);
+    rc(1, 7, 7, 2, S[4]); rc(1, 7, 7, 1, S[5]); rc(1, 25, 7, 2, S[2]); rc(1, 25, 7, 1, S[4]); K.lantern(3, 2); rc(4, 6, 1, 1, I[3]); return;
+  }
+  if (lv === 2) { K.begin(4, 10); rc(1, 2, 2, 8, Wd[3]); rc(1, 2, 1, 8, Wd[5]); rc(0, 1, 4, 2, Wd[2]); rc(0, 1, 4, 1, Wd[4]); rc(0, 5, 4, 1, HPAL.cloth[2]); return; }
   // a lantern on a post, hung from an arm over the road
   K.begin(9, 24); rc(1, 4, 2, 20, Wd[3]); rc(1, 4, 1, 20, Wd[5]); rc(0, 22, 4, 2, Wd[2]); rc(1, 4, 7, 1, Wd[4]); px(2, 5, Wd[2]); px(3, 6, Wd[2]);
   rc(6, 5, 1, 2, I[3]); K.lantern(5, 7); px(6, 3, I[4]);

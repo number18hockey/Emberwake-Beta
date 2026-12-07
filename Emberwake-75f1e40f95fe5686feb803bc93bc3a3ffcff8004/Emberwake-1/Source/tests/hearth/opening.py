@@ -9,7 +9,9 @@ s = t.js("({state: G.state, hearth: WORLD.hearth, fire: HS.fire, stock: HRES.map
 t.check('the page opens on the town, and you stand in it', s['state'] == 'play' and s['hearth'] == 1 and s['you'], s)
 t.check('you start with nothing: a cold hearth, an empty store, an empty pack, nobody', s['fire'] == 0 and sum(s['stock']) == 0 and s['pack'] == 0 and s['folk'] == 0 and s['army'] == 0, s)
 t.check('the first thing asked of you is wood', 'WOOD' in s['goal'], s['goal'])
-t.check('a country lies round it: fifteen stretches of ground, places in them, and three other wardens', s['regs'] == 15 and s['sites'] >= 30 and s['rivals'] == 3, s)
+t.check('a country lies round it: thirty-five stretches of ground, seven by five, places in them, and three other wardens', s['regs'] == 35 and s['sites'] >= 70 and s['rivals'] == 3, s)
+r = t.js("[HS.cv, HC.cv, Math.max(...HC.regs.map(R => R.ring)), HC.regs.filter(R => R.ring === 3).length, HC.W, HC.H, HC.sanct && HC.sanct.list.length]")
+t.check('a world begun now has the wider country, with a third ring of borderlands about the second, and the sanctuary about the hearth', r[:2] == [2, 2] and r[2] == 3 and r[3] >= 10 and r[6] == 7, r)
 x0 = t.js('HU.cmd.x')
 t.pg.keyboard.down('d'); t.step(30); t.pg.keyboard.up('d')
 x1 = t.js('HU.cmd.x')
@@ -51,4 +53,10 @@ before = t.js("(() => { saveWorld(1); return {fire: HS.fire, lots: Object.keys(H
 t.pg.wait_for_timeout(1500); t.reload(); t.step(3)
 after = t.js("({fire: HS.fire, lots: Object.keys(HS.lots).sort().join(), folk: HS.folk.map(f => f.n).sort().join(), wood: Math.round(HS.stock.wood), rivals: HS.rivals.map(r => r.n + ' of ' + r.hold).join(), sites: HC.sites.map(s => s.kind + s.reg).join()})")
 t.check('the town, the country and the other wardens are the same when the page is opened again', all(after[k] == before[k] for k in before), [before, after])
+
+# a world begun before the country grew (saved with no version of the country) keeps the country it was begun with, and
+# keeps it when saved again; it has the sanctuary all the same
+r = t.js("""(() => { const d = JSON.parse(JSON.stringify(hearthSave())); delete d.cv; delete d.sanct; hearthLoad(d); hearthBegin(false); const a = [HS.cv, HC.regs.length, Math.max(...HC.regs.map(R => R.ring)), HC.W, HC.sanct.list.length, HS.rivals.length];
+  const e = JSON.parse(JSON.stringify(hearthSave())); hearthLoad(e); hearthBegin(false); return a.concat([e.cv, HC.regs.length]); })()""")
+t.check('a world from before the wider country keeps its fifteen stretches, and the sanctuary is laid out in it too', r == [1, 15, 2, 7680, 7, 3, 1, 15], r)
 t.done()

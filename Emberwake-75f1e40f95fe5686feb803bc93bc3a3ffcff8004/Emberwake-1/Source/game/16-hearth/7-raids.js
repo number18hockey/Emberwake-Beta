@@ -49,7 +49,7 @@ function hRaidSave() { const S = HS; return { rivals: S.rivals.map(r => ({ n: r.
 // the world has opened and its country is made: the other wardens are whoever holds its three halls
 function hRaidBegin() {
   const S = HS, holds = HC.sites.filter(s => s.kind === 'hold'), old = S.rivals, R = mulberry32((SEED ^ 0x52495641) | 0), names = hShuffle(HRN.slice(), R), places = hShuffle(HRH.slice(), R), traits = hShuffle(Object.keys(HRT), R);
-  S.rivals = holds.map((s, i) => { const o = old[i], keep = !!o && o.site === s.id; return { n: keep ? o.n : names[i], hold: keep ? o.hold : places[i], trait: keep ? o.trait : traits[i], str: o ? o.str : 1 + i * .5 + (HC.regs[s.reg].ring === 2 ? .5 : 0), col: i, beat: o ? o.beat : 0, site: s.id, out: keep ? o.out : 0, cd: keep ? o.cd : 0, grudge: keep ? o.grudge : 0, truce: keep ? o.truce : 0, asked: keep ? o.asked : 0, peace: keep ? o.peace : 0 }; });
+  S.rivals = holds.map((s, i) => { const o = old[i], keep = !!o && o.site === s.id; return { n: keep ? o.n : names[i], hold: keep ? o.hold : places[i], trait: keep ? o.trait : traits[i], str: o ? o.str : 1 + i * .5 + (HC.regs[s.reg].ring >= 2 ? .5 + (HC.regs[s.reg].ring - 2) * .5 : 0), col: i, beat: o ? o.beat : 0, site: s.id, out: keep ? o.out : 0, cd: keep ? o.cd : 0, grudge: keep ? o.grudge : 0, truce: keep ? o.truce : 0, asked: keep ? o.asked : 0, peace: keep ? o.peace : 0 }; });
   HU.truce = {}; S.rivals.forEach((r, i) => { if (r.truce) HU.truce[3 + i] = 1; }); S.raid = null; TOWN.ask = null;
 }
 const hRivalOf = site => HS.rivals.find(r => r.site === site.id) || null;
@@ -163,7 +163,7 @@ function hBurnPick(x) { const S = HS; let key = null, bd = 1e9; for (const k in 
 function hRaidNote(kind, what) { const R = HS && HS.raid; if (R && R.log && R.log[kind] && !R.log[kind].includes(what)) R.log[kind].push(what); }
 const hRaidGap = () => round((12000 + Math.random() * 9600) * (hTierHas(4) ? 1.2 : 1));   // between one raid and the next: three to six minutes
 const hRaidOn = () => !!(HS && HS.raid && HS.raid.st === 'on');
-const hSpot = () => { let lv = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'tower') lv = max(lv, L.lv); } return [1100, 1700, 2000, 2300][lv]; };
+const hSpot = () => { let lv = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'tower') lv = max(lv, L.lv); } return max([1100, 1700, 2000, 2300][lv], hSanctWatch() ? BALANCE_CONFIG.sanctuary.watch.spot : 0); };   // (the old watchtower, made good, sees as far as a platform: 48-sanctuary.js)
 // (wantK, wantRi: a kind and a warden asked for by name; the tests use them)
 function hRaidPlan(wantK, wantRi) {
   const S = HS, live = S.rivals.filter((r, i) => !r.out && !r.truce && r.cd <= 0 && (wantRi === undefined || i === wantRi)); if (!live.length) return null;
@@ -184,7 +184,7 @@ function hRaidPlan(wantK, wantRi) {
     for (let i = 0; i < n1; i++) G1.push(i === 0 && size >= 5 ? 'captain' : i % 4 === 3 ? 'archer' : i % 3 === 1 ? 'spear' : i % 3 === 2 ? 'brute' : 'shield');
     if (two) for (let i = 0; i < size - n1 + 1; i++) G2.push(i % 3 === 2 ? 'archer' : i % 2 ? 'brute' : 'shield');
   }
-  const grp = (sd, comp, wait) => { const [fx, fy] = hSiteDoor(st), tx = hGateX(sd) + sd * 70, P = hPath(fx, fy, tx, 184, { team, most: 60000 }) || [[tx, 184]]; return { side: sd, comp, wait, st: 'march', x: fx, y: fy, pts: [[fx, fy], ...P], pi: 1 }; };
+  const grp = (sd, comp, wait) => { const [fx, fy] = hSiteDoor(st), tx = hGateX(sd) + sd * 70, P = hPath(fx, fy, tx, 184, { team, most: BALANCE_CONFIG.world.raidSearch[HC.cv] || 60000 }) || [[tx, 184]]; return { side: sd, comp, wait, st: 'march', x: fx, y: fy, pts: [[fx, fy], ...P], pi: 1 }; };
   const groups = [grp(side, G1, 0)]; if (G2.length) groups.push(grp(-side, G2, 240));
   return { k, ri, side, two: G2.length ? 1 : 0, tier: hTier(rv), groups, t: 0, onT: 0, st: 'march', n0: G1.length + G2.length, dead: 0, fled: 0, seen: 0, hold: 0, atT: -999, took: {}, units: [], sq: [], cap: null, routed: 0, sacked: 0, night: night ? 1 : 0, log: { down: [], saved: [], fell: [], prom: [], burned: [], gate: [] } };
 }
@@ -192,7 +192,7 @@ function hRaidPlan(wantK, wantRi) {
 function hRaidStart(wantK, wantRi) { const R = hRaidPlan(wantK, wantRi); if (R) HS.raid = R; return R; }
 function hRaidEta(R) { let far = 0; for (const g of R.groups) { if (g.st !== 'march') continue; let d = g.wait * .85, x = g.x, y = g.y; for (let i = g.pi; i < g.pts.length; i++) { d += hypot(g.pts[i][0] - x, g.pts[i][1] - y); x = g.pts[i][0]; y = g.pts[i][1]; } far = max(far, d - 280); } return max(0, far / .85 / 60); }
 function hRaidHorn(R) {
-  const S = HS, rv = S.rivals[R.ri], tower = !!hKindOn('tower'); R.seen = 1;
+  const S = HS, rv = S.rivals[R.ri], tower = !!hKindOn('tower') || hSanctWatch(); R.seen = 1;
   sfx('horn', 0); sfx('howl', 0); G.shake = max(G.shake, 1.5);
   G.banner = { text: tower ? HRAID_N[R.k] : 'A HORN ON THE ROAD', sub: tower ? rv.n + ' of ' + rv.hold + ', ' + R.n0 + ' strong, from the ' + (R.two ? 'west and the east' : hSideW(R.side)) : 'something is coming from the ' + hSideW(R.side) + '. no watchtower: no knowing what', t: 0 };
   hSay(tower ? 'The watch calls it: ' + rv.n + ' of ' + rv.hold + ' is on the ' + hSideW(R.side) + ' road, ' + R.n0 + ' strong.' : 'A horn. Something is coming down the ' + hSideW(R.side) + ' road.', '#ff9a8a');
@@ -354,7 +354,7 @@ const hLand = () => HS.rivals.filter(r => r.out).length;
 // ---------------- the interface (called by 8-panels.js) ----------------
 // the strip under the stock: a raid seen on the road, or one going on
 function hRaidHud(c, y) {
-  const S = HS, R = S && S.raid; if (!R || (R.st === 'march' && !R.seen)) return 0; const uw = VS.uw, rv = S.rivals[R.ri], warn = R.st === 'march', left = warn ? ceil(hRaidEta(R)) : 0, tower = !!hKindOn('tower');
+  const S = HS, R = S && S.raid; if (!R || (R.st === 'march' && !R.seen)) return 0; const uw = VS.uw, rv = S.rivals[R.ri], warn = R.st === 'march', left = warn ? ceil(hRaidEta(R)) : 0, tower = !!hKindOn('tower') || hSanctWatch();
   let n = 0; if (!warn) { for (const u of R.units) if (!u.dead && !u.gone) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; }
   const s = warn ? (tower ? rv.n.toUpperCase() + ', ' + R.n0 + ' STRONG, FROM THE ' : 'RAID FROM THE ') + hSideW(R.side).toUpperCase() + '  ' + floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : (tower ? rv.n.toUpperCase() + ': ' : 'RAID: ') + n + ' LEFT', w = textW(s) + 20, x = round((uw - w) / 2), pulse = warn && (G.time >> 4) & 1;
   hPlate(c, x - 8, y, w + 16, 14, 'card', '#ff6b6b'); if (pulse) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 8, y, w + 16, 14); }
