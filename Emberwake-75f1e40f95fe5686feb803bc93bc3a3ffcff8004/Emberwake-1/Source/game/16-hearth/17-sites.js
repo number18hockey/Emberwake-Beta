@@ -205,10 +205,12 @@ function hSiteLoot(s) {
 function hSiteCleared(s, V) {
   const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s), K = s.kind !== 'grove' && hCastleOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; G.dirty = true; sfx('quest', 0);
   if (!K) L.left = hSiteLoot(s);   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js)
+  if (K || rv) hConqWatch(s);   // (who of yours was there, if no horn went: told afterwards, 53-conquest.js)
   if (K && s.kind === 'camp') hTrophy(s, HCT_RANK[K.tier]);   // (an outlaws' stronghold, of whatever rank: a trophy, 45-tiers.js; a warden's hall is one when it is taken)
   // (and the harder the place, the more those who took it learn)
   const xp = K ? [0, .6, .9, 1.5, 2.2][HCT_RANK[K.tier]] : s.kind === 'hold' ? 1.5 : .6, at = K ? [K.x, (K.yN + K.yS) / 2] : [s.x, s.y];
-  for (const a of HS.army) { const u = a.u; if (u && hAlive(u) && hypot(u.x - at[0], u.y - at[1]) < 320) { a.xp += xp; u.mor = min(100, u.mor + 20); if (Math.random() < .4) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }
+  for (const a of HS.army) { const u = a.u; if (u && hAlive(u) && hypot(u.x - at[0], u.y - at[1]) < 320) { hXp(a, u, xp); u.mor = min(100, u.mor + 20); if (Math.random() < .4) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }
+  if (K || rv) hSiegeSum(s, V, K, rv);   // (the card: who fell, who earned a rank, what waits in its stores. 53-conquest.js)
   if (rv) { rv.str = max(1, rv.str - 1.5); rv.cd = max(rv.cd, 7200); G.banner = { text: nm.toUpperCase() + ' HAS FALLEN', sub: 'put out their fire and light your own, and it is yours', t: 0 }; hSay('Nobody is left to hold ' + nm + '. Its fire is yours to take.', '#ffd35a'); return; }
   G.banner = { text: nm.toUpperCase() + ' IS QUIET', sub: K ? 'break open what they kept, and raise your banner by its fire: then it is yours, and sends a cart home each morning' : s.kind === 'den' ? 'what is in it is yours. a young one could be raised by hand, with a kennel to keep it' : s.kind === 'mine' ? 'take what it holds, and claim it: it will send ore home' : 'what they kept is yours to carry off', t: 0 };
   hSay(nm[0].toUpperCase() + nm.slice(1) + ' is cleared.', '#ffd35a');
@@ -303,6 +305,7 @@ function hAmbTick() {
   if (!hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
   if (typeof hWaySafe === 'function' && hWaySafe(x, y)) return;   // (nothing comes up out of the dark near a lit waystone: 49-wayside.js)
   const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring >= 2 || b === 'ash', L = A.amb, prey = (k, n) => { for (let i = 0; i < n; i++) L.push(hBeastUnit(k, x + i * 13, y + (i & 1) * 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie })); };
+  if (hConqCalm(R)) { if (day && r < .5 && b !== 'ash') prey(r < .25 ? 'hare' : 'doe', 1); return; }   // (a region you have taken: the dark has pulled back from it, and the game comes back. 53-conquest.js)
   if (day) {
     if (r < .3 && b !== 'ash') { prey('stag', 1); prey('doe', 1 + (r < .15 ? 1 : 0)); } else if (r < .52) prey('hare', 1 + (r < .4 ? 1 : 0)); else if (r < .64) prey('fox', 1);
     else if (r < .74 && R.ring && (b === 'fen' || b === 'wood' || b === 'moor')) hWildBand('boar', 2, x, y, 1, { post: [x, y, 0] }, L);

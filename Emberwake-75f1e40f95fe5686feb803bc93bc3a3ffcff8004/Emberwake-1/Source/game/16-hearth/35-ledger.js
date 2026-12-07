@@ -248,7 +248,7 @@ function hLedArmy(c, x, y, w, h, sec) {
 function hLedForge(c, x, y, w, h) {
   const S = HS, g = S.gear, fl = hForgeLv(), two = w >= 380, lw = two ? floor(w * .58) : w, rx = two ? x + lw + 8 : x, rw = two ? w - lw - 8 : w;
   // the forge's work for your own hands
-  hHead(c, x, y, lw, 'ARMS AND TOOLS', HUI.gold, fl ? HB.forge.lv[fl - 1].n.toLowerCase() : 'no forge');
+  hHead(c, x, y, lw, 'ARMS AND TOOLS', HUI.gold, fl ? HB.forge.lv[fl - 1].n.toLowerCase() + (hSpoilMetal() ? ', +' + hSpoilMetal() + ' metal' : '') : 'no forge');   // (+: their smiths' craft, 53-conquest.js)
   let ly = y + 13; const list = hArmsList();
   if (!fl) { wrapText('A forge makes these: a bloomery first, from a campfire. Build it from BUILD, on the far side of the street.', lw - 8).forEach(l => { drawText(c, l, x + 4, ly, HUI.dim); ly += 10; }); ly += 4; }
   const rh = 22, rows = two ? list.length : min(list.length, 3);
@@ -282,9 +282,10 @@ function hForgeRow(c, x, y, w, h, o, noForge) {
   hPlate(c, x, y, w, h, 'inset'); c.globalAlpha = off ? .5 : 1; c.drawImage(o.ic, x + 4, y + 3); c.globalAlpha = 1;
   textS(c, fitText(o.n, w - bw - 22), x + 15, y + 3, off ? HUI.dim : HUI.gold);
   if (o.why && !noForge) drawText(c, fitText(o.why, w - bw - 22), x + 15, y + 11, HUI.bad); else if (cw <= w - bw - 22) hCostRow(c, o.c, x + 15, y + 11, false);
-  const go = o.make || (() => { if (o.why) { sfx('deny'); return; } hPay(o.c); o.go(); HWD.gkey = ''; sfx('craft', 0); hSay('From the forge: ' + o.n.toLowerCase() + '.', '#ffd35a'); hToast(o.n, 'from the forge', HUI.gold, o.ic); G.dirty = true; });
+  const q = !o.make && hOrderOf(o.n), go = o.make || (() => hOrderGear(o));   // (an order at the forge, worked there for a while: 52-works.js)
+  if (q) { c.fillStyle = 'rgba(10,7,20,.7)'; c.fillRect(x + 14, y + 10, w - bw - 22, 9); hBar(c, x + 15, y + 13, min(60, w - bw - 24), 4, q.b, '#ff9a3d', { shine: 1 }); drawText(c, fitText(hOrderWords(q), w - bw - 90), x + 20 + min(60, w - bw - 24), y + 11, HUI.dim); }
   const tip = [[o.n, HUI.gold, o.ic], ...wrapText(o.d, 200).map(l => [l, HUI.paper]), ...(o.now ? [['you have: ' + o.now.toLowerCase(), HUI.dim]] : [])];
-  hBtn(c, x + w - bw - 3, y + 3, bw, h - 6, lab, go, { off, main: !off, why: noForge ? 'there is no forge' : o.why, tag: 'btn:make ' + o.n, cost: o.c, tip });
+  hBtn(c, x + w - bw - 3, y + 3, bw, h - 6, q ? 'STOP' : lab, go, { off: off && !q, main: !off && !q, why: q ? '' : noForge ? 'there is no forge' : o.why, tag: 'btn:make ' + o.n, cost: o.c, tip });
   if (inR(x, y, w - bw - 4, h)) { TOWN.tip = o.why ? [...tip, [o.why, HUI.bad]] : tip; hNeedOn(o.c); }
 }
 

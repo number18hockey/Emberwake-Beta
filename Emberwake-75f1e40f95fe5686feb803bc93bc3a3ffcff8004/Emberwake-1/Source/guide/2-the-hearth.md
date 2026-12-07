@@ -127,7 +127,18 @@ The fire feeds itself from the wood in the store. With no wood there it burns lo
 
 ## What you can build
 
-Anything can stand anywhere on the land, on either side of the road (see *Laying a building out*); the town has one keep. A building goes up faster when hands with no trade build with you (up to four). Every one of them can be raised again into something better, level by level, and its card says what the next level would do. The higher levels want a bigger fire, and are built of better stuff: planks and blocks, then steel, and at the very top crystal and relics.
+Anything can stand anywhere on the land, on either side of the road (see *Laying a building out*); the town has one keep. Every one of them can be raised again into something better, level by level, and its card says what the next level would do. The higher levels want a bigger fire, and are built of better stuff: planks and blocks, then steel, and at the very top crystal and relics.
+
+**Raised by hand.** Nothing goes up at once. A building laid out (or a level begun) is paid for there and then, and goes up only while hands are at it:
+
+- **By day** two of the town's people are kept from their trades while anything is going up. They walk out to it and build, and go back to their trades once it is up.
+- **At any hour** you can lend a hand by standing beside it. Your pair of hands counts for half again as much as one of theirs.
+- **With all hands at it**, a level takes from four seconds (a tent) to forty or so (the great halls and the high levels). One pair of hands alone takes about three times as long, and you alone about twice as long.
+- **At night, with you away, it waits.** If it has waited long for want of hands, you are told so.
+
+Over the one going up you see a faint plan of what it will be, the cord and stakes it was laid out with, a bar, and a mark for each pair of hands at it (paper for the town's people, orange for yours). Only the building at the head of the queue is worked on; the others wait their turn. Its card says who is at it, how long it still wants, and when it is waiting for hands.
+
+![A building going up: its plan faint over the ground, the bar over it, and the town's people at it with the warden](pictures/hearth_raising.jpg)
 
 | It is (each of its levels) | It needs | What it does |
 | --- | --- | --- |
@@ -189,7 +200,7 @@ A workshop takes what it works straight from the store as it goes, as long as it
 
 ![QUESTS, TIERS: what the town is, what the next tier wants and what it brings, what has been granted, and the strongholds taken](pictures/hearth_tiers.jpg)
 
-Besides its fire, the town has a tier: what the country calls it. After a cold hearth, which is no town at all, there are five: a **camp**, a **hamlet**, a **village**, a **walled town** and a **citadel**. Each wants several things of the town at once. When the town has them all, the new tier is proclaimed, pays renown and goods, makes something better for good, and opens the next column of the upgrade trees (see *The council and the upgrade trees*). The town rises one tier at a time, a moment apart, and never loses one.
+Besides its fire, the town has a tier: what the country calls it. After a cold hearth, which is no town at all, there are five: a **camp**, a **hamlet**, a **village**, a **walled town** and a **citadel**. Each wants several things of the town at once. When the town has them all, the new tier is proclaimed (the hearthfire leaps up in a column of flame, a ring of light runs out from it across the town, embers pour up, and the town makes a feast of it), pays renown and goods, makes something better for good, and opens the next column of the upgrade trees (see *The council and the upgrade trees*). The town rises one tier at a time, a moment apart, and never loses one.
 
 | Tier | It wants | It brings |
 | --- | --- | --- |
@@ -339,6 +350,10 @@ None of this is saved: it is worked out afresh from the town (its fire, its home
 
 You begin with a club, no armour and flint tools. Click a **forge** and turn its card to **ARMS** (a gold mark on the tab means something there can be made now). Its smiths make the next sword (copper, iron, steel), the next armour (leather, mail, plate), a shield and fire pots, each for iron (the steel sword and plate want steel too) and each needing a good enough forge. A shield makes your guard last longer and stops arrows.
 
+**Made at the anvil.** **FORGE** pays for it there and then, and the forge's smiths make it while you go about your business. With three smiths at it, a first sword or coat takes about fourteen seconds, the next twenty, steel about half a minute; tools twelve seconds and up, a shield twelve, a fire pot eight. Fewer smiths are slower. With none, it waits for you to stand at the anvil yourself. A bar under the forge shows how far along it is, and sparks fly at every knock of the hammer. The finished piece comes off with a shower of sparks. Press **STOP** and all it took comes back to the store.
+
+**Their smiths' craft.** A stronghold taken (a fort or better) teaches your forge one metal past its own, and a second one teaches another: a bloomery that has learnt from a fort's smiths makes iron, and with two, steel. The forge page says so beside its name. It counts for your own arms and for the armoury, but you still need the steel to pay with.
+
 They make your **tools** too, and better tools bring more home from every place you gather, and quicker:
 
 | Your tools | What they do | They cost | The forge they need |
@@ -421,7 +436,7 @@ The warden is a hedge-witch as well as a fighter. The first spell comes the mome
 | **GOLEM MARROW** | bone golems |
 | **MANDRAKE** | it grows where witches have been: forest spirits, cultists, coven witches and barrow-wights carry it, and the old places give it up |
 
-**Runes** are cut at home, once the town has a forge, from the grimoire's runes page: five for a blade and three for a coat. A blade rune and a coat rune can be cut into your own, and a blade rune and a coat rune into **every soldier's** at once, for three times as much. Cutting another in its place takes the first one out. A rune glows in the blade's sweep, and on a coat after dark.
+**Runes** are cut at home, once the town has a forge, from the grimoire's runes page: five for a blade and three for a coat. A blade rune and a coat rune can be cut into your own, and a blade rune and a coat rune into **every soldier's** at once, for three times as much. Cutting another in its place takes the first one out. A rune glows in the blade's sweep, and on a coat after dark. A rune is begun at the forge and cut only while you stand by it: about twenty seconds for your own, three quarters of a minute for every soldier's. Walk away and it waits for you; **STOP** gives back its reagents and ember.
 
 | The rune | Into | What it does | It is cut with | Where it is learned |
 | --- | --- | --- | --- | --- |
@@ -434,7 +449,7 @@ The warden is a hedge-witch as well as a fighter. The first spell comes the mome
 | **EHWAZ** | a coat | a quarter of every blow struck in close comes back on whoever struck it | dire fang, black cinder, 2 ember | the Hollow Baron |
 | **BERKANA** | a coat | wounds close by themselves, even in a fight | 2 heartwood, mandrake, 2 ember | a rune obelisk |
 
-**The cauldron.** Your own hearth, lit, is one; so is a hedge-witch's, once you have found her hut. Stand by one and brew from the grimoire's brews page. You carry up to five of each draught, and drink them from the same page.
+**The cauldron.** Your own hearth, lit, is one; so is a hedge-witch's, once you have found her hut. Stand by one and brew from the grimoire's brews page. You carry up to five of each draught, and drink them from the same page. A brew is stirred only while you stand by the cauldron it was begun at: about twelve seconds for a draught, half a minute for an ink that teaches a spell.
 
 | The brew | Out of | What it does |
 | --- | --- | --- |
@@ -484,7 +499,7 @@ The bands that come against you are drilled too, and the stronger the band the b
 
 ### The armoury
 
-Arms and armour are given out to **every soldier at once**, from the same page, and the soldiers are drawn in what they wear: padded coats, mail, plate, and ember plate.
+Arms and armour are given out to **every soldier at once**, from the same page, and the soldiers are drawn in what they wear: padded coats, mail, plate, and ember plate. They are paid for at once and made at the forge before anyone has them: half a minute for the first, longer for each after it (a bar on the row, and **STOP** gives all of it back).
 
 | Arms | What they do | They cost | They need |
 | --- | --- | --- | --- |
@@ -730,6 +745,21 @@ The further out the place, the more there is.
 
 The other wardens empty them too, and carry off what was kept there.
 
+**A siege, told.** When the last of them is down, a card tells it: the place and how long it took from the horn, how many of them were put down (and whether their captain was among them, and how many fell to your soldiers), who of yours fell, who lies hurt, who earned a rank in it, what waits in its stores to be broken open, and what is left to do to make it yours.
+
+**What a stronghold taken changes.** When your banner goes up on a camp (or your fire is lit in a hall, or a party from the war table takes it), your banner climbs a pole by its fire and catches the wind at the top. Those of yours about it cheer, and a card says what it opened:
+
+![A fort taken: your banner going up its pole by the fire, and the card of what it opened](pictures/hearth_conquest.jpg)
+
+| | What it does |
+| --- | --- |
+| **THE LAND ABOUT IT** | every stronghold: the dark pulls back from its stretch of country. The wild hunts there only a quarter as often, and what still comes is gentler, as if it were a ring nearer home. Ambushes on its roads are fewer, and game comes back. The night falls lighter over it. Its waystone is lit for you |
+| **ITS ROAD** | a warden's hall: no raid comes down the road on its side of the country again. A warden who lives on that side goes round by the other road, and a raid on both roads at once is only one. With both roads held, there is no road left for them, and no raid sets out at all |
+| **ITS SMITHS' CRAFT** | a fort or a hall: your forge works one metal past its own (two, from a second), for your arms and the armoury's |
+| **ITS FORGE** | a fort: 12 iron; a castle: 10 iron and 8 steel; a fortress: 14 steel and 2 crystal, to the store |
+| **ITS WARLOCK'S SHELF** | a castle: a spell you do not know; a fortress: two, out of the same school (each place has its own school, and if you know all of it, the next) |
+| **THE TOWN'S TIER** | every stronghold taken counts toward the walled town and the citadel (see *The town's tiers*), and the card says when it is enough |
+
 ## The war table
 
 ![The war table: what is known of the country, and a party on the road](pictures/hearth_table.jpg)
@@ -788,7 +818,7 @@ You are not the only warden in this country. Three others hold halls of their ow
 - the **sly** show you one hand and strike with the other;
 - the **cruel** come with fire, for the houses.
 
-They grow stronger by the day, raid each other, clear places you had your eye on, and remember what you do to them. Once you have a drill yard (or by the third day) they start to come for you, every few minutes, and not the same way twice.
+They grow stronger by the day, raid each other, clear places you had your eye on, and remember what you do to them. Once you have a drill yard (or by the third day) they start to come for you, every few minutes, and not the same way twice. How many come is their warden's strength, the town's fire, your army and what you have won, added up, never fewer than three nor more than sixteen. A warden grows only so strong, however long they live. Take a warden's hall and the road on its side of the country is yours (see *Strongholds*).
 
 | What comes | What it is |
 | --- | --- |

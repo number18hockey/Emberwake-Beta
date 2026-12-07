@@ -61,6 +61,7 @@ function hWorkK(L) {
   if (L.k === 'forge' && hTech('bellows')) k *= 1.33;   // (the upgrade trees: 46-trees.js)
   if (L.k === 'market' && hTech('fairs')) k *= 1.5;
   if (hTech('tools')) k *= 1.2;
+  k = min(k, (HS.hungry > 6 ? .5 : 1) * BALANCE_CONFIG.econ.yieldMost);   // (all the arts and tools together, at most: BALANCE_CONFIG.econ)
   const m = hRecipe(L); if (m && m.k) k *= m.k;
   return k;
 }

@@ -124,8 +124,9 @@ function hGrimRunes(c, x, y, w, h, W) {
       if (rh >= 20) drawText(c, hGrimCut(kn ? R.d : 'found: ' + HRUNE_HOW[k], bx2 - x - 18), x + 14, ly + 12, kn ? HUI.dim : HUI.mute);
       if (kn) {
         const why1 = hRuneWhy(k, false), why2 = hRuneWhy(k, true), by2 = ly + round((rh - 2 - 12) / 2);
-        hBtn(c, bx2, by2, bwid, 12, mine ? 'YOURS' : 'CUT', () => hRuneCut(k, false), { off: !!why1, why: why1, on: mine, tag: 'btn:rune ' + k, tip: [['CUT ' + R.n + ' INTO YOUR ' + (on === 'w' ? 'BLADE' : 'COAT'), R.col], [R.d, HUI.paper], ['takes ' + hReagStr(R.c) + ', and ' + R.e + ' ember from the store', HUI.dim]] });
-        hBtn(c, bx2 + bwid + 3, by2, bwid, 12, army ? 'ARMY' : 'ARMY', () => hRuneCut(k, true), { off: !!why2, why: why2, on: army, tag: 'btn:rune army ' + k, tip: [['CUT ' + R.n + " INTO EVERY SOLDIER'S " + (on === 'w' ? 'BLADE' : 'COAT'), R.col], [R.d, HUI.paper], ['takes ' + hReagStr(R.c, 3) + ', and ' + R.e * 3 + ' ember from the store', HUI.dim]] });
+        const q1 = hRuneQ(k, false), q2 = hRuneQ(k, true);   // (being cut now: 52-works.js)
+        hBtn(c, bx2, by2, bwid, 12, mine ? 'YOURS' : q1 ? 'STOP' : 'CUT', () => hRuneCut(k, false), { off: !!why1 && !q1, why: q1 ? hOrderWords(q1) : why1, on: mine, tag: 'btn:rune ' + k, tip: [['CUT ' + R.n + ' INTO YOUR ' + (on === 'w' ? 'BLADE' : 'COAT'), R.col], [R.d, HUI.paper], ['takes ' + hReagStr(R.c) + ', and ' + R.e + ' ember from the store', HUI.dim]] });
+        hBtn(c, bx2 + bwid + 3, by2, bwid, 12, q2 ? 'STOP' : 'ARMY', () => hRuneCut(k, true), { off: !!why2 && !q2, why: q2 ? hOrderWords(q2) : why2, on: army, tag: 'btn:rune army ' + k, tip: [['CUT ' + R.n + " INTO EVERY SOLDIER'S " + (on === 'w' ? 'BLADE' : 'COAT'), R.col], [R.d, HUI.paper], ['takes ' + hReagStr(R.c, 3) + ', and ' + R.e * 3 + ' ember from the store', HUI.dim]] });
       }
       if (hv && !TOWN.tip) TOWN.tip = kn ? [['THE RUNE ' + R.n, R.col, HWIC['r' + R.g]], [R.d, HUI.paper], [mine && army ? 'cut into yours and the army\'s' : mine ? 'cut into yours' : army ? "cut into the army's" : 'not cut into anything yet', HUI.dim]] : [['A RUNE NOT YET FOUND', HUI.mute], ['said to be found: ' + HRUNE_HOW[k], HUI.dim]];
       ly += rh;
@@ -144,7 +145,7 @@ function hGrimBrews(c, x, y, w, h, W) {
     const bwid = 38, bx2 = x + lw - (B.ink ? bwid : bwid * 2 + 3) - 4, by2 = ly + round((rh - 2 - 12) / 2);
     if (rh >= 20) { let px = x + 16; for (const r in B.c) { hReagGem(c, px, ly + 12, r, (W.bag[r] | 0) < B.c[r]); px += 9; drawText(c, String(B.c[r]), px, ly + 12, (W.bag[r] | 0) < B.c[r] ? HUI.bad : HUI.dim); px += textW(String(B.c[r])) + 5; } if (rh >= 28 && px < bx2 - 30) drawText(c, hGrimCut(done ? 'in the grimoire' : B.d, bx2 - px - 6), px + 2, ly + 12, HUI.mute); }
     if (done) drawText(c, 'known', x + lw - 30, by2 + 2, HUI.good);
-    else { const why = hBrewWhy(k); hBtn(c, bx2, by2, bwid, 12, 'BREW', () => hBrew(k), { off: !!why, why, tag: 'btn:brew ' + k, tip: [[B.n, B.col], ...wrapText(B.d, 190).map(l => [l, HUI.paper]), ['takes ' + hReagStr(B.c), HUI.dim]] }); }
+    else { const q = hOrders().find(o => o.k === 'brew' && o.ref === k), why = hBrewWhy(k); hBtn(c, bx2, by2, bwid, 12, q ? 'STOP' : 'BREW', () => hBrew(k), { off: !!why && !q, why: q ? hOrderWords(q) : why, tag: 'btn:brew ' + k, tip: [[B.n, B.col], ...wrapText(B.d, 190).map(l => [l, HUI.paper]), ['takes ' + hReagStr(B.c), HUI.dim]] }); }
     if (!B.ink) { const why = hDrinkWhy(k); hBtn(c, bx2 + bwid + 3, by2, bwid, 12, 'DRINK', () => hDrink(k), { off: !!why, why, main: !why, tag: 'btn:drink ' + k, tip: [['DRINK ' + B.n, B.col], ...wrapText(B.d, 190).map(l => [l, HUI.paper]), [n + ' carried, of ' + HBREW_MAX, HUI.dim]] }); }
     if (hv && !TOWN.tip) TOWN.tip = [[B.n, B.col, B.ink ? HWIC.lore : HWIC.brew], ...wrapText(B.d, 190).map(l => [l, HUI.paper]), ['takes ' + hReagStr(B.c), HUI.dim]];
     ly += rh;

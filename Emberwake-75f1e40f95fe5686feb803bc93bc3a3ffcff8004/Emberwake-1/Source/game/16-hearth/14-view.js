@@ -51,7 +51,7 @@ function hThingsList(list, lights, x0, x1, y0, y1) {
 function hearthRenderOver(al) {
   const S = HS, C = HC, u = HU.cmd, Z = hPlanZoom(), W = VS.W, H = VS.H, vw = W / Z, vh = H / Z, mid = hMid(), free = !UI.open && !G.dialog; if (!S || !C.k) return;
   TOWN.z = Z; TOWN.al = al; hCamStep(vw, vh, free, al);
-  const left = round((TOWN.camX - vw / 2) * Z) / Z, top = round((TOWN.camY - vh / 2) * Z) / Z, nk = clamp(1.2 - G.dn * 1.35, 0, .7);
+  const left = round((TOWN.camX - vw / 2) * Z) / Z, top = round((TOWN.camY - vh / 2) * Z) / Z, nk = clamp(1.2 - G.dn * 1.35, 0, .7) * hConqNight();   // (lighter over a region you have taken: 53-conquest.js)
   TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; TOWN.mx = left + mouse.x / Z; TOWN.my = top + mouse.y / Z;
   // what is under the mouse, at home and at peace: a plot, a building, the hearth, a gate
   const home = u && hAtHome(u.x) && abs(u.y - 184) < 150, calm = !HWD.danger && !TOWN.cmdv;
@@ -118,6 +118,7 @@ function hMarksDraw(c, al) {
   if (typeof hSquadMarks === 'function') hSquadMarks(c, al);
   hWitchMarks(c, al);   // (what is about to land, and what lingers: 28-witch.js)
   hTeleMarks(c, al);   // (a foe's blow as it winds up, a charge, a set piece: 50-combat.js)
+  hBlueprints(c);   // (the cord and stakes a new building was laid out with: 52-works.js)
   if (N && u && !TOWN.cmdv) { const b = (performance.now() / 260 | 0) & 1; c.fillStyle = 'rgba(255,241,168,' + (b ? .5 : .32) + ')'; const w = N.w || 9; c.fillRect(round(N.x - w), round(N.y) + 1, w * 2, 1); c.fillRect(round(N.x - w + 2), round(N.y) + 2, w * 2 - 4, 1); }
 }
 // over heads, after the night has been laid on: these are yours to read, not the world's to light
@@ -133,6 +134,9 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
     if (q.onlineName) { c.save(); c.font = '6px monospace'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = '#120d1f'; c.fillText(q.onlineName, x, top - 2); c.fillStyle = '#fff1a8'; c.fillText(q.onlineName, x, top - 3); c.restore(); }
   }
   hFolkMarks(c, al, x0, x1, y0, y1);   // (what each of your people is doing: 44-marks.js)
+  hSiteBars(c, al, x0, x1, y0, y1);   // (what is going up, how far along, and the hands at it: 52-works.js)
+  hOrderBars(c, x0, x1, y0, y1);   // (what the forge is making, what is being cut and brewed)
+  hConqDraw(c, x0, x1, y0, y1);   // (a banner going up over a place taken, the hearthfire leaping: 53-conquest.js)
   // what you could do here
   const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open) { hPrompt(c, N.x, N.y - (N.h || 22) - 13, N.label, HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined); }
   // the warden's own mark, when the eye is elsewhere

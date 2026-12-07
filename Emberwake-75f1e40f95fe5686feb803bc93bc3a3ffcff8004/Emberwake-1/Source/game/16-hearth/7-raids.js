@@ -59,9 +59,9 @@ const hTier = r => clamp(floor((r.str - 1) / 3), 0, 3);
 // ---------------- one of theirs ----------------
 // cls: a key of HRK. team: whose. col: which colours (HRCOL). str: how strong their warden is. o: anything else the unit is to have
 function hRaider(cls, x, y, team, col, str, tier, o) {
-  const K = HRK[cls], kit = K.kit === 'club' && tier >= 2 ? 'axe' : K.kit, hp = round(K.hp * (1 + .06 * str));
+  const K = HRK[cls], kit = K.kit === 'club' && tier >= 2 ? 'axe' : K.kit, hp = round(K.hp * (1 + BALANCE_CONFIG.econ.rival.hp * str));
   if (hFree(x, y, 4, team)) { for (let k = 1; k < 9; k++) { const a = k * 2.4, X = x + cos(a) * k * 7, Y = y + sin(a) * k * 7; if (!hFree(X, Y, 4, team)) { x = X; y = Y; break; } } }
-  return hUnit(Object.assign({ team, x, y, man: 1, kit, hp, maxhp: hp, spd: K.spd, dm: K.dm * (1 + .04 * str), sh: K.sh || 0, arm: K.arm || 0, light: K.light || 0, sneak: K.sneak || 0, fastK: K.light ? 1 : 0, mass: K.mass || 1, skill: K.cap ? .78 : min(.72, .36 + .05 * str), nerve: K.cap ? 96 : 50 + 2 * str, cap: K.cap || 0, torch: K.torch || 0, rcls: cls,
+  return hUnit(Object.assign({ team, x, y, man: 1, kit, hp, maxhp: hp, spd: K.spd, dm: K.dm * (1 + BALANCE_CONFIG.econ.rival.dm * str), sh: K.sh || 0, arm: K.arm || 0, light: K.light || 0, sneak: K.sneak || 0, fastK: K.light ? 1 : 0, mass: K.mass || 1, skill: K.cap ? .78 : min(.72, .36 + .05 * str), nerve: K.cap ? 96 : 50 + 2 * str, cap: K.cap || 0, torch: K.torch || 0, rcls: cls,
     look: hLookMan(SK[HRSK + col * 4 + K.look] || SK[28], hItem(K.wid[tier]) || hItem(K.wid[0]), K.off ? IT.shield : null, { kit: kit === 'axe' ? 'axe' : K.lk, k: K.k || 1 }) }, o));
 }
 
@@ -167,15 +167,18 @@ const hSpot = () => { let lv = 0; for (const k in HS.lots) { const L = HS.lots[k
 // (wantK, wantRi: a kind and a warden asked for by name; the tests use them)
 function hRaidPlan(wantK, wantRi) {
   const S = HS, live = S.rivals.filter((r, i) => !r.out && !r.truce && r.cd <= 0 && (wantRi === undefined || i === wantRi)); if (!live.length) return null;
+  if (hFlankHeld(-1) && hFlankHeld(1)) return null;   // (both roads are yours: there is no way to the town left for them. 53-conquest.js)
   live.sort((a, b) => b.grudge - a.grudge); const rv = live[0].grudge > 0 && Math.random() < .7 ? live[0] : live[(Math.random() * live.length) | 0], ri = S.rivals.indexOf(rv), st = HC.sites[rv.site];
   const night = G.dn < .3, tr = rv.trait, r = Math.random(), from = st.x < hMid() ? -1 : 1, team = 3 + ri;
   let k = S.raids < 1 ? 'probe' : tr === 'wary' ? (r < .5 ? 'probe' : r < .8 ? 'assault' : 'thieves') : tr === 'sly' ? (r < .4 ? 'pincer' : r < .7 ? 'thieves' : 'assault') : tr === 'cruel' ? (r < .55 ? 'fire' : r < .85 ? 'assault' : 'pincer') : (r < .6 ? 'assault' : r < .8 ? 'pincer' : 'probe');
   if (k === 'thieves' && !night && Math.random() < .6) k = 'probe'; if (HRAID_N[wantK]) k = wantK;
   if (k === 'thieves' && hGateUp(-1) && hGateUp(1)) k = wantK ? k : 'probe';   // (with both roads shut there is no way in for a thief)
   if (k === 'fire' && !hBurnPick(hMid())) k = 'assault';
-  const size = clamp(round(2 + rv.str * .7 + S.fire * .4 + min(12, S.army.length) * .45 + S.won * .2 + rv.grudge * .5), 3, 16), G1 = [], G2 = [];
+  const E = BALANCE_CONFIG.econ.raid, size = clamp(round(E.base + rv.str * E.str + S.fire * E.fire + min(E.armyMost, S.army.length) * E.army + min(E.wonMost, S.won) * E.won + rv.grudge * E.grudge), E.min, E.most), G1 = [], G2 = [];   // (BALANCE_CONFIG.econ: no longer without end)
   // which road: their own; but the sly, and thieves, take whichever is not shut
-  let side = from; if ((tr === 'sly' || k === 'thieves') && hGateUp(side) && !hGateUp(-side)) side = -side;
+  // (a road held by a stronghold of yours is not one they can come down: they go round by the other. 53-conquest.js)
+  let side = hFlankHeld(from) ? -from : from; if ((tr === 'sly' || k === 'thieves') && hGateUp(side) && !hGateUp(-side) && !hFlankHeld(-side)) side = -side;
+  if (k === 'pincer' && hFlankHeld(-side)) k = 'assault';
   if (k === 'probe') { const n = max(3, round(size * .5)); for (let i = 0; i < n; i++) G1.push(i % 3 === 2 ? 'archer' : i % 2 ? 'spear' : 'brute'); }
   else if (k === 'thieves') { const n = clamp(round(size * .5), 2, 5); for (let i = 0; i < n; i++) G1.push('thief'); G1.push('brute', 'spear'); }
   else if (k === 'fire') { const n = clamp(round(size * .35), 2, 4); for (let i = 0; i < size - n; i++) G1.push(i % 4 === 3 ? 'archer' : i % 2 ? 'shield' : 'brute'); for (let i = 0; i < n; i++) G1.push('torch'); }
@@ -273,7 +276,7 @@ function hRaidEnd(R) {
     G.banner = { text: 'THE RAID IS BROKEN', sub: R.dead + ' of ' + R.n0 + ' lie where they fell. off them: ' + iron + ' iron, ' + emb + ' ember', t: 0 }; hSay(rv.n + ' of ' + rv.hold + ' is beaten back.' + (rv.beat >= 2 ? ' Their hall could be answered now: the war table (M) shows where it lies.' : ''), '#ffd35a'); sfx('quest', 0);
   } else if (!R.sacked) { G.banner = { text: 'THEY ARE GONE', sub: took.length ? 'with ' + took.join(', ') : 'and they will be back', t: 0 }; hSay(rv.n + "'s people are gone" + (took.length ? ', with ' + took.join(', ') + '.' : '.'), '#ff9a8a'); }
   hNews(won ? rv.n + ' of ' + rv.hold + ' came against your gate, and was beaten back.' : R.sacked ? 'Hearthhold was sacked by ' + rv.n + ' of ' + rv.hold + '.' : rv.n + ' of ' + rv.hold + ' came to your gate' + (took.length ? ', and went home with carts.' : ', and went home again.'), won ? '#7ddc6f' : '#ff9a8a');
-  rv.str = min(12, rv.str + (won ? .4 : 1)); rv.grudge = max(0, rv.grudge - 1); S.nextRaid = hRaidGap(); G.dirty = true;
+  rv.str = min(BALANCE_CONFIG.econ.rival.most, rv.str + (won ? BALANCE_CONFIG.econ.rival.beaten : BALANCE_CONFIG.econ.rival.won)); rv.grudge = max(0, rv.grudge - 1); S.nextRaid = hRaidGap(); G.dirty = true;
 }
 function hRaidFight(R) {
   const S = HS, c = HU.cmd, mid = hMid(); R.onT++; if (HU.t - R.atT > 40 && R.hold > 0) R.hold--;
@@ -306,10 +309,10 @@ function hRaidTick() {
 // each new morning: carts from what you hold, the others grow and quarrel, and now and then one sends a rider
 function hNewDay(d) {
   const S = HS, live = S.rivals.filter(r => !r.out); let carts = 0;
-  for (const r of S.rivals) if (r.out) { hAdd('wood', 8); hAdd('stone', 5); hAdd('food', 4); hAdd('iron', 2); carts++; }
+  { const H = BALANCE_CONFIG.econ.hold; let f = 1; for (const r of S.rivals) if (r.out) { for (const k in H) hAdd(k, max(1, round(H[k] * f))); f *= BALANCE_CONFIG.econ.fall; carts++; } }   // (each beyond the first sends less: BALANCE_CONFIG.econ.fall)
   if (typeof hLandDay === 'function') carts += hLandDay(d);
   if (carts) hSay('Carts in from what you hold: ' + carts + (carts === 1 ? ' place sends' : ' places send') + ' its share.', '#7ddc6f');
-  S.rivals.forEach((r, i) => { if (r.out) return; r.str = min(12, r.str + .22); if (r.grudge > 0) r.grudge = max(0, r.grudge - .5); if (r.truce && d >= r.truce) { r.truce = 0; delete HU.truce[3 + i]; hSay('The peace with ' + r.n + ' of ' + r.hold + ' has run its course.', '#ff9a8a'); hNews('The peace with ' + r.n + ' of ' + r.hold + ' has run its course.', '#ff9a8a'); } });
+  S.rivals.forEach((r, i) => { if (r.out) return; r.str = min(BALANCE_CONFIG.econ.rival.most, r.str + BALANCE_CONFIG.econ.rival.day); if (r.grudge > 0) r.grudge = max(0, r.grudge - .5); if (r.truce && d >= r.truce) { r.truce = 0; delete HU.truce[3 + i]; hSay('The peace with ' + r.n + ' of ' + r.hold + ' has run its course.', '#ff9a8a'); hNews('The peace with ' + r.n + ' of ' + r.hold + ' has run its course.', '#ff9a8a'); } });
   if (live.length > 1 && Math.random() < .4) { const a = live[(Math.random() * live.length) | 0], rest = live.filter(r => r !== a), b = rest[(Math.random() * rest.length) | 0], win = Math.random() < a.str / (a.str + b.str); (win ? a : b).str = min(12, (win ? a : b).str + .3); (win ? b : a).str = max(1, (win ? b : a).str - .5); const t = a.n + ' of ' + a.hold + (win ? ' has raided ' + b.hold + ', and come away with carts.' : ' went against ' + b.hold + ', and was thrown back.'); hSay('Word on the road: ' + t, '#b9bdd0'); hNews(t); }
   if (live.length && Math.random() < .3) hRivalClears(fpick(live));
   if (!TOWN.ask && !S.raid && S.fire >= 2 && S.raids >= 1) for (const r of live) {
@@ -348,6 +351,7 @@ function hHoldTake(r) {
   G.banner = { text: r.hold.toUpperCase() + ' IS YOURS', sub: 'its fire burns for Hearthhold now. carts will come in each morning', t: 0 }; G.flash = .5; G.flashCol = '255,170,80'; sfx('shrine', 0); sfx('fire', 0); G.shake = max(G.shake, 2);
   hSay('You put out ' + r.n + "'s fire and light your own. " + r.hold + ' is yours.', '#ffd35a'); hNews(r.hold + ' has fallen to Hearthhold. ' + r.n + ' is a warden of nothing now.', '#ffd35a');
   if (S.rivals.every(q => q.out)) { G.banner = { text: 'THE COUNTRY IS YOURS', sub: 'every hall in it burns your fire', t: 0 }; say('There is no other warden left in this country. What is still out in the dark is only the dark.'); }
+  { const s = HC.sites && HC.sites[r.site]; if (s) { const sp = hSiteParts(s).spot; hConquer(s, hCastleOf(s), sp[0] + 16, sp[1] + 4); } }   // (the land about it, its road, what it opens: 53-conquest.js)
 }
 const hLand = () => HS.rivals.filter(r => r.out).length;
 

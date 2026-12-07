@@ -43,10 +43,10 @@ t.check('a war-wise squad under arrows makes a shield wall, and an arrow does a 
 w0 = t.js("hArmsWhy('w')")
 t.js(LOT + "('-4n', 'forge', 2)"); t.js("Object.assign(HS.stock, { wood: 100, iron: 120, steel: 60 })")
 dm0 = t.js("HS.army.find(a => a.c === 'blade').u.dm")
-ok = t.js("hArmsUp('w')"); t.step(40)
+ok = t.js("hArmsUp('w') && (hOrderDone(HS.orders[HS.orders.length - 1]), true)"); t.step(40)   # (made at the forge for a while: works.py times it; here it is finished at once)
 a = t.js("(() => { const a = HS.army.find(a => a.c === 'blade'); return [a.u.dm, a.u.look.w && a.u.look.w.id, HS.arms.w]; })()")
 t.check('better arms need a forge; with one, every soldier strikes a sixth harder and carries iron', w0 == 'needs a FORGE' and ok and abs(a[0] / dm0 - 1.16) < .01 and a[1] == 'iron_sword' and a[2] == 1, [w0, ok, dm0, a])
-t.js(LOT + "('-4n', 'forge', 3)"); ok = t.js("hArmsUp('a') && hArmsUp('a')"); t.step(40)
+t.js(LOT + "('-4n', 'forge', 3)"); ok = t.js("hArmsUp('a') && (hOrderDone(HS.orders[HS.orders.length - 1]), hArmsUp('a')) && (hOrderDone(HS.orders[HS.orders.length - 1]), true)"); t.step(40)
 a = t.js("(() => { const a = HS.army.find(a => a.c === 'blade'), b = HS.army.find(a => a.c === 'bow'); return [HS.arms.a, a.u.look.S === SK[hSoldierSk(a)], hSoldierSk(a) >= 28 + 2 * HCLS_K.length * 3, Math.round(a.u.arm * 100), Math.round(b.u.arm * 100)]; })()")
 t.check('plate for everyone: drawn as plate, and the light arms wear less of it', a[0] == 2 and a[1] and a[2] and a[3] > a[4], a)
 

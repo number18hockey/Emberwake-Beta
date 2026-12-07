@@ -51,6 +51,8 @@ at = [q for q in t.tags() if q[0] == 'btn:make IRON TOOLS']
 c0 = t.js("[HS.gear.t | 0, hCrystalOk(), hToolOf().more]")
 if at:
     t.pg.mouse.move(at[-1][1], at[-1][2]); t.js("render(1); render(1)"); t.click(at[-1][1], at[-1][2])
+    # (paid at once, and made at the forge for a while: works.py times it; here it is finished at once)
+    t.js("(() => { const o = HS.orders.find(o => o.n === 'IRON TOOLS'); if (o) hOrderDone(o); return !!o; })()")
 c1 = t.js("[HS.gear.t | 0, hCrystalOk(), hToolOf().more, HS.stock.iron, HS.stock.planks]")
 t.check('iron tools are made at the forge: one more from every load', bool(at) and c0[0] == 0 and c1[0] == 1 and c1[2] == 1 and c1[3] == 52 and c1[4] == 36, [bool(at), c0, c1])
 t.check('crystal cannot be cut with iron tools, but can with steel', c0[1] is False and c1[1] is False and t.js("(HS.gear.t = 2, hCrystalOk())") is True)

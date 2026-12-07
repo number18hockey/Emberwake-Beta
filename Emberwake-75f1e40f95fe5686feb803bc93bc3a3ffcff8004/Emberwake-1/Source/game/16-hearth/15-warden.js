@@ -59,7 +59,7 @@ function hCmdMake(x, y) {
 // what you carry and wear, as the unit and its picture have it
 function hCmdGear() {
   const u = HU.cmd, g = HS.gear, key = g.w + ':' + g.a + ':' + g.sh + ':' + HS.fire + ':' + HWD.perk.hp + ':' + G.skin; if (!u || key === HWD.gkey) return; HWD.gkey = key;
-  const W = HGEAR_W[g.w], k = u.maxhp ? u.hp / u.maxhp : 1; u.kit = W.kit; u.dm = W.dm * (1 + .05 * HS.fire); u.arm = HGEAR_A[g.a].arm; u.maxhp = 100 + 8 * HS.fire + HWD.perk.hp; u.hp = max(1, round(u.maxhp * k)); u.wsh = g.sh ? 1 : 0;   // (a shield: the guard holds longer, and it takes arrows. 50-combat.js)
+  const W = HGEAR_W[g.w], k = u.maxhp ? u.hp / u.maxhp : 1; u.kit = W.kit; u.dm = W.dm * (1 + BALANCE_CONFIG.econ.warden.dmFire * HS.fire); u.arm = HGEAR_A[g.a].arm; u.maxhp = 100 + BALANCE_CONFIG.econ.warden.hpFire * HS.fire + HWD.perk.hp; u.hp = max(1, round(u.maxhp * k)); u.wsh = g.sh ? 1 : 0;   // (a shield: the guard holds longer, and it takes arrows. 50-combat.js)
   u.look = hLookMan(SK[G.skin] || SK[0], IT[W.it] && IT[W.it].held ? IT[W.it] : null, g.sh ? IT.shield : null, { kit: 'sword' });
 }
 // which way the keys (or the thumb) say to go

@@ -123,7 +123,7 @@ function hDismiss(a) {
 // what a soldier is: their arm, their rank, their squad's drill, and what the armoury gives them (the light arms wear less of it)
 function hSoldierStats(a, u) {
   const C = HCLS[a.c], r = hRankOf(a), W = HARMS_W[hArmsW()], A = HARMS_A[hArmsA()], dl = hDrillOf(a.sq), k = u.maxhp ? u.hp / u.maxhp : a.hp, tav = hKindOn('tavern'), P = r >= 2 ? a.c : '', P2 = r >= 3 ? a.c : '';
-  u.maxhp = round(C.hp * (1 + .16 * r) * (hTech('elite') ? 1.2 : 1)); u.hp = max(1, round(u.maxhp * k)); u.kit = C.kit; u.dm = C.dm * (1 + .09 * r) * W.dm * (tav ? 1.05 : 1); u.sh = (C.sh || 0) + (P === 'blade' ? .1 : 0); u.arm = (C.arm || 0) + A.arm * (C.light || a.c === 'bow' ? .6 : 1);   // (bows, scouts and medics go lighter)
+  u.maxhp = round(C.hp * (1 + BALANCE_CONFIG.econ.soldier.hpRank * r) * (hTech('elite') ? 1.2 : 1)); u.hp = max(1, round(u.maxhp * k)); u.kit = C.kit; u.dm = C.dm * (1 + BALANCE_CONFIG.econ.soldier.dmRank * r) * W.dm * (tav ? 1.05 : 1); u.sh = (C.sh || 0) + (P === 'blade' ? .1 : 0); u.arm = (C.arm || 0) + A.arm * (C.light || a.c === 'bow' ? .6 : 1);   // (bows, scouts and medics go lighter)
   if (a.c === 'bow') u.dm *= 1 + hBowK();   // (the archery range: 36-buildings.js)
   u.spd = C.spd; u.skill = min(.95, .5 + .12 * r + .03 * (dl - 1)); u.nerve = 58 + 9 * r + 4 * (dl - 1) + (tav ? 6 : 0) + hRealmNerve() + (hTech('banners') ? 12 : 0); u.light = C.light || 0; u.fastK = a.c === 'scout' ? 1 : 0; u.sneak = a.c === 'scout' ? 1 : 0; u.name = a.n;
   // the arts of the ranks (12-units.js asks for each where a blow is struck or taken)
@@ -230,13 +230,11 @@ function hDrillTick(n) {
 // the armoury: better arms and armour for every soldier at once
 function hArmsWhy(k) {
   const L = k === 'w' ? HARMS_W : HARMS_A, T = L[(HS.arms[k] | 0) + 1]; if (!T) return 'the best there is';
-  if (hForgeLv() < T.forge) return T.forge >= 3 ? 'needs an ARMOURY' : 'needs a FORGE'; const nf = hTreeArmsFire(T); if (nf && HS.fire < nf) return hNeedFire(nf);
+  if (hForgeArms() < T.forge) return T.forge >= 3 ? 'needs an ARMOURY' : 'needs a FORGE';   // (with the craft of the smiths of strongholds taken: 53-conquest.js) const nf = hTreeArmsFire(T); if (nf && HS.fire < nf) return hNeedFire(nf);
   const lack = hLack(T.c); return lack ? 'not enough ' + lack : '';
 }
-function hArmsUp(k) {
-  if (hArmsWhy(k)) { sfx('deny'); return false; } const L = k === 'w' ? HARMS_W : HARMS_A, T = L[HS.arms[k] + 1]; hPay(T.c); HS.arms[k]++;
-  hToast(T.n, 'every soldier: ' + T.d, '#ffd35a', k === 'w' ? HUI_IC.sword : HUI_IC.shield || HUI_IC.sword); hSay('The armoury gives out ' + T.n.toLowerCase() + '. ' + T.d[0].toUpperCase() + T.d.slice(1) + '.', '#ffd35a'); sfx('craft', 0); hDirty(); return true;
-}
+// (paid now, and made at the forge for a while before every soldier has it: 52-works.js. Pressed again, it is stopped)
+function hArmsUp(k) { return hOrderArmy(k); }
 // ---------------- the medic ----------------
 // they look about them for whoever needs them most: anyone of theirs lying down first, then the worst hurt. They go to
 // them (a foe at their own elbow is fought first), bind them, and otherwise keep to the back of the squad like a bow
@@ -574,6 +572,7 @@ function hArmsRow(c, x, y, w, rh, k, two) {
   const by = y + rh - 14;
   if (N) {
     const lab = 'TO ' + N.s, bw = textW(lab) + 12, hard = why && !why.startsWith('not enough');
+    const q = hOrders().find(o => o.k === 'army' && o.ref === k); if (q) { hBtn(c, x + (two ? 4 : 15), by, bw, 12, 'STOP', () => hArmsUp(k), { tag: 'btn:arms ' + k, tip: [[N.n, HUI.gold, HUI_IC.up], [hOrderWords(q), HUI.paper]] }); hBar(c, x + (two ? 4 : 15) + bw + 5, by + 4, max(20, x + w - 10 - (x + (two ? 4 : 15) + bw + 5)), 4, q.b, '#ff9a3d', { shine: 1 }); return; }   // (at the forge now: 52-works.js)
     hBtn(c, x + (two ? 4 : 15), by, bw, 12, lab, () => hArmsUp(k), { off: !!why, main: !why, why, tag: 'btn:arms ' + k, tip: [[N.n, HUI.gold, HUI_IC.up], [N.d, HUI.paper], ['for every soldier, at once', HUI.dim]] });
     const cx = x + (two ? 4 : 15) + bw + 5; if (hard) hTextIn(c, why, cx, by + 2, x + w - 4 - cx, HUI.bad); else hCostRow(c, N.c, cx, by + 2, false);
   } else drawText(c, 'the best there is', x + (two ? 4 : 15), by + 2, HUI.gold);

@@ -137,7 +137,7 @@ function hBuilder(f, site, i, T) {
   const p = hLotStand(site, i); hGo(f, p[0], p[1]);
   if (!hStep(f, f.fetch === 2 ? .5 : .6)) return;
   if (f.fetch === 2) { f.fetch = 0; f.carry = null; f.bt = 0; hFx('dust', f.x + f.face * 6, f.y, { life: 14 }); hFolkSound(f, 'thud'); }
-  f.act = 'build'; f.face = lx >= f.x ? 1 : -1; const t = TOWN.t + f.seed;
+  f.act = 'build'; f.face = lx >= f.x ? 1 : -1; const t = TOWN.t + f.seed; HWORK.crewN++;   // (one more pair of hands at it: 52-works.js)
   if (t % 40 === 26) { hFolkSound(f, (i & 1) ? 'thud' : 'saw'); hFeelChipsOf(f.x + f.face * 9, f.y - 9, 'wood', 2); }
   if ((f.bt = (f.bt | 0) + 1) > 420 + (f.seed % 300) && T.fetch < 2 && abs(hStoreDoor(lx)[0] - lx) < 520) { f.fetch = 1; T.fetch++; }
 }

@@ -489,7 +489,7 @@ function hCastleTurnOut(s, K, V, rv) {
 // patrol go to stand behind the gate, and the reserve turns out
 function hCastleAlarm(s, u) {
   const V = HSITE.live[s.id], K = hCastleOf(s); if (!V || !K || !V.k || V.alarm || hLandOf(s).own) return; if (u && (u.team !== 0 || u.onlineRemote)) return;
-  V.alarm = HU.t; V.resT = HU.t + 30;
+  V.alarm = HU.t; V.resT = HU.t + 30; hConqWatch(s);   // (who of yours was there when the horn went: told afterwards, 53-conquest.js)
   for (const r of ['yard', 'patrol']) { const q = V.Q[r]; if (!q || q.gone) continue; const W = q.wb; W.post = [K.gate.x + (r === 'yard' ? 14 : -20), K.yS - (r === 'yard' ? 28 : 44), PI / 2]; W.patrol = null; W.form = 'line'; q.pace = .92; if (!q.fn && W.st === 'guard') W.st = 'idle'; }
   const c = HU.cmd; if (c && hypot(c.x - K.x, c.y - K.y) < 560) { sfx('horn', 0); hSay('A horn at ' + hSiteName(s) + (V.res.length ? ': its barracks are turning out.' : ': they know you are here.'), '#ff9a8a'); }
 }
@@ -607,11 +607,14 @@ function hCastleRaise(s, K) {
   const L = hLandOf(s); if (L.own) return false; L.own = 1; G.dirty = true; sfx('quest', 0); sfx('horn', 0); hFx('ring', K.fire[0], K.fire[1] - 6, { life: 30, r: 34, col: '#ffd35a' });
   G.banner = { text: 'THE ' + K.tier.toUpperCase() + ' IS YOURS', sub: 'your banner is on its wall and your bows are on its towers. a cart will come home from it each morning', t: 0 };
   hSay('Your banner goes up over the ' + K.tier + '. It is Hearthhold\'s now.', '#ffd35a'); hNews("An outlaws' " + K.tier + ' in ' + HC.regs[s.reg].name + ' flies the banner of Hearthhold now.', '#ffd35a');
+  hConquer(s, K, K.fire[0] + 14, K.fire[1] + 4);   // (the land about it, its road, what it opens, and the banner climbing: 53-conquest.js)
   return false;
 }
 // each morning, from every camp that flies your banner (17-sites.js: hLandDay). Returns how many sent one
 function hCastleCarts() {
-  let n = 0; for (const s of HC.sites) { const L = HS.land[s.id], K = s.kind === 'camp' && L && L.own ? hCastleOf(s) : null; if (!K) continue; const t = HCT_RANK[K.tier]; hAdd('wood', 3 + 2 * t); hAdd('food', 3 + 2 * t); if (t >= 2) hAdd('iron', t); n++; }
+  // (each beyond the first sends less than the one before it: BALANCE_CONFIG.econ.fall. The richest come first)
+  const E = BALANCE_CONFIG.econ, Ks = []; let n = 0; for (const s of HC.sites) { const L = HS.land[s.id], K = s.kind === 'camp' && L && L.own ? hCastleOf(s) : null; if (K) Ks.push(HCT_RANK[K.tier]); }
+  Ks.sort((a, b) => b - a).forEach(t => { const f = Math.pow(E.fall, n); hAdd('wood', round((E.cart.base + E.cart.per * t) * f)); hAdd('food', round((E.cart.base + E.cart.per * t) * f)); if (t >= E.cart.iron) hAdd('iron', max(1, round(t * f))); n++; });
   return n;
 }
 

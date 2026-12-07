@@ -57,12 +57,12 @@ const HB = {
   well: { n: 'WELL', row: 's', fire: 2, one: 1, d: 'Water within reach: every field gives more.', lv: [{ n: 'WELL', c: [0, 20], t: 25, boost: .25 }, { n: 'PUMP HOUSE', c: hC({ planks: 20, blocks: 20, iron: 10 }), t: 60, boost: .4, fire: 4 }] },
   mine: { n: 'MINE', row: 's', fire: 2, res: 'ore', tool: 'flint_pick', d: 'Its folk dig ore out of the old seams under the hill: a pit at first, then a shaft they go down. A forge smelts it into iron.', lv: [{ n: 'PROSPECT PIT', c: [25, 10], t: 30, slots: 2, rate: 16 },
     { n: 'MINE HEAD', c: hC({ wood: 40, stone: 30, planks: 10 }), t: 60, slots: 3, rate: 20, fire: 3 }, { n: 'DEEP SHAFT', c: hC({ planks: 40, blocks: 30, iron: 20 }), t: 100, slots: 4, rate: 26, fire: 5 }, { n: 'GREAT MINE', c: hC({ planks: 60, blocks: 60, steel: 20 }), t: 140, slots: 5, rate: 32, fire: 7 }] },
-  sawmill: { n: 'SAWMILL', row: 's', fire: 2, make: [{ n: 'SAW PLANKS', out: 'planks', in: { wood: 2 } }], d: 'Logs in, planks out: two loads of wood make one of planks.', lv: [{ n: 'SAW PIT', c: [25, 5], t: 30, slots: 2, rate: 20 },
+  sawmill: { n: 'SAWMILL', row: 's', fire: 2, make: [{ n: 'SAW PLANKS', out: 'planks', in: BALANCE_CONFIG.econ.refine.planks }], d: 'Logs in, planks out: two loads of wood make one of planks.', lv: [{ n: 'SAW PIT', c: [25, 5], t: 30, slots: 2, rate: 20 },
     { n: 'SAWMILL', c: hC({ wood: 40, stone: 20, iron: 6 }), t: 60, slots: 3, rate: 24, fire: 3 }, { n: 'WATER SAWMILL', c: hC({ planks: 30, blocks: 20, iron: 12 }), t: 100, slots: 4, rate: 30, fire: 5 }] },
-  forge: { n: 'BLACKSMITH', row: 'n', fire: 2, make: [{ n: 'SMELT IRON', out: 'iron', in: { ore: 2, wood: 1 } }, { n: 'TEMPER STEEL', out: 'steel', in: { iron: 2, ember: 1 }, k: .5, lv: 3, tech: 'steel' }], d: 'Its smiths smelt ore into iron, and later temper iron into steel. A better forge arms every soldier better.',
+  forge: { n: 'BLACKSMITH', row: 'n', fire: 2, make: [{ n: 'SMELT IRON', out: 'iron', in: BALANCE_CONFIG.econ.refine.iron }, { n: 'TEMPER STEEL', out: 'steel', in: BALANCE_CONFIG.econ.refine.steel, k: .5, lv: 3, tech: 'steel' }], d: 'Its smiths smelt ore into iron, and later temper iron into steel. A better forge arms every soldier better.',
     lv: [{ n: 'BLOOMERY', c: [20, 30], t: 40, slots: 2, rate: 7 }, { n: "BLACKSMITH'S FORGE", c: [40, 60, 12], t: 70, slots: 3, rate: 9 }, { n: 'ARMOURY', c: [60, 120, 40, 6], t: 110, slots: 4, rate: 11 },
       { n: 'STEELWORKS', c: hC({ planks: 30, blocks: 40, iron: 40, ember: 10 }), t: 140, slots: 5, rate: 13, fire: 5 }, { n: 'EMBER FORGE', c: hC({ blocks: 60, steel: 30, crystal: 4, ember: 30 }), t: 180, slots: 6, rate: 15, fire: 7 }] },
-  stoneworks: { n: 'STONEWORKS', row: 's', fire: 3, make: [{ n: 'DRESS STONE', out: 'blocks', in: { stone: 2 } }], d: 'Rough stone squared into blocks: two loads of stone make one of blocks.', lv: [{ n: "MASONS' BENCH", c: hC({ wood: 30, stone: 30 }), t: 40, slots: 2, rate: 14 },
+  stoneworks: { n: 'STONEWORKS', row: 's', fire: 3, make: [{ n: 'DRESS STONE', out: 'blocks', in: BALANCE_CONFIG.econ.refine.blocks }], d: 'Rough stone squared into blocks: two loads of stone make one of blocks.', lv: [{ n: "MASONS' BENCH", c: hC({ wood: 30, stone: 30 }), t: 40, slots: 2, rate: 14 },
     { n: 'STONEWORKS', c: hC({ planks: 20, stone: 40, iron: 8 }), t: 70, slots: 3, rate: 18, fire: 4 }, { n: 'CUTTING YARD', c: hC({ planks: 40, blocks: 30, steel: 6 }), t: 110, slots: 4, rate: 24, fire: 6 }] },
   barracks: { n: 'BARRACKS', row: 'n', fire: 2, d: 'Where townsfolk with no trade are made into soldiers.', lv: [{ n: 'DRILL YARD', c: [30, 10], t: 40, troops: 4 }, { n: 'BARRACKS', c: [50, 60, 10], t: 80, troops: 8 }, { n: 'GARRISON', c: [80, 140, 40], t: 130, troops: 12 },
     { n: 'STONE BARRACKS', c: hC({ planks: 40, blocks: 60, iron: 30 }), t: 150, troops: 16, fire: 5 }, { n: 'WAR COLLEGE', c: hC({ blocks: 80, steel: 30, relics: 1 }), t: 200, troops: 20, fire: 7 }] },
@@ -91,7 +91,7 @@ const HB = {
     lv: [{ n: "ALCHEMIST'S TOWER", c: hC({ stone: 80, planks: 30, crystal: 1 }), t: 90, ess: 10, spell: .1 }, { n: "WITCH'S TOWER", c: hC({ blocks: 60, planks: 30, crystal: 3 }), t: 130, ess: 20, spell: .2, fire: 5 },
       { n: 'STAR TOWER', c: hC({ blocks: 100, steel: 10, crystal: 6, relics: 1 }), t: 180, ess: 30, spell: .3, fire: 7 }] },
   // a workshop whose works are trades: what the town has plenty of, sold for what it is short of
-  market: { n: 'MARKET', row: 's', fire: 3, one: 1, make: [{ n: 'WOOD FOR STONE', out: 'stone', in: { wood: 3 } }, { n: 'STONE FOR WOOD', out: 'wood', in: { stone: 3 } }, { n: 'FOOD FOR ORE', out: 'ore', in: { food: 4 }, lv: 2 }, { n: 'PLANKS FOR IRON', out: 'iron', in: { planks: 3 }, lv: 3 }],
+  market: { n: 'MARKET', row: 's', fire: 3, one: 1, make: [{ n: 'WOOD FOR STONE', out: 'stone', in: { wood: BALANCE_CONFIG.econ.refine.trade } }, { n: 'STONE FOR WOOD', out: 'wood', in: { stone: BALANCE_CONFIG.econ.refine.trade } }, { n: 'FOOD FOR ORE', out: 'ore', in: { food: 4 }, lv: 2 }, { n: 'PLANKS FOR IRON', out: 'iron', in: { planks: 3 }, lv: 3 }],
     d: 'Stalls where the carters and pedlars stop: its traders sell what the town has plenty of, for what it is short of.',
     lv: [{ n: 'MARKET STALLS', c: hC({ wood: 50, stone: 20 }), t: 45, slots: 2, rate: 18 }, { n: 'MARKET SQUARE', c: hC({ planks: 30, stone: 60, iron: 6 }), t: 80, slots: 3, rate: 22, fire: 4 },
       { n: 'MARKET HALL', c: hC({ planks: 50, blocks: 40, iron: 12 }), t: 120, slots: 4, rate: 26, fire: 6 }] },
@@ -167,7 +167,7 @@ function hearthNew() {
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
   return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, told: {},
-    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), ...hTierBlank() };
+    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank() };
 }
 function hearthLoad(d) {
   hFeelReset();
@@ -200,7 +200,7 @@ function hearthLoad(d) {
   if (d.seen && typeof d.seen === 'object') for (const k in d.seen) S.seen[k] = 1;
   if (d.drop && isFinite(d.drop.x) && isFinite(d.drop.y) && d.drop.pack) { S.drop = { x: +d.drop.x, y: +d.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, d.drop.pack[r] | 0); }
   if (d.cmd && isFinite(d.cmd.x) && isFinite(d.cmd.y)) S.cmd = { x: +d.cmd.x, y: +d.cmd.y, hp: clamp(num(d.cmd.hp, 1), .1, 1) };
-  hFreeLoad(S, d); hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch); hTierLoad(S, d); hSanctLoad(S, d.sanct); hWayLoad(S, d.way);
+  hFreeLoad(S, d); hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch); hTierLoad(S, d); hSanctLoad(S, d.sanct); hWayLoad(S, d.way); hOrdersLoad(S, d.orders); hConqLoad(S, d.conq);
   hAssign();
 }
 function hearthSave() {
@@ -208,7 +208,7 @@ function hearthSave() {
   for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; if (L.rx) lots[k].rx = L.rx; if (L.x !== undefined) { lots[k].x = L.x; lots[k].y = L.y; } }
   const stock = {}; for (const r of HRES) stock[r] = r1(S.stock[r]);
   return Object.assign({ v: 3, cv: S.cv, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), told: S.told, born: S.born,
-    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave() }, hTierSave());
+    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave(), orders: hOrdersSave(), conq: hConqSave() }, hTierSave());
 }
 // what of the town cannot be walked through, as one word: when it changes, the ground is read again
 function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate.e.lv + ':' + hClaim().key; for (const k in S.lots) { const L = S.lots[k]; s += k + L.k + (L.lv + (L.up ? 1 : 0)) + (L.x !== undefined ? '@' + L.x + ',' + L.y : ''); } return s; }
@@ -244,7 +244,7 @@ function hBuild(key, kind) {
 function hUpgradeWhy(key) { const L = HS.lots[key], N = L && hNext(L); if (!L || L.up) return 'being built'; if (L.fire) return 'it is burning'; if (!N) return 'as good as it gets'; if (N.fire && HS.fire < N.fire) return hNeedFire(N.fire); const grow = hGrowWhy(key); if (grow) return grow; const lack = hLack(N.c); return lack ? 'not enough ' + lack : ''; }
 function hUpgrade(key) { if (hUpgradeWhy(key)) { sfx('deny'); return false; } const L = HS.lots[key]; hGrowWhy(key); const fell = HFREE.chk.fell.slice(); for (const r of HFREE.chk.ruin) delete HS.ruins[r]; hPay(hNext(L).c); L.up = 1; L.b = 0; HS.queue.push(key); if (fell.length) hFellAdd(fell, key); sfx('place', 0); hDirty(); return true; }
 function hBuilt(key) {
-  const L = HS.lots[key]; L.lv++; L.up = 0; L.b = 0; HS.queue = HS.queue.filter(k => k !== key);
+  const L = HS.lots[key]; L.lv++; L.up = 0; L.b = 0; HS.queue = HS.queue.filter(k => k !== key); delete HWORK.told[key];
   hSay('The ' + hDef(L).n.toLowerCase() + ' is finished.', '#ffd35a'); sfx('craft', 0); hDirty(); hAssign(); hFeelBuilt(key);
   if (L.k === 'keep') { G.banner = { text: hDef(L).n + ' STANDS', sub: HKEEP_SAY[L.lv - 1], t: 0 }; sfx('quest', 0); }   // (the keep is proclaimed, on the scroll)
   else if (L.lv > 1) hToast(hDef(L).n, 'raised to level ' + L.lv + ' of ' + HB[L.k].lv.length, HUI.gold, HUI_IC.up);
@@ -284,16 +284,19 @@ const hWorkKeys = () => Object.keys(HS.lots).filter(k => HS.lots[k].lv > 0 && hJ
 const hWorkers = key => HS.folk.filter(f => f.job === key).length;
 const hWant = L => min(hHands(L), L.w === undefined ? hHands(L) : L.w);
 function hAssign() {
-  const F = HS.folk; for (const f of F) if (f.job && !(HS.lots[f.job] && HS.lots[f.job].lv > 0 && hJob(HB[HS.lots[f.job].k]))) hFolkFree(f);
+  const F = HS.folk, keep = hWorkKeep(); for (const f of F) if (f.job && !(HS.lots[f.job] && HS.lots[f.job].lv > 0 && hJob(HB[HS.lots[f.job].k]))) hFolkFree(f);
   for (const key of hWorkKeys()) {
     const L = HS.lots[key], want = hWant(L), have = F.filter(f => f.job === key);
     while (have.length > want) hFolkFree(have.pop());
-    while (have.length < want) { const f = F.find(q => !q.job && !q.out); if (!f) break; f.job = key; f.st = 'start'; f.t = 0; have.push(f); }
+    while (have.length < want) { if (F.filter(q => !q.job && !q.out).length <= keep) break; const f = F.find(q => !q.job && !q.out); if (!f) break; f.job = key; f.st = 'start'; f.t = 0; have.push(f); }
   }
+  // while something is going up, so many are kept from their trades to build it: the last trades give theirs up first
+  const keys = hWorkKeys(); for (let i = keys.length - 1; i >= 0 && F.filter(q => !q.job && !q.out).length < keep; i--) { const have = F.filter(f => f.job === keys[i] && !f.out); while (have.length && F.filter(q => !q.job && !q.out).length < keep) hFolkFree(have.pop()); }
 }
 const hIdle = () => HS.folk.filter(f => !f.job).length;
-// how fast a thing goes up: you alone at 1, half as much again for each pair of idle hands, up to four
-const hBuildK = () => (1 + .5 * min(4, hIdle())) * hTreeBuildK();   // (great works: 46-trees.js)
+// how fast a thing goes up now: what the hands at it add up to (the town's people, by day, and the warden if they are by
+// it: 52-works.js), the great works' half again on top (46-trees.js)
+const hBuildK = () => hCrewK(HWORK.crew, HWORK.wd) * hTreeBuildK();
 
 // ---------------- one tick of the town ----------------
 function hearthTick() {
@@ -307,7 +310,10 @@ function hearthTick() {
     if (S.fuel <= 0) { S.fuel = 0; if (!S.low) { S.low = 1; hSay('The fire burns low. It needs wood.', '#ff9a8a'); } } else if (S.low && S.fuel > .2) S.low = 0;
   }
   // builders take one job at a time
-  if (S.queue.length) { const key = S.queue[0], L = S.lots[key]; if (!L || !L.up) S.queue.shift(); else if (!hFellWait(key)) { L.b += hBuildK() / (hNext(L).t * 60); if (L.b >= 1) hBuilt(key); } }   // (not while its ground is being cleared)
+  // (it goes up only while hands are at it, the town's people by day and the warden by it at any hour: 52-works.js)
+  hWorkCount(); if (S.queue.length) { const key = S.queue[0], L = S.lots[key]; if (!L || !L.up) S.queue.shift(); else if (!hFellWait(key)) hWorkStep(key, L); }   // (not while its ground is being cleared)
+  hOrdersTick();   // (what the forge is making, what is being cut and brewed: 52-works.js)
+  hConqTick();   // (a banner going up, the hearthfire surging, what was taken before: 53-conquest.js)
   // work by daylight: what is made waits at the yard until someone carries it in (a workshop takes what it works from the store)
   if (day && !hRaidOn()) for (const key in S.lots) { const L = S.lots[key]; if (L.lv < 1 || !hJob(HB[L.k])) continue; const n = hWorkers(key); if (n) hWorkTick(key, L, n); }
   // mouths (the first three find their own; a beast in the pens eats as it is fed: 19-beasts.js)

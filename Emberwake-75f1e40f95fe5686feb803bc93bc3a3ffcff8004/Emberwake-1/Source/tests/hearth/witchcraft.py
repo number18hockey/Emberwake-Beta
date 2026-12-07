@@ -106,16 +106,16 @@ t.check('and F shuts it again', t.js("UI.open") in (None, '', False), t.js("UI.o
 # ---------------- runes, at the forge ----------------
 r = t.js("""(() => { const W = HS.witch, c = HU.cmd; HS.lots['4n'] = { k: 'forge', lv: 2, up: 0, b: 0, seed: 5, acc: 0 }; delete HS.ruins['4n']; c.x = c.px = hMid() + 30; c.y = c.py = 196;
   const a = hRuneWhy('kaun', false); hRuneLearn('kaun', 'a test'); const b = hRuneWhy('kaun', false); W.bag.cinder = 4; W.bag.root = 4; HS.stock.ember = 20;
-  const d = hRuneWhy('kaun', false), ok = hRuneCut('kaun', false); return [a, b, d, ok, W.rune.w, W.bag.cinder, HS.stock.ember]; })()""")
+  const d = hRuneWhy('kaun', false), ok = hRuneCut('kaun', false); hOrderDone(HS.orders[HS.orders.length - 1]); return [a, b, d, ok, W.rune.w, W.bag.cinder, HS.stock.ember]; })()""")
 t.check('a rune is cut at the forge, once known, with what the wild gave and ember from the store', r == ['not known', 'not enough black cinder', '', True, 'kaun', 3, 18], r)
 r = t.js("""(() => { const W = HS.witch, c = HU.cmd, f = hCre('cultist', c.x + 12, c.y, { team: 9 }); f.brain = () => {}; f.hp = f.maxhp = 400; hHit(c, f, 6, { kit: HKIT.sword, ang: 0 }); const burn = !!(f.ws && f.ws.burn > HU.t); f.gone = true;
-  hRuneLearn('algiz', 'a test'); W.bag.heart = 3; W.bag.marrow = 3; const why = hRuneWhy('algiz', true), ok = hRuneCut('algiz', true);
+  hRuneLearn('algiz', 'a test'); W.bag.heart = 3; W.bag.marrow = 3; const why = hRuneWhy('algiz', true), ok = hRuneCut('algiz', true); hOrderDone(HS.orders[HS.orders.length - 1]);
   const s = HS.army.find(a => a.u && hAlive(a.u)).u, g = hWitchDmg(null, s, 10, { kit: HKIT.sword }, false); return [burn, why, ok, W.arun.a, Math.round(g * 100) / 100]; })()""")
 t.check('KAUN in your blade sets what it strikes alight; ALGIZ cut into every soldier\'s coat takes a part off each blow', r[0] and r[1] == '' and r[2] and r[3] == 'algiz' and abs(r[4] - 8.2) < .01, r)
 
 # ---------------- the cauldron ----------------
 r = t.js("""(() => { const W = HS.witch, c = HU.cmd; c.x = c.px = hMid(); c.y = c.py = HPLAN.fire + 30; W.bag.wisp = 2; W.bag.root = 6; W.bag.cinder = 3;
-  const a = hBrewWhy('night'), ok = hBrew('night'), n = W.brews.night, d = hDrink('night'), lit = HWITCH.night > HU.t, ink = hBrew('salamander');
+  const a = hBrewWhy('night'), ok = hBrew('night'), n = (hOrderDone(HS.orders[HS.orders.length - 1]), W.brews.night), d = hDrink('night'), lit = HWITCH.night > HU.t, ink = hBrew('salamander'); hOrderDone(HS.orders[HS.orders.length - 1]);   // (the orders are finished at once here: works.py times them)
   c.x = c.px = hMid() + hTownHalf() + 400; const far = hBrewWhy('night'); return [a, ok, n, d, lit, W.brews.night | 0, ink, W.known.includes('flame'), far]; })()""")
 t.check('at the hearth a draught is brewed, carried and drunk (the night-eye), and an ink writes a spell into the book; away from a cauldron, nothing',
         r[:8] == ['', True, 1, True, True, 0, True, True] and 'cauldron' in r[8], r)

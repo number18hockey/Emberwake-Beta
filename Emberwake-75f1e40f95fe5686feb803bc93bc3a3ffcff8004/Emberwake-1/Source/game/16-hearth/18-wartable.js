@@ -163,7 +163,7 @@ function hMissionResolve(M) {
     } else if (res.win) {
       // (a stronghold: all that was kept in it comes away, or burns, whoever still held it)
       const K = hCastleOf(s), loot = k === 'burn' ? null : held || K ? hSiteLoot(s) : L.left; if (held) { L.c = max(.01, r2(worldDays())) + (k === 'burn' ? HSITE_BACK[s.kind] : 0); L.n = 0; } if (K) L.lt = hCastleLtAll(K); L.left = null; if (loot) for (const r in loot) add(r, loot[r]);
-      if (k === 'take' && K && s.kind === 'camp') { L.own = 1; say('Your banner flies over the ' + K.tier + ' now: a cart will come home from it each morning.', '#7ddc6f'); news = "An outlaws' " + K.tier + ' in ' + R.name + ' flies the banner of Hearthhold now.'; }
+      if (k === 'take' && K && s.kind === 'camp') { L.own = 1; say('Your banner flies over the ' + K.tier + ' now: a cart will come home from it each morning.', '#7ddc6f'); news = "An outlaws' " + K.tier + ' in ' + R.name + ' flies the banner of Hearthhold now.'; hConquer(s, K, K.fire[0] + 14, K.fire[1] + 4); }   // (taken by a party: the same as by your own hand. 53-conquest.js)
       else if (k === 'take' && s.kind === 'mine') { L.own = 1; say('The old mine is ' + (held ? 'cleared and ' : '') + 'claimed: a cart of ore will come home from it each morning.', '#7ddc6f'); news = 'The old mine in ' + R.name + ' is worked for Hearthhold now.'; }
       else { say(k === 'burn' ? 'The camp is burned to the ground. Nobody will winter there.' : cap(nm) + ' is cleared, and what was in it is on its way home.', '#7ddc6f'); news = cap(nm) + ' in ' + R.name + (k === 'burn' ? ' was burned out by your people.' : ' was cleared by your people.'); }
     } else {

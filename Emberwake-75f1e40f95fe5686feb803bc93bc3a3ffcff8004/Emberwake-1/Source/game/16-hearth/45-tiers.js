@@ -95,6 +95,7 @@ function hTierTick() {
   hLog('Hearthhold is a ' + T.n.toLowerCase() + ' now: ' + T.d + '. +' + rn + ' renown' + (goods ? '; ' + goods + ' to the store' : '') + '.', '#ffd35a');
   hNews('Hearthhold is spoken of as a ' + T.n.toLowerCase() + ' now.', '#ffd35a');
   const m = hTierStdX(); hFx('ring', m, HPLAN.fire - 26, { life: 34, r: 30, col: '#ffd35a' }); hFx('burst', m, HPLAN.fire - 30, { life: 24 });
+  hTierSurge();   // (the hearthfire leaps, and the town makes a feast of it: 53-conquest.js)
 }
 // the next step, as a goal for the quest line (1-hearth.js: hGoal), or null when the town is all it can be
 function hTierGoal() {

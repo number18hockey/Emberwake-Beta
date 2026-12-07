@@ -229,7 +229,7 @@ function drawTownHud(c) {
   // middle: a raid on its way and whatever great thing is near (34-grimoire.js), word of what was done (kept clear of the
   // column on the left where there is room for it), and the telling of the last raid; then the news down the left, giving
   // way to them where there is not. While a building is in hand, what it is and how to put it down
-  { const rh0 = hRaidHud(c, bh + 5), rb0 = hBossBar(c, bh + 5 + rh0, lx + gw + 4, mx - 8), rh = rh0 + rb0 + hSiegeHud(c, bh + 5 + rh0 + rb0, lx + gw + 4, mx - 8), tb = hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh + (tb ? tb[3] - tb[1] + 6 : 0), box);
+  { const rh0 = hRaidHud(c, bh + 5), rb0 = hBossBar(c, bh + 5 + rh0, lx + gw + 4, mx - 8), rs0 = hSiegeHud(c, bh + 5 + rh0 + rb0, lx + gw + 4, mx - 8), rh = rh0 + rb0 + rs0 + hOrdersHud(c, bh + 5 + rh0 + rb0 + rs0, lx + gw + 4, mx - 8), tb = hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh + (tb ? tb[3] - tb[1] + 6 : 0), box);
     if (TOWN.place) hPlaceHint(c, uw, bh + 5 + rh + (tb ? tb[3] - tb[1] + 4 : 0));
     hFeedDraw(c, lx + 3, ly, max(gw - 6, 120), [hBannerBox(uw, uh), tb, rb]); }
   // bottom left: yourself; over your wounds the spells to hand (34-grimoire.js), over them the squads, and over those the
@@ -337,9 +337,9 @@ function hCardLot(c, x, y, w, h, key, L) {
   const arms = L.k === 'forge' && !L.up && !L.fire && L.lv > 0, tab = arms ? HCARD.ftab | 0 : 0;
   if (arms) { const ready = hArmsList().some(o => !o.why); ['WORK', 'ARMS'].forEach((t, i) => { const bx = x + w - 21 - (2 - i) * 43; hBtn(c, bx, y + 6, 41, 11, t, () => { HCARD.ftab = i; sfx('ui'); }, { on: tab === i, tag: 'btn:forge ' + t, tip: i ? [['ARMS', HUI.gold, HUI_IC.sword], ['blades, coats, a shield, fire pots and tools for your own hands', HUI.dim]] : [['WORK', HUI.gold, HUI_IC.hammer], ['the smiths: their hands and what they make', HUI.dim]] }); if (i && ready && tab !== 1 && (G.time >> 4) & 1) { c.fillStyle = HUI.gold; c.fillRect(bx + 36, y + 8, 2, 2); } }); }
   if (L.up) {
-    hBar(c, tx, ly, tw - 8, 5, L.b, HUI.gold, { shine: 1, ticks: 4 }); ly += 11; const idle = min(4, hIdle()), at = S.queue.indexOf(key);
-    drawText(c, 'builders: you' + (idle ? ' and ' + idle + ' more' : ''), tx, ly, HUI.paper); ly += 10;
-    drawText(c, at > 0 ? 'waiting its turn: ' + at + ' ahead of it' : idle < 4 ? 'idle hands build with you: it goes faster' : 'four pairs of hands: as fast as it goes', tx, ly, HUI.mute);
+    hBar(c, tx, ly, tw - 8, 5, L.b, HUI.gold, { shine: 1, ticks: 4 }); ly += 11; const at = S.queue.indexOf(key), on = key === HWORK.key, n = on ? min(4, HWORK.crew) : 0, wd = on && HWORK.wd, left = hWorkLeft(key);   // (52-works.js)
+    drawText(c, at > 0 ? 'waiting its turn: ' + at + ' ahead of it' : n || wd ? 'at it: ' + (n ? n + ' of the town' : '') + (n && wd ? ' and ' : '') + (wd ? 'you' : '') : 'nobody is at it', tx, ly, at > 0 ? HUI.mute : n || wd ? HUI.paper : '#ffb070'); ly += 10;
+    drawText(c, at > 0 ? 'a full crew raises it in ' + hSecsWord(hWorkFull(L.k, L.lv)) : left > 0 ? 'about ' + hSecsWord(left) + ' more at this pace' : G.dn <= .3 ? 'the town builds by day. stand by it to build' : 'stand by it to build, or free hands from a trade', tx, ly, HUI.mute);
   } else if (tab === 1) hCardArms(c, tx, ly - 1, tw, by - 2);
   else {
     const bare = L.k === 'barracks' || L.k === 'kennel' || L.k === 'council' || hJob(D);   // (these have too much of their own to say)
@@ -455,12 +455,12 @@ function hCardFire(c, x, y, w, h) {
 }
 // what a forge can put in your own hands: the next blade, the next coat, a shield, a pot of fire, better tools
 function hArmsList() {
-  const g = HS.gear, fl = hForgeLv(), out = [], W = HGEAR_W[g.w + 1], A = HGEAR_A[g.a + 1], Tl = HTOOL[(g.t | 0) + 1], lack = c => hLack(c) ? 'not enough ' + hLack(c) : '';
-  if (W) out.push({ n: W.n, now: HGEAR_W[g.w].n, ic: HUI_IC.sword, c: W.c, why: fl < W.forge ? 'needs a better forge' : lack(W.c), d: 'your blows land harder', go: () => { g.w++; } });
-  if (A) out.push({ n: A.n, now: HGEAR_A[g.a].n, ic: HUI_IC.heart, c: A.c, why: fl < A.forge ? 'needs a better forge' : lack(A.c), d: 'less of every blow gets through', go: () => { g.a++; } });
-  if (!g.sh) out.push({ n: HGEAR_S.n, ic: HUI_IC.heart, c: HGEAR_S.c, why: lack(HGEAR_S.c), d: 'your guard holds longer, and stops arrows', go: () => { g.sh = 1; } });
-  out.push({ n: HGEAR_POT.n, ic: HUI_IC.fire, c: HGEAR_POT.c, why: fl < HGEAR_POT.forge ? 'needs a better forge' : g.pots >= HPOT_MAX ? 'you carry all you can' : lack(HGEAR_POT.c), d: 'thrown where you look: it burns whoever stands there. you carry ' + g.pots + ' of ' + HPOT_MAX, go: () => { g.pots++; } });
-  if (Tl) out.push({ n: Tl.n, now: hToolOf().n, ic: HUI_IC.pick, c: Tl.c, why: fl < Tl.forge ? 'needs a ' + HB.forge.lv[Tl.forge - 1].n.toLowerCase() : lack(Tl.c), d: Tl.d, go: () => { g.t = (g.t | 0) + 1; } });
+  const g = HS.gear, fl = hForgeArms(), out = [], W = HGEAR_W[g.w + 1], A = HGEAR_A[g.a + 1], Tl = HTOOL[(g.t | 0) + 1], lack = c => hLack(c) ? 'not enough ' + hLack(c) : '', SC = BALANCE_CONFIG.work.secs, at = (a, i) => a[min(max(0, i), a.length - 1)];
+  if (W) out.push({ n: W.n, now: HGEAR_W[g.w].n, ic: HUI_IC.sword, c: W.c, why: fl < W.forge ? 'needs a better forge' : lack(W.c), d: 'your blows land harder', secs: at(SC.gear, g.w), go: () => { g.w++; } });
+  if (A) out.push({ n: A.n, now: HGEAR_A[g.a].n, ic: HUI_IC.heart, c: A.c, why: fl < A.forge ? 'needs a better forge' : lack(A.c), d: 'less of every blow gets through', secs: at(SC.gear, g.a), go: () => { g.a++; } });
+  if (!g.sh) out.push({ n: HGEAR_S.n, ic: HUI_IC.heart, c: HGEAR_S.c, why: lack(HGEAR_S.c), d: 'your guard holds longer, and stops arrows', secs: SC.shield, go: () => { g.sh = 1; } });
+  out.push({ n: HGEAR_POT.n, ic: HUI_IC.fire, c: HGEAR_POT.c, why: fl < HGEAR_POT.forge ? 'needs a better forge' : g.pots >= HPOT_MAX ? 'you carry all you can' : lack(HGEAR_POT.c), d: 'thrown where you look: it burns whoever stands there. you carry ' + g.pots + ' of ' + HPOT_MAX, secs: SC.pot, go: () => { g.pots = min(HPOT_MAX, g.pots + 1); } });
+  if (Tl) out.push({ n: Tl.n, now: hToolOf().n, ic: HUI_IC.pick, c: Tl.c, why: fl < Tl.forge ? 'needs a ' + HB.forge.lv[Tl.forge - 1].n.toLowerCase() : lack(Tl.c), d: Tl.d, secs: at(SC.tool, g.t | 0), go: () => { g.t = (g.t | 0) + 1; } });
   hWitchArms(out, fl, lack);   // (the masterworks: 29-runes.js)
   return out;
 }
@@ -471,7 +471,8 @@ function hCardArms(c, tx, ly, tw, by) {
     if (i & 1) { c.fillStyle = 'rgba(255,236,200,.035)'; c.fillRect(tx - 3, ry - 1, tw + 2, rh); }
     c.globalAlpha = o.why ? .55 : 1; c.drawImage(o.ic, tx, ry + 2); c.globalAlpha = 1; drawText(c, touchFitLabel(o.n, nw), tx + 11, ry + 3, o.why ? HUI.dim : HUI.gold);
     hCostRow(c, o.c, tx + tw - bw - 6 - cw, ry + 3, false);
-    hBtn(c, tx + tw - bw, ry, bw, rh - 2, 'MAKE', () => { if (o.why) { sfx('deny'); return; } hPay(o.c); o.go(); HWD.gkey = ''; sfx('craft', 0); hSay('From the forge: ' + o.n.toLowerCase() + '.', '#ffd35a'); hToast(o.n, 'from the forge', HUI.gold, o.ic); G.dirty = true; }, { off: !!o.why, main: !o.why, why: o.why, tag: 'btn:make ' + o.n, tip: [[o.n, HUI.gold, o.ic], ...wrapText(o.d, 190).map(l => [l, HUI.paper]), ...(o.now ? [['you have: ' + o.now.toLowerCase(), HUI.dim]] : [])] });
+    const q = hOrderOf(o.n); if (q) { c.fillStyle = 'rgba(10,7,20,.6)'; c.fillRect(tx + tw - bw - 6 - cw, ry + 2, cw, 8); hBar(c, tx + tw - bw - 6 - cw, ry + 4, cw, 4, q.b, '#ff9a3d', { shine: 1 }); }   // (at the forge now: how far along. 52-works.js)
+    hBtn(c, tx + tw - bw, ry, bw, rh - 2, q ? 'STOP' : 'FORGE', () => hOrderGear(o), { off: !!o.why && !q, main: !o.why && !q, why: q ? '' : o.why, tag: 'btn:make ' + o.n, tip: [[o.n, HUI.gold, o.ic], ...wrapText(o.d, 190).map(l => [l, HUI.paper]), ...(o.now ? [['you have: ' + o.now.toLowerCase(), HUI.dim]] : [])] });
     if (inR(tx - 3, ry - 1, tw - bw - 4, rh)) TOWN.tip = [[o.n, HUI.gold, o.ic], ...wrapText(o.d, 190).map(l => [l, HUI.paper]), ...(o.now ? [['you have: ' + o.now.toLowerCase(), HUI.dim]] : []), ...(o.why ? [[o.why, HUI.bad]] : [])];
   });
 }

@@ -89,10 +89,11 @@ function hWitchBegin() {
   if (typeof hWildOwed === 'function') hWildOwed();   // (what a place done had still to give: 31-wild-places.js)
 }
 // a spell is learned: it goes into the first empty slot, and the country hears it
-function hLearn(k, why) {
+// (quiet: no banner of its own; what taught it tells of it. 53-conquest.js)
+function hLearn(k, why, quiet) {
   const W = HS && HS.witch; if (!W || !HSPELL[k] || W.known.includes(k)) return false; W.known.push(k); const i = W.slot.indexOf(''); if (i >= 0) W.slot[i] = k;
   const D = HSPELL[k], first = W.known.length === 1, gk = mobileDevice ? 'GRIMOIRE' : 'B'; sfx('newmove', 0); sfx('rite', 0);
-  G.banner = { text: D.n, sub: (why ? why + '. ' : '') + (i < 0 ? 'it waits in the grimoire (' + gk + ')' : mobileDevice ? 'touch its slot over your wounds to cast it' : HSPELL_CAP[i] + ' casts it, at what you look at'), t: 0 };
+  if (!quiet) G.banner = { text: D.n, sub: (why ? why + '. ' : '') + (i < 0 ? 'it waits in the grimoire (' + gk + ')' : mobileDevice ? 'touch its slot over your wounds to cast it' : HSPELL_CAP[i] + ' casts it, at what you look at'), t: 0 };
   hSay('A spell learned: ' + D.n.toLowerCase() + '. ' + D.d + '.', HPATH[D.p].col);
   if (first) hSay(gk + ': the grimoire. Essence fills by itself, faster after dark.', '#c58cf2');
   if (HU.cmd) hFx('ring', HU.cmd.x, HU.cmd.y - 4, { life: 40, r: 50, col: D.col });

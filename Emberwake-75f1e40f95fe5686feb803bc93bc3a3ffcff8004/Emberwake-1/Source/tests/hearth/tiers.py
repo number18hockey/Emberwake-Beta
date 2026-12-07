@@ -107,7 +107,7 @@ t.step(40)
 r = t.js("""(() => { const S = HS, keep = JSON.stringify(S.tech), on = id => { S.tech[id] = 1; }, off = id => { delete S.tech[id]; }, out = {};
   const pair = (id, f) => { off(id); const a = f(); on(id); const b = f(); off(id); return [a, b]; };
   %s L('4s', 'forge', 1); L('-4s', 'market', 1);
-  out.muster = pair('muster', () => hArmyCap()); out.drill = pair('drill', () => hDrillDays(2)); out.works = pair('works', () => hBuildK());
+  out.muster = pair('muster', () => hArmyCap()); out.drill = pair('drill', () => hDrillDays(2)); out.works = pair('works', () => hCrewK(2, true) * hTreeBuildK());   // (the pace of two of the town and the warden at a building: 52-works.js)
   out.tithe = pair('tithe', () => [hCap() - 40, hThrift()]); out.fairs = pair('fairs', () => [hWorkK(S.lots['-4s']), hComeK()]);
   out.bellows = pair('bellows', () => hWorkK(S.lots['4s'])); out.runes = pair('runes', () => hRuneK());
   out.hexes = pair('hexes', () => [hSpellCost(HSPELL.hex), hSpellCd(HSPELL.hex), hSpellCost(HSPELL.bolt)]); out.stars = pair('stars', () => [hSpellCost(HSPELL.bolt), hSpellCost(HSPELL.hex)]);

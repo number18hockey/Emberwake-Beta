@@ -138,7 +138,7 @@ def townlife(t, mid):
 # the strongholds, on the country of seed 50 (it has one of each on dry ground): a fortress stormed, its gate broken in and the
 # squads through it; and an outlaws' fort fallen, its stores broken open and the warden at its armoury.
 # Taken last (the country is not the one the town began with afterwards).
-STRONG = {'hearth_fortress.jpg', 'hearth_fort.jpg', 'hearth_grand.jpg', 'hearth_siege.jpg', 'hearth_marks.jpg'}
+STRONG = {'hearth_fortress.jpg', 'hearth_fort.jpg', 'hearth_conquest.jpg', 'hearth_grand.jpg', 'hearth_siege.jpg', 'hearth_marks.jpg'}
 SEEDED = """(seed => { SEED = seed; HC.key = null; hCountryMake(); HS.rivals = []; hRaidBegin(); for (const rv of HS.rivals) { rv.truce = 0; rv.out = 0; } HU.truce = {};
   const by = {}; for (const K of Object.values(HC.castles)) if (!K.wet && K.tier === K.lay && by[K.tier] === undefined) by[K.tier] = K.id; return by; })"""
 STAND = "(([x, y, a]) => { const c = HU.cmd; c.x = c.px = x; c.y = c.py = y; c.ang = a; c.path = null; c.mx = null; c.st = 'idle'; c.inv = 1e9; TOWN.snap = 1; })"
@@ -190,6 +190,26 @@ def layout(t):
         print('ghost', t.js("(() => { const g = hPlaceGhost(); return g && [g.x, g.y, g.why, g.chk.fell.length]; })()"), flush=True)
         t.js(CLEAR); save(t, 'hearth_build.jpg')
     t.js("TOWN.place = null"); t.pg.mouse.move(1118, 628); t.step(3)
+    # the same kind laid out, and going up: the town's people walked out to it with their hammers, its plan faint over the
+    # ground, the bar over it and a mark for each pair of hands (the warden standing by it, lending theirs). North of the
+    # street, its front to it: the ghost's spot above can be out by the south wall, and the wall would stand in front of them
+    if at:
+        key = t.js("""(k => { for (const r of HCOST) HS.stock[r] = Math.max(HS.stock[r], 300); HS.queue = []; const cx = hMid() + 300, cy = 168; let best = null, bd = 1e9;
+          for (let y = 60; y <= 176; y += 6) for (let x = cx - 480; x <= cx + 480; x += 6) { const g = hGridAt(k, x, y, 3), d = Math.hypot(g[0] - cx, (g[1] - cy) * 2);
+            if (d >= bd || hFreeWhy(k, g[0], g[1], { seed: 3 })) continue; best = g; bd = d; }
+          return best && hBuildAt(k, best[0], best[1], 3) ? HS.queue[HS.queue.length - 1] : null; })('%s')""" % kind)
+        print('raising', key, flush=True)
+        if key:
+            t.js("(k => { const r = hLotRect(k), c = HU.cmd; c.x = c.px = r[0] + r[2] + 14; c.y = c.py = r[1] + r[3] - 2; c.ang = Math.PI; c.path = null; c.mx = null; TOWN.snap = 1; })('%s')" % key)
+            # (as if a while had gone by: any trees on its ground already down, and the town's spare hands walked out to it;
+            # from the street they can have a long way round to it, past a row of buildings)
+            t.js("(k => { for (const e of HS.fell.filter(e => e[1] === k)) { const o = hTo(e[0]); hFellDrop(e); if (o >= 0) hCutTile(o, false); } for (let i = 0; i < 3; i++) tick(); const [x, y] = hLotAt(k); HS.folk.filter(f => !f.job && !f.out).forEach((f, i) => { f.x = f.px = x - 40 + i * 9; f.y = f.py = y + 8; f.rt = null; f.st = 'idle'; f.chat = null; }); })('%s')" % key)
+            t.until("(k => { const L = HS.lots[k]; return !L || !L.up || L.b > .3; })('%s')" % key, 4000, 5)
+            print('raised so far', t.js("(k => HS.lots[k] && [r2(HS.lots[k].b), HWORK.crew, HWORK.wd])('%s')" % key), flush=True)
+            # (the pointer in the middle, so the view does not lean off it)
+            t.pg.mouse.move(560, 330); t.js("for (let i = 0; i < 40; i++) render(1)")
+            t.js(CLEAR); t.js("TOWN.pops.length = 0"); save(t, 'hearth_raising.jpg'); t.pg.mouse.move(1118, 628)
+            t.until("(k => { const L = HS.lots[k]; return !L || !L.up; })('%s')" % key, 6000, 30)
 
 
 # the sanctuary on the first morning (nothing of it has been made good in the grown town): the fallen forge in its
@@ -264,6 +284,13 @@ def strongholds(t):
         arm = [p for p in k['loot'] if p[0] == 'armory'][0]
         t.pg.evaluate(STAND, [arm[1] - 16, arm[2] - 4, 0]); t.pg.mouse.move(560, 2); t.step(30); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_fort.jpg')
         t.pg.mouse.move(1118, 628)
+        # and taken: the warden by its fire, your banner most of the way up its pole, and the card of what it opened
+        t.pg.evaluate(STAND, [k['fire'][0] - 16, k['fire'][1] + 6, 0]); t.step(10); t.js(CLEAR)
+        t.js("(id => { const s = HC.sites[id], K = HC.castles[id], L = hLandOf(s); L.c = L.c || 1; hCastleRaise(s, K); })(%d)" % o)
+        # (and a few steps up the yard, so the view stands over the pole and the card does not hide it)
+        t.pg.evaluate(STAND, [k['fire'][0] - 16, k['fire'][1] - 72, 0])
+        t.step(int(t.js('BALANCE_CONFIG.conquest.raise') * .7)); t.js("(() => { G.banner = null; G.says = []; G.sayCur = null; TOWN.feed = []; HUI.toasts.length = 0; TOWN.pops.length = 0; if (TOWN.report) TOWN.report.t = 40; })()")
+        t.pg.mouse.move(560, 2); save(t, 'hearth_conquest.jpg'); t.pg.mouse.move(1118, 628); t.js(CLEAR)
     # a castle under siege: its gate broken, the horn up, one brazier at the gate out and the other lit for you, the barracks
     # burning, the squads in at the charge, and its captain, rallied, winding up its war cry (the ring on the ground);
     # the siege plate under the boss bar

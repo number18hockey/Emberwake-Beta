@@ -346,7 +346,8 @@ function hBestTick() {
   if (HU.t < B.t || c.st === 'down' || B.live.filter(u => !u.boss).length >= 9) return; B.t = HU.t + 560 + ((Math.random() * 640) | 0);
   const a = Math.random() * TAU, d = 420 + Math.random() * 120, x = c.x + cos(a) * d, y = c.y + sin(a) * d * .68;
   if (!hInCountry(x, y, 50) || hFree(x, y, 8, 2) || (abs(x - hMid()) < hTownHalf() + 200 && y > 0 && y < 370) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 80) || (HC.wild || []).some(s => hypot(s.x - x, s.y - y) < s.r + 70)) return;
-  const R = hRegAt(x, y), night = G.dn <= .3, b = R.bio, r = Math.random(), ring = R.ring | 0, L = B.live;
+  const R = hRegAt(x, y), night = G.dn <= .3, b = R.bio, r = Math.random(), ring = max(0, (R.ring | 0) - hConqRing(R)), L = B.live;
+  if (hConqCalm(R)) return;   // (a region you have taken: most of the time nothing hunts there, and what does is gentler. 53-conquest.js)
   if (R.home) { if (!night && b !== 'ash' && r < .12 && hTownDay() > 2) hSpirits(x, y, 1, L); return; }   // (the home vale stays as gentle as it was)
   // (the near ring is gentler than the far one: fewer of them, and fewer called in)
   if (b === 'wood') { if (night && r < .5 && (ring > 1 || hTownDay() > 2)) hDirePack(x, y, 1 + ring, L, ring); else if (!night && r < .3) hSpirits(x, y, 1 + (r < .1 ? 1 : 0), L); }

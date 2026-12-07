@@ -67,5 +67,6 @@ t.shot('hearth_town_night.png')
 b = t.js("(() => { const d = JSON.parse(JSON.stringify(hearthSave())), q = () => ({lots: Object.keys(HS.lots).sort().map(k => k + ':' + HS.lots[k].k + HS.lots[k].lv).join(), folk: HS.folk.length, army: HS.army.map(a => a.n + a.c).join(), fire: HS.fire, wood: Math.round(HS.stock.wood)}), a = q(); hearthLoad(d); hearthBegin(false); for (let i = 0; i < 60; i++) tick(); return [a, q(), HU.list.filter(u => u.team === 0 && !u.dead && !u.gone).length]; })()")
 # (the wood is let run a little: in the sixty ticks after it is read back the fire burns some and the yards bring some)
 same = all(b[0][k] == b[1][k] for k in b[0] if k != 'wood') and abs(b[0]['wood'] - b[1]['wood']) <= 3
-t.check('the town written down and read back is the same town, with its people on their feet', same and b[2] >= 6, b)
+diff = {k: [b[0][k], b[1][k]] for k in b[0] if b[0][k] != b[1][k]}   # (only what differs, so a failure shows it whole)
+t.check('the town written down and read back is the same town, with its people on their feet', same and b[2] >= 6, [diff, b[2]])
 t.done()

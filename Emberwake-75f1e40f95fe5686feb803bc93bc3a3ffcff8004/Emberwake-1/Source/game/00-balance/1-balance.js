@@ -161,6 +161,62 @@ const BALANCE_CONFIG = {
       cry: { every: 600, wind: 52, r: 76, stun: 36, mor: 25, dmg: 10, rally: 360 }
     }
   },
+  // ---- the progression curve: how the town's power grows, and the country's against it (16-hearth/7-raids.js, 6-army.js,
+  // 15-warden.js, 21-economy.js, 41-castles.js, 1-hearth.js) ----
+  // Before these were gathered here, some of them compounded: a raid grew with your own army and with every raid you had
+  // won, without end; each stronghold held sent its carts home in full, so every one paid for the next
+  econ: {
+    // a raid's size: base, and str for each point of the rival's strength, fire for each level of your fire, army for
+    // each of your soldiers (up to armyMost of them), won for each raid you have beaten off (up to wonMost), grudge for
+    // each of its grudge; never fewer than min or more than most
+    raid: { base: 2, str: .7, fire: .4, army: .3, armyMost: 12, won: .15, wonMost: 10, grudge: .5, min: 3, most: 16 },
+    // a rival grows day by day (day a day), by beaten when you beat its raid off and by won when its raid gets through,
+    // up to most; each of its raiders has hp of its health and dm of its harm more for each point of strength
+    rival: { day: .2, beaten: .3, won: 1, most: 12, hp: .06, dm: .04 },
+    // the warden: dmFire more harm and hpFire more health for each level of the fire (besides what they carry)
+    warden: { dmFire: .04, hpFire: 8 },
+    // a soldier: dmRank more harm and hpRank more health for each rank
+    soldier: { dmRank: .08, hpRank: .15 },
+    // what the council's arts and the town's tools add to a yard's work, all together, at most (for a field the well and
+    // the mill count among them)
+    yieldMost: 1.6,
+    // refining: what goes into one of each at the sawmill, the stoneworks and the forge; at the market, trade of one
+    // thing for one of another
+    refine: { planks: { wood: 2 }, blocks: { stone: 2 }, iron: { ore: 2, wood: 1 }, steel: { iron: 2, ember: 1 }, trade: 3 },
+    // what a stronghold you hold sends home each morning: a camp of the outlaws, base wood and food, and per more for each
+    // rank of the place, and iron (its rank of it) from the rank of iron up; a rival's hold, hold. Each held beyond the
+    // first sends fall times as much as the one before it (the roads are longer, and less comes in)
+    cart: { base: 3, per: 2, iron: 2 },
+    hold: { wood: 8, stone: 5, food: 4, iron: 2 },
+    fall: .85
+  },
+  // ---- work that takes its time: what the forge makes, what is brewed and cut (16-hearth/52-works.js) ----
+  // An order is paid for when it is given, and worked at its place, one at a time at each (the rest wait in line): the
+  // forge (with no forge in the town, the hearth) for arms, armour, tools, fire pots, masterworks and the army's arms,
+  // where its smiths work it by day (crew: what each adds, the first to the third) and the warden standing at it
+  // (within near pixels) adds warden; a rune is cut at the forge and a brew stirred at a cauldron by the warden's own
+  // hand, only while they stand by it. Seconds each takes with all its hands at it (the forge: three smiths): gear by the
+  // tier it is raised to (a second blade, a third, ...), tools likewise, the army's by its tier. spark: ticks between
+  // knocks of the hammer (sparks fly at each). Given back in full if it is stopped
+  work: {
+    near: 40, crew: [1, .7, .5], warden: 1, spark: 24,
+    secs: { gear: [14, 20, 28, 38, 50, 60], shield: 12, pot: 8, tool: [12, 18, 26, 34, 40], master: 60, army: [30, 45, 60, 80, 100, 120], rune: 20, runeArmy: 45, brew: 12, ink: 30 }
+  },
+  // ---- a stronghold taken changes the country (16-hearth/53-conquest.js) ----
+  // calm: of the wild's hunting parties and the road's ambushes, the share that still come in a region you have taken;
+  // ring: what still comes there is so many rings gentler; night: how dark the night falls over it (1: as anywhere).
+  // flank: the least rank (1 stockade, 2 fort, 3 castle, 4 fortress) of a camp of yours that holds the road on its side
+  // of the country (a warden's hall taken, a castle or a fortress, always does; an outlaws' camp is a stockade or a fort,
+  // so at 3 only the halls hold the roads). metal: from rank up, its smiths teach your forge one metal past
+  // its own, no more than most in all. spells and ore, by rank: spells learned out of one school, and what its forge
+  // held, carried home. raise: ticks your banner takes to climb its pole
+  conquest: {
+    calm: .25, ring: 1, night: .72, flank: 3,
+    metal: { rank: 2, most: 2 },
+    spells: [0, 0, 0, 1, 2],
+    ore: [null, null, { iron: 12 }, { iron: 10, steel: 8 }, { steel: 14, crystal: 2 }],
+    raise: 150
+  },
   // ---- building the town where you like (16-hearth/47-freeform.js) ----
   build: {
     cell: 24,   // one square of the building grid, in world pixels (the ground's own tiles are 16)
@@ -202,7 +258,16 @@ const BALANCE_CONFIG = {
     // this far below its front edge, and this far either side
     apron: { front: 18, side: 4 },
     // stone pulled out of an old ruin a new building goes over
-    ruin: { stone: 6 }
+    ruin: { stone: 6 },
+    // raising a building (16-hearth/52-works.js): it goes up only while hands are at it, the town's people by day (they
+    // walk out to it from wherever they are, and off to the store for more now and then), the warden at any hour.
+    // How long one level takes with a full crew at it: base seconds for what the building table measures at ref (a hide
+    // tent), and more for a bigger work along the curve (a first keep about 21 s, a sawmill 15, the last level of the
+    // greatest about 60), never less than min. crew: what each of the town's people at it adds, the first to the fourth
+    // (the more of them, the more they are in each other's way); the four together are a full crew. The warden standing
+    // within near pixels of its ground adds warden. hands: while something is going up, so many of the town's people are
+    // kept from their trades to build it (the last trades in the order give theirs up first: food is kept to the end)
+    work: { base: 8, ref: 14, curve: .76, min: 4, crew: [1, .8, .65, .55], warden: 1.5, near: 34, hands: 2 }
   },
   // ---- the paths the town's people wear into the ground (47-freeform.js) ----
   // A square of ground a body walks over gains one (a whole crossing of it); every fadeEvery ticks all of it is kept

@@ -2,6 +2,15 @@
 
 Newest first.
 
+## Work that takes its time, and conquest that changes the country
+
+- **Buildings raised by hand.** Nothing goes up at once any more. By day two of the town's people are kept from their trades while something is going up; they walk out to the plan and build it, and you can lend a hand at any hour by standing beside it. With all hands at it a level takes from four seconds to forty or so; at night, with you away, it waits. Over it: a faint plan of what it will be, the cord and stakes, a bar, and a mark for each pair of hands.
+- **The forge takes its time.** Blades, armour, shields, fire pots, tools, the masterworks and the armoury's arms are paid for at once and made by the forge's smiths over seconds (fourteen for a first sword, half a minute and more for the army's), with a bar, sparks at every knock and a burst when it is done. Runes are cut, and brews and inks stirred, only while you stand at the forge or the cauldron. **STOP** gives all of it back.
+- **A steadier climb.** Raids grow with their warden, your fire, your army and what you have won, but never past sixteen; a warden grows only so strong; your own harm with the fire's level, and soldiers' with rank, grow a little slower; the carts from many places taken send less each beyond the first; and however many boons stack up, the town's trades work no more than 1.6 times as fast.
+- **A stronghold taken changes the country.** The dark pulls back from its stretch of country (the wild hunts there a quarter as often, gentler, and the night falls lighter), its waystone is lit for you, and a warden's hall taken holds the road on its side: no raid comes down it again, and with both roads held none sets out. A fort or a hall teaches your forge one metal past its own (two from a second), its forge sends iron, steel or crystal home, and a castle's or a fortress's warlock teaches you one or two spells out of one school.
+- **The payoff, seen and heard.** Your banner climbs a pole when a place is yours and catches the wind at the top, to a horn and cheering. A card tells each siege won (how many of them were put down, who of yours fell, who earned a rank, what waits in its stores) and what a conquest opened. Soldiers who take a place now hear it when they earn a rank for it. When the town grows a tier, the hearthfire leaps up in a column of flame and the town makes a feast of it.
+- **BALANCE_CONFIG** has four new parts: `build.work` (how long a level takes and what each pair of hands adds), `work` (the forge's, the runes' and the brews' seconds), `econ` (raid sizes, how strong the wardens grow, harm by fire and rank, refining, carts) and `conquest` (the land, the roads, the craft, the spoils, the banner).
+
 ## Fights you can read, and sieges that take a while
 
 - **Every blow marked.** A foe's blow is now marked on the ground as it winds up: a cone for a cut, a lane for a thrust, a lane from the one charging to the one it is coming for. It fills as the blow comes and flickers just before it lands. Heavy weapons wind up a fifth longer and are marked red. Inside a stronghold's walls the marks show over its yard.

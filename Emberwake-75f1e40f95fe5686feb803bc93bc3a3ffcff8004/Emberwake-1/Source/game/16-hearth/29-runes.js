@@ -70,12 +70,13 @@ function hRuneWhy(k, army) {
   const m = army ? 3 : 1; if (HS.stock.ember < R.e * m) return 'not enough ember in the store';
   return hReagLack(R.c, m);
 }
+// (paid now, and cut at the forge by your own hand for a while: 52-works.js. Pressed again, it is stopped)
+const hRuneQ = (k, army) => hOrders().find(o => o.k === 'rune' && o.ref === k && !o.army === !army) || null;
 function hRuneCut(k, army) {
-  if (hRuneWhy(k, army)) { sfx('deny'); return false; } const W = HS.witch, R = HRUNE[k], m = army ? 3 : 1;
-  hReagPay(R.c, m); HS.stock.ember -= R.e * m; (army ? W.arun : W.rune)[R.on] = k; sfx('anvil', 0); sfx('chime', 0);
-  hToast('RUNE OF ' + R.n, (army ? "cut into every soldier's " : 'cut into your ') + (R.on === 'w' ? 'blade' : 'coat'), R.col, HWIC['r' + R.g]);
-  hSay('The rune ' + R.n.toLowerCase() + ' is cut into ' + (army ? "every soldier's " : 'your ') + (R.on === 'w' ? 'blade' : 'coat') + ': ' + R.d + '.', R.col);
-  if (HU.cmd) hFx('ring', HU.cmd.x, HU.cmd.y - 4, { life: 26, r: 22, col: R.col }); G.dirty = true; return true;
+  const q = hRuneQ(k, army); if (q) { hOrderBack(q); return false; }
+  if (hRuneWhy(k, army)) { sfx('deny'); return false; } const R = HRUNE[k], m = army ? 3 : 1, S = BALANCE_CONFIG.work.secs;
+  hReagPay(R.c, m); HS.stock.ember -= R.e * m; sfx('anvil', 0);
+  return hOrderGive({ k: 'rune', ref: k, n: 'RUNE OF ' + R.n + (army ? ', FOR THE ARMY' : ''), army: army ? 1 : 0, secs: army ? S.runeArmy : S.rune, c: hC({ ember: R.e * m }), rg: R.c, m });
 }
 // a blow's sweep shows the rune in the blade (12-units.js asks)
 function hRuneSlash(u) { const k = hRuneOf(u, 'w'); return k ? HRUNE[k].col : null; }
@@ -105,13 +106,16 @@ function hBrewWhy(k) {
   const W = HS.witch, B = HBREW[k]; if (!B) return 'no such thing';
   if (B.ink && W.known.includes(B.ink)) return 'already in the grimoire';
   if (!B.ink && (W.brews[k] | 0) >= HBREW_MAX) return 'you carry all you can';
+  if (HU.cmd && hOrders().some(o => o.k === 'brew' && o.ref !== k && o.at !== '0p' && hypot(o.x - HU.cmd.x, o.y - HU.cmd.y) > 200)) return 'a brew waits at another cauldron';
   if (!hCauldronNear()) return 'at a cauldron: your own hearth, or a witch\'s';
   return hReagLack(B.c);
 }
+// (paid now, and stirred at the cauldron it is begun at, by your own hand, for a while: 52-works.js. Pressed again, it is stopped)
 function hBrew(k) {
-  if (hBrewWhy(k)) { sfx('deny'); return false; } const W = HS.witch, B = HBREW[k]; hReagPay(B.c); sfx('stir', 0); sfx('fire', 0);
-  if (B.ink) { hLearn(B.ink, 'the ink is written into the grimoire'); } else { W.brews[k] = (W.brews[k] | 0) + 1; hToast(B.n, 'brewed: drink it from the grimoire', B.col, HWIC.brew); }
-  if (HU.cmd) for (let i = 0; i < 6; i++) hFx('dust', HU.cmd.x + frand(-8, 8), HU.cmd.y - 6 - i * 2, { life: 20 }); G.dirty = true; return true;
+  const q = hOrders().find(o => o.k === 'brew' && o.ref === k); if (q) { hOrderBack(q); return false; }
+  if (hBrewWhy(k)) { sfx('deny'); return false; } const B = HBREW[k], u = HU.cmd, S = BALANCE_CONFIG.work.secs, home = HS.fire && hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < 70; hReagPay(B.c); sfx('stir', 0);
+  if (u) for (let i = 0; i < 6; i++) hFx('dust', u.x + frand(-8, 8), u.y - 6 - i * 2, { life: 20 });
+  return hOrderGive({ k: 'brew', ref: k, n: B.n, secs: B.ink ? S.ink : S.brew, rg: B.c, at: home ? '0p' : null, x: round(u.x), y: round(u.y) + 10 });
 }
 function hDrinkWhy(k) { const W = HS.witch, B = HBREW[k], u = HU.cmd; if (!B || B.ink) return 'not a draught'; if (!(W.brews[k] | 0)) return 'none brewed'; if (!u || !hAlive(u)) return 'you are down'; if (k === 'ess' && W.ess >= hEssMax()) return 'your essence is full'; return ''; }
 function hDrink(k) {
@@ -128,5 +132,5 @@ const HMASTER = [
 // (8-panels.js hArmsList asks: a row the forge lists after its own, one masterwork at a time, where there is room)
 function hWitchArms(out, fl, lack) {
   const W = HS.witch; if (!W || !hWitchOn() || out.length > 5) return;
-  const M = HMASTER.find(q => !W.mw[q.s]); if (M) out.push({ n: M.n, ic: M.s === 'w' ? HUI_IC.sword : HUI_IC.heart, c: M.c, why: fl < M.forge ? 'needs a better forge' : hReagLack(M.rg) || lack(M.c), d: M.d + '. it also wants ' + hReagStr(M.rg), go: () => { hReagPay(M.rg); W.mw[M.s] = 1; } });
+  const M = HMASTER.find(q => !W.mw[q.s]); if (M) out.push({ n: M.n, ic: M.s === 'w' ? HUI_IC.sword : HUI_IC.heart, c: M.c, why: fl < M.forge ? 'needs a better forge' : hReagLack(M.rg) || lack(M.c), d: M.d + '. it also wants ' + hReagStr(M.rg), secs: BALANCE_CONFIG.work.secs.master, rg: M.rg, pay: () => hReagPay(M.rg), go: () => { W.mw[M.s] = 1; } });   // (what the wild gave is taken when it is ordered: 52-works.js)
 }

@@ -22,7 +22,7 @@ o = t.js("""(() => { HS.fire = 1; const a = hWhyNot('0n', 'keep'), a2 = hKindWhy
   let e = null; for (let y = 200; y < 330 && !e; y += 6) for (let x = hMid() - 200; x < hMid() + 200 && !e; x += 6) { const g = hGridAt('keep', x, y, 5); if (!hFreeWhy('keep', g[0], g[1], { seed: 5 })) e = g; }
   return [a, a2, b, c, d, !!e]; })()""")
 t.check('the keep: not before a campfire; then on the land like any building, or on its own ground behind the fire (where nothing else goes)', o[0] == 'needs a CAMPFIRE' and o[1] == 'needs a CAMPFIRE' and o[2] == '' and o[3] == 'not here' and o[4] == 'not here' and o[5], o)
-o = t.js("""(() => { const b0 = hBeds(), c0 = hCap(); hBuild('0n', 'keep'); const L = HS.lots['0n'], q = HS.queue.includes('0n'); for (let i = 0; i < 4000 && L.up; i++) tick();
+o = t.js("""(() => { const b0 = hBeds(), c0 = hCap(); hBuild('0n', 'keep'); const L = HS.lots['0n'], q = HS.queue.includes('0n'), r = hLotRect('0n'), u = HU.cmd; for (let i = 0; i < 4000 && L.up; i++) { u.x = r[0] - 6; u.y = r[1] + r[3] - 2; tick(); }   // (the warden stands by it and builds: 52-works.js)
   const b1 = hBeds(), c1 = hCap(), again = hKindWhy('keep'), g = hGridAt('keep', hMid() + 100, 250, 5); return [q, L.lv, b1 - b0, c1 - c0, again, hFreeWhy('keep', g[0], g[1], { seed: 5 }), hLotAt('0n')[1] === HPLAN.keep]; })()""")
 t.check('built behind the fire, a longhouse: beds for three and room for a hundred more of each; and a town has but one', o[0] and o[1] == 1 and o[2] == 3 and o[3] == 100 and o[4] == 'the town has one' and o[5] == 'the town has one' and o[6], o)
 o = t.js("""(() => { const L = HS.lots['0n'], before = hDef(L).range; L.lv = 3; HS.fire = 5;
