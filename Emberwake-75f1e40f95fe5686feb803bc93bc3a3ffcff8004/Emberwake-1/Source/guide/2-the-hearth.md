@@ -616,6 +616,41 @@ In the wider country there are two of the hut, the crypt, the crossroads shrine 
 
 Where a place is kept (the crypt, the clearing, the reliquary and the lairs), its keepers come out as you come near, and nothing is to be had there until they are beaten. Once beaten, they do not come back.
 
+### By the roads
+
+Out in the country, something worth stopping for comes along every little while: never more than twenty seconds of walking without it, and mostly sooner. Some of it stands by the roads from the first, one every so often along every road past the home vale. When a stretch of country has nothing left to show you, the road itself turns something up ahead of you, just past the edge of what you can see (along the road and round its bends, if you are going along one; straight on, if you are crossing it or off it). Come near one and a line says what it is. Stand at it and hold **E**.
+
+![A waystone lit at dusk where the roads cross, the warden come up to it with the bear at heel](pictures/hearth_wayside.jpg)
+
+| A place | What is done there |
+| --- | --- |
+| **A SUPPLY WAGON** | off the road, its horse cut loose. Search it: wood, food and iron, and now and then an ember or a relic |
+| **RARE HERBS** | thickest in the woods, the fens and the vales. Gather them: food and a mandrake root or two. If you are hurt, a leaf of it closes some of the wound |
+| **A VEIN OF ORE** | in the crags, the ash and the moors. Dig it out: four to six ore (more further out), an ember or two, and sometimes crystal |
+| **A RUNESTONE** | it flickers. Lay a hand on it: fifteen essence, and one of three boons: quick feet for forty seconds, the country about it on your map, or your wounds closed |
+| **A CURSED SHRINE** | an idol among guttering candles. Cleanse it and its shades come up out of the ground. Put them down: twenty essence, two ember, and further out a relic. After dark it wakes by itself when you come near |
+| **AN AMBUSH CLEARING** | looks like nothing until you are in it. Then outlaws come out of the brush on both sides (husks, in the ash lands). Beaten, their stash is in the brush: iron, food and an ember |
+| **A TRAPPED TRAVELER** | free them. With a bed free at your fire they make for it, and are soon at the hearth; if every bed is taken, they give you what they carry. Either way they tell you of the nearest place you do not know yet. Wolves may come to the cries before you do |
+| **A SCOUTS' BIVOUAC** | a red tent and a fire by the road. Its scouts walk up the road as you come near: beat them and what they carried, and the map they were making, are yours. Get well away and they give it up |
+
+What has been used holds something again (perhaps something else) three days later. What the road turned up is gone once you are far from it. Standing about does not count as going anywhere, and the home vale has its own things to do.
+
+### The waystones
+
+At the crossroads of every stretch of country but the home vale stands a **waystone**: a tall stone with an iron brazier on top, cold. On the corner map a cold one you have found is a grey mark, a lit one an orange one. Hold **E** at it to light it, for **4 wood and an ember** from your pack or the store (not with foes at hand). Lit, a waystone:
+
+- **keeps the dark off its ground.** Nothing comes up out of the country near it: no ambush out of a wood, no husks out of the earth.
+- **mends** whoever of yours rests beside it.
+- **is where you wake** if you fall anywhere near it, instead of being carried home.
+- **hangs lamps** along its stretch's roads, and makes those roads a quarter quicker underfoot.
+- **puts the country about it** on your map.
+
+**Taking the road.** At a lit waystone, at the hearth, or at the gate of a place you hold (or a stronghold you cleared, while it is quiet), hold **E** to **take the road**. A board shows where the road goes: the hearth first, then every lit waystone and every place you hold, nearest first, each with how long the road would take; under the map, what waits at the one chosen, when you would be there and who goes with you. Choose one (click it, or the number keys, or the arrows) and **TAKE THE ROAD** (Enter). The day goes on as the road would take it (half as fast again as a walk, and never more than a quarter of a day), and you are there, with the squads following you, your emberkin and the beast at your heel. The road is not taken with foes at hand, nor while a raid is on the town. The day waits while the board is open.
+
+![The board of where the road goes, from a waystone](pictures/hearth_travel.jpg)
+
+Every world has its waystones and the places by its roads, a world from before too.
+
 ## Strongholds
 
 ![A fortress stormed: its gate broken in, the fight in the outer ward, and the inner wall and the keep beyond](pictures/hearth_fortress.jpg)

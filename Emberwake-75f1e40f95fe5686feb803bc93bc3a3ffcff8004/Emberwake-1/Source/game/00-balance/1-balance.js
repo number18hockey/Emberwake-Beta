@@ -50,6 +50,71 @@ const BALANCE_CONFIG = {
     sign: 520,                                              // how much of the country about the camp the signpost shows
     scout: 420                                              // how near the palisade you must come to have scouted it
   },
+  // ---- out on the roads: something met every little while, and the waystones (16-hearth/49-wayside.js) ----
+  // A walk along a road is about 100 pixels a second (a run, 130; through thick wood, 50)
+  travel: {
+    // the rule: out in the country, something worth stopping for comes along at least every gap[0]..gap[1] seconds
+    gap: [15, 20],
+    // what stands by the roads, laid out with the country: one every every[0]..every[1] pixels of road, off[0]..off[1]
+    // pixels out from the road's edge (on either side), never nearer to another than apart, with r of open ground about
+    // it, and none within home of the hearth (the town and its sanctuary are there)
+    way: { every: [900, 1250], off: [24, 52], apart: 520, r: 40, home: 1000 },
+    see: 190,     // how near the warden must come to one to have found it
+    renew: 3,     // days until one by the road that has been used holds something again (and something else)
+    // which kinds each ring's roads hold, by weight
+    kinds: {
+      0: { wagon: 3, herbs: 3, vein: 1, rune: 1, traveler: 2 },
+      1: { wagon: 3, herbs: 2, vein: 2, rune: 2, shrine: 1, ambush: 2, traveler: 2, patrol: 2 },
+      2: { wagon: 2, herbs: 2, vein: 2, rune: 2, shrine: 2, ambush: 2, traveler: 2, patrol: 2 },
+      3: { wagon: 2, herbs: 1, vein: 3, rune: 2, shrine: 3, ambush: 2, traveler: 1, patrol: 2 }
+    },
+    // and how the land changes those weights: herbs grow thick in wood, fen and vale and thin in ash and crag; ore shows in
+    // crag, ash and moor and hardly at all in fen and vale
+    bio: { herbs: { wood: 1.8, fen: 1.8, vale: 1.8, ash: .3, crag: .3 }, vein: { crag: 1.8, ash: 1.8, moor: 1.8, fen: .4, vale: .4 } },
+    // the road's luck: wherever the warden goes and nothing has been met for most of a gap, something is put down ahead,
+    // just out of sight (pad pixels past the edge of the view, never nearer than near or further than far), timed so that
+    // it is reached inside the gap. Not while the warden stands about (less than move pixels in two seconds), nor within
+    // home of the hearth. Going along a road (heading within along, as a cosine, of the road's way) it is put down along
+    // the road (its bends followed); crossing a road, or off one, straight on. It aims to be
+    // met aim[0]..aim[1] seconds after the last thing (sooner when the warden is slow), so that if the warden goes another
+    // way and misses it (it stops being waited for late ticks after it was due, once the warden is away pixels further
+    // from it than they came, or once they have gone by it)
+    // there is still time for another inside the gap; one missed and long gone (most ticks past due, and far off) is
+    // taken back. Never more than cap of them about at once.
+    // The kinds it puts down, by ring (no shrine: a shrine is built, it is not happened on)
+    luck: {
+      pad: 60, near: 220, far: 560, move: 50, home: 900, along: .5, aim: [12, 16], late: 30, away: 70, most: 600, cap: 8,
+      fan: [[0, 1], [.45, 1], [-.45, 1], [0, .8], [.9, .9], [-.9, .9]],   // where else to look when straight on is blocked: [turn (radians), share of the distance]
+      wide: [[0, 1.25], [.3, .75], [-.3, .75], [.3, 1.25], [-.3, 1.25], [.65, .8], [-.65, .8], [.65, 1.2], [-.65, 1.2], [1, .9], [-1, .9]],   // and failing those
+      spare: 90,   // ticks kept in hand: one is timed so that, missed, another put down then still comes inside the gap
+      retry: 15,   // ticks before trying again when nothing could be put down
+      kinds: {
+        0: { wagon: 3, herbs: 3, vein: 1, rune: 2, traveler: 2 },
+        1: { wagon: 2, herbs: 2, vein: 2, rune: 2, ambush: 2, traveler: 2, patrol: 2 },
+        2: { wagon: 2, herbs: 1, vein: 2, rune: 2, ambush: 3, traveler: 1, patrol: 3 },
+        3: { wagon: 1, herbs: 1, vein: 2, rune: 2, ambush: 3, traveler: 1, patrol: 3 }
+      }
+    },
+    // what each gives. [a, b]: from a to b. iron, ore and the like grow by ring (each ring adds ringK of the first number)
+    wagon: { wood: [3, 5], food: [2, 4], iron: [1, 2], ember: .3, relics: .15, hold: 50 },
+    herbs: { food: [2, 3], root: 1, more: .3, mend: .12, hold: 36 },
+    vein: { ore: [4, 6], crystal: .35, ember: [1, 2], hold: 70 },
+    rune: { ess: 15, swift: 2400, sight: 900, hold: 40 },
+    shrine: { ess: 20, ember: 2, relics: 1, hold: 60, wake: 160 },       // wake: how near it rouses its shades by itself, at night
+    ambush: { spring: 120, iron: 2, food: 3, ember: 1, relics: .25, hold: 40 },
+    traveler: { food: 3, iron: 2, wolves: .4, come: 240, hold: 60 },  // come: ticks until a freed traveler walks in at your fire
+    patrol: { wake: 640, walk: 560, iron: 2, food: 2, gone: 1300, hold: 40 },  // they set out once you are within wake; walk: how far up the road they go; gone: how far off they give it up
+    ringK: .5,
+    // the waystones: one at the crossroads of each region but the home vale. Lit (its cost from your pack or the store,
+    // held hold ticks), a waystone keeps the dark off: no beast, husk or outlaw comes up out of the country within safe
+    // pixels of it. Whoever of yours rests within rest pixels mends heal a second; a warden who falls within wake pixels
+    // of one wakes by it; its region's roads are quicker underfoot (road times) and lamps are hung along them every lamp
+    // pixels; and see pixels of the country about it go on your map
+    stone: { cost: { wood: 4, ember: 1 }, hold: 60, safe: 700, rest: 110, heal: 3, wake: 3200, road: 1.25, see: 800, lamp: 240 },
+    // travel between them: from a lit waystone, the hearth or a place of yours (within near pixels of it), to another.
+    // On the way the day goes on as the road would take it at k times a walk (pace pixels a second), at most most of a day
+    fast: { pace: 99, k: 1.5, most: .25, near: 60 }
+  },
   // ---- building the town where you like (16-hearth/47-freeform.js) ----
   build: {
     cell: 24,   // one square of the building grid, in world pixels (the ground's own tiles are 16)

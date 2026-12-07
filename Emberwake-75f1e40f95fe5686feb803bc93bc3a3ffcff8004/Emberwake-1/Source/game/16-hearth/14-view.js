@@ -65,7 +65,7 @@ function hearthRenderOver(al) {
   const list = [], lights = [], shine = [], x0 = left - 70, x1 = left + vw + 70, y0 = top - 12, y1 = top + vh + 76;
   if (x1 > mid - 900 && x0 < mid + 900 && y1 > -60 && y0 < 380) hTownList(list, lights, shine, x0, x1);
   hThingsList(list, lights, x0, x1, y0, y1);
-  hSitesList(list, lights, shine, x0, x1, y0, y1); hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
+  hSitesList(list, lights, shine, x0, x1, y0, y1); hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hWayList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
   for (const f of S.folk) {
     if (f.out || f.in || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue; const fx = lerp(f.px, f.x, al), fy = lerp(f.py, f.y, al); list.push([f.y, 2, () => hFolkDraw(f, fx, fy, true)]);
     if (abs(TOWN.mx - fx) < 6 && TOWN.my > fy - 22 && TOWN.my < fy + 2 && !TOWN.overUi) TOWN.hoverFolk = f;
@@ -94,7 +94,7 @@ function hearthRenderOver(al) {
   { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
   hVilOver(ctx); hFeelLit(ctx, al); hWitchOver(ctx, al); hAirOver(ctx, al);
   // what nobody of yours has seen yet lies under the fog; what glows in the old places shows through it (32, 31)
-  hFogDraw(ctx, left, top, vw, vh); hWildGlow(ctx, al);
+  hFogDraw(ctx, left, top, vw, vh); hWildGlow(ctx, al); hWayGlow(ctx, al);
   // over all of it, to be read and not lit: the trees marked for felling, and a building in hand with the land's edge (47-freeform.js)
   hFreeMarks(ctx); if (TOWN.place) hPlaceDraw(ctx);
   // what is marked over heads: wounds, the fallen, who is whose

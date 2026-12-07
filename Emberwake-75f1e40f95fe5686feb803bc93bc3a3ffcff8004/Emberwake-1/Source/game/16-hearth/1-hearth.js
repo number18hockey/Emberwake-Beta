@@ -29,7 +29,7 @@ const HRES_COL = { wood: '#d9a066', stone: '#c3c7d8', food: '#9bcc68', iron: '#8
 // a Hearth world is always seen from above
 function hearthOver() { return !!WORLD.hearth && G.state === 'play'; }
 // how fast the day runs: as you set it; a quarter while you look down on the field to command; stopped over the war table
-function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable') return 0; return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.danger || HWD.fall ? min(1, TOWN.speed) : TOWN.speed; }
+function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable' || UI.open === 'travel') return 0; return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.danger || HWD.fall ? min(1, TOWN.speed) : TOWN.speed; }
 // the hearth, level by level: the town's level. Its name, what raising it to that level costs, and what else it needs:
 // hall, the council hall of that level standing; tech, something the council has learned (21-economy.js)
 const HFIRE = [{ n: 'COLD HEARTH' }, { n: 'SPARK', c: [6] }, { n: 'CAMPFIRE', c: [20, 10] }, { n: 'GREAT FIRE', c: [50, 40, 8] }, { n: 'BEACON', c: [60, 100, 30, 8] },
@@ -167,7 +167,7 @@ function hearthNew() {
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
   return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, told: {},
-    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), ...hTierBlank() };
+    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), ...hTierBlank() };
 }
 function hearthLoad(d) {
   hFeelReset();
@@ -200,7 +200,7 @@ function hearthLoad(d) {
   if (d.seen && typeof d.seen === 'object') for (const k in d.seen) S.seen[k] = 1;
   if (d.drop && isFinite(d.drop.x) && isFinite(d.drop.y) && d.drop.pack) { S.drop = { x: +d.drop.x, y: +d.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, d.drop.pack[r] | 0); }
   if (d.cmd && isFinite(d.cmd.x) && isFinite(d.cmd.y)) S.cmd = { x: +d.cmd.x, y: +d.cmd.y, hp: clamp(num(d.cmd.hp, 1), .1, 1) };
-  hFreeLoad(S, d); hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch); hTierLoad(S, d); hSanctLoad(S, d.sanct);
+  hFreeLoad(S, d); hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch); hTierLoad(S, d); hSanctLoad(S, d.sanct); hWayLoad(S, d.way);
   hAssign();
 }
 function hearthSave() {
@@ -208,7 +208,7 @@ function hearthSave() {
   for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; if (L.rx) lots[k].rx = L.rx; if (L.x !== undefined) { lots[k].x = L.x; lots[k].y = L.y; } }
   const stock = {}; for (const r of HRES) stock[r] = r1(S.stock[r]);
   return Object.assign({ v: 3, cv: S.cv, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), told: S.told, born: S.born,
-    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave() }, hTierSave());
+    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave() }, hTierSave());
 }
 // what of the town cannot be walked through, as one word: when it changes, the ground is read again
 function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate.e.lv + ':' + hClaim().key; for (const k in S.lots) { const L = S.lots[k]; s += k + L.k + (L.lv + (L.up ? 1 : 0)) + (L.x !== undefined ? '@' + L.x + ',' + L.y : ''); } return s; }
@@ -218,7 +218,7 @@ function hearthBegin(fresh) {
   hCountryMake(); hFreeBegin(); HC.lit = -1; hCountryTown(); hBlocksBuild(); TOWN.bkey = hBlockKey();
   hUnitsBegin();
   { const c = S.cmd, at = c && hInCountry(c.x, c.y, 30) && hFree(c.x, c.y, 4, 0) === 0 ? [c.x, c.y] : [hMid() + 18, HPLAN.fire + 16], u = hCmdMake(at[0], at[1]); if (c) u.hp = max(1, round(u.maxhp * c.hp)); HWD.reg = -1; HWD.fall = 0; HWD.fade = 0; HWD.act = null; HWD.near = null; HWD.danger = 0; }
-  hSitesBegin(); hArmyBegin(); hRaidBegin(); hBeastBegin(); hMissionBegin(); hRealmBegin(); hWitchBegin(); hVilReset();
+  hSitesBegin(); hArmyBegin(); hRaidBegin(); hBeastBegin(); hMissionBegin(); hRealmBegin(); hWitchBegin(); hVilReset(); hWayBegin();
   Object.assign(TOWN, { snap: 1, cmdv: false, zoomD: 0, sel: null });
   G.banner = { text: 'HEARTHHOLD', sub: fresh ? 'a cold hearth on the old road. it is yours to light' : S.fire ? 'day ' + hTownDay() + '. the fire is ' + (S.low ? 'low' : 'lit') : 'the hearth is still cold', t: 0 };
   if (fresh) { say('A ring of cold stones, the stubs of old walls, and the road running out both ways into the trees.'); say(mobileDevice ? 'A fire needs wood. Some lies fallen along the road: walk out with the stick, stand by it and hold USE.' : 'A fire needs wood. Some lies fallen along the road: walk out (W A S D), stand by it and hold E.'); }
@@ -358,11 +358,12 @@ function hTableToggle() {
 // the Hearth's own keys. Everything the warden does with a key is read in the tick (15-warden.js); these open and close things.
 function hearthKey(k, e) {
   if (!HS || G.dialog) return false; const open = UI.open;
-  if (!onlineCanBuild() && open === 'wartable') { closeUI(); pressed[k] = false; return true; }
+  if (!onlineCanBuild() && (open === 'wartable' || open === 'travel')) { closeUI(); pressed[k] = false; return true; }
   if (!onlineCanBuild() && (HLED_KEY[k] || k === 'KeyM' || k === 'KeyR' || k === 'Tab')) { pressed[k] = false; keys[k] = false; return true; }
   const swap = !open || open === 'town' || open === 'realm';   // (from one book straight to another)
   if (k === 'KeyM' && (swap || open === 'wartable')) { hTableToggle(); pressed[k] = false; return true; }
   if (open === 'wartable') { if (k === 'Escape') hTableToggle(); else hTableKey(k); pressed[k] = false; return true; }
+  if (open === 'travel') { if (k === 'Escape') hTravelClose(); else hTravelKey(k); pressed[k] = false; return true; }   // (the road's board: 49-wayside.js)
   // (the ledger's tabs: B T K F U J, and L for the town's people. A key opens its tab, or shuts it if it is the one open.
   // F is a tab's key on a keyboard; a phone's USE still sends it as the use key, and never comes this way)
   { const tab = HLED_KEY[k]; if (tab && swap) { if (k === 'KeyL') hLedger('town', open === 'town' && HLED.tab === 'town' && HLED.sec.town === 'people' ? undefined : 'people'); else hLedger(tab); pressed[k] = false; keys[k] = false; return true; } }

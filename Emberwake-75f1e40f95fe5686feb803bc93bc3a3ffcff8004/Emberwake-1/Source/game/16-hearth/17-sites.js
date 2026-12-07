@@ -300,6 +300,7 @@ function hAmbTick() {
   if (A.amb.length >= 13 || HU.t < A.ambT) return; A.ambT = HU.t + 200 + ((Math.random() * 380) | 0);
   const a = Math.random() * TAU, d = 400 + Math.random() * 130, x = c.x + cos(a) * d, y = c.y + sin(a) * d * .68;
   if (!hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
+  if (typeof hWaySafe === 'function' && hWaySafe(x, y)) return;   // (nothing comes up out of the dark near a lit waystone: 49-wayside.js)
   const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring >= 2 || b === 'ash', L = A.amb, prey = (k, n) => { for (let i = 0; i < n; i++) L.push(hBeastUnit(k, x + i * 13, y + (i & 1) * 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie })); };
   if (day) {
     if (r < .3 && b !== 'ash') { prey('stag', 1); prey('doe', 1 + (r < .15 ? 1 : 0)); } else if (r < .52) prey('hare', 1 + (r < .4 ? 1 : 0)); else if (r < .64) prey('fox', 1);

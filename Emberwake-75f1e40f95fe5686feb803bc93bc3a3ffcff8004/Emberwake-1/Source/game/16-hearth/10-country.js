@@ -169,6 +169,8 @@ function hCountryMake() {
   C.castles = null; if (typeof hCastlesMake === 'function') hCastlesMake();
   // the sanctuary about the hearth (48-sanctuary.js): after the strongholds, on ground of its own
   C.sanct = null; if (typeof hSanctMake === 'function') hSanctMake();
+  // what is met along the roads, and the waystones (49-wayside.js): after the sanctuary, on ground of its own
+  C.way = null; if (typeof hWayMake === 'function') hWayMake();
   hBlocksBuild();
   C.ms = round(performance.now() - t0);
 }
@@ -224,6 +226,7 @@ function hBlocksBuild() {
   if (typeof hSiteBlocks === 'function') hSiteBlocks();
   if (typeof hWildBlocks === 'function') hWildBlocks();
   if (typeof hSanctBlocks === 'function') hSanctBlocks();
+  if (typeof hWayBlocks === 'function') hWayBlocks();
   HFREE.gen++;   // (what is walked round has changed: the town's people look for their ways again)
   for (const b of C.blocks) {
     for (let j = floor(b.y0 / 64); j <= floor(b.y1 / 64); j++) for (let i = floor(b.x0 / 64); i <= floor(b.x1 / 64); i++) { const key = j * 8192 + i; let a = C.bgrid.get(key); if (!a) C.bgrid.set(key, a = []); a.push(b); }

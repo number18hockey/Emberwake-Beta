@@ -205,6 +205,26 @@ def sanctuary(t):
     t.pg.evaluate(STAND, [t.js("hMid()") + 30, 191, 0]); t.step(20)
 
 
+# out on the roads: a waystone lit at dusk where the roads cross, the warden come up the road to it; and
+# the board of where the road goes from it (the hearth, and the other waystone lit)
+WAY = {'hearth_wayside.jpg', 'hearth_travel.jpg'}
+
+
+def wayside(t):
+    s = t.js("""(() => { const mid = hMid(), L = HC.way.stones.filter(s => HC.regs[s.reg].ring === 1 && (HC.way.lamps[s.reg] || []).length > 2);
+      L.sort((a, b) => Math.hypot(a.x - mid, a.y - 184) - Math.hypot(b.x - mid, b.y - 184)); return L.slice(0, 2).map(s => [s.x, s.y, s.reg]); })()""")
+    if not s: return
+    x, y, r = s[0]
+    for q in s: t.js("(r => { HS.way.lit[r] = hTownDay(); HS.seen[r] = 1; hFogRegion(HC.regs[r]); })(%d)" % q[2])
+    t.js("hWayKeptFix(); TOWN.bkey = ''; HS.nextRaid = 1e9")
+    t.pg.evaluate(STAND, [x + 46, y + 40, math.pi]); t.js("(() => { G.clock = .62; for (let i = 0; i < 3; i++) tick(); })()"); t.pg.mouse.move(420, 260); t.step(40)
+    t.js(CLEAR); t.js(QUIET); save(t, 'hearth_wayside.jpg'); t.pg.mouse.move(1118, 628)
+    t.pg.evaluate(STAND, [x, y + 18, -math.pi / 2]); t.step(6); t.js(CLEAR)
+    t.js("(() => { hTravelOpen({ k: 'stone', id: %d, x: %d, y: %d + 26 }); HWAY.sel = Math.min(1, HWAY.dests.length - 1); })()" % (r, x, y)); t.step(2); save(t, 'hearth_travel.jpg')
+    t.key('Escape'); t.step(3); t.js(DAY)
+    t.pg.evaluate(STAND, [t.js("hMid()") + 30, 191, 0]); t.step(20)
+
+
 def strongholds(t):
     pick = t.js(SEEDED + '(50)'); t.step(4); print('strongholds', pick, flush=True)
     # a great fortress, out in the far borderlands: the whole of it, from the command view, the warden well down the
@@ -254,7 +274,8 @@ def main():
     mid = t.js("hMid()")
     witchcraft(t)
     sanctuary(t)
-    if ONLY and ONLY <= SAVED | STRONG | SANCT:   # (asked only for these: the rest need not be taken)
+    wayside(t)
+    if ONLY and ONLY <= SAVED | STRONG | SANCT | WAY:   # (asked only for these: the rest need not be taken)
         if ONLY & STRONG: strongholds(t)
         t.done(); return
 

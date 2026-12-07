@@ -242,6 +242,7 @@ function hTableMap(c, mx, my, k) {
     if (sel && sel.site === s.id) hFrame(c, p[0] - 6, p[1] - 8, 13, 14, '#ffd35a', 3);
     else if (hv && hv.site === s.id) { hFrame(c, p[0] - 6, p[1] - 8, 13, 14, '#fff', 3); TOWN.tip = [[hSiteName(s).toUpperCase(), mine ? '#7ddc6f' : rv ? HRCOL[rv.col][0] : HTCOL[s.kind]], [mine ? 'yours' : quiet ? 'quiet: nobody holds it' : s.kind === 'grove' ? 'good water' : hSiteWho(s), '#e9dcc0']]; }
   }
+  if (typeof hWayTable === 'function') hWayTable(c, P);   // (the waystones: 49-wayside.js)
   // the roads your people are on: a dotted line to where they are bound, and where they are along it
   for (const M of S.missions) {
     const out = M.st === 'out', a = out ? P(M.x0, M.y0) : P(M.x1, M.y1), z = out ? P(M.x1, M.y1) : P(hMid(), 184), f = min(1, M.t / (out ? M.t0 : M.tb)), col = HSQ[M.sq & 1 ? 0 : M.sq & 2 ? 1 : M.sq & 4 ? 2 : 3].col, n = max(1, floor(hypot(z[0] - a[0], z[1] - a[1]) / 4));

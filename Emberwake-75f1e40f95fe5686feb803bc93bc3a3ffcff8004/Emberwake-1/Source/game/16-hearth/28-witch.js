@@ -110,6 +110,7 @@ function hWitchTick() {
   if (typeof hBestTick === 'function') hBestTick();
   if (typeof hWildTick === 'function') hWildTick();
   if (typeof hSanctTick === 'function') hSanctTick();
+  if (typeof hWayTick === 'function') hWayTick();   // (what is met along the roads, and the waystones: 49-wayside.js)
   if (typeof hFogTick === 'function') hFogTick();
   if (typeof hRuneTick === 'function') hRuneTick();
   if (HU.t % 30 === 0 && typeof hAirLanterns === 'function') hAirLanterns();   // (a lantern in each squad after dark: 33-witch-air.js)
@@ -373,6 +374,7 @@ function hWitchLights(lights, x0, x1, y0, y1) {
   if (typeof hAirLights === 'function') hAirLights(lights, x0, x1, y0, y1);
   if (typeof hWildLights === 'function') hWildLights(lights, x0, x1, y0, y1);
   if (typeof hSanctLights === 'function') hSanctLights(lights, x0, x1, y0, y1);
+  if (typeof hWayLights === 'function') hWayLights(lights, x0, x1, y0, y1);
 }
 // the dark's own looks for what is raised (99-boot.js asks, with the others)
 const HWSK = { raised: 0 };

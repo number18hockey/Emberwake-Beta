@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Out on the roads
+
+- **Never a long walk with nothing in it.** Out in the country, something worth stopping for now comes along at least every twenty seconds, and mostly sooner. Places stand by every road past the home vale, one every so often. Where a stretch has nothing left to show you, the road turns something up ahead of you, just out of sight (along the road and round its bends, if you are going along one), timed to be reached in time.
+- **Eight kinds of them.** An abandoned **supply wagon** (wood, food, iron), **rare herbs** (food, mandrake, and a leaf for your wounds), a **vein of ore** (ore, ember, sometimes crystal), a flickering **runestone** (essence, and quick feet, far sight or your wounds closed), a **cursed shrine** whose shades come up when you cleanse it (and by themselves after dark), an **ambush clearing** with outlaws in the brush on both sides and their stash after, a **trapped traveler** who makes for your fire if there is a bed for them, and a **scouts' bivouac** whose scouts walk the road and carry a map. What has been used holds something again a few days later.
+- **The waystones.** At the crossroads of every stretch of country but the home vale stands a cold waystone. Four wood and an ember light it. Lit, it keeps the dark off its ground (nothing comes up out of the country near it), mends whoever rests by it, is where you wake if you fall near it, hangs lamps along its roads and makes them a quarter quicker underfoot, and puts the country about it on your map.
+- **Taking the road.** From a lit waystone, the hearth, or a place you hold, hold **E** to take the road to any other of them: the day goes on as the road would take it, and you are there with whoever follows you. Not with foes at hand, nor while a raid is on the town.
+- **BALANCE_CONFIG** now holds all of it in one place, as `travel`: the twenty-second rule, how often things stand by the roads, which kinds each ring and land holds, what each gives, and the waystones' price, reach and road speed.
+
 ## A wider country, and a sanctuary at the start
 
 - **A country more than twice the size.** A world begun now lies in **thirty-five** stretches of country, seven across and five deep, in three rings about the home vale. Past the second ring are **the far borderlands**, deadly ground of ash, crag and marsh, where the three great ones keep their lairs and the farthest warden keeps their hall. There are more of the old places in it: six rune obelisks, three ruined watchtowers, four burned camps, seven hidden caches, three ritual clearings, and two of the hut, the crypt, the crossroads shrine and the reliquary. A world begun before keeps the country it was begun with, as it was.

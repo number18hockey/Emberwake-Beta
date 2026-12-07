@@ -105,8 +105,10 @@ function hCmdFall(u, by) { u.st = 'down'; u.hp = 0; u.guard = 0; HWD.fall = 1; H
 // hours later, by the fire: what you carried lies where you fell
 function hCmdWake() {
   const u = HU.cmd, S = HS; if (hPackN()) { S.drop = { x: round(u.x), y: round(u.y), k: 'bundle', seed: 0, pack: S.pack }; S.pack = hPackBlank(); }
-  u.x = u.px = hMid() + 16; u.y = u.py = HPLAN.fire + 14; u.st = 'idle'; u.hp = round(u.maxhp * .5); u.stam = 100; u.inv = 150; u.kx = u.ky = 0; u.flee = 0; u.tgt = null; HWD.fall = -80; TOWN.snap = 1; TOWN.cmdv = false;
-  G.clock = (G.clock + .14) % 1; if (typeof hArmyRecall === 'function') hArmyRecall();
+  const ws = typeof hWayWakeAt === 'function' ? hWayWakeAt(u.x, u.y) : null;   // (a lit waystone near where you fell: you wake by it, 49-wayside.js)
+  u.x = u.px = ws ? ws[0] : hMid() + 16; u.y = u.py = ws ? ws[1] : HPLAN.fire + 14; u.st = 'idle'; u.hp = round(u.maxhp * .5); u.stam = 100; u.inv = 150; u.kx = u.ky = 0; u.flee = 0; u.tgt = null; HWD.fall = -80; TOWN.snap = 1; TOWN.cmdv = false;
+  G.clock = (G.clock + .14) % 1; if (!ws && typeof hArmyRecall === 'function') hArmyRecall();
+  if (ws) { G.banner = { text: 'YOU WAKE BY THE WAYSTONE', sub: S.drop ? 'someone kept its fire for you. your pack lies where you fell' : 'someone kept its fire for you', t: 0 }; hSay(S.drop ? 'Someone dragged you to the waystone and kept its fire. What you had on your back is still out there, where you fell.' : 'Someone dragged you to the waystone and kept its fire.', '#ff9a8a'); G.dirty = true; return; }
   G.banner = { text: 'YOU WAKE BY THE FIRE', sub: S.drop ? 'someone carried you home. your pack lies where you fell' : 'someone carried you home', t: 0 }; hSay(S.drop ? 'You were carried home. What you had on your back is still out there, where you fell.' : 'You were carried home.', '#ff9a8a'); G.dirty = true;
 }
 function hUseSalve() { const u = HU.cmd, g = HS.gear; if (!g.salve || u.hp >= u.maxhp || u.st === 'down') { sfx('deny'); return; } g.salve--; const n = round(u.maxhp * hSalveMend()); u.hp = min(u.maxhp, u.hp + n); sfx('heal', 0); hPopAt(u.x, u.y - 28, '+' + n, '#7ddc6f'); hFx('ring', u.x, u.y - 4, { life: 20, r: 16, col: '#7ddc6f' }); G.dirty = true; }
@@ -130,7 +132,7 @@ function hNearScan() {
     if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
   }
   if (typeof hSiteNear === 'function') hSiteNear(put); if (typeof hBeastNear === 'function') hBeastNear(put);
-  if (typeof hWildNear === 'function') hWildNear(put); if (typeof hSanctNear === 'function') hSanctNear(put); if (typeof hBindNear === 'function') hBindNear(put);   // (the wild places, and a beast that can be bound: 30, 31)
+  if (typeof hWildNear === 'function') hWildNear(put); if (typeof hSanctNear === 'function') hSanctNear(put); if (typeof hWayNear === 'function') hWayNear(put); if (typeof hBindNear === 'function') hBindNear(put);   // (the wild places, and a beast that can be bound: 30, 31)
   HWD.near = best; if (HWD.act && (!best || best.ref !== HWD.act.n)) HWD.act = null;
 }
 function hInteract() {
