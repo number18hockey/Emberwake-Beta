@@ -145,7 +145,7 @@ const BALANCE_CONFIG = {
       pad: 60, near: 220, far: 560, move: 50, home: 900, along: .5, aim: [12, 16], late: 30, away: 70, most: 600, cap: 8,
       fan: [[0, 1], [.45, 1], [-.45, 1], [0, .8], [.9, .9], [-.9, .9]],   // where else to look when straight on is blocked: [turn (radians), share of the distance]
       wide: [[0, 1.25], [.3, .75], [-.3, .75], [.3, 1.25], [-.3, 1.25], [.65, .8], [-.65, .8], [.65, 1.2], [-.65, 1.2], [1, .9], [-1, .9]],   // and failing those
-      spare: 90,   // ticks kept in hand: one is timed so that, missed, another put down then still comes inside the gap
+      spare: 150,   // ticks kept in hand: one is timed so that, missed, another put down then still comes inside the gap
       retry: 15,   // ticks before trying again when nothing could be put down
       kinds: {
         0: { wagon: 3, herbs: 3, vein: 1, rune: 2, traveler: 2 },
