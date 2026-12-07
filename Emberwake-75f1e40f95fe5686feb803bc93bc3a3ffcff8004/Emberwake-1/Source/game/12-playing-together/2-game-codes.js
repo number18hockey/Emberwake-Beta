@@ -323,8 +323,17 @@ function drawCoopPanel(c) {
   drawText(c, fitText('IN THIS WORLD: ' + coopName() + (guest ? '' : ' (host)'), w), fx, ty, '#8ff5e6'); ty += 14;
   for (const P of friends) {
     const f = P.f, here = netFriends().includes(f), tag = P.ghostPeer ? 'through your host' : linkTag(P), ry = ty + round((fr - 8) / 2) - 1, gw = KIT.T ? 56 : 46;
-    drawText(c, fitText(P.name + (P.id === 'h' ? ' (host)' : ''), 90), fx + 6, ry, '#e8edf2'); drawText(c, fitText(tag, w - 110 - gw), fx + 100, ry, P.relay && !dcOpen(P) ? '#ffd35a' : '#8b8fa3');
-    if (here && !f.dead) pbtn(c, fx + w - gw, ty, gw, fr - 3, 'GO TO', () => goToFriend(f), { hint: 'Go to ' + P.name + '.' }); else drawText(c, f.dead ? 'resting' : 'elsewhere', fx + w - textW(f.dead ? 'resting' : 'elsewhere'), ry, '#6a6485');
+    drawText(c, fitText(P.name + (P.id === 'h' ? ' (host)' : ''), 90), fx + 6, ry, '#e8edf2');
+    drawText(c, fitText(tag, w - 210 - gw), fx + 100, ry, P.relay && !dcOpen(P) ? '#ffd35a' : '#8b8fa3');
+    if (!guest && P.id !== 'h') {
+      const perm = coopPermission(P.permission || 'visitor');
+      pbtn(c, fx + w - 170, ty, 82, fr - 3, perm.toUpperCase(), () => {
+        const next = P.permission === 'visitor' ? 'partner' : P.permission === 'partner' ? 'spectator' : 'visitor';
+        coopSetGuestPermission(P.id, next);
+      }, { hint: 'Change ' + P.name + "'s permission." });
+      pbtn(c, fx + w - 82, ty, 82, fr - 3, 'REMOVE', () => coopKick(P.id), { danger: true, hint: 'Remove ' + P.name + ' from this world.' });
+    } else if (here && !f.dead) pbtn(c, fx + w - gw, ty, gw, fr - 3, 'GO TO', () => goToFriend(f), { hint: 'Go to ' + P.name + '.' });
+    else drawText(c, f.dead ? 'resting' : 'elsewhere', fx + w - textW(f.dead ? 'resting' : 'elsewhere'), ry, '#6a6485');
     ty += fr;
   }
   ty += 3;
@@ -333,6 +342,11 @@ function drawCoopPanel(c) {
   if (!ok) { noL.forEach((l, i) => drawText(c, l, fx, ty + i * 9, '#ffb347')); return; }
   sigHost('world');
   drawText(c, 'YOUR NAME', fx, ty + round((S.fh - 8) / 2), '#b9bdd0'); const el = domBig(domBox('hname', fx + 62, ty, min(140, w - 62), S.fh, { input: true, val: FORM.nick || G.nick || 'WAKER' })); const nm = cleanName(el.value); if (nm && nm !== FORM.nick) { FORM.nick = nm; if (G.p) G.p.name = nm; } ty += S.fh + 8;
+  drawText(c, 'NEW JOIN DEFAULT', fx, ty + 5, '#b9bdd0');
+  pbtn(c, fx + w - 150, ty, 150, S.fh, COOP.defaultPermission.toUpperCase(), () => {
+    COOP.defaultPermission = COOP.defaultPermission === 'visitor' ? 'spectator' : COOP.defaultPermission === 'spectator' ? 'partner' : 'visitor';
+  }, { hint: 'Default permission for players joining for the first time.' });
+  ty += S.fh + 8;
   drawText(c, 'YOUR GAME CODE', fx, ty, '#b9bdd0'); ty += 10;
   // the code itself, big, on a lit strip, with COPY and NEW CODE beside it
   const cbw = KIT.T ? 72 : 58, cw = w - cbw - S.gap, code = sigSpaced(COOP.gcode || '......'), sc = textW(code) * 3 <= cw - 8 ? 3 : 2;

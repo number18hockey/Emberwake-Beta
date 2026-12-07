@@ -87,15 +87,16 @@ class SocialApiTests(unittest.TestCase):
         hosted = self.call("POST", "/api/town/host", {}, host["token"])
         self.call("POST", "/api/town/join", {"code": hosted["code"]}, visitor["token"])
         request = self.call("GET", "/api/town/session", token=visitor["token"])
-        self.assertEqual(request["status"], "pending")
+        self.assertEqual(request["status"], "approved")
+        self.assertEqual(request["permission"], "visitor")
         owner = self.call("GET", "/api/town/session", token=host["token"])
         self.call(
             "POST", "/api/town/permission",
-            {"userId": owner["visitors"][0]["id"], "permission": "adventure"},
+            {"userId": owner["visitors"][0]["id"], "permission": "partner"},
             host["token"],
         )
         approved = self.call("GET", "/api/town/session", token=visitor["token"])
-        self.assertEqual(approved["permission"], "adventure")
+        self.assertEqual(approved["permission"], "partner")
         self.assertEqual(approved["status"], "approved")
 
     def test_service_serves_game_with_social_entrypoint(self):
@@ -208,8 +209,9 @@ class SocialApiTests(unittest.TestCase):
         self.call("POST", "/api/town/join", {"code": hosted["code"]}, self.bob["token"])
         visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
         self.assertEqual(visitor["role"], "visitor")
-        self.assertEqual(visitor["status"], "pending")
-        self.assertNotIn("snapshot", visitor)
+        self.assertEqual(visitor["status"], "approved")
+        self.assertEqual(visitor["permission"], "visitor")
+        self.assertIn("snapshot", visitor)
         owner = self.call("GET", "/api/town/session", token=self.alice["token"])
         self.assertEqual(owner["role"], "host")
         self.assertEqual(owner["visitors"][0]["username"], "Bob")
@@ -256,12 +258,13 @@ class SocialApiTests(unittest.TestCase):
         self.call("POST", "/api/town/join", {"code": hosted["code"]}, self.bob["token"])
         visitor_id = self.call("GET", "/api/town/session", token=self.alice["token"])["visitors"][0]["id"]
         pending = self.call("GET", "/api/town/session", token=self.bob["token"])
-        self.assertEqual(pending["status"], "pending")
-        self.call("GET", "/api/town/players", token=self.bob["token"], expected=400)
+        self.assertEqual(pending["status"], "approved")
+        self.assertEqual(pending["permission"], "visitor")
+        self.call("GET", "/api/town/players", token=self.bob["token"])
         self.call(
             "POST", "/api/town/player",
             {"code": hosted["code"], "x": 4, "y": 5, "skin": 0, "hat": 0},
-            self.bob["token"], expected=400,
+            self.bob["token"],
         )
         self.call(
             "POST", "/api/town/permission",
@@ -292,11 +295,11 @@ class SocialApiTests(unittest.TestCase):
 
         self.call(
             "POST", "/api/town/permission",
-            {"userId": visitor_id, "permission": "adventure"},
+            {"userId": visitor_id, "permission": "visitor"},
             self.alice["token"],
         )
         visitor = self.call("GET", "/api/town/session", token=self.bob["token"])
-        self.assertEqual(visitor["permission"], "adventure")
+        self.assertEqual(visitor["permission"], "visitor")
         self.call(
             "POST", "/api/town/session/save",
             {
@@ -341,7 +344,7 @@ class SocialApiTests(unittest.TestCase):
         hosted = self.call("POST", "/api/town/host", {}, self.alice["token"])
         self.call("POST", "/api/town/join", {"code": hosted["code"]}, self.bob["token"])
         visitor_id = self.call("GET", "/api/town/session", token=self.alice["token"])["visitors"][0]["id"]
-        for old_role, new_role in (("view", "spectator"), ("explore", "adventure"), ("build", "partner"), ("coop", "partner")):
+        for old_role, new_role in (("view", "spectator"), ("explore", "visitor"), ("build", "partner"), ("coop", "partner")):
             with social_server.database(self.db_path) as db:
                 db.execute("UPDATE town_visitors SET permission=? WHERE user_id=?", (old_role, visitor_id))
             social_server.init_db(self.db_path)
@@ -359,7 +362,7 @@ class SocialApiTests(unittest.TestCase):
         visitor_id = self.call("GET", "/api/town/session", token=self.alice["token"])["visitors"][0]["id"]
         self.call(
             "POST", "/api/town/permission",
-            {"userId": visitor_id, "permission": "adventure"},
+            {"userId": visitor_id, "permission": "visitor"},
             self.alice["token"],
         )
         self.call(

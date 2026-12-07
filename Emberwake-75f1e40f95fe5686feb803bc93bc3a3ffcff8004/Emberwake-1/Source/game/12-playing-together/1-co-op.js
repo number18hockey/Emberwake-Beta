@@ -7,7 +7,7 @@
 //  water; everyone runs their own Waker, digging and building, and
 //  shares it. Loot is everyone's own: each of you gets your share.
 // ============================================================
-const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null, out: [], tiles: new Set(), stns: new Set(), applying: false, ghostFx: false, nid: 1, ghosts: new Map(), hghosts: new Map(), chat: [], note: '', t: 0, saveT: 0, uid: 0, takenU: new Set(), tookU: new Map(), hostName: '', busy: false, code: '', reply: '', err: '', chatOpen: false };
+const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null, out: [], tiles: new Set(), stns: new Set(), applying: false, ghostFx: false, nid: 1, ghosts: new Map(), hghosts: new Map(), chat: [], note: '', t: 0, saveT: 0, uid: 0, takenU: new Set(), tookU: new Map(), hostName: '', busy: false, code: '', reply: '', err: '', chatOpen: false, permission: 'visitor', defaultPermission: 'visitor' };
 // (NETV says which games can play together: only those with the same number. It went up to 7 when hats, the Wilds and the two
 // new lands came in: a game without them could not read what this one sends, so the two are told to share the newest files.
 // It went up to 8 with the quickening of the fighting: old and new games strike by different numbers.
@@ -24,6 +24,20 @@ function netPlayers() { const a = G.p ? [G.p] : []; for (const P of COOP.peers.v
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:global.stun.twilio.com:3478' }] };
 const rtcOK = () => typeof RTCPeerConnection === 'function';
 const coopName = () => cleanName(FORM.nick || G.nick) || 'WAKER';
+const coopPermission = p => p === 'spectator' || p === 'partner' ? p : 'visitor';
+const coopCanBuild = () => netHost() || COOP.permission === 'partner';
+const coopCanFight = () => netHost() || COOP.permission === 'visitor' || COOP.permission === 'partner';
+const coopCanGather = () => netHost() || COOP.permission === 'visitor' || COOP.permission === 'partner';
+const coopCanInteract = () => netHost() || COOP.permission === 'visitor' || COOP.permission === 'partner';
+const coopCanExplore = () => netHost() || coopPermission(COOP.permission);
+function coopSetPermission(p) {
+  COOP.permission = coopPermission(p);
+  if (!coopCanExplore()) COOP.permission = 'spectator';
+  mouse.l = mouse.r = mouse.lp = mouse.rp = false;
+  if (typeof HITS !== 'undefined') HITS.length = 0;
+  if (COOP.permission === 'spectator') { COOP.ghostFx = true; if (G.p) G.p.ghost = true; }
+  else { COOP.ghostFx = false; if (G.p) G.p.ghost = false; }
+}
 
 // ---------------- the codes you swap ----------------
 const b64e = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -158,6 +172,14 @@ function onMsg(P, m, raw) {
   switch (m.t) {
     case 'hello': if (H && !P.ok && COOP.br) { brRtcWelcome(P, m); return; } if (!H || P.ok) return; P.name = cleanName(m.n) || P.name || 'WAKER'; P.skin = clamp(m.sk | 0, 0, SKINS.length - 1); P.hat = clamp(m.ht | 0, 0, 3); P.trail = clamp(m.tr | 0, 0, BR_TRAILS.length - 1); hostWelcome(P); return;
     case 'welcome': if (H || COOP.joined) return; guestEnter(m); return;
+    case 'permission':
+      if (H) return;
+      coopSetPermission(m.permission);
+      COOP.note = COOP.permission === 'spectator' ? 'The host made you a spectator.' : COOP.permission === 'partner' ? 'The host made you a partner.' : 'The host made you a visitor.';
+      return;
+    case 'default_permission':
+      if (!H) return;
+      return;
     case 'htown':
       if (!H && WORLD.hearth && m.town && typeof m.town === 'object') hearthLoad(m.town);
       return;
@@ -167,24 +189,41 @@ function onMsg(P, m, raw) {
     }
     case 'pj': if (!H && m.id !== COOP.me) { const Q = peerFor(m.id, m); Q.name = cleanName(m.n) || Q.name; chatLine('', Q.name + ' joined', '#7ddc6f'); } return;
     case 'pl': if (!H) { dropLocks(m.id); const Q = COOP.peers.get(m.id); if (Q && Q.ghostPeer) { COOP.peers.delete(m.id); if (Q.f) Q.f.gone = true; chatLine('', Q.name + ' left', '#8b8fa3'); } } return;
-    case 'tiles': if (Array.isArray(m.d)) { applyTiles(m.d); if (H) { const back = tilesBack(m.d); sendAll(m, P); if (back.length) sendTo(P, { t: 'tiles', d: back }); } } return;
+    case 'tiles':
+      if (H && P.permission !== 'partner') { sendTo(P, { t: 'deny', why: 'Only a partner can place or destroy blocks.' }); return; }
+      if (Array.isArray(m.d)) { applyTiles(m.d); if (H) { const back = tilesBack(m.d); sendAll(m, P); if (back.length) sendTo(P, { t: 'tiles', d: back }); } }
+      return;
     case 'cu': loreCuMsg(P, m, H); return;   // (the lamps and cradles: 14-lore-places.js)
-    case 'stn': if (m.o && typeof m.o === 'object') { netApplyStn(m.o); if (H) sendAll(m, P); } return;
+    case 'stn':
+      if (H && P.permission === 'spectator') { sendTo(P, { t: 'deny', why: 'Spectators cannot interact with objects.' }); return; }
+      if (m.o && typeof m.o === 'object') { netApplyStn(m.o); if (H) sendAll(m, P); } return;
     case 'chat': { const s = String(m.s || '').slice(0, 120), n = cleanName(H ? P.name : m.n) || 'WAKER'; if (!s) return; chatLine(n, s); if (H) sendAll({ t: 'chat', n, s }, P); return; }
-    case 'shot': netGhostShot(m); if (H) sendAll(m, P); return;
-    case 'singularity': netSingularityIn(P, m); if (H) sendAll(m, P); return;
-    case 'boom': { const x = num(m.x), y = num(m.y); if (G.p && abs(G.p.x - x) < 120 * T && abs(G.p.y - y) < 80 * T) blastFelt(x, y); if (H) sendAll(m, P); return; }
-    case 'lk': onLock(P, m); return;
-    case 'drop': netDropIn(m); if (H) sendAll(m, P); return;
+    case 'shot':
+      if (H && P.permission === 'spectator') { sendTo(P, { t: 'deny', why: 'Spectators cannot attack or use spells.' }); return; }
+      netGhostShot(m); if (H) sendAll(m, P); return;
+    case 'singularity':
+      if (H && P.permission === 'spectator') { sendTo(P, { t: 'deny', why: 'Spectators cannot attack or use spells.' }); return; }
+      netSingularityIn(P, m); if (H) sendAll(m, P); return;
+    case 'boom': { const x = num(m.x), y = num(m.y); if (H && P.permission === 'spectator') { sendTo(P, { t: 'deny', why: 'Spectators cannot attack or use spells.' }); return; } if (G.p && abs(G.p.x - x) < 120 * T && abs(G.p.y - y) < 80 * T) blastFelt(x, y); if (H) sendAll(m, P); return; }
+    case 'lk':
+      if (H && P.permission === 'spectator') { sendTo(P, { t: 'deny', why: 'Spectators cannot interact with objects.' }); return; }
+      onLock(P, m); return;
+    case 'drop':
+      if (H && P.permission === 'spectator') return;
+      netDropIn(m); if (H) sendAll(m, P); return;
     // the host says who reached a thrown thing first: a later take is sent back to give it up
-    case 'take': if (H) { if (typeof m.u !== 'string') return; if (COOP.takenU.has(m.u)) { sendTo(P, { t: 'untake', u: m.u }); return; } netTaken(m.u); } netTakeIn(m); if (H) sendAll(m, P); return;
+    case 'take':
+      if (H && P.permission === 'spectator') { sendTo(P, { t: 'deny', why: 'Spectators cannot collect items.' }); return; }
+      if (H) { if (typeof m.u !== 'string') return; if (COOP.takenU.has(m.u)) { sendTo(P, { t: 'untake', u: m.u }); return; } netTaken(m.u); } netTakeIn(m); if (H) sendAll(m, P); return;
     case 'untake': if (!H) netUntake(m); return;
     case 'bye': if (COOP.br) { if (H) brRtcLost(P); else brRtcLost(P); return; } if (H) coopLost(P); else { const was = COOP.joined; guestSave(); coopReset(); if (was) { G.state = 'join'; UI.open = null; G.dialog = null; COOP.err = 'Your host closed their world. Your pack is kept for next time.'; } } return;
     // guests tell the host what they did to its creatures
-    case 'hit': if (H) hostHit(P, m); return;
-    case 'fhit': if (H) hostFHit(P, m); return;
+    case 'hit': if (H) { if (P.permission === 'spectator') { sendTo(P, { t: 'deny', why: 'Spectators cannot attack.' }); return; } hostHit(P, m); } return;
+    case 'fhit': if (H) { if (P.permission === 'spectator') { sendTo(P, { t: 'deny', why: 'Spectators cannot attack.' }); return; } hostFHit(P, m); } return;
     case 'status': if (H) hostStatus(P, m); return;
-    case 'summon': if (H && EVENTS[m.k] && !G.ev && !DIM) { startEvent(m.k, true); chatLine('', P.name + ' called ' + EVENTS[m.k].name.toLowerCase(), '#ffd35a'); } return;
+    case 'summon':
+      if (H) { if (P.permission === 'spectator') { sendTo(P, { t: 'deny', why: 'Spectators cannot use spells or summon events.' }); return; } if (EVENTS[m.k] && !G.ev && !DIM) { startEvent(m.k, true); chatLine('', P.name + ' called ' + EVENTS[m.k].name.toLowerCase(), '#ffd35a'); } }
+      return;
     // the host tells guests about the world
     case 'foes': if (!H) onFoes(m); return;
     case 'edie': if (!H) onEdie(m); return;
@@ -195,7 +234,7 @@ function onMsg(P, m, raw) {
     case 'cue': if (!H) ambushCue(!!m.w); return;   // (the dark: an ambush is coming for this player)
     case 'world': if (!H) onWorld(m); return;
     case 'dim': if (!H) onDim(m); return;
-    case 'kick': if (!H) { guestSave(); coopReset(); G.state = 'join'; COOP.err = 'The host is full.'; } return;
+    case 'kick': if (!H) { guestSave(); coopReset(); G.state = 'join'; COOP.err = 'The host removed you or the world is full.'; } return;
   }
 }
 // guests learn about each other through the host
@@ -207,10 +246,11 @@ function peerFor(id, m) {
 // ---------------- the host lets someone in ----------------
 function hostWelcome(P) {
   if ([...COOP.peers.values()].filter(Q => Q.ok).length >= brMaxG()) { sendTo(P, { t: 'kick' }); return; }
+  if (!P.permission) P.permission = coopPermission(COOP.defaultPermission);
   const b = worldBlob(); b.drops = [];
   const p = G.p, pos = [r1(p.x + (Math.random() < .5 ? -14 : 14)), r1(p.y)];
   const town = WORLD.hearth ? hearthSave() : null;
-  sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, hearth: WORLD.hearth ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {}, dimv: WORLD.dimv || '' }, town, hg: gateState(), gf: armGates(), dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT, cu: loreCuList(),
+  sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), permission: P.permission, world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, hearth: WORLD.hearth ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {}, dimv: WORLD.dimv || '' }, town, hg: gateState(), gf: armGates(), dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT, cu: loreCuList(),
     players: [...COOP.peers.values()].filter(Q => Q.ok && Q !== P).map(Q => ({ id: Q.id, n: Q.name })) });
   P.ok = true; P.seen = new Map(); P.hseen = new Set(); makeRemote(P, { x: pos[0], y: pos[1], n: P.name, sk: P.skin, ht: P.hat });
   sendAll({ t: 'pj', id: P.id, n: P.name }, P); chatLine('', P.name + ' joined your world', '#7ddc6f'); COOP.note = ''; sfx('quest', 0);
@@ -220,6 +260,7 @@ function backlogStart() { COOP.entering = true; COOP.backlog = []; }
 function backlogEnd() { const L = COOP.backlog || []; COOP.entering = false; COOP.backlog = []; for (const [P, m, raw] of L) { if (!COOP.role) return; try { onMsg(P, m, raw); } catch (e) { console.warn('coop', e); } } }
 function guestEnter(m) {
   const w = m.world || {}; COOP.me = String(m.id || 'g?'); COOP.hostName = cleanName(m.host) || COOP.hostName; COOP.joined = true; COOP.retry = null; COOP.hostGates = m.gf | 0; backlogStart();
+  coopSetPermission(m.permission);
   const HP = COOP.peers.get('h'); if (HP) { HP.ok = true; HP.name = COOP.hostName || HP.name; }
   if (w.hearth) {
     G.state = 'loading';
@@ -344,7 +385,22 @@ function coopReplay(f) {
 
 // ---------------- the land, shared ----------------
 // every change to a tile you make goes out; the host's water and sand go out too
-function netTile(i) { if (COOP.role && !COOP.applying && G.state === 'play') COOP.tiles.add(i); }
+function netTile(i) { if (COOP.role && !COOP.applying && G.state === 'play' && coopCanBuild()) COOP.tiles.add(i); }
+function coopSetGuestPermission(id, permission) {
+  if (!netHost()) return;
+  const P = COOP.peers.get(id);
+  if (!P) return;
+  P.permission = coopPermission(permission);
+  sendTo(P, { t: 'permission', permission: P.permission });
+  chatLine('', P.name + ' is now ' + P.permission, '#ffd35a');
+}
+function coopKick(id) {
+  if (!netHost()) return;
+  const P = COOP.peers.get(id);
+  if (!P) return;
+  sendTo(P, { t: 'kick' });
+  setTimeout(() => coopLost(P), 100);
+}
 function chipEnc(c) { let s = '', acc = 0, bits = 0; for (let k = 0; k < 64; k++) { acc = ((acc << 2) | (c[k] ? (c[k] < 120 ? 1 : c[k] < 205 ? 2 : 3) : 0)) & 0xffff; bits += 2; if (bits >= 6) { bits -= 6; s += B64C[(acc >> bits) & 63]; } } if (bits) s += B64C[(acc << (6 - bits)) & 63]; return s; }
 function chipDec(h) { const c = new Uint8Array(64); let acc = 0, bits = 0, k = 0; for (const ch of String(h)) { const v = B64C.indexOf(ch); if (v < 0) break; acc = ((acc << 6) | v) & 0xffff; bits += 6; while (bits >= 2 && k < 64) { bits -= 2; c[k++] = [0, 80, 165, 255][(acc >> bits) & 3]; } } return c; }
 function flushTiles() {
@@ -384,7 +440,7 @@ function stnLockedBy(i) {
   if (!COOP.role || !COOP.locks) return null; const L = COOP.locks.get(i); if (!L || L.id === COOP.me) return null;
   if (performance.now() - L.t > 6500) { COOP.locks.delete(i); return null; } return L;
 }
-function netLock(i, on) { if (!COOP.role || !LOCK_T().includes(tiles[i])) return; if (on) COOP.myLock = i; else if (COOP.myLock === i) COOP.myLock = -1; sendAll({ t: 'lk', i, on: on ? 1 : 0, id: COOP.me, n: coopName() }); }
+function netLock(i, on) { if (!COOP.role || !coopCanInteract() || !LOCK_T().includes(tiles[i])) return; if (on) COOP.myLock = i; else if (COOP.myLock === i) COOP.myLock = -1; sendAll({ t: 'lk', i, on: on ? 1 : 0, id: COOP.me, n: coopName() }); }
 function onLock(P, m) {
   const i = m.i | 0, id = netHost() ? P.id : String(m.id || ''); if (!id || !(i >= 0 && i < WW * WH)) return; const L = COOP.locks || (COOP.locks = new Map());
   if (m.on) {
@@ -592,9 +648,10 @@ function netTaken(u) { COOP.takenU.add(u); if (COOP.takenU.size > 3000) COOP.tak
 function netUntake(m) { const t = COOP.tookU.get(m.u); if (!t) return; COOP.tookU.delete(m.u); removeItem(t[0], t[1]); say('A friend reached it first.'); }
 
 // ---------------- the sky and the clock follow the host ----------------
-function worldState() { return { t: 'world', c: r2(G.clock * 1e4) / 1e4, ev: G.ev || null, dev: G.dev || null, devT: G.devT | 0, d: r2(worldDays()), wx: G.wx ? [G.wx.k, G.wx.t | 0, r2(G.wx.a)] : 0, gf: armGates(), hg: gateState() }; }
+function worldState() { return { t: 'world', c: r2(G.clock * 1e4) / 1e4, ev: G.ev || null, dev: G.dev || null, devT: G.devT | 0, d: r2(worldDays()), p: r2(G.played), wx: G.wx ? [G.wx.k, G.wx.t | 0, r2(G.wx.a)] : 0, gf: armGates(), hg: gateState() }; }
 function onWorld(m) {
   const c = num(m.c, G.clock); if (abs(c - G.clock) > .002 && abs(c - G.clock) < .998) G.clock = c;
+  if (isFinite(m.p) && netGuest()) G.played = max(0, +m.p);
   G.ev = m.ev && typeof m.ev === 'object' ? m.ev : null; G.dev = m.dev && typeof m.dev === 'object' ? m.dev : null; G.devT = m.devT | 0;
   if (isFinite(m.d) && abs(m.d - worldDays()) > .02) G.days = max(0, +m.d);
   COOP.hostGates = m.gf | 0;   // (the guardians the host has beaten: what a guest may forge)

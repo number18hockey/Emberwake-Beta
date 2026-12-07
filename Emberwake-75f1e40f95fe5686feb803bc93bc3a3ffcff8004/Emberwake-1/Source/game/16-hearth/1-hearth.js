@@ -337,7 +337,9 @@ function hearthTick() {
 }
 // one tick of a Hearth world. None of the old game's machinery runs here: the clock and the year, what is said, the town.
 function hearthStep() {
-  G.time++; { const dc = traitClock(G.clock) * seasonClock(G.clock) / 36000; G.clock = (G.clock + dc) % 1; G.played += 1 / 60; tickYear(dc); } updateSun();
+  G.time++;
+  if (!netGuest() && !(ONLINE.role === 'visitor')) { const dc = traitClock(G.clock) * seasonClock(G.clock) / 36000; G.clock = (G.clock + dc) % 1; G.played += 1 / 60; tickYear(dc); }
+  updateSun();
   tickParts();
   if (G.banner) { if (++G.banner.t > 230) G.banner = null; }
   if (!G.sayCur && G.says.length) { const s = G.says.shift(); G.sayCur = { text: s.text, who: s.who, t: 0 }; }

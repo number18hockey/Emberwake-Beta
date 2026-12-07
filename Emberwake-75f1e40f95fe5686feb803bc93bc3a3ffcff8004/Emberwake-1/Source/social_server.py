@@ -31,7 +31,7 @@ STARTER_COINS = max(0, min(100_000, int(os.environ.get("EMBERWAKE_STARTER_COINS"
 SESSION_SECONDS = 30 * 24 * 60 * 60
 TOWN_SESSION_SECONDS = 60
 TOWN_SNAPSHOT_BYTES = 8 * 1024 * 1024
-TOWN_PERMISSIONS = {"spectator", "adventure", "partner"}
+TOWN_PERMISSIONS = {"spectator", "visitor", "partner", "adventure"}
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_-]{3,18}$")
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,253}\.[^@\s]{2,}$")
 REQUEST_KEY_RE = re.compile(r"^[A-Za-z0-9_-]{8,80}$")
@@ -132,7 +132,8 @@ def init_db(path):
                 code TEXT PRIMARY KEY,
                 owner_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
                 created_at INTEGER NOT NULL,
-                heartbeat_at INTEGER NOT NULL
+                heartbeat_at INTEGER NOT NULL,
+                default_permission TEXT NOT NULL DEFAULT 'visitor'
             );
             CREATE TABLE IF NOT EXISTS town_visitors (
                 code TEXT NOT NULL REFERENCES town_sessions(code) ON DELETE CASCADE,
@@ -183,12 +184,15 @@ def init_db(path):
             db.execute("ALTER TABLE users ADD COLUMN email TEXT")
         if "email_key" not in user_columns:
             db.execute("ALTER TABLE users ADD COLUMN email_key TEXT")
+        session_columns = {row["name"] for row in db.execute("PRAGMA table_info(town_sessions)")}
+        if "default_permission" not in session_columns:
+            db.execute("ALTER TABLE town_sessions ADD COLUMN default_permission TEXT NOT NULL DEFAULT 'visitor'")
         visitor_columns = {row["name"] for row in db.execute("PRAGMA table_info(town_visitors)")}
         if "permission" not in visitor_columns:
             db.execute("ALTER TABLE town_visitors ADD COLUMN permission TEXT")
         db.execute(
             "UPDATE town_visitors SET permission=CASE permission "
-            "WHEN 'view' THEN 'spectator' WHEN 'explore' THEN 'adventure' "
+            "WHEN 'view' THEN 'spectator' WHEN 'explore' THEN 'visitor' "
             "WHEN 'build' THEN 'partner' WHEN 'coop' THEN 'partner' ELSE permission END "
             "WHERE permission IN ('view','explore','build','coop')"
         )
@@ -588,6 +592,12 @@ class SocialHandler(SimpleHTTPRequestHandler):
         if not self.rate_limit("town-host", 10, 3600):
             return self.send_json(429, {"error": "Too many hosting sessions. Try again later."})
         now = int(time.time())
+        data = self.read_json()
+        default_permission = data.get("permission", data.get("defaultPermission", "visitor"))
+        if default_permission == "adventure":
+            default_permission = "visitor"
+        if default_permission not in TOWN_PERMISSIONS:
+            default_permission = "visitor"
         with db:
             db.execute("DELETE FROM town_sessions WHERE owner_id=?", (user["id"],))
             code = None
@@ -595,8 +605,8 @@ class SocialHandler(SimpleHTTPRequestHandler):
                 candidate = "".join(secrets.choice(INVITE_ALPHABET) for _ in range(12))
                 try:
                     db.execute(
-                        "INSERT INTO town_sessions(code,owner_id,created_at,heartbeat_at) VALUES(?,?,?,?)",
-                        (candidate, user["id"], now, now),
+                        "INSERT INTO town_sessions(code,owner_id,created_at,heartbeat_at,default_permission) VALUES(?,?,?,?,?)",
+                        (candidate, user["id"], now, now, default_permission),
                     )
                     code = candidate
                     break
@@ -622,7 +632,7 @@ class SocialHandler(SimpleHTTPRequestHandler):
         now = int(time.time())
         with db:
             session = db.execute(
-                "SELECT owner_id,heartbeat_at FROM town_sessions WHERE code=?", (code,)
+                "SELECT owner_id,heartbeat_at,default_permission FROM town_sessions WHERE code=?", (code,)
             ).fetchone()
             if not session or now - session["heartbeat_at"] > TOWN_SESSION_SECONDS:
                 db.execute("DELETE FROM town_sessions WHERE code=?", (code,))
@@ -636,8 +646,8 @@ class SocialHandler(SimpleHTTPRequestHandler):
             )
             db.execute(
                 "INSERT INTO town_visitors(code,user_id,joined_at,heartbeat_at,permission) "
-                "VALUES(?,?,?,?,NULL)",
-                (code, user["id"], now, now),
+                "VALUES(?,?,?,?,?)",
+                (code, user["id"], now, now, "visitor" if session["default_permission"] in (None, "adventure") else session["default_permission"]),
             )
         return self.send_json(200, {"ok": True, "code": code})
 
@@ -645,14 +655,36 @@ class SocialHandler(SimpleHTTPRequestHandler):
         data = self.read_json()
         visitor_id = data.get("userId")
         permission = data.get("permission")
-        if isinstance(visitor_id, bool) or not isinstance(visitor_id, int) or visitor_id <= 0:
-            raise ValueError("Choose a valid visitor.")
-        if not isinstance(permission, str) or (permission != "deny" and permission not in TOWN_PERMISSIONS):
-            raise ValueError("Choose spectator, adventure, partner, or deny.")
+        default_permission = data.get("defaultPermission")
         now = int(time.time())
         with db:
             host = db.execute(
                 "SELECT code,heartbeat_at FROM town_sessions WHERE owner_id=?",
+                (user["id"],),
+            ).fetchone()
+            if not host or now - host["heartbeat_at"] > TOWN_SESSION_SECONDS:
+                raise ValueError("Open your town session before changing permissions.")
+            if default_permission is not None:
+                if default_permission not in TOWN_PERMISSIONS:
+                    raise ValueError("Choose spectator, visitor, or partner as the default.")
+                if default_permission == "adventure":
+                    default_permission = "visitor"
+                db.execute(
+                    "UPDATE town_sessions SET default_permission=?,heartbeat_at=? WHERE code=?",
+                    (default_permission, now, host["code"]),
+                )
+        if default_permission is not None and visitor_id is None:
+            return self.send_json(200, {"ok": True, "defaultPermission": default_permission})
+        if isinstance(visitor_id, bool) or not isinstance(visitor_id, int) or visitor_id <= 0:
+            raise ValueError("Choose a valid visitor.")
+        if not isinstance(permission, str) or (permission != "deny" and permission not in TOWN_PERMISSIONS):
+            raise ValueError("Choose spectator, visitor, partner, or deny.")
+        if permission != "deny" and permission == "adventure":
+            permission = "visitor"
+        now = int(time.time())
+        with db:
+            host = db.execute(
+                    "SELECT code,heartbeat_at,default_permission FROM town_sessions WHERE owner_id=?",
                 (user["id"],),
             ).fetchone()
             if not host or now - host["heartbeat_at"] > TOWN_SESSION_SECONDS:
@@ -742,15 +774,7 @@ class SocialHandler(SimpleHTTPRequestHandler):
                 "UPDATE town_visitors SET heartbeat_at=? WHERE code=? AND user_id=?",
                 (now, visitor["code"], user["id"]),
             )
-        if visitor["permission"] is None:
-            return self.send_json(200, {
-                "role": "visitor",
-                "status": "pending",
-                "host": visitor["owner_id"],
-                "code": visitor["code"],
-                "permission": None,
-                "players": [],
-            })
+        permission = "visitor" if visitor["permission"] in (None, "adventure") else visitor["permission"]
         row = db.execute(
             "SELECT snapshot,revision FROM private_towns WHERE owner_id=?",
             (visitor["owner_id"],),
@@ -762,7 +786,7 @@ class SocialHandler(SimpleHTTPRequestHandler):
             "status": "approved",
             "host": visitor["owner_id"],
             "code": visitor["code"],
-            "permission": visitor["permission"],
+            "permission": permission,
             "snapshot": json.loads(row["snapshot"]),
             "revision": row["revision"],
             "players": self.town_players(db, visitor["code"], user["id"], now),
@@ -815,7 +839,7 @@ class SocialHandler(SimpleHTTPRequestHandler):
     @staticmethod
     def town_players(db, code, exclude_user_id, now):
         rows = db.execute(
-            "SELECT p.user_id,u.username,p.x,p.y,p.skin,p.hat FROM town_players p "
+            "SELECT p.user_id,u.username,p.x,p.y,p.skin,p.hat,s.owner_id,v.permission FROM town_players p "
             "JOIN users u ON u.id=p.user_id "
             "JOIN town_sessions s ON s.code=p.code "
             "LEFT JOIN town_visitors v ON v.code=p.code AND v.user_id=p.user_id "
@@ -827,6 +851,7 @@ class SocialHandler(SimpleHTTPRequestHandler):
         return [{
             "id": row["user_id"], "username": row["username"],
             "x": row["x"], "y": row["y"], "skin": row["skin"], "hat": row["hat"],
+            "permission": "partner" if row["user_id"] == row["owner_id"] else ("visitor" if row["permission"] in (None, "adventure") else row["permission"]),
         } for row in rows]
 
     def town_player(self, db, user):
@@ -912,7 +937,7 @@ class SocialHandler(SimpleHTTPRequestHandler):
             if now - membership["visitor_heartbeat_at"] > TOWN_SESSION_SECONDS:
                 db.execute("DELETE FROM town_visitors WHERE code=? AND user_id=?", (code, user["id"]))
                 raise ValueError("Your town session has expired.")
-            if membership["permission"] not in ("adventure", "partner"):
+            if membership["permission"] not in ("visitor", "adventure", "partner"):
                 raise ValueError("Your town role does not allow saving changes.")
             saved = db.execute(
                 "SELECT snapshot,revision FROM private_towns WHERE owner_id=?",
@@ -927,7 +952,7 @@ class SocialHandler(SimpleHTTPRequestHandler):
                 })
             world = json.loads(saved["snapshot"])
             previous_town = world.get("town")
-            if membership["permission"] == "adventure":
+            if membership["permission"] in ("visitor", "adventure"):
                 merged_town = dict(previous_town) if isinstance(previous_town, dict) else {}
                 visitor_town = snapshot["town"]
                 for key in ("nodes", "seen"):

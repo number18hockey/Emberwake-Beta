@@ -469,7 +469,10 @@ function refreshFoes() {
 function tick() {
   if (WORLD.hearth) { hearthStep(); return; }   // (the Hearth is another game on the same clock: 16-hearth/1-hearth.js)
   if (WORLD.endless && G.p) streamTo(G.p.x + 3);
-  G.time++; if (!WORLD.arena) { const dc = traitClock(G.clock) * seasonClock(G.clock) / 36000; G.clock = (G.clock + dc) % 1; G.played += 1 / 60; tickYear(dc); } updateSun(); tickDanger();
+  G.time++;
+  if (!WORLD.arena && !netGuest()) { const dc = traitClock(G.clock) * seasonClock(G.clock) / 36000; G.clock = (G.clock + dc) % 1; G.played += 1 / 60; tickYear(dc); }
+  else if (WORLD.arena && !netGuest()) { }
+  updateSun(); tickDanger();
   if (G.dialog && !WORLD.arena && !netLive()) { tickParts(); tickStory(); tickCam(); endTick(); return; }
   coopTick();
   refreshFoes(); tickPlayer();

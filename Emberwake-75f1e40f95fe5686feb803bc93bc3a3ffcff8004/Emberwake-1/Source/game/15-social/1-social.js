@@ -3,14 +3,14 @@ const ONLINE = {
   token: '', user: null, profileId: '', open: false, page: 'auth', busy: false,
   guest: false,
   role: '', code: '', revision: 0, ownRevision: 0, lastPoll: 0, saving: false, savePromise: null, pendingSnapshot: null, conflict: false,
-  players: [], visitors: [], units: new Map(), permission: '', entering: false,
+  players: [], visitors: [], units: new Map(), permission: '', defaultPermission: 'visitor', entering: false,
   note: '', error: '', resetToken: '', market: []
 };
-const ONLINE_PERMISSION_LEVELS = ['spectator', 'adventure', 'partner'];
+const ONLINE_PERMISSION_LEVELS = ['spectator', 'visitor', 'adventure', 'partner'];
 const onlineCanExplore = () => ONLINE.role !== 'visitor' || ONLINE_PERMISSION_LEVELS.includes(ONLINE.permission);
 const onlineCanBuild = () => ONLINE.role !== 'visitor' || ONLINE.permission === 'partner';
-const onlineCanFight = () => ONLINE.role !== 'visitor' || ['adventure', 'partner'].includes(ONLINE.permission);
-const onlineCanSave = () => ONLINE.role !== 'visitor' || ['adventure', 'partner'].includes(ONLINE.permission);
+const onlineCanFight = () => ONLINE.role !== 'visitor' || ['visitor', 'adventure', 'partner'].includes(ONLINE.permission);
+const onlineCanSave = () => ONLINE.role !== 'visitor' || ['visitor', 'adventure', 'partner'].includes(ONLINE.permission);
 function onlineSetPermission(permission) {
   const next = ONLINE_PERMISSION_LEVELS.includes(permission) ? permission : '';
   if (ONLINE.permission === next) return;
@@ -214,7 +214,7 @@ function onlineRenderVisitors() {
     actions.className = 'accountVisitorActions';
     const select = document.createElement('select');
     select.className = 'accountField';
-    for (const [value, label] of [['spectator', 'SPECTATOR — WANDER ONLY'], ['adventure', 'ADVENTURE — HUNT & GATHER'], ['partner', 'PARTNER — FULL ACCESS']]) {
+    for (const [value, label] of [['spectator', 'SPECTATOR — WANDER ONLY'], ['visitor', 'VISITOR — HUNT & GATHER'], ['partner', 'PARTNER — FULL ACCESS']]) {
       const option = document.createElement('option');
       option.value = value;
       option.textContent = label;
@@ -412,7 +412,7 @@ async function onlineHost() {
   if (!['owner', 'host'].includes(ONLINE.role) || !WORLD.hearth || ONLINE.role === 'visitor') return;
   if (ONLINE.role === 'host') { accountShow('host'); return; }
   try {
-    const result = await accountApi('town/host', {});
+    const result = await accountApi('town/host', { permission: ONLINE.defaultPermission });
     ONLINE.code = result.code; ONLINE.role = 'host';
     const session = await accountApi('town/session');
     ONLINE.visitors = session.visitors || [];
@@ -579,7 +579,7 @@ function onlineUpdatePlayers() {
     if (!u) {
       u = hUnit({
         team: 0, x: Number(p.x), y: Number(p.y), r: 4, hp: 100, maxhp: 100,
-        spd: 0, ghost: true, onlineRemote: true, netX: Number(p.x), netY: Number(p.y),
+        spd: 0, ghost: p.permission === 'spectator', onlineRemote: true, netX: Number(p.x), netY: Number(p.y),
         name: p.username, onlineName: p.username,
         look: hLookMan(SK[clamp(p.skin | 0, 0, SKINS.length - 1)] || SK[0], null, null, { kit: 'sword', hat: clamp(p.hat | 0, 0, 3) })
       });
@@ -587,6 +587,7 @@ function onlineUpdatePlayers() {
     }
     if (!HU.list.includes(u)) HU.list.push(u);
     u.netX = Number(p.x); u.netY = Number(p.y);
+    u.ghost = p.permission === 'spectator';
     if (u.netX < u.x - .1) u.face = -1;
     else if (u.netX > u.x + .1) u.face = 1;
     u.name = u.onlineName = p.username;
@@ -599,6 +600,9 @@ function onlineApplyTown(snapshot) {
   const player = HU.cmd && { x: HU.cmd.x, y: HU.cmd.y, hp: HU.cmd.hp };
   try {
     hearthLoad(snapshot.town);
+    if (Number.isFinite(snapshot.clock)) G.clock = ((snapshot.clock % 1) + 1) % 1;
+    if (Number.isFinite(snapshot.days)) G.days = Math.max(0, snapshot.days);
+    if (Number.isFinite(snapshot.played)) G.played = Math.max(0, snapshot.played);
     hearthBegin(false);
     if (player && HU.cmd) { HU.cmd.x = HU.cmd.px = player.x; HU.cmd.y = HU.cmd.py = player.y; HU.cmd.hp = player.hp; }
     G.dirty = false;
