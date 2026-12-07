@@ -30,14 +30,14 @@
 // town's (40-walls.js). pass: how wide the way through the gate is (whole squares of the ground). ghp: what the gate
 // takes to break. bow: the bows on its towers (and over its gate). timber: its gate is of logs
 const HCT = {
-  stockade: { n: 'stockade', H: 72, N: -56, S: 50, wall: 1, pass: 16, ghp: 240, timber: 1, bow: { dmg: 5, range: 150, cd: 110 } },
-  fort: { n: 'fort', H: 80, N: -62, S: 56, wall: 1, pass: 16, ghp: 480, timber: 1, bow: { dmg: 5, range: 160, cd: 104 } },
-  castle: { n: 'castle', H: 116, N: -92, S: 86, wall: 2, pass: 32, ghp: 1300, bow: { dmg: 6, range: 175, cd: 96 } },
-  fortress: { n: 'fortress', H: 136, N: -104, S: 96, wall: 3, pass: 32, ghp: 2400, bow: { dmg: 7, range: 185, cd: 92 }, inner: -16 },
+  stockade: { n: 'stockade', H: 72, N: -56, S: 50, wall: 1, pass: 16, ghp: BALANCE_CONFIG.siege.gate.stockade, timber: 1, bow: { dmg: 5, range: 150, cd: 110 } },
+  fort: { n: 'fort', H: 80, N: -62, S: 56, wall: 1, pass: 16, ghp: BALANCE_CONFIG.siege.gate.fort, timber: 1, bow: { dmg: 5, range: 160, cd: 104 } },
+  castle: { n: 'castle', H: 116, N: -92, S: 86, wall: 2, pass: 32, ghp: BALANCE_CONFIG.siege.gate.castle, bow: { dmg: 6, range: 175, cd: 96 } },
+  fortress: { n: 'fortress', H: 136, N: -104, S: 96, wall: 3, pass: 32, ghp: BALANCE_CONFIG.siege.gate.fortress, bow: { dmg: 7, range: 185, cd: 92 }, inner: -16 },
   // (the grand plan: not a kind of its own but the way a fortress in the far ring is laid out; its kind stays a fortress)
-  grand: { n: 'fortress', H: 196, N: -156, S: 124, wall: 3, pass: 32, ghp: 3200, bow: { dmg: 7, range: 185, cd: 92 }, inner: -34 }
+  grand: { n: 'fortress', H: 196, N: -156, S: 124, wall: 3, pass: 32, ghp: BALANCE_CONFIG.siege.gate.grand, bow: { dmg: 7, range: 185, cd: 92 }, inner: -34 }
 };
-const HCT_IN = 700;   // what the inner gate of a fortress takes to break
+const HCT_IN = BALANCE_CONFIG.siege.gate.inner;   // what the inner gate of a fortress takes to break
 const hCastleTier = s => s.kind === 'camp' ? (s.lv >= 2 ? 'fort' : 'stockade') : s.kind === 'hold' ? (HC.regs[s.reg].ring >= 2 ? 'fortress' : 'castle') : '';
 const hCastleOf = s => s && HC.castles ? HC.castles[s.id] || null : null;
 // whose colours it flies (HRCOL): a warden's own, or the outlaws'
@@ -307,6 +307,8 @@ function hCastleList(s, K, list, lights, shine, x0, x1, y0, y1) {
   const pic = (k, lv, seed) => own && k !== 'place' ? hearthSprite(k, lv, 0) : hCastlePic(k, lv, seed, ci);
   // the yard: the bailey's trodden earth and cobbles, or the bare ground of a camp
   list.push([K.yN - 2, 2, () => ctx.drawImage(hCastleYard(K), K.x0 + 3, K.yN + 2)]);
+  // (what is marked on the ground, drawn again over the yard, which is laid over the ground: 50-combat.js)
+  list.push([K.yN - 1.5, 2, () => hMarksOver(ctx, K.x0 + 3, K.yN + 2, K.x1 - 3, K.yS)]);
   // the walls across the screen: the north, the south either side of the gate, and the inner wall of a fortress
   const [wcv, torch] = hCastleWallCv(K.H * 2 + 8, art), wx = K.x0 - 4, R = K.runs || (K.runs = {
     n: hCastleRuns(K, K.x0 - 4, K.x1 + 4, v => [v, K.yN]), s: hCastleRuns(K, K.x0 - 4, K.gate.x0, v => [v, K.yS]).concat(hCastleRuns(K, K.gate.x1, K.x1 + 4, v => [v, K.yS])),
@@ -347,6 +349,7 @@ function hCastleList(s, K, list, lights, shine, x0, x1, y0, y1) {
     list.push([B.y, 2, () => hCastleSp(ctx, sp, B.x, B.y, fl, lit)]);
     shine.push([sp, B.x - sp.ax, B.y - sp.h, 0, lit ? 1 : 0]); if (lit) { if (sp.win.length) lights.push([B.x - sp.ax + sp.door, B.y - 10, 30]); for (const q of sp.glow) lights.push([B.x - sp.ax + q[0], B.y - sp.h + q[1], q[2] * 1.2]); }
   }
+  hSiegeList(s, K, list, lights);   // (its braziers, and its barracks burning: 51-siege.js)
   // what is kept there, whole or broken open
   for (const p of K.loot) list.push([p.y - .5, 2, () => hCastleChest(ctx, p.x, p.y, p.role, hCastleOpened(L, p))]);
   // your own colours over a stronghold you hold
@@ -441,6 +444,7 @@ function hCastleMan(s, K, cls, i, x, y, rv, sd) {
   const u = hRaider(cls, x, y, sd.team, sd.col, sd.str, sd.tier, { pk: cls, site: s.id, ci: i, onDie: hWildDie, onHurt: hCastleHurt, drop: cls === 'captain' ? ['iron', lord ? 10 : 6, 1] : ['iron', 1, .4], ang: PI / 2,
     name: cls === 'captain' ? (rv ? (lord ? rv.n + ', lord of ' + rv.hold : rv.n) : HCHIEF[s.seed % HCHIEF.length] + ', the outlaw chief') : rv ? rv.n + "'s " + cls : 'an outlaw' });
   if (lord) { u.maxhp = u.hp = round(u.hp * 1.45); u.dm *= 1.15; u.arm = max(u.arm, .2); u.lord = 1; }
+  if (cls === 'captain') hCapMake(u, K);   // (a fight in three stages: 51-siege.js)
   return u;
 }
 // one of theirs struck: a peace is over (a warden's own people), and the horn goes up
@@ -513,7 +517,7 @@ function hCastleGates(s, K, V, L, rv) {
   }
 }
 // each morning a gate is mended by half, wherever somebody holds the place
-function hCastleMend() { for (const s of HC.sites) { const L = HS.land[s.id]; if (!L || (L.c && !L.own) || !hCastleOf(s)) continue; if (L.g !== undefined && L.g < 1) L.g = min(1, L.g + .5); if (L.gi !== undefined && L.gi < 1) L.gi = min(1, L.gi + .5); } }
+function hCastleMend() { for (const s of HC.sites) { const L = HS.land[s.id]; if (!L || (L.c && !L.own) || !hCastleOf(s)) continue; if (L.g !== undefined && L.g < 1) L.g = min(1, L.g + .5); if (L.gi !== undefined && L.gi < 1) L.gi = min(1, L.gi + .5); if (!L.c && !L.own) L.bd = L.by = 0; } }   // (and their braziers lit again: 51-siege.js)
 
 // ---------------- the bows on its towers ----------------
 // A bowman on each tower and over the gate, shooting at whoever is not theirs and comes within reach (and, once the place
@@ -522,19 +526,19 @@ function hCastleMend() { for (const s of HC.sites) { const L = HS.land[s.id]; if
 function hCastleBows(s, K, V, L, rv) {
   const own = !!L.own; if (L.c && !own) return;   // (nobody up there)
   if (!V.tw) { V.tw = K.towers.map(() => ({ down: 0, dir: 1, shotT: -99, cdT: HU.t + 40, storm: 0 })); V.gw = K.gate.bows.map(() => ({ down: 0, dir: 1, shotT: -99, cdT: HU.t + 40, storm: 0 })); }
-  const B = HCT[K.tier].bow, team = own ? 0 : hCastleTeam(s), dmg = B.dmg * (own ? 1 + .1 * hForgeLv() : rv ? 1 + .04 * rv.str : 1 + .1 * s.lv);
+  const B = HCT[K.tier].bow, team = own ? 0 : hCastleTeam(s), dmg = B.dmg * (own ? 1 + .1 * hForgeLv() : rv ? 1 + .04 * rv.str : 1 + .1 * s.lv), sight = hSiegeSight(K, L);   // (by its braziers: 51-siege.js)
   const one = (T, x, y, fx, fy, nm, k) => {
     if (!T || T.down) return;
     if (!own) {   // (stormed: one of yours at its foot inside the walls, and none of theirs by)
       let foe = 0, mine = 0; hNear(fx, fy, 64, o => { if (!hAlive(o) || o.calm || o.onlineRemote) return; const d = hypot(o.x - fx, o.y - fy); if (o.team === team) { if (d < 64) mine = 1; } else if (o.team === 0 && d < 36 && hCastleIn(K, o.x, o.y)) foe = 1; });
       T.storm = foe && !mine ? T.storm + hTreeStorm() : max(0, T.storm - 3);   // (scaling ladders: 46-trees.js)
-      if (T.storm >= 84) { T.down = 1; hSay('The ' + nm + ' is taken: its bow is silent.', '#ffd35a'); if (abs(fx - TOWN.camX) < 420) sfx('brk', 0); hCastleAlarm(s, null); return; }
+      if (T.storm >= BALANCE_CONFIG.siege.tower.storm) { T.down = 1; hSay('The ' + nm + ' is taken: its bow is silent.', '#ffd35a'); if (abs(fx - TOWN.camX) < 420) sfx('brk', 0); hCastleAlarm(s, null); return; }
     }
     if (T.cdT > HU.t) return;
     // (the bowman shoots as the town's towers do: from where he stands, and he is not one anyone can turn on, so dead to hAlive)
     const W = T.W || (T.W = { id: 9300 + K.id * 16 + k, dm: 1, skill: .7, calm: 0, dead: true, tower: 1, name: 'a bowman on the ' + nm, x, y, px: x, py: y }); W.team = team; W.onScreen = abs(x - TOWN.camX) < 400 && abs(y - TOWN.camY) < 260;
-    const tg = hFoeNear(W, B.range, (o, d) => o.onlineRemote ? 1e9 : d + (o.sh > 0 ? 24 : 0)); if (!tg) { T.cdT = HU.t + 20; return; }
-    T.cdT = HU.t + B.cd + ((Math.random() * 24) | 0); T.dir = tg.x < x ? -1 : 1; T.shotT = HU.t; hShoot(W, tg, { shot: 5, dmg, snd: 'bolt' });
+    const tg = hFoeNear(W, B.range * sight, (o, d) => o.onlineRemote ? 1e9 : d + (o.sh > 0 ? 24 : 0)); if (!tg) { T.cdT = HU.t + 20; return; }
+    T.cdT = HU.t + round(B.cd * (V.alarm ? BALANCE_CONFIG.siege.tower.alarm : 1)) + ((Math.random() * 24) | 0); T.dir = tg.x < x ? -1 : 1; T.shotT = HU.t; hShoot(W, tg, { shot: 5, dmg, snd: 'bolt' });   // (the horn up: they shoot quicker. 51-siege.js)
   };
   K.towers.forEach((t, i) => { if (t.bow) one(V.tw[i], t.x + t.top[0], t.y + t.top[1], t.x, t.y + 2, t.nm, i); });
   K.gate.bows.forEach((g, i) => one(V.gw[i], g[0], g[1], K.gate.x, K.yS - 10, 'gatehouse', 12 + i));
@@ -595,6 +599,7 @@ function hCastleNear(s, K, L, put) {
     else if (rest) put(p.x, p.y, 24, { label: 'carry off the rest of the spoils', ref: 'cr' + s.id, hold: 40, h: 22, act: () => hSiteTake(s) });
   }
   if (s.kind === 'camp' && L.c && !L.own) put(K.fire[0], K.fire[1], 28, { label: 'raise the banner of Hearthhold on its wall', ref: 'cb' + s.id, hold: 90, h: 24, act: () => hCastleRaise(s, K) });
+  hSiegeNear(s, K, L, put);   // (its braziers, and its barracks set alight: 51-siege.js)
 }
 // your banner over a camp that has fallen: it is not lived in again, its gate and its bows are yours, and each morning
 // it sends a cart home (hCastleCarts)
@@ -621,6 +626,7 @@ function hCastlesTick() {
     // somebody of yours over the wall, or in at the gate: the horn
     if (!V.alarm && t % 10 === 5 && !HU.truce[V.sd.team]) hNear(K.x, (K.yN + K.yS) / 2, K.H + 100, o => { if (!V.alarm && o.team === 0 && hAlive(o) && !o.onlineRemote && hCastleIn(K, o.x, o.y)) hCastleAlarm(s, o); });
     if (V.res.length) { if (V.alarm) { if (t >= V.resT) hCastleTurnOut(s, K, V, rv); } else if (t % 30 === 0 && !V.units.some(hAlive)) hCastleAlarm(s, null); }
+    hSiegeTick(s, K, V, L, rv);   // (waves out of the barracks, and the braziers: 51-siege.js)
   }
   // the warden at a shut gate that is not theirs: what they swing at is the gate
   if (c && t % 5 === 0) { let b = null; if (hAlive(c)) for (const id in HC.castles) { const K = HC.castles[id]; for (const g of [K.gb, K.ib]) if (g && !g.open && (g.own | 0) !== 0 && hBlockNear(c, g, 22)) b = g; } if (b) c.hack = b; else if (c.hack && c.hack.cz !== undefined) c.hack = null; }

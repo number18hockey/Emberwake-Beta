@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Fights you can read, and sieges that take a while
+
+- **Every blow marked.** A foe's blow is now marked on the ground as it winds up: a cone for a cut, a lane for a thrust, a lane from the one charging to the one it is coming for. It fills as the blow comes and flickers just before it lands. Heavy weapons wind up a fifth longer and are marked red. Inside a stronghold's walls the marks show over its yard.
+- **What works together.** A foe cursed or soaked in pitch, set alight, **goes up**: a burst of harm, fire on those about it, the curse or pitch burnt off. A foe chilled and caught by a heavy blow of yours **shatters**: nearly twice the harm, and it reels. **WITCH-FIRE OIL** now leaves pitch with every blade of yours, and a heavy blow sets it alight. A shield takes about half the arrows from in front, and your guard costs less breath behind it.
+- **Gates that take breaking.** Every stronghold's gate takes more: a stockade's 660, a fort's 900, a castle's 1750, a fortress's 2200, a great fortress's 3000, an inner gate 900. Tower bows shoot quicker once the horn is up, and a tower takes four seconds to storm.
+- **Braziers in the yard.** Two to four iron bowls of fire stand inside every stronghold's gate and before its keep. Lit for them, the bows see further and their men are healed and steadied; put out (**E**, or **RIME NOVA**), the bows see less, at night less still; lit for your own (**E** again), they heal yours. Lit again for them each morning.
+- **Waves out of the barracks.** Once the horn is up and the reserve is out, the barracks (an outlaws' camp: its tents) send out a wave every thirteen seconds or so until they are burnt: **E** at their door, a fire pot, or the **WALL OF FLAME**.
+- **The captain in three stages.** A cleave; then at two thirds it rallies (the reserve turns out), charges and lets out a war cry that throws your people down; at a third it is enraged and the barracks send what they have left. Each great blow is marked first and broken off if the captain is stunned in its wind-up. A captain now takes 1.8 times the putting down it did (a fort's) to 3.4 times (a fortress's).
+- **The siege plate** under the boss bar: the gate, the bows, the waves, the braziers and the captain's stage. Taking one is no longer the work of a moment: with a good band, a stockade takes about a minute, and the places further out several. The plate and the bar over it keep clear of the quest card and the corner map, and the plate takes two lines where it needs them.
+- **BALANCE_CONFIG** has two new parts: `combat` (the wind-ups and marks, the shield, ignition, shatter, pitch) and `siege` (the gates, the towers, the waves, the braziers and the captain).
+
 ## Out on the roads
 
 - **Never a long walk with nothing in it.** Out in the country, something worth stopping for now comes along at least every twenty seconds, and mostly sooner. Places stand by every road past the home vale, one every so often. Where a stretch has nothing left to show you, the road turns something up ahead of you, just out of sight (along the road and round its bends, if you are going along one), timed to be reached in time.

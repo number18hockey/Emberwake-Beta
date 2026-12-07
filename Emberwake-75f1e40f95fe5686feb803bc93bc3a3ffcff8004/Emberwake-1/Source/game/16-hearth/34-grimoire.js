@@ -221,10 +221,12 @@ function hSpellStrip(c, x, y, box) {
   return h;
 }
 // the great thing that is near: its name and its wounds, across the top. Returns the height it takes (0: none)
-function hBossBar(c, y) {
-  const b = HWITCH.boss; if (!b || !hAlive(b)) return 0; const uw = VS.uw, w = min(240, uw - 140), x = round((uw - w) / 2), k = clamp(b.hp / b.maxhp, 0, 1), n = (b.name || 'something').toUpperCase();
-  hPlate(c, x, y, w, 20, 'glass'); textC(c, n, uw / 2, y + 3, '#ff9a8a');
+// (x0, x1: the room between the column on the left and the corner map, where there is enough of it)
+function hBossBar(c, y, x0, x1) {
+  const b = HWITCH.boss; if (!b || !hAlive(b)) return 0; const uw = VS.uw, k = clamp(b.hp / b.maxhp, 0, 1), n = (b.name || 'something').toUpperCase(); let w = min(240, uw - 140), x = round((uw - w) / 2);
+  if (x1 - x0 >= 150) { w = min(w, x1 - x0); x = clamp(x, x0, x1 - w); } const mx = x + w / 2;
+  hPlate(c, x, y, w, 20, 'glass'); textC(c, n, mx, y + 3, '#ff9a8a');
   hBar(c, x + 6, y + 13, w - 12, 3, k, k < .5 ? '#e2483b' : '#b8323a', { dark: '#5c1418', ticks: 2 });
-  for (const s of [-1, 1]) hGlyph(c, uw / 2 + s * (textW(n) / 2 + 8), y + 7, (b.id + (s > 0 ? 3 : 0)) % 8, '#8f2f36');
+  for (const s of [-1, 1]) hGlyph(c, mx + s * (textW(n) / 2 + 8), y + 7, (b.id + (s > 0 ? 3 : 0)) % 8, '#8f2f36');
   return 24;
 }

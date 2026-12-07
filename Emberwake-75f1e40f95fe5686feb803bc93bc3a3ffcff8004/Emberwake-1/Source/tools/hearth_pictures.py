@@ -138,7 +138,7 @@ def townlife(t, mid):
 # the strongholds, on the country of seed 50 (it has one of each on dry ground): a fortress stormed, its gate broken in and the
 # squads through it; and an outlaws' fort fallen, its stores broken open and the warden at its armoury.
 # Taken last (the country is not the one the town began with afterwards).
-STRONG = {'hearth_fortress.jpg', 'hearth_fort.jpg', 'hearth_grand.jpg'}
+STRONG = {'hearth_fortress.jpg', 'hearth_fort.jpg', 'hearth_grand.jpg', 'hearth_siege.jpg', 'hearth_marks.jpg'}
 SEEDED = """(seed => { SEED = seed; HC.key = null; hCountryMake(); HS.rivals = []; hRaidBegin(); for (const rv of HS.rivals) { rv.truce = 0; rv.out = 0; } HU.truce = {};
   const by = {}; for (const K of Object.values(HC.castles)) if (!K.wet && K.tier === K.lay && by[K.tier] === undefined) by[K.tier] = K.id; return by; })"""
 STAND = "(([x, y, a]) => { const c = HU.cmd; c.x = c.px = x; c.y = c.py = y; c.ang = a; c.path = null; c.mx = null; c.st = 'idle'; c.inv = 1e9; TOWN.snap = 1; })"
@@ -211,6 +211,7 @@ WAY = {'hearth_wayside.jpg', 'hearth_travel.jpg'}
 
 
 def wayside(t):
+    if ONLY and not ONLY & WAY: return
     s = t.js("""(() => { const mid = hMid(), L = HC.way.stones.filter(s => HC.regs[s.reg].ring === 1 && (HC.way.lamps[s.reg] || []).length > 2);
       L.sort((a, b) => Math.hypot(a.x - mid, a.y - 184) - Math.hypot(b.x - mid, b.y - 184)); return L.slice(0, 2).map(s => [s.x, s.y, s.reg]); })()""")
     if not s: return
@@ -220,7 +221,7 @@ def wayside(t):
     t.pg.evaluate(STAND, [x + 46, y + 40, math.pi]); t.js("(() => { G.clock = .62; for (let i = 0; i < 3; i++) tick(); })()"); t.pg.mouse.move(420, 260); t.step(40)
     t.js(CLEAR); t.js(QUIET); save(t, 'hearth_wayside.jpg'); t.pg.mouse.move(1118, 628)
     t.pg.evaluate(STAND, [x, y + 18, -math.pi / 2]); t.step(6); t.js(CLEAR)
-    t.js("(() => { hTravelOpen({ k: 'stone', id: %d, x: %d, y: %d + 26 }); HWAY.sel = Math.min(1, HWAY.dests.length - 1); })()" % (r, x, y)); t.step(2); save(t, 'hearth_travel.jpg')
+    t.js("(() => { hTravelOpen({ k: 'stone', id: %d, x: %d, y: %d + 26 }); HWAY.sel = Math.min(1, (HWAY.dests || []).length - 1); })()" % (r, x, y)); t.step(2); save(t, 'hearth_travel.jpg')
     t.key('Escape'); t.step(3); t.js(DAY)
     t.pg.evaluate(STAND, [t.js("hMid()") + 30, 191, 0]); t.step(20)
 
@@ -263,6 +264,30 @@ def strongholds(t):
         arm = [p for p in k['loot'] if p[0] == 'armory'][0]
         t.pg.evaluate(STAND, [arm[1] - 16, arm[2] - 4, 0]); t.pg.mouse.move(560, 2); t.step(30); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_fort.jpg')
         t.pg.mouse.move(1118, 628)
+    # a castle under siege: its gate broken, the horn up, one brazier at the gate out and the other lit for you, the barracks
+    # burning, the squads in at the charge, and its captain, rallied, winding up its war cry (the ring on the ground);
+    # the siege plate under the boss bar
+    c = pick.get('castle')
+    if c is not None:
+        t.js(WHOLE); t.js(DAY)
+        k = t.js("(K => ({ gx: K.gate.x, yS: K.yS }))(HC.castles[%d])" % c)
+        t.pg.evaluate(PUT, [k['gx'], k['yS'] + 110, -math.pi / 2]); t.step(40)
+        t.js("""(id => { const s = HC.sites[id], K = HC.castles[id], L = hLandOf(s), V = HSITE.live[id]; hCastleGateHurt(K.gb, 1e6, HU.cmd); hCastleAlarm(s, HU.cmd);
+          L.bd = 1; L.by = 2; L.bf = 1; for (const a of HS.army) if (a.u) a.u.inv = 1e9; if (V) for (const u of V.units) if (u.capS) u.calm = 0; })(%d)""" % c); t.step(6)
+        t.js("HARMY.sel = 15; hOrder('charge', %d, %d); HARMY.sel = 0" % (k['gx'], k['yS'] - 60))
+        t.until("(id => { const K = HC.castles[id], V = HSITE.live[id]; return !!V && HS.army.filter(a => a.u && hAlive(a.u) && a.u.y < K.yS - 8).length >= 5; })(%d)" % c, 2000, 5)
+        t.pg.evaluate(STAND, [k['gx'] - 20, k['yS'] - 40, -math.pi / 2])
+        t.js("""(id => { const V = HSITE.live[id], u = V && V.units.find(o => o.capS && hAlive(o)), c = HU.cmd; if (!u) return 0;
+          u.x = u.px = c.x + 34; u.y = u.py = c.y - 56; u.calm = 0; u.capS.st = 2; hCapSet(u, 'ring', Math.atan2(c.y - u.y, c.x - u.x), BALANCE_CONFIG.siege.captain.cry); return 1; })(%d)""" % c)
+        t.pg.mouse.move(560, 2); t.step(28); t.js(CLEAR); t.js("TOWN.pops.length = 0"); save(t, 'hearth_siege.jpg')   # (the captain's bar kept, over the plate); t.pg.mouse.move(1118, 628)
+        # out in front of it, three of theirs coming at the warden, each blow marked on the ground: an axe (a heavy blow: red, a
+        # cone), a spear's thrust (a lane), and a charge (a lane to the one it is coming for)
+        t.js(DAY); t.pg.evaluate(STAND, [k['gx'] + 30, k['yS'] + 170, -math.pi / 2]); t.step(4)
+        t.js("""(() => { const c = HU.cmd, F = (cls, dx, dy) => { const u = hRaider(cls, c.x + dx, c.y + dy, 9, 3, 2, 1, { pk: cls, name: 'an outlaw' }); u.x = u.px = c.x + dx; u.y = u.py = c.y + dy; u.brain = null; u.ang = Math.atan2(c.y - u.y, c.x - u.x); return u; };
+          const a = F('captain', 26, -16), s = F('spear', -30, -6), b = F('brute', -110, 46); b.charging = 1; b.tgt = c; window.__pic = [a, s, b]; hAttack(a, a.ang, c); return 1; })()""")
+        t.step(9); t.js("(() => { const s = __pic[1]; hAttack(s, s.ang, HU.cmd); })()"); t.step(9)
+        t.pg.mouse.move(560, 280); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_marks.jpg'); t.pg.mouse.move(1118, 628)
+        t.js("(() => { for (const u of __pic) u.gone = true; })()")
 
 
 def main():

@@ -115,6 +115,52 @@ const BALANCE_CONFIG = {
     // On the way the day goes on as the road would take it at k times a walk (pace pixels a second), at most most of a day
     fast: { pace: 99, k: 1.5, most: .25, near: 60 }
   },
+  // ---- blows you can read, and what works together (16-hearth/50-combat.js) ----
+  combat: {
+    // a foe's blow is marked on the ground while it winds up, if the wind-up is at least min ticks (a knife's or a bite's
+    // is too quick to read). A heavy blow (an axe, a maul) winds up heavy times as long as it would. alpha: how strongly
+    // the mark is shaded; col and heavyCol: a cut or a thrust, and a heavy blow or a charge
+    tele: { heavy: 1.2, min: 11, alpha: .42, col: '#ffb070', heavyCol: '#ff5a3d' },
+    // a shield in the warden's hand: the guard costs guard of the breath it would; an arrow from in front is taken on it
+    // (not guarding) arrow of the time
+    shield: { guard: .6, arrow: .5 },
+    // ignition: a foe cursed or soaked in pitch, set alight, goes up. dmg, and pct of its full health, at once; burn
+    // ticks of fire on it and on all of the other side within r pixels; not again on the same one for again ticks
+    ignite: { dmg: 14, pct: .12, r: 44, burn: 150, again: 120 },
+    // shatter: a chilled foe struck by a heavy blow (an axe, a maul, the last of your string) takes mul times the harm,
+    // and reels stun ticks (big ones, big ticks)
+    shatter: { mul: 1.8, stun: 40, big: 18 },
+    // pitch: how long what WITCH-FIRE OIL leaves on a foe lasts, in ticks
+    pitch: 240
+  },
+  // ---- a siege: a stronghold taken a piece at a time (16-hearth/51-siege.js) ----
+  siege: {
+    // what each gate takes to break (an axe's blow is its harm, a sword's a fifth of it on stone); inner: a fortress's
+    // inner gate. grand: a fortress on the grand plan
+    gate: { stockade: 660, fort: 900, castle: 1750, fortress: 2200, grand: 3000, inner: 900 },
+    // a tower is stormed after storm ticks of yours at its foot (half that with scaling ladders); while the horn is up
+    // its bow waits alarm times as long between shots
+    tower: { storm: 240, alarm: .7 },
+    // waves out of the barracks (an outlaws' camp: out of its tents) while the horn is up: the first `first` ticks after it,
+    // then every `every`; n at a time, at most `most` waves (by the plan), of these kinds in turn. E held hold ticks at
+    // the door, with none of theirs within watch pixels, sets them alight
+    wave: { first: 480, every: 780, n: { stockade: 2, fort: 2, castle: 3, fortress: 3, grand: 4 }, most: { stockade: 2, fort: 3, castle: 3, fortress: 4, grand: 5 }, kinds: ['shield', 'spear', 'brute', 'archer', 'spear'], hold: 80, watch: 50 },
+    // braziers in the yard (how many, by the plan). Lit for them, the bows on the towers see range times as far (all of
+    // them lit), and at night with all of them out, dark times; whoever is within r pixels of a lit one mends heal a
+    // second and takes nerve heart every half second. E held hold ticks, with none of theirs within watch pixels, puts
+    // one out, or lights it again for you
+    brazier: { n: { stockade: 2, fort: 2, castle: 4, fortress: 4, grand: 4 }, range: 1.2, dark: .7, r: 70, heal: 2, nerve: 4, hold: 40, watch: 40 },
+    // the captain: hp times as hard to kill (by the kind of place), its stages (at these parts of its health), how it
+    // rages in the last, and its great blows: how often (ticks), the wind-up, the reach, the harm and the rest
+    captain: {
+      hp: { fort: 1.8, castle: 2.8, fortress: 3.4 },
+      stages: [.66, .33],
+      rage: { fast: .8, dm: 1.2, spd: 1.1, often: .6 },
+      cleave: { every: 240, wind: 44, r: 44, arc: 1, dmg: 24, kb: 4 },
+      charge: { every: 420, wind: 40, len: 150, w: 20, dmg: 26, kb: 3, stun: 26, spd: 5 },
+      cry: { every: 600, wind: 52, r: 76, stun: 36, mor: 25, dmg: 10, rally: 360 }
+    }
+  },
   // ---- building the town where you like (16-hearth/47-freeform.js) ----
   build: {
     cell: 24,   // one square of the building grid, in world pixels (the ground's own tiles are 16)

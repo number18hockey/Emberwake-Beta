@@ -84,6 +84,7 @@ function hWitchSave() {
 function hWitchBegin() {
   if (!HS.witch) HS.witch = hWitchBlank();
   Object.assign(HWITCH, { cd: {}, zones: [], boss: null, t: 0, lowT: -99, castT: -99, castK: '', thorns: [], oil: 0, near: 0 });
+  hComboBegin();
   if (typeof hFogBegin === 'function') hFogBegin(); if (typeof hWildBegin === 'function') hWildBegin(); if (typeof hBestBegin === 'function') hBestBegin();
   if (typeof hWildOwed === 'function') hWildOwed();   // (what a place done had still to give: 31-wild-places.js)
 }
@@ -159,12 +160,12 @@ const HCAST = {
   dread(u, A, D) { hZone({ k: 'dread', x: A.x, y: A.y, r: D.r, t: 36, team: 0, from: u, col: D.col }); return true; },
   bane(u, A, D) { hZone({ k: 'bane', x: A.x, y: A.y, r: D.r, t: 20, dur: 420, team: 0, from: u, col: D.col, dmg: 3 * hSpellPow() }); return true; },
   frost(u, A, D) {
-    let n = 0; sfx('frost', 0); hFx('ring', u.x, u.y - 2, { life: 26, r: D.r * 1.6, col: D.col }); hFx('ring', u.x, u.y - 2, { life: 18, r: D.r, col: '#e8f8ff' });
+    let n = 0; sfx('frost', 0); hFx('ring', u.x, u.y - 2, { life: 26, r: D.r * 1.6, col: D.col }); hFx('ring', u.x, u.y - 2, { life: 18, r: D.r, col: '#e8f8ff' }); hSiegeQuench(u.x, u.y, D.r + 12);   // (a stronghold's brazier in it goes out: 51-siege.js)
     hNear(u.x, u.y, D.r + 8, o => { if (!hAlive(o) || o.team === 0 || HU.truce[o.team] || hDist(u, o) > D.r + o.r) return; n++; hHit(u, o, 8 * hSpellPow(), { arrow: 1, pierce: 1, ang: atan2(o.y - u.y, o.x - u.x), kit: { kb: 2.2 }, dt: 'frost' }); hStatus(o, 'chill', 300, u); if (o.st === 'wind') { o.st = 'stun'; o.stT = 30; } });
     return true;
   },
   storm(u, A, D) { hZone({ k: 'storm', x: A.x, y: A.y, r: D.r, t: 54, team: 0, from: u, col: D.col, dmg: 30 * hSpellPow() }); return true; },
-  flame(u, A, D) { hZone({ k: 'flame', x: A.x, y: A.y, r: D.r, t: 14, dur: 360, team: 0, from: u, col: D.col, dmg: 4 * hSpellPow() }); return true; },
+  flame(u, A, D) { hZone({ k: 'flame', x: A.x, y: A.y, r: D.r, t: 14, dur: 360, team: 0, from: u, col: D.col, dmg: 4 * hSpellPow() }); hSiegeFire(A.x, A.y); return true; },
   familiar(u) { return typeof hCallFamiliar === 'function' && hCallFamiliar(u); },
   chant(u, A, D) {
     let n = 0; hNear(u.x, u.y, D.r, o => { if (!hAlive(o) || o.team !== 0 || hDist(u, o) > D.r) return; hStatus(o, 'chant', 900, u); n++; if (o !== u && Math.random() < .35) hBark(o, fpick(['HOLD!', 'FOR THE FIRE!', 'WITH YOU!', 'AYE!']), D.col); });
@@ -242,6 +243,7 @@ function hStatus(u, k, t, by, o) {
   if (!u || u.dead || u.gone) return; const s = u.ws || (u.ws = {}), was = s[k] > HU.t; s[k] = max(s[k] | 0, HU.t + t); if (by) s[k + 'By'] = by; if (o) Object.assign(s, o);
   if (k === 'chill') u.lame = max(u.lame | 0, HU.t + t);
   if (k === 'burn' && !was && u.onScreen) sfx('fire', 120);
+  if (k === 'burn') hComboFire(u, by);   // (cursed or in pitch, and set alight: it goes up. 50-combat.js)
 }
 function hStatusTick() {
   const t = HU.t;
@@ -251,6 +253,7 @@ function hStatusTick() {
     if (s.leech > t && t % 8 === 0) { const by = s.leechBy, n = hWound(u, 2.2 * hSpellPow(), by, 'hex'); if (by && hAlive(by) && n > 0) by.hp = min(by.maxhp, by.hp + n); }
     if (s.chant > t && u.mor < 72) u.mor = 72;
   }
+  hComboTick();   // (what has gone up, and the set pieces' marks: 50-combat.js)
 }
 // a wound that is not a blow: it can kill, and what it is weak to counts; but nothing is shoved, and nothing blocks it
 function hWound(v, n, by, dt) {
@@ -282,7 +285,7 @@ function hWitchDmg(a, v, dmg, o, blocked) {
   if (v === HU.cmd && HS.witch.mw.a) dmg *= .9;
   if (!blocked && a && a !== v && a.team !== v.team) {
     if (rw === 'kaun' && !K.spell) hStatus(v, 'burn', round(180 * rk), a, { bd: 2 });
-    else if (HWITCH.oil > t && a.team === 0 && !K.spell) hStatus(v, 'burn', 150, a, { bd: 2 });
+    else if (HWITCH.oil > t && a.team === 0 && !K.spell) { if (K.heavy || a.hitMul > 1.5) hStatus(v, 'burn', 150, a, { bd: 2 }); hStatus(v, 'pitch', BALANCE_CONFIG.combat.pitch, a); }   // (the oil: pitch on all it touches, and a heavy blow strikes it alight. 50-combat.js)
     if (rw === 'isa' && !K.spell) hStatus(v, 'chill', round(180 * rk), a);
     if (rw === 'thurs' && !K.spell) hStatus(v, 'hex', round(240 * rk), a);
     if (rw === 'uruz' && hAlive(a)) a.hp = min(a.maxhp, a.hp + dmg * .2 * rk);

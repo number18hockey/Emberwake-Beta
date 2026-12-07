@@ -92,7 +92,7 @@ const HBREW = {
   ess: { n: 'ESSENCE PHILTRE', col: '#c58cf2', c: { eye: 1, root: 1 }, d: 'forty essence back, at once', drink() { const W = HS.witch; W.ess = min(hEssMax(), W.ess + 40); } },
   wolf: { n: 'WOLFSBLOOD', col: '#e2483b', c: { fang: 2, root: 1 }, d: 'you, and everyone of yours near you, run faster and strike harder, a while', drink() { hBrewAll(140, u => { hStatus(u, 'chant', 1500, HU.cmd); u.haste = HU.t + 1500; }); } },
   bark: { n: 'IRONBARK TONIC', col: '#9bcc68', c: { heart: 1, root: 1 }, d: 'you, and everyone of yours near you, take less from every blow and mend a little, a while', drink() { hBrewAll(140, u => { hStatus(u, 'bark', 2400, HU.cmd); hStatus(u, 'mend', 2400, HU.cmd); }); } },
-  oil: { n: 'WITCH-FIRE OIL', col: '#ff8a3d', c: { cinder: 1, root: 1 }, d: 'every blade of yours sets what it strikes alight, for most of a day', drink() { HWITCH.oil = HU.t + 9000; } },
+  oil: { n: 'WITCH-FIRE OIL', col: '#ff8a3d', c: { cinder: 1, root: 1 }, d: 'every blade of yours leaves pitch on what it strikes, and a heavy blow sets it alight: fire on pitch, and it goes up. For most of a day', drink() { HWITCH.oil = HU.t + 9000; } },
   night: { n: 'NIGHT-EYE DRAUGHT', col: '#8ff5c8', c: { wisp: 1, root: 1 }, d: 'you see far into the dark, and the fog draws back from you, until the sun is up', drink() { HWITCH.night = HU.t + 12000; } },
   salamander: { n: 'SALAMANDER INK', ink: 'flame', col: '#ff6a2a', c: { cinder: 2, root: 1 }, d: 'written into the grimoire, it teaches the WALL OF FLAME' },
   drum: { n: 'WAR-DRUM INK', ink: 'chant', col: '#c8f07c', c: { fang: 2, sigil: 1, root: 1 }, d: 'written into the grimoire, it teaches the WAR CHANT' }

@@ -177,11 +177,13 @@ function hWalkTo(u, x, y, pace) {
 }
 // ---------------- blows ----------------
 function hAttack(u, ang, tgt) {
-  const K = HKIT[u.kit]; u.st = 'wind'; u.stT = max(3, round(K.wind * (u.fast || 1))); u.aa = ang; u.ang = ang; u.atkT = tgt || null; u.lung = 0;
+  // (a foe's heavy blow winds up longer, to be read and got out of; not a set piece, which keeps its own time: 50-combat.js)
+  const K = HKIT[u.kit]; u.st = 'wind'; u.stT = max(3, round(K.wind * (u.fast || 1) * (u.team !== 0 && K.heavy && !u.onStrike ? BALANCE_CONFIG.combat.tele.heavy : 1))); u.windT = u.stT; u.aa = ang; u.ang = ang; u.atkT = tgt || null; u.lung = 0;
   if (K.snd && u.onScreen) sfx(K.snd, 60);
 }
 function hStrike(u) {
   const K = HKIT[u.kit], a = u.aa; u.st = 'rec'; u.stT = round(K.rec * (u.fast || 1)); u.struck = HU.t;
+  if (u.setp) { u.setp = 0; u.hitMul = 0; return; }   // (a captain's great blow is its own, and lands with its mark: 51-siege.js)
   const canDamageTarget = o => onlineCanBuild() || !!o && o.team === 1 && !!(o.kind || o.beast);
   if (K.range) { const t = u.atkT; if (hAlive(t) && canDamageTarget(t)) { hShoot(u, t, K); if (u.twin && (u.shots = (u.shots | 0) + 1) % 3 === 0) hShoot(u, t, K); } else if (u.aimAt && onlineCanBuild()) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); u.hitMul = 0; return; }
   if (K.lunge) { u.dash = [cos(a) * K.lunge, sin(a) * K.lunge, 5]; }
@@ -213,8 +215,9 @@ function hHit(a, v, dmg, o) {
   // a set pike stops a charge, and the charger takes the point (deeper from a champion, and from pikes set together)
   if (a && a.charging && !o.arrow && v.brace && HKIT[v.kit].pike && rel < .95) { hHit(v, a, HKIT[v.kit].dmg * v.dm * (v.impale ? 2.4 : 1.7) * (v.sq && v.sq.setT > HU.t ? 1.3 : 1), { kit: HKIT[v.kit] }); a.charging = 0; hFx('spark', v.x + cos(v.ang) * 10, v.y + sin(v.ang) * 10 - 8, { life: 8 }); return 0; }
   if (v.guard && rel < 1.25 && !o.pierce) { blocked = true; word = v.guardT < 9 ? 'PARRY' : ''; if (word && a && !o.arrow) { a.st = 'stun'; a.stT = 46; } }
+  else if (v.wsh && o.arrow && rel < 1.1 && !o.pierce && v.st !== 'stun' && Math.random() < BALANCE_CONFIG.combat.shield.arrow) blocked = true;   // (the warden's shield takes an arrow from in front: 50-combat.js)
   else if (v.sh > 0 && !rear && v.st !== 'stun' && v.st !== 'wind' && !o.pierce) { let c = v.sh * (side ? .45 : 1) * (v.brace ? 1.4 : 1) * (o.arrow ? 1.35 : 1) * (K.heavy ? .55 : 1) * (v.line ? 1.15 : 1); if (Math.random() < min(.92, c)) blocked = true; if (blocked && v.riposte && a && !o.arrow && !K.heavy && a.st !== 'stun' && Math.random() < .5) { a.st = 'stun'; a.stT = 30; word = 'RIPOSTE'; } }
-  if (blocked) { dmg *= o.arrow ? 0 : K.heavy ? .4 : .12; hFx('spark', v.x + cos(from) * 5, v.y + sin(from) * 5 - 10, { life: 7 }); if (v.onScreen) sfx(o.arrow ? 'thud' : 'clang', 70); if (word && v.onScreen) hPopAt(v.x, v.y - 26, word, '#8ff5e6'); if (v.guard) v.stam = max(0, v.stam - (K.heavy ? 34 : 16)); }
+  if (blocked) { dmg *= o.arrow ? 0 : K.heavy ? .4 : .12; hFx('spark', v.x + cos(from) * 5, v.y + sin(from) * 5 - 10, { life: 7 }); if (v.onScreen) sfx(o.arrow ? 'thud' : 'clang', 70); if (word && v.onScreen) hPopAt(v.x, v.y - 26, word, '#8ff5e6'); if (v.guard) v.stam = max(0, v.stam - (K.heavy ? 34 : 16) * (v.wsh ? BALANCE_CONFIG.combat.shield.guard : 1)); }
   else {
     if (v.dodge && v.st !== 'stun' && v.st !== 'wind' && Math.random() < v.dodge) { if (v.onScreen) hPopAt(v.x, v.y - 26, 'DODGE', '#8fd0d8'); return 0; }   // (a scout who is not there when it lands)
     if (o.arrow && v.sq && v.sq.wallT > HU.t) dmg *= .35;   // (behind a shield wall)
@@ -222,6 +225,7 @@ function hHit(a, v, dmg, o) {
     if (a && a.charging) { dmg *= 1.5; a.charging = 0; if (!big) { v.st = 'stun'; v.stT = 22; } }
     if (o.arrow && hKindAt(v.x, v.y) === HK.wood && Math.random() < .35) { hFx('spark', v.x, v.y - 12, { life: 5 }); return 0; }
     dmg *= 1 - v.arm; if (a && a.sunder && v.arm > 0) v.arm = max(0, v.arm - .04);   // (an axe that knows how: each blow strips some of it)
+    if (a && a.team === 0 && v.team !== 0 && !o.arrow && v.ws && v.ws.chill > HU.t && (K.heavy || a.hitMul > 1.5)) dmg = hShatter(a, v, dmg);   // (chilled, and a heavy blow: it breaks. 50-combat.js)
   }
   dmg *= hTreeHitK(a, v);   // (a shield wall; mantlets under a stronghold's bows: 46-trees.js)
   dmg = max(0, hWitchDmg(a, v, dmg, o, blocked)); v.hp -= dmg; v.flash = 5; v.hurtBy = a; v.hurtT = HU.t; if (a && a.team !== v.team) v.calm = 0;   // (hWitchDmg: hexes, chants, wards, runes, what it is weak to: 28-witch.js)
@@ -276,8 +280,8 @@ function hProjTick() {
 }
 // a fire pot bursts: everyone near is burned, and the ground burns a while
 function hFireBurst(x, y, from) {
-  hFx('burst', x, y, { life: 26 }); sfx('boom', 80); G.shake = max(G.shake, 3);
-  hNear(x, y, 40, o => { if (!hAlive(o) || o.team === (from ? from.team : -1)) return; const d = hypot(o.x - x, o.y - y); if (d < 34) { hHit(null, o, 26 * (1 - d / 60), { kit: { kb: 2.5, heavy: 1 }, arrow: 1, ang: atan2(o.y - y, o.x - x) }); o.mor -= 12; } });
+  hFx('burst', x, y, { life: 26 }); sfx('boom', 80); G.shake = max(G.shake, 3); hSiegeFire(x, y);   // (on a stronghold's barracks: they burn. 51-siege.js)
+  hNear(x, y, 40, o => { if (!hAlive(o) || o.team === (from ? from.team : -1)) return; const d = hypot(o.x - x, o.y - y); if (d < 34) { hHit(null, o, 26 * (1 - d / 60), { kit: { kb: 2.5, heavy: 1 }, arrow: 1, ang: atan2(o.y - y, o.x - x) }); o.mor -= 12; hStatus(o, 'burn', 120, from, { bd: 3 }); } });   // (and they burn: a cursed foe, or one in pitch, goes up)
 }
 // ---------------- nerve ----------------
 function hMorale(u) {

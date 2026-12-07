@@ -92,7 +92,7 @@ function hearthRenderOver(al) {
   if (nk > .02) hPlanNight(left, top, vw, vh, lights, nk);
   if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
   { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
-  hVilOver(ctx); hFeelLit(ctx, al); hWitchOver(ctx, al); hAirOver(ctx, al);
+  hVilOver(ctx); hFeelLit(ctx, al); hWitchOver(ctx, al); hComboOver(ctx, al); hAirOver(ctx, al);
   // what nobody of yours has seen yet lies under the fog; what glows in the old places shows through it (32, 31)
   hFogDraw(ctx, left, top, vw, vh); hWildGlow(ctx, al); hWayGlow(ctx, al);
   // over all of it, to be read and not lit: the trees marked for felling, and a building in hand with the land's edge (47-freeform.js)
@@ -117,6 +117,7 @@ function hMarksDraw(c, al) {
   const u = HU.cmd, N = HWD.near;
   if (typeof hSquadMarks === 'function') hSquadMarks(c, al);
   hWitchMarks(c, al);   // (what is about to land, and what lingers: 28-witch.js)
+  hTeleMarks(c, al);   // (a foe's blow as it winds up, a charge, a set piece: 50-combat.js)
   if (N && u && !TOWN.cmdv) { const b = (performance.now() / 260 | 0) & 1; c.fillStyle = 'rgba(255,241,168,' + (b ? .5 : .32) + ')'; const w = N.w || 9; c.fillRect(round(N.x - w), round(N.y) + 1, w * 2, 1); c.fillRect(round(N.x - w + 2), round(N.y) + 2, w * 2 - 4, 1); }
 }
 // over heads, after the night has been laid on: these are yours to read, not the world's to light

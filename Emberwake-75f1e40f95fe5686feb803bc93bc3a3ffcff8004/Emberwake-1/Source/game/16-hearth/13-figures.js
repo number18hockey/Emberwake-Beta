@@ -120,7 +120,7 @@ function hFrameOf(u) {
   if (u.dead || u.st === 'down') return ['d', 0];
   if (u.st === 'stun') return ['h', 0];
   if (u.st === 'roll') return man ? ['r', min(3, floor((1 - u.stT / 16) * 4))] : ['w', (HU.t >> 2) & 3];
-  if (u.st === 'wind') { const w = max(3, round(HKIT[u.kit].wind * (u.fast || 1))), k = 1 - u.stT / w; return ['a', man ? min(2, floor(k * 3)) : min(1, floor(k * 2))]; }
+  if (u.st === 'wind') { const w = u.windT || max(3, round(HKIT[u.kit].wind * (u.fast || 1))), k = 1 - u.stT / w; return ['a', man ? min(2, floor(k * 3)) : min(1, floor(k * 2))]; }
   if (u.st === 'rec' && HU.t - u.struck < 9) return ['s', HU.t - u.struck < 4 ? 0 : 1];
   if (u.fly) return ['w', (HU.t >> 3) & 3];
   if (man && (u.guard || u.brace) && u.moving < .3) return ['g', 0];

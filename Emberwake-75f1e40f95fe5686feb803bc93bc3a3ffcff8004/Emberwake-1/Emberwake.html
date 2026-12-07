@@ -174,6 +174,52 @@ const BALANCE_CONFIG = {
     // On the way the day goes on as the road would take it at k times a walk (pace pixels a second), at most most of a day
     fast: { pace: 99, k: 1.5, most: .25, near: 60 }
   },
+  // ---- blows you can read, and what works together (16-hearth/50-combat.js) ----
+  combat: {
+    // a foe's blow is marked on the ground while it winds up, if the wind-up is at least min ticks (a knife's or a bite's
+    // is too quick to read). A heavy blow (an axe, a maul) winds up heavy times as long as it would. alpha: how strongly
+    // the mark is shaded; col and heavyCol: a cut or a thrust, and a heavy blow or a charge
+    tele: { heavy: 1.2, min: 11, alpha: .42, col: '#ffb070', heavyCol: '#ff5a3d' },
+    // a shield in the warden's hand: the guard costs guard of the breath it would; an arrow from in front is taken on it
+    // (not guarding) arrow of the time
+    shield: { guard: .6, arrow: .5 },
+    // ignition: a foe cursed or soaked in pitch, set alight, goes up. dmg, and pct of its full health, at once; burn
+    // ticks of fire on it and on all of the other side within r pixels; not again on the same one for again ticks
+    ignite: { dmg: 14, pct: .12, r: 44, burn: 150, again: 120 },
+    // shatter: a chilled foe struck by a heavy blow (an axe, a maul, the last of your string) takes mul times the harm,
+    // and reels stun ticks (big ones, big ticks)
+    shatter: { mul: 1.8, stun: 40, big: 18 },
+    // pitch: how long what WITCH-FIRE OIL leaves on a foe lasts, in ticks
+    pitch: 240
+  },
+  // ---- a siege: a stronghold taken a piece at a time (16-hearth/51-siege.js) ----
+  siege: {
+    // what each gate takes to break (an axe's blow is its harm, a sword's a fifth of it on stone); inner: a fortress's
+    // inner gate. grand: a fortress on the grand plan
+    gate: { stockade: 660, fort: 900, castle: 1750, fortress: 2200, grand: 3000, inner: 900 },
+    // a tower is stormed after storm ticks of yours at its foot (half that with scaling ladders); while the horn is up
+    // its bow waits alarm times as long between shots
+    tower: { storm: 240, alarm: .7 },
+    // waves out of the barracks (an outlaws' camp: out of its tents) while the horn is up: the first `first` ticks after it,
+    // then every `every`; n at a time, at most `most` waves (by the plan), of these kinds in turn. E held hold ticks at
+    // the door, with none of theirs within watch pixels, sets them alight
+    wave: { first: 480, every: 780, n: { stockade: 2, fort: 2, castle: 3, fortress: 3, grand: 4 }, most: { stockade: 2, fort: 3, castle: 3, fortress: 4, grand: 5 }, kinds: ['shield', 'spear', 'brute', 'archer', 'spear'], hold: 80, watch: 50 },
+    // braziers in the yard (how many, by the plan). Lit for them, the bows on the towers see range times as far (all of
+    // them lit), and at night with all of them out, dark times; whoever is within r pixels of a lit one mends heal a
+    // second and takes nerve heart every half second. E held hold ticks, with none of theirs within watch pixels, puts
+    // one out, or lights it again for you
+    brazier: { n: { stockade: 2, fort: 2, castle: 4, fortress: 4, grand: 4 }, range: 1.2, dark: .7, r: 70, heal: 2, nerve: 4, hold: 40, watch: 40 },
+    // the captain: hp times as hard to kill (by the kind of place), its stages (at these parts of its health), how it
+    // rages in the last, and its great blows: how often (ticks), the wind-up, the reach, the harm and the rest
+    captain: {
+      hp: { fort: 1.8, castle: 2.8, fortress: 3.4 },
+      stages: [.66, .33],
+      rage: { fast: .8, dm: 1.2, spd: 1.1, often: .6 },
+      cleave: { every: 240, wind: 44, r: 44, arc: 1, dmg: 24, kb: 4 },
+      charge: { every: 420, wind: 40, len: 150, w: 20, dmg: 26, kb: 3, stun: 26, spd: 5 },
+      cry: { every: 600, wind: 52, r: 76, stun: 36, mor: 25, dmg: 10, rally: 360 }
+    }
+  },
   // ---- building the town where you like (16-hearth/47-freeform.js) ----
   build: {
     cell: 24,   // one square of the building grid, in world pixels (the ground's own tiles are 16)
@@ -29284,7 +29330,7 @@ function drawTownHud(c) {
   // middle: a raid on its way and whatever great thing is near (34-grimoire.js), word of what was done (kept clear of the
   // column on the left where there is room for it), and the telling of the last raid; then the news down the left, giving
   // way to them where there is not. While a building is in hand, what it is and how to put it down
-  { const rh0 = hRaidHud(c, bh + 5), rh = rh0 + hBossBar(c, bh + 5 + rh0), tb = hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh + (tb ? tb[3] - tb[1] + 6 : 0), box);
+  { const rh0 = hRaidHud(c, bh + 5), rb0 = hBossBar(c, bh + 5 + rh0, lx + gw + 4, mx - 8), rh = rh0 + rb0 + hSiegeHud(c, bh + 5 + rh0 + rb0, lx + gw + 4, mx - 8), tb = hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh + (tb ? tb[3] - tb[1] + 6 : 0), box);
     if (TOWN.place) hPlaceHint(c, uw, bh + 5 + rh + (tb ? tb[3] - tb[1] + 4 : 0));
     hFeedDraw(c, lx + 3, ly, max(gw - 6, 120), [hBannerBox(uw, uh), tb, rb]); }
   // bottom left: yourself; over your wounds the spells to hand (34-grimoire.js), over them the squads, and over those the
@@ -30352,11 +30398,13 @@ function hWalkTo(u, x, y, pace) {
 }
 // ---------------- blows ----------------
 function hAttack(u, ang, tgt) {
-  const K = HKIT[u.kit]; u.st = 'wind'; u.stT = max(3, round(K.wind * (u.fast || 1))); u.aa = ang; u.ang = ang; u.atkT = tgt || null; u.lung = 0;
+  // (a foe's heavy blow winds up longer, to be read and got out of; not a set piece, which keeps its own time: 50-combat.js)
+  const K = HKIT[u.kit]; u.st = 'wind'; u.stT = max(3, round(K.wind * (u.fast || 1) * (u.team !== 0 && K.heavy && !u.onStrike ? BALANCE_CONFIG.combat.tele.heavy : 1))); u.windT = u.stT; u.aa = ang; u.ang = ang; u.atkT = tgt || null; u.lung = 0;
   if (K.snd && u.onScreen) sfx(K.snd, 60);
 }
 function hStrike(u) {
   const K = HKIT[u.kit], a = u.aa; u.st = 'rec'; u.stT = round(K.rec * (u.fast || 1)); u.struck = HU.t;
+  if (u.setp) { u.setp = 0; u.hitMul = 0; return; }   // (a captain's great blow is its own, and lands with its mark: 51-siege.js)
   const canDamageTarget = o => onlineCanBuild() || !!o && o.team === 1 && !!(o.kind || o.beast);
   if (K.range) { const t = u.atkT; if (hAlive(t) && canDamageTarget(t)) { hShoot(u, t, K); if (u.twin && (u.shots = (u.shots | 0) + 1) % 3 === 0) hShoot(u, t, K); } else if (u.aimAt && onlineCanBuild()) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); u.hitMul = 0; return; }
   if (K.lunge) { u.dash = [cos(a) * K.lunge, sin(a) * K.lunge, 5]; }
@@ -30388,8 +30436,9 @@ function hHit(a, v, dmg, o) {
   // a set pike stops a charge, and the charger takes the point (deeper from a champion, and from pikes set together)
   if (a && a.charging && !o.arrow && v.brace && HKIT[v.kit].pike && rel < .95) { hHit(v, a, HKIT[v.kit].dmg * v.dm * (v.impale ? 2.4 : 1.7) * (v.sq && v.sq.setT > HU.t ? 1.3 : 1), { kit: HKIT[v.kit] }); a.charging = 0; hFx('spark', v.x + cos(v.ang) * 10, v.y + sin(v.ang) * 10 - 8, { life: 8 }); return 0; }
   if (v.guard && rel < 1.25 && !o.pierce) { blocked = true; word = v.guardT < 9 ? 'PARRY' : ''; if (word && a && !o.arrow) { a.st = 'stun'; a.stT = 46; } }
+  else if (v.wsh && o.arrow && rel < 1.1 && !o.pierce && v.st !== 'stun' && Math.random() < BALANCE_CONFIG.combat.shield.arrow) blocked = true;   // (the warden's shield takes an arrow from in front: 50-combat.js)
   else if (v.sh > 0 && !rear && v.st !== 'stun' && v.st !== 'wind' && !o.pierce) { let c = v.sh * (side ? .45 : 1) * (v.brace ? 1.4 : 1) * (o.arrow ? 1.35 : 1) * (K.heavy ? .55 : 1) * (v.line ? 1.15 : 1); if (Math.random() < min(.92, c)) blocked = true; if (blocked && v.riposte && a && !o.arrow && !K.heavy && a.st !== 'stun' && Math.random() < .5) { a.st = 'stun'; a.stT = 30; word = 'RIPOSTE'; } }
-  if (blocked) { dmg *= o.arrow ? 0 : K.heavy ? .4 : .12; hFx('spark', v.x + cos(from) * 5, v.y + sin(from) * 5 - 10, { life: 7 }); if (v.onScreen) sfx(o.arrow ? 'thud' : 'clang', 70); if (word && v.onScreen) hPopAt(v.x, v.y - 26, word, '#8ff5e6'); if (v.guard) v.stam = max(0, v.stam - (K.heavy ? 34 : 16)); }
+  if (blocked) { dmg *= o.arrow ? 0 : K.heavy ? .4 : .12; hFx('spark', v.x + cos(from) * 5, v.y + sin(from) * 5 - 10, { life: 7 }); if (v.onScreen) sfx(o.arrow ? 'thud' : 'clang', 70); if (word && v.onScreen) hPopAt(v.x, v.y - 26, word, '#8ff5e6'); if (v.guard) v.stam = max(0, v.stam - (K.heavy ? 34 : 16) * (v.wsh ? BALANCE_CONFIG.combat.shield.guard : 1)); }
   else {
     if (v.dodge && v.st !== 'stun' && v.st !== 'wind' && Math.random() < v.dodge) { if (v.onScreen) hPopAt(v.x, v.y - 26, 'DODGE', '#8fd0d8'); return 0; }   // (a scout who is not there when it lands)
     if (o.arrow && v.sq && v.sq.wallT > HU.t) dmg *= .35;   // (behind a shield wall)
@@ -30397,6 +30446,7 @@ function hHit(a, v, dmg, o) {
     if (a && a.charging) { dmg *= 1.5; a.charging = 0; if (!big) { v.st = 'stun'; v.stT = 22; } }
     if (o.arrow && hKindAt(v.x, v.y) === HK.wood && Math.random() < .35) { hFx('spark', v.x, v.y - 12, { life: 5 }); return 0; }
     dmg *= 1 - v.arm; if (a && a.sunder && v.arm > 0) v.arm = max(0, v.arm - .04);   // (an axe that knows how: each blow strips some of it)
+    if (a && a.team === 0 && v.team !== 0 && !o.arrow && v.ws && v.ws.chill > HU.t && (K.heavy || a.hitMul > 1.5)) dmg = hShatter(a, v, dmg);   // (chilled, and a heavy blow: it breaks. 50-combat.js)
   }
   dmg *= hTreeHitK(a, v);   // (a shield wall; mantlets under a stronghold's bows: 46-trees.js)
   dmg = max(0, hWitchDmg(a, v, dmg, o, blocked)); v.hp -= dmg; v.flash = 5; v.hurtBy = a; v.hurtT = HU.t; if (a && a.team !== v.team) v.calm = 0;   // (hWitchDmg: hexes, chants, wards, runes, what it is weak to: 28-witch.js)
@@ -30451,8 +30501,8 @@ function hProjTick() {
 }
 // a fire pot bursts: everyone near is burned, and the ground burns a while
 function hFireBurst(x, y, from) {
-  hFx('burst', x, y, { life: 26 }); sfx('boom', 80); G.shake = max(G.shake, 3);
-  hNear(x, y, 40, o => { if (!hAlive(o) || o.team === (from ? from.team : -1)) return; const d = hypot(o.x - x, o.y - y); if (d < 34) { hHit(null, o, 26 * (1 - d / 60), { kit: { kb: 2.5, heavy: 1 }, arrow: 1, ang: atan2(o.y - y, o.x - x) }); o.mor -= 12; } });
+  hFx('burst', x, y, { life: 26 }); sfx('boom', 80); G.shake = max(G.shake, 3); hSiegeFire(x, y);   // (on a stronghold's barracks: they burn. 51-siege.js)
+  hNear(x, y, 40, o => { if (!hAlive(o) || o.team === (from ? from.team : -1)) return; const d = hypot(o.x - x, o.y - y); if (d < 34) { hHit(null, o, 26 * (1 - d / 60), { kit: { kb: 2.5, heavy: 1 }, arrow: 1, ang: atan2(o.y - y, o.x - x) }); o.mor -= 12; hStatus(o, 'burn', 120, from, { bd: 3 }); } });   // (and they burn: a cursed foe, or one in pitch, goes up)
 }
 // ---------------- nerve ----------------
 function hMorale(u) {
@@ -30640,7 +30690,7 @@ function hFrameOf(u) {
   if (u.dead || u.st === 'down') return ['d', 0];
   if (u.st === 'stun') return ['h', 0];
   if (u.st === 'roll') return man ? ['r', min(3, floor((1 - u.stT / 16) * 4))] : ['w', (HU.t >> 2) & 3];
-  if (u.st === 'wind') { const w = max(3, round(HKIT[u.kit].wind * (u.fast || 1))), k = 1 - u.stT / w; return ['a', man ? min(2, floor(k * 3)) : min(1, floor(k * 2))]; }
+  if (u.st === 'wind') { const w = u.windT || max(3, round(HKIT[u.kit].wind * (u.fast || 1))), k = 1 - u.stT / w; return ['a', man ? min(2, floor(k * 3)) : min(1, floor(k * 2))]; }
   if (u.st === 'rec' && HU.t - u.struck < 9) return ['s', HU.t - u.struck < 4 ? 0 : 1];
   if (u.fly) return ['w', (HU.t >> 3) & 3];
   if (man && (u.guard || u.brace) && u.moving < .3) return ['g', 0];
@@ -30758,7 +30808,7 @@ function hearthRenderOver(al) {
   if (nk > .02) hPlanNight(left, top, vw, vh, lights, nk);
   if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
   { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
-  hVilOver(ctx); hFeelLit(ctx, al); hWitchOver(ctx, al); hAirOver(ctx, al);
+  hVilOver(ctx); hFeelLit(ctx, al); hWitchOver(ctx, al); hComboOver(ctx, al); hAirOver(ctx, al);
   // what nobody of yours has seen yet lies under the fog; what glows in the old places shows through it (32, 31)
   hFogDraw(ctx, left, top, vw, vh); hWildGlow(ctx, al); hWayGlow(ctx, al);
   // over all of it, to be read and not lit: the trees marked for felling, and a building in hand with the land's edge (47-freeform.js)
@@ -30783,6 +30833,7 @@ function hMarksDraw(c, al) {
   const u = HU.cmd, N = HWD.near;
   if (typeof hSquadMarks === 'function') hSquadMarks(c, al);
   hWitchMarks(c, al);   // (what is about to land, and what lingers: 28-witch.js)
+  hTeleMarks(c, al);   // (a foe's blow as it winds up, a charge, a set piece: 50-combat.js)
   if (N && u && !TOWN.cmdv) { const b = (performance.now() / 260 | 0) & 1; c.fillStyle = 'rgba(255,241,168,' + (b ? .5 : .32) + ')'; const w = N.w || 9; c.fillRect(round(N.x - w), round(N.y) + 1, w * 2, 1); c.fillRect(round(N.x - w + 2), round(N.y) + 2, w * 2 - 4, 1); }
 }
 // over heads, after the night has been laid on: these are yours to read, not the world's to light
@@ -30865,7 +30916,7 @@ function hCmdMake(x, y) {
 // what you carry and wear, as the unit and its picture have it
 function hCmdGear() {
   const u = HU.cmd, g = HS.gear, key = g.w + ':' + g.a + ':' + g.sh + ':' + HS.fire + ':' + HWD.perk.hp + ':' + G.skin; if (!u || key === HWD.gkey) return; HWD.gkey = key;
-  const W = HGEAR_W[g.w], k = u.maxhp ? u.hp / u.maxhp : 1; u.kit = W.kit; u.dm = W.dm * (1 + .05 * HS.fire); u.arm = HGEAR_A[g.a].arm; u.maxhp = 100 + 8 * HS.fire + HWD.perk.hp; u.hp = max(1, round(u.maxhp * k));
+  const W = HGEAR_W[g.w], k = u.maxhp ? u.hp / u.maxhp : 1; u.kit = W.kit; u.dm = W.dm * (1 + .05 * HS.fire); u.arm = HGEAR_A[g.a].arm; u.maxhp = 100 + 8 * HS.fire + HWD.perk.hp; u.hp = max(1, round(u.maxhp * k)); u.wsh = g.sh ? 1 : 0;   // (a shield: the guard holds longer, and it takes arrows. 50-combat.js)
   u.look = hLookMan(SK[G.skin] || SK[0], IT[W.it] && IT[W.it].held ? IT[W.it] : null, g.sh ? IT.shield : null, { kit: 'sword' });
 }
 // which way the keys (or the thumb) say to go
@@ -31300,13 +31351,14 @@ const hLandOf = s => HS.land[s.id] || (HS.land[s.id] = { c: 0, n: -1, own: 0, le
 function hLandLoad(S, d) {
   S.land = {}; if (!d || typeof d !== 'object') return;
   for (const k in d) { const q = d[k], id = k | 0; if (!Array.isArray(q) || id < 0 || id > 255) continue; const left = Array.isArray(q[3]) ? {} : null; if (left) HRES.forEach((r, i) => { left[r] = max(0, q[3][i] | 0); }); const L = S.land[id] = { c: max(0, num(q[0], 0)), n: q[1] | 0, own: q[2] ? 1 : 0, left, d: q[4] | 0, y: max(0, num(q[5], 0)) };
-    if (q.length > 6) { L.g = clamp(num(q[6], 1), 0, 1); if ((q[7] | 0) >= 0) L.m = q[7] | 0; L.lt = max(0, q[8] | 0); L.gi = clamp(num(q[9], 1), 0, 1); } }   // (a stronghold's: 41-castles.js)
+    if (q.length > 6) { L.g = clamp(num(q[6], 1), 0, 1); if ((q[7] | 0) >= 0) L.m = q[7] | 0; L.lt = max(0, q[8] | 0); L.gi = clamp(num(q[9], 1), 0, 1); }
+    if (q.length > 10) { L.bf = q[10] ? 1 : 0; L.bd = max(0, q[11] | 0) & 255; L.by = max(0, q[12] | 0) & 255; } }   // (its barracks and braziers: 51-siege.js)   // (a stronghold's: 41-castles.js)
 }
 function hLandSave() {
   const out = {};
   for (const k in HS.land) {
-    const L = HS.land[k], fort = L.m !== undefined || L.g < 1 || L.gi < 1 || L.lt;
-    if (L.c || L.n >= 0 || L.own || L.d || L.y || fort) out[k] = [r2(L.c), L.n, L.own, L.left ? HRES.map(r => L.left[r] | 0) : 0, L.d | 0, r2(L.y || 0)].concat(fort ? [r2(L.g === undefined ? 1 : L.g), L.m === undefined ? -1 : L.m, L.lt | 0, r2(L.gi === undefined ? 1 : L.gi)] : []);
+    const L = HS.land[k], fort = L.m !== undefined || L.g < 1 || L.gi < 1 || L.lt || L.bf || L.bd || L.by;
+    if (L.c || L.n >= 0 || L.own || L.d || L.y || fort) out[k] = [r2(L.c), L.n, L.own, L.left ? HRES.map(r => L.left[r] | 0) : 0, L.d | 0, r2(L.y || 0)].concat(fort ? [r2(L.g === undefined ? 1 : L.g), L.m === undefined ? -1 : L.m, L.lt | 0, r2(L.gi === undefined ? 1 : L.gi), L.bf | 0, L.bd | 0, L.by | 0] : []);
   }
   return out;
 }
@@ -31432,7 +31484,7 @@ function hSiteSpawn(s) {
   const L = hLandOf(s), P = hSiteParts(s), post = P.post, V = HSITE.live[s.id] = { units: [], sq: [], n0: 0, told: 0, blood: 0 }, reg = HC.regs[s.reg];
   if (s.kind === 'grove') { ['stag', 'doe', 'doe'].forEach((k, i) => V.units.push(hBeastUnit(k, s.x + 30 + i * 14, s.y + 26 + (i & 1) * 12, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie }))); return; }
   const rv = s.kind === 'hold' ? hRivalOf(s) : null; if (L.own || (rv && rv.out)) return;
-  if (L.c) { if (worldDays() < L.c + HSITE_BACK[s.kind]) return; L.c = 0; L.n = -1; L.left = null; G.dirty = true; if (P.castle) { delete L.m; L.g = L.gi = 1; L.lt = 0; } }
+  if (L.c) { if (worldDays() < L.c + HSITE_BACK[s.kind]) return; L.c = 0; L.n = -1; L.left = null; G.dirty = true; if (P.castle) { delete L.m; L.g = L.gi = 1; L.lt = 0; L.bf = L.bd = L.by = 0; } }
   if (P.castle) { hCastleSpawn(s, P.castle, V, L, rv); return; }   // (everyone at their post: 41-castles.js)
   const comp = hSiteComp(s), list = L.n >= 0 ? comp.slice(0, L.n) : comp, men = list.filter(k => HRK[k]), husks = list.filter(k => k === 'husk' || k === 'wight'); V.n0 = list.length; if (!list.length) return;
   for (const kind of ['wolf', 'boar', 'bear', 'gaunt']) { const n = list.filter(k => k === kind).length; if (n) V.sq.push(hWildBand(kind, n, post[0], post[1], kind === 'gaunt' ? 2 : 1, { post, dark: kind === 'gaunt' ? 1 : 0, noRun: kind === 'gaunt' || kind === 'bear' ? 1 : 0, bold: kind === 'gaunt' ? 1 : 0 }, V.units)); }
@@ -34994,6 +35046,7 @@ function hWitchSave() {
 function hWitchBegin() {
   if (!HS.witch) HS.witch = hWitchBlank();
   Object.assign(HWITCH, { cd: {}, zones: [], boss: null, t: 0, lowT: -99, castT: -99, castK: '', thorns: [], oil: 0, near: 0 });
+  hComboBegin();
   if (typeof hFogBegin === 'function') hFogBegin(); if (typeof hWildBegin === 'function') hWildBegin(); if (typeof hBestBegin === 'function') hBestBegin();
   if (typeof hWildOwed === 'function') hWildOwed();   // (what a place done had still to give: 31-wild-places.js)
 }
@@ -35069,12 +35122,12 @@ const HCAST = {
   dread(u, A, D) { hZone({ k: 'dread', x: A.x, y: A.y, r: D.r, t: 36, team: 0, from: u, col: D.col }); return true; },
   bane(u, A, D) { hZone({ k: 'bane', x: A.x, y: A.y, r: D.r, t: 20, dur: 420, team: 0, from: u, col: D.col, dmg: 3 * hSpellPow() }); return true; },
   frost(u, A, D) {
-    let n = 0; sfx('frost', 0); hFx('ring', u.x, u.y - 2, { life: 26, r: D.r * 1.6, col: D.col }); hFx('ring', u.x, u.y - 2, { life: 18, r: D.r, col: '#e8f8ff' });
+    let n = 0; sfx('frost', 0); hFx('ring', u.x, u.y - 2, { life: 26, r: D.r * 1.6, col: D.col }); hFx('ring', u.x, u.y - 2, { life: 18, r: D.r, col: '#e8f8ff' }); hSiegeQuench(u.x, u.y, D.r + 12);   // (a stronghold's brazier in it goes out: 51-siege.js)
     hNear(u.x, u.y, D.r + 8, o => { if (!hAlive(o) || o.team === 0 || HU.truce[o.team] || hDist(u, o) > D.r + o.r) return; n++; hHit(u, o, 8 * hSpellPow(), { arrow: 1, pierce: 1, ang: atan2(o.y - u.y, o.x - u.x), kit: { kb: 2.2 }, dt: 'frost' }); hStatus(o, 'chill', 300, u); if (o.st === 'wind') { o.st = 'stun'; o.stT = 30; } });
     return true;
   },
   storm(u, A, D) { hZone({ k: 'storm', x: A.x, y: A.y, r: D.r, t: 54, team: 0, from: u, col: D.col, dmg: 30 * hSpellPow() }); return true; },
-  flame(u, A, D) { hZone({ k: 'flame', x: A.x, y: A.y, r: D.r, t: 14, dur: 360, team: 0, from: u, col: D.col, dmg: 4 * hSpellPow() }); return true; },
+  flame(u, A, D) { hZone({ k: 'flame', x: A.x, y: A.y, r: D.r, t: 14, dur: 360, team: 0, from: u, col: D.col, dmg: 4 * hSpellPow() }); hSiegeFire(A.x, A.y); return true; },
   familiar(u) { return typeof hCallFamiliar === 'function' && hCallFamiliar(u); },
   chant(u, A, D) {
     let n = 0; hNear(u.x, u.y, D.r, o => { if (!hAlive(o) || o.team !== 0 || hDist(u, o) > D.r) return; hStatus(o, 'chant', 900, u); n++; if (o !== u && Math.random() < .35) hBark(o, fpick(['HOLD!', 'FOR THE FIRE!', 'WITH YOU!', 'AYE!']), D.col); });
@@ -35152,6 +35205,7 @@ function hStatus(u, k, t, by, o) {
   if (!u || u.dead || u.gone) return; const s = u.ws || (u.ws = {}), was = s[k] > HU.t; s[k] = max(s[k] | 0, HU.t + t); if (by) s[k + 'By'] = by; if (o) Object.assign(s, o);
   if (k === 'chill') u.lame = max(u.lame | 0, HU.t + t);
   if (k === 'burn' && !was && u.onScreen) sfx('fire', 120);
+  if (k === 'burn') hComboFire(u, by);   // (cursed or in pitch, and set alight: it goes up. 50-combat.js)
 }
 function hStatusTick() {
   const t = HU.t;
@@ -35161,6 +35215,7 @@ function hStatusTick() {
     if (s.leech > t && t % 8 === 0) { const by = s.leechBy, n = hWound(u, 2.2 * hSpellPow(), by, 'hex'); if (by && hAlive(by) && n > 0) by.hp = min(by.maxhp, by.hp + n); }
     if (s.chant > t && u.mor < 72) u.mor = 72;
   }
+  hComboTick();   // (what has gone up, and the set pieces' marks: 50-combat.js)
 }
 // a wound that is not a blow: it can kill, and what it is weak to counts; but nothing is shoved, and nothing blocks it
 function hWound(v, n, by, dt) {
@@ -35192,7 +35247,7 @@ function hWitchDmg(a, v, dmg, o, blocked) {
   if (v === HU.cmd && HS.witch.mw.a) dmg *= .9;
   if (!blocked && a && a !== v && a.team !== v.team) {
     if (rw === 'kaun' && !K.spell) hStatus(v, 'burn', round(180 * rk), a, { bd: 2 });
-    else if (HWITCH.oil > t && a.team === 0 && !K.spell) hStatus(v, 'burn', 150, a, { bd: 2 });
+    else if (HWITCH.oil > t && a.team === 0 && !K.spell) { if (K.heavy || a.hitMul > 1.5) hStatus(v, 'burn', 150, a, { bd: 2 }); hStatus(v, 'pitch', BALANCE_CONFIG.combat.pitch, a); }   // (the oil: pitch on all it touches, and a heavy blow strikes it alight. 50-combat.js)
     if (rw === 'isa' && !K.spell) hStatus(v, 'chill', round(180 * rk), a);
     if (rw === 'thurs' && !K.spell) hStatus(v, 'hex', round(240 * rk), a);
     if (rw === 'uruz' && hAlive(a)) a.hp = min(a.maxhp, a.hp + dmg * .2 * rk);
@@ -35389,7 +35444,7 @@ const HBREW = {
   ess: { n: 'ESSENCE PHILTRE', col: '#c58cf2', c: { eye: 1, root: 1 }, d: 'forty essence back, at once', drink() { const W = HS.witch; W.ess = min(hEssMax(), W.ess + 40); } },
   wolf: { n: 'WOLFSBLOOD', col: '#e2483b', c: { fang: 2, root: 1 }, d: 'you, and everyone of yours near you, run faster and strike harder, a while', drink() { hBrewAll(140, u => { hStatus(u, 'chant', 1500, HU.cmd); u.haste = HU.t + 1500; }); } },
   bark: { n: 'IRONBARK TONIC', col: '#9bcc68', c: { heart: 1, root: 1 }, d: 'you, and everyone of yours near you, take less from every blow and mend a little, a while', drink() { hBrewAll(140, u => { hStatus(u, 'bark', 2400, HU.cmd); hStatus(u, 'mend', 2400, HU.cmd); }); } },
-  oil: { n: 'WITCH-FIRE OIL', col: '#ff8a3d', c: { cinder: 1, root: 1 }, d: 'every blade of yours sets what it strikes alight, for most of a day', drink() { HWITCH.oil = HU.t + 9000; } },
+  oil: { n: 'WITCH-FIRE OIL', col: '#ff8a3d', c: { cinder: 1, root: 1 }, d: 'every blade of yours leaves pitch on what it strikes, and a heavy blow sets it alight: fire on pitch, and it goes up. For most of a day', drink() { HWITCH.oil = HU.t + 9000; } },
   night: { n: 'NIGHT-EYE DRAUGHT', col: '#8ff5c8', c: { wisp: 1, root: 1 }, d: 'you see far into the dark, and the fog draws back from you, until the sun is up', drink() { HWITCH.night = HU.t + 12000; } },
   salamander: { n: 'SALAMANDER INK', ink: 'flame', col: '#ff6a2a', c: { cinder: 2, root: 1 }, d: 'written into the grimoire, it teaches the WALL OF FLAME' },
   drum: { n: 'WAR-DRUM INK', ink: 'chant', col: '#c8f07c', c: { fang: 2, sigil: 1, root: 1 }, d: 'written into the grimoire, it teaches the WAR CHANT' }
@@ -36617,11 +36672,13 @@ function hSpellStrip(c, x, y, box) {
   return h;
 }
 // the great thing that is near: its name and its wounds, across the top. Returns the height it takes (0: none)
-function hBossBar(c, y) {
-  const b = HWITCH.boss; if (!b || !hAlive(b)) return 0; const uw = VS.uw, w = min(240, uw - 140), x = round((uw - w) / 2), k = clamp(b.hp / b.maxhp, 0, 1), n = (b.name || 'something').toUpperCase();
-  hPlate(c, x, y, w, 20, 'glass'); textC(c, n, uw / 2, y + 3, '#ff9a8a');
+// (x0, x1: the room between the column on the left and the corner map, where there is enough of it)
+function hBossBar(c, y, x0, x1) {
+  const b = HWITCH.boss; if (!b || !hAlive(b)) return 0; const uw = VS.uw, k = clamp(b.hp / b.maxhp, 0, 1), n = (b.name || 'something').toUpperCase(); let w = min(240, uw - 140), x = round((uw - w) / 2);
+  if (x1 - x0 >= 150) { w = min(w, x1 - x0); x = clamp(x, x0, x1 - w); } const mx = x + w / 2;
+  hPlate(c, x, y, w, 20, 'glass'); textC(c, n, mx, y + 3, '#ff9a8a');
   hBar(c, x + 6, y + 13, w - 12, 3, k, k < .5 ? '#e2483b' : '#b8323a', { dark: '#5c1418', ticks: 2 });
-  for (const s of [-1, 1]) hGlyph(c, uw / 2 + s * (textW(n) / 2 + 8), y + 7, (b.id + (s > 0 ? 3 : 0)) % 8, '#8f2f36');
+  for (const s of [-1, 1]) hGlyph(c, mx + s * (textW(n) / 2 + 8), y + 7, (b.id + (s > 0 ? 3 : 0)) % 8, '#8f2f36');
   return 24;
 }
 
@@ -38270,14 +38327,14 @@ HDRAW.bpost = function (K, lv, o) {
 // town's (40-walls.js). pass: how wide the way through the gate is (whole squares of the ground). ghp: what the gate
 // takes to break. bow: the bows on its towers (and over its gate). timber: its gate is of logs
 const HCT = {
-  stockade: { n: 'stockade', H: 72, N: -56, S: 50, wall: 1, pass: 16, ghp: 240, timber: 1, bow: { dmg: 5, range: 150, cd: 110 } },
-  fort: { n: 'fort', H: 80, N: -62, S: 56, wall: 1, pass: 16, ghp: 480, timber: 1, bow: { dmg: 5, range: 160, cd: 104 } },
-  castle: { n: 'castle', H: 116, N: -92, S: 86, wall: 2, pass: 32, ghp: 1300, bow: { dmg: 6, range: 175, cd: 96 } },
-  fortress: { n: 'fortress', H: 136, N: -104, S: 96, wall: 3, pass: 32, ghp: 2400, bow: { dmg: 7, range: 185, cd: 92 }, inner: -16 },
+  stockade: { n: 'stockade', H: 72, N: -56, S: 50, wall: 1, pass: 16, ghp: BALANCE_CONFIG.siege.gate.stockade, timber: 1, bow: { dmg: 5, range: 150, cd: 110 } },
+  fort: { n: 'fort', H: 80, N: -62, S: 56, wall: 1, pass: 16, ghp: BALANCE_CONFIG.siege.gate.fort, timber: 1, bow: { dmg: 5, range: 160, cd: 104 } },
+  castle: { n: 'castle', H: 116, N: -92, S: 86, wall: 2, pass: 32, ghp: BALANCE_CONFIG.siege.gate.castle, bow: { dmg: 6, range: 175, cd: 96 } },
+  fortress: { n: 'fortress', H: 136, N: -104, S: 96, wall: 3, pass: 32, ghp: BALANCE_CONFIG.siege.gate.fortress, bow: { dmg: 7, range: 185, cd: 92 }, inner: -16 },
   // (the grand plan: not a kind of its own but the way a fortress in the far ring is laid out; its kind stays a fortress)
-  grand: { n: 'fortress', H: 196, N: -156, S: 124, wall: 3, pass: 32, ghp: 3200, bow: { dmg: 7, range: 185, cd: 92 }, inner: -34 }
+  grand: { n: 'fortress', H: 196, N: -156, S: 124, wall: 3, pass: 32, ghp: BALANCE_CONFIG.siege.gate.grand, bow: { dmg: 7, range: 185, cd: 92 }, inner: -34 }
 };
-const HCT_IN = 700;   // what the inner gate of a fortress takes to break
+const HCT_IN = BALANCE_CONFIG.siege.gate.inner;   // what the inner gate of a fortress takes to break
 const hCastleTier = s => s.kind === 'camp' ? (s.lv >= 2 ? 'fort' : 'stockade') : s.kind === 'hold' ? (HC.regs[s.reg].ring >= 2 ? 'fortress' : 'castle') : '';
 const hCastleOf = s => s && HC.castles ? HC.castles[s.id] || null : null;
 // whose colours it flies (HRCOL): a warden's own, or the outlaws'
@@ -38547,6 +38604,8 @@ function hCastleList(s, K, list, lights, shine, x0, x1, y0, y1) {
   const pic = (k, lv, seed) => own && k !== 'place' ? hearthSprite(k, lv, 0) : hCastlePic(k, lv, seed, ci);
   // the yard: the bailey's trodden earth and cobbles, or the bare ground of a camp
   list.push([K.yN - 2, 2, () => ctx.drawImage(hCastleYard(K), K.x0 + 3, K.yN + 2)]);
+  // (what is marked on the ground, drawn again over the yard, which is laid over the ground: 50-combat.js)
+  list.push([K.yN - 1.5, 2, () => hMarksOver(ctx, K.x0 + 3, K.yN + 2, K.x1 - 3, K.yS)]);
   // the walls across the screen: the north, the south either side of the gate, and the inner wall of a fortress
   const [wcv, torch] = hCastleWallCv(K.H * 2 + 8, art), wx = K.x0 - 4, R = K.runs || (K.runs = {
     n: hCastleRuns(K, K.x0 - 4, K.x1 + 4, v => [v, K.yN]), s: hCastleRuns(K, K.x0 - 4, K.gate.x0, v => [v, K.yS]).concat(hCastleRuns(K, K.gate.x1, K.x1 + 4, v => [v, K.yS])),
@@ -38587,6 +38646,7 @@ function hCastleList(s, K, list, lights, shine, x0, x1, y0, y1) {
     list.push([B.y, 2, () => hCastleSp(ctx, sp, B.x, B.y, fl, lit)]);
     shine.push([sp, B.x - sp.ax, B.y - sp.h, 0, lit ? 1 : 0]); if (lit) { if (sp.win.length) lights.push([B.x - sp.ax + sp.door, B.y - 10, 30]); for (const q of sp.glow) lights.push([B.x - sp.ax + q[0], B.y - sp.h + q[1], q[2] * 1.2]); }
   }
+  hSiegeList(s, K, list, lights);   // (its braziers, and its barracks burning: 51-siege.js)
   // what is kept there, whole or broken open
   for (const p of K.loot) list.push([p.y - .5, 2, () => hCastleChest(ctx, p.x, p.y, p.role, hCastleOpened(L, p))]);
   // your own colours over a stronghold you hold
@@ -38681,6 +38741,7 @@ function hCastleMan(s, K, cls, i, x, y, rv, sd) {
   const u = hRaider(cls, x, y, sd.team, sd.col, sd.str, sd.tier, { pk: cls, site: s.id, ci: i, onDie: hWildDie, onHurt: hCastleHurt, drop: cls === 'captain' ? ['iron', lord ? 10 : 6, 1] : ['iron', 1, .4], ang: PI / 2,
     name: cls === 'captain' ? (rv ? (lord ? rv.n + ', lord of ' + rv.hold : rv.n) : HCHIEF[s.seed % HCHIEF.length] + ', the outlaw chief') : rv ? rv.n + "'s " + cls : 'an outlaw' });
   if (lord) { u.maxhp = u.hp = round(u.hp * 1.45); u.dm *= 1.15; u.arm = max(u.arm, .2); u.lord = 1; }
+  if (cls === 'captain') hCapMake(u, K);   // (a fight in three stages: 51-siege.js)
   return u;
 }
 // one of theirs struck: a peace is over (a warden's own people), and the horn goes up
@@ -38753,7 +38814,7 @@ function hCastleGates(s, K, V, L, rv) {
   }
 }
 // each morning a gate is mended by half, wherever somebody holds the place
-function hCastleMend() { for (const s of HC.sites) { const L = HS.land[s.id]; if (!L || (L.c && !L.own) || !hCastleOf(s)) continue; if (L.g !== undefined && L.g < 1) L.g = min(1, L.g + .5); if (L.gi !== undefined && L.gi < 1) L.gi = min(1, L.gi + .5); } }
+function hCastleMend() { for (const s of HC.sites) { const L = HS.land[s.id]; if (!L || (L.c && !L.own) || !hCastleOf(s)) continue; if (L.g !== undefined && L.g < 1) L.g = min(1, L.g + .5); if (L.gi !== undefined && L.gi < 1) L.gi = min(1, L.gi + .5); if (!L.c && !L.own) L.bd = L.by = 0; } }   // (and their braziers lit again: 51-siege.js)
 
 // ---------------- the bows on its towers ----------------
 // A bowman on each tower and over the gate, shooting at whoever is not theirs and comes within reach (and, once the place
@@ -38762,19 +38823,19 @@ function hCastleMend() { for (const s of HC.sites) { const L = HS.land[s.id]; if
 function hCastleBows(s, K, V, L, rv) {
   const own = !!L.own; if (L.c && !own) return;   // (nobody up there)
   if (!V.tw) { V.tw = K.towers.map(() => ({ down: 0, dir: 1, shotT: -99, cdT: HU.t + 40, storm: 0 })); V.gw = K.gate.bows.map(() => ({ down: 0, dir: 1, shotT: -99, cdT: HU.t + 40, storm: 0 })); }
-  const B = HCT[K.tier].bow, team = own ? 0 : hCastleTeam(s), dmg = B.dmg * (own ? 1 + .1 * hForgeLv() : rv ? 1 + .04 * rv.str : 1 + .1 * s.lv);
+  const B = HCT[K.tier].bow, team = own ? 0 : hCastleTeam(s), dmg = B.dmg * (own ? 1 + .1 * hForgeLv() : rv ? 1 + .04 * rv.str : 1 + .1 * s.lv), sight = hSiegeSight(K, L);   // (by its braziers: 51-siege.js)
   const one = (T, x, y, fx, fy, nm, k) => {
     if (!T || T.down) return;
     if (!own) {   // (stormed: one of yours at its foot inside the walls, and none of theirs by)
       let foe = 0, mine = 0; hNear(fx, fy, 64, o => { if (!hAlive(o) || o.calm || o.onlineRemote) return; const d = hypot(o.x - fx, o.y - fy); if (o.team === team) { if (d < 64) mine = 1; } else if (o.team === 0 && d < 36 && hCastleIn(K, o.x, o.y)) foe = 1; });
       T.storm = foe && !mine ? T.storm + hTreeStorm() : max(0, T.storm - 3);   // (scaling ladders: 46-trees.js)
-      if (T.storm >= 84) { T.down = 1; hSay('The ' + nm + ' is taken: its bow is silent.', '#ffd35a'); if (abs(fx - TOWN.camX) < 420) sfx('brk', 0); hCastleAlarm(s, null); return; }
+      if (T.storm >= BALANCE_CONFIG.siege.tower.storm) { T.down = 1; hSay('The ' + nm + ' is taken: its bow is silent.', '#ffd35a'); if (abs(fx - TOWN.camX) < 420) sfx('brk', 0); hCastleAlarm(s, null); return; }
     }
     if (T.cdT > HU.t) return;
     // (the bowman shoots as the town's towers do: from where he stands, and he is not one anyone can turn on, so dead to hAlive)
     const W = T.W || (T.W = { id: 9300 + K.id * 16 + k, dm: 1, skill: .7, calm: 0, dead: true, tower: 1, name: 'a bowman on the ' + nm, x, y, px: x, py: y }); W.team = team; W.onScreen = abs(x - TOWN.camX) < 400 && abs(y - TOWN.camY) < 260;
-    const tg = hFoeNear(W, B.range, (o, d) => o.onlineRemote ? 1e9 : d + (o.sh > 0 ? 24 : 0)); if (!tg) { T.cdT = HU.t + 20; return; }
-    T.cdT = HU.t + B.cd + ((Math.random() * 24) | 0); T.dir = tg.x < x ? -1 : 1; T.shotT = HU.t; hShoot(W, tg, { shot: 5, dmg, snd: 'bolt' });
+    const tg = hFoeNear(W, B.range * sight, (o, d) => o.onlineRemote ? 1e9 : d + (o.sh > 0 ? 24 : 0)); if (!tg) { T.cdT = HU.t + 20; return; }
+    T.cdT = HU.t + round(B.cd * (V.alarm ? BALANCE_CONFIG.siege.tower.alarm : 1)) + ((Math.random() * 24) | 0); T.dir = tg.x < x ? -1 : 1; T.shotT = HU.t; hShoot(W, tg, { shot: 5, dmg, snd: 'bolt' });   // (the horn up: they shoot quicker. 51-siege.js)
   };
   K.towers.forEach((t, i) => { if (t.bow) one(V.tw[i], t.x + t.top[0], t.y + t.top[1], t.x, t.y + 2, t.nm, i); });
   K.gate.bows.forEach((g, i) => one(V.gw[i], g[0], g[1], K.gate.x, K.yS - 10, 'gatehouse', 12 + i));
@@ -38835,6 +38896,7 @@ function hCastleNear(s, K, L, put) {
     else if (rest) put(p.x, p.y, 24, { label: 'carry off the rest of the spoils', ref: 'cr' + s.id, hold: 40, h: 22, act: () => hSiteTake(s) });
   }
   if (s.kind === 'camp' && L.c && !L.own) put(K.fire[0], K.fire[1], 28, { label: 'raise the banner of Hearthhold on its wall', ref: 'cb' + s.id, hold: 90, h: 24, act: () => hCastleRaise(s, K) });
+  hSiegeNear(s, K, L, put);   // (its braziers, and its barracks set alight: 51-siege.js)
 }
 // your banner over a camp that has fallen: it is not lived in again, its gate and its bows are yours, and each morning
 // it sends a cart home (hCastleCarts)
@@ -38861,6 +38923,7 @@ function hCastlesTick() {
     // somebody of yours over the wall, or in at the gate: the horn
     if (!V.alarm && t % 10 === 5 && !HU.truce[V.sd.team]) hNear(K.x, (K.yN + K.yS) / 2, K.H + 100, o => { if (!V.alarm && o.team === 0 && hAlive(o) && !o.onlineRemote && hCastleIn(K, o.x, o.y)) hCastleAlarm(s, o); });
     if (V.res.length) { if (V.alarm) { if (t >= V.resT) hCastleTurnOut(s, K, V, rv); } else if (t % 30 === 0 && !V.units.some(hAlive)) hCastleAlarm(s, null); }
+    hSiegeTick(s, K, V, L, rv);   // (waves out of the barracks, and the braziers: 51-siege.js)
   }
   // the warden at a shut gate that is not theirs: what they swing at is the gate
   if (c && t % 5 === 0) { let b = null; if (hAlive(c)) for (const id in HC.castles) { const K = HC.castles[id]; for (const g of [K.gb, K.ib]) if (g && !g.open && (g.own | 0) !== 0 && hBlockNear(c, g, 22)) b = g; } if (b) c.hack = b; else if (c.hack && c.hack.cz !== undefined) c.hack = null; }
@@ -41511,6 +41574,351 @@ function hWayStoneArt(K, o, lit) {
   K.atop(() => K.ivy(4, 28, 16, 10)); K.tuft(0, 47); K.tuft(21, 47);
 }
 { const base = HDRAW.poi; HDRAW.poi = function (K, lv, o) { const f = HWAY_ART[lv]; if (f) f(K, o); else base(K, lv, o); }; }
+
+// ================================================================
+//  Emberwake — the Hearth: blows you can read, and what works together
+//
+//  1. Telegraphs. A foe's blow is marked on the ground while it winds up: a cone for a cut, swept as wide and as far
+//     as the blow will reach (hStrike's own reach and arc), a lane for a thrust or a lunge, filling as the moment
+//     comes; a heavy blow winds up a little longer, so that it can be read and got out of. A charge is a lane from
+//     the one charging to the one charged. Set pieces (a captain's sweep, a war cry: 51-siege.js) put down marks of
+//     their own (HCOMBO.marks), and what is inside one when it fills takes it.
+//  2. What works together (spell and weapon):
+//       IGNITION  a foe cursed (hex) or soaked in pitch, set alight, goes up: a burst on them and fire on all about
+//                 them (and the curse or the pitch is burnt off). Pitch: what WITCH-FIRE OIL leaves on what your
+//                 blades strike (and a heavy blow of theirs sets it alight). Fire: an ember bolt, burning ground, a
+//                 fire pot, a torch, a kaun-rune blade.
+//       SHATTER   a foe chilled (Rime Nova, Bane, an isa-rune blade) and struck by a heavy blow (an axe, a maul, the
+//                 third blow of your string) breaks: far more harm, and they reel.
+//  3. A shield in your hand: your guard holds longer (it costs less breath), and an arrow from in front is often
+//     taken on it even when you are not guarding.
+//  Hooks: 12-units.js (hAttack: the wind-up; hHit: shatter, the shield), 28-witch.js (hStatus: ignition; the oil:
+//  pitch; hStatusTick: hComboTick), 15-warden.js (hCmdGear: the shield), 14-view.js (the marks, and pitch on bodies).
+//  Its numbers: BALANCE_CONFIG.combat.
+// ================================================================
+'use strict';
+
+const HCOMBO = { ig: [], marks: [], mid: 0, n: { ignite: 0, shatter: 0 } };
+function hComboBegin() { HCOMBO.ig.length = 0; HCOMBO.marks.length = 0; }
+
+// ---------------- ignition ----------------
+// (from hStatus, when something is newly set alight: what goes up is done on the next tick, not inside the blow)
+function hComboFire(u, by) {
+  const s = u.ws, t = HU.t; if (!s || !(s.hex > t || s.pitch > t) || (s.igT | 0) > t) return;
+  s.igT = t + BALANCE_CONFIG.combat.ignite.again; HCOMBO.ig.push([u, by || null]);
+}
+function hIgnite(u, by) {
+  const B = BALANCE_CONFIG.combat.ignite, s = u.ws || (u.ws = {}); if (!hAlive(u)) return;
+  s.hex = 0; s.pitch = 0; HCOMBO.n.ignite++;
+  if (u.onScreen) { hFx('burst', u.x, u.y - 4, { life: 24 }); hFx('ring', u.x, u.y - 8, { life: 20, r: B.r * .8, col: '#ff8a3d' }); sfx('boom', 60); sfx('fire', 60); G.shake = max(G.shake, 2.5); hPopAt(u.x, u.y - 34, 'IGNITED', '#ffb04a', { big: 1 }); }
+  const team = by ? by.team : u.team === 0 ? 1 : 0;
+  hNear(u.x, u.y, B.r + 10, o => { if (o === u || !hAlive(o) || o.team === team || hypot(o.x - u.x, o.y - u.y) > B.r) return; hStatus(o, 'burn', B.burn, by, { bd: 3 }); if (!o.calm) o.mor -= 8; });
+  hStatus(u, 'burn', B.burn, by, { bd: 4 }); u.mor -= 14;
+  hWound(u, B.dmg + u.maxhp * B.pct, by, 'fire');
+}
+
+// ---------------- shatter ----------------
+// (from hHit, for a blow not blocked: the harm it does, made more)
+function hShatter(a, v, dmg) {
+  const B = BALANCE_CONFIG.combat.shatter, s = v.ws; s.chill = 0; v.lame = HU.t; HCOMBO.n.shatter++;
+  if (v.st !== 'down') { v.st = 'stun'; v.stT = v.mass > 1.6 ? B.big : B.stun; }
+  if (v.onScreen) { hFx('ring', v.x, v.y - 10, { life: 16, r: 18, col: '#bfe8ff' }); for (let i = 0; i < 5; i++) hFx('hit', v.x, v.y - 10, { life: 10, a: i * 1.26, col: '#cfeeff' }); sfx('shatter', 60); hPopAt(v.x, v.y - 34, 'SHATTER', '#bfe8ff', { big: 1 }); }
+  return dmg * B.mul;
+}
+
+// ---------------- set-piece marks ----------------
+// { k: 'cone' | 'lane' | 'ring', x, y, a, r, arc (cone), w (lane), t: ticks until it lands, T, team, col, on(m); by: whose it
+// is (gone with them), keep(m): while it holds (broken off when it does not) }
+function hMark(m) { m.id = ++HCOMBO.mid; m.T = m.t; HCOMBO.marks.push(m); return m; }
+// whether a point is inside a mark
+function hMarkIn(m, x, y, pad = 0) {
+  const dx = x - m.x, dy = y - m.y, d = hypot(dx, dy);
+  if (m.k === 'ring') return d < m.r + pad;
+  let da = atan2(dy, dx) - m.a; da = atan2(sin(da), cos(da));
+  if (m.k === 'cone') return d < m.r + pad && abs(da) < m.arc + (d < 10 ? .6 : 0);
+  const f = d * cos(da), sd = abs(d * sin(da)); return f > -6 && f < m.r + pad && sd < m.w / 2 + pad;
+}
+// everyone not of its side who is inside it
+function hMarkHits(m, fn) { hNear(m.x, m.y, m.r + 20, o => { if (!hAlive(o) || o.team === m.team || !hMarkIn(m, o.x, o.y, o.r || 0)) return; fn(o); }); }
+
+function hComboTick() {
+  const q = HCOMBO.ig; if (q.length) { const L = q.splice(0); for (const [u, by] of L) hIgnite(u, by); }
+  const M = HCOMBO.marks; for (let i = M.length - 1; i >= 0; i--) { const m = M[i]; if ((m.by && !hAlive(m.by)) || (m.keep && !m.keep(m))) { M.splice(i, 1); continue; } if (--m.t <= 0) { M.splice(i, 1); if (m.on) m.on(m); } }
+}
+
+// ---------------- drawing ----------------
+// on the ground, under everyone (14-view.js, after the witch's marks)
+function hTeleMarks(c, al) {
+  const T = BALANCE_CONFIG.combat.tele, t = HU.t; HCOMBO.al = al;
+  for (const u of HU.list) {
+    if (!u.onScreen || u.team === 0 || !hAlive(u)) continue; const K = HKIT[u.kit]; if (!K || K.range) continue;
+    const x = lerp(u.px, u.x, al), y = lerp(u.py, u.y, al);
+    if (u.st === 'wind' && (u.windT | 0) >= T.min && !u.setp) {
+      const k = clamp(1 - u.stT / max(1, u.windT), 0, 1), R = K.reach + (K.lunge ? K.lunge * 3 : 0) + (u.rch || 0) + 4;
+      hTeleShape(c, K.lunge || K.arc < .5 ? 'lane' : 'cone', x, y, u.aa, R, K.arc, K.lunge ? 10 : 7, k, K.heavy ? T.heavyCol : T.col, T.alpha * (K.heavy ? 1 : .8));
+    } else if (u.charging && u.tgt && hAlive(u.tgt) && u.tgt.team === 0) {
+      const tx = lerp(u.tgt.px, u.tgt.x, al), ty = lerp(u.tgt.py, u.tgt.y, al), d = hypot(tx - x, ty - y); if (d < 12 || d > 190) continue;
+      c.save(); c.translate(x, y); c.rotate(atan2(ty - y, tx - x)); c.globalAlpha = T.alpha * .55; c.fillStyle = T.heavyCol; c.fillRect(0, -5, d, 10);
+      c.globalAlpha = .55; c.strokeStyle = T.heavyCol; c.lineWidth = 1; c.setLineDash([4, 4]); c.lineDashOffset = -t * .6; c.strokeRect(0, -5, d, 10); c.setLineDash([]); c.restore();
+    }
+  }
+  for (const m of HCOMBO.marks) hTeleShape(c, m.k, m.x, m.y, m.a || 0, m.r, m.arc || 1, m.w || 16, clamp(1 - m.t / max(1, m.T), 0, 1), m.col || T.heavyCol, T.alpha * 1.2);
+  c.globalAlpha = 1;
+}
+// a stronghold's yard is laid over the ground (41-castles.js), so inside its walls what is marked on the ground is drawn
+// again over it, kept to the yard
+function hMarksOver(c, x0, y0, x1, y1) {
+  if (!HCOMBO.marks.length && !HWITCH.zones.length && !HU.list.some(u => u.st === 'wind' && u.team !== 0 && u.onScreen && u.x > x0 && u.x < x1 && u.y > y0 - 30 && u.y < y1 + 30)) return;
+  c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); hWitchMarks(c, HCOMBO.al || 1); hTeleMarks(c, HCOMBO.al || 1); c.restore(); c.globalAlpha = 1;
+}
+// a mark: its whole shape outlined, the part already filled (k of it) shaded; it flickers in its last moments
+function hTeleShape(c, k, x, y, a, R, arc, w, f, col, al0) {
+  const hot = f > .72 && ((HU.t >> 2) & 1), edge = hot ? 1 : .8; c.fillStyle = c.strokeStyle = col; c.lineWidth = hot ? 1.6 : 1.1;
+  if (k === 'ring') {
+    c.globalAlpha = al0 * (.3 + .7 * f); c.beginPath(); c.arc(x, y, max(2, R * f), 0, TAU); c.fill();
+    c.globalAlpha = edge; c.beginPath(); c.arc(x, y, R, 0, TAU); c.stroke();
+  } else if (k === 'lane') {
+    c.save(); c.translate(x, y); c.rotate(a); c.globalAlpha = al0 * (.3 + .7 * f); c.fillRect(0, -w / 2, max(2, R * f), w);
+    c.globalAlpha = edge; c.strokeRect(0, -w / 2, R, w); c.restore();
+  } else {
+    c.globalAlpha = al0 * (.3 + .7 * f); c.beginPath(); c.moveTo(x, y); c.arc(x, y, max(2, R * f), a - arc, a + arc); c.closePath(); c.fill();
+    c.globalAlpha = edge; c.beginPath(); c.moveTo(x, y); c.arc(x, y, R, a - arc, a + arc); c.closePath(); c.stroke();
+  }
+}
+// over bodies (14-view.js, with the witch's): pitch drips black from those soaked in it
+function hComboOver(c, al) {
+  const t = HU.t;
+  for (const u of HU.list) {
+    const s = u.ws; if (!s || !(s.pitch > t) || !u.onScreen || !hAlive(u)) continue; const x = lerp(u.px, u.x, al), y = lerp(u.py, u.y, al);
+    c.globalAlpha = .55; c.fillStyle = '#1a1410'; c.beginPath(); c.ellipse(x, y + 1, 7, 2.5, 0, 0, TAU); c.fill();
+    c.globalAlpha = .85; for (let i = 0; i < 3; i++) { const p = ((t + u.id * 7 + i * 13) % 26) / 26; c.fillRect(x - 4 + i * 4, y - 16 + p * 14, 1, 2); }
+    c.globalAlpha = 1;
+  }
+}
+
+// ================================================================
+//  Emberwake — the Hearth: a siege. A stronghold is not taken in a rush; it is taken a piece at a time.
+//    the gate      what each gate takes to break: BALANCE_CONFIG.siege.gate (41-castles.js HCT reads it). Axes and mauls
+//                  break it, a torch burns a gate of logs, and your soldiers hack at it of their own accord
+//    the towers    their bows shoot at whoever comes up, the quicker once the horn is up (siege.tower.alarm), until a
+//                  tower is stormed: siege.tower.storm ticks at its foot inside the wall with none of theirs by
+//    the braziers  iron bowls of fire in the yard (siege.brazier). Lit for them, the bows on the towers see further by
+//                  them, and theirs who stand by one hold their nerve and have their wounds closed. Put out (E held at
+//                  one with none of theirs by, or a frost spell over it), the bows see less, the less still at night;
+//                  lit again for your own (E again), it closes your people's wounds instead. Lit for them again each
+//                  morning while they hold the place
+//    the barracks  while the horn is up and anyone of theirs still stands, a wave turns out of the barracks (an outlaws'
+//                  camp: its tents) every so often (siege.wave), until they are set alight: E held at their door with
+//                  none of theirs by, a fire pot, or the flame spell on them. Burnt, they stay burnt until the place is
+//                  lived in again
+//    the captain   in front of the keep, a fight in three stages (siege.captain), each of its great blows marked on the
+//                  ground before it lands (50-combat.js hMark), and each of them broken off if the captain is stunned
+//                  as it winds up (a parry, a shatter):
+//                    I    a sweeping cleave: a cone in front of it
+//                    II   (from stages[0] of its health) a charge down a lane, and a war cry: a ring about it that
+//                         throws down whoever of yours is in it and puts heart into its own. The last of the reserve
+//                         turns out at once
+//                    III  (from stages[1]) enraged: quicker and harder, all of it more often, and the barracks send
+//                         what they have left
+//  A plate under the boss bar says how the siege stands: the gate, the bows, the barracks, the braziers, the captain.
+//  Kept with the place (HS.land[id], 17-sites.js): bf, the barracks burnt; bd, the braziers out; by, those lit for you
+//  (a bit each). Hooks: 41-castles.js (gate HP, towers, the tick, the E actions, the picture, the captain), 12-units.js
+//  (hStrike: a set piece is its own blow; hFireBurst), 28-witch.js (the flame and frost spells), 17-sites.js (saving),
+//  8-panels.js (the plate).
+// ================================================================
+'use strict';
+
+// ---------------- the braziers ----------------
+// where they stand: either side of the way in, inside the gate, and in a castle or a fortress two more, before the keep
+// or at the inner gate; none where something is built (a little aside, further in or nearer the way, if that is)
+function hSiegeBraz(K) {
+  if (K.braz) return K.braz; const n = BALANCE_CONFIG.siege.brazier.n[K.lay] || 0, out = [], gx = K.gate.x;
+  const gw = (K.gate.w >> 1) + 10, want = [[gx - gw, K.yS - 18], [gx + gw, K.yS - 18]];
+  if (K.inner) { const iw = (K.inner.w >> 1) + 10; want.push([K.inner.x - iw, K.inner.y + 16], [K.inner.x + iw, K.inner.y + 16]); }
+  else { const k = K.blds.find(b => b.role === 'keep'); if (k) want.push([k.x - k.b[0] + 6, k.y + 14], [k.x + k.b[0] - 6, k.y + 14]); }
+  const ok = (x, y) => hCastleIn(K, x, y) && !K.blds.some(b => x > b.x - b.b[0] - 6 && x < b.x + b.b[0] + 6 && y > b.y - b.b[1] - 6 && y < b.y + 8)
+    && !K.loot.some(p => hypot(p.x - x, p.y - y) < 14) && !(K.fire && hypot(K.fire[0] - x, K.fire[1] - y) < 14) && !out.some(p => hypot(p.x - x, p.y - y) < 16);
+  for (const [x0, y0] of want) {
+    if (out.length >= n) break; const s = x0 < gx ? 1 : -1;   // (s: toward the way in)
+    for (const [dx, dy] of [[0, 0], [0, -14], [s * 10, 0], [s * 10, -14], [-s * 10, 0], [-s * 10, -14], [0, -26]]) { const x = x0 + dx, y = y0 + dy; if (ok(x, y)) { out.push({ x, y, i: out.length }); break; } }
+  }
+  return K.braz = out;
+}
+// how one stands: 0 lit for them, 1 out, 2 lit for you (a place that is yours: yours; a fallen one: out)
+function hBrazSt(L, p) { if (L.own) return 2; if (L.c) return 1; return ((L.by | 0) >> p.i & 1) ? 2 : ((L.bd | 0) >> p.i & 1) ? 1 : 0; }
+// how far the bows on its towers see, by its braziers (and the hour)
+function hSiegeSight(K, L) {
+  const B = BALANCE_CONFIG.siege.brazier, P = hSiegeBraz(K); if (!P.length || L.own) return 1; let lit = 0; for (const p of P) if (hBrazSt(L, p) === 0) lit++;
+  const k = lit / P.length; return 1 + (B.range - 1) * k - (G.dn <= .3 ? (1 - k) * (1 - B.dark) : 0);
+}
+// none of theirs within R of a point (a brazier, a door)
+function hSiegeClear(s, x, y, R) { const V = HSITE.live[s.id]; if (!V || !V.sd) return true; let w = false; hNear(x, y, R, o => { if (!w && hAlive(o) && o.team === V.sd.team && !o.tower && hypot(o.x - x, o.y - y) < R) w = true; }); return !w; }
+function hBrazSet(s, K, p, st) {
+  const L = hLandOf(s), b = 1 << p.i; L.bd = (L.bd | 0) & ~b; L.by = (L.by | 0) & ~b; if (st === 1) L.bd |= b; if (st === 2) L.by |= b; G.dirty = true;
+  if (st === 1) { sfx('splash', 0); hFx('puff', p.x, p.y - 10, { life: 30, r: 10 }); hPopAt(p.x, p.y - 26, 'BRAZIER OUT', '#bfe8ff'); hCastleAlarm(s, HU.cmd); }
+  else { sfx('fire', 0); hFx('ring', p.x, p.y - 8, { life: 20, r: 16, col: '#ffd35a' }); hPopAt(p.x, p.y - 26, st === 2 ? 'LIT FOR YOU' : 'LIT', '#ffd35a'); }
+  const P = hSiegeBraz(K); if (st === 1 && P.every(q => hBrazSt(L, q) !== 0)) hSay('Every brazier in ' + hSiteName(s) + ' is out: their bows are half blind' + (G.dn <= .3 ? ' in the dark.' : '.'), '#bfe8ff');
+  return false;
+}
+// a frost spell over a brazier of theirs puts it out (28-witch.js)
+function hSiegeQuench(x, y, R) {
+  for (const id in HSITE.live) { const s = HC.sites[id], K = hCastleOf(s); if (!K || hypot(K.x - x, (K.yN + K.yS) / 2 - y) > K.H + 200) continue; const L = hLandOf(s); if (L.c || L.own) continue;
+    for (const p of hSiegeBraz(K)) if (hBrazSt(L, p) === 0 && hypot(p.x - x, p.y - y) < R) hBrazSet(s, K, p, 1); }
+}
+
+// ---------------- the barracks ----------------
+// (an outlaws' camp keeps no barracks: its men sleep in its tents)
+const hSiegeBar = K => K.blds.find(b => b.role === 'barracks') || K.blds.find(b => b.lv === 'c14') || null;
+const hSiegeBarN = K => { const B = hSiegeBar(K); return B && B.role !== 'barracks' ? 'tents' : 'barracks'; };
+const hSiegeDoor = B => [B.x, B.y + 6];
+function hSiegeBurn(s, K) {
+  const L = hLandOf(s), B = hSiegeBar(K); if (!B || L.bf) return false; L.bf = 1; G.dirty = true;
+  sfx('boom', 0); sfx('fire', 0); G.shake = max(G.shake, 3); hFx('burst', B.x, B.y - 12, { life: 26 }); hPopAt(B.x, B.y - 34, hSiegeBarN(K).toUpperCase() + ' ALIGHT', '#ffb04a', { big: 1 });
+  hSay('The ' + hSiegeBarN(K) + ' of ' + hSiteName(s) + ' are burning: nobody more will come out of them.', '#ffb04a'); hCastleAlarm(s, HU.cmd); return false;
+}
+// fire on them: a fire pot, the flame spell (12-units.js hFireBurst, 28-witch.js)
+function hSiegeFire(x, y) {
+  for (const id in HSITE.live) { const s = HC.sites[id], K = hCastleOf(s); if (!K) continue; const L = hLandOf(s), B = hSiegeBar(K); if (!B || L.bf || L.c || L.own) continue;
+    if (x > B.x - B.b[0] - 12 && x < B.x + B.b[0] + 12 && y > B.y - B.b[1] - 14 && y < B.y + 14) hSiegeBurn(s, K); }
+}
+// a wave out of the barracks: to stand behind the gate with the rest
+function hSiegeWave(s, K, V, rv) {
+  const W = BALANCE_CONFIG.siege.wave, B = hSiegeBar(K), n = W.n[K.lay] || 0; if (!B || !n) return;
+  const q = hCastleSquad(s, K, 'res', rv, V.sd), [dx, dy] = hSiegeDoor(B); V.sq.push(q); V.wv = (V.wv | 0) + 1;
+  for (let i = 0; i < n; i++) { const cls = W.kinds[(V.wv * 3 + i) % W.kinds.length], u = hCastleMan(s, K, cls, undefined, dx + (i - (n - 1) / 2) * 12, dy + 4 + (i & 1) * 5, rv, V.sd); u.wave = 1; hJoin(q, u); V.units.push(u); }
+  q.cx = dx; q.cy = dy + 6; hFx('puff', dx, dy - 4, { life: 20, r: 10 });
+  const c = HU.cmd; if (c && hypot(c.x - K.x, c.y - K.y) < 600) { sfx('wardrum', 0); hSay('More of them out of the ' + hSiegeBarN(K) + ' of ' + hSiteName(s) + '! Set the ' + hSiegeBarN(K) + ' alight and no more will come.', '#ff9a8a'); }
+}
+
+// ---------------- a tick of a stronghold under siege (41-castles.js hCastlesTick) ----------------
+function hSiegeTick(s, K, V, L, rv) {
+  const t = HU.t, S = BALANCE_CONFIG.siege;
+  // the barracks: a wave every so often while the horn is up, the first reserve out, and some of theirs still standing
+  if (V.alarm && !L.bf && !V.res.length && hSiegeBar(K) && (V.wv | 0) < (S.wave.most[K.lay] || 0)) {
+    if (!V.wvT) V.wvT = max(t, V.alarm) + S.wave.first;
+    if (t >= V.wvT && V.units.some(u => hAlive(u) && !u.calm)) { V.wvT = t + S.wave.every; hSiegeWave(s, K, V, rv); }
+  }
+  // the braziers: whoever stands by a lit one holds their nerve and has their wounds closed (theirs by theirs, yours by yours)
+  if (t % 30 === 0) {
+    const B = S.brazier; for (const p of hSiegeBraz(K)) {
+      const st = hBrazSt(L, p); if (st === 1) continue; const team = st === 2 ? 0 : V.sd.team;
+      hNear(p.x, p.y, B.r, o => { if (!hAlive(o) || o.team !== team || o.tower || hypot(o.x - p.x, o.y - p.y) > B.r) return; if (o.hp < o.maxhp) o.hp = min(o.maxhp, o.hp + B.heal / 2); if (!o.calm) o.mor = min(100, o.mor + B.nerve); });
+    }
+  }
+}
+
+// ---------------- what the warden can do (41-castles.js hCastleNear) ----------------
+function hSiegeNear(s, K, L, put) {
+  if (L.c || L.own) return; const c = HU.cmd, R = BALANCE_CONFIG.siege;
+  for (const p of hSiegeBraz(K)) {
+    if (hypot(c.x - p.x, c.y - p.y) > 40) continue; const st = hBrazSt(L, p);
+    if (st === 0 && hSiegeClear(s, p.x, p.y, R.brazier.watch)) put(p.x, p.y, 22, { label: 'put out the brazier', ref: 'zb' + s.id + ':' + p.i, hold: R.brazier.hold, h: 22, act: () => hBrazSet(s, K, p, 1) });
+    else if (st === 1) put(p.x, p.y, 22, { label: 'light the brazier for your own', ref: 'zl' + s.id + ':' + p.i, hold: R.brazier.hold, h: 22, act: () => hBrazSet(s, K, p, 2) });
+  }
+  const B = hSiegeBar(K); if (B && !L.bf) { const [dx, dy] = hSiegeDoor(B); if (hypot(c.x - dx, c.y - dy) < 44 && hSiegeClear(s, dx, dy, R.wave.watch)) put(dx, dy, 26, { label: 'set the ' + hSiegeBarN(K) + ' alight', ref: 'zf' + s.id, hold: R.wave.hold, h: 30, act: () => hSiegeBurn(s, K) }); }
+}
+
+// ---------------- the picture (41-castles.js hCastleList) ----------------
+function hSiegeList(s, K, list, lights) {
+  const L = hLandOf(s), V = HSITE.live[s.id];
+  for (const p of hSiegeBraz(K)) {
+    const st = hBrazSt(L, p); list.push([p.y, 2, () => hBrazDraw(ctx, p.x, p.y, st)]); if (st !== 1) lights.push([p.x, p.y - 11, st === 2 ? 40 : 46]);
+  }
+  const B = hSiegeBar(K); if (B && L.bf) {
+    list.push([B.y + .6, 2, () => { const t = HU.t; for (let i = 0; i < 3; i++) { const x = B.x + (i - 1) * B.b[0] * .55, k = .6 + .4 * Math.sin(t * .2 + i * 2); if (V) hFlame(ctx, x, B.y - B.b[1] - 6 - i % 2 * 4, 3 + k * 1.5, .9);
+      ctx.fillStyle = '#2a2430'; ctx.globalAlpha = .45; for (let j = 0; j < 3; j++) { const p = ((t + i * 23 + j * 17) % 90) / 90; ctx.fillRect(round(x + Math.sin(p * 6 + i) * 3), round(B.y - B.b[1] - 14 - p * 34), 2, 2); } ctx.globalAlpha = 1; } }]);
+    if (V) lights.push([B.x, B.y - B.b[1] - 8, 60]);
+  }
+}
+// an iron bowl on a post: lit for them (orange), out (a curl of smoke), lit for you (gold, a ring of your colour at its foot)
+function hBrazDraw(c, x, y, st) {
+  x = round(x); y = round(y); const t = HU.t;
+  c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x - 4, y, 9, 2);
+  c.fillStyle = '#2a2630'; c.fillRect(x - 3, y - 1, 7, 1); c.fillRect(x, y - 8, 1, 7); c.fillRect(x - 2, y - 5, 5, 1);
+  c.fillStyle = '#4a4552'; c.fillRect(x - 4, y - 11, 9, 2); c.fillStyle = '#6b6575'; c.fillRect(x - 4, y - 11, 9, 1); c.fillStyle = '#1a1620'; c.fillRect(x - 3, y - 9, 7, 1);
+  if (st === 1) { c.fillStyle = '#5a4a40'; c.fillRect(x - 2, y - 12, 5, 1); c.globalAlpha = .5; c.fillStyle = '#8a8590'; for (let j = 0; j < 3; j++) { const p = ((t + j * 21) % 60) / 60; c.fillRect(round(x + Math.sin(p * 5 + j) * 2), round(y - 13 - p * 14), 1, 1); } c.globalAlpha = 1; return; }
+  hFlame(c, x + .5, y - 12, 3.2, .95);
+  if (st === 2) { c.fillStyle = '#ffd35a'; c.fillRect(x - 4, y + 1, 9, 1); }
+}
+
+// ---------------- the captain ----------------
+// (41-castles.js hCastleMan: every stronghold's captain is one)
+function hCapMake(u, K) {
+  const C = BALANCE_CONFIG.siege.captain; u.boss = 1; u.maxhp = u.hp = round(u.hp * (C.hp[K.tier] || 2)); u.mass = max(u.mass, 1.7); u.brain = hCapBrain;
+  u.capS = { st: 1, cl: 0, ch: 0, cr: 0, set: 0, K: K.id };
+}
+function hCapStage(u, n) {
+  const S = u.capS, C = BALANCE_CONFIG.siege.captain, s = HC.sites[u.site], V = s && HSITE.live[s.id], K = s && hCastleOf(s); S.st = n;
+  if (u.onScreen) { sfx('roar', 0); G.shake = max(G.shake, 3); hFx('ring', u.x, u.y - 8, { life: 26, r: 40, col: n === 3 ? '#ff5a3d' : '#ffd35a' }); }
+  hPopAt(u.x, u.y - 40, n === 3 ? 'ENRAGED' : 'RALLIES', n === 3 ? '#ff6b6b' : '#ffd35a', { big: 1 });
+  if (n === 2) { hBark(u, 'To me! All of you, to me!', '#ff9a8a'); if (V && K) while (V.res.length) hCastleTurnOut(s, K, V, s.kind === 'hold' ? hRivalOf(s) : null); S.ch = HU.t + 60; S.cr = HU.t + 140; }
+  if (n === 3) { hBark(u, 'You will not have it!', '#ff6b6b'); u.fast = C.rage.fast; u.dm *= C.rage.dm; u.spd *= C.rage.spd; u.mor = 100; u.nerve = 999;
+    if (V && K && !hLandOf(s).bf && hSiegeBar(K) && (V.wv | 0) < (BALANCE_CONFIG.siege.wave.most[K.lay] || 0)) hSiegeWave(s, K, V, s.kind === 'hold' ? hRivalOf(s) : null); }
+}
+// what it does: its stage first; then, while it has someone of yours in front of it, one of its great blows when each
+// is due; otherwise it fights as any of its squad does (16-squads.js hSqBrain)
+function hCapBrain(u) {
+  const S = u.capS, C = BALANCE_CONFIG.siege.captain, t = HU.t, k = u.hp / u.maxhp;
+  if (S.st === 1 && k < C.stages[0]) hCapStage(u, 2); if (S.st === 2 && k < C.stages[1]) hCapStage(u, 3);
+  if (u.setp && u.st !== 'wind') u.setp = 0;   // (stunned in the wind-up: the blow is broken off)
+  if (u.setp) { u.mx = null; return; }
+  const f = u.tgt; if (u.st === 'idle' && f && hAlive(f) && f.team === 0) {
+    const d = hDist(u, f), m = S.st === 3 ? C.rage.often : 1, a = atan2(f.y - u.y, f.x - u.x);
+    if (S.st >= 2 && t >= S.cr) { let n = 0; hNear(u.x, u.y, C.cry.r, o => { if (hAlive(o) && o.team === 0 && hypot(o.x - u.x, o.y - u.y) < C.cry.r) n++; }); if (n >= 2 || (n && d < 30)) { S.cr = t + round(C.cry.every * m); return hCapSet(u, 'ring', a, C.cry); } }
+    if (S.st >= 2 && t >= S.ch && d > 46 && d < C.charge.len) { S.ch = t + round(C.charge.every * m); return hCapSet(u, 'lane', a, C.charge, min(C.charge.len, d + 34)); }
+    if (t >= S.cl && d < C.cleave.r - 6) { S.cl = t + round(C.cleave.every * m); return hCapSet(u, 'cone', a, C.cleave); }
+  }
+  hSqBrain(u);
+}
+// a great blow wound up: the mark on the ground, the captain standing in its wind-up (its own blow, not a common one:
+// 12-units.js hStrike lets it be); broken off if it is stunned before it lands
+function hCapSet(u, k, a, D, len) {
+  const w = max(12, round(D.wind * (u.fast || 1))), id = HCOMBO.mid + 1;
+  u.st = 'wind'; u.stT = w + 2; u.windT = w + 2; u.aa = a; u.ang = a; u.atkT = null; u.setp = id; u.mx = null;
+  hMark({ k, x: u.x, y: u.y, a, r: k === 'lane' ? len : D.r, arc: D.arc || 1, w: D.w || 20, t: w, team: u.team, by: u, col: k === 'ring' ? '#ffcf5a' : '#ff5a3d',
+    keep: m => hAlive(u) && u.st === 'wind' && u.setp === m.id, on: m => hCapLand(u, m, D) });
+  if (u.onScreen) { sfx(k === 'ring' ? 'horn' : 'heavy', 0); hBark(u, k === 'ring' ? 'HOLD THE KEEP!' : k === 'lane' ? 'OUT OF MY WAY!' : '', '#ff9a8a'); }
+}
+function hCapLand(u, m, D) {
+  const big = o => o.mass > 1.6, dmg = D.dmg * u.dm, kit = { kb: D.kb || 3, heavy: 1, dmg: 0 }; u.setp = 0; if (u.st === 'wind') { u.st = 'rec'; u.stT = 18; }
+  if (m.k === 'ring') {
+    if (u.onScreen) { G.shake = max(G.shake, 4); hFx('ring', u.x, u.y - 4, { life: 26, r: m.r * 1.2, col: '#ffcf5a' }); hPopAt(u.x, u.y - 40, 'WAR CRY', '#ffcf5a', { big: 1 }); }
+    hMarkHits(m, o => { if (o.calm || o.tower) return; const a = atan2(o.y - u.y, o.x - u.x); o.kx += cos(a) * 3 / o.mass; o.ky += sin(a) * 3 / o.mass; if (!big(o) && !(o.inv > 0)) { o.st = 'stun'; o.stT = D.stun; } if (o.nerve < 900) o.mor = max(0, o.mor - D.mor); hWound(o, D.dmg * .3, u, 'blunt'); });
+    hNear(u.x, u.y, m.r * 1.6, o => { if (hAlive(o) && o.team === u.team && o !== u) { o.mor = 100; hStatus(o, 'chant', D.rally, u); } });
+    return;
+  }
+  if (m.k === 'lane') { u.dash = [cos(m.a) * D.spd, sin(m.a) * D.spd, max(4, round(m.r / D.spd))]; if (u.onScreen) hFx('slash', u.x, u.y - 9, { a: m.a, r: m.r * .5, arc: .3, life: 10, team: u.team }); }
+  else if (u.onScreen) hFx('slash', u.x + cos(m.a) * 6, u.y + sin(m.a) * 6 - 9, { a: m.a, r: m.r, arc: m.arc, life: 10, team: u.team });
+  if (u.onScreen) { sfx('heavy', 0); G.shake = max(G.shake, 2.5); }
+  hMarkHits(m, o => { if (o.calm || o.tower) return; hHit(u, o, dmg, { kit }); if (m.k === 'lane' && hAlive(o) && !big(o) && !(o.inv > 0)) { o.st = 'stun'; o.stT = D.stun; } });
+}
+
+// ---------------- how the siege stands: a plate under the boss bar (8-panels.js) ----------------
+function hSiegeNow() {
+  const c = HU.cmd; if (!c) return null;
+  for (const id in HSITE.live) { const V = HSITE.live[id], s = HC.sites[id], K = hCastleOf(s); if (!K || !V.k || !V.alarm) continue; const L = hLandOf(s); if (L.c || L.own) continue;
+    if (c.x > K.x0 - 220 && c.x < K.x1 + 220 && c.y > K.yN - 200 && c.y < K.yS + 260) return [s, K, V, L]; }
+  return null;
+}
+// (x0, x1: the room between the column on the left and the corner map; where its parts will not go in one row, two)
+function hSiegeHud(c, y, x0, x1) {
+  const N = hSiegeNow(); if (!N) return 0; const [s, K, V, L] = N, uw = VS.uw, W = BALANCE_CONFIG.siege.wave;
+  const bows = (V.tw || []).concat(V.gw || []), down = bows.filter(T => T.down).length, P = hSiegeBraz(K), lit = P.filter(p => hBrazSt(L, p) === 0).length;
+  const cap = V.units.find(u => u.capS && hAlive(u)), B = hSiegeBar(K), left = B ? max(0, (W.most[K.lay] || 0) - (V.wv | 0)) : 0, g = hCastleGateHp(s, K, false), gi = K.inner ? hCastleGateHp(s, K, true) : 0;
+  const parts = [];
+  parts.push([g > 0 ? 'GATE ' + round(g * 100) + '%' : K.inner && gi > 0 ? 'INNER GATE ' + round(gi * 100) + '%' : 'GATE BROKEN', g > 0 || gi > 0 ? '#ffd35a' : '#7ddc6f']);
+  if (bows.length) parts.push(['BOWS ' + (bows.length - down) + '/' + bows.length, down === bows.length ? '#7ddc6f' : '#ff9a8a']);
+  if (B) { const bn = hSiegeBarN(K).toUpperCase(); parts.push([L.bf ? bn + ' BURNT' : bn + ': ' + left + (left === 1 ? ' WAVE' : ' WAVES'), L.bf || !left ? '#7ddc6f' : '#ff9a8a']); }
+  if (P.length) parts.push(['FIRES ' + lit + '/' + P.length, lit ? '#ffb04a' : '#7ddc6f']);
+  if (cap) parts.push(['CAPTAIN ' + ['', 'I', 'II', 'III'][cap.capS.st], cap.capS.st === 3 ? '#ff6b6b' : '#ffd35a']);
+  if (!(x1 - x0 >= 150)) { x0 = 10; x1 = uw - 10; }
+  const title = 'THE SIEGE OF ' + hSiteName(s).toUpperCase(), room = x1 - x0 - 16, rows = [[]]; let rw = -10;
+  for (const p of parts) { const pw = textW(p[0]) + 10; if (rows[rows.length - 1].length && rw + pw > room) { rows.push([]); rw = -10; } rows[rows.length - 1].push(p); rw += pw; }
+  const ws = rows.map(r => r.reduce((n, p) => n + textW(p[0]) + 10, -10)), Wd = min(x1 - x0, max(min(300, x1 - x0), textW(title) + 16, ...ws.map(q => q + 16))), X = clamp(round((uw - Wd) / 2), x0, x1 - Wd), H = 14 + 10 * rows.length;
+  hPlate(c, X, y, Wd, H, 'glass'); textC(c, title, X + Wd / 2, y + 3, HUI.dim);
+  rows.forEach((r, i) => { let px = round(X + Wd / 2 - ws[i] / 2); for (const [txt, col] of r) { drawText(c, txt, px, y + 13 + i * 10, col); px += textW(txt) + 10; } });
+  return H + 4;
+}
 
 // ============================================================
 //  THE HEARTH: account sign-in, a two-choice town menu, and the player's saved private town.

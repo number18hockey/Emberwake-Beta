@@ -352,6 +352,20 @@ They make your **tools** too, and better tools bring more home from every place 
 - **Fire pots** are made at a forge that is more than a bloomery. You carry up to four. **G** throws one where you look, and it burns whoever stands there.
 - **A spring** under old trees mends you completely, and those with you by half, once a day.
 
+### Reading a fight
+
+Every foe's blow is marked on the ground before it lands. A cut is a cone in front of whoever is swinging, a thrust is a narrow lane, and a charge is a lane from the one charging to the one it is coming for. The mark fills as the blow comes and flickers in its last moments: be out of it by then, roll through it, or guard. Heavy weapons (axes, mauls, clubs) wind up longer than the rest and are marked red; the rest are orange. A blow too quick to read, a knife's or a bite, is not marked.
+
+A guard raised just as the blow comes is a **PARRY**, and whoever struck reels. A shield takes about half the arrows that come at you from in front (never one from behind), and your guard costs less breath behind it.
+
+![Three blows marked on the ground before they land: an axe's, red, as a cone; a spear's thrust as a lane; and a charge as a lane to the warden](pictures/hearth_marks.jpg)
+
+### What works together
+
+- **Cursed, and set alight.** A foe under a curse (the **WITHERING HEX**, rotten ground) or soaked in pitch goes up when it is set alight: a burst of harm at once (more the bigger it is), fire on those of its side about it, and the curse or the pitch burnt off. The same foe does not go up again for a couple of seconds. Fire is an **EMBER BOLT**, the **WALL OF FLAME**, a fire pot, a blade with **KAUN** on it, or the oil.
+- **Chilled, and struck heavy.** A foe chilled (by **RIME NOVA**, or a blade with **ISA** on it) and caught by a heavy blow of yours (the last of a string, or any blow of a heavy weapon) shatters: the blow does nearly twice as much, the chill is broken, and it reels a while (the biggest, less long). A light blow is only a blow.
+- **The oil.** With **WITCH-FIRE OIL** on, every blade of yours leaves pitch on what it strikes, and a heavy blow sets it alight: the last blow of a string sends it up.
+
 **If you fall**, somebody carries you home. You wake by the fire with half your life, later in the day, and what you had on your back lies where you fell until you go and take it up.
 
 ## Witchcraft
@@ -427,7 +441,7 @@ The warden is a hedge-witch as well as a fighter. The first spell comes the mome
 | **ESSENCE PHILTRE** | hag's eye, mandrake | forty essence back, at once |
 | **WOLFSBLOOD** | 2 dire fang, mandrake | you, and everyone of yours near you, run faster and strike harder, a while |
 | **IRONBARK TONIC** | heartwood, mandrake | you, and everyone of yours near you, take less from every blow and mend a little, a while |
-| **WITCH-FIRE OIL** | black cinder, mandrake | every blade of yours sets what it strikes alight, for most of a day |
+| **WITCH-FIRE OIL** | black cinder, mandrake | every blade of yours leaves pitch on what it strikes, and a heavy blow sets it alight: fire on pitch, and it goes up. For most of a day |
 | **NIGHT-EYE DRAUGHT** | bottled wisp, mandrake | you see far into the dark, and the fog draws back further from you, until the sun is up |
 | **SALAMANDER INK** | 2 black cinder, mandrake | written into the grimoire: the **WALL OF FLAME** |
 | **WAR-DRUM INK** | 2 dire fang, cult sigil, mandrake | written into the grimoire: the **WAR CHANT** |
@@ -535,7 +549,7 @@ Drag with the right button, or use **W A S D**, to look around. **Tab** again pu
 
 They are not yours to steer blow by blow, and they do not need it. Blades close, pikes strike past them, archers stay back and pick their marks, and the better drilled the squad the better it does all of it (see **Drill**). A disciplined soldier who is badly hurt steps behind the line to mend, and comes back. If you are the one in trouble, the nearest of them come for whoever is on you. What they need from you is what a commander gives: where to stand, how to stand, when to go, when to get out, and who to kill first.
 
-They watch the ground, too. A blow that is marked before it lands (a golem's slam, a witch's blight, the curse a cult calls down, your own Thundercall) is stepped out of by whoever is quick enough to see it coming, and the more skilled and the better drilled, the surer. A drilled squad goes first for whoever is cursed (your **WITHERING HEX** marks a foe for every one of them), stunned or casting, and its blades turn on whoever is at your archers, your medics or you. The bands that come against you fight the same way.
+They watch the ground, too. A blow that is marked before it lands (a foe's swing, a captain's great blows, a golem's slam, a witch's blight, the curse a cult calls down, your own Thundercall) is stepped out of by whoever is quick enough to see it coming, and the more skilled and the better drilled, the surer. A drilled squad goes first for whoever is cursed (your **WITHERING HEX** marks a foe for every one of them), stunned or casting, and its blades turn on whoever is at your archers, your medics or you. The bands that come against you fight the same way.
 
 After dark one soldier in each squad carries a lantern (never a bowman: their hands are full). It lights the way, and it is what the enemy's archers aim at first. By day it is put out.
 
@@ -673,9 +687,25 @@ Nobody out there sleeps in the open. Every outlaws' camp stands behind stakes an
 
 - **The gate** is shut to all but its own until it is broken. Axes and mauls break it best; a club does less, and a blade little. A gate of logs (a stockade's or a fort's) burns, and a torch does twice what an axe does to it; stone does not burn. A bar over a struck gate shows how much of it still stands. Broken, it stands open, and while they hold the place it is half mended each morning.
 - **The horn.** Strike the gate, get inside, or break open what they keep, and the horn goes up: the yard and the patrol make a line behind the gate, and the barracks turn out, one at a time.
-- **The bows** are out of reach on their towers, and arrows shot up at them across a wall mostly end in the wall. Get inside, stand at a tower's foot with none of theirs by, and it is stormed: its bow is silent.
+- **The waves.** Once the last of those asleep is out, more come out of the barracks (in an outlaws' camp, out of its tents) every thirteen seconds or so, two to four at a time, while anyone of theirs still stands: two waves from a stockade, up to four from a fortress. Hold **E** at the barracks door with none of theirs by it, or throw a fire pot or the **WALL OF FLAME** on them, and they burn. Nobody more comes out of them, and they stay burnt until the place is lived in again.
+- **The bows** are out of reach on their towers, and arrows shot up at them across a wall mostly end in the wall. Once the horn is up they shoot quicker. Get inside and stand at a tower's foot with none of theirs by for a few seconds (fewer with scaling ladders), and it is stormed: its bow is silent.
+- **The braziers.** Iron bowls of fire stand inside the gate, either side of the way in, and in a castle or a fortress two more before the keep (in a fortress, at the inner gate). While they burn for them, the bows see a fifth further, and those of theirs who stand by one hold their nerve and have their wounds closed. Hold **E** at one with none of theirs by, or cast **RIME NOVA** over it, and it goes out: the bows see no further than their own reach, and less than that at night. Hold **E** again to light it for your own, and it closes your people's wounds instead. While they hold the place, they light them all again each morning.
 - **A fortress** has a second gate in its inner wall, to be broken in its turn, and its keep, armoury and stores are behind it.
 - **Who of theirs is dead stays dead.** Go away and come back, or send a party to thin them, and only those left are there.
+
+**The captain** fights in three stages, and its great blows are marked on the ground before they land (its bar is at the top of the screen):
+
+| | When | What it does |
+| --- | --- | --- |
+| **I** | from the first | a sweeping cleave: a cone in front of it |
+| **II** | worn to two thirds | it rallies, and the last of the reserve turns out at once. Now it also charges down a lane at whoever it is after, and lets out a war cry: a ring about it that throws down whoever of yours is in it, shakes them, and puts heart into its own |
+| **III** | worn to a third | enraged: quicker and harder, all of it more often, and the barracks send what they have left |
+
+Stun it as it winds up (a parry, a shatter, **THUNDERCALL**) and the great blow is broken off. A captain is far harder to put down than any of its men, and a fortress's lord harder still.
+
+**The siege plate.** While the horn is up and you are near, a plate under the boss bar says how the siege stands: the gate (or the inner gate), the bows still shooting, the waves the barracks have left, the braziers burning for them, and the captain's stage. None of it is quick: with a good band at your back, a stockade takes about a minute, and the further out the place, the longer.
+
+![A castle under siege: one brazier out and one lit for you, the barracks burning, the captain's war cry marked about him, and the siege plate](pictures/hearth_siege.jpg)
 
 With nobody left to hold it, it falls, and it is quiet for some days (a camp eight, a hall three) before it is lived in again, whole: its garrison, its gate, and all it keeps. The harder the place, the more the soldiers who took it learn.
 

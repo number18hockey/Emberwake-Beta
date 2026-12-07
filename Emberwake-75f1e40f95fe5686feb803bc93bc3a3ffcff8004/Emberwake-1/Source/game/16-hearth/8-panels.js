@@ -229,7 +229,7 @@ function drawTownHud(c) {
   // middle: a raid on its way and whatever great thing is near (34-grimoire.js), word of what was done (kept clear of the
   // column on the left where there is room for it), and the telling of the last raid; then the news down the left, giving
   // way to them where there is not. While a building is in hand, what it is and how to put it down
-  { const rh0 = hRaidHud(c, bh + 5), rh = rh0 + hBossBar(c, bh + 5 + rh0), tb = hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh + (tb ? tb[3] - tb[1] + 6 : 0), box);
+  { const rh0 = hRaidHud(c, bh + 5), rb0 = hBossBar(c, bh + 5 + rh0, lx + gw + 4, mx - 8), rh = rh0 + rb0 + hSiegeHud(c, bh + 5 + rh0 + rb0, lx + gw + 4, mx - 8), tb = hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh + (tb ? tb[3] - tb[1] + 6 : 0), box);
     if (TOWN.place) hPlaceHint(c, uw, bh + 5 + rh + (tb ? tb[3] - tb[1] + 4 : 0));
     hFeedDraw(c, lx + 3, ly, max(gw - 6, 120), [hBannerBox(uw, uh), tb, rb]); }
   // bottom left: yourself; over your wounds the spells to hand (34-grimoire.js), over them the squads, and over those the
