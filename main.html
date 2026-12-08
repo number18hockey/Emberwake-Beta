@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Discover Emberwake, a pixel-art world-building adventure developed and published by Pyrelit. Play the game or read the guide.">
+  <meta name="theme-color" content="#0e0b14">
+  <title>Pyrelit | Emberwake</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0e0b14;
+      --panel: #16121f;
+      --line: #3d3a52;
+      --text: #e8edf2;
+      --soft: #b9bdd0;
+      --gold: #ffd35a;
+      --ember: #ff8a3d;
+      --sea: #8ff5e6;
+      --page-width: 1180px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    a { color: var(--sea); }
+    a:hover { color: var(--gold); }
+    img { display: block; max-width: 100%; }
+    section { scroll-margin-top: 24px; }
+
+    .site-header {
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+    }
+    .nav-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      max-width: var(--page-width);
+      margin: 0 auto;
+      padding: 14px 24px;
+    }
+    .wordmark {
+      flex: 0 0 auto;
+      color: var(--gold);
+      font: 700 18px/1 Menlo, Consolas, monospace;
+      letter-spacing: 3px;
+      text-decoration: none;
+    }
+    .wordmark span {
+      display: block;
+      margin-top: 5px;
+      color: var(--soft);
+      font: 11px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 1px;
+    }
+    .site-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px 20px;
+      font-size: 14px;
+    }
+    .site-nav a { color: var(--soft); text-decoration: none; }
+    .site-nav a:hover { color: var(--gold); }
+
+    .wrap {
+      max-width: var(--page-width);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    .hero {
+      position: relative;
+      display: grid;
+      min-height: 480px;
+      align-items: center;
+      overflow: hidden;
+      margin: 28px auto 0;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .hero-art, .hero-art::after {
+      position: absolute;
+      inset: 0;
+    }
+    .hero-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 56%;
+      image-rendering: pixelated;
+    }
+    .hero-art::after {
+      content: "";
+      background: linear-gradient(90deg, rgba(14,11,20,.96) 0%, rgba(14,11,20,.82) 43%, rgba(14,11,20,.24) 100%),
+        linear-gradient(0deg, rgba(14,11,20,.48), transparent 42%);
+    }
+    .hero-copy {
+      position: relative;
+      z-index: 1;
+      max-width: 660px;
+      padding: 64px clamp(24px, 6vw, 72px);
+    }
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--sea);
+      font: 700 12px Menlo, Consolas, monospace;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .hero h1 {
+      margin: 0;
+      color: var(--gold);
+      font: 700 clamp(38px, 7vw, 68px)/1.08 Menlo, Consolas, monospace;
+      letter-spacing: 3px;
+      text-shadow: 3px 3px 0 #5a2418;
+    }
+    .hero-copy > p:not(.eyebrow) {
+      max-width: 540px;
+      margin: 18px 0 0;
+      color: var(--text);
+      font-size: 18px;
+    }
+    .byline { color: var(--soft) !important; font-size: 14px !important; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
+    .button {
+      display: inline-block;
+      min-width: 150px;
+      padding: 11px 18px;
+      border: 1px solid var(--gold);
+      background: #241d33;
+      color: var(--gold);
+      font: 700 14px Menlo, Consolas, monospace;
+      letter-spacing: 1px;
+      text-align: center;
+      text-decoration: none;
+      transition: background-color .15s ease, color .15s ease;
+    }
+    .button.primary { background: #5a2418; color: #fff1a8; }
+    .button:hover { background: var(--gold); color: var(--bg); }
+
+    main { padding: 42px 0 64px; }
+    .section { margin: 0 0 64px; }
+    .section-heading {
+      margin: 0 0 10px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #5a2418;
+      color: var(--gold);
+      font: 700 clamp(22px, 4vw, 28px)/1.25 Menlo, Consolas, monospace;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .section-intro { max-width: 760px; margin: 0 0 24px; color: var(--soft); }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .card {
+      min-width: 0;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .card img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-bottom: 1px solid var(--line);
+      object-fit: cover;
+      image-rendering: pixelated;
+    }
+    .card-copy { padding: 16px 18px 18px; }
+    .card h3 {
+      margin: 0 0 8px;
+      color: var(--ember);
+      font-size: 18px;
+      line-height: 1.3;
+    }
+    .card p { margin: 0; color: var(--soft); }
+    .card a { display: inline-block; margin-top: 12px; }
+    .note {
+      margin-top: 20px;
+      padding: 14px 18px;
+      border-left: 3px solid var(--sea);
+      background: var(--panel);
+      color: var(--soft);
+    }
+    .note strong { color: var(--text); }
+    .text-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 36px;
+    }
+    .text-grid h3 {
+      margin: 0 0 8px;
+      color: var(--ember);
+      font-size: 18px;
+    }
+    .text-grid p { margin: 0; color: var(--soft); }
+    .link-list { margin: 10px 0 0; padding-left: 20px; }
+    .link-list li { margin: 7px 0; }
+    details {
+      padding: 13px 16px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+    details + details { margin-top: 10px; }
+    summary { color: var(--gold); cursor: pointer; font-weight: 600; }
+    details p { margin: 10px 0 0; color: var(--soft); }
+    .site-footer {
+      border-top: 1px solid var(--line);
+      padding: 24px;
+      color: #6a6485;
+      font-size: 13px;
+      text-align: center;
+    }
+    .site-footer p { margin: 4px 0; }
+
+    @media (max-width: 800px) {
+      .nav-wrap { align-items: flex-start; flex-direction: column; gap: 14px; }
+      .site-nav { justify-content: flex-start; }
+      .hero { min-height: 430px; }
+      .hero-art::after {
+        background: linear-gradient(90deg, rgba(14,11,20,.93), rgba(14,11,20,.54)),
+          linear-gradient(0deg, rgba(14,11,20,.48), transparent 55%);
+      }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .nav-wrap, .wrap { padding-right: 16px; padding-left: 16px; }
+      .site-nav { gap: 6px 14px; font-size: 13px; }
+      .hero { min-height: 420px; margin-top: 16px; }
+      .hero-copy { padding: 42px 22px; }
+      .hero-copy > p:not(.eyebrow) { font-size: 16px; }
+      .cards, .text-grid { grid-template-columns: 1fr; }
+      main { padding-top: 32px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="wordmark" href="#top" aria-label="Pyrelit home">PYRELIT<span>GAME STUDIO</span></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="#play">Play</a>
+        <a href="#features">Features</a>
+        <a href="#updates">Updates</a>
+        <a href="#community">Community</a>
+        <a href="#about-pyrelit">About Pyrelit</a>
+        <a href="#about-emberwake">About Emberwake</a>
+        <a href="#faq">FAQ</a>
+        <a href="#credits">Credits</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="wrap" id="top">
+    <section class="hero" id="play" aria-labelledby="hero-title">
+      <div class="hero-art" aria-hidden="true">
+        <img src="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Source/guide/pictures/hearth_town.jpg" alt="" width="1120" height="630" fetchpriority="high">
+      </div>
+      <div class="hero-copy">
+        <p class="eyebrow">A Pyrelit game</p>
+        <h1 id="hero-title">EMBERWAKE</h1>
+        <p>Build a town around your hearth, lead its people, and carry your banner across a world of wild lands and rival wardens.</p>
+        <p class="byline">Developed and published by Pyrelit.</p>
+        <div class="actions">
+          <a class="button primary" href="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Emberwake.html">Play Now</a>
+          <a class="button" href="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Emberwake%20Guide.html">Game Guide</a>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <section class="section" id="features" aria-labelledby="features-title">
+        <h2 class="section-heading" id="features-title">A world to make your own</h2>
+        <p class="section-intro">Emberwake is a pixel-art world-building adventure. Gather what the land gives, raise a town by the fire, and lead its people through a changing realm.</p>
+        <div class="cards">
+          <article class="card">
+            <img src="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Source/guide/pictures/hearth_town.jpg" alt="A thriving walled town surrounded by forest" width="1120" height="630" loading="lazy">
+            <div class="card-copy">
+              <h3>Build and grow a town</h3>
+              <p>Raise homes, workshops and walls around your hearth. Your people build, work and make the settlement their own.</p>
+            </div>
+          </article>
+          <article class="card">
+            <img src="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Source/guide/pictures/hearth_travel.jpg" alt="The Emberwake map showing roads leading through the wild lands" width="1120" height="630" loading="lazy">
+            <div class="card-copy">
+              <h3>Find your way through the realm</h3>
+              <p>Explore lands shaped by each world, follow roads and waystones, and uncover places beyond your town.</p>
+            </div>
+          </article>
+          <article class="card">
+            <img src="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Source/guide/pictures/hearth_village.jpg" alt="Townsfolk gathered among homes and market stalls" width="1120" height="630" loading="lazy">
+            <div class="card-copy">
+              <h3>Lead people and shape a kingdom</h3>
+              <p>Give villagers work, form soldiers into squads, and contend with rival wardens and the strongholds they command.</p>
+            </div>
+          </article>
+          <article class="card">
+            <img src="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Source/guide/pictures/hearth_battle.jpg" alt="Soldiers fighting together in the wilds" width="1120" height="630" loading="lazy">
+            <div class="card-copy">
+              <h3>Fight, defend and conquer</h3>
+              <p>Face creatures and rival armies, defend your holdings, and take the fight to enemy strongholds.</p>
+            </div>
+          </article>
+          <article class="card">
+            <img src="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Source/guide/pictures/hearth_build.jpg" alt="Placing a new building among the trees" width="1120" height="630" loading="lazy">
+            <div class="card-copy">
+              <h3>Gather, craft and progress</h3>
+              <p>Collect materials, plan new works, and develop your town's crafts, forces and defenses over time.</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-copy">
+              <h3>Playing with friends</h3>
+              <p>The currently playable Hearth is a single-player experience. Multiplayer and PvP described in older guide sections are not available from this version's game page.</p>
+              <a href="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Emberwake%20Guide.html#playing-together">See the guide's legacy multiplayer notes</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="updates" aria-labelledby="updates-title">
+        <h2 class="section-heading" id="updates-title">Updates</h2>
+        <p class="section-intro">Follow Emberwake's development and browse the game's notes and changes.</p>
+        <ul class="link-list">
+          <li><a href="https://github.com/number18hockey/Emberwake-Beta/commits/main/">Browse project updates on GitHub</a></li>
+          <li><a href="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Emberwake%20Guide.html#what-s-new">Read the guide's What's New section</a></li>
+        </ul>
+      </section>
+
+      <section class="section" id="community" aria-labelledby="community-title">
+        <h2 class="section-heading" id="community-title">Community</h2>
+        <p class="section-intro">GitHub Issues is the project's current community and feedback channel. There is no separate forum or Discussions board yet.</p>
+        <div class="text-grid">
+          <div>
+            <h3>Forums and community</h3>
+            <p>No dedicated forum is configured. Use the <a href="https://github.com/number18hockey/Emberwake-Beta/issues">Emberwake GitHub Issues board</a> to follow the project and join the available discussion.</p>
+          </div>
+          <div>
+            <h3>Report a bug</h3>
+            <p>Describe what happened and how to reproduce it on the <a href="https://github.com/number18hockey/Emberwake-Beta/issues/new?title=Bug%20report%3A%20">GitHub issue form</a>.</p>
+          </div>
+          <div>
+            <h3>Share a suggestion</h3>
+            <p>Send an idea or feature request through the <a href="https://github.com/number18hockey/Emberwake-Beta/issues/new?title=Suggestion%3A%20">GitHub issue form</a>.</p>
+          </div>
+          <div>
+            <h3>Game guide</h3>
+            <p>Find instructions, controls and notes in the <a href="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Emberwake%20Guide.html">Emberwake Guide</a>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="about-pyrelit" aria-labelledby="about-title">
+        <h2 class="section-heading" id="about-title">About Pyrelit</h2>
+        <div class="text-grid">
+          <div>
+            <h3>The studio</h3>
+            <p>Pyrelit is the company behind Emberwake. Pyrelit develops and publishes the game; Emberwake is the game, not the company.</p>
+          </div>
+          <div id="about-emberwake">
+            <h3>About Emberwake</h3>
+            <p>Emberwake is a pixel-art adventure about kindling a hearth, building a settlement, and leading its people through a perilous realm.</p>
+          </div>
+          <div>
+            <h3>Our purpose</h3>
+            <p>Pyrelit aims to make worlds that invite curiosity, reward thoughtful play, and grow through careful craft.</p>
+          </div>
+          <div id="credits">
+            <h3>Credits</h3>
+            <p>Emberwake is made with <strong>freemessycello</strong> and <strong>fish.co</strong>. The game and this site are developed and published by Pyrelit.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="faq" aria-labelledby="faq-title">
+        <h2 class="section-heading" id="faq-title">FAQ</h2>
+        <details>
+          <summary>Is Emberwake a game or a company?</summary>
+          <p>Emberwake is the game. Pyrelit is the company that develops and publishes it.</p>
+        </details>
+        <details>
+          <summary>Where do I play?</summary>
+          <p>Choose <a href="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Emberwake.html">Play Now</a> to open the existing browser game.</p>
+        </details>
+        <details>
+          <summary>Can I play the current game with friends?</summary>
+          <p>The currently playable Hearth is single-player. Older multiplayer notes in the guide describe modes that are not available from the current game page.</p>
+        </details>
+        <details>
+          <summary>Where can I report a problem or suggest an idea?</summary>
+          <p>Use the GitHub links in the <a href="#community">Community section</a> to report bugs or send suggestions.</p>
+        </details>
+        <details>
+          <summary>Where is the guide?</summary>
+          <p>Open the <a href="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/Emberwake%20Guide.html">Emberwake Guide</a> for instructions and controls.</p>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <p>Emberwake is developed and published by Pyrelit.</p>
+    <p>© 2026 Pyrelit. All rights reserved.</p>
+  </footer>
+</body>
+</html>
