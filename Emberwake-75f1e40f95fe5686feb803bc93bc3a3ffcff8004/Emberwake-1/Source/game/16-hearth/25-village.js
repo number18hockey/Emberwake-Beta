@@ -229,7 +229,7 @@ function hVilTick() {
     if (L) { const s = hearthSprite('house', L.lv, L.seed), [mx, by] = hLotAt(key), dx = mx - s.ax + s.door, e = hVilNew('kid', dx, by + 1, { n, home: key, hx: dx, hy: by + 1, st: 'play', sk: 20 + (HVKID.indexOf(n) % 8) }); if (V.first) { e.x = e.px = mid + frand(-60, 60); e.y = e.py = frand(HPLAN.r0 + 6, HVPLAY.y1); } }
   }
   // the night watch, once there is a tower or a wall to keep
-  if (hVilWatchOn() && G.dn <= .3 && !raid && !hVilCount('watch')) { const tw = Object.keys(S.lots).find(k => S.lots[k].k === 'tower' && S.lots[k].lv > 0), d = tw ? hVilDoor(hLotAt(tw)[0]) : hVilDoor(mid); hVilNew('watch', d[0], d[1], { hx: d[0], hy: d[1], sk: 25, st: 'walk', side: d[0] < mid ? -1 : 1 }); }
+  if (hVilWatchOn() && G.dn <= .3 && !raid && !hVilCount('watch')) { const tw = Object.keys(S.lots).find(k => S.lots[k].k === 'tower' && S.lots[k].lv > 0), d = tw ? hVilDoor(hLotAt(tw)[0]) : hVilDoor(mid); hVilNew('watch', d[0], d[1], { hx: d[0], hy: d[1], sk: 25, skin: hTradeSk(25, 'watchman'), hat: HHAT.watchman, st: 'walk', side: d[0] < mid ? -1 : 1 }); }
   // the stallkeepers, while the market is open
   if (hVilMarket()) for (const p of hVilProps()) if (p.stall !== undefined && !V.ppl.some(e => e.k === 'keep' && e.stall === p.stall && !e.gone)) { const d = hVilDoor(p.x); hVilNew('keep', d[0], d[1], { hx: d[0], hy: d[1], stall: p.stall, g: p.g, sx: p.x, sy: p.y, sk: 21 + p.stall * 3, st: 'go' }); }
   hInnTick(raid);   // (the tavern's keeper: 42-townlife.js)
@@ -271,6 +271,7 @@ function hVilOne(e, raid, fest) {
       break;
     }
     case 'inn': hInnOne(e, raid, home); break;
+    case 'visit': hEvOne(e, raid, home); break;   // (whoever has come up the road: 57-visitors.js)
     case 'kid': {
       if (raid || !(fest || (G.clock > .03 && G.clock < .55)) || !S.lots[e.home]) { e.st = 'home'; }
       if (e.st === 'home') { e.tx = e.hx; e.ty = e.hy; if (hVilRun(e, raid ? 1.05 : .7)) e.gone = 1; break; }
@@ -321,7 +322,7 @@ function hVilHand(P, main) {
   return [(main ? shx : shx - 1.5) + cos(A) * L, shy + sin(A) * L];
 }
 function hVilDraw(e, x, y) {
-  const S = SK[e.sk] || SK[20], t = TOWN.t + e.seed, kid = e.k === 'kid', k = kid ? .72 : 1, a = e.cheer > 0 ? 'cheer' : e.act;
+  const S = e.skin || SK[e.sk] || SK[20], t = TOWN.t + e.seed, kid = e.k === 'kid', k = kid ? .72 : 1, a = e.cheer > 0 ? 'cheer' : e.act;   // (skin, hat: the coat and hat of a calling, 54-trades.js)
   let held = null;
   drawEnt(48, 24, 40, c => {
     const P = basePose(); let wp = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
@@ -338,6 +339,7 @@ function hVilDraw(e, x, y) {
     else if (a === 'look') { P.head = -.15; P.armA = 1.35; }
     else if (HACT[a]) { const w = HACT[a].pose(P, t, e); if (w) wp = w; }   // (the innkeeper's: 42-townlife.js)
     if (e.k === 'watch') { wp = IT.flint_spear; P.wAng = -1.62; if (a !== 'cheer') { P.armA = .62; P.armExt = .72; } P.armB = .95; P.armBext = .8; }
+    if (e.hat) P.hat = e.hat;
     c.save(); c.scale(e.face * k, k); drawRig(c, P, S, wp && wp.held ? wp : null, null, null); if (HACT[a] && HACT[a].prop) HACT[a].prop(c, P, t, e);
     // what is carried that the rig cannot hold: the lamplighter's pole, the watch's lantern
     if (e.k === 'lamp') { const h = hVilHand(P, true), up = a === 'light', ex = up ? 7 : -6, ey = up ? -22 : -19; c.fillStyle = HPAL.wood[2]; for (let i = 0; i <= 22; i++) c.fillRect(round(h[0] + ex * i / 22), round(h[1] + ey * i / 22), 1, 1); c.fillStyle = HPAL.iron[3]; c.fillRect(round(h[0] + ex) - 1, round(h[1] + ey) - 1, 2, 2); held = [h[0] + ex, h[1] + ey - 1]; }
@@ -345,7 +347,8 @@ function hVilDraw(e, x, y) {
     c.restore();
   }, x, y, { unlit: 1 });
   e.lx = held ? x + e.face * k * held[0] : null; e.ly = held ? y + k * held[1] : null;
-  if (e.k === 'cart') { const s = hearthSprite('handcart', e.load ? e.gd : 0, 0); ctx.save(); ctx.translate(round(x + e.face * 10), 0); ctx.scale(e.face, 1); ctx.drawImage(s.cv, -s.ax, round(y) - s.h + 1); ctx.restore(); }
+  // (the carter's handcart, and the peddler's: 57-visitors.js)
+  if (e.k === 'cart' || e.cart) { const s = hearthSprite('handcart', e.load ? e.gd : 0, 0); ctx.save(); ctx.translate(round(x + e.face * 10), 0); ctx.scale(e.face, 1); ctx.drawImage(s.cv, -s.ax, round(y) - s.h + 1); ctx.restore(); }
 }
 // after the dark: the watch's lantern, the lamplighter's wick, and a word between two who stand talking
 function hVilOver(c) {
@@ -356,6 +359,7 @@ function hVilOver(c) {
     if (e.k === 'lamp') { c.fillStyle = (TOWN.t >> 2) & 1 ? '#ffd35a' : '#ff9a3d'; c.fillRect(round(e.lx), round(e.ly) - 1, 1, 2); }
   }
   for (const f of HS.folk) { const p = f.chat; if (!p || f.out || f.in || f.st !== 'idle' || ((floor(TOWN.t / 80) + (f.n < p.n ? 0 : 1)) & 1)) continue; hVilBubble(c, round(f.x) + f.face * 3, round(f.y) - 31); }
+  hLifeOver(c);   // (the lanterns of the town's own people, the stranger's eyes: 55-homes.js)
 }
 function hVilBubble(c, x, y) {
   c.fillStyle = '#120d1f'; c.fillRect(x - 5, y - 1, 11, 7); c.fillRect(x - 6, y, 13, 5); c.fillStyle = '#f4efe6'; c.fillRect(x - 4, y, 9, 5); c.fillRect(x - 5, y + 1, 11, 3);
@@ -378,7 +382,8 @@ function hVilNear(put) {
 
 // ---------------- the town turns out ----------------
 // a festival, when the fire is raised: bunting, sparks off the hearth, and everyone with nothing to do dancing round it
-function hVilFest() { if (HS && HS.fire >= 2) HVIL.fest = 2700; }
+// (and every home is the happier for it for days: 55-homes.js)
+function hVilFest() { if (HS && HS.fire >= 2) { HVIL.fest = 2700; if (HS.life) HS.life.fest = hTownDay(); } }
 // something is finished: whoever is about and idle turns to look, and cheers
 function hVilCheer(x) {
   for (const f of HS.folk) if (!f.out && !f.in && !f.job && f.st === 'idle' && abs(f.x - x) < 180) { f.cheer = 60; f.face = x >= f.x ? 1 : -1; }

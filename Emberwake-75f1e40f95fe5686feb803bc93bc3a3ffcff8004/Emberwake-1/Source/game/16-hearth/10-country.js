@@ -246,7 +246,8 @@ function hTownBlocks() {
   const S = HS, mid = hMid(), under = [];
   for (const key in S.lots) {
     const L = S.lots[key]; if (L.x === undefined) continue; under.push(hApron(hLotBox(key))); if (L.k === 'farm' || L.k === 'range') continue;
-    const s = hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), b = hLotBox(key), row = HB[L.k].row, w = max(4, min(b[2] - b[0] - 6, s.w - 4)), d = row === 'x' ? 5 : row === 's' ? min(b[3] - b[1] - 8, 14) : min(b[3] - b[1] - 6, max(12, round(s.h * .5)));
+    // (a length of fence or wall takes its whole width, so that lengths side by side make one run: 58-decor.js)
+    const s = hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), b = hLotBox(key), row = HB[L.k].row, w = HB[L.k].run ? b[2] - b[0] : max(4, min(b[2] - b[0] - 6, s.w - 4)), d = row === 'x' ? 5 : row === 's' ? min(b[3] - b[1] - 8, 14) : min(b[3] - b[1] - 6, max(12, round(s.h * .5)));
     hBlock(L.x - w / 2, L.y - d, L.x + w / 2, L.y - 1, { lot: key });
   }
   hUnderSet(under);

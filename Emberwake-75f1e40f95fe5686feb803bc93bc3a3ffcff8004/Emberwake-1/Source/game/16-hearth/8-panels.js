@@ -164,9 +164,11 @@ function hMiniDraw(c, x, y, w, h) {
 // a rider's offer, a choice to be made: it waits until it is answered
 function hAskDraw(c, box) {
   const A = TOWN.ask; if (!A) return; const uw = VS.uw, uh = VS.uh, w = min(uw - 12, 264), rows = []; for (const t of A.lines) for (const l of wrapText(t, w - 20)) rows.push(l);
-  const h = 16 + rows.length * 9 + 28, x = round((uw - w) / 2), y = max(40, round(uh * .36 - h / 2)); c.globalAlpha = clamp(A.t / 12, 0, 1);
+  // the answers, in as many lines of buttons as they need (a peddler has more wares than one line holds: 57-visitors.js)
+  const bl = []; { let bx = 0, ln = 0; for (const o of A.opts) { const bw = textW(o[0]) + 16; if (bx && bx + bw > w - 20) { bx = 0; ln++; } bl.push([bx, ln, bw]); bx += bw + 5; } }
+  const nl = bl.length ? bl[bl.length - 1][1] + 1 : 1, h = 16 + rows.length * 9 + 9 + nl * 19, x = round((uw - w) / 2), y = max(40, round(uh * .36 - h / 2)); c.globalAlpha = clamp(A.t / 12, 0, 1);
   hPlate(c, x, y, w, h, 'panel', A.col); box(x, y, w, h); hPlaque(c, x + w / 2, y - 5, A.title, { col: '#fff1c8' }); rows.forEach((l, i) => drawText(c, l, x + 10, y + 13 + i * 9, HUI.paper));
-  let bx = x + 10; for (const o of A.opts) { const bw = textW(o[0]) + 16; hBtn(c, bx, y + h - 21, bw, 15, o[0], () => { TOWN.ask = null; o[1](); G.dirty = true; }, { off: !!o[2], why: o[3], main: bx === x + 10 && !o[2] }); bx += bw + 5; }
+  A.opts.forEach((o, i) => { const [ox, ln, bw] = bl[i]; hBtn(c, x + 10 + ox, y + h - 21 - (nl - 1 - ln) * 19, bw, 15, o[0], () => { TOWN.ask = null; o[1](); G.dirty = true; }, { off: !!o[2], why: o[3], main: i === 0 && !o[2] }); });
   c.globalAlpha = 1;
 }
 // what is under the mouse, if it is somebody
@@ -267,7 +269,7 @@ function drawTownHud(c) {
     const f = TOWN.hoverFolk, hk = TOWN.hoverKey, q = TOWN.hoverUnit;
     if (TOWN.place && (hk || TOWN.place.k !== 'gate')) TOWN.tip = hPlaceTip(hk);   // (on the land: will it go here)
     else if (q && (cmd || !HWD.danger)) TOWN.tip = hUnitTip(q);
-    else if (f) { const d = hFolkDoing(f); TOWN.tip = [[f.n, HUI.gold, HICON.folk], [d[0], HUI.text], [d[1], HUI.dim, hMarkIc(hMarkOf(f))]]; }
+    else if (f) TOWN.tip = hFolkTip(f);   // (their trade, their turn of mind, how they are at home: 55-homes.js)
     else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [['THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold], [g.lv ? HGATE[g.lv].n.toLowerCase() + (g.hp <= 0 ? ', broken through' : '') : 'open: click to close it with a gate', HUI.dim]]; } }
     else if (hk && hk !== TOWN.sel) { const L = S.lots[hk], i = hKeyI(hk); TOWN.tip = hk === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], ['town level ' + HROMAN[S.fire] + ': ' + HFIRE[S.fire].n.toLowerCase(), HUI.dim]] : abs(i) > hReach() ? [['BEYOND THE LIGHT', HUI.mute]] : L ? hLotTip(hk, L) : [[hKeyRow(hk) === 's' ? 'OPEN GROUND' : S.ruins[hk] ? 'OLD WALLS' : 'EMPTY PLOT', '#fff1a8', HUI_IC.hammer], ['click to build', HUI.mute]]; }
   }

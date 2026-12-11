@@ -63,11 +63,11 @@ The fire's light claims **the land**: a broad, rounded stretch of ground about t
 ![Laying a building out: an inn in hand, its squares green, the trees that would come down first notched, and the edge of the land pegged out in gold](pictures/hearth_build.jpg)
 
 - **Putting a building down.** Press **B**, then a building. The ledger shuts, and under the pointer stand the squares it would take, held to the grid, with a ghost of it over them: green where it will go, red where it will not, and the tip says why (outside the land; rock, water or bog under it; on the road; too close to another building; on the hearth's square, the green beside it or the market place over the road). Click to put it there. Hold **Shift** to keep it in hand for another, and press **Esc** or the right button to put it away. Or drag the building straight out of the ledger and let go on the land. You lay buildings out at home, not out in the country (all but a wayfire, below).
-- **The ground each takes.** A lantern, a border brazier or a wayfire takes one square; a home, a store, a watchtower, a well or a shrine two by two; a field, a woodcutters' camp, an archery range, a market or an apothecary three by two; the keep and the kennel four by four; anything else three by three. A building keeps the step before its door clear. One whose picture grows wider as it is raised needs the room beside it to grow, and its card says what stands in the way.
+- **The ground each takes.** A lantern, a border brazier, a wayfire or any of the decorations (see *Decorations and paving*) takes one square; a home, a store, a watchtower, a well or a shrine two by two; a field, a woodcutters' camp, an archery range, a market or an apothecary three by two; the keep and the kennel four by four; anything else three by three. A building keeps the step before its door clear; two decorations need no step between them, and stand shoulder to shoulder. One whose picture grows wider as it is raised needs the room beside it to grow, and its card says what stands in the way.
 - **Trees.** Put a building down on wooded ground and the trees under it (and just in front, where they would hide it) are marked to come down first; it waits until they have. Marked trees fall one at a time, quicker for each of the town with no trade who takes an axe to them (up to three), and every tile of wood felled is 2 wood in the store. **CLEAR TREES** (in **BUILD**, under **THE LAND**) marks trees ahead of time: press and drag over them on the land. The right button takes the marks off where it is pressed, or puts it away. An old ruin under a new building gives up its stone.
 - **Past the walls.** A **border brazier** (from a campfire) is set just outside the land. Built and lit, it claims a ring of ground about it, built on like the town's own for as long as the hearth burns. The town keeps one at a campfire, two from a great fire, three from a high beacon and four from a crown of embers. A **wayfire** is lit anywhere near where you stand, out in the country too, up to four of them: a light in the dark, and whoever rests by one mends.
 - **What stood there.** A street lamp, a garden tree, a fence or a signpost makes way for a building put down over it, and is back if the building is taken down.
-- **The ways between.** The town's people walk round buildings, not through them, and their feet wear the ground they cross most, first into a track and then a path, each quicker underfoot. Grass grows back over a way nobody walks any more.
+- **The ways between.** The town's people walk round buildings, not through them, and their feet wear the ground they cross most, first into a track and then a path, each quicker underfoot. Grass grows back over a way nobody walks any more. Paving you lay yourself (**PAVE THE GROUND**) never wears away.
 - **A town from before.** A town laid out on the old plots, along the street, keeps its buildings where they stand, each with the room it will grow into.
 - **Word across the top.** A deed, or something the council has learned, comes as a notice under the top bar, and goes again by itself. On a narrow window it stands beside the news down the left, or the news gives way to it while it is there.
 - **A great foe.** While one of the great ones of the country is near (see *The country*), its name and its wounds go across the top of the screen.
@@ -294,19 +294,46 @@ Some of what a town does is remembered: its first light, the first roof, five so
 
 Wanderers come to a fire that burns well, if there is a free bed and something to eat. A workplace takes the hands it needs by itself: **+** and **-** on its card say how many. Anyone left over has **no trade**: those are the hands that build with you, carry buckets to a fire, and can be trained as soldiers.
 
-- Point at a person to see who they are and what they are doing. **E** beside one talks to them.
+- Point at a person to see who they are, their trade and turn of mind, how content they are at home (and why), and what they are doing. **E** beside one talks to them.
 - **L** opens the ledger at the town's people; **K** has the soldiers, the beasts and the fallen.
 - With nothing to eat, hungry hands work at half the pace, and in the end somebody leaves.
 - Work is done by daylight. At night the lamps are lit and the town sleeps.
 
 ![A town some way along](pictures/hearth_town.jpg)
 
+### Trades and turns of mind
+
+- **Every trade dresses for it**, so the street can be read at a glance: a woodcutter in green with a hood, a quarryman in grey with a cap, a blacksmith bare-armed in a leather apron and a red kerchief, an herbalist in a wide straw hat with a sprig in it, an innkeeper in a white apron and cap, a scribe in a long blue robe with a quill in the hat, a watchman in a red tabard over mail with a kettle helm, and a beastkeeper in a fur mantle and cap. Farmers, miners (a candle on the cap), sawyers, masons and traders have coats and hats of their own as well.
+- **A turn of mind each**, always the same for the same name: **diligent** (works a tenth harder), **hardy** (a fifth harder felling, quarrying, mining or farming), **steady** (a fifth harder at the saw pit, the stoneworks, the forge or the market), **nimble** (a fifth quicker on their feet), **cheerful** (the home they share is the more comfortable), **sharp** (a tower they keep reaches a tenth further again), **gentle** (beasts they keep train for 15% less again) and **grumbling** (works a tenth harder, and sours the home they share).
+
+### Posts
+
+Some buildings want someone at them who has no yard of their own. Whoever the yards and the builders can spare goes to them, keeping one free besides (and another while trees are marked for felling). The posts are filled in this order, and when hands run short the last of them are given up first:
+
+| Post | Who keeps it | What it gives |
+|---|---|---|
+| **The tavern** | an **innkeeper**: sweeps the step and keeps the door by day, pours after dark | wanderers come 15% sooner; the evening's innkeeper is one of your own |
+| **The apothecary** | an **herbalist**: tends and waters the herb beds | a salve put by every morning, even at an apothecary of the first level; with witchcraft known, about one morning in three a mandrake root as well |
+| **A watchtower** | a **watchman**: walks round the tower by day, keeps watch at its foot through the night | its bow reaches a quarter further |
+| **The beast pens** | a **beastkeeper**: feeds the beasts and tends the pens | training there takes a quarter less food and a quarter less time |
+| **The council hall** | a **scribe**: at the council's books | the council learns a quarter faster |
+
+One keeps each; a tavern or an apothecary of the third level takes two, and so do the pens and the council hall from their third. A sharp eye is sent to a tower and a gentle hand to the pens, where there is one. What a post gives counts from the moment someone keeps it, whether or not they are standing at it just then.
+
+### Home, supper and lanterns
+
+- **A bed each.** Everyone has a bed under a roof, in a home or the keep: the free one nearest their work, kept for as long as it stands. With none free they sleep by the fire.
+- **Comfort.** A home is the more comfortable for a well, the tavern or the hearth near its door, a track, a path or paving up to the door, a better roof, decorations about it and cheerful company under it; the less for the noise of a forge, a mine, a quarry, a saw pit or a stoneworks next door, a grumbler at the table, or an empty store. Sleeping rough is worst. A Hearth Festival lifts every home for three days.
+- **Mood.** Comfort makes each of them **glum**, **settled**, **content** or **happy**. Point at someone to see theirs and why; the town's page in the ledger (**L**) shows everyone's, and the town's all told. At their trade they work up to 15% harder for a comfortable home and as much as a tenth slower for a wretched one, never past the most a yard can do.
+- **Supper.** Late in the day, while there is food in the store, the yards and the day's posts stop and the town eats together: round the hearth with their bowls, or at the tavern's door if that is nearer home. Then they go home.
+- **Lanterns.** After dark, whoever is still about carries a lantern, and it lights the ground round them.
+
 ### The town at work
 
 - **At their trade, where you can see it.** Woodcutters walk out of the nearer gate to the trees past it, fell one and carry the logs home. Quarrymen break stone at the quarry's face. Miners dig the pit and, once there is a shaft, go down it and come up with the ore. At the forge the anvil rings and the bellows breathe; sawdust flies at the sawmill, chips at the stoneworks, and traders haggle at the market. What a yard makes is carried to the store.
 - **Builders** go to the store between blows for what the building is made of, and carry it back.
 - **Chores.** Those with no trade mend a gate that was hacked at (faster than it mends by itself, out of the same wood), and run water to a fire: every bucket thrown puts it out sooner. A fire takes a mender off the gate.
-- **The tavern** has an innkeeper at its door, and after dark some of the town stand drinking there before bed.
+- **The tavern** has an innkeeper at its door (one of your own, once someone keeps it as their post), and after dark some of the town stand drinking there before bed.
 - What is made, and how fast, is as it was: a yard counts its hands wherever they stand.
 
 ### When the bell rings
@@ -320,7 +347,7 @@ Wanderers come to a fire that burns well, if there is a free bed and something t
 
 ### At a glance
 
-- A small sign over a head says what they are about: a **hammer** at work (or on the way to it), a **sack** carrying, a **moon** at rest (home for the night, by the fire, at the tavern or the stalls, in talk), a **question** with no trade and nothing to do, a red badge with a **!** running for cover, a **bell** for whoever rings it. A squad walking its beat has a **shield** over its first man, and so does the night watch on his round.
+- A small sign over a head says what they are about: a **hammer** at work (or on the way to it), a **sack** carrying, a **moon** at rest (home for the night, by the fire, at supper, at the tavern or the stalls, in talk), a **question** with no trade and nothing to do, a red badge with a **!** running for cover, a **bell** for whoever rings it. A squad walking its beat has a **shield** over its first man, and so do the night watch on his round and a watchman at his tower. Someone at a post has the **hammer** of work.
 - The village's own people show them too: the lamplighter, the innkeeper and the stallkeepers at work, the carter with his load. The children at play show none, until they run. A few standing together at the same thing share one sign.
 - **TOWN MARKS** in the settings: **NEAR** (as it starts) shows the signs of those a few steps from you, and everyone's while you look over the whole field (see *The command view*) or the bell has rung. **ALL** shows everyone's, and **OFF** none.
 - Point at someone and the tip has the same sign beside what they are doing. Point at a soldier of a posted squad and it says what his squad is about.
@@ -342,9 +369,42 @@ A town is more than its buildings, and the rest of it grows with the fire too.
 
 ![The square on a market morning](pictures/hearth_village.jpg)
 
-None of this is saved: it is worked out afresh from the town (its fire, its homes, its walls and the hour) whenever it is wanted. The children, the lamplighter, the watch, the stallkeepers and the carters are the game's own, like everyone else in your town.
+None of this is saved: it is worked out afresh from the town (its fire, its homes, its walls and the hour) whenever it is wanted. The children, the lamplighter, the watch, the stallkeepers and the carters are the game's own, like everyone else in your town. (What you put down yourself is kept: the decorations and the paving below, who keeps which post, and whoever is waiting in the street.)
 
 ![Dusk: the lamplighter on the round, and the town by the fire](pictures/hearth_dusk.jpg)
+
+### Beasts about the town
+
+- Hens scratch before a field and a pig roots there from its second level (sheep graze too, from its third); horses stand before the stables, more at each level; and there is a dog for every second home, three at most. They wander their yards by day and stand still after dark. A dog keeps to the street before its home, trots over to you when you come by, and lies down at its door at night.
+- A dog barks at a raider or a beast of the wild that comes near it. **E** beside one gives it a pat.
+- The forge's chimney throws sparks while the smiths are at it.
+
+### Who comes up the road
+
+From the town's third day, every two or three days someone comes up the road by morning and waits in the street for you to speak with them (**E**). They go at the end of the day, or as soon as fighting starts.
+
+- **A peddler** with a handcart: three bargains of the day, each once (food for iron, wood for planks, stone for blocks, iron for steel, food and wood for ember, planks for a crystal, and, if you have the craft, food for a mandrake root). A bargain is offered only while the store has room for it.
+- **Refugees** off the burned farms, two to four of them: **TAKE THEM IN** (as many as there are free beds for: they stay as your own), give them **BREAD** for the road (3 food each, and the realm hears of it), or send them on.
+- **The crier asks for a Hearth Festival**: hold it for 20 food and 10 wood, and the fire is a feast (bunting and dancing), the realm hears of it, and every home is the happier for three days. Not while a feast is already on.
+- **A hooded stranger** at dusk, once you know a spell: a spell you have not learned yet (a relic and 6 ember), your well of essence 5 deeper (a relic; sixty deeper at the most), or two reagents for the satchel (8 food and 2 ember). Each once a visit.
+
+### Decorations and paving
+
+Under **THE VILLAGE** in **BUILD**, put down like any building (one square each, raised by the builders in a few seconds):
+
+| Decoration | Costs | For the homes about it |
+|---|---|---|
+| **FLOWERBED** | 2 wood, 1 stone | +0.5 comfort |
+| **BENCH** | 6 wood | +0.5 |
+| **FENCE** | 2 wood | +0.15: lengths side by side join into one run, and feet go round it |
+| **DRY-STONE WALL** | 3 stone | +0.15: lengths join as a fence's do |
+| **SIGNPOST** | 4 wood | +0.25 |
+| **BANNER** | 5 wood | +0.5 |
+| **FIRE BOWL** | 4 stone, 2 wood | +0.5, and light after dark |
+
+A home counts what stands within a short walk of its door, up to +2 all told. Decorations need no step between them: a bench can stand right in front of a fence, flowers right behind it.
+
+**PAVE THE GROUND**, in the same place, lays setts a square of the ground at a time: press and drag over open ground or the road on the land, a stone a square (2000 squares at most). It is walked as quickly as a worn path, never wears away, and a home paved up to its door is the more comfortable. The right button lifts a square again and gives its stone back; pressed where nothing is paved, it puts the paving away (so does **Esc**). Not over trees (clear them first), past the land, or under anything that stands.
 
 ## Your own arms
 

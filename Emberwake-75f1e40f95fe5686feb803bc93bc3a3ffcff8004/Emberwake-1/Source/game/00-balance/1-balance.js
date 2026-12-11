@@ -243,6 +243,7 @@ const BALANCE_CONFIG = {
       house: [2, 2], store: [2, 2], tower: [2, 2], well: [2, 2], shrine: [2, 2],
       farm: [3, 2], lumber: [3, 2], range: [3, 2], market: [3, 2], apothecary: [3, 2],
       keep: [4, 4], kennel: [4, 4],
+      flowers: [1, 1], seat: [1, 1], paling: [1, 1], drywall: [1, 1], waypost: [1, 1], banner: [1, 1], firebowl: [1, 1],   // (the village's own: 58-decor.js)
       other: [3, 3]
     },
     // the works that may stand outside the land
@@ -276,5 +277,77 @@ const BALANCE_CONFIG = {
   paths: { fade: .985, fadeEvery: 600, faint: 6, worn: 18, most: 60, cost: [1, .88, .74], speed: [1, 1.04, 1.1] },
   // ---- finding the way about the town (5-folk.js, 25-village.js, 47-freeform.js) ----
   // perTick: how many walkers may look for a way round in one tick (the rest walk straight a moment longer)
-  route: { perTick: 5, most: 2400 }
+  route: { perTick: 5, most: 2400 },
+  // ---- the village's own life: trades and posts, homes, supper, beasts, who comes up the road, decorations ----
+  // (16-hearth/54-trades.js, 55-homes.js, 56-livestock.js, 57-visitors.js, 58-decor.js)
+  village: {
+    // the posts that those with no yard of their own keep, in the order they are filled; how many hands each wants at
+    // each of its levels; spare: so many with no trade are never posted (to fell and to build), and so many more while
+    // something is going up (build.work.hands). What one standing at their post does:
+    //   herb    the herbalist: the morning salve comes from the herb garden's first level, and some mornings (root, of 1)
+    //           a mandrake root is put by for you
+    //   inn     the innkeeper: wanderers come so much sooner, on top of what the tavern itself does
+    //   scribe  each scribe at the council hall's door: its learning goes so much faster
+    //   watch   the watchman at a tower's foot: its bow reaches so much further
+    //   keeper  the beastkeeper at the pens: training takes so much less food, and so much less time
+    posts: {
+      order: ['tavern', 'apothecary', 'tower', 'kennel', 'council'], spare: 1,
+      staff: { tavern: [1, 1, 2], apothecary: [1, 1, 2], tower: [1, 1, 1, 1], kennel: [1, 1, 2, 2], council: [1, 1, 2, 2] },
+      herb: { root: .35 }, inn: { come: .15 }, scribe: { k: .25 }, watch: { range: .25 }, keeper: { food: .25, time: .25 }
+    },
+    // each of the town's people has a turn of mind (worked out from their name, so it is never saved). work: they work
+    // so much harder (at the kinds of yard listed, or at any); walk: so much quicker on their feet; home: what they add to
+    // the comfort of whoever shares their roof; watch: a tower they keep reaches so much further again; keep: training
+    // costs so much less again, at the pens they keep
+    traits: {
+      diligent: { work: .1 }, hardy: { work: .2, at: ['lumber', 'mason', 'mine', 'farm'] }, steady: { work: .2, at: ['sawmill', 'stoneworks', 'forge', 'market'] },
+      nimble: { walk: .2 }, cheerful: { home: 1 }, sharp: { watch: .1 }, gentle: { keep: .15 }, grumbling: { work: .1, home: -.5 }
+    },
+    // how content each is at home, in points: well, tavern and hearth for each within r pixels of their door; path for a
+    // track or a path worn to it (paved for paving); level for each level of the home past the first; noise less for each
+    // noisy yard within noiseR (noiseMost at most); what the decorations about it give (decorMost at most); rough with no
+    // bed of their own; fest for festDays after a festival; hungry while the store is bare. Their mood: glum below mood[0],
+    // settled, content from mood[1], happy from mood[2]. Each point is work more at their trade, never below workMin or past
+    // workMost (and everything together never past econ.yieldMost)
+    comfort: {
+      r: 130, well: 1, tavern: .75, hearth: .5, path: [0, .5, .75], paved: 1, level: .25, noise: .5, noiseR: 90, noiseMost: 1.5,
+      noisy: ['forge', 'mine', 'sawmill', 'mason', 'stoneworks'], decorMost: 2, rough: -1, fest: 1, festDays: 3, hungry: -1.5,
+      mood: [0, 1.5, 3], work: .04, workMin: .9, workMost: 1.15
+    },
+    // supper: from this time of day (the clock, 0 to 1) until dark, while there is food in the store, the town eats
+    // together round the hearth, or at the tavern's door if that is nearer home (tavern: so many places there).
+    // A lantern is carried by whoever is about once the daylight is below dark; r: how far it lights
+    supper: { from: .52, tavern: 8 },
+    lantern: { dark: .42, r: 30 },
+    // the beasts about the town, by the level of the yard: hens, pigs and sheep at each field, horses at the stables; a
+    // dog for every dogPer homes, dogs at most. A dog barks at whatever of theirs comes within bark pixels of it
+    beasts: { hens: [2, 3, 4], pigs: [0, 1, 2], sheep: [0, 0, 2], horses: [2, 3, 4], dogPer: 2, dogs: 3, bark: 200 },
+    // who comes up the road: nobody before day first (and never before a campfire), then one every gap[0]..gap[1] days,
+    // by weight among those who can be met (the stranger once a spell is known; a festival once the stores can pay for it
+    // and there are three to dance). What each asks, and gives
+    events: {
+      first: 3, gap: [2, 3], weight: { peddler: 3, refugees: 2, festival: 2, stranger: 2 },
+      // the peddler: three of these each visit, each once (give: what the town pays; get: what it has for it; reag: a
+      // reagent for the satchel)
+      peddler: [{ give: { food: 12 }, get: { iron: 4 } }, { give: { wood: 20 }, get: { planks: 8 } }, { give: { stone: 20 }, get: { blocks: 6 } }, { give: { iron: 10 }, get: { steel: 2 } },
+        { give: { food: 8, wood: 8 }, get: { ember: 3 } }, { give: { food: 10 }, get: {}, reag: 'root' }, { give: { planks: 12 }, get: { crystal: 1 } }],
+      // refugees: how many (from..to); bread for each on their way, and the renown it is worth
+      refugees: { n: [2, 4], bread: 3, renown: 2 },
+      // a festival: what it costs, and the renown it is worth
+      festival: { cost: { food: 20, wood: 10 }, renown: 3 },
+      // the hooded stranger at dusk: a spell not yet known, of those in teach (the first of them you lack); essence beyond
+      // the first sixty (ess more, max at most); two reagents
+      stranger: { spell: { relics: 1, ember: 6 }, teach: ['hex', 'leech', 'frost', 'storm', 'familiar'], well: { relics: 1, ess: 5, max: 60 }, reag: { food: 8, ember: 2, n: 2 } }
+    },
+    // decorations (58-decor.js), put down anywhere on the land as a building is: what each costs, and what it gives the
+    // comfort of the homes within comfort.r of it
+    decor: {
+      flowers: { cost: { wood: 2, stone: 1 }, give: .5 }, seat: { cost: { wood: 6 }, give: .5 }, paling: { cost: { wood: 2 }, give: .15 },
+      drywall: { cost: { stone: 3 }, give: .15 }, waypost: { cost: { wood: 4 }, give: .25 }, banner: { cost: { wood: 5 }, give: .5 },
+      firebowl: { cost: { stone: 4, wood: 2 }, give: .5 }
+    },
+    // paving: what a square of it (a tile of the ground) takes from the store, and gives back when it is lifted; most: the
+    // most squares the town may lay
+    pave: { stone: 1, back: 1, most: 2000 }
+  }
 };

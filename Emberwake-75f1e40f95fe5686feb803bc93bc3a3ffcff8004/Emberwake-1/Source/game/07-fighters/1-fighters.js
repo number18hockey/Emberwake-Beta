@@ -399,7 +399,9 @@ function armDraw(x, sx, sy, ang, ext, col, hand) {
 function basePose() { return { l1a: .08, l1b: .08, l2a: -.08, l2b: -.08, lean: 0, bob: 0, armA: 1.15, armExt: .8, armB: 1.75, armBext: .85, wAng: -.6, wOff: 0, rot: 0, head: 0, crouch: 0, tuck: 0, kick: 0, stance: 0 }; }
 // a hat sits on the head and nods with it (1 ember, 2 crown, 3 frost). It rides on the pose, not on the look:
 // looks are shared with the people of the camp, and they wear no hats.
+// (a hat may also be a picture of its own, drawn in the head's frame: the hearth's trades wear theirs, 16-hearth/54-trades.js)
 function drawHat(x, hat) {
+  if (typeof hat === 'function') { hat(x); return; }
   if (hat === 1) { x.fillStyle = '#7a3222'; x.fillRect(-4, -11, 8, 2); x.fillStyle = '#ff8a3d'; x.fillRect(-3, -14, 6, 3); x.fillStyle = '#ffd35a'; x.fillRect(-1, -16, 2, 2); }
   else if (hat === 2) { x.fillStyle = '#ffd35a'; x.fillRect(-4, -12, 8, 3); x.fillStyle = '#fff1a8'; x.fillRect(-3, -15, 2, 3); x.fillRect(1, -15, 2, 3); x.fillRect(-1, -14, 2, 2); }
   else if (hat === 3) { x.fillStyle = '#4fd8c8'; x.fillRect(-4, -12, 8, 2); x.fillStyle = '#c9fff6'; x.fillRect(-2, -15, 4, 3); x.fillStyle = '#8ff5e6'; x.fillRect(-1, -17, 2, 2); }

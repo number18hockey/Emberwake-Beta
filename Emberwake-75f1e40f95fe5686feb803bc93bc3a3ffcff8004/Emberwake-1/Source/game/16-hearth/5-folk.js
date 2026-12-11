@@ -62,6 +62,7 @@ function hStoreDoor(x) {
 // no country to walk, the old street walk: out to the road, along it, then across to the door)
 function hStep(f, sp) {
   if (hTech('cobbles')) sp *= 1.33;   // (cobbled streets)
+  sp *= hFolkPace(f);   // (the nimble are quicker on their feet: 54-trades.js)
   const r = hRoute(f, sp); if (r !== null) return r;
   const dx = f.tx - f.x;
   if (abs(dx) > 1.5) {
@@ -98,10 +99,14 @@ function hFolkTick(day) {
     }
     if (hShelter(f, i, houses, T)) continue;   // (the bell has rung: into the keep, or indoors: 43-defence.js)
     if (hChore(f, T, site)) continue;   // (a gate to mend, a fire to carry water to)
-    // night: whoever has a load in hand brings it in, then everyone goes home (some by way of the tavern)
+    if (hSupper(f, i, day)) continue;   // (supper together at the end of the working day: 55-homes.js)
+    if (hPostTick(f, i, day)) continue;   // (at a post: the tavern, the herb beds, the council's door, a tower, the pens: 54-trades.js)
+    // night: whoever has a load in hand brings it in, then everyone goes home (some by way of the tavern): to a bed of their
+    // own, or by the fire with none (55-homes.js)
     if (!day && !(fest && !f.job) && f.st !== 'home' && f.st !== 'back' && f.st !== 'haul' && f.st !== 'come') {
       f.st = 'home'; f.in = 0; f.tool = null; f.chat = null;
-      if (houses.length) { f.hk = houses[i % houses.length]; hGoLot(f, f.hk); } else { f.hk = null; hGo(f, mid + (i % 2 ? 1 : -1) * (15 + ((i * 7) % 5) * 6), HPLAN.fire + 3 + (i * 3) % 8); }
+      const hk = f.home === undefined ? (houses.length ? houses[i % houses.length] : null) : f.home && S.lots[f.home] && S.lots[f.home].lv > 0 ? f.home : null;
+      if (hk) { f.hk = hk; hGoLot(f, hk); } else { f.hk = null; hGo(f, mid + (i % 2 ? 1 : -1) * (15 + ((i * 7) % 5) * 6), HPLAN.fire + 3 + (i * 3) % 8); }
       f.pub = hPubFor(f);
     }
     switch (f.st) {
@@ -166,18 +171,19 @@ function hFolkChat(f, S) {
   if (g) { f.chat = g; g.chat = f; f.ct = g.ct = 180 + ((Math.random() * 220) | 0); f.face = g.x >= f.x ? 1 : -1; }
 }
 function hFolkTalk(f) {
-  const L = f.job && HS.lots[f.job], k = G.dn < .3 ? 'night' : L ? (L.short ? 'short' : L.k) : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
+  const L = f.job && HS.lots[f.job], post = f.st === 'post' && hTradeOf(f), k = hEating(f) ? 'sup' : post ? post : G.dn < .3 ? 'night' : L ? (L.short ? 'short' : L.k) : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
   say(f.n + ': ' + lines[(f.seed + floor(worldDays() * 3)) % lines.length], 'wick'); sfx('ui');
 }
-// what someone is doing, in a few words (for the plan's tooltip and the ledger)
+// what someone is doing, in a few words (for the plan's tooltip and the ledger): [their trade, what they are at]
 function hFolkDoing(f) {
-  const L = f.job && HS.lots[f.job], trade = L ? ({ lumber: 'woodcutter', mason: 'quarryman', farm: 'farmer', forge: 'smith', mine: 'miner', sawmill: 'sawyer', stoneworks: 'mason', market: 'trader' })[L.k] || 'worker' : 'no trade yet';
+  const L = f.job && HS.lots[f.job], trade = hTradeOf(f) || 'no trade yet';   // (the trades: 54-trades.js)
   const now = hFolkNow(f, L) || (f.out ? 'out past the lamps' : f.in ? 'asleep' : f.st === 'home' ? (f.act === 'warm' ? 'by the fire' : 'going home') : f.st === 'haul' ? 'carrying ' + f.n8 + ' ' + f.carry + ' to the store' : f.st === 'back' ? 'coming in with a load' : f.st === 'leave' ? 'setting out' : f.st === 'field' ? (L && HB[L.k].make ? (L.short ? 'waiting: nothing to work' : 'making ' + hLotRes(L)) : 'in the field') : f.st === 'come' ? 'walking in' : f.act === 'build' ? 'building' : f.st === 'start' ? 'going to work' : 'idle');
   return [trade, now];
 }
 // one person, feet at (x, y)
+// (in the coat and the hat of their trade; a bowl in hand at supper; a lantern after dark: 54-trades.js, 55-homes.js)
 function hFolkDraw(f, x, y, plan) {
-  const S = SK[f.sk] || SK[9], t = TOWN.t + f.seed, moving = f.mv === 1 || (plan && f.mv === 2);
+  const tr = hTradeOf(f), S = hTradeSk(SK[f.sk] ? f.sk : 9, tr), t = TOWN.t + f.seed, moving = f.mv === 1 || (plan && f.mv === 2), eat = hEating(f), lan = !eat && hLanternOn(f); let held = null;
   drawEnt(48, 24, 40, c => {
     const P = basePose(); let wp = null, off = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
     if (moving) { const ph = f.ph, A = .7; P.l1a = sin(ph) * .8 * A; P.l1b = P.l1a - (.2 + .8 * max(0, cos(ph))) * A; P.l2a = sin(ph + PI) * .8 * A; P.l2b = P.l2a - (.2 + .8 * max(0, cos(ph + PI))) * A; P.bob = -abs(sin(ph)) * .9; P.armB = 1.6 - sin(ph) * .6; P.armA = 1.3 + sin(ph) * .3; }
@@ -195,9 +201,14 @@ function hFolkDraw(f, x, y, plan) {
     else if (f.act === 'sit') { P.crouch = 4; P.armA = .85; P.armB = 1.05; P.armExt = .7; P.armBext = .7; P.lean = -.04; }
     else if (f.act === 'chat') { P.armA = .8 + sin(t * .09) * .4; P.armExt = .9; P.head = sin(t * .03) * .06; }
     else if (f.act === 'shop') { P.armA = .55 + sin(t * .05) * .25; P.armExt = .95; P.lean = .08; }
+    if (eat) { const up = ((t + f.seed) % 150) < 34; P.armA = up ? -1.35 : .95; P.armExt = up ? .55 : .62; P.armB = 1.0; P.armBext = .55; }   // (a spoon to the mouth, now and then)
+    if (lan) { P.armB = .95; P.armBext = .8; }
     if (f.wave > 0 && !f.carry && !wp && f.act !== 'cheer') { P.armA = -2.1 + sin(t * .45) * .4; P.armExt = 1; }
+    P.hat = HHAT[tr] || 0;
     c.save(); c.scale(f.face, 1); drawRig(c, P, S, wp && wp.held ? wp : null, null, off);
     if (!f.carry) { const A = HACT[f.act], pr = A ? A.prop : HPROP[f.act]; if (pr) pr(c, P, t, f); }   // (an anvil, a stone being broken, a tankard)
+    if (eat) hPropBowl(c, P); else if (lan) held = hPropLantern(c, P);
     c.restore();
   }, x, y, plan ? { unlit: 1 } : { ly: -10 });
+  f.lx = held ? x + f.face * held[0] : null; f.ly = held ? y + held[1] : null;
 }

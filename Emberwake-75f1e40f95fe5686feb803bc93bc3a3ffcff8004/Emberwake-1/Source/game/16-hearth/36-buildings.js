@@ -38,8 +38,11 @@ function hWorksSave() { return { works: { salveDay: HS.works.salveDay } }; }
 // ---------------- each tick ----------------
 function hWorksTick() {
   const S = HS; if (TOWN.t % 60 !== 13) return;
-  // the apothecary's morning: a salve made and left for you, if you are short of one
-  if (hSalveLv() >= 2 && G.clock > .02 && G.clock < .3) { const d = hTownDay(); if (S.works.salveDay !== d) { S.works.salveDay = d; if (S.gear.salve < hSalveMax()) { S.gear.salve++; hSay('A salve from the apothecary, made this morning and put by for you.', '#7ddc6f'); G.dirty = true; } } }
+  // the apothecary's morning: a salve made and left for you, if you are short of one (from the herb garden too, with an
+  // herbalist at its beds; and some mornings the herbalist puts by a mandrake root for the witch: 54-trades.js)
+  const herb = hPostN('apothecary');
+  if ((hSalveLv() >= 2 || herb) && G.clock > .02 && G.clock < .3) { const d = hTownDay(); if (S.works.salveDay !== d) { S.works.salveDay = d; if (S.gear.salve < hSalveMax()) { S.gear.salve++; hSay('A salve from the apothecary, made this morning and put by for you.', '#7ddc6f'); G.dirty = true; }
+    if (herb && hWitchOn() && hh(d, 31, SEED | 0) < BALANCE_CONFIG.village.posts.herb.root) { hReagAdd('root', 1); hSay('The herbalist has put by a mandrake root for you, pulled this morning. It screamed.', HREAG.root.col); } } }
 }
 // essence fills twice as fast near the runic shrine, as it does by the old stones in the wild (31-wild-places.js asks)
 function hShrineNear(u) { const k = hKindOn('shrine'); if (!k || !u) return false; const [x, by] = hLotAt(k); return hypot(u.x - x, u.y - (by - 8)) < 70; }
@@ -55,5 +58,13 @@ function hGiveLines(L, d) {
   else if (L.k === 'spire') { out.push([HUI_IC.flask, 'spells: ' + pc(d.spell) + ' less essence, back ' + pc(d.spell) + ' sooner', '#c58cf2']); out.push([HUI_IC.flask, d.ess + ' more essence to draw on', '#c58cf2']); }
   else if (L.k === 'shrine') { out.push([HUI_IC.star, 'every rune you have cut: ' + pc(d.rune) + ' more', '#ffd35a']); out.push([HUI_IC.star, 'essence fills fast near it', '#c58cf2']); }
   else if (L.k === 'stables') out.push([HUI_IC.up, 'parties ride out and home ' + pc(d.ride) + ' sooner', HUI.text]);
+  // a post: who keeps it, and what that gives (54-trades.js)
+  const key = Object.keys(HS.lots).find(k => HS.lots[k] === L), P = BALANCE_CONFIG.village.posts, n = key && L.lv > 0 ? (P.staff[L.k] || [])[L.lv - 1] | 0 : 0;
+  if (n) {
+    const F = HS.folk.filter(f => f.post === key).map(f => f.n), k = F.length, tr = HTRADE[L.k];
+    const what = L.k === 'tavern' ? 'wanderers come ' + pc(P.inn.come) + ' sooner' : L.k === 'apothecary' ? 'a salve made every morning' + (hWitchOn() ? ', and now and then a mandrake root' : '') : L.k === 'council' ? 'the council learns ' + pc(P.scribe.k) + ' faster for each' : L.k === 'tower' ? 'its bow reaches ' + pc(P.watch.range) + ' further' : 'training takes ' + pc(P.keeper.food) + ' less food and time';
+    out.push([HICON.folk, (n > 1 ? tr + 's, ' + k + ' of ' + n + ': ' : tr + ': ') + (k ? F.join(', ') : 'nobody yet (one of the idle takes it up)'), k ? HUI.text : HUI.dim]);
+    out.push([HICON.folk, (k ? '' : 'with one: ') + what, k ? '#8ff5e6' : HUI.dim]);
+  }
   return out;
 }

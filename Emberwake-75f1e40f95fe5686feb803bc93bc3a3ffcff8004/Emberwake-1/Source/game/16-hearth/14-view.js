@@ -31,6 +31,7 @@ function hTownList(list, lights, shine, x0, x1) {
     if (typeof hWallList === 'function') hWallList(list, lights, x0, x1);
   }
   hVilList(list, lights, shine, x0, x1);
+  hAnimList(list, lights, x0, x1);   // (the hens, the pigs, the horses at the stables, the dogs: 56-livestock.js)
 }
 // one lot's part: what stands on it and its lights, or pegs where something could (lot: the light reaches it), or a ruin
 function hLotList(list, lights, shine, key, lot) {
@@ -68,6 +69,7 @@ function hearthRenderOver(al) {
   hSitesList(list, lights, shine, x0, x1, y0, y1); hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hWayList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
   for (const f of S.folk) {
     if (f.out || f.in || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue; const fx = lerp(f.px, f.x, al), fy = lerp(f.py, f.y, al); list.push([f.y, 2, () => hFolkDraw(f, fx, fy, true)]);
+    if (hLanternOn(f)) lights.push([fx + f.face * 4, fy - 12, BALANCE_CONFIG.village.lantern.r]);   // (a lantern in hand after dark: 55-homes.js)
     if (abs(TOWN.mx - fx) < 6 && TOWN.my > fy - 22 && TOWN.my < fy + 2 && !TOWN.overUi) TOWN.hoverFolk = f;
   }
   TOWN.hoverUnit = null;

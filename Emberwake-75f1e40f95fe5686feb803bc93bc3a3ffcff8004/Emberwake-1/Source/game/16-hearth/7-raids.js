@@ -125,7 +125,7 @@ function hTowerTick() {
   for (const key in S.lots) {
     const L = S.lots[key]; if (L.lv < 1 || L.fire || (L.cdT | 0) > HU.t) continue; const d = hDef(L); if (!d.range) continue; const [x, by] = hLotAt(key), y = by - 4;
     const W = L.wu || (L.wu = { team: 0, id: 9000 + hLotNum(key), dm: 1, skill: .72, calm: 0, x, y, px: x, py: y }); W.x = W.px = x; W.y = W.py = y; W.dm = 1 + .1 * hForgeLv(); W.onScreen = abs(x - TOWN.camX) < 400 && abs(y - TOWN.camY) < 260;
-    const t = hFoeNear(W, d.range * (1 + bk / 2), (o, dd) => dd + (o.sh > 0 ? 30 : 0) - (o.torch ? 60 : 0)); if (!t) { L.cdT = HU.t + 18; continue; }
+    const t = hFoeNear(W, d.range * (1 + bk / 2) * hWatchK(key), (o, dd) => dd + (o.sh > 0 ? 30 : 0) - (o.torch ? 60 : 0)); if (!t) { L.cdT = HU.t + 18; continue; }
     L.cdT = HU.t + 84 - L.lv * 10; W.dir = t.x < x ? -1 : 1; W.shotT = HU.t; W.gap = 84 - L.lv * 10; hShoot(W, t, { shot: 5.2, dmg: d.dmg * (1 + bk) * hTownBowK(), snd: 'bolt' });   // (dir, shotT, gap: how the bowman up there is drawn, 43-defence.js)
   }
   // (and one on the tall tower of each gatehouse, while it stands)

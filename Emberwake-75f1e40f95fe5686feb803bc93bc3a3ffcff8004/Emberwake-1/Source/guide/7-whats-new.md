@@ -2,6 +2,18 @@
 
 Newest first.
 
+## A village that lives
+
+- **Trades you can see.** Woodcutters, quarrymen, blacksmiths, herbalists, innkeepers, scribes, watchmen and beastkeepers (and the farmers, miners, sawyers, masons and traders) each wear the coat and hat of their trade: the smith bare-armed in a leather apron, the scribe in a long robe with a quill in the hat, the watchman in a red tabard over mail. Each of the town has a **turn of mind** as well (diligent, hardy, steady, nimble, cheerful, sharp, gentle or grumbling), and the tip over them says what it does.
+- **Posts.** Those the yards can spare keep the tavern door (wanderers come sooner), the herb beds (a salve every morning, and now and then a mandrake root), a tower's foot through the night (its bow reaches further), the beast pens (training is cheaper and quicker) and the council's books (it learns faster). The last posts are given up first when hands run short.
+- **Home and mood.** Everyone has a bed of their own. A home is the more comfortable for a well, the tavern or the hearth near it, a path or paving to its door, a better roof, decorations and good company; the less for a noisy yard next door, a grumbler or an empty store. Comfort makes each one glum, settled, content or happy, and they work up to 15% harder for it.
+- **Supper and lanterns.** Late in the day the town stops and eats together round the hearth or at the tavern door, and after dark whoever is about carries a lantern.
+- **Beasts about the town.** Hens, pigs and sheep before the fields, horses at the stables, and a dog for every two homes that barks at the wild and takes a pat. The forge throws sparks while it works.
+- **Who comes up the road.** Every few days: a peddler with three bargains, refugees to take in or send on with bread, the crier asking for a Hearth Festival, and at dusk a hooded stranger who sells a spell, a deeper well of essence and reagents. Each waits in the street for you to speak with them, and goes when the fighting starts.
+- **Decorations and paving.** **THE VILLAGE** in **BUILD**: flowerbeds, benches, fences, dry-stone walls, signposts, banners and fire bowls, a square each, standing shoulder to shoulder (fence and wall lengths join into a run), every one making the homes near it more comfortable. **PAVE THE GROUND** lays setts square by square with a press and a drag, a stone a square; the right button lifts them again.
+- Dialog buttons that do not fit on one line go onto a second.
+- **BALANCE_CONFIG** has a new part, `village`: the posts and who keeps them, the turns of mind, comfort and mood, supper and lanterns, the beasts, who comes up the road and what they ask, the decorations and paving.
+
 ## Work that takes its time, and conquest that changes the country
 
 - **Buildings raised by hand.** Nothing goes up at once any more. By day two of the town's people are kept from their trades while something is going up; they walk out to the plan and build it, and you can lend a hand at any hour by standing beside it. With all hands at it a level takes from four seconds to forty or so; at night, with you away, it waits. Over it: a faint plan of what it will be, the cord and stakes, a bar, and a mark for each pair of hands.

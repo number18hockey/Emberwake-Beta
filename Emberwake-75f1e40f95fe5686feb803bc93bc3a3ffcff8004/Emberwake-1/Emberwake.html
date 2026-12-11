@@ -56,7 +56,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 </div>
 <input id="mobileTextInput" type="text" aria-label="Game text input" autocomplete="off" autocapitalize="off" spellcheck="false">
 <script>
-const GAME_VERSION = '2026.12.07';
+const GAME_VERSION = '2026.12.11';
 // ============================================================
 //  BALANCE_CONFIG: the numbers the game is tuned by, kept in one place, first of everything, so that how big, how far
 //  and how fast are changed here and nowhere else. Plain numbers only: nothing here calls anything.
@@ -302,6 +302,7 @@ const BALANCE_CONFIG = {
       house: [2, 2], store: [2, 2], tower: [2, 2], well: [2, 2], shrine: [2, 2],
       farm: [3, 2], lumber: [3, 2], range: [3, 2], market: [3, 2], apothecary: [3, 2],
       keep: [4, 4], kennel: [4, 4],
+      flowers: [1, 1], seat: [1, 1], paling: [1, 1], drywall: [1, 1], waypost: [1, 1], banner: [1, 1], firebowl: [1, 1],   // (the village's own: 58-decor.js)
       other: [3, 3]
     },
     // the works that may stand outside the land
@@ -335,7 +336,79 @@ const BALANCE_CONFIG = {
   paths: { fade: .985, fadeEvery: 600, faint: 6, worn: 18, most: 60, cost: [1, .88, .74], speed: [1, 1.04, 1.1] },
   // ---- finding the way about the town (5-folk.js, 25-village.js, 47-freeform.js) ----
   // perTick: how many walkers may look for a way round in one tick (the rest walk straight a moment longer)
-  route: { perTick: 5, most: 2400 }
+  route: { perTick: 5, most: 2400 },
+  // ---- the village's own life: trades and posts, homes, supper, beasts, who comes up the road, decorations ----
+  // (16-hearth/54-trades.js, 55-homes.js, 56-livestock.js, 57-visitors.js, 58-decor.js)
+  village: {
+    // the posts that those with no yard of their own keep, in the order they are filled; how many hands each wants at
+    // each of its levels; spare: so many with no trade are never posted (to fell and to build), and so many more while
+    // something is going up (build.work.hands). What one standing at their post does:
+    //   herb    the herbalist: the morning salve comes from the herb garden's first level, and some mornings (root, of 1)
+    //           a mandrake root is put by for you
+    //   inn     the innkeeper: wanderers come so much sooner, on top of what the tavern itself does
+    //   scribe  each scribe at the council hall's door: its learning goes so much faster
+    //   watch   the watchman at a tower's foot: its bow reaches so much further
+    //   keeper  the beastkeeper at the pens: training takes so much less food, and so much less time
+    posts: {
+      order: ['tavern', 'apothecary', 'tower', 'kennel', 'council'], spare: 1,
+      staff: { tavern: [1, 1, 2], apothecary: [1, 1, 2], tower: [1, 1, 1, 1], kennel: [1, 1, 2, 2], council: [1, 1, 2, 2] },
+      herb: { root: .35 }, inn: { come: .15 }, scribe: { k: .25 }, watch: { range: .25 }, keeper: { food: .25, time: .25 }
+    },
+    // each of the town's people has a turn of mind (worked out from their name, so it is never saved). work: they work
+    // so much harder (at the kinds of yard listed, or at any); walk: so much quicker on their feet; home: what they add to
+    // the comfort of whoever shares their roof; watch: a tower they keep reaches so much further again; keep: training
+    // costs so much less again, at the pens they keep
+    traits: {
+      diligent: { work: .1 }, hardy: { work: .2, at: ['lumber', 'mason', 'mine', 'farm'] }, steady: { work: .2, at: ['sawmill', 'stoneworks', 'forge', 'market'] },
+      nimble: { walk: .2 }, cheerful: { home: 1 }, sharp: { watch: .1 }, gentle: { keep: .15 }, grumbling: { work: .1, home: -.5 }
+    },
+    // how content each is at home, in points: well, tavern and hearth for each within r pixels of their door; path for a
+    // track or a path worn to it (paved for paving); level for each level of the home past the first; noise less for each
+    // noisy yard within noiseR (noiseMost at most); what the decorations about it give (decorMost at most); rough with no
+    // bed of their own; fest for festDays after a festival; hungry while the store is bare. Their mood: glum below mood[0],
+    // settled, content from mood[1], happy from mood[2]. Each point is work more at their trade, never below workMin or past
+    // workMost (and everything together never past econ.yieldMost)
+    comfort: {
+      r: 130, well: 1, tavern: .75, hearth: .5, path: [0, .5, .75], paved: 1, level: .25, noise: .5, noiseR: 90, noiseMost: 1.5,
+      noisy: ['forge', 'mine', 'sawmill', 'mason', 'stoneworks'], decorMost: 2, rough: -1, fest: 1, festDays: 3, hungry: -1.5,
+      mood: [0, 1.5, 3], work: .04, workMin: .9, workMost: 1.15
+    },
+    // supper: from this time of day (the clock, 0 to 1) until dark, while there is food in the store, the town eats
+    // together round the hearth, or at the tavern's door if that is nearer home (tavern: so many places there).
+    // A lantern is carried by whoever is about once the daylight is below dark; r: how far it lights
+    supper: { from: .52, tavern: 8 },
+    lantern: { dark: .42, r: 30 },
+    // the beasts about the town, by the level of the yard: hens, pigs and sheep at each field, horses at the stables; a
+    // dog for every dogPer homes, dogs at most. A dog barks at whatever of theirs comes within bark pixels of it
+    beasts: { hens: [2, 3, 4], pigs: [0, 1, 2], sheep: [0, 0, 2], horses: [2, 3, 4], dogPer: 2, dogs: 3, bark: 200 },
+    // who comes up the road: nobody before day first (and never before a campfire), then one every gap[0]..gap[1] days,
+    // by weight among those who can be met (the stranger once a spell is known; a festival once the stores can pay for it
+    // and there are three to dance). What each asks, and gives
+    events: {
+      first: 3, gap: [2, 3], weight: { peddler: 3, refugees: 2, festival: 2, stranger: 2 },
+      // the peddler: three of these each visit, each once (give: what the town pays; get: what it has for it; reag: a
+      // reagent for the satchel)
+      peddler: [{ give: { food: 12 }, get: { iron: 4 } }, { give: { wood: 20 }, get: { planks: 8 } }, { give: { stone: 20 }, get: { blocks: 6 } }, { give: { iron: 10 }, get: { steel: 2 } },
+        { give: { food: 8, wood: 8 }, get: { ember: 3 } }, { give: { food: 10 }, get: {}, reag: 'root' }, { give: { planks: 12 }, get: { crystal: 1 } }],
+      // refugees: how many (from..to); bread for each on their way, and the renown it is worth
+      refugees: { n: [2, 4], bread: 3, renown: 2 },
+      // a festival: what it costs, and the renown it is worth
+      festival: { cost: { food: 20, wood: 10 }, renown: 3 },
+      // the hooded stranger at dusk: a spell not yet known, of those in teach (the first of them you lack); essence beyond
+      // the first sixty (ess more, max at most); two reagents
+      stranger: { spell: { relics: 1, ember: 6 }, teach: ['hex', 'leech', 'frost', 'storm', 'familiar'], well: { relics: 1, ess: 5, max: 60 }, reag: { food: 8, ember: 2, n: 2 } }
+    },
+    // decorations (58-decor.js), put down anywhere on the land as a building is: what each costs, and what it gives the
+    // comfort of the homes within comfort.r of it
+    decor: {
+      flowers: { cost: { wood: 2, stone: 1 }, give: .5 }, seat: { cost: { wood: 6 }, give: .5 }, paling: { cost: { wood: 2 }, give: .15 },
+      drywall: { cost: { stone: 3 }, give: .15 }, waypost: { cost: { wood: 4 }, give: .25 }, banner: { cost: { wood: 5 }, give: .5 },
+      firebowl: { cost: { stone: 4, wood: 2 }, give: .5 }
+    },
+    // paving: what a square of it (a tile of the ground) takes from the store, and gives back when it is lifted; most: the
+    // most squares the town may lay
+    pave: { stone: 1, back: 1, most: 2000 }
+  }
 };
 
 'use strict';
@@ -11956,7 +12029,9 @@ function armDraw(x, sx, sy, ang, ext, col, hand) {
 function basePose() { return { l1a: .08, l1b: .08, l2a: -.08, l2b: -.08, lean: 0, bob: 0, armA: 1.15, armExt: .8, armB: 1.75, armBext: .85, wAng: -.6, wOff: 0, rot: 0, head: 0, crouch: 0, tuck: 0, kick: 0, stance: 0 }; }
 // a hat sits on the head and nods with it (1 ember, 2 crown, 3 frost). It rides on the pose, not on the look:
 // looks are shared with the people of the camp, and they wear no hats.
+// (a hat may also be a picture of its own, drawn in the head's frame: the hearth's trades wear theirs, 16-hearth/54-trades.js)
 function drawHat(x, hat) {
+  if (typeof hat === 'function') { hat(x); return; }
   if (hat === 1) { x.fillStyle = '#7a3222'; x.fillRect(-4, -11, 8, 2); x.fillStyle = '#ff8a3d'; x.fillRect(-3, -14, 6, 3); x.fillStyle = '#ffd35a'; x.fillRect(-1, -16, 2, 2); }
   else if (hat === 2) { x.fillStyle = '#ffd35a'; x.fillRect(-4, -12, 8, 3); x.fillStyle = '#fff1a8'; x.fillRect(-3, -15, 2, 3); x.fillRect(1, -15, 2, 3); x.fillRect(-1, -14, 2, 2); }
   else if (hat === 3) { x.fillStyle = '#4fd8c8'; x.fillRect(-4, -12, 8, 2); x.fillStyle = '#c9fff6'; x.fillRect(-2, -15, 4, 3); x.fillStyle = '#8ff5e6'; x.fillRect(-1, -17, 2, 2); }
@@ -27124,7 +27199,7 @@ function hearthNew() {
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
   return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, told: {},
-    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank() };
+    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank(), life: hLifeBlank() };
 }
 function hearthLoad(d) {
   hFeelReset();
@@ -27147,7 +27222,8 @@ function hearthLoad(d) {
     if (HB[q.k].make && q.rx) L.rx = clamp(q.rx | 0, 0, HB[q.k].make.length - 1);
     if (L.lv >= HB[q.k].lv.length) L.up = 0; if (!L.lv && !L.up) continue; S.lots[k] = L; if (L.up) S.queue.push(k); delete S.ruins[k];
   }
-  if (Array.isArray(d.folk)) for (const q of d.folk.slice(0, 80)) if (Array.isArray(q) && typeof q[0] === 'string') S.folk.push(hFolkNew(q[0].slice(0, 12), q[1] | 0, typeof q[2] === 'string' && S.lots[q[2]] ? q[2] : null));
+  // (each: their name, their look, their yard, and the post they keep: 54-trades.js)
+  if (Array.isArray(d.folk)) for (const q of d.folk.slice(0, 80)) if (Array.isArray(q) && typeof q[0] === 'string') { const f = hFolkNew(q[0].slice(0, 12), q[1] | 0, typeof q[2] === 'string' && S.lots[q[2]] ? q[2] : null); if (!f.job && typeof q[3] === 'string' && S.lots[q[3]]) f.post = q[3]; S.folk.push(f); }
   if (d.told && typeof d.told === 'object') S.told = d.told;
   if (isFinite(d.born)) S.born = +d.born;
   // the warden's own: the pack, what is carried and worn, where they stood
@@ -27157,15 +27233,15 @@ function hearthLoad(d) {
   if (d.seen && typeof d.seen === 'object') for (const k in d.seen) S.seen[k] = 1;
   if (d.drop && isFinite(d.drop.x) && isFinite(d.drop.y) && d.drop.pack) { S.drop = { x: +d.drop.x, y: +d.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, d.drop.pack[r] | 0); }
   if (d.cmd && isFinite(d.cmd.x) && isFinite(d.cmd.y)) S.cmd = { x: +d.cmd.x, y: +d.cmd.y, hp: clamp(num(d.cmd.hp, 1), .1, 1) };
-  hFreeLoad(S, d); hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch); hTierLoad(S, d); hSanctLoad(S, d.sanct); hWayLoad(S, d.way); hOrdersLoad(S, d.orders); hConqLoad(S, d.conq);
+  hFreeLoad(S, d); hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch); hTierLoad(S, d); hSanctLoad(S, d.sanct); hWayLoad(S, d.way); hOrdersLoad(S, d.orders); hConqLoad(S, d.conq); hLifeLoad(S, d.life);
   hAssign();
 }
 function hearthSave() {
   const S = HS; if (!S) return null; const lots = {}, u = HU.cmd;
   for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; if (L.rx) lots[k].rx = L.rx; if (L.x !== undefined) { lots[k].x = L.x; lots[k].y = L.y; } }
   const stock = {}; for (const r of HRES) stock[r] = r1(S.stock[r]);
-  return Object.assign({ v: 3, cv: S.cv, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), told: S.told, born: S.born,
-    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave(), orders: hOrdersSave(), conq: hConqSave() }, hTierSave());
+  return Object.assign({ v: 3, cv: S.cv, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => f.post ? [f.n, f.sk, f.job || 0, f.post] : [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), told: S.told, born: S.born,
+    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave(), orders: hOrdersSave(), conq: hConqSave(), life: hLifeSave() }, hTierSave());
 }
 // what of the town cannot be walked through, as one word: when it changes, the ground is read again
 function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate.e.lv + ':' + hClaim().key; for (const k in S.lots) { const L = S.lots[k]; s += k + L.k + (L.lv + (L.up ? 1 : 0)) + (L.x !== undefined ? '@' + L.x + ',' + L.y : ''); } return s; }
@@ -27175,7 +27251,7 @@ function hearthBegin(fresh) {
   hCountryMake(); hFreeBegin(); HC.lit = -1; hCountryTown(); hBlocksBuild(); TOWN.bkey = hBlockKey();
   hUnitsBegin();
   { const c = S.cmd, at = c && hInCountry(c.x, c.y, 30) && hFree(c.x, c.y, 4, 0) === 0 ? [c.x, c.y] : [hMid() + 18, HPLAN.fire + 16], u = hCmdMake(at[0], at[1]); if (c) u.hp = max(1, round(u.maxhp * c.hp)); HWD.reg = -1; HWD.fall = 0; HWD.fade = 0; HWD.act = null; HWD.near = null; HWD.danger = 0; }
-  hSitesBegin(); hArmyBegin(); hRaidBegin(); hBeastBegin(); hMissionBegin(); hRealmBegin(); hWitchBegin(); hVilReset(); hWayBegin();
+  hSitesBegin(); hArmyBegin(); hRaidBegin(); hBeastBegin(); hMissionBegin(); hRealmBegin(); hWitchBegin(); hVilReset(); hWayBegin(); hLifeBegin();
   Object.assign(TOWN, { snap: 1, cmdv: false, zoomD: 0, sel: null });
   G.banner = { text: 'HEARTHHOLD', sub: fresh ? 'a cold hearth on the old road. it is yours to light' : S.fire ? 'day ' + hTownDay() + '. the fire is ' + (S.low ? 'low' : 'lit') : 'the hearth is still cold', t: 0 };
   if (fresh) { say('A ring of cold stones, the stubs of old walls, and the road running out both ways into the trees.'); say(mobileDevice ? 'A fire needs wood. Some lies fallen along the road: walk out with the stick, stand by it and hold USE.' : 'A fire needs wood. Some lies fallen along the road: walk out (W A S D), stand by it and hold E.'); }
@@ -27245,10 +27321,11 @@ function hAssign() {
   for (const key of hWorkKeys()) {
     const L = HS.lots[key], want = hWant(L), have = F.filter(f => f.job === key);
     while (have.length > want) hFolkFree(have.pop());
-    while (have.length < want) { if (F.filter(q => !q.job && !q.out).length <= keep) break; const f = F.find(q => !q.job && !q.out); if (!f) break; f.job = key; f.st = 'start'; f.t = 0; have.push(f); }
+    while (have.length < want) { if (F.filter(q => !q.job && !q.out).length <= keep) break; const f = F.find(q => !q.job && !q.out && !q.post) || F.find(q => !q.job && !q.out); if (!f) break; if (f.post) hPostFree(f); f.job = key; f.st = 'start'; f.t = 0; have.push(f); }   // (the yards before the posts: 54-trades.js)
   }
   // while something is going up, so many are kept from their trades to build it: the last trades give theirs up first
   const keys = hWorkKeys(); for (let i = keys.length - 1; i >= 0 && F.filter(q => !q.job && !q.out).length < keep; i--) { const have = F.filter(f => f.job === keys[i] && !f.out); while (have.length && F.filter(q => !q.job && !q.out).length < keep) hFolkFree(have.pop()); }
+  hPostAssign();   // (and whoever is left keeps the posts there are)
 }
 const hIdle = () => HS.folk.filter(f => !f.job).length;
 // how fast a thing goes up now: what the hands at it add up to (the town's people, by day, and the warden if they are by
@@ -27282,7 +27359,7 @@ function hearthTick() {
   // everyone: the townsfolk, then whoever fights, then you, then what each side wants done
   hDefTick();   // (the bell: 43-defence.js)
   hFolkTick(day && !hRaidOn());
-  hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hWitchTick(); hEconTick(); hWorksTick(); hRealmTick(); hVilTick(); hFeelTick(); hFreeTick();
+  hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hWitchTick(); hEconTick(); hWorksTick(); hRealmTick(); hVilTick(); hFeelTick(); hFreeTick(); hLifeTick();
   // something was built, raised or taken down: what can be walked through is read again
   if (TOWN.t % 6 === 0) { const k = hBlockKey(); if (k !== TOWN.bkey) { TOWN.bkey = k; hCountryTown(); hBlocksBuild(); } }
   for (let i = TOWN.feed.length - 1; i >= 0; i--) if (++TOWN.feed[i].t > 330) TOWN.feed.splice(i, 1);
@@ -28067,6 +28144,7 @@ function hStoreDoor(x) {
 // no country to walk, the old street walk: out to the road, along it, then across to the door)
 function hStep(f, sp) {
   if (hTech('cobbles')) sp *= 1.33;   // (cobbled streets)
+  sp *= hFolkPace(f);   // (the nimble are quicker on their feet: 54-trades.js)
   const r = hRoute(f, sp); if (r !== null) return r;
   const dx = f.tx - f.x;
   if (abs(dx) > 1.5) {
@@ -28103,10 +28181,14 @@ function hFolkTick(day) {
     }
     if (hShelter(f, i, houses, T)) continue;   // (the bell has rung: into the keep, or indoors: 43-defence.js)
     if (hChore(f, T, site)) continue;   // (a gate to mend, a fire to carry water to)
-    // night: whoever has a load in hand brings it in, then everyone goes home (some by way of the tavern)
+    if (hSupper(f, i, day)) continue;   // (supper together at the end of the working day: 55-homes.js)
+    if (hPostTick(f, i, day)) continue;   // (at a post: the tavern, the herb beds, the council's door, a tower, the pens: 54-trades.js)
+    // night: whoever has a load in hand brings it in, then everyone goes home (some by way of the tavern): to a bed of their
+    // own, or by the fire with none (55-homes.js)
     if (!day && !(fest && !f.job) && f.st !== 'home' && f.st !== 'back' && f.st !== 'haul' && f.st !== 'come') {
       f.st = 'home'; f.in = 0; f.tool = null; f.chat = null;
-      if (houses.length) { f.hk = houses[i % houses.length]; hGoLot(f, f.hk); } else { f.hk = null; hGo(f, mid + (i % 2 ? 1 : -1) * (15 + ((i * 7) % 5) * 6), HPLAN.fire + 3 + (i * 3) % 8); }
+      const hk = f.home === undefined ? (houses.length ? houses[i % houses.length] : null) : f.home && S.lots[f.home] && S.lots[f.home].lv > 0 ? f.home : null;
+      if (hk) { f.hk = hk; hGoLot(f, hk); } else { f.hk = null; hGo(f, mid + (i % 2 ? 1 : -1) * (15 + ((i * 7) % 5) * 6), HPLAN.fire + 3 + (i * 3) % 8); }
       f.pub = hPubFor(f);
     }
     switch (f.st) {
@@ -28171,18 +28253,19 @@ function hFolkChat(f, S) {
   if (g) { f.chat = g; g.chat = f; f.ct = g.ct = 180 + ((Math.random() * 220) | 0); f.face = g.x >= f.x ? 1 : -1; }
 }
 function hFolkTalk(f) {
-  const L = f.job && HS.lots[f.job], k = G.dn < .3 ? 'night' : L ? (L.short ? 'short' : L.k) : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
+  const L = f.job && HS.lots[f.job], post = f.st === 'post' && hTradeOf(f), k = hEating(f) ? 'sup' : post ? post : G.dn < .3 ? 'night' : L ? (L.short ? 'short' : L.k) : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
   say(f.n + ': ' + lines[(f.seed + floor(worldDays() * 3)) % lines.length], 'wick'); sfx('ui');
 }
-// what someone is doing, in a few words (for the plan's tooltip and the ledger)
+// what someone is doing, in a few words (for the plan's tooltip and the ledger): [their trade, what they are at]
 function hFolkDoing(f) {
-  const L = f.job && HS.lots[f.job], trade = L ? ({ lumber: 'woodcutter', mason: 'quarryman', farm: 'farmer', forge: 'smith', mine: 'miner', sawmill: 'sawyer', stoneworks: 'mason', market: 'trader' })[L.k] || 'worker' : 'no trade yet';
+  const L = f.job && HS.lots[f.job], trade = hTradeOf(f) || 'no trade yet';   // (the trades: 54-trades.js)
   const now = hFolkNow(f, L) || (f.out ? 'out past the lamps' : f.in ? 'asleep' : f.st === 'home' ? (f.act === 'warm' ? 'by the fire' : 'going home') : f.st === 'haul' ? 'carrying ' + f.n8 + ' ' + f.carry + ' to the store' : f.st === 'back' ? 'coming in with a load' : f.st === 'leave' ? 'setting out' : f.st === 'field' ? (L && HB[L.k].make ? (L.short ? 'waiting: nothing to work' : 'making ' + hLotRes(L)) : 'in the field') : f.st === 'come' ? 'walking in' : f.act === 'build' ? 'building' : f.st === 'start' ? 'going to work' : 'idle');
   return [trade, now];
 }
 // one person, feet at (x, y)
+// (in the coat and the hat of their trade; a bowl in hand at supper; a lantern after dark: 54-trades.js, 55-homes.js)
 function hFolkDraw(f, x, y, plan) {
-  const S = SK[f.sk] || SK[9], t = TOWN.t + f.seed, moving = f.mv === 1 || (plan && f.mv === 2);
+  const tr = hTradeOf(f), S = hTradeSk(SK[f.sk] ? f.sk : 9, tr), t = TOWN.t + f.seed, moving = f.mv === 1 || (plan && f.mv === 2), eat = hEating(f), lan = !eat && hLanternOn(f); let held = null;
   drawEnt(48, 24, 40, c => {
     const P = basePose(); let wp = null, off = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
     if (moving) { const ph = f.ph, A = .7; P.l1a = sin(ph) * .8 * A; P.l1b = P.l1a - (.2 + .8 * max(0, cos(ph))) * A; P.l2a = sin(ph + PI) * .8 * A; P.l2b = P.l2a - (.2 + .8 * max(0, cos(ph + PI))) * A; P.bob = -abs(sin(ph)) * .9; P.armB = 1.6 - sin(ph) * .6; P.armA = 1.3 + sin(ph) * .3; }
@@ -28200,11 +28283,16 @@ function hFolkDraw(f, x, y, plan) {
     else if (f.act === 'sit') { P.crouch = 4; P.armA = .85; P.armB = 1.05; P.armExt = .7; P.armBext = .7; P.lean = -.04; }
     else if (f.act === 'chat') { P.armA = .8 + sin(t * .09) * .4; P.armExt = .9; P.head = sin(t * .03) * .06; }
     else if (f.act === 'shop') { P.armA = .55 + sin(t * .05) * .25; P.armExt = .95; P.lean = .08; }
+    if (eat) { const up = ((t + f.seed) % 150) < 34; P.armA = up ? -1.35 : .95; P.armExt = up ? .55 : .62; P.armB = 1.0; P.armBext = .55; }   // (a spoon to the mouth, now and then)
+    if (lan) { P.armB = .95; P.armBext = .8; }
     if (f.wave > 0 && !f.carry && !wp && f.act !== 'cheer') { P.armA = -2.1 + sin(t * .45) * .4; P.armExt = 1; }
+    P.hat = HHAT[tr] || 0;
     c.save(); c.scale(f.face, 1); drawRig(c, P, S, wp && wp.held ? wp : null, null, off);
     if (!f.carry) { const A = HACT[f.act], pr = A ? A.prop : HPROP[f.act]; if (pr) pr(c, P, t, f); }   // (an anvil, a stone being broken, a tankard)
+    if (eat) hPropBowl(c, P); else if (lan) held = hPropLantern(c, P);
     c.restore();
   }, x, y, plan ? { unlit: 1 } : { ly: -10 });
+  f.lx = held ? x + f.face * held[0] : null; f.ly = held ? y + held[1] : null;
 }
 
 // ============================================================
@@ -28990,7 +29078,7 @@ function hTowerTick() {
   for (const key in S.lots) {
     const L = S.lots[key]; if (L.lv < 1 || L.fire || (L.cdT | 0) > HU.t) continue; const d = hDef(L); if (!d.range) continue; const [x, by] = hLotAt(key), y = by - 4;
     const W = L.wu || (L.wu = { team: 0, id: 9000 + hLotNum(key), dm: 1, skill: .72, calm: 0, x, y, px: x, py: y }); W.x = W.px = x; W.y = W.py = y; W.dm = 1 + .1 * hForgeLv(); W.onScreen = abs(x - TOWN.camX) < 400 && abs(y - TOWN.camY) < 260;
-    const t = hFoeNear(W, d.range * (1 + bk / 2), (o, dd) => dd + (o.sh > 0 ? 30 : 0) - (o.torch ? 60 : 0)); if (!t) { L.cdT = HU.t + 18; continue; }
+    const t = hFoeNear(W, d.range * (1 + bk / 2) * hWatchK(key), (o, dd) => dd + (o.sh > 0 ? 30 : 0) - (o.torch ? 60 : 0)); if (!t) { L.cdT = HU.t + 18; continue; }
     L.cdT = HU.t + 84 - L.lv * 10; W.dir = t.x < x ? -1 : 1; W.shotT = HU.t; W.gap = 84 - L.lv * 10; hShoot(W, t, { shot: 5.2, dmg: d.dmg * (1 + bk) * hTownBowK(), snd: 'bolt' });   // (dir, shotT, gap: how the bowman up there is drawn, 43-defence.js)
   }
   // (and one on the tall tower of each gatehouse, while it stands)
@@ -29419,9 +29507,11 @@ function hMiniDraw(c, x, y, w, h) {
 // a rider's offer, a choice to be made: it waits until it is answered
 function hAskDraw(c, box) {
   const A = TOWN.ask; if (!A) return; const uw = VS.uw, uh = VS.uh, w = min(uw - 12, 264), rows = []; for (const t of A.lines) for (const l of wrapText(t, w - 20)) rows.push(l);
-  const h = 16 + rows.length * 9 + 28, x = round((uw - w) / 2), y = max(40, round(uh * .36 - h / 2)); c.globalAlpha = clamp(A.t / 12, 0, 1);
+  // the answers, in as many lines of buttons as they need (a peddler has more wares than one line holds: 57-visitors.js)
+  const bl = []; { let bx = 0, ln = 0; for (const o of A.opts) { const bw = textW(o[0]) + 16; if (bx && bx + bw > w - 20) { bx = 0; ln++; } bl.push([bx, ln, bw]); bx += bw + 5; } }
+  const nl = bl.length ? bl[bl.length - 1][1] + 1 : 1, h = 16 + rows.length * 9 + 9 + nl * 19, x = round((uw - w) / 2), y = max(40, round(uh * .36 - h / 2)); c.globalAlpha = clamp(A.t / 12, 0, 1);
   hPlate(c, x, y, w, h, 'panel', A.col); box(x, y, w, h); hPlaque(c, x + w / 2, y - 5, A.title, { col: '#fff1c8' }); rows.forEach((l, i) => drawText(c, l, x + 10, y + 13 + i * 9, HUI.paper));
-  let bx = x + 10; for (const o of A.opts) { const bw = textW(o[0]) + 16; hBtn(c, bx, y + h - 21, bw, 15, o[0], () => { TOWN.ask = null; o[1](); G.dirty = true; }, { off: !!o[2], why: o[3], main: bx === x + 10 && !o[2] }); bx += bw + 5; }
+  A.opts.forEach((o, i) => { const [ox, ln, bw] = bl[i]; hBtn(c, x + 10 + ox, y + h - 21 - (nl - 1 - ln) * 19, bw, 15, o[0], () => { TOWN.ask = null; o[1](); G.dirty = true; }, { off: !!o[2], why: o[3], main: i === 0 && !o[2] }); });
   c.globalAlpha = 1;
 }
 // what is under the mouse, if it is somebody
@@ -29522,7 +29612,7 @@ function drawTownHud(c) {
     const f = TOWN.hoverFolk, hk = TOWN.hoverKey, q = TOWN.hoverUnit;
     if (TOWN.place && (hk || TOWN.place.k !== 'gate')) TOWN.tip = hPlaceTip(hk);   // (on the land: will it go here)
     else if (q && (cmd || !HWD.danger)) TOWN.tip = hUnitTip(q);
-    else if (f) { const d = hFolkDoing(f); TOWN.tip = [[f.n, HUI.gold, HICON.folk], [d[0], HUI.text], [d[1], HUI.dim, hMarkIc(hMarkOf(f))]]; }
+    else if (f) TOWN.tip = hFolkTip(f);   // (their trade, their turn of mind, how they are at home: 55-homes.js)
     else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [['THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold], [g.lv ? HGATE[g.lv].n.toLowerCase() + (g.hp <= 0 ? ', broken through' : '') : 'open: click to close it with a gate', HUI.dim]]; } }
     else if (hk && hk !== TOWN.sel) { const L = S.lots[hk], i = hKeyI(hk); TOWN.tip = hk === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], ['town level ' + HROMAN[S.fire] + ': ' + HFIRE[S.fire].n.toLowerCase(), HUI.dim]] : abs(i) > hReach() ? [['BEYOND THE LIGHT', HUI.mute]] : L ? hLotTip(hk, L) : [[hKeyRow(hk) === 's' ? 'OPEN GROUND' : S.ruins[hk] ? 'OLD WALLS' : 'EMPTY PLOT', '#fff1a8', HUI_IC.hammer], ['click to build', HUI.mute]]; }
   }
@@ -29989,7 +30079,8 @@ function hTownBlocks() {
   const S = HS, mid = hMid(), under = [];
   for (const key in S.lots) {
     const L = S.lots[key]; if (L.x === undefined) continue; under.push(hApron(hLotBox(key))); if (L.k === 'farm' || L.k === 'range') continue;
-    const s = hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), b = hLotBox(key), row = HB[L.k].row, w = max(4, min(b[2] - b[0] - 6, s.w - 4)), d = row === 'x' ? 5 : row === 's' ? min(b[3] - b[1] - 8, 14) : min(b[3] - b[1] - 6, max(12, round(s.h * .5)));
+    // (a length of fence or wall takes its whole width, so that lengths side by side make one run: 58-decor.js)
+    const s = hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), b = hLotBox(key), row = HB[L.k].row, w = HB[L.k].run ? b[2] - b[0] : max(4, min(b[2] - b[0] - 6, s.w - 4)), d = row === 'x' ? 5 : row === 's' ? min(b[3] - b[1] - 8, 14) : min(b[3] - b[1] - 6, max(12, round(s.h * .5)));
     hBlock(L.x - w / 2, L.y - d, L.x + w / 2, L.y - 1, { lot: key });
   }
   hUnderSet(under);
@@ -30902,6 +30993,7 @@ function hTownList(list, lights, shine, x0, x1) {
     if (typeof hWallList === 'function') hWallList(list, lights, x0, x1);
   }
   hVilList(list, lights, shine, x0, x1);
+  hAnimList(list, lights, x0, x1);   // (the hens, the pigs, the horses at the stables, the dogs: 56-livestock.js)
 }
 // one lot's part: what stands on it and its lights, or pegs where something could (lot: the light reaches it), or a ruin
 function hLotList(list, lights, shine, key, lot) {
@@ -30939,6 +31031,7 @@ function hearthRenderOver(al) {
   hSitesList(list, lights, shine, x0, x1, y0, y1); hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hWayList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
   for (const f of S.folk) {
     if (f.out || f.in || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue; const fx = lerp(f.px, f.x, al), fy = lerp(f.py, f.y, al); list.push([f.y, 2, () => hFolkDraw(f, fx, fy, true)]);
+    if (hLanternOn(f)) lights.push([fx + f.face * 4, fy - 12, BALANCE_CONFIG.village.lantern.r]);   // (a lantern in hand after dark: 55-homes.js)
     if (abs(TOWN.mx - fx) < 6 && TOWN.my > fy - 22 && TOWN.my < fy + 2 && !TOWN.overUi) TOWN.hoverFolk = f;
   }
   TOWN.hoverUnit = null;
@@ -31144,7 +31237,7 @@ function hNearScan() {
   if (hAtHome(u.x) && abs(u.y - 184) < 110) {
     for (const key in S.lots) { const L = S.lots[key]; if (!L.fire) continue; const r = hLotRect(key); put(r[0] + r[2] / 2, r[1] + r[3] + 4, 40, { label: 'beat out the fire', ref: L, hold: 70, h: 30, act: () => { hPutOut(key, 'You'); } }, -20); }
     for (const f of S.folk) if (!f.out && !f.in) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hFolkTalk(f) }, 6);
-    hVilNear(put);
+    hVilNear(put); hLifeNear(put);   // (a dog to pat, whoever has come up the road: 55-homes.js)
     if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
   }
   if (typeof hSiteNear === 'function') hSiteNear(put); if (typeof hBeastNear === 'function') hBeastNear(put);
@@ -32292,7 +32385,8 @@ function hBeastBegin() { HBEASTS.cubs = {}; HBEASTS.page = 0; for (const b of HS
 const hBeastLv = b => { let l = 1; for (let i = 2; i <= 5; i++) if (b.xp >= HBLV[i]) l = i; return l; };
 const hKenLv = () => { const k = hKindOn('kennel'); return k ? HS.lots[k].lv : 0; };
 const hPens = () => { const k = hKindOn('kennel'); return k ? hDef(HS.lots[k]).pens : 0; };
-const hTrainFood = lv => 3 + 3 * lv, hTrainT = lv => (20 + 15 * lv) * 60;
+// (less of both with a beastkeeper at the pens: 54-trades.js)
+const hTrainFood = lv => max(1, round((3 + 3 * lv) * hKeepK('food'))), hTrainT = lv => round((20 + 15 * lv) * 60 * hKeepK('time'));
 // where one of them stands when it is at home: in front of the kennel (by the fire, if there is no kennel)
 function hPenSpot(b) { const k = hKindOn('kennel'), o = ((b.id * 37) % 44) - 22; return k ? [hLotAt(k)[0] + o, hLotAt(k)[1] + 5 + (b.id * 5) % 7] : [hMid() - 34 + o * .5, HPLAN.walk + 22]; }
 function hBeastStats(b, u) {
@@ -32837,6 +32931,7 @@ function hWorkK(L) {
   if (L.k === 'forge' && hTech('bellows')) k *= 1.33;   // (the upgrade trees: 46-trees.js)
   if (L.k === 'market' && hTech('fairs')) k *= 1.5;
   if (hTech('tools')) k *= 1.2;
+  k *= L.vk || 1;   // (how content its hands are at home, and their turns of mind: 55-homes.js)
   k = min(k, (HS.hungry > 6 ? .5 : 1) * BALANCE_CONFIG.econ.yieldMost);   // (all the arts and tools together, at most: BALANCE_CONFIG.econ)
   const m = hRecipe(L); if (m && m.k) k *= m.k;
   return k;
@@ -32868,7 +32963,7 @@ function hRate(res) {
   return r;
 }
 // how long a wanderer takes to come, against the plain wait: a tavern (more at each level), lamplighters
-const hComeK = () => { const t = hKindOn('tavern'); return (t ? [1, .5, .42, .35][HS.lots[t].lv] || .5 : 1) * (hTech('lamps') ? .67 : 1) * (hTierHas(2) ? .83 : 1) * hTreeComeK(); };   // (a hamlet: word of it gets about)
+const hComeK = () => { const t = hKindOn('tavern'); return (t ? [1, .5, .42, .35][HS.lots[t].lv] || .5 : 1) * (hTech('lamps') ? .67 : 1) * (hTierHas(2) ? .83 : 1) * hTreeComeK() * hInnK(); };   // (a hamlet: word of it gets about. An innkeeper at the door: 54-trades.js)
 
 // ---------------- the council ----------------
 // br: 0 the trades, 1 the town, 2 the road (the old lists: hBookCouncil). tier: its column in the upgrade trees, opened by
@@ -32913,7 +33008,7 @@ function hResearch(T) {
 // days the council needs for a thing, as it is housed now
 // (a bigger hall than the thing needs: a quarter faster for each level more; a smaller: a quarter slower, but never past
 // twice as slow. a village: more heads round the table)
-const hResearchDays = T => HTECH_DAYS[T.tier] / max(.5, 1 + .25 * (hHallLv() - T.tier)) / (hTierHas(3) ? 1.2 : 1);
+const hResearchDays = T => HTECH_DAYS[T.tier] / max(.5, 1 + .25 * (hHallLv() - T.tier)) / (hTierHas(3) ? 1.2 : 1) / hScribeK();   // (the scribes at the hall's door: 54-trades.js)
 function hResearchTick() {
   const R = HS.res; if (!R) return; const T = hTechOf(R.id); if (!T || hTech(T.id)) { HS.res = null; return; } if (hHallLv() < 1) return;   // (no hall: the work waits)
   R.p += 1 / (hResearchDays(T) * 36000);
@@ -34265,7 +34360,7 @@ function hVilTick() {
     if (L) { const s = hearthSprite('house', L.lv, L.seed), [mx, by] = hLotAt(key), dx = mx - s.ax + s.door, e = hVilNew('kid', dx, by + 1, { n, home: key, hx: dx, hy: by + 1, st: 'play', sk: 20 + (HVKID.indexOf(n) % 8) }); if (V.first) { e.x = e.px = mid + frand(-60, 60); e.y = e.py = frand(HPLAN.r0 + 6, HVPLAY.y1); } }
   }
   // the night watch, once there is a tower or a wall to keep
-  if (hVilWatchOn() && G.dn <= .3 && !raid && !hVilCount('watch')) { const tw = Object.keys(S.lots).find(k => S.lots[k].k === 'tower' && S.lots[k].lv > 0), d = tw ? hVilDoor(hLotAt(tw)[0]) : hVilDoor(mid); hVilNew('watch', d[0], d[1], { hx: d[0], hy: d[1], sk: 25, st: 'walk', side: d[0] < mid ? -1 : 1 }); }
+  if (hVilWatchOn() && G.dn <= .3 && !raid && !hVilCount('watch')) { const tw = Object.keys(S.lots).find(k => S.lots[k].k === 'tower' && S.lots[k].lv > 0), d = tw ? hVilDoor(hLotAt(tw)[0]) : hVilDoor(mid); hVilNew('watch', d[0], d[1], { hx: d[0], hy: d[1], sk: 25, skin: hTradeSk(25, 'watchman'), hat: HHAT.watchman, st: 'walk', side: d[0] < mid ? -1 : 1 }); }
   // the stallkeepers, while the market is open
   if (hVilMarket()) for (const p of hVilProps()) if (p.stall !== undefined && !V.ppl.some(e => e.k === 'keep' && e.stall === p.stall && !e.gone)) { const d = hVilDoor(p.x); hVilNew('keep', d[0], d[1], { hx: d[0], hy: d[1], stall: p.stall, g: p.g, sx: p.x, sy: p.y, sk: 21 + p.stall * 3, st: 'go' }); }
   hInnTick(raid);   // (the tavern's keeper: 42-townlife.js)
@@ -34307,6 +34402,7 @@ function hVilOne(e, raid, fest) {
       break;
     }
     case 'inn': hInnOne(e, raid, home); break;
+    case 'visit': hEvOne(e, raid, home); break;   // (whoever has come up the road: 57-visitors.js)
     case 'kid': {
       if (raid || !(fest || (G.clock > .03 && G.clock < .55)) || !S.lots[e.home]) { e.st = 'home'; }
       if (e.st === 'home') { e.tx = e.hx; e.ty = e.hy; if (hVilRun(e, raid ? 1.05 : .7)) e.gone = 1; break; }
@@ -34357,7 +34453,7 @@ function hVilHand(P, main) {
   return [(main ? shx : shx - 1.5) + cos(A) * L, shy + sin(A) * L];
 }
 function hVilDraw(e, x, y) {
-  const S = SK[e.sk] || SK[20], t = TOWN.t + e.seed, kid = e.k === 'kid', k = kid ? .72 : 1, a = e.cheer > 0 ? 'cheer' : e.act;
+  const S = e.skin || SK[e.sk] || SK[20], t = TOWN.t + e.seed, kid = e.k === 'kid', k = kid ? .72 : 1, a = e.cheer > 0 ? 'cheer' : e.act;   // (skin, hat: the coat and hat of a calling, 54-trades.js)
   let held = null;
   drawEnt(48, 24, 40, c => {
     const P = basePose(); let wp = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
@@ -34374,6 +34470,7 @@ function hVilDraw(e, x, y) {
     else if (a === 'look') { P.head = -.15; P.armA = 1.35; }
     else if (HACT[a]) { const w = HACT[a].pose(P, t, e); if (w) wp = w; }   // (the innkeeper's: 42-townlife.js)
     if (e.k === 'watch') { wp = IT.flint_spear; P.wAng = -1.62; if (a !== 'cheer') { P.armA = .62; P.armExt = .72; } P.armB = .95; P.armBext = .8; }
+    if (e.hat) P.hat = e.hat;
     c.save(); c.scale(e.face * k, k); drawRig(c, P, S, wp && wp.held ? wp : null, null, null); if (HACT[a] && HACT[a].prop) HACT[a].prop(c, P, t, e);
     // what is carried that the rig cannot hold: the lamplighter's pole, the watch's lantern
     if (e.k === 'lamp') { const h = hVilHand(P, true), up = a === 'light', ex = up ? 7 : -6, ey = up ? -22 : -19; c.fillStyle = HPAL.wood[2]; for (let i = 0; i <= 22; i++) c.fillRect(round(h[0] + ex * i / 22), round(h[1] + ey * i / 22), 1, 1); c.fillStyle = HPAL.iron[3]; c.fillRect(round(h[0] + ex) - 1, round(h[1] + ey) - 1, 2, 2); held = [h[0] + ex, h[1] + ey - 1]; }
@@ -34381,7 +34478,8 @@ function hVilDraw(e, x, y) {
     c.restore();
   }, x, y, { unlit: 1 });
   e.lx = held ? x + e.face * k * held[0] : null; e.ly = held ? y + k * held[1] : null;
-  if (e.k === 'cart') { const s = hearthSprite('handcart', e.load ? e.gd : 0, 0); ctx.save(); ctx.translate(round(x + e.face * 10), 0); ctx.scale(e.face, 1); ctx.drawImage(s.cv, -s.ax, round(y) - s.h + 1); ctx.restore(); }
+  // (the carter's handcart, and the peddler's: 57-visitors.js)
+  if (e.k === 'cart' || e.cart) { const s = hearthSprite('handcart', e.load ? e.gd : 0, 0); ctx.save(); ctx.translate(round(x + e.face * 10), 0); ctx.scale(e.face, 1); ctx.drawImage(s.cv, -s.ax, round(y) - s.h + 1); ctx.restore(); }
 }
 // after the dark: the watch's lantern, the lamplighter's wick, and a word between two who stand talking
 function hVilOver(c) {
@@ -34392,6 +34490,7 @@ function hVilOver(c) {
     if (e.k === 'lamp') { c.fillStyle = (TOWN.t >> 2) & 1 ? '#ffd35a' : '#ff9a3d'; c.fillRect(round(e.lx), round(e.ly) - 1, 1, 2); }
   }
   for (const f of HS.folk) { const p = f.chat; if (!p || f.out || f.in || f.st !== 'idle' || ((floor(TOWN.t / 80) + (f.n < p.n ? 0 : 1)) & 1)) continue; hVilBubble(c, round(f.x) + f.face * 3, round(f.y) - 31); }
+  hLifeOver(c);   // (the lanterns of the town's own people, the stranger's eyes: 55-homes.js)
 }
 function hVilBubble(c, x, y) {
   c.fillStyle = '#120d1f'; c.fillRect(x - 5, y - 1, 11, 7); c.fillRect(x - 6, y, 13, 5); c.fillStyle = '#f4efe6'; c.fillRect(x - 4, y, 9, 5); c.fillRect(x - 5, y + 1, 11, 3);
@@ -34414,7 +34513,8 @@ function hVilNear(put) {
 
 // ---------------- the town turns out ----------------
 // a festival, when the fire is raised: bunting, sparks off the hearth, and everyone with nothing to do dancing round it
-function hVilFest() { if (HS && HS.fire >= 2) HVIL.fest = 2700; }
+// (and every home is the happier for it for days: 55-homes.js)
+function hVilFest() { if (HS && HS.fire >= 2) { HVIL.fest = 2700; if (HS.life) HS.life.fest = hTownDay(); } }
 // something is finished: whoever is about and idle turns to look, and cheers
 function hVilCheer(x) {
   for (const f of HS.folk) if (!f.out && !f.in && !f.job && f.st === 'idle' && abs(f.x - x) < 180) { f.cheer = 60; f.face = x >= f.x ? 1 : -1; }
@@ -36931,10 +37031,12 @@ function hLedHint(id) {
 
 // ---------------- BUILD ----------------
 // what can be built, in groups. ('gate' is the palisade across both roads, and the stone wall after it. 'clear' is no
-// building: it marks trees on the land for felling. Everything else goes anywhere on the land: 47-freeform.js)
+// building: it marks trees on the land for felling; nor is 'pave', which lays setts square by square: 58-decor.js.
+// Everything else goes anywhere on the land: 47-freeform.js)
 const HLED_GRP = [['THE KEEP AND HOMES', ['keep', 'house', 'store']], ['THE LAND', ['clear', 'lamp', 'brazier', 'campfire']], ['FOOD AND MATERIALS', ['farm', 'mill', 'well', 'lumber', 'mason', 'mine']],
   ['CRAFT AND TRADE', ['sawmill', 'stoneworks', 'forge', 'market']], ['DEFENCE AND MILITARY', ['gate', 'tower', 'barracks', 'range', 'stables', 'kennel']],
-  ['TOWN LIFE', ['tavern', 'healer', 'apothecary', 'council']], ['MYSTICISM', ['spire', 'shrine']]];
+  ['TOWN LIFE', ['tavern', 'healer', 'apothecary', 'council']], ['MYSTICISM', ['spire', 'shrine']],
+  ['THE VILLAGE', ['pave', 'flowers', 'seat', 'paling', 'drywall', 'waypost', 'banner', 'firebowl']]];
 // can the warden lay anything out from where they stand: only at home, where the plots can be seen
 const hPlaceHome = () => { const u = HU.cmd; return !!u && hAtHome(u.x) && abs(u.y - 184) < 150 && !HWD.fall; };
 // (a wayfire is lit wherever you are)
@@ -36949,6 +37051,7 @@ function hBuildInfo(kind) {
       why: both ? 'both roads have gatehouses' : S.fire < 2 ? hNeedFire(2) : hRaidOn() ? 'not while they are at it' : open.length ? '' : hGateWhy(hGateOf(-1).lv <= hGateOf(1).lv ? -1 : 1), lv: HGATE.slice(1).map(q => q.n) };
   }
   if (kind === 'clear') { const n = S.fell.length; return { kind, n: 'CLEAR TREES', c: null, s: hearthSprite('tree', 3, 0), d: 'Mark trees on the land to be felled: the idle folk cut them down, the wood goes to the store, and the ground is clear to build on. Whatever is put down on wooded ground has its own trees felled first.', have: n ? n + ' marked' : '', why: S.fire < 1 ? hNeedFire(1) : '', lv: null }; }
+  if (kind === 'pave') { const P = BALANCE_CONFIG.village.pave, n = S.life ? S.life.pave.length : 0; return { kind, n: 'PAVE THE GROUND', c: hC({ stone: P.stone }), s: hearthSprite('setts', 1, 0), d: 'Lay setts over open ground or the road, square by square, a stone a square. Feet are quicker on them, as on a worn path, and a home with paving at its door is the more comfortable. Lifted again, a square gives its stone back.', have: n ? n + ' paved' : '', why: S.fire < 1 ? hNeedFire(1) : n >= P.most ? P.most + ' squares are paved: that is the most' : S.stock.stone < P.stone ? 'not enough stone' : '', lv: null }; }
   const D = HB[kind]; let n = 0; for (const k in S.lots) if (S.lots[k].k === kind) n++;
   return { kind, n: D.lv[0].n, c: D.lv[0].c, s: hearthSprite(kind, 1, 0), d: D.d, have: n ? n + ' standing' : '', why: hKindWhy(kind), row: D.row, lv: D.lv.map(q => q.n), foot: hFoot(kind, 1, 0) };
 }
@@ -36985,8 +37088,8 @@ function hBuildRow(c, x, y, w, h, B, home) {
   if (B.why) drawText(c, fitText(B.why, w - 36), x + 32, y + 11, HUI.bad); else hCostRow(c, B.c, x + 32, y + 11, false);
   const tip = [[B.n, HUI.gold, HUI_IC.hammer], ...wrapText(B.d, 200).map(l => [l, HUI.paper])];
   if (B.lv && B.lv.length > 1) tip.push(['raised later: ' + B.lv.slice(1).map(s => s.toLowerCase()).join(', '), HUI.dim]);
-  tip.push([B.kind === 'gate' ? 'it goes across a road, at the lamp' : B.kind === 'clear' ? 'on the land: over the trees you want gone' : B.kind === 'brazier' ? 'just past the land: the ring it claims is land too' : B.kind === 'campfire' ? 'anywhere near where you stand, out in the country too' : 'anywhere on the land: ' + B.foot[0] + ' by ' + B.foot[1] + ' squares', HUI.mute]);
-  if (B.why || !home) tip.push([B.why || 'walk home to lay it out', HUI.bad]); else tip.push([(mobileDevice ? 'touch it' : 'click it, or drag it') + (B.kind === 'gate' ? ', then a glowing gateway' : B.kind === 'clear' ? ', then mark the trees' : ', then put it down on the land'), HUI.good]);
+  tip.push([B.kind === 'gate' ? 'it goes across a road, at the lamp' : B.kind === 'clear' ? 'on the land: over the trees you want gone' : B.kind === 'pave' ? 'on the land: over open ground or the road' : B.kind === 'brazier' ? 'just past the land: the ring it claims is land too' : B.kind === 'campfire' ? 'anywhere near where you stand, out in the country too' : 'anywhere on the land: ' + B.foot[0] + ' by ' + B.foot[1] + (B.foot[0] * B.foot[1] > 1 ? ' squares' : ' square') + (HB[B.kind] && HB[B.kind].decor ? ', and close up to others of its sort' : ''), HUI.mute]);
+  if (B.why || !home) tip.push([B.why || 'walk home to lay it out', HUI.bad]); else tip.push([(mobileDevice ? 'touch it' : 'click it, or drag it') + (B.kind === 'gate' ? ', then a glowing gateway' : B.kind === 'clear' ? ', then mark the trees' : B.kind === 'pave' ? ', then press and drag over the ground' : ', then put it down on the land'), HUI.good]);
   if (inR(x, y, w, h)) { TOWN.tip = tip; hNeedOn(B.c); }
   if (!off) hit(x, y, w, h, () => hPlaceStart(B.kind, true), false, 'btn:build ' + B.kind);
 }
@@ -37016,6 +37119,7 @@ function hPlacePut() {
 function hPlaceClick(btn) {
   const P = TOWN.place; TOWN.mx = TOWN.vl + mouse.x / (TOWN.z || 2); TOWN.my = TOWN.vt + mouse.y / (TOWN.z || 2);   // (where the press is now, not where the pointer was last drawn)
   if (P.k === 'clear') { if (btn !== 0) { if (!hClearAt(TOWN.mx, TOWN.my, true)) { TOWN.place = null; sfx('ui'); } } else { hClearAt(TOWN.mx, TOWN.my); P.paint = 1; } return; }   // (the right button takes marks off, or puts it away)
+  if (P.k === 'pave') { if (btn !== 0) { if (!hPaveAt(TOWN.mx, TOWN.my, true)) { TOWN.place = null; sfx('ui'); } } else { hPaveAt(TOWN.mx, TOWN.my); P.paint = 1; } return; }   // (and lifts a square of setts, or puts it away)
   if (btn !== 0) { TOWN.place = null; sfx('ui'); return; }
   if (P.k === 'gate') { const k = TOWN.hoverKey; if (hPlaceOk(k)) hPlaceDo(k); else sfx('deny'); return; }
   const g = hPlaceGhost(); if (!g) return;
@@ -37026,6 +37130,7 @@ function hPlaceClick(btn) {
 function hPlaceTick() {
   const P = TOWN.place; if (!P) return; if (!hPlaceCan(P.k) || HWD.danger && hRaidOn() && P.k === 'gate' || UI.open) { TOWN.place = null; return; }
   if (P.k === 'clear') { if (P.paint) { if (mouse.held) hClearAt(TOWN.mx, TOWN.my); else P.paint = 0; } return; }
+  if (P.k === 'pave') { if (P.paint) { if (mouse.held) hPaveAt(TOWN.mx, TOWN.my); else P.paint = 0; } return; }
   if (!P.drag) return; if (abs(mouse.x - P.x0) + abs(mouse.y - P.y0) > 12 * VS.ui) P.moved = 1;
   if (!mouse.held) { P.drag = 0; if (P.moved) { if (P.k !== 'gate') { const g = hPlaceGhost(); if (g && !g.why) hPlacePut(); } else if (hPlaceOk(TOWN.hoverKey)) hPlaceDo(TOWN.hoverKey); } }
 }
@@ -37033,7 +37138,7 @@ function hPlaceTick() {
 // plots (across the roads) glow
 function hPlaceDraw(c) {
   const P = TOWN.place; if (!P) return; const t = performance.now(), k = .5 + .5 * sin(t / 220), hk = TOWN.hoverKey;
-  if (P.k !== 'gate') { hClaimDraw(c, k, P.k); if (P.k === 'clear') hClearDraw(c, k); else hGhostDraw(c, k); return; }
+  if (P.k !== 'gate') { hClaimDraw(c, k, P.k); if (P.k === 'clear') hClearDraw(c, k); else if (P.k === 'pave') hPaveDraw(c, k); else hGhostDraw(c, k); return; }
   for (const key of hPlaceKeys(P.k)) {
     const [rx, ry, rw, rh] = hLotRect(key), on = key === hk; c.fillStyle = 'rgba(255,211,90,' + (on ? .2 : .06 + .06 * k).toFixed(3) + ')'; c.fillRect(rx + 1, ry + 1, rw - 2, rh - 2);
     hFrame(c, rx, ry, rw, rh, on ? '#fff1a8' : 'rgba(255,211,90,' + (.55 + .35 * k).toFixed(3) + ')', on ? 8 : 5);
@@ -37051,6 +37156,7 @@ function hPlaceDraw(c) {
 function hPlaceTip(key) {
   const P = TOWN.place;
   if (P.k === 'clear') return [['CLEAR TREES', HUI.gold, HUI_IC.hammer], [(mobileDevice ? 'touch and drag' : 'press and drag') + ' over the trees on the land', HUI.dim], [HS.fell.length + ' marked, of ' + BALANCE_CONFIG.build.clear.most + ' at most', HUI.mute]];
+  if (P.k === 'pave') return hPaveTip();
   if (P.k !== 'gate') {
     const g = hPlaceGhost(); if (!g) return null; const n = g.chk.fell.length;
     return g.why ? [['NOT HERE', HUI.bad, HUI_IC.lock], [g.why, HUI.dim]] : [['PUT IT HERE', HUI.good, HUI_IC.tick], [(mobileDevice ? (P.pin === g.at ? 'touch again' : 'touch') : 'click') + ': ' + hBuildInfo(P.k).n.toLowerCase(), HUI.dim],
@@ -37061,9 +37167,10 @@ function hPlaceTip(key) {
 }
 // the word over it all while a building is in hand
 function hPlaceHint(c, uw, y) {
-  const P = TOWN.place; if (!P) return; const B = hBuildInfo(P.k), s = (P.k === 'clear' ? 'MARKING: ' : 'LAYING OUT: ') + B.n;
+  const P = TOWN.place; if (!P) return; const B = hBuildInfo(P.k), s = (P.k === 'clear' ? 'MARKING: ' : P.k === 'pave' ? 'PAVING: ' : 'LAYING OUT: ') + B.n;
   const sub = P.k === 'gate' ? (mobileDevice ? 'touch' : P.drag ? 'let go over' : 'click') + ' a glowing gateway' + (mobileDevice ? '' : '.  shift: another.  esc or right-click: put it away')
     : P.k === 'clear' ? (mobileDevice ? 'touch and drag over the trees' : 'press and drag over the trees.  right-click: unmark, or put it away')
+    : P.k === 'pave' ? (mobileDevice ? 'touch and drag over the ground' : 'press and drag over the ground.  right-click: lift a square, or put it away')
     : mobileDevice ? 'touch the land, then touch the same spot again' : (P.drag ? 'let go on the land' : 'click on the land') + '.  shift: another.  esc or right-click: put it away';
   const w = max(textW(s) + hCostW(B.c) + 30, textW(sub) + 16), x = round((uw - w) / 2); hPlate(c, x, y, w, 25, 'card', HUI.gold);
   c.drawImage(HUI_IC.hammer, x + 6, y + 4); textS(c, s, x + 17, y + 4, HUI.gold); hCostRow(c, B.c, x + 25 + textW(s), y + 4, false); drawText(c, sub, x + 8, y + 14, HUI.dim); hNeedOn(B.c);
@@ -37074,8 +37181,10 @@ function hPlaceHint(c, uw, y) {
 function hLedTown(c, x, y, w, h, sec) { if (sec === 'people') hTownPeople(c, x, y, w, h); else hBookStores(c, x, y, w, h); }
 // everyone in the town, what each does, and a day's coming and going of what the town lives on
 function hTownPeople(c, x, y, w, h) {
-  const S = HS; { const s = S.folk.length + ' here' + (S.army.length ? ', ' + S.army.length + ' under arms' : '') + ', beds for ' + hBeds() + (hIdle() ? ', ' + hIdle() + ' with no trade' : ''); drawText(c, s, x + 2, y, HUI.dim); }
+  const S = HS, hs = S.folk.length + ' here' + (S.army.length ? ', ' + S.army.length + ' under arms' : '') + ', beds for ' + hBeds() + (hIdle() ? ', ' + hIdle() + ' with no trade' : ''); drawText(c, hs, x + 2, y, HUI.dim);
   let fx = x + w - 2; for (const r of ['iron', 'food', 'stone', 'wood']) { const d = round(hRate(r)), s = (d > 0 ? '+' : '') + d; fx -= textW(s) + 14; c.drawImage(HICON[r], fx, y - 1); drawText(c, s, fx + 10, y, d < 0 ? HUI.bad : HRES_COL[r]); if (inR(fx - 1, y - 2, textW(s) + 12, 12)) TOWN.tip = [[r.toUpperCase() + ': ' + s + ' A DAY', HRES_COL[r], HICON[r]], ['as things stand: what comes in, less what is eaten, burned or worked up', HUI.dim]]; }
+  // (and the town's mood, all told, where there is room for it: 55-homes.js)
+  { const tm = hTownMood(), ms = tm ? 'the town is ' + tm[0] : '', mx = x + 2 + textW(hs) + 8; if (tm && mx + textW(ms) < fx - 6) { drawText(c, ms, mx, y, tm[1]); if (inR(mx - 1, y - 2, textW(ms) + 2, 12)) TOWN.tip = [['THE TOWN IS ' + tm[0].toUpperCase(), tm[1], HICON.folk], ['each is as content as their home makes them: a well, the tavern, paving and flowers near the door, good company', HUI.dim], ['the content work their trades the harder for it', HUI.mute]]; } }
   const iy = y + 12, ih = h - 12; hPlate(c, x, iy, w, ih, 'inset');
   const rh = 12, rows = max(1, floor((ih - 16) / rh)), top = clamp(UI.scroll | 0, 0, max(0, S.folk.length - rows)); UI.scroll = top;
   if (!S.folk.length) wrapText('Nobody yet. Light the fire, raise a roof, keep a little food by: someone on the road will see it.', w - 24).forEach((l, i) => drawText(c, l, x + 8, iy + 6 + i * 10, HUI.dim));
@@ -37083,8 +37192,9 @@ function hTownPeople(c, x, y, w, h) {
   S.folk.slice(top, top + rows).forEach((f, i) => {
     const d = hFolkDoing(f), yy = iy + 4 + i * rh, L = f.job && S.lots[f.job], r = L && hJob(HB[L.k]) ? hLotRes(L) : null;
     if (i & 1) { c.fillStyle = 'rgba(255,236,200,.035)'; c.fillRect(x + 1, yy - 2, w - 2, rh); }
-    c.drawImage(HICON.folk, x + 4, yy - 1); drawText(c, f.n, x + 15, yy, HUI.gold);
-    if (r) c.drawImage(HICON[r], x + 70, yy - 1); drawText(c, d[0], x + 81, yy, f.job ? HUI.text : HUI.mute); drawText(c, fitText(d[1], x + w - 4 - dx), dx, yy, HUI.dim);
+    c.drawImage(HICON.folk, x + 4, yy - 1); c.fillStyle = HMOOD_COL[hMoodOf(f)]; c.fillRect(x + 11, yy + 5, 2, 2); drawText(c, f.n, x + 15, yy, HUI.gold);   // (a pip in the colour of their mood)
+    if (r) c.drawImage(HICON[r], x + 70, yy - 1); drawText(c, d[0], x + 81, yy, f.job || f.post ? HUI.text : HUI.mute); drawText(c, fitText(d[1], x + w - 4 - dx), dx, yy, HUI.dim);
+    if (inR(x + 1, yy - 2, w - 2, rh)) TOWN.tip = hFolkTip(f);
   });
   if (S.folk.length > rows) drawText(c, (top + 1) + ' to ' + min(S.folk.length, top + rows) + ' of ' + S.folk.length + '  (' + pwheel() + ')', x + 4, iy + ih - 11, HUI.mute);
 }
@@ -37329,8 +37439,11 @@ function hWorksSave() { return { works: { salveDay: HS.works.salveDay } }; }
 // ---------------- each tick ----------------
 function hWorksTick() {
   const S = HS; if (TOWN.t % 60 !== 13) return;
-  // the apothecary's morning: a salve made and left for you, if you are short of one
-  if (hSalveLv() >= 2 && G.clock > .02 && G.clock < .3) { const d = hTownDay(); if (S.works.salveDay !== d) { S.works.salveDay = d; if (S.gear.salve < hSalveMax()) { S.gear.salve++; hSay('A salve from the apothecary, made this morning and put by for you.', '#7ddc6f'); G.dirty = true; } } }
+  // the apothecary's morning: a salve made and left for you, if you are short of one (from the herb garden too, with an
+  // herbalist at its beds; and some mornings the herbalist puts by a mandrake root for the witch: 54-trades.js)
+  const herb = hPostN('apothecary');
+  if ((hSalveLv() >= 2 || herb) && G.clock > .02 && G.clock < .3) { const d = hTownDay(); if (S.works.salveDay !== d) { S.works.salveDay = d; if (S.gear.salve < hSalveMax()) { S.gear.salve++; hSay('A salve from the apothecary, made this morning and put by for you.', '#7ddc6f'); G.dirty = true; }
+    if (herb && hWitchOn() && hh(d, 31, SEED | 0) < BALANCE_CONFIG.village.posts.herb.root) { hReagAdd('root', 1); hSay('The herbalist has put by a mandrake root for you, pulled this morning. It screamed.', HREAG.root.col); } } }
 }
 // essence fills twice as fast near the runic shrine, as it does by the old stones in the wild (31-wild-places.js asks)
 function hShrineNear(u) { const k = hKindOn('shrine'); if (!k || !u) return false; const [x, by] = hLotAt(k); return hypot(u.x - x, u.y - (by - 8)) < 70; }
@@ -37346,6 +37459,14 @@ function hGiveLines(L, d) {
   else if (L.k === 'spire') { out.push([HUI_IC.flask, 'spells: ' + pc(d.spell) + ' less essence, back ' + pc(d.spell) + ' sooner', '#c58cf2']); out.push([HUI_IC.flask, d.ess + ' more essence to draw on', '#c58cf2']); }
   else if (L.k === 'shrine') { out.push([HUI_IC.star, 'every rune you have cut: ' + pc(d.rune) + ' more', '#ffd35a']); out.push([HUI_IC.star, 'essence fills fast near it', '#c58cf2']); }
   else if (L.k === 'stables') out.push([HUI_IC.up, 'parties ride out and home ' + pc(d.ride) + ' sooner', HUI.text]);
+  // a post: who keeps it, and what that gives (54-trades.js)
+  const key = Object.keys(HS.lots).find(k => HS.lots[k] === L), P = BALANCE_CONFIG.village.posts, n = key && L.lv > 0 ? (P.staff[L.k] || [])[L.lv - 1] | 0 : 0;
+  if (n) {
+    const F = HS.folk.filter(f => f.post === key).map(f => f.n), k = F.length, tr = HTRADE[L.k];
+    const what = L.k === 'tavern' ? 'wanderers come ' + pc(P.inn.come) + ' sooner' : L.k === 'apothecary' ? 'a salve made every morning' + (hWitchOn() ? ', and now and then a mandrake root' : '') : L.k === 'council' ? 'the council learns ' + pc(P.scribe.k) + ' faster for each' : L.k === 'tower' ? 'its bow reaches ' + pc(P.watch.range) + ' further' : 'training takes ' + pc(P.keeper.food) + ' less food and time';
+    out.push([HICON.folk, (n > 1 ? tr + 's, ' + k + ' of ' + n + ': ' : tr + ': ') + (k ? F.join(', ') : 'nobody yet (one of the idle takes it up)'), k ? HUI.text : HUI.dim]);
+    out.push([HICON.folk, (k ? '' : 'with one: ') + what, k ? '#8ff5e6' : HUI.dim]);
+  }
   return out;
 }
 
@@ -39332,14 +39453,15 @@ function hPub(f, i) {
   return true;
 }
 // the innkeeper: out of the tavern's door by day to sweep the step and keep the door; after dark at the door with a
-// tankard for whoever comes; indoors when the last of them go home (25-village.js asks, as for its own people)
+// tankard for whoever comes; indoors when the last of them go home (25-village.js asks, as for its own people). Once one
+// of the town keeps the tavern as their post, it is they who do it (54-trades.js)
 function hInnTick(raid) {
-  const key = hKindOn('tavern'); if (!key || raid || hVilCount('inn') || G.clock < .02 || G.clock >= HPUB_LATE) return;
+  const key = hKindOn('tavern'); if (!key || raid || hVilCount('inn') || hPostN('tavern') || G.clock < .02 || G.clock >= HPUB_LATE) return;
   const L = HS.lots[key], s = hearthSprite('tavern', L.lv, L.seed), [mx, by] = hLotAt(key), x = mx - s.ax + s.door;
-  hVilNew('inn', x, by + 1, { hx: x, hy: by + 1, key, sk: 26, st: 'sweep', lane: by + 6 });
+  hVilNew('inn', x, by + 1, { hx: x, hy: by + 1, key, sk: 26, skin: hTradeSk(26, 'innkeeper'), hat: HHAT.innkeeper, st: 'sweep', lane: by + 6 });
 }
 function hInnOne(e, raid, home) {
-  const L = HS.lots[e.key]; if (e.st === 'home' || raid || !L || L.lv < 1 || G.clock < .02 || G.clock >= HPUB_LATE) { e.st = 'home'; home(); return; }
+  const L = HS.lots[e.key]; if (e.st === 'home' || raid || !L || L.lv < 1 || hPostN('tavern') || G.clock < .02 || G.clock >= HPUB_LATE) { e.st = 'home'; home(); return; }
   const s = hearthSprite('tavern', L.lv, L.seed), [mx, by] = hLotAt(e.key), door = mx - s.ax + s.door;
   if (G.dn <= .3 || hVilEve()) { e.tx = door + 5; e.ty = by + 2; if (hVilStep(e, .5)) { e.act = 'serve'; e.face = -1; } return; }
   if (e.st === 'sweep') { e.tx = door + sin((e.t + e.seed) * .012) * 16; e.ty = by + 4; hVilStep(e, .3); e.act = 'sweep'; if (e.t > 520) { e.st = 'host'; e.t = 0; } return; }
@@ -39387,6 +39509,7 @@ function hFolkNow(f, L) {
   if (f.fetch === 1) return 'off to the store for the builders';
   if (f.fetch === 2) return 'carrying ' + f.carry + ' to the building';
   if (f.pub) return f.act === 'drink' || f.act === 'toast' ? 'drinking at the tavern' : 'off to the tavern';
+  const v = hSupNow(f) || hPostNow(f); if (v) return v;   // (at supper, or at a post: 55-homes.js, 54-trades.js)
   if (!L) return null;
   const side = f.ws ? (f.ws[2] < 0 ? 'west' : 'east') : '';
   if (f.st === 'wood') return 'off to the woods past the ' + side + ' gate';
@@ -39652,8 +39775,9 @@ function hMarkOf(f) {
   if (f.shel) return f.in ? null : 'flee';
   if (f.out || f.in || f.st === 'come') return null;
   if (f.carry || f.st === 'haul' || f.st === 'back' || f.fetch === 2) return 'haul';
-  if (f.st === 'home' || f.pub || f.shop || f.act === 'warm' || f.act === 'sit' || f.act === 'chat' || f.act === 'dance' || f.act === 'shop') return 'rest';
-  if (f.chore || f.fetch || f.act === 'build' || f.job) return 'work';
+  if (f.st === 'home' || f.pub || f.shop || f.act === 'warm' || f.act === 'sit' || f.act === 'chat' || f.act === 'dance' || f.act === 'shop' || hSupBy(f)) return 'rest';
+  if (f.st === 'post' && f.post && HS.lots[f.post] && HS.lots[f.post].k === 'tower') return 'watch';   // (at a post: 54-trades.js)
+  if (f.chore || f.fetch || f.act === 'build' || f.job || f.st === 'post') return 'work';
   return 'idle';
 }
 // how strongly a sign at (x, y) shows: 0 for not at all
@@ -40342,8 +40466,9 @@ function hSpotWhy(kind, box, skip, grow) {
   // the step before its door)
   const mid = hMid(); for (const n in B.kept) { const q = B.kept[n]; if (hBoxHit(box, [mid + q[0], q[1], mid + q[2], q[3]])) return HKEPT[n] + ' is kept clear'; }
   for (const b of C.blocks) if (!b.lot && hBoxHit(box, [b.x0, b.y0, b.x1, b.y1])) return b.wall || b.g ? 'the wall is in the way' : 'something stands here';
-  const me = [x0, y0, x1, y1 + 8];
-  for (const k in S.lots) { if (k === skip) continue; const b = hLotBox(k); if (hBoxHit(me, [b[0], b[1], b[2], b[3] + 8])) return grow ? 'no room to grow: the ' + HB[S.lots[k].k].n.toLowerCase() + ' is in the way' : 'too close to the ' + HB[S.lots[k].k].n.toLowerCase(); }
+  // (with the step before each door kept: two decorations need none between them, 58-decor.js)
+  const dec = !!HB[kind].decor;
+  for (const k in S.lots) { if (k === skip) continue; const b = hLotBox(k), m = dec && HB[S.lots[k].k].decor ? 0 : 8; if (hBoxHit([x0, y0, x1, y1 + m], [b[0], b[1], b[2], b[3] + m])) return grow ? 'no room to grow: the ' + HB[S.lots[k].k].n.toLowerCase() + ' is in the way' : 'too close to the ' + HB[S.lots[k].k].n.toLowerCase(); }
   for (const k in S.ruins) if (!S.lots[k] && hBoxHit(box, hRuinBox(k))) chk.ruin.push(k);
   return '';
 }
@@ -40428,25 +40553,28 @@ function hClearAt(x, y, undo) {
 function hWearInit() {
   const C = HC, S = HS; HFREE.wi0 = max(0, (hMid() - HPLAN.half - C.x0) >> 4); HFREE.wj0 = max(0, (HPLAN.top - C.y0) >> 4);
   HFREE.ww = min(C.tw - HFREE.wi0, ((HPLAN.half * 2) >> 4) + 1); HFREE.wh = min(C.th - HFREE.wj0, ((HPLAN.bot - HPLAN.top) >> 4) + 1);
-  const n = HFREE.ww * HFREE.wh, W = S.wear; HFREE.wear = new Float32Array(n); HFREE.wl = new Uint8Array(n);
+  const n = HFREE.ww * HFREE.wh, W = S.wear; HFREE.wear = new Float32Array(n); HFREE.wl = new Uint8Array(n); HFREE.wk = new Uint8Array(n);
   if (W && W.w === HFREE.ww && W.h === HFREE.wh && typeof W.s === 'string' && W.s.length === n) for (let q = 0; q < n; q++) HFREE.wear[q] = max(0, HWEAR_ABC.indexOf(W.s[q]));
   if (!HFREE.ck || HFREE.ck.length !== C.tw * C.th) HFREE.ck = new Float32Array(C.tw * C.th); HFREE.ck.fill(1);
   const m = mk(HFREE.ww * 16, HFREE.wh * 16); HFREE.wcv = m[0]; HFREE.wg = m[1]; HFREE.wimg = null;
+  hPaveSet();   // (the squares the town has paved: 58-decor.js)
   for (let q = 0; q < n; q++) hWearLvSet(q);
 }
 const hWearQ = o => { if (!HFREE.wear) return -1; const i = (o % HC.tw) - HFREE.wi0, j = ((o / HC.tw) | 0) - HFREE.wj0; return i >= 0 && j >= 0 && i < HFREE.ww && j < HFREE.wh ? j * HFREE.ww + i : -1; };
 function hWearAdd(o) { const q = hWearQ(o); if (q < 0) return; const W = HFREE.wear; W[q] = min(BALANCE_CONFIG.paths.most, W[q] + 1); hWearLvSet(q); }
-// how worn a tile is: 0 ground, 1 a track, 2 a path
+// how worn a tile is: 0 ground, 1 a track, 2 a path (a paved square is walked as a path: 58-decor.js)
 const hWearLv = o => { const q = hWearQ(o); return q < 0 ? 0 : HFREE.wl[q]; };
 function hWearLvSet(q) {
-  const P = BALANCE_CONFIG.paths, v = HFREE.wear[q], l = v >= P.worn ? 2 : v >= P.faint ? 1 : 0; if (HFREE.wl[q] === l) return;
-  HFREE.wl[q] = l; HFREE.ck[(HFREE.wj0 + ((q / HFREE.ww) | 0)) * HC.tw + HFREE.wi0 + q % HFREE.ww] = P.cost[l]; hWearPaint(q, l);
+  const P = BALANCE_CONFIG.paths, v = HFREE.wear[q], pv = !!HFREE.pave && HFREE.pave.has(q), l = pv || v >= P.worn ? 2 : v >= P.faint ? 1 : 0, pk = pv ? 3 : l; if (HFREE.wl[q] === l && HFREE.wk[q] === pk) return;
+  HFREE.wl[q] = l; HFREE.wk[q] = pk; HFREE.ck[(HFREE.wj0 + ((q / HFREE.ww) | 0)) * HC.tw + HFREE.wi0 + q % HFREE.ww] = P.cost[l]; hWearPaint(q, pk);
 }
-// a tile of the worn ground drawn afresh: nothing, a scatter of bare earth, or a path that runs into the next tile's
+// a tile of the worn ground drawn afresh: nothing, a scatter of bare earth, a path that runs into the next tile's, or (3)
+// setts laid there
 function hWearPaint(q, l) {
   const g = HFREE.wg; if (!g) return; const i = q % HFREE.ww, j = (q / HFREE.ww) | 0, gx = (HFREE.wi0 + i) * 16, gy = (HFREE.wj0 + j) * 16;
   const im = HFREE.wimg || (HFREE.wimg = g.createImageData(16, 16)), a = im.data, D = HFREE.dirt || (HFREE.dirt = HPAL.dirt.map(hRgb));
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+  if (l === 3) hPavePaint(a, gx, gy);
+  else for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
     const p = (y * 16 + x) * 4, n = hh((gx + x) >> 1, (gy + y) >> 1, 61), dx = (x - 7.5) / 8, dy = (y - 7.5) / 8, r = dx * dx + dy * dy;
     const on = l === 2 ? r < 1.3 + (n - .5) * .7 : l === 1 ? r < .55 + (n - .5) * .6 && n > .28 : false;
     if (!on) { a[p + 3] = 0; continue; } const c = D[n < .3 ? 2 : n < .75 ? 3 : 4]; a[p] = c[0]; a[p + 1] = c[1]; a[p + 2] = c[2]; a[p + 3] = l === 2 ? 210 : 130;
@@ -40550,7 +40678,7 @@ function hFreeMarks(c) {
 }
 // where the thing in hand would go now: { x, y, why, chk }, worked out once for each square it is over
 function hPlaceGhost() {
-  const P = TOWN.place; if (!P || P.k === 'gate' || P.k === 'clear') return null; const [x, y] = hGridAt(P.k, TOWN.mx, TOWN.my, P.seed), key = x + ',' + y + ':' + TOWN.t;
+  const P = TOWN.place; if (!P || P.k === 'gate' || P.k === 'clear' || P.k === 'pave') return null; const [x, y] = hGridAt(P.k, TOWN.mx, TOWN.my, P.seed), key = x + ',' + y + ':' + TOWN.t;
   if (P.g && P.g.key === key) return P.g; const why = hFreeWhy(P.k, x, y, { seed: P.seed }); return P.g = { x, y, why, chk: HFREE.chk, key, at: x + ',' + y };
 }
 // over the ground while it is in hand: the squares it would take, green where it will go and red where it will not;
@@ -42508,6 +42636,797 @@ function hConqDraw(c, x0, x1, y0, y1) {
     for (let i = 0; i < hgt; i += 2) { const f = i / hgt, w = max(1, round((1 - f) * 9 + sin(HU.t * .5 + i * .4) * 1.5)); c.globalAlpha = k * (1 - f) * .55; c.fillStyle = f < .3 ? '#fff1a8' : f < .65 ? '#ffb04a' : '#ff6a2a'; c.fillRect(x - w + round(sin(HU.t * .3 + i * .2) * f * 3), y - 10 - i, w * 2, 2); }
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   }
+}
+
+// ============================================================
+//  THE HEARTH: the trades of its people, their turns of mind, and the posts kept by those with no yard of their own.
+//  A trade is the yard someone works (a woodcutter at the lodge, a smith at the forge) or the post they keep: the
+//  innkeeper at the tavern, the herbalist in the herb beds, the scribe at the council hall's door, the watchman at a
+//  tower's foot through the night, the beastkeeper at the pens. Each trade has its own coat and its own hat, so that the
+//  street can be read at a glance. Each of the town's people has a turn of mind as well (diligent, hardy, nimble...), the
+//  same for a name always, and what it does is in BALANCE_CONFIG.village.traits.
+//  Posts are filled only from those the yards and the builders can spare (hPostAssign), in the order BALANCE_CONFIG.village.
+//  posts gives; what a post gives is counted by who is posted there, not by who is standing at it this moment, so that it
+//  holds steady through the night and the day.
+// ============================================================
+// the trade of each kind of yard, and of each post
+const HTRADE = { lumber: 'woodcutter', mason: 'quarryman', farm: 'farmer', forge: 'blacksmith', mine: 'miner', sawmill: 'sawyer', stoneworks: 'mason', market: 'trader',
+  tavern: 'innkeeper', apothecary: 'herbalist', council: 'scribe', tower: 'watchman', kennel: 'beastkeeper' };
+// what someone's trade is: their yard's, or their post's (null: none yet)
+function hTradeOf(f) {
+  const L = f.job && HS.lots[f.job]; if (L) return HTRADE[L.k] || 'worker';
+  const P = f.post && HS.lots[f.post]; return P ? HTRADE[P.k] || null : null;
+}
+
+// ---------------- the coats and the hats ----------------
+// the cut of each kind of coat, as torsoSpr's rows: C the cloth, c its light side, d its shade, e a buckle or a badge, b
+// the belt; a and A an apron, F and f a fur mantle, M and m mail. A robe hangs below the belt, over the top of the legs
+const HTORSO = {
+  plain: ['CCCCCC', 'CCCCCc', 'CCeCCc', 'CCCCCc', 'bbbbbb', 'dCCCCc', 'dCCCCd', '.dCCd.'],
+  apron: ['CCCCCC', 'CCCCAc', 'CCCAAA', 'CCCaAA', 'bbbAAA', 'dCCaAA', 'dCCaAA', '.dCaA.'],
+  mantle: ['FFFFFF', 'fFFFFf', 'CCeCCc', 'CCCCCc', 'bbbbbb', 'dCCCCc', 'dCCCCd', '.dCCd.'],
+  tabard: ['MMMMMM', 'CCCCCm', 'CCeeCc', 'CCeeCc', 'bbbbbb', 'dCCCCc', 'dCCCCd', '.mCCm.'],
+  robe: ['CCCCCC', 'CCCCCc', 'CCeCCc', 'CCeCCc', 'bbbbbb', 'dCCCCc', 'dCCCCc', 'dCCCCc', 'dCCCCc', 'dCCCCd', '.dCCd.']
+};
+// each trade's coat: its cut and its colours; arm: what the sleeves are ('skin': bare arms; else the cloth's light and
+// shade), leg: hose to match a long coat
+const HLOOK = {
+  woodcutter: { cut: 'plain', C: '#4f6b3a', c: '#6a8a4e', d: '#3a5030', e: '#c9a44a', b: '#4a3220' },
+  quarryman: { cut: 'plain', C: '#7a7468', c: '#958f82', d: '#5a554c', e: '#c9c0a8', b: '#3f332c' },
+  farmer: { cut: 'plain', C: '#b8a57a', c: '#d0bf94', d: '#8f7f5a', e: '#6a8a4e', b: '#6e4d33' },
+  blacksmith: { cut: 'apron', C: '#5a4a40', c: '#6e5c50', d: '#3f332c', e: '#8c8b97', b: '#2a1e18', a: '#5a3a24', A: '#7a5034', arm: 'skin' },
+  miner: { cut: 'plain', C: '#4a4438', c: '#5e574a', d: '#332f26', e: '#c9a44a', b: '#2a1e18' },
+  sawyer: { cut: 'plain', C: '#7a5a3a', c: '#94704a', d: '#5a4028', e: '#e0d4b8', b: '#3f2a1a' },
+  mason: { cut: 'apron', C: '#8c8b97', c: '#a8a7b2', d: '#6d6c7a', e: '#e0d4b8', b: '#4a3220', a: '#c9c0a8', A: '#e0d8c0' },
+  trader: { cut: 'plain', C: '#6a2e4a', c: '#86405f', d: '#4c2034', e: '#ffd35a', b: '#c9a44a' },
+  innkeeper: { cut: 'apron', C: '#7a5a3a', c: '#94704a', d: '#5a4028', e: '#c9a44a', b: '#4a3220', a: '#d8d0bc', A: '#f0ead8' },
+  herbalist: { cut: 'plain', C: '#6a7a4a', c: '#84955e', d: '#4c5834', e: '#c58cf2', b: '#6e4d33' },
+  scribe: { cut: 'robe', C: '#35435c', c: '#475875', d: '#262f42', e: '#ffd35a', b: '#c9a44a', leg: ['#35435c', '#262f42'] },
+  watchman: { cut: 'tabard', C: '#8c2c24', c: '#a93a2a', d: '#6b2018', e: '#ffd35a', b: '#2a1e18', M: '#8c8b97', m: '#6d6c7a', arm: ['#8c8b97', '#6d6c7a'] },
+  beastkeeper: { cut: 'mantle', C: '#6e604b', c: '#86765e', d: '#544836', e: '#c9a44a', b: '#4a3220', F: '#a8885e', f: '#8a6a4a' }
+};
+const HTRADE_SK = new Map();
+// someone's look in the coat of their trade: their own face, hair and hands (SK[sk]), the trade's clothes
+function hTradeSk(sk, tr) {
+  const B = SK[sk] || SK[20], W = tr && HLOOK[tr]; if (!W) return B;
+  const id = sk + ':' + tr; let S = HTRADE_SK.get(id); if (S) return S;
+  S = Object.assign({}, B, { torso: spr(HTORSO[W.cut], W) });
+  if (W.arm === 'skin') { S.arm = B.hand; S.armB = B.handB; } else if (W.arm) { S.arm = W.arm[0]; S.armB = W.arm[1]; } else { S.arm = W.c; S.armB = W.d; }
+  if (W.leg) { S.leg = W.leg[0]; S.legB = W.leg[1]; }
+  HTRADE_SK.set(id, S); return S;
+}
+// each trade's hat, drawn on the head as it turns and nods (drawHat, 07-fighters): the top of the head at y -6, the
+// face to the right
+const HHAT = {
+  woodcutter(c) { c.fillStyle = '#4f6b3a'; c.fillRect(-3, -8, 6, 2); c.fillRect(-4, -7, 2, 6); c.fillStyle = '#3a5030'; c.fillRect(-4, -2, 2, 1); c.fillRect(-5, -6, 1, 3); c.fillRect(-6, -3, 1, 3); c.fillStyle = '#6a8a4e'; c.fillRect(-2, -8, 4, 1); c.fillRect(3, -7, 1, 1); },
+  quarryman(c) { c.fillStyle = '#5a554c'; c.fillRect(-3, -8, 6, 2); c.fillStyle = '#7a7468'; c.fillRect(-2, -9, 4, 1); c.fillStyle = '#3f3a33'; c.fillRect(2, -7, 3, 1); },
+  farmer(c) { c.fillStyle = '#b8984a'; c.fillRect(-5, -7, 11, 1); c.fillStyle = '#e0c070'; c.fillRect(-3, -10, 6, 3); c.fillStyle = '#a93a2a'; c.fillRect(-3, -8, 6, 1); c.fillStyle = '#f0d890'; c.fillRect(-2, -10, 3, 1); },
+  blacksmith(c) { c.fillStyle = '#a93a2a'; c.fillRect(-3, -5, 7, 1); c.fillStyle = '#8c2c24'; c.fillRect(-4, -5, 1, 1); c.fillRect(-5, -4, 1, 2); },
+  miner(c) { c.fillStyle = '#4a4438'; c.fillRect(-3, -8, 7, 2); c.fillStyle = '#5e574a'; c.fillRect(-2, -9, 5, 1); c.fillStyle = '#e0d8c0'; c.fillRect(1, -11, 1, 2); c.fillStyle = (TOWN.t >> 3) & 1 ? '#ffd35a' : '#ff9a3d'; c.fillRect(1, -12, 1, 1); },
+  sawyer(c) { c.fillStyle = '#7a5a3a'; c.fillRect(-3, -8, 6, 2); c.fillStyle = '#94704a'; c.fillRect(-2, -9, 4, 1); c.fillStyle = '#4a3220'; c.fillRect(3, -7, 3, 1); },
+  mason(c) { c.fillStyle = '#e0d8c0'; c.fillRect(-3, -8, 6, 2); c.fillRect(-2, -10, 4, 2); c.fillRect(-1, -11, 2, 1); c.fillStyle = '#b8b09a'; c.fillRect(-3, -7, 6, 1); c.fillRect(0, -10, 1, 2); },
+  trader(c) { c.fillStyle = '#a93a2a'; c.fillRect(-3, -8, 7, 2); c.fillStyle = '#c94a4e'; c.fillRect(-2, -9, 5, 1); c.fillStyle = '#e0d4b8'; c.fillRect(-4, -11, 1, 3); c.fillRect(-5, -12, 1, 2); c.fillStyle = '#ffd35a'; c.fillRect(-3, -8, 1, 1); },
+  innkeeper(c) { c.fillStyle = '#f0ead8'; c.fillRect(-3, -7, 6, 2); c.fillRect(-4, -6, 2, 4); c.fillStyle = '#c9c0a8'; c.fillRect(-4, -3, 2, 1); c.fillRect(2, -6, 1, 1); },
+  herbalist(c) { c.fillStyle = '#a8904a'; c.fillRect(-6, -6, 13, 1); c.fillStyle = '#d4ba6a'; c.fillRect(-3, -9, 6, 3); c.fillStyle = '#e8d08a'; c.fillRect(-2, -9, 3, 1); c.fillStyle = '#6a8a4e'; c.fillRect(-4, -10, 1, 3); c.fillStyle = '#c58cf2'; c.fillRect(-4, -11, 1, 1); },
+  scribe(c) { c.fillStyle = '#262f42'; c.fillRect(-3, -7, 6, 2); c.fillRect(-4, -6, 2, 5); c.fillStyle = '#35435c'; c.fillRect(-2, -7, 3, 1); c.fillStyle = '#f4efe6'; c.fillRect(-5, -10, 1, 4); c.fillRect(-6, -12, 1, 2); c.fillStyle = '#c9c0a8'; c.fillRect(-5, -6, 1, 1); },
+  watchman(c) { c.fillStyle = '#6d6c7a'; c.fillRect(-5, -6, 11, 1); c.fillStyle = '#8c8b97'; c.fillRect(-3, -9, 6, 3); c.fillStyle = '#a8a7b2'; c.fillRect(-2, -9, 3, 1); c.fillStyle = '#4b4a56'; c.fillRect(-3, -7, 6, 1); },
+  beastkeeper(c) { c.fillStyle = '#8a6a4a'; c.fillRect(-4, -8, 7, 3); c.fillStyle = '#a8885e'; c.fillRect(-3, -9, 5, 1); c.fillRect(-4, -6, 7, 1); c.fillStyle = '#6e5034'; c.fillRect(-3, -8, 1, 1); c.fillRect(1, -8, 1, 1); }
+};
+
+// ---------------- their turns of mind ----------------
+const HTRAIT_OF = new Map();
+// someone's turn of mind: one of BALANCE_CONFIG.village.traits, from their name (so a name always has the same one, and it
+// needs no saving)
+function hTraitOf(f) {
+  const n = (f && f.n) || ''; let k = HTRAIT_OF.get(n); if (k) return k;
+  const K = Object.keys(BALANCE_CONFIG.village.traits); let h = 7; for (let i = 0; i < n.length; i++) h = (Math.imul(h, 31) + n.charCodeAt(i)) >>> 0;
+  k = K[h % K.length]; HTRAIT_OF.set(n, k); return k;
+}
+const hTraitDef = f => BALANCE_CONFIG.village.traits[hTraitOf(f)] || {};
+// how much harder someone works at a kind of yard for their turn of mind (0: no more than anyone)
+function hTraitWork(f, kind) { const T = hTraitDef(f); return T.work && (!T.at || T.at.includes(kind)) ? T.work : 0; }
+// how much quicker on their feet (1: as anyone)
+const hFolkPace = f => 1 + (hTraitDef(f).walk || 0);
+// a turn of mind said in a few words, from what BALANCE_CONFIG gives it
+function hTraitLine(k) {
+  const T = BALANCE_CONFIG.village.traits[k] || {}, pc = v => round(v * 100) + '%', or = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' or ' + a[a.length - 1] : a[0], out = [];
+  if (T.work) out.push('works ' + pc(T.work) + ' harder' + (T.at ? ' as a ' + or(T.at.map(q => HTRADE[q] || q)) : ''));
+  if (T.walk) out.push('is ' + pc(T.walk) + ' quicker on their feet');
+  if (T.home) out.push((T.home > 0 ? 'cheers' : 'sours') + ' the home they share (' + (T.home > 0 ? '+' : '') + T.home + ' comfort)');
+  if (T.watch) out.push('a tower they keep reaches ' + pc(T.watch) + ' further again');
+  if (T.keep) out.push('beasts they keep train for ' + pc(T.keep) + ' less again');
+  return out.join('; ');
+}
+
+// ---------------- the posts ----------------
+// the posts there are now, in the order they are filled: [key, kind, how many hands it wants]
+function hPostWant() {
+  const P = BALANCE_CONFIG.village.posts, out = [];
+  for (const kind of P.order) for (const key of Object.keys(HS.lots).sort()) { const L = HS.lots[key]; if (L.k !== kind || L.lv < 1) continue; const n = (P.staff[kind] || [])[L.lv - 1] | 0; if (n > 0) out.push([key, kind, n]); }
+  return out;
+}
+// someone taken off their post: back among the idle
+function hPostFree(f) { f.post = null; if (f.st === 'post') { f.st = 'idle'; f.in = 0; f.tool = null; f.t = 0; f.wait = 30; } }
+// who of the idle goes to a post: a sharp eye for a tower, a gentle hand for the pens, else whoever is first (and one
+// fetching for the builders last of all)
+function hPostPick(kind) {
+  const F = HS.folk.filter(f => !f.job && !f.out && !f.post && !f.chore && f.st !== 'come').sort((a, b) => (a.fetch ? 1 : 0) - (b.fetch ? 1 : 0));
+  const want = kind === 'tower' ? 'sharp' : kind === 'kennel' ? 'gentle' : null;
+  return (want && F.find(f => hTraitOf(f) === want)) || F[0] || null;
+}
+// the posts filled from whoever the yards can spare: the yards come first (hAssign), then so many are kept free for the
+// builders (build.work.hands while something is going up), spare more, and one more while trees are marked for felling.
+// The posts take whoever is left in their order, so that the last of them go without first; whoever keeps a post keeps
+// it while there is room for it
+function hPostAssign() {
+  const S = HS; if (!S) return; const P = BALANCE_CONFIG.village.posts, F = S.folk, want = hPostWant(), ok = new Set(want.map(w => w[0]));
+  for (const f of F) if (f.post && (f.job || f.out || !ok.has(f.post))) hPostFree(f);
+  const keep = hWorkKeep() + P.spare + (S.fell.length ? 1 : 0); let room = max(0, F.filter(f => !f.job && !f.out).length - keep);
+  const take = want.map(w => { const k = min(w[2], room); room -= k; return k; });
+  want.forEach(([key], i) => { const have = F.filter(f => f.post === key); while (have.length > take[i]) hPostFree(have.pop()); });
+  want.forEach(([key, kind], i) => {
+    let have = F.filter(f => f.post === key).length;
+    while (have < take[i]) { const f = hPostPick(kind); if (!f) break; f.post = key; f.chat = null; f.shop = 0; if (f.st === 'idle') f.t = 0; have++; }
+  });
+}
+// how many are posted at a kind of building (or at the one lot, given its key)
+const hPostN = (kind, key) => HS ? HS.folk.filter(f => f.post && (key ? f.post === key : HS.lots[f.post] && HS.lots[f.post].k === kind)).length : 0;
+// what the posts give (BALANCE_CONFIG.village.posts): the council learns faster for each scribe; wanderers come sooner for
+// an innkeeper; a tower's bow reaches further with a watchman at its foot (a sharp one further again); training at the
+// pens takes less food and less time with a beastkeeper (a gentle one less again)
+const hScribeK = () => 1 + BALANCE_CONFIG.village.posts.scribe.k * hPostN('council');
+const hInnK = () => hPostN('tavern') ? 1 - BALANCE_CONFIG.village.posts.inn.come : 1;
+function hWatchK(key) { const f = HS.folk.find(q => q.post === key); return f ? 1 + BALANCE_CONFIG.village.posts.watch.range + (hTraitDef(f).watch || 0) : 1; }
+function hKeepK(which) {
+  const F = HS ? HS.folk.filter(q => q.post && HS.lots[q.post] && HS.lots[q.post].k === 'kennel') : []; if (!F.length) return 1;
+  return max(.3, 1 - BALANCE_CONFIG.village.posts.keeper[which] - max(0, ...F.map(f => hTraitDef(f).keep || 0)));
+}
+// someone at their post, if they are on duty now (true: this tick is the post's). Off duty they live as the rest do: home
+// at night, at their ease by day. The watchman keeps the night; the innkeeper the day and the evening, till the tavern
+// shuts; the herbalist, the scribes and the beastkeeper the day (supper takes them, as it takes the yards: 55-homes.js)
+function hPostTick(f, i, day) {
+  const key = f.post, L = key && HS.lots[key]; if (!L || f.job) return false;
+  const k = L.k, raid = hRaidOn() || !!HWD.danger || !!HDEF.on, on = !raid && L.lv > 0 && (k === 'tower' ? !day : k === 'tavern' ? G.clock >= .02 && G.clock < HPUB_LATE : day);
+  if (!on) { if (f.st === 'post') { f.st = 'idle'; f.in = 0; f.tool = null; f.t = 0; f.wait = 20 + (i * 23) % 90; } return false; }
+  if (f.st !== 'post') { f.st = 'post'; f.in = 0; f.pub = null; f.shop = 0; f.chat = null; f.carry = null; f.n8 = 0; f.t = 0; }
+  const [mx, by] = hLotAt(key), s = hearthSprite(k, L.lv, L.seed), door = mx - s.ax + s.door, ph = TOWN.t + f.seed * 7;
+  if (k === 'tavern') {   // (as the innkeeper of old: the step swept and the door kept by day, a tankard for whoever comes after dark: 42-townlife.js)
+    if (G.dn <= .3 || hVilEve()) { hGo(f, door + 5, by + 2); if (hStep(f, .5)) { f.act = 'serve'; f.face = -1; } }
+    else if (ph % 1220 < 520) { hGo(f, door + sin(ph * .012) * 16, by + 4); hStep(f, .3); f.act = 'sweep'; }
+    else { hGo(f, door - 6, by + 2); if (hStep(f, .45)) { f.act = 'host'; f.face = 1; } }
+  } else if (k === 'apothecary') {   // (from bed to bed: weeding, and now and then the water)
+    const j = (ph / 420) | 0, p = hLotStand(key, f.seed + j * 3); hGo(f, p[0], p[1]);
+    if (hStep(f, .4)) { f.act = j % 3 === 2 ? 'fill' : 'tend'; f.face = j & 1 ? 1 : -1; }
+  } else if (k === 'council') {   // (inside at the books, and out at the door with one)
+    hGo(f, door + ((f.seed % 3) - 1) * 5, by + 3);
+    if (hStep(f, .45)) { if (ph % 2000 < 1100) f.in = 1; else { f.in = 0; f.act = 'read'; f.face = f.seed & 1 ? 1 : -1; } }
+  } else if (k === 'tower') {   // (a turn about the tower's foot with the spear on the shoulder, then stood looking out, the spear grounded)
+    const sd = door < hMid() ? -1 : 1;
+    if (ph % 1000 < 420) { f.tool = 'flint_spear'; hGo(f, door + ((ph / 210) & 1 ? 14 : -14), by + 4); hStep(f, .35); }
+    else { f.tool = null; hGo(f, door + sd * 9, by + 4); if (hStep(f, .4)) { f.act = 'keepwatch'; f.face = sd; } }
+  } else if (k === 'kennel') {   // (from pen to pen with the bucket, and a hand to each beast)
+    const j = (ph / 380) | 0, p = hLotStand(key, f.seed + j * 5); hGo(f, p[0], p[1]);
+    if (hStep(f, .42)) { f.act = j % 3 === 1 ? 'tend' : 'feed'; f.face = j & 1 ? 1 : -1; }
+  }
+  return true;
+}
+// what someone at their post is doing, in a few words (null: not at it)
+function hPostNow(f) {
+  const L = f.post && HS.lots[f.post]; if (!L || f.st !== 'post') return null;
+  if (L.k === 'tavern') return f.act === 'serve' ? 'pouring at the tavern door' : f.act === 'sweep' ? 'sweeping the tavern step' : 'keeping the tavern door';
+  if (L.k === 'apothecary') return f.act === 'fill' ? 'watering the herb beds' : 'tending the herb beds';
+  if (L.k === 'council') return f.in ? "at the council's books" : 'reading at the council hall door';
+  if (L.k === 'tower') return f.act === 'keepwatch' ? 'keeping watch at the tower' : 'walking round the tower';
+  if (L.k === 'kennel') return f.act === 'tend' ? 'seeing to the beasts in the pens' : 'feeding the beasts';
+  return null;
+}
+
+// ---------------- how they look at it, and what they say ----------------
+function hPropBook(c, P) {
+  const a = hVilHand(P, true), b = hVilHand(P, false), x = round((a[0] + b[0]) / 2) - 2, y = round(min(a[1], b[1])) - 3;
+  c.fillStyle = INK; c.fillRect(x - 1, y - 1, 7, 5); c.fillStyle = '#6b2b1d'; c.fillRect(x, y, 5, 3); c.fillStyle = '#f4efe6'; c.fillRect(x, y, 2, 2); c.fillRect(x + 3, y, 2, 2); c.fillStyle = '#8e7d62'; c.fillRect(x + 2, y, 1, 3);
+}
+Object.assign(HACT, {
+  // the watchman stood at a tower's foot, the spear grounded beside them, looking out
+  keepwatch: { pose(P, t) { P.wAng = -1.62; P.armA = .62; P.armExt = .72; P.head = -.1 + sin(t * .01) * .08; return IT.flint_spear; } },
+  // a scribe at the council's door, a book open in both hands
+  read: { pose(P, t) { P.armA = .55; P.armB = .7; P.armExt = .62; P.armBext = .62; P.head = .28 + sin(t * .02) * .03; return null; }, prop: hPropBook },
+  // the beastkeeper at the pens: the bucket tipped into a trough
+  feed: { pose(P, t) { const s = sin(t * .05); P.lean = .22; P.crouch = 1; P.armA = .75 + s * .15; P.armExt = 1; P.armB = 1.1; P.armBext = .8; return null; }, prop: hPropBucket }
+});
+Object.assign(HTALK, {
+  innkeeper: ['Ale is poured and the fire is lit. Sit, if you have the time.', 'Everyone who comes up the road stops here first. I hear it all.', 'Wipe your boots. No, the other boot.'],
+  herbalist: ['Yarrow for cuts, feverfew for the head. And that one you do not touch.', 'The beds want water every morning and weeding every evening.', 'Some roots scream when you pull them. I pull them anyway.'],
+  scribe: ['Every load that comes in, I write down. Every load that goes out, twice.', 'The council argues; I write. It goes quicker when I write.', 'Ink from oak galls, a quill from the goose that bit me. A fair trade.'],
+  watchman: ['Nothing past the lamps tonight. I will tell you when there is.', 'I count the trees at the edge of the light. Same as last night. Good.', 'The tower sees further than I do. I only have to stay awake on it.'],
+  beastkeeper: ['They bite less if you feed them first. Mostly.', 'Every beast in the pens has a name. Some of them answer to it.', 'Fresh meat in the morning, fresh straw at night. Like anyone.']
+});
+
+// ============================================================
+//  THE HEARTH: where each of the town's people sleeps and how content they are there; supper together at the end of the
+//  working day; a lantern in the hand after dark. (And the village's own life, each tick: hLifeTick.)
+//    home     a bed of their own under a roof (a home's, or the keep's), the nearest free one to where they work, and
+//             kept; with none free they sleep by the fire, and are the less content for it
+//    comfort  what a home is worth to whoever lives in it (BALANCE_CONFIG.village.comfort): a well, the tavern and the
+//             hearth near its door, a track, a path or paving up to the door, a better roof, the decorations about it
+//             (58-decor.js), good company under the roof; less for the noise of a yard near it, a grumbler at the table, an
+//             empty store. A festival lifts it for a few days. It makes their mood (glum, settled, content, happy), and at
+//             their trade they work so much harder for it (L.vk, the yard's: hWorkK, 21-economy.js)
+//    supper   late in the day, while there is food in the store, the yards and the posts stop and the town eats together:
+//             round the hearth, or at the tavern's door if that is nearer home. (The idle are already at the fire: they eat
+//             where they sit.) What the yards make is counted by who works them, not by who is at them this moment
+// ============================================================
+const HLIFE = { supT: -1, supN: 0, tavN: 0 };
+const HMOOD = ['glum', 'settled', 'content', 'happy'], HMOOD_COL = ['#ff9a8a', '#c9b998', '#8ff5e6', '#ffd35a'];
+
+// ---------------- a bed for each ----------------
+// the door of a home (or the keep's step): what is near it is near the home
+function hHomeDoor(key) {
+  const L = HS.lots[key], [mx, by] = hLotAt(key); if (key === HKEEP || !L || L.lv < 1) return [mx, by + 1];
+  const s = hearthSprite(L.k, L.lv, L.seed); return [mx - s.ax + s.door, by + 1];
+}
+// each keeps the bed they have while it stands; whoever has none is given the free one nearest their yard or their post
+function hHomesAssign() {
+  const S = HS, more = hTech('charter') ? 2 : 0, cap = {}, used = {}, rest = [];
+  for (const k in S.lots) { const L = S.lots[k]; if (L.lv < 1 || (L.k !== 'house' && L.k !== 'keep')) continue; const d = hDef(L); if (d.beds) { cap[k] = d.beds + (L.k === 'house' ? more : 0); used[k] = 0; } }
+  for (const f of S.folk) { if (f.home && cap[f.home] !== undefined && used[f.home] < cap[f.home]) used[f.home]++; else rest.push(f); }
+  for (const f of rest) {
+    const at = f.job && S.lots[f.job] ? hLotAt(f.job)[0] : f.post && S.lots[f.post] ? hLotAt(f.post)[0] : hMid(); let best = null, bd = 1e9;
+    for (const k in cap) if (used[k] < cap[k]) { const d = abs(hLotAt(k)[0] - at); if (d < bd) { bd = d; best = k; } }
+    f.home = best; if (best) used[best]++;
+  }
+}
+
+// ---------------- how content they are ----------------
+// [points, what makes them: [words, points]...] for whoever lives at key (f: the one asking; their own turn of mind is
+// not company to themselves)
+function hComfort(key, f) {
+  const S = HS, C = BALANCE_CONFIG.village.comfort, parts = [], add = (n, v) => { if (v) parts.push([n, round(v * 100) / 100]); }, L = key && S.lots[key];
+  if (!L || L.lv < 1) add('no bed under a roof', C.rough);
+  else {
+    const [dx, dy] = hHomeDoor(key), near = kind => Object.keys(S.lots).some(k => { const M = S.lots[k]; if (M.k !== kind || M.lv < 1) return false; const p = hLotAt(k); return hypot(p[0] - dx, p[1] - dy) < C.r; });
+    if (L.lv > 1) add('a ' + hDef(L).n.toLowerCase() + ' to live in', (L.lv - 1) * C.level);
+    if (near('well')) add('a well near', C.well);
+    if (near('tavern')) add('the tavern near', C.tavern);
+    if (S.fire > 0 && hypot(hMid() - dx, HPLAN.fire - dy) < C.r) add('the hearth near', C.hearth);
+    const o = HC.k ? hTileOf(dx, dy + 6) : -1, q = o >= 0 ? hWearQ(o) : -1;
+    if (q >= 0 && HFREE.pave && HFREE.pave.has(q)) add('paving to the door', C.paved); else if (o >= 0) { const l = hWearLv(o); if (l) add(l > 1 ? 'a path to the door' : 'a track to the door', C.path[l]); }
+    let noise = 0; for (const k in S.lots) { const M = S.lots[k]; if (M.lv > 0 && C.noisy.includes(M.k)) { const p = hLotAt(k); if (hypot(p[0] - dx, p[1] - dy) < C.noiseR) noise += C.noise; } }
+    if (noise) add('the noise of a yard', -min(C.noiseMost, noise));
+    const dec = hDecorNear(dx, dy, C.r); if (dec) add('flowers and such about it', min(C.decorMost, dec));
+    let mates = 0; for (const g of S.folk) if (g !== f && g.home === key) mates += hTraitDef(g).home || 0;
+    if (mates) add(mates > 0 ? 'good company under the roof' : 'a grumbler at the table', mates);
+  }
+  if (S.life && S.life.fest && hTownDay() - S.life.fest < C.festDays) add('the festival still talked of', C.fest);
+  if (S.hungry > 6) add('an empty store', C.hungry);
+  return [round(parts.reduce((a, p) => a + p[1], 0) * 100) / 100, parts];
+}
+// someone's mood: 0 glum, 1 settled, 2 content, 3 happy
+function hMoodOf(f) { const c = hComfort(f.home, f)[0], M = BALANCE_CONFIG.village.comfort.mood; return c < M[0] ? 0 : c < M[1] ? 1 : c < M[2] ? 2 : 3; }
+// how much harder they work at their trade for it (1: as anyone)
+function hHomeK(f) { const C = BALANCE_CONFIG.village.comfort; return clamp(1 + hComfort(f.home, f)[0] * C.work, C.workMin, C.workMost); }
+// each yard's own: how hard its hands work, for their homes and their turns of mind together (L.vk: hWorkK)
+function hVkTick() {
+  const S = HS;
+  for (const key in S.lots) {
+    const L = S.lots[key]; if (L.lv < 1 || !hJob(HB[L.k])) continue; const F = S.folk.filter(f => f.job === key); if (!F.length) { delete L.vk; continue; }
+    L.vk = round(F.reduce((a, f) => a + (1 + hTraitWork(f, L.k)) * hHomeK(f), 0) / F.length * 1000) / 1000;
+  }
+}
+// the town's mood, all told: the mean of everyone's, as a word (and its colour)
+function hTownMood() { const F = HS.folk; if (!F.length) return null; const m = round(F.reduce((a, f) => a + hMoodOf(f), 0) / F.length); return [HMOOD[m], HMOOD_COL[m]]; }
+
+// ---------------- supper ----------------
+const hSupOn = () => { const S = HS; return !!S && S.fire > 0 && G.clock >= BALANCE_CONFIG.village.supper.from && G.clock < .7 && G.dn > .3 && S.stock.food >= 1 && !hVilFestOn() && !hRaidOn() && !HWD.danger && !HDEF.on; };
+// where someone sits down to it: at the tavern's door if that is nearer home than the hearth (so many places there), else
+// in a ring before the hearth, outside the idle's own (25-village.js: hVilSpots). [x, y, act, which way they face]
+function hSupSpot(f, i) {
+  const mid = hMid(), tk = hKindOn('tavern'), hx = f.home && HS.lots[f.home] ? hHomeDoor(f.home)[0] : f.x;
+  if (tk && HLIFE.tavN < BALANCE_CONFIG.village.supper.tavern) {
+    const L = HS.lots[tk], s = hearthSprite('tavern', L.lv, L.seed), [mx, by] = hLotAt(tk), door = mx - s.ax + s.door;
+    if (abs(door - hx) < abs(mid - hx)) { const k = HLIFE.tavN++, sd = k & 1 ? 1 : -1; f.sw = 1; return [door + sd * (10 + (k >> 1) * 7), by + 5 + (k % 3) * 2, 'warm', -sd]; }
+  }
+  f.sw = 0; const n = 14, k = i % 42, a = PI * (.06 + .88 * ((k % n) / (n - 1))), r = 62 + ((k / n) | 0) * 12, x = round(mid + cos(a) * r);
+  return [x, round(170 + sin(a) * 15), 'warm', x < mid ? 1 : -1];
+}
+// someone at supper (true: this tick is supper's): the yards' hands, and the posts kept by day (the herb beds, the council,
+// the pens). Not those out past the gate or carrying, not the builders, not at a chore
+function hSupper(f, i, day) {
+  const P = f.post && HS.lots[f.post];
+  const at = day && hSupOn() && !f.out && !f.carry && !f.shel && !f.chore && !f.fetch && !f.pub && ((f.job && (f.st === 'start' || f.st === 'field')) || (P && f.st === 'post' && (P.k === 'apothecary' || P.k === 'council' || P.k === 'kennel')));
+  if (!at) { if (f.sup) { f.sup = 0; f.sw = 0; f.t = 0; } return false; }
+  if (HLIFE.supT !== TOWN.t) { HLIFE.supT = TOWN.t; HLIFE.supN = 0; HLIFE.tavN = 0; }
+  const q = hSupSpot(f, i); f.sup = 1; f.in = 0; f.tool = null; f.chat = null; hGo(f, q[0], q[1]);
+  if (hStep(f, .5)) { f.act = q[2]; f.face = q[3]; }
+  return true;
+}
+// eating now: at supper, or one of the idle at the fire while it is supper time (not whoever was called from it: the bell,
+// a chore)
+const hSupBy = f => !!f.sup && !f.shel && !f.chore && !f.fetch && !f.pub && hSupOn();
+const hEating = f => !f.carry && !f.in && !f.out && !f.shel && (f.sup ? hSupBy(f) && !!f.act : f.st === 'idle' && !f.job && (f.act === 'sit' || f.act === 'warm') && hSupOn());
+function hSupNow(f) {
+  if (hSupBy(f)) return f.act ? 'at supper ' + (f.sw ? 'by the tavern' : 'by the hearth') : 'going to supper';
+  return hEating(f) ? 'at supper by the hearth' : null;
+}
+Object.assign(HTALK, { sup: ['Pass the bread. Not that bread, the good bread.', 'Best part of the day, this.', 'Stew again. I am not complaining. I am noting it.'] });
+// a bowl in the off hand
+function hPropBowl(c, P) { const h = hVilHand(P, false), x = round(h[0]) - 2, y = round(h[1]) - 2; c.fillStyle = INK; c.fillRect(x - 1, y, 6, 3); c.fillStyle = HPAL.wood[3]; c.fillRect(x, y + 1, 4, 1); c.fillStyle = '#c98a3a'; c.fillRect(x, y, 4, 1); }
+
+// ---------------- after dark ----------------
+// a lantern in the off hand: whoever is about after dark, walking or at their post (not at the fire, not at work with both hands)
+const HLANTERN_ACT = ['', 'keepwatch', 'host', 'serve', 'chat', 'drink', 'toast'];
+const hLanternOn = f => !!HS && HS.fire > 0 && G.dn < BALANCE_CONFIG.village.lantern.dark && !f.in && !f.out && !f.carry && !f.shel && HLANTERN_ACT.includes(f.act);
+function hPropLantern(c, P) { const h = hVilHand(P, false); c.fillStyle = HPAL.iron[1]; c.fillRect(round(h[0]) - 1, round(h[1]), 3, 4); c.fillStyle = '#ffd98a'; c.fillRect(round(h[0]), round(h[1]) + 1, 1, 2); return [h[0], h[1] + 2]; }
+// (over the dark: each lantern's flame, and the visitors' own: 57-visitors.js)
+function hLifeOver(c) {
+  const nk = clamp(1.2 - G.dn * 1.35, 0, .7);
+  for (const f of HS.folk) { if (f.lx === null || f.lx === undefined || f.in || f.out) continue; c.globalAlpha = .25 + nk; c.fillStyle = '#ffd98a'; c.fillRect(round(f.lx) - 1, round(f.ly) - 1, 2, 3); c.globalAlpha = 1; }
+  hEvOver(c);
+}
+// what the warden can do among the village's own: pat a dog, speak with whoever has come up the road
+function hLifeNear(put) { hAnimNear(put); hEvNear(put); }
+
+// ---------------- what is said of someone ----------------
+// the lines of the tip over one of the town's people: who, their trade and turn of mind, how they are at home, and what
+// they are doing now (with its sign, last)
+function hFolkTip(f) {
+  const d = hFolkDoing(f), tr = hTraitOf(f), m = hMoodOf(f), C = hComfort(f.home, f), home = f.home && HS.lots[f.home] ? (f.home === HKEEP ? 'beds in the keep' : 'lives in a ' + hDef(HS.lots[f.home]).n.toLowerCase()) : 'sleeps by the fire';
+  return [[f.n, HUI.gold, HICON.folk], [cap1(d[0]) + ', ' + tr, HUI.text], [hTraitLine(tr), HUI.mute], [HMOOD[m] + ' (' + (C[0] > 0 ? '+' : '') + C[0] + '): ' + home, HMOOD_COL[m]], [d[1], HUI.dim, hMarkIc(hMarkOf(f))]];
+}
+
+// ---------------- each tick ----------------
+function hLifeTick() {
+  const S = HS; if (!S) return; if (!S.life) S.life = hLifeBlank();
+  if (TOWN.t % 120 === 7 || S.folk.some(f => f.home === undefined)) hHomesAssign();
+  if (TOWN.t % 120 === 37) hPostAssign();
+  if (TOWN.t % 60 === 17) hVkTick();
+  hAnimTick();   // (the beasts about the town, the forge's sparks: 56-livestock.js)
+  hEvTick();   // (who comes up the road: 57-visitors.js)
+}
+
+// ============================================================
+//  THE HEARTH: the beasts about the town, and the sparks off the forge.
+//  Hens, pigs and sheep in the yards of the fields (more of them as a field is raised), horses at the stables, and a dog
+//  for every two homes (BALANCE_CONFIG.village.beasts). They wander their yard by day, pecking and grazing, and stand still
+//  in the dark; a dog keeps to the street before its home and lies down at the door at night, trots over to the warden,
+//  takes a pat, and barks at whatever of the raiders' or the wild's comes near. None of it is kept: it is worked out again
+//  from what stands.
+// ============================================================
+const HANIM = { key: '', list: [], spr: {}, barkT: 0 };
+const HANIM_OF = { hens: 'hen', pigs: 'pig', sheep: 'sheep', horses: 'horse' };
+// each beast's pictures (facing right): standing, at the ground (pecking, rooting, grazing) and, for a dog, lying down;
+// and its colours
+const HANIM_ART = {
+  hen: { sp: .28, f: [['....r..', '...wwo.', 'w..ww..', 'wwwww..', '.www...', '..y.y..'], ['.......', 'w......', 'ww.....', 'wwwwr..', '.wwwwwo', '..y.y..']],
+    pal: [{ w: '#f4efe6', r: '#d9532f', o: '#e8a23c', y: '#e8a23c' }, { w: '#c98a4a', r: '#d9532f', o: '#e8a23c', y: '#e8a23c' }, { w: '#8a5a34', r: '#c94a4e', o: '#e8a23c', y: '#c98a3a' }] },
+  pig: { sp: .22, f: [['.......p..', '.pppppppp.', 'tppppppkpn', '.ppppppppn', '.pppppppp.', '.d.d..d.d.'], ['..........', '.pppppppp.', 'tpppppppp.', '.ppppppkp.', '.ppppppppn', '.d.d..d.dn']],
+    pal: [{ p: '#e8a8a0', k: '#120d1f', n: '#c97f78', t: '#c97f78', d: '#7a4a44' }, { p: '#d9b09a', k: '#120d1f', n: '#b8806a', t: '#b8806a', d: '#6e4d33' }, { p: '#4a4048', k: '#d9a682', n: '#7a6a70', t: '#4a4048', d: '#2a2228' }] },
+  sheep: { sp: .2, f: [['..........', '.wwwwww...', 'wwwwwwwwkk', 'wwwwwwwwkk', '.wwwwwww..', '.k.k..k.k.', '.k.k..k.k.'], ['..........', '.wwwwww...', 'wwwwwwww..', 'wwwwwwwwk.', '.wwwwwwwkk', '.k.k..k.kk', '.k.k..k.k.']],
+    pal: [{ w: '#e8e2d4', k: '#3a3238' }, { w: '#d4ccbc', k: '#5a4a40' }, { w: '#4a4048', k: '#2a2228' }] },
+  horse: { sp: .3, f: [['...........m..', '..........mhh.', '.........mhhhk', '.........mhh..', '.hhhhhhhhhhh..', 'mhhhhhhhhhhh..', 'mhhhhhhhhhh...', 'm.hhhhhhhhh...', '..h.h...h.h...', '..h.h...h.h...', '..d.d...d.d...'],
+    ['..............', '..............', '..............', '..............', '.hhhhhhhhhm...', 'mhhhhhhhhhhm..', 'mhhhhhhhhhhhh.', 'm.hhhhhhhh.hh.', '..h.h...h.hhk.', '..h.h...h.h...', '..d.d...d.d...']],
+    pal: [{ h: '#8a5a34', m: '#3a2618', k: '#2a1e18', d: '#1d131b' }, { h: '#5a3a24', m: '#1d131b', k: '#1d131b', d: '#120d1f' }, { h: '#c9b998', m: '#f4efe6', k: '#6e604b', d: '#3a3238' }, { h: '#3a3238', m: '#1d1820', k: '#120d1f', d: '#120d1f' }] },
+  dog: { sp: .45, f: [['......e..', '......bbk', 't....bbb.', '.bbbbbb..', '.b.b.b.b.', '.d.d.d.d.'], ['......e..', '......bbk', 't....bbb.', '.bbbbbb..', '..b.b.b.b', '..d.d.d.d'], ['.........', '.........', '.........', '......ebk', 'tbbbbbbb.', '.bbbbbbb.']],
+    pal: [{ b: '#8a6a4a', e: '#5a4028', k: '#120d1f', t: '#8a6a4a', d: '#5a4028' }, { b: '#c9a06a', e: '#8a6a4a', k: '#120d1f', t: '#c9a06a', d: '#8a6a4a' }, { b: '#3a3238', e: '#1d1820', k: '#120d1f', t: '#3a3238', d: '#1d1820' }, { b: '#e0d4b8', e: '#8a6a4a', k: '#120d1f', t: '#e0d4b8', d: '#8a6a4a' }] }
+};
+function hAnimSpr(k, v, fr) { const id = k + v + ':' + fr, A = HANIM_ART[k]; return HANIM.spr[id] || (HANIM.spr[id] = outlined(spr(A.f[fr], A.pal[v % A.pal.length]))); }
+// what the beasts are worked out from: the fields and the stables and their levels, and the homes
+function hAnimKey() { let s = HS.fire > 0 ? '1' : '0'; for (const k of Object.keys(HS.lots).sort()) { const L = HS.lots[k]; if (L.lv > 0 && (L.k === 'farm' || L.k === 'stables' || L.k === 'house')) s += k + L.k[0] + L.lv + (L.x !== undefined ? '@' + L.x + ',' + L.y : ''); } return s; }
+function hAnimBuild() {
+  const S = HS, B = BALANCE_CONFIG.village.beasts, old = new Map(HANIM.list.map(a => [a.id, a])), out = [];
+  const put = (id, k, home, box, v) => {
+    const o = old.get(id); if (o) { o.box = box; out.push(o); return; }
+    const x = frand(box[0], box[2]), y = frand(box[1], box[3]); out.push({ id, k, home, box, v, x, y, px: x, py: y, tx: x, ty: y, face: Math.random() < .5 ? -1 : 1, t: (Math.random() * 200) | 0, wait: 40, mv: 0, ph: 0, seed: (Math.random() * 999) | 0, pat: 0, bark: 0, lie: 0 });
+  };
+  if (S.fire > 0) for (const key of Object.keys(S.lots).sort()) {
+    const L = S.lots[key]; if (L.lv < 1) continue; const [mx, by] = hLotAt(key), lv = L.lv - 1, n = q => { const a = B[q]; return a[min(lv, a.length - 1)] | 0; };
+    // (in the strip of open ground before the yard, where they are not lost among the crops)
+    if (L.k === 'farm') { const box = [mx - 26, by + 4, mx + 26, by + 10]; for (const q of ['hens', 'pigs', 'sheep']) for (let i = 0; i < n(q); i++) put(key + q + i, HANIM_OF[q], key, box, (hh(i, hLotNum(key), L.seed | 0) * 4) | 0); }
+    if (L.k === 'stables') { const box = [mx - 26, by + 4, mx + 26, by + 11]; for (let i = 0; i < n('horses'); i++) put(key + 'h' + i, 'horse', key, box, (hh(i, hLotNum(key), (L.seed | 0) + 3) * 4) | 0); }
+  }
+  const homes = S.fire > 0 ? Object.keys(S.lots).filter(k => S.lots[k].k === 'house' && S.lots[k].lv > 0).sort() : [];
+  for (let i = 0; i < min(B.dogs, floor(homes.length / B.dogPer)); i++) { const key = homes[i * B.dogPer], d = hHomeDoor(key); put('dog' + key, 'dog', key, [d[0] - 34, d[1] + 3, d[0] + 34, d[1] + 14], (hh(i, hLotNum(key), 7) * 4) | 0); }
+  HANIM.list = out;
+}
+// a tick of each: by day about its yard (a dog to the warden if they are near, and calm); at night still, a dog lying
+// down at its door; a dog barks at a raider near
+function hAnimTick() {
+  if (TOWN.t % 30 === 3) { const k = hAnimKey(); if (k !== HANIM.key) { HANIM.key = k; hAnimBuild(); } }
+  const day = G.dn > .3, B = BALANCE_CONFIG.village.beasts, u = HU.cmd, calm = !hRaidOn() && !HWD.danger;
+  for (const a of HANIM.list) {
+    a.px = a.x; a.py = a.y; a.mv = 0; a.t++; if (a.pat > 0) a.pat--; if (a.bark > 0) a.bark--;
+    const A = HANIM_ART[a.k], b = a.box;
+    if (a.k === 'dog' && (a.t + a.seed) % 40 === 0) { const foe = hFoeNear({ team: 0, x: a.x, y: a.y }, B.bark); if (foe) { a.bark = 34; a.face = foe.x >= a.x ? 1 : -1; if (HANIM.barkT <= TOWN.t && u && abs(a.x - u.x) < 320 && abs(a.y - u.y) < 220) { HANIM.barkT = TOWN.t + 70; sfx('bark', 14); hPopAt(a.x + a.face * 5, a.y - 14, 'WOOF', '#ffb347'); } } }
+    if (a.bark > 0 || a.pat > 0) continue;
+    if (!day) { a.lie = a.k === 'dog' ? 1 : 0; if (a.k === 'dog') { const d = hHomeDoor(a.home); a.tx = d[0] + 7; a.ty = d[1] + 4; } else continue; }
+    else { a.lie = 0; if (a.k === 'dog' && u && !u.dead && calm && hypot(u.x - a.x, u.y - a.y) < 70 && u.y > b[1] - 30 && u.y < b[3] + 30) { a.tx = u.x - (u.x >= a.x ? 12 : -12); a.ty = clamp(u.y + 2, b[1], b[3]); } else if (a.t > a.wait) { a.t = 0; a.wait = 120 + ((Math.random() * 260) | 0); a.tx = frand(b[0], b[2]); a.ty = frand(b[1], b[3]); } }
+    const dx = a.tx - a.x, dy = a.ty - a.y, d = hypot(dx, dy); if (d < 1) continue;
+    const sp = min(d, A.sp * (a.lie || !day ? .6 : 1)); a.x += dx / d * sp; a.y += dy / d * sp; a.mv = 1; a.ph += sp; if (abs(dx) > .2) a.face = dx > 0 ? 1 : -1;
+  }
+  // the forge's chimney throws sparks while the smiths are at it
+  if (day && TOWN.t % 23 === 5) for (const key in HS.lots) {
+    const L = HS.lots[key]; if (L.k !== 'forge' || L.lv < 1 || L.short || L.fire || !hWorkers(key) || HS.low) continue; const [mx, by] = hLotAt(key); if (abs(mx - TOWN.camX) > 420) continue;
+    const s = hearthSprite('forge', L.lv, L.seed), q = s.smoke.length ? s.smoke[(TOWN.t / 23 | 0) % s.smoke.length] : [s.door, 8]; hFx('spark', mx - s.ax + q[0] + frand(-1, 1), by - s.h + q[1] - 2, { life: 12 + ((Math.random() * 8) | 0) });
+  }
+}
+// the beasts as things that stand
+function hAnimList(list, lights, x0, x1) {
+  const al = TOWN.al || 1;
+  for (const a of HANIM.list) { if (a.x < x0 || a.x > x1) continue; const x = lerp(a.px, a.x, al), y = lerp(a.py, a.y, al); list.push([a.y, 2, () => hAnimDraw(a, x, y)]); }
+}
+function hAnimDraw(a, x, y) {
+  const t = TOWN.t + a.seed, hop = a.pat > 0 ? -abs(sin(t * .3)) * 2 : a.bark > 0 ? -abs(sin(t * .5)) * 1.5 : a.mv ? -abs(sin(a.ph * .9)) * .8 : 0;
+  const fr = a.k === 'dog' ? (a.lie && !a.mv ? 2 : a.mv ? ((a.ph * .35) | 0) & 1 : 0) : a.mv || G.dn <= .3 ? 0 : (t % 150) < 60 ? 1 : 0, s = hAnimSpr(a.k, a.v, fr);
+  ctx.save(); ctx.translate(round(x), round(y + hop)); ctx.scale(a.face, 1); ctx.drawImage(s, -(s.width >> 1), -s.height + 1);
+  if (a.k === 'dog' && a.pat > 0 && (t >> 2) & 1) { ctx.fillStyle = INK; ctx.fillRect(-(s.width >> 1), -5, 1, 2); }   // (the tail going)
+  ctx.restore();
+}
+// what the warden can do among them: give a dog a pat
+function hAnimNear(put) {
+  for (const a of HANIM.list) if (a.k === 'dog' && !a.bark) put(a.x, a.y, 16, { label: 'pat the dog', ref: 'dog' + a.id, h: 12, act: () => { a.pat = 90; a.face = HU.cmd && HU.cmd.x >= a.x ? 1 : -1; sfx('ui'); hPopAt(a.x, a.y - 14, 'good dog', '#ffd35a'); } }, 6);
+}
+SFX.bark = () => { tone('square', 520, 300, .07, .05); noise(.08, .12, 900, 500, 1.5); tone('square', 470, 270, .07, .045, .14); noise(.08, .1, 900, 500, 1.5, 'bandpass', .14); };
+
+// ============================================================
+//  THE HEARTH: who comes up the road. Once the hearth is a campfire, every two or three days someone comes
+//  (BALANCE_CONFIG.village.events), one at a time, and waits in the street for the warden to speak with them until the
+//  day is out (the stranger until dawn):
+//    peddler   a peddler with a handcart: three bargains from what they carry, each once
+//    refugees  a family off the burned farms: take them in (as many as there are beds for), give them bread for the road,
+//              or send them on
+//    festival  the town crier asks for a Hearth Festival: food and wood for a day of bunting, dancing and sparks off the
+//              fire (25-village.js), renown, and every home the more content for days after (55-homes.js)
+//    stranger  at dusk, by the well, a hooded stranger for those with the craft: a spell not yet known, a deeper well of
+//              essence, two reagents, each at its price
+//  Nobody comes while the town is fighting, and whoever is here goes when it starts. Kept with the town (HS.life): who is
+//  here and what is left of their dealing, when the next is due and who, the day of the last festival, and the paving
+//  (58-decor.js).
+// ============================================================
+const HEV_K = ['peddler', 'refugees', 'festival', 'stranger'];
+const HEV_WHO = { peddler: 'the peddler', refugees: 'the refugees', festival: 'the crier', stranger: 'the hooded stranger' };
+const HEV_COL = { peddler: '#ffd35a', refugees: '#d8c8a0', festival: '#ff9a3d', stranger: '#c58cf2' };
+const HEV_GONE = { peddler: 'The peddler has packed the cart and gone on down the road.', refugees: 'The refugees have gone on down the road.', festival: 'The crier has given up waiting and gone home.', stranger: 'The hooded stranger is gone with the dark. Nobody saw them go.' };
+const HEV_NEWS = { peddler: 'A peddler came up the road.', refugees: 'Refugees came in off the road.', festival: 'The town asked for a festival.', stranger: 'A hooded stranger came at dusk.' };
+const HEV_FLEE = { peddler: 'The peddler heard the horns and is gone, cart and all.', refugees: 'The refugees have fled from the fighting.', festival: 'The crier has run indoors.', stranger: 'The hooded stranger is gone. The fighting did not seem to frighten them.' };
+// how each looks: the coat of their calling (54-trades.js), and a hat or a hood
+Object.assign(HLOOK, {
+  peddler: { cut: 'plain', C: '#2e6a6a', c: '#3f8585', d: '#1f4a4a', e: '#ffd35a', b: '#6e4d33' },
+  refugee: { cut: 'mantle', C: '#6e604b', c: '#86765e', d: '#544836', e: '#6e604b', b: '#4a3220', F: '#8a7f6a', f: '#6e6452' },
+  crier: { cut: 'tabard', C: '#c9a44a', c: '#e0c070', d: '#8f7432', e: '#8c2c24', b: '#2a1e18', M: '#8c2c24', m: '#6b2018' },
+  stranger: { cut: 'robe', C: '#2a2238', c: '#3a3050', d: '#1a1424', e: '#8ff5e6', b: '#1a1424', leg: ['#2a2238', '#1a1424'], arm: ['#2a2238', '#1a1424'] }
+});
+Object.assign(HHAT, {
+  // a broad soft hat with a feather in it
+  peddler(c) { c.fillStyle = '#4a3a5a'; c.fillRect(-6, -6, 12, 1); c.fillRect(-3, -9, 6, 3); c.fillStyle = '#5e4a72'; c.fillRect(-2, -9, 4, 1); c.fillStyle = '#e8d08a'; c.fillRect(-3, -7, 6, 1); c.fillStyle = '#d9532f'; c.fillRect(-5, -11, 1, 3); c.fillRect(-6, -12, 1, 2); },
+  // a shawl over the head and down the back
+  refugee(c) { c.fillStyle = '#7a6e5a'; c.fillRect(-3, -8, 6, 2); c.fillRect(-4, -7, 2, 7); c.fillStyle = '#8f846e'; c.fillRect(-2, -8, 4, 1); c.fillStyle = '#5e5444'; c.fillRect(-4, -1, 2, 1); },
+  // a feathered cap
+  crier(c) { c.fillStyle = '#8c2c24'; c.fillRect(-3, -8, 7, 2); c.fillStyle = '#a93a2a'; c.fillRect(-2, -9, 5, 1); c.fillStyle = '#f4efe6'; c.fillRect(-4, -12, 1, 4); c.fillRect(-5, -13, 1, 2); },
+  // a deep hood, and nothing of the face in it but the dark
+  stranger(c) { c.fillStyle = '#1a1424'; c.fillRect(-4, -9, 8, 3); c.fillRect(-5, -7, 3, 8); c.fillRect(2, -7, 2, 3); c.fillStyle = '#2a2238'; c.fillRect(-3, -10, 6, 1); c.fillRect(-4, -9, 7, 1); c.fillStyle = '#0d0a14'; c.fillRect(-1, -6, 4, 3); }
+});
+
+// ---------------- kept with the town ----------------
+function hLifeBlank() { return { pave: [], fest: 0, next: 0, nk: '', ev: null }; }
+function hLifeLoad(S, d) {
+  const L = S.life = hLifeBlank(); if (!d || typeof d !== 'object') return;
+  if (Array.isArray(d.pave)) L.pave = [...new Set(d.pave.filter(r => Number.isInteger(r) && r > 0))].slice(0, BALANCE_CONFIG.village.pave.most);
+  L.fest = max(0, d.fest | 0); L.next = max(0, d.next | 0); L.nk = HEV_K.includes(d.nk) ? d.nk : '';
+  if (d.ev && typeof d.ev === 'object' && HEV_K.includes(d.ev.k)) L.ev = hEvRead(d.ev);
+}
+function hEvRead(e) {
+  const E = BALANCE_CONFIG.village.events, ev = { k: e.k, end: num(e.end, 0), seed: e.seed | 0 };
+  if (e.k === 'peddler') { ev.deals = (Array.isArray(e.deals) ? e.deals : []).map(i => i | 0).filter(i => i >= 0 && i < E.peddler.length).slice(0, 3); ev.done = ev.deals.map((_, j) => Array.isArray(e.done) && e.done[j] ? 1 : 0); if (!ev.deals.length) return null; }
+  if (e.k === 'refugees') { ev.n = clamp(e.n | 0, 1, 6); ev.side = e.side < 0 ? -1 : 1; }
+  if (e.k === 'stranger') { ev.used = {}; if (e.used && typeof e.used === 'object') for (const q of ['spell', 'well', 'reag']) if (e.used[q]) ev.used[q] = 1; }
+  return ev;
+}
+function hLifeSave() { const L = HS.life || hLifeBlank(); return { pave: L.pave, fest: L.fest, next: L.next, nk: L.nk, ev: L.ev }; }
+// a town opened: the beasts are worked out again, whoever was in the street comes back into it (hEvTick)
+function hLifeBegin() { if (!HS.life) HS.life = hLifeBlank(); Object.assign(HANIM, { key: '', list: [], barkT: 0 }); HLIFE.supT = -1; }
+
+// ---------------- when someone comes, and who ----------------
+// who could come now: the stranger once a spell is known; a festival once the store can pay for it and there are three to
+// dance
+function hEvCan(k) {
+  const S = HS, E = BALANCE_CONFIG.village.events;
+  if (k === 'stranger') return hWitchOn();
+  if (k === 'festival') return S.fire >= 2 && S.folk.length >= 3 && HVIL.fest <= 0 && !hLack(hC(E.festival.cost));
+  return true;
+}
+// when in the day they come: in the morning, the stranger at dusk
+const hEvWin = k => G.dn > .3 && (k === 'stranger' ? G.clock >= .52 && G.clock < .6 : G.clock >= .08 && G.clock < .4);
+function hEvRoll() { const W = BALANCE_CONFIG.village.events.weight, ok = HEV_K.filter(k => W[k] > 0 && hEvCan(k)); let r = Math.random() * ok.reduce((a, k) => a + W[k], 0); for (const k of ok) if ((r -= W[k]) < 0) return k; return ok[0] || ''; }
+// each tick: whoever is here goes at the day's end, or when the fighting starts; else, once it is time, the next comes
+function hEvTick() {
+  const S = HS, L = S.life, E = BALANCE_CONFIG.village.events, ev = L.ev, raid = hRaidOn() || !!HWD.danger || !!HDEF.on;
+  if (ev) {
+    if (!S.fire || raid || worldDays() >= ev.end) { hEvEnd(!S.fire ? '' : raid ? HEV_FLEE[ev.k] : HEV_GONE[ev.k]); return; }
+    if (!HVIL.ppl.some(e => e.k === 'visit' && !e.gone && e.ev === ev.k && e.st !== 'home')) hEvSpawn();   // (a town opened with someone in the street)
+    return;
+  }
+  if (TOWN.t % 30 !== 11 || S.fire < 2 || S.low || raid || hTownDay() < max(E.first, L.next)) return;
+  if (!L.nk || !hEvCan(L.nk)) L.nk = hEvRoll(); if (L.nk && hEvWin(L.nk)) hEvStart(L.nk);
+}
+// someone comes now (and the next is set for so many days on). Gives who it is
+function hEvStart(k) {
+  const S = HS, L = S.life || (S.life = hLifeBlank()), E = BALANCE_CONFIG.village.events; if (!HEV_K.includes(k)) return null; hEvClear();
+  const ev = L.ev = { k, end: r2(worldDays() + (k === 'stranger' ? .42 : .6)), seed: (Math.random() * 9999) | 0 };
+  if (k === 'peddler') { const ok = E.peddler.map((_, i) => i).filter(i => !E.peddler[i].reag || hWitchOn()); for (let j = ok.length - 1; j > 0; j--) { const q = (Math.random() * (j + 1)) | 0; [ok[j], ok[q]] = [ok[q], ok[j]]; } ev.deals = ok.slice(0, 3).sort((a, b) => a - b); ev.done = ev.deals.map(() => 0); }
+  if (k === 'refugees') { const n = E.refugees.n; ev.n = n[0] + ((Math.random() * (n[1] - n[0] + 1)) | 0); ev.side = Math.random() < .5 ? -1 : 1; }
+  if (k === 'stranger') ev.used = {};
+  L.nk = ''; L.next = hTownDay() + E.gap[0] + ((Math.random() * (E.gap[1] - E.gap[0] + 1)) | 0);
+  hEvSpawn(); sfx('chime', 0); G.dirty = true;
+  const col = HEV_COL[k], well = !!hKindOn('well');
+  if (k === 'peddler') { hToast('A PEDDLER', 'in the street with a handcart of wares: go and speak with them', col); hSay('A peddler has come up the road with a handcart, and is setting out their wares in the street.', col); }
+  if (k === 'refugees') { hToast('REFUGEES ON THE ROAD', ev.n + ' of them, off the burned farms: go and speak with them', col); hSay(ev.n + ' refugees have come in off the ' + (ev.side < 0 ? 'west' : 'east') + ' road, with what they could carry. They wait in the street.', col); }
+  if (k === 'festival') { hToast('THE TOWN WANTS A FESTIVAL', 'the crier is out by the hearth: go and speak with them', col); hSay('The crier is out by the hearth, ringing a hand-bell: the town wants a festival.', col); }
+  if (k === 'stranger') { hToast('A HOODED STRANGER', 'waiting ' + (well ? 'by the well' : 'at the edge of the light') + ', and asking for you', col); hSay('As the light goes, a hooded stranger waits ' + (well ? 'by the well' : 'at the edge of the light') + '. They are asking for the witch.', col); }
+  hNews(HEV_NEWS[k], col);
+  return ev;
+}
+// whoever is here goes (what is said of it, if anything)
+function hEvEnd(said) { const L = HS.life; if (said) hSay(said, '#b9bdd0'); if (L) L.ev = null; hEvClear(); G.dirty = true; }
+function hEvClear() { for (const e of HVIL.ppl) if (e.k === 'visit') e.st = 'home'; }
+
+// ---------------- in the street ----------------
+// where each waits [x, y, the way they face]: the peddler's cart east of the square, the refugees on the side they came
+// in by, the crier by the hearth, the stranger by the well (or at the edge of the lamplight)
+function hEvSpot(k, i, ev) {
+  const mid = hMid(), y = HPLAN.walk + 3;
+  if (k === 'peddler') return [mid + 104, y, -1];
+  if (k === 'refugees') { const sd = ev && ev.side < 0 ? -1 : 1; return [mid + sd * (96 + i * 10), y + (i & 1) * 4, -sd]; }
+  if (k === 'festival') return [mid + 30, HPLAN.walk - 2, -1];
+  const w = hKindOn('well'); if (w) { const d = hHomeDoor(w); return [d[0] + 14, d[1] + 4, -1]; }
+  return [mid - hTownHalf() + 46, y, 1];
+}
+function hEvSpawn() {
+  const ev = HS.life.ev; if (!ev) return; const k = ev.k, mid = hMid(), n = k === 'refugees' ? ev.n : 1, look = k === 'refugees' ? 'refugee' : k === 'festival' ? 'crier' : k;
+  for (const e of HVIL.ppl) if (e.k === 'visit' && e.ev === k && !e.gone) e.gone = 1;   // (any left from before go at once)
+  for (let i = 0; i < n; i++) {
+    const p = hEvSpot(k, i, ev), sd = p[0] < mid ? -1 : 1, d = k === 'festival' ? hVilDoor(p[0], true) : [mid + sd * (hTownHalf() + 110 + i * 12), HPLAN.walk + 2];
+    const sk = k === 'stranger' ? 27 : 20 + ((hh(i, ev.seed, 5) * 8) | 0);
+    const e = hVilNew('visit', d[0], d[1], { ev: k, i, hx: d[0], hy: d[1], sx: p[0], sy: p[1], sf: p[2], st: 'go', sk, skin: hTradeSk(sk, look), hat: HHAT[look], lane: HPLAN.walk + 2 + (i % 3) * 2 });
+    if (k === 'peddler') Object.assign(e, { cart: 1, load: 1, gd: 2 });
+    e.face = d[0] < p[0] ? 1 : -1;
+  }
+}
+// a tick of one of them: up the street to their place, and there till they are spoken with, or the day is out
+function hEvOne(e, raid, home) {
+  const ev = HS.life && HS.life.ev;
+  if (e.st === 'home' || !ev || ev.k !== e.ev || raid) { e.st = 'home'; if (e.cart) e.act = 'push'; home(); return; }
+  if (e.st === 'go') { e.tx = e.sx; e.ty = e.sy; if (e.cart) e.act = 'push'; if (hVilStep(e, .5)) { e.st = 'wait'; e.t = 0; } return; }
+  e.face = e.sf; const t = e.t + e.seed;
+  if (e.ev === 'peddler') e.act = t % 600 < 80 ? 'call' : 'sell';
+  else if (e.ev === 'festival') e.act = t % 300 < 120 ? 'call' : '';
+  else if (e.ev === 'refugees') e.act = e.i ? '' : t % 500 < 60 ? 'look' : '';
+}
+// (the stranger's eyes, in the dark of the hood)
+function hEvOver(c) {
+  if (G.dn > .75) return; const al = TOWN.al || 1;
+  for (const e of HVIL.ppl) {
+    if (e.k !== 'visit' || e.ev !== 'stranger' || e.gone || e.mv) continue; const x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al);
+    c.globalAlpha = clamp(1.1 - G.dn, .3, 1); c.fillStyle = (TOWN.t + e.seed) % 300 < 8 ? '#1a1424' : '#9ff8e8'; c.fillRect(round(x + e.face * 2), round(y) - 18, 1, 1); c.globalAlpha = 1;
+  }
+}
+// what the warden can do: speak with them (the first of the refugees speaks for them all)
+function hEvNear(put) {
+  const ev = HS.life && HS.life.ev; if (!ev) return;
+  for (const e of HVIL.ppl) if (e.k === 'visit' && !e.gone && e.ev === ev.k && e.st === 'wait' && !e.i) put(e.x, e.y, 16, { label: 'speak with ' + HEV_WHO[ev.k], ref: 'ev' + e.id, h: 26, act: () => hEvAsk() }, 7);
+}
+const hEvWho = () => HVIL.ppl.find(e => e.k === 'visit' && !e.gone && e.st !== 'home' && !e.i) || null;
+
+// ---------------- what they ask, and what they give ----------------
+// (again: the same talk, opened afresh after a bargain, without the chime)
+function hEvDialog(title, col, lines, opts, again) { if (again) TOWN.ask = { title, col, lines, opts, t: 12 }; else hAsk(title, col, lines, opts); }
+const hEvGets = D => D.reag ? 'a ' + HREAG[D.reag].n.toLowerCase() : hGoods(D.get);
+const hEvGoods = g => hGoods(g).replace(/\b1 relics\b/, 'a relic');   // (said as it is spoken)
+function hEvAsk(again) {
+  const S = HS, ev = S.life && S.life.ev, E = BALANCE_CONFIG.village.events; if (!ev) return; const col = HEV_COL[ev.k];
+  if (ev.k === 'peddler') {
+    const opts = ev.deals.map((i, j) => {
+      const D = E.peddler[i], lack = hLack(hC(D.give)), full = Object.keys(D.get).find(r => hCap() - S.stock[r] < D.get[r]);
+      return [D.reag ? 'A ROOT' : Object.keys(D.get).map(r => D.get[r] + ' ' + r.toUpperCase()).join(' '), () => hEvDeal(j), !!(ev.done[j] || lack || full), ev.done[j] ? 'already traded' : lack ? 'not enough ' + lack : 'no room in the store for it'];
+    });
+    hEvDialog('A PEDDLER', col, ['"Pots, nails, salt, a little of everything. Three bargains today, and each of them once."', ...ev.deals.map((i, j) => (ev.done[j] ? 'traded: ' : '') + hGoods(E.peddler[i].give) + ' for ' + hEvGets(E.peddler[i]) + '.')], [...opts, ['LEAVE', () => { }]], again);
+  } else if (ev.k === 'refugees') {
+    const R = E.refugees, room = max(0, hBeds() - S.folk.length - S.army.length), take = min(ev.n, room), bread = R.bread * ev.n, lack = S.stock.food < bread;
+    hEvDialog('REFUGEES', col, ['A family off the burned farms to the ' + (ev.side < 0 ? 'west' : 'east') + ', ' + ev.n + ' of them. "We can work. All we need is a roof."', room ? (take < ev.n ? 'There are beds for ' + take + ' of them; the rest would go on.' : 'There are beds for all of them.') : 'There is no bed free for them.', 'Bread for the road takes ' + bread + ' food, and the realm will hear of it.'],
+      [['TAKE THEM IN', () => hEvTakeIn(take), !take, 'no bed free: build homes'], ['BREAD', () => hEvBread(bread), lack, 'not enough food'], ['SEND THEM ON', () => hEvEnd('The refugees thank you anyway, and go on down the road.')]], again);
+  } else if (ev.k === 'festival') {
+    const F = E.festival, lack = hLack(hC(F.cost));
+    hEvDialog('A HEARTH FESTIVAL', col, ['"The town asks for a festival, warden! A day to eat and dance round the fire, and to forget the dark for a night."', 'It takes ' + hGoods(F.cost) + '. Every home is the happier for it for ' + BALANCE_CONFIG.village.comfort.festDays + ' days, and the realm hears of it.'],
+      [['HOLD IT', () => hEvFest(), !!lack, 'not enough ' + lack], ['NOT NOW', () => hEvEnd('"Another time, then." The crier goes home.')]], again);
+  } else {
+    const T = E.stranger, W = S.witch, u = ev.used || (ev.used = {}), sp = hEvSpell(), ls = hLack(hC(T.spell)), lw = hLack(hC({ relics: T.well.relics })), lr = hLack(hC({ food: T.reag.food, ember: T.reag.ember }));
+    hEvDialog('A HOODED STRANGER', col, ['"You have the craft. I can smell it on you. I know a little myself; I will part with some of it, for a price."',
+      (sp ? 'The spell of ' + HSPELL[sp].n.toLowerCase() + ', for ' + hEvGoods(T.spell) : 'No spell they know that you do not') + '. Essence ' + T.well.ess + ' deeper, for ' + hEvGoods({ relics: T.well.relics }) + '. ' + T.reag.n + ' reagents, for ' + hEvGoods({ food: T.reag.food, ember: T.reag.ember }) + '.'],
+      [['LEARN', () => hEvLearn(), !!(u.spell || !sp || ls), u.spell ? 'one spell a visit' : !sp ? 'you know all they can teach' : 'not enough ' + ls],
+        ['DEEPEN', () => hEvWell(), !!(u.well || W.max >= T.well.max || lw), u.well ? 'once a visit' : W.max >= T.well.max ? 'your well is as deep as they can make it' : 'not enough ' + lw],
+        ['REAGENTS', () => hEvReag(), !!(u.reag || lr), u.reag ? 'once a visit' : 'not enough ' + lr], ['LEAVE', () => { }]], again);
+  }
+}
+// the peddler: one bargain, and the talk again for the rest
+function hEvDeal(j) {
+  const S = HS, ev = S.life.ev, D = ev && ev.k === 'peddler' && BALANCE_CONFIG.village.events.peddler[ev.deals[j]], e = hEvWho(); if (!D || ev.done[j]) return; const c = hC(D.give); if (hLack(c)) { sfx('deny'); return; }
+  hPay(c); for (const r in D.get) hAdd(r, D.get[r], e ? e.x : undefined); if (D.reag) hReagAdd(D.reag, 1, e ? e.x : hMid(), e ? e.y - 30 : HPLAN.walk); ev.done[j] = 1; sfx('pickup', 0);
+  hSay('A bargain with the peddler: ' + hGoods(D.give) + ' for ' + hEvGets(D) + '.', HEV_COL.peddler); hDirty();
+  if (ev.done.some(q => !q)) hEvAsk(true); else hEvEnd('"That is the cart empty of anything you would want. Good trading!" The peddler sets off down the road.');
+}
+// the refugees: so many come in to stay (the rest go on)
+function hEvTakeIn(n) {
+  const S = HS, used = new Set(S.folk.map(f => f.n)), E = HVIL.ppl.filter(e => e.k === 'visit' && e.ev === 'refugees' && !e.gone).sort((a, b) => a.i - b.i), took = [];
+  for (const e of E.slice(0, n)) {
+    const free = HNAMES.filter(q => !used.has(q)), name = free.length ? free[(Math.random() * free.length) | 0] : HNAMES[(Math.random() * HNAMES.length) | 0]; used.add(name);
+    const f = hFolkNew(name, e.sk, null); f.x = f.px = e.x; f.y = f.py = e.y; f.st = 'come'; hGo(f, hMid() + frand(-40, 40), HPLAN.fire + 6); S.folk.push(f); e.gone = 1; took.push(name);
+  }
+  const rest = E.length - took.length; hEvEnd(''); hAssign(); sfx('quest', 0); G.dirty = true;
+  if (took.length) hSay(took.join(', ').replace(/, ([^,]*)$/, ' and $1') + (took.length > 1 ? ' have' : ' has') + ' come in to stay.', '#8ff5e6');
+  if (rest > 0) hSay('The other' + (rest > 1 ? 's go' : ' goes') + ' on down the road: there was no bed for them.', '#b9bdd0');
+}
+function hEvBread(food) {
+  const S = HS, rn = round(BALANCE_CONFIG.village.events.refugees.renown * hRenownK()); if (S.stock.food < food) { sfx('deny'); return; }
+  hPay(hC({ food })); S.renown += rn; sfx('pickup', 0); hEvEnd(''); hSay('The refugees take the bread and bless the town, and go on down the road. Word of it goes with them: +' + rn + ' renown.', '#ffd35a');
+}
+// the festival: paid for, and held
+function hEvFest() {
+  const S = HS, F = BALANCE_CONFIG.village.events.festival, c = hC(F.cost), rn = round(F.renown * hRenownK()); if (hLack(c)) { sfx('deny'); return; }
+  hPay(c); hVilFest(); S.renown += rn; sfx('horn', 0); hEvEnd('');
+  hToast('A HEARTH FESTIVAL', 'bunting in the street, dancing round the fire, and every home the happier for days. +' + rn + ' renown', HEV_COL.festival); hNews('The town held a Hearth Festival.', HEV_COL.festival);
+}
+// the stranger: a spell (the first of theirs you lack), a deeper well, two reagents
+const hEvSpell = () => { const W = HS.witch; return W ? BALANCE_CONFIG.village.events.stranger.teach.find(k => HSPELL[k] && !W.known.includes(k)) || null : null; };
+function hEvLearn() {
+  const ev = HS.life.ev, T = BALANCE_CONFIG.village.events.stranger, k = hEvSpell(), c = hC(T.spell); if (!ev || !k || ev.used.spell || hLack(c)) { sfx('deny'); return; }
+  hPay(c); ev.used.spell = 1; hLearn(k, 'a bargain with a stranger at dusk'); hDirty();
+}
+function hEvWell() {
+  const ev = HS.life.ev, W = HS.witch, T = BALANCE_CONFIG.village.events.stranger.well, c = hC({ relics: T.relics }); if (!ev || ev.used.well || W.max >= T.max || hLack(c)) { sfx('deny'); return; }
+  hPay(c); ev.used.well = 1; W.max = min(T.max, W.max + T.ess); W.ess = min(hEssMax(), W.ess + T.ess); sfx('rite', 0); G.banner = { text: 'A DEEPER WELL', sub: 'the stranger lays a cold hand on your brow. your essence runs ' + T.ess + ' deeper', t: 0 };
+  const e = hEvWho(); if (e) hFx('ring', e.x, e.y - 10, { life: 30, r: 34, col: '#c58cf2' }); hDirty(); hEvAsk(true);
+}
+function hEvReag() {
+  const ev = HS.life.ev, T = BALANCE_CONFIG.village.events.stranger.reag, c = hC({ food: T.food, ember: T.ember }), e = hEvWho(); if (!ev || ev.used.reag || hLack(c)) { sfx('deny'); return; }
+  hPay(c); ev.used.reag = 1; for (let i = 0; i < T.n; i++) hReagAdd(HREAG_K[(Math.random() * HREAG_K.length) | 0], 1, e ? e.x : hMid(), (e ? e.y : HPLAN.walk) - 30 - i * 8); sfx('pickup', 0); hDirty(); hEvAsk(true);
+}
+
+// ============================================================
+//  THE HEARTH: what the town puts down for the look of the place, and for the comfort of the homes near it.
+//    decorations  a flowerbed, a bench, a fence, a dry-stone wall, a signpost, a banner, a fire bowl: each put down on
+//                 the land as any building is (47-freeform.js), from THE VILLAGE in BUILD, and raised by the builders.
+//                 What each costs, and what it gives the homes within reach of it, is BALANCE_CONFIG.village.decor
+//                 (55-homes.js: hComfort). Fences and walls stand shoulder to shoulder, and so may any two of these
+//    paving       PAVE THE GROUND, in BUILD: pressed and dragged over the land, it lays setts square by square (a square of
+//                 the ground, 16 pixels), a stone each, on open ground or the road; the right button lifts them again and
+//                 the stone comes back. Paving is walked as a worn path is, and a home paved to its door is the more
+//                 comfortable. Kept with the town as tiles from the hearth (HS.life.pave: 57-visitors.js)
+// ============================================================
+const HDEC = BALANCE_CONFIG.village.decor;
+Object.assign(HB, {
+  flowers: { n: 'FLOWERBED', row: 'x', fire: 1, decor: 1, d: 'A bed of flowers edged with boards. The homes about it are the more comfortable for it.', lv: [{ n: 'FLOWERBED', c: hC(HDEC.flowers.cost), t: 4 }] },
+  seat: { n: 'BENCH', row: 'x', fire: 1, decor: 1, d: 'A bench to sit on in the evening. The homes about it are the more comfortable for it.', lv: [{ n: 'BENCH', c: hC(HDEC.seat.cost), t: 4 }] },
+  paling: { n: 'FENCE', row: 'x', fire: 1, decor: 1, run: 1, d: 'A length of picket fence. Put lengths side by side for a run of it; feet go round it.', lv: [{ n: 'FENCE', c: hC(HDEC.paling.cost), t: 2 }] },
+  drywall: { n: 'DRY-STONE WALL', row: 'x', fire: 1, decor: 1, run: 1, d: 'A length of low wall of stones laid without mortar. Put lengths side by side for a run of it; feet go round it.', lv: [{ n: 'DRY-STONE WALL', c: hC(HDEC.drywall.cost), t: 3 }] },
+  waypost: { n: 'SIGNPOST', row: 'x', fire: 1, decor: 1, d: 'A post with arms pointing the way, for those who come up the road.', lv: [{ n: 'SIGNPOST', c: hC(HDEC.waypost.cost), t: 3 }] },
+  banner: { n: 'BANNER', row: 'x', fire: 1, decor: 1, d: "The town's banner on a pole, and a pennant over it. The homes about it are the more comfortable for it.", lv: [{ n: 'BANNER', c: hC(HDEC.banner.cost), t: 4 }] },
+  firebowl: { n: 'FIRE BOWL', row: 'x', fire: 1, decor: 1, d: 'A stone bowl of fire on a plinth: light after dark, and somewhere warm to stand.', lv: [{ n: 'FIRE BOWL', c: hC(HDEC.firebowl.cost), t: 4 }] }
+});
+// what the decorations about a point give a home there (55-homes.js caps it)
+function hDecorNear(x, y, r) { let n = 0; for (const k in HS.lots) { const L = HS.lots[k], D = HDEC[L.k]; if (D && L.lv > 0 && L.x !== undefined && hypot(L.x - x, L.y - y) < r) n += D.give; } return n; }
+
+// ---------------- the pictures ----------------
+Object.assign(HDRAW, {
+  // a bed of flowers, edged with a board along its front
+  flowers(K, lv, o) {
+    const { rc, px, ri } = K, Wd = HPAL.wood; K.begin(22, 10); const by = 9;
+    rc(1, by - 4, 20, 3, HPAL.dirt[1]); rc(1, by - 4, 20, 1, HPAL.dirt[2]); rc(0, by - 1, 22, 2, Wd[2]); rc(0, by - 1, 22, 1, Wd[4]); px(0, by - 2, Wd[3]); px(21, by - 2, Wd[3]);
+    const C = [['#d9532f', '#ff8a5a'], ['#ffd35a', '#fff1a8'], ['#c58cf2', '#e6c8ff'], ['#f4efe6', '#ffffff'], ['#5a8fd8', '#9ac4ff']], a = C[ri(0, 4)], b = C[ri(0, 4)];
+    for (let x = 2; x < 21; x += 2) { const h = ri(2, 4), c = (x >> 1) & 1 ? a : b; rc(x, by - 2 - h, 1, h, '#4f7a3a'); px(x + ((x >> 1) & 1 ? 1 : -1), by - 3, '#6a9a4a'); if (lv > 0 || x % 4 === 2) { px(x, by - 3 - h, c[0]); px(x + 1, by - 3 - h, c[0]); px(x, by - 4 - h, c[1]); } }
+    o.door = 11;
+  },
+  // a bench with a back to it
+  seat(K, lv, o) {
+    const { rc, px } = K, Wd = HPAL.wood; K.begin(20, 11); const by = 10;
+    rc(2, by - 10, 2, 7, Wd[1]); rc(16, by - 10, 2, 7, Wd[1]); rc(1, by - 10, 18, 2, Wd[3]); rc(1, by - 10, 18, 1, Wd[5]);
+    rc(1, by - 5, 18, 2, Wd[3]); rc(1, by - 5, 18, 1, Wd[5]); rc(1, by - 3, 18, 1, Wd[1]);
+    rc(2, by - 3, 2, 4, Wd[2]); rc(16, by - 3, 2, 4, Wd[2]); px(2, by - 3, Wd[4]); px(16, by - 3, Wd[4]);
+    o.door = 10;
+  },
+  // a length of picket fence: two rails, a picket every third pixel (it runs the whole width, to meet the next length)
+  paling(K, lv, o) {
+    const { rc, px } = K, Wd = HPAL.wood; K.begin(24, 13); const by = 12;
+    for (const y of [by - 8, by - 4]) { rc(0, y, 24, 1, Wd[3]); rc(0, y + 1, 24, 1, Wd[1]); }
+    for (let x = 1; x < 24; x += 3) { rc(x, by - 9, 2, 10, Wd[2]); rc(x, by - 9, 1, 10, Wd[4]); px(x, by - 10, Wd[4]); }
+    o.door = 12;
+  },
+  // a length of low wall, stones laid dry, a row of flat ones along its top
+  drywall(K, lv, o) {
+    const { rc } = K, S = HPAL.stone; K.begin(24, 10); const by = 9;
+    K.stone(0, by - 7, 24, 8, S); rc(0, by - 8, 24, 2, S[3]); rc(0, by - 8, 24, 1, S[5]);
+    for (let x = 3; x < 24; x += 6) rc(x, by - 8, 1, 2, S[1]);
+    o.door = 12;
+  },
+  // a post with an arm east and an arm west, letters cut in them
+  waypost(K, lv, o) {
+    const { rc, px } = K, Wd = HPAL.wood, S = HPAL.stone; K.begin(18, 24); const by = 23, cx = 8;
+    rc(cx - 2, by - 1, 6, 2, S[2]); rc(cx - 2, by - 1, 6, 1, S[4]);
+    rc(cx, by - 21, 2, 21, Wd[2]); rc(cx, by - 21, 1, 21, Wd[4]); px(cx, by - 22, Wd[4]);
+    rc(cx + 2, by - 19, 6, 3, Wd[3]); rc(cx + 2, by - 19, 6, 1, Wd[5]); px(cx + 8, by - 18, Wd[3]); for (let x = cx + 3; x < cx + 8; x += 2) px(x, by - 18, Wd[0]);
+    rc(cx - 6, by - 14, 6, 3, Wd[3]); rc(cx - 6, by - 14, 6, 1, Wd[5]); px(cx - 7, by - 13, Wd[3]); for (let x = cx - 5; x < cx; x += 2) px(x, by - 13, Wd[0]);
+    o.door = cx;
+  },
+  // the town's banner: red, with the flame on it in gold, its foot cut in a swallowtail; a pennant flies over it
+  banner(K, lv, o) {
+    const { rc, px } = K, Wd = HPAL.wood, S = HPAL.stone; K.begin(14, 34); const by = 33, cx = 6;
+    rc(cx - 1, by - 1, 4, 2, S[2]); rc(cx, by - 31, 2, 31, Wd[2]); rc(cx, by - 31, 1, 31, Wd[4]); rc(cx - 5, by - 25, 12, 1, Wd[3]);
+    rc(cx - 4, by - 24, 10, 11, '#8c2c24'); rc(cx - 4, by - 24, 1, 11, '#a93a2a'); rc(cx + 5, by - 24, 1, 11, '#6b2018');
+    rc(cx - 4, by - 13, 4, 2, '#8c2c24'); rc(cx + 2, by - 13, 4, 2, '#8c2c24'); px(cx - 4, by - 11, '#6b2018'); px(cx + 5, by - 11, '#6b2018');
+    rc(cx, by - 21, 2, 5, '#ffd35a'); px(cx - 1, by - 18, '#ffd35a'); px(cx + 2, by - 19, '#ffb347'); px(cx, by - 22, '#fff1a8'); rc(cx - 1, by - 16, 4, 1, '#c9a44a');
+    if (lv > 0) o.flag.push([cx + 1, by - 31]);
+    o.door = cx;
+  },
+  // a stone bowl on a plinth; burning once it is built
+  firebowl(K, lv, o) {
+    const { rc, px } = K, S = HPAL.stone; K.begin(16, 16); const by = 15, cx = 8;
+    K.stone(cx - 3, by - 7, 6, 8, S); rc(cx - 5, by - 1, 10, 2, S[2]); rc(cx - 5, by - 1, 10, 1, S[4]);
+    rc(cx - 7, by - 11, 14, 4, S[2]); rc(cx - 7, by - 11, 14, 1, S[4]); rc(cx - 6, by - 7, 12, 1, S[1]); px(cx - 7, by - 12, S[3]); px(cx + 6, by - 12, S[3]);
+    if (lv > 0) { rc(cx - 5, by - 12, 10, 1, '#ffb347'); px(cx - 2, by - 13, '#ff7a2a'); px(cx + 1, by - 13, '#ffd35a'); o.fire.push([cx, by - 12, 5]); o.glow.push([cx, by - 14, 50, 'fire']); }
+    else rc(cx - 5, by - 12, 10, 1, HPAL.ash[2]);
+    o.door = cx;
+  },
+  // a patch of setts (BUILD's picture of PAVE THE GROUND)
+  setts(K) { const { rc } = K, S = HPAL.stone; K.begin(26, 13); for (let r = 0; r < 3; r++) for (let x = -(r & 1) * 3; x < 26; x += 6) { rc(max(0, x), r * 4 + 1, min(5, x + 5), 3, S[2 + ((x / 6 + r) & 1)]); rc(max(0, x), r * 4 + 1, min(5, x + 5), 1, S[4]); } }
+});
+
+// ---------------- paving ----------------
+// HFREE.pave: the squares of the worn ground (47-freeform.js: hWearQ) that are paved, read from what the town keeps
+function hPaveSet() {
+  const F = HFREE, L = HS && HS.life; F.pave = new Set(); if (!L || !F.wear) return;
+  L.pave = L.pave.filter(r => { const o = hTo(r), q = o >= 0 ? hWearQ(o) : -1; if (q < 0 || F.pave.has(q)) return false; F.pave.add(q); return true; });
+}
+const hPaved = o => { const q = o >= 0 ? hWearQ(o) : -1; return q >= 0 && !!HFREE.pave && HFREE.pave.has(q); };
+// whether a point of the ground is under something that stands: a building and the ground it is given (of the old
+// street too: hLotBox), or the hearth, a wall, a gate (47-freeform.js, 10-country.js). (A square whose middle is on a
+// building's front line is the step before its door, and may be paved)
+function hPaveUnder(x, y) {
+  for (const k in HS.lots) { const b = hLotBox(k); if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return true; }
+  return HC.blocks.some(b => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1);
+}
+// why a square of the ground cannot be paved ('' if it can)
+function hPaveWhy(o) {
+  const C = HC, S = HS, P = BALANCE_CONFIG.village.pave; if (!C.k || o < 0 || hWearQ(o) < 0) return 'too far from the hearth';
+  const k = C.k[o], x = hTileX(o), y = hTileY(o);
+  return !hOnClaim(x, y) ? 'outside the land' : k !== HK.grass && k !== HK.road ? (k === HK.wood ? 'trees stand there: clear them first' : 'not on that ground')
+    : hPaveUnder(x, y) ? 'something stands there'
+    : (S.life ? S.life.pave.length : 0) >= P.most ? P.most + ' squares are paved: that is the most' : S.stock.stone < P.stone ? 'not enough stone' : '';
+}
+// pave the square of the ground at (x, y), or lift it (undo). Gives how many changed
+function hPaveAt(x, y, undo) {
+  const S = HS, P = BALANCE_CONFIG.village.pave; if (!HC.k || !HFREE.wear) return 0; const o = hTileOf(x, y), q = hWearQ(o); if (q < 0) return 0;
+  const L = S.life || (S.life = hLifeBlank()), r = hTref(o);
+  if (undo) { if (!HFREE.pave.has(q)) return 0; HFREE.pave.delete(q); L.pave = L.pave.filter(v => v !== r); hAdd('stone', P.back); hWearLvSet(q); sfx('ui'); hDirty(); return 1; }
+  if (HFREE.pave.has(q)) return 0;
+  if (hPaveWhy(o)) { if (HFREE.sndT < TOWN.t) { HFREE.sndT = TOWN.t + 30; sfx('deny'); } return 0; }
+  S.stock.stone -= P.stone; HFREE.pave.add(q); L.pave.push(r); hWearLvSet(q); if (HFREE.sndT < TOWN.t) { HFREE.sndT = TOWN.t + 6; sfx('place'); } hDirty(); return 1;
+}
+// a paved square drawn into the worn ground's picture: setts in courses, four pixels deep and five long, each course set
+// over by three, in the stone's own shades (laid out on the country's grid, so that squares side by side run on)
+function hPavePaint(a, gx, gy) {
+  const P = HFREE.sett || (HFREE.sett = HPAL.stone.map(hRgb));
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const p = (y * 16 + x) * 4, X = gx + x, Y = gy + y, row = Y >> 2, sx = X + (row & 1) * 3, col = floor(sx / 5), u = sx - col * 5, v = Y & 3, n = hh(col, row, 83);
+    const c = u === 4 || v === 3 ? P[0] : v === 0 ? P[n < .5 ? 4 : 5] : P[n < .3 ? 1 : n < .75 ? 2 : 3];
+    a[p] = c[0]; a[p + 1] = c[1]; a[p + 2] = c[2]; a[p + 3] = 255;
+  }
+}
+// over the ground while it is in hand: the square under the pointer, gold where it may be paved (or is), red where not
+function hPaveDraw(c, k) {
+  if (!HC.k) return; const o = hTileOf(TOWN.mx, TOWN.my), x = hTileX(o) - 8, y = hTileY(o) - 8, ok = hPaved(o) || !hPaveWhy(o);
+  c.fillStyle = (ok ? 'rgba(255,211,90,' : 'rgba(226,72,59,') + (.14 + .08 * k).toFixed(3) + ')'; c.fillRect(x, y, 16, 16); hFrame(c, x, y, 16, 16, ok ? '#ffd35a' : '#ff6b6b', 4);
+}
+function hPaveTip() {
+  const P = BALANCE_CONFIG.village.pave, n = HS.life ? HS.life.pave.length : 0, o = HC.k ? hTileOf(TOWN.mx, TOWN.my) : -1, why = o >= 0 && !hPaved(o) ? hPaveWhy(o) : '';
+  return [['PAVE THE GROUND', HUI.gold, HUI_IC.hammer], [(mobileDevice ? 'touch and drag' : 'press and drag') + ' over open ground or the road, on the land', HUI.dim], [n + ' squares paved, of ' + P.most + ' at most. each takes ' + P.stone + ' stone', HUI.mute], ...(why ? [[why, HUI.bad]] : o >= 0 && hPaved(o) ? [[mobileDevice ? 'paved' : 'paved: right-click lifts it, and its stone comes back', HUI.good]] : [])];
 }
 
 // ============================================================

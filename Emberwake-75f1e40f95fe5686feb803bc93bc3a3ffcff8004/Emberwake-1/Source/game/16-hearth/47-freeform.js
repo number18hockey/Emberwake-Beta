@@ -125,8 +125,9 @@ function hSpotWhy(kind, box, skip, grow) {
   // the step before its door)
   const mid = hMid(); for (const n in B.kept) { const q = B.kept[n]; if (hBoxHit(box, [mid + q[0], q[1], mid + q[2], q[3]])) return HKEPT[n] + ' is kept clear'; }
   for (const b of C.blocks) if (!b.lot && hBoxHit(box, [b.x0, b.y0, b.x1, b.y1])) return b.wall || b.g ? 'the wall is in the way' : 'something stands here';
-  const me = [x0, y0, x1, y1 + 8];
-  for (const k in S.lots) { if (k === skip) continue; const b = hLotBox(k); if (hBoxHit(me, [b[0], b[1], b[2], b[3] + 8])) return grow ? 'no room to grow: the ' + HB[S.lots[k].k].n.toLowerCase() + ' is in the way' : 'too close to the ' + HB[S.lots[k].k].n.toLowerCase(); }
+  // (with the step before each door kept: two decorations need none between them, 58-decor.js)
+  const dec = !!HB[kind].decor;
+  for (const k in S.lots) { if (k === skip) continue; const b = hLotBox(k), m = dec && HB[S.lots[k].k].decor ? 0 : 8; if (hBoxHit([x0, y0, x1, y1 + m], [b[0], b[1], b[2], b[3] + m])) return grow ? 'no room to grow: the ' + HB[S.lots[k].k].n.toLowerCase() + ' is in the way' : 'too close to the ' + HB[S.lots[k].k].n.toLowerCase(); }
   for (const k in S.ruins) if (!S.lots[k] && hBoxHit(box, hRuinBox(k))) chk.ruin.push(k);
   return '';
 }
@@ -211,25 +212,28 @@ function hClearAt(x, y, undo) {
 function hWearInit() {
   const C = HC, S = HS; HFREE.wi0 = max(0, (hMid() - HPLAN.half - C.x0) >> 4); HFREE.wj0 = max(0, (HPLAN.top - C.y0) >> 4);
   HFREE.ww = min(C.tw - HFREE.wi0, ((HPLAN.half * 2) >> 4) + 1); HFREE.wh = min(C.th - HFREE.wj0, ((HPLAN.bot - HPLAN.top) >> 4) + 1);
-  const n = HFREE.ww * HFREE.wh, W = S.wear; HFREE.wear = new Float32Array(n); HFREE.wl = new Uint8Array(n);
+  const n = HFREE.ww * HFREE.wh, W = S.wear; HFREE.wear = new Float32Array(n); HFREE.wl = new Uint8Array(n); HFREE.wk = new Uint8Array(n);
   if (W && W.w === HFREE.ww && W.h === HFREE.wh && typeof W.s === 'string' && W.s.length === n) for (let q = 0; q < n; q++) HFREE.wear[q] = max(0, HWEAR_ABC.indexOf(W.s[q]));
   if (!HFREE.ck || HFREE.ck.length !== C.tw * C.th) HFREE.ck = new Float32Array(C.tw * C.th); HFREE.ck.fill(1);
   const m = mk(HFREE.ww * 16, HFREE.wh * 16); HFREE.wcv = m[0]; HFREE.wg = m[1]; HFREE.wimg = null;
+  hPaveSet();   // (the squares the town has paved: 58-decor.js)
   for (let q = 0; q < n; q++) hWearLvSet(q);
 }
 const hWearQ = o => { if (!HFREE.wear) return -1; const i = (o % HC.tw) - HFREE.wi0, j = ((o / HC.tw) | 0) - HFREE.wj0; return i >= 0 && j >= 0 && i < HFREE.ww && j < HFREE.wh ? j * HFREE.ww + i : -1; };
 function hWearAdd(o) { const q = hWearQ(o); if (q < 0) return; const W = HFREE.wear; W[q] = min(BALANCE_CONFIG.paths.most, W[q] + 1); hWearLvSet(q); }
-// how worn a tile is: 0 ground, 1 a track, 2 a path
+// how worn a tile is: 0 ground, 1 a track, 2 a path (a paved square is walked as a path: 58-decor.js)
 const hWearLv = o => { const q = hWearQ(o); return q < 0 ? 0 : HFREE.wl[q]; };
 function hWearLvSet(q) {
-  const P = BALANCE_CONFIG.paths, v = HFREE.wear[q], l = v >= P.worn ? 2 : v >= P.faint ? 1 : 0; if (HFREE.wl[q] === l) return;
-  HFREE.wl[q] = l; HFREE.ck[(HFREE.wj0 + ((q / HFREE.ww) | 0)) * HC.tw + HFREE.wi0 + q % HFREE.ww] = P.cost[l]; hWearPaint(q, l);
+  const P = BALANCE_CONFIG.paths, v = HFREE.wear[q], pv = !!HFREE.pave && HFREE.pave.has(q), l = pv || v >= P.worn ? 2 : v >= P.faint ? 1 : 0, pk = pv ? 3 : l; if (HFREE.wl[q] === l && HFREE.wk[q] === pk) return;
+  HFREE.wl[q] = l; HFREE.wk[q] = pk; HFREE.ck[(HFREE.wj0 + ((q / HFREE.ww) | 0)) * HC.tw + HFREE.wi0 + q % HFREE.ww] = P.cost[l]; hWearPaint(q, pk);
 }
-// a tile of the worn ground drawn afresh: nothing, a scatter of bare earth, or a path that runs into the next tile's
+// a tile of the worn ground drawn afresh: nothing, a scatter of bare earth, a path that runs into the next tile's, or (3)
+// setts laid there
 function hWearPaint(q, l) {
   const g = HFREE.wg; if (!g) return; const i = q % HFREE.ww, j = (q / HFREE.ww) | 0, gx = (HFREE.wi0 + i) * 16, gy = (HFREE.wj0 + j) * 16;
   const im = HFREE.wimg || (HFREE.wimg = g.createImageData(16, 16)), a = im.data, D = HFREE.dirt || (HFREE.dirt = HPAL.dirt.map(hRgb));
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+  if (l === 3) hPavePaint(a, gx, gy);
+  else for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
     const p = (y * 16 + x) * 4, n = hh((gx + x) >> 1, (gy + y) >> 1, 61), dx = (x - 7.5) / 8, dy = (y - 7.5) / 8, r = dx * dx + dy * dy;
     const on = l === 2 ? r < 1.3 + (n - .5) * .7 : l === 1 ? r < .55 + (n - .5) * .6 && n > .28 : false;
     if (!on) { a[p + 3] = 0; continue; } const c = D[n < .3 ? 2 : n < .75 ? 3 : 4]; a[p] = c[0]; a[p + 1] = c[1]; a[p + 2] = c[2]; a[p + 3] = l === 2 ? 210 : 130;
@@ -333,7 +337,7 @@ function hFreeMarks(c) {
 }
 // where the thing in hand would go now: { x, y, why, chk }, worked out once for each square it is over
 function hPlaceGhost() {
-  const P = TOWN.place; if (!P || P.k === 'gate' || P.k === 'clear') return null; const [x, y] = hGridAt(P.k, TOWN.mx, TOWN.my, P.seed), key = x + ',' + y + ':' + TOWN.t;
+  const P = TOWN.place; if (!P || P.k === 'gate' || P.k === 'clear' || P.k === 'pave') return null; const [x, y] = hGridAt(P.k, TOWN.mx, TOWN.my, P.seed), key = x + ',' + y + ':' + TOWN.t;
   if (P.g && P.g.key === key) return P.g; const why = hFreeWhy(P.k, x, y, { seed: P.seed }); return P.g = { x, y, why, chk: HFREE.chk, key, at: x + ',' + y };
 }
 // over the ground while it is in hand: the squares it would take, green where it will go and red where it will not;

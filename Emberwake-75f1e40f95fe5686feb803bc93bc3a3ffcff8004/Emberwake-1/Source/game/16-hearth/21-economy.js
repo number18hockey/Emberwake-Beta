@@ -61,6 +61,7 @@ function hWorkK(L) {
   if (L.k === 'forge' && hTech('bellows')) k *= 1.33;   // (the upgrade trees: 46-trees.js)
   if (L.k === 'market' && hTech('fairs')) k *= 1.5;
   if (hTech('tools')) k *= 1.2;
+  k *= L.vk || 1;   // (how content its hands are at home, and their turns of mind: 55-homes.js)
   k = min(k, (HS.hungry > 6 ? .5 : 1) * BALANCE_CONFIG.econ.yieldMost);   // (all the arts and tools together, at most: BALANCE_CONFIG.econ)
   const m = hRecipe(L); if (m && m.k) k *= m.k;
   return k;
@@ -92,7 +93,7 @@ function hRate(res) {
   return r;
 }
 // how long a wanderer takes to come, against the plain wait: a tavern (more at each level), lamplighters
-const hComeK = () => { const t = hKindOn('tavern'); return (t ? [1, .5, .42, .35][HS.lots[t].lv] || .5 : 1) * (hTech('lamps') ? .67 : 1) * (hTierHas(2) ? .83 : 1) * hTreeComeK(); };   // (a hamlet: word of it gets about)
+const hComeK = () => { const t = hKindOn('tavern'); return (t ? [1, .5, .42, .35][HS.lots[t].lv] || .5 : 1) * (hTech('lamps') ? .67 : 1) * (hTierHas(2) ? .83 : 1) * hTreeComeK() * hInnK(); };   // (a hamlet: word of it gets about. An innkeeper at the door: 54-trades.js)
 
 // ---------------- the council ----------------
 // br: 0 the trades, 1 the town, 2 the road (the old lists: hBookCouncil). tier: its column in the upgrade trees, opened by
@@ -137,7 +138,7 @@ function hResearch(T) {
 // days the council needs for a thing, as it is housed now
 // (a bigger hall than the thing needs: a quarter faster for each level more; a smaller: a quarter slower, but never past
 // twice as slow. a village: more heads round the table)
-const hResearchDays = T => HTECH_DAYS[T.tier] / max(.5, 1 + .25 * (hHallLv() - T.tier)) / (hTierHas(3) ? 1.2 : 1);
+const hResearchDays = T => HTECH_DAYS[T.tier] / max(.5, 1 + .25 * (hHallLv() - T.tier)) / (hTierHas(3) ? 1.2 : 1) / hScribeK();   // (the scribes at the hall's door: 54-trades.js)
 function hResearchTick() {
   const R = HS.res; if (!R) return; const T = hTechOf(R.id); if (!T || hTech(T.id)) { HS.res = null; return; } if (hHallLv() < 1) return;   // (no hall: the work waits)
   R.p += 1 / (hResearchDays(T) * 36000);

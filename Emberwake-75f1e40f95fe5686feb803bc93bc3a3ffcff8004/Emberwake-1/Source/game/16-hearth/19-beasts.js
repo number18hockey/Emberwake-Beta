@@ -40,7 +40,8 @@ function hBeastBegin() { HBEASTS.cubs = {}; HBEASTS.page = 0; for (const b of HS
 const hBeastLv = b => { let l = 1; for (let i = 2; i <= 5; i++) if (b.xp >= HBLV[i]) l = i; return l; };
 const hKenLv = () => { const k = hKindOn('kennel'); return k ? HS.lots[k].lv : 0; };
 const hPens = () => { const k = hKindOn('kennel'); return k ? hDef(HS.lots[k]).pens : 0; };
-const hTrainFood = lv => 3 + 3 * lv, hTrainT = lv => (20 + 15 * lv) * 60;
+// (less of both with a beastkeeper at the pens: 54-trades.js)
+const hTrainFood = lv => max(1, round((3 + 3 * lv) * hKeepK('food'))), hTrainT = lv => round((20 + 15 * lv) * 60 * hKeepK('time'));
 // where one of them stands when it is at home: in front of the kennel (by the fire, if there is no kennel)
 function hPenSpot(b) { const k = hKindOn('kennel'), o = ((b.id * 37) % 44) - 22; return k ? [hLotAt(k)[0] + o, hLotAt(k)[1] + 5 + (b.id * 5) % 7] : [hMid() - 34 + o * .5, HPLAN.walk + 22]; }
 function hBeastStats(b, u) {

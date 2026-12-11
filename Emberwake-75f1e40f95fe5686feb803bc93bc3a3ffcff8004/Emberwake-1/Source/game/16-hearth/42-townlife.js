@@ -227,14 +227,15 @@ function hPub(f, i) {
   return true;
 }
 // the innkeeper: out of the tavern's door by day to sweep the step and keep the door; after dark at the door with a
-// tankard for whoever comes; indoors when the last of them go home (25-village.js asks, as for its own people)
+// tankard for whoever comes; indoors when the last of them go home (25-village.js asks, as for its own people). Once one
+// of the town keeps the tavern as their post, it is they who do it (54-trades.js)
 function hInnTick(raid) {
-  const key = hKindOn('tavern'); if (!key || raid || hVilCount('inn') || G.clock < .02 || G.clock >= HPUB_LATE) return;
+  const key = hKindOn('tavern'); if (!key || raid || hVilCount('inn') || hPostN('tavern') || G.clock < .02 || G.clock >= HPUB_LATE) return;
   const L = HS.lots[key], s = hearthSprite('tavern', L.lv, L.seed), [mx, by] = hLotAt(key), x = mx - s.ax + s.door;
-  hVilNew('inn', x, by + 1, { hx: x, hy: by + 1, key, sk: 26, st: 'sweep', lane: by + 6 });
+  hVilNew('inn', x, by + 1, { hx: x, hy: by + 1, key, sk: 26, skin: hTradeSk(26, 'innkeeper'), hat: HHAT.innkeeper, st: 'sweep', lane: by + 6 });
 }
 function hInnOne(e, raid, home) {
-  const L = HS.lots[e.key]; if (e.st === 'home' || raid || !L || L.lv < 1 || G.clock < .02 || G.clock >= HPUB_LATE) { e.st = 'home'; home(); return; }
+  const L = HS.lots[e.key]; if (e.st === 'home' || raid || !L || L.lv < 1 || hPostN('tavern') || G.clock < .02 || G.clock >= HPUB_LATE) { e.st = 'home'; home(); return; }
   const s = hearthSprite('tavern', L.lv, L.seed), [mx, by] = hLotAt(e.key), door = mx - s.ax + s.door;
   if (G.dn <= .3 || hVilEve()) { e.tx = door + 5; e.ty = by + 2; if (hVilStep(e, .5)) { e.act = 'serve'; e.face = -1; } return; }
   if (e.st === 'sweep') { e.tx = door + sin((e.t + e.seed) * .012) * 16; e.ty = by + 4; hVilStep(e, .3); e.act = 'sweep'; if (e.t > 520) { e.st = 'host'; e.t = 0; } return; }
@@ -282,6 +283,7 @@ function hFolkNow(f, L) {
   if (f.fetch === 1) return 'off to the store for the builders';
   if (f.fetch === 2) return 'carrying ' + f.carry + ' to the building';
   if (f.pub) return f.act === 'drink' || f.act === 'toast' ? 'drinking at the tavern' : 'off to the tavern';
+  const v = hSupNow(f) || hPostNow(f); if (v) return v;   // (at supper, or at a post: 55-homes.js, 54-trades.js)
   if (!L) return null;
   const side = f.ws ? (f.ws[2] < 0 ? 'west' : 'east') : '';
   if (f.st === 'wood') return 'off to the woods past the ' + side + ' gate';
