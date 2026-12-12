@@ -425,5 +425,39 @@ const BALANCE_CONFIG = {
   // level; stock: wood, stone and food each new town begins with (and at once, when bought); carry: more in the pack;
   // dm: harder blows; fuel: the hearth eats so much of what it did
   rekindle: { fire: 6, legacy: { fire: 2, tier: 2, taken: 2, rift: 1, moon: 1, days: .1 }, nr: .1, nrLegacy: .25,
-    heir: { stores: { cost: [3, 6, 10], stock: 40 }, pack: { cost: [3, 6, 10], carry: 8 }, blade: { cost: [4, 8, 12], dm: .1 }, hearth: { cost: [4, 8], fuel: .85 } } }
+    heir: { stores: { cost: [3, 6, 10], stock: 40 }, pack: { cost: [3, 6, 10], carry: 8 }, blade: { cost: [4, 8, 12], dm: .1 }, hearth: { cost: [4, 8], fuel: .85 } } },
+  // ==== never trap the player: the calendar, a fall and the waking after it, raids that end, orders that end ====
+  //
+  // ---- the hearth's one calendar (16-hearth/1-hearth.js) ----
+  // dawn: the hour of the clock (0 to 1) at which the town's day turns: for the HUD, the pause menu, the war table, the
+  // realm, the chronicle's stamps and every "until day N"
+  calendar: { dawn: .94 },
+  //
+  // ---- a fall, and the waking after it (16-hearth/15-warden.js) ----
+  // grace: ticks after waking in which nothing can harm the warden and no foe may choose them (it ends early when they
+  // strike); safeR: the warden never wakes with a foe nearer than this
+  fall: { grace: 300, safeR: 250 },
+  //
+  // ---- a raid (16-hearth/7-raids.js, 63-director.js) ----
+  raid: {
+    // giveUp: a raid that has gone nowhere for this many ticks gives it up
+    giveUp: 15000,
+    //
+    // -- the raid director: how often they come, who comes, and what a raid leaves behind it (63-director.js) --
+    //
+    pace: { gap: [12000, 21600] },
+    //
+    // -- terms: riders, peace asked for and peace bought (63-director.js) --
+    //
+    terms: {}
+  },
+  //
+  // ---- orders that end (16-hearth/6-army.js, 16-squads.js) ----
+  // quietR, quietT: an order ends when no foe has been within quietR of the squad for quietT ticks; farR, farT: or when the
+  // warden has been further than farR from it for farT ticks
+  orders: { quietR: 250, quietT: 1200, farR: 500, farT: 600 },
+  //
+  // ---- a soldier's death (16-hearth/66-fallen.js) ----
+  //
+  death: {}
 };

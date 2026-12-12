@@ -161,7 +161,6 @@ function hBurnPick(x) { const S = HS; let key = null, bd = 1e9; for (const k in 
 // ---------------- the raid ----------------
 // what happened in it, kept for the telling afterwards (who went down, who was carried out, who died, who earned a rank, what burned)
 function hRaidNote(kind, what) { const R = HS && HS.raid; if (R && R.log && R.log[kind] && !R.log[kind].includes(what)) R.log[kind].push(what); }
-const hRaidGap = () => round((12000 + Math.random() * 9600) * (hTierHas(4) ? 1.2 : 1));   // between one raid and the next: three to six minutes
 const hRaidOn = () => !!(HS && HS.raid && HS.raid.st === 'on');
 const hSpot = () => { let lv = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'tower') lv = max(lv, L.lv); } return max([1100, 1700, 2000, 2300][lv], hSanctWatch() ? BALANCE_CONFIG.sanctuary.watch.spot : 0); };   // (the old watchtower, made good, sees as far as a platform: 48-sanctuary.js)
 // (wantK, wantRi: a kind and a warden asked for by name; the tests use them)
@@ -258,7 +257,7 @@ function hReport(title, col, lines, wait) { const Rp = { t: wait === undefined ?
 function hRaidEnd(R) {
   const S = HS, rv = S.rivals[R.ri], won = !R.sacked && (R.dead >= R.n0 * .5 || R.routed || R.fled < 1), L = R.log, iron = round(R.dead * 2 * hVocK('spoils')), emb = round((R.dead + (R.cap && R.cap.dead ? 5 : 0)) * hVocK('spoils'));   // (a lord's men strip the field the cleaner: 61-modes.js)
   for (const a of S.army.slice()) if (a.dn) hDownEnd(a, Math.random() < (won ? .92 : .45), false);   // (the field is quiet now: whoever still lies on it is seen to)
-  if (R.called) { S.raid = null; R.st = 'end'; S.nextRaid = hRaidGap(); if (R.seen) hSay(rv.n + "'s people turn for home. The peace holds.", '#7ddc6f'); G.dirty = true; return; }   // (called home by a peace made while they were on the road)
+  if (R.called) { S.raid = null; R.st = 'end'; hRaidAfter(R, rv, false); if (R.seen) hSay(rv.n + "'s people turn for home. The peace holds.", '#7ddc6f'); G.dirty = true; return; }   // (called home by a peace made while they were on the road)
   S.raids++; S.raid = null; R.st = 'end';
   const took = HRES.filter(r => R.took[r] > 0).map(r => R.took[r] + ' ' + r);
   hReport(won ? 'THE RAID IS BROKEN' : R.sacked ? 'THE HEARTH WAS SACKED' : 'THEY ARE GONE', won ? '#ffd35a' : '#ff6b6b', [
@@ -270,13 +269,14 @@ function hRaidEnd(R) {
     L.gate.length ? ['broken through: the ' + L.gate.join(' and the ') + ' gate', '#ff9a8a'] : null, L.burned.length ? ['lost to fire: the ' + L.burned.join(', the '), '#ff9a8a'] : null,
     R.sacked ? ['a third of the store went down the road with them', '#ff6b6b'] : took.length ? ['taken: ' + took.join(', '), '#ff9a8a'] : null,
     won ? ['off them: ' + iron + ' iron, ' + emb + ' ember', '#8fb4d8'] : null]);
+  hRaidAfter(R, rv, won);   // (what it leaves behind it: the rival's rest, what it learned, when the next may come. 63-director.js)
   if (won) {
-    S.won++; rv.beat++; rv.cd = 2400; hAdd('iron', iron); hAdd('ember', emb); if (R.cap && R.cap.dead) rv.str = max(1, rv.str - 1);
+    S.won++; hAdd('iron', iron); hAdd('ember', emb);
     for (const a of S.army) { const u = a.u; if (u && hAlive(u) && hFit(a)) { a.xp += .5; u.mor = min(100, u.mor + 25); if (Math.random() < .5) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }
     G.banner = { text: 'THE RAID IS BROKEN', sub: R.dead + ' of ' + R.n0 + ' lie where they fell. off them: ' + iron + ' iron, ' + emb + ' ember', t: 0 }; hSay(rv.n + ' of ' + rv.hold + ' is beaten back.' + (rv.beat >= 2 ? ' Their hall could be answered now: the war table (M) shows where it lies.' : ''), '#ffd35a'); sfx('quest', 0);
   } else if (!R.sacked) { G.banner = { text: 'THEY ARE GONE', sub: took.length ? 'with ' + took.join(', ') : 'and they will be back', t: 0 }; hSay(rv.n + "'s people are gone" + (took.length ? ', with ' + took.join(', ') + '.' : '.'), '#ff9a8a'); }
   hNews(won ? rv.n + ' of ' + rv.hold + ' came against your gate, and was beaten back.' : R.sacked ? 'Hearthhold was sacked by ' + rv.n + ' of ' + rv.hold + '.' : rv.n + ' of ' + rv.hold + ' came to your gate' + (took.length ? ', and went home with carts.' : ', and went home again.'), won ? '#7ddc6f' : '#ff9a8a');
-  rv.str = min(BALANCE_CONFIG.econ.rival.most, rv.str + (won ? BALANCE_CONFIG.econ.rival.beaten : BALANCE_CONFIG.econ.rival.won)); rv.grudge = max(0, rv.grudge - 1); S.nextRaid = hRaidGap(); G.dirty = true;
+  G.dirty = true;
 }
 function hRaidFight(R) {
   const S = HS, c = HU.cmd, mid = hMid(); R.onT++; if (HU.t - R.atT > 40 && R.hold > 0) R.hold--;
