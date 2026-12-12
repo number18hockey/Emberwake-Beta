@@ -228,6 +228,21 @@ def sanctuary(t):
 # out on the roads: a waystone lit at dusk where the roads cross, the warden come up the road to it; and
 # the board of where the road goes from it (the hearth, and the other waystone lit)
 WAY = {'hearth_wayside.jpg', 'hearth_travel.jpg'}
+B1 = {'hearth_odds.jpg', 'hearth_terms.jpg'}
+
+
+# brief 4, phase 1: the odds over a hostile band near you, out past the lamps; and the terms card from the war table
+def brief1(t):
+    if ONLY and not ONLY & B1: return
+    x = t.js("(() => { let x = hMid() + hTownHalf(); while (hClaimGap(x, HPLAN.walk) < 220 && x < hMid() + 6000) x += 10; return x; })()")
+    t.js("HARMY.sel = 15; hOrder('post'); HARMY.sel = 0; HS.told.leash = 1; HBESTS.t = 1e12; HSITE.ambT = 1e15; HS.nextRaid = 1e9")
+    t.pg.evaluate(STAND, [x, 184, 0]); t.step(10)
+    t.js("(() => { const q = hWildBand('wolf', 3, %d, 184, 2, { st: 'hunt', dark: 1 }); for (const u of q.units) { u.calm = 0; u.inv = 0; u.x = u.px = %d + ((u.id * 37) %% 40); u.y = u.py = 184 + ((u.id * 13) %% 30) - 15; } })()" % (x + 150, x + 150))
+    t.step(4); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_odds.jpg')
+    t.js("for (const u of HU.list) if (u.team !== 0 && u !== HU.cmd) u.gone = true; for (let i = 0; i < 20; i++) tick()")
+    t.pg.evaluate(STAND, [t.js("hMid()") + 30, 191, 0]); t.step(20); t.js(CLEAR)
+    t.js("(() => { const r = HS.rivals[0]; r.str = Math.max(r.str, 4); r.truce = 0; r.grudge = 0; hTermsAsk(r); })()"); t.step(2); save(t, 'hearth_terms.jpg')
+    t.js("TOWN.ask = null"); t.step(3)
 
 
 def wayside(t):
@@ -327,7 +342,8 @@ def main():
     witchcraft(t)
     sanctuary(t)
     wayside(t)
-    if ONLY and ONLY <= SAVED | STRONG | SANCT | WAY:   # (asked only for these: the rest need not be taken)
+    brief1(t)
+    if ONLY and ONLY <= SAVED | STRONG | SANCT | WAY | B1:   # (asked only for these: the rest need not be taken)
         if ONLY & STRONG: strongholds(t)
         t.done(); return
 

@@ -39,8 +39,10 @@ function hUnit(o) {
 const hAlive = u => !!u && !u.dead && !u.gone && u.st !== 'down';
 const hDist = (a, b) => hypot(a.x - b.x, a.y - b.y);
 // who is whose enemy. The wild is nobody's until it is roused (calm); someone creeping through a wood is not seen until close;
-// and a warden you have a truce with is not your enemy, nor you theirs (HU.truce, by team)
-function hHostile(u, o, d) { return o.team !== u.team && !o.calm && !u.calm && !(HU.truce[o.team] && u.team === 0) && !(HU.truce[u.team] && o.team === 0) && !(o.sneak && d > 46 && hKindAt(o.x, o.y) === HK.wood); }
+// and a warden you have a truce with is not your enemy, nor you theirs (HU.truce, by team). Nobody may choose a warden
+// just woken, in the keep or on the road home (safeT), and a raid's people do not look for one who hides or has left the
+// town behind (noRaid): 64-waking.js
+function hHostile(u, o, d) { return o.team !== u.team && !o.calm && !u.calm && !(o.safeT > HU.t) && !(o.noRaid && u.raid) && !(HU.truce[o.team] && u.team === 0) && !(HU.truce[u.team] && o.team === 0) && !(o.sneak && d > 46 && hKindAt(o.x, o.y) === HK.wood); }
 // ---------------- who is near whom ----------------
 function hGridBuild() {
   const U = HU; if (!U.grid) { U.gw = HC.W >> 5; U.gh = HC.H >> 5; U.grid = new Array(U.gw * U.gh); } for (const i of U.used) U.grid[i].length = 0; U.used.length = 0;

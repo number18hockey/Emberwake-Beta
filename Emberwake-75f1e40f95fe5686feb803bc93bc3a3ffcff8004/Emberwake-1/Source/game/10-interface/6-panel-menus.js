@@ -245,7 +245,10 @@ function pauseActs(A) {
   } else if (!WORLD.hearth && netGuest()) L.push({ l: 'LEAVE THEIR WORLD', fn: () => { closeUI(); quitToTitle(); }, o: { danger: true, short: 'LEAVE', hint: 'Your pack is kept on this computer for next time.' } });
   else L.push({ l: COOP.role ? 'PLAY TOGETHER (' + (1 + [...COOP.peers.values()].filter(P => P.ok).length) + ')' : 'PLAY TOGETHER', fn: () => { UI.open = 'coop'; COOP.err = ''; sfx('ui'); }, o: { short: 'TOGETHER', hint: 'Let friends join this world with a code.' } });
   pauseBooks(L, A);
-  if (G.p && !G.boss && !G.duel) L.push({ l: 'WAKE AT THE FIRE', fn: () => { closeUI(); wakeAtFire(); }, o: { short: 'TO THE FIRE', hint: 'Walk back to the fire or your bedroll. It costs a meal.' } });
+  // (the Hearth has its own way home, which moves the warden: 16-hearth/64-waking.js. The old game's WAKE AT THE FIRE moves
+  // the old game's player, so it is the old game's alone)
+  if (WORLD.hearth) { if (HS && HU.cmd && ONLINE.role !== 'visitor') L.push({ l: 'RETURN TO THE HEARTH', fn: () => { closeUI(); hReturnHome(); }, o: { short: 'TO THE HEARTH', hint: hHomeHint() } }); }
+  else if (G.p && !G.boss && !G.duel) L.push({ l: 'WAKE AT THE FIRE', fn: () => { closeUI(); wakeAtFire(); }, o: { short: 'TO THE FIRE', hint: 'Walk back to the fire or your bedroll. It costs a meal.' } });
   return L;
 }
 // (the switches are settingRows, 8-settings.js: the same ones the home page's SETTINGS shows)
@@ -284,7 +287,7 @@ function drawPause(c) {
   PANEL.run = !!A || netLive();
   if (!tabs.includes(PANEL.tab)) PANEL.tab = tabs[0];
   const name = A ? (WORLD.royale ? (BR.wild ? 'THE WILDS' : 'THE ASHFALL TRIALS') : 'FFA ARCADE') : WORLD.name.toUpperCase();
-  const yl = A || DIM ? '' : yearLine(), held = PANEL.run ? (A ? 'THE MATCH RUNS ON' : 'THE WORLD RUNS ON') : 'THE WORLD HELD STILL';
+  const yl = A || DIM ? '' : WORLD.hearth && HS ? hYearLine() : yearLine(), held = PANEL.run ? (A ? 'THE MATCH RUNS ON' : 'THE WORLD RUNS ON') : 'THE WORLD HELD STILL';
   const setTab = nm => { if (PANEL.tab !== nm) { PANEL.tab = nm; KIT.sy.pause = 0; KIT.sy.pauseN = 0; } };
   const idle = kb('Esc or P goes back to the world.', 'RESUME or CLOSE goes back to the world.');
   const year = (c2, rx, ry, room) => { if (!yl) return; const s = fitText(yl, room); textS(c2, s, rx - textW(s), ry + 5, SEASON().col); };

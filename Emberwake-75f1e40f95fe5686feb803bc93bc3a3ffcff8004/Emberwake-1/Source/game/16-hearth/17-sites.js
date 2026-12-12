@@ -243,7 +243,7 @@ function hLandDay(d) { hCastleMend(); let n = hCastleCarts(); for (const s of HC
 
 // ---------------- the minds of what lives out here ----------------
 // someone not of theirs, come too near (those who creep are nearer before they are noticed)
-function hIntruder(q, R) { let who = null, bd = R; hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.prey || o.fly || (o.calm && o.team !== 0)) return; const d = hypot(o.x - q.cx, o.y - q.cy) / (o.sneak ? .6 : 1); if (d < bd) { bd = d; who = o; } }); return who; }
+function hIntruder(q, R) { let who = null, bd = R; hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.prey || o.fly || o.hid || (o.calm && o.team !== 0)) return; const d = hypot(o.x - q.cx, o.y - q.cy) / (o.sneak ? .6 : 1); if (d < bd) { bd = d; who = o; } }); return who; }
 function hCalmDown(q) { const W = q.wb; W.st = 'calm'; q.ord = 'hold'; q.form = 'loose'; q.ringIn = 0; q.key = ''; q.tgt = null; q.goal = null; for (const u of q.units) { if (!W.dark) u.calm = 1; u.dart = 0; u.flee = 0; u.tgt = null; } if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); }
 function hWildIdle(q, U) {
   const W = q.wb, t = HQ.t, c = HU.cmd; if ((t + q.id) % 60 < 15) for (const u of U) if (u.hp < u.maxhp) u.hp = min(u.maxhp, u.hp + 2);
@@ -333,7 +333,7 @@ function hSitesTick() {
     let d = 1e9; for (const p of pts) d = min(d, hypot(p[0] - s.x, p[1] - s.y)); const V = HSITE.live[s.id];
     if (!V) { if (d < 760) hSiteSpawn(s); continue; } if (d > 1150) { hSiteDespawn(s); continue; } if (!V.n0) continue;
     let n = V.res ? V.res.length : 0; for (const u of V.units) if (!u.dead && !u.gone && !u.prey) n++;
-    if (!V.told && n && hypot(c.x - s.x, c.y - s.y) < s.r + 170) { V.told = 1; const w = hSiteTell(s, n); if (w) hSay(w, '#b9bdd0'); }
+    if (!V.told && n && hypot(c.x - s.x, c.y - s.y) < s.r + 170) { V.told = 1; const w = hSiteTell(s, n); if (w) hSay(w + hApproachOdds(s), '#b9bdd0'); }   // (1.5: and how it would go: 66-odds.js)
     if (!n && !hLandOf(s).c) hSiteCleared(s, V);
   }
 }

@@ -49,8 +49,8 @@ t.check('a peace made while their people are at your gate calls them home: nothi
 # a raid that will not end by itself
 t.js("(() => { TOWN.report = null; TOWN.repq = []; const r = HS.rivals[2]; r.cd = 0; r.truce = 0; delete HU.truce[5]; hRaidStart('probe', 2); })()")
 t.until("HS.raid && HS.raid.st === 'on'", 14000, 20)
-t.js("(() => { const R = HS.raid; for (const u of R.units) { u.brain = null; u.sq = null; u.maxhp = u.hp = 99999; } R.onT = 23980; })()")
-ok = t.until("!HS.raid", 900, 10)
+t.js("(() => { const R = HS.raid; for (const u of R.units) { u.brain = null; u.sq = null; u.maxhp = u.hp = 99999; } R.onT = BALANCE_CONFIG.raid.giveUp - 20; })()")
+ok = t.until("!HS.raid", t.js("BALANCE_CONFIG.raid.sack.out + 700"), 10)   # (given up at raid.giveUp; the last of them is counted gone sack.out ticks after, or a little later if still in sight)
 t.check('no raid lasts for ever: whoever would not leave is counted as slipped away, and it is over', ok and t.js("HU.list.filter(u => u.raid && !u.gone && !u.dead).length") == 0, [ok, t.js("HS.raid && [HS.raid.st, HS.raid.onT]")])
 t.js("TOWN.report = null; TOWN.repq = []; G.banner = null; G.bannerQ.length = 0")
 

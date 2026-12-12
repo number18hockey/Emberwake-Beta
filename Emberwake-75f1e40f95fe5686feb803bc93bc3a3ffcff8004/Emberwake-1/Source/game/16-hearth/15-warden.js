@@ -7,11 +7,12 @@
 //    SPACE           roll out from under it                         E (or F)        whatever can be done here: hold it to work
 //    H               a salve                                        G               a fire pot, thrown where you look
 //  What you gather goes into your pack (HS.pack) and is the town's once you carry it home to the fire or a store.
-//  Fall, and you wake by the hearth some hours later; the pack lies where you fell until you go back for it.
+//  Fall, and you wake somewhere safe, weary until dawn (64-waking.js); the pack lies where you fell until you go back for it.
 //    HWD        the warden's moment (never saved)                    hWardenTick     a tick of all this
 //    hNearScan what could be done from where you stand (HWD.near)    hWorldClick     a press on the world itself
 // ============================================================
-const HWD = { near: null, act: null, danger: 0, fade: 0, fall: 0, combo: 0, comboT: 0, hold: 0, abuf: -99, rbuf: -99, reg: -1, spent: 0, gkey: '', perk: { carry: 0, hp: 0, find: 0, see: 0 }, told: 0, bankT: 0 };
+const HWD = { near: null, act: null, danger: 0, fade: 0, fall: 0, combo: 0, comboT: 0, hold: 0, abuf: -99, rbuf: -99, reg: -1, spent: 0, gkey: '', perk: { carry: 0, hp: 0, find: 0, see: 0 }, told: 0, bankT: 0,
+  in: null, road: null, wait: 0, far: null, wantHome: 0, offer: 0, alert: null, woke: null, wakeT: -9999, swungT: -9999, fellT: -9999, fellAt: null };   // (in the keep, on the road home, and what a fall left: 64-waking.js)
 // what the forge can put in your hand and on your back: c, the cost (in HCOST's order, [wood, stone, iron, ember, ...], or hC by name); forge: the level of forge it needs
 const HGEAR_W = [{ n: 'A CLUB', kit: 'club', it: 'wood_club', dm: 1 }, { n: 'COPPER SWORD', kit: 'sword', it: 'copper_shortsword', dm: 1.15, c: [0, 0, 6], forge: 1 }, { n: 'IRON SWORD', kit: 'sword', it: 'iron_sword', dm: 1.5, c: [0, 0, 18], forge: 2 }, { n: 'STEEL SWORD', kit: 'sword', it: 'steel_sword', dm: 1.9, c: hC({ iron: 10, steel: 14 }), forge: 3 }];
 const HGEAR_A = [{ n: 'NO ARMOUR', arm: 0 }, { n: 'LEATHER', arm: .15, c: [10, 0, 2], forge: 1 }, { n: 'MAIL', arm: .3, c: [0, 0, 20], forge: 2 }, { n: 'PLATE', arm: .42, c: hC({ iron: 12, steel: 20 }), forge: 3 }];
@@ -70,7 +71,7 @@ function hStickXY() {
   const d = hypot(x, y); return d > 1 ? [x / d, y / d] : [x, y];
 }
 function hCmdBrain(u) {
-  const open = !!UI.open || !!G.dialog || HWD.fall !== 0, free = !open && !TOWN.cmdv, wheel = !!HARMY.wheel;
+  const open = !!UI.open || !!G.dialog || HWD.fall !== 0 || !!HWD.in || !!HWD.road, free = !open && !TOWN.cmdv, wheel = !!HARMY.wheel;   // (in the keep, or on the road home: 64-waking.js)
   const canBuild = onlineCanBuild(), canMove = onlineCanExplore(), canFight = onlineCanFight();
   u.ghost = ONLINE.role === 'visitor' && ONLINE.permission === 'spectator'; u.calm = !canFight;
   // a press a moment early still counts: a blow asked for while the last is still going is kept long enough to
@@ -82,7 +83,7 @@ function hCmdBrain(u) {
   // the guard: up while the button is held and there is breath for it
   const g = canFight && free && !wheel && mouse.r && u.stam > 1 && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; } else { u.guard = 0; if (canFight && u.stam <= 1 && mouse.r && u.st === 'idle') { u.st = 'stun'; u.stT = 26; mouse.r = false; hPopAt(u.x, u.y - 28, 'GUARD BROKEN', '#ff9a8a'); HFEEL.noBreath = G.time; } }
   if (mv && (keys.ShiftLeft || keys.ShiftRight) && u.stam <= 4) HFEEL.noBreath = G.time;   // (no breath left to run on: the bar says so)
-  if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = u.guard ? .42 : run ? 1.32 : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
+  if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = u.guard ? .42 : run ? 1.32 * hWearyK('run') : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
   if (!free || wheel) { HWD.hold = 0; return; }
   if (!canFight) { HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }
   // the roll: the way you are going, or away from where you look (asked for in the middle of a blow, it waits for
@@ -102,16 +103,8 @@ function hCmdBrain(u) {
   if (canBuild) hWitchKeys(u);   // (Z X C V: the spells to hand, 28-witch.js)
 }
 function hCmdHurt(u, a, dmg, blocked) { if (!blocked && dmg > 0) { G.flash = max(G.flash, .22); G.flashCol = '190,40,40'; HWD.act = null; } }
-function hCmdFall(u, by) { u.st = 'down'; u.hp = 0; u.guard = 0; HWD.fall = 1; HWD.act = null; sfx('die', 0); G.shake = 6; hSay('You are down.', '#ff6b6b'); return true; }
-// hours later, by the fire: what you carried lies where you fell
-function hCmdWake() {
-  const u = HU.cmd, S = HS; if (hPackN()) { S.drop = { x: round(u.x), y: round(u.y), k: 'bundle', seed: 0, pack: S.pack }; S.pack = hPackBlank(); }
-  const cp = hCampWakeAt(u.x, u.y), ws = cp || (typeof hWayWakeAt === 'function' ? hWayWakeAt(u.x, u.y) : null);   // (a lit waystone near where you fell: you wake by it, 49-wayside.js. Or the coven's camp: 61-modes.js)
-  u.x = u.px = ws ? ws[0] : hMid() + 16; u.y = u.py = ws ? ws[1] : HPLAN.fire + 14; u.st = 'idle'; u.hp = round(u.maxhp * .5); u.stam = 100; u.inv = 150; u.kx = u.ky = 0; u.flee = 0; u.tgt = null; HWD.fall = -80; TOWN.snap = 1; TOWN.cmdv = false;
-  G.clock = (G.clock + .14) % 1; if (!ws && typeof hArmyRecall === 'function') hArmyRecall();
-  if (ws) { G.banner = { text: cp ? 'YOU WAKE IN THE CAMP' : 'YOU WAKE BY THE WAYSTONE', sub: S.drop ? 'someone kept its fire for you. your pack lies where you fell' : 'someone kept its fire for you', t: 0 }; hSay(S.drop ? 'Someone dragged you to the waystone and kept its fire. What you had on your back is still out there, where you fell.' : 'Someone dragged you to the waystone and kept its fire.', '#ff9a8a'); G.dirty = true; return; }
-  G.banner = { text: 'YOU WAKE BY THE FIRE', sub: S.drop ? 'someone carried you home. your pack lies where you fell' : 'someone carried you home', t: 0 }; hSay(S.drop ? 'You were carried home. What you had on your back is still out there, where you fell.' : 'You were carried home.', '#ff9a8a'); G.dirty = true;
-}
+function hCmdFall(u, by) { u.st = 'down'; u.hp = 0; u.guard = 0; HWD.fall = 1; HWD.act = null; hFallNote(u, by); sfx('die', 0); G.shake = 6; hSay('You are down.', '#ff6b6b'); return true; }
+// (the waking: where, with what grace, at what cost. 64-waking.js)
 function hUseSalve() { const u = HU.cmd, g = HS.gear; if (!g.salve || u.hp >= u.maxhp || u.st === 'down') { sfx('deny'); return; } g.salve--; const n = round(u.maxhp * hSalveMend()); u.hp = min(u.maxhp, u.hp + n); sfx('heal', 0); hPopAt(u.x, u.y - 28, '+' + n, '#7ddc6f'); hFx('ring', u.x, u.y - 4, { life: 20, r: 16, col: '#7ddc6f' }); G.dirty = true; }
 function hThrowPot() {
   const u = HU.cmd, g = HS.gear; if (!g.pots || u.st !== 'idle') { sfx('deny'); return; } g.pots--; const d = min(150, hypot(TOWN.mx - u.x, TOWN.my - u.y)), a = u.aim === undefined ? u.ang : u.aim;
@@ -121,6 +114,7 @@ function hThrowPot() {
 // The nearest thing within reach: { x, y, label, ref, hold (ticks of E it takes; 0: at once), act() (true: do it again) }
 function hNearScan() {
   const u = HU.cmd, S = HS; let best = null, bd = 1e9; if (!u || u.st === 'down') { HWD.near = null; return; }
+  if (HWD.in) { HWD.near = hIndoorsNear(); if (HWD.act && HWD.act.n !== HWD.near.ref) HWD.act = null; return; }   // (in the keep there is one thing to do: step out. 64-waking.js)
   const put = (x, y, R, o, bias = 0) => { const d = hypot(x - u.x, y - u.y); if (d < R && d + bias < bd) { bd = d + bias; best = Object.assign({ x, y, hold: 0, ref: o.ref || o.label }, o); } };
   // one of yours, down: nothing matters more
   if (typeof hDownNear === 'function') hDownNear(put);
@@ -158,10 +152,11 @@ function hTouchAim() { const u = HU.cmd; if (!u) return; const f = hFoeNear(u, 8
 // ---------------- a tick of the warden ----------------
 function hWardenTick() {
   const u = HU.cmd, S = HS; if (!u) return;
-  if (HWD.fall > 0) { HWD.fall++; HWD.fade = min(1, HWD.fall / 80); if (HWD.fall > 150) hCmdWake(); return; }
+  if (HWD.fall > 0) { hFallTick(); return; }   // (lying there; then the waking, or first a choice: 64-waking.js)
   if (HWD.fall < 0) { HWD.fall++; HWD.fade = -HWD.fall / 80; } else HWD.fade = 0;
+  if (hWakeTick(u)) return;   // (on the road home: nothing else is theirs to do)
   hCmdGear();
-  if (u.guard) HWD.spent = HU.t; if (HU.t - HWD.spent > 28 && u.stam < 100) u.stam = min(100, u.stam + .55);
+  if (u.guard) HWD.spent = HU.t; if (HU.t - HWD.spent > 28 && u.stam < 100) u.stam = min(100, u.stam + .55 * hWearyK('breath'));   // (weary: the breath comes back slower)
   const home = hAtHome(u.x) && abs(u.y - 184) < 120;
   if (HU.t % 10 === 0) { HWD.danger = hFoeNear(u, 170) ? 1 : 0; if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? 1.5 : u.hp < u.maxhp * .5 ? .35 : 0)); }
   if (HU.t % 6 === 0) hNearScan();

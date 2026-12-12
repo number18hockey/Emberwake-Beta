@@ -107,9 +107,11 @@ const BALANCE_CONFIG = {
     ringK: .5,
     // the waystones: one at the crossroads of each region but the home vale. Lit (its cost from your pack or the store,
     // held hold ticks), a waystone keeps the dark off: no beast, husk or outlaw comes up out of the country within safe
-    // pixels of it. Whoever of yours rests within rest pixels mends heal a second; a warden who falls within wake pixels
-    // of one wakes by it; its region's roads are quicker underfoot (road times) and lamps are hung along them every lamp
+    // pixels of it. Whoever of yours rests within rest pixels mends heal a second; a warden who falls inside its safe
+    // ground, nearer to it than to the hearth, wakes by it (never at one with a hostile place still held close by:
+    // fall.stoneNear); its region's roads are quicker underfoot (road times) and lamps are hung along them every lamp
     // pixels; and see pixels of the country about it go on your map
+    // (wake: no longer read. A fall once woke the warden at any lit stone within this far of it, however far from home)
     stone: { cost: { wood: 4, ember: 1 }, hold: 60, safe: 700, rest: 110, heal: 3, wake: 3200, road: 1.25, see: 800, lamp: 240 },
     // travel between them: from a lit waystone, the hearth or a place of yours (within near pixels of it), to another.
     // On the way the day goes on as the road would take it at k times a walk (pace pixels a second), at most most of a day
@@ -135,6 +137,16 @@ const BALANCE_CONFIG = {
   },
   // ---- a siege: a stronghold taken a piece at a time (16-hearth/51-siege.js) ----
   siege: {
+    // -- the odds (16-hearth/66-odds.js): a strength check wherever a fight can be started, from the numbers the fight uses --
+    odds: {
+      sure: .85, good: .68, even: .55, fair: .45, hard: .3,   // the war table's words: at least this chance of winning for each
+      near: 400,   // how far round you yours count, in the field (the tag over a band, the approach line)
+      home: 480,   // how far round the street yours count against a raid (the town, near enough)
+      tagR: 400,   // how near a hostile band shows its tag over it
+      tower: .9,   // one tower level's weight against a raid, in a plain soldier's worth
+      you: 1.5,   // the warden's hand on the keys: your own fighting worth, times this
+      unit: 26   // what a plain soldier's worth comes out near 1 by (sqrt of harm times toughness, over this)
+    },
     // what each gate takes to break (an axe's blow is its harm, a sword's a fifth of it on stone); inner: a fortress's
     // inner gate. grand: a fortress on the grand plan
     gate: { stockade: 660, fort: 900, castle: 1750, fortress: 2200, grand: 3000, inner: 900 },
@@ -172,7 +184,10 @@ const BALANCE_CONFIG = {
     raid: { base: 2, str: .7, fire: .4, army: .3, armyMost: 12, won: .15, wonMost: 10, grudge: .5, min: 3, most: 16 },
     // a rival grows day by day (day a day), by beaten when you beat its raid off and by won when its raid gets through,
     // up to most; each of its raiders has hp of its health and dm of its harm more for each point of strength
-    rival: { day: .2, beaten: .3, won: 1, most: 12, hp: .06, dm: .04 },
+    // day: a rival's strength grows by this each day; beaten: what a raid you break costs them (never a gain: brief 1.7);
+    // crush: more, when crushAt of theirs or more die; won: what a sack gains them, at most, and it fades by fadeDay a day;
+    // floor/most: where strength stops; hp/dm: a raider's health and harm, per point of strength
+    rival: { day: .2, beaten: -.5, crush: .5, crushAt: .67, won: .5, fadeDay: .15, floor: 1, most: 12, hp: .06, dm: .04 },
     // the warden: dmFire more harm and hpFire more health for each level of the fire (besides what they carry)
     warden: { dmFire: .04, hpFire: 8 },
     // a soldier: dmRank more harm and hpRank more health for each rank
@@ -433,31 +448,90 @@ const BALANCE_CONFIG = {
   // realm, the chronicle's stamps and every "until day N"
   calendar: { dawn: .94 },
   //
-  // ---- a fall, and the waking after it (16-hearth/15-warden.js) ----
+  // ---- a fall, and the waking after it (16-hearth/15-warden.js, 64-waking.js) ----
+  // down: ticks on the ground before the waking
   // grace: ticks after waking in which nothing can harm the warden and no foe may choose them (it ends early when they
   // strike); safeR: the warden never wakes with a foe nearer than this
-  fall: { grace: 300, safeR: 250 },
+  // clearR: whatever is still nearer than this to where they wake is moved off first; and at home, every wild thing in
+  // the town is driven off before they wake
+  // stoneNear: a place still held by something hostile this near a lit waystone, and nobody wakes at that stone
+  // out: the ticks of grace on stepping out of the keep, and on coming in off the road
+  // weary: what a fall costs. Until the next dawn the warden's breath comes back at `breath` of its pace and they run at
+  // `run` of theirs. A second fall the same day adds nothing
+  // home: RETURN TO THE HEARTH. t: ticks on the road; food: what it costs the store (what there is, if there is less;
+  // nothing at all from nearer the fire than `free`); far: past this far from the fire, a raid's alert offers it; offer:
+  // ticks the offer stands after waking away from home
+  fall: { down: 150, grace: 300, safeR: 250, clearR: 200, stoneNear: 300, out: 180, weary: { breath: .6, run: .92 }, home: { t: 120, food: 6, free: 320, far: 800, offer: 1500 } },
   //
   // ---- a raid (16-hearth/7-raids.js, 63-director.js) ----
   raid: {
-    // giveUp: a raid that has gone nowhere for this many ticks gives it up
-    giveUp: 15000,
+    // giveUp: a raid that has gone nowhere for this many ticks gives it up (it was 15000: four minutes and more)
+    giveUp: 7200,
+    // leash: once they are in the town, raiders do not follow the warden further than this past the land's edge
+    leash: 200,
+    // sack: what a sacked hearth loses. share: of everything in the store; burn: buildings harmed (one of two levels or
+    // more loses a level; with none such, one is set alight); taken: the chance someone is carried off (never from a town
+    // of four or fewer); hold: ticks they must stand at the hearth with nobody to stop them; yield: once the warden hides
+    // and lets them, they have it within this many ticks whatever stands in the way; out: ticks after a sack, a payment or
+    // a rout by which the last of them is gone from the field
+    sack: { share: .34, burn: 1, taken: .25, hold: 900, yield: 1500, out: 1500 },
+    // payoff: what they can be paid to go home for, after a second fall in one raid: base, and per for each of them still
+    // standing, in food and again in wood
+    payoff: { base: 8, per: 3 },
     //
     // -- the raid director: how often they come, who comes, and what a raid leaves behind it (63-director.js) --
     //
-    pace: { gap: [12000, 21600] },
+    pace: {
+      gap: [27000, 36000],   // ticks from one raid's end to the next's start, town-wide: three quarters of a day to a day (a day is 36,000)
+      first: [5400, 10800],   // ticks from 'their scouts have seen your light' to the first raid
+      firstDay: 3,   // raids begin on this day, or once the first trained soldier stands (never because of the drill yard alone)
+      sackRest: 36000,   // after a sack, no raid for this long: the winner is home with your stores
+      rivalCd: { bold: 1, wary: 1.4, sly: 1.1, cruel: .8 },   // days a rival waits after a raid you break, by trait (half that after one that only went home)
+      sackCd: 1.5,   // days the rival who sacked you waits
+      soloStretch: 2,   // the gap times this when only one rival could raid at all: peace with two means fewer raids, not the same from one
+      cowed: 1,   // days a rival sends no raid and no tribute ask after a crushing defeat; their next rider asks for peace instead
+      fitHalf: .5,   // no raid starts while fewer than this share of your trained soldiers are fit: a sighting, or a probe of probeN, instead
+      probeN: 2,
+      lordDown: 2,   // days a lord carried off your field leads no raid: a captain rides for them
+      nightCap: 1,   // raids a night, town-wide (a pincer is one), until the fire is level nightFire
+      nightFire: 5,
+      moonQuiet: 1,   // the day before a blood moon is quiet; on the moon night the moon's own raid is the only one
+      breather: 3600   // ticks after a raid with no roaming pack and no ambush inside the lamps
+    },
     //
     // -- terms: riders, peace asked for and peace bought (63-director.js) --
     //
-    terms: {}
+    terms: {
+      days: 4,   // days of peace a payment buys
+      base: { food: 6, wood: 10 },   // the price of peace: this, plus perStr for each point of the rival's strength
+      perStr: { food: 2, wood: 3 },
+      iron5: 4,   // and iron, from strength 5
+      cruelK: 1.6,   // a cruel rival asks this much more
+      refuseGrudge: 2,   // a cruel rival with this much grudge sells no peace: a counter-offer instead (double the iron)
+      yes: { bold: .45, wary: .75, sly: .6, cruel: .3 },   // the chance a rival takes half-price terms, by trait (halved while they hold a grudge)
+      answer: .3,   // ASK FOR TERMS is answered after this much of a day (always within the day)
+      burn: { watch: 2.5, perStr: .35, night: .7, few: 1.3, many: .7 },   // BURN is a small party against the watch, not the garrison: the watch is worth watch plus perStr for each point of the rival's strength (by night, times night); a party of three or fewer counts few times, of six or more many times
+      help: { n: 2, food: 20, wood: 30, iron: 6 }   // after a second sack a House you are sworn to sends n soldiers, or this cart
+    }
   },
   //
   // ---- orders that end (16-hearth/6-army.js, 16-squads.js) ----
   // quietR, quietT: an order ends when no foe has been within quietR of the squad for quietT ticks; farR, farT: or when the
   // warden has been further than farR from it for farT ticks
-  orders: { quietR: 250, quietT: 1200, farR: 500, farT: 600 },
+  orders: {
+    quietR: 250, quietT: 1200,   // an order ends when no foe has been within quietR pixels of the squad for quietT ticks (20 s)
+    farR: 500, farT: 600,   // ...or the warden has been further than farR from it for farT ticks (10 s); nearer than farR it falls back to you, else to its posts
+    leash: 600,   // past this many pixels beyond the land, a squad on FOLLOW asks once whether to come (or goes home)
+    waitR: 150,   // a soldier out of bed waits in the town while the squad's anchor is further than this past the land
+    guardR: 200   // struck, you are defended by every soldier within this of you, whatever their order
+  },
   //
-  // ---- a soldier's death (16-hearth/66-fallen.js) ----
+  // ---- a soldier's death (16-hearth/67-fallen.js) ----
   //
-  death: {}
+  death: {
+    squad: 12,   // morale lost by everyone in the dead soldier's squad
+    town: 4,   // and by every other soldier
+    card: 60,   // how long the death card waits before it can be closed, in ticks
+    recent: 12   // a newcomer never takes the name of one of this many of the most recent dead
+  }
 };

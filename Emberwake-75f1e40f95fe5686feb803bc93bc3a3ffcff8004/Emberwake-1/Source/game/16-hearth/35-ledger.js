@@ -441,9 +441,9 @@ function hCmdBtn(c, x, y, box) {
 // (its name and how far along it is, written on a note of parchment under a seal; a press opens QUESTS. What it is for
 // comes up under the pointer)
 function hQuestTrack(c, x, y, w, box) {
-  const g = hGoal(); if (!g) return 0; const bar = g.of && isFinite(g.n), tl = fitText(g.t, w - 38), h = bar ? 25 : 18, brown = '#6e4e30'; box(x, y, w, h);
+  const g = hGoal(); if (!g) return 0; const bar = g.of && isFinite(g.n), tl = fitText(g.t, w - (w >= 150 ? 58 : 38)), h = bar ? 25 : 18, brown = '#6e4e30'; box(x, y, w, h);
   hPlate(c, x, y, w, h, 'parch'); hSeal(c, x + 9, y + round(h / 2), 6, HUI_IC.star); drawText(c, tl, x + 19, y + 5, HUI.inkP);
-  if (!mobileDevice) { const kw = textW('J') + 4, kx = x + w - kw - 4; c.fillStyle = 'rgba(74,48,26,.2)'; c.fillRect(kx, y + 4, kw, 9); drawText(c, 'J', kx + 2, y + 5, brown); }
+  if (!mobileDevice) { const kl = w >= 150 ? 'J quests' : 'J', kw = textW(kl) + 4, kx = x + w - kw - 4; c.fillStyle = 'rgba(74,48,26,.2)'; c.fillRect(kx, y + 4, kw, 9); drawText(c, kl, kx + 2, y + 5, brown); }
   if (bar) { const s = min(g.n, g.of) + '/' + g.of, bw = w - 34 - textW(s); hBar(c, x + 19, y + h - 8, bw, 3, g.n / g.of, HUI.ember, { ticks: min(10, g.of), shine: 1, bg: HUI.pa[2] }); drawText(c, s, x + w - 6 - textW(s), y + h - 10, brown); }
   hit(x, y, w, h, () => hLedger('quests', 'now'), false, 'btn:quest');
   if (inR(x, y, w, h)) TOWN.tip = [[g.t, HUI.gold, HUI_IC.star], ...wrapText(g.s, 200).map(l => [l, HUI.paper]), [(mobileDevice ? 'touch' : 'click, or J') + ': quests', HUI.mute]];

@@ -28,8 +28,9 @@ const hC = o => HCOST.map(r => o[r] | 0);
 const HRES_COL = { wood: '#d9a066', stone: '#c3c7d8', food: '#9bcc68', iron: '#8fb4d8', ember: '#ff9a3d', ore: '#d0937a', planks: '#f2c57c', blocks: '#e6dcc4', steel: '#dfe9f7', crystal: '#c79bff', relics: '#72e6c8' };
 // a Hearth world is always seen from above
 function hearthOver() { return !!WORLD.hearth && G.state === 'play'; }
-// how fast the day runs: as you set it; a quarter while you look down on the field to command; stopped over the war table
-function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable' || UI.open === 'travel') return 0; return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.danger || HWD.fall ? min(1, TOWN.speed) : TOWN.speed; }
+// how fast the day runs: as you set it; a quarter while you look down on the field to command; stopped over the war table,
+// the road's board, and any card that has to be answered before anything else happens (TOWN.ask.hold: 64-waking.js)
+function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable' || UI.open === 'travel' || (TOWN.ask && TOWN.ask.hold)) return 0; return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.danger || HWD.fall ? min(1, TOWN.speed) : TOWN.speed; }
 // the hearth, level by level: the town's level. Its name, what raising it to that level costs, and what else it needs:
 // hall, the council hall of that level standing; tech, something the council has learned (21-economy.js)
 const HFIRE = [{ n: 'COLD HEARTH' }, { n: 'SPARK', c: [6] }, { n: 'CAMPFIRE', c: [20, 10] }, { n: 'GREAT FIRE', c: [50, 40, 8] }, { n: 'BEACON', c: [60, 100, 30, 8] },
@@ -158,15 +159,29 @@ function hPop(wx, text, col) { if (TOWN.pops.length < 24) TOWN.pops.push({ x: wx
 function hDirty() { G.dirty = true; }
 // the words that jump out of a fight (PERFECT, CLASH...) are for your own blows: a street full of soldiers stays readable
 function hLoud(f) { return !WORLD.hearth || f === G.p; }
-// the town's own count of days, from the day its ground was first walked
-const hTownDay = () => 1 + max(0, floor(worldDays() - (HS.born || 0)));
+// The town's one calendar. The day is a number kept with the town (HS.day) that goes up by one at dawn, and nowhere
+// else: the HUD, the pause menu, the war table, the realm, the chronicle's stamps and every "until day N" read it here.
+// (It was counted from the hour the town was founded, so it turned over at that hour, and a fall moved the hour but not
+// the day. A world saved before this keeps the day it had, and turns at dawn from then on.)
+const hTownDay = () => (HS && HS.day) || 1;
+// how far past dawn the clock stands (0 to 1)
+const hDayPhase = () => (((G.clock - BALANCE_CONFIG.calendar.dawn) % 1) + 1) % 1;
+// the clock has moved a tick: has dawn come? (a jump of the clock that lands past a dawn counts the same)
+function hDayTick() { const S = HS; if (!S) return; const p = hDayPhase(), p0 = S.dayP; if (p0 !== undefined && p < p0 - .5) { S.day = hTownDay() + 1; G.dirty = true; } S.dayP = p; }
+// the clock put on by a stretch of the day at once (the road: 49-wayside.js): the hours pass, and the dawns in them
+function hClockAdd(dc) { const S = HS, p = hDayPhase(); G.clock = (G.clock + dc) % 1; tickYear(dc); if (S) { S.day = hTownDay() + floor(p + dc); S.dayP = hDayPhase(); } }
+// the day and the hour, as the pause menu says them: the same as the bar at the top
+const hYearLine = () => 'DAY ' + hTownDay() + ' ' + hHourWord() + ' - ' + SEASON().n + (G.wx && G.wx.a > .3 ? ' - ' + (G.wx.k === 'rain' ? 'RAIN' : G.wx.k === 'hail' ? 'HAIL' : 'SNOW') : '');
+// what a season changes in the town, said when it turns (03-world/9-the-year.js asks: here a season is the length of the
+// day and of the night, and the weather that comes with it; nothing else)
+const hSeasonSub = k => k === 'highsun' ? 'the days run long now, and the nights short' : k === 'ashrest' ? 'the days run short now, and the nights long. snow comes' : k === 'kindling' ? 'the long nights are over: day and night run even again' : 'the long days are over: day and night run even again';
 
 // ---------------- a new town, a town read from its save, a town written to it ----------------
 function hearthNew() {
   const R = mulberry32((SEED ^ 0x48454152) | 0), ruins = {}, stock = {};
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
-  return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, told: {},
+  return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, day: 0, dayP: undefined, weary: 0, told: {},
     pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank(), life: hLifeBlank(), ...hExploreBlank(), ...hModesBlank(), ...hEndBlank() };
 }
 function hearthLoad(d) {
@@ -194,6 +209,8 @@ function hearthLoad(d) {
   if (Array.isArray(d.folk)) for (const q of d.folk.slice(0, 80)) if (Array.isArray(q) && typeof q[0] === 'string') { const f = hFolkNew(q[0].slice(0, 12), q[1] | 0, typeof q[2] === 'string' && S.lots[q[2]] ? q[2] : null); if (!f.job && typeof q[3] === 'string' && S.lots[q[3]]) f.post = q[3]; S.folk.push(f); }
   if (d.told && typeof d.told === 'object') S.told = d.told;
   if (isFinite(d.born)) S.born = +d.born;
+  if (d.day >= 1) { S.day = d.day | 0; if (isFinite(d.dayP)) S.dayP = clamp(+d.dayP, 0, 1); }   // (a world saved before the one calendar has no day: hearthBegin works it out the old way, once)
+  S.weary = max(0, d.weary | 0);
   // the warden's own: the pack, what is carried and worn, where they stood
   if (d.pack && typeof d.pack === 'object') for (const r of HRES) S.pack[r] = max(0, d.pack[r] | 0);
   if (d.gear && typeof d.gear === 'object') { const g = d.gear; S.gear = { w: clamp(g.w | 0, 0, HGEAR_W.length - 1), a: clamp(g.a | 0, 0, HGEAR_A.length - 1), sh: g.sh ? 1 : 0, salve: clamp(g.salve | 0, 0, 9), pots: clamp(g.pots | 0, 0, 9), t: clamp(g.t | 0, 0, HTOOL.length - 1) }; }
@@ -209,7 +226,7 @@ function hearthSave() {
   const S = HS; if (!S) return null; const lots = {}, u = HU.cmd;
   for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; if (L.rx) lots[k].rx = L.rx; if (L.x !== undefined) { lots[k].x = L.x; lots[k].y = L.y; } }
   const stock = {}; for (const r of HRES) stock[r] = r1(S.stock[r]);
-  return Object.assign({ v: 3, cv: S.cv, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => f.post ? [f.n, f.sk, f.job || 0, f.post] : [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), told: S.told, born: S.born,
+  return Object.assign({ v: 3, cv: S.cv, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => f.post ? [f.n, f.sk, f.job || 0, f.post] : [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), day: S.day | 0, dayP: S.dayP === undefined ? undefined : round(S.dayP * 1e4) / 1e4, weary: S.weary | 0, told: S.told, born: S.born,
     pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave(), orders: hOrdersSave(), conq: hConqSave(), life: hLifeSave() }, hTierSave(), hExploreSave(), hModesSave(), hEndSave());
 }
 // what of the town cannot be walked through, as one word: when it changes, the ground is read again
@@ -217,9 +234,10 @@ function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate
 // the world has just opened: the country is made (or is still there), and everyone takes their place in it
 function hearthBegin(fresh) {
   const S = HS; G.found.add('village'); if (S.born === undefined) S.born = worldDays();
+  if (!(S.day >= 1)) { S.day = 1 + max(0, floor(worldDays() - (S.born || 0))); S.dayP = undefined; }   // (an old world: the day it had by the old count)
   hCountryMake(); hFreeBegin(); HC.lit = -1; hCountryTown(); hBlocksBuild(); TOWN.bkey = hBlockKey();
   hUnitsBegin();
-  { const c = S.cmd, at = c && hInCountry(c.x, c.y, 30) && hFree(c.x, c.y, 4, 0) === 0 ? [c.x, c.y] : [hMid() + 18, HPLAN.fire + 16], u = hCmdMake(at[0], at[1]); if (c) u.hp = max(1, round(u.maxhp * c.hp)); HWD.reg = -1; HWD.fall = 0; HWD.fade = 0; HWD.act = null; HWD.near = null; HWD.danger = 0; }
+  { const c = S.cmd, at = c && hInCountry(c.x, c.y, 30) && hFree(c.x, c.y, 4, 0) === 0 ? [c.x, c.y] : [hMid() + 18, HPLAN.fire + 16], u = hCmdMake(at[0], at[1]); if (c) u.hp = max(1, round(u.maxhp * c.hp)); HWD.reg = -1; HWD.fall = 0; HWD.fade = 0; HWD.act = null; HWD.near = null; HWD.danger = 0; hWakeBegin(); }
   hSitesBegin(); hArmyBegin(); hRaidBegin(); hBeastBegin(); hMissionBegin(); hRealmBegin(); hWitchBegin(); hVilReset(); hWayBegin(); hLifeBegin();
   Object.assign(TOWN, { snap: 1, cmdv: false, zoomD: 0, sel: null });
   G.banner = { text: 'HEARTHHOLD', sub: fresh ? 'a cold hearth on the old road. it is yours to light' : S.fire ? 'day ' + hTownDay() + '. the fire is ' + (S.low ? 'low' : 'lit') : 'the hearth is still cold', t: 0 };
@@ -343,7 +361,7 @@ function hearthTick() {
 // one tick of a Hearth world. None of the old game's machinery runs here: the clock and the year, what is said, the town.
 function hearthStep() {
   G.time++;
-  if (!netGuest() && !(ONLINE.role === 'visitor')) { const dc = traitClock(G.clock) * seasonClock(G.clock) / 36000; G.clock = (G.clock + dc) % 1; G.played += 1 / 60; tickYear(dc); }
+  if (!netGuest() && !(ONLINE.role === 'visitor')) { const dc = traitClock(G.clock) * seasonClock(G.clock) / 36000; G.clock = (G.clock + dc) % 1; G.played += 1 / 60; tickYear(dc); hDayTick(); }
   updateSun();
   tickParts();
   if (G.banner) { if (++G.banner.t > 230) G.banner = null; }

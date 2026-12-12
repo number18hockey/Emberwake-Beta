@@ -357,7 +357,7 @@ function hThings(cx, cy) {
     const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), put = (kind, lv, ox = 0, oy = 0, sd = (h4 * 997) | 0) => list.push([round(Y + oy), round(X + ox), kind, lv, sd]);
     // (under a building nothing stands; where the town felled the wood, a stump, and here and there a bush: 47-freeform.js)
     if (HFREE.under.has(ty * C.tw + tx)) continue; if (HFREE.cut.has(ty * C.tw + tx)) { if (h3 < .34) put('tree', 3); else if (h3 < .42) put('tree', 2); continue; }
-    if (sites.some(s => hypot(X - s.x, Y - s.y) < s.r * .86)) continue;
+    if (sites.some(s => hypot(X - s.x, Y - s.y) < s.r * (s.sanct ? 1 : .86))) continue;   // (a sanctuary's place is open to its edge)
     if (k === HK.wood) {
       hFields(lx, ly); const ash = HF_a > .5, dry = HF_d > .5, deep = HF_w - HWOOD, ox = (h3 - .5) * 14 + (h1 < .5 ? 8 : -8), oy = (h4 - .5) * 12;
       if (hMapAt(C.rd, lx, ly) < 150) { if (h3 < .3) put('tree', 2); continue; }

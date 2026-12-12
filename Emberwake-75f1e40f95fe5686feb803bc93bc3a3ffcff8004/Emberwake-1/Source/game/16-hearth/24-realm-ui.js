@@ -65,7 +65,8 @@ function hRealmTalk(c, x, y, w, h) {
   const R = HS.realm, chs = [['ALL', 'all', 'everything said in the realm'], ['REALM', 'realm', 'news, boasts, wars, and what they make of you'], ['TRADE', 'trade', 'offers to sell and to buy, and the auction block']];
   if (R.me.h >= 0) chs.push(['HOUSE', 'house', 'the wardens of ' + HHOUSE[R.me.h].n.toLowerCase() + ', among themselves']); else if (HRUI.ch === 'house') HRUI.ch = 'all';
   let cx = x; for (const [n, k, d] of chs) { hBtn(c, cx, y, 44, 12, n, () => { HRUI.ch = k; HRUI.back = 0; sfx('ui'); }, { on: HRUI.ch === k, col: k === 'house' ? HHOUSE[R.me.h].col : HR_CH[k], tag: 'btn:realm ch ' + k, tip: [[n, HUI.gold], [d, HUI.dim]] }); cx += 47; }
-  { const s = 'day ' + (floor(R.t) + 1) + ' of the realm'; if (cx + textW(s) + 6 < x + w) drawText(c, s, x + w - textW(s), y + 3, HUI.mute); }
+  { const s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase();   // (the town's own day and hour, as the bar at the top has them: one calendar)
+    if (cx + textW(s) + 6 < x + w) drawText(c, s, x + w - textW(s), y + 3, HUI.mute); }
   // the log: newest at the foot. The wheel (or a finger) goes back through what was said
   const ly = y + 16, lh = h - 47, L = R.talk.filter(q => HRUI.ch === 'all' || q[2] === HRUI.ch), most = max(0, L.length - 1), tw = w - 36;
   hPlate(c, x, ly, w, lh, 'inset'); HRUI.back = clamp(HRUI.back | 0, 0, most);

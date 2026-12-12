@@ -415,26 +415,34 @@ function hWayPulse(u) {
   let what = hWayWhat(u); if (!what && (!s0 || moved < L.move)) what = 'still';   // (standing about is not exploring: the clock waits)
   if (what) { if (t - HWAY.beat > 60 || what !== HWAY.last) { HWAY.log.push([t, what, t - HWAY.beat]); if (HWAY.log.length > 60) HWAY.log.shift(); } HWAY.beat = t; HWAY.last = what; HWAY.tset = 0; return; }
   if (!HWAY.tset) { HWAY.tset = 1; HWAY.tgt = round((L.aim[0] + Math.random() * (L.aim[1] - L.aim[0])) * 60); }
-  if (t < HWAY.tryT || HWAY.tmp.length >= L.cap) return;
   const quiet = t - HWAY.beat, v = moved / max(1, t - s0[0]), a = atan2(u.y - s0[2], u.x - s0[1]), ca = cos(a), sa = sin(a);
+  // the gap all but run out (what was put down was missed, or nothing could be put down): one is put down near, now,
+  // whatever else is still coming, so that the rule holds: nothing quiet for longer than the gap
+  const leadNear = max(0, L.near - T.see) / max(.2, v) * 1.15 + 60, force = quiet >= T.gap[1] * 60 - leadNear - 15;
+  if (!force && (t < HWAY.tryT || HWAY.tmp.length >= L.cap)) return;
+  if (force && HWAY.tmp.length >= L.cap) { const old = HWAY.tmp.find(p => p.tmp && !p.met && !HWAY.live[p.id] && hWaySt(p) < 2); if (!old) return; hWayClear(old, false); HWAY.tmp.splice(HWAY.tmp.indexOf(old), 1); }   // (room made: the oldest missed one taken back)
   // one already put down for this stretch, not met yet and not missed (not long past when it was due, and the warden not
-  // going away from it): it is coming
+  // going away from it): it is coming (when the gap has all but run out, only one put down near then still counts)
   let wait = false;
   for (const p of HWAY.tmp) { if (!p.due || p.met || hWaySt(p) >= 2) continue; const d = hypot(p.x - u.x, p.y - u.y); p.nd = min(p.nd || 1e9, d);
     const past = d > T.see && (p.x - u.x) * ca + (p.y - u.y) * sa < -40;   // (gone by it)
-    if (t < p.due + L.late && d < p.nd + L.away && d < L.far + 300 && !past) wait = true; }
+    if (t < p.due + L.late && d < p.nd + L.away && d < L.far + 300 && !past && (!force || p.force)) wait = true; }
   if (wait) return;
-  const vw = TOWN.vw || 320, vh = TOWN.vh || 180, edge = min(abs(ca) > .01 ? vw / 2 / abs(ca) : 1e9, abs(sa) > .01 ? vh / 2 / abs(sa) : 1e9), dist = clamp(edge + L.pad, L.near, L.far);
+  const vw = TOWN.vw || 320, vh = TOWN.vh || 180, edge = min(abs(ca) > .01 ? vw / 2 / abs(ca) : 1e9, abs(sa) > .01 ? vh / 2 / abs(sa) : 1e9), dist = force ? L.near : clamp(edge + L.pad, L.near, L.far);
   // met by the aim, and never so late that, missed, there would be no time for another inside the gap
-  const lead = max(0, dist - T.see) / max(.2, v) * 1.15 + 60, due = min(HWAY.tgt, T.gap[1] * 60 - lead - L.spare); if (quiet + lead < due) return;
+  const lead = max(0, dist - T.see) / max(.2, v) * 1.15 + 60, due = min(HWAY.tgt, T.gap[1] * 60 - lead - L.spare); if (!force && quiet + lead < due) return;
   const p = hWayLuck(u, a, dist); if (!p) { HWAY.tryT = t + L.retry; return; }
-  p.due = t + round(max(0, p.arc - T.see) / max(.2, v) * 1.15 + 60);
+  p.due = t + round(max(0, p.arc - T.see) / max(.2, v) * 1.15 + 60); if (force) p.force = 1;
 }
 // the point dist ahead of the warden: along the road when on one (its bends followed, and at a crossing or a road's end
 // onto the road going on most nearly the same way), else straight on
 function hWayAhead(u, a, dist) {
-  const R = HC.roads; let r = null, i = 0, bd = 3600;
-  for (const q of R) { const P = q.pts; for (let k = 0; k < P.length; k++) { const dx = P[k][0] - u.x, dy = P[k][1] - u.y; if (abs(dx) > 60 || abs(dy) > 60) continue; const d = dx * dx + dy * dy; if (d < bd) { bd = d; r = q; i = k; } } }
+  const R = HC.roads, along = BALANCE_CONFIG.travel.luck.along; let r = null, i = 0, bd = 1e9;
+  // (the road going the warden's way, before a nearer one that only crosses it: a thing put down along the wrong road
+  // at a crossing is a thing never met)
+  for (const q of R) { const P = q.pts; for (let k = 0; k < P.length; k++) { const dx = P[k][0] - u.x, dy = P[k][1] - u.y; if (abs(dx) > 60 || abs(dy) > 60) continue; const d = dx * dx + dy * dy; if (d >= 3600) continue;
+    const tx = P[min(P.length - 1, k + 1)][0] - P[max(0, k - 1)][0], ty = P[min(P.length - 1, k + 1)][1] - P[max(0, k - 1)][1], al = abs((tx * cos(a) + ty * sin(a)) / (hypot(tx, ty) || 1)), s = d + (al < along ? 1e5 : 0);
+    if (s < bd) { bd = s; r = q; i = k; } } }
   if (!r) return [u.x + cos(a) * dist, u.y + sin(a) * dist];
   let P = r.pts; const tx = P[min(P.length - 1, i + 1)][0] - P[max(0, i - 1)][0], ty = P[min(P.length - 1, i + 1)][1] - P[max(0, i - 1)][1], al = (tx * cos(a) + ty * sin(a)) / (hypot(tx, ty) || 1);
   if (abs(al) < BALANCE_CONFIG.travel.luck.along) return [u.x + cos(a) * dist, u.y + sin(a) * dist];   // (crossing the road, not going along it)
@@ -518,11 +526,19 @@ function hWayRest(u) {
     hNear(s.x, cy, T.rest, o => { if (o.team !== 0 || !hAlive(o) || o.hp >= o.maxhp || hypot(o.x - s.x, o.y - cy) > T.rest || HU.t - (o.hurtT | 0) < 120) return; o.hp = min(o.maxhp, o.hp + T.heal); if (o.onScreen && HU.t % 120 === 0) hFx('spark', o.x, o.y - 12, { life: 10 }); });
   }
 }
-// where a warden who falls near a lit waystone wakes (15-warden.js asks): by it, or null
-function hWayWakeAt(x, y) {
-  if (!HWAY.kept || !HC.way) return null; const T = BALANCE_CONFIG.travel.stone; let best = null, bd = T.wake;
-  for (const s of HC.way.stones) { if (!HS.way.lit[s.reg]) continue; const d = hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s; } }
-  return best ? hWayFreeAt(best.x + 12, best.y + 26) || [best.x + 12, best.y + 26] : null;
+// whether something hostile still holds a place close by this stone (a camp, a fort, a den...): nobody wakes at such a stone
+function hWayFoul(s) {
+  const R = BALANCE_CONFIG.fall.stoneNear;
+  for (const st of HC.sites) { if (st.kind === 'grove' || abs(st.x - s.x) > R + 500 || abs(st.y - s.y) > R + 500) continue; if (hypot(st.x - s.x, st.y - s.y) - (st.r || 0) < R && hSiteHeld(st).length) return true; }
+  return false;
+}
+// where a warden who falls near a lit waystone wakes (64-waking.js asks): by it, or null. Only a stone whose own safe
+// ground the fall was in (not travel.stone.wake, 3,200 px, as it was), nearer to the fall than the hearth is (dHome), and
+// with no hostile place still held beside it. [x, y] with the stone as .s
+function hWayWakeAt(x, y, dHome = 1e9) {
+  if (!HWAY.kept || !HC.way) return null; const T = BALANCE_CONFIG.travel.stone; let best = null, bd = min(T.safe, dHome);
+  for (const s of HC.way.stones) { if (!HS.way.lit[s.reg]) continue; const d = hypot(s.x - x, s.y - y); if (d < bd && !hWayFoul(s)) { bd = d; best = s; } }
+  if (!best) return null; const p = hWayFreeAt(best.x + 12, best.y + 26) || [best.x + 12, best.y + 26]; p.s = best; return p;
 }
 // how much quicker the road is underfoot here, for one of yours (12-units.js asks): a kept region's roads and bridges
 function hWayPace(u) { const k = HC.k[hTileOf(u.x, u.y)]; if (k !== HK.road && k !== HK.bridge) return 1; return HS.way.lit[hRegAt(u.x, u.y).id] ? BALANCE_CONFIG.travel.stone.road : 1; }
@@ -542,17 +558,20 @@ function hTravelDests(F) {
   for (const s of C.sites) if (hTravelSiteOk(s)) { const a = hTravelSiteAt(s); out.push({ k: 'site', id: s.id, n: hSiteName(s), x: a[0], y: a[1] }); }
   return out.filter(d => !(d.k === F.k && d.id === F.id) && hypot(d.x - F.x, d.y - F.y) > 240).map(d => Object.assign(d, { dc: hTravelCost(F, d) })).sort((a, b) => (a.k === 'home' ? -1 : 0) - (b.k === 'home' ? -1 : 0) || a.dc - b.dc);
 }
-// why the road cannot be taken now ('' if it can)
-function hTravelBar() {
-  const u = HU.cmd; if (!u || u.st === 'down' || HWD.fall) return 'Not now.';
-  if (HWD.danger || hFoeNear(u, 260)) return 'Not with foes this near. Deal with them, or get clear of them first.';
-  if (hRaidOn()) return 'A raid is on the town: there is no time for the road now.';
-  if (HDEF.on) return 'The town is standing to arms. Not now.';
+// why the road cannot be taken now ('' if it can). d: where to (the road home is open in a raid: only the roads away
+// from the town are shut). Only what knows you are there counts as near: a garrison idling behind its walls does not
+function hTravelBar(d) {
+  const u = HU.cmd; if (!u || u.st === 'down' || HWD.fall || HWD.in || HWD.road) return 'Not now.';
+  if (hFoeAware(u, 260)) return 'Not with foes this near. Deal with them, or get clear of them first.';
+  if (d && d.k === 'home') return '';
+  if (hRaidOn()) return 'A raid is on the town: the only road to take now is the one home.';
+  if (HDEF.on) return 'The town is standing to arms: the only road to take now is the one home.';
   return '';
 }
 function hTravelOpen(F) {
-  if (!onlineCanBuild()) return false; const why = hTravelBar(); if (why) { sfx('deny'); hSay(why, '#ff9a8a'); return false; }
-  const D = hTravelDests(F); if (!D.length) { sfx('deny'); hSay('There is nowhere yet to take the road to: light the waystones out in the country, or take places and hold them.', '#ff9a8a'); return false; }
+  if (!onlineCanBuild()) return false; const home = { k: 'home' }, why = hTravelBar(home); if (why) { sfx('deny'); hSay(why, '#ff9a8a'); return false; }
+  let D = hTravelDests(F); const shut = hTravelBar(); if (shut) { D = D.filter(d => d.k === 'home'); if (!D.length) { sfx('deny'); hSay(shut, '#ff9a8a'); return false; } hSay(shut, '#ffd35a'); }
+  if (!D.length) { sfx('deny'); hSay('There is nowhere yet to take the road to: light the waystones out in the country, or take places and hold them.', '#ff9a8a'); return false; }
   closeUI(); TOWN.cmdv = false; HARMY.wheel = null; HWAY.from = F; HWAY.dests = D; HWAY.sel = 0; UI.open = 'travel'; UI.scroll = 0; sfx('ui'); return false;
 }
 function hTravelClose() { if (UI.open === 'travel') closeUI(); HWAY.from = null; for (const k in pressed) pressed[k] = false; mouse.lp = mouse.rp = mouse.hp = false; mouse.l = mouse.r = false; sfx('ui'); }
@@ -565,14 +584,16 @@ function hTravelKey(k) {
 }
 function hTravelGo() {
   const d = HWAY.dests && HWAY.dests[HWAY.sel]; if (!d) { sfx('deny'); return; }
-  const why = hTravelBar(); if (why) { sfx('deny'); hSay(why, '#ff9a8a'); return; }
+  const why = hTravelBar(d); if (why) { sfx('deny'); hSay(why, '#ff9a8a'); return; }
   hTravelClose(); hTravelTo(d);
 }
 // the journey: the day goes on as the road would take it, and you are there, with whoever follows you
 function hTravelTo(d) {
-  const u = HU.cmd, S = HS, p = hWayFreeAt(d.x, d.y, 6) || [d.x, d.y], dc = d.dc === undefined ? hTravelCost(u, d) : d.dc;
-  G.clock = (G.clock + dc) % 1; tickYear(dc);
+  // (home: by the fire, unless something is there that means harm: then the keep, or clear of them. 64-waking.js)
+  const u = HU.cmd, S = HS, W = d.k === 'home' ? hWakeHome({}) : null, p = W ? [W.x, W.y] : hWayFreeAt(d.x, d.y, 6) || [d.x, d.y], dc = d.dc === undefined ? hTravelCost(u, d) : d.dc;
+  hClockAdd(dc);   // (the hours pass, and any dawn in them turns the day: 1-hearth.js)
   u.x = u.px = p[0]; u.y = u.py = p[1]; u.kx = u.ky = 0; u.flee = 0; u.tgt = null; u.path = null; u.st = 'idle'; u.dash = null;
+  u.stam = 100; HWD.in = W && W.in ? { key: HKEEP, calm: 0 } : null; u.hid = W && W.in ? 1 : 0; hGrace(BALANCE_CONFIG.fall.out);   // (the road always gives the breath back, and a moment's grace on arriving)
   const bring = (w, i) => { const a = i * 2.4, s = hWayFreeAt(p[0] + cos(a) * (18 + i * 3), p[1] + sin(a) * (12 + i * 2)) || p; w.x = w.px = w.sx = s[0]; w.y = w.py = w.sy = s[1]; w.path = null; w.tgt = null; w.flee = 0; };
   let i = 0;
   for (let j = 0; j < 4; j++) { const q = HARMY.q[j]; if (!q || S.sq[j].o !== 'follow') continue; for (const w of q.units) if (hAlive(w)) bring(w, ++i); q.goal = null; q.path = null; q.ax = q.cx = p[0]; q.ay = q.cy = p[1]; q.key = ''; }

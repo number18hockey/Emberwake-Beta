@@ -82,14 +82,14 @@ function hArmyBlank() { return { army: [], fallen: [], sq: [0, 1, 2, 3].map(hSqB
 function hArmyLoad(S, d) {
   Object.assign(HARMY, { q: [], sel: 15, wheel: null, rally: 0, t: 0, tab: 0 });
   if (!S || !d) return;
-  if (Array.isArray(d.army)) for (const q of d.army.slice(0, 40)) { if (!Array.isArray(q) || !HCLS[q[2]]) continue; S.army.push({ id: ++S.aid, n: String(q[0]).slice(0, 12), sk: q[1] | 0, c: q[2], xp: max(0, num(q[3], 0)), hp: clamp(num(q[4], 1), .05, 1), sq: clamp(q[5] | 0, 0, 2), tr: max(0, q[6] | 0), k: max(0, q[7] | 0), w: max(0, q[8] | 0), u: null, aw: 0 }); }
+  if (Array.isArray(d.army)) for (const q of d.army.slice(0, 40)) { if (!Array.isArray(q) || !HCLS[q[2]]) continue; S.army.push({ id: ++S.aid, n: String(q[0]).slice(0, 12), sk: q[1] | 0, c: q[2], xp: max(0, num(q[3], 0)), hp: clamp(num(q[4], 1), .05, 1), sq: clamp(q[5] | 0, 0, 2), tr: max(0, q[6] | 0), k: max(0, q[7] | 0), w: max(0, q[8] | 0), day: max(0, q[9] | 0), raids: max(0, q[10] | 0), u: null, aw: 0 }); }
   if (Array.isArray(d.fallen)) S.fallen = d.fallen.filter(q => Array.isArray(q)).slice(-40).map(q => [String(q[0]).slice(0, 12), HCLS[q[1]] ? q[1] : 'blade', q[2] | 0, String(q[3] || '').slice(0, 40)]);
   if (Array.isArray(d.kin)) for (const q of d.kin.slice(0, 6)) if (Array.isArray(q) && typeof q[0] === 'string') S.kin.push({ id: ++S.aid, n: q[0].slice(0, 12), hp: clamp(num(q[1], 1), .05, 1), u: null });
   // (a town kept from before there were drills: its squads already knew what a drilled squad knows; and its soldiers carry what its forge gave them)
   if (Array.isArray(d.sq)) d.sq.slice(0, 4).forEach((q, i) => { if (!q) return; const o = q.o === 'follow' ? 'follow' : q.o === 'post' || !isFinite(q.y) ? 'post' : 'hold', dl = clamp(q.dl === undefined ? 2 : q.dl | 0, 1, 4), dt = (q.dt | 0) > dl && (q.dt | 0) <= 4 ? q.dt | 0 : 0; S.sq[i] = { o, x: num(q.x, 0), y: num(q.y, 0), dir: num(q.dir, 0), form: HFORM.includes(q.form) && q.form !== 'column' ? q.form : 'line', dl, dt, dp: dt ? clamp(num(q.dp, 0), 0, 1) : 0 }; });
   S.arms = d.arms && typeof d.arms === 'object' ? { w: clamp(d.arms.w | 0, 0, HARMS_W.length - 1), a: clamp(d.arms.a | 0, 0, HARMS_A.length - 1) } : Array.isArray(d.army) ? { w: -1, a: -1 } : { w: 0, a: 0 };
 }
-function hArmySave() { const S = HS; return { army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), a.dn ? .1 : r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.dn ? 14000 : a.w | 0]), fallen: S.fallen, sq: S.sq.map(q => ({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 })), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp)]) }; }
+function hArmySave() { const S = HS; return { army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), a.dn ? .1 : r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.dn ? 14000 : a.w | 0, a.day | 0, a.raids | 0]), fallen: S.fallen, sq: S.sq.map(q => ({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 })), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp)]) }; }
 
 // ---------------- who they are ----------------
 const hRankOf = a => { let r = 0; for (let i = 1; i < 4; i++) if (a.xp >= HRANK_XP[i]) r = i; return r; };
@@ -112,7 +112,7 @@ function hTrainWhy(cls) {
 function hTrain(cls) {
   if (hTrainWhy(cls)) { sfx('deny'); return false; } const C = HCLS[cls], F = HS.folk, f = hFreeHand(), cnt = [0, 0, 0]; for (const a of HS.army) cnt[a.sq]++;
   F.splice(F.indexOf(f), 1); hPay(C.c);
-  HS.army.push({ id: HS.aid = (HS.aid | 0) + 1, n: f.n, sk: f.sk, c: cls, xp: hTech('veteran') ? HRANK_XP[1] : 0, hp: 1, sq: cnt.indexOf(min(...cnt)), tr: round(C.t * 60 * (hCreed('drill') ? .5 : 1)), k: 0, w: 0, u: null, aw: 0 });
+  HS.army.push({ id: HS.aid = (HS.aid | 0) + 1, n: f.n, sk: f.sk, c: cls, xp: hTech('veteran') ? HRANK_XP[1] : 0, hp: 1, sq: cnt.indexOf(min(...cnt)), tr: round(C.t * 60 * (hCreed('drill') ? .5 : 1)), k: 0, w: 0, u: null, aw: 0, day: hTownDay(), raids: 0 });   // (day: when they took up arms; raids: raids stood. 67-fallen.js tells them at the end)
   hSay(f.n + ' takes up the ' + C.w + '. Training at the yard.', '#8ff5e6'); hAssign(); hDirty(); sfx('craft', 0); return true;
 }
 // a soldier is let go: back to the town, with no trade
@@ -133,8 +133,8 @@ function hSoldierStats(a, u) {
   u.look = hLookMan(SK[hSoldierSk(a)] || SK[28], hItem(C.wid[W.t]) || hItem(C.wid[3]) || hItem('copper_shortsword'), C.off ? IT.shield : null, { kit: C.lk }); u.gkey = hGearKey(a); u.rank = C.heal ? 3 : hRankFor(u);
 }
 function hSoldierUnit(a) {
-  const q = HARMY.q[a.sq]; let x = q.ax + ((a.id * 37) % 21) - 10, y = q.ay + ((a.id * 53) % 15) - 7; if (hFree(x, y, 4, 0)) { x = hMid() + ((a.id * 37) % 60) - 30; y = HPLAN.walk + ((a.id * 11) % 14); }
-  const u = hUnit({ team: 0, x, y, man: 1, a, brain: HCLS[a.c].heal ? hMedicBrain : null, onFall: hSoldierFall, onKill: hSoldierKill, onRest: hSoldierRest, onRout: hSoldierRout }); hSoldierStats(a, u); u.hp = max(1, round(u.maxhp * a.hp)); u.mor = u.nerve; a.u = u; hJoin(q, u); return u;
+  const q = HARMY.q[a.sq], away = hClaimGap(q.goal ? q.goal[0] : q.ax, q.goal ? q.goal[1] : q.ay) > BALANCE_CONFIG.orders.waitR; let x = q.ax + ((a.id * 37) % 21) - 10, y = q.ay + ((a.id * 53) % 15) - 7; if (away || hFree(x, y, 4, 0)) { x = hMid() + ((a.id * 37) % 60) - 30; y = HPLAN.walk + ((a.id * 11) % 14); }   // (out of bed with the squad away: to the town, to wait: 65-orders.js)
+  const u = hUnit({ team: 0, x, y, man: 1, a, brain: HCLS[a.c].heal ? hMedicBrain : null, onFall: hSoldierFall, onKill: hSoldierKill, onRest: hSoldierRest, onRout: hSoldierRout }); hSoldierStats(a, u); u.hp = max(1, round(u.maxhp * a.hp)); u.mor = u.nerve; a.u = u; hJoin(q, u); if (away) u.wait = 1; return u;
 }
 function hSoldierKill(u, v) { if (u.a && v.team !== 0 && !v.prey) hCredit(u.a, u, v); }
 function hSoldierRest(u, on) { hBark(u, fpick(on ? HBARK.hit : HBARK.rest), on ? '#ff9a8a' : '#fff1a8'); }
@@ -143,9 +143,9 @@ function hCredit(a, u, v) { a.k++; if (Math.random() < .35) hBark(u, fpick(HBARK
 // a soldier learns by living through it: by kills, and a medic by those they bind. A new rank is told, with its art
 function hXp(a, u, n) {
   const r0 = hRankOf(a); a.xp += n; const r = hRankOf(a); G.dirty = true; if (r <= r0) return;
-  const P = r >= 2 ? HPERK[a.c][r - 2] : null; hRaidNote('prom', a.n); hSay(a.n + ' has earned it: ' + HRANK[r].toLowerCase() + '.' + (P ? ' ' + P[0] + ': ' + P[1] + '.' : ''), '#ffd35a');
-  if (P) hToast(a.n.toUpperCase() + ': ' + HRANK[r], P[0].toLowerCase() + ': ' + P[1], '#ffd35a', HUI_IC.star);
-  if (u && hAlive(u)) { hSoldierStats(a, u); u.hp = u.maxhp; hBark(u, HRANK[r] + '!', '#ffd35a'); hFx('ring', u.x, u.y - 4, { life: 26, r: 18, col: '#ffd35a' }); if (u.onScreen) sfx('newmove', 0); }
+  const P = r >= 2 ? HPERK[a.c][r - 2] : null; hRaidNote('prom', a.n); if (u && hAlive(u)) { hSoldierStats(a, u); u.hp = u.maxhp; }
+  if (hRaidOn()) { (HARMY.promQ = HARMY.promQ || []).push([a, r, P, u]); return; }   // (1.6: in a raid the words wait for the report card, 67-fallen.js hFallenAfter; the rank itself is theirs at once)
+  hPromSay(a, r, P, u);
 }
 // where each squad stands when the order is only to keep the town: I at the west gate, II at the east, III and the pack by
 // the fire. When a horn has sounded from one road, the first two both stand to it (a watchtower that has seen both keeps them split)
@@ -159,7 +159,7 @@ function hPostFor(i) {
 function hArmyBegin() {
   const S = HS, A = HARMY, c = HU.cmd; A.q = []; A.wheel = null; A.sel = 15;
   for (let i = 0; i < 4; i++) {
-    const Q = S.sq[i] || (S.sq[i] = hSqBlank()), q = hSquad({ team: 0, slot: i, dl: i < 3 ? Q.dl || 1 : 2, col: HSQ[i].col, keep: 1, home: [hMid(), HPLAN.walk], side: [-38, 38, 0, 0][i], back: i === 2 ? 46 : i === 3 ? 30 : 26, form: Q.form || 'line', see: 300 }); A.q.push(q);
+    const Q = S.sq[i] || (S.sq[i] = hSqBlank()), q = hSquad({ team: 0, slot: i, dl: i < 3 ? Q.dl || 1 : 2, col: HSQ[i].col, keep: 1, home: [hMid(), HPLAN.walk], side: [-38, 38, 0, 0][i], back: i === 2 ? 46 : i === 3 ? 30 : 26, form: HFORM.includes(Q.form) ? Q.form : (Q.form = 'line'), see: 300 }); A.q.push(q);   // (1.9: a saved formation that is no name becomes LINE)
     if (Q.o === 'follow' && c) { q.ord = 'follow'; q.ax = c.x; q.ay = c.y + 20; } else if (Q.o === 'hold' && hInCountry(Q.x, Q.y, 20)) { q.ax = Q.x; q.ay = Q.y; q.dir = Q.dir; } else { Q.o = 'post'; const P = hPostFor(i); q.ax = P[0]; q.ay = P[1]; q.dir = P[2]; }
   }
   for (const a of S.army) a.u = null; for (const k of S.kin) k.u = null;
@@ -184,18 +184,16 @@ function hArmyTick() {
   }
   hKinTick();
   for (let i = 0; i < 4; i++) hSquadKeep(i);
-  // you, badly hurt, with something on you: the two nearest blades make it theirs
-  if (c && HU.t % 20 === 0 && c.hp < c.maxhp * .4 && hAlive(c.hurtBy) && HU.t - (c.hurtT | 0) < 200) {
-    const L = []; for (const a of S.army) { const u = a.u; if (u && hAlive(u) && !u.rest && !u.flee && !HKIT[u.kit].range && hDist(u, c) < 150) L.push(u); } L.sort((p, o) => hDist(p, c) - hDist(o, c));
-    for (const u of L.slice(0, 2)) u.ward = HU.t + 200; if (L.length && HU.t - A.guardT > 600) { A.guardT = HU.t; hBark(L[0], fpick(HBARK.guard), '#ffd35a'); }
-  }
+  // you are struck, with something on you: every soldier near makes it theirs, whatever their order (65-orders.js)
+  if (HU.t % 10 === 0) hGuardWarden(c);
+  hSqOrdersTick();
 }
 // a squad's standing order, kept true: at their posts they go back to them; a charge with nobody left to charge stands where it ended;
 // and whatever comes inside the town brings out the squads posted in it
 function hSquadKeep(i) {
   const S = HS, q = HARMY.q[i], Q = S.sq[i]; q.dl = i < 3 ? Q.dl || 1 : 2; if (!q.n) { if (Q.o !== 'follow' && Q.o !== 'post') Q.o = 'post'; return; }
   if (HU.t % 20 !== i * 3) return; q.form0 = q.form0 || Q.form;
-  if (q.ord === 'charge' && !q.fn && !q.goal && !hAlive(q.tgt) && q.idleT > 90) { q.ord = 'hold'; q.ax = q.cx; q.ay = q.cy; q.sally = 0; q.form = Q.form; q.key = ''; const u = q.units.find(hAlive); if (Q.o !== 'post') hBark(u, 'Ground taken.'); }
+  if (q.ord === 'charge' && !q.fn && !q.goal && !hAlive(q.tgt) && q.idleT > 90) { if (Q.o !== 'post') { hOrderEnd(i, 'won'); return; } q.ord = 'hold'; q.ax = q.cx; q.ay = q.cy; q.sally = 0; q.form = Q.form; q.key = ''; }   // (65-orders.js: the order ends)
   if (q.ord !== 'flank' && q.ord !== 'charge' && q.form === 'column' && !q.goal) { q.form = Q.form; q.key = ''; }
   if (Q.o === 'post') {
     const P = hBeatAt(i, q, hPostFor(i)), mid = hMid(), half = hTownHalf(); let foe = null, fd = 1e9, out = 0;   // (on a quiet day, the next stop of its beat: 43-defence.js)
@@ -274,7 +272,7 @@ function hMedicRaise(a, m) {
 // ---------------- down, and what becomes of them ----------------
 function hSoldierFall(u, by) {
   const a = u.a; if (!a || a.dn) return false; u.st = 'down'; u.flee = 0; u.rest = 0; a.dn = { t: HDOWN_T, where: hWhere(u.x, u.y) }; hRaidNote('down', a.n);
-  hSay(a.n + ' is down ' + a.dn.where + '!', '#ff9a8a'); if (u.sq) { u.sq.key = ''; const b = u.sq.units.find(o => o !== u && hAlive(o) && hDist(o, u) < 120); if (b) hBark(b, Math.random() < .5 ? a.n + ' is down!' : fpick(HBARK.down), '#ff9a8a'); }
+  hSay(a.n + ' is down ' + a.dn.where + (HU.cmd && hDist(u, HU.cmd) > 200 ? ', ' + hPaces(hDist(u, HU.cmd)) + ' paces ' + hDirWord(u.x - HU.cmd.x, u.y - HU.cmd.y) + ' of you' : '') + '!', '#ff9a8a'); if (u.sq) { u.sq.key = ''; const b = u.sq.units.find(o => o !== u && hAlive(o) && hDist(o, u) < 120); if (b) hBark(b, Math.random() < .5 ? a.n + ' is down!' : fpick(HBARK.down), '#ff9a8a'); }
   if (!HS.told.down) { HS.told.down = 1; say('A soldier down is not a soldier dead. Reach them and bind them (' + (mobileDevice ? 'USE' : 'E') + '), or hold the ground they lie on, and they will live.'); }
   G.dirty = true; return true;
 }
@@ -291,7 +289,7 @@ function hDownEnd(a, saved, byYou) {
   if (saved && byYou && u && !u.gone) { u.st = 'idle'; u.hp = round(u.maxhp * .35); u.inv = 60; u.mor = max(u.mor, 62); u.rest = 0; if (u.sq) u.sq.key = ''; hRaidNote('saved', a.n); hSay('You get ' + a.n + ' back on their feet.', '#7ddc6f'); G.dirty = true; return; }
   if (u) { if (saved) u.gone = true; else { u.st = 'idle'; u.dead = true; u.deadT = 0; u.a = null; } a.u = null; }
   if (saved) { a.w = (healer ? 1 : 2) * 14000; a.hp = .1; hRaidNote('saved', a.n); hSay(a.n + ' is carried home alive.', '#ff9a8a'); }
-  else { const i = S.army.indexOf(a); if (i >= 0) S.army.splice(i, 1); S.fallen.push([a.n, a.c, hTownDay(), D.where]); if (S.fallen.length > 40) S.fallen.shift(); hRaidNote('fell', a.n); hSay(a.n + ' died ' + D.where + '.', '#ff6b6b'); for (const o of HU.list) if (o.team === 0 && o.a && hAlive(o)) o.mor = max(0, o.mor - 4); }
+  else { const i = S.army.indexOf(a); if (i >= 0) S.army.splice(i, 1); S.fallen.push([a.n, a.c, hTownDay(), D.where]); if (S.fallen.length > 40) S.fallen.shift(); hRaidNote('fell', a.n); hSay(a.n + ' died ' + D.where + '.', '#ff6b6b'); hFallenCard(a, D.where); }   // (1.6: their card, a marker in the burial ground, the heart of their squad and the town: 67-fallen.js)
   G.dirty = true;
 }
 // you reach a fallen soldier and bind them
@@ -311,8 +309,10 @@ function hDownNear(put) {
   for (const a of HS.army) { const u = a.u; if (!u || u.gone) continue; if (a.dn) put(u.x, u.y, 28, { label: 'bind ' + a.n + ': they are down', ref: a, hold: 50, h: 20, act: () => hCarry(a) }, -40); else if (!HWD.danger && hBindable(a)) put(u.x, u.y, 15, { label: "bind " + a.n + "'s wounds", ref: a, hold: 40, h: 28, act: () => hBind(a) }, 4); }
 }
 // you fell, and were carried home: whoever was with you came too
+// (every squad, after every fall, wherever the warden wakes: a squad left out in the country with nobody to lead it is a
+// squad lost. Only the ones out on the war table's errands are not here to be called: 64-waking.js asks)
 function hArmyRecall() {
-  const A = HARMY; for (let i = 0; i < 4; i++) { const q = A.q[i], Q = HS.sq[i]; if (!q || Q.o !== 'follow') continue; Q.o = 'post'; const P = hPostFor(i); q.ord = 'hold'; q.goal = null; q.path = null; q.tgt = null; q.ax = P[0]; q.ay = P[1]; q.dir = P[2]; q.key = ''; hSlots(q); for (const u of q.units) if (u.st !== 'down') { u.x = u.px = u.sx; u.y = u.py = u.sy; u.flee = 0; u.tgt = null; u.path = null; } }
+  const A = HARMY; for (let i = 0; i < 4; i++) { const q = A.q[i], Q = HS.sq[i]; if (!q || !Q) continue; Q.o = 'post'; const P = hPostFor(i); q.ord = 'hold'; q.goal = null; q.path = null; q.tgt = null; q.ax = P[0]; q.ay = P[1]; q.dir = P[2]; q.key = ''; hSlots(q); for (const u of q.units) if (u.st !== 'down') { u.x = u.px = u.sx; u.y = u.py = u.sy; u.flee = 0; u.tgt = null; u.path = null; } }
 }
 
 // ---------------- orders ----------------
@@ -322,14 +322,14 @@ function hOrder(o, x, y, foe) {
   L.forEach((i, k) => {
     const q = A.q[i], Q = S.sq[i], off = (k - (L.length - 1) / 2) * 58, lead = q.units.find(hAlive); first = first || lead;
     if (o === 'focus') { q.tgt = foe; done++; return; }
-    if (o === 'form') { const F = ['line', 'wedge', 'ring', 'loose'], f = x || F[(F.indexOf(Q.form) + 1) % 4]; Q.form = f; if (q.form !== 'column') { q.form = f; q.key = ''; } done++; return; }
+    if (o === 'form') { const F = ['line', 'wedge', 'ring', 'loose'], f = F.includes(x) ? x : F[(F.indexOf(Q.form) + 1) % 4]; Q.form = f; if (q.form !== 'column') { q.form = f; q.key = ''; } done++; return; }   // (a position is no formation: the wheel's slice cycles it)
     if (o === 'flank') { const fx = q.fn ? q.fx : foe ? foe.x : NaN, fy = q.fn ? q.fy : foe ? foe.y : NaN; if (!isFinite(fx)) return; if (!q.fn) { q.fx = fx; q.fy = fy; q.fn = 1; } const a = atan2(fy - q.cy, fx - q.cx), side = (-sin(a) * (x - fx) + cos(a) * (y - fy)) >= 0 ? 1 : -1; if (!hFlank(q, side)) return; Q.o = 'hold'; q.sally = 0; done++; return; }
-    q.tgt = null; q.sally = 0; q.way = null; for (const u of q.units) { u.dart = 0; if (o === 'charge') { u.rest = 0; q.key = ''; } }
+    q.tgt = null; q.tgtWas = 0; q.sally = 0; q.way = null; q.quietT = 0; q.farT = 0; q.routEnd = 0; q.fought = 0; for (const u of q.units) { u.dart = 0; u.wait = 0; if (o === 'charge') { u.rest = 0; q.key = ''; } }
     if (q.form === 'column') { q.form = Q.form; q.key = ''; }
     if (o === 'follow') { q.ord = 'follow'; q.goal = null; q.path = null; Q.o = 'follow'; }
     else if (o === 'post') { Q.o = 'post'; const P = hPostFor(i); hSquadGo(q, P[0], P[1], P[2]); }
     else if (o === 'hold') { const dir = q.fn && q.fd < 320 ? atan2(q.fy - y, q.fx - x) : hypot(x - q.cx, y - q.cy) > 30 ? atan2(y - q.cy, x - q.cx) : c ? c.ang : q.dir; hSquadGo(q, x - sin(dir) * off, y + cos(dir) * off, dir); Q.o = 'hold'; }
-    else if (o === 'charge') { q.ord = 'charge'; q.goal = foe ? null : [x - sin(q.dir) * off * .5, y + cos(q.dir) * off * .5]; q.path = null; q.idleT = 0; if (foe) q.tgt = foe; Q.o = 'hold'; }
+    else if (o === 'charge') { q.ord = 'charge'; q.goal = foe ? null : [x - sin(q.dir) * off * .5, y + cos(q.dir) * off * .5]; q.path = null; q.idleT = 0; if (foe) { q.tgt = foe; q.tgtWas = 1; } Q.o = 'hold'; }
     else if (o === 'back') { const a = q.fn ? atan2(q.cy - q.fy, q.cx - q.fx) : c ? atan2(c.y - q.cy, c.x - q.cx) : q.dir + PI; let bx = q.cx + cos(a) * 120, by = q.cy + sin(a) * 120; if (c && hypot(c.x - q.cx, c.y - q.cy) < 260 && (c.x - q.cx) * cos(a) + (c.y - q.cy) * sin(a) > 0) { bx = c.x + cos(a) * 30; by = c.y + sin(a) * 30; } hSquadGo(q, bx - sin(a) * off, by + cos(a) * off, a + PI, 'back'); q.backT = HU.t; Q.o = 'hold'; }
     done++;
   });
@@ -349,12 +349,14 @@ function hFoeAt(x, y, R) { let best = null, bd = R; const c = HU.cmd; hNear(x, y
 function hWheelOpen(tap) {
   const A = HARMY, c = HU.cmd; if (A.wheel || !c || !A.q.some(q => q.n)) return false;
   if (tap === true) { A.wheel = { t: 0, tap: 1, ux: round(VS.uw / 2), uy: round(VS.uh / 2) - 14, wx: c.x + cos(c.ang) * 90, wy: c.y + sin(c.ang) * 90, foe: hFoeNear(c, 220), pick: -1 }; sfx('ui'); return true; }
-  A.wheel = { t: 0, ux: clamp(mouse.x / VS.ui, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(mouse.y / VS.ui, 60, VS.uh - 60), wx: TOWN.mx, wy: TOWN.my, foe: hFoeAt(TOWN.mx, TOWN.my, 30), pick: -1 }; sfx('ui'); return true;
+  A.wheel = { t: 0, ux: clamp(mouse.x / VS.ui, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(mouse.y / VS.ui, 60, VS.uh - 60), wx: TOWN.mx, wy: TOWN.my, foe: hFoeAt(TOWN.mx, TOWN.my, 48), pick: -1 }; sfx('ui'); return true;
 }
 function hWheelPick(W = HARMY.wheel) { if (W.tap) return -1; const dx = mouse.x / VS.ui - W.ux, dy = mouse.y / VS.ui - W.uy; if (hypot(dx, dy) < 10) return -1; return ((round((atan2(dy, dx) + PI / 2) / (PI / 4)) % 8) + 8) % 8; }
 function hWheelClose(cancel) { const A = HARMY, W = A.wheel; A.wheel = null; if (!W || cancel) return; hWheelDo(W, hWheelPick(W)); }
 function hWheelDo(W, k) {
-  const A = HARMY, c = HU.cmd, o = k < 0 ? (W.t < 14 && !W.tap ? (hSelList().some(i => A.q[i].ord !== 'follow') ? 'follow' : 'hold') : '') : HWHEEL[k][1]; if (!o || !c) return;
+  const A = HARMY, c = HU.cmd, o = k < 0 ? '' : HWHEEL[k][1]; if (W.t < 15 && !W.tap) { A.hintT = HU.t + 90; return; }   // (1.11: Q let go within 250 ms is a tap, whatever the mouse did: it only shows the hint, 65-orders.js)
+  if (!o || !c) return;
+  if ((o === 'charge' || o === 'focus') && !hAlive(W.foe)) { sfx('deny'); return; }   // (both want a foe under the mouse)
   if (o === 'rally') hRally();
   else if (o === 'focus') { if (hAlive(W.foe)) { hOrder('focus', 0, 0, W.foe); W.foe.mark = HU.t + 600; W.foe.calm = 0; hPopAt(W.foe.x, W.foe.y - 28, 'MARKED', '#ff6b6b'); } else sfx('deny'); }
   else if (o === 'hold') { const here = k < 0 || W.tap; hOrder('hold', here ? c.x + cos(c.ang) * 26 : W.wx, here ? c.y + sin(c.ang) * 26 : W.wy); }
@@ -429,11 +431,11 @@ function hArmyStrip(c, x, y) {
     textC(c, sq.n, x + 8, yy + 2, '#fff', 1, textS); let px = x + 20;
     if (i < 3) { const dl = hDrillOf(i); for (let k = 0; k < 4; k++) { c.fillStyle = k < dl ? HUI.gold : 'rgba(0,0,0,.5)'; c.fillRect(x + 2 + k * 3, yy + 10, 2, 1); } }   // (its drill: four marks under the banner)
     for (const a of all) { const u = a.u, k = hAbed(a) ? -1 : u && hAlive(u) ? u.hp / u.maxhp : a.hp; c.fillStyle = INK; c.fillRect(px - 1, yy + 2, 5, 8); c.fillStyle = a.dn ? ((G.time >> 3) & 1 ? '#ff6b6b' : '#5a3040') : a.w > 0 ? '#5a3040' : a.tr > 0 ? '#3f6a78' : a.aw ? '#4a4460' : i === 3 ? '#9bcc68' : HCLS[a.c].pip; c.fillRect(px, yy + 3, 3, 6); if (k >= 0 && k < 1) { c.fillStyle = '#120d1f'; c.fillRect(px, yy + 3, 3, round(6 * (1 - k))); } if (u && u.rest) { c.fillStyle = '#ff9a8a'; c.fillRect(px, yy + 8, 3, 1); } px += 6; }
-    const word = q.n ? (Q.o === 'post' && q.ord !== 'charge' ? HORD.post : HORD[q.ord] || 'HOLDING') : all.some(a => a.tr > 0) ? 'TRAINING' : all.some(a => a.aw) ? 'AWAY' : 'ABED'; drawText(c, word, x + w - 4 - textW(word), yy + 3, on ? HUI.gold : HUI.dim);
+    const ow = hOrderWord(i), word = q.n ? ow[0] : all.some(a => a.tr > 0) ? 'TRAINING' : all.some(a => a.aw) ? 'AWAY' : 'ABED'; drawText(c, word, x + w - 4 - textW(word), yy + 3, on ? HUI.gold : ow[1].includes('alone') || ow[1].includes('past the lamps') ? '#ff9a8a' : HUI.dim);
     if (q.n) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(x + 20, yy + 10, 40, 1); c.fillStyle = q.mor < 35 ? '#ff6b6b' : '#ffd35a'; c.fillRect(x + 20, yy + 10, round(40 * clamp(q.mor / 100, 0, 1)), 1); }
     // (under a finger there is no Q to hold: a touch on a squad's row chooses it and opens the orders; from above the bar of orders is already there)
     hit(x, yy, w, 12, () => { if (mobileDevice && !TOWN.cmdv && q.n) { A.sel = 1 << i; if (!hWheelOpen(true)) sfx('ui'); } else { A.sel = A.sel === 1 << i ? 15 : 1 << i; sfx('ui'); } }, false, 'btn:squad ' + sq.n);
-    if (inR(x, yy, w, 12)) TOWN.tip = [['SQUAD ' + sq.n + ': ' + word.toLowerCase(), sq.col, HUI_IC.sword], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), HUI.paper], ...(q.n ? [['heart: ' + round(q.mor) + ' of 100', q.mor < 35 ? HUI.bad : HUI.dim]] : []), ...(i < 3 ? [['drill ' + HDRILL_RN[hDrillOf(i)] + ', ' + HDRILL[hDrillOf(i)].n.toLowerCase() + ': ' + HDRILL[hDrillOf(i)].s, '#8ff5e6']] : []), [mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', HUI.mute]];
+    if (inR(x, yy, w, 12)) TOWN.tip = [['SQUAD ' + sq.n + ': ' + (q.n ? ow[1] : word.toLowerCase()), sq.col, HUI_IC.sword], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), HUI.paper], ...(q.n ? [['heart: ' + round(q.mor) + ' of 100', q.mor < 35 ? HUI.bad : HUI.dim]] : []), ...(i < 3 ? [['drill ' + HDRILL_RN[hDrillOf(i)] + ', ' + HDRILL[hDrillOf(i)].n.toLowerCase() + ': ' + HDRILL[hDrillOf(i)].s, '#8ff5e6']] : []), [mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', HUI.mute]];
     yy += 13;
   }
   return yy - y;
@@ -444,8 +446,8 @@ function hWheelDraw(c) {
   if (W.tap) hit(0, 0, VS.uw, VS.uh, () => { A.wheel = null; sfx('ui'); }, false, 'btn:orders away');   // (a touch anywhere else puts it away)
   const anyFoe = hAlive(W.foe) || hSelList().some(i => A.q[i].fn);
   HWHEEL.forEach((w, i) => {
-    const a = -PI / 2 + i * TAU / N, x = round(W.ux + cos(a) * R), y = round(W.uy + sin(a) * R * (W.tap ? 1.15 : 1)), on = i === k, off = (w[1] === 'focus' && !hAlive(W.foe)) || (w[1] === 'rally' && A.rally > 0) || (w[1] === 'flank' && !anyFoe);
-    const lab = w[1] === 'rally' && A.rally > 0 ? 'RALLY ' + ceil(A.rally / 60) : w[1] === 'form' ? 'FORM: ' + (HS.sq[hSelList()[0] | 0].form || 'line').toUpperCase() : w[0], tw = textW(lab) + 8;
+    const a = -PI / 2 + i * TAU / N, x = round(W.ux + cos(a) * R), y = round(W.uy + sin(a) * R * (W.tap ? 1.15 : 1)), on = i === k, off = ((w[1] === 'focus' || w[1] === 'charge') && !hAlive(W.foe)) || (w[1] === 'rally' && A.rally > 0) || (w[1] === 'flank' && !anyFoe);
+    const lab = w[1] === 'rally' && A.rally > 0 ? 'RALLY ' + ceil(A.rally / 60) : w[1] === 'form' ? 'FORM: ' + (HFORM.includes(HS.sq[hSelList()[0] | 0].form) ? HS.sq[hSelList()[0] | 0].form : 'line').toUpperCase() : w[0], tw = textW(lab) + 8;
     const cs = cos(a), bx = clamp(abs(cs) < .1 ? round(x - tw / 2) : cs > 0 ? x - 10 : x + 10 - tw, 2, max(2, VS.uw - tw - 2));   // (the side labels grow away from the middle, so a long one never lies over its neighbour; none leaves a narrow screen)
     c.fillStyle = HUI.ink; c.fillRect(bx - 1, y - bh - 1, tw + 2, bh * 2 + 2); c.fillStyle = on && !off ? HUI.gold : off ? '#2d2838' : HUI.br[3]; c.fillRect(bx, y - bh, tw, bh * 2);
     c.fillStyle = on && !off ? '#5a4724' : off ? HUI.ir[1] : HUI.ir[3]; c.fillRect(bx + 1, y - bh + 1, tw - 2, bh * 2 - 2); if (!off) { c.fillStyle = 'rgba(255,240,214,.16)'; c.fillRect(bx + 1, y - bh + 1, tw - 2, 1); }
@@ -640,7 +642,7 @@ function hKinTick() {
   const S = HS, c = HU.cmd, lv = S.fire; if (!c) return; let i = 0;
   for (const k of S.kin.slice()) {
     let u = k.u; i++; if (u && u.gone) u = k.u = null;
-    if (u && u.dead) { if (!k.out) { k.out = 1; hSay(k.n + ' has gone out. The hearth can kindle another.', '#ff9a8a'); hFx('burst', u.x, u.y - 6, { life: 20 }); sfx('fire', 0); G.dirty = true; u.gone = true; const j = S.kin.indexOf(k); if (j >= 0) S.kin.splice(j, 1); } continue; }
+    if (u && u.dead) { if (!k.out) { k.out = 1; hSay(k.n + ' has gone out. The hearth can kindle another.', '#ff9a8a'); hRaidNote('fell', k.n + ' the emberkin'); hFx('burst', u.x, u.y - 6, { life: 20 }); sfx('fire', 0); G.dirty = true; u.gone = true; const j = S.kin.indexOf(k); if (j >= 0) S.kin.splice(j, 1); } continue; }
     if (!u) { const born = k.born; k.born = 0; u = k.u = hUnit({ team: 0, x: born ? hMid() : c.x - 12 * i, y: born ? HPLAN.fire + 8 : c.y + 6, man: 1, kit: 'knife', spd: 1.56, nerve: 999, light: 1, torch: 34, brain: hHeelBrain, heel: i, kin: k, name: k.n, blood: '#ff8a3d', look: hLookMan(SK[HKSK], hItem('flint_daggers'), null, { kit: 'sword', k: .86 }) }); u.klv = -1; }
     if (u.klv !== lv) { const r = u.klv < 0 ? k.hp : u.hp / u.maxhp; u.klv = lv; u.maxhp = 50 + 12 * lv; u.hp = max(1, round(u.maxhp * r)); u.dm = 1.5 + .16 * lv; u.skill = min(.9, .55 + .05 * lv); }
     if (HU.t % 34 === 0 && u.hp < u.maxhp) u.hp = min(u.maxhp, u.hp + (hypot(u.x - hMid(), u.y - HPLAN.fire) < 100 ? 4 : 1));   // (it mends itself, a spark at a time; by the hearth much faster)

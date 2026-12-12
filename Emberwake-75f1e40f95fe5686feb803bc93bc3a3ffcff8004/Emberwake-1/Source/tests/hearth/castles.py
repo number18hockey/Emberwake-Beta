@@ -191,7 +191,7 @@ t.check('written down and read back: what was broken open, and whose the fort is
 
 # ---------------- the war table ----------------
 cs = t.js("(() => { const out = {}; for (const K of Object.values(HC.castles)) { const s = HC.sites[K.id]; if (s.kind !== 'camp') continue; out[K.tier] = [hSiteType(s, 'raid'), hSiteType(s, 'burn')]; } return out; })()")
-t.check('to the war table a fort is walls to a party that would burn it, though not to a raid; a stockade is only men', cs.get('fort') == ['men', 'walls'] and cs.get('stockade') == ['men', 'men'], cs)
+t.check('to the war table a raid on a fort or a stockade is men against men, and a party that would burn either goes by stealth (1.10)', cs.get('fort') == ['men', 'stealth'] and cs.get('stockade') == ['men', 'stealth'], cs)
 tk = t.js("""(() => { const s = HC.sites.find(q => q.kind === 'camp' && hCastleOf(q) && !(HS.land[q.id] || {}).own && !HSITE.live[q.id]); if (!s) return null; const L = hLandOf(s); L.c = worldDays(); L.n = 0; const R = HC.regs[s.reg];
   return { kinds: hMissionKinds(s, R), words: hTableWords(s, R, 1)[0][0] }; })()""")
 t.check('a fallen camp behind stakes can be taken by a party sent from it', tk is not None and tk['kinds'] == ['take'] and 'Raise your banner' in tk['words'], tk)

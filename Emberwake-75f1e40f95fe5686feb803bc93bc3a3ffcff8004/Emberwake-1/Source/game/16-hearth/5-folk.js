@@ -38,8 +38,9 @@ function hFolkNew(name, sk, job) {
 }
 function hFolkFree(f) { f.job = null; f.carry = null; f.n8 = 0; f.tool = null; f.t = 0; f.wait = 30; if (f.out) { f.out = 0; f.st = 'come'; hGo(f, hMid() + (f.x < hMid() ? -1 : 1) * 30, f.lane); } else if (f.st !== 'home' && f.st !== 'come') f.st = 'idle'; }
 // someone new walks in from the dark
+// (1.6: the living, the soldiers, the emberkin and the recent dead keep their names: 67-fallen.js hNamesUsed)
 function hFolkCome() {
-  const used = new Set(HS.folk.map(f => f.n)), free = HNAMES.filter(n => !used.has(n)), name = free.length ? free[(Math.random() * free.length) | 0] : HNAMES[(Math.random() * HNAMES.length) | 0];
+  const used = typeof hNamesUsed === 'function' ? hNamesUsed() : new Set(HS.folk.map(f => f.n)), free = HNAMES.filter(n => !used.has(n)), name = free.length ? free[(Math.random() * free.length) | 0] : HNAMES[(Math.random() * HNAMES.length) | 0];
   const f = hFolkNew(name, 20 + ((Math.random() * 8) | 0), null), sg = Math.random() < .5 ? -1 : 1;
   f.x = f.px = hMid() + sg * (hTownHalf() + 150); f.st = 'come'; hGo(f, hMid() + sg * frand(16, 40), HPLAN.fire + 6);
   HS.folk.push(f); hSay(name + ' has come in from the road.', '#8ff5e6'); sfx('quest', 0); hAssign(); G.dirty = true;

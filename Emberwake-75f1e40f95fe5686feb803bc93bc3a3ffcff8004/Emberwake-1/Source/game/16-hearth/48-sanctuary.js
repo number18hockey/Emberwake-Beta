@@ -255,7 +255,7 @@ function hSanctTick() {
   const cm = hSanctCamp(); if (!cm) return; const K = typeof hCastleOf === 'function' ? hCastleOf(cm) : null, cx = K ? K.x : cm.x, cy = K ? (K.yN + K.yS) / 2 : cm.y;
   if (hypot(u.x - cx, u.y - cy) > BALANCE_CONFIG.sanctuary.scout) return;
   S.sanct.scout = 1; S.seen[cm.reg] = 1; if (typeof hFogReveal === 'function') hFogReveal(cx, cy, 360); G.dirty = true; sfx('quest', 0);
-  const n = typeof hSiteComp === 'function' ? hSiteComp(cm).length : 0, L = hLandOf(cm), left = L.n >= 0 ? min(n, L.n) : n;
+  const L = hLandOf(cm), left = typeof hSiteCount === 'function' ? hSiteCount(cm) : max(0, L.n | 0);   // (1.5: everyone who will fight there, the tents included: 66-odds.js)
   G.banner = { text: 'THE PALISADE, SCOUTED', sub: left ? 'about ' + left + ' outlaws hold it. take soldiers, or go round it' : 'it stands empty', t: 0 };
   hSay(left ? 'Stakes, a watch platform each side of the gate, and about ' + left + ' of them inside. Not a fight for one alone.' : 'The palisade stands empty now.', '#ffd35a');
 }

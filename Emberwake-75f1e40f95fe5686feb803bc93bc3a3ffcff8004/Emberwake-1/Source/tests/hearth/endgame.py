@@ -16,11 +16,11 @@ t.js("(() => { HS.nextRaid = 1e9; HS.come = 1e9; G.clock = .3; HS.voc = 'lord'; 
 t.step(30)
 
 # ---------------- the blood moon ----------------
-o = t.js("""(() => { const M = BALANCE_CONFIG.moon; HS.born = worldDays() - (M.first - 1); HS.fuel = 1; HS.low = 0; HS.raid = null; G.clock = M.from + .01; for (let i = 0; i < 3; i++) tick(); render(1);
-  const E = HS.endg, n = HEND.horde.length, want = Math.min(M.horde[2], M.horde[0] + M.horde[1] * HS.fire), raid = !!HS.raid, size = hRaidSizeK();
+o = t.js("""(() => { const M = BALANCE_CONFIG.moon; HS.day = M.first; HS.dayP = undefined; HS.fuel = 1; HS.low = 0; HS.raid = null; G.clock = M.from + .01; for (let i = 0; i < 3; i++) tick(); render(1);   // (the town's one calendar: the moon's day is the HUD's day)
+  const E = HS.endg, d0 = hTownDay(), n = HEND.horde.length, want = Math.min(M.horde[2], M.horde[0] + M.horde[1] * HS.fire), raid = !!HS.raid, size = hRaidSizeK();
   const r0 = HS.stock.relics, e0 = HS.witch.bag.emberheart | 0; HS.fuel = 1; HS.low = 0; G.clock = .95; tick(); render(1);
   if (HS.raid) { for (const u of HS.raid.units) u.gone = true; HS.raid = null; } TOWN.report = null; TOWN.repq = [];
-  return [hTownDay(), E.moonDay, n, want, raid, size, M.size, E.moon, E.moons, HS.stock.relics - r0, M.reward.relics, (HS.witch.bag.emberheart | 0) - e0, M.heart, HEND.horde.length]; })()""")
+  return [d0, E.moonDay, n, want, raid, size, M.size, E.moon, E.moons, HS.stock.relics - r0, M.reward.relics, (HS.witch.bag.emberheart | 0) - e0, M.heart, HEND.horde.length]; })()""")
 t.check('on its day a blood moon rises at dusk: the dark comes down both roads, and a bigger raid with it', o[1] == o[0] and o[2] == o[3] and o[4] and o[5] == o[6], o)
 t.check('at dawn it sets: the dark is gone, and a town whose fire held has relics and an ember-heart for it', o[7] == 0 and o[8] == 1 and o[9] == o[10] and o[11] == o[12] and o[13] == 0, o)
 

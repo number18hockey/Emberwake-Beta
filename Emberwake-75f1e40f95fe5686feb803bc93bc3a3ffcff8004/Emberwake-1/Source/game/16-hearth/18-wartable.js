@@ -23,15 +23,15 @@ const HMIS = {
   take: { n: 'TAKE', v: 'storming', work: 700, d: 'Break in, and hold it: a mine sends ore home each morning, a camp behind stakes flies your banner and sends a cart, and a hall sends carts.' }
 };
 // who is worth most at it, by what is met there
-const HMHINT = { men: 'blades stand best against men', beast: 'pikes stop beasts; bows and hounds bring them down', dead: 'bows and axes do best against the dead', walls: 'axes are worth half as much again against walls', scout: 'scouts, hounds and hawks see most, and are seen least', forage: 'scouts and boars carry most', hunt: 'bows, hounds and hawks bring in most' };
+const HMHINT = { men: 'blades stand best against men', beast: 'pikes stop beasts; bows and hounds bring them down', dead: 'bows and axes do best against the dead', walls: 'axes are worth half as much again against walls', scout: 'scouts, hounds and hawks see most, and are seen least', forage: 'scouts and boars carry most', hunt: 'bows, hounds and hawks bring in most', stealth: 'a few scouts by night slip past the watch; a host is seen' };
 const HTSHORT = { hold: 'hall', camp: 'camp', den: 'den', barrow: 'barrow', ruin: 'ruin', mine: 'mine', grove: 'spring' };
 const HFORAGE = { vale: { food: 5, wood: 3 }, wood: { wood: 7, food: 2 }, moor: { food: 3, stone: 3 }, fen: { food: 6, wood: 1 }, crag: { stone: 6, ore: 3 }, ash: { iron: 2.5, stone: 2, ember: .4 } };
 const HMPOW = { hound: 1.1, boar: 1.7, bear: 4, hawk: .9 };
 // what each arm is worth against what it meets (men, beasts, the dead, walls) and at the quiet work; anything not named is worth 1
 const HMATCH = {
-  blade: { men: 1.2 }, pike: { beast: 1.4 }, bow: { dead: 1.3, beast: 1.2, hunt: 1.5 }, axe: { walls: 1.5, dead: 1.2 }, scout: { men: .6, beast: .6, dead: .6, walls: .6, scout: 2, forage: 1.5, hunt: 1.3 },
-  medic: { men: .5, beast: .5, dead: .5, walls: .3, scout: .6, hunt: .6 },   // (no great fighter: what a medic brings is fewer left behind)
-  hound: { beast: 1.25, hunt: 1.4, scout: 1.6 }, boar: { forage: 1.5, hunt: 1.2 }, bear: { men: 1.2, walls: .8, scout: .4 }, hawk: { scout: 2, hunt: 1.4, walls: .5 }
+  blade: { men: 1.2, stealth: .7 }, pike: { beast: 1.4, stealth: .6 }, bow: { dead: 1.3, beast: 1.2, hunt: 1.5, stealth: 1.1 }, axe: { walls: 1.5, dead: 1.2, stealth: .5 }, scout: { men: .6, beast: .6, dead: .6, walls: .6, scout: 2, forage: 1.5, hunt: 1.3, stealth: 1.6 },
+  medic: { men: .5, beast: .5, dead: .5, walls: .3, scout: .6, hunt: .6, stealth: .5 },   // (stealth: BURN by night, a small party against the watch: brief 1.10)   // (no great fighter: what a medic brings is fewer left behind)
+  hound: { beast: 1.25, hunt: 1.4, scout: 1.6, stealth: 1.2 }, boar: { forage: 1.5, hunt: 1.2, stealth: .5 }, bear: { men: 1.2, walls: .8, scout: .4, stealth: .3 }, hawk: { scout: 2, hunt: 1.4, walls: .5, stealth: 1.4 }
 };
 const HTCOL = { den: '#d9a066', barrow: '#b9a8d8', ruin: '#c3c7d8', camp: '#ff6b6b', mine: '#8fb4d8', hold: '#ff9a8a', grove: '#8ff5e6' };
 // the table itself (never saved): what is chosen on it, which squads are to go (a bit each), and for what
@@ -76,18 +76,20 @@ function hMissionKinds(s, R) {
   return s.kind === 'grove' ? [] : held ? ['raid'] : [];
 }
 // what they would meet there: the kind of fight it is, and how much of one
-function hSiteType(s, k) { const K = s.kind !== 'grove' && hCastleOf(s); if ((s.kind === 'hold' || K && K.tier !== 'stockade') && k !== 'raid') return 'walls'; const H = hSiteComp(s); let b = 0, d = 0; for (const q of H) { if (q === 'wolf' || q === 'boar' || q === 'bear') b++; else if (q === 'husk' || q === 'gaunt' || q === 'wight') d++; } return b * 2 > H.length ? 'beast' : d * 2 > H.length ? 'dead' : 'men'; }
-function hMissionFoe(k, s) { const K = s.kind !== 'grove' && hCastleOf(s); return hSiteStr(s) * (s.kind === 'hold' ? (k === 'raid' ? .6 : k === 'burn' ? .8 : 1.3) : 1) * (K && k !== 'raid' ? 1 + .08 * HCT_RANK[K.tier] : 1); }   // (and its walls stand with them, unless all you are after is the carts on the road)
+function hSiteType(s, k) { if (k === 'burn') return 'stealth'; const K = s.kind !== 'grove' && hCastleOf(s); if ((s.kind === 'hold' || K && K.tier !== 'stockade') && k !== 'raid') return 'walls'; const H = hSiteComp(s); let b = 0, d = 0; for (const q of H) { if (q === 'wolf' || q === 'boar' || q === 'bear') b++; else if (q === 'husk' || q === 'gaunt' || q === 'wight') d++; } return b * 2 > H.length ? 'beast' : d * 2 > H.length ? 'dead' : 'men'; }
+// (1.10: BURN is weighed against the watch, not the garrison: BALANCE_CONFIG.raid.terms.burn)
+function hMissionFoe(k, s) { if (k === 'burn') { const B = BALANCE_CONFIG.raid.terms.burn, rv = s.kind === 'hold' ? hRivalOf(s) : null; return (B.watch + B.perStr * (rv ? rv.str : 2 + s.lv)) * (G.dn < .3 ? B.night : 1); } const K = s.kind !== 'grove' && hCastleOf(s); return hSiteStr(s) * (s.kind === 'hold' ? (k === 'raid' ? .6 : k === 'burn' ? .8 : 1.3) : 1) * (K && k !== 'raid' ? 1 + .08 * HCT_RANK[K.tier] : 1); }   // (and its walls stand with them, unless all you are after is the carts on the road)
 function hMissionPow(who, pk, type) {
   const fl = hForgeLv(); let p = 0;
   for (const a of who) p += 1.25 * (1 + .28 * hRankOf(a)) * (1 + .1 * fl) * (.5 + .5 * hHpOf(a)) * (HMATCH[a.c][type] || 1);
   for (const b of pk) p += HMPOW[b.k] * (1 + .15 * (hBeastLv(b) - 1)) * (.5 + .5 * hHpOf(b)) * (HMATCH[b.k][type] || 1);
+  if (type === 'stealth') { const B = BALANCE_CONFIG.raid.terms.burn, n = who.length + pk.length; p *= n <= 3 ? B.few : n >= 6 ? B.many : 1; }   // (a few slip past the watch; a host is seen)
   return p;
 }
 // pairs of hands for the quiet work: everyone counts one, and more if it is their trade
 function hMissionHands(who, pk, type) { let n = 0; for (const a of who) n += HMATCH[a.c][type] || 1; for (const b of pk) n += HMATCH[b.k][type] || .5; return n; }
 const hOdds = r => clamp(Math.pow(r, 1.7) / (1 + Math.pow(r, 1.7)), .03, .97);
-const hOddsWord = p => p >= .85 ? 'it should be yours' : p >= .68 ? 'the odds are good' : p >= .55 ? 'better than even' : p >= .45 ? 'it could go either way' : p >= .3 ? 'the odds are against you' : 'it would be folly';
+// (hOddsWord: the six words, from BALANCE_CONFIG.siege.odds, in 66-odds.js)
 // where those who would go are now, as one point; and how long the road out is from there
 function hMissionFrom(bits) { let x = 0, y = 0, n = 0; for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (bits >> i & 1 && q && q.n) { x += q.cx; y += q.cy; n++; } } return n ? [x / n, y / n] : [hMid(), 184]; }
 const hRoadT = (x0, y0, x1, y1) => { const k = (hTech('roads') ? .67 : 1) * hRideK(); return clamp(round(hypot(x1 - x0, y1 - y0) / 1.05 * k), round(420 * k), 7200); };   // (pathfinders: a third faster. Horses from the stables: 36-buildings.js)
@@ -184,6 +186,7 @@ function hMissionHome(M) {
     if (HARMY.q[a.sq]) { const u = hSoldierUnit(a); u.x = u.px = gx + sd * ((n * 9) % 28); u.y = u.py = HPLAN.walk - 5 + (n * 5) % 11; } n++;
   }
   for (const b of M.pk) { if (!S.beasts.includes(b)) continue; b.aw = 0; if (b.mw) { b.mw = 0; b.w = 9000; abed++; } else n++; }
+  for (const i of new Set(M.who.map(a => a.sq))) if (i >= 0 && i < 4) hSquadHome(i);   // (home from the war table, they go to their posts, not to FOLLOW: 65-orders.js)
   const got = []; for (const r of HRES) if (res.loot && res.loot[r]) { const k = hAdd(r, res.loot[r]); if (k) got.push(k + ' ' + r); }
   const nm = hMissionSqName(M.sq), none = !n && !abed, lines = (res.lines || []).slice(0, 6).map(l => Array.isArray(l) ? l : [String(l), '#e9dcc0']);
   if (res.recalled) lines.push(['Called home before they got there.', '#b9bdd0']);
@@ -240,7 +243,7 @@ function hTableMap(c, mx, my, k) {
     if (!S.seen[s.reg]) continue; const p = P(s.x, s.y), L = S.land[s.id], rv = s.kind === 'hold' ? hRivalOf(s) : null, mine = (L && L.own) || (rv && rv.out), quiet = !mine && s.kind !== 'grove' && !hSiteHeld(s).length;
     hTableIcon(c, p[0], p[1], s.kind, mine ? '#7ddc6f' : quiet ? '#8b8fa3' : rv ? HRCOL[rv.col][0] : HTCOL[s.kind]);
     if (sel && sel.site === s.id) hFrame(c, p[0] - 6, p[1] - 8, 13, 14, '#ffd35a', 3);
-    else if (hv && hv.site === s.id) { hFrame(c, p[0] - 6, p[1] - 8, 13, 14, '#fff', 3); TOWN.tip = [[hSiteName(s).toUpperCase(), mine ? '#7ddc6f' : rv ? HRCOL[rv.col][0] : HTCOL[s.kind]], [mine ? 'yours' : quiet ? 'quiet: nobody holds it' : s.kind === 'grove' ? 'good water' : hSiteWho(s), '#e9dcc0']]; }
+    else if (hv && hv.site === s.id) { hFrame(c, p[0] - 6, p[1] - 8, 13, 14, '#fff', 3); const AO = mine || quiet || s.kind === 'grove' ? null : hArmyOddsLine(s); TOWN.tip = [[hSiteName(s).toUpperCase(), mine ? '#7ddc6f' : rv ? HRCOL[rv.col][0] : HTCOL[s.kind]], [mine ? 'yours' : quiet ? 'quiet: nobody holds it' : s.kind === 'grove' ? 'good water' : hSiteWho(s) + (rv && !rv.out ? ': ' + hRivalComes(rv) : ''), '#e9dcc0']]; if (AO) TOWN.tip.push([AO[0], AO[1]]); }   // (1.5: the odds for your whole army, and how many a rival comes with)
   }
   if (typeof hWayTable === 'function') hWayTable(c, P);   // (the waystones: 49-wayside.js)
   // the roads your people are on: a dotted line to where they are bound, and where they are along it
@@ -262,10 +265,10 @@ function hTableWords(s, R, seen) {
   if (!s) { if (!seen) return [['Nobody of yours has been there. Scouts would put it on the map, and say who holds what.', '#b9bdd0']]; const n = HC.sites.filter(q => q.reg === R.id).length; return [['It gives ' + Object.keys(HFORAGE[R.bio] || HFORAGE.vale).join(', ') + ' to those who work it. ' + (R.home ? 'Your own vale.' : ['Quiet ground.', 'Not safe ground.', 'Dangerous ground.', 'Deadly ground: the far borderlands.'][min(3, R.ring | 0)]) + ' ' + n + (n === 1 ? ' place' : ' places') + ' known in it.', '#b9bdd0']]; }
   const L = S.land[s.id], rv = s.kind === 'hold' ? hRivalOf(s) : null, held = hSiteHeld(s);
   const K = s.kind !== 'grove' && hCastleOf(s), behind = K ? ', behind ' + (K.tier === 'stockade' ? 'a stockade' : K.tier === 'fort' ? 'the stakes of a fort' : 'the walls of a ' + K.tier) : '';
-  if (rv) { if (rv.out) return [['Yours. Its carts come in each morning, and its bows are yours.', '#7ddc6f']]; out.push([rv.n + ': ' + HRT[rv.trait].d + '.', HRCOL[rv.col][0]]); out.push(['Held by ' + hSiteWho(s) + behind + ': ' + hStrWord(rv) + '.' + (rv.truce ? ' There is peace between you: this would break it.' : ''), rv.truce ? '#ff9a8a' : '#e9dcc0']); return out; }
+  if (rv) { if (rv.out) return [['Yours. Its carts come in each morning, and its bows are yours.', '#7ddc6f']]; out.push([rv.n + ': ' + HRT[rv.trait].d + '.', HRCOL[rv.col][0]]); out.push(['Held by ' + hSiteWho(s) + behind + ': ' + hStrWord(rv) + ', ' + hRivalComes(rv) + '.' + (rv.truce ? ' There is peace between you: this would break it.' : ''), rv.truce ? '#ff9a8a' : '#e9dcc0']); const AO = hArmyOddsLine(s); if (AO) out.push([AO[0], AO[1]]); out.push([hTakeWords(s), '#8b8fa3']); return out; }   // (1.5: how many they come with, the odds for your whole army, what taking it gives)
   if (s.kind === 'grove') return [['A spring. Its water mends whoever drinks, once a day. Nothing to send anyone for: go yourself.', '#b9bdd0']];
   if (L && L.own) return [[K ? 'Yours: your banner is on its wall and your bows on its towers. A cart comes home from it each morning.' : 'Yours. A cart of ore comes home from it each morning.', '#7ddc6f']];
-  if (held.length) return [['Held by ' + hSiteWho(s) + behind + '.', '#e9dcc0']];
+  if (held.length) { const AO = hArmyOddsLine(s); return [['Held by ' + hSiteWho(s) + behind + '.', '#e9dcc0'], AO ? [AO[0], AO[1]] : null, [hTakeWords(s), '#8b8fa3']].filter(Boolean); }   // (1.5: the odds for your whole army, and what taking it gives and does not)
   const d = L && L.c ? ceil(L.c + HSITE_BACK[s.kind] - worldDays()) : 0; return [['Quiet: nobody holds it' + (d > 0 ? ', for ' + d + (d === 1 ? ' more day.' : ' more days.') : '.') + (s.kind === 'mine' ? ' It could be claimed.' : K ? ' Raise your banner by its fire, and it stays yours.' : ''), '#b9bdd0']];
 }
 // the chosen place: what is known, what could be done there, who is to go, and how it weighs
@@ -295,8 +298,8 @@ function hTableCard(c, x, y, w, h, small) {
   }
   // how it weighs
   ly += 17; const W = hMissionWho(T.sq), any = W[0].length + W[1].length > 0, D = HMIS[T.k], foe = s ? hMissionFoe(T.k, s) : 0, type = s ? hSiteType(s, T.k) : T.k, us = hMissionPow(W[0], W[1], type), from = hMissionFrom(T.sq), secs = round((hRoadT(from[0], from[1], tx, ty) + D.work + hRoadT(tx, ty, hMid(), 184)) / 60), p = foe > 0 ? hOdds(us / foe) : 1;
-  const l1 = !any ? 'nobody is chosen to go' : foe > 0 ? 'theirs ' + r1(foe) + ', yours ' + r1(us) + ': ' + hOddsWord(p) : s ? 'nobody holds it: no fight is looked for' : ['the road there is safe enough', 'the road there is not safe', 'it is dangerous ground', 'it is deadly ground'][min(3, R.ring | 0)];
-  drawText(c, l1, x + 8, ly, !any ? '#8b8fa3' : foe > 0 ? (p >= .55 ? '#7ddc6f' : p >= .45 ? '#ffd35a' : '#ff9a8a') : '#b9bdd0');
+  const l1 = !any ? 'nobody is chosen to go' : foe > 0 ? hTableOddsLine(foe, us)[0] : s ? 'nobody holds it: no fight is looked for' : ['the road there is safe enough', 'the road there is not safe', 'it is dangerous ground', 'it is deadly ground'][min(3, R.ring | 0)];
+  drawText(c, l1, x + 8, ly, !any ? '#8b8fa3' : foe > 0 ? (p >= HODDS().even ? '#7ddc6f' : p >= HODDS().fair ? '#ffd35a' : '#ff9a8a') : '#b9bdd0');
   drawText(c, touchFitLabel(HMHINT[type] || '', w - 16), x + 8, ly + 9, '#6a6485'); drawText(c, 'out and home in about ' + (secs < 100 ? secs + ' s' : r1(secs / 60) + ' min'), x + 8, ly + 19, '#8b8fa3');
   const why = hMissionWhy(T.k, s, R, T.sq); hTableBtn(c, x + w - 74, y + h - 17, 66, 13, 'SEND THEM', hTableSend, { off: !!why }); if (inR(x + w - 74, y + h - 17, 66, 13)) TOWN.tip = [[D.n + ': ' + (s ? hSiteName(s) : seen ? R.name : 'unknown ground'), '#ffd35a'], [why || (mobileDevice ? 'they leave at once' : 'they leave at once (ENTER)'), why ? '#ff9a8a' : '#8b8fa3']];
 }
@@ -319,11 +322,11 @@ function hTableWardens(c, x, y, w, h) {
   const S = HS, cut = h < 41 + S.rivals.length * 30, rh = cut ? 20 : 30; hBox(c, x, y, w, h, '#ff9a8a'); textS(c, 'THE OTHER WARDENS', x + 6, y + 5, '#ff9a8a', min(1, (w - 12) / textW('THE OTHER WARDENS'))); let ly = y + 19;   // (cut short, two lines each: where each one's hall is, is under the pointer)
   for (const r of S.rivals) {
     if (ly + rh - 3 > y + h) break; const st = HC.sites[r.site], seen = st && S.seen[st.reg], col = HRCOL[r.col][0];
-    c.fillStyle = INK; c.fillRect(x + 5, ly - 1, 7, 9); c.fillStyle = r.out ? '#7ddc6f' : col; c.fillRect(x + 6, ly, 5, 7); drawText(c, r.n, x + 15, ly, r.out ? '#8b8fa3' : col); const sw = r.out ? 'gone' : hStrWord(r); drawText(c, sw, x + w - 6 - textW(sw), ly, '#b9bdd0');
+    c.fillStyle = INK; c.fillRect(x + 5, ly - 1, 7, 9); c.fillStyle = r.out ? '#7ddc6f' : col; c.fillRect(x + 6, ly, 5, 7); drawText(c, r.n, x + 15, ly, r.out ? '#8b8fa3' : col); const sw = r.out ? 'gone' : hStrWord(r); drawText(c, sw, x + w - 6 - textW(sw) - (cut && !r.out && !r.truce ? 44 : 0), ly, '#b9bdd0');
     if (!cut) { const wh = st ? (seen ? HC.regs[st.reg].name : hWay(st.x, st.y)) : '', full = 'of ' + r.hold + (wh ? ', ' + wh : ''); drawText(c, textW(full) <= w - 12 ? full : touchFitLabel('of ' + r.hold, w - 12), x + 6, ly + 9, '#8b8fa3'); }
     if (seen && !r.out) hit(x, ly - 2, w, rh - 1, () => { HWT.sel = { site: st.id, reg: st.reg }; sfx('ui'); }, false, 'btn:warden ' + r.n);
-    const rel = r.out ? ['its fire is yours', '#7ddc6f'] : r.truce ? ['at peace until day ' + r.truce, '#7ddc6f'] : r.grudge >= 2 ? ['means to pay you back', '#ff6b6b'] : r.grudge > 0 ? ['holds it against you', '#ff9a8a'] : r.beat ? ['wary of you', '#b9bdd0'] : ['watching you', '#b9bdd0'];
-    drawText(c, rel[0], x + 6, ly + rh - 12, rel[1]); if (inR(x, ly - 2, w, rh - 1)) TOWN.tip = [[r.n + ' of ' + r.hold, col], [st ? (seen ? 'in ' + HC.regs[st.reg].name + ', ' : 'somewhere ') + hWay(st.x, st.y) + ' of your fire' : '', '#b9bdd0'], [r.out ? 'their hall burns your fire now' : HRT[r.trait].d, '#e9dcc0'], ...(r.out ? [] : [[r.beat ? 'beaten back from your gate ' + r.beat + (r.beat === 1 ? ' time' : ' times') : 'has not yet been beaten at your gate', '#8b8fa3']])];
+    const rel = hRivalRest(r), rw = r.out || r.truce ? 0 : 42;   // (1.7: when they could come, in words; 1.10: TERMS, for every rival, at any time)
+    drawText(c, touchFitLabel(rel[0], w - 12 - rw), x + 6, ly + rh - 12, rel[1]); if (rw) hTableBtn(c, x + w - 46, ly + rh - (cut ? 13 : 14), 40, cut ? 9 : 11, 'TERMS', () => hTermsAsk(r), { tag: 'btn:TERMS ' + r.n, tip: [['TERMS WITH ' + r.hold.toUpperCase(), HRCOL[r.col][0]], ['sue for peace at their price, or send a rider to ask for terms at half', HUI.paper]] }); if (inR(x, ly - 2, w, rh - 1)) TOWN.tip = [[r.n + ' of ' + r.hold, col], [st ? (seen ? 'in ' + HC.regs[st.reg].name + ', ' : 'somewhere ') + hWay(st.x, st.y) + ' of your fire' : '', '#b9bdd0'], [r.out ? 'their hall burns your fire now' : HRT[r.trait].d, '#e9dcc0'], ...(r.out ? [] : [[r.beat ? 'beaten back from your gate ' + r.beat + (r.beat === 1 ? ' time' : ' times') : 'has not yet been beaten at your gate', '#8b8fa3'], [r.grudge >= 2 ? 'means to pay you back' : r.grudge > 0 ? 'holds it against you' : r.beat ? 'wary of you' : 'watching you', r.grudge >= 2 ? '#ff6b6b' : r.grudge > 0 ? '#ff9a8a' : '#8b8fa3'], [hRivalComes(r), '#8b8fa3']])];
     ly += rh;
   }
   if (ly + 20 <= y + h) { const fit = S.army.filter(hFit).length, bs = S.beasts.filter(b => b.role === 'pack').length; drawText(c, 'yours: ' + S.army.length + ' under arms', x + 6, y + h - 21, '#e9dcc0'); drawText(c, fit + ' fit' + (bs ? ', ' + bs + ' in the pack' : ''), x + 6, y + h - 12, '#8b8fa3'); }

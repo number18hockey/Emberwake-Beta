@@ -105,8 +105,8 @@ function hFeedDraw(c, x, y, w, Bs) {
 // where the banner stands when one is up, and how solid it is: [left, top, right, bottom, 0 to 1]
 function hBannerBox(uw, uh) {
   const B = G.banner; if (!B || B.t < 0) return null;
-  const sc = textW(B.text, 2) > uw - 8 ? 1 : 2, subs = B.sub ? wrapText(B.sub, uw - 12) : [], y = round(uh * .24); let w = textW(B.text, sc); for (const l of subs) w = max(w, textW(l));
-  return [uw / 2 - w / 2 - 3, y - 3, uw / 2 + w / 2 + 3, y + (subs.length ? 22 + subs.length * 10 : sc * 9) + 2, clamp(min(B.t / 25, (230 - B.t) / 30), 0, 1)];
+  const sc = textW(B.text, 2) > uw - 8 ? 1 : 2, subs = B.sub ? wrapText(B.sub, uw - 12) : [], y = round(uh * .24); let w = textW(B.text, sc); for (const l of subs) w = max(w, textW(l)); if (B.red) w = max(w, textW(B.red));
+  return [uw / 2 - w / 2 - 3, y - 3, uw / 2 + w / 2 + 3, y + (subs.length || B.red ? 22 + subs.length * 10 + (B.red ? 10 : 0) : sc * 9) + 2, clamp(min(B.t / 25, (230 - B.t) / 30), 0, 1)];
 }
 // the telling of a raid, once it is over: it stays a while, or until it is closed
 function hReportDraw(c, y, box) {
@@ -124,7 +124,7 @@ function hVitals(c, x, y, box) {
   const S = HS, u = HU.cmd, g = S.gear, w = 162, h = 35, hk = clamp(u.hp / u.maxhp, 0, 1), mob = mobileDevice, low = hk < .3 && (G.time >> 3) & 1;
   hPlate(c, x, y, w, h, 'card', hk < .3 ? '#e2483b' : null); box(x, y, w, h);
   c.drawImage(HUI_IC.heart, x + 5, y + 4); hBar(c, x + 15, y + 5, 86, 5, hk, low ? '#ff9a8a' : '#e2483b', { dark: '#8f2f36', shine: hk < .3 }); hFeelLife(c, x + 15, y + 5, 86, 5, hk); drawText(c, String(max(0, ceil(u.hp))), x + 105, y + 4, '#ffd9c0');
-  c.drawImage(HUI_IC.bolt, x + 7, y + 13); hBar(c, x + 15, y + 14, 86, 3, u.stam / 100, u.stam < 20 ? '#ff9a8a' : '#ffd35a', { dark: '#b8860b' }); hFeelBreath(c, x + 15, y + 14, 86, 3);
+  c.drawImage(HUI_IC.bolt, x + 7, y + 13); hBar(c, x + 15, y + 14, 86, 3, u.stam / 100, u.stam < 20 ? '#ff9a8a' : '#ffd35a', { dark: '#b8860b' }); hFeelBreath(c, x + 15, y + 14, 86, 3); hWearyTag(c, x + 4, y);   // (weary after a fall: 64-waking.js)
   if (inR(x, y, 120, 19)) TOWN.tip = [['YOU', HUI.gold, HUI_IC.heart], [HGEAR_W[g.w].n.toLowerCase() + ', ' + HGEAR_A[g.a].n.toLowerCase() + (g.sh ? ', and a shield' : ''), HUI.paper], [hToolOf().n.toLowerCase(), HUI.dim], ['a forge makes better', HUI.mute]];
   // the salve and the pot: little slots on the right
   const slot = (sx, n, col, top, lab, lines) => { c.fillStyle = HUI.ink; c.fillRect(sx - 1, y + 3, 9, 11); c.fillStyle = '#14101a'; c.fillRect(sx, y + 4, 7, 9); c.fillStyle = n ? col : HUI.ir[4]; c.fillRect(sx + 1, y + 7, 5, 5); c.fillStyle = n ? top : HUI.ir[5]; c.fillRect(sx + 2, y + 5, 3, 2); drawText(c, String(n), sx + 10, y + 5, n ? HUI.text : HUI.mute); if (inR(sx - 2, y + 2, 18, 13)) TOWN.tip = [[lab, col], ...lines]; };
@@ -199,7 +199,9 @@ function hBigWords(c, uw, uh) {
     if (i === L - 1) { c.fillStyle = HUI.ink; c.fillRect(rx + 1, by + i, 2, 1); }
   }
   hSeal(c, cx, by + 1, sr);
-  if (B.sub) wrapText(B.sub, uw - 12).forEach((l, i) => textC(c, l, uw / 2, by + L + 4 + i * 10, '#fff', 1, textO)); c.globalAlpha = 1;
+  const subs = B.sub ? wrapText(B.sub, uw - 12) : []; subs.forEach((l, i) => textC(c, l, uw / 2, by + L + 4 + i * 10, '#fff', 1, textO));
+  if (B.red) textC(c, B.red, uw / 2, by + L + 4 + subs.length * 10, '#ff6b6b', 1, textO);   // (1.6: who fell, in red, on a line of its own)
+  c.globalAlpha = 1;
 }
 // what can be done here, said over the thing itself: a key and the words
 // what E would do here; held, its underline fills as the work goes (so nothing hangs over the work itself)
@@ -262,7 +264,8 @@ function drawTownHud(c) {
     lines.forEach((l, i) => { if (left <= 0) return; drawText(c, l.slice(0, left), sx + 17, sy + 6 + i * 9, '#fff1a8'); left -= l.length + 1; }); c.globalAlpha = 1;
   }
   if (G.banner && G.banner.t >= 0) hBigWords(c, uw, uh);
-  if (HWD.fall > 0) textC(c, 'YOU ARE DOWN', uw / 2, round(uh * .42), '#e2483b', 2, textO);
+  hWakeHud(c, uw, uh);   // (down, in the keep, on the road home, the way back: 64-waking.js)
+  hWheelHint(c, uw, uh);   // (Q tapped, not held: the hint. 65-orders.js)
   if (G.savedNote) { const s = G.savedNote.ok ? 'saved' : 'could not save'; c.globalAlpha = clamp((120 - G.savedNote.t) / 30, 0, 1); c.drawImage(G.savedNote.ok ? HUI_IC.tick : HUI_IC.skull, uw - 12 - textW(s), my + mh + 6); textS(c, s, uw - 4 - textW(s), my + mh + 7, G.savedNote.ok ? HUI.good : HUI.bad); c.globalAlpha = 1; }
   // under the mouse: someone, or a lot not yet chosen
   if (!TOWN.tip && !over) {

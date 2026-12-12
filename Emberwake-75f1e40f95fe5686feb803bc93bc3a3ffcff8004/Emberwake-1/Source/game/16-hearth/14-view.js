@@ -75,7 +75,8 @@ function hearthRenderOver(al) {
   }
   TOWN.hoverUnit = null;
   for (const q of HU.list) {
-    const on = q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1; q.onScreen = on; if (!on) continue; list.push([q.dead || q.st === 'down' ? q.y - 6 : q.y, 1, q]);
+    const on = q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1; q.onScreen = on; if (!on || q.hid) continue;   // (hid: the warden, in the keep. 64-waking.js)
+    list.push([q.dead || q.st === 'down' ? q.y - 6 : q.y, 1, q]);
     if (!q.dead) { if (q.torch || q === u) lights.push([q.x, q.y - 8, q === u ? 62 : q.torch]); if (abs(TOWN.mx - q.x) < 7 && TOWN.my > q.y - 24 && TOWN.my < q.y + 3 && q !== u) TOWN.hoverUnit = q; }
   }
   hWitchLights(lights, x0, x1, y0, y1);   // (fire on the ground, spells in the air, lanterns carried: 28-witch.js)
@@ -120,6 +121,7 @@ function hearthRenderOver(al) {
 function hMarksDraw(c, al) {
   const u = HU.cmd, N = HWD.near;
   if (typeof hSquadMarks === 'function') hSquadMarks(c, al);
+  if (typeof hGravesDraw === 'function') hGravesDraw(c, al); if (typeof hOddsMarks === 'function') hOddsMarks(c, al);   // (1.6 the burial ground; 1.5 the odds over a band near you)
   hWitchMarks(c, al);   // (what is about to land, and what lingers: 28-witch.js)
   hTeleMarks(c, al);   // (a foe's blow as it winds up, a charge, a set piece: 50-combat.js)
   hBlueprints(c);   // (the cord and stakes a new building was laid out with: 52-works.js)

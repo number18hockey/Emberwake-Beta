@@ -138,6 +138,9 @@ r = t.js("[HU.cmd.hp === HU.cmd.maxhp, %s.bless === hTownDay()]" % Q)
 t.check('the next day, its blessing mends you', lab == "ask the shrine's blessing" and r == [True, True], [lab, r])
 
 # ---------------- the palisade, scouted ----------------
+# (a world may lay the woodsman's block or the shrine within sight of the palisade, so the steps above may have scouted it
+# already; the rule itself, near enough and no nearer, is tested on its own)
+t.js("%s.scout = 0" % Q)
 r = t.js("""(() => { const cm = hSanctCamp(), K = hCastleOf(cm), cx = K ? K.x : cm.x, cy = K ? (K.yN + K.yS) / 2 : cm.y, u = HU.cmd; u.x = u.px = cx + 600; u.y = u.py = cy; for (let i = 0; i < 40; i++) tick(); const a = %s.scout;
   u.x = u.px = cx + 380; u.y = u.py = cy; u.inv = 1e6; G.bannerQ.length = 0; G.banner = null; for (let i = 0; i < 400 && !%s.scout; i++) tick(); const B = [G.banner].concat(G.bannerQ).find(b => b && b.text === 'THE PALISADE, SCOUTED'); return [a, %s.scout, B && B.text, B && B.sub, hGoal().t]; })()""" % (Q, Q, Q))
 t.check('the palisade scouted only near enough to count its stakes', r[0] == 0 and r[1] == 1 and r[2] == 'THE PALISADE, SCOUTED' and 'outlaws' in (r[3] or ''), r)

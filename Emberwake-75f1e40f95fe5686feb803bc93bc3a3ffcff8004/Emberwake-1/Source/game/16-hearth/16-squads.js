@@ -45,7 +45,7 @@ function hSquadTick(q) {
   q.n = n; if (!n) { if (!q.units.length && !q.keep) q.gone = true; q.fn = 0; q.foe = null; return; }
   q.cx = sx / n; q.cy = sy / n; q.mor = mor / n; q.slow = slow; q.off = m ? off / m : 0;
   if ((HQ.t + q.t) % 15 === 0) { hSquadLook(q); if (q.brain) q.brain(q); if (q.dl >= 4) hSquadArts(q); }
-  hSquadMove(q); hSlots(q);
+  hSquadMove(q); hSlots(q); hWaitSlots(q);
   // (war-wise: whoever was sent to stand over a fallen friend stands there, whatever the formation says)
   if (q.dl >= 4) for (const u of q.units) { const f = u.cover; if (!f) continue; if (!f.a || !f.a.dn || f.gone || f.st !== 'down' || !hAlive(u)) { u.cover = null; continue; } u.sx = f.x + (u.id & 1 ? 9 : -9); u.sy = f.y + 3; u.sa = atan2(q.fy - f.y, q.fx - f.x) || q.dir; }
 }
@@ -181,7 +181,7 @@ function hSqBrain(u) {
     }
     // a run-up: beasts that gore, and anyone sent in at a charge, hit harder at the end of it (and a set pike is waiting)
     if (!bow && u.st === 'idle' && dt > 44 && dt < 170 && (K.charge || ord === 'charge' && !u.rest)) u.charging = 1; else if (dt > 190) u.charging = 0;
-    hFight(u, t, bow && (dl < 2 || ord !== 'charge' && ord !== 'follow'));   // (a rabble's bows never give ground)
+    hFight(u, t, bow && ord !== 'charge' && (dl < 2 || ord !== 'follow'));   // (a rabble's bows never give ground; but sent in at a charge, every bow closes to where its arrows reach what the squad is charging: 1.5)
     if (K.pike && u.st === 'idle' && (dl >= 2 && (t.charging || t.mass > 1.4) && dt < 70 || q.setT > HU.t)) u.brace = 1;
     if (dl >= 3 && ord !== 'charge' && hypot(u.x - u.sx, u.y - u.sy) < 14) u.line = 1;
     return;

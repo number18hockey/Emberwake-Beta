@@ -445,7 +445,11 @@ A guard raised just as the blow comes is a **PARRY**, and whoever struck reels. 
 - **Chilled, and struck heavy.** A foe chilled (by **RIME NOVA**, or a blade with **ISA** on it) and caught by a heavy blow of yours (the last of a string, or any blow of a heavy weapon) shatters: the blow does nearly twice as much, the chill is broken, and it reels a while (the biggest, less long). A light blow is only a blow.
 - **The oil.** With **WITCH-FIRE OIL** on, every blade of yours leaves pitch on what it strikes, and a heavy blow sets it alight: the last blow of a string sends it up.
 
-**If you fall**, somebody carries you home. You wake by the fire with half your life, later in the day, and what you had on your back lies where you fell until you go and take it up.
+**If you fall**, you are carried clear and wake a little later with half your life: by your own fire if you fell near home, at the nearest lit waystone out in the country, or on the nearest quiet ground, never among the ones who put you down, and with a few breaths of grace in which nothing can touch you. The clock does not jump; a day turns at dawn. A fall costs the rest of the day: until the next dawn your breath comes back slower and you run a little heavier. What you had on your back lies where you fell until you go and take it up.
+
+**Fall a second time in one day** and a card asks what you want, and waits for the answer: back into the fight, into the keep, or home. **Inside the keep** nothing can reach you, and the raid is settled from there: **pay them to go** (food and wood, by how many still stand), **wait them out** (they have the hearth soon enough, and the card tells what they took), or **go back out**. A raid that has gone nowhere for two minutes gives up on its own.
+
+**Far from home when a horn sounds**, the alert says how far the hearth is and which way, and offers **RETURN TO THE HEARTH**: a short road home for a little food (nothing from near the fire), and you arrive in the keep, or clear of them. The pause menu offers the same road at any time, and the raid strip keeps the button while the raid is on.
 
 ## Witchcraft
 
@@ -611,6 +615,12 @@ A soldier who fights earns a rank: **RECRUIT**, **SOLDIER**, **VETERAN**, **CHAM
 
 Before you let go, **1**, **2** and **3** choose one squad, **4** the pack and **0** everyone, so one squad can hold the road while another goes round.
 
+A **tap** of Q (let go within a quarter of a second) gives no order; it only shows the hint. **CHARGE** and **STRIKE** need an enemy under them. **FORMATION** changes how they stand, and nothing else.
+
+**An order ends when its fight does.** A squad told to hold, charge or flank out in the country falls back to you once nothing has fought it for twenty seconds, once the thing it charged is dead and nothing else is at it, once you have been far from it for ten seconds out there, or once it breaks. Near you it comes back to **FOLLOW**; far from you it goes home to its post. A squad told to **HOLD** at your own gate holds it until a fight comes. The strip over the squads says where a far squad is (*HOLDING 900 E*, and *alone* when nobody is with it). A soldier out of bed waits in the town while their squad is away, and a squad home from the war table stands on its post.
+
+**The leash.** A squad on FOLLOW follows you out past the lamps only once you have said so: a card asks the first time (**WITH ME**, **THEY GO HOME**, or **ALWAYS WITH ME**, and it is not asked again), and the game waits for the answer. If you are struck, the soldiers near you turn on whoever did it.
+
 ### The command view
 
 ![The command view: squads chosen, and the bar of orders](pictures/hearth_plan.jpg)
@@ -645,6 +655,8 @@ A soldier who falls is **down**, not dead: a mark beats over them, with the time
 - **A medic** near them goes to them, and while the medic works the time stops running out. In a few moments they are back on their feet with a little life, and back in the fight.
 - Leave them under the enemy's feet, and most die there. Their names go on the roll of the fallen, with the day and the place.
 
+**A death is a moment.** A card of their own tells it: their name, their class and squad, how long they were under arms, what they did (foes put down, rank earned, raids stood) and where they fell; in a raid the card waits for the raid's own telling. Their squad's heart takes a blow, and the town's a lesser one. A marker stands for each of them in the burial ground beside the healer's hut (or the keep), and the roll in **ARMY** keeps the names. The banner after a raid names the cost in red on a line of its own, and the summary counts the emberkin and the pack with the soldiers, and never says *every one of yours is on their feet* while someone lies abed. Nobody who comes up the road takes a recent dead name. A rank earned in a raid is theirs at once, and the words come after the telling.
+
 Someone carried home is abed for a good while (half as long with a healer). Out of the thick of it, **E** beside a hurt soldier binds their wounds.
 
 ## The country
@@ -668,6 +680,10 @@ The land itself is grander than it was: three rivers cross it, with stone bridge
 | **A hall** | another warden's, behind stone walls: a castle, or far out a fortress (see *Strongholds* and *The other wardens*) |
 
 A place you have cleared stays quiet for some days, and then somebody or something moves in again. Walk into one with your squads at your heel, or send a squad without you from the war table.
+
+![The odds over a band near you](pictures/hearth_odds.jpg)
+
+**The odds, wherever a fight can start.** They come from the numbers the fight itself uses: what a blow of theirs does against what it takes to put them down, against the same for you and everyone of yours within a few steps. A hostile band near you carries a tag over it (*3 OUTLAW SCOUTS: HARD for you and 2*): **GOOD**, **FAIR**, **HARD** or **HOPELESS**. The line said as you come up to a stronghold ends with who you bring and how it would go, with the chance in a hundred; a camp with tents behind its stakes adds that fire pots would burn them. The raid banner says how many against you and yours (and your towers), and *hold the keep, or pay* when it is bad.
 
 ### What walks out there
 
@@ -887,14 +903,14 @@ The other wardens empty them too, and carry off what was kept there.
 | **BURN** | an outlaws' camp, or a warden's stores. They are weaker for it and slower to come again, and it is remembered |
 | **TAKE** | a mine, to hold it; a fallen camp behind stakes, to raise your banner over it; or a warden's hall, to put out their fire and light yours |
 
-Nobody watches such a fight. It is weighed: what goes against what is there. The card tells you the odds in words before you send anyone (*it should be yours*, *it could go either way*, *it would be folly*), and who is worth most at it:
+Nobody watches such a fight. It is weighed: what goes against what is there. The card tells you the odds in words before you send anyone (*it should be yours*, *it could go either way*, *it would be folly*), with the chance in a hundred beside the word, and the same for your whole army (*your whole army, to take it: HARD (31%)*); it says what taking the place gives and does not (a waystone lit, a smiths' craft, a warlock's hoard; and that only a warden's hall or a castle of yours stops the raids on that road). **BURN** is weighed as a small party against the watch, not against the garrison: two or three scouts by night do best, and a host is seen. The card says who is worth most at it:
 
 - **Blades** stand best against men. **Pikes** stop beasts. **Bows** do best against the dead and at hunting. **Axes** are worth half as much again against walls. **Scouts** are poor in a stand-up fight, and the best there is at scouting and foraging.
 - **Hounds** track and hunt. **Boars** carry. A **bear** is worth four soldiers in a fight and nothing as a scout. A **hawk** sees most of all.
 
 Three parties can be out at once. A party on the road can be **RECALLED**. Whoever is out is not at your gate, and those who come home hurt are abed for a while. Some do not come home. When they are back, a card tells how it went.
 
-The right of the board lists the other wardens, and under it **word on the road**: what they have done to each other and to the country while you were busy.
+The right of the board lists the other wardens: how many each comes with (*comes 6-9 strong, often with a captain*), and when they could come, in words (*musters about 8: not before tomorrow*; *licks their wounds*; *cowed: nothing from them today*; *home with your stores: not before tomorrow*). Each has **TERMS** (see *The other wardens*). Under them **word on the road**: what they have done to each other and to the country while you were busy.
 
 ## Beasts
 
@@ -930,7 +946,7 @@ You are not the only warden in this country. Three others hold halls of their ow
 - the **sly** show you one hand and strike with the other;
 - the **cruel** come with fire, for the houses.
 
-They grow stronger by the day, raid each other, clear places you had your eye on, and remember what you do to them. Once you have a drill yard (or by the third day) they start to come for you, every few minutes, and not the same way twice. How many come is their warden's strength, the town's fire, your army and what you have won, added up, never fewer than three nor more than sixteen. A warden grows only so strong, however long they live. Take a warden's hall and the road on its side of the country is yours (see *Strongholds*).
+They grow stronger by the day, raid each other, clear places you had your eye on, and remember what you do to them. On the third day, or once your first trained soldier stands (the drill yard alone calls nobody), a line says that a warden's scouts have seen your light, and after a while the first raid comes. **They never punish winning:** at least three quarters of a day passes between one raid and the next, and a whole day after a sack; no raid comes while half your trained soldiers lie abed (a scout at the gate, or a probe of two, at the most); no warden comes twice in a row while another can, and never three times; a raid you break costs its warden strength, and a crushing one (two in three of them dead) leaves them **cowed** for a day, with a gift on their next rider; a sack gains them at most half a point, and it fades; a beaten warden waits about a day before coming again (longer the wary, shorter the cruel); a lord carried off your field leads no raid for two days, and a captain rides for them; one raid a night until the fire is a beacon; the day before a blood moon is quiet, and on the moon's night its own raid is the only one; with two wardens at peace the third comes half as often, not twice as much. After any raid the wild keeps clear of the lamps for a minute. The HUD says *raids: quiet for now* (and why, under the pointer) whenever something keeps them away.
 
 | What comes | What it is |
 | --- | --- |
@@ -952,7 +968,13 @@ When it is over, a card tells it: who came and how many of them lie in the stree
 
 ![The telling of it, afterwards](pictures/hearth_report.jpg)
 
-**Riders.** Now and then a warden sends a rider with terms: pay in wood and food, and there are three days of peace; refuse, and it is held against you. A warden you have beaten twice may offer peace of their own accord. While a peace holds, their people will not touch yours, and yours must not touch theirs: break it and they will not forget. A peace made while their raid is already on the road calls it home.
+**Riders.** A warden's rider comes once no raid or card is up, never in the middle of a fight, and the game waits while the card stands. A tribute rider asks for wood and food (and iron from a strong warden) for three days of peace; refuse, and it is held against you. A warden you have beaten twice (and every second beating after) sends a rider offering peace of their own accord, with a cart of iron to seal it; a cowed warden's rider brings a gift. While a peace holds, their people will not touch yours, and yours must not touch theirs: break it and they will not forget. A peace made while their raid is already on the road calls it home. No two peaces end on the same day, and none ends during a raid.
+
+![Terms: sue for peace, or ask for them](pictures/hearth_terms.jpg)
+
+**Terms you can ask for.** On the war table every warden has **TERMS**: **SUE FOR PEACE** at their price (by their strength, more from the cruel) for four days with no raids; or **ASK FOR TERMS** at half the price, with the chance of a yes shown, answered by a rider within the day, and nothing paid until it is sealed. A cruel warden who means to pay you back sells no peace, and names a counter-offer instead. After a sack the winner is home with your stores for a day, and the HUD says so; after a second sack, a House you are sworn to sends soldiers or a cart.
+
+**Their halls.** After a beaten raid the feed says whether their hall could be answered now (only when the odds there are at least fair, and the war table knows where it lies), or what it would take (*You'd want about 4 more under arms, or burn their stores first*).
 
 **Their halls.** A warden can be answered. From the war table a squad can raid a hall for its carts, burn its stores, or storm it. Or go yourself: march there with your squads, break in and empty it (see *Strongholds*), and hold **E** at their fire to put it out and light your own. The hall is yours then, its carts come to your store every morning, and that warden troubles nobody again. When all three halls burn your fire, the country is yours.
 
