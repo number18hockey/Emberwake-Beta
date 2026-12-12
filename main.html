@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Discover Emberwake, a pixel-art world-building adventure developed and published by Pyrelit. Play the game or read the guide.">
-  <meta name="theme-color" content="#0e0b14">
+  <meta name="theme-color" content="#101523">
   <title>Pyrelit | Emberwake</title>
   <style>
     :root {
@@ -23,21 +23,119 @@
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
+      position: relative;
+      isolation: isolate;
       margin: 0;
-      background:
-        radial-gradient(ellipse at 50% 0%, rgba(255, 139, 103, .12), transparent 42%),
-        linear-gradient(180deg, #141827 0%, var(--bg) 42%, #101b2a 100%);
+      background: var(--bg);
       color: var(--text);
-      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font: 15px/1.7 "Courier New", Consolas, monospace;
+    }
+    body::before {
+      position: fixed;
+      z-index: -1;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(12, 17, 30, .16), rgba(12, 17, 30, .16)),
+        repeating-linear-gradient(0deg, transparent 0 7px, rgba(142, 195, 207, .035) 7px 8px),
+        repeating-linear-gradient(90deg, transparent 0 7px, rgba(142, 195, 207, .035) 7px 8px);
+      content: "";
+      pointer-events: none;
     }
     a { color: var(--sea); }
     a:hover { color: var(--gold); }
+    a:focus-visible, button:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 4px;
+    }
     img { display: block; max-width: 100%; }
     section { scroll-margin-top: 24px; }
 
+    .world-backdrop {
+      position: fixed;
+      z-index: -2;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: .2;
+      pointer-events: none;
+    }
+    .sunset-intro {
+      position: fixed;
+      z-index: 10;
+      inset: 0;
+      display: none;
+      overflow: hidden;
+      place-items: center;
+      background: #17172a;
+      color: #fff0bd;
+    }
+    html.sunset-active { overflow: hidden; }
+    .sunset-active .sunset-intro { display: grid; }
+    .sunset-active .site-shell { visibility: hidden; }
+    .sunset-scene {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .sunset-sun {
+      transform-box: view-box;
+      transform-origin: center;
+      animation: sun-descend 5s steps(18, end) forwards;
+    }
+    .sunset-active .sunset-intro { animation: sunset-fade 5s linear forwards; }
+    .sunset-done .site-shell { animation: reveal-site .25s steps(5, end) both; }
+    .sunset-copy {
+      position: relative;
+      z-index: 1;
+      margin-top: 28vh;
+      padding: 18px 24px;
+      border: 3px solid #ffe6a0;
+      background: rgba(26, 22, 43, .9);
+      box-shadow: 6px 6px 0 #151323;
+      text-align: center;
+    }
+    .sunset-copy h1 {
+      margin: 0;
+      color: #ffe08a;
+      font: 700 clamp(20px, 5vw, 32px)/1.4 "Courier New", Consolas, monospace;
+      letter-spacing: .12em;
+      text-shadow: 3px 3px 0 #703c50;
+    }
+    .sunset-copy p {
+      margin: 8px 0 0;
+      color: #d7eff0;
+      font-size: 13px;
+    }
+    .sunset-skip {
+      position: absolute;
+      z-index: 2;
+      right: 20px;
+      bottom: 20px;
+      padding: 10px 14px;
+      border: 2px solid #ffe08a;
+      background: #24233a;
+      box-shadow: 4px 4px 0 #151323;
+      color: #ffe08a;
+      font: 700 12px "Courier New", Consolas, monospace;
+      cursor: pointer;
+    }
+    .sunset-skip:hover { background: #39344e; }
+    @keyframes sun-descend {
+      to { transform: translateY(92px); }
+    }
+    @keyframes sunset-fade {
+      94%, 100% { opacity: 0; }
+    }
+    @keyframes reveal-site {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
     .site-header {
-      border-bottom: 1px solid var(--line);
-      background: var(--bg);
+      border-bottom: 2px solid var(--line);
+      background: rgba(16, 21, 35, .94);
+      box-shadow: 0 4px 0 rgba(7, 11, 20, .55);
     }
     .nav-wrap {
       display: flex;
@@ -58,16 +156,16 @@
     .wordmark span {
       display: block;
       margin-top: 5px;
-      color: var(--soft);
-      font: 11px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--sea);
+      font: 11px/1.2 "Courier New", Consolas, monospace;
       letter-spacing: 1px;
     }
     .site-nav {
       display: flex;
       flex-wrap: wrap;
       justify-content: flex-end;
-      gap: 6px 20px;
-      font-size: 14px;
+      gap: 6px 14px;
+      font-size: 13px;
     }
     .site-nav a { color: var(--soft); text-decoration: none; }
     .site-nav a:hover { color: var(--gold); }
@@ -85,7 +183,7 @@
       align-items: center;
       overflow: hidden;
       margin: 28px auto 0;
-      border: 1px solid var(--line);
+      border: 2px solid var(--line);
       background: var(--panel);
     }
     .hero-art, .hero-art::after {
@@ -100,8 +198,8 @@
     }
     .hero-art::after {
       content: "";
-      background: linear-gradient(90deg, rgba(14,11,20,.96) 0%, rgba(14,11,20,.82) 43%, rgba(14,11,20,.24) 100%),
-        linear-gradient(0deg, rgba(14,11,20,.48), transparent 42%);
+      background: linear-gradient(90deg, rgba(14,17,31,.96) 0%, rgba(14,17,31,.82) 43%, rgba(14,17,31,.24) 100%),
+        linear-gradient(0deg, rgba(14,17,31,.48), transparent 42%);
     }
     .hero-copy {
       position: relative;
@@ -127,7 +225,7 @@
       max-width: 540px;
       margin: 18px 0 0;
       color: var(--text);
-      font-size: 18px;
+      font-size: 16px;
     }
     .byline { color: var(--soft) !important; font-size: 14px !important; }
     .actions {
@@ -140,27 +238,29 @@
       display: inline-block;
       min-width: 150px;
       padding: 11px 18px;
-      border: 1px solid var(--gold);
+      border: 2px solid var(--gold);
       background: #241d33;
+      box-shadow: 4px 4px 0 #090d17;
       color: var(--gold);
       font: 700 14px Menlo, Consolas, monospace;
       letter-spacing: 1px;
       text-align: center;
       text-decoration: none;
-      transition: background-color .15s ease, color .15s ease;
+      transition: background-color .15s steps(2, end), color .15s steps(2, end), transform .15s steps(2, end), box-shadow .15s steps(2, end);
     }
     .button.primary { background: #5a2418; color: #fff1a8; }
-    .button:hover { background: var(--gold); color: var(--bg); }
+    .button:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #090d17; background: var(--gold); color: var(--bg); }
 
     main { padding: 42px 0 64px; }
     .section { margin: 0 0 64px; }
     .section-heading {
       margin: 0 0 10px;
       padding-bottom: 10px;
-      border-bottom: 2px solid #5a2418;
+      border-bottom: 3px solid #9a574f;
       color: var(--gold);
       font: 700 clamp(22px, 4vw, 28px)/1.25 Menlo, Consolas, monospace;
       letter-spacing: 2px;
+      text-shadow: 2px 2px 0 #4b3048;
       text-transform: uppercase;
     }
     .section-intro { max-width: 760px; margin: 0 0 24px; color: var(--soft); }
@@ -171,20 +271,21 @@
     }
     .card {
       min-width: 0;
-      border: 1px solid var(--line);
-      background: var(--panel);
-      transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+      border: 2px solid var(--line);
+      background: rgba(23, 29, 44, .96);
+      box-shadow: 5px 5px 0 rgba(7, 11, 20, .75);
+      transition: border-color .15s steps(2, end), transform .15s steps(2, end), box-shadow .15s steps(2, end);
     }
     .card:hover {
-      transform: translateY(-3px);
+      transform: translateY(-2px);
       border-color: var(--sea);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, .22);
+      box-shadow: 5px 7px 0 rgba(7, 11, 20, .8);
     }
     .card img {
       width: 100%;
       height: auto;
       aspect-ratio: 16 / 9;
-      border-bottom: 1px solid var(--line);
+      border-bottom: 2px solid var(--line);
       object-fit: cover;
       background: #111827;
     }
@@ -192,7 +293,7 @@
     .card h3 {
       margin: 0 0 8px;
       color: var(--ember);
-      font-size: 18px;
+      font-size: 16px;
       line-height: 1.3;
     }
     .card p { margin: 0; color: var(--soft); }
@@ -200,9 +301,11 @@
     .note {
       margin-top: 20px;
       padding: 14px 18px;
-      border-left: 3px solid var(--sea);
+      border: 2px solid var(--line);
+      border-left: 5px solid var(--sea);
       background: var(--panel);
       color: var(--soft);
+      box-shadow: 4px 4px 0 rgba(7, 11, 20, .75);
     }
     .note strong { color: var(--text); }
     .text-grid {
@@ -220,14 +323,16 @@
     .link-list li { margin: 7px 0; }
     details {
       padding: 13px 16px;
-      border: 1px solid var(--line);
-      background: var(--panel);
+      border: 2px solid var(--line);
+      background: rgba(23, 29, 44, .96);
+      box-shadow: 4px 4px 0 rgba(7, 11, 20, .7);
     }
     details + details { margin-top: 10px; }
     summary { color: var(--gold); cursor: pointer; font-weight: 600; }
     details p { margin: 10px 0 0; color: var(--soft); }
     .site-footer {
-      border-top: 1px solid var(--line);
+      border-top: 2px solid var(--line);
+      background: rgba(16, 21, 35, .9);
       padding: 24px;
       color: #6a6485;
       font-size: 13px;
@@ -240,8 +345,8 @@
       .site-nav { justify-content: flex-start; }
       .hero { aspect-ratio: auto; min-height: 430px; }
       .hero-art::after {
-        background: linear-gradient(90deg, rgba(14,11,20,.93), rgba(14,11,20,.54)),
-          linear-gradient(0deg, rgba(14,11,20,.48), transparent 55%);
+        background: linear-gradient(90deg, rgba(14,17,31,.93), rgba(14,17,31,.54)),
+          linear-gradient(0deg, rgba(14,17,31,.48), transparent 55%);
       }
       .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -253,14 +358,92 @@
       .hero-copy > p:not(.eyebrow) { font-size: 16px; }
       .cards, .text-grid { grid-template-columns: 1fr; }
       main { padding-top: 32px; }
+      .sunset-copy { margin-top: 20vh; padding: 14px 16px; }
+      .sunset-skip { right: 12px; bottom: 12px; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { transition-duration: .01ms !important; }
+      .sunset-intro { display: none !important; }
     }
   </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      root.classList.add("sunset-active");
+      var done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        root.classList.remove("sunset-active");
+        root.classList.add("sunset-done");
+      }
+      window.setTimeout(finish, 5000);
+      document.addEventListener("click", function (event) {
+        if (event.target.closest(".sunset-skip")) finish();
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") finish();
+      });
+    })();
+  </script>
 </head>
 <body>
+  <div class="sunset-intro" role="dialog" aria-modal="true" aria-labelledby="sunset-title">
+    <svg class="sunset-scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect width="320" height="180" fill="#332b4b"/>
+      <rect width="320" height="24" fill="#413454"/>
+      <rect y="24" width="320" height="24" fill="#60405d"/>
+      <rect y="48" width="320" height="24" fill="#8d5265"/>
+      <rect y="72" width="320" height="24" fill="#c56c69"/>
+      <rect y="96" width="320" height="22" fill="#e99370"/>
+      <g fill="#f3d9ac">
+        <rect x="26" y="16" width="2" height="2"/><rect x="65" y="36" width="2" height="2"/>
+        <rect x="112" y="13" width="2" height="2"/><rect x="224" y="29" width="2" height="2"/>
+        <rect x="279" y="17" width="2" height="2"/><rect x="301" y="55" width="2" height="2"/>
+      </g>
+      <g class="sunset-sun">
+        <rect x="140" y="44" width="40" height="40" fill="#ffb766"/>
+        <rect x="146" y="50" width="28" height="28" fill="#ffe38b"/>
+        <rect x="152" y="56" width="16" height="16" fill="#fff0ad"/>
+      </g>
+      <path fill="#483958" d="M0 111h24v-8h16v-8h16v8h16v8h24v-8h16v-8h16v8h16v8h24v-8h16v-8h16v8h16v8h24v-8h16v-8h16v8h16v8h16v18H0z"/>
+      <path fill="#342e4d" d="M0 121h16v-7h16v7h24v-9h16v-6h16v6h16v9h24v-5h16v-7h16v7h16v5h24v-8h16v-7h16v7h16v8h24v-6h16v-6h16v6h16v14H0z"/>
+      <rect y="128" width="320" height="52" fill="#24425a"/>
+      <rect y="128" width="320" height="3" fill="#e49a79"/>
+      <g fill="#527184">
+        <rect x="8" y="140" width="36" height="2"/><rect x="68" y="147" width="24" height="2"/>
+        <rect x="114" y="137" width="50" height="2"/><rect x="202" y="145" width="32" height="2"/>
+        <rect x="262" y="136" width="46" height="2"/><rect x="28" y="161" width="54" height="2"/>
+        <rect x="104" y="169" width="34" height="2"/><rect x="175" y="158" width="50" height="2"/>
+        <rect x="248" y="168" width="42" height="2"/>
+      </g>
+      <path fill="#17283e" d="M0 173h44v-4h30v4h38v-5h32v5h44v-4h32v4h42v-5h28v12H0z"/>
+    </svg>
+    <div class="sunset-copy">
+      <h1 id="sunset-title">EMBERWAKE</h1>
+      <p>A little world is waking...</p>
+    </div>
+    <button class="sunset-skip" type="button" autofocus>SKIP INTRO</button>
+  </div>
+  <svg class="world-backdrop" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="320" height="180" fill="#172138"/>
+    <g fill="#8ce9df">
+      <rect x="23" y="22" width="2" height="2"/><rect x="67" y="47" width="2" height="2"/>
+      <rect x="114" y="18" width="2" height="2"/><rect x="183" y="37" width="2" height="2"/>
+      <rect x="241" y="19" width="2" height="2"/><rect x="290" y="52" width="2" height="2"/>
+    </g>
+    <path fill="#283653" d="M0 113h28v-8h16v-8h16v8h16v8h24v-8h16v-8h16v8h16v8h24v-8h16v-8h16v8h16v8h24v-8h16v-8h16v8h16v8h16v30H0z"/>
+    <path fill="#1e4051" d="M0 134h320v46H0z"/>
+    <g fill="#376478">
+      <rect x="12" y="145" width="38" height="2"/><rect x="75" y="153" width="28" height="2"/>
+      <rect x="133" y="141" width="42" height="2"/><rect x="205" y="151" width="36" height="2"/>
+      <rect x="267" y="143" width="40" height="2"/><rect x="39" y="169" width="48" height="2"/>
+      <rect x="163" y="166" width="36" height="2"/><rect x="239" y="172" width="52" height="2"/>
+    </g>
+  </svg>
+  <div class="site-shell">
   <header class="site-header">
     <div class="nav-wrap">
       <a class="wordmark" href="#top" aria-label="Pyrelit home">PYRELIT<span>GAME STUDIO</span></a>
@@ -428,5 +611,6 @@
     <p>Emberwake is developed and published by Pyrelit.</p>
     <p>© 2026 Pyrelit. All rights reserved.</p>
   </footer>
+  </div>
 </body>
 </html>
