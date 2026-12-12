@@ -182,13 +182,13 @@ function drawWorlds(c) {
   menuBackdrop(c, 'worlds'); kview('worlds');
   const S = KIT.sizes, L = SAVE.list, n = L.length, mode = menuMode(), narrow = mode === 'narrow', rowH = narrow ? (KIT.T ? 62 : 52) : (KIT.T ? 40 : 36), foot = S.bh + 10;
   WORLDS.sel = clamp(WORLDS.sel | 0, 0, max(0, n - 1));
-  const note = G.menuNote ? { text: G.menuNote, kind: 'err' } : G.worldNote ? { text: KIT.T ? G.worldNote.replace('press P and choose', 'tap MENU and choose') : G.worldNote, kind: 'ok' } : null, cw = min(460, VS.uw - (narrow ? 12 : 24));
+  const note = G.menuNote ? { text: G.menuNote, kind: 'err' } : SAVE.note ? { text: SAVE.note, kind: 'warn' } : G.worldNote ? { text: KIT.T ? G.worldNote.replace('press P and choose', 'tap MENU and choose') : G.worldNote, kind: 'ok' } : null, cw = min(460, VS.uw - (narrow ? 12 : 24));
   const noteH = note ? wrapC(note.text, cw - 24).length * 9 + 4 : 0, F0 = menuFrame('worlds', 460, 400), heroChip = narrow && F0.hero;
   const chipH = narrow && ACCOUNT.active ? S.sm + 6 : 0, listH = n ? n * rowH : 46;
   const F = menuFrame('worlds', 460, 29 + listH + 4 + noteH + foot + (heroChip ? 0 : chipH));
   menuHero(c, 'worlds', F);
-  const store = SAVE.db ? 'saved to your Claude account' : 'saved in this browser';
-  const K = kcard(c, F.x, F.y, F.w, F.h, 'worlds', 'YOUR WORLDS', { foot: true, i: 0, right: narrow ? (SAVE.db ? 'ON CLAUDE' : 'IN THIS BROWSER') : (c, rx, ry) => worldsChip(c, rx, KIT.T ? ry - 2 : ry) });
+  const store = SAVE.api ? (SAVE.status === 'syncing' ? 'syncing to your Emberwake account' : 'saved to your Emberwake account') : SAVE.db ? 'saved to your connected account' : 'saved in this browser';
+  const K = kcard(c, F.x, F.y, F.w, F.h, 'worlds', 'YOUR WORLDS', { foot: true, i: 0, right: narrow ? (SAVE.api ? SAVE.status === 'syncing' ? 'SYNCING' : 'ON EMBERWAKE' : SAVE.db ? 'IN YOUR ACCOUNT' : 'IN THIS BROWSER') : (c, rx, ry) => worldsChip(c, rx, KIT.T ? ry - 2 : ry) });
   let top = K.by;
   if (narrow && ACCOUNT.active) {
     if (F.hero && F.hero.h >= 120) { const cy = round(F.hero.y + F.hero.h / 2) - 8 + 44; worldsChip(c, round(VS.uw / 2) + round((min(textW(ACCOUNT.active.name) + 14, 110) + S.gap + (KIT.T ? 64 : 56)) / 2), cy); }

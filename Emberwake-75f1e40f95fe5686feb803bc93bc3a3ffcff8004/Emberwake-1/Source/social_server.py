@@ -31,6 +31,8 @@ STARTER_COINS = max(0, min(100_000, int(os.environ.get("EMBERWAKE_STARTER_COINS"
 SESSION_SECONDS = 30 * 24 * 60 * 60
 TOWN_SESSION_SECONDS = 60
 TOWN_SNAPSHOT_BYTES = 8 * 1024 * 1024
+WORLD_SNAPSHOT_BYTES = 8 * 1024 * 1024
+DAILY_REWARD_COINS = 25
 TOWN_PERMISSIONS = {"spectator", "visitor", "partner", "adventure"}
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_-]{3,18}$")
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,253}\.[^@\s]{2,}$")
@@ -40,6 +42,19 @@ TOWN_RESOURCES = {
     "wood", "stone", "food", "iron", "ember", "ore", "planks", "blocks",
     "steel", "crystal", "relics",
 }
+COSMETICS = [
+    {"id": "skin-0", "kind": "skin", "index": 0, "name": "Cinder", "price": 0},
+    {"id": "skin-1", "kind": "skin", "index": 1, "name": "Rose", "price": 0},
+    {"id": "skin-2", "kind": "skin", "index": 2, "name": "Aether", "price": 100},
+    {"id": "skin-3", "kind": "skin", "index": 3, "name": "Moss", "price": 150},
+    {"id": "skin-4", "kind": "skin", "index": 4, "name": "Glass", "price": 200},
+    {"id": "skin-5", "kind": "skin", "index": 5, "name": "Dune", "price": 250},
+    {"id": "hat-0", "kind": "hat", "index": 0, "name": "No hat", "price": 0},
+    {"id": "hat-1", "kind": "hat", "index": 1, "name": "Ember", "price": 75},
+    {"id": "hat-2", "kind": "hat", "index": 2, "name": "Crown", "price": 100},
+    {"id": "hat-3", "kind": "hat", "index": 3, "name": "Frost", "price": 125},
+]
+COSMETICS_BY_ID = {item["id"]: item for item in COSMETICS}
 RATE_LOCK = threading.Lock()
 RATE_BUCKETS = {}
 
@@ -103,6 +118,38 @@ def init_db(path):
                 user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
                 coins INTEGER NOT NULL DEFAULT 0 CHECK (coins >= 0)
             );
+            CREATE TABLE IF NOT EXISTS player_profiles (
+                user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                display_name TEXT NOT NULL,
+                bio TEXT NOT NULL DEFAULT '',
+                skin INTEGER NOT NULL DEFAULT 0,
+                hat INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS user_cosmetics (
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                cosmetic_id TEXT NOT NULL,
+                PRIMARY KEY(user_id, cosmetic_id)
+            );
+            CREATE TABLE IF NOT EXISTS daily_reward_claims (
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                reward_day TEXT NOT NULL,
+                coins INTEGER NOT NULL,
+                claimed_at INTEGER NOT NULL,
+                PRIMARY KEY(user_id, reward_day)
+            );
+            CREATE TABLE IF NOT EXISTS world_saves (
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                world_id TEXT NOT NULL,
+                metadata TEXT NOT NULL,
+                snapshot TEXT NOT NULL,
+                revision INTEGER NOT NULL DEFAULT 1,
+                is_public INTEGER NOT NULL DEFAULT 0 CHECK (is_public IN (0, 1)),
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY(user_id, world_id)
+            );
+            CREATE INDEX IF NOT EXISTS world_saves_gallery_idx
+                ON world_saves(is_public, updated_at DESC);
             CREATE TABLE IF NOT EXISTS messages (
                 id INTEGER PRIMARY KEY,
                 sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -227,6 +274,40 @@ def public_user(row):
     return {"username": row["username"]}
 
 
+def ensure_player_profile(db, user):
+    db.execute(
+        "INSERT OR IGNORE INTO player_profiles(user_id,display_name,updated_at) VALUES(?,?,?)",
+        (user["id"], user["username"], int(time.time())),
+    )
+    db.executemany(
+        "INSERT OR IGNORE INTO user_cosmetics(user_id,cosmetic_id) VALUES(?,?)",
+        ((user["id"], cosmetic_id) for cosmetic_id in ("skin-0", "hat-0")),
+    )
+
+
+def public_profile(db, user):
+    ensure_player_profile(db, user)
+    profile = db.execute(
+        "SELECT display_name,bio,skin,hat FROM player_profiles WHERE user_id=?",
+        (user["id"],),
+    ).fetchone()
+    owned = db.execute(
+        "SELECT cosmetic_id FROM user_cosmetics WHERE user_id=? ORDER BY cosmetic_id",
+        (user["id"],),
+    ).fetchall()
+    wallet = db.execute(
+        "SELECT coins FROM wallets WHERE user_id=?", (user["id"],)
+    ).fetchone()
+    return {
+        "username": user["username"],
+        "displayName": profile["display_name"],
+        "bio": profile["bio"],
+        "equipped": {"skin": profile["skin"], "hat": profile["hat"]},
+        "ownedCosmetics": [row["cosmetic_id"] for row in owned],
+        "coins": wallet["coins"],
+    }
+
+
 class SocialHandler(SimpleHTTPRequestHandler):
     server_version = "EmberwakeSocial/1"
 
@@ -245,6 +326,15 @@ class SocialHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        origin = self.headers.get("Origin", "")
+        allowed = {
+            entry.strip().rstrip("/")
+            for entry in os.environ.get("EMBERWAKE_ALLOWED_ORIGINS", "").split(",")
+            if entry.strip()
+        }
+        if origin and origin.rstrip("/") in allowed:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
         self.end_headers()
         self.wfile.write(body)
 
@@ -310,6 +400,13 @@ class SocialHandler(SimpleHTTPRequestHandler):
                     return self.password_forgot(db)
                 if method == "POST" and route == "/api/password/reset":
                     return self.password_reset(db)
+                if method == "GET" and route == "/api/announcements":
+                    return self.announcements_route()
+                if method == "GET" and route == "/api/worlds/gallery":
+                    return self.world_gallery(db)
+                gallery_match = re.fullmatch(r"/api/worlds/gallery/([A-Za-z0-9_-]{1,64})", route)
+                if method == "GET" and gallery_match:
+                    return self.world_gallery_item(db, gallery_match.group(1))
                 if method == "GET" and route == "/api/me":
                     return self.send_json(200, {"user": public_user(self.require_auth(db))})
                 user = self.require_auth(db)
@@ -319,6 +416,30 @@ class SocialHandler(SimpleHTTPRequestHandler):
                     db.execute("DELETE FROM presence WHERE user_id=?", (uid,))
                     db.commit()
                     return self.send_json(200, {"ok": True})
+                if method == "GET" and route == "/api/profile":
+                    return self.send_json(200, {"profile": public_profile(db, user)})
+                if method == "POST" and route == "/api/profile":
+                    return self.profile_update(db, user)
+                if method == "GET" and route == "/api/cosmetics":
+                    return self.cosmetics_state(db, user)
+                if method == "POST" and route == "/api/cosmetics/buy":
+                    return self.cosmetics_buy(db, user)
+                if method == "POST" and route == "/api/cosmetics/equip":
+                    return self.cosmetics_equip(db, user)
+                if method == "GET" and route == "/api/daily-reward":
+                    return self.daily_reward_state(db, user)
+                if method == "POST" and route == "/api/daily-reward/claim":
+                    return self.daily_reward_claim(db, user)
+                if method == "GET" and route == "/api/worlds":
+                    return self.world_list(db, user)
+                if method == "GET" and re.fullmatch(r"/api/worlds/[A-Za-z0-9_-]{1,64}", route):
+                    return self.world_get(db, user, route.rsplit("/", 1)[1])
+                if method == "POST" and route == "/api/worlds/save":
+                    return self.world_save(db, user)
+                if method == "POST" and route == "/api/worlds/delete":
+                    return self.world_delete(db, user)
+                if method == "POST" and route == "/api/worlds/publish":
+                    return self.world_publish(db, user)
                 if method == "GET" and route == "/api/social":
                     return self.social_state(db, user)
                 if method == "POST" and route == "/api/friends/request":
@@ -372,6 +493,310 @@ class SocialHandler(SimpleHTTPRequestHandler):
             self.send_json(409, {"error": "That action conflicts with the current social state."})
         return True
 
+    def announcements_route(self):
+        raw = os.environ.get("EMBERWAKE_ANNOUNCEMENTS", "[]")
+        try:
+            entries = json.loads(raw)
+        except json.JSONDecodeError:
+            raise ValueError("Announcements are misconfigured on this service.")
+        if not isinstance(entries, list) or len(entries) > 20:
+            raise ValueError("Announcements must be a list of at most 20 entries.")
+        result = []
+        for entry in entries:
+            if not isinstance(entry, dict):
+                raise ValueError("Each announcement must be an object.")
+            title, message = entry.get("title"), entry.get("message")
+            if not isinstance(title, str) or not title.strip() or len(title) > 100:
+                raise ValueError("Each announcement needs a title of 1-100 characters.")
+            if not isinstance(message, str) or not message.strip() or len(message) > 1000:
+                raise ValueError("Each announcement needs a message of 1-1000 characters.")
+            date = entry.get("date", "")
+            if not isinstance(date, str) or len(date) > 32:
+                raise ValueError("Announcement dates must be text of 32 characters or fewer.")
+            result.append({
+                "title": title.strip(),
+                "message": message.strip(),
+                "date": date,
+            })
+        return self.send_json(200, {"announcements": result})
+
+    def profile_update(self, db, user):
+        data = self.read_json()
+        profile = public_profile(db, user)
+        display_name = data.get("displayName", profile["displayName"])
+        bio = data.get("bio", profile["bio"])
+        if not isinstance(display_name, str) or not 1 <= len(display_name.strip()) <= 24:
+            raise ValueError("Display name must be 1-24 characters.")
+        if not isinstance(bio, str) or len(bio) > 160:
+            raise ValueError("Profile bio must be 160 characters or fewer.")
+        display_name = re.sub(r"[\x00-\x1f\x7f]", "", display_name).strip()
+        bio = re.sub(r"[\x00-\x1f\x7f]", "", bio).strip()
+        if not display_name:
+            raise ValueError("Display name must contain a visible character.")
+        skin = data.get("skin", profile["equipped"]["skin"])
+        hat = data.get("hat", profile["equipped"]["hat"])
+        for kind, index in (("skin", skin), ("hat", hat)):
+            if isinstance(index, bool) or not isinstance(index, int):
+                raise ValueError("Equipped cosmetic values must be whole numbers.")
+            cosmetic_id = f"{kind}-{index}"
+            if cosmetic_id not in COSMETICS_BY_ID or not db.execute(
+                "SELECT 1 FROM user_cosmetics WHERE user_id=? AND cosmetic_id=?",
+                (user["id"], cosmetic_id),
+            ).fetchone():
+                raise ValueError("You do not own that cosmetic.")
+        db.execute(
+            "UPDATE player_profiles SET display_name=?,bio=?,skin=?,hat=?,updated_at=? WHERE user_id=?",
+            (display_name, bio, skin, hat, int(time.time()), user["id"]),
+        )
+        return self.send_json(200, {"profile": public_profile(db, user)})
+
+    def cosmetics_state(self, db, user):
+        profile = public_profile(db, user)
+        return self.send_json(200, {
+            "catalog": COSMETICS,
+            "owned": profile["ownedCosmetics"],
+            "equipped": profile["equipped"],
+            "coins": profile["coins"],
+        })
+
+    def cosmetics_buy(self, db, user):
+        data = self.read_json()
+        cosmetic_id = data.get("cosmeticId")
+        item = COSMETICS_BY_ID.get(cosmetic_id) if isinstance(cosmetic_id, str) else None
+        if not item:
+            raise ValueError("Choose a cosmetic from the catalog.")
+        with db:
+            if db.execute(
+                "SELECT 1 FROM user_cosmetics WHERE user_id=? AND cosmetic_id=?",
+                (user["id"], cosmetic_id),
+            ).fetchone():
+                return self.send_json(409, {"error": "You already own that cosmetic."})
+            debit = db.execute(
+                "UPDATE wallets SET coins=coins-? WHERE user_id=? AND coins>=?",
+                (item["price"], user["id"], item["price"]),
+            )
+            if debit.rowcount != 1:
+                return self.send_json(409, {"error": "You do not have enough Ember coins."})
+            db.execute(
+                "INSERT INTO user_cosmetics(user_id,cosmetic_id) VALUES(?,?)",
+                (user["id"], cosmetic_id),
+            )
+        profile = public_profile(db, user)
+        return self.send_json(200, {
+            "ok": True,
+            "owned": profile["ownedCosmetics"],
+            "coins": profile["coins"],
+        })
+
+    def cosmetics_equip(self, db, user):
+        data = self.read_json()
+        cosmetic_id = data.get("cosmeticId")
+        item = COSMETICS_BY_ID.get(cosmetic_id) if isinstance(cosmetic_id, str) else None
+        if not item:
+            raise ValueError("Choose a cosmetic from the catalog.")
+        if not db.execute(
+            "SELECT 1 FROM user_cosmetics WHERE user_id=? AND cosmetic_id=?",
+            (user["id"], cosmetic_id),
+        ).fetchone():
+            return self.send_json(403, {"error": "You do not own that cosmetic."})
+        db.execute(
+            f"UPDATE player_profiles SET {item['kind']}=?,updated_at=? WHERE user_id=?",
+            (item["index"], int(time.time()), user["id"]),
+        )
+        return self.send_json(200, {"profile": public_profile(db, user)})
+
+    @staticmethod
+    def reward_day():
+        return time.strftime("%Y-%m-%d", time.gmtime())
+
+    def daily_reward_state(self, db, user):
+        row = db.execute(
+            "SELECT coins,claimed_at FROM daily_reward_claims WHERE user_id=? AND reward_day=?",
+            (user["id"], self.reward_day()),
+        ).fetchone()
+        balance = db.execute(
+            "SELECT coins FROM wallets WHERE user_id=?", (user["id"],)
+        ).fetchone()["coins"]
+        return self.send_json(200, {
+            "coins": balance,
+            "reward": DAILY_REWARD_COINS,
+            "claimed": bool(row),
+            "claimedAt": row["claimed_at"] if row else None,
+            "day": self.reward_day(),
+        })
+
+    def daily_reward_claim(self, db, user):
+        if user["username"].startswith("Guest_"):
+            return self.send_json(403, {"error": "Create a full account to claim daily Ember coins."})
+        day, now = self.reward_day(), int(time.time())
+        with db:
+            prior = db.execute(
+                "SELECT 1 FROM daily_reward_claims WHERE user_id=? AND reward_day=?",
+                (user["id"], day),
+            ).fetchone()
+            if prior:
+                return self.send_json(409, {"error": "Today's reward has already been claimed."})
+            db.execute(
+                "INSERT INTO daily_reward_claims(user_id,reward_day,coins,claimed_at) VALUES(?,?,?,?)",
+                (user["id"], day, DAILY_REWARD_COINS, now),
+            )
+            db.execute(
+                "UPDATE wallets SET coins=coins+? WHERE user_id=?",
+                (DAILY_REWARD_COINS, user["id"]),
+            )
+        return self.daily_reward_state(db, user)
+
+    @staticmethod
+    def world_metadata(snapshot):
+        world_id = snapshot.get("id")
+        if not isinstance(world_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", world_id):
+            raise ValueError("World id is invalid.")
+        name = snapshot.get("name", "Untitled world")
+        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 60:
+            raise ValueError("World name must be 1-60 characters.")
+        metadata = {
+            "id": world_id,
+            "name": re.sub(r"[\x00-\x1f\x7f]", "", name).strip(),
+            "seed": snapshot.get("seed", 0),
+            "size": snapshot.get("size", 0),
+            "shape": snapshot.get("shape", 0),
+            "mode": snapshot.get("mode", 0),
+            "played": snapshot.get("played", 0),
+            "savedAt": snapshot.get("savedAt", int(time.time() * 1000)),
+        }
+        if not metadata["name"]:
+            raise ValueError("World name must contain a visible character.")
+        return metadata
+
+    def world_list(self, db, user):
+        rows = db.execute(
+            "SELECT metadata,revision,is_public,updated_at FROM world_saves "
+            "WHERE user_id=? ORDER BY updated_at DESC",
+            (user["id"],),
+        ).fetchall()
+        return self.send_json(200, {"worlds": [
+            dict(json.loads(row["metadata"]), revision=row["revision"],
+                 isPublic=bool(row["is_public"]), updatedAt=row["updated_at"])
+            for row in rows
+        ]})
+
+    def world_get(self, db, user, world_id):
+        row = db.execute(
+            "SELECT snapshot,revision,is_public,updated_at FROM world_saves "
+            "WHERE user_id=? AND world_id=?",
+            (user["id"], world_id),
+        ).fetchone()
+        if not row:
+            return self.send_json(404, {"error": "That saved world was not found."})
+        return self.send_json(200, {
+            "snapshot": json.loads(row["snapshot"]),
+            "revision": row["revision"],
+            "isPublic": bool(row["is_public"]),
+            "updatedAt": row["updated_at"],
+        })
+
+    def world_save(self, db, user):
+        data = self.read_json(WORLD_SNAPSHOT_BYTES + 32_768)
+        snapshot = data.get("snapshot")
+        revision = data.get("revision", 0)
+        if not isinstance(snapshot, dict):
+            raise ValueError("World snapshot must be an object.")
+        if isinstance(revision, bool) or not isinstance(revision, int) or revision < 0:
+            raise ValueError("World revision must be a non-negative whole number.")
+        metadata = self.world_metadata(snapshot)
+        try:
+            encoded = json.dumps(snapshot, separators=(",", ":"), allow_nan=False)
+            metadata_json = json.dumps(metadata, separators=(",", ":"), allow_nan=False)
+        except (TypeError, ValueError):
+            raise ValueError("World snapshot must contain valid JSON values.")
+        if len(encoded.encode("utf-8")) > WORLD_SNAPSHOT_BYTES:
+            raise ValueError("World snapshot is too large to save.")
+        now = int(time.time())
+        with db:
+            changed = db.execute(
+                "INSERT INTO world_saves(user_id,world_id,metadata,snapshot,revision,updated_at) "
+                "VALUES(?,?,?,?,1,?) ON CONFLICT(user_id,world_id) DO UPDATE SET "
+                "metadata=excluded.metadata,snapshot=excluded.snapshot,"
+                "revision=world_saves.revision+1,updated_at=excluded.updated_at "
+                "WHERE world_saves.revision=?",
+                (user["id"], metadata["id"], metadata_json, encoded, now, revision),
+            )
+            if changed.rowcount != 1:
+                current = db.execute(
+                    "SELECT revision FROM world_saves WHERE user_id=? AND world_id=?",
+                    (user["id"], metadata["id"]),
+                ).fetchone()
+                return self.send_json(409, {
+                    "error": "This world changed on another device. Reopen it before saving.",
+                    "revision": current["revision"] if current else 0,
+                })
+        return self.send_json(200, {
+            "ok": True,
+            "worldId": metadata["id"],
+            "revision": revision + 1,
+            "updatedAt": now,
+        })
+
+    def world_delete(self, db, user):
+        data = self.read_json()
+        world_id = data.get("worldId")
+        if not isinstance(world_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", world_id):
+            raise ValueError("World id is invalid.")
+        deleted = db.execute(
+            "DELETE FROM world_saves WHERE user_id=? AND world_id=?",
+            (user["id"], world_id),
+        )
+        if deleted.rowcount != 1:
+            return self.send_json(404, {"error": "That saved world was not found."})
+        return self.send_json(200, {"ok": True})
+
+    def world_publish(self, db, user):
+        data = self.read_json()
+        world_id, is_public = data.get("worldId"), data.get("isPublic")
+        if not isinstance(world_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", world_id):
+            raise ValueError("World id is invalid.")
+        if not isinstance(is_public, bool):
+            raise ValueError("Choose whether the world should be public.")
+        changed = db.execute(
+            "UPDATE world_saves SET is_public=?,updated_at=? WHERE user_id=? AND world_id=?",
+            (int(is_public), int(time.time()), user["id"], world_id),
+        )
+        if changed.rowcount != 1:
+            return self.send_json(404, {"error": "That saved world was not found."})
+        return self.send_json(200, {"ok": True, "isPublic": is_public})
+
+    def world_gallery(self, db):
+        rows = db.execute(
+            "SELECT w.metadata,w.updated_at,u.username,p.display_name "
+            "FROM world_saves w JOIN users u ON u.id=w.user_id "
+            "LEFT JOIN player_profiles p ON p.user_id=u.id "
+            "WHERE w.is_public=1 ORDER BY w.updated_at DESC LIMIT 100"
+        ).fetchall()
+        return self.send_json(200, {"worlds": [
+            dict(json.loads(row["metadata"]), owner=row["display_name"] or row["username"],
+                 updatedAt=row["updated_at"])
+            for row in rows
+        ]})
+
+    def world_gallery_item(self, db, world_id):
+        row = db.execute(
+            "SELECT w.metadata,w.snapshot,w.updated_at,u.username,p.display_name "
+            "FROM world_saves w JOIN users u ON u.id=w.user_id "
+            "LEFT JOIN player_profiles p ON p.user_id=u.id "
+            "WHERE w.is_public=1 AND w.world_id=? ORDER BY w.updated_at DESC LIMIT 1",
+            (world_id,),
+        ).fetchone()
+        if not row:
+            return self.send_json(404, {"error": "That public world was not found."})
+        snapshot = json.loads(row["snapshot"])
+        snapshot.pop("gcode", None)
+        return self.send_json(200, {
+            "metadata": json.loads(row["metadata"]),
+            "snapshot": snapshot,
+            "owner": row["display_name"] or row["username"],
+            "updatedAt": row["updated_at"],
+        })
+
     def auth_route(self, db, route):
         if not self.rate_limit("auth", 12, 300):
             return self.send_json(429, {"error": "Too many sign-in attempts. Try again in a few minutes."})
@@ -407,6 +832,7 @@ class SocialHandler(SimpleHTTPRequestHandler):
             except sqlite3.IntegrityError:
                 return self.send_json(409, {"error": "That username or email is already registered."})
             row = db.execute("SELECT id,username FROM users WHERE id=?", (uid,)).fetchone()
+            ensure_player_profile(db, row)
         else:
             row = db.execute(
                 "SELECT id,username,salt,password_hash FROM users "
@@ -458,6 +884,7 @@ class SocialHandler(SimpleHTTPRequestHandler):
         if uid is None:
             return self.send_json(503, {"error": "Could not create a guest profile. Please try again."})
         row = db.execute("SELECT id,username FROM users WHERE id=?", (uid,)).fetchone()
+        ensure_player_profile(db, row)
         token = secrets.token_urlsafe(32)
         expires = now + SESSION_SECONDS
         db.execute(
@@ -1411,6 +1838,28 @@ class SocialHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.route() is False:
             self.send_json(404, {"error": "That page was not found."})
+
+    def do_OPTIONS(self):
+        if not urlsplit(self.path).path.startswith("/api/"):
+            self.send_json(404, {"error": "That page was not found."})
+            return
+        origin = self.headers.get("Origin", "")
+        allowed = {
+            entry.strip().rstrip("/")
+            for entry in os.environ.get("EMBERWAKE_ALLOWED_ORIGINS", "").split(",")
+            if entry.strip()
+        }
+        if not origin or origin.rstrip("/") not in allowed:
+            self.send_json(403, {"error": "This website is not allowed to use the account service."})
+            return
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Vary", "Origin")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
 
 def main():
