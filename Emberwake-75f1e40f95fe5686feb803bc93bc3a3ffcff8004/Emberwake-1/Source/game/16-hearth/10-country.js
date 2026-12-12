@@ -175,6 +175,8 @@ function hCountryMake() {
   C.sanct = null; if (typeof hSanctMake === 'function') hSanctMake();
   // what is met along the roads, and the waystones (49-wayside.js): after the sanctuary, on ground of its own
   C.way = null; if (typeof hWayMake === 'function') hWayMake();
+  // the rare things of each region (60-explore.js): last of all, by a hand of their own, their ids after every other's
+  hMatNodes();
   C.lay = 0;
   hBlocksBuild();
   C.ms = round(performance.now() - t0);
@@ -232,6 +234,7 @@ function hBlocksBuild() {
   if (typeof hWildBlocks === 'function') hWildBlocks();
   if (typeof hSanctBlocks === 'function') hSanctBlocks();
   if (typeof hWayBlocks === 'function') hWayBlocks();
+  hPostBlocks(); hEndBlocks();   // (the outposts: 60-explore.js; a rift's walls: 62-endgame.js)
   HFREE.gen++;   // (what is walked round has changed: the town's people look for their ways again)
   for (const b of C.blocks) {
     for (let j = floor(b.y0 / 64); j <= floor(b.y1 / 64); j++) for (let i = floor(b.x0 / 64); i <= floor(b.x1 / 64); i++) { const key = j * 8192 + i; let a = C.bgrid.get(key); if (!a) C.bgrid.set(key, a = []); a.push(b); }
@@ -248,7 +251,8 @@ function hTownBlocks() {
     const L = S.lots[key]; if (L.x === undefined) continue; under.push(hApron(hLotBox(key))); if (L.k === 'farm' || L.k === 'range') continue;
     // (a length of fence or wall takes its whole width, so that lengths side by side make one run: 58-decor.js)
     const s = hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), b = hLotBox(key), row = HB[L.k].row, w = HB[L.k].run ? b[2] - b[0] : max(4, min(b[2] - b[0] - 6, s.w - 4)), d = row === 'x' ? 5 : row === 's' ? min(b[3] - b[1] - 8, 14) : min(b[3] - b[1] - 6, max(12, round(s.h * .5)));
-    hBlock(L.x - w / 2, L.y - d, L.x + w / 2, L.y - 1, { lot: key });
+    if (HB[L.k].run && L.seed >= HFLIP) hBlock(L.x - 3, b[1] + 2, L.x + 3, L.y - 1, { lot: key });   // (a length turned to run north and south: its whole depth, and narrow: 59-construct.js)
+    else hBlock(L.x - w / 2, L.y - d, L.x + w / 2, L.y - 1, { lot: key });
   }
   hUnderSet(under);
   for (const key in S.lots) { const L = S.lots[key], row = hKeyRow(key), [mx, by] = hLotAt(key); if (L.x !== undefined || L.k === 'farm' || L.k === 'range' || L.k === 'yard') continue; const s = hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), w = min(key === HKEEP ? 104 : 60, s.w - 6); if (row === 'n') hBlock(mx - w / 2, by - (key === HKEEP ? 18 : 11), mx + w / 2, by, { lot: key }); else hBlock(mx - min(w, 22) / 2, HPLAN.s - 9, mx + min(w, 22) / 2, HPLAN.s - 1, { lot: key }); }

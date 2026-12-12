@@ -509,7 +509,7 @@ function hWayLight(s) {
   hSay('The waystone catches. Lamps along the roads of ' + R.name + ' answer it, one after another, out into the dark.', '#ffb347'); return false;
 }
 // whether a point lies in the safe ground about a lit waystone (17-sites.js asks, before anything comes up out of the country)
-function hWaySafe(x, y) { if (!HWAY.kept || !HC.way) return false; const r = BALANCE_CONFIG.travel.stone.safe; for (const s of HC.way.stones) if (HS.way.lit[s.reg] && abs(s.x - x) < r && abs(s.y - y) < r && hypot(s.x - x, s.y - y) < r) return true; return false; }
+function hWaySafe(x, y) { if (hCampSafe(x, y)) return true; if (!HWAY.kept || !HC.way) return false; const r = BALANCE_CONFIG.travel.stone.safe; for (const s of HC.way.stones) if (HS.way.lit[s.reg] && abs(s.x - x) < r && abs(s.y - y) < r && hypot(s.x - x, s.y - y) < r) return true; return false; }   // (the coven's camp is a safe place too: 61-modes.js)
 // whoever of yours rests by a lit waystone mends
 function hWayRest(u) {
   const T = BALANCE_CONFIG.travel.stone;

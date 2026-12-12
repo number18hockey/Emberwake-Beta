@@ -125,6 +125,7 @@ function hSoldierStats(a, u) {
   const C = HCLS[a.c], r = hRankOf(a), W = HARMS_W[hArmsW()], A = HARMS_A[hArmsA()], dl = hDrillOf(a.sq), k = u.maxhp ? u.hp / u.maxhp : a.hp, tav = hKindOn('tavern'), P = r >= 2 ? a.c : '', P2 = r >= 3 ? a.c : '';
   u.maxhp = round(C.hp * (1 + BALANCE_CONFIG.econ.soldier.hpRank * r) * (hTech('elite') ? 1.2 : 1)); u.hp = max(1, round(u.maxhp * k)); u.kit = C.kit; u.dm = C.dm * (1 + BALANCE_CONFIG.econ.soldier.dmRank * r) * W.dm * (tav ? 1.05 : 1); u.sh = (C.sh || 0) + (P === 'blade' ? .1 : 0); u.arm = (C.arm || 0) + A.arm * (C.light || a.c === 'bow' ? .6 : 1);   // (bows, scouts and medics go lighter)
   if (a.c === 'bow') u.dm *= 1 + hBowK();   // (the archery range: 36-buildings.js)
+  u.dm *= hVocK('army');   // (a lord's soldiers hit the harder, a high witch's the softer: 61-modes.js)
   u.spd = C.spd; u.skill = min(.95, .5 + .12 * r + .03 * (dl - 1)); u.nerve = 58 + 9 * r + 4 * (dl - 1) + (tav ? 6 : 0) + hRealmNerve() + (hTech('banners') ? 12 : 0); u.light = C.light || 0; u.fastK = a.c === 'scout' ? 1 : 0; u.sneak = a.c === 'scout' ? 1 : 0; u.name = a.n;
   // the arts of the ranks (12-units.js asks for each where a blow is struck or taken)
   u.riposte = P2 === 'blade'; u.rch = P === 'pike' ? 4 : 0; u.impale = P2 === 'pike'; u.rng = (P === 'bow' ? 1.16 : 1) * (a.c === 'bow' ? (1 + hBowK() / 2) * (hTech('skirm') ? 1.2 : 1) : 1); u.twin = P2 === 'bow'; u.sunder = P === 'axe'; u.whirl = P2 === 'axe'; u.dodge = P === 'scout' ? .15 : 0; u.cutter = P2 === 'scout';

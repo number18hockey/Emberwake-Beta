@@ -349,5 +349,81 @@ const BALANCE_CONFIG = {
     // paving: what a square of it (a tile of the ground) takes from the store, and gives back when it is lifted; most: the
     // most squares the town may lay
     pave: { stone: 1, back: 1, most: 2000 }
-  }
+  },
+  // ---- raising a building stage by stage; turning it, moving it and taking it down (16-hearth/59-construct.js) ----
+  // stages: how far along (0 to 1) a new building is when its footings go in, and when its frame goes up (before the first
+  // its ground is pegged out and what it is made of is piled beside it; after the second its walls rise inside the frame).
+  // settle: ticks a finished building takes to settle onto its footings. move: what moving one costs, as a share (fee) of
+  // all that went into it, each good rounded up. refund: what taking one down gives back of all that went into it. With
+  // the old masters' plans made (a rare work: 60-explore.js) a move costs plans.fee and taking down gives back plans.refund
+  construct: { stages: [.18, .5], settle: 28, move: { fee: .15 }, refund: .5, plans: { refund: .75, fee: 0 }, rubble: 2400 },
+  // ---- what each part of the country gives, the pack mule, and the outposts at the waystones (16-hearth/60-explore.js) ----
+  explore: {
+    // the rarer things that grow out in the country, by the kind of region: [node, how many in a region of that kind, how many
+    // more in each ring past the first]. Each node: the find it gives (into the satchel), how many a load, how many loads,
+    // ticks of work for a load, days until it grows back
+    nodes: { wood: [['heartoak', 1, 1], ['silverleaf', 2, 1]], fen: [['bogiron', 2, 1], ['nightshade', 2, 1]], crag: [['runeshard', 2, 1]], moor: [['silverleaf', 1, 0]], ash: [['runeshard', 1, 1]] },
+    node: { heartoak: { reag: 'heart', per: 1, of: 2, t: 80, back: 6 }, silverleaf: { reag: 'silverleaf', per: 2, of: 2, t: 40, back: 3 }, bogiron: { reag: 'bogiron', per: 2, of: 2, t: 70, back: 5 },
+      nightshade: { reag: 'nightshade', per: 2, of: 2, t: 40, back: 3 }, runeshard: { reag: 'runeshard', per: 1, of: 2, t: 90, back: 8 } },
+    // what the dark's things leave besides what they always did: [kind, find, how many, how often]
+    drops: [['dire', 'pelt', 1, .6]],
+    // a ruin, a barrow or an old mine made quiet: the chance of a grimoire, and of a lost plan (in the highlands, more of both)
+    ruin: { grimoire: .4, blueprint: .3, crag: 1.5 },
+    // a stronghold taken, by its rank (stockade, fort, castle, fortress): blacksteel out of its forge, ember-hearts out of its keep
+    spoils: { blacksteel: [0, 1, 2, 3, 4], emberheart: [0, 0, 0, 1, 2] },
+    // the pack mule (with stables in the town): how much more it carries, how fast it walks, how close it keeps
+    mule: { carry: 30, speed: 1.3, follow: 20 },
+    // an outpost at a lit waystone: its price; what its cart brings home each morning, by the kind of region; the chance of
+    // one of the region's finds with it; how fast the cart goes
+    outpost: { cost: { wood: 30, stone: 20, iron: 6 }, most: 6, speed: .9, find: .5,
+      cart: { wood: { wood: 10, food: 4 }, fen: { food: 6, ore: 4 }, crag: { stone: 10, ore: 4 }, moor: { food: 6, stone: 6 }, ash: { ember: 2, stone: 6 }, vale: { wood: 6, food: 6 } },
+      finds: { wood: ['heart', 'silverleaf', 'pelt'], fen: ['bogiron', 'nightshade', 'wisp'], crag: ['runeshard', 'grimoire'], moor: ['silverleaf'], ash: ['runeshard', 'blacksteel'], vale: ['silverleaf'] } },
+    // the rare works (made once each, at home): what each wants of the finds (and of the store), and what it does
+    works: {
+      beams: { rg: { heart: 3, silverleaf: 2 }, c: { planks: 10 }, build: 1.2 },
+      poultice: { rg: { silverleaf: 3, nightshade: 1 }, c: { food: 10 }, salve: 1.5 },
+      cloak: { rg: { pelt: 3, heart: 1 }, c: { food: 6 }, hp: 20 },
+      tools: { rg: { bogiron: 4 }, c: { iron: 6 }, gather: .75 },
+      edge: { rg: { nightshade: 3, wisp: 1 }, c: { iron: 4 }, dm: .12 },
+      lanterns: { rg: { wisp: 2, runeshard: 1 }, c: { iron: 4 }, night: .78 },
+      wards: { rg: { runeshard: 4, grimoire: 1 }, c: { stone: 20 }, gate: 1.33 },
+      studies: { rg: { grimoire: 2 }, c: { ember: 4 }, ess: 20 },
+      plans: { rg: { blueprint: 2 }, c: { planks: 10 } },
+      blacksteel: { rg: { blacksteel: 3, emberheart: 1 }, c: { iron: 10 }, dm: .15, arm: .05 },
+      hearthstone: { rg: { emberheart: 2 }, c: { relics: 2 }, fuel: .7 }
+    }
+  },
+  // ---- the ways a town can be played, chosen when its world is forged (16-hearth/61-modes.js) ----
+  // raids: how often they come (1 as always; 0 never), size: how many come, fuel: how fast the fire eats its wood, eat: how
+  // much the town eats, build: how fast it goes up, come: how soon wanderers come (less is sooner), gather: how much more a
+  // load gives, start: what the store starts with, moon: the Blood Moon every so many days (0 never), wagon: the coven's
+  // wagon carries so much (the coven's own mule: no stables needed), out: days the Last Hearth may be cold before it is lost
+  modes: {
+    classic: { raids: 1, size: 1, fuel: 1, eat: 1, build: 1, come: 1, gather: 0, moon: 7, start: {} },
+    realm: { raids: 0, size: 1, fuel: .5, eat: 1, build: 1.5, come: .7, gather: 0, moon: 0, start: { wood: 80, stone: 60, food: 40 } },
+    nomad: { raids: .5, size: 1, fuel: 1, eat: 1, build: 1, come: 1, gather: 1, moon: 7, start: { food: 20 }, wagon: 40, safe: 220, heal: 1.5 },
+    last: { raids: 1.4, size: 1.3, fuel: 1.6, eat: 1.25, build: 1, come: 1, gather: 0, moon: 4, start: {}, out: 1 }
+  },
+  // ---- the two callings: a lord of the field or a witch of the old ways, chosen once the fire is at fire (61-modes.js) ----
+  // army: how hard the soldiers strike; spoils: what a raid beaten leaves; spell: what a spell costs; ess: more essence
+  // at most; regen: how fast essence comes back
+  vocation: { fire: 3, lord: { army: 1.15, spoils: 1.5, spell: 1.15, ess: 0, regen: 1 }, witch: { army: .9, spoils: 1, spell: .75, ess: 30, regen: 1.5 } },
+  // ---- the Blood Moon (16-hearth/62-endgame.js) ----
+  // first: the first day it may rise; it rises at dusk (from) on its day and sets at dawn. size: the raid it brings is so much
+  // bigger; horde: the dark's own come down both roads, [so many, so many more for each level of the fire, at most]; reward:
+  // what the town has for seeing it out, and ember-hearts into the satchel
+  moon: { first: 6, from: .66, size: 1.6, horde: [4, 1, 12], douse: .004, reward: { relics: 2, ember: 10 }, heart: 1 },
+  // ---- the Shadow Rift (62-endgame.js) ----
+  // fire: the town level that opens it (or a stronghold taken); r: how far its broken walls stand from its heart; waves:
+  // how many; n: [foes in a wave at the first depth, more each depth, at most]; hp, dm: so much harder each depth past the
+  // first; seal: ticks of E to seal its heart; leave: walk this far from it and it throws you out; reward: by depth
+  rift: { fire: 4, r: 150, waves: 3, n: [3, 1, 9], hp: .18, dm: .08, seal: 90, leave: 640, gap: 90, reward: { ember: [4, 2], relics: [1, .5], blacksteel: [1, .34], emberheart: 3 } },
+  // ---- Rekindle the Ember (62-endgame.js) ----
+  // fire: the town level from which the ember may be rekindled (or every warden's hall taken, or a Last Hearth gone cold).
+  // legacy: what each thing done is worth, in embers of legacy; nr: each New Realm past the first, the dark is so much stronger
+  // and the legacy so much richer. heir: the heirlooms bought with banked embers, kept from one realm to the next: cost, by
+  // level; stock: wood, stone and food each new town begins with (and at once, when bought); carry: more in the pack;
+  // dm: harder blows; fuel: the hearth eats so much of what it did
+  rekindle: { fire: 6, legacy: { fire: 2, tier: 2, taken: 2, rift: 1, moon: 1, days: .1 }, nr: .1, nrLegacy: .25,
+    heir: { stores: { cost: [3, 6, 10], stock: 40 }, pack: { cost: [3, 6, 10], carry: 8 }, blade: { cost: [4, 8, 12], dm: .1 }, hearth: { cost: [4, 8], fuel: .85 } } }
 };

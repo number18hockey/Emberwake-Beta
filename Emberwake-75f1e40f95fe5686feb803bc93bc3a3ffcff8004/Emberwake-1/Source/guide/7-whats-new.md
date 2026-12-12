@@ -2,6 +2,22 @@
 
 Newest first.
 
+## Building you can watch, the far country, four ways to play, and the long game
+
+- **Building in stages.** A new building goes up where you can see it: its ground pegged out with logs and stone piled beside it, then the footings, then a timber frame with the walls rising inside it. When it is done, it settles onto its footings in a puff of dust.
+- **Turning, moving and taking down.** With a building in hand, **R** turns it about (a fence or wall run turned goes north and south). A finished building has **MOVE** on its card: put it down somewhere else for a fee of 15% of what went into it, leaving rubble behind. Taking a building down gives back half of what it cost.
+- **The regions' rare things.** Heartwood and silverleaf in the misty woods, bog iron and nightshade in the cursed marshes, runestone shards in the crags and the ash. Dire wolves leave pelts, ruins give up grimoires and lost blueprints, and a stronghold's vaults hold blacksteel and ember-heart crystals. **THE TOWN**, **FINDS** (**T**) shows them.
+- **The rare works.** Eleven things made once each from the finds: heartwood beams (faster building), a dire-pelt cloak (more health), bog-iron tools (quicker gathering), wisp lanterns (lighter nights), runestone wards (stronger gates and walls), grimoire studies (more essence), the old masters' plans (moving is free, taking down gives back three quarters), blacksteel arms, an ember-heart hearthstone and more.
+- **The pack mule.** With stables, a pack mule follows you and carries 30 more. **E** by it out in the country sends it home with your load.
+- **Outposts.** Beside a lit waystone, raise an outpost (30 wood, 20 stone, 6 iron). Every morning it sends a cart down the road with what its part of the country gives, and sometimes one of its finds. Six at most.
+- **Four ways to play.** **FORGE A NEW WORLD** has **PLAY**: **HEARTHKEEPER** (the hearth as it was), **REALM BUILDER** (no raids, faster building, a cheaper fire), **NOMAD COVEN** (a wagon and a portable brazier, camp pitched where you like, more from every load) and **LAST HEARTH** (survival: harder raids, a hungrier fire, and a day cold is the end).
+- **The two paths.** From a great fire, the town chooses who keeps it at **THE TOWN**, **LEGACY**, for good: the **FEUDAL COMMANDER** (harder soldiers, richer spoils, dearer spells) or the **HIGH WITCH** (cheaper spells, more essence and faster, softer soldiers).
+- **Blood moons.** From the sixth day, every seventh night (every fourth in the last hearth, never for a realm builder), the dark comes down both roads for the hearth with a big raid behind it. See it out with the fire burning for relics, ember and an ember-heart crystal.
+- **Shadow rifts.** From a beacon, or once you take a stronghold, a rift tears open far out in the country: a ring of broken stone with mutators (frenzy, iron, swarm, gloom, blight). Clear its three waves and seal its heart for ember, relics and blacksteel; the next opens deeper.
+- **Rekindle the ember.** At the undying fire (or with every warden's hall taken, or a last hearth gone cold), carry the town's ember into a new realm. Its worth is banked to buy heirlooms that every realm after keeps (stores to begin with, a bigger pack, harder blows, a thriftier fire), and each New Realm+ makes the dark 10% stronger. The old world stays in your list.
+- **THE TOWN**, **LEGACY** shows how the town is played, its path, the blood moons and rifts, and the ember.
+- **BALANCE_CONFIG** has new parts: `construct`, `explore`, `modes`, `vocation`, `moon`, `rift` and `rekindle`.
+
 ## A village that lives
 
 - **Trades you can see.** Woodcutters, quarrymen, blacksmiths, herbalists, innkeepers, scribes, watchmen and beastkeepers (and the farmers, miners, sawyers, masons and traders) each wear the coat and hat of their trade: the smith bare-armed in a leather apron, the scribe in a long robe with a quill in the hat, the watchman in a red tabard over mail. Each of the town has a **turn of mind** as well (diligent, hardy, steady, nimble, cheerful, sharp, gentle or grumbling), and the tip over them says what it does.

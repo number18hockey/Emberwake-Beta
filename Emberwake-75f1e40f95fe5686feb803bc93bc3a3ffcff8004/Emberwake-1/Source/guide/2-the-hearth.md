@@ -27,7 +27,7 @@ You are the warden: the one figure that is yours to walk.
 | **U** | the ledger at **UPGRADES**: what the council learns |
 | **J** | the ledger at **QUESTS**: what to do next, the town's next level, the deeds, the chronicle of all that has happened, and every key |
 | **M** | the war table: the whole country, and the day stopped |
-| **R** | the realm: its talk, its roll, the four houses, the market and the other hearths (once the fire is a campfire) |
+| **R** | the realm: its talk, its roll, the four houses, the market and the other hearths (once the fire is a campfire). With a building in hand, **R** turns it about instead (see *Laying a building out*) |
 | **Click** | a building for its card, the hearth to raise the fire, the road at a lamp for a gate |
 | **1x 2x 3x** | at the top right: how fast the day goes by. With an enemy near, it goes at its own pace whatever you chose |
 | **Esc** or **P** | the menu |
@@ -50,7 +50,7 @@ All the town's books are one window, the ledger, with a tab for each part of the
 | Tab | Key | What is in it |
 | --- | --- | --- |
 | **BUILD** | **B** | every building, in seven groups (the keep and homes; the land, with **CLEAR TREES**, lanterns, border braziers and wayfires; food and materials; craft and trade; defence and military; town life; mysticism), with its price, how many stand, and why it cannot be built now if it cannot. Point at one for what it does, what it becomes and the squares it takes. Under them, what is going up and how far along each is |
-| **THE TOWN** | **T** | **STORES**: every kind of thing the town keeps, and how each better thing is made. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron |
+| **THE TOWN** | **T** | **STORES**: every kind of thing the town keeps, and how each better thing is made. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron. **FINDS**: the rare things of each part of the country, how many you have, and the rare works made of them (see *The regions' rare things*). **LEGACY**: how this town is played, its path, the blood moons and rifts it has seen, and the ember (see *How it is played* and *The long game*) |
 | **THE ARMY** | **K** | **SQUADS**: each squad's drill and the next, the armoury, what rank teaches. **SOLDIERS**, **BEASTS** and **THE FALLEN** |
 | **FORGE & MAGIC** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and what the hearth itself can give: a salve, and an emberkin. Once you have found anything of witchcraft, the grimoire's five parts as well, with your essence beside them: **SPELLS** (which four are to hand), **RUNES**, **BREWS**, **LORE** and the **BESTIARY** |
 | **UPGRADES** | **U** | the upgrade trees: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & WITCHCRAFT**, each in four columns opened by the town's tiers, with what the council is learning along the top |
@@ -67,6 +67,10 @@ The fire's light claims **the land**: a broad, rounded stretch of ground about t
 - **Trees.** Put a building down on wooded ground and the trees under it (and just in front, where they would hide it) are marked to come down first; it waits until they have. Marked trees fall one at a time, quicker for each of the town with no trade who takes an axe to them (up to three), and every tile of wood felled is 2 wood in the store. **CLEAR TREES** (in **BUILD**, under **THE LAND**) marks trees ahead of time: press and drag over them on the land. The right button takes the marks off where it is pressed, or puts it away. An old ruin under a new building gives up its stone.
 - **Past the walls.** A **border brazier** (from a campfire) is set just outside the land. Built and lit, it claims a ring of ground about it, built on like the town's own for as long as the hearth burns. The town keeps one at a campfire, two from a great fire, three from a high beacon and four from a crown of embers. A **wayfire** is lit anywhere near where you stand, out in the country too, up to four of them: a light in the dark, and whoever rests by one mends.
 - **What stood there.** A street lamp, a garden tree, a fence or a signpost makes way for a building put down over it, and is back if the building is taken down.
+- **Going up.** A new building rises in stages you can watch. First its ground is pegged out, with logs and dressed stone piled beside it. Then the footings go in. From halfway, a timber frame stands with the walls rising inside it, more of them the further along it is. When it is done, it settles onto its footings in a puff of dust.
+- **Turning.** With a building in hand, **R** turns it about: the same building mirrored, its door on the other side. A length of fence or wall turned runs north and south instead of east and west, and stands in the way along that line.
+- **Moving.** A finished building you put down yourself (not the keep, nor the sanctuary's old brazier; not while it is being raised or is burning) has **MOVE** on its card. It comes up into your hand as a ghost, and you put it down again anywhere it would go. The movers take 15% of everything that went into it, each good rounded up, and rubble lies where it stood for a while.
+- **Taking down.** A building taken down gives back half of everything that went into it. With **THE OLD MASTERS' PLANS** made (see *The regions' rare things*), it gives back three quarters, and moving costs nothing.
 - **The ways between.** The town's people walk round buildings, not through them, and their feet wear the ground they cross most, first into a track and then a path, each quicker underfoot. Grass grows back over a way nobody walks any more. Paving you lay yourself (**PAVE THE GROUND**) never wears away.
 - **A town from before.** A town laid out on the old plots, along the street, keeps its buildings where they stand, each with the room it will grow into.
 - **Word across the top.** A deed, or something the council has learned, comes as a notice under the top bar, and goes again by itself. On a narrow window it stands beside the news down the left, or the news gives way to it while it is there.
@@ -740,6 +744,54 @@ At the crossroads of every stretch of country but the home vale stands a **wayst
 
 Every world has its waystones and the places by its roads, a world from before too.
 
+### The regions' rare things
+
+Each kind of country has something of its own that the home vale does not. What you gather of these goes into the satchel with your reagents, not into your pack, and **THE TOWN**, **FINDS** (**T**) shows what you have.
+
+| Where | What is found there |
+| --- | --- |
+| **THE MISTY WOODS** | **heartwood** from great oaks split by storms, **silverleaf** in the undergrowth, and **dire pelts** off the dire wolves (more often than not) |
+| **THE CURSED MARSHES** | **bog iron** and **nightshade** in the fens; **wraith essence** is what a bog wraith leaves when it falls |
+| **THE HIGHLANDS & RUINS** | **runestone shards** in the crags and the ash. A ruin, a barrow or an old mine made quiet may give up a **grimoire** and a **lost blueprint** (half as often again in the crags) |
+| **THE STRONGHOLDS** | **blacksteel** and **ember-heart crystals** out of the vaults of a stronghold you take: the greater it is, the more (up to four blacksteel and two ember-hearts from a fortress) |
+
+Hold **E** at a heartwood oak, a silverleaf bush, a bog-iron pool, a nightshade bush or a runestone outcrop to gather it. Each gives two loads, then grows back in a few days (heartwood in six, a runestone outcrop in eight). The outer rings have more of them. A world from before has them too, and they are laid down where nothing else of the country stands.
+
+**The rare works.** Each is made once, at **THE TOWN**, **FINDS**, from the finds and something from the store (not while the hearth is cold):
+
+| Work | What it wants | What it does |
+| --- | --- | --- |
+| **HEARTWOOD BEAMS** | 3 heartwood, 2 silverleaf, 10 planks | the town builds 20% faster |
+| **SILVERLEAF POULTICE** | 3 silverleaf, 1 nightshade, 10 food | the town's salves mend 50% more |
+| **DIRE-PELT CLOAK** | 3 dire pelts, 1 heartwood, 6 food | 20 more health for you |
+| **BOG-IRON TOOLS** | 4 bog iron, 6 iron | whatever you gather takes a quarter less time |
+| **NIGHTSHADE EDGE** | 3 nightshade, 1 wraith essence, 4 iron | your blade strikes 12% harder |
+| **WISP LANTERNS** | 2 wraith essence, 1 runestone shard, 4 iron | the nights fall 22% lighter |
+| **RUNESTONE WARDS** | 4 runestone shards, 1 grimoire, 20 stone | gates and walls stand a third longer |
+| **GRIMOIRE STUDIES** | 2 grimoires, 4 ember | 20 more essence |
+| **THE OLD MASTERS' PLANS** | 2 lost blueprints, 10 planks | a building taken down gives back three quarters, and moving one costs nothing |
+| **BLACKSTEEL ARMS** | 3 blacksteel, 1 ember-heart, 10 iron | 15% harder blows and 5% more armour |
+| **EMBER-HEART HEARTHSTONE** | 2 ember-hearts, 2 relics | the fire eats 30% less wood |
+
+### The pack mule
+
+Once the town has **stables**, a pack mule comes out of them and follows you. While it is at your heel you carry **30 more**. Out in the country, **E** by it sends it home with everything in your pack: it walks back to Hearthhold by itself, the store takes the load, and it comes back to you. It walks through whatever stands in the way, and if you take the road or get far ahead, it is soon at your heel again. If the stables are taken down, the mule goes with them, and whatever it carried goes into the store.
+
+### Outposts
+
+Beside a **lit waystone**, hold **E** to raise an **outpost** for **30 wood, 20 stone and 6 iron** (from your pack or the store): a brazier and a guard post at the crossroads. From the next morning on, every morning each outpost sends a cart down the road to the town with what its part of the country gives, and half the time one of that country's finds as well:
+
+| Country | Each cart |
+| --- | --- |
+| the woods | 10 wood, 4 food |
+| the fens | 6 food, 4 ore |
+| the crags | 10 stone, 4 ore |
+| the moors | 6 food, 6 stone |
+| the ash | 2 ember, 6 stone |
+| the vales | 6 wood, 6 food |
+
+The town keeps six outposts at most. **E** at one says what its carts bring. The carts can be seen on the road, and what they bring is told when they arrive.
+
 ## Strongholds
 
 ![A fortress stormed: its gate broken in, the fight in the outer ward, and the inner wall and the keep beyond](pictures/hearth_fortress.jpg)
@@ -934,6 +986,65 @@ From a **GREAT FIRE** you can swear to one. Give to its chest (25 silver, or the
 ![A hearth of the realm: an envoy, its wares, and a raid](pictures/hearth_realm_hearths.jpg)
 
 The realm goes on while you play: its hearths grow, raid each other, raise their fires and change their prices, a day of the realm for each day of yours.
+
+## How it is played
+
+When you forge a world (**FORGE A NEW WORLD**), **PLAY** chooses how its hearth is played. A town opened from the title with **ENTER THE HEARTH**, and every town begun before, is a **HEARTHKEEPER**'s. **THE TOWN**, **LEGACY** says which way a town is played.
+
+| Way | What changes |
+| --- | --- |
+| **HEARTHKEEPER** | the hearth as it always was: build, be raided, push back the dark. A blood moon rises every seventh night from the sixth day (see *The long game*) |
+| **REALM BUILDER** | nobody raids you and no blood moon rises. The store begins with 80 wood, 60 stone and 40 food more, the town goes up half as fast again, the fire eats half the wood, and wanderers come sooner. Build what you like |
+| **NOMAD COVEN** | a wagon and a portable brazier from the start. The wagon follows you like a pack mule (no stables wanted) and carries 40 more; every load you gather gives one more; and the coven pitches camp out in the country (below). Raids come half as often. The store begins with 20 more food |
+| **LAST HEARTH** | survival. Raids come 40% more often and 30% bigger, the fire eats 60% more wood, the town eats a quarter more, and a blood moon rises every fourth night. Let the hearth stay cold for a whole day and it is over: all that is left is to rekindle the ember |
+
+**The coven's camp.** Out in the country (not in the town, nor under a stronghold's walls, nor with enemies about), with the wagon at your heel, hold **E** behind it to **pitch camp**: the coven's brazier and a tent. While it stands, the wild keeps off its ground as it does at a lit waystone, whoever of yours rests by it mends, and if you fall near it you wake there. Hold **E** behind the wagon somewhere else to **move the camp** there, or at the camp to **strike** it. There is one camp at a time, and it is kept with the town.
+
+### The two paths
+
+Once the fire is a **great fire**, the town must choose who keeps it. Until it does, it says so once a day, the **TOWN** tab wears a gold mark, and **QUESTS**, **NOW** has a line for it. Choose at **THE TOWN**, **LEGACY**: press a path and you are asked once more before it is taken, since the choice is for good. Nothing pops up in the middle of play to be chosen by a stray click.
+
+| | **FEUDAL COMMANDER** | **HIGH WITCH** |
+| --- | --- | --- |
+| Soldiers | strike 15% harder | strike 10% softer |
+| A raid beaten | is stripped for half as much again | leaves what it always did |
+| Spells | cost 15% more | cost a quarter less |
+| Essence | as it was | 30 more at most, and it fills half as fast again |
+
+## The long game
+
+### The blood moon
+
+On its day (from the sixth day, then every seventh in a hearthkeeper's town and a coven's, every fourth in the last hearth, never in a realm builder's), a **blood moon** rises at dusk. The night goes red. The dark's own come down both roads for the hearth, four of them and one more for each level of the fire (twelve at most): dire wolves, wraiths and cultists, and black knights once the town is a beacon. They fight whatever of yours they meet, and at the hearth they tear at its fire, which burns down the faster for it. From a campfire up, a rival warden's raid rides with them, a big one. Keep the fire burning until dawn and the moon sets: whatever of the dark is left goes, and the town is given **2 relics, 10 ember and an ember-heart crystal**. If it sets on a cold hearth, nothing is given. **THE TOWN**, **LEGACY** says when the next one rises.
+
+### Shadow rifts
+
+Once the town is a **beacon**, or as soon as you take a stronghold, a **shadow rift** tears open somewhere far out in the country. The war table shows where. It is a ring of broken black stones about a purple heart, with three gaps to come in by, and each has one or more **mutators**, more the deeper it goes (three at most):
+
+| Mutator | What it does |
+| --- | --- |
+| **FRENZY** | they hit harder and move faster |
+| **IRON** | they are tougher, and armoured |
+| **SWARM** | half as many again, and frailer |
+| **GLOOM** | the dark inside the ring is deeper |
+| **BLIGHT** | standing in it eats at you |
+
+Step inside the ring and the rift **wakes**: three waves come out of it one after another, three foes in the first depth's waves and one more for each depth past it (nine at most), each depth harder and tougher than the last, witches and black knights from the third depth, and now and then a bone golem from the fifth. Once the last wave is down, hold **E** at its heart to **seal** it: ember and relics to the store and blacksteel to the satchel, more the deeper it was, and an ember-heart crystal at every third depth. The next rift opens a day later, one depth deeper. Fall inside it, or walk well away from it, and what came out goes back in: the rift waits, still open, for you to come back.
+
+### Rekindle the ember
+
+The town's **ember** is worth something: 2 for each level of the fire, 2 for each tier, 2 for each stronghold taken, 1 for each depth of the deepest rift sealed, 1 for each blood moon weathered, and 1 for every ten days. **THE TOWN**, **LEGACY** shows what it is worth now.
+
+Once the fire is **THE UNDYING FIRE**, or every warden's hall is taken, or a last hearth has gone cold, **REKINDLE THE EMBER** carries it into a new realm. The old world is kept in your list just as it is, its ember marked as passed on, and a new world is forged in the same way of play, with the same name and the next number after it. The ember is banked: the embers it was worth, with any banked before, are kept from realm to realm, and buy **heirlooms** at **THE TOWN**, **LEGACY** that every realm after keeps:
+
+| Heirloom | Each level | Embers |
+| --- | --- | --- |
+| **THE FOUNDERS' STORES** | 40 wood, 40 stone and 40 food for every new town (and at once, when bought) | 3, 6, 10 |
+| **A WAYFARER'S PACK** | 8 more in your pack | 3, 6, 10 |
+| **THE OLD BLADE** | 10% harder blows | 4, 8, 12 |
+| **THE FIRST HEARTHSTONE** | the fire eats 15% less wood | 4, 8 |
+
+Each realm after the first is a **New Realm+**: the dark is 10% stronger for each one (its creatures tougher and harder-hitting), and the ember is worth a quarter more for each.
 
 ## On a phone or tablet
 

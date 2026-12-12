@@ -75,6 +75,8 @@ function hConquer(s, K, x, y) {
   got.push(['The dark pulls back from ' + R.name + ': the wild hunts there far less, and the night falls lighter.', '#8fd8ff']);
   const st = HC.way && HC.way.stones ? HC.way.stones.find(w => w.reg === s.reg) : null;
   if (st && S.way && !S.way.lit[s.reg]) { S.way.lit[s.reg] = hTownDay(); hWayKeptFix(); S.seen[s.reg] = 1; TOWN.bkey = ''; if (typeof hFogReveal === 'function') hFogReveal(st.x, st.y, BALANCE_CONFIG.travel.stone.see); got.push(['The waystone of ' + R.name + ' is lit for you.', '#ffb347']); }
+  hMatSpoils(rank, got, x, y);   // (blacksteel and ember-heart crystals out of its vaults: 60-explore.js)
+  hEndConquer(s);   // (a rift tears open where the dark was driven out: 62-endgame.js)
   // its smiths' craft
   if (rank >= C.metal.rank && Q.metal < C.metal.most) {
     Q.metal++; const f = hForgeLv();

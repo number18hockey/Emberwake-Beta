@@ -93,7 +93,7 @@ function hRate(res) {
   return r;
 }
 // how long a wanderer takes to come, against the plain wait: a tavern (more at each level), lamplighters
-const hComeK = () => { const t = hKindOn('tavern'); return (t ? [1, .5, .42, .35][HS.lots[t].lv] || .5 : 1) * (hTech('lamps') ? .67 : 1) * (hTierHas(2) ? .83 : 1) * hTreeComeK() * hInnK(); };   // (a hamlet: word of it gets about. An innkeeper at the door: 54-trades.js)
+const hComeK = () => { const t = hKindOn('tavern'); return (t ? [1, .5, .42, .35][HS.lots[t].lv] || .5 : 1) * (hTech('lamps') ? .67 : 1) * (hTierHas(2) ? .83 : 1) * hTreeComeK() * hInnK() * hModeK('come'); };   // (the Realm Builder: word gets about the faster, 61-modes.js)   // (a hamlet: word of it gets about. An innkeeper at the door: 54-trades.js)
 
 // ---------------- the council ----------------
 // br: 0 the trades, 1 the town, 2 the road (the old lists: hBookCouncil). tier: its column in the upgrade trees, opened by

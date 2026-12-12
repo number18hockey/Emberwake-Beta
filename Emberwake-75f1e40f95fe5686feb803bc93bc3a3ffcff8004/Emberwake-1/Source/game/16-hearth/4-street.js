@@ -16,10 +16,10 @@ function buildHearthground() {
 // one lot's picture, its middle at mx, standing on the line by: what is built, and what is going up
 function hLotDraw(c, L, mx, by) {
   const cur = L.lv > 0 ? hearthSprite(L.k, L.lv, L.seed) : null, nx = L.up ? hearthSprite(L.k, L.lv + 1, L.seed) : null;
-  if (cur) c.drawImage(cur.cv, mx - cur.ax, by - cur.h);
+  if (cur && !hConSettleDraw(c, L, cur, mx, by)) c.drawImage(cur.cv, mx - cur.ax, by - cur.h);   // (just finished, it settles onto its footings: 59-construct.js)
   if (nx) {
-    if (!cur) { const hg = clamp(round(nx.h * (.1 + .9 * L.b)), 2, nx.h); c.drawImage(nx.cv, 0, nx.h - hg, nx.w, hg, mx - nx.ax, by - hg, nx.w, hg); }
-    hScaffold(c, mx - nx.ax, by, nx.w, nx.h, L.b);
+    if (!cur) hConStageDraw(c, L, nx, mx, by);   // (a new one goes up stage by stage: pegged out, footings, frame, walls)
+    else hScaffold(c, mx - nx.ax, by, nx.w, nx.h, L.b);
   }
   return cur || nx;
 }

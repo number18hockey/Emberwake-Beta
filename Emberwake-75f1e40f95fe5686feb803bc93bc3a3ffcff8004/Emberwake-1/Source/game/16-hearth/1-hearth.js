@@ -167,7 +167,7 @@ function hearthNew() {
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
   return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, told: {},
-    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank(), life: hLifeBlank() };
+    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0 }, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank(), life: hLifeBlank(), ...hExploreBlank(), ...hModesBlank(), ...hEndBlank() };
 }
 function hearthLoad(d) {
   hFeelReset();
@@ -175,7 +175,7 @@ function hearthLoad(d) {
   hArmyLoad(null, null);
   if (d === undefined) { HS = null; return; }
   // (the country keeps the size it was begun at: a world saved before the country grew has no word of it, and is the old five by three)
-  const S = hearthNew(); HS = S; if (!d || typeof d !== 'object') { hCountrySize(S.cv); return; }
+  const S = hearthNew(); HS = S; if (!d || typeof d !== 'object') { hCountrySize(S.cv); hModeFresh(S); return; }   // (a new town: how it is to be played, and what a rekindled ember brings to it. 61-modes.js)
   S.cv = d.cv === 2 ? 2 : 1; hCountrySize(S.cv);
   S.fire = clamp(d.fire | 0, 0, HFIRE.length - 1); S.fuel = clamp(num(d.fuel, 0), 0, 1); S.come = num(d.come, 0); S.eat = num(d.eat, 0); S.hungry = max(0, d.hungry | 0); S.days = max(0, num(d.days, 0));
   for (const r of HRES) S.stock[r] = max(0, num(d.stock && d.stock[r], 0));
@@ -202,6 +202,7 @@ function hearthLoad(d) {
   if (d.drop && isFinite(d.drop.x) && isFinite(d.drop.y) && d.drop.pack) { S.drop = { x: +d.drop.x, y: +d.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, d.drop.pack[r] | 0); }
   if (d.cmd && isFinite(d.cmd.x) && isFinite(d.cmd.y)) S.cmd = { x: +d.cmd.x, y: +d.cmd.y, hp: clamp(num(d.cmd.hp, 1), .1, 1) };
   hFreeLoad(S, d); hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch); hTierLoad(S, d); hSanctLoad(S, d.sanct); hWayLoad(S, d.way); hOrdersLoad(S, d.orders); hConqLoad(S, d.conq); hLifeLoad(S, d.life);
+  hExploreLoad(S, d); hModesLoad(S, d); hEndLoad(S, d);   // (60-explore.js, 61-modes.js, 62-endgame.js)
   hAssign();
 }
 function hearthSave() {
@@ -209,7 +210,7 @@ function hearthSave() {
   for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; if (L.rx) lots[k].rx = L.rx; if (L.x !== undefined) { lots[k].x = L.x; lots[k].y = L.y; } }
   const stock = {}; for (const r of HRES) stock[r] = r1(S.stock[r]);
   return Object.assign({ v: 3, cv: S.cv, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => f.post ? [f.n, f.sk, f.job || 0, f.post] : [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), told: S.told, born: S.born,
-    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave(), orders: hOrdersSave(), conq: hConqSave(), life: hLifeSave() }, hTierSave());
+    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave(), orders: hOrdersSave(), conq: hConqSave(), life: hLifeSave() }, hTierSave(), hExploreSave(), hModesSave(), hEndSave());
 }
 // what of the town cannot be walked through, as one word: when it changes, the ground is read again
 function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate.e.lv + ':' + hClaim().key; for (const k in S.lots) { const L = S.lots[k]; s += k + L.k + (L.lv + (L.up ? 1 : 0)) + (L.x !== undefined ? '@' + L.x + ',' + L.y : ''); } return s; }
@@ -246,17 +247,18 @@ function hUpgradeWhy(key) { const L = HS.lots[key], N = L && hNext(L); if (!L ||
 function hUpgrade(key) { if (hUpgradeWhy(key)) { sfx('deny'); return false; } const L = HS.lots[key]; hGrowWhy(key); const fell = HFREE.chk.fell.slice(); for (const r of HFREE.chk.ruin) delete HS.ruins[r]; hPay(hNext(L).c); L.up = 1; L.b = 0; HS.queue.push(key); if (fell.length) hFellAdd(fell, key); sfx('place', 0); hDirty(); return true; }
 function hBuilt(key) {
   const L = HS.lots[key]; L.lv++; L.up = 0; L.b = 0; HS.queue = HS.queue.filter(k => k !== key); delete HWORK.told[key];
-  hSay('The ' + hDef(L).n.toLowerCase() + ' is finished.', '#ffd35a'); sfx('craft', 0); hDirty(); hAssign(); hFeelBuilt(key);
+  hSay('The ' + hDef(L).n.toLowerCase() + ' is finished.', '#ffd35a'); sfx('craft', 0); hDirty(); hAssign(); hFeelBuilt(key); hConBuilt(key);   // (it settles onto its footings: 59-construct.js)
   if (L.k === 'keep') { G.banner = { text: hDef(L).n + ' STANDS', sub: HKEEP_SAY[L.lv - 1], t: 0 }; sfx('quest', 0); }   // (the keep is proclaimed, on the scroll)
   else if (L.lv > 1) hToast(hDef(L).n, 'raised to level ' + L.lv + ' of ' + HB[L.k].lv.length, HUI.gold, HUI_IC.up);
   const [rx, ry] = hLotAt(key); hFx('ring', rx, ry - 6, { life: 26, r: 30, col: '#ffd35a' }); hVilCheer(rx);
 }
-// (taking a thing down gives back half of what went into it)
+// (taking a thing down gives back a share of what went into it, half unless the old masters' plans are made, and leaves
+// rubble a while: 59-construct.js)
 function hRaze(key) {
-  const L = HS.lots[key]; if (!L) return; const D = HB[L.k], back = HCOST.map(() => 0);
+  const L = HS.lots[key]; if (!L) return; const D = HB[L.k], back = HCOST.map(() => 0), share = hConRefund();
   for (let l = 0; l < L.lv + (L.up ? 1 : 0) && l < D.lv.length; l++) D.lv[l].c.forEach((n, k) => { back[k] += n | 0; });
-  HCOST.forEach((r, k) => { HS.stock[r] = min(max(hCap(), HS.stock[r]), HS.stock[r] + floor(back[k] / 2)); });
-  if (L.wf) L.wf.gone = true;
+  HCOST.forEach((r, k) => { HS.stock[r] = min(max(hCap(), HS.stock[r]), HS.stock[r] + floor(back[k] * share)); });
+  if (L.wf) L.wf.gone = true; hConRubble(key);
   delete HS.lots[key]; HS.queue = HS.queue.filter(k => k !== key); for (const f of HS.folk) if (f.job === key) hFolkFree(f);
   for (const e of HS.fell) if (e[1] === key) e[1] = 0; hFellWaitSet();   // (its trees stay marked, for nobody in particular)
   hSay('The ' + D.n.toLowerCase() + ' is taken down.'); sfx('brk', 0); hDirty(); hAssign();
@@ -306,7 +308,7 @@ function hearthTick() {
   if (S.born === undefined) S.born = worldDays();
   // the fire eats wood out of the store; unfed it burns low
   if (S.fire > 0) {
-    S.fuel -= (.5 + .25 * S.fire) / 36000;
+    S.fuel -= (.5 + .25 * S.fire) * hFuelK() / 36000;   // (hFuelK: how the hearth is played, and an ember-heart hearthstone. 61-modes.js)
     if (S.doused > 0) S.doused--;   // (put out by raiders: it takes a while to coax back)
     else if (S.fuel < .45 && S.stock.wood >= hFeedCost()) { S.stock.wood -= hFeedCost(); S.fuel = min(1, S.fuel + .5); }
     if (S.fuel <= 0) { S.fuel = 0; if (!S.low) { S.low = 1; hSay('The fire burns low. It needs wood.', '#ff9a8a'); } } else if (S.low && S.fuel > .2) S.low = 0;
@@ -319,7 +321,7 @@ function hearthTick() {
   // work by daylight: what is made waits at the yard until someone carries it in (a workshop takes what it works from the store)
   if (day && !hRaidOn()) for (const key in S.lots) { const L = S.lots[key]; if (L.lv < 1 || !hJob(HB[L.k])) continue; const n = hWorkers(key); if (n) hWorkTick(key, L, n); }
   // mouths (the first three find their own; a beast in the pens eats as it is fed: 19-beasts.js)
-  S.eat += max(0, S.folk.length + S.army.length - 3) * 8 * (1 - hThrift()) / 36000;   // (a mill grinds it further)
+  S.eat += max(0, S.folk.length + S.army.length - 3) * 8 * (1 - hThrift()) * hModeK('eat') / 36000;   // (a mill grinds it further. The Last Hearth: hungrier. 61-modes.js)
   while (S.eat >= 1) { S.eat--; if (S.stock.food >= 1) { S.stock.food--; S.hungry = 0; } else if (++S.hungry === 7) hSay('There is nothing to eat. Hungry hands work at half the pace.', '#ff9a8a'); }
   if (S.hungry > 40 && S.folk.length > 3) { const f = S.folk.filter(q => !q.out).pop(); if (f) { S.folk.splice(S.folk.indexOf(f), 1); S.hungry = 12; hSay(f.n + ' has left to find food elsewhere.', '#ff9a8a'); hAssign(); } }
   // wanderers come to the light
@@ -328,6 +330,7 @@ function hearthTick() {
   hDefTick();   // (the bell: 43-defence.js)
   hFolkTick(day && !hRaidOn());
   hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hWitchTick(); hEconTick(); hWorksTick(); hRealmTick(); hVilTick(); hFeelTick(); hFreeTick(); hLifeTick();
+  hExploreTick(); hModesTick(); hEndTick();   // (the mule, the outposts' carts: 60-explore.js; the camp and the cold: 61-modes.js; blood moons and rifts: 62-endgame.js)
   // something was built, raised or taken down: what can be walked through is read again
   if (TOWN.t % 6 === 0) { const k = hBlockKey(); if (k !== TOWN.bkey) { TOWN.bkey = k; hCountryTown(); hBlocksBuild(); } }
   for (let i = TOWN.feed.length - 1; i >= 0; i--) if (++TOWN.feed[i].t > 330) TOWN.feed.splice(i, 1);
@@ -377,6 +380,7 @@ function hearthKey(k, e) {
   // (the ledger's tabs: B T K F U J, and L for the town's people. A key opens its tab, or shuts it if it is the one open.
   // F is a tab's key on a keyboard; a phone's USE still sends it as the use key, and never comes this way)
   { const tab = HLED_KEY[k]; if (tab && swap) { if (k === 'KeyL') hLedger('town', open === 'town' && HLED.tab === 'town' && HLED.sec.town === 'people' ? undefined : 'people'); else hLedger(tab); pressed[k] = false; keys[k] = false; return true; } }
+  if (k === 'KeyR' && !open && TOWN.place && hConTurn()) { pressed[k] = false; return true; }   // (a building in hand turns about: 59-construct.js)
   if (k === 'KeyR' && hRealmOn() && swap) { hRealmOpen(); pressed[k] = false; return true; }
   if (k === 'Tab') { if (!open) hCmdView(!TOWN.cmdv); pressed[k] = false; return true; }
   // (a panel is open: Escape and P close it the old way, the sound key still works, and nothing else is anyone's)

@@ -82,8 +82,8 @@ const hLotNum = key => key[0] === 'b' ? 100 + (parseInt(key.slice(1), 10) | 0) :
 // Pointing on the far side of the road's middle puts it on the far side, its front on the grid run back from the road's
 // near edge (and never over the road); pointing on the near side puts it on the near side, its back on the grid run
 // down from the road's far edge
-function hGridAt(kind, mx, my, seed) {
-  const B = BALANCE_CONFIG.build, c = B.cell, [fw, fd] = hFoot(kind, 1, seed), gx = hMid() - c / 2, [rn, rs] = B.street;
+function hGridAt(kind, mx, my, seed, lv) {
+  const B = BALANCE_CONFIG.build, c = B.cell, [fw, fd] = hFoot(kind, lv || 1, seed), gx = hMid() - c / 2, [rn, rs] = B.street;   // (lv: a building being moved, at the level it stands at)
   const x0 = gx + round((mx - fw * c / 2 - gx) / c) * c;
   const y1 = my < (rn + rs) / 2 ? min(rn, rn + round((my + fd * c / 2 - rn) / c) * c) : max(rs, rs + round((my - fd * c / 2 - rs) / c) * c) + fd * c;
   return [x0 + fw * c / 2, y1];
@@ -132,14 +132,15 @@ function hSpotWhy(kind, box, skip, grow) {
   return '';
 }
 // why a kind cannot be put down with its foot at (x, y) ('' if it can). o.seed: its look; o.skip, o.lv: a lot raised in
-// place to that level (only its room to grow is asked)
+// place to that level (only its room to grow is asked); o.move, o.lv: a lot of that level being moved (the ground is
+// asked as for anything new, where it stands now not counted; it is already the town's, and paid for: 59-construct.js)
 function hFreeWhy(kind, x, y, o) {
-  const c = BALANCE_CONFIG.build.cell, grow = !!(o && o.skip); HFREE.chk = { fell: [], ruin: [], bad: [], box: null };
+  const c = BALANCE_CONFIG.build.cell, grow = !!(o && o.skip), mv = !!(o && o.move); HFREE.chk = { fell: [], ruin: [], bad: [], box: null };
   if (!HB[kind] || !HC.k) return 'not here';
   const [fw, fd] = hFoot(kind, (o && o.lv) || 1, o && o.seed), box = HFREE.chk.box = [x - fw * c / 2, y - fd * c, x + fw * c / 2, y];
-  const kw = grow ? '' : hKindWhy(kind, false); if (kw) return kw;
-  const sw = hSpotWhy(kind, box, grow ? o.skip : null, grow); if (sw) return sw;
-  const short = grow ? '' : hLack(HB[kind].lv[0].c); return short ? 'not enough ' + short : '';
+  const kw = grow || mv ? '' : hKindWhy(kind, false); if (kw) return kw;
+  const sw = hSpotWhy(kind, box, grow ? o.skip : mv ? o.move : null, grow); if (sw) return sw;
+  const short = grow || mv ? '' : hLack(HB[kind].lv[0].c); return short ? 'not enough ' + short : '';
 }
 // a lot about to be raised a level: whether its picture, wider, has the room
 // (HFREE.chk is left with what would be felled for it: nothing, unless it grows wider)
@@ -337,8 +338,8 @@ function hFreeMarks(c) {
 }
 // where the thing in hand would go now: { x, y, why, chk }, worked out once for each square it is over
 function hPlaceGhost() {
-  const P = TOWN.place; if (!P || P.k === 'gate' || P.k === 'clear' || P.k === 'pave') return null; const [x, y] = hGridAt(P.k, TOWN.mx, TOWN.my, P.seed), key = x + ',' + y + ':' + TOWN.t;
-  if (P.g && P.g.key === key) return P.g; const why = hFreeWhy(P.k, x, y, { seed: P.seed }); return P.g = { x, y, why, chk: HFREE.chk, key, at: x + ',' + y };
+  const P = TOWN.place; if (!P || P.k === 'gate' || P.k === 'clear' || P.k === 'pave') return null; const [x, y] = hGridAt(P.k, TOWN.mx, TOWN.my, P.seed, P.lv), key = x + ',' + y + ':' + TOWN.t;
+  if (P.g && P.g.key === key) return P.g; const why = P.move ? hConMoveWhy(P, x, y) : hFreeWhy(P.k, x, y, { seed: P.seed }); return P.g = { x, y, why, chk: HFREE.chk, key, at: x + ',' + y };   // (one being moved: 59-construct.js)
 }
 // over the ground while it is in hand: the squares it would take, green where it will go and red where it will not;
 // a notch on each tree that would come down first; and a ghost of it
@@ -349,7 +350,7 @@ function hGhostDraw(c, k) {
   hFrame(c, round(b[0]), round(b[1]), round(b[2] - b[0]), round(b[3] - b[1]), edge, 6);
   for (const o of g.chk.bad) { c.fillStyle = 'rgba(255,107,107,.45)'; c.fillRect(hTileX(o) - 8, hTileY(o) - 8, 16, 16); }
   for (const o of g.chk.fell) { const x = hTileX(o), y = hTileY(o); c.fillStyle = '#ffd35a'; c.fillRect(x - 2, y, 5, 1); c.fillRect(x, y - 2, 1, 2); }
-  const s = hearthSprite(P.k, 1, P.seed); c.globalAlpha = ok ? .62 + .12 * k : .38; c.drawImage(s.cv, round(g.x - s.ax), round(g.y - s.h)); c.globalAlpha = 1;
+  const s = hearthSprite(P.k, P.lv || 1, P.seed); c.globalAlpha = ok ? .62 + .12 * k : .38; c.drawImage(s.cv, round(g.x - s.ax), round(g.y - s.h)); c.globalAlpha = 1;
 }
 // CLEAR TREES in hand: the square of tiles it marks
 function hClearDraw(c, k) {

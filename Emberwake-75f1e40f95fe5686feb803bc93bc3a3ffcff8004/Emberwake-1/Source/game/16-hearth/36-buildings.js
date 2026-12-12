@@ -21,7 +21,7 @@ const hThrift = () => hGive('mill', 'thrift') + hTreeThrift();   // (tithe barns
 const hBowK = () => hGive('range', 'bowk');
 const hSalveLv = () => hGive('apothecary', 'salve');
 const hSalveMax = () => HSALVE_MAX + hSalveLv();
-const hSalveMend = () => .45 + .07 * hSalveLv();
+const hSalveMend = () => (.45 + .07 * hSalveLv()) * hRareK('salve');   // (a silverleaf poultice: 60-explore.js)
 const hSalveFood = () => hSalveLv() ? ceil(HGEAR_SALVE.food / 2) : HGEAR_SALVE.food;
 const hEssMore = () => hGive('spire', 'ess');
 const hSpellK = () => hGive('spire', 'spell');

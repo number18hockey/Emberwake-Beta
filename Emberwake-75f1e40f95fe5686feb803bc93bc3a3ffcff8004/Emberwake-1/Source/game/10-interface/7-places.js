@@ -230,7 +230,7 @@ function forgeRoll() { FORM.seed = rollSeed(); FORGE.t = performance.now(); sfx(
 const DARK_N = ['GENTLE', 'TRUE', 'CRUEL'], DARK_D = ['easy', 'normal', 'hard'];
 // THE DARK starts where the player's own setting is, but never below TRUE: forging a world never makes a CRUEL player's game gentler
 const darkPre = () => max(1, DARK_D.indexOf(SETTINGS.diff));
-function forgeGo() { UI.focus = null; if (DARK_D[FORM.dark]) { SETTINGS.diff = DARK_D[FORM.dark]; saveSettings(); } createWorld({ name: FORM.name.trim() || 'World', seed: FORM.seed, size: FORM.size, shape: FORM.shape, mode: FORM.mode, skin: FORM.skin, hearth: 1 }); sfx('quest', 0); }
+function forgeGo() { UI.focus = null; if (DARK_D[FORM.dark]) { SETTINGS.diff = DARK_D[FORM.dark]; saveSettings(); } HPEND.mode = HMODE_K[FORM.hmode | 0] || 'classic'; HPEND.carry = null; createWorld({ name: FORM.name.trim() || 'World', seed: FORM.seed, size: FORM.size, shape: FORM.shape, mode: FORM.mode, skin: FORM.skin, hearth: 1 }); sfx('quest', 0); }
 // ROLL throws 16 sparks off the seed box for 700 ms
 function forgeSparks(c) {
   const t = (performance.now() - FORGE.t) / 1000, ga = c.globalAlpha; if (t < 0 || t > .7) return;
@@ -264,13 +264,14 @@ function forgeRight(c, x, y, w) {
   yy += kchooser(c, x, yy, w, 'SHAPE', SHAPE_N, 'shape');
   yy += kchooser(c, x, yy, w, 'MODE', MODE_N, 'mode');
   if (FORM.dark === undefined) FORM.dark = darkPre(); yy += kchooser(c, x, yy, w, 'THE DARK', DARK_N, 'dark');
+  if (FORM.hmode === undefined) FORM.hmode = 0; yy += kchooser(c, x, yy, w, 'PLAY', HMODE_N, 'hmode');   // (how the hearth is played: 61-modes.js)
   yy += 2 + klook(c, x, yy, w, { hat: false });
   return yy - y;
 }
 function drawCreate(c) {
   menuBackdrop(c, 'create'); kview('create');
   const S = KIT.sizes, narrow = menuMode() === 'narrow', fh = KIT.T ? 34 : 28, ch = S.ah + 6;
-  const leftH = fh * 2 + 6 + forgeTraitsH, rightH = ch * 4 + 2 + S.tileH + S.gap + 2, foot = S.bh + 10;
+  const leftH = fh * 2 + 6 + forgeTraitsH, rightH = ch * 5 + 2 + S.tileH + S.gap + 2, foot = S.bh + 10;
   const F = menuFrame('create', 480, 29 + (narrow ? leftH + 8 + rightH : max(leftH, rightH)) + 6 + foot); menuHero(c, 'create', F);
   const K = kcard(c, F.x, F.y, F.w, F.h, 'create', 'FORGE A NEW WORLD', { foot: true, i: 0 });
   if (narrow) {

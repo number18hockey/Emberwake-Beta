@@ -25,9 +25,12 @@ const HPAL = {
   ash: ['#1b1820', '#2a2630', '#3d3844', '#544e5c', '#6f6878']
 };
 const HART = new Map();
+// (a building turned about when it was laid out carries HFLIP in its seed: the same picture, facing the other way, or a
+// length of fence or wall running north and south. 59-construct.js)
+const HFLIP = 1024;
 function hearthSprite(kind, lv, seed) {
   const key = kind + '|' + (lv | 0) + '|' + (seed | 0); let s = HART.get(key);
-  if (!s) { s = hearthDraw(kind, lv | 0, seed | 0); HART.set(key, s); }
+  if (!s) { s = HB[kind] && seed >= HFLIP && seed < HFLIP + 128 ? hFlipDraw(kind, lv | 0, seed - HFLIP) : hearthDraw(kind, lv | 0, seed | 0); HART.set(key, s); }
   return s;
 }
 function hearthDraw(kind, lv, seed) {

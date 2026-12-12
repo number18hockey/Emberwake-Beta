@@ -27,7 +27,7 @@ const hCrystalOk = () => (HS.gear.t | 0) >= 2 || hTech('crystal');
 function mobileStickOn() { return stickPointer !== null; }
 const hPackBlank = () => { const p = {}; for (const r of HRES) p[r] = 0; return p; };
 const hPackN = () => { let n = 0; for (const r of HRES) n += HS.pack[r]; return n; };
-const hPackCap = () => round((24 + 6 * min(4, HS.fire) + HWD.perk.carry) * (hTech('packs') ? 1.5 : 1));
+const hPackCap = () => round((24 + 6 * min(4, HS.fire) + HWD.perk.carry) * (hTech('packs') ? 1.5 : 1)) + hExtraCarry();   // (+: a pack mule at heel, or the coven's wagon: 60-explore.js)
 // into the pack: as much as it will hold. Returns how much went in
 function hPackAdd(res, n) { const k = min(n, hPackCap() - hPackN()); if (k <= 0) return 0; HS.pack[res] += k; G.dirty = true; return k; }
 // home: what you carry goes into the store (whatever the store has no room for stays on your back)
@@ -44,7 +44,8 @@ function hNodeLeft(n) {
 }
 function hNodeTake(n) {
   const D = HNODE[n.k], S = HS, u = HU.cmd; if (hNodeLeft(n) <= 0) return false;
-  const soft = n.k !== 'shard' && n.k !== 'crystal', per = D.per + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); HFEEL.packFull = G.time; return false; }
+  if (D.reag) return hMatTake(n, D);   // (a rare thing of a region: into the satchel, not the pack. 60-explore.js)
+  const soft = n.k !== 'shard' && n.k !== 'crystal', per = D.per + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0) + hGatherMore(), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); HFEEL.packFull = G.time; return false; }   // (hGatherMore: a nomad lives off the land, 61-modes.js)
   if (D.also) hPackAdd(D.also[0], D.also[1]);
   const q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); q[0]++; if (q[0] >= D.of) q[1] = D.back ? r2(worldDays() + D.back) : 0;
   sfx(D.snd, 0); hPopAt(n.x, n.y - 18, '+' + k + ' ' + D.res, HRES_COL[D.res]); hFx('dust', n.x, n.y - 4, { life: 16 }); hFeelStrike(n, true); G.dirty = true;
@@ -58,8 +59,8 @@ function hCmdMake(x, y) {
 }
 // what you carry and wear, as the unit and its picture have it
 function hCmdGear() {
-  const u = HU.cmd, g = HS.gear, key = g.w + ':' + g.a + ':' + g.sh + ':' + HS.fire + ':' + HWD.perk.hp + ':' + G.skin; if (!u || key === HWD.gkey) return; HWD.gkey = key;
-  const W = HGEAR_W[g.w], k = u.maxhp ? u.hp / u.maxhp : 1; u.kit = W.kit; u.dm = W.dm * (1 + BALANCE_CONFIG.econ.warden.dmFire * HS.fire); u.arm = HGEAR_A[g.a].arm; u.maxhp = 100 + BALANCE_CONFIG.econ.warden.hpFire * HS.fire + HWD.perk.hp; u.hp = max(1, round(u.maxhp * k)); u.wsh = g.sh ? 1 : 0;   // (a shield: the guard holds longer, and it takes arrows. 50-combat.js)
+  const u = HU.cmd, g = HS.gear, key = g.w + ':' + g.a + ':' + g.sh + ':' + HS.fire + ':' + HWD.perk.hp + ':' + G.skin + ':' + hWardenKey(); if (!u || key === HWD.gkey) return; HWD.gkey = key;
+  const W = HGEAR_W[g.w], k = u.maxhp ? u.hp / u.maxhp : 1; u.kit = W.kit; u.dm = W.dm * (1 + BALANCE_CONFIG.econ.warden.dmFire * HS.fire) * hWardenDm(); u.arm = HGEAR_A[g.a].arm + hWardenArm(); u.maxhp = 100 + BALANCE_CONFIG.econ.warden.hpFire * HS.fire + HWD.perk.hp + hWardenHp(); u.hp = max(1, round(u.maxhp * k)); u.wsh = g.sh ? 1 : 0;   // (hWarden*: the rare works and the heirlooms. 60-explore.js, 62-endgame.js)   // (a shield: the guard holds longer, and it takes arrows. 50-combat.js)
   u.look = hLookMan(SK[G.skin] || SK[0], IT[W.it] && IT[W.it].held ? IT[W.it] : null, g.sh ? IT.shield : null, { kit: 'sword' });
 }
 // which way the keys (or the thumb) say to go
@@ -105,10 +106,10 @@ function hCmdFall(u, by) { u.st = 'down'; u.hp = 0; u.guard = 0; HWD.fall = 1; H
 // hours later, by the fire: what you carried lies where you fell
 function hCmdWake() {
   const u = HU.cmd, S = HS; if (hPackN()) { S.drop = { x: round(u.x), y: round(u.y), k: 'bundle', seed: 0, pack: S.pack }; S.pack = hPackBlank(); }
-  const ws = typeof hWayWakeAt === 'function' ? hWayWakeAt(u.x, u.y) : null;   // (a lit waystone near where you fell: you wake by it, 49-wayside.js)
+  const cp = hCampWakeAt(u.x, u.y), ws = cp || (typeof hWayWakeAt === 'function' ? hWayWakeAt(u.x, u.y) : null);   // (a lit waystone near where you fell: you wake by it, 49-wayside.js. Or the coven's camp: 61-modes.js)
   u.x = u.px = ws ? ws[0] : hMid() + 16; u.y = u.py = ws ? ws[1] : HPLAN.fire + 14; u.st = 'idle'; u.hp = round(u.maxhp * .5); u.stam = 100; u.inv = 150; u.kx = u.ky = 0; u.flee = 0; u.tgt = null; HWD.fall = -80; TOWN.snap = 1; TOWN.cmdv = false;
   G.clock = (G.clock + .14) % 1; if (!ws && typeof hArmyRecall === 'function') hArmyRecall();
-  if (ws) { G.banner = { text: 'YOU WAKE BY THE WAYSTONE', sub: S.drop ? 'someone kept its fire for you. your pack lies where you fell' : 'someone kept its fire for you', t: 0 }; hSay(S.drop ? 'Someone dragged you to the waystone and kept its fire. What you had on your back is still out there, where you fell.' : 'Someone dragged you to the waystone and kept its fire.', '#ff9a8a'); G.dirty = true; return; }
+  if (ws) { G.banner = { text: cp ? 'YOU WAKE IN THE CAMP' : 'YOU WAKE BY THE WAYSTONE', sub: S.drop ? 'someone kept its fire for you. your pack lies where you fell' : 'someone kept its fire for you', t: 0 }; hSay(S.drop ? 'Someone dragged you to the waystone and kept its fire. What you had on your back is still out there, where you fell.' : 'Someone dragged you to the waystone and kept its fire.', '#ff9a8a'); G.dirty = true; return; }
   G.banner = { text: 'YOU WAKE BY THE FIRE', sub: S.drop ? 'someone carried you home. your pack lies where you fell' : 'someone carried you home', t: 0 }; hSay(S.drop ? 'You were carried home. What you had on your back is still out there, where you fell.' : 'You were carried home.', '#ff9a8a'); G.dirty = true;
 }
 function hUseSalve() { const u = HU.cmd, g = HS.gear; if (!g.salve || u.hp >= u.maxhp || u.st === 'down') { sfx('deny'); return; } g.salve--; const n = round(u.maxhp * hSalveMend()); u.hp = min(u.maxhp, u.hp + n); sfx('heal', 0); hPopAt(u.x, u.y - 28, '+' + n, '#7ddc6f'); hFx('ring', u.x, u.y - 4, { life: 20, r: 16, col: '#7ddc6f' }); G.dirty = true; }
@@ -124,7 +125,7 @@ function hNearScan() {
   // one of yours, down: nothing matters more
   if (typeof hDownNear === 'function') hDownNear(put);
   if (S.drop) put(S.drop.x, S.drop.y, 22, { label: 'take up your pack', ref: S.drop, act: () => { for (const r of HRES) hPackAdd(r, S.drop.pack[r] | 0); S.drop = null; sfx('pickup', 0); hSay('You have your pack again.', '#7ddc6f'); } }, -8);
-  for (const n of HC.nodes) { if (n.cz || abs(n.x - u.x) > 24 || abs(n.y - u.y) > 24) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, 21, { label: 'crystal: only steel tools cut it', ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, 21, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k), w: 8, h: 16, gather: true, act: () => hNodeTake(n) }); }
+  for (const n of HC.nodes) { if (n.cz || abs(n.x - u.x) > 24 || abs(n.y - u.y) > 24) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, 21, { label: 'crystal: only steel tools cut it', ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, 21, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k * hGatherK()), w: 8, h: 16, gather: true, act: () => hNodeTake(n) }); }   // (hGatherK: bog-iron tools, 60-explore.js)
   if (hAtHome(u.x) && abs(u.y - 184) < 110) {
     for (const key in S.lots) { const L = S.lots[key]; if (!L.fire) continue; const r = hLotRect(key); put(r[0] + r[2] / 2, r[1] + r[3] + 4, 40, { label: 'beat out the fire', ref: L, hold: 70, h: 30, act: () => { hPutOut(key, 'You'); } }, -20); }
     for (const f of S.folk) if (!f.out && !f.in) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hFolkTalk(f) }, 6);
@@ -133,6 +134,7 @@ function hNearScan() {
   }
   if (typeof hSiteNear === 'function') hSiteNear(put); if (typeof hBeastNear === 'function') hBeastNear(put);
   if (typeof hWildNear === 'function') hWildNear(put); if (typeof hSanctNear === 'function') hSanctNear(put); if (typeof hWayNear === 'function') hWayNear(put); if (typeof hBindNear === 'function') hBindNear(put);   // (the wild places, and a beast that can be bound: 30, 31)
+  hExploreNear(put); hEndNear(put);   // (the mule, an outpost to claim: 60-explore.js; the camp, 61-modes.js; a rift's heart, 62-endgame.js)
   HWD.near = best; if (HWD.act && (!best || best.ref !== HWD.act.n)) HWD.act = null;
 }
 function hInteract() {

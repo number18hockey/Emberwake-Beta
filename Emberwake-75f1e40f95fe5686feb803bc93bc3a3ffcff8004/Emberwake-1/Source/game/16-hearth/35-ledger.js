@@ -24,7 +24,7 @@ const HLED = { tab: 'build', sec: { town: 'stores', army: 'squads', forge: 'arms
 function hLedTabs() {
   return HLED.tabs || (HLED.tabs = [
     { id: 'build', n: 'BUILD', title: 'BUILD', key: 'B', ic: HUI_IC.hammer, tip: 'every kind of building: its price, what it needs and what it does. choose one, then where it goes on the land', draw: hLedBuild },
-    { id: 'town', n: 'TOWN', title: 'THE TOWN', key: 'T', ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk]], draw: hLedTown },
+    { id: 'town', n: 'TOWN', title: 'THE TOWN', key: 'T', ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk], ['finds', 'FINDS', HICON.relics], ['legacy', 'LEGACY', HICON.ember]], draw: hLedTown },   // (FINDS: the rare things of the regions and what is made of them, 60-explore.js. LEGACY: the path, the realm's age, the ember, 62-endgame.js)
     { id: 'army', n: 'ARMY', title: 'THE ARMY', key: 'K', ic: HUI_IC.sword, tip: 'the squads, their drill and the armoury; the soldiers, the beasts and the fallen', secs: [['squads', 'SQUADS', HUI_IC.shield], ['soldiers', 'SOLDIERS', HUI_IC.sword], ['beasts', 'BEASTS', HUI_IC.heart], ['fallen', 'FALLEN', HUI_IC.skull]], draw: hLedArmy },
     { id: 'forge', n: 'FORGE', title: 'FORGE & MAGIC', key: 'F', ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake; and once you have found any, your spells, runes, brews and lore, and the bestiary', get secs() { return hGrimAny() ? hLedMagicSecs() : null; }, draw: hLedForgeTab },
     { id: 'upgrades', n: 'UPGRADES', title: 'UPGRADES', key: 'U', ic: HUI_IC.up, tip: 'what the council learns, in three trees: the settlement and its trades, the warband and its tactics, the forge and witchcraft. each column opens with a tier of the town', get secs() { return hTreeSecs(); }, draw: hLedTrees },   // (hBookCouncil, the old three lists, is kept)
@@ -72,6 +72,7 @@ function hLedHint(id) {
   if (id === 'upgrades') return hHallLv() > 0 && !S.res && HTECH.some(T => !hResearchWhy(T));
   if (id === 'forge') return hForgeLv() > 0 && hArmsList().some(o => !o.why);
   if (id === 'army') return S.army.length > 0 && ([0, 1, 2].some(i => !hDrillWhy(i)) || ['w', 'a'].some(k => !hArmsWhy(k)));
+  if (id === 'town') return hVocDue();   // (who keeps the town is still to be chosen, at LEGACY: 61-modes.js)
   return false;
 }
 
@@ -158,8 +159,9 @@ function hPlaceDo(key) {
 // put what is in hand down where its ghost stands (true if it went); shift keeps another in hand
 function hPlacePut() {
   const P = TOWN.place, g = hPlaceGhost(); if (!g) return false; if (g.why) { sfx('deny'); return false; }
+  if (P.move) return hConMovePut(P, g);   // (a building taken up to be moved: 59-construct.js)
   const key = hBuildAt(P.k, g.x, g.y, P.seed); if (!key) return false;
-  hFx('ring', g.x, g.y - 10, { life: 20, r: 26, col: '#ffd35a' }); P.seed = (Math.random() * 97) | 0; P.g = null; P.pin = null;
+  hFx('ring', g.x, g.y - 10, { life: 20, r: 26, col: '#ffd35a' }); P.seed = ((Math.random() * 97) | 0) + (P.seed >= HFLIP ? HFLIP : 0); P.g = null; P.pin = null;   // (the next one turned as this one was)
   if (!(keys.ShiftLeft || keys.ShiftRight) || hBuildInfo(P.k).why) TOWN.place = null; return true;
 }
 function hPlaceClick(btn) {
@@ -205,26 +207,28 @@ function hPlaceTip(key) {
   if (P.k === 'pave') return hPaveTip();
   if (P.k !== 'gate') {
     const g = hPlaceGhost(); if (!g) return null; const n = g.chk.fell.length;
-    return g.why ? [['NOT HERE', HUI.bad, HUI_IC.lock], [g.why, HUI.dim]] : [['PUT IT HERE', HUI.good, HUI_IC.tick], [(mobileDevice ? (P.pin === g.at ? 'touch again' : 'touch') : 'click') + ': ' + hBuildInfo(P.k).n.toLowerCase(), HUI.dim],
-      ...(n ? [[n + (n > 1 ? ' tiles' : ' tile') + ' of wood to fell first', HUI.mute]] : []), ...(g.chk.ruin.length ? [['the old ruin gives up its stone', HUI.mute]] : [])];
+    return g.why ? [['NOT HERE', HUI.bad, HUI_IC.lock], [g.why, HUI.dim]] : [['PUT IT HERE', HUI.good, HUI_IC.tick], [(mobileDevice ? (P.pin === g.at ? 'touch again' : 'touch') : 'click') + ': ' + (P.move ? 'move the ' + HB[P.k].n.toLowerCase() + ' here' : hBuildInfo(P.k).n.toLowerCase()), HUI.dim],
+      ...(n ? [[n + (n > 1 ? ' tiles' : ' tile') + ' of wood to fell ' + (P.move ? 'for it' : 'first'), HUI.mute]] : []), ...(g.chk.ruin.length ? [['the old ruin gives up its stone', HUI.mute]] : [])];
   }
   const gate = P.k === 'gate', why = gate ? (key === 'gw' || key === 'ge' ? hGateWhy(key === 'gw' ? -1 : 1) : 'a gate goes across a road, at the lamp') : hWhyNot(key, P.k);
   return why ? [['NOT HERE', HUI.bad, HUI_IC.lock], [why === 'not here' ? (HB[P.k].row === 'n' ? 'it goes on the far side of the street' : 'it goes on the near side of the street') : why, HUI.dim]] : [['PUT IT HERE', HUI.good, HUI_IC.tick], [(mobileDevice ? 'touch' : 'click') + ': ' + hBuildInfo(P.k).n.toLowerCase(), HUI.dim]];
 }
 // the word over it all while a building is in hand
 function hPlaceHint(c, uw, y) {
-  const P = TOWN.place; if (!P) return; const B = hBuildInfo(P.k), s = (P.k === 'clear' ? 'MARKING: ' : P.k === 'pave' ? 'PAVING: ' : 'LAYING OUT: ') + B.n;
+  const P = TOWN.place; if (!P) return; const B = hBuildInfo(P.k), mv = P.move && HS.lots[P.move], cost = mv ? hConMoveFee(mv) : B.c, s = (mv ? 'MOVING: ' + hDef(mv).n : (P.k === 'clear' ? 'MARKING: ' : P.k === 'pave' ? 'PAVING: ' : 'LAYING OUT: ') + B.n);
   const sub = P.k === 'gate' ? (mobileDevice ? 'touch' : P.drag ? 'let go over' : 'click') + ' a glowing gateway' + (mobileDevice ? '' : '.  shift: another.  esc or right-click: put it away')
     : P.k === 'clear' ? (mobileDevice ? 'touch and drag over the trees' : 'press and drag over the trees.  right-click: unmark, or put it away')
     : P.k === 'pave' ? (mobileDevice ? 'touch and drag over the ground' : 'press and drag over the ground.  right-click: lift a square, or put it away')
-    : mobileDevice ? 'touch the land, then touch the same spot again' : (P.drag ? 'let go on the land' : 'click on the land') + '.  shift: another.  esc or right-click: put it away';
-  const w = max(textW(s) + hCostW(B.c) + 30, textW(sub) + 16), x = round((uw - w) / 2); hPlate(c, x, y, w, 25, 'card', HUI.gold);
-  c.drawImage(HUI_IC.hammer, x + 6, y + 4); textS(c, s, x + 17, y + 4, HUI.gold); hCostRow(c, B.c, x + 25 + textW(s), y + 4, false); drawText(c, sub, x + 8, y + 14, HUI.dim); hNeedOn(B.c);
+    : mv ? (mobileDevice ? 'touch where it should stand, then again' : 'click where it should stand.  R: turn it.  esc or right-click: leave it be')
+    : mobileDevice ? 'touch the land, then touch the same spot again' : (P.drag ? 'let go on the land' : 'click on the land') + '.  R: turn it.  shift: another.  esc or right-click: put it away';
+  const turn = hConTurnable(P), w = max(textW(s) + hCostW(cost) + 30, textW(sub) + 16) + (turn ? 34 : 0), x = round((uw - w) / 2); hPlate(c, x, y, w, 25, 'card', HUI.gold);
+  c.drawImage(HUI_IC.hammer, x + 6, y + 4); textS(c, s, x + 17, y + 4, HUI.gold); hCostRow(c, cost, x + 25 + textW(s), y + 4, false); drawText(c, sub, x + 8, y + 14, HUI.dim); hNeedOn(cost);
+  if (turn) hBtn(c, x + w - (mobileDevice ? 48 : 34), y + 3, 30, 11, 'TURN', hConTurn, { tag: 'btn:turn', tip: [['TURN IT ABOUT', HUI.gold], ['it faces the other way; a fence or a wall runs north and south', HUI.dim]] });   // (59-construct.js)
   if (mobileDevice) hBtn(c, x + w - 16, y + 3, 12, 11, 'x', () => { TOWN.place = null; sfx('ui'); });
 }
 
 // ---------------- TOWN ----------------
-function hLedTown(c, x, y, w, h, sec) { if (sec === 'people') hTownPeople(c, x, y, w, h); else hBookStores(c, x, y, w, h); }
+function hLedTown(c, x, y, w, h, sec) { if (sec === 'people') hTownPeople(c, x, y, w, h); else if (sec === 'finds') hLedFinds(c, x, y, w, h); else if (sec === 'legacy') hLedLegacy(c, x, y, w, h); else hBookStores(c, x, y, w, h); }   // (FINDS: 60-explore.js. LEGACY: 62-endgame.js)
 // everyone in the town, what each does, and a day's coming and going of what the town lives on
 function hTownPeople(c, x, y, w, h) {
   const S = HS, hs = S.folk.length + ' here' + (S.army.length ? ', ' + S.army.length + ' under arms' : '') + ', beds for ' + hBeds() + (hIdle() ? ', ' + hIdle() + ' with no trade' : ''); drawText(c, hs, x + 2, y, HUI.dim);
@@ -347,6 +351,7 @@ function hAdvice() {
   if (S.stock.food < 25 && hRate('food') < 0) out.push({ id: 'food', ic: HICON.food, t: 'Food is running short: plant a field, or hunt.', col: HUI.bad, go: () => hLedger('build'), where: 'BUILD' });
   { const cap = hCap(), full = HRES.find(r => S.stock[r] >= cap * .95 && cap > 0 && hKnown(r)); if (full) out.push({ id: 'full', ic: HICON[full], t: 'The store is full of ' + full + ': raise a store, or build another.', go: () => hLedger('build'), where: 'BUILD' }); }
   { const t = hTierLv() + 1, T = HTIER[t]; if (T && t >= 2 && T.need.length - hTierDone(t) === 1) { const N = hTierNeedOf(T.need.find(q => !hTierOk(q))); out.push({ id: 'tier', ic: hTierIc(t), t: 'Hearthhold could be a ' + T.n.toLowerCase() + ': it wants only ' + N.s + '.', col: HUI.gold, go: () => hLedger('quests', 'tiers'), where: 'QUESTS, TIERS' }); } }
+  if (hVocDue()) out.push({ id: 'path', ic: HICON.ember, t: 'Hearthhold must choose who keeps it: a feudal commander or a high witch.', col: HUI.gold, go: () => hLedger('town', 'legacy'), where: 'THE TOWN, LEGACY' });   // (61-modes.js)
   if (hHallLv() && !S.res) out.push({ id: 'council', ic: HUI_IC.flask, t: 'The council sits idle: choose what it learns.', col: HUI.gold, go: () => hLedger('upgrades'), where: 'UPGRADES' });
   if (S.army.length && [0, 1, 2].some(i => !hDrillWhy(i))) out.push({ id: 'drill', ic: HUI_IC.shield, t: 'A squad can be drilled to think better in a fight.', go: () => hLedger('army', 'squads'), where: 'ARMY' });
   if (hForgeLv() && hArmsList().some(o => !o.why)) { const o = hArmsList().find(q => !q.why); out.push({ id: 'arms', ic: o.ic, t: 'The forge can make you ' + o.n.toLowerCase() + '.', go: () => hLedger('forge'), where: 'FORGE & MAGIC' }); }

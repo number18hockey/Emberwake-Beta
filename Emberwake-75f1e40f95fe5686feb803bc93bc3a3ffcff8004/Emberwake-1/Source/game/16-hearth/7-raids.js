@@ -174,7 +174,7 @@ function hRaidPlan(wantK, wantRi) {
   if (k === 'thieves' && !night && Math.random() < .6) k = 'probe'; if (HRAID_N[wantK]) k = wantK;
   if (k === 'thieves' && hGateUp(-1) && hGateUp(1)) k = wantK ? k : 'probe';   // (with both roads shut there is no way in for a thief)
   if (k === 'fire' && !hBurnPick(hMid())) k = 'assault';
-  const E = BALANCE_CONFIG.econ.raid, size = clamp(round(E.base + rv.str * E.str + S.fire * E.fire + min(E.armyMost, S.army.length) * E.army + min(E.wonMost, S.won) * E.won + rv.grudge * E.grudge), E.min, E.most), G1 = [], G2 = [];   // (BALANCE_CONFIG.econ: no longer without end)
+  const E = BALANCE_CONFIG.econ.raid, size = max(E.min, round(clamp(round(E.base + rv.str * E.str + S.fire * E.fire + min(E.armyMost, S.army.length) * E.army + min(E.wonMost, S.won) * E.won + rv.grudge * E.grudge), E.min, E.most) * hRaidSizeK())), G1 = [], G2 = [];   // (hRaidSizeK: the Last Hearth, a blood moon, a realm made new: 61-modes.js, 62-endgame.js)   // (BALANCE_CONFIG.econ: no longer without end)
   // which road: their own; but the sly, and thieves, take whichever is not shut
   // (a road held by a stronghold of yours is not one they can come down: they go round by the other. 53-conquest.js)
   let side = hFlankHeld(from) ? -from : from; if ((tr === 'sly' || k === 'thieves') && hGateUp(side) && !hGateUp(-side) && !hFlankHeld(-side)) side = -side;
@@ -256,7 +256,7 @@ function hSack(R) {
 // the telling of it, once it is over: a card with the names in it (8-panels.js draws it; it waits for the banner to pass)
 function hReport(title, col, lines, wait) { const Rp = { t: wait === undefined ? -150 : -wait, title, col, lines: lines.filter(Boolean) }; if (TOWN.report && TOWN.repq.length < 4) TOWN.repq.push(Rp); else TOWN.report = Rp; }
 function hRaidEnd(R) {
-  const S = HS, rv = S.rivals[R.ri], won = !R.sacked && (R.dead >= R.n0 * .5 || R.routed || R.fled < 1), L = R.log, iron = R.dead * 2, emb = R.dead + (R.cap && R.cap.dead ? 5 : 0);
+  const S = HS, rv = S.rivals[R.ri], won = !R.sacked && (R.dead >= R.n0 * .5 || R.routed || R.fled < 1), L = R.log, iron = round(R.dead * 2 * hVocK('spoils')), emb = round((R.dead + (R.cap && R.cap.dead ? 5 : 0)) * hVocK('spoils'));   // (a lord's men strip the field the cleaner: 61-modes.js)
   for (const a of S.army.slice()) if (a.dn) hDownEnd(a, Math.random() < (won ? .92 : .45), false);   // (the field is quiet now: whoever still lies on it is seen to)
   if (R.called) { S.raid = null; R.st = 'end'; S.nextRaid = hRaidGap(); if (R.seen) hSay(rv.n + "'s people turn for home. The peace holds.", '#7ddc6f'); G.dirty = true; return; }   // (called home by a peace made while they were on the road)
   S.raids++; S.raid = null; R.st = 'end';
@@ -298,7 +298,9 @@ function hRaidTick() {
   { const d = hTownDay(); if (d !== S.dayN) { if (S.dayN && d > S.dayN) hNewDay(d); S.dayN = d; } }
   const R = S.raid;
   if (!R) {
-    if (S.fire < 2 || !(S.raids || hKindOn('barracks') || hTownDay() >= 3)) return; if (!S.nextRaid) S.nextRaid = 5400 + ((Math.random() * 5400) | 0);   // (nobody comes until there is a yard to drill in, or the third day)
+    if (hMoonCalls()) return;   // (a blood moon: they come tonight, 62-endgame.js)
+    if (!hModeK('raids')) return;   // (the Realm Builder: no warden ever comes against you, 61-modes.js)
+    if (S.fire < 2 || !(S.raids || hKindOn('barracks') || hTownDay() >= 3)) return; if (!S.nextRaid) S.nextRaid = round((5400 + ((Math.random() * 5400) | 0)) / hModeK('raids'));   // (nobody comes until there is a yard to drill in, or the third day)
     if (--S.nextRaid > 0) return; if (!hRaidStart()) S.nextRaid = 3600; return;
   }
   R.t++; for (const g of R.groups) if (g.st === 'march') { if (!(g.x === g.x && g.y === g.y) || R.t > 26000) { g.x = hGateX(g.side) + g.side * 240; g.y = 184; g.pi = g.pts.length; } hRaidMarch(R, g); }
@@ -311,6 +313,7 @@ function hNewDay(d) {
   const S = HS, live = S.rivals.filter(r => !r.out); let carts = 0;
   { const H = BALANCE_CONFIG.econ.hold; let f = 1; for (const r of S.rivals) if (r.out) { for (const k in H) hAdd(k, max(1, round(H[k] * f))); f *= BALANCE_CONFIG.econ.fall; carts++; } }   // (each beyond the first sends less: BALANCE_CONFIG.econ.fall)
   if (typeof hLandDay === 'function') carts += hLandDay(d);
+  hPostDay(d);   // (each outpost sends a cart down the road, told of when it comes in: 60-explore.js)
   if (carts) hSay('Carts in from what you hold: ' + carts + (carts === 1 ? ' place sends' : ' places send') + ' its share.', '#7ddc6f');
   S.rivals.forEach((r, i) => { if (r.out) return; r.str = min(BALANCE_CONFIG.econ.rival.most, r.str + BALANCE_CONFIG.econ.rival.day); if (r.grudge > 0) r.grudge = max(0, r.grudge - .5); if (r.truce && d >= r.truce) { r.truce = 0; delete HU.truce[3 + i]; hSay('The peace with ' + r.n + ' of ' + r.hold + ' has run its course.', '#ff9a8a'); hNews('The peace with ' + r.n + ' of ' + r.hold + ' has run its course.', '#ff9a8a'); } });
   if (live.length > 1 && Math.random() < .4) { const a = live[(Math.random() * live.length) | 0], rest = live.filter(r => r !== a), b = rest[(Math.random() * rest.length) | 0], win = Math.random() < a.str / (a.str + b.str); (win ? a : b).str = min(12, (win ? a : b).str + .3); (win ? b : a).str = max(1, (win ? b : a).str - .5); const t = a.n + ' of ' + a.hold + (win ? ' has raided ' + b.hold + ', and come away with carts.' : ' went against ' + b.hold + ', and was thrown back.'); hSay('Word on the road: ' + t, '#b9bdd0'); hNews(t); }

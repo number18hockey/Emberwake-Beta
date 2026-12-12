@@ -30,7 +30,8 @@ const HDROP = {
 function hReagAdd(k, n, x, y) {
   const W = HS.witch; if (!W || !HREAG[k] || n <= 0) return 0; W.bag[k] = min(999, (W.bag[k] | 0) + n); G.dirty = true;
   if (x !== undefined) hPopAt(x, y, '+' + n + ' ' + HREAG[k].n.toLowerCase(), HREAG[k].col);
-  if (!W.told['rg' + k]) { W.told['rg' + k] = 1; hSay('Into your satchel: ' + HREAG[k].n.toLowerCase() + ', ' + HREAG[k].d + '. The grimoire (' + (mobileDevice ? 'GRIMOIRE' : 'B') + ') says what it is good for.', HREAG[k].col); }
+  if (!W.told['rg' + k]) { W.told['rg' + k] = 1; hSay('Into your satchel: ' + HREAG[k].n.toLowerCase() + ', ' + HREAG[k].d + (HREAG_K.includes(k) ? '. The grimoire (' + (mobileDevice ? 'GRIMOIRE' : 'B') + ') says what it is good for.' : '. THE TOWN, FINDS (T) says what can be made of it.'), HREAG[k].col); }   // (the regions' own rare things: 60-explore.js)
+  if (HS.mat && !HREAG_K.includes(k)) HS.mat.got[k] = (HS.mat.got[k] | 0) + n;   // (how many ever found)
   return n;
 }
 // one of them is dead, and it was you or yours: what it leaves goes into your satchel (if you are near; else it is lost)

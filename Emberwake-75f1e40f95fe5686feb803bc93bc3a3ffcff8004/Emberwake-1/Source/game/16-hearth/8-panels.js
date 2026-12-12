@@ -362,9 +362,10 @@ function hCardLot(c, x, y, w, h, key, L) {
     hBtn(c, tx, by, bw, 15, lab, () => { L.bucket = 1; sfx('ui'); hSay('Hands to the ' + d.n.toLowerCase() + ', with buckets.'); }, { off: !!L.bucket || idle < 1, main: 1 });
     drawText(c, idle < 1 && !L.bucket ? 'nobody is free to carry water' : hRaidOn() && !L.bucket ? 'or go yourself, and beat it out' : 'it will be out soon', tx + bw + 6, by + 4, HUI.bad); return;
   }
+  const mv = tab !== 1 && hConCanMove(key, L); if (mv) hConMoveBtn(c, x + w - 118, by, key, L);   // (taken up and put down elsewhere: 59-construct.js)
   if (N && tab !== 1) {
     const why = hUpgradeWhy(key);
-    hRaiseRow(c, tx, by, x + w - 80 - tx, (L.k === 'barracks' ? 'TO ' : 'RAISE: ') + N.n, 'RAISE', N.c, () => hUpgrade(key), { off: !!why, main: !why, icon: HUI_IC.up, why, tag: 'btn:raise', tip: [[N.n, HUI.gold, HUI_IC.up], ...hNextLines(L, N), [why || 'takes ' + N.t + 's alone, less with idle hands', why ? HUI.bad : HUI.mute]] });
+    hRaiseRow(c, tx, by, x + w - 80 - tx - (mv ? 46 : 0), (L.k === 'barracks' ? 'TO ' : 'RAISE: ') + N.n, 'RAISE', N.c, () => hUpgrade(key), { off: !!why, main: !why, icon: HUI_IC.up, why, tag: 'btn:raise', tip: [[N.n, HUI.gold, HUI_IC.up], ...hNextLines(L, N), [why || 'takes ' + N.t + 's alone, less with idle hands', why ? HUI.bad : HUI.mute]] });
   } else if (!L.up && tab !== 1) drawText(c, 'as good as it gets', tx, by + 4, HUI.gold);
   const ask = TOWN.razeAsk === key;
   if (tab !== 1) hBtn(c, x + w - 72, by, 62, 15, ask ? 'SURE?' : L.up && !L.lv ? 'CANCEL' : 'TAKE DOWN', () => { if (ask) { hRaze(key); TOWN.razeAsk = null; TOWN.sel = null; } else { TOWN.razeAsk = key; sfx('ui'); } }, { danger: 1, tag: 'btn:raze' });

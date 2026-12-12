@@ -60,8 +60,8 @@ const hTechReqs = T => !T.req ? [] : Array.isArray(T.req) ? T.req : [T.req];
 const hTreeComeK = () => hTech('fairs') ? .67 : 1;
 const hTreeCapK = () => hTech('tithe') ? 1.2 : 1;
 const hTreeThrift = () => hTech('tithe') ? .2 : 0;
-const hTreeGateK = () => hTech('masons') ? 1.5 : 1;
-const hTreeBuildK = () => hTech('works') ? 1.5 : 1;
+const hTreeGateK = () => (hTech('masons') ? 1.5 : 1) * hRareK('gate');   // (runestone wards: 60-explore.js)
+const hTreeBuildK = () => (hTech('works') ? 1.5 : 1) * hRareK('build') * hModeK('build');   // (heartwood beams: 60-explore.js; the Realm Builder: 61-modes.js)
 const hTreeArmy = n => hTech('muster') ? 2 * n : 0;   // (n: how many barracks)
 const hTreeDrillK = () => hTech('drill') ? 1.33 : 1;
 const hTreeGearK = () => (hTech('elite') ? 1 : 0) + (hTech('skirm') ? 2 : 0) + (hTech('banners') ? 4 : 0);   // (in a soldier's gear key: their stats are worked out again when it changes)

@@ -80,8 +80,8 @@ function hVeil(u) { if (u.ghost) return .6 + sin((HU.t + u.id * 13) * .07) * .14
 function hCre(kind, x, y, o) {
   const D = HCRE[kind], team = o && o.team !== undefined ? o.team : D.team;
   if (hFree(x, y, D.r, team)) for (let k = 1; k < 10; k++) { const a = k * 2.4, X = x + cos(a) * k * 8, Y = y + sin(a) * k * 8; if (!hFree(X, Y, D.r, team)) { x = X; y = Y; break; } }
-  return hUnit(Object.assign({ team, x, y, bk: kind, pk: kind, name: D.n, kit: D.kit, hp: D.hp, maxhp: D.hp, spd: D.spd, dm: D.dm || 1, nerve: D.nerve, r: D.r, mass: D.mass || 1, arm: D.arm || 0, sh: D.sh || 0, skill: D.skill || .6,
-    man: D.sk ? 1 : 0, wk: D.wk || null, dark: D.dark || 0, cast: D.cast || 0, ghost: D.ghost || 0, boss: D.boss || 0, cap: D.boss ? 1 : 0, blood: D.blood || '#c9423a', dieSnd: D.die || 'thud', look: hCreLook(kind), onDie: hWildDie, onHurt: D.bind ? hCreHurt : null, drop: D.drop || null, ang: PI / 2 }, o));
+  return hNrScale(hUnit(Object.assign({ team, x, y, bk: kind, pk: kind, name: D.n, kit: D.kit, hp: D.hp, maxhp: D.hp, spd: D.spd, dm: D.dm || 1, nerve: D.nerve, r: D.r, mass: D.mass || 1, arm: D.arm || 0, sh: D.sh || 0, skill: D.skill || .6,
+    man: D.sk ? 1 : 0, wk: D.wk || null, dark: D.dark || 0, cast: D.cast || 0, ghost: D.ghost || 0, boss: D.boss || 0, cap: D.boss ? 1 : 0, blood: D.blood || '#c9423a', dieSnd: D.die || 'thud', look: hCreLook(kind), onDie: hWildDie, onHurt: D.bind ? hCreHurt : null, drop: D.drop || null, ang: PI / 2 }, o)));   // (hNrScale: harder in a realm made new, 62-endgame.js)
 }
 
 // ---------------- how the shapeless are drawn ----------------
