@@ -66,6 +66,7 @@ def fight(name, thr, most, least=2):
     r = t.js("(%s)(%d)" % (NEAR, thr))
     t.shot('sight_%s.png' % name)
     foes = [x for x in r if x[0] == 'foe']; low = [x for x in r if x[3] < most or x[4] < 20]
+    if low: print('   (%s: hidden most, of %d near: %s)' % (name, len(r), json.dumps(low)), flush=True)
     t.check('%s: the warden, each soldier and each foe within 200 px seen as a shape of its own (at least %d%% of its picture shows)' % (name, most * 100), len(foes) >= least and any(x[0] == 'warden' for x in r) and not low, r)
     q = t.js(RIMS)
     t.check('%s: a red ring under every foe on the screen, and each is marked a foe (red)' % name, q[0] >= least and q[1] == q[0] and all(c == V['side']['foe'] for c in q[2]), q)
@@ -74,7 +75,9 @@ def fight(name, thr, most, least=2):
 # (the day-1 roadside group: outlaws out of the brush by the road, the warden in among them)
 CLEAR = "(() => { for (const id in HSITE.live) hSiteDespawn(HC.sites[id]); for (const k in HWAY.live) { for (const w of HWAY.live[k].units) w.gone = true; delete HWAY.live[k]; } HU.list.forEach(u => { if (u.team !== 0 && !u.sq) u.gone = true; }); return 1; })()"
 t.js(CLEAR)
-P = t.js("""(() => { const mx = hMid(), L = HC.way.spots.filter(p => hWayKind(p) === 'ambush').sort((a, b) => Math.hypot(a.x - mx, a.y - 184) - Math.hypot(b.x - mx, b.y - 184)); const p = L[0]; return p ? [p.id, p.x, p.y] : null; })()""")
+# (the nearest past the first ring: inside it, the outlaws of the roads leave one of yours be unless they are struck
+# first, 5.12, 94-threats.js hRingSpare, and there would be no fight to see)
+P = t.js("""(() => { const mx = hMid(), far = BALANCE_CONFIG.sanctuary.ring + 60, d = p => Math.hypot(p.x - mx, p.y - 184), L = HC.way.spots.filter(p => hWayKind(p) === 'ambush').sort((a, b) => d(a) - d(b)); const p = L.find(q => d(q) > far) || L[L.length - 1]; return p ? [p.id, p.x, p.y] : null; })()""")
 t.check('(an ambush clearing by a road)', bool(P), P)
 GO = """(([x, y, n]) => { const u = HU.cmd; u.x = u.px = x; u.y = u.py = y; HWD.reg = hRegAt(x, y).id; u.hp = u.maxhp; u.inv = 1e9; u.st = 'idle'; u.flee = 0; HWD.fall = 0; TOWN.camX = x; TOWN.camY = y; TOWN.snap = 1; G.bannerQ.length = 0; G.banner = null; for (let i = 0; i < n; i++) { tick(); render(1); } return 1; })"""
 t.js("(%s)([%f, %f, 4])" % (GO, P[1], P[2] + 220)); t.js("(%s)([%f, %f, 16])" % (GO, P[1], P[2] + 60))

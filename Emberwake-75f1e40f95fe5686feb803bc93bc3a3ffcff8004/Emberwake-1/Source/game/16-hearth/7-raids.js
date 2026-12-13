@@ -533,7 +533,7 @@ function hTruce(r, days) { r.truce = hTruceEnd(r, days); r.grudge = 0; r.owe = r
 // one of the others has cleared a place near their own hall: it lies quiet a while, as if you had done it (and they took what was in it)
 function hRivalClears(r) {
   const C = HC, st = C.sites[r.site]; if (!st) return; const R0 = C.regs[st.reg];
-  const near = C.sites.filter(s => { const R = C.regs[s.reg]; return s.kind !== 'hold' && s.kind !== 'grove' && !R.home && abs(R.i - R0.i) <= 1 && abs(R.j - R0.j) <= 1 && !HSITE.live[s.id] && !hLandOf(s).own && hSiteHeld(s).length > 0 && !HS.missions.some(M => M.site === s.id); });
+  const near = C.sites.filter(s => { const R = C.regs[s.reg]; return s.kind !== 'hold' && s.kind !== 'grove' && !R.home && abs(R.i - R0.i) <= 1 && abs(R.j - R0.j) <= 1 && !HSITE.live[s.id] && !hLandOf(s).own && !hGoalIsMine(s) && hSiteHeld(s).length > 0 && !HS.missions.some(M => M.site === s.id); });   // (5.7: never a place you cleared: one claim on a place, 93-goals.js)
   if (!near.length) return; const s = fpick(near), L = hLandOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; L.left = null; if (hCastleOf(s)) L.lt = hCastleLtAll(hCastleOf(s)); r.str = min(12, r.str + .25);   // (and what was kept in it went home with them)
   const t = r.n + ' of ' + r.hold + ' has ' + (s.kind === 'den' ? 'hunted out ' : s.kind === 'camp' ? 'burned out ' : 'cleared ') + hSiteName(s) + ' in ' + C.regs[s.reg].name + '.'; hNews(t); if (HS.seen[s.reg]) hSay('Word on the road: ' + t, '#b9bdd0'); G.dirty = true;
 }
@@ -580,7 +580,7 @@ function hRaidHud(c, y) {
   else if (warn && inR(x, y, w, 14)) TOWN.tip = [['A RAID IS COMING', '#ff6b6b', HUI_IC.skull], [tower ? 'the watch saw them: ' + R.n0 + ' of them, ' + hStrWord(rv) : 'a watchtower would say who, and how many, and sooner', HUI.paper], ['making for ' + (R.two ? 'both gates' : 'the ' + hSideW(R.side) + ' gate') + ', down ' + (R.road || hRaidRoad(R)), HUI.paper], ['shut the gates, man the posts, call the squads home', HUI.dim]];
   else if (!warn && inR(x, y, w, 14)) TOWN.tip = [[R.routed ? 'THEY ARE BREAKING' : 'A RAID IS ON', '#ff6b6b', HUI_IC.skull], [R.routed ? 'they run for the road, and fight nobody on the way' : (R.aims && R.aims.length ? 'they make for ' + R.aims.join(', ') : 'they are at your gate'), HUI.paper], ['the day runs no faster than 1x while it lasts', HUI.dim]];
   // far from home: the way back, right there (64-waking.js)
-  if (hRaidFar() && !TOWN.ask) { const n = hHomeCost(), t = 'RETURN TO THE HEARTH' + (n ? ' (' + n + ' FOOD)' : ''), bw = textW(t) + 18; hBtn(c, round((uw - bw) / 2), y + hh + 3, bw, 14, t, () => { hReturnHome(); }, { main: 1, tag: 'btn:RETURN TO THE HEARTH', tip: [['RETURN TO THE HEARTH', HUI.gold], [hHomeHint(), HUI.paper], ['you arrive in the keep, or clear of them', HUI.dim]] }); return hh + 22; }
+  if (hRaidFar() && !TOWN.ask) { const n = hHomeCost(), t = 'RETURN TO THE HEARTH' + (n ? ' (' + n + ' FOOD)' : ''), bw = textW(t) + 18; hBtn(c, round((uw - bw) / 2), y + hh + 3, bw, 14, t, () => { hReturnHome(); }, { main: 1, tag: 'btn:RETURN TO THE HEARTH', tip: [['RETURN TO THE HEARTH', HUI.gold], [hHomeHint(), HUI.paper], ['you arrive in ' + hKeepNm() + ', or clear of them', HUI.dim]] }); return hh + 22; }
   return hh + 4;
 }
 // (4.1) the bell rings, wherever the warden is, once a raid is called and the first of them is raid.warn.bell seconds off

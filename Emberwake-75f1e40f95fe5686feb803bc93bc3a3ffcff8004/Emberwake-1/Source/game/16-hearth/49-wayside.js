@@ -97,6 +97,7 @@ function hWayQuietReg(reg) { if (!hWayQuietOn()) return false; const f = hWayFir
 // night, are not bound by it. u: the one looking; o: the one looked at. Asked for every pair that is near (hHostile), so
 // the ground is read once a tick for each body looked at
 function hWayQuietSpare(u, o) {
+  if (hRingSpare(u, o)) return true;   // (5.12: and the first ring about the town, whatever the day: 94-threats.js)
   if (u.team === 0 || o.team !== 0 || u.raid || u.night1 || !HS || !HS.way) return false; const q = u.sq, Q = BALANCE_CONFIG.travel.quiet; if (!Q) return false; const t = HU.t;
   if (q && (q.raid || q.night1)) return false;
   if ((u.hurtT && t - u.hurtT < Q.provoked) || (q && q.hurtT && t - q.hurtT < Q.provoked)) return false;   // (struck lately: roused)

@@ -16,9 +16,10 @@ t.js("(() => { HS.nextRaid = 1e9; HS.come = 1e9; G.clock = .3; for (const r of H
 t.step(30)
 
 # ---------------- where they lie ----------------
-o = t.js("""(() => { const N = BALANCE_CONFIG.explore.nodes, rare = HC.nodes.filter(n => HNODE[n.k] && HNODE[n.k].reag), old = HC.nodes.filter(n => !(HNODE[n.k] && HNODE[n.k].reag));
+o = t.js("""(() => { const N = BALANCE_CONFIG.explore.nodes, rare = HC.nodes.filter(n => HNODE[n.k] && HNODE[n.k].reag), old = HC.nodes.filter(n => !(HNODE[n.k] && HNODE[n.k].reag) && !n.near);
   const wrong = rare.filter(n => !(N[HC.regs[n.reg].bio] || []).some(q => q[0] === n.k)).length, kinds = [...new Set(rare.map(n => n.k))].sort();
-  return [rare.length, wrong, Math.max(...old.map(n => n.id)) < Math.min(...rare.map(n => n.id)), kinds, HC.nodes.every((n, i) => n.id === i)]; })()""")
+  return [rare.length, wrong, Math.max(...old.map(n => n.id)) < Math.min(...rare.map(n => n.id)) && HC.nodes.filter(n => n.near).every(n => n.id > Math.max(...rare.map(q => q.id))), kinds, HC.nodes.every((n, i) => n.id === i)]; })()""")
+# (the near wreck of the first iron, 93-goals.js hIronMake, came after them, and so is laid after them, for the same reason)
 t.check('the rare things lie out in the regions of their kinds', o[0] >= 10 and o[1] == 0 and len(o[3]) >= 4, o)
 t.check('placed after every node that was there before, so the old ones keep their numbers', o[2] and o[4], o)
 o = t.js("""(() => { const n = HC.nodes.find(q => HNODE[q.k] && HNODE[q.k].reag && !HREAG_K.includes(HNODE[q.k].reag)), D = HNODE[n.k], b0 = HS.witch.bag[D.reag] | 0, p0 = hPackN();

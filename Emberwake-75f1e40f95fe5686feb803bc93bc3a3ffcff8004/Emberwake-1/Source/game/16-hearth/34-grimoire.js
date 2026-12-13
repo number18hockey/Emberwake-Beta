@@ -115,7 +115,7 @@ function hGrimRunes(c, x, y, w, h, W) {
   const sw = min(132, floor(w * .32)), lw = w - sw - 8, rh = min(25, floor((h - 26) / 8)), cutOK = hForgeLv() > 0;
   let ly = y;
   for (const on of ['w', 'a']) {
-    hHead(c, x, ly, lw, on === 'w' ? 'FOR A BLADE' : 'FOR A COAT', HUI.gold, on === 'w' ? (cutOK ? 'cut at the forge, at home' : 'the town needs a forge') : ''); ly += 12;
+    hHead(c, x, ly, lw, on === 'w' ? 'FOR A BLADE' : 'FOR A COAT', HUI.gold, on === 'w' ? (cutOK ? 'cut at the forge, at home' : 'the town needs a bloomery') : ''); ly += 12;
     for (const k of HRUNE_K) {
       const R = HRUNE[k]; if (R.on !== on) continue; const kn = W.runes.includes(k), mine = W.rune[on] === k, army = W.arun[on] === k, hv = inR(x, ly, lw, rh - 2);
       hPlate(c, x, ly, lw, rh - 2, 'inset'); c.fillStyle = kn ? R.col : HUI.ir[4]; c.fillRect(x, ly, 2, rh - 2);

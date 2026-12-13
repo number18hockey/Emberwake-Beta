@@ -66,7 +66,7 @@ t.js("(() => { for (const u of HS.raid.units) if (hAlive(u)) u.maxhp = u.hp = 50
 o = t.js("(() => { let rang = 0, w = new Set(); for (let i = 0; i < 400; i++) { tick(); if (HDEF.ringer && HDEF.ringer.act === 'ring') rang = 1; for (const f of HS.folk) { const s = hFolkNow(f, null); if (s) w.add(s); } } return [rang, [...w]]; })()")
 t.check('one of the town runs to its rope and rings it, and says so', o[0] and 'ringing the bell' in o[1] and 'running to ring the bell' in o[1], o)
 o = t.js("(() => { for (let i = 0; i < 1400 && HDEF.on; i++) { const s = " + STATE + "; if (s.shel === s.n && s.inside >= s.n - 2) return s; tick(); } return " + STATE + "; })()")   # (as soon as they are in: a raid can be beaten off quickly)
-t.check('everyone else drops what they are doing and makes for the keep, and gets inside', o['shel'] == o['n'] and o['inside'] >= o['n'] - 2 and 'sheltering in the keep' in o['words'], o)
+t.check('everyone else drops what they are doing and makes for the keep (named as its card names it), and gets inside', o['shel'] == o['n'] and o['inside'] >= o['n'] - 2 and 'sheltering in ' + t.js('hKeepNm()') in o['words'], o)
 o = t.js("""(() => { for (const u of HU.list) if (u.team >= 3 && hAlive(u)) hHit(null, u, 9999); let i = 0; for (; i < 1500 && HDEF.on; i++) tick(); const clear = HDEF.clear; for (let k = 0; k < 900; k++) tick();
   return [i < 1500, clear, HS.folk.filter(f => f.shel).length, HS.folk.filter(f => f.job && ['field', 'fell', 'wood', 'shaft', 'haul', 'back', 'start'].includes(f.st)).length, HS.folk.filter(f => f.job).length]; })()""")
 t.check('when it is over the all clear is rung, and they come out and go back to work', o[0] and o[1] == 1 and o[2] == 0 and o[3] >= o[4] - 1, o)

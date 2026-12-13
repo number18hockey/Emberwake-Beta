@@ -107,7 +107,7 @@ function hRaidPow(R) { const rv = HS.rivals[R.ri]; let foe = 0; if (R.units.some
 // under the raid banner: how many against you and yours, the word, and what to do if it is bad
 function hRaidOddsLine(R) {
   const O = hFieldOdds(hRaidPow(R), hMid(), HPLAN.walk, HODDS().home, true), bad = O.tag === 'HOPELESS' || O.tag === 'HARD';
-  return R.n0 + ' against you and ' + O.n + (O.towers ? ' (and ' + O.towers + (O.towers > 1 ? ' towers)' : ' tower)') : '') + ': ' + O.tag + (bad ? '. hold the keep, or pay' : '');
+  return R.n0 + ' against you and ' + O.n + (O.towers ? ' (and ' + O.towers + (O.towers > 1 ? ' towers)' : ' tower)') : '') + ': ' + O.tag + (bad ? '. hold ' + (hKeepOpen() ? hKeepNm() : 'the street') + ', or pay' : '');
 }
 // how many a rival comes with, from the raid's own size formula (7-raids.js hRaidPlan), with no grudge and with one: [lo, hi, a captain rides]
 function hRivalSize(rv) {

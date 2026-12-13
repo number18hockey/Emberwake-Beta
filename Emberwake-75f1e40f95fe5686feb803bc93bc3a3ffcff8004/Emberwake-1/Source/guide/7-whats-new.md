@@ -2,7 +2,7 @@
 
 Newest first.
 
-## The town: a store that says what it does, food and wood seen running out a day ahead, and the land's own ways
+## The town: a store that says what it does, builders by lamplight, a jobs board, one name for each thing, tasks that never go back, and a bell for real threats
 
 - **The flow, part by part.** Point at wood or food in the top bar or on the stores page: every part of a day's flow, biggest first (*+110 woodcutters' camp, -13 the fire, -12 the gate*), and the net, which is what the store really does over a day, give or take a tenth. Food always shows its rate with the mouths (*-56 21 mouths*).
 - **Runs out, a day ahead.** When wood or food will run out within a day and a half, the feed says when, what eats it and what would help (*Food runs out tomorrow: 21 mouths 148 a day. Help: another FIELD (10 wood), or buy food in the realm (R)*). The forecast knows the yards and fields stop at dusk while the fire and the mouths go on. The chip turns red and **WORTH DOING NOW** carries the line. At dusk, if the store cannot feed the fire till dawn, it says that too.
@@ -28,7 +28,20 @@ Newest first.
 - **Easier to click.** A field's crops, the ground in front of the drill yard, and a press just off a building's edge all open the card; the view holds still while the pointer is on a building.
 - **A picture on every card**, the prospect pit too; rates said a day everywhere.
 - **The council, plainly.** *done before dusk*, not *about 8 hours*; the same words on its card and on UPGRADES, with the true reason (*nothing you can afford: the cheapest is IRON AXES (30 wood, you have 7)*), never *1 things*; its toast when it learns, not later.
-- Every number of these is in `BALANCE_CONFIG` (`flow`, `gather.back`, `gather.home`, `work.builders`, `work.night`, `gate`, `hands`, `msg.now`).
+- **One name for each thing.** A building is called by the name of its level everywhere: the task, the card, the army's reasons, the store's words, the deeds. *DIG A PROSPECT PIT*, not *DIG A MINE*; *BUILD A WOODCUTTERS' CAMP*; *RAISE A PALISADE AND GATE*. A reason names the step: *needs the bloomery raised to a BLACKSMITH'S FORGE*, *needs the drill yard raised to a BARRACKS*. Your hall is *the longhouse* (or the great hall, and on) wherever it is spoken of. A place you cleared is yours: no rival of the realm claims it.
+- **Two ladders, named.** **FIRE: CAMPFIRE 2/8** and **TOWN: HAMLET 2/5**, on every card, with no roman numerals. The upgrade columns are headed by the town step that opens them. QUESTS has **THE FIRE** (the next level and each thing it wants, have/need) and **TOWN**.
+- **The first iron, without a fight.** A wrecked cart lies within a short walk of every hearth, the campfire's deed pays 4 iron, and **SEARCH THE WRECK** points at it. Wherever iron is short, the task says where it is. When the land is full, the task says so and names the way out.
+- **More than wood.** The young town's tasks explore, meet, make and defend: **SEARCH THE WRECK**, **MEET** one of your own, **BOIL A SALVE**, **KNEEL AT THE RUNIC SHRINE**, **BE HOME BY DARK**, **HOLD THE LIGHT**. One bar to each thing a task wants (*wood 20/20 · stone 8/10*), pack and store together. When the town brings in what is short faster than you would, the task says your hands are better spent elsewhere.
+- **Tasks never go back.** A bar keeps its mark when you spend or lose what it showed, and a line says where it went. A den that fills again is said, not counted against you. A step behind you is not asked again. An urgent task goes on top and says what it pushed aside, and that one comes back on top when it is done.
+- **The bell for real threats.** It rings for a raid, for anything that goes for people inside the walls, and for a pack of three beasts; never twice for the same creature in a minute, so no more bell and all clear by turns all night.
+- **A lone beast is the watch's.** Nobody stops work; the watch deals with it and a quiet line says so (*The watch drove off a wolf at the east gate*). A calm beast in the street is walked out of the gate, or turns and is fought.
+- **Quiet at the door.** Within about 1,200 px of the fire nothing that holds a place, and no band on the road, comes at you on sight: walk onto their ground or strike one and it is a fight. The husks at the old tower near home are no longer a drain on the town.
+- **Dens worth clearing.** More food, hides (for a **HIDE LINING**), now and then a bone charm (for **BONE CHARMS**) and a traveller's find. Search anywhere in the clearing.
+- **The cub is a choice**: leave it, or **BUILD A KENNEL** while it waits; you are told when the kennel is ready.
+- **Held prompts say hold**, and *hold E* shows if you let go too soon.
+- **Before the hall**: LAMPLIGHTERS and PACK FRAMES can be learned at a campfire, cheaper and with no iron.
+- **Upgrades you can see**: two logs on a woodcutter's shoulder, furrows and a plough in the fields, lamps along the road, a frame on your back; and each card says what it does in your town, in numbers.
+- Every number of these is in `BALANCE_CONFIG` (`flow`, `gather.back`, `gather.home`, `work.builders`, `work.night`, `gate`, `hands`, `msg.now`, `goals`, `bell`, `sanctuary`, `dens`, `seen`, `explore.works`).
 
 ## Raids you see coming, with a decision in them, and can come back from; rivals you can read and reach; soldiers worth having; and sieges you build for
 

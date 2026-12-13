@@ -78,7 +78,9 @@ SB.run = function (id, n) {
   for (let i = 0; i < n; i++) {
     SB.step(id); tick(); pressed.KeyH = pressed.Space = pressed.KeyE = pressed.KeyG = false; SB.low = Math.min(SB.low, c.hp / c.maxhp);
     const g = L.g === undefined ? 1 : L.g; if (SB.tFirst < 0 && g < 1) SB.tFirst = HU.t; if (SB.tBroke < 0 && g <= 0) SB.tBroke = HU.t;
-    if (!SB.held && SB.ph === 'gate' && g > 0) { SB.held = 1; HARMY.sel = 15; hOrder('hold', K.gate.x, K.yS + 30); }
+    // (the squads hold the gate as soon as the ram is at it, or the warden turns to the gate: a ram that gets there while
+    // the warden is still at the ladders goes at it with a squad holding it all the same)
+    if (!SB.held && g > 0 && (SB.ph === 'gate' || HSR.u && !HSR.u.dead && HSR.u.atGate)) { SB.held = 1; HARMY.sel = 15; hOrder('hold', K.gate.x, K.yS + 30); }
     if (SB.ph === 'in' && !SB.followed) { SB.followed = 1; HARMY.sel = 15; hOrder('follow'); }
     if (SB.tBroke >= 0 && !SB.onCap && HU.t % 30 === 0) { const V = HSITE.live[id], cap = V && V.units.find(u => u.capS && hAlive(u)); if (cap && Math.hypot(cap.x - c.x, cap.y - c.y) < 110) { SB.onCap = 1; HARMY.sel = 15; hOrder('focus', 0, 0, cap); } }   // (their captain at hand: every squad at him)
     if (L.c) { SB.tTaken = HU.t; break; } if (!hAlive(c) || HWD.fall) { SB.down = 1; break; }

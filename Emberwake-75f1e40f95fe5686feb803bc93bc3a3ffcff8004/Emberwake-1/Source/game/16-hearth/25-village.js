@@ -109,16 +109,17 @@ function hVilGround(c, left, top, vw, vh) {
 // from a beacon, one on the near side of each gap too; and two at the corners of the market (from a great fire). One
 // that a building has been put down over is not there (47-freeform.js)
 function hVilLamps() {
-  const S = HS, r = hReach(), key = S.fire + ':' + r + ':' + hMid() + ':' + HFREE.gen; if (HVIL.lk === key) return HVIL.lamps; HVIL.lk = key;
+  const S = HS, r = hReach(), key = S.fire + ':' + r + ':' + hMid() + ':' + HFREE.gen + ':' + (hTech('lamps') ? hTownHalf() : 0); if (HVIL.lk === key) return HVIL.lamps; HVIL.lk = key;
   const mid = hMid(), L = [];
   if (S.fire >= 3) for (const sg of [-1, 1]) L.push({ id: 'q' + sg, x: mid + sg * 88, y: HPLAN.r1 + 6 });
   if (S.fire >= 2) for (let g = 1; g < r; g++) for (const sg of [-1, 1]) { const x = mid + sg * (148 + 72 * (g - 1)); L.push({ id: 'n' + sg * g, x, y: HPLAN.n + 3 }); if (S.fire >= 4) L.push({ id: 's' + sg * g, x, y: HPLAN.r1 + 6 }); }
+  if (S.fire >= 2 && hTech('lamps')) { const E = BALANCE_CONFIG.seen; for (let g = 1; g <= E.lamps; g++) for (const sg of [-1, 1]) L.push({ id: 'r' + sg * g, x: hGateX(sg) + sg * (24 + E.gap * (g - 1)), y: HPLAN.n + 3 }); }   // (5.9: LAMPLIGHTERS: on along the road out of each end: 96-seen.js)
   return HVIL.lamps = L.filter(l => !hUnderLot(l.x, l.y));
 }
 // the lamplighter's round: the market's two, then out along the far side of the west end and back along the near side, then the east
 function hVilRoute() {
   const L = hVilLamps(), mid = hMid(), out = L.filter(l => l.id[0] === 'q').sort((a, b) => a.x - b.x);
-  for (const sg of [-1, 1]) { const A = L.filter(l => l.id[0] !== 'q' && sign(l.x - mid) === sg); out.push(...A.filter(l => l.id[0] === 'n').sort((a, b) => abs(a.x - mid) - abs(b.x - mid)), ...A.filter(l => l.id[0] === 's').sort((a, b) => abs(b.x - mid) - abs(a.x - mid))); }
+  for (const sg of [-1, 1]) { const A = L.filter(l => l.id[0] !== 'q' && sign(l.x - mid) === sg); out.push(...A.filter(l => l.id[0] === 'n' || l.id[0] === 'r').sort((a, b) => abs(a.x - mid) - abs(b.x - mid)), ...A.filter(l => l.id[0] === 's').sort((a, b) => abs(b.x - mid) - abs(a.x - mid))); }
   return out;
 }
 function hVilProps() {

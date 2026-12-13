@@ -117,7 +117,7 @@ function hRealmRoll(c, x, y, w, h) {
     drawText(c, String(r + 1), x + 2, ry, r < 3 ? HUI.gold : HUI.mute); c.fillStyle = hc; c.fillRect(x + 14, ry + 1, 3, 6);
     drawText(c, touchFitLabel(q.n, P.hn - P.nm - 4), x + P.nm, ry, mine ? HUI.gold : HUI.text); drawText(c, touchFitLabel(q.hn, (P.hs > 0 ? P.hs : P.rn - 34) - P.hn - 4), x + P.hn, ry, mine ? HUI.gold : HUI.dim);
     if (P.hs > 0) drawText(c, q.h >= 0 ? HHOUSE[q.h].s : '-', x + P.hs, ry, q.h >= 0 ? hc : HUI.mute);
-    if (P.lv > 0) drawText(c, HROMAN[q.lv] || '0', x + P.lv, ry, HUI.ember); rt(String(q.rn), P.rn, HUI.gold); rt((q.g > 0 ? '+' : '') + q.g, P.g, q.g > 0 ? HUI.good : HUI.mute); rt(String(q.mt), P.mt, HUI.text); if (P.rw > 0) rt(String(q.rw), P.rw, HUI.dim);
+    if (P.lv > 0) drawText(c, (q.lv | 0) + '/' + (HFIRE.length - 1), x + P.lv, ry, HUI.ember); rt(String(q.rn), P.rn, HUI.gold); rt((q.g > 0 ? '+' : '') + q.g, P.g, q.g > 0 ? HUI.good : HUI.mute); rt(String(q.mt), P.mt, HUI.text); if (P.rw > 0) rt(String(q.rw), P.rw, HUI.dim);
     if (inR(x, ry - 1, w, 10)) TOWN.tip = mine ? [['YOU, AT ' + HTOWN_N.toUpperCase(), HUI.gold, HUI_IC.fire], [(R.me.h >= 0 ? 'sworn to ' + HHOUSE[R.me.h].n.toLowerCase() : 'sworn to no house') + ', renown ' + (S.renown | 0), HUI.paper], [HFIRE[S.fire].n.toLowerCase() + ', raids won in the realm ' + R.me.won, HUI.dim], ['might: everyone fit to fight, weighed as the war table weighs them', HUI.dim]] : hWardenTip(q.i);
     if (!mine) hit(x, ry - 1, w, 10, () => hRealmSee(q.i), false, 'btn:realm row ' + q.i);
   });
@@ -256,7 +256,7 @@ function hRealmHearths(c, x, y, w, h) {
     if (i < 0) { hRivalRow(c, -1 - i, x, y + 12 + k * 10, lw, k); return; }
     const W = R.w[i], ry = y + 12 + k * 10, hc = W.h >= 0 ? HHOUSE[W.h].col : '#5f5a72', out = S.missions.some(M => M.rw === i), env = R.env.some(e => e.w === i);
     const on = i === HRUI.sel && HRUI.rv < 0; hRealmRowBg(c, x, ry - 1, lw - 4, k, on); c.fillStyle = hc; c.fillRect(x + 2, ry + 1, 3, 6);
-    drawText(c, W.hn, x + 8, ry, on ? HUI.gold : HUI.text); drawText(c, HROMAN[W.lv], x + 78, ry, HUI.ember); drawText(c, hOpWord(W.op).replace(' of you', ''), x + 98, ry, hOpCol(W.op));
+    drawText(c, W.hn, x + 8, ry, on ? HUI.gold : HUI.text); drawText(c, W.lv + '/' + (HFIRE.length - 1), x + 78, ry, HUI.ember); drawText(c, hOpWord(W.op).replace(' of you', ''), x + 98, ry, hOpCol(W.op));
     if (narrow) drawText(c, touchFitLabel(W.n, lw - 210), x + 160, ry, HUI.dim);
     if (out) c.drawImage(HUI_IC.sword, x + lw - 38, ry); else if (env) c.drawImage(HUI_IC.boots, x + lw - 38, ry); else if (W.vis) c.drawImage(HUI_IC.eye, x + lw - 38, ry);
     const s = max(1, round(W.d * 24 * (hTech('roads') ? .67 : 1))) + 'h'; drawText(c, s, x + lw - 6 - textW(s), ry, HUI.dim);

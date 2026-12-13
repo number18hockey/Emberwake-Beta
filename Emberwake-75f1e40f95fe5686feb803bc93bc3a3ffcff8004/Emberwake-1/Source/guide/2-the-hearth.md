@@ -35,14 +35,14 @@ You are the warden: the one figure that is yours to walk.
 
 ## The screen
 
-- **Along the top** is the town at a glance: the fire, with the town's level and how much fuel it has, and the town's seal, which is its tier (see *The town's tiers*); then everything in the store, raw things first, then what the workshops make, then the rare things; your people against your beds; your renown; once the realm has opened, your silver; how fast the day goes; and the day and the hour. Point at any of it to be told what it is, where it comes from and what it is for, and click a store to open the ledger at **THE TOWN**, **STORES** (your people at **PEOPLE**, your renown at the deeds). When a store changes by more than a little, it lights up for a moment (green as it fills, red as it empties) with how much under it. The wood the fire burns one stick at a time does not.
+- **Along the top** is the town at a glance: the fire, with its level (*FIRE: CAMPFIRE 2/8*) and how much fuel it has, and the town's seal, which is its tier (see *The town's tiers*); then everything in the store, raw things first, then what the workshops make, then the rare things; your people against your beds; your renown; once the realm has opened, your silver; how fast the day goes; and the day and the hour. Point at any of it to be told what it is, where it comes from and what it is for, and click a store to open the ledger at **THE TOWN**, **STORES** (your people at **PEOPLE**, your renown at the deeds). When a store changes by more than a little, it lights up for a moment (green as it fills, red as it empties) with how much under it. The wood the fire burns one stick at a time does not.
 - **At the top left** is the task at hand: what would help most next, and how far along it is, with a marker in the world and on the small map for where it is done (or, short of something, where the nearest of it lies). Under it, when one would help, a hint of its own: salves, the emberkin, a second field, the Houses, each once. Click the task (or press **J**) for **QUESTS**. Under it the town's news: the three newest things said, a line each. Point at a line that is cut short to read all of it; everything said is kept in the chronicle (**QUESTS**, **CHRONICLE**).
 - **At the top right** is the country round you. Click it (or press **M**) for the war table.
 - **Along the foot** is the dock: **BUILD**, **TOWN**, **ARMY**, **FORGE**, **UPGRADES**, **QUESTS**, **MAP** and (once it has opened) **REALM**, each with its key over its corner. It grows with the town: only **QUESTS** before the fire is lit, **BUILD** and **FORGE** at the spark, **TOWN** with the first building, **ARMY** with a drill yard, **UPGRADES** with a hall, **MAP** from the second day, **REALM** at the campfire; a tab new to you is marked until you open it. A gold mark on one means something can be done there now (a council sitting idle, a squad that can be drilled, something the forge can make you); a number on **REALM** is word in the realm you have not read.
 - **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Once you know a spell, the **spell strip** sits over your wounds: the four spells to hand, each with its key, shaded while it cools (with the seconds left) and reddened while you are short of the essence for it, and your essence along the bottom. Above them is a row for each squad, and over that **COMMAND** (**Tab**). When a blow lands on you, what it took stays pale on the life bar for a moment and then drains away; a salve flashes it green. The breath bar flashes red when you ask for more than you have, and the pack row when your pack is full. The line under the bars says how you mend, and why (*out of a fight +1/s*, *resting by the fire +9/s*, *in a fight: no mending*, *struck: mending in 3s*); your salves are counted beside the life bar, and *no salves left* flashes there as a fight starts with none. Badly hurt, the edges of the screen redden.
 - **Cards.** Click a building, the hearth or a gate and its card opens over the dock (in the middle, on a phone): what it is, its level in pips, what it does now, what the next level would do and what that costs (in red, what you are short of). Point at a greyed button and it says why it cannot be pressed (on a phone, keep a finger on it).
 - **Prices.** Point at anything with a price, in a card or the ledger, and each store it would take from is ringed along the top bar with how much it would take: green where there is enough, red where there is not.
-- **What it is made of.** The bar along the top and the dock are dark oak bound in iron; windows and cards are iron in a bronze rim. The task at hand is a note of parchment under a wax seal. Word of something done comes sealed in wax of its own colour, and great news (the fire raised, a level of the keep finished, a hold taken) is proclaimed on a scroll that unrolls across the screen, under a seal on red ribbons.
+- **What it is made of.** The bar along the top and the dock are dark oak bound in iron; windows and cards are iron in a bronze rim. The task at hand is a note of parchment under a wax seal. Word of something done comes sealed in wax of its own colour, and great news (the fire raised, a level of the longhouse finished, a hold taken) is proclaimed on a scroll that unrolls across the screen, under a seal on red ribbons.
 
 ### The ledger
 
@@ -55,7 +55,7 @@ All the town's books are one window, the ledger, with a tab for each part of the
 | **THE ARMY** | **K** | **SQUADS**: each squad's drill and the next, the armoury, what rank teaches. **SOLDIERS**, **BEASTS** and **THE FALLEN** |
 | **FORGE & MAGIC** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and what the hearth itself can give: a salve, and an emberkin. Once you have found anything of witchcraft, the grimoire's five parts as well, with your essence beside them: **SPELLS** (which four are to hand), **RUNES**, **BREWS**, **LORE** and the **BESTIARY** |
 | **UPGRADES** | **U** | the upgrade trees: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & WITCHCRAFT**, each in four columns opened by the town's tiers, with what the council is learning along the top |
-| **QUESTS** | **J** | **NOW**: the task at hand, the town's next level with its price and what else it needs (and **RAISE**), the next tier and what it still wants, and a short list of what is worth doing now, each a click from where it is done. **TIERS**: what the town is, what the next tier wants and brings, and the strongholds taken. **DEEDS**. **CHRONICLE**: everything said in the town, day by day. **KEYS**: every key |
+| **QUESTS** | **J** | **NOW**: the task at hand, the town's next level with its price and what else it needs (and **RAISE**), the next tier and what it still wants, and a short list of what is worth doing now, each a click from where it is done. **TOWN**: what the town is, what the next step of the town wants and brings, and the strongholds taken. **DEEDS**. **CHRONICLE**: everything said in the town, day by day. **KEYS**: every key |
 
 ### Laying a building out
 
@@ -64,13 +64,13 @@ The fire's light claims **the land**: a broad, rounded stretch of ground about t
 ![Laying a building out: an inn in hand, its squares green, the trees that would come down first notched, and the edge of the land pegged out in gold](pictures/hearth_build.jpg)
 
 - **Putting a building down.** Press **B**, then a building. The ledger shuts, and under the pointer stand the squares it would take, held to the grid, with a ghost of it over them: green where it will go, red where it will not, and the tip says why (outside the land; rock, water or bog under it; on the road; too close to another building; on the hearth's square, the green beside it or the market place over the road). Click to put it there. Hold **Shift** to keep it in hand for another, and press **Esc** or the right button to put it away. Or drag the building straight out of the ledger and let go on the land. You lay buildings out at home, not out in the country (all but a wayfire, below).
-- **The ground each takes.** A lantern, a border brazier, a wayfire or any of the decorations (see *Decorations and paving*) takes one square; a home, a store, a watchtower, a well or a shrine two by two; a field, a woodcutters' camp, an archery range, a market or an apothecary three by two; the keep and the kennel four by four; anything else three by three. A building keeps the step before its door clear; two decorations need no step between them, and stand shoulder to shoulder. One whose picture grows wider as it is raised needs the room beside it to grow, and its card says what stands in the way.
+- **The ground each takes.** A lantern, a border brazier, a wayfire or any of the decorations (see *Decorations and paving*) takes one square; a home, a store, a watchtower, a well or a shrine two by two; a field, a woodcutters' camp, an archery range, a market or an apothecary three by two; the longhouse and the kennel four by four; anything else three by three. A building keeps the step before its door clear; two decorations need no step between them, and stand shoulder to shoulder. One whose picture grows wider as it is raised needs the room beside it to grow, and its card says what stands in the way.
 - **Trees.** Put a building down on wooded ground and the trees under it (and just in front, where they would hide it) are marked to come down first; it waits until they have. Marked trees fall one at a time, quicker for each of the town with no trade who takes an axe to them (up to three), and every tile of wood felled is 2 wood in the store. **CLEAR TREES** (in **BUILD**, under **THE LAND**) marks trees ahead of time: press and drag over them on the land. The right button takes the marks off where it is pressed, or puts it away. An old ruin under a new building gives up its stone.
 - **Past the walls.** A **border brazier** (from a campfire) is set just outside the land. Built and lit, it claims a ring of ground about it, built on like the town's own for as long as the hearth burns. The town keeps one at a campfire, two from a great fire, three from a high beacon and four from a crown of embers. A **wayfire** is lit anywhere near where you stand, out in the country too, up to four of them: a light in the dark, and whoever rests by one mends.
 - **What stood there.** A street lamp, a garden tree, a fence or a signpost makes way for a building put down over it, and is back if the building is taken down.
 - **Going up.** A new building rises in stages you can watch. First its ground is pegged out, with logs and dressed stone piled beside it. Then the footings go in. From halfway, a timber frame stands with the walls rising inside it, more of them the further along it is. When it is done, it settles onto its footings in a puff of dust.
 - **Turning.** With a building in hand, **R** turns it about: the same building mirrored, its door on the other side. A length of fence or wall turned runs north and south instead of east and west, and stands in the way along that line.
-- **Moving.** A finished building you put down yourself (not the keep, nor the sanctuary's old brazier; not while it is being raised or is burning) has **MOVE** on its card. It comes up into your hand as a ghost, and you put it down again anywhere it would go. The movers take 15% of everything that went into it, each good rounded up, and rubble lies where it stood for a while.
+- **Moving.** A finished building you put down yourself (not the longhouse, nor the sanctuary's old brazier; not while it is being raised or is burning) has **MOVE** on its card. It comes up into your hand as a ghost, and you put it down again anywhere it would go. The movers take 15% of everything that went into it, each good rounded up, and rubble lies where it stood for a while.
 - **Taking down.** A building taken down gives back half of everything that went into it. With **THE OLD MASTERS' PLANS** made (see *The regions' rare things*), it gives back three quarters, and moving costs nothing.
 - **The ways between.** The town's people walk round buildings, not through them, and their feet wear the ground they cross most, first into a track and then a path, each quicker underfoot. Grass grows back over a way nobody walks any more. Paving you lay yourself (**PAVE THE GROUND**) never wears away.
 - **A town from before.** A town laid out on the old plots, along the street, keeps its buildings where they stand, each with the room it will grow into.
@@ -85,14 +85,22 @@ The fire's light claims **the land**: a broad, rounded stretch of ground about t
 
 1. **Find wood.** Fallen wood lies along the road in both directions: a glint marks each log with wood left in it, with the key beside it. Stand by one and **hold E**. What you cut goes into your pack, and into the store when you walk by the fire (a ring at the fire says so).
 2. **Strike the spark.** Six pieces of wood wake the hearth: go to the ring of stones and press **E**.
-3. **Build.** Press **B** (or **BUILD** in the dock), choose a hide tent, and put it down on the land by the fire, where its squares show green. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutter's lodge and a field. Each is done when it stands: stand by the blueprint and **hold E** to lend your own hands to it.
+3. **Build.** Press **B** (or **BUILD** in the dock), choose a hide tent, and put it down on the land by the fire, where its squares show green. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutters' camp and a field. Each is done when it stands: stand by the blueprint and **hold E** to lend your own hands to it.
 4. **The campfire.** Twenty wood and ten stone raise the fire: the task points at the nearest log or stone while you are short, and at the hearth once you have them. Press **E** at the hearth for its card and **RAISE**.
 
 ![The first night: the fire lit, and eyes at the edge of its light](pictures/hearth_night.jpg)
 
 The task at the top left points at where each of these is done, and the dock grows as the town does (see *The screen*). On the first night wolves come to the edge of the light and hover there: strike one and they run, or wait for the dawn. At the hearth after dark, **E** held rests you until dawn.
 
-While the town is young, the task at the top left says what would help most next, and it is worth following. The first three of it are the sanctuary's (below): **BUILD A WOODCUTTER'S LODGE** for the old timber of the grove, **REKINDLE THE BORDER BRAZIER** once the hearth is a campfire, and **SCOUT THE BANDIT PALISADE** once there is a stonecutters' yard. After those: a drill yard, a first soldier, the wolf den near home, a watchtower, a gate, a kennel, a mine and a bloomery, the war table, a saw pit, a moot hall and the council's first work, and on up to steel and a high beacon. After that it points at the next deed.
+While the town is young, the task at the top left says what would help most next, and it is worth following. Its steps have names of their own, and it never goes back: once a step is behind you, it is not asked again, even if what it built comes down. After the campfire come the sanctuary's: **REKINDLE THE BORDER BRAZIER**, **BUILD A STONECUTTERS' YARD**, **SCOUT THE BANDIT PALISADE** and **COME HOME**. Then, while there is no drill yard yet, the first things that are not wood: **SEARCH THE WRECK** (a wrecked cart lies within a short walk of every hearth, with the first iron in it; where the light has already grown over it, its iron is in the store and this is passed by), **MEET** one of the town's own, **BOIL A SALVE** at the hearth (food and a little wood), and **KNEEL AT THE RUNIC SHRINE**. After those: a drill yard and a first soldier, a great fire, a look at the country, a bloomery and a copper sword, the wolf den near home, a kennel, a prospect pit, the war table, a saw pit, a moot hall and the council's first work, and on up to steel and a high beacon. After that it points at the next step of the town, and then the next deed.
+
+**How a task counts.** A task that wants things has a bar for each (*wood 20/20 · stone 8/10*), counting what is in your pack and the store together. A bar never goes back: if something you spend or lose takes what it showed, the bar keeps its mark, the missing part shows red, and a line says where it went (*10 wood went on making a shield*, *raiders carried off 12 stone*). A den's count says how many of it you have cleared, and if the den fills again the task says so. When the town's own hands bring in what a task still wants within half a day, the task says your hands are better spent elsewhere. When something urgent comes (the first night, a sack, the last soldier lost, the first raids) it goes on top and says what it pushed aside; when it is done, that task comes back on top.
+
+![The task at the top left with a bar for each thing it wants, wood and stone apart](pictures/hearth_goal_bars.jpg)
+
+**The first iron.** The great fire wants 8 iron. The wreck near the hearth holds 4, raising the campfire pays 4 more, and the first soldier trained pays 4: enough without a fight. Wherever iron is short, the task says where it is. Where a building has no room on the land, the task says so and names the way out: raise the fire (the land grows), light a border brazier just past the land, or take something down.
+
+A thing that is held, not pressed, says so on its prompt (*hold: search the den*); let **E** go too soon and *hold E* shows over you.
 
 ### The sanctuary
 
@@ -115,30 +123,36 @@ The town does not start in an empty wood. About the cold hearth, on the first mo
 
 The sanctuary is laid out in every world, a world from before it was made too, as it was on the first morning.
 
+**The first ring.** Out to about 1,200 px from the fire, whatever holds a place (the husks in an old tower, a lord's men in his castle) keeps to its own ground, and a band on the road lets you by. Walk onto a place's ground (its clearing and a little more; a stronghold's as far as its bows reach), strike one of them, or let one into the town, and it is a fight as it always was. The gate squads and the towers leave them be in turn. Raids, a band marching on the town, the night roads' bands and the dark's other hunters, the first night's wolves and the beasts of the wild are not bound by it.
+
 **What you carry is not the town's until it is home.** Whatever you gather goes into your pack, and into the store when you walk by the fire or past a store's door. Your pack holds more as the fire grows.
 
 **What there is to gather.** Fallen wood, loose stone and berries near home. Old wrecks hold scrap iron (and are never refilled). Seams of ore lie in the crags (a forge makes iron of it), and shards of ember in the ash lands. Far out in the crags and the ash, crystal grows in the rock: only steel tools cut it, unless the council has learned how. Most of it grows back after a few days. Deer, hares and boar are meat. Better tools bring more home from every place (see *Your own arms*).
 
 ## The fire
 
-The fire is the town, and its level is the town's level: there are eight. Its light claims the land the town builds on, more of it at every level, and only lit ground can be built on. Each tier of the town past a camp makes it a little wider and deeper again. Click the hearth (or press **E** at it) for its card: a map of the land the next fire would claim, laid over the country, what it costs, why it cannot be raised yet if it cannot, and **RAISE**. The card also makes a salve, wakes an emberkin, and takes the road once there is one to take. Past a beacon, the fire also wants a council hall big enough to keep it, and the last two want things only the council can learn (see *The council*).
+The fire has eight levels, and every card shows where it stands as **FIRE: CAMPFIRE 2/8**. It is one of two ladders: the other is the town's (**TOWN: HAMLET 2/5**, see *The town's tiers*). Its light claims the land the town builds on, more of it at every level, and only lit ground can be built on. Each tier of the town past a camp makes it a little wider and deeper again. Click the hearth (or press **E** at it) for its card: a map of the land the next fire would claim, laid over the country, what it costs, why it cannot be raised yet if it cannot, and **RAISE**. The card also makes a salve, wakes an emberkin, and takes the road once there is one to take. Past a beacon, the fire also wants a council hall big enough to keep it, and the last two want things only the council can learn (see *The council*).
+
+![The hearth's card: FIRE: GREAT FIRE 3/8 and TOWN: HAMLET 2/5, the land's own ways, and RAISE: BEACON](pictures/hearth_ladders.jpg)
 
 | | The fire | It costs | Its land, in squares (across, deep) | It also needs |
 | --- | --- | --- | --- | --- |
-| **I** | **SPARK** | 6 wood | 17 by 7 | |
-| **II** | **CAMPFIRE** | 20 wood, 10 stone | 25 by 10 | |
-| **III** | **GREAT FIRE** | 50 wood, 40 stone, 8 iron | 29 by 11 | |
-| **IV** | **BEACON** | 60 wood, 100 stone, 30 iron, 8 ember | 33 by 11 | |
-| **V** | **HIGH BEACON** | 80 wood, 180 stone, 60 iron, 25 ember, 30 planks, 20 blocks | 38 by 12 | a moot hall |
-| **VI** | **THE UNDYING FIRE** | 100 wood, 300 stone, 120 iron, 60 ember, 60 planks, 60 blocks, 10 steel | 43 by 13 | a council hall |
-| **VII** | **CROWN OF EMBERS** | 150 wood, 80 ember, 120 blocks, 40 steel, 6 crystal | 48 by 13 | a guildhall, and *crystal lore* |
-| **VIII** | **THE SUNHEARTH** | 120 ember, 150 planks, 200 blocks, 80 steel, 12 crystal, 6 relics | 48 by 13, and brighter | a high seat, and *the Sunhearth rite* |
+| **1/8** | **SPARK** | 6 wood | 17 by 7 | |
+| **2/8** | **CAMPFIRE** | 20 wood, 10 stone | 25 by 10 | |
+| **3/8** | **GREAT FIRE** | 50 wood, 40 stone, 8 iron | 29 by 11 | |
+| **4/8** | **BEACON** | 60 wood, 100 stone, 30 iron, 8 ember | 33 by 11 | |
+| **5/8** | **HIGH BEACON** | 80 wood, 180 stone, 60 iron, 25 ember, 30 planks, 20 blocks | 38 by 12 | a moot hall |
+| **6/8** | **THE UNDYING FIRE** | 100 wood, 300 stone, 120 iron, 60 ember, 60 planks, 60 blocks, 10 steel | 43 by 13 | a council hall |
+| **7/8** | **CROWN OF EMBERS** | 150 wood, 80 ember, 120 blocks, 40 steel, 6 crystal | 48 by 13 | a guildhall, and *crystal lore* |
+| **8/8** | **THE SUNHEARTH** | 120 ember, 150 planks, 200 blocks, 80 steel, 12 crystal, 6 relics | 48 by 13, and brighter | a high seat, and *the Sunhearth rite* |
+
+**QUESTS, THE FIRE** shows the next level as *NEXT, 4/8: BEACON*, and under it each thing it wants with what you have (*wood 10/60: fallen wood and standing trees*), ticked only when met.
 
 The fire feeds itself from the wood in the store. With no wood there it burns low: nobody comes to a dying light, and nothing can be kindled from it.
 
 ## What you can build
 
-Anything can stand anywhere on the land, on either side of the road (see *Laying a building out*); the town has one keep. Every one of them can be raised again into something better, level by level, and its card says what the next level would do. The higher levels want a bigger fire, and are built of better stuff: planks and blocks, then steel, and at the very top crystal and relics.
+Anything can stand anywhere on the land, on either side of the road (see *Laying a building out*); the town has one longhouse. Every one of them can be raised again into something better, level by level, and its card says what the next level would do. The higher levels want a bigger fire, and are built of better stuff: planks and blocks, then steel, and at the very top crystal and relics.
 
 **Raised by hand.** Nothing goes up at once. A building laid out (or a level begun) is paid for there and then, and goes up only while hands are at it:
 
@@ -149,11 +163,13 @@ Anything can stand anywhere on the land, on either side of the road (see *Laying
 - **Two at once.** The first two buildings of the queue go up together, each with its share of the town's idle hands; the rest wait their turn, and keep their trees until then. **TOWN > GOING UP** lists them all in the order they go up: **SOONER** and **LATER** move one along the line (a building's card has **SOONER** too, and BUILD's GOING UP strip a **REORDER**).
 - **Your hands at any of them**, waiting or not: walk up to one and a dashed ring shows where you must stand, gold once you are in it; just outside it the prompt says *come closer to help*. Hold **E** in the ring to work faster.
 
+![Night: a blueprint by the street lamps goes up by their light, and one in the dark says it waits for daylight](pictures/hearth_builders_night.jpg)
+
 Over the one going up you see a faint plan of what it will be, the cord and stakes it was laid out with, a bar, and a mark for each pair of hands at it (paper for the town's people, orange for yours). Only the building at the head of the queue is worked on; the others wait their turn. Its card says who is at it, how long it still wants, and when it is waiting for hands.
 
 ![A building going up: its plan faint over the ground, the bar over it, and the town's people at it with the warden](pictures/hearth_raising.jpg)
 
-| It is (each of its levels) | It needs | What it does |
+| It is (each of its levels, by the name the town gives it) | It needs | What it does |
 | --- | --- | --- |
 | **HOME**: hide tent, cottage, townhouse, stone house, manor | a spark | beds for 2, 4, 6, 8 or 10. Wanderers stay only where there is a bed |
 | **STORE**: stockpile, barn, granary, warehouse, vault | a spark | the pile by the fire holds only 40 of each thing. A store keeps 150, 400, 1000, 1800 or 3000 more |
@@ -172,10 +188,10 @@ Over the one going up you see a faint plan of what it will be, the cord and stak
 | **HEALER** (one): healer's hut, infirmary, house of mending | a great fire | the wounded are carried here: more of them live, and they are abed half as long |
 | **TAVERN** (one): tavern, inn, feast hall | a great fire | wanderers come twice as often (and more often at each level), and soldiers keep their nerve |
 | **COUNCIL HALL** (one): moot hall, council hall, guildhall, high seat | a great fire | the town's best minds: see *The council* |
-| **KEEP** (one, behind the fire): longhouse, great hall, stone keep, castle keep | a campfire (a great fire for the hall, a high beacon for the stone keep, the crown of embers for the castle) | the town's own hall: beds for 3, 5, 7 or 10, and room for 100, 300, 600 or 1000 more of each thing. From a stone keep, a bowman on its roof shoots at whatever comes in reach |
+| **LONGHOUSE** (one, behind the fire): longhouse, great hall, stone keep, castle keep. The town speaks of it by what it is now: *the longhouse*, *the great hall* | a campfire (a great fire for the hall, a high beacon for the stone keep, the crown of embers for the castle) | the town's own hall: beds for 3, 5, 7 or 10, and room for 100, 300, 600 or 1000 more of each thing. From a stone keep, a bowman on its roof shoots at whatever comes in reach |
 | **WINDMILL** (one): post mill, windmill & granary, great mill | a great fire | every field gives a tenth more (a fifth, then three tenths), and the town eats a tenth less (a fifth, then a quarter) |
 | **MARKET** (one): market stalls, market square, market hall | a great fire | its traders sell what you have plenty of for what you are short of: wood for stone, stone for wood; food for ore from the square, planks for iron in the hall. Choose the trade on its card |
-| **ARCHERY RANGE** (one): archery butts, archery range, longbow yard | a great fire | your archers, and the bowmen on the towers, the keep and the gatehouses, hit a tenth harder (a fifth, then three tenths) and reach half that much further |
+| **ARCHERY RANGE** (one): archery butts, archery range, longbow yard | a great fire | your archers, and the bowmen on the towers, a stone keep and the gatehouses, hit a tenth harder (a fifth, then three tenths) and reach half that much further |
 | **APOTHECARY** (one): herb garden, apothecary, stillroom | a great fire | salves take half the food, each mends more, and you carry one more at each level. From the apothecary on, a salve is made for you every morning you are short of one |
 | **STABLES** (one): paddock, stables, horse yard | a great fire | parties sent from the war table ride out and home a fifth quicker (a third, then twice as quick) |
 | **WITCH'S TOWER** (one): alchemist's tower, witch's tower, star tower | a beacon, once you know some witchcraft | spells cost a tenth less essence and come round a tenth sooner (a fifth, then three tenths), and there are 10, 20 or 30 more essence to draw on |
@@ -199,10 +215,10 @@ The workshops, and what each takes:
 
 | It makes | Where | Out of |
 | --- | --- | --- |
-| **planks** | a sawmill | two wood for one |
-| **blocks** | a stoneworks | two stone for one |
-| **iron** | a forge | two ore and a wood for one (old wrecks hold a little scrap iron too) |
-| **steel** | an armoury (a forge of the third level), once the council knows *steelmaking* | two iron and an ember for one |
+| **planks** | a saw pit | two wood for one |
+| **blocks** | a masons' bench | two stone for one |
+| **iron** | a bloomery | two ore and a wood for one (old wrecks hold a little scrap iron too) |
+| **steel** | an armoury (the bloomery raised twice), once the council knows *steelmaking* | two iron and an ember for one |
 
 A workshop takes what it works straight from the store as it goes, as long as it has hands: **+** and **-** on its card say how many, as for any yard. It never takes the wood the fire needs. When there is nothing to spare it stands idle, and its card says what it is short of. A forge does one work at a time: choose **SMELT IRON** or **TEMPER STEEL** on its card.
 
@@ -211,6 +227,8 @@ A workshop takes what it works straight from the store as it goes, as long as it
 **The stores** (**T**, or a click on any store along the top) are a page of the ledger: every kind, how much there is against how much the stores hold, how much comes in or goes out in a day, and each chain with what it has made so far or why it is standing idle.
 
 ### What comes in, what goes out, and when it runs out
+
+![The wood's tooltip: what the store holds, each part of a day's flow, and the net](pictures/hearth_flow_tip.jpg)
 
 - **The flow of each kind.** Point at wood or food in the top bar, or at its row on the stores page: how much of how much the store holds, then every part of a day's flow, biggest first (*+110 woodcutters' camp*, *-13 the fire*, *-12 the gate*, *-56 21 mouths*), and the net (*net +86 a day, as things stand*). The net is what the store really does over a day, give or take a tenth. Food always has a rate, with the mouths beside it.
 - **Runs out, said a day ahead.** When wood or food will run out within about a day and a half, the feed says when and what eats it (*Wood runs out tomorrow night: the fire 19 a day, the gate 17*, *Food runs out tomorrow: 21 mouths 148 a day*) and what would mend it (*Help: another FIELD (10 wood), or buy food in the realm (R)*). The forecast walks the clock: the yards and fields bring in nothing after dusk, while the fire and the mouths go on eating. The chip in the top bar turns red, and **WORTH DOING NOW** carries the same line. It is said again at most once a quarter of a day, and the same words not for twice that.
@@ -227,25 +245,25 @@ A workshop takes what it works straight from the store as it goes, as long as it
 
 ## The town's tiers
 
-![QUESTS, TIERS: what the town is, what the next tier wants and what it brings, what has been granted, and the strongholds taken](pictures/hearth_tiers.jpg)
+![QUESTS, TOWN: what the town is, what the next tier wants and what it brings, what has been granted, and the strongholds taken](pictures/hearth_tiers.jpg)
 
-Besides its fire, the town has a tier: what the country calls it. After a cold hearth, which is no town at all, there are five: a **camp**, a **hamlet**, a **village**, a **walled town** and a **citadel**. Each wants several things of the town at once. When the town has them all, the new tier is proclaimed (the hearthfire leaps up in a column of flame, a ring of light runs out from it across the town, embers pour up, and the town makes a feast of it), pays renown and goods, makes something better for good, and opens the next column of the upgrade trees (see *The council and the upgrade trees*). The town rises one tier at a time, a moment apart, and never loses one.
+Besides its fire, the town has a tier: what the country calls it. After a cold hearth, which is no town at all, there are five (the cards say **TOWN: HAMLET 2/5**): a **camp**, a **hamlet**, a **village**, a **walled town** and a **citadel**. Each wants several things of the town at once. When the town has them all, the new tier is proclaimed (the hearthfire leaps up in a column of flame, a ring of light runs out from it across the town, embers pour up, and the town makes a feast of it), pays renown and goods, makes something better for good, and opens the next column of the upgrade trees (see *The council and the upgrade trees*). The town rises one tier at a time, a moment apart, and never loses one.
 
 | Tier | It wants | It brings |
 | --- | --- | --- |
 | **CAMP** | a spark | a fire on the road. The council learns nothing for a camp |
 | **HAMLET** | a campfire, 2 homes and 6 people | 15 renown; 40 wood, 25 stone and 20 food. Wanderers come a fifth more often. The first column of the upgrades |
-| **VILLAGE** | a great fire, a great hall (the keep), 12 people, a tavern or a market, and a palisade and gate | 30 renown; 25 planks and 20 iron. The stores hold a tenth more, and the council learns a fifth faster. The second column |
+| **VILLAGE** | a great fire, a great hall, 12 people, a tavern or market stalls, and a palisade and gate | 30 renown; 25 planks and 20 iron. The stores hold a tenth more, and the council learns a fifth faster. The second column |
 | **WALLED TOWN** | a high beacon, a stone keep, a stone wall and gate, 20 people, and a stronghold taken | 50 renown; 30 blocks, 8 steel and 12 ember. Room for four more under arms, and raids come a fifth less often. The third column |
 | **CITADEL** | a crown of embers, a castle keep, a gatehouse and battlements, 30 people, and a castle taken | 100 renown; 3 relics, 3 crystal and 20 steel. A quarter more renown from every deed and stronghold, and the town's bows strike a quarter harder. The fourth column |
 
-**The seal.** The town's seal sits on the top bar beside the fire. Point at it for the tier and what the next one still wants; click it for **QUESTS**, **TIERS**. There the five seals stand in a row, lit as far as the town has come. Under them: what the next tier wants (each thing ticked, or a click from where it is done), what it brings, all the town has been granted so far, and its trophies. Once the town's first steps are behind it, the task at the top left points at the next tier, and **NOW** shows it beside the town's next level.
+**The seal.** The town's seal sits on the top bar beside the fire. Point at it for the tier and what the next one still wants; click it for **QUESTS**, **TOWN**. There the five seals stand in a row, lit as far as the town has come. Under them: what the next tier wants (each thing ticked, or a click from where it is done), what it brings, all the town has been granted so far, and its trophies. Once the town's first steps are behind it, the task at the top left points at the next tier, and **NOW** shows it beside the town's next level. A broken gate does not count toward the walls until it is mended: the need says which gate is broken.
 
 **The town shows it.** A standard stands by the hearth and grows with the town: a rag on a stake for a camp, a pennant for a hamlet, a hung banner for a village, a swallow-tailed one on an iron-shod pole for a walled town, and for a citadel a gonfalon on a stone plinth between two braziers. From a village on, the lamps along the far side of the street carry banners; from a walled town, bunting is strung across it.
 
 ### Trophies
 
-Every stronghold taken is a trophy, of its walls' rank: an outlaws' camp cleared, or a warden's hall whose fire you put out and light with your own. Each is told once and pays renown: **AN OUTLAW'S STANDARD** for a stockade (10), **A CHIEF'S WAR-AXE** for a fort (20), **THE KEYS OF** a castle (45) and **THE IRON CROWN OF** a fortress (70), each of those two with the hall's name. A warden's hall with no walls counts as a castle. The trophies stand in a row at the foot of **TIERS**, each a click from the war table. A walled town wants a stronghold of any kind taken, and a citadel a castle or a fortress: one of the other wardens' halls. **SIEGE CRAFT**, in the upgrades, wants a fort.
+Every stronghold taken is a trophy, of its walls' rank: an outlaws' camp cleared, or a warden's hall whose fire you put out and light with your own. Each is told once and pays renown: **AN OUTLAW'S STANDARD** for a stockade (10), **A CHIEF'S WAR-AXE** for a fort (20), **THE KEYS OF** a castle (45) and **THE IRON CROWN OF** a fortress (70), each of those two with the hall's name. A warden's hall with no walls counts as a castle. The trophies stand in a row at the foot of **TOWN**, each a click from the war table. A walled town wants a stronghold of any kind taken, and a citadel a castle or a fortress: one of the other wardens' halls. **SIEGE CRAFT**, in the upgrades, wants a fort.
 
 ## The council and the upgrade trees
 
@@ -253,7 +271,7 @@ Every stronghold taken is a trophy, of its walls' rank: an outlaws' camp cleared
 
 A **council hall** (one to a town, from a great fire) is where the town's best minds meet. Set it to learn something under **UPGRADES** in the ledger (**U**; the hall's card has a button for it). The town pays when the work starts. The work takes a part of a day or more, and then the thing is known for good and felt at once. The council learns one thing at a time.
 
-What it can learn is drawn as three trees, one to a page: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & WITCHCRAFT** (on a narrow screen, **SETTLEMENT**, **WARBAND** and **FORGE & WITCH**). Each has four columns, one for each tier past a camp: the first opens when the town is a hamlet, the fourth when it is a citadel. A shut column is greyed, with a lock on its head; click the head for what the tier still wants. A line joins a card to what must be learned before it, lit once that is known. A line forked from two cards means either will do. When what comes first is in another tree, a card in a dotted frame stands for it in its own column, with that tree's mark: **STEEL TOOLS** is learned after **STEELMAKING**, from the forge's tree. Click it to go to that tree. Two cards joined by a purple bracket marked **OR** are a choice. The town holds to one of them only, and learning the other puts the first aside: it is paid for and learned in its turn, like anything else. A few things want a stronghold of a kind taken first, and say so.
+What it can learn is drawn as three trees, one to a page: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & WITCHCRAFT** (on a narrow screen, **SETTLEMENT**, **WARBAND** and **FORGE & WITCH**). Each has four columns, one for each tier past a camp: the first opens when the town is a hamlet, the fourth when it is a citadel. A shut column is greyed, with a lock on its head; click the head for what the tier still wants. A line joins a card to what must be learned before it, lit once that is known. A line forked from two cards means either will do. When what comes first is in another tree, a card in a dotted frame stands for it in its own column, with that tree's mark: **STEEL TOOLS** is learned after **STEELMAKING**, from the forge's tree. Click it to go to that tree. A study's tip says when its column opens (*from a hamlet on*). Two cards joined by a purple bracket marked **OR** are a choice. The town holds to one of them only, and learning the other puts the first aside: it is paid for and learned in its turn, like anything else. A few things want a stronghold of a kind taken first, and say so.
 
 A card says what the thing does in a few words and what it costs (in red, what the store is short of). Once it is known, it says so; while it is being learned, it shows how far along it is; and when it cannot be learned yet, it says why (*after* what must come first). Point at it for all of it, its price in words too (on a phone, hold a finger on it). The strip along the top says what the council is at and how long it has to go, or that it sits idle and how many things it could learn now.
 
@@ -261,61 +279,63 @@ When the council sits idle, its card and **UPGRADES** say why in the same words:
 
 **The hall.** Any council hall can learn anything in an open column. A bigger hall is quicker: the first column takes a moot hall a third of a day, the fourth takes a high seat nearly two. A hall smaller than the column is slower, but never more than twice as slow; a village learns a fifth faster again.
 
+**Before the hall.** With a campfire, the elders sit at the fire and can learn two things without a hall: **LAMPLIGHTERS** and **PACK FRAMES**. The council's box says so. Every card's tip says what it does in this town, in numbers (*here: 36 in your pack now, 54 once learned*), and what you will see once it is learned: woodcutters with two logs on the shoulder (IRON AXES), fields ploughed in straight furrows with the plough left at the end (THE IRON PLOUGH), lamps out along the road, lit at dusk by the lamplighter (LAMPLIGHTERS), and a frame of poles on your back (PACK FRAMES).
+
 **SETTLEMENT & ECONOMY**
 
-| Column | What it learns | It needs | What it does | It costs |
+| Opens at | What it learns | It needs | What it does | It costs |
 | --- | --- | --- | --- | --- |
-| I | **IRON AXES** | a hamlet | woodcutters bring in a fifth more | 30 wood, 10 iron |
-| I | **THE IRON PLOUGH** | a hamlet | every field gives a fifth more | 30 wood, 12 iron |
-| I | **SAW PITS** | a hamlet | sawmills cut a third more planks | 40 wood, 8 iron |
-| I | **LAMPLIGHTERS** | a hamlet | wanderers come a third more often | 40 wood, 4 iron |
-| I | **PACK FRAMES** | a hamlet | your pack holds half as much again | 30 wood, 6 iron |
-| II | **GRANARY KEEPING** | a village | every store holds a quarter more | 25 planks, 15 blocks |
-| II | **STONE DRESSING** | a village, and saw pits | stoneworks square a third more blocks | 15 iron, 20 planks |
-| II | **COBBLED STREETS** | a village | townsfolk go about their work a third faster | 40 stone, 30 blocks |
-| III | **STEEL TOOLS** | a walled town, and steelmaking | every yard and workshop works a fifth faster | 30 planks, 20 steel |
-| III | **TOWN CHARTER** | a walled town, and granary keeping | every home has two beds more | 40 planks, 40 blocks, 6 steel |
-| III | **MASTER MASONS** | a walled town, and stone dressing | the town's gates and walls take half again as much to break | 20 iron, 60 blocks, 8 steel |
-| III | **MARKET FAIRS** | a walled town | wanderers come half again as often, and the market trades half again as fast. *Or* tithe barns, not both | 40 planks, 20 blocks, 6 steel |
-| III | **TITHE BARNS** | a walled town | the town eats a fifth less, and every store holds a fifth more. *Or* market fairs, not both | 40 planks, 30 blocks, 6 steel |
-| IV | **MASTER GUILDS** | a citadel, and steel tools | every yard and workshop takes one more pair of hands | 20 steel, 4 crystal, 2 relics |
-| IV | **GREAT WORKS** | a citadel, and master masons | every building goes up half again as fast | 60 planks, 60 blocks, 20 steel, 2 relics |
+| HAMLET | **IRON AXES** | a hamlet | woodcutters bring in a fifth more | 30 wood, 10 iron |
+| HAMLET | **THE IRON PLOUGH** | a hamlet | every field gives a fifth more | 30 wood, 12 iron |
+| HAMLET | **SAW PITS** | a hamlet | saw pits cut a third more planks | 40 wood, 8 iron |
+| HAMLET | **LAMPLIGHTERS** | a campfire (no hall needed) | wanderers come a third more often; lamps out along the road | 30 wood, 10 stone |
+| HAMLET | **PACK FRAMES** | a campfire (no hall needed) | your pack holds half as much again | 25 wood, 15 food |
+| VILLAGE | **GRANARY KEEPING** | a village | every store holds a quarter more | 25 planks, 15 blocks |
+| VILLAGE | **STONE DRESSING** | a village, and saw pits | masons' benches square a third more blocks | 15 iron, 20 planks |
+| VILLAGE | **COBBLED STREETS** | a village | townsfolk go about their work a third faster | 40 stone, 30 blocks |
+| WALLED TOWN | **STEEL TOOLS** | a walled town, and steelmaking | every yard and workshop works a fifth faster | 30 planks, 20 steel |
+| WALLED TOWN | **TOWN CHARTER** | a walled town, and granary keeping | every home has two beds more | 40 planks, 40 blocks, 6 steel |
+| WALLED TOWN | **MASTER MASONS** | a walled town, and stone dressing | the town's gates and walls take half again as much to break | 20 iron, 60 blocks, 8 steel |
+| WALLED TOWN | **MARKET FAIRS** | a walled town | wanderers come half again as often, and the market trades half again as fast. *Or* tithe barns, not both | 40 planks, 20 blocks, 6 steel |
+| WALLED TOWN | **TITHE BARNS** | a walled town | the town eats a fifth less, and every store holds a fifth more. *Or* market fairs, not both | 40 planks, 30 blocks, 6 steel |
+| CITADEL | **MASTER GUILDS** | a citadel, and steel tools | every yard and workshop takes one more pair of hands | 20 steel, 4 crystal, 2 relics |
+| CITADEL | **GREAT WORKS** | a citadel, and master masons | every building goes up half again as fast | 60 planks, 60 blocks, 20 steel, 2 relics |
 
 ![The warband's tree: a choice made, skirmishers over the shield wall, and the veteran captains that want either](pictures/hearth_trees.jpg)
 
 **WARBAND & TACTICS**
 
-| Column | What it learns | It needs | What it does | It costs |
+| Opens at | What it learns | It needs | What it does | It costs |
 | --- | --- | --- | --- | --- |
-| I | **CARTOGRAPHY** | a hamlet | the war table shows the whole country, and every place in it | 20 wood, 8 iron, 20 food |
-| I | **MUSTER ROLLS** | a hamlet | every barracks has room for two more | 40 wood, 6 iron, 30 food |
-| I | **DRILL SERGEANTS** | a hamlet | a squad is drilled a third faster | 30 wood, 10 iron |
-| II | **PATHFINDERS** | a village | parties sent from the war table go and come back a third faster | 20 planks, 40 food |
-| II | **SIEGE CRAFT** | a village, and a fort taken | your people break a stronghold's gate twice as fast, and so does a ram from the saw pit: you have seen how a fort's gate is made | 30 iron, 40 planks, 10 blocks |
-| II | **SHIELD WALL** | a village, and drill sergeants | a squad standing in a line or a ring takes a fifth less from blows and arrows. *Or* skirmishers, not both | 20 iron, 20 planks |
-| II | **SKIRMISHERS** | a village, and drill sergeants | a squad in loose order moves a fifth faster, and your bows reach a fifth further. *Or* shield wall, not both | 20 iron, 20 planks |
-| III | **WAR BANNERS** | a walled town | every squad marches under its own banner: its soldiers stand their ground longer, and steady again sooner when they are shaken | 30 planks, 4 steel, 40 food |
-| III | **MANTLETS** | a walled town, and siege craft | the bows on a stronghold's towers and walls do a third less to your soldiers | 20 iron, 50 planks, 6 steel |
-| III | **VETERAN CAPTAINS** | a walled town, and either shield wall or skirmishers | a new soldier leaves the yard a soldier, not a recruit | 30 planks, 8 steel, 60 food |
-| IV | **SCALING LADDERS** | a citadel, and mantlets | your soldiers go up a stronghold's towers twice as fast, from inside its walls or up a ladder from the saw pit: the bows on them are silenced sooner | 30 iron, 60 planks, 12 steel |
-| IV | **HOUSECARLS** | a citadel, and veteran captains | every soldier is chosen, fed and armed as a lord's own: a fifth more life | 30 steel, 2 relics, 80 food |
+| HAMLET | **CARTOGRAPHY** | a hamlet | the war table shows the whole country, and every place in it | 20 wood, 8 iron, 20 food |
+| HAMLET | **MUSTER ROLLS** | a hamlet | every barracks has room for two more | 40 wood, 6 iron, 30 food |
+| HAMLET | **DRILL SERGEANTS** | a hamlet | a squad is drilled a third faster | 30 wood, 10 iron |
+| VILLAGE | **PATHFINDERS** | a village | parties sent from the war table go and come back a third faster | 20 planks, 40 food |
+| VILLAGE | **SIEGE CRAFT** | a village, and a fort taken | your people break a stronghold's gate twice as fast, and so does a ram from the saw pit: you have seen how a fort's gate is made | 30 iron, 40 planks, 10 blocks |
+| VILLAGE | **SHIELD WALL** | a village, and drill sergeants | a squad standing in a line or a ring takes a fifth less from blows and arrows. *Or* skirmishers, not both | 20 iron, 20 planks |
+| VILLAGE | **SKIRMISHERS** | a village, and drill sergeants | a squad in loose order moves a fifth faster, and your bows reach a fifth further. *Or* shield wall, not both | 20 iron, 20 planks |
+| WALLED TOWN | **WAR BANNERS** | a walled town | every squad marches under its own banner: its soldiers stand their ground longer, and steady again sooner when they are shaken | 30 planks, 4 steel, 40 food |
+| WALLED TOWN | **MANTLETS** | a walled town, and siege craft | the bows on a stronghold's towers and walls do a third less to your soldiers | 20 iron, 50 planks, 6 steel |
+| WALLED TOWN | **VETERAN CAPTAINS** | a walled town, and either shield wall or skirmishers | a new soldier leaves the yard a soldier, not a recruit | 30 planks, 8 steel, 60 food |
+| CITADEL | **SCALING LADDERS** | a citadel, and mantlets | your soldiers go up a stronghold's towers twice as fast, from inside its walls or up a ladder from the saw pit: the bows on them are silenced sooner | 30 iron, 60 planks, 12 steel |
+| CITADEL | **HOUSECARLS** | a citadel, and veteran captains | every soldier is chosen, fed and armed as a lord's own: a fifth more life | 30 steel, 2 relics, 80 food |
 
 **FORGING & WITCHCRAFT**
 
-| Column | What it learns | It needs | What it does | It costs |
+| Opens at | What it learns | It needs | What it does | It costs |
 | --- | --- | --- | --- | --- |
-| I | **GREAT BELLOWS** | a hamlet | the forge works a third faster | 30 wood, 20 stone, 8 iron |
-| I | **HEDGE WITCHERY** | a hamlet | essence fills a third faster | 20 wood, 4 ember, 30 food |
-| II | **STEELMAKING** | a village | an armoury (a forge of the third level) can temper steel | 30 iron, 6 ember, 20 blocks |
-| II | **DEEP SEAMS** | a village | mines bring up a quarter more ore, and a deep shaft turns up crystal | 20 iron, 30 planks, 20 blocks |
-| II | **RUNECARVING** | a village, and hedge witchery | runes cut on your arms and on your soldiers' are a third stronger | 10 iron, 12 ember, 20 blocks |
-| III | **EMBER-FORGING** | a walled town, and steelmaking | ember arms and ember plate can be forged from a high beacon on, not only at the undying fire | 30 ember, 20 blocks, 15 steel |
-| III | **CRYSTAL LORE** | a walled town, and deep seams | crystal can be cut with any tools, and the crown of embers can be lit | 15 ember, 30 blocks, 12 steel |
-| III | **RELIC LORE** | a walled town | barrows, ruins and halls give up twice the relics | 20 blocks, 8 steel, 1 relic |
-| III | **BLOOD AND BONE** | a walled town, and runecarving | hexes and curses cost a third less, and come round a third sooner. *Or* star and storm, not both | 25 ember, 20 blocks, 6 steel |
-| III | **STAR AND STORM** | a walled town, and runecarving | arcane and elemental spells cost a third less, and come round a third sooner. *Or* blood and bone, not both | 25 ember, 20 blocks, 6 steel |
-| IV | **THE SUNHEARTH RITE** | a citadel, and crystal lore | what the last fire needs: without it the hearth goes no higher than a crown | 20 steel, 6 crystal, 4 relics |
-| IV | **BINDING CIRCLES** | a citadel, and either blood and bone or star and storm | your familiar and your tamed beasts are a quarter stronger | 40 ember, 4 crystal, 2 relics |
+| HAMLET | **GREAT BELLOWS** | a hamlet | the forge works a third faster | 30 wood, 20 stone, 8 iron |
+| HAMLET | **HEDGE WITCHERY** | a hamlet | essence fills a third faster | 20 wood, 4 ember, 30 food |
+| VILLAGE | **STEELMAKING** | a village | an armoury (the bloomery raised twice) can temper steel | 30 iron, 6 ember, 20 blocks |
+| VILLAGE | **DEEP SEAMS** | a village | prospect pits and the shafts below them bring up a quarter more ore, and a deep shaft turns up crystal | 20 iron, 30 planks, 20 blocks |
+| VILLAGE | **RUNECARVING** | a village, and hedge witchery | runes cut on your arms and on your soldiers' are a third stronger | 10 iron, 12 ember, 20 blocks |
+| WALLED TOWN | **EMBER-FORGING** | a walled town, and steelmaking | ember arms and ember plate can be forged from a high beacon on, not only at the undying fire | 30 ember, 20 blocks, 15 steel |
+| WALLED TOWN | **CRYSTAL LORE** | a walled town, and deep seams | crystal can be cut with any tools, and the crown of embers can be lit | 15 ember, 30 blocks, 12 steel |
+| WALLED TOWN | **RELIC LORE** | a walled town | barrows, ruins and halls give up twice the relics | 20 blocks, 8 steel, 1 relic |
+| WALLED TOWN | **BLOOD AND BONE** | a walled town, and runecarving | hexes and curses cost a third less, and come round a third sooner. *Or* star and storm, not both | 25 ember, 20 blocks, 6 steel |
+| WALLED TOWN | **STAR AND STORM** | a walled town, and runecarving | arcane and elemental spells cost a third less, and come round a third sooner. *Or* blood and bone, not both | 25 ember, 20 blocks, 6 steel |
+| CITADEL | **THE SUNHEARTH RITE** | a citadel, and crystal lore | what the last fire needs: without it the hearth goes no higher than a crown | 20 steel, 6 crystal, 4 relics |
+| CITADEL | **BINDING CIRCLES** | a citadel, and either blood and bone or star and storm | your familiar and your tamed beasts are a quarter stronger | 40 ember, 4 crystal, 2 relics |
 
 ## Deeds and renown
 
@@ -362,7 +382,7 @@ One keeps each; a tavern or an apothecary of the third level takes two, and so d
 
 ### Home, supper and lanterns
 
-- **A bed each.** Everyone has a bed under a roof, in a home or the keep: the free one nearest their work, kept for as long as it stands. With none free they sleep by the fire.
+- **A bed each.** Everyone has a bed under a roof, in a home or the longhouse: the free one nearest their work, kept for as long as it stands. With none free they sleep by the fire.
 - **Comfort.** A home is the more comfortable for a well, the tavern or the hearth near its door, a track, a path or paving up to the door, a better roof, decorations about it and cheerful company under it; the less for the noise of a forge, a mine, a quarry, a saw pit or a stoneworks next door, a grumbler at the table, or an empty store. Sleeping rough is worst. A Hearth Festival lifts every home for three days.
 - **Mood.** Comfort makes each of them **glum**, **settled**, **content** or **happy**. Point at someone to see theirs and why; the town's page in the ledger (**L**) shows everyone's, and the town's all told. At their trade they work up to 15% harder for a comfortable home and as much as a tenth slower for a wretched one, never past the most a yard can do.
 - **Supper.** Late in the day, while there is food in the store, the yards and the day's posts stop and the town eats together: round the hearth with their bowls, or at the tavern's door if that is nearer home. Then they go home.
@@ -379,12 +399,15 @@ One keeps each; a tavern or an apothecary of the third level takes two, and so d
 
 ### When the bell rings
 
-- **The bell.** From a campfire a belfry stands on the green beside the keep. When raiders reach the town, or a beast gets inside the walls, it is rung. Whoever is nearest runs to the rope; everyone else drops what they are doing and makes for the keep (indoors, while there is no keep; by the fire, while there is no roof at all). Those out past the lamps or down the mine finish the load in hand first, and then come in and make for the keep too. A bucket line still gets its hands, and those with no trade put out what burns.
+- **The bell.** From a campfire a belfry stands on the green beside the longhouse. It is rung for a raid, for anything inside the walls that goes for people on sight (the dead, outlaws, a lord's men), and for a pack of three beasts or more. Whoever is nearest runs to the rope; everyone else drops what they are doing and makes for the longhouse (indoors, while there is no longhouse; by the fire, while there is no roof at all). Those out past the lamps or down the prospect pit finish the load in hand first, and then come in and make for the longhouse too. A bucket line still gets its hands, and those with no trade put out what burns. Whatever it was rung for cannot ring it again for a minute after the all clear.
 - **The all clear.** When it is over the bell rings twice more, higher, and the town comes out and goes back to what it was doing. A load still in hand goes on to the store.
 - **The watch.** A bowman of the town stands on every watchtower, on a stone keep's roof and on each gatehouse, turned to whatever he last shot at. Once the wall is of stone and there is a barracks, two sentries walk the north wall behind its merlons.
 - **The squads at their posts** walk a beat on a quiet day: the gate squads in toward the square and back, the third squad the length of the street. Out of a raid, a gate squad goes out to meet whatever comes up the road to its gate, and goes back to its post when that is done (or when it has chased too far). Once a raid has been seen, they stand at their posts.
+- **A lone beast** in the street is the watch's, not the bell's: nobody stops work. The squads at their posts and the bows on the towers see to it, and a quiet line says how it went (*The watch drove off a wolf at the east gate*). A calm beast that stands about in the street is walked out of the nearer gate by the nearest squad after a few seconds; now and then it turns on them instead and is fought.
 
 - **A broken gate mending.** *MENDING 34%* stands over it, in its tip and on its card, and the news says how much wood it took (*The east gate is hung again (12 wood so far)*). It mends itself out of the wood store once nobody has struck it for ten seconds, at night too while no foe is within about 300 px. Hold **E** at it to mend it yourself: a timber gate is hung again in about twenty seconds.
+
+![A broken gate mending at dusk: MENDING 12% over it, the warden's hands at it, and its tip with the wood it has taken](pictures/hearth_gate_mending.jpg)
 
 ![The bell rung: the ringer at the rope, and the town making for the keep](pictures/hearth_bell.jpg)
 
@@ -504,9 +527,9 @@ A guard raised just as the blow comes is a **PARRY**, and whoever struck reels. 
 
 **If you fall**, you are carried clear and wake a little later with half your life: by your own fire if you fell near home, at the nearest lit waystone out in the country, or on the nearest quiet ground, never among the ones who put you down, and with a few breaths of grace in which nothing can touch you. The clock does not jump; a day turns at dawn. A fall costs the rest of the day: until the next dawn your breath comes back slower and you run a little heavier. What you had on your back lies where you fell until you go and take it up.
 
-**Fall a second time in one day** and a card asks what you want, and waits for the answer: back into the fight, into the keep, or home. **Inside the keep** nothing can reach you, and the raid is settled from there: **pay them to go** (food and wood, by how many still stand), **wait them out** (they have the hearth soon enough, and the card tells what they took), or **go back out**. A raid that has gone nowhere for two minutes gives up on its own.
+**Fall a second time in one day** and a card asks what you want, and waits for the answer: back into the fight, into the longhouse, or home. **Inside the longhouse** nothing can reach you, and the raid is settled from there: **pay them to go** (food and wood, by how many still stand), **wait them out** (they have the hearth soon enough, and the card tells what they took), or **go back out**. A raid that has gone nowhere for two minutes gives up on its own.
 
-**Far from home when a horn sounds**, the alert says how far the hearth is and which way, and offers **RETURN TO THE HEARTH**: a short road home for a little food (nothing from near the fire), and you arrive in the keep, or clear of them. The pause menu offers the same road at any time, and the raid strip keeps the button while the raid is on.
+**Far from home when a horn sounds**, the alert says how far the hearth is and which way, and offers **RETURN TO THE HEARTH**: a short road home for a little food (nothing from near the fire), and you arrive in the longhouse, or clear of them. The pause menu offers the same road at any time, and the raid strip keeps the button while the raid is on.
 
 ## Witchcraft
 
@@ -738,7 +761,7 @@ The land itself is grander than it was: three rivers cross it, with stone bridge
 
 | A place | What it is |
 | --- | --- |
-| **A den** | wolves, a boar wallow or a bear's cave, by the land it lies in. Wolves ring you and dart in one at a time (see *Reading a fight*). Boars and bears leave you alone until you come close. A den is never put away while one of its own is hurt or being chased; left with some of them alive, a line says so (*2 wolves fled: the wolf den isn't quiet yet*) |
+| **A den** | wolves, a boar wallow or a bear's cave, by the land it lies in. Wolves ring you and dart in one at a time (see *Reading a fight*). Boars and bears leave you alone until you come close. A den is never put away while one of its own is hurt or being chased; left with some of them alive, a line says so (*2 wolves fled: the wolf den isn't quiet yet*). Cleared, a den holds food for the pack (eight for a small wolf den, more for a bigger den, a boar's or a bear's), hides for the satchel, now and then a bone charm, and now and then something a traveller carried in and never carried out (a lost blueprint, a grimoire, a runestone shard or silverleaf). Hold **E** anywhere in its clearing to search it |
 | **A barrow** | the dark's own: husks that stand among the stones until something living comes near, and worse |
 | **A ruin** | what is left of somebody's tower, lived in by whoever found it, with a cache worth having |
 | **A camp** | outlaws, who fight as a band, behind stakes: a stockade near home, a fort further out (see *Strongholds*). Every country has at least two, and while one stands its bands are about in the land round it by day |
@@ -842,6 +865,7 @@ Each kind of country has something of its own that the home vale does not. What 
 | **THE MISTY WOODS** | **heartwood** from great oaks split by storms, **silverleaf** in the undergrowth, and **dire pelts** off the dire wolves (more often than not) |
 | **THE CURSED MARSHES** | **bog iron** and **nightshade** in the fens; **wraith essence** is what a bog wraith leaves when it falls |
 | **THE HIGHLANDS & RUINS** | **runestone shards** in the crags and the ash. A ruin, a barrow or an old mine made quiet may give up a **grimoire** and a **lost blueprint** (half as often again in the crags) |
+| **THE DENS** | **hides** from every den you clear (the first time you search it), and now and then a **bone charm** |
 | **THE STRONGHOLDS** | **blacksteel** and **ember-heart crystals** out of the vaults of a stronghold you take: the greater it is, the more (up to four blacksteel and two ember-hearts from a fortress) |
 
 Hold **E** at a heartwood oak, a silverleaf bush, a bog-iron pool, a nightshade bush or a runestone outcrop to gather it. Each gives two loads, then grows back in a few days (heartwood in six, a runestone outcrop in eight). The outer rings have more of them. A world from before has them too, and they are laid down where nothing else of the country stands.
@@ -861,6 +885,8 @@ Hold **E** at a heartwood oak, a silverleaf bush, a bog-iron pool, a nightshade 
 | **THE OLD MASTERS' PLANS** | 2 lost blueprints, 10 planks | a building taken down gives back three quarters, and moving one costs nothing |
 | **BLACKSTEEL ARMS** | 3 blacksteel, 1 ember-heart, 10 iron | 15% harder blows and 5% more armour |
 | **EMBER-HEART HEARTHSTONE** | 2 ember-hearts, 2 relics | the fire eats 30% less wood |
+| **HIDE LINING** | 4 hides, 4 food | 5% more armour |
+| **BONE CHARMS** | 2 bone charms, 2 food | the nights fall 10% lighter |
 
 ### The pack mule
 
@@ -1006,7 +1032,9 @@ The right of the board lists the other wardens: how many each comes with (*comes
 
 ![The pack: a hound, a boar and a hawk, and a bear at heel](pictures/hearth_beasts.jpg)
 
-What lived in a den need not all die. When you clear a den yourself, a young one is left alone in it for a few days. With a **kennel** at home and meat in your pack, hold **E** beside it and it comes home with you. A **hawk** can be called down at a spring the same way.
+What lived in a den need not all die. When you clear a den yourself, a young one is left alone in it for a few days. With a **kennel** at home and meat in your pack, hold **E** beside it and it comes home with you. With no kennel, **E** asks what is to be done: **LEAVE IT**, or **BUILD A KENNEL** (BUILD opens, and the young one waits at the den for its days); when the kennel stands, a line says it can come home. A **hawk** can be called down at a spring the same way.
+
+![A wolf cub alone in a cleared den, and the question: BUILD A KENNEL, or LEAVE IT](pictures/hearth_cub_choice.jpg)
 
 | | In the pack | At your heel |
 | --- | --- | --- |

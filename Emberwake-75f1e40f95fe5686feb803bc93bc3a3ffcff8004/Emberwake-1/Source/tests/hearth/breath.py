@@ -18,8 +18,8 @@ t.check('the numbers are in BALANCE_CONFIG (combat.shield, combat.breath, combat
 
 # ---------------- an open stretch of country, with nothing else about ----------------
 # (and nothing on the roads: a wayside ambush, patrol or wolves near the spot would join in, and the fights below are one
-# foe's: 49-wayside.js)
-t.js("(() => { window.hSitesTick = () => {}; for (const id in HSITE.live) hSiteDespawn(HC.sites[id]); window.hWayTick = () => {}; return 1; })()")
+# foe's: 49-wayside.js. Nor the old places' keepers: a shrine's knights within 720 px of the spot wake and come, 31-wild-places.js)
+t.js("(() => { window.hSitesTick = () => {}; for (const id in HSITE.live) hSiteDespawn(HC.sites[id]); window.hWayTick = () => {}; window.hWildTick = () => {}; return 1; })()")
 # (open: nothing standing, and no wood, where a third of what is shot or thrown at one standing in it ends in the trees)
 SPOT = """(() => { const ok = (x, y, w) => { for (let dx = -w; dx <= w; dx += 40) for (let dy = -w * .6; dy <= w * .6; dy += 40) if (hFree(x + dx, y + dy, 6, 0) || hKindAt(x + dx, y + dy) === HK.wood) return false; return true; };
   for (const w of [260, 200, 160]) for (let k = 0; k < 600; k++) for (const d of [1, -1]) for (const y of [300, 420, 200, 520]) { const x = hMid() + d * (hTownHalf() + 400 + k * 9); if (ok(x, y, w)) return [x, y]; } return null; })()"""

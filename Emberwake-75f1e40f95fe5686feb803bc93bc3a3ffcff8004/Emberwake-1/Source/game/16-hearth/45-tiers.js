@@ -43,7 +43,7 @@ function hTierOk(q) {
     case 'souls': return hSouls(S) >= n;
     case 'keep': return hTierKeep() >= n;
     case 'inn': return hHas('tavern') || hHas('market');
-    case 'walls': return hWallLv() >= n;
+    case 'walls': return hWallUp(n) >= 1;   // (5.8: a gate standing, not one broken or never built: 93-goals.js)
     case 'won': return hTrophyTop() >= n;
   }
   return false;
@@ -51,15 +51,14 @@ function hTierOk(q) {
 // the same need, as the page and the tips say it: s what it is, have / of where it is counted, ic its picture, go where it is done
 function hTierNeedOf(q) {
   const S = HS, n = q[1], ok = hTierOk(q), home = key => () => { if (hPlaceHome()) { closeUI(); TOWN.sel = key; sfx('ui'); } else { sfx('deny'); hSay('That is done at home: go back to the fire first.', HUI.dim); } };
-  const a = s => (s.startsWith('THE ') ? s : 'a ' + s).toLowerCase();
   switch (q[0]) {
-    case 'fire': return { ok, s: a(HFIRE[n].n) + ' (town level ' + HROMAN[n] + ')', ic: HUI_IC.fire, go: home('0p'), where: 'the hearth' };
+    case 'fire': return { ok, s: hFireStep(n).toLowerCase(), have: S.fire, of: n, ic: HUI_IC.fire, go: home('0p'), where: 'the hearth' };
     case 'homes': return { ok, s: n + ' homes', have: hTierHomes(), of: n, ic: HUI_IC.bed, go: () => hLedger('build'), where: 'BUILD' };
     case 'souls': return { ok, s: n + ' people', have: hSouls(S), of: n, ic: HICON.folk, go: () => hLedger('town', 'people'), where: 'the people of the town' };
-    case 'keep': return { ok, s: a(HB.keep.lv[n - 1].n) + ' (the keep)', ic: HUI_IC.up, go: S.lots[HKEEP] ? home(HKEEP) : () => hLedger('build'), where: S.lots[HKEEP] ? "the keep's card (at home)" : 'BUILD' };
-    case 'inn': return { ok, s: 'a tavern or a market', ic: HUI_IC.hammer, go: () => hLedger('build'), where: 'BUILD' };
-    case 'walls': return { ok, s: a(HGATE[n].n), ic: HUI_IC.shield, go: home('gw'), where: 'the road, at either lamp (at home)' };
-    case 'won': return { ok, s: n >= 3 ? 'a castle taken' : 'a stronghold taken', ic: HUI_IC.crown, go: () => { closeUI(); hTableToggle(); }, where: 'the war table' };
+    case 'keep': return { ok, s: hTierKeepWord(n), have: hTierKeep(), of: n, ic: HUI_IC.up, go: S.lots[HKEEP] ? home(HKEEP) : () => hLedger('build'), where: S.lots[HKEEP] ? 'the ' + hNm('keep', hTierKeep()).toLowerCase() + "'s card (at home)" : 'BUILD' };
+    case 'inn': return { ok, s: hNmA(hNm('tavern')).toLowerCase() + ' or ' + hNm('market').toLowerCase(), have: ok ? 1 : 0, of: 1, ic: HUI_IC.hammer, go: () => hLedger('build'), where: 'BUILD' };
+    case 'walls': return { ok, s: hWallWord(n), have: min(1, hWallUp(n)), of: 1, ic: HUI_IC.shield, go: home('gw'), where: 'the road, at either lamp (at home)' };
+    case 'won': return { ok, s: n >= 3 ? 'a castle taken' : 'a stronghold taken', have: ok ? 1 : 0, of: 1, ic: HUI_IC.crown, go: () => { closeUI(); hTableToggle(); }, where: 'the war table' };
   }
   return { ok, s: '?', ic: HUI_IC.star };
 }
@@ -90,7 +89,7 @@ function hTierTick() {
   const t = (S.tier | 0) + 1, T = HTIER[t]; S.tier = t; hDirty();
   if (t === 1) { hLog('A camp by the road: a fire, and somebody who stays by it.', '#ffd35a'); return; }
   const rn = round(T.rn * hRenownK()), goods = hGoods(T.g); S.renown += rn; for (const r in T.g) hAdd(r, T.g[r]);
-  G.banner = { text: 'HEARTHHOLD IS A ' + T.n, sub: T.boon + '. the council can learn the ' + HTIER_COL[t - 1] + ' column of the upgrades now', t: 0 };
+  G.banner = { text: 'HEARTHHOLD IS A ' + T.n, sub: T.boon + '. the council can learn what ' + hNmA(T.n.toLowerCase()) + ' can now', t: 0 };
   hToast('A ' + T.n, '+' + rn + ' renown' + (goods ? ', ' + goods : '') + '. ' + T.boon, HUI.gold, hTierIc(t)); sfx('shrine', 0); sfx('horn', 0);
   hLog('Hearthhold is a ' + T.n.toLowerCase() + ' now: ' + T.d + '. +' + rn + ' renown' + (goods ? '; ' + goods + ' to the store' : '') + '.', '#ffd35a');
   hNews('Hearthhold is spoken of as a ' + T.n.toLowerCase() + ' now.', '#ffd35a');
@@ -100,7 +99,7 @@ function hTierTick() {
 // the next step, as a goal for the quest line (1-hearth.js: hGoal), or null when the town is all it can be
 function hTierGoal() {
   const t = hTierLv() + 1, T = HTIER[t]; if (!T) return null; const q = T.need.find(q => !hTierOk(q)); if (!q) return null; const N = hTierNeedOf(q);
-  return { t: 'BECOME A ' + T.n, s: 'it still wants ' + N.s + (N.of ? ' (' + min(N.have, N.of) + ' of ' + N.of + ')' : '') + '. all of it: QUESTS, TIERS', n: hTierDone(t), of: T.need.length };
+  return { t: 'BECOME A ' + T.n, s: 'it still wants ' + N.s + (N.of ? ' (' + min(N.have, N.of) + ' of ' + N.of + ')' : '') + '. all of it: QUESTS, TOWN', n: hTierDone(t), of: T.need.length };
 }
 
 // ---------------- trophies ----------------
@@ -149,7 +148,7 @@ function hTierHud(c, x, y) {
   const t = hTierLv(), T = HTIER[t], N = HTIER[t + 1], over = inR(x - 9, y - 9, 18, 19);
   hSeal(c, x, y, 7, hTierIc(max(1, t)), t ? HUI.wax : HUI.ir[4]);
   if (over) { c.fillStyle = 'rgba(255,211,90,.16)'; c.fillRect(x - 8, y + 8, 16, 1); }
-  if (over) TOWN.tip = [[t ? 'HEARTHHOLD: A ' + T.n + '  (TIER ' + HROMAN[t] + ' OF V)' : 'NOT YET A TOWN', HUI.gold, hTierIc(max(1, t))], [T.d, HUI.paper],
+  if (over) TOWN.tip = [[t ? 'HEARTHHOLD: A ' + T.n + '  (' + hTownLad(t) + ')' : 'NOT YET A TOWN', HUI.gold, hTierIc(max(1, t))], [T.d, HUI.paper],
     N ? ['next, a ' + N.n.toLowerCase() + ': ' + hTierDone(t + 1) + ' of ' + N.need.length + ' things done', HUI.dim] : ['the town is all it can be', HUI.good], [(mobileDevice ? 'touch' : 'click') + ': the tiers, in QUESTS', HUI.mute]];
   hit(x - 9, y - 9, 18, 19, () => hLedger('quests', 'tiers'), false, 'btn:tiers');
 }
@@ -234,9 +233,9 @@ function hTierTrack(c, x, y, w) {
     const on = i <= lv, nx = i === lv + 1, X = xs(i), T = HTIER[i], over = inR(X - 12, y, 24, 34);
     if (i === lv) { const k = .5 + .5 * sin(performance.now() / 300); c.globalAlpha = .35 + .4 * k; c.drawImage(hUiCache('seal|12|' + HUI.gold, () => hSealImg(12, HUI.gold)), X - 14, cy - 14); c.globalAlpha = 1; }
     hSeal(c, X, cy, 9, hTierIc(i), on ? HUI.wax : nx ? HUI.br[3] : HUI.ir[4]);
-    drawText(c, HROMAN[i], X - (textW(HROMAN[i]) >> 1), y - 1 - 7, on ? HUI.gold : HUI.mute);
+    drawText(c, i + '/' + n, X - (textW(i + '/' + n) >> 1), y - 1 - 7, on ? HUI.gold : HUI.mute);   // (5.8: the town's ladder in plain numbers, the fire's in its names: no two rows of roman numerals)
     const nm = T.n; drawText(c, nm, X - (textW(nm) >> 1), cy + 13, on ? HUI.gold : nx ? HUI.text : HUI.mute);
-    if (over) TOWN.tip = [[HROMAN[i] + '. ' + T.n, on ? HUI.gold : HUI.dim, hTierIc(i)], [T.d, HUI.paper], ...(T.boon ? [['boon: ' + T.boon, on ? HUI.good : HUI.dim]] : []), ...(i >= 2 ? [['opens the ' + HTIER_COL[i - 1] + ' column of the upgrades', HUI.dim]] : []),
+    if (over) TOWN.tip = [[hTownLad(i), on ? HUI.gold : HUI.dim, hTierIc(i)], [T.d, HUI.paper], ...(T.boon ? [['boon: ' + T.boon, on ? HUI.good : HUI.dim]] : []), ...(i >= 2 ? [['opens what ' + hNmA(T.n.toLowerCase()) + ' can learn, in the upgrades', HUI.dim]] : []),
       [on ? 'Hearthhold is this' + (HS.tier >= i ? '' : ' (told in a moment)') : hTierDone(i) + ' of ' + T.need.length + ' things done', on ? HUI.good : HUI.mute]];
   }
 }
@@ -261,12 +260,12 @@ function hTierGifts(c, x, y, w, t) {
   c.drawImage(HUI_IC.crown, x + 2, ly + 1); let gx = x + 13; const rs = '+' + round(T.rn * hRenownK()); drawText(c, rs, gx, ly, HUI.gold); gx += textW(rs) + 7;
   for (const r in T.g) { const s = '+' + T.g[r], ww = 10 + textW(s) + 5; if (gx + ww > x + w) break; c.drawImage(HICON[r], gx, ly); drawText(c, s, gx + 10, ly, HUI.text); gx += ww; }
   ly += 11; for (const l of wrapText(T.boon, w - 8)) { drawText(c, l, x + 4, ly, HUI.good); ly += 9; }
-  drawText(c, 'opens the ' + HTIER_COL[t - 1] + ' column of the upgrades', x + 4, ly, HUI.dim); return ly + 10;
+  drawText(c, fitText('opens what ' + hNmA(T.n.toLowerCase()) + ' can learn, in the upgrades', w - 8), x + 4, ly, HUI.dim); return ly + 10;
 }
 // QUESTS, TIERS: the five, what the next wants and brings, what has been granted, and the strongholds of the country
 function hLedTiers(c, x, y, w, h) {
   const S = HS, lv = hTierLv(), N = HTIER[lv + 1], two = w >= 380, lw = two ? floor(w * .52) : w, rx = two ? x + lw + 8 : x, rw = two ? w - lw - 8 : w, ty = y + h - 44;
-  hHead(c, x, y, w, lv ? 'HEARTHHOLD: A ' + HTIER[lv].n : 'NOT YET A TOWN', HUI.gold, lv ? 'tier ' + HROMAN[lv] + ' of V' : ''); hTierTrack(c, x, y + 18, w);
+  hHead(c, x, y, w, lv ? 'HEARTHHOLD: A ' + HTIER[lv].n : 'NOT YET A TOWN', HUI.gold, 'town ' + lv + '/' + (HTIER.length - 1)); hTierTrack(c, x, y + 18, w);
   let ly = y + 60, ry = ly;
   if (N) {
     hHead(c, x, ly, lw, 'TO BE A ' + N.n, HUI.ember, hTierDone(lv + 1) + ' of ' + N.need.length); ly = hTierNeeds(c, x, ly + 13, lw, lv + 1);
@@ -286,7 +285,7 @@ function hTrophyRow(c, x, y, w) {
     if (over) { c.fillStyle = 'rgba(255,236,200,.06)'; c.fillRect(sx, y + 11, step - 2, 32); }
     hSeal(c, cx, y + 21, 8, hTrophyIc(rank), won ? HUI.wax : HUI.ir[3]);
     drawText(c, touchFitLabel(kind, step - 4), cx - (textW(touchFitLabel(kind, step - 4)) >> 1), y + 32, won ? HUI.gold : HUI.dim);
-    if (over) TOWN.tip = [[won ? hTrophyName(s, won) : hSiteName(s).toUpperCase(), won ? HUI.gold : HUI.dim, hTrophyIc(rank)], [(s.kind === 'hold' ? "a warden's " : "an outlaws' ") + kind + (R ? ', in ' + R.name : ''), HUI.paper], [won ? 'taken: its trophy is in the keep' : 'not yet taken. ' + (rank >= 3 ? 'take it by its fire' : 'clear it') + ': +' + round(HTROPHY[rank].rn * hRenownK()) + ' renown', won ? HUI.good : HUI.dim], [(mobileDevice ? 'touch' : 'click') + ': the war table', HUI.mute]];
+    if (over) TOWN.tip = [[won ? hTrophyName(s, won) : hSiteName(s).toUpperCase(), won ? HUI.gold : HUI.dim, hTrophyIc(rank)], [(s.kind === 'hold' ? "a warden's " : "an outlaws' ") + kind + (R ? ', in ' + R.name : ''), HUI.paper], [won ? 'taken: its trophy is in ' + hKeepNm() : 'not yet taken. ' + (rank >= 3 ? 'take it by its fire' : 'clear it') + ': +' + round(HTROPHY[rank].rn * hRenownK()) + ' renown', won ? HUI.good : HUI.dim], [(mobileDevice ? 'touch' : 'click') + ': the war table', HUI.mute]];
     hit(sx, y + 11, step - 2, 32, () => { closeUI(); hTableToggle(); }, false, 'btn:trophy ' + s.id); sx += step;
   }
 }
@@ -294,6 +293,6 @@ function hTrophyRow(c, x, y, w) {
 function hTierBlock(c, x, y, w, h) {
   const lv = hTierLv(), N = HTIER[lv + 1]; if (h < 34) return;
   if (!N) { hHead(c, x, y, w, 'HEARTHHOLD IS A CITADEL', HUI.gold); return; }
-  hHead(c, x, y, w, 'THE NEXT TIER: ' + N.n, HUI.gold, hTierDone(lv + 1) + ' of ' + N.need.length);
+  hHead(c, x, y, w, (lv ? hTownLad(lv) : 'TOWN: NOT YET') + '. NEXT, ' + N.n, HUI.gold, hTierDone(lv + 1) + ' of ' + N.need.length);   // (5.8: the second ladder, named, under the fire's)
   hTierNeeds(c, x, y + 13, w, lv + 1, max(1, floor((h - 14) / 10)));
 }

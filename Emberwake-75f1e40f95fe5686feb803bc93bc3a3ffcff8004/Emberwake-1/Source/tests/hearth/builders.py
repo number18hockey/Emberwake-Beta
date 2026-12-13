@@ -144,8 +144,12 @@ t.check('at dusk the news says the builders work on by lamplight, which waits fo
 t.js("G.clock = .75; 0"); t.step(2)
 # (the lit one well short of done, so the night's watch cannot see it through: a building finished reads 9 below)
 r0 = t.js("(ks => { HS.army[0].tr = 600; const L = HS.lots[ks[0]]; if (L.up) L.b = Math.min(L.b, .2); return [ks.map(k => HS.lots[k].up ? HS.lots[k].b : 9), HS.orders[0].b, HS.res.p, HS.army[0].tr]; })(%s)" % LD)
-t.step(900)
+# (the hands at it counted across the night, not at one instant: one may be stepping off the site just then)
+seen = 0
+for _ in range(9):
+    t.step(100); seen = max(seen, t.js("HS.folk.filter(f => f.act === 'build').length"))
 r1 = t.js("(ks => [ks.map(k => HS.lots[k].up ? HS.lots[k].b : 9), HS.orders[0] ? HS.orders[0].b : 1, HS.res ? HS.res.p : 1, HS.army[0].tr, G.dn, HS.folk.filter(f => f.act === 'build').length, hSiteWord(ks[1])[0], HWORK.at])(%s)" % LD)
+r1[5] = max(r1[5], seen)
 t.check('after dark the building by the hearth goes up with the town\'s hands at it', r1[4] <= .3 and r1[0][0] > r0[0][0] and (r1[5] > 0 or r1[0][0] == 9), [r0, r1])
 t.check('the one with no lamp near it waits for daylight, and says so', r1[0][1] == r0[0][1] and r1[6].startswith('waits for daylight'), [r0, r1])
 r = t.js("(k => { const d = G.dn; G.dn = 1; const a = hSiteK(k, 2, false); G.dn = 0; const b = hSiteK(k, 2, false); G.dn = d; return [a, b]; })(%s)" % json.dumps(lit))

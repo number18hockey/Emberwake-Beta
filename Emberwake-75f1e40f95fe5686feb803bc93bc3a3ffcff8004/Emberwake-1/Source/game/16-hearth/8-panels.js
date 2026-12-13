@@ -65,7 +65,7 @@ function hTopBar(c, uw, box) {
   textS(c, nm, fx, 3, !S.fire ? HUI.mute : S.low ? HUI.bad : HUI.gold);
   if (S.fire) hBar(c, fx, 13, 34, 3, S.fuel, S.low ? HUI.bad : HUI.ember, { shine: !S.low }); hPips(c, fx + (S.fire ? 39 : 0), 13, 8, S.fire, HUI.gold, { s: 2, gap: 1 });
   hTierHud(c, fw - 9, 10);   // (what the town is, as a seal after the fire's name: 45-tiers.js)
-  if (inR(0, 0, fw - 18, 20)) TOWN.tip = [['TOWN LEVEL ' + HROMAN[S.fire] + ' OF VIII: ' + nm, HUI.ember, S.fire ? HUI_IC.fire : HUI_IC.fireOut], [!S.fire ? 'cold: wood would wake it' : S.doused > 0 ? hDousedLine() : S.low ? 'burning low: no wood in the store' : 'fed from the store by itself, about ' + round(hFireDayHere()) + ' wood a day', S.low || S.doused > 0 ? HUI.bad : HUI.paper], ['its light claims the land ' + hLandSquares() + ' squares across, about the road', HUI.dim], ...hTraitTip(), [(mob ? 'touch' : 'click') + ' the hearth to raise it', HUI.mute]];
+  if (inR(0, 0, fw - 18, 20)) TOWN.tip = [[hFireLad() + (nm !== HFIRE[S.fire].n ? ': ' + nm : ''), HUI.ember, S.fire ? HUI_IC.fire : HUI_IC.fireOut], [!S.fire ? 'cold: wood would wake it' : S.doused > 0 ? hDousedLine() : S.low ? 'burning low: no wood in the store' : 'fed from the store by itself, about ' + round(hFireDayHere()) + ' wood a day', S.low || S.doused > 0 ? HUI.bad : HUI.paper], ['its light claims the land ' + hLandSquares() + ' squares across, about the road', HUI.dim], ...hTraitTip(), [(mob ? 'touch' : 'click') + ' the hearth to raise it', HUI.mute]];
   // the chips
   for (let k = 0; k < items.length; k++) {
     const it = items[k], x = it.x, y = one ? 5 : 22 + it.row * 13, nx = items[k + 1];
@@ -235,7 +235,8 @@ function hBigWords(c, uw, uh) {
 }
 // what can be done here, said over the thing itself: a key and the words
 // what E would do here; held, its underline fills as the work goes (so nothing hangs over the work itself)
-function hPrompt(c, x, y, label, prog, grey) {
+function hPrompt(c, x, y, label, prog, grey, hold) {
+  label = hPromptWords(label, hold);   // (5.11: a thing that is held says so: 95-dens.js)
   const k = mobileDevice ? '' : 'E', kw = k ? textW(k) + 9 : 0, w = textW(label) + 10 + kw, bx = round(x - w / 2), by = round(y);
   hPlate(c, bx, by, w, 13, 'glass'); c.fillStyle = HUI.br[3]; c.fillRect(bx, by + 12, w, 1); if (k) { if (grey) c.globalAlpha = .45; hKeyCap(c, bx + 3, by + 2, k); c.globalAlpha = 1; } textS(c, label, bx + 5 + kw, by + 3, grey ? '#a79c8e' : '#fff1a8');   // (2.11: grey, it says what is wanted first; nothing happens on the key)
   if (prog !== undefined) { const f = round((w - 2) * clamp(prog, 0, 1)); c.fillStyle = HUI.ir[0]; c.fillRect(bx + 1, by + 11, w - 2, 3); c.fillStyle = HUI.gold; c.fillRect(bx + 1, by + 11, f, 3); c.fillStyle = '#fff6d8'; c.fillRect(bx + 1, by + 11, f, 1); }
@@ -314,7 +315,7 @@ function drawTownHud(c) {
     else if (f && !(hk && S.lots[hk] && hk !== TOWN.sel)) TOWN.tip = hFolkTip(f);   // (their trade, their turn of mind, how they are at home: 55-homes.js. On a building, the building's: a press opens its card, 5.13)
     else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [['THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold], [g.lv ? HGATE[g.lv].n.toLowerCase() + (g.hp <= 0 ? ', broken through' : '') : 'open: click to close it with a gate', HUI.dim], ...hGateTipLines(hk === 'gw' ? -1 : 1)]; } }   // (being mended: 91-builders.js)
     else if (!hk) { const ct = hCastleTipAt(TOWN.mx, TOWN.my); if (ct) TOWN.tip = ct; }   // (4.7: a stronghold under the mouse, and what would help against it: 86-siege-tools.js)
-    else if (hk && hk !== TOWN.sel) { const L = S.lots[hk], i = hKeyI(hk); TOWN.tip = hk === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], ['town level ' + HROMAN[S.fire] + ': ' + HFIRE[S.fire].n.toLowerCase(), HUI.dim]] : abs(i) > hReach() ? [['BEYOND THE LIGHT', HUI.mute]] : L ? [...hLotTip(hk, L), ...(f ? [[f.n + ': ' + hFolkDoing(f)[1], HUI.mute, HICON.folk]] : [])] : [[hKeyRow(hk) === 's' ? 'OPEN GROUND' : S.ruins[hk] ? 'OLD WALLS' : 'EMPTY PLOT', '#fff1a8', HUI_IC.hammer], ['click to build', HUI.mute]]; }
+    else if (hk && hk !== TOWN.sel) { const L = S.lots[hk], i = hKeyI(hk); TOWN.tip = hk === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], [hFireLad().toLowerCase(), HUI.dim]] : abs(i) > hReach() ? [['BEYOND THE LIGHT', HUI.mute]] : L ? [...hLotTip(hk, L), ...(f ? [[f.n + ': ' + hFolkDoing(f)[1], HUI.mute, HICON.folk]] : [])] : [[hKeyRow(hk) === 's' ? 'OPEN GROUND' : S.ruins[hk] ? 'OLD WALLS' : 'EMPTY PLOT', '#fff1a8', HUI_IC.hammer], ['click to build', HUI.mute]]; }
   }
   TOWN.overUi = over; if (TOWN.tip && !HARMY.wheel && (!mob || mouse.held)) hTipDraw(c, TOWN.tip);   // (on a touch screen: only while a finger is down)
 }
@@ -334,14 +335,14 @@ function hCardRect(hh) {
 }
 function hCard(c, box) {
   const S = HS, key = TOWN.sel; if (!key) return; const i = hKeyI(key), far = abs(i) > hReach(), [x, y, w, h] = hCardRect(hCardHh(key)), L = S.lots[key];   // (the barracks' is taller: 81-muster.js)
-  const title = key === 'gw' || key === 'ge' ? 'THE ' + (key === 'gw' ? 'WEST' : 'EAST') + ' ROAD' : key === '0p' ? 'THE HEARTH' : abs(i) > hReach() ? 'BEYOND THE LIGHT' : !L ? (key === HKEEP ? "THE KEEP'S GROUND" : hKeyRow(key) === 's' ? 'OPEN GROUND' : S.ruins[key] ? 'OLD WALLS' : 'EMPTY PLOT') : L.up ? HB[L.k].lv[L.lv].n : hDef(L).n;
+  const title = key === 'gw' || key === 'ge' ? 'THE ' + (key === 'gw' ? 'WEST' : 'EAST') + ' ROAD' : key === '0p' ? 'THE HEARTH' : abs(i) > hReach() ? 'BEYOND THE LIGHT' : !L ? (key === HKEEP ? hKeepNm().toUpperCase() + "'S GROUND" : hKeyRow(key) === 's' ? 'OPEN GROUND' : S.ruins[key] ? 'OLD WALLS' : 'EMPTY PLOT') : L.up ? HB[L.k].lv[L.lv].n : hDef(L).n;
   hPlate(c, x, y, w, h, 'panel', L && L.fire ? '#ff6b6b' : key === '0p' ? HUI.ember : null); box(x, y - 5, w, h + 5); hPlaque(c, x + w / 2, y - 5, title, { col: L && L.fire ? '#ffd0c8' : undefined });
   if (key === 'gw' || key === 'ge') hCardGate(c, x, y, w, h, key === 'gw' ? -1 : 1);
   else if (key === '0p') hCardFire(c, x, y, w, h);
   else if (far) {   // (a short card: when this ground is lit, and the way to the fire)
     const lv = min(HFIRE.length - 1, abs(i)); c.drawImage(HUI_IC.lock, x + 12, y + 11);
     drawText(c, 'The fire does not reach this far.', x + 22, y + 10, HUI.dim);
-    drawText(c, touchFitLabel('It is lit at town level ' + HROMAN[lv] + ': ' + HFIRE[lv].n.toLowerCase() + '.', w - 50), x + 22, y + 20, HUI.text);
+    drawText(c, touchFitLabel('It is lit when the fire is ' + hFireStep(lv).toLowerCase() + '.', w - 50), x + 22, y + 20, HUI.text);
     const lab = 'TO THE HEARTH'; hBtn(c, x + 12, y + h - 20, textW(lab) + 26, 14, lab, () => { TOWN.sel = '0p'; TOWN.razeAsk = null; sfx('ui'); }, { icon: HUI_IC.fire, main: 1, tag: 'btn:to hearth', tip: [['THE HEARTH', HUI.ember, HUI_IC.fire], ['its card: what raising it costs, and what it needs', HUI.dim]] });
   }
   else if (!L) hCardBuild(c, x, y, w, h, key);
@@ -362,8 +363,8 @@ function hCardBuild(c, x, y, w, h, key) {
     hPlate(c, bx, by, bw, bh, 'inset'); if (hv && !why) { c.fillStyle = 'rgba(255,211,90,.09)'; c.fillRect(bx, by, bw, bh); c.fillStyle = HUI.gold; c.fillRect(bx, by, bw, 1); }
     c.globalAlpha = lock ? .3 : why ? .55 : 1; hThumb(c, hearthSprite(kind, 1, 3), bx + 3, by + 4, bw - 6, 40); c.globalAlpha = 1;
     if (lock) { c.drawImage(HUI_IC.lock, bx + bw / 2 - 2, by + 20); }
-    const nm = D.n; textC(c, nm, bx + bw / 2, by + 48, lock ? HUI.mute : why ? HUI.dim : HUI.text, min(1, (bw - 4) / textW(nm)), drawText);
-    if (lock) textC(c, 'level ' + HROMAN[D.fire], bx + bw / 2, by + 60, HUI.mute, 1, drawText); else hCostRow(c, d0.c, round(bx + bw / 2), by + 60, true);
+    const nm = d0.n; textC(c, nm, bx + bw / 2, by + 48, lock ? HUI.mute : why ? HUI.dim : HUI.text, min(1, (bw - 4) / textW(nm)), drawText);
+    if (lock) textC(c, 'fire ' + D.fire + '/' + (HFIRE.length - 1), bx + bw / 2, by + 60, HUI.mute, 1, drawText); else hCostRow(c, d0.c, round(bx + bw / 2), by + 60, true);
     if (D.one && Object.values(HS.lots).some(q => q.k === kind)) { c.drawImage(HUI_IC.tick, bx + bw - 9, by + 3); }
     if (hv) hNeedOn(d0.c);
     if (hv) TOWN.tip = [[d0.n, HUI.gold, HUI_IC.hammer], ...wrapText(D.d, 200).map(l => [l, HUI.paper]), ...(hJob(D) ? [[D.res ? 'brings in ' + D.res : 'makes ' + D.make.map(m => m.out).join(', '), D.res ? HRES_COL[D.res] : HRES_COL[D.make[0].out]]] : []), [why || 'takes ' + d0.t + 's alone, less with idle hands. ' + D.lv.length + ' levels', why ? HUI.bad : HUI.mute]];
@@ -377,7 +378,7 @@ function hCardLot(c, x, y, w, h, key, L) {
   const pw = 74; hPlate(c, x + 8, y + 9, pw, h - 30, 'inset'); hCardPic(c, s, x + 11, y + 12, pw - 6, h - 37);   // (on its ground, under the sky: 92-people.js)
   { const n = D.lv.length, pw2 = n * 6 - 2; hPips(c, x + 8 + round((pw - pw2) / 2), y + h - 16, n, L.lv, HUI.gold, { next: L.up }); }
   const tx = x + pw + 16, tw = w - pw - 28, by = y + h - 21; let ly = y + 9;
-  { const st = L.fire ? 'ON FIRE' : L.up ? 'GOING UP' : 'LEVEL ' + L.lv + ' OF ' + D.lv.length, col = L.fire ? '#ff6b6b' : L.up ? HUI.sky : HUI.dim; drawText(c, st, tx, ly, col); if (!L.up && !L.fire && tw > 150) drawText(c, D.n.toLowerCase(), tx + textW(st) + 6, ly, HUI.mute); ly += 12; }
+  { const st = L.fire ? 'ON FIRE' : L.up ? 'GOING UP' : 'LEVEL ' + L.lv + ' OF ' + D.lv.length, col = L.fire ? '#ff6b6b' : L.up ? HUI.sky : HUI.dim; drawText(c, st, tx, ly, col); if (!L.up && !L.fire && tw > 150) drawText(c, L.lv < D.lv.length ? 'next: ' + D.lv[L.lv].n.toLowerCase() : 'the last of its line', tx + textW(st) + 6, ly, HUI.mute); ly += 12; }   // (5.7: never the name of its line, which the BUILD list does not use)
   // a forge has two faces: its work, and what it makes for your own hands
   const arms = (L.k === 'forge' || L.k === 'sawmill') && !L.up && !L.fire && L.lv > 0, saw = L.k === 'sawmill', tab = arms ? (saw ? HCARD.stab : HCARD.ftab) | 0 : 0;
   if (arms && saw) hCardSawTabs(c, x, y, w, tab);   // (4.7: the saw pit's two faces, its work and the siege toolkit: 86-siege-tools.js)
@@ -483,7 +484,7 @@ function hCardFire(c, x, y, w, h) {
   if (S.fire && N) hFirePreview(c, x + 11, y + 12, pw - 6, h - 40);   // (2.9: the land the light claims now, and what the next fire adds. 69-first-hour.js)
   else { hThumb(c, s, x + 11, y + 12, pw - 6, h - 40); if (S.fire) { const q = s.fire[0], kx = min(1, (pw - 6) / s.w, (h - 40) / s.h); if (q) hFlame(c, x + 11 + round((pw - 6) / 2) + round((q[0] - s.ax) * kx), y + h - 28 - round((s.h - q[1]) * kx), max(2, q[2] * kx), hFlameK()); } }
   hPips(c, x + 8 + round((pw - 46) / 2), y + h - 16, 8, S.fire, HUI.ember, { s: 4, gap: 2 });
-  let ly = y + 9; drawText(c, 'TOWN LEVEL ' + HROMAN[S.fire] + ' OF VIII', tx, ly, HUI.ember); ly += 11;
+  let ly = y + 9; { const a = hFireLad(), b = hTownLad(); drawText(c, a, tx, ly, HUI.ember); if (textW(a + '  ·  ' + b) <= tw) drawText(c, '·  ' + b, tx + textW(a + '  '), ly, HUI.gold); } ly += 11;   // (5.8: the two ladders, each named: the town's needs are in QUESTS)
   const txt = !S.fire ? 'A ring of cold stones. Wood would wake it, and a fire can be seen from the road.' : hDousedLine() ? hDousedLine()[0].toUpperCase() + hDousedLine().slice(1) + '.' : S.low ? 'It burns low. There is no wood in the store to feed it, and nobody comes to a dying light.' : 'It feeds itself from the store: about ' + round(hFireDayHere()) + ' wood a day.';
   wrapText(txt, tw).slice(0, 2).forEach(l => { drawText(c, l, tx, ly, HUI.dim); ly += 9; }); ly += 2;
   // the light: how far it reaches, of the seven steps it can
@@ -507,7 +508,7 @@ function hCardFire(c, x, y, w, h) {
   if (S.fire && ly + 9 <= ky - 1) { const one = S.fire >= 2 ? 'salve: heals you where you stand · emberkin: a little fire that fights beside you' : 'salve: heals you where you stand. costs are beside each button'; drawText(c, fitText(one, x + w - 10 - tx), tx, ky - 10, HUI.mute); }
   if (N) {
     const first = !S.fire, can = first ? S.stock.wood + S.pack.wood >= N.c[0] : !hFireWhy();
-    hRaiseRow(c, tx, by, x + w - 10 - tx, first ? 'STRIKE THE SPARK' : 'RAISE: ' + N.n, first ? 'LIGHT' : 'RAISE', N.c, hRaiseFire, { off: !can, main: can, icon: HUI_IC.up, why: first ? 'not enough wood' : hFireWhy(), tag: 'btn:raise fire', tip: [['TOWN LEVEL ' + HROMAN[S.fire + 1] + ': ' + N.n, HUI.gold, HUI_IC.fire], [first ? 'the wood in your pack counts' : S.fire + 1 <= 7 ? 'its light claims more land to build on' : 'the light reaches as far as it ever will: this is for what it means', HUI.dim]] }, first);
+    hRaiseRow(c, tx, by, x + w - 10 - tx, first ? 'STRIKE THE SPARK' : 'RAISE: ' + N.n, first ? 'LIGHT' : 'RAISE', N.c, hRaiseFire, { off: !can, main: can, icon: HUI_IC.up, why: first ? 'not enough wood' : hFireWhy(), tag: 'btn:raise fire', tip: [[hFireLad(S.fire + 1), HUI.gold, HUI_IC.fire], [first ? 'the wood in your pack counts' : S.fire + 1 <= 7 ? 'its light claims more land to build on' : 'the light reaches as far as it ever will: this is for what it means', HUI.dim], ...(first ? [] : hFireNeedTip())] }, first);   // (5.8: have/need for every thing it wants, greyed or not)
   } else drawText(c, 'It will never go out now.', tx, by + 4, HUI.gold);
   if (S.fire) { const why = hSalveWhy(), bx = x + w - 80, sc = HGEAR_SALVE.c.slice(); while (sc.length < HCOST.length) sc.push(0); sc[HCOST.indexOf('food')] = hSalveFood(); const scw = hCostW(sc); if (bx - scw - 6 > tx + (S.fire >= 2 ? textW('EMBERKIN') + 26 + hCostW(HKIN_COST) + textW(S.kin.length + ' of ' + hKinCap()) + 22 : 0)) hCostRow(c, sc, bx - scw - 6, ky + 4, false); hBtn(c, bx, ky, 70, 14, 'SALVE', hMakeSalve, { off: !!why, icon: HUI_IC.flask, why, tip: [['MAKE A SALVE', '#7ddc6f', HUI_IC.flask], [hSalveFood() + ' food and ' + HGEAR_SALVE.c[0] + ' wood, boiled down over the fire', HUI.paper], ['you carry ' + S.gear.salve + ' of ' + hSalveMax(), HUI.mute]] }); }
 }
@@ -542,5 +543,5 @@ function touchFitLabel(s, w) { if (s.length <= 3 || textW(s) <= w) return s; con
 const HSALVE_MAX = 5, HPOT_MAX = 4;
 // (an apothecary lets you carry more, for half the food: 36-buildings.js)
 function hSalveWhy() { const S = HS; return S.gear.salve >= hSalveMax() ? 'you carry all you can' : S.stock.food < hSalveFood() ? 'not enough food' : hLack(HGEAR_SALVE.c) ? 'not enough ' + hLack(HGEAR_SALVE.c) : ''; }
-function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } hPay(HGEAR_SALVE.c, 'the salve'); S.stock.food -= hSalveFood(); S.gear.salve++; sfx('craft', 0); hSay('A salve, boiled down over the fire. You carry ' + S.gear.salve + '.', '#7ddc6f'); G.dirty = true; }
+function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } hPay(HGEAR_SALVE.c, 'a salve'); S.stock.food -= hSalveFood(); hGoalSpent(hC({ food: hSalveFood() }), 'a salve'); S.gear.salve++; S.told.salve1 = 1; sfx('craft', 0); hSay('A salve, boiled down over the fire. You carry ' + S.gear.salve + '.', '#7ddc6f'); G.dirty = true; }   // (5.15, 5.18: BOIL A SALVE is done, and the food it took is told of: 93-goals.js)
 

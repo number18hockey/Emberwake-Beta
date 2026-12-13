@@ -27,7 +27,7 @@ t.js("HS.sq[0].dp = .995; HUI.toasts.length = 0"); t.step(120)
 d = t.js("[HS.sq[0].dl, HS.sq[0].dt, HARMY.q[0].dl, HUI.toasts.map(q => q.title).join('|')]")
 t.check('in time the drill is learned: squad I is drilled now, and the town is told', d[0] == 2 and d[1] == 0 and d[2] == 2 and 'DRILL II' in d[3], d)
 w = t.js("[(HS.sq[0].dl = 2, hDrillWhy(0)), (HS.sq[0].dl = 3, hDrillWhy(0)), (HS.sq[0].dl = 4, hDrillWhy(0))]")
-t.check('drill III can be taught at a barracks; IV needs a stone barracks; and after IV there is nothing more', w[0] == '' and w[1] == 'needs a stone barracks' and 'as well drilled' in w[2], w)
+t.check('drill III can be taught at a barracks; IV needs the barracks raised to a stone barracks; and after IV there is nothing more', w[0] == '' and w[1] == 'needs the barracks raised to a STONE BARRACKS' and 'as well drilled' in w[2], w)
 
 # under arrows: drilled shields go up; a war-wise squad makes a shield wall, and arrows hurt a third behind it
 t.js("HS.army.find(a => a.c === 'blade' && a.sq === 1).sq = 0; HS.sq[0].dl = 2"); t.step(60)
@@ -45,7 +45,7 @@ t.js(LOT + "('-4n', 'forge', 2)"); t.js("Object.assign(HS.stock, { wood: 100, ir
 dm0 = t.js("HS.army.find(a => a.c === 'blade').u.dm")
 ok = t.js("hArmsUp('w') && (hOrderDone(HS.orders[HS.orders.length - 1]), true)"); t.step(40)   # (made at the forge for a while: works.py times it; here it is finished at once)
 a = t.js("(() => { const a = HS.army.find(a => a.c === 'blade'); return [a.u.dm, a.u.look.w && a.u.look.w.id, HS.arms.w]; })()")
-t.check('better arms need a forge; with one, every soldier strikes a sixth harder and carries iron', w0 == 'needs a FORGE' and ok and abs(a[0] / dm0 - 1.16) < .01 and a[1] == 'iron_sword' and a[2] == 1, [w0, ok, dm0, a])
+t.check("better arms need a forge (named as the BUILD list names it: a bloomery raised to a blacksmith's forge); with one, every soldier strikes a sixth harder and carries iron", w0 == "needs a BLOOMERY raised to a BLACKSMITH'S FORGE" and ok and abs(a[0] / dm0 - 1.16) < .01 and a[1] == 'iron_sword' and a[2] == 1, [w0, ok, dm0, a])
 t.js(LOT + "('-4n', 'forge', 3)"); ok = t.js("hArmsUp('a') && (hOrderDone(HS.orders[HS.orders.length - 1]), hArmsUp('a')) && (hOrderDone(HS.orders[HS.orders.length - 1]), true)"); t.step(40)
 a = t.js("(() => { const a = HS.army.find(a => a.c === 'blade'), b = HS.army.find(a => a.c === 'bow'); return [HS.arms.a, a.u.look.S === SK[hSoldierSk(a)], hSoldierSk(a) >= 28 + 2 * HCLS_K.length * 3, Math.round(a.u.arm * 100), Math.round(b.u.arm * 100)]; })()")
 t.check('plate for everyone: drawn as plate, and the light arms wear less of it', a[0] == 2 and a[1] and a[2] and a[3] > a[4], a)

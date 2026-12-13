@@ -56,11 +56,11 @@ const HB = {
   farm: { n: 'FIELD', row: 's', fire: 1, res: 'food', tool: 'stone_shovel', d: 'Two pairs of hands and a little patience: food for the town.', lv: [{ n: 'FIELD', c: [10], t: 16, slots: 2, rate: 36 },
     { n: 'FENCED FIELD', c: hC({ wood: 20, planks: 8 }), t: 30, slots: 3, rate: 42, fire: 3 }, { n: 'WATERED FIELD', c: hC({ planks: 20, blocks: 12, iron: 6 }), t: 50, slots: 4, rate: 48, fire: 5 }] },
   well: { n: 'WELL', row: 's', fire: 2, one: 1, d: 'Water within reach: every field gives more.', lv: [{ n: 'WELL', c: [0, 20], t: 25, boost: .25 }, { n: 'PUMP HOUSE', c: hC({ planks: 20, blocks: 20, iron: 10 }), t: 60, boost: .4, fire: 4 }] },
-  mine: { n: 'MINE', row: 's', fire: 2, res: 'ore', tool: 'flint_pick', d: 'Its folk dig ore out of the old seams under the hill: a pit at first, then a shaft they go down. A forge smelts it into iron.', lv: [{ n: 'PROSPECT PIT', c: [25, 10], t: 30, slots: 2, rate: 16 },
+  mine: { n: 'MINE', row: 's', fire: 2, res: 'ore', tool: 'flint_pick', d: 'Its folk dig ore out of the old seams under the hill: a pit at first, then a shaft they go down. A bloomery smelts it into iron.', lv: [{ n: 'PROSPECT PIT', c: [25, 10], t: 30, slots: 2, rate: 16 },
     { n: 'MINE HEAD', c: hC({ wood: 40, stone: 30, planks: 10 }), t: 60, slots: 3, rate: 20, fire: 3 }, { n: 'DEEP SHAFT', c: hC({ planks: 40, blocks: 30, iron: 20 }), t: 100, slots: 4, rate: 26, fire: 5 }, { n: 'GREAT MINE', c: hC({ planks: 60, blocks: 60, steel: 20 }), t: 140, slots: 5, rate: 32, fire: 7 }] },
   sawmill: { n: 'SAWMILL', row: 's', fire: 2, make: [{ n: 'SAW PLANKS', out: 'planks', in: BALANCE_CONFIG.econ.refine.planks }], d: 'Logs in, planks out: two loads of wood make one of planks. Its card\'s SIEGE face builds a ram and ladders, for a stronghold.', lv: [{ n: 'SAW PIT', c: [25, 5], t: 30, slots: 2, rate: 20 },
     { n: 'SAWMILL', c: hC({ wood: 40, stone: 20, iron: 6 }), t: 60, slots: 3, rate: 24, fire: 3 }, { n: 'WATER SAWMILL', c: hC({ planks: 30, blocks: 20, iron: 12 }), t: 100, slots: 4, rate: 30, fire: 5 }] },
-  forge: { n: 'BLACKSMITH', row: 'n', fire: 2, make: [{ n: 'SMELT IRON', out: 'iron', in: BALANCE_CONFIG.econ.refine.iron }, { n: 'TEMPER STEEL', out: 'steel', in: BALANCE_CONFIG.econ.refine.steel, k: .5, lv: 3, tech: 'steel' }], d: 'Its smiths smelt ore into iron, and later temper iron into steel. A better forge arms every soldier better.',
+  forge: { n: 'BLACKSMITH', row: 'n', fire: 2, make: [{ n: 'SMELT IRON', out: 'iron', in: BALANCE_CONFIG.econ.refine.iron }, { n: 'TEMPER STEEL', out: 'steel', in: BALANCE_CONFIG.econ.refine.steel, k: .5, lv: 3, tech: 'steel' }], d: 'Its smiths smelt ore into iron, and later temper iron into steel. Raised to a blacksmith\'s forge, and then to an armoury, it arms every soldier better.',
     lv: [{ n: 'BLOOMERY', c: [20, 30], t: 40, slots: 2, rate: 7 }, { n: "BLACKSMITH'S FORGE", c: [40, 60, 12], t: 70, slots: 3, rate: 9 }, { n: 'ARMOURY', c: [60, 120, 40, 6], t: 110, slots: 4, rate: 11 },
       { n: 'STEELWORKS', c: hC({ planks: 30, blocks: 40, iron: 40, ember: 10 }), t: 140, slots: 5, rate: 13, fire: 5 }, { n: 'EMBER FORGE', c: hC({ blocks: 60, steel: 30, crystal: 4, ember: 30 }), t: 180, slots: 6, rate: 15, fire: 7 }] },
   stoneworks: { n: 'STONEWORKS', row: 's', fire: 3, make: [{ n: 'DRESS STONE', out: 'blocks', in: BALANCE_CONFIG.econ.refine.blocks }], d: 'Rough stone squared into blocks: two loads of stone make one of blocks.', lv: [{ n: "MASONS' BENCH", c: hC({ wood: 30, stone: 30 }), t: 40, slots: 2, rate: 14 },
@@ -151,7 +151,7 @@ function hCap() { let c = 0; for (const k in HS.lots) { const L = HS.lots[k]; if
 function hBeds() { let b = HS.fire > 0 ? 2 : 0; const more = hTech('charter') ? 2 : 0; for (const k in HS.lots) { const L = HS.lots[k], d = L.lv > 0 ? hDef(L) : null; if (d && d.beds) b += d.beds + (L.k === 'house' ? more : 0); } return b; }
 const hCan = c => !c || HCOST.every((r, k) => HS.stock[r] >= (c[k] | 0));
 const hLack = c => { if (c) for (let k = 0; k < HCOST.length; k++) if (HS.stock[HCOST[k]] < (c[k] | 0)) return HCOST[k]; return ''; };
-function hPay(c, what) { const w = c ? c[HCOST.indexOf('wood')] | 0 : 0, short = w > 0 && HS.fire && w > hWoodSpare(); if (c) HCOST.forEach((r, k) => { HS.stock[r] -= c[k] | 0; }); G.dirty = true; if (short) hSay((what ? cap1(what) : 'That') + ' leaves ' + floor(HS.stock.wood) + ' wood: the fire needs ' + hFireNeed(hToMorning()) + ' by morning.', '#ff9a8a'); }   // (5.16: the price row said so before: 8-panels.js hCostRow)
+function hPay(c, what) { hGoalSpent(c, what); const w = c ? c[HCOST.indexOf('wood')] | 0 : 0, short = w > 0 && HS.fire && w > hWoodSpare(); if (c) HCOST.forEach((r, k) => { HS.stock[r] -= c[k] | 0; }); G.dirty = true; if (short) hSay((what ? cap1(what) : 'That') + ' leaves ' + floor(HS.stock.wood) + ' wood: the fire needs ' + hFireNeed(hToMorning()) + ' by morning.', '#ff9a8a'); }   // (5.16: the price row said so before: 8-panels.js hCostRow)
 function hAdd(res, n, wx) { const k = min(n, max(0, hCap() - HS.stock[res])); if (k > 0) { HS.stock[res] += k; hEver(res, k); G.dirty = true; if (wx !== undefined) hPop(wx, '+' + k, HRES_COL[res]); } return k; }
 // (the news at the top left keeps the last three for a little while; the chronicle in QUESTS keeps them all)
 function hSay(text, col) { const F = TOWN.feed; hLog(text, col); if (F.length && F[0].text === text && F[0].t < 200) return; F.unshift({ text, col: col || '#d8d4e6', t: 0 }); if (F.length > 3) F.pop(); }
@@ -287,7 +287,7 @@ function hRaze(key) {
   if (L.wf) L.wf.gone = true; hConRubble(key);
   delete HS.lots[key]; HS.queue = HS.queue.filter(k => k !== key); for (const f of HS.folk) if (f.job === key) hFolkFree(f);
   for (const e of HS.fell) if (e[1] === key) e[1] = 0; hFellWaitSet();   // (its trees stay marked, for nobody in particular)
-  hSay('The ' + D.n.toLowerCase() + ' is taken down.'); sfx('brk', 0); hDirty(); hAssign();
+  hSay('The ' + hDef(L).n.toLowerCase() + ' is taken down.'); sfx('brk', 0); hDirty(); hAssign();   // (5.7: what its card called it)
 }
 const hFeedCost = () => 2 + HS.fire;
 // the wood the fire eats in a day (it is fed half a fuel at a time, hFeedCost a feed): the wood chip and the store say it
@@ -308,7 +308,7 @@ function hRaiseFire() {
   G.flash = .5; G.flashCol = '255,170,80'; sfx('fire', 0); sfx('shrine', 0); G.shake = max(G.shake, 5); hFx('burst', hMid(), HPLAN.fire - 8, { life: 26 }); hFx('ring', hMid(), HPLAN.fire - 4, { life: 34, r: 60, col: '#ffb04a' });
   if (HS.fire >= 2) hFx('ring', hMid(), HPLAN.fire - 4, { life: 60, r: 40 + 30 * HS.fire, col: '#ffd35a' });   // (the land grows: a ring runs out to where it reaches)
   const opens = hFireOpens(HS.fire);
-  G.banner = { text: HS.fire === 1 ? 'THE HEARTH IS LIT' : HFIRE[HS.fire].n, sub: HS.fire === 1 ? 'light is ground you hold. others will see it' : HS.fire > 7 ? 'the town is all it can be. the whole country sees it' : 'town level ' + HS.fire + '. its light claims the land ' + hLandSquares() + ' squares across' + (opens ? '. opens ' + opens : ''), t: 0 };
+  G.banner = { text: HS.fire === 1 ? 'THE HEARTH IS LIT' : HFIRE[HS.fire].n, sub: HS.fire === 1 ? 'light is ground you hold. others will see it' : HS.fire > 7 ? 'the town is all it can be. the whole country sees it' : hFireLad().toLowerCase() + '. its light claims the land ' + hLandSquares() + ' squares across' + (opens ? '. opens ' + opens : ''), t: 0 };
   if (HS.fire === 1) { HS.come = 200; hNarrate('There. Now it can be seen from the road, and the road is not empty. Someone will come.'); hNarrate('Open BUILD' + (mobileDevice ? '' : ' (B)') + ' and lay a tent out on the land by the fire, wherever you like: a wanderer stays where there is a bed.', () => !Object.keys(HS.lots).length && !TOWN.place && UI.open !== 'town'); }
   return true;
 }
@@ -366,6 +366,7 @@ function hearthTick() {
   if (S.fire > 0 && --S.come <= 0) { S.come = round((2400 + ((Math.random() * 2400) | 0)) * hComeK()); if (!S.low && S.folk.length + S.army.length < hBeds() && (S.stock.food >= 4 || S.folk.length < 3) && S.hungry < 7) { hFolkCome(); if (S.folk.length === 1) S.come = 500; } }
   // everyone: the townsfolk, then whoever fights, then you, then what each side wants done
   hDefTick();   // (the bell: 43-defence.js)
+  hThreatTick(); hDensTick(); hSeenTick();   // (brief 5.19, 5.11, 5.9: a lone beast, a calm one walked out; a cub waiting on a kennel; what an upgrade looks like. 94-threats.js, 95-dens.js, 96-seen.js)
   hFolkTick(day && !hRaidOn());
   hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hWitchTick(); hEconTick(); hWorksTick(); hRealmTick(); hVilTick(); hFeelTick(); hFreeTick(); hLifeTick();
   hExploreTick(); hModesTick(); hEndTick();   // (the mule, the outposts' carts: 60-explore.js; the camp and the cold: 61-modes.js; blood moons and rifts: 62-endgame.js)
@@ -444,51 +445,4 @@ function hWay(x, y) {
   const dx = x - hMid(), dy = y - 184, d = hypot(dx, dy), a = atan2(dy, dx), k = ((round(a / (PI / 4)) % 8) + 8) % 8;
   return (d < 700 ? 'a short way ' : d < 1500 ? '' : 'far ') + ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][k];
 }
-// what to do next, while the town is young
-function hGoal() {
-  const S = HS, E = hKeyE(), tap = mobileDevice ? 'tap' : 'click', u = HU.cmd, fireAt = [hMid(), HPLAN.fire + 2], has = k => Object.values(S.lots).some(L => L.k === k && L.lv > 0); let g;
-  // (each goal: t its name, s what to do, parts what it counts (one counter a thing, pack and store both, never past
-  // what it asks), n/of the bar, at where it is (the pointers), hint the one line under the name. A building goal is
-  // done when the building stands: hGoalBuild, 69-first-hour.js)
-  if (!S.fire) {
-    const w = floor(hHave('wood')); if (w < 6) { const n = hNodeNearest('log'); return { t: 'FIND WOOD FOR THE FIRE', s: 'fallen logs lie by the road, both ways: a glint marks them. stand by one and hold ' + E, parts: [['wood', min(6, w), 6]], n: min(6, w), of: 6, at: n ? [n.x, n.y] : null, hint: n ? 'the nearest log lies ' + hWay(n.x, n.y) + ' of the stones: hold ' + E + ' by it' : 'wood: hold ' + E + ' at a fallen log' }; }
-    return { t: 'STRIKE THE SPARK', s: 'go to the ring of cold stones and press ' + E, at: fireAt, hint: 'press ' + E + ' at the stones' };
-  }
-  if ((g = hRebuildGoal())) return g;   // (4.12: after a sack, the way back first: 7-raids.js)
-  if ((g = hGoalBuild('house', 'RAISE A TENT', 'open BUILD' + (mobileDevice ? '' : ' (B)') + ' and put one down on the land by the fire'))) return g;
-  if ((g = hGoalBuild('store', 'BUILD A STOCKPILE', 'the pile by the fire holds only 40 of each'))) return g;
-  { const gr = HC.sanct && HC.sanct.grove; if ((g = hGoalBuild('lumber', "BUILD A WOODCUTTER'S LODGE", gr ? 'its folk fell the old timber of the grove ' + hWay(gr.x, gr.y) + ', and bring wood in while you are away' : 'its folk bring wood in while you are away'))) return g; }
-  if ((g = hGoalBuild('farm', 'PLANT A FIELD', 'on open land by the fire. more than three mouths need feeding'))) return g;
-  if (S.fire < 2) return hGoalFire('RAISE THE HEARTH TO A CAMPFIRE', 'the light takes in more ground. ' + tap + ' the hearth, or press ' + E + ' at it');
-  { const p = hSanctAt('oldfire'), B = BALANCE_CONFIG.sanctuary.brazier; if (p && !hSanctLitGoal()) { const parts = [['wood', min(B.wood, floor(hHave('wood'))), B.wood]]; return { t: 'REKINDLE THE BORDER BRAZIER', s: 'the cold brazier stands ' + hWay(p.x, p.y) + ' of the fire, just off the street. hold ' + E + ' by it: its light claims ground of its own', parts, n: parts[0][1], of: B.wood, at: [p.x, p.y], hint: hGoalReady(parts) ? 'ready: hold ' + E + ' by the brazier' : hGoalParts(parts) }; } }
-  if ((g = hGoalBuild('mason', "BUILD A STONECUTTERS' YARD", 'stone for cottages, barns and walls'))) return g;
-  { const cm = hSanctCamp(); if (cm && !hSanctScoutGoal()) { const o = hSanctAt('overlook'); return { t: 'SCOUT THE BANDIT PALISADE', s: 'outlaws hold a palisade ' + hWay(cm.x, cm.y) + (hSanctAt('sign') ? ': the signpost on that road points the way' : '') + '. ' + (o ? 'count them from the cairn on the ridge before it: hold ' + E + ' there' : 'go near enough to count the stakes') + ". don't go in", at: o ? [o.x, o.y] : [cm.x, cm.y], hint: "don't go in: count them from the ridge, then come home" }; }
-    if (cm && S.sanct && S.sanct.scout && !S.told.scoutHome) { if (u && hAtHome(u.x) && abs(u.y - 184) < 160) { S.told.scoutHome = 1; G.dirty = true; } else return { t: 'COME HOME', s: 'you have seen what holds the palisade. come back to the fire: a drill yard is next', at: fireAt, hint: 'the fire lies ' + (u ? hWay(hMid() - u.x + hMid(), 184 - u.y + 184) : 'home') + ' of you' }; } }
-  if ((g = hGoalBuild('barracks', 'MARK OUT A DRILL YARD', 'the road is not safe, and a light draws more than wanderers'))) return g;
-  if (!S.army.length) { const k = hKindOn('barracks'), free = hFreeHand(); return { t: 'TRAIN A SOLDIER', s: 'walk up to the drill yard and press ' + E + '. it takes someone with no trade and a little iron: old wrecks by the road have some. the yard lists who could be drafted', n: 0, of: 1, at: k ? hLotAt(k) : null, hint: free ? free.n + ' has no trade: ready to train' : 'nobody is free: DRAFT someone at the yard' }; }
-  if ((g = hScoutGoal())) return g;   // (4.11: an early look at the country: 18-wartable.js)
-  if ((g = hGoalBuild('forge', 'BUILD A BLOOMERY', 'a forge smelts ore into iron, and makes you a sword: the club is out-reached by every spear'))) return g;
-  if (S.gear.w < 1) { const W = HGEAR_W[1], parts = hGoalCost(W.c), [n, of] = hGoalSum(parts), k = hKindOn('forge'), o = hOrders().find(q => q.k === 'gear' && q.ref === W.n); return { t: 'MAKE A COPPER SWORD', s: 'at the bloomery' + (mobileDevice ? '' : ' (press ' + E + ' at it, or FORGE, ARMS)') + ': ' + (W.c[2] | 0) + ' iron. old wrecks by the road have iron, and the forge smelts ore. then stand at the anvil', parts, n: o ? round(o.b * 100) : n, of: o ? 100 : of, at: k ? hLotAt(k) : null, hint: o ? 'forging: ' + hOrderWords(o) : hGoalReady(parts) ? 'ready: FORGE it at the bloomery' : hGoalParts(parts) }; }
-  { const den = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home); if (den && !hLandOf(den).c && S.army.length < 9) { const V = HSITE.live[den.id], left = hSiteCount(den), n0 = max(left, V && V.n0 ? V.n0 : hSiteComp(den).length); return { t: 'CLEAR THE WOLF DEN', s: 'it lies ' + hWay(den.x, den.y) + ' of the fire. take your soldiers: ' + (mobileDevice ? "touch a squad's row, then FOLLOW ME" : 'hold Q, then FOLLOW ME') + '. your sword and the bolt do the rest', n: n0 - left, of: n0, at: [den.x, den.y], hint: left + (left === 1 ? ' wolf' : ' wolves') + ' left in it' + hWornWord(den) + ' · soldiers with you: ' + S.army.length }; } }   // (4.14: a hunt thrown back from it shows here: 18-wartable.js)
-  if (S.raids && (g = hGoalBuild('tower', 'RAISE A WATCH PLATFORM', 'someone up high sees a raid sooner, tells you what is in it, and shoots'))) return g;
-  if (S.raids && !S.gate.w.lv && !S.gate.e.lv) { const N = HGATE[1], parts = hGoalCost(N.c), [n, of] = hGoalSum(parts); return { t: 'CLOSE A ROAD WITH A GATE', s: tap + ' the road at either lamp. they must break it before they are in the street', parts, n, of, hint: hGoalReady(parts) ? 'ready: BUILD, ' + N.n : hGoalParts(parts) }; }
-  if (!S.told.kennel && (g = hGoalBuild('kennel', 'BUILD A KENNEL', 'what lived in a den you have cleared can be brought home and tamed', { opt: 1 }))) return g;
-  if (has('kennel') && !S.beasts.length && !S.told.beast) return { t: 'BRING A YOUNG ONE HOME', s: 'a den you have cleared has one left alone in it, for a few days. it wants meat from your pack: hunt on the way' };
-  if ((g = hGoalBuild('mine', 'DIG A MINE', 'its folk bring ore in from the hills. you can dig it yourself too'))) return g;
-  if (S.fire < 3) return hGoalFire('RAISE A GREAT FIRE', 'the forge makes iron of ore; old wrecks have a little');
-  if (!S.told.table) return { t: 'LOOK AT THE WAR TABLE', s: (mobileDevice ? 'WAR TABLE' : 'M') + ': the whole country, who holds what, and where a squad could be sent without you', hint: (mobileDevice ? 'WAR TABLE' : 'M') + ' opens it' };
-  const book = mobileDevice ? 'UPGRADES' : 'U';   // (the upgrade trees, in the ledger: 46-trees.js)
-  if ((g = hGoalBuild('sawmill', 'BUILD A SAW PIT', 'two wood make a plank. the better buildings all want planks'))) return g;
-  if ((g = hGoalBuild('council', 'RAISE A MOOT HALL', 'the council learns what makes every trade better. the high fires need it'))) return g;
-  if (!S.res && !Object.keys(S.tech).length && hTierLv() < 2) { const t = hTierGoal(); if (t) return t; }   // (the council learns nothing for a camp: 45-tiers.js)
-  if (!S.res && !Object.keys(S.tech).length) return { t: 'SET THE COUNCIL TO WORK', s: book + ': the upgrade trees. choose what the council learns first', hint: book + ': choose a first study' };
-  if (S.fire < 4) return hGoalFire('RAISE A BEACON', 'ember glows in shards out in the wild');
-  if ((g = hGoalBuild('stoneworks', "BUILD A MASONS' BENCH", 'two stone make a dressed block. stone houses and the high fires want blocks'))) return g;
-  if (!hTech('steel') && !S.res && hTierLv() < 3) { const t = hTierGoal(); if (t) return t; }   // (what is in the second column wants a village)
-  if (!hTech('steel')) return { t: 'LEARN STEELMAKING', s: book + ': in the tree of the forge and witchcraft. the council can learn it in a village', n: S.res && S.res.id === 'steel' ? round(S.res.p * 100) : 0, of: 100 };
-  if (!((S.made.steel || 0) >= 1)) return { t: 'TEMPER STEEL', s: 'raise the forge to an armoury, give it hands, and set it to TEMPER STEEL' };
-  if (S.fire < 5) return hGoalFire('RAISE A HIGH BEACON', 'town level 5: wants planks and blocks, and a moot hall in the town');
-  { const t = hTierGoal(); if (t) return t; }   // (from here on, the next tier of the town; then the deeds)
-  const D = hNextDeed(); if (D) return { t: D.n, s: D.d + '. a deed: +' + D.rn + ' renown', n: D.at ? min(D.of, D.at(S)) : undefined, of: D.of };
-  return null;
-}
+// (what to do next, while the town is young: hGoal, 93-goals.js)

@@ -177,6 +177,8 @@ function hCountryMake() {
   C.way = null; if (typeof hWayMake === 'function') hWayMake();
   // the rare things of each region (60-explore.js): last of all, by a hand of their own, their ids after every other's
   hMatNodes();
+  // the first iron near the fire, where none lies there (5.14, 93-goals.js): after all of it, its id after every other's
+  hIronMake();
   C.lay = 0;
   hBlocksBuild();
   C.ms = round(performance.now() - t0);

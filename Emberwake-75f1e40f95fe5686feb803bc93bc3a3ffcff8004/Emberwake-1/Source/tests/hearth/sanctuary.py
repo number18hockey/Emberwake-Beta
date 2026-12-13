@@ -52,7 +52,7 @@ g1 = t.js(G0); w1 = t.js("hGoal().s")
 put('lumber', -100); put('farm', -50)
 g2 = t.js(G0)
 t.js("HS.fire = 2"); g3 = t.js(G0); s3 = t.js("hGoal().s")
-t.check("the first of them: a woodcutter's lodge, for the old timber of the grove", g1 == "BUILD A WOODCUTTER'S LODGE" and 'grove' in w1, [g1, w1])
+t.check("the first of them: a woodcutters' camp (as the BUILD list names it), for the old timber of the grove", g1 == "BUILD A WOODCUTTERS' CAMP" and 'grove' in w1, [g1, w1])
 t.check('a campfire, then the cold brazier rekindled', g2 == 'RAISE THE HEARTH TO A CAMPFIRE' and g3 == 'REKINDLE THE BORDER BRAZIER' and 'cold brazier' in s3, [g2, g3, s3])
 
 # ---------------- the signpost ----------------
@@ -139,6 +139,9 @@ t.check('the next day, its blessing mends you', lab == "ask the shrine's blessin
 
 # ---------------- the overlook: the palisade scouted from a cairn this side of it, with no fight ----------------
 t.js("%s.scout = 0; HS.told.scoutHome = 0" % Q)
+# (only the palisade's own garrison is asked about: a band of the roads that happens by the overlook (49-wayside.js) is sent
+# off first, and no more come while the stakes are counted)
+t.js("(() => { window.hWayTick = () => {}; const p = hSanctAt('overlook'); for (const o of HU.list) if (o.team !== 0 && o.site === undefined && !o.dead && Math.hypot(o.x - p.x, o.y - p.y) < 900) o.gone = true; return 1; })()")
 r = t.js("""(() => { const p = hSanctAt('overlook'), cm = hSanctCamp(), B = BALANCE_CONFIG.sanctuary.overlook, d = Math.hypot(p.x - cm.x, p.y - cm.y), u = HU.cmd; u.x = u.px = p.x; u.y = u.py = p.y + 14; u.inv = 1e6; G.bannerQ.length = 0; G.banner = null; for (let i = 0; i < 20; i++) tick(); hNearScan();
   const lab = HWD.near && HWD.near.label, aw0 = hFoeAware(u, 200); pressed.KeyE = true; keys.KeyE = true; tick(); pressed.KeyE = false; for (let i = 0; i < 90 && !%s.scout; i++) tick(); keys.KeyE = false; tick();
   const K = HC.castles && HC.castles[cm.id], wall = K ? Math.round(Math.max(K.x0 - p.x, p.x - K.x1, K.yN - p.y, p.y - K.yS)) : Math.round(d - cm.r), aw = (aw0 ? 1 : 0) + (hFoeAware(u, 200) ? 1 : 0), who = HU.list.filter(q => q.team !== 0 && !q.dead && Math.hypot(q.x - u.x, q.y - u.y) < 240).map(q => [q.pk || q.kind, Math.round(Math.hypot(q.x - u.x, q.y - u.y)), q.st, q.tgt === u ? 1 : 0, q.sq && q.sq.wb ? q.sq.wb.st : '-', q.site]);

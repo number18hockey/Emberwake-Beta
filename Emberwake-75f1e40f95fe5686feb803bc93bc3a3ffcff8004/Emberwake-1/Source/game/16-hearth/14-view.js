@@ -155,7 +155,7 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
   hRaidOverDraw(c);   // (4.2, 4.12: what a raid makes for, and the hold at the fire: 7-raids.js)
   hOddsMarks(c, al);   // (1.5 the odds over a band near you: up here, over the trees, the grass, the stones and the night, so nothing that stands covers its words. 66-odds.js)
   // what you could do here
-  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open && !HARMY.wheel && !hPromptHush(u, N)) { hPrompt(c, N.x, hPromptY(N), N.label, N.prog ? N.prog() : HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined, N.grey); }
+  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open && !HARMY.wheel && !hPromptHush(u, N)) { hPrompt(c, N.x, hPromptY(N), N.label, N.prog ? N.prog() : HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined, N.grey, N.hold); }
   // where the prompt stands: over the thing, or under it while the banner's words would lie across it (68-messages.js)
 function hPromptY(N) {
   const over = N.y - (N.h || 22) - 13, B = hBannerBox(VS.uw, VS.uh); if (!B || B[4] <= 0) return over;

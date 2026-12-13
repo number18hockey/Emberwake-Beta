@@ -199,14 +199,14 @@ function hSiteTell(s, n) {
 function hSiteLoot(s) {
   if (s.kind !== 'grove' && hCastleOf(s)) return hCastleSpoils(s, hCastleOf(s));   // (a stronghold's: all that is kept in it, 41-castles.js)
   const lv = s.lv, d = hDenKind(s), q = hPackBlank(), rl = hTech('relicl') ? 2 : 1;
-  if (s.kind === 'den') { q.food = d === 'wolf' ? 3 + 2 * lv : d === 'boar' ? 6 + 3 * lv : 10 + 4 * lv; q.ember = max(0, lv - 1); }
+  if (s.kind === 'den') { q.food = hDenFood(s); q.ember = max(0, lv - 1); }   // (5.11: more of it; and hides, bones and finds for the satchel: 95-dens.js)
   else if (s.kind === 'barrow') { q.ember = 2 + 2 * lv; q.iron = 3 + 3 * lv; q.relics = (lv >= 2 ? 1 : 0) * rl + (lv >= 3 ? rl : 0); } else if (s.kind === 'ruin') { q.wood = 6; q.stone = 6 + 2 * lv; q.iron = 2 + 2 * lv; q.ember = lv > 1 ? 1 : 0; q.relics = lv >= 2 ? rl : 0; }
   else if (s.kind === 'camp') { q.food = 6 + 3 * lv; q.wood = 8; q.iron = 3 + 2 * lv; } else if (s.kind === 'mine') { q.ore = 8 + 4 * lv; q.stone = 6; q.crystal = lv >= 3 ? 1 : 0; } else return null;
   return q;
 }
 // the last of them is dead, or gone: the place is quiet
 function hSiteCleared(s, V) {
-  const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s), K = s.kind !== 'grove' && hCastleOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; delete L.ch; G.dirty = true; sfx('quest', 0); hSiteRan(V);   // ('the last wolf flees into the trees': 71-danger.js)
+  const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s), K = s.kind !== 'grove' && hCastleOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; delete L.ch; G.dirty = true; sfx('quest', 0); hSiteRan(V); hGoalMine(s);   // ('the last wolf flees into the trees': 71-danger.js)
   if (!K) { L.left = hSiteLoot(s); hMatRuin(s); }   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js. A ruin's old books and plans: 60-explore.js)
   if (K || rv) hConqWatch(s);   // (who of yours was there, if no horn went: told afterwards, 53-conquest.js)
   if (K && s.kind === 'camp') hTrophy(s, HCT_RANK[K.tier]);   // (an outlaws' stronghold, of whatever rank: a trophy, 45-tiers.js; a warden's hall is one when it is taken)
@@ -219,9 +219,10 @@ function hSiteCleared(s, V) {
   hSay(nm[0].toUpperCase() + nm.slice(1) + ' is cleared.', '#ffd35a');
 }
 function hSiteTake(s) {
-  const L = hLandOf(s), Q = L.left; if (!Q) return false; const got = []; let rest = 0;
+  const L = hLandOf(s), Q = L.left; if (!Q) return false; const got = [], rg = hDenRg(s, L); let rest = 0;   // (rg: a den's hides and finds, the first time it is searched: 95-dens.js)
   for (const r of HRES) { const k = hPackAdd(r, Q[r]); if (k) { got.push('+' + k + ' ' + r); Q[r] -= k; } rest += Q[r]; }
   if (!got.length) { hSay('Your pack is full. Carry it home, and come back for the rest.', '#ff9a8a'); sfx('deny'); return false; }
+  hDenRgGive(s, rg, got);
   sfx('pickup', 0); hSay('Carried off: ' + got.join(', ') + (rest ? '. There is more than you can carry.' : '.'), '#7ddc6f'); if (!rest) L.left = null; G.dirty = true; return false;
 }
 function hSpring(s) {
@@ -237,7 +238,7 @@ function hSiteNear(put) {
     if (K) hCastleNear(s, K, L, put);   // (its stores, the rest of its spoils, and a fallen camp's banner: 41-castles.js)
     if (!L.c || L.own) continue;
     if (s.kind === 'hold') { const rv = hRivalOf(s); if (rv && !rv.out) put(sp[0], sp[1], 28, { label: 'put out ' + rv.n + "'s fire, and light your own", ref: s, hold: 90, h: 24, act: () => { L.own = 1; hHoldTake(rv); } }); continue; }
-    if (K) continue; if (L.left) put(sp[0], sp[1], 26, { label: HSITE_TAKE[s.kind], ref: s, hold: 50, h: 24, act: () => hSiteTake(s) });
+    if (K) continue; if (L.left) hClearPut(put, s, sp, { label: HSITE_TAKE[s.kind], ref: s, hold: 50, h: 24, act: () => hSiteTake(s) });   // (5.11: from anywhere in the clearing: 95-dens.js)
     else if (s.kind === 'mine') put(sp[0], sp[1], 26, { label: 'claim the mine for Hearthhold', ref: s, hold: 60, h: 24, act: () => { L.own = 1; G.dirty = true; sfx('quest', 0); G.banner = { text: 'THE MINE IS YOURS', sub: 'a cart of ore will come home from it each morning', t: 0 }; hSay('The mine is Hearthhold\'s now.', '#ffd35a'); } });
   }
 }
@@ -246,7 +247,7 @@ function hLandDay(d) { hCastleMend(); let n = hCastleCarts(); for (const s of HC
 
 // ---------------- the minds of what lives out here ----------------
 // someone not of theirs, come too near (those who creep are nearer before they are noticed)
-function hIntruder(q, R) { let who = null, bd = R; hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.prey || o.fly || o.hid || (o.calm && o.team !== 0)) return; if (o.team === 0 && hWayQuietAt(o.x, o.y)) return; /* (2.11: on the quiet road, yours are let be) */ const d = hypot(o.x - q.cx, o.y - q.cy) / (o.sneak ? .6 : 1); if (d < bd) { bd = d; who = o; } }); return who; }
+function hIntruder(q, R) { if (q.shoo) return null; /* (5.19: being walked out of the town, it minds nobody: 94-threats.js) */ let who = null, bd = R; hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.prey || o.fly || o.hid || (o.calm && o.team !== 0)) return; if (o.team === 0 && hWayQuietAt(o.x, o.y)) return; /* (2.11: on the quiet road, yours are let be) */ const d = hypot(o.x - q.cx, o.y - q.cy) / (o.sneak ? .6 : 1); if (d < bd) { bd = d; who = o; } }); return who; }
 function hCalmDown(q) { const W = q.wb; W.st = 'calm'; q.ord = 'hold'; q.form = 'loose'; q.ringIn = 0; q.key = ''; q.tgt = null; q.goal = null; for (const u of q.units) { if (!W.dark) u.calm = 1; u.dart = 0; u.crouch = 0; u.flee = 0; u.tgt = null; } if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); }
 function hWildIdle(q, U) {
   const W = q.wb, t = HQ.t, c = HU.cmd; if ((t + q.id) % 60 < 15) for (const u of U) if (u.hp < u.maxhp) u.hp = min(u.maxhp, u.hp + 2);

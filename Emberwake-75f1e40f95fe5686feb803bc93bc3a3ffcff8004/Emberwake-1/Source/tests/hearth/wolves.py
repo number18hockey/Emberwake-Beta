@@ -114,10 +114,19 @@ sp = t.js(SPOT)
 t.check('an open stretch of country to fight on', bool(sp), sp)
 SET = """(([x, y, w, fire]) => { for (const u of HU.list) if (u.team !== 0 && u !== HU.cmd) u.gone = true; for (const a of HS.army) if (a.u) a.u.gone = true; HS.gear.w = w; HS.gear.a = 0; HS.gear.sh = 0; HS.fire = fire; HWD.gkey = ''; hCmdGear();
   const c = HU.cmd; c.x = c.px = x; c.y = c.py = y; c.hp = c.maxhp; c.stam = 100; c.st = 'idle'; c.inv = 0; HWD.fall = 0; c.ang = 0; TOWN.snap = 1; for (let i = 0; i < 5; i++) tick(); return c.maxhp; })"""
-def fight(n, w, mode, read=.7):
+def fight(n, w, mode, read=.7, seed=None):
     # (careful: it guards what it reads coming, and strikes back at what is open; a wolf on its dart bites through a
     # light blow, so meeting one with a swing only trades blows, and a careful warden does not)
     t.js("FB.react = 15; FB.rash = 0; FB.meet = 0; FB.read = %f" % read)
+    # (seed: the fight's luck drawn from a seeded source, so the same fight can be fought again on another DIFFICULTY)
+    if seed is not None:
+        t.js("(s => { window.__rnd0 = window.__rnd0 || Math.random; let a = s >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; return 1; })(%d)" % seed)
+    try:
+        return fight_on(n, w, mode)
+    finally:
+        if seed is not None:
+            t.js("(() => { if (window.__rnd0) Math.random = window.__rnd0; return 1; })()")
+def fight_on(n, w, mode):
     t.js("(%s)(%s)" % (SET, json.dumps([sp[0], sp[1], w, 1 if w == 0 else 2])))
     t.js("(() => { window.__q = hWildBand('wolf', %d, %f, %f, 1, { stalk: 1 }, null); __q.units.forEach(u => u.calm = 0); return 1; })()" % (n, sp[0] + 95, sp[1]))
     home = [sp[0] - 700, sp[1]]
@@ -132,16 +141,15 @@ if sp:
     R = [fight(3, 1, 'fight') for i in range(4)]
     m = sum(x['left'] for x in R) / len(R)
     t.check('with the copper sword the careful warden beats the pack (at least 3 of 4), with about half their health left: %.0f%% on the mean' % (m * 100), sum(not x['down'] for x in R) >= 3 and .3 <= m <= .9, [[x['left'], x['foes']] for x in R])
-    # (3.6: the same fight on EASY and on HARD, ten times each, against ten on NORMAL: the four above and six more (six
-    #  each, a fight's luck now and then put HARD above NORMAL). The
-    #  wolves are born to the town's difficulty, so each fight's pack is made after it is set)
-    R += [fight(3, 1, 'fight') for i in range(6)]
-    D = {'normal': [sum(x['left'] for x in R) / len(R), sum(1 for x in R if x['down'])]}
-    for dk in ('easy', 'hard'):
+    # (3.6: the same fight on NORMAL, EASY and HARD, ten times each. Fight i has the same seeded luck on every level, so
+    #  the levels are set against each other on the same draws (with the luck free, ten fights a level now and then put
+    #  HARD above NORMAL by luck alone). The wolves are born to the town's difficulty, so each pack is made after it is set)
+    D = {}
+    for dk in ('normal', 'easy', 'hard'):
         t.js("HS.diff = '%s'" % dk)
-        R2 = [fight(3, 1, 'fight') for i in range(10)]
+        R2 = [fight(3, 1, 'fight', seed=7919 * (i + 1)) for i in range(10)]
         D[dk] = [sum(x['left'] for x in R2) / len(R2), sum(1 for x in R2 if x['down'])]
     t.js("HS.diff = 'normal'")
-    print('   (table F) the pack of 3 with the copper sword, careful, ten fights each: health left on the mean and falls: %s' % json.dumps({k: [round(v[0], 2), v[1]] for k, v in D.items()}), flush=True)
+    print('   (table F) the pack of 3 with the copper sword, careful, ten fights each (the same ten draws on each level): health left on the mean and falls: %s' % json.dumps({k: [round(v[0], 2), v[1]] for k, v in D.items()}), flush=True)
     t.check('DIFFICULTY changes the pack fight: more health left on EASY than on NORMAL, less on HARD', D['easy'][0] > D['normal'][0] > D['hard'][0], D)
 t.done()

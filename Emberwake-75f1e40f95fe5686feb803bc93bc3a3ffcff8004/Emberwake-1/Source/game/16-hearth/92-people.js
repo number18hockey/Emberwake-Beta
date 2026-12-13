@@ -280,7 +280,7 @@ function hJobRow(c, R, x, y, w) {
 function hJobHouses() { const ks = Object.keys(HB), S = HS; return ['0p', ...Object.keys(S.lots).filter(k => S.lots[k].lv > 0 || S.lots[k].up).sort((a, b) => ks.indexOf(S.lots[a].k) - ks.indexOf(S.lots[b].k) || hLotAt(a)[0] - hLotAt(b)[0])]; }
 // what is to be said of one in a line, and in what colour
 function hJobHouseWord(key) {
-  const S = HS, L = S.lots[key]; if (key === '0p') return [S.fire ? 'town level ' + HROMAN[S.fire] + ': ' + HFIRE[S.fire].n.toLowerCase() : 'cold: wood would wake it', S.fire ? HUI.dim : HUI.bad];
+  const S = HS, L = S.lots[key]; if (key === '0p') return [S.fire ? hFireLad().toLowerCase() : 'cold: wood would wake it', S.fire ? HUI.dim : HUI.bad];
   if (L.fire) return ['ON FIRE', HUI.bad]; if (L.up) return [(L.lv ? 'raised to level ' + (L.lv + 1) : 'going up') + ': ' + round(L.b * 100) + '%', HUI.sky];
   const lv = 'level ' + L.lv + ' of ' + HB[L.k].lv.length; if (!hJob(HB[L.k])) return [lv, HUI.dim]; const n = hWorkers(key), m = hHands(L);
   return [lv + ', ' + n + ' of ' + m + ' hands' + (n ? '' : ': unworked'), n ? HUI.dim : HUI.bad];

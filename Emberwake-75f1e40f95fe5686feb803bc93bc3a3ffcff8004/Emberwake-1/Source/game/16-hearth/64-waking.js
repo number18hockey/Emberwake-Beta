@@ -231,7 +231,7 @@ function hCmdWake(o = {}) {
   const weary = hWeary(), cost = weary ? 'you are weary until dawn' : '', pack = S.drop ? 'your pack lies where you fell' : '', tail = [cost, pack].filter(Boolean).join('. ');
   const dH = hFromHome(u), way = hWay(W.x, W.y) + ' of the fire';
   let text, sub, line;
-  if (W.k === 'keep') { text = 'YOU WAKE IN THE KEEP'; sub = 'they carried you in and barred the door'; line = 'You were carried into the keep, and the door is barred. Nothing can reach you here: hold ' + (mobileDevice ? 'USE' : 'E') + ' to step out when you are ready.'; }
+  if (W.k === 'keep') { text = 'YOU WAKE IN ' + hKeepNm().toUpperCase(); sub = 'they carried you in and barred the door'; line = 'You were carried into ' + hKeepNm() + ', and the door is barred. Nothing can reach you here: hold ' + (mobileDevice ? 'USE' : 'E') + ' to step out when you are ready.'; }
   else if (W.k === 'fire') { text = 'YOU WAKE BY THE FIRE'; sub = 'someone carried you home'; line = W.off ? 'You were carried home. What was at you has been driven off with fire and noise.' : 'You were carried home.'; }
   else if (W.k === 'healer' || W.k === 'door') { text = W.k === 'healer' ? "YOU WAKE AT THE HEALER'S DOOR" : 'YOU WAKE IN A DOORWAY'; sub = 'out of their sight, ' + way; line = 'You were dragged into a doorway, ' + way + ', out of sight of them.'; }
   else if (W.k === 'hide') { text = 'YOU LIE LOW IN THE TREES'; sub = 'unseen, ' + way + '. they will not look for you'; line = ''; }
@@ -251,12 +251,12 @@ function hCmdWake(o = {}) {
 // ---------------- in the keep ----------------
 function hStepOut(why) {
   const u = HU.cmd, F = BALANCE_CONFIG.fall; if (!HWD.in) return; HWD.in = null; u.hid = 0; u.safeT = 0; u.inv = 0; hGrace(F.out); HWD.act = null; sfx('ui');
-  hSay(why === 'over' ? 'It is quiet outside. You step out of the keep.' : why === 'fire' ? 'The keep is alight: you are out of it, with everyone else.' : 'You unbar the door and step out.', why === 'fire' ? '#ff6b6b' : '#ffd9c0');
+  hSay(why === 'over' ? 'It is quiet outside. You step out of ' + hKeepNm() + '.' : why === 'fire' ? cap1(hKeepNm()) + ' is alight: you are out of it, with everyone else.' : 'You unbar the door and step out.', why === 'fire' ? '#ff6b6b' : '#ffd9c0');
 }
 // (15-warden.js: hNearScan asks) what can be done from inside: only stepping out. It says who is by the door
 function hIndoorsNear() {
   const u = HU.cmd, F = BALANCE_CONFIG.fall; let n = 0; hNear(u.x, u.y, F.safeR, o => { if (hAlive(o) && o.team !== 0 && !o.calm && !o.prey && !HU.truce[o.team] && hDist(u, o) < F.safeR) n++; });
-  return { x: u.x, y: u.y, h: 30, label: n ? 'step out (' + n + (n === 1 ? ' of them is' : ' of them are') + ' near the door)' : 'step out of the keep', ref: 'keepdoor', hold: 40, act: () => { hStepOut(); } };
+  return { x: u.x, y: u.y, h: 30, label: n ? 'step out (' + n + (n === 1 ? ' of them is' : ' of them are') + ' near the door)' : 'step out of ' + hKeepNm(), ref: 'keepdoor', hold: 40, act: () => { hStepOut(); } };
 }
 function hIndoorsTick(u) {
   const I = HWD.in, F = BALANCE_CONFIG.fall; u.inv = max(u.inv, 3); u.safeT = max(u.safeT | 0, HU.t + 3); u.hid = 1; u.guard = 0;
@@ -273,7 +273,7 @@ const hHomeCost = () => { const H = BALANCE_CONFIG.fall.home, u = HU.cmd; return
 function hHomeBar() {
   const u = HU.cmd; if (!u || !HS) return 'Not now.';
   if (u.st === 'down' || HWD.fall > 0) return 'Not while you are down.';
-  if (HWD.in) return 'You are in the keep already: hold ' + (mobileDevice ? 'USE' : 'E') + ' to step out.';
+  if (HWD.in) return 'You are in ' + hKeepNm() + ' already: hold ' + (mobileDevice ? 'USE' : 'E') + ' to step out.';
   if (HWD.road) return 'You are on your way.';
   if (hFoeAware(u, 170)) return 'Not while something is at you: get clear of it first.';
   return '';
@@ -293,7 +293,7 @@ function hRoadTick(u) {
   u.x = u.px = W.x; u.y = u.py = W.y; u.kx = u.ky = 0; u.flee = 0; u.tgt = null; u.path = null; u.st = 'idle'; u.dash = null; u.stam = 100;
   HWD.in = W.in ? { key: HKEEP, calm: 0 } : null; u.hid = W.in ? 1 : 0; u.safeT = 0; u.inv = 0; hGrace(raid ? F.grace : F.out); hBring(W.x, W.y, false);
   HWD.fall = -60; HWD.act = null; HWD.woke = W; TOWN.snap = 1; G.dirty = true; sfx('quest', 0);
-  const B = { text: W.k === 'keep' ? 'THE KEEP' : W.k === 'fire' ? 'THE HEARTH' : 'HOME', sub: W.k === 'keep' ? 'you are in by the back way, and the door is barred. hold ' + (mobileDevice ? 'USE' : 'E') + ' to step out' : W.k === 'fire' ? (Rd.cost ? 'home, for ' + Rd.cost + ' food' : 'home') : 'home, ' + hWay(W.x, W.y) + ' of the fire: clear of them', t: 0 };
+  const B = { text: W.k === 'keep' ? hKeepNm().toUpperCase() : W.k === 'fire' ? 'THE HEARTH' : 'HOME', sub: W.k === 'keep' ? 'you are in by the back way, and the door is barred. hold ' + (mobileDevice ? 'USE' : 'E') + ' to step out' : W.k === 'fire' ? (Rd.cost ? 'home, for ' + Rd.cost + ' food' : 'home') : 'home, ' + hWay(W.x, W.y) + ' of the fire: clear of them', t: 0 };
   { const R = S.raid; if (R && (R.seen || R.st === 'on')) B.sub += '. ' + (R.st === 'on' ? S.rivals[R.ri].n + "'s people are at the town" : 'a raid is on ' + (R.road || hRaidRoad(R)) + ', ' + ceil(hRaidEta1(R)) + 's off'); }   // (4.1: a raid already on is never a surprise on waking)
   G.banner = B;
 }
@@ -345,7 +345,7 @@ function hWakeHud(c, uw, uh) {
   }
   if (HWD.road) textC(c, 'THE ROAD HOME', uw / 2, round(uh * .42), '#ffd9c0', 2, textO);
   if (UI.open || TOWN.cmdv) return;
-  if (HWD.in && HWD.fall <= 0) hStrip(c, uw / 2, round(uh * .6), 'IN THE KEEP: nothing can reach you here. hold ' + E + ' to step out', '#ffd9c0');
+  if (HWD.in && HWD.fall <= 0) hStrip(c, uw / 2, round(uh * .6), 'IN ' + hKeepNm().toUpperCase() + ': nothing can reach you here. hold ' + E + ' to step out', '#ffd9c0');
   else if (u.safeT > HU.t && HWD.fall <= 0 && !HWD.road) hStrip(c, uw / 2, round(uh * .6), 'nothing can touch you for a moment: ' + ceil((u.safeT - HU.t) / 60) + 's', '#b9bdd0');
   // far from home with a raid called: which way it is
   if (hRaidFar() || (S.raid && S.raid.hold > 0 && !S.raid.sacked && u.st !== 'down' && !HWD.in && !HWD.road)) hHomeArrow(c, uw, uh);   // (4.12: and whenever they are at the fire)

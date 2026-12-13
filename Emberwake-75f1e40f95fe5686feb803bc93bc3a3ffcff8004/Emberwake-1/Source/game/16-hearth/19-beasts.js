@@ -141,7 +141,7 @@ function hBeastNear(put) {
   for (const s of HC.sites) {
     if (s.kind !== 'den' && s.kind !== 'grove' || abs(s.x - c.x) > s.r + 40 || abs(s.y - c.y) > s.r + 40) continue; const kind = hYoungAt(s); if (!kind) continue;
     const K = HBK[kind], u = HBEASTS.cubs[s.id], sp = hSiteParts(s).spot, x = u && !u.fly ? u.x : sp[0] + 14, y = u && !u.fly ? u.y : sp[1] + 8, why = hTameWhy(kind);
-    put(x, y, 26, { label: why ? K.young + ': ' + why : (s.kind === 'grove' ? 'call the hawk down' : 'take ' + K.young + ' home') + ' (' + K.food + ' food)', ref: 'young' + s.id, hold: why ? 0 : 80, h: 18, act: () => hTame(s, kind) }, 5);
+    put(x, y, 26, { label: why ? K.young + ': ' + why : (s.kind === 'grove' ? 'call the hawk down' : 'take ' + K.young + ' home') + ' (' + K.food + ' food)', ref: 'young' + s.id, hold: why ? 0 : 80, h: 18, act: () => hCubAct(s, kind) }, 5);   // (5.11: with no kennel, a choice: 95-dens.js)
   }
 }
 // the young ones are there to be seen while you are near enough to see them

@@ -322,7 +322,7 @@ function hRealmAucNew() {
 }
 const hAucInc = a => max(5, round(a.cur * .08));
 const hAucNeed = a => a.by === -9 ? a.cur : a.cur + hAucInc(a);
-function hRealmBidWhy(a) { const R = HS.realm; if (a.by === -1) return 'the top bid is yours'; if (R.ag < hAucNeed(a)) return 'not enough silver'; if (a.k === 'sword' && !hKindOn('barracks')) return 'needs a barracks'; return ''; }
+function hRealmBidWhy(a) { const R = HS.realm; if (a.by === -1) return 'the top bid is yours'; if (R.ag < hAucNeed(a)) return 'not enough silver'; if (a.k === 'sword' && !hKindOn('barracks')) return hNmNeed('barracks', 1); return ''; }
 function hRealmBid(a) {
   const R = HS.realm; if (!R.mk.a.includes(a) || hRealmBidWhy(a)) { sfx('deny'); return false; } const need = hAucNeed(a);
   R.ag -= need; a.cur = need; a.by = -1; a.mine = need; if (a.end - R.t < .02) a.end = r2(R.t + .02);   // (a bid at the last moment holds the block open a little)

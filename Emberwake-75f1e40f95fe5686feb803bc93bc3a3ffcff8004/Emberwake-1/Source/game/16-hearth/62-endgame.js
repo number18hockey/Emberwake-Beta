@@ -197,7 +197,7 @@ function hLegacyNow() {
 function hRekindleWhy() {
   const S = HS; if (S.heir.done) return 'this town has passed its ember on'; if (WORLD.guest || !onlineCanBuild()) return 'only the town\'s own warden can';
   if (S.ended) return ''; if (S.fire >= BALANCE_CONFIG.rekindle.fire) return ''; if (S.rivals && S.rivals.length && S.rivals.every(r => r.out)) return '';
-  return 'at a fire of ' + HROMAN[BALANCE_CONFIG.rekindle.fire] + ' (' + HFIRE[BALANCE_CONFIG.rekindle.fire].n.toLowerCase() + '), or with every warden\'s hall taken';
+  return 'when the fire is ' + hFireStep(BALANCE_CONFIG.rekindle.fire).toLowerCase() + ', or with every warden\'s hall taken';
 }
 function hRekindleAsk() {
   const why = hRekindleWhy(); if (why) { sfx('deny'); hSay('The ember cannot be rekindled yet: ' + why + '.', '#ff9a8a'); return; } const S = HS, e = hLegacyNow();

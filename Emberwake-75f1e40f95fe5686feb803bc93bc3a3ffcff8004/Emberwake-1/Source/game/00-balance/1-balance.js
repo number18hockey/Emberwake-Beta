@@ -49,6 +49,9 @@ const BALANCE_CONFIG = {
     ore: 3,                                                 // ore lying at the outcrop's foot
     sign: 520,                                              // how much of the country about the camp the signpost shows
     scout: 420,                                             // how near the palisade you must come to have scouted it (walking in: the overlook is the safe way)
+    ring: 1200,                                             // (5.12) the first ring: this far from the fire, nothing of the dark, the outlaws or a lord's men comes at one of yours on sight (16-hearth/94-threats.js)
+    ground: 60,                                             // (5.12) a place's own ground reaches this far past its edge: walk onto it and its holders wake, first ring or not
+    wall: 160,                                              // (5.12) and a stronghold's this far past its stakes (as far as its bowmen reach)
     overlook: { at: 300, r: 30, clear: 200, wall: 240 }     // a cairn on the ridge this far before the palisade, on the hearth's side: counting them from it scouts it without a fight; it stands 'wall' px or more outside the stakes (so the men at the gate are 200 px off), and other bands' ground is kept 'clear' px further off it (halved, then none, where the country is crowded)
   },
   // ---- out on the roads: something met every little while, and the waystones (16-hearth/49-wayside.js) ----
@@ -499,7 +502,9 @@ const BALANCE_CONFIG = {
       studies: { rg: { grimoire: 2 }, c: { ember: 4 }, ess: 20 },
       plans: { rg: { blueprint: 2 }, c: { planks: 10 } },
       blacksteel: { rg: { blacksteel: 3, emberheart: 1 }, c: { iron: 10 }, dm: .15, arm: .05 },
-      hearthstone: { rg: { emberheart: 2 }, c: { relics: 2 }, fuel: .7 }
+      hearthstone: { rg: { emberheart: 2 }, c: { relics: 2 }, fuel: .7 },
+      lining: { rg: { hide: 4 }, c: { food: 4 }, arm: .05 },   // (5.11) hides out of the dens, made into leather under what you wear
+      charms: { rg: { bonecharm: 2 }, c: { food: 2 }, night: .9 }   // (5.11) bone charms out of the dens, hung over the doors
     }
   },
   // ---- the ways a town can be played, chosen when its world is forged (16-hearth/61-modes.js) ----
@@ -883,6 +888,39 @@ const BALANCE_CONFIG = {
   //
   // ---- a soldier's death (16-hearth/67-fallen.js) ----
   //
+  // ---- the bell, rung for what is a real threat (16-hearth/94-threats.js; 43-defence.js rings it. Brief 5.19) ----
+  //
+  bell: {
+    min: 3,   // beasts of the wild, roused and inside the walls at once, before the bell is rung for them (fewer: the watch deals with them)
+    again: 3600,   // ticks (60 s) before anything the bell was rung for can start it again
+    clear: 600,   // ticks with nothing left to ring for before the all clear
+    every: 20,   // ticks between looks along the street
+    calm: 240,   // ticks a calm beast may stand inside the walls before the watch walks it out
+    out: 420,   // how far past the gate it is walked, in pixels
+    turn: .25,   // the chance it turns on whoever walks it out instead, and is fought
+    escort: 200   // how near a squad at its post must be to go with it to the gate
+  },
+  //
+  // ---- what a cleared den holds (16-hearth/95-dens.js, 17-sites.js hSiteLoot. Brief 5.11) ----
+  //
+  dens: {
+    food: { wolf: [8, 3], boar: [10, 4], bear: [14, 5] },   // food: [at a den of level 0, more for each level]
+    hide: { wolf: [2, 1], boar: [2, 1], bear: [3, 2] },   // hides, for a hide lining (explore.works.lining): the same way
+    charm: .6,   // the chance of a bone charm among the bones
+    trinket: .3,   // the chance of something a traveller carried in, and did not carry out
+    trinkets: ['blueprint', 'grimoire', 'runeshard', 'silverleaf'],   // what it may be (finds with their own use in THE TOWN, FINDS)
+    near: 20,   // the search reaches the whole clearing; anything else to do nearer than this to you comes first
+    hint: 90   // ticks between two 'hold' reminders, when E is let go before a held thing is done
+  },
+  //
+  // ---- upgrades you can see (16-hearth/96-seen.js, 21-economy.js, 46-trees.js. Brief 5.9) ----
+  //
+  seen: {
+    early: { lamps: { wood: 30, stone: 10 }, packs: { wood: 25, food: 15 } },   // learned at the fire before there is a moot hall, at these prices (no iron yet)
+    fire: 2,   // the hearth's level the elders need to sit round it for that
+    lamps: 2,   // LAMPLIGHTERS: lamps along the road past each end of the street, lit at dusk with the rest
+    gap: 64   // and how far apart they stand
+  },
   death: {
     squad: 12,   // morale lost by everyone in the dead soldier's squad
     town: 4,   // and by every other soldier
@@ -910,5 +948,16 @@ const BALANCE_CONFIG = {
     self: 14,   // but within this many pixels of the warden it is a blow: one stood on the drill yard's ground in front can still strike
     front: { barracks: 24 },   // the ground in front of a building that a press takes for it: the drill yard's straw men stand there (81-muster.js hYardSpot)
     lean: 1   // 1: while the pointer is on a building the view stops leaning after it, so the building holds still under it to be pressed (5.13)
+  },
+  //
+  // ---- the goals, and the names they use (16-hearth/93-goals.js) ----
+  //
+  goals: {
+    camp: { iron: 4 },   // the campfire's deed pays this much iron besides its stone: the first iron, with nothing to fight for (5.14)
+    wreck: { near: 300, from: 200, y: [140, 236], iron: 4, far: 1600 },   // a wrecked cart is laid within near of the hearth (no nearer than from, between these heights) where a country has none there; iron: what SEARCH THE WRECK asks for; far: how far off a wreck is still pointed at for iron
+    hands: .5,   // a goal says the warden's hands are better spent elsewhere once the town brings in all it still wants within this much of a day (5.15)
+    keep: 16,   // how many goals' high marks are kept (what each has shown, so that it never goes back: 5.18)
+    spent: 12,   // how many of the last prices paid are kept, to say where a goal's things went
+    dusk: .48   // the first evenings, from this time of the clock (dusk falls at .54), a warden out of the town is told to be home by dark
   }
 };

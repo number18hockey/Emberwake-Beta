@@ -20,10 +20,10 @@ const HTREE = [{ id: 'town', n: 'SETTLEMENT & ECONOMY', s: 'SETTLEMENT', ic: () 
   { id: 'craft', n: 'FORGING & WITCHCRAFT', s: 'FORGE & WITCH', ic: () => HUI_IC.anvil, col: '#b48cf2' }];
 // where each of the old eighteen goes, and its face
 const HTREE_AT = {
-  axes: [0, 0, 'woodcutters +20%'], plough: [0, 1, 'fields +20%'], saws: [0, 2, 'sawmills +33%'], lamps: [0, 3, 'wanderers +33%'], packs: [0, 4, 'your pack +50%'],
-  granary: [0, 1, 'stores +25%'], chisels: [0, 2, 'stoneworks +33%'], cobbles: [0, 3, 'folk +33% faster'], charter: [0, 1, '+2 beds a home'], tools: [0, 0, 'every yard +20%'], guilds: [0, 0, '+1 hand a yard'],
+  axes: [0, 0, 'woodcutters +20%'], plough: [0, 1, 'fields +20%'], saws: [0, 2, 'planks +33%'], lamps: [0, 3, 'wanderers +33%'], packs: [0, 4, 'your pack +50%'],
+  granary: [0, 1, 'stores +25%'], chisels: [0, 2, 'blocks +33%'], cobbles: [0, 3, 'folk +33% faster'], charter: [0, 1, '+2 beds a home'], tools: [0, 0, 'every yard +20%'], guilds: [0, 0, '+1 hand a yard'],
   maps: [1, 0, 'the country mapped'], roads: [1, 0, 'parties +33% pace'],
-  steel: [2, 0, 'tempers steel'], seams: [2, 1, 'mines +25%, crystal'], relicl: [2, 2, 'twice the relics'], crystal: [2, 1, 'crystal, any tools'], sun: [2, 1, 'the last fire']
+  steel: [2, 0, 'tempers steel'], seams: [2, 1, 'ore +25%, crystal'], relicl: [2, 2, 'twice the relics'], crystal: [2, 1, 'crystal, any tools'], sun: [2, 1, 'the last fire']
 };
 for (const id in HTREE_AT) { const T = hTechOf(id), A = HTREE_AT[id]; if (T) Object.assign(T, { tb: A[0], tr: A[1], ds: A[2] }); }
 // the new ones (each one's effect: where it is named)
@@ -95,11 +95,11 @@ function hLedTrees(c, x, y, w, h, sec) {
   const at = T => [x + (T.tier - 1) * (cw + gap), gy + T.tr * rh];
   // the columns' heads: the tier that opens each
   for (let k = 1; k <= 4; k++) {
-    const cx = x + (k - 1) * (cw + gap), open = lv >= k + 1, T = HTIER[k + 1], s = HTECH_RN[k] + '  ' + T.n, over = inR(cx, top, cw, 11);
+    const cx = x + (k - 1) * (cw + gap), open = lv >= k + 1, T = HTIER[k + 1], s = T.n, over = inR(cx, top, cw, 11);
     c.fillStyle = open ? 'rgba(255,211,90,.07)' : 'rgba(0,0,0,.18)'; c.fillRect(cx, top, cw, 11); c.fillStyle = open ? B.col : HUI.ir[4]; c.fillRect(cx, top + 10, cw, 1);
     c.drawImage(open ? hTierIc(k + 1) : HUI_IC.lock, cx + 3, top + 2); drawText(c, touchFitLabel(s, cw - 16), cx + 14, top + 2, open ? HUI.gold : HUI.mute);
     if (!open) { c.fillStyle = 'rgba(13,10,20,.28)'; c.fillRect(cx, gy - 2, cw, rows * rh); }
-    if (over) TOWN.tip = [[HTECH_RN[k] + ': WHAT A ' + T.n + ' CAN LEARN', open ? HUI.gold : HUI.dim, hTierIc(k + 1)], [open ? 'Hearthhold is one: all of it is open to the council' : 'the town must be a ' + T.n.toLowerCase() + ' first (' + hTierDone(k + 1) + ' of ' + T.need.length + ' done)', open ? HUI.good : HUI.bad], ...(open ? [] : [[(mobileDevice ? 'touch' : 'click') + ': what it wants, in QUESTS', HUI.mute]])];
+    if (over) TOWN.tip = [['WHAT ' + hNmA(T.n) + ' CAN LEARN', open ? HUI.gold : HUI.dim, hTierIc(k + 1)], [open ? 'Hearthhold is one: all of it is open to the council' : 'the town must be a ' + T.n.toLowerCase() + ' first (' + hTierDone(k + 1) + ' of ' + T.need.length + ' done)', open ? HUI.good : HUI.bad], ...(open ? [] : [[(mobileDevice ? 'touch' : 'click') + ': what it wants, in QUESTS', HUI.mute]])];
     if (!open) hit(cx, top, cw, 11, () => hLedger('quests', 'tiers'), false, 'btn:tree tier ' + k);
   }
   // the lines from what must come first, behind the cards: lit once it is learned
@@ -145,6 +145,7 @@ function hTreeLink(c, x, y, w, h, R, T) {
 function hTreeCouncil(c, x, y, w) {
   const S = HS, hl = hHallLv(), R = S.res, T0 = R && hTechOf(R.id), teal = '#8ff5e6'; hPlate(c, x, y, w, 20, 'inset'); c.drawImage(HUI_IC.flask, x + 5, y + 6);
   if (T0) { textS(c, touchFitLabel('LEARNING: ' + T0.n, w * .5), x + 16, y + 3, teal); const s = hDoneWord((1 - R.p) * hResearchDays(T0)); drawText(c, s, x + w - 5 - textW(s), y + 3, HUI.dim); hBar(c, x + 16, y + 13, w - 22, 3, R.p, teal, { shine: 1, ticks: 10 }); }
+  else if (!hl && hEarlyCouncil(c, x, y, w)) { }   // (5.9: the elders at the fire, while they have something to learn: 96-seen.js)
   else if (!hl) { textS(c, 'THE COUNCIL HAS NOWHERE TO MEET', x + 16, y + 3, HUI.mute); drawText(c, touchFitLabel('raise a moot hall (a ' + HFIRE[3].n.toLowerCase() + ' first): then choose here what it learns', w - 22), x + 16, y + 12, HUI.dim); }
   else {
     textS(c, 'THE COUNCIL SITS IDLE', x + 16, y + 3, HUI.gold); const [say, col] = hCouncilIdle(); drawText(c, touchFitLabel(say, w - 22), x + 16, y + 12, col);   // (5.10: the same words as its card, with the true reason: 92-people.js)
@@ -169,7 +170,7 @@ function hTreeWhyFace(T, why) {
 }
 // one card: its name and what it does, and its price, or how far along it is, or why not yet
 function hTreeCard(c, x, y, w, h, T, B) {
-  const S = HS, R = S.res, done = hTech(T.id), now = R && R.id === T.id, why = hResearchWhy(T), can = !why, hv = inR(x, y, w, h), A = T.alt && hTechOf(T.alt), other = A && hTech(A.id), shut = !done && !now && hTierLv() < T.tier + 1;
+  const S = HS, R = S.res, done = hTech(T.id), now = R && R.id === T.id, why = hResearchWhy(T), can = !why, hv = inR(x, y, w, h), A = T.alt && hTechOf(T.alt), other = A && hTech(A.id), shut = !done && !now && hTierLv() < T.tier + 1 && !hEarlyOk(T);   // (5.9: what the elders learn at the fire is open before its tier: 96-seen.js)
   if (shut) c.globalAlpha = .5;
   hPlate(c, x, y, w, h, 'inset');
   c.fillStyle = done ? 'rgba(255,211,90,.14)' : now ? 'rgba(143,245,230,.12)' : other ? 'rgba(197,140,242,.07)' : can && hv ? 'rgba(255,236,200,.1)' : 'rgba(0,0,0,0)'; c.fillRect(x + 1, y + 1, w - 2, h - 2);
@@ -198,11 +199,11 @@ function hTreeCard(c, x, y, w, h, T, B) {
   }
   c.globalAlpha = 1;
   if (hv) {
-    const rq = hTechReqs(T).map(id => hTechOf(id)).filter(Boolean), tip = [[T.n, done ? HUI.gold : '#8ff5e6', HUI_IC.flask], ...wrapText(T.d, 200).map(l => [l, HUI.paper])];
+    const rq = hTechReqs(T).map(id => hTechOf(id)).filter(Boolean), tip = [[T.n, done ? HUI.gold : '#8ff5e6', HUI_IC.flask], ...wrapText(T.d, 200).map(l => [l, HUI.paper]), ...hSeenTip(T)];   // (5.9: what it does here, and what you will see: 96-seen.js)
     if (rq.length) tip.push(['after ' + rq.map(q => q.n.toLowerCase() + (q.tb !== T.tb ? ' (' + HTREE[q.tb].s.toLowerCase() + ')' : '')).join(' or '), rq.some(q => hTech(q.id)) ? HUI.good : HUI.dim]);
     if (T.won) tip.push([(T.won >= 3 ? 'a castle' : T.won >= 2 ? 'a fort' : 'a stronghold') + ' taken first', hTrophyTop() >= T.won ? HUI.good : HUI.dim]);
     if (A) tip.push([other ? 'the town chose ' + A.n.toLowerCase() + ': learning this puts it aside' : 'a choice: this, or ' + A.n.toLowerCase() + ', not both', '#c58cf2']);
-    tip.push([done ? 'learned' : now ? 'being learned now' : 'takes ' + r1(hResearchDays(T)) + ' days (tier ' + HTECH_RN[T.tier] + ')', HUI.dim]);
+    tip.push([done ? 'learned' : now ? 'being learned now' : 'takes ' + r1(hResearchDays(T)) + ' days (' + hColWord(T.tier) + ')', HUI.dim]);
     if (!done && !now) tip.push(...wrapText('costs ' + hTreeCostWords(T.c), 200).map(l => [l, HUI.dim]));   // (in words: a card too short for its row of prices still has them here)
     if (why && !done && !now) tip.push([why, HUI.bad]); else if (can) tip.push([(mobileDevice ? 'touch' : 'click') + ': set the council to it', HUI.good]);
     TOWN.tip = tip;

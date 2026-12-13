@@ -105,7 +105,7 @@ const hAbed = a => a.w > 0 || !!a.dn;   // out of it: abed, or lying where they 
 function hArmyCap() { let n = 0, b = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'barracks' && L.lv > 0) { n += hDef(L).troops; b++; } } return n + (n && hTierHas(4) ? 4 : 0) + hTreeArmy(b); }   // (muster rolls: 46-trees.js)   // (a walled town: room for four more, 45-tiers.js)
 const hFreeHand = () => HS.folk.find(q => q.draft && !q.job && !q.out) || HS.folk.find(q => !q.job && !q.out && !q.in) || HS.folk.find(q => !q.job && !q.out);   // (the drafted first: they wait at the yard for it, 2.13)
 function hTrainWhy(cls) {
-  const C = HCLS[cls]; if (!hKindOn('barracks')) return 'needs a drill yard'; if (C.need && hBarLv() < C.need) return 'needs a BARRACKS, not a yard'; if (C.heal && !hKindOn('healer')) return 'needs a HEALER in the town'; if (HS.army.length >= hArmyCap()) return 'no room: a bigger barracks holds more';
+  const C = HCLS[cls]; if (!hKindOn('barracks')) return 'needs a drill yard'; if (C.need && hBarLv() < C.need) return hNmNeed('barracks', C.need); /* (5.7: 'needs the drill yard raised to a BARRACKS') */ if (C.heal && !hKindOn('healer')) return 'needs a HEALER in the town'; if (HS.army.length >= hArmyCap()) return 'no room: the ' + hNm('barracks', hBarLv()).toLowerCase() + ', raised, holds more';
   if (!hFreeHand()) return 'nobody is free: DRAFT a hand (above), or raise a tent for more people'; const lack = hLack(C.c); return lack ? 'not enough ' + lack : '';
 }
 // (2.13: one of the town's people leaves their work and waits at the yard with no trade, so that TRAIN has someone to take.
@@ -222,7 +222,7 @@ function hSquadKeep(i) {
 const hDrillDays = n => HDRILL[n].days / (hBarLv() >= 5 ? 2 : 1) / (hCreed('drill') ? 1.33 : 1) / hTreeDrillK();
 function hDrillWhy(i) {
   const Q = HS.sq[i], D = HDRILL[(Q.dl || 1) + 1]; if (!D) return 'as well drilled as soldiers get'; if (Q.dt) return 'drilling now';
-  if (!hKindOn('barracks')) return 'needs a drill yard'; if (hBarLv() < D.bar) return 'needs a ' + HB.barracks.lv[D.bar - 1].n.toLowerCase();
+  if (!hKindOn('barracks')) return 'needs a drill yard'; if (hBarLv() < D.bar) return hNmNeed('barracks', D.bar);
   if (!HS.army.some(a => a.sq === i)) return 'nobody in the squad to drill'; const lack = hLack(D.c); return lack ? 'not enough ' + lack : '';
 }
 function hDrill(i) {
@@ -240,7 +240,7 @@ function hDrillTick(n) {
 // the armoury: better arms and armour for every soldier at once
 function hArmsWhy(k) {
   const L = k === 'w' ? HARMS_W : HARMS_A, T = L[(HS.arms[k] | 0) + 1]; if (!T) return 'the best there is';
-  if (hForgeArms() < T.forge) return T.forge >= 3 ? 'needs an ARMOURY' : 'needs a FORGE'; /* (with the craft of the smiths of strongholds taken: 53-conquest.js) */ const nf = hTreeArmsFire(T); if (nf && HS.fire < nf) return hNeedFire(nf);
+  if (hForgeArms() < T.forge) return hNmNeed('forge', max(1, T.forge - hSpoilMetal())); /* (5.7: 'needs the bloomery raised to a BLACKSMITH'S FORGE') */ /* (with the craft of the smiths of strongholds taken: 53-conquest.js) */ const nf = hTreeArmsFire(T); if (nf && HS.fire < nf) return hNeedFire(nf);
   const lack = hLack(T.c); return lack ? 'not enough ' + lack : '';
 }
 // (paid now, and made at the forge for a while before every soldier has it: 52-works.js. Pressed again, it is stopped)
