@@ -1,12 +1,13 @@
 # The Hearth under a finger, on a phone held on its side and then upright. The stick walks you every way; the round
-# buttons say what they do here (ROLL, RUN, GUARD, STRIKE, USE); POT is there only while you carry one; the HUD stands
+# buttons say what they do here (ROLL, RUN, GUARD, STRIKE, USE); POT is there only while you carry one; STONE throws a
+# stone (3.2); the HUD stands
 # clear of the pills; the war table and the view from above put the stick away; and upright it all still fits.
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
 
 SHOWN = "[...mobileControls.querySelectorAll('#movePad, .touchButton, .touchPill')].filter(e => e.getBoundingClientRect().width > 0).map(e => e.id)"
-WORDS = "['mobileJump', 'mobileDash', 'attackHeavy', 'attackLight', 'mobileUse', 'mobilePack'].map(id => document.getElementById(id).textContent)"
+WORDS = "['mobileJump', 'mobileDash', 'attackHeavy', 'attackLight', 'mobileUse', 'mobilePack', 'mobilePact'].map(id => document.getElementById(id).textContent)"
 STICK = {'movePad', 'mobileJump', 'mobileDash', 'mobileUse', 'attackHeavy', 'attackLight'}
 
 t = Town((844, 390), phone=True)
@@ -14,7 +15,8 @@ t.check('the page knows it is under a finger', t.js("mobileDevice") is True)
 t.grow(); t.step(120); t.look()
 sh = t.js(SHOWN)
 t.check('on foot the stick and the round buttons are there, with HEAL and MENU', STICK <= set(sh) and 'mobileHeal' in sh and 'mobileMenu' in sh, sh)
-t.check('the buttons say what they do in the Hearth', t.js(WORDS) == ['ROLL', 'RUN', 'GUARD', 'STRIKE', 'USE', 'POT'], t.js(WORDS))
+t.check('the buttons say what they do in the Hearth', t.js(WORDS) == ['ROLL', 'RUN', 'GUARD', 'STRIKE', 'USE', 'POT', 'STONE'], t.js(WORDS))
+t.check('STONE is there on foot, always', 'mobilePact' in sh, sh)
 t.check('POT is not shown while you carry no fire pot', 'mobilePack' not in sh, sh)
 t.js("HS.gear.pots = 2"); t.look()
 t.check('and is, once you do', 'mobilePack' in t.js(SHOWN), t.js(SHOWN))
@@ -33,6 +35,14 @@ box = t.pg.locator('#attackLight').bounding_box()
 t.pg.touchscreen.tap(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); t.step(3)
 t.check('STRIKE swings your blade', t.js("HU.cmd.st") != 'idle' or t.js("HU.cmd.cd") > 0, t.js("[HU.cmd.st, HU.cmd.cd]"))
 t.step(60)
+
+# STONE: a stone at the nearest foe in front of you (no mouse to say which: 72-breath.js)
+t.js("(() => { const c = HU.cmd; c.st = 'idle'; const u = hRaider('archer', c.x + 110, c.y + 4, 9, 0, 1, 0, {}); u.calm = 0; u.brain = () => {}; window.__f = u; return 1; })()"); t.step(2)
+box = t.pg.locator('#mobilePact').bounding_box()
+t.pg.touchscreen.tap(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); t.step(2)
+r = t.js("[HU.projs.filter(p => p.k === 'stone' && p.from === HU.cmd).length, hStoneCd() > 0, Math.round(hDist(__f, HU.cmd))]")
+t.check('a touch on STONE throws one at the foe, out of reach of a blade', r[0] == 1 and r[1], r)
+t.js("(() => { __f.gone = true; return 1; })()"); t.step(40)
 
 # a squad's row opens the orders in the middle of the screen
 t.check('a touch on a squad\'s row opens the orders', t.tap('squad I') and t.js("!!HARMY.wheel && !!HARMY.wheel.tap"), t.js("HARMY.wheel && [HARMY.wheel.tap, HARMY.sel]"))

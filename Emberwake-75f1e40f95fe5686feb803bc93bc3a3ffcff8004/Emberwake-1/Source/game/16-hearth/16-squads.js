@@ -53,7 +53,7 @@ function hSquadTick(q) {
 function hSquadLook(q) {
   let fn = 0, k = 0, fx = 0, fy = 0, near = null, nd = 1e9, bows = 0; const me = q.units[0], R = q.see;
   // (q.field: a squad that has one minds only whoever is in it, as a garrison minds its own walls: 41-castles.js)
-  hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.calm || q.field && !q.field(o)) return; const d = hypot(o.x - q.cx, o.y - q.cy); if (d > R || !hHostile(me, o, d)) return; if (o.flee > 0 && d > 60) return; fn += o.mass > 1.4 ? 2 : 1; k++; fx += o.x; fy += o.y; if (HKIT[o.kit].range) bows++; if (d < nd) { nd = d; near = o; } });
+  hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.calm || q.field && !q.field(o) || q.raid && !hAnswerSees(q, o)) return; const d = hypot(o.x - q.cx, o.y - q.cy); if (d > R || !hHostile(me, o, d)) return; if (o.flee > 0 && d > 60) return; fn += o.mass > 1.4 ? 2 : 1; k++; fx += o.x; fy += o.y; if (HKIT[o.kit].range) bows++; if (d < nd) { nd = d; near = o; } });
   q.fn = fn; q.foe = near; q.fd = nd; q.fbows = bows; if (k) { q.fx = fx / k; q.fy = fy / k; q.idleT = 0; } else q.idleT += 15;
   if (q.tgt && !hAlive(q.tgt)) q.tgt = null;
 }
@@ -143,18 +143,24 @@ function hSlots(q) {
 function hLeash(q, bow) { const o = q.ord, raw = q.dl < 2; return o === 'charge' ? 230 : o === 'follow' ? (bow ? 24 : raw ? 110 : 64) : o === 'hold' ? (bow ? 0 : raw ? 60 : q.leash || 20) : bow ? -999 : 12; }   // (a rabble leaves its line to chase)
 function hPick(u, q, R) {
   const K = HKIT[u.kit], bow = !!K.range, sx = u.sx, sy = u.sy, fl = q.field;
-  if (q.dl < 2) return hFoeNear(u, R + 40, (o, d) => hypot(o.x - sx, o.y - sy) > R + o.r || fl && !fl(o) ? 1e9 : d - (o === u.tgt ? 10 : 0));   // (a rabble: whoever is nearest)
+  if (q.dl < 2) return hFoeNear(u, R + 40, (o, d) => hypot(o.x - sx, o.y - sy) > R + o.r || fl && !fl(o) || !hAnswerOk(u, o) ? 1e9 : d - (o === u.tgt ? 10 : 0) - hCasterPull(u, o));   // (a rabble: whoever is nearest)
   return hFoeNear(u, R + 40, (o, d) => {
-    const ds = hypot(o.x - sx, o.y - sy); if (ds > R + o.r || fl && !fl(o)) return 1e9; let s = bow ? d * .45 : ds;
+    const ds = hypot(o.x - sx, o.y - sy); if (ds > R + o.r || fl && !fl(o) || !hAnswerOk(u, o)) return 1e9; let s = bow ? d * .45 : ds;
     if (bow) { if (d < K.min) s += 160; s += o.sh > 0 ? 34 : 0; s -= o.torch || o.burnKey ? 70 : 0; s -= HKIT[o.kit].range ? 22 : 0; s += o.hp / o.maxhp * 18; }
     else if (K.pike) s -= o.mass > 1.4 || o.charging ? 26 : 0; else if (K.heavy) s -= o.sh > 0 ? 18 : 0; else if (u.fastK) s -= (HKIT[o.kit].range ? 44 : 0) + (o.flee > 0 ? 30 : 0);
     if (!bow) s -= (1 - o.hp / o.maxhp) * 22;   // (the badly hurt are finished first)
     if (o.flee > 0 && !u.fastK) s += 70;
-    return s + (o.tn | 0) * (bow ? 4 : 12) - (o === u.tgt ? 16 : 0) - hWitchPick(u, o);   // (the cursed, the stunned, whoever casts, whoever is on ours: 28-witch.js)
+    return s + (o.tn | 0) * (bow ? 4 : 12) - (o === u.tgt ? 16 : 0) - hWitchPick(u, o) - hCasterPull(u, o);   // (the cursed, the stunned, whoever casts, whoever is on ours: 28-witch.js; a raid's bows: a warden who has just cast, first: 77-answer.js)
   });
 }
 function hSqBrain(u) {
-  const q = u.sq; if (!q) return; const K = HKIT[u.kit], bow = !!K.range, ord = q.ord, dart = u.dart > HU.t, dl = q.dl; u.line = 0;
+  const q = u.sq; if (!q) return; const K = HKIT[u.kit], bow = !!K.range, ord = q.ord, dl = q.dl; let dart = u.dart > HU.t; u.line = 0;
+  // a beast sent in from the ring: first a crouch, still and looking at you (the tell); then in, one bite, and back out (3.1)
+  if (dart && u.crouch) {   // (struck while it crouches: no dart this time. It waits, crouched, while another of its pack is on its way in)
+    const T = u.dartAt; if (u.st !== 'idle' || !hAlive(T)) { u.crouch = 0; u.dart = 0; dart = false; }
+    else if (HU.t - u.crouch < BALANCE_CONFIG.beasts.dart.crouch || q.units.some(o => o !== u && hAlive(o) && o.dart > HU.t && !o.crouch)) { u.ang = atan2(T.y - u.y, T.x - u.x); u.tgt = T; return; } else { u.crouch = 0; u.dart = HU.t + BALANCE_CONFIG.beasts.dart.run; }
+  }
+  if (dart && u.struck >= u.dart - BALANCE_CONFIG.beasts.dart.run && u.st !== 'wind') { const T = u.dartAt, H = BALANCE_CONFIG.beasts.dart.hop; u.dart = 0; dart = false; u.tgt = null; if (T && H) { const a = atan2(u.y - T.y, u.x - T.x); u.dash = [cos(a) * H[0], sin(a) * H[0], H[1]]; } }   // (and a hop back out of reach: a blocked bite is not paid for by standing there)
   // the badly hurt step out of the line (a disciplined squad), and come back when they can stand and have their nerve again
   if (u.rest) { if ((u.hp > u.maxhp * .58 && u.mor > 38) || ord === 'charge') { u.rest = 0; q.key = ''; if (u.onRest) u.onRest(u, 0); } else if ((HU.t + u.id) % 40 === 0 && HU.t - (u.hurtT | 0) > 150) u.hp = min(u.maxhp, u.hp + 1); }
   else if (dl >= 3 && u.man && !u.cap && u.hp < u.maxhp * .3 && ord !== 'charge' && q.n > 1) { u.rest = 1; q.key = ''; u.tgt = null; if (u.onRest) u.onRest(u, 1); }
@@ -162,13 +168,16 @@ function hSqBrain(u) {
   let t = u.tgt;
   if ((HU.t + u.id) % 9 === 0 || (t && !hAlive(t))) {
     const lea = u.rest ? -6 : dart ? 260 : hLeash(q, bow), R = (bow ? K.range * (u.rng || 1) : K.reach + 6) + lea, c = HU.cmd; t = null;
-    if (dart && hAlive(q.tgt)) t = q.tgt;
+    const ans = hAnswerTgt(u);   // (a raider answering a caster, a fire-raiser whoever strikes it: 77-answer.js)
+    if (dart && (hAlive(u.dartAt) || hAlive(q.tgt))) t = hAlive(u.dartAt) ? u.dartAt : q.tgt;
+    else if (ans) t = ans;
     else if (u.ward > HU.t && c && hAlive(c.hurtBy)) t = c.hurtBy;
     else if (hAlive(q.tgt) && lea > -100 && (ord === 'charge' || hypot(q.tgt.x - u.sx, q.tgt.y - u.sy) < R + (bow ? 0 : 36))) t = q.tgt;   // the one that was marked
     else if (R > 3) t = hPick(u, q, R);
+    if (t && t === c && !hAnswerOk(u, t)) t = null;   // (once a raid is in the town, few go after a warden out beyond the walls: 77-answer.js)
     u.tgt = t;
   }
-  if (t && !bow && !dart && ord !== 'charge' && !(u.ward > HU.t) && hypot(t.x - u.sx, t.y - u.sy) > K.reach + t.r + max(0, hLeash(q, false)) + (t === q.tgt ? 44 : 8)) { u.tgt = t = null; }
+  if (t && !bow && !dart && ord !== 'charge' && !(u.ward > HU.t) && !(u.answer > HU.t && t === u.answerTo) && hypot(t.x - u.sx, t.y - u.sy) > K.reach + t.r + max(0, hLeash(q, false)) + (t === q.tgt ? 44 : 8)) { u.tgt = t = null; }
   // something that can be broken stands in the way (a gate): it is remembered a moment, and broken before anyone behind it is fought
   if (u.blk && u.blk.hurt && u.team !== (u.blk.own | 0) && !u.blk.open) { u.hack = u.blk; u.hackT = HU.t + 50; }
   const hk = u.hackT > HU.t && u.hack && !u.hack.open && !bow && ord !== 'back' ? u.hack : null;

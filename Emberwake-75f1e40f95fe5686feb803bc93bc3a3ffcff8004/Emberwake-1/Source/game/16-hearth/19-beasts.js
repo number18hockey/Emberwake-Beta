@@ -82,7 +82,7 @@ function hBeastFall(u, by) {
   const b = u.b, S = HS; if (!b) return false; const me = u.mass > 1.4 ? 2 : 1, fr = hCount(u.x, u.y, 70, 0, false) - me, fo = hCount(u.x, u.y, 70, 0, true);
   const die = (u.role === 'heel' ? .1 : fo && fr <= 0 ? .5 : fo > fr ? .3 : .12) * (hKindOn('healer') ? .5 : 1);
   if (Math.random() < die) { const i = S.beasts.indexOf(b); if (i >= 0) S.beasts.splice(i, 1); b.u = null; u.b = null; hSay(b.n + ' the ' + b.k + ' is dead ' + hWhere(u.x, u.y) + '.', '#ff6b6b'); hRaidNote('fell', b.n); G.dirty = true; return false; }
-  b.w = 9000; b.hp = .15; b.u = null; u.st = 'idle'; u.gone = true; hPopAt(u.x, u.y - 20, b.n + ' limps home', '#ff9a8a'); hSay(b.n + ' is hurt, and drags itself home.', '#ff9a8a'); G.dirty = true; return true;
+  b.w = hDiffWound(9000); b.hp = .15; b.u = null; u.st = 'idle'; u.gone = true; hPopAt(u.x, u.y - 20, b.n + ' limps home', '#ff9a8a'); hSay(b.n + ' is hurt, and drags itself home.', '#ff9a8a'); G.dirty = true; return true;
 }
 
 // ---------------- minds ----------------

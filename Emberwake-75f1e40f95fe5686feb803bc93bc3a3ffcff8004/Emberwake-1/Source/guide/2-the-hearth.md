@@ -12,11 +12,12 @@ You are the warden: the one figure that is yours to walk.
 | --- | --- |
 | **W A S D** | walk. **Shift** runs, while you have breath for it |
 | **Left mouse** | strike, the way the mouse points. Three blows in a row, and the third is the heavy one: it lunges, hits harder, and everything stops for a heartbeat when it lands. Held down, the blows keep coming. Clicked while a blow is still going, the next one comes the moment it can |
-| **Right mouse** | guard, for as long as your breath lasts. Run out of breath behind it and your guard breaks |
+| **Right mouse** | guard. Out of breath it still goes up, but weakly: half of a blow gets through it and it parries nothing. Nothing stuns you for being out of breath |
 | **Space** | roll: the way you are going, or away from where you look. Nothing touches you for a moment. Pressed in the middle of a blow, the roll comes the moment the blow lands. With too little breath for it, the breath bar flashes red and you stay where you are |
 | **E** | use what you stand by. Most things want it **held**: cut wood, search a wreck, bind a wound, beat out a fire, lend a hand at a blueprint. At the hearth a press opens its card; held at night it rests you until dawn, and held by day it takes the road (once there is one). A greyed prompt says why it cannot work |
 | **H** | a salve: nearly half your wounds, at once |
 | **G** | a fire pot, thrown where you look |
+| **5** | a stone, always to hand: at the foe you look at, out to about 230 px, one every second and a half or so. Little harm, but a bowman drawing on you flinches and loses his shot (**STONE** on a phone) |
 | **Z X C V** | cast the spell on that key, at what the mouse points at (see *Witchcraft*) |
 | **Q** (hold) | the order wheel. **1 2 3** choose a squad, **4** the pack, **0** everyone |
 | **Tab** | the command view: the whole field from above, and the day slowed to a crawl |
@@ -38,7 +39,7 @@ You are the warden: the one figure that is yours to walk.
 - **At the top left** is the task at hand: what would help most next, and how far along it is, with a marker in the world and on the small map for where it is done (or, short of something, where the nearest of it lies). Under it, when one would help, a hint of its own: salves, the emberkin, a second field, the Houses, each once. Click the task (or press **J**) for **QUESTS**. Under it the town's news: the three newest things said, a line each. Point at a line that is cut short to read all of it; everything said is kept in the chronicle (**QUESTS**, **CHRONICLE**).
 - **At the top right** is the country round you. Click it (or press **M**) for the war table.
 - **Along the foot** is the dock: **BUILD**, **TOWN**, **ARMY**, **FORGE**, **UPGRADES**, **QUESTS**, **MAP** and (once it has opened) **REALM**, each with its key over its corner. It grows with the town: only **QUESTS** before the fire is lit, **BUILD** and **FORGE** at the spark, **TOWN** with the first building, **ARMY** with a drill yard, **UPGRADES** with a hall, **MAP** from the second day, **REALM** at the campfire; a tab new to you is marked until you open it. A gold mark on one means something can be done there now (a council sitting idle, a squad that can be drilled, something the forge can make you); a number on **REALM** is word in the realm you have not read.
-- **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Once you know a spell, the **spell strip** sits over your wounds: the four spells to hand, each with its key, shaded while it cools (with the seconds left) and reddened while you are short of the essence for it, and your essence along the bottom. Above them is a row for each squad, and over that **COMMAND** (**Tab**). When a blow lands on you, what it took stays pale on the life bar for a moment and then drains away; a salve flashes it green. The breath bar flashes red when you ask for more than you have, and the pack row when your pack is full. Badly hurt, the edges of the screen redden.
+- **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Once you know a spell, the **spell strip** sits over your wounds: the four spells to hand, each with its key, shaded while it cools (with the seconds left) and reddened while you are short of the essence for it, and your essence along the bottom. Above them is a row for each squad, and over that **COMMAND** (**Tab**). When a blow lands on you, what it took stays pale on the life bar for a moment and then drains away; a salve flashes it green. The breath bar flashes red when you ask for more than you have, and the pack row when your pack is full. The line under the bars says how you mend, and why (*out of a fight +1/s*, *resting by the fire +9/s*, *in a fight: no mending*, *struck: mending in 3s*); your salves are counted beside the life bar, and *no salves left* flashes there as a fight starts with none. Badly hurt, the edges of the screen redden.
 - **Cards.** Click a building, the hearth or a gate and its card opens over the dock (in the middle, on a phone): what it is, its level in pips, what it does now, what the next level would do and what that costs (in red, what you are short of). Point at a greyed button and it says why it cannot be pressed (on a phone, keep a finger on it).
 - **Prices.** Point at anything with a price, in a card or the ledger, and each store it would take from is ringed along the top bar with how much it would take: green where there is enough, red where there is not.
 - **What it is made of.** The bar along the top and the dock are dark oak bound in iron; windows and cards are iron in a bronze rim. The task at hand is a note of parchment under a wax seal. Word of something done comes sealed in wax of its own colour, and great news (the fire raised, a level of the keep finished, a hold taken) is proclaimed on a scroll that unrolls across the screen, under a seal on red ribbons.
@@ -439,9 +440,27 @@ They make your **tools** too, and better tools bring more home from every place 
 
 ### Reading a fight
 
-Every foe's blow is marked on the ground before it lands. A cut is a cone in front of whoever is swinging, a thrust is a narrow lane, and a charge is a lane from the one charging to the one it is coming for. The mark fills as the blow comes and flickers in its last moments: be out of it by then, roll through it, or guard. Heavy weapons (axes, mauls, clubs) wind up longer than the rest and are marked red; the rest are orange. A blow too quick to read, a knife's or a bite, is not marked.
+Every foe's blow is marked on the ground before it lands. A cut is a cone in front of whoever is swinging, a thrust is a narrow lane, and a charge is a lane from the one charging to the one it is coming for. The mark fills as the blow comes and flickers in its last moments: be out of it by then, roll through it, or guard. Heavy weapons (axes, mauls, clubs) wind up longer than the rest and are marked red; the rest are orange. A knife's blow is too quick to be marked; a wolf's bite is marked, after its crouch.
 
 A guard raised just as the blow comes is a **PARRY**, and whoever struck reels. A shield takes about half the arrows that come at you from in front (never one from behind), and your guard costs less breath behind it.
+
+**Breath.** Blows, the guard, rolls and running all spend breath. Out of a fight it is whole again in about two seconds; in one it comes back slowly. Out of breath a strike still goes, and the guard still goes up, but weakly (*NO BREATH: A WEAK GUARD* over you): half of a blow gets through and it parries nothing. Nothing stuns you for being out of breath. With a shield, the first heavy blow on your guard never empties the bar.
+
+**Mending.** Out of a fight your wounds close all the way: slowly out in the country, quickly by your own fire. A blow puts it off for a few seconds, and a fight stops it. The line under the bars says which.
+
+**Wolves** ring you and send one at a time. The one that is coming crouches, still and facing you, for a moment (the tell), then darts in for one bite, marked on the ground, and hops back to the ring. Guard it (a little gets through a guard: jaws bruise), parry it (it reels), or meet it with a blow: a wolf on its dart is set on its bite, and only a parry or a heavy blow stops it. When the leader falls (the biggest), the pack breaks and runs, and its den is quiet at once. Before a pack wakes it growls (*GRRR*, and a line that says what has seen you), and a tag over it says how it would go (*PACK OF 3 WOLVES: HARD for you*). A beast under a quarter of its health limps, slower than you walk. At night their eyes shine. With a club, back off from a pack: a pack that is not at its own den gives up the chase.
+
+**Bowmen** with nobody of their band left to close for them stand off and shoot. A stone (**5**) spoils a drawn shot, and after ten seconds or so of it they give it up and run (*HE GIVES IT UP*).
+
+![A pack of three wolves ringing the warden out past the lamps, the one that is coming crouched low, still and facing them](pictures/hearth_wolves.jpg)
+
+**Seeing the fight.** The tree tops fade back around you, around anyone in a fight and around whatever you point at, and whoever is still under leaves is drawn as an outline: warm for you, blue for your own, red for a foe. Every foe has a red ring at its feet, and no other warden's people wear your teal. At night a warm light goes with you and raiders carry torches. The numbers of a fight spread round whoever is struck, a number struck again on the same one is counted (*12 ×3*), no more than eight show at once, and your own wounds show to your left in red. A fight of yours out of sight pulses on the corner map, with an arrow at the edge of the screen; a blow on you from someone at the edge of the screen flashes a mark there, pointing at them.
+
+![A fight under the trees: the leaves faded back around the warden and three outlaws, each foe ringed in red](pictures/hearth_canopy.jpg)
+
+**Who it is.** Over a foe, a plate: its name (*outlaw scout*, *Dagny's archer*, *fire-raiser*, *wolf, the leader*, a captain by name), its health, and three marks for how it would go for you alone against it: ●○○ good, ●●○ fair, ●●● hard, and ●●● red and blinking if it is hopeless. A plate stands over what you point at, over the foe you are fighting (the last you struck, or the last to strike you) and over the first of each kind you meet; three at most. A kind's page in the bestiary is written the first time one is truly on your screen, and the word says how its band would go for you (*outlaw brute: HARD for you (3 of them)*). Outlaws and raiders have pages of their own. The tag over a band counts it as it is: *1 OUTLAW*, *3 OUTLAWS*.
+
+![The pointer on an outlaw: its plate (its name, its health and one mark of three: a good fight for you alone), and over it the band's own tag](pictures/hearth_plate.jpg)
 
 ![Three blows marked on the ground before they land: an axe's, red, as a cone; a spear's thrust as a lane; and a charge as a lane to the warden](pictures/hearth_marks.jpg)
 
@@ -466,6 +485,10 @@ The warden is a hedge-witch as well as a fighter. The first spell comes the mome
 **Essence** pays for every spell. You have sixty, and it fills by itself: slowly by day, nearly twice as fast after dark, and twice as fast again beside the standing stones, a rune obelisk or the town's own runic shrine. Waking the standing stones deepens it by ten for good, and a witch's tower in the town by ten more at each of its levels.
 
 **Casting.** Four spells are to hand at a time, on **Z**, **X**, **C** and **V**, and on the spell strip over your wounds. A key casts its spell at what the mouse points at (no further than the spell reaches); a click on its slot casts it at the nearest foe. A spell costs its essence and then cools a while before it can be cast again. Every spell that wounds grows stronger with the fire, an eighth more for each of its levels. What a spell calls down on the ground (Dread, Thundercall, the Bane of Rot, the Wall of Flame) is marked there first and lands after a breath, so whoever is quick enough to see it coming can get out of it. What the dark's own call down on you is marked first too (a witch's blight, a golem's slam, a cult's curse): watch the ground.
+
+**When a spell does not go, it says why**, over you: *NEEDS 8 ESSENCE* (and the essence bar flashes), *READY IN 0.6s*, *TOO FAR* (the pointer is past the spell's reach: it is not cast and nothing is spent), *NO FOE THERE*, or, on an empty key, *NOTHING ON X: THE GRIMOIRE (F)*. While a spell's key is held, and for a moment after a cast, its reach is a dashed ring on the ground in its colour, with a dotted line to the pointer that turns red past the reach. A bolt thrown at a foe flies on past it to the end of its reach; one that meets nobody says *MISS*. A shield or a raised guard stops a bolt (*BLOCKED*); the third bolt on it in six seconds staggers whoever holds it and leaves the guard open for three (*GUARD BROKEN*), and the next one lands. On the spell strip a spell the essence will not pay for shows its cost in red, and the cost of each spell to hand is ticked on the essence bar. The first hard fight you meet with the bolt to hand says *PRESS Z*, once.
+
+![The ember bolt's reach as a dashed ring on the ground, the pointer on an outlaw past it, and TOO FAR over the warden](pictures/hearth_reach.jpg)
 
 **HEXES & CURSES**
 
@@ -570,6 +593,8 @@ How well a squad thinks is its **drill**, from I to IV. A new squad is a rabble.
 | **IV: WAR-WISE** | fights as one: a **shield wall** when the arrows come (behind it an arrow does a third of its harm), a **volley** at one mark, **pikes set** together against a charge, two to **stand over** anyone who falls, and the enemy's captain marked for everyone | 10 steel, a relic, 100 food | a day | a stone barracks |
 
 The bands that come against you are drilled too, and the stronger the band the better: a small one charges like a rabble, and the worst of them are war-wise.
+
+In a raid, the first soldier of a raw squad to run off after one who fled says it once (*RABBLE*): a raw squad chases whoever runs and breaks its line; a drilled one holds it, and picks its foes.
 
 ### The armoury
 
@@ -677,7 +702,7 @@ The land itself is grander than it was: three rivers cross it, with stone bridge
 
 | A place | What it is |
 | --- | --- |
-| **A den** | wolves, a boar wallow or a bear's cave, by the land it lies in. Wolves circle and dart in from behind. Boars and bears leave you alone until you come close |
+| **A den** | wolves, a boar wallow or a bear's cave, by the land it lies in. Wolves ring you and dart in one at a time (see *Reading a fight*). Boars and bears leave you alone until you come close. A den is never put away while one of its own is hurt or being chased; left with some of them alive, a line says so (*2 wolves fled: the wolf den isn't quiet yet*) |
 | **A barrow** | the dark's own: husks that stand among the stones until something living comes near, and worse |
 | **A ruin** | what is left of somebody's tower, lived in by whoever found it, with a cache worth having |
 | **A camp** | outlaws, who fight as a band, behind stakes: a stockade near home, a fort further out (see *Strongholds*). Every country has at least two, and while one stands its bands are about in the land round it by day |
@@ -749,6 +774,8 @@ Out in the country, something worth stopping for comes along every little while:
 | **A SCOUTS' BIVOUAC** | a red tent and a fire by the road. Its scouts walk up the road as you come near: beat them and what they carried, and the map they were making, are yours. Get well away and they give it up |
 
 What has been used holds something again (perhaps something else) three days later. What the road turned up is gone once you are far from it. Standing about does not count as going anywhere, and the home vale has its own things to do.
+
+**After dark** the dark's own walk the country. Out past the home vale, about once in every two thousand paces a hunting band comes for you: wolves, gaunts or husks, by the land. It is heard first (*A howl, off to the north-east...*), and comes out of the dark on that side a moment later: fewer bands than the day sends, and worse ones. A lit waystone's ground and its stretch's roads are safe: nothing comes on them, whatever was heard keeps off once you reach them, and a band already out stops at the edge of the light. Nothing comes about the town itself.
 
 ### The waystones
 
@@ -854,7 +881,7 @@ Nobody out there sleeps in the open. Every outlaws' camp stands behind stakes an
 | **II** | worn to two thirds | it rallies, and the last of the reserve turns out at once. Now it also charges down a lane at whoever it is after, and lets out a war cry: a ring about it that throws down whoever of yours is in it, shakes them, and puts heart into its own |
 | **III** | worn to a third | enraged: quicker and harder, all of it more often, and the barracks send what they have left |
 
-Stun it as it winds up (a parry, a shatter, **THUNDERCALL**) and the great blow is broken off. A captain is far harder to put down than any of its men, and a fortress's lord harder still.
+Stun it as it winds up (a parry, a shatter, **THUNDERCALL**) and the great blow is broken off. After each great blow it has landed, it stands spent a moment (longest after its charge): that is the opening, for one who got out of the way of it. Its marks are drawn over everyone standing, so a crowd cannot hide them. A captain is far harder to put down than any of its men, and a fortress's lord harder still: if the captain alone would be too much for you, the line said as you come up to the gate says so, and what to come back with (iron, mail, or soldiers). A captain hurt and left stays hurt while its gate is down, and gets back a quarter of its health each morning once the gate is whole again.
 
 **The siege plate.** While the horn is up and you are near, a plate under the boss bar says how the siege stands: the gate (or the inner gate), the bows still shooting, the waves the barracks have left, the braziers burning for them, and the captain's stage. None of it is quick: with a good band at your back, a stockade takes about a minute, and the further out the place, the longer.
 
@@ -961,18 +988,19 @@ They grow stronger by the day, raid each other, clear places you had your eye on
 | What comes | What it is |
 | --- | --- |
 | **A PROBE** | a handful, to see what you have. They leave when it costs them |
-| **AN ASSAULT** | shields, spears and bows behind a captain. Kill the captain and the rest lose heart |
+| **AN ASSAULT** | shields, spears and bows behind a captain (from the fifth day, or once the town has a wall). Kill the captain and the rest lose heart |
 | **BOTH ROADS AT ONCE** | the second lot a little after the first |
 | **THIEVES** | fast and quiet: into the store and out with what they can carry. Cut one down and what they took is dropped |
 | **FIRE-RAISERS** | torches behind a screen of blades. A building alight loses a level if nobody puts it out |
 
 ![A raid at the gate](pictures/hearth_raid.jpg)
 
-A **horn** sounds first, and a strip at the top counts how many of them are left. A watchtower sees further: more warning, and it tells you who is coming, how many and down which road. Then:
+A **horn** sounds first, and a strip at the top counts how many of them are left, and names who leads them: the warden themselves (*KETIL IN PERSON: 9 LEFT*) or their captain (*KETIL: 8 LEFT, LED BY HROLF*). Whoever leads has a bar of their own at the top of the screen when near. Beaten, a warden is carried off for two days; a captain is dragged off the field alive and stays home two days while the men come alone. Each comes again scarred, and the harder for it, and it is said. A watchtower sees further: more warning, and it tells you who is coming, how many and down which road. Then:
 
 - **A gate** holds them until it is broken. Swords do little to it: it is their axes that break one, so mark those first (*strike that one*).
 - **Fire.** A building alight shows it. Go to it and hold **E** to beat it out, or click it and order a **BUCKET LINE**.
 - **The hearth.** If they take the hearth and hold it, the fire is put out for a while and a third of the store goes down the road with them.
+- **A warden who casts is answered.** A raider struck by two of your spells in a few seconds turns on you (*You'll pay for that!*), and a captain or an archer sends one of his men instead (*Get the caster!*): three at the most at a time, and when one falls while you are still casting, the next takes it up. Their archers would rather shoot a warden who has just cast, and keep on. A fire-raiser you strike turns on you and lights nothing while it fights; left alone, it goes back to its fire. But they came for the town: once they are in it, no more than two go after a warden out beyond the walls, and none further than about 350 px beyond them. Leading a raid out of the town does not work.
 
 When it is over, a card tells it: who came and how many of them lie in the street, who of yours was carried home, who died, who earned a rank, what was broken or burned, and what was taken off them.
 
@@ -1030,6 +1058,8 @@ When you forge a world (**FORGE A NEW WORLD**), **PLAY** chooses how its hearth 
 | **NOMAD COVEN** | a wagon and a portable brazier from the start. The wagon follows you like a pack mule (no stables wanted) and carries 40 more; every load you gather gives one more; and the coven pitches camp out in the country (below). Raids come half as often. The store begins with 20 more food |
 | **LAST HEARTH** | survival. Raids come 40% more often and 30% bigger, the fire eats 60% more wood, the town eats a quarter more, and a blood moon rises every fourth night. Let the hearth stay cold for a whole day and it is over: all that is left is to rekindle the ember |
 
+**How hard.** Beside **NEW TOWN** on the title is how hard the country is for the next town: **EASY**, **NORMAL** (as it was made) or **HARD**. Click it to change it; point at it and it says what that means. The town keeps it, and the menu (**Esc**, **SETTINGS**, **DIFFICULTY**) shows the town's own and changes it from then on. It sets the health and the harm of everything not yours (as each is born), how many come to a raid, how far off the horn is heard, how long the hurt lie abed, and what a fall costs: **EASY** foes have a fifth less health and do a quarter less harm, raids are a quarter smaller and heard half as far again; **HARD** foes have a fifth more of both, raids are a quarter bigger and heard later, wounds keep soldiers abed longer and a fall costs half as much again. A town begun before keeps **NORMAL**.
+
 **The coven's camp.** Out in the country (not in the town, nor under a stronghold's walls, nor with enemies about), with the wagon at your heel, hold **E** behind it to **pitch camp**: the coven's brazier and a tent. While it stands, the wild keeps off its ground as it does at a lit waystone, whoever of yours rests by it mends, and if you fall near it you wake there. Hold **E** behind the wagon somewhere else to **move the camp** there, or at the camp to **strike** it. There is one camp at a time, and it is kept with the town.
 
 ### The two paths
@@ -1084,7 +1114,7 @@ The whole of it works under a finger.
 
 - **The stick** at the left walks you, with **RUN** and **ROLL** beside it. At the right are **STRIKE** and **GUARD**, and **USE** for whatever you stand by. You strike at the nearest enemy, or the way you are walking.
 - **Spells.** Touch a slot of the spell strip over your wounds and its spell is cast at the nearest foe. The grimoire is in the ledger (**LEDGER**, then **FORGE**); in it, touch a slot and then a spell to put it to hand.
-- The pills down the left edge: **POT** (when you carry one), **HEAL** (a salve) and **MENU**.
+- The pills down the left edge: **POT** (when you carry one), **HEAL** (a salve), **STONE** (a stone at the nearest foe) and **MENU**.
 - Under the map: **COMMAND**, **LEDGER** (the ledger, at the tab last open), **WAR TABLE** and **REALM**.
 - The stores along the top wrap onto a second row when the screen is held upright. Touch one for the stores in the ledger.
 - **Orders.** Touch a squad's row and its orders open in the middle of the screen: touch one and it is given.

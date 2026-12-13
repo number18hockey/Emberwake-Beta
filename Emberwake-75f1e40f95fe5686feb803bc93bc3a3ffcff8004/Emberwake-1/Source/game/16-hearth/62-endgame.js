@@ -69,7 +69,7 @@ function hMoonCalls() {
   const S = HS, E = S && S.endg; if (!E || !E.moon || E.moonRaid || S.fire < 2 || !hModeK('raids')) return false;
   E.moonRaid = 1; return !!hRaidStart();
 }
-function hRaidSizeK() { return hModeK('size') * (HS && HS.endg && HS.endg.moon ? BALANCE_CONFIG.moon.size : 1) * hNrK(); }
+function hRaidSizeK() { return hModeK('size') * (HS && HS.endg && HS.endg.moon ? BALANCE_CONFIG.moon.size : 1) * hNrK() * hDiffK('raid'); }   // (and how hard the country is: 73-difficulty.js)
 
 // ---------------- the shadow rift ----------------
 function hRiftSpot(S) {

@@ -35,6 +35,8 @@ const HCRE = {
 };
 // the bestiary's pages: what is known of each, and how it is beaten
 const HBEST = {
+  outlaw: { n: 'OUTLAW', d: 'Road outlaws in patched leather. Scouts with a spear or a bow wait where the road bends, three or four together; the camps keep brutes with clubs, a shield-bearer or two, and a chief.', how: "make them come to you one at a time. step out of a brute's swing. three bolts break a shield's guard" },
+  raider: { n: 'RAIDER', d: "A rival warden's men, come for your stores and your fire: brutes and spears at the gate, archers behind them, thieves for the store, fire-raisers for the roofs, and in time a captain who keeps them at it.", how: "meet them at the gate with yours. kill the fire-raisers first. a captain's great blows can be read: step out, then strike" },
   wolf: { n: 'WOLF', d: 'Grey, quick, and never alone. A pack rings you and darts in from behind; it goes when half of it is dead.', how: 'keep your back to something. strike the leader' },
   dire: { n: 'DIRE WOLF', d: 'A wolf the size of a pony, black as a burnt stump. It lies in the pines unseen and howls the others in.', how: 'fire frightens it and bites deep. bound, it runs at your side' },
   boar: { n: 'BOAR', d: 'Left alone, it leaves you alone. Come close and the whole wallow comes at a run.', how: 'a set pike stops the charge' },
@@ -80,7 +82,7 @@ function hVeil(u) { if (u.ghost) return .6 + sin((HU.t + u.id * 13) * .07) * .14
 function hCre(kind, x, y, o) {
   const D = HCRE[kind], team = o && o.team !== undefined ? o.team : D.team;
   if (hFree(x, y, D.r, team)) for (let k = 1; k < 10; k++) { const a = k * 2.4, X = x + cos(a) * k * 8, Y = y + sin(a) * k * 8; if (!hFree(X, Y, D.r, team)) { x = X; y = Y; break; } }
-  return hNrScale(hUnit(Object.assign({ team, x, y, bk: kind, pk: kind, name: D.n, kit: D.kit, hp: D.hp, maxhp: D.hp, spd: D.spd, dm: D.dm || 1, nerve: D.nerve, r: D.r, mass: D.mass || 1, arm: D.arm || 0, sh: D.sh || 0, skill: D.skill || .6,
+  return hNrScale(hUnit(Object.assign({ team, x, y, bk: kind, pk: kind, limp: D.beast && team !== 0 ? 1 : 0, name: D.n, kit: D.kit, hp: D.hp, maxhp: D.hp, spd: D.spd, dm: D.dm || 1, nerve: D.nerve, r: D.r, mass: D.mass || 1, arm: D.arm || 0, sh: D.sh || 0, skill: D.skill || .6,
     man: D.sk ? 1 : 0, wk: D.wk || null, dark: D.dark || 0, cast: D.cast || 0, ghost: D.ghost || 0, boss: D.boss || 0, cap: D.boss ? 1 : 0, blood: D.blood || '#c9423a', dieSnd: D.die || 'thud', look: hCreLook(kind), onDie: hWildDie, onHurt: D.bind ? hCreHurt : null, drop: D.drop || null, ang: PI / 2 }, o)));   // (hNrScale: harder in a realm made new, 62-endgame.js)
 }
 
@@ -336,11 +338,11 @@ function hBestTick() {
   if (B.later.length && HU.t >= B.later[0][0]) B.later.shift()[1]();
   // a kill of yours (anyone of yours): the bestiary counts it, and it leaves what it leaves (a boss sees to its own)
   for (const u of HU.list) {
-    if (!u.dead || u.deadT !== 1) continue; const bk = u.bk || u.pk, by = u.hurtBy; if (!HBEST[bk] || u.team === 0 || !by || by.team !== 0) continue;
+    if (!u.dead || u.deadT !== 1) continue; const bk = hBestKey(u), by = u.hurtBy; if (!HBEST[bk] || u.team === 0 || !by || by.team !== 0) continue;
     const s = W.seen[bk] || (W.seen[bk] = [1, 0]); s[1]++; G.dirty = true; if (!u.boss) hReagDrop(u);
   }
-  // seen: the first of a kind on the screen goes into the bestiary
-  if (HU.t % 30 === 0) for (const u of HU.list) { if (!u.onScreen || u.dead || u.team === 0) continue; const bk = u.bk || u.pk; if (!HBEST[bk] || W.seen[bk]) continue; W.seen[bk] = [1, 0]; G.dirty = true; hToast('THE BESTIARY', HBEST[bk].n.toLowerCase() + ': a new page', '#c58cf2', HWIC.best); }
+  // seen: the first of a kind truly in view goes into the bestiary, its word naming the threat (76-know.js)
+  if (HU.t % 30 === 0) hKnowSight();
   if (HU.t % 50) return;
   B.live = B.live.filter(u => { if (u.gone || u.dead) return false; if (!u.boss && hDist(u, c) > 940 && !u.onScreen) { u.gone = true; return false; } return true; });
   if (HU.t < B.t || c.st === 'down' || B.live.filter(u => !u.boss).length >= 9) return; B.t = HU.t + 560 + ((Math.random() * 640) | 0);

@@ -435,6 +435,7 @@ function hWayWhat(u) {
   if (S.drop && hypot(S.drop.x - u.x, S.drop.y - u.y) < 200) return 'pack';
   for (const p of C.way.spots) if (abs(p.x - u.x) < T.see && abs(p.y - u.y) < T.see && hypot(p.x - u.x, p.y - u.y) < T.see && hWaySt(p) < 2) return hWayKind(p);
   for (const p of HWAY.tmp) if (hWaySt(p) < 2 && hypot(p.x - u.x, p.y - u.y) < T.see) return p.k;
+  for (const k in HWAY.live) { const V = HWAY.live[k]; for (const w of V.units) if (!w.dead && !w.gone && abs(w.x - u.x) < T.see && abs(w.y - u.y) < T.see && hypot(w.x - u.x, w.y - u.y) < T.see) return V.k; }   // (a patrol that has walked up the road to you is met, wherever it set out from)
   for (const s of C.way.stones) if (abs(s.x - u.x) < 200 && abs(s.y - u.y) < 200 && hypot(s.x - u.x, s.y - u.y) < 200) return 'waystone';
   if (W) for (const p of C.wild || []) if ((W.wild[p.id] | 0) < 2 && hypot(p.x - u.x, p.y - u.y) < p.r + 140) return 'wild:' + p.k;
   for (const s of C.sites) { if (abs(s.x - u.x) > s.r + 220 || abs(s.y - u.y) > s.r + 220 || hypot(s.x - u.x, s.y - u.y) > s.r + 220) continue; const L = S.land[s.id]; if ((L && L.own) || hSiteHeld(s).length) return 'site:' + s.kind; }

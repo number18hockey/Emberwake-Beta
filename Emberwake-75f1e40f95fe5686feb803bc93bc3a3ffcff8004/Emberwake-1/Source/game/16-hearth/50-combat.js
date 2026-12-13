@@ -71,6 +71,9 @@ function hComboTick() {
 
 // ---------------- drawing ----------------
 // on the ground, under everyone (14-view.js, after the witch's marks)
+// a captain's great blow, drawn again over everything that lies or stands in the yard, so the bodies of a long fight do not
+// hide it (3.5. 14-view.js calls it after the figures)
+function hTeleOver(c, al) { const T = BALANCE_CONFIG.combat.tele; for (const m of HCOMBO.marks) if (m.by && m.by.boss) hTeleShape(c, m.k, m.x, m.y, m.a || 0, m.r, m.arc || 1, m.w || 16, clamp(1 - m.t / max(1, m.T), 0, 1), m.col || T.heavyCol, T.alpha * .7); c.globalAlpha = 1; }
 function hTeleMarks(c, al) {
   const T = BALANCE_CONFIG.combat.tele, t = HU.t; HCOMBO.al = al;
   for (const u of HU.list) {

@@ -23,7 +23,7 @@ function hTableOddsLine(foe, us) { const p = foe > 0 ? hOdds(us / foe) : 1; retu
 function hUnitPow(u) {
   if (!u || u.prey) return 0; const K = HKIT[u.kit] || HKIT.fist, hp = u.maxhp || u.hp || 50, live = u.maxhp ? clamp(u.hp / u.maxhp, .05, 1) : 1, sk = u.skill === undefined ? .5 : u.skill;
   const harm = (K.dmg || 4) * (u.dm || 1) * (K.range ? 1.1 : 1) * (1 + .5 * (sk - .5)), tough = hp * (1 + (u.arm || 0) * 2) * (1 + (u.sh || 0) * .6);
-  return Math.sqrt(max(1, harm * tough)) / HODDS().unit * (.5 + .5 * live) * (u.cap ? 1.15 : 1);
+  return Math.sqrt(max(1, harm * tough)) / HODDS().unit * (.5 + .5 * live) * (u.cap ? 1.15 : 1) / (u.capS ? HODDS().read : 1);   // (a stronghold's captain, whose great blows can be read: 3.5)
 }
 // one of theirs by class, as 7-raids.js hRaider and 17-sites.js make them (str: the rival's strength, or a camp's 1 + 1.3 lv)
 function hClassPow(cls, str, tier) {
@@ -57,23 +57,40 @@ function hFieldOdds(foePow, x, y, R, towers) { const F = hForceAt(x, y, R === un
 // the approach line's tail: who you bring, and how it would go (17-sites.js says the place; this says the fight)
 function hApproachOdds(s) {
   const c = HU.cmd; if (!c || !hAlive(c)) return ''; const O = hFieldOdds(hSitePow(s), c.x, c.y, HODDS().near), K = s.kind !== 'grove' && hCastleOf(s), tents = K && s.kind === 'camp' && hCastleRes(K).length;
-  return ' You bring ' + O.n + ': ' + O.tag + ' (' + hOddsPct(O.p) + '%).' + (tents && O.tag !== 'GOOD' ? ' Fire pots would burn the tents.' : '');
+  return ' You bring ' + O.n + ': ' + O.tag + ' (' + hOddsPct(O.p) + '%).' + (tents && O.tag !== 'GOOD' ? ' Fire pots would burn the tents.' : '') + hCapWord(s);
 }
+// (3.5) its captain, you alone against them: when it would be folly, it is said what would make it a fight
+function hCapOdds(s) { const V = HSITE.live[s.id], c = HU.cmd, cap = V && V.units && V.units.find(u => u.capS && hAlive(u)); if (!c || !cap) return null; return hOdds(hUnitPow(c) * HODDS().you / max(.01, hUnitPow(cap))); }
+function hCapWord(s) { const p = hCapOdds(s); if (p === null || hOddsTag(p) !== 'HOPELESS') return ''; return ' Their captain alone would be too much for you: come back with ' + (HS.gear.w < 2 ? 'iron' : HS.gear.a < 2 ? 'mail' : 'soldiers') + '.'; }
 // a band's name: how many, and who
 function hBandWord(L) {
   const n = L.length, u = L[0]; if (!n) return '';
-  const w = u.raid ? (u.rcls === 'torch' || L.some(o => o.rcls === 'torch') ? 'fire-raisers' : u.rcls === 'thief' ? 'thieves' : 'raiders')
+  let w = u.raid ? (u.rcls === 'torch' || L.some(o => o.rcls === 'torch') ? 'fire-raisers' : u.rcls === 'thief' ? 'thieves' : 'raiders')
     : u.rcls ? (u.site >= 0 && HC.sites[u.site] && HC.sites[u.site].kind === 'hold' ? 'soldiers' : L.every(o => o.rcls === 'archer' || o.rcls === 'spear') ? 'outlaw scouts' : 'outlaws')
-    : u.pk === 'wolf' ? (n > 1 ? 'wolves' : 'wolf') : u.pk === 'husk' ? (n > 1 ? 'husks' : 'husk') : u.pk ? (n > 1 ? u.pk + 's' : u.pk) : u.boss ? (u.name || 'a boss') : (n > 1 ? 'foes' : 'foe');
-  return n + ' ' + w.toUpperCase();
+    : u.pk === 'wolf' ? (n > 1 ? 'wolves' : 'wolf') : u.pk === 'dire' ? (n > 1 ? 'dire wolves' : 'dire wolf') : u.pk === 'husk' ? (n > 1 ? 'husks' : 'husk') : u.pk ? (n > 1 ? u.pk + 's' : u.pk) : u.boss ? (u.name || 'a boss') : (n > 1 ? 'foes' : 'foe');
+  if (n === 1) w = { 'fire-raisers': 'fire-raiser', thieves: 'thief', raiders: 'raider', soldiers: 'soldier', 'outlaw scouts': 'outlaw scout', outlaws: 'outlaw' }[w] || w;   // ('1 OUTLAW', not '1 OUTLAWS')
+  return (n > 1 && (u.pk === 'wolf' || u.pk === 'dire' || u.pk === 'gaunt') ? 'PACK OF ' : '') + n + ' ' + w.toUpperCase();   // ('PACK OF 3 WOLVES': 3.1)
 }
 // the tag's words for a band of theirs: '3 OUTLAW SCOUTS: HARD for you' (and whoever of yours stands with you)
 function hBandTagText(L) { const u = HU.cmd; if (!u) return ''; const O = hFieldOdds(hBandPow(L), u.x, u.y, HODDS().near, false); return [hBandWord(L) + ': ' + O.tag + ' for you' + (O.n ? ' and ' + O.n : ''), HODDS_COL[O.tag], O]; }
-// drawn on the ground layer (14-view.js hMarksDraw): over every hostile band within tagR of you
+// drawn over heads (14-view.js hOverDraw), after the trees and the night, so no tree top, tall grass or stone covers it: over every hostile band within tagR of you
 function hOddsMarks(c, al) {
-  const u = HU.cmd, T = HODDS(); if (!u || HWD.in || hMarkMode() === 'off') return; const done = new Set();
-  const band = L => { let cx = 0, cy = 0, top = 1e9; for (const o of L) { cx += o.x; cy += o.y; top = min(top, o.y); } cx /= L.length; if (hypot(cx - u.x, cy / L.length - u.y) > T.tagR) return; const W = hBandTagText(L); c.globalAlpha = al * .92; textC(c, W[0], round(cx), round(top - 30), W[1], 1, textS); c.globalAlpha = 1; };
+  const u = HU.cmd, T = HODDS(); if (!u || HWD.in || hMarkMode() === 'off') return; const done = new Set(), P = hKnowWho(), put = [];   // (P: the foes wearing a plate: their band's tag goes up over it. 76-know.js. put: the tags drawn so far)
+  const band = L => {
+    let cx = 0, cy = 0, top = 1e9; for (const o of L) { cx += o.x; cy += o.y; top = min(top, o.y); } cx /= L.length; cy /= L.length;
+    if (hypot(cx - u.x, cy - u.y) > T.tagR || !L.some(o => hFogSeen(o.x, o.y))) return;   // (drawn over the fog now: a band none of whom stands on ground yet seen keeps its words to itself)
+    // over every head: drawn over the bodies now, it goes up above whoever stands just over the band (the warden in among
+    // wolves, a soldier at the front), so it never lies across one of the fight
+    const W = hBandTagText(L), hw = textW(W[0]) / 2 + 6; for (let k = 0; k < 3; k++) { let up = top; for (const o of HU.list) if (o.onScreen && !o.dead && !o.gone && !o.hid && abs(o.x - cx) < hw && o.y < up && o.y > top - 40) up = o.y; if (up === top) break; top = up; }
+    // (and over the plate of any of the band who wears one, wherever that plate has gone: 76-know.js hKnowAt)
+    let ty = top - 30; const kk = TOWN.z / VS.ui; for (const o of L) if (P.includes(o)) ty = min(ty, hKnowAt(o, kk, VS.uw, VS.uh)[1] / kk + TOWN.vt - 12);
+    // (two bands side by side: the second tag stands over the first, not across it)
+    const tx = round(cx), tw = textW(W[0]); ty = round(ty); for (let n = 0; n < 4; n++) { const o = put.find(r => abs(r[0] - tx) < (r[2] + tw) / 2 + 4 && abs(r[1] - ty) < 11); if (!o) break; ty = o[1] - 11; } put.push([tx, ty, tw]);
+    c.globalAlpha = .92; textC(c, W[0], tx, ty, W[1], 1, textS); c.globalAlpha = 1;
+  };
   for (const q of HQ.list) { if (!q || q.team === 0 || !q.units) continue; const L = q.units.filter(o => hAlive(o) && !o.prey && !o.calm && o.team !== 0); if (!L.length) continue; L.forEach(o => done.add(o)); band(L); }
+  // a band lying quiet (a den, a wallow) shows its tag too once you are near, before it has seen you; not one hidden in the trees (3.1)
+  for (const q of HQ.list) { if (!q || q.team === 0 || !q.units) continue; const L = q.units.filter(o => hAlive(o) && !o.prey && o.calm && !o.lurk && o.team !== 0 && !done.has(o)); if (!L.length || hypot(q.cx - u.x, q.cy - u.y) > BALANCE_CONFIG.beasts.tag) continue; L.forEach(o => done.add(o)); band(L); }
   // the lone ones in no band (a boss, a husk out of its barrow)
   const lone = []; hNear(u.x, u.y, T.tagR, o => { if (hAlive(o) && o.team !== 0 && !o.prey && !o.calm && !done.has(o) && !o.sq) lone.push(o); }); if (lone.length) band(lone);
 }
@@ -89,7 +106,7 @@ function hRaidOddsLine(R) {
 // how many a rival comes with, from the raid's own size formula (7-raids.js hRaidPlan), with no grudge and with one: [lo, hi, a captain rides]
 function hRivalSize(rv) {
   const S = HS, E = BALANCE_CONFIG.econ.raid, k = hRaidSizeK(), one = g => max(E.min, round(clamp(round(E.base + rv.str * E.str + S.fire * E.fire + min(E.armyMost, S.army.length) * E.army + min(E.wonMost, S.won) * E.won + g * E.grudge), E.min, E.most) * k));
-  const lo = one(0), hi = max(lo, one(max(2, rv.grudge))); return [lo, hi, hi >= 5];
+  const lo = one(0), hi = max(lo, one(max(2, rv.grudge))); return [lo, hi, hi >= 5 && hRaidCapOk(rv)];   // (a captain only once there is a wall, or from day 5: 7-raids.js)
 }
 const hRivalComes = rv => { const [lo, hi, cap] = hRivalSize(rv); return 'comes ' + (lo === hi ? lo : lo + '-' + hi) + ' strong' + (cap ? ', often with a captain' : ''); };
 // the strength word, by how many they come with (7-raids.js hStrWord)

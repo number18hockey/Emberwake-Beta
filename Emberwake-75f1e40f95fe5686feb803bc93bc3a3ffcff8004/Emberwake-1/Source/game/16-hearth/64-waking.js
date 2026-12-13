@@ -146,7 +146,7 @@ function hBring(x, y, kinOnly) {
 
 // ---------------- weary: what a fall costs ----------------
 const hWearyOn = () => !!HS && HS.weary >= hTownDay();
-const hWearyK = k => hWearyOn() ? BALANCE_CONFIG.fall.weary[k] : 1;
+const hWearyK = k => hWearyOn() ? 1 - (1 - BALANCE_CONFIG.fall.weary[k]) * hDiffK('fall') : 1;   // (less lost on EASY, more on HARD: 73-difficulty.js)
 // (once a day: a second fall before dawn adds nothing. Returns true if this fall is the one that laid it on)
 function hWeary() { const S = HS, d = hTownDay(); if (S.weary >= d) return false; S.weary = d; G.dirty = true; return true; }
 // the mark of it, over the warden's own bars (8-panels.js: hVitals)
@@ -267,7 +267,8 @@ function hIndoorsTick(u) {
 }
 
 // ---------------- the way home ----------------
-const hHomeCost = () => { const H = BALANCE_CONFIG.fall.home, u = HU.cmd; return !u || hFromHome(u) <= H.free ? 0 : min(H.food, floor(HS.stock.food)); };
+const hHomeFood = () => max(1, round(BALANCE_CONFIG.fall.home.food * hDiffK('fall')));   // (what the road home takes: 73-difficulty.js)
+const hHomeCost = () => { const H = BALANCE_CONFIG.fall.home, u = HU.cmd; return !u || hFromHome(u) <= H.free ? 0 : min(hHomeFood(), floor(HS.stock.food)); };
 // why the way home cannot be taken now ('' if it can)
 function hHomeBar() {
   const u = HU.cmd; if (!u || !HS) return 'Not now.';
@@ -353,4 +354,4 @@ function hWakeHud(c, uw, uh) {
   }
 }
 // (the price of the road from where they fell, for the card under YOU ARE DOWN)
-function hHomeCostAt(p) { const H = BALANCE_CONFIG.fall.home; return !p || hypot(p[0] - hMid(), p[1] - HPLAN.fire) <= H.free ? 0 : min(H.food, floor(HS.stock.food)); }
+function hHomeCostAt(p) { const H = BALANCE_CONFIG.fall.home; return !p || hypot(p[0] - hMid(), p[1] - HPLAN.fire) <= H.free ? 0 : min(hHomeFood(), floor(HS.stock.food)); }

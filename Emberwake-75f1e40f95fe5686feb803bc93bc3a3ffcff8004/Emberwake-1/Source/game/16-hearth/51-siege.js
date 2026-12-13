@@ -146,7 +146,7 @@ function hBrazDraw(c, x, y, st) {
 // ---------------- the captain ----------------
 // (41-castles.js hCastleMan: every stronghold's captain is one)
 function hCapMake(u, K) {
-  const C = BALANCE_CONFIG.siege.captain; u.boss = 1; u.maxhp = u.hp = round(u.hp * (C.hp[K.tier] || 2)); u.mass = max(u.mass, 1.7); u.brain = hCapBrain;
+  const C = BALANCE_CONFIG.siege.captain; u.boss = 1; u.maxhp = u.hp = round(u.hp * (C.hp[K.tier] || 2) * hDiffK('capHp')); u.mass = max(u.mass, 1.7); u.brain = hCapBrain;   // (how hard the country is: 73-difficulty.js)
   u.capS = { st: 1, cl: 0, ch: 0, cr: 0, set: 0, K: K.id };
 }
 function hCapStage(u, n) {
@@ -182,7 +182,7 @@ function hCapSet(u, k, a, D, len) {
   if (u.onScreen) { sfx(k === 'ring' ? 'horn' : 'heavy', 0); hBark(u, k === 'ring' ? 'HOLD THE KEEP!' : k === 'lane' ? 'OUT OF MY WAY!' : '', '#ff9a8a'); }
 }
 function hCapLand(u, m, D) {
-  const big = o => o.mass > 1.6, dmg = D.dmg * u.dm, kit = { kb: D.kb || 3, heavy: 1, dmg: 0 }; u.setp = 0; if (u.st === 'wind') { u.st = 'rec'; u.stT = 18; }
+  const big = o => o.mass > 1.6, dmg = D.dmg * u.dm, kit = { kb: D.kb || 3, heavy: 1, dmg: 0 }; u.setp = 0; if (u.st === 'wind') { u.st = 'rec'; u.stT = BALANCE_CONFIG.siege.captain.spent[m.k] || 18; }   // (spent after it: the opening. 3.5)
   if (m.k === 'ring') {
     if (u.onScreen) { G.shake = max(G.shake, 4); hFx('ring', u.x, u.y - 4, { life: 26, r: m.r * 1.2, col: '#ffcf5a' }); hPopAt(u.x, u.y - 40, 'WAR CRY', '#ffcf5a', { big: 1 }); }
     hMarkHits(m, o => { if (o.calm || o.tower) return; const a = atan2(o.y - u.y, o.x - u.x); o.kx += cos(a) * 3 / o.mass; o.ky += sin(a) * 3 / o.mass; if (!big(o) && !(o.inv > 0)) { o.st = 'stun'; o.stT = D.stun; } if (o.nerve < 900) o.mor = max(0, o.mor - D.mor); hWound(o, D.dmg * .3, u, 'blunt'); });

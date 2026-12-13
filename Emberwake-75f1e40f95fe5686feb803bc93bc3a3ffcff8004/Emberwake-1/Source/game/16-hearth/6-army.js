@@ -298,7 +298,7 @@ function hDownEnd(a, saved, byYou) {
   const S = HS, D = a.dn, u = a.u; if (!D) return; a.dn = null; const healer = !!hKindOn('healer');
   if (saved && byYou && u && !u.gone) { u.st = 'idle'; u.hp = round(u.maxhp * .35); u.inv = 60; u.mor = max(u.mor, 62); u.rest = 0; if (u.sq) u.sq.key = ''; hRaidNote('saved', a.n); hSay('You get ' + a.n + ' back on their feet.', '#7ddc6f'); G.dirty = true; return; }
   if (u) { if (saved) u.gone = true; else { u.st = 'idle'; u.dead = true; u.deadT = 0; u.a = null; } a.u = null; }
-  if (saved) { a.w = (healer ? 1 : 2) * 14000; a.hp = .1; hRaidNote('saved', a.n); hSay(a.n + ' is carried home alive.', '#ff9a8a'); }
+  if (saved) { a.w = hDiffWound((healer ? 1 : 2) * 14000); a.hp = .1; hRaidNote('saved', a.n); hSay(a.n + ' is carried home alive.', '#ff9a8a'); }
   else { const i = S.army.indexOf(a); if (i >= 0) S.army.splice(i, 1); S.fallen.push([a.n, a.c, hTownDay(), D.where]); if (S.fallen.length > 40) S.fallen.shift(); hRaidNote('fell', a.n); hSay(a.n + ' died ' + D.where + '.', '#ff6b6b'); hFallenCard(a, D.where); }   // (1.6: their card, a marker in the burial ground, the heart of their squad and the town: 67-fallen.js)
   G.dirty = true;
 }
@@ -374,7 +374,7 @@ function hWheelDo(W, k) {
 }
 function hArmyKey(k) {
   const A = HARMY; if (!HS || !A.q.length) return false;
-  if (k.startsWith('Digit') && !UI.open) { const n = +k[5]; if (n >= 1 && n <= 4 && A.q[n - 1].n) { A.sel = A.sel === 1 << (n - 1) ? 15 : 1 << (n - 1); sfx('ui'); } else if (n === 0 || n === 5) { A.sel = 15; sfx('ui'); } pressed[k] = false; return true; }
+  if (k.startsWith('Digit') && k !== 'Digit5' && !UI.open) { const n = +k[5]; if (n >= 1 && n <= 4 && A.q[n - 1].n) { A.sel = A.sel === 1 << (n - 1) ? 15 : 1 << (n - 1); sfx('ui'); } else if (n === 0) { A.sel = 15; sfx('ui'); } pressed[k] = false; return true; }
   if (A.wheel && k === 'Escape') { A.wheel = null; pressed[k] = false; return true; }
   if (k === 'KeyQ' && !UI.open && !TOWN.cmdv) { hWheelOpen(); return true; }
   return false;

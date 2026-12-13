@@ -78,23 +78,24 @@ function hearthRenderOver(al) {
   for (const q of HU.list) {
     const on = q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1; q.onScreen = on; if (!on || q.hid) continue;   // (hid: the warden, in the keep. 64-waking.js)
     list.push([q.dead || q.st === 'down' ? q.y - 6 : q.y, 1, q]);
-    if (!q.dead) { if (q.torch || q === u) lights.push([q.x, q.y - 8, q === u ? 62 : q.torch]); if (abs(TOWN.mx - q.x) < 7 && TOWN.my > q.y - 24 && TOWN.my < q.y + 3 && q !== u) TOWN.hoverUnit = q; }
+    if (!q.dead) { const lr = hSightLight(q, nk); if (lr) lights.push([q.x, q.y - 8, lr]); if (abs(TOWN.mx - q.x) < 7 && TOWN.my > q.y - 24 && TOWN.my < q.y + 3 && q !== u) TOWN.hoverUnit = q; }
   }
+  hSightFocus();   // (who the leaves are cut away about: 74-sight.js)
   hWitchLights(lights, x0, x1, y0, y1);   // (fire on the ground, spells in the air, lanterns carried: 28-witch.js)
   list.sort((a, b) => a[0] - b[0]);
-  const ux = u ? lerp(u.px, u.x, al) : 0, uy = u ? lerp(u.py, u.y, al) : 0;
   for (const e of list) {
     const k = e[1];
-    if (k === 0) { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); if (u && s.h > 18 && abs(ux - t[1]) < s.ax + 2 && uy < t[0] && uy > t[0] - s.h + 4) { ctx.globalAlpha = .4; ctx.drawImage(s.cv, t[1] - s.ax, t[0] - s.h); ctx.globalAlpha = 1; } else ctx.drawImage(s.cv, t[1] - s.ax, t[0] - s.h); }
+    if (k === 0) { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); if (s.h > 18) hSightTall(ctx, t, s); else ctx.drawImage(s.cv, t[1] - s.ax, t[0] - s.h); }   // (a tree's top fades about the warden, a fight and the pointer: 74-sight.js)
     else if (k === 1) { const q = e[2]; hUnitDraw(ctx, q, lerp(q.px, q.x, al), lerp(q.py, q.y, al)); }
     else if (k === 3) { const n = e[2], s = hearthSprite('node', HNODE_LV[n.k], n.seed | 0); ctx.drawImage(s.cv, n.x - s.ax, n.y - s.h); if (n.k && HWD.near && HWD.near.ref !== n && HU.cmd && abs(n.x - HU.cmd.x) + abs(n.y - HU.cmd.y) < BALANCE_CONFIG.gather.mark * 2) { const b = (G.time >> 3) & 1; ctx.fillStyle = b ? 'rgba(255,241,168,.9)' : 'rgba(255,211,90,.6)'; ctx.fillRect(n.x - 1, n.y - s.h - 4, 2, 2); } }
     else e[2]();
   }
-  // whoever stands behind a tree or a wall is still seen through it, faintly
-  for (const e of list) if (e[1] === 1 && !e[2].dead) { const q = e[2]; hUnitDraw(ctx, q, lerp(q.px, q.x, al), lerp(q.py, q.y, al), q === u || q.team === 0 ? .5 : .4); }
+  // whoever stands behind a tree or a wall is still seen through it, faintly; and under the leaves, outlined by side (74-sight.js)
+  hSightThrough(ctx, list, al);
+  hTeleOver(ctx, al);   // (a captain's great blow, over the bodies: 50-combat.js)
   hFxDraw(ctx, al); hAirUnder(ctx, al);   // (the mist, the ash on the wind: 33-witch-air.js)
   // night, the lights, and everything that burns
-  if (nk > .02) hPlanNight(left, top, vw, vh, lights, nk);
+  if (nk > .02) { hPlanNight(left, top, vw, vh, lights, nk); hSightNight(ctx, al, nk); hBeastEyes(ctx, al, nk); }   // (the warden's warm light, the raiders' torches: 74-sight.js)   // (and eyes in the dark: 71-danger.js)
   hEndTint(left, top, vw, vh);   // (a blood moon reddens the night: 62-endgame.js)
   if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
   { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
@@ -122,8 +123,9 @@ function hearthRenderOver(al) {
 function hMarksDraw(c, al) {
   const u = HU.cmd, N = HWD.near;
   if (typeof hSquadMarks === 'function') hSquadMarks(c, al);
-  if (typeof hGravesDraw === 'function') hGravesDraw(c, al); if (typeof hOddsMarks === 'function') hOddsMarks(c, al);   // (1.6 the burial ground; 1.5 the odds over a band near you)
+  if (typeof hGravesDraw === 'function') hGravesDraw(c, al);   // (1.6 the burial ground)
   hWitchMarks(c, al);   // (what is about to land, and what lingers: 28-witch.js)
+  hAimDraw(c, al);   // (while a spell's key is held: the ring of its reach, and the line to the pointer. 75-spells.js)
   hTeleMarks(c, al);   // (a foe's blow as it winds up, a charge, a set piece: 50-combat.js)
   hBlueprints(c);   // (the cord and stakes a new building was laid out with: 52-works.js)
   hGoalMark(c); hGatherMarks(c);   // (a light on the goal's object; a glint and the key on what can be gathered near you: 69-first-hour.js, below)
@@ -136,7 +138,7 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
     if (!q.onScreen || q.dead) continue; const x = round(lerp(q.px, q.x, al)), y = round(lerp(q.py, q.y, al)), top = y - (q.look && q.look.man ? 27 * (q.look.k || 1) : (q.look && q.look.ht ? q.look.ht + 4 : 16) * (q.look ? q.look.k || 1 : 1)) - (q.fly ? 18 : 0);
     if (q.st === 'down') { if (typeof hDownMark === 'function' && q.a) hDownMark(c, x, y - 14, q.a.dn ? q.a.dn.t / HDOWN_T : 1); continue; }
     if (q.hp < q.maxhp - .5 && !q.calm) { const w = q.mass > 1.5 ? 13 : 9, k = clamp(q.hp / q.maxhp, 0, 1); c.fillStyle = '#120d1f'; c.fillRect(x - (w >> 1) - 1, top - 1, w + 2, 3); c.fillStyle = q.team === 0 ? (k > .5 ? '#7fc97f' : k > .25 ? '#ffd35a' : '#ff6b6b') : '#e2483b'; c.fillRect(x - (w >> 1), top, max(1, round(w * k)), 1); }
-    if (q.flee > 0) { c.fillStyle = '#f4efe6'; c.fillRect(x + 3, top - 6, 1, 5); c.fillRect(x + 4, top - 6, 3, 2); }
+    if (q.flee > 0 || (q.team !== 0 && q.sq && q.sq.wb && q.sq.wb.st === 'retreat')) { const f = q.team !== 0; c.fillStyle = INK; c.fillRect(x + 2, top - (f ? 9 : 6), f ? 7 : 1, f ? 5 : 0); c.fillStyle = '#f4efe6'; c.fillRect(x + 3, top - (f ? 8 : 6), 1, f ? 7 : 5); c.fillRect(x + 4, top - (f ? 8 : 6), f ? 4 : 3, f ? 3 : 2); }   // (running: a white flag over them. A foe's is bigger, so a raider who gives it up, or a band that has broken, is plain to see: 3.2)
     if (q.sq && q.sq.col && q.team === 0 && q !== u && (TOWN.cmdv || HARMY.wheel)) { c.fillStyle = q.sq.col; c.fillRect(x - 1, top - 4, 3, 2); c.fillRect(x, top - 2, 1, 1); }
     if (q.mark > HU.t) { const b = (HU.t >> 3) & 1; c.fillStyle = '#ff6b6b'; c.fillRect(x - 4 - b, top - 5, 2, 1); c.fillRect(x + 3 + b, top - 5, 2, 1); c.fillRect(x - 4 - b, top - 5, 1, 2); c.fillRect(x + 4 + b, top - 5, 1, 2); }
     if (q.onlineName) { c.save(); c.font = '6px monospace'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = '#120d1f'; c.fillText(q.onlineName, x, top - 2); c.fillStyle = '#fff1a8'; c.fillText(q.onlineName, x, top - 3); c.restore(); }
@@ -145,6 +147,7 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
   hSiteBars(c, al, x0, x1, y0, y1);   // (what is going up, how far along, and the hands at it: 52-works.js)
   hOrderBars(c, x0, x1, y0, y1);   // (what the forge is making, what is being cut and brewed)
   hConqDraw(c, x0, x1, y0, y1);   // (a banner going up over a place taken, the hearthfire leaping: 53-conquest.js)
+  hOddsMarks(c, al);   // (1.5 the odds over a band near you: up here, over the trees, the grass, the stones and the night, so nothing that stands covers its words. 66-odds.js)
   // what you could do here
   const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open) { hPrompt(c, N.x, hPromptY(N), N.label, N.prog ? N.prog() : HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined, N.grey); }
   // where the prompt stands: over the thing, or under it while the banner's words would lie across it (68-messages.js)

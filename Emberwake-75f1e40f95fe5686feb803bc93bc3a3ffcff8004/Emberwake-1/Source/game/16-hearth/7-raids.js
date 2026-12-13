@@ -15,8 +15,10 @@
 //  A warden's own hold can be taken (17-sites.js): then their carts come to your store each morning.
 // ============================================================
 const HRN = ['Varga', 'Odran', 'Sek', 'Morwen', 'Hask', 'Ilse', 'Brand', 'Ketil', 'Runa', 'Thorne', 'Aske', 'Dagny'], HRH = ['Cinderfall', 'Greywater', 'the Black Mile', 'Ashford', 'Coldharbour', 'the Narrows', 'Hollow Cross', 'Saltmarsh', 'Kettle Rock', 'Dunmere'];
+// (a rival's captain's name, the same for that rival every time. 3.5)
+const HRCAPN = ['Asger', 'Hrolf', 'Brannoc', 'Ulla', 'Gorm', 'Sigrun', 'Tostig', 'Edda', 'Halvard', 'Wulf', 'Ragna', 'Orm'];
 const HRT = { bold: { flee: .3, d: 'comes straight on, and does not run early' }, wary: { flee: .62, d: 'tests you first, and leaves when it costs' }, sly: { flee: .45, d: 'shows you one hand and strikes with the other' }, cruel: { flee: .22, d: 'comes with fire, for the houses' } };
-const HRCOL = [['#b0442c', '#5c2c24'], ['#8a6aa0', '#3c2f4a'], ['#4f8a9a', '#2a4650'], ['#b89a4a', '#5e5230']];
+const HRCOL = [['#b0442c', '#5c2c24'], ['#8a6aa0', '#3c2f4a'], ['#7a8a3a', '#3e4620'], ['#b89a4a', '#5e5230']];   // (no rival in the warden's teal: the third wears olive. 3.8)
 // those who come: what they carry (by how well armed their warden is: tier 0 to 3), and what they are as fighters
 const HRK = {
   shield: { kit: 'sword', lk: 'sword', wid: ['copper_shortsword', 'bronze_sword', 'iron_sword', 'steel_sword'], off: 1, sh: .55, hp: 80, dm: .8, arm: .1, spd: 1.16, look: 0 },
@@ -39,18 +41,18 @@ let HRSK = 40;
 function hRaidBlank() { return { rivals: [], raid: null, nextRaid: 0, gate: { w: { lv: 0, hp: 0 }, e: { lv: 0, hp: 0 } }, raids: 0, won: 0, dayN: 0 }; }
 function hRaidLoad(S, d) {
   if (!S || !d) return;
-  if (Array.isArray(d.rivals)) for (const q of d.rivals.slice(0, 6)) { if (!q || typeof q.n !== 'string' || !HRT[q.trait]) continue; const has = isFinite(q.site); S.rivals.push({ n: q.n.slice(0, 12), hold: String(q.hold || 'the road').slice(0, 20), trait: q.trait, str: clamp(num(q.str, 1), 1, 12), col: clamp(q.col | 0, 0, 2), beat: max(0, q.beat | 0), site: has ? q.site | 0 : -1, out: has && q.out ? 1 : 0, cd: max(0, q.cd | 0), grudge: max(0, num(q.grudge, 0)), truce: has ? max(0, num(q.truce, 0)) : 0, asked: max(0, num(q.asked, 0)), peace: q.peace ? 1 : 0, owe: typeof q.owe === 'string' ? q.owe : null, cowed: max(0, q.cowed | 0), down: max(0, q.down | 0), fade: max(0, num(q.fade, 0)), termsT: q.termsT > 0 ? HU.t + (q.termsT | 0) : 0, termsP: q.termsP && typeof q.termsP === 'object' ? q.termsP : null }); }   // (1.7, 1.10: the director's fields)
+  if (Array.isArray(d.rivals)) for (const q of d.rivals.slice(0, 6)) { if (!q || typeof q.n !== 'string' || !HRT[q.trait]) continue; const has = isFinite(q.site); S.rivals.push({ n: q.n.slice(0, 12), hold: String(q.hold || 'the road').slice(0, 20), trait: q.trait, str: clamp(num(q.str, 1), 1, 12), col: clamp(q.col | 0, 0, 2), beat: max(0, q.beat | 0), site: has ? q.site | 0 : -1, out: has && q.out ? 1 : 0, cd: max(0, q.cd | 0), grudge: max(0, num(q.grudge, 0)), truce: has ? max(0, num(q.truce, 0)) : 0, asked: max(0, num(q.asked, 0)), peace: q.peace ? 1 : 0, owe: typeof q.owe === 'string' ? q.owe : null, cowed: max(0, q.cowed | 0), down: max(0, q.down | 0), capN: HRCAPN.includes(q.capN) ? q.capN : '', capScar: max(0, q.capScar | 0), capDown: max(0, q.capDown | 0), capBack: q.capBack ? 1 : 0, scar: max(0, q.scar | 0), lordBack: q.lordBack ? 1 : 0, fade: max(0, num(q.fade, 0)), termsT: q.termsT > 0 ? HU.t + (q.termsT | 0) : 0, termsP: q.termsP && typeof q.termsP === 'object' ? q.termsP : null }); }   // (1.7, 1.10: the director's fields)
   S.rest = max(0, d.rest | 0); S.sacks = max(0, d.sacks | 0); S.lastRi = isFinite(d.lastRi) ? d.lastRi | 0 : -1; S.lastN = max(0, d.lastN | 0); S.nightN = max(0, d.nightN | 0); S.lit = d.lit || d.raids > 0 ? 1 : 0;
   for (const s of ['w', 'e']) { const g = d.gate && d.gate[s]; if (g) { const lv = clamp(g.lv | 0, 0, HGATE.length - 1); S.gate[s] = { lv, hp: lv ? clamp(num(g.hp, 0), 0, HGATE[lv].hp) : 0, down: lv && !(g.hp > 0) ? 1 : 0 }; } }
   S.raids = max(0, d.raids | 0); S.won = max(0, d.won | 0); S.dayN = max(0, d.dayN | 0);
   S.nextRaid = max(0, d.nextRaid | 0); if (d.raidOn) S.nextRaid = 900;   // (left in the middle of one: they come again soon)
   for (const k in S.lots) { const q = d.lots && d.lots[k]; if (q && q.fire) S.lots[k].fire = 1; }
 }
-function hRaidSave() { const S = HS; return { rivals: S.rivals.map(r => ({ n: r.n, hold: r.hold, trait: r.trait, str: r1(r.str), col: r.col, beat: r.beat, site: r.site, out: r.out, cd: r.cd | 0, grudge: r1(r.grudge), truce: r.truce, asked: r.asked, peace: r.peace, owe: r.owe || 0, cowed: r.cowed | 0, down: r.down | 0, fade: r1(r.fade || 0), termsT: r.termsT > 0 ? max(1, r.termsT - HU.t) : 0, termsP: r.termsP || 0 })), rest: S.rest | 0, sacks: S.sacks | 0, lastRi: S.lastRi === undefined ? -1 : S.lastRi, lastN: S.lastN | 0, nightN: S.nightN | 0, lit: S.lit | 0, gate: { w: { lv: S.gate.w.lv, hp: round(S.gate.w.hp) }, e: { lv: S.gate.e.lv, hp: round(S.gate.e.hp) } }, raids: S.raids, won: S.won, dayN: S.dayN, nextRaid: S.nextRaid | 0, raidOn: S.raid ? 1 : 0 }; }
+function hRaidSave() { const S = HS; return { rivals: S.rivals.map(r => ({ n: r.n, hold: r.hold, trait: r.trait, str: r1(r.str), col: r.col, beat: r.beat, site: r.site, out: r.out, cd: r.cd | 0, grudge: r1(r.grudge), truce: r.truce, asked: r.asked, peace: r.peace, owe: r.owe || 0, cowed: r.cowed | 0, down: r.down | 0, capN: r.capN || '', capScar: r.capScar | 0, capDown: r.capDown | 0, capBack: r.capBack | 0, scar: r.scar | 0, lordBack: r.lordBack | 0, fade: r1(r.fade || 0), termsT: r.termsT > 0 ? max(1, r.termsT - HU.t) : 0, termsP: r.termsP || 0 })), rest: S.rest | 0, sacks: S.sacks | 0, lastRi: S.lastRi === undefined ? -1 : S.lastRi, lastN: S.lastN | 0, nightN: S.nightN | 0, lit: S.lit | 0, gate: { w: { lv: S.gate.w.lv, hp: round(S.gate.w.hp) }, e: { lv: S.gate.e.lv, hp: round(S.gate.e.hp) } }, raids: S.raids, won: S.won, dayN: S.dayN, nextRaid: S.nextRaid | 0, raidOn: S.raid ? 1 : 0 }; }
 // the world has opened and its country is made: the other wardens are whoever holds its three halls
 function hRaidBegin() {
   const S = HS, holds = HC.sites.filter(s => s.kind === 'hold'), old = S.rivals, R = mulberry32((SEED ^ 0x52495641) | 0), names = hShuffle(HRN.slice(), R), places = hShuffle(HRH.slice(), R), traits = hShuffle(Object.keys(HRT), R);
-  S.rivals = holds.map((s, i) => { const o = old[i], keep = !!o && o.site === s.id; return { n: keep ? o.n : names[i], hold: keep ? o.hold : places[i], trait: keep ? o.trait : traits[i], str: o ? o.str : 1 + i * .5 + (HC.regs[s.reg].ring >= 2 ? .5 + (HC.regs[s.reg].ring - 2) * .5 : 0), col: i, beat: o ? o.beat : 0, site: s.id, out: keep ? o.out : 0, cd: keep ? o.cd : 0, grudge: keep ? o.grudge : 0, truce: keep ? o.truce : 0, asked: keep ? o.asked : 0, peace: keep ? o.peace : 0, owe: keep ? o.owe : null, cowed: keep ? o.cowed : 0, down: keep ? o.down : 0, fade: keep ? o.fade : 0, termsT: keep ? o.termsT : 0, termsP: keep ? o.termsP : null }; });
+  S.rivals = holds.map((s, i) => { const o = old[i], keep = !!o && o.site === s.id; return { n: keep ? o.n : names[i], hold: keep ? o.hold : places[i], trait: keep ? o.trait : traits[i], str: o ? o.str : 1 + i * .5 + (HC.regs[s.reg].ring >= 2 ? .5 + (HC.regs[s.reg].ring - 2) * .5 : 0), col: i, beat: o ? o.beat : 0, site: s.id, out: keep ? o.out : 0, cd: keep ? o.cd : 0, grudge: keep ? o.grudge : 0, truce: keep ? o.truce : 0, asked: keep ? o.asked : 0, peace: keep ? o.peace : 0, owe: keep ? o.owe : null, cowed: keep ? o.cowed : 0, down: keep ? o.down : 0, capN: keep ? o.capN || '' : '', capScar: keep ? o.capScar | 0 : 0, capDown: keep ? o.capDown | 0 : 0, capBack: keep ? o.capBack | 0 : 0, scar: keep ? o.scar | 0 : 0, lordBack: keep ? o.lordBack | 0 : 0, fade: keep ? o.fade : 0, termsT: keep ? o.termsT : 0, termsP: keep ? o.termsP : null }; });
   HU.truce = {}; S.rivals.forEach((r, i) => { if (r.truce) HU.truce[3 + i] = 1; }); S.raid = null; TOWN.ask = null;
 }
 const hRivalOf = site => HS.rivals.find(r => r.site === site.id) || null;
@@ -70,6 +72,23 @@ function hRaider(cls, x, y, team, col, str, tier, o) {
 const hGateOf = side => HS.gate[side < 0 ? 'w' : 'e'], hGateX = side => hMid() + side * (hTownHalf() + 8);
 const hGateUp = side => { const g = hGateOf(side); return g.lv > 0 && !g.down; };
 const hWallLv = () => max(HS.gate.w.lv, HS.gate.e.lv);
+// ---------------- a rival's captain (3.5) ----------------
+// the captain rides only once the town has a wall, or from siege.captain.raid.day on; never while the rival and the captain are both laid up
+const hRaidCapOk = rv => (hWallLv() > 0 || hTownDay() >= BALANCE_CONFIG.siege.captain.raid.day) && (hLordUp(rv) || !(rv.capDown > hTownDay()));
+// the captain's name: one of HRCAPN, the same for that rival every time (a rival kept from before this was asked gets one now)
+function hCapName(rv) { if (!rv.capN) { const i = HS.rivals.indexOf(rv); let k = 0; for (const ch of rv.n) k = (k * 31 + ch.charCodeAt(0)) | 0; rv.capN = HRCAPN[(abs(k) + max(0, i) * 5) % HRCAPN.length]; } return rv.capN; }
+// who leads: the rival, or, while they are laid up, their captain by name
+const hRaidCapWho = rv => hLordUp(rv) ? rv.n : hCapName(rv) + ', ' + rv.n + "'s captain";
+// the one who leads is a boss: a bar of their own when near (28-witch.js hBossLook). Left for dead before, they come again
+// scarred, the tougher for it, and it is said once
+function hRaidCapUp(rv, u, R) {
+  const C = BALANCE_CONFIG.siege.captain.raid, lord = hLordUp(rv), scars = min(C.scarMost, lord ? rv.scar | 0 : rv.capScar | 0); u.boss = 1;
+  if (lord) u.lordU = 1; else u.capR = 1; R.capN = lord ? rv.n : hCapName(rv);
+  if (scars > 0) { u.maxhp = u.hp = round(u.maxhp * (1 + C.scar * scars)); u.scar = scars; }
+  if (lord ? rv.lordBack : rv.capBack) { if (lord) rv.lordBack = 0; else rv.capBack = 0; hSay((lord ? rv.n : hCapName(rv)) + ', whom you left for dead, comes again' + (scars ? ', scarred, and the harder for it.' : '.'), '#ff9a8a'); hPopAt(u.x, u.y - 30, 'COMES AGAIN', '#ff9a8a', { big: 1 }); }
+}
+// a rival's captain left for dead (the rival themselves is 63-director.js hLordDown): carried home, and the men come alone a while
+function hRaidCapDown(rv) { const C = BALANCE_CONFIG.siege.captain.raid, d = hTownDay(); rv.capScar = (rv.capScar | 0) + 1; rv.capDown = d + C.down; rv.capBack = 1; hSay(hCapName(rv) + ' is dragged off the field alive. ' + rv.n + ' sends the men alone for ' + C.down + ' days.', '#ffd35a'); }
 function hGateWhy(side) { const g = hGateOf(side), N = HGATE[g.lv + 1]; if (!N) return 'as strong as it gets'; if (HS.fire < (N.fire || 2)) return hNeedFire(N.fire || 2); if (hRaidOn()) return 'not while they are at it'; const lack = hLack(N.c); return lack ? 'not enough ' + lack : ''; }
 function hGateRaise(side) {
   if (hGateWhy(side)) { sfx('deny'); return false; } const g = hGateOf(side), first = !hWallLv(); g.lv++; hPay(HGATE[g.lv].c); g.hp = HGATE[g.lv].hp; g.down = 0;
@@ -184,7 +203,7 @@ function hRaidPlan(wantK, wantRi, wantN) {
   else if (k === 'fire') { const n = clamp(round(size * .35), 2, 4); for (let i = 0; i < size - n; i++) G1.push(i % 4 === 3 ? 'archer' : i % 2 ? 'shield' : 'brute'); for (let i = 0; i < n; i++) G1.push('torch'); }
   else {
     const two = k === 'pincer', n1 = two ? ceil(size * .55) : size;
-    for (let i = 0; i < n1; i++) G1.push(i === 0 && size >= 5 ? 'captain' : i % 4 === 3 ? 'archer' : i % 3 === 1 ? 'spear' : i % 3 === 2 ? 'brute' : 'shield');
+    const capOk = hRaidCapOk(rv); for (let i = 0; i < n1; i++) G1.push(i === 0 && size >= 5 && capOk ? 'captain' : i % 4 === 3 ? 'archer' : i % 3 === 1 ? 'spear' : i % 3 === 2 ? 'brute' : 'shield');
     if (two) for (let i = 0; i < size - n1 + 1; i++) G2.push(i % 3 === 2 ? 'archer' : i % 2 ? 'brute' : 'shield');
   }
   const grp = (sd, comp, wait) => { const [fx, fy] = hSiteDoor(st), tx = hGateX(sd) + sd * 70, P = hPath(fx, fy, tx, 184, { team, most: BALANCE_CONFIG.world.raidSearch[HC.cv] || 60000 }) || [[tx, 184]]; return { side: sd, comp, wait, st: 'march', x: fx, y: fy, pts: [[fx, fy], ...P], pi: 1 }; };
@@ -207,7 +226,7 @@ function hRaidHorn(R) {
 function hRaidMarch(R, g) {
   if (g.wait > 0) { g.wait--; return; } let sp = .85; const P = g.pts, c = HU.cmd;
   while (sp > 0 && g.pi < P.length) { const p = P[g.pi], d = hypot(p[0] - g.x, p[1] - g.y); if (d <= sp) { g.x = p[0]; g.y = p[1]; g.pi++; sp -= d; } else { g.x += (p[0] - g.x) / d * sp; g.y += (p[1] - g.y) / d * sp; sp = 0; } }
-  if (!R.seen && hypot(g.x - hMid(), g.y - 184) < hSpot()) hRaidHorn(R);
+  if (!R.seen && hypot(g.x - hMid(), g.y - 184) < hSpot() * hDiffK('warn')) hRaidHorn(R);   // (heard sooner on EASY, later on HARD: 73-difficulty.js)
   // near the town, or near you: they are there in the flesh
   if (g.pi >= P.length || hypot(g.x - hGateX(g.side), g.y - 184) < 280 || (c && c.st !== 'down' && hypot(c.x - g.x, c.y - g.y) < 420)) hRaidOut(R, g);
 }
@@ -217,7 +236,7 @@ function hRaidOut(R, g) {
   let hx = g.x, hy = g.y, left = 640; for (let i = g.pi - 1; i >= 0 && left > 0; i--) { const p = g.pts[i], d = hypot(p[0] - hx, p[1] - hy) || 1; if (d >= left) { hx += (p[0] - hx) / d * left; hy += (p[1] - hy) / d * left; left = 0; } else { hx = p[0]; hy = p[1]; left -= d; } }
   const make = (list, wb, o) => {
     if (!list.length) return; const q = hSquad(Object.assign({ team, dl: 1 + R.tier, brain: hWarband, home: [hx, hy], col: HRCOL[rv.col][0], raid: R, wb: Object.assign({ trait: rv.trait, st: 'idle' }, wb), onBreak: hRaidBroke, onHome: hRaidHome, ax: g.x, ay: g.y, dir, kids: R.sq }, o));
-    list.forEach((cls, i) => { const u = hRaider(cls, g.x + ((i * 37) % 44) - 22, g.y + ((i * 53) % 32) - 16, team, rv.col, rv.str, R.tier, { raid: R, onDie: hRaiderDie, name: cls === 'captain' ? (hLordUp(rv) ? rv.n : rv.n + "'s captain") : cls === 'thief' ? 'a thief' : cls === 'torch' ? 'a fire-raiser' : rv.n + "'s " + cls, ang: dir }); if (u.cap) { q.cap = u; R.cap = u; } if (o && o.each) o.each(u); hJoin(q, u); R.units.push(u); });
+    list.forEach((cls, i) => { const u = hRaider(cls, g.x + ((i * 37) % 44) - 22, g.y + ((i * 53) % 32) - 16, team, rv.col, rv.str, R.tier, { raid: R, onDie: hRaiderDie, name: cls === 'captain' ? hRaidCapWho(rv) : cls === 'thief' ? 'a thief' : cls === 'torch' ? 'a fire-raiser' : rv.n + "'s " + cls, ang: dir }); if (cls === 'captain') hRaidCapUp(rv, u, R); if (u.cap) { q.cap = u; R.cap = u; } if (o && o.each) o.each(u); hJoin(q, u); R.units.push(u); });
     q.cx = g.x; q.cy = g.y; R.sq.push(q);
   };
   const main = g.comp.filter(c => c !== 'thief' && c !== 'torch'), th = g.comp.filter(c => c === 'thief'), to = g.comp.filter(c => c === 'torch');
@@ -240,14 +259,14 @@ function hTorchThere(q) {
   const S = HS, W = q.wb, L = S.lots[W.key];
   if (!L || L.fire || L.lv < 1) { if (L && L.fire) W.n++; const k2 = W.n >= 2 ? null : hBurnPick(q.cx); if (!k2) { hRaidLeave(q); return; } W.key = k2; W.goal = hBurnSpot(k2); W.st = 'idle'; for (const u of q.units) u.burnKey = k2; return; }
   if (hypot(q.cx - W.goal[0], q.cy - W.goal[1]) > 54) return;
-  for (const u of q.units) if (hAlive(u) && u.st === 'idle' && u.cd <= 0) hAttack(u, -PI / 2, null);
+  for (const u of q.units) if (hAlive(u) && !(u.answer > HU.t) && u.st === 'idle' && u.cd <= 0) hAttack(u, -PI / 2, null);   // (one fighting whoever strikes it lights nothing: 77-answer.js)
 }
 function hRaidBroke(q) { const R = q.raid, rv = R && HS.rivals[R.ri]; if (!R || R.routed) return; R.routed = 1; hSay('They are breaking: ' + rv.n + "'s people run for the road.", '#ffd35a'); sfx('horn', 0); }
 function hRaidHome(q) { for (const u of q.units) if (!u.dead && !u.gone) { u.gone = true; if (q.raid) q.raid.fled++; } }
 function hRaiderDie(u, by) {
-  const R = u.raid, S = HS; if (!R) return; R.dead++;
+  const R = u.raid, S = HS; if (!R) return; R.dead++; hAnswerPass(u);   // (one who was answering the caster: another takes it up. 77-answer.js)
   if (u.loot) { const k = hAdd(u.loot[0], u.loot[1]); R.took[u.loot[0]] = max(0, (R.took[u.loot[0]] | 0) - u.loot[1]); hPopAt(u.x, u.y - 22, '+' + k + ' ' + u.loot[0], HRES_COL[u.loot[0]]); u.loot = null; }
-  if (u.cap) { const rv = S.rivals[R.ri], lord = u.name === rv.n; hSay((lord ? rv.n : u.name || rv.n + "'s captain") + ' is down!', '#ffd35a'); if (lord) hLordDown(rv); for (const q of HARMY.q) if (q.n) for (const o of q.units) o.mor = min(100, o.mor + 16); }   // (1.7: a downed lord sits out: 63-director.js)
+  if (u.cap) { const rv = S.rivals[R.ri], lord = !!u.lordU || u.name === rv.n; hSay((lord ? rv.n : u.name || rv.n + "'s captain") + ' is down!', '#ffd35a'); if (lord) hLordDown(rv); else if (u.capR) hRaidCapDown(rv); for (const q of HARMY.q) if (q.n) for (const o of q.units) o.mor = min(100, o.mor + 16); }   // (1.7: a downed lord sits out: 63-director.js)
 }
 // the hearth taken and held. What it costs is real, and the card afterwards says all of it (BALANCE_CONFIG.raid.sack): a
 // share of everything in the store goes down the road with them, the fire is put out, a building is gutted (or, in a
@@ -305,6 +324,21 @@ function hRaidEnd(R) {
   hNews(won ? rv.n + ' of ' + rv.hold + ' came against your gate, and was beaten back.' : R.sacked ? 'Hearthhold was sacked by ' + rv.n + ' of ' + rv.hold + '.' : R.paid ? 'Hearthhold paid ' + rv.n + ' of ' + rv.hold + ' to go home.' : rv.n + ' of ' + rv.hold + ' came to your gate' + (took.length ? ', and went home with carts.' : ', and went home again.'), won ? '#7ddc6f' : '#ff9a8a');
   G.dirty = true;
 }
+// a raider who only stands off gives it up (3.2): a bowman with nobody of his band left standing to close for him, or
+// the last of his band with no foe near him, for raid.standOff.t ticks, runs for home, flagged as he goes (14-view.js).
+// Whoever runs and is out of sight is gone. Asked every 30 ticks, from hRaidFight
+function hRaidStandOff(R) {
+  const T = BALANCE_CONFIG.raid.standOff; if (R.sacked || R.paid) return;
+  for (const u of R.units) {
+    if (!hAlive(u)) continue; const q = u.sq;
+    if (u.runs) { if (!u.onScreen && u.flee > 0) { u.gone = true; R.fled++; } continue; }
+    if (u.flee > 0 || !q || !q.wb || q.wb.st === 'retreat' || q.wb.st === 'march') { u.offT = 0; continue; }
+    const mates = q.units.filter(o => o !== u && hAlive(o) && !(o.flee > 0)), bow = !!HKIT[u.kit].shot;
+    const off = bow ? !mates.some(o => !HKIT[o.kit].shot) : !mates.length && !hFoeNear(u, T.near);
+    if (!off) { u.offT = 0; continue; } u.offT = (u.offT | 0) + 30; if (u.offT < T.t) continue;
+    u.runs = 1; u.flee = 3600; u.tgt = null; u.fleeTo = null; if (u.st === 'wind') u.st = 'idle'; hPopAt(u.x, u.y - 30, 'HE GIVES IT UP', '#ffd35a');
+  }
+}
 function hRaidFight(R) {
   const S = HS, c = HU.cmd, mid = hMid(), B = BALANCE_CONFIG.raid, K = B.sack; R.onT++; if (HU.t - R.atT > 40 && R.hold > 0) R.hold--;
   if (R.onT % 30) return; let alive = 0, seen = false, back = true;
@@ -319,6 +353,7 @@ function hRaidFight(R) {
     if (R.endBy && R.onT > R.endBy && (!u.onScreen || R.onT > R.endBy + 600)) { u.gone = true; R.fled++; continue; }   // (no raid lasts for ever: whoever is still about has slipped away)
     alive++; if (u.onScreen) seen = true; if (!R.town && hOnClaim(u.x, u.y, 30)) R.town = 1;   // (town: they are in it, and from now do not follow the warden out of it. 64-waking.js)
   }
+  hRaidStandOff(R);
   if (alive && seen && R.onT % 180 === 60 && !R.routed && !R.endBy) sfx('drum', 0);   // (their drum, while they still mean it)
   // the warden has hidden and let them: they have it soon, whatever stands in the way
   if (R.hide && !R.sacked && !R.paid && !R.leaving) { R.yieldT = (R.yieldT | 0) + 30; if (R.yieldT >= K.yield) hSack(R); }
@@ -395,7 +430,8 @@ const hLand = () => HS.rivals.filter(r => r.out).length;
 function hRaidHud(c, y) {
   const S = HS, R = S && S.raid; if (!R) return hQuietHud(c, y); if (R.st === 'march' && !R.seen) return 0; /* (1.7: 'raids: quiet for now', and why: 63-director.js) */ const uw = VS.uw, rv = S.rivals[R.ri], warn = R.st === 'march', left = warn ? ceil(hRaidEta(R)) : 0, tower = !!hKindOn('tower') || hSanctWatch();
   let n = 0; if (!warn) { for (const u of R.units) if (!u.dead && !u.gone) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; }
-  const s = warn ? (tower ? rv.n.toUpperCase() + ', ' + R.n0 + ' STRONG, FROM THE ' : 'RAID FROM THE ') + hSideW(R.side).toUpperCase() + '  ' + floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : (tower ? rv.n.toUpperCase() + ': ' : 'RAID: ') + n + ' LEFT', w = textW(s) + 20, x = round((uw - w) / 2), pulse = warn && (G.time >> 4) & 1;
+  const cap = R.cap && hAlive(R.cap) && R.capN && R.capN !== rv.n ? R.capN.toUpperCase() : '', lead = R.cap && hAlive(R.cap) && R.cap.lordU;   // (3.9: who leads them, by name)
+  const s = warn ? (tower ? rv.n.toUpperCase() + ', ' + R.n0 + ' STRONG, FROM THE ' : 'RAID FROM THE ') + hSideW(R.side).toUpperCase() + '  ' + floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : (tower || lead ? rv.n.toUpperCase() + (lead ? ' IN PERSON' : '') + ': ' : 'RAID: ') + n + ' LEFT' + (cap ? ', LED BY ' + cap : ''), w = textW(s) + 20, x = round((uw - w) / 2), pulse = warn && (G.time >> 4) & 1;
   hPlate(c, x - 8, y, w + 16, 14, 'card', '#ff6b6b'); if (pulse) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 8, y, w + 16, 14); }
   c.drawImage(HUI_IC.skull, x - 3, y + 3); c.drawImage(HUI_IC.skull, x + w - 5, y + 3); textC(c, s, uw / 2, y + 4, '#ffd9c0', 1, textS);
   if (!warn && R.hold > 0) { hBar(c, x + 4, y + 11, w - 8, 2, clamp(R.hold / BALANCE_CONFIG.raid.sack.hold, 0, 1), '#ff6b6b'); if (inR(x, y, w, 14)) TOWN.tip = [['THEY ARE AT THE HEARTH', '#ff6b6b', HUI_IC.skull], ['drive them off it before the bar fills, or it is sacked', HUI.paper]]; }

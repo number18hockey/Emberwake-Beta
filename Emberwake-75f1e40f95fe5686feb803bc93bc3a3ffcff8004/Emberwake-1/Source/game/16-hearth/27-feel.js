@@ -100,6 +100,7 @@ function hFeelStack(q) {
 }
 // up quickly, then drifting, a little to one side; a hard blow's number big for a moment, a wound's white for one
 function hFeelPops(c, al) {
+  if (hMsgDown()) return;   // (the warden down: YOU ARE DOWN alone. 68-messages.js, 3.5)
   for (const q of TOWN.pops) {
     const t = q.t + al, y0 = q.y === undefined ? HPLAN.n - 44 : q.y, x = q.x + (q.vx || 0) * t;
     c.globalAlpha = clamp((70 - t) / 20, 0, 1);

@@ -470,13 +470,14 @@ function hCastleSpawn(s, K, V, L, rv) {
   comp.forEach((cls, i) => {
     if (dead & (1 << i)) return; const r = roles[i]; if (r === 'res') { V.res.push(i); return; }
     const q = Q[r] || (Q[r] = hCastleSquad(s, K, r, rv, sd)), p = q.wb.post, k = q.units.length, u = hCastleMan(s, K, cls, i, p[0] + ((k * 37) % 46) - 23, p[1] + ((k * 53) % 22) - 11, rv, sd);
-    if (u.cap) q.cap = u; hJoin(q, u); V.units.push(u);
+    if (u.cap) q.cap = u; if (u.capS && L.ch > 0 && L.ch < 1) u.hp = max(1, round(u.maxhp * L.ch)); hJoin(q, u); V.units.push(u);   // (as hurt as he was left, until his gate is whole and the mornings mend him: 3.5)
   });
   for (const r in Q) { Q[r].cx = Q[r].ax; Q[r].cy = Q[r].ay; V.sq.push(Q[r]); }
   V.n0 = max(1, V.units.length + V.res.length);
 }
 // going out of reach: which of them are still alive (the reserve still abed, too)
 function hCastleKeep(V, L) {
+  const cap = V.units.find(u => u.capS && hAlive(u)); if (cap && cap.hp < cap.maxhp) L.ch = r2(max(.05, cap.hp / cap.maxhp)); else delete L.ch;   // (his wounds go with him: 3.5)
   const n = V.comp.length; let m = n >= 31 ? 0x7fffffff : (1 << n) - 1;
   for (const u of V.units) if (!u.dead && !u.gone && u.ci !== undefined) m &= ~(1 << u.ci);
   for (const i of V.res) m &= ~(1 << i); L.m = m;
@@ -519,7 +520,7 @@ function hCastleGates(s, K, V, L, rv) {
   }
 }
 // each morning a gate is mended by half, wherever somebody holds the place
-function hCastleMend() { for (const s of HC.sites) { const L = HS.land[s.id]; if (!L || (L.c && !L.own) || !hCastleOf(s)) continue; if (L.g !== undefined && L.g < 1) L.g = min(1, L.g + .5); if (L.gi !== undefined && L.gi < 1) L.gi = min(1, L.gi + .5); if (!L.c && !L.own) L.bd = L.by = 0; } }   // (and their braziers lit again: 51-siege.js)
+function hCastleMend() { for (const s of HC.sites) { const L = HS.land[s.id]; if (!L || (L.c && !L.own) || !hCastleOf(s)) continue; if (L.ch !== undefined && (L.g === undefined || L.g >= 1)) { L.ch = r2(L.ch + BALANCE_CONFIG.siege.captain.mend); if (L.ch >= 1) delete L.ch; }   /* (the captain mends only behind a whole gate: 3.5) */ if (L.g !== undefined && L.g < 1) L.g = min(1, L.g + .5); if (L.gi !== undefined && L.gi < 1) L.gi = min(1, L.gi + .5); if (!L.c && !L.own) L.bd = L.by = 0; } }   // (and their braziers lit again: 51-siege.js)
 
 // ---------------- the bows on its towers ----------------
 // A bowman on each tower and over the gate, shooting at whoever is not theirs and comes within reach (and, once the place

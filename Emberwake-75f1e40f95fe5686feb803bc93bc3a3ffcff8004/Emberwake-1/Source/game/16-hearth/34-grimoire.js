@@ -209,16 +209,17 @@ function hSpellStrip(c, x, y, box) {
     if (D) {
       c.globalAlpha = cd > 0 || poor ? .45 : 1; c.drawImage(hSpellIc(k), sx + 2, sy + 2); c.globalAlpha = 1;
       if (cd > 0) { const f = min(1, cd / hSpellCd(D)); c.fillStyle = 'rgba(10,8,16,.6)'; c.fillRect(sx + 1, sy + 1, sw - 2, round(11 * f)); const s = cd > 60 ? String(ceil(cd / 60)) : ''; if (s) drawText(c, s, sx + 13, sy + 3, HUI.dim); }
-      else if (poor) { c.fillStyle = 'rgba(226,72,59,.18)'; c.fillRect(sx + 1, sy + 1, sw - 2, 11); }
+      else if (poor) { c.fillStyle = 'rgba(226,72,59,.18)'; c.fillRect(sx + 1, sy + 1, sw - 2, 11); hSlotCost(c, D, sx, sy); }   // (and what it costs, in red: 75-spells.js)
       else { c.fillStyle = D.col; c.fillRect(sx + 1, sy + 12, sw - 2, 1); if (t - HWITCH.castT < 12 && HWITCH.castK === k) { c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(sx + 1, sy + 1, sw - 2, 11); } }
+      if (hSlotCall(i) && (G.time >> 3) & 1) { c.fillStyle = '#ffd35a'; c.fillRect(sx - 1, sy - 1, sw + 2, 1); c.fillRect(sx - 1, sy + 13, sw + 2, 1); c.fillRect(sx - 1, sy - 1, 1, 15); c.fillRect(sx + sw, sy - 1, 1, 15); }   // (PRESS Z: the slot calls)
     } else drawText(c, '-', sx + 5, sy + 3, HUI.mute);
     const kc = mob ? String(i + 1) : HSPELL_CAP[i]; drawText(c, kc, sx + sw - 3 - textW(kc), sy + 3, D ? HUI.paper : HUI.mute);
     if (D) hit(sx, sy, sw, 13, () => hCastSlot(i, true), false, 'btn:cast ' + (i + 1));
-    if (hv) TOWN.tip = D ? [[D.n, D.col, hSpellIc(k)], [hSpellCost(D) + ' essence' + (cd > 0 ? ', ready in ' + r1(cd / 60) + 's' : poor ? ': not enough essence' : ''), cd > 0 || poor ? HUI.bad : HUI.paper], [(mob ? 'touch' : kc + ', or click') + ': cast it at the nearest foe' + (mob ? '' : ' (' + kc + ' casts at the pointer)'), HUI.dim]] : [['AN EMPTY SLOT', HUI.mute], ['the grimoire (' + (mob ? 'GRIMOIRE' : 'B') + ') puts a spell here', HUI.dim]];
+    if (hv) TOWN.tip = D ? [[D.n, D.col, hSpellIc(k)], [hSpellCost(D) + ' essence' + (cd > 0 ? ', ready in ' + r1(cd / 60) + 's' : poor ? ': not enough essence' : ''), cd > 0 || poor ? HUI.bad : HUI.paper], [(mob ? 'touch' : kc + ', or click') + ': cast it at the nearest foe' + (mob ? '' : ' (' + kc + ' casts at the pointer)'), HUI.dim]] : [['AN EMPTY SLOT', HUI.mute], ['the grimoire (' + hGrimKey() + ') puts a spell here', HUI.dim]];
   }
-  const ek = W.ess / hEssMax(); c.drawImage(HWIC.ess, x + 3, y + 16); hBar(c, x + 11, y + 18, w - 40, 2, ek, low ? '#ff9a8a' : '#c58cf2', { dark: '#7a4aa8', shine: ek >= 1 });
+  const ek = W.ess / hEssMax(); c.drawImage(HWIC.ess, x + 3, y + 16); hBar(c, x + 11, y + 18, w - 40, 2, ek, low ? '#ff9a8a' : '#c58cf2', { dark: '#7a4aa8', shine: ek >= 1 }); hEssTicks(c, x + 11, y + 18, w - 40); HSPX.strip = [x, y, w, h];   // (each spell's cost on the bar: 75-spells.js)
   const s = String(floor(W.ess)); drawText(c, s, x + w - 4 - textW(s), y + 15, low ? HUI.bad : '#d8c8f0');
-  if (inR(x, y + 15, w, 8)) TOWN.tip = [['ESSENCE  ' + floor(W.ess) + ' of ' + hEssMax(), '#c58cf2', HWIC.ess], ['spells are paid in it. it fills by itself,', HUI.paper], ['faster after dark, and twice as fast by the old stones', HUI.paper]];
+  if (inR(x, y + 15, w, 8)) TOWN.tip = [['ESSENCE  ' + floor(W.ess) + ' of ' + hEssMax(), '#c58cf2', HWIC.ess], ['spells are paid in it (the marks: what each costs).', HUI.paper], ['it fills by itself, faster after dark,', HUI.paper], ['and twice as fast by the old stones', HUI.paper]];
   return h;
 }
 // the great thing that is near: its name and its wounds, across the top. Returns the height it takes (0: none)

@@ -133,8 +133,10 @@ function hUnitDraw(c, u, x, y, ghost) {
   if (ghost) c.globalAlpha = ghost * veil; else if (u.dead && u.deadT > 1300) c.globalAlpha = max(0, 1 - (u.deadT - 1300) / 200); else if (veil < 1) c.globalAlpha = veil;
   // the shadow
   if (!u.dead && !ghost) { c.fillStyle = 'rgba(10,7,20,.26)'; const w = u.fly ? 4 : round(u.r * 1.2 * (L.man ? 1 : 1.5)); c.fillRect(X - w, round(y) - 1, w * 2 + 1, 2); c.fillRect(X - w + 1, round(y) - 2, w * 2 - 1, 4); }
+  if (!ghost) hFoeRim(c, u, X, y);   // (a red ring under every foe: 74-sight.js)
+  const cr = u.crouch && !u.dead ? hCrouchK(u) : 0;   // (a beast about to dart: low and wide, 71-danger.js)
   if (u.fly) { c.save(); c.translate(X, Y); c.rotate(u.ang); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
-  else if (u.face < 0) { c.save(); c.translate(X, Y); c.scale(-1, 1); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
+  else if (u.face < 0 || cr) { c.save(); c.translate(X, Y); c.scale((u.face < 0 ? -1 : 1) * (1 + cr * .12), 1 - cr * .26); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
   else c.drawImage(s.cv, X - s.ox, Y - s.oy);
   // over a veteran a silver chevron, over a champion two of gold (a soldier's rank, seen from across the field)
   if (u.ins && !u.dead && u.st !== 'down' && !ghost) {

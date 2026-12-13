@@ -123,6 +123,12 @@ const BALANCE_CONFIG = {
     // provoked: ticks a band struck by one of yours stays roused to the quiet ground's walkers; path: what the way-finder
     // pays for a tile within a hostile place's reach (its edge + poke + skirt), so that yours walk round it where they can
     quiet: { days: 2, kinds: ['ambush', 'patrol'], poke: 24, provoked: 900, path: 4, skirt: 20 },
+    // night roads (3.4, 16-hearth/71-danger.js): after dark, a hunting band comes about once every `every` pixels the
+    // warden walks in the country (not on a lit stretch: a burning waystone's safe ground, or the roads of its region, where
+    // nothing comes at all). It is heard first, warn ticks before it comes (a howl, a moan, off in the dark to one side),
+    // and it comes out of the dark near[0]..near[1] pixels off on that side; home: none within this far of the town;
+    // more: so many more in such a band than the dark sent at a time before (fewer bands, and worse ones)
+    night: { every: 2000, warn: 150, near: [420, 500], home: 300, more: 1 },
     // travel between them: from a lit waystone, the hearth or a place of yours (within near pixels of it), to another.
     // On the way the day goes on as the road would take it at k times a walk (pace pixels a second), at most most of a day
     fast: { pace: 99, k: 1.5, most: .25, near: 60 }
@@ -134,8 +140,17 @@ const BALANCE_CONFIG = {
     // the mark is shaded; col and heavyCol: a cut or a thrust, and a heavy blow or a charge
     tele: { heavy: 1.2, min: 11, alpha: .42, col: '#ffb070', heavyCol: '#ff5a3d' },
     // a shield in the warden's hand: the guard costs guard of the breath it would; an arrow from in front is taken on it
-    // (not guarding) arrow of the time
-    shield: { guard: .6, arrow: .5 },
+    // (not guarding) arrow of the time; a heavy blow taken on it never leaves less breath than heavy, if there was more (3.2: the first never empties the bar)
+    shield: { guard: .6, arrow: .5, heavy: 12 },
+    // the warden's breath (16-hearth/72-breath.js). It comes back wait ticks after it was last spent: back a tick in a fight,
+    // calm a tick with no foe near (out of a fight it is soon whole). With none left the guard still goes up, but weak:
+    // weak of a blow gets through it and it parries nothing; nothing stuns you for being out of breath (3.2).
+    // flash: ticks the vitals card says 'no salves left' when a fight starts with none (3.3)
+    breath: { wait: 28, back: .55, calm: 1.5, weak: .5, flash: 150 },
+    // a stone, always to hand (key 5; STONE on a phone): one every cd ticks, at the foe nearest where you look (within pick
+    // pixels of it), else the nearest in front, at most range pixels off. It does dmg, knocks back kb, flies shot pixels a
+    // tick, holds you rec ticks, and a foe winding up (a bow drawn) flinches flinch ticks (3.2: a way to reach archers)
+    stone: { cd: 80, range: 230, pick: 70, dmg: 7, kb: 1.4, shot: 6, rec: 12, flinch: 16 },
     // ignition: a foe cursed or soaked in pitch, set alight, goes up. dmg, and pct of its full health, at once; burn
     // ticks of fire on it and on all of the other side within r pixels; not again on the same one for again ticks
     ignite: { dmg: 14, pct: .12, r: 44, burn: 150, again: 120 },
@@ -155,6 +170,7 @@ const BALANCE_CONFIG = {
       tagR: 400,   // how near a hostile band shows its tag over it
       tower: .9,   // one tower level's weight against a raid, in a plain soldier's worth
       you: 1.5,   // the warden's hand on the keys: your own fighting worth, times this
+      read: 1.3,   // (3.5) a stronghold's captain marks each great blow and is spent after it: worth this much less than his numbers (tests/hearth/captain.py)
       unit: 26   // what a plain soldier's worth comes out near 1 by (sqrt of harm times toughness, over this)
     },
     // what each gate takes to break (an axe's blow is its harm, a sword's a fifth of it on stone); inner: a fortress's
@@ -180,7 +196,18 @@ const BALANCE_CONFIG = {
       rage: { fast: .8, dm: 1.2, spd: 1.1, often: .6 },
       cleave: { every: 240, wind: 44, r: 44, arc: 1, dmg: 24, kb: 4 },
       charge: { every: 420, wind: 40, len: 150, w: 20, dmg: 26, kb: 3, stun: 26, spd: 5 },
-      cry: { every: 600, wind: 52, r: 76, stun: 36, mor: 25, dmg: 10, rally: 360 }
+      cry: { every: 600, wind: 52, r: 76, stun: 36, mor: 25, dmg: 10, rally: 360 },
+      // spent (3.5): ticks the captain stands spent after each great blow has landed, by its mark: the opening a warden
+      // who got out of its way is given (it was 18 for each: a careful warden with day-5 gear lost 4 of 4; now wins 6 of 6
+      // with a third of their health left, and one who stands and trades blows still loses: tests/hearth/captain.py)
+      spent: { cone: 30, lane: 45, ring: 24 },
+      // mend (3.5): the part of his health a captain hurt and left gets back each morning, and only once his gate is whole
+      // again (he no longer stands up whole the moment you are out of sight)
+      mend: .25,
+      // raid (3.5): a rival's own captain (or the rival themselves) rides with a raid only once the town has a wall, or from
+      // this day on. One left for dead stays home `down` days and the men come alone, then comes again scarred: so
+      // much more health for each scar, up to scarMost of them
+      raid: { day: 5, down: 2, scar: .08, scarMost: 2 }
     }
   },
   // ---- the progression curve: how the town's power grows, and the country's against it (16-hearth/7-raids.js, 6-army.js,
@@ -435,6 +462,82 @@ const BALANCE_CONFIG = {
     nomad: { raids: .5, size: 1, fuel: 1, eat: 1, build: 1, come: 1, gather: 1, moon: 7, start: { food: 20 }, wagon: 40, safe: 220, heal: 1.5 },
     last: { raids: 1.4, size: 1.3, fuel: 1.6, eat: 1.25, build: 1, come: 1, gather: 0, moon: 4, start: {}, out: 1 }
   },
+  // ---- how hard the country is (3.6; 16-hearth/73-difficulty.js): EASY, NORMAL or HARD, chosen on the title beside NEW
+  // TOWN, kept with the town and changed from the pause menu. Each is a multiplier, 1 as the country was made:
+  difficulty: {
+    // foeHp, foeDm: the health and the harm of everything not yours that is born from now on (the wild, the dark, rivals and
+    // outlaws); raid: how many come to a raid; warn: how far off the horn is heard (more is earlier); wound: how long the hurt
+    // lie abed; fall: what going down costs (the food the road home takes, and how much breath and pace the weary lose);
+    // capHp: a captain's health, on top of foeHp
+    easy: { foeHp: .8, foeDm: .75, raid: .75, warn: 1.5, wound: .6, fall: .5, capHp: .9 },
+    normal: { foeHp: 1, foeDm: 1, raid: 1, warn: 1, wound: 1, fall: 1, capHp: 1 },
+    hard: { foeHp: 1.2, foeDm: 1.2, raid: 1.25, warn: .75, wound: 1.4, fall: 1.5, capHp: 1.1 }
+  },
+  // ---- fights you can see (3.8; 16-hearth/74-sight.js) ----
+  view: {
+    // canopy: a tall thing of the country (a tree top, a great stone) within r pixels of the warden, of anyone in a fight
+    // (struck or striking within fight ticks, or winding up a blow), or of whoever is under the pointer fades to alpha,
+    // easing there (and back) over ease ticks. Before this, only a tree the warden stood right behind faded, to .4
+    canopy: { r: 110, alpha: .25, ease: 18, fight: 180 },
+    // side: the outline of whoever is under the leaves (or behind a wall), by side: the warden warm (me), yours cool
+    // (ours), foes red (foe); rim: how strongly every foe's red ring underfoot is drawn (half that while it lies calm)
+    side: { me: '#ffb347', ours: '#7fd3ff', foe: '#ff4a3d', rim: .55 },
+    // night: how far the warden's own warm light reaches (it was 62), and the torch every raider carries once the dark
+    // is deeper than dark (fire-raisers carry their own)
+    night: { me: 78, raider: 30, dark: .25 },
+    // pops: damage numbers. At most `most` at once (the oldest goes); the same number on the same one within merge ticks
+    // is one number, counted ('12 x3'); each new one takes the next place of ring about the one struck (x, y from its
+    // head); the warden's own wounds stand side pixels to its left, in their own colour
+    pops: { most: 8, merge: 40, side: 14, ring: [[10, -4], [-10, -7], [13, 4], [-13, 2], [3, -13], [-4, 7]] },
+    // edge: a blow on the warden from a foe outside the inner `inner` of the screen flashes a marker at the edge of the
+    // screen, pointing at who struck, for t ticks; a fight of yours out of view (a blow on or from one of yours within
+    // fight ticks) pulses on the corner map and has an arrow at the edge
+    edge: { inner: .7, t: 120, fight: 150 }
+  },
+  // ---- spells explained (3.7; 16-hearth/75-spells.js) ----
+  spell: {
+    // say: a word over the warden for a cast that did not go (NEEDS 8 ESSENCE, READY IN 0.5s, TOO FAR) is not said
+    // again within say ticks; slack: how far past a spell's reach the pointer may be and the spell still be thrown (at
+    // its reach); out: on a phone (or a press on a slot), a foe within reach + out and none nearer is TOO FAR
+    say: 40, slack: 12, out: 160,
+    // fly: a bolt thrown at a foe flies on past where it was aimed, out to its reach and fly pixels more (it used to end
+    // at the aimed point, and a bolt the foe stepped out of fizzled there without a word: now it says MISS)
+    fly: 30,
+    // ring: how long the ring of a spell's reach (and the line to the pointer) stays on the ground after a cast, or a
+    // cast that did not go, when the key is not held
+    ring: 45,
+    // guard: a shield struck by n bolts within `within` ticks staggers (stagger ticks) and is open (blocks nothing) for
+    // open ticks: GUARD BROKEN. Each bolt it takes before that says BLOCKED
+    guard: { n: 3, within: 360, stagger: 40, open: 180 }
+  },
+  answer: {
+    // (3.10) a raider struck by `bolts` of the warden's spells within `within` ticks answers the caster: he turns on
+    // them, or (a captain, or a bow, who shoots the caster anyway) sends the nearest of his men with a blade, for hold
+    // ticks, while the caster is within reach px of him. At most `most` of a raid answer a caster at once
+    bolts: 2, within: 240, hold: 420, reach: 420, most: 3,
+    // cast: the warden counts as casting this long after a cast; a raid's bow with a caster in its reach scores them
+    // pref better (and 30 more once it is shooting them: it keeps on)
+    cast: 300, pref: 80,
+    // torch: a fire-raiser struck turns on whoever struck it for this long; nobody striking it, it goes back to its fire
+    torch: 180,
+    // once a raid is in the town: a raider after the warden more than `out` px beyond the walls turns back to the
+    // town, and does not take the warden up again for `back` ticks; while the warden stands more than `gate` px beyond
+    // the walls, at most `chase` of the raid go after them (the bands as bodies stay on the town). Within `near` px the
+    // warden is fought wherever they stand
+    out: 350, back: 300, gate: 60, chase: 2, near: 50
+  },
+  know: {
+    // (3.9) the plate over a foe: its name, its health and how it would go for you alone against it (●○○ to ●●●).
+    // lock: how long after you last struck a foe (or it struck you) its plate stays over it; first: how long the plate
+    // stays over the first of a kind you see; most: plates at once (the pointer's, the lock's, then the first seen)
+    lock: 180, first: 180, most: 3,
+    // edge: a kind is seen (its bestiary page written, its word said) only once its feet stand this far inside the
+    // screen's edges, not when it is a step beyond them (where the view draws it, out of sight)
+    edge: 8,
+    // rabble: a soldier of a raw squad running after a foe who flees, still this far behind them, in a raid: RABBLE is
+    // explained, once (the army panel's own words, where it matters: a drilled squad lets the beaten go)
+    rabble: 30
+  },
   // ---- the two callings: a lord of the field or a witch of the old ways, chosen once the fire is at fire (61-modes.js) ----
   // army: how hard the soldiers strike; spoils: what a raid beaten leaves; spell: what a spell costs; ess: more essence
   // at most; regen: how fast essence comes back
@@ -483,6 +586,9 @@ const BALANCE_CONFIG = {
   raid: {
     // giveUp: a raid that has gone nowhere for this many ticks gives it up (it was 15000: four minutes and more)
     giveUp: 7200,
+    // standOff (3.2): a raider who only stands off (a bowman with nobody of his band left standing to close for him, or
+    // the last of his band with no foe within near px of him) gives it up after t ticks of it, and runs for home, marked
+    standOff: { t: 600, near: 90 },
     // leash: once they are in the town, raiders do not follow the warden further than this past the land's edge
     leash: 200,
     // sack: what a sacked hearth loses. share: of everything in the store; burn: buildings harmed (one of two levels or
@@ -552,7 +658,7 @@ const BALANCE_CONFIG = {
   night: {
     first: { wolves: 2, edge: 110, byDay: 2 },   // the first dark with the fire lit: so many wolves come to the light's edge (this far past the land), up to this day of the town
     rest: { k: 40, most: 40 },   // rest until dawn: the game runs this many ticks a frame (the night goes by in seconds), everything moving with the clock
-    warm: { every: 10, hp: 1.5, away: .35 }   // with no foe near and no blow for a while you mend: this much every so many ticks by a lit fire at home (the warmth mark on your health), and away, below half health, this much (15-warden.js)
+    warm: { every: 10, hp: 1.5, away: .35, whole: .17 }   // with no foe near and no blow for a while you mend: this much every so many ticks by a lit fire at home (the warmth mark on your health), and away, below half health, this much, and above half whole (3.3: on to full, about 1 a second. 15-warden.js)
   },
   //
   msg: {
@@ -586,6 +692,28 @@ const BALANCE_CONFIG = {
   move: {
     unstick: 18,   // ticks of no headway with a direction held before the warden is nudged free (about 0.3 s)
     nudge: 2.5   // how far the nudge moves them, in pixels, along the thing they are held by
+  },
+  //
+  // ---- beasts you can read and beat (16-hearth/17-sites.js, 16-squads.js, 71-danger.js) ----
+  //
+  beasts: {
+    bite: { wind: 14, rec: 16, wolf: 1.25 },   // a bite's wind-up and recovery, in ticks (14 is long enough to see and guard: it gets its mark on the ground); wolf: a grey wolf's bite, times a bite's harm
+    chase: 480,   // a pack that is not at its own den gives up once you are this far from where it rose: backing off works
+    guard: .3,   // of a bite taken on the guard (not parried), this much still gets through: jaws bruise through a guard, a blade is turned
+    dart: {
+      every: 32,   // ticks from one wolf being sent in to the next. One crouches at a time; it waits, crouched, until the one before has bitten
+      crouch: 18,   // ticks a wolf crouches, still and facing you, before it darts: the tell
+      run: 85,   // ticks a dart lasts once it is off, at most: in, one bite, and back to the ring
+      hop: [2.2, 8],   // after its bite the wolf hops back this fast (pixels a tick) for this many ticks: punish it by meeting it, or by a parry
+      ring: 50,   // how far round you the pack circles while it waits its turn
+      den: .5   // standing in their own den, the next is sent this much sooner (they come quicker, still one at a time)
+    },
+    commit: 1,   // 1: a wolf on its dart is committed to its bite: a light blow does not stop it (a parry, or a heavy blow, does). Meeting one trades blows
+    charge: { low: .3, after: 1500 },   // all of them at once only when bold, once you are under low of your health, or after this long (at their own den they come quicker instead: dart.den)
+    limp: { at: .25, pace: .72 },   // a wild beast under at of its health limps at pace times its speed (a wolf then runs slower than you walk)
+    growl: 210,   // how near you come to a calm pack before it growls a warning (it only wakes nearer, at its own wake distance)
+    tag: 320,   // how near a calm band shows its tag over it ('3 WOLVES: HARD for you'), before it has seen you
+    eyes: .3   // how dark the night must be before beasts' eyes shine in it
   },
   //
   // ---- a soldier's death (16-hearth/67-fallen.js) ----

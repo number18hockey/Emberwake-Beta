@@ -100,8 +100,9 @@ function hCmdBrain(u) {
   if (u.st === 'roll') { if (--u.stT <= 0) { u.st = 'idle'; u.cd = 3; } return; }
   let [kx, ky] = free && canMove ? hStickXY() : [0, 0]; const mv = !!(kx || ky);
   if (free) { if (mobileDevice) { const f = HWD.danger ? hFoeNear(u, 70) : null; if (f) u.aim = atan2(f.y - u.y, f.x - u.x); else if (mv) u.aim = atan2(ky, kx); } else u.aim = atan2(TOWN.my - (u.y - 9), TOWN.mx - u.x); }
-  // the guard: up while the button is held and there is breath for it
-  const g = canFight && free && !wheel && mouse.r && u.stam > 1 && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; } else { u.guard = 0; if (canFight && u.stam <= 1 && mouse.r && u.st === 'idle') { u.st = 'stun'; u.stT = 26; mouse.r = false; hPopAt(u.x, u.y - 28, 'GUARD BROKEN', '#ff9a8a'); HFEEL.noBreath = G.time; } }
+  // the guard: up while the button is held. Out of breath it still goes up, weak (3.2: it lets more through and parries
+  // nothing, 12-units.js hHit), and nothing stuns you for it
+  const g = canFight && free && !wheel && mouse.r && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; hBreathOut(u); } else u.guard = 0;
   if (mv && (keys.ShiftLeft || keys.ShiftRight) && u.stam <= 4) HFEEL.noBreath = G.time;   // (no breath left to run on: the bar says so)
   if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = u.guard ? .42 : run ? 1.32 * hWearyK('run') : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
   if (!free || wheel) { HWD.hold = 0; return; }
@@ -119,7 +120,7 @@ function hCmdBrain(u) {
     if (HU.t - HWD.comboT > 48) HWD.combo = 0; const fin = HWD.combo === 2; HWD.combo = fin ? 0 : HWD.combo + 1; HWD.comboT = HU.t; HWD.act = null;
     u.hitMul = fin ? 1.8 : 1; u.cleave = fin ? 3 : 2; u.fast = fin ? 1.15 : .8; u.rch = fin ? 3 : 0; hAttack(u, u.aim === undefined ? u.ang : u.aim, null); if (fin) u.dash = [cos(u.aa) * 1.6, sin(u.aa) * 1.6, 6];
   }
-  if (pressed.KeyH) hUseSalve(); if (canBuild && pressed.KeyG) hThrowPot();
+  if (pressed.KeyH) hUseSalve(); if (canBuild && pressed.KeyG) hThrowPot(); if (pressed.Digit5) hThrowStone();   // (5: a stone, always to hand. 72-breath.js. 1 to 4 and 0 choose squads)
   if (canBuild) hWitchKeys(u);   // (Z X C V: the spells to hand, 28-witch.js)
 }
 function hCmdHurt(u, a, dmg, blocked) { if (!blocked && dmg > 0) { G.flash = max(G.flash, .22); G.flashCol = '190,40,40'; const A = HWD.act; if (A && A.tough && !A.hits) A.hits = 1; else HWD.act = null; } }   // (2.11: a tough hold, the waystone's, takes one hit and goes on; the second breaks it)
@@ -181,9 +182,9 @@ function hWardenTick() {
   if (HWD.fall < 0) { HWD.fall++; HWD.fade = -HWD.fall / 80; } else HWD.fade = 0;
   if (hWakeTick(u)) return;   // (on the road home: nothing else is theirs to do)
   hCmdGear();
-  if (u.guard) HWD.spent = HU.t; if (HU.t - HWD.spent > 28 && u.stam < 100) u.stam = min(100, u.stam + .55 * hWearyK('breath'));   // (weary: the breath comes back slower)
+  { const Bb = BALANCE_CONFIG.combat.breath; if (u.guard) HWD.spent = HU.t; if (HU.t - HWD.spent > Bb.wait && u.stam < 100) u.stam = min(100, u.stam + (HWD.danger ? Bb.back : Bb.calm) * hWearyK('breath')); }   // (weary: the breath comes back slower. Out of a fight it comes back quickly: 3.2)
   const home = hAtHome(u.x) && abs(u.y - 184) < 120;
-  { const Wm = BALANCE_CONFIG.night.warm; if (HU.t % Wm.every === 0) { HWD.danger = hFoeNear(u, 170) ? 1 : 0; if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? Wm.hp : u.hp < u.maxhp * .5 ? Wm.away : 0)); } }
+  { const Wm = BALANCE_CONFIG.night.warm; if (HU.t % Wm.every === 0) { const was = HWD.danger; HWD.danger = hFoeNear(u, 170) ? 1 : 0; if (HWD.danger && !was) hFightStarts(); if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? Wm.hp : u.hp < u.maxhp * .5 ? Wm.away : Wm.whole)); } }   // (3.3: away from the fire, on to full; and a fight begun with no salve is said: 72-breath.js)
   if (HU.t % 6 === 0) hNearScan();
   // E (or F): at once, or held until the work is done; held on, it goes on to the next load
   const canBuild = onlineCanBuild(), canGather = onlineCanFight(), E = keys.KeyE || keys.KeyF, free = !UI.open && !G.dialog && !TOWN.cmdv;

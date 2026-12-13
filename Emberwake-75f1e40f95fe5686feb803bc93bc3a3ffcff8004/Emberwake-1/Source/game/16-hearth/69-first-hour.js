@@ -215,7 +215,8 @@ function hHintsTick() {
   const S = HS, u = HU.cmd; if (!u || u.st === 'down') return; const mob = mobileDevice, R = S.raid, kinC = HKIN_COST[HCOST.indexOf('ember')] | 0;
   if (S.fire && u.hp < u.maxhp * .4 && !S.gear.salve) hHint('salve', 'No salves. The hearth makes them: ' + (HGEAR_SALVE.c[0] | 0) + ' wood, ' + hSalveFood() + ' food. ' + (mob ? 'HEAL' : 'H') + ' uses one.', { ic: HUI_IC.flask, col: '#7ddc6f' });
   if (R && (R.st === 'march' || R.st === 'on') && S.fire >= 2 && S.stock.ember >= kinC && S.kin.length < hKinCap() && !hKinWhy()) hHint('kin', 'Wake an emberkin at the hearth (' + kinC + ' ember): it fights for you.', { ic: HUI_IC.fire, col: '#ffb04a' });
-  if (hTownDay() <= 1 && S.witch && S.witch.known.includes('bolt') && hFoeNear(u, 130)) hHint('bolt', (mob ? 'The spell button' : 'Z') + ': Ember Bolt. Aim at them, ' + (mob ? 'press it' : 'press Z') + ', step back.', { ic: HUI_IC.bolt, col: '#ff9a3d' });
+  hSpellHints(u);   // (PRESS Z in the first hard fight; how an ignition, a shatter is made, the first time one could be: 75-spells.js)
+  hKnowHints(u);   // (RABBLE, the first time a raw squad's soldier leaves the line in a raid: 76-know.js)
   if (S.folk.length >= 3 && hRate('food') < 0 && S.stock.food < hFoodDay()) hHint('field', 'Build another field (' + (HB.farm.lv[0].c[0] | 0) + ' wood)' + (hRealmOn() ? ', or buy food in the realm (' + (mob ? 'REALM' : 'R') + ')' : '') + '.', { ic: HICON.food, col: '#9bcc68' });
   if (hRealmOn() && S.realm && S.realm.me && S.realm.me.h < 0 && (S.army.length >= 1 || (S.fallen && S.fallen.length))) hHint('house', 'A House can halve your training time: ' + (mob ? 'REALM' : 'R') + ' > HOUSES.', { ic: HUI_IC.crown });
 }

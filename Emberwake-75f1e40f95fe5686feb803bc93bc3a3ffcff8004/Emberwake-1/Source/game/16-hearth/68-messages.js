@@ -12,6 +12,8 @@
 //    - a line of the fire's words that is no longer true when its turn comes (its ok() is false), or has waited too long,
 //      is dropped, and one being spoken stops when it stops being true
 //    - the banner that names a region never comes while the warden is down or in a fight (15-warden.js asks hMsgCalm)
+//    - while the warden is down, YOU ARE DOWN is the one message: a banner up is taken down and comes again after, the
+//      fire's words and the toasts wait, and the pops over heads are not drawn (3.5)
 //    - a toast ages by the game's clock, not by the frames drawn
 // ============================================================
 const HMSG = { dockT: -1e9, feedOn: 0, toastOn: 0 };
@@ -25,10 +27,13 @@ function hMsgLayers() { return (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (
 // is there room for a channel to come up: in the first minutes, only while fewer than `layers` of the others stand
 // (the news is not counted against anyone: it is what gives way)
 function hMsgRoomFor(ch) {
+  if (hMsgDown()) return false;   // (the warden down: the fire's words and the toasts wait. 3.5)
   if (!hMsgEarly()) return true; let n = 0;
   if (ch !== 'banner' && hMsgBannerUp()) n++; if (ch !== 'say' && G.sayCur) n++; if (ch !== 'toast' && HMSG.toastOn) n++;
   return n < hMsgCfg().layers;
 }
+// the warden is down, or being carried: nothing else is said over the world until they are up (3.5)
+const hMsgDown = () => HWD.fall > 0 || !!(HU.cmd && HU.cmd.st === 'down');
 // nothing of the warden's own is happening that words would spoil: not down, no foe near
 const hMsgCalm = () => !HWD.danger && !(HWD.fall > 0) && !(HU.cmd && HU.cmd.st === 'down');
 // a banner not yet shown waits while a building is in hand or a question is up (unless it cannot wait)
@@ -47,6 +52,9 @@ function hMsgTick() {
   const C = hMsgCfg(), B = G.banner;
   // a banner held back: it comes `gap` ticks after the hold ends
   if (B && B.t <= 0 && hMsgBannerHold(B)) B.t = -C.gap - 1;
+  // the warden down: YOU ARE DOWN is the one thing said over the world. A banner already up is taken down, to come again
+  // from its start once they are up (3.5; the pops wait too: 27-feel.js hFeelPops)
+  if (B && hMsgDown()) B.t = -C.gap - 1;
   // the fire's next words: dropped when no longer true or too old, else spoken when there is room
   if (!G.sayCur && G.says.length) {
     const s = G.says[0];

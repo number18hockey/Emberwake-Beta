@@ -105,9 +105,9 @@ bindTouchButton('mobileJump', () => { if (touchPlay()) virtualKey('Space', true)
 bindTouchButton('mobileDash', () => { if (touchPlay()) { virtualKey('ShiftLeft', true); touchDash = true; } }, () => { if (touchDash) { touchDash = false; virtualKey('ShiftLeft', false); } });
 // USE is the F key, and it can be held: rekindling a fallen teammate in the Trials takes a held F
 bindTouchButton('mobileUse', () => { if (touchPlay()) virtualKey('KeyF', true); }, () => virtualKey('KeyF', false));
-for (const [id, code] of [['mobilePack', 'KeyE'], ['mobileMap', 'KeyM'], ['mobileHeal', 'KeyH'], ['mobilePact', 'KeyP'], ['mobileMenu', 'Escape']]) bindTouchButton(id, () => { if (touchPlay()) tapKey(id === 'mobilePack' && WORLD.hearth ? 'KeyG' : code); });   // (in the Hearth the first pill is POT: the G key)
+for (const [id, code] of [['mobilePack', 'KeyE'], ['mobileMap', 'KeyM'], ['mobileHeal', 'KeyH'], ['mobilePact', 'KeyP'], ['mobileMenu', 'Escape']]) bindTouchButton(id, () => { if (touchPlay()) tapKey(id === 'mobilePack' && WORLD.hearth ? 'KeyG' : id === 'mobilePact' && WORLD.hearth ? 'Digit5' : code); });   // (in the Hearth the first pill is POT: the G key, and PACT is STONE: the 5 key)
 // what the buttons say: in the Hearth they are the warden's own (roll, run, guard, strike, a fire pot)
-const TOUCH_WORDS = { mobileJump: ['JUMP', 'ROLL'], mobileDash: ['DASH', 'RUN'], attackHeavy: ['HEAVY', 'GUARD'], attackLight: ['LIGHT', 'STRIKE'], mobilePack: ['PACK', 'POT'] };
+const TOUCH_WORDS = { mobileJump: ['JUMP', 'ROLL'], mobileDash: ['DASH', 'RUN'], attackHeavy: ['HEAVY', 'GUARD'], attackLight: ['LIGHT', 'STRIKE'], mobilePack: ['PACK', 'POT'], mobilePact: ['PACT', 'STONE'] };
 let touchWordsFor = -1;
 function touchWords(hearth) { if (touchWordsFor === +hearth) return; touchWordsFor = +hearth; for (const id in TOUCH_WORDS) document.getElementById(id).textContent = TOUCH_WORDS[id][+hearth]; }
 bindTouchButton('mobileClose', () => { if (UI.open) { closeUI(); sfx('ui'); } });
@@ -150,7 +150,7 @@ function syncMobileControls() {
   mobileControls.classList.toggle('visible', visible); mobileControls.classList.toggle('plan', plan); mobileControls.classList.toggle('orders', orders); mobileControls.classList.toggle('panel', play && !!UI.open); mobileControls.setAttribute('aria-hidden', String(!play));
   // no button for what would do nothing: there is no pack in the FFA Arcade, no map there or before you have drawn one, and nobody to talk to alone
   touchWords(!!WORLD.hearth);
-  if (visible) { const ring = WORLD.arena && !WORLD.royale; touchPackBtn.classList.toggle('off', ring || (hearth && !(HS && HS.gear && HS.gear.pots > 0))); touchMapBtn.classList.toggle('off', ring || (!WORLD.royale && !hasUtil('fieldmap'))); touchChatBtn.classList.toggle('off', !COOP.role); touchPactBtn.classList.toggle('off', !wildOn()); }
+  if (visible) { const ring = WORLD.arena && !WORLD.royale; touchPackBtn.classList.toggle('off', ring || (hearth && !(HS && HS.gear && HS.gear.pots > 0))); touchMapBtn.classList.toggle('off', ring || (!WORLD.royale && !hasUtil('fieldmap'))); touchChatBtn.classList.toggle('off', !COOP.role); touchPactBtn.classList.toggle('off', hearth ? !(HU.cmd && hAlive(HU.cmd)) : !wildOn()); }
   if ((!visible || plan || orders) && (stickPointer !== null || mouse.l || mouse.r)) clearMobileInput();   // (a thumb still down on what has just gone holds nothing)
   // a finger still on DASH when the buttons go or you fall (a panel opens, you leave for the title) no longer holds Shift:
   // or a tap in the pack would be a Shift-click until it lifts

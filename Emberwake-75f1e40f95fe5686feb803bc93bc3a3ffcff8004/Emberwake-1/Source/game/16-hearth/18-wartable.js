@@ -182,10 +182,10 @@ function hMissionHome(M) {
   const S = HS, res = M.res || { win: 0, lines: [], loot: {}, lost: [] }, i = S.missions.indexOf(M); if (i >= 0) S.missions.splice(i, 1);
   const sd = M.x1 < hMid() ? -1 : 1, gx = hGateX(sd) + sd * 22, heal = !!hKindOn('healer'); let n = 0, abed = 0;
   for (const a of M.who) {
-    if (!S.army.includes(a)) continue; a.aw = 0; if (a.mw) { a.mw = 0; a.w = heal ? 7000 : 14000; a.hp = .1; abed++; continue; }
+    if (!S.army.includes(a)) continue; a.aw = 0; if (a.mw) { a.mw = 0; a.w = hDiffWound(heal ? 7000 : 14000); a.hp = .1; abed++; continue; }
     if (HARMY.q[a.sq]) { const u = hSoldierUnit(a); u.x = u.px = gx + sd * ((n * 9) % 28); u.y = u.py = HPLAN.walk - 5 + (n * 5) % 11; } n++;
   }
-  for (const b of M.pk) { if (!S.beasts.includes(b)) continue; b.aw = 0; if (b.mw) { b.mw = 0; b.w = 9000; abed++; } else n++; }
+  for (const b of M.pk) { if (!S.beasts.includes(b)) continue; b.aw = 0; if (b.mw) { b.mw = 0; b.w = hDiffWound(9000); abed++; } else n++; }
   for (const i of new Set(M.who.map(a => a.sq))) if (i >= 0 && i < 4) hSquadHome(i);   // (home from the war table, they go to their posts, not to FOLLOW: 65-orders.js)
   const got = []; for (const r of HRES) if (res.loot && res.loot[r]) { const k = hAdd(r, res.loot[r]); if (k) got.push(k + ' ' + r); }
   const nm = hMissionSqName(M.sq), none = !n && !abed, lines = (res.lines || []).slice(0, 6).map(l => Array.isArray(l) ? l : [String(l), '#e9dcc0']);

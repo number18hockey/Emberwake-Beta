@@ -162,7 +162,15 @@ function titleCard(c, x, y, w, h, title, col, art, rows) {
   c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = 'rgba(22,17,34,.88)'; c.fillRect(x, y, w, h);
   c.fillStyle = col; c.fillRect(x, y, w, 2); c.fillStyle = '#2b2740'; c.fillRect(x, y + h - 1, w, 1); c.fillRect(x, y + 23, w, 1);
   TITLE_ART[art](c, x + 6, y + 5); textS(c, title, x + 28, y + 9, col);
-  rows.forEach((r, i) => button(c, x + 6, y + 29 + i * 22, w - 12, 18, r[0], r[1], r[2] || {}));
+  rows.forEach((r, i) => titleRow(c, x + 6, y + 29 + i * 22, w - 12, 18, r));
+}
+// a row of the title's boards: one button, or one with a smaller one beside it (NEW TOWN, and how hard the new town is to
+// be: 16-hearth/73-difficulty.js). Over the smaller one, what it means is said under the boards (TITLE_HOV)
+const TITLE_HOV = { tip: '', col: '#b9bdd0' };
+function titleRow(c, x, y, w, h, r) {
+  const o = r[2] || {}, sd = o.side; if (!sd) { button(c, x, y, w, h, r[0], r[1], o); return; }
+  const sw = sd[2] || 56, sx = x + w - sw; button(c, x, y, w - sw - 3, h, r[0], r[1], o); button(c, sx, y, sw, h, sd[0], sd[1], { col: sd[3] });
+  if (sd[4] && inR(sx, y, sw, h)) { TITLE_HOV.tip = sd[4]; TITLE_HOV.col = sd[3] || '#b9bdd0'; }
 }
 const titleCardH = n => 29 + n * 22 + 2;
 // the home page's SETTINGS button, at its top right
@@ -191,7 +199,10 @@ function drawTitle(c) {
   };
   // (2.1: CONTINUE says where you left your town; NEW TOWN and YOUR TOWNS beside it. Without a town yet: begin, or read how)
   const savedH = SAVE.list && SAVE.list.find(meta => meta && meta.hearth), newTown = () => { hearthFresh(); sfx('quest', 0); }, howTo = ['HOW TO PLAY', () => { G.state = 'howto'; sfx('ui'); }];
-  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }]] : [['NEW TOWN', newTown, { col: '#ffd35a' }], howTo];
+  // (3.6: beside NEW TOWN, how hard it is to be: EASY, NORMAL, HARD and round again. 16-hearth/73-difficulty.js)
+  const dk = typeof hDiffNext === 'function' ? hDiffNext() : '', side = dk ? { side: [HDIFF_N[dk], () => { hDiffNextCycle(); sfx('ui'); }, 56, HDIFF_COL[dk], 'a new town is ' + HDIFF_N[dk] + ': ' + HDIFF_D[dk] + '. click to change'] } : {};
+  TITLE_HOV.tip = '';
+  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown, side], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }]] : [['NEW TOWN', newTown, Object.assign({ col: '#ffd35a' }, side)], howTo];
   const friends = [
     ['JOIN A FRIEND', () => { G.state = 'join'; COOP.long = false; COOP.err = ''; COOP.note = ''; sfx('ui'); }],
     ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }], ...(savedH ? [howTo] : [])];
@@ -203,11 +214,13 @@ function drawTitle(c) {
     if (savedH) { const s = (savedH.name || 'your town') + (tierName ? ' · ' + tierName : ''); textS(c, s, x0 + 6, cy + ch + 4, '#b9bdd0'); }
     titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
+    if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, cw * 2 + gap).forEach((s, i) => textS(c, s, round((uw - textW(s)) / 2), cy + ch + 16 + i * 10, TITLE_HOV.col));
   } else {
     // a narrow window: one plain column
     const bw = min(176, uw - 16), bx = round((uw - bw) / 2); let by = max(ly + 56, round(uh * .36));
-    for (const r of [...alone, ...friends]) { button(c, bx, by, bw, 16, r[0], r[1], r[2] || {}); by += 19; }
+    for (const r of [...alone, ...friends]) { titleRow(c, bx, by, bw, 16, r); by += 19; }
     button(c, bx, by, bw, 14, 'SETTINGS', () => { G.state = 'settings'; sfx('ui'); });
+    if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, bw).forEach((s, i) => textS(c, s, bx, by + 20 + i * 10, TITLE_HOV.col));
   }
   const vs = 'version ' + GAME_VERSION; textS(c, vs, uw - textW(vs) - 4, uh - 10, '#6a6485');
 }

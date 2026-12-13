@@ -82,7 +82,7 @@ function hRaidAfter(R, rv, won) {
   G.dirty = true;
 }
 // a lord carried off the field (7-raids.js hRaiderDie): they lead no raid for a while; a captain rides for them
-function hLordDown(rv) { const P = HPACE(), d = hTownDay(); rv.down = d + P.lordDown; hSay(rv.n + ' is carried home to ' + rv.hold + ": they won't ride for " + P.lordDown + ' days.', '#ffd35a'); hNews(rv.n + ' of ' + rv.hold + ' was carried off the field at Hearthhold.', '#ffd35a'); }
+function hLordDown(rv) { const P = HPACE(), d = hTownDay(); rv.down = d + P.lordDown; rv.scar = (rv.scar | 0) + 1; rv.lordBack = 1;   /* (they come again scarred, and it is said: 7-raids.js hRaidCapUp) */ hSay(rv.n + ' is carried home to ' + rv.hold + ": they won't ride for " + P.lordDown + ' days.', '#ffd35a'); hNews(rv.n + ' of ' + rv.hold + ' was carried off the field at Hearthhold.', '#ffd35a'); }
 const hLordUp = rv => !(rv.down > hTownDay());
 // the end of a truce: on its day, but never during a raid (7-raids.js hRaidTick, each tick)
 function hTruceTick() {
@@ -102,7 +102,7 @@ function hRivalRest(r) {
   const S = HS, d = hTownDay(), P = HPACE(); if (r.out) return ['its fire is yours', '#7ddc6f']; if (r.truce) return ['at peace until day ' + r.truce, '#7ddc6f'];
   if (r.cowed > d) return ['cowed: nothing from them today', '#7ddc6f'];
   if (S.rest > 0 && S.lastRi === S.rivals.indexOf(r)) return ['home with your stores: not before tomorrow', '#ff9a8a'];
-  const [, hi, cap] = hRivalSize(r), who = r.down > d ? 'a captain' : r.n, when = r.cd > 0 ? (r.cd > HDAY * .5 ? 'not before tomorrow' : r.cd > HDAY * .15 ? 'not before tonight' : 'later today') : 'could come any time';
+  const [, hi, cap] = hRivalSize(r), who = r.down > d ? (r.capDown > d ? r.n + "'s men, with no captain," : hCapName(r) + ', a captain,') : r.n, when = r.cd > 0 ? (r.cd > HDAY * .5 ? 'not before tomorrow' : r.cd > HDAY * .15 ? 'not before tonight' : 'later today') : 'could come any time';
   return [who + ' musters about ' + hi + (cap && !(r.down > d) ? ' with a captain' : '') + ': ' + when, r.cd > 0 ? '#b9bdd0' : r.grudge >= 2 ? '#ff6b6b' : '#ff9a8a'];
 }
 // the HUD's strip when no raid is on and something keeps them away: 'raids: quiet for now' (7-raids.js hRaidHud)

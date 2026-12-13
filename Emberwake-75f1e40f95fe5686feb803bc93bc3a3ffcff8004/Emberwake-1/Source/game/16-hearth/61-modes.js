@@ -31,7 +31,7 @@ function hGatherMore() { return hModeK('gather'); }
 function hFuelK() { return hModeK('fuel') * hRareK('fuel') * hHeirK('fuel'); }
 // a new town (1-hearth.js hearthLoad asks): how it is to be played, its first stores, and what an ember carried over brings
 function hModeFresh(S) {
-  const k = HMODE_K.includes(HPEND.mode) ? HPEND.mode : 'classic', M = BALANCE_CONFIG.modes[k]; S.mode = k;
+  const k = HMODE_K.includes(HPEND.mode) ? HPEND.mode : 'classic', M = BALANCE_CONFIG.modes[k]; S.mode = k; S.diff = hDiffNext();   // (how hard: the title's choice. 73-difficulty.js)
   for (const r in M.start) if (S.stock[r] !== undefined) S.stock[r] += M.start[r];
   hEndFresh(S, HPEND.carry);   // (62-endgame.js)
   HPEND.mode = ''; HPEND.carry = null;
@@ -122,10 +122,10 @@ function hModesTick() {
 }
 
 // ---------------- kept with the town ----------------
-function hModesBlank() { return { mode: 'classic', voc: '', vocAsk: 0, camp: null, cold: 0, ended: 0 }; }
+function hModesBlank() { return { mode: 'classic', diff: 'normal', voc: '', vocAsk: 0, camp: null, cold: 0, ended: 0 }; }
 function hModesLoad(S, d) {
-  S.mode = HMODE_K.includes(d.mode) ? d.mode : 'classic'; S.voc = d.voc === 'lord' || d.voc === 'witch' ? d.voc : ''; S.vocAsk = max(0, num(d.vocAsk, 0));
+  S.mode = HMODE_K.includes(d.mode) ? d.mode : 'classic'; S.diff = HDIFF_K.includes(d.diff) ? d.diff : 'normal'; S.voc = d.voc === 'lord' || d.voc === 'witch' ? d.voc : ''; S.vocAsk = max(0, num(d.vocAsk, 0));
   if (d.camp && isFinite(d.camp.x) && isFinite(d.camp.y)) S.camp = { x: round(+d.camp.x), y: round(+d.camp.y), d: d.camp.d | 0 };
   S.cold = max(0, d.cold | 0); S.ended = d.ended ? 1 : 0;
 }
-function hModesSave() { const S = HS; return { mode: S.mode, voc: S.voc, vocAsk: r2(S.vocAsk || 0), camp: S.camp || 0, cold: S.cold | 0, ended: S.ended | 0 }; }
+function hModesSave() { const S = HS; return { mode: S.mode, diff: S.diff, voc: S.voc, vocAsk: r2(S.vocAsk || 0), camp: S.camp || 0, cold: S.cold | 0, ended: S.ended | 0 }; }
