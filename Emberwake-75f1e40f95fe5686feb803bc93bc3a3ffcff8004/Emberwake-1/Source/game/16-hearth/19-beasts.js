@@ -64,7 +64,7 @@ function hBeastXp(b, n) {
   hSay(b.n + ' has grown: ' + K.a + ' of level ' + l + '.' + (l0 < 3 && l >= 3 ? ' It has learned to ' + K.learn + '.' : ''), '#ffd35a');
   if (u && hAlive(u)) { hBeastStats(b, u); u.hp = u.maxhp; hPopAt(u.x, u.y - 26, 'LEVEL ' + l, '#ffd35a'); hFx('ring', u.x, u.y - 4, { life: 26, r: 18, col: '#9bcc68' }); if (u.onScreen) sfx('newmove', 0); }
 }
-function hBeastKill(u, v) { const b = u.b; if (!b || v.team === 0) return; if (!v.prey) b.kl = (b.kl | 0) + 1; hBeastXp(b, v.prey ? .25 : v.cap ? 3 : v.mass > 1.4 ? 1.5 : 1); }
+function hBeastKill(u, v) { const b = u.b; if (!b || v.team === 0) return; if (!v.prey) b.kl = (b.kl | 0) + 1; else hSay(b.n + ' runs down a ' + v.kind + '.', '#8ff5e6'); hBeastXp(b, v.prey ? .25 : v.cap ? 3 : v.mass > 1.4 ? 1.5 : 1); }
 // what each has learned by level 3 to do with a blow that lands
 function hBeastHit(a, v) {
   const b = a.b; if (!b || hBeastLv(b) < 3 || !hAlive(v)) return;

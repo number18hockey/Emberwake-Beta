@@ -68,7 +68,7 @@ function hWorkGo(f, L, D) {
 function hWorkOut(f, L) {
   if (f.st === 'wood') {   // (to the tree, the axe on the shoulder)
     const w = f.ws; if (!w) { f.st = 'start'; return; } hGo(f, w[0], w[1]);
-    if (hStep(f, .6)) { f.st = 'fell'; f.t = 0; f.wt = 420 + ((Math.random() * 420) | 0); f.tool = null; }
+    if (hStep(f, .6)) { const H = BALANCE_CONFIG.flow.haul.fell; f.st = 'fell'; f.t = 0; f.wt = H[0] + ((Math.random() * H[1]) | 0); f.tool = null; }
     return;
   }
   if (f.st === 'fell') {   // (the axe at the trunk, chips off it at each blow; home with the logs once a load is cut)

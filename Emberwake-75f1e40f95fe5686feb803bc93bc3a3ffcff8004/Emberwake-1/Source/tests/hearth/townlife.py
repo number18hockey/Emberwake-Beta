@@ -57,6 +57,8 @@ o = t.js("(() => { const f0 = HS.fire; HS.fire = 1; const a = hVilProps().some(p
 t.check('from a campfire a belfry stands on the green beside the keep (and not before)', not o[0] and o[1] and o[2] == 140, o)
 STATE = """(() => { const D = HDEF, F = HS.folk; return { on: D.on, toll: D.toll, clear: D.clear, ring: D.ringer ? D.ringer.act : null, n: F.length, shel: F.filter(f => f.shel).length, inside: F.filter(f => f.shel && f.in).length,
   words: [...new Set(F.map(f => hFolkNow(f, null)).filter(Boolean))] }; })()"""
+# (nothing else about to ring it first: a beast come in over the wall would, and a raid is not started over one)
+t.js("(() => { for (const u of HU.list) if (u.team !== 0 && !u.dead && !u.gone) u.gone = true; HBESTS.t = 1e12; for (let i = 0; i < 400 && (HDEF.on || hRaidOn()); i++) tick(); return [HDEF.on, hRaidOn()]; })()")
 t.js("(() => { const R = hRaidStart(); for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 240; g.y = 184; g.pi = g.pts.length; } })()")
 o = t.js("(() => { let i = 0; for (; i < 200 && !HDEF.on; i++) tick(); return [i, hRaidOn()]; })()")
 t.check('raiders at the town: the bell is rung', o[0] < 200 and o[1], o)

@@ -191,14 +191,14 @@ function hOrderBurst(o) {
 // the forge's MAKE (8-panels.js hCardArms, 35-ledger.js hForgeRow): an item from hArmsList, by its name
 function hOrderGear(o) {
   if (hOrderOf(o.n)) { hOrderBack(hOrderOf(o.n)); return false; }   // (a second press stops it)
-  if (o.why) { sfx('deny'); return false; } hPay(o.c); if (o.pay) o.pay();
+  if (o.why) { sfx('deny'); return false; } hPay(o.c, 'making the ' + o.n.toLowerCase()); if (o.pay) o.pay();
   return hOrderGive({ k: 'gear', ref: o.n, n: o.n, secs: o.secs || 15, c: (o.c || []).slice(), rg: o.rg || null });
 }
 // the armoury's arms for every soldier (6-army.js hArmsUp)
 function hOrderArmy(k) {
   const q = hOrderOf(k); if (q && q.k === 'army') { hOrderBack(q); return false; }
   if (hArmsWhy(k)) { sfx('deny'); return false; } const L = k === 'w' ? HARMS_W : HARMS_A, i = (HS.arms[k] | 0) + 1, T = L[i], S = BALANCE_CONFIG.work.secs;
-  hPay(T.c); return hOrderGive({ k: 'army', ref: k, n: T.n, secs: S.army[min(i - 1, S.army.length - 1)], c: T.c.slice() });
+  hPay(T.c, 'arming the soldiers with ' + T.n.toLowerCase()); return hOrderGive({ k: 'army', ref: k, n: T.n, secs: S.army[min(i - 1, S.army.length - 1)], c: T.c.slice() });
 }
 // the order's bar and what holds it up, for a row in a panel
 function hOrderWords(o) {

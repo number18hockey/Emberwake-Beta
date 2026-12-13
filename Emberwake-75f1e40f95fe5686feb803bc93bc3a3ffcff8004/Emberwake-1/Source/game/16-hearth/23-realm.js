@@ -77,7 +77,8 @@ function hRealmLoad(S, d) {
   const M = d.mk && typeof d.mk === 'object' ? d.mk : {}, K = R.mk; K.id = max(0, M.id | 0);
   if (M.m) for (const g of HRP_K) K.m[g] = clamp(num(M.m[g], 1), .55, 2.2);
   const G = q => q && HRP[q.g] && q.n > 0;
-  if (Array.isArray(M.l)) K.l = M.l.slice(0, 14).filter(q => G(q) && I(q.w)).map(q => ({ id: q.id | 0, w: q.w | 0, k: q.k === 'b' ? 'b' : 's', g: q.g, n: q.n | 0, p: max(1, q.p | 0), e: num(q.e, R.t + 1) }));
+  if (Array.isArray(M.l)) K.l = M.l.slice(0, 20).filter(q => G(q) && I(q.w)).map(q => Object.assign({ id: q.id | 0, w: q.w | 0, k: q.k === 'b' ? 'b' : 's', g: q.g, n: q.n | 0, p: max(1, q.p | 0), e: num(q.e, R.t + 1) }, q.st ? { st: 1 } : {}));
+  if (isFinite(M.sd) && Array.isArray(M.sg)) { K.sd = M.sd | 0; K.sg = M.sg.filter(g => HRP[g]); }   // (the day's staples: 90-flow.js hMarketStaples)
   if (Array.isArray(M.my)) K.my = M.my.slice(0, 3).filter(G).map(q => ({ id: q.id | 0, k: q.k === 'b' ? 'b' : 's', g: q.g, n: q.n | 0, p: max(1, q.p | 0), e: num(q.e, R.t + 3) }));
   if (Array.isArray(M.a)) K.a = M.a.slice(0, 3).filter(q => q && HAUC_K[q.k]).map(q => ({ id: q.id | 0, k: q.k, cur: max(1, q.cur | 0), by: isFinite(q.by) && (q.by === -1 || q.by === -9 || I(q.by)) ? q.by | 0 : -9, end: num(q.end, R.t + .5), mine: max(0, q.mine | 0), bid: Array.isArray(q.bid) ? q.bid.filter(b => Array.isArray(b) && I(b[0])).map(b => [b[0] | 0, max(1, b[1] | 0)]) : [] }));
   if (Array.isArray(d.talk)) R.talk = d.talk.slice(-60).filter(q => Array.isArray(q) && typeof q[3] === 'string').map(q => [num(q[0], 0), isFinite(q[1]) ? q[1] | 0 : -2, ['realm', 'trade', 'house'].includes(q[2]) ? q[2] : 'realm', q[3].slice(0, 160), typeof q[4] === 'string' ? q[4].slice(0, 24) : '']);
@@ -89,14 +90,14 @@ function hRealmLoad(S, d) {
 function hRealmSave() {
   const R = HS && HS.realm; if (!R) return null; const K = R.mk;
   return { v: 1, on: R.on, t: r2(R.t), at: Date.now(), ag: R.ag | 0, sn: R.sn, se: r2(R.se), w: R.w.map(W => ({ n: W.n, hn: W.hn, h: W.h, tr: W.tr, lv: W.lv, rn: W.rn | 0, r0: W.r0 | 0, mt: r1(W.mt), ag: W.ag | 0, sp: W.sp, op: W.op | 0, rw: W.rw, vis: W.vis, d: W.d, dir: W.dir, wq: W.wq | 0 })),
-    war: R.war, me: R.me, mk: { id: K.id, m: K.m, l: K.l, my: K.my, a: K.a }, talk: R.talk.slice(-60), env: R.env, cart: R.cart, hire: R.hire };
+    war: R.war, me: R.me, mk: { id: K.id, m: K.m, l: K.l, my: K.my, a: K.a, sd: K.sd, sg: K.sg }, talk: R.talk.slice(-60), env: R.env, cart: R.cart, hire: R.hire };
 }
 // the world has opened: the realm is made if it is not, and it catches up on the time the page was shut
 function hRealmBegin() {
   const S = HS; if (!S.realm) S.realm = hRealmMake(); const R = S.realm;
   HRUI.sel = -1; HRUI.sq = 0; R.seen = null; R.rq = [];
   if (R.on && R.at > 0) { const h = (Date.now() - R.at) / 3.6e6; if (h > .25) hRealmAway(h); }
-  R.at = Date.now(); if (!R.mk.l.length) for (let i = 0; i < 9; i++) hRealmList(); while (R.mk.a.length < 2 && hRealmAucNew());
+  R.at = Date.now(); if (!R.mk.l.length) for (let i = 0; i < 9; i++) hRealmList(); hMarketStaples(); while (R.mk.a.length < 2 && hRealmAucNew());   // (the staples from the first day: 90-flow.js)
 }
 // while the page was shut: offers of yours that were taken, and (for every four hours) a day of the realm
 function hRealmAway(h) {
@@ -240,7 +241,7 @@ function hRealmDay(lines) {
       let n = ''; for (let k = 0; k < 30 && (!n || names.has(n)); k++) n = fpick(F) + ' ' + fpick(Lr);
       hRealmSay(-2, 'realm', W.hn + '\'s fire has gone cold. ' + W.n + ' is gone from the realm.'); note(W.hn + '\'s fire went cold');
       const N = hRealmWarden(Math.random, fpick, used, n, W.h, Object.keys(HRTMP)); N.lv = 1; N.rn = N.r0 = 0; N.mt = 1.5; N.ag = 50; R.w[i] = N;
-      R.mk.l = R.mk.l.filter(q => q.w !== i); for (const a of R.mk.a) a.bid = a.bid.filter(b => b[0] !== i); hRealmReply(-2, 'realm', 'A new fire is lit at ' + N.hn + ': ' + N.n + ' keeps it.', .01);
+      R.mk.l = R.mk.l.filter(q => q.w !== i || q.st); for (const a of R.mk.a) a.bid = a.bid.filter(b => b[0] !== i); hRealmReply(-2, 'realm', 'A new fire is lit at ' + N.hn + ': ' + N.n + ' keeps it.', .01);
     }
   }
   hRealmMarketDay(lines);
@@ -263,7 +264,7 @@ function hRealmMarketDay(lines) {
   const R = HS.realm, M = R.mk;
   for (const g of HRP_K) { const o = M.m[g], m = clamp(o * (1 + (Math.random() - .5) * .14) + (1 - o) * .1, .55, 2.2); M.m[g] = r2(m); M.tr[g] = m > o + .02 ? 1 : m < o - .02 ? -1 : 0; }
   if (Math.random() < .35) { const g = fpick(HRP_K.slice(0, 9)), up = Math.random() < .55; M.m[g] = r2(clamp(M.m[g] * (up ? 1.35 : .7), .55, 2.2)); M.tr[g] = up ? 1 : -1; hRealmSay(-2, 'trade', up ? cap1(g) + ' is short across the realm: the price is up.' : 'There is ' + g + ' to spare everywhere: it sells cheap this week.'); }
-  M.l = M.l.filter(q => q.e > R.t); while (M.l.length < 10) hRealmList();
+  M.l = M.l.filter(q => q.e > R.t); while (M.l.length < 10) hRealmList(); hMarketStaples();   // (wood, food and stone always: 90-flow.js)
   for (const o of M.my.slice()) if (o.e <= R.t) { hRealmTakeBack(o); if (lines) lines.push('nobody took your offer of ' + o.n + ' ' + o.g); }
   while (M.a.length < 2 && hRealmAucNew());
 }

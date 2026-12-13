@@ -35,7 +35,7 @@ function hPackAdd(res, n) { const k = min(n, hPackCap() - hPackN()); if (k <= 0)
 function hBank(quiet) {
   const S = HS, got = []; for (const r of HRES) { const n = S.pack[r]; if (!n) continue; const k = min(n, max(0, hCap() - S.stock[r])); if (k <= 0) continue; S.stock[r] += k; S.pack[r] -= k; hEver(r, k); got.push('+' + k + ' ' + r); }
   if (got.length) { G.dirty = true; sfx('pickup', 0); hSay('Brought home: ' + got.join(', ') + '.', '#7ddc6f'); if (HU.cmd) hPopAt(HU.cmd.x, HU.cmd.y - 30, got[0], '#7ddc6f'); }
-  else if (!quiet && hPackN()) hSay('The store is full (' + hCap() + ' of each). A bigger store holds more.', '#ff9a8a');
+  else if (!quiet && hPackN() && HU.t - (HEC.fullT === undefined ? -1e9 : HEC.fullT) > BALANCE_CONFIG.flow.full) { HEC.fullT = HU.t; hSay('The store is full (' + hCap() + ' of each): ' + hCapNext() + '.', '#ff9a8a'); }   // (5.6: once in a while, and where more room comes from: 90-flow.js)
   return got.length > 0;
 }
 function hNodeLeft(n) {
@@ -66,9 +66,9 @@ function hNodeGrownSay() {
 function hNodeTake(n) {
   const D = HNODE[n.k], S = HS, u = HU.cmd; if (hNodeLeft(n) <= 0) return false;
   if (D.reag) return hMatTake(n, D);   // (a rare thing of a region: into the satchel, not the pack. 60-explore.js)
-  const soft = n.k !== 'shard' && n.k !== 'crystal', per = D.per + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0) + hGatherMore(), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); HFEEL.packFull = G.time; return false; }   // (hGatherMore: a nomad lives off the land, 61-modes.js)
+  const soft = n.k !== 'shard' && n.k !== 'crystal', per = (n.k === 'berry' ? max(1, round(hTraitK('berry', D.per))) : n.k === 'log' ? round(hTraitK('log', D.per)) : D.per) + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0) + hGatherMore(), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); HFEEL.packFull = G.time; return false; }   // (hGatherMore: a nomad lives off the land, 61-modes.js)
   if (D.also) hPackAdd(D.also[0], D.also[1]);
-  const q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); q[0]++; if (q[0] >= D.of) q[1] = D.back ? r2(worldDays() + D.back) : 0;
+  const q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); q[0]++; if (q[0] >= D.of) q[1] = D.back ? r2(worldDays() + (n.k === 'log' && hypot(n.x - hMid(), n.y - 184) < BALANCE_CONFIG.gather.home ? min(D.back, BALANCE_CONFIG.gather.back) : D.back)) : 0;   // (fallen wood near home lies there again the sooner: 5.16)
   sfx(D.snd, 0); hPopAt(n.x + 20, n.y - 12, '+' + k + ' ' + D.res, HRES_COL[D.res]); hFx('dust', n.x, n.y - 4, { life: 16 }); hFeelStrike(n, true); G.dirty = true;   // (the pop beside the prompt, not through it)
   if (hPackN() >= hPackCap()) { hSay('Your pack is full. Carry it home.', '#ffd35a'); HFEEL.packFull = G.time; }
   return hNodeLeft(n) > 0;

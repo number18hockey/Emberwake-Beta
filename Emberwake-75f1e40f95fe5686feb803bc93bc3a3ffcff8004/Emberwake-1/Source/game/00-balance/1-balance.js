@@ -814,6 +814,24 @@ const BALANCE_CONFIG = {
     door: 30   // and about a store's door
   },
   //
+  // ---- what the store takes in and gives out, and the words before it runs short (16-hearth/90-flow.js: brief 5.5, 5.6, 5.16, 5.17) ----
+  //
+  flow: {
+    // a line in the feed when wood or food would run out within days at the day's rate (a day and a half: at the BEACON,
+    // whose fire eats 18 a day, the first word comes with 20-odd wood left; never twice in again ticks: a quarter of a
+    // day); eve: the clock at which the fire's night is reckoned (dusk); look: ticks between looks
+    warn: { days: 1.5, again: 9000, eve: .62, look: 300 },
+    full: 7200,   // 'the store is full' is said at most once in this many ticks (two minutes): it was said at every pass of the store
+    haul: { most: 12, out: [300, 240], fell: [200, 200] },   // a yard's hand carries at most this much at a time (as it was: the walk is most of a trip, so a smaller load only carries less home), and is out at the trees for out[0] and up to out[1] more ticks (was 420 and 420): from a camp of two, a bundle every ten seconds or so, and fells a tree for fell[0] and up to fell[1] more (was 420 and 420)
+    yard: { lumber: 1.5 },   // a yard's work against what its level says: woodcutters bring in half again (two hands at a camp: 120 wood a day, the fire at its third level takes 13)
+    away: { t: 3000, min: 3 },   // 'while you were out': said when the warden comes home after this many ticks off the land, if at least min came in
+    near: { r: 400, log: 2, stone: 1, every: 1200 },   // the near wood: at least log logs and stone stones with something left in them lie within r of the town's edge, looked at every so many ticks by day
+    staples: { g: ['wood', 'food', 'stone'], n: 20 },   // the realm's market always has a lot of n of each of these for sale at the realm's price
+    hunt: { r: 240, leash: 360, pace: 1.8, t: 720, grip: 90 },   // (r was 150, leash 320, pace 1.45: a stag bolts from the warden at 112 and runs 90, so the hound never saw it, nor caught it before the leash) a hound at heel runs down game within r of the warden, never further than leash from them, at pace times its walk, giving up after t ticks, and once at its heels it has it by the leg: grip ticks at half its pace
+    hungry: .5,   // hungry hands work at this pace: every yard but the fields, so that hunger cannot feed on itself
+    trait: { barren: { berry: .5 }, oldgrowth: { berry: 1.5, log: 1 }, bounty: { berry: 1.5 } }   // what the world's own traits do in the town's country: berry, berries a pick (times); log, wood more a load
+  },
+  //
   // ---- walking into things (16-hearth/12-units.js) ----
   //
   move: {

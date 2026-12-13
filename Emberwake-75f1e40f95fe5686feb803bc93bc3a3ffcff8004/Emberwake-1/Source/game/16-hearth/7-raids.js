@@ -93,7 +93,7 @@ function hRaidCapUp(rv, u, R) {
 function hRaidCapDown(rv) { const C = BALANCE_CONFIG.siege.captain.raid, d = hTownDay(); rv.capScar = (rv.capScar | 0) + 1; rv.capDown = d + C.down; rv.capBack = 1; hSay(hCapName(rv) + ' is dragged off the field alive. ' + rv.n + ' sends the men alone for ' + C.down + ' days.', '#ffd35a'); }
 function hGateWhy(side) { const g = hGateOf(side), N = HGATE[g.lv + 1]; if (!N) return 'as strong as it gets'; if (HS.fire < (N.fire || 2)) return hNeedFire(N.fire || 2); if (hRaidOn()) return 'not while they are at it'; const lack = hLack(N.c); return lack ? 'not enough ' + lack : ''; }
 function hGateRaise(side) {
-  if (hGateWhy(side)) { sfx('deny'); return false; } const g = hGateOf(side), first = !hWallLv(); g.lv++; hPay(HGATE[g.lv].c); g.hp = HGATE[g.lv].hp; g.down = 0;
+  if (hGateWhy(side)) { sfx('deny'); return false; } const g = hGateOf(side), first = !hWallLv(); g.lv++; hPay(HGATE[g.lv].c, 'the ' + hSideW(side) + ' gate'); g.hp = HGATE[g.lv].hp; g.down = 0;
   hSay(first ? 'A palisade goes up round the town, with a gate on the ' + hSideW(side) + ' road. The other road is still open.' : g.lv > 2 ? 'A gatehouse stands over the ' + hSideW(side) + ' road: two towers and a portcullis, and battlements along the walls.' : 'The ' + hSideW(side) + ' gate stands: ' + (g.lv > 1 ? 'stone' : 'timber') + '.', '#ffd35a'); sfx('craft', 0); hDirty(); TOWN.bkey = ''; return true;
 }
 // what hacks at a gate, and how much of the blow it feels: axes and clubs break one, fire eats timber, and swords do next to nothing
@@ -112,7 +112,7 @@ function hGateTick() {
 // a gate mended by one: a piece of wood from the store for every twenty; hung again once a quarter of it stands
 function hGateMendStep(s) {
   const S = HS, g = S.gate[s]; if (!g.lv || g.hp >= HGATE[g.lv].hp) return false;
-  if (g.hp % 20 < 1) { if (S.stock.wood < 1) return false; S.stock.wood--; }
+  if (g.hp % 20 < 1) { if (S.stock.wood < 1 + hKeep('wood')) return false; S.stock.wood--; hGateWoodNote(); }   // (never the fire's own wood: 21-economy.js hKeep, 5.16)
   g.hp = min(HGATE[g.lv].hp, g.hp + 1);
   if (g.down && g.hp > HGATE[g.lv].hp * .25) { g.down = 0; const b = HC.gates[s === 'w' ? 1 : 2]; if (b) b.open = false; hSay('The ' + (s === 'w' ? 'west' : 'east') + ' gate is hung again.', '#7ddc6f'); }
   return true;

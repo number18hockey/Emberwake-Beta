@@ -76,7 +76,10 @@ function hStep(f, sp) {
 }
 // take up what the yard has made and set off for the store with it
 function hFolkLoad(f, L, D) {
-  const n = min(12, floor(L.acc || 0)); if (n < 1) { f.carry = null; f.st = 'start'; f.t = 0; return; }
+  // (5.5: what the yard has made is shared among its hands still to come in with a load, so that each brings a bundle of
+  // its own rather than the first all of it and the next a stick)
+  const a = L.acc || 0, mates = HS.folk.filter(g => g !== f && g.job === f.job && (g.st === 'wood' || g.st === 'fell' || g.st === 'back' || g.st === 'field')).length;
+  const n = min(BALANCE_CONFIG.flow.haul.most, floor(a), max(1, round(a / (1 + mates)))); if (n < 1) { f.carry = null; f.st = 'start'; f.t = 0; return; }
   L.acc -= n; f.n8 = n; f.carry = hLotRes(L); f.st = 'haul'; const d = hStoreDoor(f.x); hGo(f, d[0], d[1]);
 }
 function hFolkSound(f, name) { const u = HU.cmd; if (u && abs(f.x - u.x) < 260 && abs(f.y - u.y) < 180) sfx(name, 14); }
@@ -150,11 +153,11 @@ function hFolkTick(day) {
         hGoLot(f, f.job); f.tool = null;
         if (hStep(f, .55)) { f.t = 0; if (hWorkGo(f, L, D)) break; if (D.res === 'food' || D.make) f.st = 'field'; else { f.st = 'leave'; f.tool = D.tool; hGo(f, mid + hLotSide(f.job) * (half + 90), f.lane); } }
         break;
-      case 'leave': if (hStep(f, .6)) f.out = 420 + ((Math.random() * 420) | 0); break;
+      case 'leave': if (hStep(f, .6)) { const H = BALANCE_CONFIG.flow.haul.out; f.out = H[0] + ((Math.random() * H[1]) | 0); } break;
       case 'wood': case 'fell': case 'shaft': hWorkOut(f, L); break;   // (out to the trees, or down the mine: 42-townlife.js)
       case 'back': f.tool = null; hGoLot(f, f.job); if (hStep(f, .5)) hFolkLoad(f, L, D); break;
       case 'haul':
-        if (hStep(f, .5)) { const k = hAdd(f.carry, f.n8, f.x); if (L && k < f.n8) L.acc = min(60, (L.acc || 0) + f.n8 - k); f.carry = null; f.n8 = 0; f.st = f.job ? 'start' : 'idle'; f.t = 0; }
+        if (hStep(f, .5)) { const k = hAdd(f.carry, f.n8, f.x); hAwayGot(L, f.carry, k); if (L && k < f.n8) L.acc = min(60, (L.acc || 0) + f.n8 - k); f.carry = null; f.n8 = 0; f.st = f.job ? 'start' : 'idle'; f.t = 0; }
         break;
       case 'field':
         if (f.t > 560 && (L.acc || 0) >= 3) { hFolkLoad(f, L, D); break; }

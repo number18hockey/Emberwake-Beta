@@ -64,7 +64,7 @@ def sack(ri, where):
             seen['bar'] += t.js("(() => { let w = 0; const o = CanvasRenderingContext2D.prototype.fillRect; CanvasRenderingContext2D.prototype.fillRect = function (x, y, ww, h) { if (h >= 5 && h <= 8 && this.fillStyle && /ff6b6b|e2483b|ff3b2f/i.test(this.fillStyle)) w = Math.max(w, ww); return o.apply(this, arguments); }; try { hRaidHud(document.createElement('canvas').getContext('2d'), 30); } finally { CanvasRenderingContext2D.prototype.fillRect = o; } return w > 0 ? 1 : 0; })()")
             seen['ring'] += t.js("(() => { let n = 0; const o = CanvasRenderingContext2D.prototype.arc; CanvasRenderingContext2D.prototype.arc = function (x, y, r) { if (r >= 20 && r <= 34) n++; return o.apply(this, arguments); }; try { render(1); } finally { CanvasRenderingContext2D.prototype.arc = o; } return n > 0 ? 1 : 0; })()")
         if s[1]: break
-    after = t.js("""(() => { const R = HS.raid; return R ? { sacked: R.sacked, lost: R.lost, left: R.left, stock: Object.assign({}, HS.stock), doused: HS.doused, rebuild: HS.rebuild && JSON.parse(JSON.stringify(HS.rebuild)), line: hDousedLine(), goal: hGoal() && hGoal().t, fireDay: hFireDay() } : null; })()""")
+    after = t.js("""(() => { const R = HS.raid; return R ? { sacked: R.sacked, lost: R.lost, left: R.left, stock: Object.assign({}, HS.stock), doused: HS.doused, rebuild: HS.rebuild && JSON.parse(JSON.stringify(HS.rebuild)), line: hDousedLine(), goal: hGoal() && hGoal().t, fireDay: hFireDayHere() } : null; })()""")
     hud = t.js(TEXTS) if after else []
     ended = t.until("!HS.raid", 9000, 60)
     card = t.js("(() => { const L = [TOWN.report].concat(TOWN.repq || []).filter(Boolean); for (const Rp of L) if (/SACKED/.test(Rp.title)) return Rp.lines.map(l => l[0]); return null; })()")
@@ -97,7 +97,7 @@ t.check("a day of the fire's wood is kept: they never take it", all(R['after']['
 t.check('the fire is doused, and says when it catches again, and how to relight it', all(R['after']['doused'] > 2300 and 'catches again in about 2 hours' in R['after']['line'] and 'hold' in R['after']['line'] for R in RUNS), [R['after']['line'] for R in RUNS])
 t.check("the goal turns to the way back: relight the hearth", all(R['after']['goal'] == 'RELIGHT THE HEARTH' for R in RUNS), [R['after']['goal'] for R in RUNS])
 up = '-' + str(int(far['after']['fireDay'] + .5)) + ' a day'
-t.check("the fire's upkeep shows by the wood: '" + up + "'", all(any(h == up for h in R['hud']) for R in RUNS), [[h for h in R['hud'] if 'a day' in h] for R in RUNS])
+t.check("the fire's upkeep shows by the wood, over this world's day as the wood's tooltip has it: '" + up + "'", all(any(h == up for h in R['hud']) for R in RUNS), [[h for h in R['hud'] if 'a day' in h] for R in RUNS])
 t.check("and the card says the way back", all(any(x.startswith('the way back: relight the fire') for x in R['card']) for R in RUNS), [R['card'][-2:] for R in RUNS])
 
 # ---------------- a save in the middle of it, then the way back ----------------

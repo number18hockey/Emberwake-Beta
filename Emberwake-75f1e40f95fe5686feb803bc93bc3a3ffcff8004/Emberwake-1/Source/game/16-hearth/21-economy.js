@@ -26,7 +26,7 @@ const HRES_INFO = {
 const HRES_GRP = ['RAW', 'MADE', 'RARE'];
 // the chains, as the town book draws them: what goes in, where, and what comes out
 const HCHAIN = [{ a: ['wood', 'wood'], by: 'sawmill', to: 'planks' }, { a: ['stone', 'stone'], by: 'stoneworks', to: 'blocks' }, { a: ['ore', 'ore', 'wood'], by: 'forge', to: 'iron' }, { a: ['iron', 'iron', 'ember'], by: 'forge', lv: 3, to: 'steel', tech: 'steel' }];
-function hEconBlank() { return { tech: {}, res: null, deeds: {}, renown: 0, ever: {}, made: {} }; }
+function hEconBlank() { if (typeof hFlowForget === 'function') hFlowForget(); return { tech: {}, res: null, deeds: {}, renown: 0, ever: {}, made: {}, xn: [], trSaid: 0 }; }   // (xn: the near wood laid since, trSaid: the world's traits said. 90-flow.js)
 function hEconLoad(S, d) {
   if (d.tech && typeof d.tech === 'object') for (const k in d.tech) if (hTechOf(k)) S.tech[k] = 1;
   if (d.res && hTechOf(d.res.id) && !S.tech[d.res.id]) S.res = { id: d.res.id, p: clamp(num(d.res.p, 0), 0, 1) };
@@ -36,8 +36,10 @@ function hEconLoad(S, d) {
   for (const r of HRES) if (S.stock[r] > 0 && !S.ever[r]) S.ever[r] = r1(S.stock[r]);
   // (a town from before there were deeds: what it has already done is counted, quietly, and pays in renown only)
   if ((d.v | 0) < 3) { HEC.quiet = 1; }
+  if (Array.isArray(d.xn)) S.xn = d.xn.filter(q => Array.isArray(q) && typeof q[0] === 'string' && (q[1] === 'log' || q[1] === 'stone') && isFinite(q[2]) && isFinite(q[3])).slice(0, 80).map(q => [q[0], q[1], q[2] | 0, q[3] | 0, q[4] | 0, q[5] | 0]);
+  S.trSaid = d.trSaid ? 1 : 0;
 }
-function hEconSave() { const S = HS; return { tech: S.tech, res: S.res ? { id: S.res.id, p: r2(S.res.p) } : null, deeds: S.deeds, renown: S.renown, ever: S.ever, made: S.made }; }
+function hEconSave() { const S = HS; return { tech: S.tech, res: S.res ? { id: S.res.id, p: r2(S.res.p) } : null, deeds: S.deeds, renown: S.renown, ever: S.ever, made: S.made, xn: S.xn, trSaid: S.trSaid | 0 }; }
 const HEC = { quiet: 0 };
 // whatever came into the store, counted for the deeds and for what the stock row shows
 function hEver(r, k) { if (k > 0 && HS) HS.ever[r] = r1((HS.ever[r] || 0) + k); }
@@ -52,7 +54,7 @@ const hLotRes = L => HB[L.k].res || hRecipe(L).out;
 const hHands = L => hDef(L).slots + (hTech('guilds') ? 1 : 0);
 // how hard a yard works against its plain rate: full bellies, water and the mill, what the council has learned
 function hWorkK(L) {
-  const D = HB[L.k]; let k = HS.hungry > 6 ? .5 : 1;
+  const D = HB[L.k], hun = HS.hungry > 6 && D.res !== 'food' ? BALANCE_CONFIG.flow.hungry : 1; let k = hun;   // (hungry hands work slower, but not at the fields: 5.17)
   if (D.res === 'food') k *= 1 + hFieldK() + (hTech('plough') ? .2 : 0);   // (the well's water, the mill's grinding: 36-buildings.js)
   if (L.k === 'lumber' && hTech('axes')) k *= 1.2;
   if (L.k === 'sawmill' && hTech('saws')) k *= 1.33;
@@ -62,12 +64,12 @@ function hWorkK(L) {
   if (L.k === 'market' && hTech('fairs')) k *= 1.5;
   if (hTech('tools')) k *= 1.2;
   k *= L.vk || 1;   // (how content its hands are at home, and their turns of mind: 55-homes.js)
-  k = min(k, (HS.hungry > 6 ? .5 : 1) * BALANCE_CONFIG.econ.yieldMost);   // (all the arts and tools together, at most: BALANCE_CONFIG.econ)
+  k = min(k, hun * BALANCE_CONFIG.econ.yieldMost);   // (all the arts and tools together, at most: BALANCE_CONFIG.econ)
   const m = hRecipe(L); if (m && m.k) k *= m.k;
   return k;
 }
 // what a yard makes in a day of work with n pairs of hands
-const hLotRate = (L, n) => hDef(L).rate * n * hWorkK(L);
+const hLotRate = (L, n) => hDef(L).rate * n * hWorkK(L) * (BALANCE_CONFIG.flow.yard[L.k] || 1);   // (flow.yard: the woodcutters' half again, 5.5)
 // what a workshop leaves in the store for others: enough wood to keep the fire fed for a while
 const hKeep = r => r === 'wood' && HS.fire ? hFeedCost() * 3 : 0;
 // a tick of one yard's work. A workshop takes what it needs from the store as it goes, and stands idle when there is none
@@ -85,13 +87,8 @@ function hRecipeSet(key, i) {
   hSay('The ' + hDef(L).n.toLowerCase() + ' turns to ' + D.make[i].n.toLowerCase() + '.', '#ffd35a');
 }
 // what a day brings in and takes out of one kind of stock, as things stand
-function hRate(res) {
-  const S = HS; let r = 0;
-  for (const k in S.lots) { const L = S.lots[k], D = HB[L.k]; if (L.lv < 1 || !hJob(D)) continue; const n = hWorkers(k); if (!n) continue; const d = hLotRate(L, n), m = hRecipe(L); if (hLotRes(L) === res) r += d; if (m && m.in[res]) r -= d * m.in[res]; }
-  if (res === 'food') r -= max(0, S.folk.length + S.army.length - 3) * 8 * (1 - hThrift());
-  if (res === 'wood' && S.fire) r -= hFireDay();
-  return r;
-}
+// (the yards and workshops, the mouths, the fire and a gate being mended, part by part: 90-flow.js hFlow)
+function hRate(res) { return hFlow(res).net; }
 // how long a wanderer takes to come, against the plain wait: a tavern (more at each level), lamplighters
 const hComeK = () => { const t = hKindOn('tavern'); return (t ? [1, .5, .42, .35][HS.lots[t].lv] || .5 : 1) * (hTech('lamps') ? .67 : 1) * (hTierHas(2) ? .83 : 1) * hTreeComeK() * hInnK() * hModeK('come'); };   // (the Realm Builder: word gets about the faster, 61-modes.js)   // (a hamlet: word of it gets about. An innkeeper at the door: 54-trades.js)
 
@@ -133,7 +130,7 @@ function hResearchWhy(T) {
 }
 function hResearch(T) {
   if (hResearchWhy(T)) { sfx('deny'); return false; }
-  hPay(T.c); HS.res = { id: T.id, p: 0 }; sfx('quest', 0); hSay('The council sets to work: ' + T.n.toLowerCase() + '.', '#8ff5e6'); hDirty(); return true;
+  hPay(T.c, 'learning ' + T.n.toLowerCase()); HS.res = { id: T.id, p: 0 }; sfx('quest', 0); hSay('The council sets to work: ' + T.n.toLowerCase() + '.', '#8ff5e6'); hDirty(); return true;
 }
 // days the council needs for a thing, as it is housed now
 // (a bigger hall than the thing needs: a quarter faster for each level more; a smaller: a quarter slower, but never past
@@ -197,7 +194,7 @@ function hDeedsTick() {
   }
 }
 const hNextDeed = () => HDEED.find(D => !HS.deeds[D.id]);
-function hEconTick() { hResearchTick(); if (TOWN.t % 60 === 7) hDeedsTick(); if (TOWN.t % 60 === 37) hTierTick(); }   // (the town's tiers: 45-tiers.js)
+function hEconTick() { hFlowTick(); hResearchTick(); if (TOWN.t % 60 === 7) hDeedsTick(); if (TOWN.t % 60 === 37) hTierTick(); }   // (the town's tiers: 45-tiers.js)
 
 // ---------------- your tools ----------------
 // more: what each take from a place in the wild brings beyond the plain load. k: how long a load takes, against the plain time
@@ -215,9 +212,9 @@ function hBookStores(c, x, y, w, h) {
       if (HRES_INFO[r].g !== g) continue; const kn = hKnown(r), n = floor(S.stock[r]), d = round(hRate(r)), ry = ly, hv = inR(x, ry - 1, lw - 6, 11);
       if (hv) { c.fillStyle = 'rgba(255,236,200,.06)'; c.fillRect(x, ry - 1, lw - 6, 11); }
       c.globalAlpha = kn ? 1 : .4; c.drawImage(HICON[r], x + 2, ry); drawText(c, kn ? r.toUpperCase() : '???', x + 13, ry + 1, kn ? HRES_COL[r] : HUI.mute);
-      if (kn) { textS(c, String(n), x + 82, ry + 1, n >= cap ? HUI.bad : HUI.text); hBar(c, x + 108, ry + 3, bw, 3, n / cap, HRES_COL[r]); if (d) drawText(c, (d > 0 ? '+' : '') + d + (narrow ? '' : '/day'), x + 114 + bw, ry + 1, d < 0 ? HUI.bad : HUI.good); }
+      if (kn) { textS(c, String(n), x + 82, ry + 1, n >= cap ? HUI.bad : HUI.text); hBar(c, x + 108, ry + 3, bw, 3, n / cap, HRES_COL[r]); drawText(c, (d > 0 ? '+' : '') + d + (narrow ? '' : '/day'), x + 114 + bw, ry + 1, d < 0 ? HUI.bad : d > 0 ? HUI.good : HUI.mute); }   // (always, food too: 5.17)
       c.globalAlpha = 1;
-      if (hv) TOWN.tip = kn ? [[r.toUpperCase() + '  ' + n + ' of ' + cap, HRES_COL[r], HICON[r]], ['from: ' + HRES_INFO[r].from, HUI.paper], ['for: ' + HRES_INFO[r].use, HUI.dim], [d ? (d > 0 ? '+' : '') + d + ' a day, as things stand' : 'nothing comes in by itself yet', d < 0 ? HUI.bad : HUI.mute]] : [['NOT YET FOUND', HUI.mute], ['from: ' + HRES_INFO[r].from, HUI.dim]];
+      if (hv) TOWN.tip = kn ? hStockTip(r, n, cap, HEC.warn && HEC.warn[r]) : [['NOT YET FOUND', HUI.mute], ['from: ' + HRES_INFO[r].from, HUI.dim]];   // (each part of the flow: 90-flow.js)
       ly += 11;
     }
     ly += 3;

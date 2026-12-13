@@ -2,6 +2,21 @@
 
 Newest first.
 
+## The town: a store that says what it does, food and wood seen running out a day ahead, and the land's own ways
+
+- **The flow, part by part.** Point at wood or food in the top bar or on the stores page: every part of a day's flow, biggest first (*+110 woodcutters' camp, -13 the fire, -12 the gate*), and the net, which is what the store really does over a day, give or take a tenth. Food always shows its rate with the mouths (*-56 21 mouths*).
+- **Runs out, a day ahead.** When wood or food will run out within a day and a half, the feed says when, what eats it and what would help (*Food runs out tomorrow: 21 mouths 148 a day. Help: another FIELD (10 wood), or buy food in the realm (R)*). The forecast knows the yards and fields stop at dusk while the fire and the mouths go on. The chip turns red and **WORTH DOING NOW** carries the line. At dusk, if the store cannot feed the fire till dawn, it says that too.
+- **A price that would starve the fire.** After dusk a price whose wood would leave the fire short by morning shows that wood in amber; point at it for *LEAVES 5 WOOD*, and paying it says so in the feed.
+- **Hunger slows hands, not fields.** With nothing to eat your people work at half their pace; the fields go on as they were.
+- **The full store,** said with its size and where more room comes from (*The store is full (440 of each): raise the barn to a storehouse (+600)*), and not again for a fifth of a day. The tooltip says the same.
+- **Bundles you can see.** A woodcutter fells a tree for less long and carries five or six logs at a time; from a camp of two a bundle comes in about every ten to twelve seconds, with a pop. Two hands share the yard's work instead of one taking it all.
+- **While you were out.** Home after a while past the land: *While you were out: the woodcutters' camp brought in 31 wood.*
+- **Wood near home, always.** A couple of logs and a stone lie within about 400 px of the town's edge: taken to the last piece, by day more come down there, and they are kept with the town. A log near home lies there again in a day and a half.
+- **The land's own ways.** Each world's three traits are said once the fire is lit (*This land is CRAGGED, BARREN, STORM-WRACKED. BARREN: little grows here: fields matter*), stand on the hearth's card as **LAND**, and say what they do when pointed at (barren: berries give half; old growth: a log gives one more; bountiful: berries give half again).
+- **Staples at the market.** The realm's market always has 20 wood, 20 food and 20 stone at the realm's price, laid fresh each realm day.
+- **A hound hunts.** A hound at your heel runs down game near you and brings it in as food (*Rook runs down a stag*), then comes back to heel.
+- Every number of these is in `BALANCE_CONFIG` (`flow`, `gather.back`, `gather.home`).
+
 ## Raids you see coming, with a decision in them, and can come back from; rivals you can read and reach; soldiers worth having; and sieges you build for
 
 - **The horn, in time.** Never less than thirty seconds before the first of them can reach the walls: more with a watchtower (up to thirty-five seconds more) and more on EASY. Before it the strip says *SOMETHING ON THE WEST ROAD*, always the road they are really on; then *RAID ON THE WEST ROAD 0:34*, or with a watch *ODRAN, 6 STRONG, ON THE WEST ROAD 0:41*. The bell rings thirty seconds out, wherever you are. A raid's road goes round the town's land, never across it, and a band waits at the far end of it until it has been seen.

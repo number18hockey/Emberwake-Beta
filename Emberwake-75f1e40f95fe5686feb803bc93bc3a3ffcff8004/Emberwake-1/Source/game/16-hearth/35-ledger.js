@@ -150,14 +150,14 @@ function hBuildRow(c, x, y, w, h, B, home) {
   const tag = B.goal ? 'your goal' : B.have, nw = w - 36 - (tag ? textW(tag) + 6 : 0) - (B.goal ? 10 : 0); let nx = x + 32; if (B.goal) { c.drawImage(HUI_IC.star, nx, y + 2); nx += 10; }
   textS(c, fitText(B.n, nw), nx, y + 2, off && !B.goal ? HUI.dim : HUI.gold);
   if (tag) drawText(c, tag, x + w - 4 - textW(tag), y + 2, B.goal ? HUI.gold : HUI.mute);
-  { let cx = x + 32; if (B.c) { c.globalAlpha = off ? .7 : 1; cx += hCostRow(c, B.c, cx, y + 11, false) + 6; c.globalAlpha = 1; }
+  const tip0 = TOWN.tip; { let cx = x + 32; if (B.c) { c.globalAlpha = off ? .7 : 1; cx += hCostRow(c, B.c, cx, y + 11, false) + 6; c.globalAlpha = 1; }
     const note = B.why || B.room; if (note) drawText(c, fitText(note, x + w - 4 - cx), cx, y + 11, B.why ? HUI.bad : '#ffb04a'); }
   const tip = [[B.n, HUI.gold, HUI_IC.hammer], ...wrapText(B.d, 200).map(l => [l, HUI.paper])];
   if (B.lv && B.lv.length > 1) tip.push(['raised later: ' + B.lv.slice(1).map(s => s.toLowerCase()).join(', '), HUI.dim]);
   tip.push([B.kind === 'gate' ? 'it goes across a road, at the lamp' : B.kind === 'clear' ? 'on the land: over the trees you want gone' : B.kind === 'pave' ? 'on the land: over open ground or the road' : B.kind === 'brazier' ? 'just past the land: the ring it claims is land too' : B.kind === 'campfire' ? 'anywhere near where you stand, out in the country too' : 'anywhere on the land: ' + B.foot[0] + ' by ' + B.foot[1] + (B.foot[0] * B.foot[1] > 1 ? ' squares' : ' square') + (HB[B.kind] && HB[B.kind].decor ? ', and close up to others of its sort' : ''), HUI.mute]);
   if (B.room) tip.push([B.room, '#ffb04a']);
   if (B.why || !home) tip.push([B.why || 'walk home to lay it out', HUI.bad]); else tip.push([(mobileDevice ? 'touch it' : 'click it, or drag it') + (B.kind === 'gate' ? ', then a glowing gateway' : B.kind === 'clear' ? ', then mark the trees' : B.kind === 'pave' ? ', then press and drag over the ground' : ', then put it down on the land'), HUI.good]);
-  if (inR(x, y, w, h) && hLedTipOk()) { TOWN.tip = tip; hNeedOn(B.c); }
+  if (inR(x, y, w, h) && hLedTipOk()) { if (TOWN.tip === tip0) TOWN.tip = tip; hNeedOn(B.c); }   // (over its price, what the price says of the fire wins: hCostRow)
   if (!off) hit(x, y, w, h, () => hPlaceStart(B.kind, true), false, 'btn:build ' + B.kind);
 }
 
@@ -370,7 +370,9 @@ function hAdvice() {
   if (S.fire && S.low) out.push({ id: 'fire', ic: HUI_IC.fire, t: 'The fire burns low: the store has no wood for it.', col: HUI.bad, go: () => hLedger('town', 'stores'), where: 'the stores' });
   if (S.fire && !hFireWhy()) out.push({ id: 'raise', ic: HUI_IC.up, t: 'The fire can be raised to ' + HFIRE[S.fire + 1].n.toLowerCase() + '.', col: HUI.gold, go: go('0p'), where: 'the hearth\'s card (at home)' });
   if (S.fire && S.folk.length + S.army.length >= hBeds()) out.push({ id: 'beds', ic: HUI_IC.bed, t: 'Every bed is taken: nobody new will stay. Raise a home.', go: () => hLedger('build'), where: 'BUILD' });
-  if (S.stock.food < 25 && hRate('food') < 0) out.push({ id: 'food', ic: HICON.food, t: 'Food is running short: plant a field, or hunt.', col: HUI.bad, go: () => hLedger('build'), where: 'BUILD' });
+  // (5.16, 5.17: what runs out within a day or so, when, what eats it and what would help; and a night the store can't feed the fire through. 90-flow.js)
+  for (const r of ['wood', 'food']) { const R = HEC.warn && HEC.warn[r]; if (R) out.push({ id: r, ic: HICON[r], t: hRunsWords(r, R) + ' (' + R.eats + '). Help: ' + R.fix + '.', col: HUI.bad, go: r === 'food' ? () => hLedger('build') : () => hLedger('town', 'stores'), where: r === 'food' ? 'BUILD' : 'the stores' }); }
+  if (HEC.warn && HEC.warn.fire) out.push({ id: 'night', ic: HUI_IC.fire, t: 'The store can\'t feed the fire tonight: it wants ' + HEC.warn.fire.need + ' wood before dawn.', col: HUI.bad, go: () => hLedger('town', 'stores'), where: 'the stores' });
   { const cap = hCap(), full = HRES.find(r => S.stock[r] >= cap * .95 && cap > 0 && hKnown(r)); if (full) out.push({ id: 'full', ic: HICON[full], t: 'The store is full of ' + full + ': raise a store, or build another.', go: () => hLedger('build'), where: 'BUILD' }); }
   { const t = hTierLv() + 1, T = HTIER[t]; if (T && t >= 2 && T.need.length - hTierDone(t) === 1) { const N = hTierNeedOf(T.need.find(q => !hTierOk(q))); out.push({ id: 'tier', ic: hTierIc(t), t: 'Hearthhold could be a ' + T.n.toLowerCase() + ': it wants only ' + N.s + '.', col: HUI.gold, go: () => hLedger('quests', 'tiers'), where: 'QUESTS, TIERS' }); } }
   if (hVocDue()) out.push({ id: 'path', ic: HICON.ember, t: 'Hearthhold must choose who keeps it: a feudal commander or a high witch.', col: HUI.gold, go: () => hLedger('town', 'legacy'), where: 'THE TOWN, LEGACY' });   // (61-modes.js)

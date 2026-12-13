@@ -119,7 +119,7 @@ function hDraftOne() {
 }
 function hTrain(cls) {
   if (hTrainWhy(cls)) { sfx('deny'); return false; } const C = HCLS[cls], F = HS.folk, f = hFreeHand(), sq = hJoinSq();   // (4.5: the chosen squad, or the first with room: 81-muster.js)
-  F.splice(F.indexOf(f), 1); hPay(C.c);
+  F.splice(F.indexOf(f), 1); hPay(C.c, 'training a ' + C.n.toLowerCase());
   HS.army.push({ id: HS.aid = (HS.aid | 0) + 1, n: f.n, sk: f.sk, c: cls, xp: hTech('veteran') ? HRANK_XP[1] : 0, hp: 1, sq, tr: round(C.t * 60 * (hCreed('drill') ? .5 : 1)), k: 0, w: 0, u: null, aw: 0, day: hTownDay(), raids: 0 });   // (day: when they took up arms; raids: raids stood. 67-fallen.js tells them at the end)
   for (const q of F) if (q.draft) q.draft = 0;   // (a soldier made: anyone else drafted goes back to work)
   hSay(f.n + ' takes up the ' + C.w + ', for Squad ' + HSQ[sq].n + '. Training at the yard.', '#8ff5e6'); hAssign(); hDirty(); sfx('craft', 0); return true;
@@ -227,7 +227,7 @@ function hDrillWhy(i) {
   if (!HS.army.some(a => a.sq === i)) return 'nobody in the squad to drill'; const lack = hLack(D.c); return lack ? 'not enough ' + lack : '';
 }
 function hDrill(i) {
-  if (hDrillWhy(i)) { sfx('deny'); return false; } const Q = HS.sq[i], n = (Q.dl || 1) + 1; hPay(HDRILL[n].c); Q.dt = n; Q.dp = 0;
+  if (hDrillWhy(i)) { sfx('deny'); return false; } const Q = HS.sq[i], n = (Q.dl || 1) + 1; hPay(HDRILL[n].c, 'the drill'); Q.dt = n; Q.dp = 0;
   hSay('Squad ' + HSQ[i].n + ' goes to the yard to drill: ' + HDRILL[n].n.toLowerCase() + '.', '#8ff5e6'); sfx('drum', 0); hDirty(); return true;
 }
 function hDrillTick(n) {
@@ -727,6 +727,7 @@ function hHeelBrain(u) {
   const c = HU.cmd; if (!c || c.st === 'down') { u.tgt = null; return; } let t = u.tgt;
   if ((HU.t + u.id) % 10 === 0 || (t && !hAlive(t))) { t = hAlive(c.hurtBy) && HU.t - (c.hurtT | 0) < 240 ? c.hurtBy : hFoeNear(c, 130, (o, d) => d + hDist(u, o) * .5 - (o === u.tgt ? 20 : 0) + (o.flee > 0 ? 60 : 0)); if (t && (t.calm || hDist(c, t) > 200)) t = null; u.tgt = t; }
   if (t) { hFight(u, t, false); return; }
+  if (hHuntBrain(u, c)) return;   // (a hound runs down game: 90-flow.js)
   const a = c.ang + PI + ((u.heel | 0) - 1.5) * .7, open = hOpenLine(c.x, c.y, c.x + cos(a) * 20, c.y + sin(a) * 15, 0), x = open ? c.x + cos(a) * 20 : c.x, y = open ? c.y + sin(a) * 15 : c.y, d = hypot(x - u.x, y - u.y);
   if (d > 460) { u.x = u.px = c.x - cos(c.ang) * 14; u.y = u.py = c.y - sin(c.ang) * 14; u.path = null; } else if (d > 6) hWalkTo(u, x, y, d > 70 ? 1.3 : d > 24 ? 1.1 : .8);
 }

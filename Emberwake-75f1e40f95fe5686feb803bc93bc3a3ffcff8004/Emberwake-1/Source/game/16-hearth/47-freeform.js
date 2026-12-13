@@ -156,7 +156,7 @@ function hBuildAt(kind, x, y, seed) {
   if (!onlineCanBuild()) return null; x = round(x); y = round(y); seed = seed === undefined ? (Math.random() * 97) | 0 : seed | 0;
   if (hFreeWhy(kind, x, y, { seed })) { sfx('deny'); return null; }
   const S = HS, chk = HFREE.chk, key = kind === 'keep' ? HKEEP : 'b' + (S.lid = (S.lid | 0) + 1);
-  hPay(HB[kind].lv[0].c); S.lots[key] = { k: kind, lv: 0, up: 1, b: 0, seed, acc: 0, x, y }; S.queue.push(key);
+  hPay(HB[kind].lv[0].c, 'building the ' + HB[kind].lv[0].n.toLowerCase()); S.lots[key] = { k: kind, lv: 0, up: 1, b: 0, seed, acc: 0, x, y }; S.queue.push(key);
   if (chk.ruin.length) { for (const r of chk.ruin) delete S.ruins[r]; if (hAdd('stone', BALANCE_CONFIG.build.ruin.stone * chk.ruin.length, x)) hSay('Old stone, pulled out of the ruin. It will serve again.'); }
   if (chk.fell.length) hFellAdd(chk.fell, key);
   sfx('place', 0); hDirty(); return key;
