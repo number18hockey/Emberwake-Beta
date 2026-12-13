@@ -5,6 +5,7 @@
 <title>Emberwake</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230e0b14'/%3E%3Cpath d='M8 2c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 1-2 0-5 0-7z' fill='%23ff8a3d'/%3E%3Ccircle cx='8' cy='11' r='1.6' fill='%23ffd35a'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="api-config.js"></script>
 <style>
 html,body{margin:0;width:100%;height:100%;height:100dvh;background:#0e0b14;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
 canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixelated;image-rendering:crisp-edges;cursor:none;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -16106,7 +16107,7 @@ function drawHUD(c) {
   if (p.riposte > 0 && (G.time >> 2) & 1) textO(c, 'RIPOSTE READY', 15, 22, '#8ff5e6');
   if (!SETTINGS.fpsMode) { drawBless(c); drawMealHud(c); drawGadgetHud(c); }
   drawCoopHud(c);
-  if (G.savedNote) { const t = G.savedNote.t; c.globalAlpha = clamp((120 - t) / 30, 0, 1); textS(c, G.savedNote.ok ? (SAVE.db ? 'saved to your account' : 'saved') : 'could not save', 4, A ? 32 : 42, '#7ddc6f'); c.globalAlpha = 1; }
+  if (G.savedNote) { const t = G.savedNote.t; c.globalAlpha = clamp((120 - t) / 30, 0, 1); textS(c, !G.savedNote.ok ? 'could not save' : G.savedNote.syncing ? 'saved here; syncing' : G.savedNote.cloud || SAVE.db ? 'saved to your account' : 'saved', 4, A ? 32 : 42, '#7ddc6f'); c.globalAlpha = 1; }
   // hotbar
   const hb = hotbarLayout();
   { const W = heldOf(p); if (W && W.type === 'weapon' && !G.dialog) drawTempoHud(c, p, hb.x + hotN() * 19 - 31, hb.y - 9); }
@@ -17718,15 +17719,15 @@ const accountsLogoSc = () => VS.uw > 520 ? 5 : VS.uw > 380 ? 4 : 3;   // (the si
 const accountsLogo = () => VS.uh >= 300 && !kitTyping();
 const accountChosen = () => ACCOUNT.profiles.find(v => v.id === ACCOUNT.loginId) || null;
 const ACCOUNT_TXT = {
-  notYou: 'Not you? Choose your name in the ledger.',
+  notYou: 'Not you? Choose a local profile in the ledger.',
   legacy: 'This account is from before passwords. Choose one to keep it yours.',
-  who: 'Choose your name in the ledger, or make a new account.',
+  who: 'Choose a local profile, or make one. Website accounts sync worlds across devices.',
   welcome: 'No Wakers here yet.'
 };
 Object.assign(MENUS, {
   accounts: {
     col: '#ffb347', art: 'lantern', motes: 'lanterns', place: 'THE HEARTH', sound: 'fire', hero: false, glow: { x: .5, y: .92 },
-    idle: () => menuMode() === 'narrow' ? 'Every account has a password.' : 'Every account has a password. Accounts live in this browser.',
+    idle: () => menuMode() === 'narrow' ? 'Local profiles stay in this browser.' : 'Local profiles stay in this browser. Sign into your Emberwake account on the website to sync worlds.',
     // under the logo when it shows (the board runs straight on from the home page), else from the top
     top: () => accountsLogo() ? round(VS.uh * .06) + accountsLogoSc() * 8 + 24 : 8,
     // the hearth itself, at the bottom of the screen
@@ -17864,7 +17865,7 @@ function accountRow(c, i, x, y, w, h) {
   drawText(c, nw === 1 ? '1 world' : nw + ' worlds', nx, ty + 10, '#8b8fa3');
 }
 const accountDoorState = p => !p ? 'who' : ACCOUNT.active && ACCOUNT.active.id === p.id ? 'in' : !p.salt || !p.hash ? 'legacy' : 'sign';
-const accountInText = me => 'Signed in as ' + me.name + '. Your worlds are saved ' + (SAVE.db ? 'to your Claude account.' : 'in this browser.');
+const accountInText = me => 'Signed in as ' + me.name + '. Your worlds are saved ' + (SAVE.api ? 'to your Emberwake account.' : SAVE.db ? 'to your connected account.' : 'in this browser.');
 // how tall the door's body is in each state (so a short door can scroll it)
 function accountDoorH(st, cw, p) {
   const S = KIT.sizes, fh = KIT.T ? 34 : 28, L = s => wrapC(s, cw).length * 9;
@@ -18529,13 +18530,13 @@ function drawWorlds(c) {
   menuBackdrop(c, 'worlds'); kview('worlds');
   const S = KIT.sizes, L = SAVE.list, n = L.length, mode = menuMode(), narrow = mode === 'narrow', rowH = narrow ? (KIT.T ? 62 : 52) : (KIT.T ? 40 : 36), foot = S.bh + 10;
   WORLDS.sel = clamp(WORLDS.sel | 0, 0, max(0, n - 1));
-  const note = G.menuNote ? { text: G.menuNote, kind: 'err' } : G.worldNote ? { text: KIT.T ? G.worldNote.replace('press P and choose', 'tap MENU and choose') : G.worldNote, kind: 'ok' } : null, cw = min(460, VS.uw - (narrow ? 12 : 24));
+  const note = G.menuNote ? { text: G.menuNote, kind: 'err' } : SAVE.note ? { text: SAVE.note, kind: 'warn' } : G.worldNote ? { text: KIT.T ? G.worldNote.replace('press P and choose', 'tap MENU and choose') : G.worldNote, kind: 'ok' } : null, cw = min(460, VS.uw - (narrow ? 12 : 24));
   const noteH = note ? wrapC(note.text, cw - 24).length * 9 + 4 : 0, F0 = menuFrame('worlds', 460, 400), heroChip = narrow && F0.hero;
   const chipH = narrow && ACCOUNT.active ? S.sm + 6 : 0, listH = n ? n * rowH : 46;
   const F = menuFrame('worlds', 460, 29 + listH + 4 + noteH + foot + (heroChip ? 0 : chipH));
   menuHero(c, 'worlds', F);
-  const store = SAVE.db ? 'saved to your Claude account' : 'saved in this browser';
-  const K = kcard(c, F.x, F.y, F.w, F.h, 'worlds', 'YOUR WORLDS', { foot: true, i: 0, right: narrow ? (SAVE.db ? 'ON CLAUDE' : 'IN THIS BROWSER') : (c, rx, ry) => worldsChip(c, rx, KIT.T ? ry - 2 : ry) });
+  const store = SAVE.api ? (SAVE.status === 'syncing' ? 'syncing to your Emberwake account' : 'saved to your Emberwake account') : SAVE.db ? 'saved to your connected account' : 'saved in this browser';
+  const K = kcard(c, F.x, F.y, F.w, F.h, 'worlds', 'YOUR WORLDS', { foot: true, i: 0, right: narrow ? (SAVE.api ? SAVE.status === 'syncing' ? 'SYNCING' : 'ON EMBERWAKE' : SAVE.db ? 'IN YOUR ACCOUNT' : 'IN THIS BROWSER') : (c, rx, ry) => worldsChip(c, rx, KIT.T ? ry - 2 : ry) });
   let top = K.by;
   if (narrow && ACCOUNT.active) {
     if (F.hero && F.hero.h >= 120) { const cy = round(F.hero.y + F.hero.h / 2) - 8 + 44; worldsChip(c, round(VS.uw / 2) + round((min(textW(ACCOUNT.active.name) + 14, 110) + S.gap + (KIT.T ? 64 : 56)) / 2), cy); }
@@ -25168,7 +25169,7 @@ function pingTick(now) {
 //  Worlds belong to an account: a name and a password kept in this
 //  browser. Each account has its own list of worlds.
 // ============================================================
-const SAVE = { db: null, uid: null, list: [], busy: false, pending: null, status: 'local', note: '' };
+const SAVE = { db: null, uid: null, list: [], busy: false, pending: null, status: 'local', note: '', api: false, revisions: {} };
 // form: 'list' | 'create' | 'look'; loginId: the row chosen in the ledger; msg: {text, kind} for the board; err: a field's
 // complaint by its key; show: the password shown as typed; worlds: how many worlds each account keeps (read on entry);
 // dimT: when a wrong password dimmed the lantern
@@ -25184,6 +25185,7 @@ const accountId = () => ACCOUNT.active ? ACCOUNT.active.id : 'none';
 const dpath = (k, owner = accountId()) => 'data/users/' + SAVE.uid + '/accounts/' + owner + '/' + k;
 const profileKey = k => 'ew2.p.' + accountId() + '.' + k;
 const profilePath = (id, k) => 'ew2.p.' + id + '.' + k;
+function onlineSaveAvailable() { return typeof ONLINE !== 'undefined' && !!ONLINE.token && !!ONLINE.profileId && ACCOUNT.active && ACCOUNT.active.id === ONLINE.profileId && typeof accountApi === 'function'; }
 function readAccountProfiles() { try { const a = JSON.parse(LS.get('ew2.accounts') || '[]'); return Array.isArray(a) ? a.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string') : []; } catch (e) { return []; } }
 function writeAccountProfiles() { return LS.set('ew2.accounts', JSON.stringify(ACCOUNT.profiles)); }
 function accountBoot() {
@@ -25331,6 +25333,21 @@ function accountSaveProfile() {
     ACCOUNT.active.skin = G.skin; ACCOUNT.active.hat = G.hat; ACCOUNT.active.trail = G.trail | 0;
     writeAccountProfiles();
   }
+  if (onlineSaveAvailable()) accountApi('profile', { skin: G.skin | 0, hat: G.hat | 0 }).catch(async e => {
+    console.warn('Could not sync the player look:', e.message);
+    if (e.status !== 400 && e.status !== 403) return;
+    try {
+      const remote = await accountApi('profile');
+      if (!onlineSaveAvailable()) return;
+      G.skin = clamp(remote.profile.equipped.skin | 0, 0, SKINS.length - 1);
+      G.hat = clamp(remote.profile.equipped.hat | 0, 0, 3);
+      ACCOUNT.active.skin = G.skin; ACCOUNT.active.hat = G.hat;
+      writeAccountProfiles();
+      accountSay('That look is not unlocked on your Emberwake account yet.', 'warn');
+    } catch (restoreError) {
+      console.warn('Could not restore the account look:', restoreError.message);
+    }
+  });
   if (typeof brProfile === 'function' && typeof brSaveProfile === 'function') {
     const p = brProfile(); p.equipped = { skin: G.skin | 0, hat: G.hat | 0, trail: G.trail | 0 }; brSaveProfile(p);
   }
@@ -25347,6 +25364,30 @@ function saveBoot() {
   if (!ACCOUNT.active) return;
   const owner = accountId();
   SAVE.list = readLocalIndex(); sortWorlds();
+  SAVE.db = null; SAVE.uid = null; SAVE.api = onlineSaveAvailable(); SAVE.revisions = {}; SAVE.note = '';
+  if (SAVE.api) {
+    SAVE.status = 'syncing';
+    accountApi('worlds').then(result => {
+      if (accountId() !== owner || !Array.isArray(result.worlds)) return;
+      for (const meta of result.worlds) {
+        if (!meta || typeof meta.id !== 'string') continue;
+        SAVE.revisions[meta.id] = meta.revision | 0;
+        const i = SAVE.list.findIndex(local => local.id === meta.id);
+        if (i < 0) SAVE.list.push(Object.assign({}, meta, { cloud: true }));
+        else if ((meta.savedAt || 0) > (SAVE.list[i].savedAt || 0)) SAVE.list[i] = Object.assign({}, meta, { cloud: true });
+        else SAVE.list[i].cloud = true;
+      }
+      sortWorlds(); writeLocalIndex(); SAVE.status = 'cloud'; SAVE.note = '';
+      brSyncProfile(owner); ffaSyncProfile(owner);
+    }).catch(error => {
+      if (accountId() === owner) {
+        SAVE.status = 'local';
+        SAVE.note = 'Cloud sync unavailable; this browser still has your local worlds.';
+        console.warn('Could not load cloud worlds:', error.message);
+      }
+    });
+    return;
+  }
   try {
     if (!(window.claude && window.claude.use)) return;
     Promise.all([window.claude.use('user'), window.claude.use('db')]).then(async ([user, db]) => {
@@ -25393,15 +25434,26 @@ function saveWorld(quiet) {
   const okLocal = LS.set(profileKey('w.' + WORLD.id), JSON.stringify(data));
   const i = SAVE.list.findIndex(m => m.id === WORLD.id); if (i < 0) SAVE.list.unshift(meta); else SAVE.list[i] = Object.assign(SAVE.list[i], meta);
   sortWorlds(); writeLocalIndex(); G.dirty = false; G.saveT = 0;
-  if (SAVE.db) { SAVE.pending = { data, owner: accountId(), worlds: SAVE.list.map(m => Object.assign({}, m)) }; if (!SAVE.busy) pumpSaves(); }
+  if (SAVE.db || SAVE.api) { SAVE.pending = { data, owner: accountId(), worlds: SAVE.list.map(m => Object.assign({}, m)) }; if (!SAVE.busy) pumpSaves(); }
   if (WORLD.hearth && ONLINE && ONLINE.token && ONLINE.role) onlineSaveTown(data);
-  if (!quiet) G.savedNote = { t: 0, ok: okLocal || !!SAVE.db };
+  if (!quiet) G.savedNote = { t: 0, ok: okLocal || !!SAVE.db, syncing: !!SAVE.api };
 }
 async function pumpSaves() {
   SAVE.busy = true;
-  while (SAVE.pending && SAVE.db) {
+  while (SAVE.pending && (SAVE.db || SAVE.api)) {
     const pending = SAVE.pending, data = pending.data, owner = pending.owner; SAVE.pending = null;
     try {
+      if (SAVE.api) {
+        if (accountId() !== owner || !onlineSaveAvailable()) continue;
+        const result = await accountApi('worlds/save', { snapshot: data, revision: SAVE.revisions[data.id] || 0 });
+        SAVE.revisions[data.id] = result.revision | 0;
+        const meta = pending.worlds.find(world => world.id === data.id); if (meta) meta.cloud = true;
+        if (accountId() === owner) {
+          SAVE.status = 'cloud'; SAVE.note = '';
+          if (G.state === 'play' && WORLD.id === data.id) G.savedNote = { t: 0, ok: true, cloud: true };
+        }
+        continue;
+      }
       const mods = data.mods || '', parts = []; for (let i = 0; i < mods.length; i += 180000) parts.push(mods.slice(i, i + 180000));
       for (let k = 0; parts.length > 1 && k < parts.length; k++) await withTimeout(SAVE.db.doc(dpath('w-' + data.id + '-m' + k, owner)).set({ s: parts[k] }), 15000);
       await withTimeout(SAVE.db.doc(dpath('w-' + data.id, owner)).set(Object.assign({}, data, { mods: parts.length > 1 ? '' : mods, mparts: parts.length > 1 ? parts.length : 0 })), 15000);
@@ -25409,6 +25461,17 @@ async function pumpSaves() {
       await withTimeout(SAVE.db.doc(dpath('index', owner)).set({ worlds: pending.worlds.map(l => { const c = Object.assign({}, l); delete c.cloud; return c; }) }), 15000);
       if (accountId() === owner) SAVE.status = 'cloud';
     } catch (e) {
+      if (SAVE.api) {
+        if (accountId() === owner) {
+          SAVE.status = e && e.status === 409 ? 'conflict' : 'local';
+          SAVE.note = e && e.status === 409
+            ? 'This world changed on another device. Reopen it before syncing.'
+            : 'Cloud save failed; your local copy is still available.';
+          if (G.state === 'play' && WORLD.id === data.id) G.savedNote = { t: 0, ok: true, cloud: false };
+          console.warn('Could not sync world to the account:', e && e.message ? e.message : e);
+        }
+        continue;
+      }
       const c = e && e.code; if (accountId() === owner) SAVE.status = c === 'quota_exceeded' ? 'cloud full' : 'local';
       if (c === 'invalid_argument' || c === 'revoked' || c === 'not_granted' || c === 'quota_exceeded') SAVE.db = null;
     }
@@ -25425,7 +25488,15 @@ async function loadWorldData(id) {
     local = JSON.parse(raw || 'null');
   } catch (e) { }
   let remote = null;
-  if (SAVE.db) {
+  if (SAVE.api) {
+    try {
+      const saved = await accountApi('worlds/' + encodeURIComponent(id));
+      remote = saved && saved.snapshot ? saved.snapshot : null;
+      if (saved && Number.isInteger(saved.revision)) SAVE.revisions[id] = saved.revision;
+    } catch (e) {
+      if (!e || e.status !== 404) console.warn('Could not load the cloud world:', e && e.message ? e.message : e);
+    }
+  } else if (SAVE.db) {
     try {
       const s = await withTimeout(SAVE.db.doc(dpath('w-' + id, owner)).get(), 9000);
       if (s && s.exists) {
@@ -25443,7 +25514,11 @@ function deleteWorld(id) {
   // to remove. The world goes first and the list is written after it, so that in a full store the list has the room just freed)
   if (accountId() === 'guest' || LS.get(profileKey('w.' + id)) === null) LS.del('ew2.w.' + id); LS.del(profileKey('w.' + id)); writeLocalIndex();
   const worlds = SAVE.list.map(l => Object.assign({}, l));
-  if (SAVE.db && m) (async () => {
+  if (SAVE.api && m) (async () => {
+    try { await accountApi('worlds/delete', { worldId: id }); delete SAVE.revisions[id]; SAVE.note = ''; }
+    catch (e) { SAVE.note = 'Could not remove the cloud copy; it may appear again after sync.'; console.warn(SAVE.note, e && e.message ? e.message : e); }
+  })();
+  else if (SAVE.db && m) (async () => {
     try {
       const s = await withTimeout(SAVE.db.doc(dpath('w-' + id, owner)).get(), 9000); const n = s && s.exists ? (s.data().mparts || 0) : 0;
       for (let k = 0; k < n; k++) await SAVE.db.doc(dpath('w-' + id + '-m' + k, owner)).delete();
@@ -26654,7 +26729,8 @@ function onlineSetPermission(permission) {
 function accountApi(path, body, method) {
   const headers = { 'Content-Type': 'application/json' };
   if (ONLINE.token) headers.Authorization = 'Bearer ' + ONLINE.token;
-  return fetch('/api/' + path, {
+  const apiBase = String(window.EMBERWAKE_API_BASE || '').replace(/\/+$/, '');
+  return fetch((apiBase || '') + '/api/' + path, {
     method: method || (body === undefined ? 'GET' : 'POST'),
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -26666,7 +26742,11 @@ function accountApi(path, body, method) {
     let data;
     try { data = await response.json(); }
     catch (e) { throw new Error('The account service returned an unreadable response.'); }
-    if (!response.ok) throw new Error(data && typeof data.error === 'string' ? data.error : 'The account request failed.');
+    if (!response.ok) {
+      const error = new Error(data && typeof data.error === 'string' ? data.error : 'The account request failed.');
+      error.status = response.status;
+      throw error;
+    }
     return data;
   }).catch(error => {
     if (error instanceof TypeError) throw new Error('Account service unavailable. Open the game from its online service.');
@@ -26897,6 +26977,74 @@ function onlineReadToken() {
   try { return localStorage.getItem('ew.account.token') || sessionStorage.getItem('ew.account.token') || ''; }
   catch (e) { return ''; }
 }
+async function onlineRefreshWorldIndex() {
+  const result = await accountApi('worlds');
+  SAVE.list = readLocalIndex();
+  for (const meta of result.worlds || []) {
+    if (!meta || typeof meta.id !== 'string') continue;
+    SAVE.revisions[meta.id] = meta.revision | 0;
+    const index = SAVE.list.findIndex(local => local.id === meta.id);
+    if (index < 0) SAVE.list.push(Object.assign({}, meta, { cloud: true }));
+    else if ((meta.savedAt || 0) > (SAVE.list[index].savedAt || 0)) SAVE.list[index] = Object.assign({}, meta, { cloud: true });
+    else SAVE.list[index].cloud = true;
+  }
+  SAVE.api = true; SAVE.status = 'cloud'; sortWorlds(); writeLocalIndex();
+}
+async function onlineOpenRequestedWorld() {
+  const params = new URLSearchParams(location.search);
+  const worldId = params.get('worldId'), galleryId = params.get('galleryWorld');
+  if (!worldId && !galleryId) return false;
+  if (!ONLINE.token) {
+    accountShow('auth', 'Sign in to open or copy this account world.');
+    return true;
+  }
+  try {
+    await onlineRefreshWorldIndex();
+    if (worldId) {
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(worldId)) throw new Error('That world link is invalid.');
+      const meta = SAVE.list.find(world => world.id === worldId);
+      if (!meta) throw new Error('That cloud world was not found on this account.');
+      history.replaceState(null, '', location.pathname);
+      await openWorld(meta);
+      return true;
+    }
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(galleryId)) throw new Error('That gallery link is invalid.');
+    const published = await accountApi('worlds/gallery/' + encodeURIComponent(galleryId));
+    const copy = Object.assign({}, published.snapshot);
+    const id = Date.now().toString(36) + ((Math.random() * 46656) | 0).toString(36);
+    copy.id = id;
+    copy.name = ((copy.name || 'Untitled world') + ' (copy)').slice(0, 60);
+    copy.savedAt = Date.now();
+    copy.gcode = sigNewCode();
+    const meta = {
+      id, name: copy.name, seed: copy.seed, size: copy.size, shape: copy.shape,
+      mode: copy.mode, skin: copy.skin, e: copy.e, v: copy.v,
+      endless: copy.endless, savedAt: copy.savedAt, played: copy.played,
+      gcode: copy.gcode, land: copy.land, dimv: copy.dimv,
+      hearth: copy.hearth ? 1 : 0
+    };
+    SAVE.list.unshift(meta); sortWorlds();
+    if (!LS.set(profileKey('w.' + id), JSON.stringify(copy)) ||
+        !LS.set(profileKey('index'), JSON.stringify(SAVE.list))) {
+      throw new Error('This browser could not store the copied world. Free some storage and try again.');
+    }
+    try {
+      const saved = await accountApi('worlds/save', { snapshot: copy, revision: 0 });
+      SAVE.revisions[id] = saved.revision | 0;
+      meta.cloud = true;
+    } catch (error) {
+      SAVE.status = 'local';
+      SAVE.note = 'The copy is saved in this browser, but cloud sync failed.';
+      console.warn(SAVE.note, error.message);
+    }
+    history.replaceState(null, '', location.pathname);
+    await openWorld(meta);
+    return true;
+  } catch (error) {
+    accountShow('menu', error.message);
+    return true;
+  }
+}
 async function onlineAuthenticate(create) {
   if (ONLINE.busy) return;
   const get = id => document.getElementById(id)?.value || '';
@@ -26915,7 +27063,7 @@ async function onlineAuthenticate(create) {
     document.getElementById('accountPassword').value = '';
     document.getElementById('accountConfirm')?.value && (document.getElementById('accountConfirm').value = '');
     await onlineEnsureProfile();
-    onlineMenu(create ? 'Account created.' : 'Welcome back.');
+    if (!(await onlineOpenRequestedWorld())) onlineMenu(create ? 'Account created.' : 'Welcome back.');
   } catch (e) { accountNote(e.message, true); }
   finally { ONLINE.busy = false; }
 }
@@ -26939,12 +27087,15 @@ async function onlineResetPassword() {
 async function onlineEnsureProfile() {
   const key = ONLINE.user.username.toLowerCase();
   ONLINE.profileId = 'online-' + key;
+  const result = await accountApi('profile');
   let profile = ACCOUNT.profiles.find(p => p.id === ONLINE.profileId);
   if (!profile) {
     profile = { id: ONLINE.profileId, name: ONLINE.user.username, skin: 0, hat: 0, trail: 0 };
     ACCOUNT.profiles.push(profile);
     if (!writeAccountProfiles()) throw new Error('Could not save this account profile in the browser.');
   }
+  profile.skin = clamp(result.profile.equipped.skin | 0, 0, SKINS.length - 1);
+  profile.hat = clamp(result.profile.equipped.hat | 0, 0, 3);
   if (!accountSwitch(profile.id)) throw new Error('Could not activate this account profile.');
 }
 function onlineClearPlayers() {
@@ -26956,7 +27107,11 @@ async function onlineStart() {
   const reset = new URLSearchParams(location.search).get('reset');
   if (reset) { ONLINE.resetToken = reset; accountShow('reset'); return; }
   const token = onlineReadToken();
-  if (!token) { onlineHide(); return; }
+  if (!token) {
+    if (new URLSearchParams(location.search).has('worldId') || new URLSearchParams(location.search).has('galleryWorld')) accountShow('auth', 'Sign in to open or copy this account world.');
+    else onlineHide();
+    return;
+  }
   ONLINE.token = token;
   try {
     await onlineEnsureProfileFromSession();
@@ -26973,7 +27128,7 @@ async function onlineStart() {
       else accountShow('waiting');
       return;
     }
-    onlineHide();
+    if (!(await onlineOpenRequestedWorld())) onlineHide();
   } catch (e) {
     ONLINE.token = ''; ONLINE.user = null;
     try { localStorage.removeItem('ew.account.token'); sessionStorage.removeItem('ew.account.token'); } catch (err) { }
@@ -27287,6 +27442,7 @@ async function onlineBuy(listingId) {
 window.setInterval(() => { if (ONLINE.token && ONLINE.role) onlinePoll(); }, 2500);
 window.setInterval(onlinePlayerPulse, 400);
 window.setInterval(onlinePeerPoll, 600);
+window.addEventListener('load', () => { onlineStart(); }, { once: true });
 
 // ============================================================
 //  THE HEARTH

@@ -329,6 +329,10 @@ def build_app(page):
     for f in ('window.js', 'Emberwake.icns'):
         shutil.copy(os.path.join(MAC_DIR, f), os.path.join(res, f))
     open(os.path.join(res, 'game', 'index.html'), 'w', encoding='utf-8').write(page)
+    # (the page asks for api-config.js beside itself: the online service's address, off unless it is set)
+    cfg = os.path.join(os.path.dirname(OUT_APP), 'api-config.js')
+    if os.path.exists(cfg):
+        shutil.copy(cfg, os.path.join(res, 'game', 'api-config.js'))
     print('app    Emberwake.app')
 
 
