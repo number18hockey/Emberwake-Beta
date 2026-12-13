@@ -88,18 +88,21 @@ function hUnitTick(u) {
   else if (u.st === 'wind') { if (--u.stT <= 0) hStrike(u); }
   else if (u.st === 'rec') { if (--u.stT <= 0) { u.st = 'idle'; u.cd = max(u.cd, round((2 + Math.random() * 12) * (1.5 - u.skill))); } }
   u.mx = null; u.pace = 1; u.brace = 0;
-  if (u.flee > 0) hFleeStep(u); else if (u.brain) u.brain(u);
+  if (u.rout) hRoutStep(u); else if (u.flee > 0) hFleeStep(u); else if (u.brain) u.brain(u);   // (4.15: routed, off the map: 7-raids.js)
   if (HWITCH.zones.length) hWitchDodge(u);   // (something about to land where they stand: out of it, if they see it in time)
   if (u.nerve < 900 && (HU.t + u.id) % 20 === 0) hMorale(u);
   hMove(u);
 }
+// two of one side both at close quarters with their foes stand a little further apart, so that each is seen as a shape of
+// its own (3.8, view.crowd); marching or standing in rank they keep their places (16-squads.js: 11 px)
+function hCrowded(u, o) { const C = BALANCE_CONFIG.view.crowd, a = u.tgt, b = o.tgt; return !!(a && b && !a.dead && !b.dead && hypot(u.x - a.x, u.y - a.y) < C.near && hypot(o.x - b.x, o.y - b.y) < C.near); }
 function hMove(u) {
   let vx = 0, vy = 0, want = 0; const K = u.st === 'stun' ? 0 : u.st === 'wind' ? (u.lung ? 0 : .25) : u.st === 'rec' ? .45 : u.st === 'roll' || u.st === 'guard' ? 0 : 1;
   if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * hTreePaceK(u) * K * (u.lame > HU.t ? .55 : 1) * (u.limp && u.hp < u.maxhp * BALANCE_CONFIG.beasts.limp.at ? BALANCE_CONFIG.beasts.limp.pace : 1) * (u.haste > HU.t ? 1.22 : 1) * (u.team === 0 && HWAY.kept ? hWayPace(u) : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
   if (u.dash) { vx += u.dash[0]; vy += u.dash[1]; if (--u.dash[2] <= 0) u.dash = null; }
   // bodies do not pass through one another
   if (!u.ghost) hNear(u.x, u.y, 14, o => {
-    if (o === u || o.dead || o.st === 'down' || o.fly !== u.fly || o.ghost) return; const dx = u.x - o.x, dy = u.y - o.y, d = hypot(dx, dy), m = u.r + o.r + (o.team === u.team ? 1.5 : 0);
+    if (o === u || o.dead || o.st === 'down' || o.fly !== u.fly || o.ghost) return; const dx = u.x - o.x, dy = u.y - o.y, d = hypot(dx, dy), m = u.r + o.r + (o.team === u.team ? (hCrowded(u, o) ? BALANCE_CONFIG.view.crowd.gap : 1.5) : (o.tgt === u || u.tgt === o) && !u.cap && !o.cap ? BALANCE_CONFIG.view.crowd.foe : 0);
     if (d < m && d > .01) { const k = (m - d) * (o.team === u.team ? .2 : .42) * min(2, o.mass / u.mass); vx += dx / d * k; vy += dy / d * k; } else if (d <= .01) { vx += hh(u.id, o.id, 3) - .5; vy += hh(o.id, u.id, 4) - .5; }
   });
   vx += u.kx; vy += u.ky; u.kx *= .78; u.ky *= .78; if (abs(u.kx) < .05) u.kx = 0; if (abs(u.ky) < .05) u.ky = 0;
@@ -198,7 +201,7 @@ function hStrike(u) {
   const K = HKIT[u.kit], a = u.aa; u.st = 'rec'; u.stT = round(K.rec * (u.fast || 1)); u.struck = HU.t;
   if (u.setp) { u.setp = 0; u.hitMul = 0; return; }   // (a captain's great blow is its own, and lands with its mark: 51-siege.js)
   const canDamageTarget = o => onlineCanBuild() || !!o && o.team === 1 && !!(o.kind || o.beast);
-  if (K.range) { const t = u.atkT; if (hAlive(t) && canDamageTarget(t)) { hShoot(u, t, K); if (u.twin && (u.shots = (u.shots | 0) + 1) % 3 === 0) hShoot(u, t, K); } else if (u.aimAt && onlineCanBuild()) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); u.hitMul = 0; return; }
+  if (K.range) { const t = u.atkT; if (hAlive(t) && canDamageTarget(t)) { hShoot(u, t, K); if (u.twin && (u.shots = (u.shots | 0) + 1) % 3 === 0) hShoot(u, t, K); } else if (u.hack && u.hackT > HU.t && onlineCanBuild() && hBlockNear(u, u.hack, 14)) hHackBlock(u, u.hack, K.dmg * u.dm * BALANCE_CONFIG.raid.commit.bowHack); else if (u.aimAt && onlineCanBuild()) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); u.hitMul = 0; return; }   // (a bow at a gate with nobody to shoot: 16-squads.js)
   if (K.lunge) { u.dash = [cos(a) * K.lunge, sin(a) * K.lunge, 5]; }
   const reach = K.reach + (K.lunge ? K.lunge * 3 : 0) + (u.rch || 0), hits = []; hFx('slash', u.x + cos(a) * 6, u.y + sin(a) * 6 - 9, { a, r: reach, arc: K.arc, life: 8, team: u.team, col: hRuneSlash(u) });
   hNear(u.x, u.y, reach + 10, o => {
@@ -222,7 +225,7 @@ function hHit(a, v, dmg, o) {
   o = o || {}; const K = o.kit || HKIT.fist, from = o.arrow ? o.ang + PI : atan2((a ? a.y : v.y) - v.y, (a ? a.x : v.x + 1) - v.x);
   let rel = from - v.ang; rel = abs(atan2(sin(rel), cos(rel)));   // 0: the blow comes from where they are looking
   const rear = rel > 2.1, side = !rear && rel > 1.15, big = v.mass > 1.6; let blocked = false, word = '';
-  if (v.inv > 0) return 0;
+  if (v.inv > 0 || (a && a.rout)) return 0;   // (a raider who has run deals nothing more: 4.15)
   hAnswerHit(a, v, K);   // (a raider counts the warden's spells on him; a fire-raiser turns on whoever strikes it: 77-answer.js)
   // a set pike stops a charge, and the charger takes the point
   if (v.sq && o.arrow) v.sq.arrT = HU.t + 150;   // (arrows are falling on them: shields up)

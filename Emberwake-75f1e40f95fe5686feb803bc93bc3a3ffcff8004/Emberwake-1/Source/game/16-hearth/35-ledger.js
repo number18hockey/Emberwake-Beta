@@ -396,7 +396,7 @@ function hLog(text, col) { const L = TOWN.log; if (L.length && L[0].text === tex
 function hLedKeys(c, x, y, w, h) {
   const K = [['WALKING AND FIGHTING', [['W A S D', 'walk'], ['SHIFT', 'run'], ['LEFT MOUSE', 'strike: the third in a row is heavy'], ['RIGHT MOUSE', 'guard'], ['SPACE', 'roll'], ['E', 'use; hold it to work'], ['Z X C V', 'the four spells to hand'], ['H', 'a salve'], ['G', 'throw a fire pot']]],
     ['THE TOWN', [['B', 'build'], ['T', 'the town: stores, and people (L)'], ['K', 'the army'], ['F', 'forge & magic'], ['U', 'upgrades'], ['J', 'quests'], ['M', 'the war table'], ['R', 'the realm']]],
-    ['COMMAND', [['Q (hold)', 'the order wheel'], ['1 2 3, 4, 0', 'a squad, the pack, all'], ['TAB', 'look down on the field'], ['DRAG', 'from above: choose squads in a box'], ['ESC', 'put away, shut, or the menu'], ['1x 2x 3x', 'how fast the day goes (top right)']]]];
+    ['COMMAND', [['Q (hold)', 'the order wheel'], ['1 2 3, 4, 0', 'a squad, the pack, all'], ['TAB', 'look down on the field'], ['DRAG', 'from above: choose squads in a box'], ['SHIFT CLICK', 'a squad: add it to those chosen'], ['ESC', 'put away, shut, or the menu'], ['1x 2x 3x', 'how fast the day goes (top right)']]]];
   const cols = w >= 380 ? 2 : 1, cw = floor((w - 8 * (cols - 1)) / cols); let col = 0, ly = y;
   for (const [hd, rows] of K) {
     if (cols > 1 && hd === 'THE TOWN') { col = 1; ly = y; }

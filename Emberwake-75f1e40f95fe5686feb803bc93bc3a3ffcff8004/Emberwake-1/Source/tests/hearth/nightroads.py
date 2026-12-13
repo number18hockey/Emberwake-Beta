@@ -53,11 +53,12 @@ t.check('and nothing else hostile came up out of the dark: the old spawner sends
 
 # ---------------- the light ----------------
 # (a waystone of the country burns: its safe ground, and the roads of its region, are lit)
-L = t.js("""(() => { const S = HC.way.stones.filter(s => !HC.regs[s.reg].home), tw = HC.tw, at = i => [HC.x0 + (i % tw) * 16 + 8, HC.y0 + Math.floor(i / tw) * 16 + 8], road = i => HC.k[i] === HK.road || HC.k[i] === HK.bridge;
+# (in a region other than the walking spot's: a lit road beside the spot would keep the dark off it, and the walks below are there)
+L = t.js("""((spr) => { const S = HC.way.stones.filter(s => !HC.regs[s.reg].home && s.reg !== spr), tw = HC.tw, at = i => [HC.x0 + (i % tw) * 16 + 8, HC.y0 + Math.floor(i / tw) * 16 + 8], road = i => HC.k[i] === HK.road || HC.k[i] === HK.bridge;
   for (const s of S) { const R = HC.regs[s.reg], far = i => { const [x, y] = at(i); return hRegAt(x, y) === R && Math.hypot(x - s.x, y - s.y) > BALANCE_CONFIG.travel.stone.safe + 60 && !hOnClaim(x, y, 600); };
     for (let i0 = 0; i0 < HC.k.length; i0++) { if (!road(i0) || !far(i0)) continue; const chain = [i0], seen = new Set(chain);   // (a stretch of road, tile by tile)
       while (chain.length < 60) { const i = chain[chain.length - 1], nx = [i + 1, i - 1, i + tw, i - tw, i + tw + 1, i + tw - 1, i - tw + 1, i - tw - 1].find(j => j >= 0 && j < HC.k.length && !seen.has(j) && road(j) && far(j) && Math.abs((j % tw) - (i % tw)) <= 1); if (nx === undefined) break; chain.push(nx); seen.add(nx); }
-      if (chain.length >= 24) { HS.way.lit[s.reg] = hTownDay(); hWayKeptFix(); return [s.reg, chain.map(at), [s.x, s.y]]; } } } return null; })()""")
+      if (chain.length >= 24) { HS.way.lit[s.reg] = hTownDay(); hWayKeptFix(); return [s.reg, chain.map(at), [s.x, s.y]]; } } } return null; })(""" + str(sp[2]) + ")")
 t.check('a burning waystone, with a stretch of road of its own out in the dark', bool(L) and len(L[1]) >= 24, L and [L[0], len(L[1])])
 reg, pts = L[0], L[1]
 r = t.js("""(([x, y]) => { const near = (a, b) => [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]].some(([dx, dy]) => [HK.road, HK.bridge].includes(hKindAt(a + dx, b + dy)));

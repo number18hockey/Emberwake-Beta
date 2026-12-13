@@ -10,7 +10,10 @@
 //                    its forge, carried home. A stronghold taken counts toward the town's next tier (45-tiers.js)
 //    the telling     a card when the last of them is down (the foes put down, who of yours fell, who earned a rank,
 //                    what waits in its stores), your banner climbing its pole when it is yours, and a card of what
-//                    that opened; and when the town grows a tier, the hearthfire surges up
+//                    that opened (4.8: WHAT THIS OPENED, a picture to each line and a line only where it is so: the
+//                    arms the forge can make now, with the way to it; the waystone; the cart each morning; what was
+//                    in its forge). Both stand until they are closed, after their banner and before any toast
+//                    (68-messages.js); and when the town grows a tier, the hearthfire surges up
 //    How much of each: BALANCE_CONFIG.conquest
 // ================================================================
 const HCONQ = { regs: null, tal: {}, raise: [], surge: 0, nk: 1, old: 0 };
@@ -70,11 +73,12 @@ function hForgeArms() { const f = hForgeLv(); return f ? f + hSpoilMetal() : 0; 
 function hConquer(s, K, x, y) {
   const S = HS, Q = S && S.conq; if (!Q || !s || Q.sites[s.id] !== undefined) return null;
   const C = BALANCE_CONFIG.conquest, rank = K ? HCT_RANK[K.tier] : 3, was = [hFlankHeld(-1, s), hFlankHeld(1, s)], R = HC.regs[s.reg], got = [], rv = s.kind === 'hold' ? hRivalOf(s) : null;
+  const fl0 = hForgeArms(), cart0 = hCartSum(s.id), card = [];   // (4.8: what the forge could make, and what the carts brought, before: the card says what changed)
   Q.sites[s.id] = hTownDay(); HCONQ.regs = null; hDirty();
   // the land about it: the dark pulls back, and its waystone is lit
   got.push(['The dark pulls back from ' + R.name + ': the wild hunts there far less, and the night falls lighter.', '#8fd8ff']);
   const st = HC.way && HC.way.stones ? HC.way.stones.find(w => w.reg === s.reg) : null;
-  if (st && S.way && !S.way.lit[s.reg]) { S.way.lit[s.reg] = hTownDay(); hWayKeptFix(); S.seen[s.reg] = 1; TOWN.bkey = ''; if (typeof hFogReveal === 'function') hFogReveal(st.x, st.y, BALANCE_CONFIG.travel.stone.see); got.push(['The waystone of ' + R.name + ' is lit for you.', '#ffb347']); }
+  if (st && S.way && !S.way.lit[s.reg]) { S.way.lit[s.reg] = hTownDay(); hWayKeptFix(); S.seen[s.reg] = 1; TOWN.bkey = ''; if (typeof hFogReveal === 'function') hFogReveal(st.x, st.y, BALANCE_CONFIG.travel.stone.see); got.push(['The waystone of ' + R.name + ' is lit for you.', '#ffb347']); card.push(['THE ' + R.name.toUpperCase() + ' WAYSTONE: travel there from any waystone', '#ffb347', HUI_IC.map]); }
   hMatSpoils(rank, got, x, y);   // (blacksteel and ember-heart crystals out of its vaults: 60-explore.js)
   hEndConquer(s);   // (a rift tears open where the dark was driven out: 62-endgame.js)
   // its smiths' craft
@@ -82,21 +86,34 @@ function hConquer(s, K, x, y) {
     Q.metal++; const f = hForgeLv();
     got.push([f ? "Their smiths' craft: your forge works " + HCONQ_METAL[min(5, f + hSpoilMetal())] + ' now, one metal past its own' + (hSpoilMetal() > 1 ? ' and one more' : '') + '.' : "Their smiths' craft: a forge you build will work " + hSpoilMetal() + ' metal' + (hSpoilMetal() > 1 ? 's' : '') + ' past its own.', '#ff9a3d']);
   }
+  // (4.8) the arms your forge can make now that it could not before: the next blade and coat for your own hands, by name,
+  // with the way to the forge (only where there is a forge, and only what it truly can now)
+  { const fl1 = hForgeArms(), g = S.gear, W = HGEAR_W[g.w + 1], A = HGEAR_A[g.a + 1], n = [];
+    if (hForgeLv() && fl1 > fl0) { if (W && W.forge > fl0 && W.forge <= fl1) n.push(W.n); if (A && A.forge > fl0 && A.forge <= fl1) n.push(A.n); }
+    if (n.length) card.push([n.join(' and ') + ' can be forged now', '#ff9a3d', HUI_IC.anvil, { lab: 'GO TO THE FORGE', fn: hGoForge, tag: 'btn:go to the forge', ic: HUI_IC.anvil }]); }
   // what was in its forge
-  const ore = C.ore[rank]; if (ore) { const g = {}; let full = 0; for (const r in ore) { g[r] = hAdd(r, ore[r]); if (g[r] < ore[r]) full = 1; } got.push(['Out of its forge, to your store: ' + (hGoods(g) || 'nothing') + (full ? ' (the store is full: the rest is left)' : '') + '.', HUI.gold]); }
+  const ore = C.ore[rank]; if (ore) { const g = {}; let full = 0; for (const r in ore) { g[r] = hAdd(r, ore[r]); if (g[r] < ore[r]) full = 1; } got.push(['Out of its forge, to your store: ' + (hGoods(g) || 'nothing') + (full ? ' (the store is full: the rest is left)' : '') + '.', HUI.gold]); card.push(['Out of its forge, to your store: ' + (hGoods(g) || 'nothing') + (full ? ' (the store is full)' : ''), HUI.gold, HICON[Object.keys(ore)[0]] || HICON.iron]); }
   // what its warlock kept
   const sp = hConqSpells(s, C.spells[rank] | 0);
-  if (sp.length) got.push(['From its warlock\'s shelf, ' + HPATH[HSPELL[sp[0]].p].n.toLowerCase() + ': ' + sp.map(k => HSPELL[k].n).join(' and ') + '. In the grimoire' + (mobileDevice ? '' : ' (B)') + '.', HPATH[HSPELL[sp[0]].p].col]);
+  if (sp.length) { got.push(['From its warlock\'s shelf, ' + HPATH[HSPELL[sp[0]].p].n.toLowerCase() + ': ' + sp.map(k => HSPELL[k].n).join(' and ') + '. In the grimoire' + (mobileDevice ? '' : ' (B)') + '.', HPATH[HSPELL[sp[0]].p].col]); card.push(['A spell: ' + sp.map(k => HSPELL[k].n).join(' and ') + ', in the grimoire' + (mobileDevice ? '' : ' (B)'), HPATH[HSPELL[sp[0]].p].col, HUI_IC.book]); }
+  // the cart each morning (an outlaws' camp: 41-castles.js hCastleCarts): what tomorrow's carts bring more than before
+  if (s.kind === 'camp' && K) { const c1 = hCartSum(), d = {}; for (const r in c1) d[r] = c1[r] - (cart0[r] | 0); const w = hGoods(d); if (w) card.push(['A cart each morning: +' + w.replace(/, /g, ', +') + ' a day', HRES_COL.food, HICON.food]); }
   // the roads
-  for (const sd of [-1, 1]) if (!was[sd > 0 ? 1 : 0] && hFlankHeld(sd)) { Q.told[sd] = 1; got.push(['The ' + hSideW(sd) + ' road is held. No raid comes down it now' + (hFlankHeld(-sd) ? ', nor down the ' + hSideW(-sd) + ': there is no road left for them.' : '.'), '#7ddc6f']); hNews('The ' + hSideW(sd) + ' road is Hearthhold\'s, as far as ' + R.name + '.', '#7ddc6f'); }
-  if (!hFlankHeld(hSideOf(s)) && s.kind === 'camp') got.push(['A warden\'s hall taken on this side of the country would hold its road against raids.', HUI.dim]);
+  for (const sd of [-1, 1]) if (!was[sd > 0 ? 1 : 0] && hFlankHeld(sd)) { Q.told[sd] = 1; got.push(['The ' + hSideW(sd) + ' road is held. No raid comes down it now' + (hFlankHeld(-sd) ? ', nor down the ' + hSideW(-sd) + ': there is no road left for them.' : '.'), '#7ddc6f']); card.push([got[got.length - 1][0], '#7ddc6f', HUI_IC.shield]); hNews('The ' + hSideW(sd) + ' road is Hearthhold\'s, as far as ' + R.name + '.', '#7ddc6f'); }
   // the town's next tier
-  const nt = hTierNow(); if (nt > (S.tier | 0)) got.push(['Hearthhold is enough for a ' + HTIER[nt].n.toLowerCase() + ' now.', HUI.gold]);
+  const nt = hTierNow(); if (nt > (S.tier | 0)) { got.push(['Hearthhold is enough for a ' + HTIER[nt].n.toLowerCase() + ' now.', HUI.gold]); card.push([got[got.length - 1][0], HUI.gold, HUI_IC.crown]); }
+  card.push(['The dark pulls back from ' + R.name + ': the wild hunts there far less, and the night falls lighter.', '#8fd8ff', HUI_IC.sun]);
+  if (!hFlankHeld(hSideOf(s)) && s.kind === 'camp') { got.push(['A warden\'s hall taken on this side of the country would hold its road against raids.', HUI.dim]); card.push([got[got.length - 1][0], HUI.dim, HUI_IC.shield]); }
   HCONQ.raise.push({ x: round(x), y: round(y), t: 0, s: s.id });
-  hReport((rv ? rv.hold.toUpperCase() : 'THE ' + (K ? K.tier.toUpperCase() : 'PLACE')) + ' IS YOURS', HUI.gold, got.map(q => [q[0], q[1]]), 200);
+  // (4.8: the card of the siege won is put away now: its last line, raise your banner, is done. Then this one, after the
+  // banner, standing until it is closed: 68-messages.js)
+  if (TOWN.report && TOWN.report.site === s.id) TOWN.report = null; TOWN.repq = TOWN.repq.filter(q => q.site !== s.id);
+  hTell('WHAT THIS OPENED', HUI.gold, card, 60, { stay: 1, ic: HUI_IC.star, site: s.id });
   hLog('Taken: ' + hSiteName(s) + '. ' + got.map(q => q[0]).join(' '), '#ffd35a');
   return got;
 }
+// (4.8) the forge's card, on its ARMS face, from the card of what a stronghold opened
+function hGoForge() { const k = hKindOn('forge'); if (!k) return; TOWN.sel = k; TOWN.razeAsk = null; HCARD.ftab = 1; sfx('ui'); }
 // spells out of one school, from what a stronghold's warlock kept: the school is the place's own (by which it is), and
 // if you know all of that one, the next
 function hConqSpells(s, n) {
@@ -127,7 +144,7 @@ function hSiegeSum(s, V, K, rv) {
   if (rv) lines.push(['Put out ' + rv.n + "'s fire and light your own, and " + rv.hold + ' is yours.', HUI.dim]);
   else if (K && s.kind === 'camp') lines.push(['Raise your banner by its fire: then it is yours, and the land about it.', HUI.dim]);
   const nt = hTierNow(); if (nt > (S.tier | 0)) lines.push(['Hearthhold is enough for a ' + HTIER[nt].n.toLowerCase() + ' now.', HUI.gold]);
-  hReport('A SIEGE WON', HUI.gold, lines);
+  hTell('A SIEGE WON', HUI.gold, lines, 60, { stay: 1, site: s.id });   // (4.8: after its banner, until it is closed; then the trophy: 68-messages.js)
   return lines;
 }
 

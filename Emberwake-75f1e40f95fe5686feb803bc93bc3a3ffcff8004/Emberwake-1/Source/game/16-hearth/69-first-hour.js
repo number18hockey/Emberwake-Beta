@@ -127,6 +127,7 @@ const hGoalAt = g => { g = g || hGoal(); return g && g.at ? g.at : null; };
 function hGoalMini(dot, P) { const at = hGoalAt(); if (!at) return; dot(P(at[0], at[1]), (G.time >> 3) & 1 ? '#fff1a8' : '#ffd35a', 3); }
 // the world: a faint light on the goal's object, when it is in view and not under your feet
 function hGoalMark(c) {
+  hTwistMarks(c);   // (4.9, 4.10: the ring round each rival's hall, and round a holding a band is going for: 78-twists.js)
   const at = hGoalAt(), u = HU.cmd; if (!at || !u || TOWN.cmdv) return; if (hypot(at[0] - u.x, at[1] - u.y) < 40) return;
   if (at[0] < TOWN.vl - 20 || at[0] > TOWN.vl + TOWN.vw + 20 || at[1] < TOWN.vt - 20 || at[1] > TOWN.vt + TOWN.vh + 20) return;
   const k = .5 + .5 * sin(performance.now() / 300), r = 16 + 3 * k, g = c.createRadialGradient(at[0], at[1] - 6, 2, at[0], at[1] - 6, r);
@@ -135,12 +136,12 @@ function hGoalMark(c) {
 }
 // the screen's edge: an arrow toward a goal out of view, with its name and how far (in the ui's own pixels)
 function hGoalArrow(c, uw, uh) {
-  const g = hGoal(), at = hGoalAt(g), u = HU.cmd; if (!at || !u || TOWN.cmdv || UI.open || HWD.in) return; const Z = TOWN.z || 2, k = Z / VS.ui, sx = (at[0] - TOWN.vl) * k, sy = (at[1] - TOWN.vt) * k;
+  const tw = hTwistAt(), g = tw || hGoal(), at = tw ? tw.at : hGoalAt(g), u = HU.cmd, gc = tw ? '#ff6b6b' : '#ffd35a'; if (!at || !u || TOWN.cmdv || UI.open || HWD.in) return;   /* (4.9: a raid's twist, the thing to act on, comes before the goal: 78-twists.js) */ const Z = TOWN.z || 2, k = Z / VS.ui, sx = (at[0] - TOWN.vl) * k, sy = (at[1] - TOWN.vt) * k;
   if (sx > 10 && sx < uw - 10 && sy > 10 && sy < uh - 10) return;
   const cx = uw / 2, cy = uh / 2, a = atan2(sy - cy, sx - cx), m = 24, tx = clamp(sx, m, uw - m), ty = clamp(sy, m + 24, uh - m - 44), b = .5 + .5 * sin(performance.now() / 260);
   const d = hypot(at[0] - u.x, at[1] - u.y), far = d < 300 ? 'close by' : d < 900 ? 'a short walk' : 'a long walk', lab = fitText(g.t, 110) + ' · ' + far;
-  c.save(); c.translate(tx, ty); c.rotate(a); c.fillStyle = HUI.ink; c.beginPath(); c.moveTo(10 + 2 * b, 0); c.lineTo(-6, -8); c.lineTo(-2, 0); c.lineTo(-6, 8); c.closePath(); c.fill(); c.fillStyle = '#ffd35a'; c.beginPath(); c.moveTo(8 + 2 * b, 0); c.lineTo(-4, -6); c.lineTo(-1, 0); c.lineTo(-4, 6); c.closePath(); c.fill(); c.restore();
-  const w = textW(lab) + 8, lx = clamp(round(tx - w / 2), 2, uw - w - 2), ly = round(ty + (sy > cy ? -24 : 13)); c.fillStyle = 'rgba(13,10,20,.72)'; c.fillRect(lx, ly, w, 11); drawText(c, lab, lx + 4, ly + 2, '#ffd35a');
+  c.save(); c.translate(tx, ty); c.rotate(a); c.fillStyle = HUI.ink; c.beginPath(); c.moveTo(10 + 2 * b, 0); c.lineTo(-6, -8); c.lineTo(-2, 0); c.lineTo(-6, 8); c.closePath(); c.fill(); c.fillStyle = gc; c.beginPath(); c.moveTo(8 + 2 * b, 0); c.lineTo(-4, -6); c.lineTo(-1, 0); c.lineTo(-4, 6); c.closePath(); c.fill(); c.restore();
+  const w = textW(lab) + 8, lx = clamp(round(tx - w / 2), 2, uw - w - 2), ly = round(ty + (sy > cy ? -24 : 13)); c.fillStyle = 'rgba(13,10,20,.72)'; c.fillRect(lx, ly, w, 11); drawText(c, lab, lx + 4, ly + 2, gc);
 }
 
 // ---------------- the hearth itself (2.12) ----------------
@@ -148,12 +149,24 @@ function hGoalArrow(c, uw, uh) {
 // you until dawn. It outranks a villager standing in the flame
 function hHearthNear(put) {
   const S = HS, u = HU.cmd; if (!S.fire || !u) return;
+  if (S.doused > 0) { const K = BALANCE_CONFIG.raid.sack; put(hMid(), HPLAN.fire + 2, 30, { label: 'the hearth · doused · hold: relight it (' + K.relight + ' wood)', ref: 'hearth', h: 30, hold: K.relightT, press: hHearthCard, act: hRelight }, -10); return; }   // (4.12)
   const road = hTravelDests({ k: 'home', x: hMid(), y: 184 }).length > 0, rest = G.dn <= .3 && !HWD.danger, hold = rest ? 'rest until dawn' : road ? 'take the road' : '';   // (at night the hold rests; the road is on the card too)
   put(hMid(), HPLAN.fire + 2, 30, { label: 'the hearth' + (hold ? ' · hold: ' + hold : ''), ref: 'hearth', h: 30, hold: hold ? 45 : 0, press: hHearthCard, act: rest ? hRestStart : road ? () => hTravelOpen({ k: 'home', x: hMid() + 16, y: HPLAN.fire + 30 }) : hHearthCard }, -10);
 }
 function hHearthCard() { if (TOWN.sel === '0p') { TOWN.sel = null; sfx('ui'); return; } if (hPlaceHome()) { closeUI(); TOWN.place = null; TOWN.sel = '0p'; sfx('ui'); } }
 // the fire, put out by raiders: how long until it can be coaxed back (4.12)
-const hDousedLine = () => HS && HS.doused > 0 ? 'doused: it can be lit again in ' + hSecsWord(HS.doused / 60) : '';
+const hDousedWhen = () => { const h = HS.doused / (36000 / 24); return h < 1 ? 'within the hour' : 'in about ' + round(h) + (round(h) === 1 ? ' hour' : ' hours'); };   // (a town day is 36000 ticks)
+const hDousedLine = () => HS && HS.doused > 0 ? 'doused: it catches again ' + hDousedWhen() + ', or hold ' + hKeyE() + ' at it with ' + BALANCE_CONFIG.raid.sack.relight + ' wood' : '';
+// (4.12) the warden coaxes a doused fire back early: raid.sack.relight wood, from the pack or the store, E held at it
+function hRelight() {
+  const S = HS, K = BALANCE_CONFIG.raid.sack; if (!(S.doused > 0)) return false;
+  if (hRaidOn()) { hSay('Not with them still in the town.', '#ff9a8a'); sfx('deny'); return false; }
+  hBank(true); if (S.stock.wood < K.relight) { hSay('It wants ' + K.relight + ' wood to coax it back, and there is ' + floor(S.stock.wood) + '.', '#ff9a8a'); sfx('deny'); return false; }
+  S.stock.wood -= K.relight; S.doused = 0; S.fuel = max(S.fuel, .5); S.low = 0; sfx('quest', 0); G.flash = .25; G.flashCol = '255,170,80';
+  if (S.rebuild && S.rebuild.want && S.rebuild.want.wood) S.rebuild.want.wood = max(0, S.rebuild.want.wood - K.relight);   // (the wood the fire took back is not asked for again: the goal stays a day's work)
+  G.banner = { text: 'THE HEARTH BURNS AGAIN', sub: 'coaxed back with ' + K.relight + ' wood. ' + (S.rest > 0 ? 'no raid comes before tomorrow: win back the store' : 'the town is lit'), t: 0 };
+  hSay('The fire takes. The town is lit again.', '#7ddc6f'); G.dirty = true; return true;
+}
 
 // ---------------- rest until dawn (2.10) ----------------
 // The night goes by at many ticks a frame (BALANCE_CONFIG.night.rest): the work, the wounds, the raids and the fire's
@@ -165,6 +178,7 @@ const hRestSpeed = () => HREST.on ? BALANCE_CONFIG.night.rest.k : 0;
 function hRestStart() {
   const u = HU.cmd; if (!u || HREST.on) return false;
   if (HWD.danger || hRaidOn()) { sfx('deny'); hSay('Not with foes this near.', '#ff9a8a'); return false; }
+  if (HS.raid && HS.raid.seen) { sfx('deny'); hSay('Not with a raid on the road.', '#ff9a8a'); return false; }   // (4.1)
   if (G.dn > .3) { sfx('deny'); hSay('It is day: there is no dawn to wait for.', '#ffd35a'); return false; }
   HREST.on = 1; HREST.t0 = TOWN.t; u.mx = null; TOWN.sel = null; TOWN.place = null; closeUI(); sfx('ui'); hNarrate('You sit by the fire, and the night goes by.'); return true;
 }

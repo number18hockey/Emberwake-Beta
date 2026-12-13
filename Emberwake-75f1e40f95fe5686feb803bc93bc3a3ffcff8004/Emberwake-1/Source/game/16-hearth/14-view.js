@@ -57,7 +57,7 @@ function hearthRenderOver(al) {
   TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; TOWN.mx = left + mouse.x / Z; TOWN.my = top + mouse.y / Z;
   // what is under the mouse, at home and at peace: a plot, a building, the hearth, a gate
   const home = u && hAtHome(u.x) && abs(u.y - 184) < 150, calm = !HWD.danger && !TOWN.cmdv;
-  TOWN.hoverKey = free && home && calm && !TOWN.overUi && !mobileStickOn() ? hPlanAt(TOWN.mx, TOWN.my) : null; TOWN.hoverFolk = null;
+  TOWN.hoverKey = free && home && calm && !TOWN.overUi && !HARMY.wheel && !mobileStickOn() ? hPlanAt(TOWN.mx, TOWN.my) : null; TOWN.hoverFolk = null;   // (4.6: no building lit under the pointer while the wheel of orders is open)
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0e0b14'; ctx.fillRect(0, 0, W, H);
   const shx = G.shake > .3 ? round((Math.random() - .5) * G.shake) / Z : 0, shy = G.shake > .3 ? round((Math.random() - .5) * G.shake) / Z : 0;
   ctx.setTransform(Z, 0, 0, Z, -(left + shx) * Z, -(top + shy) * Z); wctx = ctx;
@@ -69,6 +69,7 @@ function hearthRenderOver(al) {
   hThingsList(list, lights, x0, x1, y0, y1);
   hSitesList(list, lights, shine, x0, x1, y0, y1); hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hWayList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
   hExploreList(list, lights, x0, x1, y0, y1); hEndList(list, lights, x0, x1, y0, y1);   // (the mule, the outposts and their carts: 60-explore.js; the camp: 61-modes.js; a rift: 62-endgame.js)
+  hTwistList(list, lights);   // (4.9: a ram at the gate: 78-twists.js)
   for (const f of S.folk) {
     if (f.out || f.in || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue; const fx = lerp(f.px, f.x, al), fy = lerp(f.py, f.y, al); list.push([f.y, 2, () => hFolkDraw(f, fx, fy, true)]);
     if (hLanternOn(f)) lights.push([fx + f.face * 4, fy - 12, BALANCE_CONFIG.village.lantern.r]);   // (a lantern in hand after dark: 55-homes.js)
@@ -136,7 +137,7 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
   const u = HU.cmd;
   for (const q of HU.list) {
     if (!q.onScreen || q.dead) continue; const x = round(lerp(q.px, q.x, al)), y = round(lerp(q.py, q.y, al)), top = y - (q.look && q.look.man ? 27 * (q.look.k || 1) : (q.look && q.look.ht ? q.look.ht + 4 : 16) * (q.look ? q.look.k || 1 : 1)) - (q.fly ? 18 : 0);
-    if (q.st === 'down') { if (typeof hDownMark === 'function' && q.a) hDownMark(c, x, y - 14, q.a.dn ? q.a.dn.t / HDOWN_T : 1); continue; }
+    if (q.st === 'down') { if (typeof hDownMark === 'function' && q.a) hDownMark(c, x, y - 14, q.a.dn ? q.a.dn.t / hDownT() : 1); continue; }   // (the time: BALANCE_CONFIG.army.down, 80-wounds.js)
     if (q.hp < q.maxhp - .5 && !q.calm) { const w = q.mass > 1.5 ? 13 : 9, k = clamp(q.hp / q.maxhp, 0, 1); c.fillStyle = '#120d1f'; c.fillRect(x - (w >> 1) - 1, top - 1, w + 2, 3); c.fillStyle = q.team === 0 ? (k > .5 ? '#7fc97f' : k > .25 ? '#ffd35a' : '#ff6b6b') : '#e2483b'; c.fillRect(x - (w >> 1), top, max(1, round(w * k)), 1); }
     if (q.flee > 0 || (q.team !== 0 && q.sq && q.sq.wb && q.sq.wb.st === 'retreat')) { const f = q.team !== 0; c.fillStyle = INK; c.fillRect(x + 2, top - (f ? 9 : 6), f ? 7 : 1, f ? 5 : 0); c.fillStyle = '#f4efe6'; c.fillRect(x + 3, top - (f ? 8 : 6), 1, f ? 7 : 5); c.fillRect(x + 4, top - (f ? 8 : 6), f ? 4 : 3, f ? 3 : 2); }   // (running: a white flag over them. A foe's is bigger, so a raider who gives it up, or a band that has broken, is plain to see: 3.2)
     if (q.sq && q.sq.col && q.team === 0 && q !== u && (TOWN.cmdv || HARMY.wheel)) { c.fillStyle = q.sq.col; c.fillRect(x - 1, top - 4, 3, 2); c.fillRect(x, top - 2, 1, 1); }
@@ -147,14 +148,22 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
   hSiteBars(c, al, x0, x1, y0, y1);   // (what is going up, how far along, and the hands at it: 52-works.js)
   hOrderBars(c, x0, x1, y0, y1);   // (what the forge is making, what is being cut and brewed)
   hConqDraw(c, x0, x1, y0, y1);   // (a banner going up over a place taken, the hearthfire leaping: 53-conquest.js)
+  hRaidOverDraw(c);   // (4.2, 4.12: what a raid makes for, and the hold at the fire: 7-raids.js)
   hOddsMarks(c, al);   // (1.5 the odds over a band near you: up here, over the trees, the grass, the stones and the night, so nothing that stands covers its words. 66-odds.js)
   // what you could do here
-  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open) { hPrompt(c, N.x, hPromptY(N), N.label, N.prog ? N.prog() : HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined, N.grey); }
+  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open && !HARMY.wheel && !hPromptHush(u, N)) { hPrompt(c, N.x, hPromptY(N), N.label, N.prog ? N.prog() : HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined, N.grey); }
   // where the prompt stands: over the thing, or under it while the banner's words would lie across it (68-messages.js)
 function hPromptY(N) {
   const over = N.y - (N.h || 22) - 13, B = hBannerBox(VS.uw, VS.uh); if (!B || B[4] <= 0) return over;
   const Z = TOWN.z || 2, k = Z / VS.ui, sy = (over - TOWN.vt) * k, sx = (N.x - TOWN.vl) * k, hw = (textW(N.label) + 24) / 2 * k;
   return sy + 13 * k > B[1] - 4 && sy < B[3] + 4 && sx + hw > B[0] && sx - hw < B[2] ? N.y + 8 : over;
+}
+// (3.8) while a foe presses the warden, what could be done here waits: its words would lie across the fight. What has
+// been begun (a held E) is still shown. BALANCE_CONFIG.view.hush
+function hPromptHush(u, N) {
+  const r = BALANCE_CONFIG.view.hush.r; if (HWD.act && HWD.act.n === N.ref) return false;
+  for (const q of HU.list) if (q.tgt === u && !q.calm && abs(q.x - u.x) < r && abs(q.y - u.y) < r && hAlive(q) && hFoeSide(q)) return true;
+  return false;
 }
 // the warden's own mark, when the eye is elsewhere
   if (u && TOWN.cmdv && !u.dead) { const x = round(lerp(u.px, u.x, al)), y = round(lerp(u.py, u.y, al)), b = round(sin(performance.now() / 260) * 1.5); c.fillStyle = '#120d1f'; c.fillRect(x - 3, y - 33 + b, 7, 3); c.fillRect(x - 2, y - 30 + b, 5, 1); c.fillRect(x - 1, y - 29 + b, 3, 1); c.fillStyle = '#ff8a3d'; c.fillRect(x - 2, y - 32 + b, 5, 1); c.fillRect(x - 1, y - 31 + b, 3, 1); c.fillRect(x, y - 30 + b, 1, 1); }

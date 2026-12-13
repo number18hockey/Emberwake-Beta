@@ -117,22 +117,25 @@ t.grow(); t.step(30)
 r = t.js("""(() => { const u = HU.cmd, s = HU.list.find(q => hAlive(q) && q.team === 0 && q !== u), w = HU.list.find(q => hAlive(q) && q.team !== 0 && !q.prey); if (!s || !w) return null;
   const _e = hEdgeMark, _m = hSightMini, got = [], mini = []; window.hEdgeMark = function (c, uw, uh, a, col, k, big) { got.push([+a.toFixed(2), big]); return _e.apply(this, arguments); }; window.hSightMini = function () { const n = _m.apply(this, arguments); mini.push(n); return n; };
   HSIGHT.fights.length = 0; HSIGHT.edge.length = 0; const sx = s.x, sy = s.y, wx = w.x, wy = w.y; s.x = s.px = u.x - 600; s.y = s.py = u.y; w.x = w.px = u.x - 585; w.y = w.py = u.y; const hp = w.hp; hHit(s, w, 1, { kit: HKIT.fist }); w.hp = hp;
-  render(1); const a = got.filter(g => g[1] === 0), m = mini.slice(); got.length = 0; mini.length = 0; for (let i = 0; i < BALANCE_CONFIG.view.edge.fight + 2; i++) tick(); render(1); const b = got.filter(g => g[1] === 0).length, m2 = mini.slice();
-  s.x = s.px = sx; s.y = s.py = sy; w.x = w.px = wx; w.y = w.py = wy; window.hEdgeMark = _e; window.hSightMini = _m; return { fights: HSIGHT.fights.length, a, m, b, m2 }; })()""")
+  render(1); const a = got.filter(g => g[1] === 0), m = mini.slice(); got.length = 0; mini.length = 0;
+  s.x = s.px = sx; s.y = s.py = sy; w.x = w.px = wx; w.y = w.py = wy; s.tgt = null; w.tgt = null;   // (the fight is over: they are parted, each back where it was)
+  for (let i = 0; i < BALANCE_CONFIG.view.edge.fight + 2; i++) tick(); render(1); const b = got.filter(g => g[1] === 0).length, m2 = mini.slice();
+  window.hEdgeMark = _e; window.hSightMini = _m; return { fights: HSIGHT.fights.length, a, m, b, m2 }; })()""")
 t.check('a fight of yours out of view: an arrow at the edge of the screen toward it, and a red pulse on the corner map', r and len(r['a']) == 1 and abs(abs(r['a'][0][0]) - math.pi) < .4 and r['m'] and max(r['m']) >= 1, r)
 t.check('and both go once the fight is over', r and r['b'] == 0 and (not r['m2'] or max(r['m2']) == 0), r)
 
 # ---------------- raids: at the forest edge, and at night ----------------
-RAID = """(() => { const S = HS; S.raid = null; for (const r of S.rivals) { r.cd = 0; r.truce = 0; r.out = 0; r.cowed = 0; } for (let i = 3; i < 9; i++) delete HU.truce[i]; const R = hRaidStart(undefined, 0); if (!R) return null;
+RAID = """(() => { const S = HS; S.raid = null; for (const r of S.rivals) { r.cd = 0; r.truce = 0; r.out = 0; r.cowed = 0; } for (let i = 3; i < 9; i++) delete HU.truce[i]; const R = hRaidStart(undefined, 0, 3); if (!R) return null;   /* (three of them: the first probe of all is two men, 4.3) */
   for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 300; g.y = 184; g.pi = g.pts.length; } for (let i = 0; i < 40 && R.st !== 'on'; i++) tick(); return [R.st, R.groups.map(g => g.side)]; })()"""
 # (the warden meets them at the gate, 40 px out: within BALANCE_CONFIG.answer.gate of the walls. Once a raid is in the
 #  town its bands stay on it and leave a warden who stands further out to at most two of them, 3.10. The band is set on
 #  the road 90-130 px beyond the warden: a band with bows stands off in the trees and shoots for up to 14 s, and one
 #  that came round by another way met nobody in the time)
+#  (the soldiers called to the gate's posts may meet them first, 4.1: then the fight is with them, a stride from the warden)
 MEET = """(() => { const R = HS.raid, u = HU.cmd; if (!R) return null; const g = R.groups[0], x = hGateX(g.side) + g.side * 40; u.x = u.px = x; u.y = u.py = 184; u.inv = 1e9; TOWN.camX = x; TOWN.camY = 184; TOWN.snap = 1;
   for (const q of HU.list) if (q.team === 0 && q !== u && hAlive(q)) { q.x = q.px = x - g.side * 40 + (q.id % 5) * 6; q.y = q.py = 184 + (q.id % 7) * 8 - 24; }
   R.units.filter(q => hAlive(q)).forEach((q, i) => { q.x = q.px = x + g.side * (90 + (i % 3) * 20); q.y = q.py = 184 + (((i / 3) | 0) % 3) * 14 - 14 + (i % 3) * 4; q.path = null; });
-  let n = 0; while (n < 1500) { tick(); render(1); n++; const f = R.units.filter(q => hAlive(q) && Math.hypot(q.x - u.x, q.y - u.y) < 150).length, on = R.units.some(q => hAlive(q) && Math.hypot(q.x - u.x, q.y - u.y) < 40); if (f >= 3 && on && n > 60) break; } G.banner = null; G.bannerQ.length = 0; TOWN.report = null; TOWN.ask = null; return n; })()"""
+  let n = 0; while (n < 1500) { tick(); render(1); n++; const f = R.units.filter(q => hAlive(q) && Math.hypot(q.x - u.x, q.y - u.y) < 190).length, on = R.units.some(q => hAlive(q) && Math.hypot(q.x - u.x, q.y - u.y) < 40), struck = R.units.some(q => hAlive(q) && (q.st === 'wind' || q.st === 'rec') && Math.hypot(q.x - u.x, q.y - u.y) < 190); if (f >= 3 && (on || struck) && n > 60) break; } G.banner = null; G.bannerQ.length = 0; TOWN.report = null; TOWN.ask = null; return n; })()"""
 r = t.js(RAID)
 t.check('(a raid at the gate)', r and r[0] == 'on', r)
 t.js(MEET)

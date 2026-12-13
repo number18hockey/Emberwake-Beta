@@ -18,7 +18,8 @@ t.check('the numbers are in BALANCE_CONFIG (combat.shield, combat.breath, combat
 
 # ---------------- an open stretch of country, with nothing else about ----------------
 t.js("(() => { window.hSitesTick = () => {}; for (const id in HSITE.live) hSiteDespawn(HC.sites[id]); return 1; })()")
-SPOT = """(() => { const ok = (x, y, w) => { for (let dx = -w; dx <= w; dx += 40) for (let dy = -w * .6; dy <= w * .6; dy += 40) if (hFree(x + dx, y + dy, 6, 0)) return false; return true; };
+# (open: nothing standing, and no wood, where a third of what is shot or thrown at one standing in it ends in the trees)
+SPOT = """(() => { const ok = (x, y, w) => { for (let dx = -w; dx <= w; dx += 40) for (let dy = -w * .6; dy <= w * .6; dy += 40) if (hFree(x + dx, y + dy, 6, 0) || hKindAt(x + dx, y + dy) === HK.wood) return false; return true; };
   for (const w of [260, 200, 160]) for (let k = 0; k < 600; k++) for (const d of [1, -1]) for (const y of [300, 420, 200, 520]) { const x = hMid() + d * (hTownHalf() + 400 + k * 9); if (ok(x, y, w)) return [x, y]; } return null; })()"""
 sp = t.js(SPOT)
 t.check('an open stretch of country', bool(sp), sp)

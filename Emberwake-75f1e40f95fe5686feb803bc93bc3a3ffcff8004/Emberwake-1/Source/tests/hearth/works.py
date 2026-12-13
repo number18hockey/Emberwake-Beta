@@ -110,9 +110,10 @@ t.check('cut only while the warden stands at the forge: nothing more done while 
 # ---------------- the rebalance ----------------
 r = t.js("""(() => { SEED = 50; HC.key = null; hCountryMake(); HS.rivals = []; hRaidBegin(); HS.conq = hConqBlank(); HCONQ.regs = null; const E = BALANCE_CONFIG.econ.raid, out = [];
   for (let i = 0; i < HS.rivals.length; i++) { const rv = HS.rivals[i]; rv.out = 0; rv.truce = 0; rv.cd = 0; for (const str of [1, 4, 9]) { rv.str = str; rv.grudge = 0; const R = hRaidPlan('assault', i);
-    const want = Math.max(E.min, Math.min(E.most, Math.round(E.base + str * E.str + HS.fire * E.fire + Math.min(E.armyMost, HS.army.length) * E.army + Math.min(E.wonMost, HS.won) * E.won)));
+    const fit = hFitN(), want0 = Math.max(E.min, Math.min(E.most, Math.round(E.base + str * E.str + HS.fire * E.fire + Math.min(E.armyMost, fit) * E.army + Math.min(E.wonMost, HS.won) * E.won))),
+      most = Math.max(E.min, Math.round(fit * E.cap.per + E.cap.warden + hWallLv() * E.cap.wall)), want = Math.max(E.min, Math.round(Math.min(want0, most) * hRaidSizeK()));   // (and no more than the town can field: brief 4.3, 7-raids.js hRaidPlan)
     out.push([str, R ? R.n0 : null, want]); } } return out; })()""")
-t.check('a raid is the config\'s sum of its warden\'s strength, the town\'s fire and army and what it has won, held to its least and most', all(q[1] == q[2] for q in r), r)
+t.check('a raid is the config\'s sum of its warden\'s strength, the town\'s fire and army and what it has won, held to its least and most, and to what the town can field', all(q[1] == q[2] for q in r), r)
 r = t.js("[HB.sawmill.make[0].in, HB.forge.make[0].in, HB.forge.make[1].in, HB.stoneworks.make[0].in, HB.market.make[0].in.wood]")
 t.check('refining and the market read the config', r == [E['refine']['planks'], E['refine']['iron'], E['refine']['steel'], E['refine']['blocks'], E['refine']['trade']], r)
 r = t.js("""(() => { for (const k of HCOST) HS.stock[k] = 0; HS.rivals.forEach((rv, i) => rv.out = i < 2 ? 1 : 0); const H = BALANCE_CONFIG.econ.hold, f = BALANCE_CONFIG.econ.fall, want = {};

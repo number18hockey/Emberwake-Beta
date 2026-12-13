@@ -75,7 +75,9 @@ t.js("TOWN.report = null; TOWN.repq = []; G.banner = null")
 # ---------------- the summary counts companions, and the abed ----------------
 line = t.js("(() => { const L = { fell: [], saved: [] }; for (const a of HS.army) { a.w = 0; a.dn = null; } const a = hFeetLine(L); HS.army[0].w = 2000; const b = hFeetLine(L); HS.army[0].w = 0; return [a && a[0], b && b[0], HS.beasts.filter(b => b.role === 'pack' || b.role === 'heel').length, HS.kin.length]; })()")
 t.check("'every one of yours is on their feet' counts the soldiers and the companions", line[0] and line[0].startswith('every one of yours is on their feet: ') and 'soldier' in line[0] and (line[2] == 0 or 'beast' in line[0]) and (line[3] == 0 or 'emberkin' in line[0]), line)
-t.check("with one abed the summary says so instead", line[1] and 'abed' in line[1] and 'on their feet' not in line[1], line[1])
+# (4.12: every soldier's real state, by name: the one abed, and for how long, and the rest on their feet; never 'every one')
+names = t.js("HS.army.map(a => a.n)")
+t.check("with one abed the summary says so instead: who is abed and for how long, and who is up, by name", line[1] and line[1].startswith('abed: ' + names[0] + ' (') and 'every one' not in line[1] and all(n in line[1] for n in names), [line[1], names])
 
 # ---------------- an emberkin's end is told like a soldier's ----------------
 kin = t.js("(() => { if (!HS.kin.length) { HS.stock.ember = (HS.stock.ember | 0) + 20; HS.fire = Math.max(HS.fire, 3); hKindle(); for (let i = 0; i < 10; i++) tick(); } const k = HS.kin[0]; if (!k || !k.u) return null; HS.raid = null; const R = hRaidStart('probe', 0); if (!R) return null; for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 300; g.y = 184; g.pi = g.pts.length; } for (let i = 0; i < 40 && R.st !== 'on'; i++) tick(); k.u.hp = 0; k.u.dead = true; k.u.deadT = 0; for (let i = 0; i < 10; i++) tick(); return [k.n, R.log.fell.slice(), k.out ? 1 : 0]; })()")

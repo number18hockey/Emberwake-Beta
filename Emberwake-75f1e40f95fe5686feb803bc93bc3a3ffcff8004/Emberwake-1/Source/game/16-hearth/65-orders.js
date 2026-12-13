@@ -61,9 +61,9 @@ function hLeashAsk(i) {
   if (!L.includes(i)) L.unshift(i); if (!L.length) return;
   const names = L.map(k => HSQ[k].n), who = (L.length > 1 ? 'SQUADS ' : 'SQUAD ') + (names.length > 1 ? names.slice(0, -1).join(', ') + ' AND ' + names[names.length - 1] : names[0]), n = L.reduce((t, k) => t + A.q[k].n, 0);
   TOWN.ask = { title: who + ': FOLLOW YOU OUT?', col: HSQ[L[0]].col, hold: 1, t: 12,
-    lines: [['You are ' + hPaces(hClaimGap(c.x, c.y)) + ' paces past the lamps, and ' + who.toLowerCase().replace('squads', 'squads').replace(/^s/, 's') + ' (' + n + ' under arms) ' + (L.length > 1 ? 'follow' : 'follows') + ' you still.', '#e9dcc0'], ['Out here nobody holds the town, and a squad that fights where you cannot see it fights alone.', '#b9bdd0']],
+    lines: [['You are ' + hPaces(hClaimGap(c.x, c.y)) + ' paces past the lamps, and ' + hMissionSqName(L.reduce((b, k) => b | 1 << k, 0)) + ' (' + n + ' under arms) ' + (L.length > 1 ? 'follow' : 'follows') + ' you still.', '#e9dcc0'], ['Out here nobody holds the town, and a squad that fights where you cannot see it fights alone.', '#b9bdd0']],
     opts: [['WITH ME', () => { for (const k of L) A.q[k].leashOk = 1; TOWN.ask = null; }],
-      ['THEY GO HOME', () => { for (const k of L) hSquadHome(k); hSay(who[0] + who.slice(1).toLowerCase().replace(' and ', ' and ') + (L.length > 1 ? ' turn' : ' turns') + ' for home.', '#b9bdd0'); TOWN.ask = null; }],
+      ['THEY GO HOME', () => { for (const k of L) hSquadHome(k); hSay(hMissionSqName(L.reduce((b, k) => b | 1 << k, 0)) + (L.length > 1 ? ' turn' : ' turns') + ' for home.', '#b9bdd0');   /* (4.14: "Squads II and III" everywhere: 18-wartable.js) */ TOWN.ask = null; }],
       ['ALWAYS WITH ME: DON\'T ASK AGAIN', () => { HS.told.leash = 1; for (const k of L) A.q[k].leashOk = 1; TOWN.ask = null; G.dirty = true; }]] };
   sfx('quest', 0);
 }
@@ -82,12 +82,14 @@ function hGuardWarden(c) {
 // the word on the strip for a squad, and the longer line under it: where a far squad stands
 function hOrderWord(i) {
   const q = HARMY.q[i], Q = HS.sq[i], c = HU.cmd; if (!q || !q.n) return ['', ''];
-  const base = Q.o === 'post' && q.ord !== 'charge' && q.ord !== 'back' ? HORD.post : HORD[q.ord] || 'HOLDING';
+  const post = Q.o === 'post' && q.ord !== 'back', base = post ? hPostWord(i) + (q.ord === 'charge' ? ' (fighting)' : '') : HORD[q.ord] || 'HOLDING';   // (4.6: where the post is, and whether they are out at a fight near it: 81-muster.js)
   if (!c) return [base, base.toLowerCase()];
   const gap = hClaimGap(q.cx, q.cy), r = hSquadFrom(q, c), alone = r.d > HORDK().farR;
   if (Q.o === 'follow' && q.ord === 'follow') { const out = hClaimGap(c.x, c.y); return out > 200 ? [base + ', ' + hPaces(out) + ' OUT', 'with you, ' + hPaces(out) + ' paces past the lamps'] : [base, base.toLowerCase()]; }
-  if (gap > 200 && base !== HORD.post) { const dw = hDirWord(q.cx - hMid(), q.cy - HPLAN.fire), short = dw.split('-').map(s => s[0].toUpperCase()).join(''); return [base + ' ' + hPaces(gap) + ' ' + short, base.toLowerCase() + ', ' + hPaces(gap) + ' paces ' + dw + ' of the lamps' + (alone ? ', alone' : '')]; }
+  if (gap > 200 && !post) { const dw = hDirWord(q.cx - hMid(), q.cy - HPLAN.fire), short = dw.split('-').map(s => s[0].toUpperCase()).join(''); return [base + ' ' + hPaces(gap) + ' ' + short, base.toLowerCase() + ', ' + hPaces(gap) + ' paces ' + dw + ' of the lamps' + (alone ? ', alone' : '')]; }
   return [base, base.toLowerCase()];
 }
 // the wheel's hint when Q is only tapped (1.11): shown a moment under the warden
-function hWheelHint(c, uw, uh) { const A = HARMY; if (!(A.hintT > HU.t)) return; const s = 'hold Q and lean toward an order   (J: quests)'; const tw = textW(s) + 10; c.globalAlpha = min(1, (A.hintT - HU.t) / 30); c.fillStyle = '#0e0b14'; c.fillRect(round(uw / 2 - tw / 2), round(uh / 2) + 14, tw, 13); textC(c, s, round(uw / 2), round(uh / 2) + 17, '#ffd35a', 1, textS); c.globalAlpha = 1; }
+// (4.6: or, after a CHARGE or STRIKE THAT ONE with no foe under the pointer, how it is done; not while the wheel is open
+// again, which says it under itself when it is needed)
+function hWheelHint(c, uw, uh) { const A = HARMY, foe = A.foeT > HU.t && !(A.hintT > HU.t) && !A.wheel, end = foe ? A.foeT : A.hintT; if (!(end > HU.t)) return; const s = foe ? 'point at the foe first, then hold Q' : 'hold Q and lean toward an order   (J: quests)'; const tw = textW(s) + 10; c.globalAlpha = min(1, (end - HU.t) / 30); c.fillStyle = '#0e0b14'; c.fillRect(round(uw / 2 - tw / 2), round(uh / 2) + 14, tw, 13); textC(c, s, round(uw / 2), round(uh / 2) + 17, foe ? '#ff9a8a' : '#ffd35a', 1, textS); c.globalAlpha = 1; }

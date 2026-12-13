@@ -119,7 +119,7 @@ function hRiftClear(note) {
 }
 function hRiftTick(S) {
   const E = S.endg, Q = BALANCE_CONFIG.rift, u = HU.cmd, d = hTownDay();
-  if (!E.rift) { if ((S.fire >= Q.fire || E.riftCall) && d >= (E.riftNext | 0) && TOWN.t % 120 === 30) hRiftOpen(S); return; }
+  if (!E.rift) { if ((S.fire >= Q.fire || E.riftCall) && d >= (E.riftNext | 0) && TOWN.t % 120 === 30 && !hMsgCards()) hRiftOpen(S); return; }   // (4.8: not while a card is up or waiting, as a stronghold's is under its banner: 68-messages.js)
   const R = E.rift; if (!u) return; const dist = hypot(u.x - R.x, u.y - R.y), down = u.st === 'down' || HWD.fall > 0;
   if (R.st === 'open') { if (!down && dist < Q.r - 12) { R.st = 'on'; R.wave = 0; HEND.pause = 30; G.banner = { text: 'THE RIFT WAKES', sub: 'depth ' + R.depth + ': ' + R.mut.map(k => HRIFT_MUT[k].n.toLowerCase() + ', ' + HRIFT_MUT[k].d).join('; '), t: 0 }; sfx('roar', 0); } return; }
   if (down) { hRiftClear('You fell in the rift, and it spat you out. It is still open.'); return; }

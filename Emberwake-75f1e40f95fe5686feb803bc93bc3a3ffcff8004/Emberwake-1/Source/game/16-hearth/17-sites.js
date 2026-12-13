@@ -40,13 +40,14 @@ function hLandLoad(S, d) {
   for (const k in d) { const q = d[k], id = k | 0; if (!Array.isArray(q) || id < 0 || id > 255) continue; const left = Array.isArray(q[3]) ? {} : null; if (left) HRES.forEach((r, i) => { left[r] = max(0, q[3][i] | 0); }); const L = S.land[id] = { c: max(0, num(q[0], 0)), n: q[1] | 0, own: q[2] ? 1 : 0, left, d: q[4] | 0, y: max(0, num(q[5], 0)) };
     if (q.length > 6) { L.g = clamp(num(q[6], 1), 0, 1); if ((q[7] | 0) >= 0) L.m = q[7] | 0; L.lt = max(0, q[8] | 0); L.gi = clamp(num(q[9], 1), 0, 1); }
     if (q.length > 10) { L.bf = q[10] ? 1 : 0; L.bd = max(0, q[11] | 0) & 255; L.by = max(0, q[12] | 0) & 255; }
-    if (q.length > 13 && num(q[13], 0) > 0 && num(q[13], 0) < 1) L.ch = clamp(num(q[13], 0), .05, .99); }   // (the captain's wounds, kept: 3.5)   // (its barracks and braziers: 51-siege.js)   // (a stronghold's: 41-castles.js)
+    if (q.length > 13 && num(q[13], 0) > 0 && num(q[13], 0) < 1) L.ch = clamp(num(q[13], 0), .05, .99);
+    if (q.length > 14 && (q[14] | 0) > 0) L.gd = q[14] | 0; }   // (the captain's wounds, kept: 3.5)   // (its barracks and braziers: 51-siege.js)   // (a stronghold's: 41-castles.js)   // (4.7: the day its gate was last struck: 41-castles.js hCastleMend)
 }
 function hLandSave() {
   const out = {};
   for (const k in HS.land) {
-    const L = HS.land[k], fort = L.m !== undefined || L.g < 1 || L.gi < 1 || L.lt || L.bf || L.bd || L.by || L.ch;
-    if (L.c || L.n >= 0 || L.own || L.d || L.y || fort) out[k] = [r2(L.c), L.n, L.own, L.left ? HRES.map(r => L.left[r] | 0) : 0, L.d | 0, r2(L.y || 0)].concat(fort ? [r2(L.g === undefined ? 1 : L.g), L.m === undefined ? -1 : L.m, L.lt | 0, r2(L.gi === undefined ? 1 : L.gi), L.bf | 0, L.bd | 0, L.by | 0].concat(L.ch ? [r2(L.ch)] : []) : []);
+    const L = HS.land[k], fort = L.m !== undefined || L.g < 1 || L.gi < 1 || L.lt || L.bf || L.bd || L.by || L.ch || L.gd;
+    if (L.c || L.n >= 0 || L.own || L.d || L.y || fort) out[k] = [r2(L.c), L.n, L.own, L.left ? HRES.map(r => L.left[r] | 0) : 0, L.d | 0, r2(L.y || 0)].concat(fort ? [r2(L.g === undefined ? 1 : L.g), L.m === undefined ? -1 : L.m, L.lt | 0, r2(L.gi === undefined ? 1 : L.gi), L.bf | 0, L.bd | 0, L.by | 0].concat(L.ch || L.gd ? [r2(L.ch || 0)] : []).concat(L.gd ? [L.gd | 0] : []) : []);
   }
   return out;
 }
@@ -101,6 +102,7 @@ function hSiteBlocks() { for (const s of HC.sites) { const P = hSiteParts(s); if
 const hSiteLit = (s, L) => s.kind === 'hold' ? true : !L.c;
 // what stands, for the frame being drawn (14-view.js asks)
 function hSitesList(list, lights, shine, x0, x1, y0, y1) {
+  hToolsList(list, x0, x1, y0, y1);   // (4.7: your ram, and ladders set against towers: 86-siege-tools.js)
   for (const s of HC.sites) {
     const K = hSiteParts(s).castle; if (K) { hCastleList(s, K, list, lights, shine, x0, x1, y0, y1); continue; }
     if (s.x + s.r + 90 < x0 || s.x - s.r - 90 > x1 || s.y + s.r + 60 < y0 || s.y - s.r - 100 > y1) continue; const L = hLandOf(s), lit = hSiteLit(s, L);
@@ -228,7 +230,7 @@ function hSpring(s) {
 }
 // what the warden can do at a place, from where they stand (15-warden.js asks)
 function hSiteNear(put) {
-  const c = HU.cmd;
+  const c = HU.cmd; hToolsNear(put);   // (4.7: your ram, and ladders at a stronghold's towers: 86-siege-tools.js)
   for (const s of HC.sites) {
     const K = hCastleOf(s); if (K ? c.x < K.x0 - 30 || c.x > K.x1 + 30 || c.y < K.yN - 30 || c.y > K.yS + 50 : abs(s.x - c.x) > s.r + 20 || abs(s.y - c.y) > s.r + 20) continue; const L = hLandOf(s), sp = hSiteParts(s).spot;
     if (s.kind === 'grove') { if ((L.d | 0) !== hTownDay()) put(sp[0], sp[1], 26, { label: 'drink at the spring', ref: s, hold: 40, h: 24, act: () => hSpring(s) }); continue; }
@@ -342,7 +344,7 @@ function hSitesTick() {
   for (const s of HC.sites) {
     let d = 1e9; for (const p of pts) d = min(d, hypot(p[0] - s.x, p[1] - s.y)); const V = HSITE.live[s.id];
     if (!V) { if (d < 760) hSiteSpawn(s); continue; } if (d > 1150) { if (d > 2300 || !hSiteBusy(V)) hSiteDespawn(s); continue; } if (!V.n0) continue;   // (never while one of its own is hurt or chased, unless you are far off, as after fast travel: 71-danger.js)
-    let n = V.res ? V.res.length : 0; for (const u of V.units) if (!u.dead && !u.gone && !u.prey && !(u.sq && u.sq.broke)) n++;   // (the runners of a broken pack keep nothing: 3.1)
+    let n = V.res ? V.res.length : 0; for (const u of V.units) if (!u.dead && !u.gone && !u.prey && !u.desert && !(u.sq && u.sq.broke)) n++;   // (the runners of a broken pack keep nothing: 3.1)   // (nor those who ran from a broken gate: 4.7, 86-siege-tools.js)
     if (!V.told && n && hypot(c.x - s.x, c.y - s.y) < s.r + 170) { V.told = 1; const w = hSiteTell(s, n); if (w) hSay(w + hApproachOdds(s), '#b9bdd0'); }   // (1.5: and how it would go: 66-odds.js)
     if (!n && !hLandOf(s).c) hSiteCleared(s, V);
   }

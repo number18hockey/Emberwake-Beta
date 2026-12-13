@@ -307,6 +307,64 @@ def brief3(t):
     t.pg.evaluate(STAND, [t.js("hMid()") + 30, 191, 0]); t.js(DAY); t.step(20)
 
 
+# brief 4, phase 4: a raid called, its road and its time on the strip; raiders holding the fire, its ring and the bar
+# filling; the doused hearth after a sack, with its prompt and the goal of the way back; and a soldier down, the cross
+# over them and their time on the squads' strip, beside a squad whose wounded lie abed. (It leaves the town sacked and
+# its gates down, so it is taken last of the town's own pictures)
+B4 = {'hearth_horn.jpg', 'hearth_hold.jpg', 'hearth_doused.jpg', 'hearth_down.jpg', 'hearth_ram.jpg'}
+
+
+def brief4(t):
+    if ONLY and not ONLY & B4: return
+    mid = t.js("hMid()")
+    t.js("HBESTS.t = 1e12; HSITE.ambT = 1e15; HS.nextRaid = 1e9; for (const b of HS.beasts) if (b.role === 'heel') { b.heelT = 1; hBeastRole(b, 'pen'); }")
+    t.pg.evaluate(STAND, [mid + 30, 191, 0]); t.js(DAY); t.step(20); t.js(CLEAR)
+    # a raid with a decision in it (4.9): a ram brought up the road, two to push it, its banner and the words over it
+    if not ONLY or 'hearth_ram.jpg' in ONLY:
+        side = t.js("""(() => { for (const r of HS.rivals) { r.cd = 0; r.truce = 0; r.str = Math.max(6, r.str); } HS.raid = null; HTW.force = 'ram'; const R = hRaidStart('assault', 0, 8);
+          if (!R || !R.tw) { if (R) { HS.raid = null; } return 0; } const g = R.groups[0]; g.x = hGateX(g.side) + g.side * 520; g.y = 184; g.pi = g.pts.length - 1; g.wait = 0; return g.side; })()""")
+        print('ram', side, flush=True)
+        if side:
+            t.until("HTW.ram && HTW.ram.st === 'roll'", 3000, 5); t.step(150)
+            t.js("(() => { const M = HTW.ram; if (!M) return; for (const u of HS.raid.units) if (!M.crew.includes(u)) u.gone = true; const c = HU.cmd; c.x = c.px = M.x - M.sd * 80; c.y = c.py = 168; c.ang = M.sd > 0 ? 0 : Math.PI; c.inv = 1e9; c.st = 'idle'; TOWN.snap = 1; })()")   # (the band gone on ahead: the ram, its crew and its words; the camera is on the warden, a little up the road)
+            t.pg.mouse.move(560 + side * 60, 330); t.step(4); t.js(QUIET); save(t, 'hearth_ram.jpg')
+        t.js("(() => { const R = HS.raid; if (R) for (const u of R.units) u.gone = true; HS.raid = null; HTW.ram = null; HTW.site = null; HTW.force = ''; for (const sd of ['w', 'e']) HS.gate[sd] = { lv: 3, hp: HGATE[3].hp }; HS.nextRaid = 1e9; return 1; })()")
+        t.pg.evaluate(STAND, [mid + 30, 191, 0]); t.step(60); t.js(CLEAR)
+    # the horn: a raid called, and the strip names its road and counts down to it
+    side = t.js("""(() => { for (const r of HS.rivals) { r.cd = 0; r.truce = 0; } HS.raid = null; const R = hRaidStart('assault', 0, 6); return R ? R.side : 0; })()""")
+    t.until("HS.raid && HS.raid.seen", 9000, 10); t.step(40); t.pg.mouse.move(560 + side * 120, 300); t.step(10); t.js(QUIET); save(t, 'hearth_horn.jpg')
+    # the hold: the soldiers abed and the gates down, the raiders at the fire (nothing kills them, and nothing breaks
+    # their nerve), the warden at the far end of the town until the bar is past half, then near enough to see it
+    t.js("""(() => { for (const sd of ['w', 'e']) { HS.gate[sd].lv = 0; HS.gate[sd].hp = 0; HS.gate[sd].down = 0; } HS.army.forEach((a, i) => { if (a.dn) hDownEnd(a, true, false); a.w = 30000; a.tr = 0; a.aw = 0; });
+      const R = HS.raid; for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 200; g.y = 184; g.pi = g.pts.length; } HS.stock.wood = Math.max(HS.stock.wood, 60); return 1; })()""")
+    t.until("HS.raid && HS.raid.units.some(u => hAlive(u))", 3000, 10)
+    # (unhurt, not tougher: their odds tags over them stay true)
+    t.js("(() => { for (const u of HS.raid.units) if (hAlive(u)) u.inv = 1e9; for (const q of HS.raid.sq) if (q.wb) q.wb.noRun = 1; return 1; })()")
+    far = "(() => { const c = HU.cmd, s = HS.raid ? HS.raid.side : 1; c.x = c.px = hMid() - s * (hTownHalf() - 30); c.y = c.py = 184; c.inv = 1e9; })()"
+    for k in range(400):
+        t.js(far); t.step(30)
+        if t.js("!HS.raid || HS.raid.hold / BALANCE_CONFIG.raid.sack.hold >= .6 || HS.raid.sacked"): break
+    t.pg.evaluate(STAND, [mid - side * 90, 214, -side * 0.3]); t.pg.mouse.move(560 + side * 60, 250); t.step(6); t.js(CLEAR); t.step(2); t.js(QUIET); save(t, 'hearth_hold.jpg')   # (CLEAR: the banner would lie over the fire)
+    # the sack, and the doused fire after it: its prompt at the hearth, and the way back at the top left
+    for k in range(200):
+        t.js(far); t.step(30)
+        if t.js("!HS.raid || HS.raid.sacked"): break
+    t.until("!HS.raid", 9000, 60)
+    t.js("(() => { const c = HU.cmd; c.x = c.px = hMid() + 6; c.y = c.py = HPLAN.fire + 16; c.inv = 1e9; c.ang = -Math.PI / 2; TOWN.snap = 1; })()"); t.js(CLEAR); t.pg.mouse.move(560, 300); t.step(12); t.js(QUIET); save(t, 'hearth_doused.jpg')
+    # (the town made whole again for what comes after: the fire lit, the gates up, everyone out of bed)
+    t.js("""(() => { if (HS.doused > 0) hRelight(); HS.doused = 0; HS.rebuild = null; for (const sd of ['w', 'e']) HS.gate[sd] = { lv: 3, hp: HGATE[3].hp }; for (const a of HS.army) { a.w = 0; a.hp = 1; }
+      Object.assign(HS.stock, { wood: 640, stone: 512, food: 388, iron: 127 }); HS.nextRaid = 1e9; return 1; })()""")
+    t.pg.evaluate(STAND, [mid + 30, 191, 0]); t.js(DAY); t.step(240); t.js(CLEAR)
+    # one of yours down: the cross over them with their time, the mark on their squad's row; squad III abed
+    who = t.js("""(() => { const A = HS.army; for (const a of A) if (a.sq === 2) { a.w = 6000; } const a = A.find(a => a.sq === 0 && a.u && hAlive(a.u)); if (!a) return null; const u = a.u, c = HU.cmd;
+      u.x = u.px = c.x + 60; u.y = u.py = c.y + 10; u.hp = 0; hSoldierFall(u, null); return a.n; })()""")
+    print('down', who, flush=True)
+    t.step(130); t.pg.mouse.move(600, 320); t.step(4); t.js(QUIET); save(t, 'hearth_down.jpg')
+    t.js("(() => { for (const a of HS.army) { if (a.dn) hDownEnd(a, true, true); a.w = 0; } return 1; })()"); t.step(60); t.js(CLEAR)
+    t.js("for (const b of HS.beasts) if (b.role === 'pen' && b.heelT === 1) { b.heelT = 0; hBeastRole(b, 'heel'); }")
+    t.pg.evaluate(STAND, [mid + 30, 191, 0]); t.js(DAY); t.step(20)
+
+
 def wayside(t):
     if ONLY and not ONLY & WAY: return
     s = t.js("""(() => { const mid = hMid(), L = HC.way.stones.filter(s => HC.regs[s.reg].ring === 1 && (HC.way.lamps[s.reg] || []).length > 2);
@@ -414,7 +472,8 @@ def main():
     wayside(t)
     brief1(t)
     brief3(t)
-    if ONLY and ONLY <= SAVED | STRONG | SANCT | WAY | B1 | B3:   # (asked only for these: the rest need not be taken)
+    if ONLY and ONLY <= SAVED | STRONG | SANCT | WAY | B1 | B3 | B4:   # (asked only for these: the rest need not be taken)
+        if ONLY & B4: brief4(t)
         if ONLY & STRONG: strongholds(t)
         t.done(); return
 
@@ -490,6 +549,7 @@ def main():
     # the telling of it, afterwards
     t.js("(() => { const R = HS.raid; if (!R) return; let k = 0; for (const u of R.units) if (!u.dead && !u.gone) { if (k++ % 3 === 2) { u.gone = true; R.fled++; } else hHit(HU.cmd, u, 9999, {}); } })()")
     t.pg.mouse.move(700, 520); t.until("!HS.raid", 3000, 10); t.step(300); t.js("(() => { TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; G.nums.length = 0; })()"); save(t, 'hearth_report.jpg')
+    brief4(t)
     strongholds(t)
     # the title (2.1): what the game is, in a line, and the town to go back to
     t.pg.goto(HEARTH_URL); t.pg.wait_for_function(ON_TITLE, timeout=60000); t.pg.mouse.move(1118, 628); t.js("for (let i = 0; i < 90; i++) render(1)"); save(t, 'hearth_title.jpg')

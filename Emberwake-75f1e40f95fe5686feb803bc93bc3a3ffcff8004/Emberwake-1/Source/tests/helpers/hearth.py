@@ -25,7 +25,7 @@ GROWN = """(() => {
   L('-1n', 'house', 2); L('-2n', 'house', 2); L('1n', 'store', 2); L('2n', 'barracks', 2); L('-3n', 'tower', 1); L('3n', 'tower', 2);
   for (let i = 0; i < 9; i++) hFolkCome(); hAssign();
   for (const c of ['blade', 'blade', 'pike', 'pike', 'bow', 'bow']) hTrain(c);
-  for (const a of HS.army) a.tr = 1;
+  HS.army.forEach((a, i) => { a.tr = 1; a.sq = [0, 1, 2, 0, 1, 2][i]; });   // (three squads of two, as the tests were written for: a recruit now joins the first squad with room, 81-muster.js)
   G.says = []; G.sayCur = null; return [HS.folk.length, HS.army.length];
 })()"""
 

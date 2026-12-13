@@ -180,8 +180,8 @@ function hSqBrain(u) {
   if (t && !bow && !dart && ord !== 'charge' && !(u.ward > HU.t) && !(u.answer > HU.t && t === u.answerTo) && hypot(t.x - u.sx, t.y - u.sy) > K.reach + t.r + max(0, hLeash(q, false)) + (t === q.tgt ? 44 : 8)) { u.tgt = t = null; }
   // something that can be broken stands in the way (a gate): it is remembered a moment, and broken before anyone behind it is fought
   if (u.blk && u.blk.hurt && u.team !== (u.blk.own | 0) && !u.blk.open) { u.hack = u.blk; u.hackT = HU.t + 50; }
-  const hk = u.hackT > HU.t && u.hack && !u.hack.open && !bow && ord !== 'back' ? u.hack : null;
-  if (t && !(hk && hDist(u, t) > K.reach + t.r + 2)) {
+  const hk = u.hackT > HU.t && u.hack && !u.hack.open && (!bow || q.raid && (!t || hDist(u, t) > K.range * (u.rng || 1))) && ord !== 'back' ? u.hack : null;   // (4.2: a raid's bowman with nobody to shoot, or nobody his arrows reach from where the gate keeps him, takes a hatchet to the gate, rather than stand at it)
+  if (t && !(hk && hDist(u, t) > (bow ? K.range * (u.rng || 1) : K.reach + t.r + 2))) {
     u.atSlot = false; const dt = hDist(u, t);
     // a disciplined bow keeps its distance: a blade comes, it steps back through its own and shoots as it goes
     if (bow && dl >= 3 && ord !== 'charge' && !u.rest && u.st === 'idle') {
@@ -198,8 +198,8 @@ function hSqBrain(u) {
   u.charging = 0;
   // nobody: to their place; and whatever stands in the way and can be broken is broken
   const d = hypot(u.sx - u.x, u.sy - u.y); u.atSlot = d < 4;
-  if (hk) { if (hBlockNear(u, hk, K.reach + 2)) { if (u.st === 'idle' && u.cd <= 0) hAttack(u, atan2(clamp(u.y, hk.y0, hk.y1) - u.y, clamp(u.x, hk.x0, hk.x1) - u.x) || 0, null); } else hWalkTo(u, clamp(u.x, hk.x0, hk.x1), clamp(u.y, hk.y0, hk.y1), 1); return; }
-  if (!u.atSlot) hWalkTo(u, u.sx, u.sy, (ord === 'back' ? (bow ? 1.3 : 1.05) : d > 46 ? 1.3 : d > 16 ? 1.12 : .9) * (u.charging ? 1.25 : 1));
+  if (hk) { if (hBlockNear(u, hk, (K.reach || 10) + 2)) { if (u.st === 'idle' && u.cd <= 0) hAttack(u, atan2(clamp(u.y, hk.y0, hk.y1) - u.y, clamp(u.x, hk.x0, hk.x1) - u.x) || 0, null); } else hWalkTo(u, clamp(u.x, hk.x0, hk.x1), clamp(u.y, hk.y0, hk.y1), 1); return; }
+  if (!u.atSlot) hWalkTo(u, u.sx, u.sy, (ord === 'back' ? (bow ? 1.3 : 1.05) : ord === 'follow' && u.team === 0 && d > HARMYK().follow.far ? HARMYK().follow.pace : d > 46 ? 1.3 : d > 16 ? 1.12 : .9) * (u.charging ? 1.25 : 1));   // (4.6: your own, strung out far behind you on the march, run to catch up: BALANCE_CONFIG.army.follow)
   if (u.atSlot && (ord === 'hold' || ord === 'follow')) { if (K.pike && dl >= 2 && (q.fd < 150 && ord === 'hold' || q.setT > HU.t)) u.brace = 1; else if (u.sh > 0 && (dl >= 2 && q.arrT > HU.t || q.wallT > HU.t)) u.brace = 1; }
   if (dl >= 3 && u.atSlot && ord !== 'charge' && !u.rest) u.line = 1;
 }
@@ -243,13 +243,14 @@ function hWarband(q) {
   // it has cost too much, or the heart has gone out of them: away, in what order they can keep
   if (W.st !== 'retreat' && !W.noRun && q.fn && (lost > 1 - T.flee * .85 || q.mor < 24 || (q.cap && !hAlive(q.cap) && lost > .3))) { W.st = 'retreat'; q.form = 'loose'; q.key = ''; q.tgt = null; if (q.home) hSquadGo(q, q.home[0], q.home[1], undefined, 'back'); else { q.ord = 'back'; q.goal = [q.cx - cos(q.dir) * 500, q.cy - sin(q.dir) * 500]; q.path = null; } if (q.onBreak) q.onBreak(q); return; }
   if (W.st === 'retreat') { if (!q.goal) { if (q.onHome) q.onHome(q); else if (!q.fn) { W.st = 'idle'; q.n0 = q.units.length; } } return; }
+  if (q.raid) { hRaidCommit(q); if (W.st === 'retreat') return; }   // (4.2: a raid's band never stands about: 7-raids.js)
   // a garrison does not follow anyone far from what it guards
   if (W.post && W.leash && hypot(q.cx - W.post[0], q.cy - W.post[1]) > W.leash) { W.st = 'home'; W.t0 = t; q.form = 'column'; q.key = ''; hSquadGo(q, W.post[0], W.post[1], W.post[2]); return; }
   if (W.st === 'home') { if (q.goal && !(q.fd < 46)) return; W.st = 'idle'; }
-  const f = q.foe;
-  if (!f || q.fd > (W.see || 250)) {   // nobody in sight: on with what they came for
+  const f = q.foe, hy = q.raid && (W.st === 'form' || W.st === 'advance' || W.st === 'skirmish' || W.st === 'charge') ? BALANCE_CONFIG.raid.commit.hyst : 0;   // (4.2: a foe at the very edge of sight is not lost a step later)
+  if (!f || q.fd > (W.see || 250) + hy) {   // nobody in sight: on with what they came for
     if (W.st !== 'march' && W.st !== 'guard') {
-      if (W.goal) { W.st = 'march'; q.form = 'column'; q.key = ''; hSquadGo(q, W.goal[0], W.goal[1]); }
+      if (W.goal) { W.st = 'march'; q.form = 'column'; q.key = ''; (W.go || hSquadGo)(q, W.goal[0], W.goal[1]); }
       else { W.st = 'guard'; q.form = W.form || 'line'; q.key = ''; if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); else q.ord = 'hold'; }
     } else if (W.st === 'march' && !q.goal && q.ord === 'hold') { if (q.onThere) q.onThere(q); }
     return;
@@ -264,12 +265,13 @@ function hWarband(q) {
   if (q.ord === 'hold' && !q.goal) q.dir = hTurn(q.dir, a, .4);
   if (W.st === 'form') { if (t - W.t0 > 50 || q.fd < 90) { W.st = bows && q.fd > 100 && W.trait !== 'bold' ? 'skirmish' : 'advance'; W.t0 = t; } return; }
   if (W.st === 'skirmish') {   // stand off and shoot while it pays: until they come in, or it has gone on long enough, or their arrows are winning it
-    if (q.fd < 84 || t - W.t0 > (W.trait === 'wary' ? 840 : 400) || (q.fbows > 1 && HU.t - q.hurtT < 60 && t - W.t0 > 150)) { W.st = strong || q.fd < 84 || !W.post ? 'advance' : 'skirmish'; W.t0 = t; }
+    if (q.raid && q.fd > 84 && !q.goal) { let br = 0; for (const u of q.units) if (hAlive(u) && HKIT[u.kit].range) br = max(br, HKIT[u.kit].range * (u.rng || 1)); if (br && q.fd > br * .92) { const d2 = q.fd - br * .8; (W.go || hSquadGo)(q, q.cx + cos(a) * d2, q.cy + sin(a) * d2); } }   // (4.2: a raid's bows walk in to where their arrows reach, and do not stand off out of it)
+    if (q.fd < 84 || t - W.t0 > (q.raid ? BALANCE_CONFIG.raid.commit.skirmish : W.trait === 'wary' ? 840 : 400) || (q.fbows > 1 && HU.t - q.hurtT < 60 && t - W.t0 > 150)) { W.st = strong || q.fd < 84 || !W.post ? 'advance' : 'skirmish'; W.t0 = t; }   // (4.2: a raid's bows stand off for raid.commit.skirmish at the most)
     return;
   }
   if (W.st === 'advance') {   // walk in, in the line; the last stretch at a run
-    if (q.fd < 80) { W.st = 'charge'; q.ord = 'charge'; q.goal = null; q.tgt = null; W.t0 = t; if (q.units[0].onScreen) sfx('drum', 240); return; }
-    if (!q.goal || hypot(q.goal[0] - (q.fx - cos(a) * 50), q.goal[1] - (q.fy - sin(a) * 50)) > 34) { hSquadGo(q, q.fx - cos(a) * 50, q.fy - sin(a) * 50, a); q.dir = a; }
+    if (q.fd < 80 || (q.raid && !q.goal && W.adv && hypot(q.cx - W.adv[0], q.cy - W.adv[1]) < 46)) { W.st = 'charge'; q.ord = 'charge'; q.goal = null; q.tgt = null; W.t0 = t; if (q.units[0].onScreen) sfx('drum', 240); return; }   // (4.2: a raid's band that has walked in as far as it meant to runs the last of it, wherever the foe stands)
+    if (!q.goal || (!(q.way && q.way.length) && hypot(q.goal[0] - (q.fx - cos(a) * 50), q.goal[1] - (q.fy - sin(a) * 50)) > 34)) { W.adv = [q.fx - cos(a) * 50, q.fy - sin(a) * 50]; if (W.go) W.go(q, W.adv[0], W.adv[1]); else hSquadGo(q, W.adv[0], W.adv[1], a); q.dir = a; }   // (a raid's band goes in by the gate: 7-raids.js hRaidGo)
     return;
   }
   if (W.st === 'charge' && q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; }

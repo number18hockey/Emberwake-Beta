@@ -181,8 +181,9 @@ const BALANCE_CONFIG = {
     tower: { storm: 240, alarm: .7 },
     // waves out of the barracks (an outlaws' camp: out of its tents) while the horn is up: the first `first` ticks after it,
     // then every `every`; n at a time, at most `most` waves (by the plan), of these kinds in turn. E held hold ticks at
-    // the door, with none of theirs within watch pixels, sets them alight
-    wave: { first: 480, every: 780, n: { stockade: 2, fort: 2, castle: 3, fortress: 3, grand: 4 }, most: { stockade: 2, fort: 3, castle: 3, fortress: 4, grand: 5 }, kinds: ['shield', 'spear', 'brute', 'archer', 'spear'], hold: 80, watch: 50 },
+    // the door, with none of theirs within watch pixels, sets them alight. (4.7: they refill the place more slowly than
+    // they did, 480 and 780: a siege is won by what you do, not lost to the clock)
+    wave: { first: 720, every: 1260, n: { stockade: 2, fort: 2, castle: 3, fortress: 3, grand: 4 }, most: { stockade: 2, fort: 3, castle: 3, fortress: 4, grand: 5 }, kinds: ['shield', 'spear', 'brute', 'archer', 'spear'], hold: 80, watch: 50 },
     // braziers in the yard (how many, by the plan). Lit for them, the bows on the towers see range times as far (all of
     // them lit), and at night with all of them out, dark times; whoever is within r pixels of a lit one mends heal a
     // second and takes nerve heart every half second. E held hold ticks, with none of theirs within watch pixels, puts
@@ -208,7 +209,32 @@ const BALANCE_CONFIG = {
       // this day on. One left for dead stays home `down` days and the men come alone, then comes again scarred: so
       // much more health for each scar, up to scarMost of them
       raid: { day: 5, down: 2, scar: .08, scarMost: 2 }
-    }
+    },
+    // ---- the siege toolkit (4.7, 16-hearth/86-siege-tools.js): tools you build and bring, the trees' upgrades on top ----
+    // the ram: built at the saw pit for c (wood, stone, iron, ember, planks); hp, arm and pace (the warden walks 1.1). It
+    // swings every `every` ticks while one of yours stands within crew pixels of it, for dmg (a gate of logs feels all of
+    // it, stone `stone` of it; SIEGE CRAFT doubles it). That is about 47 a second, where a copper sword does about 13 to a
+    // log gate (measured: tests/hearth/siegetools.py): a fort's gate in 20 seconds, not 70. Its roof turns
+    // arrows: they do `arrow` of their harm, and so do the towers' bolts to those of yours within roof pixels of it. Taken
+    // along, it rolls after you to within near pixels, and is brought on by the road when you are farther off than far;
+    // it goes at a shut gate of theirs within reach pixels of it
+    ram: { c: [30, 0, 4, 0, 10], hp: 240, arm: .2, spd: .8, every: 90, dmg: 70, stone: .8, crew: 64, arrow: .2, roof: 24, near: 34, far: 900, reach: 60 },
+    // ladders: made at the saw pit for c, most carried at once. E held hold ticks within reach pixels of a tower's foot,
+    // outside its wall, sets one: whoever of yours stands at its foot storms the tower k times as fast as from inside
+    // (SCALING LADDERS on top), held back only by theirs within guard pixels of the tower (from inside: 64); E held
+    // climb ticks there goes over the wall, or back. (most 3: a fort's south wall has three bows, the gatehouse's one)
+    ladder: { c: [8, 0, 0, 0, 2], most: 3, hold: 40, k: 2, climb: 50, reach: 22, guard: 30 },
+    // the sally (4.7): when a gate is broken through, the men of its yard come out at whoever broke it, to out pixels
+    // in front of the gate, minding whoever is within r pixels of it; run of the outlaws behind it (not the captain and
+    // his guard) break and run at once, the hurt first; and every other one but the captain loses mor nerve (of 100):
+    // outnumbered where they stand, they break and run. An outlaw who runs from then on is gone once he is far pixels
+    // from the place. The captain and his guard wait at the keep, minding only who comes within keep pixels of it
+    sally: { out: 30, r: 150, mor: 30, run: .34, far: 380, keep: 80 },
+    // mending (4.7): a gate hurt is let be for wait mornings after it was last struck (the playtest saw half of it back
+    // each morning); from then each morning mends part of it, and the work costs the place men of its garrison
+    mend: { wait: 2, part: .25, men: 1 },
+    // the forge level that makes fire pots: 1, the bloomery (it was 2, a blacksmith's forge, and the game never said so)
+    pot: { forge: 1 }
   },
   // ---- the progression curve: how the town's power grows, and the country's against it (16-hearth/7-raids.js, 6-army.js,
   // 15-warden.js, 21-economy.js, 41-castles.js, 1-hearth.js) ----
@@ -218,7 +244,10 @@ const BALANCE_CONFIG = {
     // a raid's size: base, and str for each point of the rival's strength, fire for each level of your fire, army for
     // each of your soldiers (up to armyMost of them), won for each raid you have beaten off (up to wonMost), grudge for
     // each of its grudge; never fewer than min or more than most
-    raid: { base: 2, str: .7, fire: .4, army: .3, armyMost: 12, won: .15, wonMost: 10, grudge: .5, min: 3, most: 16 },
+    raid: { base: 2, str: .7, fire: .4, army: .3, armyMost: 12, won: .15, wonMost: 10, grudge: .5, min: 3, most: 16,
+      // (4.3) army counts only soldiers who are fit (not abed, not down, not in training); and a raid is never bigger than
+      // what the town can field: cap.per for each fit soldier, cap.warden for the warden, cap.wall for each level of wall
+      cap: { per: 1.25, warden: 1.5, wall: 1 } },
     // a rival grows day by day (day a day), by beaten when you beat its raid off and by won when its raid gets through,
     // up to most; each of its raiders has hp of its health and dm of its harm more for each point of strength
     // day: a rival's strength grows by this each day; beaten: what a raid you break costs them (never a gain: brief 1.7);
@@ -238,7 +267,9 @@ const BALANCE_CONFIG = {
     // what a stronghold you hold sends home each morning: a camp of the outlaws, base wood and food, and per more for each
     // rank of the place, and iron (its rank of it) from the rank of iron up; a rival's hold, hold. Each held beyond the
     // first sends fall times as much as the one before it (the roads are longer, and less comes in)
-    cart: { base: 3, per: 2, iron: 2 },
+    // (4.8: bigger, as the trade for a fort was poor: it was base 3, per 2, and iron one for each rank). ik: the iron for
+    // each rank of the place
+    cart: { base: 6, per: 4, iron: 2, ik: 2 },
     hold: { wood: 8, stone: 5, food: 4, iron: 2 },
     fall: .85
   },
@@ -266,7 +297,8 @@ const BALANCE_CONFIG = {
     calm: .25, ring: 1, night: .72, flank: 3,
     metal: { rank: 2, most: 2 },
     spells: [0, 0, 0, 1, 2],
-    ore: [null, null, { iron: 12 }, { iron: 10, steel: 8 }, { steel: 14, crystal: 2 }],
+    // (4.8: bigger; it was a fort 12 iron, a castle 10 iron and 8 steel, a fortress 14 steel and 2 crystal)
+    ore: [null, null, { iron: 30 }, { iron: 24, steel: 14 }, { steel: 24, crystal: 4 }],
     raise: 150
   },
   // ---- building the town where you like (16-hearth/47-freeform.js) ----
@@ -475,6 +507,8 @@ const BALANCE_CONFIG = {
   },
   // ---- fights you can see (3.8; 16-hearth/74-sight.js) ----
   view: {
+    crowd: { gap: 6, near: 40, foe: 3 },   // (3.8) two of one side, each within near px of its foe, keep r + r + gap apart (else 1.5), so neither hides the other in a press; two foes at grips keep r + r + foe (no one stands inside the one it strikes; not a captain, a leader or a lord, whose fights are tuned close)
+    hush: { r: 48 },   // (3.8) while a foe closer than this goes for the warden, the prompt of what could be done here waits (its words would lie across the fight)
     // canopy: a tall thing of the country (a tree top, a great stone) within r pixels of the warden, of anyone in a fight
     // (struck or striking within fight ticks, or winding up a blow), or of whoever is under the pointer fades to alpha,
     // easing there (and back) over ease ticks. Before this, only a tree the warden stood right behind faded, to .4
@@ -596,7 +630,30 @@ const BALANCE_CONFIG = {
     // of four or fewer); hold: ticks they must stand at the hearth with nobody to stop them; yield: once the warden hides
     // and lets them, they have it within this many ticks whatever stands in the way; out: ticks after a sack, a payment or
     // a rout by which the last of them is gone from the field
-    sack: { share: .34, burn: 1, taken: .25, hold: 900, yield: 1500, out: 1500 },
+    sack: { share: .34, burn: 1, taken: .25, hold: 900, yield: 1500, out: 1500,
+      keep: 1,   // (4.12) a sack never leaves less wood than this many days of the fire's upkeep
+      doused: 2400,   // ticks a doused fire takes to catch again by itself (it was a bare 2400 in the code)
+      relight: 6,   // wood it takes to relight a doused fire early, holding E (USE) at the hearth
+      relightT: 75,   // ticks the warden holds E to relight it
+      goal: .5,   // the rebuild goal asks back this share of what was taken (no raid comes meanwhile: pace.sackRest, a day)
+      goalDay: .8 },   // and never more than this share of a day's income of it, so that it can be met within the day
+    // (4.12) the hold meter's alerts: a horn and a line, wherever the warden is, when the hold passes each share of it
+    alert: { at: [.5, .8], ring: 74 },   // ring: the ring drawn about the fire, in pixels
+    // (4.1) the horn: at least s seconds before the first band is at the walls (a band whose road is shorter waits at its
+    // start until it is that far off); a watchtower adds tower[level] seconds and says who and how many; the bell rings
+    // bell seconds before they come, wherever the warden is; on EASY the s is longer (difficulty.warn), never shorter
+    warn: { s: 30, tower: [0, 15, 25, 35], bell: 30 },
+    // (4.2) a band never stands about: no step of step pixels nearer what it came for, nobody of it striking or struck,
+    // for still ticks, and it commits (at whoever is within see pixels, or at the gate that keeps it out, or home);
+    // a band that stands off and shoots does so for no longer than skirmish ticks; tries: commits before it gives it up
+    commit: { still: 420, step: 24, skirmish: 360, see: 320, tries: 3, hyst: 60, bowHack: .5 },
+    // (4.3) a probe: early raiders on day day or before, else at least n, or share of the raid's size
+    probe: { day: 2, early: 2, n: 3, share: .5 },
+    // (4.15) a raid that breaks runs: every raider of it walks off by the nearest road at pace and fights nobody, and is
+    // gone once edge pixels past the land's edge and out of sight (or past it by far at any rate); t: ticks by which the
+    // last of them must be gone; rally: only with a captain standing, or a band still to come
+    rout: { pace: 1.2, edge: 140, far: 520, t: 1200 },
+    road: { off: 40, round: 60 },   // (4.1/4.15) a raid's road keeps this far off the town's own land, and goes round it: a band for the far gate never comes out inside the walls; round: how far past that a road found by no search rounds the town's corners
     // payoff: what they can be paid to go home for, after a second fall in one raid: base, and per for each of them still
     // standing, in food and again in wood
     payoff: { base: 8, per: 3 },
@@ -637,6 +694,45 @@ const BALANCE_CONFIG = {
     }
   },
   //
+  // ---- the riders, the rivals and their borders (brief 4.10: 63-director.js, 7-raids.js hEnvoy, 24-realm-ui.js) ----
+  //
+  envoy: {
+    // a rider asks for tribute ahead of a raid on its way to you (never the first raid, never from the cowed or those at
+    // peace): from strength `str`, with this chance by trait, at most once every `gap` days, `after` ticks into their
+    // march. The price: wood and food, each base plus so much a point of strength, and iron from strength 5; paying
+    // turns the band back and buys `days` days of peace
+    tribute: { str: 2.5, p: { bold: .5, wary: .35, sly: .45, cruel: .6 }, gap: 2, after: 150, wood: [10, 3], food: [6, 2], iron5: 4, days: 3 },
+    part: { now: .5, due: 2 },   // PART NOW: this share of the price now, the rest due in `due` days (unpaid then, the peace is broken)
+    iron: 4,   // PAY IN IRON: one iron for this much of the wood and food asked (from the iron store only)
+    time: { days: 1, more: .25 },   // ASK FOR TIME: the band turns back, and the rider comes again in `days` days asking this much more
+    cowed: { iron: [8, 1], food: [6, 2], wood: [10, 2], days: 4 },   // after a crushing defeat they pay YOU: base plus so much a point of strength, and ask for this many days of peace
+    peace: { days: 4, iron: 10 },   // peace offered by a rival you have beaten (twice, after the raid; or once, ahead of their next band): its days, and the cart of iron that seals it
+    peaceFor: 2,   // a rider owed with an offer of peace is dropped once this many days have gone by without it (the moment has passed)
+    rival: { cost: 10, road: 2.2, ease: 1 },   // an envoy to a rival (R > HEARTHS): its silver; out and home in this many times the road's length; how much of their grudge it talks away
+    house: .75,   // sworn to the House that rides with a rival, their peace costs this much of the price: the House speaks for you
+    border: { r: 320, again: 1800 },   // the ring drawn round a rival's hall this far past its walls; inside it, a warning (again only after this many ticks outside it)
+    why: 8   // reasons for a grudge kept with the town (the context line names the latest)
+  },
+  //
+  // ---- the war table's parties (brief 4.11, 4.14: 18-wartable.js) ----
+  //
+  war: {
+    showPct: 1,   // the chance in a hundred beside the word wherever a party's odds are told: as they go, on the road, and in the telling
+    folk: { work: 1.5, seen: 1.5 },   // one of your folk sent to SCOUT: so much longer at the looking; and so much likelier to be seen (they run for it: never cut down, but fewer places are named)
+    scoutGoal: 5,   // the early goal SCOUT THE COUNTRY: this many regions on the war table (or one scouting party home)
+    wear: { k: .45, most: .6, gate: .3, str: .3 }   // a party thrown back still wears the place down: at least one of those holding it (k times the odds' ratio of them, at most `most`); a stronghold's gate loses this share; a rival this much strength
+  },
+  //
+  // ---- raids with a decision in them (brief 4.9: 78-twists.js) ----
+  //
+  twists: {
+    from: 2, p: .55,   // once the town has stood this many raids, and has a wall, this share of the raids the director sends bring a twist (never the same twice running)
+    ram: { speed: .4, every: 180, share: .08, burn: 110, crew: 2, reach: 34 },   // a ram: its pace; a blow at the gate every so many ticks, each this share of the gate's whole; ticks of E at it to set it alight; the men who push it; how near you must stand to set it alight
+    grab: { n: 2, far: 900, short: 40, pace: .62, folk: 5, reach: 12, at: 900, most: 1500 },   // snatchers: how many; how far down the road past the gate they must get with someone (or as near it as the ground lets them); how far short of that their way out stops, wherever the nearest ground lies; the carrier's pace (laden: the warden runs about 1.9, so a chase is a fair one); only from a town of more than `folk` people; how near they must get to take someone; they slip in at the far gate once the band is this near its own; ticks they look before they give it up
+    site: { n: 3, hold: 1800, r: 150, see: 1500, near: 420 },   // a band sent at a holding outside the walls: how many; ticks they must stand at it with none of yours near to take it; how near counts; how near the watch has word of them; how near the warden must come to meet them on the road
+    duel: { at: 640, yield: .25, stand: 230, take: .33, far: 900, meet: 160, ask: 600, wait: 1800 }   // a champion's challenge: the band halts this far from the gate; a fighter yields at this share of their health; where the champion waits (past the gate); what losing costs (this share of the food and wood); a warden further than this from the champion, once met, has walked away from it; how near to him the fight begins; ticks the challenge waits for a free moment to be asked; ticks he waits for you before the band comes on
+  },
+  //
   // ---- orders that end (16-hearth/6-army.js, 16-squads.js) ----
   // quietR, quietT: an order ends when no foe has been within quietR of the squad for quietT ticks; farR, farT: or when the
   // warden has been further than farR from it for farT ticks
@@ -650,6 +746,34 @@ const BALANCE_CONFIG = {
     // warden is within its edge + warden, or one of yours is within its edge + ours: at the place, not at a post in the
     // town a way off (was 260, which kept the war table from ever hunting a den near the town's edge)
     watch: { warden: 440, ours: 120 }
+  },
+  //
+  // ---- the army: wounds, the fallen, recruits and squads (16-hearth/6-army.js, 80-wounds.js, 81-muster.js) ----
+  //
+  army: {
+    wound: {
+      won: 6000,   // ticks abed for a soldier carried home from a fight that was won (100 s at 1x: WOUNDED 1:40 on the strip)
+      lost: 14400,   // ...and from one that was lost: a raid that sacked the town or was paid off, or a fall of the warden's (4 min)
+      spread: .15,   // each wound runs this much longer or shorter, at random, so a squad does not stand up all on one tick
+      healer: .5,   // with a healer's hut in the town a wound lasts this much of that
+      hp: .6,   // up again, they stand at this much of their health and mend the rest on their feet
+      raid: 1,   // 1: while a raid is on nobody gets out of bed by themselves (the clock stands still), unless the wounded are called to arms
+      call: { hp: .45, worse: .25 }   // called to arms: they stand at this much of their health, and one who falls again while still hurt is this much likelier to die
+    },
+    down: {
+      t: 1200,   // ticks a fallen soldier lies before their fate is settled (20 s at 1x; was 540)
+      reach: 40,   // how near the warden must be to bind them (E), in pixels (was 28)
+      keep: 16,   // a bind under way holds this much further out, so a shove from a passing soldier does not break it
+      hold: 50,   // ticks of E it takes to bind them
+      pause: 60,   // their time stands still while the warden is within this of them
+      stretch: .5,   // each more of yours down at once slows every fallen soldier's time by this much (two down: half as long again)
+      ring: 45,   // ticks between the red rings that go out from where one lies
+      drag: { foe: 40, near: 160, dist: 90, pace: .7 }   // with no foe within foe of a fallen friend, a soldier within near of them drags them dist pixels out of the fight at pace (RALLY: whatever is near)
+    },
+    squad: { room: 4 },   // a recruit with no squad chosen joins the first squad with anyone in it and fewer than this (or a third of the barracks' room, if more)
+    follow: { far: 80, pace: 1.6 },   // a soldier on FOLLOW more than far pixels from their place in the march hurries at pace (times their speed) to catch up
+    post: { r: 250, leash: 360 },   // a squad at its post goes after any foe within r of the post, outside the walls or in, and goes back after (out on the road, from leash away)
+    drill: { every: 70, spread: 50 }   // a recruit drilling at the yard strikes the straw man every so many ticks, give or take half of spread
   },
   //
   // ---- what is said on the screen, and when (16-hearth/68-messages.js) ----
@@ -667,6 +791,9 @@ const BALANCE_CONFIG = {
     stale: 600,   // a toast older than this many ticks (10 s) when its turn comes is dropped: the chronicle keeps it
     toast: 300,   // how long a toast stands, in ticks of the game's clock (not in frames drawn)
     gap: 40,   // the pause between one banner and the next, in ticks
+    bannerMin: 120,   // (4.8) a banner stands at least this long (2 s) before a card waiting behind it takes its place
+    stay: 600,   // (4.8) a card that stays until it is closed (a siege won, what a stronghold opened) has its clock held here
+    regGo: 25,   // (4.8) a region's name up fewer ticks than this (still fading in) when a banner of something done comes is let go
     deedFold: 120,   // a deed won within this many ticks of a banner is written under the banner instead of on a toast of its own
     deedMerge: 90,   // two deeds within this many ticks of each other share one toast
     sayStale: 1800,   // the fire's words wait at most this long (30 s) for their turn before they are dropped

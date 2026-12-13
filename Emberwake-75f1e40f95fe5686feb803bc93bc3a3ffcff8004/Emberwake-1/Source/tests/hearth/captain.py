@@ -83,10 +83,14 @@ SETUP = """(([id, w, a, sh, fire]) => { const s = HC.sites[id], K = HC.castles[i
   HS.weary = 0; HS.gear.w = w; HS.gear.a = a; HS.gear.sh = sh; HS.fire = fire; HWD.gkey = ''; hCmdGear(); c.x = c.px = cap.x; c.y = c.py = cap.y + 60; c.hp = c.maxhp; c.stam = 100; c.st = 'idle'; c.inv = 0; HWD.fall = 0; TOWN.snap = 1; window.__cap = cap;
   for (let i = 0; i < 5; i++) tick(); return [c.maxhp, cap.maxhp, +cap.dm.toFixed(3)]; })"""
 DAY5 = [1, 1, 1, 3]   # a copper sword, leather, a shield, the fire at three
+# (each fight's dice are set from its number, the same for every difficulty: fight i on HARD starts as fight i on NORMAL
+# did, so what differs between them is the difficulty and what it leads to, not the luck of the draw)
+SEED = "(s => { let a = s >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let q = a; q = Math.imul(q ^ (q >>> 15), q | 1); q ^= q + Math.imul(q ^ (q >>> 7), q | 61); return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; return 1; })"
 def fights(diff, careless, n):
     t.js("HS.diff = %s" % json.dumps(diff))
     out = []
     for i in range(n):
+        t.js("(%s)(%d)" % (SEED, 7001 + 97 * i))
         t.js("FB.react = 15; FB.rash = 0; FB.meet = 0; FB.read = .7; FB.careless = %d" % careless)
         s0 = t.js("(%s)(%s)" % (SETUP, json.dumps([fid] + DAY5)))
         r = t.js("FB.run('fight', 5400, null, () => !hAlive(__cap))")
@@ -101,7 +105,7 @@ B = fights('normal', 1, 6)
 mean = lambda L: sum(f['left'] for f in L) / len(L)
 t.check('NORMAL: one who stands and trades blows, guarding the great ones, does worse: fewer won and less health left', sum(1 for f in B if f['won']) / len(B) <= won / len(N) and mean(B) < mean(N) - .15, [round(mean(B), 2), round(mean(N), 2), [f['won'] for f in B]])
 E = fights('easy', 0, 5)
-H = fights('hard', 0, 5)
+H = fights('hard', 0, 10)
 cap0, capE, capH = N[0]['cap'], E[0]['cap'], H[0]['cap']
 t.check("DIFFICULTY changes the captain: EASY less health and harm, HARD more, by the config's numbers",
         abs(capE[0] / cap0[0] - DF['easy']['foeHp'] * DF['easy']['capHp']) < .01 and abs(capH[0] / cap0[0] - DF['hard']['foeHp'] * DF['hard']['capHp']) < .01 and abs(capE[1] / cap0[1] - DF['easy']['foeDm']) < .01 and abs(capH[1] / cap0[1] - DF['hard']['foeDm']) < .01, [cap0, capE, capH])

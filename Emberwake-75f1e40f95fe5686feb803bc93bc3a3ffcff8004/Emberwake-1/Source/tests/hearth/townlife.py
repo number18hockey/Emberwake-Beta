@@ -60,6 +60,7 @@ STATE = """(() => { const D = HDEF, F = HS.folk; return { on: D.on, toll: D.toll
 t.js("(() => { const R = hRaidStart(); for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 240; g.y = 184; g.pi = g.pts.length; } })()")
 o = t.js("(() => { let i = 0; for (; i < 200 && !HDEF.on; i++) tick(); return [i, hRaidOn()]; })()")
 t.check('raiders at the town: the bell is rung', o[0] < 200 and o[1], o)
+t.js("(() => { for (const u of HS.raid.units) if (hAlive(u)) u.maxhp = u.hp = 5000; for (const q of HS.raid.sq) if (q.wb) q.wb.noRun = 1; return 1; })()")   # (the raid lasts while the town shelters: squads at their posts go out to a fight near them now, 81-muster.js, and would have it over first)
 o = t.js("(() => { let rang = 0, w = new Set(); for (let i = 0; i < 400; i++) { tick(); if (HDEF.ringer && HDEF.ringer.act === 'ring') rang = 1; for (const f of HS.folk) { const s = hFolkNow(f, null); if (s) w.add(s); } } return [rang, [...w]]; })()")
 t.check('one of the town runs to its rope and rings it, and says so', o[0] and 'ringing the bell' in o[1] and 'running to ring the bell' in o[1], o)
 o = t.js("(() => { for (let i = 0; i < 1400 && HDEF.on; i++) { const s = " + STATE + "; if (s.shel === s.n && s.inside >= s.n - 2) return s; tick(); } return " + STATE + "; })()")   # (as soon as they are in: a raid can be beaten off quickly)

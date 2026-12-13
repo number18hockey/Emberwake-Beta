@@ -159,7 +159,7 @@ Over the one going up you see a faint plan of what it will be, the cord and stak
 | **FIELD**: field, fenced field, watered field | a spark | food. The first three mouths find their own, and everyone after that needs feeding |
 | **STONECUTTERS**: yard, masons' lodge, quarry, deep quarry | a campfire | its people bring in stone |
 | **MINE**: prospect pit, mine head, deep shaft, great mine | a campfire | its people dig ore out of the hills: in the open at a prospect pit, and from a mine head on they go down the shaft and come up with the ore |
-| **SAWMILL**: saw pit, sawmill, water sawmill | a campfire | saws wood into planks |
+| **SAWMILL**: saw pit, sawmill, water sawmill | a campfire | saws wood into planks; its card's **SIEGE** face builds a ram and ladders |
 | **FORGE**: bloomery, forge, armoury, steelworks, ember forge | a campfire | smelts ore into iron, and from an armoury on can temper steel. A better forge arms every soldier better, and makes arms and tools for you (see *Your own arms*) |
 | **WELL** (one): well, pump house | a campfire | every field gives a quarter more (two fifths with a pump house) |
 | **BARRACKS**: drill yard, barracks, garrison, stone barracks, war college | a campfire | makes soldiers of people with no trade: room for 4, 8, 12, 16 or 20 |
@@ -271,13 +271,13 @@ A card says what the thing does in a few words and what it costs (in red, what t
 | I | **MUSTER ROLLS** | a hamlet | every barracks has room for two more | 40 wood, 6 iron, 30 food |
 | I | **DRILL SERGEANTS** | a hamlet | a squad is drilled a third faster | 30 wood, 10 iron |
 | II | **PATHFINDERS** | a village | parties sent from the war table go and come back a third faster | 20 planks, 40 food |
-| II | **SIEGE CRAFT** | a village, and a fort taken | your people break a stronghold's gate twice as fast: you have seen how a fort's gate is made | 30 iron, 40 planks, 10 blocks |
+| II | **SIEGE CRAFT** | a village, and a fort taken | your people break a stronghold's gate twice as fast, and so does a ram from the saw pit: you have seen how a fort's gate is made | 30 iron, 40 planks, 10 blocks |
 | II | **SHIELD WALL** | a village, and drill sergeants | a squad standing in a line or a ring takes a fifth less from blows and arrows. *Or* skirmishers, not both | 20 iron, 20 planks |
 | II | **SKIRMISHERS** | a village, and drill sergeants | a squad in loose order moves a fifth faster, and your bows reach a fifth further. *Or* shield wall, not both | 20 iron, 20 planks |
 | III | **WAR BANNERS** | a walled town | every squad marches under its own banner: its soldiers stand their ground longer, and steady again sooner when they are shaken | 30 planks, 4 steel, 40 food |
 | III | **MANTLETS** | a walled town, and siege craft | the bows on a stronghold's towers and walls do a third less to your soldiers | 20 iron, 50 planks, 6 steel |
 | III | **VETERAN CAPTAINS** | a walled town, and either shield wall or skirmishers | a new soldier leaves the yard a soldier, not a recruit | 30 planks, 8 steel, 60 food |
-| IV | **SCALING LADDERS** | a citadel, and mantlets | your soldiers go up a stronghold's towers twice as fast: the bows on them are silenced sooner | 30 iron, 60 planks, 12 steel |
+| IV | **SCALING LADDERS** | a citadel, and mantlets | your soldiers go up a stronghold's towers twice as fast, from inside its walls or up a ladder from the saw pit: the bows on them are silenced sooner | 30 iron, 60 planks, 12 steel |
 | IV | **HOUSECARLS** | a citadel, and veteran captains | every soldier is chosen, fed and armed as a lord's own: a fifth more life | 30 steel, 2 relics, 80 food |
 
 **FORGING & WITCHCRAFT**
@@ -435,7 +435,7 @@ They make your **tools** too, and better tools bring more home from every place 
 | **CRYSTAL-EDGED TOOLS** | three more from every load, in half the time | 6 steel, 3 crystal | a steelworks |
 
 - **Salves** are boiled at the hearth (its card): 4 food and a piece of wood. You carry up to five. **H** drinks one.
-- **Fire pots** are made at a forge that is more than a bloomery. You carry up to four. **G** throws one where you look, and it burns whoever stands there.
+- **Fire pots** are made at the bloomery, the first forge (its card, **ARMS**). You carry up to four. **G** throws one where you look, and it burns whoever stands there, and a stronghold's tents. With none, **G** says where they are made.
 - **A spring** under old trees mends you completely, and those with you by half, once a day.
 
 ### Reading a fight
@@ -575,7 +575,9 @@ At the barracks, train someone with no trade. It takes wood, a little iron and m
 | **SCOUT** | light and quick. Runs down archers and the routed, sees further, and is not seen in a wood until close |
 | **MEDIC** | carries bandages more than a cudgel. Keeps to the back, binds whoever is worst hurt, and gets the fallen up before it is too late. Sent out from the war table, fewer are left behind. Needs a real barracks and a **healer** in the town |
 
-Your soldiers stand in three **squads**: **I**, **II** and **III** (the soldiers' roll, **K**, moves someone from one to another). Beasts you keep in the pack are a fourth, **PK**. Each squad's row at the bottom left shows a pip for every soldier and the order it is under, and under its banner four small marks for its drill. Left to themselves, squads stand at their **posts** in the town, and go to whichever road a raid comes by.
+Your soldiers stand in three **squads**: **I**, **II** and **III** (the soldiers' roll, **K**, moves someone from one to another). Beasts you keep in the pack are a fourth, **PK**. Each squad's row at the bottom left shows a pip for every soldier and the order it is under, and under its banner four small marks for its drill. Left to themselves, squads stand at their **posts** in the town (*AT THE WEST GATE*, *AT THE EAST GATE*, *BY THE FIRE*). They go to whichever road a raid comes by, and to any fight within about 250 px of their post, in a raid or out of one (*AT THE EAST GATE (fighting)*), and come back after it. Out on the road they go no further than about 360 px from their post.
+
+Under each arm on the barracks card is what it is for and what it costs. A recruit joins the squad chosen on the card (**RECRUITS JOIN I II III**; chosen again, the yard chooses), or else the one squad you have chosen for orders, or else the first squad with soldiers in it and room for more (four, more with a bigger barracks). So the first soldiers stand together and squads fill in order: a squad of one is only made on purpose. While they train, by day, the recruits drill in front of the barracks, each at a straw man of their own. Two squads are put together on the army's page (**K**): **JOIN I** on a squad's row sends everyone in it to squad I.
 
 ![The ledger at THE ARMY: each squad's drill, the armoury, and what rank teaches](pictures/hearth_army.jpg)
 
@@ -646,7 +648,7 @@ A soldier who fights earns a rank: **RECRUIT**, **SOLDIER**, **VETERAN**, **CHAM
 
 Before you let go, **1**, **2** and **3** choose one squad, **4** the pack and **0** everyone, so one squad can hold the road while another goes round.
 
-A **tap** of Q (let go within a quarter of a second) gives no order; it only shows the hint. **CHARGE** and **STRIKE** need an enemy under them. **FORMATION** changes how they stand, and nothing else.
+A **tap** of Q (let go within a quarter of a second) gives no order; it only shows the hint. Let go in the middle, and it says *NO ORDER*. **CHARGE** and **STRIKE THAT ONE** need an enemy under the mouse when Q goes down: point at the foe first, then hold Q (the wheel says so when you lean toward them without one). The foe you opened it over stays in plain sight, marked at its corners. **FORMATION** names the way they will stand next (*FORM WEDGE*), and changes nothing else. While the wheel is open, no tip or prompt of the world is drawn over it. On **FOLLOW ME** anyone strung out far behind hurries to catch up.
 
 **An order ends when its fight does.** A squad told to hold, charge or flank out in the country falls back to you once nothing has fought it for twenty seconds, once the thing it charged is dead and nothing else is at it, once you have been far from it for ten seconds out there, or once it breaks. Near you it comes back to **FOLLOW**; far from you it goes home to its post. A squad told to **HOLD** at your own gate holds it until a fight comes. The strip over the squads says where a far squad is (*HOLDING 900 E*, and *alone* when nobody is with it). A soldier out of bed waits in the town while their squad is away, and a squad home from the war table stands on its post.
 
@@ -656,7 +658,7 @@ A **tap** of Q (let go within a quarter of a second) gives no order; it only sho
 
 ![The command view: squads chosen, and the bar of orders](pictures/hearth_plan.jpg)
 
-**Tab** (or **COMMAND**, over the squads' rows) lifts you above the field, and the day slows to a crawl while you look. Click a squad (or press its number) to choose it, or drag a box round as many squads as you want. Then click the ground and they go there; click an enemy and they go at them. The bar at the bottom has every order, and the four ways to stand:
+**Tab** (or **COMMAND**, over the squads' rows) lifts you above the field, and the day slows to a crawl while you look. Click a squad (or press its number) to choose it, or drag a box round as many squads as you want. Hold **SHIFT** (or **CTRL**) to add a squad to those already chosen: with its row, its number, one of its soldiers or a box. Then click the ground and they go there; click an enemy and they go at them. The bar at the bottom has every order, and the four ways to stand:
 
 - **LINE**: shields in front, pikes behind them, bows well back.
 - **WEDGE**: a point to break a line with.
@@ -679,16 +681,18 @@ A squad's heart can break: when friends go down and nobody answers, it runs. A d
 
 ### Down is not dead
 
-A soldier who falls is **down**, not dead: a mark beats over them, with the time they have left. What happens next is yours to change.
+A soldier who falls is **down**, not dead, for about twenty seconds. You cannot miss it: a call sounds, a big white cross on red beats over them with the time they have left, red rings go out from where they lie, a mark at the edge of the screen points toward them when they are out of view (*HALE 0:20*), and their squad's row says *HALE DOWN 0:14* in red. Their time stands still while you stand by them, and runs slower while several are down at once. What happens next is yours to change.
+
+![One of yours down in the street: the cross over them with their time, the strip and the edge of the screen pointing to them, and the call to bind them](pictures/hearth_down.jpg)
 
 - **Hold the ground they lie on**, and they are most likely carried home alive.
-- **Reach them yourself** and hold **E**: you bind them, and they live.
+- **Reach them yourself** and hold **E** (from a step or two away, guard up or not): you bind them, and they live. Where no foe stands over them, one of their own drags them out of the fight; **RALLY** sends someone in for them anyway.
 - **A medic** near them goes to them, and while the medic works the time stops running out. In a few moments they are back on their feet with a little life, and back in the fight.
 - Leave them under the enemy's feet, and most die there. Their names go on the roll of the fallen, with the day and the place.
 
 **A death is a moment.** A card of their own tells it: their name, their class and squad, how long they were under arms, what they did (foes put down, rank earned, raids stood) and where they fell; in a raid the card waits for the raid's own telling. Their squad's heart takes a blow, and the town's a lesser one. A marker stands for each of them in the burial ground beside the healer's hut (or the keep), and the roll in **ARMY** keeps the names. The banner after a raid names the cost in red on a line of its own, and the summary counts the emberkin and the pack with the soldiers, and never says *every one of yours is on their feet* while someone lies abed. Nobody who comes up the road takes a recent dead name. A rank earned in a raid is theirs at once, and the words come after the telling.
 
-Someone carried home is abed for a good while (half as long with a healer). Out of the thick of it, **E** beside a hurt soldier binds their wounds.
+Someone carried home is **wounded**: abed a minute or two after a fight you won, about four after one you lost, half as long with a healer. Their squad's row says how long (*WOUNDED 1:40*), and so does the card after a raid (*carried home: Hale (wounded 4:00)*). While a raid is on they stay in bed and their time stands still, unless you call them: **CALL THE WOUNDED**, by the squads, asks first. Called, they fight hurt, and a second fall is the likelier to kill them. A save keeps every wound to the second. Out of the thick of it, **E** beside a hurt soldier binds their wounds.
 
 ## The country
 
@@ -865,9 +869,12 @@ Nobody out there sleeps in the open. Every outlaws' camp stands behind stakes an
 
 **Breaking in.**
 
-- **The gate** is shut to all but its own until it is broken. Axes and mauls break it best; a club does less, and a blade little. A gate of logs (a stockade's or a fort's) burns, and a torch does twice what an axe does to it; stone does not burn. A bar over a struck gate shows how much of it still stands. Broken, it stands open, and while they hold the place it is half mended each morning.
+- **The gate** is shut to all but its own until it is broken. Axes and mauls break it best; a club does less, and a blade little. A gate of logs (a stockade's or a fort's) burns, and a torch does twice what an axe does to it; stone does not burn. A bar over a struck gate shows how much of it still stands. Broken, it stands open. While they hold the place, a struck gate is let be for two mornings, and nothing is mended while you are there. After that each morning mends a quarter of it, and each morning's work costs them one of their men, until they are down to their last few. The gates of your own strongholds are mended a quarter each morning, for nothing.
+- **A ram.** Click your **saw pit** and turn its card to **SIEGE**: **BUILD** sets a ram down beside it (30 wood, 4 iron and 10 planks), one at a time. **E** at it takes it along: it rolls after you, and when you are far ahead it is brought on by the road. **E** again leaves it where it stands. Rolled up to a shut gate of theirs, it swings by itself every second and a half while one of yours stands beside it: on a gate of logs about four times what a copper sword does (a fort's gate in about twenty seconds), on stone a little less, and **SIEGE CRAFT** doubles it as it does your blades. Their men come out at it. Its roof turns most of an arrow, and those of yours close beside it are under it from the towers' bolts. Broken up, it is gone, and the saw pit builds another.
+- **Ladders.** The saw pit's **SIEGE** face makes ladders too (8 wood and 2 planks each), and you carry up to three. At the foot of a tower with a bow, outside the wall, hold **E** to set one against it. Whoever of yours stands at its foot then takes the tower twice as fast as from inside the walls, so long as none of theirs stands right at the tower's foot. Hold **E** at a ladder to climb it, over the wall or back. **SCALING LADDERS** doubles it again.
+- **When the gate breaks**, their captain shouts down at you, and the men of the yard come out of the gate at whoever broke it; the captain and his guard wait for you at the keep. In an outlaws' camp the heart goes out of the rest: a third of them break and run at once, the worst hurt first, off into the country and gone for good, and every other one but the captain is shaken. An outlaw who breaks after that runs too. Those who ran are not there when you come back.
 - **The horn.** Strike the gate, get inside, or break open what they keep, and the horn goes up: the yard and the patrol make a line behind the gate, and the barracks turn out, one at a time.
-- **The waves.** Once the last of those asleep is out, more come out of the barracks (in an outlaws' camp, out of its tents) every thirteen seconds or so, two to four at a time, while anyone of theirs still stands: two waves from a stockade, up to four from a fortress. Hold **E** at the barracks door with none of theirs by it, or throw a fire pot or the **WALL OF FLAME** on them, and they burn. Nobody more comes out of them, and they stay burnt until the place is lived in again.
+- **The waves.** Once the last of those asleep is out, more come out of the barracks (in an outlaws' camp, out of its tents): the first no sooner than twelve seconds after the horn, then every twenty seconds or so, two to four at a time, while anyone of theirs still stands: two waves from a stockade, up to four from a fortress. Hold **E** at the barracks door with none of theirs by it, or throw a fire pot or the **WALL OF FLAME** on them, and they burn. Nobody more comes out of them, and they stay burnt until the place is lived in again.
 - **The bows** are out of reach on their towers, and arrows shot up at them across a wall mostly end in the wall. Once the horn is up they shoot quicker. Get inside and stand at a tower's foot with none of theirs by for a few seconds (fewer with scaling ladders), and it is stormed: its bow is silent.
 - **The braziers.** Iron bowls of fire stand inside the gate, either side of the way in, and in a castle or a fortress two more before the keep (in a fortress, at the inner gate). While they burn for them, the bows see a fifth further, and those of theirs who stand by one hold their nerve and have their wounds closed. Hold **E** at one with none of theirs by, or cast **RIME NOVA** over it, and it goes out: the bows see no further than their own reach, and less than that at night. Hold **E** again to light it for your own, and it closes your people's wounds instead. While they hold the place, they light them all again each morning.
 - **A fortress** has a second gate in its inner wall, to be broken in its turn, and its keep, armoury and stores are behind it.
@@ -883,7 +890,7 @@ Nobody out there sleeps in the open. Every outlaws' camp stands behind stakes an
 
 Stun it as it winds up (a parry, a shatter, **THUNDERCALL**) and the great blow is broken off. After each great blow it has landed, it stands spent a moment (longest after its charge): that is the opening, for one who got out of the way of it. Its marks are drawn over everyone standing, so a crowd cannot hide them. A captain is far harder to put down than any of its men, and a fortress's lord harder still: if the captain alone would be too much for you, the line said as you come up to the gate says so, and what to come back with (iron, mail, or soldiers). A captain hurt and left stays hurt while its gate is down, and gets back a quarter of its health each morning once the gate is whole again.
 
-**The siege plate.** While the horn is up and you are near, a plate under the boss bar says how the siege stands: the gate (or the inner gate), the bows still shooting, the waves the barracks have left, the braziers burning for them, and the captain's stage. None of it is quick: with a good band at your back, a stockade takes about a minute, and the further out the place, the longer.
+**The siege plate.** While the horn is up and you are near, a plate under the boss bar says how the siege stands: the gate (or the inner gate), the bows still shooting, the waves the barracks have left, the braziers burning for them, and the captain's stage. Under it a line says what would help most here next, and where it is made: a ram (and how many times as fast as the blade in your hand it would break this gate), bringing yours (**E** at it), one of yours beside it, ladders, a ladder set (**E** held at a tower's foot), or fire pots for their tents. Point at a stronghold out in the country and its tooltip says the same, with how whole its gate is and what it is made of. None of it is quick: with a good band at your back a stockade takes about a minute; and with a ram, ladders and a fair band (a copper sword, leather and a shield, and four trained soldiers), a fort takes one to two minutes from the first blow on its gate.
 
 ![A castle under siege: one brazier out and one lit for you, the barracks burning, the captain's war cry marked about him, and the siege plate](pictures/hearth_siege.jpg)
 
@@ -903,16 +910,16 @@ The further out the place, the more there is.
 
 **Taking it.**
 
-- **A camp**, once it has fallen: hold **E** by its fire to raise the banner of Hearthhold on its wall. It is yours then, and nobody lives there again: its gate opens for your people and for nobody else, its bows shoot at your enemies, and a cart comes home from it every morning (wood and food, and iron from a fort).
+- **A camp**, once it has fallen: hold **E** by its fire to raise the banner of Hearthhold on its wall. It is yours then, and nobody lives there again: its gate opens for your people and for nobody else, its bows shoot at your enemies, and a cart comes home from it every morning (a stockade's, 10 wood and 10 food; a fort's, 14 wood, 14 food and 4 iron; each held beyond the first sends a little less).
 - **A hall**: put out the warden's fire by its fire, and light your own (see *The other wardens*). Its gate and its bows are yours too.
 - **A trophy.** Every stronghold taken, camp or hall, is a trophy for the town, with renown by how hard it was. The later tiers want them (see *Trophies*).
 - **From the war table** a party can raid a stronghold, burn it, or take it (a fallen camp, or a hall). Sent to burn or take a fort, a castle or a fortress, a party fights as against walls; a raid on one, or anything at a stockade, is a fight with men. Whatever a party empties, it carries off all that was kept there, unless it was sent to burn it.
 
 The other wardens empty them too, and carry off what was kept there.
 
-**A siege, told.** When the last of them is down, a card tells it: the place and how long it took from the horn, how many of them were put down (and whether their captain was among them, and how many fell to your soldiers), who of yours fell, who lies hurt, who earned a rank in it, what waits in its stores to be broken open, and what is left to do to make it yours.
+**A siege, told.** When the last of them is down, the banner says the place is quiet, and then a card tells it: the place and how long it took from the horn, how many of them were put down (and whether their captain was among them, and how many fell to your soldiers), who of yours fell, who lies hurt, who earned a rank in it, what waits in its stores to be broken open, and what is left to do to make it yours. It stands until you close it (**x**), and the town's trophy follows it.
 
-**What a stronghold taken changes.** When your banner goes up on a camp (or your fire is lit in a hall, or a party from the war table takes it), your banner climbs a pole by its fire and catches the wind at the top. Those of yours about it cheer, and a card says what it opened:
+**What a stronghold taken changes.** When your banner goes up on a camp (or your fire is lit in a hall, or a party from the war table takes it), your banner climbs a pole by its fire and catches the wind at the top. Those of yours about it cheer, the banner says it is yours, and then a card, **WHAT THIS OPENED**, says what it opened, a picture to each line: its waystone lit for you (travel there from any waystone); the arms your forge can make now that it could not before, by name, with **GO TO THE FORGE**, which opens the forge's card at **ARMS**; what was in its forge; a spell from its shelf; what a cart brings home each morning (for your first fort, **+14 wood, +14 food, +4 iron a day**); a road held; the town's tier; and the dark pulling back. It stands until you close it.
 
 ![A fort taken: your banner going up its pole by the fire, and the card of what it opened](pictures/hearth_conquest.jpg)
 
@@ -921,7 +928,7 @@ The other wardens empty them too, and carry off what was kept there.
 | **THE LAND ABOUT IT** | every stronghold: the dark pulls back from its stretch of country. The wild hunts there only a quarter as often, and what still comes is gentler, as if it were a ring nearer home. Ambushes on its roads are fewer, and game comes back. The night falls lighter over it. Its waystone is lit for you |
 | **ITS ROAD** | a warden's hall: no raid comes down the road on its side of the country again. A warden who lives on that side goes round by the other road, and a raid on both roads at once is only one. With both roads held, there is no road left for them, and no raid sets out at all |
 | **ITS SMITHS' CRAFT** | a fort or a hall: your forge works one metal past its own (two, from a second), for your arms and the armoury's |
-| **ITS FORGE** | a fort: 12 iron; a castle: 10 iron and 8 steel; a fortress: 14 steel and 2 crystal, to the store |
+| **ITS FORGE** | a fort: 30 iron; a castle: 24 iron and 14 steel; a fortress: 24 steel and 4 crystal, to the store |
 | **ITS WARLOCK'S SHELF** | a castle: a spell you do not know; a fortress: two, out of the same school (each place has its own school, and if you know all of it, the next) |
 | **THE TOWN'S TIER** | every stronghold taken counts toward the walled town and the citadel (see *The town's tiers*), and the card says when it is enough |
 
@@ -929,7 +936,7 @@ The other wardens empty them too, and carry off what was kept there.
 
 ![The war table: what is known of the country, and a party on the road](pictures/hearth_table.jpg)
 
-**M** lays the whole country on one board, and the day stops while you look. Click a place, or a stretch of ground, and choose what is to be done there; choose who goes (**1 2 3**, and **4** for the pack); and **SEND THEM** (or **Enter**).
+**M** lays the whole country on one board, and the day stops while you look. Click a place, or a stretch of ground, and choose what is to be done there; choose who goes (**1 2 3**, **4** for the pack, and for **SCOUT**, **5**: **FOLK**, one of your folk); and **SEND THEM** (or **Enter**).
 
 | The errand | What it is |
 | --- | --- |
@@ -940,12 +947,26 @@ The other wardens empty them too, and carry off what was kept there.
 | **BURN** | an outlaws' camp, or a warden's stores. They are weaker for it and slower to come again, and it is remembered |
 | **TAKE** | a mine, to hold it; a fallen camp behind stakes, to raise your banner over it; or a warden's hall, to put out their fire and light yours |
 
+**One of your folk can look.** A town whose soldiers are on guard or abed can still learn its country. For **SCOUT**, **FOLK** (**5**) sends one of your folk alone and quietly: someone with no trade first, else one from the busiest yard. It is never someone indoors or past the lamps, and never the town's last pair of hands. They take half as long again at the looking and are likelier to be seen. Seen, they run for home: nobody is cut down, and fewer places are named. While they are out they do no work in the town. They walk back in at the gate. After your first soldier the task is **SCOUT THE COUNTRY**: five regions on the board, or one scouting party home.
+
 Nobody watches such a fight. It is weighed: what goes against what is there. The card tells you the odds in words before you send anyone (*it should be yours*, *it could go either way*, *it would be folly*), with the chance in a hundred beside the word, and the same for your whole army (*your whole army, to take it: HARD (31%)*); it says what taking the place gives and does not (a waystone lit, a smiths' craft, a warlock's hoard; and that only a warden's hall or a castle of yours stops the raids on that road). **BURN** is weighed as a small party against the watch, not against the garrison: two or three scouts by night do best, and a host is seen. The card says who is worth most at it:
 
 - **Blades** stand best against men. **Pikes** stop beasts. **Bows** do best against the dead and at hunting. **Axes** are worth half as much again against walls. **Scouts** are poor in a stand-up fight, and the best there is at scouting and foraging.
 - **Hounds** track and hunt. **Boars** carry. A **bear** is worth four soldiers in a fight and nothing as a scout. A **hawk** sees most of all.
 
-Three parties can be out at once. A party on the road can be **RECALLED**. Whoever is out is not at your gate, and those who come home hurt are abed for a while. Some do not come home. When they are back, a card tells how it went.
+Three parties can be out at once. A party on the road can be **RECALLED**. Whoever is out is not at your gate, and those who come home hurt are abed for a while. Some do not come home.
+
+The chance in a hundred goes with the word wherever a party's odds are told: on the card, in the word as they leave (*Weighed: better than even (60%)*), under the pointer while they are on the road, and in the telling. The fight is weighed by the same sums when they get there.
+
+When they are back, the word home is two or three lines of what happened: who went, against what, and how it went by name (*Ivo's pike held the first, but the third wolf came round behind Maren*). It also gives the chance they went in at.
+
+A party thrown back still wears the place down:
+
+- some of those holding it are dead for it (at least one, where there was more than one);
+- a stronghold's gate is the worse for it;
+- a warden's hall is the weaker.
+
+For three days, the table's card for the place says what your last party cost it, and so does the task it serves (*CLEAR THE WOLF DEN: 2 wolves left in it (your hunt killed 2)*). A fight won puts up a banner with what they brought home, and the telling follows once it is gone. Two squads are *Squads II and III*.
 
 The right of the board lists the other wardens: how many each comes with (*comes 6-9 strong, often with a captain*), and when they could come, in words (*musters about 8: not before tomorrow*; *licks their wounds*; *cowed: nothing from them today*; *home with your stores: not before tomorrow*). Each has **TERMS** (see *The other wardens*). Under them **word on the road**: what they have done to each other and to the country while you were busy.
 
@@ -983,7 +1004,7 @@ You are not the only warden in this country. Three others hold halls of their ow
 - the **sly** show you one hand and strike with the other;
 - the **cruel** come with fire, for the houses.
 
-They grow stronger by the day, raid each other, clear places you had your eye on, and remember what you do to them. On the third day, or once your first trained soldier stands (the drill yard alone calls nobody), a line says that a warden's scouts have seen your light, and after a while the first raid comes. **They never punish winning:** at least three quarters of a day passes between one raid and the next, and a whole day after a sack; no raid comes while half your trained soldiers lie abed (a scout at the gate, or a probe of two, at the most); no warden comes twice in a row while another can, and never three times; a raid you break costs its warden strength, and a crushing one (two in three of them dead) leaves them **cowed** for a day, with a gift on their next rider; a sack gains them at most half a point, and it fades; a beaten warden waits about a day before coming again (longer the wary, shorter the cruel); a lord carried off your field leads no raid for two days, and a captain rides for them; one raid a night until the fire is a beacon; the day before a blood moon is quiet, and on the moon's night its own raid is the only one; with two wardens at peace the third comes half as often, not twice as much. After any raid the wild keeps clear of the lamps for a minute. The HUD says *raids: quiet for now* (and why, under the pointer) whenever something keeps them away.
+They grow stronger by the day, raid each other, clear places you had your eye on, and remember what you do to them. On the third day, or once your first trained soldier stands (the drill yard alone calls nobody), a line says that a warden's scouts have seen your light, and after a while the first raid comes. **They never punish winning:** at least three quarters of a day passes between one raid and the next, and a whole day after a sack; no raid comes while half your trained soldiers lie abed (a scout at the gate, or a probe of two, at the most); no warden comes twice in a row while another can, and never three times; a raid you break costs its warden strength, and a crushing one (two in three of them dead) leaves them **cowed** for a day, and their rider pays you; a sack gains them at most half a point, and it fades; a beaten warden waits about a day before coming again (longer the wary, shorter the cruel); a lord carried off your field leads no raid for two days, and a captain rides for them; one raid a night until the fire is a beacon; the day before a blood moon is quiet, and on the moon's night its own raid is the only one; with two wardens at peace the third comes half as often, not twice as much. After any raid the wild keeps clear of the lamps for a minute. The HUD says *raids: quiet for now* (and why, under the pointer) whenever something keeps them away.
 
 | What comes | What it is |
 | --- | --- |
@@ -995,18 +1016,52 @@ They grow stronger by the day, raid each other, clear places you had your eye on
 
 ![A raid at the gate](pictures/hearth_raid.jpg)
 
-A **horn** sounds first, and a strip at the top counts how many of them are left, and names who leads them: the warden themselves (*KETIL IN PERSON: 9 LEFT*) or their captain (*KETIL: 8 LEFT, LED BY HROLF*). Whoever leads has a bar of their own at the top of the screen when near. Beaten, a warden is carried off for two days; a captain is dragged off the field alive and stays home two days while the men come alone. Each comes again scarred, and the harder for it, and it is said. A watchtower sees further: more warning, and it tells you who is coming, how many and down which road. Then:
+**Before they come.** While a raid is still far down its road, the strip at the top says only *SOMETHING ON THE WEST ROAD*: the road it is really on. Then the **horn** sounds, never less than thirty seconds before the first of them can reach the walls (a watchtower adds up to thirty-five seconds more, and EASY more again), and the strip counts down: *RAID ON THE WEST ROAD 0:34*, or, with a watch, who and how many (*ODRAN, 6 STRONG, ON THE WEST ROAD 0:41*). The bell rings thirty seconds before they come, wherever you are. A band waits at the far end of its road until it has been seen, and its road goes round the town's land, never across it. How many come follows what you can put in the field: only soldiers fit to fight count (not abed, down or in training), and a raid is never bigger than about one and a quarter for each of them, one and a half for you and one for each level of wall. The first raid is only a probe: two of them in the first days, a handful later.
+
+![The horn: a raid called, the road it is really on, and the time it has before it can reach the walls](pictures/hearth_horn.jpg)
+
+**While they are here**, the strip counts how many of them are left, and names who leads them: the warden themselves (*KETIL IN PERSON: 9 LEFT*) or their captain (*KETIL: 8 LEFT, LED BY HROLF*). Whoever leads has a bar of their own at the top of the screen when near. Beaten, a warden is carried off for two days; a captain is dragged off the field alive and stays home two days while the men come alone. Each comes again scarred, and the harder for it, and it is said. A watchtower sees further: more warning, and it tells you who is coming, how many and down which road. No band of theirs stands about out of reach: one that has come no nearer anything and struck nobody for seven seconds commits, at whoever is near or on again for what it came for, and after three tries it goes home. Then:
 
 - **A gate** holds them until it is broken. Swords do little to it: it is their axes that break one, so mark those first (*strike that one*).
 - **Fire.** A building alight shows it. Go to it and hold **E** to beat it out, or click it and order a **BUCKET LINE**.
-- **The hearth.** If they take the hearth and hold it, the fire is put out for a while and a third of the store goes down the road with them.
+- **The hearth.** If they reach the fire and hold it, a bar fills under the strip's words and a ring is drawn about the fire. At half and at four-fifths a horn sounds and a banner says so (*THEY'RE AT THE FIRE*, *THE HEARTH IS ALL BUT THEIRS*), wherever you are; away from home, an arrow at the edge of the screen points to the hearth and says how much is theirs (*THE HEARTH 52% THEIRS · 2,210*). Full, the town is **sacked**: a third of the store goes down the road with them (never the fire's wood for a day), a building is gutted a level, and the fire is doused. A doused fire catches again in about two hours by itself, or hold **E** at it with 6 wood to relight it now. The goal turns to the way back, **RELIGHT THE HEARTH** and then **WIN BACK THE STORE** (half of what was taken, which a day's work brings in), and no raid comes for a day.
+- **When they break.** A band that has lost too many, or its nerve, runs. If nothing holds the rest (a band still fighting about its captain, or more of them still on the road), the whole raid breaks: *THEY ARE BREAKING*, and the strip says *ODRAN'S PEOPLE ARE RUNNING: 3 STILL ON THE FIELD*. Whoever runs makes for the nearest road out of the town, strikes nobody on the way (nor does anything they loosed before they ran), and is gone once past the land's edge.
 - **A warden who casts is answered.** A raider struck by two of your spells in a few seconds turns on you (*You'll pay for that!*), and a captain or an archer sends one of his men instead (*Get the caster!*): three at the most at a time, and when one falls while you are still casting, the next takes it up. Their archers would rather shoot a warden who has just cast, and keep on. A fire-raiser you strike turns on you and lights nothing while it fights; left alone, it goes back to its fire. But they came for the town: once they are in it, no more than two go after a warden out beyond the walls, and none further than about 350 px beyond them. Leading a raid out of the town does not work.
 
-When it is over, a card tells it: who came and how many of them lie in the street, who of yours was carried home, who died, who earned a rank, what was broken or burned, and what was taken off them.
+![They are at the fire: the ring about it, and the bar filling under the strip](pictures/hearth_hold.jpg)
+
+![After a sack: the fire doused, what it takes to light it again, and the way back at the top left](pictures/hearth_doused.jpg)
+
+When it is over, a card tells it: who came, how many of them lie in the street and how many ran, who of yours was carried home and how long each lies abed, who died, every soldier's real state by name (abed and for how long, away, in training, on their feet: never *every one on their feet* while someone lies abed), who earned a rank, what was broken or burned, what was taken off them, and after a sack what was taken beside what is left, and the way back. When several cards wait, they come one at a time; more than six fold into the last.
 
 ![The telling of it, afterwards](pictures/hearth_report.jpg)
 
-**Riders.** A warden's rider comes once no raid or card is up, never in the middle of a fight, and the game waits while the card stands. A tribute rider asks for wood and food (and iron from a strong warden) for three days of peace; refuse, and it is held against you. A warden you have beaten twice (and every second beating after) sends a rider offering peace of their own accord, with a cart of iron to seal it; a cowed warden's rider brings a gift. While a peace holds, their people will not touch yours, and yours must not touch theirs: break it and they will not forget. A peace made while their raid is already on the road calls it home. No two peaces end on the same day, and none ends during a raid.
+**Raids with a decision in them.** Once the town has stood two raids and has a wall, about half of the raids that could bring a twist do, and never the same twist twice running. The thing to act on has words over it, and the red arrow at the edge of the screen points to it before the task's. The raid's card says what came of it.
+
+| The twist | What to do |
+| --- | --- |
+| **A RAM** | Two of the band push a ram up the road, and the banner says when it breaks the gate (*A RAM ON THE EAST ROAD: it breaks the gate in about 50 s*). Go out and hold **E** by it to set it alight; its pushers fight whoever comes. Left alone, *THE RAM IS THROUGH* |
+| **SNATCHERS** | Two slip in by a road with no gate and run off with one of yours (*THEY HAVE TAKEN MIRA*). Cut down the one who carries them, and they walk home. Let them get far down the road, and they are held in that warden's hall until you make peace with them |
+| **YOUR MINE**, **YOUR OUTPOST** | Three go round for a holding of yours outside the walls while the rest come on at the gate. The banner says how many, and when they get there. Ride out and beat them, or lose it: a mine must be claimed again, and an outpost sends no cart for two days |
+| **A CHALLENGE** | The band halts down the road and its captain calls you out. The card gives your chance (*You against Hrolf: could go either way (52%)*), what losing costs (a third of your food and wood) and what refusing does. **MEET**: nobody else fights, and whoever is down to a quarter of their health yields; win, and the band goes home. **REFUSE**: they all come on, the captain with them |
+
+![A ram on the east road: two of the band push it, and the words over it say how long the gate has](pictures/hearth_ram.jpg)
+
+**Riders.** A warden's rider comes at one of two moments, never in the middle of a fight, and the game waits while its card stands.
+
+**Ahead of a band.** While their band is still on the road, a rider may come asking for wood and food (and iron, from a strong warden) for three days of peace. This never happens on your first raid, never from a warden who is cowed or at peace, and at most once in two days. Pay, and the band turns back.
+
+- The card says how many are on the road, when they reach your gate, and what each answer does: **REFUSE: GRUDGE +2** means this band comes on, and their next band is bigger, by about so many.
+- When the store cannot meet the price, there are counter-offers: **PART NOW** (half now, and the rest within two days, or the peace is broken), **IN IRON** (one iron for every four of the wood and food), or **ASK FOR TIME** (the band turns back, and the rider comes again in a day asking a quarter more; then it is pay or refuse).
+- If the band reaches your gate first, the offer is gone (*Too late for their rider*).
+
+**After you beat them.**
+
+- Crush their raid (two in three of them dead), and their rider pays you: iron, food and wood, for four days of peace.
+- Break a raid of theirs, and the rider ahead of their next band is cowed: it offers peace and a cart of iron instead of a demand.
+- Every second beating also earns a rider of peace after the raid. It is let go after two days, or if they have sacked you since.
+
+While a peace holds, their people will not touch yours, and yours must not touch theirs: break it and they will not forget. Anyone of yours they carried off comes home with the peace. A peace made while their raid is on the road calls it home. No two peaces end on the same day, and none ends during a raid.
 
 ![Terms: sue for peace, or ask for them](pictures/hearth_terms.jpg)
 
@@ -1015,6 +1070,10 @@ When it is over, a card tells it: who came and how many of them lie in the stree
 **Their halls.** After a beaten raid the feed says whether their hall could be answered now (only when the odds there are at least fair, and the war table knows where it lies), or what it would take (*You'd want about 4 more under arms, or burn their stores first*).
 
 **Their halls.** A warden can be answered. From the war table a squad can raid a hall for its carts, burn its stores, or storm it. Or go yourself: march there with your squads, break in and empty it (see *Strongholds*), and hold **E** at their fire to put it out and light your own. The hall is yours then, its carts come to your store every morning, and that warden troubles nobody again. When all three halls burn your fire, the country is yours.
+
+**Borders.** Walk out of your land (your vale, and every region a place of yours holds) and *LEAVING YOUR LAND* rises over you, with whose ground it is (*Odran's ground, where Aldershaw stands*; *outlaws' country*; *the wild*). Back in, it says *YOUR LAND*. A dotted ring in each warden's colour lies round their hall. Cross it, and a banner says whose hall it is, who holds it, and your chance there.
+
+**Who they are.** Wherever a warden is named for what they did (a raid's card, a rider's card, the realm's book), one line says where their hall lies, how strong they are, and why they feel as they do (*Coldharbour lies east (war table): strength 2, angry because you sent their rider home with nothing*).
 
 ## The realm
 
@@ -1039,9 +1098,11 @@ It opens when your fire is a **CAMPFIRE**. **R** (or **REALM** on the dock along
 
 From a **GREAT FIRE** you can swear to one. Give to its chest (25 silver, or the goods the house wants most) to rise in it: a **BANNER-BEARER** is given 40 silver and a relic, a **KNIGHT OF THE HOUSE** a sellsword at veteran rank, and a **HOUSE CAPTAIN** 200 silver and three relics. Now and then two houses go to war for a few days, and a war is won by raids: yours count for your house, and a house at war with yours pays bands to ride against you. Leave a house and its wardens think the worse of you, and no house will take you for three days.
 
+Each House rides with one of the wardens of your own country (*THE ASHEN CROWN rides with Odran*). Sworn to that House, that warden's peace costs a quarter less.
+
 **The market.** The realm's prices, which move with what is short and what is plenty. The wardens' offers to sell and to buy are listed, green where they are better than the realm's price. What you buy comes by cart, after a while on the road. Up to three offers of your own can stand at once (the goods leave the store until they are taken, or you take them back). A fair price is taken in a few hours, a cheap one sooner, a greedy one seldom. On **THE BLOCK** rarer things are auctioned: a chest of relics, cut crystal, a sellsword, an old war banner. A bid is paid at once, a beaten bid comes back to you, and a late bid holds the block open a little longer.
 
-**The hearths.** Every hearth, nearest first, and what it thinks of you. Send an **envoy** (10 silver): when they come back they tell you what they saw, and the hearth thinks better of you. After that you can buy its wares (what it makes most of) under the realm's price, three loads a day, unless it is cold to you. Or **RIDE ON THEM**: choose squads and send them as you would from the war table (the war table's three parties count). The road takes hours, and nobody watches the fight: it is weighed, as at the war table. Win and they carry off silver, the hearth's goods and food, and renown, and the realm talks of it. But a warden who was robbed remembers, and may pay a warden of your own country to ride against you.
+**The hearths.** First, the three wardens of your own country, the ones who raid you, in their colours, with their strength, their mood and the way to their hall. Click one for their card: the House that rides with them, their line, **SEND AN ENVOY** (10 silver: the envoy rides there and back, and a short card says what they said and what changed) and **SUE FOR PEACE** (their terms, as on the war table). Then every hearth of the realm, nearest first, and what it thinks of you. Send an **envoy** (10 silver): when they come back, a short card says what they said and what changed, and the hearth thinks better of you. After that you can buy its wares (what it makes most of) under the realm's price, three loads a day, unless it is cold to you. Or **RIDE ON THEM**: choose squads and send them as you would from the war table (the war table's three parties count). The road takes hours, and nobody watches the fight: it is weighed, as at the war table, and the chance in a hundred is shown before they ride. Win and they carry off silver, the hearth's goods (or its food), and renown, and the realm talks of it. But a warden who was robbed remembers, and may pay a warden of your own country to ride against you.
 
 ![A hearth of the realm: an envoy, its wares, and a raid](pictures/hearth_realm_hearths.jpg)
 

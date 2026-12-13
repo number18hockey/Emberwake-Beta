@@ -36,7 +36,7 @@ function hWardenTip(i) {
 }
 // the hearths nearest first; and going to one's page from wherever its name is
 const hRealmOrder = () => { const R = HS.realm; return R.w.map((W, i) => i).sort((a, b) => R.w[a].d - R.w[b].d); };
-function hRealmSee(i) { HRUI.tab = 4; HRUI.sel = i; UI.scroll = max(0, hRealmOrder().indexOf(i) - 3); sfx('ui'); }
+function hRealmSee(i) { HRUI.tab = 4; HRUI.sel = i; HRUI.rv = -1; UI.scroll = max(0, HS.rivals.length + hRealmOrder().indexOf(i) - 3); sfx('ui'); }   // (the rivals stand first in the list: hRealmHearths)
 // how long ago in the realm's hours, and how long something still has
 const hRealmAgo = t => { const h = (HS.realm.t - t) * 24; return h < 1 ? 'now' : h < 24 ? floor(h) + 'h' : floor(h / 24) + 'd'; };
 const hRealmLeft = e => { const h = (e - HS.realm.t) * 24; return h < 1 ? 'under an hour' : h < 24 ? round(h) + 'h' : floor(h / 24) + 'd ' + round(h % 24) + 'h'; };
@@ -142,6 +142,10 @@ function hHouseCard(c, i, x, y, w, h) {
   if (war) { const foe = war.a === i ? war.b : war.a, us = war.a === i ? war.sa : war.sb, them = war.a === i ? war.sb : war.sa, d = max(1, ceil(war.end - R.t));
     for (const l of wrapText('AT WAR with ' + HHOUSE[foe].s + ': ' + us + (us === 1 ? ' raid' : ' raids') + ' to ' + them + ', ' + d + (d === 1 ? ' day' : ' days') + ' left', w - 12).slice(0, 2)) { drawText(c, l, x + 6, ly, '#ff9a8a'); ly += 9; } }
   else { drawText(c, 'at peace', x + 6, ly, HUI.mute); ly += 9; }
+  { const rr = hHouseRivals(i); if (rr.length) {   // (4.10: the Houses take sides in the country's quarrels)
+    drawText(c, touchFitLabel('rides with ' + rr.map(r => r.n + ' of ' + r.hold).join(', '), w - 12), x + 6, ly, '#ff9a8a');
+    if (inR(x, ly - 1, w, 10)) TOWN.tip = [[H.n + ' RIDES WITH ' + rr.map(r => r.n.toUpperCase()).join(' AND '), H.col], ['its word goes with ' + (rr.length > 1 ? 'them' : rr[0].n) + ', who raid your town', HUI.paper], ['sworn to it, peace with ' + (rr.length > 1 ? 'them' : rr[0].n) + ' costs you less', HUI.dim]];
+    ly += 9; } }
   ly += 2;
   const by = y + h - 17;
   if (mine) {
@@ -243,21 +247,49 @@ function hMarketBlock(c, x, y, w, h) {
 // ---------------- the hearths ----------------
 function hRealmHearths(c, x, y, w, h) {
   // (narrow, the list stands over the hearth chosen from it, and gives up rows, down to three, so that the hearth has its room)
-  const S = HS, R = S.realm, O = hRealmOrder(), narrow = w < 400, lw = narrow ? w : 192, rows = narrow ? clamp(floor((h - 4 - 168 - 12) / 10), 3, 8) : max(1, floor((h - 12) / 10)), lh = rows * 10 + 12;
-  if (HRUI.sel < 0 || !R.w[HRUI.sel]) HRUI.sel = O[0];
+  // (4.10: first, the three who raid you, your neighbours in the country: a rival's row is -1 - its index)
+  const S = HS, R = S.realm, O = [...S.rivals.map((r, ri) => -1 - ri), ...hRealmOrder()], narrow = w < 400, lw = narrow ? w : 192, rows = narrow ? clamp(floor((h - 4 - 168 - 12) / 10), 3, 8) : max(1, floor((h - 12) / 10)), lh = rows * 10 + 12;
+  if (HRUI.sel < 0 || !R.w[HRUI.sel]) HRUI.sel = hRealmOrder()[0]; if (!S.rivals[HRUI.rv]) HRUI.rv = -1;
   hHead(c, x, y, lw - 4, 'NEAREST FIRST', HUI.gold, 'road');
   pscroller({ x, y: y + 11, w: lw, h: rows * 10 }, O.length, rows); const top = UI.scroll;
   O.slice(top, top + rows).forEach((i, k) => {
+    if (i < 0) { hRivalRow(c, -1 - i, x, y + 12 + k * 10, lw, k); return; }
     const W = R.w[i], ry = y + 12 + k * 10, hc = W.h >= 0 ? HHOUSE[W.h].col : '#5f5a72', out = S.missions.some(M => M.rw === i), env = R.env.some(e => e.w === i);
-    hRealmRowBg(c, x, ry - 1, lw - 4, k, i === HRUI.sel); c.fillStyle = hc; c.fillRect(x + 2, ry + 1, 3, 6);
-    drawText(c, W.hn, x + 8, ry, i === HRUI.sel ? HUI.gold : HUI.text); drawText(c, HROMAN[W.lv], x + 78, ry, HUI.ember); drawText(c, hOpWord(W.op).replace(' of you', ''), x + 98, ry, hOpCol(W.op));
+    const on = i === HRUI.sel && HRUI.rv < 0; hRealmRowBg(c, x, ry - 1, lw - 4, k, on); c.fillStyle = hc; c.fillRect(x + 2, ry + 1, 3, 6);
+    drawText(c, W.hn, x + 8, ry, on ? HUI.gold : HUI.text); drawText(c, HROMAN[W.lv], x + 78, ry, HUI.ember); drawText(c, hOpWord(W.op).replace(' of you', ''), x + 98, ry, hOpCol(W.op));
     if (narrow) drawText(c, touchFitLabel(W.n, lw - 210), x + 160, ry, HUI.dim);
     if (out) c.drawImage(HUI_IC.sword, x + lw - 38, ry); else if (env) c.drawImage(HUI_IC.boots, x + lw - 38, ry); else if (W.vis) c.drawImage(HUI_IC.eye, x + lw - 38, ry);
     const s = max(1, round(W.d * 24 * (hTech('roads') ? .67 : 1))) + 'h'; drawText(c, s, x + lw - 6 - textW(s), ry, HUI.dim);
     if (inR(x, ry - 1, lw - 4, 10)) TOWN.tip = [...hWardenTip(i).slice(0, 4), ...(out ? [['your people are on the road to them', '#ff9a8a']] : env ? [['your envoy is on the road to them', HR_TEAL]] : W.vis ? [['your envoy has been there', HUI.dim]] : [])];
-    hit(x, ry - 1, lw - 4, 10, () => { HRUI.sel = i; sfx('ui'); }, false, 'btn:realm hearth ' + i);
+    hit(x, ry - 1, lw - 4, 10, () => { HRUI.sel = i; HRUI.rv = -1; sfx('ui'); }, false, 'btn:realm hearth ' + i);
   });
-  hRealmHearth(c, HRUI.sel, narrow ? x : x + lw + 4, narrow ? y + lh + 4 : y, narrow ? w : w - lw - 4, narrow ? h - lh - 4 : h);
+  (HRUI.rv >= 0 ? hRivalCard : hRealmHearth)(c, HRUI.rv >= 0 ? HRUI.rv : HRUI.sel, narrow ? x : x + lw + 4, narrow ? y + lh + 4 : y, narrow ? w : w - lw - 4, narrow ? h - lh - 4 : h);
+}
+// a rival in the list: their hall, how strong, how they feel about you, and which way it lies (4.10; the road column
+// is narrow, so the way is a compass point: the whole line is in the row's tip)
+const HWAY_SHORT = { east: 'E', 'south-east': 'SE', south: 'S', 'south-west': 'SW', west: 'W', 'north-west': 'NW', north: 'N', 'north-east': 'NE' };
+function hRivalRow(c, ri, x, ry, lw, k) {
+  const S = HS, r = S.rivals[ri], col = HRCOL[r.col][0], st = HC.sites[r.site], on = HRUI.rv === ri, m = hRivalMood(r), wy = st ? HWAY_SHORT[hWay(st.x, st.y).replace('a short way ', '').replace('far ', '')] || '' : '';
+  hRealmRowBg(c, x, ry - 1, lw - 4, k, on); c.fillStyle = col; c.fillRect(x + 2, ry + 1, 3, 6);
+  drawText(c, touchFitLabel(r.hold, 68), x + 8, ry, on ? HUI.gold : col); if (!r.out) drawText(c, String(r1(r.str)), x + 78, ry, HUI.ember); drawText(c, m[0], x + 98, ry, m[1]);
+  if (hTies().env.some(e => e.ri === ri)) c.drawImage(HUI_IC.boots, x + lw - 38, ry); drawText(c, wy, x + lw - 6 - textW(wy), ry, HUI.dim);
+  if (inR(x, ry - 1, lw - 4, 10)) TOWN.tip = [[r.n + ' of ' + r.hold, col], ['your neighbour in the country: they raid your town', HUI.dim], ...wrapText(hRivalLine(r), 210).map(l => [l, HUI.paper])];
+  hit(x, ry - 1, lw - 4, 10, () => { HRUI.rv = ri; sfx('ui'); }, false, 'btn:realm rival ' + ri);
+}
+// one rival: the House that rides with them, where and how strong they are and why they feel as they do, an envoy, and
+// peace at their price (the same card as TERMS on the war table, 63-director.js hTermsAsk)
+function hRivalCard(c, ri, x, y, w, h) {
+  const S = HS, r = S.rivals[ri], col = HRCOL[r.col][0], hi = hRivalHouse(ri), H = hi >= 0 ? HHOUSE[hi] : null, E = hTies().env.find(e => e.ri === ri), N = HENV().rival;
+  hPlate(c, x, y, w, h, 'card', col); textS(c, r.hold.toUpperCase(), x + 6, y + 5, col); { const s = 'kept by ' + r.n; drawText(c, s, x + w - 6 - textW(s), y + 5, HUI.dim); }
+  let ly = y + 17; const line = (s, cl) => { for (const l of wrapText(s, w - 12)) { drawText(c, l, x + 6, ly, cl); ly += 9; } };
+  line('Your neighbour in the country, not a hearth of the realm: ' + r.n + "'s people are the ones who raid your town.", HUI.dim);
+  if (H && !r.out) line(H.n + ' rides with ' + r.n + '.' + (S.realm.me.h === hi ? ' You are sworn to it: its word makes their peace cheaper.' : ''), H.col);
+  line(hRivalLine(r), HUI.paper);
+  if (!r.out) { line(cap1(HRT[r.trait].d) + '.', HUI.dim); const rel = hRivalRest(r); line(cap1(rel[0]) + '.', rel[1]); }
+  ly += 3; const ew = hRivalEnvoyWhy(ri), pw = r.out ? 'their hall is yours' : r.truce ? 'there is peace between you' : '', bw = floor((w - 15) / 2);
+  hBtn(c, x + 6, ly, bw, 13, E ? 'ENVOY OUT' : 'SEND AN ENVOY', () => hRivalEnvoy(ri), { off: !!ew, why: ew, icon: HUI_IC.boots, tag: 'btn:rival envoy ' + ri, tip: [['AN ENVOY TO ' + r.hold.toUpperCase(), HR_TEAL, HUI_IC.boots], [N.cost + ' silver. They speak with ' + r.n + ', and come back with what was said:', HUI.paper], ['it eases a grudge a little, and puts their hall on your war table', HUI.dim], ...(E ? [['back in about ' + max(1, round(E.left / 60)) + ' s', HR_TEAL]] : [])] });
+  hBtn(c, x + 9 + bw, ly, bw, 13, 'SUE FOR PEACE', () => hTermsAsk(r), { off: !!pw, why: pw, main: !pw && r.grudge >= 2, tag: 'btn:rival peace ' + ri, tip: [['SUE FOR PEACE WITH ' + r.hold.toUpperCase(), col], ['their price for days with no raids, or a rider to ask for terms at half', HUI.paper], ['the game waits while you answer', HUI.dim]] });
+  ly += 19; if (E) line('Your envoy is on the road to ' + r.hold + ': back in about ' + max(1, round(E.left / 60)) + ' s.', HR_TEAL);
 }
 // one hearth: what is known of it, an envoy and its wares, and a raid
 function hRealmHearth(c, i, x, y, w, h) {
@@ -285,8 +317,8 @@ function hRealmHearth(c, i, x, y, w, h) {
     hBtn(c, bx, ly, b2, 12, lab, () => { if (!hSquadFitN(s)) { sfx('deny'); return; } HRUI.sq ^= 1 << s; sfx('ui'); }, { on: !!(HRUI.sq >> s & 1), off: !n, col: HSQ[s].col, tag: 'btn:realm sq ' + s, tip: [[s < 3 ? 'SQUAD ' + HSQ[s].n : 'THE PACK', HSQ[s].col], [n ? n + ' fit to go' : 'nobody in it is fit to go', HUI.dim]] }); bx += b2 + 3;
   }
   ly += 16; const Wh = hMissionWho(HRUI.sq), any = Wh[0].length + Wh[1].length > 0, us = hMissionPow(Wh[0], Wh[1], 'men'), foe = hRealmFoe(W), p = hOdds(us / foe);
-  line(!any ? 'Choose who goes.' : 'Theirs ' + round(foe * 10) + ', yours ' + round(us * 10) + ': ' + hOddsWord(p) + '.', !any ? HUI.mute : p >= .55 ? HUI.good : p >= .45 ? HUI.gold : HUI.bad);
-  { const k = hCreed('war') ? 1.25 : 1; line('If it goes well: about ' + round(min(W.ag * .4, 30 + W.ag * .25) * k) + ' silver, their ' + W.sp + ' and food, and ' + (8 + W.lv * 3) + ' renown.', HUI.paper); }
+  line(!any ? 'Choose who goes.' : 'Theirs ' + round(foe * 10) + ', yours ' + round(us * 10) + ': ' + hPctWord(p) + '.', !any ? HUI.mute : p >= .55 ? HUI.good : p >= .45 ? HUI.gold : HUI.bad);
+  { const k = hCreed('war') ? 1.25 : 1; line('If it goes well: about ' + round(min(W.ag * .4, 30 + W.ag * .25) * k) + ' silver, their ' + (W.sp === 'food' ? 'food' : W.sp + ' and food') + ', and ' + (8 + W.lv * 3) + ' renown.', HUI.paper); }
   if (ly + 9 <= y + h - 20) line('Nobody watches the fight: it is weighed, as at the war table.', HUI.mute);   // (where there is room for it over the button)
   const why = hRealmRaidWhy(i, HRUI.sq), rw = min(w - 12, 96);
   hBtn(c, x + w - 6 - rw, y + h - 18, rw, 13, 'RIDE ON THEM', () => hRealmRaid(i, HRUI.sq), { off: !!why, why, main: !why, icon: HUI_IC.sword, tag: 'btn:realm raid ' + i,

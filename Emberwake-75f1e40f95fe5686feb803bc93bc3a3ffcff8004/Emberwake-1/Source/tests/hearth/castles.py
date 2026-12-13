@@ -99,13 +99,14 @@ for tier in TIERS:
     s5 = state(i)
     t.check(tier + ': broken through, its gate stands open', s5['g'] == 0 and s5['gopen'], s5)
     # a tower stormed: everyone of theirs gone from near its foot, and you at it, inside (but one of them left, far off and
-    # waiting, or the place falls first)
+    # waiting, or the place falls first: one who still holds it, not one who ran from its broken gate, and one who will not
+    # run off through it now, with all its fellows felled about it in one stroke, 4.7)
     tw = t.js("(id => { const K = HC.castles[id]; let b = -1, bd = 1e9; K.towers.forEach((q, j) => { if (!q.bow) return; const d = Math.abs(q.x - K.gate.x) + Math.abs(q.y - K.yS); if (d < bd) { bd = d; b = j; } }); return b < 0 ? null : [b, K.towers[b].x, K.towers[b].y, K.towers[b].nm]; })(%d)" % i)
     if tw:
         fx = tw[1] + (14 if tw[1] < k['gx'] else -14); fy = tw[2] - 14 if tw[2] > (k['yN'] + k['yS']) / 2 else tw[2] + 14
         t.js("""(([id, fx, fy]) => { const V = HSITE.live[id], K = HC.castles[id], c = HU.cmd; V.res.length = 0; const far = [2 * K.x - fx, (K.yN + K.yS) / 2];
-          const live = V.units.filter(hAlive).sort((p, q) => Math.hypot(q.x - fx, q.y - fy) - Math.hypot(p.x - fx, p.y - fy)); live.slice(1).forEach(u => hFell(u, c));
-          for (const u of live.slice(0, 1)) { u.x = u.px = far[0]; u.y = u.py = far[1]; u.calm = 1; u.path = null; u.mx = null; }
+          const live = V.units.filter(hAlive).sort((p, q) => Math.hypot(q.x - fx, q.y - fy) - Math.hypot(p.x - fx, p.y - fy)), hold = live.find(u => !u.desert) || live[0]; live.filter(u => u !== hold).forEach(u => hFell(u, c));
+          for (const u of [hold].filter(Boolean)) { u.x = u.px = far[0]; u.y = u.py = far[1]; u.calm = 1; u.path = null; u.mx = null; u.onRout = null; }
           for (const a of HS.army) if (a.u && hAlive(a.u)) { a.u.x = a.u.px = c.x; a.u.y = a.u.py = c.y + 60; } })([%d, %f, %f])""" % (i, fx, fy))
         t.js("(() => { const c = HU.cmd; c.x = c.px = %f; c.y = c.py = %f; })()" % (fx, fy))
         ok = t.until("(([id, j]) => { const V = HSITE.live[id]; return !!(V && V.tw && V.tw[j].down); })([%d, %d])" % (i, tw[0]), 4000, 20)

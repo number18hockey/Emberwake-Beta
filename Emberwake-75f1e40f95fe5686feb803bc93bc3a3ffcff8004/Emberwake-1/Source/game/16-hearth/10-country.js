@@ -278,9 +278,12 @@ function hTileCost(o, light, team) {
   return (light && k === HK.wood ? 1.25 : c) * (HFREE.ck ? HFREE.ck[o] : 1);   // (a worn path is the cheaper way: 47-freeform.js)
 }
 // A*, over the tiles. o.light: goes through woods easily. o.team: whose (anyone but yours must break a gate to pass it).
+// o.out: a rounded square {cx, cy, rx, ry, n} the way keeps off altogether, unless it starts or ends in it (a raid's road
+// goes round the town, not through it: 7-raids.js hRaidKeepOff).
 // Gives the corners of the way as [x, y] pairs ending at the goal (or as near it as the search got), or null.
 function hPath(x0, y0, x1, y1, o) {
   const C = HC, tw = C.tw, th = C.th, n = tw * th, P = HPF, light = !!(o && o.light), team = (o && o.team) | 0, most = (o && o.most) || 9000; if (!C.k) return null;
+  const K = o && o.out, inK = K ? (x, y) => (abs(x - K.cx) / K.rx) ** K.n + (abs(y - K.cy) / K.ry) ** K.n <= 1 : null, ko = inK && !inK(x0, y0) && !inK(x1, y1) ? inK : null;
   let dz = team === 0 && !(o && o.bold) ? hWayDanger() : null; const dzk = BALANCE_CONFIG.travel.quiet.path;   // (the ground that would wake a den, barrow or camp: dearer, so that yours go round it. o.bold: straight at it. 49-wayside.js)
   if (!P.g || P.g.length < n) { P.g = new Float32Array(n); P.f = new Float32Array(n); P.from = new Int32Array(n); P.mark = new Uint32Array(n); P.heap = new Int32Array(n); P.hk = new Float32Array(n); }
   const run = ++P.run, g = P.g, f = P.f, from = P.from, mark = P.mark; let heap = P.heap, hk = P.hk, hn = 0, key = 0; P.calls++;
@@ -301,7 +304,7 @@ function hPath(x0, y0, x1, y1, o) {
     const cur = pop(); if (key > f[cur]) continue; if (cur === goal) { found = true; break; } if (++seen > most) break;   // (an old entry for a tile since found a better way to)
     const cx = cur % tw, cy = (cur / tw) | 0, hc = f[cur] - g[cur]; if (hc < bestH) { bestH = hc; best = cur; }
     for (let d = 0; d < 8; d++) {
-      const ex = HPF_DX[d], ey = HPF_DY[d], X = cx + ex, Y = cy + ey; if (X < 0 || Y < 0 || X >= tw || Y >= th) continue; const nb = Y * tw + X, c0 = hTileCost(nb, light, team); if (!c0) continue; const c = dz && dz[nb] ? c0 * dzk : c0;
+      const ex = HPF_DX[d], ey = HPF_DY[d], X = cx + ex, Y = cy + ey; if (X < 0 || Y < 0 || X >= tw || Y >= th) continue; const nb = Y * tw + X, c0 = hTileCost(nb, light, team); if (!c0 || (ko && ko(C.x0 + X * 16 + 8, C.y0 + Y * 16 + 8))) continue; const c = dz && dz[nb] ? c0 * dzk : c0;
       if (ex && ey && (!hTileCost(cy * tw + X, light, team) || !hTileCost(Y * tw + cx, light, team))) continue;   // (no cutting a corner)
       const ng = g[cur] + c * (ex && ey ? 1.414 : 1); if (mark[nb] === run && ng >= g[nb]) continue;
       mark[nb] = run; g[nb] = ng; f[nb] = ng + hE(nb); from[nb] = cur; push(nb);
@@ -311,11 +314,13 @@ function hPath(x0, y0, x1, y1, o) {
   const tiles = []; for (let o = found ? goal : best; o >= 0 && tiles.length <= n; o = from[o]) tiles.push(o); tiles.reverse(); if (tiles.length < 2 && !found) return null;
   // the corners of it: wherever the straight line to a later tile is as good, the tiles between are left out
   const pts = tiles.map(o => [C.x0 + (o % tw) * 16 + 8, C.y0 + ((o / tw) | 0) * 16 + 8]); if (found) pts[pts.length - 1] = [x1, y1]; pts[0] = [x0, y0];
-  const out = []; let a = 0; while (a < pts.length - 1) { let b = min(pts.length - 1, a + 14); while (b > a + 1 && !hWalkLine(pts[a][0], pts[a][1], pts[b][0], pts[b][1], light, team)) b--; out.push(pts[b]); a = b; }
+  const out = []; let a = 0; while (a < pts.length - 1) { let b = min(pts.length - 1, a + 14); while (b > a + 1 && (!hWalkLine(pts[a][0], pts[a][1], pts[b][0], pts[b][1], light, team) || (ko && !hLineOff(ko, pts[a], pts[b])))) b--; out.push(pts[b]); a = b; }
   if (!out.length) out.push(found ? [x1, y1] : pts[pts.length - 1]);   // (already standing on the goal's own tile)
   out.partial = !found; return out;
 }
 const HPF_DX = [1, -1, 0, 0, 1, 1, -1, -1], HPF_DY = [0, 0, 1, -1, 1, -1, 1, -1];
+// whether the straight line between two points keeps off the ground that inK says is in (hPath's o.out)
+function hLineOff(inK, p, q) { const n = ceil(hypot(q[0] - p[0], q[1] - p[1]) / 12); for (let i = 1; i < n; i++) if (inK(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)) return false; return true; }
 // whether nothing that cannot be crossed at all (water, rock, a wall) lies on the straight line between two points
 function hOpenLine(ax, ay, bx, by, team) {
   const d = hypot(bx - ax, by - ay), n = ceil(d / 6); let last = -1;

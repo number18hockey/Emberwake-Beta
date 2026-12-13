@@ -108,7 +108,7 @@ function hTierGoal() {
 function hTrophy(s, rank) {
   const S = HS; if (!S || !s || !(rank >= 1) || S.troph[s.id]) return; rank = min(4, rank | 0); S.troph[s.id] = rank; hDirty();
   const T = HTROPHY[rank], nm = hTrophyName(s, rank), rn = round(T.rn * hRenownK()); S.renown += rn;
-  hToast('A TROPHY: ' + nm, 'carried home from ' + hSiteName(s) + '.  +' + rn + ' renown', HUI.gold, hTrophyIc(rank)); sfx('quest', 0);
+  hToast('A TROPHY: ' + nm, 'carried home from ' + hSiteName(s) + '.  +' + rn + ' renown', HUI.gold, hTrophyIc(rank), { keep: 1, first: 1 }); sfx('quest', 0);   // (4.8: kept for its turn, straight after the banner and the card: 68-messages.js)
   hLog('A trophy: ' + nm.toLowerCase() + ', from ' + hSiteName(s) + '. +' + rn + ' renown.', '#ffd35a');
 }
 function hTrophyName(s, rank) { const T = HTROPHY[rank]; if (rank < 3) return T.n; const rv = s.kind === 'hold' ? hRivalOf(s) : null; return T.n + (rv ? rv.hold : hSiteName(s)).toUpperCase(); }

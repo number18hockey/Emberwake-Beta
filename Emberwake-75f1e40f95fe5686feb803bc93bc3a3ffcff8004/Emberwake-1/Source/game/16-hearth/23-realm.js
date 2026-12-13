@@ -143,11 +143,11 @@ function hRealmSellsword() {
   const S = HS, used = new Set([...S.folk.map(f => f.n), ...S.army.map(a => a.n)]), free = HNAMES.filter(n => !used.has(n)), cnt = [0, 0, 0]; for (const a of S.army) cnt[a.sq]++;
   const c = hCreed('war') ? 'axe' : hCreed('drill') ? 'pike' : fpick(['blade', 'pike', 'bow']), n = free.length ? fpick(free) : fpick(HNAMES), sq = cnt.indexOf(min(...cnt));
   S.army.push({ id: S.aid = (S.aid | 0) + 1, n, sk: 20 + ((Math.random() * 8) | 0), c, xp: HRANK_XP[2], hp: 1, sq, tr: 0, k: 3, w: 0, u: null, aw: 0 });
-  hSay(n + ', a sellsword, rides in and joins squad ' + HSQ[sq].n + ': a veteran ' + HCLS[c].n.toLowerCase() + '.', '#ffd35a'); hAssign(); G.dirty = true;
+  hSay(n + ', a sellsword, rides in and joins Squad ' + HSQ[sq].n + ': a veteran ' + HCLS[c].n.toLowerCase() + '.', '#ffd35a'); hAssign(); G.dirty = true;
 }
 
 // ---------------- each tick ----------------
-const HRUI = { tab: 0, ch: 'all', back: 0, g: 'planks', mk: 0, pk: 's', ai: 1, fi: 3, sel: -1, sq: 0, roll: 'rn', leave: 0, n: 1, lastT: 0, lastQ: 0 };   // (n: time to the next idle word)
+const HRUI = { tab: 0, ch: 'all', back: 0, g: 'planks', mk: 0, pk: 's', ai: 1, fi: 3, sel: -1, rv: -1, sq: 0, roll: 'rn', leave: 0, n: 1, lastT: 0, lastQ: 0 };   // (n: time to the next idle word)
 function hRealmTick() {
   const S = HS, R = S.realm; if (!R) return;
   if (!R.on) { if (S.fire >= 2) { R.on = 1; R.t = max(R.t, 0); R.se = R.t + 7; R.me.r0 = S.renown | 0; for (const W of R.w) W.r0 = W.rn; hToast('THE REALM', 'other hearths beyond the hills, all played by the game. ' + (mobileDevice ? 'REALM' : 'R') + ': the realm', '#8ff5e6', HUI_IC.map); hSay('Riders on the road speak of the realm beyond the hills: other hearths, four great houses, a market at the crossroads. (The realm is played by the game.)', '#8ff5e6'); hRealmSay(-2, 'realm', 'A new fire is seen in the west: ' + HTOWN_N + '. The realm takes note.'); } return; }
@@ -375,12 +375,16 @@ function hTithe(k) {
 function hRealmEnvoyWhy(i) { const R = HS.realm, W = R.w[i]; if (!W || W.fall) return 'nobody there'; if (R.env.some(e => e.w === i)) return 'an envoy is on the road to them'; if (R.env.length >= 2) return 'two envoys are out already'; if (R.ag < 10) return 'not enough silver'; return ''; }
 function hRealmEnvoy(i) { const R = HS.realm, W = R.w[i]; if (hRealmEnvoyWhy(i)) { sfx('deny'); return false; } R.ag -= 10; R.env.push({ w: i, t: r2(R.t + W.d * 2) }); hSay('An envoy rides for ' + W.hn + ', ' + hRoadWord(W) + ' on the road each way.', '#8ff5e6'); sfx('horn', 0); G.dirty = true; return true; }
 const hRoadWord = W => { const h = round(W.d * 24 * (hTech('roads') ? .67 : 1)); return 'about ' + h + (h === 1 ? ' hour' : ' hours'); };
+// (4.10: the card says what they said, and what changed, before what the envoy saw)
+const HENVOY_SAID = { bold: 'My gate is open to anyone who can get through it. Tell your warden that.', wary: 'We keep to ourselves here. But a friend on the road is worth having.', sly: 'Interesting, what your town has, and what it lacks. We should talk again.', cruel: 'Your envoy goes home with their tongue. Tell your warden that was a kindness.', kind: 'Come and trade, and welcome. The roads are safer with more fires on them.', proud: 'You will have heard of our walls. Now you have seen them.' };
 function hRealmEnvoyBack(i) {
-  const R = HS.realm, W = R.w[i]; if (!W) return; const same = W.h >= 0 && W.h === R.me.h, H = W.h >= 0 ? HHOUSE[W.h] : null;
+  const R = HS.realm, W = R.w[i]; if (!W) return; const same = W.h >= 0 && W.h === R.me.h, H = W.h >= 0 ? HHOUSE[W.h] : null, first = !W.vis, op0 = W.op;
   W.vis = 1; W.op = min(100, W.op + 12 + (same ? 10 : 0)); const ppl = round(4 + W.lv * 5 + W.mt), gift = (W.tr === 'kind' || W.tr === 'proud') && W.op > 15;
-  const lines = [[W.n + ' keeps ' + hFireA(W.lv) + ' at ' + W.hn + (H ? ', sworn to ' + H.n.toLowerCase() : ', sworn to no house') + '.', '#e9dcc0'], ['About ' + ppl + ' people, and ' + (W.mt < 4 ? 'a few spears' : W.mt < 8 ? 'a warband' : W.mt < 13 ? 'a host' : 'an army') + ' at the gate. A ' + W.tr + ' warden.', '#b9bdd0'],
-    ['They make ' + W.sp + ', and will sell it to you at their own price now.', '#7ddc6f'], ['They are ' + hOpWord(W.op) + '.', hOpCol(W.op)]];
-  if (gift) { const g = W.sp === 'crystal' ? 'crystal' : W.sp, n = g === 'crystal' ? 1 : round(hRealmLot(g) / 2); R.cart.push([g, n, r2(R.t + .01), W.hn]); lines.push(['They sent a gift back with the envoy: ' + n + ' ' + g + '.', '#ffd35a']); }
+  const changed = [hOpWord(op0) !== hOpWord(W.op) ? 'they were ' + hOpWord(op0).replace(' of you', '') + ', and are ' + hOpWord(W.op) + ' now' : 'they think a little better of you (' + hOpWord(W.op) + ')'];
+  if (first) changed.push('their ' + W.sp + ' is yours to buy, a little under the realm\'s price');
+  if (gift) { const g = W.sp === 'crystal' ? 'crystal' : W.sp, n = g === 'crystal' ? 1 : round(hRealmLot(g) / 2); R.cart.push([g, n, r2(R.t + .01), W.hn]); changed.push('a gift comes back with your envoy: ' + n + ' ' + g); }
+  const lines = [['They said: "' + (HENVOY_SAID[W.tr] || 'We have heard of your town.') + '"', '#e9dcc0'], ['What changed: ' + changed.join('; ') + '.', '#7ddc6f'],
+    [W.n + ' keeps ' + hFireA(W.lv) + ' at ' + W.hn + (H ? ', sworn to ' + H.n.toLowerCase() : ', sworn to no house') + ': about ' + ppl + ' people, and ' + (W.mt < 4 ? 'a few spears' : W.mt < 8 ? 'a warband' : W.mt < 13 ? 'a host' : 'an army') + ' at the gate. A ' + W.tr + ' warden, who makes ' + W.sp + '.', '#b9bdd0']];
   hReport('YOUR ENVOY IS BACK FROM ' + W.hn.toUpperCase(), '#8ff5e6', lines, 20); hSay('Your envoy is back from ' + W.hn + '.', '#8ff5e6'); sfx('quest', 0); G.dirty = true;
 }
 // a visited hearth's own wares: what it makes, a little under the realm's price, so much a day
@@ -399,30 +403,38 @@ function hRealmRaidWhy(i, bits) {
 }
 function hRealmRaid(i, bits) {
   const S = HS, R = S.realm, W = R.w[i]; if (hRealmRaidWhy(i, bits)) { sfx('deny'); return false; }
-  const Wh = hMissionWho(bits), who = Wh[0], pk = Wh[1], from = hMissionFrom(bits), road = round(W.d * 36000 * (hTech('roads') ? .67 : 1)); let sq = 0; for (const a of who) sq |= 1 << a.sq; if (pk.length) sq |= 8;
-  const M = { id: ++S.mid, k: 'raid', site: -1, reg: 0, rw: i, sq, who, pk, st: 'out', t: 0, t0: road, tw: 500, tb: road, x0: from[0], y0: from[1], x1: W.dir < 0 ? HC.x0 + 6 : HC.x0 + HC.W - 6, y1: 184, res: null };
+  const Wh = hMissionWho(bits), who = Wh[0], pk = Wh[1], from = hMissionFrom(bits), road = round(W.d * 36000 * (hTech('roads') ? .67 : 1)), p = hOdds(hMissionPow(who, pk, 'men') / hRealmFoe(W)); let sq = 0; for (const a of who) sq |= 1 << a.sq; if (pk.length) sq |= 8;
+  const M = { id: ++S.mid, k: 'raid', site: -1, reg: 0, rw: i, sq, who, pk, p, st: 'out', t: 0, t0: road, tw: 500, tb: road, x0: from[0], y0: from[1], x1: W.dir < 0 ? HC.x0 + 6 : HC.x0 + HC.W - 6, y1: 184, res: null };
   for (const a of who) { a.aw = M.id; const u = a.u; if (u) { a.hp = clamp(u.hp / u.maxhp, .05, 1); u.gone = true; a.u = null; } }
   for (const b of pk) { b.aw = M.id; const u = b.u; if (u) { b.hp = clamp(u.hp / u.maxhp, .05, 1); u.gone = true; b.u = null; } }
-  S.missions.push(M); HRUI.sq = 0; sfx('horn', 0); hSay(hMissionSqName(sq) + (hManyOf(sq) ? ' ride' : ' rides') + ' for ' + W.hn + ', in the realm: ' + hRoadWord(W) + ' on the road.', '#8ff5e6');
+  S.missions.push(M); HRUI.sq = 0; sfx('horn', 0); hSay(hMissionSqName(sq) + (hManyOf(sq) ? ' ride' : ' rides') + ' for ' + W.hn + ', in the realm: ' + hRoadWord(W) + ' on the road. Weighed: ' + hPctWord(p) + '.', '#8ff5e6');
   if (W.h >= 0) hRealmReply(i, 'realm', fpick(['Riders from ' + HTOWN_N + ' on the road. Coming here, are they?', 'My scouts see banners from the west.']), .02); G.dirty = true; return true;
 }
 // (called by the war table when they get there: the fight is weighed, and the realm hears of it)
+// (4.14: told as at the war table, who rode and what happened at the gate, and the chance they went at; thrown back,
+// they still cost the hearth some of the people at its gate)
 function hRealmSack(M, W, res, add, say) {
-  const R = HS.realm, i = R.w.indexOf(W);
+  const R = HS.realm, i = R.w.indexOf(W), went = [...M.who, ...M.pk];
   hMissionFight(M, hRealmFoe(W), 'men', res, 0);
-  if (!M.who.length && !M.pk.length) { say('Nobody came away from ' + W.hn + '.', '#ff6b6b'); W.rn += 8; hRealmReply(i, 'realm', fpick([HTOWN_N + ' sent us its soldiers. We sent back none.', 'Tell ' + HTOWN_N + ' to send more next time.']), .004); return 'Nobody you sent against ' + W.hn + ' came home.'; }
+  const gone = new Set(res.lost), hurt = new Set(res.hn), up = went.filter(a => !gone.has(a.n) && !hurt.has(a.n)), A = up[0] || went[0], B = up.find(a => a !== A), H = went.find(a => a !== A && (gone.has(a.n) || hurt.has(a.n)));
+  const rode = cap1(hTaleList(went.map(hTaleWho))) + ' rode on the gate of ' + W.hn + '; ', odds = () => say('Weighed as they went in: ' + hPctWord(res.p) + '.', '#8b8fa3');
+  const lost = () => { say(rode + hTaleArm(A) + ' held the first rush, but there were more at the gate than anyone thought' + (H ? ', and ' + hTaleWho(H) + ' was cut.' : '.'), '#ff9a8a'); hRealmWear(W, say); odds(); };
+  if (!M.who.length && !M.pk.length) { res.win = 0; say('Nobody came away from ' + W.hn + '.', '#ff6b6b'); lost(); W.rn += 8; hRealmReply(i, 'realm', fpick([HTOWN_N + ' sent us its soldiers. We sent back none.', 'Tell ' + HTOWN_N + ' to send more next time.']), .004); return 'Nobody you sent against ' + W.hn + ' came home.'; }
   if (res.win) {
     const k = hCreed('war') ? 1.25 : 1, ag = round(min(W.ag * .4, 30 + W.ag * .25) * k), rn = 8 + W.lv * 3; W.ag = max(0, W.ag - ag); res.ag = ag;
     add(W.sp, hRealmLot(W.sp) * k); add('food', (10 + W.lv * 4) * k); W.op = max(-100, W.op - 35); W.mt = max(1, r1(W.mt - .6)); R.me.won++; HS.renown += rn;
-    say('They fell on ' + W.hn + ' and carried off what they could.', '#7ddc6f'); say('the realm talks of it: +' + rn + ' renown', '#ffd35a');
+    say('They fell on ' + W.hn + ' and carried off what they could.', '#7ddc6f'); say(rode + hTaleArm(A) + ' held it' + (B ? ' while ' + hTaleWho(B) + ' got in among the stores.' : ', and the rest got in among the stores.'), '#b9bdd0'); odds(); say('the realm talks of it: +' + rn + ' renown', '#ffd35a'); res.bn = W.hn.toUpperCase() + ' IS SACKED';
     const war = hRealmWarOf(R.me.h, W.h); if (war) { if (war.a === R.me.h) war.sa++; else war.sb++; hRealmStanding(12); say('It counts for ' + HHOUSE[R.me.h].n.toLowerCase() + ' in its war.', HHOUSE[R.me.h].col); }
     hRealmSay(-2, 'realm', HTOWN_N + ' sacked ' + W.hn + '.'); hRealmReply(i, 'realm', fpick(['We will remember ' + HTOWN_N + '.', 'They caught us asleep. It will not happen twice.', HTOWN_N + ' has made an enemy today.']), .004);
     if (Math.random() < HRTMP[W.tr].raid + .15) R.hire.push({ w: i, at: r2(R.t + .3 + Math.random() * .8), h: -1 });
     return 'Your people sacked ' + W.hn + ', in the realm. ' + W.n + ' will not forget it.';
   }
-  W.op = max(-100, W.op - 15); W.rn += 6; say('They were thrown back from the gate of ' + W.hn + '.', '#ff9a8a'); hRealmReply(i, 'realm', fpick(['Somebody from ' + HTOWN_N + ' tried my gate. Ask them how it went.', 'Sent ' + HTOWN_N + '\'s riders home with nothing.']), .004);
+  W.op = max(-100, W.op - 15); W.rn += 6; say('They were thrown back from the gate of ' + W.hn + '.', '#ff9a8a'); lost(); hRealmReply(i, 'realm', fpick(['Somebody from ' + HTOWN_N + ' tried my gate. Ask them how it went.', 'Sent ' + HTOWN_N + '\'s riders home with nothing.']), .004);
   return 'Your people were thrown back from ' + W.hn + '.';
 }
+
+// a raid thrown back still costs the hearth some of the people at its gate (4.14)
+function hRealmWear(W, say) { const m0 = round(hRealmFoe(W) * 10); W.mt = max(1, r1(W.mt - HWARC().wear.str)); const m1 = round(hRealmFoe(W) * 10); say(m1 < m0 ? W.hn + ' lost people at its gate too: its might is ' + m1 + ' now, from ' + m0 + '.' : W.hn + ' lost people at its gate too, but it has them to lose.', m1 < m0 ? '#ffd35a' : '#b9bdd0'); }
 
 // ---------------- calling out ----------------
 const HRCALL = [['HAIL', 'hail'], ['SELLING', 'sell'], ['BUYING', 'buy'], ['A BOAST', 'boast']];

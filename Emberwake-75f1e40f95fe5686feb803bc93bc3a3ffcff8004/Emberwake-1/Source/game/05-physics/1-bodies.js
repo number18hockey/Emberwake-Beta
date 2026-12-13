@@ -10,7 +10,8 @@ const addShake = v => { if (!sfxHush) G.shake = max(G.shake, v * .6); };
 {
   let cur = null; const Q = [];
   Object.defineProperty(G, 'banner', { configurable: true, enumerable: true, get: () => cur, set: v => {
-    if (!v) { cur = null; if (Q.length) { cur = Q.shift(); cur.t = -40; } return; }
+    if (!v) { cur = null; while (Q.length) { const b = Q.shift(); if (b.re && b.re(b) === false) continue; cur = b; cur.t = -40; break; } return; }   // (one that waited may say what is so now, re, or be let go once it no longer is)
+    if (v.now && cur && cur !== v && v.text !== cur.text) { if (cur.t < 170 && !Q.some(b => b.text === cur.text)) { Q.unshift(cur); if (Q.length > 3) Q.pop(); } cur = v; return; }   // (now: 1, a horn on the road: it does not wait its turn; what it displaces shows after it, even another marked now)
     if (cur && cur !== v && cur.t < 170 && cur.t >= -40 && !WORLD.arena && v.text !== cur.text) { if (Q.length < 3 && !Q.some(b => b.text === v.text)) Q.push(v); return; }
     cur = v;
   } });

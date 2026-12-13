@@ -75,7 +75,8 @@ function hBandWord(L) {
 function hBandTagText(L) { const u = HU.cmd; if (!u) return ''; const O = hFieldOdds(hBandPow(L), u.x, u.y, HODDS().near, false); return [hBandWord(L) + ': ' + O.tag + ' for you' + (O.n ? ' and ' + O.n : ''), HODDS_COL[O.tag], O]; }
 // drawn over heads (14-view.js hOverDraw), after the trees and the night, so no tree top, tall grass or stone covers it: over every hostile band within tagR of you
 function hOddsMarks(c, al) {
-  const u = HU.cmd, T = HODDS(); if (!u || HWD.in || hMarkMode() === 'off') return; const done = new Set(), P = hKnowWho(), put = [];   // (P: the foes wearing a plate: their band's tag goes up over it. 76-know.js. put: the tags drawn so far)
+  const tw = hTwistTags(c);   // (4.9: a raid's twist, named over it: the ram, the snatchers, the champion, a holding being taken. 78-twists.js. The bands' tags stand clear of those words)
+  const u = HU.cmd, T = HODDS(); if (!u || HWD.in || hMarkMode() === 'off') return; const done = new Set(), P = hKnowWho(), put = tw;   // (P: the foes wearing a plate: their band's tag goes up over it. 76-know.js. put: the tags drawn so far)
   const band = L => {
     let cx = 0, cy = 0, top = 1e9; for (const o of L) { cx += o.x; cy += o.y; top = min(top, o.y); } cx /= L.length; cy /= L.length;
     if (hypot(cx - u.x, cy - u.y) > T.tagR || !L.some(o => hFogSeen(o.x, o.y))) return;   // (drawn over the fog now: a band none of whom stands on ground yet seen keeps its words to itself)
@@ -85,14 +86,19 @@ function hOddsMarks(c, al) {
     // (and over the plate of any of the band who wears one, wherever that plate has gone: 76-know.js hKnowAt)
     let ty = top - 30; const kk = TOWN.z / VS.ui; for (const o of L) if (P.includes(o)) ty = min(ty, hKnowAt(o, kk, VS.uw, VS.uh)[1] / kk + TOWN.vt - 12);
     // (two bands side by side: the second tag stands over the first, not across it)
-    const tx = round(cx), tw = textW(W[0]); ty = round(ty); for (let n = 0; n < 4; n++) { const o = put.find(r => abs(r[0] - tx) < (r[2] + tw) / 2 + 4 && abs(r[1] - ty) < 11); if (!o) break; ty = o[1] - 11; } put.push([tx, ty, tw]);
+    const tx = round(cx), tw = textW(W[0]); ty = round(ty); for (let n = 0; n < 4; n++) { const o = put.find(r => abs(r[0] - tx) < (r[2] + tw) / 2 + 4 && abs(r[1] - ty) < 11); if (!o) break; ty = o[1] - 11; }
+    // (and never across the banner: while one is up the tag goes under the band, as the prompt does, 14-view.js hPromptY; and
+    // if it would lie across it there too, it waits till the banner has gone. 8-panels.js hBannerBox)
+    const Bx = hBannerBox(VS.uw, VS.uh), over = y => !!Bx && Bx[4] > 0 && (y - 2 - TOWN.vt) * kk < Bx[3] + 2 && (y + 10 - TOWN.vt) * kk > Bx[1] - 2 && (tx + tw / 2 + 3 - TOWN.vl) * kk > Bx[0] && (tx - tw / 2 - 3 - TOWN.vl) * kk < Bx[2];
+    if (over(ty)) { ty = round(max(...L.map(o => o.y)) + 12); if (over(ty)) return; }
+    put.push([tx, ty, tw]);
     c.globalAlpha = .92; textC(c, W[0], tx, ty, W[1], 1, textS); c.globalAlpha = 1;
   };
   for (const q of HQ.list) { if (!q || q.team === 0 || !q.units) continue; const L = q.units.filter(o => hAlive(o) && !o.prey && !o.calm && o.team !== 0); if (!L.length) continue; L.forEach(o => done.add(o)); band(L); }
   // a band lying quiet (a den, a wallow) shows its tag too once you are near, before it has seen you; not one hidden in the trees (3.1)
   for (const q of HQ.list) { if (!q || q.team === 0 || !q.units) continue; const L = q.units.filter(o => hAlive(o) && !o.prey && o.calm && !o.lurk && o.team !== 0 && !done.has(o)); if (!L.length || hypot(q.cx - u.x, q.cy - u.y) > BALANCE_CONFIG.beasts.tag) continue; L.forEach(o => done.add(o)); band(L); }
   // the lone ones in no band (a boss, a husk out of its barrow)
-  const lone = []; hNear(u.x, u.y, T.tagR, o => { if (hAlive(o) && o.team !== 0 && !o.prey && !o.calm && !done.has(o) && !o.sq) lone.push(o); }); if (lone.length) band(lone);
+  const lone = []; hNear(u.x, u.y, T.tagR, o => { if (hAlive(o) && o.team !== 0 && !o.prey && !o.calm && !done.has(o) && !o.sq && !o.duel) lone.push(o); });   /* (a champion who has called you out is named by 78-twists.js, with your chance alone) */ if (lone.length) band(lone);
 }
 
 // ---------------- raids ----------------

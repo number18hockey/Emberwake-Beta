@@ -39,14 +39,14 @@ TAKE = """(id => { const s = HC.sites[id], K = HC.castles[id], L = hLandOf(s); L
   TOWN.report = null; TOWN.repq = []; if (s.kind === 'hold') { const rv = hRivalOf(s); rv.out = 0; L.own = 1; hHoldTake(rv); } else hCastleRaise(s, K); const R = TOWN.report || {}, st = {}; for (const r of ['iron', 'steel', 'crystal']) st[r] = Math.round(HS.stock[r] - st0[r]);
   const stone = HC.way && HC.way.stones.find(w => w.reg === s.reg);
   return { side: hSideOf(s), reg: hConqReg(s.reg), own: !!HS.conq.sites[id] || HS.conq.sites[id] === 0, metal: HS.conq.metal, got: st, spells: HS.witch.known.slice(kn0), schools: HS.witch.known.slice(kn0).map(k => HSPELL[k].p),
-    title: R.title, lines: (R.lines || []).map(l => l[0]), raise: HCONQ.raise.length, held: [hFlankHeld(-1), hFlankHeld(1)], stone: !!stone, lit0, lit: !!HS.way.lit[s.reg] }; })"""
+    title: R.title, banner: G.banner ? G.banner.text : '', lines: (R.lines || []).map(l => l[0]), raise: HCONQ.raise.length, held: [hFlankHeld(-1), hFlankHeld(1)], stone: !!stone, lit0, lit: !!HS.way.lit[s.reg] }; })"""
 
 # ---------------- a stockade ----------------
 a = t.js(TAKE + '(%d)' % IDS['stockade'])
 print('stockade', a, flush=True)
 t.check('a stockade taken: its region is claimed, and it is written down', a['reg'] and a['own'], a)
 t.check('a stockade opens no metal, no spell, nothing out of its forge, and holds no road', a['metal'] == 0 and not a['spells'] and a['got'] == {'iron': 0, 'steel': 0, 'crystal': 0} and a['held'] == [False, False], a)
-t.check('its card says it is yours, and that the dark pulls back', a['title'] == 'THE STOCKADE IS YOURS' and any('dark pulls back' in l for l in a['lines']), a)
+t.check('its banner says it is yours, and its card (4.8: WHAT THIS OPENED) that the dark pulls back', a['banner'] == 'THE STOCKADE IS YOURS' and a['title'] == 'WHAT THIS OPENED' and any('dark pulls back' in l for l in a['lines']), a)
 t.check('a stockade does not tell you its road is held, but what would hold it', any('warden\'s hall taken' in l for l in a['lines']), a['lines'])
 t.check('its waystone is lit for you, if its region has one', (not a['stone']) or a['lit'], a)
 
@@ -66,7 +66,7 @@ t.check('the forge page says so', isinstance(r, str) and r.endswith(', +1 metal'
 c = t.js(TAKE + '(%d)' % IDS['castle'])
 print('castle', c, flush=True)
 t.check('a castle teaches a spell out of one school', len(c['spells']) == C['spells'][3] and len(set(c['schools'])) == 1, c)
-t.check('a warden\'s castle sends home iron (with the fourteen its hall always gave) and steel, and teaches the second metal', c['got'] == {'iron': C['ore'][3]['iron'] + 14, 'steel': C['ore'][3]['steel'], 'crystal': 0} and c['metal'] == 2 and c['title'].endswith(' IS YOURS'), c)
+t.check('a warden\'s castle sends home iron (with the fourteen its hall always gave) and steel, and teaches the second metal', c['got'] == {'iron': C['ore'][3]['iron'] + 14, 'steel': C['ore'][3]['steel'], 'crystal': 0} and c['metal'] == 2 and c['banner'].endswith(' IS YOURS') and c['title'] == 'WHAT THIS OPENED', c)
 t.check('a castle holds the road on its side of the country, and says so', c['held'][0 if c['side'] < 0 else 1] and any('road is held' in l for l in c['lines']), c)
 SIDE = c['side']
 

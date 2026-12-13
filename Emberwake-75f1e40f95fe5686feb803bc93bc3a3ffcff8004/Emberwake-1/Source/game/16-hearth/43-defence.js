@@ -29,7 +29,7 @@ function hFoeInTown() {
 function hDefTick() {
   const S = HS, D = HDEF; if (!S) return;
   if (D.w !== S) { D.w = S; D.on = 0; D.raid = 0; D.toll = 0; D.clear = 0; D.swing = 0; D.ringer = null; D.foeT = -9999; D.beat = []; }
-  const raid = hRaidOn();
+  const raid = hRaidOn() || hRaidBellDue();   // (4.1: the bell rings once a raid is called and raid.warn.bell seconds off, wherever the warden is: 7-raids.js)
   if (!raid && TOWN.t % 20 === 0 && hFoeInTown()) D.foeT = TOWN.t;
   const on = raid || TOWN.t - D.foeT < 600;   // (a beast in the street rings it too, until it has been gone a while)
   if (on && !D.on) hAlarm(raid); else if (!on && D.on) hAllClear();

@@ -293,15 +293,17 @@ function hRoadTick(u) {
   u.x = u.px = W.x; u.y = u.py = W.y; u.kx = u.ky = 0; u.flee = 0; u.tgt = null; u.path = null; u.st = 'idle'; u.dash = null; u.stam = 100;
   HWD.in = W.in ? { key: HKEEP, calm: 0 } : null; u.hid = W.in ? 1 : 0; u.safeT = 0; u.inv = 0; hGrace(raid ? F.grace : F.out); hBring(W.x, W.y, false);
   HWD.fall = -60; HWD.act = null; HWD.woke = W; TOWN.snap = 1; G.dirty = true; sfx('quest', 0);
-  G.banner = { text: W.k === 'keep' ? 'THE KEEP' : W.k === 'fire' ? 'THE HEARTH' : 'HOME', sub: W.k === 'keep' ? 'you are in by the back way, and the door is barred. hold ' + (mobileDevice ? 'USE' : 'E') + ' to step out' : W.k === 'fire' ? (Rd.cost ? 'home, for ' + Rd.cost + ' food' : 'home') : 'home, ' + hWay(W.x, W.y) + ' of the fire: clear of them', t: 0 };
+  const B = { text: W.k === 'keep' ? 'THE KEEP' : W.k === 'fire' ? 'THE HEARTH' : 'HOME', sub: W.k === 'keep' ? 'you are in by the back way, and the door is barred. hold ' + (mobileDevice ? 'USE' : 'E') + ' to step out' : W.k === 'fire' ? (Rd.cost ? 'home, for ' + Rd.cost + ' food' : 'home') : 'home, ' + hWay(W.x, W.y) + ' of the fire: clear of them', t: 0 };
+  { const R = S.raid; if (R && (R.seen || R.st === 'on')) B.sub += '. ' + (R.st === 'on' ? S.rivals[R.ri].n + "'s people are at the town" : 'a raid is on ' + (R.road || hRaidRoad(R)) + ', ' + ceil(hRaidEta1(R)) + 's off'); }   // (4.1: a raid already on is never a surprise on waking)
+  G.banner = B;
 }
 // far enough from the fire, with a raid called or on the town, that the way home is worth offering
 const hRaidFar = () => { const S = HS, R = S && S.raid, u = HU.cmd; return !!(R && R.seen && !R.sacked && !R.paid && u && u.st !== 'down' && !HWD.in && !HWD.road && hFromHome(u) > BALANCE_CONFIG.fall.home.far); };
 // (7-raids.js: the horn) the alert, wherever the warden is: how far home is and which way, added to the banner and said
-function hRaidAlert(R) {
-  const u = HU.cmd; if (!u || !G.banner || hFromHome(u) <= BALANCE_CONFIG.fall.home.far) return;
+function hRaidAlert(R, B) {
+  const u = HU.cmd; B = B || G.banner; if (!u || !B || hFromHome(u) <= BALANCE_CONFIG.fall.home.far) return;
   const far = hPaces(hFromHome(u)), dir = hDirWord(hMid() - u.x, HPLAN.fire - u.y);
-  G.banner.sub += '. home lies ' + far + ' paces to the ' + dir; HWD.alert = { t: HU.t, dir, far: round(hFromHome(u)) };
+  B.sub += '. home lies ' + far + ' paces to the ' + dir; HWD.alert = { t: HU.t, dir, far: round(hFromHome(u)) };
   hSay('The town is ' + far + ' paces to the ' + dir + '. RETURN TO THE HEARTH (under the raid, top of the screen, or the pause menu) takes you there in moments.', '#ffd35a'); sfx('bell', 0);
 }
 
@@ -330,7 +332,7 @@ function hHomeArrow(c, uw, uh) {
   const u = HU.cmd, hx = hMid(), hy = HPLAN.fire; if (hx > TOWN.vl && hx < TOWN.vl + TOWN.vw && hy > TOWN.vt && hy < TOWN.vt + TOWN.vh) return;
   const a = atan2(hy - (TOWN.vt + TOWN.vh / 2), hx - (TOWN.vl + TOWN.vw / 2)), rx = uw / 2 - 26, ry = uh / 2 - 34, k = 1 / max(abs(cos(a)) / rx, abs(sin(a)) / ry), x = round(uw / 2 + cos(a) * k), y = round(uh / 2 + sin(a) * k), b = (G.time >> 4) & 1;
   c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = '#120d1f'; c.beginPath(); c.moveTo(12 + b, 0); c.lineTo(-4, -8); c.lineTo(-4, 8); c.closePath(); c.fill(); c.fillStyle = b ? '#ffd35a' : '#ff8a3d'; c.beginPath(); c.moveTo(9 + b, 0); c.lineTo(-2, -5); c.lineTo(-2, 5); c.closePath(); c.fill(); c.restore();
-  const s = 'HOME ' + hPaces(hFromHome(u)), w = textW(s) + 8, tx = clamp(x - w / 2 - cos(a) * 22, 4, uw - w - 4), ty = clamp(y - 5 - sin(a) * 16, 30, uh - 16); hPlate(c, round(tx), round(ty), w, 11, 'glass', '#ff6b6b'); textS(c, s, round(tx) + 4, round(ty) + 2, '#ffd9c0');
+  const R = HS.raid, hold = R && R.hold > 0 && !R.sacked ? round(R.hold / BALANCE_CONFIG.raid.sack.hold * 100) : 0, s = (hold ? 'THE HEARTH ' + hold + '% THEIRS · ' : 'HOME ') + hPaces(hFromHome(u)), w = textW(s) + 8, tx = clamp(x - w / 2 - cos(a) * 22, 4, uw - w - 4), ty = clamp(y - 5 - sin(a) * 16, 30, uh - 16); hPlate(c, round(tx), round(ty), w, 11, 'glass', '#ff6b6b'); textS(c, s, round(tx) + 4, round(ty) + 2, '#ffd9c0');
 }
 function hWakeHud(c, uw, uh) {
   const u = HU.cmd, S = HS; if (!u || !S) return; const F = BALANCE_CONFIG.fall, E = mobileDevice ? 'USE' : 'E';
@@ -346,7 +348,7 @@ function hWakeHud(c, uw, uh) {
   if (HWD.in && HWD.fall <= 0) hStrip(c, uw / 2, round(uh * .6), 'IN THE KEEP: nothing can reach you here. hold ' + E + ' to step out', '#ffd9c0');
   else if (u.safeT > HU.t && HWD.fall <= 0 && !HWD.road) hStrip(c, uw / 2, round(uh * .6), 'nothing can touch you for a moment: ' + ceil((u.safeT - HU.t) / 60) + 's', '#b9bdd0');
   // far from home with a raid called: which way it is
-  if (hRaidFar()) hHomeArrow(c, uw, uh);
+  if (hRaidFar() || (S.raid && S.raid.hold > 0 && !S.raid.sacked && u.st !== 'down' && !HWD.in && !HWD.road)) hHomeArrow(c, uw, uh);   // (4.12: and whenever they are at the fire)
   // woken far from home: the way back, while the offer stands
   if (HWD.offer > HU.t && !TOWN.ask && !HWD.road && HWD.fall <= 0 && !hRaidFar()) {
     if (hFromHome(u) <= F.home.far) HWD.offer = 0;

@@ -89,7 +89,7 @@ function hRate(res) {
   const S = HS; let r = 0;
   for (const k in S.lots) { const L = S.lots[k], D = HB[L.k]; if (L.lv < 1 || !hJob(D)) continue; const n = hWorkers(k); if (!n) continue; const d = hLotRate(L, n), m = hRecipe(L); if (hLotRes(L) === res) r += d; if (m && m.in[res]) r -= d * m.in[res]; }
   if (res === 'food') r -= max(0, S.folk.length + S.army.length - 3) * 8 * (1 - hThrift());
-  if (res === 'wood' && S.fire) r -= (1 + .5 * S.fire) * hFeedCost();
+  if (res === 'wood' && S.fire) r -= hFireDay();
   return r;
 }
 // how long a wanderer takes to come, against the plain wait: a tavern (more at each level), lamplighters
