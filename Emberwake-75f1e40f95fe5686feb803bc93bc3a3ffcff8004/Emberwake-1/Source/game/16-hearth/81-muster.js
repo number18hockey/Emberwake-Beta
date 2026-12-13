@@ -66,7 +66,7 @@ function hJoinBtns(c, xr, y, i) {
 // (figures drawn in front of the barracks, not soldiers of the field: nothing fights them or bumps into them. f, by the
 // soldier's id: { a, u the figure, k its place, t the next stroke, hit when the straw man was last struck, seen })
 const HYARD = { f: {}, hov: null, drawn: -1, n: 0, hits: 0 };
-const hYardOn = () => G.dn > .3 && !hRaidOn() && !!hKindOn('barracks');
+const hYardOn = () => hTrainK() > 0 && !hRaidOn() && !!hKindOn('barracks');   // (by day, and after dark by torchlight while the hearth burns: 91-builders.js)
 // the k-th place at the yard: in front of the barracks, three to a row, two rows (each with its straw man a step to the right)
 function hYardSpot(k) { const [mx, by] = hLotAt(hKindOn('barracks')), col = k % 3, row = floor(k / 3) % 2; return [round(mx - 38 + col * 28 + row * 14), by + 9 + row * 10]; }
 function hYardTick() {
@@ -103,6 +103,6 @@ function hDummyDraw(c, x, y, since) {
 // done training: the new soldier steps out from where they drilled, not out of the air at their squad
 function hYardOut(a, u) { const f = HYARD.f[a.id]; if (!f || f.a !== a || HU.t - (f.seen | 0) > 120) return; delete HYARD.f[a.id]; const x = f.u.x, y = f.u.y; if (hFree(x, y, 4, 0)) return; u.x = u.px = x; u.y = u.py = y; }
 // the tip over a recruit at the yard (8-panels.js hUnitTip asks)
-function hYardTip(a) { return [[a.n + ', ' + HCLS[a.c].n.toLowerCase() + ' in training', HSQ[a.sq].col, HUI_IC.sword], ['at the yard: ' + ceil(a.tr / 60) + 's of daylight to go', HUI.paper], ['then to Squad ' + HSQ[a.sq].n + ' (' + hSqCount(a.sq) + ' under arms)', HUI.dim]]; }
+function hYardTip(a) { return [[a.n + ', ' + HCLS[a.c].n.toLowerCase() + ' in training', HSQ[a.sq].col, HUI_IC.sword], [(k => k ? 'at the yard: ' + ceil(a.tr / 60 / k) + 's of drill to go' + (k < 1 ? ', by torchlight at half pace' : '') : 'at the yard: the drill waits for daylight')(hTrainK()), HUI.paper], ['then to Squad ' + HSQ[a.sq].n + ' (' + hSqCount(a.sq) + ' under arms)', HUI.dim]]; }
 // how tall a lot's card is: the barracks' is taller, for its six arms with their roles and prices (8-panels.js asks)
 const hCardHh = key => abs(hKeyI(key)) > hReach() ? 56 : HS.lots[key] && HS.lots[key].k === 'barracks' && HS.lots[key].lv > 0 && !HS.lots[key].up ? HCARD.h + 18 : 0;

@@ -27,11 +27,11 @@ const hLotDay = (L, n) => hLotRate(L, n) * hDayTicks().lit / 21600;
 // the fire's wood over this world's own day (its clock runs at its own pace): one figure wherever it is shown
 const hFireDayHere = () => hFireDay() * hDayTicks().all / 36000;
 function hDayTicks() { const key = hPace(.3) + ',' + hPace(.8); if (HEC.dayK !== key) { HEC.dayK = key; HEC.dayT = hSpan(1, 0); } return HEC.dayT; }
-// a gate being mended takes a piece of wood for every twenty it mends, by day (7-raids.js hGateTick: one every 12
-// ticks): at most this much in the day to come, never more than what is left to mend, and none of the wood the fire is
-// kept (hKeep: the mending stops short of it)
+// a gate being mended takes a piece of wood for every twenty it mends, by day and by night (7-raids.js hGateTick: one
+// every 12 ticks; by day only with BALANCE_CONFIG.gate.mendNight 0): at most this much in the day to come, never more
+// than what is left to mend, and none of the wood the fire is kept (hKeep: the mending stops short of it)
 function hGateWoodDay() {
-  const S = HS; let w = 0; for (const s of ['w', 'e']) { const g = S.gate && S.gate[s]; if (!g || !g.lv) continue; const most = HGATE[g.lv].hp; if (g.hp < most) w += min((most - g.hp) / 20, hDayTicks().lit / 12 / 20); }
+  const S = HS; let w = 0; for (const s of ['w', 'e']) { const g = S.gate && S.gate[s]; if (!g || !g.lv) continue; const most = HGATE[g.lv].hp; if (g.hp < most) w += min((most - g.hp) / 20, hDayTicks()[BALANCE_CONFIG.gate.mendNight ? 'all' : 'lit'] / 12 / 20); }
   return min(w, max(0, S.stock.wood - 1 - hKeep('wood')));
 }
 // the wood the gates took in the last day, piece by piece (HEC.gw: the tick of each, for this world). A gate struck every
@@ -51,7 +51,7 @@ function hFlow(res) {
   const S = HS, by = new Map(), add = (n, v, d) => { if (v) { const q = by.get(n) || [0, d]; q[0] += v; by.set(n, q); } }, T = hDayTicks(), lit = T.lit / 21600, all = T.all / 36000;   // (a yard's rate is for 21,600 ticks of light; a mouth's and the fire's for 36,000)
   for (const k in S.lots) { const L = S.lots[k], D = HB[L.k]; if (L.lv < 1 || !hJob(D)) continue; const n = hWorkers(k); if (!n) continue; const d = hLotRate(L, n) * lit, m = hRecipe(L); if (hLotRes(L) === res) add(hFlowName(L), d, 1); if (m && m.in[res]) add(hFlowName(L), -d * m.in[res], 1); }
   if (res === 'food') { const n = S.folk.length + S.army.length; add(n + (n === 1 ? ' mouth' : ' mouths'), -max(0, n - 3) * 8 * (1 - hThrift()) * hModeK('eat') * all, 0); }   // (the first three find their own: 1-hearth.js)
-  if (res === 'wood') { if (S.fire && !(S.doused > 0)) add('the fire', -hFireDayHere(), 0); add('the gate', -max(hGateWoodDay(), min(hGateWoodWas(), max(0, S.stock.wood - 1 - hKeep('wood')))), 1); }   // (a gate is mended by day: 7-raids.js hGateTick)
+  if (res === 'wood') { if (S.fire && !(S.doused > 0)) add('the fire', -hFireDayHere(), 0); add('the gate', -max(hGateWoodDay(), min(hGateWoodWas(), max(0, S.stock.wood - 1 - hKeep('wood')))), BALANCE_CONFIG.gate.mendNight ? 0 : 1); }   // (a gate is mended by day, and by night too with gate.mendNight: 7-raids.js hGateTick)
   let net = 0, sl = 0, sa = 0; for (const q of by.values()) { net += q[0]; if (q[1]) sl += q[0]; else sa += q[0]; }
   return { parts: [...by].map(([n, q]) => [n, q[0], q[1]]).filter(p => abs(p[1]) >= .5).sort((a, b) => b[1] - a[1]), net, lit: sl, all: sa };
 }

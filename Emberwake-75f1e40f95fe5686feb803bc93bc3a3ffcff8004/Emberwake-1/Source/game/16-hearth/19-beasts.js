@@ -162,7 +162,7 @@ function hBeastTick() {
     let u = b.u; if (u && (u.gone || u.dead)) u = b.u = null;
     if (b.aw) { if (u) { b.hp = u.hp / u.maxhp; u.gone = true; b.u = null; } continue; }
     if (b.w > 0) { if (u) { u.gone = true; b.u = null; } if (--b.w <= 0) { b.hp = .6; hSay(b.n + ' is on its feet again.', '#7ddc6f'); G.dirty = true; } continue; }
-    if (b.tr > 0 && G.dn > .3 && --b.tr <= 0) { b.tr = 0; hBeastXp(b, max(0, HBLV[min(5, hBeastLv(b) + 1)] - b.xp)); sfx('quest', 0); }
+    if (b.tr > 0 && (b.tr -= hTrainK()) <= 0) { b.tr = 0; hBeastXp(b, max(0, HBLV[min(5, hBeastLv(b) + 1)] - b.xp)); sfx('quest', 0); }
     const role = b.tr > 0 ? 'pen' : b.role; if (!u) u = hBeastSpawn(b, role);
     if (u.gkey !== hBeastLv(b) || u.bind !== hTech('bind')) hBeastStats(b, u); if (u.role !== role) hBeastSet(b, u, role);
     if ((HU.t + u.id) % 30 === 0 && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 300) u.hp = min(u.maxhp, u.hp + (role === 'pen' ? 3 : 1));

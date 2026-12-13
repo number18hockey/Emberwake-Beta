@@ -145,7 +145,9 @@ Anything can stand anywhere on the land, on either side of the road (see *Laying
 - **By day** two of the town's people are kept from their trades while anything is going up. They walk out to it and build, and go back to their trades once it is up.
 - **At any hour** you can lend a hand by standing beside it. Your pair of hands counts for half again as much as one of theirs.
 - **With all hands at it**, a level takes from four seconds (a tent) to forty or so (the great halls and the high levels). One pair of hands alone takes about three times as long, and you alone about twice as long.
-- **At night, with you away, it waits.** If it has waited long for want of hands, you are told so.
+- **At night,** the town builds on at half pace where a lamp lights the ground: by the hearth, by a lit street lamp, or by a lantern, border brazier or wayfire you put up. A blueprint with no lamp near it says *waits for daylight*, and waits for you or the dawn. If one has waited long for want of hands, you are told so.
+- **Two at once.** The first two buildings of the queue go up together, each with its share of the town's idle hands; the rest wait their turn, and keep their trees until then. **TOWN > GOING UP** lists them all in the order they go up: **SOONER** and **LATER** move one along the line (a building's card has **SOONER** too, and BUILD's GOING UP strip a **REORDER**).
+- **Your hands at any of them**, waiting or not: walk up to one and a dashed ring shows where you must stand, gold once you are in it; just outside it the prompt says *come closer to help*. Hold **E** in the ring to work faster.
 
 Over the one going up you see a faint plan of what it will be, the cord and stakes it was laid out with, a bar, and a mark for each pair of hands at it (paper for the town's people, orange for yours). Only the building at the head of the queue is worked on; the others wait their turn. Its card says who is at it, how long it still wants, and when it is waiting for hands.
 
@@ -159,6 +161,7 @@ Over the one going up you see a faint plan of what it will be, the cord and stak
 | **FIELD**: field, fenced field, watered field | a spark | food. The first three mouths find their own, and everyone after that needs feeding |
 | **STONECUTTERS**: yard, masons' lodge, quarry, deep quarry | a campfire | its people bring in stone |
 | **MINE**: prospect pit, mine head, deep shaft, great mine | a campfire | its people dig ore out of the hills: in the open at a prospect pit, and from a mine head on they go down the shaft and come up with the ore |
+| **BUILDERS' LODGE** (one): carpenter's hut, builders' lodge, master builders' hall | a campfire (a great fire for the lodge, a high beacon for the hall) | three buildings go up at once instead of two; one, two or four more people are kept from their trades while anything is going up; at its last two levels every builder works 15% and 30% faster |
 | **SAWMILL**: saw pit, sawmill, water sawmill | a campfire | saws wood into planks; its card's **SIEGE** face builds a ram and ladders |
 | **FORGE**: bloomery, forge, armoury, steelworks, ember forge | a campfire | smelts ore into iron, and from an armoury on can temper steel. A better forge arms every soldier better, and makes arms and tools for you (see *Your own arms*) |
 | **WELL** (one): well, pump house | a campfire | every field gives a quarter more (two fifths with a pump house) |
@@ -359,6 +362,7 @@ One keeps each; a tavern or an apothecary of the third level takes two, and so d
 - **At their trade, where you can see it.** Woodcutters walk out of the nearer gate to the trees past it, fell one and carry the logs home. Quarrymen break stone at the quarry's face. Miners dig the pit and, once there is a shaft, go down it and come up with the ore. At the forge the anvil rings and the bellows breathe; sawdust flies at the sawmill, chips at the stoneworks, and traders haggle at the market. What a yard makes is carried to the store.
 - **Builders** go to the store between blows for what the building is made of, and carry it back.
 - **Chores.** Those with no trade mend a gate that was hacked at (faster than it mends by itself, out of the same wood), and run water to a fire: every bucket thrown puts it out sooner. A fire takes a mender off the gate.
+- **Night is not idle.** Builders work on by lamplight (above), the smiths stay at the forge while it has an order, the council reads on while it learns, and recruits and beasts in training drill by torchlight at half pace while the hearth burns. At dusk the news says what works on.
 - **The tavern** has an innkeeper at its door (one of your own, once someone keeps it as their post), and after dark some of the town stand drinking there before bed.
 - What is made, and how fast, is as it was: a yard counts its hands wherever they stand.
 
@@ -368,6 +372,8 @@ One keeps each; a tavern or an apothecary of the third level takes two, and so d
 - **The all clear.** When it is over the bell rings twice more, higher, and the town comes out and goes back to what it was doing. A load still in hand goes on to the store.
 - **The watch.** A bowman of the town stands on every watchtower, on a stone keep's roof and on each gatehouse, turned to whatever he last shot at. Once the wall is of stone and there is a barracks, two sentries walk the north wall behind its merlons.
 - **The squads at their posts** walk a beat on a quiet day: the gate squads in toward the square and back, the third squad the length of the street. Out of a raid, a gate squad goes out to meet whatever comes up the road to its gate, and goes back to its post when that is done (or when it has chased too far). Once a raid has been seen, they stand at their posts.
+
+- **A broken gate mending.** *MENDING 34%* stands over it, in its tip and on its card, and the news says how much wood it took (*The east gate is hung again (12 wood so far)*). It mends itself out of the wood store once nobody has struck it for ten seconds, at night too while no foe is within about 300 px. Hold **E** at it to mend it yourself: a timber gate is hung again in about twenty seconds.
 
 ![The bell rung: the ringer at the rope, and the town making for the keep](pictures/hearth_bell.jpg)
 

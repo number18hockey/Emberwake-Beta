@@ -17,7 +17,9 @@ r = t.js("(() => { const C = BALANCE_CONFIG.combat; return [C.shield.heavy, C.br
 t.check('the numbers are in BALANCE_CONFIG (combat.shield, combat.breath, combat.stone, raid.standOff, night.warm.whole), and breath comes back faster out of a fight than in one', all(x > 0 for x in r) and r[2] > r[3], r)
 
 # ---------------- an open stretch of country, with nothing else about ----------------
-t.js("(() => { window.hSitesTick = () => {}; for (const id in HSITE.live) hSiteDespawn(HC.sites[id]); return 1; })()")
+# (and nothing on the roads: a wayside ambush, patrol or wolves near the spot would join in, and the fights below are one
+# foe's: 49-wayside.js)
+t.js("(() => { window.hSitesTick = () => {}; for (const id in HSITE.live) hSiteDespawn(HC.sites[id]); window.hWayTick = () => {}; return 1; })()")
 # (open: nothing standing, and no wood, where a third of what is shot or thrown at one standing in it ends in the trees)
 SPOT = """(() => { const ok = (x, y, w) => { for (let dx = -w; dx <= w; dx += 40) for (let dy = -w * .6; dy <= w * .6; dy += 40) if (hFree(x + dx, y + dy, 6, 0) || hKindAt(x + dx, y + dy) === HK.wood) return false; return true; };
   for (const w of [260, 200, 160]) for (let k = 0; k < 600; k++) for (const d of [1, -1]) for (const y of [300, 420, 200, 520]) { const x = hMid() + d * (hTownHalf() + 400 + k * 9); if (ok(x, y, w)) return [x, y]; } return null; })()"""
@@ -118,7 +120,8 @@ r = t.js("""(() => { const R = __R, T = BALANCE_CONFIG.raid.standOff.t; let n = 
 t.check('with nobody to close for them they stand off and shoot, then within raid.standOff (10 s) and a little give it up', 590 <= r[0] <= 760 and all(x[0] == 1 and x[1] > 0 for x in r[1]) and r[2] > 0, r)
 t.check("and it is said over them: 'HE GIVES IT UP'", r[3], r)
 t.shot('hearth_standoff_flee.png')
-r = t.js("(() => { let n = 0; while (n < 2400 && HS.raid === __R) { tick(); n++; } return [n, HS.raid === __R, __R.fled]; })()")
+# (a frame drawn every half second, as the game draws one every tick: out of sight is what the last frame drew)
+r = t.js("(() => { let n = 0; while (n < 2400 && HS.raid === __R) { tick(); n++; if (n % 30 === 0) render(1); } return [n, HS.raid === __R, __R.fled, __R.dead]; })()")
 t.check('they run, and once out of sight they are gone, and the raid with them', not r[1] and r[2] >= 2, r)
 # (one with a fighter beside him stays)
 t.js("(%s)(%s)" % (SET, json.dumps([sp[0], sp[1], 0, 0])))
@@ -133,7 +136,7 @@ LINE = """(() => { __dr.length = 0; render(1); const uh = VS.uh; const L = __dr.
 r = t.js("(() => { const c = HU.cmd; c.hp = c.maxhp * .7; c.hurtT = HU.t - 400; for (let i = 0; i < 20; i++) tick(); return 1; })()")
 L = t.js(LINE)
 t.check("away from the fire, out of a fight, the line under the bars says how you mend: 'out of a fight +1/s'", any(s.startswith('out of a fight +1') for s in L), L)
-r = t.js("(() => { const c = HU.cmd, h = c.hp; for (let i = 0; i < 1200; i++) tick(); return [Math.round(h), Math.round(c.hp), c.maxhp]; })()")
+r = t.js("(() => { const c = HU.cmd, h = c.hp; for (let i = 0; i < 1200; i++) tick(); return [Math.round(h), Math.round(c.hp), c.maxhp, c.hurtBy && hAlive(c.hurtBy) ? [c.hurtBy.team, c.hurtBy.kit || (c.hurtBy.b && c.hurtBy.b.k) || c.hurtBy.k] : 0]; })()")   # (and if something struck, what)
 t.check('and it mends on past half, toward full (about 1 a second)', r[1] - r[0] >= 15 and r[0] > r[2] * .5, r)
 r = t.js("(() => { const c = HU.cmd; c.hp = c.maxhp * .6; c.x = c.px = hMid() + 30; c.y = c.py = 200; c.hurtT = HU.t - 400; TOWN.snap = 1; for (let i = 0; i < 20; i++) tick(); return [HS.fire, hAtHome(c.x)]; })()")
 L = t.js(LINE)

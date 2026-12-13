@@ -104,7 +104,7 @@ function hFieldWork(f, L, D) {
     if (L.k === 'mine') { f.act = 'dig'; if (t % 48 === 23) { hFeelChipsOf(f.x + f.face * 9, f.y, 'ore', 3); if ((t / 48 | 0) & 1) hFolkSound(f, 'mine'); } return; }
     f.act = ((f.t / 85) | 0) % 2 ? 'hoe' : 'tend'; return;
   }
-  if (L.short) { f.act = ''; return; }   // (nothing to work: they stand at the bench and wait)
+  if (L.short && !(L.k === 'forge' && hForgeBusy())) { f.act = ''; return; }   // (nothing to work: they stand at the bench and wait. The forge's smiths have its orders: 52-works.js)
   f.face = mx >= f.x ? 1 : -1;
   if (L.k === 'market') { f.act = 'trade'; return; }
   if (L.k === 'forge') {
@@ -137,7 +137,7 @@ function hBuilder(f, site, i, T) {
   const p = hLotStand(site, i); hGo(f, p[0], p[1]);
   if (!hStep(f, f.fetch === 2 ? .5 : .6)) return;
   if (f.fetch === 2) { f.fetch = 0; f.carry = null; f.bt = 0; hFx('dust', f.x + f.face * 6, f.y, { life: 14 }); hFolkSound(f, 'thud'); }
-  f.act = 'build'; f.face = lx >= f.x ? 1 : -1; const t = TOWN.t + f.seed; HWORK.crewN++;   // (one more pair of hands at it: 52-works.js)
+  f.act = 'build'; f.face = lx >= f.x ? 1 : -1; const t = TOWN.t + f.seed; hCrewAt(site);   // (one more pair of hands at it: 91-builders.js)
   if (t % 40 === 26) { hFolkSound(f, (i & 1) ? 'thud' : 'saw'); hFeelChipsOf(f.x + f.face * 9, f.y - 9, 'wood', 2); }
   if ((f.bt = (f.bt | 0) + 1) > 420 + (f.seed % 300) && T.fetch < 2 && abs(hStoreDoor(lx)[0] - lx) < 520) { f.fetch = 1; T.fetch++; }
 }
@@ -169,7 +169,7 @@ function hChore(f, T, site) {
   }
   if (!c) {
     if (f.st !== 'idle' && f.st !== 'home') return false;
-    const spare = f.st === 'idle' && f.act !== 'build' && !f.fetch && (!site || T.idle > 4);
+    const spare = f.st === 'idle' && f.act !== 'build' && !f.fetch && (!site || T.idle > HWORK.plan.most);   // (the builders take the first so many: 91-builders.js hCrewPlan)
     c = T.C.find(q => (T.ch[q.id] | 0) < q.n && (q.k === 'fire' || spare)); if (!c) return false;
     T.ch[c.id] = (T.ch[c.id] | 0) + 1; if (f.st === 'idle') T.idle--;
     if (f.chat) { if (f.chat.chat === f) f.chat.chat = null; f.chat = null; }
@@ -290,7 +290,7 @@ function hFolkNow(f, L) {
   if (f.st === 'fell') return 'felling trees past the ' + side + ' gate';
   if (f.st === 'shaft') return 'going down the mine';
   if (f.out && L.k === 'mine') return 'down the mine';
-  if (f.st === 'field' && !L.short) {
+  if (f.st === 'field' && !(L.short && !(L.k === 'forge' && hForgeBusy()))) {
     if (L.k === 'mason') return 'breaking stone at the quarry';
     if (L.k === 'mine') return 'digging the pit';
     if (L.k === 'forge') return f.act === 'bellows' ? 'working the bellows' : 'at the anvil';

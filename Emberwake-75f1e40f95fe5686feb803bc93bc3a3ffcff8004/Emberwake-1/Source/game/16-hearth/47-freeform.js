@@ -164,7 +164,7 @@ function hBuildAt(kind, x, y, seed) {
 
 // ---------------- felling ----------------
 // A mark is [the tile as it lies from the hearth, the lot it is cleared for (or 0: marked with CLEAR TREES)]. The marks of
-// the building that goes up next are cut first; a lot does not rise while its ground still has trees on it
+// the buildings being worked are cut first; a lot does not rise while its ground still has trees on it
 function hFellAdd(tiles, key) {
   const S = HS;
   for (const o of tiles) { if (HFREE.fell.has(o)) { if (key) { const r = hTref(o), e = S.fell.find(q => q[0] === r); if (e && !e[1]) e[1] = key; } continue; } HFREE.fell.add(o); S.fell.push([hTref(o), key || 0]); }
@@ -173,8 +173,13 @@ function hFellAdd(tiles, key) {
 function hFellWaitSet() { HFREE.wait = new Set(HS.fell.filter(e => e[1]).map(e => e[1])); }
 const hFellWait = key => HFREE.wait.has(key);
 function hFellDrop(e) { const S = HS, i = S.fell.indexOf(e); if (i >= 0) S.fell.splice(i, 1); HFREE.fell.delete(hTo(e[0])); hFellWaitSet(); }
-// the mark being cut now
-function hFellNow() { const S = HS; if (!S.fell.length) return null; const site = S.queue[0]; return (site && S.fell.find(q => q[1] === site)) || S.fell[0]; }
+// the mark being cut now: those of a building being worked first (the first few of the queue, in its order, or the one the
+// warden builds at: 91-builders.js), then those for no building. A building still waiting its turn keeps its trees till then
+function hFellNow() {
+  const S = HS; if (!S.fell.length) return null; const q = hQueue(), on = hSites(), wk = hWardenSite();
+  for (const k of q) if (on.includes(k) || k === wk) { const e = S.fell.find(m => m[1] === k); if (e) return e; }
+  return S.fell.find(m => !m[1] || !q.includes(m[1])) || null;
+}
 // a tile of wood cut: grass and stumps from now on (felled: by hand, and the wood goes to the store)
 function hCutTile(o, felled) {
   const S = HS, C = HC; if (HFREE.cut.has(o)) return; HFREE.cut.add(o); S.cut.push(hTref(o)); C.k[o] = HK.grass; hTileRedo(o);

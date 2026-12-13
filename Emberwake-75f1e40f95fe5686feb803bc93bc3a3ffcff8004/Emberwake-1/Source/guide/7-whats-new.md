@@ -14,8 +14,13 @@ Newest first.
 - **Wood near home, always.** A couple of logs and a stone lie within about 400 px of the town's edge: taken to the last piece, by day more come down there, and they are kept with the town. A log near home lies there again in a day and a half.
 - **The land's own ways.** Each world's three traits are said once the fire is lit (*This land is CRAGGED, BARREN, STORM-WRACKED. BARREN: little grows here: fields matter*), stand on the hearth's card as **LAND**, and say what they do when pointed at (barren: berries give half; old growth: a log gives one more; bountiful: berries give half again).
 - **Staples at the market.** The realm's market always has 20 wood, 20 food and 20 stone at the realm's price, laid fresh each realm day.
+- **Two buildings at once.** The first two of the queue go up together, each with its share of the idle hands. **TOWN > GOING UP** shows the whole queue in order with **SOONER** and **LATER**; a building's card has **SOONER** too. A building waiting its turn keeps its trees until the builders turn to it.
+- **The builders' lodge.** A carpenter's hut, then a lodge, then a master builders' hall: three at once, more hands kept for building, and faster builders.
+- **Help anywhere in the line.** Stand by any blueprint, not only the first: a dashed ring shows where your hands count, and just outside it the prompt says *come closer to help*.
+- **Night work.** Builders work on at half pace by a lit lamp, lantern or brazier; a dark blueprint says *waits for daylight*. Smiths finish the forge's orders, the council reads on, and recruits drill by torchlight at half pace. The news says so at dusk.
+- **Gates you can see mending.** *MENDING 34%* over a broken gate and in its tip, the wood it took in the news, mending at night while no foe is near, and **E** held at it mends it yourself.
 - **A hound hunts.** A hound at your heel runs down game near you and brings it in as food (*Rook runs down a stag*), then comes back to heel.
-- Every number of these is in `BALANCE_CONFIG` (`flow`, `gather.back`, `gather.home`).
+- Every number of these is in `BALANCE_CONFIG` (`flow`, `gather.back`, `gather.home`, `work.builders`, `work.night`, `gate`).
 
 ## Raids you see coming, with a decision in them, and can come back from; rivals you can read and reach; soldiers worth having; and sieges you build for
 

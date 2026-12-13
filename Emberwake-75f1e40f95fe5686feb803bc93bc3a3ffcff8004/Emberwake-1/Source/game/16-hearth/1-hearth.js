@@ -205,6 +205,8 @@ function hearthLoad(d) {
     if (HB[q.k].make && q.rx) L.rx = clamp(q.rx | 0, 0, HB[q.k].make.length - 1);
     if (L.lv >= HB[q.k].lv.length) L.up = 0; if (!L.lv && !L.up) continue; S.lots[k] = L; if (L.up) S.queue.push(k); delete S.ruins[k];
   }
+  // (the order it goes up in, as it was put: TOWN > GOING UP, 91-builders.js. An older save has none: the order laid out)
+  if (Array.isArray(d.queue)) { const q = [...new Set(d.queue.filter(k => S.queue.includes(k)))]; S.queue = q.concat(S.queue.filter(k => !q.includes(k))); }
   // (each: their name, their look, their yard, and the post they keep: 54-trades.js)
   if (Array.isArray(d.folk)) for (const q of d.folk.slice(0, 80)) if (Array.isArray(q) && typeof q[0] === 'string') { const f = hFolkNew(q[0].slice(0, 12), q[1] | 0, typeof q[2] === 'string' && S.lots[q[2]] ? q[2] : null); if (!f.job && typeof q[3] === 'string' && S.lots[q[3]]) f.post = q[3]; S.folk.push(f); }
   if (d.told && typeof d.told === 'object') S.told = d.told;
@@ -228,7 +230,7 @@ function hearthSave() {
   const S = HS; if (!S) return null; const lots = {}, u = HU.cmd;
   for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; if (L.rx) lots[k].rx = L.rx; if (L.x !== undefined) { lots[k].x = L.x; lots[k].y = L.y; } }
   const stock = {}; for (const r of HRES) stock[r] = r1(S.stock[r]);
-  return Object.assign({ v: 3, cv: S.cv, fire: S.fire, fuel: r2(S.fuel), stock, lots, ruins: S.ruins, folk: S.folk.map(f => f.post ? [f.n, f.sk, f.job || 0, f.post] : [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), day: S.day | 0, dayP: S.dayP === undefined ? undefined : round(S.dayP * 1e4) / 1e4, weary: S.weary | 0, told: S.told, born: S.born,
+  return Object.assign({ v: 3, cv: S.cv, fire: S.fire, fuel: r2(S.fuel), stock, lots, queue: S.queue.filter(k => S.lots[k] && S.lots[k].up), ruins: S.ruins, folk: S.folk.map(f => f.post ? [f.n, f.sk, f.job || 0, f.post] : [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), day: S.day | 0, dayP: S.dayP === undefined ? undefined : round(S.dayP * 1e4) / 1e4, weary: S.weary | 0, told: S.told, born: S.born,
     pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave(), ram: hRamSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave(), orders: hOrdersSave(), conq: hConqSave(), life: hLifeSave() }, hTierSave(), hExploreSave(), hModesSave(), hEndSave());
 }
 // what of the town cannot be walked through, as one word: when it changes, the ground is read again
@@ -348,9 +350,9 @@ function hearthTick() {
     else if (S.fuel < .45 && S.stock.wood >= hFeedCost()) { S.stock.wood -= hFeedCost(); S.fuel = min(1, S.fuel + .5); (HU.cmd && hAtHome(HU.cmd.x) ? hSay : hLog)('The fire takes ' + hFeedCost() + ' wood.', '#a89a8a'); }   // (said quietly, and only in the log while you are away: 5.16)
     if (S.fuel <= 0) { S.fuel = 0; if (!S.low) { S.low = 1; hSay('The fire burns low. It needs wood.', '#ff9a8a'); } } else if (S.low && S.fuel > .2) S.low = 0;
   }
-  // builders take one job at a time
-  // (it goes up only while hands are at it, the town's people by day and the warden by it at any hour: 52-works.js)
-  hWorkCount(); if (S.queue.length) { const key = S.queue[0], L = S.lots[key]; if (!L || !L.up) S.queue.shift(); else if (!hFellWait(key)) hWorkStep(key, L); }   // (not while its ground is being cleared)
+  // the first few of the queue go up at once, each while hands are at it: the town's people by day (and by a lamp after
+  // dark), the warden by any of it at any hour; not while its ground is being cleared (52-works.js, 91-builders.js)
+  hWorkCount(); hBuildTick();
   hOrdersTick();   // (what the forge is making, what is being cut and brewed: 52-works.js)
   hConqTick();   // (a banner going up, the hearthfire surging, what was taken before: 53-conquest.js)
   // work by daylight: what is made waits at the yard until someone carries it in (a workshop takes what it works from the store)

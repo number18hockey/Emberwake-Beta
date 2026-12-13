@@ -2,13 +2,16 @@
 //  Emberwake — the Hearth: work that takes its time.
 //    raising      a building goes up only while hands are at it: the town's people walk out to the blueprint by day
 //                 (a few are kept from their trades for it) and the warden lends theirs at any hour, standing by it.
-//                 How long a level takes, and what each pair of hands adds: BALANCE_CONFIG.build.work. The building
-//                 at the head of the queue is the one worked at (1-hearth.js hearthTick); its builders are counted
-//                 as they swing (42-townlife.js hBuilder)
+//                 How long a level takes, and what each pair of hands adds: BALANCE_CONFIG.build.work. The first few
+//                 of the queue are worked at once, the warden's hands at whichever they stand by (91-builders.js
+//                 hBldSitesTick); the builders at each are counted as they swing (42-townlife.js hBuilder)
 //    the plan     a building going up shows what it will be, faintly, over its ground, with a bar over it, the
 //                 hands at it, and the cord and stakes it was laid out with
 // ================================================================
-const HWORK = { crewN: 0, crew: 0, wd: false, key: null, busy: false, waitT: 0, told: {}, hamT: 0, ghost: new Map() };
+// (crew: all the town's hands at the sites the tick before; at: so many at each; wdAt: the site the warden's hands went to;
+// plan: where the hands go this tick, 91-builders.js hCrewPlan; waitK: ticks each has stood with nobody at it by day;
+// night, nightW: whether it was night the tick before, and in which world's town, for the word at dusk)
+const HWORK = { crewN: 0, crew: 0, wd: false, key: null, busy: false, waitT: 0, told: {}, hamT: 0, ghost: new Map(), atN: {}, at: {}, wdAt: null, plan: null, waitK: {}, night: undefined, nightW: null, lights: null, lightT: -1 };
 
 // ---------------- raising ----------------
 // how long one level takes with a full crew at it, in seconds, from what the building table measures (t)
@@ -23,25 +26,27 @@ function hWardenAt(key) {
   const r = hLotRect(key), n = BALANCE_CONFIG.build.work.near, dx = max(r[0] - u.x, 0, u.x - r[0] - r[2]), dy = max(r[1] - u.y, 0, u.y - r[1] - r[3]);
   return dx <= n && dy <= n;
 }
-// so many of the town's people kept from their trades while something is going up (1-hearth.js hAssign)
-function hWorkKeep() { const S = HS; return S.queue.some(k => S.lots[k] && S.lots[k].up) ? min(BALANCE_CONFIG.build.work.hands, S.folk.length) : 0; }
+// so many of the town's people kept from their trades while something is going up (1-hearth.js hAssign): more with a
+// builders' lodge (BALANCE_CONFIG.work.builders.keep)
+function hWorkKeep() { const S = HS; return S.queue.some(k => S.lots[k] && S.lots[k].up) ? min(BALANCE_CONFIG.build.work.hands + hBldOf(BALANCE_CONFIG.work.builders.keep), S.folk.length) : 0; }
 // once a tick, before the building at the head of the queue is worked at: who was at it the tick before
 function hWorkCount() {
-  const S = HS; HWORK.crew = HWORK.crewN; HWORK.crewN = 0;
+  const S = HS; HWORK.crew = HWORK.crewN; HWORK.crewN = 0; HWORK.at = HWORK.atN; HWORK.atN = {};
   const busy = S.queue.some(k => S.lots[k] && S.lots[k].up); if (busy !== HWORK.busy) { HWORK.busy = busy; hAssign(); }   // (hands kept back for it, or given back to their trades)
-  if (!busy) { HWORK.key = null; HWORK.wd = false; HWORK.waitT = 0; }
+  if (!busy) { HWORK.key = null; HWORK.wd = false; HWORK.waitT = 0; HWORK.waitK = {}; HWORK.wdAt = null; }
 }
-// the building at the head of the queue, for one tick: as much of it goes up as the hands at it raise
-function hWorkStep(key, L) {
-  const wd = hWardenAt(key), k = hCrewK(HWORK.crew, wd) * hTreeBuildK() * (wd && hHandAt(key) ? BALANCE_CONFIG.build.work.hand : 1), N = hNext(L); HWORK.key = key; HWORK.wd = wd; if (!N) return;   // (hand: E held at the blueprint, 2.8)
-  if (k <= 0) { hWorkWait(key, L); return; } HWORK.waitT = 0;
+// a building going up, for one tick: as much of it goes up as the hands at it raise (n of the town's: those counted at
+// it the tick before; the warden's only at the one they work at, 91-builders.js hWardenSite; hand: E held at it, 2.8)
+function hWorkStep(key, L, n = HWORK.crew) {
+  const wd = hWardenAt(key) && hWardenSite() === key, k = hSiteK(key, n, wd), N = hNext(L); HWORK.key = key; HWORK.wd = wd; if (wd) HWORK.wdAt = key; if (!N) return;
+  if (k <= 0) { hWorkWait(key, L); return; } HWORK.waitT = 0; HWORK.waitK[key] = 0;
   L.b = min(1, L.b + k / (hCrewFull() * hWorkSecs(N.t) * 60));
   if (wd) hWardenHammer(key);
   if (L.b >= 1) hBuilt(key);
 }
 // seconds left on it at the pace it goes now (-1: nobody is at it)
 function hWorkLeft(key) {
-  const L = HS.lots[key], N = L && hNext(L); if (!N || !L.up) return 0; const at = key === HWORK.key, k = at ? hCrewK(HWORK.crew, HWORK.wd) * hTreeBuildK() : 0;
+  const L = HS.lots[key], N = L && hNext(L); if (!N || !L.up) return 0; const on = hSiteOn(key), wd = HWORK.wdAt === key, k = on || wd ? hSiteK(key, on ? HWORK.at[key] | 0 : 0, wd) : 0;
   return k > 0 ? (1 - L.b) * hCrewFull() * hWorkSecs(N.t) / k : -1;
 }
 // so many seconds, as words: '12 s', '1 min 40 s'
@@ -50,7 +55,7 @@ function hSecsWord(s) { s = max(1, round(s)); return s < 60 ? s + ' s' : floor(s
 const hWorkFull = (kind, lv) => { const N = HB[kind] && HB[kind].lv[lv | 0]; return N ? hWorkSecs(N.t) / hTreeBuildK() : 0; };
 // nobody at it by day for a while: the town is told why, once for each building
 function hWorkWait(key, L) {
-  if (G.dn <= .3 || hRaidOn() || HWORK.told[key]) return; if (++HWORK.waitT < 600) return; HWORK.told[key] = 1;
+  if (G.dn <= .3 || hRaidOn() || HWORK.told[key]) return; HWORK.waitT++; if ((HWORK.waitK[key] = (HWORK.waitK[key] | 0) + 1) < 600) return; HWORK.told[key] = 1;
   const nm = hDef(L) && L.lv > 0 ? hNext(L).n.toLowerCase() : HB[L.k].lv[0].n.toLowerCase();
   hSay('The ' + nm + ' waits for hands. Stand by it and build, or let some of the town off their trades (fewer hands at a workplace).', '#ffd35a');
 }
@@ -85,11 +90,12 @@ function hBlueprints(c) {
 // over heads: what it will be, faintly, and a bar with the hands at it, over every building going up
 function hSiteBars(c, al, x0, x1, y0, y1) {
   const S = HS; if (!S || !S.queue.length) return;
-  S.queue.forEach((key, qi) => {
-    const L = S.lots[key]; if (!L || !L.up) return; const r = hLotRect(key); if (r[0] > x1 || r[0] + r[2] < x0 || r[1] > y1 || r[1] + r[3] < y0) return;
+  const on = hSites(); hHelpRing(c);   // (the ring the warden's hands count inside, while they are near: 91-builders.js)
+  hQueue().forEach(key => {
+    const L = S.lots[key], qi = on.includes(key) ? 0 : 1, r = hLotRect(key); if (r[0] > x1 || r[0] + r[2] < x0 || r[1] > y1 || r[1] + r[3] < y0) return;
     const [mx, by] = hLotAt(key), lv = L.lv + 1, g = hGhostOf(L.k, lv, L.seed);
     if (g && L.b < .995) { c.globalAlpha = (qi ? .16 : .26) * (1 - L.b * .7); c.drawImage(g.cv, round(mx - g.ax), round(by - g.h)); c.globalAlpha = 1; }
-    const top = round(r[1] + r[3]) + 4, w = 28, x = round(mx - w / 2), at = key === HWORK.key, n = at ? min(HWORK.crew, 4) : 0, wd = at && HWORK.wd, idle = at && !n && !wd;   // (2.8: at the blueprint's foot, where the canopy never hides it)
+    const top = round(r[1] + r[3]) + 4, w = 28, x = round(mx - w / 2), n = qi ? 0 : min(HWORK.at[key] | 0, 4), wd = HWORK.wdAt === key, idle = !qi && !n && !wd;   // (2.8: at the blueprint's foot, where the canopy never hides it)
     c.fillStyle = '#120d1f'; c.fillRect(x - 1, top - 1, w + 2, 5);
     c.fillStyle = qi ? '#3a3350' : '#4a3a24'; c.fillRect(x, top, w, 3);
     c.fillStyle = qi ? '#8a86a0' : idle && (TOWN.t >> 4) & 1 ? '#b08a3a' : HUI.gold; c.fillRect(x, top, max(1, round(w * clamp(L.b, 0, 1))), 3);
@@ -98,6 +104,7 @@ function hSiteBars(c, al, x0, x1, y0, y1) {
     let px = x + w + 3; for (let i = 0; i < n; i++, px += 3) { c.fillStyle = '#120d1f'; c.fillRect(px - 1, top - 1, 4, 4); c.fillStyle = HUI.paper; c.fillRect(px, top, 2, 2); }
     if (wd) { c.fillStyle = '#120d1f'; c.fillRect(px - 1, top - 1, 4, 4); c.fillStyle = '#ff8a3d'; c.fillRect(px, top, 2, 2); textS(c, hHandAt(key) ? '+you' : 'you', px + 4, top - 3, '#ff8a3d'); }
     if (qi) { c.fillStyle = '#120d1f'; c.fillRect(x - 6, top - 1, 4, 5); c.fillStyle = HUI.mute; c.fillRect(x - 5, top, 2, 3); }   // (waiting its turn)
+    else if (idle && G.dn <= .3 && !hBldLit(key)) textC(c, 'waits for daylight', mx, top + 6, '#9fb0d8', 1, textS);   // (no lamp near it: 5.2)
   });
 }
 
@@ -105,8 +112,8 @@ function hSiteBars(c, al, x0, x1, y0, y1) {
 //  ORDERS: what the forge makes (arms, armour, tools, fire pots, masterworks, the army's arms), the runes cut and the
 //  brews stirred. Paid for when given (the goods, the ember, what the wild gave), then worked at their place, one at a
 //  time at each, and given back in full if stopped. The numbers: BALANCE_CONFIG.work.
-//    the forge  its smiths work it by day (as many as work there), the warden standing at it lends a hand at any hour.
-//               With no forge in the town, the warden works it at the hearth
+//    the forge  its smiths work it (as many as work there), by day and, while it has an order, after dark; the warden
+//               standing at it lends a hand at any hour. With no forge in the town, the warden works it at the hearth
 //    a rune     cut at the forge by the warden's own hand: it goes on only while they stand there
 //    a brew     stirred at the cauldron it was begun at (the hearth, or a witch's), the same
 //  HS.orders: [{ k: gear | army | rune | brew, ref, n, b (0..1), secs, c (goods paid, HCOST's order), rg (what the wild
@@ -129,8 +136,9 @@ function hOrderWarden(o) {
   const u = HU.cmd; if (!u || u.dead || u.st === 'down' || HWD.fall) return false; const r = hOrderRect(o), n = BALANCE_CONFIG.work.near;
   return max(r[0] - u.x, 0, u.x - r[0] - r[2]) <= n && max(r[1] - u.y, 0, u.y - r[1] - r[3]) <= n;
 }
-// the forge's smiths at work: those whose trade it is, by day, with no raid on
-function hOrderSmiths(o) { const key = hOrderKey(o); if (!key || key === '0p' || hStation(o) !== 'forge' || G.dn <= .3 || hRaidOn()) return 0; return HS.folk.filter(f => f.job === key && !f.out && f.st !== 'home').length; }
+// the forge's smiths at work: those whose trade it is, by day and night alike while it has an order (5-folk.js keeps
+// them at it after dark: 91-builders.js hNightSmith), with no raid on
+function hOrderSmiths(o) { const key = hOrderKey(o); if (!key || key === '0p' || hStation(o) !== 'forge' || hRaidOn()) return 0; return HS.folk.filter(f => f.job === key && !f.out && f.st !== 'home').length; }
 // what the hands at it add up to, as a share of all its hands (the forge: three smiths; a rune or a brew: the warden)
 function hOrderPace(o) {
   const W = BALANCE_CONFIG.work, wd = hOrderWarden(o); if (hStation(o) !== 'forge') return wd ? 1 : 0;
@@ -206,7 +214,7 @@ function hOrderWords(o) {
   const left = hOrderLeft(o), sm = hOrderSmiths(o), wd = hOrderWarden(o);
   if (left > 0) return (sm ? sm + ' smith' + (sm > 1 ? 's' : '') + (wd ? ' and you' : '') : 'you') + ': about ' + hSecsWord(left);
   const W = BALANCE_CONFIG.work, you = hSecsWord((1 - o.b) * o.secs / (W.warden / W.crew.reduce((a, b) => a + b, 0)));   // (2.12: how long it takes if you work it yourself)
-  return hStation(o) === 'forge' && hKindOn('forge') ? (G.dn <= .3 ? 'the smiths work by day. stand at ' + hOrderPlace(o) + ' yourself: about ' + you : 'no smith: stand at ' + hOrderPlace(o) + ' yourself (about ' + you + '), or give it hands') : 'stand at ' + hOrderPlace(o) + ' to work it: about ' + you;
+  return hStation(o) === 'forge' && hKindOn('forge') ? ('no smith: stand at ' + hOrderPlace(o) + ' yourself (about ' + you + '), or give it hands') : 'stand at ' + hOrderPlace(o) + ' to work it: about ' + you;
 }
 // over the place where the head of each line is worked: a bar, and whether anyone is at it
 function hOrderBars(c, x0, x1, y0, y1) {

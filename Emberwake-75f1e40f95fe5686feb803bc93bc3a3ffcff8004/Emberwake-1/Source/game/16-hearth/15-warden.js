@@ -146,13 +146,15 @@ function hNearScan() {
     for (const f of S.folk) if (!f.out && !f.in) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hFolkTalk(f) }, 6);
     // (2.13: the drill yard's door opens its card, where soldiers are trained; after everything else here)
     for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'barracks' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); put(mx, by + 4, 30, { label: 'the ' + hDef(L).n.toLowerCase() + ': train soldiers', ref: L, h: 12, act: () => { TOWN.sel = TOWN.sel === key ? null : key; sfx('ui'); } }, 4); }
-    // (2.8: the building going up: hold E at it and your hands count for more. Above 'talk to': the work comes first)
-    if (S.queue.length) { const key = S.queue[0], L = S.lots[key], N = L && L.up ? hNext(L) : null; if (N) { const [mx, by] = hLotAt(key); put(mx, by + 2, 46, { label: 'lend a hand: ' + N.n.toLowerCase(), ref: L, hold: 1e9, hand: key, prog: () => L.b, h: 12, act: () => {} }, -8); } }
     hVilNear(put); hLifeNear(put);   // (a dog to pat, whoever has come up the road: 55-homes.js)
     if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
     else hHearthNear(put);   // (press: its card. hold: the road, or rest until dawn. 69-first-hour.js)
   }
   if (typeof hSiteNear === 'function') hSiteNear(put); if (typeof hBeastNear === 'function') hBeastNear(put);
+  // (2.8: a building going up: hold E at it and your hands count for more. Above 'talk to': the work comes first. Any of
+  // the queue, wherever it was laid out, inside the ring drawn round it; a little outside it, grey words say to come
+  // closer. And a gate that wants mending: hold E at it. 91-builders.js)
+  hBuildNear(put); hGateNear(put);
   if (typeof hWildNear === 'function') hWildNear(put); if (typeof hSanctNear === 'function') hSanctNear(put); if (typeof hWayNear === 'function') hWayNear(put); if (typeof hBindNear === 'function') hBindNear(put);   // (the wild places, and a beast that can be bound: 30, 31)
   hTwistNear(put);   /* (4.9: set a ram alight: 78-twists.js) */ hExploreNear(put); hEndNear(put);   // (the mule, an outpost to claim: 60-explore.js; the camp, 61-modes.js; a rift's heart, 62-endgame.js)
   HWD.near = best; if (HWD.act && (!best || best.ref !== HWD.act.n)) HWD.act = null;

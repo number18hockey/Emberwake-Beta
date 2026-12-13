@@ -84,7 +84,7 @@ function hFolkLoad(f, L, D) {
 }
 function hFolkSound(f, name) { const u = HU.cmd; if (u && abs(f.x - u.x) < 260 && abs(f.y - u.y) < 180) sfx(name, 14); }
 function hFolkTick(day) {
-  const S = HS, mid = hMid(), half = hTownHalf(), site = S.queue.length && S.lots[S.queue[0]] ? S.queue[0] : null, fell = HFREE.fspot, fellM = BALANCE_CONFIG.build.clear.hands; let bN = 0, gi = 0, fN = 0;
+  const S = HS, mid = hMid(), half = hTownHalf(), site = hCrewPlan(day), fell = day ? HFREE.fspot : null, fellM = BALANCE_CONFIG.build.clear.hands; let bN = 0, gi = 0, fN = 0;
   const houses = Object.keys(S.lots).filter(k => (S.lots[k].k === 'house' || S.lots[k].k === 'keep') && S.lots[k].lv > 0);   // (the keep has beds too)
   const fest = hVilFestOn(), eve = hVilEve() && day, spots = eve ? hVilSpots() : null, u = HU.cmd, calm = !hRaidOn() && !HWD.danger, idleN = fest ? S.folk.filter(f => !f.job && !f.out).length : 0;
   const T = hTLTally(S);   // (the chores that want hands, and who is at them: 42-townlife.js)
@@ -106,8 +106,10 @@ function hFolkTick(day) {
     if (hSupper(f, i, day)) continue;   // (supper together at the end of the working day: 55-homes.js)
     if (hPostTick(f, i, day)) continue;   // (at a post: the tavern, the herb beds, the council's door, a tower, the pens: 54-trades.js)
     // night: whoever has a load in hand brings it in, then everyone goes home (some by way of the tavern): to a bed of their
-    // own, or by the fire with none (55-homes.js)
-    if (!day && !(fest && !f.job) && f.st !== 'home' && f.st !== 'back' && f.st !== 'haul' && f.st !== 'come') {
+    // own, or by the fire with none (55-homes.js). Not those who build on by a lamp, nor the smiths with an order at the
+    // forge (91-builders.js)
+    const nb = !day && (hNightCrew(f) || hNightSmith(f));
+    if (!day && !nb && !(fest && !f.job) && f.st !== 'home' && f.st !== 'back' && f.st !== 'haul' && f.st !== 'come') {
       f.st = 'home'; f.in = 0; f.tool = null; f.chat = null;
       const hk = f.home === undefined ? (houses.length ? houses[i % houses.length] : null) : f.home && S.lots[f.home] && S.lots[f.home].lv > 0 ? f.home : null;
       if (hk) { f.hk = hk; hGoLot(f, hk); } else { f.hk = null; hGo(f, mid + (i % 2 ? 1 : -1) * (15 + ((i * 7) % 5) * 6), HPLAN.fire + 3 + (i * 3) % 8); }
@@ -116,7 +118,7 @@ function hFolkTick(day) {
     switch (f.st) {
       case 'come': if (hStep(f, .5)) { f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 60; } break;
       case 'home':
-        if (day || (fest && !f.job)) { f.in = 0; f.pub = null; f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 20 + (i * 23) % 110; break; }
+        if (day || nb || (fest && !f.job)) { f.in = 0; f.pub = null; f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 20 + (i * 23) % 110; break; }
         if (f.pub && hPub(f, i)) break;
         if (f.hk && !(S.lots[f.hk] && S.lots[f.hk].lv > 0)) { f.hk = null; f.in = 0; hGo(f, mid + (i % 2 ? 1 : -1) * 22, HPLAN.fire + 5); }
         if (!f.in && hStep(f, .5)) { if (f.hk) f.in = 1; else { f.act = 'warm'; f.face = mid >= f.x ? 1 : -1; } }
@@ -126,12 +128,12 @@ function hFolkTick(day) {
         if (f.cheer > 0) { f.act = 'cheer'; break; }
         if (f.chat) {   // (two talking: until one of them has had enough, or is called away)
           const g = f.chat;
-          if (--f.ct <= 0 || g.chat !== f || g.st !== 'idle' || g.out || g.in || abs(g.x - f.x) > 30 || fest || (site && bN < 4)) { const cc = TOWN.t + 360 + ((Math.random() * 480) | 0); if (g.chat === f) { g.chat = null; g.cc = cc; } f.chat = null; f.cc = cc; f.t = f.wait; }
+          if (--f.ct <= 0 || g.chat !== f || g.st !== 'idle' || g.out || g.in || abs(g.x - f.x) > 30 || fest || (site && bN < HWORK.plan.most)) { const cc = TOWN.t + 360 + ((Math.random() * 480) | 0); if (g.chat === f) { g.chat = null; g.cc = cc; } f.chat = null; f.cc = cc; f.t = f.wait; }
           else { f.face = g.x >= f.x ? 1 : -1; f.act = 'chat'; break; }
         }
         if (fell && fN < fellM && !fest) { hFeller(f, fell, fN++); break; }   // (trees marked for felling: the first few idle pairs of hands at them, axes out: 47-freeform.js)
         if (f.fellT) { f.fellT = 0; f.tool = null; }
-        if (site && bN < 4) { bN++; hBuilder(f, site, i, T); break; }   // (the first four idle pairs of hands are the ones that count: hBuildK. At it, and to the store for more: 42-townlife.js)
+        if (site && bN < HWORK.plan.most) { bN++; hBuilder(f, hCrewSite(f) || site, i, T); break; }   // (so many idle pairs of hands at each building being worked: 91-builders.js. At it, and to the store for more: 42-townlife.js)
         if (fest) {   // (round the fire, hand to hand)
           const a = gk / max(1, idleN) * TAU + TOWN.t * .006, tx = mid + cos(a) * 56, ty = 172 + sin(a) * 13, dx = clamp(tx - f.x, -.7, .7), dy = clamp(ty - f.y, -.7, .7);
           f.x += dx; f.y += dy; if (abs(dx) + abs(dy) > .15) { f.mv = 1; f.ph += .3; if (abs(dx) > .05) f.face = dx > 0 ? 1 : -1; } f.act = 'dance'; break;

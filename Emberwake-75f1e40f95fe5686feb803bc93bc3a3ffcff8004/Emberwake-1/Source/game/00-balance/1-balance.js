@@ -283,7 +283,26 @@ const BALANCE_CONFIG = {
   // knocks of the hammer (sparks fly at each). Given back in full if it is stopped
   work: {
     near: 40, crew: [1, .7, .5], warden: 1, spark: 24,
-    secs: { gear: [14, 20, 28, 38, 50, 60], shield: 12, pot: 8, tool: [12, 18, 26, 34, 40], master: 60, army: [30, 45, 60, 80, 100, 120], rune: 20, runeArmy: 45, brew: 12, ink: 30 }
+    secs: { gear: [14, 20, 28, 38, 50, 60], shield: 12, pot: 8, tool: [12, 18, 26, 34, 40], master: 60, army: [30, 45, 60, 80, 100, 120], rune: 20, runeArmy: 45, brew: 12, ink: 30 },
+    // (5.1) the builders (16-hearth/91-builders.js). Each list is by the builders' lodge's level: none, a carpenter's hut,
+    // a builders' lodge, a master builders' hall
+    builders: {
+      sites: [2, 3, 3, 3],   // so many of the queue go up at once (the first of it: TOWN > GOING UP reorders it)
+      keep: [0, 1, 2, 4],   // builders kept from their trades while anything is going up, on top of build.work.hands
+      pace: [1, 1, 1.15, 1.3],   // what each pair of the town's hands at a building counts for (the lodge's tools and know-how)
+      crew: 4,   // the most of the town's people at one building (build.work.crew has a share for each of them)
+      ring: 60,   // the helping ring shows while the warden is within this much further than build.work.near of a blueprint
+      // the lodge itself: its levels' prices, seconds to raise and the hearth each needs
+      lodge: { c: [{ wood: 40, stone: 10 }, { wood: 30, planks: 25, stone: 40 }, { planks: 50, blocks: 40, iron: 12 }], t: [30, 60, 100], fire: [2, 3, 5] }
+    },
+    // (5.2) the night's work (91-builders.js). The smiths work the forge's orders, the council learns, and the warden's
+    // own hands count at any hour as they always did; these are what the dark slows
+    night: {
+      build: .5,   // the town's builders work on at a building lit by a lamp at this pace (a building in the dark waits for daylight)
+      train: .5,   // recruits and beasts in training drill by torchlight at this pace while the hearth burns
+      lamp: 56,   // a lit street lamp, a lantern, a border brazier or a wayfire lights a building's ground within this many pixels
+      hearth: .9   // the hearth lights the ground within this share of its light's reach (84 pixels, and 24 more a level)
+    }
   },
   // ---- a stronghold taken changes the country (16-hearth/53-conquest.js) ----
   // calm: of the wild's hunting parties and the road's ambushes, the share that still come in a region you have taken;
@@ -326,7 +345,7 @@ const BALANCE_CONFIG = {
       lamp: [1, 1], brazier: [1, 1], campfire: [1, 1],
       house: [2, 2], store: [2, 2], tower: [2, 2], well: [2, 2], shrine: [2, 2],
       farm: [3, 2], lumber: [3, 2], range: [3, 2], market: [3, 2], apothecary: [3, 2],
-      keep: [4, 4], kennel: [4, 4],
+      keep: [4, 4], kennel: [4, 4], lodge: [3, 2],
       flowers: [1, 1], seat: [1, 1], paling: [1, 1], drywall: [1, 1], waypost: [1, 1], banner: [1, 1], firebowl: [1, 1],   // (the village's own: 58-decor.js)
       other: [3, 3]
     },
@@ -868,5 +887,15 @@ const BALANCE_CONFIG = {
     town: 4,   // and by every other soldier
     card: 60,   // how long the death card waits before it can be closed, in ticks
     recent: 12   // a newcomer never takes the name of one of this many of the most recent dead
+  },
+  //
+  // ---- (5.20) a gate mended (16-hearth/7-raids.js, 91-builders.js) ----
+  //
+  gate: {
+    quiet: 600,   // a gate mends by itself (a piece of wood for every 20) once nothing has struck it for this many ticks
+    mendNight: 1,   // 1: it mends at night too, while no foe is within foeR of it (0: by day only, as it was)
+    foeR: 300,   // the foe that near a gate keeps it from mending in the dark
+    handMend: .012,   // the warden holding E at a gate mends this share of the whole gate a second (hung again, a quarter, in about 20 s)
+    handR: 44   // how near the gate the warden must stand to mend it by hand
   }
 };

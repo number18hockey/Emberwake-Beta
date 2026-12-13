@@ -185,7 +185,7 @@ function hArmyTick() {
     if (a.dn) { hDownTick(a); continue; }
     if (hWoundTick(a)) { if (a.u && !a.u.gone && !a.u.dead) { a.u.gone = true; a.u = null; } continue; }   // (abed: the clock stands still while a raid is on, 80-wounds.js; and abed is abed: one lying wounded has no figure in the field. One called to arms is no longer abed: a.cl)
     if (a.aw) continue;   // (out on a mission: the war table brings them home)
-    if (a.tr > 0) { if (G.dn > .3 && --a.tr <= 0) { a.tr = 0; hSay(a.n + ' has finished training: a ' + HCLS[a.c].n.toLowerCase() + ' of Squad ' + HSQ[a.sq].n + '.', '#ffd35a'); sfx('quest', 0); G.dirty = true; } continue; }
+    if (a.tr > 0) { if ((a.tr -= hTrainK()) <= 0) { a.tr = 0; hSay(a.n + ' has finished training: a ' + HCLS[a.c].n.toLowerCase() + ' of Squad ' + HSQ[a.sq].n + '.', '#ffd35a'); sfx('quest', 0); G.dirty = true; } continue; }
     let u = a.u; if (u && (u.gone || u.dead)) u = a.u = null; if (!u) { u = hSoldierUnit(a); hYardOut(a, u); }   // (fresh from the yard: they step out from where they drilled, 81-muster.js)
     if (a.cl > 0) a.cl--;   // (called up from bed: the wound they fight with, 80-wounds.js)
     if (u.gkey !== hGearKey(a)) hSoldierStats(a, u);

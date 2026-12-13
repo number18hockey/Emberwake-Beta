@@ -44,12 +44,12 @@ function hRaidLoad(S, d) {
   if (Array.isArray(d.rivals)) for (const q of d.rivals.slice(0, 6)) { if (!q || typeof q.n !== 'string' || !HRT[q.trait]) continue; const has = isFinite(q.site); S.rivals.push({ n: q.n.slice(0, 12), hold: String(q.hold || 'the road').slice(0, 20), trait: q.trait, str: clamp(num(q.str, 1), 1, 12), col: clamp(q.col | 0, 0, 2), beat: max(0, q.beat | 0), site: has ? q.site | 0 : -1, out: has && q.out ? 1 : 0, cd: max(0, q.cd | 0), grudge: max(0, num(q.grudge, 0)), truce: has ? max(0, num(q.truce, 0)) : 0, asked: max(0, num(q.asked, 0)), peace: q.peace ? 1 : 0, owe: typeof q.owe === 'string' ? q.owe : null, cowed: max(0, q.cowed | 0), down: max(0, q.down | 0), capN: HRCAPN.includes(q.capN) ? q.capN : '', capScar: max(0, q.capScar | 0), capDown: max(0, q.capDown | 0), capBack: q.capBack ? 1 : 0, scar: max(0, q.scar | 0), lordBack: q.lordBack ? 1 : 0, fade: max(0, num(q.fade, 0)), termsT: q.termsT > 0 ? HU.t + (q.termsT | 0) : 0, termsP: q.termsP && typeof q.termsP === 'object' ? q.termsP : null }); }   // (1.7, 1.10: the director's fields)
   S.doused = max(0, d.doused | 0); S.rebuild = null; if (d.rebuild && typeof d.rebuild.want === 'object') { const w = {}; for (const r of HRES) { const n = d.rebuild.want[r] | 0; if (n > 0) w[r] = n; } S.rebuild = { want: w, day: max(1, d.rebuild.day | 0) }; }   // (4.12: the fire stays out, and the way back stays asked, across a reload)
   S.rest = max(0, d.rest | 0); S.sacks = max(0, d.sacks | 0); S.lastRi = isFinite(d.lastRi) ? d.lastRi | 0 : -1; S.lastN = max(0, d.lastN | 0); S.nightN = max(0, d.nightN | 0); S.lit = d.lit || d.raids > 0 ? 1 : 0;
-  for (const s of ['w', 'e']) { const g = d.gate && d.gate[s]; if (g) { const lv = clamp(g.lv | 0, 0, HGATE.length - 1); S.gate[s] = { lv, hp: lv ? clamp(num(g.hp, 0), 0, HGATE[lv].hp) : 0, down: lv && !(g.hp > 0) ? 1 : 0 }; } }
+  for (const s of ['w', 'e']) { const g = d.gate && d.gate[s]; if (g) { const lv = clamp(g.lv | 0, 0, HGATE.length - 1); S.gate[s] = { lv, hp: lv ? clamp(num(g.hp, 0), 0, HGATE[lv].hp) : 0, down: lv && (!(g.hp > 0) || (g.dn && g.hp <= HGATE[lv].hp * .25)) ? 1 : 0, mw: g.mw | 0 }; } }   // (dn, mw: still down while it is mended, the wood it has taken: older saves have neither)
   S.raids = max(0, d.raids | 0); S.won = max(0, d.won | 0); S.dayN = max(0, d.dayN | 0);
   S.nextRaid = max(0, d.nextRaid | 0); if (d.raidOn) S.nextRaid = 900;   // (left in the middle of one: they come again soon)
   for (const k in S.lots) { const q = d.lots && d.lots[k]; if (q && q.fire) S.lots[k].fire = 1; }
 }
-function hRaidSave() { const S = HS; return { rivals: S.rivals.map(r => ({ n: r.n, hold: r.hold, trait: r.trait, str: r1(r.str), col: r.col, beat: r.beat, site: r.site, out: r.out, cd: r.cd | 0, grudge: r1(r.grudge), truce: r.truce, asked: r.asked, peace: r.peace, owe: r.owe || 0, cowed: r.cowed | 0, down: r.down | 0, capN: r.capN || '', capScar: r.capScar | 0, capDown: r.capDown | 0, capBack: r.capBack | 0, scar: r.scar | 0, lordBack: r.lordBack | 0, fade: r1(r.fade || 0), termsT: r.termsT > 0 ? max(1, r.termsT - HU.t) : 0, termsP: r.termsP || 0 })), doused: S.doused | 0, rebuild: S.rebuild ? { want: S.rebuild.want, day: S.rebuild.day } : 0, rest: S.rest | 0, sacks: S.sacks | 0, lastRi: S.lastRi === undefined ? -1 : S.lastRi, lastN: S.lastN | 0, nightN: S.nightN | 0, lit: S.lit | 0, gate: { w: { lv: S.gate.w.lv, hp: round(S.gate.w.hp) }, e: { lv: S.gate.e.lv, hp: round(S.gate.e.hp) } }, raids: S.raids, won: S.won, dayN: S.dayN, nextRaid: S.nextRaid | 0, raidOn: S.raid ? 1 : 0 }; }
+function hRaidSave() { const S = HS; return { rivals: S.rivals.map(r => ({ n: r.n, hold: r.hold, trait: r.trait, str: r1(r.str), col: r.col, beat: r.beat, site: r.site, out: r.out, cd: r.cd | 0, grudge: r1(r.grudge), truce: r.truce, asked: r.asked, peace: r.peace, owe: r.owe || 0, cowed: r.cowed | 0, down: r.down | 0, capN: r.capN || '', capScar: r.capScar | 0, capDown: r.capDown | 0, capBack: r.capBack | 0, scar: r.scar | 0, lordBack: r.lordBack | 0, fade: r1(r.fade || 0), termsT: r.termsT > 0 ? max(1, r.termsT - HU.t) : 0, termsP: r.termsP || 0 })), doused: S.doused | 0, rebuild: S.rebuild ? { want: S.rebuild.want, day: S.rebuild.day } : 0, rest: S.rest | 0, sacks: S.sacks | 0, lastRi: S.lastRi === undefined ? -1 : S.lastRi, lastN: S.lastN | 0, nightN: S.nightN | 0, lit: S.lit | 0, gate: { w: hGateSave(S.gate.w), e: hGateSave(S.gate.e) }, raids: S.raids, won: S.won, dayN: S.dayN, nextRaid: S.nextRaid | 0, raidOn: S.raid ? 1 : 0 }; }
 // the world has opened and its country is made: the other wardens are whoever holds its three halls
 function hRaidBegin() {
   const S = HS, holds = HC.sites.filter(s => s.kind === 'hold'), old = S.rivals, R = mulberry32((SEED ^ 0x52495641) | 0), names = hShuffle(HRN.slice(), R), places = hShuffle(HRH.slice(), R), traits = hShuffle(Object.keys(HRT), R);
@@ -103,18 +103,23 @@ function hGateHurt(side, d, u) {
   if (u && u.team !== 0 && !S.told.gate && HKIT[u.kit].heavy) { S.told.gate = 1; say('Swords do little to a gate. It is their axes that break one: mark the one who carries it (' + (mobileDevice ? "touch a squad's row" : 'hold Q') + ', STRIKE THAT ONE) and the gate stands longer.'); }
   if (g.hp <= 0) { g.hp = 0; g.down = 1; const b = HC.gates[side < 0 ? 1 : 2]; if (b) b.open = true; hRaidNote('gate', hSideW(side)); hSay('The ' + hSideW(side) + ' gate is down!', '#ff6b6b'); sfx('brk', 0); G.shake = max(G.shake, 4); hFx('burst', hGateX(side), 184, { life: 22 }); G.dirty = true; }
 }
-// by day, with nobody at it, a gate is mended out of the wood store; it shuts again once a quarter of it stands
-// (and whoever is free mends it as fast again, by hand: 42-townlife.js)
+// with nobody at it for a while (BALANCE_CONFIG.gate.quiet), a gate is mended out of the wood store, by day, and by night
+// while no foe is near it; it shuts again once a quarter of it stands (whoever is free mends it as fast again by day,
+// 42-townlife.js, and the warden with E at any hour: 91-builders.js)
 function hGateTick() {
-  const S = HS; if (HU.t % 12 || hRaidOn() || G.dn < .3) return;
-  for (const s of ['w', 'e']) { const g = S.gate[s]; if (!g.lv || g.hp >= HGATE[g.lv].hp || HU.t - (g.hitT | 0) < 600) continue; hGateMendStep(s); }
+  const S = HS; if (HU.t % 12 || hRaidOn()) return;
+  for (const s of ['w', 'e']) { const g = S.gate[s]; if (!g.lv || g.hp >= HGATE[g.lv].hp || HU.t - (g.hitT | 0) < BALANCE_CONFIG.gate.quiet || (G.dn < .3 && !hGateNightOk(s === 'w' ? -1 : 1))) continue; hGateMendStep(s); }
 }
-// a gate mended by one: a piece of wood from the store for every twenty; hung again once a quarter of it stands
+// how a gate is kept (dn: down still, being mended; mw: the wood its mending has taken so far)
+const hGateSave = g => Object.assign({ lv: g.lv, hp: round(g.hp) }, g.down && g.hp > 0 ? { dn: 1 } : {}, g.mw ? { mw: g.mw } : {});
+// a gate mended by one: a piece of wood from the store for every twenty; hung again once a quarter of it stands. The news
+// says the wood it took (mw), when it is hung again and when it is whole
 function hGateMendStep(s) {
-  const S = HS, g = S.gate[s]; if (!g.lv || g.hp >= HGATE[g.lv].hp) return false;
-  if (g.hp % 20 < 1) { if (S.stock.wood < 1 + hKeep('wood')) return false; S.stock.wood--; hGateWoodNote(); }   // (never the fire's own wood: 21-economy.js hKeep, 5.16)
-  g.hp = min(HGATE[g.lv].hp, g.hp + 1);
-  if (g.down && g.hp > HGATE[g.lv].hp * .25) { g.down = 0; const b = HC.gates[s === 'w' ? 1 : 2]; if (b) b.open = false; hSay('The ' + (s === 'w' ? 'west' : 'east') + ' gate is hung again.', '#7ddc6f'); }
+  const S = HS, g = S.gate[s], M = HGATE[g.lv] && HGATE[g.lv].hp, nm = s === 'w' ? 'west' : 'east'; if (!g.lv || g.hp >= M) return false;
+  if (g.hp % 20 < 1) { if (S.stock.wood < 1 + hKeep('wood')) return false; S.stock.wood--; g.mw = (g.mw | 0) + 1; hGateWoodNote(); }   // (never the fire's own wood: 21-economy.js hKeep, 5.16)
+  g.hp = min(M, g.hp + 1); const w = g.mw | 0;
+  if (g.down && g.hp > M * .25) { g.down = 0; const b = HC.gates[s === 'w' ? 1 : 2]; if (b) b.open = false; hSay('The ' + nm + ' gate is hung again (' + w + ' wood so far).', '#7ddc6f'); }
+  if (g.hp >= M) { if (w) hSay('The ' + nm + ' gate is whole again: its mending took ' + w + ' wood.', '#7ddc6f'); g.mw = 0; }
   return true;
 }
 // what cannot be walked through (10-country.js asks): the ring, and a gate across each road that has one
@@ -614,8 +619,10 @@ function hCardGate(c, x, y, w, h, side) {
   const g = hGateOf(side), N = HGATE[g.lv + 1], s = hearthSprite('gate', max(1, g.lv), 0), pw = 74, tx = x + pw + 16, tw = w - pw - 28, by = y + h - 21, ring = hWallLv() > 0;
   hPlate(c, x + 8, y + 9, pw, h - 30, 'inset'); if (!g.lv) c.globalAlpha = .4; hThumb(c, s, x + 11, y + 12, pw - 6, h - 37); c.globalAlpha = 1; hPips(c, x + 8 + round((pw - 16) / 2), y + h - 16, HGATE.length - 1, g.lv, HUI.gold);
   drawText(c, g.lv ? ['', 'TIMBER GATE', 'STONE GATE', 'GATEHOUSE'][g.lv] + (g.down ? ': BROKEN THROUGH' : '') : 'OPEN: NOTHING STANDS IN THE WAY', tx, y + 9, g.down ? HUI.bad : g.lv ? HUI.dim : '#ffb0a6'); let ly = y + 21;
-  wrapText(g.lv ? (g.down ? 'Broken through. It is mended by day, out of the wood store, once nobody is at it.' : 'Whoever comes down this road must break it first. Your own people pass, and those behind the wall are hard to hit from outside it.') : ring ? 'The palisade stands, but this road runs straight through it. A gate here would shut the ring.' : 'Nothing stands between this road and the street. A gate brings a palisade round the whole town with it.', tw).slice(0, 3).forEach(l => { drawText(c, l, tx, ly, HUI.dim); ly += 9; });
-  if (g.lv) { const bw = min(110, tw - 64); c.drawImage(HUI_IC.heart, tx, ly + 2); hBar(c, tx + 11, ly + 3, bw, 4, g.hp / HGATE[g.lv].hp, g.down ? '#ff6b6b' : HUI.gold, { shine: !g.down }); drawText(c, round(g.hp) + ' of ' + HGATE[g.lv].hp, tx + 17 + bw, ly + 2, HUI.text); }
+  wrapText(g.lv ? (g.down ? 'Broken through. It mends out of the wood store once nobody is at it, by night too while no foe is near. Hold E at it to help.' : 'Whoever comes down this road must break it first. Your own people pass, and those behind the wall are hard to hit from outside it.') : ring ? 'The palisade stands, but this road runs straight through it. A gate here would shut the ring.' : 'Nothing stands between this road and the street. A gate brings a palisade round the whole town with it.', tw).slice(0, 3).forEach(l => { drawText(c, l, tx, ly, HUI.dim); ly += 9; });
+  if (g.lv) { const bw = min(110, tw - 64); c.drawImage(HUI_IC.heart, tx, ly + 2); hBar(c, tx + 11, ly + 3, bw, 4, g.hp / HGATE[g.lv].hp, g.down ? '#ff6b6b' : HUI.gold, { shine: !g.down }); const hs = round(g.hp) + ' of ' + HGATE[g.lv].hp; drawText(c, hs, tx + 17 + bw, ly + 2, HUI.text);
+    const M = hGateMendNow(side < 0 ? 'w' : 'e'), ml = M && M.k !== 'struck' ? (M.on ? 'MENDING ' + M.pct + '%' : 'MENDING WAITS') : '', mx = tx + 23 + bw + textW(hs);   // (5.20: on its row if there is room, else under it: 91-builders.js)
+    if (ml && mx + textW(ml) <= x + w - 10) drawText(c, ml, mx, ly + 2, M.on ? '#7ddc6f' : '#ffb070'); else if (ml && ly + 22 < by) drawText(c, ml, tx + 11, ly + 12, M.on ? '#7ddc6f' : '#ffb070'); }
   if (N) { const why = hGateWhy(side); hRaiseRow(c, tx, by, x + w - 10 - tx, ['BUILD A GATE', 'IN STONE', 'A GATEHOUSE'][g.lv], ['GATE', 'STONE', 'GATEHOUSE'][g.lv], N.c, () => hGateRaise(side), { off: !!why, main: !why, icon: HUI_IC.up, why, tag: 'btn:gate', tip: [[N.n, HUI.gold, HUI_IC.up], [['they must break it before they are in the street', 'stone: fire does nothing to it, and it takes three times the breaking', 'two towers and a portcullis: twice the breaking again, and a bowman on the tall one. the walls are battlemented all round'][g.lv], HUI.dim]] }); }
   else drawText(c, 'as strong as a gate gets', tx, by + 4, HUI.gold);
 }

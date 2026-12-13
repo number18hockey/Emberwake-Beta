@@ -312,7 +312,7 @@ function drawTownHud(c) {
     if (TOWN.place && (hk || TOWN.place.k !== 'gate')) TOWN.tip = hPlaceTip(hk);   // (on the land: will it go here)
     else if (q && (cmd || !HWD.danger)) TOWN.tip = hUnitTip(q);
     else if (f) TOWN.tip = hFolkTip(f);   // (their trade, their turn of mind, how they are at home: 55-homes.js)
-    else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [['THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold], [g.lv ? HGATE[g.lv].n.toLowerCase() + (g.hp <= 0 ? ', broken through' : '') : 'open: click to close it with a gate', HUI.dim]]; } }
+    else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [['THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold], [g.lv ? HGATE[g.lv].n.toLowerCase() + (g.hp <= 0 ? ', broken through' : '') : 'open: click to close it with a gate', HUI.dim], ...hGateTipLines(hk === 'gw' ? -1 : 1)]; } }   // (being mended: 91-builders.js)
     else if (!hk) { const ct = hCastleTipAt(TOWN.mx, TOWN.my); if (ct) TOWN.tip = ct; }   // (4.7: a stronghold under the mouse, and what would help against it: 86-siege-tools.js)
     else if (hk && hk !== TOWN.sel) { const L = S.lots[hk], i = hKeyI(hk); TOWN.tip = hk === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], ['town level ' + HROMAN[S.fire] + ': ' + HFIRE[S.fire].n.toLowerCase(), HUI.dim]] : abs(i) > hReach() ? [['BEYOND THE LIGHT', HUI.mute]] : L ? hLotTip(hk, L) : [[hKeyRow(hk) === 's' ? 'OPEN GROUND' : S.ruins[hk] ? 'OLD WALLS' : 'EMPTY PLOT', '#fff1a8', HUI_IC.hammer], ['click to build', HUI.mute]]; }
   }
@@ -321,7 +321,7 @@ function drawTownHud(c) {
 // what a lot is, said in a few lines
 function hLotTip(key, L) {
   const D = HB[L.k], d = L.lv ? hDef(L) : D.lv[0], out = [[d.n, HUI.gold], ['level ' + max(L.lv, 0) + ' of ' + D.lv.length, HUI.dim]];
-  if (L.up) { out.push(['going up: ' + round(L.b * 100) + '%', HUI.paper]); if (G.dn <= .3 && HWORK.key === key && !HWORK.crew) out.push(['builders rest at night: work starts at dawn. your own hands count at any hour', HUI.mute]); }
+  if (L.up) { out.push(['going up: ' + round(L.b * 100) + '%', HUI.paper], hSiteWord(key)); if (G.dn <= .3 && !hBldLit(key)) out.push(['your own hands count at any hour', HUI.mute]); }   // (who is at it, or why nobody is: 91-builders.js)
   else if (hJob(D) && L.lv > 0) { const n = hWorkers(key), r = hLotRes(L); out.push([n + ' at work: ~' + round(hLotDay(L, n)) + ' ' + r + ' a day', n ? HRES_COL[r] : HUI.bad, HICON[r]]); if (L.short && n) out.push(['idle: nothing to work with', HUI.bad]); }
   return out;
 }
@@ -383,9 +383,10 @@ function hCardLot(c, x, y, w, h, key, L) {
   if (arms && saw) hCardSawTabs(c, x, y, w, tab);   // (4.7: the saw pit's two faces, its work and the siege toolkit: 86-siege-tools.js)
   else if (arms) { const ready = hArmsList().some(o => !o.why); ['WORK', 'ARMS'].forEach((t, i) => { const bx = x + w - 21 - (2 - i) * 43; hBtn(c, bx, y + 6, 41, 11, t, () => { HCARD.ftab = i; sfx('ui'); }, { on: tab === i, tag: 'btn:forge ' + t, tip: i ? [['ARMS', HUI.gold, HUI_IC.sword], ['blades, coats, a shield, fire pots and tools for your own hands', HUI.dim]] : [['WORK', HUI.gold, HUI_IC.hammer], ['the smiths: their hands and what they make', HUI.dim]] }); if (i && ready && tab !== 1 && (G.time >> 4) & 1) { c.fillStyle = HUI.gold; c.fillRect(bx + 36, y + 8, 2, 2); } }); }
   if (L.up) {
-    hBar(c, tx, ly, tw - 8, 5, L.b, HUI.gold, { shine: 1, ticks: 4 }); ly += 11; const at = S.queue.indexOf(key), on = key === HWORK.key, n = on ? min(4, HWORK.crew) : 0, wd = on && HWORK.wd, left = hWorkLeft(key);   // (52-works.js)
-    drawText(c, at > 0 ? 'waiting its turn: ' + at + ' ahead of it' : n || wd ? 'at it: ' + (n ? n + ' of the town' : '') + (n && wd ? ' and ' : '') + (wd ? 'you' : '') : 'nobody is at it', tx, ly, at > 0 ? HUI.mute : n || wd ? HUI.paper : '#ffb070'); ly += 10;
-    drawText(c, at > 0 ? 'a full crew raises it in ' + hSecsWord(hWorkFull(L.k, L.lv)) : left > 0 ? 'about ' + hSecsWord(left) + ' more at this pace' : G.dn <= .3 ? 'the town builds by day. stand by it to build' : 'stand by it to build, or free hands from a trade', tx, ly, HUI.mute);
+    hBar(c, tx, ly, tw - 8, 5, L.b, HUI.gold, { shine: 1, ticks: 4 }); ly += 11; const [ws, wc] = hSiteWord(key), left = hWorkLeft(key), on = hSiteOn(key);   // (52-works.js, 91-builders.js)
+    drawText(c, fitText(ws, tw), tx, ly, wc); ly += 10;
+    drawText(c, fitText(left > 0 ? 'about ' + hSecsWord(left) + ' more at this pace' : !on ? 'a full crew raises it in ' + hSecsWord(hWorkFull(L.k, L.lv)) : G.dn <= .3 ? (hBldLit(key) ? 'the builders come by lamplight. stand by it to build' : 'a lamp by it would light it. stand by it to build') : 'stand by it to build, or free hands from a trade', tw), tx, ly, HUI.mute);
+    hQueueBtns(c, tx, by, x + w - 80 - tx, key);   // (SOONER, and the whole line in TOWN: 91-builders.js)
   } else if (tab === 1) (saw ? hCardSiege : hCardArms)(c, tx, ly - 1, tw, by - 2);
   else {
     const bare = L.k === 'barracks' || L.k === 'kennel' || L.k === 'council' || hJob(D);   // (these have too much of their own to say)

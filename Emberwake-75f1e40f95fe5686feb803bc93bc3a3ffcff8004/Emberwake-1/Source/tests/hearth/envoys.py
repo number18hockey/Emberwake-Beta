@@ -62,8 +62,11 @@ n = t.js("(() => { CLEAR(); const R = hRaidStart('assault', 0); const n0 = R && 
 t.check('and their next band is that much bigger: %d, from %d' % (n[0] or 0, a['size0']), n[0] == a['size0'] + a['more'] == n[1], [n, a['size0'], a['more']])
 
 # ---------------- a card never stands under a banner, nor a banner over a card ----------------
-bw = t.js("""(() => { const R = BAND(0); Object.assign(HS.stock, { food: 0, wood: 0 }); G.banner = { text: 'THE WORDS OF A BANNER', sub: 'standing', t: 0 }; LUCK(.01, () => hTributeTick()); tick(); const under = !!TOWN.ask; let n = 0; while (!TOWN.ask && n < 400) { tick(); n++; }
-  const up = !!TOWN.ask, was = hMsgBannerUp(); G.banner = { text: 'A BANNER THAT COMES AFTER', t: 0 }; tick(); tick(); const held = !hMsgBannerUp() && [G.banner, ...G.bannerQ].some(b => b && b.text === 'A BANNER THAT COMES AFTER'); CALM(); return [under, up, n, was, held]; })()""")
+# (the band's horn taken as heard: a near band, a probe, would sound it within the wait and stand its own banner in front
+# of both, which is not what is checked here. Whether a banner stands with the card is read a tick after the card comes
+# up: a banner of the town's own that falls due on that very tick, a lesson or a place made quiet, is held on the next)
+bw = t.js("""(() => { const R = BAND(0); R.seen = 1; Object.assign(HS.stock, { food: 0, wood: 0 }); G.banner = { text: 'THE WORDS OF A BANNER', sub: 'standing', t: 0 }; LUCK(.01, () => hTributeTick()); tick(); const under = !!TOWN.ask; let n = 0; while (!TOWN.ask && n < 400) { tick(); n++; }
+  const up = !!TOWN.ask; tick(); const was = hMsgBannerUp() && !!TOWN.ask; G.banner = { text: 'A BANNER THAT COMES AFTER', t: 0 }; tick(); tick(); const held = !hMsgBannerUp() && [G.banner, ...G.bannerQ].some(b => b && b.text === 'A BANNER THAT COMES AFTER'); CALM(); return [under, up, n, was, held]; })()""")
 t.check('a rider\'s card waits out the banner standing, and a banner that comes while it is up waits for it', bw[0] is False and bw[1] is True and bw[2] > 100 and bw[3] is False and bw[4] is True, bw)
 
 # ---------------- PART NOW, and the rest when it comes due ----------------

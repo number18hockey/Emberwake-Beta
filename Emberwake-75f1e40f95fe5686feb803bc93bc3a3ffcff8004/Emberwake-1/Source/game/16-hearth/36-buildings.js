@@ -58,6 +58,7 @@ function hGiveLines(L, d) {
   else if (L.k === 'spire') { out.push([HUI_IC.flask, 'spells: ' + pc(d.spell) + ' less essence, back ' + pc(d.spell) + ' sooner', '#c58cf2']); out.push([HUI_IC.flask, d.ess + ' more essence to draw on', '#c58cf2']); }
   else if (L.k === 'shrine') { out.push([HUI_IC.star, 'every rune you have cut: ' + pc(d.rune) + ' more', '#ffd35a']); out.push([HUI_IC.star, 'essence fills fast near it', '#c58cf2']); }
   else if (L.k === 'stables') out.push([HUI_IC.up, 'parties ride out and home ' + pc(d.ride) + ' sooner', HUI.text]);
+  else if (L.k === 'lodge') out.push(...hLodgeLines(L));   // (more of the queue at once, more builders, each the better: 91-builders.js)
   // a post: who keeps it, and what that gives (54-trades.js)
   const key = Object.keys(HS.lots).find(k => HS.lots[k] === L), P = BALANCE_CONFIG.village.posts, n = key && L.lv > 0 ? (P.staff[L.k] || [])[L.lv - 1] | 0 : 0;
   if (n) {
