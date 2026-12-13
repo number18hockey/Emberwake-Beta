@@ -228,7 +228,7 @@ function drawHUD(c) {
   if (p.riposte > 0 && (G.time >> 2) & 1) textO(c, 'RIPOSTE READY', 15, 22, '#8ff5e6');
   if (!SETTINGS.fpsMode) { drawBless(c); drawMealHud(c); drawGadgetHud(c); }
   drawCoopHud(c);
-  if (G.savedNote) { const t = G.savedNote.t; c.globalAlpha = clamp((120 - t) / 30, 0, 1); textS(c, G.savedNote.ok ? (SAVE.db ? 'saved to your account' : 'saved') : 'could not save', 4, A ? 32 : 42, '#7ddc6f'); c.globalAlpha = 1; }
+  if (G.savedNote) { const t = G.savedNote.t; c.globalAlpha = clamp((120 - t) / 30, 0, 1); textS(c, !G.savedNote.ok ? 'could not save' : G.savedNote.syncing ? 'saved here; syncing' : G.savedNote.cloud || SAVE.db ? 'saved to your account' : 'saved', 4, A ? 32 : 42, '#7ddc6f'); c.globalAlpha = 1; }
   // hotbar
   const hb = hotbarLayout();
   { const W = heldOf(p); if (W && W.type === 'weapon' && !G.dialog) drawTempoHud(c, p, hb.x + hotN() * 19 - 31, hb.y - 9); }

@@ -28,7 +28,8 @@ function onlineSetPermission(permission) {
 function accountApi(path, body, method) {
   const headers = { 'Content-Type': 'application/json' };
   if (ONLINE.token) headers.Authorization = 'Bearer ' + ONLINE.token;
-  return fetch('/api/' + path, {
+  const apiBase = String(window.EMBERWAKE_API_BASE || '').replace(/\/+$/, '');
+  return fetch((apiBase || '') + '/api/' + path, {
     method: method || (body === undefined ? 'GET' : 'POST'),
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -40,7 +41,11 @@ function accountApi(path, body, method) {
     let data;
     try { data = await response.json(); }
     catch (e) { throw new Error('The account service returned an unreadable response.'); }
-    if (!response.ok) throw new Error(data && typeof data.error === 'string' ? data.error : 'The account request failed.');
+    if (!response.ok) {
+      const error = new Error(data && typeof data.error === 'string' ? data.error : 'The account request failed.');
+      error.status = response.status;
+      throw error;
+    }
     return data;
   }).catch(error => {
     if (error instanceof TypeError) throw new Error('Account service unavailable. Open the game from its online service.');
@@ -271,6 +276,74 @@ function onlineReadToken() {
   try { return localStorage.getItem('ew.account.token') || sessionStorage.getItem('ew.account.token') || ''; }
   catch (e) { return ''; }
 }
+async function onlineRefreshWorldIndex() {
+  const result = await accountApi('worlds');
+  SAVE.list = readLocalIndex();
+  for (const meta of result.worlds || []) {
+    if (!meta || typeof meta.id !== 'string') continue;
+    SAVE.revisions[meta.id] = meta.revision | 0;
+    const index = SAVE.list.findIndex(local => local.id === meta.id);
+    if (index < 0) SAVE.list.push(Object.assign({}, meta, { cloud: true }));
+    else if ((meta.savedAt || 0) > (SAVE.list[index].savedAt || 0)) SAVE.list[index] = Object.assign({}, meta, { cloud: true });
+    else SAVE.list[index].cloud = true;
+  }
+  SAVE.api = true; SAVE.status = 'cloud'; sortWorlds(); writeLocalIndex();
+}
+async function onlineOpenRequestedWorld() {
+  const params = new URLSearchParams(location.search);
+  const worldId = params.get('worldId'), galleryId = params.get('galleryWorld');
+  if (!worldId && !galleryId) return false;
+  if (!ONLINE.token) {
+    accountShow('auth', 'Sign in to open or copy this account world.');
+    return true;
+  }
+  try {
+    await onlineRefreshWorldIndex();
+    if (worldId) {
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(worldId)) throw new Error('That world link is invalid.');
+      const meta = SAVE.list.find(world => world.id === worldId);
+      if (!meta) throw new Error('That cloud world was not found on this account.');
+      history.replaceState(null, '', location.pathname);
+      await openWorld(meta);
+      return true;
+    }
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(galleryId)) throw new Error('That gallery link is invalid.');
+    const published = await accountApi('worlds/gallery/' + encodeURIComponent(galleryId));
+    const copy = Object.assign({}, published.snapshot);
+    const id = Date.now().toString(36) + ((Math.random() * 46656) | 0).toString(36);
+    copy.id = id;
+    copy.name = ((copy.name || 'Untitled world') + ' (copy)').slice(0, 60);
+    copy.savedAt = Date.now();
+    copy.gcode = sigNewCode();
+    const meta = {
+      id, name: copy.name, seed: copy.seed, size: copy.size, shape: copy.shape,
+      mode: copy.mode, skin: copy.skin, e: copy.e, v: copy.v,
+      endless: copy.endless, savedAt: copy.savedAt, played: copy.played,
+      gcode: copy.gcode, land: copy.land, dimv: copy.dimv,
+      hearth: copy.hearth ? 1 : 0
+    };
+    SAVE.list.unshift(meta); sortWorlds();
+    if (!LS.set(profileKey('w.' + id), JSON.stringify(copy)) ||
+        !LS.set(profileKey('index'), JSON.stringify(SAVE.list))) {
+      throw new Error('This browser could not store the copied world. Free some storage and try again.');
+    }
+    try {
+      const saved = await accountApi('worlds/save', { snapshot: copy, revision: 0 });
+      SAVE.revisions[id] = saved.revision | 0;
+      meta.cloud = true;
+    } catch (error) {
+      SAVE.status = 'local';
+      SAVE.note = 'The copy is saved in this browser, but cloud sync failed.';
+      console.warn(SAVE.note, error.message);
+    }
+    history.replaceState(null, '', location.pathname);
+    await openWorld(meta);
+    return true;
+  } catch (error) {
+    accountShow('menu', error.message);
+    return true;
+  }
+}
 async function onlineAuthenticate(create) {
   if (ONLINE.busy) return;
   const get = id => document.getElementById(id)?.value || '';
@@ -289,7 +362,7 @@ async function onlineAuthenticate(create) {
     document.getElementById('accountPassword').value = '';
     document.getElementById('accountConfirm')?.value && (document.getElementById('accountConfirm').value = '');
     await onlineEnsureProfile();
-    onlineMenu(create ? 'Account created.' : 'Welcome back.');
+    if (!(await onlineOpenRequestedWorld())) onlineMenu(create ? 'Account created.' : 'Welcome back.');
   } catch (e) { accountNote(e.message, true); }
   finally { ONLINE.busy = false; }
 }
@@ -313,12 +386,15 @@ async function onlineResetPassword() {
 async function onlineEnsureProfile() {
   const key = ONLINE.user.username.toLowerCase();
   ONLINE.profileId = 'online-' + key;
+  const result = await accountApi('profile');
   let profile = ACCOUNT.profiles.find(p => p.id === ONLINE.profileId);
   if (!profile) {
     profile = { id: ONLINE.profileId, name: ONLINE.user.username, skin: 0, hat: 0, trail: 0 };
     ACCOUNT.profiles.push(profile);
     if (!writeAccountProfiles()) throw new Error('Could not save this account profile in the browser.');
   }
+  profile.skin = clamp(result.profile.equipped.skin | 0, 0, SKINS.length - 1);
+  profile.hat = clamp(result.profile.equipped.hat | 0, 0, 3);
   if (!accountSwitch(profile.id)) throw new Error('Could not activate this account profile.');
 }
 function onlineClearPlayers() {
@@ -330,7 +406,11 @@ async function onlineStart() {
   const reset = new URLSearchParams(location.search).get('reset');
   if (reset) { ONLINE.resetToken = reset; accountShow('reset'); return; }
   const token = onlineReadToken();
-  if (!token) { onlineHide(); return; }
+  if (!token) {
+    if (new URLSearchParams(location.search).has('worldId') || new URLSearchParams(location.search).has('galleryWorld')) accountShow('auth', 'Sign in to open or copy this account world.');
+    else onlineHide();
+    return;
+  }
   ONLINE.token = token;
   try {
     await onlineEnsureProfileFromSession();
@@ -347,7 +427,7 @@ async function onlineStart() {
       else accountShow('waiting');
       return;
     }
-    onlineHide();
+    if (!(await onlineOpenRequestedWorld())) onlineHide();
   } catch (e) {
     ONLINE.token = ''; ONLINE.user = null;
     try { localStorage.removeItem('ew.account.token'); sessionStorage.removeItem('ew.account.token'); } catch (err) { }
@@ -661,3 +741,4 @@ async function onlineBuy(listingId) {
 window.setInterval(() => { if (ONLINE.token && ONLINE.role) onlinePoll(); }, 2500);
 window.setInterval(onlinePlayerPulse, 400);
 window.setInterval(onlinePeerPoll, 600);
+window.addEventListener('load', () => { onlineStart(); }, { once: true });

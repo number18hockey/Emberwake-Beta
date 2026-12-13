@@ -44,15 +44,15 @@ const accountsLogoSc = () => VS.uw > 520 ? 5 : VS.uw > 380 ? 4 : 3;   // (the si
 const accountsLogo = () => VS.uh >= 300 && !kitTyping();
 const accountChosen = () => ACCOUNT.profiles.find(v => v.id === ACCOUNT.loginId) || null;
 const ACCOUNT_TXT = {
-  notYou: 'Not you? Choose your name in the ledger.',
+  notYou: 'Not you? Choose a local profile in the ledger.',
   legacy: 'This account is from before passwords. Choose one to keep it yours.',
-  who: 'Choose your name in the ledger, or make a new account.',
+  who: 'Choose a local profile, or make one. Website accounts sync worlds across devices.',
   welcome: 'No Wakers here yet.'
 };
 Object.assign(MENUS, {
   accounts: {
     col: '#ffb347', art: 'lantern', motes: 'lanterns', place: 'THE HEARTH', sound: 'fire', hero: false, glow: { x: .5, y: .92 },
-    idle: () => menuMode() === 'narrow' ? 'Every account has a password.' : 'Every account has a password. Accounts live in this browser.',
+    idle: () => menuMode() === 'narrow' ? 'Local profiles stay in this browser.' : 'Local profiles stay in this browser. Sign into your Emberwake account on the website to sync worlds.',
     // under the logo when it shows (the board runs straight on from the home page), else from the top
     top: () => accountsLogo() ? round(VS.uh * .06) + accountsLogoSc() * 8 + 24 : 8,
     // the hearth itself, at the bottom of the screen
@@ -190,7 +190,7 @@ function accountRow(c, i, x, y, w, h) {
   drawText(c, nw === 1 ? '1 world' : nw + ' worlds', nx, ty + 10, '#8b8fa3');
 }
 const accountDoorState = p => !p ? 'who' : ACCOUNT.active && ACCOUNT.active.id === p.id ? 'in' : !p.salt || !p.hash ? 'legacy' : 'sign';
-const accountInText = me => 'Signed in as ' + me.name + '. Your worlds are saved ' + (SAVE.db ? 'to your Claude account.' : 'in this browser.');
+const accountInText = me => 'Signed in as ' + me.name + '. Your worlds are saved ' + (SAVE.api ? 'to your Emberwake account.' : SAVE.db ? 'to your connected account.' : 'in this browser.');
 // how tall the door's body is in each state (so a short door can scroll it)
 function accountDoorH(st, cw, p) {
   const S = KIT.sizes, fh = KIT.T ? 34 : 28, L = s => wrapC(s, cw).length * 9;
