@@ -24,7 +24,7 @@ const HLED = { tab: 'build', sec: { town: 'stores', army: 'squads', forge: 'arms
 function hLedTabs() {
   return HLED.tabs || (HLED.tabs = [
     { id: 'build', n: 'BUILD', title: 'BUILD', key: 'B', ic: HUI_IC.hammer, tip: 'every kind of building: its price, what it needs and what it does. choose one, then where it goes on the land', draw: hLedBuild },
-    { id: 'town', n: 'TOWN', title: 'THE TOWN', key: 'T', ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk], ['finds', 'FINDS', HICON.relics], ['legacy', 'LEGACY', HICON.ember], ['queue', 'GOING UP', HUI_IC.hammer]], draw: hLedTown },   // (FINDS: the rare things of the regions and what is made of them, 60-explore.js. LEGACY: the path, the realm's age, the ember, 62-endgame.js)
+    { id: 'town', n: 'TOWN', title: 'THE TOWN', key: 'T', ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk], ['buildings', 'BUILDINGS', HUI_IC.hammer], ['queue', 'GOING UP', HUI_IC.hammer], ['finds', 'FINDS', HICON.relics], ['legacy', 'LEGACY', HICON.ember]], draw: hLedTown },   // (FINDS: the rare things of the regions and what is made of them, 60-explore.js. LEGACY: the path, the realm's age, the ember, 62-endgame.js. BUILDINGS: each opens its card, 92-people.js. GOING UP: 91-builders.js)
     { id: 'army', n: 'ARMY', title: 'THE ARMY', key: 'K', ic: HUI_IC.sword, tip: 'the squads, their drill and the armoury; the soldiers, the beasts and the fallen', secs: [['squads', 'SQUADS', HUI_IC.shield], ['soldiers', 'SOLDIERS', HUI_IC.sword], ['beasts', 'BEASTS', HUI_IC.heart], ['fallen', 'FALLEN', HUI_IC.skull]], draw: hLedArmy },
     { id: 'forge', n: 'FORGE', title: 'FORGE & MAGIC', key: 'F', ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake; and once you have found any, your spells, runes, brews and lore, and the bestiary', get secs() { return hGrimAny() ? hLedMagicSecs() : null; }, draw: hLedForgeTab },
     { id: 'upgrades', n: 'UPGRADES', title: 'UPGRADES', key: 'U', ic: HUI_IC.up, tip: 'what the council learns, in three trees: the settlement and its trades, the warband and its tactics, the forge and witchcraft. each column opens with a tier of the town', get secs() { return hTreeSecs(); }, draw: hLedTrees },   // (hBookCouncil, the old three lists, is kept)
@@ -250,25 +250,14 @@ function hPlaceHint(c, uw, y) {
 }
 
 // ---------------- TOWN ----------------
-function hLedTown(c, x, y, w, h, sec) { if (sec === 'queue') hTownQueue(c, x, y, w, h); else if (sec === 'people') hTownPeople(c, x, y, w, h); else if (sec === 'finds') hLedFinds(c, x, y, w, h); else if (sec === 'legacy') hLedLegacy(c, x, y, w, h); else hBookStores(c, x, y, w, h); }   // (FINDS: 60-explore.js. LEGACY: 62-endgame.js. GOING UP: 91-builders.js)
-// everyone in the town, what each does, and a day's coming and going of what the town lives on
+function hLedTown(c, x, y, w, h, sec) { if (sec === 'queue') hTownQueue(c, x, y, w, h); else if (sec === 'people') hTownPeople(c, x, y, w, h); else if (sec === 'buildings') hLedBuildings(c, x, y, w, h); else if (sec === 'finds') hLedFinds(c, x, y, w, h); else if (sec === 'legacy') hLedLegacy(c, x, y, w, h); else hBookStores(c, x, y, w, h); }   // (FINDS: 60-explore.js. LEGACY: 62-endgame.js. GOING UP: 91-builders.js)
+// everyone in the town, what each does, and a day's coming and going of what the town lives on; under it the jobs board
 function hTownPeople(c, x, y, w, h) {
   const S = HS, hs = S.folk.length + ' here' + (S.army.length ? ', ' + S.army.length + ' under arms' : '') + ', beds for ' + hBeds() + (hIdle() ? ', ' + hIdle() + ' with no trade' : ''); drawText(c, hs, x + 2, y, HUI.dim);
   let fx = x + w - 2; for (const r of ['iron', 'food', 'stone', 'wood']) { const d = round(hRate(r)), s = (d > 0 ? '+' : '') + d; fx -= textW(s) + 14; c.drawImage(HICON[r], fx, y - 1); drawText(c, s, fx + 10, y, d < 0 ? HUI.bad : HRES_COL[r]); if (inR(fx - 1, y - 2, textW(s) + 12, 12)) TOWN.tip = [[r.toUpperCase() + ': ' + s + ' A DAY', HRES_COL[r], HICON[r]], ['as things stand: what comes in, less what is eaten, burned or worked up', HUI.dim]]; }
   // (and the town's mood, all told, where there is room for it: 55-homes.js)
   { const tm = hTownMood(), ms = tm ? 'the town is ' + tm[0] : '', mx = x + 2 + textW(hs) + 8; if (tm && mx + textW(ms) < fx - 6) { drawText(c, ms, mx, y, tm[1]); if (inR(mx - 1, y - 2, textW(ms) + 2, 12)) TOWN.tip = [['THE TOWN IS ' + tm[0].toUpperCase(), tm[1], HICON.folk], ['each is as content as their home makes them: a well, the tavern, paving and flowers near the door, good company', HUI.dim], ['the content work their trades the harder for it', HUI.mute]]; } }
-  const iy = y + 12, ih = h - 12; hPlate(c, x, iy, w, ih, 'inset');
-  const rh = 12, rows = max(1, floor((ih - 16) / rh)), top = clamp(UI.scroll | 0, 0, max(0, S.folk.length - rows)); UI.scroll = top;
-  if (!S.folk.length) wrapText('Nobody yet. Light the fire, raise a roof, keep a little food by: someone on the road will see it.', w - 24).forEach((l, i) => drawText(c, l, x + 8, iy + 6 + i * 10, HUI.dim));
-  const dx = x + 89 + textW('no trade yet');   // (what they are doing: clear of the longest trade)
-  S.folk.slice(top, top + rows).forEach((f, i) => {
-    const d = hFolkDoing(f), yy = iy + 4 + i * rh, L = f.job && S.lots[f.job], r = L && hJob(HB[L.k]) ? hLotRes(L) : null;
-    if (i & 1) { c.fillStyle = 'rgba(255,236,200,.035)'; c.fillRect(x + 1, yy - 2, w - 2, rh); }
-    c.drawImage(HICON.folk, x + 4, yy - 1); c.fillStyle = HMOOD_COL[hMoodOf(f)]; c.fillRect(x + 11, yy + 5, 2, 2); drawText(c, f.n, x + 15, yy, HUI.gold);   // (a pip in the colour of their mood)
-    if (r) c.drawImage(HICON[r], x + 70, yy - 1); drawText(c, d[0], x + 81, yy, f.job || f.post ? HUI.text : HUI.mute); drawText(c, fitText(d[1], x + w - 4 - dx), dx, yy, HUI.dim);
-    if (inR(x + 1, yy - 2, w - 2, rh)) TOWN.tip = hFolkTip(f);
-  });
-  if (S.folk.length > rows) drawText(c, (top + 1) + ' to ' + min(S.folk.length, top + rows) + ' of ' + S.folk.length + '  (' + pwheel() + ')', x + 4, iy + ih - 11, HUI.mute);
+  hJobsBoard(c, x, y + 12, w, h - 12);   // (5.3, 5.21: every yard and its hands, each of the town a row that can be moved, freed, drafted or followed: 92-people.js)
 }
 
 // ---------------- ARMY ----------------
@@ -378,7 +367,8 @@ function hAdvice() {
   { const cap = hCap(), full = HRES.find(r => S.stock[r] >= cap * .95 && cap > 0 && hKnown(r)); if (full) out.push({ id: 'full', ic: HICON[full], t: 'The store is full of ' + full + ': raise a store, or build another.', go: () => hLedger('build'), where: 'BUILD' }); }
   { const t = hTierLv() + 1, T = HTIER[t]; if (T && t >= 2 && T.need.length - hTierDone(t) === 1) { const N = hTierNeedOf(T.need.find(q => !hTierOk(q))); out.push({ id: 'tier', ic: hTierIc(t), t: 'Hearthhold could be a ' + T.n.toLowerCase() + ': it wants only ' + N.s + '.', col: HUI.gold, go: () => hLedger('quests', 'tiers'), where: 'QUESTS, TIERS' }); } }
   if (hVocDue()) out.push({ id: 'path', ic: HICON.ember, t: 'Hearthhold must choose who keeps it: a feudal commander or a high witch.', col: HUI.gold, go: () => hLedger('town', 'legacy'), where: 'THE TOWN, LEGACY' });   // (61-modes.js)
-  if (hHallLv() && !S.res) out.push({ id: 'council', ic: HUI_IC.flask, t: 'The council sits idle: choose what it learns.', col: HUI.gold, go: () => hLedger('upgrades'), where: 'UPGRADES' });
+  if (hHallLv() && !S.res) out.push({ id: 'council', ic: HUI_IC.flask, t: 'The council sits idle: ' + hCouncilIdle()[2] + '.', col: HUI.gold, go: () => hLedger('upgrades'), where: 'UPGRADES' });   // (5.10: as its card and UPGRADES say it, short of the numbers: 92-people.js)
+  { const u = hJobUnworked()[0]; if (u) out.push({ id: 'unworked', ic: HICON[u[0]], t: cap1(hJobName(u[1][0])) + ' has no hands: no ' + u[0] + ' comes in.', col: HUI.bad, go: () => hLedger('town', 'people'), where: 'THE TOWN, PEOPLE' }); }   // (5.4)
   if (S.army.length && [0, 1, 2].some(i => !hDrillWhy(i))) out.push({ id: 'drill', ic: HUI_IC.shield, t: 'A squad can be drilled to think better in a fight.', go: () => hLedger('army', 'squads'), where: 'ARMY' });
   if (hForgeLv() && hArmsList().some(o => !o.why)) { const o = hArmsList().find(q => !q.why); out.push({ id: 'arms', ic: o.ic, t: 'The forge can make you ' + o.n.toLowerCase() + '.', go: () => hLedger('forge'), where: 'FORGE & MAGIC' }); }
   { const R = !has('kennel') && S.fire >= 2 ? hKindRoom('kennel') : null; if (R && R.tried && !R.n && !S.beasts.length) out.push({ id: 'kennel', ic: HUI_IC.heart, t: 'A kennel would want a 4 by 4 of clear land: ' + R.fix + '.', go: () => hLedger('build'), where: 'BUILD' }); }

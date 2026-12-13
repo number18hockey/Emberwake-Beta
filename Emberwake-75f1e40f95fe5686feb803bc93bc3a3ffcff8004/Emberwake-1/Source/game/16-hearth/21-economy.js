@@ -142,7 +142,7 @@ function hResearchTick() {
   if (R.p >= 1) {
     HS.res = null; HS.tech[T.id] = 1; hDirty(); sfx('shrine', 0);
     if (T.alt && HS.tech[T.alt]) { delete HS.tech[T.alt]; hSay('The town puts ' + hTechOf(T.alt).n.toLowerCase() + ' aside for ' + T.n.toLowerCase() + '.', '#c58cf2'); }   // (a choice: one of the pair at a time)
-    hToast(T.n, 'the council has learned it: ' + T.d, '#8ff5e6', HUI_IC.flask); hSay('The council has learned ' + T.n.toLowerCase() + ': ' + T.d + '.', '#8ff5e6');
+    hToast(T.n, 'the council has learned it: ' + T.d, '#8ff5e6', HUI_IC.flask, { first: 1, now: 1 }); hSay('The council has learned ' + T.n.toLowerCase() + ': ' + T.d + '.', '#8ff5e6');   // (5.10: the toast as the change comes, or not at all: 68-messages.js)
     if (T.id === 'maps') for (const Rg of HC.regs) HS.seen[Rg.id] = 1;
     hAssign();
   }
@@ -219,6 +219,7 @@ function hBookStores(c, x, y, w, h) {
     }
     ly += 3;
   }
+  hJobStoreLines(c, x, ly, lw - 6, y + h);   // (5.4: 'stone: no one at the stonecutters' yard', for goods nobody makes: 92-people.js)
   // the chains
   const cx = x + lw + 4, cw = w - lw - 4; hHead(c, cx, y, cw, 'HOW BETTER THINGS ARE MADE'); let cy = y + 13; const rh = min(30, floor((h - 16) / HCHAIN.length));
   for (const C of HCHAIN) {
@@ -231,7 +232,7 @@ function hBookStores(c, x, y, w, h) {
     c.drawImage(HUI_IC.arrow, px, ty + 1); px += 9; drawText(c, '1', px, ty + 1, HUI.text); px += textW('1') + 1; c.drawImage(HICON[C.to], px, ty); drawText(c, C.to, px + 11, ty + 1, HRES_COL[C.to]);
     const why = !have ? 'build a ' + D.n.toLowerCase() : !lvOk ? 'raise the forge to an armoury' : !techOk ? 'the council must learn ' + hTechOf(C.tech).n.toLowerCase() : '', made = round(S.made[C.to] || 0);
     drawText(c, why || (made ? made + ' made so far' : 'ready: give it hands'), cx + tw + 8, ty + 11, why ? HUI.mute : made ? HUI.dim : HUI.good);
-    if (inR(cx, cy, cw, rh - 3)) TOWN.tip = [[D.n + ': ' + C.to.toUpperCase(), HRES_COL[C.to], HICON[C.to]], [C.a.length + ' loads in, one out: ' + HRES_INFO[C.to].from, HUI.paper], [why || 'staffed from its card: click the building', why ? HUI.bad : HUI.dim]];
+    if (inR(cx, cy, cw, rh - 3)) TOWN.tip = [[D.n + ': ' + C.to.toUpperCase(), HRES_COL[C.to], HICON[C.to]], [C.a.length + ' loads in, one out: ' + HRES_INFO[C.to].from, HUI.paper], [why || 'its hands: TOWN > PEOPLE, or its card', why ? HUI.bad : HUI.dim]];
     cy += rh;
   }
 }
@@ -239,9 +240,9 @@ function hBookStores(c, x, y, w, h) {
 function hBookCouncil(c, x, y, w, h) {
   const S = HS, hl = hHallLv(), R = S.res, T0 = R && hTechOf(R.id);
   hPlate(c, x, y, w, 26, 'inset');
-  if (T0) { c.drawImage(HUI_IC.flask, x + 5, y + 4); textS(c, 'LEARNING: ' + T0.n, x + 16, y + 4, '#8ff5e6'); const left = (1 - R.p) * hResearchDays(T0), s = left < .05 ? 'nearly done' : left < 1 ? round(left * 24) + ' hours left' : r1(left) + ' days left'; drawText(c, s, x + w - 5 - textW(s), y + 4, HUI.dim); hBar(c, x + 6, y + 16, w - 12, 4, R.p, '#8ff5e6', { shine: 1, ticks: 10 }); }
+  if (T0) { c.drawImage(HUI_IC.flask, x + 5, y + 4); textS(c, 'LEARNING: ' + T0.n, x + 16, y + 4, '#8ff5e6'); const s = hDoneWord((1 - R.p) * hResearchDays(T0)); drawText(c, s, x + w - 5 - textW(s), y + 4, HUI.dim); hBar(c, x + 6, y + 16, w - 12, 4, R.p, '#8ff5e6', { shine: 1, ticks: 10 }); }
   else if (!hl) { textS(c, 'THE COUNCIL HAS NOWHERE TO MEET', x + 6, y + 4, HUI.mute); drawText(c, 'raise a moot hall (a ' + HFIRE[3].n.toLowerCase() + ' first): then choose here what it learns', x + 6, y + 15, HUI.dim); }
-  else { textS(c, 'THE COUNCIL IS IDLE', x + 6, y + 4, HUI.gold); drawText(c, HB.council.lv[hl - 1].n.toLowerCase() + ': it can learn up to tier ' + HTECH_RN[hl] + '. choose below', x + 6, y + 15, HUI.dim); }
+  else { textS(c, 'THE COUNCIL SITS IDLE', x + 6, y + 4, HUI.gold); const [say, col] = hCouncilIdle(); drawText(c, fitText(say, w - 12), x + 6, y + 15, col); }   // (5.10: the same words on every page: 92-people.js)
   const cw = floor((w - 8) / 3), ty = y + 32;
   for (let b = 0; b < 3; b++) {
     const bx = x + b * (cw + 4), list = HTECH.filter(T => T.br === b); hHead(c, bx, ty, cw, HTECH_BR[b]);

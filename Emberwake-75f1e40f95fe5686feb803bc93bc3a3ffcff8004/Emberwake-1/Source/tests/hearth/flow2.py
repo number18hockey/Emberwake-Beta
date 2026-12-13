@@ -83,7 +83,7 @@ print('hunt', json.dumps(r), flush=True)
 s = said_since(t, i0, r'runs down a stag')
 t.check('a stag near you: the hound runs it down (%d ticks), and says so' % r['n'], r['dead'] and bool(s), [r, s[:1]])
 t.check('...and what it killed is food, in your pack or the store (+%d)' % r['food'], r['food'] >= 4, r)
-h = t.js("(() => { let n = 0, b; for (; n < 900; n++) { tick(); b = HS.beasts[0]; if (b && b.u && hAlive(b.u) && hDist(b.u, HU.cmd) < 60 && !b.u.hunt) break; } return [b && b.u && hAlive(b.u) ? Math.round(hDist(b.u, HU.cmd)) : -1, !!(b && b.u && b.u.hunt), n]; })()")
+h = t.js("(() => { let n = 0, b; for (; n < 900; n++) { tick(); b = HS.beasts[0]; if (b && b.u && hAlive(b.u) && hDist(b.u, HU.cmd) < 60 && !b.u.hunt) break; } return [b && b.u && hAlive(b.u) ? Math.floor(hDist(b.u, HU.cmd)) : -1, !!(b && b.u && b.u.hunt), n]; })()")
 t.check('...then it comes back to heel (in %d ticks)' % h[2], 0 <= h[0] < 60 and not h[1], h)
 
 # ---------------- the near wood: always there, growing back near home, kept in the save (5.16) ----------------
@@ -117,11 +117,15 @@ t.js(SAID)
 camp = t.js(CAMP + "('1s')")
 spot = t.js(OPEN)
 r = t.js("""(([x, y]) => { const u = HU.cmd; G.clock = .12; HEC.away = null; u.x = u.px = x; u.y = u.py = y; u.path = null; const add = hAdd; let got = 0;
-  window.hAdd = function (res, n, wx) { const k = add.apply(this, arguments); if (res === 'wood' && /hFolkTick/.test(new Error().stack)) got += k; return k; };
-  try { for (let n = 0; n < BALANCE_CONFIG.flow.away.t + 900; n++) tick(); } finally { window.hAdd = add; } return [got, hAtHome(u.x)]; })(%s)""" % json.dumps(spot))
+  window.__got = 0; window.__add = add;
+  window.hAdd = function (res, n, wx) { const k = add.apply(this, arguments); if (HEC.away && res === 'wood' && /hFolkTick/.test(new Error().stack)) __got += k; return k; };
+  for (let n = 0; n < BALANCE_CONFIG.flow.away.t + 900; n++) tick(); return [__got, hAtHome(u.x)]; })(%s)""" % json.dumps(spot))
 i0 = len(t.js("__said"))
 t.js("(() => { const u = HU.cmd; u.x = u.px = hMid() + 20; u.y = u.py = 200; u.path = null; return 1; })()")
 t.step(90)
+# (counted while the town kept its tally, HEC.away: from the first look after the warden left until the look that finds
+# them home again, so a load brought in on the way back is in both)
+r[0] = t.js("(() => { window.hAdd = window.__add; return __got; })()")
 s = said_since(t, i0, r'^While you were out')
 print('away', r, s, flush=True)
 t.check('out past the land for a while: home again, the feed says what came in meanwhile', bool(s) and r[0] > 0 and not r[1], [r, s])

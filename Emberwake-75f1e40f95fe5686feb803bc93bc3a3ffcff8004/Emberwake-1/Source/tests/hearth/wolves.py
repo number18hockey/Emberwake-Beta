@@ -13,6 +13,9 @@ BOT = open(os.path.join(HERE, 'helpers', 'fightbot.js')).read()
 
 t = Town()
 t.js("HS.fire = 1; HS.fuel = 1; HS.witch.told.bolt = 1; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; G.clock = .4; HSITE.ambT = 1e15"); t.step(10)
+# (and nothing on the roads: a wayside ambush, a traveller's cries or their husks would join the pack's fight, and the
+# checks below are the pack's own: 49-wayside.js)
+t.js("(() => { window.hWayTick = () => {}; return 1; })()")
 
 # ---------------- the numbers ----------------
 r = t.js("[HKIT.bite.wind, BALANCE_CONFIG.combat.tele.min, BALANCE_CONFIG.beasts.dart.crouch, HBST.wolf.spd * BALANCE_CONFIG.beasts.limp.pace, HU.cmd.spd]")
@@ -31,7 +34,13 @@ t.js("(%s)([%f, %f])" % (GO, px - 300, py)); t.step(40)
 r = t.js("(() => { const V = HSITE.live[%d]; return V ? V.units.filter(u => hAlive(u)).map(u => [u.pk, !!u.calm, u.maxhp]) : null; })()" % S['id'])
 t.check('the den comes to life as you come near: its wolves lie calm', bool(r) and len(r) >= 2 and all(x[0] == 'wolf' and x[1] for x in r), r)
 N = len(r or [])
-t.js("__drawn.length = 0; render(1)")
+# (the den's fight alone: while the checks on it run, no other place near it comes to life, and nothing that wandered up
+# stays: a second den's wolves or the dark's hunters off the moors would join in, and these checks are the pack's own)
+t.js("""(() => { const D = %d, _st = hSitesTick; window.__sitesTick = _st; window.hSitesTick = function () { const r = _st.apply(this, arguments); for (const id in HSITE.live) if (+id !== D) hSiteDespawn(HC.sites[id]); return r; };
+  const V = HSITE.live[D], x = V.sq[0].cx, y = V.sq[0].cy; for (const id in HSITE.live) if (+id !== D) hSiteDespawn(HC.sites[id]);
+  for (const o of HU.list) if (o !== HU.cmd && o.team !== 0 && !V.units.includes(o) && Math.hypot(o.x - x, o.y - y) < 1500) o.gone = true; return 1; })()""" % S['id'])
+t.js("(%s)([%f, %f])" % (GO, px - 250, py)); t.step(4)   # (well inside the tag's reach, BALANCE_CONFIG.beasts.tag, from the pack's middle: at 300 from its post it lay right on the edge)
+t.js("G.bannerQ.length = 0; G.banner = null; __drawn.length = 0; render(1)")   # (no banner up: a tag under one is not drawn)
 r = t.js("__drawn.filter(s => /WOLVES|WOLF/.test(s))")
 t.check("over the calm den, before it has seen you, its tag: 'PACK OF %d WOLVES: ... for you'" % N, any(('PACK OF %d WOLVES' % N) in s and 'for you' in s for s in r) if N > 1 else any('1 WOLF' in s for s in r), r)
 # (the growl, a little nearer: before they wake)
@@ -69,6 +78,7 @@ r = t.js("""(() => { const V = HSITE.live[%d], q = V.sq[0], u = q.units.find(hAl
 t.check('a runner in sight is never taken away; out of sight, it fades', r == [True, True], r)
 
 # ---------------- a wounded beast limps ----------------
+t.js("(() => { if (window.__sitesTick) window.hSitesTick = __sitesTick; return 1; })()")   # (the country as it was)
 r = t.js("""(() => { const c = HU.cmd, q = hWildBand('wolf', 1, c.x + 60, c.y, 1, { stalk: 1 }, null), u = q.units[0]; u.calm = 0; u.hp = u.maxhp * .2; u.flee = 300; const x0 = u.x, y0 = u.y; for (let i = 0; i < 60; i++) tick();
   const v = Math.hypot(u.x - x0, u.y - y0) / 60; u.gone = true; return [+v.toFixed(2), c.spd]; })()""")
 t.check('a wolf at a fifth of its health, running for its life, goes slower than the warden walks', r[0] < r[1], r)
@@ -122,15 +132,16 @@ if sp:
     R = [fight(3, 1, 'fight') for i in range(4)]
     m = sum(x['left'] for x in R) / len(R)
     t.check('with the copper sword the careful warden beats the pack (at least 3 of 4), with about half their health left: %.0f%% on the mean' % (m * 100), sum(not x['down'] for x in R) >= 3 and .3 <= m <= .9, [[x['left'], x['foes']] for x in R])
-    # (3.6: the same fight on EASY and on HARD, six times each, against six on NORMAL: the four above and two more. The
+    # (3.6: the same fight on EASY and on HARD, ten times each, against ten on NORMAL: the four above and six more (six
+    #  each, a fight's luck now and then put HARD above NORMAL). The
     #  wolves are born to the town's difficulty, so each fight's pack is made after it is set)
-    R += [fight(3, 1, 'fight') for i in range(2)]
+    R += [fight(3, 1, 'fight') for i in range(6)]
     D = {'normal': [sum(x['left'] for x in R) / len(R), sum(1 for x in R if x['down'])]}
     for dk in ('easy', 'hard'):
         t.js("HS.diff = '%s'" % dk)
-        R2 = [fight(3, 1, 'fight') for i in range(6)]
+        R2 = [fight(3, 1, 'fight') for i in range(10)]
         D[dk] = [sum(x['left'] for x in R2) / len(R2), sum(1 for x in R2 if x['down'])]
     t.js("HS.diff = 'normal'")
-    print('   (table F) the pack of 3 with the copper sword, careful, six fights each: health left on the mean and falls: %s' % json.dumps({k: [round(v[0], 2), v[1]] for k, v in D.items()}), flush=True)
+    print('   (table F) the pack of 3 with the copper sword, careful, ten fights each: health left on the mean and falls: %s' % json.dumps({k: [round(v[0], 2), v[1]] for k, v in D.items()}), flush=True)
     t.check('DIFFICULTY changes the pack fight: more health left on EASY than on NORMAL, less on HARD', D['easy'][0] > D['normal'][0] > D['hard'][0], D)
 t.done()

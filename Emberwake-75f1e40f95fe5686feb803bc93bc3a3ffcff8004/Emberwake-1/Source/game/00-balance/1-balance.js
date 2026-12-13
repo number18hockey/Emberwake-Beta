@@ -808,6 +808,7 @@ const BALANCE_CONFIG = {
     early: 600,   // a town's first so many seconds of play: in them no more than `layers` layers of words stand at once
     layers: 2,   // the layers of words that may stand at once in those minutes (the banner, the fire's words, a toast, the news)
     stale: 600,   // a toast older than this many ticks (10 s) when its turn comes is dropped: the chronicle keeps it
+    now: 300,   // (5.10) a toast of something as it happens (the council has learned a thing) goes ahead of the others, and is dropped if it cannot start within this many ticks (5 s): never told late. The feed has it at once
     toast: 300,   // how long a toast stands, in ticks of the game's clock (not in frames drawn)
     gap: 40,   // the pause between one banner and the next, in ticks
     bannerMin: 120,   // (4.8) a banner stands at least this long (2 s) before a card waiting behind it takes its place
@@ -897,5 +898,17 @@ const BALANCE_CONFIG = {
     foeR: 300,   // the foe that near a gate keeps it from mending in the dark
     handMend: .012,   // the warden holding E at a gate mends this share of the whole gate a second (hung again, a quarter, in about 20 s)
     handR: 44   // how near the gate the warden must stand to mend it by hand
+  },
+  //
+  // ---- the jobs board: who works where is the player's to say (16-hearth/92-people.js: brief 5.3, 5.4, 5.13, 5.21) ----
+  //
+  hands: {
+    to: 'need',   // where a newcomer goes in a new town, or one saved before the board: 'need' (to the first yard on the list with an open place, as it always was: a town that runs itself) or 'free' (they stand free until moved)
+    feed: ['food', 'wood'],   // the trades that feed the town, food and the fire's wood: a red line on the board when nobody works one, and their last hands are never taken unasked (2.13)
+    follow: { ease: .14, stop: 24 },   // the eye that follows one of the town: the share of the way it closes each frame (as the view on the warden), and how far the warden walks, in pixels, before it lets go
+    pick: 4,   // a press this many pixels outside a building's edge still opens its card (5.13: a field is a thin row of crops)
+    self: 14,   // but within this many pixels of the warden it is a blow: one stood on the drill yard's ground in front can still strike
+    front: { barracks: 24 },   // the ground in front of a building that a press takes for it: the drill yard's straw men stand there (81-muster.js hYardSpot)
+    lean: 1   // 1: while the pointer is on a building the view stops leaning after it, so the building holds still under it to be pressed (5.13)
   }
 };

@@ -9,10 +9,11 @@
 function hCamStep(vw, vh, free, al) {
   const Tn = TOWN, C = HC, u = HU.cmd, Z = Tn.z || 2;
   if (Tn.cmdv) { if (free) { const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); Tn.camX += kx * 13 / Z; Tn.camY += ky * 13 / Z; } const D = Tn.drag; if (D) { if (mouse.r && free) { Tn.camX = D.cx - (mouse.x - D.x) / Z; Tn.camY = D.cy - (mouse.y - D.y) / Z; } else Tn.drag = null; } }
+  else if (u && hFollowCam(al)) Tn.snap = 0;   // (5.3: the eye on one of the town, from TOWN > PEOPLE: 92-people.js)
   else if (u) {
     if (Tn.snap) HFEEL.lx = HFEEL.ly = 0;   // (and ahead of the way you go: 27-feel.js)
     const still = Tn.place && BALANCE_CONFIG.build.place.camStill;   // (2.7: with a building in hand the view holds still: no lean to the pointer, no lead)
-    const [lx, ly] = Tn.snap || still ? [0, 0] : hFeelLead(u, vw, vh, free), lean = mobileDevice || !free || still ? 0 : 1, tx = lerp(u.px, u.x, al) + lx + clamp((mouse.x / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, ty = lerp(u.py, u.y, al) - 12 + ly + clamp((mouse.y / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;
+    const [lx, ly] = Tn.snap || still ? [0, 0] : hFeelLead(u, vw, vh, free), lean = mobileDevice || !free || still ? 0 : 1, P = hLeanPt(), tx = lerp(u.px, u.x, al) + lx + clamp((P[0] / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, ty = lerp(u.py, u.y, al) - 12 + ly + clamp((P[1] / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;   // (P: the pointer, held while it is on a building: 92-people.js)
     if (Tn.snap) { Tn.camX = tx; Tn.camY = ty; Tn.snap = 0; } else { Tn.camX += (tx - Tn.camX) * .14; Tn.camY += (ty - Tn.camY) * .14; }
   }
   if (Tn.cmdv && u) { Tn.camX = clamp(Tn.camX, u.x - 520, u.x + 520); Tn.camY = clamp(Tn.camY, u.y - 300, u.y + 300); }   // (a commander sees the field they stand on, not the whole country)
@@ -57,8 +58,8 @@ function hearthRenderOver(al) {
   const left = round((TOWN.camX - vw / 2) * Z) / Z, top = round((TOWN.camY - vh / 2) * Z) / Z, nk = clamp(1.2 - G.dn * 1.35, 0, .7) * hConqNight() * hNightMul();   // (lighter over a region you have taken: 53-conquest.js; and for the rare lanterns, darker under a blood moon: 60-explore.js, 62-endgame.js)
   TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; TOWN.mx = left + mouse.x / Z; TOWN.my = top + mouse.y / Z;
   // what is under the mouse, at home and at peace: a plot, a building, the hearth, a gate
-  const home = u && hAtHome(u.x) && abs(u.y - 184) < 150, calm = !HWD.danger && !TOWN.cmdv;
-  TOWN.hoverKey = free && home && calm && !TOWN.overUi && !HARMY.wheel && !mobileStickOn() ? hPlanAt(TOWN.mx, TOWN.my) : null; TOWN.hoverFolk = null;   // (4.6: no building lit under the pointer while the wheel of orders is open)
+  const home = hJobOnGround(u), calm = !HWD.danger && !TOWN.cmdv;   // (5.13: anywhere on the town's ground, a far field too; and a press just off a building's edge still finds it: 92-people.js)
+  TOWN.hoverKey = free && home && calm && !TOWN.overUi && !HARMY.wheel && !mobileStickOn() ? hJobPlanAt(TOWN.mx, TOWN.my) : null; TOWN.hoverFolk = null;   // (4.6: no building lit under the pointer while the wheel of orders is open)
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0e0b14'; ctx.fillRect(0, 0, W, H);
   const shx = G.shake > .3 ? round((Math.random() - .5) * G.shake) / Z : 0, shy = G.shake > .3 ? round((Math.random() - .5) * G.shake) / Z : 0;
   ctx.setTransform(Z, 0, 0, Z, -(left + shx) * Z, -(top + shy) * Z); wctx = ctx;
@@ -148,6 +149,7 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
   hFolkMarks(c, al, x0, x1, y0, y1);   // (what each of your people is doing: 44-marks.js)
   hSiteBars(c, al, x0, x1, y0, y1);   // (what is going up, how far along, and the hands at it: 52-works.js)
   hGateMendDraw(c, x0, x1);   // (a gate being mended: how much of it stands, or what holds it: 91-builders.js)
+  hJobMarks(c);   // (5.4: UNWORKED over every yard and workshop with nobody at it: 92-people.js)
   hOrderBars(c, x0, x1, y0, y1);   // (what the forge is making, what is being cut and brewed)
   hConqDraw(c, x0, x1, y0, y1);   // (a banner going up over a place taken, the hearthfire leaping: 53-conquest.js)
   hRaidOverDraw(c);   // (4.2, 4.12: what a raid makes for, and the hold at the fire: 7-raids.js)

@@ -110,7 +110,7 @@ function hPostFree(f) { f.post = null; if (f.st === 'post') { f.st = 'idle'; f.i
 // who of the idle goes to a post: a sharp eye for a tower, a gentle hand for the pens, else whoever is first (and one
 // fetching for the builders last of all)
 function hPostPick(kind) {
-  const F = HS.folk.filter(f => !f.job && !f.out && !f.post && !f.chore && f.st !== 'come').sort((a, b) => (a.fetch ? 1 : 0) - (b.fetch ? 1 : 0));
+  const F = HS.folk.filter(f => !f.job && !f.out && !f.post && !f.chore && !f.free && !f.was && !f.draft && f.st !== 'come').sort((a, b) => (a.fetch ? 1 : 0) - (b.fetch ? 1 : 0));   // (never one the player keeps free, nor one whose yard waits for them: 92-people.js)
   const want = kind === 'tower' ? 'sharp' : kind === 'kennel' ? 'gentle' : null;
   return (want && F.find(f => hTraitOf(f) === want)) || F[0] || null;
 }

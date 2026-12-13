@@ -103,7 +103,7 @@ const hBarLv = () => { let l = 0; for (const k in HS.lots) { const L = HS.lots[k
 const hFit = a => a.tr <= 0 && !(a.w > 0) && !a.aw && !a.dn;
 const hAbed = a => a.w > 0 || !!a.dn;   // out of it: abed, or lying where they fell
 function hArmyCap() { let n = 0, b = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'barracks' && L.lv > 0) { n += hDef(L).troops; b++; } } return n + (n && hTierHas(4) ? 4 : 0) + hTreeArmy(b); }   // (muster rolls: 46-trees.js)   // (a walled town: room for four more, 45-tiers.js)
-const hFreeHand = () => HS.folk.find(q => !q.job && !q.out && !q.in) || HS.folk.find(q => !q.job && !q.out);
+const hFreeHand = () => HS.folk.find(q => q.draft && !q.job && !q.out) || HS.folk.find(q => !q.job && !q.out && !q.in) || HS.folk.find(q => !q.job && !q.out);   // (the drafted first: they wait at the yard for it, 2.13)
 function hTrainWhy(cls) {
   const C = HCLS[cls]; if (!hKindOn('barracks')) return 'needs a drill yard'; if (C.need && hBarLv() < C.need) return 'needs a BARRACKS, not a yard'; if (C.heal && !hKindOn('healer')) return 'needs a HEALER in the town'; if (HS.army.length >= hArmyCap()) return 'no room: a bigger barracks holds more';
   if (!hFreeHand()) return 'nobody is free: DRAFT a hand (above), or raise a tent for more people'; const lack = hLack(C.c); return lack ? 'not enough ' + lack : '';
@@ -112,16 +112,15 @@ function hTrainWhy(cls) {
 // The one whose work matters least goes first: made goods before gathered, gathered before food. Not trained by the
 // next day, they go back to work)
 function hDraftOne() {
-  const S = HS, F = S.folk, pick = F.filter(f => f.job && !f.out && !f.in && S.lots[f.job]).sort((a, b) => hWorkOrder(S.lots[b.job]) - hWorkOrder(S.lots[a.job]))[0];
-  if (!pick) { sfx('deny'); hSay('Nobody is at work to draft. More people come when there are beds for them: raise a tent.', '#ff9a8a'); return false; }
-  const was = hDef(S.lots[pick.job]).n.toLowerCase(); hFolkFree(pick); pick.draft = 1; pick.draftDay = hTownDay(); hDirty(); sfx('ui');
+  const S = HS, F = S.folk, pick = hJobDraftPick();   // (the least needed hand, as the jobs board has it: never the last at food or wood unasked. 92-people.js)
+  if (!pick) { sfx('deny'); hSay(F.some(f => f.job) ? 'Nobody can be spared without leaving the town short of food or wood: choose who in TOWN > PEOPLE.' : 'Nobody is at work to draft. More people come when there are beds for them: raise a tent.', '#ff9a8a'); return false; }
+  const was = hDef(S.lots[pick.job]).n.toLowerCase(); pick.was = pick.job; hFolkFree(pick); pick.free = 0; pick.draft = 1; pick.draftDay = hTownDay(); hDirty(); sfx('ui');   // (was: their yard is kept for them, and they go back to it if not trained)
   hSay(pick.n + ' leaves the ' + was + ' and waits at the yard. TRAIN them now, or they go back to work tomorrow.', '#8ff5e6'); return true;
 }
 function hTrain(cls) {
   if (hTrainWhy(cls)) { sfx('deny'); return false; } const C = HCLS[cls], F = HS.folk, f = hFreeHand(), sq = hJoinSq();   // (4.5: the chosen squad, or the first with room: 81-muster.js)
   F.splice(F.indexOf(f), 1); hPay(C.c, 'training a ' + C.n.toLowerCase());
   HS.army.push({ id: HS.aid = (HS.aid | 0) + 1, n: f.n, sk: f.sk, c: cls, xp: hTech('veteran') ? HRANK_XP[1] : 0, hp: 1, sq, tr: round(C.t * 60 * (hCreed('drill') ? .5 : 1)), k: 0, w: 0, u: null, aw: 0, day: hTownDay(), raids: 0 });   // (day: when they took up arms; raids: raids stood. 67-fallen.js tells them at the end)
-  for (const q of F) if (q.draft) q.draft = 0;   // (a soldier made: anyone else drafted goes back to work)
   hSay(f.n + ' takes up the ' + C.w + ', for Squad ' + HSQ[sq].n + '. Training at the yard.', '#8ff5e6'); hAssign(); hDirty(); sfx('craft', 0); return true;
 }
 // a soldier is let go: back to the town, with no trade
@@ -631,7 +630,7 @@ function hArmySquadRow(c, x, y, w, rh, i) {
   if (nx) { const s = 'next, ' + N.n.toLowerCase() + ': '; drawText(c, s, x + 8, y + 27, HUI.mute); hTextIn(c, N.s, x + 8 + textW(s), y + 27, w - 16 - textW(s), HUI.dim); }
   const by = y + rh - 14, jw = hJoinBtns(c, x + w - 6, by, i), jx = jw ? jw + 4 : 0;   // (4.6: JOIN I, at the right: two squads put together, 81-muster.js)
   if (Q.dt) {
-    const left = (1 - Q.dp) * hDrillDays(Q.dt) * 24, s = left < 1 ? 'nearly done' : 'about ' + ceil(left) + (ceil(left) === 1 ? ' hour' : ' hours'), lab = 'DRILLING: ' + HDRILL[Q.dt].n;
+    const s = hDoneWord((1 - Q.dp) * hDrillDays(Q.dt)), lab = 'DRILLING: ' + HDRILL[Q.dt].n;   // (5.10: as the day says it, never in hours: 92-people.js)
     drawText(c, lab, x + 8, by + 1, '#8ff5e6'); drawText(c, s, x + w - 6 - jx - textW(s), by + 1, HUI.dim); hBar(c, x + 8, by + 10, w - 16 - jx, 2, Q.dp, '#8ff5e6');
   } else if (N) {
     const lab = 'DRILL: ' + N.n, bw = textW(lab) + 12, hard = why && !why.startsWith('not enough') && why !== 'drilling now';

@@ -20,7 +20,15 @@ Newest first.
 - **Night work.** Builders work on at half pace by a lit lamp, lantern or brazier; a dark blueprint says *waits for daylight*. Smiths finish the forge's orders, the council reads on, and recruits drill by torchlight at half pace. The news says so at dusk.
 - **Gates you can see mending.** *MENDING 34%* over a broken gate and in its tip, the wood it took in the news, mending at night while no foe is near, and **E** held at it mends it yourself.
 - **A hound hunts.** A hound at your heel runs down game near you and brings it in as food (*Rook runs down a stag*), then comes back to heel.
-- Every number of these is in `BALANCE_CONFIG` (`flow`, `gather.back`, `gather.home`, `work.builders`, `work.night`, `gate`).
+- **The jobs board.** TOWN > PEOPLE lists every yard in the order the town fills them, its people and its open places. **MOVE** sends someone straight to another yard, **FREE** sets them aside (they stay free), **DRAFT** sends them to the drill yard, the **eye** follows them. All without walking a step.
+- **+ that works at once.** MORE HANDS brings one person straight away; with nobody idle it takes from the trade needed least, never the last at food or wood, and the feed says who and from where. Every card at its cap says so: *2 of 2: the most at this level (RAISE for 3)*.
+- **Nobody moved unasked.** Free hands stay free; the builders borrow from the bottom of your list, say so, and give them back. Newcomers go where needed, or to the free hands: your choice.
+- **UNWORKED.** A building with nobody at it says so over its roof, on the board and under the stores.
+- **BUILDINGS** in TOWN: every building, a click to its card.
+- **Easier to click.** A field's crops, the ground in front of the drill yard, and a press just off a building's edge all open the card; the view holds still while the pointer is on a building.
+- **A picture on every card**, the prospect pit too; rates said a day everywhere.
+- **The council, plainly.** *done before dusk*, not *about 8 hours*; the same words on its card and on UPGRADES, with the true reason (*nothing you can afford: the cheapest is IRON AXES (30 wood, you have 7)*), never *1 things*; its toast when it learns, not later.
+- Every number of these is in `BALANCE_CONFIG` (`flow`, `gather.back`, `gather.home`, `work.builders`, `work.night`, `gate`, `hands`, `msg.now`).
 
 ## Raids you see coming, with a decision in them, and can come back from; rivals you can read and reach; soldiers worth having; and sieges you build for
 

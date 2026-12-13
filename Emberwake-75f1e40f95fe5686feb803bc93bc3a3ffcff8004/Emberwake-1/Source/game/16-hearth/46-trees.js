@@ -144,9 +144,12 @@ function hTreeLink(c, x, y, w, h, R, T) {
 // the council's state, in a strip: what it is learning and how long it has to go, or that it sits idle, or has no hall
 function hTreeCouncil(c, x, y, w) {
   const S = HS, hl = hHallLv(), R = S.res, T0 = R && hTechOf(R.id), teal = '#8ff5e6'; hPlate(c, x, y, w, 20, 'inset'); c.drawImage(HUI_IC.flask, x + 5, y + 6);
-  if (T0) { textS(c, touchFitLabel('LEARNING: ' + T0.n, w * .5), x + 16, y + 3, teal); const left = (1 - R.p) * hResearchDays(T0), s = left < .05 ? 'nearly done' : left < 1 ? round(left * 24) + ' hours left' : r1(left) + ' days left'; drawText(c, s, x + w - 5 - textW(s), y + 3, HUI.dim); hBar(c, x + 16, y + 13, w - 22, 3, R.p, teal, { shine: 1, ticks: 10 }); }
+  if (T0) { textS(c, touchFitLabel('LEARNING: ' + T0.n, w * .5), x + 16, y + 3, teal); const s = hDoneWord((1 - R.p) * hResearchDays(T0)); drawText(c, s, x + w - 5 - textW(s), y + 3, HUI.dim); hBar(c, x + 16, y + 13, w - 22, 3, R.p, teal, { shine: 1, ticks: 10 }); }
   else if (!hl) { textS(c, 'THE COUNCIL HAS NOWHERE TO MEET', x + 16, y + 3, HUI.mute); drawText(c, touchFitLabel('raise a moot hall (a ' + HFIRE[3].n.toLowerCase() + ' first): then choose here what it learns', w - 22), x + 16, y + 12, HUI.dim); }
-  else { textS(c, 'THE COUNCIL IS IDLE', x + 16, y + 3, HUI.gold); const n = HTECH.filter(T => !hResearchWhy(T)).length; drawText(c, touchFitLabel(HB.council.lv[hl - 1].n.toLowerCase() + ': ' + (n ? n + ' things it could learn now: choose one' : 'nothing it can learn now') + '. a bigger hall learns faster', w - 22), x + 16, y + 12, HUI.dim); }
+  else {
+    textS(c, 'THE COUNCIL SITS IDLE', x + 16, y + 3, HUI.gold); const [say, col] = hCouncilIdle(); drawText(c, touchFitLabel(say, w - 22), x + 16, y + 12, col);   // (5.10: the same words as its card, with the true reason: 92-people.js)
+    if (textW(say) > w - 22 && inR(x, y, w, 20)) TOWN.tip = [['THE COUNCIL SITS IDLE', HUI.gold, HUI_IC.flask], ...wrapText(say, 200).map(l => [l, col])];   // (on a narrow screen the whole of it, under the pointer)
+  }
 }
 // a line of a card's text, w across: as it is, or a little smaller; or, where the card has room (two), on two lines, each
 // made smaller or cut if it must be; else cut. hTreeTwo: whether it wants two lines

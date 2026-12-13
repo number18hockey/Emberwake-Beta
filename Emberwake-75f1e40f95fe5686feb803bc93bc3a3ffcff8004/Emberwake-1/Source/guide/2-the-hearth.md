@@ -257,6 +257,8 @@ What it can learn is drawn as three trees, one to a page: **SETTLEMENT & ECONOMY
 
 A card says what the thing does in a few words and what it costs (in red, what the store is short of). Once it is known, it says so; while it is being learned, it shows how far along it is; and when it cannot be learned yet, it says why (*after* what must come first). Point at it for all of it, its price in words too (on a phone, hold a finger on it). The strip along the top says what the council is at and how long it has to go, or that it sits idle and how many things it could learn now.
 
+When the council sits idle, its card and **UPGRADES** say why in the same words: how many things it could learn now, or *nothing you can afford: the cheapest is IRON AXES (30 wood, you have 7)*, or what else stands in the way. How long a thing has to go is said as the day says it (*done before dusk*, *done tomorrow morning*), and the toast comes as the council learns it.
+
 **The hall.** Any council hall can learn anything in an open column. A bigger hall is quicker: the first column takes a moot hall a third of a day, the fourth takes a high seat nearly two. A hall smaller than the column is slower, but never more than twice as slow; a village learns a fifth faster again.
 
 **SETTLEMENT & ECONOMY**
@@ -321,12 +323,21 @@ Some of what a town does is remembered: its first light, the first roof, five so
 
 ## Your people
 
-Wanderers come to a fire that burns well, if there is a free bed and something to eat. A workplace takes the hands it needs by itself: **+** and **-** on its card say how many. Anyone left over has **no trade**: those are the hands that build with you, carry buckets to a fire, and can be trained as soldiers.
+Wanderers come to a fire that burns well, if there is a free bed and something to eat. Who works where is yours to say, from **TOWN > PEOPLE** (**L**): every yard is a row, in the order the town fills them, with its people under it and a row for each open place. Anyone left over has **no trade**: those are the hands that build with you, carry buckets to a fire, and can be trained as soldiers.
 
+- **MOVE** on a person's row opens the yards with room for them: press one and they go straight there. **FREE** sets them with the **free hands**, and they stay free until you move them: the town never puts a free hand to a yard or a post by itself. **DRAFT** sends them to wait at the drill yard; not trained by the next day, they go back to their own yard. The **eye** follows them about the town until you walk off.
+- **+** and **-** on a yard's row (or on its card) bring one more at once, or let one go. With nobody idle, **+** takes someone from the trade the town needs least: a workshop standing idle for want of stock, else the yard lowest on the list. The last hands bringing in food or wood are never taken unless you move them yourself. The feed says who went, and from where. Every card at its cap says so: *2 of 2: the most at this level (RAISE for 3)*.
+- The arrows on a yard's row move it up or down the list: the top is filled first, and the bottom gives a hand first.
+- **NEW FOLK GO TO**: **WHERE NEEDED** (the first yard on the list with an open place) or **FREE HANDS** (they wait for you).
+- While something is going up the builders borrow a hand or two from the bottom of the list, say so in the feed, and give them back to their own yard when the work is done.
+- A yard or workshop with nobody at it has **UNWORKED** over it in the world, a red row on the board, and a line under the stores (*stone: no one at the stonecutters' yard*). With nobody at the field or cutting wood, the board says so in red.
 - Point at a person to see who they are, their trade and turn of mind, how content they are at home (and why), and what they are doing. **E** beside one talks to them.
-- **L** opens the ledger at the town's people; **K** has the soldiers, the beasts and the fallen.
+- **TOWN > BUILDINGS** lists every building, the hearth too; a click opens its card. A field's crops, the ground in front of the drill yard, and a press just off a building's edge all open its card, and the view holds still while the pointer is on a building.
+- **K** has the soldiers, the beasts and the fallen.
 - With nothing to eat, hungry hands work at half the pace, and in the end somebody leaves.
-- Work is done by daylight. At night the lamps are lit and the town sleeps.
+- Most work is done by daylight. After dark the builders work on by lamplight, the smiths at the forge's orders and the recruits at the drill by torchlight; everyone else goes home (*The town at work*, below).
+
+![The jobs board in TOWN > PEOPLE: each yard, its hands, and MOVE, FREE, DRAFT and the eye on each row](pictures/hearth_people_board.jpg)
 
 ![A town some way along](pictures/hearth_town.jpg)
 

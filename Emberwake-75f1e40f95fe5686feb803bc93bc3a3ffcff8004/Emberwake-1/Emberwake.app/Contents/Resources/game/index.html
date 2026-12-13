@@ -869,6 +869,7 @@ const BALANCE_CONFIG = {
     early: 600,   // a town's first so many seconds of play: in them no more than `layers` layers of words stand at once
     layers: 2,   // the layers of words that may stand at once in those minutes (the banner, the fire's words, a toast, the news)
     stale: 600,   // a toast older than this many ticks (10 s) when its turn comes is dropped: the chronicle keeps it
+    now: 300,   // (5.10) a toast of something as it happens (the council has learned a thing) goes ahead of the others, and is dropped if it cannot start within this many ticks (5 s): never told late. The feed has it at once
     toast: 300,   // how long a toast stands, in ticks of the game's clock (not in frames drawn)
     gap: 40,   // the pause between one banner and the next, in ticks
     bannerMin: 120,   // (4.8) a banner stands at least this long (2 s) before a card waiting behind it takes its place
@@ -958,6 +959,18 @@ const BALANCE_CONFIG = {
     foeR: 300,   // the foe that near a gate keeps it from mending in the dark
     handMend: .012,   // the warden holding E at a gate mends this share of the whole gate a second (hung again, a quarter, in about 20 s)
     handR: 44   // how near the gate the warden must stand to mend it by hand
+  },
+  //
+  // ---- the jobs board: who works where is the player's to say (16-hearth/92-people.js: brief 5.3, 5.4, 5.13, 5.21) ----
+  //
+  hands: {
+    to: 'need',   // where a newcomer goes in a new town, or one saved before the board: 'need' (to the first yard on the list with an open place, as it always was: a town that runs itself) or 'free' (they stand free until moved)
+    feed: ['food', 'wood'],   // the trades that feed the town, food and the fire's wood: a red line on the board when nobody works one, and their last hands are never taken unasked (2.13)
+    follow: { ease: .14, stop: 24 },   // the eye that follows one of the town: the share of the way it closes each frame (as the view on the warden), and how far the warden walks, in pixels, before it lets go
+    pick: 4,   // a press this many pixels outside a building's edge still opens its card (5.13: a field is a thin row of crops)
+    self: 14,   // but within this many pixels of the warden it is a blow: one stood on the drill yard's ground in front can still strike
+    front: { barracks: 24 },   // the ground in front of a building that a press takes for it: the drill yard's straw men stand there (81-muster.js hYardSpot)
+    lean: 1   // 1: while the pointer is on a building the view stops leaning after it, so the building holds still under it to be pressed (5.13)
   }
 };
 
@@ -27987,6 +28000,7 @@ function hearthLoad(d) {
   if (d.cmd && isFinite(d.cmd.x) && isFinite(d.cmd.y)) S.cmd = { x: +d.cmd.x, y: +d.cmd.y, hp: clamp(num(d.cmd.hp, 1), .1, 1) };
   hFreeLoad(S, d); hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch); hTierLoad(S, d); hSanctLoad(S, d.sanct); hWayLoad(S, d.way); hOrdersLoad(S, d.orders); hConqLoad(S, d.conq); hLifeLoad(S, d.life);
   hExploreLoad(S, d); hModesLoad(S, d); hEndLoad(S, d);   // (60-explore.js, 61-modes.js, 62-endgame.js)
+  hJobsLoad(S, d);   // (who stands free, the yards' order, where newcomers go: 92-people.js)
   hAssign();
 }
 function hearthSave() {
@@ -27994,7 +28008,7 @@ function hearthSave() {
   for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; if (L.rx) lots[k].rx = L.rx; if (L.x !== undefined) { lots[k].x = L.x; lots[k].y = L.y; } }
   const stock = {}; for (const r of HRES) stock[r] = r1(S.stock[r]);
   return Object.assign({ v: 3, cv: S.cv, fire: S.fire, fuel: r2(S.fuel), stock, lots, queue: S.queue.filter(k => S.lots[k] && S.lots[k].up), ruins: S.ruins, folk: S.folk.map(f => f.post ? [f.n, f.sk, f.job || 0, f.post] : [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), day: S.day | 0, dayP: S.dayP === undefined ? undefined : round(S.dayP * 1e4) / 1e4, weary: S.weary | 0, told: S.told, born: S.born,
-    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave(), ram: hRamSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave(), orders: hOrdersSave(), conq: hConqSave(), life: hLifeSave() }, hTierSave(), hExploreSave(), hModesSave(), hEndSave());
+    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave(), ram: hRamSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave(), orders: hOrdersSave(), conq: hConqSave(), life: hLifeSave() }, hTierSave(), hExploreSave(), hModesSave(), hEndSave(), hJobsSave());
 }
 // what of the town cannot be walked through, as one word: when it changes, the ground is read again
 function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate.e.lv + ':' + hClaim().key; for (const k in S.lots) { const L = S.lots[k]; s += k + L.k + (L.lv + (L.up ? 1 : 0)) + (L.x !== undefined ? '@' + L.x + ',' + L.y : ''); } return s; }
@@ -28087,14 +28101,14 @@ const hWorkKeys = () => Object.keys(HS.lots).filter(k => HS.lots[k].lv > 0 && hJ
 const hWorkers = key => HS.folk.filter(f => f.job === key).length;
 const hWant = L => min(hHands(L), L.w === undefined ? hHands(L) : L.w);
 function hAssign() {
-  const F = HS.folk, keep = hWorkKeep(); for (const f of F) { if (f.draft && hTownDay() > (f.draftDay | 0)) f.draft = 0; if (f.job && !(HS.lots[f.job] && HS.lots[f.job].lv > 0 && hJob(HB[HS.lots[f.job].k]))) hFolkFree(f); }   // (draft: waiting at the yard to be trained. 6-army.js)
-  for (const key of hWorkKeys()) {
+  const F = HS.folk, keep = hWorkKeep(); for (const f of F) { if (f.draft && hTownDay() > (f.draftDay | 0)) f.draft = 0; if (f.job && !(HS.lots[f.job] && HS.lots[f.job].lv > 0 && hJob(HB[HS.lots[f.job].k]))) { hFolkFree(f); hJobNew(f); } }   // (draft: waiting at the yard to be trained. 6-army.js. A yard gone: its hands go where newcomers go, 92-people.js)
+  hJobMeet(F); hJobHome(keep);   // (5.21: someone new goes where the player sends newcomers; those the builders borrowed, or whose draft lapsed, go back to their own yard first: 92-people.js)
+  for (const key of hJobOrder()) {   // (in the order the player keeps on the jobs board, TOWN > PEOPLE: 92-people.js)
     const L = HS.lots[key], want = hWant(L), have = F.filter(f => f.job === key);
-    while (have.length > want) hFolkFree(have.pop());
-    while (have.length < want) { if (F.filter(q => !q.job && !q.out && !q.draft).length <= keep) break; const f = F.find(q => !q.job && !q.out && !q.post && !q.draft) || F.find(q => !q.job && !q.out && !q.draft); if (!f) break; if (f.post) hPostFree(f); f.job = key; f.st = 'start'; f.t = 0; have.push(f); }   // (the yards before the posts: 54-trades.js)
+    while (have.length > want) hJobLetGo(have.pop());   // (5.21: fewer hands asked for: they stand free, and stay free)
+    while (have.length < want) { if (F.filter(q => !q.job && !q.out && !q.draft).length <= keep) break; const f = F.find(q => !q.job && !q.out && !q.post && !q.draft && !q.free && !q.was) || F.find(q => !q.job && !q.out && !q.draft && !q.free && !q.was); if (!f) break; if (f.post) hPostFree(f); f.job = key; f.st = 'start'; f.t = 0; have.push(f); }   // (the yards before the posts: 54-trades.js. Never one the player keeps free)
   }
-  // while something is going up, so many are kept from their trades to build it: the last trades give theirs up first
-  const keys = hWorkKeys(); for (let i = keys.length - 1; i >= 0 && F.filter(q => !q.job && !q.out).length < keep; i--) { const have = F.filter(f => f.job === keys[i] && !f.out); while (have.length && F.filter(q => !q.job && !q.out).length < keep) hFolkFree(have.pop()); }
+  hJobKeep(keep);   // (while something is going up, so many are kept from their trades to build it, from the bottom of the list: 92-people.js)
   hPostAssign();   // (and whoever is left keeps the posts there are)
 }
 const hIdle = () => HS.folk.filter(f => !f.job).length;
@@ -29192,7 +29206,7 @@ const hBarLv = () => { let l = 0; for (const k in HS.lots) { const L = HS.lots[k
 const hFit = a => a.tr <= 0 && !(a.w > 0) && !a.aw && !a.dn;
 const hAbed = a => a.w > 0 || !!a.dn;   // out of it: abed, or lying where they fell
 function hArmyCap() { let n = 0, b = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'barracks' && L.lv > 0) { n += hDef(L).troops; b++; } } return n + (n && hTierHas(4) ? 4 : 0) + hTreeArmy(b); }   // (muster rolls: 46-trees.js)   // (a walled town: room for four more, 45-tiers.js)
-const hFreeHand = () => HS.folk.find(q => !q.job && !q.out && !q.in) || HS.folk.find(q => !q.job && !q.out);
+const hFreeHand = () => HS.folk.find(q => q.draft && !q.job && !q.out) || HS.folk.find(q => !q.job && !q.out && !q.in) || HS.folk.find(q => !q.job && !q.out);   // (the drafted first: they wait at the yard for it, 2.13)
 function hTrainWhy(cls) {
   const C = HCLS[cls]; if (!hKindOn('barracks')) return 'needs a drill yard'; if (C.need && hBarLv() < C.need) return 'needs a BARRACKS, not a yard'; if (C.heal && !hKindOn('healer')) return 'needs a HEALER in the town'; if (HS.army.length >= hArmyCap()) return 'no room: a bigger barracks holds more';
   if (!hFreeHand()) return 'nobody is free: DRAFT a hand (above), or raise a tent for more people'; const lack = hLack(C.c); return lack ? 'not enough ' + lack : '';
@@ -29201,16 +29215,15 @@ function hTrainWhy(cls) {
 // The one whose work matters least goes first: made goods before gathered, gathered before food. Not trained by the
 // next day, they go back to work)
 function hDraftOne() {
-  const S = HS, F = S.folk, pick = F.filter(f => f.job && !f.out && !f.in && S.lots[f.job]).sort((a, b) => hWorkOrder(S.lots[b.job]) - hWorkOrder(S.lots[a.job]))[0];
-  if (!pick) { sfx('deny'); hSay('Nobody is at work to draft. More people come when there are beds for them: raise a tent.', '#ff9a8a'); return false; }
-  const was = hDef(S.lots[pick.job]).n.toLowerCase(); hFolkFree(pick); pick.draft = 1; pick.draftDay = hTownDay(); hDirty(); sfx('ui');
+  const S = HS, F = S.folk, pick = hJobDraftPick();   // (the least needed hand, as the jobs board has it: never the last at food or wood unasked. 92-people.js)
+  if (!pick) { sfx('deny'); hSay(F.some(f => f.job) ? 'Nobody can be spared without leaving the town short of food or wood: choose who in TOWN > PEOPLE.' : 'Nobody is at work to draft. More people come when there are beds for them: raise a tent.', '#ff9a8a'); return false; }
+  const was = hDef(S.lots[pick.job]).n.toLowerCase(); pick.was = pick.job; hFolkFree(pick); pick.free = 0; pick.draft = 1; pick.draftDay = hTownDay(); hDirty(); sfx('ui');   // (was: their yard is kept for them, and they go back to it if not trained)
   hSay(pick.n + ' leaves the ' + was + ' and waits at the yard. TRAIN them now, or they go back to work tomorrow.', '#8ff5e6'); return true;
 }
 function hTrain(cls) {
   if (hTrainWhy(cls)) { sfx('deny'); return false; } const C = HCLS[cls], F = HS.folk, f = hFreeHand(), sq = hJoinSq();   // (4.5: the chosen squad, or the first with room: 81-muster.js)
   F.splice(F.indexOf(f), 1); hPay(C.c, 'training a ' + C.n.toLowerCase());
   HS.army.push({ id: HS.aid = (HS.aid | 0) + 1, n: f.n, sk: f.sk, c: cls, xp: hTech('veteran') ? HRANK_XP[1] : 0, hp: 1, sq, tr: round(C.t * 60 * (hCreed('drill') ? .5 : 1)), k: 0, w: 0, u: null, aw: 0, day: hTownDay(), raids: 0 });   // (day: when they took up arms; raids: raids stood. 67-fallen.js tells them at the end)
-  for (const q of F) if (q.draft) q.draft = 0;   // (a soldier made: anyone else drafted goes back to work)
   hSay(f.n + ' takes up the ' + C.w + ', for Squad ' + HSQ[sq].n + '. Training at the yard.', '#8ff5e6'); hAssign(); hDirty(); sfx('craft', 0); return true;
 }
 // a soldier is let go: back to the town, with no trade
@@ -29720,7 +29733,7 @@ function hArmySquadRow(c, x, y, w, rh, i) {
   if (nx) { const s = 'next, ' + N.n.toLowerCase() + ': '; drawText(c, s, x + 8, y + 27, HUI.mute); hTextIn(c, N.s, x + 8 + textW(s), y + 27, w - 16 - textW(s), HUI.dim); }
   const by = y + rh - 14, jw = hJoinBtns(c, x + w - 6, by, i), jx = jw ? jw + 4 : 0;   // (4.6: JOIN I, at the right: two squads put together, 81-muster.js)
   if (Q.dt) {
-    const left = (1 - Q.dp) * hDrillDays(Q.dt) * 24, s = left < 1 ? 'nearly done' : 'about ' + ceil(left) + (ceil(left) === 1 ? ' hour' : ' hours'), lab = 'DRILLING: ' + HDRILL[Q.dt].n;
+    const s = hDoneWord((1 - Q.dp) * hDrillDays(Q.dt)), lab = 'DRILLING: ' + HDRILL[Q.dt].n;   // (5.10: as the day says it, never in hours: 92-people.js)
     drawText(c, lab, x + 8, by + 1, '#8ff5e6'); drawText(c, s, x + w - 6 - jx - textW(s), by + 1, HUI.dim); hBar(c, x + 8, by + 10, w - 16 - jx, 2, Q.dp, '#8ff5e6');
   } else if (N) {
     const lab = 'DRILL: ' + N.n, bw = textW(lab) + 12, hard = why && !why.startsWith('not enough') && why !== 'drilling now';
@@ -30763,7 +30776,7 @@ function drawTownHud(c) {
   if (G.banner && G.banner.t >= 0 && hMsgStage() === 'banner') hBigWords(c, uw, uh);   // (4.8: one thing at a time: 68-messages.js)
   hWakeHud(c, uw, uh);   // (down, in the keep, on the road home, the way back: 64-waking.js)
   hWheelHint(c, uw, uh);   // (Q tapped, not held: the hint. 65-orders.js)
-  hRestHud(c, uw, uh); hGoalArrow(c, uw, uh);   // (resting until dawn; the way to the task at hand when it is off the screen: 69-first-hour.js)
+  hRestHud(c, uw, uh); hGoalArrow(c, uw, uh); hFollowHud(c, uw);   // (resting until dawn; the way to the task at hand when it is off the screen: 69-first-hour.js. Who the eye follows: 92-people.js)
   hSightHud(c, uw, uh);   // (a blow from the edge of the screen, a fight of yours out of view: 74-sight.js)
   hDownHud(c, uw, uh);   // (4.13: a soldier down out of view, marked at the edge toward them: 80-wounds.js)
   if (HARMY.wheel) hWheelDraw(c);   // (4.6: the wheel of orders over everything but the tip, while Q is held: nothing written lies across it)
@@ -30773,10 +30786,10 @@ function drawTownHud(c) {
     const f = TOWN.hoverFolk, hk = TOWN.hoverKey, q = TOWN.hoverUnit || HYARD.hov;
     if (TOWN.place && (hk || TOWN.place.k !== 'gate')) TOWN.tip = hPlaceTip(hk);   // (on the land: will it go here)
     else if (q && (cmd || !HWD.danger)) TOWN.tip = hUnitTip(q);
-    else if (f) TOWN.tip = hFolkTip(f);   // (their trade, their turn of mind, how they are at home: 55-homes.js)
+    else if (f && !(hk && S.lots[hk] && hk !== TOWN.sel)) TOWN.tip = hFolkTip(f);   // (their trade, their turn of mind, how they are at home: 55-homes.js. On a building, the building's: a press opens its card, 5.13)
     else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [['THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold], [g.lv ? HGATE[g.lv].n.toLowerCase() + (g.hp <= 0 ? ', broken through' : '') : 'open: click to close it with a gate', HUI.dim], ...hGateTipLines(hk === 'gw' ? -1 : 1)]; } }   // (being mended: 91-builders.js)
     else if (!hk) { const ct = hCastleTipAt(TOWN.mx, TOWN.my); if (ct) TOWN.tip = ct; }   // (4.7: a stronghold under the mouse, and what would help against it: 86-siege-tools.js)
-    else if (hk && hk !== TOWN.sel) { const L = S.lots[hk], i = hKeyI(hk); TOWN.tip = hk === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], ['town level ' + HROMAN[S.fire] + ': ' + HFIRE[S.fire].n.toLowerCase(), HUI.dim]] : abs(i) > hReach() ? [['BEYOND THE LIGHT', HUI.mute]] : L ? hLotTip(hk, L) : [[hKeyRow(hk) === 's' ? 'OPEN GROUND' : S.ruins[hk] ? 'OLD WALLS' : 'EMPTY PLOT', '#fff1a8', HUI_IC.hammer], ['click to build', HUI.mute]]; }
+    else if (hk && hk !== TOWN.sel) { const L = S.lots[hk], i = hKeyI(hk); TOWN.tip = hk === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], ['town level ' + HROMAN[S.fire] + ': ' + HFIRE[S.fire].n.toLowerCase(), HUI.dim]] : abs(i) > hReach() ? [['BEYOND THE LIGHT', HUI.mute]] : L ? [...hLotTip(hk, L), ...(f ? [[f.n + ': ' + hFolkDoing(f)[1], HUI.mute, HICON.folk]] : [])] : [[hKeyRow(hk) === 's' ? 'OPEN GROUND' : S.ruins[hk] ? 'OLD WALLS' : 'EMPTY PLOT', '#fff1a8', HUI_IC.hammer], ['click to build', HUI.mute]]; }
   }
   TOWN.overUi = over; if (TOWN.tip && !HARMY.wheel && (!mob || mouse.held)) hTipDraw(c, TOWN.tip);   // (on a touch screen: only while a finger is down)
 }
@@ -30836,7 +30849,7 @@ function hCardBuild(c, x, y, w, h, key) {
 function hCardLot(c, x, y, w, h, key, L) {
   const S = HS, D = HB[L.k], d = L.lv > 0 ? hDef(L) : D.lv[0], N = L.lv > 0 && !L.up ? hNext(L) : null, s = hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed);
   // the picture, in its frame, and the levels under it
-  const pw = 74; hPlate(c, x + 8, y + 9, pw, h - 30, 'inset'); hThumb(c, s, x + 11, y + 12, pw - 6, h - 37);
+  const pw = 74; hPlate(c, x + 8, y + 9, pw, h - 30, 'inset'); hCardPic(c, s, x + 11, y + 12, pw - 6, h - 37);   // (on its ground, under the sky: 92-people.js)
   { const n = D.lv.length, pw2 = n * 6 - 2; hPips(c, x + 8 + round((pw - pw2) / 2), y + h - 16, n, L.lv, HUI.gold, { next: L.up }); }
   const tx = x + pw + 16, tw = w - pw - 28, by = y + h - 21; let ly = y + 9;
   { const st = L.fire ? 'ON FIRE' : L.up ? 'GOING UP' : 'LEVEL ' + L.lv + ' OF ' + D.lv.length, col = L.fire ? '#ff6b6b' : L.up ? HUI.sky : HUI.dim; drawText(c, st, tx, ly, col); if (!L.up && !L.fire && tw > 150) drawText(c, D.n.toLowerCase(), tx + textW(st) + 6, ly, HUI.mute); ly += 12; }
@@ -30887,11 +30900,11 @@ function hCardCouncil(c, tx, ly, tw) {
     drawText(c, touchFitLabel('LEARNING: ' + T.n, tw - 12), tx + 11, ly, teal); ly += 11;
     hBar(c, tx, ly, tw - 8, 5, R.p, teal, { shine: 1, ticks: 4 }); ly += 9;
     drawText(c, touchFitLabel(T.d, tw), tx, ly, HUI.dim); ly += 10;
-    const hrs = max(1, ceil((1 - R.p) * hResearchDays(T) * 24)); drawText(c, 'about ' + hrs + (hrs === 1 ? ' hour' : ' hours') + ' to go', tx, ly, HUI.mute);
+    drawText(c, hDoneWord((1 - R.p) * hResearchDays(T)), tx, ly, HUI.mute);   // (5.10: as the day says it, never in hours: 92-people.js)
   } else {
     drawText(c, 'THE COUNCIL SITS IDLE', tx + 11, ly, HUI.dim); ly += 12;
-    const can = HTECH.filter(q => !hResearchWhy(q)).length;
-    wrapText(can ? can + (can === 1 ? ' thing it could' : ' things it could') + ' set itself to now' : 'nothing it could learn yet: more in the store, or the town a tier higher', tw).slice(0, 2).forEach(l => { drawText(c, l, tx, ly, can ? HUI.good : HUI.mute); ly += 9; }); ly += 1;
+    const [say, col] = hCouncilIdle();   // (5.10: the same words as UPGRADES, with the true reason: 92-people.js)
+    wrapText(say, tw).slice(0, 2).forEach(l => { drawText(c, l, tx, ly, col); ly += 9; }); ly += 1;
     drawText(c, 'known: ' + Object.keys(S.tech).length + ' of ' + HTECH.length, tx, ly, HUI.mute);
   }
 }
@@ -30908,7 +30921,7 @@ function hRaiseRow(c, tx, by, room, lab, short, cost, fn, o, pack) {
 const HNEXT = [['beds', 'beds'], ['slots', 'pairs of hands'], ['rate', 'a day for each'], ['troops', 'soldiers'], ['pens', 'pens'], ['cap', 'kept of each'], ['range', 'reach in paces'], ['dmg', 'arrow strength'],
   ['boost', 'fields give more', 1], ['thrift', 'the town eats less', 1], ['bowk', 'archers hit harder', 1], ['ess', 'more essence'], ['spell', 'spells cost less', 1], ['rune', 'runes do more', 1], ['ride', 'parties are quicker', 1]];
 function hNextLines(L, N) {
-  const d = hDef(L), out = [], say = (k, p, v) => p ? round((v || 0) * 100) + '%' : k === 'range' ? round((v || 0) / T) : v | 0;
+  const d = hDef(L), out = [], say = (k, p, v) => p ? round((v || 0) * 100) + '%' : k === 'range' ? round((v || 0) / T) : k === 'rate' && d.rate ? round(hLotDay(L, 1) * (v || 0) / d.rate) : v | 0;   // (5.13: a yard's rate is said a day for each pair of hands, as the card says it)
   for (const [k, word, p] of HNEXT) if (N[k] !== undefined && N[k] !== d[k]) out.push([word + ': ' + say(k, p, d[k]) + ' > ' + say(k, p, N[k]), HUI.good]);
   if (N.salve !== undefined && N.salve !== d.salve) out.push(['salves you carry: ' + (HSALVE_MAX + (d.salve | 0)) + ' > ' + (HSALVE_MAX + N.salve) + (N.salve >= 2 && (d.salve | 0) < 2 ? ', and one made each morning' : ''), HUI.good]);
   for (const m of HB[L.k].make || []) if (m.lv === L.lv + 1) out.push(['can now ' + m.n.toLowerCase() + (m.tech && !hTech(m.tech) ? ' (once the council knows ' + hTechOf(m.tech).n.toLowerCase() + ')' : ''), HUI.sky]);
@@ -30919,9 +30932,10 @@ function hCardWork(c, tx, ly, tw, key, L, d) {
   const D = HB[L.k], n = hWorkers(key), want = hWant(L), hands = hHands(L), m = hRecipe(L), out = hLotRes(L), rate = hLotDay(L, max(1, n));   // (in a day of the clock, as the store's flow tells it: 90-flow.js)
   // the hands: a mark for each place, the ones taken lit
   drawText(c, 'HANDS', tx, ly + 2, n ? HUI.dim : HUI.bad); const px = tx + 34; hPips(c, px, ly + 2, hands, n, HUI.sky, { s: 5, gap: 2 }); let bx = px + hands * 7 + 4;
-  hBtn(c, bx, ly - 1, 13, 12, '-', () => { L.w = max(0, want - 1); hAssign(); hDirty(); sfx('ui'); }, { off: want <= 0, tip: [['FEWER HANDS', HUI.gold], ['they go back to building, or to another yard', HUI.dim]] });
-  hBtn(c, bx + 15, ly - 1, 13, 12, '+', () => { L.w = min(hands, want + 1); hAssign(); hDirty(); sfx('ui'); }, { off: want >= hands, tip: [['MORE HANDS', HUI.gold], [hIdle() ? hIdle() + ' idle in the town' : 'nobody is idle: someone will be taken from another yard', HUI.dim]] });
-  if (want > n) drawText(c, 'wants ' + want, bx + 32, ly + 2, HUI.mute);
+  // (5.21: - frees one, who stands free and stays free; + brings one at once, from the least needed trade if nobody is idle. 92-people.js)
+  const more = hJobMoreFrom(key); hBtn(c, bx, ly - 1, 13, 12, '-', () => hJobFewer(key), { off: !n && want <= 0, why: 'nobody here to free', tag: 'btn:-', tip: [['FEWER HANDS', HUI.gold], [n ? 'one stands free, and stays free until you move them' : 'the town leaves its places empty', HUI.dim]] });
+  hBtn(c, bx + 15, ly - 1, 13, 12, '+', () => hJobMore(key), { off: !more.f, why: more.why, tag: 'btn:+', tip: [['MORE HANDS', HUI.gold], ...hJobMoreTip(key)] });
+  { const s = n >= hands ? hJobCapWord(L) : n < hands && n < want ? hJobOpenWhy(key) : ''; if (s) drawText(c, fitText(s, tx + tw - bx - 32), bx + 32, ly + 2, n >= hands ? HUI.dim : HUI.mute); }   // (every card at its cap says so; else why a place stands empty)
   ly += 15;
   // what goes in, and what comes out
   { let fx = tx; if (m) { for (const r in m.in) { c.drawImage(HICON[r], fx, ly); drawText(c, String(m.in[r]), fx + 10, ly + 1, HS.stock[r] >= m.in[r] ? HUI.text : HUI.bad); fx += 16 + textW(String(m.in[r])); } c.drawImage(HUI_IC.arrow, fx, ly + 1); fx += 9; }
@@ -32179,10 +32193,11 @@ function hUnitDraw(c, u, x, y, ghost) {
 function hCamStep(vw, vh, free, al) {
   const Tn = TOWN, C = HC, u = HU.cmd, Z = Tn.z || 2;
   if (Tn.cmdv) { if (free) { const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); Tn.camX += kx * 13 / Z; Tn.camY += ky * 13 / Z; } const D = Tn.drag; if (D) { if (mouse.r && free) { Tn.camX = D.cx - (mouse.x - D.x) / Z; Tn.camY = D.cy - (mouse.y - D.y) / Z; } else Tn.drag = null; } }
+  else if (u && hFollowCam(al)) Tn.snap = 0;   // (5.3: the eye on one of the town, from TOWN > PEOPLE: 92-people.js)
   else if (u) {
     if (Tn.snap) HFEEL.lx = HFEEL.ly = 0;   // (and ahead of the way you go: 27-feel.js)
     const still = Tn.place && BALANCE_CONFIG.build.place.camStill;   // (2.7: with a building in hand the view holds still: no lean to the pointer, no lead)
-    const [lx, ly] = Tn.snap || still ? [0, 0] : hFeelLead(u, vw, vh, free), lean = mobileDevice || !free || still ? 0 : 1, tx = lerp(u.px, u.x, al) + lx + clamp((mouse.x / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, ty = lerp(u.py, u.y, al) - 12 + ly + clamp((mouse.y / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;
+    const [lx, ly] = Tn.snap || still ? [0, 0] : hFeelLead(u, vw, vh, free), lean = mobileDevice || !free || still ? 0 : 1, P = hLeanPt(), tx = lerp(u.px, u.x, al) + lx + clamp((P[0] / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, ty = lerp(u.py, u.y, al) - 12 + ly + clamp((P[1] / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;   // (P: the pointer, held while it is on a building: 92-people.js)
     if (Tn.snap) { Tn.camX = tx; Tn.camY = ty; Tn.snap = 0; } else { Tn.camX += (tx - Tn.camX) * .14; Tn.camY += (ty - Tn.camY) * .14; }
   }
   if (Tn.cmdv && u) { Tn.camX = clamp(Tn.camX, u.x - 520, u.x + 520); Tn.camY = clamp(Tn.camY, u.y - 300, u.y + 300); }   // (a commander sees the field they stand on, not the whole country)
@@ -32227,8 +32242,8 @@ function hearthRenderOver(al) {
   const left = round((TOWN.camX - vw / 2) * Z) / Z, top = round((TOWN.camY - vh / 2) * Z) / Z, nk = clamp(1.2 - G.dn * 1.35, 0, .7) * hConqNight() * hNightMul();   // (lighter over a region you have taken: 53-conquest.js; and for the rare lanterns, darker under a blood moon: 60-explore.js, 62-endgame.js)
   TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; TOWN.mx = left + mouse.x / Z; TOWN.my = top + mouse.y / Z;
   // what is under the mouse, at home and at peace: a plot, a building, the hearth, a gate
-  const home = u && hAtHome(u.x) && abs(u.y - 184) < 150, calm = !HWD.danger && !TOWN.cmdv;
-  TOWN.hoverKey = free && home && calm && !TOWN.overUi && !HARMY.wheel && !mobileStickOn() ? hPlanAt(TOWN.mx, TOWN.my) : null; TOWN.hoverFolk = null;   // (4.6: no building lit under the pointer while the wheel of orders is open)
+  const home = hJobOnGround(u), calm = !HWD.danger && !TOWN.cmdv;   // (5.13: anywhere on the town's ground, a far field too; and a press just off a building's edge still finds it: 92-people.js)
+  TOWN.hoverKey = free && home && calm && !TOWN.overUi && !HARMY.wheel && !mobileStickOn() ? hJobPlanAt(TOWN.mx, TOWN.my) : null; TOWN.hoverFolk = null;   // (4.6: no building lit under the pointer while the wheel of orders is open)
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0e0b14'; ctx.fillRect(0, 0, W, H);
   const shx = G.shake > .3 ? round((Math.random() - .5) * G.shake) / Z : 0, shy = G.shake > .3 ? round((Math.random() - .5) * G.shake) / Z : 0;
   ctx.setTransform(Z, 0, 0, Z, -(left + shx) * Z, -(top + shy) * Z); wctx = ctx;
@@ -32318,6 +32333,7 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
   hFolkMarks(c, al, x0, x1, y0, y1);   // (what each of your people is doing: 44-marks.js)
   hSiteBars(c, al, x0, x1, y0, y1);   // (what is going up, how far along, and the hands at it: 52-works.js)
   hGateMendDraw(c, x0, x1);   // (a gate being mended: how much of it stands, or what holds it: 91-builders.js)
+  hJobMarks(c);   // (5.4: UNWORKED over every yard and workshop with nobody at it: 92-people.js)
   hOrderBars(c, x0, x1, y0, y1);   // (what the forge is making, what is being cut and brewed)
   hConqDraw(c, x0, x1, y0, y1);   // (a banner going up over a place taken, the hearthfire leaping: 53-conquest.js)
   hRaidOverDraw(c);   // (4.2, 4.12: what a raid makes for, and the hold at the fire: 7-raids.js)
@@ -34421,7 +34437,7 @@ function hResearchTick() {
   if (R.p >= 1) {
     HS.res = null; HS.tech[T.id] = 1; hDirty(); sfx('shrine', 0);
     if (T.alt && HS.tech[T.alt]) { delete HS.tech[T.alt]; hSay('The town puts ' + hTechOf(T.alt).n.toLowerCase() + ' aside for ' + T.n.toLowerCase() + '.', '#c58cf2'); }   // (a choice: one of the pair at a time)
-    hToast(T.n, 'the council has learned it: ' + T.d, '#8ff5e6', HUI_IC.flask); hSay('The council has learned ' + T.n.toLowerCase() + ': ' + T.d + '.', '#8ff5e6');
+    hToast(T.n, 'the council has learned it: ' + T.d, '#8ff5e6', HUI_IC.flask, { first: 1, now: 1 }); hSay('The council has learned ' + T.n.toLowerCase() + ': ' + T.d + '.', '#8ff5e6');   // (5.10: the toast as the change comes, or not at all: 68-messages.js)
     if (T.id === 'maps') for (const Rg of HC.regs) HS.seen[Rg.id] = 1;
     hAssign();
   }
@@ -34498,6 +34514,7 @@ function hBookStores(c, x, y, w, h) {
     }
     ly += 3;
   }
+  hJobStoreLines(c, x, ly, lw - 6, y + h);   // (5.4: 'stone: no one at the stonecutters' yard', for goods nobody makes: 92-people.js)
   // the chains
   const cx = x + lw + 4, cw = w - lw - 4; hHead(c, cx, y, cw, 'HOW BETTER THINGS ARE MADE'); let cy = y + 13; const rh = min(30, floor((h - 16) / HCHAIN.length));
   for (const C of HCHAIN) {
@@ -34510,7 +34527,7 @@ function hBookStores(c, x, y, w, h) {
     c.drawImage(HUI_IC.arrow, px, ty + 1); px += 9; drawText(c, '1', px, ty + 1, HUI.text); px += textW('1') + 1; c.drawImage(HICON[C.to], px, ty); drawText(c, C.to, px + 11, ty + 1, HRES_COL[C.to]);
     const why = !have ? 'build a ' + D.n.toLowerCase() : !lvOk ? 'raise the forge to an armoury' : !techOk ? 'the council must learn ' + hTechOf(C.tech).n.toLowerCase() : '', made = round(S.made[C.to] || 0);
     drawText(c, why || (made ? made + ' made so far' : 'ready: give it hands'), cx + tw + 8, ty + 11, why ? HUI.mute : made ? HUI.dim : HUI.good);
-    if (inR(cx, cy, cw, rh - 3)) TOWN.tip = [[D.n + ': ' + C.to.toUpperCase(), HRES_COL[C.to], HICON[C.to]], [C.a.length + ' loads in, one out: ' + HRES_INFO[C.to].from, HUI.paper], [why || 'staffed from its card: click the building', why ? HUI.bad : HUI.dim]];
+    if (inR(cx, cy, cw, rh - 3)) TOWN.tip = [[D.n + ': ' + C.to.toUpperCase(), HRES_COL[C.to], HICON[C.to]], [C.a.length + ' loads in, one out: ' + HRES_INFO[C.to].from, HUI.paper], [why || 'its hands: TOWN > PEOPLE, or its card', why ? HUI.bad : HUI.dim]];
     cy += rh;
   }
 }
@@ -34518,9 +34535,9 @@ function hBookStores(c, x, y, w, h) {
 function hBookCouncil(c, x, y, w, h) {
   const S = HS, hl = hHallLv(), R = S.res, T0 = R && hTechOf(R.id);
   hPlate(c, x, y, w, 26, 'inset');
-  if (T0) { c.drawImage(HUI_IC.flask, x + 5, y + 4); textS(c, 'LEARNING: ' + T0.n, x + 16, y + 4, '#8ff5e6'); const left = (1 - R.p) * hResearchDays(T0), s = left < .05 ? 'nearly done' : left < 1 ? round(left * 24) + ' hours left' : r1(left) + ' days left'; drawText(c, s, x + w - 5 - textW(s), y + 4, HUI.dim); hBar(c, x + 6, y + 16, w - 12, 4, R.p, '#8ff5e6', { shine: 1, ticks: 10 }); }
+  if (T0) { c.drawImage(HUI_IC.flask, x + 5, y + 4); textS(c, 'LEARNING: ' + T0.n, x + 16, y + 4, '#8ff5e6'); const s = hDoneWord((1 - R.p) * hResearchDays(T0)); drawText(c, s, x + w - 5 - textW(s), y + 4, HUI.dim); hBar(c, x + 6, y + 16, w - 12, 4, R.p, '#8ff5e6', { shine: 1, ticks: 10 }); }
   else if (!hl) { textS(c, 'THE COUNCIL HAS NOWHERE TO MEET', x + 6, y + 4, HUI.mute); drawText(c, 'raise a moot hall (a ' + HFIRE[3].n.toLowerCase() + ' first): then choose here what it learns', x + 6, y + 15, HUI.dim); }
-  else { textS(c, 'THE COUNCIL IS IDLE', x + 6, y + 4, HUI.gold); drawText(c, HB.council.lv[hl - 1].n.toLowerCase() + ': it can learn up to tier ' + HTECH_RN[hl] + '. choose below', x + 6, y + 15, HUI.dim); }
+  else { textS(c, 'THE COUNCIL SITS IDLE', x + 6, y + 4, HUI.gold); const [say, col] = hCouncilIdle(); drawText(c, fitText(say, w - 12), x + 6, y + 15, col); }   // (5.10: the same words on every page: 92-people.js)
   const cw = floor((w - 8) / 3), ty = y + 32;
   for (let b = 0; b < 3; b++) {
     const bx = x + b * (cw + 4), list = HTECH.filter(T => T.br === b); hHead(c, bx, ty, cw, HTECH_BR[b]);
@@ -38454,7 +38471,7 @@ const HLED = { tab: 'build', sec: { town: 'stores', army: 'squads', forge: 'arms
 function hLedTabs() {
   return HLED.tabs || (HLED.tabs = [
     { id: 'build', n: 'BUILD', title: 'BUILD', key: 'B', ic: HUI_IC.hammer, tip: 'every kind of building: its price, what it needs and what it does. choose one, then where it goes on the land', draw: hLedBuild },
-    { id: 'town', n: 'TOWN', title: 'THE TOWN', key: 'T', ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk], ['finds', 'FINDS', HICON.relics], ['legacy', 'LEGACY', HICON.ember], ['queue', 'GOING UP', HUI_IC.hammer]], draw: hLedTown },   // (FINDS: the rare things of the regions and what is made of them, 60-explore.js. LEGACY: the path, the realm's age, the ember, 62-endgame.js)
+    { id: 'town', n: 'TOWN', title: 'THE TOWN', key: 'T', ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk], ['buildings', 'BUILDINGS', HUI_IC.hammer], ['queue', 'GOING UP', HUI_IC.hammer], ['finds', 'FINDS', HICON.relics], ['legacy', 'LEGACY', HICON.ember]], draw: hLedTown },   // (FINDS: the rare things of the regions and what is made of them, 60-explore.js. LEGACY: the path, the realm's age, the ember, 62-endgame.js. BUILDINGS: each opens its card, 92-people.js. GOING UP: 91-builders.js)
     { id: 'army', n: 'ARMY', title: 'THE ARMY', key: 'K', ic: HUI_IC.sword, tip: 'the squads, their drill and the armoury; the soldiers, the beasts and the fallen', secs: [['squads', 'SQUADS', HUI_IC.shield], ['soldiers', 'SOLDIERS', HUI_IC.sword], ['beasts', 'BEASTS', HUI_IC.heart], ['fallen', 'FALLEN', HUI_IC.skull]], draw: hLedArmy },
     { id: 'forge', n: 'FORGE', title: 'FORGE & MAGIC', key: 'F', ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake; and once you have found any, your spells, runes, brews and lore, and the bestiary', get secs() { return hGrimAny() ? hLedMagicSecs() : null; }, draw: hLedForgeTab },
     { id: 'upgrades', n: 'UPGRADES', title: 'UPGRADES', key: 'U', ic: HUI_IC.up, tip: 'what the council learns, in three trees: the settlement and its trades, the warband and its tactics, the forge and witchcraft. each column opens with a tier of the town', get secs() { return hTreeSecs(); }, draw: hLedTrees },   // (hBookCouncil, the old three lists, is kept)
@@ -38680,25 +38697,14 @@ function hPlaceHint(c, uw, y) {
 }
 
 // ---------------- TOWN ----------------
-function hLedTown(c, x, y, w, h, sec) { if (sec === 'queue') hTownQueue(c, x, y, w, h); else if (sec === 'people') hTownPeople(c, x, y, w, h); else if (sec === 'finds') hLedFinds(c, x, y, w, h); else if (sec === 'legacy') hLedLegacy(c, x, y, w, h); else hBookStores(c, x, y, w, h); }   // (FINDS: 60-explore.js. LEGACY: 62-endgame.js. GOING UP: 91-builders.js)
-// everyone in the town, what each does, and a day's coming and going of what the town lives on
+function hLedTown(c, x, y, w, h, sec) { if (sec === 'queue') hTownQueue(c, x, y, w, h); else if (sec === 'people') hTownPeople(c, x, y, w, h); else if (sec === 'buildings') hLedBuildings(c, x, y, w, h); else if (sec === 'finds') hLedFinds(c, x, y, w, h); else if (sec === 'legacy') hLedLegacy(c, x, y, w, h); else hBookStores(c, x, y, w, h); }   // (FINDS: 60-explore.js. LEGACY: 62-endgame.js. GOING UP: 91-builders.js)
+// everyone in the town, what each does, and a day's coming and going of what the town lives on; under it the jobs board
 function hTownPeople(c, x, y, w, h) {
   const S = HS, hs = S.folk.length + ' here' + (S.army.length ? ', ' + S.army.length + ' under arms' : '') + ', beds for ' + hBeds() + (hIdle() ? ', ' + hIdle() + ' with no trade' : ''); drawText(c, hs, x + 2, y, HUI.dim);
   let fx = x + w - 2; for (const r of ['iron', 'food', 'stone', 'wood']) { const d = round(hRate(r)), s = (d > 0 ? '+' : '') + d; fx -= textW(s) + 14; c.drawImage(HICON[r], fx, y - 1); drawText(c, s, fx + 10, y, d < 0 ? HUI.bad : HRES_COL[r]); if (inR(fx - 1, y - 2, textW(s) + 12, 12)) TOWN.tip = [[r.toUpperCase() + ': ' + s + ' A DAY', HRES_COL[r], HICON[r]], ['as things stand: what comes in, less what is eaten, burned or worked up', HUI.dim]]; }
   // (and the town's mood, all told, where there is room for it: 55-homes.js)
   { const tm = hTownMood(), ms = tm ? 'the town is ' + tm[0] : '', mx = x + 2 + textW(hs) + 8; if (tm && mx + textW(ms) < fx - 6) { drawText(c, ms, mx, y, tm[1]); if (inR(mx - 1, y - 2, textW(ms) + 2, 12)) TOWN.tip = [['THE TOWN IS ' + tm[0].toUpperCase(), tm[1], HICON.folk], ['each is as content as their home makes them: a well, the tavern, paving and flowers near the door, good company', HUI.dim], ['the content work their trades the harder for it', HUI.mute]]; } }
-  const iy = y + 12, ih = h - 12; hPlate(c, x, iy, w, ih, 'inset');
-  const rh = 12, rows = max(1, floor((ih - 16) / rh)), top = clamp(UI.scroll | 0, 0, max(0, S.folk.length - rows)); UI.scroll = top;
-  if (!S.folk.length) wrapText('Nobody yet. Light the fire, raise a roof, keep a little food by: someone on the road will see it.', w - 24).forEach((l, i) => drawText(c, l, x + 8, iy + 6 + i * 10, HUI.dim));
-  const dx = x + 89 + textW('no trade yet');   // (what they are doing: clear of the longest trade)
-  S.folk.slice(top, top + rows).forEach((f, i) => {
-    const d = hFolkDoing(f), yy = iy + 4 + i * rh, L = f.job && S.lots[f.job], r = L && hJob(HB[L.k]) ? hLotRes(L) : null;
-    if (i & 1) { c.fillStyle = 'rgba(255,236,200,.035)'; c.fillRect(x + 1, yy - 2, w - 2, rh); }
-    c.drawImage(HICON.folk, x + 4, yy - 1); c.fillStyle = HMOOD_COL[hMoodOf(f)]; c.fillRect(x + 11, yy + 5, 2, 2); drawText(c, f.n, x + 15, yy, HUI.gold);   // (a pip in the colour of their mood)
-    if (r) c.drawImage(HICON[r], x + 70, yy - 1); drawText(c, d[0], x + 81, yy, f.job || f.post ? HUI.text : HUI.mute); drawText(c, fitText(d[1], x + w - 4 - dx), dx, yy, HUI.dim);
-    if (inR(x + 1, yy - 2, w - 2, rh)) TOWN.tip = hFolkTip(f);
-  });
-  if (S.folk.length > rows) drawText(c, (top + 1) + ' to ' + min(S.folk.length, top + rows) + ' of ' + S.folk.length + '  (' + pwheel() + ')', x + 4, iy + ih - 11, HUI.mute);
+  hJobsBoard(c, x, y + 12, w, h - 12);   // (5.3, 5.21: every yard and its hands, each of the town a row that can be moved, freed, drafted or followed: 92-people.js)
 }
 
 // ---------------- ARMY ----------------
@@ -38808,7 +38814,8 @@ function hAdvice() {
   { const cap = hCap(), full = HRES.find(r => S.stock[r] >= cap * .95 && cap > 0 && hKnown(r)); if (full) out.push({ id: 'full', ic: HICON[full], t: 'The store is full of ' + full + ': raise a store, or build another.', go: () => hLedger('build'), where: 'BUILD' }); }
   { const t = hTierLv() + 1, T = HTIER[t]; if (T && t >= 2 && T.need.length - hTierDone(t) === 1) { const N = hTierNeedOf(T.need.find(q => !hTierOk(q))); out.push({ id: 'tier', ic: hTierIc(t), t: 'Hearthhold could be a ' + T.n.toLowerCase() + ': it wants only ' + N.s + '.', col: HUI.gold, go: () => hLedger('quests', 'tiers'), where: 'QUESTS, TIERS' }); } }
   if (hVocDue()) out.push({ id: 'path', ic: HICON.ember, t: 'Hearthhold must choose who keeps it: a feudal commander or a high witch.', col: HUI.gold, go: () => hLedger('town', 'legacy'), where: 'THE TOWN, LEGACY' });   // (61-modes.js)
-  if (hHallLv() && !S.res) out.push({ id: 'council', ic: HUI_IC.flask, t: 'The council sits idle: choose what it learns.', col: HUI.gold, go: () => hLedger('upgrades'), where: 'UPGRADES' });
+  if (hHallLv() && !S.res) out.push({ id: 'council', ic: HUI_IC.flask, t: 'The council sits idle: ' + hCouncilIdle()[2] + '.', col: HUI.gold, go: () => hLedger('upgrades'), where: 'UPGRADES' });   // (5.10: as its card and UPGRADES say it, short of the numbers: 92-people.js)
+  { const u = hJobUnworked()[0]; if (u) out.push({ id: 'unworked', ic: HICON[u[0]], t: cap1(hJobName(u[1][0])) + ' has no hands: no ' + u[0] + ' comes in.', col: HUI.bad, go: () => hLedger('town', 'people'), where: 'THE TOWN, PEOPLE' }); }   // (5.4)
   if (S.army.length && [0, 1, 2].some(i => !hDrillWhy(i))) out.push({ id: 'drill', ic: HUI_IC.shield, t: 'A squad can be drilled to think better in a fight.', go: () => hLedger('army', 'squads'), where: 'ARMY' });
   if (hForgeLv() && hArmsList().some(o => !o.why)) { const o = hArmsList().find(q => !q.why); out.push({ id: 'arms', ic: o.ic, t: 'The forge can make you ' + o.n.toLowerCase() + '.', go: () => hLedger('forge'), where: 'FORGE & MAGIC' }); }
   { const R = !has('kennel') && S.fire >= 2 ? hKindRoom('kennel') : null; if (R && R.tried && !R.n && !S.beasts.length) out.push({ id: 'kennel', ic: HUI_IC.heart, t: 'A kennel would want a 4 by 4 of clear land: ' + R.fix + '.', go: () => hLedger('build'), where: 'BUILD' }); }
@@ -41823,9 +41830,12 @@ function hTreeLink(c, x, y, w, h, R, T) {
 // the council's state, in a strip: what it is learning and how long it has to go, or that it sits idle, or has no hall
 function hTreeCouncil(c, x, y, w) {
   const S = HS, hl = hHallLv(), R = S.res, T0 = R && hTechOf(R.id), teal = '#8ff5e6'; hPlate(c, x, y, w, 20, 'inset'); c.drawImage(HUI_IC.flask, x + 5, y + 6);
-  if (T0) { textS(c, touchFitLabel('LEARNING: ' + T0.n, w * .5), x + 16, y + 3, teal); const left = (1 - R.p) * hResearchDays(T0), s = left < .05 ? 'nearly done' : left < 1 ? round(left * 24) + ' hours left' : r1(left) + ' days left'; drawText(c, s, x + w - 5 - textW(s), y + 3, HUI.dim); hBar(c, x + 16, y + 13, w - 22, 3, R.p, teal, { shine: 1, ticks: 10 }); }
+  if (T0) { textS(c, touchFitLabel('LEARNING: ' + T0.n, w * .5), x + 16, y + 3, teal); const s = hDoneWord((1 - R.p) * hResearchDays(T0)); drawText(c, s, x + w - 5 - textW(s), y + 3, HUI.dim); hBar(c, x + 16, y + 13, w - 22, 3, R.p, teal, { shine: 1, ticks: 10 }); }
   else if (!hl) { textS(c, 'THE COUNCIL HAS NOWHERE TO MEET', x + 16, y + 3, HUI.mute); drawText(c, touchFitLabel('raise a moot hall (a ' + HFIRE[3].n.toLowerCase() + ' first): then choose here what it learns', w - 22), x + 16, y + 12, HUI.dim); }
-  else { textS(c, 'THE COUNCIL IS IDLE', x + 16, y + 3, HUI.gold); const n = HTECH.filter(T => !hResearchWhy(T)).length; drawText(c, touchFitLabel(HB.council.lv[hl - 1].n.toLowerCase() + ': ' + (n ? n + ' things it could learn now: choose one' : 'nothing it can learn now') + '. a bigger hall learns faster', w - 22), x + 16, y + 12, HUI.dim); }
+  else {
+    textS(c, 'THE COUNCIL SITS IDLE', x + 16, y + 3, HUI.gold); const [say, col] = hCouncilIdle(); drawText(c, touchFitLabel(say, w - 22), x + 16, y + 12, col);   // (5.10: the same words as its card, with the true reason: 92-people.js)
+    if (textW(say) > w - 22 && inR(x, y, w, 20)) TOWN.tip = [['THE COUNCIL SITS IDLE', HUI.gold, HUI_IC.flask], ...wrapText(say, 200).map(l => [l, col])];   // (on a narrow screen the whole of it, under the pointer)
+  }
 }
 // a line of a card's text, w across: as it is, or a little smaller; or, where the card has room (two), on two lines, each
 // made smaller or cut if it must be; else cut. hTreeTwo: whether it wants two lines
@@ -44428,7 +44438,7 @@ function hPostFree(f) { f.post = null; if (f.st === 'post') { f.st = 'idle'; f.i
 // who of the idle goes to a post: a sharp eye for a tower, a gentle hand for the pens, else whoever is first (and one
 // fetching for the builders last of all)
 function hPostPick(kind) {
-  const F = HS.folk.filter(f => !f.job && !f.out && !f.post && !f.chore && f.st !== 'come').sort((a, b) => (a.fetch ? 1 : 0) - (b.fetch ? 1 : 0));
+  const F = HS.folk.filter(f => !f.job && !f.out && !f.post && !f.chore && !f.free && !f.was && !f.draft && f.st !== 'come').sort((a, b) => (a.fetch ? 1 : 0) - (b.fetch ? 1 : 0));   // (never one the player keeps free, nor one whose yard waits for them: 92-people.js)
   const want = kind === 'tower' ? 'sharp' : kind === 'kennel' ? 'gentle' : null;
   return (want && F.find(f => hTraitOf(f) === want)) || F[0] || null;
 }
@@ -46987,6 +46997,8 @@ function hNamesUsed() { const S = HS, u = new Set(S.folk.map(f => f.n)); for (co
 //      a toast, the news. The news gives way first, then a toast waits, then the fire's words wait
 //    - no banner starts over a building in hand, or while a question waits (one marked now: 1, a horn on the road, does not wait)
 //    - no toast starts, or goes on, while a foe is near; one whose turn comes late (stale) is dropped: the chronicle has it
+//    - (5.10) a toast of something as it happens (o.now: the council has learned a thing) goes ahead of the rest and is
+//      dropped if it cannot start within `now`, whatever holds it: never told late. The feed had it at once
 //    - a deed won while a banner is young is written under the banner; two deeds together share one toast
 //    - a line of the fire's words that is no longer true when its turn comes (its ok() is false), or has waited too long,
 //      is dropped, and one being spoken stops when it stops being true
@@ -47080,8 +47092,9 @@ function hMsgTick() {
   // the toasts: the stale ones dropped, the first shown when it is calm and there is room, by the game's clock. (4.8)
   // While a banner, a card or a question is up or waiting, they wait (one being shown, too), and so does their stale clock
   const T = HUI.toasts, busy = hMsgBusy(); HMSG.toastOn = 0;
-  if (busy) for (const q of T) q.at = min(G.time, q.at + 1);
-  while (T.length && T[0].t === 0 && !T[0].keep && G.time - T[0].at > C.stale) T.shift();
+  if (busy) for (const q of T) if (!q.now) q.at = min(G.time, q.at + 1);
+  while (T.length && T[0].t === 0 && !T[0].keep && G.time - T[0].at > (T[0].now ? C.now : C.stale)) T.shift();
+  for (let i = T.length - 1; i > 0; i--) if (T[i].now && G.time - T[i].at > C.now) T.splice(i, 1);   // (5.10: one of something as it happens is told then, or not at all: the feed had it at once)
   if (T.length && !busy) { const q = T[0], go = hMsgCalm() && !UI.open && (q.t > 0 || hMsgRoomFor('toast')); if (go) { q.t++; if (q.t > C.toast) T.shift(); else HMSG.toastOn = 1; } }
   // (4.8) a region's name (15-warden.js marks it reg) gives way to a banner of something done: one waiting behind such a
   // banner is let go (you are there, and the map has its name); one up when such a banner comes behind it is let go too
@@ -47100,7 +47113,7 @@ function hToast(title, sub, col, ic, o) {
     const d = T.find(q => q.deed && q.t < C.deedMerge); if (d) { d.names.push(o.deed); d.title = 'DEEDS: ' + d.names.join(', '); d.sub = (d.sub ? d.sub + '  ' : '') + sub; return; }
     T.push({ title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, deed: 1, names: [o.deed] }); return;
   }
-  const q = { title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, keep: !!(o && o.keep) };
+  const q = { title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, keep: !!(o && o.keep), now: !!(o && o.now) };   // (o.now: told as it happens or dropped, its clock never held: BALANCE_CONFIG.msg.now)
   if (o && o.first) { if (T.length) T[0].t = 0; T.unshift(q); } else T.push(q);
   if (T.length > 6) { const i = T.findIndex((x, j) => j > 0 && !x.keep); T.splice(i > 0 ? i : 1, 1); }
 }
@@ -47272,7 +47285,7 @@ function hHearthNear(put) {
 }
 function hHearthCard() { if (TOWN.sel === '0p') { TOWN.sel = null; sfx('ui'); return; } if (hPlaceHome()) { closeUI(); TOWN.place = null; TOWN.sel = '0p'; sfx('ui'); } }
 // the fire, put out by raiders: how long until it can be coaxed back (4.12)
-const hDousedWhen = () => { const h = HS.doused / (36000 / 24); return h < 1 ? 'within the hour' : 'in about ' + round(h) + (round(h) === 1 ? ' hour' : ' hours'); };   // (a town day is 36000 ticks)
+const hDousedWhen = () => hWhenWord(HS.doused / 36000);   // (a town day is 36000 ticks. 5.10: said as the day says it, 'before dawn', never in hours: 90-flow.js)
 const hDousedLine = () => HS && HS.doused > 0 ? 'doused: it catches again ' + hDousedWhen() + ', or hold ' + hKeyE() + ' at it with ' + BALANCE_CONFIG.raid.sack.relight + ' wood' : '';
 // (4.12) the warden coaxes a doused fire back early: raid.sack.relight wood, from the pack or the store, E held at it
 function hRelight() {
@@ -49597,6 +49610,351 @@ HDRAW.lodge = function (K, lv, o) {
   rc(cx + 16, by - 43, 1, 22, HPAL.cloth[3]); block(cx + 13, by - 16, 7, 5); block(cx + 2, by, 7, 5); block(cx + 9, by, 7, 5); block(cx + 5, by - 5, 7, 5);
   K.lantern(x0 + 11, by - 13); K.tuft(0, by); K.tuft(68, by);
 };
+
+// ============================================================
+//  THE JOBS BOARD (brief 5.3, 5.4, 5.10, 5.13, 5.21). Who works where is the player's to say, from TOWN > PEOPLE.
+//  Every yard in the order the town fills them (the player moves a yard up or down the list), with its hands and its
+//  open places; each of the town's people a row that can be moved to another yard, freed, drafted or followed. One freed
+//  stands with the free hands and stays there: the town never puts them to a yard or a post unasked. A newcomer goes
+//  where the town needs hands, or to the free hands, as the player sets it. MORE HANDS takes an idle hand the builders
+//  can spare, else one from the least needed trade: a workshop standing idle for want of stock, else the yard lowest on
+//  the list. The last hands bringing in food or the fire's wood are never taken unasked. While something is going up
+//  the builders borrow hands from the bottom of the list, say so, and give them back to their own yard after.
+//  Also here: a mark over every building with no hands and a line on the stores page for goods nobody makes (5.4); the
+//  town's buildings as a list that opens any card, an eye that follows one of the town, a press near a building's edge
+//  that still finds it (5.13); the council's idle line and its time to go, said the same way everywhere (5.10).
+//    HS.jobs (saved)  to: 'need' or 'free', where newcomers go; pri: the yards' order; free: who stands free; was: whose
+//                     yard is kept for them while they build or wait at the drill yard ('-': the free hands)
+//    hAssign          (1-hearth.js) fills the yards in this order, from hands that are neither free nor drafted
+//  Numbers: BALANCE_CONFIG.hands
+// ============================================================
+const HJOB = { pick: null, follow: null, lean: null, leanK: null };   // (pick: whose row of yards to move to is open. follow: who the eye is on. lean: the pointer, held while it is on one building, leanK)
+const hJobs = () => HS.jobs || (HS.jobs = { to: BALANCE_CONFIG.hands.to, pri: [] });
+// (a town from before the board has no word of it: newcomers go where hands are wanted, as they always did)
+function hJobsLoad(S, d) {
+  const q = d && d.jobs && typeof d.jobs === 'object' ? d.jobs : null;
+  S.jobs = { to: q && (q.to === 'free' || q.to === 'need') ? q.to : BALANCE_CONFIG.hands.to, pri: q && Array.isArray(q.pri) ? q.pri.filter(k => typeof k === 'string' && S.lots[k]).slice(0, 99) : [] };
+  for (const f of S.folk) f.met = 1; if (!q) return; const by = new Map(S.folk.map(f => [f.n, f]));   // (those read back are known: only someone new is placed as a newcomer)
+  if (Array.isArray(q.free)) for (const n of q.free) { const f = by.get(n); if (f && !f.job) { f.free = 1; f.post = null; } }
+  if (q.was && typeof q.was === 'object') for (const n in q.was) { const f = by.get(n), k = q.was[n]; if (f && !f.job && (k === '-' || (typeof k === 'string' && S.lots[k]))) f.was = k; }
+}
+function hJobsSave() { const S = HS, J = hJobs(), was = {}; for (const f of S.folk) if (f.was && !f.job) was[f.n] = f.was; return { jobs: { to: J.to, pri: J.pri.filter(k => S.lots[k]), free: S.folk.filter(f => f.free && !f.job).map(f => f.n), was } }; }
+
+// ---------------- the order, and who can be spared ----------------
+// the yards in the order the town fills them: as the player keeps it, a yard not yet in it put among its kind (food,
+// then what is gathered, then what is made: hWorkOrder)
+function hJobOrder() {
+  const J = hJobs(), keys = hWorkKeys(), pri = J.pri.filter(k => keys.includes(k));
+  for (const k of keys) if (!pri.includes(k)) { const o = hWorkOrder(HS.lots[k]); let i = pri.length; while (i > 0 && hWorkOrder(HS.lots[pri[i - 1]]) > o) i--; pri.splice(i, 0, k); }
+  J.pri = pri; return pri;
+}
+// a yard up (d -1) or down the list
+function hJobPri(key, d) { const P = hJobOrder(), i = P.indexOf(key), j = i + d; if (i < 0 || j < 0 || j >= P.length) return; P[i] = P[j]; P[j] = key; hAssign(); hDirty(); sfx('ui'); }
+const hJobName = key => HS.lots[key] ? hFlowName(HS.lots[key]) : 'yard';
+const hJobNames = a => a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+// the trades that feed the town (food, the fire's wood), and whether these are the last hands bringing one of them in
+const hJobFeeds = key => BALANCE_CONFIG.hands.feed.includes(hLotRes(HS.lots[key]));
+function hJobLast(key) { const L = HS.lots[key]; if (!L || !hJob(HB[L.k]) || !hJobFeeds(key)) return false; const r = hLotRes(HS.lots[key]); return hJobOrder().filter(k => hLotRes(HS.lots[k]) === r).reduce((a, k) => a + hWorkers(k), 0) <= 1; }
+// one of a yard's hands to take: one in the town before one out past the lamps, the last placed first
+function hJobHandAt(key) { const F = HS.folk.filter(f => f.job === key); return F.slice().reverse().find(f => !f.out) || F[F.length - 1] || null; }
+// the hand the town needs least, from any yard but skip: a workshop standing idle for want of stock first (it makes
+// nothing as it is), else the yard lowest on the list. Never the last hands bringing in food or wood
+function hJobLeast(skip) {
+  const S = HS, P = hJobOrder().filter(k => k !== skip && hWorkers(k) > 0 && !hJobLast(k)), key = P.find(k => S.lots[k].short) || P[P.length - 1];
+  return key ? { f: hJobHandAt(key), from: key } : null;
+}
+// who the drill yard's DRAFT takes (6-army.js hDraftOne): the least needed hand, else anyone at other work but the last
+// at food or wood
+function hJobDraftPick() { const q = hJobLeast(null); if (q && q.f) return q.f; const S = HS; return S.folk.filter(f => f.job && !f.out && !f.in && S.lots[f.job] && !hJobLast(f.job)).sort((a, b) => hWorkOrder(S.lots[b.job]) - hWorkOrder(S.lots[a.job]))[0] || null; }
+// an idle hand the builders can spare (not drafted): one with no trade before one standing free
+function hJobSpare() { const idle = HS.folk.filter(f => !f.job && !f.out && !f.draft); if (idle.length <= hWorkKeep()) return null; return idle.find(f => !f.free && !f.post && !f.was) || idle.find(f => !f.free && !f.was) || idle.find(f => !f.was) || null; }
+// a yard at the most hands it can take, said as its card and the board say it
+function hJobCapWord(L) {
+  const n = hHands(L), N = hNext(L), m = N && N.slots ? N.slots + (hTech('guilds') ? 1 : 0) : 0;
+  return n + ' of ' + n + ': the most ' + (N ? 'at this level' + (m > n ? ' (RAISE for ' + m + ')' : '') : 'there can be');
+}
+// who MORE HANDS would bring to a yard: { f, from } (from: the yard they leave, or null), or { why }
+function hJobMoreFrom(key) {
+  const L = HS.lots[key]; if (!L) return { why: 'it is gone' }; if (hWorkers(key) >= hHands(L)) return { why: hJobCapWord(L) };
+  const f = hJobSpare(); if (f) return { f, from: null };
+  const q = hJobLeast(key); if (q && q.f) return q;
+  return { why: HS.folk.some(g => g.job && g.job !== key) ? 'nobody to spare: the last hands at food and wood are kept. MOVE one yourself' : 'nobody to take: raise a home, and more come' };
+}
+function hJobMoreTip(key) {
+  const q = hJobMoreFrom(key); if (!q.f) return [[q.why, HUI.bad]];
+  return [[q.from ? q.f.n + ' leaves the ' + hJobName(q.from) + ': the least needed now' : q.f.n + (q.f.free ? ' comes from the free hands' : ' comes: no trade yet'), HUI.paper]];
+}
+// why a yard's open places stand empty, in a few words
+function hJobOpenWhy(key) {
+  const L = HS.lots[key], n = hWorkers(key), keep = hWorkKeep(), idle = HS.folk.filter(f => !f.job && !f.out && !f.draft);
+  if (hWant(L) <= n) return 'left empty: + fills it';
+  if (keep && idle.length <= keep) return 'the builders keep ' + keep + ' free: + takes one';
+  if (idle.some(f => f.free)) return 'the free hands wait for you: + or MOVE';
+  return hJobs().to === 'free' ? 'newcomers stand free: + takes one' : 'the next newcomer goes here';
+}
+
+// ---------------- the town's own placing (1-hearth.js hAssign) ----------------
+// someone new, or someone whose yard has gone: where the player sends newcomers
+function hJobNew(f) { f.was = null; f.free = hJobs().to === 'free' ? 1 : 0; }
+// anyone the town has not placed before (come in from the road, back from a raid, a soldier laid down arms): a newcomer
+function hJobMeet(F) { for (const f of F) if (!f.met) { f.met = 1; if (!f.job && !f.post) hJobNew(f); } }
+// fewer hands asked for at a yard, by the player: the one let go stands free
+function hJobLetGo(f, said) { const k = f.job; if (k) hFolkFree(f); if (f.post) hPostFree(f); f.free = 1; f.draft = 0; f.was = null; if (said) hSay(f.n + ' leaves the ' + (k ? hJobName(k) : 'drill yard') + ' and stands free.', '#8ff5e6'); }
+// those the builders borrowed, and a draft that lapsed, go back first: to their own yard while it has a place, else to
+// the free hands they came from; one whose yard has gone, or been filled, goes where newcomers go
+function hJobHome(keep) {
+  const F = HS.folk, back = {};
+  for (const f of F) {
+    if (!f.was || f.job || f.out || f.draft) continue; if (f.was === '-') { f.was = null; f.free = 1; continue; }
+    const L = HS.lots[f.was]; if (!L || L.lv < 1 || !hJob(HB[L.k]) || hWorkers(f.was) >= hWant(L)) { hJobNew(f); continue; }
+    if (F.filter(q => !q.job && !q.out && !q.draft).length <= keep) continue;   // (still wanted where something is going up)
+    if (f.post) hPostFree(f); f.job = f.was; f.was = null; f.free = 0; f.st = 'start'; f.t = 0; (back[f.job] = back[f.job] || []).push(f.n);
+  }
+  for (const k in back) hSay(hJobNames(back[k]) + (back[k].length > 1 ? ' go' : ' goes') + ' back to the ' + hJobName(k) + '.', '#8ff5e6');
+}
+// while something is going up, so many are kept from their trades to build it: the yards lowest on the list give theirs
+// up first, never the last hands at food or wood, and each is told and goes back to their own yard after (5.4)
+function hJobKeep(keep) {
+  const F = HS.folk, idle = () => F.filter(q => !q.job && !q.out).length; if (idle() >= keep) return; const P = hJobOrder(), took = {};
+  for (let i = P.length - 1; i >= 0 && idle() < keep; i--) { const key = P[i]; while (idle() < keep && !hJobLast(key)) { const f = HS.folk.find(q => q.job === key && !q.out); if (!f) break; hFolkFree(f); f.was = key; (took[key] = took[key] || []).push(f.n); } }
+  for (const k in took) hSay(hJobNames(took[k]) + (took[k].length > 1 ? ' leave' : ' leaves') + ' the ' + hJobName(k) + ' to build, and ' + (took[k].length > 1 ? 'go' : 'goes') + ' back to it when the work is done.', '#ffd9a0');
+}
+
+// ---------------- what the player does ----------------
+// someone to a yard, off whatever they were at, and the feed told who, and from where
+function hJobPut(f, key, from) {
+  const L = HS.lots[key], free = !!f.free; if (f.job) hFolkFree(f); if (f.post) hPostFree(f);
+  f.free = 0; f.draft = 0; f.was = null; f.job = key; f.st = 'start'; f.t = 0; L.w = clamp(max(hWant(L), hWorkers(key)), 0, hHands(L));
+  hSay(f.n + (from ? ' leaves the ' + hJobName(from) + ' for the ' : free ? ', a free hand, goes to the ' : ' goes to the ') + hJobName(key) + '.', '#8ff5e6');
+}
+// MORE HANDS: one more, at once
+function hJobMore(key) {
+  const q = hJobMoreFrom(key); if (!q.f) { sfx('deny'); return false; }
+  hJobPut(q.f, key, q.from); hAssign(); hDirty(); sfx('ui'); return true;
+}
+// FEWER HANDS: one of them stands free, and the yard is not filled again unasked
+function hJobFewer(key) {
+  const L = HS.lots[key], f = hJobHandAt(key); if (!L) return; L.w = max(0, (f ? hWorkers(key) : hWant(L)) - 1);
+  if (f) hJobLetGo(f, true); hAssign(); hDirty(); sfx('ui');
+}
+// this one to that yard
+function hJobSend(f, key) {
+  const L = HS.lots[key]; if (!L || f.job === key || hWorkers(key) >= hHands(L)) { sfx('deny'); return false; }
+  HJOB.pick = null; hJobPut(f, key, f.job); hAssign(); hDirty(); sfx('ui'); return true;
+}
+// this one stands free (off a yard, a post, or the drill yard)
+function hJobFreeOne(f) {
+  const k = f.job; if (k && HS.lots[k]) HS.lots[k].w = max(0, hWorkers(k) - 1);
+  if (!k && !f.post && !f.draft) { f.free = 1; f.was = null; hSay(f.n + ' stands with the free hands.', '#8ff5e6'); }
+  else if (!k && f.post) { const p = HS.lots[f.post]; hJobLetGo(f, false); hSay(f.n + ' leaves the ' + (p ? hFlowName(p) : 'post') + ' and stands free.', '#8ff5e6'); }
+  else hJobLetGo(f, true);
+  HJOB.pick = null; hAssign(); hDirty(); sfx('ui');
+}
+// one standing free, given back to the town to place where hands are wanted
+function hJobNeed(f) { f.free = 0; f.was = null; HJOB.pick = null; hAssign(); hDirty(); sfx('ui'); hSay(f.n + (f.job ? ' goes to the ' + hJobName(f.job) + '.' : ' waits for a place.'), '#8ff5e6'); }
+// drafted: off their work to wait at the drill yard for TRAIN, and back to it the next day if not trained (2.13)
+function hJobDraftWhy(f) {
+  if (!hKindOn('barracks')) return 'no drill yard to wait at'; if (f && f.draft) return 'drafted already'; if (f && f.out) return 'out past the lamps';
+  return HS.army.length + HS.folk.filter(q => q.draft).length >= hArmyCap() ? 'no room: a bigger barracks holds more' : '';
+}
+function hJobDraft(f) {
+  if (hJobDraftWhy(f)) { sfx('deny'); return false; } const from = f.job, free = !!f.free;
+  if (from) hFolkFree(f); if (f.post) hPostFree(f); f.free = 0; f.was = from || (free ? '-' : null); f.draft = 1; f.draftDay = hTownDay(); HJOB.pick = null;
+  hSay(f.n + (from ? ' leaves the ' + hJobName(from) + ' and' : '') + ' waits at the drill yard. TRAIN them there, or they go back ' + (from ? 'to the ' + hJobName(from) : free ? 'to the free hands' : 'to the town') + ' tomorrow.', '#8ff5e6');
+  hAssign(); hDirty(); sfx('ui'); return true;
+}
+// a building's card, opened from a list (the ledger shuts so that it can be seen)
+function hJobCard(key) { if (!key) return; closeUI(); TOWN.place = null; TOWN.sel = key; TOWN.razeAsk = null; HJOB.pick = null; sfx('ui'); }
+
+// ---------------- the eye that follows one of the town ----------------
+function hJobFollow(f) {
+  const u = HU.cmd; if (HJOB.follow && HJOB.follow.n === f.n) { HJOB.follow = null; sfx('ui'); return; } if (!u || f.out || f.in) { sfx('deny'); return; }
+  HJOB.follow = { n: f.n, ux: u.x, uy: u.y }; closeUI(); TOWN.sel = null; sfx('ui');
+}
+// (14-view.js hCamStep) the view on them instead of the warden, until the warden walks off, a foe comes near, or they go
+// in or out past the lamps. Says whether it led the view
+function hFollowCam(al) {
+  const F = HJOB.follow, u = HU.cmd, C = BALANCE_CONFIG.hands.follow; if (!F || !u || !HS) return false; const f = HS.folk.find(q => q.n === F.n);
+  if (!f || f.out || f.in || HWD.danger || HWD.fall > 0 || hypot(u.x - F.ux, u.y - F.uy) > C.stop) { HJOB.follow = null; return false; }
+  TOWN.camX += (lerp(f.px, f.x, al) - TOWN.camX) * C.ease; TOWN.camY += (lerp(f.py, f.y, al) - 12 - TOWN.camY) * C.ease; return true;
+}
+// (8-panels.js) who the eye is on, at the top of the screen, and the way to let go
+function hFollowHud(c, uw) {
+  const F = HJOB.follow, f = F && HS.folk.find(q => q.n === F.n); if (!f) return; const d = hFolkDoing(f), s = 'FOLLOWING ' + f.n.toUpperCase() + ': ' + d[1], bw = 34, w = min(uw - 16, textW(s) + bw + 22), x = round((uw - w) / 2), y = 28;
+  hPlate(c, x, y, w, 15, 'glass'); hit(x, y, w, 15, () => { }); c.drawImage(HUI_IC.eye, x + 4, y + 4); drawText(c, fitText(s, w - bw - 22), x + 14, y + 4, HUI.paper);
+  hBtn(c, x + w - bw - 3, y + 2, bw, 11, 'STOP', () => { HJOB.follow = null; sfx('ui'); }, { tag: 'btn:stop following', tip: [['STOP FOLLOWING', HUI.gold, HUI_IC.eye], ['the view goes back to you. walking off does the same', HUI.dim]] });
+}
+
+// ---------------- buildings with nobody at them (5.4) ----------------
+// over every yard and workshop with no hands: a mark at the top of it
+function hJobMarks(c) {
+  const S = HS; if (!S || TOWN.cmdv) return; const x0 = TOWN.vl - 40, x1 = TOWN.vl + TOWN.vw + 40, y0 = TOWN.vt - 20, y1 = TOWN.vt + TOWN.vh + 60;
+  for (const key of hJobOrder()) {
+    const L = S.lots[key]; if (L.fire || hWorkers(key)) continue; const r = hLotRect(key); if (r[0] > x1 || r[0] + r[2] < x0 || r[1] > y1 || r[1] + r[3] < y0) continue;
+    const s = 'UNWORKED', w = textW(s) + 14, x = round(r[0] + r[2] / 2 - w / 2), y = round(r[1]) - 6, b = (TOWN.t >> 5) & 1;
+    c.fillStyle = '#120d1f'; c.fillRect(x - 1, y - 1, w + 2, 11); c.fillStyle = b ? '#5a1f24' : '#4a1a1f'; c.fillRect(x, y, w, 9); c.fillStyle = 'rgba(255,154,138,.35)'; c.fillRect(x, y, w, 1);
+    c.drawImage(HICON.folk, x + 2, y + 1); textS(c, s, x + 11, y + 1, '#ff9a8a');
+  }
+}
+// the kinds of goods with yards that make them and nobody at any: [res, keys]
+function hJobUnworked() { const by = {}; for (const k of hJobOrder()) { const r = hLotRes(HS.lots[k]); (by[r] = by[r] || []).push(k); } return Object.keys(by).filter(r => by[r].every(k => !hWorkers(k))).map(r => [r, by[r]]); }
+// (21-economy.js hBookStores) under the stores: 'stone: no one at the stonecutters' yard', each a way to the board.
+// Returns where the next line would go
+function hJobStoreLines(c, x, y, w, bot) {
+  let ly = y; for (const [r, keys] of hJobUnworked()) {
+    if (ly + 10 > bot) break; const s = r + ': no one at the ' + hJobName(keys[0]) + (keys.length > 1 ? ' or the others' : ''), hv = inR(x, ly - 1, w, 11);
+    if (hv) { c.fillStyle = 'rgba(226,72,59,.12)'; c.fillRect(x, ly - 1, w, 11); } c.drawImage(HICON[r], x + 2, ly); drawText(c, fitText(s, w - 15), x + 13, ly + 1, HUI.bad);
+    if (hv) TOWN.tip = [[r.toUpperCase() + ': NOBODY AT WORK', HUI.bad, HICON[r]], ['no ' + r + ' comes in while nobody works the ' + hJobName(keys[0]), HUI.paper], [(mobileDevice ? 'touch' : 'click') + ': the jobs board, in TOWN > PEOPLE', HUI.mute]];
+    hit(x, ly - 1, w, 11, () => hLedger('town', 'people'), false, 'btn:unworked ' + r); ly += 11;
+  }
+  return ly;
+}
+
+// ---------------- the board (35-ledger.js hTownPeople draws the town's line over it) ----------------
+// the rows, top to bottom: a red line for each trade that feeds the town with nobody at it; each yard in the list's
+// order, its people and its open places; then those drafted, the free hands, and the rest. Under one whose MOVE is
+// open, the yards they could go to, as many rows of buttons as it takes in w
+function hJobRows(w) {
+  const S = HS, out = [], P = hJobOrder();
+  const man = f => { out.push({ k: 'man', f }); if (HJOB.pick !== f.n) return; const D = hJobDests(f), room = w - 44; let row = [], rw = 0; for (const g of D) { const bw = hJobDestW(g); if (row.length && rw + bw > room) { out.push({ k: 'pick', f, g: row }); row = []; rw = 0; } row.push(g); rw += bw + 3; } out.push({ k: 'pick', f, g: row }); };
+  for (const r of BALANCE_CONFIG.hands.feed) { const ks = P.filter(k => hLotRes(S.lots[k]) === r); if (ks.length && ks.every(k => !hWorkers(k))) out.push({ k: 'red', r, key: ks[0] }); }
+  P.forEach((key, i) => { const F = S.folk.filter(f => f.job === key); out.push({ k: 'yard', key, i, of: P.length }); F.forEach(man); for (let j = F.length; j < hHands(S.lots[key]); j++) out.push({ k: 'open', key, j }); });
+  const grp = (t, sub, F) => { if (!F.length) return; out.push({ k: 'head', t, sub, n: F.length }); F.forEach(man); };
+  grp('AT THE DRILL YARD', 'drafted: TRAIN them there, or they go back tomorrow', S.folk.filter(f => !f.job && f.draft));
+  grp('FREE HANDS', 'they stay free until you move them', S.folk.filter(f => !f.job && !f.draft && f.free));
+  grp('NO YARD', 'at a post, building, or waiting for a place', S.folk.filter(f => !f.job && !f.draft && !f.free));
+  return out;
+}
+// where someone could go: each yard with an open place, and, for one standing free, the town's own choosing
+function hJobDests(f) { const out = hJobOrder().filter(k => k !== f.job && hWorkers(k) < hHands(HS.lots[k])).map(key => ({ key })); if (f.free) out.push({ need: 1 }); return out; }
+const hJobDestW = g => g.need ? textW('WHERE NEEDED') + 12 : min(96, textW(hJobName(g.key)) + 22);
+// up and down, as small marks on the list's buttons
+function hJobArrow(d) { return hUiCache('jobArrow' + d, () => { const [cv, g] = mk(5, 3); g.fillStyle = HUI.paper; for (let j = 0; j < 3; j++) { const r = d < 0 ? j : 2 - j; g.fillRect(2 - r, j, 1 + r * 2, 1); } return cv; }); }
+function hJobsBoard(c, x, y, w, h) {
+  const S = HS, J = hJobs(); hPlate(c, x, y, w, h, 'inset');
+  // (where newcomers go)
+  { const lab = 'NEW FOLK GO TO', ty = y + 4; drawText(c, lab, x + 6, ty + 2, HUI.dim); let bx = x + 12 + textW(lab);
+    for (const [id, n, d] of [['need', 'WHERE NEEDED', 'to the first yard on the list with an open place, as the town always did'], ['free', 'FREE HANDS', 'they stand with the free hands until you move them']]) { const bw = textW(n) + 12; hBtn(c, bx, ty, bw, 11, n, () => { if (J.to !== id) { J.to = id; hDirty(); sfx('ui'); hSay('New folk go ' + (id === 'free' ? 'to the free hands.' : 'where hands are wanted.'), '#8ff5e6'); } }, { on: J.to === id, tag: 'btn:job new ' + id, tip: [['NEW FOLK GO TO: ' + n, HUI.gold, HICON.folk], [d, HUI.dim]] }); bx += bw + 3; }
+    const kp = hWorkKeep(), s = kp ? 'the builders keep ' + kp + ' free' : 'the top of the list is filled first'; if (bx + 8 + textW(s) < x + w - 4) drawText(c, s, x + w - 6 - textW(s), ty + 2, kp ? HUI.sky : HUI.mute); }
+  const ly0 = y + 20, rh = 12, rows = hJobRows(w), fit = max(1, floor((y + h - 3 - ly0) / rh)), more = rows.length > fit, vis = more ? fit - 1 : fit;
+  pscroller({ x, y: ly0 - 2, w, h: vis * rh }, rows.length, vis); const top = UI.scroll;
+  if (!rows.length) wrapText('Nobody yet. Light the fire, raise a roof, keep a little food by: someone on the road will see it.', w - 24).forEach((l, i) => drawText(c, l, x + 8, ly0 + i * 10, HUI.dim));
+  rows.slice(top, top + vis).forEach((R, i) => hJobRow(c, R, x + 2, ly0 + i * rh, w - 4));
+  if (more) drawText(c, (top + 1) + ' to ' + min(rows.length, top + vis) + ' of ' + rows.length + '  (' + pwheel() + ')', x + 6, y + h - 11, HUI.mute);
+}
+function hJobRow(c, R, x, y, w) {
+  const S = HS, rh = 12;
+  if (R.k === 'red') {   // (a trade that feeds the town, with nobody at it)
+    c.fillStyle = 'rgba(226,72,59,.2)'; c.fillRect(x, y - 2, w, rh); c.fillStyle = '#e2483b'; c.fillRect(x, y - 2, 2, rh); c.drawImage(HICON[R.r], x + 5, y - 1);
+    const s = R.r === 'food' ? 'NOBODY BRINGS IN FOOD: the town will go hungry' : R.r === 'wood' ? 'NOBODY CUTS WOOD: the fire will burn down' : 'NOBODY BRINGS IN ' + R.r.toUpperCase();
+    drawText(c, fitText(s, w - 20), x + 16, y, '#ff9a8a'); if (inR(x, y - 2, w, rh)) TOWN.tip = [[s.split(':')[0], HUI.bad, HICON[R.r]], ['no hands at the ' + hJobName(R.key) + ': + on its row, or MOVE someone to it', HUI.paper]]; return;
+  }
+  if (R.k === 'head') { c.fillStyle = 'rgba(143,245,230,.06)'; c.fillRect(x, y - 2, w, rh); const s = R.t + ' ' + R.n; textS(c, s, x + 4, y, '#8ff5e6'); drawText(c, fitText(R.sub, w - 14 - textW(s)), x + 12 + textW(s), y, HUI.mute); return; }
+  if (R.k === 'yard') {
+    const L = S.lots[R.key], n = hWorkers(R.key), hands = hHands(L), r = hLotRes(L), nm = hJobName(R.key).toUpperCase(), q = hJobMoreFrom(R.key), red = !n && hJobFeeds(R.key);
+    c.fillStyle = red ? 'rgba(226,72,59,.14)' : 'rgba(255,211,90,.07)'; c.fillRect(x, y - 2, w, rh); c.fillStyle = HUI.br[2]; c.fillRect(x, y + rh - 3, w, 1);
+    hBtn(c, x + 1, y - 1, 9, 9, '', () => hJobPri(R.key, -1), { off: R.i <= 0, icon: hJobArrow(-1), tag: 'btn:job up ' + R.key, tip: [['UP THE LIST', HUI.gold], ['the town fills the yards from the top down, and takes for building and MORE HANDS from the bottom up', HUI.dim]] });
+    hBtn(c, x + 11, y - 1, 9, 9, '', () => hJobPri(R.key, 1), { off: R.i >= R.of - 1, icon: hJobArrow(1), tag: 'btn:job down ' + R.key, tip: [['DOWN THE LIST', HUI.gold], ['lower on the list: filled later, and the first to give a hand up', HUI.dim]] });
+    c.drawImage(HICON[r], x + 24, y - 1); const nx = x + 35, room = w - 70; textS(c, fitText(nm, min(room * .55, 130)), nx, y, HUI.gold); let sx = nx + min(textW(nm), min(room * .55, 130)) + 6;
+    sx += hPips(c, sx, y + 2, hands, n, HUI.sky, { s: 4, gap: 2 }) + 5; const st = n >= hands ? hJobCapWord(L) : n + ' of ' + hands + (n ? ' hands' : ' hands: UNWORKED'); drawText(c, fitText(st, x + w - 34 - sx), sx, y, n >= hands ? HUI.dim : n ? HUI.text : HUI.bad);
+    hBtn(c, x + w - 30, y - 2, 13, 11, '-', () => hJobFewer(R.key), { off: !n && hWant(L) <= 0, why: 'nobody here to free', tag: 'btn:job less ' + R.key, tip: [['FEWER HANDS', HUI.gold], [n ? hJobHandAt(R.key).n + ' stands free, and stays free until you move them' : 'the town leaves its places empty', HUI.dim]] });
+    hBtn(c, x + w - 15, y - 2, 13, 11, '+', () => hJobMore(R.key), { off: !q.f, why: q.why, tag: 'btn:job more ' + R.key, tip: [['MORE HANDS', HUI.gold], ...hJobMoreTip(R.key)] });
+    return;
+  }
+  if (R.k === 'open') {
+    const q = hJobMoreFrom(R.key), s = 'an open place: ' + hJobOpenWhy(R.key); c.fillStyle = 'rgba(255,236,200,.18)'; c.fillRect(x + 14, y + 3, 4, 1);
+    drawText(c, fitText(s, w - 60), x + 23, y, HUI.mute); if (!q.f) return;
+    hBtn(c, x + w - 32, y - 2, 30, 11, 'FILL', () => hJobMore(R.key), { tag: 'btn:job fill ' + R.key + ' ' + R.j, tip: [['FILL THIS PLACE', HUI.gold], ...hJobMoreTip(R.key)] }); return;
+  }
+  if (R.k === 'pick') {   // (the yards someone could go to: a press sends them)
+    drawText(c, 'to', x + 24, y, HUI.mute); let bx = x + 30 + textW('to'); if (!R.g.length) { drawText(c, fitText('every yard is full: RAISE one, or build another', x + w - bx), bx, y, HUI.mute); return; }
+    for (const g of R.g) {
+      const bw = hJobDestW(g); if (g.need) hBtn(c, bx, y - 2, bw, 11, 'WHERE NEEDED', () => hJobNeed(R.f), { tag: 'btn:job to need ' + R.f.n, tip: [['WHERE NEEDED', HUI.gold], ['back to the town to place: the first yard on the list with an open place', HUI.dim]] });
+      else { const L = S.lots[g.key]; hBtn(c, bx, y - 2, bw, 11, hJobName(g.key), () => hJobSend(R.f, g.key), { icon: HICON[hLotRes(L)], left: 1, tag: 'btn:job to ' + g.key + ' ' + R.f.n, tip: [['TO THE ' + hJobName(g.key).toUpperCase(), HUI.gold, HICON[hLotRes(L)]], [hWorkers(g.key) + ' of ' + hHands(L) + ' hands there now', HUI.dim]] }); }
+      bx += bw + 3;
+    }
+    return;
+  }
+  // (one of the town: their name, what they are doing, and what can be done with them)
+  const f = R.f, d = hFolkDoing(f), ix = x + (f.job ? 14 : 4), open = HJOB.pick === f.n, bar = !!hKindOn('barracks'); let bx = x + w;
+  if (open) { c.fillStyle = 'rgba(255,211,90,.08)'; c.fillRect(x, y - 2, w, rh); }
+  c.drawImage(HICON.folk, ix, y - 1); c.fillStyle = HMOOD_COL[hMoodOf(f)]; c.fillRect(ix + 7, y + 5, 2, 2); drawText(c, f.n, ix + 11, y, HUI.gold);   // (a pip in the colour of their mood)
+  const btn = (lab, fn, o) => { const bw = lab ? textW(lab) + 10 : 13; bx -= bw; hBtn(c, bx, y - 2, bw, 11, lab, fn, o); bx -= 2; };
+  btn('', () => hJobFollow(f), { icon: HUI_IC.eye, on: !!HJOB.follow && HJOB.follow.n === f.n, off: !!(f.out || f.in), why: f.out ? 'out past the lamps' : 'indoors', tag: 'btn:job follow ' + f.n, tip: [['FOLLOW ' + f.n.toUpperCase(), HUI.gold, HUI_IC.eye], ['the view goes with them until you walk off', HUI.dim]] });
+  if (f.draft) btn('TRAIN', () => hJobCard(hKindOn('barracks')), { main: 1, tag: 'btn:job train ' + f.n, tip: [['TO THE DRILL YARD', HUI.gold, HUI_IC.sword], ['its card: TRAIN takes the drafted first', HUI.dim]] });
+  else if (bar) { const why = hJobDraftWhy(f); btn('DRAFT', () => hJobDraft(f), { off: !!why, why, tag: 'btn:job draft ' + f.n, tip: [['DRAFT ' + f.n.toUpperCase(), HUI.gold, HUI_IC.sword], ['off their work to wait at the drill yard for TRAIN. not trained by tomorrow, they go back to it', HUI.dim]] }); }
+  if (!f.free || f.draft) btn('FREE', () => hJobFreeOne(f), { tag: 'btn:job free ' + f.n, tip: [['FREE ' + f.n.toUpperCase(), HUI.gold], ['they stand with the free hands, and stay there until you move them', HUI.dim]] });
+  btn('MOVE', () => { HJOB.pick = open ? null : f.n; sfx('ui'); }, { on: open, tag: 'btn:job move ' + f.n, tip: [['MOVE ' + f.n.toUpperCase(), HUI.gold], ['to another yard: choose it on the row below', HUI.dim]] });
+  const tx = ix + 15 + max(48, textW(f.n)), say = f.job ? d[1] : d[0] + ': ' + d[1]; if (bx - 4 > tx + 12) drawText(c, fitText(say, bx - 4 - tx), tx, y, f.job || f.post ? HUI.dim : HUI.mute);
+  if (inR(x, y - 2, bx - x, rh)) TOWN.tip = hFolkTip(f);
+}
+
+// ---------------- TOWN > BUILDINGS: every building, a row each, that opens its card (5.13) ----------------
+function hJobHouses() { const ks = Object.keys(HB), S = HS; return ['0p', ...Object.keys(S.lots).filter(k => S.lots[k].lv > 0 || S.lots[k].up).sort((a, b) => ks.indexOf(S.lots[a].k) - ks.indexOf(S.lots[b].k) || hLotAt(a)[0] - hLotAt(b)[0])]; }
+// what is to be said of one in a line, and in what colour
+function hJobHouseWord(key) {
+  const S = HS, L = S.lots[key]; if (key === '0p') return [S.fire ? 'town level ' + HROMAN[S.fire] + ': ' + HFIRE[S.fire].n.toLowerCase() : 'cold: wood would wake it', S.fire ? HUI.dim : HUI.bad];
+  if (L.fire) return ['ON FIRE', HUI.bad]; if (L.up) return [(L.lv ? 'raised to level ' + (L.lv + 1) : 'going up') + ': ' + round(L.b * 100) + '%', HUI.sky];
+  const lv = 'level ' + L.lv + ' of ' + HB[L.k].lv.length; if (!hJob(HB[L.k])) return [lv, HUI.dim]; const n = hWorkers(key), m = hHands(L);
+  return [lv + ', ' + n + ' of ' + m + ' hands' + (n ? '' : ': unworked'), n ? HUI.dim : HUI.bad];
+}
+function hLedBuildings(c, x, y, w, h) {
+  const S = HS, keys = hJobHouses(), cols = w >= 420 ? 2 : 1, cw = floor((w - (cols - 1) * 4) / cols), rh = 18, rows = ceil(keys.length / cols), fit = max(1, floor((h - 12) / rh)), more = rows > fit, vis = more ? fit - 1 : fit;
+  drawText(c, (mobileDevice ? 'touch' : 'click') + ' one for its card: its hands, raising it, taking it down', x + 2, y, HUI.dim);
+  pscroller({ x, y: y + 11, w, h: vis * rh }, rows, vis); const top = UI.scroll;
+  keys.slice(top * cols, (top + vis) * cols).forEach((key, i) => {
+    const bx = x + (i % cols) * (cw + 4), by = y + 11 + floor(i / cols) * rh, L = S.lots[key], hv = inR(bx, by, cw, rh - 2), [s, col] = hJobHouseWord(key), nm = key === '0p' ? 'THE HEARTH' : L.up && !L.lv ? HB[L.k].lv[0].n : hDef(L).n;
+    hPlate(c, bx, by, cw, rh - 2, 'inset'); if (hv) { c.fillStyle = 'rgba(255,211,90,.09)'; c.fillRect(bx, by, cw, rh - 2); c.fillStyle = HUI.gold; c.fillRect(bx, by, 1, rh - 2); }
+    hThumb(c, key === '0p' ? hHearthSpr() : hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), bx + 2, by + 1, 24, rh - 4);
+    textS(c, fitText(nm, cw - 34), bx + 30, by + 1, HUI.gold); drawText(c, fitText(s, cw - 34), bx + 30, by + 9, col);
+    if (hv) TOWN.tip = key === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], [s, HUI.dim], ['its card: raising it, and what it needs', HUI.mute]] : [...hLotTip(key, L), ['its card: ' + (hJob(HB[L.k]) ? 'its hands, ' : '') + 'raising it, taking it down', HUI.mute]];
+    hit(bx, by, cw, rh - 2, () => hJobCard(key), false, 'btn:card ' + key);
+  });
+  if (more) drawText(c, (top + 1) + ' to ' + min(rows, top + vis) + ' of ' + rows + '  (' + pwheel() + ')', x + 4, y + h - 10, HUI.mute);
+}
+
+// (8-panels.js hCardLot) a building's picture on its card, standing on a strip of ground under the evening sky: a low one
+// (a pit, a row of crops) is a scene in its frame rather than a small thing at the foot of an empty box (5.13). Twice
+// its size where that fits
+function hCardPic(c, s, x, y, w, h) {
+  const g = 9, by = y + h - g, k = s.w * 2 <= w && s.h * 2 <= by - y ? 2 : 1, dw = s.w * k, dh = s.h * k, mid = y + round((by - y) * .55);
+  c.fillStyle = '#1b1828'; c.fillRect(x, y, w, mid - y); c.fillStyle = '#272236'; c.fillRect(x, mid, w, by - mid);
+  c.fillStyle = '#2f3b24'; c.fillRect(x, by, w, g); c.fillStyle = '#4a5a32'; c.fillRect(x, by, w, 1); c.fillStyle = '#243019'; c.fillRect(x, by + 4, w, g - 4);
+  if (dw > w || dh > by - y + 3) hThumb(c, s, x, y, w, by - y + 3); else c.drawImage(s.cv, round(x + (w - dw) / 2), by + 3 - dh, dw, dh);
+}
+
+// ---------------- a press on the world that finds the building meant (5.13) ----------------
+// the town is home while the warden stands anywhere on its ground (a field may lie well south of the road)
+const hJobOnGround = u => !!u && hAtHome(u.x) && u.y > HPLAN.top - 40 && u.y < HPLAN.bot + 40;
+// what is under the pointer: as hPlanAt has it, else a building a few pixels off, or whose ground in front is its own
+// (the drill yard's straw men)
+function hJobPlanAt(x, y) {
+  const k = hPlanAt(x, y); if (k) return k; const C = BALANCE_CONFIG.hands, u = HU.cmd; let best = null, bd = 1e9;
+  if (u && Math.hypot(x - u.x, y - (u.y - 8)) < C.self) return null;   // (a press on the warden is a blow, never a building's fringe)
+  for (const key in HS.lots) { const r = hLotRect(key), fr = C.front[HS.lots[key].k] || 0, dx = max(r[0] - x, 0, x - (r[0] + r[2])), dy = max(r[1] - y, 0, y - (r[1] + r[3] + fr)), d = dx + dy; if (d <= C.pick && d < bd) { bd = d; best = key; } }
+  return best;
+}
+// the pointer the view leans after: held still while it is on a building, so the building holds still under it (taken
+// afresh on each building it comes to)
+function hLeanPt() { const k = TOWN.hoverKey; if (!BALANCE_CONFIG.hands.lean || !k || !HJOB.lean || HJOB.leanK !== k) { HJOB.lean = [mouse.x, mouse.y]; HJOB.leanK = k; } return HJOB.lean; }
+
+// ---------------- the council, said one way everywhere (5.10) ----------------
+// the council's idle line, on its card and on UPGRADES alike: how many things it could learn now; or, when only the
+// store stands in the way, the cheapest of them and what it lacks ('(30 wood, you have 7)'; of two, '(30 wood, 6 iron;
+// you have 7, 2)'); or what else stands in the way. [line, colour, the line without the numbers: QUESTS has two short
+// lines for it, and leads to UPGRADES]
+function hCouncilIdle() {
+  const can = HTECH.filter(T => !hResearchWhy(T)); if (can.length) { const s = can.length === 1 ? 'one thing it could learn now: ' + can[0].n : can.length + ' things it could learn now: choose one'; return [s, HUI.good, s]; }
+  const sum = T => HCOST.reduce((a, r, k) => a + ((T.c && T.c[k]) | 0), 0), cost = HTECH.filter(T => /^not enough /.test(hResearchWhy(T))).sort((a, b) => sum(a) - sum(b));
+  if (cost.length) {
+    const T = cost[0], lack = HCOST.map((r, k) => [r, (T.c && T.c[k]) | 0]).filter(([r, n]) => n > HS.stock[r]), s = 'nothing you can afford: the cheapest is ' + T.n;
+    const why = lack.length === 1 ? lack[0][1] + ' ' + lack[0][0] + ', you have ' + floor(HS.stock[lack[0][0]]) : lack.map(([r, n]) => n + ' ' + r).join(', ') + '; you have ' + lack.map(([r]) => floor(HS.stock[r])).join(', ');
+    return [s + ' (' + why + ')', HUI.bad, s];
+  }
+  const T = HTECH.filter(q => !hTech(q.id)).sort((a, b) => a.tier - b.tier)[0], s = T ? 'nothing it can learn yet: ' + T.n + ' ' + hResearchWhy(T) : 'it has learned all there is'; return [s, HUI.mute, s];
+}
+// how long something has to go, as the day says it: 'done before dusk', 'done tomorrow', 'done in 3 days' (never in hours)
+const hDoneWord = d => d < .02 ? 'nearly done' : 'done ' + hWhenWord(d);
 
 // ============================================================
 //  THE HEARTH: account sign-in, a two-choice town menu, and the player's saved private town.

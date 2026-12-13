@@ -94,7 +94,8 @@ def taken(R):
     A = R['after']; return bool(got) and all(got[r] == (A['lost'][r], A['left'][r]) and abs(A['left'][r] + A['lost'][r] - R['pre'][r]) <= 1 for r in got)
 t.check('and what was taken beside what is left, as it truly was', all(taken(R) for R in RUNS), [[x for x in R['card'] or [] if 'taken' in x] for R in RUNS])
 t.check("a day of the fire's wood is kept: they never take it", all(R['after']['stock']['wood'] >= min(STOCK['wood'], R['start']['keep']) for R in RUNS), [(R['after']['stock']['wood'], R['start']['keep']) for R in RUNS])
-t.check('the fire is doused, and says when it catches again, and how to relight it', all(R['after']['doused'] > 2300 and 'catches again in about 2 hours' in R['after']['line'] and 'hold' in R['after']['line'] for R in RUNS), [R['after']['line'] for R in RUNS])
+# (5.10: as the day says it, 'before dusk' or 'tonight', never in hours: 90-flow.js hWhenWord)
+t.check('the fire is doused, and says when it catches again, and how to relight it', all(R['after']['doused'] > 2300 and re.search(r'catches again (before dusk|tonight|before dawn|tomorrow)', R['after']['line']) and 'hour' not in R['after']['line'] and 'hold' in R['after']['line'] for R in RUNS), [R['after']['line'] for R in RUNS])
 t.check("the goal turns to the way back: relight the hearth", all(R['after']['goal'] == 'RELIGHT THE HEARTH' for R in RUNS), [R['after']['goal'] for R in RUNS])
 up = '-' + str(int(far['after']['fireDay'] + .5)) + ' a day'
 t.check("the fire's upkeep shows by the wood, over this world's day as the wood's tooltip has it: '" + up + "'", all(any(h == up for h in R['hud']) for R in RUNS), [[h for h in R['hud'] if 'a day' in h] for R in RUNS])

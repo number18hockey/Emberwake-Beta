@@ -8,6 +8,8 @@
 //      a toast, the news. The news gives way first, then a toast waits, then the fire's words wait
 //    - no banner starts over a building in hand, or while a question waits (one marked now: 1, a horn on the road, does not wait)
 //    - no toast starts, or goes on, while a foe is near; one whose turn comes late (stale) is dropped: the chronicle has it
+//    - (5.10) a toast of something as it happens (o.now: the council has learned a thing) goes ahead of the rest and is
+//      dropped if it cannot start within `now`, whatever holds it: never told late. The feed had it at once
 //    - a deed won while a banner is young is written under the banner; two deeds together share one toast
 //    - a line of the fire's words that is no longer true when its turn comes (its ok() is false), or has waited too long,
 //      is dropped, and one being spoken stops when it stops being true
@@ -101,8 +103,9 @@ function hMsgTick() {
   // the toasts: the stale ones dropped, the first shown when it is calm and there is room, by the game's clock. (4.8)
   // While a banner, a card or a question is up or waiting, they wait (one being shown, too), and so does their stale clock
   const T = HUI.toasts, busy = hMsgBusy(); HMSG.toastOn = 0;
-  if (busy) for (const q of T) q.at = min(G.time, q.at + 1);
-  while (T.length && T[0].t === 0 && !T[0].keep && G.time - T[0].at > C.stale) T.shift();
+  if (busy) for (const q of T) if (!q.now) q.at = min(G.time, q.at + 1);
+  while (T.length && T[0].t === 0 && !T[0].keep && G.time - T[0].at > (T[0].now ? C.now : C.stale)) T.shift();
+  for (let i = T.length - 1; i > 0; i--) if (T[i].now && G.time - T[i].at > C.now) T.splice(i, 1);   // (5.10: one of something as it happens is told then, or not at all: the feed had it at once)
   if (T.length && !busy) { const q = T[0], go = hMsgCalm() && !UI.open && (q.t > 0 || hMsgRoomFor('toast')); if (go) { q.t++; if (q.t > C.toast) T.shift(); else HMSG.toastOn = 1; } }
   // (4.8) a region's name (15-warden.js marks it reg) gives way to a banner of something done: one waiting behind such a
   // banner is let go (you are there, and the map has its name); one up when such a banner comes behind it is let go too
@@ -121,7 +124,7 @@ function hToast(title, sub, col, ic, o) {
     const d = T.find(q => q.deed && q.t < C.deedMerge); if (d) { d.names.push(o.deed); d.title = 'DEEDS: ' + d.names.join(', '); d.sub = (d.sub ? d.sub + '  ' : '') + sub; return; }
     T.push({ title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, deed: 1, names: [o.deed] }); return;
   }
-  const q = { title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, keep: !!(o && o.keep) };
+  const q = { title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, keep: !!(o && o.keep), now: !!(o && o.now) };   // (o.now: told as it happens or dropped, its clock never held: BALANCE_CONFIG.msg.now)
   if (o && o.first) { if (T.length) T[0].t = 0; T.unshift(q); } else T.push(q);
   if (T.length > 6) { const i = T.findIndex((x, j) => j > 0 && !x.keep); T.splice(i > 0 ? i : 1, 1); }
 }

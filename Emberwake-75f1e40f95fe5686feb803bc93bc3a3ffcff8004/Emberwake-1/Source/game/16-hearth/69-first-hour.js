@@ -155,7 +155,7 @@ function hHearthNear(put) {
 }
 function hHearthCard() { if (TOWN.sel === '0p') { TOWN.sel = null; sfx('ui'); return; } if (hPlaceHome()) { closeUI(); TOWN.place = null; TOWN.sel = '0p'; sfx('ui'); } }
 // the fire, put out by raiders: how long until it can be coaxed back (4.12)
-const hDousedWhen = () => { const h = HS.doused / (36000 / 24); return h < 1 ? 'within the hour' : 'in about ' + round(h) + (round(h) === 1 ? ' hour' : ' hours'); };   // (a town day is 36000 ticks)
+const hDousedWhen = () => hWhenWord(HS.doused / 36000);   // (a town day is 36000 ticks. 5.10: said as the day says it, 'before dawn', never in hours: 90-flow.js)
 const hDousedLine = () => HS && HS.doused > 0 ? 'doused: it catches again ' + hDousedWhen() + ', or hold ' + hKeyE() + ' at it with ' + BALANCE_CONFIG.raid.sack.relight + ' wood' : '';
 // (4.12) the warden coaxes a doused fire back early: raid.sack.relight wood, from the pack or the store, E held at it
 function hRelight() {
