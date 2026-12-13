@@ -123,11 +123,11 @@ function hSpotWhy(kind, box, skip, grow) {
   if (why) return why;
   // the ground kept clear about the hearth, the walls and gates, the places of the wild, and every other building (with
   // the step before its door)
-  const mid = hMid(); for (const n in B.kept) { const q = B.kept[n]; if (hBoxHit(box, [mid + q[0], q[1], mid + q[2], q[3]])) return HKEPT[n] + ' is kept clear'; }
+  const mid = hMid(); for (const n in B.kept) { if (B.keptFrom[n] && S.fire < B.keptFrom[n]) continue; const q = B.kept[n]; if (hBoxHit(box, [mid + q[0], q[1], mid + q[2], q[3]])) return HKEPT[n] + ' is kept clear'; }   // (keptFrom: the market place waits for the market)
   for (const b of C.blocks) if (!b.lot && hBoxHit(box, [b.x0, b.y0, b.x1, b.y1])) return b.wall || b.g ? 'the wall is in the way' : 'something stands here';
   // (with the step before each door kept: two decorations need none between them, 58-decor.js)
-  const dec = !!HB[kind].decor;
-  for (const k in S.lots) { if (k === skip) continue; const b = hLotBox(k), m = dec && HB[S.lots[k].k].decor ? 0 : 8; if (hBoxHit([x0, y0, x1, y1 + m], [b[0], b[1], b[2], b[3] + m])) return grow ? 'no room to grow: the ' + HB[S.lots[k].k].n.toLowerCase() + ' is in the way' : 'too close to the ' + HB[S.lots[k].k].n.toLowerCase(); }
+  const dec = !!HB[kind].decor, [fw0, fd0] = hFoot(kind, 1, 0), small = fw0 <= B.step.upTo && fd0 <= B.step.upTo;
+  for (const k in S.lots) { if (k === skip) continue; const b = hLotBox(k), m = dec && HB[S.lots[k].k].decor ? 0 : small ? B.step.small : B.step.big; if (hBoxHit([x0, y0, x1, y1 + m], [b[0], b[1], b[2], b[3] + m])) return grow ? 'no room to grow: the ' + HB[S.lots[k].k].n.toLowerCase() + ' is in the way' : 'too close to the ' + HB[S.lots[k].k].n.toLowerCase(); }
   for (const k in S.ruins) if (!S.lots[k] && hBoxHit(box, hRuinBox(k))) chk.ruin.push(k);
   return '';
 }
@@ -327,6 +327,7 @@ function hClaimDraw(c, k, kind) {
   const wash = (cx, cy, rx, ry, p) => { c.beginPath(); for (let i = 0; i <= 96; i++) { const q = at(cx, cy, rx, ry, i / 96 * TAU, p); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); } c.fill(); };
   c.fillStyle = 'rgba(255,211,90,.05)'; wash(A.cx, A.cy, A.rx, A.ry, e); for (const r of A.rings) wash(r[0], r[1], r[2], r[2], 1);
   const col = 'rgba(255,211,90,' + (.5 + .3 * k).toFixed(3) + ')'; ring(A.cx, A.cy, A.rx, A.ry, e, col, 5); for (const r of A.rings) ring(r[0], r[1], r[2], r[2], 1, col, 5);
+  if (kind !== 'brazier' && kind !== 'campfire' && kind !== 'clear' && kind !== 'pave') for (const n in B.kept) { if (B.keptFrom[n] && HS.fire < B.keptFrom[n]) continue; const q = B.kept[n], x0 = A.cx + q[0], w = q[2] - q[0], h = q[3] - q[1]; c.fillStyle = 'rgba(226,72,59,' + (.08 + .04 * k).toFixed(3) + ')'; c.fillRect(x0, q[1], w, h); c.fillStyle = 'rgba(255,154,154,.35)'; for (let i = 0; i < w; i += 6) { c.fillRect(x0 + i, q[1], 3, 1); c.fillRect(x0 + i, q[3] - 1, 3, 1); } const t = HKEPT[n]; drawText(c, t, round(x0 + (w - textW(t) * .5) / 2), round(q[1] + h / 2 - 3), 'rgba(255,200,200,.6)', .5); }   // (2.7: the grounds kept clear, tinted and named)
   if (kind === 'brazier') { const R = B.brazier.reach; ring(A.cx, A.cy, A.rx + R, A.ry + R, e, 'rgba(255,154,61,' + (.3 + .2 * k).toFixed(3) + ')', 9); }
   if (kind === 'campfire') { const u = HU.cmd; if (u) ring(u.x, u.y, B.wayfire.near, B.wayfire.near, 1, 'rgba(255,154,61,' + (.35 + .2 * k).toFixed(3) + ')', 9); }
 }
@@ -338,7 +339,9 @@ function hFreeMarks(c) {
 }
 // where the thing in hand would go now: { x, y, why, chk }, worked out once for each square it is over
 function hPlaceGhost() {
-  const P = TOWN.place; if (!P || P.k === 'gate' || P.k === 'clear' || P.k === 'pave') return null; const [x, y] = hGridAt(P.k, TOWN.mx, TOWN.my, P.seed, P.lv), key = x + ',' + y + ':' + TOWN.t;
+  const P = TOWN.place; if (!P || P.k === 'gate' || P.k === 'clear' || P.k === 'pave') return null; let [x, y] = hGridAt(P.k, TOWN.mx, TOWN.my, P.seed, P.lv);
+  if (!P.move && !HB[P.k].decor && P.k !== 'brazier' && P.k !== 'campfire' && hFreeWhy(P.k, x, y, { seed: P.seed })) { const sn = hRoomSnap(P.k, x, y); if (sn) { x = sn[0]; y = sn[1]; } }   // (2.7: it snaps to the nearest place it could go)
+  const key = x + ',' + y + ':' + TOWN.t;
   if (P.g && P.g.key === key) return P.g; const why = P.move ? hConMoveWhy(P, x, y) : hFreeWhy(P.k, x, y, { seed: P.seed }); return P.g = { x, y, why, chk: HFREE.chk, key, at: x + ',' + y };   // (one being moved: 59-construct.js)
 }
 // over the ground while it is in hand: the squares it would take, green where it will go and red where it will not;

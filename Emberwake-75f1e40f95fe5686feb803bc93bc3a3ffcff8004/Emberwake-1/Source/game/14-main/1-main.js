@@ -513,7 +513,7 @@ function frameStep(now) {
   if (G.manual) return;
   if (G.state === 'play' && (UI.open !== 'pause' || WORLD.arena || netLive())) {
     G.tscale += ((G.slowT > 0 ? .3 : 1) - G.tscale) * .25; acc += dt * 60 * G.tscale * hearthSpeed(); let n = 0;   // (the Hearth: the day can be hurried, slowed to command by, or stopped over the war table)
-    const most = shared ? 30 : 6;
+    const most = shared ? 30 : typeof hRestMost === 'function' && hearthOver() ? hRestMost() : 6;   // (resting by the fire until dawn: the night goes by in seconds. 16-hearth/69-first-hour.js)
     // (the clock stands still in a hit-stop, so the arena's sends keep their own count through one)
     while (acc >= 1 && n < most) { if (G.hitstop > 0) { G.hitstop--; tickParts(); G.shake *= .86; if (WORLD.arena && (G.hsN = (G.hsN | 0) + 1) % 3 === 0) netSend(); } else safeTick(); acc -= 1; n++; }
     if (n >= most) acc = 0;

@@ -39,7 +39,7 @@ const BALANCE_CONFIG = {
     // where each is looked for, out from the hearth: across (toward the nearest outlaws' camp, or away from it where it
     // is less than 0) and down the screen (the road runs at 184)
     at: { sign: 900, oldfire: 372, watch: 1080, watchY: 40, smithy: -960, smithyY: 290, runes: 140, runesY: 560 },
-    brazier: { wood: 4, fire: 2 },                          // relighting the cold brazier: the wood, and the hearth's level it waits for
+    brazier: { wood: 4, fire: 2, reach: 52 },               // relighting the cold brazier: the wood, the hearth's level it waits for, and how near you must stand (it sits off the road: the prompt reaches up to the street)
     watch: { wood: 14, stone: 8, see: 1300, spot: 1700 },   // repairing the watchtower; how far it shows the country, and sees a raid
     smithy: { wood: 10, stone: 12 },                        // repairing the forge
     smelt: { ore: 2, wood: 1, iron: 1, hold: 50 },          // one smelting at it: what it takes and gives, and how long it is held
@@ -48,7 +48,8 @@ const BALANCE_CONFIG = {
     grove: { r: 190, logs: 4 },                             // the old timber: how wide, and how many fallen logs lie at its edge
     ore: 3,                                                 // ore lying at the outcrop's foot
     sign: 520,                                              // how much of the country about the camp the signpost shows
-    scout: 420                                              // how near the palisade you must come to have scouted it
+    scout: 420,                                             // how near the palisade you must come to have scouted it (walking in: the overlook is the safe way)
+    overlook: { at: 300, r: 30, clear: 200, wall: 240 }     // a cairn on the ridge this far before the palisade, on the hearth's side: counting them from it scouts it without a fight; it stands 'wall' px or more outside the stakes (so the men at the gate are 200 px off), and other bands' ground is kept 'clear' px further off it (halved, then none, where the country is crowded)
   },
   // ---- out on the roads: something met every little while, and the waystones (16-hearth/49-wayside.js) ----
   // A walk along a road is about 100 pixels a second (a run, 130; through thick wood, 50)
@@ -112,7 +113,16 @@ const BALANCE_CONFIG = {
     // fall.stoneNear); its region's roads are quicker underfoot (road times) and lamps are hung along them every lamp
     // pixels; and see pixels of the country about it go on your map
     // (wake: no longer read. A fall once woke the warden at any lit stone within this far of it, however far from home)
-    stone: { cost: { wood: 4, ember: 1 }, hold: 60, safe: 700, rest: 110, heal: 3, wake: 3200, road: 1.25, see: 800, lamp: 240 },
+    stone: { cost: { wood: 4, ember: 1 }, hold: 60, safe: 700, rest: 110, heal: 3, wake: 3200, road: 1.25, see: 800, lamp: 240,
+      clear: 250,   // no den, barrow or camp is laid within this of a waystone (the place moves, not the stone), and no beast's leash reaches into it
+      first: 1 },   // the stone nearest the hearth is lit for its wood alone (1: yes): the road home is open from day 1
+    // the quiet road (2.11): until the stone nearest the hearth is lit, and for the first days days of the town, the
+    // hearth's own stretch of country and the stone's are quiet: no ambush or scouts' bivouac among what is met along
+    // their roads (kinds), and no den's pack, barrow's husks or camp's outlaws come at whoever of yours walks there,
+    // unless they walk into the place itself (poke: how far past its edge counts as walking into it)
+    // provoked: ticks a band struck by one of yours stays roused to the quiet ground's walkers; path: what the way-finder
+    // pays for a tile within a hostile place's reach (its edge + poke + skirt), so that yours walk round it where they can
+    quiet: { days: 2, kinds: ['ambush', 'patrol'], poke: 24, provoked: 900, path: 4, skirt: 20 },
     // travel between them: from a lit waystone, the hearth or a place of yours (within near pixels of it), to another.
     // On the way the day goes on as the road would take it at k times a walk (pace pixels a second), at most most of a day
     fast: { pace: 99, k: 1.5, most: .25, near: 60 }
@@ -245,10 +255,10 @@ const BALANCE_CONFIG = {
     // room for what that level lets the town build: two deep beside the road from a spark (a tent, a stockpile, a
     // woodcutters' camp and a field, round the green and the market place), four deep from a campfire (a great hall or a
     // beast pen past the green, or past the market place over the road)
-    land: { cy: 184, rx: [80, 200, 300, 350, 400, 460, 520, 580, 580], ry: [56, 84, 124, 130, 136, 144, 152, 160, 160], tier: [20, 6], round: 4, deepest: 160 },
+    land: { cy: 184, rx: [80, 240, 320, 350, 400, 460, 520, 580, 580], ry: [56, 100, 136, 150, 160, 160, 160, 160, 160], tier: [20, 6], round: 4, deepest: 160 },   // (2.7: room for the first five goals from a spark, and for the 4-by-4s from a great fire)
     // a border brazier, once lit, claims a ring of ground about it (r) past the walls. It must be set within reach of land
     // already claimed, and the town keeps no more of them than most[the fire's level]
-    brazier: { r: 104, reach: 80, most: [0, 0, 1, 2, 2, 3, 3, 4, 4] },
+    brazier: { r: 150, reach: 80, most: [0, 0, 1, 2, 2, 3, 3, 4, 4] },   // (r 150: its ring holds a building of the largest size the town can raise, 2.7)
     // a wayfire may be lit anywhere the warden can see from where they stand (near), and the town keeps most of them
     wayfire: { near: 200, most: 4, heal: 1.5 },
     // how many squares of the grid each kind covers, across and deep. A building whose picture grows wider than that as
@@ -263,10 +273,16 @@ const BALANCE_CONFIG = {
     },
     // the works that may stand outside the land
     frontier: ['brazier', 'campfire'],
-    // ground about the hearth that nothing is ever built on, each [from, to] across from the fire's middle, and from..to
-    // down the screen: the hearth's own square; the green beside it (its benches and the belfry); and the market place
-    // over the road (the stalls, the cookfire, the notice board and the fountain)
-    kept: { square: [-46, 124, 46, 174], green: [-64, 120, 90, 168], market: [-88, 200, 88, 230] },
+    // ground about the hearth that nothing is built on, each [from, to] across from the fire's middle, and from..to down
+    // the screen: the hearth's own square (its benches and the belfry stand in it); and the market place over the road
+    // (the stalls, the cookfire, the notice board and the fountain), kept only from the fire that brings the stalls
+    kept: { square: [-56, 120, 56, 174], market: [-60, 200, 60, 240] },
+    keptFrom: { market: 3 },   // the fire's level from which each kept ground is kept (none named: always)
+    // the step before a building's door, kept clear of the next building: for a small kind (2 by 2 or less) and a big one
+    step: { small: 2, big: 8, upTo: 2 },   // (upTo: a kind whose foot is this many squares or fewer each way is small)
+    // while a building is in hand: the ghost snaps to the nearest good spot within snap cells; the land is read for good
+    // spots every every ticks (shown as soft plots), and the camera's lean toward the pointer is held still
+    place: { snap: 2, every: 15, camStill: 1 },
     // felling the trees off a square of ground (a 16-pixel tile): the wood it gives, how long one pair of hands takes
     // (in ticks), how many hands go to it at once, and how much may be marked at a time
     clear: { wood: 2, ticks: 150, hands: 3, most: 240 },
@@ -283,7 +299,7 @@ const BALANCE_CONFIG = {
     // (the more of them, the more they are in each other's way); the four together are a full crew. The warden standing
     // within near pixels of its ground adds warden. hands: while something is going up, so many of the town's people are
     // kept from their trades to build it (the last trades in the order give theirs up first: food is kept to the end)
-    work: { base: 8, ref: 14, curve: .76, min: 4, crew: [1, .8, .65, .55], warden: 1.5, near: 34, hands: 2 }
+    work: { base: 8, ref: 14, curve: .76, min: 4, crew: [1, .8, .65, .55], warden: 1.5, near: 34, hands: 2, hand: 1.5 }   // (hand: holding E at the blueprint, your work counts this many times more. 52-works.js)
   },
   // ---- the paths the town's people wear into the ground (47-freeform.js) ----
   // A square of ground a body walks over gains one (a whole crossing of it); every fadeEvery ticks all of it is kept
@@ -451,7 +467,7 @@ const BALANCE_CONFIG = {
   // ---- a fall, and the waking after it (16-hearth/15-warden.js, 64-waking.js) ----
   // down: ticks on the ground before the waking
   // grace: ticks after waking in which nothing can harm the warden and no foe may choose them (it ends early when they
-  // strike); safeR: the warden never wakes with a foe nearer than this
+  // strike). 600: ten seconds, so a woken warden is never felled again within 10 s of waking (was 300); safeR: the warden never wakes with a foe nearer than this
   // clearR: whatever is still nearer than this to where they wake is moved off first; and at home, every wild thing in
   // the town is driven off before they wake
   // stoneNear: a place still held by something hostile this near a lit waystone, and nobody wakes at that stone
@@ -461,7 +477,7 @@ const BALANCE_CONFIG = {
   // home: RETURN TO THE HEARTH. t: ticks on the road; food: what it costs the store (what there is, if there is less;
   // nothing at all from nearer the fire than `free`); far: past this far from the fire, a raid's alert offers it; offer:
   // ticks the offer stands after waking away from home
-  fall: { down: 150, grace: 300, safeR: 250, clearR: 200, stoneNear: 300, out: 180, weary: { breath: .6, run: .92 }, home: { t: 120, food: 6, free: 320, far: 800, offer: 1500 } },
+  fall: { down: 150, grace: 600, safeR: 250, clearR: 200, stoneNear: 300, out: 180, weary: { breath: .6, run: .92 }, home: { t: 120, food: 6, free: 320, far: 800, offer: 1500 } },
   //
   // ---- a raid (16-hearth/7-raids.js, 63-director.js) ----
   raid: {
@@ -523,7 +539,53 @@ const BALANCE_CONFIG = {
     farR: 500, farT: 600,   // ...or the warden has been further than farR from it for farT ticks (10 s); nearer than farR it falls back to you, else to its posts
     leash: 600,   // past this many pixels beyond the land, a squad on FOLLOW asks once whether to come (or goes home)
     waitR: 150,   // a soldier out of bed waits in the town while the squad's anchor is further than this past the land
-    guardR: 200   // struck, you are defended by every soldier within this of you, whatever their order
+    guardR: 200,   // struck, you are defended by every soldier within this of you, whatever their order
+    // a place on the war table is "watched", and no party is sent to it (you are to lead them), while it is awake and the
+    // warden is within its edge + warden, or one of yours is within its edge + ours: at the place, not at a post in the
+    // town a way off (was 260, which kept the war table from ever hunting a den near the town's edge)
+    watch: { warden: 440, ours: 120 }
+  },
+  //
+  // ---- what is said on the screen, and when (16-hearth/68-messages.js) ----
+  //
+  // ---- the nights (16-hearth/69-first-hour.js) ----
+  night: {
+    first: { wolves: 2, edge: 110, byDay: 2 },   // the first dark with the fire lit: so many wolves come to the light's edge (this far past the land), up to this day of the town
+    rest: { k: 40, most: 40 },   // rest until dawn: the game runs this many ticks a frame (the night goes by in seconds), everything moving with the clock
+    warm: { every: 10, hp: 1.5, away: .35 }   // with no foe near and no blow for a while you mend: this much every so many ticks by a lit fire at home (the warmth mark on your health), and away, below half health, this much (15-warden.js)
+  },
+  //
+  msg: {
+    early: 600,   // a town's first so many seconds of play: in them no more than `layers` layers of words stand at once
+    layers: 2,   // the layers of words that may stand at once in those minutes (the banner, the fire's words, a toast, the news)
+    stale: 600,   // a toast older than this many ticks (10 s) when its turn comes is dropped: the chronicle keeps it
+    toast: 300,   // how long a toast stands, in ticks of the game's clock (not in frames drawn)
+    gap: 40,   // the pause between one banner and the next, in ticks
+    deedFold: 120,   // a deed won within this many ticks of a banner is written under the banner instead of on a toast of its own
+    deedMerge: 90,   // two deeds within this many ticks of each other share one toast
+    sayStale: 1800,   // the fire's words wait at most this long (30 s) for their turn before they are dropped
+    spellWait: 2700,   // the first spell's lesson waits for the first building to be laid out, or this long (45 s) at most
+    dockNames: 10800,   // after the dock gains a button, it keeps every button's name this long (3 min) even where they are cramped
+    hint: 2   // a hint about a tool the warden has (salves, the emberkin, the bolt, a second field, the Houses) is given this often per town at most
+  },
+  //
+  // ---- gathering out in the country (16-hearth/15-warden.js, 10-country.js) ----
+  //
+  gather: {
+    reach: 36,   // how near a log, a stone or a bush the warden must stand to take from it, in pixels
+    mark: 60,   // within this of the warden a thing that can be gathered shows its glint and its key
+    back: 1.5,   // days before fallen wood within home of the hearth lies there again: the near forest keeps giving
+    home: 700,   // how far from the hearth counts as near home
+    wreck: 420,   // one wrecked cart is laid along the start road within this of the hearth, for early iron
+    drop: 44,   // the ring about the fire where the pack empties itself (shown while the pack holds anything)
+    door: 30   // and about a store's door
+  },
+  //
+  // ---- walking into things (16-hearth/12-units.js) ----
+  //
+  move: {
+    unstick: 18,   // ticks of no headway with a direction held before the warden is nudged free (about 0.3 s)
+    nudge: 2.5   // how far the nudge moves them, in pixels, along the thing they are held by
   },
   //
   // ---- a soldier's death (16-hearth/67-fallen.js) ----

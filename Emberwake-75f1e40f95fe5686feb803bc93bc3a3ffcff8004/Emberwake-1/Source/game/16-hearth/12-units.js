@@ -42,7 +42,7 @@ const hDist = (a, b) => hypot(a.x - b.x, a.y - b.y);
 // and a warden you have a truce with is not your enemy, nor you theirs (HU.truce, by team). Nobody may choose a warden
 // just woken, in the keep or on the road home (safeT), and a raid's people do not look for one who hides or has left the
 // town behind (noRaid): 64-waking.js
-function hHostile(u, o, d) { return o.team !== u.team && !o.calm && !u.calm && !(o.safeT > HU.t) && !(o.noRaid && u.raid) && !(HU.truce[o.team] && u.team === 0) && !(HU.truce[u.team] && o.team === 0) && !(o.sneak && d > 46 && hKindAt(o.x, o.y) === HK.wood); }
+function hHostile(u, o, d) { return o.team !== u.team && !o.calm && !u.calm && !(o.safeT > HU.t) && !(o.noRaid && u.raid) && !(HU.truce[o.team] && u.team === 0) && !(HU.truce[u.team] && o.team === 0) && !(o.sneak && d > 46 && hKindAt(o.x, o.y) === HK.wood) && !hWayQuietSpare(u, o); }   // (the quiet road's walkers: 49-wayside.js)
 // ---------------- who is near whom ----------------
 function hGridBuild() {
   const U = HU; if (!U.grid) { U.gw = HC.W >> 5; U.gh = HC.H >> 5; U.grid = new Array(U.gw * U.gh); } for (const i of U.used) U.grid[i].length = 0; U.used.length = 0;
@@ -106,7 +106,18 @@ function hMove(u) {
   u.blk = null; u.blkT = 0;
   if (vx || vy) {
     if (u.fly || hFree(u.x, u.y, u.r, u.team)) { u.x += vx; u.y += vy; }   // (in the air, or already inside something: nothing holds them)
-    else { let b = hFree(u.x + vx, u.y, u.r, u.team); if (!b) u.x += vx; else if (b !== 1) u.blk = b; else u.blkT = 1; b = hFree(u.x, u.y + vy, u.r, u.team); if (!b) u.y += vy; else if (b !== 1) u.blk = b; else u.blkT = 1; }   // (what held them: a thing that stands there, or the ground itself)
+    else {
+      let mv = 0, b = hFree(u.x + vx, u.y, u.r, u.team); if (!b) { u.x += vx; if (abs(vx) >= .05) mv = 1; } else if (b !== 1) u.blk = b; else u.blkT = 1; b = hFree(u.x, u.y + vy, u.r, u.team); if (!b) { u.y += vy; if (abs(vy) >= .05) mv = 1; } else if (b !== 1) u.blk = b; else u.blkT = 1;   // (what held them: a thing that stands there, or the ground itself)
+      // (2.14: held on one axis with nothing asked on the other, they slide along the thing: toward whichever side of it
+      // is nearer open ground. And held for a while with a direction pressed, a nudge sets them free)
+      if (u === HU.cmd && (u.blk || u.blkT) && want) { const M = BALANCE_CONFIG.move, sp = max(.6, want * .7);
+        if (abs(vy) < .05 && abs(vx) >= .05) { const up = !hFree(u.x, u.y - sp, u.r, u.team), dn = !hFree(u.x, u.y + sp, u.r, u.team); if (up && (!dn || (u.blk && u.y - u.blk.y0 < u.blk.y1 - u.y))) u.y -= sp; else if (dn) u.y += sp; }
+        else if (abs(vx) < .05 && abs(vy) >= .05) { const lf = !hFree(u.x - sp, u.y, u.r, u.team), rt = !hFree(u.x + sp, u.y, u.r, u.team); if (lf && (!rt || (u.blk && u.x - u.blk.x0 < u.blk.x1 - u.x))) u.x -= sp; else if (rt) u.x += sp; }
+        // (held on both: the corner of a thing, met aslant. They step clear of it by the shortest way, and the next step slides)
+        else if (!mv && u.blk && u.blk.x1 !== undefined) { const b = u.blk, es = [[-(u.x + u.r - b.x0), 0], [b.x1 - (u.x - u.r), 0], [0, -(u.y + u.r - b.y0)], [0, b.y1 - (u.y - u.r)]].sort((p, q) => (abs(p[0]) + abs(p[1])) - (abs(q[0]) + abs(q[1])));
+          for (const [ex, ey] of es) { const X = u.x + sign(ex) * min(sp, abs(ex) + .5), Y = u.y + sign(ey) * min(sp, abs(ey) + .5); if (!hFree(X, Y, u.r, u.team)) { u.x = X; u.y = Y; break; } } }
+        if (u.stuck >= M.unstick) { for (const [ox, oy] of [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) { const X = u.x + ox * M.nudge, Y = u.y + oy * M.nudge; if (!hFree(X, Y, u.r, u.team) && !hFree(X + vx, Y + vy, u.r, u.team)) { u.x = X; u.y = Y; u.stuck = 0; break; } } } }
+    }
     if (!hInCountry(u.x, u.y, 4)) { u.x = clamp(u.x, HC.x0 + 5, HC.x0 + HC.W - 5); u.y = clamp(u.y, HC.y0 + 5, HC.y0 + HC.H - 5); }
   }
   const sp = hypot(u.x - u.px, u.y - u.py); u.moving = sp > .12 ? min(1, sp / u.spd) : 0; if (u.moving) u.walk += sp * .2;

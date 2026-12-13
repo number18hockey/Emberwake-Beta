@@ -107,12 +107,22 @@ function hArmyCap() { let n = 0, b = 0; for (const k in HS.lots) { const L = HS.
 const hFreeHand = () => HS.folk.find(q => !q.job && !q.out && !q.in) || HS.folk.find(q => !q.job && !q.out);
 function hTrainWhy(cls) {
   const C = HCLS[cls]; if (!hKindOn('barracks')) return 'needs a drill yard'; if (C.need && hBarLv() < C.need) return 'needs a BARRACKS, not a yard'; if (C.heal && !hKindOn('healer')) return 'needs a HEALER in the town'; if (HS.army.length >= hArmyCap()) return 'no room: a bigger barracks holds more';
-  if (!hFreeHand()) return 'nobody is free: it takes someone with no trade'; const lack = hLack(C.c); return lack ? 'not enough ' + lack : '';
+  if (!hFreeHand()) return 'nobody is free: DRAFT a hand (above), or raise a tent for more people'; const lack = hLack(C.c); return lack ? 'not enough ' + lack : '';
+}
+// (2.13: one of the town's people leaves their work and waits at the yard with no trade, so that TRAIN has someone to take.
+// The one whose work matters least goes first: made goods before gathered, gathered before food. Not trained by the
+// next day, they go back to work)
+function hDraftOne() {
+  const S = HS, F = S.folk, pick = F.filter(f => f.job && !f.out && !f.in && S.lots[f.job]).sort((a, b) => hWorkOrder(S.lots[b.job]) - hWorkOrder(S.lots[a.job]))[0];
+  if (!pick) { sfx('deny'); hSay('Nobody is at work to draft. More people come when there are beds for them: raise a tent.', '#ff9a8a'); return false; }
+  const was = hDef(S.lots[pick.job]).n.toLowerCase(); hFolkFree(pick); pick.draft = 1; pick.draftDay = hTownDay(); hDirty(); sfx('ui');
+  hSay(pick.n + ' leaves the ' + was + ' and waits at the yard. TRAIN them now, or they go back to work tomorrow.', '#8ff5e6'); return true;
 }
 function hTrain(cls) {
   if (hTrainWhy(cls)) { sfx('deny'); return false; } const C = HCLS[cls], F = HS.folk, f = hFreeHand(), cnt = [0, 0, 0]; for (const a of HS.army) cnt[a.sq]++;
   F.splice(F.indexOf(f), 1); hPay(C.c);
   HS.army.push({ id: HS.aid = (HS.aid | 0) + 1, n: f.n, sk: f.sk, c: cls, xp: hTech('veteran') ? HRANK_XP[1] : 0, hp: 1, sq: cnt.indexOf(min(...cnt)), tr: round(C.t * 60 * (hCreed('drill') ? .5 : 1)), k: 0, w: 0, u: null, aw: 0, day: hTownDay(), raids: 0 });   // (day: when they took up arms; raids: raids stood. 67-fallen.js tells them at the end)
+  for (const q of F) if (q.draft) q.draft = 0;   // (a soldier made: anyone else drafted goes back to work)
   hSay(f.n + ' takes up the ' + C.w + '. Training at the yard.', '#8ff5e6'); hAssign(); hDirty(); sfx('craft', 0); return true;
 }
 // a soldier is let go: back to the town, with no trade
@@ -229,7 +239,7 @@ function hDrillTick(n) {
 // the armoury: better arms and armour for every soldier at once
 function hArmsWhy(k) {
   const L = k === 'w' ? HARMS_W : HARMS_A, T = L[(HS.arms[k] | 0) + 1]; if (!T) return 'the best there is';
-  if (hForgeArms() < T.forge) return T.forge >= 3 ? 'needs an ARMOURY' : 'needs a FORGE';   // (with the craft of the smiths of strongholds taken: 53-conquest.js) const nf = hTreeArmsFire(T); if (nf && HS.fire < nf) return hNeedFire(nf);
+  if (hForgeArms() < T.forge) return T.forge >= 3 ? 'needs an ARMOURY' : 'needs a FORGE'; /* (with the craft of the smiths of strongholds taken: 53-conquest.js) */ const nf = hTreeArmsFire(T); if (nf && HS.fire < nf) return hNeedFire(nf);
   const lack = hLack(T.c); return lack ? 'not enough ' + lack : '';
 }
 // (paid now, and made at the forge for a while before every soldier has it: 52-works.js. Pressed again, it is stopped)
@@ -508,10 +518,12 @@ function hCardBarracks(c, tx, ly, tw, key, L) {
   const S = HS, n = S.army.length, cap = hArmyCap(), free = S.folk.filter(f => !f.job && !f.out).length;
   { const lab = 'THE ARMY', bw = textW(lab) + 30, can = n && ([0, 1, 2].some(i => !hDrillWhy(i)) || ['w', 'a'].some(k => !hArmsWhy(k)));
     hBtn(c, tx + tw - 11 - bw, ly - 13, bw, 11, lab, hArmyPage, { icon: HUI_IC.sword, main: !!can, tag: 'btn:army', tip: [['THE ARMY', HUI.gold, HUI_IC.sword], ["each squad's drill, the armoury, and what every rank learns", HUI.dim], [can ? 'something can be done there now' : 'the ledger, at ARMY (K)', can ? HUI.good : HUI.mute]] }); }
-  c.drawImage(HUI_IC.sword, tx, ly); drawText(c, 'soldiers ' + n + ' of ' + cap, tx + 11, ly, n < cap ? HUI.text : HUI.bad); { const s = 'idle hands: ' + free, sx = tx + 11 + textW('soldiers ' + n + ' of ' + cap) + 12; c.drawImage(HICON.folk, sx, ly); drawText(c, s, sx + 10, ly, free ? HUI.text : HUI.bad); } ly += 12; let bx = tx; const bw = min(52, floor((tw - 4) / HCLS_K.length) - 2);
+  c.drawImage(HUI_IC.sword, tx, ly); drawText(c, 'soldiers ' + n + ' of ' + cap, tx + 11, ly, n < cap ? HUI.text : HUI.bad); { const s = 'idle hands: ' + free, sx = tx + 11 + textW('soldiers ' + n + ' of ' + cap) + 12; c.drawImage(HICON.folk, sx, ly); drawText(c, s, sx + 10, ly, free ? HUI.text : HUI.bad);
+    // (2.13: nobody idle: DRAFT, beside the count, frees one of the town's people for the yard, so you never hunt for a free hand)
+    if (!free && n < cap) { const dw = textW('DRAFT') + 24, dx = sx + 10 + textW(s) + 8; if (dx + dw <= tx + tw) hBtn(c, dx, ly - 3, dw, 12, 'DRAFT', hDraftOne, { icon: HICON.folk, main: 1, tag: 'btn:draft', tip: [['DRAFT A HAND', HUI.gold, HICON.folk], ['one of the town leaves their work and waits here with no trade, so TRAIN has someone to take', HUI.paper], ['not trained by tomorrow, they go back to work', HUI.mute]] }); } } ly += 12; let bx = tx; const bw = min(52, floor((tw - 4) / HCLS_K.length) - 2);
   const stack = HCLS_K.some(k => hCostW(HCLS[k].c) > bw - 2);   // (a narrow card: each cost one above the other, so none runs into the next)
   for (const k of HCLS_K) { const C = HCLS[k], why = hTrainWhy(k); c.fillStyle = C.pip; c.fillRect(bx + 2, ly + 15, bw - 4, 1);
-    hBtn(c, bx, ly, bw, 14, C.n, () => hTrain(k), { off: !!why, why, tag: 'btn:train ' + k, tip: [['TRAIN A ' + C.n, HUI.gold, HUI_IC.sword], ...wrapText(C.d, 190).map(l => [l, HUI.paper]), [why || 'trains for ' + C.t + 's of daylight', why ? HUI.bad : HUI.mute]] });
+    hBtn(c, bx, ly, bw, 14, C.n, () => hTrain(k), { off: !!why, why, tag: 'btn:train ' + k, tip: [['TRAIN A ' + C.n, HUI.gold, HUI_IC.sword], ...wrapText(C.d, 190).map(l => [l, HUI.paper]), ['trains for ' + C.t + 's of daylight', HUI.mute]] });
     if (stack) { let cy = ly + 18; HCOST.forEach((r, j) => { const n = C.c[j] | 0; if (!n) return; const one = HCOST.map((q, m) => m === j ? n : 0); hCostRow(c, one, bx + 1, cy, false); cy += 9; }); } else hCostRow(c, C.c, bx + 1, ly + 18, false); bx += bw + 2; }
   ly += stack ? 40 : 31;
   // each squad's drill, at a glance; and what everyone carries and wears

@@ -49,7 +49,7 @@ const HLORE_K = Object.keys(HLORE);
 // a page found: into the grimoire, and its first line into the feed
 function hLoreGive(key) {
   const W = HS && HS.witch, L = HLORE[key]; if (!W || !L || W.lore.includes(key)) return false; W.lore.push(key); G.dirty = true;
-  hToast('LORE: ' + L.t, 'a page for the grimoire (' + (mobileDevice ? 'GRIMOIRE' : 'B') + ')', '#e0c890', typeof HWIC !== 'undefined' ? HWIC.lore : null);
+  hToast('LORE: ' + L.t, 'a page for the grimoire (' + hGrimKey() + ')', '#e0c890', typeof HWIC !== 'undefined' ? HWIC.lore : null);
   const s = L.d.match(/^[^.!?]*[.!?]/); hSay(s ? s[0] : L.d, '#d8c8a0'); return true;
 }
 

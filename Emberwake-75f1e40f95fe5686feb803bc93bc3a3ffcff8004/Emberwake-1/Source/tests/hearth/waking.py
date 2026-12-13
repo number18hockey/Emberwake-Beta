@@ -166,15 +166,24 @@ t.js("for (const u of HU.list) if (u.team !== 0 && u !== HU.cmd) u.gone = true; 
 
 # ---------------- the way home when the town is hit ----------------
 t.js("for (const a of HS.army) a.w = 0; hArmyRecall(); TOWN.ask = null; TOWN.report = null; TOWN.repq = []; for (let i = 0; i < 30; i++) tick()")
-t.js("(%s)(%s)" % (GO, json.dumps([mid + 1200, 184, 2])))
+# (1,200 px out along the road, where nothing hostile is about: a world may put a den or a band by the road just there)
+# (and none of the country's places that are lived in, a camp or a den, within reach: they put their people down only when you come near)
+far = t.js("(() => { let best = null, bs = -1e9; for (const [dx, dy] of [[1200, 184], [-1200, 184], [1200, 150], [-1200, 150], [1250, 220], [-1250, 220], [1300, 184], [-1300, 184], [1150, 260], [-1150, 260], [1350, 120], [-1350, 120]]) { const x = hMid() + dx; let sc = 1e9; hNear(x, dy, 340, o => { if (hAlive(o) && o.team !== 0) sc = min(sc, hypot(o.x - x, o.y - dy) - 340); }); for (const s of HC.sites) if (s.kind !== 'grove' && !hLandOf(s).c && !hLandOf(s).own) sc = min(sc, hypot(s.x - x, s.y - dy) - s.r); if (sc > bs) { bs = sc; best = [x, dy, round(sc)]; } } return best; })()")
+t.js("(%s)(%s)" % (GO, json.dumps([far[0], far[1], 2])))
 r = t.js("(%s)('assault')" % RAID)
-seen = t.until("HS.raid && HS.raid.seen", 1200, 5)
-al = t.js("(() => { for (let i = 0; i < 120; i++) tick(); render(1); return [HWD.alert, %s, hRaidFar()]; })()" % SUB)
+# (the road's luck kept from putting a band down by the warden while the raid is awaited: what is checked is the way home)
+# (and whatever of the country's own comes out at the warden there while the raid is awaited is sent off: a camp a way
+# off puts its people down as you come near it, and a band at the warden's side rightly bars the road; it is the raid
+# at home, and the road home from it, that is checked)
+CLEAR = "for (const o of HU.list) if (o.team !== 0 && !o.raid && hAlive(o) && Math.hypot(o.x - HU.cmd.x, o.y - HU.cmd.y) < 600) o.gone = true"
+seen = t.until("(HWAY.beat = HU.t, (() => { %s })(), HS.raid && HS.raid.seen)" % CLEAR, 1200, 5)
+al = t.js("(() => { for (let i = 0; i < 120; i++) { HWAY.beat = HU.t; %s; tick(); } render(1); return [HWD.alert, %s, hRaidFar()]; })()" % (CLEAR, SUB))
 t.check('a raid at home reaches you 1,200 px away: an alert with the way home within 2 s', seen and al[0] and any(s and 'home lies' in s for s in al[1]) and al[2], al)
 t.js("render(1); render(1)"); t.shot('hearth_raid_alert_far.png')
 tags = [q for q in t.tags() if q[0] == 'btn:RETURN TO THE HEARTH']
 t.check('RETURN TO THE HEARTH is offered on the raid strip', len(tags) >= 1, [t.js("TOWN.ask && TOWN.ask.title"), t.js("hRaidFar()"), [q[0] for q in t.tags()][:16]])
-t.check("the road home can be taken in a raid (and only that road)", t.js("hTravelBar({ k: 'home' })") == '' and 'raid' in t.js("hTravelBar({ k: 'stone' })"), [t.js("hTravelBar({ k: 'home' })"), t.js("hTravelBar({ k: 'stone' })")])
+NEARBY = "(() => { const c = HU.cmd, out = []; hNear(c.x, c.y, 400, o => { if (hAlive(o) && o.team !== 0) out.push([o.pk || o.kind, o.team, Math.round(Math.hypot(o.x - c.x, o.y - c.y)), !!o.raid, !!o.calm, o.sq && o.sq.wb ? o.sq.wb.st : '']); }); return out; })()"
+t.check("the road home can be taken in a raid (and only that road)", t.js("hTravelBar({ k: 'home' })") == '' and 'raid' in t.js("hTravelBar({ k: 'stone' })"), [t.js("hTravelBar({ k: 'home' })"), t.js("hTravelBar({ k: 'stone' })"), t.js(NEARBY), far])
 if tags: t.click(tags[0][1], tags[0][2])
 ok = t.until("HU.cmd.st !== 'down' && !HWD.road && (HWD.in || Math.hypot(HU.cmd.x - hMid(), HU.cmd.y - HPLAN.fire) < 220)", 900, 5)
 w = t.js(WHERE)

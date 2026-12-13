@@ -227,20 +227,7 @@ function hTipDraw(c, lines) {
   if (two) { c.fillStyle = HUI.br[2]; c.fillRect(x + 5, y + 15, w - 10, 1); c.fillStyle = HUI.br[0]; c.fillRect(x + 5, y + 16, w - 10, 1); }
 }
 // ---------------- word of something done ----------------
-function hToast(title, sub, col, ic) { const T = HUI.toasts; if (T.some(q => q.title === title && q.sub === sub)) return; T.push({ title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0 }); if (T.length > 5) T.splice(1, 1); }
-// (between xl and xr when there is room there: clear of the column down the left and the map on the right; says where
-// it stands, [left, top, right, bottom, how solid], for the news down the left to give way to)
-function hToastDraw(c, y0, xl = 0, xr = VS.uw) {
-  const T = HUI.toasts; if (!T.length) return null; const q = T[0]; q.t++; if (q.t > 300) { T.shift(); return null; }
-  const room = xr - xl, fit = room >= 164, a = clamp(min(q.t / 14, (300 - q.t) / 30), 0, 1), subs = q.sub ? wrapText(q.sub, fit ? min(216, room - 34) : min(VS.uw - 54, 216)) : [];
-  const tw = max(textW(q.title), ...subs.map(l => textW(l))), w = tw + 34, h = max(19, 15 + subs.length * 9);
-  let x = round((VS.uw - w) / 2); if (fit && x < xl) x = xl + max(0, floor((room - w) / 2)); const y = round(y0 + (1 - min(1, q.t / 14)) * -10) + 4;
-  // (sealed, like a letter: its picture pressed into wax of its own colour)
-  c.globalAlpha = a; hPlate(c, x, y, w, h, 'card', q.col); hSeal(c, x + 12, y + round(h / 2), 7, q.ic, hWax(q.col));
-  textS(c, q.title, x + 24, y + 5, q.col);
-  subs.forEach((l, i) => drawText(c, l, x + 24, y + 15 + i * 9, HUI.paper)); c.globalAlpha = 1;
-  return [x, y, x + w, y + h, a];
-}
+// (hToast and hToastDraw: the message director, 68-messages.js. A toast stands down the left, under the task at hand)
 // ---------------- the interface's own small pictures ----------------
 function hUiIcons() {
   const Y = { y: '#ff7a2a', Y: '#ffb04a', o: '#ffd35a', O: '#fff1a8', d: '#6b4a2a' };

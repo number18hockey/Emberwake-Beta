@@ -54,9 +54,12 @@ t.js("HARMY.sel = 7; hOrder('hold', %d, HPLAN.walk)" % gx); t.js("(%s)(%s)" % (P
 t.js("for (let i = 0; i < %d; i++) tick()" % (O['quietT'] + 300))
 d = t.js(SQ)
 t.check('told to HOLD at the gate with no fight, they still hold it after the quiet time (the order needs a fight, or the open country, to end)', all(q[0] == 'hold' for q in d), d)
-t.js("(%s)(%s)" % (GO, json.dumps([mid + 1300, 184, 2]))); t.js("for (let i = 0; i < %d; i++) tick()" % (O['farT'] + 200))
-d = t.js(SQ)
-t.check('and you going far from the town does not end a HOLD inside it', all(q[0] == 'hold' for q in d), d)
+# (out there the warden is only away, not in a fight: whatever of the country stands near the spot is sent off, and no blow
+# lands, or a fall would bring every squad home, which is another rule)
+t.js("(%s)(%s)" % (GO, json.dumps([mid + 1300, 184, 2]))); t.js("for (const o of HU.list) if (o.team !== 0 && o !== HU.cmd && Math.hypot(o.x - HU.cmd.x, o.y - HU.cmd.y) < 700) o.gone = true; HU.cmd.inv = %d" % (O['farT'] + 260))
+t.js("for (let i = 0; i < %d; i++) tick()" % (O['farT'] + 200))
+d = t.js(SQ); far = t.js("[Math.round(HU.cmd.x - hMid()), HU.cmd.st, HWD.fall | 0]")
+t.check('and you going far from the town does not end a HOLD inside it', all(q[0] == 'hold' for q in d), [d, far])
 t.js("(%s)(%s)" % (GO, json.dumps([mid, fire + 30, 2]))); t.js("hArmyRecall(); for (let i = 0; i < 30; i++) tick()")
 
 # ---------------- a soldier out of bed waits in the town ----------------

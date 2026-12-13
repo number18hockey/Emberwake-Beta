@@ -40,8 +40,28 @@ function hBank(quiet) {
 }
 function hNodeLeft(n) {
   const D = HNODE[n.k]; if (!D) return 1; const q = HS.nodes[n.id];
-  if (abs(n.x - hMid()) < hTownHalf() + 24 && n.y > 96 && n.y < 262) return 0;   // (the town has grown over it)
+  if (abs(n.x - hMid()) < hTownHalf() + 24 && n.y > 96 && n.y < 262) return 0;   // (the town has grown over it: cleared once, for the store, by hNodeGrownSweep)
   if (!q) return D.of; if (q[1] && worldDays() >= q[1]) { delete HS.nodes[n.id]; return D.of; } return D.of - q[0];
+}
+// a thing lying where the light now reaches: your folk clear it, and what was left in it goes to the store (once)
+const HNODE_WHAT = { log: 'a fallen log', stone: 'a stone', berry: 'a berry bush', wreck: 'a wrecked cart', ore: 'a vein of ore', shard: 'a shard of ember', bundle: 'a bundle', crystal: 'a crystal' };
+function hNodeGrown(n) {
+  const D = HNODE[n.k], S = HS, q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); if (q[2]) return; q[2] = 1; const left = q[1] && worldDays() >= q[1] ? D.of : max(0, D.of - q[0]), n0 = left * D.per;
+  if (n0 > 0 && D.res && S.stock[D.res] !== undefined) { S.stock[D.res] = min(hCap(), S.stock[D.res] + n0); (HWD.grown || (HWD.grown = [])).push([HNODE_WHAT[n.k] || n.k, n0, D.res]); }
+  G.dirty = true;
+}
+// where the town's band has grown, whatever lay in it is cleared for the store: looked at in the tick when the band
+// changes (and once a second besides, for things laid down since), never on a look at a thing, so that drawing the
+// town, or saying what the goal wants, never changes what is in the store (1-hearth.js hearthStep)
+function hNodeGrownSweep() {
+  const h = hTownHalf(); if (HWD.grownHalf === h && TOWN.t % 60) return; HWD.grownHalf = h; const mid = hMid(), S = HS;
+  for (const n of HC.nodes) { if (!HNODE[n.k] || !(abs(n.x - mid) < h + 24 && n.y > 96 && n.y < 262)) continue; const q = S.nodes[n.id]; if (!q || !q[2]) hNodeGrown(n); }
+}
+// (several reached at once, one line for all of them: said at the end of the tick, 1-hearth.js hearthStep)
+function hNodeGrownSay() {
+  const L = HWD.grown; if (!L || !L.length) return; HWD.grown = null; const what = L.map(q => q[0]), got = {}; for (const q of L) got[q[2]] = (got[q[2]] | 0) + q[1];
+  const names = what.length > 1 ? what.slice(0, -1).join(', ') + ' and ' + what[what.length - 1] : what[0], sum = Object.keys(got).map(r => '+' + got[r] + ' ' + r).join(', ');
+  hSay('Your light reaches ' + names + ': cleared for the store. ' + sum + '.', HRES_COL[L[0][2]]);
 }
 function hNodeTake(n) {
   const D = HNODE[n.k], S = HS, u = HU.cmd; if (hNodeLeft(n) <= 0) return false;
@@ -49,7 +69,7 @@ function hNodeTake(n) {
   const soft = n.k !== 'shard' && n.k !== 'crystal', per = D.per + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0) + hGatherMore(), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); HFEEL.packFull = G.time; return false; }   // (hGatherMore: a nomad lives off the land, 61-modes.js)
   if (D.also) hPackAdd(D.also[0], D.also[1]);
   const q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); q[0]++; if (q[0] >= D.of) q[1] = D.back ? r2(worldDays() + D.back) : 0;
-  sfx(D.snd, 0); hPopAt(n.x, n.y - 18, '+' + k + ' ' + D.res, HRES_COL[D.res]); hFx('dust', n.x, n.y - 4, { life: 16 }); hFeelStrike(n, true); G.dirty = true;
+  sfx(D.snd, 0); hPopAt(n.x + 20, n.y - 12, '+' + k + ' ' + D.res, HRES_COL[D.res]); hFx('dust', n.x, n.y - 4, { life: 16 }); hFeelStrike(n, true); G.dirty = true;   // (the pop beside the prompt, not through it)
   if (hPackN() >= hPackCap()) { hSay('Your pack is full. Carry it home.', '#ffd35a'); HFEEL.packFull = G.time; }
   return hNodeLeft(n) > 0;
 }
@@ -102,7 +122,7 @@ function hCmdBrain(u) {
   if (pressed.KeyH) hUseSalve(); if (canBuild && pressed.KeyG) hThrowPot();
   if (canBuild) hWitchKeys(u);   // (Z X C V: the spells to hand, 28-witch.js)
 }
-function hCmdHurt(u, a, dmg, blocked) { if (!blocked && dmg > 0) { G.flash = max(G.flash, .22); G.flashCol = '190,40,40'; HWD.act = null; } }
+function hCmdHurt(u, a, dmg, blocked) { if (!blocked && dmg > 0) { G.flash = max(G.flash, .22); G.flashCol = '190,40,40'; const A = HWD.act; if (A && A.tough && !A.hits) A.hits = 1; else HWD.act = null; } }   // (2.11: a tough hold, the waystone's, takes one hit and goes on; the second breaks it)
 function hCmdFall(u, by) { u.st = 'down'; u.hp = 0; u.guard = 0; HWD.fall = 1; HWD.act = null; hFallNote(u, by); sfx('die', 0); G.shake = 6; hSay('You are down.', '#ff6b6b'); return true; }
 // (the waking: where, with what grace, at what cost. 64-waking.js)
 function hUseSalve() { const u = HU.cmd, g = HS.gear; if (!g.salve || u.hp >= u.maxhp || u.st === 'down') { sfx('deny'); return; } g.salve--; const n = round(u.maxhp * hSalveMend()); u.hp = min(u.maxhp, u.hp + n); sfx('heal', 0); hPopAt(u.x, u.y - 28, '+' + n, '#7ddc6f'); hFx('ring', u.x, u.y - 4, { life: 20, r: 16, col: '#7ddc6f' }); G.dirty = true; }
@@ -119,12 +139,17 @@ function hNearScan() {
   // one of yours, down: nothing matters more
   if (typeof hDownNear === 'function') hDownNear(put);
   if (S.drop) put(S.drop.x, S.drop.y, 22, { label: 'take up your pack', ref: S.drop, act: () => { for (const r of HRES) hPackAdd(r, S.drop.pack[r] | 0); S.drop = null; sfx('pickup', 0); hSay('You have your pack again.', '#7ddc6f'); } }, -8);
-  for (const n of HC.nodes) { if (n.cz || abs(n.x - u.x) > 24 || abs(n.y - u.y) > 24) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, 21, { label: 'crystal: only steel tools cut it', ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, 21, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k * hGatherK()), w: 8, h: 16, gather: true, act: () => hNodeTake(n) }); }   // (hGatherK: bog-iron tools, 60-explore.js)
+  const GR = BALANCE_CONFIG.gather.reach; for (const n of HC.nodes) { if (n.cz || abs(n.x - u.x) > GR || abs(n.y - u.y) > GR) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, GR, { label: 'crystal: only steel tools cut it', ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, GR, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k * hGatherK()), w: 8, h: 16, gather: true, act: () => hNodeTake(n) }, -4); }   // (hGatherK: bog-iron tools, 60-explore.js)
   if (hAtHome(u.x) && abs(u.y - 184) < 110) {
     for (const key in S.lots) { const L = S.lots[key]; if (!L.fire) continue; const r = hLotRect(key); put(r[0] + r[2] / 2, r[1] + r[3] + 4, 40, { label: 'beat out the fire', ref: L, hold: 70, h: 30, act: () => { hPutOut(key, 'You'); } }, -20); }
     for (const f of S.folk) if (!f.out && !f.in) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hFolkTalk(f) }, 6);
+    // (2.13: the drill yard's door opens its card, where soldiers are trained; after everything else here)
+    for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'barracks' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); put(mx, by + 4, 30, { label: 'the ' + hDef(L).n.toLowerCase() + ': train soldiers', ref: L, h: 12, act: () => { TOWN.sel = TOWN.sel === key ? null : key; sfx('ui'); } }, 4); }
+    // (2.8: the building going up: hold E at it and your hands count for more. Above 'talk to': the work comes first)
+    if (S.queue.length) { const key = S.queue[0], L = S.lots[key], N = L && L.up ? hNext(L) : null; if (N) { const [mx, by] = hLotAt(key); put(mx, by + 2, 46, { label: 'lend a hand: ' + N.n.toLowerCase(), ref: L, hold: 1e9, hand: key, prog: () => L.b, h: 12, act: () => {} }, -8); } }
     hVilNear(put); hLifeNear(put);   // (a dog to pat, whoever has come up the road: 55-homes.js)
     if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
+    else hHearthNear(put);   // (press: its card. hold: the road, or rest until dawn. 69-first-hour.js)
   }
   if (typeof hSiteNear === 'function') hSiteNear(put); if (typeof hBeastNear === 'function') hBeastNear(put);
   if (typeof hWildNear === 'function') hWildNear(put); if (typeof hSanctNear === 'function') hSanctNear(put); if (typeof hWayNear === 'function') hWayNear(put); if (typeof hBindNear === 'function') hBindNear(put);   // (the wild places, and a beast that can be bound: 30, 31)
@@ -133,7 +158,7 @@ function hNearScan() {
 }
 function hInteract() {
   const N = HWD.near; if (!N) return; if (!N.hold) { HWD.act = null; N.act(); hNearScan(); return; }
-  if (!HWD.act) HWD.act = { n: N.ref, t: 0, of: N.hold };
+  if (!HWD.act) HWD.act = { n: N.ref, t: 0, of: N.hold, press: N.press || null, hits: 0, tough: N.tough || 0, hand: N.hand || null };   // (press: what a short press does instead, when the key comes up early. hits: a hold that bears a blow, 49-wayside.js)
 }
 // a press on the world itself (the interface has had its turn first)
 function hWorldClick(btn) {
@@ -158,17 +183,17 @@ function hWardenTick() {
   hCmdGear();
   if (u.guard) HWD.spent = HU.t; if (HU.t - HWD.spent > 28 && u.stam < 100) u.stam = min(100, u.stam + .55 * hWearyK('breath'));   // (weary: the breath comes back slower)
   const home = hAtHome(u.x) && abs(u.y - 184) < 120;
-  if (HU.t % 10 === 0) { HWD.danger = hFoeNear(u, 170) ? 1 : 0; if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? 1.5 : u.hp < u.maxhp * .5 ? .35 : 0)); }
+  { const Wm = BALANCE_CONFIG.night.warm; if (HU.t % Wm.every === 0) { HWD.danger = hFoeNear(u, 170) ? 1 : 0; if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? Wm.hp : u.hp < u.maxhp * .5 ? Wm.away : 0)); } }
   if (HU.t % 6 === 0) hNearScan();
   // E (or F): at once, or held until the work is done; held on, it goes on to the next load
   const canBuild = onlineCanBuild(), canGather = onlineCanFight(), E = keys.KeyE || keys.KeyF, free = !UI.open && !G.dialog && !TOWN.cmdv;
   const canInteract = canBuild || canGather && !!HWD.near?.gather;
   if (canInteract && free && (pressed.KeyE || pressed.KeyF)) hInteract();
   if (!canInteract) HWD.act = null;
-  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n || !(canBuild || canGather && HWD.near.gather)) HWD.act = null; else if (++A.t >= A.of) { const again = HWD.near.act(); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
+  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n || !(canBuild || canGather && HWD.near.gather)) { if (!E && free && A.press && A.t < 12 && u.st === 'idle') A.press(); HWD.act = null; } else if (++A.t >= A.of) { const again = HWD.near.act(); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
   // home: what is on your back goes into the store when you come by the fire or a store's door
-  if (home && hPackN() && HU.t - HWD.bankT > 90) { const d = hStoreDoor(u.x); if (hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < 44 || hypot(u.x - d[0], u.y - d[1]) < 30) { HWD.bankT = HU.t; hBank(false); } }
+  if (home && hPackN() && HU.t - HWD.bankT > 90) { const d = hStoreDoor(u.x); if (hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < BALANCE_CONFIG.gather.drop || hypot(u.x - d[0], u.y - d[1]) < BALANCE_CONFIG.gather.door) { HWD.bankT = HU.t; hBank(false); } }
   // a new part of the country: its name, once
-  if (HU.t % 30 === 0) { const R = hRegAt(u.x, u.y); if (R.id !== HWD.reg) { if (HWD.reg >= 0 && !home) { G.banner = { text: R.name.toUpperCase(), sub: R.home ? 'the vale your fire stands in' : HBIO_N[R.bio] + (typeof hRegWord === 'function' ? hRegWord(R) : ''), t: 0 }; } HWD.reg = R.id; if (S.seen && !S.seen[R.id]) { S.seen[R.id] = 1; G.dirty = true; } } }
+  if (HU.t % 30 === 0 && hMsgCalm()) { const R = hRegAt(u.x, u.y); if (R.id !== HWD.reg) { if (HWD.reg >= 0 && !home) { G.banner = { text: R.name.toUpperCase(), sub: R.home ? 'the vale your fire stands in' : HBIO_N[R.bio] + (typeof hRegWord === 'function' ? hRegWord(R) : ''), t: 0 }; } HWD.reg = R.id; if (S.seen && !S.seen[R.id]) { S.seen[R.id] = 1; G.dirty = true; } } }
   if (HU.t % 300 === 0) { S.cmd = { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) }; }
 }

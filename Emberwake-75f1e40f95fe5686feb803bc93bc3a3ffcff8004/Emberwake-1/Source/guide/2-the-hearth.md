@@ -14,7 +14,7 @@ You are the warden: the one figure that is yours to walk.
 | **Left mouse** | strike, the way the mouse points. Three blows in a row, and the third is the heavy one: it lunges, hits harder, and everything stops for a heartbeat when it lands. Held down, the blows keep coming. Clicked while a blow is still going, the next one comes the moment it can |
 | **Right mouse** | guard, for as long as your breath lasts. Run out of breath behind it and your guard breaks |
 | **Space** | roll: the way you are going, or away from where you look. Nothing touches you for a moment. Pressed in the middle of a blow, the roll comes the moment the blow lands. With too little breath for it, the breath bar flashes red and you stay where you are |
-| **E** | use what you stand by. Most things want it **held**: cut wood, search a wreck, bind a wound, beat out a fire |
+| **E** | use what you stand by. Most things want it **held**: cut wood, search a wreck, bind a wound, beat out a fire, lend a hand at a blueprint. At the hearth a press opens its card; held at night it rests you until dawn, and held by day it takes the road (once there is one). A greyed prompt says why it cannot work |
 | **H** | a salve: nearly half your wounds, at once |
 | **G** | a fire pot, thrown where you look |
 | **Z X C V** | cast the spell on that key, at what the mouse points at (see *Witchcraft*) |
@@ -35,9 +35,9 @@ You are the warden: the one figure that is yours to walk.
 ## The screen
 
 - **Along the top** is the town at a glance: the fire, with the town's level and how much fuel it has, and the town's seal, which is its tier (see *The town's tiers*); then everything in the store, raw things first, then what the workshops make, then the rare things; your people against your beds; your renown; once the realm has opened, your silver; how fast the day goes; and the day and the hour. Point at any of it to be told what it is, where it comes from and what it is for, and click a store to open the ledger at **THE TOWN**, **STORES** (your people at **PEOPLE**, your renown at the deeds). When a store changes by more than a little, it lights up for a moment (green as it fills, red as it empties) with how much under it. The wood the fire burns one stick at a time does not.
-- **At the top left** is the task at hand: what would help most next, and how far along it is. Click it (or press **J**) for **QUESTS**. Under it the town's news: the three newest things said, a line each. Point at a line that is cut short to read all of it; everything said is kept in the chronicle (**QUESTS**, **CHRONICLE**).
+- **At the top left** is the task at hand: what would help most next, and how far along it is, with a marker in the world and on the small map for where it is done (or, short of something, where the nearest of it lies). Under it, when one would help, a hint of its own: salves, the emberkin, a second field, the Houses, each once. Click the task (or press **J**) for **QUESTS**. Under it the town's news: the three newest things said, a line each. Point at a line that is cut short to read all of it; everything said is kept in the chronicle (**QUESTS**, **CHRONICLE**).
 - **At the top right** is the country round you. Click it (or press **M**) for the war table.
-- **Along the foot** is the dock: **BUILD**, **TOWN**, **ARMY**, **FORGE**, **UPGRADES**, **QUESTS**, **MAP** and (once it has opened) **REALM**, each with its key over its corner. A gold mark on one means something can be done there now (a council sitting idle, a squad that can be drilled, something the forge can make you); a number on **REALM** is word in the realm you have not read.
+- **Along the foot** is the dock: **BUILD**, **TOWN**, **ARMY**, **FORGE**, **UPGRADES**, **QUESTS**, **MAP** and (once it has opened) **REALM**, each with its key over its corner. It grows with the town: only **QUESTS** before the fire is lit, **BUILD** and **FORGE** at the spark, **TOWN** with the first building, **ARMY** with a drill yard, **UPGRADES** with a hall, **MAP** from the second day, **REALM** at the campfire; a tab new to you is marked until you open it. A gold mark on one means something can be done there now (a council sitting idle, a squad that can be drilled, something the forge can make you); a number on **REALM** is word in the realm you have not read.
 - **At the bottom left** stand your wounds, your breath, your salves and fire pots, and what is on your back. Once you know a spell, the **spell strip** sits over your wounds: the four spells to hand, each with its key, shaded while it cools (with the seconds left) and reddened while you are short of the essence for it, and your essence along the bottom. Above them is a row for each squad, and over that **COMMAND** (**Tab**). When a blow lands on you, what it took stays pale on the life bar for a moment and then drains away; a salve flashes it green. The breath bar flashes red when you ask for more than you have, and the pack row when your pack is full. Badly hurt, the edges of the screen redden.
 - **Cards.** Click a building, the hearth or a gate and its card opens over the dock (in the middle, on a phone): what it is, its level in pips, what it does now, what the next level would do and what that costs (in red, what you are short of). Point at a greyed button and it says why it cannot be pressed (on a phone, keep a finger on it).
 - **Prices.** Point at anything with a price, in a card or the ledger, and each store it would take from is ringed along the top bar with how much it would take: green where there is enough, red where there is not.
@@ -82,9 +82,14 @@ The fire's light claims **the land**: a broad, rounded stretch of ground about t
 
 ## Start with nothing
 
-1. **Find wood.** Fallen wood lies along the road in both directions. Stand by a log and **hold E**.
+1. **Find wood.** Fallen wood lies along the road in both directions: a glint marks each log with wood left in it, with the key beside it. Stand by one and **hold E**. What you cut goes into your pack, and into the store when you walk by the fire (a ring at the fire says so).
 2. **Strike the spark.** Six pieces of wood wake the hearth: go to the ring of stones and press **E**.
-3. **Build.** Press **B** (or **BUILD** in the dock), choose a hide tent, and put it down on the land by the fire, where its squares show green. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutter's lodge and a field.
+3. **Build.** Press **B** (or **BUILD** in the dock), choose a hide tent, and put it down on the land by the fire, where its squares show green. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutter's lodge and a field. Each is done when it stands: stand by the blueprint and **hold E** to lend your own hands to it.
+4. **The campfire.** Twenty wood and ten stone raise the fire: the task points at the nearest log or stone while you are short, and at the hearth once you have them. Press **E** at the hearth for its card and **RAISE**.
+
+![The first night: the fire lit, and eyes at the edge of its light](pictures/hearth_night.jpg)
+
+The task at the top left points at where each of these is done, and the dock grows as the town does (see *The screen*). On the first night wolves come to the edge of the light and hover there: strike one and they run, or wait for the dawn. At the hearth after dark, **E** held rests you until dawn.
 
 While the town is young, the task at the top left says what would help most next, and it is worth following. The first three of it are the sanctuary's (below): **BUILD A WOODCUTTER'S LODGE** for the old timber of the grove, **REKINDLE THE BORDER BRAZIER** once the hearth is a campfire, and **SCOUT THE BANDIT PALISADE** once there is a stonecutters' yard. After those: a drill yard, a first soldier, the wolf den near home, a watchtower, a gate, a kennel, a mine and a bloomery, the war table, a saw pit, a moot hall and the council's first work, and on up to steel and a high beacon. After that it points at the next deed.
 
@@ -103,8 +108,9 @@ The town does not start in an empty wood. About the cold hearth, on the first mo
 | **THE IRON OUTCROP** | in the rock above the forge | ore lies at its foot, to be gathered like any other |
 | **THE GROVE** | the thickest stretch of wood near home | the giants of the wood stand close in it. At its edge nearest home is a woodsman's block, logs to cut, and a stack of cut timber (eight wood) to take, once |
 | **THE RUNIC SHRINE** | south of the town | kneel at it for the next rune you do not know, and twenty essence. After that it gives a blessing once a day: your wounds closed and thirty essence |
+| **THE OVERLOOK** | a cairn on the way to the outlaws' palisade, a way this side of it | from it the palisade's stakes are counted: how many hold it is told, and you are told to come back with soldiers. No fight is needed |
 
-**The palisade.** Go near enough to the outlaws' camp the signpost points to (you need not go in) and it is scouted: how many hold it is told, and the goal goes on. A town that has already taken or cleared the camp, or has a drill yard, is not asked to scout it.
+**The palisade.** Go near enough to the outlaws' camp the signpost points to (the overlook is near enough; you need not go in) and it is scouted: how many hold it is told, and the goal goes on. A town that has already taken or cleared the camp, or has a drill yard, is not asked to scout it.
 
 The sanctuary is laid out in every world, a world from before it was made too, as it was on the first morning.
 
@@ -114,7 +120,7 @@ The sanctuary is laid out in every world, a world from before it was made too, a
 
 ## The fire
 
-The fire is the town, and its level is the town's level: there are eight. Its light claims the land the town builds on, more of it at every level, and only lit ground can be built on. Each tier of the town past a camp makes it a little wider and deeper again. Click the hearth to raise it. Past a beacon, the fire also wants a council hall big enough to keep it, and the last two want things only the council can learn (see *The council*).
+The fire is the town, and its level is the town's level: there are eight. Its light claims the land the town builds on, more of it at every level, and only lit ground can be built on. Each tier of the town past a camp makes it a little wider and deeper again. Click the hearth (or press **E** at it) for its card: a map of the land the next fire would claim, laid over the country, what it costs, why it cannot be raised yet if it cannot, and **RAISE**. The card also makes a salve, wakes an emberkin, and takes the road once there is one to take. Past a beacon, the fire also wants a council hall big enough to keep it, and the last two want things only the council can learn (see *The council*).
 
 | | The fire | It costs | Its land, in squares (across, deep) | It also needs |
 | --- | --- | --- | --- | --- |
@@ -746,7 +752,11 @@ What has been used holds something again (perhaps something else) three days lat
 
 ### The waystones
 
-At the crossroads of every stretch of country but the home vale stands a **waystone**: a tall stone with an iron brazier on top, cold. On the corner map a cold one you have found is a grey mark, a lit one an orange one. Hold **E** at it to light it, for **4 wood and an ember** from your pack or the store (not with foes at hand). Lit, a waystone:
+At the crossroads of every stretch of country but the home vale stands a **waystone**: a tall stone with an iron brazier on top, cold. On the corner map a cold one you have found is a grey mark, a lit one an orange one. Hold **E** at it to light it, for **4 wood and an ember** from your pack or the store (not with foes at hand). The first one, the stone nearest the hearth, wants the wood alone, and stands on the quietest verge its stretch has, well clear of any den, barrow or camp.
+
+**The quiet road.** Until that first stone is lit, and for no more than the town's first two days, the home vale and the first stone's stretch are quiet. No ambush or scouts' bivouac waits along their roads. Nothing of the wild, the barrows or the outlaws there takes you for an enemy, unless you walk into its place or strike it first (then it is roused for a while). A raid on the town, and the wolves of the first night, are not held back by it. Whoever of yours walks the country goes round the reach of a den, barrow or camp where the land allows.
+
+Lit, a waystone:
 
 - **keeps the dark off its ground.** Nothing comes up out of the country near it: no ambush out of a wood, no husks out of the earth.
 - **mends** whoever of yours rests beside it.

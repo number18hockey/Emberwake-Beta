@@ -1,7 +1,7 @@
 # The others on the road: three wardens, each with a name, a hall and a temper of their own; a raid that comes up the
 # road and is fought at the gate; the telling of it afterwards; a rider with terms, and what a peace is worth;
 # their growing and their quarrels, as word on the road; and a hall taken, whose carts then come to you.
-import os, sys
+import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
 
@@ -32,8 +32,10 @@ t.js("TOWN.report = null; TOWN.repq = []; Object.assign(HS.stock, { wood: 250, s
 tags = [q for q in t.tags() if q[0] in ('btn:PAY', 'btn:REFUSE')]
 t.check('a rider comes with terms, to pay or to refuse', t.js("!!TOWN.ask") and len(tags) == 2, [t.js("TOWN.ask && TOWN.ask.title"), [q[0] for q in t.tags()][-6:]])
 t.shot('hearth_raid_rider.png')
+# (the rider's question gone once it is answered: another may follow it from the queue, a question of its own)
+q0 = t.js("TOWN.ask && TOWN.ask.title")
 t.click(tags[0][1], tags[0][2]); t.step(5)
-p = t.js("({ask: !!TOWN.ask, truce: HS.rivals[0].truce, day: hTownDay(), flag: HU.truce[3], wood: HS.stock.wood})")
+p = t.js("({ask: TOWN.ask === null ? false : !!(TOWN.ask && TOWN.ask.title === %s && TOWN.ask.opts.some(o => o[0].includes('PAY'))), now: TOWN.ask && TOWN.ask.title, truce: HS.rivals[0].truce, day: hTownDay(), flag: HU.truce[3], wood: HS.stock.wood})" % json.dumps(q0))
 t.check('paying buys days of peace with that warden', not p['ask'] and p['truce'] > p['day'] and p['flag'] == 1 and p['wood'] < 250, p)
 b = t.js("(() => { const r = HS.rivals[0], g = r.grudge; hTruceBreak(r); return [r.truce, r.grudge - g, HU.truce[3] || 0]; })()")
 t.check('breaking it is held against you', b[0] == 0 and b[1] >= 3 and b[2] == 0, b)

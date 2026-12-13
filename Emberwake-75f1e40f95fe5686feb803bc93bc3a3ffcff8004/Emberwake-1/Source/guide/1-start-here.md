@@ -37,6 +37,8 @@ It plays in the browser of a phone or a tablet too. Touch controls appear by the
 
 ## Your town
 
+![The title: your town to go back to, a new one, or how to play](pictures/hearth_title.jpg)
+
 There is nothing to sign in to. The game opens straight on your town, and saves it by itself in the browser you play in (or in the app). The app and each browser keep their own town.
 
 ## The game as it was

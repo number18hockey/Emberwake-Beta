@@ -63,6 +63,7 @@ PAGE = '''<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Emberwake</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230e0b14'/%3E%3Cpath d='M8 2c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 1-2 0-5 0-7z' fill='%23ff8a3d'/%3E%3Ccircle cx='8' cy='11' r='1.6' fill='%23ffd35a'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 html,body{margin:0;width:100%;height:100%;height:100dvh;background:#0e0b14;overflow:hidden;overscroll-behavior:none;touch-action:manipulation}
@@ -243,6 +244,7 @@ GUIDE = '''<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="The Emberwake Guide, from Pyrelit: how to play, controls, and game notes.">
 <title>Emberwake Guide</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230e0b14'/%3E%3Cpath d='M8 2c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 1-2 0-5 0-7z' fill='%23ff8a3d'/%3E%3Ccircle cx='8' cy='11' r='1.6' fill='%23ffd35a'/%3E%3C/svg%3E">
 <style>
 :root{--bg:#0e0b14;--panel:#16121f;--line:#3d3a52;--text:#e8edf2;--soft:#b9bdd0;--gold:#ffd35a;--ember:#ff8a3d;--sea:#8ff5e6}
 *{box-sizing:border-box}

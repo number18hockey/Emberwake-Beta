@@ -251,9 +251,10 @@ t.key('Enter'); t.step(2)
 r = t.js("[UI.open, Math.round(Math.hypot(HU.cmd.x - hMid(), HU.cmd.y - HPLAN.fire)), G.clock, HS.way.trips, %s]" % BAN)
 dc = t.js("hTravelCost({ x: %d, y: %d }, { x: hMid() + 16, y: HPLAN.fire + 30 })" % (SX, SY + 26))
 t.check('the road home: you are by the fire, the day gone on as the road would take it', r[0] in (None, '') and r[1] < 70 and abs(((r[2] - c0[0]) % 1) - dc) < .01 and r[3] == c0[1] + 1 and r[4][0] == 'THE HEARTH', [r, c0, dc])
+t.js("G.clock = .4; updateSun(); HWD.danger = 0")
 lab = t.js("(%s)(%s)" % (GO, json.dumps([t.js("hMid()"), t.js("HPLAN.fire + 10"), 2])))
-t.check('from the hearth the road can be taken too', lab == 'take the road from the hearth', lab)
-t.js("(%s)(1)" % HOLD)
+t.check('from the hearth the road can be taken too (a hold of E by day: a press is the hearth\'s own card)', lab is not None and 'take the road' in lab and 'hold' in lab, lab)
+t.js("(%s)(HWD.near.hold + 10)" % HOLD)
 r = t.js("[UI.open, HWAY.dests.map(d => d.k)]")
 i = r[1].index('stone') if 'stone' in r[1] else -1
 t.js("HWAY.sel = %d" % i); t.key('Enter'); t.step(2)
@@ -281,7 +282,8 @@ WALK = """([sp, offroad, n]) => {
   routes.sort((a, b) => b.length - a.length); const n0 = HWAY.luckN;
   for (let pts of routes.slice(0, n)) {
     out.routes++;
-    if (offroad) pts = pts.map((p, i) => { const q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)], a = Math.atan2(q[1] - o[1], q[0] - o[0]); return [p[0] - Math.sin(a) * 150, p[1] + Math.cos(a) * 150]; });
+    // (150 px to one side of the road; where that side is past the edge of the country, where nobody can walk, the other side)
+    if (offroad) pts = pts.map((p, i) => { const q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)], a = Math.atan2(q[1] - o[1], q[0] - o[0]), l = [p[0] - Math.sin(a) * 150, p[1] + Math.cos(a) * 150]; return hInCountry(l[0], l[1], 60) ? l : [p[0] + Math.sin(a) * 150, p[1] - Math.cos(a) * 150]; });
     u.x = u.px = pts[0][0]; u.y = u.py = pts[0][1]; for (const q of HWAY.tmp) q.st = 2; HWAY.at = []; for (let i = 0; i < 5; i++) tick(); HWAY.beat = HU.t; HWAY.log.length = 0;
     for (let i = 1; i < pts.length; i++) {
       const [bx, by] = pts[i]; let g = 0; if (Math.hypot(bx - u.x, by - u.y) > 300) { u.x = bx; u.y = by; HWAY.at = []; continue; }

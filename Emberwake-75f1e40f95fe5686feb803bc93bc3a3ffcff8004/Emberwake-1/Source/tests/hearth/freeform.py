@@ -44,7 +44,7 @@ o = t.js("""(() => { const m = hMid(), A = hClaim(), w = (k, x, y) => hFreeWhy(k
   return [w('house', m, 168), w('house', m + A.rx + 120, 150), w('house', m + 150, 190), on.length]; })()""")
 t.check("not on the hearth's square, not past the land, not on the road; and the grid never puts it on the road, whichever side is pointed at", o[0] == "the hearth's square is kept clear" and o[1].startswith('outside the land') and o[2] == 'the road is kept clear' and o[3] == 0, o)
 o = t.js("(() => { const m = hMid(), w = (x, y) => hFreeWhy('house', x, y, { seed: 5 }); return [w(m + 76, 168), w(m + 24, 248)]; })()")
-t.check('nor on the green beside the hearth (its benches and the belfry), nor on the market place over the road', o == ['the green by the hearth is kept clear', 'the market place is kept clear'], o)
+t.check("nor on the green beside the hearth (its benches and the belfry: the square's own ground), nor on the market place over the road", o == ["the hearth's square is kept clear", 'the market place is kept clear'], o)
 g = t.js(FIND + "(['house', hMid() + 140, 240, 0])")
 o = t.js("""(([x, y]) => { const w = () => hFreeWhy('house', x, y, { seed: 5 }), o = hTileOf(x, y - 20), k0 = HC.k[o], r = [w()];
   for (const k of [HK.rock, HK.water, HK.marsh]) { HC.k[o] = k; r.push(w()); } HC.k[o] = k0; const s0 = HS.stock.wood; HS.stock.wood = 0; r.push(w()); HS.stock.wood = s0; r.push(w()); return r; })(%s)""" % json.dumps(g[:2]))
@@ -57,10 +57,13 @@ t.check('and nothing else may stand on its ground, though the next square over i
 
 # ---------------- the ghost ----------------
 t.js("(() => { const u = HU.cmd; u.x = u.px = hMid() + 160; u.y = u.py = 186; TOWN.snap = 1; for (let i = 0; i < 30; i++) tick(); render(1); render(1); hPlaceStart('farm', false); })()")
-xy = t.js("(([x, y]) => [Math.round((x - TOWN.vl) * TOWN.z), Math.round((y - TOWN.vt) * TOWN.z)])([hMid(), 150])")
+# (the ghost snaps to the nearest good spot within two cells (2.7): over the hearth's square it steps off it)
+xy = t.js("(([x, y]) => [Math.round((x - TOWN.vl) * TOWN.z), Math.round((y - TOWN.vt) * TOWN.z)])([hMid(), 160])")
 t.pg.mouse.move(xy[0], xy[1]); t.js("render(1); render(1)")
-o = t.js("(() => { const g = hPlaceGhost(), b = g.chk.box; return [g.why, b[2] - b[0], b[3] - b[1], TOWN.tip && TOWN.tip[0][0]]; })()")
-t.check('a field in hand: its ghost on the ground under the pointer, three squares by two, red over the square', o[0] != '' and o[1] == 72 and o[2] == 48 and o[3] == 'NOT HERE', o)
+o = t.js("(() => { const g = hPlaceGhost(), b = g.chk.box, q = BALANCE_CONFIG.build.kept.square, m = hMid(); return [g.why, b[2] - b[0], b[3] - b[1], TOWN.tip && TOWN.tip[0][0], !hBoxHit(b, [m + q[0], q[1], m + q[2], q[3]])]; })()")
+t.check('a field in hand: its ghost on the ground under the pointer, three squares by two; over the square it steps to the nearest ground that takes it (2.7)', o[0] == '' and o[1] == 72 and o[2] == 48 and o[3] == 'PUT IT HERE' and o[4], o)
+o = t.js("(() => { const k = {}; for (const r in HS.stock) { k[r] = HS.stock[r]; HS.stock[r] = 0; } for (let i = 0; i < 20; i++) tick(); render(1); render(1); const g = hPlaceGhost(), out = [g.why, TOWN.tip && TOWN.tip[0][0]]; Object.assign(HS.stock, k); return out; })()")
+t.check('and where nothing takes it, whichever way it steps (here: short of everything), it is red and the tip says why', o[0].startswith('not enough') and o[1] == 'NOT HERE', o)
 t.js("TOWN.place = null")
 
 # ---------------- felling, then building ----------------

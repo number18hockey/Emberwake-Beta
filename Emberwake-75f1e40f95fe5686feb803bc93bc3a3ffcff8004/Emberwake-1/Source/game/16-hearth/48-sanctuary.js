@@ -46,7 +46,8 @@ function hSanctMake() {
     if (!o.town && hInTown(x - mid, y)) return false;
     const lx = x - C.x0, ly = y - C.y0, rd = hMapAt(C.rd, lx, ly); if (o.verge ? rd < 140 || rd > 192 : rd < (o.town ? 140 : 188)) return false; if (hMapAt(C.wt, lx, ly) < 200) return false;
     for (let i = 0; i < 8; i++) { const a = i * PI / 4, X = x + cos(a) * r * .8, Y = y + sin(a) * r * .6, kk = hInCountry(X, Y, 8) ? C.k[hTileOf(X, Y)] : HK.water; if (kk === HK.water || kk === HK.bridge || (!o.verge && kk === HK.road)) return false; }
-    for (const s of C.sites) if (hypot(s.x - x, s.y - y) < s.r + r + 30) return false;
+    for (const s of C.sites) if (hypot(s.x - x, s.y - y) < s.r + r + 30 + (o.clear && s !== cm ? o.clear : 0)) return false;   // (o.clear: the overlook, kept off other places' ground)
+    if (o.wall) { const K = C.castles && C.castles[cm.id]; if (K ? x > K.x0 - o.wall && x < K.x1 + o.wall && y > K.yN - o.wall && y < K.yS + o.wall : hypot(cm.x - x, cm.y - y) < cm.r + o.wall) return false; }   // (and off the palisade's own stakes)
     for (const q of C.wild || []) if (hypot(q.x - x, q.y - y) < q.r + r + 40) return false;
     if (hInCastle(x, y, r + 40)) return false;
     for (const q of P) if (hypot(q.x - x, q.y - y) < q.r + r + 30) return false;
@@ -70,6 +71,12 @@ function hSanctMake() {
   const sm = find('smithy', mid + sd * A.smithy, A.smithyY, 56);
   const oc = sm ? find('outcrop', sm.x - sd * 30, sm.y - 190, 70, { far: 260 }) : null;
   find('runes', mid + sd * A.runes, A.runesY, 46);
+  // the overlook (2.9): a cairn this side of the outlaws' palisade, as far before it as the scouting goal asks, on the
+  // line from the hearth. Counting them from it scouts the place without a fight: it stands well outside the stakes, and
+  // no other band's ground lies near it (a little less clear, a little further off, where the country is crowded)
+  if (cm) { const O = B.overlook, d = hypot(cm.x - mid, cm.y - 184) || 1, ox = round(cm.x - (cm.x - mid) / d * O.at), oy = round(cm.y - (cm.y - 184) / d * O.at); let ov = null;
+    for (const [c, far] of [[O.clear, 140], [O.clear / 2, 200], [0, 260]]) if ((ov = find('overlook', ox, oy, O.r, { far, clear: c, wall: O.wall }))) break;
+    if (!ov) find('overlook', ox, oy, O.r, { far: 140 }); }   // (the nearest open ground, rather than none)
   // the grove: of the stretches of wood about the town, the thickest, and at its edge nearest home the woodsman's block
   let cp = null; { let best = null, bs = 0;
     for (let a = 0; a < 16; a++) for (const d of [680, 880, 1080]) {
@@ -87,10 +94,7 @@ function hSanctMake() {
   // 10-country.js keeps cleared there as it reads the town's tiles: hSanctClear), nothing that grows stands in it
   // (10-country.js reads C.wildG), and what lay under it is out of reach
   for (const p of P) {
-    for (let j = floor((p.y - p.r - C.y0) / 16); j <= floor((p.y + p.r * 1.7 - C.y0) / 16); j++) for (let i = floor((p.x - p.r - C.x0) / 16); i <= floor((p.x + p.r - C.x0) / 16); i++) {
-      if (i < 0 || j < 0 || i >= C.tw || j >= C.th) continue; const o = j * C.tw + i, k = C.k[o];
-      if ((k === HK.wood || (!p.town && (k === HK.marsh || k === HK.rock))) && hSanctOpen(p, C.x0 + i * 16 + 8, C.y0 + j * 16 + 8)) C.k[o] = HK.grass;
-    }
+    hSanctOpenTiles(p);
     for (const n of C.nodes) if (!n.sanct && hypot(n.x - p.x, n.y - p.y) < p.r * .7) n.cz = 1;
   }
   // (and what lies to be gathered about them, on the open ground made so)
@@ -111,6 +115,17 @@ function hSanctNodes(p, k, n, d0, d1, R, under) {
 }
 // whether a point of the town's own band is the sanctuary's ground, kept open (10-country.js asks, when it reads the
 // town's tiles: the cold brazier's ring stays clear however the wood about the town stands)
+// the tiles of a place's open ground made grass: its wood, and off the town's street its marsh and rock too (a waystone's:
+// wood and marsh). Done as the country is laid out, and again whenever the town's band is laid out afresh as the light
+// grows (10-country.js: hCountryTown), which would otherwise put the wood back over a place within it
+function hSanctOpenTiles(p, way) {
+  const C = HC, more = way ? [HK.marsh] : p.town ? [] : [HK.marsh, HK.rock], m = way ? 16 : 0;   // (m: a way place's ground reaches a tile further, so that no tree of an edge tile leans into it)
+  for (let j = floor((p.y - p.r - m - C.y0) / 16); j <= floor((p.y + p.r * 1.7 + m - C.y0) / 16); j++) for (let i = floor((p.x - p.r - m - C.x0) / 16); i <= floor((p.x + p.r + m - C.x0) / 16); i++) {
+    if (i < 0 || j < 0 || i >= C.tw || j >= C.th) continue; const o = j * C.tw + i, k = C.k[o];
+    if ((k === HK.wood || more.includes(k)) && hSanctOpen({ x: p.x, y: p.y, r: p.r + m }, C.x0 + i * 16 + 8, C.y0 + j * 16 + 8)) C.k[o] = HK.grass;
+  }
+}
+function hSanctReopen() { const C = HC; if (!C.k) return; for (const p of C.sanct ? C.sanct.list : []) hSanctOpenTiles(p); for (const p of C.way ? C.way.stones.concat(C.way.spots || []) : []) hSanctOpenTiles(p, 1); }
 function hSanctClear(x, y) { const Q = HC.sanct; if (!Q) return false; for (const p of Q.list) if (p.town && hSanctOpen(p, x, y)) return true; return false; }
 // the open ground of a place: a ring of it, reaching further toward the viewer, so that no tall tree stands in front of it
 const hSanctOpen = (p, x, y) => hypot(x - p.x, (y - p.y) * (y > p.y ? .6 : 1)) < p.r;
@@ -127,6 +142,7 @@ function hSanctParts(p) {
   else if (p.k === 'smithy') { put('poi', S.smithy ? 21 : 20, 0, 0, { b: [26, 10] }); put('wild', 9, 34, 12); if (!S.smithy) put('wild', 17, -22, 16); }
   else if (p.k === 'outcrop') { put('poi', 28, 0, 0, { b: [30, 12] }); put('wild', 7, -40, 8); put('wild', 7, 38, 4); }
   else if (p.k === 'camp') { put('poi', 25, -14, 6, { b: [5, 3] }); if (!S.timber) put('poi', 26, 16, 0, { b: [14, 5] }); put('wild', 17, -6, -16); put('wild', 16, 26, 14); }
+  else if (p.k === 'overlook') { put('wild', 7, 0, 0, { b: [10, 5] }); put('wild', 7, -14, 6); put('wild', 6, 16, 8); }
   else if (p.k === 'runes') { put('poi', 24, 0, 0, { b: [16, 8] }); put('place', 4, -34, 10, { b: [4, 3] }); put('place', 4, 32, 12, { b: [4, 3] }); put('wild', 16, -20, 24); }
   return out;
 }
@@ -173,8 +189,8 @@ function hSanctNear(put) {
     if (p.k === 'sign') put(sx, sy, 28, { label: S.sign ? 'read the signpost again' : 'read the signpost', ref: 'sanct:sign', h: 26, act: () => hSanctRead(p) }, -4);
     else if (p.k === 'oldfire' && !S.lit && !hSanctBuried(p)) {
       const c0 = { wood: B.brazier.wood }, cold = HS.fire < B.brazier.fire, lack = hSanctLack(c0);
-      put(sx, p.y + 6, 26, cold ? { label: 'the brazier wants a campfire at the hearth first', ref: 'sanct:fire', h: 24, act: () => { sfx('deny'); hSay('Its light would claim nothing for a hearth this low. Raise the hearth to a campfire first.', '#ff9a8a'); } }
-        : { label: lack ? 'rekindle the brazier: wants ' + hSanctCost(c0) : 'rekindle the brazier (' + hSanctCost(c0) + ')', ref: 'sanct:fire', hold: lack ? 0 : 50, h: 24, act: () => hSanctKindle(p) }, -6);
+      put(sx, p.y + 6, B.brazier.reach, cold ? { label: 'the brazier wants a campfire at the hearth first', ref: 'sanct:fire', h: 24, act: () => { sfx('deny'); hSay('Its light would claim nothing for a hearth this low. Raise the hearth to a campfire first.', '#ff9a8a'); } }
+        : { label: lack ? 'rekindle the brazier: wants ' + hSanctCost(c0) : 'rekindle the brazier (' + hSanctCost(c0) + ')', ref: 'sanct:fire', hold: lack ? 0 : 50, h: 24, grey: !!lack, act: () => hSanctKindle(p) }, -6);
     }
     else if (p.k === 'watch') {
       const c0 = { wood: B.watch.wood, stone: B.watch.stone }, lack = hSanctLack(c0);
@@ -186,6 +202,7 @@ function hSanctNear(put) {
       if (!S.smithy) { const lack = hSanctLack(c0); put(sx, sy, 34, { label: lack ? 'repair the forge: wants ' + hSanctCost(c0) : 'repair the forge (' + hSanctCost(c0) + ')', ref: 'sanct:smithy', hold: lack ? 0 : 90, h: 30, act: () => hSanctMend(p, 'smithy', c0) }, -6); }
       else { const lack = hSanctLack(cs); put(sx, sy, 34, { label: lack ? 'smelt iron: wants ' + hSanctCost(cs) : 'smelt iron (' + hSanctCost(cs) + ')', ref: 'sanct:smelt', hold: lack ? 0 : M.hold, h: 30, act: () => hSanctSmelt(p) }, -6); }
     }
+    else if (p.k === 'overlook') { const cm = hSanctCamp(); if (cm && !S.scout) put(sx, sy, 40, { label: 'count the stakes from the overlook', ref: 'sanct:overlook', hold: 60, h: 20, act: () => hSanctScouted(cm, 'ridge') }, -8); else if (cm) put(sx, sy, 40, { label: 'look toward the palisade', ref: 'sanct:overlook2', h: 20, act: () => { const n = hSiteCount(cm); hSay(n ? 'About ' + n + ' of them behind the stakes, as before.' : 'The palisade stands empty.', '#ffd35a'); } }, -2); }
     else if (p.k === 'camp' && !S.timber) put(p.x + 16, p.y + 8, 26, { label: 'take the cut timber (+' + B.timber + ' wood)', ref: 'sanct:timber', hold: 40, h: 22, act: () => hSanctTimber(p) }, -4);
     else if (p.k === 'runes') {
       const today = hTownDay(); if (!S.runes) put(sx, sy, 32, { label: 'kneel at the runic shrine', ref: 'sanct:runes', hold: 60, h: 30, act: () => hSanctKneel(p) }, -6);
@@ -254,14 +271,19 @@ function hSanctTick() {
   const S = HS, u = HU.cmd; if (!S || !S.sanct || !u || S.sanct.scout || HU.t % 20 || u.st === 'down') return;
   const cm = hSanctCamp(); if (!cm) return; const K = typeof hCastleOf === 'function' ? hCastleOf(cm) : null, cx = K ? K.x : cm.x, cy = K ? (K.yN + K.yS) / 2 : cm.y;
   if (hypot(u.x - cx, u.y - cy) > BALANCE_CONFIG.sanctuary.scout) return;
+  hSanctScouted(cm, 'near');
+}
+// the palisade is scouted: from the ridge (the moment the goal asks for), or by coming near enough
+function hSanctScouted(cm, how) {
+  const S = HS; if (S.sanct.scout) return; const K = typeof hCastleOf === 'function' ? hCastleOf(cm) : null, cx = K ? K.x : cm.x, cy = K ? (K.yN + K.yS) / 2 : cm.y;
   S.sanct.scout = 1; S.seen[cm.reg] = 1; if (typeof hFogReveal === 'function') hFogReveal(cx, cy, 360); G.dirty = true; sfx('quest', 0);
-  const L = hLandOf(cm), left = typeof hSiteCount === 'function' ? hSiteCount(cm) : max(0, L.n | 0);   // (1.5: everyone who will fight there, the tents included: 66-odds.js)
-  G.banner = { text: 'THE PALISADE, SCOUTED', sub: left ? 'about ' + left + ' outlaws hold it. take soldiers, or go round it' : 'it stands empty', t: 0 };
-  hSay(left ? 'Stakes, a watch platform each side of the gate, and about ' + left + ' of them inside. Not a fight for one alone.' : 'The palisade stands empty now.', '#ffd35a');
+  const L = hLandOf(cm), left = typeof hSiteCount === 'function' ? hSiteCount(cm) : max(0, L.n | 0), chief = left >= 6;   // (1.5: everyone who will fight there, the tents included: 66-odds.js)
+  G.banner = { text: 'THE PALISADE, SCOUTED', sub: left ? 'a war band, ' + left + ' strong' + (chief ? ', and their chief' : '') + '. come back with soldiers' : 'it stands empty', t: 0 };
+  hSay(how === 'ridge' ? (left ? 'From the ridge you count the stakes, and the men behind them: about ' + left + '. Not a fight for one alone. Go home.' : 'From the ridge: the palisade stands empty.') : (left ? 'Stakes, a watch platform each side of the gate, and about ' + left + ' of them inside. Not a fight for one alone.' : 'The palisade stands empty now.'), '#ffd35a');
 }
 // the goals' own questions (1-hearth.js: hGoal). A town already past them is not sent back to them
 function hSanctLitGoal() { const S = HS; return !!S.sanct.lit || !hSanctAt('oldfire') || Object.values(S.lots).some(L => L.k === 'brazier' && L.lv > 0) || S.fire >= 3; }
-function hSanctScoutGoal() { const S = HS, cm = hSanctCamp(); if (S.sanct.scout || !cm) return true; const L = HS.land[cm.id]; return !!(L && (L.c > 0 || L.own)) || Object.values(S.lots).some(L2 => L2.k === 'barracks'); }
+function hSanctScoutGoal() { const S = HS, cm = hSanctCamp(); if (S.sanct.scout || !cm) return true; const L = HS.land[cm.id]; return !!(L && (L.c > 0 || L.own)); }   // (2.9: a drill yard does not scout anything)
 
 // ---------------- the pictures (the place-of-the-wild kit's, numbered on from it: 31-wild-places.js) ----------------
 const HSANCT_ART = {

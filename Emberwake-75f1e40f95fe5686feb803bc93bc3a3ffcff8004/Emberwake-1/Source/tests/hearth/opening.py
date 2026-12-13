@@ -11,7 +11,7 @@ t.check('you start with nothing: a cold hearth, an empty store, an empty pack, n
 t.check('the first thing asked of you is wood', 'WOOD' in s['goal'], s['goal'])
 t.check('a country lies round it: thirty-five stretches of ground, seven by five, places in them, and three other wardens', s['regs'] == 35 and s['sites'] >= 70 and s['rivals'] == 3, s)
 r = t.js("[HS.cv, HC.cv, Math.max(...HC.regs.map(R => R.ring)), HC.regs.filter(R => R.ring === 3).length, HC.W, HC.H, HC.sanct && HC.sanct.list.length]")
-t.check('a world begun now has the wider country, with a third ring of borderlands about the second, and the sanctuary about the hearth', r[:2] == [2, 2] and r[2] == 3 and r[3] >= 10 and r[6] == 7, r)
+t.check('a world begun now has the wider country, with a third ring of borderlands about the second, and the sanctuary about the hearth', r[:2] == [2, 2] and r[2] == 3 and r[3] >= 10 and r[6] == 8, r)
 x0 = t.js('HU.cmd.x')
 t.pg.keyboard.down('d'); t.step(30); t.pg.keyboard.up('d')
 x1 = t.js('HU.cmd.x')
@@ -58,5 +58,5 @@ t.check('the town, the country and the other wardens are the same when the page 
 # keeps it when saved again; it has the sanctuary all the same
 r = t.js("""(() => { const d = JSON.parse(JSON.stringify(hearthSave())); delete d.cv; delete d.sanct; hearthLoad(d); hearthBegin(false); const a = [HS.cv, HC.regs.length, Math.max(...HC.regs.map(R => R.ring)), HC.W, HC.sanct.list.length, HS.rivals.length];
   const e = JSON.parse(JSON.stringify(hearthSave())); hearthLoad(e); hearthBegin(false); return a.concat([e.cv, HC.regs.length]); })()""")
-t.check('a world from before the wider country keeps its fifteen stretches, and the sanctuary is laid out in it too', r == [1, 15, 2, 7680, 7, 3, 1, 15], r)
+t.check('a world from before the wider country keeps its fifteen stretches, and the sanctuary is laid out in it too', r == [1, 15, 2, 7680, 8, 3, 1, 15], r)
 t.done()

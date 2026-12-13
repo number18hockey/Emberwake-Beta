@@ -203,7 +203,7 @@ function saveBoot() {
 }
 function sortWorlds() { SAVE.list.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)); }
 // (a world of the game's other branch says so, and still names your hat: that branch puts on the hat a world names when it opens one)
-function worldMeta() { return Object.assign({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, e: embers(), v: 6, endless: 1, savedAt: Date.now(), played: round(G.played), gcode: WORLD.gcode || '', land: WORLD.land || 1, dimv: WORLD.dimv || '' }, WORLD.fork ? { fork: 1, hat: G.hat | 0 } : null, WORLD.hearth ? { hearth: 1 } : null); }
+function worldMeta() { return Object.assign({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, e: embers(), v: 6, endless: 1, savedAt: Date.now(), played: round(G.played), gcode: WORLD.gcode || '', land: WORLD.land || 1, dimv: WORLD.dimv || '' }, WORLD.fork ? { fork: 1, hat: G.hat | 0 } : null, WORLD.hearth ? { hearth: 1, day: typeof HS !== 'undefined' && HS ? HS.day | 0 : 0, tier: typeof hTierLv === 'function' && typeof HS !== 'undefined' && HS ? hTierLv() : 0 } : null); }   // (day, tier: the title's CONTINUE says where you left it. 10-interface)
 function snapshotWorld() {
   const p = G.p;
   return Object.assign(worldMeta(), {

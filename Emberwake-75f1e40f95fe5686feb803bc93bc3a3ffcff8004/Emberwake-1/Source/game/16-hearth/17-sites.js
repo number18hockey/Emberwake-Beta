@@ -243,7 +243,7 @@ function hLandDay(d) { hCastleMend(); let n = hCastleCarts(); for (const s of HC
 
 // ---------------- the minds of what lives out here ----------------
 // someone not of theirs, come too near (those who creep are nearer before they are noticed)
-function hIntruder(q, R) { let who = null, bd = R; hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.prey || o.fly || o.hid || (o.calm && o.team !== 0)) return; const d = hypot(o.x - q.cx, o.y - q.cy) / (o.sneak ? .6 : 1); if (d < bd) { bd = d; who = o; } }); return who; }
+function hIntruder(q, R) { let who = null, bd = R; hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.prey || o.fly || o.hid || (o.calm && o.team !== 0)) return; if (o.team === 0 && hWayQuietAt(o.x, o.y)) return; /* (2.11: on the quiet road, yours are let be) */ const d = hypot(o.x - q.cx, o.y - q.cy) / (o.sneak ? .6 : 1); if (d < bd) { bd = d; who = o; } }); return who; }
 function hCalmDown(q) { const W = q.wb; W.st = 'calm'; q.ord = 'hold'; q.form = 'loose'; q.ringIn = 0; q.key = ''; q.tgt = null; q.goal = null; for (const u of q.units) { if (!W.dark) u.calm = 1; u.dart = 0; u.flee = 0; u.tgt = null; } if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); }
 function hWildIdle(q, U) {
   const W = q.wb, t = HQ.t, c = HU.cmd; if ((t + q.id) % 60 < 15) for (const u of U) if (u.hp < u.maxhp) u.hp = min(u.maxhp, u.hp + 2);
@@ -254,7 +254,7 @@ function hWildIdle(q, U) {
 function hPackMind(q) {
   const W = q.wb, t = HQ.t, U = q.units.filter(hAlive); if (!U.length) return; const lost = 1 - q.n / max(1, q.n0);
   if (W.st === 'calm') {
-    if (W.dark ? q.fn && q.fd < W.wake : U.some(u => !u.calm) || hIntruder(q, W.wake)) { W.st = 'hunt'; W.t0 = t; W.dartT = t + 24; for (const u of U) u.calm = 0; q.form = 'ring'; q.ringIn = 1; q.ringR = 46; q.key = ''; q.goal = null; q.path = null; q.ord = 'hold'; q.idleT = 0; if (U[0].onScreen) sfx(W.snd, 500); }
+    if (W.dark ? q.fn && q.fd < W.wake && !(q.foe && q.foe.team === 0 && hWayQuietAt(q.foe.x, q.foe.y)) : U.some(u => !u.calm) || hIntruder(q, W.wake)) { W.st = 'hunt'; W.t0 = t; W.dartT = t + 24; for (const u of U) u.calm = 0; q.form = 'ring'; q.ringIn = 1; q.ringR = 46; q.key = ''; q.goal = null; q.path = null; q.ord = 'hold'; q.idleT = 0; if (U[0].onScreen) sfx(W.snd, 500); }
     else hWildIdle(q, U); return;
   }
   if (W.st === 'gone') { for (const u of U) { if (!u.onScreen || t - W.t0 > 1200) u.gone = true; else u.flee = max(u.flee, 90); } return; }
@@ -279,9 +279,9 @@ function hHerdMind(q) {
 }
 function hMobMind(q) {
   const W = q.wb, c = HU.cmd, t = HQ.t;
-  if (q.fn && q.fd < W.wake) { if (q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; q.path = null; if (q.units[0] && q.units[0].onScreen) sfx('roar', 600); } W.t0 = t; return; }
+  if (q.fn && q.fd < W.wake && !(q.foe && q.foe.team === 0 && hWayQuietAt(q.foe.x, q.foe.y) && !q.units.some(u => u.hp < u.maxhp))) { if (q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; q.path = null; if (q.units[0] && q.units[0].onScreen) sfx('roar', 600); } W.t0 = t; return; }   // (2.11: a walker on the quiet road is let be, until struck)
   if (q.ord === 'charge') { if (t - W.t0 > 240) { q.ord = 'hold'; if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); } return; }
-  if (W.seek && c && c.st !== 'down' && !q.goal && (t + q.id) % 90 < 15 && hypot(c.x - q.cx, c.y - q.cy) < 700) hSquadGo(q, c.x, c.y);   // (the dark's things come for whoever carries a light)
+  if (W.seek && c && c.st !== 'down' && !q.goal && (t + q.id) % 90 < 15 && hypot(c.x - q.cx, c.y - q.cy) < 700 && !hWayQuietAt(c.x, c.y)) hSquadGo(q, c.x, c.y);   // (the dark's things come for whoever carries a light)
 }
 function hPreyBrain(u) {
   u.calm = u.mark > HU.t ? 0 : 1;

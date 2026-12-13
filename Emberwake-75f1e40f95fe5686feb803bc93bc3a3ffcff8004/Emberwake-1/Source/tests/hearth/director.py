@@ -53,7 +53,7 @@ t.js("HS.rest = 0; TOWN.report = null; TOWN.repq = []; G.banner = null; G.banner
 # ---------------- a crushing win: cowed ----------------
 cr = t.js("(() => { const rv = HS.rivals[1], s0 = rv.str, b0 = rv.beat; const R = (%s)('assault', 1); if (!R) return null; (%s); let n = 0; while (n < 3000 && HS.raid && HS.raid.st !== 'end') { tick(); n++; } const d = hTownDay(); let asks = 0; const rnd = Math.random; Math.random = () => 0; for (let i = 0; i < 10; i++) { rv.owe = rv.owe === 'tribute' ? null : rv.owe; hNewDay(d); if (rv.owe === 'tribute') asks++; } Math.random = rnd; return [s0, rv.str, rv.beat - b0, rv.cowed, d, hRaidCan(rv), rv.owe, asks]; })()" % (RAID, KILLALL))
 t.check('a raid in which every raider died leaves the rival cowed for a day: no raid and no tribute ask from them', cr is not None and cr[3] == cr[4] + P['cowed'] and cr[5] is False and cr[7] == 0, cr)
-t.check('the crushing defeat costs them more than a plain one, and their next rider brings a gift', cr is not None and cr[1] <= cr[0] + E['beaten'] - E['crush'] + 1e-9 and cr[6] == 'cowed', cr)
+t.check('the crushing defeat costs them more than a plain one, and their next rider brings a gift', cr is not None and cr[1] <= max(E['floor'], cr[0] + E['beaten'] - E['crush']) + 1e-9 and cr[6] == 'cowed', cr)
 t.check("the war table says 'cowed'", 'cowed' in t.js("hRivalRest(HS.rivals[1])[0]"), t.js("hRivalRest(HS.rivals[1])"))
 t.js("TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.banner = null; G.bannerQ.length = 0; HS.rivals[1].owe = null")
 

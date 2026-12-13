@@ -16,7 +16,7 @@ function hRealmIcons() {
 const hRIc = k => HRIC[k] || (hRealmIcons(), HRIC[k]);
 const HR_TABS = ['TALK', 'ROLL', 'HOUSES', 'MARKET', 'HEARTHS'];
 // open the book (at a page), or shut it
-function hRealmOpen(tab) {
+function hRealmOpen(tab) { hDockSeen('realm');
   if (!onlineCanBuild()) return;
   if (!hRealmOn()) { sfx('deny'); return; }
   if (tab === undefined && UI.open === 'realm') { closeUI(); sfx('ui'); return; }

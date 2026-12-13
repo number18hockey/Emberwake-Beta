@@ -197,7 +197,7 @@ function hRaidEta(R) { let far = 0; for (const g of R.groups) { if (g.st !== 'ma
 function hRaidHorn(R) {
   const S = HS, rv = S.rivals[R.ri], tower = !!hKindOn('tower') || hSanctWatch(); R.seen = 1;
   sfx('horn', 0); sfx('howl', 0); G.shake = max(G.shake, 1.5);
-  G.banner = { text: tower ? HRAID_N[R.k] : 'A HORN ON THE ROAD', sub: tower ? rv.n + ' of ' + rv.hold + ', ' + R.n0 + ' strong, from the ' + (R.two ? 'west and the east' : hSideW(R.side)) : 'something is coming from the ' + hSideW(R.side) + '. no watchtower: no knowing what', t: 0 };
+  G.banner = { text: tower ? HRAID_N[R.k] : 'A HORN ON THE ROAD', sub: tower ? rv.n + ' of ' + rv.hold + ', ' + R.n0 + ' strong, from the ' + (R.two ? 'west and the east' : hSideW(R.side)) : 'something is coming from the ' + hSideW(R.side) + '. no watchtower: no knowing what', t: 0, now: 1 };
   if (tower) G.banner.sub += '. ' + hRaidOddsLine(R);   // (1.5: how it would go, from the numbers the fight uses, when the watch can count them: 66-odds.js)
   hSay(tower ? 'The watch calls it: ' + rv.n + ' of ' + rv.hold + ' is on the ' + hSideW(R.side) + ' road, ' + R.n0 + ' strong.' : 'A horn. Something is coming down the ' + hSideW(R.side) + ' road.', '#ff9a8a');
   hRaidAlert(R);   // (far from home: how far it is and which way, and the way back offered. 64-waking.js)
@@ -393,7 +393,7 @@ const hLand = () => HS.rivals.filter(r => r.out).length;
 // ---------------- the interface (called by 8-panels.js) ----------------
 // the strip under the stock: a raid seen on the road, or one going on
 function hRaidHud(c, y) {
-  const S = HS, R = S && S.raid; if (!R) return hQuietHud(c, y); if (R.st === 'march' && !R.seen) return 0;   // (1.7: 'raids: quiet for now', and why: 63-director.js) const uw = VS.uw, rv = S.rivals[R.ri], warn = R.st === 'march', left = warn ? ceil(hRaidEta(R)) : 0, tower = !!hKindOn('tower') || hSanctWatch();
+  const S = HS, R = S && S.raid; if (!R) return hQuietHud(c, y); if (R.st === 'march' && !R.seen) return 0; /* (1.7: 'raids: quiet for now', and why: 63-director.js) */ const uw = VS.uw, rv = S.rivals[R.ri], warn = R.st === 'march', left = warn ? ceil(hRaidEta(R)) : 0, tower = !!hKindOn('tower') || hSanctWatch();
   let n = 0; if (!warn) { for (const u of R.units) if (!u.dead && !u.gone) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; }
   const s = warn ? (tower ? rv.n.toUpperCase() + ', ' + R.n0 + ' STRONG, FROM THE ' : 'RAID FROM THE ') + hSideW(R.side).toUpperCase() + '  ' + floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : (tower ? rv.n.toUpperCase() + ': ' : 'RAID: ') + n + ' LEFT', w = textW(s) + 20, x = round((uw - w) / 2), pulse = warn && (G.time >> 4) & 1;
   hPlate(c, x - 8, y, w + 16, 14, 'card', '#ff6b6b'); if (pulse) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 8, y, w + 16, 14); }

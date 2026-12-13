@@ -161,7 +161,7 @@ function hCountryMake() {
   };
   for (const reg of C.regs) {
     const x0 = reg.x + 40, y0 = reg.y + 40, x1 = reg.x + HREG.w - 40, y1 = reg.y + HREG.h - 40, b = reg.bio, all = (k, n, ok) => { for (let q = 0; q < n; q++) node(reg, k, ok, x0, y0, x1, y1); };
-    if (reg.home) { for (const sgn of [-1, 1]) { node(reg, 'log', null, hMid() + sgn * 250, 196, hMid() + sgn * 420, 224); node(reg, 'log', null, hMid() + sgn * 430, 150, hMid() + sgn * 640, 226); node(reg, 'stone', null, hMid() + sgn * 380, 150, hMid() + sgn * 700, 226); node(reg, 'wreck', null, hMid() + sgn * 520, 147, hMid() + sgn * 780, 168); node(reg, 'berry', null, hMid() + sgn * 300, 200, hMid() + sgn * 620, 230); } }
+    if (reg.home) { for (const sgn of [-1, 1]) { node(reg, 'log', null, hMid() + sgn * 250, 196, hMid() + sgn * 420, 224); node(reg, 'log', null, hMid() + sgn * 430, 150, hMid() + sgn * 640, 226); node(reg, 'stone', null, hMid() + sgn * 380, 150, hMid() + sgn * 700, 226); node(reg, 'wreck', null, hMid() + sgn * 520, 147, hMid() + sgn * 780, 168); if (sgn > 0) { const Wk = BALANCE_CONFIG.gather.wreck; node(reg, 'wreck', null, hMid() - Wk, 150, hMid() + Wk, 166); } node(reg, 'berry', null, hMid() + sgn * 300, 200, hMid() + sgn * 620, 230); } }
     all('log', b === 'vale' || b === 'wood' ? 6 : 2, (i, j) => near(i, j, HK.wood)); all('stone', b === 'crag' ? 6 : b === 'moor' ? 4 : 3, null); all('berry', b === 'fen' ? 2 : b === 'ash' ? 0 : 4, null);
     all('wreck', reg.home ? 1 : 2, (i, j) => near(i, j, HK.road)); all('ore', b === 'crag' ? 5 : b === 'moor' || b === 'ash' ? 2 : reg.ring ? 1 : 0, b === 'crag' ? (i, j) => near(i, j, HK.rock) : null); all('shard', b === 'ash' ? 5 : reg.ring >= 2 ? 1 : 0, null);
   }
@@ -221,6 +221,7 @@ function hCountryTown() {
   const C = HC, lit = hTownHalf(); if (C.lit === lit || !C.k) return; C.lit = lit; C.map = null;
   const i0 = (C.W / 2 - 800) >> 4, i1 = (C.W / 2 + 800) >> 4, j0 = (-40 - C.y0) >> 4, j1 = (360 - C.y0) >> 4;
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) C.k[j * C.tw + i] = hKindPx(i * 16 + 8, j * 16 + 8, C.sites);
+  if (typeof hSanctReopen === 'function') hSanctReopen();   // (the open ground of the sanctuary's places and the waystones, kept open: 48-sanctuary.js)
   for (const m of [C.chunks, C.things]) for (const [key, v] of m) { if (v.x1 > C.W / 2 - 810 && v.x0 < C.W / 2 + 810 && v.y1 > -50 - C.y0 && v.y0 < 370 - C.y0) m.delete(key); }
 }
 
@@ -280,12 +281,14 @@ function hTileCost(o, light, team) {
 // Gives the corners of the way as [x, y] pairs ending at the goal (or as near it as the search got), or null.
 function hPath(x0, y0, x1, y1, o) {
   const C = HC, tw = C.tw, th = C.th, n = tw * th, P = HPF, light = !!(o && o.light), team = (o && o.team) | 0, most = (o && o.most) || 9000; if (!C.k) return null;
+  let dz = team === 0 && !(o && o.bold) ? hWayDanger() : null; const dzk = BALANCE_CONFIG.travel.quiet.path;   // (the ground that would wake a den, barrow or camp: dearer, so that yours go round it. o.bold: straight at it. 49-wayside.js)
   if (!P.g || P.g.length < n) { P.g = new Float32Array(n); P.f = new Float32Array(n); P.from = new Int32Array(n); P.mark = new Uint32Array(n); P.heap = new Int32Array(n); P.hk = new Float32Array(n); }
   const run = ++P.run, g = P.g, f = P.f, from = P.from, mark = P.mark; let heap = P.heap, hk = P.hk, hn = 0, key = 0; P.calls++;
   const sx = clamp((x0 - C.x0) >> 4, 0, tw - 1), sy = clamp((y0 - C.y0) >> 4, 0, th - 1); let gx = clamp((x1 - C.x0) >> 4, 0, tw - 1), gy = clamp((y1 - C.y0) >> 4, 0, th - 1);
   // (the goal is inside something: the nearest tile that can be stood on will do)
   if (!hTileCost(gy * tw + gx, light, team)) { let best = -1, bd = 1e9; for (let r = 1; r <= 7 && best < 0; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (max(abs(i), abs(j)) !== r) continue; const X = gx + i, Y = gy + j; if (X < 0 || Y < 0 || X >= tw || Y >= th || !hTileCost(Y * tw + X, light, team)) continue; const d = i * i + j * j; if (d < bd) { bd = d; best = Y * tw + X; } } if (best < 0) return null; gx = best % tw; gy = (best / tw) | 0; x1 = C.x0 + gx * 16 + 8; y1 = C.y0 + gy * 16 + 8; }
-  const start = sy * tw + sx, goal = gy * tw + gx, hE = o => { const dx = abs(o % tw - gx), dy = abs(((o / tw) | 0) - gy); return (max(dx, dy) + .414 * min(dx, dy)) * 1.3; };
+  const start = sy * tw + sx, goal = gy * tw + gx; if (dz && dz[goal]) dz = null;   // (one going into such a place means to: no way round it)
+  const hE = o => { const dx = abs(o % tw - gx), dy = abs(((o / tw) | 0) - gy); return (max(dx, dy) + .414 * min(dx, dy)) * 1.3; };
   // the open list: a heap of tiles, each with the f it was put in with. A tile put in again with a better f leaves the old
   // entry behind, which is passed over when it comes up (key > f); and the heap grows when that leaves it full
   const push = o => {
@@ -298,7 +301,7 @@ function hPath(x0, y0, x1, y1, o) {
     const cur = pop(); if (key > f[cur]) continue; if (cur === goal) { found = true; break; } if (++seen > most) break;   // (an old entry for a tile since found a better way to)
     const cx = cur % tw, cy = (cur / tw) | 0, hc = f[cur] - g[cur]; if (hc < bestH) { bestH = hc; best = cur; }
     for (let d = 0; d < 8; d++) {
-      const ex = HPF_DX[d], ey = HPF_DY[d], X = cx + ex, Y = cy + ey; if (X < 0 || Y < 0 || X >= tw || Y >= th) continue; const nb = Y * tw + X, c = hTileCost(nb, light, team); if (!c) continue;
+      const ex = HPF_DX[d], ey = HPF_DY[d], X = cx + ex, Y = cy + ey; if (X < 0 || Y < 0 || X >= tw || Y >= th) continue; const nb = Y * tw + X, c0 = hTileCost(nb, light, team); if (!c0) continue; const c = dz && dz[nb] ? c0 * dzk : c0;
       if (ex && ey && (!hTileCost(cy * tw + X, light, team) || !hTileCost(Y * tw + cx, light, team))) continue;   // (no cutting a corner)
       const ng = g[cur] + c * (ex && ey ? 1.414 : 1); if (mark[nb] === run && ng >= g[nb]) continue;
       mark[nb] = run; g[nb] = ng; f[nb] = ng + hE(nb); from[nb] = cur; push(nb);
@@ -357,7 +360,7 @@ function hThings(cx, cy) {
     const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), put = (kind, lv, ox = 0, oy = 0, sd = (h4 * 997) | 0) => list.push([round(Y + oy), round(X + ox), kind, lv, sd]);
     // (under a building nothing stands; where the town felled the wood, a stump, and here and there a bush: 47-freeform.js)
     if (HFREE.under.has(ty * C.tw + tx)) continue; if (HFREE.cut.has(ty * C.tw + tx)) { if (h3 < .34) put('tree', 3); else if (h3 < .42) put('tree', 2); continue; }
-    if (sites.some(s => hypot(X - s.x, Y - s.y) < s.r * (s.sanct ? 1 : .86))) continue;   // (a sanctuary's place is open to its edge)
+    if (sites.some(s => hypot(X - s.x, Y - s.y) < (s.sanct ? s.r + 16 : s.r * .86))) continue;   // (a sanctuary's place is open to its edge, and nothing leans in over it)
     if (k === HK.wood) {
       hFields(lx, ly); const ash = HF_a > .5, dry = HF_d > .5, deep = HF_w - HWOOD, ox = (h3 - .5) * 14 + (h1 < .5 ? 8 : -8), oy = (h4 - .5) * 12;
       if (hMapAt(C.rd, lx, ly) < 150) { if (h3 < .3) put('tree', 2); continue; }
@@ -378,7 +381,7 @@ function hThings(cx, cy) {
       if (hInTown(dx, Y)) {
         // (where the town has cut the wood back: stumps, and bushes at the new edge)
         const wasWood = Y < 144 || Y > 238, lots = abs(dx) < lit + 30 && Y > 92 && Y < 262; if (lots) { if (h3 > .97 && (Y < 100 || Y > 256)) put('tree', 2); continue; }
-        if (wasWood && h3 < .2) put('tree', 3); else if (wasWood && h3 < .32) put('tree', 2); else if (h3 > .985) put('tree', 4); continue;
+        if (wasWood && h3 < .08 && abs(dx) > 120) put('tree', 3); else if (wasWood && h3 < .32) put('tree', 2); else if (h3 > .985) put('tree', 4); continue;   // (2.5: few stumps, none by the hearth: they looked like the wood you need)
       }
       if (hMapAt(C.rd, lx, ly) < 150) continue; hFields(lx, ly);
       if (HF_a > .5) { if (h3 < .035) put('wild', 0); else if (h3 < .07) put('wild', 9); else if (h3 < .1) put('tree', 4); }

@@ -11,7 +11,8 @@ function hCamStep(vw, vh, free, al) {
   if (Tn.cmdv) { if (free) { const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); Tn.camX += kx * 13 / Z; Tn.camY += ky * 13 / Z; } const D = Tn.drag; if (D) { if (mouse.r && free) { Tn.camX = D.cx - (mouse.x - D.x) / Z; Tn.camY = D.cy - (mouse.y - D.y) / Z; } else Tn.drag = null; } }
   else if (u) {
     if (Tn.snap) HFEEL.lx = HFEEL.ly = 0;   // (and ahead of the way you go: 27-feel.js)
-    const [lx, ly] = Tn.snap ? [0, 0] : hFeelLead(u, vw, vh, free), lean = mobileDevice || !free ? 0 : 1, tx = lerp(u.px, u.x, al) + lx + clamp((mouse.x / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, ty = lerp(u.py, u.y, al) - 12 + ly + clamp((mouse.y / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;
+    const still = Tn.place && BALANCE_CONFIG.build.place.camStill;   // (2.7: with a building in hand the view holds still: no lean to the pointer, no lead)
+    const [lx, ly] = Tn.snap || still ? [0, 0] : hFeelLead(u, vw, vh, free), lean = mobileDevice || !free || still ? 0 : 1, tx = lerp(u.px, u.x, al) + lx + clamp((mouse.x / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, ty = lerp(u.py, u.y, al) - 12 + ly + clamp((mouse.y / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;
     if (Tn.snap) { Tn.camX = tx; Tn.camY = ty; Tn.snap = 0; } else { Tn.camX += (tx - Tn.camX) * .14; Tn.camY += (ty - Tn.camY) * .14; }
   }
   if (Tn.cmdv && u) { Tn.camX = clamp(Tn.camX, u.x - 520, u.x + 520); Tn.camY = clamp(Tn.camY, u.y - 300, u.y + 300); }   // (a commander sees the field they stand on, not the whole country)
@@ -86,7 +87,7 @@ function hearthRenderOver(al) {
     const k = e[1];
     if (k === 0) { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); if (u && s.h > 18 && abs(ux - t[1]) < s.ax + 2 && uy < t[0] && uy > t[0] - s.h + 4) { ctx.globalAlpha = .4; ctx.drawImage(s.cv, t[1] - s.ax, t[0] - s.h); ctx.globalAlpha = 1; } else ctx.drawImage(s.cv, t[1] - s.ax, t[0] - s.h); }
     else if (k === 1) { const q = e[2]; hUnitDraw(ctx, q, lerp(q.px, q.x, al), lerp(q.py, q.y, al)); }
-    else if (k === 3) { const n = e[2], s = hearthSprite('node', HNODE_LV[n.k], n.seed | 0); ctx.drawImage(s.cv, n.x - s.ax, n.y - s.h); }
+    else if (k === 3) { const n = e[2], s = hearthSprite('node', HNODE_LV[n.k], n.seed | 0); ctx.drawImage(s.cv, n.x - s.ax, n.y - s.h); if (n.k && HWD.near && HWD.near.ref !== n && HU.cmd && abs(n.x - HU.cmd.x) + abs(n.y - HU.cmd.y) < BALANCE_CONFIG.gather.mark * 2) { const b = (G.time >> 3) & 1; ctx.fillStyle = b ? 'rgba(255,241,168,.9)' : 'rgba(255,211,90,.6)'; ctx.fillRect(n.x - 1, n.y - s.h - 4, 2, 2); } }
     else e[2]();
   }
   // whoever stands behind a tree or a wall is still seen through it, faintly
@@ -125,6 +126,7 @@ function hMarksDraw(c, al) {
   hWitchMarks(c, al);   // (what is about to land, and what lingers: 28-witch.js)
   hTeleMarks(c, al);   // (a foe's blow as it winds up, a charge, a set piece: 50-combat.js)
   hBlueprints(c);   // (the cord and stakes a new building was laid out with: 52-works.js)
+  hGoalMark(c); hGatherMarks(c);   // (a light on the goal's object; a glint and the key on what can be gathered near you: 69-first-hour.js, below)
   if (N && u && !TOWN.cmdv) { const b = (performance.now() / 260 | 0) & 1; c.fillStyle = 'rgba(255,241,168,' + (b ? .5 : .32) + ')'; const w = N.w || 9; c.fillRect(round(N.x - w), round(N.y) + 1, w * 2, 1); c.fillRect(round(N.x - w + 2), round(N.y) + 2, w * 2 - 4, 1); }
 }
 // over heads, after the night has been laid on: these are yours to read, not the world's to light
@@ -144,7 +146,29 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
   hOrderBars(c, x0, x1, y0, y1);   // (what the forge is making, what is being cut and brewed)
   hConqDraw(c, x0, x1, y0, y1);   // (a banner going up over a place taken, the hearthfire leaping: 53-conquest.js)
   // what you could do here
-  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open) { hPrompt(c, N.x, N.y - (N.h || 22) - 13, N.label, HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined); }
-  // the warden's own mark, when the eye is elsewhere
+  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open) { hPrompt(c, N.x, hPromptY(N), N.label, N.prog ? N.prog() : HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined, N.grey); }
+  // where the prompt stands: over the thing, or under it while the banner's words would lie across it (68-messages.js)
+function hPromptY(N) {
+  const over = N.y - (N.h || 22) - 13, B = hBannerBox(VS.uw, VS.uh); if (!B || B[4] <= 0) return over;
+  const Z = TOWN.z || 2, k = Z / VS.ui, sy = (over - TOWN.vt) * k, sx = (N.x - TOWN.vl) * k, hw = (textW(N.label) + 24) / 2 * k;
+  return sy + 13 * k > B[1] - 4 && sy < B[3] + 4 && sx + hw > B[0] && sx - hw < B[2] ? N.y + 8 : over;
+}
+// the warden's own mark, when the eye is elsewhere
   if (u && TOWN.cmdv && !u.dead) { const x = round(lerp(u.px, u.x, al)), y = round(lerp(u.py, u.y, al)), b = round(sin(performance.now() / 260) * 1.5); c.fillStyle = '#120d1f'; c.fillRect(x - 3, y - 33 + b, 7, 3); c.fillRect(x - 2, y - 30 + b, 5, 1); c.fillRect(x - 1, y - 29 + b, 3, 1); c.fillStyle = '#ff8a3d'; c.fillRect(x - 2, y - 32 + b, 5, 1); c.fillRect(x - 1, y - 31 + b, 3, 1); c.fillRect(x, y - 30 + b, 1, 1); }
+}
+
+// ---------------- what can be gathered, marked (2.5) ----------------
+// Within gather.mark of the warden, each thing with anything left to take shows a glint and its key, so that what looks
+// like wood and is not (a stump) is told from what is
+function hGatherMarks(c) {
+  const u = HU.cmd, S = HS; if (!u || TOWN.cmdv || HWD.in) return; const M = BALANCE_CONFIG.gather.mark, b = (performance.now() / 300 | 0) & 1, key = mobileDevice ? 'USE' : 'E';
+  for (const n of HC.nodes) {
+    if (n.cz || abs(n.x - u.x) > M || abs(n.y - u.y) > M || hNodeLeft(n) <= 0) continue; const near = HWD.near && HWD.near.ref === n, s = hearthSprite('node', HNODE_LV[n.k], n.seed | 0), top = n.y - s.h;
+    // the glint: a cross of light that turns
+    c.fillStyle = b ? 'rgba(255,241,168,.85)' : 'rgba(255,211,90,.55)'; c.fillRect(n.x - 3, top - 5, 7, 1); c.fillRect(n.x, top - 8, 1, 7); if (!b) { c.fillRect(n.x - 2, top - 7, 1, 1); c.fillRect(n.x + 2, top - 3, 1, 1); c.fillRect(n.x + 2, top - 7, 1, 1); c.fillRect(n.x - 2, top - 3, 1, 1); }
+    if (near) continue;   // (the prompt itself stands over this one)
+    const kw = textW(key) + 4; c.fillStyle = 'rgba(13,10,20,.75)'; c.fillRect(n.x - kw / 2 - 1, top - 20, kw + 2, 10); c.fillStyle = HUI.paper; c.fillRect(n.x - kw / 2, top - 19, kw, 8); drawText(c, key, n.x - kw / 2 + 2, top - 19, '#2b2236');
+  }
+  // (2.5: the ring at the fire where a pack empties itself, shown while the pack holds anything and you are home)
+  if (hPackN() && S.fire && hAtHome(u.x) && abs(u.y - 184) < 160) { const r = BALANCE_CONFIG.gather.drop, k = .5 + .5 * sin(performance.now() / 400); c.fillStyle = 'rgba(255,211,90,' + (.25 + .2 * k).toFixed(2) + ')'; const n = 28; for (let i = 0; i < n; i++) { const a = i / n * TAU; c.fillRect(round(hMid() + cos(a) * r), round(HPLAN.fire + 4 + sin(a) * r * .6), 2, 1); } }
 }

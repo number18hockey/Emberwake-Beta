@@ -17,6 +17,7 @@ const hCrewFull = () => BALANCE_CONFIG.build.work.crew.reduce((a, b) => a + b, 0
 // what so many of the town's people at it, and the warden (or not), add up to
 function hCrewK(n, wd) { const W = BALANCE_CONFIG.build.work; let k = wd ? W.warden : 0; for (let i = 0; i < min(n | 0, W.crew.length); i++) k += W.crew[i]; return k; }
 // is the warden standing by the building going up, on their feet?
+const hHandAt = key => !!(HWD.act && HWD.act.hand === key && HU.cmd && HU.cmd.st === 'idle');   // (E held at this blueprint: 15-warden.js hNearScan)
 function hWardenAt(key) {
   const u = HU.cmd; if (!u || u.dead || u.st === 'down' || HWD.fall || !HS.lots[key]) return false;
   const r = hLotRect(key), n = BALANCE_CONFIG.build.work.near, dx = max(r[0] - u.x, 0, u.x - r[0] - r[2]), dy = max(r[1] - u.y, 0, u.y - r[1] - r[3]);
@@ -32,7 +33,7 @@ function hWorkCount() {
 }
 // the building at the head of the queue, for one tick: as much of it goes up as the hands at it raise
 function hWorkStep(key, L) {
-  const wd = hWardenAt(key), k = hCrewK(HWORK.crew, wd) * hTreeBuildK(), N = hNext(L); HWORK.key = key; HWORK.wd = wd; if (!N) return;
+  const wd = hWardenAt(key), k = hCrewK(HWORK.crew, wd) * hTreeBuildK() * (wd && hHandAt(key) ? BALANCE_CONFIG.build.work.hand : 1), N = hNext(L); HWORK.key = key; HWORK.wd = wd; if (!N) return;   // (hand: E held at the blueprint, 2.8)
   if (k <= 0) { hWorkWait(key, L); return; } HWORK.waitT = 0;
   L.b = min(1, L.b + k / (hCrewFull() * hWorkSecs(N.t) * 60));
   if (wd) hWardenHammer(key);
@@ -88,14 +89,14 @@ function hSiteBars(c, al, x0, x1, y0, y1) {
     const L = S.lots[key]; if (!L || !L.up) return; const r = hLotRect(key); if (r[0] > x1 || r[0] + r[2] < x0 || r[1] > y1 || r[1] + r[3] < y0) return;
     const [mx, by] = hLotAt(key), lv = L.lv + 1, g = hGhostOf(L.k, lv, L.seed);
     if (g && L.b < .995) { c.globalAlpha = (qi ? .16 : .26) * (1 - L.b * .7); c.drawImage(g.cv, round(mx - g.ax), round(by - g.h)); c.globalAlpha = 1; }
-    const top = round(min(r[1], g ? by - g.h : r[1])) - 8, w = 28, x = round(mx - w / 2), at = key === HWORK.key, n = at ? min(HWORK.crew, 4) : 0, wd = at && HWORK.wd, idle = at && !n && !wd;
+    const top = round(r[1] + r[3]) + 4, w = 28, x = round(mx - w / 2), at = key === HWORK.key, n = at ? min(HWORK.crew, 4) : 0, wd = at && HWORK.wd, idle = at && !n && !wd;   // (2.8: at the blueprint's foot, where the canopy never hides it)
     c.fillStyle = '#120d1f'; c.fillRect(x - 1, top - 1, w + 2, 5);
     c.fillStyle = qi ? '#3a3350' : '#4a3a24'; c.fillRect(x, top, w, 3);
     c.fillStyle = qi ? '#8a86a0' : idle && (TOWN.t >> 4) & 1 ? '#b08a3a' : HUI.gold; c.fillRect(x, top, max(1, round(w * clamp(L.b, 0, 1))), 3);
     if (!qi) { c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x, top, max(1, round(w * clamp(L.b, 0, 1))), 1); }
     // the hands at it: a pip for each of the town's people, a bright one for the warden
     let px = x + w + 3; for (let i = 0; i < n; i++, px += 3) { c.fillStyle = '#120d1f'; c.fillRect(px - 1, top - 1, 4, 4); c.fillStyle = HUI.paper; c.fillRect(px, top, 2, 2); }
-    if (wd) { c.fillStyle = '#120d1f'; c.fillRect(px - 1, top - 1, 4, 4); c.fillStyle = '#ff8a3d'; c.fillRect(px, top, 2, 2); }
+    if (wd) { c.fillStyle = '#120d1f'; c.fillRect(px - 1, top - 1, 4, 4); c.fillStyle = '#ff8a3d'; c.fillRect(px, top, 2, 2); textS(c, hHandAt(key) ? '+you' : 'you', px + 4, top - 3, '#ff8a3d'); }
     if (qi) { c.fillStyle = '#120d1f'; c.fillRect(x - 6, top - 1, 4, 5); c.fillStyle = HUI.mute; c.fillRect(x - 5, top, 2, 3); }   // (waiting its turn)
   });
 }
@@ -176,7 +177,7 @@ function hOrderDone(o) {
     msg = ['The rune ' + R.n.toLowerCase() + ' is cut into ' + (o.army ? "every soldier's " : 'your ') + (R.on === 'w' ? 'blade' : 'coat') + ': ' + R.d + '.', (o.army ? "cut into every soldier's " : 'cut into your ') + (R.on === 'w' ? 'blade' : 'coat')]; sfx('chime', 0); }
   else if (o.k === 'brew') { const W = S.witch, B = HBREW[o.ref]; if (!B) { hOrderBack(o, true); return; } sfx('fire', 0);
     if (B.ink) hLearn(B.ink, 'the ink is written into the grimoire'); else { W.brews[o.ref] = min(HBREW_MAX, (W.brews[o.ref] | 0) + 1); col = B.col; ic = HWIC.brew; msg = ['Brewed: ' + B.n.toLowerCase() + '. Drink it from the grimoire.', 'brewed: drink it from the grimoire']; } }
-  if (msg) { hSay(msg[0], col); hToast(o.n, msg[1], col, ic); }
+  if (msg) { const u = HU.cmd, r = hOrderRect(o), far = u && hypot(u.x - r[0] - r[2] / 2, u.y - r[1] - r[3] / 2) > 320; hSay(msg[0] + (far && o.k === 'gear' ? ' It is in your hands already.' : ''), col); hToast(o.n, (far ? 'ready: ' : '') + msg[1], col, ic); }   // (2.12: done while you are away: the word reaches you)
   hOrderBurst(o); G.dirty = true;
 }
 // what is made comes off the anvil in a shower of sparks (or up out of the pot in a cloud)
@@ -204,14 +205,15 @@ function hOrderWords(o) {
   const L = hOrders(), first = L.find(p => hStation(p) === hStation(o)) === o; if (!first) return 'in line at ' + hOrderPlace(o);
   const left = hOrderLeft(o), sm = hOrderSmiths(o), wd = hOrderWarden(o);
   if (left > 0) return (sm ? sm + ' smith' + (sm > 1 ? 's' : '') + (wd ? ' and you' : '') : 'you') + ': about ' + hSecsWord(left);
-  return hStation(o) === 'forge' && hKindOn('forge') ? (G.dn <= .3 ? 'the smiths work by day. stand at the forge' : 'no smith at the forge. stand at it, or give it hands') : 'stand at ' + hOrderPlace(o) + ' to work it';
+  const W = BALANCE_CONFIG.work, you = hSecsWord((1 - o.b) * o.secs / (W.warden / W.crew.reduce((a, b) => a + b, 0)));   // (2.12: how long it takes if you work it yourself)
+  return hStation(o) === 'forge' && hKindOn('forge') ? (G.dn <= .3 ? 'the smiths work by day. stand at ' + hOrderPlace(o) + ' yourself: about ' + you : 'no smith: stand at ' + hOrderPlace(o) + ' yourself (about ' + you + '), or give it hands') : 'stand at ' + hOrderPlace(o) + ' to work it: about ' + you;
 }
 // over the place where the head of each line is worked: a bar, and whether anyone is at it
 function hOrderBars(c, x0, x1, y0, y1) {
   const L = hOrders(); if (!L.length) return; const seen = {}, row = {};
   for (const o of L) {
     const st = hStation(o); if (seen[st]) continue; seen[st] = 1; const r = hOrderRect(o); if (r[0] > x1 || r[0] + r[2] < x0 || r[1] > y1 || r[1] + r[3] < y0) continue;
-    const key = hOrderKey(o) || o.x + ',' + o.y, n = row[key] = (row[key] | 0) + 1, w = 26, x = round(r[0] + r[2] / 2 - w / 2), top = round(r[1]) - 6 - n * 7;
+    const key = hOrderKey(o) || o.x + ',' + o.y, n = row[key] = (row[key] | 0) + 1, w = 26, x = round(r[0] + r[2] / 2 - w / 2), top = round(r[1] + r[3]) + 1 + (n - 1) * 7;   // (2.12: at the forge's foot, by the anvil, clear of the roof)
     c.fillStyle = '#120d1f'; c.fillRect(x - 1, top - 1, w + 2, 5); c.fillStyle = '#2b2236'; c.fillRect(x, top, w, 3);
     c.fillStyle = st === 'brew' ? '#c8f07c' : st === 'rune' ? '#9fd0ff' : '#ff9a3d'; if (!o.on && (TOWN.t >> 4) & 1) c.fillStyle = '#6a5a4a'; c.fillRect(x, top, max(1, round(w * clamp(o.b, 0, 1))), 3);
     c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x, top, max(1, round(w * clamp(o.b, 0, 1))), 1);

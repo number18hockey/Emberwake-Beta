@@ -36,9 +36,11 @@ t.check('TERMS opens a card for that rival: SUE FOR PEACE at a price, ASK FOR TE
 t.shot('hearth_terms_card.png')
 # ask for terms: answered within the same day, by a rider whose card waits for nothing and pauses the game
 d0 = t.js("hTownDay()")
+f0 = t.js("HS.stock.food")
 t.js("TOWN.ask.opts[1][1](); TOWN.ask = null; for (let i = 0; i < 5; i++) tick()")
 onroad = t.js("[HS.rivals[0].termsT > HU.t, HS.rivals[0].termsT - HU.t, HS.stock.food]")
-t.check('ASK FOR TERMS sends a rider, and pays nothing yet', onroad[0] and 0 < onroad[1] <= T['answer'] * 36000 + 1 and onroad[2] == 200, onroad)
+# (nothing taken out of the store: a hauler may have carried a little food in meanwhile)
+t.check('ASK FOR TERMS sends a rider, and pays nothing yet', onroad[0] and 0 < onroad[1] <= T['answer'] * 36000 + 1 and onroad[2] >= f0, [onroad, f0])
 t.key('m'); t.step(1); t.js('render(1); render(1)'); press('TERMS ' + setup[0]); t.step(1)
 again = t.js("TOWN.ask ? [TOWN.ask.opts[1][1 + 1], TOWN.ask.opts[1][3]] : null")
 t.check('while the rider is on the road the card says so, and a second cannot be sent', again and again[0] and 'already on the road' in again[1], again)

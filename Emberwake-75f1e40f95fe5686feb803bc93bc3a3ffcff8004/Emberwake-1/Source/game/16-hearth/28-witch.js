@@ -75,6 +75,7 @@ function hWitchLoad(S, d) {
   for (const s of ['wild', 'wday']) if (d[s] && typeof d[s] === 'object') for (const k in d[s]) if (/^\d{1,3}$/.test(k)) W[s][k] = max(0, num(d[s][k], 0));
   if (typeof d.fog === 'string') W.fog = d.fog.slice(0, 4096);
   if (d.told && typeof d.told === 'object') for (const k in d.told) if (/^[a-z0-9]{1,16}$/i.test(k)) W.told[k] = num(d.told[k], 1);
+  if (W.told.bolt && W.told.boltBeat === undefined && W.known.includes('bolt') && S.lots && Object.keys(S.lots).length) W.told.boltBeat = 1;   // (a town from before the lesson was a beat of its own: it had the banner at the lighting)
 }
 function hWitchSave() {
   const W = HS.witch; if (!W) return null; const bag = {}, brews = {}; for (const k in W.bag) if (W.bag[k]) bag[k] = W.bag[k]; for (const k in W.brews) if (W.brews[k]) brews[k] = W.brews[k];
@@ -89,22 +90,38 @@ function hWitchBegin() {
   if (typeof hWildOwed === 'function') hWildOwed();   // (what a place done had still to give: 31-wild-places.js)
 }
 // a spell is learned: it goes into the first empty slot, and the country hears it
-// (quiet: no banner of its own; what taught it tells of it. 53-conquest.js)
+// (quiet: no banner of its own; what taught it tells of it. 53-conquest.js. 'later': nothing said at all yet: the
+// lesson comes as a beat of its own, hSpellLesson)
+const hGrimKey = () => mobileDevice ? 'FORGE & MAGIC' : 'F';   // (the grimoire lives in FORGE & MAGIC; B is BUILD)
 function hLearn(k, why, quiet) {
   const W = HS && HS.witch; if (!W || !HSPELL[k] || W.known.includes(k)) return false; W.known.push(k); const i = W.slot.indexOf(''); if (i >= 0) W.slot[i] = k;
-  const D = HSPELL[k], first = W.known.length === 1, gk = mobileDevice ? 'GRIMOIRE' : 'B'; sfx('newmove', 0); sfx('rite', 0);
-  if (!quiet) G.banner = { text: D.n, sub: (why ? why + '. ' : '') + (i < 0 ? 'it waits in the grimoire (' + gk + ')' : mobileDevice ? 'touch its slot over your wounds to cast it' : HSPELL_CAP[i] + ' casts it, at what you look at'), t: 0 };
+  const D = HSPELL[k], first = W.known.length === 1, gk = hGrimKey(); sfx('newmove', 0); sfx('rite', 0);
+  if (quiet === 'later') { G.dirty = true; return true; }
+  if (!quiet) G.banner = { text: D.n, sub: hSpellSub(k, why, i), t: 0 };
   hSay('A spell learned: ' + D.n.toLowerCase() + '. ' + D.d + '.', HPATH[D.p].col);
   if (first) hSay(gk + ': the grimoire. Essence fills by itself, faster after dark.', '#c58cf2');
   if (HU.cmd) hFx('ring', HU.cmd.x, HU.cmd.y - 4, { life: 40, r: 50, col: D.col });
   G.dirty = true; return true;
+}
+// the banner's line under a spell's name: what taught it, and how it is cast
+function hSpellSub(k, why, i) { return (why ? why + '. ' : '') + (i < 0 ? 'it waits in the grimoire (' + hGrimKey() + ')' : mobileDevice ? 'touch its slot over your wounds to cast it' : HSPELL_CAP[i] + ' casts it, at what you look at: aim, ' + HSPELL_CAP[i] + ', step back'); }
+// the first spell's lesson, as a beat of its own: after the first building is laid out (or a while, at most), with no
+// banner up and nothing in hand (2.2: the best moment of the opening is not drowned)
+function hSpellLesson() {
+  const S = HS, W = S.witch; if (!W.told.bolt || W.told.boltBeat || !W.known.includes('bolt')) return;
+  const due = Object.keys(S.lots).length > 0 || G.time - (W.boltAt || 0) > BALANCE_CONFIG.msg.spellWait; if (!due || G.banner || TOWN.place || UI.open) return;
+  W.told.boltBeat = 1; const i = W.slot.indexOf('bolt');
+  G.banner = { text: HSPELL.bolt.n, sub: hSpellSub('bolt', 'the fire knows the hand that lit it', i), t: 0 };
+  hSay('A spell learned: ember bolt. ' + HSPELL.bolt.d + '. ' + hGrimKey() + ': the grimoire. Essence fills by itself, faster after dark.', HPATH[HSPELL.bolt.p].col);
+  if (HU.cmd) hFx('ring', HU.cmd.x, HU.cmd.y - 4, { life: 40, r: 50, col: HSPELL.bolt.col }); G.dirty = true;
 }
 
 // ---------------- a tick of it ----------------
 function hWitchTick() {
   const S = HS, W = S && S.witch; if (!W) return; HWITCH.t++;
   // the first spell: the hearth's own spark answers the hand that lit it
-  if (S.fire > 0 && !W.known.includes('bolt') && !W.told.bolt) { W.told.bolt = 1; hLearn('bolt', 'the fire knows the hand that lit it'); }
+  if (S.fire > 0 && !W.known.includes('bolt') && !W.told.bolt) { W.told.bolt = 1; W.boltAt = G.time; hLearn('bolt', 'the fire knows the hand that lit it', 'later'); }
+  hSpellLesson();
   const top = hEssMax(), night = G.dn <= .3; if (W.ess < top) W.ess = min(top, W.ess + (night ? 1.25 : .65) * (HWITCH.near ? 2 : 1) * hTreeEssK() * hVocK('regen') / 60); else if (W.ess > top) W.ess = top;
   for (const k in HWITCH.cd) if (HWITCH.cd[k] > 0) HWITCH.cd[k]--;
   hZonesTick(); hStatusTick(); hSumTick();

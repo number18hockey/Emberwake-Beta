@@ -6,7 +6,7 @@
 import io, math, os, sys
 SOURCE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(SOURCE, 'tests', 'helpers'))
-from hearth import Town
+from hearth import Town, HEARTH_URL, ON_TITLE
 from PIL import Image
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(SOURCE, 'guide', 'pictures')
@@ -337,6 +337,14 @@ def main():
     t.pg.mouse.move(1118, 628)   # (out of the way, in the far corner: one left at the top left would hold the fire's tip open on every picture)
     # the first minute: a cold hearth beside the road
     t.step(128); save(t, 'hearth_cold.jpg')
+    # the first night (2.13): the fire lit, dusk come down, and the wolves that come no nearer than the edge of its light
+    t.js("(() => { HS.fire = 1; HS.fuel = 1; const c = HU.cmd; c.x = c.px = hMid() + 30; c.y = c.py = HPLAN.walk + 2; c.path = null; c.mx = null; c.st = 'idle'; TOWN.snap = 1; G.clock = .72; updateSun(); })()")
+    t.until("HS.told.night1 >= 1", 1500, 10); t.step(60)
+    # (the warden a step toward the pack, so that fire and wolves are both in the picture; the wolves keep to the light's edge)
+    t.js("(() => { const w = (HFH.n1 || []).filter(u => hAlive(u)); if (!w.length) return; const ax = w.reduce((s, u) => s + u.x, 0) / w.length, ay = w.reduce((s, u) => s + u.y, 0) / w.length, c = HU.cmd; c.x = c.px = hMid() + (ax - hMid()) * .45; c.y = c.py = HPLAN.walk + (ay - HPLAN.walk) * .3; c.path = null; c.mx = null; c.st = 'idle'; c.ang = Math.atan2(ay - c.y, ax - c.x); TOWN.snap = 1; })()")
+    t.pg.mouse.move(560, 315); t.step(90); save(t, 'hearth_night.jpg'); t.pg.mouse.move(1118, 628)
+    # (and the day again: the wolves leave at dawn, before the town below is grown)
+    t.js("(() => { G.clock = .32; updateSun(); })()"); t.step(90); t.js(CLEAR)
     print('town', t.js(GROWN)); t.js(DAY); t.step(900); t.js(DAY); t.js(CLEAR)
     mid = t.js("hMid()")
     witchcraft(t)
@@ -420,6 +428,8 @@ def main():
     t.js("(() => { const R = HS.raid; if (!R) return; let k = 0; for (const u of R.units) if (!u.dead && !u.gone) { if (k++ % 3 === 2) { u.gone = true; R.fled++; } else hHit(HU.cmd, u, 9999, {}); } })()")
     t.pg.mouse.move(700, 520); t.until("!HS.raid", 3000, 10); t.step(300); t.js("(() => { TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; G.nums.length = 0; })()"); save(t, 'hearth_report.jpg')
     strongholds(t)
+    # the title (2.1): what the game is, in a line, and the town to go back to
+    t.pg.goto(HEARTH_URL); t.pg.wait_for_function(ON_TITLE, timeout=60000); t.pg.mouse.move(1118, 628); t.js("for (let i = 0; i < 90; i++) render(1)"); save(t, 'hearth_title.jpg')
     t.done()
 
 

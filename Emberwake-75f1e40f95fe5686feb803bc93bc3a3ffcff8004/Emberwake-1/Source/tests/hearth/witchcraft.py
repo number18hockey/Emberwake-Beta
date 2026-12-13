@@ -68,8 +68,12 @@ t.js("%s.gone = true" % (BY_ID % f))
 # a telegraph: the strike lands after a breath, and the drilled see it coming
 r = t.js("""(() => { const c = HU.cmd, mk = (x0, y0, skill, dl) => { const q = hSquad({ team: 9, ax: x0, ay: y0, dir: Math.PI }); q.dl = dl; const L = [];
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, v = hRaider('brute', x0 + Math.cos(a) * 16, y0 + Math.sin(a) * 11, 9, 1, 0, 0, { pk: 'brute', name: 'an outlaw' }); hJoin(q, v); v.brain = () => {}; v.skill = skill; v.calm = 0; v.hp = v.maxhp = 400; v.sh = 0; v.dodge = 0; v.nerve = 999; L.push(v); } return L; };
-  const A = mk(c.x + 150, c.y - 60, 1, 3), B = mk(c.x + 150, c.y + 60, .01, 0);
-  hZone({ k: 'storm', x: c.x + 150, y: c.y - 60, r: 36, t: 54, team: 0, from: c, col: '#fff1a8', dmg: 30 }); hZone({ k: 'storm', x: c.x + 150, y: c.y + 60, r: 36, t: 54, team: 0, from: c, col: '#fff1a8', dmg: 30 });
+  // (on open, even ground: open all round each mark, out past where a step out of it ends, so that it is the seeing that
+  // is tried, and not a wall, a trunk or the wood's slow going at one side)
+  const clear = (x, y) => { for (let rr = 0; rr <= 72; rr += 8) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr; if (hFree(px, py, 5, 9) || hSlowAt(px, py, false) > 1) return false; } return true; };
+  let ox = c.x + 150, oy = c.y; for (const [dx, dy] of [[150, 0], [-150, 0], [0, 170], [0, -170], [220, 130], [-220, 130], [220, -130], [-220, -130], [320, 0], [-320, 0], [0, 300], [0, -300]]) if (clear(c.x + dx, c.y + dy - 60) && clear(c.x + dx, c.y + dy + 60)) { ox = c.x + dx; oy = c.y + dy; break; }
+  const A = mk(ox, oy - 60, 1, 3), B = mk(ox, oy + 60, .01, 0);
+  hZone({ k: 'storm', x: ox, y: oy - 60, r: 36, t: 54, team: 0, from: c, col: '#fff1a8', dmg: 30 }); hZone({ k: 'storm', x: ox, y: oy + 60, r: 36, t: 54, team: 0, from: c, col: '#fff1a8', dmg: 30 });
   for (let i = 0; i < 30; i++) { tick(); } render(1); const seen = HWITCH.zones.length;
   for (let i = 0; i < 40; i++) tick(); const hit = L => L.filter(v => v.hp < 400).length; const out = [hit(A), hit(B), seen];
   for (const v of A.concat(B)) v.gone = true; return out; })()""")

@@ -137,7 +137,8 @@ function drawLogo(c, cy, sub) {
 // ---------------- the home screen ----------------
 // A dusk view of the land with embers rising through it, and two boards: alone, with friends.
 const TITLE = { pan: null, subI: 0 };
-const TITLE_SUBS = ['THREE EMBERS : GO ANYWHERE', 'SEVEN WORLDS UNDER A BROKEN RING', 'EVERY BLOW IS A CHOICE', 'DIG, BUILD, FIGHT, WAKE THE DAWN'];
+const TITLE_SUBS = ['A FIRE BY THE ROAD', 'A TOWN GROWS AROUND IT', 'HOLD IT THROUGH THE NIGHTS', 'THE COUNTRY WAITS BEYOND'];   // (2.1: the hearth's own words, the same on every device; the old game's lines: TITLE_SUBS_OLD)
+const TITLE_SUBS_OLD = ['THREE EMBERS : GO ANYWHERE', 'SEVEN WORLDS UNDER A BROKEN RING', 'EVERY BLOW IS A CHOICE', 'DIG, BUILD, FIGHT, WAKE THE DAWN'];
 function titleScene() { G.clock = .6; updateSun(); TITLE.pan = null; }
 // the land drifts slowly by behind the boards
 function titleDrift(now) {
@@ -169,6 +170,7 @@ function titleSettings(c, x, y, w) { button(c, x, y, w, 14, 'SETTINGS', () => { 
 function drawTitle(c) {
   const uw = VS.uw, uh = VS.uh, now = performance.now();
   titleDrift(now);
+  if (typeof hTitleBack === 'function') hTitleBack(c, uw, uh, now);   // (2.1: the hearth's country from above, in place of the old side view. 16-hearth/70-title.js)
   const g = c.createLinearGradient(0, 0, 0, uh); g.addColorStop(0, 'rgba(18,13,31,.62)'); g.addColorStop(.45, 'rgba(18,13,31,.2)'); g.addColorStop(1, 'rgba(18,13,31,.5)'); c.fillStyle = g; c.fillRect(0, 0, uw, uh);
   titleEmbers(c, uw, uh);
   const ly = round(uh * .09); { const r = c.createRadialGradient(uw / 2, ly + 16, 4, uw / 2, ly + 16, 150); r.addColorStop(0, 'rgba(255,140,60,.26)'); r.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = r; c.fillRect(uw / 2 - 160, ly - 40, 320, 120); }
@@ -187,13 +189,18 @@ function drawTitle(c) {
     setTimeout(() => { if (G.state === 'play') sigHost('world'); }, 100);
     sfx('quest', 0);
   };
-  const alone = [['ENTER THE HEARTH', enterHearth, { col: '#ffd35a' }]];
+  // (2.1: CONTINUE says where you left your town; NEW TOWN and YOUR TOWNS beside it. Without a town yet: begin, or read how)
+  const savedH = SAVE.list && SAVE.list.find(meta => meta && meta.hearth), newTown = () => { hearthFresh(); sfx('quest', 0); }, howTo = ['HOW TO PLAY', () => { G.state = 'howto'; sfx('ui'); }];
+  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }]] : [['NEW TOWN', newTown, { col: '#ffd35a' }], howTo];
   const friends = [
     ['JOIN A FRIEND', () => { G.state = 'join'; COOP.long = false; COOP.err = ''; COOP.note = ''; sfx('ui'); }],
-    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }]];
+    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }], ...(savedH ? [howTo] : [])];
+  const pitch = 'light a fire by the road. build a town around it. hold it through the nights.', tierName = savedH && (savedH.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[savedH.tier | 0] ? HTIER[savedH.tier | 0].n.toLowerCase() : '';
   if (uw >= 430) {
-    const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = round((uw - cw * 2 - gap) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(2);
+    const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = round((uw - cw * 2 - gap) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(alone.length);
+    if (textW(pitch) + 20 < uw) textS(c, pitch, round((uw - textW(pitch)) / 2), cy - 14, '#b9bdd0');
     titleCard(c, x0, cy, cw, ch, 'HEARTH', '#ffd35a', 'fire', alone);
+    if (savedH) { const s = (savedH.name || 'your town') + (tierName ? ' · ' + tierName : ''); textS(c, s, x0 + 6, cy + ch + 4, '#b9bdd0'); }
     titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
   } else {

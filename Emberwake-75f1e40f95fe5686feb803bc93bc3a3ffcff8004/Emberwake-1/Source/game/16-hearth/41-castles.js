@@ -186,6 +186,8 @@ function hCastleBlocks(s, K) {
   for (const t of K.towers) if (t.corner || t.k === 'ctower') hBlock(t.x - 7, t.y - 12, t.x + 7, t.y - 1, { cz: K.id }); else hBlock(t.x - 9, t.y - 6, t.x + 9, t.y, { cz: K.id });
   if (K.inner) { const I = K.inner; hrun(I.y, K.x0 - 3, I.x0 - .5); hrun(I.y, I.x1 + .5, K.x1 + 3); K.ib = hBlock(I.x0, I.y - 2, I.x1 - .5, I.y + 2, { g: hCastleG(K, 1), own: team, open: false, hurt: hCastleGateHurt, cz: K.id, inner: 1 }); }
   for (const b of K.blds) if (b.b[0]) hBlock(b.x - b.b[0], b.y - b.b[1], b.x + b.b[0], b.y, { cz: K.id });
+  // (its gates made afresh stand as they stood: broken, open, or yours. Not shut to all for the moment until the next look at them)
+  if (HS && HS.land) hCastleGates(s, K, HSITE.live[s.id] || { alarm: 0 }, hLandOf(s), s.kind === 'hold' ? hRivalOf(s) : null);
 }
 
 // ---------------- how a stronghold looks ----------------

@@ -24,7 +24,7 @@ const HMIS = {
 };
 // who is worth most at it, by what is met there
 const HMHINT = { men: 'blades stand best against men', beast: 'pikes stop beasts; bows and hounds bring them down', dead: 'bows and axes do best against the dead', walls: 'axes are worth half as much again against walls', scout: 'scouts, hounds and hawks see most, and are seen least', forage: 'scouts and boars carry most', hunt: 'bows, hounds and hawks bring in most', stealth: 'a few scouts by night slip past the watch; a host is seen' };
-const HTSHORT = { hold: 'hall', camp: 'camp', den: 'den', barrow: 'barrow', ruin: 'ruin', mine: 'mine', grove: 'spring' };
+const HTSHORT = { hold: 'hall', camp: 'outlaws', den: 'den', barrow: 'barrow', ruin: 'ruin', mine: 'mine', grove: 'spring' };   // (2.4: the legend names the outlaws' palisades for what they are)
 const HFORAGE = { vale: { food: 5, wood: 3 }, wood: { wood: 7, food: 2 }, moor: { food: 3, stone: 3 }, fen: { food: 6, wood: 1 }, crag: { stone: 6, ore: 3 }, ash: { iron: 2.5, stone: 2, ember: .4 } };
 const HMPOW = { hound: 1.1, boar: 1.7, bear: 4, hawk: .9 };
 // what each arm is worth against what it meets (men, beasts, the dead, walls) and at the quiet work; anything not named is worth 1
@@ -58,7 +58,7 @@ function hNews(text, col) { const S = HS; if (!S || !S.news) return; S.news.unsh
 // ---------------- who can go, what can be done where, and what it weighs ----------------
 const hHpOf = r => r.u && hAlive(r.u) ? r.u.hp / r.u.maxhp : r.hp;
 // are you, or any of yours, close enough to a place to see what happens at it? (then nobody is sent: it is yours to lead)
-function hSiteWatched(s) { if (!HSITE.live[s.id]) return false; const c = HU.cmd; if (hypot(c.x - s.x, c.y - s.y) < s.r + 440) return true; for (const u of HU.list) if (u.team === 0 && !u.dead && !u.gone && u !== c && hypot(u.x - s.x, u.y - s.y) < s.r + 260) return true; return false; }
+function hSiteWatched(s) { if (!HSITE.live[s.id]) return false; const c = HU.cmd, W = BALANCE_CONFIG.orders.watch; if (hypot(c.x - s.x, c.y - s.y) < s.r + W.warden) return true; for (const u of HU.list) if (u.team === 0 && !u.dead && !u.gone && u !== c && hypot(u.x - s.x, u.y - s.y) < s.r + W.ours) return true; return false; }
 const hManyOf = bits => (bits & 8 ? 1 : 0) + (bits & 1) + (bits >> 1 & 1) + (bits >> 2 & 1) > 1;
 // those of the chosen squads who could leave now: [soldiers, beasts]
 function hMissionWho(bits) {
@@ -200,7 +200,7 @@ function hMissionHome(M) {
 }
 
 // ---------------- the table: opening it, its keys, choosing on it ----------------
-function hTableOpen() { const S = HS, T = HWT; if (!S.told.table) { S.told.table = 1; G.dirty = true; } T.sq = 0; T.t = 0; if (T.sel && T.sel.site >= 0 && !HC.sites[T.sel.site]) T.sel = null; }
+function hTableOpen() { const S = HS, T = HWT; if (!S.told.table) { S.told.table = 1; G.dirty = true; } hDockSeen('map'); T.sq = 0; T.t = 0; if (T.sel && T.sel.site >= 0 && !HC.sites[T.sel.site]) T.sel = null; }
 function hTableSq(i) { if (!hSquadFitN(i)) { sfx('deny'); return; } HWT.sq ^= 1 << i; sfx('ui'); }
 function hTableSend() { const T = HWT, sel = T.sel; if (!sel) { sfx('deny'); return; } const s = sel.site >= 0 ? HC.sites[sel.site] : null, R = HC.regs[s ? s.reg : sel.reg]; if (hMissionSend(T.k, s, R, T.sq)) T.sq = 0; }
 function hTableKey(k) { if (k.startsWith('Digit')) { const n = +k[5]; if (n >= 1 && n <= 4) hTableSq(n - 1); } else if (k === 'Enter' || k === 'Space') hTableSend(); }
@@ -246,6 +246,8 @@ function hTableMap(c, mx, my, k) {
     else if (hv && hv.site === s.id) { hFrame(c, p[0] - 6, p[1] - 8, 13, 14, '#fff', 3); const AO = mine || quiet || s.kind === 'grove' ? null : hArmyOddsLine(s); TOWN.tip = [[hSiteName(s).toUpperCase(), mine ? '#7ddc6f' : rv ? HRCOL[rv.col][0] : HTCOL[s.kind]], [mine ? 'yours' : quiet ? 'quiet: nobody holds it' : s.kind === 'grove' ? 'good water' : hSiteWho(s) + (rv && !rv.out ? ': ' + hRivalComes(rv) : ''), '#e9dcc0']]; if (AO) TOWN.tip.push([AO[0], AO[1]]); }   // (1.5: the odds for your whole army, and how many a rival comes with)
   }
   if (typeof hWayTable === 'function') hWayTable(c, P);   // (the waystones: 49-wayside.js)
+  // (2.4: the goal's place, marked; the outlaws' palisade wears its own mark even before anyone has walked there)
+  { const cm = hSanctCamp(); if (cm && !S.seen[cm.reg] && S.sanct && S.sanct.sign) { const p = P(cm.x, cm.y); hTableIcon(c, p[0], p[1], 'camp', HTCOL.camp); } const at = hGoalAt(); if (at) { const p = P(at[0], at[1]), bb = (G.time >> 3) & 1; c.fillStyle = INK; c.fillRect(p[0] - 4, p[1] - 4, 9, 9); c.fillStyle = bb ? '#fff1a8' : '#ffd35a'; c.fillRect(p[0] - 3, p[1] - 3, 7, 7); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); } }
   // the roads your people are on: a dotted line to where they are bound, and where they are along it
   for (const M of S.missions) {
     const out = M.st === 'out', a = out ? P(M.x0, M.y0) : P(M.x1, M.y1), z = out ? P(M.x1, M.y1) : P(hMid(), 184), f = min(1, M.t / (out ? M.t0 : M.tb)), col = HSQ[M.sq & 1 ? 0 : M.sq & 2 ? 1 : M.sq & 4 ? 2 : 3].col, n = max(1, floor(hypot(z[0] - a[0], z[1] - a[1]) / 4));
