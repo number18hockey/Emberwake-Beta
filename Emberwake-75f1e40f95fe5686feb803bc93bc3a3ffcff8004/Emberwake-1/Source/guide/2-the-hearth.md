@@ -22,7 +22,7 @@ You are the warden: the one figure that is yours to walk.
 | **Q** (hold) | the order wheel. **1 2 3** choose a squad, **4** the pack, **0** everyone |
 | **Tab** | the command view: the whole field from above, and the day slowed to a crawl |
 | **Mouse wheel** | the view nearer or wider, a whole step at a time: on foot from the widest (one pixel of the screen for each of the world) to a close view; from above, a step wider still |
-| **B** | the ledger at **BUILD**: every building there is, its price, and what it does |
+| **B** | the ledger at **BUILD**: every building the town knows how to build, its price, and what it does; and the plans still to learn |
 | **T** | the ledger at **THE TOWN**: the stores and how each thing is made; and the people (**L** opens it at the people) |
 | **K** | the ledger at **THE ARMY**: the squads and their drill, the armoury, the soldiers, the beasts and the fallen |
 | **F** | the ledger at **FORGE & MAGIC**: your own arms and tools, salves, fire pots and the emberkin; and once you know any witchcraft, the grimoire: your spells and which four are to hand, the runes, the brews, the pages found in the old places, and the bestiary |
@@ -59,10 +59,12 @@ You are the warden: the one figure that is yours to walk.
 
 All the town's books are one window, the ledger, with a tab for each part of the town. Each tab has its key, and the same key shuts it again; another tab's key turns to that tab, and **M** or **R** go straight to the map or the realm.
 
+The ledger grows with the town. It has the tabs the dock has: **QUESTS** alone before the fire is lit, **BUILD** with the first spark, **THE TOWN** with the first of your people, and so on. A part of a tab is there once there is something in it: **FINDS** after your first find, **GOING UP** while something is going up, **THE FALLEN** only if somebody has fallen. The table below is the whole of it, as a grown town has it.
+
 | Tab | Key | What is in it |
 | --- | --- | --- |
-| **BUILD** | **B** | every building, in seven groups (the keep and homes; the land, with **CLEAR TREES**, lanterns, border braziers and wayfires; food and materials; craft and trade; defence and military; town life; mysticism), with its price, how many stand, and why it cannot be built now if it cannot. Point at one for what it does, what it becomes and the squares it takes. Under them, what is going up and how far along each is |
-| **THE TOWN** | **T** | **STORES**: every kind of thing the town keeps, and how each better thing is made. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron. **FINDS**: the rare things of each part of the country, how many you have, and the rare works made of them (see *The regions' rare things*). **LEGACY**: how this town is played, its path, the blood moons and rifts it has seen, and the ember (see *How it is played* and *The long game*) |
+| **BUILD** | **B** | every building the town knows how to build (see *Plans*), in groups (the longhouse and homes; the land, with **CLEAR TREES**, lanterns, border braziers and wayfires; food and materials; craft and trade; defence and military; town life; mysticism; the village), with its price, how many stand, and why it cannot be built now if it cannot. A group with nothing in it yet is not there. Point at a building for what it does, what it becomes and the squares it takes. After the groups, **PLANS TO LEARN**: the next few plans and how each is learned. Under them all, what is going up and how far along each is |
+| **THE TOWN** | **T** | **STORES**: every kind of thing the town has found (one line says how many kinds are still out there), and how each better thing is made, once you can make it or have held some. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron. **FINDS**: the rare things of each part of the country, how many you have, and the rare works made of them (see *The regions' rare things*). **LEGACY**: how this town is played, its path, the blood moons and rifts it has seen, and the ember (see *How it is played* and *The long game*) |
 | **THE ARMY** | **K** | **SQUADS**: each squad's drill and the next, the armoury, what rank teaches. **SOLDIERS**, **BEASTS** and **THE FALLEN** |
 | **FORGE & MAGIC** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and what the hearth itself can give: a salve, and an emberkin. Once you have found anything of witchcraft, the grimoire's five parts as well, with your essence beside them: **SPELLS** (which four are to hand), **RUNES**, **BREWS**, **LORE** and the **BESTIARY** |
 | **UPGRADES** | **U** | the upgrade trees: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & WITCHCRAFT**, each in four columns opened by the town's tiers, with what the council is learning along the top |
@@ -135,7 +137,7 @@ The town does not start in an empty wood. About the cold hearth, on the first mo
 | **THE RUNIC SHRINE** | south of the town | kneel at it for the next rune you do not know, and twenty essence. After that it gives a blessing once a day: your wounds closed and thirty essence |
 | **THE OVERLOOK** | a cairn on the way to the outlaws' palisade, a way this side of it | from it the palisade's stakes are counted: how many hold it is told, and you are told to come back with soldiers. No fight is needed |
 
-**The palisade.** Go near enough to the outlaws' camp the signpost points to (the overlook is near enough; you need not go in) and it is scouted: how many hold it is told, and the goal goes on. A town that has already taken or cleared the camp, or has a drill yard, is not asked to scout it.
+**The palisade.** Go near enough to the outlaws' camp the signpost points to (the overlook is near enough; you need not go in) and it is scouted: how many hold it is told, and the goal goes on. A town that has already taken or cleared the camp, or has a drill yard, is not asked to scout it. Scouting it also teaches two plans, the drill yard and the palisade and gate (see *Plans*).
 
 The sanctuary is laid out in every world, a world from before it was made too, as it was on the first morning.
 
@@ -169,6 +171,43 @@ The fire feeds itself from the wood in the store. With no wood there it burns lo
 ## What you can build
 
 Anything can stand anywhere on the land, on either side of the road (see *Laying a building out*); the town has one longhouse. Every one of them can be raised again into something better, level by level, and its card says what the next level would do. The higher levels want a bigger fire, and are built of better stuff: planks and blocks, then steel, and at the very top crystal and relics.
+
+### Plans
+
+A town can build only what it knows how to build. A new town knows the common craft: a **hide tent**, a **stockpile**, a **woodcutters' camp**, a **field**, a **lantern**, a **wayfire**, and how to clear trees. Everything else needs its **plan**, and BUILD does not list a building until its plan is learned.
+
+**BUILD > PLANS TO LEARN** names the next three plans (two on a phone held upright) and how each is learned, and says how many more come later. There are three ways to learn a plan:
+
+- **By doing.** Most plans come of a deed, counted on the plan's row and on the task at hand. The table below lists them. A deed done before its plan is named still counts.
+- **With a lost blueprint.** A **LOST BLUEPRINT** teaches any plan BUILD names, at once: press **USE** on the plan's row. The first ruin, barrow or old mine you make quiet always holds one; after that they are a rare find. A stronghold's vault holds one too.
+- **By the fire.** Press **STUDY** on a plan's row and the town works it out by the fire, in a day to two days of the game's clock. One plan at a time; **STOP** puts it by, and what they had worked out is kept. Nothing is worked out by a cold hearth.
+
+The last two work for every plan, so no country can leave you stuck.
+
+| Plan | Learned by |
+| --- | --- |
+| Stonecutters' yard | breaking 12 stone with your own hands |
+| Border brazier | rekindling the old border brazier, or raising a great fire |
+| Drill yard | scouting the bandit palisade, or felling 3 foes with your own hand |
+| Bloomery | having 8 iron at once (the wreck on the road and the campfire's deed give 8 between them) |
+| Longhouse | a town of 5 people |
+| Well | 2 fields standing |
+| Watch platform | seeing a raid off |
+| Palisade and gate | scouting the bandit palisade, or seeing a raid off |
+| Healer's hut | boiling 2 salves at the hearth |
+| Kennel | making a den of beasts quiet |
+| Prospect pit | digging 9 ore with your own hands |
+| Carpenter's hut | 6 buildings standing |
+| Paving, fences, benches, flowerbeds and the rest of the village's trimmings | the town becoming a hamlet |
+| Alchemist's tower | knowing 3 spells |
+| Runestone | learning a rune |
+| Saw pit, masons' bench, moot hall, market stalls, tavern, post mill, archery butts, herb garden, paddock | lost crafts: no deed teaches them. A lost blueprint, or the town works them out |
+
+When a plan is learned you are told once (*A PLAN LEARNED*), and BUILD wears its pip again. A task that needs a building you cannot build yet asks you to learn it first: *LEARN TO BUILD A STONECUTTERS' YARD*, with the count and a pointer to where the deed is done.
+
+A plan is for the building, not its levels: once you can build a saw pit you can raise it into what it becomes. A town saved before plans existed knows every plan. When the ember is rekindled, the heir's town keeps every plan the line had learned.
+
+![BUILD on the first day: the common craft in three groups, and three plans to learn, each with how](pictures/hearth_plans.jpg)
 
 **Raised by hand.** Nothing goes up at once. A building laid out (or a level begun) is paid for there and then, and goes up only while hands are at it:
 
@@ -884,7 +923,7 @@ Each kind of country has something of its own that the home vale does not. What 
 | --- | --- |
 | **THE MISTY WOODS** | **heartwood** from great oaks split by storms, **silverleaf** in the undergrowth, and **dire pelts** off the dire wolves (more often than not) |
 | **THE CURSED MARSHES** | **bog iron** and **nightshade** in the fens; **wraith essence** is what a bog wraith leaves when it falls |
-| **THE HIGHLANDS & RUINS** | **runestone shards** in the crags and the ash. A ruin, a barrow or an old mine made quiet may give up a **grimoire** and a **lost blueprint** (half as often again in the crags) |
+| **THE HIGHLANDS & RUINS** | **runestone shards** in the crags and the ash. A ruin, a barrow or an old mine made quiet may give up a **grimoire** and a **lost blueprint** (half as often again in the crags); the first one you make quiet always holds a blueprint. A blueprint teaches a plan at once (see *Plans*) |
 | **THE DENS** | **hides** from every den you clear (the first time you search it), and now and then a **bone charm** |
 | **THE STRONGHOLDS** | **blacksteel** and **ember-heart crystals** out of the vaults of a stronghold you take: the greater it is, the more (up to four blacksteel and two ember-hearts from a fortress) |
 

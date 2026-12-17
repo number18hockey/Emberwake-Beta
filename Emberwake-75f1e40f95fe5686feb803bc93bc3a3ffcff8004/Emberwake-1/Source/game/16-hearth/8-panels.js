@@ -571,5 +571,5 @@ function touchFitLabel(s, w) { if (s.length <= 3 || textW(s) <= w) return s; con
 const HSALVE_MAX = 5, HPOT_MAX = 4;
 // (an apothecary lets you carry more, for half the food: 36-buildings.js)
 function hSalveWhy() { const S = HS; return S.gear.salve >= hSalveMax() ? 'you carry all you can' : hStockN('food') < hSalveFood() ? 'not enough food' : hLack(HGEAR_SALVE.c) ? 'not enough ' + hLack(HGEAR_SALVE.c) : ''; }
-function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } hPay(HGEAR_SALVE.c, 'a salve'); S.stock.food = max(0, S.stock.food - hSalveFood()); hGoalSpent(hC({ food: hSalveFood() }), 'a salve'); S.gear.salve++; S.told.salve1 = 1; sfx('craft', 0); hSay('A salve, boiled down over the fire. You carry ' + S.gear.salve + '.', '#7ddc6f'); G.dirty = true; }   // (5.15, 5.18: BOIL A SALVE is done, and the food it took is told of: 93-goals.js)
+function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } hPay(HGEAR_SALVE.c, 'a salve'); S.stock.food = max(0, S.stock.food - hSalveFood()); hGoalSpent(hC({ food: hSalveFood() }), 'a salve'); S.gear.salve++; S.told.salve1 = 1; hCraftDid('salve', 1); sfx('craft', 0); hSay('A salve, boiled down over the fire. You carry ' + S.gear.salve + '.', '#7ddc6f'); G.dirty = true; }   // (5.15, 5.18: BOIL A SALVE is done, and the food it took is told of: 93-goals.js)
 

@@ -285,7 +285,7 @@ function hTrophyRow(c, x, y, w) {
     const over = inR(sx, y + 11, step - 2, 32), cx = sx + (step >> 1) - 1, R = HC.regs[s.reg], kind = HTROPHY[rank].k;
     if (over) { c.fillStyle = 'rgba(255,236,200,.06)'; c.fillRect(sx, y + 11, step - 2, 32); }
     hSeal(c, cx, y + 21, 8, hTrophyIc(rank), won ? HUI.wax : HUI.ir[3]);
-    drawText(c, touchFitLabel(kind, step - 4), cx - (textW(touchFitLabel(kind, step - 4)) >> 1), y + 32, won ? HUI.gold : HUI.dim);
+    if (textW(kind) <= step - 4) drawText(c, kind, cx - (textW(kind) >> 1), y + 32, won ? HUI.gold : HUI.dim);   // (6.3: whole or not at all. Where many strongholds are known on a narrow screen its seal says its kind, and a touch its name)
     if (over) TOWN.tip = [[won ? hTrophyName(s, won) : hSiteName(s).toUpperCase(), won ? HUI.gold : HUI.dim, hTrophyIc(rank)], [(s.kind === 'hold' ? "a warden's " : "an outlaws' ") + kind + (R ? ', in ' + R.name : ''), HUI.paper], [won ? 'taken: its trophy is in ' + hKeepNm() : 'not yet taken. ' + (rank >= 3 ? 'take it by its fire' : 'clear it') + ': +' + round(HTROPHY[rank].rn * hRenownK()) + ' renown', won ? HUI.good : HUI.dim], [(mobileDevice ? 'touch' : 'click') + ': the war table', HUI.mute]];
     hit(sx, y + 11, step - 2, 32, () => { closeUI(); hTableToggle(); }, false, 'btn:trophy ' + s.id); sx += step;
   }

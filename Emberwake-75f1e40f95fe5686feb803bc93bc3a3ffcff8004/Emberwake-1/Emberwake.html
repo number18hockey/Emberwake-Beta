@@ -1127,6 +1127,36 @@ const BALANCE_CONFIG = {
     shrink: .74,   // a line that would not fit is drawn smaller, down to this share of its size, before it is wrapped (and it is never cut)
     barMin: 30,   // a goal's bar is never shorter than this beside its counter: a counter that would leave it less stands on a line of its own
     alsoMost: 2   // the goal card's "also:" line (what comes after the task at hand) shows only when it fits whole in this many lines
+  },
+  //
+  // ---- plans: a town builds only what it has learned how to build (phase U: 16-hearth/98-craft.js) ----
+  //
+  craft: {
+    // how much of a deed teaches the plan that comes of it
+    deed: {
+      stone: 12,   // stone broken with your own hands: the stonecutters' yard
+      ore: 9,   // ore dug with your own hands: the prospect pit
+      iron: 8,   // iron in the store and on your back at once: the bloomery (the wreck on the road and the campfire's deed give 8 between them)
+      foe: 3,   // foes felled by your own hand: the drill yard, where no bandit palisade stands to be scouted
+      scout: 1,   // the bandit palisade scouted: the drill yard, and the palisade and gate
+      raid: 1,   // a raid seen off: the watch platform (and the palisade and gate)
+      den: 1,   // a den of beasts made quiet: the kennel
+      rekindle: 1,   // the old border brazier rekindled: border braziers of your own
+      fire3: 1,   // or a great fire, where no old brazier stands
+      folk: 5,   // people in the town, soldiers counted: the longhouse
+      fields: 2,   // fields standing: the well
+      salve: 2,   // salves boiled at the hearth: the healer's hut
+      builds: 6,   // buildings standing (lanterns, fires and trimmings not counted): the carpenter's hut
+      hamlet: 1,   // the town a hamlet: paving, fences, benches and flowers
+      spells: 3,   // spells known: the alchemist's tower
+      runes: 1   // a rune learned: the runestone
+    },
+    days: [1, 1, 1, 1.5, 2, 2, 2, 2, 2],   // days for the town to work a plan out by the fire with no blueprint, by the fire level its building asks
+    show: 3,   // how many plans not yet known BUILD names at once (the goal's, and the one being worked out, always)
+    showNarrow: 2,   // the same on a phone held upright, where BUILD is one column: day 1 stays one page
+    ahead: 1,   // a plan is named only when its building asks a fire at most this many levels above the town's
+    first: 1,   // the first ruin, barrow or old mine made quiet always holds this many lost blueprints (after it, explore.ruin.blueprint's chance)
+    hold: 1   // a stronghold taken: this many lost blueprints out of its vault
   }
 };
 
@@ -28155,7 +28185,7 @@ function hearthNew() {
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
   return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, day: 0, dayP: undefined, weary: 0, told: {},
-    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0, lad: 0 }, ram: null, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank(), life: hLifeBlank(), ...hExploreBlank(), ...hModesBlank(), ...hEndBlank() };
+    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0, lad: 0 }, ram: null, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank(), life: hLifeBlank(), ...hExploreBlank(), ...hModesBlank(), ...hEndBlank(), ...hCraftBlank() };   // (hCraftBlank: the plans the town knows, 98-craft.js)
 }
 function hearthLoad(d) {
   hFeelReset();
@@ -28198,6 +28228,7 @@ function hearthLoad(d) {
   hFreeLoad(S, d); hLandLoad(S, d.land); hArmyLoad(S, d); hRaidLoad(S, d); hBeastLoad(S, d); hMissionLoad(S, d); hEconLoad(S, d); hWorksLoad(S, d); hRealmLoad(S, d.realm); hWitchLoad(S, d.witch); hTierLoad(S, d); hSanctLoad(S, d.sanct); hWayLoad(S, d.way); hOrdersLoad(S, d.orders); hConqLoad(S, d.conq); hLifeLoad(S, d.life);
   hExploreLoad(S, d); hModesLoad(S, d); hEndLoad(S, d);   // (60-explore.js, 61-modes.js, 62-endgame.js)
   hJobsLoad(S, d);   // (who stands free, the yards' order, where newcomers go: 92-people.js)
+  hCraftLoad(S, d);   // (the plans it knows; a town from before plans knows them all: 98-craft.js)
   hAssign();
 }
 function hearthSave() {
@@ -28205,7 +28236,7 @@ function hearthSave() {
   for (const k in S.lots) { const L = S.lots[k]; lots[k] = { k: L.k, lv: L.lv, up: L.up, b: r2(L.b), seed: L.seed, acc: r1(L.acc || 0) }; if (L.w !== undefined) lots[k].w = L.w; if (L.fire) lots[k].fire = 1; if (L.rx) lots[k].rx = L.rx; if (L.x !== undefined) { lots[k].x = L.x; lots[k].y = L.y; } }
   const stock = {}; for (const r of HRES) stock[r] = r1(S.stock[r]);
   return Object.assign({ v: 3, cv: S.cv, fire: S.fire, fuel: r2(S.fuel), stock, lots, queue: S.queue.filter(k => S.lots[k] && S.lots[k].up), ruins: S.ruins, folk: S.folk.map(f => f.post ? [f.n, f.sk, f.job || 0, f.post] : [f.n, f.sk, f.job || 0]), come: S.come | 0, eat: r2(S.eat), hungry: S.hungry, days: r2(S.days), day: S.day | 0, dayP: S.dayP === undefined ? undefined : round(S.dayP * 1e4) / 1e4, weary: S.weary | 0, told: S.told, born: S.born,
-    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave(), ram: hRamSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave(), orders: hOrdersSave(), conq: hConqSave(), life: hLifeSave() }, hTierSave(), hExploreSave(), hModesSave(), hEndSave(), hJobsSave());
+    pack: S.pack, gear: S.gear, nodes: S.nodes, seen: S.seen, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, cmd: u && u.st !== 'down' && !HWD.fall ? { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) } : 0, land: hLandSave(), ram: hRamSave() }, hFreeSave(), hArmySave(), hRaidSave(), hBeastSave(), hMissionSave(), hEconSave(), hWorksSave(), { realm: hRealmSave(), witch: hWitchSave(), sanct: hSanctSave(), way: hWaySave(), orders: hOrdersSave(), conq: hConqSave(), life: hLifeSave() }, hTierSave(), hExploreSave(), hModesSave(), hEndSave(), hJobsSave(), hCraftSave());
 }
 // what of the town cannot be walked through, as one word: when it changes, the ground is read again
 function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate.e.lv + ':' + hClaim().key; for (const k in S.lots) { const L = S.lots[k]; s += k + L.k + (L.lv + (L.up ? 1 : 0)) + (L.x !== undefined ? '@' + L.x + ',' + L.y : ''); } return s; }
@@ -30105,7 +30136,7 @@ function hRaidCapUp(rv, u, R) {
 }
 // a rival's captain left for dead (the rival themselves is 63-director.js hLordDown): carried home, and the men come alone a while
 function hRaidCapDown(rv) { const C = BALANCE_CONFIG.siege.captain.raid, d = hTownDay(); rv.capScar = (rv.capScar | 0) + 1; rv.capDown = d + C.down; rv.capBack = 1; hSay(hCapName(rv) + ' is dragged off the field alive. ' + rv.n + ' sends the men alone for ' + C.down + ' days.', '#ffd35a'); }
-function hGateWhy(side) { const g = hGateOf(side), N = HGATE[g.lv + 1]; if (!N) return 'as strong as it gets'; if (HS.fire < (N.fire || 2)) return hNeedFire(N.fire || 2); if (hRaidOn()) return 'not while they are at it'; const lack = hLack(N.c); return lack ? 'not enough ' + lack : ''; }
+function hGateWhy(side) { const g = hGateOf(side), N = HGATE[g.lv + 1]; if (!N) return 'as strong as it gets'; if (!hWallLv() && !hCraftKnown('gate')) return hCraftWhy('gate');   /* (U.1: the first palisade wants its plan: 98-craft.js) */ if (HS.fire < (N.fire || 2)) return hNeedFire(N.fire || 2); if (hRaidOn()) return 'not while they are at it'; const lack = hLack(N.c); return lack ? 'not enough ' + lack : ''; }
 function hGateRaise(side) {
   if (hGateWhy(side)) { sfx('deny'); return false; } const g = hGateOf(side), first = !hWallLv(); g.lv++; hPay(HGATE[g.lv].c, 'the ' + hSideW(side) + ' gate'); g.hp = HGATE[g.lv].hp; g.down = 0;
   hSay(first ? 'A palisade goes up round the town, with a gate on the ' + hSideW(side) + ' road. The other road is still open.' : g.lv > 2 ? 'A gatehouse stands over the ' + hSideW(side) + ' road: two towers and a portcullis, and battlements along the walls.' : 'The ' + hSideW(side) + ' gate stands: ' + (g.lv > 1 ? 'stone' : 'timber') + '.', '#ffd35a'); sfx('craft', 0); hDirty(); TOWN.bkey = ''; return true;
@@ -31228,7 +31259,7 @@ function touchFitLabel(s, w) { if (s.length <= 3 || textW(s) <= w) return s; con
 const HSALVE_MAX = 5, HPOT_MAX = 4;
 // (an apothecary lets you carry more, for half the food: 36-buildings.js)
 function hSalveWhy() { const S = HS; return S.gear.salve >= hSalveMax() ? 'you carry all you can' : hStockN('food') < hSalveFood() ? 'not enough food' : hLack(HGEAR_SALVE.c) ? 'not enough ' + hLack(HGEAR_SALVE.c) : ''; }
-function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } hPay(HGEAR_SALVE.c, 'a salve'); S.stock.food = max(0, S.stock.food - hSalveFood()); hGoalSpent(hC({ food: hSalveFood() }), 'a salve'); S.gear.salve++; S.told.salve1 = 1; sfx('craft', 0); hSay('A salve, boiled down over the fire. You carry ' + S.gear.salve + '.', '#7ddc6f'); G.dirty = true; }   // (5.15, 5.18: BOIL A SALVE is done, and the food it took is told of: 93-goals.js)
+function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } hPay(HGEAR_SALVE.c, 'a salve'); S.stock.food = max(0, S.stock.food - hSalveFood()); hGoalSpent(hC({ food: hSalveFood() }), 'a salve'); S.gear.salve++; S.told.salve1 = 1; hCraftDid('salve', 1); sfx('craft', 0); hSay('A salve, boiled down over the fire. You carry ' + S.gear.salve + '.', '#7ddc6f'); G.dirty = true; }   // (5.15, 5.18: BOIL A SALVE is done, and the food it took is told of: 93-goals.js)
 
 
 // ============================================================
@@ -32163,7 +32194,7 @@ function hFell(u, by) {
   hNear(u.x, u.y, 90, o => { if (!hAlive(o) || o === u || hDist(o, u) > 90) return; if (o.team === u.team) o.mor -= u.cap ? 22 : 8; else if (!o.calm) o.mor = min(100, o.mor + 4); });
   if (by && by.onKill) by.onKill(by, u);
   if (u.onFall && u.onFall(u, by)) return;   // (some are only down: their fate hangs a while)
-  u.dead = true; u.deadT = 0; if (u.onScreen) sfx(u.dieSnd || 'die', 80); if (u.onDie) u.onDie(u, by); if (by && by.team === 0) HU.kills++;
+  u.dead = true; u.deadT = 0; if (u.onScreen) sfx(u.dieSnd || 'die', 80); if (u.onDie) u.onDie(u, by); if (by && by.team === 0) HU.kills++; hCraftFell(u, by);   /* (U.2: a foe felled by your own hand: 98-craft.js) */
 }
 // ---------------- arrows, and whatever else is thrown ----------------
 function hShoot(u, t, K) {
@@ -32677,6 +32708,7 @@ function hNodeTake(n) {
   if (D.reag) return hMatTake(n, D);   // (a rare thing of a region: into the satchel, not the pack. 60-explore.js)
   const soft = n.k !== 'shard' && n.k !== 'crystal', per = (n.k === 'berry' ? max(1, round(hTraitK('berry', D.per))) : n.k === 'log' ? round(hTraitK('log', D.per)) : D.per) + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0) + hGatherMore(), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); HFEEL.packFull = G.time; return false; }   // (hGatherMore: a nomad lives off the land, 61-modes.js)
   if (D.also) hPackAdd(D.also[0], D.also[1]);
+  if (D.res === 'stone' || D.res === 'ore') hCraftDid(D.res, k);   // (U.2: stone broken and ore dug with your own hands teach the yard and the pit: 98-craft.js)
   const q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); q[0]++; if (q[0] >= D.of) q[1] = D.back ? r2(worldDays() + (n.k === 'log' && hypot(n.x - hMid(), n.y - 184) < BALANCE_CONFIG.gather.home ? min(D.back, BALANCE_CONFIG.gather.back) : D.back)) : 0;   // (fallen wood near home lies there again the sooner: 5.16)
   sfx(D.snd, 0); hPopAt(n.x + 20, n.y - 12, '+' + k + ' ' + D.res, HRES_COL[D.res]); hFx('dust', n.x, n.y - 4, { life: 16 }); hFeelStrike(n, true); G.dirty = true;   // (the pop beside the prompt, not through it)
   if (hPackN() >= hPackCap()) { hSay('Your pack is full. Carry it home.', '#ffd35a'); HFEEL.packFull = G.time; }
@@ -33345,7 +33377,8 @@ function hSiteLoot(s) {
 // the last of them is dead, or gone: the place is quiet
 function hSiteCleared(s, V) {
   const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s), K = s.kind !== 'grove' && hCastleOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; delete L.ch; G.dirty = true; sfx('quest', 0); const ran = hSiteRan(V), ranW = ran ? ran[0].toLowerCase() + ran.slice(1) + ' ' : ''; hGoalMine(s);   // ('the last wolf flees into the trees': 71-danger.js)
-  if (!K) { L.left = hSiteLoot(s); hMatRuin(s); }   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js. A ruin's old books and plans: 60-explore.js)
+  if (!K) { L.left = hSiteLoot(s); hMatRuin(s); }
+  if (s.kind === 'den') hCraftDid('den', 1);   // (U.2: a den made quiet teaches the kennel: 98-craft.js)   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js. A ruin's old books and plans: 60-explore.js)
   if (K || rv) hConqWatch(s);   // (who of yours was there, if no horn went: told afterwards, 53-conquest.js)
   if (K && s.kind === 'camp') hTrophy(s, HCT_RANK[K.tier]);   // (an outlaws' stronghold, of whatever rank: a trophy, 45-tiers.js; a warden's hall is one when it is taken)
   // (and the harder the place, the more those who took it learn)
@@ -34853,10 +34886,12 @@ const hToolOf = () => HTOOL[(HS && HS.gear.t) | 0] || HTOOL[0];
 // what the town has, kind by kind, and how each better thing is made
 function hBookStores(c, x, y, w, h) {
   const S = HS, cap = hCap(), lw = min(236, floor(w * .55)), narrow = lw < 226, bw = narrow ? 30 : 46; let ly = y;   // (narrow: a held-up phone. a shorter bar, and the rate without its '/day')
+  let hid = 0;   // (U.6: a kind of goods not yet found has no row; one line under the rest says how many there are)
   for (let g = 0; g < 3; g++) {
+    const mine = HRES.filter(r => HRES_INFO[r].g === g), seen = mine.filter(r => hKnown(r)); hid += mine.length - seen.length; if (!seen.length) continue;
     hHead(c, x, ly, lw - 6, HRES_GRP[g], HUI.gold, g === 0 ? 'store holds ' + cap + ' of each' : ''); ly += 11;
-    for (const r of HRES) {
-      if (HRES_INFO[r].g !== g) continue; const kn = hKnown(r), n = floor(S.stock[r]), d = round(hRate(r)), ry = ly, hv = inR(x, ry - 1, lw - 6, 11);
+    for (const r of seen) {
+      const kn = true, n = floor(S.stock[r]), d = round(hRate(r)), ry = ly, hv = inR(x, ry - 1, lw - 6, 11);
       if (hv) { c.fillStyle = 'rgba(255,236,200,.06)'; c.fillRect(x, ry - 1, lw - 6, 11); }
       c.globalAlpha = kn ? 1 : .4; c.drawImage(HICON[r], x + 2, ry); drawText(c, kn ? r.toUpperCase() : '???', x + 13, ry + 1, kn ? HRES_COL[r] : HUI.mute);
       if (kn) { textS(c, String(n), x + 82, ry + 1, n >= cap ? HUI.bad : HUI.text); hBar(c, x + 108, ry + 3, bw, 3, n / cap, HRES_COL[r]); drawText(c, (d > 0 ? '+' : '') + d + (narrow ? '' : '/day'), x + 114 + bw, ry + 1, d < 0 ? HUI.bad : d > 0 ? HUI.good : HUI.mute); }   // (always, food too: 5.17)
@@ -34866,10 +34901,12 @@ function hBookStores(c, x, y, w, h) {
     }
     ly += 3;
   }
+  if (hid) { drawText(c, hid + (hid > 1 ? ' more kinds of goods lie' : ' more kind of goods lies') + ' out there, not yet found', x + 2, ly + 1, HUI.mute); hit(x, ly - 1, lw - 6, 11, () => { }, false, 'row:goods unfound ' + hid); ly += 12; }
   hJobStoreLines(c, x, ly, lw - 6, y + h);   // (5.4: 'stone: no one at the stonecutters' yard', for goods nobody makes: 92-people.js)
-  // the chains
+  // the chains (U.6: one is named once what it makes has been held, its workshop stands, or its plan is known and the fire allows the workshop)
+  const chains = HCHAIN.filter(C => hKnown(C.to) || (C.lv ? !!hKindOn(C.by) && S.lots[hKindOn(C.by)].lv >= C.lv - 1 : !!hKindOn(C.by) || (hCraftKnown(C.by) && HB[C.by].fire <= S.fire))); if (!chains.length) return;
   const cx = x + lw + 4, cw = w - lw - 4; hHead(c, cx, y, cw, 'HOW BETTER THINGS ARE MADE'); let cy = y + 13; const rh = min(30, floor((h - 16) / HCHAIN.length));
-  for (const C of HCHAIN) {
+  for (const C of chains) {
     const D = HB[C.by], have = hKindOn(C.by), lvOk = !C.lv || (have && S.lots[have].lv >= C.lv), techOk = !C.tech || hTech(C.tech), live = have && lvOk && techOk;
     hPlate(c, cx, cy, cw, rh - 3, 'inset'); const tw = 34, ty = cy + max(2, round((rh - 3) / 2) - 9);
     // the workshop on the left; what goes in and what comes out over what stands in the way (or how much it has made)
@@ -38879,14 +38916,19 @@ const HLED = { tab: 'build', sec: { town: 'stores', army: 'squads', forge: 'arms
 function hLedTabs() {
   return HLED.tabs || (HLED.tabs = [
     { id: 'build', n: 'BUILD', title: 'BUILD', key: hKeyLetter('build'), ic: HUI_IC.hammer, tip: 'every kind of building: its price, what it needs and what it does. choose one, then where it goes on the land', draw: hLedBuild },
-    { id: 'town', n: 'TOWN', title: 'THE TOWN', key: hKeyLetter('town'), ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk], ['buildings', 'BUILDINGS', HUI_IC.hammer], ['queue', 'GOING UP', HUI_IC.hammer], ['finds', 'FINDS', HICON.relics], ['legacy', 'LEGACY', HICON.ember]], draw: hLedTown },   // (FINDS: the rare things of the regions and what is made of them, 60-explore.js. LEGACY: the path, the realm's age, the ember, 62-endgame.js. BUILDINGS: each opens its card, 92-people.js. GOING UP: 91-builders.js)
-    { id: 'army', n: 'ARMY', title: 'THE ARMY', key: hKeyLetter('army'), ic: HUI_IC.sword, tip: 'the squads, their drill and the armoury; the soldiers, the beasts and the fallen', secs: [['squads', 'SQUADS', HUI_IC.shield], ['soldiers', 'SOLDIERS', HUI_IC.sword], ['beasts', 'BEASTS', HUI_IC.heart], ['fallen', 'FALLEN', HUI_IC.skull]], draw: hLedArmy },
+    { id: 'town', n: 'TOWN', title: 'THE TOWN', key: hKeyLetter('town'), ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk], ['buildings', 'BUILDINGS', HUI_IC.hammer, () => Object.keys(HS.lots).length > 0], ['queue', 'GOING UP', HUI_IC.hammer, () => HS.queue.length > 0], ['finds', 'FINDS', HICON.relics, hSecFinds], ['legacy', 'LEGACY', HICON.ember, hSecLegacy]], draw: hLedTown },   // (FINDS: the rare things of the regions and what is made of them, 60-explore.js. LEGACY: the path, the realm's age, the ember, 62-endgame.js. BUILDINGS: each opens its card, 92-people.js. GOING UP: 91-builders.js)
+    { id: 'army', n: 'ARMY', title: 'THE ARMY', key: hKeyLetter('army'), ic: HUI_IC.sword, tip: 'the squads, their drill and the armoury; the soldiers, the beasts and the fallen', secs: [['squads', 'SQUADS', HUI_IC.shield], ['soldiers', 'SOLDIERS', HUI_IC.sword], ['beasts', 'BEASTS', HUI_IC.heart, () => HS.beasts.length > 0 || !!hKindOn('kennel')], ['fallen', 'FALLEN', HUI_IC.skull, () => !!(HS.fallen && HS.fallen.length)]], draw: hLedArmy },
     { id: 'forge', n: 'FORGE', title: 'FORGE & MAGIC', key: hKeyLetter('forge'), ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake; and once you have found any, your spells, runes, brews and lore, and the bestiary', get secs() { return hGrimAny() ? hLedMagicSecs() : null; }, draw: hLedForgeTab },
     { id: 'upgrades', n: 'UPGRADES', title: 'UPGRADES', key: hKeyLetter('upgrades'), ic: HUI_IC.up, tip: 'what the council learns, in three trees: the settlement and its trades, the warband and its tactics, the forge and witchcraft. each column opens as the town grows: a hamlet, a village, and on', get secs() { return hTreeSecs(); }, draw: hLedTrees },   // (hBookCouncil, the old three lists, is kept)
-    { id: 'quests', n: 'QUESTS', title: 'QUESTS', key: hKeyLetter('quests'), ic: HUI_IC.star, tip: 'what to do next and the fire\'s next level; what the town is, from a camp to a citadel, and the strongholds taken; the deeds; the chronicle of all that has happened, and its lines that matter most; the keys', secs: [['now', 'NOW', HUI_IC.star], ['tiers', 'TOWN', hTierIc(4)], ['deeds', 'DEEDS', HUI_IC.crown], ['log', 'CHRONICLE', HUI_IC.book], ['imp', 'IMPORTANT', HUI_IC.skull], ['keys', 'KEYS', null]], draw: hLedQuests }
+    { id: 'quests', n: 'QUESTS', title: 'QUESTS', key: hKeyLetter('quests'), ic: HUI_IC.star, tip: 'what to do next and the fire\'s next level; what the town is, from a camp to a citadel, and the strongholds taken; the deeds; the chronicle of all that has happened, and its lines that matter most; the keys', secs: [['now', 'NOW', HUI_IC.star], ['tiers', 'TOWN', hTierIc(4), () => HS.fire >= 1], ['deeds', 'DEEDS', HUI_IC.crown, () => HS.fire >= 2 || Object.keys(HS.deeds).length > 0], ['log', 'CHRONICLE', HUI_IC.book], ['imp', 'IMPORTANT', HUI_IC.skull, () => !!(HS.imp && HS.imp.length)], ['keys', 'KEYS', null]], draw: hLedQuests }
   ]);
 }
 const hLedTab = id => hLedTabs().find(q => q.id === id) || hLedTabs()[0];
+// (U.6: less on the page. A part of a tab (a row of hLedTabs' secs with a fourth thing, a test) is offered once there is
+// something in it, and the one that is open is always there; the tabs themselves are the dock's: 69-first-hour.js)
+const hSecFinds = () => !!HS.mat && (Object.keys(HS.mat.got).length > 0 || floor(HS.stock.relics) > 0);
+const hSecLegacy = () => HS.fire >= BALANCE_CONFIG.vocation.fire || !!hVocOf() || !!HS.ended || !!(HS.heir && (HS.heir.ember || HS.heir.gen));
+const hLedSecs = T => T.secs ? T.secs.filter(q => !q[3] || q[3]() || HLED.sec[T.id] === q[0]) : null;
 // (2.6: a page opens with no tooltip under the pointer left over from the world: one shows once the pointer has moved)
 const hLedTipOk = () => !HLED.openAt || abs(mouse.x - HLED.openAt[0]) + abs(mouse.y - HLED.openAt[1]) >= 4 * VS.ui;
 const HLED_KEY = { KeyB: 'build', KeyT: 'town', KeyK: 'army', KeyF: 'forge', KeyU: 'upgrades', KeyJ: 'quests', KeyL: 'town' };   // (Z X C V are the spells: 28-witch.js)
@@ -38914,7 +38956,7 @@ function hLedger(tab, sec) {
 function drawTownBook(c) {
   const S = HS; if (!S) { closeUI(); return; }
   const uw = VS.uw, uh = VS.uh, w = min(uw - 10, 500), h = min(uh - 28, w < 400 ? 340 : 292), x = round((uw - w) / 2), y = round((uh - h) / 2) + 6;   // (a phone held upright: narrower, so taller)
-  const tabs = hLedTabs(), T = hLedTab(HLED.tab), sec = HLED.sec[T.id];
+  const T = hLedTab(HLED.tab), sec = HLED.sec[T.id], tabs = hLedTabs().filter(q => q === T || hDockShow(q.id));   // (U.6: the tabs the dock has, and the open one)
   const magic = T.id === 'forge' && hGrimAny() && HGRIM_TABS.some(t => t.k === sec);   // (a page of the grimoire: the book's own colour)
   hPlate(c, x, y, w, h, 'panel', magic ? '#c58cf2' : undefined); hit(x, y, w, h, () => { }); TOWN.tipBox = { x, y, w, h }; hPlaque(c, x + w / 2, y - 5, T.title, magic ? { col: '#efd6ff' } : undefined);
   hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { closeUI(); sfx('ui'); }, { tag: 'btn:close ledger' });
@@ -38928,7 +38970,7 @@ function drawTownBook(c) {
   }
   let cy = y + 26;
   if (T.secs) {
-    const secs = T.secs, ew = T.id === 'forge' && hWitchOn() ? 76 : 0, room = w - 16 - ew, pics = secs.reduce((a, q) => a + textW(q[1]) + (q[2] ? 25 : 15), 0) <= room;
+    const secs = hLedSecs(T), ew = T.id === 'forge' && hWitchOn() ? 76 : 0, room = w - 16 - ew, pics = secs.reduce((a, q) => a + textW(q[1]) + (q[2] ? 25 : 15), 0) <= room;
     let sx = x + 8; for (const [id, n, ic] of secs) { const bw = textW(n) + (ic && pics ? 22 : 12); hBtn(c, sx, cy, bw, 12, n, () => { if (HLED.sec[T.id] !== id) { HLED.sec[T.id] = id; UI.scroll = 0; HGRIM.slot = -1; HGRIM.pick = ''; sfx('ui'); } }, { on: sec === id, icon: pics && ic || undefined, tag: 'btn:sec ' + id }); if (T.id === 'forge' && ((id === 'runes' && hRuneWaits()) || (id === 'spells' && hSpellWaits()))) { c.fillStyle = HUI.ink; c.fillRect(sx + bw - 4, cy - 2, 5, 5); c.fillStyle = HUI.gold; c.fillRect(sx + bw - 3, cy - 1, 3, 3); } sx += bw + 3; }   // (6.13: a gold mark where a rune waits to be cut, or a spell to be put to hand)
     if (ew) hLedEssence(c, x + w - 8 - ew + 4, cy + 1, ew - 4);
     c.fillStyle = HUI.br[1]; c.fillRect(x + 8, cy + 15, w - 16, 1); cy += 19;
@@ -38968,34 +39010,38 @@ function hBuildInfo(kind) {
   if (kind === 'gate') {
     const top = HGATE.length - 1, lv = max(hGateOf(-1).lv, hGateOf(1).lv), N = HGATE[min(top, lv + 1)], both = hGateOf(-1).lv >= top && hGateOf(1).lv >= top, open = [-1, 1].filter(s => !hGateWhy(s));
     return { kind, n: N.n, c: N.c, s: hearthSprite('gate', min(top, lv + 1), 0), d: 'Shuts a road into the town: whoever comes down it must break the gate first. Your own people pass through.', have: [-1, 1].filter(s => hGateOf(s).lv).length + ' of 2 roads',
-      why: both ? 'both roads have gatehouses' : S.fire < 2 ? hNeedFire(2) : hRaidOn() ? 'not while they are at it' : open.length ? '' : hGateWhy(hGateOf(-1).lv <= hGateOf(1).lv ? -1 : 1), lv: HGATE.slice(1).map(q => q.n) };
+      why: !hCraftKnown('gate') ? hCraftWhy('gate') : both ? 'both roads have gatehouses' : S.fire < 2 ? hNeedFire(2) : hRaidOn() ? 'not while they are at it' : open.length ? '' : hGateWhy(hGateOf(-1).lv <= hGateOf(1).lv ? -1 : 1), lv: HGATE.slice(1).map(q => q.n) };
   }
   if (kind === 'clear') { const n = S.fell.length; return { kind, n: 'CLEAR TREES', c: null, s: hearthSprite('tree', 3, 0), d: 'Mark trees on the land to be felled: the idle folk cut them down, the wood goes to the store, and the ground is clear to build on. Whatever is put down on wooded ground has its own trees felled first.', have: n ? n + ' marked' : '', why: S.fire < 1 ? hNeedFire(1) : '', lv: null }; }
-  if (kind === 'pave') { const P = BALANCE_CONFIG.village.pave, n = S.life ? S.life.pave.length : 0; return { kind, n: 'PAVE THE GROUND', c: hC({ stone: P.stone }), s: hearthSprite('setts', 1, 0), d: 'Lay setts over open ground or the road, square by square, a stone a square. Feet are quicker on them, as on a worn path, and a home with paving at its door is the more comfortable. Lifted again, a square gives its stone back.', have: n ? n + ' paved' : '', why: S.fire < 1 ? hNeedFire(1) : n >= P.most ? P.most + ' squares are paved: that is the most' : hStockN('stone') < P.stone ? 'not enough stone' : '', lv: null }; }
+  if (kind === 'pave') { const P = BALANCE_CONFIG.village.pave, n = S.life ? S.life.pave.length : 0; return { kind, n: 'PAVE THE GROUND', c: hC({ stone: P.stone }), s: hearthSprite('setts', 1, 0), d: 'Lay setts over open ground or the road, square by square, a stone a square. Feet are quicker on them, as on a worn path, and a home with paving at its door is the more comfortable. Lifted again, a square gives its stone back.', have: n ? n + ' paved' : '', why: !hCraftKnown('pave') ? hCraftWhy('pave') : S.fire < 1 ? hNeedFire(1) : n >= P.most ? P.most + ' squares are paved: that is the most' : hStockN('stone') < P.stone ? 'not enough stone' : '', lv: null }; }
   const D = HB[kind]; let n = 0; for (const k in S.lots) if (S.lots[k].k === kind) n++;
   return { kind, n: D.lv[0].n, c: D.lv[0].c, s: hearthSprite(kind, 1, 0), d: D.d, have: n ? n + ' standing' : '', why: hKindWhy(kind), row: D.row, lv: D.lv.map(q => q.n), foot: hFoot(kind, 1, 0) };
 }
 // the plots one kind could go on now: only a gate has them (across a road, at the lamp); everything else goes on the land
 function hPlaceKeys(kind) { return kind === 'gate' ? ['gw', 'ge'].filter(k => !hGateWhy(k === 'gw' ? -1 : 1)) : []; }
-const HLED_MORE = {}, HLED_GSHORT = { 'THE LONGHOUSE AND HOMES': 'HOMES', 'THE LAND': 'LAND', 'FOOD AND MATERIALS': 'FOOD', 'CRAFT AND TRADE': 'CRAFT', 'DEFENCE AND MILITARY': 'DEFENCE', 'TOWN LIFE': 'LIFE', 'MYSTICISM': 'MYSTIC', 'THE VILLAGE': 'VILLAGE' };
+const HLED_MORE = {}, HLED_GSHORT = { 'THE LONGHOUSE AND HOMES': 'HOMES', 'THE LAND': 'LAND', 'FOOD AND MATERIALS': 'FOOD', 'CRAFT AND TRADE': 'CRAFT', 'DEFENCE AND MILITARY': 'DEFENCE', 'TOWN LIFE': 'LIFE', 'MYSTICISM': 'MYSTIC', 'THE VILLAGE': 'VILLAGE', 'PLANS TO LEARN': 'PLANS' };
 function hLedBuild(c, x, y, w, h) {
   const S = HS, home = hPlaceHome(), cols = w >= 380 ? 2 : 1, cw = floor((w - (cols - 1) * 8) / cols), rh = 23, fh = 14, q = S.queue.filter(k => S.lots[k] && S.lots[k].up), qh = q.length ? 22 : 0, goal = hGoal(), gk = goal && goal.build && !goal.up ? goal.build : null;
   // each group: its rows in order (2.6: the goal's building first, then what can be laid out now, then what wants only
   // goods; what the fire does not allow yet folds into one row, 'later: N more', opened with a press)
   const cells = [];
   for (const [g, kinds] of HLED_GRP) {
-    const rows = kinds.map(k => hBuildInfo(k)); for (const B of rows) { B.goal = B.kind === gk; B.lock = B.why && !B.why.startsWith('not enough') ? 1 : 0; B.rank = B.goal ? 0 : !B.why ? 1 : !B.lock ? 2 : 3; if (!B.why && B.kind !== 'gate' && B.kind !== 'clear' && B.kind !== 'pave' && B.kind !== 'campfire' && B.kind !== 'brazier' && !(HB[B.kind] && HB[B.kind].decor)) { const R = hKindRoom(B.kind); if (R && R.tried && !R.n) B.room = 'no room for a ' + B.foot[0] + ' by ' + B.foot[1] + ' yet: ' + R.fix; } }
+    const rows = kinds.filter(k => hCraftKnown(k)).map(k => hBuildInfo(k)); if (!rows.length) continue;   // (U.4: only what the town knows how to build; a group with nothing in it is not there. 98-craft.js)
+    for (const B of rows) { B.goal = B.kind === gk; B.lock = B.why && !B.why.startsWith('not enough') ? 1 : 0; B.rank = B.goal ? 0 : !B.why ? 1 : !B.lock ? 2 : 3; if (!B.why && B.kind !== 'gate' && B.kind !== 'clear' && B.kind !== 'pave' && B.kind !== 'campfire' && B.kind !== 'brazier' && !(HB[B.kind] && HB[B.kind].decor)) { const R = hKindRoom(B.kind); if (R && R.tried && !R.n) B.room = 'no room for a ' + B.foot[0] + ' by ' + B.foot[1] + ' yet: ' + R.fix; } }
     rows.sort((a, b) => a.rank - b.rank); const open = rows.filter(B => !B.lock || B.goal), locked = rows.filter(B => B.lock && !B.goal), more = !!HLED_MORE[g] && locked.length > 0;
     cells.push({ g, rows: more ? [...open, ...locked] : open, fold: !more && locked.length ? locked : null, more, ch: 12 + (more ? open.length + locked.length : open.length) * rh + (locked.length ? fh : 0) + 4 });
   }
+  // (U.4: after them, the plans that could be learned next, each with how: 98-craft.js)
+  { const P = hCraftShown(goal && goal.craft, cols === 1), pw = cw - 6; if (P.length) { const L = P.map(k => [k, hCraftRowH(k, pw)]), later = hCraftLeftN() - P.length; cells.push({ g: 'PLANS TO LEARN', plans: L, later: later > 0 ? '+' + later + ' later' : '', rows: [], fold: null, more: false, ch: 12 + L.reduce((a, q) => a + q[1] + 2, 0) + 4 }); } }
   // the groups' tabs along the top: a press scrolls to one
-  const tabs = cells.filter(G0 => G0.rows.length || G0.fold), tw0 = floor((w - (tabs.length - 1) * 2) / tabs.length); let tx0 = x; const place = [], colH = new Array(cols).fill(0);
+  const tabs = cells.filter(G0 => G0.rows.length || G0.fold || G0.plans), tw0 = floor((w - (tabs.length - 1) * 2) / tabs.length); let tx0 = x; const place = [], colH = new Array(cols).fill(0);
   for (const G0 of cells) { let k = 0; for (let i = 1; i < cols; i++) if (colH[i] < colH[k]) k = i; place.push([G0, k, colH[k]]); colH[k] += G0.ch; }
   const need = max(...colH), top0 = y + 16, room = h - 16 - qh - (home ? 0 : 12), pages = max(0, ceil((need - room) / rh)), sc = clamp(UI.scroll | 0, 0, pages); UI.scroll = sc; const off = sc * rh;
   for (const G0 of tabs) { const pl = place.find(p => p[0] === G0); hBtn(c, tx0, y, tw0, 12, touchFitLabel(HLED_GSHORT[G0.g] || G0.g, tw0 - 6), () => { UI.scroll = clamp(round(pl[2] / rh), 0, pages); sfx('ui'); }, { on: pl[2] - off <= 0 && pl[2] + G0.ch - off > 0, tag: 'btn:group ' + (HLED_GSHORT[G0.g] || G0.g) }); tx0 += tw0 + 2; }
   HIT_CLIP = { y0: top0, y1: top0 + room }; c.save(); c.beginPath(); c.rect(x - 2, top0 - 1, w + 4, room + 1); c.clip();
   for (const [G0, k, top] of place) {
-    const gx = x + k * (cw + 8); let gy = top0 + top - off; hHead(c, gx, gy, cw - (pages ? 6 : 0), G0.g, HUI.gold); gy += 12;
+    const gx = x + k * (cw + 8); let gy = top0 + top - off; hHead(c, gx, gy, cw - (pages ? 6 : 0), G0.g, HUI.gold, G0.later || undefined); gy += 12;
+    if (G0.plans) for (const [key, ph] of G0.plans) { if (gy + ph > top0 - ph && gy < top0 + room) hCraftRow(c, gx, gy, cw - 6, ph, key); gy += ph + 2; }
     for (const B of G0.rows) { if (gy + rh > top0 - rh && gy < top0 + room) hBuildRow(c, gx, gy, cw - (pages ? 6 : 0), rh - 2, B, home || B.kind === 'campfire'); gy += rh; }
     if (G0.fold) { const F = G0.fold, s2 = 'later: ' + F.length + ' more (' + F[0].why + (F.length > 1 && F.some(B => B.why !== F[0].why) ? ', and after' : '') + ')'; if (gy + fh > top0 - fh && gy < top0 + room) { hPlate(c, gx, gy, cw - (pages ? 6 : 0), fh - 2, 'inset'); c.drawImage(HUI_IC.lock, gx + 4, gy + 2); drawText(c, fitText(s2, cw - 30), gx + 15, gy + 2, HUI.mute); hit(gx, gy, cw, fh - 2, () => { HLED_MORE[G0.g] = 1; sfx('ui'); }, false, 'btn:more ' + (HLED_GSHORT[G0.g] || G0.g)); } gy += fh; }
     else if (G0.more) { if (gy + fh > top0 - fh && gy < top0 + room) { hPlate(c, gx, gy, cw - (pages ? 6 : 0), fh - 2, 'inset'); drawText(c, 'fewer', gx + 15, gy + 2, HUI.mute); hit(gx, gy, cw, fh - 2, () => { HLED_MORE[G0.g] = 0; sfx('ui'); }, false, 'btn:fewer ' + (HLED_GSHORT[G0.g] || G0.g)); } gy += fh; }
@@ -39201,7 +39247,7 @@ function hLedQuests(c, x, y, w, h, sec) {
     // the town's next level
     ly = max(ly + 8, y + 70); ly = hLedFireRow(c, x, ly, lw, y + h - ly);
     // and what the town is to be next (45-tiers.js), where there is room for it
-    if (two) hTierBlock(c, x, ly + 6, lw, y + h - ly - 6); }
+    if (two && S.fire >= 1) hTierBlock(c, x, ly + 6, lw, y + h - ly - 6); }   /* (U.6: what the town is to be, once there is a fire) */
   // worth doing now
   { let ry = two ? y : y + 150; hHead(c, rx, ry, rw, 'WORTH DOING NOW', HUI.gold); ry += 13; const A = hAdvice();
     if (!A.length) drawText(c, 'All is in hand.', rx + 4, ry, HUI.dim);
@@ -39245,7 +39291,7 @@ function hAdviceAll() {
   if (S.army.length && [0, 1, 2].some(i => !hDrillWhy(i))) out.push({ id: 'drill', ic: HUI_IC.shield, t: 'A squad can be drilled to think better in a fight.', go: () => hLedger('army', 'squads'), where: 'ARMY' });
   // (6.15: never what is already at the forge: an order given is done, not worth doing again)
   if (hForgeLv() && hArmsList().some(o => !o.why && !hOrderOf(o.n))) { const o = hArmsList().find(q => !q.why && !hOrderOf(q.n)); out.push({ id: 'arms', ic: o.ic, t: 'The forge can make you ' + o.n.toLowerCase() + '.', go: () => hLedger('forge'), where: 'FORGE & MAGIC' }); }
-  { const R = !has('kennel') && S.fire >= 2 ? hKindRoom('kennel') : null; if (R && R.tried && !R.n && !S.beasts.length) out.push({ id: 'kennel', ic: HUI_IC.heart, t: 'A kennel would want a 4 by 4 of clear land: ' + R.fix + '.', go: () => hLedger('build'), where: 'BUILD' }); }
+  { const R = !has('kennel') && S.fire >= 2 && hCraftKnown('kennel') ? hKindRoom('kennel') : null; if (R && R.tried && !R.n && !S.beasts.length) out.push({ id: 'kennel', ic: HUI_IC.heart, t: 'A kennel would want a 4 by 4 of clear land: ' + R.fix + '.', go: () => hLedger('build'), where: 'BUILD' }); }
   // (6.15: those with no trade, not counting the drafted, who wait at the yard to be trained, nor anyone out of the town;
   // the drafted are a line of their own while TRAIN can take them)
   { const free = S.folk.filter(f => !f.job && !f.draft && !f.out).length, dr = S.folk.filter(f => f.draft && !f.job).length, bar = hKindOn('barracks'), room = S.army.length < hArmyCap(), card = bar ? 'the ' + hNm('barracks', hNmLv('barracks')).toLowerCase() + '\'s card (at home)' : '';
@@ -42121,7 +42167,7 @@ function hTrophyRow(c, x, y, w) {
     const over = inR(sx, y + 11, step - 2, 32), cx = sx + (step >> 1) - 1, R = HC.regs[s.reg], kind = HTROPHY[rank].k;
     if (over) { c.fillStyle = 'rgba(255,236,200,.06)'; c.fillRect(sx, y + 11, step - 2, 32); }
     hSeal(c, cx, y + 21, 8, hTrophyIc(rank), won ? HUI.wax : HUI.ir[3]);
-    drawText(c, touchFitLabel(kind, step - 4), cx - (textW(touchFitLabel(kind, step - 4)) >> 1), y + 32, won ? HUI.gold : HUI.dim);
+    if (textW(kind) <= step - 4) drawText(c, kind, cx - (textW(kind) >> 1), y + 32, won ? HUI.gold : HUI.dim);   // (6.3: whole or not at all. Where many strongholds are known on a narrow screen its seal says its kind, and a touch its name)
     if (over) TOWN.tip = [[won ? hTrophyName(s, won) : hSiteName(s).toUpperCase(), won ? HUI.gold : HUI.dim, hTrophyIc(rank)], [(s.kind === 'hold' ? "a warden's " : "an outlaws' ") + kind + (R ? ', in ' + R.name : ''), HUI.paper], [won ? 'taken: its trophy is in ' + hKeepNm() : 'not yet taken. ' + (rank >= 3 ? 'take it by its fire' : 'clear it') + ': +' + round(HTROPHY[rank].rn * hRenownK()) + ' renown', won ? HUI.good : HUI.dim], [(mobileDevice ? 'touch' : 'click') + ': the war table', HUI.mute]];
     hit(sx, y + 11, step - 2, 32, () => { closeUI(); hTableToggle(); }, false, 'btn:trophy ' + s.id); sx += step;
   }
@@ -42441,7 +42487,7 @@ function hGridAt(kind, mx, my, seed, lv) {
 // ---------------- whether it may go there ----------------
 // what the town must have before a kind can be laid out at all ('' if nothing). lack: whether being short counts
 function hKindWhy(kind, lack) {
-  const S = HS, D = HB[kind], B = BALANCE_CONFIG.build; if (!D) return 'not here'; if (S.fire < D.fire) return hNeedFire(D.fire);
+  const S = HS, D = HB[kind], B = BALANCE_CONFIG.build; if (!D) return 'not here'; if (!hCraftKnown(kind)) return hCraftWhy(kind);   /* (U.1: its plan first: 98-craft.js) */ if (S.fire < D.fire) return hNeedFire(D.fire);
   const wit = hWitWhy(kind); if (wit) return wit;
   // (the sanctuary's old brazier, rekindled, is the town's over and above what the fire keeps: 48-sanctuary.js)
   let n = 0; for (const k in S.lots) if (S.lots[k].k === kind && !(kind === 'brazier' && hSanctOld(S.lots[k]))) n++;
@@ -45827,11 +45873,15 @@ function hMatRuin(s) {
   const Rn = HEXP.ruin; if (s.kind !== 'ruin' && s.kind !== 'barrow' && s.kind !== 'mine') return;
   const k = HC.regs[s.reg] && HC.regs[s.reg].bio === 'crag' ? Rn.crag : 1;
   if (Math.random() < Rn.grimoire * k) hMatAdd('grimoire', 1, s.x, s.y - 30);
-  if (Math.random() < Rn.blueprint * k) hMatAdd('blueprint', 1, s.x, s.y - 40);
+  // (U.3: the first old place made quiet always holds a plan, now that plans teach buildings: 98-craft.js)
+  const first = !HCRAFTS.all && !(HS.mat && HS.mat.got.blueprint) ? BALANCE_CONFIG.craft.first : 0;
+  if (first) hMatAdd('blueprint', first, s.x, s.y - 40); else if (Math.random() < Rn.blueprint * k) hMatAdd('blueprint', 1, s.x, s.y - 40);
 }
 // a stronghold is taken (53-conquest.js hConquer asks): what was in its vaults, by its rank
 function hMatSpoils(rank, got, x, y) {
-  const Sp = HEXP.spoils, r = clamp(rank | 0, 0, 4), b = Sp.blacksteel[r] | 0, e = Sp.emberheart[r] | 0; if (!b && !e) return;
+  const Sp = HEXP.spoils, r = clamp(rank | 0, 0, 4), b = Sp.blacksteel[r] | 0, e = Sp.emberheart[r] | 0, bp = HCRAFTS.all ? 0 : BALANCE_CONFIG.craft.hold;
+  if (bp) { hMatAdd('blueprint', bp, x, y - 50); got.push(['Out of its vault: ' + (bp > 1 ? bp + ' lost blueprints' : 'a lost blueprint') + '. BUILD' + hKeyAfter('build') + ', PLANS: it teaches a plan at once.', '#e8dcc0']); }   // (U.3: 98-craft.js)
+  if (!b && !e) return;
   if (b) hMatAdd('blacksteel', b, x, y - 30); if (e) hMatAdd('emberheart', e, x, y - 40);
   got.push(['Out of its vaults: ' + [b ? b + ' blacksteel' : '', e ? e + ' ember-heart crystal' + (e > 1 ? 's' : '') : ''].filter(Boolean).join(' and ') + '. THE TOWN, FINDS says what can be made of them.', '#ff9a3d']);
 }
@@ -46398,7 +46448,7 @@ function hRekindleAsk() {
 }
 function hRekindleGo() {
   const S = HS; if (!S || hRekindleWhy()) { sfx('deny'); return false; }
-  const H = S.heir, carry = { embers: (H.embers | 0) + hLegacyNow(), nr: (H.nr | 0) + 1, gen: (H.gen | 0) + 1, lv: Object.assign({}, H.lv), mode: S.mode };
+  const H = S.heir, carry = { embers: (H.embers | 0) + hLegacyNow(), nr: (H.nr | 0) + 1, gen: (H.gen | 0) + 1, lv: Object.assign({}, H.lv), mode: S.mode, plans: Object.keys(S.craft.known) };   /* (U: the plans the line has learned go with the heir: 98-craft.js) */
   H.done = 1; G.dirty = true; hLog('The ember of Hearthhold was carried on, into a new realm.', '#ffb347'); saveWorld(true);
   HPEND.mode = carry.mode; HPEND.carry = carry; sfx('quest', 0);
   createWorld({ name: hRekindleName(carry.gen), seed: '', size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, hearth: 1 });
@@ -46410,6 +46460,7 @@ function hEndFresh(S, carry) {
   if (!carry) return; const H = S.heir; H.embers = max(0, carry.embers | 0); H.nr = max(0, carry.nr | 0); H.gen = max(0, carry.gen | 0); H.done = 0;
   for (const k in BALANCE_CONFIG.rekindle.heir) H.lv[k] = clamp((carry.lv && carry.lv[k]) | 0, 0, BALANCE_CONFIG.rekindle.heir[k].cost.length);
   const st = hHeirAdd('stock'); if (st) for (const r of ['wood', 'stone', 'food']) S.stock[r] += st;
+  if (Array.isArray(carry.plans)) for (const k of carry.plans) if (HCRAFT[k]) S.craft.known[k] = 1;   // (what the line knew how to build, the heir knows)
 }
 function hHeirBuy(k) {
   const S = HS, D = BALANCE_CONFIG.rekindle.heir[k], lv = hHeirLv(k), cost = D && D.cost[lv]; if (!D || cost === undefined) { sfx('deny'); return; }
@@ -47717,6 +47768,7 @@ function hGoalBuild(kind, t, s, o = {}) {
   if (key) { const L = S.lots[key], night = G.dn <= .3, fell = hFellWait(key) ? S.fell.filter(e => e[1] === key).length : 0;   // (its trees come down first: 47-freeform.js)
     if (fell) return { t, s: 'its ground is being cleared: ' + fell + (fell > 1 ? ' trees' : ' tree') + ' to fell, about ' + hSecsWord(fell * BALANCE_CONFIG.build.clear.ticks / 60) + '. then it goes up', n: round(L.b * 100), of: 100, at: hLotAt(key), key, build: kind, up: 1, hint: fell + (fell > 1 ? ' trees' : ' tree') + ' to fell first: the axes are at it' };
     return { t, s: 'going up: ' + round(L.b * 100) + '%. ' + (night ? 'builders rest at night: work starts at dawn' : 'stand by it and hold ' + hKeyE() + ' to lend a hand'), n: round(L.b * 100), of: 100, at: hLotAt(key), key, build: kind, up: 1, hint: night ? 'builders rest at night' : 'hold ' + hKeyE() + ' at it: it goes up faster with you' }; }
+  if (!hCraftKnown(kind)) return o.opt ? null : hCraftGoal(kind);   // (U.5: first the plan, then the building. One the town can do without is not asked for till its plan is known: 98-craft.js)
   const parts = hGoalCost(D.lv[0].c), [n, of] = hGoalSum(parts), why = hKindWhy(kind, false), R = hKindRoom(kind), g = { t, s, parts, n, of, build: kind, hint: hGoalReady(parts) ? 'ready: open BUILD' + hKeyAfter('build') : hGoalParts(parts) };
   // (short of something: the pointer is the nearest thing out there that gives the first of what is short)
   if (!hGoalReady(parts)) { const lack = parts.find(p => p[1] < p[2]), nk = lack && hNodeFor(lack[0]), nd = nk && hNodeNearest(nk); g.at = nd ? [nd.x, nd.y] : null; } else g.at = [hMid(), HPLAN.fire + 2];
@@ -47917,6 +47969,7 @@ function hHintDraw(c, x, y, w, box) {
 function hFirstHourTick() {
   const S = HS; if (!S) return;
   if (TOWN.t % 30 === 0) hDockWatch();
+  if (TOWN.t % 30 === 22) hCraftWatch();   // (U: a deed done teaches its plan; the plan being worked out gets on: 98-craft.js)
   hKindRoomTick(); hRestTick();
   if (TOWN.t % 20 === 7) hNightOneTick();
   if (TOWN.t % 30 === 15) hHintsTick();
@@ -51033,7 +51086,7 @@ function hGoalDen() {
 }
 // (defend) a road shut: the palisade and gate
 function hGoalGate() {
-  const S = HS; if (S.gate.w.lv || S.gate.e.lv) return null; const N = HGATE[1], parts = hGoalCost(N.c);
+  const S = HS; if (S.gate.w.lv || S.gate.e.lv) return null; if (!hCraftKnown('gate')) return hCraftGoal('gate');   /* (U.5: 98-craft.js) */ const N = HGATE[1], parts = hGoalCost(N.c);
   const u = HU.cmd, sd = u && u.x > hMid() ? 1 : -1;   // (6.8: the gateway on your side of the fire is the goal's place: the arrow, the map and the light on it find it)
   return { t: 'RAISE ' + hNmA(N.n).toUpperCase(), s: (mobileDevice ? 'tap' : 'click') + ' the road at either lamp, and BUILD the ' + N.n.toLowerCase() + '. they must break it before they are in the street', parts, at: [hGateX(sd), 184], hint: hGoalReady(parts) ? 'ready: BUILD, ' + N.n : hGoalParts(parts) };
 }
@@ -51632,6 +51685,191 @@ function hEdgeArrow(c, uw, uh, sx, sy, col, lab, dy) {
   c.save(); c.translate(tx, ty); c.rotate(a); c.fillStyle = HUI.ink; c.beginPath(); c.moveTo(10 + 2 * b, 0); c.lineTo(-6, -8); c.lineTo(-2, 0); c.lineTo(-6, 8); c.closePath(); c.fill(); c.fillStyle = col; c.beginPath(); c.moveTo(8 + 2 * b, 0); c.lineTo(-4, -6); c.lineTo(-1, 0); c.lineTo(-4, 6); c.closePath(); c.fill(); c.restore();
   const w = textW(lab) + 8, lx = clamp(round(tx - w / 2), 2, uw - w - 2), ly = round(ty + (sy > cy ? -24 : 13)); c.fillStyle = 'rgba(13,10,20,.72)'; c.fillRect(lx, ly, w, 11); drawText(c, lab, lx + 4, ly + 2, col);
 }
+
+// ================================================================
+//  PLANS (phase U: "make the game unlockable"). A town can lay a building out only once it knows how one is built:
+//  its plan. A new town knows the common craft (a tent, a stockpile, a woodcutters' camp, a field, a lantern, a
+//  wayfire, the clearing of trees). Every other plan is learned:
+//    by doing     a plain craft comes of a deed of your own hands or your town's, counted where you can see it
+//                 (break stone: the stonecutters' yard; scout the palisade: the drill yard; and so on)
+//    by a find    a LOST BLUEPRINT (60-explore.js: out of a ruin, a barrow, an old mine or a stronghold's vault)
+//                 teaches any plan BUILD names, at once
+//    by the fire  with neither, the town works a plan out by the fire, one at a time, over a day or two
+//  The last two work for every plan, so no country can dead-end. A town from before plans knows them all.
+//    HS.craft            { known: { plan: 1 }, did: { deed: n }, prog: { plan: 0..1 }, study: plan | '', at }
+//    hCraftKnown(kind)   whether a kind can be laid out as far as its plan goes (47-freeform.js hKindWhy asks)
+//    hCraftGoal(kind)    the goal that asks to learn it (69-first-hour.js hGoalBuild, 93-goals.js hGoalGate)
+//    hCraftShown(first)  the plans BUILD names now (35-ledger.js hLedBuild), drawn by hCraftRow
+//    hCraftDid(id, n)    a deed done by hand (15-warden.js, 12-units.js, 17-sites.js, 8-panels.js tell of theirs)
+//  Every number is in BALANCE_CONFIG.craft
+// ================================================================
+const HCRAFTS = { all: false };   // (all: every plan counts as known. For the tests of other things: tests/helpers/hearth.py sets it. Never saved)
+const HCC = () => BALANCE_CONFIG.craft;
+// the plan a kind is built from: the village's trimmings (paving, fences, benches, flowers and the rest) share one
+const hCraftKey = kind => kind === 'pave' || (HB[kind] && HB[kind].decor) ? 'village' : kind;
+// every plan that has to be learned, in the order BUILD names them. deed: the deeds that teach it (any one of them).
+// lost: no deed teaches it: a lost blueprint, or the town working it out. a: how a line names it, where its own name
+// will not do. What is not here is the common craft, known from the first day
+const HCRAFT = {
+  mason: { deed: ['stone'] }, brazier: { deed: ['rekindle', 'fire3'] }, barracks: { deed: ['scout', 'foe'] }, forge: { deed: ['iron'] }, keep: { deed: ['folk'] }, well: { deed: ['fields'] },
+  tower: { deed: ['raid'] }, gate: { deed: ['scout', 'raid'] }, healer: { deed: ['salve'] }, kennel: { deed: ['den'] }, mine: { deed: ['ore'] }, sawmill: { lost: 1 }, lodge: { deed: ['builds'] },
+  council: { lost: 1 }, village: { deed: ['hamlet'], n: 'PAVING AND FENCES', a: 'paving, fences, benches and flowerbeds', d: 'Setts for the ground, fences and low walls, benches, flowerbeds, a banner: what makes a town a place to live in.' },
+  stoneworks: { lost: 1 }, market: { lost: 1 }, tavern: { lost: 1 }, mill: { lost: 1 }, range: { lost: 1 }, apothecary: { lost: 1 }, stables: { lost: 1 }, spire: { deed: ['spells'] }, shrine: { deed: ['runes'] }
+};
+const hCraftName = key => HCRAFT[key] && HCRAFT[key].n ? HCRAFT[key].n : key === 'gate' ? HGATE[1].n : hNm(key);
+const hCraftA = key => HCRAFT[key] && HCRAFT[key].a ? HCRAFT[key].a : hNmA(hCraftName(key).toLowerCase());
+const hCraftFire = key => key === 'gate' ? 2 : key === 'village' ? 1 : HB[key] ? HB[key].fire : 1;
+const hCraftPic = key => key === 'gate' ? hearthSprite('gate', 1, 0) : key === 'village' ? hearthSprite('setts', 1, 0) : hearthSprite(key, 1, 0);
+// one line of what the thing is for (never its price: nobody here knows how one is built yet)
+const hCraftFor = key => { const d = HCRAFT[key] && HCRAFT[key].d ? HCRAFT[key].d : key === 'gate' ? 'Shuts a road into the town: whoever comes down it must break the gate first.' : HB[key] ? HB[key].d : ''; const i = d.search(/[.:] /); return i > 0 ? d.slice(0, i) + '.' : d; };
+
+// ---------------- the deeds ----------------
+const hCraftCount = kind => { let n = 0; for (const k in HS.lots) if (HS.lots[k].k === kind && HS.lots[k].lv > 0) n++; return n; };
+// buildings standing: what has a yard or a door (not a lantern, a fire, or the village's trimmings)
+const hCraftBuilt = () => { let n = 0; for (const k in HS.lots) { const L = HS.lots[k], D = HB[L.k]; if (L.lv > 0 && D && D.row !== 'x') n++; } return n; };
+const hCraftNode = k => { const n = typeof hNodeNearest === 'function' ? hNodeNearest(k) : null; return n ? [n.x, n.y] : null; };
+// each: n how much of it is done (none: counted by hCraftDid); say(of) the deed in words; done: what is said when it
+// teaches; at: where it is done, for a goal's pointer; ok: whether it can be done in this country at all
+const HCDEED = {
+  stone: { say: of => 'break ' + of + ' stone with your own hands', done: 'You have broken enough stone to know how a yard of it is worked.', at: () => hCraftNode('stone') },
+  ore: { say: of => 'dig ' + of + ' ore with your own hands', done: 'You have dug enough ore to know where a pit should go.', at: () => hCraftNode('ore') },
+  iron: { n: () => max(HS.craft.did.iron || 0, floor(hHave('iron'))), say: of => 'have ' + of + ' iron at once (a wreck on the road holds some)', done: "Iron enough to work, and among it a smith's tongs: you can see how they were used.", at: () => { const w = hIronWreck(); return w ? [w.x, w.y] : null; } },
+  foe: { say: of => 'fell ' + of + ' foes with your own hand', done: 'You have fought enough to know what a yard should drill.' },
+  scout: { n: () => HS.sanct && HS.sanct.scout ? 1 : 0, say: () => 'scout the bandit palisade', done: 'You watched them behind their stakes: how they drill, and how the stakes are set.', ok: () => !!hSanctCamp(), at: () => { const o = hSanctAt('overlook'), cm = hSanctCamp(); return o ? [o.x, o.y] : cm ? [cm.x, cm.y] : null; } },
+  raid: { n: () => min(1, HS.raids | 0), say: () => 'see a raid off', done: 'You have seen how they come, and from where.' },
+  den: { say: () => 'make a den of beasts quiet', done: 'You have seen how a den is kept, and what its young want.', at: () => { const den = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home && !hLandOf(q).c); return den ? [den.x, den.y] : null; } },
+  rekindle: { n: () => HS.sanct && HS.sanct.lit ? 1 : 0, say: () => 'rekindle the old border brazier', done: 'You have lit one: you know how one is made.', ok: () => !!hSanctAt('oldfire'), at: () => { const p = hSanctAt('oldfire'); return p ? [p.x, p.y] : null; } },
+  fire3: { n: () => HS.fire >= 3 ? 1 : 0, say: () => 'raise the hearth to ' + hNmA(HFIRE[3].n.toLowerCase()), done: 'A fire that size wants its light carried further.' },
+  folk: { n: () => HS.folk.length + HS.army.length, say: of => 'a town of ' + of + ' people', done: 'So many under hide want a hall.' },
+  fields: { n: () => hCraftCount('farm'), say: of => 'have ' + of + ' fields standing', done: 'Fields want water nearer than the river.' },
+  salve: { say: of => 'boil ' + of + ' salves at the hearth', done: 'You have boiled enough salves to know what a healer wants to hand.' },
+  builds: { n: () => hCraftBuilt(), say: of => 'have ' + of + ' buildings standing', done: 'Your builders have raised enough to want a hut of their own.' },
+  hamlet: { n: () => hTierLv() >= 2 ? 1 : 0, say: () => 'when the town is ' + hNmA(HTIER[2].n.toLowerCase()), done: 'A hamlet has time for more than roofs.' },
+  spells: { n: () => HS.witch ? HS.witch.known.length : 0, say: of => 'know ' + of + ' spells', done: 'You know enough of the craft to want a tower for it.' },
+  runes: { n: () => HS.witch ? HS.witch.runes.length : 0, say: () => 'learn a rune', done: 'A rune learned can be cut in a stone of your own.' }
+};
+// a deed done by hand, counted (the hooks call this); what it teaches is learned at once
+function hCraftDid(id, n) { const C = HS && HS.craft; if (!C || !HCDEED[id] || !(n > 0)) return; C.did[id] = (C.did[id] || 0) + n; G.dirty = true; hCraftWatch(true); }
+// a foe felled: by the warden's own hand, and one that could hurt (not a deer, nor one of your own)
+function hCraftFell(u, by) { if (by && by.cmd && u && u.team !== 0 && !u.cmd && !(HBST[u.kind] && HBST[u.kind].prey)) hCraftDid('foe', 1); }
+// the deeds that could teach a plan here, each as far as it has got: [{ id, say, n, of, at, done }]
+function hCraftWays(key) {
+  const P = HCRAFT[key], out = []; if (!P || !HS) return out;
+  for (const id of P.deed || []) { const D = HCDEED[id]; if (D.ok && !D.ok()) continue; const of = HCC().deed[id] || 1, n = min(of, max(0, floor(D.n ? D.n() : HS.craft.did[id] || 0))); out.push({ id, say: D.say(of), n, of, at: D.at || null, done: D.done }); }
+  return out;
+}
+const hCraftCountWord = w => w.of > 1 ? w.n + '/' + w.of : '';
+
+// ---------------- known, learned, worked out ----------------
+const hCraftKnown = kind => { const key = hCraftKey(kind); return HCRAFTS.all || !HCRAFT[key] || !HS || !HS.craft || !!HS.craft.known[key]; };
+// why a kind cannot be laid out, as far as its plan goes ('' if it is known)
+function hCraftWhy(kind) { if (hCraftKnown(kind)) return ''; const w = hCraftWays(hCraftKey(kind))[0]; return 'no plan yet: ' + (w ? w.say + (w.of > 1 ? ' (' + hCraftCountWord(w) + ')' : '') : 'a lost blueprint teaches it, or the town works it out'); }
+const hCraftDays = key => { const D = HCC().days; return D[clamp(hCraftFire(key), 0, D.length - 1)]; };
+const hCraftDaysWord = d => d >= 1.75 ? 'about ' + round(d) + ' days' : d >= 1.25 ? 'about a day and a half' : d >= .75 ? 'about a day' : d >= .35 ? 'about half a day' : 'a few hours';
+const hCraftLeft = key => max(0, (1 - (HS.craft.prog[key] || 0)) * hCraftDays(key));
+function hCraftLearn(key, how, w) {
+  const S = HS, C = S.craft; if (C.known[key] || !HCRAFT[key]) return; C.known[key] = 1; delete C.prog[key]; if (C.study === key) C.study = ''; G.dirty = true; sfx('quest', 0);
+  const nm = hCraftName(key), a = hCraftA(key), where = 'It is in BUILD' + hKeyAfter('build') + ' now.', T = hDockTabs(); if (T.build) T.build = 0;   // (BUILD wears its pip again: something new is in it)
+  if (how === 'study') { G.banner = { text: nm + ', WORKED OUT', sub: 'the town knows how to build ' + a + ' now', t: 0 }; hChron('By the fire, night after night, they have worked out how ' + a + ' is built. ' + where, '#ffd35a', { imp: 1 }); }
+  else if (how === 'plan') hTold('The lost blueprint is the plan of ' + a + ', every joint drawn. ' + where, '#e8dcc0', 'A PLAN LEARNED', nm + ': from a lost blueprint', '#e8dcc0', HUI_IC.hammer, { keep: 1 });
+  else hTold((w ? w.done + ' ' : '') + 'You know how to build ' + a + ' now. ' + where, '#ffd35a', 'A PLAN LEARNED', nm + ': it is in BUILD' + hKeyAfter('build') + ' now', '#ffd35a', HUI_IC.hammer, { keep: 1 });
+}
+// every so often (and when a deed is counted): a deed done teaches its plan; the plan being worked out gets on by the clock
+function hCraftWatch(deedsOnly) {
+  const S = HS; if (!S || !S.craft || HCRAFTS.all) return; const C = S.craft;
+  { const ir = floor(hHave('iron')); if (ir > (C.did.iron || 0)) C.did.iron = ir; }   // (the most iron ever had at once)
+  for (const key in HCRAFT) { if (C.known[key]) continue; const w = hCraftWays(key).find(q => q.n >= q.of); if (w) hCraftLearn(key, 'deed', w); }
+  if (deedsOnly) return;
+  const now = worldDays(); if (!(C.at > 0) || C.at > now) C.at = now; const dd = now - C.at; C.at = now;
+  if (C.study && (C.known[C.study] || !HCRAFT[C.study])) C.study = '';
+  if (C.study && S.fire >= 1 && dd > 0) { const k = C.study, p = min(1, (C.prog[k] || 0) + dd / hCraftDays(k)); C.prog[k] = p; if (p >= 1) hCraftLearn(k, 'study'); }
+}
+// set the town to working a plan out (again: it stops). One at a time; what was got so far on another is kept
+function hCraftStudy(key) {
+  const S = HS, C = S.craft; if (!HCRAFT[key] || C.known[key]) return; if (S.fire < 1) { sfx('deny'); return; }
+  hCraftWatch(); C.study = C.study === key ? '' : key; C.at = worldDays(); G.dirty = true; sfx('ui');
+  if (C.study) hSay('By the fire they turn it over: how ' + hCraftA(key) + ' is built. ' + hCraftDaysWord(hCraftLeft(key)) + (C.prog[key] ? ' more.' : '.'), '#ffd35a');
+}
+// a lost blueprint out of the satchel: the plan, at once
+function hCraftUse(key) { const S = HS, C = S.craft; if (!HCRAFT[key] || C.known[key] || hMatHave('blueprint') < 1) { sfx('deny'); return; } S.witch.bag.blueprint = max(0, (S.witch.bag.blueprint | 0) - 1); hCraftLearn(key, 'plan'); }
+// the plans BUILD names now: the goal's first, the one being worked out, then the next few in order whose building the
+// fire will soon allow
+function hCraftShown(first, narrow) {
+  const S = HS, out = []; if (!S || !S.craft || HCRAFTS.all) return out; const C = S.craft, most = narrow ? HCC().showNarrow : HCC().show;   // (narrow: a phone held upright, where the list is one column)
+  if (first && HCRAFT[first] && !C.known[first]) out.push(first);
+  if (C.study && !C.known[C.study] && !out.includes(C.study)) out.push(C.study);
+  for (const key in HCRAFT) { if (out.length >= most) break; if (C.known[key] || out.includes(key) || hCraftFire(key) > S.fire + HCC().ahead) continue; out.push(key); }
+  return out;
+}
+// how many plans are still to learn (the PLANS head says so)
+const hCraftLeftN = () => { let n = 0; for (const key in HCRAFT) if (!HS.craft.known[key]) n++; return n; };
+
+// ---------------- the goal that asks for a plan (U.5) ----------------
+// the nearest old place not yet made quiet, in country you have seen: where a lost blueprint might lie
+function hCraftOld() {
+  const u = HU.cmd; if (!u) return null; let b = null, bd = 1e9;
+  for (const s of HC.sites) { if ((s.kind !== 'ruin' && s.kind !== 'barrow' && s.kind !== 'mine') || hLandOf(s).c || !HS.seen[s.reg]) continue; const d = hypot(s.x - u.x, s.y - u.y); if (d < bd) { bd = d; b = s; } }
+  return b ? [b.x, b.y] : null;
+}
+function hCraftGoal(kind) {
+  const S = HS, C = S.craft, key = hCraftKey(kind), W = hCraftWays(key), w = W[0], bp = hMatHave('blueprint'), p = C.prog[key] || 0, on = C.study === key, B = 'BUILD' + hKeyAfter('build') + ', PLANS';
+  const t = 'LEARN TO BUILD ' + hCraftA(key).toUpperCase(), left = hCraftDaysWord(hCraftLeft(key));
+  const also = bp ? 'or use the lost blueprint you carry: ' + B : on ? 'the town is working it out too: ' + left + ' more' : 'or the town works it out, in ' + left + ': ' + B;
+  if (w) return { t, s: w.say + '. ' + also, n: w.n, of: w.of, at: w.at ? w.at() : null, hint: w.say + (w.of > 1 ? ': ' + hCraftCountWord(w) : ''), cl: 'done', craft: key, sub: 'plan' };
+  return { t, s: 'a lost craft. ' + (bp ? 'you carry a lost blueprint: ' + B + ', USE' : (on ? 'the town is working it out by the fire: ' + left + ' more' : B + ': the town works it out, in ' + left) + '. a lost blueprint from a ruin teaches it at once'),
+    n: round(p * 100), of: 100, at: bp ? null : hCraftOld(), hint: bp ? 'you carry a lost blueprint: ' + B + ', USE' : on ? 'being worked out by the fire: ' + left + ' more' : B + ': STUDY, and the town works it out', cl: 'learned', craft: key, sub: 'plan' };
+}
+
+// ---------------- a plan's row in BUILD (U.4) ----------------
+// what the row says under the name: the deed and how far it has got; a lost craft; or how the working-out goes
+function hCraftRowWords(key) {
+  const C = HS.craft, W = hCraftWays(key), w = W[0], on = C.study === key;
+  if (on) return 'the town is working it out: ' + round((C.prog[key] || 0) * 100) + '%, ' + hCraftDaysWord(hCraftLeft(key)) + ' more';
+  if (w) return w.say + (w.of > 1 ? ': ' + hCraftCountWord(w) : '') + (W[1] ? ', or ' + W[1].say : '');
+  return 'a lost craft: a lost blueprint teaches it';
+}
+// its buttons: [label, what a press does, tag, tip]. USE where a blueprint is carried; STUDY (or STOP)
+function hCraftRowBtns(key) {
+  const C = HS.craft, on = C.study === key, bp = hMatHave('blueprint'), out = [], nm = hCraftName(key);
+  if (bp > 0) out.push(['USE', () => hCraftUse(key), 'btn:plan use ' + key, [['USE A LOST BLUEPRINT', '#e8dcc0', HUI_IC.hammer], ['you carry ' + bp + ': one of them is the plan of this. it is learned at once', HUI.paper]]]);
+  out.push([on ? 'STOP' : 'STUDY', () => hCraftStudy(key), 'btn:plan study ' + key, [[on ? 'STOP WORKING IT OUT' : 'WORK IT OUT', HUI.gold, HUI_IC.hammer], ...(on ? ['what they have worked out so far is kept'] : wrapText('the town works out how ' + hCraftA(key) + ' is built, by the fire: ' + hCraftDaysWord(hCraftLeft(key)) + (C.prog[key] ? ' more' : '') + '. one plan at a time' + (C.study && C.study !== key ? ': they put ' + hCraftA(C.study) + ' by for it' : ''), 200)).map(l => [l, HUI.paper]), ...(HS.fire < 1 ? [['the fire is not lit', HUI.bad]] : [])]]);
+  return out;
+}
+function hCraftRowLay(key, w) {
+  const nm = hCraftName(key), B = hCraftRowBtns(key), bw = B.reduce((a, b) => a + textW(b[0]) + 12 + 2, 0), side = textW(nm) + bw + 38 <= w, lines = wrapText(hCraftRowWords(key), w - 36);
+  return { nm, B, bw, side, lines, h: 3 + 9 + lines.length * 9 + (side ? 0 : 14) + 3 + (HS.craft.study === key ? 3 : 0) };   // (the one being worked out: room for its bar under the words)
+}
+const hCraftRowH = (key, w) => hCraftRowLay(key, w).h;
+function hCraftRow(c, x, y, w, h, key) {
+  const C = HS.craft, L = hCraftRowLay(key, w), on = C.study === key, W = hCraftWays(key), tip0 = TOWN.tip;
+  hPlate(c, x, y, w, h, 'inset'); if (on) { c.fillStyle = 'rgba(255,211,90,.07)'; c.fillRect(x, y, w, h); }
+  c.globalAlpha = .28; hThumb(c, hCraftPic(key), x + 2, y + 1, 26, min(h - 2, 21)); c.globalAlpha = 1; c.drawImage(HUI_IC.lock, x + 11, y + 6);
+  textS(c, L.nm, x + 32, y + 3, on ? HUI.gold : HUI.text);
+  let ly = y + 13; for (const l of L.lines) { drawText(c, l, x + 32, ly, on ? HUI.gold : HUI.dim); ly += 9; }
+  if (on) hBar(c, x + 32, y + h - 3, w - 38, 2, C.prog[key] || 0, HUI.gold);
+  const tip = [[L.nm, HUI.gold, HUI_IC.lock], ...wrapText(hCraftFor(key), 200).map(l => [l, HUI.paper]), ['how its plan is learned:', HUI.dim], ...W.flatMap(q => wrapText('· ' + q.say + (q.of > 1 ? ' (' + hCraftCountWord(q) + ')' : ''), 200).map(l => [l, HUI.text])),
+    ...wrapText('· a lost blueprint teaches it at once: out of a ruin, a barrow, an old mine or a stronghold' + (hMatHave('blueprint') ? ' (you carry ' + hMatHave('blueprint') + ')' : ''), 200).map(l => [l, HUI.text]), ...wrapText('· or the town works it out by the fire: ' + hCraftDaysWord(hCraftDays(key)), 200).map(l => [l, HUI.text])];
+  if (inR(x, y, w, h) && hLedTipOk() && TOWN.tip === tip0) TOWN.tip = tip;
+  let bx = x + w - 3 - L.bw + 2; const by = L.side ? y + 2 : y + h - 16;
+  for (const [lab, fn, tag, bt] of L.B) { const bw = textW(lab) + 12; hBtn(c, bx, by, bw, 12, lab, fn, { tag, tip: bt, on: lab === 'STOP', off: lab !== 'USE' && HS.fire < 1 }); bx += bw + 2; }
+}
+
+// ---------------- kept with the town ----------------
+function hCraftBlank() { return { craft: { known: {}, did: {}, prog: {}, study: '', at: 0 } }; }
+function hCraftLoad(S, d) {
+  const C = S.craft, q = d && d.craft;
+  if (!q || typeof q !== 'object') { for (const k in HCRAFT) C.known[k] = 1; return; }   // (a town from before plans knows them all: nothing it had is taken away)
+  if (q.known && typeof q.known === 'object') for (const k in HCRAFT) if (q.known[k]) C.known[k] = 1;
+  if (q.did && typeof q.did === 'object') for (const k in HCDEED) if (q.did[k] > 0) C.did[k] = min(1e6, +q.did[k]);
+  if (q.prog && typeof q.prog === 'object') for (const k in HCRAFT) if (q.prog[k] > 0 && !C.known[k]) C.prog[k] = clamp(+q.prog[k], 0, 1);
+  if (typeof q.study === 'string' && HCRAFT[q.study] && !C.known[q.study]) C.study = q.study;
+  // (whatever stands, the town knows how to build)
+  for (const k in S.lots) { const key = hCraftKey(S.lots[k].k); if (HCRAFT[key]) C.known[key] = 1; }
+  if (S.gate && (S.gate.w.lv || S.gate.e.lv)) C.known.gate = 1;
+  if (S.life && S.life.pave && S.life.pave.length) C.known.village = 1;
+  if (C.study && C.known[C.study]) C.study = ''; for (const k in C.prog) if (C.known[k]) delete C.prog[k];
+}
+function hCraftSave() { const C = HS.craft, prog = {}; for (const k in C.prog) prog[k] = r2(C.prog[k]); return { craft: { known: C.known, did: C.did, prog, study: C.study } }; }
 
 // ============================================================
 //  THE HEARTH: account sign-in, a two-choice town menu, and the player's saved private town.

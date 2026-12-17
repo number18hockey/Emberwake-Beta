@@ -1066,5 +1066,35 @@ const BALANCE_CONFIG = {
     shrink: .74,   // a line that would not fit is drawn smaller, down to this share of its size, before it is wrapped (and it is never cut)
     barMin: 30,   // a goal's bar is never shorter than this beside its counter: a counter that would leave it less stands on a line of its own
     alsoMost: 2   // the goal card's "also:" line (what comes after the task at hand) shows only when it fits whole in this many lines
+  },
+  //
+  // ---- plans: a town builds only what it has learned how to build (phase U: 16-hearth/98-craft.js) ----
+  //
+  craft: {
+    // how much of a deed teaches the plan that comes of it
+    deed: {
+      stone: 12,   // stone broken with your own hands: the stonecutters' yard
+      ore: 9,   // ore dug with your own hands: the prospect pit
+      iron: 8,   // iron in the store and on your back at once: the bloomery (the wreck on the road and the campfire's deed give 8 between them)
+      foe: 3,   // foes felled by your own hand: the drill yard, where no bandit palisade stands to be scouted
+      scout: 1,   // the bandit palisade scouted: the drill yard, and the palisade and gate
+      raid: 1,   // a raid seen off: the watch platform (and the palisade and gate)
+      den: 1,   // a den of beasts made quiet: the kennel
+      rekindle: 1,   // the old border brazier rekindled: border braziers of your own
+      fire3: 1,   // or a great fire, where no old brazier stands
+      folk: 5,   // people in the town, soldiers counted: the longhouse
+      fields: 2,   // fields standing: the well
+      salve: 2,   // salves boiled at the hearth: the healer's hut
+      builds: 6,   // buildings standing (lanterns, fires and trimmings not counted): the carpenter's hut
+      hamlet: 1,   // the town a hamlet: paving, fences, benches and flowers
+      spells: 3,   // spells known: the alchemist's tower
+      runes: 1   // a rune learned: the runestone
+    },
+    days: [1, 1, 1, 1.5, 2, 2, 2, 2, 2],   // days for the town to work a plan out by the fire with no blueprint, by the fire level its building asks
+    show: 3,   // how many plans not yet known BUILD names at once (the goal's, and the one being worked out, always)
+    showNarrow: 2,   // the same on a phone held upright, where BUILD is one column: day 1 stays one page
+    ahead: 1,   // a plan is named only when its building asks a fire at most this many levels above the town's
+    first: 1,   // the first ruin, barrow or old mine made quiet always holds this many lost blueprints (after it, explore.ruin.blueprint's chance)
+    hold: 1   // a stronghold taken: this many lost blueprints out of its vault
   }
 };

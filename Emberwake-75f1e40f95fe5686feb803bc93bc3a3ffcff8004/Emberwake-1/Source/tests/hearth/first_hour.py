@@ -15,7 +15,7 @@ WATCH = "(() => { render(1); window._layers = Math.max(window._layers | 0, hMsgL
 # where a world point lies on the page, for a real click
 AT = "([wx, wy]) => { render(1); const r = cv.getBoundingClientRect(), k = r.width / cv.width; return [r.left + (wx - TOWN.vl) * TOWN.z * k, r.top + (wy - TOWN.vt) * TOWN.z * k]; }   // (14-view.js: the pointer's world place is the view's corner plus the canvas pixel over the zoom)"
 
-t = Town()
+t = Town(plans=True)   # (the plans as a player meets them: 98-craft.js)
 t.js("HBESTS.t = 1e12; HS.nextRaid = 1e12; window._nothing = 0; window._layers = 0")   # (no raid and no roaming band in the first hour: those are their own tests)
 g = t.js("hGoal()")
 t.check('the first task names the wood, says where the nearest log lies and what to hold there', 'WOOD' in g['t'] and g['at'] and 'hold' in (g['hint'] or '') and 'E' in g['hint'], g)

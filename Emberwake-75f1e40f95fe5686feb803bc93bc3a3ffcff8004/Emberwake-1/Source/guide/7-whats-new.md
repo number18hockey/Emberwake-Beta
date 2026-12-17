@@ -2,6 +2,21 @@
 
 Newest first.
 
+## Plans: the town learns how to build, and the books show less until there is more
+
+- **Plans.** A new town knows only the common craft: a hide tent, a stockpile, a woodcutters' camp, a field, a lantern, a wayfire, and how to clear trees. Every other building needs its plan first.
+- **Learned by doing.** Break 12 stone with your own hands and you know how a stonecutters' yard is built. Scout the bandit palisade for the drill yard and the gate, see a raid off for the watch platform, make a den quiet for the kennel, dig ore for the prospect pit, and so on. Each deed is counted on screen, and a plan learned is told once: *A PLAN LEARNED*.
+- **Lost crafts.** Nobody knows how a saw pit, a masons' bench, a moot hall, market stalls, a tavern, a post mill, archery butts, a herb garden or a paddock is built. A **LOST BLUEPRINT** teaches one at once (**USE**, in BUILD). The first ruin, barrow or old mine you make quiet always holds one, and so does a stronghold's vault.
+- **Or the town works it out.** **STUDY** on a plan's row, and the town works it out by the fire in a day or two, one plan at a time. This works for every plan, so no world can leave you stuck.
+- **BUILD is short now.** It lists only what you can build, in the groups that have something in them, then **PLANS TO LEARN**: the next three, each with how. The first day is one page of four groups (it was eight groups and eight pages).
+- **Tasks ask you to learn first.** *LEARN TO BUILD A STONECUTTERS' YARD: break 12 stone with your own hands*, with the count and a pointer, before the task to build one.
+- **The ledger grows with the town.** It has the tabs the dock has, and a part of a tab appears once there is something in it: FINDS, LEGACY, BUILDINGS, GOING UP, BEASTS, THE FALLEN, IMPORTANT, DEEDS.
+- **The stores list what you have found.** Goods not yet found are one line (*7 more kinds of goods lie out there, not yet found*) and no longer a row of question marks each. A recipe is shown once you can make the thing, or have held some.
+- **The bloomery's plan** comes of having 8 iron at once: the wreck on the road and the campfire's deed give 8 between them.
+- **Old towns keep everything.** A town saved before this knows every plan. An heir's town keeps the plans its line had learned.
+
+![BUILD on the first day: the common craft in three groups, and three plans to learn, each with how](pictures/hearth_plans.jpg)
+
 ## Words you can trust: one thing said at a time, a real map, a view that keeps still, a day that waits while you read, the right keys, and nothing cut short
 
 - **One thing at a time.** A scroll, a card, a question and a notice never stand together: a question first, then the scroll, then a card, then a notice. Notices stand down the left, under the task at hand. With a foe near, or while you are down, none is shown.

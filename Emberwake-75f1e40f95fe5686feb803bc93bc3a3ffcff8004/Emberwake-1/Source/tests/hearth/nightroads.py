@@ -54,7 +54,7 @@ t.check('and nothing else hostile came up out of the dark: the old spawner sends
 # ---------------- the light ----------------
 # (a waystone of the country burns: its safe ground, and the roads of its region, are lit)
 # (in a region other than the walking spot's: a lit road beside the spot would keep the dark off it, and the walks below are there)
-L = t.js("""((spr) => { const S = HC.way.stones.filter(s => !HC.regs[s.reg].home && s.reg !== spr), tw = HC.tw, at = i => [HC.x0 + (i % tw) * 16 + 8, HC.y0 + Math.floor(i / tw) * 16 + 8], road = i => HC.k[i] === HK.road || HC.k[i] === HK.bridge;
+FIND = """((spr, need) => { const S = HC.way.stones.filter(s => !HC.regs[s.reg].home && s.reg !== spr), tw = HC.tw, at = i => [HC.x0 + (i % tw) * 16 + 8, HC.y0 + Math.floor(i / tw) * 16 + 8], road = i => HC.k[i] === HK.road || HC.k[i] === HK.bridge;
   for (const s of S) { const R = HC.regs[s.reg], far = i => { const [x, y] = at(i); return hRegAt(x, y) === R && Math.hypot(x - s.x, y - s.y) > BALANCE_CONFIG.travel.stone.safe + 60 && !hOnClaim(x, y, 600); };
     // (a stretch of road, tile by tile: from each piece of far road not yet looked at, the way to the tile furthest along it.
     // Walked breadth first, so a road two tiles wide, or one that forks, still gives its length: a walk that took the
@@ -63,8 +63,14 @@ L = t.js("""((spr) => { const S = HC.way.stones.filter(s => !HC.regs[s.reg].home
     for (let i0 = 0; i0 < HC.k.length; i0++) { if (done.has(i0) || !road(i0) || !far(i0)) continue; const from = new Map([[i0, -1]]), q = [i0]; let last = i0; done.add(i0);
       for (let h = 0; h < q.length; h++) { const i = q[h]; last = i; for (const j of [i + 1, i - 1, i + tw, i - tw, i + tw + 1, i + tw - 1, i - tw + 1, i - tw - 1]) if (j >= 0 && j < HC.k.length && !from.has(j) && road(j) && far(j) && Math.abs((j % tw) - (i % tw)) <= 1) { from.set(j, i); done.add(j); q.push(j); } }
       const chain = []; for (let i = last; i >= 0 && chain.length < 60; i = from.get(i)) chain.push(i);
-      if (chain.length >= 24) { HS.way.lit[s.reg] = hTownDay(); hWayKeptFix(); return [s.reg, chain.map(at), [s.x, s.y]]; } } } return null; })(""" + str(sp[2]) + ")")
-t.check('a burning waystone, with a stretch of road of its own out in the dark', bool(L) and len(L[1]) >= 24, L and [L[0], len(L[1])])
+      if (chain.length >= need) { HS.way.lit[s.reg] = hTownDay(); hWayKeptFix(); return [s.reg, chain.map(at), [s.x, s.y]]; } } } return null; })"""
+# (the longest stretch a country has: 24 tiles of it where there is one, and no less than 10: some countries' far roads are short)
+L = None
+for need in (24, 16, 10):
+    L = t.js("(" + FIND + ")(%s, %d)" % (str(sp[2]), need))
+    if L:
+        break
+t.check('a burning waystone, with a stretch of road of its own out in the dark', bool(L) and len(L[1]) >= 10, L and [L[0], len(L[1])])
 reg, pts = L[0], L[1]
 r = t.js("""(([x, y]) => { const near = (a, b) => [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]].some(([dx, dy]) => [HK.road, HK.bridge].includes(hKindAt(a + dx, b + dy)));
   let off = null; for (let d = 60; d <= 240 && !off; d += 20) for (let k = 0; k < 16; k++) { const a = x + Math.cos(k / 16 * 6.283) * d, b = y + Math.sin(k / 16 * 6.283) * d; if (!near(a, b) && !hWaySafe(a, b)) { off = [a, b]; break; } }

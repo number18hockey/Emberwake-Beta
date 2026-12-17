@@ -85,11 +85,15 @@ function hMatRuin(s) {
   const Rn = HEXP.ruin; if (s.kind !== 'ruin' && s.kind !== 'barrow' && s.kind !== 'mine') return;
   const k = HC.regs[s.reg] && HC.regs[s.reg].bio === 'crag' ? Rn.crag : 1;
   if (Math.random() < Rn.grimoire * k) hMatAdd('grimoire', 1, s.x, s.y - 30);
-  if (Math.random() < Rn.blueprint * k) hMatAdd('blueprint', 1, s.x, s.y - 40);
+  // (U.3: the first old place made quiet always holds a plan, now that plans teach buildings: 98-craft.js)
+  const first = !HCRAFTS.all && !(HS.mat && HS.mat.got.blueprint) ? BALANCE_CONFIG.craft.first : 0;
+  if (first) hMatAdd('blueprint', first, s.x, s.y - 40); else if (Math.random() < Rn.blueprint * k) hMatAdd('blueprint', 1, s.x, s.y - 40);
 }
 // a stronghold is taken (53-conquest.js hConquer asks): what was in its vaults, by its rank
 function hMatSpoils(rank, got, x, y) {
-  const Sp = HEXP.spoils, r = clamp(rank | 0, 0, 4), b = Sp.blacksteel[r] | 0, e = Sp.emberheart[r] | 0; if (!b && !e) return;
+  const Sp = HEXP.spoils, r = clamp(rank | 0, 0, 4), b = Sp.blacksteel[r] | 0, e = Sp.emberheart[r] | 0, bp = HCRAFTS.all ? 0 : BALANCE_CONFIG.craft.hold;
+  if (bp) { hMatAdd('blueprint', bp, x, y - 50); got.push(['Out of its vault: ' + (bp > 1 ? bp + ' lost blueprints' : 'a lost blueprint') + '. BUILD' + hKeyAfter('build') + ', PLANS: it teaches a plan at once.', '#e8dcc0']); }   // (U.3: 98-craft.js)
+  if (!b && !e) return;
   if (b) hMatAdd('blacksteel', b, x, y - 30); if (e) hMatAdd('emberheart', e, x, y - 40);
   got.push(['Out of its vaults: ' + [b ? b + ' blacksteel' : '', e ? e + ' ember-heart crystal' + (e > 1 ? 's' : '') : ''].filter(Boolean).join(' and ') + '. THE TOWN, FINDS says what can be made of them.', '#ff9a3d']);
 }

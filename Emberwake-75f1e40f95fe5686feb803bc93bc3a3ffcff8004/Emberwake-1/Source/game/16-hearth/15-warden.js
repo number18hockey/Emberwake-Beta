@@ -70,6 +70,7 @@ function hNodeTake(n) {
   if (D.reag) return hMatTake(n, D);   // (a rare thing of a region: into the satchel, not the pack. 60-explore.js)
   const soft = n.k !== 'shard' && n.k !== 'crystal', per = (n.k === 'berry' ? max(1, round(hTraitK('berry', D.per))) : n.k === 'log' ? round(hTraitK('log', D.per)) : D.per) + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0) + hGatherMore(), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); HFEEL.packFull = G.time; return false; }   // (hGatherMore: a nomad lives off the land, 61-modes.js)
   if (D.also) hPackAdd(D.also[0], D.also[1]);
+  if (D.res === 'stone' || D.res === 'ore') hCraftDid(D.res, k);   // (U.2: stone broken and ore dug with your own hands teach the yard and the pit: 98-craft.js)
   const q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); q[0]++; if (q[0] >= D.of) q[1] = D.back ? r2(worldDays() + (n.k === 'log' && hypot(n.x - hMid(), n.y - 184) < BALANCE_CONFIG.gather.home ? min(D.back, BALANCE_CONFIG.gather.back) : D.back)) : 0;   // (fallen wood near home lies there again the sooner: 5.16)
   sfx(D.snd, 0); hPopAt(n.x + 20, n.y - 12, '+' + k + ' ' + D.res, HRES_COL[D.res]); hFx('dust', n.x, n.y - 4, { life: 16 }); hFeelStrike(n, true); G.dirty = true;   // (the pop beside the prompt, not through it)
   if (hPackN() >= hPackCap()) { hSay('Your pack is full. Carry it home.', '#ffd35a'); HFEEL.packFull = G.time; }

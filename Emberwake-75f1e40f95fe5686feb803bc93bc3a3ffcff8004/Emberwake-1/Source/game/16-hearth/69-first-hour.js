@@ -59,6 +59,7 @@ function hGoalBuild(kind, t, s, o = {}) {
   if (key) { const L = S.lots[key], night = G.dn <= .3, fell = hFellWait(key) ? S.fell.filter(e => e[1] === key).length : 0;   // (its trees come down first: 47-freeform.js)
     if (fell) return { t, s: 'its ground is being cleared: ' + fell + (fell > 1 ? ' trees' : ' tree') + ' to fell, about ' + hSecsWord(fell * BALANCE_CONFIG.build.clear.ticks / 60) + '. then it goes up', n: round(L.b * 100), of: 100, at: hLotAt(key), key, build: kind, up: 1, hint: fell + (fell > 1 ? ' trees' : ' tree') + ' to fell first: the axes are at it' };
     return { t, s: 'going up: ' + round(L.b * 100) + '%. ' + (night ? 'builders rest at night: work starts at dawn' : 'stand by it and hold ' + hKeyE() + ' to lend a hand'), n: round(L.b * 100), of: 100, at: hLotAt(key), key, build: kind, up: 1, hint: night ? 'builders rest at night' : 'hold ' + hKeyE() + ' at it: it goes up faster with you' }; }
+  if (!hCraftKnown(kind)) return o.opt ? null : hCraftGoal(kind);   // (U.5: first the plan, then the building. One the town can do without is not asked for till its plan is known: 98-craft.js)
   const parts = hGoalCost(D.lv[0].c), [n, of] = hGoalSum(parts), why = hKindWhy(kind, false), R = hKindRoom(kind), g = { t, s, parts, n, of, build: kind, hint: hGoalReady(parts) ? 'ready: open BUILD' + hKeyAfter('build') : hGoalParts(parts) };
   // (short of something: the pointer is the nearest thing out there that gives the first of what is short)
   if (!hGoalReady(parts)) { const lack = parts.find(p => p[1] < p[2]), nk = lack && hNodeFor(lack[0]), nd = nk && hNodeNearest(nk); g.at = nd ? [nd.x, nd.y] : null; } else g.at = [hMid(), HPLAN.fire + 2];
@@ -259,6 +260,7 @@ function hHintDraw(c, x, y, w, box) {
 function hFirstHourTick() {
   const S = HS; if (!S) return;
   if (TOWN.t % 30 === 0) hDockWatch();
+  if (TOWN.t % 30 === 22) hCraftWatch();   // (U: a deed done teaches its plan; the plan being worked out gets on: 98-craft.js)
   hKindRoomTick(); hRestTick();
   if (TOWN.t % 20 === 7) hNightOneTick();
   if (TOWN.t % 30 === 15) hHintsTick();

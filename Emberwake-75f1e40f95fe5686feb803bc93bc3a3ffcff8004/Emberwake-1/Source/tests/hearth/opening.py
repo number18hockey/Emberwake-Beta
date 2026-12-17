@@ -4,7 +4,7 @@ import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town, WALK
 
-t = Town()
+t = Town(plans=True)   # (the plans as a player meets them: 98-craft.js)
 s = t.js("({state: G.state, hearth: WORLD.hearth, fire: HS.fire, stock: HRES.map(r => HS.stock[r]), pack: hPackN(), folk: HS.folk.length, army: HS.army.length, goal: hGoal().t, you: !!HU.cmd, regs: HC.regs.length, sites: HC.sites.length, rivals: HS.rivals.length})")
 t.check('the page opens on the town, and you stand in it', s['state'] == 'play' and s['hearth'] == 1 and s['you'], s)
 t.check('you start with nothing: a cold hearth, an empty store, an empty pack, nobody', s['fire'] == 0 and sum(s['stock']) == 0 and s['pack'] == 0 and s['folk'] == 0 and s['army'] == 0, s)

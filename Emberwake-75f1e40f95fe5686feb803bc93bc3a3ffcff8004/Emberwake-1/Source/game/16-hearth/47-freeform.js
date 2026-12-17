@@ -92,7 +92,7 @@ function hGridAt(kind, mx, my, seed, lv) {
 // ---------------- whether it may go there ----------------
 // what the town must have before a kind can be laid out at all ('' if nothing). lack: whether being short counts
 function hKindWhy(kind, lack) {
-  const S = HS, D = HB[kind], B = BALANCE_CONFIG.build; if (!D) return 'not here'; if (S.fire < D.fire) return hNeedFire(D.fire);
+  const S = HS, D = HB[kind], B = BALANCE_CONFIG.build; if (!D) return 'not here'; if (!hCraftKnown(kind)) return hCraftWhy(kind);   /* (U.1: its plan first: 98-craft.js) */ if (S.fire < D.fire) return hNeedFire(D.fire);
   const wit = hWitWhy(kind); if (wit) return wit;
   // (the sanctuary's old brazier, rekindled, is the town's over and above what the fire keeps: 48-sanctuary.js)
   let n = 0; for (const k in S.lots) if (S.lots[k].k === kind && !(kind === 'brazier' && hSanctOld(S.lots[k]))) n++;

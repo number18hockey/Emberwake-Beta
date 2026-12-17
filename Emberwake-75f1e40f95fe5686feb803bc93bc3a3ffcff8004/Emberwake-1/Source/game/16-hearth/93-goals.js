@@ -320,7 +320,7 @@ function hGoalDen() {
 }
 // (defend) a road shut: the palisade and gate
 function hGoalGate() {
-  const S = HS; if (S.gate.w.lv || S.gate.e.lv) return null; const N = HGATE[1], parts = hGoalCost(N.c);
+  const S = HS; if (S.gate.w.lv || S.gate.e.lv) return null; if (!hCraftKnown('gate')) return hCraftGoal('gate');   /* (U.5: 98-craft.js) */ const N = HGATE[1], parts = hGoalCost(N.c);
   const u = HU.cmd, sd = u && u.x > hMid() ? 1 : -1;   // (6.8: the gateway on your side of the fire is the goal's place: the arrow, the map and the light on it find it)
   return { t: 'RAISE ' + hNmA(N.n).toUpperCase(), s: (mobileDevice ? 'tap' : 'click') + ' the road at either lamp, and BUILD the ' + N.n.toLowerCase() + '. they must break it before they are in the street', parts, at: [hGateX(sd), 184], hint: hGoalReady(parts) ? 'ready: BUILD, ' + N.n : hGoalParts(parts) };
 }

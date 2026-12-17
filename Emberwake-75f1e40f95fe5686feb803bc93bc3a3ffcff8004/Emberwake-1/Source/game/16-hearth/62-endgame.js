@@ -206,7 +206,7 @@ function hRekindleAsk() {
 }
 function hRekindleGo() {
   const S = HS; if (!S || hRekindleWhy()) { sfx('deny'); return false; }
-  const H = S.heir, carry = { embers: (H.embers | 0) + hLegacyNow(), nr: (H.nr | 0) + 1, gen: (H.gen | 0) + 1, lv: Object.assign({}, H.lv), mode: S.mode };
+  const H = S.heir, carry = { embers: (H.embers | 0) + hLegacyNow(), nr: (H.nr | 0) + 1, gen: (H.gen | 0) + 1, lv: Object.assign({}, H.lv), mode: S.mode, plans: Object.keys(S.craft.known) };   /* (U: the plans the line has learned go with the heir: 98-craft.js) */
   H.done = 1; G.dirty = true; hLog('The ember of Hearthhold was carried on, into a new realm.', '#ffb347'); saveWorld(true);
   HPEND.mode = carry.mode; HPEND.carry = carry; sfx('quest', 0);
   createWorld({ name: hRekindleName(carry.gen), seed: '', size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, hearth: 1 });
@@ -218,6 +218,7 @@ function hEndFresh(S, carry) {
   if (!carry) return; const H = S.heir; H.embers = max(0, carry.embers | 0); H.nr = max(0, carry.nr | 0); H.gen = max(0, carry.gen | 0); H.done = 0;
   for (const k in BALANCE_CONFIG.rekindle.heir) H.lv[k] = clamp((carry.lv && carry.lv[k]) | 0, 0, BALANCE_CONFIG.rekindle.heir[k].cost.length);
   const st = hHeirAdd('stock'); if (st) for (const r of ['wood', 'stone', 'food']) S.stock[r] += st;
+  if (Array.isArray(carry.plans)) for (const k of carry.plans) if (HCRAFT[k]) S.craft.known[k] = 1;   // (what the line knew how to build, the heir knows)
 }
 function hHeirBuy(k) {
   const S = HS, D = BALANCE_CONFIG.rekindle.heir[k], lv = hHeirLv(k), cost = D && D.cost[lv]; if (!D || cost === undefined) { sfx('deny'); return; }

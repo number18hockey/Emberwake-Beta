@@ -206,10 +206,12 @@ const hToolOf = () => HTOOL[(HS && HS.gear.t) | 0] || HTOOL[0];
 // what the town has, kind by kind, and how each better thing is made
 function hBookStores(c, x, y, w, h) {
   const S = HS, cap = hCap(), lw = min(236, floor(w * .55)), narrow = lw < 226, bw = narrow ? 30 : 46; let ly = y;   // (narrow: a held-up phone. a shorter bar, and the rate without its '/day')
+  let hid = 0;   // (U.6: a kind of goods not yet found has no row; one line under the rest says how many there are)
   for (let g = 0; g < 3; g++) {
+    const mine = HRES.filter(r => HRES_INFO[r].g === g), seen = mine.filter(r => hKnown(r)); hid += mine.length - seen.length; if (!seen.length) continue;
     hHead(c, x, ly, lw - 6, HRES_GRP[g], HUI.gold, g === 0 ? 'store holds ' + cap + ' of each' : ''); ly += 11;
-    for (const r of HRES) {
-      if (HRES_INFO[r].g !== g) continue; const kn = hKnown(r), n = floor(S.stock[r]), d = round(hRate(r)), ry = ly, hv = inR(x, ry - 1, lw - 6, 11);
+    for (const r of seen) {
+      const kn = true, n = floor(S.stock[r]), d = round(hRate(r)), ry = ly, hv = inR(x, ry - 1, lw - 6, 11);
       if (hv) { c.fillStyle = 'rgba(255,236,200,.06)'; c.fillRect(x, ry - 1, lw - 6, 11); }
       c.globalAlpha = kn ? 1 : .4; c.drawImage(HICON[r], x + 2, ry); drawText(c, kn ? r.toUpperCase() : '???', x + 13, ry + 1, kn ? HRES_COL[r] : HUI.mute);
       if (kn) { textS(c, String(n), x + 82, ry + 1, n >= cap ? HUI.bad : HUI.text); hBar(c, x + 108, ry + 3, bw, 3, n / cap, HRES_COL[r]); drawText(c, (d > 0 ? '+' : '') + d + (narrow ? '' : '/day'), x + 114 + bw, ry + 1, d < 0 ? HUI.bad : d > 0 ? HUI.good : HUI.mute); }   // (always, food too: 5.17)
@@ -219,10 +221,12 @@ function hBookStores(c, x, y, w, h) {
     }
     ly += 3;
   }
+  if (hid) { drawText(c, hid + (hid > 1 ? ' more kinds of goods lie' : ' more kind of goods lies') + ' out there, not yet found', x + 2, ly + 1, HUI.mute); hit(x, ly - 1, lw - 6, 11, () => { }, false, 'row:goods unfound ' + hid); ly += 12; }
   hJobStoreLines(c, x, ly, lw - 6, y + h);   // (5.4: 'stone: no one at the stonecutters' yard', for goods nobody makes: 92-people.js)
-  // the chains
+  // the chains (U.6: one is named once what it makes has been held, its workshop stands, or its plan is known and the fire allows the workshop)
+  const chains = HCHAIN.filter(C => hKnown(C.to) || (C.lv ? !!hKindOn(C.by) && S.lots[hKindOn(C.by)].lv >= C.lv - 1 : !!hKindOn(C.by) || (hCraftKnown(C.by) && HB[C.by].fire <= S.fire))); if (!chains.length) return;
   const cx = x + lw + 4, cw = w - lw - 4; hHead(c, cx, y, cw, 'HOW BETTER THINGS ARE MADE'); let cy = y + 13; const rh = min(30, floor((h - 16) / HCHAIN.length));
-  for (const C of HCHAIN) {
+  for (const C of chains) {
     const D = HB[C.by], have = hKindOn(C.by), lvOk = !C.lv || (have && S.lots[have].lv >= C.lv), techOk = !C.tech || hTech(C.tech), live = have && lvOk && techOk;
     hPlate(c, cx, cy, cw, rh - 3, 'inset'); const tw = 34, ty = cy + max(2, round((rh - 3) / 2) - 9);
     // the workshop on the left; what goes in and what comes out over what stands in the way (or how much it has made)

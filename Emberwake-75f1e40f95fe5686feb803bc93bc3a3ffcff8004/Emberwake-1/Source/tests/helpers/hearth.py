@@ -52,8 +52,10 @@ def open_town(pg):
 
 
 class Town:
-    def __init__(self, size=(1280, 720), query='', phone=False):
-        self.errs, self.bad = [], 0
+    def __init__(self, size=(1280, 720), query='', phone=False, plans=False):
+        # plans: the town learns how to build each thing as a player does (98-craft.js). Left off, every plan counts as
+        # known, so a test of something else can lay out whatever it needs: plans.py and the first-hour tests turn it on
+        self.errs, self.bad, self.plans = [], 0, plans
         self.pw = sync_playwright().start()
         self.b = self.pw.chromium.launch(**CHROME)
         if phone:   # a touch screen and no mouse: the page then shows its stick, its round buttons and its pills
@@ -68,6 +70,8 @@ class Town:
     def wait_play(self):
         open_town(self.pg)
         self.pg.evaluate("G.manual = true")   # the test turns the clock by hand from here on
+        if not self.plans:
+            self.pg.evaluate("if (typeof HCRAFTS !== 'undefined') HCRAFTS.all = true")
 
     def other(self, query=''):
         """A second visitor in the same browser with nothing kept from the first: a new page on the game."""
@@ -75,6 +79,8 @@ class Town:
         pg.on('pageerror', lambda e: self.errs.append('PAGEERROR ' + str(e)))
         pg.goto(HEARTH_URL + query)
         open_town(pg)
+        if not self.plans:
+            pg.evaluate("if (typeof HCRAFTS !== 'undefined') HCRAFTS.all = true")
         return pg
 
     def js(self, expr):
