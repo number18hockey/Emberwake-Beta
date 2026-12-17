@@ -9,16 +9,18 @@
 //                    that each teach a spell
 //    HMASTER         two pieces the forge can make only with what the wild gives (8-panels.js lists them with the rest)
 // ============================================================
+// (at: where it is found, in a few words: BREWS names it under what lacks it, the satchel under the pointer. 6.13;
+// who walks where: 30-bestiary.js hBestTick, 17-sites.js, 31-wild-places.js and 49-wayside.js)
 const HREAG = {
-  fang: { n: 'DIRE FANG', col: '#e8e3d2', d: "a dire wolf's tooth, as long as a finger" },
-  ash: { n: 'GRAVE ASH', col: '#a9adbf', d: 'what is left of the risen dead. it is still warm' },
-  wisp: { n: 'BOTTLED WISP', col: '#8ff5c8', d: 'the light a bog wraith was, caught in glass' },
-  heart: { n: 'HEARTWOOD', col: '#9bcc68', d: 'green wood out of a forest spirit. it never dries' },
-  sigil: { n: 'CULT SIGIL', col: '#c58cf2', d: "a cultist's iron sign, cut with the eightfold mark" },
-  eye: { n: "HAG'S EYE", col: '#ffd35a', d: "a coven witch's glass eye. it still looks about" },
-  cinder: { n: 'BLACK CINDER', col: '#ff6a2a', d: 'the coal at the heart of a corrupted knight' },
-  marrow: { n: 'GOLEM MARROW', col: '#e0d4b8', d: "the binding in a bone golem's bones" },
-  root: { n: 'MANDRAKE', col: '#d9a066', d: 'a root shaped like a little man. it grows where witches have been' }
+  fang: { n: 'DIRE FANG', col: '#e8e3d2', d: "a dire wolf's tooth, as long as a finger", at: 'dire wolves, in the pinewoods after dark' },
+  ash: { n: 'GRAVE ASH', col: '#a9adbf', d: 'what is left of the risen dead. it is still warm', at: 'the risen dead of barrows and old mines' },
+  wisp: { n: 'WRAITH ESSENCE', col: '#8ff5c8', d: 'the light a bog wraith was, caught in glass', at: 'bog wraiths, in the marshes after dark' },   // (6.5: one name, as FINDS has it: it was 'bottled wisp' in the feed)
+  heart: { n: 'HEARTWOOD', col: '#9bcc68', d: 'green wood out of a forest spirit. it never dries', at: 'forest spirits, in the pinewoods by day' },
+  sigil: { n: 'CULT SIGIL', col: '#c58cf2', d: "a cultist's iron sign, cut with the eightfold mark", at: 'cultists, on the moors and in the marshes' },
+  eye: { n: "HAG'S EYE", col: '#ffd35a', d: "a coven witch's glass eye. it still looks about", at: 'coven witches, in the marshes after dark' },
+  cinder: { n: 'BLACK CINDER', col: '#ff6a2a', d: 'the coal at the heart of a corrupted knight', at: 'corrupted knights, in the crags and the ash' },
+  marrow: { n: 'GOLEM MARROW', col: '#e0d4b8', d: "the binding in a bone golem's bones", at: 'bone golems, in the crags after dark' },
+  root: { n: 'MANDRAKE', col: '#d9a066', d: 'a root shaped like a little man. it grows where witches have been', at: 'rare herbs by the roads, and burned camps' }
 };
 const HREAG_K = Object.keys(HREAG);
 // what each kind leaves: [reagent, how many, how often]
@@ -30,7 +32,7 @@ const HDROP = {
 function hReagAdd(k, n, x, y) {
   const W = HS.witch; if (!W || !HREAG[k] || n <= 0) return 0; W.bag[k] = min(999, (W.bag[k] | 0) + n); G.dirty = true;
   if (x !== undefined) hPopAt(x, y, '+' + n + ' ' + HREAG[k].n.toLowerCase(), HREAG[k].col);
-  if (!W.told['rg' + k]) { W.told['rg' + k] = 1; hSay('Into your satchel: ' + HREAG[k].n.toLowerCase() + ', ' + HREAG[k].d + (HREAG_K.includes(k) ? '. The grimoire (' + hGrimKey() + ') says what it is good for.' : '. THE TOWN, FINDS (T) says what can be made of it.'), HREAG[k].col); }   // (the regions' own rare things: 60-explore.js)
+  if (!W.told['rg' + k]) { W.told['rg' + k] = 1; hSay('Into your satchel: ' + HREAG[k].n.toLowerCase() + ', ' + HREAG[k].d + (HREAG_K.includes(k) ? '. The grimoire (' + hGrimKey() + ') says what it is good for.' : '. THE TOWN, FINDS' + hKeyAfter('town') + ' says what can be made of it.'), HREAG[k].col); }   // (the regions' own rare things: 60-explore.js)
   if (HS.mat && !HREAG_K.includes(k)) HS.mat.got[k] = (HS.mat.got[k] | 0) + n;   // (how many ever found)
   return n;
 }
@@ -60,7 +62,7 @@ const HRUNE_K = Object.keys(HRUNE);
 function hRuneLearn(k, why) {
   const W = HS.witch, R = HRUNE[k]; if (!W || !R || W.runes.includes(k)) return false; W.runes.push(k); G.dirty = true; sfx('newmove', 0); sfx('chime', 0);
   G.banner = { text: 'THE RUNE ' + R.n, sub: (why ? why + '. ' : '') + R.d + '. cut it at the forge, at home', t: 0 };
-  hSay('A rune learned: ' + R.n.toLowerCase() + '. ' + R.d + '. It can be cut into a ' + (R.on === 'w' ? 'blade' : 'coat') + ' at the forge, from the grimoire.', R.col); return true;
+  hChron('A rune learned: ' + R.n.toLowerCase() + '. ' + R.d + '. It can be cut into a ' + (R.on === 'w' ? 'blade' : 'coat') + ' at the forge, from the grimoire.', R.col); return true;
 }
 // whether it can be cut now: the army's costs three times as much
 function hRuneWhy(k, army) {
@@ -68,7 +70,7 @@ function hRuneWhy(k, army) {
   if ((army ? W.arun : W.rune)[R.on] === k) return 'already cut';
   if (hForgeLv() < 1) return 'there is no forge in the town';
   if (!u || !(hAtHome(u.x) && abs(u.y - 184) < 150)) return 'at the forge, at home';
-  const m = army ? 3 : 1; if (HS.stock.ember < R.e * m) return 'not enough ember in the store';
+  const m = army ? 3 : 1; if (hStockN('ember') < R.e * m) return 'not enough ember in the store';
   return hReagLack(R.c, m);
 }
 // (paid now, and cut at the forge by your own hand for a while: 52-works.js. Pressed again, it is stopped)
@@ -76,7 +78,7 @@ const hRuneQ = (k, army) => hOrders().find(o => o.k === 'rune' && o.ref === k &&
 function hRuneCut(k, army) {
   const q = hRuneQ(k, army); if (q) { hOrderBack(q); return false; }
   if (hRuneWhy(k, army)) { sfx('deny'); return false; } const R = HRUNE[k], m = army ? 3 : 1, S = BALANCE_CONFIG.work.secs;
-  hReagPay(R.c, m); HS.stock.ember -= R.e * m; sfx('anvil', 0);
+  hReagPay(R.c, m); HS.stock.ember = max(0, HS.stock.ember - R.e * m); sfx('anvil', 0);
   return hOrderGive({ k: 'rune', ref: k, n: 'RUNE OF ' + R.n + (army ? ', FOR THE ARMY' : ''), army: army ? 1 : 0, secs: army ? S.runeArmy : S.rune, c: hC({ ember: R.e * m }), rg: R.c, m });
 }
 // a blow's sweep shows the rune in the blade (12-units.js asks)

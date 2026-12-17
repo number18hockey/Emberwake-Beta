@@ -199,6 +199,8 @@ t.check('get well away from them and they give it up, and the bivouac is as it w
 t.js("HU.list.forEach(u => { if (u.team !== 0) u.gone = true; }); HSITE.ambT = 1e15; HWAY.tmp.length = 0; for (const k in HWAY.live) delete HWAY.live[k]; for (let k = 1; k < 30; k++) HU.truce[k] = 1; for (let i = 0; i < 5; i++) tick()")
 S0 = t.js("""(() => { const far = s => !HC.sites.some(q => Math.hypot(q.x - s.x, q.y - s.y) < q.r + 800), s = HC.way.stones.find(s => HC.regs[s.reg].ring === 1 && far(s)) || HC.way.stones.find(far) || HC.way.stones[0]; return [s.x, s.y, s.reg]; })()""")
 SX, SY, SR = S0
+# (and nothing to gather within reach of it: a crag by the stone would be what E is for, with the stone named under it, 6.7)
+t.js("HC.nodes.forEach(n => { if (Math.hypot(n.x - %d, n.y - %d) < 140) n.cz = 1; }); 0" % (SX, SY))
 t.js("HS.stock.wood = 0; HS.pack.wood = 0; HS.stock.ember = 0; HS.pack.ember = 0")
 lab = t.js("(%s)(%s)" % (GO, json.dumps([SX, SY + 18, 2])))
 t.check('a cold waystone wants its price', lab == 'light the waystone: wants 4 wood, 1 ember', lab)

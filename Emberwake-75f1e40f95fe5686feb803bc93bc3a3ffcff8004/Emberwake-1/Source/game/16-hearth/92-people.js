@@ -160,10 +160,10 @@ function hJobFollow(f) {
 }
 // (14-view.js hCamStep) the view on them instead of the warden, until the warden walks off, a foe comes near, or they go
 // in or out past the lamps. Says whether it led the view
-function hFollowCam(al) {
+function hFollowCam() {
   const F = HJOB.follow, u = HU.cmd, C = BALANCE_CONFIG.hands.follow; if (!F || !u || !HS) return false; const f = HS.folk.find(q => q.n === F.n);
   if (!f || f.out || f.in || HWD.danger || HWD.fall > 0 || hypot(u.x - F.ux, u.y - F.uy) > C.stop) { HJOB.follow = null; return false; }
-  TOWN.camX += (lerp(f.px, f.x, al) - TOWN.camX) * C.ease; TOWN.camY += (lerp(f.py, f.y, al) - 12 - TOWN.camY) * C.ease; return true;
+  TOWN.camX += (f.x - TOWN.camX) * C.ease; TOWN.camY += (f.y - 12 - TOWN.camY) * C.ease; return true;   // (6.2: a tick at a time, on the game's clock: 82-camera.js hCamTick)
 }
 // (8-panels.js) who the eye is on, at the top of the screen, and the way to let go
 function hFollowHud(c, uw) {
@@ -335,7 +335,7 @@ function hCouncilIdle() {
   const sum = T => HCOST.reduce((a, r, k) => a + ((T.c && T.c[k]) | 0), 0), cost = HTECH.filter(T => /^not enough /.test(hResearchWhy(T))).sort((a, b) => sum(a) - sum(b));
   if (cost.length) {
     const T = cost[0], lack = HCOST.map((r, k) => [r, (T.c && T.c[k]) | 0]).filter(([r, n]) => n > HS.stock[r]), s = 'nothing you can afford: the cheapest is ' + T.n;
-    const why = lack.length === 1 ? lack[0][1] + ' ' + lack[0][0] + ', you have ' + floor(HS.stock[lack[0][0]]) : lack.map(([r, n]) => n + ' ' + r).join(', ') + '; you have ' + lack.map(([r]) => floor(HS.stock[r])).join(', ');
+    const why = lack.length === 1 ? lack[0][1] + ' ' + lack[0][0] + ', you have ' + floor(HS.stock[lack[0][0]]) : lack.map(([r, n]) => hResN(n, r)).join(', ') + '; you have ' + lack.map(([r]) => floor(HS.stock[r])).join(', ');
     return [s + ' (' + why + ')', HUI.bad, s];
   }
   const T = HTECH.filter(q => !hTech(q.id)).sort((a, b) => a.tier - b.tier)[0], s = T ? 'nothing it can learn yet: ' + T.n + ' ' + hResearchWhy(T) : 'it has learned all there is'; return [s, HUI.mute, s];

@@ -140,7 +140,7 @@ function hHallWord(rv) {
   const S = HS, st = HC.sites[rv.site]; if (!st || rv.out) return ''; const seen = !!S.seen[st.reg];
   if (!seen) return ' Their hall lies somewhere ' + hWay(st.x, st.y) + ': scouts would put it on the map.';
   const W = hMissionWho(15), type = hSiteType(st, 'take'), foe = hMissionFoe('take', st), us = hMissionPow(W[0], W[1], type), p = foe > 0 ? hOdds(us / foe) : 1, T = HODDS();
-  if (p >= T.fair) return ' Their hall could be answered now: the war table (M) shows where it lies.';
+  if (p >= T.fair) return ' Their hall could be answered now: the war table' + (mobileDevice ? '' : ' (' + hTableWay() + ')') + ' shows where it lies.';   // (6.8: M is the map, the table one tab over. 6.5: the letters from the key table)
   const n = hSiteHeld(st).length, heads = W[0].length + W[1].length, per = heads ? us / heads : 1.25, need = foe * Math.pow(T.fair / (1 - T.fair), 1 / 1.7), more = max(1, ceil((need - us) / max(.5, per)));
   return ' ' + rv.hold + ' holds ' + n + ". You'd want about " + more + ' more under arms, or burn their stores first.';
 }

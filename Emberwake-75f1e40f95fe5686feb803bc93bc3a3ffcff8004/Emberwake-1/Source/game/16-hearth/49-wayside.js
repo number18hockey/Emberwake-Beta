@@ -285,7 +285,7 @@ function hWayNear(put) {
   // the waystones: lit, or the road from them
   for (const s of C.way.stones) {
     if (abs(s.x - u.x) > 80 || abs(s.y - u.y) > 80) continue;
-    if (!S.way.lit[s.reg]) { const c0 = hWayCost(s), lack = hSanctLack(c0), foe = hFoeAware(u, 260); put(s.x, s.y + 10, 34, { label: foe ? 'the waystone: not with foes this near' : lack ? 'light the waystone: wants ' + hSanctCost(c0) : 'light the waystone (' + hSanctCost(c0) + ')', ref: 'waystone' + s.id, hold: lack || foe ? 0 : T.stone.hold, h: 30, tough: 1, grey: !!(foe || lack), act: () => hWayLight(s) }, -6); }
+    if (!S.way.lit[s.reg]) { const c0 = hWayCost(s), lack = hSanctLack(c0), foe = hFoeAware(u, 260); put(s.x, s.y + 10, 34, { label: foe ? 'the waystone: not with foes this near' : lack ? 'light the waystone: wants ' + hSanctCost(c0) : 'light the waystone (' + hSanctCost(c0) + ')', ref: 'waystone' + s.id, hold: lack || foe ? 0 : T.stone.hold, h: 30, tough: 1, grey: !!(foe || lack), why: 1, act: () => hWayLight(s) }, -6); }   /* (why: its words say what it waits on, so it is still named under another prompt: 15-warden.js hNearPick) */
     else put(s.x, s.y + 10, 34, { label: 'take the road from the waystone', ref: 'waytravel' + s.id, h: 30, act: () => hTravelOpen({ k: 'stone', id: s.reg, x: s.x, y: s.y + 26 }) }, -6);
   }
   // the hearth, and a place of yours, are where a journey can start as well
@@ -310,8 +310,8 @@ function hWayVein(p) {
 function hWayRune(p) {
   const T = BALANCE_CONFIG.travel.rune, u = HU.cmd, W = HS.witch, boon = ['swift', 'sight', 'mend'][(p.seed + hWayTimes(p)) % 3]; hWaySet(p, 2);
   if (W) W.ess = min(hEssMax(), W.ess + T.ess); sfx('rite', 0); hFx('ring', p.x, p.y - 10, { life: 24, r: 26, col: '#8ff5c8' }); G.dirty = true;
-  if (boon === 'swift' && u) { u.haste = HU.t + T.swift; G.banner = { text: 'THE RUNE OF THE ROAD', sub: 'your feet are lighter for a while', t: 0 }; hSay('The rune flares once and goes dark. Your legs feel lighter.', '#8ff5c8'); }
-  else if (boon === 'sight') { if (typeof hFogReveal === 'function') hFogReveal(p.x, p.y, T.sight); for (const R of HC.regs) if (!HS.seen[R.id] && hypot(R.cx - p.x, R.cy - p.y) < T.sight) HS.seen[R.id] = 1; G.banner = { text: 'THE RUNE OF SIGHT', sub: 'the country about it is on your map', t: 0 }; hSay('For a moment you see the country about you as a bird would. It stays with you.', '#8ff5c8'); }
+  if (boon === 'swift' && u) { u.haste = HU.t + T.swift; G.banner = { text: 'THE RUNE OF THE ROAD', sub: 'your feet are lighter for a while', t: 0 }; hChron('The rune flares once and goes dark. Your legs feel lighter.', '#8ff5c8'); }
+  else if (boon === 'sight') { if (typeof hFogReveal === 'function') hFogReveal(p.x, p.y, T.sight); for (const R of HC.regs) if (!HS.seen[R.id] && hypot(R.cx - p.x, R.cy - p.y) < T.sight) HS.seen[R.id] = 1; G.banner = { text: 'THE RUNE OF SIGHT', sub: 'the country about it is on your map', t: 0 }; hChron('For a moment you see the country about you as a bird would. It stays with you.', '#8ff5c8'); }
   else { if (u) u.hp = u.maxhp; hSay('The rune is warm under your hand. Your wounds close.', '#8ff5c8'); }
   return false;
 }
@@ -560,7 +560,7 @@ function hWayLight(s) {
   let n = typeof hFogReveal === 'function' ? hFogReveal(s.x, s.y, T.see) : 0; for (const R of HC.regs) if (!S.seen[R.id] && hypot(R.cx - s.x, R.cy - s.y) < T.see) { S.seen[R.id] = 1; n++; }
   sfx('fire', 0); sfx('quest', 0); for (let i = 0; i < 3; i++) hFx('ring', s.x, s.y - 30, { life: 24 + i * 10, r: 30 + i * 26, col: '#ffb347' }); G.flash = max(G.flash, .2); G.flashCol = '255,179,71'; hDirty();
   const R = HC.regs[s.reg]; G.banner = { text: 'THE WAYSTONE OF ' + R.name.toUpperCase() + ' BURNS', sub: 'its roads are lit and quicker, nothing comes up out of the dark near it, and you can take the road from here', t: 0 };
-  hSay('The waystone catches. Lamps along the roads of ' + R.name + ' answer it, one after another, out into the dark.', '#ffb347'); return false;
+  hChron('The waystone catches. Lamps along the roads of ' + R.name + ' answer it, one after another, out into the dark.', '#ffb347'); return false;
 }
 // whether a point lies in the safe ground about a lit waystone (17-sites.js asks, before anything comes up out of the country)
 function hWaySafe(x, y) { if (hCampSafe(x, y)) return true; if (!HWAY.kept || !HC.way) return false; const r = BALANCE_CONFIG.travel.stone.safe; for (const s of HC.way.stones) if (HS.way.lit[s.reg] && abs(s.x - x) < r && abs(s.y - y) < r && hypot(s.x - x, s.y - y) < r) return true; return false; }   // (the coven's camp is a safe place too: 61-modes.js)

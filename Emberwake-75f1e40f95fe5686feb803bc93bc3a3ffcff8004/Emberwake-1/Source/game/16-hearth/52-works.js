@@ -51,6 +51,21 @@ function hWorkLeft(key) {
 }
 // so many seconds, as words: '12 s', '1 min 40 s'
 function hSecsWord(s) { s = max(1, round(s)); return s < 60 ? s + ' s' : floor(s / 60) + ' min' + (s % 60 ? ' ' + (s % 60) + ' s' : ''); }
+// (6.2) the time of day by the clock, as a time something will be ready by: 'mid-morning', 'dusk'
+function hClockWord(c) { c = ((c % 1) + 1) % 1; const W = BALANCE_CONFIG.work.ready.words; for (const [to, w] of W) if (c < to) return w; return W[W.length - 1][1]; }
+// (6.2) a time shown for work that the dark slows or stops: secs is the work left at the pace it goes now, night the share of
+// the day's pace it keeps in the dark (0: it waits for daylight). Done before the light changes: 'about 40 s'. Else it is
+// walked forward by the clock (a long night is slow to pass: 90-flow.js hPace) and said by the clock: 'ready by mid-morning',
+// 'ready by midday tomorrow', or in days. Returns [words, ticks until done]
+function hReadyWords(secs, night) {
+  if (!(secs > 0)) return ['about 1 s', 60]; const R = BALANCE_CONFIG.work.ready, c0 = ((G.clock % 1) + 1) % 1, lit = c => hDnAt(c) > .3, k0 = lit(c0) ? 1 : night;
+  if (!(k0 > 0)) return ['', -1]; let need = secs * 60 * k0, c = c0, t = 0, wraps = 0, turned = false;
+  for (let i = 0; i < R.steps && need > 0; i++) { const k = lit(c) ? 1 : night; if (k !== k0) turned = true; need -= R.step * k; t += R.step; const nc = c + R.step * max(.05, hPace(c)) / 36000; if (nc >= 1) wraps++; c = nc % 1; }
+  if (!turned) return ['about ' + hSecsWord(secs), round(secs * 60)];
+  if (need > 0 || t > 36000 * 1.5) return ['about ' + max(2, round(t / 36000)) + ' days', t];
+  const today = lit(c0) && c0 < .54;   // (begun in the day: ready the next day is 'tomorrow'. Begun at night, the next morning is plain 'by mid-morning')
+  return ['ready by ' + hClockWord(c) + (wraps && today ? ' tomorrow' : ''), t];
+}
 // seconds it would take a full crew, from the start
 const hWorkFull = (kind, lv) => { const N = HB[kind] && HB[kind].lv[lv | 0]; return N ? hWorkSecs(N.t) / hTreeBuildK() : 0; };
 // nobody at it by day for a while: the town is told why, once for each building
@@ -138,6 +153,8 @@ function hOrderWarden(o) {
 }
 // the forge's smiths at work: those whose trade it is, by day and night alike while it has an order (5-folk.js keeps
 // them at it after dark: 91-builders.js hNightSmith), with no raid on
+// (6.2) the smiths whose trade the forge is, wherever they are now: those who will be at an order given now
+function hOrderCrew(o) { const key = hOrderKey(o); if (!key || key === '0p' || hStation(o) !== 'forge') return 0; return HS.folk.filter(f => f.job === key && !f.out).length; }
 function hOrderSmiths(o) { const key = hOrderKey(o); if (!key || key === '0p' || hStation(o) !== 'forge' || hRaidOn()) return 0; return HS.folk.filter(f => f.job === key && !f.out && f.st !== 'home').length; }
 // what the hands at it add up to, as a share of all its hands (the forge: three smiths; a rune or a brew: the warden)
 function hOrderPace(o) {
@@ -166,7 +183,12 @@ function hOrderKnock(o) {
 function hOrderGive(o) {
   const L = hOrders(); L.push(Object.assign({ b: 0, m: 1, army: 0, c: [], rg: null, at: null, x: 0, y: 0 }, o));
   const q = L[L.length - 1], ahead = L.filter(p => p !== q && hStation(p) === hStation(q)).length, sm = hStation(q) === 'forge' && hKindOn('forge');
-  hToast(q.n, ahead ? 'in line at ' + hOrderPlace(q) + ': ' + ahead + ' ahead of it' : sm ? 'at the forge: about ' + hSecsWord(q.secs) + ' with its smiths. stand by to help' : 'at ' + hOrderPlace(q) + ': stand by it and work it, about ' + hSecsWord(q.secs), HUI.gold, HUI_IC.hammer || null);
+  // (6.2: the time is the smiths' own: as many as the forge has, at their pace, day or night (they get up for an order:
+  // 5-folk.js); none, and it is said so; a raid on, and they start after it)
+  const n = sm ? hOrderCrew(q) : 0, W = BALANCE_CONFIG.work, all = W.crew.reduce((a, b) => a + b, 0); let k = 0; for (let i = 0; i < min(n, W.crew.length); i++) k += W.crew[i];
+  const you = hSecsWord(q.secs * all / W.warden), at = ahead ? 'in line at ' + hOrderPlace(q) + ': ' + ahead + ' ahead of it' : !sm ? 'at ' + hOrderPlace(q) + ': stand by it and work it, about ' + hSecsWord(q.secs)
+    : !n ? 'at the forge: no smith works it. stand at it yourself (about ' + you + '), or give it hands' : 'at the forge: about ' + hSecsWord(q.secs * all / k) + ' with ' + n + ' smith' + (n > 1 ? 's' : '') + (hRaidOn() ? ', once the raid is over' : '') + '. stand by to help';
+  hToast(q.n, at, HUI.gold, HUI_IC.hammer || null);
   sfx('place', 0); G.dirty = true; return true;
 }
 // stopped: everything it took is given back
@@ -185,7 +207,7 @@ function hOrderDone(o) {
     msg = ['The rune ' + R.n.toLowerCase() + ' is cut into ' + (o.army ? "every soldier's " : 'your ') + (R.on === 'w' ? 'blade' : 'coat') + ': ' + R.d + '.', (o.army ? "cut into every soldier's " : 'cut into your ') + (R.on === 'w' ? 'blade' : 'coat')]; sfx('chime', 0); }
   else if (o.k === 'brew') { const W = S.witch, B = HBREW[o.ref]; if (!B) { hOrderBack(o, true); return; } sfx('fire', 0);
     if (B.ink) hLearn(B.ink, 'the ink is written into the grimoire'); else { W.brews[o.ref] = min(HBREW_MAX, (W.brews[o.ref] | 0) + 1); col = B.col; ic = HWIC.brew; msg = ['Brewed: ' + B.n.toLowerCase() + '. Drink it from the grimoire.', 'brewed: drink it from the grimoire']; } }
-  if (msg) { const u = HU.cmd, r = hOrderRect(o), far = u && hypot(u.x - r[0] - r[2] / 2, u.y - r[1] - r[3] / 2) > 320; hSay(msg[0] + (far && o.k === 'gear' ? ' It is in your hands already.' : ''), col); hToast(o.n, (far ? 'ready: ' : '') + msg[1], col, ic); }   // (2.12: done while you are away: the word reaches you)
+  if (msg) { const u = HU.cmd, r = hOrderRect(o), far = u && hypot(u.x - r[0] - r[2] / 2, u.y - r[1] - r[3] / 2) > 320; hTold(msg[0] + (far && o.k === 'gear' ? ' It is in your hands already.' : ''), col, o.n, (far ? 'ready: ' : '') + msg[1], col, ic); }   // (2.12: done while you are away: the word reaches you)
   hOrderBurst(o); G.dirty = true;
 }
 // what is made comes off the anvil in a shower of sparks (or up out of the pot in a cloud)

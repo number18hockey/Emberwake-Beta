@@ -141,9 +141,15 @@ function hSiteWord(key) {
   return ['nobody is at it', '#ffb070'];
 }
 // all of it, for a tip (TOWN > GOING UP, the plan)
+// (6.2) a building's time left, with the night in it: by a lamp the builders work on at half pace, with none it waits for
+// daylight (the warden's own hands count at any hour: at night, at an unlit building, the time is theirs alone)
+function hBuildLeftWords(key, left) {
+  const [w] = hReadyWords(left, hBldLit(key) ? BALANCE_CONFIG.work.night.build : 0);
+  return !w ? 'about ' + hSecsWord(left) + ' more while you work it' : w.startsWith('about') ? w + ' more at this pace' : w + ' at this pace';
+}
 function hSiteTip(key) {
   const L = HS.lots[key], N = hNext(L), [ws, wc] = hSiteWord(key), left = hWorkLeft(key);
-  return [[N.n, HUI.gold, HUI_IC.hammer], ['going up: ' + round(L.b * 100) + '%', HUI.paper], [ws, wc], [left > 0 ? 'about ' + hSecsWord(left) + ' more at this pace' : 'a full crew raises it in ' + hSecsWord(hWorkFull(L.k, L.lv)), HUI.dim],
+  return [[N.n, HUI.gold, HUI_IC.hammer], ['going up: ' + round(L.b * 100) + '%', HUI.paper], [ws, wc], [left > 0 ? hBuildLeftWords(key, left) : 'a full crew raises it in ' + hSecsWord(hWorkFull(L.k, L.lv)), HUI.dim],
     [hBldLit(key) ? 'after dark a lamp lights it: the builders work on at half pace' : 'after dark it waits for daylight: a lantern by it would light it', HUI.mute]];
 }
 
@@ -182,6 +188,18 @@ function hNightTell() {
   const w = [tr ? 'the recruits drill on by torchlight, at half pace' : '', sm ? 'the smiths work on at the forge' : '', rs ? 'the council reads on' : ''].filter(s => s);
   if (w.length) hSay(cap1(w.join('; ')) + '.', '#8ff5e6');
 }
+// (6.10) what the town is doing now, after dark, as the HUD says it under the task at hand (8-panels.js): the same reckoning
+// as hNightTell, read again every hud.night ticks. [the short line, the tip's lines]; by day or with the hearth cold, null
+function hNightWords() {
+  const S = HS, W = HWORK; if (!S || !S.fire || G.dn > .3) return null;
+  if (W.nwW === WORLD.id && TOWN.t - W.nwT >= 0 && TOWN.t - W.nwT < BALANCE_CONFIG.hud.night) return W.nw; W.nwW = WORLD.id; W.nwT = TOWN.t;
+  const on = hSites().filter(k => !hFellWait(k)), lit = on.filter(hBldLit), raid = hRaidOn();
+  const tr = hTrainK() > 0 && (S.army.some(a => a.tr > 0 && !a.aw) || S.beasts.some(b => b.tr > 0)), sm = !raid && hForgeBusy() && !!hKindOn('forge'), rs = !!S.res && hHallLv() > 0;
+  const bw = !on.length ? '' : lit.length === on.length ? 'builders work by lamplight' : lit.length ? 'some builders work by lamplight' : 'builders rest until dawn';
+  const w = [raid ? 'a raid on the town' : '', bw, tr ? 'recruits drill by torchlight' : '', sm ? 'smiths at the forge' : '', rs ? 'the council reads' : ''].filter(Boolean);
+  const tip = [lit.length ? 'by lamplight, at half pace: ' + hNamesSaid(lit) : '', on.length > lit.length ? cap1(hNamesSaid(on.filter(k => !hBldLit(k)))) + ': no lamp near, waits for daylight' : '', tr ? 'the recruits drill on by torchlight, at half pace' : '', sm ? 'the smiths work on at the forge' : '', rs ? 'the council reads on' : ''].filter(Boolean);
+  return W.nw = ['NIGHT: ' + (w.length ? w.join(', ') : 'the town sleeps'), tip.length ? tip : ['nothing is worked until dawn: your own hands count at any hour']];
+}
 // after dark, while anyone drills: torches on poles at the drill yard (14-view.js hTownList asks)
 function hNightList(list, lights, x0, x1) {
   if (G.dn > .5 || !HS.fire || HS.low || !hYardOn() || !HS.army.some(a => a.tr > 0 && !a.aw && !a.dn && !(a.w > 0))) return; const [mx, by] = hLotAt(hKindOn('barracks'));
@@ -194,8 +212,15 @@ function hNightList(list, lights, x0, x1) {
 
 // ---------------- the gates ----------------
 const HGM = { acc: 0, t: 0 };
-// mends at night, while no foe is within gate.foeR of it
-const hGateNightOk = sg => !!BALANCE_CONFIG.gate.mendNight && !hCount(hGateX(sg), 184, BALANCE_CONFIG.gate.foeR, 0, true);
+// mends at night, while no foe is within gate.foeR of it. (The dead of an old place who stand guard at their own post, and
+// never leave it unless someone comes to them, are no foe of the menders: or a gate with a ruin close by would never mend
+// in the dark)
+function hGateFoes(sg) {
+  const x = hGateX(sg), R = BALANCE_CONFIG.gate.foeR; let n = 0;
+  hNear(x, 184, R, o => { if (!hAlive(o) || o.calm || o.team === 0 || hypot(o.x - x, o.y - 184) > R) return; const q = o.sq; if (q && q.wb && q.wb.post && q.ord === 'hold' && !o.tgt) return; n++; });
+  return n;
+}
+const hGateNightOk = sg => !!BALANCE_CONFIG.gate.mendNight && !hGateFoes(sg);
 // the warden holding E at it
 const hGateHand = s => { const u = HU.cmd, A = HWD.act; return !!(A && A.hand === 'gate:' + s && u && u.st === 'idle' && !HWD.fall); };
 // how its mending stands: null when it is whole (or there is none); else how much of it stands, whether it is being mended
@@ -211,7 +236,7 @@ function hGateNear(put) {
   const u = HU.cmd; if (!u || hRaidOn() || !hWallLv()) return;
   for (const sg of [-1, 1]) {
     const s = sg < 0 ? 'w' : 'e', g = HS.gate[s]; if (!g.lv || g.hp >= HGATE[g.lv].hp) continue; const M = HGATE[g.lv].hp, lack = HS.stock.wood < 1 + hKeep('wood') && g.hp % 20 < 1;
-    put(hGateX(sg), 186, BALANCE_CONFIG.gate.handR, { label: 'mend the ' + hSideW(sg) + ' gate' + (lack ? ': no wood to spare' : ''), ref: g, hold: lack ? 0 : 1e9, hand: lack ? null : 'gate:' + s, prog: () => g.hp / M, h: 34, w: 8, grey: lack ? 1 : 0, act: () => { if (lack) sfx('deny'); } }, -6);
+    put(hGateX(sg), 186, BALANCE_CONFIG.gate.handR, { label: 'mend the ' + hSideW(sg) + ' gate' + (lack ? ': no wood to spare' : ''), ref: g, hold: lack ? 0 : 1e9, hand: lack ? null : 'gate:' + s, prog: () => g.hp / M, h: 34, w: 8, grey: lack ? 1 : 0, why: 1, act: () => { if (lack) sfx('deny'); } }, -6);
   }
 }
 // once a tick: the warden's hands at a gate mend gate.handMend of it a second, a piece of wood for every twenty as ever
@@ -241,7 +266,7 @@ function hGateMendDraw(c, x0, x1) {
 function hGateTipLines(sg) {
   const M = hGateMendNow(sg < 0 ? 'w' : 'e'); if (!M) return [];
   return [['MENDING ' + M.pct + '%' + (M.down ? ': hung again at 25%' : ''), M.on ? '#7ddc6f' : '#ffb070'], [M.on ? (M.hand ? 'your own hands at it' : 'out of the wood store, a piece for every 20') : HGATE_WHY[M.k], M.on ? HUI.dim : '#ff9a8a'],
-    ...(M.mw ? [[M.mw + ' wood taken for it so far', HUI.dim]] : []), ['hold E at it to mend it faster', HUI.mute]];
+    ...(M.mw ? [[M.mw + ' wood taken for it so far', HUI.dim]] : []), ['hold ' + hKeyE() + ' at it to mend it faster', HUI.mute]];
 }
 
 // ---------------- TOWN > GOING UP ----------------
@@ -252,7 +277,7 @@ function hTownQueue(c, x, y, w, h) {
   const hs = q.length ? q.length + ' going up, the first ' + min(N, q.length) + ' at once' : 'nothing going up'; drawText(c, hs, x + 2, y, HUI.dim);
   { const s = lv ? HB.lodge.lv[lv - 1].n.toLowerCase() + ': ' + N + ' at once, ' + hWorkKeep() + ' builders kept' : "a carpenter's hut would raise " + B.sites[1] + ' at once', room = w - textW(hs) - 16; if (room > 40) drawText(c, fitText(s, room), x + w - 2 - min(textW(s), room), y, lv ? HUI.gold : HUI.mute); }
   const iy = y + 12, ih = h - 12; hPlate(c, x, iy, w, ih, 'inset');
-  if (!q.length) { wrapText('Nothing is going up. Lay a building out from BUILD' + (mobileDevice ? '' : ' (B)') + ': it joins the end of this line, and the first ' + N + ' of it go up at once.', w - 24).forEach((l, i) => drawText(c, l, x + 8, iy + 8 + i * 10, HUI.dim)); return; }
+  if (!q.length) { wrapText('Nothing is going up. Lay a building out from BUILD' + hKeyAfter('build') + ': it joins the end of this line, and the first ' + N + ' of it go up at once.', w - 24).forEach((l, i) => drawText(c, l, x + 8, iy + 8 + i * 10, HUI.dim)); return; }
   const rh = 25, rows = max(1, floor((ih - 16) / rh)), top = clamp(UI.scroll | 0, 0, max(0, q.length - rows)), bw = 44; UI.scroll = top;
   q.slice(top, top + rows).forEach((key, j) => {
     const i = top + j, L = S.lots[key], Nx = hNext(L), yy = iy + 4 + j * rh, act = i < N, [ws, wc] = hSiteWord(key), nx = x + 42, room = w - 42 - bw * 2 - 18;

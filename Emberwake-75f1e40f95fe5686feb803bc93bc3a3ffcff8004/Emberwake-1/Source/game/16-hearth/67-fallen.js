@@ -23,7 +23,7 @@ function hGraveTip(x, y) { const S = HS; for (let i = 0; i < min(S.fallen.length
 function hFallenCard(a, where) {
   const S = HS, D = HDEATH(), d = hTownDay(), days = a.day ? max(0, d - a.day) : -1, deeds = [], r = hRankOf(a);
   if (a.k) deeds.push(a.k + (a.k === 1 ? ' foe put down' : ' foes put down')); if (r) deeds.push(HRANK[r].toLowerCase()); if (a.raids) deeds.push(a.raids + (a.raids === 1 ? ' raid stood' : ' raids stood'));
-  const lines = [[HCLS[a.c].n.toLowerCase() + ' of Squad ' + HSQ[a.sq].n + (days < 0 ? '' : days ? ', ' + days + (days === 1 ? ' day' : ' days') + ' under arms' : ', new from the yard'), '#e9dcc0'], [deeds.length ? deeds.join(', ') : 'no deeds yet, and no more to come', '#b9bdd0'], ['fell ' + where + ', day ' + d, '#ff9a8a'], ['a marker stands in the burial ground; the name is cut on the roll in ARMY (' + (mobileDevice ? 'LEDGER' : 'K') + ')', '#8b8fa3']];
+  const lines = [[HCLS[a.c].n.toLowerCase() + ' of Squad ' + HSQ[a.sq].n + (days < 0 ? '' : days ? ', ' + days + (days === 1 ? ' day' : ' days') + ' under arms' : ', new from the yard'), '#e9dcc0'], [deeds.length ? deeds.join(', ') : 'no deeds yet, and no more to come', '#b9bdd0'], ['fell ' + where + ', day ' + d, '#ff9a8a'], ['a marker stands in the burial ground; the name is cut on the roll in ARMY' + hKeyAfter('army'), '#8b8fa3']];
   if (hRaidOn()) { const R = S.raid; R.cards = R.cards || []; R.cards.push([a.n.toUpperCase() + ' IS DEAD', lines]); } else hReport(a.n.toUpperCase() + ' IS DEAD', '#ff6b6b', lines, 60);
   const q = HARMY.q[a.sq]; for (const o of HU.list) if (o.team === 0 && o.a && hAlive(o)) o.mor = max(0, o.mor - (o.sq === q ? D.squad : D.town));
   S.grief = d; if (!hRaidOn()) sfx('deny', 0);
@@ -40,8 +40,9 @@ function hFallenAfter(R) {
 }
 // a promotion said (6-army.js hXp: at once out of a fight, else here, with the report)
 function hPromSay(a, r, P, u) {
-  hSay(a.n + ' has earned it: ' + HRANK[r].toLowerCase() + '.' + (P ? ' ' + P[0] + ': ' + P[1] + '.' : ''), '#ffd35a');
-  if (P) hToast(a.n.toUpperCase() + ': ' + HRANK[r], P[0].toLowerCase() + ': ' + P[1], '#ffd35a', HUI_IC.star);
+  // (6.1: told once: a rank with a perk by its toast, if a toast can come now; else, and a rank alone, by the line)
+  const line = a.n + ' has earned it: ' + HRANK[r].toLowerCase() + '.' + (P ? ' ' + P[0] + ': ' + P[1] + '.' : '');
+  if (P) hTold(line, '#ffd35a', a.n.toUpperCase() + ': ' + HRANK[r], P[0].toLowerCase() + ': ' + P[1], '#ffd35a', HUI_IC.star); else hSay(line, '#ffd35a');
   if (u && hAlive(u)) { hBark(u, HRANK[r] + '!', '#ffd35a'); hFx('ring', u.x, u.y - 4, { life: 26, r: 18, col: '#ffd35a' }); if (u.onScreen) sfx('newmove', 0); }
 }
 // the summary's line about the living: never 'every one of yours is on their feet' while someone lies abed, or a

@@ -89,10 +89,10 @@ function hEvStart(k) {
   L.nk = ''; L.next = hTownDay() + E.gap[0] + ((Math.random() * (E.gap[1] - E.gap[0] + 1)) | 0);
   hEvSpawn(); sfx('chime', 0); G.dirty = true;
   const col = HEV_COL[k], well = !!hKindOn('well');
-  if (k === 'peddler') { hToast('A PEDDLER', 'in the street with a handcart of wares: go and speak with them', col); hSay('A peddler has come up the road with a handcart, and is setting out their wares in the street.', col); }
-  if (k === 'refugees') { hToast('REFUGEES ON THE ROAD', ev.n + ' of them, off the burned farms: go and speak with them', col); hSay(ev.n + ' refugees have come in off the ' + (ev.side < 0 ? 'west' : 'east') + ' road, with what they could carry. They wait in the street.', col); }
-  if (k === 'festival') { hToast('THE TOWN WANTS A FESTIVAL', 'the crier is out by the hearth: go and speak with them', col); hSay('The crier is out by the hearth, ringing a hand-bell: the town wants a festival.', col); }
-  if (k === 'stranger') { hToast('A HOODED STRANGER', 'waiting ' + (well ? 'by the well' : 'at the edge of the light') + ', and asking for you', col); hSay('As the light goes, a hooded stranger waits ' + (well ? 'by the well' : 'at the edge of the light') + '. They are asking for the witch.', col); }
+  if (k === 'peddler') { hTold('A peddler has come up the road with a handcart, and is setting out their wares in the street.', col, 'A PEDDLER', 'in the street with a handcart of wares: go and speak with them', col); }
+  if (k === 'refugees') { hTold(ev.n + ' refugees have come in off the ' + (ev.side < 0 ? 'west' : 'east') + ' road, with what they could carry. They wait in the street.', col, 'REFUGEES ON THE ROAD', ev.n + ' of them, off the burned farms: go and speak with them', col); }
+  if (k === 'festival') { hTold('The crier is out by the hearth, ringing a hand-bell: the town wants a festival.', col, 'THE TOWN WANTS A FESTIVAL', 'the crier is out by the hearth: go and speak with them', col); }
+  if (k === 'stranger') { hTold('As the light goes, a hooded stranger waits ' + (well ? 'by the well' : 'at the edge of the light') + '. They are asking for the witch.', col, 'A HOODED STRANGER', 'waiting ' + (well ? 'by the well' : 'at the edge of the light') + ', and asking for you', col); }
   hNews(HEV_NEWS[k], col);
   return ev;
 }
@@ -149,7 +149,7 @@ const hEvWho = () => HVIL.ppl.find(e => e.k === 'visit' && !e.gone && e.st !== '
 
 // ---------------- what they ask, and what they give ----------------
 // (again: the same talk, opened afresh after a bargain, without the chime)
-function hEvDialog(title, col, lines, opts, again) { if (again) TOWN.ask = { title, col, lines, opts, t: 12 }; else hAsk(title, col, lines, opts); }
+function hEvDialog(title, col, lines, opts, again) { if (again) TOWN.ask = { title, col, lines, opts, t: 12, hold: 1 }; else hAsk(title, col, lines, opts); }   // (6.12: a question holds the day, again too: 7-raids.js hAsk)
 const hEvGets = D => D.reag ? 'a ' + HREAG[D.reag].n.toLowerCase() : hGoods(D.get);
 const hEvGoods = g => hGoods(g).replace(/\b1 relics\b/, 'a relic');   // (said as it is spoken)
 function hEvAsk(again) {
@@ -161,7 +161,7 @@ function hEvAsk(again) {
     });
     hEvDialog('A PEDDLER', col, ['"Pots, nails, salt, a little of everything. Three bargains today, and each of them once."', ...ev.deals.map((i, j) => (ev.done[j] ? 'traded: ' : '') + hGoods(E.peddler[i].give) + ' for ' + hEvGets(E.peddler[i]) + '.')], [...opts, ['LEAVE', () => { }]], again);
   } else if (ev.k === 'refugees') {
-    const R = E.refugees, room = max(0, hBeds() - S.folk.length - S.army.length), take = min(ev.n, room), bread = R.bread * ev.n, lack = S.stock.food < bread;
+    const R = E.refugees, room = max(0, hBeds() - S.folk.length - S.army.length), take = min(ev.n, room), bread = R.bread * ev.n, lack = hStockN('food') < bread;
     hEvDialog('REFUGEES', col, ['A family off the burned farms to the ' + (ev.side < 0 ? 'west' : 'east') + ', ' + ev.n + ' of them. "We can work. All we need is a roof."', room ? (take < ev.n ? 'There are beds for ' + take + ' of them; the rest would go on.' : 'There are beds for all of them.') : 'There is no bed free for them.', 'Bread for the road takes ' + bread + ' food, and the realm will hear of it.'],
       [['TAKE THEM IN', () => hEvTakeIn(take), !take, 'no bed free: build homes'], ['BREAD', () => hEvBread(bread), lack, 'not enough food'], ['SEND THEM ON', () => hEvEnd('The refugees thank you anyway, and go on down the road.')]], again);
   } else if (ev.k === 'festival') {
@@ -196,7 +196,7 @@ function hEvTakeIn(n) {
   if (rest > 0) hSay('The other' + (rest > 1 ? 's go' : ' goes') + ' on down the road: there was no bed for them.', '#b9bdd0');
 }
 function hEvBread(food) {
-  const S = HS, rn = round(BALANCE_CONFIG.village.events.refugees.renown * hRenownK()); if (S.stock.food < food) { sfx('deny'); return; }
+  const S = HS, rn = round(BALANCE_CONFIG.village.events.refugees.renown * hRenownK()); if (hStockN('food') < food) { sfx('deny'); return; }
   hPay(hC({ food })); S.renown += rn; sfx('pickup', 0); hEvEnd(''); hSay('The refugees take the bread and bless the town, and go on down the road. Word of it goes with them: +' + rn + ' renown.', '#ffd35a');
 }
 // the festival: paid for, and held

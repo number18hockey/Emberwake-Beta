@@ -52,8 +52,7 @@ function hVocWords(k) {
 const hVocDue = () => !!HS && !hVocOf() && HS.fire >= BALANCE_CONFIG.vocation.fire && !HS.ended;
 function hVocTell() {
   const S = HS; S.vocAsk = hTownDay() + 1; G.dirty = true;
-  hToast('WHO KEEPS THE TOWN?', 'the feudal commander or the high witch: THE TOWN, LEGACY (' + (mobileDevice ? 'TOWN' : 'T') + ')', '#ffd35a', HICON.ember);
-  hSay('Hearthhold is a ' + HFIRE[S.fire].n.toLowerCase() + ' now, and must choose who keeps it: a feudal commander or a high witch. THE TOWN, LEGACY.', '#ffd35a');
+  hTold('Hearthhold is a ' + HFIRE[S.fire].n.toLowerCase() + ' now, and must choose who keeps it: a feudal commander or a high witch. THE TOWN, LEGACY.', '#ffd35a', 'WHO KEEPS THE TOWN?', 'the feudal commander or the high witch: THE TOWN, LEGACY' + hKeyAfter('town'), '#ffd35a', HICON.ember);   // (6.1: told once: by the toast, or by the line if a toast could not come now)
 }
 // a path pressed at THE TOWN, LEGACY: asked once more, since it is for good
 function hVocAsk(k) {
@@ -106,7 +105,7 @@ function hLastTick(S) {
   if (!hModeIs('last') || S.ended || !S.fire) return; const lim = round(BALANCE_CONFIG.modes.last.out * 36000);
   if (S.low && S.fuel <= 0) {
     S.cold++;
-    if (S.cold === round(lim / 2)) { G.banner = { text: 'THE LAST HEARTH IS GOING COLD', sub: 'half a day without fire. feed it, or it is the end', t: 0 }; hSay('The Last Hearth has been cold half a day. If it is not fed, it is the end of Hearthhold.', '#ff6b6b'); sfx('deny'); }
+    if (S.cold === round(lim / 2)) { G.banner = { text: 'THE LAST HEARTH IS GOING COLD', sub: 'half a day without fire. feed it, or it is the end', t: 0 }; hChron('The Last Hearth has been cold half a day. If it is not fed, it is the end of Hearthhold.', '#ff6b6b'); sfx('deny'); }
     if (S.cold >= lim) { S.ended = 1; G.dirty = true; hNews('The Last Hearth went cold.', '#ff6b6b'); hLog('The Last Hearth went cold, and Hearthhold with it.', '#ff6b6b'); hLastAsk(); }
   } else if (S.cold) S.cold = max(0, S.cold - 4);
 }

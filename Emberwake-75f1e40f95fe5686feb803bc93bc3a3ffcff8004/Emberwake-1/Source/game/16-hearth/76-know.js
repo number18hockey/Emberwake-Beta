@@ -124,7 +124,7 @@ function hKnowHints(u) {
     for (const o of q.units) {
       const f = o.tgt; if (!hAlive(o) || !hAlive(f) || f.team === 0 || !(f.flee > 0) || hypot(o.x - f.x, o.y - f.y) < R) continue;
       const who = o.a && o.a.n ? o.a.n : 'A soldier', sq = o.a && HSQ[o.a.sq] ? HSQ[o.a.sq].n : '';
-      if (hHint('rabble', 'RABBLE: ' + who + ' ran off after one who fled. A raw squad' + (sq ? ' (' + sq + ')' : '') + ' chases whoever runs and breaks its line; drill it (' + (mobileDevice ? 'ARMY' : 'K') + ') and it holds, and picks its foes.', { ic: HUI_IC.sword, col: '#ffd35a' })) T.rabble = 1;
+      if (hHint('rabble', 'RABBLE: ' + who + ' ran off after one who fled. A raw squad' + (sq ? ' (' + sq + ')' : '') + ' chases whoever runs and breaks its line; drill it (' + hKey('army') + ') and it holds, and picks its foes.', { ic: HUI_IC.sword, col: '#ffd35a' })) T.rabble = 1;
       return;
     }
   }

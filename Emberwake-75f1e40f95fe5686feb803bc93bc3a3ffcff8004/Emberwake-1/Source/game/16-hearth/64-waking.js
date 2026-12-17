@@ -186,7 +186,7 @@ function hFallWait() {
 const hRaidLeft = R => { let n = 0; for (const u of R.units) if (!u.dead && !u.gone) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; return n; };
 const hPayoff = R => { const P = BALANCE_CONFIG.raid.payoff, n = round(P.base + P.per * hRaidLeft(R)); return { food: n, wood: n }; };
 function hFallAsk(R) {
-  const S = HS, rv = S.rivals[R.ri], P = hPayoff(R), can = S.stock.food >= P.food && S.stock.wood >= P.wood, n = hRaidLeft(R), fit = S.army.filter(a => hFit(a) && a.u && hAlive(a.u)).length;
+  const S = HS, rv = S.rivals[R.ri], P = hPayoff(R), can = hStockN('food') >= P.food && hStockN('wood') >= P.wood, n = hRaidLeft(R), fit = S.army.filter(a => hFit(a) && a.u && hAlive(a.u)).length;
   if (TOWN.ask && TOWN.ask.esc) { const f = TOWN.ask.esc; TOWN.ask = null; f(); }
   HWD.wait = 1;
   TOWN.ask = { title: 'DOWN A SECOND TIME', col: '#ff6b6b', hold: 1, fall: 1, t: 12, opts: [
@@ -231,7 +231,7 @@ function hCmdWake(o = {}) {
   const weary = hWeary(), cost = weary ? 'you are weary until dawn' : '', pack = S.drop ? 'your pack lies where you fell' : '', tail = [cost, pack].filter(Boolean).join('. ');
   const dH = hFromHome(u), way = hWay(W.x, W.y) + ' of the fire';
   let text, sub, line;
-  if (W.k === 'keep') { text = 'YOU WAKE IN ' + hKeepNm().toUpperCase(); sub = 'they carried you in and barred the door'; line = 'You were carried into ' + hKeepNm() + ', and the door is barred. Nothing can reach you here: hold ' + (mobileDevice ? 'USE' : 'E') + ' to step out when you are ready.'; }
+  if (W.k === 'keep') { text = 'YOU WAKE IN ' + hKeepNm().toUpperCase(); sub = 'they carried you in and barred the door'; line = 'You were carried into ' + hKeepNm() + ', and the door is barred. Nothing can reach you here: hold ' + hKeyE() + ' to step out when you are ready.'; }
   else if (W.k === 'fire') { text = 'YOU WAKE BY THE FIRE'; sub = 'someone carried you home'; line = W.off ? 'You were carried home. What was at you has been driven off with fire and noise.' : 'You were carried home.'; }
   else if (W.k === 'healer' || W.k === 'door') { text = W.k === 'healer' ? "YOU WAKE AT THE HEALER'S DOOR" : 'YOU WAKE IN A DOORWAY'; sub = 'out of their sight, ' + way; line = 'You were dragged into a doorway, ' + way + ', out of sight of them.'; }
   else if (W.k === 'hide') { text = 'YOU LIE LOW IN THE TREES'; sub = 'unseen, ' + way + '. they will not look for you'; line = ''; }
@@ -241,7 +241,7 @@ function hCmdWake(o = {}) {
   else { text = 'YOU WAKE CLEAR OF THEM'; sub = 'dragged clear, ' + way; line = 'You were dragged clear of them: you are ' + way + '.'; }
   if (o.paid) line = '';
   G.banner = { text, sub: sub + (tail ? '. ' + tail : ''), t: 0 };
-  if (line) hSay(line + (pack ? ' What you had on your back is still out there, where you fell.' : ''), '#ff9a8a');
+  if (line) hChron(line + (pack ? ' What you had on your back is still out there, where you fell.' : ''), '#ff9a8a');   // (6.1: the banner says where you woke and what it cost; the line below says what weariness does, which the banner does not)
   if (weary) hSay('The fall has left you weary: until dawn your breath comes back slower, and you run a little slower.', '#ffb38a');
   // far from home: the way back is offered, there and then
   if ((W.k === 'stone' || W.k === 'post') && S.fire > 0) { HWD.offer = HU.t + F.home.offer; hSay('RETURN TO THE HEARTH (' + hHomeCost() + ' food) takes you home from here: the button under the banner, or the pause menu.', '#ffd9c0'); }
@@ -273,7 +273,7 @@ const hHomeCost = () => { const H = BALANCE_CONFIG.fall.home, u = HU.cmd; return
 function hHomeBar() {
   const u = HU.cmd; if (!u || !HS) return 'Not now.';
   if (u.st === 'down' || HWD.fall > 0) return 'Not while you are down.';
-  if (HWD.in) return 'You are in ' + hKeepNm() + ' already: hold ' + (mobileDevice ? 'USE' : 'E') + ' to step out.';
+  if (HWD.in) return 'You are in ' + hKeepNm() + ' already: hold ' + hKeyE() + ' to step out.';
   if (HWD.road) return 'You are on your way.';
   if (hFoeAware(u, 170)) return 'Not while something is at you: get clear of it first.';
   return '';
@@ -293,7 +293,7 @@ function hRoadTick(u) {
   u.x = u.px = W.x; u.y = u.py = W.y; u.kx = u.ky = 0; u.flee = 0; u.tgt = null; u.path = null; u.st = 'idle'; u.dash = null; u.stam = 100;
   HWD.in = W.in ? { key: HKEEP, calm: 0 } : null; u.hid = W.in ? 1 : 0; u.safeT = 0; u.inv = 0; hGrace(raid ? F.grace : F.out); hBring(W.x, W.y, false);
   HWD.fall = -60; HWD.act = null; HWD.woke = W; TOWN.snap = 1; G.dirty = true; sfx('quest', 0);
-  const B = { text: W.k === 'keep' ? hKeepNm().toUpperCase() : W.k === 'fire' ? 'THE HEARTH' : 'HOME', sub: W.k === 'keep' ? 'you are in by the back way, and the door is barred. hold ' + (mobileDevice ? 'USE' : 'E') + ' to step out' : W.k === 'fire' ? (Rd.cost ? 'home, for ' + Rd.cost + ' food' : 'home') : 'home, ' + hWay(W.x, W.y) + ' of the fire: clear of them', t: 0 };
+  const B = { text: W.k === 'keep' ? hKeepNm().toUpperCase() : W.k === 'fire' ? 'THE HEARTH' : 'HOME', sub: W.k === 'keep' ? 'you are in by the back way, and the door is barred. hold ' + hKeyE() + ' to step out' : W.k === 'fire' ? (Rd.cost ? 'home, for ' + Rd.cost + ' food' : 'home') : 'home, ' + hWay(W.x, W.y) + ' of the fire: clear of them', t: 0 };
   { const R = S.raid; if (R && (R.seen || R.st === 'on')) B.sub += '. ' + (R.st === 'on' ? S.rivals[R.ri].n + "'s people are at the town" : 'a raid is on ' + (R.road || hRaidRoad(R)) + ', ' + ceil(hRaidEta1(R)) + 's off'); }   // (4.1: a raid already on is never a surprise on waking)
   G.banner = B;
 }
@@ -335,7 +335,7 @@ function hHomeArrow(c, uw, uh) {
   const R = HS.raid, hold = R && R.hold > 0 && !R.sacked ? round(R.hold / BALANCE_CONFIG.raid.sack.hold * 100) : 0, s = (hold ? 'THE HEARTH ' + hold + '% THEIRS · ' : 'HOME ') + hPaces(hFromHome(u)), w = textW(s) + 8, tx = clamp(x - w / 2 - cos(a) * 22, 4, uw - w - 4), ty = clamp(y - 5 - sin(a) * 16, 30, uh - 16); hPlate(c, round(tx), round(ty), w, 11, 'glass', '#ff6b6b'); textS(c, s, round(tx) + 4, round(ty) + 2, '#ffd9c0');
 }
 function hWakeHud(c, uw, uh) {
-  const u = HU.cmd, S = HS; if (!u || !S) return; const F = BALANCE_CONFIG.fall, E = mobileDevice ? 'USE' : 'E';
+  const u = HU.cmd, S = HS; if (!u || !S) return; const F = BALANCE_CONFIG.fall, E = hKeyE();
   if (HWD.fall > 0 && !(TOWN.ask && TOWN.ask.fall)) {
     textC(c, 'YOU ARE DOWN', uw / 2, round(uh * .42), '#e2483b', 2, textO);
     // they would wake far from home: the hearth instead, for the price of the road

@@ -89,8 +89,9 @@ function hTierTick() {
   const t = (S.tier | 0) + 1, T = HTIER[t]; S.tier = t; hDirty();
   if (t === 1) { hLog('A camp by the road: a fire, and somebody who stays by it.', '#ffd35a'); return; }
   const rn = round(T.rn * hRenownK()), goods = hGoods(T.g); S.renown += rn; for (const r in T.g) hAdd(r, T.g[r]);
-  G.banner = { text: 'HEARTHHOLD IS A ' + T.n, sub: T.boon + '. the council can learn what ' + hNmA(T.n.toLowerCase()) + ' can now', t: 0 };
-  hToast('A ' + T.n, '+' + rn + ' renown' + (goods ? ', ' + goods : '') + '. ' + T.boon, HUI.gold, hTierIc(t)); sfx('shrine', 0); sfx('horn', 0);
+  // (6.1: one event, one message: the banner, with what the town is given written under it in gold where a deed's line goes)
+  G.banner = { text: 'HEARTHHOLD IS A ' + T.n, sub: T.boon + '. the council can learn what ' + hNmA(T.n.toLowerCase()) + ' can now', deed: '+' + rn + ' renown' + (goods ? ', ' + goods : ''), t: 0 };
+  sfx('shrine', 0); sfx('horn', 0);
   hLog('Hearthhold is a ' + T.n.toLowerCase() + ' now: ' + T.d + '. +' + rn + ' renown' + (goods ? '; ' + goods + ' to the store' : '') + '.', '#ffd35a');
   hNews('Hearthhold is spoken of as a ' + T.n.toLowerCase() + ' now.', '#ffd35a');
   const m = hTierStdX(); hFx('ring', m, HPLAN.fire - 26, { life: 34, r: 30, col: '#ffd35a' }); hFx('burst', m, HPLAN.fire - 30, { life: 24 });
@@ -246,7 +247,7 @@ function hTierNeeds(c, x, y, w, t, rows) {
     const N = hTierNeedOf(q), over = inR(x, ly - 1, w, 10), cnt = N.of ? min(N.have, N.of) + '/' + N.of : '';
     if (over && !N.ok) { c.fillStyle = 'rgba(255,211,90,.08)'; c.fillRect(x, ly - 1, w, 10); }
     c.drawImage(N.ok ? HUI_IC.tick : HUI_IC.lock, x + 2, ly + 1); c.drawImage(N.ic, x + 10, ly - 1);
-    drawText(c, touchFitLabel(N.s, w - 26 - (cnt ? textW(cnt) + 4 : 0)), x + 21, ly, N.ok ? HUI.good : HUI.text);
+    { const rw = w - 26 - (cnt ? textW(cnt) + 4 : 0); if (!hTextWhole(c, N.s, x + 21, ly, rw, N.ok ? HUI.good : HUI.text)) drawText(c, touchFitLabel(N.s, rw), x + 21, ly, N.ok ? HUI.good : HUI.text); }   // (6.3: whole, a little smaller if it must be; where not even that will do, its tip says it)
     if (cnt) drawText(c, cnt, x + w - 2 - textW(cnt), ly, N.ok ? HUI.good : HUI.dim);
     if (over) TOWN.tip = [[N.s.toUpperCase(), N.ok ? HUI.good : HUI.gold, N.ic], [N.ok ? 'done' : 'not yet' + (N.of ? ': ' + min(N.have, N.of) + ' of ' + N.of : ''), N.ok ? HUI.good : HUI.bad], ...(N.ok ? [] : [[(mobileDevice ? 'touch' : 'click') + ': ' + N.where, HUI.dim]])];
     if (!N.ok && N.go) hit(x, ly - 1, w, 10, N.go, false, 'btn:tier need ' + q[0]);
@@ -260,7 +261,7 @@ function hTierGifts(c, x, y, w, t) {
   c.drawImage(HUI_IC.crown, x + 2, ly + 1); let gx = x + 13; const rs = '+' + round(T.rn * hRenownK()); drawText(c, rs, gx, ly, HUI.gold); gx += textW(rs) + 7;
   for (const r in T.g) { const s = '+' + T.g[r], ww = 10 + textW(s) + 5; if (gx + ww > x + w) break; c.drawImage(HICON[r], gx, ly); drawText(c, s, gx + 10, ly, HUI.text); gx += ww; }
   ly += 11; for (const l of wrapText(T.boon, w - 8)) { drawText(c, l, x + 4, ly, HUI.good); ly += 9; }
-  drawText(c, fitText('opens what ' + hNmA(T.n.toLowerCase()) + ' can learn, in the upgrades', w - 8), x + 4, ly, HUI.dim); return ly + 10;
+  for (const l of wrapText('opens what ' + hNmA(T.n.toLowerCase()) + ' can learn, in the upgrades', w - 8)) { drawText(c, l, x + 4, ly, HUI.dim); ly += 9; } return ly + 1;   // (6.3: whole)
 }
 // QUESTS, TIERS: the five, what the next wants and brings, what has been granted, and the strongholds of the country
 function hLedTiers(c, x, y, w, h) {

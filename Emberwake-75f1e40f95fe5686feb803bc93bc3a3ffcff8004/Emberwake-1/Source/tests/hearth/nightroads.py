@@ -56,8 +56,13 @@ t.check('and nothing else hostile came up out of the dark: the old spawner sends
 # (in a region other than the walking spot's: a lit road beside the spot would keep the dark off it, and the walks below are there)
 L = t.js("""((spr) => { const S = HC.way.stones.filter(s => !HC.regs[s.reg].home && s.reg !== spr), tw = HC.tw, at = i => [HC.x0 + (i % tw) * 16 + 8, HC.y0 + Math.floor(i / tw) * 16 + 8], road = i => HC.k[i] === HK.road || HC.k[i] === HK.bridge;
   for (const s of S) { const R = HC.regs[s.reg], far = i => { const [x, y] = at(i); return hRegAt(x, y) === R && Math.hypot(x - s.x, y - s.y) > BALANCE_CONFIG.travel.stone.safe + 60 && !hOnClaim(x, y, 600); };
-    for (let i0 = 0; i0 < HC.k.length; i0++) { if (!road(i0) || !far(i0)) continue; const chain = [i0], seen = new Set(chain);   // (a stretch of road, tile by tile)
-      while (chain.length < 60) { const i = chain[chain.length - 1], nx = [i + 1, i - 1, i + tw, i - tw, i + tw + 1, i + tw - 1, i - tw + 1, i - tw - 1].find(j => j >= 0 && j < HC.k.length && !seen.has(j) && road(j) && far(j) && Math.abs((j % tw) - (i % tw)) <= 1); if (nx === undefined) break; chain.push(nx); seen.add(nx); }
+    // (a stretch of road, tile by tile: from each piece of far road not yet looked at, the way to the tile furthest along it.
+    // Walked breadth first, so a road two tiles wide, or one that forks, still gives its length: a walk that took the
+    // first neighbour each time ran into a dead end in some worlds, and found no stretch at all)
+    const done = new Set();
+    for (let i0 = 0; i0 < HC.k.length; i0++) { if (done.has(i0) || !road(i0) || !far(i0)) continue; const from = new Map([[i0, -1]]), q = [i0]; let last = i0; done.add(i0);
+      for (let h = 0; h < q.length; h++) { const i = q[h]; last = i; for (const j of [i + 1, i - 1, i + tw, i - tw, i + tw + 1, i + tw - 1, i - tw + 1, i - tw - 1]) if (j >= 0 && j < HC.k.length && !from.has(j) && road(j) && far(j) && Math.abs((j % tw) - (i % tw)) <= 1) { from.set(j, i); done.add(j); q.push(j); } }
+      const chain = []; for (let i = last; i >= 0 && chain.length < 60; i = from.get(i)) chain.push(i);
       if (chain.length >= 24) { HS.way.lit[s.reg] = hTownDay(); hWayKeptFix(); return [s.reg, chain.map(at), [s.x, s.y]]; } } } return null; })(""" + str(sp[2]) + ")")
 t.check('a burning waystone, with a stretch of road of its own out in the dark', bool(L) and len(L[1]) >= 24, L and [L[0], len(L[1])])
 reg, pts = L[0], L[1]

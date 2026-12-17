@@ -206,7 +206,7 @@ function hSiteLoot(s) {
 }
 // the last of them is dead, or gone: the place is quiet
 function hSiteCleared(s, V) {
-  const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s), K = s.kind !== 'grove' && hCastleOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; delete L.ch; G.dirty = true; sfx('quest', 0); hSiteRan(V); hGoalMine(s);   // ('the last wolf flees into the trees': 71-danger.js)
+  const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s), K = s.kind !== 'grove' && hCastleOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; delete L.ch; G.dirty = true; sfx('quest', 0); const ran = hSiteRan(V), ranW = ran ? ran[0].toLowerCase() + ran.slice(1) + ' ' : ''; hGoalMine(s);   // ('the last wolf flees into the trees': 71-danger.js)
   if (!K) { L.left = hSiteLoot(s); hMatRuin(s); }   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js. A ruin's old books and plans: 60-explore.js)
   if (K || rv) hConqWatch(s);   // (who of yours was there, if no horn went: told afterwards, 53-conquest.js)
   if (K && s.kind === 'camp') hTrophy(s, HCT_RANK[K.tier]);   // (an outlaws' stronghold, of whatever rank: a trophy, 45-tiers.js; a warden's hall is one when it is taken)
@@ -214,13 +214,13 @@ function hSiteCleared(s, V) {
   const xp = K ? [0, .6, .9, 1.5, 2.2][HCT_RANK[K.tier]] : s.kind === 'hold' ? 1.5 : .6, at = K ? [K.x, (K.yN + K.yS) / 2] : [s.x, s.y];
   for (const a of HS.army) { const u = a.u; if (u && hAlive(u) && hypot(u.x - at[0], u.y - at[1]) < 320) { hXp(a, u, xp); u.mor = min(100, u.mor + 20); if (Math.random() < .4) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }
   if (K || rv) hSiegeSum(s, V, K, rv);   // (the card: who fell, who earned a rank, what waits in its stores. 53-conquest.js)
-  if (rv) { rv.str = max(1, rv.str - 1.5); rv.cd = max(rv.cd, 7200); G.banner = { text: nm.toUpperCase() + ' HAS FALLEN', sub: 'put out their fire and light your own, and it is yours', t: 0 }; hSay('Nobody is left to hold ' + nm + '. Its fire is yours to take.', '#ffd35a'); return; }
-  G.banner = { text: nm.toUpperCase() + ' IS QUIET', sub: K ? 'break open what they kept, and raise your banner by its fire: then it is yours, and sends a cart home each morning' : s.kind === 'den' ? 'what is in it is yours. a young one could be raised by hand, with a kennel to keep it' : s.kind === 'mine' ? 'take what it holds, and claim it: it will send ore home' : 'what they kept is yours to carry off', t: 0 };
-  hSay(nm[0].toUpperCase() + nm.slice(1) + ' is cleared.', '#ffd35a');
+  if (rv) { rv.str = max(1, rv.str - 1.5); rv.cd = max(rv.cd, 7200); G.banner = { text: nm.toUpperCase() + ' HAS FALLEN', sub: ranW + 'put out their fire and light your own, and it is yours', t: 0 }; hChron('Nobody is left to hold ' + nm + '. Its fire is yours to take.', '#ffd35a'); return; }
+  G.banner = { text: nm.toUpperCase() + ' IS QUIET', sub: ranW + (K ? 'break open what they kept, and raise your banner by its fire: then it is yours, and sends a cart home each morning' : s.kind === 'den' ? 'what is in it is yours. a young one could be raised by hand, with a kennel to keep it' : s.kind === 'mine' ? 'take what it holds, and claim it: it will send ore home' : 'what they kept is yours to carry off'), t: 0 };   // (6.1: the banner is the one message of it: who ran, and what is yours now; the line below is kept by the chronicle)
+  hChron(nm[0].toUpperCase() + nm.slice(1) + ' is cleared.', '#ffd35a');
 }
 function hSiteTake(s) {
   const L = hLandOf(s), Q = L.left; if (!Q) return false; const got = [], rg = hDenRg(s, L); let rest = 0;   // (rg: a den's hides and finds, the first time it is searched: 95-dens.js)
-  for (const r of HRES) { const k = hPackAdd(r, Q[r]); if (k) { got.push('+' + k + ' ' + r); Q[r] -= k; } rest += Q[r]; }
+  for (const r of HRES) { const k = hPackAdd(r, Q[r]); if (k) { got.push('+' + hResN(k, r)); Q[r] -= k; } rest += Q[r]; }
   if (!got.length) { hSay('Your pack is full. Carry it home, and come back for the rest.', '#ff9a8a'); sfx('deny'); return false; }
   hDenRgGive(s, rg, got);
   sfx('pickup', 0); hSay('Carried off: ' + got.join(', ') + (rest ? '. There is more than you can carry.' : '.'), '#7ddc6f'); if (!rest) L.left = null; G.dirty = true; return false;
@@ -239,7 +239,7 @@ function hSiteNear(put) {
     if (!L.c || L.own) continue;
     if (s.kind === 'hold') { const rv = hRivalOf(s); if (rv && !rv.out) put(sp[0], sp[1], 28, { label: 'put out ' + rv.n + "'s fire, and light your own", ref: s, hold: 90, h: 24, act: () => { L.own = 1; hHoldTake(rv); } }); continue; }
     if (K) continue; if (L.left) hClearPut(put, s, sp, { label: HSITE_TAKE[s.kind], ref: s, hold: 50, h: 24, act: () => hSiteTake(s) });   // (5.11: from anywhere in the clearing: 95-dens.js)
-    else if (s.kind === 'mine') put(sp[0], sp[1], 26, { label: 'claim the mine for Hearthhold', ref: s, hold: 60, h: 24, act: () => { L.own = 1; G.dirty = true; sfx('quest', 0); G.banner = { text: 'THE MINE IS YOURS', sub: 'a cart of ore will come home from it each morning', t: 0 }; hSay('The mine is Hearthhold\'s now.', '#ffd35a'); } });
+    else if (s.kind === 'mine') put(sp[0], sp[1], 26, { label: 'claim the mine for Hearthhold', ref: s, hold: 60, h: 24, act: () => { L.own = 1; G.dirty = true; sfx('quest', 0); G.banner = { text: 'THE MINE IS YOURS', sub: 'a cart of ore will come home from it each morning', t: 0 }; hChron('The mine is Hearthhold\'s now.', '#ffd35a'); } });
   }
 }
 // each morning: what the places you hold send home. Returns how many sent a cart

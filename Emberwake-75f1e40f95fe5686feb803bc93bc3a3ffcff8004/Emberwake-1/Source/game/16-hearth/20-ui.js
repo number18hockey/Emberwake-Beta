@@ -13,6 +13,7 @@
 //    hChip     a picture and a number in a slot                              hBar     a bar that fills (ticks, a shine)
 //    hPips     filled and empty marks (levels, workers)                      hTipDraw what is under the pointer
 //    hToast    word of something done, slid down from the top bar, sealed   HUI_IC   the interface's small pictures
+//    hTipPlace where a tip stands: clear of what is being read (6.4)       hNumTidy no raw number on the screen (6.6)
 // ============================================================
 const HUI = {
   ink: '#0d0a14', gold: '#ffd35a', ember: '#ff8a3d', paper: '#e9dcc0', text: '#efe8f6', dim: '#aaa5be', mute: '#6f6888', bad: '#ff8f80', good: '#8fe07c', sky: '#8fd0ff',
@@ -185,14 +186,14 @@ function hBtn(c, x, y, w, h, label, fn, o = {}) {
   const room = w - 8 - ix - kw, sc = touchFit(label, room), s = textW(label) * sc <= room + .5 ? label : touchFitLabel(label, room);
   const col = off ? HUI.mute : main ? '#fff1c8' : hv || on ? HUI.gold : danger ? '#ffb0a6' : (o.col || HUI.text);
   if (o.left) drawText(c, s, x + 4 + ix, y + round((h - 8 * sc) / 2), col, sc); else textC(c, s, x + (w + ix - kw) / 2, y + round((h - 8 * sc) / 2), col, sc, drawText);
-  if (!off) hit(x, y, w, h, fn, false, o.tag || 'btn:' + label);
-  if (over && (o.tip || (off && o.why))) TOWN.tip = o.tip ? (off && o.why ? [...o.tip, [o.why, HUI.bad]] : o.tip) : [[label, HUI.mute], [o.why, HUI.bad]];
+  if (!off) hit(x, y, w, h, fn, false, o.tag || 'btn:' + label); else hTipOff(x, y, w, h);   // (6.4: a greyed button takes no press, but a tip must still not lie over it)
+  if (over && (o.tip || (off && o.why))) TOWN.tip = o.tip ? (off && o.why && !o.tip.some(l => l && l[0] === o.why) ? [...o.tip, [o.why, HUI.bad]] : o.tip) : [[label, HUI.mute], [o.why, HUI.bad]];   // (6.4: the reason once, not again where the tip already gives it)
   if (over && o.cost) hNeedOn(o.cost);   // (cost: its price, marked along the top bar while the pointer is on it)
   return hv;
 }
 // a picture and a number in a slot. warn: red, the slot is full. Returns its width
 function hChip(c, x, y, ic, s, col, o = {}) {
-  s = String(s); const iw = ic ? ic.width + 2 : 0, w = iw + textW(s) + 6, h = o.h || 11;
+  s = hNumTidy(String(s)); const iw = ic ? ic.width + 2 : 0, w = iw + textW(s) + 6, h = o.h || 11;
   if (!o.bare) { c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = o.warn ? '#3b171b' : o.lit ? '#2f2616' : '#14101a'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(x, y, w, 1); c.fillStyle = 'rgba(255,236,200,.06)'; c.fillRect(x, y + h - 1, w, 1); }
   if (ic) c.drawImage(ic, x + 2, y + round((h - ic.height) / 2));
   textS(c, s, x + 3 + iw, y + round((h - 8) / 2) + 1, o.warn ? HUI.bad : col || HUI.text);
@@ -218,14 +219,63 @@ function hPips(c, x, y, n, lit, col = HUI.gold, o = {}) {
 }
 // ---------------- what is under the pointer ----------------
 // lines: [text, colour, picture?]. The first is the name, set off from the rest by a rule
-// (on a touch screen, only while a finger is down: a lifted finger leaves the pointer where it was)
+// (on a touch screen, only while a finger is down: a lifted finger leaves the pointer where it was. 6.4: nothing once the
+// pointer has left the page, and no line twice. 6.6: no raw number. A line wider than the tip may be goes onto two: in a
+// panel no wider than the thing pointed at (or tipMinW), so that it can stand in that thing's own column)
 function hTipDraw(c, lines) {
-  if (!lines || !lines.length || (mobileDevice && !mouse.held)) return; let w = 0; for (const l of lines) w = max(w, textW(l[0]) + (l[2] ? l[2].width + 3 : 0)); w += 12;
-  const two = lines.length > 1, h = lines.length * 9 + 9 + (two ? 4 : 0), x = clamp(round(mouse.ux + 12), 2, round(VS.uw - w - 3)), y = clamp(round(mouse.uy + 12), 2, round(VS.uh - h - 3));
+  if (!lines || !lines.length || mouse.out || (mobileDevice && !mouse.held)) return; const U = hTipUnder(), T = BALANCE_CONFIG.readable;
+  const B = TOWN.tipBox, inB = B && mouse.ux >= B.x && mouse.ux < B.x + B.w && mouse.uy >= B.y && mouse.uy < B.y + B.h, mw = min(VS.uw - 24, inB && U.E ? max(U.E.w, T.tipMinW) - 12 : 1e9);
+  lines = lines.filter((l, i) => l && (!l[0] || lines.findIndex(m => m && m[0] === l[0]) === i)).flatMap((l, i) => { const s = hNumTidy(String(l[0])); return i && textW(s) > mw ? wrapText(s, mw).map((q, j) => [q, l[1], j ? null : l[2]]) : [[s, l[1], l[2]]]; });
+  let w = 0; for (const l of lines) w = max(w, textW(l[0]) + (l[2] ? l[2].width + 3 : 0)); w += 12;
+  const two = lines.length > 1, h = lines.length * 9 + 9 + (two ? 4 : 0), [x, y] = hTipPlace(w, h, U); TOWN.tipAt = [x, y, w, h];
   hPlate(c, x, y, w, h, 'card', lines[0][1] || HUI.gold);
   lines.forEach((l, i) => { const ty = y + 5 + i * 9 + (i && two ? 4 : 0); let tx = x + 6; if (l[2]) { c.drawImage(l[2], tx, ty); tx += l[2].width + 3; } (i ? drawText : textS)(c, l[0], tx, ty, l[1] || HUI.text); });
   if (two) { c.fillStyle = HUI.br[2]; c.fillRect(x + 5, y + 15, w - 10, 1); c.fillStyle = HUI.br[0]; c.fillRect(x + 5, y + 16, w - 10, 1); }
 }
+// (6.4: where a tip goes. Each place it could stand is scored by what it covers of every button and row drawn this frame
+// (pressable or greyed: hTipOff): the share it covers of each, counted many times over for one in another column (the next
+// column is being read too) and for the row under the thing pointed at (read next); a little for lying inside its panel at all
+// (a card's tip had rather stand over the world). It never goes over the thing pointed at or under the pointer. The first
+// place tried is the old one, beside the pointer, so a tip over open ground stays where it always was; then the pointer's
+// other corners, the foot, top and sides of the panel it belongs to (TOWN.tipBox: the ledger, a card) in the thing's own
+// column, and round the thing itself. TOWN.tipFix: where a tip must stand (a building in hand: 35-ledger.js hPlaceHint))
+const HTIP = { f: null, off: [] };
+function hTipOff(x, y, w, h) { if (HTIP.f !== HITS_NEXT) { HTIP.f = HITS_NEXT; HTIP.off = []; } HTIP.off.push({ x, y, w, h }); }
+// the thing pointed at (the smallest press-box under the pointer, E), and every other box drawn this frame (R)
+function hTipUnder() {
+  const mx = mouse.ux, my = mouse.uy, big = VS.uw * VS.uh * BALANCE_CONFIG.readable.tipBig, R = []; let E = null;
+  for (const q of HTIP.f === HITS_NEXT ? HITS_NEXT.concat(HTIP.off) : HITS_NEXT) { const a = q.w * q.h; if (a <= 0 || a >= big) continue; if (mx >= q.x && mx < q.x + q.w && my >= q.y && my < q.y + q.h) { if (!E || a < E.w * E.h) E = q; } else R.push(q); }
+  return { E, R };
+}
+// (the row read after the thing pointed at: under it in its own column, within a row's height and a gap)
+const hTipNextRow = (E, q) => q.y >= E.y + E.h - 2 && q.y < E.y + E.h + max(E.h, 16) + BALANCE_CONFIG.readable.tipGap;
+function hTipPlace(w, h, U) {
+  const T = BALANCE_CONFIG.readable, uw = VS.uw, uh = VS.uh, mx = mouse.ux, my = mouse.uy, g = T.tipGap, B0 = TOWN.tipBox, B = B0 && mx >= B0.x && mx < B0.x + B0.w && my >= B0.y && my < B0.y + B0.h ? B0 : null, { E, R } = U || hTipUnder();   // (the panel counts only for a tip of something in it)
+  const at = (x, y) => [clamp(round(x), 2, round(uw - w - 3)), clamp(round(y), 2, round(uh - h - 3))]; if (TOWN.tipFix) return at(TOWN.tipFix[0] - w / 2, TOWN.tipFix[1]);
+  const P = [at(mx + 12, my + 12), at(mx - 12 - w, my + 12), at(mx + 12, my - 12 - h), at(mx - 12 - w, my - 12 - h)];
+  if (B) { const ax = E ? E.x : mx - w / 2; P.push(at(ax, B.y + B.h - h - 4), at(ax, B.y + B.h + g), at(ax, B.y - h - g), at(B.x - w - g, my - h / 2), at(B.x + B.w + g, my - h / 2)); }
+  if (E) P.push(at(E.x, E.y + E.h + g), at(E.x, E.y - h - g), at(E.x + E.w + g, E.y), at(E.x - w - g, E.y));
+  let best = P[0], bs = 1e9;
+  for (const p of P) { const [x, y] = p; let s = mx >= x && mx < x + w && my >= y && my < y + h ? T.tipOnIt : 0;
+    if (E && x < E.x + E.w && x + w > E.x && y < E.y + E.h && y + h > E.y) s += T.tipOnIt;
+    if (B) { const ox = min(x + w, B.x + B.w) - max(x, B.x), oy = min(y + h, B.y + B.h) - max(y, B.y); if (ox > 0 && oy > 0) s += T.tipIn * ox * oy / (w * h); }
+    for (const q of R) { const ox = min(x + w, q.x + q.w) - max(x, q.x), oy = min(y + h, q.y + q.h) - max(y, q.y); if (ox <= 0 || oy <= 0) continue;
+      const col = !E || (q.x < E.x + E.w && q.x + q.w > E.x), nb = E && col && hTipNextRow(E, q); s += ox * oy / (q.w * q.h) * (nb ? T.tipNext : col ? 1 : T.tipCol); }
+    if (s < bs - 1e-6) { bs = s; best = p; } }
+  return best;
+}
+// (6.3: words to be read whole. hWrapIn: lines, the first no wider than w1 (beside something), the rest w2 (the first may be
+// empty, when not even a word fits beside it). hTextWhole: one line, drawn a little smaller where it must be (down to
+// BALANCE_CONFIG.readable.shrink), else on two lines; it never cuts. Returns the lines it took, 0 if it could not be drawn whole)
+function hWrapIn(s, w1, w2) { const W = String(s).split(' '); let a = ''; while (W.length && textW(a ? a + ' ' + W[0] : W[0]) <= w1) a = a ? a + ' ' + W.shift() : W.shift(); return W.length ? [a, ...wrapText(W.join(' '), w2)] : [a]; }
+function hTextWhole(c, s, x, y, w, col, two) { s = String(s); const k = min(1, w / max(1, textW(s))); if (k >= BALANCE_CONFIG.readable.shrink) { drawText(c, s, x, y + (k < 1 ? 1 : 0), col, k); return 1; }
+  if (!two) return 0; const L = wrapText(s, w); if (L.length > 2) return 0; L.forEach((l, j) => drawText(c, l, x, y + j * 9, col)); return L.length; }
+// (6.6: a raw number never reaches the screen: one written with this many places after the point or more is rounded, to a
+// whole one from 10 up and to a tenth under it. Words that pass through here: the news, the chronicle, toasts, pops, tips)
+const hNum = v => (v = +v || 0) === round(v) ? String(v) : String(abs(v) >= 10 ? round(v) : round(v * 10) / 10);
+function hNumTidy(s) { const d = BALANCE_CONFIG.readable.rawDp; return typeof s !== 'string' || !/\d\.\d/.test(s) ? s : s.replace(new RegExp('\\d+\\.\\d{' + d + ',}', 'g'), hNum); }
+// (6.6: a pop of a gain under popMin, '+0.06 wood', is not shown: the top bar shows it once it adds up to a whole one)
+const hPopSmall = s => { const m = /^\+\s*(\d*\.?\d+)/.exec(String(s)); return !!m && +m[1] < BALANCE_CONFIG.readable.popMin; };
 // ---------------- word of something done ----------------
 // (hToast and hToastDraw: the message director, 68-messages.js. A toast stands down the left, under the task at hand)
 // ---------------- the interface's own small pictures ----------------

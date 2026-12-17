@@ -17,16 +17,29 @@
 //    - while the warden is down, YOU ARE DOWN is the one message: a banner up is taken down and comes again after, the
 //      fire's words and the toasts wait, and the pops over heads are not drawn (3.5)
 //    - a toast ages by the game's clock, not by the frames drawn
+//    - (6.1) no toast is told more than `stale` (about 10 s) after it happened: its clock runs on whatever holds the
+//      screen (a foe near, a banner, a card, a question, an open book), and one too old when its turn comes is dropped:
+//      the chronicle had it at once. One cut short for longer than `stale` does not come back to finish late. Only a
+//      lesson (o.keep: it teaches, it is not news; the trophy of a siege is kept too, as the third part of its telling
+//      after the banner and the card) waits for its turn however long that takes
+//    - (6.1) one event, one message. Something done is told once over the world. A great thing by its banner: the
+//      line of news written with it (hChron) goes to the chronicle only, and a deed won with it is written under it in
+//      gold. A small thing by its line of news; and where it has a toast too (hTold), by the toast if that can come up
+//      now (the line goes to the chronicle only), else by the line, at once (and no toast is raised: it would only say
+//      the same thing late). A lesson's toast always comes, in its turn. A line that says more than its banner is news
+//      of its own, and stays (a spell learned: what it does). The chronicle (QUESTS) has every line, whatever was shown.
+//      (The pairs are named where they are raised, not guessed: two unlike things that happen in one tick, a raid
+//      broken and a soldier's rank earned in it, are each told)
 //    - (4.8) one thing at a time over the world, whatever comes together: the banner, a card (TOWN.report, its queue
 //      TOWN.repq: 7-raids.js hReport), a question (TOWN.ask) and a toast. A question comes first (a banner marked now
 //      alone goes over it: a horn on the road; never over a question that holds the game); then a banner; then a card; then a toast. A card waits while a banner is
 //      up or about to be, and a banner that has stood `bannerMin` gives way to a card waiting behind it. A card or a
 //      banner up when a question comes steps aside, and comes again after it. A toast waits for all of them, and its
-//      stale clock waits with it. A card marked stay (hTell) stands until it is closed. hMsgStage says who has the
+//      stale clock runs on meanwhile (6.1: one too old when its turn comes is dropped, unless it is a lesson). A card marked stay (hTell) stands until it is closed. hMsgStage says who has the
 //      screen, and only that one is drawn (8-panels.js). A region's name gives way to a banner of something done, and
 //      a trophy goes ahead of the other toasts (o.first): a stronghold taken is its banner, its card, then its trophy
 // ============================================================
-const HMSG = { dockT: -1e9, feedOn: 0, toastOn: 0 };
+const HMSG = { dockT: -1e9, feedOn: 0, toastOn: 0, ev: { at: -1, open: 0, ban: null, deed: null } };   // (ev: this moment's banner whose own line is still to come, and a deed's toast, for one event to be told once)
 const hMsgCfg = () => BALANCE_CONFIG.msg;
 // the first minutes of a town
 const hMsgEarly = () => !!HS && (G.played || 0) < hMsgCfg().early;
@@ -51,6 +64,39 @@ const hMsgBannerHold = B => (!!TOWN.place || !!TOWN.ask) && !(B && B.now);
 // the dock has gained a button: its names are kept a while even where they are cramped (35-ledger.js)
 const hMsgDockChanged = () => { HMSG.dockT = G.time; };
 const hMsgDockNames = () => G.time - HMSG.dockT < hMsgCfg().dockNames;
+// ---------------- (6.1) one event, one message ----------------
+// what this moment has raised: the banner whose own line of news has not been written yet (ban), and a deed's toast
+// (deed). A moment is one tick of the game, or one press or click between ticks: it ends when the tick does, or when
+// the work that began it is done (so a click's words are never taken for part of the tick before it)
+const hMsgAfter = typeof queueMicrotask === 'function' ? f => queueMicrotask(f) : f => Promise.resolve().then(f);
+const hMsgEv = () => { const E = HMSG.ev; if (E.at !== G.time || !E.open) { E.at = G.time; E.open = 1; E.ban = E.deed = null; hMsgAfter(() => { E.open = 0; }); } return E; };
+// could a toast raised now come up within a moment: nothing bigger up or waiting, calm, no book open, room in the
+// first minutes, and no more than one toast ahead of it (ahead: how many stand before it)
+const hMsgToastSoon = ahead => !hMsgBusy() && hMsgCalm() && !UI.open && ahead < 2 && hMsgRoomFor('toast');
+// a line of plain news has been written (1-hearth.js hSay): a banner raised before it is no longer waiting for its own
+const hMsgSaid = () => { hMsgEv().ban = null; };
+// a banner's own line of news, written straight after the banner is raised: the banner tells it, so the line goes to
+// the chronicle only. Where no banner was taken (it is not raised this time, or three already wait and it was let
+// go), or other news has been written since, the line is news like any other
+function hChron(text, col, o) { const E = hMsgEv(), B = E.ban; E.ban = null; if (B && (G.banner === B || G.bannerQ.includes(B))) hLog(text, col, o && o.imp); else hSay(text, col, o); }   // (o: as hSay's. imp, one of the lines that matter most, is kept in QUESTS > IMPORTANT whichever way it is told. 6.11)
+// something small that has a toast and a line of news: told by the toast if it is a lesson or can come up now (the line
+// goes to the chronicle only), else by the line, at once, with no toast (it would only say the same thing late)
+function hTold(line, lcol, title, sub, col, ic, o) {
+  if ((o && o.keep) || hMsgToastSoon(o && o.first ? 0 : HUI.toasts.length)) { hLog(line, lcol, o && o.imp); hToast(title, sub, col, ic, o); } else hSay(line, lcol, o);   // (o.imp and o.long go with the line: 1-hearth.js hSay)
+}
+// a deed's line under a banner, in gold: one deed, or several won together
+const hMsgDeedLine = (names, rn) => (names.length > 1 ? 'deeds: ' : 'a deed: ') + names.map(n => n.toLowerCase()).join(', ') + ', +' + rn + ' renown';
+// a banner has been raised and taken (the setter below tells of it; not a region's name, which is no event): its own
+// line of news may follow (hChron), and a deed won just before it, in the same moment, is written under it
+function hMsgBannerNew(B) {
+  if (B.reg) return; const E = hMsgEv(), T = HUI.toasts; E.ban = B;
+  if (E.deed && E.deed.t === 0 && !B.deed && G.banner === B) { const i = T.indexOf(E.deed); if (i >= 0) { T.splice(i, 1); B.deed = hMsgDeedLine(E.deed.names, E.deed.rn); } } E.deed = null;
+}
+// (the banner is kept by 05-physics/1-bodies.js, one at a time with three waiting; the director hears of each one that
+// is taken, shown or waiting, in a Hearth. One that is let go, three waiting already, leaves no banner for its line to
+// stand under: the line that follows is news)
+{ const d = Object.getOwnPropertyDescriptor(G, 'banner');
+  Object.defineProperty(G, 'banner', { configurable: true, enumerable: true, get: d.get, set(v) { d.set(v); if (v && typeof v === 'object' && WORLD.hearth && HS) { if (G.banner === v || G.bannerQ.includes(v)) hMsgBannerNew(v); else hMsgEv().ban = null; } } }); }
 // the fire's words, with a question that must still be true when their turn comes (and while they are spoken)
 function hNarrate(text, ok, who = 'ember') {
   if (G.says.some(s => s.text === text) || (G.sayCur && G.sayCur.text === text)) return;
@@ -101,12 +147,15 @@ function hMsgTick() {
   }
   if (G.sayCur && G.sayCur.ok && !G.sayCur.ok()) G.sayCur = null;
   // the toasts: the stale ones dropped, the first shown when it is calm and there is room, by the game's clock. (4.8)
-  // While a banner, a card or a question is up or waiting, they wait (one being shown, too), and so does their stale clock
+  // While a banner, a card or a question is up or waiting, they wait (one being shown, too). (6.1) Nothing holds a
+  // toast's stale clock: it is told within `stale` of when it happened (`now`, for one of something as it happens:
+  // 5.10), or not at all; only a lesson waits however long. One cut short for longer than `stale` is let go
   const T = HUI.toasts, busy = hMsgBusy(); HMSG.toastOn = 0;
-  if (busy) for (const q of T) if (!q.now) q.at = min(G.time, q.at + 1);
   while (T.length && T[0].t === 0 && !T[0].keep && G.time - T[0].at > (T[0].now ? C.now : C.stale)) T.shift();
-  for (let i = T.length - 1; i > 0; i--) if (T[i].now && G.time - T[i].at > C.now) T.splice(i, 1);   // (5.10: one of something as it happens is told then, or not at all: the feed had it at once)
-  if (T.length && !busy) { const q = T[0], go = hMsgCalm() && !UI.open && (q.t > 0 || hMsgRoomFor('toast')); if (go) { q.t++; if (q.t > C.toast) T.shift(); else HMSG.toastOn = 1; } }
+  for (let i = T.length - 1; i > 0; i--) if (!T[i].keep && G.time - T[i].at > (T[i].now ? C.now : C.stale)) T.splice(i, 1);
+  if (T.length) { const q = T[0], go = !busy && hMsgCalm() && !UI.open && (q.t > 0 || hMsgRoomFor('toast'));
+    if (go) { q.t++; if (q.t > C.toast) T.shift(); else HMSG.toastOn = 1; }
+    else if (q.t > 0 && !q.keep && (q.cut = (q.cut | 0) + 1) > C.stale) T.shift(); }
   // (4.8) a region's name (15-warden.js marks it reg) gives way to a banner of something done: one waiting behind such a
   // banner is let go (you are there, and the map has its name); one up when such a banner comes behind it is let go too
   // if it has hardly come up (regGo ticks), and else fades now
@@ -115,26 +164,27 @@ function hMsgTick() {
 }
 // word of something done. o.keep: never dropped as stale (a lesson); o.deed with o.rn: a deed, written under a young
 // banner, or sharing a toast with another won just before it; o.first (4.8): ahead of all the rest (a trophy, straight
-// after the banner and the card of its siege); one on the screen steps back for it, to come again from its start. Six
-// at most wait: past that the oldest not kept is dropped
+// after the banner and the card of its siege); one on the screen steps back for it, to come again from its start if it
+// is still news by then. Six at most wait: past that the oldest not kept is dropped. (at: when it happened, which is
+// what it goes stale by; nothing moves it)
 function hToast(title, sub, col, ic, o) {
-  const T = HUI.toasts, C = hMsgCfg(); if (T.some(q => q.title === title && q.sub === sub)) return;
+  const T = HUI.toasts, C = hMsgCfg(), E = hMsgEv(); if (T.some(q => q.title === title && q.sub === sub)) return;
   if (o && o.deed) {
-    const B = G.banner; if (B && B.t >= -C.gap && B.t < C.deedFold && !B.deed) { B.deed = 'a deed: ' + o.deed.toLowerCase() + ', +' + o.rn + ' renown'; return; }
-    const d = T.find(q => q.deed && q.t < C.deedMerge); if (d) { d.names.push(o.deed); d.title = 'DEEDS: ' + d.names.join(', '); d.sub = (d.sub ? d.sub + '  ' : '') + sub; return; }
-    T.push({ title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, deed: 1, names: [o.deed] }); return;
+    const B = G.banner; if (B && B.t >= -C.gap && B.t < C.deedFold && !B.deed) { B.deed = hMsgDeedLine([o.deed], o.rn); return; }
+    const d = T.find(q => q.deed && q.t < C.deedMerge); if (d) { d.names.push(o.deed); d.rn += o.rn; d.title = 'DEEDS: ' + d.names.join(', '); d.sub = (d.sub ? d.sub + '  ' : '') + sub; return; }
+    const q = { title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, deed: 1, names: [o.deed], rn: o.rn }; T.push(q); E.deed = q; return;   // (a banner raised later in this moment takes it under itself: hMsgBannerNew)
   }
-  const q = { title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, keep: !!(o && o.keep), now: !!(o && o.now) };   // (o.now: told as it happens or dropped, its clock never held: BALANCE_CONFIG.msg.now)
+  const q = { title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, keep: !!(o && o.keep), now: !!(o && o.now) };   // (o.now: told as it happens or dropped: BALANCE_CONFIG.msg.now)
   if (o && o.first) { if (T.length) T[0].t = 0; T.unshift(q); } else T.push(q);
   if (T.length > 6) { const i = T.findIndex((x, j) => j > 0 && !x.keep); T.splice(i > 0 ? i : 1, 1); }
 }
 // the first toast, down the left column at (x, y), no wider than w: [left, top, right, bottom, how solid], or null
 function hToastDraw(c, x, y, w) {
   const T = HUI.toasts; if (!T.length || !HMSG.toastOn || hMsgStage() !== 'toast') return null; const q = T[0], C = hMsgCfg();
-  const a = clamp(min(q.t / 14, (C.toast - q.t) / 30), 0, 1), subs = q.sub ? wrapText(q.sub, w - 30) : [], tl = fitText(q.title, w - 30);
-  const tw = max(textW(tl), ...subs.map(l => textW(l))), bw = min(w, tw + 32), h = max(19, 15 + subs.length * 9), ty = round(y + (1 - min(1, q.t / 14)) * -6);
+  const a = clamp(min(q.t / 14, (C.toast - q.t) / 30), 0, 1), subs = q.sub ? wrapText(hNumTidy(q.sub), w - 30) : [], tls = wrapText(hNumTidy(q.title), w - 30), tn = tls.length - 1;   // (6.3: the title whole, on two lines if it must; 6.6: no raw number)
+  const tw = max(...tls.map(l => textW(l)), ...subs.map(l => textW(l))), bw = min(w, tw + 32), h = max(19, 15 + tn * 9 + subs.length * 9), ty = round(y + (1 - min(1, q.t / 14)) * -6);
   // (sealed, like a letter: its picture pressed into wax of its own colour)
   c.globalAlpha = a; hPlate(c, x, ty, bw, h, 'card', q.col); hSeal(c, x + 12, ty + round(h / 2), 7, q.ic, hWax(q.col));
-  textS(c, tl, x + 24, ty + 5, q.col); subs.forEach((l, i) => drawText(c, l, x + 24, ty + 15 + i * 9, HUI.paper)); c.globalAlpha = 1;
+  tls.forEach((l, i) => textS(c, l, x + 24, ty + 5 + i * 9, q.col)); subs.forEach((l, i) => drawText(c, l, x + 24, ty + 15 + tn * 9 + i * 9, HUI.paper)); c.globalAlpha = 1;
   return [x, ty, x + bw, ty + h, a];
 }

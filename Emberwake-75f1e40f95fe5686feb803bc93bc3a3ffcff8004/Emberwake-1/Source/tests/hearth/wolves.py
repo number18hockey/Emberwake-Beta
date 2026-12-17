@@ -66,12 +66,14 @@ t.check('awake, the pack rings you and sends one at a time: never two crouched a
 t.check('a wolf crouches, still, for the time of the tell before it darts in', r['still'] >= t.js("BALANCE_CONFIG.beasts.dart.crouch") - 2 and r['darts'] == 1, r)
 
 # ---------------- the leader falls: the pack breaks, and the den is quiet at once ----------------
-r = t.js("""(() => { const V = HSITE.live[%d], q = V.sq[0], c = HU.cmd; c.inv = 0; const L = q.cap; if (!L) return null; G.bannerQ.length = 0; G.banner = null; const seen = [];
-  hHit(c, L, L.hp + 5, { kit: HKIT.sword }); for (let i = 0; i < 70; i++) { tick(); if (G.banner && !seen.includes(G.banner.text)) seen.push(G.banner.text); }
+r = t.js("""(() => { const V = HSITE.live[%d], q = V.sq[0], c = HU.cmd; c.inv = 0; const L = q.cap; if (!L) return null; G.bannerQ.length = 0; G.banner = null; const seen = [], subs = [];
+  hHit(c, L, L.hp + 5, { kit: HKIT.sword }); for (let i = 0; i < 70; i++) { tick(); if (G.banner && !seen.includes(G.banner.text)) { seen.push(G.banner.text); subs.push(G.banner.sub || ''); } }
   const run = q.units.filter(u => hAlive(u)); return { lead: !hAlive(L), broke: !!q.broke, st: q.wb.st, running: run.length, allRun: run.every(u => u.flee > 0), cleared: hLandOf(HC.sites[%d]).c > 0,
-    ban: seen.concat(G.bannerQ.map(b => b.text)), feed: TOWN.feed.slice(0, 6).map(f => f.text) }; })()""" % (S['id'], S['id']))
+    ban: seen.concat(G.bannerQ.map(b => b.text)), subs: subs.concat(G.bannerQ.map(b => b.sub || '')), feed: TOWN.feed.slice(0, 6).map(f => f.text), log: TOWN.log.slice(0, 8).map(e => e.text) }; })()""" % (S['id'], S['id']))
 t.check('the leader falls: the pack breaks and every wolf left runs', bool(r) and r['lead'] and r['broke'] and r['st'] == 'gone' and r['running'] >= 1 and r['allRun'], r)
-t.check("and the den is quiet at once ('THE WOLF DEN IS QUIET'), its last wolves named fleeing into the trees", bool(r) and r['cleared'] and 'THE WOLF DEN IS QUIET' in r['ban'] and any('into the trees' in f and f.startswith('The last') for f in r['feed']), r)
+t.check("and the den is quiet at once ('THE WOLF DEN IS QUIET'), its last wolves named fleeing into the trees under it", bool(r) and r['cleared'] and 'THE WOLF DEN IS QUIET' in r['ban'] and any(s.startswith('the last') and 'into the trees' in s for s in r['subs']), r)
+# (6.1, one event, one message: the banner tells it; the lines of it are in the chronicle, and are not said again down the left)
+t.check('the den is told once: by its banner; its lines are in the chronicle, and the news does not repeat them', bool(r) and any('into the trees' in f and f.startswith('The last') for f in r['log']) and any(f.endswith(' is cleared.') for f in r['log']) and not any('into the trees' in f or f.endswith(' is cleared.') for f in r['feed']), r)
 # (a runner fades only out of sight: while it is seen, it runs on)
 r = t.js("""(() => { const V = HSITE.live[%d], q = V.sq[0], u = q.units.find(hAlive); if (!u) return null; for (let i = 0; i < 1300; i++) { u.onScreen = true; tick(); if (u.gone) break; }
   const seen = !u.gone; for (let i = 0; i < 20; i++) { u.onScreen = false; tick(); } return [seen, !!u.gone]; })()""" % S['id'])

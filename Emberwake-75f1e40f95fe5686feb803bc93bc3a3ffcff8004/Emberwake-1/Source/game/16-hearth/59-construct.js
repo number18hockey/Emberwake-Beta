@@ -22,7 +22,7 @@ const hConMoveK = () => hMatOn('plans') ? hConCfg().plans.fee : hConCfg().move.f
 // all that has gone into a lot: every level it stands at, and the one going up
 function hLotSpent(L) { const D = HB[L.k], out = HCOST.map(() => 0); for (let l = 0; l < L.lv + (L.up ? 1 : 0) && l < D.lv.length; l++) D.lv[l].c.forEach((n, k) => { out[k] += n | 0; }); return out; }
 const hConMoveFee = L => { const k = hConMoveK(); return hLotSpent(L).map(n => k > 0 && n > 0 ? ceil(n * k) : 0); };
-const hCostWords = c => HCOST.map((r, k) => (c[k] | 0) ? c[k] + ' ' + r : '').filter(Boolean).join(', ') || 'nothing';
+const hCostWords = c => HCOST.map((r, k) => (c[k] | 0) ? hResN(c[k], r) : '').filter(Boolean).join(', ') || 'nothing';
 
 // ---------------- turned about ----------------
 // the picture of a lot whose seed carries HFLIP: the same building facing the other way (and everything on it that is

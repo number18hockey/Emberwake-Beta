@@ -3,21 +3,23 @@
 //  Everything is seen from above and a little to the south: the ground lies flat, and whatever stands on it
 //  (buildings, trees, people, beasts) is drawn upright, the further things first, so the nearer cover them.
 //    hearthRenderOver   a frame: the ground, what stands, what flies, the night and its lights, the marks over heads
-//    hCamStep           the view follows the warden, and leans toward the mouse; in the command view (TAB) it is free
+//    hCamStep           where the view is drawn: between its last two ticks' places (it follows the warden on the
+//                       game's clock: 82-camera.js); in the command view (TAB) it is free, moved by hand
 //    hTownList          the town's part of what stands        hThingsList   the country's: trees, crags, what can be gathered
 // ============================================================
 function hCamStep(vw, vh, free, al) {
-  const Tn = TOWN, C = HC, u = HU.cmd, Z = Tn.z || 2;
-  if (Tn.cmdv) { if (free) { const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); Tn.camX += kx * 13 / Z; Tn.camY += ky * 13 / Z; } const D = Tn.drag; if (D) { if (mouse.r && free) { Tn.camX = D.cx - (mouse.x - D.x) / Z; Tn.camY = D.cy - (mouse.y - D.y) / Z; } else Tn.drag = null; } }
-  else if (u && hFollowCam(al)) Tn.snap = 0;   // (5.3: the eye on one of the town, from TOWN > PEOPLE: 92-people.js)
-  else if (u) {
-    if (Tn.snap) HFEEL.lx = HFEEL.ly = 0;   // (and ahead of the way you go: 27-feel.js)
-    const still = Tn.place && BALANCE_CONFIG.build.place.camStill;   // (2.7: with a building in hand the view holds still: no lean to the pointer, no lead)
-    const [lx, ly] = Tn.snap || still ? [0, 0] : hFeelLead(u, vw, vh, free), lean = mobileDevice || !free || still ? 0 : 1, P = hLeanPt(), tx = lerp(u.px, u.x, al) + lx + clamp((P[0] / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, ty = lerp(u.py, u.y, al) - 12 + ly + clamp((P[1] / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;   // (P: the pointer, held while it is on a building: 92-people.js)
-    if (Tn.snap) { Tn.camX = tx; Tn.camY = ty; Tn.snap = 0; } else { Tn.camX += (tx - Tn.camX) * .14; Tn.camY += (ty - Tn.camY) * .14; }
-  }
-  if (Tn.cmdv && u) { Tn.camX = clamp(Tn.camX, u.x - 520, u.x + 520); Tn.camY = clamp(Tn.camY, u.y - 300, u.y + 300); }   // (a commander sees the field they stand on, not the whole country)
-  Tn.camX = clamp(Tn.camX, C.x0 + vw / 2, C.x0 + C.W - vw / 2); Tn.camY = clamp(Tn.camY, C.y0 + vh / 2, C.y0 + C.H - vh / 2);
+  const Tn = TOWN, C = HC, u = HU.cmd, Z = Tn.z || 2, now = performance.now(), f = clamp((now - (Tn.camT || now)) * .06, 0, BALANCE_CONFIG.cam.panMost); Tn.camT = now;   // (f: the 60ths of a second since the last frame drawn)
+  if (Tn.cmdv) {
+    // (from above: the keys move the view 13 pixels of the screen a 60th of a second, whatever the frames; the right button drags it)
+    if (free) { const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), ky = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); Tn.camX += kx * 13 / Z * f; Tn.camY += ky * 13 / Z * f; }
+    const D = Tn.drag; if (D) { if (mouse.r && free) { Tn.camX = D.cx - (mouse.x - D.x) / Z; Tn.camY = D.cy - (mouse.y - D.y) / Z; } else Tn.drag = null; }
+    if (u) { Tn.camX = clamp(Tn.camX, u.x - 520, u.x + 520); Tn.camY = clamp(Tn.camY, u.y - 300, u.y + 300); }   // (a commander sees the field they stand on, not the whole country)
+    Tn.camX = clamp(Tn.camX, C.x0 + vw / 2, C.x0 + C.W - vw / 2); Tn.camY = clamp(Tn.camY, C.y0 + vh / 2, C.y0 + C.H - vh / 2); Tn.cpx = Tn.camX; Tn.cpy = Tn.camY;
+  } else if (Tn.snap && u) hCamTick();   // (set down somewhere new, and no tick yet since: it is put there now)
+  if (Z < (Tn.camZ || Z)) hCamWarm(Tn.camX, Tn.camY, vw, vh, Infinity);   // (6.9: wider than the last frame, the command view or the window grown: its ground first)
+  Tn.camZ = Z;
+  const x = isFinite(Tn.cpx) ? lerp(Tn.cpx, Tn.camX, al) : Tn.camX, y = isFinite(Tn.cpy) ? lerp(Tn.cpy, Tn.camY, al) : Tn.camY;
+  return [clamp(x, C.x0 + vw / 2, C.x0 + C.W - vw / 2), clamp(y, C.y0 + vh / 2, C.y0 + C.H - vh / 2)];
 }
 // the town's part of what stands: [y, 2, fn] for each thing, and its lights
 function hTownList(list, lights, shine, x0, x1) {
@@ -53,9 +55,10 @@ function hThingsList(list, lights, x0, x1, y0, y1) {
   if (HS.drop) { const d = HS.drop; if (d.x > x0 && d.x < x1) list.push([d.y, 3, d]); }
 }
 function hearthRenderOver(al) {
+  if (HS && HC.k) hCamZoom();   // (6.9: the wheel out, once the ground it would show is painted: 82-camera.js)
   const S = HS, C = HC, u = HU.cmd, Z = hPlanZoom(), W = VS.W, H = VS.H, vw = W / Z, vh = H / Z, mid = hMid(), free = !UI.open && !G.dialog; if (!S || !C.k) return;
-  TOWN.z = Z; TOWN.al = al; hCamStep(vw, vh, free, al);
-  const left = round((TOWN.camX - vw / 2) * Z) / Z, top = round((TOWN.camY - vh / 2) * Z) / Z, nk = clamp(1.2 - G.dn * 1.35, 0, .7) * hConqNight() * hNightMul();   // (lighter over a region you have taken: 53-conquest.js; and for the rare lanterns, darker under a blood moon: 60-explore.js, 62-endgame.js)
+  TOWN.z = Z; TOWN.al = al; const [cx, cy] = hCamStep(vw, vh, free, al);
+  const left = round((cx - vw / 2) * Z) / Z, top = round((cy - vh / 2) * Z) / Z, nk = clamp(1.2 - G.dn * 1.35, 0, .7) * hConqNight() * hNightMul();   // (lighter over a region you have taken: 53-conquest.js; and for the rare lanterns, darker under a blood moon: 60-explore.js, 62-endgame.js)
   TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; TOWN.mx = left + mouse.x / Z; TOWN.my = top + mouse.y / Z;
   // what is under the mouse, at home and at peace: a plot, a building, the hearth, a gate
   const home = hJobOnGround(u), calm = !HWD.danger && !TOWN.cmdv;   // (5.13: anywhere on the town's ground, a far field too; and a press just off a building's edge still finds it: 92-people.js)
@@ -155,10 +158,10 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
   hRaidOverDraw(c);   // (4.2, 4.12: what a raid makes for, and the hold at the fire: 7-raids.js)
   hOddsMarks(c, al);   // (1.5 the odds over a band near you: up here, over the trees, the grass, the stones and the night, so nothing that stands covers its words. 66-odds.js)
   // what you could do here
-  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open && !HARMY.wheel && !hPromptHush(u, N)) { hPrompt(c, N.x, hPromptY(N), N.label, N.prog ? N.prog() : HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined, N.grey, N.hold); }
+  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open && !HARMY.wheel && !(TOWN.ask && TOWN.ask.hold) && !hPromptHush(u, N)) {   /* (6.1: a question that holds the day has the screen: no prompt under its words) */ hPrompt(c, N.x, hPromptY(N), N.label, N.prog ? N.prog() : HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined, N.grey, N.held ? 0 : N.hold, hPromptSub(N)); }   // (6.7: a hold of another thing is said on the second line)
   // where the prompt stands: over the thing, or under it while the banner's words would lie across it (68-messages.js)
 function hPromptY(N) {
-  const over = N.y - (N.h || 22) - 13, B = hBannerBox(VS.uw, VS.uh); if (!B || B[4] <= 0) return over;
+  const over = N.y - (N.h || 22) - 13 - (hPromptSub(N) ? 13 : 0), B = hBannerBox(VS.uw, VS.uh); if (!B || B[4] <= 0) return over;   // (6.7: room for the second line)
   const Z = TOWN.z || 2, k = Z / VS.ui, sy = (over - TOWN.vt) * k, sx = (N.x - TOWN.vl) * k, hw = (textW(N.label) + 24) / 2 * k;
   return sy + 13 * k > B[1] - 4 && sy < B[3] + 4 && sx + hw > B[0] && sx - hw < B[2] ? N.y + 8 : over;
 }
@@ -177,7 +180,7 @@ function hPromptHush(u, N) {
 // Within gather.mark of the warden, each thing with anything left to take shows a glint and its key, so that what looks
 // like wood and is not (a stump) is told from what is
 function hGatherMarks(c) {
-  const u = HU.cmd, S = HS; if (!u || TOWN.cmdv || HWD.in) return; const M = BALANCE_CONFIG.gather.mark, b = (performance.now() / 300 | 0) & 1, key = mobileDevice ? 'USE' : 'E';
+  const u = HU.cmd, S = HS; if (!u || TOWN.cmdv || HWD.in) return; const M = BALANCE_CONFIG.gather.mark, b = (performance.now() / 300 | 0) & 1, key = hKey('use');
   for (const n of HC.nodes) {
     if (n.cz || abs(n.x - u.x) > M || abs(n.y - u.y) > M || hNodeLeft(n) <= 0) continue; const near = HWD.near && HWD.near.ref === n, s = hearthSprite('node', HNODE_LV[n.k], n.seed | 0), top = n.y - s.h;
     // the glint: a cross of light that turns

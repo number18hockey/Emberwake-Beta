@@ -44,7 +44,7 @@ function hFolkCome() {
   const f = hFolkNew(name, 20 + ((Math.random() * 8) | 0), null), sg = Math.random() < .5 ? -1 : 1;
   f.x = f.px = hMid() + sg * (hTownHalf() + 150); f.st = 'come'; hGo(f, hMid() + sg * frand(16, 40), HPLAN.fire + 6);
   HS.folk.push(f); hSay(name + ' has come in from the road.', '#8ff5e6'); sfx('quest', 0); hAssign(); G.dirty = true;
-  if (HS.folk.length === 1) say('Someone has come to your light. Idle hands build with you; give them a yard and they work it.');
+  if (HS.folk.length === 1) hNarrate('Someone has come to your light. Idle hands build with you; give them a yard and they work it.', () => HS.folk.some(q => !q.job));   /* (6.15: not once everyone has a yard) */
 }
 const hGo = (f, x, y) => { f.tx = x; f.ty = y; };
 // to a lot: a building's door on the far side of the street, or into a yard on the near side

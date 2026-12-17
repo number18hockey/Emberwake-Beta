@@ -364,7 +364,14 @@ function kcard(c, x, y, w, h, id, title, o = {}) {
   if (o.close) kclose(c, x + w - 20, y + 4, o.close);
   return { x, y, w, h, by: y + 29, footY: o.foot ? y + foot : y + h, a };
 }
-function kfootHint(c, K, w) { const s = KIT.whyPrev || ''; if (s) drawText(c, fitText(s, w || K.w - 12), K.x + 6, K.footY + round((KIT.bh + 10 - 8) / 2), '#d8d4e6'); }
+function kfootHint(c, K, w) { const s = KIT.whyPrev || ''; if (s) kfootWords(c, K, s, w || K.w - 12); }
+// (6.3: a foot's words whole: one line, or as many as the strip holds, a little smaller if they must be (down to
+// BALANCE_CONFIG.readable.shrink); never cut. What a setting does, why a button is off)
+function kfootWords(c, K, s, w) {
+  const fh = KIT.bh + 10, lo = BALANCE_CONFIG.readable.shrink;
+  for (const sc of [1, (1 + lo) / 2, lo]) { const L = wrapText(s, w, sc), lh = round(9 * sc); if (L.length * lh > fh - 2 && sc > lo) continue;
+    const y0 = K.footY + round((fh - (L.length - 1) * lh - 8 * sc) / 2); L.forEach((l, i) => drawText(c, l, K.x + 6, y0 + i * lh, '#d8d4e6', sc)); return; }
+}
 
 // ---------------- buttons ----------------
 function kbutton(c, x, y, w, label, fn, o = {}) {

@@ -142,7 +142,7 @@ function hResearchTick() {
   if (R.p >= 1) {
     HS.res = null; HS.tech[T.id] = 1; hDirty(); sfx('shrine', 0);
     if (T.alt && HS.tech[T.alt]) { delete HS.tech[T.alt]; hSay('The town puts ' + hTechOf(T.alt).n.toLowerCase() + ' aside for ' + T.n.toLowerCase() + '.', '#c58cf2'); }   // (a choice: one of the pair at a time)
-    hToast(T.n, 'the council has learned it: ' + T.d, '#8ff5e6', HUI_IC.flask, { first: 1, now: 1 }); hSay('The council has learned ' + T.n.toLowerCase() + ': ' + T.d + '.', '#8ff5e6');   // (5.10: the toast as the change comes, or not at all: 68-messages.js)
+    hTold('The council has learned ' + T.n.toLowerCase() + ': ' + T.d + '.', '#8ff5e6', T.n, 'the council has learned it: ' + T.d, '#8ff5e6', HUI_IC.flask, { first: 1, now: 1 });   // (5.10: the toast as the change comes, or not at all: 68-messages.js)
     if (T.id === 'maps') for (const Rg of HC.regs) HS.seen[Rg.id] = 1;
     hAssign();
   }
@@ -180,7 +180,7 @@ const HDEED = [
   { id: 'crown', n: 'THE CROWN OF EMBERS', d: 'the fire at 7 of 8', ok: S => S.fire >= 7, rn: 60, g: { relics: 2 } },
   { id: 'sun', n: 'THE SUNHEARTH', d: 'the fire at 8 of 8: the last fire', ok: S => S.fire >= 8, rn: 100, g: {} }
 ];
-const hGoods = g => Object.keys(g).filter(r => g[r] > 0).map(r => g[r] + ' ' + r).join(', ');
+const hGoods = g => Object.keys(g).filter(r => g[r] > 0).map(r => hResN(g[r], r)).join(', ');
 function hDeedsTick() {
   const S = HS, quiet = HEC.quiet; HEC.quiet = 0;
   for (const D of HDEED) {

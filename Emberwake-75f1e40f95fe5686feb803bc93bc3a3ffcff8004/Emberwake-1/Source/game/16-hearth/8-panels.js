@@ -18,7 +18,7 @@ function hCostRow(c, cost, x, y, center, pack) {
   const parts = []; let w = 0; HCOST.forEach((r, k) => { const n = (cost && cost[k]) | 0; if (n) { parts.push([r, n]); w += 10 + textW(String(n)) + 5; } }); w = max(0, w - 5);
   if (!parts.length) { const s = 'free'; drawText(c, s, center ? round(x - textW(s) / 2) : x, y, HUI.good); return textW(s); }
   let cx = center ? round(x - w / 2) : x; for (const [r, n] of parts) {
-    const ok = HS.stock[r] + (pack ? HS.pack[r] : 0) >= n, short = ok && r === 'wood' && HS.fire && n > hWoodSpareNow(); c.drawImage(HICON[r], cx, y); drawText(c, String(n), cx + 10, y, !ok ? HUI.bad : short ? HUI.ember : HUI.text);
+    const ok = hStockN(r) + (pack ? floor(HS.pack[r] + 1e-6) : 0) >= n, short = ok && r === 'wood' && HS.fire && n > hWoodSpareNow(); c.drawImage(HICON[r], cx, y); drawText(c, String(n), cx + 10, y, !ok ? HUI.bad : short ? HUI.ember : HUI.text);
     // (5.16: before a spend leaves the fire short for the night, the price says so)
     if (short && inR(cx - 1, y - 2, 12 + textW(String(n)), 12)) TOWN.tip = [['LEAVES ' + floor(HS.stock.wood - n) + ' WOOD', HUI.ember, HICON.wood], ['the fire needs ' + hFireNeed(hToMorning()) + ' by morning', HUI.bad], ['and the yards bring in nothing after dusk', HUI.dim]];
     cx += 10 + textW(String(n)) + 5;
@@ -42,13 +42,21 @@ function hMedal(c, x, y, lit) {
 function hTopBar(c, uw, box) {
   const S = HS, cap = hCap(), known = HRES.filter(hKnown), nm = HFIRE[S.fire].n, all = S.folk.length + S.army.length, beds = hBeds(), mob = mobileDevice;
   // what goes along it: a chip for each thing the town keeps (raw, made, rare: a mark between kinds), the people, renown
-  const items = [], folkS = all + '/' + beds;
+  const items = [], folkS = (S.army.length ? S.folk.length + '+' + S.army.length : all) + '/' + beds, stockS = r => r === 'food' && S.fire && hStockN('food') < 1 ? 'NO FOOD' : String(hStockN(r));   // (6.10: the townsfolk and those under arms apart, '7+3/10'; and no food said in words. 6.4: the number every price counts with)
   const upS = S.fire > 0 ? '-' + round(hFireDayHere()) + ' a day' : '';   // (4.12: the fire's wood, by the wood: over this world's day, as the wood's tooltip has it. 90-flow.js)
-  for (let g = 0; g < 3; g++) { const L = known.filter(r => HRES_INFO[r].g === g); L.forEach((r, i) => items.push({ r, w: HICON[r].width + 8 + textW(String(floor(S.stock[r]))) + (r === 'wood' && upS ? textW(upS) + 4 : 0), end: i === L.length - 1 })); }
+  // (6.10: once the food has run out, NO FOOD keeps its room on the bar for hud.noFood ticks after, so that the stores do
+  // not jump to and fro as a trickle comes in and is eaten)
+  if (S.fire && hStockN('food') < 1) TOWN.noFoodT = HU.t;
+  const foodW = HU.t - TOWN.noFoodT < BALANCE_CONFIG.hud.noFood ? textW('NO FOOD') : 0;
+  for (let g = 0; g < 3; g++) { const L = known.filter(r => HRES_INFO[r].g === g); L.forEach((r, i) => items.push({ r, w: HICON[r].width + 8 + max(textW(stockS(r)), r === 'food' ? foodW : 0) + (r === 'wood' && upS ? textW(upS) + 4 : 0), end: i === L.length - 1 })); }
   items.push({ folk: 1, w: HICON.folk.width + 8 + textW(folkS) }); if (S.renown) items.push({ rn: 1, w: HUI_IC.crown.width + 8 + textW(String(S.renown)) });
   if (hRealmOn()) items.push({ ag: 1, w: HUI_IC.coin.width + 8 + textW(String(S.realm.ag)) });   // (silver: the realm's coin, once there is a realm)
   let cw = 0; for (const it of items) cw += it.w + 3 + (it.end ? 8 : 0);
   const fw = 48 + max(textW(nm), 66), dayS = 'DAY ' + hTownDay(), hourS = hHourWord(), rw = 3 * 15 + 14 + 10 + textW(dayS) + 4 + textW(hourS), one = fw + cw + rw + 10 <= uw;
+  // (6.10: held, one button in the three's place says the speed the day really runs at, and why. It has their room, what is
+  // spare beside it and, if it needs it, the hour's word (hourOff: the day's number stays), so the bar never takes a row more
+  // or less as a hold comes and goes; short of all that, the speed alone, the why on its tooltip)
+  const held = hSpeedHeld(), room = uw - (one ? fw + cw : fw) - rw - 10 + 3 * 15, heldS = !held ? '' : textW(held[0]) + 11 <= room + textW(hourS) + 4 ? held[0] : held[0].split(':')[0], spW = held ? textW(heldS) + 11 : 3 * 15, hourOff = !!held && spW > room;
   // where each goes
   // (on a phone with a panel open, a row that CLOSE would lie over ends short of it)
   let x = one ? fw + 4 : 4, row = 0; const x1 = uw - 4, xe = r => mob && UI.open ? min(x1, touchCloseLeft(20 + r * 13, 34 + r * 13) - 4) : x1;
@@ -66,46 +74,54 @@ function hTopBar(c, uw, box) {
   if (S.fire) hBar(c, fx, 13, 34, 3, S.fuel, S.low ? HUI.bad : HUI.ember, { shine: !S.low }); hPips(c, fx + (S.fire ? 39 : 0), 13, 8, S.fire, HUI.gold, { s: 2, gap: 1 });
   hTierHud(c, fw - 9, 10);   // (what the town is, as a seal after the fire's name: 45-tiers.js)
   if (inR(0, 0, fw - 18, 20)) TOWN.tip = [[hFireLad() + (nm !== HFIRE[S.fire].n ? ': ' + nm : ''), HUI.ember, S.fire ? HUI_IC.fire : HUI_IC.fireOut], [!S.fire ? 'cold: wood would wake it' : S.doused > 0 ? hDousedLine() : S.low ? 'burning low: no wood in the store' : 'fed from the store by itself, about ' + round(hFireDayHere()) + ' wood a day', S.low || S.doused > 0 ? HUI.bad : HUI.paper], ['its light claims the land ' + hLandSquares() + ' squares across, about the road', HUI.dim], ...hTraitTip(), [(mob ? 'touch' : 'click') + ' the hearth to raise it', HUI.mute]];
-  // the chips
+  // the chips. (6.6: what a store just gained or lost shows under the bar, a row's own line down; never while a price under the
+  // pointer is marked there, whose -n would stand in the same place: hNeedDraw)
+  const und = it => TOWN.need ? null : bh + it.row * 9;
   for (let k = 0; k < items.length; k++) {
     const it = items[k], x = it.x, y = one ? 5 : 22 + it.row * 13, nx = items[k + 1];
     if (it.r) {
-      const r = it.r, n = floor(S.stock[r]), RO = HEC.warn && HEC.warn[r], w0 = hChip(c, x, y, HICON[r], n, HRES_COL[r], { warn: n >= cap || !!RO }); hFeelChip(c, 'r' + r, n, x, y, w0, bh);   // (RO: it runs out within a day or so: 90-flow.js)
+      const r = it.r, n = hStockN(r), RO = HEC.warn && HEC.warn[r], w0 = hChip(c, x, y, HICON[r], stockS(r), HRES_COL[r], { warn: n >= cap || !!RO || stockS(r) === 'NO FOOD' }); hFeelChip(c, 'r' + r, n, x, y, w0, und(it));   // (RO: it runs out within a day or so: 90-flow.js)
       let w = w0; if (r === 'wood' && upS) { textS(c, upS, x + w0 + 3, y + 2, S.low || S.doused > 0 || (HEC.warn && HEC.warn.fire) ? HUI.bad : '#c98a7a'); w += textW(upS) + 4; }
       if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = hStockTip(r, n, cap, RO);
-      hit(x - 1, y - 2, w + 3, 15, () => hLedger('town', 'stores'), false, 'btn:stock ' + r);
+      hit(x - 1, y - 2, w + 3, 15, () => hTopOpen(() => hLedger('town', 'stores')), false, 'btn:stock ' + r);
       if (it.end && nx && nx.row === it.row) { const sx = x + w + 4; c.fillStyle = HUI.br[3]; c.fillRect(sx, y + 4, 2, 2); c.fillStyle = HUI.br[1]; c.fillRect(sx + 1, y + 5, 1, 1); }
     } else if (it.folk) {
-      const w = hChip(c, x, y, HICON.folk, folkS, all >= beds && S.fire ? HUI.bad : HUI.paper); hFeelChip(c, 'folk', all, x, y, w, bh, 1);
-      if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = [['PEOPLE  ' + all + ', beds for ' + beds, HUI.paper, HICON.folk], ...(S.army.length ? [[S.army.length + ' of them under arms', HUI.dim]] : []), [hIdle() + ' without work (they build with you)', HUI.dim], [S.fire && all >= beds ? 'every bed is taken: nobody new will come' : (mob ? 'touch' : 'click, or L') + ': all of them, and what each is doing', S.fire && all >= beds ? HUI.bad : HUI.mute]];
-      hit(x - 1, y - 2, w + 3, 15, () => hLedger('town', 'people'), false, 'btn:stock people');
+      const w = hChip(c, x, y, HICON.folk, folkS, all >= beds && S.fire ? HUI.bad : HUI.paper); hFeelChip(c, 'folk', all, x, y, w, und(it), 1);
+      if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = [['PEOPLE  ' + all + ', beds for ' + beds, HUI.paper, HICON.folk], ...(S.army.length ? [[S.folk.length + ' townsfolk + ' + S.army.length + ' under arms', HUI.dim]] : []), [hIdle() + ' without work (they build with you)', HUI.dim], [S.fire && all >= beds ? 'every bed is taken: nobody new will come' : (mob ? 'touch' : 'click, or ' + hKeyLetter('people')) + ': all of them, and what each is doing', S.fire && all >= beds ? HUI.bad : HUI.mute]];
+      hit(x - 1, y - 2, w + 3, 15, () => hTopOpen(() => hLedger('town', 'people')), false, 'btn:stock people');
     } else if (it.ag) {
-      const w = hChip(c, x, y, HUI_IC.coin, S.realm.ag, HR_AG); hFeelChip(c, 'ag', S.realm.ag, x, y, w, bh, 1); if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = hSilverTip();
-      hit(x - 1, y - 2, w + 3, 15, () => hRealmOpen(3), false, 'btn:stock silver');
+      const w = hChip(c, x, y, HUI_IC.coin, S.realm.ag, HR_AG); hFeelChip(c, 'ag', S.realm.ag, x, y, w, und(it), 1); if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = hSilverTip();
+      hit(x - 1, y - 2, w + 3, 15, () => hTopOpen(() => hRealmOpen(3)), false, 'btn:stock silver');
     } else {
-      const w = hChip(c, x, y, HUI_IC.crown, S.renown, HUI.gold, { lit: 1 }); hFeelChip(c, 'rn', S.renown, x, y, w, bh, 1);
+      const w = hChip(c, x, y, HUI_IC.crown, S.renown, HUI.gold, { lit: 1 }); hFeelChip(c, 'rn', S.renown, x, y, w, und(it), 1);
       if (inR(x - 1, y - 2, w + 3, 15)) { const D = hNextDeed(); TOWN.tip = [['RENOWN ' + S.renown, HUI.gold, HUI_IC.crown], ['what the town is known for: its deeds', HUI.paper], ...(D ? [['next: ' + D.n.toLowerCase() + ' (' + D.d + ')', HUI.dim]] : []), [(mob ? 'touch' : 'click') + ': the deeds', HUI.mute]]; }
-      hit(x - 1, y - 2, w + 3, 15, () => hLedger('quests', 'deeds'), false, 'btn:stock renown');
+      hit(x - 1, y - 2, w + 3, 15, () => hTopOpen(() => hLedger('quests', 'deeds')), false, 'btn:stock renown');
     }
   }
-  hNeedDraw(c, items, one);   // (what the price under the pointer would take from each)
+  hNeedDraw(c, items, one, bh);   // (what the price under the pointer would take from each)
   // the day, and how fast it runs
   // (on a touch screen with a panel open, CLOSE stands where these would be: and the day runs at 1x under a panel anyway)
-  let rx = uw - 4; for (let sp = 3; sp >= 1; sp--) { rx -= 15; if (!(mobileDevice && UI.open)) hBtn(c, rx, 4, 14, 12, sp + 'x', () => { TOWN.speed = sp; sfx('ui'); }, { on: TOWN.speed === sp, tip: [['HOW FAST THE DAY RUNS', HUI.gold, HUI_IC.speed], ['never faster than 1x while something is at you, or a raid is on the town', HUI.dim]] }); }
-  { const night = G.dn < .3, ic = night ? HUI_IC.moon : HUI_IC.sun, short = rx - 8 - textW(dayS) - ic.width - 3 < fw, tw = textW(dayS) + (short ? 0 : 4 + textW(hourS)), dx = rx - 8 - tw - ic.width - 3;
+  let rx = uw - 4; if (held) { rx -= spW; if (!(mobileDevice && UI.open)) hBtn(c, rx, 4, spW - 1, 12, heldS, () => sfx('ui'), { on: 1, tag: 'btn:' + held[0], tip: [['THE DAY RUNS AT ' + held[0].split(':')[0], HUI.gold, HUI_IC.speed], [held[1], HUI.dim], ['your ' + TOWN.speed + 'x comes back once that is over', HUI.mute]] }); }
+  else for (let sp = 3; sp >= 1; sp--) { rx -= 15; if (!(mobileDevice && UI.open)) hBtn(c, rx, 4, 14, 12, sp + 'x', () => { TOWN.speed = sp; sfx('ui'); }, { on: TOWN.speed === sp, tip: [['HOW FAST THE DAY RUNS', HUI.gold, HUI_IC.speed], ['never faster than 1x while a foe near you knows you are there, or a raid is on the town: the button says so then', HUI.dim]] }); }
+  { const night = G.dn < .3, ic = night ? HUI_IC.moon : HUI_IC.sun, short = hourOff || rx - 8 - textW(dayS) - ic.width - 3 < fw, tw = textW(dayS) + (short ? 0 : 4 + textW(hourS)), dx = rx - 8 - tw - ic.width - 3;
     if (dx > (one ? fw + cw : fw)) { c.drawImage(ic, dx, 5); textS(c, dayS, dx + ic.width + 3, 6, HUI.paper); if (!short) drawText(c, hourS, dx + ic.width + 7 + textW(dayS), 6, night ? HUI.sky : HUI.dim); } }
   return bh;
 }
 
 // ---------------- the left column ----------------
-// the news, newest first, each on its own strip of glass: the three newest, a line of each (the whole of it, and all
-// that went before, is in the chronicle: QUESTS). A line the banner stands across gives way to it while it is up
-function hFeedDraw(c, x, y, w, Bs) {
+// the news, newest first, each on its own strip of glass: the three newest, each whole (6.3: never cut), on as many lines as
+// it takes, up to newsMost: the column's width, or newsWide where that is what it takes to fit. One longer, or with no room
+// left above lim (what stands at the foot of the column) or clear of a phone's stick and buttons, is not shown here: it is
+// in the chronicle (QUESTS) with all that went before. A line the banner stands across gives way to it while it is up.
+// (6.6: any number in it written raw is rounded here, as the chronicle rounds it: hLog)
+function hFeedDraw(c, x, y, w, Bs, lim) {
+  const R = BALANCE_CONFIG.readable;
   TOWN.feed.slice(0, 3).forEach((f, i) => {
-    const a = clamp((330 - f.t) / 50, 0, 1) * (1 - i * .15), l = fitText(f.text, w), lw = textW(l); if (a <= 0) return;
-    let k = 0; for (const B of Bs) if (B && y + 9 > B[1] && y - 2 < B[3] && x + lw + 5 > B[0] && x - 3 < B[2]) k = max(k, B[4]); c.globalAlpha = a * (1 - k);   // (under the banner, word of something done or the telling of a raid: it gives way)
-    hPlate(c, x - 3, y - 2, lw + 8, 12, 'glass'); c.fillStyle = f.col; c.fillRect(x - 3, y - 2, 1, 12); textS(c, l, x + 1, y, f.col); y += 13;
-    if (l !== f.text && inR(x - 3, y - 15, lw + 8, 12)) TOWN.tip = [...wrapText(f.text, 220).map((q, j) => [q, j ? HUI.paper : f.col]), ['the rest: QUESTS, the chronicle', HUI.mute]];
+    const a = clamp((hFeedLife(f) - f.t) / 50, 0, 1) * (1 - i * .15); if (a <= 0) return; let L = null, lw = 0, h = 0;
+    for (const ww of [w, max(w, R.newsWide)]) { const q = wrapText(hNumTidy(f.text), ww), qw = max(...q.map(l => textW(l))), qh = q.length * 9 + 3; if (q.length <= R.newsMost && y + qh <= lim && touchClear(x - 3, y - 2, qw + 8, qh)) { L = q; lw = qw; h = qh; break; } }
+    if (!L) return;
+    let k = 0; for (const B of Bs) if (B && y + h - 3 > B[1] && y - 2 < B[3] && x + lw + 5 > B[0] && x - 3 < B[2]) k = max(k, B[4]); c.globalAlpha = a * (1 - k);   // (under the banner, word of something done or the telling of a raid: it gives way)
+    hPlate(c, x - 3, y - 2, lw + 8, h, 'glass'); c.fillStyle = f.col; c.fillRect(x - 3, y - 2, 1, h); L.forEach((l, j) => textS(c, l, x + 1, y + j * 9, f.col)); y += h + 1;
   });
   c.globalAlpha = 1;
 }
@@ -122,7 +138,7 @@ function hReportDraw(c, y, box) {
   for (const [t, col, ic, bt] of Rp.lines) { wrapText(t, w - (ic ? 30 : 18)).forEach((l, i) => rows.push([l, col, i ? null : ic || null, ic ? 1 : 0, null])); if (bt) rows.push([null, col, null, ic ? 1 : 0, bt]); }
   const rh = r => r[4] ? 16 : 9, h = 21 + rows.reduce((n, r) => n + rh(r), 0) + 4, a = clamp(min(Rp.t / 20, (1300 - Rp.t) / 60), 0, 1); c.globalAlpha = a;
   hPlate(c, x, y, w, h, 'card', Rp.col); c.drawImage(Rp.ic || HUI_IC.sword, x + 6, y + 5); textS(c, Rp.title, x + 17, y + 6, Rp.col);
-  if (box) box(x, y, w, h);   // (the card's own ground first, under its buttons: a click on one of them is theirs)
+  if (box && !Rp.world) box(x, y, w, h);   // (the card's own ground first, under its buttons: a click on one of them is theirs. THIS WORLD takes none but on its x: a press on it is the land's, 83-holds.js)
   let ry = y + 20;
   for (const r of rows) {
     const tx = x + 9 + (r[3] ? 12 : 0); if (r[2]) c.drawImage(r[2], x + 8, ry - 1);
@@ -144,8 +160,8 @@ function hVitals(c, x, y, box) {
   if (inR(x, y, 120, 19)) TOWN.tip = [['YOU', HUI.gold, HUI_IC.heart], [HGEAR_W[g.w].n.toLowerCase() + ', ' + HGEAR_A[g.a].n.toLowerCase() + (g.sh ? ', and a shield' : ''), HUI.paper], [hToolOf().n.toLowerCase(), HUI.dim], ['a forge makes better', HUI.mute], ...(hWarmth() ? [['the fire warms you: your wounds mend while you stay by it', HUI.good]] : [])];
   // the salve and the pot: little slots on the right
   const slot = (sx, n, col, top, lab, lines) => { c.fillStyle = HUI.ink; c.fillRect(sx - 1, y + 3, 9, 11); c.fillStyle = '#14101a'; c.fillRect(sx, y + 4, 7, 9); c.fillStyle = n ? col : HUI.ir[4]; c.fillRect(sx + 1, y + 7, 5, 5); c.fillStyle = n ? top : HUI.ir[5]; c.fillRect(sx + 2, y + 5, 3, 2); drawText(c, String(n), sx + 10, y + 5, n ? HUI.text : HUI.mute); if (inR(sx - 2, y + 2, 18, 13)) TOWN.tip = [[lab, col], ...lines]; };
-  slot(x + 122, g.salve, '#7ddc6f', '#e9dcc0', 'SALVE', [[(mob ? 'HEAL' : 'H') + ': nearly half your wounds, at once', HUI.paper], ['made at the hearth, from food and a little wood', HUI.mute]]);
-  slot(x + 142, g.pots, '#ff8a3d', '#ffd35a', 'FIRE POT', [[(mob ? 'POT' : 'G') + ': thrown where you look. it burns whoever stands there, and a stronghold\'s tents', HUI.paper], [hPotWhere(), HUI.mute]]);   // (4.7: the forge that makes them, by name)
+  slot(x + 122, g.salve, '#7ddc6f', '#e9dcc0', 'SALVE', [[hKey('salve') + ': nearly half your wounds, at once', HUI.paper], ['made at the hearth, from food and a little wood', HUI.mute]]);
+  slot(x + 142, g.pots, '#ff8a3d', '#ffd35a', 'FIRE POT', [[hKey('pot') + ': thrown where you look. it burns whoever stands there, and a stronghold\'s tents', HUI.paper], [hPotWhere(), HUI.mute]]);   // (4.7: the forge that makes them, by name)
   // how you mend, and why (or that a fight has started with no salve left), and the stone to hand (3.2, 3.3: 72-breath.js)
   { const L = hMendLine(); if (L && !(L.blink && (G.time >> 3) & 1)) drawText(c, fitText(L.s, w - 30), x + 6, y + 20, L.col);
     if (L && inR(x, y + 18, w - 26, 10)) TOWN.tip = [['MENDING', HUI.gold, HUI_IC.heart], ['by the fire at home, quickly; out of a fight, slowly, all the way to full', HUI.paper], ['a lit waystone, or a wayfire, mends you as you rest by it', HUI.paper], ['not in a fight, nor for a while after a blow', HUI.mute]];
@@ -156,8 +172,8 @@ function hVitals(c, x, y, box) {
     if (inR(sx - 2, y + 17, sw + 4, 12)) TOWN.tip = [['A STONE', HUI.gold], [(mob ? 'STONE' : '5') + ': thrown at whatever stands nearest where you look, out to ' + Sc.range + ' paces', HUI.paper], ['it does little, but a bowman drawing on you is put off his shot', HUI.paper], ['one every ' + r1(Sc.cd / 60) + 's', HUI.mute]]; }
   // the pack
   const packLit = hFeelPackLit(); c.fillStyle = packLit ? 'rgba(226,72,59,.32)' : 'rgba(0,0,0,.3)'; c.fillRect(x + 4, y + 29, w - 8, 11); c.drawImage(HUI_IC.pack, x + 5, y + 31);
-  const n = hPackN(), cap = hPackCap(), s = n + '/' + cap; let px = x + 15; drawText(c, s, px, y + 31, packLit ? '#ff9a8a' : n >= cap ? HUI.bad : HUI.dim); px += textW(s) + 5;
-  for (const r of HRES) if (S.pack[r]) { const t = String(S.pack[r]); if (px + 10 + textW(t) > x + w - 4) break; c.drawImage(HICON[r], px, y + 30); drawText(c, t, px + 10, y + 31, HRES_COL[r]); px += 13 + textW(t); }
+  const n = floor(hPackN() + 1e-6), cap = hPackCap(), s = n + '/' + cap; let px = x + 15; drawText(c, s, px, y + 31, packLit ? '#ff9a8a' : n >= cap ? HUI.bad : HUI.dim); px += textW(s) + 5;   // (6.6: whole units, whatever an old save carried)
+  for (const r of HRES) if (S.pack[r] >= 1) { const t = String(floor(S.pack[r] + 1e-6)); if (px + 10 + textW(t) > x + w - 4) break; c.drawImage(HICON[r], px, y + 30); drawText(c, t, px + 10, y + 31, HRES_COL[r]); px += 13 + textW(t); }
   if (inR(x, y + 28, w, 15)) TOWN.tip = [['YOUR PACK  ' + n + ' of ' + cap, HUI.gold, HUI_IC.pack], ["what you gather is the town's once it is carried home:", HUI.paper], ["walk by the fire, or past a store's door", HUI.paper]];
   return h;
 }
@@ -171,6 +187,7 @@ function hMiniDraw(c, x, y, w, h) {
   // ground not yet walked lies in the dark
   for (const R of C.regs) if (!S.seen[R.id]) { const p0 = P(R.x, R.y), p1 = P(R.x + HREG.w, R.y + HREG.h), x0 = max(x, p0[0]), y0 = max(y, p0[1]), x1 = min(x + w, p1[0]), y1 = min(y + h, p1[1]); if (x1 > x0 && y1 > y0) { c.fillStyle = 'rgba(14,11,20,.74)'; c.fillRect(x0, y0, x1 - x0, y1 - y0); } }
   hFogMini(c, x, y, w, h, sx, sy);   // (and what of a region known nobody of yours has seen yet: 32-fog.js)
+  hMapWallsMini(c, P, x, y, w, h);   // (6.8: the walls and their gates, blinking a while when they move out: 97-map.js)
   for (const st of C.sites) { if (!S.seen[st.reg]) continue; const L = S.land[st.id], rv = st.kind === 'hold' ? hRivalOf(st) : null; dot(P(st.x, st.y), L && L.own ? '#7ddc6f' : rv && !rv.out ? HRCOL[rv.col][0] : L && L.c ? '#8b8fa3' : st.kind === 'grove' ? '#8ff5e6' : '#ff9a8a'); }
   hWildMini(dot, P);   // (the old places found: 31-wild-places.js)
   hSanctMini(dot, P);   // (and the sanctuary about the hearth: 48-sanctuary.js)
@@ -185,7 +202,8 @@ function hMiniDraw(c, x, y, w, h) {
   // the vignette at its edges, and a needle pointing north
   c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x, y, w, 1); c.fillRect(x, y, 1, h); c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(x, y + 1, w, 1); c.fillRect(x + 1, y, 1, h);
   { const nx = x + w - 7, ny = y + 3; c.fillStyle = 'rgba(13,10,20,.7)'; c.fillRect(nx - 2, ny - 1, 7, 9); c.fillStyle = '#e2483b'; c.fillRect(nx + 1, ny, 1, 3); c.fillStyle = '#e9dcc0'; c.fillRect(nx + 1, ny + 3, 1, 3); c.fillStyle = HUI.br[5]; c.fillRect(nx + 1, ny + 3, 1, 1); }
-  if (inR(x, y, w, h)) { const Rg = hRegAt(u.x, u.y); TOWN.tip = [[Rg.name.toUpperCase(), HUI.gold, HUI_IC.map], [Rg.home ? 'the vale your fire stands in' : HBIO_N[Rg.bio], HUI.paper], [(mobileDevice ? 'touch' : 'click, or M') + ': the war table', HUI.mute]]; }
+  hMapWallsNote(c, x, y, w, h);
+  if (inR(x, y, w, h)) { const Rg = hRegAt(u.x, u.y); TOWN.tip = [[Rg.name.toUpperCase(), HUI.gold, HUI_IC.map], [Rg.home ? 'the vale your fire stands in' : HBIO_N[Rg.bio], HUI.paper], ...(TOWN.t - HMAP.wt < HMAPC().walls ? [['the walls are wider: the gates moved out with them', HUI.gold]] : []), [(mobileDevice ? 'touch' : 'click, or ' + hKeyLetter('map')) + ': the map. the war table is one tab over', HUI.mute]]; }
 }
 // a rider's offer, a choice to be made: it waits until it is answered
 function hAskDraw(c, box) {
@@ -195,6 +213,7 @@ function hAskDraw(c, box) {
   const nl = bl.length ? bl[bl.length - 1][1] + 1 : 1, h = 16 + rows.length * 9 + 9 + nl * 19, x = round((uw - w) / 2), y = max(40, round(uh * .36 - h / 2)); c.globalAlpha = clamp(A.t / 12, 0, 1);
   hPlate(c, x, y, w, h, 'panel', A.col); box(x, y, w, h); hPlaque(c, x + w / 2, y - 5, A.title, { col: '#fff1c8' }); rows.forEach((l, i) => drawText(c, l[0], x + 10, y + 13 + i * 9, l[1]));
   A.opts.forEach((o, i) => { const [ox, ln, bw] = bl[i]; hBtn(c, x + 10 + ox, y + h - 21 - (nl - 1 - ln) * 19, bw, 15, o[0], () => { TOWN.ask = null; o[1](); G.dirty = true; }, { off: !!o[2], why: o[3], main: i === 0 && !o[2], tag: o[4] }); });
+  if (A.hold) hWaitSay(c, x, y, w, h, 'choose');   // (6.12: and it says so, as the road's board does: 83-holds.js)
   c.globalAlpha = 1;
 }
 // what is under the mouse, if it is somebody
@@ -235,16 +254,21 @@ function hBigWords(c, uw, uh) {
 }
 // what can be done here, said over the thing itself: a key and the words
 // what E would do here; held, its underline fills as the work goes (so nothing hangs over the work itself)
-function hPrompt(c, x, y, label, prog, grey, hold) {
+// (6.7) sub: a second line under it, [words, grey]: what a tap or a hold does instead, or why the key's other use is shut
+function hPrompt(c, x, y, label, prog, grey, hold, sub) {
   label = hPromptWords(label, hold);   // (5.11: a thing that is held says so: 95-dens.js)
-  const k = mobileDevice ? '' : 'E', kw = k ? textW(k) + 9 : 0, w = textW(label) + 10 + kw, bx = round(x - w / 2), by = round(y);
+  const k = mobileDevice ? '' : hKeyLetter('use'), kw = k ? textW(k) + 9 : 0, w = textW(label) + 10 + kw, bx = round(x - w / 2), by = round(y);
   hPlate(c, bx, by, w, 13, 'glass'); c.fillStyle = HUI.br[3]; c.fillRect(bx, by + 12, w, 1); if (k) { if (grey) c.globalAlpha = .45; hKeyCap(c, bx + 3, by + 2, k); c.globalAlpha = 1; } textS(c, label, bx + 5 + kw, by + 3, grey ? '#a79c8e' : '#fff1a8');   // (2.11: grey, it says what is wanted first; nothing happens on the key)
   if (prog !== undefined) { const f = round((w - 2) * clamp(prog, 0, 1)); c.fillStyle = HUI.ir[0]; c.fillRect(bx + 1, by + 11, w - 2, 3); c.fillStyle = HUI.gold; c.fillRect(bx + 1, by + 11, f, 3); c.fillStyle = '#fff6d8'; c.fillRect(bx + 1, by + 11, f, 1); }
+  if (sub) { const sw = textW(sub[0]) + 8, sx = round(x - sw / 2), sy = by + 15; hPlate(c, sx, sy, sw, 11, 'glass'); drawText(c, sub[0], sx + 4, sy + 2, sub[1] ? '#a79c8e' : '#e9dcc0'); }
 }
+// (6.7) the second line of the prompt over the thing at hand (15-warden.js hNearPick): a tap, a hold, why not, or what else is here
+const hPromptSub = N => N.tap ? ['tap: ' + N.tap, 0] : N.held ? ['hold: ' + N.holdW, 0] : N.off ? [N.off, 1] : N.also ? [N.alsoGrey ? N.also : 'also here: ' + N.also, N.alsoGrey ? 1 : 0] : null;
 
 // ---------------- everything written over the world ----------------
 function drawTownHud(c) {
-  const S = HS, u = HU.cmd; if (!S || !u) return; const uw = VS.uw, uh = VS.uh, open = !!UI.open, cmd = TOWN.cmdv, mob = mobileDevice; TOWN.tip = null; let over = false;
+  hWaitWatch();   // (6.12: something shut by a press: a stray Escape after it opens no menu. 83-holds.js)
+  const S = HS, u = HU.cmd; if (!S || !u) return; const uw = VS.uw, uh = VS.uh, open = !!UI.open, cmd = TOWN.cmdv, mob = mobileDevice; TOWN.tip = null; TOWN.tipBox = TOWN.tipFix = TOWN.placeAt = null; let over = false;   // (tipBox: the panel a tip belongs to; tipFix: where a tip must stand. 20-ui.js hTipPlace)
   TOWN.need = TOWN.needN; TOWN.needN = null;   // (the price the pointer was over a frame ago: the top bar marks it)
   const box = (x, y, w, h) => { if (inR(x, y, w, h)) over = true; if (!open) hit(x, y, w, h, () => { }); };
   if (UI.open === 'wartable' || UI.open === 'travel') { TOWN.overUi = true; return; }
@@ -255,13 +279,14 @@ function drawTownHud(c) {
   if (open) { TOWN.overUi = true; return; }   // (a panel stands open over all this: the rest waits, and the panel shows the tip)
   // right: the map of what lies around, in its frame (a press on it: the war table). On a phone, the ways to see more under it
   const big = uw > 330, mw = big ? 104 : 70, mh = big ? 64 : 44, mx = uw - mw - 6, my = bh + 7;
-  hPlate(c, mx - 3, my - 3, mw + 6, mh + 6, 'card'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hTableToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh);
-  if (inR(mx, my, mw, mh)) TOWN.tip = [['THE COUNTRY ROUND ABOUT', HUI.gold, HUI_IC.map], [(mob ? 'touch' : 'click, or M') + ': the war table', HUI.mute]];
+  hPlate(c, mx - 3, my - 3, mw + 6, mh + 6, 'card'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hMapToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh);
+  if (inR(mx, my, mw, mh)) TOWN.tip = [['THE COUNTRY ROUND ABOUT', HUI.gold, HUI_IC.map], [(mob ? 'touch' : 'click, or ' + hKeyLetter('map')) + ': the map. the war table is one tab over', HUI.mute]];
   if (mob) hDockPhone(c, mx - 2, my + mh + 7, mw + 4, box);
   // left: (on a phone, yourself first: the spells to hand, your wounds, the squads) the task at hand, then the news
   let ly = bh + 7; const lx = mob ? max(5, touchBarRight() + 4) : 6, gw = min(184, uw - mw - 18 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
   if (mob) { const sh = hSpellStrip(c, lx, ly, box); if (sh) ly += sh + 3; ly += hVitals(c, lx, ly, box) + 4; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; ly += hCallDraw(c, lx, ly, false, box); } }   // (4.4: under the squads, the wounded called to arms: 80-wounds.js)
-  if (!cmd && !TOWN.place && gw > 90) { const gh = hQuestTrack(c, lx, ly, gw, box); if (gh) ly += gh + 5; }
+  if (!TOWN.place && gw > 90) { const gh = hQuestTrack(c, lx, ly, gw, box); if (gh) ly += gh + 5; }   // (6.9: from above too, whole: the task at hand was left to a line of the news there, cut short)
+  { const N = !cmd && !TOWN.place && gw > 90 ? hNightWords() : null; if (N) { const s = fitText(N[0], gw - 8), w = textW(s) + 8; hPlate(c, lx, ly, w, 11, 'glass'); drawText(c, s, lx + 4, ly + 2, '#b9c4f0'); box(lx, ly, w, 11); if (inR(lx, ly, w, 11)) TOWN.tip = [['THE TOWN BY NIGHT', HUI.gold, HUI_IC.moon], ...N[1].flatMap(l => wrapText(l, 200).map(q => [q, HUI.paper]))]; ly += 15; } }   // (6.10: what the town is doing after dark: 91-builders.js)
   // under the task: word of something done (one at a time, when the director lets it: 68-messages.js); on a phone the
   // fire's words next; then the news, which gives way to them all in a town's first minutes
   const tb = hToastDraw(c, lx, ly, gw); if (tb) { box(tb[0], tb[1], tb[2] - tb[0], tb[3] - tb[1]); ly += tb[3] - tb[1] + 4; }
@@ -270,11 +295,11 @@ function drawTownHud(c) {
   // a building is in hand, what it is and how to put it down
   { const rh0 = hRaidHud(c, bh + 5), rb0 = hBossBar(c, bh + 5 + rh0, lx + gw + 4, mx - 8), rs0 = hSiegeHud(c, bh + 5 + rh0 + rb0, lx + gw + 4, mx - 8), rh = rh0 + rb0 + rs0 + hOrdersHud(c, bh + 5 + rh0 + rb0 + rs0, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh, box);
     if (TOWN.place) hPlaceHint(c, uw, bh + 5 + rh);
-    const room = !hMsgEarly() || (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (tb ? 1 : 0) < BALANCE_CONFIG.msg.layers; HMSG.feedOn = room && TOWN.feed.some(f => f.t < 330) ? 1 : 0;
-    if (room) hFeedDraw(c, lx + 3, ly, max(gw - 6, 120), [hBannerBox(uw, uh), rb]); }
+    const room = !hMsgEarly() || (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (tb ? 1 : 0) < BALANCE_CONFIG.msg.layers; HMSG.feedOn = room && TOWN.feed.some(f => f.t < hFeedLife(f)) ? 1 : 0;
+    if (room) hFeedDraw(c, lx + 3, ly, max(gw - 6, 120), [hBannerBox(uw, uh), rb], (mob ? uh : TOWN.leftTop || uh) - 4); }   // (leftTop: the top of what stands at the bottom left, as last drawn)
   // bottom left: yourself; over your wounds the spells to hand (34-grimoire.js), over them the squads, and over those the
   // way to look down on the field (TAB)
-  if (!mob) { const vy = uh - 48; hVitals(c, 5, vy, box); const sh = hSpellStrip(c, 5, vy - 26, box), rows = hStripRows(); let ty = vy - (sh ? 26 : 0); if (rows) { const sy = ty - 13 * rows - 4; box(5, sy, hStripW(), 13 * rows); hArmyStrip(c, 5, sy); ty = sy - hCallDraw(c, 5, sy - 2, true, box); } if (hCmdShow()) { hCmdBtn(c, 5, ty - 17, box); ty -= 17; } if (HFH.hint) { const hh = hHintH(162); hHintDraw(c, 5, ty - hh - 4, 162, box); } }
+  if (!mob) { const vy = uh - 48; hVitals(c, 5, vy, box); const sh = hSpellStrip(c, 5, vy - 26, box), rows = hStripRows(); let ty = vy - (sh ? 26 : 0); if (rows) { const sy = ty - 13 * rows - 4; box(5, sy, hStripW(), 13 * rows); hArmyStrip(c, 5, sy); ty = sy - hCallDraw(c, 5, sy - 2, true, box); } if (hCmdShow()) { hCmdBtn(c, 5, ty - 17, box); ty -= 17; } if (HFH.hint) { const hh = hHintH(162); hHintDraw(c, 5, ty - hh - 4, 162, box); ty -= hh + 4; } TOWN.leftTop = ty; }
   // bottom middle: the orders (in the view from above), or the dock and over it the card of what is chosen. (foot: the
   // lowest line clear of them all, for the fire's words and the keys to stand on)
   let foot = uh - 4;
@@ -288,7 +313,7 @@ function drawTownHud(c) {
   hAskDraw(c, box);
   // the keys, on the first day
   if (!mob && !cmd && !TOWN.sel && !TOWN.ask && !TOWN.place && hTownDay() < 2 && uw > 420) {
-    const keys = uw > 600 ? [['WASD', 'walk'], ['SHIFT', 'run'], ['CLICK', 'strike'], ['RIGHT', 'guard'], ['SPACE', 'roll'], ['E', 'use'], ['B', 'build'], ['J', 'quests']] : [['WASD', 'walk'], ['CLICK', 'strike'], ['SPACE', 'roll'], ['E', 'use'], ['B', 'build']];
+    const E = hKeyLetter('use'), B = hKeyLetter('build'), keys = uw > 600 ? [['WASD', 'walk'], ['SHIFT', 'run'], ['CLICK', 'strike'], ['RIGHT', 'guard'], ['SPACE', 'roll'], [E, 'use'], [B, 'build'], [hKeyLetter('quests'), 'quests']] : [['WASD', 'walk'], ['CLICK', 'strike'], ['SPACE', 'roll'], [E, 'use'], [B, 'build']];   // (6.5: from the key table)
     { const W = HS.witch, bi = W ? W.slot.indexOf('bolt') : -1; if (bi >= 0) keys.splice(uw > 600 ? 5 : 3, 0, [HSPELL_CAP[bi], 'bolt']); }   // (the ember bolt, once it is known: 3.7)
     let w = 8; for (const [k, s] of keys) w += textW(k) + 6 + 3 + textW(s) + 9; const cx = max(uw / 2, 172 + w / 2);
     if (cx + w / 2 < uw - 2) { let kx = round(cx - w / 2); hPlate(c, kx, foot - 14, w, 14, 'glass'); kx += 5; for (const [k, s] of keys) { kx += hKeyCap(c, kx, foot - 12, k) + 3; drawText(c, s, kx, foot - 11, HUI.dim); kx += textW(s) + 9; } foot -= 18; }
@@ -302,7 +327,7 @@ function drawTownHud(c) {
   if (G.banner && G.banner.t >= 0 && hMsgStage() === 'banner') hBigWords(c, uw, uh);   // (4.8: one thing at a time: 68-messages.js)
   hWakeHud(c, uw, uh);   // (down, in the keep, on the road home, the way back: 64-waking.js)
   hWheelHint(c, uw, uh);   // (Q tapped, not held: the hint. 65-orders.js)
-  hRestHud(c, uw, uh); hGoalArrow(c, uw, uh); hFollowHud(c, uw);   // (resting until dawn; the way to the task at hand when it is off the screen: 69-first-hour.js. Who the eye follows: 92-people.js)
+  hRestHud(c, uw, uh); if (!hGateArrows(c, uw, uh)) hGoalArrow(c, uw, uh); hFollowHud(c, uw);   // (resting until dawn; the way to the task at hand when it is off the screen: 69-first-hour.js. Who the eye follows: 92-people.js)
   hSightHud(c, uw, uh);   // (a blow from the edge of the screen, a fight of yours out of view: 74-sight.js)
   hDownHud(c, uw, uh);   // (4.13: a soldier down out of view, marked at the edge toward them: 80-wounds.js)
   if (HARMY.wheel) hWheelDraw(c);   // (4.6: the wheel of orders over everything but the tip, while Q is held: nothing written lies across it)
@@ -310,7 +335,7 @@ function drawTownHud(c) {
   // under the mouse: someone, or a lot not yet chosen (4.6: nothing while the wheel of orders is open; it would lie over it)
   if (!TOWN.tip && !over && !HARMY.wheel) {
     const f = TOWN.hoverFolk, hk = TOWN.hoverKey, q = TOWN.hoverUnit || HYARD.hov;
-    if (TOWN.place && (hk || TOWN.place.k !== 'gate')) TOWN.tip = hPlaceTip(hk);   // (on the land: will it go here)
+    if (TOWN.place && (hk || TOWN.place.k !== 'gate')) { TOWN.tip = hPlaceTip(hk); TOWN.tipFix = TOWN.placeAt; }   // (on the land: will it go here. 6.4: said under the card of what is in hand, never by the pointer over the warden or the hearth's E)
     else if (q && (cmd || !HWD.danger)) TOWN.tip = hUnitTip(q);
     else if (f && !(hk && S.lots[hk] && hk !== TOWN.sel)) TOWN.tip = hFolkTip(f);   // (their trade, their turn of mind, how they are at home: 55-homes.js. On a building, the building's: a press opens its card, 5.13)
     else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [['THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold], [g.lv ? HGATE[g.lv].n.toLowerCase() + (g.hp <= 0 ? ', broken through' : '') : 'open: click to close it with a gate', HUI.dim], ...hGateTipLines(hk === 'gw' ? -1 : 1)]; } }   // (being mended: 91-builders.js)
@@ -336,7 +361,7 @@ function hCardRect(hh) {
 function hCard(c, box) {
   const S = HS, key = TOWN.sel; if (!key) return; const i = hKeyI(key), far = abs(i) > hReach(), [x, y, w, h] = hCardRect(hCardHh(key)), L = S.lots[key];   // (the barracks' is taller: 81-muster.js)
   const title = key === 'gw' || key === 'ge' ? 'THE ' + (key === 'gw' ? 'WEST' : 'EAST') + ' ROAD' : key === '0p' ? 'THE HEARTH' : abs(i) > hReach() ? 'BEYOND THE LIGHT' : !L ? (key === HKEEP ? hKeepNm().toUpperCase() + "'S GROUND" : hKeyRow(key) === 's' ? 'OPEN GROUND' : S.ruins[key] ? 'OLD WALLS' : 'EMPTY PLOT') : L.up ? HB[L.k].lv[L.lv].n : hDef(L).n;
-  hPlate(c, x, y, w, h, 'panel', L && L.fire ? '#ff6b6b' : key === '0p' ? HUI.ember : null); box(x, y - 5, w, h + 5); hPlaque(c, x + w / 2, y - 5, title, { col: L && L.fire ? '#ffd0c8' : undefined });
+  hPlate(c, x, y, w, h, 'panel', L && L.fire ? '#ff6b6b' : key === '0p' ? HUI.ember : null); box(x, y - 5, w, h + 5); TOWN.tipBox = { x, y: y - 5, w, h: h + 5 }; hPlaque(c, x + w / 2, y - 5, title, { col: L && L.fire ? '#ffd0c8' : undefined });
   if (key === 'gw' || key === 'ge') hCardGate(c, x, y, w, h, key === 'gw' ? -1 : 1);
   else if (key === '0p') hCardFire(c, x, y, w, h);
   else if (far) {   // (a short card: when this ground is lit, and the way to the fire)
@@ -386,7 +411,7 @@ function hCardLot(c, x, y, w, h, key, L) {
   if (L.up) {
     hBar(c, tx, ly, tw - 8, 5, L.b, HUI.gold, { shine: 1, ticks: 4 }); ly += 11; const [ws, wc] = hSiteWord(key), left = hWorkLeft(key), on = hSiteOn(key);   // (52-works.js, 91-builders.js)
     drawText(c, fitText(ws, tw), tx, ly, wc); ly += 10;
-    drawText(c, fitText(left > 0 ? 'about ' + hSecsWord(left) + ' more at this pace' : !on ? 'a full crew raises it in ' + hSecsWord(hWorkFull(L.k, L.lv)) : G.dn <= .3 ? (hBldLit(key) ? 'the builders come by lamplight. stand by it to build' : 'a lamp by it would light it. stand by it to build') : 'stand by it to build, or free hands from a trade', tw), tx, ly, HUI.mute);
+    drawText(c, fitText(left > 0 ? hBuildLeftWords(key, left) : !on ? 'a full crew raises it in ' + hSecsWord(hWorkFull(L.k, L.lv)) : G.dn <= .3 ? (hBldLit(key) ? 'the builders come by lamplight. stand by it to build' : 'a lamp by it would light it. stand by it to build') : 'stand by it to build, or free hands from a trade', tw), tx, ly, HUI.mute);
     hQueueBtns(c, tx, by, x + w - 80 - tx, key);   // (SOONER, and the whole line in TOWN: 91-builders.js)
   } else if (tab === 1) (saw ? hCardSiege : hCardArms)(c, tx, ly - 1, tw, by - 2);
   else {
@@ -420,7 +445,7 @@ function hCardLot(c, x, y, w, h, key, L) {
 function hCardCouncil(c, tx, ly, tw) {
   const S = HS, R = S.res, T = R && hTechOf(R.id), teal = '#8ff5e6';
   // (the way to its page, at the top right, where a forge has its two faces)
-  { const lab = 'THE COUNCIL', bw = textW(lab) + (mobileDevice ? 30 : 42); hBtn(c, tx + tw - 11 - bw, ly - 15, bw, 11, lab, () => hLedger('upgrades'), { icon: HUI_IC.book, key: 'U', main: !T, tag: 'btn:council', tip: [['THE COUNCIL', HUI.gold, HUI_IC.book], ['UPGRADES in the ledger: all it could learn, and what each would do', HUI.dim]] }); }
+  { const lab = 'THE COUNCIL', bw = textW(lab) + (mobileDevice ? 30 : 42); hBtn(c, tx + tw - 11 - bw, ly - 15, bw, 11, lab, () => hLedger('upgrades'), { icon: HUI_IC.book, key: hKeyLetter('upgrades'), main: !T, tag: 'btn:council', tip: [['THE COUNCIL', HUI.gold, HUI_IC.book], ['UPGRADES in the ledger: all it could learn, and what each would do', HUI.dim]] }); }
   c.drawImage(HUI_IC.flask, tx, ly);
   if (T) {
     drawText(c, touchFitLabel('LEARNING: ' + T.n, tw - 12), tx + 11, ly, teal); ly += 11;
@@ -464,9 +489,9 @@ function hCardWork(c, tx, ly, tw, key, L, d) {
   { const s = n >= hands ? hJobCapWord(L) : n < hands && n < want ? hJobOpenWhy(key) : ''; if (s) drawText(c, fitText(s, tx + tw - bx - 32), bx + 32, ly + 2, n >= hands ? HUI.dim : HUI.mute); }   // (every card at its cap says so; else why a place stands empty)
   ly += 15;
   // what goes in, and what comes out
-  { let fx = tx; if (m) { for (const r in m.in) { c.drawImage(HICON[r], fx, ly); drawText(c, String(m.in[r]), fx + 10, ly + 1, HS.stock[r] >= m.in[r] ? HUI.text : HUI.bad); fx += 16 + textW(String(m.in[r])); } c.drawImage(HUI_IC.arrow, fx, ly + 1); fx += 9; }
+  { let fx = tx; if (m) { for (const r in m.in) { c.drawImage(HICON[r], fx, ly); drawText(c, String(m.in[r]), fx + 10, ly + 1, hStockN(r) >= m.in[r] ? HUI.text : HUI.bad); fx += 16 + textW(String(m.in[r])); } c.drawImage(HUI_IC.arrow, fx, ly + 1); fx += 9; }
     c.drawImage(HICON[out], fx, ly); const s = '~' + round(rate * (n ? 1 : 0)) + ' ' + out + ' a day'; drawText(c, s, fx + 10, ly + 1, n ? HRES_COL[out] : HUI.mute); fx += 14 + textW(s);
-    if (inR(tx, ly - 1, fx - tx, 10)) TOWN.tip = [[(m ? m.n : 'BRINGS IN ' + out.toUpperCase()), HRES_COL[out], HICON[out]], [m ? Object.keys(m.in).map(r => m.in[r] + ' ' + r).join(' and ') + ' from the store make one ' + out : 'carried in from past the lamps', HUI.paper], ['each pair of hands: ~' + round(hLotDay(L, 1)) + ' a day, as things stand', HUI.dim], ...(HS.hungry > 6 && out !== 'food' ? [['hungry folk work at half pace', HUI.bad]] : [])]; }
+    if (inR(tx, ly - 1, fx - tx, 10)) TOWN.tip = [[(m ? m.n : 'BRINGS IN ' + out.toUpperCase()), HRES_COL[out], HICON[out]], [m ? Object.keys(m.in).map(r => hResN(m.in[r], r)).join(' and ') + ' from the store make one ' + out : 'carried in from past the lamps', HUI.paper], ['each pair of hands: ~' + round(hLotDay(L, 1)) + ' a day, as things stand', HUI.dim], ...(HS.hungry > 6 && out !== 'food' ? [['hungry folk work at half pace', HUI.bad]] : [])]; }
   ly += 11;
   if (L.short && n) { drawText(c, 'idle: nothing in the store to work with', tx, ly, HUI.bad); ly += 10; }
   // a workshop with more than one work: choose it
@@ -499,13 +524,16 @@ function hCardFire(c, x, y, w, h) {
   const fits = !N || textW(!S.fire ? 'LIGHT' : 'RAISE') + 32 + hCostW(N.c) <= x + w - 10 - tx, ky = by - (fits ? 18 : 30);
   // (5.17: the world's own traits, by name, and what any of them does here, where there is room: over them, the lot. 90-flow.js)
   { const T = hTraitLines(), lw = x + w - 10 - tx; if (S.fire && T && ly + 9 <= ky - 1) { drawText(c, 'LAND', tx, ly, HUI.mute); drawText(c, fitText(T.names.toLowerCase(), lw - 32), tx + 32, ly, '#8ff5e6'); if (inR(tx, ly - 1, lw, 10)) TOWN.tip = hTraitTip(); ly += 10;
-    if (T.here.length && ly + 9 <= ky - 12) { drawText(c, fitText(T.here[0].toLowerCase(), lw), tx, ly, HUI.dim); ly += 10; } } }
+    if (T.here.length) { const L = wrapText(T.here[0].toLowerCase(), lw); if (ly + 9 * L.length <= ky - 12) { L.forEach(l => { drawText(c, l, tx, ly, HUI.dim); ly += 9; }); ly += 1; } } } }   // (6.3: whole where there is room, else not at all: LAND's tip has it)
   if (S.fire >= 2) {   // a companion, out of the fire itself
     const why = hKinWhy(), lab = 'EMBERKIN', bw = textW(lab) + 26; hBtn(c, tx, ky, bw, 14, lab, hKindle, { off: !!why, icon: HUI_IC.fire, why, tip: [['KINDLE AN EMBERKIN', '#ffb04a', HUI_IC.fire], ['a little of your fire on two legs: it goes where you go and fights what you fight', HUI.dim]] });
     const cw2 = hCostRow(c, HKIN_COST, tx + bw + 6, ky + 4, false); drawText(c, S.kin.length + ' of ' + hKinCap(), tx + bw + 14 + cw2, ky + 4, '#ffb04a');
   }
   // (2.9: what each thing here is for, in a line, where there is room for one)
-  if (S.fire && ly + 9 <= ky - 1) { const one = S.fire >= 2 ? 'salve: heals you where you stand · emberkin: a little fire that fights beside you' : 'salve: heals you where you stand. costs are beside each button'; drawText(c, fitText(one, x + w - 10 - tx), tx, ky - 10, HUI.mute); }
+  // (6.3: on one line where it fits, else a line to each thing, whole; a thing with no room left is not said: its button's tip says it)
+  if (S.fire) { const P = S.fire >= 2 ? ['salve: heals you where you stand', 'emberkin: a little fire that fights beside you'] : ['salve: heals you where you stand. costs are beside each button'], lw = x + w - 10 - tx, one = P.join(' · ');
+    const L = []; for (const q of textW(one) <= lw ? [[one]] : P.map(p => wrapText(p, lw))) if (ly + 9 * (L.length + q.length) <= ky - 1) L.push(...q);
+    L.forEach((l, i) => drawText(c, l, tx, ky - 10 - (L.length - 1 - i) * 9, HUI.mute)); }
   if (N) {
     const first = !S.fire, can = first ? S.stock.wood + S.pack.wood >= N.c[0] : !hFireWhy();
     hRaiseRow(c, tx, by, x + w - 10 - tx, first ? 'STRIKE THE SPARK' : 'RAISE: ' + N.n, first ? 'LIGHT' : 'RAISE', N.c, hRaiseFire, { off: !can, main: can, icon: HUI_IC.up, why: first ? 'not enough wood' : hFireWhy(), tag: 'btn:raise fire', tip: [[hFireLad(S.fire + 1), HUI.gold, HUI_IC.fire], [first ? 'the wood in your pack counts' : S.fire + 1 <= 7 ? 'its light claims more land to build on' : 'the light reaches as far as it ever will: this is for what it means', HUI.dim], ...(first ? [] : hFireNeedTip())] }, first);   // (5.8: have/need for every thing it wants, greyed or not)
@@ -542,6 +570,6 @@ function hCardArms(c, tx, ly, tw, by) {
 function touchFitLabel(s, w) { if (s.length <= 3 || textW(s) <= w) return s; const t = fitText(s, w); return t.length >= 5 ? t : s.slice(0, 3); }
 const HSALVE_MAX = 5, HPOT_MAX = 4;
 // (an apothecary lets you carry more, for half the food: 36-buildings.js)
-function hSalveWhy() { const S = HS; return S.gear.salve >= hSalveMax() ? 'you carry all you can' : S.stock.food < hSalveFood() ? 'not enough food' : hLack(HGEAR_SALVE.c) ? 'not enough ' + hLack(HGEAR_SALVE.c) : ''; }
-function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } hPay(HGEAR_SALVE.c, 'a salve'); S.stock.food -= hSalveFood(); hGoalSpent(hC({ food: hSalveFood() }), 'a salve'); S.gear.salve++; S.told.salve1 = 1; sfx('craft', 0); hSay('A salve, boiled down over the fire. You carry ' + S.gear.salve + '.', '#7ddc6f'); G.dirty = true; }   // (5.15, 5.18: BOIL A SALVE is done, and the food it took is told of: 93-goals.js)
+function hSalveWhy() { const S = HS; return S.gear.salve >= hSalveMax() ? 'you carry all you can' : hStockN('food') < hSalveFood() ? 'not enough food' : hLack(HGEAR_SALVE.c) ? 'not enough ' + hLack(HGEAR_SALVE.c) : ''; }
+function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } hPay(HGEAR_SALVE.c, 'a salve'); S.stock.food = max(0, S.stock.food - hSalveFood()); hGoalSpent(hC({ food: hSalveFood() }), 'a salve'); S.gear.salve++; S.told.salve1 = 1; sfx('craft', 0); hSay('A salve, boiled down over the fire. You carry ' + S.gear.salve + '.', '#7ddc6f'); G.dirty = true; }   // (5.15, 5.18: BOIL A SALVE is done, and the food it took is told of: 93-goals.js)
 

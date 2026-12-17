@@ -95,7 +95,7 @@ function hConquer(s, K, x, y) {
   const ore = C.ore[rank]; if (ore) { const g = {}; let full = 0; for (const r in ore) { g[r] = hAdd(r, ore[r]); if (g[r] < ore[r]) full = 1; } got.push(['Out of its forge, to your store: ' + (hGoods(g) || 'nothing') + (full ? ' (the store is full: the rest is left)' : '') + '.', HUI.gold]); card.push(['Out of its forge, to your store: ' + (hGoods(g) || 'nothing') + (full ? ' (the store is full)' : ''), HUI.gold, HICON[Object.keys(ore)[0]] || HICON.iron]); }
   // what its warlock kept
   const sp = hConqSpells(s, C.spells[rank] | 0);
-  if (sp.length) { got.push(['From its warlock\'s shelf, ' + HPATH[HSPELL[sp[0]].p].n.toLowerCase() + ': ' + sp.map(k => HSPELL[k].n).join(' and ') + '. In the grimoire' + (mobileDevice ? '' : ' (B)') + '.', HPATH[HSPELL[sp[0]].p].col]); card.push(['A spell: ' + sp.map(k => HSPELL[k].n).join(' and ') + ', in the grimoire' + (mobileDevice ? '' : ' (B)'), HPATH[HSPELL[sp[0]].p].col, HUI_IC.book]); }
+  if (sp.length) { got.push(['From its warlock\'s shelf, ' + HPATH[HSPELL[sp[0]].p].n.toLowerCase() + ': ' + sp.map(k => HSPELL[k].n).join(' and ') + '. In the grimoire' + hKeyAfter('forge') + '.', HPATH[HSPELL[sp[0]].p].col]); card.push(['A spell: ' + sp.map(k => HSPELL[k].n).join(' and ') + ', in the grimoire' + hKeyAfter('forge'), HPATH[HSPELL[sp[0]].p].col, HUI_IC.book]); }
   // the cart each morning (an outlaws' camp: 41-castles.js hCastleCarts): what tomorrow's carts bring more than before
   if (s.kind === 'camp' && K) { const c1 = hCartSum(), d = {}; for (const r in c1) d[r] = c1[r] - (cart0[r] | 0); const w = hGoods(d); if (w) card.push(['A cart each morning: +' + w.replace(/, /g, ', +') + ' a day', HRES_COL.food, HICON.food]); }
   // the roads
@@ -109,7 +109,7 @@ function hConquer(s, K, x, y) {
   // banner, standing until it is closed: 68-messages.js)
   if (TOWN.report && TOWN.report.site === s.id) TOWN.report = null; TOWN.repq = TOWN.repq.filter(q => q.site !== s.id);
   hTell('WHAT THIS OPENED', HUI.gold, card, 60, { stay: 1, ic: HUI_IC.star, site: s.id });
-  hLog('Taken: ' + hSiteName(s) + '. ' + got.map(q => q[0]).join(' '), '#ffd35a');
+  hLog('Taken: ' + hSiteName(s) + '. ' + got.map(q => q[0]).join(' '), '#ffd35a', 1);   // (6.11: one of the lines that matter most: QUESTS > IMPORTANT)
   return got;
 }
 // (4.8) the forge's card, on its ARMS face, from the card of what a stronghold opened

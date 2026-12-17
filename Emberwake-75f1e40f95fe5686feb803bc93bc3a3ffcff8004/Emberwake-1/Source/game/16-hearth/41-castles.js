@@ -466,7 +466,7 @@ function hCastleBand(q) {
 function hCastleSpawn(s, K, V, L, rv) {
   const comp = hSiteComp(s), roles = hCastleRoles(K, comp), dead = hCastleDead(L, comp, roles), Q = {};
   const sd = { team: hCastleTeam(s), col: hCastleCol(s), str: rv ? rv.str : 1 + s.lv * 1.3, tier: rv ? hTier(rv) : clamp(s.lv - 1, 0, 2) };
-  Object.assign(V, { k: K, comp, Q, res: [], sd, alarm: 0, resT: 0 });
+  Object.assign(V, { k: K, comp, Q, res: [], sd, alarm: 0, sg: 0, resT: 0 });
   comp.forEach((cls, i) => {
     if (dead & (1 << i)) return; const r = roles[i]; if (r === 'res') { V.res.push(i); return; }
     const q = Q[r] || (Q[r] = hCastleSquad(s, K, r, rv, sd)), p = q.wb.post, k = q.units.length, u = hCastleMan(s, K, cls, i, p[0] + ((k * 37) % 46) - 23, p[1] + ((k * 53) % 22) - 11, rv, sd);
@@ -490,8 +490,12 @@ function hCastleTurnOut(s, K, V, rv) {
 }
 // the horn: somebody of yours is hacking at the gate, is over the wall, or has struck one of theirs. The yard and the
 // patrol go to stand behind the gate, and the reserve turns out
-function hCastleAlarm(s, u) {
-  const V = HSITE.live[s.id], K = hCastleOf(s); if (!V || !K || !V.k || V.alarm || hLandOf(s).own) return; if (u && (u.team !== 0 || u.onlineRemote)) return;
+// (6.10) sg: the siege itself has begun (its gate struck, a tower taken, its fires or tents or walls set upon), or someone of
+// yours is in over its walls: only from then does the plate under the boss bar show (51-siege.js hSiegeNow). A horn at a
+// skirmish outside, or at a scout's approach, is not a siege
+function hCastleAlarm(s, u, sg) {
+  const V = HSITE.live[s.id], K = hCastleOf(s); if (V && K && (u ? u.team === 0 && (sg || hCastleIn(K, u.x, u.y)) : sg)) V.sg = 1;
+  if (!V || !K || !V.k || V.alarm || hLandOf(s).own) return; if (u && (u.team !== 0 || u.onlineRemote)) return;
   V.alarm = HU.t; V.resT = HU.t + 30; hConqWatch(s);   // (who of yours was there when the horn went: told afterwards, 53-conquest.js)
   for (const r of ['yard', 'patrol']) { const q = V.Q[r]; if (!q || q.gone) continue; const W = q.wb; W.post = [K.gate.x + (r === 'yard' ? 14 : -20), K.yS - (r === 'yard' ? 28 : 44), PI / 2]; W.patrol = null; W.form = 'line'; q.pace = .92; if (!q.fn && W.st === 'guard') W.st = 'idle'; }
   const c = HU.cmd; if (c && hypot(c.x - K.x, c.y - K.y) < 560) { sfx('horn', 0); hSay('A horn at ' + hSiteName(s) + (V.res.length ? ': its barracks are turning out.' : ': they know you are here.'), '#ff9a8a'); }
@@ -506,9 +510,9 @@ const hGateK = (u, wood) => { const kit = u ? u.kit : 'fist'; return u && u.ram 
 function hCastleGateHurt(b, dmg, u) {
   const s = HC.sites[b.cz], K = s && hCastleOf(s); if (!K) return; const L = hLandOf(s), inner = !!b.inner, wood = HCT[K.tier].timber, k = hGateK(u, wood);
   const full = inner ? HCT_IN : K.ghp, was = hCastleGateHp(s, K, inner); if (was <= 0) return; const now = max(0, was - dmg * k * hTreeRamK(u) / full);   // (siege craft: 46-trees.js)
-  if (inner) L.gi = now; else L.g = now; L.gd = hTownDay(); b.flash = 5; b.hitT = HU.t; G.dirty = true; hCastleAlarm(s, u);   // (gd: the day it was last struck. Let be a while after: hCastleMend)
-  if (u === HU.cmd && !HS.told.cgate) { HS.told.cgate = 1; say(wood ? 'A gate of logs: an axe goes through it fastest, and a torch burns it. Your soldiers hack at a shut gate of their own accord.' : 'Stone, and oak bound with iron: a sword hardly marks it. Axes and mauls break a gate; your soldiers hack at it of their own accord, under the bows on its towers.'); }
-  if (now <= 0) { b.open = true; sfx('brk', 0); G.shake = max(G.shake, 4); hFx('burst', (b.x0 + b.x1) / 2, b.y0, { life: 22 }); hSay((inner ? 'The inner gate of ' : 'The gate of ') + hSiteName(s) + ' is broken through!', '#ffd35a'); hGateFall(s, K, inner); }   // (4.7: their captain shouts, and the yard comes out: 86-siege-tools.js)
+  if (inner) L.gi = now; else L.g = now; L.gd = hTownDay(); b.flash = 5; b.hitT = HU.t; G.dirty = true; hCastleAlarm(s, u, 1);   // (gd: the day it was last struck. Let be a while after: hCastleMend)
+  if (u === HU.cmd && !HS.told.cgate) { HS.told.cgate = 1; hNarrate(wood ? 'A gate of logs: an axe goes through it fastest, and a torch burns it. Your soldiers hack at a shut gate of their own accord.' : 'Stone, and oak bound with iron: a sword hardly marks it. Axes and mauls break a gate; your soldiers hack at it of their own accord, under the bows on its towers.', () => hCastleGateHp(s, K, inner) > 0); }   /* (6.15: only while that gate still stands) */
+  if (now <= 0) { b.open = true; sfx('brk', 0); G.shake = max(G.shake, 4); hFx('burst', (b.x0 + b.x1) / 2, b.y0, { life: 22 }); hSay((inner ? 'The inner gate of ' : 'The gate of ') + hSiteName(s) + ' is broken through!', '#ffd35a', { imp: 1 }); hGateFall(s, K, inner); }   // (4.7: their captain shouts, and the yard comes out: 86-siege-tools.js)
 }
 // how each gate stands: broken; open to all where nobody holds the place any more, or in a peace; shut to all but the
 // garrison otherwise (and to all but yours once it is yours). Its doors stand open while one of its own goes through
@@ -556,7 +560,7 @@ function hCastleBows(s, K, V, L, rv) {
       let foe = 0, mine = 0, close = 0; const ld = T.lad, LR = BALANCE_CONFIG.siege.ladder;
       hNear(fx, fy, 64, o => { if (!hAlive(o) || o.calm || o.onlineRemote || o.ram) return; const d = hypot(o.x - fx, o.y - fy); if (o.team === team) { if (d < 64) mine = 1; if (d < LR.guard) close = 1; } else if (o.team === 0) { if (ld && hypot(o.x - ld[0], o.y - ld[1]) < LR.reach) foe = 2; else if (d < 36 && hCastleIn(K, o.x, o.y)) foe = max(foe, 1); } });
       T.storm = foe && !(foe === 2 ? close : mine) ? T.storm + hTreeStorm() * (foe === 2 ? LR.k : 1) : max(0, T.storm - 3);   // (scaling ladders: 46-trees.js; a ladder of yours on top)
-      if (T.storm >= BALANCE_CONFIG.siege.tower.storm) { T.down = 1; hSay('The ' + nm + ' is taken: its bow is silent.', '#ffd35a'); if (abs(fx - TOWN.camX) < 420) sfx('brk', 0); hCastleAlarm(s, null); return; }
+      if (T.storm >= BALANCE_CONFIG.siege.tower.storm) { T.down = 1; hSay('The ' + nm + ' is taken: its bow is silent.', '#ffd35a'); if (abs(fx - TOWN.camX) < 420) sfx('brk', 0); hCastleAlarm(s, null, 1); return; }
     }
     if (T.cdT > HU.t) return;
     // (the bowman shoots as the town's towers do: from where he stands, and he is not one anyone can turn on, so dead to hAlive)
@@ -620,7 +624,7 @@ function hCastleNear(s, K, L, put) {
   for (const p of K.loot) {
     if (K.inner && (p.y < K.inner.y) !== ward) continue;
     if (!hCastleOpened(L, p)) { if (!hCastleWatched(s, p)) put(p.x, p.y, 24, { label: 'break open ' + HCLOOT[p.role], ref: 'cl' + s.id + ':' + p.i, hold: 70, h: 22, act: () => hCastleBreak(s, K, p) }); }
-    else if (rest) put(p.x, p.y, 24, { label: 'carry off the rest of the spoils', ref: 'cr' + s.id, hold: 40, h: 22, act: () => hSiteTake(s) });
+    else if (rest) { const full = hPackN() >= hPackCap(); put(p.x, p.y, 24, full ? { label: 'the rest of the spoils: your pack is full', why: 1, grey: 1, ref: 'cr' + s.id, h: 22, act: () => sfx('deny') } : { label: 'carry off the rest of the spoils', ref: 'cr' + s.id, hold: 40, h: 22, act: () => hSiteTake(s) }); }   // (6.7: a full pack greys it, and the road home from here shows over it)
   }
   if (s.kind === 'camp' && L.c && !L.own) put(K.fire[0], K.fire[1], 28, { label: 'raise the banner of Hearthhold on its wall', ref: 'cb' + s.id, hold: 90, h: 24, act: () => hCastleRaise(s, K) });
   hSiegeNear(s, K, L, put);   // (its braziers, and its barracks set alight: 51-siege.js)
@@ -630,7 +634,7 @@ function hCastleNear(s, K, L, put) {
 function hCastleRaise(s, K) {
   const L = hLandOf(s); if (L.own) return false; L.own = 1; G.dirty = true; sfx('quest', 0); sfx('horn', 0); hFx('ring', K.fire[0], K.fire[1] - 6, { life: 30, r: 34, col: '#ffd35a' });
   G.banner = { text: 'THE ' + K.tier.toUpperCase() + ' IS YOURS', sub: 'your banner is on its wall and your bows are on its towers. a cart will come home from it each morning', t: 0 };
-  hSay('Your banner goes up over the ' + K.tier + '. It is Hearthhold\'s now.', '#ffd35a'); hNews("An outlaws' " + K.tier + ' in ' + HC.regs[s.reg].name + ' flies the banner of Hearthhold now.', '#ffd35a');
+  hChron('Your banner goes up over the ' + K.tier + '. It is Hearthhold\'s now.', '#ffd35a'); hNews("An outlaws' " + K.tier + ' in ' + HC.regs[s.reg].name + ' flies the banner of Hearthhold now.', '#ffd35a');
   hConquer(s, K, K.fire[0] + 14, K.fire[1] + 4);   // (the land about it, its road, what it opens, and the banner climbing: 53-conquest.js)
   return false;
 }

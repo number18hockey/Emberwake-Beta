@@ -287,6 +287,9 @@ const BALANCE_CONFIG = {
   work: {
     near: 40, crew: [1, .7, .5], warden: 1, spark: 24,
     secs: { gear: [14, 20, 28, 38, 50, 60], shield: 12, pot: 8, tool: [12, 18, 26, 34, 40], master: 60, army: [30, 45, 60, 80, 100, 120], rune: 20, runeArmy: 45, brew: 12, ink: 30 },
+    // (6.2) a time shown for work the dark slows (16-hearth/52-works.js hReadyWords): walked forward by the clock in steps of
+    // `step` ticks, `steps` of them at most (two days and a half); words: the time of day it is said by, to each point of the clock
+    ready: { step: 120, steps: 750, words: [[.06, 'dawn'], [.13, 'early morning'], [.2, 'mid-morning'], [.3, 'late morning'], [.4, 'midday'], [.47, 'early afternoon'], [.54, 'late afternoon'], [.66, 'dusk'], [.8, 'nightfall'], [.94, 'the dead of night'], [1, 'first light']] },
     // (5.1) the builders (16-hearth/91-builders.js). Each list is by the builders' lodge's level: none, a carpenter's hut,
     // a builders' lodge, a master builders' hall
     builders: {
@@ -552,6 +555,42 @@ const BALANCE_CONFIG = {
     // fight ticks) pulses on the corner map and has an arrow at the edge
     edge: { inner: .7, t: 120, fight: 150 }
   },
+  // ---- a camera you can trust (6.9, and the camera's half of 6.2; 16-hearth/82-camera.js) ----
+  cam: {
+    // zoom: base is the zoom that shows about px pixels of the world from the top of the screen to the bottom (never less
+    // than 2). On foot the wheel goes out to min (it stopped at 2: at 1280x720 it could only go in) and in to base + up,
+    // in whole steps so the pixels stay crisp. The command view keeps its own rule: a step further out than on foot
+    zoom: { px: 350, min: 1, up: 2 },
+    // ease: the share of the way to where it wants to be that the view closes each tick of the game (it was each frame
+    // drawn: twice as fast at 120 Hz as at 60, half as fast on a phone at 30). still: the share while the warden stands
+    // (slower than stillV px a tick); settle: within this many pixels of the screen it is there, and stops dead
+    ease: .14, still: .3, stillV: .15, settle: .5,
+    // lead: the view runs ahead of the way you go, eased in at `in` a tick and back at `out` once you stop (it was .045
+    // both ways, a frame: the view drifted on for a second after you stopped, and a click landed on something else);
+    // under `rest` pixels of the world once you stop, it is none at all (the view stops dead, not a hair a tick)
+    lead: { in: .045, out: .25, rest: .1 },
+    // threat: a known threat near (a great foe whose bar is up; a stronghold whose horn has gone, with you at its walls)
+    // draws the view k of the way toward it, aimed to stand it in the middle of what the bars across the top leave of the
+    // screen (top: what they cover, in the interface's pixels). The warden is kept no nearer the sides than `side` of the
+    // width, its feet no lower than `low` of the height from the bottom, its head `pad` under the bars
+    threat: { k: .6, side: .25, low: .2, top: 85, pad: 20 },
+    warm: 3, wait: 30, pad: 64,   // the wheel out: the wider view waits until the ground it takes in (and `pad` pixels of the world round it, for the lean and the lead) is painted, `warm` squares a frame, `wait` frames at most (a bare square was seen for a frame)
+    panMost: 6,   // from above (TAB) the keys move the view 13 pixels of the screen each 60th of a second, whatever the frames: after a stall of the page, no more than this many 60ths at once
+    // fog: by day what nobody of yours has seen lies under a light mist (alpha `day`, colour dayCol), not the near-dark
+    // it is by night (it was .9 of a dark grey at noon too: from above, at 10 in the morning, the land looked like night)
+    fog: { day: .5, dayCol: [96, 98, 116] }
+  },
+  // ---- menus and pausing (6.12; 16-hearth/83-holds.js) ----
+  hold: {
+    book: 0,   // how fast the day runs while the ledger (B T K F U J L) or the realm (R) is open: 0, it waits, as over the war table and THE ROAD (it ran on at 1x: on a phone, morning to afternoon)
+    esc: 600,   // an Escape within this many ms of the real clock after a panel, a question or a card was shut (by Escape, or by a press) opens no pause menu: a stray second press
+    world: 600,   // ticks THIS WORLD's card stands at the start of a new world (10 s at 1x); it gives way at once to a banner, a card or a toast
+    worldMin: 240,   // put away before it had stood this many ticks (4 s), it comes again at the next quiet moment
+    worldAgain: 3,   // ...but no more often than this: then the pause menu's THIS WORLD and the hearth's card keep it
+    worldBy: 2400,   // ticks after the line that names the traits (40 s at 1x) within which the card must come, or it does not: it is for the start, never in between later things
+    press: 250,   // ms: a panel, a question or a card gone within this long of a press of a key, a button or a finger was shut by it (a click on its x), as by Escape
+    deny: 40   // ticks: a number across the top pressed with foes near says 'not now' over the warden, and not again until that word is this old
+  },
   // ---- spells explained (3.7; 16-hearth/75-spells.js) ----
   spell: {
     // say: a word over the warden for a cast that did not go (NEEDS 8 ESSENCE, READY IN 0.5s, TOO FAR) is not said
@@ -747,6 +786,20 @@ const BALANCE_CONFIG = {
     wear: { k: .45, most: .6, gate: .3, str: .3 }   // a party thrown back still wears the place down: at least one of those holding it (k times the odds' ratio of them, at most `most`); a stronghold's gate loses this share; a rival this much strength
   },
   //
+  // ---- the map on M, the war table one tab over (brief 6.8, 6.13: 16-hearth/97-map.js) ----
+  //
+  map: {
+    zoom: [.5, 1, 2, 3],   // the map's scales, in screen pixels for each tile of the country (16 world pixels): the wheel and the + / - buttons step through them
+    at: 2,   // the scale the map opens at, the first time (an index into zoom): near enough to see the town's roads
+    rumours: 3,   // pins for the nearest places folk tell of (a spell or rune found there, from the SPELLS and RUNES pages), at most this many
+    walls: 1800,   // ticks the minimap's walls blink, with "the walls are wider" under it, after the walls move out
+    news: 6,   // pins on the war table for places WORD ON THE ROAD named that are still in fog, at most this many
+    riftNear: 300,   // world pixels: a word of the road this near an open shadow rift wears no pin of its own (the rift's mark is there)
+    here: 120,   // world pixels: a place nearer you than this is "here" on the map's side column, not "a short way" off
+    look: 30,   // ticks between looks at how wide the walls stand: "the walls are wider" comes at most this late after they move
+    bright: .16   // how much the war table lifts the land of a region you have seen (0: as dark as the map)
+  },
+  //
   // ---- raids with a decision in them (brief 4.9: 78-twists.js) ----
   //
   twists: {
@@ -809,6 +862,10 @@ const BALANCE_CONFIG = {
     warm: { every: 10, hp: 1.5, away: .35, whole: .17 }   // with no foe near and no blow for a while you mend: this much every so many ticks by a lit fire at home (the warmth mark on your health), and away, below half health, this much, and above half whole (3.3: on to full, about 1 a second. 15-warden.js)
   },
   //
+  // ---- THE REALM's talk, led by what touches you (16-hearth/24-realm-ui.js hRealmLead. Brief 6.14) ----
+  realmLead: {
+    hit: 1   // a hearth whose gate broke within this many of the realm's days leads the talk (it is weaker while it mends)
+  },
   msg: {
     early: 600,   // a town's first so many seconds of play: in them no more than `layers` layers of words stand at once
     layers: 2,   // the layers of words that may stand at once in those minutes (the banner, the fire's words, a toast, the news)
@@ -825,6 +882,36 @@ const BALANCE_CONFIG = {
     spellWait: 2700,   // the first spell's lesson waits for the first building to be laid out, or this long (45 s) at most
     dockNames: 10800,   // after the dock gains a button, it keeps every button's name this long (3 min) even where they are cramped
     hint: 2   // a hint about a tool the warden has (salves, the emberkin, the bolt, a second field, the Houses) is given this often per town at most
+  },
+  //
+  // ---- what E is for, when more than one thing is in reach (6.7: 15-warden.js hNearPick) ----
+  //
+  prompt: {
+    goal: 24,   // a thing within this many pixels of where the task at hand points comes first: the goal's own action beats the road
+    close: 20,   // a second thing in reach is named under the prompt (tap: it, or hold: it) when it counts no more than this many pixels further than the first
+    banked: 120   // after your pack goes into the store, E at the hearth opens its card for this long (2 s), never the road or the night's rest: a press meant to put the pack down does one thing
+  },
+  //
+  // ---- the HUD telling the truth (6.10: 8-panels.js, 15-warden.js, 91-builders.js) ----
+  //
+  hud: {
+    danger: { r: 170, near: 70, hurt: 180 },   // the day is held at 1x only by a foe within r that knows you are there: one coming at you, one within near, a band that has seen you, or a blow from a foe within hurt ticks. Calm beasts and game never
+    trail: 160,   // a squad following you more than this many pixels back says FOLLOWING, so far BACK on its strip instead of WITH YOU
+    salve: 240,   // H with no salve left says so over you, at most once in this many ticks
+    night: 90,   // the line saying what the town does by night is read again every so many ticks
+    noFood: 1200   // once the food has run out, the stores on the top bar keep NO FOOD's room this many ticks (20 s) after, so they do not jump to and fro as a trickle comes in and is eaten
+  },
+  //
+  // ---- the chronicle and the news (6.11: 35-ledger.js hLog, 1-hearth.js hSay, 18-wartable.js hNews) ----
+  //
+  log: {
+    merge: 12,   // a line said again on the same day while it is among the chronicle's newest so many lines is folded into it ("(×16)") and comes back to the top
+    most: 120,   // the chronicle keeps this many lines; past it the oldest go
+    gap: 600,   // a line said again on the same day within this many ticks (10 s) of the last time is folded into it wherever it stands: a warning said over and over is one line
+    life: 330,   // how long a line stands in the news at the top left, in ticks (said again while it stands, it comes back to the top instead of standing twice)
+    long: 900,   // the great hints (the tents to burn, a hall that could be answered now) stand this long there (15 s), the newest of them the last line to give way
+    keep: 60,   // QUESTS, IMPORTANT keeps this many lines (deaths, gates, raids, strongholds), saved with the town
+    news: 12   // the war table's WORD ON THE ROAD keeps this many lines (it kept 8: a busy day pushed a raid off it)
   },
   //
   // ---- gathering out in the country (16-hearth/15-warden.js, 10-country.js) ----
@@ -943,7 +1030,7 @@ const BALANCE_CONFIG = {
   hands: {
     to: 'need',   // where a newcomer goes in a new town, or one saved before the board: 'need' (to the first yard on the list with an open place, as it always was: a town that runs itself) or 'free' (they stand free until moved)
     feed: ['food', 'wood'],   // the trades that feed the town, food and the fire's wood: a red line on the board when nobody works one, and their last hands are never taken unasked (2.13)
-    follow: { ease: .14, stop: 24 },   // the eye that follows one of the town: the share of the way it closes each frame (as the view on the warden), and how far the warden walks, in pixels, before it lets go
+    follow: { ease: .14, stop: 24 },   // the eye that follows one of the town: the share of the way it closes each tick of the game (as the view on the warden: 6.2, it was each frame), and how far the warden walks, in pixels, before it lets go
     pick: 4,   // a press this many pixels outside a building's edge still opens its card (5.13: a field is a thin row of crops)
     self: 14,   // but within this many pixels of the warden it is a blow: one stood on the drill yard's ground in front can still strike
     front: { barracks: 24 },   // the ground in front of a building that a press takes for it: the drill yard's straw men stand there (81-muster.js hYardSpot)
@@ -959,5 +1046,25 @@ const BALANCE_CONFIG = {
     keep: 16,   // how many goals' high marks are kept (what each has shown, so that it never goes back: 5.18)
     spent: 12,   // how many of the last prices paid are kept, to say where a goal's things went
     dusk: .48   // the first evenings, from this time of the clock (dusk falls at .54), a warden out of the town is told to be home by dark
+  },
+  //
+  // ---- words, tips and numbers a player can read (6.3, 6.4, 6.6: 16-hearth/20-ui.js, 8-panels.js, 35-ledger.js) ----
+  //
+  readable: {
+    tipGap: 3,   // a tip moved off the pointer stands this many pixels clear of its panel, or of the thing pointed at
+    tipBig: .25,   // a press-box over this share of the screen is a backdrop (a panel's body, the world): a tip may lie over it
+    tipOnIt: 50,   // what it costs a place for a tip to lie over the thing pointed at, or under the pointer: only where nothing else will do
+    tipCol: 8,   // a button or row in another column than the thing pointed at counts this many times over, for a tip that would cover it
+    tipNext: 8,   // the row under the thing pointed at, in its own column, counts this many times over: it is read next (those above are read)
+    tipIn: .3,   // what lying wholly inside its own panel costs a tip (a card's tip had rather stand over the world, clear of the card's words)
+    tipMinW: 212,   // in a panel a tip's lines wrap to the width of the thing pointed at, or this many pixels if that is narrower (the 200 its lines are written to, and its margins: a line is never broken twice)
+    rawDp: 3,   // a number written with this many places after the point is a raw one, and is rounded before it is shown (hNumTidy)
+    popMin: 1,   // a gain smaller than this makes no pop over the world (the store still takes it; the top bar shows it when it adds up)
+    newsMost: 6,   // the most lines one line of news may take in the column; a longer one waits in the chronicle (never cut)
+    newsWide: 280,   // a line of news that will not fit the column whole is tried this wide before it is left to the chronicle
+    arrowW: 150,   // the arrow at the screen's edge toward the goal: its words (the goal's whole name, and how far) wrap at this width
+    shrink: .74,   // a line that would not fit is drawn smaller, down to this share of its size, before it is wrapped (and it is never cut)
+    barMin: 30,   // a goal's bar is never shorter than this beside its counter: a counter that would leave it less stands on a line of its own
+    alsoMost: 2   // the goal card's "also:" line (what comes after the task at hand) shows only when it fits whole in this many lines
   }
 };

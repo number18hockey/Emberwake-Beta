@@ -47,11 +47,12 @@ t.check('the Last Hearth: cold a whole day and it is over, and the ember must be
 # ---------------- the two paths ----------------
 o = t.js("""(() => { const u = HU.cmd; u.x = u.px = hMid() + 40; u.y = u.py = 190; u.hp = u.maxhp; TOWN.snap = 1; for (let i = 0; i < 30; i++) tick();
   HS.voc = ''; HS.vocAsk = 0; HS.fire = 3; TOWN.ask = null; TOWN.report = null; TOWN.repq = []; closeUI(); HUI.toasts.length = 0; let n = 0; while (!HS.vocAsk && n < 400) { tick(); n++; }
-  const told = [HS.vocAsk === hTownDay() + 1, !TOWN.ask, HUI.toasts.some(q => q.title === 'WHO KEEPS THE TOWN?'), hLedHint('town'), hAdvice().some(q => q.id === 'path'), [!!TOWN.report, HWD.danger, hRaidOn()]];
+  const told = [HS.vocAsk === hTownDay() + 1, !TOWN.ask, HUI.toasts.some(q => q.title === 'WHO KEEPS THE TOWN?') !== TOWN.feed.some(f => /must choose who keeps it/.test(f.text)), hLedHint('town'), hAdvice().some(q => q.id === 'path'), [!!TOWN.report, HWD.danger, hRaidOn()]];
   hLedger('town', 'legacy'); render(1); render(1); const b = HITS.find(h => h.tag === 'btn:path witch'); if (b) b.fn(); render(1); const A = TOWN.ask, asked = [!!b, A && A.title, A && A.opts.map(q => q[0]), HS.voc];
   const a = HS.army.find(q => q.u); hSoldierStats(a, a.u); const dm0 = a.u.dm, e0 = hEssMax(); if (A) A.opts[0][1](); TOWN.ask = null; closeUI();
   const witch = [HS.voc, hEssMax() - e0, hVocK('spell'), +(a.u.dm / dm0).toFixed(3)]; HS.voc = ''; hVocSet('lord'); const lord = [HS.voc, +(a.u.dm / dm0).toFixed(3), hVocK('spoils')];
   const V = BALANCE_CONFIG.vocation; return [told, asked, witch, [V.witch.ess, V.witch.spell, V.witch.army], lord, [V.lord.army, V.lord.spoils], hVocSet('witch'), hLedHint('town'), hAdvice().some(q => q.id === 'path')]; })()""")
+# (6.1: told once, by its toast if one can come up now, else by its line of news: one of the two, never both)
 t.check('at a great fire the town is told it must choose who keeps it, once a day and with nothing in the way of play; the TOWN tab and QUESTS say so too', o[0][:5] == [True] * 5, o)
 t.check('a path pressed at THE TOWN, LEGACY is asked once more, since it is for good', o[1][0] and o[1][1] == 'HIGH WITCH?' and o[1][2] == ['CHOOSE', 'NOT YET'] and o[1][3] == '', o)
 t.check('the high witch: a deeper well of essence and cheaper spells, softer soldiers', o[2][0] == 'witch' and o[2][1] == o[3][0] and o[2][2] == o[3][1] and o[2][3] == o[3][2], o)

@@ -19,7 +19,7 @@ g = t.js("(() => { const g = hGoal(); return g && { t: g.t, s: g.s, hint: g.hint
 t.check('after the first soldier, the next goal is SCOUT THE COUNTRY: the war table, dark ground, FOLK or a squad', bool(g) and g['t'] == 'SCOUT THE COUNTRY' and 'FOLK' in g['s'] and 'FOLK' in g['hint'] and g['n'] == g['seen'] < g['of'] == t.js("BALANCE_CONFIG.war.scoutGoal"), g)
 
 # ---------------- the table: dark ground, and who goes ----------------
-t.key('KeyM'); t.js("render(1); render(1)")
+t.key('KeyM'); t.key('Tab'); t.js("render(1); render(1)")   # (M opens the map; the war table is one tab over: 97-map.js)
 o = t.js("[UI.open, hearthSpeed()]")
 got = t.js(DRAWN)
 t.check('M opens the war table, and the day waits while you look', o == ['wartable', 0] and any('the day waits while you look' in s for s in got), [o, [s for s in got if 'day' in s][:3]])
@@ -77,7 +77,7 @@ t.check('one of your folk who is seen runs for home: nobody is cut down, and few
 
 # ---------------- never the last pair of hands ----------------
 l = t.js("""(() => { const S = HS, keep = S.folk.slice(); S.folk.splice(1); const R = HC.regs.find(R => !R.home && !S.seen[R.id]), w = hMissionWhy('scout', null, R, 16), n = hFolkScouts().length; HWT.sel = null; window.KEEP = keep; return [w, n]; })()""")
-t.key('KeyM'); t.js("render(1); render(1)")
+t.key('KeyM'); t.key('Tab'); t.js("render(1); render(1)")   # (M opens the map; the war table is one tab over: 97-map.js)
 at = t.js("(() => { const R = HC.regs.find(R => !R.home && !HS.seen[R.id]), h = HITS.find(q => q.tag === 'btn:board'), r = cv.getBoundingClientRect(), k = r.width / cv.width * VS.ui; return [r.left + (h.x + h.w * (R.i + .5) / HREG.cols) * k, r.top + (h.y + h.h * (R.j + .5) / HREG.rows) * k]; })()")
 t.click(at[0], at[1])
 got = t.js(DRAWN)

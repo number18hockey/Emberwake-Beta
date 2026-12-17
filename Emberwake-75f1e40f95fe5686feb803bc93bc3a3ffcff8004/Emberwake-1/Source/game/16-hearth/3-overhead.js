@@ -11,9 +11,9 @@
 // top..bot, half: the plan's edges
 const HPLAN = { n: 168, s: 244, r0: 172, r1: 197, top: -40, bot: 360, half: 800, fire: 160, walk: 187, keep: 126 };
 const hRgb = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
-// one pixel of the world is Z pixels of the screen: about 350 pixels of country from top to bottom; a step further out in the command view
-function hPlanZoom() { const base = max(2, round(VS.H / 350)), z = clamp(base + TOWN.zoomD, 2, base + 2); return TOWN.cmdv ? max(1, z - 1) : z; }
-function hPlanWheel(d) { TOWN.zoomD = clamp(TOWN.zoomD - sign(d), -1, 2); }
+// one pixel of the world is Z pixels of the screen: about cam.zoom.px pixels of country from top to bottom; the wheel
+// out to one on foot (6.9: it stopped at 2), and a step further out in the command view (the wheel: 82-camera.js)
+function hPlanZoom() { const Z = BALANCE_CONFIG.cam.zoom, base = hPlanBase(), z = clamp(base + TOWN.zoomD, Z.min, base + Z.up); return TOWN.cmdv ? max(1, z - 1) : z; }
 // how far from the road the forest stands, north and south, at x: pushed back where the fire's light holds the ground
 function hPlanEdge(x, lit) { const d = abs(x) - lit, c = d < -30 ? 1 : d > 30 ? 0 : (30 - d) / 60; return [lerp(150, 104, c), lerp(232, 274, c), c]; }
 // what lies under a point of the plan: the hearth ('0p'), a road's gate, or whatever stands there (of two, the nearer

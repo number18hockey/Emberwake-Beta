@@ -2,6 +2,47 @@
 
 Newest first.
 
+## Words you can trust: one thing said at a time, a real map, a view that keeps still, a day that waits while you read, the right keys, and nothing cut short
+
+- **One thing at a time.** A scroll, a card, a question and a notice never stand together: a question first, then the scroll, then a card, then a notice. Notices stand down the left, under the task at hand. With a foe near, or while you are down, none is shown.
+- **Never late.** A notice that cannot be shown within about ten seconds of what it tells is dropped (the chronicle has it); only a lesson waits its turn. *DEED: A CAMPFIRE* no longer turns up in the middle of a wolf fight.
+- **One thing, told once.** A great thing is told by its scroll, with the deed it won written under it in gold (*a deed: first den, +5 renown*) and its line straight into the chronicle. A small thing is told by its notice, or by a line of news where a notice has no room. No more scroll, notice and line of news all at once for one den, or a notice and a line for one sword.
+- **Times that know about the night.** *ready by mid-morning*, *ready by dusk tomorrow*, *about 3 days*; in seconds only when the work will be done before the light changes. An order at the forge says its smiths' own time (*about 18 s with 2 smiths*), or that no smith works it.
+- **The realm opens at its MARKET,** and its talk leads with the one thing you can act on: a hearth whose gate was just broken (**SEE IT**), or a warden who wants what your store has (**MARKET**).
+- **The fire's words keep up.** A line that asks for something is not said once it is done, and stops if you do it while it is being said. **WORTH DOING NOW** no longer names what the forge is already making, and counts the drafted apart from those with no trade.
+- **A real map on M.** The country about you, with its roads and rivers, the places you know, lit waystones, the walls and gateways, a gold flag where the task at hand is, and purple pins where folk say a spell or a rune is found. It zooms with the wheel and looks about with the arrows or a drag. The day waits while you look.
+- **The war table, one tab over.** **M**, then **Tab** (or click **WAR TABLE**). Squares you know are lit. Region names are outlined and kept off the marks. Shadow rifts are marked even in the dark, with **rift** in the legend. A place WORD ON THE ROAD names in the dark wears a **!** pin.
+- **The walls are wider.** When the walls move out, the corner map shows them and says so. With a gate in hand, arrows at the screen's edge name the gateways off it.
+- **A rune waits at the forge.** A gold mark on FORGE and RUNES (and SPELLS, for a spell with no slot) says what to do with what you found.
+- **Brews you can read.** Costs by name (*1 hag's eye, 1 mandrake*). Each brew says where to find what it lacks, and the satchel says where each thing is found.
+- **Wider on foot.** The wheel now goes out to the widest view on foot too, a whole step at a time, and the ground is painted before you see it.
+- **A view that keeps still.** It follows you on the game's own clock, the same on any screen, and comes to rest a third of a second after you stop (it drifted on for a second).
+- **Toward the danger.** A great foe, or a stronghold whose horn has sounded, draws the view toward it and up past the bars along the top, with you kept well inside the screen.
+- **No bare ground.** No more flat green square as the fire's light grows, or when the view jumps.
+- **From above,** the button says **COMMAND VIEW (TAB: on foot)**, the task at hand is there whole, and the land is under a light mist by day instead of near-dark.
+- **The ledger and the realm hold the day,** like the war table, and say so: *the day waits while you read*.
+- **Every question holds the day** until you answer it: a rider's offer, a peddler's bargains, a challenge at the gate.
+- **Escape shuts what is on top, and only that.** A second press just after opens no menu.
+- **No books in a fight.** With foes near, the numbers along the top say *not now: foes near*.
+- **SAVE says when:** *Saved, day 6 dawn*.
+- **THIS WORLD at the start:** a new world tells you its traits and what they mean, once, in a quiet moment.
+- **Every key from one table.** Every hint, card and tooltip names its key from the game's own key table, so none can say the wrong one: the grimoire is under F (never B), FINDS is T, and the KEYS page lists them all.
+- **No street sides.** The kennel, the goals and QUESTS no longer speak of a street that is gone. Also: *TRAIN AN AXE*, *1 relic*, *wraith essence* everywhere, the heirloom prices with the ember mark, and a lord killed in the field no longer named as coming (*Ketil's men from Ashford*).
+- **E knows what you mean.** The task at hand comes before the road; talking comes after work. When two things are in reach, the prompt names the second: a tap does one and a hold the other (*tap: talk to Mirel*). A greyed prompt says why (*no road: foes too near*), and is still named under another thing in reach.
+- **The pack goes down, and that is all.** E at the hearth with a full pack puts it in the store; for a moment after, the hearth only opens its card, so a hold meant to drop wood never takes the road. The road waits for a lit waystone.
+- **The speed button tells the truth.** When the day is held, the button says at what and why: *1x: DANGER NEAR*, *1x: RAID ON*, *1/4x: FROM ABOVE*, *STOPPED*. Deer, hares, forest spirits and game never hold it, nor a raid still far down the road.
+- **The siege plate waits for a siege.** It shows once the gate is struck or the walls are climbed, not at a scout's approach.
+- **Squads, food and salves, said plainly.** *FOLLOWING, 330 BACK* instead of a false *WITH YOU*; *NO FOOD* instead of a red 0; *7+3/10* for townsfolk and soldiers; *NO SALVE LEFT* or *NOT HURT* when H has nothing to do; a task's bar marked done only with all of it in the store.
+- **The town by night.** A line under the task at hand says what the town is doing after dark (*NIGHT: builders work by lamplight*).
+- **The chronicle folds repeats.** *You were carried home. (×16)*, not sixteen lines; a warning said over and over is one line.
+- **IMPORTANT.** A new tab in QUESTS keeps only the lines that matter: deaths, gates, raids and strongholds.
+- **Great hints stand longer.** The tents to burn stay up about fifteen seconds, and a line said again comes back to the top instead of doubling.
+- **Raids on the news board.** Each raid goes up when the horn blows, with its count and hour, and the same line says how it ended.
+- **Nothing cut short.** Goals, hints, the news, notices, the keys, the menu's help, and what every brew and rune does now read whole, on two lines or a little smaller where they must. A name on a narrow button shows whole when you point at it.
+- **Tips that keep out of the way.** A tip in the ledger or a card stands clear of the next column and of the row you read next. None is left up when BUILD opens or when the pointer leaves the window. A building's NOT HERE / PUT IT HERE stands under its card, clear of you and the hearth. A path's CHOOSE / NOT YET shows over the ledger. No reason is given twice.
+- **Readable numbers.** No more long decimals: the pack, pops, the news and the chronicle show whole numbers (or a tenth). The number on the top bar is what you can spend. Gains under one make no pop. The marks under the top bar no longer run together.
+- **Stone and iron at a glance.** Stone is a sandy block, iron a blue bar, in every price.
+
 ## The town: a store that says what it does, builders by lamplight, a jobs board, one name for each thing, tasks that never go back, and a bell for real threats
 
 - **The flow, part by part.** Point at wood or food in the top bar or on the stores page: every part of a day's flow, biggest first (*+110 woodcutters' camp, -13 the fire, -12 the gate*), and the net, which is what the store really does over a day, give or take a tenth. Food always shows its rate with the mouths (*-56 21 mouths*).

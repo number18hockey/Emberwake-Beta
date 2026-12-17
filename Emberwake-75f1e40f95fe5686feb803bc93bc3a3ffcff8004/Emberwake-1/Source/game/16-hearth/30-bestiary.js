@@ -290,10 +290,10 @@ function hBossSpawn(kind, x, y, pid) {
 function hBossDie(u, by) {
   const B = HBOSS[u.bk], W = HS.witch; if (!B) return; W.wild[u.pid] = 2; G.dirty = true; sfx('quest', 0); sfx('boom', 0); G.shake = max(G.shake, 8);
   for (const r in B.loot) hAdd(r, B.loot[r]); for (const [k, n] of HDROP[u.bk] || []) hReagAdd(k, n, u.x, u.y - 22);
-  G.banner = { text: u.name.toUpperCase() + ' IS DEAD', sub: 'what it kept is yours', t: 0 };
+  G.banner = { text: u.name.toUpperCase() + ' IS DEAD', sub: 'its hoard goes home: ' + Object.keys(B.loot).map(r => B.loot[r] + ' ' + r).join(', '), t: 0 };   // (6.1: the banner says what came of it, and the line below is the chronicle's)
   // (what it knew comes a moment after, each with a banner of its own)
   HBESTS.later.push([HU.t + 170, () => hLearn(B.spell, 'taken from ' + u.name)], [HU.t + 360, () => hRuneLearn(B.rune, 'cut into what ' + u.name + ' wore')]);
-  hSay(u.name[0].toUpperCase() + u.name.slice(1) + ' is dead. Its hoard goes home: ' + Object.keys(B.loot).map(r => B.loot[r] + ' ' + r).join(', ') + '.', '#ffd35a');
+  hLog(u.name[0].toUpperCase() + u.name.slice(1) + ' is dead. Its hoard goes home: ' + Object.keys(B.loot).map(r => hResN(B.loot[r], r)).join(', ') + '.', '#ffd35a');
 }
 
 // ---------------- binding ----------------
@@ -305,7 +305,7 @@ function hCreHurt(v, a) {
   if (v.sq) { const i = v.sq.units.indexOf(v); if (i >= 0) v.sq.units.splice(i, 1); v.sq.key = ''; v.sq = null; }
   for (const o of HU.list) if (o.tgt === v) o.tgt = null;
   hPopAt(v.x, v.y - 30, 'IT YIELDS', '#8fe07c'); sfx('chime', 0);
-  if (!W.told.yield) { W.told.yield = 1; hSay('It yields. Stand beside it and hold ' + (mobileDevice ? 'USE' : 'E') + ' to bind it: your familiar, called with CALL THE FAMILIAR.', '#8fe07c'); }
+  if (!W.told.yield) { W.told.yield = 1; hSay('It yields. Stand beside it and hold ' + hKeyE() + ' to bind it: your familiar, called with CALL THE FAMILIAR.', '#8fe07c'); }
 }
 function hYieldBrain(u) { u.calm = 1; if (HU.t > u.yieldT) { hFx('puff', u.x, u.y - 6, { life: 24, r: 10 }); u.gone = true; } }
 const HFAM = { crow: { n: 'raven' }, dire: { n: 'dire wolf' }, spirit: { n: 'forest spirit' }, wraith: { n: 'bog wraith' } };
@@ -318,7 +318,7 @@ function hBindBeast(u) {
   const W = HS.witch; if (W.ess < 20) { sfx('deny'); hSay('Binding wants 20 essence. Yours is too low.', '#ff9a8a'); HWITCH.lowT = HU.t; return false; }
   W.ess -= 20; W.fam = { k: u.bk, n: HFAM[u.bk].n }; u.gone = true; G.dirty = true; sfx('rite', 0); sfx('chime', 0);
   hFx('ring', u.x, u.y - 4, { life: 30, r: 26, col: '#8fe07c' }); hFx('puff', u.x, u.y - 6, { life: 26, r: 12 });
-  G.banner = { text: 'BOUND', sub: 'the ' + W.fam.n + ' is your familiar. CALL THE FAMILIAR brings it to your side', t: 0 }; hToast('A FAMILIAR', 'the ' + W.fam.n + ', bound to you', '#8fe07c', HWIC.fam); return false;
+  G.banner = { text: 'BOUND', sub: 'the ' + W.fam.n + ' is your familiar. CALL THE FAMILIAR brings it to your side', t: 0 }; hLog('The ' + W.fam.n + ' is bound to you: a familiar.', '#8fe07c'); return false;   // (6.1: one event, one message: the banner says it, the chronicle keeps it)
 }
 // the spell: your familiar at your side a while (a raven, with none bound). Called again while it is out, it is made whole
 function hCallFamiliar(c) {

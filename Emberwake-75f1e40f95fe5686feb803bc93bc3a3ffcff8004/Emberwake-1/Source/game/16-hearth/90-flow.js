@@ -103,13 +103,13 @@ function hRunsOut(res) {
 // 'Wood runs out tonight', or once it has: 'The store is out of food', 'The store has no wood for the fire'
 const hRunsWords = (res, R) => R.out ? (res === 'wood' ? 'The store has no wood for the fire' : 'The store is out of ' + res) : cap1(res) + ' runs out ' + R.when;
 function hRunsFix(res) {
-  const S = HS, realm = hRealmOn() ? ', or buy ' + res + ' in the realm (R)' : '';
+  const S = HS, realm = hRealmOn() ? ', or buy ' + res + ' in the realm (' + hKey('realm') + ')' : '';
   if (res === 'food') return (hHas('farm') ? 'another FIELD (10 wood)' : 'a FIELD (10 wood)') + (S.beasts.some(b => b.k === 'hound' && b.role === 'heel') ? ', hunting with your hound' : '') + realm;
   const key = Object.keys(S.lots).find(k => S.lots[k].k === 'lumber' && S.lots[k].lv > 0 && hWorkers(k) < hHands(S.lots[k]));
   return (key ? 'more hands at the ' + hFlowName(S.lots[key]) : hHas('lumber') ? 'a second woodcutters\' camp' : 'a WOODCUTTERS\' CAMP') + (!hTech('axes') && hHallLv() ? ', IRON AXES from the council' : '') + realm;
 }
 // the fire's night: at dusk, can the store feed it till morning (the yards bring nothing in the dark)?
-function hFireNight() { const S = HS; if (!S.fire || S.doused > 0) return null; const need = hFireNeed(hToMorning()); return S.stock.wood < need ? { need, have: floor(S.stock.wood) } : null; }
+function hFireNight() { const S = HS; if (!S.fire || S.doused > 0) return null; const need = hFireNeed(hToMorning()); return hStockN('wood') < need ? { need, have: hStockN('wood') } : null; }
 // looked at every so often: a line in the feed when wood or food will run out within flow.warn.days (never twice in
 // flow.warn.again, nor the same words again within twice that: the line is said again when it changes), or is out; and
 // at dusk when the store cannot feed the fire till morning. HEC.warn holds what stands, for the stock chips and WORTH
@@ -122,7 +122,7 @@ function hStoreWatch() {
   }
   const c = ((G.clock % 1) + 1) % 1, eve = c >= W.eve && c < W.eve + .1;
   if (eve && HEC.eveDay !== hTownDay()) { HEC.eveDay = hTownDay(); const N = hFireNight(); w.fire = N; if (N) { said.fire = HU.t; hSay('The store can\'t feed the fire tonight: ' + N.have + ' wood, and it wants ' + N.need + ' before dawn.', '#ff9a8a'); } }
-  else if (w.fire && S.stock.wood >= w.fire.need) w.fire = null;
+  else if (w.fire && hStockN('wood') >= w.fire.need) w.fire = null;
 }
 
 // ---------------- the near wood ----------------
@@ -211,7 +211,8 @@ function hFlowForget() { for (const k of ['warn', 'said', 'saidW', 'eveDay', 'aw
 // the tick of all of it (21-economy.js hEconTick)
 function hFlowTick() {
   const S = HS; if (!S) return; hStoreWatch(); hNearWood(); hAwayTick();
-  if (!S.trSaid && S.fire && TOWN.t > 900) { S.trSaid = 1; const T = hTraitLines(); if (T) hSay('This land is ' + T.names + (T.here.length ? '. ' + T.here[0] : '') + '.', '#8ff5e6'); }   // (at the start: once the fire is lit and the first words have been said)
+  if (!S.trSaid && S.fire && TOWN.t > 900) { S.trSaid = 1; S.trCard = 1; S.trBy = TOWN.t + BALANCE_CONFIG.hold.worldBy; const T = hTraitLines(); if (T) hSay('This land is ' + T.names + (T.here.length ? '. ' + T.here[0] : '') + '.', '#8ff5e6'); }   // (at the start: once the fire is lit and the first words have been said. And THIS WORLD on a card: 83-holds.js)
+  hWorldTick();
 }
 
 // ---------------- what the stores say ----------------
@@ -223,7 +224,7 @@ function hStockTip(r, n, cap, RO) {
   else L.push(['nothing comes in by itself yet', HUI.dim]);
   if (RO) { L.push([RO.out ? 'the store is out of it' : 'runs out ' + RO.when, HUI.bad]); L.push(['help: ' + RO.fix, HUI.ember]); }
   L.push(['from: ' + HRES_INFO[r].from, HUI.paper]); L.push([n >= cap ? 'the store is full: ' + hCapNext() : 'for: ' + HRES_INFO[r].use, n >= cap ? HUI.bad : HUI.mute]);
-  L.push([(mob ? 'touch' : 'click, or T') + ': the stores', HUI.mute]); return L;
+  L.push([(mob ? 'touch' : 'click, or ' + hKeyLetter('town')) + ': the stores', HUI.mute]); return L;
 }
 // the fire's tooltip, on the world: its three traits, and what any of them does here
 function hTraitTip() { const T = hTraitLines(); if (!T) return []; return [['this land: ' + T.names.toLowerCase(), '#8ff5e6'], ...WT_KEYS.filter(k => HTRAIT_HERE[k]).map(k => [TRAITS[k].n.toLowerCase() + ': ' + HTRAIT_HERE[k] + (hTraitDoes(k) ? ' (' + hTraitDoes(k) + ')' : ''), HUI.dim])]; }

@@ -33,10 +33,11 @@ function hKindWord(u, n) { const k = u.pk || u.kind || 'foe', w = u.rcls ? 'outl
 // quiet, and it will not say it is
 function hSiteFled(s, V, n, ran) { const u = V.units.find(o => !o.dead && !o.prey); if (!u) return; const w = n + ' ' + hKindWord(u, n);
   hSay(ran ? w + ' fled: ' + hSiteName(s) + " isn't quiet yet." : w + (n > 1 ? ' are' : ' is') + ' still at ' + hSiteName(s) + ": it isn't quiet yet.", '#b9bdd0'); }
-// the place is quiet; the last of them, still running, are named going
+// the place is quiet; the last of them, still running, are named going. (6.1: one event, one message: the words go into
+// the chronicle here, and are handed back for the banner that tells of the place to say them: 17-sites.js hSiteCleared)
 function hSiteRan(V) {
-  if (!V) return; const L = V.units.filter(u => hAlive(u) && !u.prey && u.sq && u.sq.broke); if (!L.length) return; const n = L.length, w = hKindWord(L[0], n);
-  hSay(n > 1 ? 'The last ' + n + ' ' + w + ' flee into the trees.' : 'The last ' + w + ' flees into the trees.', '#b9bdd0');
+  if (!V) return ''; const L = V.units.filter(u => hAlive(u) && !u.prey && u.sq && u.sq.broke); if (!L.length) return ''; const n = L.length, w = hKindWord(L[0], n);
+  const s = n > 1 ? 'The last ' + n + ' ' + w + ' flee into the trees.' : 'The last ' + w + ' flees into the trees.'; hLog(s, '#b9bdd0'); return s;
 }
 
 // ---------------- what you see of them ----------------

@@ -5,7 +5,7 @@
 //  Every number is in BALANCE_CONFIG.night, .msg.hint and .build.place
 // ================================================================
 const HFH = { dockN: -1, room: {}, roomQ: [], hintT: -1e9, hint: null, n1: null };
-const hKeyE = () => mobileDevice ? 'USE' : 'E';
+const hKeyE = () => hKey('use');   // (6.5: from the key table, 35-ledger.js)
 
 // ---------------- the dock, a piece at a time (2.3) ----------------
 // A tab is shown from the moment it has something in it; once seen (opened) it stays. S.told.tabs remembers which
@@ -59,7 +59,7 @@ function hGoalBuild(kind, t, s, o = {}) {
   if (key) { const L = S.lots[key], night = G.dn <= .3, fell = hFellWait(key) ? S.fell.filter(e => e[1] === key).length : 0;   // (its trees come down first: 47-freeform.js)
     if (fell) return { t, s: 'its ground is being cleared: ' + fell + (fell > 1 ? ' trees' : ' tree') + ' to fell, about ' + hSecsWord(fell * BALANCE_CONFIG.build.clear.ticks / 60) + '. then it goes up', n: round(L.b * 100), of: 100, at: hLotAt(key), key, build: kind, up: 1, hint: fell + (fell > 1 ? ' trees' : ' tree') + ' to fell first: the axes are at it' };
     return { t, s: 'going up: ' + round(L.b * 100) + '%. ' + (night ? 'builders rest at night: work starts at dawn' : 'stand by it and hold ' + hKeyE() + ' to lend a hand'), n: round(L.b * 100), of: 100, at: hLotAt(key), key, build: kind, up: 1, hint: night ? 'builders rest at night' : 'hold ' + hKeyE() + ' at it: it goes up faster with you' }; }
-  const parts = hGoalCost(D.lv[0].c), [n, of] = hGoalSum(parts), why = hKindWhy(kind, false), R = hKindRoom(kind), g = { t, s, parts, n, of, build: kind, hint: hGoalReady(parts) ? 'ready: open BUILD' + (mobileDevice ? '' : ' (B)') : hGoalParts(parts) };
+  const parts = hGoalCost(D.lv[0].c), [n, of] = hGoalSum(parts), why = hKindWhy(kind, false), R = hKindRoom(kind), g = { t, s, parts, n, of, build: kind, hint: hGoalReady(parts) ? 'ready: open BUILD' + hKeyAfter('build') : hGoalParts(parts) };
   // (short of something: the pointer is the nearest thing out there that gives the first of what is short)
   if (!hGoalReady(parts)) { const lack = parts.find(p => p[1] < p[2]), nk = lack && hNodeFor(lack[0]), nd = nk && hNodeNearest(nk); g.at = nd ? [nd.x, nd.y] : null; } else g.at = [hMid(), HPLAN.fire + 2];
   if (why) { g.hint = why; g.lock = why; return g; }
@@ -139,9 +139,12 @@ function hGoalArrow(c, uw, uh) {
   const tw = hTwistAt(), g = tw || hGoal(), at = tw ? tw.at : hGoalAt(g), u = HU.cmd, gc = tw ? '#ff6b6b' : '#ffd35a'; if (!at || !u || TOWN.cmdv || UI.open || HWD.in) return;   /* (4.9: a raid's twist, the thing to act on, comes before the goal: 78-twists.js) */ const Z = TOWN.z || 2, k = Z / VS.ui, sx = (at[0] - TOWN.vl) * k, sy = (at[1] - TOWN.vt) * k;
   if (sx > 10 && sx < uw - 10 && sy > 10 && sy < uh - 10) return;
   const cx = uw / 2, cy = uh / 2, a = atan2(sy - cy, sx - cx), m = 24, tx = clamp(sx, m, uw - m), ty = clamp(sy, m + 24, uh - m - 44), b = .5 + .5 * sin(performance.now() / 260);
-  const d = hypot(at[0] - u.x, at[1] - u.y), far = d < 300 ? 'close by' : d < 900 ? 'a short walk' : 'a long walk', lab = fitText(g.t, 110) + ' · ' + far;
+  const d = hypot(at[0] - u.x, at[1] - u.y), far = d < 300 ? 'close by' : d < 900 ? 'a short walk' : 'a long walk', L = wrapText(g.t + ' · ' + far, BALANCE_CONFIG.readable.arrowW);   // (6.3: the goal's name whole, on two lines if it must)
   c.save(); c.translate(tx, ty); c.rotate(a); c.fillStyle = HUI.ink; c.beginPath(); c.moveTo(10 + 2 * b, 0); c.lineTo(-6, -8); c.lineTo(-2, 0); c.lineTo(-6, 8); c.closePath(); c.fill(); c.fillStyle = gc; c.beginPath(); c.moveTo(8 + 2 * b, 0); c.lineTo(-4, -6); c.lineTo(-1, 0); c.lineTo(-4, 6); c.closePath(); c.fill(); c.restore();
-  const w = textW(lab) + 8, lx = clamp(round(tx - w / 2), 2, uw - w - 2), ly = round(ty + (sy > cy ? -24 : 13)); c.fillStyle = 'rgba(13,10,20,.72)'; c.fillRect(lx, ly, w, 11); drawText(c, lab, lx + 4, ly + 2, gc);
+  const w = max(...L.map(l => textW(l))) + 8, bh = L.length * 9 + 2; let lx = clamp(round(tx - w / 2), 2, uw - w - 2), ly = round(ty + (sy > cy ? -13 - bh : 13));
+  // (6.3: on a touch screen, the words clear of the stick and the buttons: along the edge, or to the arrow's other side)
+  if (!touchClear(lx, ly, w, bh)) { let at = null; for (const yy of [ly, round(ty - 13 - bh), round(ty + 13)]) for (let d = 0; d <= uw && !at; d += 8) for (const xx of [lx + d, lx - d]) if (!at && xx >= 2 && xx <= uw - w - 2 && touchClear(xx, yy, w, bh)) at = [xx, yy]; if (at) [lx, ly] = at; }
+  c.fillStyle = 'rgba(13,10,20,.72)'; c.fillRect(lx, ly, w, bh); L.forEach((l, i) => drawText(c, l, lx + 4, ly + 2 + i * 9, gc));
 }
 
 // ---------------- the hearth itself (2.12) ----------------
@@ -150,8 +153,15 @@ function hGoalArrow(c, uw, uh) {
 function hHearthNear(put) {
   const S = HS, u = HU.cmd; if (!S.fire || !u) return;
   if (S.doused > 0) { const K = BALANCE_CONFIG.raid.sack; put(hMid(), HPLAN.fire + 2, 30, { label: 'the hearth · doused · hold: relight it (' + K.relight + ' wood)', ref: 'hearth', h: 30, hold: K.relightT, press: hHearthCard, act: hRelight }, -10); return; }   // (4.12)
-  const road = hTravelDests({ k: 'home', x: hMid(), y: 184 }).length > 0, rest = G.dn <= .3 && !HWD.danger, hold = rest ? 'rest until dawn' : road ? 'take the road' : '';   // (at night the hold rests; the road is on the card too)
-  put(hMid(), HPLAN.fire + 2, 30, { label: 'the hearth' + (hold ? ' · hold: ' + hold : ''), ref: 'hearth', h: 30, hold: hold ? 45 : 0, press: hHearthCard, act: rest ? hRestStart : road ? () => hTravelOpen({ k: 'home', x: hMid() + 16, y: HPLAN.fire + 30 }) : hHearthCard }, -10);
+  // (6.7: one press, one thing. With something on your back the store has room for, E puts it down, and nothing else)
+  if (hPackBankable()) { put(hMid(), HPLAN.fire + 2, 30, { label: 'the hearth · put down your pack', ref: 'hearth:pack', h: 30, act: () => { if (hBank(false)) HWD.putT = HU.t; } }, -10); return; }
+  // (6.7: the road only with somewhere lit to go, never while the task at hand points at the hearth itself (its action is
+  // on the card a press opens), and with foes near it is said why not, under the prompt. Just after the pack went into the
+  // store (prompt.banked), no hold at all: a hold meant to put it down never takes the road, nor rests the night)
+  const P = BALANCE_CONFIG.prompt, at = hGoalAt(), goal = !!at && hypot(at[0] - hMid(), at[1] - (HPLAN.fire + 2)) < P.goal, put0 = HU.t - HWD.putT < P.banked;
+  const dest = !goal && !put0 && hTravelDests({ k: 'home', x: hMid(), y: 184 }).length > 0, foe = dest && hFoeAware(u, 260);
+  const road = dest && !foe, rest = !put0 && G.dn <= .3 && !HWD.danger, hold = rest ? 'rest until dawn' : road ? 'take the road' : '';   // (at night the hold rests; the road is on the card too)
+  put(hMid(), HPLAN.fire + 2, 30, { label: 'the hearth' + (hold ? ' · hold: ' + hold : ''), ref: 'hearth', h: 30, hold: hold ? 45 : 0, press: hHearthCard, act: rest ? hRestStart : road ? () => hTravelOpen({ k: 'home', x: hMid() + 16, y: HPLAN.fire + 30 }) : hHearthCard, off: !rest && foe ? 'no road: foes too near' : '' }, -10);
 }
 function hHearthCard() { if (TOWN.sel === '0p') { TOWN.sel = null; sfx('ui'); return; } if (hPlaceHome()) { closeUI(); TOWN.place = null; TOWN.sel = '0p'; sfx('ui'); } }
 // the fire, put out by raiders: how long until it can be coaxed back (4.12)
@@ -161,11 +171,11 @@ const hDousedLine = () => HS && HS.doused > 0 ? 'doused: it catches again ' + hD
 function hRelight() {
   const S = HS, K = BALANCE_CONFIG.raid.sack; if (!(S.doused > 0)) return false;
   if (hRaidOn()) { hSay('Not with them still in the town.', '#ff9a8a'); sfx('deny'); return false; }
-  hBank(true); if (S.stock.wood < K.relight) { hSay('It wants ' + K.relight + ' wood to coax it back, and there is ' + floor(S.stock.wood) + '.', '#ff9a8a'); sfx('deny'); return false; }
-  S.stock.wood -= K.relight; S.doused = 0; S.fuel = max(S.fuel, .5); S.low = 0; sfx('quest', 0); G.flash = .25; G.flashCol = '255,170,80';
+  hBank(true); if (hStockN('wood') < K.relight) { hSay('It wants ' + K.relight + ' wood to coax it back, and there is ' + hStockN('wood') + '.', '#ff9a8a'); sfx('deny'); return false; }
+  S.stock.wood = max(0, S.stock.wood - K.relight); S.doused = 0; S.fuel = max(S.fuel, .5); S.low = 0; sfx('quest', 0); G.flash = .25; G.flashCol = '255,170,80';
   if (S.rebuild && S.rebuild.want && S.rebuild.want.wood) S.rebuild.want.wood = max(0, S.rebuild.want.wood - K.relight);   // (the wood the fire took back is not asked for again: the goal stays a day's work)
   G.banner = { text: 'THE HEARTH BURNS AGAIN', sub: 'coaxed back with ' + K.relight + ' wood. ' + (S.rest > 0 ? 'no raid comes before tomorrow: win back the store' : 'the town is lit'), t: 0 };
-  hSay('The fire takes. The town is lit again.', '#7ddc6f'); G.dirty = true; return true;
+  hChron('The fire takes. The town is lit again.', '#7ddc6f'); G.dirty = true; return true;
 }
 
 // ---------------- rest until dawn (2.10) ----------------
@@ -206,7 +216,7 @@ function hNightOneTick() {
     for (const w of pack) { w.calm = 0; w.night1 = 1; hWalkTo(w, hMid() + side * 50, 184 + 12); } q.cx = x; q.cy = y;
     HFH.n1 = pack; S.told.night1 = 1; G.dirty = true; sfx('howl', 0);
     G.bannerQ.length = 0; G.banner = null; G.banner = { text: 'EYES AT THE EDGE OF THE LIGHT', sub: N.wolves + ' wolves come to the fire. strike, and they run: the light is yours to keep', t: 0, now: 1 };   // (now: whatever else was waiting to be said can wait)
-    hNarrate('Wolves, drawn by the light. Stand in it and strike them: a wolf is braver than it is strong.');
+    hNarrate('Wolves, drawn by the light. Stand in it and strike them: a wolf is braver than it is strong.', () => !!HFH.n1);   // (6.15: only while they are still about)
     return;
   }
   if (S.told.night1 === 1) {
@@ -214,7 +224,7 @@ function hNightOneTick() {
     if (G.dn > .3) for (const w of HFH.n1) if (!w.dead && !w.gone && w.sq && w.sq.wb) { w.sq.wb.st = 'gone'; w.sq.wb.t0 = HU.t; w.flee = 400; }   // (dawn: the pack slinks off, and the night was held)
     if (HFH.n1.every(w => w.dead || w.gone || (w.sq && w.sq.wb && (w.sq.wb.st === 'flee' || w.sq.wb.st === 'gone')) || hypot(w.x - hMid(), w.y - 184) > hTownHalf() + 420)) {
       S.told.night1 = 2; HFH.n1 = null; G.dirty = true; sfx('quest', 0);
-      hToast('THE LIGHT HELD', 'the first night is yours. rest by the fire until dawn: hold ' + hKeyE() + ' at the hearth', HUI.gold, HUI_IC.fire);
+      hToast('THE LIGHT HELD', 'the first night is yours. rest by the fire until dawn: hold ' + hKeyE() + ' at the hearth', HUI.gold, HUI_IC.fire, { keep: 1 });   // (6.1: a lesson, said once: it waits its turn and is never dropped as old news)
     }
   }
 }
@@ -227,12 +237,12 @@ function hHint(key, text, o = {}) {
 }
 function hHintsTick() {
   const S = HS, u = HU.cmd; if (!u || u.st === 'down') return; const mob = mobileDevice, R = S.raid, kinC = HKIN_COST[HCOST.indexOf('ember')] | 0;
-  if (S.fire && u.hp < u.maxhp * .4 && !S.gear.salve) hHint('salve', 'No salves. The hearth makes them: ' + (HGEAR_SALVE.c[0] | 0) + ' wood, ' + hSalveFood() + ' food. ' + (mob ? 'HEAL' : 'H') + ' uses one.', { ic: HUI_IC.flask, col: '#7ddc6f' });
-  if (R && (R.st === 'march' || R.st === 'on') && S.fire >= 2 && S.stock.ember >= kinC && S.kin.length < hKinCap() && !hKinWhy()) hHint('kin', 'Wake an emberkin at the hearth (' + kinC + ' ember): it fights for you.', { ic: HUI_IC.fire, col: '#ffb04a' });
+  if (S.fire && u.hp < u.maxhp * .4 && !S.gear.salve) hHint('salve', 'No salves. The hearth makes them: ' + (HGEAR_SALVE.c[0] | 0) + ' wood, ' + hSalveFood() + ' food. ' + hKey('salve') + ' uses one.', { ic: HUI_IC.flask, col: '#7ddc6f' });
+  if (R && (R.st === 'march' || R.st === 'on') && S.fire >= 2 && hStockN('ember') >= kinC && S.kin.length < hKinCap() && !hKinWhy()) hHint('kin', 'Wake an emberkin at the hearth (' + kinC + ' ember): it fights for you.', { ic: HUI_IC.fire, col: '#ffb04a' });
   hSpellHints(u);   // (PRESS Z in the first hard fight; how an ignition, a shatter is made, the first time one could be: 75-spells.js)
   hKnowHints(u);   // (RABBLE, the first time a raw squad's soldier leaves the line in a raid: 76-know.js)
-  if (S.folk.length >= 3 && hRate('food') < 0 && S.stock.food < hFoodDay()) hHint('field', 'Build another field (' + (HB.farm.lv[0].c[0] | 0) + ' wood)' + (hRealmOn() ? ', or buy food in the realm (' + (mob ? 'REALM' : 'R') + ')' : '') + '.', { ic: HICON.food, col: '#9bcc68' });
-  if (hRealmOn() && S.realm && S.realm.me && S.realm.me.h < 0 && (S.army.length >= 1 || (S.fallen && S.fallen.length))) hHint('house', 'A House can halve your training time: ' + (mob ? 'REALM' : 'R') + ' > HOUSES.', { ic: HUI_IC.crown });
+  if (S.folk.length >= 3 && hRate('food') < 0 && S.stock.food < hFoodDay()) hHint('field', 'Build another field (' + (HB.farm.lv[0].c[0] | 0) + ' wood)' + (hRealmOn() ? ', or buy food in the realm (' + hKey('realm') + ')' : '') + '.', { ic: HICON.food, col: '#9bcc68' });
+  if (hRealmOn() && S.realm && S.realm.me && S.realm.me.h < 0 && (S.army.length >= 1 || (S.fallen && S.fallen.length))) hHint('house', 'A House can halve your training time: ' + hKey('realm') + ' > HOUSES.', { ic: HUI_IC.crown });
 }
 // a day's meals for everyone who eats
 const hFoodDay = () => { const E = BALANCE_CONFIG.econ; return (HS.folk.length + HS.army.length) * (E.eat || 1); };

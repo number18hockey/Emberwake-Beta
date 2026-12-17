@@ -15,12 +15,15 @@ function hRealmIcons() {
 }
 const hRIc = k => HRIC[k] || (hRealmIcons(), HRIC[k]);
 const HR_TABS = ['TALK', 'ROLL', 'HOUSES', 'MARKET', 'HEARTHS'];
+// (6.14) the order the tabs stand in: the market first. The book opens at it, or at the talk when there is news that
+// touches you unread (hRealmOpen)
+const HR_ORDER = [3, 0, 1, 2, 4];
 // open the book (at a page), or shut it
 function hRealmOpen(tab) { hDockSeen('realm');
   if (!onlineCanBuild()) return;
   if (!hRealmOn()) { sfx('deny'); return; }
   if (tab === undefined && UI.open === 'realm') { closeUI(); sfx('ui'); return; }
-  if (UI.open !== 'realm') toggleUI('realm'); else sfx('ui');
+  if (UI.open !== 'realm') { toggleUI('realm'); if (tab === undefined) { HRUI.tab = HS.realm.un ? 0 : 3; HRUI.mk = 0; UI.scroll = 0; } } else sfx('ui');
   if (tab !== undefined) { HRUI.tab = tab; UI.scroll = 0; }
   if (HRUI.tab === 0) { HS.realm.un = 0; HRUI.back = 0; }
 }
@@ -49,26 +52,42 @@ function drawRealmBook(c) {
   hPlaque(c, x + w / 2, y - 5, 'THE REALM');
   hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { closeUI(); sfx('ui'); });
   const ics = [hRIc('talk'), HUI_IC.crown, hRIc('banner'), HUI_IC.coin, HUI_IC.fire], tw = min(68, floor((w - (w < 400 ? 34 : 100)) / HR_TABS.length)); let tx = x + 8;
-  HR_TABS.forEach((t, i) => { hBtn(c, tx, y + 9, tw, 13, t, () => { HRUI.tab = i; UI.scroll = 0; if (!i) { R.un = 0; HRUI.back = 0; } sfx('ui'); }, { on: HRUI.tab === i, icon: ics[i], tag: 'btn:realm ' + t.toLowerCase() }); tx += tw + 4; });
+  HR_ORDER.forEach(i => { const t = HR_TABS[i]; hBtn(c, tx, y + 9, tw, 13, t, () => { HRUI.tab = i; UI.scroll = 0; if (!i) { R.un = 0; HRUI.back = 0; } sfx('ui'); }, { on: HRUI.tab === i, icon: ics[i], tag: 'btn:realm ' + t.toLowerCase() }); tx += tw + 4; });
   if (R.un && HRUI.tab) hRealmBadge(c, x + 8, y + 9, tw, 13);
   { const s = String(R.ag), rx = x + w - 24 - textW(s) - 12; if (rx > tx + 2) { c.drawImage(HUI_IC.coin, rx, y + 12); textS(c, s, rx + 11, y + 12, HR_AG); if (inR(rx, y + 10, textW(s) + 12, 11)) TOWN.tip = hSilverTip(); } }
   const bx = x + 8, by = y + 28, bw = w - 16, bh = h - 44;
   [hRealmTalk, hRealmRoll, hRealmHouses, hRealmMarket, hRealmHearths][HRUI.tab](c, bx, by, bw, bh);
   // the foot of every page: what the realm is
   { const a = 'every other warden of the realm is played by the game, for your town alone', s = textW(a) <= w - 24 ? a : 'every other warden here is played by the game'; textC(c, s, x + w / 2, y + h - 12, HUI.mute, 1, drawText); }
+  if (hearthSpeed() < 1) hWaitSay(c, x, y, w, h, 'read');   // (6.12: the day waits while it is open, and it says so: 83-holds.js)
   if (TOWN.tip) hTipDraw(c, TOWN.tip);
 }
-const hSilverTip = () => [['SILVER ' + HS.realm.ag, HR_AG, HUI_IC.coin], ['the realm\'s coin: from trade, raids, the houses and the season', HUI.paper], ['spent at the market and the auction block, and on envoys', HUI.dim], [(mobileDevice ? 'REALM' : 'R') + ': the realm', HUI.mute]];
+const hSilverTip = () => [['SILVER ' + HS.realm.ag, HR_AG, HUI_IC.coin], ['the realm\'s coin: from trade, raids, the houses and the season', HUI.paper], ['spent at the market and the auction block, and on envoys', HUI.dim], [hKey('realm') + ': the realm', HUI.mute]];
 
 // ---------------- the talk ----------------
+// (6.14) what in the realm touches you now, ahead of the talk: a hearth whose gate broke lately (weaker for a few days:
+// see it on HEARTHS, where it can be raided or sent an envoy), or a warden who wants what your store has, at the realm's
+// price or better (the market). [words, button, what it does, its tag], or null
+function hRealmLead() {
+  const R = HS.realm, C = BALANCE_CONFIG.realmLead, ago = t => { const hr = (R.t - t) * 24; return hr < 1 ? 'within the hour' : hr < 2 ? 'an hour ago' : hr < 24 ? floor(hr) + ' hours ago' : 'yesterday'; };
+  for (let i = 0; i < R.w.length; i++) { const W = R.w[i]; if (W.hit !== undefined && R.t - W.hit < C.hit && R.t >= W.hit && hRealmRaidWhy(i) === 'choose who goes') return [W.hn + '\'s gate was broken ' + ago(W.hit) + ': ' + W.n + ' is weaker for a few days.', 'SEE IT', () => hRealmSee(i), 'btn:realm lead see ' + i, i]; }
+  const q = R.mk.l.find(o => o.k === 'b' && !hRealmSellWhy(o) && o.p >= hRealmPrice(o.g) && R.w[o.w]);
+  if (q) return [R.w[q.w].hn + ' wants ' + q.n + ' ' + q.g + ' at ' + q.p + ' silver each, and your store has it.', 'MARKET', () => { HRUI.tab = 3; HRUI.mk = 0; UI.scroll = 0; sfx('ui'); }, 'btn:realm lead market', -1];
+  return null;
+}
 function hRealmTalk(c, x, y, w, h) {
   const R = HS.realm, chs = [['ALL', 'all', 'everything said in the realm'], ['REALM', 'realm', 'news, boasts, wars, and what they make of you'], ['TRADE', 'trade', 'offers to sell and to buy, and the auction block']];
   if (R.me.h >= 0) chs.push(['HOUSE', 'house', 'the wardens of ' + HHOUSE[R.me.h].n.toLowerCase() + ', among themselves']); else if (HRUI.ch === 'house') HRUI.ch = 'all';
   let cx = x; for (const [n, k, d] of chs) { hBtn(c, cx, y, 44, 12, n, () => { HRUI.ch = k; HRUI.back = 0; sfx('ui'); }, { on: HRUI.ch === k, col: k === 'house' ? HHOUSE[R.me.h].col : HR_CH[k], tag: 'btn:realm ch ' + k, tip: [[n, HUI.gold], [d, HUI.dim]] }); cx += 47; }
   { const s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase();   // (the town's own day and hour, as the bar at the top has them: one calendar)
     if (cx + textW(s) + 6 < x + w) drawText(c, s, x + w - textW(s), y + 3, HUI.mute); }
+  // (6.14) what touches you, first: one line over the talk, with its button
+  const Ld = hRealmLead(), lt = Ld ? 15 : 0;
+  if (Ld) { const bw = textW(Ld[1]) + 14, s = touchFitLabel(Ld[0], w - bw - 18); hPlate(c, x, y + 15, w, 13, 'inset'); c.fillStyle = HUI.gold; c.fillRect(x + 3, y + 18, 2, 7); drawText(c, s, x + 8, y + 18, HUI.paper);
+    if (s !== Ld[0] && inR(x, y + 15, w - bw - 6, 13)) TOWN.tip = wrapText(Ld[0], 200).map(l => [l, HUI.paper]);
+    hBtn(c, x + w - bw - 2, y + 16, bw, 11, Ld[1], Ld[2], { main: 1, tag: Ld[3] }); }
   // the log: newest at the foot. The wheel (or a finger) goes back through what was said
-  const ly = y + 16, lh = h - 47, L = R.talk.filter(q => HRUI.ch === 'all' || q[2] === HRUI.ch), most = max(0, L.length - 1), tw = w - 36;
+  const ly = y + 16 + lt, lh = h - 47 - lt, L = R.talk.filter(q => HRUI.ch === 'all' || q[2] === HRUI.ch), most = max(0, L.length - 1), tw = w - 36;
   hPlate(c, x, ly, w, lh, 'inset'); HRUI.back = clamp(HRUI.back | 0, 0, most);
   if (most) KIT.scrollers.push({ x, y: ly, w, h: lh, by: d => { HRUI.back = clamp(HRUI.back - d, 0, most); } });
   if (!L.length) textC(c, 'quiet on the roads, for now', x + w / 2, ly + round(lh / 2) - 4, HUI.mute, 1, drawText);

@@ -51,10 +51,10 @@ function hMoonSet(S) {
   const E = S.endg, M = BALANCE_CONFIG.moon, held = S.fire > 0 && !S.low; E.moon = 0; E.moonRaid = 0;
   for (const u of HEND.horde) if (hAlive(u)) { u.gone = true; hFx('puff', u.x, u.y - 8, { life: 18 }); } HEND.horde.length = 0;
   if (held) {
-    E.moons++; const got = []; for (const r in M.reward) { const k = hAdd(r, M.reward[r]); if (k) got.push(k + ' ' + r); } if (M.heart && hMatAdd('emberheart', M.heart)) got.push(M.heart + ' ember-heart crystal');
+    E.moons++; const got = []; for (const r in M.reward) { const k = hAdd(r, M.reward[r]); if (k) got.push(hResN(k, r)); } if (M.heart && hMatAdd('emberheart', M.heart)) got.push(M.heart + ' ember-heart crystal');
     G.banner = { text: 'THE BLOOD MOON SETS', sub: 'the hearth burned through it. ' + (got.length ? got.join(', ') : 'the store had no room for what was given'), t: 0 }; sfx('quest', 0);
     hReport('THE BLOOD MOON SETS', '#ffd35a', [['Hearthhold saw out the blood moon with its fire burning.', '#e9dcc0'], got.length ? ['for it: ' + got.join(', '), '#ffb347'] : null, ['blood moons weathered: ' + E.moons, HUI.dim]]);
-  } else { G.banner = { text: 'THE BLOOD MOON SETS', sub: 'on a cold hearth. nothing is given for that', t: 0 }; hSay('The blood moon set over a cold hearth.', '#ff9a8a'); }
+  } else { G.banner = { text: 'THE BLOOD MOON SETS', sub: 'on a cold hearth. nothing is given for that', t: 0 }; hChron('The blood moon set over a cold hearth.', '#ff9a8a'); }
   hNews(held ? 'Hearthhold saw out the blood moon.' : 'The blood moon set over a cold hearth.', held ? '#7ddc6f' : '#ff9a8a'); G.dirty = true;
 }
 // the dark's own under a blood moon: whatever of yours is near, else the hearth, and at the hearth they tear at its fire
@@ -92,7 +92,7 @@ function hRiftOpen(S) {
   E.rift = { x: at.x, y: at.y, reg: at.reg, seed: at.seed, depth: E.depth, st: 'open', wave: 0, mut }; TOWN.bkey = ''; G.dirty = true;
   if (typeof hFogReveal === 'function') hFogReveal(at.x, at.y, 320); const G2 = HC.regs[at.reg];
   G.banner = { text: 'A SHADOW RIFT TEARS OPEN', sub: 'in ' + (G2 ? G2.name : 'the far country') + ', depth ' + E.depth + ': ' + mut.map(k => HRIFT_MUT[k].n.toLowerCase()).join(', ') + '. the war table shows where', t: 0 };
-  hNews('A shadow rift tore open in ' + (G2 ? G2.name : 'the far country') + ' (depth ' + E.depth + ').', '#c58cf2'); hLog('A shadow rift tore open in ' + (G2 ? G2.name : 'the far country') + ', depth ' + E.depth + '.', '#c58cf2'); sfx('rite', 0);
+  hNews('A shadow rift tore open in ' + (G2 ? G2.name : 'the far country') + ' (depth ' + E.depth + ').', '#c58cf2', [at.x, at.y]); hLog('A shadow rift tore open in ' + (G2 ? G2.name : 'the far country') + ', depth ' + E.depth + '.', '#c58cf2'); sfx('rite', 0);
 }
 const hRiftHas = k => { const R = HS && HS.endg.rift; return !!R && R.mut.includes(k); };
 function hRiftWave(S) {
@@ -115,7 +115,7 @@ function hRiftBrain(u) {
 }
 function hRiftClear(note) {
   for (const u of HEND.wave) if (hAlive(u)) { u.gone = true; hFx('puff', u.x, u.y - 8, { life: 18 }); } HEND.wave.length = 0;
-  const R = HS.endg.rift; if (R) { R.st = 'open'; R.wave = 0; } if (note) { hSay(note, '#c58cf2'); G.banner = { text: 'THE RIFT CLOSES ITS MOUTH', sub: 'it waits for you to come back', t: 0 }; } G.dirty = true;
+  const R = HS.endg.rift; if (R) { R.st = 'open'; R.wave = 0; } if (note) { G.banner = { text: 'THE RIFT CLOSES ITS MOUTH', sub: 'it waits for you to come back', t: 0 }; hChron(note, '#c58cf2'); } G.dirty = true;
 }
 function hRiftTick(S) {
   const E = S.endg, Q = BALANCE_CONFIG.rift, u = HU.cmd, d = hTownDay();
@@ -129,13 +129,13 @@ function hRiftTick(S) {
     for (let i = HEND.wave.length - 1; i >= 0; i--) if (!hAlive(HEND.wave[i])) HEND.wave.splice(i, 1);
     if (HEND.wave.length) return; if (HEND.pause > 0) { HEND.pause--; return; }
     if (R.wave < Q.waves) { hRiftWave(S); HEND.pause = 60; return; }
-    R.st = 'seal'; G.banner = { text: 'THE RIFT LIES OPEN', sub: 'nothing more comes out of it. seal its heart: hold ' + (mobileDevice ? 'USE' : 'E') + ' by it', t: 0 }; sfx('quest', 0); G.dirty = true;
+    R.st = 'seal'; G.banner = { text: 'THE RIFT LIES OPEN', sub: 'nothing more comes out of it. seal its heart: hold ' + hKeyE() + ' by it', t: 0 }; sfx('quest', 0); G.dirty = true;
   }
 }
 function hRiftSeal() {
   const S = HS, E = S.endg, R = E.rift, W = BALANCE_CONFIG.rift.reward; if (!R || R.st !== 'seal') return false; const k = R.depth - 1, got = [];
   const em = hAdd('ember', round(W.ember[0] + W.ember[1] * k)), rl = hAdd('relics', round(W.relics[0] + W.relics[1] * k)), bs = round(W.blacksteel[0] + W.blacksteel[1] * k), eh = R.depth % W.emberheart === 0 ? 1 : 0;
-  if (em) got.push(em + ' ember'); if (rl) got.push(rl + ' relics'); if (bs && hMatAdd('blacksteel', bs, R.x, R.y - 30)) got.push(bs + ' blacksteel'); if (eh && hMatAdd('emberheart', 1, R.x, R.y - 40)) got.push('an ember-heart crystal');
+  if (em) got.push(em + ' ember'); if (rl) got.push(hResN(rl, 'relics')); if (bs && hMatAdd('blacksteel', bs, R.x, R.y - 30)) got.push(bs + ' blacksteel'); if (eh && hMatAdd('emberheart', 1, R.x, R.y - 40)) got.push('an ember-heart crystal');
   E.best = max(E.best | 0, R.depth); E.sealed = (E.sealed | 0) + 1; E.depth = R.depth + 1; E.rift = null; E.riftNext = hTownDay() + 1; HEND.walls = null; TOWN.bkey = ''; G.dirty = true;
   hFx('ring', R.x, R.y - 10, { life: 40, r: 60, col: '#c58cf2' }); sfx('rite', 0); G.shake = max(G.shake, 5);
   G.banner = { text: 'THE RIFT IS SEALED', sub: 'depth ' + R.depth + '. ' + (got.join(', ') || 'the store had no room for what it held'), t: 0 };
@@ -229,29 +229,30 @@ function hHeirBuy(k) {
 // ---------------- THE TOWN, LEGACY ----------------
 function hLedLegacy(c, x, y, w, h) {
   const S = HS, E = S.endg, two = w >= 380, lw = two ? floor(w * .5) : w, rx = two ? x + lw + 8 : x, rw = two ? w - lw - 8 : w, mk = hModeOf(), V = hVocOf(); let ly = y;
-  const para = (s, col, ww, xx, yy, most = 3) => { const L = wrapText(s, ww - 6).slice(0, most); L.forEach((l, i) => drawText(c, l, xx + 3, yy + i * 9, col)); return L.length * 9; };
+  const para = (s, col, ww, xx, yy) => { const L = wrapText(s, ww - 6); L.forEach((l, i) => drawText(c, l, xx + 3, yy + i * 9, col)); return L.length * 9; };   // (6.3: whole, never cut)
   hHead(c, x, ly, lw, 'HOW IT IS PLAYED', HUI.gold, HMODE_N[HMODE_K.indexOf(mk)].toLowerCase()); ly += 12; ly += para(HMODE_D[mk], HUI.paper, lw, x, ly) + 4;
   hHead(c, x, ly, lw, 'THE PATH', V ? HVOC_COL[V] : HUI.gold, V ? HVOC_N[V].toLowerCase() : 'not chosen'); ly += 12;
   if (V) ly += para(hVocWords(V), HUI.paper, lw, x, ly) + 4;
   else if (S.fire >= BALANCE_CONFIG.vocation.fire && !S.ended) { const bw = floor((lw - 6) / 2); for (const [i, k] of [[0, 'lord'], [1, 'witch']]) hBtn(c, x + 2 + i * (bw + 2), ly, bw, 15, HVOC_N[k], () => hVocAsk(k), { main: true, tag: 'btn:path ' + k, tip: [[HVOC_N[k], HVOC_COL[k]], ...wrapText(hVocWords(k), 200).map(l => [l, HUI.paper]), ['for good', HUI.bad]] }); ly += 20; }
   else { ly += para('chosen once the town is a ' + HFIRE[BALANCE_CONFIG.vocation.fire].n.toLowerCase() + ': the feudal commander, or the high witch', HUI.mute, lw, x, ly) + 4; }
   hHead(c, x, ly, lw, 'TRIALS', '#ff9a8a'); ly += 12;
-  const nx = hMoonNext(); drawText(c, fitText('blood moons weathered: ' + (E.moons | 0) + (E.moon ? ' (one is up now)' : nx ? ', the next on day ' + nx : ', none in this way of play'), lw - 6), x + 3, ly, E.moon ? HUI.bad : HUI.text); ly += 10;
+  const nx = hMoonNext(); ly += para('blood moons weathered: ' + (E.moons | 0) + (E.moon ? ' (one is up now)' : nx ? ', the next on day ' + nx : ', none in this way of play'), E.moon ? HUI.bad : HUI.text, lw, x, ly) + 1;
   const R = E.rift, G2 = R && HC.regs[R.reg];
-  drawText(c, fitText(R ? 'a rift, depth ' + R.depth + ', in ' + (G2 ? G2.name : 'the far country') + (R.st === 'seal' ? ': seal it' : R.st === 'on' ? ': wave ' + R.wave : '') : (S.fire >= BALANCE_CONFIG.rift.fire || E.riftCall) ? 'the next rift opens soon, at depth ' + E.depth : 'rifts open once the town is a ' + HFIRE[BALANCE_CONFIG.rift.fire].n.toLowerCase(), lw - 6), x + 3, ly, R ? '#c58cf2' : HUI.mute); ly += 10;
-  drawText(c, fitText('rifts sealed: ' + (E.sealed | 0) + (E.best ? ', the deepest ' + E.best : ''), lw - 6), x + 3, ly, HUI.dim); ly += 12;
+  ly += para(R ? 'a rift, depth ' + R.depth + ', in ' + (G2 ? G2.name : 'the far country') + (R.st === 'seal' ? ': seal it' : R.st === 'on' ? ': wave ' + R.wave : '') : (S.fire >= BALANCE_CONFIG.rift.fire || E.riftCall) ? 'the next rift opens soon, at depth ' + E.depth : 'rifts open once the town is a ' + HFIRE[BALANCE_CONFIG.rift.fire].n.toLowerCase(), R ? '#c58cf2' : HUI.mute, lw, x, ly) + 1;
+  ly += para('rifts sealed: ' + (E.sealed | 0) + (E.best ? ', the deepest ' + E.best : ''), HUI.dim, lw, x, ly) + 3;
   // the ember, and what it buys
   let ry = two ? y : ly + 2; const H = S.heir, why = hRekindleWhy();
   hHead(c, rx, ry, rw, 'THE EMBER', HUI.ember, (H.gen | 0) ? 'realm ' + ((H.gen | 0) + 1) : 'the first realm'); ry += 12;
-  if (H.nr) { drawText(c, fitText('New Realm+' + H.nr + ': the dark is ' + round((hNrK() - 1) * 100) + '% stronger', rw - 6), rx + 3, ry, '#ff9a8a'); ry += 10; }
-  drawText(c, fitText('embers banked: ' + (H.embers | 0) + '.  this town is worth ' + hLegacyNow(), rw - 6), rx + 3, ry, HUI.gold); ry += 11;
+  if (H.nr) ry += para('New Realm+' + H.nr + ': the dark is ' + round((hNrK() - 1) * 100) + '% stronger', '#ff9a8a', rw, rx, ry) + 1;
+  ry += para('embers banked: ' + (H.embers | 0) + '.  this town is worth ' + hLegacyNow(), HUI.gold, rw, rx, ry) + 2;
   hBtn(c, rx + 2, ry, min(rw - 4, 140), 15, H.done ? 'PASSED ON' : 'REKINDLE THE EMBER', hRekindleAsk, { off: !!why, danger: !why, why, tag: 'btn:rekindle', tip: [['REKINDLE THE EMBER', HUI.ember, HICON.ember], ['carry this town\'s ember into a new realm, its embers banked to buy heirlooms', HUI.paper], [why || 'this world stays in your list', why ? HUI.bad : HUI.dim]] }); ry += 20;
   hHead(c, rx, ry, rw, 'HEIRLOOMS', HUI.gold, 'kept in every realm'); ry += 12;
   for (const k in BALANCE_CONFIG.rekindle.heir) {
-    if (ry + 17 > y + h) break; const D = BALANCE_CONFIG.rekindle.heir[k], lv = hHeirLv(k), cost = D.cost[lv], N = HHEIR_N[k], bw = 46;
-    hPlate(c, rx, ry, rw, 17, 'inset'); textS(c, fitText(N[0] + ' ' + (lv ? HROMAN[lv] : ''), rw - bw - 10), rx + 4, ry + 1, lv ? HUI.gold : HUI.dim); drawText(c, fitText(N[1](D) + (lv ? ' (x' + lv + ')' : ''), rw - bw - 10), rx + 4, ry + 9, HUI.mute);
-    if (cost === undefined) drawText(c, 'ALL', rx + rw - 22, ry + 5, HUI.good); else { const lack = (H.embers | 0) < cost; hBtn(c, rx + rw - bw - 2, ry + 2, bw, 13, cost + ' EMB', () => hHeirBuy(k), { off: lack, main: !lack, why: lack ? 'not enough embers banked' : '', tag: 'btn:heir ' + k }); }
-    ry += 19;
+    // (6.3: what an heirloom does, whole: the row as tall as its lines)
+    const D = BALANCE_CONFIG.rekindle.heir[k], lv = hHeirLv(k), cost = D.cost[lv], N = HHEIR_N[k], bw = 46, dl = wrapText(N[1](D) + (lv ? ' (x' + lv + ')' : ''), rw - bw - 10), rh = 8 + dl.length * 9; if (ry + rh > y + h) break;
+    hPlate(c, rx, ry, rw, rh, 'inset'); textS(c, fitText(N[0] + ' ' + (lv ? HROMAN[lv] : ''), rw - bw - 10), rx + 4, ry + 1, lv ? HUI.gold : HUI.dim); dl.forEach((l, j) => drawText(c, l, rx + 4, ry + 9 + j * 9, HUI.mute));
+    if (cost === undefined) drawText(c, 'ALL', rx + rw - 22, ry + 5, HUI.good); else { const lack = (H.embers | 0) < cost; hBtn(c, rx + rw - bw - 2, ry + 2, bw, 13, String(cost), () => hHeirBuy(k), { icon: HICON.ember, off: lack, main: !lack, why: lack ? 'not enough embers banked' : '', tag: 'btn:heir ' + k }); }
+    ry += rh + 2;
   }
 }
 

@@ -25,7 +25,7 @@ function hTo(r) { const i = ((r / 1024) | 0) - 512 + hTi0(), j = (r % 1024) - 51
 const hTileX = o => HC.x0 + (o % HC.tw) * 16 + 8, hTileY = o => HC.y0 + ((o / HC.tw) | 0) * 16 + 8;
 const hBoxHit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 // a tile's ground has changed: what stands on it, its square of painted ground and the small map are worked out again
-function hTileRedo(o) { const C = HC, key = (((o / C.tw) | 0) >> 4) * 64 + ((o % C.tw) >> 4); C.things.delete(key); C.chunks.delete(key); C.map = null; }
+function hTileRedo(o) { const C = HC, key = (((o / C.tw) | 0) >> 4) * 64 + ((o % C.tw) >> 4); C.things.delete(key); hChunkRedo(key); C.map = null; }   // (6.9: the old picture stays up until the new one is painted: 10-country.js)
 
 // ---------------- the land ----------------
 // the rounded square about the road at the fire (as wide as the fire's level and the town's tier make it), and a ring

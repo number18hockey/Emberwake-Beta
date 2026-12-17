@@ -119,7 +119,7 @@ function hWarmGlow(c, x, y, r, a) { const g = c.createRadialGradient(x, y, 1, x,
 // while it still rises, is that number counted ('12 ×3'); never more than pops.most of them at once (the oldest goes);
 // the warden's own wounds to its own side, in their own colour
 function hDmgPop(v, n, col, o) {
-  const P = BALANCE_CONFIG.view.pops, L = TOWN.pops, me = v === HU.cmd, txt = String(n) + (o && o.rear ? '!' : ''); hSightGlyphs();
+  const P = BALANCE_CONFIG.view.pops, L = TOWN.pops, me = v === HU.cmd, txt = hNumTidy(String(n)) + (o && o.rear ? '!' : ''); hSightGlyphs();
   const m = L.find(p => p.on === v && p.amt === txt && p.col === col && p.t < P.merge);
   if (m) { m.n = (m.n || 1) + 1; m.text = txt + ' ×' + m.n; m.t = min(m.t, 6); if (o && o.big) m.big = 1; return m; }
   const k = v.popK = ((v.popK | 0) + 1) % P.ring.length, sl = P.ring[k];

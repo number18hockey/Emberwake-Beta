@@ -5,7 +5,7 @@
 //  drift (kept clear of one another), the stores along the top lit for a moment when they change, a life bar that shows
 //  what a wound took before it drains, a breath bar that says no, and the edge of the screen reddening when you are
 //  badly hurt. None of it is saved.
-//    hFeelLead     the view's lead: where the warden is going, eased in and out (hCamStep adds it)
+//    hFeelLead     the view's lead: where the warden is going, eased in and out (82-camera.js hCamAim adds it)
 //    hFeelTick     a tick of it: embers off the hearth, dust at a run or a roll, dust and knocks at a building going up
 //    hFeelChips    bits of wood, stone or ore off a stroke of a tool (hFeelStrike: off the side you work at)
 //    hFeelBuilt    dust round a building finished
@@ -19,11 +19,13 @@ const HFEEL = { lx: 0, ly: 0, chip: {}, hp: -1, hpG: 0, hpT: 0, heal: -99, noBre
 function hFeelReset() { Object.assign(HFEEL, { lx: 0, ly: 0, chip: {}, hp: -1, hpG: 0, hpT: 0, heal: -99, noBreath: -99, packFull: -99, bK: {} }); }
 
 // ---------------- the view ----------------
-// The way you are going: the view runs a little ahead of you (further the faster you go), and eases back when you stop.
+// The way you are going: the view runs a little ahead of you (further the faster you go), and comes back quickly when
+// you stop (6.9: it drifted on for a second). A tick at a time (82-camera.js hCamTick); BALANCE_CONFIG.cam.lead
 function hFeelLead(u, vw, vh, free) {
-  const F = HFEEL, vx = u.x - u.px, vy = u.y - u.py, go = free && hypot(vx, vy) > .15 && u.st !== 'down';
+  const F = HFEEL, vx = u.x - u.px, vy = u.y - u.py, go = free && hypot(vx, vy) > .15 && u.st !== 'down', K = BALANCE_CONFIG.cam.lead, k = go ? K.in : K.out;
   const tx = go ? clamp(vx * 24, -vw * .11, vw * .11) : 0, ty = go ? clamp(vy * 18, -vh * .09, vh * .09) : 0;
-  F.lx += (tx - F.lx) * .045; F.ly += (ty - F.ly) * .045; return [F.lx, F.ly];
+  F.lx += (tx - F.lx) * k; F.ly += (ty - F.ly) * k; if (!go && hypot(F.lx, F.ly) < K.rest) F.lx = F.ly = 0;   // (6.9: and then none at all, not a hair a tick for a second more)
+  return [F.lx, F.ly];
 }
 
 // ---------------- a tick ----------------
@@ -119,6 +121,7 @@ function hFeelChip(c, key, n, x, y, w, under, least = 2) {
   const age = now - q.t; if (age >= 45 || abs(q.d) < least) return;
   const k = 1 - age / 45, up = q.d > 0, s = (up ? '+' : '') + q.d;
   c.globalAlpha = .34 * k; c.fillStyle = up ? '#7ddc6f' : '#e2483b'; c.fillRect(x - 1, y - 2, w + 3, 13);
+  if (under === null) { c.globalAlpha = 1; return; }   // (6.6: a price is marked under the bar just now: the lit chip says enough)
   c.globalAlpha = min(1, k * 1.6); textC(c, s, round(x + w / 2), round(under + 2 + age * .09), up ? '#9bf08a' : '#ff9a8a', 1, textO); c.globalAlpha = 1;
 }
 // the life bar: a wound leaves what it took lit pale for a moment, then drains away; mending flashes green

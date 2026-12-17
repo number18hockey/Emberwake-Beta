@@ -26,6 +26,8 @@ QUIET = "HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15;
 t.js(QUIET + "; G.clock = .45")
 HOOKS = """(() => { window.__lines = []; window.__al = [];
   const say = hSay; window.hSay = function (s) { __lines.push(String(s)); return say.apply(this, arguments); };
+  // (6.1: a thing told by its banner keeps its line in the chronicle, not in the news: both are what was said)
+  const lg = hLog; window.hLog = function (s) { __lines.push(String(s)); return lg.apply(this, arguments); };
   const ha = hHoldAlert; window.hHoldAlert = function (R, k) { const a0 = R.al | 0, r = ha.apply(this, arguments); if ((R.al | 0) > a0) __al.push({ al: R.al, k: Math.round(k * 1000) / 1000, text: G.banner && G.banner.text, sub: G.banner && G.banner.sub, d: Math.round(hFromHome(HU.cmd)), on: hOnClaim(HU.cmd.x, HU.cmd.y) }); return r; };
   window.__pre = null; const sk = hSack; window.hSack = function (R) { __pre = Object.assign({}, HS.stock); return sk.apply(this, arguments); };
   const c = HU.cmd; c.maxhp = c.hp = 99999; })()"""
@@ -76,7 +78,7 @@ for R in RUNS:
     print(R['start'] and R['start']['rv'], json.dumps(R['al'])[:400]); print('  seen', json.dumps(R['seen'])[:300]); print('  after', json.dumps(R['after'])[:500]); print('  card', json.dumps(R['card'])[:900])
 
 t.check('two scripted sacks, the warden far off and the warden in the town', all(R['after'] and R['after']['sacked'] for R in RUNS), [R['after'] and R['after']['sacked'] for R in RUNS])
-t.check("the alerts come at 50% and at 80%, once each, wherever the warden is: a horn, a line and a banner", all(len(R['al']) == 2 and R['al'][0]['al'] == 1 and .5 <= R['al'][0]['k'] < .56 and R['al'][1]['al'] == 2 and .8 <= R['al'][1]['k'] < .86 for R in RUNS) and all(R['al'][0]['text'] == "THEY'RE AT THE FIRE" and R['al'][1]['text'] == 'THE HEARTH IS ALL BUT THEIRS' for R in RUNS) and all(any("They're at the fire!" in l for l in R['lines']) and any('all but theirs' in l for l in R['lines']) for R in RUNS), [R['al'] for R in RUNS])
+t.check("the alerts come at 50% and at 80%, once each, wherever the warden is: a horn and a banner, and its line kept (in the chronicle, or the news)", all(len(R['al']) == 2 and R['al'][0]['al'] == 1 and .5 <= R['al'][0]['k'] < .56 and R['al'][1]['al'] == 2 and .8 <= R['al'][1]['k'] < .86 for R in RUNS) and all(R['al'][0]['text'] == "THEY'RE AT THE FIRE" and R['al'][1]['text'] == 'THE HEARTH IS ALL BUT THEIRS' for R in RUNS) and all(any("They're at the fire!" in l for l in R['lines']) and any('all but theirs' in l for l in R['lines']) for R in RUNS), [R['al'] for R in RUNS])
 far, near = RUNS
 t.check("away from home, the alert says where the fire lies and how far; in the town, to drive them off it", any('The fire lies' in l and 'paces to the' in l for l in far['lines']) and 'home lies' in far['al'][0]['sub'] and 'drive them off it' in near['al'][0]['sub'] and not any('The fire lies' in l for l in near['lines']), [far['al'][0]['sub'], near['al'][0]['sub']])
 t.check("the hold can't be missed: a ring at the fire, a thick bar under the raid's words, and, away, an arrow that says how much is theirs", all(R['seen']['ring'] > 0 and R['seen']['bar'] > 0 for R in RUNS) and far['seen']['arrow'] > 0 and all(re.match(r'THE HEARTH \d+% THEIRS', p) for p in far['seen']['pct']), [R['seen'] for R in RUNS])

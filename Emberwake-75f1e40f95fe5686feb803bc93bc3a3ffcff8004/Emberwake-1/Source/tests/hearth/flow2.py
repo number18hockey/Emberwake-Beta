@@ -53,6 +53,7 @@ t.check('from a camp of two, a bundle comes into the store about every ten secon
 t.check('...each of at most %d wood, and each with a pop where it is put down' % r['most'], all(0 < q[1] <= r['most'] for q in r['got']) and r['pops'] >= len(r['got']), [r['pops'], len(r['got'])])
 
 # ---------------- the food's rate and its mouths, on the top bar and the stores page (5.17) ----------------
+t.js("render(1); render(1)")   # (the picture as it stands now: the loop above ran the clock without drawing, and the bar may have taken a row since)
 tg = [q for q in t.tags() if q[0] == 'btn:stock food']
 t.check('the top bar has the food', len(tg) == 1, tg)
 t.pg.mouse.move(tg[0][1], tg[0][2]); t.step(2)

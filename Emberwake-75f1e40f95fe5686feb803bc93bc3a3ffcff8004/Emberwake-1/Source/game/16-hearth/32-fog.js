@@ -66,7 +66,7 @@ function hFogPaint(col) {
 // the picture made again if the fog has moved or the light has changed: by day a grey mist, by night nearly the dark
 // itself. Returns its colour, as 'r,g,b'
 function hFogFresh() {
-  const F = HFOG, q = round(hNightK() * 8) / 8, col = [round(lerp(58, 12, q)), round(lerp(56, 9, q)), round(lerp(72, 18, q))], key = col.join();
+  const F = HFOG, D = BALANCE_CONFIG.cam.fog.dayCol, q = round(hNightK() * 8) / 8, col = [round(lerp(D[0], 12, q)), round(lerp(D[1], 9, q)), round(lerp(D[2], 18, q))], key = col.join();   // (6.9: a pale mist by day, BALANCE_CONFIG.cam.fog)
   if (F.dirty || F.col !== key) { F.col = key; hFogPaint(col); } return key;
 }
 // (14-view.js asks, after everything else in the world is drawn)
@@ -77,7 +77,7 @@ function hFogDraw(c, left, top, vw, vh) {
   let any = false; for (let j = j0; j <= j1 && !any; j++) for (let i = i0; i <= i1; i++) if (!F.bits[j * F.cw + i]) { any = true; break; }
   if (!any) return;
   const nk = hNightK(), key = hFogFresh();
-  const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; c.globalAlpha = 1;
+  const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = true; c.globalAlpha = lerp(BALANCE_CONFIG.cam.fog.day, 1, nk);   // (6.9: thinner by day: from above at ten in the morning the land looked like night)
   c.drawImage(F.cv, i0, j0, i1 - i0 + 1, j1 - j0 + 1, C.x0 + i0 * s, C.y0 + j0 * s, (i1 - i0 + 1) * s, (j1 - j0 + 1) * s);
   c.imageSmoothingEnabled = sm;
   // the edge of it moves a little, as mist does

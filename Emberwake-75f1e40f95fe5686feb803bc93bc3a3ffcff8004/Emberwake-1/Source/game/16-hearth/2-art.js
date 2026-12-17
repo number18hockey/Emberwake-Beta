@@ -447,9 +447,11 @@ HDRAW.pile = function (K, lv, o) {
 const HICON = {};
 function hearthIcons() {
   HICON.wood = spr(['........', '.wWWWWw.', 'wWooooWd', 'wWoWWoWd', 'wWooooWd', '.dddddd.', '........'], { w: '#a8845c', W: '#8a6644', o: '#553a27', d: '#3d2a1e' });
-  HICON.stone = spr(['........', '..sSSs..', '.sSSSSd.', 'sSSsSSSd', 'sSSSSSdd', '.dddddd.', '........'], { s: '#a9a8b3', S: '#8c8b97', d: '#52515e' });
+  // (6.6: stone a rough-hewn block, warm and sandy with a crack through it; iron a bar of blue metal. They used to be two
+  // small grey mounds, read for each other in every price)
+  HICON.stone = spr(['........', '.TTTTT..', 'TTTTTTs.', 'FFFcFFFs', 'FFFFcFFs', 'FFcFFFFs', '.ssssss.'], { T: '#e2d6bd', F: '#b09f82', c: '#6b5c46', s: '#5c4f3d' });
   HICON.food = spr(['...g....', '..rRg...', '.rRRRr..', '.rRRRRr.', '.rRRRdr.', '..rrdd..', '........'], { g: '#74b04e', r: '#e2684f', R: '#c9423a', d: '#8f2f36' });
-  HICON.iron = spr(['........', '..iIII..', '.iIIIId.', 'iIIIIIdd', 'iddddddd', '........', '........'], { i: '#bfc3d6', I: '#8b8fa5', d: '#5c5f70' });
+  HICON.iron = spr(['........', '........', '..hhhh..', '.hHHHHd.', 'IiIIIIdd', 'dddddddd', '........'], { h: '#b9d4f4', H: '#7fa6d8', I: '#4f78b0', i: '#9cc0ec', d: '#253756' });
   HICON.ember = spr(['...y....', '..yYy...', '..yYYy..', '.yYoYy..', '.yoooy..', '..yoy...', '........'], { y: '#ff8a3d', Y: '#ffd35a', o: '#fff1a8' });
   // what is carried in the arms, on the way to the store
   HCARRY.wood = { icon: spr(['........', '.wWWWWw.', 'wWoooWWd', '.wWWWWd.', 'wWWooWWd', '.dWWWWd.', '..dddd..', '........'], { w: '#a8845c', W: '#8a6644', o: '#553a27', d: '#3d2a1e' }) };

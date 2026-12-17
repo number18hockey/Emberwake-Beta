@@ -9,7 +9,7 @@
 //    hCountryTown   the town's own ground, again, as the light grows
 //    HC.k           what each 16-pixel tile is (HK)            hKindAt / hCostAt / hFree   what is underfoot, and whether one can stand there
 //    hPath          a way from here to there (A*)              hWalkLine      whether the straight line is as good
-//    hChunk         the ground, painted a square at a time     hThings        what stands on it: trees, crags, reeds
+//    hChunk         the ground, painted a square at a time (hChunkNew, hChunkPaint)     hThings        what stands on it: trees, crags, reeds
 //    HC.sites       the places of the country                  HC.nodes       what can be gathered, and where
 //    HC.blocks      what cannot be walked through: buildings, walls, gates
 //  x and y are the world's own pixels; lx and ly are the country's, measured from its top left corner (HC.x0, HC.y0).
@@ -224,8 +224,10 @@ function hCountryTown() {
   const i0 = (C.W / 2 - 800) >> 4, i1 = (C.W / 2 + 800) >> 4, j0 = (-40 - C.y0) >> 4, j1 = (360 - C.y0) >> 4;
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) C.k[j * C.tw + i] = hKindPx(i * 16 + 8, j * 16 + 8, C.sites);
   if (typeof hSanctReopen === 'function') hSanctReopen();   // (the open ground of the sanctuary's places and the waystones, kept open: 48-sanctuary.js)
-  for (const m of [C.chunks, C.things]) for (const [key, v] of m) { if (v.x1 > C.W / 2 - 810 && v.x0 < C.W / 2 + 810 && v.y1 > -50 - C.y0 && v.y0 < 370 - C.y0) m.delete(key); }
+  for (const m of [C.chunks, C.things]) for (const [key, v] of m) { if (v.x1 > C.W / 2 - 810 && v.x0 < C.W / 2 + 810 && v.y1 > -50 - C.y0 && v.y0 < 370 - C.y0) { if (m === C.chunks) hChunkRedo(key); else m.delete(key); } }
 }
+// (6.9) a square of ground to be painted again: a whole one keeps its old picture until the new one is (hChunk)
+function hChunkRedo(key) { const ch = HC.chunks.get(key); if (ch && ch.row >= 256) { ch.stale = 1; ch.next = null; } else HC.chunks.delete(key); }
 
 // ---------------- what cannot be walked through ----------------
 // a block is a box on the ground. g: a gate (1 west, 2 east): friends go through it, and so does anyone once it is down
@@ -410,27 +412,40 @@ const HGROUND = {
   GR: ['#28502b', '#316030', '#3a6e35', '#467f3b', '#559044', '#67a04e'], HE: ['#3f4a2b', '#4b5631', '#5c6638', '#6e7541', '#81854b', '#969658'], AS: ['#29252f', '#342f3a', '#403a45', '#4e4752', '#5e5760', '#70686e'],
   MR: ['#1d3529', '#264232', '#2f4e38', '#3a5a3d', '#476742', '#2c4a55'], WA: ['#1a3350', '#214264', '#29547a', '#356b92', '#5690b2', '#a9d2de'], FL: ['#ffd35a', '#f4efe6', '#e88bd0']
 };
-// A square is painted a few rows at a time, so that walking never waits on the painter: now: all of it, at once.
+// A square is painted a few rows at a time, so that walking never waits on the painter: now: all of it, at once (2:
+// whatever else has been painted this frame). A square to be painted again (stale: the fire's light grew, hCountryTown)
+// is shown as it was until its new picture (next) is whole, and then the new one takes its place (6.9: a bare square of
+// flat green was seen for a frame or more, near the town, as the light changed)
 function hChunk(cx, cy, now) {
   const C = HC, key = cy * 64 + cx; let ch = C.chunks.get(key);
   if (!ch) {
-    const S = 256, m = mk(S, S), X0 = cx * S, Y0 = cy * S, NW = (S >> 2) + 1, N = new Float32Array(NW * NW), eN = new Float32Array(S), eS = new Float32Array(S), eC = new Float32Array(S), mid = C.W / 2, lit = hTownHalf();
-    // slow noise, one value for each 4 by 4 block, so the grass lies in soft patches; and the town's own edge of the wood, for each column
-    for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) N[j * NW + i] = fbm(((X0 >> 2) + i) * .11, ((Y0 >> 2) + j) * .11 + 31.7, 2);
-    for (let x = 0; x < S; x++) { const e = hPlanEdge(X0 + x - mid, lit); eN[x] = e[0]; eS[x] = e[1]; eC[x] = e[2]; }
-    ch = { cv: m[0], g: m[1], img: m[1].createImageData(S, S), row: 0, N, eN, eS, eC, use: C.use, x0: X0, y0: Y0, x1: X0 + S, y1: Y0 + S, cx, cy, sites: (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > X0 - s.r && s.x - C.x0 < X0 + S + s.r && s.y - C.y0 > Y0 - s.r && s.y - C.y0 < Y0 + S + s.r),
-      tb: hBridgePosts().tb.filter(b => b[2] > X0 + C.x0 && b[0] < X0 + S + C.x0 && b[3] > Y0 + C.y0 && b[1] < Y0 + S + C.y0),   // (tb: the footbridges of timber here)
-      // and, for each column, what the painter knows of the rock: whether each of the six rows above was rock (a bit
-      // each, the last row lowest), how far down the rock is known to go on unbroken, and where it was found to end
-      up: new Uint8Array(S), vr: new Int32Array(S).fill(-1), nr: new Int32Array(S) };
-    for (let x = 0; x < S; x++) for (let d = 6; d >= 1; d--) ch.up[x] = (ch.up[x] << 1) | (Y0 - d >= 0 && hRockPx(X0 + x, Y0 - d, ch.sites) ? 1 : 0);
-    C.chunks.set(key, ch);
+    ch = hChunkNew(cx, cy); C.chunks.set(key, ch);
     if (C.chunks.size > 120) { let old = null, ok = 0; for (const [k2, v] of C.chunks) if (v !== ch && (!old || v.use < old.use)) { old = v; ok = k2; } C.chunks.delete(ok); }
   }
-  ch.use = C.use; if (ch.row >= 256) return ch;
-  if (now) { if (C.painted >= 2 && now !== 2) return null; C.painted++; hChunkRows(ch, 256); return ch; }
+  ch.use = C.use;
+  if (ch.stale) { const nx = ch.next || (ch.next = hChunkNew(cx, cy)); if (!hChunkPaint(nx, now)) return ch; nx.use = C.use; C.chunks.set(key, nx); return nx; }
+  return hChunkPaint(ch, now) ? ch : null;
+}
+// paint some of a square (now: all of it, if this frame still may): whether it is whole
+function hChunkPaint(ch, now) {
+  const C = HC; if (ch.row >= 256) return true;
+  if (now) { if (C.painted >= 2 && now !== 2) return false; C.painted++; hChunkRows(ch, 256); return true; }
   if (C.rows > 0) { const n = min(C.rows, 256 - ch.row); C.rows -= n; hChunkRows(ch, n); }
-  return ch.row >= 256 ? ch : null;
+  return ch.row >= 256;
+}
+// a square of ground, not painted yet
+function hChunkNew(cx, cy) {
+  const C = HC, S = 256, m = mk(S, S), X0 = cx * S, Y0 = cy * S, NW = (S >> 2) + 1, N = new Float32Array(NW * NW), eN = new Float32Array(S), eS = new Float32Array(S), eC = new Float32Array(S), mid = C.W / 2, lit = hTownHalf();
+  // slow noise, one value for each 4 by 4 block, so the grass lies in soft patches; and the town's own edge of the wood, for each column
+  for (let j = 0; j < NW; j++) for (let i = 0; i < NW; i++) N[j * NW + i] = fbm(((X0 >> 2) + i) * .11, ((Y0 >> 2) + j) * .11 + 31.7, 2);
+  for (let x = 0; x < S; x++) { const e = hPlanEdge(X0 + x - mid, lit); eN[x] = e[0]; eS[x] = e[1]; eC[x] = e[2]; }
+  const ch = { cv: m[0], g: m[1], img: m[1].createImageData(S, S), row: 0, N, eN, eS, eC, use: C.use, x0: X0, y0: Y0, x1: X0 + S, y1: Y0 + S, cx, cy, sites: (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > X0 - s.r && s.x - C.x0 < X0 + S + s.r && s.y - C.y0 > Y0 - s.r && s.y - C.y0 < Y0 + S + s.r),
+    tb: hBridgePosts().tb.filter(b => b[2] > X0 + C.x0 && b[0] < X0 + S + C.x0 && b[3] > Y0 + C.y0 && b[1] < Y0 + S + C.y0),   // (tb: the footbridges of timber here)
+    // and, for each column, what the painter knows of the rock: whether each of the six rows above was rock (a bit
+    // each, the last row lowest), how far down the rock is known to go on unbroken, and where it was found to end
+    up: new Uint8Array(S), vr: new Int32Array(S).fill(-1), nr: new Int32Array(S) };
+  for (let x = 0; x < S; x++) for (let d = 6; d >= 1; d--) ch.up[x] = (ch.up[x] << 1) | (Y0 - d >= 0 && hRockPx(X0 + x, Y0 - d, ch.sites) ? 1 : 0);
+  return ch;
 }
 let HGP = null;
 function hChunkRows(ch, rows) {
@@ -515,7 +530,7 @@ function hShadeW(k, v) { if (k === 'bpost') return v === 1 ? 4 : 2; if (k === 't
 function hGroundDraw(c, left, top, vw, vh) {
   const C = HC; C.use++; C.painted = 0; C.rows = 72;
   const i0 = max(0, floor((left - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((left + vw - C.x0) / 256)), j0 = max(0, floor((top - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((top + vh - C.y0) / 256));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ch = hChunk(i, j, 1); if (ch) c.drawImage(ch.cv, C.x0 + i * 256, C.y0 + j * 256); else { c.fillStyle = '#2c552d'; c.fillRect(C.x0 + i * 256, C.y0 + j * 256, 256, 256); } }
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ch = hChunk(i, j, 1); if (ch) c.drawImage(ch.cv, C.x0 + i * 256, C.y0 + j * 256); else { c.fillStyle = '#2c552d'; c.fillRect(C.x0 + i * 256, C.y0 + j * 256, 256, 256); C.flat = (C.flat || 0) + 1; } }   // (C.flat: the bare squares ever drawn, which the camera's test counts)
   // (and, a few rows a frame, the ring of squares just out of sight)
   for (let j = j0 - 1; j <= j1 + 1 && C.rows > 0; j++) for (let i = i0 - 1; i <= i1 + 1 && C.rows > 0; i++) if ((i < i0 || i > i1 || j < j0 || j > j1) && i >= 0 && j >= 0 && i < C.W >> 8 && j < C.H >> 8) hChunk(i, j, 0);
 }

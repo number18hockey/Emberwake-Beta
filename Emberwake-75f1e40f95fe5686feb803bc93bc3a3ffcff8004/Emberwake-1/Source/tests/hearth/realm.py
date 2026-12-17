@@ -60,17 +60,18 @@ a = t.js("""(() => { const R = HS.realm, M = R.mk; R.ag = 400; HS.stock.relics =
 t.check('a bid on the block is paid now, and the top bid is yours', a == [True, 100, True, 100], a)
 a = t.js(LUCK + "(.01, () => { const R = HS.realm, A = R.mk.a[0]; hRealmAucTick(); return [A.by, R.ag, A.cur, HUI.toasts.map(q => q.title).join('|')]; })")
 t.check('a warden bids over you: your silver comes back, and you are told', a[0] == 0 and a[1] == 400 and a[2] > 100 and 'OUTBID' in a[3], a)
-a = t.js("""(() => { const R = HS.realm, A = R.mk.a[0]; A.bid = []; const ok = hRealmBid(A), cur = A.cur; A.end = R.t; HUI.toasts.length = 0; hRealmAucTick();
-  return [ok, cur, R.ag, HS.stock.relics, R.mk.a.includes(A), HUI.toasts.map(q => q.title).join('|')]; })()""")
-t.check('bid again and hold it till the block closes: the chest of relics is yours', a[0] and a[2] == 400 - a[1] and a[3] == 3 and not a[4] and 'WON' in a[5], a)
+a = t.js("""(() => { const R = HS.realm, A = R.mk.a[0]; A.bid = []; const ok = hRealmBid(A), cur = A.cur; A.end = R.t; HUI.toasts.length = 0; TOWN.feed.length = 0; hRealmAucTick();
+  return [ok, cur, R.ag, HS.stock.relics, R.mk.a.includes(A), HUI.toasts.map(q => q.title).concat(TOWN.feed.map(f => f.text)).join('|')]; })()""")
+# (6.1, one event, one message: told once, by a toast if one can come up now, else by a line of news)
+t.check('bid again and hold it till the block closes: the chest of relics is yours, and you are told once', a[0] and a[2] == 400 - a[1] and a[3] == 3 and not a[4] and (('WON: ' in a[5]) != ('The block is yours' in a[5])), a)
 
 # ---------------- the houses ----------------
 h = t.js("""(() => { const R = HS.realm; R.ag = 200; const f = HS.fire; HS.fire = 2; const w0 = hSwearWhy(1); HS.fire = f;
   const c0 = hRealmCost(10, 10), ok = hSwear(1), c1 = hRealmCost(10, 10), g1 = hRealmGet(10, 10); return [w0, ok, R.me.h, c0, c1, g1, hSwearWhy(2)]; })()""")
 t.check('swearing to a house needs a great fire; sworn to the Compact, you buy a tenth cheaper and sell a tenth dearer', h[0] == 'needs a GREAT FIRE' and h[1] and h[2] == 1 and h[3] == 100 and h[4] == 90 and h[5] == 110 and h[6] == 'you are sworn to the Compact', h)
-h = t.js("""(() => { const R = HS.realm; HUI.toasts.length = 0; const r0 = HS.stock.relics, a = hTithe('ag'), st = R.me.st; hRealmStanding(60);
-  return [a, st, R.ag, hHouseRank(), HS.stock.relics - r0, HUI.toasts.map(q => q.title).join('|')]; })()""")
-t.check('giving to the chest raises your standing; at sixty you are a banner-bearer, and the house gives silver and a relic', h[0] and h[1] == 12 and h[2] == 175 + 40 and h[3] == 1 and h[4] == 1 and 'BANNER-BEARER' in h[5], h)
+h = t.js("""(() => { const R = HS.realm; HUI.toasts.length = 0; TOWN.feed.length = 0; const r0 = HS.stock.relics, a = hTithe('ag'), st = R.me.st; hRealmStanding(60);
+  return [a, st, R.ag, hHouseRank(), HS.stock.relics - r0, HUI.toasts.map(q => q.title).concat(TOWN.feed.map(f => f.text)).join('|')]; })()""")
+t.check('giving to the chest raises your standing; at sixty you are a banner-bearer, and the house gives silver and a relic (told once)', h[0] and h[1] == 12 and h[2] == 175 + 40 and h[3] == 1 and h[4] == 1 and (('BANNER-BEARER' in h[5]) != ('you are banner-bearer now' in h[5])), h)
 h = t.js("""(() => { const R = HS.realm; hLeaveHouse(); const out = [R.me.h, hSwearWhy(2), hCreed('trade')]; R.me.left = 0; hSwear(0); out.push(hCreed('war'), hRealmNerve()); R.me.banner = 1; out.push(hRealmNerve()); R.me.banner = 0;
   hLeaveHouse(); R.me.left = 0; const d0 = hDrillDays(2); hSwear(3); out.push(hDrillDays(2) < d0); return out; })()""")
 t.check('leave a house and no house takes you for a while; the Crown makes soldiers hold longer (and the old banner more); the Moot drills faster', h[0] == -1 and h[1] == 'not so soon after leaving a house' and not h[2] and h[3] and h[4] == 4 and h[5] == 9 and h[6], h)
@@ -103,9 +104,9 @@ t.js("(() => { if (HS.raid) { for (const u of HU.list) if (u.team === 2) u.gone 
 d = t.js("""(() => { const R = HS.realm, rn = R.w.map(W => W.rn), nm = R.w.map(W => W.n), m = JSON.stringify(R.mk.m), n = R.talk.length; R.t = Math.floor(R.t) + .99; for (let i = 0; i < 400; i++) tick();
   return [R.w.every((W, i) => W.rn > rn[i] || W.n !== nm[i]), JSON.stringify(R.mk.m) !== m, R.talk.length > n, R.mk.l.length >= 10]; })()""")
 t.check('a day of the realm: every hearth grows (or went cold, and another was lit in its place), prices move, there is news, and the market fills again', all(d), d)
-s = t.js("""(() => { const R = HS.realm, S = HS; R.me.r0 = 0; S.renown = 9000; R.se = R.t; HUI.toasts.length = 0; const r0 = S.stock.relics, ag = R.ag, sn = R.sn; hRealmDay(null);
-  return [R.sn - sn, S.stock.relics - r0, R.ag - ag, HUI.toasts.map(q => q.title).join('|'), R.me.r0, R.se - Math.floor(R.t)]; })()""")
-t.check('the season ends: the realm names its best three, and first is paid three relics and 150 silver; the next season begins', s[0] == 1 and s[1] == 3 and s[2] >= 150 and 'FIRST IN THE REALM' in s[3] and s[4] == 9000 and s[5] == 7, s)
+s = t.js("""(() => { const R = HS.realm, S = HS; R.me.r0 = 0; S.renown = 9000; R.se = R.t; HUI.toasts.length = 0; TOWN.feed.length = 0; const r0 = S.stock.relics, ag = R.ag, sn = R.sn; hRealmDay(null);
+  return [R.sn - sn, S.stock.relics - r0, R.ag - ag, HUI.toasts.map(q => q.title).concat(TOWN.feed.map(f => f.text)).join('|'), R.me.r0, R.se - Math.floor(R.t)]; })()""")
+t.check('the season ends: the realm names its best three, and first is paid three relics and 150 silver (told once); the next season begins', s[0] == 1 and s[1] == 3 and s[2] >= 150 and (('FIRST IN THE REALM' in s[3]) != ('first of the season' in s[3])) and s[4] == 9000 and s[5] == 7, s)
 
 # ---------------- the book ----------------
 t.js("closeUI(); HS.realm.un = 3; TOWN.sel = null; G.says = []; G.sayCur = null; render(1); render(1)")

@@ -57,7 +57,7 @@ function hSiegeSight(K, L) {
 function hSiegeClear(s, x, y, R) { const V = HSITE.live[s.id]; if (!V || !V.sd) return true; let w = false; hNear(x, y, R, o => { if (!w && hAlive(o) && o.team === V.sd.team && !o.tower && hypot(o.x - x, o.y - y) < R) w = true; }); return !w; }
 function hBrazSet(s, K, p, st) {
   const L = hLandOf(s), b = 1 << p.i; L.bd = (L.bd | 0) & ~b; L.by = (L.by | 0) & ~b; if (st === 1) L.bd |= b; if (st === 2) L.by |= b; G.dirty = true;
-  if (st === 1) { sfx('splash', 0); hFx('puff', p.x, p.y - 10, { life: 30, r: 10 }); hPopAt(p.x, p.y - 26, 'BRAZIER OUT', '#bfe8ff'); hCastleAlarm(s, HU.cmd); }
+  if (st === 1) { sfx('splash', 0); hFx('puff', p.x, p.y - 10, { life: 30, r: 10 }); hPopAt(p.x, p.y - 26, 'BRAZIER OUT', '#bfe8ff'); hCastleAlarm(s, HU.cmd, 1); }
   else { sfx('fire', 0); hFx('ring', p.x, p.y - 8, { life: 20, r: 16, col: '#ffd35a' }); hPopAt(p.x, p.y - 26, st === 2 ? 'LIT FOR YOU' : 'LIT', '#ffd35a'); }
   const P = hSiegeBraz(K); if (st === 1 && P.every(q => hBrazSt(L, q) !== 0)) hSay('Every brazier in ' + hSiteName(s) + ' is out: their bows are half blind' + (G.dn <= .3 ? ' in the dark.' : '.'), '#bfe8ff');
   return false;
@@ -76,7 +76,7 @@ const hSiegeDoor = B => [B.x, B.y + 6];
 function hSiegeBurn(s, K) {
   const L = hLandOf(s), B = hSiegeBar(K); if (!B || L.bf) return false; L.bf = 1; G.dirty = true;
   sfx('boom', 0); sfx('fire', 0); G.shake = max(G.shake, 3); hFx('burst', B.x, B.y - 12, { life: 26 }); hPopAt(B.x, B.y - 34, hSiegeBarN(K).toUpperCase() + ' ALIGHT', '#ffb04a', { big: 1 });
-  hSay('The ' + hSiegeBarN(K) + ' of ' + hSiteName(s) + ' are burning: nobody more will come out of them.', '#ffb04a'); hCastleAlarm(s, HU.cmd); return false;
+  hSay('The ' + hSiegeBarN(K) + ' of ' + hSiteName(s) + ' are burning: nobody more will come out of them.', '#ffb04a'); hCastleAlarm(s, HU.cmd, 1); return false;
 }
 // fire on them: a fire pot, the flame spell (12-units.js hFireBurst, 28-witch.js)
 function hSiegeFire(x, y) {
@@ -89,7 +89,7 @@ function hSiegeWave(s, K, V, rv) {
   const q = hCastleSquad(s, K, 'res', rv, V.sd), [dx, dy] = hSiegeDoor(B); V.sq.push(q); V.wv = (V.wv | 0) + 1;
   for (let i = 0; i < n; i++) { const cls = W.kinds[(V.wv * 3 + i) % W.kinds.length], u = hCastleMan(s, K, cls, undefined, dx + (i - (n - 1) / 2) * 12, dy + 4 + (i & 1) * 5, rv, V.sd); u.wave = 1; hJoin(q, u); V.units.push(u); }
   q.cx = dx; q.cy = dy + 6; hFx('puff', dx, dy - 4, { life: 20, r: 10 });
-  const c = HU.cmd; if (c && hypot(c.x - K.x, c.y - K.y) < 600) { sfx('wardrum', 0); hSay('More of them out of the ' + hSiegeBarN(K) + ' of ' + hSiteName(s) + '! Set the ' + hSiegeBarN(K) + ' alight and no more will come.', '#ff9a8a'); }
+  const c = HU.cmd; if (c && hypot(c.x - K.x, c.y - K.y) < 600) { sfx('wardrum', 0); hSay('More of them out of the ' + hSiegeBarN(K) + ' of ' + hSiteName(s) + '! Set the ' + hSiegeBarN(K) + ' alight and no more will come.', '#ff9a8a', { long: 1 }); }   // (6.11: a great hint: it stands longer)
 }
 
 // ---------------- a tick of a stronghold under siege (41-castles.js hCastlesTick) ----------------
@@ -196,9 +196,12 @@ function hCapLand(u, m, D) {
 }
 
 // ---------------- how the siege stands: a plate under the boss bar (8-panels.js) ----------------
-function hSiegeNow() {
+// (hSiegeAt(false): a stronghold whose horn has gone, with you at its walls, whether or not the siege itself has begun: what
+// the view leans toward, 82-camera.js)
+function hSiegeNow() { return hSiegeAt(true); }
+function hSiegeAt(begun) {
   const c = HU.cmd; if (!c) return null;
-  for (const id in HSITE.live) { const V = HSITE.live[id], s = HC.sites[id], K = hCastleOf(s); if (!K || !V.k || !V.alarm) continue; const L = hLandOf(s); if (L.c || L.own) continue;
+  for (const id in HSITE.live) { const V = HSITE.live[id], s = HC.sites[id], K = hCastleOf(s); if (!K || !V.k || !V.alarm || (begun && !V.sg)) continue; const L = hLandOf(s); if (L.c || L.own) continue;   // (6.10: the plate, only once the siege itself has begun: 41-castles.js hCastleAlarm)
     if (c.x > K.x0 - 220 && c.x < K.x1 + 220 && c.y > K.yN - 200 && c.y < K.yS + 260) return [s, K, V, L]; }
   return null;
 }

@@ -28,7 +28,7 @@ t.js("for (const a of HS.army) a.tr = 0; for (const R of HC.regs) HS.seen[R.id] 
 t.js(SETUP)
 
 # ---------------- a den, and a party that weighs at 60% against it ----------------
-t.key('KeyM'); t.js("render(1); render(1)")
+t.key('KeyM'); t.key('Tab'); t.js("render(1); render(1)")   # (M opens the map; the war table is one tab over: 97-map.js)
 den = t.js("""(() => { const C = HC, h = HITS.find(q => q.tag === 'btn:board'), k = h.w / C.tw, apart = q => C.sites.every(o => o === q || Math.hypot(o.x - q.x, o.y - q.y) / 16 * k > 12);
   // (the dens out in the country first, the weakest first, then the one in your own vale: one that a party of the six
   // can weigh at 60% against, their wounds making up the difference)
@@ -96,7 +96,7 @@ h = t.js("""(() => { const S = HS, s = HC.sites.find(q => q.kind === 'den' && HC
   const held0 = hSiteHeld(s).length, g0 = (hGoal() || {}).hint || '', M = SEND('hunt', s, HC.regs[s.reg], FIT()); if (!M) return { why: hMissionWhy('hunt', s, HC.regs[s.reg], FIT()) };
   const res = RES(M, [.99]); HOME(M); return { held0, held1: hSiteHeld(s).length, worn: hTies().worn[s.id], lines: res.lines.map(l => l[0]), win: res.win, day: hTownDay() }; })()""")
 t.check('a hunt thrown back from the den in your vale: some of what holds it are dead for it all the same', bool(h.get('held0')) and h['win'] == 0 and h['held1'] < h['held0'] and h['worn'] and h['worn'][0] == h['held0'] - h['held1'] and any('dead for it' in l and str(h['held1']) + ' left' in l for l in h['lines']), h)
-t.key('KeyM'); t.js("render(1); render(1)")
+t.key('KeyM'); t.key('Tab'); t.js("render(1); render(1)")   # (M opens the map; the war table is one tab over: 97-map.js)
 at = t.js(BOARD + "(HD)")
 t.click(at[0], at[1])
 got = t.js(DRAWN)

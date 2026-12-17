@@ -25,7 +25,7 @@ t.check('each tab of the ledger has its key: it opens it, and shuts it again', a
 t.key('KeyB'); t.step(2); t.key('KeyK'); t.step(2)
 t.check('a tab\'s key while another is open turns to it', t.js("[UI.open, HLED.tab]") == ['town', 'army'], t.js("[UI.open, HLED.tab]"))
 t.key('KeyM'); t.step(2)
-t.check('M goes straight from the ledger to the war table', t.js("UI.open") == 'wartable', t.js("UI.open"))
+t.check('M goes straight from the ledger to the board, on its map (6.8: the war table is one tab over)', t.js("UI.open") == 'wartable' and t.js("HWT.tab") in ('map', 0), [t.js("UI.open"), t.js("HWT.tab")])
 t.key('KeyM'); t.step(2)
 
 # ---------------- the dock ----------------

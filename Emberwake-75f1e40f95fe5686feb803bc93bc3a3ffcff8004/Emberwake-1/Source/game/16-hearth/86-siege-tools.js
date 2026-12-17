@@ -145,7 +145,7 @@ function hLadSpots(K, V) {
 function hLadSet(s, T, x, y, nm) {
   const g = HS.gear, V = HSITE.live[s.id]; if (!(g.lad > 0)) { sfx('deny'); return; } g.lad--;
   for (const q of nm === 'gatehouse' && V && V.gw ? V.gw : [T]) q.lad = [x, y];
-  sfx('thud', 0); hSay('A ladder against the ' + nm + '. Stand at its foot and it is taken ' + hLadCfg().k + ' times as fast; hold E there to go over the wall.', '#e9dcc0'); hCastleAlarm(s, HU.cmd); G.dirty = true;
+  sfx('thud', 0); hSay('A ladder against the ' + nm + '. Stand at its foot and it is taken ' + hLadCfg().k + ' times as fast; hold ' + hKeyE() + ' there to go over the wall.', '#e9dcc0'); hCastleAlarm(s, HU.cmd, 1); G.dirty = true;
 }
 function hLadClimb(x, y) {
   const c = HU.cmd;

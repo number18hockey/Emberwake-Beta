@@ -617,6 +617,8 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 cv.addEventListener('mousemove', setMouse);
+// (6.4: the pointer gone off the page leaves no tip standing where it last was: 16-hearth/20-ui.js hTipDraw)
+cv.addEventListener('mouseleave', () => { mouse.out = true; }); cv.addEventListener('mouseenter', () => { mouse.out = false; }); cv.addEventListener('mousemove', () => { mouse.out = false; });
 cv.addEventListener('mousedown', e => {
   e.preventDefault(); setMouse(e); audioInit(); if (AC && AC.state === 'suspended') AC.resume(); try { cv.focus(); } catch (_) { }
   if (G.state === 'intro') { advance(); return; }
@@ -636,6 +638,7 @@ cv.addEventListener('wheel', e => {
   if (G.state === 'shop') { COSMETIC_SHOP.scroll = clamp(COSMETIC_SHOP.scroll + d, 0, max(0, BR_SHOP_ITEMS.filter(k => k.kind === COSMETIC_SHOP.tab).length - COSMETIC_SHOP.rows)); return; }
   if (G.state === 'brform' && BR.wild && BR.menuTab !== 'queue') { BR.menuScroll = clamp(BR.menuScroll + d, 0, max(0, BR_SHOP_ITEMS.length - BR.menuRows)); return; }
   if (G.state !== 'play') return;
+  if (WORLD.hearth && UI.open === 'wartable' && hMapWheel(d)) return;   // (the Hearth's map: the wheel changes its scale. 97-map.js)
   if (hearthOver() && !UI.open) { hPlanWheel(d); return; }   // (the Hearth: the wheel brings the ground closer)
   if (UI.open === 'map') mapZoom(d);
   else if (UI.open) UI.scroll = max(0, UI.scroll + d * (UI.open === 'inv' ? 1 : 2));

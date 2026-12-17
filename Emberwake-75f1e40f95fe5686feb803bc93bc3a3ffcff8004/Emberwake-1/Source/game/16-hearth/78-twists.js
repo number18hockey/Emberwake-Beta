@@ -80,10 +80,10 @@ function hRamMake(R, g, hx, hy) {
   const bx = hGateX(sd) + sd * 18, x = bx + sd * clamp(abs(g.x - hGateX(sd)), 250, 600), M = HTW.ram = { R, sd, x, y: 184, px: x, bx, st: 'roll', bt: 0, crew: [], hx, hy, burnT: 0, hitT: -99 };
   T.st = 'on'; T.ram = M;
   crew.forEach((cls, i) => { const u = hRaider(cls, x + sd * 16, 184 + (i ? 7 : -7), 3 + R.ri, rv.col, rv.str, R.tier, { raid: R, onDie: hRaiderDie, name: rv.n + "'s " + cls, ang: sd > 0 ? PI : 0, brain: hRamCrew, ram: M }); M.crew.push(u); R.units.push(u); });
-  const sw = hSideW(sd), say = () => 'it breaks the gate in about ' + hRamEta(M) + ' s. go out and burn it: hold ' + (mobileDevice ? 'USE' : 'E') + ' by it';
+  const sw = hSideW(sd), say = () => 'it breaks the gate in about ' + hRamEta(M) + ' s. go out and burn it: hold ' + hKeyE() + ' by it';
   const re = B => { if (HTW.ram !== M || !hRamUp(M)) return false; B.sub = say(); };   // (if it waited behind another, the time is what it is when it shows, and it counts down while it stands)
   G.banner = { text: 'A RAM ON THE ' + sw.toUpperCase() + ' ROAD', sub: say(), t: 0, now: 1, re, live: re };
-  hSay(rv.n + "'s people have brought a ram up the " + sw + ' road, ' + M.crew.length + ' to push it. Burn it before it breaks the gate.', '#ff9a8a'); sfx('wardrum', 0);
+  hChron(rv.n + "'s people have brought a ram up the " + sw + ' road, ' + M.crew.length + ' to push it. Burn it before it breaks the gate.', '#ff9a8a'); sfx('wardrum', 0);
 }
 // how long the gate has, in seconds: what road the ram has left at its pace, and the blows a gate of its kind takes
 function hRamEta(M) {
@@ -111,7 +111,7 @@ function hTwRamTick(M) {
 }
 function hRamBurn(M) {
   if (!hRamUp(M)) return; M.st = 'burn'; M.burnT = 0; sfx('fire', 0); hFx('burst', M.x, M.y - 8, { life: 18 });
-  G.banner = { text: 'THE RAM BURNS', sub: 'the ' + hSideW(M.sd) + ' gate stands', t: 0 }; hSay('You set the ram alight. The ' + hSideW(M.sd) + ' gate stands.', '#7ddc6f');
+  G.banner = { text: 'THE RAM BURNS', sub: 'the ' + hSideW(M.sd) + ' gate stands', t: 0 }; hChron('You set the ram alight. The ' + hSideW(M.sd) + ' gate stands.', '#7ddc6f');
 }
 // drawn in the world's order (14-view.js, by hTwistList): a hide roof on four wheels, the log under it, and its iron head
 function hTwRamDraw(M) {
@@ -173,7 +173,7 @@ function hGrabTake(R, T, u, f) {
   if (f.chore && typeof hChoreEnd === 'function') hChoreEnd(f); S.folk.splice(i, 1); for (const o of S.folk) if (o.chat === f) o.chat = null; if (HDEF.ringer === f) HDEF.ringer = null;
   f.chat = null; f.carry = null; f.n8 = 0; f.tool = null; f.act = ''; f.shel = 0; f.in = 0; u.carry = f; T.who = f.n; T.st = 'carry'; hAssign(); G.dirty = true; sfx('horn', 0);
   G.banner = { text: 'THEY HAVE TAKEN ' + f.n.toUpperCase(), sub: 'one of ' + rv.n + "'s runs for the " + sw + ' road with ' + f.n + ': stop them before they are far down it', t: 0, now: 1, re: () => T.st === 'carry' };
-  hSay(rv.n + "'s people have taken " + f.n + ' and run for the ' + sw + ' road!', '#ff6b6b');
+  hChron(rv.n + "'s people have taken " + f.n + ' and run for the ' + sw + ' road!', '#ff6b6b');
 }
 function hGrabDie(u, by) { hRaiderDie(u, by); if (u.carry) hGrabFree(u.raid, u.grab, u, 'down'); }
 function hGrabFree(R, T, u, why) {
@@ -181,14 +181,14 @@ function hGrabFree(R, T, u, why) {
   f.x = f.px = u.x; f.y = f.py = u.y; f.out = 0; f.in = 0; f.shel = 0; f.job = null; f.st = 'come'; f.t = 0; f.wait = 30; hGo(f, hMid() + T.sd * 30, f.lane); S.folk.push(f); hAssign();
   T.st = 'free'; T.freed = f.n; G.dirty = true;
   if (why === 'peace') { hSay('The peace holds: they let ' + f.n + ' go, and ' + f.n + ' walks home.', '#7ddc6f'); return; }
-  G.banner = { text: f.n.toUpperCase() + ' IS FREE', sub: 'the one who carried ' + f.n + ' is down, and ' + f.n + ' walks home', t: 0 }; hSay(f.n + ' is free, and walks home.', '#7ddc6f'); sfx('quest', 0);
+  G.banner = { text: f.n.toUpperCase() + ' IS FREE', sub: 'the one who carried ' + f.n + ' is down, and ' + f.n + ' walks home', t: 0 }; hChron(f.n + ' is free, and walks home.', '#7ddc6f'); sfx('quest', 0);
 }
 // (end: the raid ended as they went, and its card says it, so there is no banner over the card)
 function hGrabGone(R, T, u, counted, end) {
   const S = HS, f = u.carry, rv = S.rivals[R.ri]; u.carry = null; if (!counted) { u.gone = true; R.fled++; } if (!f) return;
   T.st = 'gone'; T.lost = f.n; hTies().held.push([R.ri, f.n, f.sk]); G.dirty = true;
   if (!end) G.banner = { text: f.n.toUpperCase() + ' IS GONE', sub: 'carried down the ' + hSideW(T.sd) + ' road to ' + rv.hold + '. peace with ' + rv.n + ' would bring ' + f.n + ' home', t: 0 };
-  hSay(f.n + ' is gone: carried off down the ' + hSideW(T.sd) + ' road to ' + rv.hold + '.', '#ff6b6b'); hNews(rv.n + "'s people carried " + f.n + ' off from Hearthhold.', '#ff6b6b'); sfx('deny', 0);
+  hChron(f.n + ' is gone: carried off down the ' + hSideW(T.sd) + ' road to ' + rv.hold + '.', '#ff6b6b', { imp: 1 }); hNews(rv.n + "'s people carried " + f.n + ' off from Hearthhold.', '#ff6b6b'); sfx('deny', 0);
 }
 
 // ---------------- the champion ----------------
@@ -251,14 +251,14 @@ function hDuelWon(R, T, how) {
   const S = HS, u = T.u; T.st = 'won'; T.how = how; for (const g of R.groups) if (g.st === 'march') { g.st = 'out'; R.fled += g.comp.length; }
   R.routed = 1; R.leaving = 1; if (R.st !== 'on') { R.st = 'on'; R.onT = 0; } if (u && hAlive(u)) u.tgt = null;
   G.banner = { text: T.who.toUpperCase() + (how === 'down' ? ' IS DOWN' : ' YIELDS'), sub: how === 'down' ? 'the band turns for home without its champion' : T.who + ' walks back to the band, and the band turns for home', t: 0, now: 1 };
-  hSay('You beat ' + T.who + ' before the ' + hSideW(T.side) + ' gate. ' + S.rivals[R.ri].n + "'s band goes home.", '#7ddc6f'); sfx('quest', 0);
+  hChron('You beat ' + T.who + ' before the ' + hSideW(T.side) + ' gate. ' + S.rivals[R.ri].n + "'s band goes home.", '#7ddc6f'); sfx('quest', 0);
 }
 function hDuelLost(R, T, how) {
   const S = HS, C = HTWC().duel, food = floor(max(0, S.stock.food) * C.take), wood = floor(max(0, S.stock.wood) * C.take);
   S.stock.food -= food; S.stock.wood -= wood; R.paid = { food, wood }; R.leaving = 1; T.st = 'lost'; T.how = how; for (const g of R.groups) if (g.st === 'march') { g.st = 'out'; R.fled += g.comp.length; }
   if (R.st !== 'on') { R.st = 'on'; R.onT = 0; } if (T.u) T.u.tgt = null; if (HU.cmd && HU.cmd.st !== 'down') hGrace(180);
   G.banner = { text: how === 'walked' ? 'YOU WALKED AWAY' : 'YOU YIELD', sub: T.who + ' takes ' + food + ' food and ' + wood + ' wood, and the band goes home with it', t: 0, now: 1 };
-  hSay(T.who + ' had the better of you. The band takes ' + food + ' food and ' + wood + ' wood, and goes.', '#ff9a8a'); G.dirty = true;
+  hChron(T.who + ' had the better of you. The band takes ' + food + ' food and ' + wood + ' wood, and goes.', '#ff9a8a'); G.dirty = true;
 }
 function hDuelBrain(u) {
   const R = u.raid, T = R && R.tw, c = HU.cmd; if (!T || T.u !== u) return;
@@ -291,7 +291,7 @@ function hSiteSaid(P, rv, d) {
   P.said = 1; const nm = hTwistSiteName(P), say = d => P.n0 + ' of ' + rv.n + "'s are on the road to " + nm + ', there in about ' + max(1, round(d / .85 / 60)) + ' s. ride out to it, or let it go';
   const re = B => { if (HTW.site !== P || P.st !== 'road') return false; B.sub = say(hypot(P.tx - P.x, P.ty - P.y)); };
   G.banner = { text: 'THEY GO FOR ' + (P.kind === 'mine' ? 'YOUR MINE' : 'YOUR OUTPOST'), sub: say(d), t: 0, now: 1, re, live: re };
-  hSay(P.n0 + ' of ' + rv.n + "'s people have gone round for " + nm + ', while the rest come on at your gate.', '#ff9a8a');
+  hChron(P.n0 + ' of ' + rv.n + "'s people have gone round for " + nm + ', while the rest come on at your gate.', '#ff9a8a');
 }
 // a point near (x, y) where a body can stand and that can be walked to from the town: the band's road is drawn straight
 // across the map, and what comes out on it comes out on dry ground
@@ -308,11 +308,11 @@ function hSiteTaken(P, rv) {
   else { const i = S.post.list.indexOf(P.p); P.p.d = max(P.p.d | 0, hTownDay() + 2); S.post.carts = S.post.carts.filter(q => q.i !== i); }
   hSiteLeave(P.q); P.st = 'taken'; HTW.site = null; G.dirty = true; sfx('deny', 0);
   G.banner = P.kind === 'mine' ? { text: 'YOUR MINE IS LOST', sub: rv.n + "'s people drove your miners off it. walk out and claim it again", t: 0 } : { text: 'YOUR OUTPOST IS BURNED', sub: 'its brazier is out: no cart from it for two days', t: 0 };
-  hSay(cap1(nm) + (P.kind === 'mine' ? ' is lost to ' + rv.n + "'s people: no ore from it until you claim it again." : ' is burned by ' + rv.n + "'s people: no cart from it for two days."), '#ff6b6b'); hNews(rv.n + "'s people " + (P.kind === 'mine' ? 'took' : 'burned') + ' ' + nm.replace('your ', "Hearthhold's ") + '.', '#ff6b6b');
+  hChron(cap1(nm) + (P.kind === 'mine' ? ' is lost to ' + rv.n + "'s people: no ore from it until you claim it again." : ' is burned by ' + rv.n + "'s people: no cart from it for two days."), '#ff6b6b', { imp: 1 }); hNews(rv.n + "'s people " + (P.kind === 'mine' ? 'took' : 'burned') + ' ' + nm.replace('your ', "Hearthhold's ") + '.', '#ff6b6b');
 }
 function hSiteEnd(P, why) {
   HTW.site = null; P.st = why; const S = HS, rv = S.rivals[P.ri], nm = hTwistSiteName(P);
-  if (why === 'held') { G.banner = { text: (P.kind === 'mine' ? 'YOUR MINE' : 'YOUR OUTPOST') + ' IS HELD', sub: P.dead + ' of ' + P.n0 + ' lie by it' + (P.dead < P.n0 ? ', and the rest ran' : ''), t: 0 }; hSay(cap1(nm) + ' is held.', '#7ddc6f'); sfx('quest', 0); }
+  if (why === 'held') { G.banner = { text: (P.kind === 'mine' ? 'YOUR MINE' : 'YOUR OUTPOST') + ' IS HELD', sub: P.dead + ' of ' + P.n0 + ' lie by it' + (P.dead < P.n0 ? ', and the rest ran' : ''), t: 0 }; hChron(cap1(nm) + ' is held.', '#7ddc6f'); sfx('quest', 0); }
   else if (P.said && rv) hSay('The band on the road to ' + nm + ' has turned for home' + (why === 'peace' ? ': the peace holds.' : '.'), '#b9bdd0');
 }
 
@@ -335,7 +335,7 @@ function hTwistBorder() {
 function hHallWarn(rv, s) {
   const who = hSiteWho(s), tr = rv.truce ? ' there is peace between you: lay a hand on theirs, and it is broken.' : '';
   G.banner = { text: rv.hold.toUpperCase() + ': ' + rv.n.toUpperCase() + "'S HALL", sub: 'their ground. ' + (who === 'nobody' ? 'nobody holds it.' : who + ' hold it.') + hApproachOdds(s) + tr, t: 0, now: 1 };
-  hSay('You are on ' + rv.n + "'s ground: " + rv.hold + ' is close.', HRCOL[rv.col][0]); sfx('horn', 0);
+  hChron('You are on ' + rv.n + "'s ground: " + rv.hold + ' is close.', HRCOL[rv.col][0]); sfx('horn', 0);
 }
 
 // ---------------- marks: on the ground, over heads, at the screen's edge ----------------

@@ -92,7 +92,7 @@ function hWitchBegin() {
 // a spell is learned: it goes into the first empty slot, and the country hears it
 // (quiet: no banner of its own; what taught it tells of it. 53-conquest.js. 'later': nothing said at all yet: the
 // lesson comes as a beat of its own, hSpellLesson)
-const hGrimKey = () => mobileDevice ? 'FORGE & MAGIC' : 'F';   // (the grimoire lives in FORGE & MAGIC; B is BUILD)
+const hGrimKey = () => hKey('forge');   // (the grimoire lives in FORGE & MAGIC; B is BUILD)
 function hLearn(k, why, quiet) {
   const W = HS && HS.witch; if (!W || !HSPELL[k] || W.known.includes(k)) return false; W.known.push(k); const i = W.slot.indexOf(''); if (i >= 0) W.slot[i] = k;
   const D = HSPELL[k], first = W.known.length === 1, gk = hGrimKey(); sfx('newmove', 0); sfx('rite', 0);

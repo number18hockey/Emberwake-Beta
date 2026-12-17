@@ -181,7 +181,7 @@ function hSanctMini(dot, P) {
 // what is short of a price, in your pack and the store together ('' if nothing); and paying it, from the pack first
 function hSanctLack(c) { const S = HS; for (const r in c) if ((S.pack[r] | 0) + (S.stock[r] | 0) < c[r]) return r; return ''; }
 function hSanctPay(c) { const S = HS; for (const r in c) { let n = c[r]; const a = min(n, S.pack[r] | 0); S.pack[r] -= a; n -= a; S.stock[r] = max(0, S.stock[r] - n); } G.dirty = true; }
-const hSanctCost = c => Object.keys(c).map(r => c[r] + ' ' + r).join(', ');
+const hSanctCost = c => Object.keys(c).map(r => hResN(c[r], r)).join(', ');
 function hSanctNear(put) {
   const C = HC, c = HU.cmd; if (!C.sanct || !HS || !c) return; const S = HS.sanct, B = BALANCE_CONFIG.sanctuary;
   for (const p of C.sanct.list) {
@@ -190,7 +190,7 @@ function hSanctNear(put) {
     else if (p.k === 'oldfire' && !S.lit && !hSanctBuried(p)) {
       const c0 = { wood: B.brazier.wood }, cold = HS.fire < B.brazier.fire, lack = hSanctLack(c0);
       put(sx, p.y + 6, B.brazier.reach, cold ? { label: 'the brazier wants a campfire at the hearth first', ref: 'sanct:fire', h: 24, act: () => { sfx('deny'); hSay('Its light would claim nothing for a hearth this low. Raise the hearth to a campfire first.', '#ff9a8a'); } }
-        : { label: lack ? 'rekindle the brazier: wants ' + hSanctCost(c0) : 'rekindle the brazier (' + hSanctCost(c0) + ')', ref: 'sanct:fire', hold: lack ? 0 : 50, h: 24, grey: !!lack, act: () => hSanctKindle(p) }, -6);
+        : { label: lack ? 'rekindle the brazier: wants ' + hSanctCost(c0) : 'rekindle the brazier (' + hSanctCost(c0) + ')', ref: 'sanct:fire', hold: lack ? 0 : 50, h: 24, grey: !!lack, why: 1, act: () => hSanctKindle(p) }, -6);
     }
     else if (p.k === 'watch') {
       const c0 = { wood: B.watch.wood, stone: B.watch.stone }, lack = hSanctLack(c0);
@@ -216,8 +216,8 @@ function hSanctRead(p) {
   const S = HS, cm = hSanctCamp(), B = BALANCE_CONFIG.sanctuary; sfx('chime', 0);
   if (!cm) { hSay('The signpost reads only "the town". Its other arm has rotted away.', '#d8c8a0'); return; }
   const R = HC.regs[cm.reg], first = !S.sanct.sign; S.sanct.sign = 1; S.seen[cm.reg] = 1; if (typeof hFogReveal === 'function') hFogReveal(cm.x, cm.y, B.sign); G.dirty = true;
-  hSay('The signpost reads "' + R.name + '", ' + hWay(cm.x, cm.y) + '. Under it someone has cut a red mark: outlaws hold a palisade that way.', '#ffd35a');
   if (first) G.banner = { text: 'THE ROAD TO ' + R.name.toUpperCase(), sub: 'an outlaws\' palisade lies ' + hWay(cm.x, cm.y) + ': it is on your map now', t: 0 };
+  hChron('The signpost reads "' + R.name + '", ' + hWay(cm.x, cm.y) + '. Under it someone has cut a red mark: outlaws hold a palisade that way.', '#ffd35a');   // (6.1: under the banner the first time; news of its own after)
 }
 // the cold brazier rekindled: from now on a border brazier of the town's, where it stands, already lit
 function hSanctKindle(p) {
@@ -226,14 +226,14 @@ function hSanctKindle(p) {
   hSanctPay(c0); S.sanct.lit = 1; const key = 'b' + (S.lid = (S.lid | 0) + 1); S.lots[key] = { k: 'brazier', lv: 1, up: 0, b: 0, seed: p.seed % 97, acc: 0, x: p.x, y: p.y };
   sfx('fire', 0); hFx('ring', p.x, p.y - 20, { life: 24, r: 30, col: '#ffb347' }); if (typeof hClaimFix === 'function') hClaimFix(); hDirty();
   G.banner = { text: 'THE BORDER BRAZIER BURNS', sub: 'its light claims the ground about it: build there as on the town\'s own land', t: 0 };
-  hSay('The old brazier catches. Its ring of light is the town\'s ground now.', '#ffb347'); return false;
+  hChron('The old brazier catches. Its ring of light is the town\'s ground now.', '#ffb347'); return false;
 }
 // the watchtower or the forge made good
 function hSanctMend(p, k, c0) {
   const S = HS; if (S.sanct[k]) return false; if (hSanctLack(c0)) { sfx('deny'); hSay('It wants ' + hSanctCost(c0) + ', from your pack or your store.', '#ff9a8a'); return false; }
   hSanctPay(c0); S.sanct[k] = 1; sfx('build', 0); sfx('hammer', 0); hFx('dust', p.x, p.y - 4, { life: 18 }); TOWN.bkey = ''; hDirty();
   if (k === 'watch') { G.banner = { text: 'THE WATCHTOWER STANDS', sub: 'a raid on the road is seen from it as far as from a watch platform', t: 0 }; hSanctLook(p); }
-  else { G.banner = { text: 'THE FORGE IS LIT AGAIN', sub: 'two ore and a wood smelt an iron here, as often as you like', t: 0 }; hSay('The forge draws again. Ore from the outcrop above it can be smelted here.', '#ffb347'); }
+  else { G.banner = { text: 'THE FORGE IS LIT AGAIN', sub: 'two ore and a wood smelt an iron here, as often as you like', t: 0 }; hChron('The forge draws again. Ore from the outcrop above it can be smelted here.', '#ffb347'); }
   return false;
 }
 // from the top of the tower: the country about it on your map
@@ -279,7 +279,7 @@ function hSanctScouted(cm, how) {
   S.sanct.scout = 1; S.seen[cm.reg] = 1; if (typeof hFogReveal === 'function') hFogReveal(cx, cy, 360); G.dirty = true; sfx('quest', 0);
   const L = hLandOf(cm), left = typeof hSiteCount === 'function' ? hSiteCount(cm) : max(0, L.n | 0), chief = left >= 6;   // (1.5: everyone who will fight there, the tents included: 66-odds.js)
   G.banner = { text: 'THE PALISADE, SCOUTED', sub: left ? 'a war band, ' + left + ' strong' + (chief ? ', and their chief' : '') + '. come back with soldiers' : 'it stands empty', t: 0 };
-  hSay(how === 'ridge' ? (left ? 'From the ridge you count the stakes, and the men behind them: about ' + left + '. Not a fight for one alone. Go home.' : 'From the ridge: the palisade stands empty.') : (left ? 'Stakes, a watch platform each side of the gate, and about ' + left + ' of them inside. Not a fight for one alone.' : 'The palisade stands empty now.'), '#ffd35a');
+  hChron(how === 'ridge' ? (left ? 'From the ridge you count the stakes, and the men behind them: about ' + left + '. Not a fight for one alone. Go home.' : 'From the ridge: the palisade stands empty.') : (left ? 'Stakes, a watch platform each side of the gate, and about ' + left + ' of them inside. Not a fight for one alone.' : 'The palisade stands empty now.'), '#ffd35a');
 }
 // the goals' own questions (1-hearth.js: hGoal). A town already past them is not sent back to them
 function hSanctLitGoal() { const S = HS; return !!S.sanct.lit || !hSanctAt('oldfire') || Object.values(S.lots).some(L => L.k === 'brazier' && L.lv > 0) || S.fire >= 3; }

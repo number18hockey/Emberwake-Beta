@@ -97,7 +97,10 @@ for i in range(1, 7):
     t.pg.mouse.move(o[2] + i * 11, o[3]); t.js("render(1)")
 t.pg.mouse.up(); t.js("render(1)")
 r = t.js("[HS.fell.filter(e => !e[1]).length, TOWN.place && TOWN.place.k, TOWN.tip && TOWN.tip[0][0]]")
-t.check('CLEAR TREES: pressed and dragged over the trees on the land, it marks them for felling', r[0] - n0 >= 12 and r[1] == 'clear' and r[2] == 'CLEAR TREES', [n0, r])
+# (6.9: the view holds still under the drag now, so the press goes exactly where it was aimed: 66 pixels of the screen
+# are 33 of the world, three trees across and the rows about them, ten or so. It asked for 12 when the view still slid
+# under the pointer, and the drag ran on, down and left, over trees it was not aimed at)
+t.check('CLEAR TREES: pressed and dragged over the trees on the land, it marks them for felling', r[0] - n0 >= 8 and r[1] == 'clear' and r[2] == 'CLEAR TREES', [n0, r])
 t.pg.mouse.click(o[2], o[3], button='right'); t.js("render(1)")
 r2 = t.js("[HS.fell.filter(e => !e[1]).length, TOWN.place && TOWN.place.k, hClearAt(hMid() + hClaim().rx + 200, 150)]")
 t.check('the right button takes the marks off where it is pressed; trees off the land are not marked', r2[0] < r[0] and r2[1] == 'clear' and r2[2] == 0, [r, r2])

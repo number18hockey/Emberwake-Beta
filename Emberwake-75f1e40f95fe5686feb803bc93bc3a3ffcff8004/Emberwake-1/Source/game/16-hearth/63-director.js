@@ -94,7 +94,7 @@ function hRaidAfter(R, rv, won) {
   G.dirty = true;
 }
 // a lord carried off the field (7-raids.js hRaiderDie): they lead no raid for a while; a captain rides for them
-function hLordDown(rv) { const P = HPACE(), d = hTownDay(); rv.down = d + P.lordDown; rv.scar = (rv.scar | 0) + 1; rv.lordBack = 1;   /* (they come again scarred, and it is said: 7-raids.js hRaidCapUp) */ hSay(rv.n + ' is carried home to ' + rv.hold + ": they won't ride for " + P.lordDown + ' days.', '#ffd35a'); hNews(rv.n + ' of ' + rv.hold + ' was carried off the field at Hearthhold.', '#ffd35a'); }
+function hLordDown(rv) { const P = HPACE(), d = hTownDay(); rv.down = d + P.lordDown; rv.scar = (rv.scar | 0) + 1; rv.lordBack = 1;   /* (they come again scarred, and it is said: 7-raids.js hRaidCapUp) */ hSay(rv.n + ' is carried home to ' + rv.hold + ": they won't ride for " + P.lordDown + ' days.', '#ffd35a', { imp: 1 }); hNews(rv.n + ' of ' + rv.hold + ' was carried off the field at Hearthhold.', '#ffd35a'); }
 const hLordUp = rv => !(rv.down > hTownDay());
 // the end of a truce: on its day, but never during a raid (7-raids.js hRaidTick, each tick)
 function hTruceTick() {
@@ -138,8 +138,8 @@ function hHouseHelp() {
 // the price of peace: by the rival's strength, more from the cruel; half when you only ask
 function hTermsPrice(r, half) { const T = HTERMS(), k = (r.trait === 'cruel' ? T.cruelK : 1) * (half ? .5 : 1) * hHouseK(r); return { food: ceil((T.base.food + T.perStr.food * r.str) * k), wood: ceil((T.base.wood + T.perStr.wood * r.str) * k), iron: r.str >= 5 ? ceil(T.iron5 * k) : 0 }; }
 const hTermsWord = p => p.food + ' food, ' + p.wood + ' wood' + (p.iron ? ', ' + p.iron + ' iron' : '');
-const hTermsCan = p => HS.stock.food >= p.food && HS.stock.wood >= p.wood && HS.stock.iron >= p.iron;
-function hTermsPay(p) { HS.stock.food -= p.food; HS.stock.wood -= p.wood; HS.stock.iron -= p.iron; G.dirty = true; }
+const hTermsCan = p => hStockN('food') >= p.food && hStockN('wood') >= p.wood && hStockN('iron') >= p.iron;   // (6.6: what the top bar shows pays)
+function hTermsPay(p) { const T = HS.stock; T.food = max(0, T.food - p.food); T.wood = max(0, T.wood - p.wood); T.iron = max(0, T.iron - p.iron); G.dirty = true; }
 // the chance a rival takes half-price terms: by trait, halved while they mean to pay you back
 const hTermsYes = r => clamp(HTERMS().yes[r.trait] * (r.grudge >= 2 ? .5 : 1), .05, .95);
 // a cruel rival with a grudge sells no peace: their counter-offer
@@ -246,7 +246,7 @@ function hOweOk(r, k) {
   return false;   // (a demand is made ahead of a band now, never from the queue: an old save's is let go)
 }
 const hRiderCol = r => HRCOL[r.col][0];
-const hGiftWord = g => HRES.filter(k => g[k] > 0).map(k => g[k] + ' ' + k).join(', ');
+const hGiftWord = g => HRES.filter(k => g[k] > 0).map(k => hResN(g[k], k)).join(', ');
 // a demand, ahead of their band: pay it, or one of the counter-offers when the store cannot meet it, or refuse.
 // again: the price, come back after you asked for time (it is paid or refused, no more counter-offers)
 function hRiderTribute(r, R, again) {
@@ -261,7 +261,7 @@ function hRiderTribute(r, R, again) {
     const P = E.part, now = { food: ceil(p.food * P.now), wood: ceil(p.wood * P.now), iron: ceil(p.iron * P.now) }, rest = { food: p.food - now.food, wood: p.wood - now.wood, iron: p.iron - now.iron }, iron = ceil((p.food + p.wood) / E.iron) + p.iron;
     lines.push('The store cannot meet it. Part now (' + hTermsWord(now) + ', the rest in ' + P.due + ' days), ' + iron + ' iron instead, or ask for time: a day, and the rider comes again asking a quarter more.');
     opts.push(['PART NOW: ' + hTermsWord(now), () => { hTermsPay(now); hTies().debt.push({ ri, k: 'part', p: rest, d: d + P.due }); peace('The rider leaves with ' + hTermsWord(now) + ', and your word for the rest by day ' + (d + P.due) + '.'); }, !hTermsCan(now), 'not enough in the store, even for part', 'btn:PART NOW']);
-    opts.push(['IN IRON: ' + iron, () => { S.stock.iron -= iron; peace('The rider leaves with ' + iron + ' iron.'); }, S.stock.iron < iron, 'not enough iron', 'btn:PAY IN IRON']);
+    opts.push(['IN IRON: ' + iron, () => { S.stock.iron = max(0, S.stock.iron - iron); peace('The rider leaves with ' + iron + ' iron.'); }, hStockN('iron') < iron, 'not enough iron', 'btn:PAY IN IRON']);
     opts.push(['ASK FOR TIME', () => { hTruce(r, E.time.days); hTies().debt.push({ ri, k: 'time', p: hTributePrice(r, 1 + E.time.more), d: d + E.time.days }); hSay(r.n + ' gives you ' + E.time.days + (E.time.days === 1 ? ' day' : ' days') + (R ? ', and the band turns back' : '') + '. The rider will come again, asking more.', '#ffd35a'); }, 0, '', 'btn:ASK FOR TIME']);
   }
   opts.push(['REFUSE: GRUDGE +2', () => { r.grudge += 2; hRelWhy(r, 'you sent their rider home with nothing'); hSay('The rider goes back to ' + r.hold + ' with nothing. ' + r.n + ' will not forget it' + (R ? ', and the band comes on.' : '.'), '#ff9a8a'); }, 0, '', 'btn:REFUSE']);

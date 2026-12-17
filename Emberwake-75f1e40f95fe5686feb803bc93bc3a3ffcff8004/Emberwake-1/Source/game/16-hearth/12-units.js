@@ -343,7 +343,7 @@ function hFight(u, t, hold) {
 }
 // ---------------- small things seen for a moment: the sweep of a blow, sparks, words ----------------
 function hFx(k, x, y, o) { if (HU.fx.length < 160) HU.fx.push(Object.assign({ k, x, y, t: 0, life: 10 }, o)); }
-function hPopAt(x, y, text, col, o) { if (TOWN.pops.length < 28) TOWN.pops.push(hFeelStack(Object.assign({ x, y, text, col, t: 0, vx: frand(-.12, .12) }, o))); }
+function hPopAt(x, y, text, col, o) { if (TOWN.pops.length < 28 && !hPopSmall(text)) TOWN.pops.push(hFeelStack(Object.assign({ x, y, text: hNumTidy(text), col, t: 0, vx: frand(-.12, .12) }, o))); }
 function hFxDraw(c, al) {
   for (const f of HU.fx) {
     const k = f.t / f.life, K = HFXK[f.k]; if (K !== undefined) { if (K) K(c, f, k, f.t + al); continue; }   // (the newer kinds: 27-feel.js)

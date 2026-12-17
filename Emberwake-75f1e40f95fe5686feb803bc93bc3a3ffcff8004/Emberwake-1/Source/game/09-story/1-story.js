@@ -210,7 +210,7 @@ function unlock(id) { if (G.journal.includes(id) || !JOURNAL[id]) return; G.jour
 function say(text, who = 'ember') {
   const now = G.time | 0, said = G.saidAt || (G.saidAt = new Map()), last = said.get(text);
   if ((last !== undefined && now - last < 5400 && now >= last) || (G.sayCur && G.sayCur.text === text) || G.says.some(s => s.text === text)) return;
-  said.set(text, now); if (said.size > 200) said.clear(); if (G.says.length >= 3) G.says.shift(); G.says.push({ text, who });
+  said.set(text, now); if (said.size > 200) said.clear(); if (G.says.length >= 3) G.says.shift(); G.says.push({ text, who, at: G.time | 0 });   // (at: so that the hearth's director drops it if it waits too long: 16-hearth/68-messages.js)
 }
 // a quiet line at the top of the screen; lines wait their turn instead of piling up
 function calmNote(text) { if (G.note && G.note.text === text) return; if (G.note && G.note.t < 150) { const q = G.noteQ || (G.noteQ = []); if (q.length < 3 && !q.includes(text)) q.push(text); return; } G.note = { text, t: 0 }; }

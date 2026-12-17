@@ -203,7 +203,7 @@ function pbtn(c, x, y, w, h, label, fn, o = {}) {
 // a card's foot strip says only why a button is off, what a setting does, or what a tap just did
 function pfoot(c, K, idle, room) {
   const t = kitSaid();
-  if (t) drawText(c, fitText(t, room || K.w - 12), K.x + 6, K.footY + round((KIT.bh + 10 - 8) / 2), '#d8d4e6');
+  if (t) kfootWords(c, K, t, room || K.w - 12);   // (6.3: whole, never cut: 4-menu-kit.js)
 }
 // n rows of rh px in box B, scrolling (kscroll id) when they do not fit; fn(i, y) draws row i (only the rows in view)
 function plist(c, B, n, rh, id, fn) {
@@ -236,7 +236,8 @@ function pauseActs(A) {
     if (wildOn() && BR.teammate) L.push({ l: 'LEAVE PACT', fn: () => { brBreakPact(false); closeUI(); }, o: { hint: 'Break the pact with your teammate.' } });
     pauseBooks(L, A); return L;
   }
-  L.push({ l: 'SAVE', fn: () => { saveWorld(); sfx('craft'); }, o: { hint: 'Save this world now.' } });
+  // (6.12: and the foot of the menu says so, in the Hearth with the day and the hour: 'Saved, day 6 dawn'. 16-hearth/83-holds.js)
+  L.push({ l: 'SAVE', fn: () => { G.savedNote = null; saveWorld(); sfx('craft'); const s = hSavedLine(); if (s) KIT.tapHint = { s, t: performance.now() }; }, o: { hint: 'Save this world now.' } });
   if (!WORLD.hearth) L.push({ l: 'SAVE & QUIT', fn: leave, o: { hint: 'Save, and go back to the home page.' } });
   if (WORLD.hearth && ONLINE.role === 'visitor') L.push({ l: 'LEAVE FRIEND\'S TOWN', fn: () => { closeUI(); onlineLeaveTown(); }, o: { danger: true, short: 'LEAVE', hint: 'Return to your own town menu.' } });
   else if (WORLD.hearth && ['owner', 'host'].includes(ONLINE.role) && !WORLD.guest) {
