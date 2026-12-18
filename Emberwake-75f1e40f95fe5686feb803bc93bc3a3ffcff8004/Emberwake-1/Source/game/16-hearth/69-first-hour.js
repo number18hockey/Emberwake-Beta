@@ -50,27 +50,36 @@ const hGoalReady = parts => parts.every(p => p[1] >= p[2]);
 // the kind of thing out in the country that gives a resource (wood: a fallen log), or null for one nothing out there gives
 const hNodeFor = r => { for (const k in HNODE) if (HNODE[k].res === r) return k; return null; };
 function hNodeNearest(k) { const u = HU.cmd; if (!u) return null; let b = null, bd = 1e9; for (const n of HC.nodes) { if (n.k !== k || n.cz || hNodeLeft(n) <= 0) continue; const d = hypot(n.x - u.x, n.y - u.y); if (d < bd) { bd = d; b = n; } } return b; }
-// a goal that asks for a kind of building. null once one stands (or, for one the town can do without, when there is
-// no room for it anywhere: the chain goes on). While one goes up: how far along it is, and where. Else its price in
-// parts, and whether there is room for it anywhere; where there is none and the fire can be raised, the raise is the
-// goal instead, with the reason (the chain never waits on a building that fits nowhere)
+// a goal that asks for a kind of building. null once one stands. While one goes up: how far along it is, and where.
+// Else its price in parts, and whether there is room for it anywhere (8.5: known before the goal is shown, never a tick
+// late); where there is none and the fire can be raised, the raise is the goal instead, saying so (the chain never
+// waits on a building that fits nowhere). One the town can do without is passed only where nothing would make room
 function hGoalBuild(kind, t, s, o = {}) {
   const S = HS, D = HB[kind]; let key = null; for (const k in S.lots) if (S.lots[k].k === kind) { key = k; if (S.lots[k].lv > 0) return null; }
   if (key) { const L = S.lots[key], night = G.dn <= .3, fell = hFellWait(key) ? S.fell.filter(e => e[1] === key).length : 0;   // (its trees come down first: 47-freeform.js)
     if (fell) return { t, s: 'its ground is being cleared: ' + fell + (fell > 1 ? ' trees' : ' tree') + ' to fell, about ' + hSecsWord(fell * BALANCE_CONFIG.build.clear.ticks / 60) + '. then it goes up', n: round(L.b * 100), of: 100, at: hLotAt(key), key, build: kind, up: 1, hint: fell + (fell > 1 ? ' trees' : ' tree') + ' to fell first: the axes are at it' };
     return { t, s: 'going up: ' + round(L.b * 100) + '%. ' + (night ? 'builders rest at night: work starts at dawn' : 'stand by it and hold ' + hKeyE() + ' to lend a hand'), n: round(L.b * 100), of: 100, at: hLotAt(key), key, build: kind, up: 1, hint: night ? 'builders rest at night' : 'hold ' + hKeyE() + ' at it: it goes up faster with you' }; }
   if (!hCraftKnown(kind)) return o.opt ? null : hCraftGoal(kind);   // (U.5: first the plan, then the building. One the town can do without is not asked for till its plan is known: 98-craft.js)
-  const parts = hGoalCost(D.lv[0].c), [n, of] = hGoalSum(parts), why = hKindWhy(kind, false), R = hKindRoom(kind), g = { t, s, parts, n, of, build: kind, hint: hGoalReady(parts) ? 'ready: open BUILD' + hKeyAfter('build') : hGoalParts(parts) };
+  const parts = hGoalCost(D.lv[0].c), [n, of] = hGoalSum(parts), why = hKindWhy(kind, false), R = hKindRoomNow(kind), g = { t, s, parts, n, of, build: kind, hint: hGoalReady(parts) ? 'ready: open BUILD' + hKeyAfter('build') : hGoalParts(parts) };
   // (short of something: the pointer is the nearest thing out there that gives the first of what is short)
   if (!hGoalReady(parts)) { const lack = parts.find(p => p[1] < p[2]), nk = lack && hNodeFor(lack[0]), nd = nk && hNodeNearest(nk); g.at = nd ? [nd.x, nd.y] : null; } else g.at = [hMid(), HPLAN.fire + 2];
   if (why) { g.hint = why; g.lock = why; return g; }
   if (R && !R.n && R.tried) {
-    if (o.opt) return null;
     const N = HFIRE[S.fire + 1], can = N && !(N.hall && hHallLv() < N.hall) && !(N.tech && !hTech(N.tech));
-    if (can) return hGoalFire('RAISE THE HEARTH TO A ' + N.n, 'there is no room for a ' + D.lv[0].n.toLowerCase() + ' yet: the light takes in more ground. ' + (mobileDevice ? 'tap' : 'click') + ' the hearth');
+    if (can) return hGoalFireFirst(kind, N);
+    if (o.opt) return null;
     const [fw, fd] = hFoot(kind, 1, 0); g.hint = 'no room for a ' + fw + ' by ' + fd + ' yet: ' + R.fix; g.noroom = 1;
   }
   return g;
+}
+// (8.5) the land too small for a kind: the fire's goal, saying what comes first and why ('the land is too small for a
+// kennel: raise the GREAT FIRE first'), and the border brazier as the other way where one can be lit
+function hGoalFireFirst(kind, N) {
+  const nm = hNmA(hNm(kind).toLowerCase()), w = 'the land is too small for ' + nm + ': raise the ' + N.n + ' first', bw = hKindWhy('brazier', false), bc = hGoalCost(HB.brazier.lv[0].c).map(p => p[2] + ' ' + p[0]).join(', ');
+  const braz = HS.fire >= HB.brazier.fire && !bw ? ', or light ' + hNmA(HB.brazier.lv[0].n) + ' just past the land (' + bc + ')' : '';
+  const g = hGoalFire('RAISE THE HEARTH TO A ' + N.n, w + braz + '. ' + (mobileDevice ? 'tap' : 'click') + ' the hearth'); if (!g) return null;
+  if (!g.lock && g.hint === hGoalParts(g.parts)) g.hint = w;   // (short of its price: the reason stands in the card's hint, its bars count the rest)
+  g.noroom = 1; return g;
 }
 // the next level of the fire as a goal: its price in parts, what else it waits for, and where
 function hGoalFire(t, s) {
@@ -84,7 +93,10 @@ function hGoalFire(t, s) {
 // Every square of the land (and of each brazier's ring) is tried for it, its price aside, one kind a tick; the answer
 // is kept until the town changes. { n: how many places, spots: [[x, y] feet], fix: what would make room, why: the
 // reasons counted, tried: how many squares }
-const hRoomKey = () => TOWN.bkey + ':' + HS.fire + ':' + (HS.tier | 0);
+const hRoomKey = () => TOWN.bkey + ':' + HS.fire + ':' + (HS.tier | 0) + ':' + Object.keys(HS.lots).length;   // (the count of lots: one put down or taken away counts at once, not when the blocks are next read)
+// (8.5) the room a kind has as the town stands now: worked out at once where it is not yet known, so that a goal is
+// never shown, or passed, on room that was counted for another town
+function hKindRoomNow(kind) { const R = HFH.room[kind], key = hRoomKey(); return R && R.key === key ? R : hKindRoomCalc(kind, key); }
 function hKindRoom(kind, now) {
   const R = HFH.room[kind], key = hRoomKey();
   if (R && R.key === key && !(now && TOWN.t - R.t >= BALANCE_CONFIG.build.place.every)) return R;
@@ -139,31 +151,43 @@ function hGoalMark(c) {
 function hGoalArrow(c, uw, uh) {
   const tw = hTwistAt(), g = tw || hGoal(), at = tw ? tw.at : hGoalAt(g), u = HU.cmd, gc = tw ? '#ff6b6b' : '#ffd35a'; if (!at || !u || TOWN.cmdv || UI.open || HWD.in) return;   /* (4.9: a raid's twist, the thing to act on, comes before the goal: 78-twists.js) */ const Z = TOWN.z || 2, k = Z / VS.ui, sx = (at[0] - TOWN.vl) * k, sy = (at[1] - TOWN.vt) * k;
   if (sx > 10 && sx < uw - 10 && sy > 10 && sy < uh - 10) return;
-  const cx = uw / 2, cy = uh / 2, a = atan2(sy - cy, sx - cx), m = 24, tx = clamp(sx, m, uw - m), ty = clamp(sy, m + 24, uh - m - 44), b = .5 + .5 * sin(performance.now() / 260);
+  const cx = uw / 2, cy = uh / 2, a = atan2(sy - cy, sx - cx), m = 24, b = .5 + .5 * sin(performance.now() / 260); let tx = clamp(sx, m, uw - m), ty = clamp(sy, m + 24, uh - m - 44);
+  // (8.14: an arrow that would stand on a card or a plate (the task's card in the corner, the map) moves along the edge
+  // of the screen to the nearest place clear of them, still pointing the same way)
+  const onHud = (x, y) => (TOWN.hudR || []).some(r => x > r[0] - 10 && x < r[0] + r[2] + 10 && y > r[1] - 10 && y < r[1] + r[3] + 10);
+  if (onHud(tx, ty)) { let at = null; for (let d = 8; d < uw + uh && !at; d += 8) for (const [x, y] of [[tx + d, ty], [tx - d, ty], [tx, ty + d], [tx, ty - d]]) if (!at && x >= m && x <= uw - m && y >= m + 24 && y <= uh - m - 44 && !onHud(x, y)) at = [x, y]; if (at) [tx, ty] = at; }
   const d = hypot(at[0] - u.x, at[1] - u.y), far = d < 300 ? 'close by' : d < 900 ? 'a short walk' : 'a long walk', L = wrapText(g.t + ' · ' + far, BALANCE_CONFIG.readable.arrowW);   // (6.3: the goal's name whole, on two lines if it must)
   c.save(); c.translate(tx, ty); c.rotate(a); c.fillStyle = HUI.ink; c.beginPath(); c.moveTo(10 + 2 * b, 0); c.lineTo(-6, -8); c.lineTo(-2, 0); c.lineTo(-6, 8); c.closePath(); c.fill(); c.fillStyle = gc; c.beginPath(); c.moveTo(8 + 2 * b, 0); c.lineTo(-4, -6); c.lineTo(-1, 0); c.lineTo(-4, 6); c.closePath(); c.fill(); c.restore();
   const w = max(...L.map(l => textW(l))) + 8, bh = L.length * 9 + 2; let lx = clamp(round(tx - w / 2), 2, uw - w - 2), ly = round(ty + (sy > cy ? -13 - bh : 13));
-  // (6.3: on a touch screen, the words clear of the stick and the buttons: along the edge, or to the arrow's other side)
-  if (!touchClear(lx, ly, w, bh)) { let at = null; for (const yy of [ly, round(ty - 13 - bh), round(ty + 13)]) for (let d = 0; d <= uw && !at; d += 8) for (const xx of [lx + d, lx - d]) if (!at && xx >= 2 && xx <= uw - w - 2 && touchClear(xx, yy, w, bh)) at = [xx, yy]; if (at) [lx, ly] = at; }
-  c.fillStyle = 'rgba(13,10,20,.72)'; c.fillRect(lx, ly, w, bh); L.forEach((l, i) => drawText(c, l, lx + 4, ly + 2 + i * 9, gc));
+  // (6.3: on a touch screen, the words clear of the stick and the buttons: along the edge, or to the arrow's other side.
+  // 8.14: and clear of every card and plate on the screen (the task, a building's card, a question); with no room clear of
+  // them, the arrow points alone)
+  const clear = (x, y, ww, hh) => touchClear(x, y, ww, hh) && !(TOWN.hudR || []).some(r => x < r[0] + r[2] && x + ww > r[0] && y < r[1] + r[3] && y + hh > r[1]);
+  if (!clear(lx, ly, w, bh)) { let at = null; for (const yy of [ly, round(ty - 13 - bh), round(ty + 13)]) for (let d = 0; d <= uw && !at; d += 8) for (const xx of [lx + d, lx - d]) if (!at && xx >= 2 && xx <= uw - w - 2 && yy >= 2 && yy <= uh - bh - 2 && clear(xx, yy, w, bh)) at = [xx, yy]; if (!at) return; [lx, ly] = at; }
+  c.fillStyle = 'rgba(13,10,20,.72)'; c.fillRect(lx, ly, w, bh); L.forEach((l, i) => drawText(c, l, lx + 4, ly + 2 + i * 9, gc)); TOWN.goalLab = [lx, ly, w, bh]; TOWN.goalTip = [tx, ty];   // (where its words and its point stood, for the tests: clearof.py)
 }
 
 // ---------------- the hearth itself (2.12) ----------------
-// E at the lit hearth opens its card; held, it takes the road (once there is somewhere lit to go) or, at night, rests
-// you until dawn. It outranks a villager standing in the flame
+// E at the lit hearth opens its card; held at night, it rests you until dawn. It outranks a villager standing in the
+// flame. (8.12: one key, one job. E at the hearth never takes the road: THE ROAD is on its card, and on the war table)
 function hHearthNear(put) {
   const S = HS, u = HU.cmd; if (!S.fire || !u) return;
   if (S.doused > 0) { const K = BALANCE_CONFIG.raid.sack; put(hMid(), HPLAN.fire + 2, 30, { label: 'the hearth · doused · hold: relight it (' + K.relight + ' wood)', ref: 'hearth', h: 30, hold: K.relightT, press: hHearthCard, act: hRelight }, -10); return; }   // (4.12)
-  // (6.7: one press, one thing. With something on your back the store has room for, E puts it down, and nothing else)
-  if (hPackBankable()) { put(hMid(), HPLAN.fire + 2, 30, { label: 'the hearth · put down your pack', ref: 'hearth:pack', h: 30, act: () => { if (hBank(false)) HWD.putT = HU.t; } }, -10); return; }
-  // (6.7: the road only with somewhere lit to go, never while the task at hand points at the hearth itself (its action is
-  // on the card a press opens), and with foes near it is said why not, under the prompt. Just after the pack went into the
-  // store (prompt.banked), no hold at all: a hold meant to put it down never takes the road, nor rests the night)
-  const P = BALANCE_CONFIG.prompt, at = hGoalAt(), goal = !!at && hypot(at[0] - hMid(), at[1] - (HPLAN.fire + 2)) < P.goal, put0 = HU.t - HWD.putT < P.banked;
-  const dest = !goal && !put0 && hTravelDests({ k: 'home', x: hMid(), y: 184 }).length > 0, foe = dest && hFoeAware(u, 260);
-  const road = dest && !foe, rest = !put0 && G.dn <= .3 && !HWD.danger, hold = rest ? 'rest until dawn' : road ? 'take the road' : '';   // (at night the hold rests; the road is on the card too)
-  put(hMid(), HPLAN.fire + 2, 30, { label: 'the hearth' + (hold ? ' · hold: ' + hold : ''), ref: 'hearth', h: 30, hold: hold ? 45 : 0, press: hHearthCard, act: rest ? hRestStart : road ? () => hTravelOpen({ k: 'home', x: hMid() + 16, y: HPLAN.fire + 30 }) : hHearthCard, off: !rest && foe ? 'no road: foes too near' : '' }, -10);
+  // (6.7: just after the pack went into the store (prompt.banked), no hold at all: a hold meant to put it down never rests
+  // the night)
+  const P = BALANCE_CONFIG.prompt, put0 = HU.t - HWD.putT < P.banked, rest = !put0 && G.dn <= .3 && !HWD.danger;
+  // (6.7, 8.12: with something on your back, E at the hearth is for that alone, and says where it goes: into the store.
+  // With no room for it there, it stays on your back, the prompt says so and what would make room, E says it again, and
+  // nothing opens. At night a hold still rests you: the load could not go in anyway)
+  if (hPackN()) {
+    if (hPackBankable()) { put(hMid(), HPLAN.fire + 2, 30, { label: 'the hearth · put your load in the store', ref: 'hearth:pack', h: 30, act: () => { if (hBank(false)) HWD.putT = HU.t; } }, -10); return; }
+    put(hMid(), HPLAN.fire + 2, 30, { label: 'the hearth · the store is full' + (rest ? ' · hold: rest until dawn' : ''), ref: 'hearth:full', h: 30, hold: rest ? 45 : 0, press: hHearthFull, act: rest ? hRestStart : hHearthFull, off: rest ? '' : hCapNext() }, -10); return;
+  }
+  put(hMid(), HPLAN.fire + 2, 30, { label: 'the hearth' + (rest ? ' · hold: rest until dawn' : ''), ref: 'hearth', h: 30, hold: rest ? 45 : 0, press: hHearthCard, act: rest ? hRestStart : hHearthCard }, -10);
 }
+// (8.12) E at the hearth with a load the store has no room for: it stays on your back, and it is said why (said every
+// press: the store-full line of hBank waits a while between, for the pack emptying itself at the door)
+function hHearthFull() { sfx('deny'); HEC.fullT = HU.t; hSay('The store is full (' + hCap() + ' of each): ' + hCapNext() + '. Your load stays on your back.', '#ff9a8a'); }
 function hHearthCard() { if (TOWN.sel === '0p') { TOWN.sel = null; sfx('ui'); return; } if (hPlaceHome()) { closeUI(); TOWN.place = null; TOWN.sel = '0p'; sfx('ui'); } }
 // the fire, put out by raiders: how long until it can be coaxed back (4.12)
 const hDousedWhen = () => hWhenWord(HS.doused / 36000);   // (a town day is 36000 ticks. 5.10: said as the day says it, 'before dawn', never in hours: 90-flow.js)

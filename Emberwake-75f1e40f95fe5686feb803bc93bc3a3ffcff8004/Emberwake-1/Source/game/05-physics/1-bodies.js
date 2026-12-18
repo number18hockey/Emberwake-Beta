@@ -9,10 +9,15 @@ const G = {
 const addShake = v => { if (!sfxHush) G.shake = max(G.shake, v * .6); };
 {
   let cur = null; const Q = [];
+  const at = () => WORLD.hearth && typeof TOWN !== 'undefined' ? TOWN.t : G.time;   // (8.14: the town's own clock, which stands still while the game is paused or the day waits on a question)
   Object.defineProperty(G, 'banner', { configurable: true, enumerable: true, get: () => cur, set: v => {
-    if (!v) { cur = null; while (Q.length) { const b = Q.shift(); if (b.re && b.re(b) === false) continue; cur = b; cur.t = -40; break; } return; }   // (one that waited may say what is so now, re, or be let go once it no longer is)
-    if (v.now && cur && cur !== v && v.text !== cur.text) { if (cur.t < 170 && !Q.some(b => b.text === cur.text)) { Q.unshift(cur); if (Q.length > 3) Q.pop(); } cur = v; return; }   // (now: 1, a horn on the road: it does not wait its turn; what it displaces shows after it, even another marked now)
-    if (cur && cur !== v && cur.t < 170 && cur.t >= -40 && !WORLD.arena && v.text !== cur.text) { if (Q.length < 3 && !Q.some(b => b.text === v.text)) Q.push(v); return; }
+    // (one that waited may say what is so now, re, or be let go once it no longer is; 8.14: in the Hearth, one that waited
+    // longer than msg.bannerStale ticks is let go too: the moment it told of has moved on, and the chronicle has it. One
+    // marked keep, what the town has become or won for good, or a danger that stays (a blood moon, a rift, the sack),
+    // waits however long)
+    if (!v) { cur = null; while (Q.length) { const b = Q.shift(); if (b.re && b.re(b) === false) continue; if (WORLD.hearth && b.at !== undefined && !b.keep && at() - b.at > BALANCE_CONFIG.msg.bannerStale) continue; cur = b; cur.t = -40; break; } return; }
+    if (v.now && cur && cur !== v && v.text !== cur.text) { if (cur.t < 170 && !Q.some(b => b.text === cur.text)) { if (cur.at === undefined) cur.at = at(); Q.unshift(cur); if (Q.length > 3) Q.pop(); } cur = v; return; }   // (now: 1, a horn on the road: it does not wait its turn; what it displaces shows after it, even another marked now)
+    if (cur && cur !== v && cur.t < 170 && cur.t >= -40 && !WORLD.arena && v.text !== cur.text) { if (Q.length < 3 && !Q.some(b => b.text === v.text)) { v.at = at(); Q.push(v); } return; }
     cur = v;
   } });
   G.bannerQ = Q;

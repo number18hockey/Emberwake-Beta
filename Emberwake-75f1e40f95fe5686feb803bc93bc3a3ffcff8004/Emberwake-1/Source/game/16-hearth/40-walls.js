@@ -63,14 +63,31 @@ function hGateSlab(c, x, y, lv, hit) {
   const Wd = HPAL.wood; c.fillStyle = INK; c.fillRect(x - 3, y - 10, 6, 11); c.fillStyle = hit ? '#c9a06a' : Wd[2]; c.fillRect(x - 2, y - 9, 4, 9);
   c.fillStyle = Wd[4]; c.fillRect(x - 2, y - 9, 1, 9); c.fillStyle = HPAL.iron[2]; c.fillRect(x - 2, y - 7, 4, 1); c.fillRect(x - 2, y - 3, 4, 1);
 }
+// (8.7) a postern in the north or the south run (by: its foot): a doorway your own walk through, its door shut while a
+// raid is on
+function hPosternDraw(c, x, by, lv, shut) {
+  const h = lv > 1 ? 13 : 11, A = lv > 1 ? HPAL.stone : HPAL.wood, Wd = HPAL.wood;
+  c.fillStyle = INK; c.fillRect(x - 6, by - h - 2, 12, h + 2); c.fillStyle = A[3]; c.fillRect(x - 5, by - h - 1, 2, h + 1); c.fillRect(x + 3, by - h - 1, 2, h + 1); c.fillRect(x - 5, by - h - 1, 10, 2); c.fillStyle = A[5]; c.fillRect(x - 5, by - h - 1, 10, 1);
+  if (!shut) { c.fillStyle = '#120d16'; c.fillRect(x - 3, by - h + 1, 6, h - 1); c.fillStyle = 'rgba(255,211,90,.25)'; c.fillRect(x - 3, by - 1, 6, 1); return; }
+  c.fillStyle = Wd[2]; c.fillRect(x - 3, by - h + 1, 6, h - 1); c.fillStyle = Wd[4]; c.fillRect(x - 3, by - h + 1, 1, h - 1); c.fillRect(x, by - h + 1, 1, h - 1); c.fillStyle = HPAL.iron[2]; c.fillRect(x - 3, by - h + 3, 6, 1); c.fillRect(x - 3, by - 3, 6, 1);
+}
+// (8.7) a gate going up where none stood yet: its two posts either side of the road, rising with it, and the timber
+// still to go up at their feet
+function hGateFrames(list, x0, x1) {
+  const A = HPAL.wood; for (const sg of [-1, 1]) {
+    const g = hGateOf(sg), x = round(hGateX(sg)); if (!g.up || g.lv || x < x0 - 40 || x > x1 + 40) continue; const h = 4 + round(g.b * 20), n = max(1, 3 - floor(g.b * 3)), px = x - sg * 15;
+    for (const by of [167, 203]) list.push([by, 2, () => { ctx.fillStyle = INK; ctx.fillRect(x - 4, by - h - 1, 8, h + 2); for (let i = 0; i < 2; i++) { ctx.fillStyle = A[2]; ctx.fillRect(x - 3 + i * 3, by - h + i, 3, h - i); ctx.fillStyle = A[4]; ctx.fillRect(x - 3 + i * 3, by - h + i, 1, h - i); } }]);
+    list.push([190, 2, () => { for (let i = 0; i < n; i++) { const yy = 182 + i * 4; ctx.fillStyle = INK; ctx.fillRect(px - 7, yy - 1, 14, 4); ctx.fillStyle = A[3]; ctx.fillRect(px - 6, yy, 12, 2); ctx.fillStyle = A[5]; ctx.fillRect(px - 6, yy, 1, 2); } }]);
+  }
+}
 // the ring and its gates, as things that stand (the renderer asks, with the rest of the town)
 function hWallList(list, lights, x0, x1) {
-  const S = HS, lv = hWallLv(); if (!lv) return; const mid = hMid(), X = round(hTownHalf() + 8), W = X * 2 + 8, key = X + ':' + lv, quiet = !hRaidOn() && G.dn > .3, lit = S.fire > 0 && !S.low, fk = hFlameK();
+  const S = HS, lv = hWallLv(); hGateFrames(list, x0, x1); if (!lv) return; const mid = hMid(), X = round(hTownHalf() + 8), W = X * 2 + 8, key = X + ':' + lv, quiet = !hRaidOn() && G.dn > .3, lit = S.fire > 0 && !S.low, fk = hFlameK();
   if (HWCV.key !== key) { HWCV.key = key; [HWCV.cv, HWCV.torch] = hWallPaint(W, lv); }
   const cv = HWCV.cv, wx = mid - X - 4;
   for (const y of [HWALL.n, HWALL.s]) {
     const top = y + 3 - cv.height;
-    list.push([y + 2, 2, () => { ctx.drawImage(cv, wx, top); if (lit) for (const q of HWCV.torch) { const tx = wx + q[0]; if (tx > x0 && tx < x1) hFlame(ctx, tx, top + q[1], 1.2, fk); } }]);
+    list.push([y + 2, 2, () => { ctx.drawImage(cv, wx, top); for (const b of HWALL.posts) if (b.y0 + 2 === y && b.px > x0 - 20 && b.px < x1 + 20) hPosternDraw(ctx, b.px, y + 2, lv, b.shut); if (lit) for (const q of HWCV.torch) { const tx = wx + q[0]; if (tx > x0 && tx < x1) hFlame(ctx, tx, top + q[1], 1.2, fk); } }]);
     if (lit) for (const q of HWCV.torch) { const tx = wx + q[0]; if (tx > x0 - 40 && tx < x1 + 40) lights.push([tx, top + q[1] - 3, 30]); }
   }
   hSentryList(list, x0, x1, lv, cv, wx);   // (the sentries on the north wall: 43-defence.js)

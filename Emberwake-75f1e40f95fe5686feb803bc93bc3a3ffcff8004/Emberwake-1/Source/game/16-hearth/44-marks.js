@@ -55,7 +55,7 @@ function hMarkSquad(i) { const q = HARMY.q[i], B = HDEF.beat[i]; if (!q || !q.n 
 // work, the night watch on his round, the carter with his load; going home, they rest, or in a raid run (the children at
 // play show none, until they run)
 function hMarkVil(e, raid) {
-  if (e.gone) return null;
+  if (e.gone || hEvMarked(e)) return null;   // (8.9: whoever has come up the road wears the visit's own mark while they wait: 57-visitors.js hEvMark)
   if (e.k === 'cart') return e.st === 'out' ? (raid ? 'flee' : null) : 'haul';
   if (e.st === 'home') return raid ? 'flee' : e.k === 'kid' ? null : 'rest';
   return e.k === 'kid' ? null : e.k === 'watch' ? 'watch' : 'work';

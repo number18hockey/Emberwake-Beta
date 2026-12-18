@@ -3,7 +3,7 @@
 #   in turn (the greyed ones too): its tip never lies over the pointer or the thing pointed at, nor over any button or row
 #   in another column (the next column is being read), nor over the row under it in its own (read next); BUILD opens with no
 #   tip left from where the pointer happened to rest; the hearth's SALVE tip leaves its RAISE row clear;
-# - no line of any tip is written twice (the drill yard's MEDIC with no healer, TRAIN with nobody free: the reason once);
+# - no line of any tip is written twice (the drill yard's MEDIC with no healer, TRAIN with nobody to train: the reason once);
 # - a tip is gone once the pointer has left the page;
 # - a building in hand: its NOT HERE / PUT IT HERE stands clear of the warden and of the hearth's E;
 # - with the order wheel up (Q held) and with the ledger open, the pointer on a building out in the world brings up no
@@ -120,8 +120,8 @@ sweep("the hearth's card", t.js("TOWN.tipBox ? [TOWN.tipBox.x, TOWN.tipBox.y, TO
 t.shot('hearth_tips_hearth.png')
 t.key('Escape'); t.step(2)
 
-# ---------------- the drill yard's card: MEDIC with no healer, TRAIN with nobody free ----------------
-# (nobody without a trade: TRAIN says why, once; no healer in the town: MEDIC says it, once)
+# ---------------- the drill yard's card: MEDIC with no healer, TRAIN with nobody to train ----------------
+# (nobody without a trade, and here nobody at one either: TRAIN says why, once; no healer in the town: MEDIC says it, once)
 t.js("(() => { for (const k in HS.lots) if (HS.lots[k].k === 'healer') delete HS.lots[k]; hDirty(); return 1; })()")
 t.pg.mouse.move(3, 3)
 p = t.js("(() => { const k = Object.keys(HS.lots).find(q => HS.lots[q].k === 'barracks'), r = hLotRect(k), s = SCR(r[0] + r[2] / 2, r[1] + r[3] / 2); return [k, PAGE(s[0], s[1])]; })()")
@@ -129,7 +129,7 @@ t.pg.mouse.move(p[1][0], p[1][1]); t.js("render(1); render(1)"); t.pg.mouse.clic
 t.check('a click on the drill yard opens its card', t.js("TOWN.sel") == p[0], [t.js("TOWN.sel"), p[0]])
 t.js("HS.folk = HS.folk.filter(f => f.job || f.out); render(1); render(1)")   # (everyone at a trade)
 whys = t.js("HCLS_K.map(k => [k, hTrainWhy(k)])")
-t.check('and in it, MEDIC wants a healer and the others want someone free', any(w[1] == 'needs a HEALER in the town' for w in whys) and any(w[1].startswith('nobody is free') for w in whys), whys)
+t.check('and in it, MEDIC wants a healer and the others someone to train', any(w[1].startswith("needs a HEALER'S HUT (BUILD: ") for w in whys) and any(w[1].startswith('nobody to train') for w in whys), whys)
 sweep("the drill yard's card", t.js("TOWN.tipBox ? [TOWN.tipBox.x, TOWN.tipBox.y, TOWN.tipBox.w, TOWN.tipBox.h] : [0, 0, 1, 1]"), skip=SKIP)
 # (each TRAIN button in turn, greyed: its reason in its tip once)
 said = []
@@ -138,8 +138,9 @@ offs = t.js("HTIP.f === HITS ? HTIP.off.map(q => [q.x + q.w / 2, q.y + q.h / 2])
 for x, y in offs:
     at(x, y); F = t.js("FRAME()")
     if F: said.append(F['lines'])
-whyl = [w[1] for w in whys if w[1]]
-t.check("each greyed TRAIN button's tip says why it is greyed, once: " + ' / '.join(sorted(set(whyl))), len(said) >= 2 and all(sum(1 for l in L if l in whyl) == 1 for L in said if any(l in whyl for l in L)) and any(any(l in whyl for l in L) for L in said), said[:4])
+whyl = sorted(set(w[1] for w in whys if w[1]))
+J = [' '.join(L) for L in said]   # (8.3: a reason with its price is long, and the tip wraps it: its lines are read as one)
+t.check("each greyed TRAIN button's tip says why it is greyed, once: " + ' / '.join(whyl), len(said) >= 2 and all(j.count(w) <= 1 for j in J for w in whyl) and any(any(w in j for w in whyl) for j in J), said[:4])
 t.shot('hearth_tips_drill.png')
 t.key('Escape'); t.step(2); t.js("TOWN.sel = null"); t.step(2)
 

@@ -1,12 +1,13 @@
-# Prompts that don't fight over E (brief 6.7). Checked here, on the ground with the real keys: at the hearth with
-# something on your back the store has room for, a press puts it down and does nothing else (not THE ROAD as well), and
-# just after it went in (by itself, as you came up to the fire) E held there opens the card, never THE ROAD; the
-# road from the hearth is offered only with somewhere lit to go, and with a foe near that knows you are there it says,
-# greyed under the prompt, why not; the task at hand at the hearth beats the road. By a house going up with one of your
-# people beside you, "lend a hand" is held and "talk to" is a tap, both said, both done with the one key; a word with
-# someone never hides the work. The drill yard has its prompt. And the rules themselves, on what is in reach: the
-# goal's thing first, a grey thing (the rest of the spoils with a full pack) never over one that can be done (the road
-# from your fort), named under it instead; a young one by a den you could also search: one prompt, the other named.
+# Prompts that don't fight over E (brief 6.7, 8.12). Checked here, on the ground with the real keys: at the hearth with
+# something on your back the store has room for, the prompt says where it goes (into the store), and a press puts it
+# down and does nothing else; just after it went in (by itself, as you came up to the fire) E held there opens the card;
+# E at the hearth never takes the road, with somewhere lit to go or not, a foe near or not (8.12: THE ROAD is on the
+# hearth's card, TAKE THE ROAD, and a click on that opens it); the task at hand at the hearth is on its card. By a
+# house going up with one of your people beside you, "lend a hand" is held and "talk to" is a tap, both said, both done
+# with the one key; a word with someone never hides the work. The drill yard has its prompt. And the rules themselves,
+# on what is in reach: the goal's thing first, a grey thing (the rest of the spoils with a full pack) never over one
+# that can be done (the road from your fort), named under it instead; a young one by a den you could also search: one
+# prompt, the other named.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town, WALK
@@ -39,11 +40,11 @@ t.check('and a press again puts it away', not t.js("TOWN.sel"), t.js("TOWN.sel")
 st = t.js("(() => { const s = HC.way.stones.find(s => Math.hypot(s.x - hMid(), s.y - 184) > 600); if (!s) return null; HS.way.lit[s.reg] = 1; HS.seen[s.reg] = 1; hWayKeptFix(); return s.reg; })()")
 t.until("!hFoeAware(HU.cmd, 260)", 60, 5)   # (a blow taken in the last 3 s counts as foes near: the waking leaves one)
 n = near()
-t.check('a waystone lit: the hearth offers the road, on a hold', st is not None and n and n['label'] == 'the hearth · hold: take the road' and n['hold'] > 0, [st, n])
+t.check('a waystone lit: the hearth still offers no road on E (8.12: one key, one job)', st is not None and n and n['label'] == 'the hearth' and n['hold'] == 0 and n['sub'] is None, [st, n])
 # (wood on your back, and the store took a load a moment ago, so the pack waits its turn to empty itself)
 t.js("HWD.bankT = HU.t; HS.pack.wood = 6; HS.stock.wood = 4; 0")
 n = near()
-t.check('wood on your back the store has room for: the prompt is to put it down, and nothing else', n and n['label'] == 'the hearth · put down your pack' and n['hold'] == 0 and n['sub'] is None, n)
+t.check('wood on your back the store has room for: the prompt says where it goes, into the store, and nothing else', n and n['label'] == 'the hearth · put your load in the store' and n['hold'] == 0 and n['sub'] is None, n)
 t.pg.keyboard.down('KeyE'); t.step(70); t.pg.keyboard.up('KeyE'); t.step(3)
 r = t.js("[HS.pack.wood, HS.stock.wood, UI.open || '', TOWN.sel || '']")
 t.check('E held to put it down: it goes in, and the road does not open, nor the card', r[0] == 0 and r[1] >= 10 and r[2:] == ['', ''], r)
@@ -56,22 +57,26 @@ r = t.js("[HS.pack.wood, HS.stock.wood, UI.open || '', TOWN.sel || '']")
 t.check('walking in with wood, E held at once: the pack is in the store, the card is open, THE ROAD is not', r[0] == 0 and r[1] >= w0 + 6 and r[2:] == ['', '0p'], r)
 tap_e()
 t.step(130); n = near()
-t.check('a moment later the road is on the hold again', n and n['label'] == 'the hearth · hold: take the road', n)
+t.check('a moment later there is still no road on E: the hearth, a press', n and n['label'] == 'the hearth' and n['hold'] == 0, n)
 t.pg.keyboard.down('KeyE'); t.step(70); t.pg.keyboard.up('KeyE'); t.step(3)
-t.check('and a deliberate hold takes it: THE ROAD opens', t.js("UI.open") == 'travel', t.js("[UI.open, TOWN.sel]"))
+t.check('a deliberate hold of E opens the card, never THE ROAD', t.js("UI.open") != 'travel' and t.js("TOWN.sel") == '0p', t.js("[UI.open, TOWN.sel]"))
+t.js("render(1); render(1)"); rd = [q for q in t.tags() if q[0] == 'btn:road']
+if rd: t.click(rd[0][1], rd[0][2]); t.step(2)
+t.check("THE ROAD is on the hearth's card: a click on TAKE THE ROAD opens it", bool(rd) and t.js("UI.open") == 'travel', [rd, t.js("UI.open")])
 t.key('Escape'); t.step(5)
 t.check('(and it puts away)', not t.js("UI.open"), t.js("UI.open"))
+t.js("TOWN.sel = null; 0")
 # (wolves come for the town, as on the first night: 69-first-hour.js)
 w = t.js("(() => { const u = HU.cmd, x = u.x + 140, y = u.y + 30; window.__wolf = []; hWildBand('wolf', 2, x, y, 2, { st: 'hunt', wake: 400, leash: 900, post: [x, y], night1: 1 }, __wolf); for (const w of __wolf) { w.calm = 0; w.night1 = 1; hWalkTo(w, u.x + 50, u.y + 10); } return __wolf.length; })()")
-t.until("hFoeAware(HU.cmd, 260) && HWD.near && HWD.near.off", 120, 2)
+t.until("hFoeAware(HU.cmd, 260)", 120, 2); t.step(7)
 n = t.js(NEAR)
-t.check('a wolf near that knows you are there: no road, and the prompt says why, greyed', n and n['label'] == 'the hearth' and n['sub'] == ['no road: foes too near', 1], n)
+t.check('a wolf near that knows you are there: the hearth, and nothing of a road under it', n and n['label'] == 'the hearth' and n['sub'] is None, n)
 t.shot('hearth_prompts_foes.png')
 t.js("(() => { for (const w of __wolf) w.gone = true; return 1; })()"); t.until("!hFoeAware(HU.cmd, 260)", 60, 5)
 # (the task at hand at the hearth: boil a salve there. Its card is where that is done, so a press opens it and the road waits)
 g = t.js("(() => { window.hGoal = __goal; HS.told.gf = 'salve'; HS.gear.salve = 0; Object.assign(HS.stock, { wood: 40, food: 40 }); const g = hGoal(); return g && [g.t, g.at]; })()")
 n = near()
-t.check('the task at hand points at the hearth (BOIL A SALVE): the road is not offered over it', g and g[0] == 'BOIL A SALVE' and n and n['label'] == 'the hearth', [g, n])
+t.check('the task at hand points at the hearth (BOIL A SALVE): the hearth, a press', g and g[0] == 'BOIL A SALVE' and n and n['label'] == 'the hearth', [g, n])
 tap_e()
 t.check("a press opens the hearth's card, where SALVE is", t.js("TOWN.sel") == '0p', t.js("TOWN.sel"))
 tap_e()

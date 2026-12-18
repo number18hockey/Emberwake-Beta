@@ -10,6 +10,7 @@
 //    hTopOpen    a number across the top, pressed         hEscShut    Escape (or a press) has shut something: when
 //    hEscStray   a press of Escape a moment after that    hWaitWatch  a frame: has something gone, shut by a press?
 //    hSavedLine  what SAVE says it did                    hWorldCard  THIS WORLD, at the start (hWorldBusy: not now)
+//    hPausedMark the one small PAUSED mark (8.12), wherever the day is paused
 //  The numbers: BALANCE_CONFIG.hold
 // ============================================================
 // esc: when something was last shut (performance.now). in: the last press of a key, a button or a finger. was: what
@@ -24,9 +25,20 @@ const hBookOpen = () => UI.open === 'town' || UI.open === 'realm';
 // (as the war table says it: 18-wartable.js) a tab hanging from the foot of a panel at x, y, w, h: what day it is, and
 // that the day waits while you `word` (read, choose). Clear of the panel's own lines, which end 7 pixels above its foot
 function hWaitSay(c, x, y, w, h, word) {
-  const say = (hearthSpeed() > 0 ? 'the day goes slowly while you ' : 'the day waits while you ') + word, s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase() + ': ' + say, t = textW(s) + 10 <= w - 40 ? s : say;   // (slowly: BALANCE_CONFIG.hold.book above 0)
-  const tw = textW(t) + 10, tx = round(x + (w - tw) / 2), ty = round(y + h - 4);
-  hPlate(c, tx, ty, tw, 11, 'inset'); drawText(c, t, tx + 5, ty + 2, '#8b8fa3');
+  // (8.12: on a phone with a panel open, CLOSE stands where the top bar shows PAUSED: the mark goes in this tab instead)
+  const mk = mobileDevice && !!UI.open && hearthSpeed() === 0, mw = mk ? textW('PAUSED') + 14 : 0;
+  const say = (hearthSpeed() > 0 ? 'the day goes slowly while you ' : 'the day waits while you ') + word, s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase() + ': ' + say, t = textW(s) + 10 + mw <= w - 40 ? s : say;   // (slowly: BALANCE_CONFIG.hold.book above 0)
+  const tw = textW(t) + 10 + mw, tx = round(x + (w - tw) / 2), ty = round(y + h - 4);
+  hPlate(c, tx, ty, tw, 11, 'inset'); drawText(c, t, tx + 5 + mw, ty + 2, '#8b8fa3'); if (mk) hPausedMark(c, tx + 2, ty, 'the day waits while you ' + word, 11);
+}
+// (8.12) the one mark that says the day is paused, wherever it stands: a small plate reading PAUSED, its top left at x, y.
+// The top bar wears it in place of the speed buttons (8-panels.js); THE ROAD and the war table, which stand over the top
+// bar, wear it by their names (49-wayside.js, 18-wartable.js); a panel on a phone in the tab under it (hWaitSay). why:
+// what holds the day, on its tip. Returns how wide it is
+function hPausedMark(c, x, y, why, h) {
+  const w = textW('PAUSED') + 10;
+  hBtn(c, x, y, w, h || 12, 'PAUSED', () => sfx('ui'), { on: 1, tag: 'btn:PAUSED', tip: [['THE DAY IS PAUSED', HUI.gold, HUI_IC.speed], [why, HUI.dim], ['your ' + TOWN.speed + 'x comes back once that is over', HUI.mute]] });
+  return w;
 }
 
 // ---------------- the numbers across the top ----------------

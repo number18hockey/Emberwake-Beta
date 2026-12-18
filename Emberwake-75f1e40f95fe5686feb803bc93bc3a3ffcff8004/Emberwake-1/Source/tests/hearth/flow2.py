@@ -1,13 +1,14 @@
 # The store's flow, part two (brief 5.5, 5.6, 5.16 and 5.17: game/16-hearth/90-flow.js, its numbers in
 # BALANCE_CONFIG.flow; flow.py has the day's parts, the net against what the store truly does, and the eight days at the
-# BEACON). Checked here: a woodcutter's bundle about every ten seconds, each with a pop; the food's rate and its mouths on
-# the top bar and the stores page; the hound that runs down game; the near wood that is always there, grows back near
-# home and is kept in the save; what came in while you were out; the full store's word, once in a while, naming where
-# more room comes from; the world's traits at the start, on the fire's tooltip and on the hearth's card; a price that would
-# leave the fire short, said on the price and again when it is paid; the realm market's staples on five worlds, every
-# day, and wood bought from its page by clicks; and on a BARREN world, two runs that follow the goals as a player would
-# (homes as the beds fill, a salve a day): the town is told a day before its food runs out, and, heeding it, food never
-# stays at nothing for half a day; nor does the fire go hungry without a word the evening before.
+# BEACON). Checked here: a woodcutter's bundle about every ten seconds, each with a pop naming who brought it and from
+# where (8.9); the food's rate and its mouths on the top bar and the stores page; the hound that runs down game; the
+# near wood that is always there, grows back near home and is kept in the save; what came in while you were out; the
+# full store's word, once in a while, naming where more room comes from; the world's traits at the start, on the fire's
+# tooltip and on the hearth's card; a price that would leave the fire short, said on the price and again when it is
+# paid; the realm market's staples on five worlds, every day, and wood bought from its page by clicks; and on a BARREN
+# world, two runs that follow the goals as a player would (homes as the beds fill, a salve a day): the town is told a
+# day before its food runs out, and, heeding it, food never stays at nothing for half a day; nor does the fire go hungry
+# without a word the evening before.
 import os, sys, json, re, math
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'helpers'))
@@ -44,13 +45,17 @@ t.js(SAID)
 # ---------------- a bundle about every ten seconds, each with a pop (5.5) ----------------
 camp = t.js(CAMP + "('1s')")
 t.check('a woodcutters\' camp is worked by two hands', camp[2] == 2, camp)
-r = t.js("""(() => { const add = hAdd, pop = hPop, got = [], pops = []; window.hPop = function (x, s, col) { pops.push([HU.t, String(s)]); return pop.apply(this, arguments); };
-  window.hAdd = function (res, n, x) { const k = add.apply(this, arguments); if (res === 'wood' && x !== undefined && /hFolkTick/.test(new Error().stack)) got.push([HU.t, k]); return k; };
-  try { let n = 0; while (G.clock < .5 && n < 30000) { tick(); n++; } } finally { window.hAdd = add; window.hPop = pop; }
-  const gaps = got.slice(1).map((q, i) => q[0] - got[i][0]); return { got, gaps, mean: gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 0, pops: pops.filter(p => /^\\+/.test(p[1])).length, most: BALANCE_CONFIG.flow.haul.most }; })()""")
+# (8.9: the pop over a bundle put down names who brought it and from where, over them: hPopAt, "Rosa +6 wood from the
+# woodcutters' camp", where it was a bare "+6" by hAdd's own pop)
+r = t.js("""(() => { const add = hAdd, pop = hPop, popAt = hPopAt, got = [], pops = []; window.hPop = function (x, s, col) { pops.push([HU.t, String(s)]); return pop.apply(this, arguments); };
+  window.hPopAt = function (x, y, s, col) { pops.push([HU.t, String(s)]); return popAt.apply(this, arguments); };
+  window.hAdd = function (res, n, x) { const k = add.apply(this, arguments); if (res === 'wood' && /hFolkTick/.test(new Error().stack)) got.push([HU.t, k]); return k; };
+  try { let n = 0; while (G.clock < .5 && n < 30000) { tick(); n++; } } finally { window.hAdd = add; window.hPop = pop; window.hPopAt = popAt; }
+  const named = pops.filter(p => /^\\S.* \\+\\d+ wood from the /.test(p[1]));
+  const gaps = got.slice(1).map((q, i) => q[0] - got[i][0]); return { got, gaps, mean: gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 0, pops: named.length, said: named.slice(0, 2).map(p => p[1]), most: BALANCE_CONFIG.flow.haul.most }; })()""")
 print('bundles', json.dumps(r)[:400], flush=True)
 t.check('from a camp of two, a bundle comes into the store about every ten seconds (600 ticks): every %.0f ticks over %d bundles' % (r['mean'], len(r['got'])), len(r['got']) >= 10 and 300 <= r['mean'] <= 900, r['gaps'])
-t.check('...each of at most %d wood, and each with a pop where it is put down' % r['most'], all(0 < q[1] <= r['most'] for q in r['got']) and r['pops'] >= len(r['got']), [r['pops'], len(r['got'])])
+t.check('...each of at most %d wood, and each with a pop where it is put down, naming who brought it and from where (8.9)' % r['most'], all(0 < q[1] <= r['most'] for q in r['got']) and r['pops'] >= len(r['got']), [r['pops'], len(r['got']), r['said']])
 
 # ---------------- the food's rate and its mouths, on the top bar and the stores page (5.17) ----------------
 t.js("render(1); render(1)")   # (the picture as it stands now: the loop above ran the clock without drawing, and the bar may have taken a row since)

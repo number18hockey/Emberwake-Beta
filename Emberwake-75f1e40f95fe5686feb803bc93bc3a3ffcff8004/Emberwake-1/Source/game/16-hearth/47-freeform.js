@@ -49,6 +49,18 @@ function hClaimGap(x, y) {
   const A = hClaim(), dx = x - A.cx, dy = y - A.cy, q = (abs(dx / A.rx) ** A.n + abs(dy / A.ry) ** A.n) ** (1 / A.n); let g = q <= 1 ? 0 : hypot(dx, dy) * (1 - 1 / q);
   for (const r of A.rings) g = min(g, max(0, hypot(x - r[0], y - r[1]) - r[2])); return g;
 }
+// (8.6) what a border brazier with its foot at (x, y) would add to the land: the squares of the building grid in its
+// ring, on the country, that neither the land nor a brazier lit or going up holds already. { n, cells: [[x, y] centres] }
+function hBrazierGain(x, y) {
+  const B = BALANCE_CONFIG.build, c = B.cell, r = B.brazier.r, cy = y - 3, [rn, rs] = B.street, m = hMid(), cells = [], up = [];
+  for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'brazier' && !(L.lv > 0) && L.x !== undefined) up.push([L.x, L.y - 3]); }
+  for (let gx = m + ceil((x - r - m) / c) * c; gx <= x + r; gx += c) for (const [y0, d] of [[rn - c / 2, -1], [rs + c / 2, 1]]) for (let gy = y0; d < 0 ? gy >= cy - r : gy <= cy + r; gy += d * c) {
+    if (hypot(gx - x, gy - cy) > r || !hInCountry(gx, gy, 0) || hOnClaim(gx, gy) || up.some(q => hypot(gx - q[0], gy - q[1]) <= r)) continue; cells.push([gx, gy]);
+  }
+  return { n: cells.length, cells };
+}
+// its count as the ghost and its tip say it: green with the squares, red where it adds none
+const hBrazierSay = n => n > 0 ? ['+' + n + (n === 1 ? ' square' : ' squares'), HUI.good] : ['+0: too close to the land\'s heart', HUI.bad];
 // each tick: the walls stand just outside the land, and so many ways may be looked for
 function hClaimFix() {
   const A = hClaim(); HFREE.rt = BALANCE_CONFIG.route.perTick; if (HFREE.fixed === A.key) return;
@@ -353,12 +365,23 @@ function hPlaceGhost() {
 // a notch on each tree that would come down first; and a ghost of it
 function hGhostDraw(c, k) {
   const g = hPlaceGhost(); if (!g) return; const P = TOWN.place, cell = BALANCE_CONFIG.build.cell, b = g.chk.box; if (!b) return;
-  const ok = !g.why, fill = ok ? 'rgba(127,201,127,' : 'rgba(226,72,59,', edge = ok ? '#9bea8f' : '#ff6b6b';
+  const gain = P.k === 'brazier' && !P.move ? hGhostGain(c, g, k) : -1;   // (8.6: a border brazier shows the land it would add first)
+  const ok = !g.why && gain !== 0, fill = ok ? 'rgba(127,201,127,' : 'rgba(226,72,59,', edge = ok ? '#9bea8f' : '#ff6b6b';
   for (let y = b[1]; y < b[3] - 1; y += cell) for (let x = b[0]; x < b[2] - 1; x += cell) { c.fillStyle = fill + (.18 + .08 * k).toFixed(3) + ')'; c.fillRect(round(x) + 1, round(y) + 1, cell - 2, cell - 2); }
   hFrame(c, round(b[0]), round(b[1]), round(b[2] - b[0]), round(b[3] - b[1]), edge, 6);
   for (const o of g.chk.bad) { c.fillStyle = 'rgba(255,107,107,.45)'; c.fillRect(hTileX(o) - 8, hTileY(o) - 8, 16, 16); }
   for (const o of g.chk.fell) { const x = hTileX(o), y = hTileY(o); c.fillStyle = '#ffd35a'; c.fillRect(x - 2, y, 5, 1); c.fillRect(x, y - 2, 1, 2); }
   const s = hearthSprite(P.k, P.lv || 1, P.seed); c.globalAlpha = ok ? .62 + .12 * k : .38; c.drawImage(s.cv, round(g.x - s.ax), round(g.y - s.h)); c.globalAlpha = 1;
+  if (gain >= 0 && !TOWN.ask) { const [w, col] = hBrazierSay(gain); textC(c, w, round(g.x), round(g.y - s.h - 12), g.why ? HUI.dim : col, 1, textO); }   // (at every spot, even one it may not go: its tip says why. Not under its question: the question says it)
+}
+// (8.6) a border brazier in hand: the squares its ring would add, washed green, and the new edge as pegs where the ring
+// runs past the land. Its count ('+14 squares', or red '+0: too close to the land's heart') goes over the ghost and in
+// its tip (35-ledger.js hPlaceTip)
+function hGhostGain(c, g, k) {
+  if (!g.gain) g.gain = hBrazierGain(g.x, g.y); const N = g.gain, B = BALANCE_CONFIG.build, cell = B.cell, r = B.brazier.r, cy = g.y - 3, n = max(24, round(TAU * r / 5));
+  c.fillStyle = 'rgba(155,234,143,' + (.1 + .05 * k).toFixed(3) + ')'; for (const [x, y] of N.cells) c.fillRect(round(x - cell / 2) + 2, round(y - cell / 2) + 2, cell - 4, cell - 4);
+  for (let i = 0; i < n; i++) { const x = round(g.x + r * cos(i / n * TAU)), y = round(cy + r * sin(i / n * TAU)); if (hOnClaim(x, y)) continue; c.fillStyle = 'rgba(24,14,8,.5)'; c.fillRect(x - 1, y - 1, 4, 4); c.fillStyle = '#9bea8f'; c.fillRect(x, y, 2, 2); }
+  return N.n;
 }
 // CLEAR TREES in hand: the square of tiles it marks
 function hClearDraw(c, k) {

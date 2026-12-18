@@ -81,7 +81,7 @@ function hRaidAfter(R, rv, won) {
   if (won) {
     rv.beat++; rv.cd = round(P.rivalCd[rv.trait] * HDAY); if (R.cap && R.cap.dead) rv.str = max(1, rv.str - 1);
     rv.str = max(E.floor, rv.str + E.beaten - (crush ? E.crush : 0));   // (a beaten raid costs them; a crushing one costs more)
-    if (crush) { rv.cowed = d + P.cowed; rv.owe = 'cowed'; hSay(rv.n + ' of ' + rv.hold + ' is cowed: nothing from them for a day.', '#7ddc6f'); }   // (4.10: their rider pays you: hRiderCowed)
+    if (crush) { rv.cowed = d + P.cowed; rv.owe = 'cowed'; hLog(rv.n + ' of ' + rv.hold + ' is cowed: nothing from them for a day.', '#7ddc6f'); }   // (4.10: their rider pays you: hRiderCowed. 8.14: the raid's card says it, under its first line, so it is not news beside it too: the chronicle has it)
     else { if (rv.beat >= 2 && rv.beat % 2 === 0 && !rv.truce) { rv.owe = 'peace'; T.owed[ri] = d; } if (!T.meek.includes(ri)) T.meek.push(ri); }   // (peace earned: a rider owed, once no raid or card is up. 4.10: and the rider they next send ahead of a band comes asking for peace)
   } else if (R.sacked) {
     const g = max(0, min(E.won, E.most - rv.str)); rv.str = min(E.most, rv.str + E.won); rv.fade = (rv.fade || 0) + g;   // (at most this much, and it fades: hNewDay)

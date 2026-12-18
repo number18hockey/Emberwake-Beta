@@ -5,7 +5,7 @@
 #   with three or more places after the point, nor a NaN;
 # - the pack's counter reads whole (26/cap), and each store's chip the whole number it holds;
 # - the pack brought home to a store with only a crumb of room: no crumb goes in (the pack stays whole) and nothing says
-#   "+0.06 wood"; with three and a half of room, "Brought home: +3 wood." and its pop say 3, and the pack keeps the rest whole;
+#   "+0.06 wood"; with three and a half of room, "You brought home 3 wood." and its pop say 3, and the pack keeps the rest whole;
 # - a gain under one into the store makes no pop over the world;
 # - the marks under the top bar, a price under the pointer (-n) and what a store just gained (+n), never lie over one
 #   another (FORGE > ARMS, BUILD; at a desk, where a price is marked as the pointer rests on it);
@@ -153,7 +153,7 @@ def run(t, phone):
     t.js("(() => { HS.stock.wood = hCap() - 3.5; TOWN.pops.length = 0; TOWN.feed.length = 0; HWD.bankT = -1e9; return 1; })()")
     t.js(HOME); t.step(12)
     r = t.js("[HS.pack.wood, TOWN.pops.map(p => p.text), TOWN.feed.map(f => f.text), NRAW(NINK())]")
-    t.check(P + 'with 3.5 of room: "Brought home: +3 wood.", a pop of +3 wood, and 7 whole left in the pack', r[0] == 7 and '+3 wood' in r[1] and any('Brought home: +3 wood.' in f for f in r[2]) and not r[3], r)
+    t.check(P + 'with 3.5 of room: "You brought home 3 wood.", a pop of +3 wood, and 7 whole left in the pack', r[0] == 7 and '+3 wood' in r[1] and any('You brought home 3 wood.' in f for f in r[2]) and not r[3], r)
     # (a crumb into the store, as a ruin's stone into a store with no more room than that: no pop; six: a pop of +6)
     t.js("(() => { HS.stock.stone = hCap() - 0.0589814814814046; TOWN.pops.length = 0; return 1; })()")
     t.js("hAdd('stone', 6, hMid())")
@@ -197,7 +197,7 @@ def run(t, phone):
     t.check(P + "%s food in the store: the top bar says %s, the hearth's SALVE (for %d) is lit, and boils one; the food goes to 0, not under" % (sf - 1e-7, fc, sf), t.js("TOWN.sel") == '0p' and fc == str(sf) and lit and ok and r[0] == 1 and 0 <= r[1] < 1e-6, [t.js("TOWN.sel"), fc, lit, ok, r])
     t.js("(() => { HS.stock.food = hSalveFood() - .3; HS.gear.salve = 0; return 1; })()"); t.look()
     fc = chip('food'); lit = any(q[0] == 'btn:SALVE' for q in t.tags())
-    t.check(P + 'with %s food: the top bar says %s and SALVE is greyed: "%s"' % (sf - .3, fc, t.js("hSalveWhy()")), fc == str(sf - 1) and not lit and t.js("hSalveWhy()") == 'not enough food', [fc, lit, t.js("hSalveWhy()")])
+    t.check(P + 'with %s food: the top bar says %s and SALVE is greyed: "%s"' % (sf - .3, fc, t.js("hSalveWhy()")), fc == str(sf - 1) and not lit and t.js("hSalveWhy()") == 'needs %d food, you have %s' % (sf, fc), [fc, lit, t.js("hSalveWhy()")])   # (8.3: with numbers)
     shut(); t.js("TOWN.sel = null"); t.step(2)
     if not phone:
         # (LEATHER, at the forge: 10 wood, 2 iron)

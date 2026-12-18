@@ -291,7 +291,9 @@ function drawPause(c) {
   const yl = A || DIM ? '' : WORLD.hearth && HS ? hYearLine() : yearLine(), held = PANEL.run ? (A ? 'THE MATCH RUNS ON' : 'THE WORLD RUNS ON') : 'THE WORLD HELD STILL';
   const setTab = nm => { if (PANEL.tab !== nm) { PANEL.tab = nm; KIT.sy.pause = 0; KIT.sy.pauseN = 0; } };
   const idle = kb('Esc or P goes back to the world.', 'RESUME or CLOSE goes back to the world.');
-  const year = (c2, rx, ry, room) => { if (!yl) return; const s = fitText(yl, room); textS(c2, s, rx - textW(s), ry + 5, SEASON().col); };
+  // (the year beside the heading: where it is too long for its room, its last parts give way whole, the weather first and
+  // then the season, rather than a part being cut: 'DAY 1 MIDDAY - EMBERFALL')
+  const year = (c2, rx, ry, room) => { if (!yl) return; const P = yl.split(' - '); let s = yl; while (textW(s) > room && P.length > 1) { P.pop(); s = P.join(' - '); } s = fitText(s, room); textS(c2, s, rx - textW(s), ry + 5, SEASON().col); };
   if (uw - 24 >= 400) {
     // two cards: THE WORLD (what you can do) and the tabs
     const W = min(460, uw - 24), lw = KIT.T ? 170 : 150, rw = W - lw - 8, bw = lw - 16;

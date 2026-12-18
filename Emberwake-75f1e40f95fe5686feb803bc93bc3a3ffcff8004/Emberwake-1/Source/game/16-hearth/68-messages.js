@@ -126,8 +126,9 @@ function hMsgTick() {
   const C = hMsgCfg(), B = G.banner;
   // a banner held back: it comes `gap` ticks after the hold ends
   if (B && B.t <= 0 && hMsgBannerHold(B)) B.t = -C.gap - 1;
-  // (4.8) a banner already up when a question comes steps aside for it, and comes again from its start after
-  if (B && B.t > 0 && TOWN.ask && !B.now) B.t = -C.gap - 1;
+  // (4.8) a banner already up when a question comes steps aside for it, and comes again from its start after (8.14: and
+  // when a building is taken in hand, since nothing is proclaimed over one: it comes again once it is put down)
+  if (B && B.t > 0 && (TOWN.ask || TOWN.place) && !B.now) B.t = -C.gap - 1;
   // (4.8) the card: it waits (held at -2: hearthTick's count brings it to -1, never to 0) while a banner is up or about
   // to be, or a question is up; one up steps aside for them and comes again after. A banner that has stood bannerMin
   // gives way to a card waiting behind it: it fades. A card marked stay stands until it is closed
@@ -151,6 +152,7 @@ function hMsgTick() {
   // toast's stale clock: it is told within `stale` of when it happened (`now`, for one of something as it happens:
   // 5.10), or not at all; only a lesson waits however long. One cut short for longer than `stale` is let go
   const T = HUI.toasts, busy = hMsgBusy(); HMSG.toastOn = 0;
+  for (let i = T.length - 1; i >= 0; i--) if (T[i].ok && !T[i].ok()) T.splice(i, 1);   // (8.10: word of something no longer so is never said, nor finished)
   while (T.length && T[0].t === 0 && !T[0].keep && G.time - T[0].at > (T[0].now ? C.now : C.stale)) T.shift();
   for (let i = T.length - 1; i > 0; i--) if (!T[i].keep && G.time - T[i].at > (T[i].now ? C.now : C.stale)) T.splice(i, 1);
   if (T.length) { const q = T[0], go = !busy && hMsgCalm() && !UI.open && (q.t > 0 || hMsgRoomFor('toast'));
@@ -174,7 +176,7 @@ function hToast(title, sub, col, ic, o) {
     const d = T.find(q => q.deed && q.t < C.deedMerge); if (d) { d.names.push(o.deed); d.rn += o.rn; d.title = 'DEEDS: ' + d.names.join(', '); d.sub = (d.sub ? d.sub + '  ' : '') + sub; return; }
     const q = { title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, deed: 1, names: [o.deed], rn: o.rn }; T.push(q); E.deed = q; return;   // (a banner raised later in this moment takes it under itself: hMsgBannerNew)
   }
-  const q = { title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, keep: !!(o && o.keep), now: !!(o && o.now) };   // (o.now: told as it happens or dropped: BALANCE_CONFIG.msg.now)
+  const q = { title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0, at: G.time, keep: !!(o && o.keep), now: !!(o && o.now), ok: (o && o.ok) || null };   // (o.now: told as it happens or dropped: BALANCE_CONFIG.msg.now. o.ok: while it is still so, else dropped)
   if (o && o.first) { if (T.length) T[0].t = 0; T.unshift(q); } else T.push(q);
   if (T.length > 6) { const i = T.findIndex((x, j) => j > 0 && !x.keep); T.splice(i > 0 ? i : 1, 1); }
 }

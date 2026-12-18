@@ -120,7 +120,7 @@ function hHelpRing(c) {
 // (1-hearth.js hearthTick) each building being worked, and the one the warden stands by, goes up by what the hands at it
 // raise (52-works.js hWorkStep); one whose ground still has trees on it waits for the axes. Then a gate under the
 // warden's hands, and at dusk what works on through the night
-function hBuildTick() { hBldSitesTick(); hGateHandTick(); hNightTell(); }
+function hBuildTick() { hBldSitesTick(); hGateHandTick(); hGateRaiseTick(); hNightTell(); }
 function hBldSitesTick() {
   const S = HS; HWORK.wdAt = null; if (!S.queue.length) return; if (S.queue.some(k => !S.lots[k] || !S.lots[k].up)) S.queue = hQueue();
   const on = hSites(), wk = hWardenSite();
@@ -231,11 +231,14 @@ function hGateMendNow(s) {
   return { pct: floor(100 * g.hp / HGATE[g.lv].hp), on: !k, k, hand, down: !!g.down, mw: g.mw | 0 };
 }
 const HGATE_WHY = { raid: 'not while they are at it', wood: 'no wood to spare: the fire keeps its own', struck: 'struck: it mends once nobody is at it', foe: 'a foe is near: it mends in the dark once none is' };
-// what E does at a gate that wants mending (15-warden.js hNearScan): held, the warden mends it, out of the same wood
+// what E does at a gate that wants mending (15-warden.js hNearScan): held, the warden mends it, out of the same wood. At
+// one going up (8.7), held, the warden builds it, as at a blueprint
 function hGateNear(put) {
-  const u = HU.cmd; if (!u || hRaidOn() || !hWallLv()) return;
+  const u = HU.cmd; if (!u || hRaidOn()) return;
   for (const sg of [-1, 1]) {
-    const s = sg < 0 ? 'w' : 'e', g = HS.gate[s]; if (!g.lv || g.hp >= HGATE[g.lv].hp) continue; const M = HGATE[g.lv].hp, lack = HS.stock.wood < 1 + hKeep('wood') && g.hp % 20 < 1;
+    const s = sg < 0 ? 'w' : 'e', g = HS.gate[s];
+    if (g.up && !(g.lv && g.hp < HGATE[g.lv].hp)) { put(hGateX(sg), 186, BALANCE_CONFIG.gate.handR, { label: 'lend a hand: the ' + hSideW(sg) + ' gate', ref: 'raise:' + s, hold: 1e9, hand: 'raise:' + s, prog: () => g.b, h: 34, w: 8, act: () => {} }, -12); continue; }   // (before the road's lamp beside it)
+    if (!g.lv || g.hp >= HGATE[g.lv].hp) continue; const M = HGATE[g.lv].hp, lack = HS.stock.wood < 1 + hKeep('wood') && g.hp % 20 < 1;
     put(hGateX(sg), 186, BALANCE_CONFIG.gate.handR, { label: 'mend the ' + hSideW(sg) + ' gate' + (lack ? ': no wood to spare' : ''), ref: g, hold: lack ? 0 : 1e9, hand: lack ? null : 'gate:' + s, prog: () => g.hp / M, h: 34, w: 8, grey: lack ? 1 : 0, why: 1, act: () => { if (lack) sfx('deny'); } }, -6);
   }
 }
@@ -251,10 +254,32 @@ function hGateHandTick() {
   }
   HGM.acc = 0;
 }
+// (8.7) a gate laid out goes up by hand (7-raids.js hGateLay): the folk at it (42-townlife.js hRaise, counted the tick
+// before) at the builders' pace, and the warden by it on their feet, half again with E held, as at a blueprint. Never
+// quicker than gate.least seconds, however many are at it; nothing while a raid is on. It stands at 1 (hGateDone)
+const HGB = { at: { w: 0, e: 0 }, atN: { w: 0, e: 0 }, t: 0 };
+const hGateGoing = () => !!HS && (HS.gate.w.up > 0 || HS.gate.e.up > 0);
+const hGateRaiseHand = s => { const A = HWD.act, u = HU.cmd; return !!(A && A.hand === 'raise:' + s && u && u.st === 'idle' && !HWD.fall); };
+function hGateWardenBy(sg) { const u = HU.cmd; return !!(u && !u.dead && u.st !== 'down' && !HWD.fall && hypot(u.x - hGateX(sg), u.y - 186) <= BALANCE_CONFIG.gate.handR); }
+function hGateRaiseTick() {
+  HGB.at = HGB.atN; HGB.atN = { w: 0, e: 0 }; if (!HS || hRaidOn()) return; const B = BALANCE_CONFIG.gate, W = BALANCE_CONFIG.build.work;
+  for (const sg of [-1, 1]) {
+    const s = sg < 0 ? 'w' : 'e', g = HS.gate[s]; if (!g.up || !B.build[g.up]) continue; const wd = hGateWardenBy(sg), k = (hCrewK(HGB.at[s], false) * hCrewPace() + (wd ? W.warden : 0)) * hTreeBuildK() * (wd && hGateRaiseHand(s) ? W.hand : 1); if (k <= 0) continue;
+    g.b = min(1, g.b + min(k / (hCrewFull() * B.build[g.up] * 60), 1 / (B.least * 60)));
+    if (wd && ++HGB.t % 34 === 0) { const u = HU.cmd; hFeelChipsOf(u.x + (u.x < hGateX(sg) ? 8 : -8), u.y - 8, 'wood', 2); sfx(HGB.t % 68 ? 'thud' : 'saw', 120); }
+    if (g.b >= 1) hGateDone(sg);
+  }
+}
 // over a gate being mended: MENDING and how much of it stands, or what holds the mending (not while it is being hacked
-// at: its bar says enough then). Over everything, after the night (14-view.js hOverDraw)
+// at: its bar says enough then); over one going up, GOING UP and how far. Over everything, after the night (14-view.js hOverDraw)
 function hGateMendDraw(c, x0, x1) {
-  if (!HS || !hWallLv() || hRaidOn()) return;
+  if (!HS || hRaidOn()) return;
+  for (const sg of [-1, 1]) {   // (8.7)
+    const s = sg < 0 ? 'w' : 'e', g = HS.gate[s], x = round(hGateX(sg)); if (!g.up || g.lv && g.hp < HGATE[g.lv].hp || x < x0 - 60 || x > x1 + 60) continue;
+    const pr = !!HWD.near && HWD.near.ref === 'raise:' + s; if (!pr) { c.fillStyle = INK; c.fillRect(x - 11, 142, 22, 3); c.fillStyle = HUI.gold; c.fillRect(x - 10, 143, max(1, round(20 * g.b)), 1); }
+    textC(c, 'GOING UP ' + floor(g.b * 100) + '%', x, pr ? 125 : 132, HUI.gold, 1, textS);
+  }
+  if (!hWallLv()) return;
   for (const sg of [-1, 1]) {
     const s = sg < 0 ? 'w' : 'e', M = hGateMendNow(s), x = round(hGateX(sg)); if (!M || M.k === 'struck' || x < x0 - 60 || x > x1 + 60) continue;
     const g = HS.gate[s], lab = M.on ? 'MENDING ' + M.pct + '%' : 'MENDING WAITS: ' + (M.k === 'wood' ? 'NO WOOD' : 'FOES NEAR'), pr = !!HWD.near && HWD.near.ref === g;   // (pr: the warden's prompt is over it, with its own bar: the words go above it)

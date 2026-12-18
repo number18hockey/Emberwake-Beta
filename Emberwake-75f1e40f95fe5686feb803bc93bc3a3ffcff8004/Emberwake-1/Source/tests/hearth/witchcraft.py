@@ -111,7 +111,7 @@ t.check('and F shuts it again', t.js("UI.open") in (None, '', False), t.js("UI.o
 r = t.js("""(() => { const W = HS.witch, c = HU.cmd; HS.lots['4n'] = { k: 'forge', lv: 2, up: 0, b: 0, seed: 5, acc: 0 }; delete HS.ruins['4n']; c.x = c.px = hMid() + 30; c.y = c.py = 196;
   const a = hRuneWhy('kaun', false); hRuneLearn('kaun', 'a test'); const b = hRuneWhy('kaun', false); W.bag.cinder = 4; W.bag.root = 4; HS.stock.ember = 20;
   const d = hRuneWhy('kaun', false), ok = hRuneCut('kaun', false); hOrderDone(HS.orders[HS.orders.length - 1]); return [a, b, d, ok, W.rune.w, W.bag.cinder, HS.stock.ember]; })()""")
-t.check('a rune is cut at the forge, once known, with what the wild gave and ember from the store', r == ['not known', 'not enough black cinder', '', True, 'kaun', 3, 18], r)
+t.check('a rune is cut at the forge, once known, with what the wild gave and ember from the store', r == ['not known', 'needs 1 black cinder, you have 0; 1 mandrake, you have 0', '', True, 'kaun', 3, 18], r)   # (8.3: with numbers)
 r = t.js("""(() => { const W = HS.witch, c = HU.cmd, f = hCre('cultist', c.x + 12, c.y, { team: 9 }); f.brain = () => {}; f.hp = f.maxhp = 400; hHit(c, f, 6, { kit: HKIT.sword, ang: 0 }); const burn = !!(f.ws && f.ws.burn > HU.t); f.gone = true;
   hRuneLearn('algiz', 'a test'); W.bag.heart = 3; W.bag.marrow = 3; const why = hRuneWhy('algiz', true), ok = hRuneCut('algiz', true); hOrderDone(HS.orders[HS.orders.length - 1]);
   const s = HS.army.find(a => a.u && hAlive(a.u)).u, g = hWitchDmg(null, s, 10, { kit: HKIT.sword }, false); return [burn, why, ok, W.arun.a, Math.round(g * 100) / 100]; })()""")

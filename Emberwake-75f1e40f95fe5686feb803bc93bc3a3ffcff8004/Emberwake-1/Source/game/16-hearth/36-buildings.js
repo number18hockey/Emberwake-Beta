@@ -42,7 +42,7 @@ function hWorksTick() {
   // herbalist at its beds; and some mornings the herbalist puts by a mandrake root for the witch: 54-trades.js)
   const herb = hPostN('apothecary');
   if ((hSalveLv() >= 2 || herb) && G.clock > .02 && G.clock < .3) { const d = hTownDay(); if (S.works.salveDay !== d) { S.works.salveDay = d; if (S.gear.salve < hSalveMax()) { S.gear.salve++; hSay('A salve from the apothecary, made this morning and put by for you.', '#7ddc6f'); G.dirty = true; }
-    if (herb && hWitchOn() && hh(d, 31, SEED | 0) < BALANCE_CONFIG.village.posts.herb.root) { hReagAdd('root', 1); hSay('The herbalist has put by a mandrake root for you, pulled this morning. It screamed.', HREAG.root.col); } } }
+    if (herb && hWitchOn() && hh(d, 31, SEED | 0) < BALANCE_CONFIG.village.posts.herb.root) { hReagAdd('root', 1); hSay('The herbalist has put by a ' + HREAG.root.n.toLowerCase() + ' for you, pulled this morning. It screamed.', HREAG.root.col);   /* (8.4: the satchel's own name for it) */ } } }
 }
 // essence fills twice as fast near the runic shrine, as it does by the old stones in the wild (31-wild-places.js asks)
 function hShrineNear(u) { const k = hKindOn('shrine'); if (!k || !u) return false; const [x, by] = hLotAt(k); return hypot(u.x - x, u.y - (by - 8)) < 70; }
@@ -63,7 +63,7 @@ function hGiveLines(L, d) {
   const key = Object.keys(HS.lots).find(k => HS.lots[k] === L), P = BALANCE_CONFIG.village.posts, n = key && L.lv > 0 ? (P.staff[L.k] || [])[L.lv - 1] | 0 : 0;
   if (n) {
     const F = HS.folk.filter(f => f.post === key).map(f => f.n), k = F.length, tr = HTRADE[L.k];
-    const what = L.k === 'tavern' ? 'wanderers come ' + pc(P.inn.come) + ' sooner' : L.k === 'apothecary' ? 'a salve made every morning' + (hWitchOn() ? ', and now and then a mandrake root' : '') : L.k === 'council' ? 'the council learns ' + pc(P.scribe.k) + ' faster for each' : L.k === 'tower' ? 'its bow reaches ' + pc(P.watch.range) + ' further' : 'training takes ' + pc(P.keeper.food) + ' less food and time';
+    const what = L.k === 'tavern' ? 'wanderers come ' + pc(P.inn.come) + ' sooner' : L.k === 'apothecary' ? 'a salve made every morning' + (hWitchOn() ? ', and now and then a ' + HREAG.root.n.toLowerCase() : '') : L.k === 'council' ? 'the council learns ' + pc(P.scribe.k) + ' faster for each' : L.k === 'tower' ? 'its bow reaches ' + pc(P.watch.range) + ' further' : 'training takes ' + pc(P.keeper.food) + ' less food and time';
     out.push([HICON.folk, (n > 1 ? tr + 's, ' + k + ' of ' + n + ': ' : tr + ': ') + (k ? F.join(', ') : 'nobody yet (one of the idle takes it up)'), k ? HUI.text : HUI.dim]);
     out.push([HICON.folk, (k ? '' : 'with one: ') + what, k ? '#8ff5e6' : HUI.dim]);
   }

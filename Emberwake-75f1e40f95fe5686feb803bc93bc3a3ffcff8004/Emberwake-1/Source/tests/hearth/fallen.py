@@ -1,6 +1,7 @@
 # The fallen (brief 4, phase 1: item 1.6). A soldier's death is a moment: a card of their own (name, days served, deeds,
 # where they fell), a marker in the burial ground, a blow to their squad's heart and the town's, and the name on the
-# roll. The raid banner names the cost in red on a line of its own; companions count in every summary and the summary
+# roll. The raid's card names the cost in red on a line of its own (8.14: a raid's end is told by its card alone, with no
+# banner of the same words); companions count in every summary and the summary
 # never says everyone stands while someone lies abed; a newcomer never takes a recent dead name; a promotion earned in
 # a raid waits for the report card.
 import os, sys, json
@@ -61,10 +62,10 @@ t.check('the raid ends', ended, t.js("HS.raid && HS.raid.st"))
 rep = t.js("TOWN.report ? [TOWN.report.title, TOWN.report.lines.map(l => l[0])] : null")
 t.check("the raid's report names the dead", rep is not None and any(l.startswith('dead: ') and second in l for l in rep[1]), rep)
 t.check("the report never says every one of yours is on their feet while one of them died", rep is not None and not any('every one of yours is on their feet' in l for l in rep[1]), rep and rep[1])
-ban = t.js("G.banner ? [G.banner.text, G.banner.sub, G.banner.red] : null")
-t.check('the banner names the cost in red, on a line of its own', ban is not None and ban[2] and ban[2].startswith('1 of yours fell: ' + second), ban)
-box = t.js("(() => { const B = hBannerBox(VS.uw, VS.uh); const red = G.banner.red; G.banner.red = ''; const B2 = hBannerBox(VS.uw, VS.uh); G.banner.red = red; return [B[3] - B[1], B2[3] - B2[1]]; })()")
-t.check('the banner makes room for the red line', box[0] >= box[1] + 10, box)
+red = t.js("TOWN.report ? TOWN.report.lines.filter(l => l[0].indexOf('dead: ') === 0) : null")
+t.check("the raid's card names the cost in red, on a line of its own", red is not None and len(red) == 1 and red[0][0] == 'dead: ' + second and red[0][1] == '#ff6b6b', red)
+ban = t.js("G.banner ? [G.banner.text, G.banner.sub] : null")
+t.check('and no banner says the same words over it (8.14)', ban is None or ban[0] != 'THE RAID IS BROKEN', ban)
 cards = t.js("TOWN.repq.map(r => r.title)")
 t.check('the death card that waited comes after the report', (second.upper() + ' IS DEAD') in cards, cards)
 feed = t.js("TOWN.feed.map(f => f.text).filter(s => s.indexOf('has earned it') >= 0)")

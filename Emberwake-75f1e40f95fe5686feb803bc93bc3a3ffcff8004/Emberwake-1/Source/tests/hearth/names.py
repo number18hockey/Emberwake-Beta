@@ -60,10 +60,10 @@ t.check("the drill yard's card: DRILL YARD, LEVEL 1 OF 5, and 'next: barracks', 
 t.shot('hearth_names_yard.png')
 t.key('Escape'); t.step(2)
 w = t.js("[hTrainWhy('axe')]")
-t.check("an axe waits for 'the drill yard raised to a BARRACKS', not 'a BARRACKS'", w[0] == 'needs the drill yard raised to a BARRACKS', w)
+t.check("an axe waits for 'the drill yard raised to a BARRACKS', not 'a BARRACKS', with its price (8.3)", w[0].startswith('needs the drill yard raised to a BARRACKS (RAISE: '), w)
 t.js("(() => { HS.lots['2n'].lv = 2; HS.lots['5n'] = { k: 'forge', lv: 1, up: 0, b: 0, seed: 2, acc: 0 }; delete HS.ruins['5n']; hDirty(); })()")
 w = t.js("(() => { HS.arms.w = 0; return hArmsWhy('w'); })()")
-t.check("an arm that wants the next forge, with a bloomery standing: " + w, w == "needs the bloomery raised to a BLACKSMITH'S FORGE", w)
+t.check("an arm that wants the next forge, with a bloomery standing, and its price (8.3): " + w, w.startswith("needs the bloomery raised to a BLACKSMITH'S FORGE (RAISE: "), w)
 
 # ---------------- the two ladders, each named (5.8) ----------------
 at = t.js("[hMid() + 10, 176]")

@@ -15,8 +15,9 @@ t = Town()
 LOT = "((k, kind, lv) => { HS.lots[k] = { k: kind, lv, up: 0, b: 0, seed: 5, acc: 0 }; delete HS.ruins[k]; })"
 DAY = "(() => { G.clock = .3; for (let i = 0; i < 3; i++) tick(); })()"
 # a town some way along: the homes and the yard first (so that there are hands with no trade to arm), then the work
+# (23 come: with room at the yard, the town keeps one of them free for TRAIN, the call to arms of 8.2)
 t.js("""(() => { HS.fire = 5; HS.fuel = 1; HS.nextRaid = 1e9; HS.come = 1e9; for (const r of HRES) HS.stock[r] = 400; G.says = []; G.sayCur = null; const L = %s;
-  L('-3n', 'house', 4); L('-1n', 'house', 4); L('2n', 'barracks', 3); for (let i = 0; i < 22; i++) hFolkCome();
+  L('-3n', 'house', 4); L('-1n', 'house', 4); L('2n', 'barracks', 3); for (let i = 0; i < 23; i++) hFolkCome();
   for (const c of ['blade', 'blade', 'pike', 'pike', 'bow', 'bow', 'blade', 'pike', 'bow']) hTrain(c); for (const a of HS.army) a.tr = 0;
   L('-4n', 'lumber', 2); L('-2n', 'mason', 2); L('1n', 'store', 3); L('3n', 'forge', 2); L('-5n', 'tower', 2); L('0n', 'keep', 3); L('-5s', 'mine', 3); L('4n', 'tavern', 2);
   HS.gate.w = { lv: 3, hp: HGATE[3].hp }; HS.gate.e = { lv: 3, hp: HGATE[3].hp }; hAssign(); hBlocksBuild();

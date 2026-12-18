@@ -2,6 +2,28 @@
 
 Newest first.
 
+## A living village: hands that say why, training from THE ARMY, a forge that names what it waits for, gates built by hand, a morning that tells the night
+
+- **Hands that say why.** A card short of hands says why, in words: *wants 2: the free hands are building the hide tent and the field first (+ takes one from the field)*, or *wants 2: nobody is idle (+ takes one from the stonecutters' yard)*. **+** moves exactly one person, and the news names them and where they came from. **PEOPLE** says who builds what (*building: 2 (the hide tent, the field)*), and a yard you add joins the foot of the list, so the builders go back to the yard that waited longest.
+- **Folk who say why they came.** *Ada has come in from the road: there was a bed for them (8 of 10 beds).* A town with every bed taken turns the wanderer away, and says so once a day.
+- **Train from THE ARMY.** **K** has a TRAIN row: each arm with its price beside what you have (*8 wood (40), 5 iron (3)*), and who goes. With nobody idle it takes a hand from the yard the town needs least (*Mirel, from the bloomery*), or from the yard you press under **take one from:**. One click, and no walk for you: they go to the yard themselves. The drill yard's card shows the same row, or one line saying why not.
+- **Call to arms.** Once a drill yard stands, the town keeps one hand free for training while the barracks has room.
+- **The forge names what it waits for.** *RUNE-FORGED BLADE needs the bloomery raised to a BLACKSMITH'S FORGE (RAISE: 40 wood, 60 stone, 12 iron)*, said once for all it holds back; a press opens the forge's card where RAISE is. The drill yard and the armoury say it the same way. FORGE also says where iron comes from, with **OPEN THE BLOOMERY**.
+- **Numbers, not just words.** *needs 5 iron, you have 1*, not *not enough iron*; and every price shows what you have beside it, red where short: *18 (19)*.
+- **FINDS says what each find is.** Every find you hold, where it comes from and what uses it; the kinds not yet found are one line. Rare works are priced in words (*3 blacksteel (1), 1 ember-heart crystal (1), 10 iron (104)*) and say what MAKE waits for.
+- **A task you can do.** A task never asks for a building with nowhere to go: *the land is too small for a kennel: raise the GREAT FIRE first*. A building's task counts the building (*built 0/1*, then *built 40%*), with its price under the bar.
+- **A brazier shows its ground.** Its ghost says how much land it would add (*+14 squares*) and pegs out the new edge; one that would add nothing asks before it is lit.
+- **Gates built by hand.** A gate is laid out at its lamp and built by the free hands, and by you with **E** held: twenty seconds at the very least. Posterns in the north and south walls let you out (shut during a raid), and pushing into the wall says which way the nearest way through is.
+- **Who keeps the town, on a card.** Raise the fire to a great fire and, once the moment is quiet, a card sets the two paths side by side with a **CHOOSE** under each, or **CHOOSE LATER**.
+- **Nothing hides a building.** The tree tops in front of any building fade back, and its card opens from anywhere on it, from the treeline too. With a foe near, a click on a building says *not now: foes near*.
+- **The morning card.** After a night that brought more than the usual, a MORNING card says where the store's changes came from: *Overnight: +80 wood (hamlet +40, the light +24, five souls +20, the fire -4)*.
+- **Who brought it, and who came.** *Rosa +6 food from the field* over the one carrying it; *You brought home 6 wood.* for your own. A visitor's notice says where they wait and what they bring (*A peddler stands in the street east of the hearth, with iron, planks and a mandrake*), with a mark over them and on the corner map while they stay.
+- **One key, one job at the hearth.** E there never opens THE ROAD; with the store full it says so, and your load stays on your back. THE ROAD is **TAKE THE ROAD** on the hearth's card and **TRAVEL HERE** on the war table, and every place on it has a name of its own (*the barrow in Sallow Fell (husks)*, *the barrow by the old road*).
+- **PAUSED.** One PAUSED mark wherever the day waits: the top bar, THE ROAD and the war table.
+- **One thing at a time, each in its turn.** A raid's end is told by its card alone. A scroll that waited more than about ten seconds is let go (the chronicle has it) unless it tells of something won for good. A scroll steps aside for a question or a building in hand and comes back after. The news, the task's arrow and the cards never lie over one another, and the chronicle keeps the hour of every line.
+
+![THE ARMY (K): the TRAIN row, with who goes and what each arm costs beside what you have](pictures/hearth_army.jpg)
+
 ## On a phone: the town in sight, spells and orders by the thumb, a fingertip for everything, settings that all do something, a save that keeps your wounds
 
 - **The town in sight.** Held upright, a phone shows at least 400 pixels of the country across (it was 180), so what comes at the town is seen before it arrives. Two fingers pinch the view nearer or further.

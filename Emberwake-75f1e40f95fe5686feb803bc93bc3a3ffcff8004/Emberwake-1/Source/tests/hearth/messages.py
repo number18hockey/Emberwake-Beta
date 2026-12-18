@@ -75,7 +75,7 @@ fell = t.js("OVL.fellIn || null")
 t.check('the raid and the fall in it: never two of the banner, a card, a question, a toast or YOU ARE DOWN at once', o2['most'] <= 1 and fell is not None and any(s.startswith('down') for s in o2['seq']), [fell, o2])
 o3 = t.js("FRAMES(900)")
 t.check('until the warden is up, YOU ARE DOWN alone (never with a banner, a card or a toast)', o3['most'] <= 1, o3)
-# the raiders cut down (if the army has not done it already): the raid is broken, its banner and its card one after the other
+# the raiders cut down (if the army has not done it already): the raid is broken, and told by its card (8.14: no banner of the same words before it)
 o4 = t.js("""FRAMES(3600, i => { if (i % 30 === 0 && HS.raid) for (const o of HU.list) if (hAlive(o) && o.raid) o.hp = 0; })""")
 end = t.js("[!!HS.raid, !!OVL.cardNews]")
 t.check('the victory: the raid is broken, and its card came, alone', not end[0] and end[1] and any('card: THE RAID IS BROKEN' in s for s in o2['seq'] + o3['seq'] + o4['seq']) and max(o2['most'], o3['most'], o4['most']) <= 1, [end, o2['seq'][-3:], o3['seq'][:3], o4['seq'][:3]])
@@ -98,12 +98,12 @@ gone = t.js("HUI.toasts.filter(q => /^(NEWS|LATE) /.test(q.title)).map(q => [q.t
 t.check('the news said while the raid or its card held the screen is told within 10 s, or dropped: never told late', all(q[1] <= 10.5 for q in news) and not gone, [news, gone])
 t.check('the lesson that came with it waited, and was shown once the screen was free', any(q[0] == 'A LESSON' for q in late) or t.js("HUI.toasts.some(q => q.title === 'A LESSON')"), late)
 # ---------------- (6.1) one event, one message ----------------
-# the raid of this run, broken: told by its banner and then its card. The line written with it ("... is beaten back") is
-# in the chronicle and was never shown as news; what that line used to add (whether their hall can be answered) is on
-# the card
+# the raid of this run, broken: told by its card alone (8.14: the card replaces its banner, rather than sitting under
+# it). The line written with it ("... is beaten back") is in the chronicle and was never shown as news; what that line
+# used to add (whether their hall can be answered) is on the card
 rb = t.js("""(() => { const beat = t => /is beaten back/.test(t), log = TOWN.log.find(e => beat(e.text)), card = OVL.card['THE RAID IS BROKEN'] || [], rv = HS.rivals[0], hall = hHallWord(rv).trim();
   return { banner: OVL.raised.includes('banner: THE RAID IS BROKEN'), log: log ? log.text : '', shown: OVL.shown.filter(beat), card, hall: hall.slice(0, 24), onCard: !hall || card.some(l => l.slice(0, 24) === hall.slice(0, 24)) }; })()""")
-t.check('the raid broken is told by its banner, then its card: the line written with it is in the chronicle and was not shown as news beside them', rb['banner'] and bool(rb['log']) and not rb['shown'], rb)
+t.check('the raid broken is told by its card alone, with no banner of the same words: the line written with it is in the chronicle and was not shown as news beside it', not rb['banner'] and bool(rb['card']) and bool(rb['log']) and not rb['shown'], rb)
 t.check('what that line added, whether their hall can be answered, is on the card', rb['onCard'] and (not rb['hall'] or rb['hall'] in rb['log']), rb)
 # the rule itself, at a calm moment (nothing up or waiting). hTold: a small thing with a toast and a line of news
 if t.js("!!(TOWN.report)"):
@@ -173,7 +173,8 @@ if fo:
 
 # ---------------- (6.15) those trained are not "with no trade", and the drafted wait to be trained ----------------
 # (a bigger barracks, so that there is room at the yard for everyone with no trade and one more; then the town's people
-# with no trade are trained at the yard's card, as a player clicks TRAIN; then, with nobody idle, DRAFT)
+# with no trade are trained at the yard's card, as a player clicks TRAIN; then, with nobody idle, DRAFT on the jobs board
+# (L): the card has no DRAFT now, its TRAIN takes a hand from a yard by itself (8.2))
 bk = t.js("hKindOn('barracks')")
 n0 = t.js("(() => { HS.lots[%r].lv = 3; Object.assign(HS.stock, { wood: 400, stone: 400, iron: 200, food: 300 }); hDirty(); hAssign(); return [hIdle(), hArmyCap() - HS.army.length, hAdviceAll().filter(a => a.id === 'idle').map(a => a.t)]; })()" % bk)
 t.check('with people who have no trade and room at the yard, WORTH DOING NOW says how many ("%d have no trade")' % n0[0], n0[0] >= 2 and n0[1] > n0[0] and len(n0[2]) == 1 and n0[2][0].startswith('%d have no trade' % n0[0]), n0)
@@ -186,9 +187,9 @@ for k in range(n0[0] + 1):
         t.click(tr[-1][1], tr[-1][2])
 ad0 = t.js("[hIdle(), hAdviceAll().filter(a => a.id === 'idle').map(a => a.t)]")
 t.check('once they are trained (TRAIN clicked for each), it no longer says they have none', ad0[0] == 0 and not ad0[1], [n0, ad0])
-t.look(); d = [q for q in t.tags() if q[0] == 'btn:draft']
+t.js("TOWN.sel = null; 0"); t.step(2); t.key('l'); t.look(); d = [q for q in t.tags() if q[0].startswith('btn:job draft ')]
 if d:
-    t.click(d[-1][1], d[-1][2])
+    t.click(d[0][1], d[0][2])
 ad = t.js("(() => { const A = hAdviceAll(); return [HS.folk.filter(f => f.draft && !f.job).length, A.filter(a => a.id === 'drafted' || a.id === 'idle').map(a => [a.id, a.t])]; })()")
 t.check('one drafted (DRAFT clicked) is a line of their own: they wait at the yard to be trained, not "with no trade"', bool(d) and ad[0] == 1 and any(a[0] == 'drafted' for a in ad[1]) and not any(a[0] == 'idle' for a in ad[1]), [bool(d), ad])
 t.js("TOWN.sel = null; 0")

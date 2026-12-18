@@ -1,8 +1,8 @@
 # The first hour, played as a new player plays it: only what the screen says. The task at hand names where to go and
 # what to hold; a glint marks the wood; the first armful comes within ten seconds and E is never pressed on nothing;
 # every building goal waits for the building to stand, not for its placing; the campfire is reached; never more than
-# two layers of words at once; the hints come when they would help, and never more than twice; the drill yard's
-# DRAFT frees a hand so the first soldier is trained without a hunt for one.
+# two layers of words at once; the hints come when they would help, and never more than twice; at the drill yard,
+# with nobody idle, TRAIN takes a hand from a yard, so the first soldier is trained without a hunt for one.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town, WALK
@@ -149,15 +149,12 @@ t.check('at the drill yard E names it and what it is for', 'train soldiers' in l
 t.pg.evaluate(HOLD, 3); t.js("render(1); render(1)")
 t.check('a press opens its card', t.js("TOWN.sel") == '2n', t.js("TOWN.sel"))
 tags = [q[0] for q in t.tags()]
-t.check('with nobody idle the TRAIN buttons are dark and DRAFT is offered beside the count', 'btn:draft' in tags and 'btn:train blade' not in tags, [q for q in tags if 'draft' in q or 'train' in q])
-d = [q for q in t.tags() if q[0] == 'btn:draft']
-if d:
-    t.click(d[0][1], d[0][2]); t.js("render(1); render(1)")
-tags = [q[0] for q in t.tags()]
-t.check('DRAFT frees one of the town, who waits with no trade, and TRAIN lights', t.js("HS.folk.filter(f => f.draft && !f.job).length") == 1 and 'btn:train blade' in tags, [t.js("HS.folk.filter(f => f.draft).map(f => f.n)"), [q for q in tags if 'train' in q]])
+t.check('with nobody idle the TRAIN buttons are lit, and the card offers a hand from a yard ("take one from")', 'btn:train blade' in tags and any(q.startswith('btn:train from ') for q in tags), [q for q in tags if 'train' in q])
+who = t.js("(() => { const p = hTrainPick(); return p && [p.f.n, p.from]; })()")
 tr = [q for q in t.tags() if q[0] == 'btn:train blade']
 if tr:
     t.click(tr[0][1], tr[0][2]); t.step(5)
-t.check('the soldier is trained from the drafted hand; nobody else stays drafted', t.js("[HS.army.length, HS.folk.filter(f => f.draft).length]") == [1, 0], t.js("[HS.army.length, HS.folk.filter(f => f.draft).length, hTrainWhy('blade')]"))
+feed = t.js("TOWN.feed.map(f => f.text)")
+t.check('TRAIN takes that hand: the soldier is trained, the feed names who and from where, and nobody is left drafted', bool(who) and t.js("[HS.army.length, HS.folk.filter(f => f.draft).length]") == [1, 0] and any(who[0] + ' leaves the ' + who[1] in s for s in feed), [who, t.js("[HS.army.length, HS.folk.filter(f => f.draft).length, hTrainWhy('blade')]"), feed[:2]])
 t.shot('hearth_first_hour_yard.png')
 t.done()

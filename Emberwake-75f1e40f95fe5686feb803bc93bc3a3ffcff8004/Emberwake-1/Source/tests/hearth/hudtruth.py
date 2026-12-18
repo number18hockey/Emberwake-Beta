@@ -5,8 +5,9 @@
 # that has risen against you does. Where the bar has little room to spare, the hour's word gives way to the why; with
 # next to none, the held button says the speed alone, the why on its tooltip; and the bar never takes another row for
 # it: the stores stay where they were. The siege plate shows only once a siege has begun, not at a scout's approach. A
-# squad following you says WITH YOU only when it is: far behind, FOLLOWING, so many BACK. A goal's bar is green only for
-# what the store holds: all of it found but some still on your back, the hint says to bring it home. The stores say NO
+# squad following you says WITH YOU only when it is: far behind, FOLLOWING, so many BACK. A goal's price counts only
+# what the store holds: all of it found but some still on your back, the building is not counted begun, its number under
+# the bar is in the ember's colour (not the ink of a price met), and the hint says to bring it home. The stores say NO
 # FOOD when there is none, keeping its room a while, so that a trickle eaten as it comes does not jump the stores to and
 # fro; and the folk count says it counts the soldiers too. H with no salve says so, over you and in the news; H at full
 # health with a salve says NOT HURT. By night a line under the task at hand says what the town is doing, and it is true.
@@ -32,12 +33,12 @@ def said():
 def shown():
     t.js("render(1); render(1)")
     tg = [q[0] for q in t.tags()]
-    held = [q[4:] for q in tg if re.match(r'btn:(1x: |1/4x: |RESTING|STOPPED)', q)]
+    held = [q[4:] for q in tg if re.match(r'btn:(1x: |1/4x: |RESTING|PAUSED)', q)]
     return [held[0] if held else None, all(('btn:%dx' % k) in tg for k in (1, 2, 3))]
-WORD = {3: '3x', 2: '2x', 1: '1x', 0.25: '1/4x', 0: 'STOPPED'}
+WORD = {3: '3x', 2: '2x', 1: '1x', 0.25: '1/4x', 0: 'PAUSED'}
 def truth(what):
     sp, chosen = t.js("[hearthSpeed(), TOWN.speed]"); h, trio = shown()
-    ok = (trio and h is None) if sp == chosen else (h is not None and not trio and (h.split(':')[0] == WORD.get(sp, '?') or h in ('RESTING', 'STOPPED')))
+    ok = (trio and h is None) if sp == chosen else (h is not None and not trio and (h.split(':')[0] == WORD.get(sp, '?') or h in ('RESTING', 'PAUSED')))
     t.check('the speed button shows the speed the day really runs at: ' + what, ok, [sp, chosen, h, trio])
     return sp, h
 
@@ -188,10 +189,17 @@ t.check('H at full health with a salve: NOT HURT, and the salve kept', 'NOT HURT
 t.js("HS.gear.salve = 2; 0")
 
 # ---------------- a goal's bar, full only with what the store holds ----------------
-r = t.js("""(() => { const g = hGoal(); if (!g || !g.bars) return null; const B = (g.bars || []).find(b => !b.pct && HRES.includes(b.l)); if (!B) return { t: g.t, bars: g.bars };
-  const r = B.l, need = B.of; HS.stock[r] = 0; HS.pack[r] = need + 2; const h = hGoal(); const b = h.bars.find(q => q.l === r); return { t: h.t, r, need, bar: b, hint: h.hint, at: h.at }; })()""")
-ok = r and r.get('bar') and r['bar']['have'] >= r['bar']['of'] and r['bar'].get('pk') == 1 and r['hint'] == 'all of it found: bring it home to the store'
-t.check("all of a goal's wood found but still on your back: the bar is not counted done, and the hint says bring it home", bool(ok), r)
+# (8.5: a building's goal counts the building, built 0/1, with its price as a line under the bar; a goal with no
+# building, the fire's, still has a bar for each thing it asks for)
+r = t.js("""(() => { const g = hGoal(); if (!g || !g.bars) return null; const C = (g.cost || [])[0], B = C ? null : (g.bars || []).find(b => !b.pct && HRES.includes(b.l)); if (!C && !B) return { t: g.t, bars: g.bars };
+  const r = C ? C.r : B.l, need = C ? C.need : B.of; HS.stock[r] = 0; HS.pack[r] = need + 2; const h = hGoal();
+  return { t: h.t, r, need, bar: C ? null : h.bars.find(q => q.l === r), cost: C ? h.cost.find(q => q.r === r) : null, built: C ? h.bars.find(q => q.l === 'built') : null, hint: h.hint, at: h.at }; })()""")
+inks = t.js("""(n => { const D = window.drawText, out = []; window.drawText = function (c, s, x, y, col, ...a) { if (String(s) === n) out.push(col); return D(c, s, x, y, col, ...a); }; try { render(1); render(1); } finally { window.drawText = D; } return [out, HUI.ember]; })(%s)""" % json.dumps(str(r['need']) if r and r.get('need') else '-')) if r and r.get('cost') else None
+if r and r.get('cost'):
+    ok = r['cost']['have'] >= r['cost']['need'] and r['cost']['store'] < r['cost']['need'] and r['built'] and r['built']['n'] == 0 and inks and inks[1] in inks[0] and r['hint'] == 'all of it found: bring it home to the store'
+else:
+    ok = r and r.get('bar') and r['bar']['have'] >= r['bar']['of'] and r['bar'].get('pk') == 1 and r['hint'] == 'all of it found: bring it home to the store'
+t.check("all of a goal's wood found but still on your back: the building is not counted begun, its price says it is on your back, and the hint says bring it home", bool(ok), [r, inks])
 if r and r.get('r'):
     t.js("(r => { HS.pack[r] = 0; return 1; })(%s)" % json.dumps(r['r']))
 

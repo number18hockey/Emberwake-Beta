@@ -44,7 +44,7 @@ function hMoonRise(S, d) {
     const sg = k & 1 ? 1 : -1, x = mid + sg * (hTownHalf() + 260 + Math.random() * 220), y = 184 + frand(-90, 90), kinds = S.fire >= 4 ? ['dire', 'wraith', 'cultist', 'knight'] : ['dire', 'wraith', 'cultist'];
     HEND.horde.push(hCre(kinds[(Math.random() * kinds.length) | 0], x, y, { team: 2, brain: hMoonBrain, moon: 1 }));
   }
-  G.banner = { text: 'A BLOOD MOON RISES', sub: n + ' of the dark come for the hearth' + (S.fire >= 2 && hModeK('raids') ? ', and a warden rides with them' : '') + '. keep its fire burning until dawn', t: 0 };
+  G.banner = { keep: 1, text: 'A BLOOD MOON RISES', sub: n + ' of the dark come for the hearth' + (S.fire >= 2 && hModeK('raids') ? ', and a warden rides with them' : '') + '. keep its fire burning until dawn', t: 0 };
   hNews('A blood moon rose over Hearthhold.', '#ff6b6b'); hLog('A blood moon rose. The dark came down both roads for the hearth.', '#ff6b6b'); sfx('drum', 0); G.shake = max(G.shake, 4); G.dirty = true;
 }
 function hMoonSet(S) {
@@ -52,7 +52,7 @@ function hMoonSet(S) {
   for (const u of HEND.horde) if (hAlive(u)) { u.gone = true; hFx('puff', u.x, u.y - 8, { life: 18 }); } HEND.horde.length = 0;
   if (held) {
     E.moons++; const got = []; for (const r in M.reward) { const k = hAdd(r, M.reward[r]); if (k) got.push(hResN(k, r)); } if (M.heart && hMatAdd('emberheart', M.heart)) got.push(M.heart + ' ember-heart crystal');
-    G.banner = { text: 'THE BLOOD MOON SETS', sub: 'the hearth burned through it. ' + (got.length ? got.join(', ') : 'the store had no room for what was given'), t: 0 }; sfx('quest', 0);
+    G.banner = { keep: 1, text: 'THE BLOOD MOON SETS', sub: 'the hearth burned through it. ' + (got.length ? got.join(', ') : 'the store had no room for what was given'), t: 0 }; sfx('quest', 0);
     hReport('THE BLOOD MOON SETS', '#ffd35a', [['Hearthhold saw out the blood moon with its fire burning.', '#e9dcc0'], got.length ? ['for it: ' + got.join(', '), '#ffb347'] : null, ['blood moons weathered: ' + E.moons, HUI.dim]]);
   } else { G.banner = { text: 'THE BLOOD MOON SETS', sub: 'on a cold hearth. nothing is given for that', t: 0 }; hChron('The blood moon set over a cold hearth.', '#ff9a8a'); }
   hNews(held ? 'Hearthhold saw out the blood moon.' : 'The blood moon set over a cold hearth.', held ? '#7ddc6f' : '#ff9a8a'); G.dirty = true;
@@ -91,7 +91,7 @@ function hRiftOpen(S) {
   const R = mulberry32(at.seed), keys = Object.keys(HRIFT_MUT), mut = [], n = min(3, 1 + floor((E.depth - 1) / 2)); while (mut.length < n) { const k = keys[(R() * keys.length) | 0]; if (!mut.includes(k)) mut.push(k); }
   E.rift = { x: at.x, y: at.y, reg: at.reg, seed: at.seed, depth: E.depth, st: 'open', wave: 0, mut }; TOWN.bkey = ''; G.dirty = true;
   if (typeof hFogReveal === 'function') hFogReveal(at.x, at.y, 320); const G2 = HC.regs[at.reg];
-  G.banner = { text: 'A SHADOW RIFT TEARS OPEN', sub: 'in ' + (G2 ? G2.name : 'the far country') + ', depth ' + E.depth + ': ' + mut.map(k => HRIFT_MUT[k].n.toLowerCase()).join(', ') + '. the war table shows where', t: 0 };
+  G.banner = { keep: 1, text: 'A SHADOW RIFT TEARS OPEN', sub: 'in ' + (G2 ? G2.name : 'the far country') + ', depth ' + E.depth + ': ' + mut.map(k => HRIFT_MUT[k].n.toLowerCase()).join(', ') + '. the war table shows where', t: 0 };
   hNews('A shadow rift tore open in ' + (G2 ? G2.name : 'the far country') + ' (depth ' + E.depth + ').', '#c58cf2', [at.x, at.y]); hLog('A shadow rift tore open in ' + (G2 ? G2.name : 'the far country') + ', depth ' + E.depth + '.', '#c58cf2'); sfx('rite', 0);
 }
 const hRiftHas = k => { const R = HS && HS.endg.rift; return !!R && R.mut.includes(k); };
@@ -138,7 +138,7 @@ function hRiftSeal() {
   if (em) got.push(em + ' ember'); if (rl) got.push(hResN(rl, 'relics')); if (bs && hMatAdd('blacksteel', bs, R.x, R.y - 30)) got.push(bs + ' blacksteel'); if (eh && hMatAdd('emberheart', 1, R.x, R.y - 40)) got.push('an ember-heart crystal');
   E.best = max(E.best | 0, R.depth); E.sealed = (E.sealed | 0) + 1; E.depth = R.depth + 1; E.rift = null; E.riftNext = hTownDay() + 1; HEND.walls = null; TOWN.bkey = ''; G.dirty = true;
   hFx('ring', R.x, R.y - 10, { life: 40, r: 60, col: '#c58cf2' }); sfx('rite', 0); G.shake = max(G.shake, 5);
-  G.banner = { text: 'THE RIFT IS SEALED', sub: 'depth ' + R.depth + '. ' + (got.join(', ') || 'the store had no room for what it held'), t: 0 };
+  G.banner = { keep: 1, text: 'THE RIFT IS SEALED', sub: 'depth ' + R.depth + '. ' + (got.join(', ') || 'the store had no room for what it held'), t: 0 };
   hNews('A shadow rift was sealed, depth ' + R.depth + '.', '#c58cf2'); hLog('A shadow rift was sealed at depth ' + R.depth + (got.length ? ': ' + got.join(', ') : '') + '. Another will open, deeper.', '#c58cf2'); return false;
 }
 // its broken walls: a ring of black stones, with gaps to come in by (worked out once for each rift)
