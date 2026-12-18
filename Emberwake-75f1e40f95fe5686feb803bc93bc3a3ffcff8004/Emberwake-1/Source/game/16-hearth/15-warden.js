@@ -28,15 +28,16 @@ const hCrystalOk = () => (HS.gear.t | 0) >= 2 || hTech('crystal');
 function mobileStickOn() { return stickPointer !== null; }
 const hPackBlank = () => { const p = {}; for (const r of HRES) p[r] = 0; return p; };
 const hPackN = () => { let n = 0; for (const r of HRES) n += HS.pack[r]; return n; };
-// (6.7) something on your back the store has room for: at the hearth, E puts it down
-const hPackBankable = () => HRES.some(r => HS.pack[r] > 0 && HS.stock[r] < hCap());
+// (6.7) something on your back the store has room for: at the hearth, E puts it down. (8.12: room as hBank puts it in:
+// all of it where it fits, else the whole ones there is room for; half a place left holds nothing)
+const hPackBankable = () => HRES.some(r => { const n = HS.pack[r], room = hCap() - HS.stock[r]; return n > 0 && (n <= room || floor(room + 1e-6) > 0); });
 const hPackCap = () => round((24 + 6 * min(4, HS.fire) + HWD.perk.carry) * (hTech('packs') ? 1.5 : 1)) + hExtraCarry();   // (+: a pack mule at heel, or the coven's wagon: 60-explore.js)
 // into the pack: as much as it will hold. Returns how much went in
 function hPackAdd(res, n) { const k = min(n, floor(hPackCap() - hPackN() + 1e-6)); if (k <= 0) return 0; HS.pack[res] += k; G.dirty = true; return k; }
 // home: what you carry goes into the store (whatever the store has no room for stays on your back)
 function hBank(quiet) {
-  const S = HS, got = []; for (const r of HRES) { const n = S.pack[r]; if (!n) continue; const room = max(0, hCap() - S.stock[r]), k = n <= room ? n : floor(room + 1e-6); if (k <= 0) continue; S.stock[r] += k; S.pack[r] -= k; hEver(r, k); got.push('+' + hResN(+hNum(k), r)); }   // (6.6: whole ones, never the crumb of room a store has left: the pack stays in whole units)
-  if (got.length) { G.dirty = true; sfx('pickup', 0); hSay('Brought home: ' + got.join(', ') + '.', '#7ddc6f'); if (HU.cmd) hPopAt(HU.cmd.x, HU.cmd.y - 30, got[0], '#7ddc6f'); }
+  const S = HS, got = []; for (const r of HRES) { const n = S.pack[r]; if (!n) continue; const room = max(0, hCap() - S.stock[r]), k = n <= room ? n : floor(room + 1e-6); if (k <= 0) continue; S.stock[r] += k; S.pack[r] -= k; hEver(r, k); hOvnNote(r, k, 'you'); got.push(hResN(+hNum(k), r)); }   // (6.6: whole ones, never the crumb of room a store has left: the pack stays in whole units. 8.9: the night's count has it as yours: 87-morning.js)
+  if (got.length) { G.dirty = true; sfx('pickup', 0); hSay('You brought home ' + hNameList(got) + '.', '#7ddc6f'); if (HU.cmd) hPopAt(HU.cmd.x, HU.cmd.y - 30, '+' + got[0], '#7ddc6f'); }   // (8.9: who brought it is said: yours, as the folk's own are named over them, 5-folk.js)
   else if (!quiet && hPackN() && HU.t - (HEC.fullT === undefined ? -1e9 : HEC.fullT) > BALANCE_CONFIG.flow.full) { HEC.fullT = HU.t; hSay('The store is full (' + hCap() + ' of each): ' + hCapNext() + '.', '#ff9a8a'); }   // (5.6: once in a while, and where more room comes from: 90-flow.js)
   return got.length > 0;
 }
@@ -170,7 +171,7 @@ function hNearScan() {
     for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'barracks' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); put(mx, by + 4, 30, { label: 'the ' + hDef(L).n.toLowerCase() + ': train soldiers', ref: L, h: 12, act: () => { TOWN.sel = TOWN.sel === key ? null : key; sfx('ui'); } }, 4); }
     hVilNear(put); hLifeNear(put);   // (a dog to pat, whoever has come up the road: 55-homes.js)
     if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
-    else hHearthNear(put);   // (press: its card. hold: the road, or rest until dawn. 69-first-hour.js)
+    else hHearthNear(put);   // (press: its card, or your load into the store. hold, at night: rest until dawn. Never the road: 8.12. 69-first-hour.js)
   }
   if (typeof hSiteNear === 'function') hSiteNear(put); if (typeof hBeastNear === 'function') hBeastNear(put);
   // (2.8: a building going up: hold E at it and your hands count for more. Above 'talk to': the work comes first. Any of
@@ -211,6 +212,9 @@ function hWorldClick(btn) {
   if (btn !== 0) { if (canBuild) { mouse.r = true; mouse.rp = true; } return; }
   if (TOWN.hoverKey) { if (canBuild) hPlanPick(); return; }
   if (TOWN.sel && !HWD.danger) { TOWN.sel = null; TOWN.razeAsk = null; sfx('ui'); return; }
+  // (8.8: a press on a building while foes are near chooses nothing, and is a blow as ever: it is said why, once while they
+  // are, over the building; not for a press on someone standing before it. The view lets it go when they are gone: 14-view.js)
+  if (HWD.danger && !TOWN.pickSaid && !TOWN.overUi && !TOWN.hoverUnit && hJobOnLand(u)) { const k = hPlanAt(TOWN.mx, TOWN.my); if (k) { TOWN.pickSaid = 1; hPopAt(TOWN.mx, hLotRect(k)[1] + 6, 'not now: foes near', HUI.bad); } }
   if (mobileDevice) { const f = TOWN.hoverFolk; if (canBuild && f && hypot(f.x - u.x, f.y - u.y) < 60) hFolkTalk(f); return; }   // (under a thumb the buttons strike: a finger on the world chooses)
   mouse.l = true; mouse.lp = true;
 }

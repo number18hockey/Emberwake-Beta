@@ -28,11 +28,13 @@ function hJobsLoad(S, d) {
 function hJobsSave() { const S = HS, J = hJobs(), was = {}; for (const f of S.folk) if (f.was && !f.job) was[f.n] = f.was; return { jobs: { to: J.to, pri: J.pri.filter(k => S.lots[k]), free: S.folk.filter(f => f.free && !f.job).map(f => f.n), was } }; }
 
 // ---------------- the order, and who can be spared ----------------
-// the yards in the order the town fills them: as the player keeps it, a yard not yet in it put among its kind (food,
-// then what is gathered, then what is made: hWorkOrder)
+// the yards in the order the town fills them: as the player keeps it. A yard new to the list joins its foot (8.1), so
+// hands freed from building go first to the yards that were waiting before it; yards new together come in their kind's
+// order (food, then what is gathered, then what is made: hWorkKeys), as does a list not yet begun (a new town's, or one
+// saved before the board)
 function hJobOrder() {
   const J = hJobs(), keys = hWorkKeys(), pri = J.pri.filter(k => keys.includes(k));
-  for (const k of keys) if (!pri.includes(k)) { const o = hWorkOrder(HS.lots[k]); let i = pri.length; while (i > 0 && hWorkOrder(HS.lots[pri[i - 1]]) > o) i--; pri.splice(i, 0, k); }
+  for (const k of keys) if (!pri.includes(k)) pri.push(k);
   J.pri = pri; return pri;
 }
 // a yard up (d -1) or down the list
@@ -50,11 +52,12 @@ function hJobLeast(skip) {
   const S = HS, P = hJobOrder().filter(k => k !== skip && hWorkers(k) > 0 && !hJobLast(k)), key = P.find(k => S.lots[k].short) || P[P.length - 1];
   return key ? { f: hJobHandAt(key), from: key } : null;
 }
-// who the drill yard's DRAFT takes (6-army.js hDraftOne): the least needed hand, else anyone at other work but the last
-// at food or wood
+// who a DRAFT with no name takes (6-army.js hDraftOne): the least needed hand, else anyone at other work but the last at
+// food or wood. (8.2: the drill yard's card has no DRAFT now: TRAIN picks its own hand, 6-army.js hTrainPick, and DRAFT
+// is on each person's row in TOWN, PEOPLE; hDraftOne is kept for what still calls it)
 function hJobDraftPick() { const q = hJobLeast(null); if (q && q.f) return q.f; const S = HS; return S.folk.filter(f => f.job && !f.out && !f.in && S.lots[f.job] && !hJobLast(f.job)).sort((a, b) => hWorkOrder(S.lots[b.job]) - hWorkOrder(S.lots[a.job]))[0] || null; }
 // an idle hand the builders can spare (not drafted): one with no trade before one standing free
-function hJobSpare() { const idle = HS.folk.filter(f => !f.job && !f.out && !f.draft); if (idle.length <= hWorkKeep()) return null; return idle.find(f => !f.free && !f.post && !f.was) || idle.find(f => !f.free && !f.was) || idle.find(f => !f.was) || null; }
+function hJobSpare() { const idle = HS.folk.filter(f => !f.job && !f.out && !f.draft); if (idle.length <= hWorkKeep() + hOnCall()) return null; return idle.find(f => !f.free && !f.post && !f.was) || idle.find(f => !f.free && !f.was) || idle.find(f => !f.was) || null; }
 // a yard at the most hands it can take, said as its card and the board say it
 function hJobCapWord(L) {
   const n = hHands(L), N = hNext(L), m = N && N.slots ? N.slots + (hTech('guilds') ? 1 : 0) : 0;
@@ -71,14 +74,21 @@ function hJobMoreTip(key) {
   const q = hJobMoreFrom(key); if (!q.f) return [[q.why, HUI.bad]];
   return [[q.from ? q.f.n + ' leaves the ' + hJobName(q.from) + ': the least needed now' : q.f.n + (q.f.free ? ' comes from the free hands' : ' comes: no trade yet'), HUI.paper]];
 }
-// why a yard's open places stand empty, in a few words
+// why a yard's open places stand empty, in a few words (8.1: what the free hands are building, or whose hand + would take)
 function hJobOpenWhy(key) {
   const L = HS.lots[key], n = hWorkers(key), keep = hWorkKeep(), idle = HS.folk.filter(f => !f.job && !f.out && !f.draft);
   if (hWant(L) <= n) return 'left empty: + fills it';
-  if (keep && idle.length <= keep) return 'the builders keep ' + keep + ' free: + takes one';
+  const q = hJobMoreFrom(key), plus = q.f && q.from ? ' (+ takes one from the ' + hJobName(q.from) + ')' : '';
+  if (keep && idle.length <= keep) return (idle.length > 1 ? 'the free hands are' : idle.length ? 'the free hand is' : 'the builders are') + ' building ' + hJobBuilding() + ' first' + plus;
+  const oc = hOnCall(); if (oc && idle.length <= keep + oc) return (oc === 1 ? 'one hand is' : oc + ' hands are') + ' kept on call for the ' + hNm('barracks', 1).toLowerCase() + plus;   // (8.2: the call to arms, 6-army.js hOnCall)
   if (idle.some(f => f.free)) return 'the free hands wait for you: + or MOVE';
+  if (!idle.length) return 'nobody is idle' + (plus || (q.f ? ' (+ brings one)' : ': ' + q.why));
   return hJobs().to === 'free' ? 'newcomers stand free: + takes one' : 'the next newcomer goes here';
 }
+// what the builders are at, named while it is two things or one ('the tent and the field'), else counted
+function hJobBuilding() { const q = hSites(); return q.length && q.length <= 2 ? hNamesSaid(q) : q.length ? q.length + ' buildings' : 'what is laid out'; }
+// the builders, as the board's head says them: 'building: 2 (the tent, the field)'
+function hJobBuildWords(names) { const kp = hWorkKeep(), q = hSites(); return 'building: ' + kp + (names && q.length ? ' (' + [...new Set(q.map(k => 'the ' + hNext(HS.lots[k]).n.toLowerCase()))].join(', ') + ')' : ''); }
 
 // ---------------- the town's own placing (1-hearth.js hAssign) ----------------
 // someone new, or someone whose yard has gone: where the player sends newcomers
@@ -222,7 +232,11 @@ function hJobsBoard(c, x, y, w, h) {
   // (where newcomers go)
   { const lab = 'NEW FOLK GO TO', ty = y + 4; drawText(c, lab, x + 6, ty + 2, HUI.dim); let bx = x + 12 + textW(lab);
     for (const [id, n, d] of [['need', 'WHERE NEEDED', 'to the first yard on the list with an open place, as the town always did'], ['free', 'FREE HANDS', 'they stand with the free hands until you move them']]) { const bw = textW(n) + 12; hBtn(c, bx, ty, bw, 11, n, () => { if (J.to !== id) { J.to = id; hDirty(); sfx('ui'); hSay('New folk go ' + (id === 'free' ? 'to the free hands.' : 'where hands are wanted.'), '#8ff5e6'); } }, { on: J.to === id, tag: 'btn:job new ' + id, tip: [['NEW FOLK GO TO: ' + n, HUI.gold, HICON.folk], [d, HUI.dim]] }); bx += bw + 3; }
-    const kp = hWorkKeep(), s = kp ? 'the builders keep ' + kp + ' free' : 'the top of the list is filled first'; if (bx + 8 + textW(s) < x + w - 4) drawText(c, s, x + w - 6 - textW(s), ty + 2, kp ? HUI.sky : HUI.mute); }
+    // (8.1: who is building, and what; 8.2: and the hand kept on call for the drill yard, if there is room for it after the
+    // names of what is building; a short card's reason says it too: hJobOpenWhy)
+    const kp = hWorkKeep(), oc = hOnCall(), call = oc ? oc + ' on call for the ' + hNm('barracks', 1).toLowerCase() : '', fits = s => bx + 8 + textW(s) < x + w - 4;
+    const s = (kp ? [hJobBuildWords(true) + (call ? ', ' + call : ''), hJobBuildWords(true), hJobBuildWords(false) + (call ? ', ' + call : ''), hJobBuildWords(false)] : [call || 'the top of the list is filled first']).find(fits);
+    if (s) drawText(c, s, x + w - 6 - textW(s), ty + 2, kp || oc ? HUI.sky : HUI.mute); }
   const ly0 = y + 20, rh = 12, rows = hJobRows(w), fit = max(1, floor((y + h - 3 - ly0) / rh)), more = rows.length > fit, vis = more ? fit - 1 : fit;
   pscroller({ x, y: ly0 - 2, w, h: vis * rh }, rows.length, vis); const top = UI.scroll;
   if (!rows.length) wrapText('Nobody yet. Light the fire, raise a roof, keep a little food by: someone on the road will see it.', w - 24).forEach((l, i) => drawText(c, l, x + 8, ly0 + i * 10, HUI.dim));
@@ -313,6 +327,9 @@ function hCardPic(c, s, x, y, w, h) {
 // ---------------- a press on the world that finds the building meant (5.13) ----------------
 // the town is home while the warden stands anywhere on its ground (a field may lie well south of the road)
 const hJobOnGround = u => !!u && hAtHome(u.x) && u.y > HPLAN.top - 40 && u.y < HPLAN.bot + 40;
+// (8.8) where the pointer finds a building: on the town's ground, or within view.lots.land of its land (the trees at its
+// edge, a building out by a border brazier)
+const hJobOnLand = u => hJobOnGround(u) || (!!u && !!HS.fire && hOnClaim(u.x, u.y, BALANCE_CONFIG.view.lots.land));
 // what is under the pointer: as hPlanAt has it, else a building a few pixels off, or whose ground in front is its own
 // (the drill yard's straw men)
 function hJobPlanAt(x, y) {

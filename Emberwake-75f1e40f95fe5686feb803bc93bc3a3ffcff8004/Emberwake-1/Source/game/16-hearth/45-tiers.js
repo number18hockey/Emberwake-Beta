@@ -88,9 +88,9 @@ function hTierTick() {
   if (hTierNow() <= (S.tier | 0)) return;
   const t = (S.tier | 0) + 1, T = HTIER[t]; S.tier = t; hDirty();
   if (t === 1) { hLog('A camp by the road: a fire, and somebody who stays by it.', '#ffd35a'); return; }
-  const rn = round(T.rn * hRenownK()), goods = hGoods(T.g); S.renown += rn; for (const r in T.g) hAdd(r, T.g[r]);
+  const rn = round(T.rn * hRenownK()), goods = hGoods(T.g); S.renown += rn; for (const r in T.g) hOvnNote(r, hAdd(r, T.g[r]), T.n.toLowerCase());   // (8.9: the night's count has it by the tier's name: 87-morning.js)
   // (6.1: one event, one message: the banner, with what the town is given written under it in gold where a deed's line goes)
-  G.banner = { text: 'HEARTHHOLD IS A ' + T.n, sub: T.boon + '. the council can learn what ' + hNmA(T.n.toLowerCase()) + ' can now', deed: '+' + rn + ' renown' + (goods ? ', ' + goods : ''), t: 0 };
+  G.banner = { keep: 1, text: 'HEARTHHOLD IS A ' + T.n, sub: T.boon + '. the council can learn what ' + hNmA(T.n.toLowerCase()) + ' can now', deed: '+' + rn + ' renown' + (goods ? ', ' + goods : ''), t: 0 };
   sfx('shrine', 0); sfx('horn', 0);
   hLog('Hearthhold is a ' + T.n.toLowerCase() + ' now: ' + T.d + '. +' + rn + ' renown' + (goods ? '; ' + goods + ' to the store' : '') + '.', '#ffd35a');
   hNews('Hearthhold is spoken of as a ' + T.n.toLowerCase() + ' now.', '#ffd35a');

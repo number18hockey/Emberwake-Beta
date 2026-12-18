@@ -33,7 +33,7 @@ const HRAID_N = { probe: 'A PROBE', assault: 'AN ASSAULT', pincer: 'BOTH ROADS A
 // fire: the town level it needs (II, if it does not say). bow: a bowman on the gatehouse's tower (hTowerTick)
 const HGATE = [null, { n: 'PALISADE AND GATE', c: [40], hp: 900 }, { n: 'STONE WALL AND GATE', c: [30, 120, 15], hp: 2600 },
   { n: 'GATEHOUSE AND BATTLEMENTS', c: hC({ planks: 40, blocks: 120, steel: 15 }), hp: 5200, fire: 5, bow: { range: 190, dmg: 12 } }];
-const HWALL = { n: 100, s: 270 };   // the lines the north and the south wall stand on
+const HWALL = { n: 100, s: 270, posts: [] };   // the lines the north and the south wall stand on (posts: their posterns' blocks, 8.7)
 const hSideW = s => s < 0 ? 'west' : 'east';
 let HRSK = 40;
 
@@ -44,7 +44,7 @@ function hRaidLoad(S, d) {
   if (Array.isArray(d.rivals)) for (const q of d.rivals.slice(0, 6)) { if (!q || typeof q.n !== 'string' || !HRT[q.trait]) continue; const has = isFinite(q.site); S.rivals.push({ n: q.n.slice(0, 12), hold: String(q.hold || 'the road').slice(0, 20), trait: q.trait, str: clamp(num(q.str, 1), 1, 12), col: clamp(q.col | 0, 0, 2), beat: max(0, q.beat | 0), site: has ? q.site | 0 : -1, out: has && q.out ? 1 : 0, cd: max(0, q.cd | 0), grudge: max(0, num(q.grudge, 0)), truce: has ? max(0, num(q.truce, 0)) : 0, asked: max(0, num(q.asked, 0)), peace: q.peace ? 1 : 0, owe: typeof q.owe === 'string' ? q.owe : null, cowed: max(0, q.cowed | 0), down: max(0, q.down | 0), capN: HRCAPN.includes(q.capN) ? q.capN : '', capScar: max(0, q.capScar | 0), capDown: max(0, q.capDown | 0), capBack: q.capBack ? 1 : 0, scar: max(0, q.scar | 0), lordBack: q.lordBack ? 1 : 0, fade: max(0, num(q.fade, 0)), termsT: q.termsT > 0 ? HU.t + (q.termsT | 0) : 0, termsP: q.termsP && typeof q.termsP === 'object' ? q.termsP : null }); }   // (1.7, 1.10: the director's fields)
   S.doused = max(0, d.doused | 0); S.rebuild = null; if (d.rebuild && typeof d.rebuild.want === 'object') { const w = {}; for (const r of HRES) { const n = d.rebuild.want[r] | 0; if (n > 0) w[r] = n; } S.rebuild = { want: w, day: max(1, d.rebuild.day | 0) }; }   // (4.12: the fire stays out, and the way back stays asked, across a reload)
   S.rest = max(0, d.rest | 0); S.sacks = max(0, d.sacks | 0); S.lastRi = isFinite(d.lastRi) ? d.lastRi | 0 : -1; S.lastN = max(0, d.lastN | 0); S.nightN = max(0, d.nightN | 0); S.lit = d.lit || d.raids > 0 ? 1 : 0;
-  for (const s of ['w', 'e']) { const g = d.gate && d.gate[s]; if (g) { const lv = clamp(g.lv | 0, 0, HGATE.length - 1); S.gate[s] = { lv, hp: lv ? clamp(num(g.hp, 0), 0, HGATE[lv].hp) : 0, down: lv && (!(g.hp > 0) || (g.dn && g.hp <= HGATE[lv].hp * .25)) ? 1 : 0, mw: g.mw | 0 }; } }   // (dn, mw: still down while it is mended, the wood it has taken: older saves have neither)
+  for (const s of ['w', 'e']) { const g = d.gate && d.gate[s]; if (g) { const lv = clamp(g.lv | 0, 0, HGATE.length - 1); S.gate[s] = { lv, hp: lv ? clamp(num(g.hp, 0), 0, HGATE[lv].hp) : 0, down: lv && (!(g.hp > 0) || (g.dn && g.hp <= HGATE[lv].hp * .25)) ? 1 : 0, mw: g.mw | 0, up: (g.up | 0) === lv + 1 && HGATE[lv + 1] ? lv + 1 : 0, b: (g.up | 0) === lv + 1 ? clamp(num(g.b, 0), 0, 1) : 0 }; } }   // (dn, mw: still down while it is mended, the wood it has taken. up, b: the next going up, and how far (8.7). Older saves have none of them)
   S.raids = max(0, d.raids | 0); S.won = max(0, d.won | 0); S.dayN = max(0, d.dayN | 0);
   S.nextRaid = max(0, d.nextRaid | 0); if (d.raidOn) S.nextRaid = 900;   // (left in the middle of one: they come again soon)
   for (const k in S.lots) { const q = d.lots && d.lots[k]; if (q && q.fire) S.lots[k].fire = 1; }
@@ -105,10 +105,20 @@ function hRaidCapUp(rv, u, R) {
 }
 // a rival's captain left for dead (the rival themselves is 63-director.js hLordDown): carried home, and the men come alone a while
 function hRaidCapDown(rv) { const C = BALANCE_CONFIG.siege.captain.raid, d = hTownDay(); rv.capScar = (rv.capScar | 0) + 1; rv.capDown = d + C.down; rv.capBack = 1; hSay(hCapName(rv) + ' is dragged off the field alive. ' + rv.n + ' sends the men alone for ' + C.down + ' days.', '#ffd35a'); }
-function hGateWhy(side) { const g = hGateOf(side), N = HGATE[g.lv + 1]; if (!N) return 'as strong as it gets'; if (!hWallLv() && !hCraftKnown('gate')) return hCraftWhy('gate');   /* (U.1: the first palisade wants its plan: 98-craft.js) */ if (HS.fire < (N.fire || 2)) return hNeedFire(N.fire || 2); if (hRaidOn()) return 'not while they are at it'; const lack = hLack(N.c); return lack ? 'not enough ' + lack : ''; }
+function hGateWhy(side) { const g = hGateOf(side), N = HGATE[g.lv + 1]; if (!N) return 'as strong as it gets'; if (g.up) return 'going up: ' + floor(g.b * 100) + '%'; if (!hWallLv() && !hCraftKnown('gate')) return hCraftWhy('gate');   /* (U.1: the first palisade wants its plan: 98-craft.js) */ if (HS.fire < (N.fire || 2)) return hNeedFire(N.fire || 2); if (hRaidOn()) return 'not while they are at it'; return hLackSay(N.c); }   // (8.3: with numbers)
+// at once, paid for: a town set up so (old saves, the tests). A player's gate is laid out and built by hand (hGateLay)
 function hGateRaise(side) {
-  if (hGateWhy(side)) { sfx('deny'); return false; } const g = hGateOf(side), first = !hWallLv(); g.lv++; hPay(HGATE[g.lv].c, 'the ' + hSideW(side) + ' gate'); g.hp = HGATE[g.lv].hp; g.down = 0;
-  hSay(first ? 'A palisade goes up round the town, with a gate on the ' + hSideW(side) + ' road. The other road is still open.' : g.lv > 2 ? 'A gatehouse stands over the ' + hSideW(side) + ' road: two towers and a portcullis, and battlements along the walls.' : 'The ' + hSideW(side) + ' gate stands: ' + (g.lv > 1 ? 'stone' : 'timber') + '.', '#ffd35a'); sfx('craft', 0); hDirty(); TOWN.bkey = ''; return true;
+  if (hGateWhy(side)) { sfx('deny'); return false; } const g = hGateOf(side); hPay(HGATE[g.lv + 1].c, 'the ' + hSideW(side) + ' gate'); g.up = g.lv + 1; hGateDone(side); return true;
+}
+// (8.7) a gate laid out: paid for now, and built at the road's lamp by whoever has no trade and by the warden (E held at
+// it): 91-builders.js hGateRaiseTick. The walls and the doors come when it stands
+function hGateLay(side) {
+  if (hGateWhy(side)) { sfx('deny'); return false; } const g = hGateOf(side); g.up = g.lv + 1; g.b = 0; hPay(HGATE[g.up].c, 'the ' + hSideW(side) + ' gate'); sfx('place', 0); hDirty(); return true;
+}
+// it stands, whole (the road still open is said by its goal and a line under it: 93-goals.js, hRoadOpenLine)
+function hGateDone(side) {
+  const g = hGateOf(side), first = !hWallLv(); g.lv = g.up || g.lv + 1; g.up = 0; g.b = 0; g.hp = HGATE[g.lv].hp; g.down = 0;
+  hSay(first ? 'A palisade goes up round the town, with a gate on the ' + hSideW(side) + ' road.' : g.lv > 2 ? 'A gatehouse stands over the ' + hSideW(side) + ' road: two towers and a portcullis, and battlements along the walls.' : 'The ' + hSideW(side) + ' gate stands: ' + (g.lv > 1 ? 'stone' : 'timber') + '.', '#ffd35a'); sfx('craft', 0); hDirty(); TOWN.bkey = '';
 }
 // what hacks at a gate, and how much of the blow it feels: axes and clubs break one, fire eats timber, and swords do next to nothing
 function hGateBlockHurt(b, dmg, u) { const K = u ? u.kit : 'fist', lv = hGateOf(b.side).lv; hGateHurt(b.side, dmg * (K === 'axe' || K === 'maul' ? .7 : K === 'club' || K === 'gore' ? .45 : K === 'torch' ? (lv > 1 ? .15 : 1.5) : .2), u); }
@@ -121,11 +131,12 @@ function hGateHurt(side, d, u) {
 // while no foe is near it; it shuts again once a quarter of it stands (whoever is free mends it as fast again by day,
 // 42-townlife.js, and the warden with E at any hour: 91-builders.js)
 function hGateTick() {
-  const S = HS; if (HU.t % 12 || hRaidOn()) return;
+  const S = HS, raid = hRaidOn(); for (const b of HWALL.posts) b.shut = raid ? 1 : 0; hWallBump();   // (8.7: the posterns shut while a raid is on)
+  if (HU.t % 12 || raid) return;
   for (const s of ['w', 'e']) { const g = S.gate[s]; if (!g.lv || g.hp >= HGATE[g.lv].hp || HU.t - (g.hitT | 0) < BALANCE_CONFIG.gate.quiet || (G.dn < .3 && !hGateNightOk(s === 'w' ? -1 : 1))) continue; hGateMendStep(s); }
 }
 // how a gate is kept (dn: down still, being mended; mw: the wood its mending has taken so far)
-const hGateSave = g => Object.assign({ lv: g.lv, hp: round(g.hp) }, g.down && g.hp > 0 ? { dn: 1 } : {}, g.mw ? { mw: g.mw } : {});
+const hGateSave = g => Object.assign({ lv: g.lv, hp: round(g.hp) }, g.down && g.hp > 0 ? { dn: 1 } : {}, g.mw ? { mw: g.mw } : {}, g.up ? { up: g.up, b: round(g.b * 1000) / 1000 } : {});
 // a gate mended by one: a piece of wood from the store for every twenty; hung again once a quarter of it stands. The news
 // says the wood it took (mw), when it is hung again and when it is whole
 function hGateMendStep(s) {
@@ -138,12 +149,54 @@ function hGateMendStep(s) {
 }
 // what cannot be walked through (10-country.js asks): the ring, and a gate across each road that has one
 function hWallBlocks() {
-  const lv = hWallLv(); if (!lv) return; const mid = hMid(), X = hTownHalf() + 8;
-  hBlock(mid - X - 3, HWALL.n - 2, mid + X + 3, HWALL.n + 2, { thin: 1, wall: 1 }); hBlock(mid - X - 3, HWALL.s - 2, mid + X + 3, HWALL.s + 2, { thin: 1, wall: 1 });
+  HWALL.posts = []; const lv = hWallLv(); if (!lv) return; const mid = hMid(), X = hTownHalf() + 8, hw = BALANCE_CONFIG.gate.postern.w / 2, shut = hRaidOn() ? 1 : 0;
+  // (8.7) the north and the south runs, broken by their posterns: small doors your own go through, shut while a raid is
+  // on. Nobody else's, and nobody's way is looked for through one (its ground stays solid): the folk go by the gates
+  for (const y of [HWALL.n, HWALL.s]) {
+    let x0 = mid - X - 3; for (const px of hPosterns(y)) { hBlock(x0, y - 2, px - hw, y + 2, { thin: 1, wall: 1, pal: 1 }); HWALL.posts.push(hBlock(px - hw, y - 2, px + hw, y + 2, { thin: 1, wall: 1, pal: 1, post: 1, own: 0, shut, px })); x0 = px + hw; }
+    hBlock(x0, y - 2, mid + X + 3, y + 2, { thin: 1, wall: 1, pal: 1 });
+  }
   for (const sg of [-1, 1]) {
-    const x = mid + sg * X, g = hGateOf(sg); hBlock(x - 3, HWALL.n - 2, x + 3, 167.5, { thin: 1, wall: 1 }); hBlock(x - 3, 200.5, x + 3, HWALL.s + 2, { thin: 1, wall: 1 });
+    const x = mid + sg * X, g = hGateOf(sg); hBlock(x - 3, HWALL.n - 2, x + 3, 167.5, { thin: 1, wall: 1, pal: 1 }); hBlock(x - 3, 200.5, x + 3, HWALL.s + 2, { thin: 1, wall: 1, pal: 1 });
     if (g.lv > 0) hBlock(x - 3, 168, x + 3, 199.5, { g: sg < 0 ? 1 : 2, own: 0, open: !!g.down, side: sg, hurt: hGateBlockHurt });
   }
+}
+// (8.7) where the posterns of the run at y stand: one over the fire's road, then every gate.postern.every along it, each
+// moved a square or two where the ground on either side of it is no good underfoot or a building stands at it (or left out)
+function hPosterns(y) {
+  const P = BALANCE_CONFIG.gate.postern, mid = hMid(), K = max(0, floor((hTownHalf() - 32) / P.every)), out = [], ok = (x, yy) => hInCountry(x, yy, 6) && !!HK_COST[HC.k[hTileOf(x, yy)]] && !HC.blocks.some(b => !b.wall && x + 8 > b.x0 && x - 8 < b.x1 && yy + 8 > b.y0 && yy - 8 < b.y1);
+  for (let k = -K; k <= K; k++) for (const d of [0, 24, -24, 48, -48]) { const x = mid + k * P.every + d; if (ok(x, y - 14) && ok(x, y + 14)) { out.push(x); break; } }
+  return out;
+}
+// (8.7) walking into the palisade: after gate.bump ticks of it, once a bump, the way through is said by the warden ('the
+// gate is that way' and an arrow, or a postern), short-lived, as 'not now: foes near' is (83-holds.js). Said again in
+// the same bump only where the arrow has turned (along the wall into its corner: now down it), three times at most.
+// A bump ends a little after they come off the wall
+const HBUMP = { n: 0, off: 0, said: '', k: 0 };
+function hWallBump() {
+  const u = HU.cmd, b = u && u.blk; if (!(b && b.pal && (!b.post || b.shut) && !HWD.fall)) { if (++HBUMP.off > 20) { HBUMP.n = 0; HBUMP.said = ''; HBUMP.k = 0; } return; }
+  if (hInDoor(u)) return;   // (in a doorway on the way through, a post brushed is no bump)
+  HBUMP.off = 0; if (++HBUMP.n % BALANCE_CONFIG.gate.bump || HBUMP.k >= 3) return; const w = hWayThrough(u); if (!w || w === HBUMP.said) return;
+  HBUMP.said = w; HBUMP.k++; hPopAt(u.x, u.y - 34, w, '#ffd35a');
+}
+const hInDoor = u => HWALL.posts.some(p => !p.shut && abs(u.x - p.px) <= p.x1 - p.px + u.r + 2 && abs(u.y - (p.y0 + p.y1) / 2) <= u.r + 5) || [-1, 1].some(sg => abs(u.x - hGateX(sg)) <= u.r + 6 && u.y > 164 && u.y < 204);
+// the nearest way through the ring from where someone stands: a gateway (its gate, or the open road) or an open postern,
+// in a few words with an arrow: along the run of wall they are against, toward it; at a corner, or level with it, the
+// other way (along the wall into the corner, then down it to the gate)
+function hWayThrough(u) {
+  const opts = [];
+  for (const sg of [-1, 1]) opts.push([hGateX(sg), 184, hGateOf(sg).lv ? 'the gate is that way' : 'the road out is that way']);
+  for (const b of HWALL.posts) if (!b.shut) opts.push([b.px, (b.y0 + b.y1) / 2, 'a postern is that way']);
+  let best = null, bd = 1e9; for (const o of opts) { const d = hypot(o[0] - u.x, o[1] - u.y); if (d < bd) { bd = d; best = o; } } if (!best) return '';
+  const dx = best[0] - u.x, dy = best[1] - u.y, b = u.blk; let h = b && b.x1 !== undefined ? b.x1 - b.x0 > b.y1 - b.y0 : abs(dx) >= abs(dy);
+  if (h ? abs(dx) < 4 || hFree(u.x + sign(dx) * 3, u.y, u.r, u.team) : abs(dy) < 4 || hFree(u.x, u.y + sign(dy) * 3, u.r, u.team)) h = !h;
+  return best[2] + ' ' + (h ? (dx < 0 ? '←' : '→') : dy < 0 ? '↑' : '↓');
+}
+// (8.7) the line under the task while a road runs open through the palisade: its words and its tip (8-panels.js). Not
+// while the task itself is to shut it: that card says it already
+function hRoadOpenLine() {
+  if (!HS || !hWallLv() || hRaidOn()) return null; const sd = [-1, 1].find(s => !hGateOf(s).lv); if (!sd) return null; const g = hGoal(); if (g && g.id && g.id.split(':')[0] === 'gate') return null; const w = hSideW(sd), up = hGateOf(sd).up;
+  return ['the ' + w + ' road is open', [['THE ' + w.toUpperCase() + ' ROAD IS OPEN', HUI.gold], ['the palisade stands, but this road runs straight into the street: whoever comes down it walks in', HUI.paper], [up ? 'its gate is going up: ' + floor(hGateOf(sd).b * 100) + '%' : 'BUILD a gate across it, at its lamp', HUI.mute]]];
 }
 // an arrow shot from outside at someone inside: where it would meet the wall, or null if nothing stands in its way
 function hWallCross(sx, sy, tx, ty) {
@@ -413,7 +466,7 @@ function hSack(R) {
   S.fuel = 0; S.low = 1; S.doused = K.doused; hRebuildStart(R);
   R.hurt = K.burn > 0 ? hSackBurn(R) : null; R.taken = hSackTake(K.taken);
   const what = HRES.filter(r => R.lost[r] > 0).map(r => hResN(R.lost[r], r));
-  G.banner = { text: 'THE HEARTH IS SACKED', sub: (what.length ? what.slice(0, 3).join(', ') + (what.length > 3 ? ' and more' : '') + ' gone down the road' : 'there was nothing in the store to take') + ', and the fire is out', t: 0 }; sfx('roar', 0); G.shake = max(G.shake, 5); G.dirty = true;
+  G.banner = { keep: 1, text: 'THE HEARTH IS SACKED', sub: (what.length ? what.slice(0, 3).join(', ') + (what.length > 3 ? ' and more' : '') + ' gone down the road' : 'there was nothing in the store to take') + ', and the fire is out', t: 0 }; sfx('roar', 0); G.shake = max(G.shake, 5); G.dirty = true;
   hChron(rv.n + "'s people have the hearth. They take what they want and put the fire out." + (R.hurt ? (R.hurt.how === 'gutted' ? ' The ' + R.hurt.n + ' is gutted.' : ' The ' + R.hurt.n + ' is alight.') : '') + (R.taken ? ' ' + R.taken + ' is carried off down the road.' : ''), '#ff6b6b', { imp: 1 });   // (6.1: the banner and the card tell it. 6.11: kept in IMPORTANT)
   for (const q of HQ.list) if (q.raid === R && q.wb) hRaidLeave(q);
 }
@@ -463,16 +516,15 @@ function hRaidEnd(R) {
     R.sacked ? ['the way back: relight the fire (hold ' + hKeyE() + ' at it, ' + BALANCE_CONFIG.raid.sack.relight + ' wood), win back the store; no raid comes for a day', '#ffd35a'] : null,
     R.paid ? ['paid to go: ' + R.paid.food + ' food, ' + R.paid.wood + ' wood. nothing burned, and nobody was taken', '#ff9a8a'] : null,
     won ? ['off them: ' + iron + ' iron, ' + emb + ' ember, now in your store', '#8fb4d8'] : null,
-    hall ? [hall.trim(), '#ffd35a'] : null]);   // (6.1: whether their hall can be answered, on the card: the line that said it is the banner's own now, and goes to the chronicle)
+    hall ? [hall.trim(), '#ffd35a'] : null], BALANCE_CONFIG.msg.cardWait);   // (6.1: whether their hall can be answered, on the card. 8.14: the card is the telling of it, with no banner of the same words before it; its lines go to the chronicle)
   hRaidAfter(R, rv, won);   // (what it leaves behind it: the rival's rest, what it learned, when the next may come. 63-director.js)
   for (const a of S.army) if (!a.w && !a.dn) a.raids = (a.raids | 0) + 1;   // (a raid stood, on their record)
   if (won) {
     S.won++; hAdd('iron', iron); hAdd('ember', emb);
     for (const a of S.army) { const u = a.u; if (u && hAlive(u) && hFit(a)) { a.xp += .5; u.mor = min(100, u.mor + 25); if (Math.random() < .5) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }
-    G.banner = { text: 'THE RAID IS BROKEN', sub: R.dead + ' of ' + R.n0 + ' lie where they fell' + (R.wild ? ' (' + R.wild + ' to the wild)' : '') + '. off them: ' + iron + ' iron, ' + emb + ' ember, now in your store', t: 0 }; hChron(hRaidWho(rv) + (hLordUp(rv) ? ' is' : ' are') + ' beaten back.' + hall, '#ffd35a', { imp: 1, long: 1 }); sfx('quest', 0);   // (6.11: a great hint: it stands longer)
-  } else if (R.paid) { G.banner = { text: 'THEY TOOK THE PAYMENT', sub: R.paid.food + ' food and ' + R.paid.wood + ' wood, and nothing else', t: 0 }; hChron(rv.n + "'s people are gone, paid.", '#ff9a8a', { imp: 1 }); }
-  else if (!R.sacked) { G.banner = { text: 'THEY ARE GONE', sub: took.length ? 'with ' + took.join(', ') : 'and they will be back', t: 0 }; hChron(rv.n + "'s people are gone" + (took.length ? ', with ' + took.join(', ') + '.' : '.'), '#ff9a8a', { imp: 1 }); }
-  if (G.banner && L.fell.length) G.banner.red = hFellLine(L.fell);   // (1.6: the cost, in red, on a line of its own)
+    hLog(hRaidWho(rv) + (hLordUp(rv) ? ' is' : ' are') + ' beaten back.' + hall, '#ffd35a', 1); sfx('quest', 0);
+  } else if (R.paid) hLog(rv.n + "'s people are gone, paid.", '#ff9a8a', 1);
+  else if (!R.sacked) hLog(rv.n + "'s people are gone" + (took.length ? ', with ' + took.join(', ') + '.' : '.'), '#ff9a8a', 1);
   hFallenAfter(R);   // (1.6: the death cards that waited, and the promotions, after the report)
   hNews(hRaidNews(R, rv, won ? 'won' : R.sacked ? 'sacked' : R.paid ? 'paid' : 'gone', took.length > 0), won ? '#7ddc6f' : '#ff9a8a', null, R.news);   // (6.11: the line the horn put up, made good)
   G.dirty = true;
@@ -570,9 +622,9 @@ function hHoldTake(r) {
   const S = HS; if (r.out) return; r.out = 1; r.truce = 0; delete HU.truce[3 + S.rivals.indexOf(r)]; hAdd('ember', 8); hAdd('iron', 14); hAdd('relics', hTech('relicl') ? 4 : 2); hDirty();
   { const s = HC.sites && HC.sites[r.site], K = s && hCastleOf(s); if (s) hTrophy(s, K ? HCT_RANK[K.tier] : 3); }   // (its trophy: 45-tiers.js)
   if (S.raid && S.rivals[S.raid.ri] === r) { for (const q of HQ.list) if (q.raid === S.raid && q.wb) hRaidLeave(q); for (const g of S.raid.groups) if (g.st === 'march') g.st = 'out'; }
-  G.banner = { text: r.hold.toUpperCase() + ' IS YOURS', sub: 'its fire burns for Hearthhold now. carts will come in each morning', t: 0 }; G.flash = .5; G.flashCol = '255,170,80'; sfx('shrine', 0); sfx('fire', 0); G.shake = max(G.shake, 2);
+  G.banner = { keep: 1, text: r.hold.toUpperCase() + ' IS YOURS', sub: 'its fire burns for Hearthhold now. carts will come in each morning', t: 0 }; G.flash = .5; G.flashCol = '255,170,80'; sfx('shrine', 0); sfx('fire', 0); G.shake = max(G.shake, 2);
   hChron('You put out ' + r.n + "'s fire and light your own. " + r.hold + ' is yours.', '#ffd35a'); hNews(r.hold + ' has fallen to Hearthhold. ' + r.n + ' is a warden of nothing now.', '#ffd35a');
-  if (S.rivals.every(q => q.out)) { G.banner = { text: 'THE COUNTRY IS YOURS', sub: 'every hall in it burns your fire', t: 0 }; say('There is no other warden left in this country. What is still out in the dark is only the dark.'); }
+  if (S.rivals.every(q => q.out)) { G.banner = { keep: 1, text: 'THE COUNTRY IS YOURS', sub: 'every hall in it burns your fire', t: 0 }; say('There is no other warden left in this country. What is still out in the dark is only the dark.'); }
   { const s = HC.sites && HC.sites[r.site]; if (s) { const sp = hSiteParts(s).spot; hConquer(s, hCastleOf(s), sp[0] + 16, sp[1] + 4); } }   // (the land about it, its road, what it opens: 53-conquest.js)
 }
 const hLand = () => HS.rivals.filter(r => r.out).length;
@@ -636,12 +688,12 @@ function hRaidOverDraw(c) {
 function hCardGate(c, x, y, w, h, side) {
   const g = hGateOf(side), N = HGATE[g.lv + 1], s = hearthSprite('gate', max(1, g.lv), 0), pw = 74, tx = x + pw + 16, tw = w - pw - 28, by = y + h - 21, ring = hWallLv() > 0;
   hPlate(c, x + 8, y + 9, pw, h - 30, 'inset'); if (!g.lv) c.globalAlpha = .4; hThumb(c, s, x + 11, y + 12, pw - 6, h - 37); c.globalAlpha = 1; hPips(c, x + 8 + round((pw - 16) / 2), y + h - 16, HGATE.length - 1, g.lv, HUI.gold);
-  drawText(c, g.lv ? ['', 'TIMBER GATE', 'STONE GATE', 'GATEHOUSE'][g.lv] + (g.down ? ': BROKEN THROUGH' : '') : 'OPEN: NOTHING STANDS IN THE WAY', tx, y + 9, g.down ? HUI.bad : g.lv ? HUI.dim : '#ffb0a6'); let ly = y + 21;
+  drawText(c, g.lv ? ['', 'TIMBER GATE', 'STONE GATE', 'GATEHOUSE'][g.lv] + (g.down ? ': BROKEN THROUGH' : '') : g.up ? 'GOING UP: ' + floor(g.b * 100) + '%' : 'OPEN: NOTHING STANDS IN THE WAY', tx, y + 9, g.down ? HUI.bad : g.lv ? HUI.dim : g.up ? HUI.gold : '#ffb0a6'); let ly = y + 21;
   wrapText(g.lv ? (g.down ? 'Broken through. It mends out of the wood store once nobody is at it, by night too while no foe is near. Hold ' + hKeyE() + ' at it to help.' : 'Whoever comes down this road must break it first. Your own people pass, and those behind the wall are hard to hit from outside it.') : ring ? 'The palisade stands, but this road runs straight through it. A gate here would shut the ring.' : 'Nothing stands between this road and the street. A gate brings a palisade round the whole town with it.', tw).slice(0, 3).forEach(l => { drawText(c, l, tx, ly, HUI.dim); ly += 9; });
   if (g.lv) { const bw = min(110, tw - 64); c.drawImage(HUI_IC.heart, tx, ly + 2); hBar(c, tx + 11, ly + 3, bw, 4, g.hp / HGATE[g.lv].hp, g.down ? '#ff6b6b' : HUI.gold, { shine: !g.down }); const hs = round(g.hp) + ' of ' + HGATE[g.lv].hp; drawText(c, hs, tx + 17 + bw, ly + 2, HUI.text);
     const M = hGateMendNow(side < 0 ? 'w' : 'e'), ml = M && M.k !== 'struck' ? (M.on ? 'MENDING ' + M.pct + '%' : 'MENDING WAITS') : '', mx = tx + 23 + bw + textW(hs);   // (5.20: on its row if there is room, else under it: 91-builders.js)
     if (ml && mx + textW(ml) <= x + w - 10) drawText(c, ml, mx, ly + 2, M.on ? '#7ddc6f' : '#ffb070'); else if (ml && ly + 22 < by) drawText(c, ml, tx + 11, ly + 12, M.on ? '#7ddc6f' : '#ffb070'); }
-  if (N) { const why = hGateWhy(side); hRaiseRow(c, tx, by, x + w - 10 - tx, ['BUILD A GATE', 'IN STONE', 'A GATEHOUSE'][g.lv], ['GATE', 'STONE', 'GATEHOUSE'][g.lv], N.c, () => hGateRaise(side), { off: !!why, main: !why, icon: HUI_IC.up, why, tag: 'btn:gate', tip: [[N.n, HUI.gold, HUI_IC.up], [['they must break it before they are in the street', 'stone: fire does nothing to it, and it takes three times the breaking', 'two towers and a portcullis: twice the breaking again, and a bowman on the tall one. the walls are battlemented all round'][g.lv], HUI.dim]] }); }
+  if (N) { const why = hGateWhy(side); hRaiseRow(c, tx, by, x + w - 10 - tx, ['BUILD A GATE', 'IN STONE', 'A GATEHOUSE'][g.lv], ['GATE', 'STONE', 'GATEHOUSE'][g.lv], N.c, () => hGateLay(side), { off: !!why, main: !why, icon: HUI_IC.up, why, tag: 'btn:gate', tip: [[N.n, HUI.gold, HUI_IC.up], [['they must break it before they are in the street', 'stone: fire does nothing to it, and it takes three times the breaking', 'two towers and a portcullis: twice the breaking again, and a bowman on the tall one. the walls are battlemented all round'][g.lv], HUI.dim]] }); }
   else drawText(c, 'as strong as a gate gets', tx, by + 4, HUI.gold);
 }
 // the looks of those who come: four sets of colours (three wardens' and the roads' own outlaws), each with a foot soldier, a brute, a runner and a captain

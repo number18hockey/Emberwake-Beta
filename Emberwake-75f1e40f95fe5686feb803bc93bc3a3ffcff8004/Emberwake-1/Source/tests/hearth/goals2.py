@@ -163,7 +163,7 @@ for k in range(80):
     elif step in ('train', 'soldier'): t.js("TRAIN(); STEP(30)")
     elif step == 'scout': t.js("HS.told.scouted = 1; STEP(30)")
     elif step == 'sword': t.js("HS.stock.iron = Math.max(HS.stock.iron, 6); STEP(20); HS.gear.w = 1; STEP(30)")
-    elif step == 'gate': t.js("FILL(.5); STEP(30); FILL(1); STEP(30); hPay(HGATE[1].c, 'raising the gate'); HS.gate.w.lv = 1; HS.gate.w.hp = HGATE[1].hp; HS.gate.w.down = 0; STEP(30)")
+    elif step == 'gate': t.js("FILL(.5); STEP(30); FILL(1); STEP(30); { const g = HS.gate[HS.gate.w.lv ? 'e' : 'w']; hPay(HGATE[1].c, 'raising the gate'); g.lv = 1; g.hp = HGATE[1].hp; g.down = 0; } STEP(30)")   # (8.7: the first gate, then the road still open: whichever has none)
     elif step == 'young': t.js("HS.told.beast = 1; STEP(30)")
     elif step == 'night': t.js("(() => { for (const w of HFH.n1 || []) { w.hp = 0; w.dead = true; } })(); STEP(60)")
     elif step == 'rebuild': t.js("HOME(); FILL(1); STEP(30); if (HS.doused) hRelight(); STEP(30)")

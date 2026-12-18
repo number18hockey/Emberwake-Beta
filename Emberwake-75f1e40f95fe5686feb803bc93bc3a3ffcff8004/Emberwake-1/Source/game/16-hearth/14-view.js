@@ -61,7 +61,7 @@ function hearthRenderOver(al) {
   const left = round((cx - vw / 2) * Z) / Z, top = round((cy - vh / 2) * Z) / Z, nk = clamp(1.2 - G.dn * 1.35, 0, .7) * hConqNight() * hNightMul();   // (lighter over a region you have taken: 53-conquest.js; and for the rare lanterns, darker under a blood moon: 60-explore.js, 62-endgame.js)
   TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; TOWN.mx = left + mouse.x / Z; TOWN.my = top + mouse.y / Z;
   // what is under the mouse, at home and at peace: a plot, a building, the hearth, a gate
-  const home = hJobOnGround(u), calm = !HWD.danger && !TOWN.cmdv;   // (5.13: anywhere on the town's ground, a far field too; and a press just off a building's edge still finds it: 92-people.js)
+  const home = hJobOnLand(u), calm = !HWD.danger && !TOWN.cmdv; if (!HWD.danger) TOWN.pickSaid = 0;   // (5.13: anywhere on the town's ground, a far field too; and a press just off a building's edge still finds it: 92-people.js. 8.8: or by its land's edge, a border brazier's too; pickSaid: 15-warden.js hWorldClick)
   TOWN.hoverKey = free && home && calm && !TOWN.overUi && !HARMY.wheel && !mobileStickOn() ? hJobPlanAt(TOWN.mx, TOWN.my) : null; TOWN.hoverFolk = null;   // (4.6: no building lit under the pointer while the wheel of orders is open)
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0e0b14'; ctx.fillRect(0, 0, W, H);
   const shk = G.shake * (calmOn() ? .4 : 1), plain = fxPlain();   // (7.4: SCREEN MOTION: CALM shakes less; EFFECTS: PLAIN and FPS MODE leave the air and the glow out. 10-interface/8-settings.js)

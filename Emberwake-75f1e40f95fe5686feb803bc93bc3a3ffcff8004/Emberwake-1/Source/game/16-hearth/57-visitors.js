@@ -50,6 +50,7 @@ function hEvRead(e) {
   if (e.k === 'peddler') { ev.deals = (Array.isArray(e.deals) ? e.deals : []).map(i => i | 0).filter(i => i >= 0 && i < E.peddler.length).slice(0, 3); ev.done = ev.deals.map((_, j) => Array.isArray(e.done) && e.done[j] ? 1 : 0); if (!ev.deals.length) return null; }
   if (e.k === 'refugees') { ev.n = clamp(e.n | 0, 1, 6); ev.side = e.side < 0 ? -1 : 1; }
   if (e.k === 'stranger') { ev.used = {}; if (e.used && typeof e.used === 'object') for (const q of ['spell', 'well', 'reag']) if (e.used[q]) ev.used[q] = 1; }
+  ev.told = e.told === undefined || e.told ? 1 : 0;   // (8.9: told on arriving where they wait. A save from before was told as they set out)
   return ev;
 }
 function hLifeSave() { const L = HS.life || hLifeBlank(); return { pave: L.pave, fest: L.fest, next: L.next, nk: L.nk, ev: L.ev }; }
@@ -82,19 +83,30 @@ function hEvTick() {
 // someone comes now (and the next is set for so many days on). Gives who it is
 function hEvStart(k) {
   const S = HS, L = S.life || (S.life = hLifeBlank()), E = BALANCE_CONFIG.village.events; if (!HEV_K.includes(k)) return null; hEvClear();
-  const ev = L.ev = { k, end: r2(worldDays() + (k === 'stranger' ? .42 : .6)), seed: (Math.random() * 9999) | 0 };
+  const ev = L.ev = { k, end: r2(worldDays() + (k === 'stranger' ? .42 : .6)), seed: (Math.random() * 9999) | 0, told: 0 };
   if (k === 'peddler') { const ok = E.peddler.map((_, i) => i).filter(i => !E.peddler[i].reag || hWitchOn()); for (let j = ok.length - 1; j > 0; j--) { const q = (Math.random() * (j + 1)) | 0; [ok[j], ok[q]] = [ok[q], ok[j]]; } ev.deals = ok.slice(0, 3).sort((a, b) => a - b); ev.done = ev.deals.map(() => 0); }
   if (k === 'refugees') { const n = E.refugees.n; ev.n = n[0] + ((Math.random() * (n[1] - n[0] + 1)) | 0); ev.side = Math.random() < .5 ? -1 : 1; }
   if (k === 'stranger') ev.used = {};
   L.nk = ''; L.next = hTownDay() + E.gap[0] + ((Math.random() * (E.gap[1] - E.gap[0] + 1)) | 0);
-  hEvSpawn(); sfx('chime', 0); G.dirty = true;
-  const col = HEV_COL[k], well = !!hKindOn('well');
-  if (k === 'peddler') { hTold('A peddler has come up the road with a handcart, and is setting out their wares in the street.', col, 'A PEDDLER', 'in the street with a handcart of wares: go and speak with them', col); }
-  if (k === 'refugees') { hTold(ev.n + ' refugees have come in off the ' + (ev.side < 0 ? 'west' : 'east') + ' road, with what they could carry. They wait in the street.', col, 'REFUGEES ON THE ROAD', ev.n + ' of them, off the burned farms: go and speak with them', col); }
-  if (k === 'festival') { hTold('The crier is out by the hearth, ringing a hand-bell: the town wants a festival.', col, 'THE TOWN WANTS A FESTIVAL', 'the crier is out by the hearth: go and speak with them', col); }
-  if (k === 'stranger') { hTold('As the light goes, a hooded stranger waits ' + (well ? 'by the well' : 'at the edge of the light') + '. They are asking for the witch.', col, 'A HOODED STRANGER', 'waiting ' + (well ? 'by the well' : 'at the edge of the light') + ', and asking for you', col); }
-  hNews(HEV_NEWS[k], col);
-  return ev;
+  hEvSpawn(); G.dirty = true;
+  return ev;   // (8.9: they are told of, and the chime rings, once they stand where they wait: hEvArrive)
+}
+// (8.9) the first of them stands where they wait: where that is, and what they bring, said once (ev.told). The mark over
+// them, on the land and the corner map, from now until they go (hEvMark, hEvMini)
+function hEvArrive(ev) {
+  const k = ev.k, col = HEV_COL[k], at = hEvWhere(ev), w = hEvBrings(ev); ev.told = 1; sfx('chime', 0); G.dirty = true;
+  if (k === 'peddler') hTold('A peddler stands ' + at + ', with ' + w + '.', col, 'A PEDDLER', at.replace('in the street ', '') + ', with ' + w, col);
+  if (k === 'refugees') hTold(ev.n + ' refugees wait ' + at + ', off the burned farms with what they could carry.', col, 'REFUGEES ON THE ROAD', ev.n + ' of them, ' + at.replace('in the street ', '') + ': go and speak with them', col);
+  if (k === 'festival') hTold('The crier stands ' + at + ', ringing a hand-bell: the town wants a festival.', col, 'THE TOWN WANTS A FESTIVAL', 'the crier, ' + at + ': go and speak with them', col);
+  if (k === 'stranger') hTold('As the light goes, a hooded stranger waits ' + at + ', with ' + w + '. They are asking for the witch.', col, 'A HOODED STRANGER', at + ', with ' + w + ', and asking for you', col);
+  hNews(k === 'peddler' ? 'A peddler came up the road with ' + w + '.' : HEV_NEWS[k], col);
+}
+// (where they wait, as hEvSpot puts them; and what they bring: the peddler's wares, the stranger's craft)
+const hEvWhere = ev => ev.k === 'stranger' ? (hKindOn('well') ? 'by the well' : 'at the edge of the light') : ev.k === 'festival' ? 'by the hearth' : 'in the street ' + (ev.k === 'refugees' && ev.side < 0 ? 'west' : 'east') + ' of the hearth';
+function hEvBrings(ev) {
+  if (ev.k === 'stranger') return 'spells and reagents to trade'; if (ev.k !== 'peddler') return '';
+  const E = BALANCE_CONFIG.village.events, w = []; for (const i of ev.deals || []) { const D = E.peddler[i]; if (!D) continue; if (D.reag) w.push('a ' + HREAG[D.reag].n.toLowerCase()); else for (const r in D.get) if (!w.includes(r)) w.push(r); }
+  return w.length ? hNameList(w) : 'a handcart of wares';
 }
 // whoever is here goes (what is said of it, if anything)
 function hEvEnd(said) { const L = HS.life; if (said) hSay(said, '#b9bdd0'); if (L) L.ev = null; hEvClear(); G.dirty = true; }
@@ -126,7 +138,7 @@ function hEvSpawn() {
 function hEvOne(e, raid, home) {
   const ev = HS.life && HS.life.ev;
   if (e.st === 'home' || !ev || ev.k !== e.ev || raid) { e.st = 'home'; if (e.cart) e.act = 'push'; home(); return; }
-  if (e.st === 'go') { e.tx = e.sx; e.ty = e.sy; if (e.cart) e.act = 'push'; if (hVilStep(e, .5)) { e.st = 'wait'; e.t = 0; } return; }
+  if (e.st === 'go') { e.tx = e.sx; e.ty = e.sy; if (e.cart) e.act = 'push'; if (hVilStep(e, .5)) { e.st = 'wait'; e.t = 0; if (!e.i && !ev.told) hEvArrive(ev); } return; }
   e.face = e.sf; const t = e.t + e.seed;
   if (e.ev === 'peddler') e.act = t % 600 < 80 ? 'call' : 'sell';
   else if (e.ev === 'festival') e.act = t % 300 < 120 ? 'call' : '';
@@ -134,12 +146,28 @@ function hEvOne(e, raid, home) {
 }
 // (the stranger's eyes, in the dark of the hood)
 function hEvOver(c) {
+  hEvMark(c);   // (8.9: and the mark over whoever has come, by day or night)
   if (G.dn > .75) return; const al = TOWN.al || 1;
   for (const e of HVIL.ppl) {
     if (e.k !== 'visit' || e.ev !== 'stranger' || e.gone || e.mv) continue; const x = lerp(e.px, e.x, al), y = lerp(e.py, e.y, al);
     c.globalAlpha = clamp(1.1 - G.dn, .3, 1); c.fillStyle = (TOWN.t + e.seed) % 300 < 8 ? '#1a1424' : '#9ff8e8'; c.fillRect(round(x + e.face * 2), round(y) - 18, 1, 1); c.globalAlpha = 1;
   }
 }
+// (8.9) a small mark of their colour over the one who speaks for them, while they wait: bobbing (told.visit), and gone
+// while the warden stands by them (the prompt says who they are then). The one sign over their head: the town's sign
+// of work gives way to it (44-marks.js hMarkVil)
+const hEvMarked = e => { const ev = HS && HS.life && HS.life.ev; return !!ev && e.k === 'visit' && !e.gone && e.ev === ev.k && e.st === 'wait' && !e.i; };
+function hEvMark(c) {
+  const ev = HS.life && HS.life.ev; if (!ev) return; const V = BALANCE_CONFIG.told.visit, al = TOWN.al || 1, N = HWD.near;
+  for (const e of HVIL.ppl) {
+    if (!hEvMarked(e) || (N && N.ref === 'ev' + e.id)) continue;
+    const x = round(lerp(e.px, e.x, al)), y = round(lerp(e.py, e.y, al)) - 34 - ((TOWN.t + (e.seed | 0)) % V.period < V.period / 2 ? 0 : V.bob);
+    c.fillStyle = INK; c.fillRect(x - 3, y - 1, 7, 3); c.fillRect(x - 2, y + 2, 5, 1); c.fillRect(x - 1, y + 3, 3, 1);
+    c.fillStyle = HEV_COL[ev.k]; c.fillRect(x - 2, y, 5, 1); c.fillRect(x - 1, y + 1, 3, 1); c.fillRect(x, y + 2, 1, 1);
+  }
+}
+// (and on the corner map: 8-panels.js hMiniDraw)
+function hEvMini(dot, P) { const ev = HS.life && HS.life.ev, e = ev && HVIL.ppl.find(hEvMarked); if (e) dot(P(e.x, e.y), HEV_COL[ev.k], 3); }
 // what the warden can do: speak with them (the first of the refugees speaks for them all)
 function hEvNear(put) {
   const ev = HS.life && HS.life.ev; if (!ev) return;
@@ -157,7 +185,7 @@ function hEvAsk(again) {
   if (ev.k === 'peddler') {
     const opts = ev.deals.map((i, j) => {
       const D = E.peddler[i], lack = hLack(hC(D.give)), full = Object.keys(D.get).find(r => hCap() - S.stock[r] < D.get[r]);
-      return [D.reag ? 'A ROOT' : Object.keys(D.get).map(r => D.get[r] + ' ' + r.toUpperCase()).join(' '), () => hEvDeal(j), !!(ev.done[j] || lack || full), ev.done[j] ? 'already traded' : lack ? 'not enough ' + lack : 'no room in the store for it'];
+      return [D.reag ? 'A ' + HREAG[D.reag].n : Object.keys(D.get).map(r => D.get[r] + ' ' + r.toUpperCase()).join(' '), () => hEvDeal(j), !!(ev.done[j] || lack || full), ev.done[j] ? 'already traded' : lack ? 'not enough ' + lack : 'no room in the store for it'];
     });
     hEvDialog('A PEDDLER', col, ['"Pots, nails, salt, a little of everything. Three bargains today, and each of them once."', ...ev.deals.map((i, j) => (ev.done[j] ? 'traded: ' : '') + hGoods(E.peddler[i].give) + ' for ' + hEvGets(E.peddler[i]) + '.')], [...opts, ['LEAVE', () => { }]], again);
   } else if (ev.k === 'refugees') {
@@ -192,7 +220,7 @@ function hEvTakeIn(n) {
     const f = hFolkNew(name, e.sk, null); f.x = f.px = e.x; f.y = f.py = e.y; f.st = 'come'; hGo(f, hMid() + frand(-40, 40), HPLAN.fire + 6); S.folk.push(f); e.gone = 1; took.push(name);
   }
   const rest = E.length - took.length; hEvEnd(''); hAssign(); sfx('quest', 0); G.dirty = true;
-  if (took.length) hSay(took.join(', ').replace(/, ([^,]*)$/, ' and $1') + (took.length > 1 ? ' have' : ' has') + ' come in to stay.', '#8ff5e6');
+  if (took.length) hSay(took.join(', ').replace(/, ([^,]*)$/, ' and $1') + (took.length > 1 ? ' have' : ' has') + ' come in to stay: you took them in (' + (S.folk.length + S.army.length) + ' of ' + hBeds() + ' beds).', '#8ff5e6');   // (8.11: an arrival gives its reason)
   if (rest > 0) hSay('The other' + (rest > 1 ? 's go' : ' goes') + ' on down the road: there was no bed for them.', '#b9bdd0');
 }
 function hEvBread(food) {

@@ -8,7 +8,7 @@
 //  of view pulses on the corner map and has an arrow at the edge of the screen; a blow on the warden from a foe near or
 //  past the edge of the screen flashes a marker there, pointing at who struck. Every number: BALANCE_CONFIG.view.
 // ============================================================
-const HSIGHT = { focus: [], tall: [], fights: [], edge: [], rings: new Map(), alpha: new Map() };
+const HSIGHT = { focus: [], tall: [], lots: [], fights: [], edge: [], rings: new Map(), alpha: new Map() };   // (lots: 8.8, hCanopyLot)
 const HSIL_OFF = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 function hSightBegin() { HSIGHT.fights.length = 0; HSIGHT.edge.length = 0; HSIGHT.alpha.clear(); hSightGlyphs(); }
 // three small glyphs for the font: the times sign of a merged number, and the full and the empty mark of a foe's threat
@@ -29,14 +29,23 @@ function hSightFocus() {
   if (u && !u.hid && !u.dead) F.push(u.x, u.y - 8);
   for (const q of HU.list) if (q.onScreen && q !== u && !q.dead && !q.hid && (q.st === 'wind' || t - (q.hurtT === undefined ? -1e9 : q.hurtT) < C.fight || t - (q.hitT === undefined ? -1e9 : q.hitT) < C.fight)) F.push(q.x, q.y - 8);
   const h = TOWN.hoverUnit; if (h && !h.dead) F.push(h.x, h.y - 8);
+  // (8.8) and every building in sight, whose picture the leaves in front of it are cut away from: [left, right, foot]
+  // each, pad pixels wider each way (view.lots). Leaves never hide a building, chosen, under the pointer or not
+  const Lt = HSIGHT.lots, P = BALANCE_CONFIG.view.lots.pad, vl = TOWN.vl, vt = TOWN.vt; Lt.length = 0;
+  if (HS && HS.lots && TOWN.vw) for (const k in HS.lots) { const r = hLotRect(k), b = r[1] + r[3] - 3; if (r[0] + r[2] < vl - 80 || r[0] > vl + TOWN.vw + 80 || b < vt - 12 || r[1] > vt + TOWN.vh + 80) continue; Lt.push(r[0] - P, r[0] + r[2] + P, b); }
 }
+// (8.8) a tall thing (its picture x0..x1 across, y0 at its top, y1 at its foot) stands in front of a building in sight and
+// over its picture: its foot lower on the ground than the building's, its top above that foot, and the two side by side
+const hCanopyLot = (x0, x1, y0, y1) => { const L = HSIGHT.lots; for (let i = 0; i < L.length; i += 3) if (y1 > L[i + 2] - 1 && y0 < L[i + 2] && x1 > L[i] && x0 < L[i + 1]) return true; return false; };
 // how much of a tall thing of the country is drawn: canopy.alpha while it stands over any of those (within canopy.r of
-// its picture, and not behind them), eased there and back over canopy.ease ticks. Kept by where it stands (some lists
-// make a new entry each frame): only while it is faded, and one not drawn for a while starts where it should be
+// its picture, and not behind them), or in front of a building (8.8), eased there and back over canopy.ease ticks. Kept
+// by where it stands (some lists make a new entry each frame): only while it is faded, and one not drawn for a while
+// starts where it should be
 function hCanopyA(t, s) {
   const C = BALANCE_CONFIG.view.canopy, F = HSIGHT.focus, x0 = t[1] - s.ax, x1 = x0 + s.cv.width, y0 = t[0] - s.h, y1 = t[0], r2 = C.r * C.r;
   let near = false;
   for (let i = 0; i < F.length; i += 2) { const fx = F[i], fy = F[i + 1]; if (fy > y1 + 6) continue; const dx = fx < x0 ? x0 - fx : fx > x1 ? fx - x1 : 0, dy = fy < y0 ? y0 - fy : 0; if (dx * dx + dy * dy < r2) { near = true; break; } }
+  if (!near && HSIGHT.lots.length) near = hCanopyLot(x0, x1, y0, y1);   // (8.8: or in front of a building)
   const goal = near ? C.alpha : 1, M = HSIGHT.alpha, key = (round(t[1]) + 32768) * 65536 + round(t[0]) + 32768, m = M.get(key);
   if (!m && goal === 1) return 1;
   let a = m ? goal : 1;   // (a tree first seen over someone fades from whole)

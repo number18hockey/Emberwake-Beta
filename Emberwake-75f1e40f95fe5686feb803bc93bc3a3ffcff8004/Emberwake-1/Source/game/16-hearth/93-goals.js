@@ -32,7 +32,15 @@ function hNmStep(kind, lv) {
   const now = hNmLv(kind), N = hNm(kind, lv); if (now >= lv) return N; if (lv <= 1) return hNmA(N);
   return (now ? 'the ' + hNm(kind, now).toLowerCase() : hNmA(hNm(kind, 1))) + ' raised to ' + hNmA(N);
 }
-const hNmNeed = (kind, lv) => 'needs ' + hNmStep(kind, lv);
+// (8.3: and what the next step of it costs, as its card's RAISE or the BUILD list asks it: ' (RAISE: 40 wood, 60 stone,
+// 12 iron)'; with more steps after it, how many; a fire it must wait for, too. '' once it stands, and while it goes up, so)
+function hNmPrice(kind, lv) {
+  const D = HB[kind]; if (!D || !HS) return ''; let now = 0, soon = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === kind) { now = max(now, L.lv); soon = max(soon, L.lv + (L.up ? 1 : 0)); } }
+  if (now >= lv) return ''; if (soon >= lv) return ' (going up now)';
+  const N = D.lv[min(soon, D.lv.length - 1)], more = lv - soon - 1, fire = max(N.fire || 0, soon ? 0 : D.fire || 0), verb = soon ? 'RAISE' : 'BUILD';
+  return ' (' + (soon > now ? 'going up, then ' : '') + verb + ': ' + hCostWords(N.c) + (fire > HS.fire ? ', once the fire is ' + (HFIRE[fire].n.startsWith('THE ') ? HFIRE[fire].n : 'a ' + HFIRE[fire].n) : '') + (more ? ', then ' + (more > 1 ? more + (soon ? ' more' : '') + ' RAISES' : soon ? 'one more RAISE' : 'a RAISE') : '') + ')';
+}
+const hNmNeed = (kind, lv) => 'needs ' + hNmStep(kind, lv) + hNmPrice(kind, lv);
 // the town's own hall, by what it is now: 'the longhouse', 'the great hall', 'the stone keep'
 const hKeepNm = () => 'the ' + hNm('keep', max(1, hTierKeep())).toLowerCase();
 
@@ -120,13 +128,10 @@ function hRoomWay(kind) {
   return 'no room for ' + hNmA(hNm(kind).toLowerCase()) + ' on the land: ' + ways.slice(0, -1).join(', ') + (ways.length > 1 ? ', or ' : '') + ways[ways.length - 1];
 }
 // a building goal (hGoalBuild, 69-first-hour.js), named from the one table, with the way out where there is no room.
-// One the town can do without is offered only once its room is known, so it never shows and then goes
+// Its room is known before it is shown (8.5): where the fire must grow first, the fire's goal says so
 function hGoB(kind, verb, s, o) {
-  if (o && o.opt && !hKindRoom(kind)) hKindRoom(kind, true);
   const g = hGoalBuild(kind, verb + ' ' + hNmA(hNm(kind)).toUpperCase(), s, o); if (!g) return null;
-  if (g.fire) { g.noroom = 1; g.room = hRoomWay(kind); g.s = g.room + '. ' + g.s; }
-  else if (g.noroom) { g.room = hRoomWay(kind); g.hint = g.room; }
-  if (g.up) g.paid = hGoalCost(HB[kind].lv[0].c).map(p => [p[0], p[2], p[2]]);
+  if (!g.fire && g.noroom) { g.room = hRoomWay(kind); g.hint = g.room; }
   return g;
 }
 // the fire as a goal (hGoalFire), with where its iron is while iron is short
@@ -164,22 +169,26 @@ function hGoalMem(id) {
 function hGoalShow(g, id) {
   const M = hGoalMem(id), bars = [], notes = [], up = (k, v) => { if (!(v <= (M[k] | 0))) { M[k] = v; M['@' + k] = TOWN.t; } return M[k] | 0; };
   g.id = id;
-  const parts = g.paid || (g.forge && g.parts ? g.parts.map(p => [p[0], p[2], p[2]]) : g.parts);
+  // (8.5: a building's goal counts the building, built 0 of 1 and then its own percentage. Its price is no bar: it is
+  // the cost under it, with a tick once the store holds it all and red where the store is short)
+  const bld = !!(g.build && !g.up && !g.fire && g.parts), parts = bld ? null : g.forge && g.parts ? g.parts.map(p => [p[0], p[2], p[2]]) : g.parts;
   if (parts) for (const [r, have, need] of parts) {
-    const n = min(need, up(r, min(have, need))); bars.push({ l: r, n, of: need, have: min(have, need), pk: !g.paid && !g.forge && (HS.stock[r] | 0) < min(have, need) ? 1 : 0 });   // (pk: part of it is still on your back)
-    if (have < n && !g.paid && !g.forge) notes.push(hGoalWhere(r, n - have, M['@' + r] | 0));
+    const n = min(need, up(r, min(have, need))); bars.push({ l: r, n, of: need, have: min(have, need), pk: !g.forge && (HS.stock[r] | 0) < min(have, need) ? 1 : 0 });   // (pk: part of it is still on your back)
+    if (have < n && !g.forge) notes.push(hGoalWhere(r, n - have, M['@' + r] | 0));
   }
-  if (g.of > 0 && isFinite(g.n) && (!g.parts || g.up || g.forge)) {
-    const k = g.cl || (g.up ? 'built' : g.forge ? 'forged' : 'done'), real = max(0, min(g.of, round(g.n))), n = up(k, real); bars.push({ l: k, n, of: g.of, have: real, pct: g.up || g.forge || g.of === 100 });
+  if (bld) { bars.push({ l: 'built', n: 0, of: 1, have: 0 }); g.cost = g.parts.map(([r, have, need]) => ({ r, need, have: min(have, need), store: min(need, HS.stock[r] | 0) })); }
+  else if (g.of > 0 && isFinite(g.n) && (!g.parts || g.up || g.forge)) {
+    const k = g.cl || (g.up ? 'built' : g.forge ? 'forged' : 'done'), real = max(0, min(g.of, round(g.n))), n = min(g.of, up(k, real)); bars.push({ l: k, n, of: g.of, have: real, pct: g.up || g.forge || g.of === 100 });   // (never over its target: a high mark from when the target was bigger is held to it)
     if (g.den) { M.lo = M.lo === undefined ? g.den[0] : min(M.lo, g.den[0]); if (g.den[0] > M.lo) notes.push('the den has filled again: ' + g.den[0] + ' of ' + g.den[1] + ' are back'); }
     else if (real < n) notes.push(g.lost || 'down to ' + real + ' of ' + g.of + ' now');
   }
-  if (!notes.length && parts && !g.paid && !g.forge) { const H = hGoalHands(parts); if (H) notes.push(H); }
+  if (!notes.length && (parts || bld) && !g.forge) { const H = hGoalHands(g.parts); if (H) notes.push(H); }
   g.bars = bars; g.note = [g.room && g.hint !== g.room ? g.room : '', g.why || '', ...notes].filter(Boolean).join('. ');
-  if (parts && !g.paid && !g.forge && g.hint === hGoalParts(g.parts)) { g.hint = bars.map(b => b.l + ' ' + b.n + '/' + b.of).join(' · '); g.hintB = 1; }
+  if ((parts || bld) && !g.forge && g.hint === hGoalParts(g.parts)) { g.hint = bars.map(b => b.l + ' ' + b.n + '/' + b.of).join(' · '); g.hintB = 1; }
   // (6.10) a bar is green only with what the store holds: BUILD and RAISE pay out of the store. All of it found but some
   // still on your back, the hint says to bring it home, and the goal's mark points at the hearth
-  if (bars.length && bars.every(b => b.have >= b.of) && bars.some(b => b.pk)) { g.hint = 'all of it found: bring it home to the store'; g.hintB = 0; if (g.at) g.at = [hMid(), HPLAN.fire + 2]; }
+  const found = bld ? g.cost.every(q => q.have >= q.need) && g.cost.some(q => q.store < q.need) : bars.length && bars.every(b => b.have >= b.of) && bars.some(b => b.pk);
+  if (found) { g.hint = 'all of it found: bring it home to the store'; g.hintB = 0; if (g.at) g.at = [hMid(), HPLAN.fire + 2]; }
   return g;
 }
 // (5.15) when the town's own hands bring in what a goal still wants within goals.hands of a day, the warden's are
@@ -231,7 +240,7 @@ const HGOAL = [
   ['sword', () => hGoalSword()],
   ['den', () => hGoalDen()],
   ['tower', () => { const g = HS.raids ? hGoB('tower', 'RAISE', 'someone up high sees a raid sooner, tells you what is in it, and shoots') : null; return g && !g.fire && !g.noroom ? g : null; }, 1],   // (an urgent one that fits nowhere waits: it never puts the raise of the fire on top)
-  ['gate', () => HS.raids ? hGoalGate() : null, 1],
+  ['gate', () => HS.raids || hWallLv() || hGateGoing() ? hGoalGate() : null, 1],   // (8.7: and once a gate stands or goes up, until both roads are shut)
   ['kennel', () => HS.told.kennel ? null : hGoB('kennel', 'BUILD', 'what lived in a den you have cleared can be brought home and tamed', { opt: 1 })],
   ['young', () => hHas('kennel') && !HS.beasts.length && !HS.told.beast ? { t: 'BRING A YOUNG ONE HOME', s: 'a den you have cleared has one left alone in it, for a few days. it wants meat from your pack: hunt on the way' } : null],
   ['mine', () => hGoB('mine', 'DIG', 'its folk bring ore in from the hills. you can dig it yourself too')],
@@ -279,10 +288,10 @@ function hGoalNight() {
   if (!S.told.night1 && hTownDay() <= N.byDay && c > HGLC().dusk && c < .66 && !(hAtHome(u.x) && abs(u.y - 184) < 160)) return { t: 'BE HOME BY DARK', s: 'night is coming, and a light draws more than wanderers. be by the fire when it falls', at: [hMid(), HPLAN.fire + 2], hint: 'the fire lies ' + hWay(hMid() - u.x + hMid(), 184 - u.y + 184) + ' of you' };
   return null;
 }
-// (make) a soldier: at the drill yard, someone with no trade and a little iron
+// (make) a soldier: from THE ARMY or the drill yard's card, someone with no trade (or a hand from a yard) and a little iron
 function hGoalTrain(pre) {
-  const k = hKindOn('barracks'), free = hFreeHand(), E = hKeyE(), c = HCLS.bow.c;
-  return { t: 'TRAIN A SOLDIER', s: pre + 'walk up to the ' + hNm('barracks', hNmLv('barracks')).toLowerCase() + ' and press ' + E + '. it takes someone with no trade and a little iron (a bowman ' + (c[2] | 0) + '): ' + hIronWay() + '. the yard lists who could be drafted', n: 0, of: 1, cl: 'trained', at: k ? hLotAt(k) : null, hint: free ? free.n + ' has no trade: ready to train' : 'nobody is free: DRAFT someone at the yard' };
+  const k = hKindOn('barracks'), p = hTrainPick(), c = HCLS.bow.c;   // (8.2: who TRAIN takes, and from where: 6-army.js)
+  return { t: 'TRAIN A SOLDIER', s: pre + 'open THE ARMY' + hKeyAfter('army') + ' or the ' + hNm('barracks', hNmLv('barracks')).toLowerCase() + "'s card and choose an arm. it takes someone with no trade, or a hand from a yard, and a little iron (a bowman " + (c[2] | 0) + '): ' + hIronWay(), n: 0, of: 1, cl: 'trained', at: k ? hLotAt(k) : null, hint: p ? hTrainWho(p) + ': ready to train' : HTRN_NOBODY };
 }
 // (explore) the first iron: the wreck nearest the fire
 function hGoalWreck() {
@@ -319,10 +328,16 @@ function hGoalDen() {
   return { t: 'CLEAR THE WOLF DEN', s: 'it lies ' + hWay(den.x, den.y) + ' of the fire. take your soldiers: ' + (mobileDevice ? "touch a squad's row, then FOLLOW ME" : 'hold ' + hKeyLetter('orders') + ', then FOLLOW ME') + '. your sword and the bolt do the rest', n: of - left, of, cl: 'cleared', den: [left, of], at: [den.x, den.y], hint: left + (left === 1 ? ' wolf' : ' wolves') + ' left in it' + hWornWord(den) + ' · soldiers with you: ' + S.army.length };   // (4.14: a hunt thrown back from it shows here: 18-wartable.js)
 }
 // (defend) a road shut: the palisade and gate
+// (8.7) laid out, a gate goes up by hand and the card counts it (built, then its %); once one stands, the road still
+// open is the goal, with its price, until a gate stands across it too
 function hGoalGate() {
-  const S = HS; if (S.gate.w.lv || S.gate.e.lv) return null; if (!hCraftKnown('gate')) return hCraftGoal('gate');   /* (U.5: 98-craft.js) */ const N = HGATE[1], parts = hGoalCost(N.c);
+  const lv = hWallLv(), open = [-1, 1].filter(sd => !hGateOf(sd).lv); if (!open.length) return null; const N = HGATE[1], E = hKeyE(), going = open.find(sd => hGateOf(sd).up);
+  if (going) { const g = hGateOf(going), w = hSideW(going); return { t: lv ? 'CLOSE THE ' + w.toUpperCase() + ' ROAD' : 'RAISE ' + hNmA(N.n).toUpperCase(), s: 'its gate is going up at the ' + w + ' lamp: whoever has no trade builds it by day. stand by it and hold ' + E + ' to help', n: round(g.b * 100), of: 100, up: 1, build: 'gate', sub: lv ? w : 'first', at: [hGateX(going), 184], hint: 'hold ' + E + ' at it: your hands count' }; }
+  if (!lv && !hCraftKnown('gate')) return hCraftGoal('gate');   // (U.5: 98-craft.js)
+  const parts = hGoalCost(N.c);
+  if (lv) { const sd = open[0], w = hSideW(sd); return { t: 'CLOSE THE ' + w.toUpperCase() + ' ROAD', s: 'the palisade stands, but the ' + w + ' road runs straight into the street. BUILD a gate across it, at its lamp', parts, build: 'gate', sub: w, at: [hGateX(sd), 184], hint: hGoalReady(parts) ? 'ready: BUILD, ' + N.n + ', at the ' + w + ' lamp' : hGoalParts(parts) }; }
   const u = HU.cmd, sd = u && u.x > hMid() ? 1 : -1;   // (6.8: the gateway on your side of the fire is the goal's place: the arrow, the map and the light on it find it)
-  return { t: 'RAISE ' + hNmA(N.n).toUpperCase(), s: (mobileDevice ? 'tap' : 'click') + ' the road at either lamp, and BUILD the ' + N.n.toLowerCase() + '. they must break it before they are in the street', parts, at: [hGateX(sd), 184], hint: hGoalReady(parts) ? 'ready: BUILD, ' + N.n : hGoalParts(parts) };
+  return { t: 'RAISE ' + hNmA(N.n).toUpperCase(), s: (mobileDevice ? 'tap' : 'click') + ' the road at either lamp, and BUILD the ' + N.n.toLowerCase() + '. they must break it before they are in the street', parts, build: 'gate', sub: 'first', at: [hGateX(sd), 184], hint: hGoalReady(parts) ? 'ready: BUILD, ' + N.n : hGoalParts(parts) };
 }
 // the next step of the town (45-tiers.js hTierGoal), with what is lost said where a need it had is wanted again
 function hGoalTier() { const g = hTierGoal(); if (!g) return null; g.sub = 't' + (hTierLv() + 1); g.cl = 'done'; g.lost = 'not all of it stands now: ' + g.s.split('. ')[0]; return g; }
@@ -335,7 +350,13 @@ const hGoalHint = g => g.hintB ? '' : g.hint || '';
 // to barMin; a counter wider still stands on lines of its own over a bar the whole width. The note and the wait, wrapped)
 const hGoalSay = B => B.l + ' ' + (B.pct ? B.n + '%' : B.n + '/' + B.of);
 const hGoalBarsCw = (g, w) => min(max(w >> 1, w - BALANCE_CONFIG.readable.barMin - 4), max(0, ...(g.bars || []).map(B => textW(hGoalSay(B)))) + 2);
-const hGoalBarsH = (g, w) => { const cw = hGoalBarsCw(g, w); return (g.bars || []).reduce((a, B) => a + 9 + (textW(hGoalSay(B)) > cw ? wrapText(hGoalSay(B), w).length * 9 : 0), 0) + (g.note ? wrapText(g.note, w).length * 9 : 0) + (g.wait ? wrapText('waiting: ' + g.wait.toLowerCase(), w).length * 9 : 0); };
+const hGoalBarsH = (g, w) => { const cw = hGoalBarsCw(g, w); return (g.bars || []).reduce((a, B) => a + 9 + (textW(hGoalSay(B)) > cw ? wrapText(hGoalSay(B), w).length * 9 : 0), 0) + (g.cost ? 10 : 0) + (g.note ? wrapText(g.note, w).length * 9 : 0) + (g.wait ? wrapText('waiting: ' + g.wait.toLowerCase(), w).length * 9 : 0); };
+// (8.5) a building goal's price, under its bar: a tick before it once the store holds it all; each thing's number red
+// where the store is short of it, and in the ember's colour where the rest of it is on your back
+function hGoalCostDraw(c, x, y, g, ink, bad) {
+  let cx = x; if (g.cost.every(q => q.store >= q.need)) { c.drawImage(HUI_IC.tick, cx, y + 1); cx += 10; }
+  for (const q of g.cost) { const s = String(q.need); c.drawImage(HICON[q.r], cx, y); drawText(c, s, cx + 10, y + 1, q.store >= q.need ? ink : q.have >= q.need ? HUI.ember : bad); cx += 15 + textW(s); }
+}
 // one bar to a thing it counts, its counter beside it; what has gone from it since it was shown, in red over its end;
 // the note, and what waits behind an urgent goal. Returns the y under them
 function hGoalBarsDraw(c, x, y, w, g, ink, bg) {
@@ -347,6 +368,7 @@ function hGoalBarsDraw(c, x, y, w, g, ink, bg) {
     if (kh < k) { c.fillStyle = 'rgba(143,47,54,.75)'; c.fillRect(x + round(bw * kh), ly + 3, max(1, round(bw * (k - kh))), 3); }
     if (!own) drawText(c, s, x + w - textW(s), ly + 1, ink); ly += 9;
   }
+  if (g.cost) { hGoalCostDraw(c, x, ly, g, ink, bg ? '#8f2f36' : HUI.bad); ly += 10; }
   if (g.note) for (const l of wrapText(g.note, w)) { drawText(c, l, x, ly, '#8f2f36'); ly += 9; }
   if (g.wait) for (const l of wrapText('waiting: ' + g.wait.toLowerCase(), w)) { drawText(c, l, x, ly, ink); ly += 9; }
   return ly;

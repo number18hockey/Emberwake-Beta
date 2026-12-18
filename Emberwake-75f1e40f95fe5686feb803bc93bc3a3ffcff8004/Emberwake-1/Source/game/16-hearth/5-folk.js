@@ -39,13 +39,18 @@ function hFolkNew(name, sk, job) {
 function hFolkFree(f) { f.job = null; f.carry = null; f.n8 = 0; f.tool = null; f.t = 0; f.wait = 30; if (f.out) { f.out = 0; f.st = 'come'; hGo(f, hMid() + (f.x < hMid() ? -1 : 1) * 30, f.lane); } else if (f.st !== 'home' && f.st !== 'come') f.st = 'idle'; }
 // someone new walks in from the dark
 // (1.6: the living, the soldiers, the emberkin and the recent dead keep their names: 67-fallen.js hNamesUsed)
-function hFolkCome() {
+function hFolkCome(why) {
   const used = typeof hNamesUsed === 'function' ? hNamesUsed() : new Set(HS.folk.map(f => f.n)), free = HNAMES.filter(n => !used.has(n)), name = free.length ? free[(Math.random() * free.length) | 0] : HNAMES[(Math.random() * HNAMES.length) | 0];
   const f = hFolkNew(name, 20 + ((Math.random() * 8) | 0), null), sg = Math.random() < .5 ? -1 : 1;
   f.x = f.px = hMid() + sg * (hTownHalf() + 150); f.st = 'come'; hGo(f, hMid() + sg * frand(16, 40), HPLAN.fire + 6);
-  HS.folk.push(f); hSay(name + ' has come in from the road.', '#8ff5e6'); sfx('quest', 0); hAssign(); G.dirty = true;
+  HS.folk.push(f); hSay(name + ' has come in from the road: ' + (why || hFolkWhy()) + '.', '#8ff5e6'); sfx('quest', 0); hAssign(); G.dirty = true;
   if (HS.folk.length === 1) hNarrate('Someone has come to your light. Idle hands build with you; give them a yard and they work it.', () => HS.folk.some(q => !q.job));   /* (6.15: not once everyone has a yard) */
 }
+// (8.11) why someone came in, said with them: the fire's light drew them and a bed kept them, the beds counted once
+// they have taken theirs. And a wanderer turned away for want of a bed is said once a day, so a full town knows why
+// nobody new comes
+function hFolkWhy() { const n = HS.folk.length + HS.army.length, b = hBeds(); return n <= b ? 'there was a bed for them (' + n + ' of ' + b + ' beds)' : 'they sleep by the fire: every bed is taken'; }
+function hFolkTurned() { const S = HS, d = hTownDay(); if (S.turned === d) return; S.turned = d; hSay('No bed for the wanderer at the gate: build a home.', '#b9bdd0'); }
 const hGo = (f, x, y) => { f.tx = x; f.ty = y; };
 // to a lot: a building's door on the far side of the street, or into a yard on the near side
 function hGoLot(f, key) {
@@ -159,7 +164,7 @@ function hFolkTick(day) {
       case 'wood': case 'fell': case 'shaft': hWorkOut(f, L); break;   // (out to the trees, or down the mine: 42-townlife.js)
       case 'back': f.tool = null; hGoLot(f, f.job); if (hStep(f, .5)) hFolkLoad(f, L, D); break;
       case 'haul':
-        if (hStep(f, .5)) { const k = hAdd(f.carry, f.n8, f.x); hAwayGot(L, f.carry, k); if (L && k < f.n8) L.acc = min(60, (L.acc || 0) + f.n8 - k); f.carry = null; f.n8 = 0; f.st = f.job ? 'start' : 'idle'; f.t = 0; }
+        if (hStep(f, .5)) { const k = hAdd(f.carry, f.n8); if (k >= BALANCE_CONFIG.readable.popMin) hPopAt(f.x, f.y - 26, f.n + ' +' + hNum(k) + ' ' + f.carry + (L ? ' from the ' + hFlowName(L) : ''), HRES_COL[f.carry]); hAwayGot(L, f.carry, k);   /* (8.9: who brought it in, and from where, over them) */ if (L && k < f.n8) L.acc = min(60, (L.acc || 0) + f.n8 - k); f.carry = null; f.n8 = 0; f.st = f.job ? 'start' : 'idle'; f.t = 0; }
         break;
       case 'field':
         if (f.t > 560 && (L.acc || 0) >= 3) { hFolkLoad(f, L, D); break; }

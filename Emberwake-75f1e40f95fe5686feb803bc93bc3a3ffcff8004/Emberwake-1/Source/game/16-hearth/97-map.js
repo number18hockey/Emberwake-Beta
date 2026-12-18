@@ -243,12 +243,14 @@ function hMapTick() {
 }
 // the ring and its gates, under the marks of the corner map (8-panels.js asks)
 function hMapWallsMini(c, P, x, y, w, h) {
-  if (!HS || !HS.fire) return; const lv = hWallLv(); if (!lv) return; const half = hTownHalf(), on = TOWN.t - HMAP.wt < HMAPC().walls && (G.time >> 4) & 1;
+  if (!HS || !HS.fire) return; const lv = hWallLv(), ask = !lv && hGateAsk(); if (!lv && !ask) return; const half = hTownHalf(), on = TOWN.t - HMAP.wt < HMAPC().walls && (G.time >> 4) & 1;
   const a = P(hMid() - half, HWALL.n), z = P(hMid() + half, HWALL.s); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
-  c.fillStyle = on ? '#ffd35a' : lv > 1 ? 'rgba(195,199,216,.85)' : 'rgba(192,154,102,.9)'; c.fillRect(a[0], a[1], z[0] - a[0], 1); c.fillRect(a[0], z[1], z[0] - a[0] + 1, 1); c.fillRect(a[0], a[1], 1, z[1] - a[1]); c.fillRect(z[0], a[1], 1, z[1] - a[1]);
-  for (const sd of [-1, 1]) { const g = hGateOf(sd), p = P(hGateX(sd), 184); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); c.fillStyle = on ? '#fff1a8' : g.lv ? (g.lv > 1 ? '#e9e6f2' : '#d9a066') : '#ff6b6b'; c.fillRect(p[0], p[1] - 1, 1, 3); }   // (a gateway with no gate in it, red)
+  if (lv) { c.fillStyle = on ? '#ffd35a' : lv > 1 ? 'rgba(195,199,216,.85)' : 'rgba(192,154,102,.9)'; c.fillRect(a[0], a[1], z[0] - a[0], 1); c.fillRect(a[0], z[1], z[0] - a[0] + 1, 1); c.fillRect(a[0], a[1], 1, z[1] - a[1]); c.fillRect(z[0], a[1], 1, z[1] - a[1]); }
+  for (const sd of [-1, 1]) { const g = hGateOf(sd), p = P(hGateX(sd), 184); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); c.fillStyle = on ? '#fff1a8' : g.lv ? (g.lv > 1 ? '#e9e6f2' : '#d9a066') : ask || g.up ? ((G.time >> 4) & 1 || g.up ? '#ffd35a' : '#fff1a8') : '#ff6b6b'; c.fillRect(p[0], p[1] - 1, 1, 3); }   // (a gateway with no gate in it, red. 8.7: before the first gate, while one is wanted, both gateways glow gold)
   c.restore();
 }
+// (8.7) a gate is wanted now: one in hand to lay out, one going up, or the task at hand is a gate
+const hGateAsk = () => !!HS && !!((TOWN.place && TOWN.place.k === 'gate') || hGateGoing() || (hGoal() || {}).build === 'gate');
 // (and after everything else on it: the line under it while they blink)
 function hMapWallsNote(c, x, y, w, h) {
   if (!HS || TOWN.t - HMAP.wt >= HMAPC().walls) return; const s = fitText('the walls are wider', w - 4);

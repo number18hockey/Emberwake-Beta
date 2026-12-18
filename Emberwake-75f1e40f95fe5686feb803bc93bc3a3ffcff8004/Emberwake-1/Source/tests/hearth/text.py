@@ -159,7 +159,7 @@ def run(t, phone, labels):
     news('a fall, and the way home', "hCmdWake({ home: 1 })", more=['You were', 'What you had'])
     t.step(100); t.js(HOME); t.js("HS.drop = null; HS.pack.wood = 4.0589814814814046; HS.stock.wood = 10; HWD.bankT = -1e9; TOWN.feed.length = 0")
     t.step(30)
-    got = t.js("TOWN.feed.map(f => f.text).filter(s => s.startsWith('Brought home'))")
+    got = t.js("TOWN.feed.map(f => f.text).filter(s => s.startsWith('You brought home'))")
     t.js("LOOK()")
     t.check(sz + ': what was brought home reads whole: ' + json.dumps(got), len(got) == 1 and not t.js("MISS(%s)" % json.dumps(got)), [got, t.js("MISS(%s)" % json.dumps(got))])
     # (a salve, boiled at the hearth: E at it for its card, and SALVE on the card)

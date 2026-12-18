@@ -45,24 +45,35 @@ const hVocPct = v => round(abs(v) * 100) + '%';
 function hVocWords(k) {
   const V = BALANCE_CONFIG.vocation[k];
   return k === 'lord' ? 'soldiers strike ' + hVocPct(V.army - 1) + ' harder and raids are stripped for ' + hVocPct(V.spoils - 1) + ' more; spells cost ' + hVocPct(V.spell - 1) + ' more'
-    : 'spells cost ' + hVocPct(1 - V.spell) + ' less, ' + V.ess + ' more essence fills ' + hVocPct(V.regen - 1) + ' faster; soldiers strike ' + hVocPct(1 - V.army) + ' softer';
+    : 'spells cost ' + hVocPct(1 - V.spell) + ' less, and the well holds ' + V.ess + ' more essence and fills ' + hVocPct(V.regen - 1) + ' faster; soldiers strike ' + hVocPct(1 - V.army) + ' softer';
 }
-// the choice waits to be made at THE TOWN, LEGACY: nothing pops up in the middle of play, where a stray click could make a
-// choice that is for good. Once a day the town says so (and the TOWN tab wears a gold mark, and QUESTS, NOW has a line for it)
+// (8.10) the fire raised great enough (1-hearth.js hRaiseFire marks it: vocCard 2), a card puts the question once, as soon
+// as the banner of it has had its time, with both paths side by side and CHOOSE LATER (it holds the day, and a path pressed
+// on it is asked once more, since it is for good: no stray click makes it). Put off, or in a town kept before the card, the
+// choice waits at THE TOWN, LEGACY: the TOWN tab wears a gold mark, QUESTS, NOW has a line for it, and once a day the town
+// says so; a word of it still waiting when the choice is made is never said
 const hVocDue = () => !!HS && !hVocOf() && HS.fire >= BALANCE_CONFIG.vocation.fire && !HS.ended;
+function hVocCard() {
+  const S = HS; S.vocCard = 1; S.vocAsk = hTownDay() + 1; G.dirty = true;
+  hAsk('WHO KEEPS THE TOWN?', '#ffd35a', ['Hearthhold is a ' + HFIRE[S.fire].n.toLowerCase() + ' now, and must choose who keeps it, for good.'],
+    [['CHOOSE LATER', () => hSay('The choice waits at THE TOWN, LEGACY' + hKeyAfter('town') + '.', '#ffd35a')]]);
+  TOWN.ask.cols = ['lord', 'witch'].map(k => ({ title: HVOC_N[k], col: HVOC_COL[k], text: hVocWords(k), btn: 'CHOOSE', tag: 'btn:ask ' + k, go: () => hVocAsk(k, true) }));
+}
 function hVocTell() {
   const S = HS; S.vocAsk = hTownDay() + 1; G.dirty = true;
-  hTold('Hearthhold is a ' + HFIRE[S.fire].n.toLowerCase() + ' now, and must choose who keeps it: a feudal commander or a high witch. THE TOWN, LEGACY.', '#ffd35a', 'WHO KEEPS THE TOWN?', 'the feudal commander or the high witch: THE TOWN, LEGACY' + hKeyAfter('town'), '#ffd35a', HICON.ember);   // (6.1: told once: by the toast, or by the line if a toast could not come now)
+  hTold('Hearthhold is a ' + HFIRE[S.fire].n.toLowerCase() + ' now, and must choose who keeps it: a feudal commander or a high witch. THE TOWN, LEGACY.', '#ffd35a', 'WHO KEEPS THE TOWN?', 'the feudal commander or the high witch: THE TOWN, LEGACY' + hKeyAfter('town'), '#ffd35a', HICON.ember, { ok: hVocDue });   // (6.1: told once: by the toast, or by the line if a toast could not come now)
 }
-// a path pressed at THE TOWN, LEGACY: asked once more, since it is for good
-function hVocAsk(k) {
+// a path pressed at THE TOWN, LEGACY, or on the card: asked once more, since it is for good (NOT YET goes back to the card
+// it was pressed on)
+function hVocAsk(k, card) {
   if (!hVocDue() || !HVOC_N[k]) { sfx('deny'); return; }
-  hAsk(HVOC_N[k] + '?', HVOC_COL[k], ['Hearthhold is to be kept by a ' + HVOC_N[k].toLowerCase() + ': ' + hVocWords(k) + '.', 'The choice is for good.'], [['CHOOSE', () => hVocSet(k)], ['NOT YET', () => { }]]);
+  hAsk(HVOC_N[k] + '?', HVOC_COL[k], ['Hearthhold is to be kept by a ' + HVOC_N[k].toLowerCase() + ': ' + hVocWords(k) + '.', 'The choice is for good.'],
+    [['CHOOSE', () => hVocSet(k)], ['NOT YET', () => { if (card && hVocDue()) hVocCard(); }]]);
 }
 function hVocSet(k) {
   const S = HS; if (!S || hVocOf() || !HVOC_N[k]) return false; S.voc = k; for (const a of S.army) if (a.u) hSoldierStats(a, a.u);
   const W = S.witch; if (W) W.ess = min(hEssMax(), W.ess);
-  G.banner = { text: k === 'lord' ? 'A FEUDAL COMMANDER' : 'A HIGH WITCH', sub: hVocWords(k), t: 0 }; sfx('quest', 0);
+  G.banner = { keep: 1, text: k === 'lord' ? 'A FEUDAL COMMANDER' : 'A HIGH WITCH', sub: hVocWords(k), t: 0 }; sfx('quest', 0);
   hNews('Hearthhold is kept by a ' + HVOC_N[k].toLowerCase() + ' now.', HVOC_COL[k]); hLog('The town chose its path: the ' + HVOC_N[k].toLowerCase() + '.', HVOC_COL[k]); G.dirty = true; return true;
 }
 
@@ -105,7 +116,7 @@ function hLastTick(S) {
   if (!hModeIs('last') || S.ended || !S.fire) return; const lim = round(BALANCE_CONFIG.modes.last.out * 36000);
   if (S.low && S.fuel <= 0) {
     S.cold++;
-    if (S.cold === round(lim / 2)) { G.banner = { text: 'THE LAST HEARTH IS GOING COLD', sub: 'half a day without fire. feed it, or it is the end', t: 0 }; hChron('The Last Hearth has been cold half a day. If it is not fed, it is the end of Hearthhold.', '#ff6b6b'); sfx('deny'); }
+    if (S.cold === round(lim / 2)) { G.banner = { keep: 1, text: 'THE LAST HEARTH IS GOING COLD', sub: 'half a day without fire. feed it, or it is the end', t: 0 }; hChron('The Last Hearth has been cold half a day. If it is not fed, it is the end of Hearthhold.', '#ff6b6b'); sfx('deny'); }
     if (S.cold >= lim) { S.ended = 1; G.dirty = true; hNews('The Last Hearth went cold.', '#ff6b6b'); hLog('The Last Hearth went cold, and Hearthhold with it.', '#ff6b6b'); hLastAsk(); }
   } else if (S.cold) S.cold = max(0, S.cold - 4);
 }
@@ -117,14 +128,16 @@ function hLastAsk() {
 function hModesTick() {
   const S = HS; if (!S) return; hCampTick(S); hLastTick(S);
   if (S.ended) { if (!TOWN.ask && TOWN.t % 90 === 0) hLastAsk(); return; }
-  if (hVocDue() && (S.vocAsk | 0) <= hTownDay() && !TOWN.report && !HWD.danger && !hRaidOn() && TOWN.t % 120 === 60) hVocTell();
+  const calm = !TOWN.report && !HWD.danger && !hRaidOn();
+  if (hVocDue() && S.vocCard === 2 && calm && !TOWN.ask && !hMsgBannerUp() && TOWN.t % 5 === 0) hVocCard();   // (8.10: the card, once, as soon as the fire's banner has had its time: a banner waiting its turn goes on after it, 68-messages.js)
+  else if (hVocDue() && S.vocCard !== 2 && (S.vocAsk | 0) <= hTownDay() && calm && TOWN.t % 120 === 60) hVocTell();
 }
 
 // ---------------- kept with the town ----------------
-function hModesBlank() { return { mode: 'classic', diff: 'normal', voc: '', vocAsk: 0, camp: null, cold: 0, ended: 0 }; }
+function hModesBlank() { return { mode: 'classic', diff: 'normal', voc: '', vocAsk: 0, vocCard: 0, camp: null, cold: 0, ended: 0 }; }
 function hModesLoad(S, d) {
-  S.mode = HMODE_K.includes(d.mode) ? d.mode : 'classic'; S.diff = HDIFF_K.includes(d.diff) ? d.diff : 'normal'; S.voc = d.voc === 'lord' || d.voc === 'witch' ? d.voc : ''; S.vocAsk = max(0, num(d.vocAsk, 0));
+  S.mode = HMODE_K.includes(d.mode) ? d.mode : 'classic'; S.diff = HDIFF_K.includes(d.diff) ? d.diff : 'normal'; S.voc = d.voc === 'lord' || d.voc === 'witch' ? d.voc : ''; S.vocAsk = max(0, num(d.vocAsk, 0)); S.vocCard = d.vocCard === 2 ? 2 : d.vocCard ? 1 : 0;   // (0: never put, as in a town kept before the card; 2: to be put)
   if (d.camp && isFinite(d.camp.x) && isFinite(d.camp.y)) S.camp = { x: round(+d.camp.x), y: round(+d.camp.y), d: d.camp.d | 0 };
   S.cold = max(0, d.cold | 0); S.ended = d.ended ? 1 : 0;
 }
-function hModesSave() { const S = HS; return { mode: S.mode, diff: S.diff, voc: S.voc, vocAsk: r2(S.vocAsk || 0), camp: S.camp || 0, cold: S.cold | 0, ended: S.ended | 0 }; }
+function hModesSave() { const S = HS; return { mode: S.mode, diff: S.diff, voc: S.voc, vocAsk: r2(S.vocAsk || 0), vocCard: S.vocCard | 0, camp: S.camp || 0, cold: S.cold | 0, ended: S.ended | 0 }; }

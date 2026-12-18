@@ -633,7 +633,7 @@ function hCastleNear(s, K, L, put) {
 // it sends a cart home (hCastleCarts)
 function hCastleRaise(s, K) {
   const L = hLandOf(s); if (L.own) return false; L.own = 1; G.dirty = true; sfx('quest', 0); sfx('horn', 0); hFx('ring', K.fire[0], K.fire[1] - 6, { life: 30, r: 34, col: '#ffd35a' });
-  G.banner = { text: 'THE ' + K.tier.toUpperCase() + ' IS YOURS', sub: 'your banner is on its wall and your bows are on its towers. a cart will come home from it each morning', t: 0 };
+  G.banner = { keep: 1, text: 'THE ' + K.tier.toUpperCase() + ' IS YOURS', sub: 'your banner is on its wall and your bows are on its towers. a cart will come home from it each morning', t: 0 };
   hChron('Your banner goes up over the ' + K.tier + '. It is Hearthhold\'s now.', '#ffd35a'); hNews("An outlaws' " + K.tier + ' in ' + HC.regs[s.reg].name + ' flies the banner of Hearthhold now.', '#ffd35a');
   hConquer(s, K, K.fire[0] + 14, K.fire[1] + 4);   // (the land about it, its road, what it opens, and the banner climbing: 53-conquest.js)
   return false;

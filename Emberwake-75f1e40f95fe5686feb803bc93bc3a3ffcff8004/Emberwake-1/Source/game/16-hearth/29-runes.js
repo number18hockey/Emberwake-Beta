@@ -42,7 +42,7 @@ function hReagDrop(u) {
   for (const [k, n, p] of D) if (Math.random() < p) hReagAdd(k, n, u.x, u.y - 22);
 }
 const hReagHave = (o, k = 1) => { const W = HS.witch; for (const r in o) if ((W.bag[r] | 0) < o[r] * k) return false; return true; };
-const hReagLack = (o, k = 1) => { const W = HS.witch; for (const r in o) if ((W.bag[r] | 0) < o[r] * k) return 'not enough ' + HREAG[r].n.toLowerCase(); return ''; };
+const hReagLack = (o, k = 1) => hPriceLack(null, o, k);   // (8.3: with numbers, 'needs 3 black cinder, you have 1': 1-hearth.js)
 const hReagPay = (o, k = 1) => { const W = HS.witch; for (const r in o) W.bag[r] = max(0, (W.bag[r] | 0) - o[r] * k); G.dirty = true; };
 const hReagStr = (o, k = 1) => Object.keys(o).map(r => o[r] * k + ' ' + HREAG[r].n.toLowerCase()).join(', ');
 
@@ -133,7 +133,8 @@ const HMASTER = [
   { s: 'a', n: 'WITCH-WARDED MAIL', forge: 2, c: hC({ iron: 20, ember: 3 }), rg: { cinder: 2, heart: 2 }, d: 'mail sewn with heartwood and cinder: a tenth less of every blow gets through' }
 ];
 // (8-panels.js hArmsList asks: a row the forge lists after its own, one masterwork at a time, where there is room)
-function hWitchArms(out, fl, lack) {
+// (8.3: fw, the forge's level it waits for (0: none), named and priced as everything else at the forge is)
+function hWitchArms(out, fw) {
   const W = HS.witch; if (!W || !hWitchOn() || out.length > 5) return;
-  const M = HMASTER.find(q => !W.mw[q.s]); if (M) out.push({ n: M.n, ic: M.s === 'w' ? HUI_IC.sword : HUI_IC.heart, c: M.c, why: fl < M.forge ? 'needs a better forge' : hReagLack(M.rg) || lack(M.c), d: M.d + '. it also wants ' + hReagStr(M.rg), secs: BALANCE_CONFIG.work.secs.master, rg: M.rg, pay: () => hReagPay(M.rg), go: () => { W.mw[M.s] = 1; } });   // (what the wild gave is taken when it is ordered: 52-works.js)
+  const M = HMASTER.find(q => !W.mw[q.s]); if (M) out.push({ n: M.n, ic: M.s === 'w' ? HUI_IC.sword : HUI_IC.heart, c: M.c, lv: fw(M.forge), why: fw(M.forge) ? hNmNeed('forge', fw(M.forge)) : hPriceLack(M.c, M.rg), d: M.d + '. it also wants ' + hReagStr(M.rg), secs: BALANCE_CONFIG.work.secs.master, rg: M.rg, pay: () => hReagPay(M.rg), go: () => { W.mw[M.s] = 1; } });   // (what the wild gave is taken when it is ordered: 52-works.js)
 }

@@ -220,6 +220,7 @@ t.check('nobody is left a squad of one while another squad has room', t.js(COUNT
 t.key('Escape'); t.step(1)
 at = t.js("hLotAt(hKindOn('barracks'))"); t.js("(%s)(%s)" % (PUT, json.dumps([at[0] + 30, at[1] + 46])))
 t.js("G.clock = .35; for (let i = 0; i < 30; i++) tick()")
+t.until("!HS.army.some(a => a.wk)", 3000)   # (8.2: the ones trained walk to the yard from where they stood, before they drill)
 y0 = t.js("[HYARD.hits, G.dn > .3]"); t.step(300); t.js("render(1); render(1)")
 y1 = t.js("[HYARD.hits, HYARD.n, HYARD.drawn === G.time, Object.keys(HYARD.f).length]")
 t.check('the recruits drill at the yard in front of the barracks, each striking a straw man', y0[1] and y1[1] >= room and y1[2] and y1[0] - y0[0] >= room * 2, [y0, y1])

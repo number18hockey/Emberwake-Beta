@@ -58,7 +58,7 @@ t.check('and what its forge held comes home; a fort holds no road', b['got'] == 
 r = t.js("""(() => { const out = [hForgeArms(), hArmsList().find(o => o.n === 'IRON SWORD'), hArmsWhy('w')]; HS.lots['4n'] = { k: 'forge', lv: 1, up: 0, b: 0, seed: 3, acc: 0 }; delete HS.ruins['4n'];
   HS.gear.w = 1; HS.arms.w = 0; out.push(hForgeLv(), hForgeArms(), (hArmsList().find(o => o.n === 'IRON SWORD') || {}).why, hArmsWhy('w'), (hArmsList().find(o => o.n === 'STEEL SWORD') || {}).why); return out; })()""")
 t.check('with no forge, the craft waits for one', r[0] == 0, r)
-t.check('a blacksmith with the fort\'s craft forges an iron sword, and iron arms for the army', r[3] == 1 and r[4] == 2 and r[5] in ('', 'not enough iron') and r[6] in ('', 'not enough iron', 'not enough wood'), r)
+t.check('a blacksmith with the fort\'s craft forges an iron sword, and iron arms for the army', r[3] == 1 and r[4] == 2 and all(s == '' or (s.startswith('needs ') and ', you have ' in s and (' iron, ' in s or ' wood, ' in s)) for s in r[5:7]), r)   # (8.3: what is short, with numbers)
 r = t.js("(() => { const h = []; const o = hHead; hHead = (c, x, y, w, a, col, sub) => { h.push(sub); }; try { hLedForge(ctx, 0, 0, 400, 300); } finally { hHead = o; } return h[0]; })()")
 t.check('the forge page says so', isinstance(r, str) and r.endswith(', +1 metal'), r)
 

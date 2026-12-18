@@ -338,6 +338,17 @@ function hTableIcon(c, x, y, kind, col) {
   else { r(-3, -4, 7, 8, INK); r(0, -3, 1, 1, col); r(-1, -2, 3, 2, col); r(-2, 0, 5, 2, col); r(-1, 2, 3, 1, col); }
 }
 // the board: the country, the dark over what nobody has walked, what stands where, and who is on the roads
+// (8.7) the ring round the town once it stands, and its two gateways: gold with a gate in them, red where the road runs
+// open, pale while one goes up; before the first gate, while one is wanted, the gateways alone. Their words under the pointer
+function hTableWalls(c, P, bx) {
+  const lv = hWallLv(); if (!HS.fire || !lv && !hGateAsk()) return;
+  if (lv) { const half = hTownHalf(), a = P(hMid() - half, HWALL.n), z = P(hMid() + half, HWALL.s); c.fillStyle = lv > 1 ? 'rgba(195,199,216,.85)' : 'rgba(192,154,102,.9)'; c.fillRect(a[0], a[1], z[0] - a[0], 1); c.fillRect(a[0], z[1], z[0] - a[0] + 1, 1); c.fillRect(a[0], a[1], 1, z[1] - a[1]); c.fillRect(z[0], a[1], 1, z[1] - a[1]); }
+  for (const sd of [-1, 1]) {
+    const g = hGateOf(sd), p = P(hGateX(sd), 184), col = g.lv ? (g.down ? '#ff6b6b' : '#ffd35a') : g.up ? '#e9dcc0' : lv ? '#ff6b6b' : (G.time >> 3) & 1 ? '#ffd35a' : '#fff1a8';
+    c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = col; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); bx(p[0] - 2, p[1] - 2, 5, 5);
+    if (inR(p[0] - 3, p[1] - 3, 7, 7)) TOWN.tip = [[(sd < 0 ? 'WEST' : 'EAST') + ' GATEWAY', col], [g.lv ? HGATE[g.lv].n.toLowerCase() + (g.down ? ': broken through' : '') : g.up ? 'its gate is going up: ' + floor(g.b * 100) + '%' : 'no gate: the road runs straight in', HUI.paper]];
+  }
+}
 function hTableMap(c, mx, my, k) {
   const C = HC, S = HS, T = HWT, mw = round(C.tw * k), mh = round(C.th * k), b = (G.time >> 3) & 1, sel = T.sel, rw = HREG.w / 16 * k, rh = HREG.h / 16 * k;
   const P = (wx, wy) => [round(mx + (wx - C.x0) / 16 * k), round(my + (wy - C.y0) / 16 * k)], over = inR(mx, my, mw, mh), hv = over ? hTablePick(mouse.ux, mouse.uy, mx, my, k) : null;
@@ -372,6 +383,7 @@ function hTableMap(c, mx, my, k) {
     const x = round(a[0] + (z[0] - a[0]) * f), y = round(a[1] + (z[1] - a[1]) * f); c.fillStyle = INK; c.fillRect(x - 2, y - 2, 5, 5); c.fillStyle = col; c.fillRect(x - 1, y - 1, 3, 3); if (b) { c.fillStyle = '#fff'; c.fillRect(x, y, 1, 1); }
   }
   { const p = P(hMid(), 184); c.fillStyle = INK; c.fillRect(p[0] - 3, p[1] - 3, 7, 7); c.fillStyle = S.fire ? (S.low ? '#b85a1e' : '#ff8a3d') : '#8b8fa3'; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); if (S.fire) { c.fillStyle = '#ffd35a'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); } bx(p[0] - 3, p[1] - 3, 7, 7); }
+  hTableWalls(c, P, bx);   // (8.7: the ring and its two gateways)
   const Rd = S.raid; if (Rd && (Rd.seen || Rd.st === 'on')) for (const g of Rd.groups) if (g.st === 'march') { const p = P(g.x, g.y); c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = b ? '#ff6b6b' : '#8f2f36'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); }
   for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (q && q.n) { const p = P(q.cx, q.cy); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 4, 4); c.fillStyle = HSQ[i].col; c.fillRect(p[0], p[1], 2, 2); } }
   { const u = HU.cmd, p = P(u.x, u.y); c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = '#fff'; c.fillRect(p[0] - 1, p[1], 3, 1); c.fillRect(p[0], p[1] - 1, 1, 3); if (b) { c.fillRect(p[0] - 2, p[1], 5, 1); c.fillRect(p[0], p[1] - 2, 1, 5); } bx(p[0] - 2, p[1] - 2, 5, 5); }
@@ -421,7 +433,11 @@ function hTableCard(c, x, y, w, h, small) {
   }
   const s = sel.site >= 0 ? C.sites[sel.site] : null, R = C.regs[s ? s.reg : sel.reg], seen = !!S.seen[R.id], kinds = hMissionKinds(s, R); if (!kinds.includes(T.k)) T.k = kinds[0] || ''; if (T.k !== 'scout') T.sq &= 15;
   const tx = s ? s.x : R.cx, ty = s ? s.y : R.cy, title = s ? hSiteName(s).toUpperCase() : seen ? R.name.toUpperCase() : 'GROUND NOBODY OF YOURS HAS WALKED';
-  textS(c, title, x + 8, y + 5, '#ffd35a', min(1, (w - 30) / textW(title))); if (small) hBtn(c, x + w - 16, y + 4, 12, 11, 'x', () => { T.sel = null; sfx('ui'); }); let ly = y + 17;
+  // (8.12: a place THE ROAD goes from where you stand, a lit waystone's ground or a place cleared or yours: TRAVEL HERE
+  // opens THE ROAD with it chosen, by the title. 49-wayside.js hTravelFrom)
+  const go = hTableTravel(s, R), gw = go ? textW('TRAVEL HERE') + 12 : 0, gx = x + w - (small ? 20 : 6) - gw;
+  textS(c, title, x + 8, y + 5, '#ffd35a', min(1, ((go ? gx - x - 12 : w - 30)) / textW(title))); if (small) hBtn(c, x + w - 16, y + 4, 12, 11, 'x', () => { T.sel = null; sfx('ui'); }); let ly = y + 17;
+  if (go) { const why = hTravelBar(go.d); hTableBtn(c, gx, y + 3, gw, 13, 'TRAVEL HERE', () => { hBoardClose(); hTravelOpen(go.F, go.d); }, { off: !!why, why, tag: 'btn:travel here', tip: [['TRAVEL HERE', '#ffd35a', HUI_IC.boots], ['THE ROAD, to ' + hTravelShow(go.d) + ': ' + hTravelHours(go.d.dc), '#e9dcc0']] }); }
   drawText(c, (s ? 'in ' + R.name + ', ' : '') + hWay(tx, ty) + ' of the fire' + (seen && !s ? ': ' + HBIO_N[R.bio] : ''), x + 8, ly, '#8b8fa3'); ly += 10;
   // (the words give way before the buttons under them: a long telling loses its last line, never the SEND)
   { const lim = kinds.length ? y + h - 71 : y + h - 4; for (const l of hTableWords(s, R, seen)) for (const q of wrapText(l[0], w - 16).slice(0, 2)) { if (ly + 8 > lim) break; drawText(c, q, x + 8, ly, l[1]); ly += 9; } }
@@ -447,6 +463,12 @@ function hTableCard(c, x, y, w, h, small) {
   drawText(c, l1, x + 8, ly, !any ? '#8b8fa3' : foe > 0 ? (p >= HODDS().even ? '#7ddc6f' : p >= HODDS().fair ? '#ffd35a' : '#ff9a8a') : '#b9bdd0');
   drawText(c, touchFitLabel(HMHINT[type] || '', w - 16), x + 8, ly + 9, '#6a6485'); drawText(c, 'out and home in about ' + (secs < 100 ? secs + ' s' : r1(secs / 60) + ' min'), x + 8, ly + 19, '#8b8fa3');
   const why = hMissionWhy(T.k, s, R, T.sq); hTableBtn(c, x + w - 74, y + h - 17, 66, 13, 'SEND THEM', hTableSend, { off: !!why }); if (inR(x + w - 74, y + h - 17, 66, 13)) TOWN.tip = [[D.n + ': ' + (s ? hSiteName(s) : seen ? R.name : 'unknown ground'), '#ffd35a'], [why || (mobileDevice ? 'they leave at once' : 'they leave at once (ENTER)'), why ? '#ff9a8a' : '#8b8fa3']];
+}
+// (8.12) the chosen place, if THE ROAD goes there from where you stand: { F: where from, d: the road's place }, or null.
+// s: the place chosen, or R: the ground, where its lit waystone is what the road goes to
+function hTableTravel(s, R) {
+  const F = hTravelFrom(), to = s ? { k: 'site', id: s.id } : R && HS.way.lit[R.id] ? { k: 'stone', id: R.id } : null; if (!F || !to) return null;
+  const d = hTravelDests(F).find(q => q.k === to.k && q.id === to.id); return d ? { F, d } : null;
 }
 // a button on the table: under a finger, what takes the touch is a little bigger than what is drawn
 function hTableBtn(c, x, y, w, h, label, fn, o) { const n = HITS_NEXT.length; hBtn(c, x, y, w, h, label, fn, o); if (mobileDevice && HITS_NEXT.length > n) { const H = HITS_NEXT[HITS_NEXT.length - 1]; H.x -= 1; H.w += 2; H.y -= 2; H.h += 4; } }
@@ -489,7 +511,8 @@ function hTableNews(c, x, y, w, h) {
 function drawWarTable(c) {
   const S = HS, C = HC; if (!S || !C.k || !HU.cmd) { closeUI(); return; } const uw = VS.uw, uh = VS.uh, T = HWT; T.t++; TOWN.tip = null;
   c.fillStyle = 'rgba(8,6,14,.82)'; c.fillRect(0, 0, uw, uh); hPlate(c, 3, 3, uw - 6, uh - 6, 'panel'); const tx = hBoardTabs(c); if (!mobileDevice) hBtn(c, uw - 19, 5, 12, 10, 'x', hBoardClose, { tag: 'btn:close board' });   // (the map and the war table, one tab each: 97-map.js. A touch screen has its own CLOSE in that corner)
-  { const s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase() + ': the day waits while you look', rx = mobileDevice ? 72 : 24; if (textW(s) < uw - tx - 8 - rx) drawText(c, s, uw - rx - textW(s), 5, '#8b8fa3'); }
+  { const pw = hPausedMark(c, tx + 2, 4, 'the day waits while you look') + 4;   // (8.12: the one PAUSED mark, by the tabs: 83-holds.js)
+    const s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase() + ': the day waits while you look', rx = mobileDevice ? 72 : 24; if (textW(s) < uw - tx - pw - 8 - rx) drawText(c, s, uw - rx - textW(s), 5, '#8b8fa3'); }
   if (T.tab !== 'table') { hMapPage(c, uw, uh); if (TOWN.tip) hTipDraw(c, TOWN.tip); return; }
   const small = uw < 600 || uh < 320;
   if (small) {   // a small screen: the board alone; the chosen place lies over the foot of it

@@ -187,7 +187,7 @@ function hDeedsTick() {
     if (S.deeds[D.id] || !D.ok(S)) continue;
     S.deeds[D.id] = hTownDay(); S.renown += round(D.rn * (hCreed('fire') ? 1.2 : 1) * hRenownK()); hDirty();
     if (quiet) continue;   // (counted on the first look at a town from before deeds: renown, and nothing said)
-    for (const r in D.g) hAdd(r, D.g[r]);
+    for (const r in D.g) hOvnNote(r, hAdd(r, D.g[r]), D.n.toLowerCase());   // (8.9: the night's count has it by the deed's name: 87-morning.js)
     hToast('DEED: ' + D.n, D.d + '.  +' + D.rn + ' renown' + (hGoods(D.g) ? ', ' + hGoods(D.g) : ''), HUI.gold, HUI_IC.star, { deed: D.n, rn: D.rn }); sfx('quest', 0);   // (under a young banner, or with another deed just won: 68-messages.js)
     hLog('A deed: ' + D.n.toLowerCase() + '. +' + D.rn + ' renown' + (hGoods(D.g) ? '; ' + hGoods(D.g) + ' to the store' : '') + '.', '#ffd35a');
     break;   // (one at a time: the next is told a moment later)

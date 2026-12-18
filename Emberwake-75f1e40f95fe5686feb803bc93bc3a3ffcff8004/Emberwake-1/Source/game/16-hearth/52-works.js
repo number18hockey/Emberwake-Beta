@@ -28,11 +28,11 @@ function hWardenAt(key) {
 }
 // so many of the town's people kept from their trades while something is going up (1-hearth.js hAssign): more with a
 // builders' lodge (BALANCE_CONFIG.work.builders.keep)
-function hWorkKeep() { const S = HS; return S.queue.some(k => S.lots[k] && S.lots[k].up) ? min(BALANCE_CONFIG.build.work.hands + hBldOf(BALANCE_CONFIG.work.builders.keep), S.folk.length) : 0; }
+function hWorkKeep() { const S = HS; return S.queue.some(k => S.lots[k] && S.lots[k].up) || hGateGoing() ? min(BALANCE_CONFIG.build.work.hands + hBldOf(BALANCE_CONFIG.work.builders.keep), S.folk.length) : 0; }
 // once a tick, before the building at the head of the queue is worked at: who was at it the tick before
 function hWorkCount() {
   const S = HS; HWORK.crew = HWORK.crewN; HWORK.crewN = 0; HWORK.at = HWORK.atN; HWORK.atN = {};
-  const busy = S.queue.some(k => S.lots[k] && S.lots[k].up); if (busy !== HWORK.busy) { HWORK.busy = busy; hAssign(); }   // (hands kept back for it, or given back to their trades)
+  const busy = S.queue.some(k => S.lots[k] && S.lots[k].up) || hGateGoing(); if (busy !== HWORK.busy) { HWORK.busy = busy; hAssign(); }   // (hands kept back for it, or given back to their trades. 8.7: a gate going up keeps them too: 91-builders.js)
   if (!busy) { HWORK.key = null; HWORK.wd = false; HWORK.waitT = 0; HWORK.waitK = {}; HWORK.wdAt = null; }
 }
 // a building going up, for one tick: as much of it goes up as the hands at it raise (n of the town's: those counted at

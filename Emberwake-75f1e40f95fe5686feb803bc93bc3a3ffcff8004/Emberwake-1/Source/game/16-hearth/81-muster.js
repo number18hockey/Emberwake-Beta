@@ -70,11 +70,12 @@ const hYardOn = () => hTrainK() > 0 && !hRaidOn() && !!hKindOn('barracks');   //
 // the k-th place at the yard: in front of the barracks, three to a row, two rows (each with its straw man a step to the right)
 function hYardSpot(k) { const [mx, by] = hLotAt(hKindOn('barracks')), col = k % 3, row = floor(k / 3) % 2; return [round(mx - 38 + col * 28 + row * 14), by + 9 + row * 10]; }
 function hYardTick() {
-  const F = HYARD.f, D = HARMYK().drill, on = hYardOn(); let k = 0;
+  const F = HYARD.f, D = HARMYK().drill, on = hYardOn(), bar = hKindOn('barracks'); let k = 0;
   for (const a of HS.army) {
-    if (!(a.tr > 0) || a.aw || a.dn || a.w > 0) continue; let f = F[a.id];
+    if (!(a.tr > 0) || a.aw || a.dn || a.w > 0 || !bar) continue; let f = F[a.id];   // (no yard standing, as when it is taken down with recruits at it: nowhere to drill, and no place to stand them)
     if (!f || f.a !== a) { const u = { id: a.id, team: 0, r: 4, face: 1, ang: 0, st: 'idle', stT: 0, struck: -99, moving: 0, walk: 0, flash: 0, drill: a }; hSoldierStats(a, u); u.ins = 0; f = F[a.id] = { a, u, t: 20 + (a.id * 23) % D.every, hit: -99 }; }
-    f.k = k++; f.seen = HU.t; const [x, y] = hYardSpot(f.k), u = f.u; u.x = u.px = x; u.y = u.py = y; if (!on) continue;
+    f.k = k++; f.seen = HU.t; const [x, y] = hYardSpot(f.k), u = f.u; if (a.wk && on && hTrainWalk(a, f, x, y)) continue; a.wk = null;   // (8.2: on the way from where they were taken, their training begun; with the yard not at its drill, they are simply there: 6-army.js)
+    u.x = u.px = x; u.y = u.py = y; if (!on) continue;
     if (u.st === 'wind') { if (--u.stT <= 0) { u.st = 'rec'; u.struck = HU.t; f.hit = HU.t; HYARD.hits++; if (u.onScreen) hFx('dust', x + 9, y - 7, { life: 8 }); } continue; }   // (the stroke lands: the straw man jolts)
     if (u.st === 'rec' && HU.t - u.struck >= 12) u.st = 'idle';
     if (--f.t <= 0) { f.t = D.every + floor(Math.random() * D.spread) - (D.spread >> 1); u.st = 'wind'; u.windT = u.stT = max(8, round((HKIT[u.kit] && HKIT[u.kit].wind) || 12)); }
@@ -85,8 +86,9 @@ function hYardTick() {
 function hYardList(list, x0, x1, y0, y1) {
   HYARD.hov = null; if (!hYardOn()) return; let n = 0;
   for (const id in HYARD.f) {
-    const f = HYARD.f[id], u = f.u; if (HU.t - f.seen > 2 || u.x < x0 || u.x > x1 || u.y < y0 || u.y > y1) { u.onScreen = false; continue; } u.onScreen = true; n++;
-    list.push([u.y, 1, u]); list.push([u.y - .5, 2, () => hDummyDraw(ctx, u.x + 13, u.y, HU.t - f.hit)]);
+    const f = HYARD.f[id], u = f.u, [sx, sy] = f.a.wk ? hYardSpot(f.k) : [u.x, u.y]; if (HU.t - f.seen > 2) { u.onScreen = false; continue; }   // (8.2: the straw man waits at the place while its recruit is on the way)
+    if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) list.push([sy - .5, 2, () => hDummyDraw(ctx, sx + 13, sy, HU.t - f.hit)]);
+    if (u.x < x0 || u.x > x1 || u.y < y0 || u.y > y1) { u.onScreen = false; continue; } u.onScreen = true; n++; list.push([u.y, 1, u]);
     if (abs(TOWN.mx - u.x) < 7 && TOWN.my > u.y - 24 && TOWN.my < u.y + 3 && !TOWN.overUi) HYARD.hov = u;
   }
   if (n) { HYARD.drawn = G.time; HYARD.n = n; }
@@ -103,6 +105,6 @@ function hDummyDraw(c, x, y, since) {
 // done training: the new soldier steps out from where they drilled, not out of the air at their squad
 function hYardOut(a, u) { const f = HYARD.f[a.id]; if (!f || f.a !== a || HU.t - (f.seen | 0) > 120) return; delete HYARD.f[a.id]; const x = f.u.x, y = f.u.y; if (hFree(x, y, 4, 0)) return; u.x = u.px = x; u.y = u.py = y; }
 // the tip over a recruit at the yard (8-panels.js hUnitTip asks)
-function hYardTip(a) { return [[a.n + ', ' + HCLS[a.c].n.toLowerCase() + ' in training', HSQ[a.sq].col, HUI_IC.sword], [(k => k ? 'at the yard: ' + ceil(a.tr / 60 / k) + 's of drill to go' + (k < 1 ? ', by torchlight at half pace' : '') : 'at the yard: the drill waits for daylight')(hTrainK()), HUI.paper], ['then to Squad ' + HSQ[a.sq].n + ' (' + hSqCount(a.sq) + ' under arms)', HUI.dim]]; }
+function hYardTip(a) { return [[a.n + ', ' + HCLS[a.c].n.toLowerCase() + ' in training', HSQ[a.sq].col, HUI_IC.sword], [a.wk ? 'on the way to the yard, to drill there' : (k => k ? 'at the yard: ' + ceil(a.tr / 60 / k) + 's of drill to go' + (k < 1 ? ', by torchlight at half pace' : '') : 'at the yard: the drill waits for daylight')(hTrainK()), HUI.paper], ['then to Squad ' + HSQ[a.sq].n + ' (' + hSqCount(a.sq) + ' under arms)', HUI.dim]]; }
 // how tall a lot's card is: the barracks' is taller, for its six arms with their roles and prices (8-panels.js asks)
-const hCardHh = key => abs(hKeyI(key)) > hReach() ? 56 : HS.lots[key] && HS.lots[key].k === 'barracks' && HS.lots[key].lv > 0 && !HS.lots[key].up ? HCARD.h + 18 : 0;
+const hCardHh = key => abs(hKeyI(key)) > hReach() ? 56 : HS.lots[key] && HS.lots[key].k === 'barracks' && HS.lots[key].lv > 0 ? HCARD.h + 30 + (hLotRaiseOver(key) ? 10 : 0) : 0;   // (8.2: and with the yards to take one from under the arms; raised, the yard trains on, and its row stays. 8.3: a line more when RAISE's price goes over its button: 8-panels.js hLotRaiseOver)

@@ -57,7 +57,7 @@ function hStripPlan(list, i, j, S) {
   }
   for (const t of S.tall) {
     let fade = M.size > 0 && M.has(t[6]);
-    if (!fade) { const x0 = t[0], x1 = x0 + t[2], y0 = t[1], y1 = t[4]; for (let f = 0; f < F.length; f += 2) { const fx = F[f], fy = F[f + 1]; if (fy > y1 + 6) continue; const dx = fx < x0 ? x0 - fx : fx > x1 ? fx - x1 : 0, dy = fy < y0 ? y0 - fy : 0; if (dx * dx + dy * dy < r2) { fade = true; break; } } }
+    if (!fade) { const x0 = t[0], x1 = x0 + t[2], y0 = t[1], y1 = t[4]; for (let f = 0; f < F.length; f += 2) { const fx = F[f], fy = F[f + 1]; if (fy > y1 + 6) continue; const dx = fx < x0 ? x0 - fx : fx > x1 ? fx - x1 : 0, dy = fy < y0 ? y0 - fy : 0; if (dx * dx + dy * dy < r2) { fade = true; break; } } if (!fade && HSIGHT.lots.length) fade = hCanopyLot(x0, x1, y0, y1); }   // (8.8: or in front of a building: 74-sight.js)
     if (fade) { if (t[0] < a) a = t[0]; if (t[0] + t[2] > b) b = t[0] + t[2]; }
   }
   if (a > b) { list[first] = [list[first][0], 4, S]; for (let k = first + 1; k < j; k++) if (list[k][1] === 0) list[k][1] = 5; T.on++; return; }

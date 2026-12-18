@@ -289,8 +289,8 @@ function hWayNear(put) {
     else put(s.x, s.y + 10, 34, { label: 'take the road from the waystone', ref: 'waytravel' + s.id, h: 30, act: () => hTravelOpen({ k: 'stone', id: s.reg, x: s.x, y: s.y + 26 }) }, -6);
   }
   // the hearth, and a place of yours, are where a journey can start as well
-  // (the hearth: pressing E there opens its card, holding it takes the road. 69-first-hour.js hHearthNear)
-  for (const s of C.sites) { if (abs(s.x - u.x) > 600 || abs(s.y - u.y) > 600) continue; const a = hTravelSiteAt(s); if (abs(a[0] - u.x) > 50 || abs(a[1] - u.y) > 50 || !hTravelSiteOk(s)) continue; put(a[0], a[1], 40, { label: 'take the road from ' + hSiteName(s), ref: 'travel:site' + s.id, h: 26, act: () => hTravelOpen({ k: 'site', id: s.id, x: a[0], y: a[1] }) }, 8); }
+  // (the hearth: E there opens its card, where TAKE THE ROAD is; never the road itself, 8.12. 69-first-hour.js hHearthNear)
+  for (const s of C.sites) { if (abs(s.x - u.x) > 600 || abs(s.y - u.y) > 600) continue; const a = hTravelSiteAt(s); if (abs(a[0] - u.x) > 50 || abs(a[1] - u.y) > 50 || !hTravelSiteOk(s)) continue; put(a[0], a[1], 40, { label: 'take the road from ' + hTravelFromName({ k: 'site', id: s.id }), ref: 'travel:site' + s.id, h: 26, act: () => hTravelOpen({ k: 'site', id: s.id, x: a[0], y: a[1] }) }, 8); }
 }
 function hWayWagon(p) {
   const T = BALANCE_CONFIG.travel.wagon, o = { wood: hWayN(T.wood), food: hWayN(T.food), iron: hWayN(T.iron, p) }; if (Math.random() < T.ember) o.ember = 1 + (Math.random() < .5 ? 1 : 0); if (Math.random() < T.relics) o.relics = 1;
@@ -595,14 +595,54 @@ function hTravelSiteAt(s) { const K = typeof hCastleOf === 'function' ? hCastleO
 function hTravelSiteOk(s) { const S = HS; if (!S.seen[s.reg]) return false; const L = S.land[s.id], rv = s.kind === 'hold' ? hRivalOf(s) : null; return !!((L && L.own) || (rv && rv.out)) || (s.kind !== 'grove' && !!(L && L.c) && !hSiteHeld(s).length); }
 function hTravelCost(a, b) { const F = BALANCE_CONFIG.travel.fast; return min(F.most, hypot(b.x - a.x, b.y - a.y) / (F.pace * F.k) * 60 / 36000); }
 function hTravelHours(dc) { const h = dc * 24; return h < .75 ? 'under an hour' : 'about ' + round(h) + (round(h) === 1 ? ' hour' : ' hours'); }
-function hTravelFromName(F) { return F.k === 'home' ? 'the hearth' : F.k === 'stone' ? 'the waystone of ' + HC.regs[F.id].name : hSiteName(HC.sites[F.id]); }
-// where the road goes from here: the hearth, every lit waystone, every place of yours or quiet; nearest first
+function hTravelFromName(F) { if (F.k === 'site') { const d = hTravelAll().find(q => q.k === 'site' && q.id === F.id); if (d) return d.n; } return F.k === 'home' ? 'the hearth' : F.k === 'stone' ? 'the waystone of ' + HC.regs[F.id].name : hSiteName(HC.sites[F.id]); }
+// where the road goes from here: the hearth, every lit waystone, every place of yours or quiet; nearest first. Each by a
+// name no other place has (8.12: hTravelAll)
 function hTravelDests(F) {
+  return hTravelAll().filter(d => !(d.k === F.k && d.id === F.id) && hypot(d.x - F.x, d.y - F.y) > 240).map(d => Object.assign(d, { dc: hTravelCost(F, d) })).sort((a, b) => (a.k === 'home' ? -1 : 0) - (b.k === 'home' ? -1 : 0) || a.dc - b.dc);
+}
+// (8.12) every place the road could go, wherever it is taken from, each with a name no other has (so a place is called
+// the same from everywhere): the hearth, the waystone of its region, a hold by its own name; a kind's name where it is
+// the only one of its kind ('the old mine'); else with its region ('the barrow in Sallow Fell'); two of a kind in one
+// region, the one the old road runs by ('the barrow by the old road'), the rest by the side of the region each lies in
+// ('the barrow in the north of Sallow Fell'). w: what is there, said after the name where the name does not say it: who
+// the place was taken from ('husks')
+function hTravelAll() {
   const C = HC, S = HS, out = [];
   if (S.fire > 0) out.push({ k: 'home', n: 'the hearth', x: hMid() + 16, y: HPLAN.fire + 30 });
   for (const s of C.way.stones) if (S.way.lit[s.reg]) out.push({ k: 'stone', id: s.reg, n: 'the waystone of ' + C.regs[s.reg].name, x: s.x + 12, y: s.y + 26 });
-  for (const s of C.sites) if (hTravelSiteOk(s)) { const a = hTravelSiteAt(s); out.push({ k: 'site', id: s.id, n: hSiteName(s), x: a[0], y: a[1] }); }
-  return out.filter(d => !(d.k === F.k && d.id === F.id) && hypot(d.x - F.x, d.y - F.y) > 240).map(d => Object.assign(d, { dc: hTravelCost(F, d) })).sort((a, b) => (a.k === 'home' ? -1 : 0) - (b.k === 'home' ? -1 : 0) || a.dc - b.dc);
+  for (const s of C.sites) if (hTravelSiteOk(s)) { const a = hTravelSiteAt(s); out.push({ k: 'site', id: s.id, n: hSiteName(s), w: hTravelWhat(s), x: a[0], y: a[1] }); }
+  hTravelNames(out); return out;
+}
+// (the qualifiers, in turn, on whatever still shares a name: the region; the old road, or the side of the region; and,
+// should two still meet, a number, so that no two are ever the same)
+function hTravelNames(D) {
+  const C = HC, groups = () => { const m = new Map(); for (const d of D) { if (!m.has(d.n)) m.set(d.n, []); m.get(d.n).push(d); } return [...m.values()].filter(g => g.length > 1); };
+  const reg = d => C.regs[d.k === 'site' ? C.sites[d.id].reg : d.id];
+  for (const g of groups()) for (const d of g) if (d.k === 'site') { d.b = d.n; d.n += ' in ' + reg(d).name; }
+  for (const g of groups()) {
+    const old = g.filter(d => d.k === 'site' && hTravelByOldRoad(C.sites[d.id])), mx = g.reduce((a, d) => a + d.x, 0) / g.length, my = g.reduce((a, d) => a + d.y, 0) / g.length;
+    if (old.length === 1) old[0].n = old[0].b + ' by the old road';
+    const rest = g.filter(d => d.k === 'site' && !(old.length === 1 && d === old[0])), side = (d, eight) => { const a = atan2(d.y - my, d.x - mx), k = eight ? 8 : 4, i = ((round(a / (TAU / k)) % k) + k) % k; return eight ? ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][i] : ['east', 'south', 'west', 'north'][i]; };
+    const four = rest.map(d => side(d, 0)), eight = new Set(four).size < four.length;
+    rest.forEach(d => { d.n = d.b + ' in the ' + side(d, eight) + ' of ' + reg(d).name; });
+  }
+  for (const g of groups()) g.forEach((d, i) => { if (i) d.n += ' (' + (i + 1) + ')'; });
+  return D;
+}
+// (a place the old road runs by: within road.near of it, the road through the town and on east and west)
+function hTravelByOldRoad(s) { const n = BALANCE_CONFIG.told.road.near; for (const R of HC.roads) if (R.hw >= 10) for (const p of R.pts) if (abs(p[0] - s.x) < n + 24 && hypot(p[0] - s.x, p[1] - s.y) < n + R.hw) return true; return false; }
+// (8.12) what is at a place the road goes, said after its name where the name does not say it: who it was taken from
+const hTravelWhat = s => { const L = HS.land[s.id]; if (s.kind === 'hold' || s.kind === 'den' || s.kind === 'camp' || s.kind === 'grove' || (L && L.own)) return ''; const k = hSiteComp(s)[0]; return !k ? '' : HRK[k] ? 'outlaws' : k === 'wolf' ? 'wolves' : k + 's'; };
+// (8.12) a place's name on THE ROAD, as wide as there is room for (up: in capitals): with what is there after it, or
+// without that; where a line beside it says the region (drop), without its region; else cut. [the words, the region
+// taken off them or '']: so a long name is never cut short where the line under it can say the rest
+const hTravelShow = d => d.n + (d.w ? ' (' + d.w + ')' : '');
+function hTravelFit(d, w, up, drop) {
+  const f = up ? s => s.toUpperCase() : s => s, fits = s => textW(f(s)) <= w, a = hTravelShow(d); if (fits(a)) return [f(a), '']; if (fits(d.n)) return [f(d.n), ''];
+  const R = drop && d.k === 'site' ? HC.regs[HC.sites[d.id].reg] : null, q = R && [' of ', ' in '].map(p => p + R.name).find(p => d.n.endsWith(p));
+  if (q) { const b = d.n.slice(0, -q.length), bw = b + (d.w ? ' (' + d.w + ')' : ''); if (fits(bw)) return [f(bw), R.name]; if (fits(b)) return [f(b), R.name]; }
+  return [touchFitLabel(f(d.n), w), ''];
 }
 // why the road cannot be taken now ('' if it can). d: where to (the road home is open in a raid: only the roads away
 // from the town are shut). Only what knows you are there counts as near: a garrison idling behind its walls does not
@@ -614,11 +654,21 @@ function hTravelBar(d) {
   if (HDEF.on) return 'The town is standing to arms: the only road to take now is the one home.';
   return '';
 }
-function hTravelOpen(F) {
+// (to: a place to have chosen on it already, { k, id }: the war table's TRAVEL HERE, 18-wartable.js)
+function hTravelOpen(F, to) {
   if (!onlineCanBuild()) return false; const home = { k: 'home' }, why = hTravelBar(home); if (why) { sfx('deny'); hSay(why, '#ff9a8a'); return false; }
   let D = hTravelDests(F); const shut = hTravelBar(); if (shut) { D = D.filter(d => d.k === 'home'); if (!D.length) { sfx('deny'); hSay(shut, '#ff9a8a'); return false; } hSay(shut, '#ffd35a'); }
   if (!D.length) { sfx('deny'); hSay('There is nowhere yet to take the road to: light the waystones out in the country, or take places and hold them.', '#ff9a8a'); return false; }
-  closeUI(); TOWN.cmdv = false; HARMY.wheel = null; HWAY.from = F; HWAY.dests = D; HWAY.sel = 0; UI.open = 'travel'; UI.scroll = 0; sfx('ui'); return false;
+  closeUI(); TOWN.cmdv = false; HARMY.wheel = null; HWAY.from = F; HWAY.fromN = hTravelFromName(F); HWAY.dests = D; HWAY.sel = to ? max(0, D.findIndex(d => d.k === to.k && d.id === to.id)) : 0; UI.open = 'travel'; UI.scroll = 0; sfx('ui'); return false;
+}
+// (8.12) the war table's way onto the road: where the warden could take it from as they stand ({ k, x, y } as hTravelOpen
+// takes it), or null. The hearth while they are on the town's ground; a lit waystone or a place of theirs they stand by
+function hTravelFrom() {
+  const u = HU.cmd, S = HS, C = HC, T = BALANCE_CONFIG.told.travel; if (!u || !S || !C.way) return null;
+  if (S.fire > 0 && hJobOnGround(u)) return { k: 'home', x: hMid() + 16, y: HPLAN.fire + 30 };
+  for (const s of C.way.stones) if (S.way.lit[s.reg] && hypot(s.x - u.x, s.y - u.y) < T.stone) return { k: 'stone', id: s.reg, x: s.x, y: s.y + 26 };
+  for (const s of C.sites) if (abs(s.x - u.x) < s.r + T.site && abs(s.y - u.y) < s.r + T.site && hypot(s.x - u.x, s.y - u.y) < s.r + T.site && hTravelSiteOk(s)) { const a = hTravelSiteAt(s); return { k: 'site', id: s.id, x: a[0], y: a[1] }; }
+  return null;
 }
 function hTravelClose() { if (UI.open === 'travel') closeUI(); HWAY.from = null; for (const k in pressed) pressed[k] = false; mouse.lp = mouse.rp = mouse.hp = false; mouse.l = mouse.r = false; sfx('ui'); }
 function hTravelKey(k) {
@@ -664,7 +714,8 @@ function drawTravel(c) {
   const uw = VS.uw, uh = VS.uh, b = (G.time >> 3) & 1, mob = mobileDevice; TOWN.tip = null; HWAY.sel = clamp(HWAY.sel, 0, D.length - 1);
   c.fillStyle = 'rgba(8,6,14,.82)'; c.fillRect(0, 0, uw, uh); hPlate(c, 3, 3, uw - 6, uh - 6, 'panel'); c.drawImage(HUI_IC.map, 10, 6); textS(c, 'THE ROAD', 21, 6, HUI.gold);
   if (!mob) hBtn(c, uw - 19, 5, 12, 10, 'x', hTravelClose);
-  { const s = 'from ' + hTravelFromName(F) + ': the day waits while you choose', rx = mob ? 72 : 24; if (textW(s) < uw - 90 - rx) drawText(c, s, uw - rx - textW(s), 5, '#8b8fa3'); }
+  { const px = 27 + textW('THE ROAD'), pe = px + hPausedMark(c, px, 4, 'the day waits while you choose') + 8;   // (8.12: the one PAUSED mark, by its name: 83-holds.js)
+    const s = 'from ' + (HWAY.fromN || hTravelFromName(F)) + ': the day waits while you choose', rx = mob ? 72 : 24; if (textW(s) < uw - pe - rx) drawText(c, s, uw - rx - textW(s), 5, '#8b8fa3'); }
   // the board on the left with what waits at the chosen place under it (on a narrow screen, the board above the list),
   // the list beside it
   const narrow = uw < 480, rowH = narrow ? 13 : 22, lw = narrow ? uw - 16 : clamp(round(uw * .36), 150, 240);
@@ -682,16 +733,16 @@ function drawTravel(c) {
     c.fillStyle = INK; c.fillRect(p[0] - 3, p[1] - 3, 7, 7); c.fillStyle = col; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); if (on && b) { c.fillStyle = '#fff6d8'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); }
     if (on) hFrame(c, p[0] - 6, p[1] - 6, 13, 13, '#ffd35a', 3);
     hit(p[0] - 6, p[1] - 6, 13, 13, () => { if (HWAY.sel !== i) sfx('ui'); HWAY.sel = i; }, false, 'btn:road ' + i);
-    if (inR(p[0] - 6, p[1] - 6, 13, 13)) TOWN.tip = [[d.n.toUpperCase(), col], ['the road takes ' + hTravelHours(d.dc), '#e9dcc0']];
+    if (inR(p[0] - 6, p[1] - 6, 13, 13)) TOWN.tip = [[hTravelShow(d).toUpperCase(), col], ['the road takes ' + hTravelHours(d.dc), '#e9dcc0']];   // (8.12: by its own name, and what is there)
   });
   { const u = HU.cmd, p = P(u.x, u.y); c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = '#fff'; c.fillRect(p[0] - 1, p[1], 3, 1); c.fillRect(p[0], p[1] - 1, 1, 3); }
   // what waits at the chosen place: where it is, what it is, when you would be there, and who goes with you
   if (cardH >= 60 && sel) {
     const cx = mx, cy = my + mh + 6, cw = mw, R = sel.k === 'home' ? null : hRegAt(sel.x, sel.y), col = sel.k === 'home' ? '#ff8a3d' : sel.k === 'stone' ? '#ffb347' : '#7ddc6f';
     hPlate(c, cx, cy, cw, cardH, 'card'); c.fillStyle = col; c.fillRect(cx + 6, cy + 7, 5, 5);
-    textS(c, touchFitLabel(sel.n.toUpperCase(), cw - 24), cx + 15, cy + 5, HUI.gold);
+    const tf = hTravelFit(sel, cw - 24, true, true); textS(c, tf[0], cx + 15, cy + 5, HUI.gold);   // (8.12: its own name; the line under it says the region)
     const line = (s, n, col) => drawText(c, touchFitLabel(s, cw - 14), cx + 7, cy + 20 + n * 11, col);
-    line(R ? 'in ' + R.name + ', ' + (HBIO_N[R.bio] || R.bio) : 'the home vale, at your own fire', 0, '#c9bfa6');
+    line(R || tf[1] ? 'in ' + (tf[1] || R.name) + (R ? ', ' + (HBIO_N[R.bio] || R.bio) : '') : 'the home vale, at your own fire', 0, '#c9bfa6');
     line(sel.k === 'home' ? 'the fire, the store and your beds' : sel.k === 'stone' ? 'a lit waystone: safe ground about it, and rest beside it' : hTravelSiteWhat(HC.sites[sel.id]), 1, '#e9dcc0');
     line('the road takes ' + hTravelHours(sel.dc) + ' of the day', 2, '#e9dcc0');
     if (cardH >= 70) line('you would be there ' + hTravelWhen((G.clock + sel.dc) % 1), 3, '#e9dcc0');
@@ -706,11 +757,11 @@ function drawTravel(c) {
     const key = !mob && i < 9 ? (i + 1) + ' ' : '', kw = textW(key), R = d.k === 'site' ? hRegAt(d.x, d.y) : null, col = d.k === 'home' ? '#ff8a3d' : d.k === 'stone' ? '#ffb347' : '#7ddc6f';
     if (key) drawText(c, key, lx + 6, y + 2, '#8b8fa3');
     if (narrow) {   // (one line each on a narrow screen: where, and how long)
-      const hrs = hTravelHours(d.dc).replace('about ', ''), hw = textW(hrs); drawText(c, touchFitLabel(d.n, lw - 18 - kw - hw), lx + 6 + kw, y + 2, on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0'); drawText(c, hrs, lx + lw - 6 - hw, y + 2, '#8b8fa3');
+      const hrs = hTravelHours(d.dc).replace('about ', ''), hw = textW(hrs); drawText(c, hTravelFit(d, lw - 18 - kw - hw)[0], lx + 6 + kw, y + 2, on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0'); drawText(c, hrs, lx + lw - 6 - hw, y + 2, '#8b8fa3');
     } else {
-      drawText(c, touchFitLabel(d.n, lw - 14 - kw), lx + 6 + kw, y + 2, on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0');
+      const nf = hTravelFit(d, lw - 14 - kw, false, true); drawText(c, nf[0], lx + 6 + kw, y + 2, on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0');   // (8.12: its own name, and what is there: hTravelAll)
       c.fillStyle = col; c.fillRect(lx + 6 + kw, y + 13, 3, 3);
-      drawText(c, touchFitLabel(hTravelHours(d.dc) + (R ? ' \u00b7 ' + R.name : ''), lw - 18 - kw), lx + 12 + kw, y + 11, '#8b8fa3');
+      drawText(c, touchFitLabel(hTravelHours(d.dc) + (nf[1] ? ' \u00b7 ' + nf[1] : R && !d.n.includes(R.name) ? ' \u00b7 ' + R.name : ''), lw - 18 - kw), lx + 12 + kw, y + 11, '#8b8fa3');   // (the region, where the name does not say it, or not all of it fitted)
     }
     hit(lx + 3, y - 1, lw - 6, rowH - 1, () => { if (HWAY.sel !== i) sfx('ui'); HWAY.sel = i; }, false, 'btn:road row ' + i);
   }

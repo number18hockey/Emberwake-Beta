@@ -4,7 +4,7 @@
 # again a long while later is a line of its own. Deaths, gates, raids and strongholds taken are kept besides in QUESTS >
 # IMPORTANT, reached by its tab, kept across a save, and an old save without them loads with none. The great hints (a
 # hall that could be answered now) stand in the news longer, the newest of them the last to give way. Each line is filed
-# under the town's own day, the one the HUD shows. WORD ON THE ROAD has every raid once: its line goes up when the horn
+# under the town's own day, the one the HUD shows, and (8.13) with the hour it was written at, through a whole day. WORD ON THE ROAD has every raid once: its line goes up when the horn
 # blows and is made good when it ends (a peace that turns them home on the road too), two raids of one day read as two,
 # and a busy day no longer pushes a raid off the board.
 import os, sys, json, re
@@ -137,4 +137,25 @@ r = t.js("[HS.imp.length, HS.imp.some(e => e.text === 'The east gate is down!'),
 t.check('IMPORTANT is kept across a save and a reload', r[0] == n0 and r[1] and r[2], [n0, r])
 r = t.js("(() => { const d = hearthSave(); delete d.imp; hearthLoad(JSON.parse(JSON.stringify(d))); return [Array.isArray(HS.imp), HS.imp.length, HS.news.length]; })()")
 t.check('a town saved before IMPORTANT loads with none in it', r[0] and r[1] == 0, r)
+
+# ---------------- (8.13) each line stamped with the hour it was written, through a whole day ----------------
+# (a line written every 1500 ticks for a day of the clock, as it turns; what the clock said as each was written is kept
+# beside it, and the chronicle's stamp must say the same, then and at the end of the day)
+t.js(QUIET + "; 0")
+r = t.js("""(() => { TOWN.log.length = 0; G.clock = Math.floor(G.clock) + .97; const rec = [];
+  for (let i = 0; i < 24; i++) { for (let k = 0; k < 1500; k++) tick(); const s = 'A line for hour ' + (i + 1) + ' of the day.'; hLog(s, '#b9bdd0'); const e = TOWN.log[0];
+    rec.push([s, hTownDay(), hHourWord().toLowerCase(), e.text === s ? e.d : null, e.text === s ? e.h : null]); }
+  const now = rec.map(q => { const e = TOWN.log.find(e => e.text === q[0]); return e ? [e.d, e.h] : null; });
+  return [rec, now]; })()""")
+rec, now = r
+hours = sorted(set(q[2] for q in rec))
+t.check('a day of lines: each stamped with the day and the hour the clock said as it was written', all(q[3] == q[1] and q[4] == q[2] for q in rec), [q for q in rec if q[3] != q[1] or q[4] != q[2]][:4])
+t.check('through every part of the day (dawn, morning, midday, afternoon, dusk, night)', hours == sorted(['dawn', 'morning', 'midday', 'afternoon', 'dusk', 'night']), hours)
+t.check('and the stamps still say so at the end of the day (none rewritten by a later line)', all(n is None or (n[0] == q[1] and n[1] == q[2]) for q, n in zip(rec, now)) and sum(1 for n in now if n) >= 12, [(q[0], q[1], q[2], n) for q, n in zip(rec, now) if n and (n[0] != q[1] or n[1] != q[2])][:4])
+t.key('KeyJ'); t.step(2)
+press_tag('btn:sec log'); s = said()
+pairs = [(s[j - 1], q[2]) for q in rec for j in range(1, len(s)) if s[j] == q[0]]
+t.check('QUESTS > CHRONICLE draws each beside the hour it was written', len(pairs) >= 5 and all(a == b for a, b in pairs) and len(set(b for a, b in pairs)) >= 2, pairs[:8])
+t.shot('hearth_log_hours.png')
+t.key('KeyJ'); t.step(2); t.js("closeUI(); 0")
 t.done()

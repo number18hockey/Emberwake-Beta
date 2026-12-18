@@ -230,7 +230,8 @@ function hCountryTown() {
 function hChunkRedo(key) { const ch = HC.chunks.get(key); if (ch && ch.row >= 256) { ch.stale = 1; ch.next = null; } else HC.chunks.delete(key); }
 
 // ---------------- what cannot be walked through ----------------
-// a block is a box on the ground. g: a gate (1 west, 2 east): friends go through it, and so does anyone once it is down
+// a block is a box on the ground. g: a gate (1 west, 2 east): friends go through it, and so does anyone once it is down.
+// post: a postern in the palisade (7-raids.js): friends go through it while it is not shut, and nobody's way is found by it
 function hBlock(x0, y0, x1, y1, o) { const b = Object.assign({ x0, y0, x1, y1, g: 0, thin: 0 }, o); HC.blocks.push(b); return b; }
 function hBlocksBuild() {
   const C = HC; if (!C.k) return; C.blocks.length = 0; C.bgrid.clear(); C.sol.fill(0); C.gt.fill(0); C.gates = {};
@@ -268,7 +269,7 @@ function hTownBlocks() {
 function hFree(x, y, r, team) {
   const C = HC; if (!hInCountry(x, y, 6)) return 1; if (!HK_COST[C.k[hTileOf(x, y)]]) return 1;
   const i0 = floor((x - r) / 64), i1 = floor((x + r) / 64), j0 = floor((y - r) / 64), j1 = floor((y + r) / 64);
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const a = C.bgrid.get(j * 8192 + i); if (!a) continue; for (const b of a) { if (x + r <= b.x0 || x - r >= b.x1 || y + r <= b.y0 || y - r >= b.y1) continue; if (b.g && (b.open || team === (b.own | 0) && !b.shut)) continue; return b; } }
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const a = C.bgrid.get(j * 8192 + i); if (!a) continue; for (const b of a) { if (x + r <= b.x0 || x - r >= b.x1 || y + r <= b.y0 || y - r >= b.y1) continue; if ((b.g || b.post) && (b.open || team === (b.own | 0) && !b.shut)) continue; return b; } }
   return 0;
 }
 // how slow the ground is at a point (1: open ground), for one who is light on their feet or not
