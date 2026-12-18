@@ -327,7 +327,7 @@ function hLedForge(c, x, y, w, h) {
   for (const [ic, s] of kit) { c.drawImage(ic, rx + 2, ry); drawText(c, fitText(s.toLowerCase(), rw - 16), rx + 13, ry + 1, HUI.text); ry += 10; }
   ry += 4; hHead(c, rx, ry, rw, 'AT THE HEARTH', HUI.ember); ry += 13;
   { const why = !S.fire ? 'the hearth is cold' : hSalveWhy();
-    ry += hForgeRow(c, rx, ry, rw, { n: 'A SALVE', ic: HUI_IC.flask, c: hSalveCost(), why, d: (hSalveLv() ? 'more than half your wounds' : 'nearly half your wounds') + ', at once (' + hKey('salve') + '). boiled down over the fire: food and a piece of wood', make: hMakeSalve }) + 2; }
+    ry += hForgeRow(c, rx, ry, rw, { n: 'A SALVE', ic: HUI_IC.flask, c: hSalveCost(), why, d: hSatMend() + ', at once (' + hKey('salve') + '). boiled down over the fire: food and a piece of wood', make: hMakeSalve }) + 2; }
   if (S.fire >= 2) { const why = hKinWhy(); ry += hForgeRow(c, rx, ry, rw, { n: 'AN EMBERKIN', ic: HUI_IC.fire, c: HKIN_COST, why, lab: 'WAKE', d: 'a little of your own fire on two legs: it goes where you go, fights what you fight, and needs no bed and no bread. ' + S.kin.length + ' of ' + hKinCap() + ' burn now', make: hKindle }) + 2; }
   else { drawText(c, 'a campfire can wake an emberkin', rx + 2, ry + 2, HUI.mute); ry += 12; }
 }
@@ -560,13 +560,13 @@ function hQuestTrack(c, x, y, w, box) {
   const g = hGoal(); if (!g) return 0; const brown = '#6e4e30', kl = !mobileDevice ? (w >= 150 ? hKeyLetter('quests') + ' quests' : hKeyLetter('quests')) : '', kw = kl ? textW(kl) + 8 : 0;
   // (2.4, 6.3: a goal's name and its hint are never cut: as many lines as they take. Then the bar with one counter a thing it
   // asks for, and, once the first minutes are past, the next thing worth doing: whole, where it fits in alsoMost lines, or not at all)
-  const tl = wrapText(g.t, w - 24 - kw), hint = hGoalHint(g) ? wrapText(hGoalHint(g), w - 24) : [], A = !hMsgEarly() ? hAdvice().filter(a => a.id !== 'goal') : [], al = A.length ? wrapText('also: ' + A[0].t, w - 24) : [], also = al.length <= BALANCE_CONFIG.readable.alsoMost ? al : [];
+  const tl = wrapText(g.t, w - 24 - kw), hint = hGoalHint(g) ? wrapText(hGoalHint(g), w - 24) : [], A = !hMsgEarly() ? hAdvice().filter(a => a.id !== 'goal') : [], rl = hRiftCardLine(), al = rl ? wrapText(rl, w - 24) : A.length ? wrapText('also: ' + A[0].t, w - 24) : [], also = al.length <= BALANCE_CONFIG.readable.alsoMost + (rl ? 1 : 0) ? al : [];   // (9.1: an open rift's line comes first: 84-rifts.js)
   const h = 5 + tl.length * 10 + hint.length * 9 + hGoalBarsH(g, w - 26) + also.length * 9 + 3; box(x, y, w, h);
   hPlate(c, x, y, w, h, 'parch'); hSeal(c, x + 9, y + 10, 6, HUI_IC.star); let ly = y + 5; tl.forEach(l => { drawText(c, l, x + 19, ly, HUI.inkP); ly += 10; });
   if (kl) { const kx = x + w - kw + 2; c.fillStyle = 'rgba(74,48,26,.2)'; c.fillRect(kx - 2, y + 4, kw - 4, 9); drawText(c, kl, kx, y + 5, brown); }
   hint.forEach(l => { drawText(c, l, x + 19, ly, g.lock || g.noroom ? '#8f2f36' : brown); ly += 9; });
   ly = hGoalBarsDraw(c, x + 19, ly, w - 26, g, brown, HUI.pa[2]);   // (5.18: a bar to each thing it counts, its own counter beside it, never going back: 93-goals.js)
-  also.forEach(l => { drawText(c, l, x + 19, ly, '#8a6a46'); ly += 9; });
+  also.forEach(l => { drawText(c, l, x + 19, ly, rl ? '#5c2f86' : '#8a6a46'); ly += 9; });
   hit(x, y, w, h, () => hLedger('quests', 'now'), false, 'btn:quest');
   if (inR(x, y, w, h)) TOWN.tip = [[g.t, HUI.gold, HUI_IC.star], ...wrapText(g.s, 200).map(l => [l, HUI.paper]), ...(g.note ? wrapText(g.note, 200).map(l => [l, HUI.bad]) : []), ...(g.wait ? [['waiting: ' + g.wait.toLowerCase(), HUI.dim]] : []), [(mobileDevice ? 'touch' : 'click, or ' + hKeyLetter('quests')) + ': quests', HUI.mute]];
   return h;

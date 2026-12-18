@@ -84,7 +84,8 @@ h = t.js("(() => { const b = HS.beasts[0]; return [!!(b.u && hAlive(b.u)), b.u ?
 t.check('a hound at heel walks with you', h[0] and h[1] < 80, h)
 i0 = len(t.js("__said"))
 r = t.js("""(([x, y]) => { const f0 = HS.stock.food + HS.pack.food; window.__stag = hBeastUnit('stag', x + 110, y + 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie }); let n = 0;
-  while (n < 3000 && hAlive(__stag)) { tick(); n++; } const b = HS.beasts[0]; return { dead: !hAlive(__stag), n, food: HS.stock.food + HS.pack.food - f0, heel: b.u ? Math.round(hDist(b.u, HU.cmd)) : -1 }; })(%s)""" % json.dumps(spot))
+  let dz = 0, raid = 0, near = null; while (n < 3000 && hAlive(__stag)) { tick(); n++; if (HWD.danger) { dz++; if (!near) { const c = HU.cmd; let bd = 1e9; for (const o of HU.list) if (o !== c && o.team && hAlive(o) && !o.calm) { const d = hDist(c, o); if (d < bd) { bd = d; near = [String(o.kit || o.k || o.n), Math.round(d), o.team]; } } } } if (hRaidOn()) raid++; }
+  const b = HS.beasts[0]; return { dead: !hAlive(__stag), n, food: HS.stock.food + HS.pack.food - f0, heel: b.u ? Math.round(hDist(b.u, HU.cmd)) : -1, danger: dz, raid, near }; })(%s)""" % json.dumps(spot))
 print('hunt', json.dumps(r), flush=True)
 s = said_since(t, i0, r'runs down a stag')
 t.check('a stag near you: the hound runs it down (%d ticks), and says so' % r['n'], r['dead'] and bool(s), [r, s[:1]])
@@ -280,7 +281,7 @@ PLAYER = r"""((heed) => { window.PL = { heed, homes: 10, hd: {}, day: -1, bud: {
   window.PLday = () => { const end = PL.abs + 1; let n = 0; while (PL.abs < end) { const c = G.clock, l0 = HS.low; tick(); n++; if (G.clock < c) PL.abs++;
       const t = +(PL.abs + G.clock).toFixed(3), f = HS.stock.food;
       if (f < 1 && HS.folk.length + HS.army.length > 3) { if (PL.zero === null) PL.zero = t; } else if (PL.zero !== null) { PL.zeros.push([PL.zero, t]); PL.most0 = Math.max(PL.most0, t - PL.zero); PL.zero = null; }
-      if (HS.low && !l0) PL.lows.push(t);
+      if (HS.low && !l0 && !(HS.doused > 0)) PL.lows.push(t);   // (hungry for wood: a fire the dark put out, a sack or the blood moon's wraith, is told by its own banner, 9.5)
       if (n % 300 === 0) { PLstep(); PLheed(); } }
     return { abs: PL.abs, food: Math.floor(HS.stock.food), wood: Math.floor(HS.stock.wood), folk: HS.folk.length, army: HS.army.length, beds: hBeds(), goal: PL.goal, net: +hFlow('food').net.toFixed(1), zeros: PL.zeros, zero: PL.zero, lows: PL.lows, fields: PL.fields }; };
   return 1; })"""

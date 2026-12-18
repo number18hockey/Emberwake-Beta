@@ -1,5 +1,6 @@
 // =====================================================================
-//  HOW THE HEARTH IS PLAYED: four ways, chosen when a world is forged (FORGE A NEW WORLD, PLAY), and two paths within
+//  HOW THE HEARTH IS PLAYED: four ways, chosen on four cards when a town is forged (9.7: the title's NEW TOWN opens FORGE
+//  A NEW WORLD, 10-interface/7-places.js; THIS WORLD in the pause menu says which), and two paths within
 //
 //    HEARTHKEEPER   the hearth as it always was: build, raid and be raided, push the dark back. Blood moons now and then
 //    REALM BUILDER  no warden ever comes against the town, no blood moon rises; wood and stone to begin with, the fire
@@ -24,6 +25,29 @@ const HMODE_D = {
   nomad: 'a wagon and a portable brazier: pitch camp where you will, live off the land; raids come half as often',
   last: 'survival. harder raids, a hungrier fire, a blood moon every fourth night. let the hearth stay cold a day and it is over'
 };
+// (9.7) the forge's four cards (10-interface/7-places.js): each way's colour, its one line, and what it changes, said from
+// its numbers here, so a card never says other than the town will do
+const HMODE_COL = { classic: '#ffd35a', realm: '#7ddc6f', nomad: '#8ff5e6', last: '#ff9a8a' };
+const HMODE_LINE = {
+  classic: 'the hearth as it always was: build, be raided, push back the dark',
+  realm: 'build what you like, in peace, with wood and stone to begin',
+  nomad: 'a wagon and a portable brazier: live off the land and pitch camp where you will',
+  last: 'survival: the dark comes harder, and a hearth left cold is the end'
+};
+function hModeChanges(k) {
+  const M = BALANCE_CONFIG.modes[k], o = [], x = v => +v.toFixed(2) + 'x', nth = ['', '', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+  if (!M.raids) o.push(M.moon ? 'no raids' : 'no raids and no blood moon');
+  else { const r = [M.raids === 1 ? '' : M.raids === .5 ? 'half as often' : x(M.raids) + ' as often', M.size === 1 ? '' : x(M.size) + ' bigger'].filter(Boolean); if (r.length) o.push('raids ' + r.join(' and ')); }
+  if (M.fuel !== 1) o.push('the fire eats ' + (M.fuel === .5 ? 'half' : x(M.fuel)));
+  if (M.eat !== 1) o.push('the town eats ' + x(M.eat));
+  if (M.build !== 1) o.push('building ' + x(M.build) + ' as fast');
+  if (M.gather) o.push('a load more of all you gather');
+  if (M.wagon) o.push('a wagon from the start');
+  if (!o.length) o.push('the country as it was made');
+  if (M.moon && M.raids) o.push('a blood moon every ' + (M.moon === 1 ? 'night' : (nth[M.moon] || M.moon + 'th') + ' night'));
+  if (M.out) o.push('a cold day ends it');
+  return o.join(', ');
+}
 const hModeOf = () => HS && HMODE_K.includes(HS.mode) ? HS.mode : 'classic';
 function hModeIs(k) { return hModeOf() === k; }
 function hModeK(f) { const v = BALANCE_CONFIG.modes[hModeOf()][f]; return typeof v === 'number' ? v : f === 'gather' ? 0 : 1; }

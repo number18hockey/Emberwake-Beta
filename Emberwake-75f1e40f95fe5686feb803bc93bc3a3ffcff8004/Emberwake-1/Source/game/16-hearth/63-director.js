@@ -36,18 +36,20 @@ function hRaidPick(live) {
 // a raid has been planned and is on its way (hRaidStart): the count of who came last, and of the night
 function hRaidBegan(R) { const S = HS; S.lastN = S.lastRi === R.ri ? (S.lastN | 0) + 1 : 1; S.lastRi = R.ri; if (R.night) S.nightN = (S.nightN | 0) + 1; }
 // why no raid may start now, or null. rest: the winner of a sack is home with your stores; moon: the moon's own raid is
-// the night's only one; moonEve: the day before a moon is quiet; night: one a night until the fire is tall; abed: fewer
-// than half your trained soldiers are fit; nobody: no rival can (peace, rest, cowed)
+// the night's only one; moonEve: the day before a moon is quiet; rift (9.9): half a day after a shadow rift opens, the dark
+// is busy elsewhere (85-moon.js hRiftQuiet); night: one a night until the fire is tall; abed: fewer than half your trained
+// soldiers are fit; nobody: no rival can (peace, rest, cowed)
 function hRaidWhy() {
   const S = HS, P = HPACE(), d = hTownDay(); if (S.rest > 0) return 'rest';
   if (S.endg && S.endg.moon) return 'moon'; if (P.moonQuiet && typeof hMoonDue === 'function' && hMoonDue(d + 1)) return 'moonEve';
+  if (hRiftQuiet()) return 'rift';
   if (G.dn < .3 && (S.nightN | 0) >= P.nightCap && S.fire < P.nightFire) return 'night';
   const tr = S.army.filter(a => a.tr <= 0).length, fit = S.army.filter(hFit).length;
   if (!fit && !hWallLv()) return 'none';   // (4.3: nobody on their feet to fight and no wall: a rider for tribute, or a probe of two, at the most)
   if (tr && fit < tr * P.fitHalf) return 'abed';
   if (!S.rivals.some(r => hRaidCan(r))) return 'nobody'; return null;
 }
-const HQUIET_W = { rest: ['none till tomorrow: home with your stores', 'the ones who sacked you are home with the carts: no raid for a day'], moon: ['the moon rides tonight', 'on a blood-moon night the moon\'s own raid is the only one'], moonEve: ['quiet before the moon', 'the day before a blood moon no warden rides: make ready'],
+const HQUIET_W = { rest: ['none till tomorrow: home with your stores', 'the ones who sacked you are home with the carts: no raid for a day'], moon: ['the moon rides tonight', 'on a blood-moon night the moon\'s own raid is the only one'], moonEve: ['quiet before the moon', 'the day before a blood moon no warden rides: make ready'], rift: ['the dark is busy elsewhere', 'a shadow rift has opened: for half a day no warden rides'],
   night: ['quiet for the night', 'one raid a night, until the fire is a beacon'], abed: ['quiet while yours lie abed', 'no warden raids a town whose soldiers lie abed: a scout at the gate, or a probe of two, at the most'], nobody: ['quiet for now', 'no warden can come: at peace, licking their wounds, or cowed'],
   none: ['no army, no wall: riders, not raids', 'with no soldier on their feet and no wall, a warden sends a rider for tribute, or a probe of two, at the most. raids are sized to the soldiers you can field'] };
 // your soldiers lie abed: something smaller comes instead of a raid. A sighting, most often; a probe of two sometimes
@@ -79,10 +81,10 @@ function hRaidAfter(R, rv, won) {
   if (R.called) { S.nextRaid = hRaidGap(); return; }
   const crush = won && R.n0 > 0 && R.dead >= R.n0 * E.crushAt;
   if (won) {
-    rv.beat++; rv.cd = round(P.rivalCd[rv.trait] * HDAY); if (R.cap && R.cap.dead) rv.str = max(1, rv.str - 1);
+    rv.beat++; rv.cd = round(P.rivalCd[rv.trait] * HDAY); if (R.cap && R.cap.dead && !R.cap.lordU && R.cap.name !== rv.n) rv.str = max(1, rv.str - 1);   // (a captain left for dead costs them a point; a lord's cost is paid as they fall: hLordDown)
     rv.str = max(E.floor, rv.str + E.beaten - (crush ? E.crush : 0));   // (a beaten raid costs them; a crushing one costs more)
     if (crush) { rv.cowed = d + P.cowed; rv.owe = 'cowed'; hLog(rv.n + ' of ' + rv.hold + ' is cowed: nothing from them for a day.', '#7ddc6f'); }   // (4.10: their rider pays you: hRiderCowed. 8.14: the raid's card says it, under its first line, so it is not news beside it too: the chronicle has it)
-    else { if (rv.beat >= 2 && rv.beat % 2 === 0 && !rv.truce) { rv.owe = 'peace'; T.owed[ri] = d; } if (!T.meek.includes(ri)) T.meek.push(ri); }   // (peace earned: a rider owed, once no raid or card is up. 4.10: and the rider they next send ahead of a band comes asking for peace)
+    else { if (hPeaceDue(rv)) hPeaceOwed(rv); if (!T.meek.includes(ri)) T.meek.push(ri); }   // (peace earned: a rider owed, once no raid or card is up; 9.6: again after each truce, envoy.again beatings on: 89-peace.js. 4.10: and the rider they next send ahead of a band comes asking for peace)
   } else if (R.sacked) {
     const g = max(0, min(E.won, E.most - rv.str)); rv.str = min(E.most, rv.str + E.won); rv.fade = (rv.fade || 0) + g;   // (at most this much, and it fades: hNewDay)
     rv.cd = round(P.sackCd * HDAY); S.rest = P.sackRest; S.sacks = (S.sacks | 0) + 1; hHouseHelp();
@@ -90,16 +92,17 @@ function hRaidAfter(R, rv, won) {
   } else rv.cd = round(P.rivalCd[rv.trait] * HDAY * .5);   // (gone, with or without carts: half a rest)
   rv.grudge = max(0, rv.grudge - 1); S.nextRaid = hRaidGap();
   HBESTS.t = max(HBESTS.t | 0, HU.t + P.breather); HSITE.ambT = max(HSITE.ambT | 0, HU.t + P.breather);   // (a breather: no roaming pack inside the lamps for a while)
-  { const Rp = hRaidCardOf(rv); if (Rp) Rp.lines.splice(1, 0, [hRivalLine(rv), '#b9bdd0']); }   // (4.10: where they are, how strong, and why, under the card's first line)
+  { const Rp = hRaidCardOf(rv); if (Rp) { Rp.lines.splice(1, 0, [hRivalLine(rv), '#b9bdd0']); const th = hLordThinLine(R, rv); if (th) Rp.lines.splice(2, 0, th); } }   // (4.10: where they are, how strong, and why, under the card's first line. 9.6: and how many fewer came for a lord carried off: 89-peace.js)
   G.dirty = true;
 }
 // a lord carried off the field (7-raids.js hRaiderDie): they lead no raid for a while; a captain rides for them
-function hLordDown(rv) { const P = HPACE(), d = hTownDay(); rv.down = d + P.lordDown; rv.scar = (rv.scar | 0) + 1; rv.lordBack = 1;   /* (they come again scarred, and it is said: 7-raids.js hRaidCapUp) */ hSay(rv.n + ' is carried home to ' + rv.hold + ": they won't ride for " + P.lordDown + ' days.', '#ffd35a', { imp: 1 }); hNews(rv.n + ' of ' + rv.hold + ' was carried off the field at Hearthhold.', '#ffd35a'); }
+function hLordDown(rv) { const P = HPACE(), d = hTownDay(); rv.down = d + P.lordDown; rv.scar = (rv.scar | 0) + 1; rv.lordBack = 1;   /* (they come again scarred, and it is said: 7-raids.js hRaidCapUp. 9.6: and what it costs them, said in the same line: 89-peace.js hLordCost) */ hSay(rv.n + ' is carried home to ' + rv.hold + ": they won't ride for " + P.lordDown + ' days.' + hLordCost(rv), '#ffd35a', { imp: 1 }); hNews(rv.n + ' of ' + rv.hold + ' was carried off the field at Hearthhold.', '#ffd35a'); }
 const hLordUp = rv => !(rv.down > hTownDay());
-// the end of a truce: on its day, but never during a raid (7-raids.js hRaidTick, each tick)
+// the end of a truce: on its day, but never during a raid (7-raids.js hRaidTick, each tick). 9.6: said the evening before,
+// and the beatings that earn the next peace counted from it (89-peace.js)
 function hTruceTick() {
-  const S = HS; if (S.raid) return; const d = hTownDay();
-  S.rivals.forEach((r, i) => { if (r.truce && d >= r.truce) { r.truce = 0; delete HU.truce[3 + i]; hSay('The peace with ' + r.n + ' of ' + r.hold + ' has run its course.', '#ff9a8a'); hNews('The peace with ' + r.n + ' of ' + r.hold + ' has run its course.', '#ff9a8a'); G.dirty = true; } });
+  const S = HS; hPeaceTick(); if (S.raid) return; const d = hTownDay(); hTruceEve();
+  S.rivals.forEach((r, i) => { if (r.truce && d >= r.truce) { r.truce = 0; delete HU.truce[3 + i]; hTruceOver(r, i); hSay('The peace with ' + r.n + ' of ' + r.hold + ' has run its course.', '#ff9a8a'); hNews('The peace with ' + r.n + ' of ' + r.hold + ' has run its course.', '#ff9a8a'); G.dirty = true; } });
 }
 // a truce's last day, so that no two end on the same day
 function hTruceEnd(r, days) { let end = hTownDay() + days; while (HS.rivals.some(q => q !== r && q.truce === end)) end++; return end; }
@@ -118,12 +121,15 @@ function hRivalRest(r) {
   const S = HS, d = hTownDay(), P = HPACE(); if (r.out) return ['its fire is yours', '#7ddc6f']; if (r.truce) return ['at peace until day ' + r.truce, '#7ddc6f'];
   if (r.cowed > d) return ['cowed: nothing from them today', '#7ddc6f'];
   if (S.rest > 0 && S.lastRi === S.rivals.indexOf(r)) return ['home with your stores: not before tomorrow', '#ff9a8a'];
-  const [, hi, cap] = hRivalSize(r), who = r.down > d ? (r.capDown > d ? r.n + "'s men, with no captain," : hCapName(r) + ', a captain,') : r.n, when = r.cd > 0 ? (r.cd > HDAY * .5 ? 'not before tomorrow' : r.cd > HDAY * .15 ? 'not before tonight' : 'later today') : 'could come any time';
-  return [who + ' musters about ' + hi + (cap && !(r.down > d) ? ' with a captain' : '') + ': ' + when, r.cd > 0 ? '#b9bdd0' : r.grudge >= 2 ? '#ff6b6b' : '#ff9a8a'];
+  const [, hi, cap] = hRivalSize(r), who = r.down > d ? (r.capDown > d ? r.n + "'s men, with no captain," : hCapName(r) + ', a captain,') : r.n, when = hRivalWhen(r);   // (9.9: by the director's own rules, as the war table's 'next' line: 85-moon.js)
+  const size = 'about ' + hi + (cap && !(r.down > d) ? ' with a captain' : '') + ': ' + when, full = who + (r.down > d && r.capDown > d ? ' muster ' : ' musters ') + size;   // (men muster; a warden or a captain musters)
+  return [full, r.cd > 0 || when !== 'could come any time' ? '#b9bdd0' : r.grudge >= 2 ? '#ff6b6b' : '#ff9a8a', r.down > d ? full : size];   // (the third is the war table's, where the row already starts with the name: 'about 9: could come any time')
 }
-// the HUD's strip when no raid is on and something keeps them away: 'raids: quiet for now' (7-raids.js hRaidHud)
+// the HUD's strip when no raid is on and something keeps them away: 'raids: quiet for now' (7-raids.js hRaidHud). 9.4: a
+// blood moon coming, or up, has the strip first (85-moon.js hMoonHud)
 function hQuietHud(c, y) {
-  const S = HS; if (!S || !S.lit || S.raid || !hModeK('raids')) return 0; const why = hRaidWhy(); if (!why) return 0; const W = HQUIET_W[why], s = 'RAIDS: ' + W[0].toUpperCase(), uw = VS.uw, w = textW(s) + 16, x = round((uw - w) / 2);
+  const S = HS; if (!S || S.raid) return 0; const mh = hMoonHud(c, y); if (mh) return mh;
+  if (!S.lit || !hModeK('raids')) return 0; const why = hRaidWhy(); if (!why) return 0; const W = HQUIET_W[why], s = 'RAIDS: ' + W[0].toUpperCase(), uw = VS.uw, w = textW(s) + 16, x = round((uw - w) / 2);
   hPlate(c, x - 4, y, w + 8, 13, 'card', '#8b8fa3'); textC(c, s, uw / 2, y + 3, '#c9c5d8', 1, textS); if (inR(x, y, w, 13)) TOWN.tip = [['RAIDS: QUIET', '#c9c5d8'], [W[1], HUI.paper]]; return 16;
 }
 // the realm takes note: after a second sack, a House you are sworn to sends soldiers, or a cart, with a word why
@@ -178,8 +184,10 @@ const HENV = () => BALANCE_CONFIG.envoy;
 // debt: what is owed on terms {ri, k: 'part' or 'time', p: price, d: the day it is due}; worn: a place a party was thrown
 // back from {site: [left in it, day]}; owed: the day a rider with peace was owed, by rival; sack: the day of their last
 // sack of you; meek: the rivals whose last band you broke (the next rider they send ahead of a band asks for peace);
-// tw: the last raid's twist (78-twists.js); held: your people carried off to their halls [rival, name, look]
-function hTiesBlank() { return { why: [], env: [], debt: [], worn: {}, owed: {}, sack: {}, meek: [], tw: '', held: [] }; }
+// tw: the last raid's twist (78-twists.js); held: your people carried off to their halls [rival, name, look]. 9.6
+// (89-peace.js), by rival: pb, the beating the next peace is counted from; cut, their next band comes the smaller; yd,
+// the day abed a hall was last offered for; eve, the truce already said to end at dawn; heart, a lord who has lost heart
+function hTiesBlank() { return { why: [], env: [], debt: [], worn: {}, owed: {}, sack: {}, meek: [], tw: '', held: [], pb: {}, cut: {}, yd: {}, eve: {}, heart: {} }; }
 function hTies() { const S = HS; if (!S.ties) S.ties = hTiesBlank(); return S.ties; }
 function hTiesLoad(S, q) {
   const T = S.ties = hTiesBlank(); if (!q || typeof q !== 'object') return; const ok = v => isFinite(v) && v >= 0 && v < 6;
@@ -187,12 +195,12 @@ function hTiesLoad(S, q) {
   if (Array.isArray(q.env)) for (const e of q.env.slice(0, 3)) if (e && ok(e.ri)) T.env.push({ ri: e.ri | 0, left: clamp(e.left | 0, 1, 40000) });
   if (Array.isArray(q.debt)) for (const D of q.debt.slice(0, 6)) if (D && ok(D.ri) && (D.k === 'part' || D.k === 'time') && D.p && typeof D.p === 'object') T.debt.push({ ri: D.ri | 0, k: D.k, d: max(0, D.d | 0), p: { food: max(0, D.p.food | 0), wood: max(0, D.p.wood | 0), iron: max(0, D.p.iron | 0) } });
   if (q.worn && typeof q.worn === 'object') for (const k in q.worn) { const w = q.worn[k]; if (Array.isArray(w) && isFinite(k)) T.worn[k | 0] = [max(0, w[0] | 0), max(0, w[1] | 0)]; }
-  for (const k of ['owed', 'sack']) if (q[k] && typeof q[k] === 'object') for (const i in q[k]) if (ok(+i)) T[k][i | 0] = max(0, q[k][i] | 0);
+  for (const k of ['owed', 'sack', 'pb', 'cut', 'yd', 'eve', 'heart']) if (q[k] && typeof q[k] === 'object') for (const i in q[k]) if (ok(+i)) T[k][i | 0] = max(0, q[k][i] | 0);   // (9.6: an older save has none of pb, cut, yd, eve and heart: nothing owed, counted from nothing)
   if (Array.isArray(q.meek)) T.meek = q.meek.filter(ok).map(i => i | 0).slice(0, 6);
   if (['ram', 'grab', 'site', 'duel'].includes(q.tw)) T.tw = q.tw;
   if (Array.isArray(q.held)) for (const h of q.held.slice(0, 8)) if (Array.isArray(h) && ok(h[0]) && typeof h[1] === 'string') T.held.push([h[0] | 0, h[1].slice(0, 20), h[2] | 0]);
 }
-function hTiesSave() { const T = hTies(); return { why: T.why, env: T.env, debt: T.debt, worn: T.worn, owed: T.owed, sack: T.sack, meek: T.meek, tw: T.tw, held: T.held }; }
+function hTiesSave() { const T = hTies(); return { why: T.why, env: T.env, debt: T.debt, worn: T.worn, owed: T.owed, sack: T.sack, meek: T.meek, tw: T.tw, held: T.held, pb: T.pb, cut: T.cut, yd: T.yd, eve: T.eve, heart: T.heart }; }
 // a reason for a grudge, kept so that it can be said
 function hRelWhy(rv, text) { const T = hTies(); T.why.push([HS.rivals.indexOf(rv), hTownDay(), text]); while (T.why.length > HENV().why) T.why.shift(); }
 function hRelWhyOf(rv) { const i = HS.rivals.indexOf(rv), T = hTies(); for (let k = T.why.length - 1; k >= 0; k--) if (T.why[k][0] === i) return T.why[k][2]; return ''; }
@@ -240,6 +248,7 @@ function hOweOk(r, k) {
   const T = hTies(), ri = HS.rivals.indexOf(r), d = hTownDay();
   if (k === 'terms') return r.termsT > 0;
   if (k === 'debt') return T.debt.some(D => D.ri === ri && D.d <= d);
+  if (k === 'yield') return hYieldOk(r);   // (9.6: their lord still abed, and the hall still yours for the taking: 89-peace.js)
   if (r.truce) return false;
   if (k === 'cowed') return r.cowed > d;
   if (k === 'peace') { const od = T.owed[ri]; return !(od !== undefined && (d - od > HENV().peaceFor || (T.sack[ri] | 0) >= od && T.sack[ri] !== undefined)); }

@@ -539,7 +539,7 @@ A home counts what stands within a short walk of its door, up to +2 all told. De
 
 ## Your own arms
 
-You begin with a club, no armour and flint tools. Click a **forge** and turn its card to **ARMS** (a gold mark on the tab means something there can be made now). Its smiths make the next sword (copper, iron, steel), the next armour (leather, mail, plate), a shield and fire pots, each for iron (the steel sword and plate want steel too) and each needing a good enough forge. A shield makes your guard last longer and stops arrows.
+You begin with a club, no armour and flint tools. Click a **forge**, or press **E** at its door, and its card opens at **ARMS** (a gold mark on the tab means something there can be made now). Its smiths make the next sword (copper, iron, steel), the next armour (leather, mail, plate), a shield and fire pots, each for iron (the steel sword and plate want steel too) and each needing a good enough forge. A shield makes your guard last longer and stops arrows.
 
 **FORGE > ARMS** lists what your forge can make now, each with its price and, in brackets, what you have of each (*18 (19)*: red where you are short). What waits on a bigger forge is said once under them, with the forge it wants and what it costs (*RUNE-FORGED BLADE needs the bloomery raised to a BLACKSMITH'S FORGE (RAISE: 40 wood, 60 stone, 12 iron)*; with no forge at all, *COPPER SWORD, LEATHER, A SHIELD, FIRE POT and IRON TOOLS need a BLOOMERY (BUILD: 20 wood, 30 stone)*): press the line and the forge's card opens at its work, where RAISE is (BUILD, if there is none). Under them, once a forge stands, where iron comes from: *smelting is the bloomery's work: 2 ore and 1 wood make 1 iron. 2 hands smelt about 16 a day*, and **OPEN THE BLOOMERY** goes to its card. A button that cannot be pressed says why with numbers: *needs 6 iron, you have 5*.
 
@@ -660,6 +660,10 @@ The warden is a hedge-witch as well as a fighter. The first spell comes the mome
 | **MANDRAKE** | it grows where witches have been: forest spirits, cultists, coven witches and barrow-wights carry it, and the old places give it up |
 
 Each thing in the satchel says where it is found when you point at it (*hag's eye: coven witches, in the marshes after dark*). The brews page names what each brew takes (*1 hag's eye, 1 mandrake*), red where you are short, and under it where the first thing lacking is found. The tips of **BREW**, **CUT** and **ARMY** say where each thing is found too.
+
+**When the essence runs short.** A spell you have not the essence for still goes if the satchel holds something to burn for it, one find a cast: hexes burn a cult sigil first, the other paths grave ash first, and a bone charm only when neither is left. The slot shows the find it will burn instead of its cost, and its tip says so (*8 essence: short, so it burns 1 grave ash (of 7)*). With the essence for it, a spell takes the essence and nothing else.
+
+**A grimoire, read.** While you carry a grimoire, **FORGE & MAGIC**, **LORE** has **READ A GRIMOIRE** under the pages. The dead witch wrote of an old place: the nearest you have not found goes on your maps (one whose page you lack first), and its page goes into the grimoire. Go there for what it keeps. A grimoire read is spent; grimoire studies and runestone wards still want theirs.
 
 **Runes** are cut at home, once the town has a forge, from the grimoire's runes page: five for a blade and three for a coat. A blade rune and a coat rune can be cut into your own, and a blade rune and a coat rune into **every soldier's** at once, for three times as much. Cutting another in its place takes the first one out. A rune glows in the blade's sweep, and on a coat after dark. A rune is begun at the forge and cut only while you stand by it: about twenty seconds for your own, three quarters of a minute for every soldier's. Walk away and it waits for you; **STOP** gives back its reagents and ember.
 
@@ -966,6 +970,12 @@ Hold **E** at a heartwood oak, a silverleaf bush, a bog-iron pool, a nightshade 
 | **EMBER-HEART HEARTHSTONE** | 2 ember-hearts, 2 relics | the fire eats 30% less wood |
 | **HIDE LINING** | 4 hides, 4 food | 5% more armour |
 | **BONE CHARMS** | 2 bone charms, 2 food | the nights fall 10% lighter |
+| **FANG COLLARS** | 1 dire fang, 2 iron (a kennel must stand) | the beasts of the kennel bite a quarter harder |
+| **FUR CLOAKS** | 1 dire pelt, 4 food (a forge must stand) | after dark the builders and the recruits keep three-quarter pace, not half |
+| **MANDRAKE SALVES** | 1 mandrake, 6 food | the town's salves mend 30% more |
+| **BLACKSTEEL HEADS** | 1 blacksteel, 6 iron (a forge must stand) | your soldiers strike 10% harder |
+
+Everything in the satchel is good for something from the day it is found. Point at a find, in **FINDS** or in the grimoire's satchel, and the last line of its tip says what it is for now (*now: fang collars, in FINDS (T)*), or what its first use waits for (*next: fur cloaks: needs a BLOOMERY*). When a find first goes into the satchel, the line that says so names what it goes into and where: *It goes into fang collars: THE TOWN, FINDS (T).*
 
 ### The pack mule
 
@@ -1077,7 +1087,7 @@ The other wardens empty them too, and carry off what was kept there.
 
 - the land and its rivers and roads, and the dark over what nobody of yours has seen (thinner once the council knows cartography);
 - the places you know, the waystones (lit or cold), and the walls and a gateway on each road;
-- your fire, any shadow rift and raids on the road;
+- your fire, any shadow rift, the cairns where rifts were sealed, and raids on the road;
 - you, and a **gold flag** where the task at hand is.
 
 The wheel (or **+** and **-**) brings it nearer or takes it further off. The arrows, **W A S D** or a drag look about, and **Space** (or **YOU**) comes back to where you stand. Point at a mark to know what it is; on a phone, touch it.
@@ -1092,7 +1102,11 @@ Beside the map: **THE TASK AT HAND** (click it, and the map goes to the gold fla
 
 ![The war table, one tab over from the map: what is known of the country, a den to hunt, and a party on the road](pictures/hearth_table.jpg)
 
-The war table is one tab over from the map: **M**, then **Tab** (or click **WAR TABLE** at the top; on a phone, **WAR TABLE** opens it straight away). It lays the whole country on one board, and the day still waits. The squares you have walked are lit, each with its name over it, clear of the marks. A shadow rift is marked even in the dark, with its region's name. A place that **WORD ON THE ROAD** names, where nobody of yours has been, wears a **!** pin; point at it for what was said. Click a place, or a stretch of ground, and choose what is to be done there; choose who goes (**1 2 3**, **4** for the pack, and for **SCOUT**, **5**: **FOLK**, one of your folk); and **SEND THEM** (or **Enter**).
+The war table is one tab over from the map: **M**, then **Tab** (or click **WAR TABLE** at the top; on a phone, **WAR TABLE** opens it straight away). It lays the whole country on one board, and the day still waits. The squares you have walked are lit, each with its name over it, clear of the marks. A shadow rift is marked even in the dark, with its region's name. A cairn marks where each rift was sealed, its depth beside it. A place that **WORD ON THE ROAD** names, where nobody of yours has been, wears a **!** pin; point at it for what was said. Click a place, or a stretch of ground, and choose what is to be done there; choose who goes (**1 2 3**, **4** for the pack, and for **SCOUT**, **5**: **FOLK**, one of your folk); and **SEND THEM** (or **Enter**).
+
+Under the tabs, one line says what is coming: *next raid: not before this evening (Dagny); blood moon: day 6; rift: open, Greyshaw*. The next raid is the earliest the wardens could come by the rules they keep. When a shadow rift opens, no warden's raid starts for half a day (*the dark is busy elsewhere*), none comes the day before a blood moon, and on the moon's night its own raid is the only one. Each warden's own line under **THE OTHER WARDENS** keeps the same rules (*Sek musters about 9: not before this evening*), said whole, over two lines where it must be.
+
+![The war table's line under its tabs: when the next raid can come, the next blood moon, and the open rift](pictures/hearth_moon_next.jpg)
 
 **TRAVEL HERE.** On the card of a region with a lit waystone, or of a place the road goes (one you hold, or cleared and quiet), **TRAVEL HERE** opens THE ROAD with that place chosen, while you stand where the road can be taken from. Greyed, it says why not (*Not with foes this near. Deal with them, or get clear of them first.*).
 
@@ -1219,9 +1233,13 @@ When it is over, a card tells it: who came, how many of them lie in the street a
 
 - Crush their raid (two in three of them dead), and their rider pays you: iron, food and wood, for four days of peace.
 - Break a raid of theirs, and the rider ahead of their next band is cowed: it offers peace and a cart of iron instead of a demand.
-- Every second beating also earns a rider of peace after the raid. It is let go after two days, or if they have sacked you since.
+- Every second beating also earns a rider of peace after the raid. Once a peace has run its course, two more beatings earn another: peace can come again. A rider of peace is let go after two days, or if they have sacked you since.
 
 While a peace holds, their people will not touch yours, and yours must not touch theirs: break it and they will not forget. Anyone of yours they carried off comes home with the peace. A peace made while their raid is on the road calls it home. No two peaces end on the same day, and none ends during a raid.
+
+The evening before a peace ends, the feed says so (*Ilse's peace ends at dawn.*). While it holds, the war table says *at peace until day 9*. Once it is over, **TERMS** is there again.
+
+**Their lords.** A warden who leads a raid in person and is carried off your field sits out two days. It costs their hall at once, and the same line says so (*It costs Coldharbour: strength 8 to 7, and their next band comes smaller.*). Their next band comes a quarter smaller, and the watch's count and the raid's card both say by how many (*2 fewer since Aske was carried off your field*). A warden carried off three times loses heart. Their next rider offers you a choice: a long peace of eight days with a cart of iron, or tribute (twice what a cowed rider pays, with four days of peace). And while a warden who has been beaten at your gate at least twice lies abed with their strength spent (1.5 or less), their steward rides in and offers you the hall. **TAKE THE HALL** makes it yours, as if you had stormed it: its carts, its land, and one hall fewer to take. **LET THEM KEEP IT**, and nothing more is asked until their lord is carried off again.
 
 ![Terms: sue for peace, or ask for them](pictures/hearth_terms.jpg)
 
@@ -1270,7 +1288,11 @@ The realm goes on while you play: its hearths grow, raid each other, raise their
 
 ## How it is played
 
-When you forge a world (**FORGE A NEW WORLD**), **PLAY** chooses how its hearth is played. A town opened from the title with **ENTER THE HEARTH**, and every town begun before, is a **HEARTHKEEPER**'s. **THE TOWN**, **LEGACY** says which way a town is played.
+**NEW TOWN** on the title opens **FORGE A NEW WORLD**. Its four big cards are the four ways a town can be played, each with its name, one line, and what it changes (said from the game's own numbers, so it is always true). Click one to choose it. Above them are **THE LAND**, the words the land grows from (**ROLL** gives other words, and under them stand the names of what that land is: point at one and it says what it does), and **DIFFICULTY** (see *How hard*). **FORGE WORLD** makes the town and lights its fire. Every town begun before is a **HEARTHKEEPER**'s.
+
+**YOUR TOWNS** on the title lists every town kept here, each with its way in that way's colour, its day, its fire and when it was last played: **LOAD** opens one, **DELETE** throws one away (it asks first). In a town, the menu (**Esc**) has **QUIT TO TITLE**, which saves first, and its **THIS WORLD** tab begins with **PLAYED AS**: the town's way, its line and what it changes, over the names of its land. **THE TOWN**, **LEGACY** says it too.
+
+![FORGE A NEW WORLD: the land and its names, how hard, and the four ways to play as cards](pictures/hearth_forge.jpg)
 
 | Way | What changes |
 | --- | --- |
@@ -1279,7 +1301,7 @@ When you forge a world (**FORGE A NEW WORLD**), **PLAY** chooses how its hearth 
 | **NOMAD COVEN** | a wagon and a portable brazier from the start. The wagon follows you like a pack mule (no stables wanted) and carries 40 more; every load you gather gives one more; and the coven pitches camp out in the country (below). Raids come half as often. The store begins with 20 more food |
 | **LAST HEARTH** | survival. Raids come 40% more often and 30% bigger, the fire eats 60% more wood, the town eats a quarter more, and a blood moon rises every fourth night. Let the hearth stay cold for a whole day and it is over: all that is left is to rekindle the ember |
 
-**How hard.** Beside **NEW TOWN** on the title is how hard the country is for the next town: **EASY**, **NORMAL** (as it was made) or **HARD**. Click it to change it; point at it and it says what that means. The town keeps it, and the menu (**Esc**, **SETTINGS**, **DIFFICULTY**) shows the town's own and changes it from then on. It sets the health and the harm of everything not yours (as each is born), how many come to a raid, how far off the horn is heard, how long the hurt lie abed, and what a fall costs: **EASY** foes have a fifth less health and do a quarter less harm, raids are a quarter smaller and heard half as far again; **HARD** foes have a fifth more of both, raids are a quarter bigger and heard later, wounds keep soldiers abed longer and a fall costs half as much again. A town begun before keeps **NORMAL**.
+**How hard.** In the forge, **DIFFICULTY** is how hard the country is for the new town: **EASY**, **NORMAL** (as it was made) or **HARD**, with what the chosen one means under it. The town keeps it, and the menu (**Esc**, **SETTINGS**, **DIFFICULTY**) shows the town's own and changes it from then on. It sets the health and the harm of everything not yours (as each is born), how many come to a raid, how far off the horn is heard, how long the hurt lie abed, and what a fall costs: **EASY** foes have a fifth less health and do a quarter less harm, raids are a quarter smaller and heard half as far again; **HARD** foes have a fifth more of both, raids are a quarter bigger and heard later, wounds keep soldiers abed longer and a fall costs half as much again. A town begun before keeps **NORMAL**.
 
 **The coven's camp.** Out in the country (not in the town, nor under a stronghold's walls, nor with enemies about), with the wagon at your heel, hold **E** behind it to **pitch camp**: the coven's brazier and a tent. While it stands, the wild keeps off its ground as it does at a lit waystone, whoever of yours rests by it mends, and if you fall near it you wake there. Hold **E** behind the wagon somewhere else to **move the camp** there, or at the camp to **strike** it. There is one camp at a time, and it is kept with the town.
 
@@ -1300,27 +1322,54 @@ Once the fire is raised to a **great fire**, the town must choose who keeps it. 
 
 ### The blood moon
 
-On its day (from the sixth day, then every seventh in a hearthkeeper's town and a coven's, every fourth in the last hearth, never in a realm builder's), a **blood moon** rises at dusk. The night goes red. The dark's own come down both roads for the hearth, four of them and one more for each level of the fire (twelve at most): dire wolves, wraiths and cultists, and black knights once the town is a beacon. They fight whatever of yours they meet, and at the hearth they tear at its fire, which burns down the faster for it. From a campfire up, a rival warden's raid rides with them, a big one. Keep the fire burning until dawn and the moon sets: whatever of the dark is left goes, and the town is given **2 relics, 10 ember and an ember-heart crystal**. If it sets on a cold hearth, nothing is given. **THE TOWN**, **LEGACY** says when the next one rises.
+On its day (from the sixth day, then every seventh in a hearthkeeper's town and a coven's, every fourth in the last hearth, never in a realm builder's), a **blood moon** rises at dusk and lasts until dawn. You are warned: the evening before, the news says *Tomorrow night the moon rises red*, and on its day the strip under the top bar says so, then *THE BLOOD MOON: AT DUSK*. The night goes red, and the dark comes down both roads in three **howls**, each bigger than the last: at the rising, about a third of the way through the night and about two thirds of the way (sooner if the field stands empty). How many come depends on the fire (six, and two more for each level) and on what the town can hold: half one more for each soldier fit to fight, one for each tower and half one for each level of the wall, thirty at most. Dire wolves, wraiths and cultists come, and corrupted knights once the fire is a high beacon. Some make for the hearth and tear at its fire. Some make for the houses, and enough blows tear one down a level. Some make for the store and spoil food and wood.
+
+With every howl, a **bog wraith** goes straight for the fire: *A wraith is at the fire!* An arrow at the edge of the screen points to it. Let it stand there and it puts the fire out, and you light it again by hand with wood (hold **E** at the hearth). Soldiers posted in the town turn for it after a while, and for the dark at a house once the house has taken a beating. The last howl brings **the hollow warden**, a champion with a bar of its own. It comes for you, past your soldiers. From a campfire up, if a rival warden can ride, their raid comes with the moon, a big one, and the rising's banner names them; with every rival at peace, it says no warden rides with them.
+
+![A blood moon at night: a wraith is at the fire, and the arrow at the screen's edge points to it](pictures/hearth_moon_wraith.jpg)
+
+Keep the fire burning until dawn and the town is given **2 relics, 10 ember and an ember-heart crystal**, and more for how it went: a relic if the dark never took a quarter of the fire, 5 ember if not a roof was lost, and an ember-heart crystal if the hollow warden fell. The card says what was lost too. If it sets on a cold hearth, nothing is given. A warden alone can't hold all of it; soldiers and a tower can. **THE TOWN**, **LEGACY** says when the next one rises.
 
 ### Shadow rifts
 
-Once the town is a **beacon**, or as soon as you take a stronghold, a **shadow rift** tears open somewhere far out in the country. The war table shows where. It is a ring of broken black stones about a purple heart, with three gaps to come in by, and each has one or more **mutators**, more the deeper it goes (three at most):
+Once the town is a **beacon**, or as soon as you take a stronghold, a **shadow rift** tears open somewhere far out in the country, never more than about 600 paces from its region's waystone. You are shown where at once:
+
+- an arrow at the edge of the screen (*THE RIFT: 1,400 paces north-west*);
+- a pip at the edge of the corner map, pointing at it;
+- a line on the task's card (*A RIFT IS OPEN: Kettle Fell, depth 1 (M shows where)*);
+- its mark on the map and the war table, even in the dark;
+- in THE ROAD's list, the waystone it lies by (*the waystone of Kettle Fell (a shadow rift near)*).
+
+Its mark's tip says how far that waystone is, and whether THE ROAD goes there yet. It is a ring of broken black stones about a purple heart, with three gaps to come in by. Each rift has one or more **mutators**, more the deeper it goes (three at most):
 
 | Mutator | What it does |
 | --- | --- |
-| **FRENZY** | they hit harder and move faster |
-| **IRON** | they are tougher, and armoured |
-| **SWARM** | half as many again, and frailer |
-| **GLOOM** | the dark inside the ring is deeper |
-| **BLIGHT** | standing in it eats at you |
+| **FRENZY** | they strike 30% harder and move 15% faster |
+| **IRON** | they are 40% tougher, and their armour turns 10% more of each blow |
+| **SWARM** | 50% more of them, each 30% frailer |
+| **GLOOM** | it is 32% darker in the ring, and 120 paces out from it |
+| **BLIGHT** | standing in the ring eats 1 health every 0.75 s |
 
-Step inside the ring and the rift **wakes**: three waves come out of it one after another, three foes in the first depth's waves and one more for each depth past it (nine at most), each depth harder and tougher than the last, witches and black knights from the third depth, and now and then a bone golem from the fifth. Once the last wave is down, hold **E** at its heart to **seal** it: ember and relics to the store and blacksteel to the satchel, more the deeper it was, and an ember-heart crystal at every third depth. The next rift opens a day later, one depth deeper. Fall inside it, or walk well away from it, and what came out goes back in: the rift waits, still open, for you to come back.
+Step into the ring and it **asks first**, and the day waits while you choose. Its card gives its depth, its three waves and how many come in each, how much harder its depth makes them, each mutator in numbers, and what sealing it gives. **STEP IN** wakes it. **NOT YET** (or **Esc**) leaves it asleep until you step out of the ring and in again, or press **E** at its heart. Three foes come in each of the first depth's waves, and one more for each depth past it (nine at most). Each depth past the first adds 18% to their toughness and 8% to the weight of their blows. Witches and black knights come from the third depth, and now and then a bone golem from the fifth. While a wave is up, the top of the screen counts it (*THE RIFT: WAVE 2 OF 3 · 3 LEFT*). Between waves there is a breath of six seconds, counted down (*THE RIFT: 1 OF 3 HELD · WAVE 2 IN 5*), while the dark gathers at its heart.
+
+A wave cleared is **held**. Fall inside the rift, or walk well away from it, and only the wave you were in goes back in: *THE RIFT: 1 OF 3 HELD, wave 2 of 3 waits for you*. The next time you step in, wave 2 comes first. A fall inside the ring leaves your pack at its edge, just out past its walls. Once the last wave is down, the rift waits for you whatever happens. Hold **E** at its heart to **seal** it: ember and relics go to the store and blacksteel to the satchel, more the deeper it was, with an ember-heart crystal at every third depth. The banner says what it gave and what is next: *the next rift opens tomorrow, at depth 2, somewhere in the far country (M will show it)*. Where it stood, a **cairn** is left with its depth: on the land, on the map (*where a rift was sealed*), and on the war table with the depth beside it.
+
+![Stepping into a rift of depth 2: its waves, what its depth and each mutator do, in numbers, what sealing it gives, and STEP IN or NOT YET](pictures/hearth_rift_card.jpg)
 
 ### Rekindle the ember
 
-The town's **ember** is worth something: 2 for each level of the fire, 2 for each tier, 2 for each stronghold taken, 1 for each depth of the deepest rift sealed, 1 for each blood moon weathered, and 1 for every ten days. **THE TOWN**, **LEGACY** shows what it is worth now.
+The town's **ember** is worth something: 2 for each level of the fire, 2 for each tier, 2 for each stronghold taken, 1 for each depth of the deepest rift sealed, 1 for each blood moon weathered, and 1 for every ten days. **THE TOWN**, **LEGACY** shows what it is worth now. Rekindled at **THE UNDYING FIRE** (VI), it is worth half as much again.
 
-Once the fire is **THE UNDYING FIRE**, or every warden's hall is taken, or a last hearth has gone cold, **REKINDLE THE EMBER** carries it into a new realm. The old world is kept in your list just as it is, its ember marked as passed on, and a new world is forged in the same way of play, with the same name and the next number after it. The ember is banked: the embers it was worth, with any banked before, are kept from realm to realm, and buy **heirlooms** at **THE TOWN**, **LEGACY** that every realm after keeps:
+**REKINDLE THE EMBER** carries the town's ember into a new realm once any of these is true:
+- the fire has been a **HIGH BEACON** (V) for three days (raised to **THE UNDYING FIRE**, VI, it may be rekindled at once);
+- a second blood moon has been weathered with the fire at a **BEACON** (IV) or higher;
+- a rift of depth 3 has been sealed;
+- every warden's hall is taken;
+- a last hearth has gone cold.
+
+Until then, **LEGACY** gives the next step in one line: *REKINDLE: fire V (you are at IV): wood 40/80, stone 40/180, ..., a MOOT HALL*, and once the HIGH BEACON stands, the day it will be ready (*REKINDLE: on day 12, when the HIGH BEACON has burned 3 days*). Once it can be done, LEGACY says what the ember is worth now and at VI: *rekindle now: worth 17; at VI: worth 32*. The button's tip says what the next realm will be: *New Realm+1: the dark is 10% stronger; you keep your heirlooms*. An heirloom's tip spells out its price: *3 embers, of the 17 banked*.
+
+The old world is kept in your list just as it is, its ember marked as passed on, and a new world is forged in the same way of play, with the same name and the next number after it. The ember is banked: the embers it was worth, with any banked before, are kept from realm to realm, and buy **heirlooms** at **THE TOWN**, **LEGACY** that every realm after keeps:
 
 | Heirloom | Each level | Embers |
 | --- | --- | --- |
@@ -1330,6 +1379,8 @@ Once the fire is **THE UNDYING FIRE**, or every warden's hall is taken, or a las
 | **THE FIRST HEARTHSTONE** | the fire eats 15% less wood | 4, 8 |
 
 Each realm after the first is a **New Realm+**: the dark is 10% stronger for each one (its creatures tougher and harder-hitting), and the ember is worth a quarter more for each.
+
+![THE TOWN, LEGACY: how the town is played, its trials, what the ember is worth now and at VI, REKINDLE THE EMBER, and the heirlooms with their prices](pictures/hearth_legacy.jpg)
 
 ## On a phone or tablet
 

@@ -87,7 +87,8 @@ for step in range(5):
         t.check('the row for the ' + kind + ' is there, lit, with its price', bool(row), [q[0] for q in t.tags() if q[0].startswith('btn:build')])
         if not row: break
         t.click(row[0][1], row[0][2]); t.js("render(1)")
-        spot = t.pg.evaluate("(k) => { const R = hKindRoom(k, 1); if (!R.n) return null; const m = hMid(); R.spots.sort((a, b) => Math.hypot(a[0] - m, a[1] - 184) - Math.hypot(b[0] - m, b[1] - 184)); return R.spots[0]; }", kind)
+        # (the nearest free ground the player can see: on the screen, and not under the top bar, the dock or a card)
+        spot = t.pg.evaluate("(k) => { const R = hKindRoom(k, 1); if (!R.n) return null; const m = hMid(); const seen = s => { const ux = (s[0] - TOWN.vl) * TOWN.z / VS.ui, uy = (s[1] - TOWN.vt) * TOWN.z / VS.ui; return ux > 24 && uy > 24 && ux < VS.uw - 24 && uy < VS.uh - 24 && !HITS.some(h => h.fn !== hWorldClick && h.w * h.h < VS.uw * VS.uh * .5 && ux >= h.x - 6 && ux < h.x + h.w + 6 && uy >= h.y - 6 && uy < h.y + h.h + 6); }; const S = R.spots.filter(seen); S.sort((a, b) => Math.hypot(a[0] - m, a[1] - 184) - Math.hypot(b[0] - m, b[1] - 184)); return S[0] || null; }", kind)
         t.check('free ground for the ' + kind + ' is known', bool(spot), spot)
         if not spot: break
         p = t.pg.evaluate(AT, spot); t.click(p[0], p[1]); t.js("render(1)")

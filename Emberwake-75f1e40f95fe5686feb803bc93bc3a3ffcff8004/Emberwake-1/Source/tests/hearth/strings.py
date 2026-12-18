@@ -125,7 +125,10 @@ horn = t.js("(() => { const L = TOWN.log.find(e => e.text.startsWith('The watch 
 nm = t.js("[HS.rivals[0].n, HS.rivals[0].hold]")
 t.check('and the watch calls it so: "%s\'s men from %s are on ..."' % tuple(nm), r and horn.startswith("The watch calls it: %s's men from %s are on " % tuple(nm)), horn)
 t.until("!HS.raid || HS.raid.st === 'on'", 20000, 10)
-t.js("(() => { for (const u of HU.list) if (u.team !== 0) u.gone = true; return 1; })()"); t.until("!HS.raid", 3000, 10); t.step(5)
+t.js("(() => { for (const u of HU.list) if (u.team !== 0) u.gone = true; return 1; })()"); t.until("!HS.raid", 3000, 10)
+# (the rival set abed above is up again: abed, with their hall's strength spent, their steward would ride in to offer it,
+# a question that holds the day and hides the hearth's prompt read below: brief 9.6, 89-peace.js)
+t.js("(() => { const rv = HS.rivals[0]; rv.down = 0; if (rv.owe === 'yield') rv.owe = null; return 1; })()"); t.step(5)
 t.js(QUIET); t.step(5)
 
 # ---------------- the keys moved: use to Y, BUILD to N, FORGE & MAGIC to I ----------------
@@ -134,8 +137,8 @@ r = t.js("[hKeyE(), hKeyAfter('build'), hGrimKey(), hKey('quests')]")
 t.check('the words for the keys follow the table: Y, (N), I', r == ['Y', ' (N)', 'I', 'J'], r)
 g = t.js("(() => { const D = HB.kennel; return hGoalBuild('kennel', 'BUILD A KENNEL', 'a test').hint; })()")
 t.check("a goal ready to build says the key BUILD is on now: 'ready: open BUILD (N)'", g == 'ready: open BUILD (N)', g)
-r = t.js("(() => { TOWN.feed.length = 0; const k = HREAG_K.find(k => k !== 'wisp' && !HS.witch.told['rg' + k]); hReagAdd(k, 1); return TOWN.feed[0] && TOWN.feed[0].text; })()")
-t.check('a find for the grimoire names the key FORGE & MAGIC is on: (I)', r and '. The grimoire (I) says what it is good for.' in r, r)
+r = t.js("(() => { TOWN.feed.length = 0; const W = HS.witch; delete W.told.rgeye; W.bag.root = Math.max(1, W.bag.root | 0); hReagAdd('eye', 1); return TOWN.feed[0] && TOWN.feed[0].text; })()")
+t.check('a find names where it goes, on the key FORGE & MAGIC is on: (I)', r and r.endswith(': FORGE & MAGIC, BREWS (I).'), r)   # (9.11: what it goes into and where, 88-satchel.js; a hag's eye and a mandrake: an essence philtre)
 # (by the hearth: the prompt's keycap, the dock's, and the first day's strip of keys. The strip stands only where it fits
 # whole: a wide window, 800 across as the HUD counts)
 t.pg.evaluate(WALK, [t.js("hMid()"), t.js("HPLAN.fire + 14"), 900]); t.step(10)

@@ -283,7 +283,7 @@ function hRaidPlan(wantK, wantRi, wantN) {
   if (k === 'fire' && !hBurnPick(hMid())) k = 'assault';
   // (4.3: only the soldiers who can fight count, and a raid is never bigger than what the town can field: BALANCE_CONFIG.econ.raid.cap)
   const E = BALANCE_CONFIG.econ.raid, fit = hFitN(), want = clamp(round(E.base + rv.str * E.str + S.fire * E.fire + min(E.armyMost, fit) * E.army + min(E.wonMost, S.won) * E.won + rv.grudge * E.grudge), E.min, E.most), most = max(E.min, round(fit * E.cap.per + E.cap.warden + hWallLv() * E.cap.wall));
-  const size = wantN ? wantN : max(E.min, round(min(want, most) * hRaidSizeK())), G1 = [], G2 = [];   // (hRaidSizeK: the Last Hearth, a blood moon, a realm made new: 61-modes.js, 62-endgame.js)   // (BALANCE_CONFIG.econ: no longer without end)
+  const size = wantN ? wantN : hLordThin(rv, max(E.min, round(min(want, most) * hRaidSizeK())), k), G1 = [], G2 = [];   // (hRaidSizeK: the Last Hearth, a blood moon, a realm made new: 61-modes.js, 62-endgame.js. 9.6: hLordThin, the smaller after their lord was carried off: 89-peace.js)   // (BALANCE_CONFIG.econ: no longer without end)
   // which road: their own; but the sly, and thieves, take whichever is not shut
   // (a road held by a stronghold of yours is not one they can come down: they go round by the other. 53-conquest.js)
   let side = hFlankHeld(from) ? -from : from; if ((tr === 'sly' || k === 'thieves') && hGateUp(side) && !hGateUp(-side) && !hFlankHeld(-side)) side = -side;
@@ -316,7 +316,7 @@ function hRaidHorn(R) {
   B.re = () => HS.raid === R && R.st === 'march';   // (if it waited behind another banner, it shows only while they are still on the road)
   if (tower) B.sub += '. ' + hRaidOddsLine(R);   // (1.5: how it would go, from the numbers the fight uses, when the watch can count them: 66-odds.js)
   hRaidAlert(R, B); G.banner = B;   // (far from home: how far it is and which way, and the way back offered. 64-waking.js. The banner is whole before it shows: now: 1, it goes up at once, 05-physics/1-bodies.js)
-  hSay((tower ? 'The watch calls it: ' + hRaidWho(rv) + (hLordUp(rv) ? ' is' : ' are') + ' on ' + road + ', ' + R.n0 + ' strong' : 'A horn. Something is coming down ' + road) + ', making for ' + gate + ': about ' + eta + 's off.' + (fast ? ' The day slows to 1x.' : ''), '#ff9a8a', { imp: 1 });
+  hSay((tower ? 'The watch calls it: ' + hRaidWho(rv) + (hLordUp(rv) ? ' is' : ' are') + ' on ' + road + ', ' + R.n0 + ' strong' + hLordThinSay(R) : 'A horn. Something is coming down ' + road) + ', making for ' + gate + ': about ' + eta + 's off.' + (fast ? ' The day slows to 1x.' : ''), '#ff9a8a', { imp: 1 });
   R.news = hNews(hRaidNews(R, rv), '#ff9a8a');   // (6.11: on the news board from the horn on, made good when it ends: hRaidEnd)
   if (!S.told.raid) { S.told.raid = 1; hNarrate('They have seen your light. Squads at their posts stand to the road it comes by. ' + (mobileDevice ? "Touch a squad's row to give it an order; COMMAND shows" : 'Hold ' + hKeyLetter('orders') + ' to give an order; ' + hKeyLetter('view') + ' shows') + ' the whole field from above, and slows the day while you look.', () => !!HS.raid); }   // (6.15: only while the raid it speaks of is still coming, or on)
 }
@@ -611,6 +611,8 @@ function hTruceBreak(r) { if (!r.truce) return; r.truce = 0; delete HU.truce[3 +
 // a rider comes (63-director.js hEnvoyTick): the cards are built there (4.10). R: the band it rides ahead of, if any
 function hEnvoy(r, kind, R) {
   if (kind === 'terms') return hTermsAnswer(r);   // (the answer to ASK FOR TERMS)
+  if (kind === 'yield') return hRiderYield(r);   // (9.6: their lord abed, their steward yields the hall: 89-peace.js)
+  if (kind !== 'debt' && hHeartGone(r)) return hRiderHeart(r, R);   // (9.6: a lord carried off three times: whatever the rider came for, a long peace or tribute)
   if (kind === 'cowed') return hRiderCowed(r);   // (after a crushing defeat they pay you)
   if (kind === 'peace') return hRiderPeace(r);   // (peace earned by a second beating)
   if (kind === 'meek') return hRiderMeek(r, R);   // (ahead of the band of a rival whose last band you broke)

@@ -133,12 +133,20 @@ function worldSwatch(m) {
   x.fillStyle = INK; x.fillRect(0, 0, 24, 1); x.fillRect(0, 15, 24, 1); x.fillRect(0, 0, 1, 16); x.fillRect(23, 0, 1, 16);
   if (WORLDS.sw.size > 60) WORLDS.sw.clear(); WORLDS.sw.set(k, cv2); return cv2;
 }
-const worldProg = m => (m.mode ? 'free forge' : m.v < 3 ? 'old world (will regrow)' : (m.e | 0) + ' of 3 embers') + ' - ' + fmtTime(m.played || 0);
-const worldKind = m => (m.land | 0) >= 4 && m.endless ? [traitsOf(m.seed).map(k => TRAITS[k].n.toLowerCase()).join(', '), '#6fb9c9']
+// (9.7: a hearth town's row says how it is played, in that way's colour, how far it has come and when it was last played;
+// an old world's says what it always did)
+const worldWayK = m => typeof HMODE_K !== 'undefined' && HMODE_K.includes(m.way) ? m.way : 'classic';
+function worldTownProg(m) {
+  const t = (m.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[m.tier | 0] ? HTIER[m.tier | 0].n.toLowerCase() : '', f = (m.fire | 0) > 0 && typeof HFIRE !== 'undefined' && HFIRE[m.fire | 0] ? HFIRE[m.fire | 0].n.toLowerCase() : '';
+  return ['day ' + max(1, m.day | 0), t, f ? 'fire: ' + f : ''].filter(Boolean).join(', ') + (m.savedAt ? ' - last played ' + agoWords(m.savedAt) : '');
+}
+const worldProg = m => m.hearth ? worldTownProg(m) : (m.mode ? 'free forge' : m.v < 3 ? 'old world (will regrow)' : (m.e | 0) + ' of 3 embers') + ' - ' + fmtTime(m.played || 0);
+const worldKind = m => m.hearth ? [HMODE_N[HMODE_K.indexOf(worldWayK(m))], HMODE_COL[worldWayK(m)]] : (m.land | 0) >= 4 && m.endless ? [traitsOf(m.seed).map(k => TRAITS[k].n.toLowerCase()).join(', '), '#6fb9c9']
   : [`${MODE_N[m.mode ? 1 : 0]} - ${m.endless ? (GEN_RANGE_N[m.size | 0] || 'Normal') + ' range' : SIZE_N[m.size | 0] || ''} - ${SHAPE_N[m.shape | 0] || ''}`, '#6a6485'];
-function worldsNew() { G.state = 'create'; Object.assign(FORM, { name: 'World ' + (SAVE.list.length + 1), seed: rollSeed(), dark: darkPre() }); UI.focus = 'name'; KIT.sy.forge = 0; sfx('ui'); }
+// (9.7: the forge is the title's NEW TOWN too: BACK goes back where it was opened from, the title or the list)
+function worldsNew() { MENU_PARENT.create = G.state === 'title' ? 'title' : 'worlds'; G.state = 'create'; Object.assign(FORM, { seed: rollSeed(), hmode: 0 }); UI.focus = null; KIT.sy.forge = 0; FORGE.t = -1e9; sfx('ui'); }
 function worldsPaste() { G.state = 'wpaste'; COOP.err = ''; G.worldNote = ''; sfx('ui'); }
-function worldsPlay(m) { if (!m) return; UI.confirm = null; openWorld(m); sfx('quest', 0); }
+function worldsPlay(m) { if (!m) return; UI.confirm = null; const p = openWorld(m); if (m.hearth && p && p.then) p.then(() => { if (G.state === 'play' && typeof onlineUpdatePlayers === 'function') onlineUpdatePlayers(); }); sfx('quest', 0); }   // (a town, as CONTINUE opens it: 16-hearth/99-boot.js hearthOpen)
 function worldsSee(j) { const v = WORLDS.vis || 1; if (j < UI.scroll) UI.scroll = j; else if (j >= UI.scroll + v) UI.scroll = j - v + 1; }
 // the ember pips of a world: lit ones flicker
 function worldPips(c, m, x, y) {
@@ -148,28 +156,29 @@ function worldPips(c, m, x, y) {
 }
 function worldRow(c, i, x, y, w, h) {
   const S = KIT.sizes, m = SAVE.list[i], narrow = menuMode() === 'narrow', sel = i === WORLDS.sel, name = String(m.name || 'World'), conf = UI.confirm === m.id;
-  krow(c, x, y, w, h, () => { WORLDS.sel = i; sfx('ui'); }, { sel, tag: 'row:world:' + m.id, hint: kb('Click PLAY to open ', 'PLAY opens ') + name + '.' });
+  krow(c, x, y, w, h, () => { WORLDS.sel = i; sfx('ui'); }, { sel, tag: 'row:world:' + m.id, hint: kb('Click LOAD to open ', 'LOAD opens ') + name + '.' });
   if (conf) {
     c.fillStyle = 'rgba(255,107,107,.14)'; c.fillRect(x, y, w, h); c.fillStyle = '#ff6b6b'; c.fillRect(x, y, 2, h);
     kconfirm(c, { x: x + 2, y: y + round((h - S.bh) / 2), w: w - 2 }, 'DELETE ' + fitText(name, w - 120) + '?', () => { deleteWorld(m.id); UI.confirm = null; WORLDS.sel = clamp(WORLDS.sel, 0, max(0, SAVE.list.length - 1)); sfx('brk'); }, () => { UI.confirm = null; sfx('ui'); });
     return;
   }
   c.drawImage(worldSwatch(m), x + 6, y + 4); worldPips(c, m, x + 7, y + 22);
-  const cw = KIT.T ? 48 : 40, pw = KIT.T ? 52 : 40, xw = KIT.T ? 30 : 18, g = S.gap, tx = x + 36;
+  const cw = KIT.T ? 48 : 40, pw = KIT.T ? 52 : 40, xw = narrow ? (KIT.T ? 30 : 18) : textW('DELETE') + 12, g = S.gap, tx = x + 36;
   const copy = () => { worldCopy(m); sfx('ui'); }, play = () => worldsPlay(m), del = () => { UI.confirm = m.id; WORLDS.sel = i; sfx('ui'); };
   if (narrow) {
-    drawText(c, fitText(name, x + w - 6 - tx), tx, y + 4, '#fff'); drawText(c, fitText(worldProg(m), x + w - 6 - tx), tx, y + 14, '#8b8fa3');
+    const [kind, kc] = worldKind(m), sub = m.hearth ? kind + ', day ' + max(1, m.day | 0) : worldProg(m);
+    drawText(c, fitText(name, x + w - 6 - tx), tx, y + 4, '#fff'); drawText(c, fitText(sub, x + w - 6 - tx), tx, y + 14, m.hearth ? kc : '#8b8fa3');
     const by = y + h - S.bh - 4, bx = x + 6, rw = w - 12 - xw - g * 2, aw = floor(rw * .42);
     kbutton(c, bx, by, aw, 'COPY', copy, { hint: 'Copy this world as text, to move it to another computer.' });
-    kbutton(c, bx + aw + g, by, rw - aw, 'PLAY', play, { main: true, hint: 'Open ' + name + '.' });
-    kbutton(c, x + w - 6 - xw, by, xw, 'X', del, { danger: true, hint: 'Delete ' + name + ' (you are asked first).' });
+    kbutton(c, bx + aw + g, by, rw - aw, 'LOAD', play, { main: true, hint: 'Open ' + name + '.' });
+    kbutton(c, x + w - 6 - xw, by, xw, 'DELETE', del, { danger: true, short: 'X', hint: 'Delete ' + name + ' (you are asked first).' });
     return;
   }
   const bx = x + w - 6 - xw - pw - cw - g * 2, room = bx - 6 - tx, by = y + round((h - S.bh) / 2), [kind, kc] = worldKind(m);
   drawText(c, fitText(name, room), tx, y + 3, '#fff'); drawText(c, fitText(worldProg(m), room), tx, y + 13, '#8b8fa3'); drawText(c, fitText(kind, room), tx, y + 23, kc);
   kbutton(c, bx, by, cw, 'COPY', copy, { hint: 'Copy this world as text, to move it to another computer.' });
-  kbutton(c, bx + cw + g, by, pw, 'PLAY', play, { main: true, hint: 'Open ' + name + '.' });
-  kbutton(c, bx + cw + pw + g * 2, by, xw, 'X', del, { danger: true, hint: 'Delete ' + name + ' (you are asked first).' });
+  kbutton(c, bx + cw + g, by, pw, 'LOAD', play, { main: true, hint: 'Open ' + name + '.' });
+  kbutton(c, bx + cw + pw + g * 2, by, xw, 'DELETE', del, { danger: true, short: 'X', hint: 'Delete ' + name + ' (you are asked first).' });
 }
 // the signed-in chip: the name opens the ledger, SIGN OUT signs out; right-aligned at rx
 function worldsChip(c, rx, y) {
@@ -188,7 +197,7 @@ function drawWorlds(c) {
   const F = menuFrame('worlds', 460, 29 + listH + 4 + noteH + foot + (heroChip ? 0 : chipH));
   menuHero(c, 'worlds', F);
   const store = SAVE.api ? (SAVE.status === 'syncing' ? 'syncing to your Emberwake account' : 'saved to your Emberwake account') : SAVE.db ? 'saved to your connected account' : 'saved in this browser';
-  const K = kcard(c, F.x, F.y, F.w, F.h, 'worlds', 'YOUR WORLDS', { foot: true, i: 0, right: narrow ? (SAVE.api ? SAVE.status === 'syncing' ? 'SYNCING' : 'ON EMBERWAKE' : SAVE.db ? 'IN YOUR ACCOUNT' : 'IN THIS BROWSER') : (c, rx, ry) => worldsChip(c, rx, KIT.T ? ry - 2 : ry) });
+  const K = kcard(c, F.x, F.y, F.w, F.h, 'worlds', 'YOUR TOWNS', { foot: true, i: 0, right: narrow ? (SAVE.api ? SAVE.status === 'syncing' ? 'SYNCING' : 'ON EMBERWAKE' : SAVE.db ? 'IN YOUR ACCOUNT' : 'IN THIS BROWSER') : (c, rx, ry) => worldsChip(c, rx, KIT.T ? ry - 2 : ry) });
   let top = K.by;
   if (narrow && ACCOUNT.active) {
     if (F.hero && F.hero.h >= 120) { const cy = round(F.hero.y + F.hero.h / 2) - 8 + 44; worldsChip(c, round(VS.uw / 2) + round((min(textW(ACCOUNT.active.name) + 14, 110) + S.gap + (KIT.T ? 64 : 56)) / 2), cy); }
@@ -196,18 +205,18 @@ function drawWorlds(c) {
   }
   const B = { x: K.x + 6, y: top, w: K.w - 12, h: K.footY - 4 - noteH - top };
   if (!n) {
-    textC(c, 'No worlds yet.', K.x + K.w / 2, top + 14, '#b9bdd0', 1, drawText);
+    textC(c, 'No towns yet.', K.x + K.w / 2, top + 14, '#b9bdd0', 1, drawText);
   } else WORLDS.vis = klist(c, B, n, rowH, worldRow).vis;
   if (note) kmsg(c, K.x + 8, K.footY - noteH, K.w - 16, note);
   const fy = K.footY + 5, x = K.x + 8, g = S.gap;
   if (narrow) {
     const bw = floor((K.w - 16 - g * 2) / 3);
-    kbutton(c, x, fy, bw, '+ NEW WORLD', worldsNew, { main: !n, short: '+ NEW', hint: 'Forge a new world.' });
+    kbutton(c, x, fy, bw, '+ NEW TOWN', worldsNew, { main: !n, short: '+ NEW', hint: 'Forge a new world, and a town in it.' });
     kbutton(c, x + bw + g, fy, bw, 'PASTE A WORLD', worldsPaste, { short: 'PASTE', hint: 'Add a world copied from another game.' });
     kbutton(c, K.x + K.w - 8 - bw, fy, bw, 'BACK', menuBack, { hint: 'Back to the home page.' });
   } else {
     const nw = KIT.T ? 112 : 104, bk = KIT.T ? 64 : 56;
-    kbutton(c, x, fy, nw, '+ NEW WORLD', worldsNew, { main: !n, hint: 'Forge a new world.' + kb(' (N)', '') });
+    kbutton(c, x, fy, nw, '+ NEW TOWN', worldsNew, { main: !n, hint: 'Forge a new world, and a town in it.' + kb(' (N)', '') });
     kbutton(c, x + nw + g, fy, nw, 'PASTE A WORLD', worldsPaste, { hint: 'Add a world copied from another game.' });
     const sx = x + nw * 2 + g * 2 + 8, room = K.x + K.w - 8 - bk - 8 - sx;
     if (room > 40) drawText(c, fitText(store, room), sx, fy + round((S.bh - 8) / 2), '#8b8fa3');
@@ -230,7 +239,8 @@ function forgeRoll() { FORM.seed = rollSeed(); FORGE.t = performance.now(); sfx(
 const DARK_N = ['GENTLE', 'TRUE', 'CRUEL'], DARK_D = ['easy', 'normal', 'hard'];
 // THE DARK starts where the player's own setting is, but never below TRUE: forging a world never makes a CRUEL player's game gentler
 const darkPre = () => max(1, DARK_D.indexOf(SETTINGS.diff));
-function forgeGo() { UI.focus = null; if (DARK_D[FORM.dark]) { SETTINGS.diff = DARK_D[FORM.dark]; saveSettings(); } HPEND.mode = HMODE_K[FORM.hmode | 0] || 'classic'; HPEND.carry = null; createWorld({ name: FORM.name.trim() || 'World', seed: FORM.seed, size: FORM.size, shape: FORM.shape, mode: FORM.mode, skin: FORM.skin, hearth: 1 }); sfx('quest', 0); }
+// (9.7: a hearth town, as the title's NEW TOWN always made one, played the way its card says; how hard is already kept)
+function forgeGo() { UI.focus = null; HPEND.mode = HMODE_K[FORM.hmode | 0] || 'classic'; HPEND.carry = null; createWorld({ name: 'Hearthhold', seed: FORM.seed, size: 1, shape: 0, mode: 0, skin: G.skin | 0, hearth: 1 }); sfx('quest', 0); }
 // ROLL throws 16 sparks off the seed box for 700 ms
 function forgeSparks(c) {
   const t = (performance.now() - FORGE.t) / 1000, ga = c.globalAlpha; if (t < 0 || t > .7) return;
@@ -240,6 +250,7 @@ function forgeSparks(c) {
   }
   c.globalAlpha = ga;
 }
+// (the old game's forge: forgeTraits, forgeLeft and forgeRight are kept with it; the hearth's own is drawCreate, below)
 // what this seed makes: the three traits, glowing a moment after a ROLL
 function forgeTraits(c, x, y, w) {
   const g = clamp(1 - (performance.now() - FORGE.t) / 300, 0, 1);
@@ -268,27 +279,76 @@ function forgeRight(c, x, y, w) {
   yy += 2 + klook(c, x, yy, w, { hat: false });
   return yy - y;
 }
+// ---------------- (9.7) the hearth's forge: four ways to play, how hard, and the land ----------------
+// The title's NEW TOWN opens it, and YOUR TOWNS' + NEW TOWN. It asks what a hearth town reads: which of the four ways it is
+// played (four cards, each with its one line and what it changes, said from its numbers: 16-hearth/61-modes.js), how hard
+// the country is (SETTINGS.hdiff, 16-hearth/73-difficulty.js: the title's own button for it is gone, one thing less on
+// the title), and the seed its land grows from, with the names of what that land is (each name's tip says what it does).
+// The old forge's NAME, RANGE, SHAPE, MODE, look and THE DARK (forgeLeft and forgeRight, above, kept with the old game)
+// are not asked: a hearth town never read them, every town is Hearthhold in the town's own words, and the old THE DARK
+// set the old game's difficulty, not the town's
+const FORGE_GAP = 4;
+// a card's height at width w; two by two, every card as tall as the tallest, so the four stand square (in one column,
+// each its own)
+const forgeWayOwnH = (k, w) => 6 + 11 + (wrapC(HMODE_LINE[k], w - 12).length + wrapC(hModeChanges(k), w - 12).length) * 9 + 1 + 5;
+const forgeWayW = (w, cols) => floor((w - FORGE_GAP * (cols - 1)) / cols);
+const forgeWayHs = (w, cols) => { const cw = forgeWayW(w, cols), H = HMODE_K.map(k => forgeWayOwnH(k, cw)), m = max(...H); return cols > 1 ? H.map(() => m) : H; };
+const forgeWaysH = (w, cols) => { const H = forgeWayHs(w, cols); let s = 0; for (let i = 0; i < H.length; i += cols) s += H[i] + FORGE_GAP; return s - FORGE_GAP; };
+function forgeWays(c, x, y, w, cols) {
+  const cw = forgeWayW(w, cols), H = forgeWayHs(w, cols); let cy = y;
+  HMODE_K.forEach((k, i) => {
+    const ch = H[i], cx = x + (i % cols) * (cw + FORGE_GAP), sel = (FORM.hmode | 0) === i, col = HMODE_COL[k];
+    krow(c, cx, cy, cw, ch, () => { FORM.hmode = i; sfx('ui'); }, { sel, tag: 'btn:way ' + k, hint: 'Play the new town as ' + (k === 'last' ? 'the' : 'a') + ' ' + HMODE_N[i].toLowerCase() + '.' });
+    let yy = cy + 6; drawText(c, HMODE_N[i], cx + 6, yy, col); yy += 11;
+    for (const l of wrapC(HMODE_LINE[k], cw - 12)) { drawText(c, l, cx + 6, yy, sel ? '#fff' : '#d8d4e6'); yy += 9; }
+    yy += 1; for (const l of wrapC(hModeChanges(k), cw - 12)) { drawText(c, l, cx + 6, yy, sel ? col : '#8b8fa3'); yy += 9; }
+    if (i % cols === cols - 1) cy += ch + FORGE_GAP;
+  });
+  return cy - FORGE_GAP - y;
+}
+// how hard: EASY, NORMAL, HARD, and what the chosen one means under it (the longest of the three is room kept)
+const forgeDarkH = w => 10 + KIT.sizes.sm + 4 + max(...HDIFF_K.map(k => wrapC(HDIFF_D[k], w).length)) * 9;
+function forgeDark(c, x, y, w) {
+  const k = hDiffNext(), N = HDIFF_K.map(q => HDIFF_N[q]);
+  drawText(c, 'DIFFICULTY', x, y, '#b9bdd0');
+  ksegment(c, x, y + 10, w, N, HDIFF_N[k], s => { SETTINGS.hdiff = HDIFF_K[N.indexOf(s)]; saveSettings(); }, { hints: HDIFF_K.map(q => 'A new town is ' + HDIFF_N[q] + ': ' + HDIFF_D[q] + '.') });
+  wrapC(HDIFF_D[k], w).forEach((l, i) => drawText(c, l, x, y + 10 + KIT.sizes.sm + 4 + i * 9, HDIFF_COL[k]));
+}
+// the land: its seed (ROLL for another), and the names of what it is, glowing a moment after a ROLL; each name's tip says
+// what it does
+const forgeLandH = w => (KIT.T ? 34 : 28) + forgeLandNames(w).length * 9 + 2;
+function forgeLandNames(w) {
+  const L = [[]]; let lw = 0; if (!String(FORM.seed || '').trim()) return [];
+  for (const k of traitsOf(seedFrom(FORM.seed))) { const s = TRAITS[k].n, sw = textW(s) + 8; if (lw && lw + sw > w) { L.push([]); lw = 0; } L[L.length - 1].push([k, lw]); lw += sw; }
+  return L;
+}
+function forgeLand(c, x, y, w) {
+  const S = KIT.sizes, rw = KIT.T ? 52 : 40, g = clamp(1 - (performance.now() - FORGE.t) / 300, 0, 1);
+  kfield(c, x, y, w - rw - S.gap, 'seed', 'THE LAND', 'random: type a word', { hint: 'The land grows from these words: the same words make the same land.' });
+  FORGE.x = x + round((w - rw) / 2); FORGE.y = y + 12;
+  kbutton(c, x + w - rw, y + 10 - (S.bh - S.fh) / 2, rw, 'ROLL', forgeRoll, { hint: 'Another land, said in words.' + kb(' (R)', '') });
+  const ly = y + (KIT.T ? 34 : 28), L = forgeLandNames(w);
+  if (g > 0 && L.length) { c.fillStyle = rgbaHex(KIT.col, .22 * g); c.fillRect(x - 3, ly - 2, w + 6, L.length * 9 + 3); }
+  L.forEach((row, j) => row.forEach(([k, dx]) => { const t = TRAITS[k], tx = x + dx, ty = ly + j * 9; drawText(c, t.n, tx, ty, TRAIT_COL[t.g]); if (kin(tx, ty - 1, textW(t.n), 9)) khint(t.n + ': ' + t.d + '.'); }));
+}
 function drawCreate(c) {
   menuBackdrop(c, 'create'); kview('create');
-  const S = KIT.sizes, narrow = menuMode() === 'narrow', fh = KIT.T ? 34 : 28, ch = S.ah + 6;
-  const leftH = fh * 2 + 6 + forgeTraitsH, rightH = ch * 5 + 2 + S.tileH + S.gap + 2, foot = S.bh + 10;
-  const F = menuFrame('create', 480, 29 + (narrow ? leftH + 8 + rightH : max(leftH, rightH)) + 6 + foot); menuHero(c, 'create', F);
-  const K = kcard(c, F.x, F.y, F.w, F.h, 'create', 'FORGE A NEW WORLD', { foot: true, i: 0 });
-  if (narrow) {
-    const B = { x: K.x + 1, y: K.by - 3, w: K.w - 2, h: K.footY - 2 - (K.by - 3) }, need = leftH + 8 + rightH + 6, sc = need > B.h;
-    let yy = K.by + 1 + (sc ? kscroll(c, B, need, 'forge') : 0);
-    yy += forgeLeft(c, K.x + 8, yy, K.w - 16) + 8; forgeRight(c, K.x + 8, yy, K.w - 16);
-    if (sc) kscrollEnd(c);
-  } else {
-    const lw = floor((K.w - 28) * .5), lx = K.x + 8, rx = lx + lw + 12, rw = K.x + K.w - 8 - rx;
-    forgeLeft(c, lx, K.by + 1, lw);
-    c.fillStyle = '#2b2740'; c.fillRect(rx - 6, K.by, 1, K.footY - K.by - 6);
-    forgeRight(c, rx, K.by + 1, rw);
-  }
+  const S = KIT.sizes, narrow = menuMode() === 'narrow', foot = S.bh + 10, W = 520, inner = menuFrame('create', W, 400).w - 16;
+  const two = !narrow, lw = two ? floor((inner - 12) * .5) : inner, rw = two ? inner - 12 - lw : inner, cols = two ? 2 : 1, waysH = forgeWaysH(inner, cols);
+  const topH = two ? max(forgeLandH(lw), forgeDarkH(rw)) : forgeLandH(inner) + 6 + forgeDarkH(inner), need = topH + 8 + 12 + waysH + 2;
+  const F = menuFrame('create', W, 29 + need + 6 + foot); menuHero(c, 'create', F);
+  const K = kcard(c, F.x, F.y, F.w, F.h, 'create', 'FORGE A NEW WORLD', { foot: true, i: 0 }), x = K.x + 8, iw = K.w - 16;
+  const B = { x: K.x + 1, y: K.by - 3, w: K.w - 2, h: K.footY - 2 - (K.by - 3) }, sc = need + 6 > B.h;
+  let yy = K.by + 1 + (sc ? kscroll(c, B, need + 6, 'forge') : 0);
+  if (two) { forgeLand(c, x, yy, lw); forgeDark(c, x + lw + 12, yy, iw - lw - 12); }
+  else { forgeLand(c, x, yy, iw); forgeDark(c, x, yy + forgeLandH(iw) + 6, iw); }
+  yy += topH + 8; drawText(c, 'HOW IT IS PLAYED', x, yy, '#b9bdd0'); yy += 12;
+  forgeWays(c, x, yy, iw, cols);
+  if (sc) kscrollEnd(c);
   forgeSparks(c);
-  const bk = KIT.T ? 64 : 60;
-  kbutton(c, K.x + 8, K.footY + 5, min(170, K.w - 24 - bk), 'FORGE WORLD', forgeGo, { main: true, hint: 'Forge it and step in.' });
-  kbutton(c, K.x + K.w - 8 - bk, K.footY + 5, bk, 'BACK', menuBack, { hint: 'Back to your worlds.' });
+  const bk = KIT.T ? 64 : 60, way = HMODE_N[FORM.hmode | 0] || HMODE_N[0];
+  kbutton(c, K.x + 8, K.footY + 5, min(170, K.w - 24 - bk), 'FORGE WORLD', forgeGo, { main: true, hint: 'Forge it, and light the fire: ' + way.toLowerCase() + ', ' + HDIFF_N[hDiffNext()].toLowerCase() + '.' });
+  kbutton(c, K.x + K.w - 8 - bk, K.footY + 5, bk, 'BACK', menuBack, { hint: MENU_PARENT.create === 'title' ? 'Back to the title.' : 'Back to your towns.' });
 }
 
 // ---------------- the intro and the loading screen ----------------

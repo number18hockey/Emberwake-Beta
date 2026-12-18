@@ -4,7 +4,8 @@
 # E at the hearth never takes the road, with somewhere lit to go or not, a foe near or not (8.12: THE ROAD is on the
 # hearth's card, TAKE THE ROAD, and a click on that opens it); the task at hand at the hearth is on its card. By a
 # house going up with one of your people beside you, "lend a hand" is held and "talk to" is a tap, both said, both done
-# with the one key; a word with someone never hides the work. The drill yard has its prompt. And the rules themselves,
+# with the one key; a word with someone never hides the work. The drill yard has its prompt, and the forge its own,
+# which opens its card at ARMS (the copper sword's task says to press E at it). And the rules themselves,
 # on what is in reach: the goal's thing first, a grey thing (the rest of the spoils with a full pack) never over one
 # that can be done (the road from your fort), named under it instead; a young one by a den you could also search: one
 # prompt, the other named.
@@ -110,6 +111,15 @@ if yard:
     t.js("TOWN.sel = null; 0")
 else:
     t.check('a drill yard in the grown town', False, yard)
+
+# ---------------- the forge (the copper sword's task: "press E at it, or FORGE, ARMS") ----------------
+t.js("(() => { HS.lots['3s'] = { k: 'forge', lv: 1, up: 0, b: 0, seed: 5, acc: 0 }; delete HS.ruins['3s']; hAssign(); return 1; })()"); t.step(10); t.js(QUIET)
+forge = t.js("(() => { const key = hKindOn('forge'); if (!key) return null; const [mx, by] = hLotAt(key); return [key, mx, by + 4]; })()")
+walk(forge[1], forge[2] + 6); n = near()
+t.check("by the forge: its own prompt, for arms and tools", n and n['label'] == 'the bloomery: arms and tools', n)
+t.js("HCARD.ftab = 0; 0"); tap_e()
+t.check('and a press on it opens its card at ARMS, where the copper sword is made', t.js("TOWN.sel") == forge[0] and t.js("HCARD.ftab") == 1, [t.js("TOWN.sel"), t.js("HCARD.ftab")])
+t.js("TOWN.sel = null; 0")
 
 # ---------------- the rules, on what is in reach (15-warden.js hNearPick) ----------------
 r = t.js("""(() => { const c = (label, sc, o) => Object.assign({ label, ref: label, sc, x: 0, y: 0, hold: 0, act: () => 0 }, o || {});

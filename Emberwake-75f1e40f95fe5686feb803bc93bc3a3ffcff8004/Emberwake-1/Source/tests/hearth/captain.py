@@ -6,9 +6,9 @@
 # DOWN is the one thing said. A rival's captain (or the rival in person) rides only once the town has a wall, or from
 # day 5; whoever leads a raid is named on its bar and has a boss bar; one left for dead stays home a while and the men
 # come alone, then comes again scarred, and it is said. The approach line says 'come back with iron' when you alone
-# would be no match for the captain. DIFFICULTY is chosen on the title beside NEW TOWN (by clicking it), kept with the
-# town, shown and changed in the pause menu, and it changes the fight: the captain's health and harm, and how the
-# careful warden comes out of it.
+# would be no match for the captain. DIFFICULTY is chosen when a town is forged (9.7: the title's NEW TOWN opens FORGE A
+# NEW WORLD, and it is chosen there by clicking), kept with the town, shown and changed in the pause menu, and it changes
+# the fight: the captain's health and harm, and how the careful warden comes out of it.
 import os, sys, re, json
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'helpers'))
@@ -25,7 +25,7 @@ t.check('the difficulties are in BALANCE_CONFIG, each with every multiplier, NOR
 t.check("EASY is easier on every count, HARD harder", all(DF['easy'][k] < 1 < DF['hard'][k] for k in ('foeHp', 'foeDm', 'raid', 'wound', 'fall', 'capHp')) and DF['easy']['warn'] > 1 > DF['hard']['warn'], DF)
 t.check("the captain's opening, its mending and when a rival's captain rides are in BALANCE_CONFIG", all(k in C['spent'] for k in ('cone', 'lane', 'ring')) and 0 < C['mend'] < 1 and C['raid']['day'] >= 1, [C['spent'], C['mend'], C['raid']])
 
-# ---------------- DIFFICULTY, chosen on the title by clicking, as a player would ----------------
+# ---------------- DIFFICULTY, chosen on the forge by clicking, as a player would ----------------
 pg = t.b.new_context(viewport={'width': 1280, 'height': 720}).new_page()
 pg.on('pageerror', lambda e: t.errs.append('PAGEERROR ' + str(e)))
 pg.goto(HEARTH_URL)
@@ -39,19 +39,21 @@ def pclick(name, start=False):
     if q:
         pg.mouse.click(q[1], q[2]); pg.evaluate("render(1); render(1)")
     return q
-q = ptag('btn:NORMAL')
-t.check('on the title, beside NEW TOWN, a button says how hard a new town is: NORMAL at first', q is not None and ptag('btn:NEW TOWN') is not None, [x[0] for x in pg.evaluate(TAGS)])
-if q:
-    pg.mouse.move(q[1], q[2]); tip = pg.evaluate("(() => { render(1); return TITLE_HOV.tip; })()")
-    t.check('over it, what it means is said under the boards', 'a new town is NORMAL' in tip and 'click to change' in tip, tip)
-pclick('btn:NORMAL')
-t.check('clicked, it says HARD (and EASY, and round again), and it is kept for next time', ptag('btn:HARD') is not None and pg.evaluate("SETTINGS.hdiff") == 'hard' and 'hdiff' in pg.evaluate("localStorage.getItem('ew_settings')"), [x[0] for x in pg.evaluate(TAGS)][:6])
-pg.mouse.move(5, 5); pg.evaluate("render(1)"); pg.screenshot(path=shot('hearth_title_difficulty.png'))
+t.check('the title has no button for it now: one thing less there', ptag('btn:NEW TOWN') is not None and not any(ptag(n) for n in ('btn:EASY', 'btn:NORMAL', 'btn:HARD')), [x[0] for x in pg.evaluate(TAGS)])
 pclick('btn:NEW TOWN')
+t.check('NEW TOWN opens FORGE A NEW WORLD, where how hard the new town is to be is chosen: EASY, NORMAL, HARD, NORMAL at first', pg.evaluate("G.state") == 'create' and all(ptag(n) for n in ('btn:EASY', 'btn:NORMAL', 'btn:HARD')) and pg.evaluate("hDiffNext()") == 'normal', [pg.evaluate("G.state"), [x[0] for x in pg.evaluate(TAGS)]])
+q = ptag('btn:HARD')
+if q:
+    pg.mouse.move(q[1], q[2]); tip = pg.evaluate("(() => { render(1); return KIT.hint; })()")
+    t.check('over one, what it means is said', tip.startswith('A new town is HARD: ') and 'raids are bigger' in tip, tip)
+pclick('btn:HARD')
+t.check('clicked, HARD is chosen, and it is kept for next time', pg.evaluate("SETTINGS.hdiff") == 'hard' and 'hdiff' in pg.evaluate("localStorage.getItem('ew_settings')") and pg.evaluate("G.state") == 'create', pg.evaluate("[SETTINGS.hdiff, G.state]"))
+pg.mouse.move(5, 5); pg.evaluate("render(1)"); pg.screenshot(path=shot('hearth_forge_difficulty.png'))
+pclick('btn:FORGE WORLD')
 pg.wait_for_function(IN_PLAY, timeout=60000)
 pg.evaluate("G.manual = true")
 r = pg.evaluate("(() => { const E = BALANCE_CONFIG.econ.rival, u = hRaider('brute', HU.cmd.x + 400, HU.cmd.y, 3, 0, 1, 0, {}), hp = Math.round(HRK.brute.hp * (1 + E.hp)), dm = HRK.brute.dm * (1 + E.dm); u.gone = true; return [HS.diff, u.maxhp, hp, +(u.dm / dm).toFixed(3), hRaidSizeK(), hDiffWound(14000)]; })()")
-t.check('NEW TOWN after it makes a HARD town: whatever is born there is tougher and hits harder, raids are bigger and wounds longer', r[0] == 'hard' and r[1] == round(r[2] * DF['hard']['foeHp']) and abs(r[3] - DF['hard']['foeDm']) < .002 and abs(r[4] - DF['hard']['raid']) < .01 and r[5] == round(14000 * DF['hard']['wound']), r)
+t.check('FORGE WORLD after it makes a HARD town: whatever is born there is tougher and hits harder, raids are bigger and wounds longer', r[0] == 'hard' and r[1] == round(r[2] * DF['hard']['foeHp']) and abs(r[3] - DF['hard']['foeDm']) < .002 and abs(r[4] - DF['hard']['raid']) < .01 and r[5] == round(14000 * DF['hard']['wound']), r)
 pg.keyboard.press('Escape'); pg.evaluate("for (let i = 0; i < 3; i++) tick(); render(1); render(1)")
 q = ptag('btn:DIFFICULTY', True)
 t.check("the pause menu shows this town's DIFFICULTY", q is not None and q[0] == 'btn:DIFFICULTY: HARD', q)

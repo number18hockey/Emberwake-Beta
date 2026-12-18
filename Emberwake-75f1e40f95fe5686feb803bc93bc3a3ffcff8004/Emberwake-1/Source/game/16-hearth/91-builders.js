@@ -76,7 +76,7 @@ function hNightCrew(f) {
 function hCrewAt(key) { HWORK.crewN++; HWORK.atN[key] = (HWORK.atN[key] | 0) + 1; }
 // what the hands at a building add up to (52-works.js hWorkStep): the town's at the lodge's pace (and half that after
 // dark), the warden's, the great works' half again on all of it (46-trees.js), and E held at it half again
-const hCrewPace = () => hBldOf(BALANCE_CONFIG.work.builders.pace) * (G.dn <= .3 ? BALANCE_CONFIG.work.night.build : 1);
+const hCrewPace = () => hBldOf(BALANCE_CONFIG.work.builders.pace) * (G.dn <= .3 ? hSatNight('build') : 1);   // (9.11: more in fur cloaks: 88-satchel.js)
 function hSiteK(key, n, wd) { const W = BALANCE_CONFIG.build.work; return (hCrewK(n, false) * hCrewPace() + (wd ? W.warden : 0)) * hTreeBuildK() * (wd && hHandAt(key) ? W.hand : 1); }
 
 // ---------------- the warden's hands ----------------
@@ -144,13 +144,13 @@ function hSiteWord(key) {
 // (6.2) a building's time left, with the night in it: by a lamp the builders work on at half pace, with none it waits for
 // daylight (the warden's own hands count at any hour: at night, at an unlit building, the time is theirs alone)
 function hBuildLeftWords(key, left) {
-  const [w] = hReadyWords(left, hBldLit(key) ? BALANCE_CONFIG.work.night.build : 0);
+  const [w] = hReadyWords(left, hBldLit(key) ? hSatNight('build') : 0);
   return !w ? 'about ' + hSecsWord(left) + ' more while you work it' : w.startsWith('about') ? w + ' more at this pace' : w + ' at this pace';
 }
 function hSiteTip(key) {
   const L = HS.lots[key], N = hNext(L), [ws, wc] = hSiteWord(key), left = hWorkLeft(key);
   return [[N.n, HUI.gold, HUI_IC.hammer], ['going up: ' + round(L.b * 100) + '%', HUI.paper], [ws, wc], [left > 0 ? hBuildLeftWords(key, left) : 'a full crew raises it in ' + hSecsWord(hWorkFull(L.k, L.lv)), HUI.dim],
-    [hBldLit(key) ? 'after dark a lamp lights it: the builders work on at half pace' : 'after dark it waits for daylight: a lantern by it would light it', HUI.mute]];
+    [hBldLit(key) ? 'after dark a lamp lights it: the builders work on at ' + hSatPace(hSatNight('build')) : 'after dark it waits for daylight: a lantern by it would light it', HUI.mute]];
 }
 
 // ---------------- the night ----------------
@@ -174,7 +174,7 @@ function hBldLit(key) {
 }
 // how fast those in training drill now: by day in full; after dark by torchlight, while the hearth burns and no raid is
 // on, at night.train (6-army.js, 19-beasts.js, 81-muster.js)
-const hTrainK = () => G.dn > .3 ? 1 : HS.fire > 0 && !HS.low && !hRaidOn() ? BALANCE_CONFIG.work.night.train : 0;
+const hTrainK = () => G.dn > .3 ? 1 : HS.fire > 0 && !HS.low && !hRaidOn() ? hSatNight('train') : 0;   // (9.11: more in fur cloaks: 88-satchel.js)
 // the forge has an order in its line: its smiths stay at it after dark (5-folk.js), and work it if the bloom runs out
 const hForgeBusy = () => hOrders().some(o => hStation(o) === 'forge');
 const hNightSmith = f => !!f.job && !f.out && !!HS.lots[f.job] && HS.lots[f.job].k === 'forge' && !hRaidOn() && hForgeBusy();
@@ -182,10 +182,10 @@ const hNightSmith = f => !!f.job && !f.out && !!HS.lots[f.job] && HS.lots[f.job]
 function hNightTell() {
   const S = HS, night = G.dn <= .3, was = HWORK.nightW === WORLD.id ? HWORK.night : undefined; HWORK.night = night; HWORK.nightW = WORLD.id; if (!night || was !== false || !S.fire) return;   // (another town opened: its first tick says nothing)
   const on = hSites().filter(k => !hFellWait(k)), lit = on.filter(hBldLit), dark = on.filter(k => !hBldLit(k));
-  if (lit.length) hSay('Night: by lamplight the builders work on at ' + hNamesSaid(lit) + ', at half pace.', '#ffd35a');
+  if (lit.length) hSay('Night: by lamplight the builders work on at ' + hNamesSaid(lit) + ', at ' + hSatPace(hSatNight('build')) + '.', '#ffd35a');
   if (dark.length) hSay(cap1(hNamesSaid(dark)) + (dark.length > 1 ? ' wait' : ' waits') + ' for daylight: no lamp near ' + (dark.length > 1 ? 'them' : 'it') + '. Your own hands count at any hour.', HUI.dim);
   const tr = hTrainK() > 0 && (S.army.some(a => a.tr > 0 && !a.aw) || S.beasts.some(b => b.tr > 0)), sm = hForgeBusy() && !!hKindOn('forge'), rs = !!S.res && hHallLv() > 0;
-  const w = [tr ? 'the recruits drill on by torchlight, at half pace' : '', sm ? 'the smiths work on at the forge' : '', rs ? 'the council reads on' : ''].filter(s => s);
+  const w = [tr ? 'the recruits drill on by torchlight, at ' + hSatPace(hSatNight('train')) : '', sm ? 'the smiths work on at the forge' : '', rs ? 'the council reads on' : ''].filter(s => s);
   if (w.length) hSay(cap1(w.join('; ')) + '.', '#8ff5e6');
 }
 // (6.10) what the town is doing now, after dark, as the HUD says it under the task at hand (8-panels.js): the same reckoning
@@ -197,7 +197,7 @@ function hNightWords() {
   const tr = hTrainK() > 0 && (S.army.some(a => a.tr > 0 && !a.aw) || S.beasts.some(b => b.tr > 0)), sm = !raid && hForgeBusy() && !!hKindOn('forge'), rs = !!S.res && hHallLv() > 0;
   const bw = !on.length ? '' : lit.length === on.length ? 'builders work by lamplight' : lit.length ? 'some builders work by lamplight' : 'builders rest until dawn';
   const w = [raid ? 'a raid on the town' : '', bw, tr ? 'recruits drill by torchlight' : '', sm ? 'smiths at the forge' : '', rs ? 'the council reads' : ''].filter(Boolean);
-  const tip = [lit.length ? 'by lamplight, at half pace: ' + hNamesSaid(lit) : '', on.length > lit.length ? cap1(hNamesSaid(on.filter(k => !hBldLit(k)))) + ': no lamp near, waits for daylight' : '', tr ? 'the recruits drill on by torchlight, at half pace' : '', sm ? 'the smiths work on at the forge' : '', rs ? 'the council reads on' : ''].filter(Boolean);
+  const tip = [lit.length ? 'by lamplight, at ' + hSatPace(hSatNight('build')) + ': ' + hNamesSaid(lit) : '', on.length > lit.length ? cap1(hNamesSaid(on.filter(k => !hBldLit(k)))) + ': no lamp near, waits for daylight' : '', tr ? 'the recruits drill on by torchlight, at ' + hSatPace(hSatNight('train')) : '', sm ? 'the smiths work on at the forge' : '', rs ? 'the council reads on' : ''].filter(Boolean);
   return W.nw = ['NIGHT: ' + (w.length ? w.join(', ') : 'the town sleeps'), tip.length ? tip : ['nothing is worked until dawn: your own hands count at any hour']];
 }
 // after dark, while anyone drills: torches on poles at the drill yard (14-view.js hTownList asks)

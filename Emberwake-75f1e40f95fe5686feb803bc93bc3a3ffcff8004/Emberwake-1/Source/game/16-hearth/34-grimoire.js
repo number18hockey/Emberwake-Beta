@@ -106,7 +106,7 @@ function hGrimBag(c, x, y, w, h, W) {
   hHead(c, x, y, w, 'THE SATCHEL'); let ly = y + 12;
   for (const k of HREAG_K) {
     const n = W.bag[k] | 0, hv = inR(x, ly - 1, w, 10); hReagGem(c, x + 2, ly, k, !n); drawText(c, hGrimCut(HREAG[k].n.toLowerCase(), w - 34), x + 12, ly, n ? HREAG[k].col : HUI.mute); drawText(c, String(n), x + w - 2 - textW(String(n)), ly, n ? HUI.text : HUI.mute);
-    if (hv) TOWN.tip = [[HREAG[k].n + '  ' + n, HREAG[k].col], [HREAG[k].d, HUI.paper], ...wrapText('found: ' + HREAG[k].at, 190).map(l => [l, HUI.dim]), ...wrapText('left by: ' + hReagWho(k), 190).map(l => [l, HUI.mute])]; ly += 10;   // (6.13: where it is found)
+    if (hv) TOWN.tip = [[HREAG[k].n + '  ' + n, HREAG[k].col], [HREAG[k].d, HUI.paper], ...wrapText('found: ' + HREAG[k].at, 190).map(l => [l, HUI.dim]), ...wrapText('left by: ' + hReagWho(k), 190).map(l => [l, HUI.mute]), ...hSatNowTip(k, 190)]; ly += 10;   // (6.13: where it is found. 9.11: and what it is for now, 88-satchel.js)
   }
   if (ly + 34 > y + h) return; ly += 4; hHead(c, x, ly, w, 'MASTERWORKS'); ly += 12;
   for (const M of HMASTER) { const done = W.mw[M.s], hv = inR(x, ly - 1, w, 10); c.drawImage(done ? HUI_IC.tick : M.s === 'w' ? HUI_IC.sword : HUI_IC.heart, x + 1, ly); drawText(c, hGrimCut(M.n.toLowerCase(), w - 12), x + 11, ly, done ? HUI.gold : HUI.dim); if (hv) TOWN.tip = [[M.n, HUI.gold], ...wrapText(M.d, 190).map(l => [l, HUI.paper]), [done ? 'forged' : 'at the forge, with ' + hReagStr(M.rg), done ? HUI.good : HUI.dim]]; ly += 10; }
@@ -202,8 +202,8 @@ function hGrimLore(c, x, y, w, h, W) {
   const lw = min(150, floor(w * .36)), px = x + lw + 8, pw = w - lw - 8, P = HC.wild || [], found = P.filter(p => W.wild[p.id]).length, done = P.filter(p => (W.wild[p.id] | 0) >= 2).length;
   hHead(c, x, y, lw, 'PAGES', HUI.gold, W.lore.length + '/' + HLORE_K.length);
   if (!HLORE[HGRIM.lore] || !W.lore.includes(HGRIM.lore)) HGRIM.lore = W.lore.length ? W.lore[W.lore.length - 1] : '';
-  hGrimList(c, x, y + 13, lw, h - 26, HLORE_K, k => HLORE[k].t.toLowerCase(), k => W.lore.includes(k), HGRIM.lore, k => { HGRIM.lore = k; }, 'row:lore:');
-  drawText(c, 'old places: ' + found + ' found, ' + done + ' done', x, y + h - 9, HUI.dim);
+  hGrimList(c, x, y + 13, lw, h - 26 - hSatReadH(), HLORE_K, k => HLORE[k].t.toLowerCase(), k => W.lore.includes(k), HGRIM.lore, k => { HGRIM.lore = k; }, 'row:lore:');
+  drawText(c, 'old places: ' + found + ' found, ' + done + ' done', x, y + h - 9, HUI.dim); hSatReadBtn(c, x, y + h - 25, lw);   // (9.11: READ A GRIMOIRE, while one is carried: 88-satchel.js)
   hGrimPage(c, px, y, pw, h); const L = HLORE[HGRIM.lore];
   if (!L) { wrapText('Nothing written here yet. The old places of the country keep their own stories: standing stones, obelisks, crypts, towers, the burned camps. Go and find them.', pw - 20).forEach((l, i) => drawText(c, l, px + 10, y + 12 + i * 10, HUI.mute)); return; }
   textS(c, L.t, px + 10, y + 9, '#e0c890'); c.fillStyle = HUI.br[2]; c.fillRect(px + 10, y + 20, pw - 20, 1);
@@ -237,18 +237,18 @@ function hSpellStrip(c, x, y, box) {
   hPlate(c, x, y, w, h, 'card'); box(x, y, w, h);
   const sw = 38;
   for (let i = 0; i < 4; i++) {
-    const sx = x + 3 + i * (sw + 1), sy = y + 3, k = W.slot[i], D = k && HSPELL[k], cd = k ? HWITCH.cd[k] | 0 : 0, poor = D && W.ess < hSpellCost(D), hv = inR(sx, sy, sw, 13);
+    const sx = x + 3 + i * (sw + 1), sy = y + 3, k = W.slot[i], D = k && HSPELL[k], cd = k ? HWITCH.cd[k] | 0 : 0, poor = D && W.ess < hSpellCost(D) && !hSatStuff(D), hv = inR(sx, sy, sw, 13);   // (9.11: not poor with a find to burn for it: 88-satchel.js)
     c.fillStyle = HUI.ink; c.fillRect(sx, sy, sw, 13); c.fillStyle = hv ? '#2a2236' : '#17121e'; c.fillRect(sx + 1, sy + 1, sw - 2, 11);
     if (D) {
       c.globalAlpha = cd > 0 || poor ? .45 : 1; c.drawImage(hSpellIc(k), sx + 2, sy + 2); c.globalAlpha = 1;
       if (cd > 0) { const f = min(1, cd / hSpellCd(D)); c.fillStyle = 'rgba(10,8,16,.6)'; c.fillRect(sx + 1, sy + 1, sw - 2, round(11 * f)); const s = cd > 60 ? String(ceil(cd / 60)) : ''; if (s) drawText(c, s, sx + 13, sy + 3, HUI.dim); }
       else if (poor) { c.fillStyle = 'rgba(226,72,59,.18)'; c.fillRect(sx + 1, sy + 1, sw - 2, 11); hSlotCost(c, D, sx, sy); }   // (and what it costs, in red: 75-spells.js)
-      else { c.fillStyle = D.col; c.fillRect(sx + 1, sy + 12, sw - 2, 1); if (t - HWITCH.castT < 12 && HWITCH.castK === k) { c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(sx + 1, sy + 1, sw - 2, 11); } }
+      else { c.fillStyle = D.col; c.fillRect(sx + 1, sy + 12, sw - 2, 1); hSatSlot(c, D, sx, sy); if (t - HWITCH.castT < 12 && HWITCH.castK === k) { c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(sx + 1, sy + 1, sw - 2, 11); } }
       if (hSlotCall(i) && (G.time >> 3) & 1) { c.fillStyle = '#ffd35a'; c.fillRect(sx - 1, sy - 1, sw + 2, 1); c.fillRect(sx - 1, sy + 13, sw + 2, 1); c.fillRect(sx - 1, sy - 1, 1, 15); c.fillRect(sx + sw, sy - 1, 1, 15); }   // (PRESS Z: the slot calls)
     } else drawText(c, '-', sx + 5, sy + 3, HUI.mute);
     const kc = mob ? String(i + 1) : HSPELL_CAP[i]; drawText(c, kc, sx + sw - 3 - textW(kc), sy + 3, D ? HUI.paper : HUI.mute);
     if (D) hit(sx, sy, sw, 13, () => hCastSlot(i, true), false, 'btn:cast ' + (i + 1));
-    if (hv) TOWN.tip = D ? [[D.n, D.col, hSpellIc(k)], [hSpellCost(D) + ' essence' + (cd > 0 ? ', ready in ' + r1(cd / 60) + 's' : poor ? ': not enough essence' : ''), cd > 0 || poor ? HUI.bad : HUI.paper], [(mob ? 'touch' : kc + ', or click') + ': cast it at the nearest foe' + (mob ? '' : ' (' + kc + ' casts at the pointer)'), HUI.dim]] : [['AN EMPTY SLOT', HUI.mute], ['the grimoire (' + hGrimKey() + ') puts a spell here', HUI.dim]];
+    if (hv) TOWN.tip = D ? [[D.n, D.col, hSpellIc(k)], [hSpellCost(D) + ' essence' + (cd > 0 ? ', ready in ' + r1(cd / 60) + 's' : poor ? ': not enough essence' : hSatShort(D)), cd > 0 || poor ? HUI.bad : HUI.paper], [(mob ? 'touch' : kc + ', or click') + ': cast it at the nearest foe' + (mob ? '' : ' (' + kc + ' casts at the pointer)'), HUI.dim]] : [['AN EMPTY SLOT', HUI.mute], ['the grimoire (' + hGrimKey() + ') puts a spell here', HUI.dim]];
   }
   const ek = W.ess / hEssMax(); c.drawImage(HWIC.ess, x + 3, y + 16); hBar(c, x + 11, y + 18, w - 40, 2, ek, low ? '#ff9a8a' : '#c58cf2', { dark: '#7a4aa8', shine: ek >= 1 }); hEssTicks(c, x + 11, y + 18, w - 40); HSPX.strip = [x, y, w, h];   // (each spell's cost on the bar: 75-spells.js)
   const s = String(floor(W.ess)); drawText(c, s, x + w - 4 - textW(s), y + 15, low ? HUI.bad : '#d8c8f0');

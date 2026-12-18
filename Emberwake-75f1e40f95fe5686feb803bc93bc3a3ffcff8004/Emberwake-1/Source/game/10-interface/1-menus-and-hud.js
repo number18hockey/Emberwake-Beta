@@ -183,8 +183,9 @@ function titleCard(c, x, y, w, h, title, col, art, rows) {
   TITLE_ART[art](c, x + 6, y + 5); textS(c, title, x + 28, y + 9, col);
   rows.forEach((r, i) => titleRow(c, x + 6, y + 29 + i * 22, w - 12, 18, r));
 }
-// a row of the title's boards: one button, or one with a smaller one beside it (NEW TOWN, and how hard the new town is to
-// be: 16-hearth/73-difficulty.js). Over the smaller one, what it means is said under the boards (TITLE_HOV)
+// a row of the title's boards: one button, or one with a smaller one beside it (NEW TOWN had how hard the new town is to
+// be beside it, until 9.7 moved that into the forge, 7-places.js drawCreate). Over the smaller one, what it means is said
+// under the boards (TITLE_HOV)
 const TITLE_HOV = { tip: '', col: '#b9bdd0' };
 function titleRow(c, x, y, w, h, r) {
   const o = r[2] || {}, sd = o.side; if (!sd) { button(c, x, y, w, h, r[0], r[1], o); return; }
@@ -212,24 +213,32 @@ function drawTitle(c) {
     const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
     if (saved) hearthOpen(saved);
     else hearthFresh();
-    UI.open = 'coop';
-    setTimeout(() => { if (G.state === 'play') sigHost('world'); }, 100);
+    // (9.10: PLAY TOGETHER opens, and hosting begins, once the town stands: loading a town shuts every panel, and a town
+    // opened to friends whose panel is shut before any board answers is closed again (12-playing-together/2-game-codes.js
+    // sigTick). Asked every tenth of a second, for ten seconds at most)
+    let tries = 0;
+    const open = () => {
+      if (G.state === 'play' && WORLD.hearth && typeof HS !== 'undefined' && HS) { UI.open = 'coop'; sigHost('world'); }
+      else if (G.state === 'loading' || G.state === 'title' && tries < 5) { if (++tries < 100) setTimeout(open, 100); }
+    };
+    setTimeout(open, 100);
     sfx('quest', 0);
   };
-  // (2.1: CONTINUE says where you left your town; NEW TOWN and YOUR TOWNS beside it. Without a town yet: begin, or read how)
-  const savedH = SAVE.list && SAVE.list.find(meta => meta && meta.hearth), newTown = () => { hearthFresh(); sfx('quest', 0); }, howTo = ['HOW TO PLAY', () => { G.state = 'howto'; sfx('ui'); }];
-  // (3.6: beside NEW TOWN, how hard it is to be: EASY, NORMAL, HARD and round again. 16-hearth/73-difficulty.js)
-  const dk = typeof hDiffNext === 'function' ? hDiffNext() : '', side = dk ? { side: [HDIFF_N[dk], () => { hDiffNextCycle(); sfx('ui'); }, 56, HDIFF_COL[dk], 'a new town is ' + HDIFF_N[dk] + ': ' + HDIFF_D[dk] + '. click to change'] } : {};
+  // (2.1: CONTINUE says where you left your town; NEW TOWN and YOUR TOWNS beside it. Without a town yet: begin, or read how.
+  // 9.7: NEW TOWN opens the forge, where the four ways to play are chosen, and how hard: 7-places.js drawCreate)
+  const savedH = SAVE.list && SAVE.list.find(meta => meta && meta.hearth), newTown = () => worldsNew(), howTo = ['HOW TO PLAY', () => { G.state = 'howto'; sfx('ui'); }];
   TITLE_HOV.tip = '';
   // (7.6: PLAY TOGETHER is put away until a town is truly shared: togetherOn, 8-settings.js. HOW TO PLAY then sits with the rest)
   const tog = togetherOn();
-  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown, side], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }], ...(tog ? [] : [howTo])] : [['NEW TOWN', newTown, Object.assign({ col: '#ffd35a' }, side)], howTo];
+  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }], ...(tog ? [] : [howTo])] : [['NEW TOWN', newTown, { col: '#ffd35a' }], howTo];
   const friends = tog ? [
     ['JOIN A FRIEND', () => { G.state = 'join'; COOP.long = false; COOP.err = ''; COOP.note = ''; sfx('ui'); }],
     ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }], ...(savedH ? [howTo] : [])] : [];
-  // (7.5: the town that is kept, said whole: its name, how far it has come, its day, and when it was last played)
+  // (7.5: the town that is kept, said whole: its name, how far it has come, its day, and when it was last played. 9.7: and
+  // the way it is played, if not the hearthkeeper's, and how high its fire stands: worldMeta, 13-saving/1-saving.js)
   const tierName = savedH && (savedH.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[savedH.tier | 0] ? HTIER[savedH.tier | 0].n.toLowerCase() : '';
-  const kept = savedH ? (savedH.name || 'your town') + (tierName ? ' · ' + tierName : '') + (savedH.day ? ', day ' + savedH.day : '') + (savedH.savedAt ? ', last played ' + agoWords(savedH.savedAt) : '') : '';
+  const wayK = savedH && typeof HMODE_K !== 'undefined' && HMODE_K.includes(savedH.way) && savedH.way !== 'classic' ? savedH.way : '', fireName = savedH && (savedH.fire | 0) > 0 && typeof HFIRE !== 'undefined' && HFIRE[savedH.fire | 0] ? HFIRE[savedH.fire | 0].n.toLowerCase() : '';
+  const kept = savedH ? (savedH.name || 'your town') + (wayK ? ', ' + HMODE_N[HMODE_K.indexOf(wayK)].toLowerCase() : '') + (tierName ? ' · ' + tierName : '') + (savedH.day ? ', day ' + savedH.day : '') + (fireName ? ', fire: ' + fireName : '') + (savedH.savedAt ? ', last played ' + agoWords(savedH.savedAt) : '') : '';
   TITLE_HOV.kept = kept;
   const pitch = 'light a fire by the road. build a town around it. hold it through the nights.';
   if (uw >= 430) {
@@ -243,10 +252,12 @@ function drawTitle(c) {
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
     if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, cw * 2 + gap).forEach((s, i) => textS(c, s, round((uw - textW(s)) / 2), cy + ch + 6 + max(1, kl.length) * 10 + i * 10, TITLE_HOV.col));
   } else {
-    // a narrow window: one plain column, the kept town's line over it
-    const bw = min(176, uw - 16), bx = round((uw - bw) / 2); let by = max(ly + 56, round(uh * .36));
+    // a narrow window: one plain column, the kept town's line over it. On a phone held upright the rows stand a fingertip
+    // apart, so a tap on one of them is never asked WHICH? (14-main/3-touch.js touchPickAsk: a finger reaches touchReach()
+    // past a row's middle, and the row next to it starts further off than that from anywhere on this one)
+    const bw = min(176, uw - 16), bx = round((uw - bw) / 2), step = mobileDevice ? max(19, ceil(touchReach() + 9) + 1) : 19; let by = max(ly + 56, round(uh * .36));
     if (kept) { for (const s of wrapText(kept, bw)) { textS(c, s, round((uw - textW(s)) / 2), by, '#b9bdd0'); by += 10; } by += 3; }
-    for (const r of [...alone, ...friends]) { titleRow(c, bx, by, bw, 16, r); by += 19; }
+    for (const r of [...alone, ...friends]) { titleRow(c, bx, by, bw, 16, r); by += step; }
     button(c, bx, by, bw, 14, 'SETTINGS', () => { G.state = 'settings'; sfx('ui'); });
     if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, bw).forEach((s, i) => textS(c, s, bx, by + 20 + i * 10, TITLE_HOV.col));
   }

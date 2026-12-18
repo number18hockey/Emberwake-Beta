@@ -149,12 +149,12 @@ function hTouchSpell() {
   const i = last >= 0 && can(last) ? last : [0, 1, 2, 3].find(can);
   return hCastSlot(i === undefined ? max(0, W.slot.findIndex(k => !!k)) : i, true);
 }
-function hTouchSpellOn() { const W = HS && HS.witch; return !!W && hWitchOn() && W.slot.some(k => k && HSPELL[k] && W.ess >= hSpellCost(HSPELL[k])); }
+function hTouchSpellOn() { const W = HS && HS.witch; return !!W && hWitchOn() && W.slot.some(k => k && HSPELL[k] && (W.ess >= hSpellCost(HSPELL[k]) || !!hSatStuff(HSPELL[k]))); }   // (or a find in the satchel to burn for it: 88-satchel.js)
 function hCastWhy(k) {
   const W = HS.witch, u = HU.cmd, D = HSPELL[k]; if (!W || !D || !W.known.includes(k)) return 'not known';
   if (!u || u.st === 'down' || HWD.fall) return 'you are down';
   if (HWITCH.cd[k] > 0) return 'not ready yet';
-  if (W.ess < hSpellCost(D)) return 'not enough essence';
+  if (W.ess < hSpellCost(D) && !hSatStuff(D)) return 'not enough essence';   // (9.11: short of it, a cult sigil, grave ash or a bone charm in the satchel pays: 88-satchel.js)
   if (u.st === 'stun' || u.st === 'roll' || u.st === 'wind') return 'busy';
   if (TOWN.cmdv || UI.open) return 'not now';
   return '';
@@ -175,7 +175,7 @@ function hCast(k, near) {
   if (A.far && HSPELL_AIMED[k]) { sfx('deny'); hCastNo(k, 'too far'); return false; }   // (past its reach: nothing spent, and said. 75-spells.js)
   if (!HCAST[k](u, A, D)) { sfx('deny'); hCastNo(k, 'no target'); return false; }
   hCastDone(k);
-  W.ess -= hSpellCost(D); HWITCH.cd[k] = hSpellCd(D); HWITCH.castT = HU.t; HWITCH.castK = k;
+  hSatSpend(D); HWITCH.cd[k] = hSpellCd(D); HWITCH.castT = HU.t; HWITCH.castK = k;
   if (u.st === 'idle' || u.st === 'rec') { u.st = 'rec'; u.stT = 14; u.struck = HU.t; }
   hFx('ring', u.x, u.y - 4, { life: 16, r: 11, col: D.col }); sfx('cast', 0); G.dirty = true; return true;
 }

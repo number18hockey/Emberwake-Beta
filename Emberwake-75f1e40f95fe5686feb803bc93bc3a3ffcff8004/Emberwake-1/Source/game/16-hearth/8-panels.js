@@ -230,7 +230,7 @@ function hVitals(c, x, y, box) {
   if (inR(x, y, 120, 19)) TOWN.tip = [['YOU', HUI.gold, HUI_IC.heart], [HGEAR_W[g.w].n.toLowerCase() + ', ' + HGEAR_A[g.a].n.toLowerCase() + (g.sh ? ', and a shield' : ''), HUI.paper], [hToolOf().n.toLowerCase(), HUI.dim], ['a forge makes better', HUI.mute], ...(hWarmth() ? [['the fire warms you: your wounds mend while you stay by it', HUI.good]] : [])];
   // the salve and the pot: little slots on the right
   const slot = (sx, n, col, top, lab, lines) => { c.fillStyle = HUI.ink; c.fillRect(sx - 1, y + 3, 9, 11); c.fillStyle = '#14101a'; c.fillRect(sx, y + 4, 7, 9); c.fillStyle = n ? col : HUI.ir[4]; c.fillRect(sx + 1, y + 7, 5, 5); c.fillStyle = n ? top : HUI.ir[5]; c.fillRect(sx + 2, y + 5, 3, 2); drawText(c, String(n), sx + 10, y + 5, n ? HUI.text : HUI.mute); if (inR(sx - 2, y + 2, 18, 13)) TOWN.tip = [[lab, col], ...lines]; };
-  slot(x + 122, g.salve, '#7ddc6f', '#e9dcc0', 'SALVE', [[hKey('salve') + ': nearly half your wounds, at once', HUI.paper], ['made at the hearth, from food and a little wood', HUI.mute]]);
+  slot(x + 122, g.salve, '#7ddc6f', '#e9dcc0', 'SALVE', [[hKey('salve') + ': ' + hSatMend() + ', at once', HUI.paper], ['made at the hearth, from food and a little wood', HUI.mute]]);
   slot(x + 142, g.pots, '#ff8a3d', '#ffd35a', 'FIRE POT', [[hKey('pot') + ': thrown where you look. it burns whoever stands there, and a stronghold\'s tents', HUI.paper], [hPotWhere(), HUI.mute]]);   // (4.7: the forge that makes them, by name)
   // how you mend, and why (or that a fight has started with no salve left), and the stone to hand (3.2, 3.3: 72-breath.js)
   { const L = hMendLine(); if (L && !(L.blink && (G.time >> 3) & 1)) drawText(c, fitText(L.s, w - 30), x + 6, y + 20, L.col);
@@ -267,6 +267,7 @@ function hMiniDraw(c, x, y, w, h) {
   { const p = P(hMid(), 184); if (inb(p)) { c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = S.fire ? (S.low ? '#b85a1e' : '#ff8a3d') : '#8b8fa3'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); if (S.fire) { c.fillStyle = '#ffd35a'; c.fillRect(p[0], p[1], 1, 1); } } }
   hRaidMini(c, P, inb, b);   // (4.1: a raid on its road, as a red arrow along it: 7-raids.js)
   hSightMini(c, P, inb, dot);   // (a fight of yours out of view pulses; the raiders who are about: 74-sight.js)
+  hRiftMini(c, P, inb, x, y, w, h);   // (9.1: an open rift, or a pip at the edge toward it: 84-rifts.js)
   if (S.drop) dot(P(S.drop.x, S.drop.y), '#ffd35a');
   for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (q && q.n) dot(P(q.cx, q.cy), HSQ[i].col, 2); }
   { const p = P(u.x, u.y); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); c.fillStyle = '#fff'; c.fillRect(p[0], p[1], 1, 1); if (b) { c.fillRect(p[0] - 1, p[1], 3, 1); c.fillRect(p[0], p[1] - 1, 1, 3); } }
@@ -352,6 +353,18 @@ function hPrompt(c, x, y, label, prog, grey, hold, sub) {
 // (6.7) the second line of the prompt over the thing at hand (15-warden.js hNearPick): a tap, a hold, why not, or what else is here
 const hPromptSub = N => N.tap ? ['tap: ' + N.tap, 0] : N.held ? ['hold: ' + N.holdW, 0] : N.off ? [N.off, 1] : N.also ? [N.alsoGrey ? N.also : 'also here: ' + N.also, N.alsoGrey ? 1 : 0] : null;
 
+// (9.10) while the town is open to friends (PLAY TOGETHER, and a message board has answered): its code, under the map by the
+// clock, for hosting goes on after the panel is shut. Green while a board answers, grey while none does (nobody new can
+// find the town then). A press opens PLAY TOGETHER, where STOP HOSTING is. Returns the height it took
+function hOpenMark(c, uw, y, box) {
+  if (!(SIG.role === 'host' && SIG.code && SIG.mode === 'world' && COOP.gcode && (SIG.everOk || SIG.room))) return 0;
+  const on = sigReady(), s = 'OPEN TO FRIENDS: ' + COOP.gcode, w = textW(s) + 10, x = uw - 6 - w;
+  hPlate(c, x, y, w, 13, 'glass'); textS(c, s, x + 5, y + 3, on ? HUI.good : HUI.mute); box(x, y, w, 13);
+  hit(x, y, w, 13, () => { UI.open = 'coop'; COOP.err = ''; sfx('ui'); }, false, 'btn:open to friends');
+  if (inR(x, y, w, 13)) TOWN.tip = [['OPEN TO FRIENDS', HUI.gold], [on ? 'anyone with the code ' + COOP.gcode + ' can join your town' : 'no message board answers just now: nobody new can find your town', on ? HUI.paper : HUI.bad], [(mobileDevice ? 'touch' : 'click') + ': PLAY TOGETHER, where hosting stops', HUI.mute]];
+  return 17;
+}
+
 // ---------------- everything written over the world ----------------
 function drawTownHud(c) {
   hWaitWatch();   // (6.12: something shut by a press: a stray Escape after it opens no menu. 83-holds.js)
@@ -370,7 +383,7 @@ function drawTownHud(c) {
   const big = uw > 330, mw = big ? 104 : 70, mh = big ? 64 : 44, mx = uw - mw - 6, my = bh + 7;
   hPlate(c, mx - 3, my - 3, mw + 6, mh + 6, 'card'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hMapToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh);
   if (inR(mx, my, mw, mh)) TOWN.tip = [['THE COUNTRY ROUND ABOUT', HUI.gold, HUI_IC.map], [(mob ? 'touch' : 'click, or ' + hKeyLetter('map')) + ': the map. the war table is one tab over', HUI.mute]];
-  const dockB = mob ? hDockPhone(c, mx - 2, my + mh + 7, mw + 4, box) : 0;
+  const dockB = mob ? hDockPhone(c, mx - 2, my + mh + 7, mw + 4, box) : 0, openH = hOpenMark(c, uw, mob ? dockB + 4 : my + mh + 6, box);
   // left: (on a phone, yourself first: the spells to hand, your wounds, the squads) the task at hand, then the news
   let ly = bh + 7; const lx = mob ? max(5, touchBarRight() + 4) : 6, gw = min(184, uw - mw - 18 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
   TOWN.midX = mob ? null : [lx + gw + 4, mx - 8];   // (8.10: the room between the task and the map, where a question stands when it fits: hAskLay)
@@ -384,7 +397,7 @@ function drawTownHud(c) {
   let sayAt = null; if (mob && G.sayCur && !G.dialog) { const sw = min(304, gw), sh = wrapText(G.sayCur.text, sw - 26).length * 9 + 10; sayAt = [lx, ly, sw]; ly += sh + 4; }
   // middle: a raid on its way and whatever great thing is near (34-grimoire.js), and the telling of the last raid. While
   // a building is in hand, what it is and how to put it down
-  { const rh0 = hRaidHud(c, bh + 5), rb0 = hBossBar(c, bh + 5 + rh0, lx + gw + 4, mx - 8), rs0 = hSiegeHud(c, bh + 5 + rh0 + rb0, lx + gw + 4, mx - 8), rh = rh0 + rb0 + rs0 + hOrdersHud(c, bh + 5 + rh0 + rb0 + rs0, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh, box);
+  { const rh0 = hRaidHud(c, bh + 5), rb0 = hBossBar(c, bh + 5 + rh0, lx + gw + 4, mx - 8), rs0 = hSiegeHud(c, bh + 5 + rh0 + rb0, lx + gw + 4, mx - 8) || hRiftHud(c, bh + 5 + rh0 + rb0), rh = rh0 + rb0 + rs0 + hOrdersHud(c, bh + 5 + rh0 + rb0 + rs0, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh, box);
     const ph = TOWN.place ? hPlaceHint(c, uw, max(bh + 5 + rh, (TOWN.needB || 0) + 3)) : null;   // (8.14: under what its price takes from each store, never over it: 35-ledger.js hNeedDraw)
     if (mob) TOWN.bnr = { l: lx + gw + 4, r: mx - 8, x0: lx, lb: ly, rb: dockB, top: bh + 5 + rh };   // (7.3: the big words keep clear of the two columns: hBannerAt)
     const room = !hMsgEarly() || (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (tb ? 1 : 0) < BALANCE_CONFIG.msg.layers; HMSG.feedOn = room && TOWN.feed.some(f => f.t < hFeedLife(f)) ? 1 : 0;
@@ -421,11 +434,12 @@ function drawTownHud(c) {
   if (G.banner && G.banner.t >= 0 && hMsgStage() === 'banner') hBigWords(c, uw, uh);   // (4.8: one thing at a time: 68-messages.js)
   hWakeHud(c, uw, uh);   // (down, in the keep, on the road home, the way back: 64-waking.js)
   hWheelHint(c, uw, uh);   // (Q tapped, not held: the hint. 65-orders.js)
-  hRestHud(c, uw, uh); if (!hGateArrows(c, uw, uh)) hGoalArrow(c, uw, uh); hFollowHud(c, uw);   // (resting until dawn; the way to the task at hand when it is off the screen: 69-first-hour.js. Who the eye follows: 92-people.js)
+  hRestHud(c, uw, uh); if (!hGateArrows(c, uw, uh) && !hMoonArrow(c, uw, uh)) hGoalArrow(c, uw, uh); hFollowHud(c, uw);   // (resting until dawn; the way to the task at hand when it is off the screen: 69-first-hour.js, and in its place under a blood moon the way to the wraith making for the fire: 85-moon.js. Who the eye follows: 92-people.js)
   hSightHud(c, uw, uh);   // (a blow from the edge of the screen, a fight of yours out of view: 74-sight.js)
   hDownHud(c, uw, uh);   // (4.13: a soldier down out of view, marked at the edge toward them: 80-wounds.js)
+  hRiftArrow(c, uw, uh);   // (9.1: an open rift out of view, after the task's arrow and clear of it: 84-rifts.js)
   if (HARMY.wheel) hWheelDraw(c);   // (4.6: the wheel of orders over everything but the tip, while Q is held: nothing written lies across it)
-  if (G.savedNote) { const s = G.savedNote.ok ? 'saved' : 'could not save'; c.globalAlpha = clamp((120 - G.savedNote.t) / 30, 0, 1); c.drawImage(G.savedNote.ok ? HUI_IC.tick : HUI_IC.skull, uw - 12 - textW(s), my + mh + 6); textS(c, s, uw - 4 - textW(s), my + mh + 7, G.savedNote.ok ? HUI.good : HUI.bad); c.globalAlpha = 1; }
+  if (G.savedNote) { const s = G.savedNote.ok ? 'saved' : 'could not save', sy = my + mh + 6 + (mob ? 0 : openH); c.globalAlpha = clamp((120 - G.savedNote.t) / 30, 0, 1); c.drawImage(G.savedNote.ok ? HUI_IC.tick : HUI_IC.skull, uw - 12 - textW(s), sy); textS(c, s, uw - 4 - textW(s), sy + 1, G.savedNote.ok ? HUI.good : HUI.bad); c.globalAlpha = 1; }   // (under the mark of a town open to friends, when there is one)
   // under the mouse: someone, or a lot not yet chosen (4.6: nothing while the wheel of orders is open; it would lie over it)
   if (!TOWN.tip && !over && !HARMY.wheel && !(TOWN.ask && TOWN.place)) {   // (8.6: nor the tip of what is in hand while a question about it is up: it would lie over the question)
     const f = TOWN.hoverFolk, hk = TOWN.hoverKey, q = TOWN.hoverUnit || HYARD.hov;

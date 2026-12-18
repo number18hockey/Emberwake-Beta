@@ -2,6 +2,41 @@
 
 Newest first.
 
+## The long game: four ways to play, rifts you can find and fail, a blood moon worth weathering, peace that comes again, the ember within reach, a satchel that matters
+
+- **Four ways to play, from the title.** **NEW TOWN** opens **FORGE A NEW WORLD**: the four ways (**HEARTHKEEPER**, **REALM BUILDER**, **NOMAD COVEN**, **LAST HEARTH**) as big cards, each with its line and what it changes (*raids 1.4x, the fire eats 1.6x, a blood moon every fourth night, a cold day ends it*), with **DIFFICULTY** and **THE LAND** above them. **YOUR TOWNS** lists every town with its way, day and fire, to **LOAD** or **DELETE**. The menu has **QUIT TO TITLE** (it saves first), and **THIS WORLD** says how the town is played.
+- **Co-op that says when it can't connect.** One line says how hosting is going. On a network that lets no message board through, it says so after about ten seconds, with **TRY AGAIN**, and stops dialing; the code stays grey and **COPY** off until a board answers. While the town is open to friends, **OPEN TO FRIENDS:** and its code stand by the clock, and **STOP HOSTING** closes it. (PLAY TOGETHER is still put away: `?together=1` brings it back.)
+- **Rifts shown everywhere.** While a shadow rift is open, an arrow at the screen's edge says how far and which way (*THE RIFT: 1,400 paces north-west*). The corner map points at it, and the task's card has its line (*A RIFT IS OPEN: Kettle Fell, depth 1 (M shows where)*). Every rift opens within about 600 paces of its region's waystone, and THE ROAD's list says which.
+- **Read a rift before you wake it.** Stepping into the ring asks first, with its depth, its waves and their size, each mutator in numbers (*FRENZY: they strike 30% harder and move 15% faster*) and its reward. **STEP IN** or **NOT YET**.
+- **Fail forward.** Waves you cleared stay cleared. A fall or a walk-out loses only the wave you were in (*THE RIFT: 1 OF 3 HELD, wave 2 of 3 waits for you*), and your pack lies at the ring's edge. Between waves there is a breath of six seconds, counted down on the HUD (*WAVE 2 IN 5*).
+- **Sealed, and remembered.** The banner says when and how deep the next rift opens. A cairn with its depth stands where each rift was, on the land, the map and the war table.
+- **A blood moon that tells the truth.** The rising names the warden whose raid rides with the moon only once it has set out; with every rival at peace, *no warden rides with them: your peace holds*. It sets at dawn, never at the turn of the day, and a jump of the clock on THE ROAD doesn't leave it up. You are warned: *Tomorrow night the moon rises red* the evening before, and *THE BLOOD MOON: AT DUSK* on its day.
+- **A night worth weathering.** Three **howls**, each bigger, the last with **the hollow warden**, a champion that comes for you. The dark splits between the fire, the houses (torn down a level) and the store (spoiled goods), and the field is never empty for long.
+- **A wraith at the fire.** With every howl one goes straight for it, an arrow points to it, and left alone it puts the fire out. Soldiers posted in the town turn for it, and for the dark at the houses. A warden alone can't hold the night; soldiers and a tower can.
+- **More for how it went.** A relic, ember and an ember-heart crystal more for a fire kept, roofs kept and the champion felled; the card says what was lost.
+- **One schedule.** A rift's opening keeps the wardens home for half a day, no raid comes the night before a moon, and the moon's raid is the night's only one. The war table's line says when the next raid, the next moon and the rift are, and each warden's own line keeps the same rules (it never says *could come any time* while the line above says *not before midday*), said whole instead of cut.
+- **Peace comes again.** When a peace runs out, two more beatings bring their rider of peace again, and **TERMS** is back on the war table. The evening before a peace ends, the feed says so: *Ilse's peace ends at dawn.*
+- **A lord carried off costs their hall.** The line says what it cost them (*It costs Coldharbour: strength 8 to 7, and their next band comes smaller.*). Their next band comes a quarter smaller, and the watch and the raid's card say by how many. Carried off three times, a lord loses heart: their next rider offers a long peace or tribute, side by side.
+- **A hall yielded.** A warden beaten at your gate at least twice, lying abed with their strength spent, sends their steward to offer you the hall: **TAKE THE HALL** or **LET THEM KEEP IT**.
+- **The ember within reach.** **REKINDLE** opens once the fire has been a **HIGH BEACON** (V) for three days, or after a second blood moon weathered at IV, or after a rift of depth 3 is sealed. **LEGACY** gives the next step in one line (*REKINDLE: fire V (you are at IV): wood 40/80, ...*, then *on day 12, when the HIGH BEACON has burned 3 days*), and says what the ember is worth now and at VI, where it is worth half as much again.
+- **LEGACY, whole.** Heirloom names wrap instead of being cut, and prices are spelled out in embers on their tips. REKINDLE's tip gives the next realm (*New Realm+1: the dark is 10% stronger; you keep your heirlooms*) and its requirement once. Nothing is cut at 1280x720 or on a phone.
+- **A satchel that matters.** Every find has a use from the day it is found, and its tip says what it is for now (*now: fang collars, in FINDS (T)*). A find says where it goes the moment it goes into the satchel: *It goes into essence philtre, brewed at a cauldron: FORGE & MAGIC, BREWS (F).*
+- **Four new rare works:** fang collars for the kennel's beasts, fur cloaks for the night's work, mandrake salves, and blacksteel heads for your soldiers. Each wants just one of its find.
+- **Short of essence,** a spell burns a cult sigil, some grave ash or a bone charm out of the satchel instead. **READ A GRIMOIRE** in LORE puts the dead witch's old place on your map, and its page into the grimoire.
+- **Room at the first fire.** The spark's land is about a third bigger, so the first tent fits on most of the ground you can see around the fire (it fitted on less than a quarter of it).
+- **The title on a phone held upright.** Its buttons stand a fingertip apart, so **NEW TOWN** opens the forge at the first touch; before, every touch there asked **WHICH?**.
+- **The first deed is paid at once.** FIRST LIGHT's wood is in the store the moment the fire catches, so the news never says the store is out of wood for the fire you just lit.
+- **E at the forge.** The forge's door has its own prompt, *the bloomery: arms and tools*, and E there opens its card at **ARMS**, as the copper sword's task says.
+- **No errand at dusk.** On the first evening the card no longer sends you out past the town, only to call you home on the way: the task waits for the morning, and the card says so.
+
+![Stepping into a rift: its depth, its waves, each mutator in numbers and what sealing it gives, with STEP IN and NOT YET](pictures/hearth_rift_card.jpg)
+
+![A steward rides in: their warden lies abed, their hall has no strength left, and it is yours to TAKE or to let them keep](pictures/hearth_yield.jpg)
+
+![Under a blood moon: a wraith is at the fire, the news says so, and an arrow at the screen's edge points to it](pictures/hearth_moon_wraith.jpg)
+
+![The war table's line under its tabs (the next raid, the next blood moon, the open rift), and each warden's line said whole beside TERMS](pictures/hearth_moon_next.jpg)
+
 ## A living village: hands that say why, training from THE ARMY, a forge that names what it waits for, gates built by hand, a morning that tells the night
 
 - **Hands that say why.** A card short of hands says why, in words: *wants 2: the free hands are building the hide tent and the field first (+ takes one from the field)*, or *wants 2: nobody is idle (+ takes one from the stonecutters' yard)*. **+** moves exactly one person, and the news names them and where they came from. **PEOPLE** says who builds what (*building: 2 (the hide tent, the field)*), and a yard you add joins the foot of the list, so the builders go back to the yard that waited longest.

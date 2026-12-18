@@ -217,7 +217,7 @@ function hRaidHide(R, line) {
 function hCmdWake(o = {}) {
   const u = HU.cmd, S = HS, F = BALANCE_CONFIG.fall, fx = u.x, fy = u.y;
   // what was on your back lies where you fell
-  if (hPackN()) { S.drop = { x: round(fx), y: round(fy), k: 'bundle', seed: 0, pack: S.pack }; S.pack = hPackBlank(); }
+  if (hPackN()) { const at = hRiftDropAt(fx, fy) || [fx, fy]; S.drop = { x: round(at[0]), y: round(at[1]), k: 'bundle', seed: 0, pack: S.pack }; S.pack = hPackBlank(); }   // (9.2: a fall inside a rift's ring leaves it at the ring's edge: 84-rifts.js)
   // where: away from home if the fall was close to somewhere of yours out there; else home, with the wild driven out of it first
   let W = o.home || o.hide ? null : hWakeFar(fx, fy);
   if (W) hWildOffNear(W.x, W.y, F.clearR, false);
@@ -228,7 +228,7 @@ function hCmdWake(o = {}) {
   hGrace(F.grace); hBring(W.x, W.y, true);
   HWD.fall = -80; HWD.wait = 0; HWD.far = null; HWD.wantHome = 0; HWD.wakeT = HU.t; HWD.woke = W; HWD.act = null; TOWN.snap = 1; TOWN.cmdv = false;
   if (typeof hArmyRecall === 'function') hArmyRecall();   // (the squads come home after every fall, wherever you wake: 6-army.js)
-  const weary = hWeary(), cost = weary ? 'you are weary until dawn' : '', pack = S.drop ? 'your pack lies where you fell' : '', tail = [cost, pack].filter(Boolean).join('. ');
+  const weary = hWeary(), cost = weary ? 'you are weary until dawn' : '', pack = S.drop ? 'your pack lies ' + hDropWhere() : '', tail = [cost, pack].filter(Boolean).join('. ');
   const dH = hFromHome(u), way = hWay(W.x, W.y) + ' of the fire';
   let text, sub, line;
   if (W.k === 'keep') { text = 'YOU WAKE IN ' + hKeepNm().toUpperCase(); sub = 'they carried you in and barred the door'; line = 'You were carried into ' + hKeepNm() + ', and the door is barred. Nothing can reach you here: hold ' + hKeyE() + ' to step out when you are ready.'; }
@@ -241,7 +241,7 @@ function hCmdWake(o = {}) {
   else { text = 'YOU WAKE CLEAR OF THEM'; sub = 'dragged clear, ' + way; line = 'You were dragged clear of them: you are ' + way + '.'; }
   if (o.paid) line = '';
   G.banner = { text, sub: sub + (tail ? '. ' + tail : ''), t: 0 };
-  if (line) hChron(line + (pack ? ' What you had on your back is still out there, where you fell.' : ''), '#ff9a8a');   // (6.1: the banner says where you woke and what it cost; the line below says what weariness does, which the banner does not)
+  if (line) hChron(line + (pack ? ' What you had on your back is still out there, ' + hDropWhere() + '.' : ''), '#ff9a8a');   // (6.1: the banner says where you woke and what it cost; the line below says what weariness does, which the banner does not)
   if (weary) hSay('The fall has left you weary: until dawn your breath comes back slower, and you run a little slower.', '#ffb38a');
   // far from home: the way back is offered, there and then
   if ((W.k === 'stone' || W.k === 'post') && S.fire > 0) { HWD.offer = HU.t + F.home.offer; hSay('RETURN TO THE HEARTH (' + hHomeCost() + ' food) takes you home from here: the button under the banner, or the pause menu.', '#ffd9c0'); }

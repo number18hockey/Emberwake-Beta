@@ -360,6 +360,9 @@ function hRaiseFire() {
   const opens = hFireOpens(HS.fire);
   G.banner = { keep: 1, text: HS.fire === 1 ? 'THE HEARTH IS LIT' : HFIRE[HS.fire].n, sub: HS.fire === 1 ? 'light is ground you hold. others will see it' : HS.fire > 7 ? 'the town is all it can be. the whole country sees it' : hFireLad().toLowerCase() + '. its light claims the land ' + hLandSquares() + ' squares across' + (opens ? '. opens ' + opens : ''), t: 0 };
   if (HS.fire === 1) { HS.come = 200; hNarrate('There. Now it can be seen from the road, and the road is not empty. Someone will come.', () => !HS.folk.length); /* (6.15: not once someone is on the way in) */ hNarrate('Open BUILD' + hKeyAfter('build') + ' and lay a tent out on the land by the fire, wherever you like: a wanderer stays where there is a bed.', () => !Object.keys(HS.lots).length && !TOWN.place && UI.open !== 'town'); }
+  // (a deed the fire wins is paid as it is lit, not up to a second later: FIRST LIGHT's wood is in the store before the
+  // store is next looked at, so the news never says the store is out of wood for a fire that was just lit. 21-economy.js)
+  hDeedsTick();
   return true;
 }
 

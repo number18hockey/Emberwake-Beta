@@ -109,9 +109,10 @@ function hRaidOddsLine(R) {
   const O = hFieldOdds(hRaidPow(R), hMid(), HPLAN.walk, HODDS().home, true), bad = O.tag === 'HOPELESS' || O.tag === 'HARD';
   return R.n0 + ' against you and ' + O.n + (O.towers ? ' (and ' + O.towers + (O.towers > 1 ? ' towers)' : ' tower)') : '') + ': ' + O.tag + (bad ? '. hold ' + (hKeepOpen() ? hKeepNm() : 'the street') + ', or pay' : '');
 }
-// how many a rival comes with, from the raid's own size formula (7-raids.js hRaidPlan), with no grudge and with one: [lo, hi, a captain rides]
+// how many a rival comes with, from the raid's own size formula (7-raids.js hRaidPlan), with no grudge and with one: [lo, hi, a captain rides].
+// (9.6: the smaller while their next band is thinned for a lord carried off: 89-peace.js hLordBandK)
 function hRivalSize(rv) {
-  const S = HS, E = BALANCE_CONFIG.econ.raid, k = hRaidSizeK(), one = g => max(E.min, round(clamp(round(E.base + rv.str * E.str + S.fire * E.fire + min(E.armyMost, S.army.length) * E.army + min(E.wonMost, S.won) * E.won + g * E.grudge), E.min, E.most) * k));
+  const S = HS, E = BALANCE_CONFIG.econ.raid, k = hRaidSizeK() * hLordBandK(rv), one = g => max(E.min, round(clamp(round(E.base + rv.str * E.str + S.fire * E.fire + min(E.armyMost, S.army.length) * E.army + min(E.wonMost, S.won) * E.won + g * E.grudge), E.min, E.most) * k));
   const lo = one(0), hi = max(lo, one(max(2, rv.grudge))); return [lo, hi, hi >= 5 && hRaidCapOk(rv)];   // (a captain only once there is a wall, or from day 5: 7-raids.js)
 }
 const hRivalComes = rv => { const [lo, hi, cap] = hRivalSize(rv); return 'comes ' + (lo === hi ? lo : lo + '-' + hi) + ' strong' + (cap ? ', often with a captain' : ''); };

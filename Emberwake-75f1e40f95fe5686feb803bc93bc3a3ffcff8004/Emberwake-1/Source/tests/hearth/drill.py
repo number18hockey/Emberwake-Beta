@@ -65,9 +65,10 @@ t.check('and a friend who falls near them is got back on their feet', up and t.j
 w = t.js("(() => { const M = HS.army.filter(a => a.sq === HS.army.find(a => a.c === 'medic').sq); return [hMissionPow(M, [], 'men') > 0, hMissionHands(M, [], 'forage') > 0]; })()")
 t.check('a squad with a medic in it can be weighed for an errand from the war table', w == [True, True], w)
 
-# the arts of the ranks, and the marks over their heads
+# the arts of the ranks, and the marks over their heads (told by a toast if one can come now, else by a line of the news:
+# 67-fallen.js hPromSay, 68-messages.js hTold)
 t.js("HUI.toasts.length = 0; const p = HS.army.find(a => a.c === 'pike'), b = HS.army.find(a => a.c === 'bow'); hXp(p, p.u, 10 - p.xp); hXp(b, b.u, 26 - b.xp)"); t.step(30)
-r = t.js("(() => { const p = HS.army.find(a => a.c === 'pike'), b = HS.army.find(a => a.c === 'bow'); return [hRankOf(p), p.u.rch, p.u.ins, hRankOf(b), b.u.twin, b.u.rng > 1, b.u.ins, HUI.toasts.map(q => q.sub).join('|')]; })()")
+r = t.js("(() => { const p = HS.army.find(a => a.c === 'pike'), b = HS.army.find(a => a.c === 'bow'); return [hRankOf(p), p.u.rch, p.u.ins, hRankOf(b), b.u.twin, b.u.rng > 1, b.u.ins, HUI.toasts.map(q => q.sub).join('|') + '|' + TOWN.feed.map(f => f.text).join('|')]; })()")
 t.check('a veteran pike reaches further; a champion bow looses two arrows; each wears a mark of rank; and the art is told', r[0] == 2 and r[1] == 4 and r[2] == 1 and r[3] == 3 and r[4] and r[5] and r[6] == 2 and 'long reach' in r[7] and 'two arrows' in r[7], r)
 
 # the army's page, opened from the barracks

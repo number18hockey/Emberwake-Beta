@@ -13,6 +13,14 @@ t.key('KeyM'); t.step(2); t.key('Tab'); t.step(1); t.js("render(1); render(1)") 
 s = t.js("({open: UI.open, seen: Object.keys(HS.seen).length, regs: HC.regs.length, told: HS.told.table, grid: [HREG.cols, HREG.rows]})")
 t.check('M, then TAB, opens the war table; only your own vale is known at first', s['open'] == 'wartable' and s['seen'] == 1 and s['regs'] == s['grid'][0] * s['grid'][1] == 35, s)
 t.shot('hearth_table_dark.png')
+# (each warden's line beside TERMS is said whole: before, 'Dagny musters about 9: could..' was cut)
+DRAWN = "(() => { if (!window.__dt) { window.__dt = drawText; drawText = function (c, s, ...a) { if (window.__on) window.__got.push(String(s)); return window.__dt.call(this, c, s, ...a); }; } window.__got = []; window.__on = 1; render(1); render(1); window.__on = 0; return window.__got; })()"
+got = t.js(DRAWN); want = t.js("HS.rivals.filter(r => !r.out && !r.truce).map(r => [hRivalRest(r)[0], hRivalRest(r)[2]])")
+said = ' '.join(got)
+t.check("each warden's line on the war table is said whole, not cut (over two lines beside TERMS where it must be)", len(want) >= 2 and all(w[0] in said or w[1] in said for w in want) and not [s for s in got if 'about' in s and s.endswith('..')], [want, [s for s in got if 'about' in s or 'before' in s]])
+# (9.9: a rival rested while the raids' own count still runs could not come 'any time': its line and the 'next' line agree)
+nx = t.js("(() => { const r = HS.rivals.find(q => !q.out && !q.truce), k = [r.cd, HS.nextRaid]; HS.rivals.forEach(q => { q.was = q.cd; q.cd = 0; }); HS.nextRaid = Math.round(HDAY * .3); const a = hRivalRest(r)[0], N = hNextRaid(r), L = hNextLine()[0]; HS.rivals.forEach(q => { q.cd = q.was; delete q.was; }); HS.nextRaid = k[1]; return [a, N && hNextWhen(N.t), L]; })()")
+t.check("a rival rested, with the raids' count still running, is not said to come any time: its line says what the line under the tabs says", bool(nx[1]) and nx[1] != 'could come any time' and nx[1] in nx[0] and nx[1] in nx[2], nx)
 t.check('the day waits while you look at it', t.js("hearthSpeed()") == 0, t.js("hearthSpeed()"))
 
 # scouts: a click on dark ground, squad I chosen, SEND

@@ -151,6 +151,7 @@ function hRareK(f) { let k = 1; if (!HS || !HS.mat) return k; for (const id in H
 function hRareAdd(f) { let n = 0; if (!HS || !HS.mat) return n; for (const id in HS.mat.made) { const D = HEXP.works[id]; if (D && typeof D[f] === 'number') n += D[f]; } return n; }
 function hWorkWhy(id) {
   const S = HS, D = HEXP.works[id]; if (!D) return 'there is no such work'; if (S.mat.made[id]) return 'made already'; if (!S.fire) return 'the hearth is cold';
+  if (D.at && !hKindOn(D.at)) return hNmNeed(D.at, 1);   // (9.11: made at a building of the town's: 'needs a KENNEL (BUILD: 25 wood, 5 stone)'. 88-satchel.js)
   return hPriceMore(hC(D.c), D.rg);   // (8.4: what it is short of, as its row says it: 'needs 2 more blacksteel and 4 more iron'. 1-hearth.js)
 }
 function hWorkMake(id) {
@@ -204,6 +205,7 @@ function hFindFor(k) {
   for (const M of HMASTER) if (M.rg[k] && !W.mw[M.s]) out.push('the ' + M.n.toLowerCase());
   for (const id in HEXP.works) if (HEXP.works[id].rg[k] && HMATW[id] && !HS.mat.made[id]) out.push(HMATW[id].n.toLowerCase());
   if (k === 'blueprint' && !HCRAFTS.all) out.push('a plan learned at once (BUILD, PLANS)');
+  out.push(...hSatFor(k));   // (9.11: a page of lore read out of a grimoire; the spells a sigil or ash pays for. 88-satchel.js)
   return out;
 }
 // (a list said whole in at most 'most' lines of a width; else as many of it as fit, and 'and 3 more': the row's tip says it all)
@@ -238,7 +240,7 @@ function hLedFinds(c, x, y, w, h) {
     hMatGem(c, x + 4, ly + 1, k, !n); drawText(c, HREAG[k].n.toLowerCase(), x + 14, ly, n ? HUI.text : HUI.mute); drawText(c, s, x + lw - 3 - textW(s), ly, n ? HUI.gold : HUI.mute);
     for (const l of q.a.L) { drawText(c, l, x + 14, yy, HUI.dim); yy += 9; } for (const l of q.b.L) { drawText(c, l, x + 14, yy, q.U.length ? HUI.paper : HUI.mute); yy += 9; }
     hit(x, ly - 1, lw, q.h - 2, () => { }, false, 'row:find ' + k);
-    if (inR(x, ly - 1, lw, q.h - 2)) TOWN.tip = [[HREAG[k].n, HREAG[k].col], ...wrapText(HREAG[k].d, 210).map(l => [l, HUI.paper]), ...(q.a.all ? [] : wrapText('from ' + hNameList(q.F), 210).map(l => [l, HUI.dim])), ...(q.b.all ? [] : wrapText('for ' + hNameList(q.U), 210).map(l => [l, HUI.dim]))];
+    if (inR(x, ly - 1, lw, q.h - 2)) TOWN.tip = [[HREAG[k].n, HREAG[k].col], ...wrapText(HREAG[k].d, 210).map(l => [l, HUI.paper]), ...(q.a.all ? [] : wrapText('from ' + hNameList(q.F), 210).map(l => [l, HUI.dim])), ...(q.b.all ? [] : wrapText('for ' + hNameList(q.U), 210).map(l => [l, HUI.dim])), ...hSatNowTip(k, 210)];   // (9.11: what it is for now: 88-satchel.js)
     ly += q.h;
   }
   if (!R.length) { drawText(c, 'nothing found yet', x + 2, ly, HUI.mute); ly += 12; }

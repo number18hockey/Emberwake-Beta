@@ -60,11 +60,12 @@ t.pg.mouse.move(640, 400)
 # ---------------- B. the net, against what the store truly does over a day ----------------
 # (a day of the clock to settle in first, then two measured from mid-morning. Each day: the store's food at its room
 # (nobody goes hungry), and the gate struck again to the same; the wood on its way in counted with the store, and what a
-# deed or a new tier pays left out: it is not the store's own doing)
+# deed or a new tier pays left out: it is not the store's own doing; nor is a blood moon's night, when the dark spoils
+# the store and strikes the gate, 9.5: the days measured are ordinary ones)
 DAY = """((keep) => { const S = HS, g = hGateOf(-1); S.stock.food = hCap(); S.hungry = 0; g.hp = HGATE[g.lv].hp - 240; S.fuel = .9; S.stock.wood = 100;
-  let other = 0; const add = hAdd; window.hAdd = function (res, n, x) { const k = add.apply(this, arguments); if (res === 'wood' && !/hFolkTick/.test(new Error().stack)) other += k; return k; };
+  let other = 0; const add = hAdd, due = hMoonDue; window.hAdd = function (res, n, x) { const k = add.apply(this, arguments); if (res === 'wood' && !/hFolkTick/.test(new Error().stack)) other += k; return k; }; window.hMoonDue = () => false;
   const f = hFlow('wood'), w0 = S.stock.wood + (%s)('wood'), c0 = G.clock; let n = 0, wrapped = false;
-  try { while (n < 200000) { const c = G.clock; tick(); n++; if (G.clock < c) wrapped = true; if (wrapped && G.clock >= c0) break; } } finally { window.hAdd = add; }
+  try { while (n < 200000) { const c = G.clock; tick(); n++; if (G.clock < c) wrapped = true; if (wrapped && G.clock >= c0) break; } } finally { window.hAdd = add; window.hMoonDue = due; }
   const w1 = S.stock.wood + (%s)('wood'); return { net: +f.net.toFixed(2), got: +(w1 - w0 - other).toFixed(2), other, n, parts: f.parts.map(p => [p[0], +p[1].toFixed(1)]) }; })""" % (TRANSIT, TRANSIT)
 t.js(DAY + "(0)")
 for d in range(2):

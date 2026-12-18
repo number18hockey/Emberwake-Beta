@@ -1,6 +1,7 @@
 # Driving the Hearth (the town: game/16-hearth) in a real browser, for the tests in tests/hearth.
 # The page opens on the title, where CONTINUE opens the town kept on this device and NEW TOWN begins one: the tests do
-# what pressing it does. Where the page stops on the account sign-in board instead (as it opened before), whose towns
+# what pressing it does (9.7: NEW TOWN opens FORGE A NEW WORLD, where FORGE WORLD is then pressed as it stands: a
+# Hearthkeeper's town, at the difficulty kept, on the land it rolled). Where the page stops on the account sign-in board instead (as it opened before), whose towns
 # come from a server (15-social) the tests do not have, the town is opened as the page used to open it, kept on this
 # device under a profile of its own (the one it was saved under, if there is one, or a new one).
 # A test makes a Town, pokes the game with js(), lets time pass with step(), says what it expects with check(),
@@ -37,10 +38,12 @@ OPEN_LOCAL = """() => { if (typeof G === 'undefined' || G.state !== 'accounts' |
   const meta = SAVE.list.find(m => m && m.hearth); if (meta) hearthOpen(meta); else hearthFresh(); return true; }"""
 IN_PLAY = "typeof G !== 'undefined' && G.state === 'play' && typeof HS !== 'undefined' && !!HS"
 # (the page is on the title, as it opens now: the title's own CONTINUE (the town kept on this device) or NEW TOWN, what a
-# press of it does whether by a mouse or a finger)
+# press of it does whether by a mouse or a finger; after NEW TOWN, the forge's FORGE WORLD the same way)
 ON_TITLE = "typeof G !== 'undefined' && G.state === 'title' && typeof hearthFresh === 'function'"
 ENTER_TITLE = """() => { if (!(%s)) return false; render(1); render(1);
-  const b = HITS.find(row => row.tag && (row.tag.startsWith('btn:CONTINUE') || row.tag === 'btn:ENTER THE HEARTH')) || HITS.find(row => row.tag === 'btn:NEW TOWN'); if (!b || !b.fn) return false; b.fn(); return true; }""" % ON_TITLE
+  const b = HITS.find(row => row.tag && (row.tag.startsWith('btn:CONTINUE') || row.tag === 'btn:ENTER THE HEARTH')) || HITS.find(row => row.tag === 'btn:NEW TOWN'); if (!b || !b.fn) return false; b.fn();
+  if (G.state === 'create') { render(1); render(1); const f = HITS.find(row => row.tag === 'btn:FORGE WORLD'); if (!f || !f.fn) return false; f.fn(); }
+  return true; }""" % ON_TITLE
 
 
 def open_town(pg):
@@ -107,6 +110,14 @@ class Town:
         self.pg.evaluate("render(1); render(1)")
         if self.phone:
             self.which(x, y)
+
+    def press(self, name):
+        """The mouse on the button of that name, as a player clicks it. Says whether there was one."""
+        self.pg.evaluate("render(1); render(1)")
+        at = [q for q in self.tags() if q[0] == 'btn:' + name]
+        if at:
+            self.click(at[-1][1], at[-1][2])
+        return bool(at)
 
     def which(self, x, y, name=None):
         """On a phone, a press with two or more named things in a finger's reach is asked WHICH? (14-main/3-touch.js).

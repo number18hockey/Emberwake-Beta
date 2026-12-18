@@ -83,6 +83,16 @@ def at_night(g):
     t.js("(() => { for (const w of HFH.n1 || []) { w.hp = 0; w.dead = true; } })(); STEP(60)"); g = G()
     t.check('the wolves gone: ' + before.lower() + ' is back on top, with a line saying so', g['t'] == before and g['wait'] == '' and any(s.startswith('Back to what was in hand: ' + before.lower()) for s in t.js("_said")), [g['t'], t.js("_said.slice(-4)")])
     t.js("G.clock = Math.floor(G.clock) + 1.3; HOME(); STEP(10)")
+    # (the re-playtest: at the first dusk the card sent a warden who stood at home out to the shrine, then called them
+    # home once they were out of the town. A task out past the town now waits for the morning, named on the card)
+    t.js("HS.told.night1 = 0; HS.day = 1; G.clock = Math.floor(G.clock) + .52; HOME(); window._keepG = HGOAL[2]; HGOAL[2] = ['soldier', () => ({ t: 'KNEEL FAR OUT', s: 'out past the town', at: [hMid() + 900, 184] }), 1]; STEP(10)")
+    g = G(); at = t.js("(hGoal() || {}).at || null")
+    t.check('dusk on the first day, at home, the task out past the town: NIGHT IS COMING, no mark to walk to, and the task named as waiting', g['t'] == 'NIGHT IS COMING' and g['wait'] == 'KNEEL FAR OUT' and at is None, [g, at])
+    t.js("HU.cmd.x = HU.cmd.px = hMid() + 900; STEP(10)"); g = G()
+    t.check('out there at dusk: BE HOME BY DARK, as before', g['t'] == 'BE HOME BY DARK', g)
+    t.js("HOME(); G.clock = Math.floor(G.clock) + 1.2; STEP(10)"); g = G()
+    t.check('in the morning, the task out past the town is back on the card', g['t'] == 'KNEEL FAR OUT', g)
+    t.js("HGOAL[2] = _keepG; HS.told.night1 = 2; G.clock = Math.floor(G.clock) + .3; HOME(); STEP(10)")
 
 def at_great(g):
     """the great fire wanted: spending on the side, a raid and a sack, the soldiers lost."""

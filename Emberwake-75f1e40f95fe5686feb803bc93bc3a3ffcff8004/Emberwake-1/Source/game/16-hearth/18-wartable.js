@@ -372,6 +372,7 @@ function hTableMap(c, mx, my, k) {
   if (C.way && S.way) for (const ws of C.way.stones) if (S.seen[ws.reg]) { const p = P(ws.x, ws.y); bx(p[0] - 2, p[1] - 3, 5, 6); }
   // (2.4: the goal's place, marked; the outlaws' palisade wears its own mark even before anyone has walked there)
   { const cm = hSanctCamp(); if (cm && !S.seen[cm.reg] && S.sanct && S.sanct.sign) { const p = P(cm.x, cm.y); hTableIcon(c, p[0], p[1], 'camp', HTCOL.camp); bx(p[0] - 5, p[1] - 5, 11, 8); } const at = hGoalAt(); if (at) { const p = P(at[0], at[1]), bb = (G.time >> 3) & 1; c.fillStyle = INK; c.fillRect(p[0] - 4, p[1] - 4, 9, 9); c.fillStyle = bb ? '#fff1a8' : '#ffd35a'; c.fillRect(p[0] - 3, p[1] - 3, 7, 7); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); bx(p[0] - 4, p[1] - 4, 9, 9); } }
+  hCairnTable(c, P, bx);   // (9.3: a cairn where each rift was sealed, its depth beside it, under an open rift's mark: 84-rifts.js)
   // (6.8: a shadow rift, wherever it is, even in the dark: its banner says the board shows where. 62-endgame.js)
   { const R = S.endg && S.endg.rift; if (R) { const p = P(R.x, R.y); hRiftIcon(c, p[0], p[1], b); bx(p[0] - 4, p[1] - 6, 9, 12); if (inR(p[0] - 5, p[1] - 7, 11, 14)) TOWN.tip = hRiftTip(R); } }
   // (6.8: a place WORD ON THE ROAD names, where nobody of yours has been: a pin where it is, the word under the pointer)
@@ -427,8 +428,8 @@ function hTableCard(c, x, y, w, h, small) {
     textS(c, 'CHOOSE A PLACE', x + 8, y + 5, '#ffd35a'); let ly = y + 19;
     for (const l of wrapText('Point at a place on the board, or at open ground, and choose who goes there without you: to scout it, work it, hunt it or raid it. Whoever is out is not at your gate.', w - 16)) { drawText(c, l, x + 8, ly, '#b9bdd0'); ly += 9; }
     // (what the marks are, along the foot: a second row where one will not hold them all)
-    const rows = [[]]; let bx = x + 12; for (const kd of ['hold', 'camp', 'den', 'barrow', 'ruin', 'mine', 'grove', 'rift']) { const t = HTSHORT[kd] || kd, tw = textW(t); if (bx + tw + 8 > x + w && rows[rows.length - 1].length) { rows.push([]); bx = x + 12; } rows[rows.length - 1].push([kd, t, bx]); bx += tw + 17; }
-    rows.forEach((r, i) => { const by = y + h - 13 - (rows.length - 1 - i) * 11; for (const [kd, t, qx] of r) { if (kd === 'rift') hRiftIcon(c, qx, by + 4, 0); else hTableIcon(c, qx, by + 4, kd, HTCOL[kd]); drawText(c, t, qx + 7, by, '#8b8fa3'); } });
+    const rows = [[]]; let bx = x + 12; for (const kd of ['hold', 'camp', 'den', 'barrow', 'ruin', 'mine', 'grove', 'rift'].concat(hCairns().length ? ['cairn'] : [])) { const t = HTSHORT[kd] || kd, tw = textW(t); if (bx + tw + 8 > x + w && rows[rows.length - 1].length) { rows.push([]); bx = x + 12; } rows[rows.length - 1].push([kd, t, bx]); bx += tw + 17; }
+    rows.forEach((r, i) => { const by = y + h - 13 - (rows.length - 1 - i) * 11; for (const [kd, t, qx] of r) { if (kd === 'rift') hRiftIcon(c, qx, by + 4, 0); else if (kd === 'cairn') hCairnIcon(c, qx, by + 4); else hTableIcon(c, qx, by + 4, kd, HTCOL[kd]); drawText(c, t, qx + 7, by, '#8b8fa3'); } });
     return;
   }
   const s = sel.site >= 0 ? C.sites[sel.site] : null, R = C.regs[s ? s.reg : sel.reg], seen = !!S.seen[R.id], kinds = hMissionKinds(s, R); if (!kinds.includes(T.k)) T.k = kinds[0] || ''; if (T.k !== 'scout') T.sq &= 15;
@@ -491,14 +492,15 @@ function hTableOut(c, x, y, w, h) {
 }
 // the other wardens: who they are, how strong, and how things stand between you
 function hTableWardens(c, x, y, w, h) {
-  const S = HS, cut = h < 41 + S.rivals.length * 30, rh = cut ? 20 : 30; hBox(c, x, y, w, h, '#ff9a8a'); textS(c, 'THE OTHER WARDENS', x + 6, y + 5, '#ff9a8a', min(1, (w - 12) / textW('THE OTHER WARDENS'))); let ly = y + 19;   // (cut short, two lines each: where each one's hall is, is under the pointer)
+  const S = HS, cut = h < 41 + S.rivals.length * 30, roomy = !cut && h >= 62 + S.rivals.length * 39, rh = cut ? 20 : roomy ? 39 : 30; hBox(c, x, y, w, h, '#ff9a8a'); textS(c, 'THE OTHER WARDENS', x + 6, y + 5, '#ff9a8a', min(1, (w - 12) / textW('THE OTHER WARDENS'))); let ly = y + 19;   // (cut short, two lines each: where each one's hall is, is under the pointer)
   for (const r of S.rivals) {
     if (ly + rh - 3 > y + h) break; const st = HC.sites[r.site], seen = st && S.seen[st.reg], col = HRCOL[r.col][0];
     c.fillStyle = INK; c.fillRect(x + 5, ly - 1, 7, 9); c.fillStyle = r.out ? '#7ddc6f' : col; c.fillRect(x + 6, ly, 5, 7); drawText(c, r.n, x + 15, ly, r.out ? '#8b8fa3' : col); const sw = r.out ? 'gone' : hStrWord(r); drawText(c, sw, x + w - 6 - textW(sw) - (cut && !r.out && !r.truce ? 44 : 0), ly, '#b9bdd0');
     if (!cut) { const wh = st ? (seen ? HC.regs[st.reg].name : hWay(st.x, st.y)) : '', full = 'of ' + r.hold + (wh ? ', ' + wh : ''); drawText(c, textW(full) <= w - 12 ? full : touchFitLabel('of ' + r.hold, w - 12), x + 6, ly + 9, '#8b8fa3'); }
     if (seen && !r.out) hit(x, ly - 2, w, rh - 1, () => { HWT.sel = { site: st.id, reg: st.reg }; sfx('ui'); }, false, 'btn:warden ' + r.n);
     const rel = hRivalRest(r), rw = r.out || r.truce ? 0 : 42;   // (1.7: when they could come, in words; 1.10: TERMS, for every rival, at any time)
-    drawText(c, touchFitLabel(rel[0], w - 12 - rw), x + 6, ly + rh - 12, rel[1]); if (rw) hTableBtn(c, x + w - 46, ly + rh - (cut ? 13 : 14), 40, cut ? 9 : 11, 'TERMS', () => hTermsAsk(r), { tag: 'btn:TERMS ' + r.n, tip: [['TERMS WITH ' + r.hold.toUpperCase(), HRCOL[r.col][0]], ['sue for peace at their price, or send a rider to ask for terms at half', HUI.paper]] }); if (inR(x, ly - 2, w, rh - 1)) TOWN.tip = [[r.n + ' of ' + r.hold, col], [st ? (seen ? 'in ' + HC.regs[st.reg].name + ', ' : 'somewhere ') + hWay(st.x, st.y) + ' of your fire' : '', '#b9bdd0'], [r.out ? 'their hall burns your fire now' : HRT[r.trait].d, '#e9dcc0'], ...(r.out ? [] : [[r.beat ? 'beaten back from your gate ' + r.beat + (r.beat === 1 ? ' time' : ' times') : 'has not yet been beaten at your gate', '#8b8fa3'], [r.grudge >= 2 ? 'means to pay you back' : r.grudge > 0 ? 'holds it against you' : r.beat ? 'wary of you' : 'watching you', r.grudge >= 2 ? '#ff6b6b' : r.grudge > 0 ? '#ff9a8a' : '#8b8fa3'], [hRivalComes(r), '#8b8fa3'], ...wrapText(hRivalLine(r), 210).map(l => [l, '#b9bdd0'])])];   // (4.10: where they lie, how strong, and why they feel as they do)
+    const room = w - 12 - rw, L = roomy && textW(rel[0]) > room ? wrapText(rel[0], room).slice(0, 2) : [textW(rel[0]) <= room || !rel[2] ? rel[0] : rel[2]], my = roomy ? ly + 18 : ly + rh - 12;   // (said whole: with room on the board, over two lines beside TERMS; else a line too long drops the name the row starts with ('about 9: could come any time'), and only then is cut)
+    L.forEach((l, i) => drawText(c, touchFitLabel(l, room), x + 6, my + i * 9, rel[1])); if (rw) hTableBtn(c, x + w - 46, roomy ? my + (L.length - 1) * 9 - 2 : ly + rh - (cut ? 13 : 14), 40, cut ? 9 : 11, 'TERMS', () => hTermsAsk(r), { tag: 'btn:TERMS ' + r.n, tip: [['TERMS WITH ' + r.hold.toUpperCase(), HRCOL[r.col][0]], ['sue for peace at their price, or send a rider to ask for terms at half', HUI.paper]] }); if (inR(x, ly - 2, w, rh - 1)) TOWN.tip = [[r.n + ' of ' + r.hold, col], [st ? (seen ? 'in ' + HC.regs[st.reg].name + ', ' : 'somewhere ') + hWay(st.x, st.y) + ' of your fire' : '', '#b9bdd0'], [r.out ? 'their hall burns your fire now' : HRT[r.trait].d, '#e9dcc0'], ...(r.out ? [] : [[r.beat ? 'beaten back from your gate ' + r.beat + (r.beat === 1 ? ' time' : ' times') : 'has not yet been beaten at your gate', '#8b8fa3'], [r.grudge >= 2 ? 'means to pay you back' : r.grudge > 0 ? 'holds it against you' : r.beat ? 'wary of you' : 'watching you', r.grudge >= 2 ? '#ff6b6b' : r.grudge > 0 ? '#ff9a8a' : '#8b8fa3'], [hRivalComes(r), '#8b8fa3'], ...wrapText(hRivalLine(r), 210).map(l => [l, '#b9bdd0'])])];   // (4.10: where they lie, how strong, and why they feel as they do)
     ly += rh;
   }
   if (ly + 20 <= y + h) { const fit = S.army.filter(hFit).length, bs = S.beasts.filter(b => b.role === 'pack').length; drawText(c, 'yours: ' + S.army.length + ' under arms', x + 6, y + h - 21, '#e9dcc0'); drawText(c, fit + ' fit' + (bs ? ', ' + bs + ' in the pack' : ''), x + 6, y + h - 12, '#8b8fa3'); }
@@ -514,9 +516,9 @@ function drawWarTable(c) {
   { const pw = hPausedMark(c, tx + 2, 4, 'the day waits while you look') + 4;   // (8.12: the one PAUSED mark, by the tabs: 83-holds.js)
     const s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase() + ': the day waits while you look', rx = mobileDevice ? 72 : 24; if (textW(s) < uw - tx - pw - 8 - rx) drawText(c, s, uw - rx - textW(s), 5, '#8b8fa3'); }
   if (T.tab !== 'table') { hMapPage(c, uw, uh); if (TOWN.tip) hTipDraw(c, TOWN.tip); return; }
-  const small = uw < 600 || uh < 320;
+  const small = uw < 600 || uh < 320, nh = hNextDraw(c, 9, 18, uw);   // (9.9: the next raid, the next blood moon, the rift, under the tabs: 85-moon.js)
   if (small) {   // a small screen: the board alone; the chosen place lies over the foot of it
-    const k = min((uw - 12) / C.tw, (uh - 22) / C.th), mw = round(C.tw * k), mx = round((uw - mw) / 2), my = 17, M = hTableMap(c, mx, my, k), by = my + M[1] + 5;
+    const k = min((uw - 12) / C.tw, (uh - 22 - nh) / C.th), mw = round(C.tw * k), mx = round((uw - mw) / 2), my = 17 + nh, M = hTableMap(c, mx, my, k), by = my + M[1] + 5;
     if (uh - by >= 160 && uw >= 440) {   // a tall screen wide enough for two columns under the board
       // (on the left the place, and the news under it where there is room for both; on the right who is out, and the other
       // wardens, cut short where room is short, with the news under them if it is not on the left and there is room)
@@ -535,7 +537,7 @@ function drawWarTable(c) {
     else textC(c, (mobileDevice ? 'touch' : 'click') + ' a place, or open ground', uw / 2, uh - 16, '#8b8fa3', 1, textS);
   } else {
     // (the board is drawn as large as leaves the place's card room under it: the whole of a five-by-three country, a seven-by-five a little smaller)
-    const mx = 10, my = 18, k0 = clamp((uh - 162) / C.th, .3, 1), side = uw - (mx + round(C.tw * k0) + 6) - 8, k = side >= 110 ? k0 : min(k0, (uw - 20) / C.tw), M = hTableMap(c, mx, my, k), by = my + M[1] + 6, bh = uh - by - 8, cw = min(322, round((uw - 26) * .52));
+    const mx = 10, my = 18 + nh, k0 = clamp((uh - 162 - nh) / C.th, .3, 1), side = uw - (mx + round(C.tw * k0) + 6) - 8, k = side >= 110 ? k0 : min(k0, (uw - 20) / C.tw), M = hTableMap(c, mx, my, k), by = my + M[1] + 6, bh = uh - by - 8, cw = min(322, round((uw - 26) * .52));
     if (side >= 110) hTableWardens(c, mx + M[0] + 6, my, side, M[1]);
     hTableCard(c, mx, by, cw, bh, false); const rx = mx + cw + 6, rw = uw - rx - 8, oh = min(bh - 40, 19 + max(1, S.missions.length) * 13 + 2);
     hTableOut(c, rx, by, rw, oh); hTableNews(c, rx, by + oh + 5, rw, bh - oh - 5);

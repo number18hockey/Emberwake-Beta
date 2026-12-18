@@ -8,7 +8,17 @@ To try it all the same, put `?together=1` on the end of the game's address (or o
 
 ## Open the Hearth
 
-The game starts on its regular local-account screen. Choose a local profile, then choose **ENTER THE HEARTH** to play the top-down game. Your Hearth can be played offline and is saved in this browser.
+The game opens on its title: **CONTINUE** goes back to your town, and **NEW TOWN** forges a new one (see *The Hearth: How it is played*). Your Hearth can be played offline and is saved in this browser.
+
+## When you host
+
+**HOST A WORLD** on the title opens your town (or a new one, if there is none) and its **PLAY TOGETHER** panel, which shows the town's game code. One line under the code says how it is going: **Getting ready...** while the game looks for a message board to pass the code on, and **Ready. Up to 3 friends can join with this code.** once one answers. Until a board answers, the code is grey and **COPY** is off: a code no board carries can bring nobody.
+
+Some networks (a school's, a workplace's, some home routers) let no message board through. If none has answered after about ten seconds, the line says **Can't reach any message board from this network: co-op won't work here.**, with **TRY AGAIN** at its end. The game then stops dialing: it tries again only when **TRY AGAIN** is pressed, or once every five minutes. Close the panel while no board answers and nobody is with you, and hosting stops.
+
+Once a board has answered, the town stays open to friends after the panel closes. **OPEN TO FRIENDS:** and the code stand under the map by the clock while it is (green while a board answers, grey while none does), and a click on it opens the panel again. While nobody has joined, **STOP HOSTING** at the end of the line closes the town to friends: the code stops working until **PLAY TOGETHER** is opened again. Quitting to the title closes it too.
+
+![PLAY TOGETHER on a network that lets no message board through: one line, and TRY AGAIN](pictures/hearth_together_cant.jpg)
 
 ## Host a shared world
 

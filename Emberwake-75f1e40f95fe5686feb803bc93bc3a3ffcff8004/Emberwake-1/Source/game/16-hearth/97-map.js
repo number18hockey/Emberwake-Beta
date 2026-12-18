@@ -95,7 +95,7 @@ function hMapPin(c, x, y, col, ch) { c.fillStyle = INK; c.fillRect(x - 5, y - 15
 function hMapFlag(c, x, y, b) { c.fillStyle = INK; c.fillRect(x - 1, y - 15, 3, 16); c.fillRect(x + 1, y - 15, 9, 7); c.fillStyle = '#e9dcc0'; c.fillRect(x, y - 14, 1, 14); c.fillStyle = b ? '#fff1a8' : '#ffd35a'; c.fillRect(x + 1, y - 14, 8, 5); }
 // a shadow rift: a tear of dark, bright down its middle
 function hRiftIcon(c, x, y, b) { const r = (a, q, w, h, cl) => { c.fillStyle = cl; c.fillRect(x + a, y + q, w, h); }; r(-4, -6, 9, 12, INK); r(-3, -5, 7, 10, b ? '#5a2a7a' : '#3d1f57'); r(-1, -5, 3, 10, '#c58cf2'); r(0, -4, 1, 8, '#f3e0ff'); r(-2, -2, 1, 3, '#c58cf2'); r(2, 0, 1, 3, '#c58cf2'); }
-function hRiftTip(R) { const G2 = HC.regs[R.reg]; return [['A SHADOW RIFT', '#c58cf2'], ['depth ' + R.depth + ((R.mut || []).length ? ': ' + R.mut.map(k => HRIFT_MUT[k] ? HRIFT_MUT[k].n.toLowerCase() : k).join(', ') : ''), '#e9dcc0'], ['in ' + (G2 ? G2.name : 'the far country') + ', ' + hWay(R.x, R.y) + ' of the fire', '#b9bdd0']]; }
+function hRiftTip(R) { const G2 = HC.regs[R.reg]; return [['A SHADOW RIFT', '#c58cf2'], ['depth ' + R.depth + ((R.mut || []).length ? ': ' + R.mut.map(k => HRIFT_MUT[k] ? HRIFT_MUT[k].n.toLowerCase() : k).join(', ') : ''), '#e9dcc0'], ['in ' + (G2 ? G2.name : 'the far country') + ', ' + hWay(R.x, R.y) + ' of the fire', '#b9bdd0'], ...hRiftTipMore(R)]; }   // (9.1: the waves held, and its waystone: 84-rifts.js)
 // a place found out in the wild: a small stone
 function hMapGem(c, x, y, col) { c.fillStyle = INK; c.fillRect(x - 3, y - 2, 7, 5); c.fillRect(x - 2, y - 3, 5, 7); c.fillStyle = col; c.fillRect(x - 2, y - 1, 5, 3); c.fillRect(x - 1, y - 2, 3, 5); }
 function hMapDot(c, p, col, n) { c.fillStyle = INK; c.fillRect(p[0] - (n >> 1) - 1, p[1] - (n >> 1) - 1, n + 2, n + 2); c.fillStyle = col; c.fillRect(p[0] - (n >> 1), p[1] - (n >> 1), n, n); }
@@ -158,6 +158,7 @@ function hMapView(c, vx, vy, w, h) {
   }
   { const p = P(hMid(), 184); c.fillStyle = INK; c.fillRect(p[0] - 3, p[1] - 3, 7, 7); c.fillStyle = S.fire ? (S.low ? '#b85a1e' : '#ff8a3d') : '#8b8fa3'; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); if (S.fire) { c.fillStyle = '#ffd35a'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); } mk('fire', p, 'the fire', [['YOUR FIRE', '#ff8a3d'], [S.fire ? 'the heart of the town' : 'cold', '#e9dcc0']]); }
   const E = S.endg, RF = E && E.rift; if (RF) { const p = P(RF.x, RF.y); hRiftIcon(c, p[0], p[1], b); mk('rift', p, 'a shadow rift', hRiftTip(RF)); }
+  hCairnMap(c, P, inV, mk);   // (9.3: where rifts were sealed: 84-rifts.js)
   // who is about: a raid on its road, your squads, yourself
   const Rd = S.raid; if (Rd && (Rd.seen || Rd.st === 'on')) for (const g of Rd.groups) if (g.st === 'march') { const p = P(g.x, g.y); c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = b ? '#ff6b6b' : '#8f2f36'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); mk('raid', p, 'a raid', [['A RAID', '#ff6b6b'], ['on the road to your gate', '#e9dcc0']]); }
   for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (q && q.n) { const p = P(q.cx, q.cy); hMapDot(c, p, HSQ[i].col, 2); } }
@@ -208,7 +209,7 @@ function hMapSide(c, x, y, w, h) {
     ly += bh + 3;
   }
   hHead(c, x + 6, ly, w - 12, 'WHAT FOLK SAY', '#c58cf2'); ly += 12;
-  const RU = hRumours(HMAPC().rumours), foot = y + h - 22 - (h >= 250 ? 84 : 0);
+  const RU = hRumours(HMAPC().rumours), foot = y + h - 22 - (h >= 250 ? 84 + hCairnRow() : 0);
   if (!RU.length) { for (const l of wrapText('Nothing more is said of the country.', w - 16)) { drawText(c, l, x + 8, ly, HUI.mute); ly += 9; } }
   RU.forEach((r, i) => {
     // (6.3: its name, what is said to be there and which way it lies, each whole)
@@ -220,7 +221,7 @@ function hMapSide(c, x, y, w, h) {
   });
   // what the marks are
   if (h >= 250) {   // (a mark's picture, then its words: the flag and the pin by their heads alone, to fit a row)
-    let lx = y + h - 22 - 82; hHead(c, x + 6, lx, w - 12, 'ON THE MAP', HUI.dim); lx += 15; const ix = x + 12, tx = x + 22, row = (s, col) => { drawText(c, fitText(s, w - 30), tx, lx - 3, col || HUI.dim); lx += 10; }, r = (a, q, w2, h2, cl) => { c.fillStyle = cl; c.fillRect(ix + a, lx + q, w2, h2); };
+    let lx = y + h - 22 - 82 - hCairnRow(); hHead(c, x + 6, lx, w - 12, 'ON THE MAP', HUI.dim); lx += 15; const ix = x + 12, tx = x + 22, row = (s, col) => { drawText(c, fitText(s, w - 30), tx, lx - 3, col || HUI.dim); lx += 10; }, r = (a, q, w2, h2, cl) => { c.fillStyle = cl; c.fillRect(ix + a, lx + q, w2, h2); };
     r(-3, -1, 7, 3, INK); r(-1, -3, 3, 7, INK); r(-2, 0, 5, 1, '#fff'); r(0, -2, 1, 5, '#fff'); row('you');
     r(-2, -4, 3, 9, INK); r(0, -4, 7, 6, INK); r(-1, -3, 1, 7, '#e9dcc0'); r(0, -3, 6, 4, HUI.gold); row('the task at hand', HUI.gold);
     r(-4, -4, 9, 9, INK); r(-3, -3, 7, 7, '#c58cf2'); drawText(c, '?', ix - 1, lx - 3, INK); row('what folk say is found there', '#e2c8ff');
@@ -228,6 +229,7 @@ function hMapSide(c, x, y, w, h) {
     hMapGem(c, ix, lx, '#c58cf2'); row('an old place you have found');
     r(-2, -3, 5, 7, INK); r(-1, -2, 3, 5, '#d9a066'); row('a gate, on a road');
     hRiftIcon(c, ix, lx, 0); row('a shadow rift', '#c58cf2');
+    if (hCairnRow()) { hCairnIcon(c, ix, lx); row('where a rift was sealed', '#c3b7d8'); }   // (9.3: once there is a cairn: 84-rifts.js)
   }
   hMapZoomBtns(c, x + 6, y + h - 18);
   { const Z = HMAPC().zoom, s = 'scale ' + (clamp(HMAP.z, 0, Z.length - 1) + 1) + ' of ' + Z.length; if (textW(s) < w - 82) drawText(c, s, x + w - 6 - textW(s), y + h - 15, HUI.mute); }

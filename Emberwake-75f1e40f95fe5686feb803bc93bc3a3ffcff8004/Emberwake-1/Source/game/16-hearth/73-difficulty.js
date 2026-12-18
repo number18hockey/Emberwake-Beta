@@ -1,6 +1,7 @@
 // =====================================================================
-//  HOW HARD THE COUNTRY IS (3.6): EASY, NORMAL or HARD. Chosen on the title, on the button beside NEW TOWN (and kept in
-//  SETTINGS.hdiff for the next time); kept with the town (HS.diff, 61-modes.js); shown and changed in the pause menu's
+//  HOW HARD THE COUNTRY IS (3.6): EASY, NORMAL or HARD. Chosen when a town is forged, on FORGE A NEW WORLD, which the
+//  title's NEW TOWN opens (9.7: 10-interface/7-places.js forgeDark; kept in SETTINGS.hdiff for the next time); kept with
+//  the town (HS.diff, 61-modes.js); shown and changed in the pause menu's
 //  settings (10-interface/8-settings.js). Every number is BALANCE_CONFIG.difficulty, read where it bites: the health and
 //  harm of all that is not yours, when it is born (12-units.js hUnit); how many come to a raid (62-endgame.js hRaidSizeK);
 //  how far off the horn is heard (7-raids.js hRaidMarch); how long the hurt lie abed (6-army.js, 18-wartable.js,
@@ -20,7 +21,7 @@ function hDiffK(k) { const D = BALANCE_CONFIG.difficulty[hDiffOf()], v = D && D[
 // the next new town's: the title's choice
 const hDiffNext = () => HDIFF_K.includes(SETTINGS.hdiff) ? SETTINGS.hdiff : 'normal';
 const hDiffAfter = k => HDIFF_K[(HDIFF_K.indexOf(k) + 1) % HDIFF_K.length];
-// the title's button beside NEW TOWN: EASY, NORMAL, HARD and round again
+// EASY, NORMAL, HARD and round again: the settings' row outside a town (the title's button beside NEW TOWN, until 9.7)
 function hDiffNextCycle() { SETTINGS.hdiff = hDiffAfter(hDiffNext()); saveSettings(); }
 // the pause menu: this town's from now on (whoever is already about keeps what they were born with), and the next new town's
 function hDiffSet(k) {

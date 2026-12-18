@@ -239,6 +239,9 @@ function pauseActs(A) {
   // (6.12: and the foot of the menu says so, in the Hearth with the day and the hour: 'Saved, day 6 dawn'. 16-hearth/83-holds.js)
   L.push({ l: 'SAVE', fn: () => { G.savedNote = null; saveWorld(); sfx('craft'); const s = hSavedLine(); if (s) KIT.tapHint = { s, t: performance.now() }; }, o: { hint: 'Save this world now.' } });
   if (!WORLD.hearth) L.push({ l: 'SAVE & QUIT', fn: leave, o: { hint: 'Save, and go back to the home page.' } });
+  // (9.7: a town of your own has its way back to the title too, saved first: 14-main/1-main.js quitToTitle. A friend's town
+  // has its own way out, below)
+  else if (ONLINE.role !== 'visitor') L.push({ l: 'QUIT TO TITLE', fn: leave, o: { short: 'QUIT', hint: 'Save the town, and go back to the title.' } });
   if (WORLD.hearth && ONLINE.role === 'visitor') L.push({ l: 'LEAVE FRIEND\'S TOWN', fn: () => { closeUI(); onlineLeaveTown(); }, o: { danger: true, short: 'LEAVE', hint: 'Return to your own town menu.' } });
   else if (WORLD.hearth && ['owner', 'host'].includes(ONLINE.role) && !WORLD.guest) {
     L.push({ l: ONLINE.role === 'host' ? 'INVITATION CODE' : 'HOST', fn: onlineHost, o: { short: 'HOST', hint: 'Open your town to friends with an invitation code.' } });
@@ -265,13 +268,26 @@ function pauseKeys(A) {
   return [['A / D', 'move'], ['SPACE, W', 'jump'], ['SHIFT', 'dodge'], ['LMB', 'light blow'], ['RMB, Q', 'heavy blow; tools: hold RMB'], ['aim', aim], beat, ['1-0, wheel', 'hotbar'], ['E', 'pack + crafting'], ['C', 'forms'],
     ['F', 'talk / use; beside a station, use it'], ['H', 'quick heal'], ['R / T', 'throw / switch sidearm'], ['S held', 'drop through bridges'], ['W / S', 'climb ladders'], ['RMB', 'opens doors'], ['K', 'knap'], ['M', 'map'], ['V', 'weapon style (5 per weapon)'], ['X', 'swap to off hand'], ['', 'Ore, keys and such leave your fists free. Tools swing where you point, at rock or beast.']];
 }
-const pauseTabs = A => A || DIM || !WT_ON || !WT_KEYS.length ? ['SETTINGS', kb('KEYS', 'TOUCH')] : ['SETTINGS', kb('KEYS', 'TOUCH'), 'THIS WORLD'];
+// (9.7: a town always has THIS WORLD: the way it is played, then its land's traits, if it has them)
+const pauseTown = () => !!WORLD.hearth && typeof HS !== 'undefined' && !!HS;
+const pauseTabs = A => A || DIM || !(pauseTown() || WT_ON && WT_KEYS.length) ? ['SETTINGS', kb('KEYS', 'TOUCH')] : ['SETTINGS', kb('KEYS', 'TOUCH'), 'THIS WORLD'];
 // a tab's body at width w from y; returns its height (draw false only measures)
 function pauseBody(c, x, y, w, tab, A, draw) {
   const S = KIT.sizes;
   if (tab === 'SETTINGS') return settingGrid(c, x, y, w, pauseSets(A), 2, draw);
   if (tab === 'THIS WORLD') {
-    let yy = y; if (draw) drawText(c, 'THIS WORLD IS', x, yy, '#8b8fa3'); yy += 12;
+    let yy = y;
+    if (pauseTown()) {
+      // (9.7: PLAYED AS, the way's name, its one line and what it changes, as its card on the forge said: 16-hearth/61-modes.js)
+      const k = hModeOf();
+      if (draw) drawText(c, 'PLAYED AS', x, yy, '#8b8fa3'); yy += 12;
+      if (draw) drawText(c, HMODE_N[HMODE_K.indexOf(k)], x, yy, HMODE_COL[k]); yy += 10;
+      for (const l of wrapC(HMODE_LINE[k], w - 8)) { if (draw) drawText(c, l, x + 8, yy, '#d8d4e6'); yy += 9; }
+      for (const l of wrapC(hModeChanges(k), w - 8)) { if (draw) drawText(c, l, x + 8, yy, '#b9bdd0'); yy += 9; }
+      if (!WT_ON || !WT_KEYS.length) return yy - y;
+      yy += 6;
+    }
+    if (draw) drawText(c, pauseTown() ? 'ITS LAND IS' : 'THIS WORLD IS', x, yy, '#8b8fa3'); yy += 12;
     for (const k of WT_KEYS) { const t = TRAITS[k]; if (draw) drawText(c, t.n, x, yy, TRAIT_COL[t.g]); yy += 10; for (const l of wrapC(t.d, w - 8)) { if (draw) drawText(c, l, x + 8, yy, '#b9bdd0'); yy += 9; } yy += 3; }
     return yy - y;
   }

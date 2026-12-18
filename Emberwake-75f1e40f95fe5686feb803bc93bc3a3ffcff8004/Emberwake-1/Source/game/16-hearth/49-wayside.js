@@ -610,7 +610,7 @@ function hTravelDests(F) {
 function hTravelAll() {
   const C = HC, S = HS, out = [];
   if (S.fire > 0) out.push({ k: 'home', n: 'the hearth', x: hMid() + 16, y: HPLAN.fire + 30 });
-  for (const s of C.way.stones) if (S.way.lit[s.reg]) out.push({ k: 'stone', id: s.reg, n: 'the waystone of ' + C.regs[s.reg].name, x: s.x + 12, y: s.y + 26 });
+  for (const s of C.way.stones) if (S.way.lit[s.reg]) out.push({ k: 'stone', id: s.reg, n: 'the waystone of ' + C.regs[s.reg].name, w: hRiftByStone(s), x: s.x + 12, y: s.y + 26 });   // (9.1: the one an open rift is by says so: 84-rifts.js)
   for (const s of C.sites) if (hTravelSiteOk(s)) { const a = hTravelSiteAt(s); out.push({ k: 'site', id: s.id, n: hSiteName(s), w: hTravelWhat(s), x: a[0], y: a[1] }); }
   hTravelNames(out); return out;
 }

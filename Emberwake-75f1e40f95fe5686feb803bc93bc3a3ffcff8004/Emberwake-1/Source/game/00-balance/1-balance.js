@@ -339,7 +339,9 @@ const BALANCE_CONFIG = {
     // room for what that level lets the town build: two deep beside the road from a spark (a tent, a stockpile, a
     // woodcutters' camp and a field, round the green and the market place), four deep from a campfire (a great hall or a
     // beast pen past the green, or past the market place over the road)
-    land: { cy: 184, rx: [80, 240, 320, 350, 400, 460, 520, 580, 580], ry: [56, 100, 136, 150, 160, 160, 160, 160, 160], tier: [20, 6], round: 4, deepest: 160 },   // (2.7: room for the first five goals from a spark, and for the 4-by-4s from a great fire)
+    // (the re-playtest: a spark's land was 240 by 100, and took the first tent at 23% of the screen's points against a
+    // target of 30%; at 280 by 116 it is about a third bigger, and still well inside a campfire's 320 by 136)
+    land: { cy: 184, rx: [80, 280, 320, 350, 400, 460, 520, 580, 580], ry: [56, 116, 136, 150, 160, 160, 160, 160, 160], tier: [20, 6], round: 4, deepest: 160 },   // (2.7: room for the first five goals from a spark, and for the 4-by-4s from a great fire)
     // a border brazier, once lit, claims a ring of ground about it (r) past the walls. It must be set within reach of land
     // already claimed, and the town keeps no more of them than most[the fire's level]
     brazier: { r: 150, reach: 80, most: [0, 0, 1, 2, 2, 3, 3, 4, 4], least: 1 },   // (r 150: its ring holds a building of the largest size the town can raise, 2.7. least: one adding fewer squares of land than this asks before it is lit, 8.6)
@@ -510,6 +512,23 @@ const BALANCE_CONFIG = {
       charms: { rg: { bonecharm: 2 }, c: { food: 2 }, night: .9 }   // (5.11) bone charms out of the dens, hung over the doors
     }
   },
+  // ---- the satchel: a use for every find, by the fire it is found at (9.11: 16-hearth/88-satchel.js) ----
+  satchel: {
+    // four more rare works, made once each at home as the rest are (they join explore.works); each wants one of its find,
+    // so the first one found has a use. at: what must stand in the town for it to be made (a building of that kind, any level)
+    works: {
+      collars: { rg: { fang: 1 }, c: { iron: 2 }, bite: 1.25, at: 'kennel' },   // fang collars: the kennel's beasts bite this much harder
+      furs: { rg: { pelt: 1 }, c: { food: 4 }, warm: 1.5, at: 'forge' },   // fur cloaks: after dark the builders and recruits keep this much more of their pace (work.night), never past full
+      salves: { rg: { root: 1 }, c: { food: 6 }, salve: 1.3 },   // mandrake salves: every salve mends this much more
+      heads: { rg: { blacksteel: 1 }, c: { iron: 6 }, sdm: 1.1, at: 'forge' }   // blacksteel heads: your soldiers strike this much harder
+    },
+    // a spell the essence will not pay for burns a find instead: so many of it (take), the first of its path's list (by) carried
+    // (a bone charm last: a den gives one at most, and the charms over the doors want two)
+    spell: { take: 1, by: { hex: ['sigil', 'ash', 'bonecharm'], arc: ['ash', 'sigil', 'bonecharm'], rite: ['ash', 'sigil', 'bonecharm'] } },
+    // a grimoire read (FORGE & MAGIC, LORE): so many of them (take); the kinds of old place one may tell of (the nearest
+    // not yet found, whose page is not yet in the grimoire first)
+    read: { take: 1, kinds: ['stones', 'obelisk', 'hut', 'crypt', 'tower', 'camp', 'clearing', 'cross', 'shrine', 'lair'] }
+  },
   // ---- THE TOWN, FINDS (8.4: 16-hearth/60-explore.js hLedFinds) ----
   finds: {
     lines: 2   // a find's row says where it comes from in at most this many lines, and what uses it in as many (the rest: 'and 3 more', all of it in its tip)
@@ -652,23 +671,60 @@ const BALANCE_CONFIG = {
   // army: how hard the soldiers strike; spoils: what a raid beaten leaves; spell: what a spell costs; ess: more essence
   // at most; regen: how fast essence comes back
   vocation: { fire: 3, lord: { army: 1.15, spoils: 1.5, spell: 1.15, ess: 0, regen: 1 }, witch: { army: .9, spoils: 1, spell: .75, ess: 30, regen: 1.5 } },
-  // ---- the Blood Moon (16-hearth/62-endgame.js) ----
-  // first: the first day it may rise; it rises at dusk (from) on its day and sets at dawn. size: the raid it brings is so much
-  // bigger; horde: the dark's own come down both roads, [so many, so many more for each level of the fire, at most]; reward:
-  // what the town has for seeing it out, and ember-hearts into the satchel
-  moon: { first: 6, from: .66, size: 1.6, horde: [4, 1, 12], douse: .004, reward: { relics: 2, ember: 10 }, heart: 1 },
+  // ---- the Blood Moon (16-hearth/62-endgame.js; the night itself, its warnings and its words: 85-moon.js) ----
+  moon: {
+    first: 6,   // the first day it may rise
+    from: .65,   // the hour of the clock it rises on its day: dusk (the HUD's word for that hour says when it comes)
+    until: .94,   // the hour it sets: dawn, when the calendar turns the day (it lasts until then, whatever the day does; 'until dawn' is said only while this is dawn)
+    warn: [.54, .2],   // told from this hour of the evening before ('Tomorrow night the moon rises red', feed and HUD); and on its day, from this hour, the HUD says when
+    size: 1.6,   // the warden's raid it brings is so much bigger
+    waves: 3,   // howls through the night, each bigger than the last; the last brings a champion
+    at: [0, .3, .6],   // how far through the night each howl comes (sooner if the field has stood empty for lull ticks)
+    share: [.25, .33, .42],   // each howl's part of the horde
+    horde: [6, 2, 30],   // the dark's own, down both roads: [so many, so many more for each level of the fire, at most]
+    kinds: ['dire', 'wraith', 'cultist'],   // what the dark sends down the roads under it
+    knight: 5,   // and from this level of the fire, corrupted knights among them
+    def: { soldier: .5, tower: 1, wall: .5 },   // and so many more for each soldier fit to fight, each tower and each level of the wall: a town that can hold more draws more
+    split: [.45, .3, .25],   // of each howl, the shares that go for the hearth, for the houses and for the store
+    douse: .006,   // what each of them at the hearth tears from its fire, every 30 ticks
+    douser: { out: 600, dark: 12000, cry: .25 },   // each howl's bog wraith makes straight for the fire: out, ticks at it before the fire goes out; dark, ticks it then stays out unless lit again (past dawn); cry, the share of out it has stood there unstopped when every squad posted in the town turns for it
+    hit: 45,   // ticks between blows at a house or at the store
+    wear: 21,   // blows at a house that tear it down a level
+    rally: .3,   // the share of those blows a house has taken when every squad posted in the town turns for the one at it
+    spoil: 12,   // goods each of them at the store spoils, one a blow (food or wood, whichever there is more of), before it turns for the hearth
+    lull: 1500,   // ticks of a field with nothing of the moon's on it before the next howl comes early; after the last, stragglers
+    straggle: 2,   // how many stragglers come at a time, after the last howl
+    champ: { hp: 2.4, dm: 1, k: 1.2, seek: 700 },   // the hollow warden, the last howl's champion, against a corrupted knight: hp, its health; dm, its harm; k, its height; seek, how near the warden must be for it to come for them (past the soldiers)
+    reward: { relics: 2, ember: 10 },   // what the town has for seeing it out with its fire burning
+    heart: 1,   // and ember-hearts into the satchel
+    bonus: { fire: .25, relics: 1, ember: 5, heart: 1 }   // more for how well it went: relics if the dark took less than fire of the fuel and never put it out; ember if no roof was lost; ember-hearts if the champion fell
+  },
   // ---- the Shadow Rift (62-endgame.js) ----
   // fire: the town level that opens it (or a stronghold taken); r: how far its broken walls stand from its heart; waves:
   // how many; n: [foes in a wave at the first depth, more each depth, at most]; hp, dm: so much harder each depth past the
   // first; seal: ticks of E to seal its heart; leave: walk this far from it and it throws you out; reward: by depth
-  rift: { fire: 4, r: 150, waves: 3, n: [3, 1, 9], hp: .18, dm: .08, seal: 90, leave: 640, gap: 90, reward: { ember: [4, 2], relics: [1, .5], blacksteel: [1, .34], emberheart: 3 } },
+  rift: { fire: 4, r: 150, waves: 3, n: [3, 1, 9], hp: .18, dm: .08, seal: 90, leave: 640, gap: 90, reward: { ember: [4, 2], relics: [1, .5], blacksteel: [1, .34], emberheart: 3 },
+    keep: 1,   // 1: a fall in the rift, or walking out of it, loses only the wave you were in; the waves already cleared stay cleared ("THE RIFT: 1 OF 3 HELD"). 0: all of them come again
+    breath: 360,   // ticks between the last of one wave falling and the next coming: a countdown on the HUD ("WAVE 2 IN 6") and a swirl at its heart
+    near: 600,   // world pixels: every rift opens within this of its region's waystone (THE ROAD goes to it, once lit), and never nearer than r + 80
+    edge: 30,   // world pixels past its broken walls: a fall inside the ring leaves your pack this far out, at the ring's edge
+    cairns: 30,   // the cairns kept, one where each rift was sealed, with its depth (on the war table, the map and the land); past this many the oldest goes
+    // what each mutator does, in numbers (the card before you step in says them): frenzy strikes dm times harder and
+    // moves spd times faster; iron is hp times tougher and armour turns arm more of each blow (to at most `most`); swarm
+    // is n times as many, each hp as hardy; gloom darkens the ring by dark (and out past its walls); blight eats hp
+    // health every `every` ticks from whoever stands in the ring (never the last 1)
+    mut: { frenzy: { dm: 1.3, spd: 1.15 }, iron: { hp: 1.4, arm: .1, most: .7 }, swarm: { n: 1.5, hp: .7 }, gloom: { dark: .32, out: 120 }, blight: { hp: 1, every: 45 } } },
   // ---- Rekindle the Ember (62-endgame.js) ----
-  // fire: the town level from which the ember may be rekindled (or every warden's hall taken, or a Last Hearth gone cold).
+  // fire: the town level from which the ember may be rekindled (9.8: a HIGH BEACON. Or every warden's hall taken, or a Last Hearth gone cold).
+  // hold (9.8, the owner's choice): days the fire must have stood at `fire` before that road opens (scripted good runs reached V on
+  // days 7-9, before the brief's "about day 12-16"); at wait.fire (VI, the old road) it opens at once.
+  // or (9.8): the other roads to it: a second blood moon (moons) weathered with the fire at moonFire or higher, or a rift of depth `rift` sealed.
+  // wait (9.8): rekindled with the fire at this level or higher, the ember is worth k times as much (LEGACY: "at VI: worth 30").
   // legacy: what each thing done is worth, in embers of legacy; nr: each New Realm past the first, the dark is so much stronger
   // and the legacy so much richer. heir: the heirlooms bought with banked embers, kept from one realm to the next: cost, by
   // level; stock: wood, stone and food each new town begins with (and at once, when bought); carry: more in the pack;
   // dm: harder blows; fuel: the hearth eats so much of what it did
-  rekindle: { fire: 6, legacy: { fire: 2, tier: 2, taken: 2, rift: 1, moon: 1, days: .1 }, nr: .1, nrLegacy: .25,
+  rekindle: { fire: 5, hold: 3, or: { moons: 2, moonFire: 4, rift: 3 }, wait: { fire: 6, k: 1.5 }, legacy: { fire: 2, tier: 2, taken: 2, rift: 1, moon: 1, days: .1 }, nr: .1, nrLegacy: .25,
     heir: { stores: { cost: [3, 6, 10], stock: 40 }, pack: { cost: [3, 6, 10], carry: 8 }, blade: { cost: [4, 8, 12], dm: .1 }, hearth: { cost: [4, 8], fuel: .85 } } },
   // ==== never trap the player: the calendar, a fall and the waking after it, raids that end, orders that end ====
   //
@@ -767,7 +823,8 @@ const BALANCE_CONFIG = {
       answer: .3,   // ASK FOR TERMS is answered after this much of a day (always within the day)
       burn: { watch: 2.5, perStr: .35, night: .7, few: 1.3, many: .7 },   // BURN is a small party against the watch, not the garrison: the watch is worth watch plus perStr for each point of the rival's strength (by night, times night); a party of three or fewer counts few times, of six or more many times
       help: { n: 2, food: 20, wood: 30, iron: 6 }   // after a second sack a House you are sworn to sends n soldiers, or this cart
-    }
+    },
+    riftQuiet: .5   // (9.9) days after a shadow rift opens in which no warden's raid starts: the dark is busy elsewhere (63-director.js, 85-moon.js)
   },
   //
   // ---- the riders, the rivals and their borders (brief 4.10: 63-director.js, 7-raids.js hEnvoy, 24-realm-ui.js) ----
@@ -787,7 +844,13 @@ const BALANCE_CONFIG = {
     rival: { cost: 10, road: 2.2, ease: 1 },   // an envoy to a rival (R > HEARTHS): its silver; out and home in this many times the road's length; how much of their grudge it talks away
     house: .75,   // sworn to the House that rides with a rival, their peace costs this much of the price: the House speaks for you
     border: { r: 320, again: 1800 },   // the ring drawn round a rival's hall this far past its walls; inside it, a warning (again only after this many ticks outside it)
-    why: 8   // reasons for a grudge kept with the town (the context line names the latest)
+    why: 8,   // reasons for a grudge kept with the town (the context line names the latest)
+    // (9.6: 89-peace.js) peace that lasts, and lords that fall
+    again: 2,   // after a truce ends (or since their last offer of peace), a rival beaten this many more times sends a rider offering peace again
+    eve: .6,   // the evening before a truce ends, how far past dawn the day is when it is said ("Ilse's peace ends at dawn"): .6 is dusk
+    lord: { str: 1, band: .75 },   // a lord carried off the field: their hall's strength falls this much at once, and their next band (not a probe or thieves) comes this much of its size
+    heart: { downs: 3, days: 8, gift: 2 },   // a lord carried off this many times loses heart: their next rider offers a long peace (days, and the peace's cart of iron) or tribute (the cowed rider's gift, times gift, and peace.days)
+    yield: { str: 1.5, beat: 2 }   // a rival whose lord lies abed yields their hall, if you will have it, while their strength is this or less (a hall manned by its strength: 17-sites.js hSiteComp), and once they have been beaten at your gate `beat` times (the owner's choice: one beating made it a day-7 windfall in a third of the scripted runs)
   },
   //
   // ---- the war table's parties (brief 4.11, 4.14: 18-wartable.js) ----
@@ -1155,7 +1218,11 @@ const BALANCE_CONFIG = {
     // in one town to see: a guest is sent the town's books every two seconds, but keeps a warden the host cannot see and
     // fights foes of their own, and nothing they do reaches the host. Until a town is truly shared it is put away; the code
     // is kept, and ?together=1 on the page's address shows the buttons to whoever wants to try what there is
-    hearth: false
+    hearth: false,
+    // (9.10; 12-playing-together/2-game-codes.js sigDark) PLAY TOGETHER, after this many ms with no message board answering,
+    // says co-op can't connect from this network, and stops dialing the boards
+    giveUp: 10000,
+    retry: 300000   // ...which are then tried again only on TRY AGAIN, or once in this many ms (five minutes)
   },
   // ---- under a finger (7.2; 10-interface/1-menus-and-hud.js hit, 14-main/3-touch.js) ----
   touch: {

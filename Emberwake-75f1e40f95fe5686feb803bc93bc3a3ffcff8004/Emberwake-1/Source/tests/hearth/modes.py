@@ -1,25 +1,52 @@
 # How the hearth is played, and the two paths (game/16-hearth/61-modes.js; its numbers in BALANCE_CONFIG.modes and
-# BALANCE_CONFIG.vocation). Checked here: FORGE A NEW WORLD offers the four ways to play; a new town begins as its way says
-# (a Realm Builder's wood and stone); the Realm Builder is never raided, builds faster and burns less wood; the Nomad Coven
+# BALANCE_CONFIG.vocation). Checked here: FORGE A NEW WORLD, which the title's NEW TOWN opens, offers the four ways to
+# play, each on a card of its own with what it changes, reached by clicks alone from the pause menu's QUIT TO TITLE (9.7:
+# the test no longer sets G.state by hand); a new town begins as its way says (a Realm Builder's wood and stone), and the
+# next forge offers the hearthkeeper's way again; the Realm Builder is never raided, builds faster and burns less wood; the Nomad Coven
 # has a wagon from the start that carries more, gathers a load more, and can pitch camp out in the country, where you wake,
 # where the wild keeps off, and where you mend; the Last Hearth ends if its fire stays cold a whole day, and asks for the
 # ember to be rekindled; at a great fire the town is asked who keeps it, the feudal commander or the high witch, and each
 # does what it says; and the way of play, the path and the camp are written down and read back with the page.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
-from hearth import Town
+from hearth import Town, ON_TITLE, IN_PLAY
 
 t = Town()
+
+# ---------------- the forge's four ways, and a new town, by clicks from the title ----------------
+def to_title():
+    t.key('Escape'); t.js("for (let i = 0; i < 3; i++) tick(); render(1); render(1)")
+    ok = t.press('QUIT TO TITLE')
+    if ok:
+        t.pg.wait_for_function(ON_TITLE, timeout=60000)
+    return ok
+def forge(way=None):
+    t.press('NEW TOWN')
+    if way:
+        t.press('way ' + way)
+    k = t.js("FORM.hmode")
+    t.press('FORGE WORLD'); t.pg.wait_for_function(IN_PLAY, timeout=60000); t.js("G.manual = true; if (typeof HCRAFTS !== 'undefined') HCRAFTS.all = true")
+    return k
+t.check('the pause menu has QUIT TO TITLE, and it goes there, the town saved first', to_title() and t.js("SAVE.list.filter(m => m && m.hearth).length") == 1, t.js("[G.state, SAVE.list.length]"))
+t.press('NEW TOWN')
+o = t.js("(() => { render(1); render(1); return [G.state, HITS.filter(h => h.tag && h.tag.startsWith('btn:way ')).map(h => h.tag), HMODE_K.map(k => hModeChanges(k))]; })()")
+t.check('NEW TOWN opens FORGE A NEW WORLD, with the four ways to play on four cards', o[0] == 'create' and sorted(o[1]) == sorted('btn:way ' + k for k in ('classic', 'realm', 'nomad', 'last')), o)
+t.check("each card says what its way changes, from the way's own numbers", o[2][1].startswith('no raids') and 'building 1.5x as fast' in o[2][1] and 'a wagon from the start' in o[2][2] and 'raids 1.4x as often' in o[2][3] and 'the fire eats 1.6x' in o[2][3] and 'a blood moon every fourth night' in o[2][3] and o[2][3].endswith('a cold day ends it'), o[2])
+t.shot('hearth_forge_ways.png')
+t.press('BACK')
+t.check('BACK goes back to the title it came from', t.js("G.state") == 'title', t.js("G.state"))
+k = forge('realm')
+o = t.js("(() => { const M = BALANCE_CONFIG.modes.realm.start; return [HS.mode, HS.stock.wood, M.wood, HS.stock.stone, M.stone, HPEND.mode]; })()")
+t.check("the Realm Builder's card chosen, FORGE WORLD makes a town that begins as its way says, with its wood and stone", k == 1 and o[0] == 'realm' and o[1] == o[2] and o[3] == o[4], [k, o])
+to_title(); kept = t.js("(() => { render(1); render(1); return TITLE_HOV.kept; })()")
+t.check("back on the title, the kept town's line names its way, as it is not the hearthkeeper's", kept.startswith('Hearthhold, realm builder') and ', day ' in kept, kept)
+k = forge()
+o = t.js("[HS.mode, HPEND.mode, SAVE.list.filter(m => m && m.hearth).length]")
+t.check('and the next forge offers the hearthkeeper\'s way again: the hearth as it always was; YOUR TOWNS keeps every town', k == 0 and o[0] == 'classic' and o[1] == '' and o[2] >= 2, [k, o])
+
 t.step(60); t.grow()
 t.js("(() => { HS.nextRaid = 1e9; HS.come = 1e9; G.clock = .3; for (const r of HS.rivals) hTruce(r, 60); for (const r of HRES) HS.stock[r] = 60; G.says = []; G.sayCur = null; TOWN.report = null; TOWN.repq = []; })()")
 t.step(30)
-
-# ---------------- the forge's chooser, and a new town ----------------
-o = t.js("""(() => { const st = G.state; G.state = 'create'; render(1); render(1); const tags = HITS.filter(h => h.tag).map(h => h.tag); G.state = st; render(1);
-  const S = hearthNew(); HPEND.mode = 'realm'; hModeFresh(S); const S2 = hearthNew(); hModeFresh(S2); const M = BALANCE_CONFIG.modes.realm.start;
-  return [tags.includes('btn:PLAY >'), HMODE_N, S.mode, S.stock.wood, M.wood, S.stock.stone, M.stone, S2.mode, HPEND.mode]; })()""")
-t.check('FORGE A NEW WORLD offers the four ways to play', o[0] and len(o[1]) == 4, o)
-t.check("a new town begins as its way says (a Realm Builder's wood and stone), and the next is the hearth as it always was", o[2] == 'realm' and o[3] == o[4] and o[5] == o[6] and o[7] == 'classic' and o[8] == '', o)
 
 # ---------------- the Realm Builder ----------------
 o = t.js("""(() => { HS.mode = 'classic'; const b0 = hTreeBuildK(), f0 = hFuelK(); HS.mode = 'realm'; HS.nextRaid = 1; HS.raids = 3; HS.raid = null; for (let i = 0; i < 20; i++) tick();

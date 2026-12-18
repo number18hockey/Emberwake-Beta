@@ -151,20 +151,10 @@ function hGoalMark(c) {
 function hGoalArrow(c, uw, uh) {
   const tw = hTwistAt(), g = tw || hGoal(), at = tw ? tw.at : hGoalAt(g), u = HU.cmd, gc = tw ? '#ff6b6b' : '#ffd35a'; if (!at || !u || TOWN.cmdv || UI.open || HWD.in) return;   /* (4.9: a raid's twist, the thing to act on, comes before the goal: 78-twists.js) */ const Z = TOWN.z || 2, k = Z / VS.ui, sx = (at[0] - TOWN.vl) * k, sy = (at[1] - TOWN.vt) * k;
   if (sx > 10 && sx < uw - 10 && sy > 10 && sy < uh - 10) return;
-  const cx = uw / 2, cy = uh / 2, a = atan2(sy - cy, sx - cx), m = 24, b = .5 + .5 * sin(performance.now() / 260); let tx = clamp(sx, m, uw - m), ty = clamp(sy, m + 24, uh - m - 44);
-  // (8.14: an arrow that would stand on a card or a plate (the task's card in the corner, the map) moves along the edge
-  // of the screen to the nearest place clear of them, still pointing the same way)
-  const onHud = (x, y) => (TOWN.hudR || []).some(r => x > r[0] - 10 && x < r[0] + r[2] + 10 && y > r[1] - 10 && y < r[1] + r[3] + 10);
-  if (onHud(tx, ty)) { let at = null; for (let d = 8; d < uw + uh && !at; d += 8) for (const [x, y] of [[tx + d, ty], [tx - d, ty], [tx, ty + d], [tx, ty - d]]) if (!at && x >= m && x <= uw - m && y >= m + 24 && y <= uh - m - 44 && !onHud(x, y)) at = [x, y]; if (at) [tx, ty] = at; }
   const d = hypot(at[0] - u.x, at[1] - u.y), far = d < 300 ? 'close by' : d < 900 ? 'a short walk' : 'a long walk', L = wrapText(g.t + ' · ' + far, BALANCE_CONFIG.readable.arrowW);   // (6.3: the goal's name whole, on two lines if it must)
-  c.save(); c.translate(tx, ty); c.rotate(a); c.fillStyle = HUI.ink; c.beginPath(); c.moveTo(10 + 2 * b, 0); c.lineTo(-6, -8); c.lineTo(-2, 0); c.lineTo(-6, 8); c.closePath(); c.fill(); c.fillStyle = gc; c.beginPath(); c.moveTo(8 + 2 * b, 0); c.lineTo(-4, -6); c.lineTo(-1, 0); c.lineTo(-4, 6); c.closePath(); c.fill(); c.restore();
-  const w = max(...L.map(l => textW(l))) + 8, bh = L.length * 9 + 2; let lx = clamp(round(tx - w / 2), 2, uw - w - 2), ly = round(ty + (sy > cy ? -13 - bh : 13));
-  // (6.3: on a touch screen, the words clear of the stick and the buttons: along the edge, or to the arrow's other side.
-  // 8.14: and clear of every card and plate on the screen (the task, a building's card, a question); with no room clear of
-  // them, the arrow points alone)
-  const clear = (x, y, ww, hh) => touchClear(x, y, ww, hh) && !(TOWN.hudR || []).some(r => x < r[0] + r[2] && x + ww > r[0] && y < r[1] + r[3] && y + hh > r[1]);
-  if (!clear(lx, ly, w, bh)) { let at = null; for (const yy of [ly, round(ty - 13 - bh), round(ty + 13)]) for (let d = 0; d <= uw && !at; d += 8) for (const xx of [lx + d, lx - d]) if (!at && xx >= 2 && xx <= uw - w - 2 && yy >= 2 && yy <= uh - bh - 2 && clear(xx, yy, w, bh)) at = [xx, yy]; if (!at) return; [lx, ly] = at; }
-  c.fillStyle = 'rgba(13,10,20,.72)'; c.fillRect(lx, ly, w, bh); L.forEach((l, i) => drawText(c, l, lx + 4, ly + 2 + i * 9, gc)); TOWN.goalLab = [lx, ly, w, bh]; TOWN.goalTip = [tx, ty];   // (where its words and its point stood, for the tests: clearof.py)
+  // (the arrow and its words, clear of every card and plate: 84-rifts.js hEdgeSign, which the rift's arrow shares. With no
+  // room clear of them, the arrow points alone)
+  const M = hEdgeSign(c, uw, uh, sx, sy, gc, L); if (M.lab) { TOWN.goalLab = M.lab; TOWN.goalTip = M.tip; }   // (where its words and its point stood, for the tests: clearof.py)
 }
 
 // ---------------- the hearth itself (2.12) ----------------

@@ -273,19 +273,26 @@ function hGoal() {
   // (an urgent one, behind the furthest: what it pushed aside is named on the card, and comes back after it)
   if (early && far >= 0) { const F = T.gft; if (F && F !== g.t) g.wait = F; if (T.gint !== id) { T.gint = id; G.dirty = true; } }
   else { if (T.gint && T.gint !== id && TOWN.t - HGL.sayT > 60) { HGL.sayT = TOWN.t; hSay('Back to what was in hand: ' + g.t.toLowerCase() + '.', '#ffd35a'); } T.gint = 0; if (T.gft !== g.t) T.gft = g.t; }
+  // (the re-playtest: at the first dusk the card sent a warden who stood at home out to the shrine, and once they were
+  // out of the town called them home again. While the first night is coming, a goal out past the town waits for the
+  // morning, and the card names it)
+  if (hGoalDusk() && g.at && !hGoalInTown(g.at[0], g.at[1])) return hGoalShow({ t: 'NIGHT IS COMING', s: 'stay in the light, by the fire, until the night has passed', hint: 'by the fire until morning', wait: g.t }, 'night:dusk');
   return hGoalShow(g, id);
 }
 
 // ---------------- the goals of their own ----------------
+// (the first evenings, while the first night is still to come: from goals.dusk on the clock until deep night)
+function hGoalDusk() { const S = HS, c = ((G.clock % 1) + 1) % 1; return !!S.fire && !S.told.night1 && hTownDay() <= BALANCE_CONFIG.night.first.byDay && c > HGLC().dusk && c < .66; }
+const hGoalInTown = (x, y) => hAtHome(x) && abs(y - 184) < 160;
 // (defend) the first night: wolves at the edge of the light (69-first-hour.js hNightOneTick sends them). Before it,
 // while the first dusk comes and you are out of the town, home by dark
 function hGoalNight() {
-  const S = HS, N = BALANCE_CONFIG.night.first, u = HU.cmd, c = ((G.clock % 1) + 1) % 1; if (!u || !S.fire) return null;
+  const S = HS, u = HU.cmd; if (!u || !S.fire) return null;
   if (S.told.night1 === 1 && HFH.n1) {
     const all = HFH.n1, gone = all.filter(w => w.dead || w.gone || (w.sq && w.sq.wb && (w.sq.wb.st === 'flee' || w.sq.wb.st === 'gone'))).length, near = all.filter(w => !w.dead && !w.gone).sort((a, b) => hypot(a.x - u.x, a.y - u.y) - hypot(b.x - u.x, b.y - u.y))[0];
     return { t: 'HOLD THE LIGHT', s: 'wolves at the edge of the light. strike them and they run: stay in the light, by the fire', n: gone, of: all.length, cl: 'driven off', at: near ? [near.x, near.y] : null, hint: (all.length - gone) + (all.length - gone === 1 ? ' wolf' : ' wolves') + ' still at the edge of the light' };
   }
-  if (!S.told.night1 && hTownDay() <= N.byDay && c > HGLC().dusk && c < .66 && !(hAtHome(u.x) && abs(u.y - 184) < 160)) return { t: 'BE HOME BY DARK', s: 'night is coming, and a light draws more than wanderers. be by the fire when it falls', at: [hMid(), HPLAN.fire + 2], hint: 'the fire lies ' + hWay(hMid() - u.x + hMid(), 184 - u.y + 184) + ' of you' };
+  if (hGoalDusk() && !hGoalInTown(u.x, u.y)) return { t: 'BE HOME BY DARK', s: 'night is coming, and a light draws more than wanderers. be by the fire when it falls', at: [hMid(), HPLAN.fire + 2], hint: 'the fire lies ' + hWay(hMid() - u.x + hMid(), 184 - u.y + 184) + ' of you' };
   return null;
 }
 // (make) a soldier: from THE ARMY or the drill yard's card, someone with no trade (or a hand from a yard) and a little iron
