@@ -1,5 +1,11 @@
 # Playing together
 
+## Put away in the Hearth, for now
+
+**PLAY TOGETHER** is not on the Hearth's title or in its menu at present. Two browsers were set to share one town, and the town did not hold together between them: the visitor was given the town's books but not the host's warden, the visitor's day stood still while the host's ran on, the two saw different numbers of soldiers, and what the visitor did was written over. Until a shared town holds, it is put away rather than offered half working. Nothing of it was taken out.
+
+To try it all the same, put `?together=1` on the end of the game's address (or open it with `window.EW_TOGETHER = true`): **JOIN A FRIEND** and **HOST A WORLD** come back, and what follows is how they work.
+
 ## Open the Hearth
 
 The game starts on its regular local-account screen. Choose a local profile, then choose **ENTER THE HEARTH** to play the top-down game. Your Hearth can be played offline and is saved in this browser.

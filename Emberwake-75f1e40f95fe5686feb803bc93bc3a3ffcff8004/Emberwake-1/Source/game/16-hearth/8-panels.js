@@ -128,8 +128,23 @@ function hFeedDraw(c, x, y, w, Bs, lim) {
 // where the banner stands when one is up, and how solid it is: [left, top, right, bottom, 0 to 1]
 function hBannerBox(uw, uh) {
   const B = G.banner; if (!B || B.t < 0) return null;
-  const sc = textW(B.text, 2) > uw - 8 ? 1 : 2, subs = B.sub ? wrapText(B.sub, uw - 12) : [], y = round(uh * .24), more = (B.red ? 10 : 0) + (B.deed ? 10 : 0); let w = textW(B.text, sc); for (const l of subs) w = max(w, textW(l)); if (B.red) w = max(w, textW(B.red)); if (B.deed) w = max(w, textW(B.deed));
-  return [uw / 2 - w / 2 - 3, y - 3, uw / 2 + w / 2 + 3, y + (subs.length || more ? 22 + subs.length * 10 + more : sc * 9) + 2, clamp(min(B.t / 25, (230 - B.t) / 30), 0, 1)];
+  const L = hBannerLay(uw, uh), subs = L.subs, more = (B.red ? 10 : 0) + (B.deed ? 10 : 0); let w = mobileDevice ? L.sw : L.tw; for (const l of subs) w = max(w, textW(l)); if (B.red) w = max(w, textW(B.red)); if (B.deed) w = max(w, textW(B.deed));
+  if (mobileDevice) return [L.cx - w / 2 - 3, L.sy - 2, L.cx + w / 2 + 3, L.sy + L.sh + (L.sc > 1 ? 16 : 11) + 4 + subs.length * 10 + more + 1, clamp(min(B.t / 25, (230 - B.t) / 30), 0, 1)];   // (7.3: the scroll, its seal and every line under it)
+  return [L.cx - w / 2 - 3, L.y - 3, L.cx + w / 2 + 3, L.y + (subs.length || more ? 22 + subs.length * 10 + more : L.sc * 9) + 2, clamp(min(B.t / 25, (230 - B.t) / 30), 0, 1)];
+}
+// where the big words stand: [their middle, their top, the room across]. (7.3) On a phone they keep clear of the two
+// columns of cards, whose measures drawTownHud leaves in TOWN.bnr: between the columns where the words fit there, else
+// under them both, and no lower than BALANCE_CONFIG.touch.bannerLow of the way down (the warden stands at the middle)
+function hBannerAt(uw, uh) {
+  const y0 = round(uh * .24), R = mobileDevice ? TOWN.bnr : null, B = G.banner;
+  if (!R || !B) return [round(uw / 2), y0, uw];
+  if (R.r - R.l >= textW(B.text, 1) + 52) return [round((R.l + R.r) / 2), max(y0, R.top + 12), R.r - R.l + 24];
+  return [round((R.x0 + uw - 6) / 2), clamp(max(R.lb, R.rb) + 12, y0, round(uh * BALANCE_CONFIG.touch.bannerLow)), uw - 6 - R.x0 + 24];
+}
+// how they are laid out: where, how big, the scroll they are written on, and the lines under it
+function hBannerLay(uw, uh) {
+  const B = G.banner, [cx, y, room] = hBannerAt(uw, uh), sc = textW(B.text, 2) > room - 64 ? 1 : 2, tw = textW(B.text, sc), subW = min(room - (mobileDevice ? 28 : 12), 340);
+  return { cx, y, sc, tw, subW, sw: min(room - 24, tw + (sc > 1 ? 48 : 28)), sh: 8 * sc + (sc > 1 ? 14 : 10), sy: y - (sc > 1 ? 7 : 5), subs: B.sub ? wrapText(B.sub, subW) : [] };
 }
 // the telling of a raid, once it is over: it stays a while, or until it is closed
 function hReportDraw(c, y, box) {
@@ -234,8 +249,8 @@ function hStrip(c, cx, y, s, col) { const w = textW(s) + 12, x = round(cx - w / 
 // (the words proclaimed on a scroll that unrolls from the middle, in ink with a red first letter; under it a seal of wax
 // on its two ribbons; what more there is to say, below that)
 function hBigWords(c, uw, uh) {
-  const B = G.banner, t = B.t, a = clamp(min(t / 25, (230 - t) / 30), 0, 1), sc = textW(B.text, 2) > uw - 64 ? 1 : 2, y = round(uh * .24), tw = textW(B.text, sc); c.globalAlpha = a;
-  const g = clamp(t / 24, 0, 1), sw = min(uw - 24, tw + (sc > 1 ? 48 : 28)), sh = 8 * sc + (sc > 1 ? 14 : 10), sy = y - (sc > 1 ? 7 : 5), cx = round(uw / 2);
+  const B = G.banner, t = B.t, a = clamp(min(t / 25, (230 - t) / 30), 0, 1), { cx, y, sc, tw, sw, sh, sy, subW } = hBannerLay(uw, uh); c.globalAlpha = a;   // (7.3: on a phone, clear of the cards: hBannerAt)
+  const g = clamp(t / 24, 0, 1);
   const [sx, , cw] = hScroll(c, cx, sy, sw, sh, 1 - (1 - g) * (1 - g));
   if (cw > 4) { const tx = round(cx - tw / 2), f = B.text[0]; c.save(); c.beginPath(); c.rect(sx, sy, cw, sh); c.clip(); drawText(c, f, tx, y, HUI.inkR, sc); drawText(c, B.text.slice(1), tx + textW(f, sc) + sc, y, HUI.inkP, sc); c.restore(); }
   // (the ribbons first, out from under the seal: crimson, the light down the outer edge of each, their ends cut in a V)
@@ -247,9 +262,9 @@ function hBigWords(c, uw, uh) {
   }
   hSeal(c, cx, by + 1, sr);
   if (B.live) B.live(B);   // (a banner with a time in it says the time it is now, as the words over the thing do)
-  const subs = B.sub ? wrapText(B.sub, min(uw - 12, 340)) : []; subs.forEach((l, i) => textC(c, l, uw / 2, by + L + 4 + i * 10, '#fff', 1, textO));   // (4.8: not across the whole screen)
-  if (B.red) textC(c, B.red, uw / 2, by + L + 4 + subs.length * 10, '#ff6b6b', 1, textO);   // (1.6: who fell, in red, on a line of its own)
-  if (B.deed) textC(c, B.deed, uw / 2, by + L + 4 + subs.length * 10 + (B.red ? 10 : 0), HUI.gold, 1, textO);   // (a deed won with it, in gold: 68-messages.js)
+  const subs = B.sub ? wrapText(B.sub, subW) : []; subs.forEach((l, i) => textC(c, l, cx, by + L + 4 + i * 10, '#fff', 1, textO));   // (4.8: not across the whole screen)
+  if (B.red) textC(c, B.red, cx, by + L + 4 + subs.length * 10, '#ff6b6b', 1, textO);   // (1.6: who fell, in red, on a line of its own)
+  if (B.deed) textC(c, B.deed, cx, by + L + 4 + subs.length * 10 + (B.red ? 10 : 0), HUI.gold, 1, textO);   // (a deed won with it, in gold: 68-messages.js)
   c.globalAlpha = 1;
 }
 // what can be done here, said over the thing itself: a key and the words
@@ -270,6 +285,7 @@ function drawTownHud(c) {
   hWaitWatch();   // (6.12: something shut by a press: a stray Escape after it opens no menu. 83-holds.js)
   const S = HS, u = HU.cmd; if (!S || !u) return; const uw = VS.uw, uh = VS.uh, open = !!UI.open, cmd = TOWN.cmdv, mob = mobileDevice; TOWN.tip = null; TOWN.tipBox = TOWN.tipFix = TOWN.placeAt = null; let over = false;   // (tipBox: the panel a tip belongs to; tipFix: where a tip must stand. 20-ui.js hTipPlace)
   TOWN.need = TOWN.needN; TOWN.needN = null;   // (the price the pointer was over a frame ago: the top bar marks it)
+  TOWN.bnr = null;   // (on a phone: the room the cards leave for the big words, measured below)
   const box = (x, y, w, h) => { if (inR(x, y, w, h)) over = true; if (!open) hit(x, y, w, h, () => { }); };
   if (UI.open === 'wartable' || UI.open === 'travel') { TOWN.overUi = true; return; }
   hPlaceTick(); hBoxTick();   // (a building carried out of the ledger is put down where the button is let go; from above, a box round squads)
@@ -281,7 +297,7 @@ function drawTownHud(c) {
   const big = uw > 330, mw = big ? 104 : 70, mh = big ? 64 : 44, mx = uw - mw - 6, my = bh + 7;
   hPlate(c, mx - 3, my - 3, mw + 6, mh + 6, 'card'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hMapToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh);
   if (inR(mx, my, mw, mh)) TOWN.tip = [['THE COUNTRY ROUND ABOUT', HUI.gold, HUI_IC.map], [(mob ? 'touch' : 'click, or ' + hKeyLetter('map')) + ': the map. the war table is one tab over', HUI.mute]];
-  if (mob) hDockPhone(c, mx - 2, my + mh + 7, mw + 4, box);
+  const dockB = mob ? hDockPhone(c, mx - 2, my + mh + 7, mw + 4, box) : 0;
   // left: (on a phone, yourself first: the spells to hand, your wounds, the squads) the task at hand, then the news
   let ly = bh + 7; const lx = mob ? max(5, touchBarRight() + 4) : 6, gw = min(184, uw - mw - 18 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
   if (mob) { const sh = hSpellStrip(c, lx, ly, box); if (sh) ly += sh + 3; ly += hVitals(c, lx, ly, box) + 4; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; ly += hCallDraw(c, lx, ly, false, box); } }   // (4.4: under the squads, the wounded called to arms: 80-wounds.js)
@@ -295,6 +311,7 @@ function drawTownHud(c) {
   // a building is in hand, what it is and how to put it down
   { const rh0 = hRaidHud(c, bh + 5), rb0 = hBossBar(c, bh + 5 + rh0, lx + gw + 4, mx - 8), rs0 = hSiegeHud(c, bh + 5 + rh0 + rb0, lx + gw + 4, mx - 8), rh = rh0 + rb0 + rs0 + hOrdersHud(c, bh + 5 + rh0 + rb0 + rs0, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh, box);
     if (TOWN.place) hPlaceHint(c, uw, bh + 5 + rh);
+    if (mob) TOWN.bnr = { l: lx + gw + 4, r: mx - 8, x0: lx, lb: ly, rb: dockB, top: bh + 5 + rh };   // (7.3: the big words keep clear of the two columns: hBannerAt)
     const room = !hMsgEarly() || (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (tb ? 1 : 0) < BALANCE_CONFIG.msg.layers; HMSG.feedOn = room && TOWN.feed.some(f => f.t < hFeedLife(f)) ? 1 : 0;
     if (room) hFeedDraw(c, lx + 3, ly, max(gw - 6, 120), [hBannerBox(uw, uh), rb], (mob ? uh : TOWN.leftTop || uh) - 4); }   // (leftTop: the top of what stands at the bottom left, as last drawn)
   // bottom left: yourself; over your wounds the spells to hand (34-grimoire.js), over them the squads, and over those the
@@ -321,6 +338,7 @@ function drawTownHud(c) {
   // what the fire says: a strip of warm glass, the words coming as they are spoken
   if (G.sayCur && !G.dialog) {
     const s = G.sayCur, w = sayAt ? sayAt[2] : min(304, uw - 30), lines = wrapText(s.text, w - 26), h = lines.length * 9 + 10, sx = sayAt ? sayAt[0] : round((uw - w) / 2), sy = sayAt ? sayAt[1] : foot - h; let left = floor(s.t / 1.4);   // (on a phone: in the column under the task, not over it)
+    if (sayAt) box(sx, sy, w, h);   // (7.3: on a phone a card in the column like the rest: a finger on the words strikes no ground under them, and the big words keep clear of it)
     c.globalAlpha = clamp((s.text.length * 1.4 + 190 - s.t) / 30, 0, 1); hPlate(c, sx, sy, w, h, 'card', HUI.ember); c.drawImage(HUI_IC.fire, sx + 5, sy + 5);
     lines.forEach((l, i) => { if (left <= 0) return; drawText(c, l.slice(0, left), sx + 17, sy + 6 + i * 9, '#fff1a8'); left -= l.length + 1; }); c.globalAlpha = 1;
   }

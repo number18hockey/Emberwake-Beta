@@ -92,9 +92,28 @@ function slotClick(i, btn) {
   }
   G.dirty = true; sfx('ui');
 }
+// (7.2) Which thing a press finds: its place in HITS, or -1. A mouse: the topmost under the pointer, as ever. A finger is
+// broader than a pointer: on a phone every thing takes a touch over at least BALANCE_CONFIG.touch.min CSS pixels each way
+// about its middle. The topmost thing the finger is really on has the touch, unless a smaller thing drawn on it lies
+// beside the finger and within its reach: then the nearest of those (a button on a panel, a tab on a board, a cross in a
+// corner). Two things side by side never take each other's touches: whichever the finger is on has it.
+function touchReach() { return BALANCE_CONFIG.touch.min / (VS.css * VS.ui) / 2; }   // (half the least a finger's target measures, in the menus' own pixels)
+function hitFind(x, y) {
+  let X = -1; for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { X = i; break; } }
+  if (!mobileDevice || touchPlain(X)) return X;
+  // (7.2) under a finger: the named things in its reach (14-main/3-touch.js touchReachOf: each answers over a finger's
+  // size about its middle). The one the finger is on, else the nearest; with none in reach, what lies under the point
+  const C = touchReachOf(x, y); if (!C.length || C.includes(X)) return X;
+  let best = X, bd = Infinity;
+  for (const i of C) { const h = HITS[i], d = hypot(max(h.x - x, 0, x - h.x - h.w), max(h.y - y, 0, y - h.y - h.h)); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+// a thing that is pressed just where it is touched: a slot of the pack, or a small thing with no name (the old game's own)
+function touchPlain(i) { const h = HITS[i]; if (!h) return false; const m = touchReach() * 4; return h.slot || (!h.tag && h.w <= m && h.h <= m); }
 function uiMouseDown(btn) {
   UI.focus = null; UI.dn = btn === 0 ? { x: mouse.ux, y: mouse.uy, had: !!UI.held } : null;
-  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (inR(h.x, h.y, h.w, h.h)) { if (hearthOver() && ONLINE.role === 'visitor' && !onlineCanBuild() && h.fn !== hWorldClick) return true; h.fn(btn); if (UI.open === 'stn' && UI.stn && COOP.role) COOP.stns.add(UI.stn.i); return true; } }
+  if (btn === 0 && touchPickAsk(mouse.ux, mouse.uy)) return true;   // (7.2: a finger between close-set things is asked which: 14-main/3-touch.js)
+  { const i = hitFind(mouse.ux, mouse.uy), h = i >= 0 ? HITS[i] : null; if (h) { if (hearthOver() && ONLINE.role === 'visitor' && !onlineCanBuild() && h.fn !== hWorldClick) return true; h.fn(btn); if (UI.open === 'stn' && UI.stn && COOP.role) COOP.stns.add(UI.stn.i); return true; } }
   if (G.state !== 'play' || G.dialog) return true;
   if (UI.open === 'inv' && UI.held) { dropHeld(); return true; }
   return !!UI.open && UI.open !== 'score';
@@ -202,22 +221,31 @@ function drawTitle(c) {
   // (3.6: beside NEW TOWN, how hard it is to be: EASY, NORMAL, HARD and round again. 16-hearth/73-difficulty.js)
   const dk = typeof hDiffNext === 'function' ? hDiffNext() : '', side = dk ? { side: [HDIFF_N[dk], () => { hDiffNextCycle(); sfx('ui'); }, 56, HDIFF_COL[dk], 'a new town is ' + HDIFF_N[dk] + ': ' + HDIFF_D[dk] + '. click to change'] } : {};
   TITLE_HOV.tip = '';
-  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown, side], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }]] : [['NEW TOWN', newTown, Object.assign({ col: '#ffd35a' }, side)], howTo];
-  const friends = [
+  // (7.6: PLAY TOGETHER is put away until a town is truly shared: togetherOn, 8-settings.js. HOW TO PLAY then sits with the rest)
+  const tog = togetherOn();
+  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown, side], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }], ...(tog ? [] : [howTo])] : [['NEW TOWN', newTown, Object.assign({ col: '#ffd35a' }, side)], howTo];
+  const friends = tog ? [
     ['JOIN A FRIEND', () => { G.state = 'join'; COOP.long = false; COOP.err = ''; COOP.note = ''; sfx('ui'); }],
-    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }], ...(savedH ? [howTo] : [])];
-  const pitch = 'light a fire by the road. build a town around it. hold it through the nights.', tierName = savedH && (savedH.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[savedH.tier | 0] ? HTIER[savedH.tier | 0].n.toLowerCase() : '';
+    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }], ...(savedH ? [howTo] : [])] : [];
+  // (7.5: the town that is kept, said whole: its name, how far it has come, its day, and when it was last played)
+  const tierName = savedH && (savedH.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[savedH.tier | 0] ? HTIER[savedH.tier | 0].n.toLowerCase() : '';
+  const kept = savedH ? (savedH.name || 'your town') + (tierName ? ' · ' + tierName : '') + (savedH.day ? ', day ' + savedH.day : '') + (savedH.savedAt ? ', last played ' + agoWords(savedH.savedAt) : '') : '';
+  TITLE_HOV.kept = kept;
+  const pitch = 'light a fire by the road. build a town around it. hold it through the nights.';
   if (uw >= 430) {
-    const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = round((uw - cw * 2 - gap) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(alone.length);
+    const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = tog ? round((uw - cw * 2 - gap) / 2) : round((uw - cw) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(max(alone.length, friends.length));
     if (textW(pitch) + 20 < uw) textS(c, pitch, round((uw - textW(pitch)) / 2), cy - 14, '#b9bdd0');
     titleCard(c, x0, cy, cw, ch, 'HEARTH', '#ffd35a', 'fire', alone);
-    if (savedH) { const s = (savedH.name || 'your town') + (tierName ? ' · ' + tierName : ''); textS(c, s, x0 + 6, cy + ch + 4, '#b9bdd0'); }
-    titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
+    // (the kept town's line: under its own board beside PLAY TOGETHER; with the board alone, across the middle)
+    const kl = kept ? wrapText(kept, tog ? cw - 8 : min(uw - 16, cw * 2)) : [];
+    kl.forEach((s, i) => textS(c, s, tog ? x0 + 6 : round((uw - textW(s)) / 2), cy + ch + 4 + i * 10, '#b9bdd0'));
+    if (tog) titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
-    if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, cw * 2 + gap).forEach((s, i) => textS(c, s, round((uw - textW(s)) / 2), cy + ch + 16 + i * 10, TITLE_HOV.col));
+    if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, cw * 2 + gap).forEach((s, i) => textS(c, s, round((uw - textW(s)) / 2), cy + ch + 6 + max(1, kl.length) * 10 + i * 10, TITLE_HOV.col));
   } else {
-    // a narrow window: one plain column
+    // a narrow window: one plain column, the kept town's line over it
     const bw = min(176, uw - 16), bx = round((uw - bw) / 2); let by = max(ly + 56, round(uh * .36));
+    if (kept) { for (const s of wrapText(kept, bw)) { textS(c, s, round((uw - textW(s)) / 2), by, '#b9bdd0'); by += 10; } by += 3; }
     for (const r of [...alone, ...friends]) { titleRow(c, bx, by, bw, 16, r); by += 19; }
     button(c, bx, by, bw, 14, 'SETTINGS', () => { G.state = 'settings'; sfx('ui'); });
     if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, bw).forEach((s, i) => textS(c, s, bx, by + 20 + i * 10, TITLE_HOV.col));
@@ -410,6 +438,7 @@ function drawUI(c) {
   }
   kitEnd(c);
   domSweep();
+  touchPickDraw(c);   // (7.2: WHICH? over everything, while a finger's touch waits to be told what it meant)
   HITS = HITS_NEXT;
   // FPS MODE: a plain cross to aim by while you play; every menu keeps the cursor
   if (SETTINGS.fpsMode && G.state === 'play' && !UI.open && !G.dialog) {

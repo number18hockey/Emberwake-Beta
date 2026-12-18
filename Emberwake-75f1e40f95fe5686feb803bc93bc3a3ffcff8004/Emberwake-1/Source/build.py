@@ -71,7 +71,7 @@ html,body{margin:0;width:100%;height:100%;height:100dvh;background:#0e0b14;overf
 canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixelated;image-rendering:crisp-edges;cursor:none;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #mobileControls{display:none;position:fixed;inset:0;z-index:2;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #mobileControls.visible,#mobileControls.panel{display:block}
-#mobileControls.panel>:not(#mobileBar),#mobileControls.panel #mobileBar>:not(#mobileClose),#mobileControls:not(.panel) #mobileClose,.touchPill.off{display:none}
+#mobileControls.panel>:not(#mobileBar),#mobileControls.panel #mobileBar>:not(#mobileClose),#mobileControls:not(.panel) #mobileClose,.touchPill.off,.touchButton.off{display:none}
 #movePad{position:absolute;left:calc(env(safe-area-inset-left,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:clamp(112px,22vmin,156px);height:clamp(112px,22vmin,156px);border:2px solid rgba(255,211,90,.52);border-radius:50%;background:radial-gradient(circle,rgba(49,39,63,.48),rgba(17,14,25,.58));box-shadow:0 4px 20px #0008;pointer-events:auto;touch-action:none}
 #movePad:before{content:"";position:absolute;inset:24%;border:1px solid rgba(255,255,255,.16);border-radius:50%}
 #moveKnob{position:absolute;left:50%;top:50%;width:43%;height:43%;transform:translate(-50%,-50%);border:2px solid rgba(255,241,168,.8);border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,211,90,.8),rgba(255,122,61,.64));box-shadow:0 2px 8px #0009;pointer-events:none}
@@ -87,14 +87,17 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 #mobileTextInput{display:none;position:fixed;z-index:3;left:0;bottom:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;color:transparent;background:transparent}
 .touch #mobileTextInput{display:block}
 #mobileBar{position:absolute;left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 76px);display:flex;flex-direction:column;gap:5px}
-.touchPill{width:56px;height:30px;padding:0;border:2px solid rgba(143,245,230,.6);border-radius:9px;background:rgba(29,26,41,.82);color:#dcf7f5;font:800 11px/1 system-ui,sans-serif;letter-spacing:.5px;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+#mobileOrders,#mobileSpell{width:clamp(48px,12vmin,60px);height:clamp(48px,12vmin,60px);font-size:clamp(9px,2.2vmin,11px);border-color:rgba(255,211,90,.72)}
+#mobileOrders{right:calc(env(safe-area-inset-right,0px) + 18px + clamp(58px,15vmin,82px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 35px + clamp(48px,12vmin,60px) + 12px)}
+#mobileSpell{right:calc(env(safe-area-inset-right,0px) + 18px + clamp(58px,15vmin,82px) + 12px + clamp(48px,12vmin,60px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 35px);border-color:rgba(197,140,242,.8);background:radial-gradient(circle at 35% 28%,rgba(197,140,242,.82),rgba(60,36,88,.9))}
+.touchPill{width:56px;height:44px;padding:0;border:2px solid rgba(143,245,230,.6);border-radius:9px;background:rgba(29,26,41,.82);color:#dcf7f5;font:800 11px/1 system-ui,sans-serif;letter-spacing:.5px;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
 .touchPill:active,.touchPill.pressed{filter:brightness(1.5)}
 #mobileClose{border-color:rgba(255,211,90,.8);color:#fff1a8}
 #mobileControls.panel #mobileBar{left:auto;right:calc(env(safe-area-inset-right,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + 2px)}
-#mobileControls.plan>:not(#mobileBar),#mobileControls.plan #mobileBar>:not(#mobileMenu),#mobileControls.orders>:not(#mobileBar){display:none}
+#mobileControls.plan>:not(#mobileBar),#mobileControls.plan #mobileBar>:not(#mobileMenu),#mobileControls.orders>:not(#mobileBar):not(#mobileOrders){display:none}#mobileControls.orders #mobileOrders{opacity:.35}
 #mobileControls.plan #mobileBar{left:calc(env(safe-area-inset-left,0px) + 8px);right:auto;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 64px)}
-@media (max-height:380px){#mobileBar{flex-wrap:wrap;align-content:flex-start;max-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 102px - clamp(112px,22vmin,156px))}}
-@media (orientation:portrait){#movePad,#mobileJump,#attackLight{bottom:calc(env(safe-area-inset-bottom,0px) + 66px)}#mobileDash{bottom:calc(env(safe-area-inset-bottom,0px) + max(138px,66px + clamp(54px,13vmin,68px) + 8px))}#attackHeavy{bottom:calc(env(safe-area-inset-bottom,0px) + max(144px,66px + clamp(58px,15vmin,82px) + 8px))}#mobileUse{bottom:calc(env(safe-area-inset-bottom,0px) + 240px)}#mobileBar{top:calc(env(safe-area-inset-top,0px) + 130px)}}
+@media (max-height:500px){#mobileBar{flex-wrap:wrap;align-content:flex-start;max-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 102px - clamp(112px,22vmin,156px))}}
+@media (orientation:portrait){#movePad,#mobileJump,#attackLight{bottom:calc(env(safe-area-inset-bottom,0px) + 66px)}#mobileDash{bottom:calc(env(safe-area-inset-bottom,0px) + max(138px,66px + clamp(54px,13vmin,68px) + 8px))}#attackHeavy{bottom:calc(env(safe-area-inset-bottom,0px) + max(144px,66px + clamp(58px,15vmin,82px) + 8px))}#mobileUse{bottom:calc(env(safe-area-inset-bottom,0px) + 240px)}#mobileOrders{right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 240px)}#mobileSpell{right:calc(env(safe-area-inset-right,0px) + 18px + clamp(58px,15vmin,82px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 240px + clamp(48px,12vmin,60px) + 12px)}#mobileBar{top:calc(env(safe-area-inset-top,0px) + 130px)}}
 </style>
 </head>
 <body>
@@ -104,6 +107,8 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
   <button id="mobileJump" class="touchButton" type="button" aria-label="Jump">JUMP</button>
   <button id="mobileDash" class="touchButton" type="button" aria-label="Dash">DASH</button>
   <button id="mobileUse" class="touchButton" type="button" aria-label="Interact or open">USE</button>
+  <button id="mobileSpell" class="touchButton off" type="button" aria-label="Cast the spell to hand at the nearest foe">SPELL</button>
+  <button id="mobileOrders" class="touchButton off" type="button" aria-label="Hold for the orders, slide to one and let go">ORDERS</button>
   <button id="attackHeavy" class="touchButton" type="button" aria-label="Right-click attack">HEAVY</button>
   <button id="attackLight" class="touchButton" type="button" aria-label="Left-click attack">LIGHT</button>
   <div id="mobileBar">

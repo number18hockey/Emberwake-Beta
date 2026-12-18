@@ -60,7 +60,7 @@ def run(t, phone, labels):
         """a press on the button of that name: a finger on a phone, the pointer and a click at a desk"""
         t.look(); at = [q for q in t.tags() if q[0] == tag]
         if not at: return False
-        if phone: t.pg.touchscreen.tap(at[-1][1], at[-1][2])
+        if phone: t.finger(at[-1][1], at[-1][2], tag)   # (7.2: with close-set things in a finger's reach, the game asks WHICH?)
         else: t.pg.mouse.move(at[-1][1], at[-1][2]); t.pg.mouse.click(at[-1][1], at[-1][2])
         t.look(); return True
 
@@ -249,16 +249,20 @@ def run(t, phone, labels):
         on = ledger('town', sec); tips_of_cuts('T > ' + sec.upper())
     on = ledger('army', 'squads'); tips_of_cuts('K > SQUADS')
     shut()
-    # (the pause menu's CRAFTING help: under the pointer, at a desk)
+    # (the pause menu's SETTINGS, the help of the longest of them (EFFECTS) under the pointer, at a desk. 7.4: CRAFTING,
+    # which this used to read, is the old game's own and is not shown in a town)
     if not phone:
-        t.pg.wait_for_timeout(700)   # (an Escape right after something was shut opens no menu: hold.esc)
+        t.pg.wait_for_timeout(t.js("BALANCE_CONFIG.hold.esc") + 150)   # (an Escape right after something was shut opens no menu: hold.esc)
         t.key('Escape'); t.step(2); t.look()
-        at = [q for q in t.tags() if q[0].startswith('btn:CRAFTING')]
-        hint = t.js("settingRows(false).find(q => q.l.startsWith('CRAFTING')).hint")
+        if not [q for q in t.tags() if q[0].startswith('btn:EFFECTS')]:
+            s = [q for q in t.tags() if q[0] == 'btn:SETTINGS']
+            if s: t.pg.mouse.click(s[-1][1], s[-1][2]); t.look()
+        at = [q for q in t.tags() if q[0].startswith('btn:EFFECTS')]
+        hint = t.js("settingRows(false).find(q => q.l.startsWith('EFFECTS')).hint")
         if at: t.pg.mouse.move(at[0][1], at[0][2])
         t.js("LOOK()"); m = t.js("MISS(%s)" % json.dumps([hint]))
-        t.check(sz + ': the pause menu, the pointer on CRAFTING: its help is whole: ' + hint, bool(at) and not m, [bool(at), t.js("UI.open"), m])
-        t.shot('hearth_text_crafting.png')
+        t.check(sz + ': the pause menu, the pointer on EFFECTS: its help is whole: ' + hint, bool(at) and not m, [bool(at), t.js("UI.open"), m])
+        t.shot('hearth_text_effects.png')
         t.key('Escape'); t.step(2); t.pg.mouse.move(3, 3)
     # (a toast: the realm, once the fire is high enough to be seen from it)
     t.js(CLEAR); t.js("HS.realm.on = 0; HS.fire = Math.max(HS.fire, 2)")

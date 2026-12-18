@@ -499,8 +499,17 @@ function hDockDraw(c, uw, uh, box) {
 // (on a phone: under the map)
 function hDockPhone(c, x, y, w, box) {
   const cmd = TOWN.cmdv, B = [[cmd ? 'ON FOOT' : 'COMMAND', () => hCmdView(!TOWN.cmdv), cmd ? HUI_IC.boots : HUI_IC.eye], ['LEDGER', () => hLedger(HLED.tab), HUI_IC.book], ['WAR TABLE', hTableToggle, HUI_IC.map], ...(hRealmOn() ? [['REALM', () => hRealmOpen(), hRIc('banner'), 1]] : [])];
-  for (const q of B) { box(x, y, w, 17); hBtn(c, x, y, w, 17, q[0], q[1], { on: q[0] === 'ON FOOT', icon: q[2], left: 1 }); if (q[3]) hRealmBadge(c, x, y, w, 17, ''); y += 20; }   // (the box first: what is put down after it is what a press finds)
-  return y;
+  // (7.2: two by two under the small map, each a finger's size: BALANCE_CONFIG.touch.min. The picture over a short word)
+  const ph = max(20, ceil(touchReach() * 2)), cw = floor(w / 2), SHORT = { 'WAR TABLE': 'TABLE' };
+  box(x, y, cw * 2, ceil(B.length / 2) * ph);   // (the box first: what is put down after it is what a press finds)
+  B.forEach((q, i) => {
+    const bx = x + (i % 2) * cw, by = y + (i >> 1) * ph, s = SHORT[q[0]] || q[0];
+    hBtn(c, bx + 1, by + 1, cw - 2, ph - 2, '', q[1], { on: q[0] === 'ON FOOT', tag: 'btn:' + q[0] });
+    if (q[2]) c.drawImage(q[2], round(bx + cw / 2 - q[2].width / 2), by + round(ph / 2) - q[2].height - 1);
+    textC(c, s, bx + cw / 2, by + round(ph / 2) + 2, q[0] === 'ON FOOT' ? HUI.gold : HUI.text, 1, drawText);
+    if (q[3]) hRealmBadge(c, bx + 1, by + 1, cw - 2, 17, '');
+  });
+  return y + ceil(B.length / 2) * ph;
 }
 // COMMAND (TAB), over the squads at the bottom left: down on the field from above, and back on foot. (6.9) From above it
 // says the view you are in and the way out of it, as a label should (it said ON FOOT, the view a press would take you to)

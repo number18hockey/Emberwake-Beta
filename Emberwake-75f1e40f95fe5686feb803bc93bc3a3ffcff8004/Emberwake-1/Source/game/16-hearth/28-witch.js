@@ -142,6 +142,14 @@ function hBossLook() { const c = HU.cmd; let b = null, bd = 360; if (c) for (con
 // Z X C V (the tick reads them, in 15-warden.js; a press on a slot comes here too)
 function hWitchKeys(u) { const W = HS.witch; if (!W || !W.known.length) return; for (let i = 0; i < 4; i++) if (pressed[HSPELL_KEYS[i]]) { pressed[HSPELL_KEYS[i]] = false; hCastSlot(i); } }
 function hCastSlot(i, near) { const k = HS.witch && HS.witch.slot[i]; if (!k) { sfx('deny'); hCastNo('', 'empty', i); return false; } return hCast(k, near); }   // (and why not, said: 75-spells.js)
+// (7.2) the phone's SPELL button: the spell last cast if it can be cast now, else the first to hand that can, at the nearest
+// foe; if none can, the first to hand is tried, and says why not. hTouchSpellOn: is there essence for one of them
+function hTouchSpell() {
+  const W = HS.witch; if (!W) return false; const can = i => !!W.slot[i] && !hCastWhy(W.slot[i]), last = W.slot.indexOf(HWITCH.castK);
+  const i = last >= 0 && can(last) ? last : [0, 1, 2, 3].find(can);
+  return hCastSlot(i === undefined ? max(0, W.slot.findIndex(k => !!k)) : i, true);
+}
+function hTouchSpellOn() { const W = HS && HS.witch; return !!W && hWitchOn() && W.slot.some(k => k && HSPELL[k] && W.ess >= hSpellCost(HSPELL[k])); }
 function hCastWhy(k) {
   const W = HS.witch, u = HU.cmd, D = HSPELL[k]; if (!W || !D || !W.known.includes(k)) return 'not known';
   if (!u || u.st === 'down' || HWD.fall) return 'you are down';

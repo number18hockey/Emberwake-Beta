@@ -11,7 +11,7 @@ html,body{margin:0;width:100%;height:100%;height:100dvh;background:#0e0b14;overf
 canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixelated;image-rendering:crisp-edges;cursor:none;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #mobileControls{display:none;position:fixed;inset:0;z-index:2;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #mobileControls.visible,#mobileControls.panel{display:block}
-#mobileControls.panel>:not(#mobileBar),#mobileControls.panel #mobileBar>:not(#mobileClose),#mobileControls:not(.panel) #mobileClose,.touchPill.off{display:none}
+#mobileControls.panel>:not(#mobileBar),#mobileControls.panel #mobileBar>:not(#mobileClose),#mobileControls:not(.panel) #mobileClose,.touchPill.off,.touchButton.off{display:none}
 #movePad{position:absolute;left:calc(env(safe-area-inset-left,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);width:clamp(112px,22vmin,156px);height:clamp(112px,22vmin,156px);border:2px solid rgba(255,211,90,.52);border-radius:50%;background:radial-gradient(circle,rgba(49,39,63,.48),rgba(17,14,25,.58));box-shadow:0 4px 20px #0008;pointer-events:auto;touch-action:none}
 #movePad:before{content:"";position:absolute;inset:24%;border:1px solid rgba(255,255,255,.16);border-radius:50%}
 #moveKnob{position:absolute;left:50%;top:50%;width:43%;height:43%;transform:translate(-50%,-50%);border:2px solid rgba(255,241,168,.8);border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,211,90,.8),rgba(255,122,61,.64));box-shadow:0 2px 8px #0009;pointer-events:none}
@@ -27,14 +27,17 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 #mobileTextInput{display:none;position:fixed;z-index:3;left:0;bottom:0;width:2px;height:2px;padding:0;border:0;opacity:.01;font-size:16px;color:transparent;background:transparent}
 .touch #mobileTextInput{display:block}
 #mobileBar{position:absolute;left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 76px);display:flex;flex-direction:column;gap:5px}
-.touchPill{width:56px;height:30px;padding:0;border:2px solid rgba(143,245,230,.6);border-radius:9px;background:rgba(29,26,41,.82);color:#dcf7f5;font:800 11px/1 system-ui,sans-serif;letter-spacing:.5px;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+#mobileOrders,#mobileSpell{width:clamp(48px,12vmin,60px);height:clamp(48px,12vmin,60px);font-size:clamp(9px,2.2vmin,11px);border-color:rgba(255,211,90,.72)}
+#mobileOrders{right:calc(env(safe-area-inset-right,0px) + 18px + clamp(58px,15vmin,82px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 35px + clamp(48px,12vmin,60px) + 12px)}
+#mobileSpell{right:calc(env(safe-area-inset-right,0px) + 18px + clamp(58px,15vmin,82px) + 12px + clamp(48px,12vmin,60px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 35px);border-color:rgba(197,140,242,.8);background:radial-gradient(circle at 35% 28%,rgba(197,140,242,.82),rgba(60,36,88,.9))}
+.touchPill{width:56px;height:44px;padding:0;border:2px solid rgba(143,245,230,.6);border-radius:9px;background:rgba(29,26,41,.82);color:#dcf7f5;font:800 11px/1 system-ui,sans-serif;letter-spacing:.5px;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
 .touchPill:active,.touchPill.pressed{filter:brightness(1.5)}
 #mobileClose{border-color:rgba(255,211,90,.8);color:#fff1a8}
 #mobileControls.panel #mobileBar{left:auto;right:calc(env(safe-area-inset-right,0px) + 6px);top:calc(env(safe-area-inset-top,0px) + 2px)}
-#mobileControls.plan>:not(#mobileBar),#mobileControls.plan #mobileBar>:not(#mobileMenu),#mobileControls.orders>:not(#mobileBar){display:none}
+#mobileControls.plan>:not(#mobileBar),#mobileControls.plan #mobileBar>:not(#mobileMenu),#mobileControls.orders>:not(#mobileBar):not(#mobileOrders){display:none}#mobileControls.orders #mobileOrders{opacity:.35}
 #mobileControls.plan #mobileBar{left:calc(env(safe-area-inset-left,0px) + 8px);right:auto;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 64px)}
-@media (max-height:380px){#mobileBar{flex-wrap:wrap;align-content:flex-start;max-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 102px - clamp(112px,22vmin,156px))}}
-@media (orientation:portrait){#movePad,#mobileJump,#attackLight{bottom:calc(env(safe-area-inset-bottom,0px) + 66px)}#mobileDash{bottom:calc(env(safe-area-inset-bottom,0px) + max(138px,66px + clamp(54px,13vmin,68px) + 8px))}#attackHeavy{bottom:calc(env(safe-area-inset-bottom,0px) + max(144px,66px + clamp(58px,15vmin,82px) + 8px))}#mobileUse{bottom:calc(env(safe-area-inset-bottom,0px) + 240px)}#mobileBar{top:calc(env(safe-area-inset-top,0px) + 130px)}}
+@media (max-height:500px){#mobileBar{flex-wrap:wrap;align-content:flex-start;max-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 102px - clamp(112px,22vmin,156px))}}
+@media (orientation:portrait){#movePad,#mobileJump,#attackLight{bottom:calc(env(safe-area-inset-bottom,0px) + 66px)}#mobileDash{bottom:calc(env(safe-area-inset-bottom,0px) + max(138px,66px + clamp(54px,13vmin,68px) + 8px))}#attackHeavy{bottom:calc(env(safe-area-inset-bottom,0px) + max(144px,66px + clamp(58px,15vmin,82px) + 8px))}#mobileUse{bottom:calc(env(safe-area-inset-bottom,0px) + 240px)}#mobileOrders{right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 240px)}#mobileSpell{right:calc(env(safe-area-inset-right,0px) + 18px + clamp(58px,15vmin,82px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 240px + clamp(48px,12vmin,60px) + 12px)}#mobileBar{top:calc(env(safe-area-inset-top,0px) + 130px)}}
 </style>
 </head>
 <body>
@@ -44,6 +47,8 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
   <button id="mobileJump" class="touchButton" type="button" aria-label="Jump">JUMP</button>
   <button id="mobileDash" class="touchButton" type="button" aria-label="Dash">DASH</button>
   <button id="mobileUse" class="touchButton" type="button" aria-label="Interact or open">USE</button>
+  <button id="mobileSpell" class="touchButton off" type="button" aria-label="Cast the spell to hand at the nearest foe">SPELL</button>
+  <button id="mobileOrders" class="touchButton off" type="button" aria-label="Hold for the orders, slide to one and let go">ORDERS</button>
   <button id="attackHeavy" class="touchButton" type="button" aria-label="Right-click attack">HEAVY</button>
   <button id="attackLight" class="touchButton" type="button" aria-label="Left-click attack">LIGHT</button>
   <div id="mobileBar">
@@ -58,7 +63,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 </div>
 <input id="mobileTextInput" type="text" aria-label="Game text input" autocomplete="off" autocapitalize="off" spellcheck="false">
 <script>
-const GAME_VERSION = '2026.12.17';
+const GAME_VERSION = '2026.12.18';
 // ============================================================
 //  BALANCE_CONFIG: the numbers the game is tuned by, kept in one place, first of everything, so that how big, how far
 //  and how fast are changed here and nowhere else. Plain numbers only: nothing here calls anything.
@@ -621,7 +626,11 @@ const BALANCE_CONFIG = {
     // zoom: base is the zoom that shows about px pixels of the world from the top of the screen to the bottom (never less
     // than 2). On foot the wheel goes out to min (it stopped at 2: at 1280x720 it could only go in) and in to base + up,
     // in whole steps so the pixels stay crisp. The command view keeps its own rule: a step further out than on foot
-    zoom: { px: 350, min: 1, up: 2 },
+    // (7.1) across: the least of the world, in its own pixels, that the screen's width shows at the base zoom: a phone held
+    // upright is narrow, and by its height alone it showed 180 across. fine: the step of the zoom on a phone, whose picture
+    // is drawn for a bigger window and shown smaller (so no pixel of it is a whole one either way); a computer keeps whole steps
+    // pinch: how far two fingers must spread or close, as a share of where they began, for the next step of the zoom
+    zoom: { px: 350, min: 1, up: 2, across: 440, fine: .5, pinch: .18 },
     // ease: the share of the way to where it wants to be that the view closes each tick of the game (it was each frame
     // drawn: twice as fast at 120 Hz as at 60, half as fast on a phone at 30). still: the share while the warden stands
     // (slower than stillV px a tick); settle: within this many pixels of the screen it is there, and stops dead
@@ -1157,6 +1166,48 @@ const BALANCE_CONFIG = {
     ahead: 1,   // a plan is named only when its building asks a fire at most this many levels above the town's
     first: 1,   // the first ruin, barrow or old mine made quiet always holds this many lost blueprints (after it, explore.ruin.blueprint's chance)
     hold: 1   // a stronghold taken: this many lost blueprints out of its vault
+  },
+  // ---- the settings (7.4; 10-interface/8-settings.js) ----
+  settings: {
+    master: .45,   // how loud the game is at VOLUME 100% (it was .45, written into audioInit)
+    volStep: .1,   // the step of the VOLUME slider
+    // TEXT AND UI SIZE: the picture is drawn as for a window this many times the real one, and shown at the real size
+    // (so SMALL fits more on the screen, LARGE makes every word and button bigger). A phone already draws for a bigger
+    // window than it has: there the setting scales what it aims for
+    ui: { small: 1.2, normal: 1, large: .85 },
+    least: [330, 300]   // LARGE stops here: the least the menus are drawn across and down, in their own pixels (a phone held upright has 360 across at NORMAL)
+  },
+  // ---- two wardens in one town (7.6; 10-interface/8-settings.js togetherOn) ----
+  together: {
+    // hearth: whether the hearth game shows PLAY TOGETHER (the title's board and the pause menu's row). Two browsers were put
+    // in one town to see: a guest is sent the town's books every two seconds, but keeps a warden the host cannot see and
+    // fights foes of their own, and nothing they do reaches the host. Until a town is truly shared it is put away; the code
+    // is kept, and ?together=1 on the page's address shows the buttons to whoever wants to try what there is
+    hearth: false
+  },
+  // ---- under a finger (7.2; 10-interface/1-menus-and-hud.js hit, 14-main/3-touch.js) ----
+  touch: {
+    min: 44,   // the least a thing a finger must hit measures each way, in CSS pixels of the phone's screen
+    most: 6,   // WHICH? offers no more than this many things at once (the nearest the finger)
+    thumbDead: 14,   // the ORDERS button: a thumb slid less than this far (in the menus' pixels) has chosen no order yet
+    thumbTap: 20,   // ...and let go within this many ticks with no order chosen, it was a tap: the orders open to be touched
+    bannerLow: .4   // (7.3) on a phone the big words stand under the cards, but no lower than this part of the way down the screen
+  },
+  // ---- a frame in time (7.7; 16-hearth/98-strips.js, 01-core/1-core.js drawText) ----
+  perf: {
+    // strip: the country's standing things kept as pictures, a band of ground at a time. h: how deep a band is, in world
+    // pixels (it must divide 256: a band lies in one row of the country's squares). pad: how far past the view each side a
+    // strip is painted, so that a walk does not paint it again at every step. make: how many strips may be painted in one
+    // frame. least: a band with fewer things than this is drawn one by one (a strip would cost more than it saves).
+    // keep: frames a strip not drawn is kept. on: false draws everything one by one, as before.
+    // unit: how far each side of where it stands a figure is taken to reach (and twice its own radius more); big: a figure
+    // of a greater radius than this has its whole band drawn one by one. most: a stretch to be drawn one by one that is
+    // wider than this share of the view has the whole band drawn so
+    strip: { on: true, h: 32, pad: 192, make: 3, least: 4, keep: 600, unit: 48, big: 12, most: .7 },
+    // p95: the most a frame's drawing may take, in milliseconds, for 19 frames in 20 at 1280x720 (the suite measures it)
+    p95: 20,
+    lights: 72,   // the most lights cut out of the night in one frame: past it, those furthest from the middle of the view wait
+    fx: 160   // the most sparks, puffs and flashes alive at once (it was 160, written into hFx)
   }
 };
 
@@ -1206,7 +1257,7 @@ function audioInit() {
   if (AC) return;
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain(); master.gain.value = .45; master.connect(AC.destination);
+    master = AC.createGain(); master.gain.value = BALANCE_CONFIG.settings.master * (typeof volNow === 'function' ? volNow() : 1); master.connect(AC.destination);   // (VOLUME: 10-interface/8-settings.js)
     noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   } catch (e) { AC = null; }
@@ -1416,8 +1467,26 @@ function fontAtlas(col) {
   if (!a) { const [c, x] = mk(Font.base.width, 8); x.drawImage(Font.base, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, 8); a = c; Font.tint.set(col, a); }
   return a;
 }
+// (7.7) TEXT_MAIN: the screen's own context (set in 14-main/1-main.js). A line drawn there twice running is kept as one
+// picture and copied whole from then on: a HUD's worth of words was some 370 small copies a frame, letter by letter. A
+// line seen once only (a number on its way past) is drawn letter by letter as before, so nothing is kept for it
+let TEXT_MAIN = null;
 function drawText(c, s, x, y, col = '#fff', sc = 1) {
-  const a = fontAtlas(col); let cx = x; s = String(s);
+  s = String(s);
+  if (c === TEXT_MAIN && s.length > 2 && (sc === 1 || sc === 2 || sc === 3)) {
+    const k = '0' + col + sc + '|' + s; let e = TC.get(k);
+    if (e === undefined) { textKeep(); TC.set(k, 1); }
+    else {
+      if (e === 1) { const [cv, tx] = mk(max(1, textW(s, sc) + sc), 8 * sc); textGlyphs(tx, s, 0, 0, col, sc); e = cv; TC.set(k, e); }
+      c.drawImage(e, x, y); return textW(s, sc) + sc;
+    }
+  }
+  return textGlyphs(c, s, x, y, col, sc);
+}
+// a line letter by letter. The kept picture of a line is made with this, not with drawText, so a line is drawn (and
+// heard by anything listening to drawText) once a frame, never twice in the frame its picture is made
+function textGlyphs(c, s, x, y, col, sc) {
+  const a = fontAtlas(col); let cx = x;
   for (let i = 0; i < s.length; i++) {
     const ch = s[i]; if (ch === ' ') { cx += 3 * sc; continue; }
     const g = Font.g[ch] || Font.g['?'];
@@ -1427,10 +1496,14 @@ function drawText(c, s, x, y, col = '#fff', sc = 1) {
 }
 function textW(s, sc = 1) { let w = 0; s = String(s); for (let i = 0; i < s.length; i++) { const ch = s[i]; w += ch === ' ' ? 3 : ((Font.g[ch] || Font.g['?']).w + 1); } return (w - 1) * sc; }
 const TC = new Map();
+// room in the kept lines: past textMost of them, the oldest third goes (it was all of them at once, at 700: every line of
+// the screen made again in one frame)
+const TEXT_MOST = 1800;
+function textKeep() { if (TC.size <= TEXT_MOST) return; let n = TC.size - (TEXT_MOST * 2 / 3 | 0); for (const k of TC.keys()) { TC.delete(k); if (--n <= 0) break; } }
 function textSprite(s, col, sc, mode, oc) {
   const k = mode + col + sc + oc + '|' + s; let e = TC.get(k);
   if (!e) {
-    if (TC.size > 700) TC.clear(); const [cv, x] = mk(max(1, textW(s, sc) + 3 * sc), 10 * sc + sc);
+    textKeep(); const [cv, x] = mk(max(1, textW(s, sc) + 3 * sc), 10 * sc + sc);
     if (mode === 1) drawText(x, s, 2 * sc, 2 * sc, oc, sc); else { drawText(x, s, 0, sc, oc, sc); drawText(x, s, 2 * sc, sc, oc, sc); drawText(x, s, sc, 0, oc, sc); drawText(x, s, sc, 2 * sc, oc, sc); }
     drawText(x, s, sc, sc, col, sc); e = cv; TC.set(k, e);
   }
@@ -16473,9 +16546,28 @@ function slotClick(i, btn) {
   }
   G.dirty = true; sfx('ui');
 }
+// (7.2) Which thing a press finds: its place in HITS, or -1. A mouse: the topmost under the pointer, as ever. A finger is
+// broader than a pointer: on a phone every thing takes a touch over at least BALANCE_CONFIG.touch.min CSS pixels each way
+// about its middle. The topmost thing the finger is really on has the touch, unless a smaller thing drawn on it lies
+// beside the finger and within its reach: then the nearest of those (a button on a panel, a tab on a board, a cross in a
+// corner). Two things side by side never take each other's touches: whichever the finger is on has it.
+function touchReach() { return BALANCE_CONFIG.touch.min / (VS.css * VS.ui) / 2; }   // (half the least a finger's target measures, in the menus' own pixels)
+function hitFind(x, y) {
+  let X = -1; for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { X = i; break; } }
+  if (!mobileDevice || touchPlain(X)) return X;
+  // (7.2) under a finger: the named things in its reach (14-main/3-touch.js touchReachOf: each answers over a finger's
+  // size about its middle). The one the finger is on, else the nearest; with none in reach, what lies under the point
+  const C = touchReachOf(x, y); if (!C.length || C.includes(X)) return X;
+  let best = X, bd = Infinity;
+  for (const i of C) { const h = HITS[i], d = hypot(max(h.x - x, 0, x - h.x - h.w), max(h.y - y, 0, y - h.y - h.h)); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+// a thing that is pressed just where it is touched: a slot of the pack, or a small thing with no name (the old game's own)
+function touchPlain(i) { const h = HITS[i]; if (!h) return false; const m = touchReach() * 4; return h.slot || (!h.tag && h.w <= m && h.h <= m); }
 function uiMouseDown(btn) {
   UI.focus = null; UI.dn = btn === 0 ? { x: mouse.ux, y: mouse.uy, had: !!UI.held } : null;
-  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (inR(h.x, h.y, h.w, h.h)) { if (hearthOver() && ONLINE.role === 'visitor' && !onlineCanBuild() && h.fn !== hWorldClick) return true; h.fn(btn); if (UI.open === 'stn' && UI.stn && COOP.role) COOP.stns.add(UI.stn.i); return true; } }
+  if (btn === 0 && touchPickAsk(mouse.ux, mouse.uy)) return true;   // (7.2: a finger between close-set things is asked which: 14-main/3-touch.js)
+  { const i = hitFind(mouse.ux, mouse.uy), h = i >= 0 ? HITS[i] : null; if (h) { if (hearthOver() && ONLINE.role === 'visitor' && !onlineCanBuild() && h.fn !== hWorldClick) return true; h.fn(btn); if (UI.open === 'stn' && UI.stn && COOP.role) COOP.stns.add(UI.stn.i); return true; } }
   if (G.state !== 'play' || G.dialog) return true;
   if (UI.open === 'inv' && UI.held) { dropHeld(); return true; }
   return !!UI.open && UI.open !== 'score';
@@ -16583,22 +16675,31 @@ function drawTitle(c) {
   // (3.6: beside NEW TOWN, how hard it is to be: EASY, NORMAL, HARD and round again. 16-hearth/73-difficulty.js)
   const dk = typeof hDiffNext === 'function' ? hDiffNext() : '', side = dk ? { side: [HDIFF_N[dk], () => { hDiffNextCycle(); sfx('ui'); }, 56, HDIFF_COL[dk], 'a new town is ' + HDIFF_N[dk] + ': ' + HDIFF_D[dk] + '. click to change'] } : {};
   TITLE_HOV.tip = '';
-  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown, side], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }]] : [['NEW TOWN', newTown, Object.assign({ col: '#ffd35a' }, side)], howTo];
-  const friends = [
+  // (7.6: PLAY TOGETHER is put away until a town is truly shared: togetherOn, 8-settings.js. HOW TO PLAY then sits with the rest)
+  const tog = togetherOn();
+  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown, side], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }], ...(tog ? [] : [howTo])] : [['NEW TOWN', newTown, Object.assign({ col: '#ffd35a' }, side)], howTo];
+  const friends = tog ? [
     ['JOIN A FRIEND', () => { G.state = 'join'; COOP.long = false; COOP.err = ''; COOP.note = ''; sfx('ui'); }],
-    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }], ...(savedH ? [howTo] : [])];
-  const pitch = 'light a fire by the road. build a town around it. hold it through the nights.', tierName = savedH && (savedH.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[savedH.tier | 0] ? HTIER[savedH.tier | 0].n.toLowerCase() : '';
+    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }], ...(savedH ? [howTo] : [])] : [];
+  // (7.5: the town that is kept, said whole: its name, how far it has come, its day, and when it was last played)
+  const tierName = savedH && (savedH.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[savedH.tier | 0] ? HTIER[savedH.tier | 0].n.toLowerCase() : '';
+  const kept = savedH ? (savedH.name || 'your town') + (tierName ? ' · ' + tierName : '') + (savedH.day ? ', day ' + savedH.day : '') + (savedH.savedAt ? ', last played ' + agoWords(savedH.savedAt) : '') : '';
+  TITLE_HOV.kept = kept;
+  const pitch = 'light a fire by the road. build a town around it. hold it through the nights.';
   if (uw >= 430) {
-    const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = round((uw - cw * 2 - gap) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(alone.length);
+    const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = tog ? round((uw - cw * 2 - gap) / 2) : round((uw - cw) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(max(alone.length, friends.length));
     if (textW(pitch) + 20 < uw) textS(c, pitch, round((uw - textW(pitch)) / 2), cy - 14, '#b9bdd0');
     titleCard(c, x0, cy, cw, ch, 'HEARTH', '#ffd35a', 'fire', alone);
-    if (savedH) { const s = (savedH.name || 'your town') + (tierName ? ' · ' + tierName : ''); textS(c, s, x0 + 6, cy + ch + 4, '#b9bdd0'); }
-    titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
+    // (the kept town's line: under its own board beside PLAY TOGETHER; with the board alone, across the middle)
+    const kl = kept ? wrapText(kept, tog ? cw - 8 : min(uw - 16, cw * 2)) : [];
+    kl.forEach((s, i) => textS(c, s, tog ? x0 + 6 : round((uw - textW(s)) / 2), cy + ch + 4 + i * 10, '#b9bdd0'));
+    if (tog) titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
-    if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, cw * 2 + gap).forEach((s, i) => textS(c, s, round((uw - textW(s)) / 2), cy + ch + 16 + i * 10, TITLE_HOV.col));
+    if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, cw * 2 + gap).forEach((s, i) => textS(c, s, round((uw - textW(s)) / 2), cy + ch + 6 + max(1, kl.length) * 10 + i * 10, TITLE_HOV.col));
   } else {
-    // a narrow window: one plain column
+    // a narrow window: one plain column, the kept town's line over it
     const bw = min(176, uw - 16), bx = round((uw - bw) / 2); let by = max(ly + 56, round(uh * .36));
+    if (kept) { for (const s of wrapText(kept, bw)) { textS(c, s, round((uw - textW(s)) / 2), by, '#b9bdd0'); by += 10; } by += 3; }
     for (const r of [...alone, ...friends]) { titleRow(c, bx, by, bw, 16, r); by += 19; }
     button(c, bx, by, bw, 14, 'SETTINGS', () => { G.state = 'settings'; sfx('ui'); });
     if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, bw).forEach((s, i) => textS(c, s, bx, by + 20 + i * 10, TITLE_HOV.col));
@@ -16791,6 +16892,7 @@ function drawUI(c) {
   }
   kitEnd(c);
   domSweep();
+  touchPickDraw(c);   // (7.2: WHICH? over everything, while a finger's touch waits to be told what it meant)
   HITS = HITS_NEXT;
   // FPS MODE: a plain cross to aim by while you play; every menu keeps the cursor
   if (SETTINGS.fpsMode && G.state === 'play' && !UI.open && !G.dialog) {
@@ -17739,6 +17841,7 @@ function menuHero(c, id, F) {
 function menuBackdrop(c, id) {
   const M = MENUS[id] || {}, uw = VS.uw, uh = VS.uh, now = performance.now(), W = ceil(uw), H = ceil(uh), col = M.col || '#ffd35a';
   if (!M.still) titleDrift(now);
+  if (G.state !== 'play' && typeof hTitleBack === 'function') hTitleBack(c, uw, uh, now);   // (7.4: what the title opens stands on the title's own wood by night, not the old side view: 16-hearth/70-title.js)
   const k = 'bd|' + id + '|' + W + 'x' + H; let img = KIT.cache.get(k);
   if (!img) {
     const [cv2, x] = mk(W, H), g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(18,13,31,.62)'); g.addColorStop(.45, 'rgba(18,13,31,.2)'); g.addColorStop(1, 'rgba(18,13,31,.5)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -18735,7 +18838,7 @@ function pauseActs(A) {
     L.push({ l: ONLINE.role === 'host' ? 'INVITATION CODE' : 'HOST', fn: onlineHost, o: { short: 'HOST', hint: 'Open your town to friends with an invitation code.' } });
     L.push({ l: 'GLOBAL MARKET', fn: onlineMarket, o: { short: 'MARKET', hint: 'Trade resources in the shared marketplace.' } });
   } else if (!WORLD.hearth && netGuest()) L.push({ l: 'LEAVE THEIR WORLD', fn: () => { closeUI(); quitToTitle(); }, o: { danger: true, short: 'LEAVE', hint: 'Your pack is kept on this computer for next time.' } });
-  else L.push({ l: COOP.role ? 'PLAY TOGETHER (' + (1 + [...COOP.peers.values()].filter(P => P.ok).length) + ')' : 'PLAY TOGETHER', fn: () => { UI.open = 'coop'; COOP.err = ''; sfx('ui'); }, o: { short: 'TOGETHER', hint: 'Let friends join this world with a code.' } });
+  else if (!WORLD.hearth || COOP.role || togetherOn()) L.push({ l: COOP.role ? 'PLAY TOGETHER (' + (1 + [...COOP.peers.values()].filter(P => P.ok).length) + ')' : 'PLAY TOGETHER', fn: () => { UI.open = 'coop'; COOP.err = ''; sfx('ui'); }, o: { short: 'TOGETHER', hint: 'Let friends join this world with a code.' } });
   pauseBooks(L, A);
   // (the Hearth has its own way home, which moves the warden: 16-hearth/64-waking.js. The old game's WAKE AT THE FIRE moves
   // the old game's player, so it is the old game's alone)
@@ -19262,21 +19365,41 @@ muted = !!SETTINGS.mute;
 function setMuted(on) { muted = !!on; SETTINGS.mute = muted; saveSettings(); }
 const moveNamesOn = () => SETTINGS.moveNames !== false;
 const calmOn = () => !!SETTINGS.calm;
+// (7.4) VOLUME: a share of the game's own loudness, kept between visits (the master gain: 01-core/1-core.js)
+const volNow = () => clamp(SETTINGS.vol === undefined ? 1 : +SETTINGS.vol || 0, 0, 1);
+function setVolume(v) { const st = BALANCE_CONFIG.settings.volStep; SETTINGS.vol = clamp(round(v / st) * st, 0, 1); SETTINGS.vol = round(SETTINGS.vol * 100) / 100; saveSettings(); if (master) master.gain.value = BALANCE_CONFIG.settings.master * volNow(); }
+// (7.4) TEXT AND UI SIZE: small, normal or large (resize, in 14-main/1-main.js, draws the picture for a bigger or a smaller window)
+const uiSizeOf = () => BALANCE_CONFIG.settings.ui[SETTINGS.uiSize] ? SETTINGS.uiSize : 'normal';
+const uiSizeK = () => BALANCE_CONFIG.settings.ui[uiSizeOf()];
+// (7.4) EFFECTS: PLAIN and FPS MODE in the Hearth: no mist or ash on the air, no glow about lit windows; FPS MODE no sparks either
+const fxPlain = () => SETTINGS.fx === 'plain' || !!SETTINGS.fpsMode;
+// (7.4) is this the old side-view game: in one of its worlds, or, from the home page, with one of them kept. Its own
+// switches (ATTACK NAMES, CONTROLS, CRAFTING) are shown only then: the Hearth reads none of them
+// (7.6: whether PLAY TOGETHER is offered. The old game always; the hearth game by BALANCE_CONFIG.together, or the address)
+function togetherOn() { return !!BALANCE_CONFIG.together.hearth || !!window.EW_TOGETHER || /[?&]together=1(&|$)/.test(location.search || ''); }
+// (7.5: how long ago, in the fewest words: for the title's line about the town that is kept)
+function agoWords(at) { const m = floor(max(0, Date.now() - at) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 2880 ? floor(m / 60) + ' h ago' : floor(m / 1440) + ' days ago'; }
+const oldGameOn = () => G.state === 'play' ? !WORLD.hearth : typeof SAVE !== 'undefined' && Array.isArray(SAVE.list) && SAVE.list.some(m => m && !m.hearth);
 // every switch as { l: its label with its state, fn, hint: said only for the switches whose names do not say it all }
 function settingRows(A) {
   const flip = (k, a, b, after) => () => { SETTINGS[k] = SETTINGS[k] === a ? b : a; saveSettings(); if (after) after(); sfx('ui'); };
+  const old = oldGameOn(), hearth = !old || (G.state === 'play' && !!WORLD.hearth), size = uiSizeOf();
   const L = [
-    { l: 'SOUND: ' + (muted ? 'OFF' : 'ON'), fn: () => { setMuted(!muted); sfx('ui'); } },
-    { l: 'ATTACK NAMES: ' + (moveNamesOn() ? 'ON' : 'OFF'), fn: () => { SETTINGS.moveNames = !moveNamesOn(); saveSettings(); if (!moveNamesOn() && G.feed) G.feed.length = 0; sfx('ui'); } },
-    { l: 'CONTROLS: ' + (SETTINGS.combat === 'simple' ? 'SIMPLE' : 'FULL'), fn: flip('combat', 'simple', 'full'), hint: 'SIMPLE: where you aim chooses the attack. FULL: the keys you hold and the distance do too.' }
+    { l: 'SOUND: ' + (muted ? 'OFF' : 'ON'), fn: () => { setMuted(!muted); sfx('ui'); }, hint: 'Every sound of the game, on or off.' },
+    // (a slider: a press along it sets it there; held and drawn along, it follows. ENTER steps it up, and round to nothing)
+    { l: 'VOLUME: ' + round(volNow() * 100) + '%', slide: volNow(), set: v => { const was = volNow(); setVolume(v); if (volNow() !== was) sfx('ui'); }, fn: () => { setVolume(volNow() >= 1 ? 0 : volNow() + BALANCE_CONFIG.settings.volStep); sfx('ui'); }, hint: 'How loud the game is. Press along the bar, or hold and draw along it.' }
   ];
+  // (7.4: the old side-view game's own, kept for it and shown only there)
+  if (old) L.push({ l: 'ATTACK NAMES: ' + (moveNamesOn() ? 'ON' : 'OFF'), fn: () => { SETTINGS.moveNames = !moveNamesOn(); saveSettings(); if (!moveNamesOn() && G.feed) G.feed.length = 0; sfx('ui'); }, hint: 'The name of each attack as you make it, at the left of the screen.' });
+  if (old) L.push({ l: 'CONTROLS: ' + (SETTINGS.combat === 'simple' ? 'SIMPLE' : 'FULL'), fn: flip('combat', 'simple', 'full'), hint: 'SIMPLE: where you aim chooses the attack. FULL: the keys you hold and the distance do too.' });
   // (the hearth's own, for this town or the next new one: 16-hearth/73-difficulty.js. The old side-view game's, in one of its worlds)
   if (!A) L.push(G.state === 'play' && !WORLD.hearth || typeof hDiffRow !== 'function' ? { l: 'DIFFICULTY: ' + DIFF().n, fn: () => { SETTINGS.diff = SETTINGS.diff === 'easy' ? 'normal' : SETTINGS.diff === 'normal' ? 'hard' : 'easy'; saveSettings(); sfx('ui'); } } : hDiffRow());
-  if (!A) L.push({ l: 'CRAFTING: ' + (SETTINGS.craft === 'hands' ? 'HANDS-ON' : 'SIMPLE'), fn: flip('craft', 'hands', 'simple', () => { UI.job = null; }), hint: 'HANDS-ON: a little task at each bench. SIMPLE: one click makes it.' });
+  if (!A && old) L.push({ l: 'CRAFTING: ' + (SETTINGS.craft === 'hands' ? 'HANDS-ON' : 'SIMPLE'), fn: flip('craft', 'hands', 'simple', () => { UI.job = null; }), hint: 'HANDS-ON: a little task at each bench. SIMPLE: one click makes it.' });
   if (!A) L.push({ l: 'TOWN MARKS: ' + hMarkMode().toUpperCase(), short: 'MARKS: ' + hMarkMode().toUpperCase(), fn: () => { const m = hMarkMode(); SETTINGS.marks = m === 'near' ? 'all' : m === 'all' ? 'off' : 'near'; saveSettings(); sfx('ui'); }, hint: 'Signs over your townsfolk: working, hauling, resting, running for cover. NEAR: those by you, and everyone while you look over the whole field. ALL: everyone. OFF: none.' });   // (16-hearth/44-marks.js)
-  L.push({ l: 'EFFECTS: ' + (SETTINGS.fx === 'plain' ? 'PLAIN' : 'FULL'), fn: flip('fx', 'plain', 'full'), hint: 'Glow, coloured air, mist and drops on the screen. PLAIN for a slow machine.' });
-  L.push({ l: 'SCREEN MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), short: 'MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), fn: () => { SETTINGS.calm = !calmOn(); saveSettings(); sfx('ui'); }, hint: 'CALM: less shaking, and no wobble when you feel sick.' });
-  L.push({ l: 'FPS MODE: ' + (SETTINGS.fpsMode ? 'ON' : 'OFF'), fn: () => { SETTINGS.fpsMode = !SETTINGS.fpsMode; if (SETTINGS.fpsMode && G.parts) G.parts.length = 0; saveSettings(); sfx('ui'); }, hint: 'No particles and a barer HUD, for speed.' });
+  L.push({ l: 'TEXT AND UI SIZE: ' + size.toUpperCase(), short: 'SIZE: ' + size.toUpperCase(), fn: () => { SETTINGS.uiSize = size === 'normal' ? 'large' : size === 'large' ? 'small' : 'normal'; saveSettings(); resize(); sfx('ui'); }, hint: 'How big every word and button is drawn. LARGE: bigger, and less fits on the screen. SMALL: smaller, and more fits.' });
+  L.push({ l: 'EFFECTS: ' + (SETTINGS.fx === 'plain' ? 'PLAIN' : 'FULL'), fn: flip('fx', 'plain', 'full'), hint: hearth ? 'FULL: mist and ash on the air, and a glow about lit windows. PLAIN: none of them, for a slow machine.' : 'Glow, coloured air, mist and drops on the screen. PLAIN for a slow machine.' });
+  L.push({ l: 'SCREEN MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), short: 'MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), fn: () => { SETTINGS.calm = !calmOn(); saveSettings(); sfx('ui'); }, hint: hearth ? 'CALM: the screen shakes less, a heavy blow does not stop the moment, and the red edge of a bad wound keeps still.' : 'CALM: less shaking, and no wobble when you feel sick.' });
+  L.push({ l: 'FPS MODE: ' + (SETTINGS.fpsMode ? 'ON' : 'OFF'), fn: () => { SETTINGS.fpsMode = !SETTINGS.fpsMode; if (SETTINGS.fpsMode && G.parts) G.parts.length = 0; saveSettings(); sfx('ui'); }, hint: hearth ? 'No sparks, mist or glow, for speed.' : 'No particles and a barer HUD, for speed.' });
   return L;
 }
 // the switches as buttons, cols across, from y; returns the height (draw false only measures)
@@ -19284,10 +19407,22 @@ function settingGrid(c, x, y, w, L, cols, draw) {
   const S = KIT.sizes, cw = floor((w - S.gap * (cols - 1)) / cols), rows = ceil(L.length / cols);
   if (draw) L.forEach((q, i) => {
     const bx = x + (i % cols) * (cw + S.gap), by = y + floor(i / cols) * (S.bh + S.gap);
-    kbutton(c, bx, by, cw, q.l, q.fn, { short: q.short });
+    if (q.set) settingSlide(c, bx, by, cw, q); else kbutton(c, bx, by, cw, q.l, q.fn, { short: q.short });
     if (q.hint && kin(bx, by, cw, S.bh)) KIT.why = q.hint;
   });
   return rows * (S.bh + S.gap) - S.gap;
+}
+// (7.4) a switch that is a slider: a button's box, filled from the left as far as it is set. A press along it sets it
+// there; held and drawn along, it follows the pointer. (By the keyboard its own fn steps it.)
+function settingSlide(c, x, y, w, q) {
+  const S = KIT.sizes, h = S.bh, tag = 'btn:' + q.l.split(':')[0], foc = kfoc(tag), hv = kin(x, y, w, h), lit = hv || foc, acc = KIT.col;
+  const at = () => clamp((mouse.ux - x - 2) / max(1, w - 4), 0, 1);
+  if (hv && (mouse.l || mouse.held) && !KIT.T) q.set(at());   // (drawn along with the button held)
+  c.fillStyle = lit ? acc : '#4a4460'; c.fillRect(x, y, w, h); c.fillStyle = '#1d1a29'; c.fillRect(x + 1, y + 1, w - 2, h - 2);
+  const fw = round((w - 4) * clamp(q.slide, 0, 1)); c.fillStyle = lit ? mix('#3a3350', acc, .45) : mix('#262234', acc, .3); c.fillRect(x + 2, y + 2, fw, h - 4);
+  c.fillStyle = lit ? '#fff1a8' : acc; c.fillRect(x + 2 + max(0, fw - 2), y + 1, 2, h - 2);   // (the knob)
+  textC(c, q.l, x + w / 2, y + round((h - 8) / 2), lit ? '#fff1a8' : '#fff', 1, drawText);
+  hit(x, y, w, h, () => { if (inR(x, y, w, h)) q.set(at()); else q.fn(); }, false, tag);
 }
 function drawSettings(c) {
   menuBackdrop(c, 'settings'); kview('settings');
@@ -26196,7 +26331,7 @@ function restoreStn(o) {
 // ============================================================
 //  Main: sky, render pipeline, game loop, input, boot
 // ============================================================
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'); TEXT_MAIN = ctx;   // (the lines drawn on it are kept: 01-core/1-core.js)
 let acv, actx, lcv, lctx, fcv, fctx, gcv, gctx, glcv, glctx, tcv, tctx, vig, vigR, SIL = [], VEILS = [], SHARDMOON = null;
 const stars = []; for (let i = 0; i < 110; i++) stars.push([Math.random(), Math.random() * .75, Math.random() * TAU, Math.random() < .18 ? 2 : 1]);
 const veils = []; for (let i = 0; i < 7; i++) veils.push({ x: Math.random(), y: .08 + Math.random() * .34, k: i % 4, sp: .15 + Math.random() * .35, s: .8 + Math.random() * .7 });
@@ -26223,13 +26358,20 @@ function genSil(seed, kind) {
 function genVeil(seed) { const w = 90, h = 6; const [c, x] = mk(w, h); const R = mulberry32(seed + 3); for (let y = 0; y < h; y++) { let X = R() * 20 | 0; while (X < w) { const L = 8 + (R() * 30 | 0); x.globalAlpha = .35 + R() * .65; x.fillStyle = y < 2 ? '#ffffff' : '#eadff2'; x.fillRect(X, y, L, 1); X += L + 4 + (R() * 22 | 0); } } return c; }
 function resize() {
   // a phone is too small for the menus (too short held sideways, too narrow held upright), so there the picture is drawn as for a bigger window and shown smaller
-  const z = mobileDevice ? clamp(max(660 / innerHeight, 720 / innerWidth), 1, 2) : 1, W = max(320, round(innerWidth * z)), H = max(240, round(innerHeight * z)); cv.width = W; cv.height = H;
+  // (7.4: TEXT AND UI SIZE scales the window the picture is drawn for: 10-interface/8-settings.js. VS.css: how many
+  // CSS pixels of the real screen one pixel of the picture is shown as)
+  // (the scale of the menus goes by the window as it would be at NORMAL size: or LARGE on a big screen would step it down.
+  // And LARGE stops where the menus would no longer fit: BALANCE_CONFIG.settings.least)
+  const zn = mobileDevice ? clamp(max(660 / innerHeight, 720 / innerWidth), 1, 2) : 1, Wn = max(320, round(innerWidth * zn)), Hn = max(240, round(innerHeight * zn));
+  const ui = (clamp(round(Hn / 250), 2, 6) >= 4 && (mobileDevice || Wn >= 1680) ? 3 : 2) > 2 && !(mobileDevice && Wn < 1080) ? 3 : 2;
+  const SK = BALANCE_CONFIG.settings, k0 = uiSizeK(), zk = k0 < 1 ? min(1, max(k0, SK.least[0] * ui / Wn, SK.least[1] * ui / Hn)) : k0;
+  const z = zn * zk, W = max(320, round(innerWidth * z)), H = max(240, round(innerHeight * z)); cv.width = W; cv.height = H; VS.css = innerWidth / W;
   // the world is drawn at a whole-pixel scale that shows about 40 to 55 tiles from top to bottom; menus keep their own size
   // (the menus and the town's own panels drawn three times over only where the window is wide as well as tall: a window
   // half a big screen across would have them crowded into 320 across)
-  VS.W = W; VS.H = H; VS.s = clamp(floor(H / 300), 2, 6); VS.ui = clamp(round(H / 250), 2, 6) >= 4 && (mobileDevice || W >= 1680) ? 3 : 2;
+  VS.W = W; VS.H = H; VS.s = clamp(floor(H / 300), 2, 6); VS.ui = ui;
   // (held upright, a phone's picture is tall and narrow: by its height alone everything would be drawn too big for its width)
-  if (mobileDevice) { VS.s = min(VS.s, max(2, floor(W / 190))); if (W < 1080) VS.ui = 2; }
+  if (mobileDevice) VS.s = min(VS.s, max(2, floor(W / 190)));
   VS.baseUi = VS.ui;   // (menuUi, in the menu kit, may draw a phone held upright's menus bigger than this)
   VS.vw = W / VS.s; VS.vh = H / VS.s; VS.uw = W / VS.ui; VS.uh = H / VS.ui;
   ctx.imageSmoothingEnabled = false;
@@ -27144,6 +27286,26 @@ bindTouchButton('mobileDash', () => { if (touchPlay()) { virtualKey('ShiftLeft',
 // USE is the F key, and it can be held: rekindling a fallen teammate in the Trials takes a held F
 bindTouchButton('mobileUse', () => { if (touchPlay()) virtualKey('KeyF', true); }, () => virtualKey('KeyF', false));
 for (const [id, code] of [['mobilePack', 'KeyE'], ['mobileMap', 'KeyM'], ['mobileHeal', 'KeyH'], ['mobilePact', 'KeyP'], ['mobileMenu', 'Escape']]) bindTouchButton(id, () => { if (touchPlay()) tapKey(id === 'mobilePack' && WORLD.hearth ? 'KeyG' : id === 'mobilePact' && WORLD.hearth ? 'Digit5' : code); });   // (in the Hearth the first pill is POT: the G key, and PACT is STONE: the 5 key)
+// (7.2) SPELL: the spell to hand, at whoever of theirs is nearest (16-hearth/28-witch.js hTouchSpell). Seen while there is
+// essence for one of the spells to hand
+bindTouchButton('mobileSpell', () => { if (touchPlay() && WORLD.hearth) hTouchSpell(); });
+// (7.2) ORDERS: held, the wheel of orders opens by the thumb: slide toward an order and let go. Tapped, the orders open in
+// the middle of the screen, to be touched one at a time (16-hearth/6-army.js hWheelOpen)
+{
+  const el = document.getElementById('mobileOrders'); let pointer = null;
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); if (!touchPlay() || !WORLD.hearth) return;
+    if (HARMY.wheel && HARMY.wheel.tap) { hWheelClose(true); sfx('ui'); return; }   // (the orders stood open to be touched: a second tap puts them away)
+    pointer = e.pointerId; el.setPointerCapture(e.pointerId); el.classList.add('pressed'); audioInit(); setMouse(e); if (!hWheelOpen('thumb')) pointer = null;
+  });
+  el.addEventListener('pointermove', e => { if (e.pointerId === pointer) { e.preventDefault(); setMouse(e); } });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, e => {
+    if (e.pointerId !== pointer) return;
+    pointer = null; el.classList.remove('pressed'); if (type === 'pointerup') setMouse(e);
+    if (HARMY.wheel && HARMY.wheel.thumb) hWheelClose(type !== 'pointerup');
+    mouse.x = mouse.y = -999; mouse.ux = mouse.uy = -999 / VS.ui;
+  });
+}
 // what the buttons say: in the Hearth they are the warden's own (roll, run, guard, strike, a fire pot)
 const TOUCH_WORDS = { mobileJump: ['JUMP', 'ROLL'], mobileDash: ['DASH', 'RUN'], attackHeavy: ['HEAVY', 'GUARD'], attackLight: ['LIGHT', 'STRIKE'], mobilePack: ['PACK', 'POT'], mobilePact: ['PACT', 'STONE'] };
 let touchWordsFor = -1;
@@ -27153,6 +27315,7 @@ bindTouchButton('mobileClose', () => { if (UI.open) { closeUI(); sfx('ui'); } })
 bindTouchButton('mobileChat', () => { if (touchPlay() && !COOP.chatOpen && chatKey()) drawChatBox(ctx); });
 // (PACT is the P key of a match in the Wilds, and is seen only there)
 const touchPactBtn = document.getElementById('mobilePact'), touchMapBtn = document.getElementById('mobileMap'), touchPackBtn = document.getElementById('mobilePack'), touchChatBtn = document.getElementById('mobileChat');
+const touchSpellBtn = document.getElementById('mobileSpell'), touchOrdersBtn = document.getElementById('mobileOrders');
 // Is this patch of the picture (in ui px) clear of every touch control on screen? Something a finger must tap (the Trials'
 // perk cards, the map's zoom) is moved until it is, or a tap there would move, strike or close instead.
 // (Hidden controls measure nothing, so a computer never moves anything.)
@@ -27188,18 +27351,93 @@ function syncMobileControls() {
   mobileControls.classList.toggle('visible', visible); mobileControls.classList.toggle('plan', plan); mobileControls.classList.toggle('orders', orders); mobileControls.classList.toggle('panel', play && !!UI.open); mobileControls.setAttribute('aria-hidden', String(!play));
   // no button for what would do nothing: there is no pack in the FFA Arcade, no map there or before you have drawn one, and nobody to talk to alone
   touchWords(!!WORLD.hearth);
-  if (visible) { const ring = WORLD.arena && !WORLD.royale; touchPackBtn.classList.toggle('off', ring || (hearth && !(HS && HS.gear && HS.gear.pots > 0))); touchMapBtn.classList.toggle('off', ring || (!WORLD.royale && !hasUtil('fieldmap'))); touchChatBtn.classList.toggle('off', !COOP.role); touchPactBtn.classList.toggle('off', hearth ? !(HU.cmd && hAlive(HU.cmd)) : !wildOn()); }
+  if (visible) { const ring = WORLD.arena && !WORLD.royale; touchPackBtn.classList.toggle('off', ring || (hearth && !(HS && HS.gear && HS.gear.pots > 0))); touchMapBtn.classList.toggle('off', ring || (!WORLD.royale && !hasUtil('fieldmap'))); touchChatBtn.classList.toggle('off', !COOP.role); touchPactBtn.classList.toggle('off', hearth ? !(HU.cmd && hAlive(HU.cmd)) : !wildOn());
+    touchSpellBtn.classList.toggle('off', !(hearth && hTouchSpellOn())); touchOrdersBtn.classList.toggle('off', !(hearth && HARMY.q.some(q => q.n))); }   // (7.2: only what would do something)
   if ((!visible || plan || orders) && (stickPointer !== null || mouse.l || mouse.r)) clearMobileInput();   // (a thumb still down on what has just gone holds nothing)
   // a finger still on DASH when the buttons go or you fall (a panel opens, you leave for the title) no longer holds Shift:
   // or a tap in the pack would be a Shift-click until it lifts
   if (touchDash && (!visible || !G.p || G.p.dead)) { touchDash = false; keys.ShiftLeft = false; }
   if (visible && touchAim) mobileAim();
 }
+// ---------------- which one? (7.2) ----------------
+// A finger is broad: every named thing on the picture answers a touch anywhere within BALANCE_CONFIG.touch.min CSS
+// pixels across and down about its middle (its own size, where it is bigger). Where only one thing is in reach of the
+// finger, it is pressed. Where two or more are (things set closer together than a fingertip is wide), the game does not
+// guess: it asks WHICH?, each of them a row a finger cannot miss, and the day waits meanwhile (1-hearth.js hearthSpeed).
+// A touch anywhere else puts the question away. A mouse is never asked.
+const TPICK = { list: null, x: 0, y: 0, open: '', st: '', t: 0 };
+const TOUCH_SAY = { tiers: 'TOWN LEVEL', x: 'CLOSE', quest: 'THE GOAL', minimap: 'THE SMALL MAP', board: 'THE BOARD', '1x': 'DAY SPEED 1X', '2x': 'DAY SPEED 2X', '3x': 'DAY SPEED 3X' };
+function touchName(tag) {
+  let s = String(tag).replace(/^[a-z]+:/, ''); if (TOUCH_SAY[s]) return TOUCH_SAY[s];
+  if (/^close\b/.test(s)) return 'CLOSE';
+  s = s.replace(/^(tab|group|sec|page|stock|dock|realm|order|orders|choose|seg|tabs) /, '').replace(/^cast /, 'SPELL ').replace(/^squad /, 'SQUAD ');
+  return s.toUpperCase();
+}
+const touchIn = (h, x, y, m) => abs(x - h.x - h.w / 2) <= max(h.w / 2, m) && abs(y - h.y - h.h / 2) <= max(h.h / 2, m);
+const touchOn = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;   // (a lies wholly on b)
+// the named things a finger at x, y is in reach of: their places in HITS (those that only lie under another of them left
+// out). Only what was drawn after the ground the finger is on: a page open over the town hides what lies under it
+function touchReachOf(x, y) {
+  const m = touchReach(); let b = -1;
+  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (!h.tag && x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { b = i; break; } }
+  const HB = b >= 0 ? HITS[b] : null, C = [];
+  for (let i = HITS.length - 1; i >= 0; i--) {
+    const h = HITS[i]; if (!h.tag || h.slot || h.w <= 0 || h.h <= 0 || !touchIn(h, x, y, m)) continue;
+    if (i < b && h.x < HB.x + HB.w && h.x + h.w > HB.x && h.y < HB.y + HB.h && h.y + h.h > HB.y) continue;   // (it lies under the ground the finger is on)
+    C.push(i);
+  }
+  return C.filter(i => !C.some(j => j !== i && touchOn(HITS[j], HITS[i]) && HITS[j].w * HITS[j].h < HITS[i].w * HITS[i].h));
+}
+// a press by a finger at x, y: if it must be asked which thing was meant, the question is put and true returned
+function touchPickAsk(x, y) {
+  if (!mobileDevice || TPICK.list) return false;
+  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { if (touchPlain(i)) return false; break; } }
+  const C = touchReachOf(x, y); if (C.length < 2) return false;
+  const d = h => hypot(max(h.x - x, 0, x - h.x - h.w), max(h.y - y, 0, y - h.y - h.h));
+  const L = C.map(i => HITS[i]).sort((p, q) => d(p) - d(q)).slice(0, BALANCE_CONFIG.touch.most).sort((p, q) => (p.y + p.h / 2) - (q.y + q.h / 2) || p.x - q.x);
+  TPICK.list = L.map(h => ({ tag: h.tag, say: touchName(h.tag), x: h.x, y: h.y, w: h.w, h: h.h })); TPICK.x = x; TPICK.y = y; TPICK.open = UI.open || ''; TPICK.st = G.state; TPICK.t = 0; sfx('ui');
+  return true;
+}
+// the thing chosen: the same thing as it stands now (by its name, the nearest to where it was), pressed as if the finger had been on it
+function touchPickDo(q) {
+  const px = TPICK.x, py = TPICK.y; TPICK.list = null;
+  let best = null, bd = 1e9; for (const h of HITS) { if (h.tag !== q.tag) continue; const d = hypot(h.x + h.w / 2 - q.x - q.w / 2, h.y + h.h / 2 - q.y - q.h / 2); if (d < bd) { bd = d; best = h; } }
+  if (!best) { sfx('deny'); return; }
+  const on = px >= best.x && px < best.x + best.w && py >= best.y && py < best.y + best.h, M = [mouse.x, mouse.y, mouse.ux, mouse.uy];
+  mouse.ux = on ? px : best.x + best.w / 2; mouse.uy = on ? py : best.y + best.h / 2; mouse.x = mouse.ux * VS.ui; mouse.y = mouse.uy * VS.ui;
+  try { best.fn(0); } finally { [mouse.x, mouse.y, mouse.ux, mouse.uy] = M; }
+}
+function touchPickDraw(c) {
+  const L = TPICK.list; if (!L) return;
+  if ((UI.open || '') !== TPICK.open || G.state !== TPICK.st) { TPICK.list = null; return; }   // (what it was asked about has gone)
+  TPICK.t++;
+  const uw = VS.uw, uh = VS.uh, rh = ceil(touchReach() * 2), w = min(uw - 12, max(ceil(touchReach() * 2), 128, ...L.map(q => textW(q.say) + 20))), h = 15 + L.length * rh + 4;
+  const x = round(clamp(TPICK.x - w / 2, 6, uw - w - 6)), y = round(clamp(TPICK.y - h / 2, 6, max(6, uh - h - 6)));
+  c.fillStyle = 'rgba(8,6,14,.5)'; c.fillRect(0, 0, uw, uh);
+  hit(0, 0, uw, uh, () => { TPICK.list = null; sfx('ui'); }, false, 'btn:which none');
+  c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = '#1d1a29'; c.fillRect(x, y, w, h); c.fillStyle = '#ffd35a'; c.fillRect(x, y, w, 2);
+  textC(c, 'WHICH?', x + w / 2, y + 5, '#ffd35a', 1, textS);
+  L.forEach((q, i) => {
+    const ry = y + 15 + i * rh;
+    c.fillStyle = '#4a4460'; c.fillRect(x + 3, ry + 1, w - 6, rh - 2); c.fillStyle = '#262234'; c.fillRect(x + 4, ry + 2, w - 8, rh - 4); c.fillStyle = 'rgba(255,240,214,.1)'; c.fillRect(x + 4, ry + 2, w - 8, 1);
+    textC(c, fitText(q.say, w - 14), x + w / 2, ry + round((rh - 7) / 2), '#fff', 1, textS);
+    hit(x, ry, w, rh, () => touchPickDo(q), false, 'btn:which ' + q.say);
+  });
+}
 // ---------------- fingers on the picture itself ----------------
 // A tap is a click. On a panel, the list of worlds or any list or scrolling box of the menu kit, a finger that slides
 // scrolls (the box under it), and one that lifts where it came down taps.
+// (7.1) two fingers on the Hearth's country pinch its view nearer or further: TFING is where each finger on the picture
+// is, touchPinch how far apart the two were when the second came down and the zoom's step then (16-hearth/82-camera.js)
+const TFING = new Map(); let touchPinch = null;
+const touchSpan = () => { const [p, q] = [...TFING.values()]; return max(8, hypot(p[0] - q[0], p[1] - q[1])); };
 cv.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'touch') return;
+  TFING.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touchPinch) { e.preventDefault(); return; }
+  if (TFING.size === 2 && G.state === 'play' && hearthOver() && !UI.open && !G.dialog) {
+    e.preventDefault(); touchPinch = { d: touchSpan(), z: TOWN.zoomW ? TOWN.zoomW.d : TOWN.zoomD }; touchTap = null; mouse.l = mouse.r = mouse.held = false; return;   // (the first finger no longer strikes or taps)
+  }
   e.preventDefault(); canvasTouchPointer = e.pointerId; cv.setPointerCapture(e.pointerId); setMouse(e); audioInit();
   if (AC && AC.state === 'suspended') AC.resume();
   if (G.state === 'intro') { advance(); return; }
@@ -27211,11 +27449,18 @@ cv.addEventListener('pointerdown', e => {
   mouse.l = true; mouse.lp = true;
 });
 cv.addEventListener('pointermove', e => {
-  if (e.pointerType !== 'touch' || e.pointerId !== canvasTouchPointer) return; setMouse(e);
+  if (e.pointerType !== 'touch') return;
+  if (TFING.has(e.pointerId)) TFING.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touchPinch) { if (TFING.size >= 2) hPlanPinch(touchSpan() / touchPinch.d, touchPinch.z); return; }
+  if (e.pointerId !== canvasTouchPointer) return; setMouse(e);
   if (touchTap && abs(e.clientY - touchTap.y) > 20) { const d = -sign(e.clientY - touchTap.y); if (touchTap.sc) touchTap.sc.by(d); else UI.scroll = max(0, UI.scroll + d); touchTap.y = e.clientY; touchTap.slid = true; }
 });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(type, e => {
-  if (e.pointerType !== 'touch' || e.pointerId !== canvasTouchPointer) return;
+  if (e.pointerType !== 'touch') return;
+  TFING.delete(e.pointerId);
+  // (a pinch ends when either finger lifts; the one still down then does nothing more: it neither strikes nor taps as it lifts)
+  if (touchPinch) { if (TFING.size < 2) { touchPinch = null; canvasTouchPointer = null; touchTap = null; mouse.l = mouse.r = mouse.held = false; mouse.x = mouse.y = -999; mouse.ux = mouse.uy = -999 / VS.ui; } return; }
+  if (e.pointerId !== canvasTouchPointer) return;
   canvasTouchPointer = null; setMouse(e); const tap = touchTap, menu = G.state !== 'play' || !!UI.open; touchTap = null;
   if (tap && !tap.slid && type === 'pointerup') uiMouseDown(0);
   mouse.l = mouse.r = mouse.held = false; uiMouseUp();
@@ -28006,11 +28251,11 @@ const HRES_COL = { wood: '#d9a066', stone: '#d6c7a8', food: '#9bcc68', iron: '#8
 function hearthOver() { return !!WORLD.hearth && G.state === 'play'; }
 // how fast the day runs: as you set it; a quarter while you look down on the field to command; stopped over the war table,
 // the road's board, and any card that has to be answered before anything else happens (TOWN.ask.hold: 64-waking.js)
-function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable' || UI.open === 'travel' || (TOWN.ask && TOWN.ask.hold)) return 0; if (hBookOpen()) return BALANCE_CONFIG.hold.book; if (hResting()) return hRestSpeed(); return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.hot || HWD.fall || hRaidOn() ? min(1, TOWN.speed) : TOWN.speed; }   // (4.1: and while a raid is on the town. 6.10: HWD.hot, a foe that knows you are there, never a calm beast: 15-warden.js hDangerNear. 6.12: a book open, the ledger or the realm, holds it too: 83-holds.js)
+function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable' || UI.open === 'travel' || (TOWN.ask && TOWN.ask.hold) || TPICK.list) return 0; if (hBookOpen()) return BALANCE_CONFIG.hold.book; if (hResting()) return hRestSpeed(); return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.hot || HWD.fall || hRaidOn() ? min(1, TOWN.speed) : TOWN.speed; }   // (4.1: and while a raid is on the town. 6.10: HWD.hot, a foe that knows you are there, never a calm beast: 15-warden.js hDangerNear. 6.12: a book open, the ledger or the realm, holds it too: 83-holds.js)
 // (6.10) the speed the day really runs at, when it is not the one chosen, and why: [the words on the button, the reason]. The
 // top bar shows it in place of the three buttons (8-panels.js)
 function hSpeedHeld() {
-  const v = HS ? hearthSpeed() : 1; if (!HS || v === TOWN.speed) return null;
+  const v = HS ? hearthSpeed() : 1; if (!HS || v === TOWN.speed || TPICK.list) return null;   // (7.2: while WHICH? asks, the top bar stands as it was when it asked: what it offers is still there to choose)
   if (TOWN.ask && TOWN.ask.hold && UI.open !== 'wartable' && UI.open !== 'travel') return ['STOPPED', 'the day waits while you choose'];
   if (UI.open === 'wartable' || UI.open === 'travel') return ['STOPPED', UI.open === 'travel' ? 'the day waits while you choose' : 'the day waits while you look'];
   if (hBookOpen()) return v ? ['SLOW: PAGE OPEN', 'the day goes slowly while you read'] : ['STOPPED', 'the day waits while you read'];   /* (6.12: 83-holds.js) */
@@ -28985,6 +29230,8 @@ function hPlanNight(left, top, vw, vh, lights, nk) {
   const w = ceil(vw) + 1, h = ceil(vh) + 1; if (!TOWN.ncv || TOWN.ncv.width !== w || TOWN.ncv.height !== h) [TOWN.ncv, TOWN.nx] = mk(w, h);
   const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(9,11,32,' + nk.toFixed(3) + ')'; g.fillRect(0, 0, w, h);
   g.globalCompositeOperation = 'destination-out';
+  // (7.7: a great town by night, an army with torches: no more than perf.lights of them are cut out, the nearest the middle first)
+  const most = BALANCE_CONFIG.perf.lights; if (lights.length > most) { const mx = left + vw / 2, my = top + vh / 2; lights.sort((p, q) => (abs(p[0] - mx) + abs(p[1] - my) - p[2]) - (abs(q[0] - mx) + abs(q[1] - my) - q[2])); lights.length = most; }
   for (const [x, y, r] of lights) { const X = x - left, Y = y - top; if (X < -r || Y < -r || X > w + r || Y > h + r) continue; const gr = g.createRadialGradient(X, Y, r * .12, X, Y, r); gr.addColorStop(0, 'rgba(0,0,0,.96)'); gr.addColorStop(.6, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); }
   g.globalCompositeOperation = 'source-over'; ctx.drawImage(TOWN.ncv, left, top);
 }
@@ -29474,7 +29721,7 @@ function hArmyBegin() {
 // ---------------- one tick of the army ----------------
 function hArmyTick() {
   const S = HS, A = HARMY, c = HU.cmd; if (!S || !A.q.length) return; A.t++; if (A.rally > 0) A.rally--;
-  const W = A.wheel; if (W) { const shut = !c || c.st === 'down' || UI.open || G.dialog || TOWN.cmdv; if (shut || (W.tap && ++W.t > 900)) A.wheel = null; else { G.slowT = max(G.slowT, 2); if (!W.tap) { W.t++; if (!keys[HKEY.orders]) hWheelClose(false); } } }
+  const W = A.wheel; if (W) { const shut = !c || c.st === 'down' || UI.open || G.dialog || TOWN.cmdv; if (shut || (W.tap && ++W.t > 900)) A.wheel = null; else { G.slowT = max(G.slowT, 2); if (!W.tap) { W.t++; if (!W.thumb && !keys[HKEY.orders]) hWheelClose(false); } } }   // (7.2: by the thumb, it closes when the thumb lifts: 14-main/3-touch.js)
   const fire = [hMid(), HPLAN.fire];
   if (!S.arms || S.arms.w < 0) { const t = clamp(hForgeLv() - 1, 0, 2); S.arms = { w: t, a: t }; }   // (a town from before the armoury: what its forge had made them)
   if (A.t % 30 === 0) hDrillTick(30);
@@ -29661,19 +29908,24 @@ const HWHEEL = [['FOLLOW ME', 'follow'], ['CHARGE', 'charge'], ['HOLD THERE', 'h
 function hFoeAt(x, y, R) { let best = null, bd = R; const c = HU.cmd; hNear(x, y, R + 8, o => { if (!hAlive(o) || o.team === 0 || o.calm && !o.prey) return; const d = hypot(o.x - x, o.y - 8 - y); if (d < bd && c && (o.prey || hHostile(c, o, 0))) { bd = d; best = o; } }); return best; }
 function hWheelOpen(tap) {
   const A = HARMY, c = HU.cmd; if (A.wheel || !c || !A.q.some(q => q.n)) return false;
+  // (7.2: under the thumb on the phone's ORDERS button: drawn as near it as the screen lets it be, read from where the
+  // thumb came down; the order is for what lies ahead of the warden and the nearest foe, as a touched order is)
+  if (tap === 'thumb') { const ux = mouse.x / VS.ui, uy = mouse.y / VS.ui; A.wheel = { t: 0, thumb: 1, ux: clamp(ux, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(uy, 76, max(76, VS.uh - 76)), ox: ux, oy: uy, wx: c.x + cos(c.ang) * 90, wy: c.y + sin(c.ang) * 90, foe: hFoeNear(c, 220), pick: -1 }; sfx('ui'); return true; }
   if (tap === true) { A.wheel = { t: 0, tap: 1, ux: round(VS.uw / 2), uy: round(VS.uh / 2) - 14, wx: c.x + cos(c.ang) * 90, wy: c.y + sin(c.ang) * 90, foe: hFoeNear(c, 220), pick: -1 }; sfx('ui'); return true; }
   A.wheel = { t: 0, ux: clamp(mouse.x / VS.ui, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(mouse.y / VS.ui, 60, VS.uh - 60), wx: TOWN.mx, wy: TOWN.my, foe: hFoeAt(TOWN.mx, TOWN.my, 48), pick: -1 }; sfx('ui'); return true;
 }
-function hWheelPick(W = HARMY.wheel) { if (W.tap) return -1; const dx = mouse.x / VS.ui - W.ux, dy = mouse.y / VS.ui - W.uy; if (hypot(dx, dy) < 10) return -1; return ((round((atan2(dy, dx) + PI / 2) / (PI / 4)) % 8) + 8) % 8; }
+function hWheelPick(W = HARMY.wheel) { if (W.tap) return -1; const dx = mouse.x / VS.ui - (W.thumb ? W.ox : W.ux), dy = mouse.y / VS.ui - (W.thumb ? W.oy : W.uy); if (hypot(dx, dy) < (W.thumb ? BALANCE_CONFIG.touch.thumbDead : 10)) return -1; return ((round((atan2(dy, dx) + PI / 2) / (PI / 4)) % 8) + 8) % 8; }
 function hWheelClose(cancel) { const A = HARMY, W = A.wheel; A.wheel = null; if (!W || cancel) return; hWheelDo(W, hWheelPick(W)); }
 function hWheelDo(W, k) {
-  const A = HARMY, c = HU.cmd, o = k < 0 ? '' : HWHEEL[k][1]; if (W.t < 15 && !W.tap) { A.hintT = HU.t + 90; return; }   // (1.11: Q let go within 250 ms is a tap, whatever the mouse did: it only shows the hint, 65-orders.js)
+  const A = HARMY, c = HU.cmd, o = k < 0 ? '' : HWHEEL[k][1];
+  if (W.thumb && k < 0) { if (W.t < BALANCE_CONFIG.touch.thumbTap) hWheelOpen(true); return; }   // (7.2: the thumb lifted where it came down: soon, a tap, and the orders open to be touched; later, nothing)
+  if (W.t < 15 && !W.tap && !W.thumb) { A.hintT = HU.t + 90; return; }   // (1.11: Q let go within 250 ms is a tap, whatever the mouse did: it only shows the hint, 65-orders.js)
   if (!c) return;
   if (!o) { sfx('deny'); hPopAt(c.x, c.y - 34, 'NO ORDER', '#b9bdd0'); return; }   // (4.6: let go in the middle, it says so)
   if ((o === 'charge' || o === 'focus') && !hAlive(W.foe)) { sfx('deny'); hPopAt(c.x, c.y - 34, 'NO FOE POINTED AT', '#ff9a8a'); A.foeT = HU.t + 150; return; }   // (both want a foe under the mouse as Q goes down: the hint says so, 65-orders.js)
   if (o === 'rally') hRally();
   else if (o === 'focus') { if (hAlive(W.foe)) { hOrder('focus', 0, 0, W.foe); W.foe.mark = HU.t + 600; W.foe.calm = 0; hPopAt(W.foe.x, W.foe.y - 28, 'MARKED', '#ff6b6b'); } else sfx('deny'); }
-  else if (o === 'hold') { const here = k < 0 || W.tap; hOrder('hold', here ? c.x + cos(c.ang) * 26 : W.wx, here ? c.y + sin(c.ang) * 26 : W.wy); }
+  else if (o === 'hold') { const here = k < 0 || W.tap || W.thumb; hOrder('hold', here ? c.x + cos(c.ang) * 26 : W.wx, here ? c.y + sin(c.ang) * 26 : W.wy); }
   else hOrder(o, W.wx, W.wy, o === 'charge' || o === 'flank' ? W.foe : null);
 }
 function hArmyKey(k) {
@@ -29812,9 +30064,9 @@ function hWheelDraw(c) {
   c.globalAlpha = u; if (!sel.length) textC(c, 'NO SQUAD', W.ux, cy - (W.tap ? 16 : 3), '#ff9a8a', 1, drawText);
   // (4.6: leaning toward CHARGE or STRIKE THAT ONE with no foe under the pointer: what to do instead)
   const kw = k >= 0 ? HWHEEL[k] : null, need = kw && offOf(kw) && kw[1] !== 'rally';
-  const tip = W.tap ? (has.length > 1 ? 'touch an order   (a squad first: that one alone)' : 'touch an order') : need ? 'point at the foe first, then hold ' + hKeyLetter('orders') : '1 2 3 4: one squad   0: all';
+  const tip = W.tap ? (has.length > 1 ? 'touch an order   (a squad first: that one alone)' : 'touch an order') : W.thumb ? (need ? 'no foe is near enough' : 'slide to an order, and let go') : need ? 'point at the foe first, then hold ' + hKeyLetter('orders') : '1 2 3 4: one squad   0: all';
   const ry = R * (W.tap ? 1.15 : 1), hy = W.uy + ry + 30 <= VS.uh ? round(W.uy + ry + 17) : round(W.uy - ry - 31);   // (under the wheel, or over it where the screen ends first)
-  if (W.tap || need) { const tw = textW(tip) + 10; c.globalAlpha = .6 * u; c.fillStyle = '#0e0b14'; c.fillRect(round(W.ux - tw / 2), hy, tw, 13); c.globalAlpha = u; }
+  if (W.tap || W.thumb || need) { const tw = textW(tip) + 10; c.globalAlpha = .6 * u; c.fillStyle = '#0e0b14'; c.fillRect(round(W.ux - tw / 2), hy, tw, 13); c.globalAlpha = u; }
   textC(c, tip, W.ux, hy + 3, need ? '#ff9a8a' : '#b9bdd0', 1, textS); c.globalAlpha = 1;
 }
 // the view from above: the orders as a row of buttons, for whichever squads are chosen. Returns [x, y, w, h] of the bar
@@ -30816,8 +31068,23 @@ function hFeedDraw(c, x, y, w, Bs, lim) {
 // where the banner stands when one is up, and how solid it is: [left, top, right, bottom, 0 to 1]
 function hBannerBox(uw, uh) {
   const B = G.banner; if (!B || B.t < 0) return null;
-  const sc = textW(B.text, 2) > uw - 8 ? 1 : 2, subs = B.sub ? wrapText(B.sub, uw - 12) : [], y = round(uh * .24), more = (B.red ? 10 : 0) + (B.deed ? 10 : 0); let w = textW(B.text, sc); for (const l of subs) w = max(w, textW(l)); if (B.red) w = max(w, textW(B.red)); if (B.deed) w = max(w, textW(B.deed));
-  return [uw / 2 - w / 2 - 3, y - 3, uw / 2 + w / 2 + 3, y + (subs.length || more ? 22 + subs.length * 10 + more : sc * 9) + 2, clamp(min(B.t / 25, (230 - B.t) / 30), 0, 1)];
+  const L = hBannerLay(uw, uh), subs = L.subs, more = (B.red ? 10 : 0) + (B.deed ? 10 : 0); let w = mobileDevice ? L.sw : L.tw; for (const l of subs) w = max(w, textW(l)); if (B.red) w = max(w, textW(B.red)); if (B.deed) w = max(w, textW(B.deed));
+  if (mobileDevice) return [L.cx - w / 2 - 3, L.sy - 2, L.cx + w / 2 + 3, L.sy + L.sh + (L.sc > 1 ? 16 : 11) + 4 + subs.length * 10 + more + 1, clamp(min(B.t / 25, (230 - B.t) / 30), 0, 1)];   // (7.3: the scroll, its seal and every line under it)
+  return [L.cx - w / 2 - 3, L.y - 3, L.cx + w / 2 + 3, L.y + (subs.length || more ? 22 + subs.length * 10 + more : L.sc * 9) + 2, clamp(min(B.t / 25, (230 - B.t) / 30), 0, 1)];
+}
+// where the big words stand: [their middle, their top, the room across]. (7.3) On a phone they keep clear of the two
+// columns of cards, whose measures drawTownHud leaves in TOWN.bnr: between the columns where the words fit there, else
+// under them both, and no lower than BALANCE_CONFIG.touch.bannerLow of the way down (the warden stands at the middle)
+function hBannerAt(uw, uh) {
+  const y0 = round(uh * .24), R = mobileDevice ? TOWN.bnr : null, B = G.banner;
+  if (!R || !B) return [round(uw / 2), y0, uw];
+  if (R.r - R.l >= textW(B.text, 1) + 52) return [round((R.l + R.r) / 2), max(y0, R.top + 12), R.r - R.l + 24];
+  return [round((R.x0 + uw - 6) / 2), clamp(max(R.lb, R.rb) + 12, y0, round(uh * BALANCE_CONFIG.touch.bannerLow)), uw - 6 - R.x0 + 24];
+}
+// how they are laid out: where, how big, the scroll they are written on, and the lines under it
+function hBannerLay(uw, uh) {
+  const B = G.banner, [cx, y, room] = hBannerAt(uw, uh), sc = textW(B.text, 2) > room - 64 ? 1 : 2, tw = textW(B.text, sc), subW = min(room - (mobileDevice ? 28 : 12), 340);
+  return { cx, y, sc, tw, subW, sw: min(room - 24, tw + (sc > 1 ? 48 : 28)), sh: 8 * sc + (sc > 1 ? 14 : 10), sy: y - (sc > 1 ? 7 : 5), subs: B.sub ? wrapText(B.sub, subW) : [] };
 }
 // the telling of a raid, once it is over: it stays a while, or until it is closed
 function hReportDraw(c, y, box) {
@@ -30922,8 +31189,8 @@ function hStrip(c, cx, y, s, col) { const w = textW(s) + 12, x = round(cx - w / 
 // (the words proclaimed on a scroll that unrolls from the middle, in ink with a red first letter; under it a seal of wax
 // on its two ribbons; what more there is to say, below that)
 function hBigWords(c, uw, uh) {
-  const B = G.banner, t = B.t, a = clamp(min(t / 25, (230 - t) / 30), 0, 1), sc = textW(B.text, 2) > uw - 64 ? 1 : 2, y = round(uh * .24), tw = textW(B.text, sc); c.globalAlpha = a;
-  const g = clamp(t / 24, 0, 1), sw = min(uw - 24, tw + (sc > 1 ? 48 : 28)), sh = 8 * sc + (sc > 1 ? 14 : 10), sy = y - (sc > 1 ? 7 : 5), cx = round(uw / 2);
+  const B = G.banner, t = B.t, a = clamp(min(t / 25, (230 - t) / 30), 0, 1), { cx, y, sc, tw, sw, sh, sy, subW } = hBannerLay(uw, uh); c.globalAlpha = a;   // (7.3: on a phone, clear of the cards: hBannerAt)
+  const g = clamp(t / 24, 0, 1);
   const [sx, , cw] = hScroll(c, cx, sy, sw, sh, 1 - (1 - g) * (1 - g));
   if (cw > 4) { const tx = round(cx - tw / 2), f = B.text[0]; c.save(); c.beginPath(); c.rect(sx, sy, cw, sh); c.clip(); drawText(c, f, tx, y, HUI.inkR, sc); drawText(c, B.text.slice(1), tx + textW(f, sc) + sc, y, HUI.inkP, sc); c.restore(); }
   // (the ribbons first, out from under the seal: crimson, the light down the outer edge of each, their ends cut in a V)
@@ -30935,9 +31202,9 @@ function hBigWords(c, uw, uh) {
   }
   hSeal(c, cx, by + 1, sr);
   if (B.live) B.live(B);   // (a banner with a time in it says the time it is now, as the words over the thing do)
-  const subs = B.sub ? wrapText(B.sub, min(uw - 12, 340)) : []; subs.forEach((l, i) => textC(c, l, uw / 2, by + L + 4 + i * 10, '#fff', 1, textO));   // (4.8: not across the whole screen)
-  if (B.red) textC(c, B.red, uw / 2, by + L + 4 + subs.length * 10, '#ff6b6b', 1, textO);   // (1.6: who fell, in red, on a line of its own)
-  if (B.deed) textC(c, B.deed, uw / 2, by + L + 4 + subs.length * 10 + (B.red ? 10 : 0), HUI.gold, 1, textO);   // (a deed won with it, in gold: 68-messages.js)
+  const subs = B.sub ? wrapText(B.sub, subW) : []; subs.forEach((l, i) => textC(c, l, cx, by + L + 4 + i * 10, '#fff', 1, textO));   // (4.8: not across the whole screen)
+  if (B.red) textC(c, B.red, cx, by + L + 4 + subs.length * 10, '#ff6b6b', 1, textO);   // (1.6: who fell, in red, on a line of its own)
+  if (B.deed) textC(c, B.deed, cx, by + L + 4 + subs.length * 10 + (B.red ? 10 : 0), HUI.gold, 1, textO);   // (a deed won with it, in gold: 68-messages.js)
   c.globalAlpha = 1;
 }
 // what can be done here, said over the thing itself: a key and the words
@@ -30958,6 +31225,7 @@ function drawTownHud(c) {
   hWaitWatch();   // (6.12: something shut by a press: a stray Escape after it opens no menu. 83-holds.js)
   const S = HS, u = HU.cmd; if (!S || !u) return; const uw = VS.uw, uh = VS.uh, open = !!UI.open, cmd = TOWN.cmdv, mob = mobileDevice; TOWN.tip = null; TOWN.tipBox = TOWN.tipFix = TOWN.placeAt = null; let over = false;   // (tipBox: the panel a tip belongs to; tipFix: where a tip must stand. 20-ui.js hTipPlace)
   TOWN.need = TOWN.needN; TOWN.needN = null;   // (the price the pointer was over a frame ago: the top bar marks it)
+  TOWN.bnr = null;   // (on a phone: the room the cards leave for the big words, measured below)
   const box = (x, y, w, h) => { if (inR(x, y, w, h)) over = true; if (!open) hit(x, y, w, h, () => { }); };
   if (UI.open === 'wartable' || UI.open === 'travel') { TOWN.overUi = true; return; }
   hPlaceTick(); hBoxTick();   // (a building carried out of the ledger is put down where the button is let go; from above, a box round squads)
@@ -30969,7 +31237,7 @@ function drawTownHud(c) {
   const big = uw > 330, mw = big ? 104 : 70, mh = big ? 64 : 44, mx = uw - mw - 6, my = bh + 7;
   hPlate(c, mx - 3, my - 3, mw + 6, mh + 6, 'card'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hMapToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh);
   if (inR(mx, my, mw, mh)) TOWN.tip = [['THE COUNTRY ROUND ABOUT', HUI.gold, HUI_IC.map], [(mob ? 'touch' : 'click, or ' + hKeyLetter('map')) + ': the map. the war table is one tab over', HUI.mute]];
-  if (mob) hDockPhone(c, mx - 2, my + mh + 7, mw + 4, box);
+  const dockB = mob ? hDockPhone(c, mx - 2, my + mh + 7, mw + 4, box) : 0;
   // left: (on a phone, yourself first: the spells to hand, your wounds, the squads) the task at hand, then the news
   let ly = bh + 7; const lx = mob ? max(5, touchBarRight() + 4) : 6, gw = min(184, uw - mw - 18 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
   if (mob) { const sh = hSpellStrip(c, lx, ly, box); if (sh) ly += sh + 3; ly += hVitals(c, lx, ly, box) + 4; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; ly += hCallDraw(c, lx, ly, false, box); } }   // (4.4: under the squads, the wounded called to arms: 80-wounds.js)
@@ -30983,6 +31251,7 @@ function drawTownHud(c) {
   // a building is in hand, what it is and how to put it down
   { const rh0 = hRaidHud(c, bh + 5), rb0 = hBossBar(c, bh + 5 + rh0, lx + gw + 4, mx - 8), rs0 = hSiegeHud(c, bh + 5 + rh0 + rb0, lx + gw + 4, mx - 8), rh = rh0 + rb0 + rs0 + hOrdersHud(c, bh + 5 + rh0 + rb0 + rs0, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh, box);
     if (TOWN.place) hPlaceHint(c, uw, bh + 5 + rh);
+    if (mob) TOWN.bnr = { l: lx + gw + 4, r: mx - 8, x0: lx, lb: ly, rb: dockB, top: bh + 5 + rh };   // (7.3: the big words keep clear of the two columns: hBannerAt)
     const room = !hMsgEarly() || (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (tb ? 1 : 0) < BALANCE_CONFIG.msg.layers; HMSG.feedOn = room && TOWN.feed.some(f => f.t < hFeedLife(f)) ? 1 : 0;
     if (room) hFeedDraw(c, lx + 3, ly, max(gw - 6, 120), [hBannerBox(uw, uh), rb], (mob ? uh : TOWN.leftTop || uh) - 4); }   // (leftTop: the top of what stands at the bottom left, as last drawn)
   // bottom left: yourself; over your wounds the spells to hand (34-grimoire.js), over them the squads, and over those the
@@ -31009,6 +31278,7 @@ function drawTownHud(c) {
   // what the fire says: a strip of warm glass, the words coming as they are spoken
   if (G.sayCur && !G.dialog) {
     const s = G.sayCur, w = sayAt ? sayAt[2] : min(304, uw - 30), lines = wrapText(s.text, w - 26), h = lines.length * 9 + 10, sx = sayAt ? sayAt[0] : round((uw - w) / 2), sy = sayAt ? sayAt[1] : foot - h; let left = floor(s.t / 1.4);   // (on a phone: in the column under the task, not over it)
+    if (sayAt) box(sx, sy, w, h);   // (7.3: on a phone a card in the column like the rest: a finger on the words strikes no ground under them, and the big words keep clear of it)
     c.globalAlpha = clamp((s.text.length * 1.4 + 190 - s.t) / 30, 0, 1); hPlate(c, sx, sy, w, h, 'card', HUI.ember); c.drawImage(HUI_IC.fire, sx + 5, sy + 5);
     lines.forEach((l, i) => { if (left <= 0) return; drawText(c, l.slice(0, left), sx + 17, sy + 6 + i * 9, '#fff1a8'); left -= l.length + 1; }); c.globalAlpha = 1;
   }
@@ -32269,7 +32539,7 @@ function hFight(u, t, hold) {
   if (d <= reach + 1.5 && u.st === 'idle' && u.cd <= 0) hAttack(u, ang, t);
 }
 // ---------------- small things seen for a moment: the sweep of a blow, sparks, words ----------------
-function hFx(k, x, y, o) { if (HU.fx.length < 160) HU.fx.push(Object.assign({ k, x, y, t: 0, life: 10 }, o)); }
+function hFx(k, x, y, o) { if (HU.fx.length < BALANCE_CONFIG.perf.fx && !SETTINGS.fpsMode) HU.fx.push(Object.assign({ k, x, y, t: 0, life: 10 }, o)); }
 function hPopAt(x, y, text, col, o) { if (TOWN.pops.length < 28 && !hPopSmall(text)) TOWN.pops.push(hFeelStack(Object.assign({ x, y, text: hNumTidy(text), col, t: 0, vx: frand(-.12, .12) }, o))); }
 function hFxDraw(c, al) {
   for (const f of HU.fx) {
@@ -32494,7 +32764,7 @@ const HNODE_LV = { log: 0, stone: 1, berry: 2, wreck: 3, ore: 4, shard: 5, bundl
 // the country's part: whatever stands in the squares of ground the view takes in
 function hThingsList(list, lights, x0, x1, y0, y1) {
   const C = HC, u = HU.cmd, i0 = max(0, floor((x0 - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((x1 - C.x0) / 256)), j0 = max(0, floor((y0 - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((y1 - C.y0) / 256));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of hThings(i, j)) if (t[1] > x0 && t[1] < x1 && t[0] > y0 && t[0] < y1) { list.push([t[0], 0, t]); if (t[2] === 'bpost' && (t[3] & 1)) lights.push(t[3] === 1 ? [t[1], t[0] - 23, 34] : [t[1] + 3, t[0] - 15, 30]); }
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of hThings(i, j)) if (t[1] > x0 && t[1] < x1 && t[0] > y0 && t[0] < y1) { list.push([t[0], 0, t, 1]);   /* (the 1: of the country itself, and so kept in strips: 98-strips.js) */ if (t[2] === 'bpost' && (t[3] & 1)) lights.push(t[3] === 1 ? [t[1], t[0] - 23, 34] : [t[1] + 3, t[0] - 15, 30]); }
   for (const n of C.nodes) if (n.x > x0 && n.x < x1 && n.y > y0 && n.y < y1 && !n.cz && hNodeLeft(n) > 0) { list.push([n.y, 3, n]); if (n.k === 'shard') lights.push([n.x, n.y - 6, 26]); }
   if (HS.drop) { const d = HS.drop; if (d.x > x0 && d.x < x1) list.push([d.y, 3, d]); }
 }
@@ -32508,7 +32778,8 @@ function hearthRenderOver(al) {
   const home = hJobOnGround(u), calm = !HWD.danger && !TOWN.cmdv;   // (5.13: anywhere on the town's ground, a far field too; and a press just off a building's edge still finds it: 92-people.js)
   TOWN.hoverKey = free && home && calm && !TOWN.overUi && !HARMY.wheel && !mobileStickOn() ? hJobPlanAt(TOWN.mx, TOWN.my) : null; TOWN.hoverFolk = null;   // (4.6: no building lit under the pointer while the wheel of orders is open)
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0e0b14'; ctx.fillRect(0, 0, W, H);
-  const shx = G.shake > .3 ? round((Math.random() - .5) * G.shake) / Z : 0, shy = G.shake > .3 ? round((Math.random() - .5) * G.shake) / Z : 0;
+  const shk = G.shake * (calmOn() ? .4 : 1), plain = fxPlain();   // (7.4: SCREEN MOTION: CALM shakes less; EFFECTS: PLAIN and FPS MODE leave the air and the glow out. 10-interface/8-settings.js)
+  const shx = shk > .3 ? round((Math.random() - .5) * shk) / Z : 0, shy = shk > .3 ? round((Math.random() - .5) * shk) / Z : 0;
   ctx.setTransform(Z, 0, 0, Z, -(left + shx) * Z, -(top + shy) * Z); wctx = ctx;
   hGroundDraw(ctx, left, top, vw, vh); hVilGround(ctx, left, top, vw, vh); hWearDraw(ctx); hConGround(ctx);   // (and the paths worn by feet: 47-freeform.js; the bare earth of building sites, and rubble: 59-construct.js)
   hMarksDraw(ctx, al);
@@ -32533,23 +32804,27 @@ function hearthRenderOver(al) {
   hSightFocus();   // (who the leaves are cut away about: 74-sight.js)
   hWitchLights(lights, x0, x1, y0, y1);   // (fire on the ground, spells in the air, lanterns carried: 28-witch.js)
   list.sort((a, b) => a[0] - b[0]);
-  for (const e of list) {
-    const k = e[1];
-    if (k === 0) { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); if (s.h > 18) hSightTall(ctx, t, s); else ctx.drawImage(s.cv, t[1] - s.ax, t[0] - s.h); }   // (a tree's top fades about the warden, a fight and the pointer: 74-sight.js)
+  hStripsMark(list, x0, x1, y0, y1);   // (7.7: a quiet band of the country's trees and stones is one picture, not a hundred: 98-strips.js)
+  for (let li = 0, pi = 0, P = HSTRIP.plans[0]; li < list.length; li++) {
+    if (P && li === P.i) hStripOpen(ctx, P);   // (a band drawn in part: the strip either side, and a clip about the middle)
+    const e = list[li], k = e[1];
+    if (k === 5) { } else if (k === 4) hStripDraw(ctx, e[2]);
+    else if (k === 0) { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); if (s.h > 18) hSightTall(ctx, t, s); else ctx.drawImage(s.cv, t[1] - s.ax, t[0] - s.h); }   // (a tree's top fades about the warden, a fight and the pointer: 74-sight.js)
     else if (k === 1) { const q = e[2]; hUnitDraw(ctx, q, lerp(q.px, q.x, al), lerp(q.py, q.y, al)); }
     else if (k === 3) { const n = e[2], s = hearthSprite('node', HNODE_LV[n.k], n.seed | 0); ctx.drawImage(s.cv, n.x - s.ax, n.y - s.h); if (n.k && HWD.near && HWD.near.ref !== n && HU.cmd && abs(n.x - HU.cmd.x) + abs(n.y - HU.cmd.y) < BALANCE_CONFIG.gather.mark * 2) { const b = (G.time >> 3) & 1; ctx.fillStyle = b ? 'rgba(255,241,168,.9)' : 'rgba(255,211,90,.6)'; ctx.fillRect(n.x - 1, n.y - s.h - 4, 2, 2); } }
     else e[2]();
+    if (P && li === P.j - 1) { hStripShut(ctx); P = HSTRIP.plans[++pi]; }
   }
   // whoever stands behind a tree or a wall is still seen through it, faintly; and under the leaves, outlined by side (74-sight.js)
   hSightThrough(ctx, list, al);
   hTeleOver(ctx, al);   // (a captain's great blow, over the bodies: 50-combat.js)
-  hFxDraw(ctx, al); hAirUnder(ctx, al);   // (the mist, the ash on the wind: 33-witch-air.js)
+  hFxDraw(ctx, al); if (!plain) hAirUnder(ctx, al);   // (the mist, the ash on the wind: 33-witch-air.js)
   // night, the lights, and everything that burns
   if (nk > .02) { hPlanNight(left, top, vw, vh, lights, nk); hSightNight(ctx, al, nk); hBeastEyes(ctx, al, nk); }   // (the warden's warm light, the raiders' torches: 74-sight.js)   // (and eyes in the dark: 71-danger.js)
   hEndTint(left, top, vw, vh);   // (a blood moon reddens the night: 62-endgame.js)
   if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
-  { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
-  hVilOver(ctx); hFeelLit(ctx, al); hWitchOver(ctx, al); hComboOver(ctx, al); hAirOver(ctx, al);
+  { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { if (!plain) hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
+  hVilOver(ctx); hFeelLit(ctx, al); hWitchOver(ctx, al); hComboOver(ctx, al); if (!plain) hAirOver(ctx, al);
   // what nobody of yours has seen yet lies under the fog; what glows in the old places shows through it (32, 31)
   hFogDraw(ctx, left, top, vw, vh); hWildGlow(ctx, al); hWayGlow(ctx, al);
   // over all of it, to be read and not lit: the trees marked for felling, and a building in hand with the land's edge (47-freeform.js)
@@ -37248,6 +37523,14 @@ function hBossLook() { const c = HU.cmd; let b = null, bd = 360; if (c) for (con
 // Z X C V (the tick reads them, in 15-warden.js; a press on a slot comes here too)
 function hWitchKeys(u) { const W = HS.witch; if (!W || !W.known.length) return; for (let i = 0; i < 4; i++) if (pressed[HSPELL_KEYS[i]]) { pressed[HSPELL_KEYS[i]] = false; hCastSlot(i); } }
 function hCastSlot(i, near) { const k = HS.witch && HS.witch.slot[i]; if (!k) { sfx('deny'); hCastNo('', 'empty', i); return false; } return hCast(k, near); }   // (and why not, said: 75-spells.js)
+// (7.2) the phone's SPELL button: the spell last cast if it can be cast now, else the first to hand that can, at the nearest
+// foe; if none can, the first to hand is tried, and says why not. hTouchSpellOn: is there essence for one of them
+function hTouchSpell() {
+  const W = HS.witch; if (!W) return false; const can = i => !!W.slot[i] && !hCastWhy(W.slot[i]), last = W.slot.indexOf(HWITCH.castK);
+  const i = last >= 0 && can(last) ? last : [0, 1, 2, 3].find(can);
+  return hCastSlot(i === undefined ? max(0, W.slot.findIndex(k => !!k)) : i, true);
+}
+function hTouchSpellOn() { const W = HS && HS.witch; return !!W && hWitchOn() && W.slot.some(k => k && HSPELL[k] && W.ess >= hSpellCost(HSPELL[k])); }
 function hCastWhy(k) {
   const W = HS.witch, u = HU.cmd, D = HSPELL[k]; if (!W || !D || !W.known.includes(k)) return 'not known';
   if (!u || u.st === 'down' || HWD.fall) return 'you are down';
@@ -39391,8 +39674,17 @@ function hDockDraw(c, uw, uh, box) {
 // (on a phone: under the map)
 function hDockPhone(c, x, y, w, box) {
   const cmd = TOWN.cmdv, B = [[cmd ? 'ON FOOT' : 'COMMAND', () => hCmdView(!TOWN.cmdv), cmd ? HUI_IC.boots : HUI_IC.eye], ['LEDGER', () => hLedger(HLED.tab), HUI_IC.book], ['WAR TABLE', hTableToggle, HUI_IC.map], ...(hRealmOn() ? [['REALM', () => hRealmOpen(), hRIc('banner'), 1]] : [])];
-  for (const q of B) { box(x, y, w, 17); hBtn(c, x, y, w, 17, q[0], q[1], { on: q[0] === 'ON FOOT', icon: q[2], left: 1 }); if (q[3]) hRealmBadge(c, x, y, w, 17, ''); y += 20; }   // (the box first: what is put down after it is what a press finds)
-  return y;
+  // (7.2: two by two under the small map, each a finger's size: BALANCE_CONFIG.touch.min. The picture over a short word)
+  const ph = max(20, ceil(touchReach() * 2)), cw = floor(w / 2), SHORT = { 'WAR TABLE': 'TABLE' };
+  box(x, y, cw * 2, ceil(B.length / 2) * ph);   // (the box first: what is put down after it is what a press finds)
+  B.forEach((q, i) => {
+    const bx = x + (i % 2) * cw, by = y + (i >> 1) * ph, s = SHORT[q[0]] || q[0];
+    hBtn(c, bx + 1, by + 1, cw - 2, ph - 2, '', q[1], { on: q[0] === 'ON FOOT', tag: 'btn:' + q[0] });
+    if (q[2]) c.drawImage(q[2], round(bx + cw / 2 - q[2].width / 2), by + round(ph / 2) - q[2].height - 1);
+    textC(c, s, bx + cw / 2, by + round(ph / 2) + 2, q[0] === 'ON FOOT' ? HUI.gold : HUI.text, 1, drawText);
+    if (q[3]) hRealmBadge(c, bx + 1, by + 1, cw - 2, 17, '');
+  });
+  return y + ceil(B.length / 2) * ph;
 }
 // COMMAND (TAB), over the squads at the bottom left: down on the field from above, and back on foot. (6.9) From above it
 // says the view you are in and the way out of it, as a label should (it said ON FOOT, the view a press would take you to)
@@ -49402,8 +49694,15 @@ const hCardHh = key => abs(hKeyI(key)) > hReach() ? 56 : HS.lots[key] && HS.lots
 //  The numbers: BALANCE_CONFIG.cam
 // ============================================================
 const hCamK = () => BALANCE_CONFIG.cam;
-// the zoom the screen's height asks for (about cam.zoom.px pixels of the world from top to bottom, and never less than 2)
-const hPlanBase = () => max(2, round(VS.H / hCamK().zoom.px));
+// the step the zoom goes in: whole on a computer, so that its pixels stay crisp; cam.zoom.fine on a phone (7.1)
+const hZoomStep = () => mobileDevice ? hCamK().zoom.fine : 1;
+// the zoom the screen asks for: about cam.zoom.px pixels of the world from top to bottom, and never less than 2; but
+// (7.1) never so close that the screen's width shows less than cam.zoom.across of the world: a phone held upright showed
+// 180 pixels of country across, the warden filling a third of it
+const hPlanBase = () => {
+  const Z = hCamK().zoom, st = hZoomStep(), byH = max(2, round(VS.H / Z.px)), byW = max(Z.min, mobileDevice ? floor(VS.W / Z.across / st) * st : round(VS.W / Z.across));
+  return min(byH, byW);
+};
 // how much of the world a view at zoom Z takes in
 const hCamView = Z => [VS.W / Z, VS.H / Z];
 
@@ -49460,8 +49759,16 @@ function hCamThreat(u, vw, vh, Z, bx, by) {
 // (6.9) in, at once: what a closer view takes in is painted already. Out, once the ground the wider view takes in is
 // painted (TOWN.zoomW: the step it waits to take, and the frames it has waited)
 function hPlanWheel(d) {
-  const Tn = TOWN, Z = hCamK().zoom, base = hPlanBase(), from = Tn.zoomW ? Tn.zoomW.d : Tn.zoomD, to = clamp(from - sign(d), Z.min - base, Z.up);
-  if (to >= Tn.zoomD) { Tn.zoomD = to; Tn.zoomW = null; } else Tn.zoomW = { d: to, n: 0 };
+  const Tn = TOWN, Z = hCamK().zoom, base = hPlanBase(), from = Tn.zoomW ? Tn.zoomW.d : Tn.zoomD; hPlanZoomTo(clamp(from - sign(d) * hZoomStep(), Z.min - base, Z.up));
+}
+// the zoom set `to` steps from its base: nearer at once, further once its ground is painted
+function hPlanZoomTo(to) { const Tn = TOWN; if (to >= Tn.zoomD) { Tn.zoomD = to; Tn.zoomW = null; } else if (!Tn.zoomW || Tn.zoomW.d !== to) Tn.zoomW = { d: to, n: 0 }; }
+// (7.1) two fingers on the country: spread apart they bring it nearer, brought together they show more of it. k: how far
+// apart they are now, as a share of where they came down; d0: the zoom's step when they did. A step of the zoom for each
+// cam.zoom.pinch of spread (14-main/3-touch.js follows the fingers)
+function hPlanPinch(k, d0) {
+  const Z = hCamK().zoom, st = hZoomStep(), base = hPlanBase(), per = Math.log(1 + Z.pinch), n = k >= 1 ? floor(Math.log(k) / per) : -floor(Math.log(1 / max(k, .01)) / per);
+  hPlanZoomTo(clamp(round((d0 + n * st) / st) * st, Z.min - base, Z.up));
 }
 // a frame of the wheel's wait (14-view.js, before the frame's zoom is read)
 function hCamZoom() {
@@ -51870,6 +52177,113 @@ function hCraftLoad(S, d) {
   if (C.study && C.known[C.study]) C.study = ''; for (const k in C.prog) if (C.known[k]) delete C.prog[k];
 }
 function hCraftSave() { const C = HS.craft, prog = {}; for (const k in C.prog) prog[k] = r2(C.prog[k]); return { craft: { known: C.known, did: C.did, prog, study: C.study } }; }
+
+// ============================================================
+//  (7.7) THE STANDING COUNTRY, A STRIP AT A TIME
+//  The trees, stones and brush of the country (hThings: 10-country.js) were drawn one by one, back to front, every
+//  frame: some nine hundred copies at 1280x720 in a wood. Here they are kept as strips: all that stands on a band of
+//  ground perf.strip.h pixels deep, across the view and a little more, painted once in the order it would be drawn in.
+//  Where nothing else stands on a band and no treetop of it is cut away or growing back (74-sight.js), the strip is
+//  drawn in place of its things: the picture is what drawing them one by one gives (to a rounding of the soft shadows).
+//  Where someone does stand on it, or a tree is fading, only that stretch of the band, from side to side, is drawn one
+//  by one (clipped to the stretch, in their order with whoever stands there) and the strip is drawn either side of it.
+//  A band holding something whose reach is not known (a building, a ram) is drawn one by one, all of it, as before.
+//    hStripsMark   the frame's sorted list: each band's plan (14-view.js)
+//    hStripDraw    a whole strip onto the view        hStripOpen, hStripShut   a band drawn in part
+//  The numbers: BALANCE_CONFIG.perf.strip
+// ============================================================
+// m: the strips, by band. f: the frame. left: how many more may be painted this frame. on, part, one: how many bands this
+// frame were drawn as whole strips, in part, and one by one (for the tests). vx0, vx1: the view's own span across.
+// plans: the bands drawn in part this frame, in order: { i, j: their entries in the list; S; a, b: the stretch }
+const HSTRIP = { m: new Map(), f: 0, left: 0, on: 0, part: 0, one: 0, vx0: 0, vx1: 0, plans: [] };
+// all that stands on band b, across x0..x1 and perf.strip.pad beyond: painted back to front as the view would
+function hStripMake(b, x0, x1, old) {
+  const C = HC, K = BALANCE_CONFIG.perf.strip, BH = K.h, by0 = C.y0 + b * BH, by1 = by0 + BH, X0 = floor(x0 - K.pad), W = ceil(x1 - x0 + K.pad * 2), cj = floor(b * BH / 256);
+  const i0 = max(0, floor((X0 - C.x0) / 256) - 1), i1 = min((C.W >> 8) - 1, floor((X0 + W - C.x0) / 256) + 1), src = [], L = [];
+  // (a thing may stand a few pixels over the edge of its own square of the country: the rows above and below are read too)
+  for (let j = max(0, cj - 1); j <= min((C.H >> 8) - 1, cj + 1); j++) for (let i = i0; i <= i1; i++) { const A = hThings(i, j); src.push([j * 64 + i, A]); for (const t of A) if (t[0] >= by0 && t[0] < by1 && t[1] > X0 && t[1] < X0 + W) L.push(t); }
+  L.sort((p, q) => p[0] - q[0]);
+  let top = 0; const sp = L.map(t => { const s = hearthSprite(t[2], t[3], t[4]); top = max(top, s.h); return s; });
+  const S = { b, x0: X0, w: W, y0: by0 - top, h: BH + top, src, tall: [], cv: null, used: HSTRIP.f };
+  if (!L.length) return S;
+  let cv = old && old.cv && old.cv.width === W && old.cv.height === S.h ? old.cv : null, x;
+  if (cv) { x = cv.getContext('2d'); x.clearRect(0, 0, W, S.h); } else [cv, x] = mk(W, S.h);
+  // (a tall thing's entry is hSightTall's own, and after it the key its fading is kept under: 74-sight.js hCanopyA)
+  L.forEach((t, i) => { const s = sp[i], X = t[1] - s.ax, Y = t[0] - s.h; x.drawImage(s.cv, X - X0, Y - S.y0); if (s.h > 18) S.tall.push([X, Y, s.cv.width, s.h, t[0], 1, (round(t[1]) + 32768) * 65536 + round(t[0]) + 32768]); });
+  S.cv = cv; return S;
+}
+// the strip of band b, good for a view from x0 to x1: null while it may not be painted yet (no more than perf.strip.make
+// a frame, so a turn of the view never paints them all at once). Painted again when what stands there has changed
+function hStripOf(b, x0, x1) {
+  const T = HSTRIP, C = HC; let S = T.m.get(b), old = null;
+  if (S && (S.x0 > x0 || S.x0 + S.w < x1 || S.src.some(q => C.things.get(q[0]) !== q[1]))) { old = S; S = null; }
+  if (!S) { if (T.left <= 0) return null; T.left--; S = hStripMake(b, x0, x1, old); T.m.set(b, S); }
+  S.used = T.f; return S;
+}
+// the plan of one band (its entries i..j-1 of the list): the stretch across that must be drawn one by one, if any.
+// That is wherever anyone else stands on the band (a figure, something to gather, a thing of an old place), and every
+// tall thing of the band that is fading: over someone the leaves are cut away about (hCanopyA's own test), or part
+// faded still. No stretch: the strip whole. A stretch wider than perf.strip.most of the view: all one by one
+function hStripPlan(list, i, j, S) {
+  const T = HSTRIP, K = BALANCE_CONFIG.perf.strip, F = HSIGHT.focus, r = BALANCE_CONFIG.view.canopy.r, r2 = r * r, M = HSIGHT.alpha; let a = Infinity, b = -Infinity, first = -1;
+  for (let k = i; k < j; k++) {
+    const e = list[k], kd = e[1];
+    if (kd === 0 && e[3]) { if (first < 0) first = k; continue; }
+    let p, q;
+    if (kd === 1) { const u = e[2], w = K.unit + (u.r || 0) * 2; p = min(u.x, u.px) - w; q = max(u.x, u.px) + w; }
+    else if (kd === 3) { const nd = e[2], s = hearthSprite('node', HNODE_LV[nd.k], nd.seed | 0); p = nd.x - s.ax - 2; q = nd.x - s.ax + s.cv.width + 2; }
+    else { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); p = t[1] - s.ax - 1; q = t[1] - s.ax + s.cv.width + 1; }
+    if (p < a) a = p; if (q > b) b = q;
+  }
+  for (const t of S.tall) {
+    let fade = M.size > 0 && M.has(t[6]);
+    if (!fade) { const x0 = t[0], x1 = x0 + t[2], y0 = t[1], y1 = t[4]; for (let f = 0; f < F.length; f += 2) { const fx = F[f], fy = F[f + 1]; if (fy > y1 + 6) continue; const dx = fx < x0 ? x0 - fx : fx > x1 ? fx - x1 : 0, dy = fy < y0 ? y0 - fy : 0; if (dx * dx + dy * dy < r2) { fade = true; break; } } }
+    if (fade) { if (t[0] < a) a = t[0]; if (t[0] + t[2] > b) b = t[0] + t[2]; }
+  }
+  if (a > b) { list[first] = [list[first][0], 4, S]; for (let k = first + 1; k < j; k++) if (list[k][1] === 0) list[k][1] = 5; T.on++; return; }
+  // (whole even pixels of the world: at a phone's zoom of one and a half they are whole pixels of the screen too, so the
+  // clip's edge is a clean one)
+  a = floor(a / 2) * 2 - 2; b = ceil(b / 2) * 2 + 2;
+  if (b - a > (T.vx1 - T.vx0) * K.most) { T.one++; return; }
+  for (let k = i; k < j; k++) { const e = list[k]; if (e[1] !== 0 || !e[3]) continue; const t = e[2], s = hearthSprite(t[2], t[3], t[4]), X = t[1] - s.ax; if (X >= b || X + s.cv.width <= a) e[1] = 5; }
+  T.plans.push({ i, j, S, a, b }); T.part++;
+}
+// the frame's list, sorted: band by band. A band of the country's standing things alone, all of it listed, gets a plan
+// (a whole strip: its first entry becomes [y, 4, strip] and the rest are passed over, [.., 5, ..]; or a strip in part).
+// x0..x1, y0..y1: what was listed
+function hStripsMark(list, x0, x1, y0, y1) {
+  const T = HSTRIP, C = HC, K = BALANCE_CONFIG.perf.strip, BH = K.h, n = list.length; T.f++; T.left = K.make; T.on = T.part = T.one = 0; T.vx0 = x0; T.vx1 = x1; T.plans.length = 0;
+  if (!K.on || !C.k) return;
+  let i = 0;
+  while (i < n) {
+    const b = floor((list[i][0] - C.y0) / BH), by0 = C.y0 + b * BH, by1 = by0 + BH; let j = i, m = 0, hard = false;
+    for (; j < n && list[j][0] < by1; j++) { const e = list[j], kd = e[1]; if (kd === 0 && e[3]) m++; else if (kd === 1) { if ((e[2].r || 0) > K.big || e[2].fly) hard = true; } else if (kd !== 3 && kd !== 0) hard = true; }
+    // (a band at the edge of what was listed holds only some of its things: one by one. So is one with a building or
+    // a ram on it, whose reach across is not known here, or with something great or on the wing)
+    if (m >= K.least && !hard && by0 > y0 && by1 < y1) { const S = hStripOf(b, x0, x1); if (S && S.cv) hStripPlan(list, i, j, S); else T.one++; }
+    else if (m) T.one++;
+    i = j;
+  }
+  // (strips not drawn for a while are let go: a long walk would keep every band it ever crossed)
+  if (T.f % 120 === 0) for (const [b, S] of T.m) if (T.f - S.used > K.keep) T.m.delete(b);
+}
+// a whole strip onto the view: the part of it the view takes in, and its tall things noted as if each had been drawn
+// (who stands behind them is still outlined: 74-sight.js)
+function hStripDraw(c, S) {
+  const T = HSTRIP, sx = max(0, floor(T.vx0 - S.x0)), sw = min(S.w - sx, ceil(T.vx1 - T.vx0) + 1);
+  c.drawImage(S.cv, sx, 0, sw, S.h, S.x0 + sx, S.y0, sw, S.h);
+  for (const q of S.tall) HSIGHT.tall.push(q);
+}
+// a band drawn in part: the strip either side of the stretch a..b, then the view clipped to the stretch while the
+// band's own entries are drawn (hStripShut lifts the clip after the last of them)
+function hStripOpen(c, P) {
+  const T = HSTRIP, S = P.S, l0 = max(0, floor(T.vx0 - S.x0)), l1 = P.a - S.x0, r0 = P.b - S.x0, r1 = min(S.w, ceil(T.vx1 - S.x0) + 1);
+  if (l1 > l0) c.drawImage(S.cv, l0, 0, l1 - l0, S.h, S.x0 + l0, S.y0, l1 - l0, S.h);
+  if (r1 > r0) c.drawImage(S.cv, r0, 0, r1 - r0, S.h, S.x0 + r0, S.y0, r1 - r0, S.h);
+  for (const q of S.tall) if (q[0] >= P.b || q[0] + q[2] <= P.a) HSIGHT.tall.push(q);
+  c.save(); c.beginPath(); c.rect(P.a, S.y0 - 2000, P.b - P.a, 4000 + S.h); c.clip();
+}
+function hStripShut(c) { c.restore(); }
 
 // ============================================================
 //  THE HEARTH: account sign-in, a two-choice town menu, and the player's saved private town.

@@ -1309,21 +1309,47 @@ Each realm after the first is a **New Realm+**: the dark is 10% stronger for eac
 
 ## On a phone or tablet
 
-The whole of it works under a finger.
+The whole of it works under a finger, held either way up.
 
+![On a phone held upright: on foot with SPELL and ORDERS by the thumb; ORDERS held, the wheel under the thumb; and WHICH?, asked between the day's speeds](pictures/hearth_phone.jpg)
+
+- **The view.** Held upright, the screen shows at least 400 pixels of the country across (about as much as a computer's screen is tall), so what comes at the town is in sight before it is on you. Two fingers pinch it nearer or further, a step at a time, as far as the wheel goes at a desk.
 - **The stick** at the left walks you, with **RUN** and **ROLL** beside it. At the right are **STRIKE** and **GUARD**, and **USE** for whatever you stand by. You strike at the nearest enemy, or the way you are walking.
-- **Spells.** Touch a slot of the spell strip over your wounds and its spell is cast at the nearest foe. The grimoire is in the ledger (**LEDGER**, then **FORGE**); in it, touch a slot and then a spell to put it to hand.
-- The pills down the left edge: **POT** (when you carry one), **HEAL** (a salve), **STONE** (a stone at the nearest foe) and **MENU**.
-- Under the map: **COMMAND**, **LEDGER** (the ledger, at the tab last open), **WAR TABLE** and **REALM**.
+- **SPELL** stands by **USE** while you have essence enough for a spell to hand. A thumb on it casts the spell you cast last (or else the first to hand that can be cast) at the nearest foe. A slot of the spell strip over your wounds casts that spell. The grimoire is in the ledger (**LEDGER**, then **FORGE**); in it, touch a slot and then a spell to put it to hand.
+- **ORDERS** stands by your thumb while you have soldiers. **Hold** it and the wheel of orders opens there: slide toward an order and let go, and it is given (to the squads you chose, or to all). Let go where you came down and nothing is given. **Tap** it instead and the orders open in the middle of the screen, a button each, to be touched; tap it again to put them away.
+- The pills down the left edge: **POT** (a fire pot, while you carry one), **HEAL** (a salve), **STONE** (a stone at the nearest foe) and **MENU**.
+- Under the map, two by two: **COMMAND**, **LEDGER** (the ledger, at the tab last open), **TABLE** (the war table) and **REALM**.
+- **WHICH?** Everything on the screen answers a finger anywhere over a fingertip's size about it (44 points each way), however small it is drawn. Where two or more things lie closer together than that (the stores along the top, the day's speeds, a close-set list), a touch between them asks **WHICH?**, each named on a row of its own a finger can hit. Touch the one you meant, or anywhere off the card for none of them. The day waits while it asks.
 - The stores along the top wrap onto a second row when the screen is held upright. Touch one for the stores in the ledger.
-- **Orders.** Touch a squad's row and its orders open in the middle of the screen: touch one and it is given.
+- A scroll across the middle (the town's name, a raid seen off) stands under the cards at the top, never across the task or the map, and the news waits until it has gone.
+- **A squad's own orders.** Touch a squad's row and its orders open in the middle of the screen: touch one and that squad is given it.
 - **COMMAND** is the command view: touch a squad's row to choose it, then the ground to send it. **ON FOOT** puts you back.
 - **Build** from **BUILD**: touch a building, then touch the land where it should go (its squares show green or red), and touch the same spot again to put it there. The **x** on the word across the top puts it away. Touch a building for its card.
 - Held upright, the war table puts its cards under the board instead of beside it.
+- **TEXT AND UI SIZE** in the settings draws every word and button bigger (**LARGE**) or smaller (**SMALL**). LARGE stops short of leaving the menus too little room on a small screen.
+
+## Settings
+
+**SETTINGS** on the title, and the **SETTINGS** tab of the menu (**Esc**, or **MENU** on a phone), hold the same eight switches. Point at one (or touch it) and it says what it does. They are remembered in this browser.
+
+![The settings: the eight switches the town reads](pictures/hearth_settings.jpg)
+
+- **SOUND**: every sound of the game, on or off.
+- **VOLUME**: how loud, from 0 to 100%. Press along the bar, or hold and draw along it.
+- **DIFFICULTY**: how hard the country is (see *How hard*). In a town it is that town's, and a change holds from then on; on the title it is the next town's.
+- **TOWN MARKS**: the signs over your people. **NEAR**: those by you, and everyone's while you look over the whole field. **ALL**: everyone's. **OFF**: none.
+- **TEXT AND UI SIZE**: how big every word and button is drawn. **LARGE**: bigger, and less fits on the screen. **SMALL**: smaller, and more fits.
+- **EFFECTS**: **FULL**: mist and ash on the air, and a glow about lit windows. **PLAIN**: none of them, for a slow machine.
+- **SCREEN MOTION**: **CALM** shakes the screen less, leaves out the moment's stop when a heavy blow lands, and keeps the red edge of a bad wound still.
+- **FPS MODE**: no sparks, mist or glow, for speed.
+
+The old side-view game's own switches (**ATTACK NAMES**, **CONTROLS** and **CRAFTING**) do nothing in a town, so they are shown only while a world of that game is kept (see *The earlier game*).
 
 ## What is saved, and who the others are
 
 The town is saved by itself, in this browser (or in the app), every little while and whenever something changes: the town, the country, your people, your beasts, parties on the road, what the council knows and is learning, the deeds, the other wardens, and the realm. Your witchcraft is kept with it: the spells you know and which are to hand, your essence, the runes and what they are cut into, your satchel and draughts, the masterworks, your familiar, the lore and the bestiary, what you have done at each of the old places, and the fog as you left it. **SAVE** in the menu saves at once, and says when: *Saved, day 6 dawn*.
+
+A reload is no free mending: your own wounds are kept as they were, and every soldier's, and the order each squad stands under. The title names the town you have kept, its level once it has one, its day and when you last played it: *Hearthhold · hamlet, day 6, last played 2 h ago*. **CONTINUE** goes straight back to it.
 
 The other wardens, and every warden of the realm, are made for your town and played by the game. Emberwake is a single page with nothing behind it, so nobody else's town is on the other end of the road. Nothing happens while the page is shut: when it is opened again, the realm works out a day of its own for every four hours it was shut (at most a week of them) and tells you what came of them.
 

@@ -33,11 +33,11 @@ const HRES_COL = { wood: '#d9a066', stone: '#d6c7a8', food: '#9bcc68', iron: '#8
 function hearthOver() { return !!WORLD.hearth && G.state === 'play'; }
 // how fast the day runs: as you set it; a quarter while you look down on the field to command; stopped over the war table,
 // the road's board, and any card that has to be answered before anything else happens (TOWN.ask.hold: 64-waking.js)
-function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable' || UI.open === 'travel' || (TOWN.ask && TOWN.ask.hold)) return 0; if (hBookOpen()) return BALANCE_CONFIG.hold.book; if (hResting()) return hRestSpeed(); return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.hot || HWD.fall || hRaidOn() ? min(1, TOWN.speed) : TOWN.speed; }   // (4.1: and while a raid is on the town. 6.10: HWD.hot, a foe that knows you are there, never a calm beast: 15-warden.js hDangerNear. 6.12: a book open, the ledger or the realm, holds it too: 83-holds.js)
+function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable' || UI.open === 'travel' || (TOWN.ask && TOWN.ask.hold) || TPICK.list) return 0; if (hBookOpen()) return BALANCE_CONFIG.hold.book; if (hResting()) return hRestSpeed(); return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.hot || HWD.fall || hRaidOn() ? min(1, TOWN.speed) : TOWN.speed; }   // (4.1: and while a raid is on the town. 6.10: HWD.hot, a foe that knows you are there, never a calm beast: 15-warden.js hDangerNear. 6.12: a book open, the ledger or the realm, holds it too: 83-holds.js)
 // (6.10) the speed the day really runs at, when it is not the one chosen, and why: [the words on the button, the reason]. The
 // top bar shows it in place of the three buttons (8-panels.js)
 function hSpeedHeld() {
-  const v = HS ? hearthSpeed() : 1; if (!HS || v === TOWN.speed) return null;
+  const v = HS ? hearthSpeed() : 1; if (!HS || v === TOWN.speed || TPICK.list) return null;   // (7.2: while WHICH? asks, the top bar stands as it was when it asked: what it offers is still there to choose)
   if (TOWN.ask && TOWN.ask.hold && UI.open !== 'wartable' && UI.open !== 'travel') return ['STOPPED', 'the day waits while you choose'];
   if (UI.open === 'wartable' || UI.open === 'travel') return ['STOPPED', UI.open === 'travel' ? 'the day waits while you choose' : 'the day waits while you look'];
   if (hBookOpen()) return v ? ['SLOW: PAGE OPEN', 'the day goes slowly while you read'] : ['STOPPED', 'the day waits while you read'];   /* (6.12: 83-holds.js) */

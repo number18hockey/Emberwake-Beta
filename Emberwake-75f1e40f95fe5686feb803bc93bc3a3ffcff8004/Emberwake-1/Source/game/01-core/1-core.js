@@ -44,7 +44,7 @@ function audioInit() {
   if (AC) return;
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    master = AC.createGain(); master.gain.value = .45; master.connect(AC.destination);
+    master = AC.createGain(); master.gain.value = BALANCE_CONFIG.settings.master * (typeof volNow === 'function' ? volNow() : 1); master.connect(AC.destination);   // (VOLUME: 10-interface/8-settings.js)
     noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   } catch (e) { AC = null; }
@@ -254,8 +254,26 @@ function fontAtlas(col) {
   if (!a) { const [c, x] = mk(Font.base.width, 8); x.drawImage(Font.base, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, 8); a = c; Font.tint.set(col, a); }
   return a;
 }
+// (7.7) TEXT_MAIN: the screen's own context (set in 14-main/1-main.js). A line drawn there twice running is kept as one
+// picture and copied whole from then on: a HUD's worth of words was some 370 small copies a frame, letter by letter. A
+// line seen once only (a number on its way past) is drawn letter by letter as before, so nothing is kept for it
+let TEXT_MAIN = null;
 function drawText(c, s, x, y, col = '#fff', sc = 1) {
-  const a = fontAtlas(col); let cx = x; s = String(s);
+  s = String(s);
+  if (c === TEXT_MAIN && s.length > 2 && (sc === 1 || sc === 2 || sc === 3)) {
+    const k = '0' + col + sc + '|' + s; let e = TC.get(k);
+    if (e === undefined) { textKeep(); TC.set(k, 1); }
+    else {
+      if (e === 1) { const [cv, tx] = mk(max(1, textW(s, sc) + sc), 8 * sc); textGlyphs(tx, s, 0, 0, col, sc); e = cv; TC.set(k, e); }
+      c.drawImage(e, x, y); return textW(s, sc) + sc;
+    }
+  }
+  return textGlyphs(c, s, x, y, col, sc);
+}
+// a line letter by letter. The kept picture of a line is made with this, not with drawText, so a line is drawn (and
+// heard by anything listening to drawText) once a frame, never twice in the frame its picture is made
+function textGlyphs(c, s, x, y, col, sc) {
+  const a = fontAtlas(col); let cx = x;
   for (let i = 0; i < s.length; i++) {
     const ch = s[i]; if (ch === ' ') { cx += 3 * sc; continue; }
     const g = Font.g[ch] || Font.g['?'];
@@ -265,10 +283,14 @@ function drawText(c, s, x, y, col = '#fff', sc = 1) {
 }
 function textW(s, sc = 1) { let w = 0; s = String(s); for (let i = 0; i < s.length; i++) { const ch = s[i]; w += ch === ' ' ? 3 : ((Font.g[ch] || Font.g['?']).w + 1); } return (w - 1) * sc; }
 const TC = new Map();
+// room in the kept lines: past textMost of them, the oldest third goes (it was all of them at once, at 700: every line of
+// the screen made again in one frame)
+const TEXT_MOST = 1800;
+function textKeep() { if (TC.size <= TEXT_MOST) return; let n = TC.size - (TEXT_MOST * 2 / 3 | 0); for (const k of TC.keys()) { TC.delete(k); if (--n <= 0) break; } }
 function textSprite(s, col, sc, mode, oc) {
   const k = mode + col + sc + oc + '|' + s; let e = TC.get(k);
   if (!e) {
-    if (TC.size > 700) TC.clear(); const [cv, x] = mk(max(1, textW(s, sc) + 3 * sc), 10 * sc + sc);
+    textKeep(); const [cv, x] = mk(max(1, textW(s, sc) + 3 * sc), 10 * sc + sc);
     if (mode === 1) drawText(x, s, 2 * sc, 2 * sc, oc, sc); else { drawText(x, s, 0, sc, oc, sc); drawText(x, s, 2 * sc, sc, oc, sc); drawText(x, s, sc, 0, oc, sc); drawText(x, s, sc, 2 * sc, oc, sc); }
     drawText(x, s, sc, sc, col, sc); e = cv; TC.set(k, e);
   }

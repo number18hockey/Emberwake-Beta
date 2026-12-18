@@ -55,7 +55,7 @@ class Town:
     def __init__(self, size=(1280, 720), query='', phone=False, plans=False):
         # plans: the town learns how to build each thing as a player does (98-craft.js). Left off, every plan counts as
         # known, so a test of something else can lay out whatever it needs: plans.py and the first-hour tests turn it on
-        self.errs, self.bad, self.plans = [], 0, plans
+        self.errs, self.bad, self.plans, self.phone = [], 0, plans, phone
         self.pw = sync_playwright().start()
         self.b = self.pw.chromium.launch(**CHROME)
         if phone:   # a touch screen and no mouse: the page then shows its stick, its round buttons and its pills
@@ -105,6 +105,31 @@ class Town:
     def click(self, x, y):
         self.pg.mouse.click(x, y)
         self.pg.evaluate("render(1); render(1)")
+        if self.phone:
+            self.which(x, y)
+
+    def which(self, x, y, name=None):
+        """On a phone, a press with two or more named things in a finger's reach is asked WHICH? (14-main/3-touch.js).
+        If it was asked, answer it as a player would, with a finger on the row: the thing of that full name, or else the
+        thing the point was on (the nearest, if it was on none). Says whether it was asked and answered."""
+        i = self.pg.evaluate("""([px, py, name]) => { const L = TPICK.list; if (!L) return -1; const r = cv.getBoundingClientRect(), k = r.width / cv.width * VS.ui, x = (px - r.left) / k, y = (py - r.top) / k;
+            if (name) return L.findIndex(q => q.tag === name);
+            const d = q => Math.hypot(Math.max(q.x - x, 0, x - q.x - q.w), Math.max(q.y - y, 0, y - q.y - q.h)); let b = 0; L.forEach((q, j) => { if (d(q) < d(L[b])) b = j; }); return b; }""", [x, y, name])
+        asked = self.pg.evaluate("!!TPICK.list")
+        if not asked:
+            return False
+        self.pg.evaluate("render(1); render(1)")
+        rows = [q for q in self.tags() if q[0].startswith('btn:which ')]
+        q = rows[i + 1] if i >= 0 else rows[0]   # (the first is the veil round the card: a finger on it answers 'none of them')
+        self.pg.touchscreen.tap(q[1], q[2])
+        self.pg.evaluate("render(1); render(1)")
+        return i >= 0
+
+    def finger(self, x, y, name=None):
+        """A finger at that point of the page, and the answer to WHICH? if the game asks it (see which)."""
+        self.pg.touchscreen.tap(x, y)
+        self.pg.evaluate("render(1); render(1)")
+        self.which(x, y, name)
 
     def tags(self):
         """Everything on the picture that takes a click or a finger and has a name: [name, x, y], x and y on the page."""
@@ -119,7 +144,7 @@ class Town:
         self.look()
         at = [q for q in self.tags() if q[0] == 'btn:' + name]
         if at:
-            self.pg.touchscreen.tap(at[-1][1], at[-1][2])
+            self.finger(at[-1][1], at[-1][2], at[-1][0])
             self.look()
         return bool(at)
 

@@ -2,6 +2,21 @@
 
 Newest first.
 
+## On a phone: the town in sight, spells and orders by the thumb, a fingertip for everything, settings that all do something, a save that keeps your wounds
+
+- **The town in sight.** Held upright, a phone shows at least 400 pixels of the country across (it was 180), so what comes at the town is seen before it arrives. Two fingers pinch the view nearer or further.
+- **SPELL** stands by **USE** while you have essence for a spell to hand: a thumb on it casts the spell you cast last at the nearest foe.
+- **ORDERS** by the thumb. Hold it and the wheel of orders opens under your thumb: slide to an order and let go. Tap it and the orders open in the middle, a button each; tap again to put them away.
+- **A fingertip for everything.** Every button and row answers a finger anywhere over a fingertip's size about it (44 points), however small it is drawn. Where things lie closer than that, a touch asks **WHICH?**, each on a row big enough to touch, and the day waits while it asks. Under the map, **COMMAND**, **LEDGER**, **TABLE** and **REALM** stand two by two, a fingertip each.
+- **The first second clear.** On a phone the scroll across the middle stands under the cards, not across the task or the map, and the fire's words have a card of their own.
+- **Settings that all do something.** The town shows eight: SOUND, **VOLUME** (new), DIFFICULTY, TOWN MARKS, **TEXT AND UI SIZE** (new), EFFECTS, SCREEN MOTION and FPS MODE, each with a line under the pointer saying what it does. The earlier game's switches show only while a world of it is kept. SETTINGS and HOW TO PLAY from the title stand on the title's own night wood.
+- **The title names your town**, its level, its day and when you last played it.
+- **A reload is no free mending.** Your wounds, every soldier's wounds and each squad's orders are kept as they were.
+- **PLAY TOGETHER is put away in the Hearth for now.** Two browsers sharing a town did not hold together (the visitor had no warden of the host's, a day that stood still, other numbers of soldiers, and work written over), so it is not offered half working. Nothing was taken out: `?together=1` on the address brings it back to try.
+- **Smoother.** The standing parts of the town are drawn once and kept, and lights and sparks are capped. In the test, nineteen frames in twenty took 13 milliseconds or less (they took 33 to 50).
+
+![On a phone held upright: SPELL and ORDERS by the thumb, the wheel of orders under the thumb, and WHICH? between the day's speeds](pictures/hearth_phone.jpg)
+
 ## Plans: the town learns how to build, and the books show less until there is more
 
 - **Plans.** A new town knows only the common craft: a hide tent, a stockpile, a woodcutters' camp, a field, a lantern, a wayfire, and how to clear trees. Every other building needs its plan first.

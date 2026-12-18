@@ -232,6 +232,7 @@ function menuHero(c, id, F) {
 function menuBackdrop(c, id) {
   const M = MENUS[id] || {}, uw = VS.uw, uh = VS.uh, now = performance.now(), W = ceil(uw), H = ceil(uh), col = M.col || '#ffd35a';
   if (!M.still) titleDrift(now);
+  if (G.state !== 'play' && typeof hTitleBack === 'function') hTitleBack(c, uw, uh, now);   // (7.4: what the title opens stands on the title's own wood by night, not the old side view: 16-hearth/70-title.js)
   const k = 'bd|' + id + '|' + W + 'x' + H; let img = KIT.cache.get(k);
   if (!img) {
     const [cv2, x] = mk(W, H), g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(18,13,31,.62)'); g.addColorStop(.45, 'rgba(18,13,31,.2)'); g.addColorStop(1, 'rgba(18,13,31,.5)'); x.fillStyle = g; x.fillRect(0, 0, W, H);

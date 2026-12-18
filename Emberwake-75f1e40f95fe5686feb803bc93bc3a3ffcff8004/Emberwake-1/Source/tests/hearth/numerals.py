@@ -57,7 +57,7 @@ def run(t, phone):
         t.look(); at = [q for q in t.tags() if q[0] == tag]
         if not at: return False
         q = at[-1] if last else at[0]
-        if phone: t.pg.touchscreen.tap(q[1], q[2])
+        if phone: t.finger(q[1], q[2], tag)   # (7.2: with close-set things in a finger's reach, the game asks WHICH?)
         else: t.pg.mouse.move(q[1], q[2]); t.pg.mouse.click(q[1], q[2])
         t.look(); return True
 

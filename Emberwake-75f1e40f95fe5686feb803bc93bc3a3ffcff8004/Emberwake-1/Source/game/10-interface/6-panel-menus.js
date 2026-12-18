@@ -244,7 +244,7 @@ function pauseActs(A) {
     L.push({ l: ONLINE.role === 'host' ? 'INVITATION CODE' : 'HOST', fn: onlineHost, o: { short: 'HOST', hint: 'Open your town to friends with an invitation code.' } });
     L.push({ l: 'GLOBAL MARKET', fn: onlineMarket, o: { short: 'MARKET', hint: 'Trade resources in the shared marketplace.' } });
   } else if (!WORLD.hearth && netGuest()) L.push({ l: 'LEAVE THEIR WORLD', fn: () => { closeUI(); quitToTitle(); }, o: { danger: true, short: 'LEAVE', hint: 'Your pack is kept on this computer for next time.' } });
-  else L.push({ l: COOP.role ? 'PLAY TOGETHER (' + (1 + [...COOP.peers.values()].filter(P => P.ok).length) + ')' : 'PLAY TOGETHER', fn: () => { UI.open = 'coop'; COOP.err = ''; sfx('ui'); }, o: { short: 'TOGETHER', hint: 'Let friends join this world with a code.' } });
+  else if (!WORLD.hearth || COOP.role || togetherOn()) L.push({ l: COOP.role ? 'PLAY TOGETHER (' + (1 + [...COOP.peers.values()].filter(P => P.ok).length) + ')' : 'PLAY TOGETHER', fn: () => { UI.open = 'coop'; COOP.err = ''; sfx('ui'); }, o: { short: 'TOGETHER', hint: 'Let friends join this world with a code.' } });
   pauseBooks(L, A);
   // (the Hearth has its own way home, which moves the warden: 16-hearth/64-waking.js. The old game's WAKE AT THE FIRE moves
   // the old game's player, so it is the old game's alone)

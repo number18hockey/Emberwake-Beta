@@ -560,7 +560,11 @@ const BALANCE_CONFIG = {
     // zoom: base is the zoom that shows about px pixels of the world from the top of the screen to the bottom (never less
     // than 2). On foot the wheel goes out to min (it stopped at 2: at 1280x720 it could only go in) and in to base + up,
     // in whole steps so the pixels stay crisp. The command view keeps its own rule: a step further out than on foot
-    zoom: { px: 350, min: 1, up: 2 },
+    // (7.1) across: the least of the world, in its own pixels, that the screen's width shows at the base zoom: a phone held
+    // upright is narrow, and by its height alone it showed 180 across. fine: the step of the zoom on a phone, whose picture
+    // is drawn for a bigger window and shown smaller (so no pixel of it is a whole one either way); a computer keeps whole steps
+    // pinch: how far two fingers must spread or close, as a share of where they began, for the next step of the zoom
+    zoom: { px: 350, min: 1, up: 2, across: 440, fine: .5, pinch: .18 },
     // ease: the share of the way to where it wants to be that the view closes each tick of the game (it was each frame
     // drawn: twice as fast at 120 Hz as at 60, half as fast on a phone at 30). still: the share while the warden stands
     // (slower than stillV px a tick); settle: within this many pixels of the screen it is there, and stops dead
@@ -1096,5 +1100,47 @@ const BALANCE_CONFIG = {
     ahead: 1,   // a plan is named only when its building asks a fire at most this many levels above the town's
     first: 1,   // the first ruin, barrow or old mine made quiet always holds this many lost blueprints (after it, explore.ruin.blueprint's chance)
     hold: 1   // a stronghold taken: this many lost blueprints out of its vault
+  },
+  // ---- the settings (7.4; 10-interface/8-settings.js) ----
+  settings: {
+    master: .45,   // how loud the game is at VOLUME 100% (it was .45, written into audioInit)
+    volStep: .1,   // the step of the VOLUME slider
+    // TEXT AND UI SIZE: the picture is drawn as for a window this many times the real one, and shown at the real size
+    // (so SMALL fits more on the screen, LARGE makes every word and button bigger). A phone already draws for a bigger
+    // window than it has: there the setting scales what it aims for
+    ui: { small: 1.2, normal: 1, large: .85 },
+    least: [330, 300]   // LARGE stops here: the least the menus are drawn across and down, in their own pixels (a phone held upright has 360 across at NORMAL)
+  },
+  // ---- two wardens in one town (7.6; 10-interface/8-settings.js togetherOn) ----
+  together: {
+    // hearth: whether the hearth game shows PLAY TOGETHER (the title's board and the pause menu's row). Two browsers were put
+    // in one town to see: a guest is sent the town's books every two seconds, but keeps a warden the host cannot see and
+    // fights foes of their own, and nothing they do reaches the host. Until a town is truly shared it is put away; the code
+    // is kept, and ?together=1 on the page's address shows the buttons to whoever wants to try what there is
+    hearth: false
+  },
+  // ---- under a finger (7.2; 10-interface/1-menus-and-hud.js hit, 14-main/3-touch.js) ----
+  touch: {
+    min: 44,   // the least a thing a finger must hit measures each way, in CSS pixels of the phone's screen
+    most: 6,   // WHICH? offers no more than this many things at once (the nearest the finger)
+    thumbDead: 14,   // the ORDERS button: a thumb slid less than this far (in the menus' pixels) has chosen no order yet
+    thumbTap: 20,   // ...and let go within this many ticks with no order chosen, it was a tap: the orders open to be touched
+    bannerLow: .4   // (7.3) on a phone the big words stand under the cards, but no lower than this part of the way down the screen
+  },
+  // ---- a frame in time (7.7; 16-hearth/98-strips.js, 01-core/1-core.js drawText) ----
+  perf: {
+    // strip: the country's standing things kept as pictures, a band of ground at a time. h: how deep a band is, in world
+    // pixels (it must divide 256: a band lies in one row of the country's squares). pad: how far past the view each side a
+    // strip is painted, so that a walk does not paint it again at every step. make: how many strips may be painted in one
+    // frame. least: a band with fewer things than this is drawn one by one (a strip would cost more than it saves).
+    // keep: frames a strip not drawn is kept. on: false draws everything one by one, as before.
+    // unit: how far each side of where it stands a figure is taken to reach (and twice its own radius more); big: a figure
+    // of a greater radius than this has its whole band drawn one by one. most: a stretch to be drawn one by one that is
+    // wider than this share of the view has the whole band drawn so
+    strip: { on: true, h: 32, pad: 192, make: 3, least: 4, keep: 600, unit: 48, big: 12, most: .7 },
+    // p95: the most a frame's drawing may take, in milliseconds, for 19 frames in 20 at 1280x720 (the suite measures it)
+    p95: 20,
+    lights: 72,   // the most lights cut out of the night in one frame: past it, those furthest from the middle of the view wait
+    fx: 160   // the most sparks, puffs and flashes alive at once (it was 160, written into hFx)
   }
 };

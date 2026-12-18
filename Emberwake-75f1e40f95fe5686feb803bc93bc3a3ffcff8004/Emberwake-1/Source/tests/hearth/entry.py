@@ -53,7 +53,9 @@ server.social_db = db_path
 thread = threading.Thread(target=server.serve_forever, daemon=True)
 thread.start()
 broker = Broker(18831).start()
-base = f'http://127.0.0.1:{server.server_port}/Emberwake.html'
+# (7.6: the hearth game puts PLAY TOGETHER away until a town is truly shared; ?together=1 on the address shows it, so the
+# way in by a join code stays tested: BALANCE_CONFIG.together, 10-interface/8-settings.js togetherOn)
+base = f'http://127.0.0.1:{server.server_port}/Emberwake.html?together=1'
 
 try:
     with sync_playwright() as pw:

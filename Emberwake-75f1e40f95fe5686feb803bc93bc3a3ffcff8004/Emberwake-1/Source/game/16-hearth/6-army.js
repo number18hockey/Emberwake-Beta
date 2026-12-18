@@ -176,7 +176,7 @@ function hArmyBegin() {
 // ---------------- one tick of the army ----------------
 function hArmyTick() {
   const S = HS, A = HARMY, c = HU.cmd; if (!S || !A.q.length) return; A.t++; if (A.rally > 0) A.rally--;
-  const W = A.wheel; if (W) { const shut = !c || c.st === 'down' || UI.open || G.dialog || TOWN.cmdv; if (shut || (W.tap && ++W.t > 900)) A.wheel = null; else { G.slowT = max(G.slowT, 2); if (!W.tap) { W.t++; if (!keys[HKEY.orders]) hWheelClose(false); } } }
+  const W = A.wheel; if (W) { const shut = !c || c.st === 'down' || UI.open || G.dialog || TOWN.cmdv; if (shut || (W.tap && ++W.t > 900)) A.wheel = null; else { G.slowT = max(G.slowT, 2); if (!W.tap) { W.t++; if (!W.thumb && !keys[HKEY.orders]) hWheelClose(false); } } }   // (7.2: by the thumb, it closes when the thumb lifts: 14-main/3-touch.js)
   const fire = [hMid(), HPLAN.fire];
   if (!S.arms || S.arms.w < 0) { const t = clamp(hForgeLv() - 1, 0, 2); S.arms = { w: t, a: t }; }   // (a town from before the armoury: what its forge had made them)
   if (A.t % 30 === 0) hDrillTick(30);
@@ -363,19 +363,24 @@ const HWHEEL = [['FOLLOW ME', 'follow'], ['CHARGE', 'charge'], ['HOLD THERE', 'h
 function hFoeAt(x, y, R) { let best = null, bd = R; const c = HU.cmd; hNear(x, y, R + 8, o => { if (!hAlive(o) || o.team === 0 || o.calm && !o.prey) return; const d = hypot(o.x - x, o.y - 8 - y); if (d < bd && c && (o.prey || hHostile(c, o, 0))) { bd = d; best = o; } }); return best; }
 function hWheelOpen(tap) {
   const A = HARMY, c = HU.cmd; if (A.wheel || !c || !A.q.some(q => q.n)) return false;
+  // (7.2: under the thumb on the phone's ORDERS button: drawn as near it as the screen lets it be, read from where the
+  // thumb came down; the order is for what lies ahead of the warden and the nearest foe, as a touched order is)
+  if (tap === 'thumb') { const ux = mouse.x / VS.ui, uy = mouse.y / VS.ui; A.wheel = { t: 0, thumb: 1, ux: clamp(ux, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(uy, 76, max(76, VS.uh - 76)), ox: ux, oy: uy, wx: c.x + cos(c.ang) * 90, wy: c.y + sin(c.ang) * 90, foe: hFoeNear(c, 220), pick: -1 }; sfx('ui'); return true; }
   if (tap === true) { A.wheel = { t: 0, tap: 1, ux: round(VS.uw / 2), uy: round(VS.uh / 2) - 14, wx: c.x + cos(c.ang) * 90, wy: c.y + sin(c.ang) * 90, foe: hFoeNear(c, 220), pick: -1 }; sfx('ui'); return true; }
   A.wheel = { t: 0, ux: clamp(mouse.x / VS.ui, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(mouse.y / VS.ui, 60, VS.uh - 60), wx: TOWN.mx, wy: TOWN.my, foe: hFoeAt(TOWN.mx, TOWN.my, 48), pick: -1 }; sfx('ui'); return true;
 }
-function hWheelPick(W = HARMY.wheel) { if (W.tap) return -1; const dx = mouse.x / VS.ui - W.ux, dy = mouse.y / VS.ui - W.uy; if (hypot(dx, dy) < 10) return -1; return ((round((atan2(dy, dx) + PI / 2) / (PI / 4)) % 8) + 8) % 8; }
+function hWheelPick(W = HARMY.wheel) { if (W.tap) return -1; const dx = mouse.x / VS.ui - (W.thumb ? W.ox : W.ux), dy = mouse.y / VS.ui - (W.thumb ? W.oy : W.uy); if (hypot(dx, dy) < (W.thumb ? BALANCE_CONFIG.touch.thumbDead : 10)) return -1; return ((round((atan2(dy, dx) + PI / 2) / (PI / 4)) % 8) + 8) % 8; }
 function hWheelClose(cancel) { const A = HARMY, W = A.wheel; A.wheel = null; if (!W || cancel) return; hWheelDo(W, hWheelPick(W)); }
 function hWheelDo(W, k) {
-  const A = HARMY, c = HU.cmd, o = k < 0 ? '' : HWHEEL[k][1]; if (W.t < 15 && !W.tap) { A.hintT = HU.t + 90; return; }   // (1.11: Q let go within 250 ms is a tap, whatever the mouse did: it only shows the hint, 65-orders.js)
+  const A = HARMY, c = HU.cmd, o = k < 0 ? '' : HWHEEL[k][1];
+  if (W.thumb && k < 0) { if (W.t < BALANCE_CONFIG.touch.thumbTap) hWheelOpen(true); return; }   // (7.2: the thumb lifted where it came down: soon, a tap, and the orders open to be touched; later, nothing)
+  if (W.t < 15 && !W.tap && !W.thumb) { A.hintT = HU.t + 90; return; }   // (1.11: Q let go within 250 ms is a tap, whatever the mouse did: it only shows the hint, 65-orders.js)
   if (!c) return;
   if (!o) { sfx('deny'); hPopAt(c.x, c.y - 34, 'NO ORDER', '#b9bdd0'); return; }   // (4.6: let go in the middle, it says so)
   if ((o === 'charge' || o === 'focus') && !hAlive(W.foe)) { sfx('deny'); hPopAt(c.x, c.y - 34, 'NO FOE POINTED AT', '#ff9a8a'); A.foeT = HU.t + 150; return; }   // (both want a foe under the mouse as Q goes down: the hint says so, 65-orders.js)
   if (o === 'rally') hRally();
   else if (o === 'focus') { if (hAlive(W.foe)) { hOrder('focus', 0, 0, W.foe); W.foe.mark = HU.t + 600; W.foe.calm = 0; hPopAt(W.foe.x, W.foe.y - 28, 'MARKED', '#ff6b6b'); } else sfx('deny'); }
-  else if (o === 'hold') { const here = k < 0 || W.tap; hOrder('hold', here ? c.x + cos(c.ang) * 26 : W.wx, here ? c.y + sin(c.ang) * 26 : W.wy); }
+  else if (o === 'hold') { const here = k < 0 || W.tap || W.thumb; hOrder('hold', here ? c.x + cos(c.ang) * 26 : W.wx, here ? c.y + sin(c.ang) * 26 : W.wy); }
   else hOrder(o, W.wx, W.wy, o === 'charge' || o === 'flank' ? W.foe : null);
 }
 function hArmyKey(k) {
@@ -514,9 +519,9 @@ function hWheelDraw(c) {
   c.globalAlpha = u; if (!sel.length) textC(c, 'NO SQUAD', W.ux, cy - (W.tap ? 16 : 3), '#ff9a8a', 1, drawText);
   // (4.6: leaning toward CHARGE or STRIKE THAT ONE with no foe under the pointer: what to do instead)
   const kw = k >= 0 ? HWHEEL[k] : null, need = kw && offOf(kw) && kw[1] !== 'rally';
-  const tip = W.tap ? (has.length > 1 ? 'touch an order   (a squad first: that one alone)' : 'touch an order') : need ? 'point at the foe first, then hold ' + hKeyLetter('orders') : '1 2 3 4: one squad   0: all';
+  const tip = W.tap ? (has.length > 1 ? 'touch an order   (a squad first: that one alone)' : 'touch an order') : W.thumb ? (need ? 'no foe is near enough' : 'slide to an order, and let go') : need ? 'point at the foe first, then hold ' + hKeyLetter('orders') : '1 2 3 4: one squad   0: all';
   const ry = R * (W.tap ? 1.15 : 1), hy = W.uy + ry + 30 <= VS.uh ? round(W.uy + ry + 17) : round(W.uy - ry - 31);   // (under the wheel, or over it where the screen ends first)
-  if (W.tap || need) { const tw = textW(tip) + 10; c.globalAlpha = .6 * u; c.fillStyle = '#0e0b14'; c.fillRect(round(W.ux - tw / 2), hy, tw, 13); c.globalAlpha = u; }
+  if (W.tap || W.thumb || need) { const tw = textW(tip) + 10; c.globalAlpha = .6 * u; c.fillStyle = '#0e0b14'; c.fillRect(round(W.ux - tw / 2), hy, tw, 13); c.globalAlpha = u; }
   textC(c, tip, W.ux, hy + 3, need ? '#ff9a8a' : '#b9bdd0', 1, textS); c.globalAlpha = 1;
 }
 // the view from above: the orders as a row of buttons, for whichever squads are chosen. Returns [x, y, w, h] of the bar

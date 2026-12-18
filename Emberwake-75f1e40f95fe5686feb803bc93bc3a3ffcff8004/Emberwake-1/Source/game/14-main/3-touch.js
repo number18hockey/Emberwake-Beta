@@ -106,6 +106,26 @@ bindTouchButton('mobileDash', () => { if (touchPlay()) { virtualKey('ShiftLeft',
 // USE is the F key, and it can be held: rekindling a fallen teammate in the Trials takes a held F
 bindTouchButton('mobileUse', () => { if (touchPlay()) virtualKey('KeyF', true); }, () => virtualKey('KeyF', false));
 for (const [id, code] of [['mobilePack', 'KeyE'], ['mobileMap', 'KeyM'], ['mobileHeal', 'KeyH'], ['mobilePact', 'KeyP'], ['mobileMenu', 'Escape']]) bindTouchButton(id, () => { if (touchPlay()) tapKey(id === 'mobilePack' && WORLD.hearth ? 'KeyG' : id === 'mobilePact' && WORLD.hearth ? 'Digit5' : code); });   // (in the Hearth the first pill is POT: the G key, and PACT is STONE: the 5 key)
+// (7.2) SPELL: the spell to hand, at whoever of theirs is nearest (16-hearth/28-witch.js hTouchSpell). Seen while there is
+// essence for one of the spells to hand
+bindTouchButton('mobileSpell', () => { if (touchPlay() && WORLD.hearth) hTouchSpell(); });
+// (7.2) ORDERS: held, the wheel of orders opens by the thumb: slide toward an order and let go. Tapped, the orders open in
+// the middle of the screen, to be touched one at a time (16-hearth/6-army.js hWheelOpen)
+{
+  const el = document.getElementById('mobileOrders'); let pointer = null;
+  el.addEventListener('pointerdown', e => {
+    e.preventDefault(); if (!touchPlay() || !WORLD.hearth) return;
+    if (HARMY.wheel && HARMY.wheel.tap) { hWheelClose(true); sfx('ui'); return; }   // (the orders stood open to be touched: a second tap puts them away)
+    pointer = e.pointerId; el.setPointerCapture(e.pointerId); el.classList.add('pressed'); audioInit(); setMouse(e); if (!hWheelOpen('thumb')) pointer = null;
+  });
+  el.addEventListener('pointermove', e => { if (e.pointerId === pointer) { e.preventDefault(); setMouse(e); } });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, e => {
+    if (e.pointerId !== pointer) return;
+    pointer = null; el.classList.remove('pressed'); if (type === 'pointerup') setMouse(e);
+    if (HARMY.wheel && HARMY.wheel.thumb) hWheelClose(type !== 'pointerup');
+    mouse.x = mouse.y = -999; mouse.ux = mouse.uy = -999 / VS.ui;
+  });
+}
 // what the buttons say: in the Hearth they are the warden's own (roll, run, guard, strike, a fire pot)
 const TOUCH_WORDS = { mobileJump: ['JUMP', 'ROLL'], mobileDash: ['DASH', 'RUN'], attackHeavy: ['HEAVY', 'GUARD'], attackLight: ['LIGHT', 'STRIKE'], mobilePack: ['PACK', 'POT'], mobilePact: ['PACT', 'STONE'] };
 let touchWordsFor = -1;
@@ -115,6 +135,7 @@ bindTouchButton('mobileClose', () => { if (UI.open) { closeUI(); sfx('ui'); } })
 bindTouchButton('mobileChat', () => { if (touchPlay() && !COOP.chatOpen && chatKey()) drawChatBox(ctx); });
 // (PACT is the P key of a match in the Wilds, and is seen only there)
 const touchPactBtn = document.getElementById('mobilePact'), touchMapBtn = document.getElementById('mobileMap'), touchPackBtn = document.getElementById('mobilePack'), touchChatBtn = document.getElementById('mobileChat');
+const touchSpellBtn = document.getElementById('mobileSpell'), touchOrdersBtn = document.getElementById('mobileOrders');
 // Is this patch of the picture (in ui px) clear of every touch control on screen? Something a finger must tap (the Trials'
 // perk cards, the map's zoom) is moved until it is, or a tap there would move, strike or close instead.
 // (Hidden controls measure nothing, so a computer never moves anything.)
@@ -150,18 +171,93 @@ function syncMobileControls() {
   mobileControls.classList.toggle('visible', visible); mobileControls.classList.toggle('plan', plan); mobileControls.classList.toggle('orders', orders); mobileControls.classList.toggle('panel', play && !!UI.open); mobileControls.setAttribute('aria-hidden', String(!play));
   // no button for what would do nothing: there is no pack in the FFA Arcade, no map there or before you have drawn one, and nobody to talk to alone
   touchWords(!!WORLD.hearth);
-  if (visible) { const ring = WORLD.arena && !WORLD.royale; touchPackBtn.classList.toggle('off', ring || (hearth && !(HS && HS.gear && HS.gear.pots > 0))); touchMapBtn.classList.toggle('off', ring || (!WORLD.royale && !hasUtil('fieldmap'))); touchChatBtn.classList.toggle('off', !COOP.role); touchPactBtn.classList.toggle('off', hearth ? !(HU.cmd && hAlive(HU.cmd)) : !wildOn()); }
+  if (visible) { const ring = WORLD.arena && !WORLD.royale; touchPackBtn.classList.toggle('off', ring || (hearth && !(HS && HS.gear && HS.gear.pots > 0))); touchMapBtn.classList.toggle('off', ring || (!WORLD.royale && !hasUtil('fieldmap'))); touchChatBtn.classList.toggle('off', !COOP.role); touchPactBtn.classList.toggle('off', hearth ? !(HU.cmd && hAlive(HU.cmd)) : !wildOn());
+    touchSpellBtn.classList.toggle('off', !(hearth && hTouchSpellOn())); touchOrdersBtn.classList.toggle('off', !(hearth && HARMY.q.some(q => q.n))); }   // (7.2: only what would do something)
   if ((!visible || plan || orders) && (stickPointer !== null || mouse.l || mouse.r)) clearMobileInput();   // (a thumb still down on what has just gone holds nothing)
   // a finger still on DASH when the buttons go or you fall (a panel opens, you leave for the title) no longer holds Shift:
   // or a tap in the pack would be a Shift-click until it lifts
   if (touchDash && (!visible || !G.p || G.p.dead)) { touchDash = false; keys.ShiftLeft = false; }
   if (visible && touchAim) mobileAim();
 }
+// ---------------- which one? (7.2) ----------------
+// A finger is broad: every named thing on the picture answers a touch anywhere within BALANCE_CONFIG.touch.min CSS
+// pixels across and down about its middle (its own size, where it is bigger). Where only one thing is in reach of the
+// finger, it is pressed. Where two or more are (things set closer together than a fingertip is wide), the game does not
+// guess: it asks WHICH?, each of them a row a finger cannot miss, and the day waits meanwhile (1-hearth.js hearthSpeed).
+// A touch anywhere else puts the question away. A mouse is never asked.
+const TPICK = { list: null, x: 0, y: 0, open: '', st: '', t: 0 };
+const TOUCH_SAY = { tiers: 'TOWN LEVEL', x: 'CLOSE', quest: 'THE GOAL', minimap: 'THE SMALL MAP', board: 'THE BOARD', '1x': 'DAY SPEED 1X', '2x': 'DAY SPEED 2X', '3x': 'DAY SPEED 3X' };
+function touchName(tag) {
+  let s = String(tag).replace(/^[a-z]+:/, ''); if (TOUCH_SAY[s]) return TOUCH_SAY[s];
+  if (/^close\b/.test(s)) return 'CLOSE';
+  s = s.replace(/^(tab|group|sec|page|stock|dock|realm|order|orders|choose|seg|tabs) /, '').replace(/^cast /, 'SPELL ').replace(/^squad /, 'SQUAD ');
+  return s.toUpperCase();
+}
+const touchIn = (h, x, y, m) => abs(x - h.x - h.w / 2) <= max(h.w / 2, m) && abs(y - h.y - h.h / 2) <= max(h.h / 2, m);
+const touchOn = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;   // (a lies wholly on b)
+// the named things a finger at x, y is in reach of: their places in HITS (those that only lie under another of them left
+// out). Only what was drawn after the ground the finger is on: a page open over the town hides what lies under it
+function touchReachOf(x, y) {
+  const m = touchReach(); let b = -1;
+  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (!h.tag && x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { b = i; break; } }
+  const HB = b >= 0 ? HITS[b] : null, C = [];
+  for (let i = HITS.length - 1; i >= 0; i--) {
+    const h = HITS[i]; if (!h.tag || h.slot || h.w <= 0 || h.h <= 0 || !touchIn(h, x, y, m)) continue;
+    if (i < b && h.x < HB.x + HB.w && h.x + h.w > HB.x && h.y < HB.y + HB.h && h.y + h.h > HB.y) continue;   // (it lies under the ground the finger is on)
+    C.push(i);
+  }
+  return C.filter(i => !C.some(j => j !== i && touchOn(HITS[j], HITS[i]) && HITS[j].w * HITS[j].h < HITS[i].w * HITS[i].h));
+}
+// a press by a finger at x, y: if it must be asked which thing was meant, the question is put and true returned
+function touchPickAsk(x, y) {
+  if (!mobileDevice || TPICK.list) return false;
+  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { if (touchPlain(i)) return false; break; } }
+  const C = touchReachOf(x, y); if (C.length < 2) return false;
+  const d = h => hypot(max(h.x - x, 0, x - h.x - h.w), max(h.y - y, 0, y - h.y - h.h));
+  const L = C.map(i => HITS[i]).sort((p, q) => d(p) - d(q)).slice(0, BALANCE_CONFIG.touch.most).sort((p, q) => (p.y + p.h / 2) - (q.y + q.h / 2) || p.x - q.x);
+  TPICK.list = L.map(h => ({ tag: h.tag, say: touchName(h.tag), x: h.x, y: h.y, w: h.w, h: h.h })); TPICK.x = x; TPICK.y = y; TPICK.open = UI.open || ''; TPICK.st = G.state; TPICK.t = 0; sfx('ui');
+  return true;
+}
+// the thing chosen: the same thing as it stands now (by its name, the nearest to where it was), pressed as if the finger had been on it
+function touchPickDo(q) {
+  const px = TPICK.x, py = TPICK.y; TPICK.list = null;
+  let best = null, bd = 1e9; for (const h of HITS) { if (h.tag !== q.tag) continue; const d = hypot(h.x + h.w / 2 - q.x - q.w / 2, h.y + h.h / 2 - q.y - q.h / 2); if (d < bd) { bd = d; best = h; } }
+  if (!best) { sfx('deny'); return; }
+  const on = px >= best.x && px < best.x + best.w && py >= best.y && py < best.y + best.h, M = [mouse.x, mouse.y, mouse.ux, mouse.uy];
+  mouse.ux = on ? px : best.x + best.w / 2; mouse.uy = on ? py : best.y + best.h / 2; mouse.x = mouse.ux * VS.ui; mouse.y = mouse.uy * VS.ui;
+  try { best.fn(0); } finally { [mouse.x, mouse.y, mouse.ux, mouse.uy] = M; }
+}
+function touchPickDraw(c) {
+  const L = TPICK.list; if (!L) return;
+  if ((UI.open || '') !== TPICK.open || G.state !== TPICK.st) { TPICK.list = null; return; }   // (what it was asked about has gone)
+  TPICK.t++;
+  const uw = VS.uw, uh = VS.uh, rh = ceil(touchReach() * 2), w = min(uw - 12, max(ceil(touchReach() * 2), 128, ...L.map(q => textW(q.say) + 20))), h = 15 + L.length * rh + 4;
+  const x = round(clamp(TPICK.x - w / 2, 6, uw - w - 6)), y = round(clamp(TPICK.y - h / 2, 6, max(6, uh - h - 6)));
+  c.fillStyle = 'rgba(8,6,14,.5)'; c.fillRect(0, 0, uw, uh);
+  hit(0, 0, uw, uh, () => { TPICK.list = null; sfx('ui'); }, false, 'btn:which none');
+  c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = '#1d1a29'; c.fillRect(x, y, w, h); c.fillStyle = '#ffd35a'; c.fillRect(x, y, w, 2);
+  textC(c, 'WHICH?', x + w / 2, y + 5, '#ffd35a', 1, textS);
+  L.forEach((q, i) => {
+    const ry = y + 15 + i * rh;
+    c.fillStyle = '#4a4460'; c.fillRect(x + 3, ry + 1, w - 6, rh - 2); c.fillStyle = '#262234'; c.fillRect(x + 4, ry + 2, w - 8, rh - 4); c.fillStyle = 'rgba(255,240,214,.1)'; c.fillRect(x + 4, ry + 2, w - 8, 1);
+    textC(c, fitText(q.say, w - 14), x + w / 2, ry + round((rh - 7) / 2), '#fff', 1, textS);
+    hit(x, ry, w, rh, () => touchPickDo(q), false, 'btn:which ' + q.say);
+  });
+}
 // ---------------- fingers on the picture itself ----------------
 // A tap is a click. On a panel, the list of worlds or any list or scrolling box of the menu kit, a finger that slides
 // scrolls (the box under it), and one that lifts where it came down taps.
+// (7.1) two fingers on the Hearth's country pinch its view nearer or further: TFING is where each finger on the picture
+// is, touchPinch how far apart the two were when the second came down and the zoom's step then (16-hearth/82-camera.js)
+const TFING = new Map(); let touchPinch = null;
+const touchSpan = () => { const [p, q] = [...TFING.values()]; return max(8, hypot(p[0] - q[0], p[1] - q[1])); };
 cv.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'touch') return;
+  TFING.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touchPinch) { e.preventDefault(); return; }
+  if (TFING.size === 2 && G.state === 'play' && hearthOver() && !UI.open && !G.dialog) {
+    e.preventDefault(); touchPinch = { d: touchSpan(), z: TOWN.zoomW ? TOWN.zoomW.d : TOWN.zoomD }; touchTap = null; mouse.l = mouse.r = mouse.held = false; return;   // (the first finger no longer strikes or taps)
+  }
   e.preventDefault(); canvasTouchPointer = e.pointerId; cv.setPointerCapture(e.pointerId); setMouse(e); audioInit();
   if (AC && AC.state === 'suspended') AC.resume();
   if (G.state === 'intro') { advance(); return; }
@@ -173,11 +269,18 @@ cv.addEventListener('pointerdown', e => {
   mouse.l = true; mouse.lp = true;
 });
 cv.addEventListener('pointermove', e => {
-  if (e.pointerType !== 'touch' || e.pointerId !== canvasTouchPointer) return; setMouse(e);
+  if (e.pointerType !== 'touch') return;
+  if (TFING.has(e.pointerId)) TFING.set(e.pointerId, [e.clientX, e.clientY]);
+  if (touchPinch) { if (TFING.size >= 2) hPlanPinch(touchSpan() / touchPinch.d, touchPinch.z); return; }
+  if (e.pointerId !== canvasTouchPointer) return; setMouse(e);
   if (touchTap && abs(e.clientY - touchTap.y) > 20) { const d = -sign(e.clientY - touchTap.y); if (touchTap.sc) touchTap.sc.by(d); else UI.scroll = max(0, UI.scroll + d); touchTap.y = e.clientY; touchTap.slid = true; }
 });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(type, e => {
-  if (e.pointerType !== 'touch' || e.pointerId !== canvasTouchPointer) return;
+  if (e.pointerType !== 'touch') return;
+  TFING.delete(e.pointerId);
+  // (a pinch ends when either finger lifts; the one still down then does nothing more: it neither strikes nor taps as it lifts)
+  if (touchPinch) { if (TFING.size < 2) { touchPinch = null; canvasTouchPointer = null; touchTap = null; mouse.l = mouse.r = mouse.held = false; mouse.x = mouse.y = -999; mouse.ux = mouse.uy = -999 / VS.ui; } return; }
+  if (e.pointerId !== canvasTouchPointer) return;
   canvasTouchPointer = null; setMouse(e); const tap = touchTap, menu = G.state !== 'play' || !!UI.open; touchTap = null;
   if (tap && !tap.slid && type === 'pointerup') uiMouseDown(0);
   mouse.l = mouse.r = mouse.held = false; uiMouseUp();

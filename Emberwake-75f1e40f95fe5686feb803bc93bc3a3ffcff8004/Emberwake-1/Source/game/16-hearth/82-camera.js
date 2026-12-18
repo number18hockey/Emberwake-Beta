@@ -15,8 +15,15 @@
 //  The numbers: BALANCE_CONFIG.cam
 // ============================================================
 const hCamK = () => BALANCE_CONFIG.cam;
-// the zoom the screen's height asks for (about cam.zoom.px pixels of the world from top to bottom, and never less than 2)
-const hPlanBase = () => max(2, round(VS.H / hCamK().zoom.px));
+// the step the zoom goes in: whole on a computer, so that its pixels stay crisp; cam.zoom.fine on a phone (7.1)
+const hZoomStep = () => mobileDevice ? hCamK().zoom.fine : 1;
+// the zoom the screen asks for: about cam.zoom.px pixels of the world from top to bottom, and never less than 2; but
+// (7.1) never so close that the screen's width shows less than cam.zoom.across of the world: a phone held upright showed
+// 180 pixels of country across, the warden filling a third of it
+const hPlanBase = () => {
+  const Z = hCamK().zoom, st = hZoomStep(), byH = max(2, round(VS.H / Z.px)), byW = max(Z.min, mobileDevice ? floor(VS.W / Z.across / st) * st : round(VS.W / Z.across));
+  return min(byH, byW);
+};
 // how much of the world a view at zoom Z takes in
 const hCamView = Z => [VS.W / Z, VS.H / Z];
 
@@ -73,8 +80,16 @@ function hCamThreat(u, vw, vh, Z, bx, by) {
 // (6.9) in, at once: what a closer view takes in is painted already. Out, once the ground the wider view takes in is
 // painted (TOWN.zoomW: the step it waits to take, and the frames it has waited)
 function hPlanWheel(d) {
-  const Tn = TOWN, Z = hCamK().zoom, base = hPlanBase(), from = Tn.zoomW ? Tn.zoomW.d : Tn.zoomD, to = clamp(from - sign(d), Z.min - base, Z.up);
-  if (to >= Tn.zoomD) { Tn.zoomD = to; Tn.zoomW = null; } else Tn.zoomW = { d: to, n: 0 };
+  const Tn = TOWN, Z = hCamK().zoom, base = hPlanBase(), from = Tn.zoomW ? Tn.zoomW.d : Tn.zoomD; hPlanZoomTo(clamp(from - sign(d) * hZoomStep(), Z.min - base, Z.up));
+}
+// the zoom set `to` steps from its base: nearer at once, further once its ground is painted
+function hPlanZoomTo(to) { const Tn = TOWN; if (to >= Tn.zoomD) { Tn.zoomD = to; Tn.zoomW = null; } else if (!Tn.zoomW || Tn.zoomW.d !== to) Tn.zoomW = { d: to, n: 0 }; }
+// (7.1) two fingers on the country: spread apart they bring it nearer, brought together they show more of it. k: how far
+// apart they are now, as a share of where they came down; d0: the zoom's step when they did. A step of the zoom for each
+// cam.zoom.pinch of spread (14-main/3-touch.js follows the fingers)
+function hPlanPinch(k, d0) {
+  const Z = hCamK().zoom, st = hZoomStep(), base = hPlanBase(), per = Math.log(1 + Z.pinch), n = k >= 1 ? floor(Math.log(k) / per) : -floor(Math.log(1 / max(k, .01)) / per);
+  hPlanZoomTo(clamp(round((d0 + n * st) / st) * st, Z.min - base, Z.up));
 }
 // a frame of the wheel's wait (14-view.js, before the frame's zoom is read)
 function hCamZoom() {
