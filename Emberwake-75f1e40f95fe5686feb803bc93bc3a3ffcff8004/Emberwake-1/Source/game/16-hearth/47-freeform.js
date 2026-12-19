@@ -242,8 +242,10 @@ function hWearAdd(o) { const q = hWearQ(o); if (q < 0) return; const W = HFREE.w
 // how worn a tile is: 0 ground, 1 a track, 2 a path (a paved square is walked as a path: 58-decor.js)
 const hWearLv = o => { const q = hWearQ(o); return q < 0 ? 0 : HFREE.wl[q]; };
 function hWearLvSet(q) {
-  const P = BALANCE_CONFIG.paths, v = HFREE.wear[q], pv = !!HFREE.pave && HFREE.pave.has(q), l = pv || v >= P.worn ? 2 : v >= P.faint ? 1 : 0, pk = pv ? 3 : l; if (HFREE.wl[q] === l && HFREE.wk[q] === pk) return;
-  HFREE.wl[q] = l; HFREE.wk[q] = pk; HFREE.ck[(HFREE.wj0 + ((q / HFREE.ww) | 0)) * HC.tw + HFREE.wi0 + q % HFREE.ww] = P.cost[l]; hWearPaint(q, pk);
+  const P = BALANCE_CONFIG.paths, v = HFREE.wear[q], pv = !!HFREE.pave && HFREE.pave.has(q), l = pv || v >= P.worn ? 2 : v >= P.faint ? 1 : 0, o = (HFREE.wj0 + ((q / HFREE.ww) | 0)) * HC.tw + HFREE.wi0 + q % HFREE.ww;
+  // (where a trail or a door's path runs the ground is painted as that already, so no worn earth is laid over it: 79-trails.js)
+  const pk = pv ? 3 : HC.tk && HC.tk[o] === 2 ? 0 : l; if (HFREE.wl[q] === l && HFREE.wk[q] === pk) return;
+  HFREE.wl[q] = l; HFREE.wk[q] = pk; HFREE.ck[o] = P.cost[l]; hWearPaint(q, pk);
 }
 // a tile of the worn ground drawn afresh: nothing, a scatter of bare earth, a path that runs into the next tile's, or (3)
 // setts laid there

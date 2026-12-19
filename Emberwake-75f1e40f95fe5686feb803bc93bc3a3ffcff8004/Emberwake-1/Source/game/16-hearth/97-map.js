@@ -136,7 +136,9 @@ function hMapView(c, vx, vy, w, h) {
   // the rivers and the roads drawn over the land, so that they read at any scale (the fog dims them where nobody has been)
   { const line = (pts, col, lw) => { c.beginPath(); pts.forEach((q, i) => { const X = ox + (q[0] - C.x0) / 16 * k, Y = oy + (q[1] - C.y0) / 16 * k; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); };
     c.lineJoin = 'round'; c.lineCap = 'round'; for (const pts of C.rivers || []) line(pts, 'rgba(110,178,226,.8)', max(1, k * 1.6)); for (const r of C.roads || []) line(r.pts, 'rgba(232,206,150,.75)', max(1, k * (r.hw >= 10 ? 1.1 : .7)));
-    M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, k }; }
+    // (and the trails of the home vale, thinner and broken, so that they are not taken for roads: 79-trails.js)
+    if (k >= 2 && C.trails && C.trails.length) { c.setLineDash([max(2, k), max(2, k)]); for (const t of C.trails) line(t.pts, 'rgba(244,226,178,.8)', max(1, k * .45)); c.setLineDash([]); }
+    M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, trails: k >= 2 ? (C.trails || []).length : 0, k }; }
   // the regions' bounds, faint; the fog over what nobody of yours has seen (thinner once the council knows cartography)
   for (const R of C.regs) { const a = P(R.x, R.y); c.fillStyle = 'rgba(255,255,255,.07)'; if (R.i) c.fillRect(a[0], vy, 1, h); if (R.j) c.fillRect(vx, a[1], w, 1); }
   if (hFogOn()) { hFogFresh(); const F = HFOG, q = F.cell / 16 * k; c.globalAlpha = hTech('maps') ? .45 : .92; c.drawImage(F.cv, round(ox), round(oy), round(F.cw * q), round(F.ch * q)); c.globalAlpha = 1; }

@@ -2,6 +2,19 @@
 
 Newest first.
 
+## Trails: lanes off the road, a walk round the town, branches to what is worth finding, and a path to every door
+
+- **More than one road.** A **lane** leaves the road to the north on one side of the hearth and another to the south on the other. From the end of each, a **walk goes round the town** and comes back to the road on the far side, so there is a way round on either hand as well as the road through the middle.
+- **Branching trails.** From the road, the lanes and each other, trails fork off to the places of the home vale: the sanctuary's places, the old places, a glade, fallen timber, loose stone, a berry thicket, an old wreck. A few more close a loop, so most places can be reached two ways.
+- **Easy to tell from the road.** A trail is narrower and sandier than the road, with a darker rim and pale stones along it. It cuts an open way through the wood (no tree stands on it), so it shows from a distance.
+- **Waymarks.** A post stands where trails begin. Point at it: *A TRAIL: to the standing stones*. Trails that begin together share one post, and it names them all.
+- **Quicker underfoot.** A trail is a little faster to walk than grass; the road is faster still. Those who find their own way take it through the wood.
+- **A path to every door.** A building put down off the road gets a path trodden from its door to the nearest road, trail or other path, round whatever stands between. It goes when the building does.
+- **On the map.** Trails are the thin broken lines on **M**; roads are the solid ones.
+- **Old towns.** A town kept before this opens with the trails of its own country. Nothing about them is saved. You may build on a trail.
+
+![Trails branch away from the town wall into the wood; the waymark where they part says where each one leads, and they are paler and narrower than the road](pictures/hearth_trails.jpg)
+
 ## The long game: four ways to play, rifts you can find and fail, a blood moon worth weathering, peace that comes again, the ember within reach, a satchel that matters
 
 - **Four ways to play, from the title.** **NEW TOWN** opens **FORGE A NEW WORLD**: the four ways (**HEARTHKEEPER**, **REALM BUILDER**, **NOMAD COVEN**, **LAST HEARTH**) as big cards, each with its line and what it changes (*raids 1.4x, the fire eats 1.6x, a blood moon every fourth night, a cold day ends it*), with **DIFFICULTY** and **THE LAND** above them. **YOUR TOWNS** lists every town with its way, day and fire, to **LOAD** or **DELETE**. The menu has **QUIT TO TITLE** (it saves first), and **THIS WORLD** says how the town is played.

@@ -63,7 +63,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 </div>
 <input id="mobileTextInput" type="text" aria-label="Game text input" autocomplete="off" autocapitalize="off" spellcheck="false">
 <script>
-const GAME_VERSION = '2026.12.18';
+const GAME_VERSION = '2026.12.19';
 // ============================================================
 //  BALANCE_CONFIG: the numbers the game is tuned by, kept in one place, first of everything, so that how big, how far
 //  and how fast are changed here and nowhere else. Plain numbers only: nothing here calls anything.
@@ -461,6 +461,28 @@ const BALANCE_CONFIG = {
   // ---- finding the way about the town (5-folk.js, 25-village.js, 47-freeform.js) ----
   // perTick: how many walkers may look for a way round in one tick (the rest walk straight a moment longer)
   route: { perTick: 5, most: 2400 },
+  // ---- the trails of the home vale, and the paths to the town's doors (16-hearth/79-trails.js) ----
+  trails: {
+    hw: 5,   // half a trail's width, in pixels (the road through the town is 12 either side of its middle)
+    door: 3,   // half the width of the path trodden from a door to the nearest road or trail
+    reach: [760, 560],   // how far east or west, and how far north or south, of the hearth a trail may lead
+    lane: 142,   // how far east or west of the hearth the two lanes leave the road, one north and one south
+    laneLen: 150,   // how far each lane runs before it gives out into the trails
+    round: [236, 132],   // the walk round the town: how far past the hearth, on the far side from its lane, it comes back to the road, and how far north or south of the road it runs
+    link: 430,   // the longest one stretch of trail, from a road or a trail to the place it leads to
+    most: 16,   // how many places trails are led to, at most
+    apart: 96,   // a place nearer than this to one a trail already leads to gets no trail of its own
+    offRoad: 56,   // nothing this near the road through the town needs a trail: it is on the road
+    loops: 3,   // how many stretches are laid to close a loop (two ways round), at most
+    loop: [130, 420],   // a loop is closed between two trails' ends, or an end and the road, this far apart
+    wob: 22,   // how far a trail wanders off the straight line, at most
+    clear: 16,   // the ground is opened this far either side of a trail's middle (no tree stands on it, or leans over it)
+    marks: 44,   // trails that begin within this of each other share one waymark, which names them all
+    speed: .93,   // how slow open ground is on a trail (1: open grass; the road is .88, so a trail is quicker than grass)
+    cost: .85,   // what a trail's tile costs one finding their way (grass 1, the road .8): they take the trail
+    doorMost: 14,   // the longest door path, in tiles: a door further than this from every road and trail has none
+    mark: 9   // how near the mouse must be to a waymark for it to say where its trail leads
+  },
   // ---- the village's own life: trades and posts, homes, supper, beasts, who comes up the road, decorations ----
   // (16-hearth/54-trades.js, 55-homes.js, 56-livestock.js, 57-visitors.js, 58-decor.js)
   village: {
@@ -28729,7 +28751,7 @@ function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate
 function hearthBegin(fresh) {
   const S = HS; G.found.add('village'); if (S.born === undefined) S.born = worldDays();
   if (!(S.day >= 1)) { S.day = 1 + max(0, floor(worldDays() - (S.born || 0))); S.dayP = undefined; }   // (an old world: the day it had by the old count)
-  hCountryMake(); hFreeBegin(); HC.lit = -1; hCountryTown(); hBlocksBuild(); TOWN.bkey = hBlockKey();
+  hCountryMake(); hFreeBegin(); HC.lit = -1; hCountryTown(); hBlocksBuild(); hDoorPaths(); TOWN.bkey = hBlockKey();   // (hDoorPaths: the paths trodden to the town's doors: 79-trails.js)
   hUnitsBegin();
   { const c = S.cmd, at = c && hInCountry(c.x, c.y, 30) && hFree(c.x, c.y, 4, 0) === 0 ? [c.x, c.y] : [hMid() + 18, HPLAN.fire + 16], u = hCmdMake(at[0], at[1]); if (c) u.hp = max(1, round(u.maxhp * c.hp)); HWD.reg = -1; HWD.fall = 0; HWD.fade = 0; HWD.act = null; HWD.near = null; HWD.danger = 0; HWD.hot = 0; hWakeBegin(); }
   hSitesBegin(); hArmyBegin(); hRaidBegin(); hBeastBegin(); hMissionBegin(); hRealmBegin(); hWitchBegin(); hVilReset(); hWayBegin(); hLifeBegin(); hSightBegin(); hSpellsBegin(); hKnowBegin();
@@ -28868,7 +28890,8 @@ function hearthTick() {
   hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hOvnRun('the raid', hRaidTick); hOvnRun('squads sent out', hMissionTick); hBeastTick(); hWitchTick(); hEconTick(); hOvnRun("the folk's work", hWorksTick); hOvnRun('the realm', hRealmTick); hVilTick(); hFeelTick(); hOvnRun("the folk's work", hFreeTick); hLifeTick();
   hOvnRun('the outposts', hExploreTick); hModesTick(); hEndTick();   // (the mule, the outposts' carts: 60-explore.js; the camp and the cold: 61-modes.js; blood moons and rifts: 62-endgame.js)
   // something was built, raised or taken down: what can be walked through is read again
-  if (TOWN.t % 6 === 0) { const k = hBlockKey(); if (k !== TOWN.bkey) { TOWN.bkey = k; hCountryTown(); hBlocksBuild(); } }
+  if (TOWN.t % 6 === 0) { const k = hBlockKey(); if (k !== TOWN.bkey) { TOWN.bkey = k; hCountryTown(); hBlocksBuild(); hDoorPaths(); } }
+  hTrailTold();   // (the first trail underfoot: 79-trails.js)
   for (let i = TOWN.feed.length - 1; i >= 0; i--) if (++TOWN.feed[i].t > hFeedLife(TOWN.feed[i])) TOWN.feed.splice(i, 1);   // (6.11: a great hint stands longer)
   for (let i = TOWN.pops.length - 1; i >= 0; i--) if (++TOWN.pops[i].t > 70) TOWN.pops.splice(i, 1);
   if (TOWN.report && ++TOWN.report.t > (TOWN.repq.length ? 700 : 1300)) TOWN.report = null;
@@ -31810,7 +31833,7 @@ function drawTownHud(c) {
     else if (q && (cmd || !HWD.danger)) TOWN.tip = hUnitTip(q);
     else if (f && !(hk && S.lots[hk] && hk !== TOWN.sel)) TOWN.tip = hFolkTip(f);   // (their trade, their turn of mind, how they are at home: 55-homes.js. On a building, the building's: a press opens its card, 5.13)
     else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [['THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold], [g.lv ? HGATE[g.lv].n.toLowerCase() + (g.hp <= 0 ? ', broken through' : '') : 'open: click to close it with a gate', HUI.dim], ...hGateTipLines(hk === 'gw' ? -1 : 1)]; } }   // (being mended: 91-builders.js)
-    else if (!hk) { const ct = hCastleTipAt(TOWN.mx, TOWN.my); if (ct) TOWN.tip = ct; }   // (4.7: a stronghold under the mouse, and what would help against it: 86-siege-tools.js)
+    else if (!hk) { const ct = hCastleTipAt(TOWN.mx, TOWN.my) || hTrailTipAt(TOWN.mx, TOWN.my); if (ct) TOWN.tip = ct; }   // (4.7: a stronghold under the mouse, and what would help against it: 86-siege-tools.js)
     else if (hk && hk !== TOWN.sel) { const L = S.lots[hk], i = hKeyI(hk); TOWN.tip = hk === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], [hFireLad().toLowerCase(), HUI.dim]] : abs(i) > hReach() ? [['BEYOND THE LIGHT', HUI.mute]] : L ? [...hLotTip(hk, L), ...(f ? [[f.n + ': ' + hFolkDoing(f)[1], HUI.mute, HICON.folk]] : [])] : [[hKeyRow(hk) === 's' ? 'OPEN GROUND' : S.ruins[hk] ? 'OLD WALLS' : 'EMPTY PLOT', '#fff1a8', HUI_IC.hammer], ['click to build', HUI.mute]]; }
   }
   TOWN.overUi = over; if (TOWN.tip && !HARMY.wheel && (!mob || mouse.held)) hTipDraw(c, TOWN.tip);   // (on a touch screen: only while a finger is down)
@@ -32137,9 +32160,9 @@ function hStamp(map, x, y, hw) {
 const hInTown = (dx, py) => abs(dx) < 800 && py > -40 && py < 360;
 // what kind of ground a point of the country is. sites: the places whose clearings might take it in
 function hKindPx(lx, ly, sites) {
-  const C = HC, dx = lx - C.W / 2, py = ly + C.y0, rd = hMapAt(C.rd, lx, ly); hFields(lx, ly);
+  const C = HC, dx = lx - C.W / 2, py = ly + C.y0, rd = hMapAt(C.rd, lx, ly), trl = !C.lay && C.tk0 && C.tk0[(ly >> 4) * C.tw + (lx >> 4)]; hFields(lx, ly);   // (trl: a trail runs here, and no wood stands on it: 79-trails.js)
   if (!C.lay && HFREE.cut.size && HFREE.cut.has((ly >> 4) * C.tw + (lx >> 4))) return HK.grass;   // (wood the town has felled: 47-freeform.js)
-  if (hInTown(dx, py)) { if (rd < 128) return HK.road; if (!C.lay && hSanctClear(lx + C.x0, py)) return HK.grass; const e = hPlanEdge(dx, C.lay || hTownHalf()); return hTownWood(py, e[0], e[1]) ? HK.wood : HK.grass; }
+  if (hInTown(dx, py)) { if (rd < 128) return HK.road; if (!C.lay && hSanctClear(lx + C.x0, py)) return HK.grass; const e = hPlanEdge(dx, C.lay || hTownHalf()); return hTownWood(py, e[0], e[1]) && !trl ? HK.wood : HK.grass; }
   // (a river is water a little past its banks, and a bridge is wider than its road: at the scale of tiles neither may have a gap)
   const water = hMapAt(C.wt, lx, ly) < 152 || HF_m > HPOOL;
   if (rd < (water ? 158 : 128)) return water ? HK.bridge : HK.road;
@@ -32147,7 +32170,7 @@ function hKindPx(lx, ly, sites) {
   for (const s of sites) if ((lx + C.x0 - s.x) * (lx + C.x0 - s.x) + (py - s.y) * (py - s.y) < s.r * s.r) return HK.grass;
   if (HF_h > HROCK && rd > 176) return HK.rock;
   if (HF_m > HMARSH) return HK.marsh;
-  return HF_w > HWOOD ? HK.wood : HK.grass;
+  return HF_w > HWOOD && !trl ? HK.wood : HK.grass;
 }
 // by the town: the street's sides are clear, a belt of wood stands behind them, and past that the country is as it grew
 // (HF_w must be current: hFields)
@@ -32155,7 +32178,7 @@ const hTownWood = (py, eN, eS) => py < eN - 6 ? (py > eN - 70 || HF_w > HWOOD) :
 function hCountryMake() {
   const C = HC, key = SEED + ':' + C.cv; if (C.key === key) return; C.key = key; const t0 = performance.now(), V2 = C.cv > 1, WB = BALANCE_CONFIG.world, hi = (HREG.cols - 1) >> 1, hj = (HREG.rows - 1) >> 1;
   const R = mulberry32((SEED ^ 0x434f554e) | 0), W = C.W, H = C.H, tw = C.tw = W >> 4, th = C.th = H >> 4, LW = tw + 1, mx = W / 2, my = H / 2 + .5;
-  C.x0 = round(hMid() - W / 2); C.y0 = 184 - H / 2; C.chunks.clear(); C.things.clear(); C.map = null;
+  C.x0 = round(hMid() - W / 2); C.y0 = 184 - H / 2; C.chunks.clear(); C.things.clear(); C.map = null; C.tr = C.tr0 = C.tk = C.tk0 = null; C.trails = []; C.wmarks = [];
   // (laid out as the country was before the town grew or felled anything, and before the sanctuary cleared its ground
   // (it clears its own as it is laid out), so that every place in it stands where it stood the first time, whatever
   // world was open before and however big the town now is: 1-hearth.js puts the town as it is now on it straight after)
@@ -32254,6 +32277,8 @@ function hCountryMake() {
   hMatNodes();
   // the first iron near the fire, where none lies there (5.14, 93-goals.js): after all of it, its id after every other's
   hIronMake();
+  // the trails of the home vale (79-trails.js): after everything, by a hand of their own, so that nothing else has moved
+  hTrailsMake();
   C.lay = 0;
   hBlocksBuild();
   C.ms = round(performance.now() - t0);
@@ -32348,14 +32373,14 @@ function hFree(x, y, r, team) {
   return 0;
 }
 // how slow the ground is at a point (1: open ground), for one who is light on their feet or not
-function hSlowAt(x, y, light) { const k = HC.k[hTileOf(x, y)]; return k === HK.wood ? (light ? 1.25 : 1.75) : k === HK.marsh ? (light ? 1.3 : 1.6) : k === HK.road || k === HK.bridge ? .88 : 1; }
+function hSlowAt(x, y, light) { const C = HC, o = hTileOf(x, y), k = C.k[o]; return k === HK.wood ? (light ? 1.25 : 1.75) : k === HK.marsh ? (light ? 1.3 : 1.6) : k === HK.road || k === HK.bridge ? .88 : C.tk && C.tk[o] && hMapAt(C.tr, x - C.x0, y - C.y0) < 134 ? BALANCE_CONFIG.trails.speed : 1; }   // (a trail is a little quicker than grass: 79-trails.js)
 
 // ---------------- finding the way ----------------
 const HPF = { g: null, f: null, from: null, mark: null, heap: null, hk: null, run: 0, n: 0, calls: 0, longT: -1e9 };   // (longT: when the last long look for a band was taken)
 function hTileCost(o, light, team) {
   const C = HC, k = C.k[o], c = HK_COST[k]; if (!c || C.sol[o]) return 0;
   if (C.gt[o]) { const g = C.gates[C.gt[o]]; if (g && !g.open && (g.own | 0) !== team) return c + 26; }
-  return (light && k === HK.wood ? 1.25 : c) * (HFREE.ck ? HFREE.ck[o] : 1);   // (a worn path is the cheaper way: 47-freeform.js)
+  return (light && k === HK.wood ? 1.25 : c) * (HFREE.ck ? HFREE.ck[o] : 1) * (k === HK.grass && C.tk && C.tk[o] === 2 ? BALANCE_CONFIG.trails.cost : 1);   // (a worn path is the cheaper way: 47-freeform.js; and so is a trail: 79-trails.js)
 }
 // A*, over the tiles. o.light: goes through woods easily. o.team: whose (anyone but yours must break a gate to pass it).
 // o.out: a rounded square {cx, cy, rx, ry, n} the way keeps off altogether, unless it starts or ends in it (a raid's road
@@ -32442,9 +32467,10 @@ function hThings(cx, cy) {
   const list = [], x0 = cx * 256, y0 = cy * 256, lit = hTownHalf(), sites = (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > x0 - s.r - 20 && s.x - C.x0 < x0 + 276 + s.r && s.y - C.y0 > y0 - s.r - 20 && s.y - C.y0 < y0 + 276 + s.r);
   for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
     const tx = (x0 >> 4) + i, ty = (y0 >> 4) + j; if (tx >= C.tw || ty >= C.th) continue; const k = C.k[ty * C.tw + tx], h1 = hh(tx, ty, 71), h2 = hh(tx, ty, 72), h3 = hh(tx, ty, 73), h4 = hh(tx, ty, 74);
-    const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), put = (kind, lv, ox = 0, oy = 0, sd = (h4 * 997) | 0) => list.push([round(Y + oy), round(X + ox), kind, lv, sd]);
+    const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), put = (kind, lv, ox = 0, oy = 0, sd = (h4 * 997) | 0) => { if ((ox || oy) && C.tr && hMapAt(C.tr, lx + ox, ly + oy) < C.trOpen) return; list.push([round(Y + oy), round(X + ox), kind, lv, sd]); };   // (what is set a little off its tile's own point is not set down on a trail either: 79-trails.js)
     // (under a building nothing stands; where the town felled the wood, a stump, and here and there a bush: 47-freeform.js)
-    if (HFREE.under.has(ty * C.tw + tx)) continue; if (HFREE.cut.has(ty * C.tw + tx)) { if (h3 < .34) put('tree', 3); else if (h3 < .42) put('tree', 2); continue; }
+    if (HFREE.under.has(ty * C.tw + tx)) continue; if (C.tr && hMapAt(C.tr, lx, ly) < C.trOpen) continue;   // (and nothing stands on a trail, or leans over it: 79-trails.js)
+    if (HFREE.cut.has(ty * C.tw + tx)) { if (h3 < .34) put('tree', 3); else if (h3 < .42) put('tree', 2); continue; }
     if (sites.some(s => hypot(X - s.x, Y - s.y) < (s.sanct ? s.r + 16 : s.r * .86))) continue;   // (a sanctuary's place is open to its edge, and nothing leans in over it)
     if (k === HK.wood) {
       hFields(lx, ly); const ash = HF_a > .5, dry = HF_d > .5, deep = HF_w - HWOOD, ox = (h3 - .5) * 14 + (h1 < .5 ? 8 : -8), oy = (h4 - .5) * 12;
@@ -32480,6 +32506,7 @@ function hThings(cx, cy) {
     else if (k === HK.marsh) { if (h3 < .55) put('wild', 11); if (h3 > .93) put('wild', 1); }
   }
   for (const b of hBridgePosts()) { const bx = b[1] - C.x0, by = b[0] - C.y0; if (bx >= x0 && bx < x0 + 256 && by >= y0 && by < y0 + 256) list.push(b); }
+  hTrailMarks(list, x0, y0);   // (and the waymarks where the trails begin: 79-trails.js)
   list.sort((a, b) => a[0] - b[0]); list.x0 = x0; list.y0 = y0; list.x1 = x0 + 256; list.y1 = y0 + 256; C.things.set(key, list); return list;
 }
 
@@ -32521,17 +32548,18 @@ function hChunkNew(cx, cy) {
     // each, the last row lowest), how far down the rock is known to go on unbroken, and where it was found to end
     up: new Uint8Array(S), vr: new Int32Array(S).fill(-1), nr: new Int32Array(S) };
   for (let x = 0; x < S; x++) for (let d = 6; d >= 1; d--) ch.up[x] = (ch.up[x] << 1) | (Y0 - d >= 0 && hRockPx(X0 + x, Y0 - d, ch.sites) ? 1 : 0);
+  ch.trl = hTrailIn(X0, Y0, S);
   return ch;
 }
 let HGP = null;
 function hChunkRows(ch, rows) {
   const C = HC, S = 256, a = ch.img.data, X0 = ch.x0, Y0 = ch.y0, mid = C.W / 2, N = ch.N, NW = (S >> 2) + 1, eN = ch.eN, eS = ch.eS, eC = ch.eC, sites = ch.sites, y1 = min(S, ch.row + rows), up = ch.up, vr = ch.vr, nr = ch.nr;
   if (!HGP) { const P = HGROUND; HGP = { GR: P.GR.map(hRgb), HE: P.HE.map(hRgb), AS: P.AS.map(hRgb), MR: P.MR.map(hRgb), WA: P.WA.map(hRgb), FL: P.FL.map(hRgb), DR: HPAL.dirt.map(hRgb), ST: HPAL.stone.map(hRgb), WD: HPAL.wood.map(hRgb) }; }
-  const { GR, HE, AS, MR, WA, FL, DR, ST, WD } = HGP;
+  const { GR, HE, AS, MR, WA, FL, DR, ST, WD } = HGP, TR = ch.trl ? C.tr : null;   // (TR: the trails' map, where a trail crosses this square: 79-trails.js)
   for (let y = ch.row; y < y1; y++) {
     const ly = Y0 + y, py = ly + C.y0;
     for (let x = 0; x < S; x++) {
-      const lx = X0 + x, dx = lx - mid, n = N[(y >> 2) * NW + (x >> 2)], sp = hh(lx, ly, 17), o = (y * S + x) * 4, rdv = hMapAt(C.rd, lx, ly); let c, dk = 1, rk = false; hFields(lx, ly);
+      const lx = X0 + x, dx = lx - mid, n = N[(y >> 2) * NW + (x >> 2)], sp = hh(lx, ly, 17), o = (y * S + x) * 4, rdv = hMapAt(C.rd, lx, ly), tc = TR ? hTrailPx(hMapAt(TR, lx, ly), sp, n, DR, ST) : null; let c, dk = 1, rk = false; hFields(lx, ly);
       if (hInTown(dx, py)) {
         const rd = abs(py - 184.5) - (12.5 + (hh(lx >> 2, 9, SEED) - .5) * 3), pl = (dx / 82) * (dx / 82) + ((py - 174) / 46) * ((py - 174) / 46), hr = (dx / 21) * (dx / 21) + ((py - 155) / 9) * ((py - 155) / 9);
         if (hr < 1) c = DR[hr > .7 ? 2 : sp < .25 ? 2 : 1];
@@ -32544,6 +32572,7 @@ function hChunkRows(ch, rows) {
           if (sp > .992) c = ST[4]; else if (sp < .03) c = DR[2];
         } else if (rd < 2.5 && sp < .55) c = DR[sp < .2 ? 2 : 3];
         else if (rdv < 128 + (sp - .5) * 14) c = DR[n + (sp - .5) * .5 > .56 ? 4 : 3];   // (the tracks that leave the road)
+        else if (tc) c = tc;   // (a trail, or the path to a door: 79-trails.js)
         else {
           const wood = hTownWood(py, eN[x], eS[x]) && !hSanctClear(lx + C.x0, py), t = n + (sp - .5) * .24 - (wood ? .16 : 0);
           c = GR[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < .014) c = GR[0]; else if (sp > .993 && !wood && eC[x] > .5) c = FL[(lx + ly) % 3];
@@ -32565,6 +32594,7 @@ function hChunkRows(ch, rows) {
         }
         else if (road) { const mm = n + (sp - .5) * .5; c = DR[mm > .58 ? 4 : 3]; if (sp > .99) c = ST[4]; else if (sp < .04) c = DR[2]; }
         else if (rdv < 141 && sp < .5) c = DR[sp < .18 ? 2 : 3];
+        else if (tc) c = tc;   // (a trail: 79-trails.js)
         else if (wtv < 150 + sp * 14 || pool > -.09 - sp * .05) c = sp < .3 ? DR[3] : sp < .55 ? DR[4] : MR[4];   // the bank
         else if (st && sd < .34 + n * .5 + (sp - .5) * .16) c = HF_a > .5 ? AS[sp < .5 ? 1 : 2] : DR[n + (sp - .5) * .5 > .55 ? 3 : 2];   // a place's trodden ground
         else if (HF_h > HROCK + (sp - .5) * .05 && rdv > 176 && !(st && sd < 1)) {
@@ -32601,7 +32631,7 @@ function hChunkRows(ch, rows) {
   for (const t of hThings(ch.cx, ch.cy)) { const w = hShadeW(t[2], t[3]); if (!w) continue; const X = t[1] - C.x0 - X0, Y = t[0] - C.y0 - Y0; g.fillRect(X - w, Y - 1, w * 2, 3); g.fillRect(X - w + 2, Y - 2, w * 2 - 4, 5); }
 }
 // how wide the shade under a thing that stands is (0: none, it has its own)
-function hShadeW(k, v) { if (k === 'bpost') return v === 1 ? 4 : 2; if (k === 'tree') return v < 2 ? 9 : 4; if (k !== 'wild') return 4; return v >= 12 && v <= 14 ? 14 : v >= 2 && v <= 5 ? 9 : v === 6 || v >= 16 ? 0 : v === 15 ? 3 : 4; }
+function hShadeW(k, v) { if (k === 'bpost') return v === 1 ? 4 : 2; if (k === 'wmark') return 2; if (k === 'tree') return v < 2 ? 9 : 4; if (k !== 'wild') return 4; return v >= 12 && v <= 14 ? 14 : v >= 2 && v <= 5 ? 9 : v === 6 || v >= 16 ? 0 : v === 15 ? 3 : 4; }
 // the ground under a view of the world
 function hGroundDraw(c, left, top, vw, vh) {
   const C = HC; C.use++; C.painted = 0; C.rows = 72;
@@ -32614,10 +32644,10 @@ function hGroundDraw(c, left, top, vw, vh) {
 function hCountryMap() {
   const C = HC, key = C.key + ':' + C.lit; if (C.map && C.mapKey === key) return C.map; C.mapKey = key;
   const m = mk(C.tw, C.th), g = m[1], img = g.createImageData(C.tw, C.th), a = img.data, LW = C.tw + 1;
-  const col = [[70, 127, 59], [147, 128, 94], [42, 84, 46], [41, 84, 122], [109, 108, 122], [47, 78, 56], [138, 102, 68]], ash = [78, 71, 82], ashW = [52, 47, 58], heath = [110, 117, 65];
+  const col = [[70, 127, 59], [147, 128, 94], [42, 84, 46], [41, 84, 122], [109, 108, 122], [47, 78, 56], [138, 102, 68]], ash = [78, 71, 82], ashW = [52, 47, 58], heath = [110, 117, 65], trail = [176, 158, 118];
   for (let j = 0; j < C.th; j++) for (let i = 0; i < C.tw; i++) {
     const o = j * C.tw + i, k = C.k[o], fa = C.fa[j * LW + i] / 255, fd = C.fd[j * LW + i] / 255, q = hh(i, j, 3); let c = col[k];
-    if (k === HK.grass) c = q < fa ? ash : q < fd * .9 ? heath : c; else if (k === HK.wood && q < fa) c = ashW;
+    if (k === HK.grass) c = C.tk && C.tk[o] === 2 ? trail : q < fa ? ash : q < fd * .9 ? heath : c; else if (k === HK.wood && q < fa) c = ashW;   // (a trail shows on the map, paler than the road: 79-trails.js)
     const s = .92 + q * .14; a[o * 4] = c[0] * s; a[o * 4 + 1] = c[1] * s; a[o * 4 + 2] = c[2] * s; a[o * 4 + 3] = 255;
   }
   g.putImageData(img, 0, 0); C.map = m[0]; return C.map;
@@ -43563,8 +43593,10 @@ function hWearAdd(o) { const q = hWearQ(o); if (q < 0) return; const W = HFREE.w
 // how worn a tile is: 0 ground, 1 a track, 2 a path (a paved square is walked as a path: 58-decor.js)
 const hWearLv = o => { const q = hWearQ(o); return q < 0 ? 0 : HFREE.wl[q]; };
 function hWearLvSet(q) {
-  const P = BALANCE_CONFIG.paths, v = HFREE.wear[q], pv = !!HFREE.pave && HFREE.pave.has(q), l = pv || v >= P.worn ? 2 : v >= P.faint ? 1 : 0, pk = pv ? 3 : l; if (HFREE.wl[q] === l && HFREE.wk[q] === pk) return;
-  HFREE.wl[q] = l; HFREE.wk[q] = pk; HFREE.ck[(HFREE.wj0 + ((q / HFREE.ww) | 0)) * HC.tw + HFREE.wi0 + q % HFREE.ww] = P.cost[l]; hWearPaint(q, pk);
+  const P = BALANCE_CONFIG.paths, v = HFREE.wear[q], pv = !!HFREE.pave && HFREE.pave.has(q), l = pv || v >= P.worn ? 2 : v >= P.faint ? 1 : 0, o = (HFREE.wj0 + ((q / HFREE.ww) | 0)) * HC.tw + HFREE.wi0 + q % HFREE.ww;
+  // (where a trail or a door's path runs the ground is painted as that already, so no worn earth is laid over it: 79-trails.js)
+  const pk = pv ? 3 : HC.tk && HC.tk[o] === 2 ? 0 : l; if (HFREE.wl[q] === l && HFREE.wk[q] === pk) return;
+  HFREE.wl[q] = l; HFREE.wk[q] = pk; HFREE.ck[o] = P.cost[l]; hWearPaint(q, pk);
 }
 // a tile of the worn ground drawn afresh: nothing, a scatter of bare earth, a path that runs into the next tile's, or (3)
 // setts laid there
@@ -50340,6 +50372,207 @@ function hTwistAfter(R, rv) {
 // the card a raid's end has just put up for this rival (7-raids.js hRaidEnd): the newest whose first line names them
 function hRaidCardOf(rv) { const all = [TOWN.report, ...(TOWN.repq || [])].filter(Boolean), head = rv.n + ' of ' + rv.hold + ': '; for (let i = all.length - 1; i >= 0; i--) { const l = all[i].lines && all[i].lines[0]; if (l && String(Array.isArray(l) ? l[0] : l).startsWith(head)) return all[i]; } return null; }
 
+// ============================================================
+//  THE TRAILS
+//  Footpaths through the home vale. The road runs east and west through the town; from it two lanes leave, one north
+//  and one south, and from the road, the lanes and each other the trails branch off: one to each place worth walking
+//  to (the sanctuary's places, the old places, a glade, what can be gathered that lies off the road), each from the
+//  nearest road or trail, so that they fork; and a few more close a loop, so that there are two ways round. Laid out
+//  once for each country by a hand of its own, after everything else, so that the rest of it is as it always was (a
+//  town kept before there were trails opens with the trails of its own country).
+//  A trail is narrower than the road and sandier, with a trodden rim and a pale stone along it here and there; no tree
+//  stands on it; feet are a little quicker on it than on grass, and those who find their own way take it. It is not a
+//  road: the town may build on it (what is built covers it).
+//  A waymark stands where each trail begins, and says where it leads.
+//  And from each door of the town a path is trodden to the nearest road, trail or other path: worked out from what
+//  stands, never kept, and laid again when something is built, moved or taken down.
+//
+//  HC.tr0   how far each point is from the nearest trail, as the roads' own map says it (10-country.js hMapAt)
+//  HC.tr    the same with the door paths laid over it: what is painted, and what is walked
+//  HC.tk0   for each tile: 2 where a trail runs through it, 1 where it lies beside one (the wood is opened there too);
+//           HC.tk: the same with the door paths (2)
+//  HC.trails  [{ pts, to, br }]: each stretch, where it leads ('' for one that closes a loop), and which branch it is of
+//  HC.wmarks  the waymarks, as things that stand: [y, x, 'wmark', which way its board points, 0]; HC.wmarkTo: for each, the trails it names
+// ============================================================
+const HTRAIL_ROUND = 'the walk round the town';
+const HTRAIL_NODE = { log: 'fallen timber', stone: 'loose stone', berry: 'a berry thicket', ore: 'an ore seam', wreck: 'an old wreck' };
+// the ground kept for the square, the keep and the market place: no trail crosses it
+const hTrailKept = (x, y) => { const dx = abs(x - hMid()); return (dx < 66 && y > 112 && y < 176) || (dx < 92 && y > 196 && y < 246); };
+
+function hTrailsMake() {
+  const C = HC, T = BALANCE_CONFIG.trails, mid = hMid(), cy = 184.5, R = mulberry32((SEED ^ 0x5452414c) | 0);
+  C.tr0 = new Uint8Array(C.dw * C.dh).fill(255); C.tr = C.tr0; C.tk0 = new Uint8Array(C.tw * C.th); C.tk = C.tk0; C.trails = []; C.wmarks = []; C.wmarkTo = []; C.trailLoops = 0; C.trailRound = 0; C.doorSig = null; C.doorT = null; C.doorN = 0; C.trOpen = 128 + (T.clear - T.hw) * 5;   // (trOpen: nothing stands nearer a trail than this, as its map says it)
+  if (!T.most) return;
+  const home = C.regs.find(r => r.home), places = [...(C.sanct ? C.sanct.list : []), ...(C.wild || [])], net = [], roots = [], ends = []; let nb = 0;
+  // where no trail goes: off the country, over the kept ground, into water, rock or fen, through a den, a barrow or a
+  // ruin (each has its own track), or across another old place than the one it leads to (tg)
+  const bad = (x, y, tg) => {
+    if (!hInCountry(x, y, 24) || hTrailKept(x, y)) return true; const k = C.k[hTileOf(x, y)]; if (k === HK.water || k === HK.rock || k === HK.marsh || k === HK.bridge) return true;
+    for (const s of C.sites) if (hypot(x - s.x, y - s.y) < s.r * .9) return true;
+    for (const s of places) if (s !== tg && hypot(x - s.x, y - s.y) < s.r * .7) return true;
+    return false;
+  };
+  // a stretch from a to b, wandering a little: its points, three pixels apart, or null if it would cross what it may not
+  const line = (a, b, wob, ph, tg) => {
+    const d = hypot(b[0] - a[0], b[1] - a[1]) || 1, n = ceil(d / 3), nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, pts = [];
+    for (let k = 0; k <= n; k++) { const t = k / n, o = sin(t * PI) * wob * (fbm(t * 3.1 + ph, ph * 1.7, 2) - .5) * 2.6, x = lerp(a[0], b[0], t) + nx * o, y = lerp(a[1], b[1], t) + ny * o; if (bad(x, y, tg)) return null; pts.push([x, y]); }
+    return pts;
+  };
+  // (straight if it can be; else bent round whatever is in the way, to one side or the other)
+  const route = (a, b, tg) => {
+    const ph = R() * 90, d = hypot(b[0] - a[0], b[1] - a[1]) || 1, w = min(T.wob, d * .12);
+    for (const off of [0, 60, -60, 120, -120]) {
+      if (!off) { const p = line(a, b, w, ph, tg); if (p) return p; continue; }
+      const m = [(a[0] + b[0]) / 2 - (b[1] - a[1]) / d * off, (a[1] + b[1]) / 2 + (b[0] - a[0]) / d * off], p1 = line(a, m, w * .5, ph, tg), p2 = p1 && line(m, b, w * .5, ph + 7, tg); if (p2) return p1.concat(p2.slice(1));
+    }
+    return null;
+  };
+  // a stretch laid: drawn into the trails' map, its tiles marked (and those either side: the wood is opened along it),
+  // its points made places another trail may leave from; a waymark where it begins (mark)
+  const lay = (pts, to, br, mark) => {
+    const last = pts.length - 1;
+    for (let k = 0; k <= last; k++) {
+      const [x, y] = pts[k], q = pts[min(last, k + 1)], p = pts[max(0, k - 1)], d = hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / d, ny = (q[0] - p[0]) / d;
+      hStamp(C.tr0, x - C.x0, y - C.y0, T.hw);
+      for (const s of [-1, 0, 1]) { const X = x + nx * s * T.clear, Y = y + ny * s * T.clear; if (!hInCountry(X, Y, 8)) continue; const o = hTileOf(X, Y); C.tk0[o] = s ? max(C.tk0[o], 1) : 2; if (C.k[o] === HK.wood) C.k[o] = HK.grass; }
+      if (k % 6 === 0 || k === last) net.push([x, y, br]);
+    }
+    C.trails.push({ pts: pts.filter((q, k) => k % 6 === 0 || k === last).map(q => [round(q[0]), round(q[1])]), to, br });
+    if (mark && last > 8) {
+      // (a little way along it, on the side that is not the kept ground: its board points the way the trail goes)
+      const a = pts[0], b = pts[min(last, 5)], d = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, sd = hTrailKept(b[0] + nx * 9, b[1] + ny * 9) ? -1 : 1;
+      const mx = round(b[0] + nx * (T.hw + 6) * sd), my = round(b[1] + ny * (T.hw + 6) * sd), near = C.wmarks.findIndex(m => hypot(m[1] - mx, m[0] - my) < T.marks);
+      // (trails that begin together share the one post: it names them all)
+      if (near >= 0) C.wmarkTo[near].push(C.trails.length - 1); else { C.wmarks.push([my, mx, 'wmark', pts[last][0] >= a[0] ? 0 : 1, 0]); C.wmarkTo.push([C.trails.length - 1]); }
+    }
+  };
+  // where a trail may begin: the road through the town (but not across the square), and whatever road or track runs here already
+  for (let x = -T.reach[0]; x <= T.reach[0]; x += 16) if (abs(x) > 70 && !bad(mid + x, cy)) net.push([mid + x, cy, 0]);
+  for (const r of C.roads) for (const p of r.pts) if (abs(p[0] - mid) < T.reach[0] + 40 && abs(p[1] - cy) < T.reach[1] + 40 && abs(p[1] - cy) > 30 && !bad(p[0], p[1])) net.push([p[0], p[1], 0]);
+  // the two lanes: one north and one south, on opposite sides of the hearth; and from the end of each the walk round the
+  // town, which runs behind it to the far side of the hearth and comes back to the road there: so there is a way round
+  // the town on either hand, as well as the road through it
+  const sN = R() < .5 ? -1 : 1;
+  for (const [sx, sy, name] of [[sN, -1, 'the north wood'], [-sN, 1, 'the south wood']]) {
+    const a = [mid + sx * T.lane, cy + sy * 11], b = [mid + sx * T.lane + (R() - .5) * 60, cy + sy * T.laneLen], p = route(a, b, null);
+    if (!p) continue; roots[++nb] = a; lay(p, name, nb, true); ends.push({ x: b[0], y: b[1], br: nb, src: null });
+    const c = [mid - sx * (T.round[0] - 20 - R() * 30), cy + sy * (T.round[1] + (R() - .5) * 30)], d = [mid - sx * T.round[0], cy + sy * 11], p1 = route(b, c, null), p2 = p1 && route(d, c, null);
+    if (p2) { lay(p1, HTRAIL_ROUND, nb, false); lay(p2, HTRAIL_ROUND, nb, true); C.trailLoops++; C.trailRound = (C.trailRound | 0) + 1; }
+  }
+  // the places a trail might lead to: the sanctuary's and the old places first, then a glade, then what can be gathered
+  // (nothing by the road, and nothing hard by a place a trail already goes to)
+  const poi = [], add = (x, y, r, name, src) => { if (abs(x - mid) > T.reach[0] || abs(y - cy) > T.reach[1] || abs(y - cy) < T.offRoad) return; if (poi.some(q => hypot(q.x - x, q.y - y) < T.apart)) return; poi.push({ x, y, r, name, src }); };
+  if (C.sanct) for (const p of C.sanct.list) add(p.x, p.y, p.r * .7, HSANCT_N[p.k] || 'the overlook', p);
+  for (const s of C.wild || []) add(s.x, s.y, s.r * .75, HWILD_N[s.k] || 'an old place', s);
+  for (const g of C.glades || []) add(g.x, g.y, g.r * .4, 'a glade', null);
+  for (const n of C.nodes) if (home && n.reg === home.id && HTRAIL_NODE[n.k]) add(n.x, n.y + 7, 9, HTRAIL_NODE[n.k], null);
+  // each in turn, the nearest to a road or a trail first, from the nearest point of it: so the trails fork as they go out
+  let laid = 0;
+  while (poi.length && laid < T.most) {
+    let b = null; for (const p of poi) for (const q of net) { const d = hypot(p.x - q[0], p.y - q[1]); if (!b || d < b.d) b = { p, q, d }; }
+    if (!b) break; poi.splice(poi.indexOf(b.p), 1);
+    if (b.d < b.p.r + 20 || b.d > T.link) continue;   // (on a road or a trail already; or too far off for a trail)
+    const t = 1 - b.p.r / b.d, end = [lerp(b.q[0], b.p.x, t), lerp(b.q[1], b.p.y, t)], pts = route([b.q[0], b.q[1]], end, b.p.src); if (!pts) continue;
+    let br = b.q[2]; if (!br) { br = ++nb; roots[br] = [b.q[0], b.q[1]]; }
+    lay(pts, b.p.name, br, true); laid++; ends.push({ x: end[0], y: end[1], br, src: b.p.src });
+  }
+  // and a few more that close a loop: from where one trail ends to another branch's trail, or back to a road well along
+  // from where its own branch left it (the nearest such first)
+  const cand = [];
+  for (const e of ends) for (const q of net) { const d = hypot(e.x - q[0], e.y - q[1]); if (d < T.loop[0] || d > T.loop[1] || q[2] === e.br) continue; if (!q[2] && hypot(q[0] - roots[e.br][0], q[1] - roots[e.br][1]) < 240) continue; cand.push({ e, q, d }); }
+  cand.sort((a, b) => a.d - b.d); const used = new Set(); let more = 0;
+  for (const c of cand) { if (more >= T.loops) break; if (used.has(c.e) || used.has(c.q[2] + ':' + c.e.br)) continue; const pts = route([c.e.x, c.e.y], [c.q[0], c.q[1]], c.e.src); if (!pts) continue; used.add(c.e); used.add(c.q[2] + ':' + c.e.br); used.add(c.e.br + ':' + c.q[2]); lay(pts, '', c.e.br, false); C.trailLoops++; more++; }
+}
+
+// the colour of a trail's pixel, or null off it. v: how far off its middle the point is, as its map says (under 128 is
+// on it); sp: the pixel's own chance; n: the slow noise of the ground there. Paler than the road and narrow: a
+// trodden rim, darker, with a pale stone set in it here and there
+const HTRAIL_PAL = ['#8a7450', '#a8936a', '#bca97f'];   // a trail's own earth: its rim, its tread, and the tread where it is driest (sandier than the road's)
+let HTRAIL_RGB = null;
+function hTrailPx(v, sp, n, DR, ST) {
+  if (v >= 128 + (sp - .5) * 6) return null; const P = HTRAIL_RGB || (HTRAIL_RGB = HTRAIL_PAL.map(hRgb));
+  if (v > 120) return sp > .9 ? ST[5] : sp > .82 ? ST[4] : sp < .3 ? DR[3] : P[0];
+  return sp < .03 ? P[0] : P[n + (sp - .5) * .4 > .5 ? 2 : 1];
+}
+
+// whether a trail (or a door's path) comes into a square of the ground, S pixels a side, with its corner at (X0, Y0)
+function hTrailIn(X0, Y0, S) {
+  const C = HC, m = C.tr; if (!m) return false; const i0 = max(0, (X0 >> 2) - 2), i1 = min(C.dw - 1, ((X0 + S) >> 2) + 2), j0 = max(0, (Y0 >> 2) - 2), j1 = min(C.dh - 1, ((Y0 + S) >> 2) + 2);
+  for (let j = j0; j <= j1; j++) for (let i = i0, o = j * C.dw + i0; i <= i1; i++, o++) if (m[o] < 160) return true;
+  return false;
+}
+// a waymark: a post with a board on it, pointing along its trail (lv 0: east, 1: west), a stone at its foot
+HDRAW.wmark = function (K, lv, o) {
+  const { rc, px } = K, Wd = HPAL.wood, S = HPAL.stone; K.begin(11, 14);
+  rc(5, 2, 2, 11, Wd[3]); rc(5, 2, 1, 11, Wd[5]); rc(4, 12, 4, 2, S[2]); rc(4, 12, 3, 1, S[4]);
+  if (lv) { rc(1, 3, 7, 3, Wd[4]); rc(1, 3, 7, 1, Wd[5]); px(0, 4, Wd[4]); rc(1, 5, 7, 1, Wd[2]); px(3, 4, Wd[1]); px(5, 4, Wd[1]); }
+  else { rc(3, 3, 7, 3, Wd[4]); rc(3, 3, 7, 1, Wd[5]); px(10, 4, Wd[4]); rc(3, 5, 7, 1, Wd[2]); px(5, 4, Wd[1]); px(7, 4, Wd[1]); }
+};
+// the waymarks that stand in a square of ground (10-country.js hThings)
+function hTrailMarks(list, x0, y0) { const C = HC; for (const b of C.wmarks || []) { const bx = b[1] - C.x0, by = b[0] - C.y0; if (bx >= x0 && bx < x0 + 256 && by >= y0 && by < y0 + 256) list.push(b); } }
+// what a waymark under the mouse says: where its trail leads
+function hTrailTipAt(mx, my) {
+  const C = HC, n = BALANCE_CONFIG.trails.mark; if (!C.wmarks) return null;
+  for (let i = 0; i < C.wmarks.length; i++) {
+    const b = C.wmarks[i]; if (abs(b[1] - mx) >= n || my <= b[0] - 14 - n * .3 || my >= b[0] + n * .5) continue;
+    const to = [...new Set(C.wmarkTo[i].map(k => C.trails[k].to))];
+    return [[to.length > 1 ? 'TRAILS' : 'A TRAIL', '#fff1a8', HUI_IC.boots], ...to.map(s => ['to ' + s, HUI.dim]), ['quicker underfoot than grass', HUI.mute]];
+  }
+  return null;
+}
+// the first time the warden's feet find a trail, the fire says what it is
+function hTrailTold() {
+  const C = HC, u = HU.cmd; if (!C.tk || !u || HS.told.trail || u.dead || TOWN.t % 20) return;
+  const o = hTileOf(u.x, u.y); if (C.tk0[o] !== 2 || C.k[o] === HK.road || hMapAt(C.tr0, u.x - C.x0, u.y - C.y0) > 134) return;
+  HS.told.trail = 1; say('A trail. They leave the road here and there, and each has a waymark where it begins: one leads to timber, one to stone, one to something older.');
+}
+
+// ---------------- the paths to the town's doors ----------------
+// From the door of each building of the town (not a fence, a wall, or what is set out to please the eye), the shortest way over open
+// ground to a road, a trail, the square or a path already laid: round what stands, never through the wood. Laid afresh
+// when what stands has changed (1-hearth.js, with the blocks); the ground is painted again only if a path has moved
+function hDoorPaths() {
+  const C = HC, S = HS, T = BALANCE_CONFIG.trails; if (!C.tr0 || !S || !C.k || !HFREE.wear) return;
+  const tw = C.tw, i0 = HFREE.wi0, j0 = HFREE.wj0, ww = HFREE.ww, wh = HFREE.wh, n = ww * wh, mid = hMid(), blk = new Uint8Array(n), dn = new Uint8Array(n), paths = [];
+  const O = q => (j0 + ((q / ww) | 0)) * tw + i0 + q % ww, cx = q => C.x0 + (i0 + q % ww) * 16 + 8, cyy = q => C.y0 + (j0 + ((q / ww) | 0)) * 16 + 8;
+  // (what stands on ground of its own keeps a path off that ground: every lot put down freely, built or still going up)
+  for (const key in S.lots) { const L = S.lots[key]; if (L.x === undefined) continue; const b = hLotBox(key); for (let q = 0; q < n; q++) { const x = cx(q), y = cyy(q); if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) blk[q] = 1; } }
+  const walk = q => { const o = O(q), k = C.k[o]; return !!HK_COST[k] && k !== HK.wood && !C.sol[o] && !blk[q]; };
+  const isNet = q => { const o = O(q); if (C.k[o] === HK.road || C.tk0[o] === 2 || dn[q]) return true; const dx = (cx(q) - mid) / 82, dy = (cyy(q) - 174) / 46; return dx * dx + dy * dy < 1; };
+  const dist = new Float32Array(n), prev = new Int32Array(n), keys = Object.keys(S.lots).filter(k => { const L = S.lots[k]; return L.x !== undefined && L.lv > 0 && HB[L.k] && !HB[L.k].run && !HB[L.k].decor; }).sort((a, b) => hLotNum(a) - hLotNum(b));
+  for (const key of keys) {
+    const L = S.lots[key];
+    const si = ((L.x - C.x0) >> 4) - i0, sj = ((L.y + 6 - C.y0) >> 4) - j0; if (si < 0 || sj < 0 || si >= ww || sj >= wh) continue;
+    // (it sets out from the first open tile before the door: the tile of the door itself may be the building's own)
+    let st = -1; for (let d = 0; d < 3 && st < 0 && sj + d < wh; d++) { const q = (sj + d) * ww + si; if (!C.sol[O(q)] && !blk[q]) st = q; } if (st < 0 || isNet(st)) continue;
+    // (the nearest of them, over the tiles: a step aslant only where both tiles beside it are open)
+    dist.fill(1e9); dist[st] = 0; prev[st] = -1; const open = [st]; let goal = -1;
+    while (open.length) {
+      let bi = 0; for (let k = 1; k < open.length; k++) if (dist[open[k]] < dist[open[bi]]) bi = k; const q = open[bi]; open[bi] = open[open.length - 1]; open.pop();
+      if (q !== st && isNet(q)) { goal = q; break; } if (dist[q] >= T.doorMost) continue; const x = q % ww, y = (q / ww) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue; const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= ww || Y >= wh) continue; const p = Y * ww + X; if (!walk(p)) continue;
+        if (dx && dy && (!walk(y * ww + X) || !walk(Y * ww + x))) continue; const d = dist[q] + (dx && dy ? 1.42 : 1); if (d < dist[p]) { if (dist[p] > 9e8) open.push(p); dist[p] = d; prev[p] = q; }
+      }
+    }
+    if (goal < 0) continue;
+    let pts = []; for (let q = goal; q >= 0; q = prev[q]) { pts.push([cx(q), cyy(q)]); if (q !== goal) dn[q] = 1; } pts.reverse(); pts[0] = [L.x, L.y + 3];
+    // (its corners rounded off, twice over, so that it does not run in squares)
+    for (let r = 0; r < 2 && pts.length > 2; r++) { const sm = [pts[0]]; for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], c = pts[k + 1]; sm.push([a[0] * .75 + c[0] * .25, a[1] * .75 + c[1] * .25], [a[0] * .25 + c[0] * .75, a[1] * .25 + c[1] * .75]); } sm.push(pts[pts.length - 1]); pts = sm; }
+    paths.push(pts);
+  }
+  const sig = paths.map(p => p.map(q => round(q[0]) + ',' + round(q[1])).join(' ')).join('|'); C.doorN = paths.length; if (C.doorSig === sig) return; C.doorSig = sig;
+  // the trails' map and tiles as the country made them, over the town's ground, and the paths laid on them
+  if (C.tr === C.tr0) C.tr = new Uint8Array(C.tr0); if (C.tk === C.tk0) C.tk = new Uint8Array(C.tk0);
+  const gx0 = max(0, (i0 * 16 - 32) >> 2), gx1 = min(C.dw, ((i0 + ww) * 16 + 32) >> 2), gy0 = max(0, (j0 * 16 - 32) >> 2), gy1 = min(C.dh, ((j0 + wh) * 16 + 32) >> 2);
+  for (let y = gy0; y < gy1; y++) C.tr.set(C.tr0.subarray(y * C.dw + gx0, y * C.dw + gx1), y * C.dw + gx0);
+  for (const p of paths) for (let k = 0; k < p.length - 1; k++) { const a = p[k], b = p[k + 1], d = hypot(b[0] - a[0], b[1] - a[1]), m = max(1, ceil(d / 2)); for (let s = 0; s <= m; s++) hStamp(C.tr, lerp(a[0], b[0], s / m) - C.x0, lerp(a[1], b[1], s / m) - C.y0, T.door); }
+  const was = C.doorT && C.doorT.length === n ? C.doorT : null; C.doorT = dn;
+  for (let q = 0; q < n; q++) { const o = O(q); C.tk[o] = dn[q] ? 2 : C.tk0[o]; if ((was ? was[q] : 0) !== dn[q]) hWearLvSet(q); }
+  C.map = null; const X0 = i0 * 16 - 16, X1 = (i0 + ww) * 16 + 16, Y0 = j0 * 16 - 16, Y1 = (j0 + wh) * 16 + 16;
+  for (const m of [C.chunks, C.things]) for (const [key, v] of m) if (v.x1 > X0 && v.x0 < X1 && v.y1 > Y0 && v.y0 < Y1) { if (m === C.chunks) hChunkRedo(key); else m.delete(key); }   // (the ground painted again, and what stands on it looked at again: no bush is left on a path)
+}
+
 // ============================================================================
 //  WOUNDS AND THE FALLEN (brief 4.4 and 4.13).
 //  A soldier carried home from a fight lies abed with a wound (a.w, in ticks): a minute or two after a fight that
@@ -53662,7 +53895,9 @@ function hMapView(c, vx, vy, w, h) {
   // the rivers and the roads drawn over the land, so that they read at any scale (the fog dims them where nobody has been)
   { const line = (pts, col, lw) => { c.beginPath(); pts.forEach((q, i) => { const X = ox + (q[0] - C.x0) / 16 * k, Y = oy + (q[1] - C.y0) / 16 * k; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); };
     c.lineJoin = 'round'; c.lineCap = 'round'; for (const pts of C.rivers || []) line(pts, 'rgba(110,178,226,.8)', max(1, k * 1.6)); for (const r of C.roads || []) line(r.pts, 'rgba(232,206,150,.75)', max(1, k * (r.hw >= 10 ? 1.1 : .7)));
-    M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, k }; }
+    // (and the trails of the home vale, thinner and broken, so that they are not taken for roads: 79-trails.js)
+    if (k >= 2 && C.trails && C.trails.length) { c.setLineDash([max(2, k), max(2, k)]); for (const t of C.trails) line(t.pts, 'rgba(244,226,178,.8)', max(1, k * .45)); c.setLineDash([]); }
+    M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, trails: k >= 2 ? (C.trails || []).length : 0, k }; }
   // the regions' bounds, faint; the fog over what nobody of yours has seen (thinner once the council knows cartography)
   for (const R of C.regs) { const a = P(R.x, R.y); c.fillStyle = 'rgba(255,255,255,.07)'; if (R.i) c.fillRect(a[0], vy, 1, h); if (R.j) c.fillRect(vx, a[1], w, 1); }
   if (hFogOn()) { hFogFresh(); const F = HFOG, q = F.cell / 16 * k; c.globalAlpha = hTech('maps') ? .45 : .92; c.drawImage(F.cv, round(ox), round(oy), round(F.cw * q), round(F.ch * q)); c.globalAlpha = 1; }

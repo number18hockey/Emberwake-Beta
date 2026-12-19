@@ -395,6 +395,28 @@ const BALANCE_CONFIG = {
   // ---- finding the way about the town (5-folk.js, 25-village.js, 47-freeform.js) ----
   // perTick: how many walkers may look for a way round in one tick (the rest walk straight a moment longer)
   route: { perTick: 5, most: 2400 },
+  // ---- the trails of the home vale, and the paths to the town's doors (16-hearth/79-trails.js) ----
+  trails: {
+    hw: 5,   // half a trail's width, in pixels (the road through the town is 12 either side of its middle)
+    door: 3,   // half the width of the path trodden from a door to the nearest road or trail
+    reach: [760, 560],   // how far east or west, and how far north or south, of the hearth a trail may lead
+    lane: 142,   // how far east or west of the hearth the two lanes leave the road, one north and one south
+    laneLen: 150,   // how far each lane runs before it gives out into the trails
+    round: [236, 132],   // the walk round the town: how far past the hearth, on the far side from its lane, it comes back to the road, and how far north or south of the road it runs
+    link: 430,   // the longest one stretch of trail, from a road or a trail to the place it leads to
+    most: 16,   // how many places trails are led to, at most
+    apart: 96,   // a place nearer than this to one a trail already leads to gets no trail of its own
+    offRoad: 56,   // nothing this near the road through the town needs a trail: it is on the road
+    loops: 3,   // how many stretches are laid to close a loop (two ways round), at most
+    loop: [130, 420],   // a loop is closed between two trails' ends, or an end and the road, this far apart
+    wob: 22,   // how far a trail wanders off the straight line, at most
+    clear: 16,   // the ground is opened this far either side of a trail's middle (no tree stands on it, or leans over it)
+    marks: 44,   // trails that begin within this of each other share one waymark, which names them all
+    speed: .93,   // how slow open ground is on a trail (1: open grass; the road is .88, so a trail is quicker than grass)
+    cost: .85,   // what a trail's tile costs one finding their way (grass 1, the road .8): they take the trail
+    doorMost: 14,   // the longest door path, in tiles: a door further than this from every road and trail has none
+    mark: 9   // how near the mouse must be to a waymark for it to say where its trail leads
+  },
   // ---- the village's own life: trades and posts, homes, supper, beasts, who comes up the road, decorations ----
   // (16-hearth/54-trades.js, 55-homes.js, 56-livestock.js, 57-visitors.js, 58-decor.js)
   village: {

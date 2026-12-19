@@ -48,10 +48,11 @@ SPOT = """(kind => {
     best = { g, n: f.front.length, base: f.base };
   }
   return best; })""" % (TALL, FRONT)
-# (put down, and standing: its trees felled at once and it raised, as if the fellers and the builders had been)
+# (put down, and standing: its trees felled at once and it raised, as if the fellers and the builders had been; and the
+# path to its door trodden at once too, as the town does a few ticks later: 79-trails.js hDoorPaths)
 BUILD = """(([kind, x, y]) => { const k = hBuildAt(kind, x, y, 5); if (!k) return null;
   for (const e of HS.fell.filter(q => q[1] === k)) { const o = hTo(e[0]); hFellDrop(e); if (o >= 0 && HC.k[o] === HK.wood) hCutTile(o, false); }
-  const L = HS.lots[k]; L.lv = 1; L.up = 0; L.b = 0; HS.queue = HS.queue.filter(q => q !== k); hBlocksBuild(); return k; })"""
+  const L = HS.lots[k]; L.lv = 1; L.up = 0; L.b = 0; HS.queue = HS.queue.filter(q => q !== k); hBlocksBuild(); hDoorPaths(); TOWN.bkey = hBlockKey(); return k; })"""
 # the trees truly in front of a building as it now stands, a point of it no leaves cover, and one low on it they do
 STANDS = """(k => (%s)((%s)(120), hLotRect(k), [], k))""" % (FRONT, TALL)
 # where the warden stands while it is looked at: on the land (where the pointer finds buildings), where they fade none
@@ -123,10 +124,10 @@ for kind in KINDS:
     ok = faded and sel == k and far > t.js("BALANCE_CONFIG.view.canopy.r") and not ui and (sel2 == k or not sp['cov'])
     if not ok:
         fails.append([kind, k, len(sp['front']), d, round(far), hov, sel, ui, sp['cov'], sel2])
-    print('  %-11s %-5s trees in front: %d (drawn: %s), the warden %d px off; hover %s, chosen %s; under the leaves %s' % (kind, k, len(sp['front']), d if len(d) < 4 else '%d at %s' % (len(d), sorted(set(q[0] for q in d))), min(far, 9999), hov, sel, sel2 if sp['cov'] else '(none)'), flush=True)
+    print('  %-11s %-5s trees in front: %d (drawn: %s), the warden %d px off; hover %s, chosen %s; under the leaves %s' % (kind, k, len(sp['front']), d if len(d) < 4 else '%d at %s' % (len(d), sorted(set(q[0] for q in d), key=lambda v: -1 if v is None else v)), min(far, 9999), hov, sel, sel2 if sp['cov'] else '(none)'), flush=True)
     t.key('Escape'); t.step(3)
     # (taken down again, so the next kind finds room at the edge too: the trees felled for it stay felled)
-    t.js("(k => { TOWN.sel = null; closeUI(); hRaze(k); HCON.rubble.length = 0; hBlocksBuild(); G.says = []; G.sayCur = null; return 1; })(%s)" % json.dumps(k))
+    t.js("(k => { TOWN.sel = null; closeUI(); hRaze(k); HCON.rubble.length = 0; hBlocksBuild(); hDoorPaths(); TOWN.bkey = hBlockKey(); G.says = []; G.sayCur = null; return 1; })(%s)" % json.dumps(k))
 t.check('every kind (%d), put down at the canopy\'s edge: the trees in front of it fade by themselves; a click on the part the leaves leave uncovered opens its card, and so does one low on it under the leaves' % len(KINDS), not fails, fails[:6])
 t.check('for most kinds there was a point under the leaves to click (%d of %d)' % (covs, len(KINDS)), covs >= len(KINDS) * .8, covs)
 

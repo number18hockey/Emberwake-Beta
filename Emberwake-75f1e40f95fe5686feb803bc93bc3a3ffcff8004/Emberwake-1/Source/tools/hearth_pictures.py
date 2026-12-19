@@ -225,6 +225,29 @@ def sanctuary(t):
     t.pg.evaluate(STAND, [t.js("hMid()") + 30, 191, 0]); t.step(20)
 
 
+# the trails: the warden on the north lane a little way off the road, the pointer on its waymark, which says where it leads
+TRAILS = {'hearth_trails.jpg'}
+AT = "([wx, wy]) => { render(1); const r = cv.getBoundingClientRect(), k = r.width / cv.width; return [r.left + (wx - TOWN.vl) * TOWN.z * k, r.top + (wy - TOWN.vt) * TOWN.z * k]; }"
+
+
+def trails(t):
+    if ONLY and not ONLY & TRAILS: return
+    # (a waymark out past the walls, where a trail leaves the walk round the town: the warden a little down it, the pointer on its board)
+    q = t.js("""(() => { const C = HC, m = hMid(), h = hTownHalf(); let best = null, bs = 1e9;
+      for (let i = 0; i < C.wmarks.length; i++) { const b = C.wmarks[i], d = Math.abs(b[1] - m) - h; if (d < 60 || d > 900) continue;
+        const s = Math.abs(d - 260) + Math.abs(b[0] - 190) * .5 - (C.wmarkTo[i].length > 1 ? 120 : 0); if (s < bs) { bs = s; best = [b[1], b[0], i]; } }
+      if (!best) return null; const P = C.trails[C.wmarkTo[best[2]][0]].pts; let j = 0;
+      for (let k = 1; k < P.length; k++) if (Math.hypot(P[k][0] - best[0], P[k][1] - best[1]) < Math.hypot(P[j][0] - best[0], P[j][1] - best[1])) j = k;
+      const w = P[Math.min(P.length - 1, j + 2)]; return [best[0], best[1], w[0], w[1]]; })()""")
+    if not q: return
+    t.js("for (const u of HU.list) if (u.team !== 0 && u !== HU.cmd) u.gone = true; for (let i = 0; i < 20; i++) tick()")   # (no foes in the picture)
+    t.pg.evaluate(STAND, [q[2], q[3] + 6, math.atan2(q[1] - q[3], q[0] - q[2])]); t.js(DAY); t.pg.mouse.move(560, 200); t.step(40)
+    for _ in range(4):
+        p = t.pg.evaluate(AT, [q[0], q[1] - 6]); t.pg.mouse.move(p[0], p[1]); t.step(12)
+    t.js(CLEAR); t.js(QUIET); t.step(2); save(t, 'hearth_trails.jpg'); t.pg.mouse.move(1118, 628)
+    t.pg.evaluate(STAND, [t.js("hMid()") + 30, 191, 0]); t.step(20)
+
+
 # out on the roads: a waystone lit at dusk where the roads cross, the warden come up the road to it; and
 # the board of where the road goes from it (the hearth, and the other waystone lit)
 WAY = {'hearth_wayside.jpg', 'hearth_travel.jpg'}
@@ -469,10 +492,11 @@ def main():
     mid = t.js("hMid()")
     witchcraft(t)
     sanctuary(t)
+    trails(t)
     wayside(t)
     brief1(t)
     brief3(t)
-    if ONLY and ONLY <= SAVED | STRONG | SANCT | WAY | B1 | B3 | B4:   # (asked only for these: the rest need not be taken)
+    if ONLY and ONLY <= SAVED | STRONG | SANCT | TRAILS | WAY | B1 | B3 | B4:   # (asked only for these: the rest need not be taken)
         if ONLY & B4: brief4(t)
         if ONLY & STRONG: strongholds(t)
         t.done(); return
