@@ -31369,8 +31369,8 @@ const hLand = () => HS.rivals.filter(r => r.out).length;
 function hRaidHud(c, y) {
   const S = HS, R = S && S.raid; if (!R) return hQuietHud(c, y); /* (1.7: 'raids: quiet for now', and why: 63-director.js) */ const uw = VS.uw, rv = S.rivals[R.ri];
   if (R.st === 'march' && !R.seen) {   // (4.1: never hidden altogether. Not yet heard: something on the road it is really on, and no more)
-    const s = 'SOMETHING ON ' + hRaidRoad(R).toUpperCase(), w = textW(s) + 16, x = round((uw - w) / 2);
-    hPlate(c, x - 4, y, w + 8, 13, 'hud', '#a0605a'); textC(c, s, uw / 2, y + 3, '#e0b8a8', 1, textS);
+    const s = 'SOMETHING ON ' + hRaidRoad(R).toUpperCase(), w = textW(s) + 16, x = hTopMid(w + 8) + 4;
+    hPlate(c, x - 4, y, w + 8, 13, 'hud', '#a0605a'); textC(c, s, x + w / 2, y + 3, '#e0b8a8', 1, textS);
     if (inR(x, y, w, 13)) TOWN.tip = [['SOMETHING ON THE ROAD', '#ff9a8a', HUI_IC.skull], ['the dogs have it, and the birds: something is coming. the horn sounds once it is near', HUI.paper], [hWatchLv() ? 'the watch will call it, and say who, and how many' : 'a watchtower would call it sooner, and say who and how many', HUI.dim]];
     return 16;
   }
@@ -31865,6 +31865,8 @@ function drawTownHud(c) {
   // middle: a raid on its way and whatever great thing is near (34-grimoire.js), and the telling of the last raid. While
   // a building is in hand, what it is and how to put it down
   { const rh0 = hRaidHud(c, bh + HUD_M), rb0 = hBossBar(c, bh + HUD_M + rh0, lx + gw + 4, mx - 8), rs0 = hSiegeHud(c, bh + HUD_M + rh0 + rb0, lx + gw + 4, mx - 8) || hRiftHud(c, bh + HUD_M + rh0 + rb0), rh = rh0 + rb0 + rs0 + hOrdersHud(c, bh + HUD_M + rh0 + rb0 + rs0, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + HUD_M + HUD_GAP + rh, box);
+    TOWN.midBot = rh ? bh + HUD_M + rh : 0;   // (where the banners along the top end: a pointer at the top edge stands under them, 80-wounds.js)
+    if (rh && !mob) TOWN.hudR.push([lx + gw + 4, bh + HUD_M, mx - 8 - (lx + gw + 4), rh]);   // (and the arrows toward a task or a rift keep off them, as off any plate: 84-rifts.js hEdgeSign)
     const ph = TOWN.place ? hPlaceHint(c, uw, max(bh + HUD_M + rh, (TOWN.needB || 0) + 3)) : null;   // (8.14: under what its price takes from each store, never over it: 35-ledger.js hNeedDraw)
     if (mob) TOWN.bnr = { l: lx + gw + 4, r: mx - 8, x0: lx, lb: ly, rb: dockB, top: bh + HUD_M + rh };   // (7.3: the big words keep clear of the two columns: hBannerAt)
     const room = !hMsgEarly() || (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (tb ? 1 : 0) < BALANCE_CONFIG.msg.layers; HMSG.feedOn = room && TOWN.feed.some(f => f.t < hFeedLife(f)) ? 1 : 0;
@@ -31895,7 +31897,7 @@ function drawTownHud(c) {
   // what the fire says: a plate under a line of ember, the words coming as they are spoken
   if (G.sayCur && !G.dialog) {
     const s = G.sayCur, w = sayAt ? sayAt[2] : min(304, uw - 30), lines = wrapText(s.text, w - 26), h = lines.length * 9 + 10, sx = sayAt ? sayAt[0] : max(round((uw - w) / 2), min(HUD_M + HUD_COLW + HUD_GAP, uw - w - HUD_M)), sy = sayAt ? sayAt[1] : foot - h; let left = floor(s.t / 1.4);   // (on a phone: in the column under the task, not over it)
-    if (sayAt) box(sx, sy, w, h);   // (7.3: on a phone a card in the column like the rest: a finger on the words strikes no ground under them, and the big words keep clear of it)
+    if (sayAt) box(sx, sy, w, h); else TOWN.hudR.push([sx, sy, w, h]);   // (at a desk the words take no press, but the arrow toward the task keeps off them like any plate: 84-rifts.js hEdgeSign. 7.3: on a phone a card in the column like the rest: a finger on the words strikes no ground under them, and the big words keep clear of it)
     c.globalAlpha = clamp((s.text.length * 1.4 + 190 - s.t) / 30, 0, 1); hPlate(c, sx, sy, w, h, 'hud', HUI.ember); c.drawImage(HUI_IC.fire, sx + 5, sy + 5);
     lines.forEach((l, i) => { if (left <= 0) return; drawText(c, l.slice(0, left), sx + 17, sy + 6 + i * 9, '#fff1a8'); left -= l.length + 1; }); c.globalAlpha = 1;
   }
@@ -40197,11 +40199,14 @@ function hPlaceHint(c, uw, y) {
     : P.k === 'pave' ? (mobileDevice ? 'touch and drag over the ground' : 'press and drag over the ground.  right-click: lift a square, or put it away')
     : mv ? (mobileDevice ? 'touch where it should stand, then again' : 'click where it should stand.  ' + hKeyLetter('turn') + ': turn it.  esc or right-click: leave it be')
     : mobileDevice ? 'touch the land, then touch the same spot again' : (P.drag ? 'let go on the land' : 'click on the land') + '.  ' + hKeyLetter('turn') + ': turn it.  shift: another.  esc or right-click: put it away';
-  const turn = hConTurnable(P), tw = textW('TURN') + 12, w = max(textW(s) + hCostW(cost) + 30, textW(sub) + 16) + (turn ? tw + 4 : 0), x = round((uw - w) / 2); hPlate(c, x, y, w, 25, 'hud', HUI.gold); TOWN.placeAt = [x + w / 2, y + 25 + BALANCE_CONFIG.readable.tipGap];   // (6.4: NOT HERE / PUT IT HERE stands under this, clear of the warden and the hearth's E: 8-panels.js. 8.14: tw, TURN whole on its button: it read TUR..)
-  c.drawImage(HUI_IC.hammer, x + 6, y + 4); textS(c, s, x + 17, y + 4, HUI.gold); hCostRow(c, cost, x + 25 + textW(s), y + 4, false); drawText(c, sub, x + 8, y + 14, HUI.dim); hNeedOn(cost);
+  // (beside the map, never over it: where one line of how-to is too long for the room left of the map, it is set in two)
+  const turn = hConTurnable(P), tw = textW('TURN') + 12, M = TOWN.midX, room = M ? M[1] - HUD_M : uw, w1 = textW(s) + hCostW(cost) + 30, xt = turn ? tw + 4 : 0; let subs = [sub];
+  if (max(w1, textW(sub) + 16) + xt > room) { const q = sub.split('.  '); let best = null; for (let i = 1; i < q.length; i++) { const a = q.slice(0, i).join('.  ') + '.', b = q.slice(i).join('.  '), m = max(textW(a), textW(b)); if (!best || m < best[0]) best = [m, a, b]; } if (best) subs = [best[1], best[2]]; }
+  const w = max(w1, max(...subs.map(t => textW(t))) + 16) + xt, h = 16 + 9 * subs.length, x = M ? max(HUD_M, min(round((uw - w) / 2), M[1] - w)) : round((uw - w) / 2); hPlate(c, x, y, w, h, 'hud', HUI.gold); TOWN.placeAt = [x + w / 2, y + h + BALANCE_CONFIG.readable.tipGap];   // (6.4: NOT HERE / PUT IT HERE stands under this, clear of the warden and the hearth's E: 8-panels.js. 8.14: tw, TURN whole on its button: it read TUR..)
+  c.drawImage(HUI_IC.hammer, x + 6, y + 4); textS(c, s, x + 17, y + 4, HUI.gold); hCostRow(c, cost, x + 25 + textW(s), y + 4, false); subs.forEach((t, i) => drawText(c, t, x + 8, y + 14 + i * 9, HUI.dim)); hNeedOn(cost);
   if (turn) hBtn(c, x + w - tw - (mobileDevice ? 18 : 4), y + 3, tw, 11, 'TURN', hConTurn, { tag: 'btn:turn', tip: [['TURN IT ABOUT', HUI.gold], ['it faces the other way; a fence or a wall runs north and south', HUI.dim]] });   // (59-construct.js)
   if (mobileDevice) hBtn(c, x + w - 16, y + 3, 12, 11, 'x', () => { TOWN.place = null; sfx('ui'); });
-  return [x, y, x + w, y + 25, 1];
+  return [x, y, x + w, y + h, 1];
 }
 
 // ---------------- TOWN ----------------
@@ -47982,8 +47987,8 @@ function hRivalRest(r) {
 // blood moon coming, or up, has the strip first (85-moon.js hMoonHud)
 function hQuietHud(c, y) {
   const S = HS; if (!S || S.raid) return 0; const mh = hMoonHud(c, y); if (mh) return mh;
-  if (!S.lit || !hModeK('raids')) return 0; const why = hRaidWhy(); if (!why) return 0; const W = HQUIET_W[why], s = 'RAIDS: ' + W[0].toUpperCase(), uw = VS.uw, w = textW(s) + 16, x = round((uw - w) / 2);
-  hPlate(c, x - 4, y, w + 8, 13, 'hud', '#8b8fa3'); textC(c, s, uw / 2, y + 3, '#c9c5d8', 1, textS); if (inR(x, y, w, 13)) TOWN.tip = [['RAIDS: QUIET', '#c9c5d8'], [W[1], HUI.paper]]; return 16;
+  if (!S.lit || !hModeK('raids')) return 0; const why = hRaidWhy(); if (!why) return 0; const W = HQUIET_W[why], M = TOWN.midX, room = M ? M[1] - M[0] : VS.uw, full = 'RAIDS: ' + W[0].toUpperCase(), s = [full, full.split(':').slice(0, 2).join(':'), 'RAIDS: QUIET'].find(t => textW(t) + 24 <= room) || 'RAIDS: QUIET', w = textW(s) + 16, x = hTopMid(w + 8) + 4;   // (said shorter where the room between the task and the map is narrow: the rest is on its tip)   // (in the middle, or clear of the task at hand on a narrow screen: 8-panels.js)
+  hPlate(c, x - 4, y, w + 8, 13, 'hud', '#8b8fa3'); textC(c, s, x + w / 2, y + 3, '#c9c5d8', 1, textS); if (inR(x, y, w, 13)) TOWN.tip = [['RAIDS: QUIET', '#c9c5d8'], [W[1], HUI.paper]]; return 16;
 }
 // the realm takes note: after a second sack, a House you are sworn to sends soldiers, or a cart, with a word why
 function hHouseHelp() {
@@ -50841,7 +50846,7 @@ function hDownHud(c, uw, uh) {
   for (const a of S.army) {
     const u = a.u; if (!a.dn || !u || u.gone) continue; const sx = (u.x - TOWN.vl) * k, sy = (u.y - 14 - TOWN.vt) * k;
     if (sx > 4 && sx < uw - 4 && sy > 4 && sy < uh - 4) continue;   // (in view: the cross over them says it)
-    const cx = uw / 2, cy = uh / 2, ang = atan2(sy - cy, sx - cx), m = 18, ey = round(clamp(sy, m + 22, uh - m - 50)); let ex = round(clamp(sx, m, uw - m)), e0 = 0, e1 = uw;
+    const cx = uw / 2, cy = uh / 2, ang = atan2(sy - cy, sx - cx), m = 18, M = TOWN.midX, ex0 = round(clamp(sx, m, uw - m)), top = TOWN.midBot && (!M || (ex0 > M[0] - 40 && ex0 < M[1] + 40)) ? max(m + 22, TOWN.midBot + 12) : m + 22, ey = round(clamp(sy, top, uh - m - 50)); let ex = ex0, e0 = 0, e1 = uw;   // (at the top: under the raid's banner and the captain's bar, never over them)
     // (not over the panels down the sides of the screen: just past them, toward the middle)
     for (let j = 0; j < 4; j++) { const b = HITS_NEXT.find(h => h.w < uw / 2 && h.h < uh / 2 && (h.x < 40 || h.x + h.w > uw - 40) && ex + 13 > h.x && ex - 13 < h.x + h.w && ey + 13 > h.y && ey - 13 < h.y + h.h); if (!b) break; if (ex < cx) { e0 = b.x + b.w + 2; ex = e0 + 13; } else { e1 = b.x - 2; ex = e1 - 13; } }
     c.save(); c.translate(ex, ey); c.rotate(ang); c.fillStyle = HUI.ink; c.beginPath(); c.moveTo(13 + 2 * beat, 0); c.lineTo(3, -8); c.lineTo(3, 8); c.closePath(); c.fill();
@@ -51574,9 +51579,9 @@ function hMoonWho(S) {
 // (9.4, 9.5) the blood moon where the raids' strip stands (63-director.js hQuietHud, while no raid is on): the evening
 // before, on its day, and while it is up (a wraith at the fire, and how near it is to putting it out). Its height, or 0
 function hMoonHud(c, y) {
-  const L = hMoonHudLine(); if (!L) return 0; const [s, col, tip, bar] = L, uw = VS.uw, w = textW(s) + 16, x = round((uw - w) / 2), h = bar === undefined ? 13 : 18;
+  const L = hMoonHudLine(); if (!L) return 0; const [s, col, tip, bar] = L, w = textW(s) + 16, x = hTopMid(w + 8) + 4, h = bar === undefined ? 13 : 18;   // (clear of the task at hand on a narrow screen: 8-panels.js hTopMid)
   hPlate(c, x - 4, y, w + 8, h, 'hud', col); if (bar !== undefined && (G.time >> 3) & 1) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 4, y, w + 8, h); }
-  textC(c, s, uw / 2, y + 3, '#ffd9c0', 1, textS); if (bar !== undefined) hBar(c, x + 4, y + 12, w - 8, 3, bar, '#ff4a3a', { dark: '#5c1e1a' });
+  textC(c, s, x + w / 2, y + 3, '#ffd9c0', 1, textS); if (bar !== undefined) hBar(c, x + 4, y + 12, w - 8, 3, bar, '#ff4a3a', { dark: '#5c1e1a' });
   if (inR(x, y, w, h)) TOWN.tip = tip; return h + 3;
 }
 // [words, colour, tip, how near the fire is to going out (only while a wraith stands at it)], or null

@@ -24,6 +24,7 @@ Newest first.
 - **The dock.** Each button carries its key inside it (*BUILD B*, *TOWN T*), and the dock is one strip. A building's card now opens above the dock and no longer covers it.
 - **Books.** In the ledger, the grimoire and the realm's book, the open tab has an ember line under it, the row under the pointer is lit, and the chosen row keeps its mark.
 - **Out of each other's way.** A long banner and a raid's warning no longer lie over the task note or the map: each steps aside for what is already there.
+- **On a narrower window too.** Where there is no room for all of it, the word on raids along the top is said shorter (the rest is on its tip), and the line for a building in hand is set on two lines beside the map. The mark for a soldier down out of view stands under a raid's banner, and the arrow toward your task keeps off that banner and off the fire's words.
 - **Nothing moved.** Every button is where it was and does what it did, and every key is the same.
 
 ![The town with the new screen: the oak bar with every store in one row, the task note, the command column and the dock](pictures/hearth_ui.jpg)

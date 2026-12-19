@@ -283,11 +283,14 @@ function hPlaceHint(c, uw, y) {
     : P.k === 'pave' ? (mobileDevice ? 'touch and drag over the ground' : 'press and drag over the ground.  right-click: lift a square, or put it away')
     : mv ? (mobileDevice ? 'touch where it should stand, then again' : 'click where it should stand.  ' + hKeyLetter('turn') + ': turn it.  esc or right-click: leave it be')
     : mobileDevice ? 'touch the land, then touch the same spot again' : (P.drag ? 'let go on the land' : 'click on the land') + '.  ' + hKeyLetter('turn') + ': turn it.  shift: another.  esc or right-click: put it away';
-  const turn = hConTurnable(P), tw = textW('TURN') + 12, w = max(textW(s) + hCostW(cost) + 30, textW(sub) + 16) + (turn ? tw + 4 : 0), x = round((uw - w) / 2); hPlate(c, x, y, w, 25, 'hud', HUI.gold); TOWN.placeAt = [x + w / 2, y + 25 + BALANCE_CONFIG.readable.tipGap];   // (6.4: NOT HERE / PUT IT HERE stands under this, clear of the warden and the hearth's E: 8-panels.js. 8.14: tw, TURN whole on its button: it read TUR..)
-  c.drawImage(HUI_IC.hammer, x + 6, y + 4); textS(c, s, x + 17, y + 4, HUI.gold); hCostRow(c, cost, x + 25 + textW(s), y + 4, false); drawText(c, sub, x + 8, y + 14, HUI.dim); hNeedOn(cost);
+  // (beside the map, never over it: where one line of how-to is too long for the room left of the map, it is set in two)
+  const turn = hConTurnable(P), tw = textW('TURN') + 12, M = TOWN.midX, room = M ? M[1] - HUD_M : uw, w1 = textW(s) + hCostW(cost) + 30, xt = turn ? tw + 4 : 0; let subs = [sub];
+  if (max(w1, textW(sub) + 16) + xt > room) { const q = sub.split('.  '); let best = null; for (let i = 1; i < q.length; i++) { const a = q.slice(0, i).join('.  ') + '.', b = q.slice(i).join('.  '), m = max(textW(a), textW(b)); if (!best || m < best[0]) best = [m, a, b]; } if (best) subs = [best[1], best[2]]; }
+  const w = max(w1, max(...subs.map(t => textW(t))) + 16) + xt, h = 16 + 9 * subs.length, x = M ? max(HUD_M, min(round((uw - w) / 2), M[1] - w)) : round((uw - w) / 2); hPlate(c, x, y, w, h, 'hud', HUI.gold); TOWN.placeAt = [x + w / 2, y + h + BALANCE_CONFIG.readable.tipGap];   // (6.4: NOT HERE / PUT IT HERE stands under this, clear of the warden and the hearth's E: 8-panels.js. 8.14: tw, TURN whole on its button: it read TUR..)
+  c.drawImage(HUI_IC.hammer, x + 6, y + 4); textS(c, s, x + 17, y + 4, HUI.gold); hCostRow(c, cost, x + 25 + textW(s), y + 4, false); subs.forEach((t, i) => drawText(c, t, x + 8, y + 14 + i * 9, HUI.dim)); hNeedOn(cost);
   if (turn) hBtn(c, x + w - tw - (mobileDevice ? 18 : 4), y + 3, tw, 11, 'TURN', hConTurn, { tag: 'btn:turn', tip: [['TURN IT ABOUT', HUI.gold], ['it faces the other way; a fence or a wall runs north and south', HUI.dim]] });   // (59-construct.js)
   if (mobileDevice) hBtn(c, x + w - 16, y + 3, 12, 11, 'x', () => { TOWN.place = null; sfx('ui'); });
-  return [x, y, x + w, y + 25, 1];
+  return [x, y, x + w, y + h, 1];
 }
 
 // ---------------- TOWN ----------------

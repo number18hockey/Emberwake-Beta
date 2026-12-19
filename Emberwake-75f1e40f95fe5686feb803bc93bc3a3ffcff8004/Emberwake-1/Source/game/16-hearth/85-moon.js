@@ -201,9 +201,9 @@ function hMoonWho(S) {
 // (9.4, 9.5) the blood moon where the raids' strip stands (63-director.js hQuietHud, while no raid is on): the evening
 // before, on its day, and while it is up (a wraith at the fire, and how near it is to putting it out). Its height, or 0
 function hMoonHud(c, y) {
-  const L = hMoonHudLine(); if (!L) return 0; const [s, col, tip, bar] = L, uw = VS.uw, w = textW(s) + 16, x = round((uw - w) / 2), h = bar === undefined ? 13 : 18;
+  const L = hMoonHudLine(); if (!L) return 0; const [s, col, tip, bar] = L, w = textW(s) + 16, x = hTopMid(w + 8) + 4, h = bar === undefined ? 13 : 18;   // (clear of the task at hand on a narrow screen: 8-panels.js hTopMid)
   hPlate(c, x - 4, y, w + 8, h, 'hud', col); if (bar !== undefined && (G.time >> 3) & 1) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 4, y, w + 8, h); }
-  textC(c, s, uw / 2, y + 3, '#ffd9c0', 1, textS); if (bar !== undefined) hBar(c, x + 4, y + 12, w - 8, 3, bar, '#ff4a3a', { dark: '#5c1e1a' });
+  textC(c, s, x + w / 2, y + 3, '#ffd9c0', 1, textS); if (bar !== undefined) hBar(c, x + 4, y + 12, w - 8, 3, bar, '#ff4a3a', { dark: '#5c1e1a' });
   if (inR(x, y, w, h)) TOWN.tip = tip; return h + 3;
 }
 // [words, colour, tip, how near the fire is to going out (only while a wraith stands at it)], or null

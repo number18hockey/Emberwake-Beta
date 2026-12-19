@@ -121,7 +121,7 @@ function hDownHud(c, uw, uh) {
   for (const a of S.army) {
     const u = a.u; if (!a.dn || !u || u.gone) continue; const sx = (u.x - TOWN.vl) * k, sy = (u.y - 14 - TOWN.vt) * k;
     if (sx > 4 && sx < uw - 4 && sy > 4 && sy < uh - 4) continue;   // (in view: the cross over them says it)
-    const cx = uw / 2, cy = uh / 2, ang = atan2(sy - cy, sx - cx), m = 18, ey = round(clamp(sy, m + 22, uh - m - 50)); let ex = round(clamp(sx, m, uw - m)), e0 = 0, e1 = uw;
+    const cx = uw / 2, cy = uh / 2, ang = atan2(sy - cy, sx - cx), m = 18, M = TOWN.midX, ex0 = round(clamp(sx, m, uw - m)), top = TOWN.midBot && (!M || (ex0 > M[0] - 40 && ex0 < M[1] + 40)) ? max(m + 22, TOWN.midBot + 12) : m + 22, ey = round(clamp(sy, top, uh - m - 50)); let ex = ex0, e0 = 0, e1 = uw;   // (at the top: under the raid's banner and the captain's bar, never over them)
     // (not over the panels down the sides of the screen: just past them, toward the middle)
     for (let j = 0; j < 4; j++) { const b = HITS_NEXT.find(h => h.w < uw / 2 && h.h < uh / 2 && (h.x < 40 || h.x + h.w > uw - 40) && ex + 13 > h.x && ex - 13 < h.x + h.w && ey + 13 > h.y && ey - 13 < h.y + h.h); if (!b) break; if (ex < cx) { e0 = b.x + b.w + 2; ex = e0 + 13; } else { e1 = b.x - 2; ex = e1 - 13; } }
     c.save(); c.translate(ex, ey); c.rotate(ang); c.fillStyle = HUI.ink; c.beginPath(); c.moveTo(13 + 2 * beat, 0); c.lineTo(3, -8); c.lineTo(3, 8); c.closePath(); c.fill();

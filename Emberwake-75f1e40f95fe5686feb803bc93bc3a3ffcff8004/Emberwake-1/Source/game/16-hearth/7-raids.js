@@ -636,8 +636,8 @@ const hLand = () => HS.rivals.filter(r => r.out).length;
 function hRaidHud(c, y) {
   const S = HS, R = S && S.raid; if (!R) return hQuietHud(c, y); /* (1.7: 'raids: quiet for now', and why: 63-director.js) */ const uw = VS.uw, rv = S.rivals[R.ri];
   if (R.st === 'march' && !R.seen) {   // (4.1: never hidden altogether. Not yet heard: something on the road it is really on, and no more)
-    const s = 'SOMETHING ON ' + hRaidRoad(R).toUpperCase(), w = textW(s) + 16, x = round((uw - w) / 2);
-    hPlate(c, x - 4, y, w + 8, 13, 'hud', '#a0605a'); textC(c, s, uw / 2, y + 3, '#e0b8a8', 1, textS);
+    const s = 'SOMETHING ON ' + hRaidRoad(R).toUpperCase(), w = textW(s) + 16, x = hTopMid(w + 8) + 4;
+    hPlate(c, x - 4, y, w + 8, 13, 'hud', '#a0605a'); textC(c, s, x + w / 2, y + 3, '#e0b8a8', 1, textS);
     if (inR(x, y, w, 13)) TOWN.tip = [['SOMETHING ON THE ROAD', '#ff9a8a', HUI_IC.skull], ['the dogs have it, and the birds: something is coming. the horn sounds once it is near', HUI.paper], [hWatchLv() ? 'the watch will call it, and say who, and how many' : 'a watchtower would call it sooner, and say who and how many', HUI.dim]];
     return 16;
   }

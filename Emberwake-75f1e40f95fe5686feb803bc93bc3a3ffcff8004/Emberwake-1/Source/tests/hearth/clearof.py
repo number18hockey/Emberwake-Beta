@@ -79,6 +79,22 @@ if g:
     t.check("the arrow's words are shown, and lie over no card or plate", got['lab'] is not None and not got['over'], got)
     t.check("nor does the arrow itself: it stands along the edge, clear of the task's card and the news", got['tip'] is not None and not got['on'], got)
     t.shot('hearth_clear_arrow.png')
+    # (the task due south, and the fire speaking: its words stand on a plate over the dock, right where the arrow would point from)
+    t.js("(() => { const u = HU.cmd, at = hGoalAt(); u.x = at[0]; u.y = at[1] - 700; u.vx = u.vy = 0; TOWN.snap = 1; G.says = []; G.sayCur = { text: 'The fire is low. Bring wood before the night comes down on us, and more than you think.', t: 200 }; return 1; })()")
+    t.step(30)
+    got = t.js("""(() => { G.sayCur = G.sayCur || { text: 'The fire is low. Bring wood before the night comes down on us, and more than you think.', t: 200 }; render(1); %s const P = TOWN.goalTip, w = Math.min(304, VS.uw - 30), say = TOWN.hudR.filter(r => r[2] === w && r[1] > VS.uh / 2);
+      return { tip: P, say, on: P ? TOWN.hudR.filter(r => meet(r, [P[0] - 8, P[1] - 8, 16, 16])) : [], south: P ? P[1] > VS.uh / 2 : false }; })()""" % MEET)
+    t.check("the task due south and the fire speaking: the arrow points from the foot of the screen, beside the fire's words, not on them", got['tip'] is not None and got['south'] and len(got['say']) == 1 and not got['on'], got)
+    t.shot('hearth_clear_arrow_say.png')
+    # (the task due north, and a word on raids standing along the top between the task's card and the map)
+    t.js("(() => { const u = HU.cmd, at = hGoalAt(); u.x = at[0]; u.y = at[1] + 700; u.vx = u.vy = 0; TOWN.snap = 1; G.sayCur = null; G.says = []; return 1; })()"); t.step(30)
+    got = t.js("""(() => { G.banner = null; G.bannerQ.length = 0; HS.raid = null; const r0 = HS.rest; HS.rest = 1; render(1); HS.rest = r0; %s const P = TOWN.goalTip, top = TOWN.hudR.filter(r => r[1] < 60 && r[0] > 150 && r[3] <= 40 && r[2] > 150 && r[0] + r[2] < VS.uw - 60);
+      return { tip: P, top, on: P ? TOWN.hudR.filter(r => meet(r, [P[0] - 8, P[1] - 8, 16, 16])) : [], north: P ? P[1] < VS.uh / 2 : false, midBot: TOWN.midBot | 0 }; })()""" % MEET)
+    t.check("the task due north and a word on raids along the top: the arrow points from under those words, not on them", got['tip'] is not None and got['north'] and len(got['top']) == 1 and not got['on'] and got['tip'][1] - 8 >= got['midBot'], got)
+    t.shot('hearth_clear_arrow_top.png')
+    # (back home; walking that far south named the land it crossed into, on a banner of its own: put away, it is not this scene's)
+    t.js("(() => { const u = HU.cmd, at = hGoalAt(); u.x = at[0] + 30; u.y = at[1] + 20; TOWN.snap = 1; G.sayCur = null; return 1; })()"); t.step(60)
+    t.js("G.banner = null; G.bannerQ.length = 0; G.sayCur = null; G.says = []; 0")
     t.js("(() => { const u = HU.cmd, at = hGoalAt(); u.x = at[0] + 30; u.y = at[1] + 20; return 1; })()"); t.step(60)
 
 # ---------------- a border brazier in hand: the plate under the price marks, TURN whole ----------------

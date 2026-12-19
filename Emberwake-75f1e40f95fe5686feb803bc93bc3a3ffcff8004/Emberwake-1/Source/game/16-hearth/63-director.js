@@ -129,8 +129,8 @@ function hRivalRest(r) {
 // blood moon coming, or up, has the strip first (85-moon.js hMoonHud)
 function hQuietHud(c, y) {
   const S = HS; if (!S || S.raid) return 0; const mh = hMoonHud(c, y); if (mh) return mh;
-  if (!S.lit || !hModeK('raids')) return 0; const why = hRaidWhy(); if (!why) return 0; const W = HQUIET_W[why], s = 'RAIDS: ' + W[0].toUpperCase(), uw = VS.uw, w = textW(s) + 16, x = round((uw - w) / 2);
-  hPlate(c, x - 4, y, w + 8, 13, 'hud', '#8b8fa3'); textC(c, s, uw / 2, y + 3, '#c9c5d8', 1, textS); if (inR(x, y, w, 13)) TOWN.tip = [['RAIDS: QUIET', '#c9c5d8'], [W[1], HUI.paper]]; return 16;
+  if (!S.lit || !hModeK('raids')) return 0; const why = hRaidWhy(); if (!why) return 0; const W = HQUIET_W[why], M = TOWN.midX, room = M ? M[1] - M[0] : VS.uw, full = 'RAIDS: ' + W[0].toUpperCase(), s = [full, full.split(':').slice(0, 2).join(':'), 'RAIDS: QUIET'].find(t => textW(t) + 24 <= room) || 'RAIDS: QUIET', w = textW(s) + 16, x = hTopMid(w + 8) + 4;   // (said shorter where the room between the task and the map is narrow: the rest is on its tip)   // (in the middle, or clear of the task at hand on a narrow screen: 8-panels.js)
+  hPlate(c, x - 4, y, w + 8, 13, 'hud', '#8b8fa3'); textC(c, s, x + w / 2, y + 3, '#c9c5d8', 1, textS); if (inR(x, y, w, 13)) TOWN.tip = [['RAIDS: QUIET', '#c9c5d8'], [W[1], HUI.paper]]; return 16;
 }
 // the realm takes note: after a second sack, a House you are sworn to sends soldiers, or a cart, with a word why
 function hHouseHelp() {

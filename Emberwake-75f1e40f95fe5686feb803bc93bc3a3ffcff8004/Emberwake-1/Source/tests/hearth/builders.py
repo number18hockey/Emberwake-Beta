@@ -49,8 +49,11 @@ ks = [t.js(PLACE + "('house')") for _ in range(3)]
 K = json.dumps(ks)
 r = t.js("(ks => [hSitesN(), hSites(), hQueue()])(%s)" % K)
 t.check('three laid out: the first two are worked at once, the third waits its turn', all(ks) and r[0] == B['sites'][0] and r[1] == ks[:2] and r[2] == ks, [ks, r])
-# (each of the three on ground with trees on it: a mark of the first moved to the third if it has none of its own)
-r = t.js("""(ks => { for (const k of ks) if (!HS.fell.some(e => e[1] === k)) { const e = HS.fell.find(q => q[1] === ks[0] && HS.fell.filter(p => p[1] === ks[0]).length > 1) || HS.fell[0]; if (e) e[1] = k; }
+# (each of the three with trees to fell for it: where its ground has none of its own (the wood stands back from the town
+# now, and a house often lands on open grass), the nearest two tiles of wood not yet marked are marked for it)
+r = t.js("""(ks => { for (const k of ks) if (!HS.fell.some(e => e[1] === k)) { const L = HS.lots[k], lx = L && L.x !== undefined ? L.x : hMid(), ly = L && L.y !== undefined ? L.y : HPLAN.walk, near = [];
+    for (let o = 0; o < HC.k.length; o++) if (HC.k[o] === HK.wood && !HFREE.fell.has(o)) { const d = Math.hypot(hTileX(o) - lx, hTileY(o) - ly); if (d < 900) near.push([d, o]); }
+    near.sort((a, b) => a[0] - b[0]); if (near.length) hFellAdd(near.slice(0, 2).map(q => q[1]), k); }
   hFellWaitSet(); const n = ks.map(k => HS.fell.filter(e => e[1] === k).length), e = hFellNow(); return [n, e && e[1]]; })(%s)""" % K)
 t.check('trees are felled for a building being worked first, never for the one waiting its turn', min(r[0]) > 0 and r[1] in ks[:2], r)
 r = t.js("(ks => { HS.fell = HS.fell.filter(e => e[1] === ks[2]); hFellWaitSet(); const e = hFellNow(); return [HS.fell.length, e && e[1]]; })(%s)" % K)
