@@ -139,7 +139,10 @@ function hSpotWhy(kind, box, skip, grow) {
   for (const b of C.blocks) if (!b.lot && hBoxHit(box, [b.x0, b.y0, b.x1, b.y1])) return b.wall || b.g ? 'the wall is in the way' : 'something stands here';
   // (with the step before each door kept: two decorations need none between them, 58-decor.js)
   const dec = !!HB[kind].decor, [fw0, fd0] = hFoot(kind, 1, 0), small = fw0 <= B.step.upTo && fd0 <= B.step.upTo;
-  for (const k in S.lots) { if (k === skip) continue; const b = hLotBox(k), m = dec && HB[S.lots[k].k].decor ? 0 : small ? B.step.small : B.step.big; if (hBoxHit([x0, y0, x1, y1 + m], [b[0], b[1], b[2], b[3] + m])) return grow ? 'no room to grow: the ' + HB[S.lots[k].k].n.toLowerCase() + ' is in the way' : 'too close to the ' + HB[S.lots[k].k].n.toLowerCase(); }
+  // (room to breathe: a new building of three squares or more keeps a gap beside and behind it to the next, and a small one
+  // to a big one; not a decoration or a fence, and not a building raised in place: BALANCE_CONFIG.space.gap)
+  const bigK = k => { const f = hFoot(k, 1, 0); return f[0] > B.step.upTo || f[1] > B.step.upTo; }, gapOk = !grow && !dec && !HB[kind].run, me = bigK(kind), GAP = BALANCE_CONFIG.space.gap;
+  for (const k in S.lots) { if (k === skip) continue; const b = hLotBox(k), o = HB[S.lots[k].k], m = dec && o.decor ? 0 : small ? B.step.small : B.step.big, g = gapOk && !o.decor && !o.run && (me || bigK(S.lots[k].k)) ? GAP : 0; if (hBoxHit([x0 - g, y0 - g, x1 + g, y1 + m], [b[0], b[1], b[2], b[3] + m])) return grow ? 'no room to grow: the ' + HB[S.lots[k].k].n.toLowerCase() + ' is in the way' : 'too close to the ' + HB[S.lots[k].k].n.toLowerCase(); }
   for (const k in S.ruins) if (!S.lots[k] && hBoxHit(box, hRuinBox(k))) chk.ruin.push(k);
   return '';
 }

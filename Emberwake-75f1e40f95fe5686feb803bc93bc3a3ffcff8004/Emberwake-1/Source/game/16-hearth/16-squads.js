@@ -179,7 +179,7 @@ function hSqBrain(u) {
   }
   if (t && !bow && !dart && ord !== 'charge' && !(u.ward > HU.t) && !(u.answer > HU.t && t === u.answerTo) && hypot(t.x - u.sx, t.y - u.sy) > K.reach + t.r + max(0, hLeash(q, false)) + (t === q.tgt ? 44 : 8)) { u.tgt = t = null; }
   // something that can be broken stands in the way (a gate): it is remembered a moment, and broken before anyone behind it is fought
-  if (u.blk && u.blk.hurt && u.team !== (u.blk.own | 0) && !u.blk.open) { u.hack = u.blk; u.hackT = HU.t + 50; }
+  if (u.blk && u.blk.hurt && u.team !== (u.blk.own | 0) && !u.blk.open) { u.hack = u.blk; u.hackT = HU.t + 50; } else { const gb = hGateBeside(u); if (gb) { u.hack = gb; u.hackT = HU.t + 50; } }   // (the wall beside a shut gate: the gate, 12-units.js)
   const hk = u.hackT > HU.t && u.hack && !u.hack.open && (!bow || q.raid && (!t || hDist(u, t) > K.range * (u.rng || 1))) && ord !== 'back' ? u.hack : null;   // (4.2: a raid's bowman with nobody to shoot, or nobody his arrows reach from where the gate keeps him, takes a hatchet to the gate, rather than stand at it)
   if (t && !(hk && hDist(u, t) > (bow ? K.range * (u.rng || 1) : K.reach + t.r + 2))) {
     u.atSlot = false; const dt = hDist(u, t);

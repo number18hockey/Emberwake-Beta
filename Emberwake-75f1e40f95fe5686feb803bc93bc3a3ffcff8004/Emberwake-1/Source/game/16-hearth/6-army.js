@@ -371,9 +371,12 @@ function hWheelOpen(tap) {
   // thumb came down; the order is for what lies ahead of the warden and the nearest foe, as a touched order is)
   if (tap === 'thumb') { const ux = mouse.x / VS.ui, uy = mouse.y / VS.ui; A.wheel = { t: 0, thumb: 1, ux: clamp(ux, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(uy, 76, max(76, VS.uh - 76)), ox: ux, oy: uy, wx: c.x + cos(c.ang) * 90, wy: c.y + sin(c.ang) * 90, foe: hFoeNear(c, 220), pick: -1 }; sfx('ui'); return true; }
   if (tap === true) { A.wheel = { t: 0, tap: 1, ux: round(VS.uw / 2), uy: round(VS.uh / 2) - 14, wx: c.x + cos(c.ang) * 90, wy: c.y + sin(c.ang) * 90, foe: hFoeNear(c, 220), pick: -1 }; sfx('ui'); return true; }
-  A.wheel = { t: 0, ux: clamp(mouse.x / VS.ui, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(mouse.y / VS.ui, 60, VS.uh - 60), wx: TOWN.mx, wy: TOWN.my, foe: hFoeAt(TOWN.mx, TOWN.my, 48), pick: -1 }; sfx('ui'); return true;
+  // (the wheel is drawn where the screen has room for it, which by the edge is not under the mouse: until the mouse has
+  // moved from where it was when Q went down (ox, oy) nothing is picked, so opened by the edge and let go at once it is
+  // still NO ORDER. Brief 5: a wider town puts the gates, and whoever is pointed at there, nearer the edge)
+  A.wheel = { t: 0, ux: clamp(mouse.x / VS.ui, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(mouse.y / VS.ui, 60, VS.uh - 60), ox: mouse.x / VS.ui, oy: mouse.y / VS.ui, wx: TOWN.mx, wy: TOWN.my, foe: hFoeAt(TOWN.mx, TOWN.my, 48), pick: -1 }; sfx('ui'); return true;
 }
-function hWheelPick(W = HARMY.wheel) { if (W.tap) return -1; const dx = mouse.x / VS.ui - (W.thumb ? W.ox : W.ux), dy = mouse.y / VS.ui - (W.thumb ? W.oy : W.uy); if (hypot(dx, dy) < (W.thumb ? BALANCE_CONFIG.touch.thumbDead : 10)) return -1; return ((round((atan2(dy, dx) + PI / 2) / (PI / 4)) % 8) + 8) % 8; }
+function hWheelPick(W = HARMY.wheel) { if (W.tap) return -1; if (!W.thumb && W.ox !== undefined && hypot(mouse.x / VS.ui - W.ox, mouse.y / VS.ui - W.oy) < 6) return -1; const dx = mouse.x / VS.ui - (W.thumb ? W.ox : W.ux), dy = mouse.y / VS.ui - (W.thumb ? W.oy : W.uy); if (hypot(dx, dy) < (W.thumb ? BALANCE_CONFIG.touch.thumbDead : 10)) return -1; return ((round((atan2(dy, dx) + PI / 2) / (PI / 4)) % 8) + 8) % 8; }
 function hWheelClose(cancel) { const A = HARMY, W = A.wheel; A.wheel = null; if (!W || cancel) return; hWheelDo(W, hWheelPick(W)); }
 function hWheelDo(W, k) {
   const A = HARMY, c = HU.cmd, o = k < 0 ? '' : HWHEEL[k][1];

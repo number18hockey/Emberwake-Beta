@@ -64,7 +64,7 @@ const hInTown = (dx, py) => abs(dx) < 800 && py > -40 && py < 360;
 function hKindPx(lx, ly, sites) {
   const C = HC, dx = lx - C.W / 2, py = ly + C.y0, rd = hMapAt(C.rd, lx, ly), trl = !C.lay && C.tk0 && C.tk0[(ly >> 4) * C.tw + (lx >> 4)]; hFields(lx, ly);   // (trl: a trail runs here, and no wood stands on it: 79-trails.js)
   if (!C.lay && HFREE.cut.size && HFREE.cut.has((ly >> 4) * C.tw + (lx >> 4))) return HK.grass;   // (wood the town has felled: 47-freeform.js)
-  if (hInTown(dx, py)) { if (rd < 128) return HK.road; if (!C.lay && hSanctClear(lx + C.x0, py)) return HK.grass; const e = hPlanEdge(dx, C.lay || hTownHalf()); return hTownWood(py, e[0], e[1]) && !trl ? HK.wood : HK.grass; }
+  if (hInTown(dx, py)) { if (rd < 128) return HK.road; if (!C.lay && hSanctClear(lx + C.x0, py)) return HK.grass; const e = hPlanEdge(dx, C.lay || hTownHalf()); return hTownWood(py, e[0], e[1], e[2]) && !trl ? HK.wood : HK.grass; }
   // (a river is water a little past its banks, and a bridge is wider than its road: at the scale of tiles neither may have a gap)
   const water = hMapAt(C.wt, lx, ly) < 152 || HF_m > HPOOL;
   if (rd < (water ? 158 : 128)) return water ? HK.bridge : HK.road;
@@ -76,7 +76,9 @@ function hKindPx(lx, ly, sites) {
 }
 // by the town: the street's sides are clear, a belt of wood stands behind them, and past that the country is as it grew
 // (HF_w must be current: hFields)
-const hTownWood = (py, eN, eS) => py < eN - 6 ? (py > eN - 70 || HF_w > HWOOD) : py > eS + 6 ? (py < eS + 70 || HF_w > HWOOD) : false;
+// (c: how much the fire's light holds the ground there, hPlanEdge. Where the wood's edge has drawn back, BALANCE_CONFIG.space.edge,
+// the belt of trees kept along it reaches no further out than it did: ground that was open stays open, so only wood turns to grass)
+const hTownWood = (py, eN, eS, c) => { const d = 70 - hEdgeBack(c); return py < eN - 6 ? (py > eN - d || HF_w > HWOOD) : py > eS + 6 ? (py < eS + d || HF_w > HWOOD) : false; };
 function hCountryMake() {
   const C = HC, key = SEED + ':' + C.cv; if (C.key === key) return; C.key = key; const t0 = performance.now(), V2 = C.cv > 1, WB = BALANCE_CONFIG.world, hi = (HREG.cols - 1) >> 1, hj = (HREG.rows - 1) >> 1;
   const R = mulberry32((SEED ^ 0x434f554e) | 0), W = C.W, H = C.H, tw = C.tw = W >> 4, th = C.th = H >> 4, LW = tw + 1, mx = W / 2, my = H / 2 + .5;
@@ -226,6 +228,8 @@ function hCountryTown() {
   const i0 = (C.W / 2 - 800) >> 4, i1 = (C.W / 2 + 800) >> 4, j0 = (-40 - C.y0) >> 4, j1 = (360 - C.y0) >> 4;
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) C.k[j * C.tw + i] = hKindPx(i * 16 + 8, j * 16 + 8, C.sites);
   if (typeof hSanctReopen === 'function') hSanctReopen();   // (the open ground of the sanctuary's places and the waystones, kept open: 48-sanctuary.js)
+  // (a tree marked for felling where the wood has drawn back is no longer there to fell: BALANCE_CONFIG.space.edge)
+  if (HS && HS.fell && HFREE.fell) for (const e of HS.fell.slice()) { const o = hTo(e[0]); if (o >= 0 && C.k[o] !== HK.wood) hFellDrop(e); }
   for (const m of [C.chunks, C.things]) for (const [key, v] of m) { if (v.x1 > C.W / 2 - 810 && v.x0 < C.W / 2 + 810 && v.y1 > -50 - C.y0 && v.y0 < 370 - C.y0) { if (m === C.chunks) hChunkRedo(key); else m.delete(key); } }
 }
 // (6.9) a square of ground to be painted again: a whole one keeps its old picture until the new one is (hChunk)
@@ -369,36 +373,38 @@ function hThings(cx, cy) {
   const list = [], x0 = cx * 256, y0 = cy * 256, lit = hTownHalf(), sites = (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > x0 - s.r - 20 && s.x - C.x0 < x0 + 276 + s.r && s.y - C.y0 > y0 - s.r - 20 && s.y - C.y0 < y0 + 276 + s.r);
   for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
     const tx = (x0 >> 4) + i, ty = (y0 >> 4) + j; if (tx >= C.tw || ty >= C.th) continue; const k = C.k[ty * C.tw + tx], h1 = hh(tx, ty, 71), h2 = hh(tx, ty, 72), h3 = hh(tx, ty, 73), h4 = hh(tx, ty, 74);
-    const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), put = (kind, lv, ox = 0, oy = 0, sd = (h4 * 997) | 0) => { if ((ox || oy) && C.tr && hMapAt(C.tr, lx + ox, ly + oy) < C.trOpen) return; list.push([round(Y + oy), round(X + ox), kind, lv, sd]); };   // (what is set a little off its tile's own point is not set down on a trail either: 79-trails.js)
+    const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), SP = BALANCE_CONFIG.space, hu = hh(tx, ty, 75), put = (kind, lv, ox = 0, oy = 0, sd = (h4 * 997) | 0) => { if ((ox || oy) && C.tr && hMapAt(C.tr, lx + ox, ly + oy) < C.trOpen) return; list.push([round(Y + oy), round(X + ox), kind, lv, sd]); };   // (what is set a little off its tile's own point is not set down on a trail either: 79-trails.js)
     // (under a building nothing stands; where the town felled the wood, a stump, and here and there a bush: 47-freeform.js)
     if (HFREE.under.has(ty * C.tw + tx)) continue; if (C.tr && hMapAt(C.tr, lx, ly) < C.trOpen) continue;   // (and nothing stands on a trail, or leans over it: 79-trails.js)
     if (HFREE.cut.has(ty * C.tw + tx)) { if (h3 < .34) put('tree', 3); else if (h3 < .42) put('tree', 2); continue; }
     if (sites.some(s => hypot(X - s.x, Y - s.y) < (s.sanct ? s.r + 16 : s.r * .86))) continue;   // (a sanctuary's place is open to its edge, and nothing leans in over it)
     if (k === HK.wood) {
       hFields(lx, ly); const ash = HF_a > .5, dry = HF_d > .5, deep = HF_w - HWOOD, ox = (h3 - .5) * 14 + (h1 < .5 ? 8 : -8), oy = (h4 - .5) * 12;
-      if (hMapAt(C.rd, lx, ly) < 150) { if (h3 < .3) put('tree', 2); continue; }
+      if (hMapAt(C.rd, lx, ly) < 150) { if (h3 < .3 * SP.cut) put('tree', 2); continue; }
       if (ash) { put('wild', h3 < .7 ? 0 : 1); if (h4 < .1) put('tree', 2, 6, 5); continue; }
       // (the sanctuary's grove of old timber: the giants stand close, with fern and saplings between: 48-sanctuary.js)
       if (hSanctGrove(X, Y)) { if (h3 < .42) { put('wild', dry ? 12 : 13, 0, 0, ((h4 * 997) | 0) % 37); if (h4 < .45) put('wild', 16, ox, oy + 4); } else if (h3 < .6) put('wild', 15, ox, oy); else if (h3 > .94) put('wild', 17, -ox, 5); else if (h4 < .5) put('wild', 16, ox * .5, oy); continue; }
       // (in the heart of a wood the giants stand, a tall fir where the land is dry, else a great broadleaf, turning where
       // the year has turned in that stretch of it; and under them, fern)
-      if (deep > .75 && h3 < .3) { put('wild', dry ? 12 : fbm(tx * .031, ty * .031 + 9.1, 1) > .6 ? 14 : 13, 0, 0, ((h4 * 997) | 0) % 37); if (h4 < .5) put('wild', 16, ox, oy + 4); continue; }
+      if (deep > .75 && h3 < .3) { put('wild', dry ? 12 : fbm(tx * .031, ty * .031 + 9.1, 1) > .6 ? 14 : 13, 0, 0, ((h4 * 997) | 0) % 37); if (h4 < .5 && hu < SP.under) put('wild', 16, ox, oy + 4); continue; }
       // (at its edge the wood is young: birch, saplings, a broadleaf here and there, fern and bushes along it)
-      if (deep < .2) { put('wild', h3 < .3 ? 4 : h3 < .55 ? 2 : h3 < .72 ? 15 : dry ? 3 : 2); if (h4 > .6) put('wild', h4 > .85 ? 16 : 15, ox, oy); else if (h4 < .14) put('tree', 2, 6, 5); continue; }
+      // (room to breathe: at its edge the wood is open, a tree on some tiles and nothing on others; the undergrowth is thin)
+      if (deep < .2) { if (hu > .3 + SP.second) continue; put('wild', h3 < .3 ? 4 : h3 < .55 ? 2 : h3 < .72 ? 15 : dry ? 3 : 2); if (h4 > .6 && hu < SP.under * .5) put('wild', h4 > .85 ? 16 : 15, ox, oy); else if (h4 < .14 && hu < SP.under * .5) put('tree', 2, 6, 5); continue; }
       put('wild', dry ? (h3 < .62 ? 3 : h3 < .8 ? 2 : 4) : h3 < .46 ? 2 : h3 < .8 ? 3 : h3 < .9 ? 4 : 5);
-      if (h4 > .42) put('wild', h4 > .8 ? 3 : dry ? 3 : 2, ox, oy);
-      if (h4 < .1) put('tree', 2, 6, 5); else if (h3 > .955) put('wild', 17, -ox, 5); else if (h1 > .88) put('wild', 16, -ox * .6, 6);
+      if (h4 > 1 - SP.second) put('wild', h4 > .8 ? 3 : dry ? 3 : 2, ox, oy);   // (a second tree beside the first: on fewer tiles)
+      if (hu < SP.under) { if (h4 < .1) put('tree', 2, 6, 5); else if (h3 > .955) put('wild', 17, -ox, 5); else if (h1 > .88) put('wild', 16, -ox * .6, 6); }
     } else if (k === HK.grass) {
       // (at the foot of a cliff, the stone that has come down off it)
       if (ty > 0 && C.k[(ty - 1) * C.tw + tx] === HK.rock) { if (h3 < .3) put('wild', 7, 0, -3); else if (h3 < .38) put('wild', 6, 0, -2); continue; }
       if (hInTown(dx, Y)) {
         // (where the town has cut the wood back: stumps, and bushes at the new edge)
         const wasWood = Y < 144 || Y > 238, lots = abs(dx) < lit + 30 && Y > 92 && Y < 262; if (lots) { if (h3 > .97 && (Y < 100 || Y > 256)) put('tree', 2); continue; }
-        if (wasWood && h3 < .08 && abs(dx) > 120) put('tree', 3); else if (wasWood && h3 < .32) put('tree', 2); else if (h3 > .985) put('tree', 4); continue;   // (2.5: few stumps, none by the hearth: they looked like the wood you need)
+        if (wasWood && h3 < .08 * SP.cut && abs(dx) > 120) put('tree', 3); else if (wasWood && h3 < .32 * SP.cut) put('tree', 2); else if (h3 > 1 - .015 * SP.cut) put('tree', 4); continue;   // (2.5: few stumps, none by the hearth: they looked like the wood you need)
       }
       if (hMapAt(C.rd, lx, ly) < 150) continue; hFields(lx, ly);
-      if (HF_a > .5) { if (h3 < .035) put('wild', 0); else if (h3 < .07) put('wild', 9); else if (h3 < .1) put('tree', 4); }
-      else if (h3 < .012) put('wild', HF_d > .5 ? 3 : 2); else if (h3 < .05) put('tree', 2); else if (h3 < .075) put('tree', 4); else if (h3 < .11 && HF_d < .5) put('wild', 8); else if (h3 < .13 && HF_d > .5) put('wild', 10);
+      const g3 = h3 / SP.things;   // (room to breathe: less of everything on open grass, in the same shares)
+      if (HF_a > .5) { if (g3 < .035) put('wild', 0); else if (g3 < .07) put('wild', 9); else if (g3 < .1) put('tree', 4); }
+      else if (g3 < .012) put('wild', HF_d > .5 ? 3 : 2); else if (g3 < .05) put('tree', 2); else if (g3 < .075) put('tree', 4); else if (g3 < .11 && HF_d < .5) put('wild', 8); else if (g3 < .13 && HF_d > .5) put('wild', 10);
     } else if (k === HK.rock) {
       // (the cliff's face is painted on the ground: on a tile whose lower edge is the face nothing stands; on the high
       // ground above it a boulder here and there, loose stones, a wind-bent pine where the land is not ashen)
@@ -454,14 +460,19 @@ function hChunkNew(cx, cy) {
   return ch;
 }
 let HGP = null;
+// the ground's patch noise at a pixel of its chunk, eased between the points it is kept at (every 4 pixels): with the
+// grass's grain calmed (BALANCE_CONFIG.space.jitter) a step every 4 pixels would show as blocks
+function hNoiseAt(N, NW, x, y) { const i = x >> 2, j = y >> 2, fx = (x & 3) / 4, fy = (y & 3) / 4, o = j * NW + i, a = N[o], b = N[o + 1], c = N[o + NW], d = N[o + NW + 1]; return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
 function hChunkRows(ch, rows) {
   const C = HC, S = 256, a = ch.img.data, X0 = ch.x0, Y0 = ch.y0, mid = C.W / 2, N = ch.N, NW = (S >> 2) + 1, eN = ch.eN, eS = ch.eS, eC = ch.eC, sites = ch.sites, y1 = min(S, ch.row + rows), up = ch.up, vr = ch.vr, nr = ch.nr;
+  // (room to breathe: the grass in calm patches, with few specks, flowers and tufts on it: BALANCE_CONFIG.space)
+  const SPC = BALANCE_CONFIG.space, JIT = SPC.jitter, SPK = SPC.speck, FLW = 1 - SPC.flower, TUF = 1 - SPC.tuft;
   if (!HGP) { const P = HGROUND; HGP = { GR: P.GR.map(hRgb), HE: P.HE.map(hRgb), AS: P.AS.map(hRgb), MR: P.MR.map(hRgb), WA: P.WA.map(hRgb), FL: P.FL.map(hRgb), DR: HPAL.dirt.map(hRgb), ST: HPAL.stone.map(hRgb), WD: HPAL.wood.map(hRgb) }; }
   const { GR, HE, AS, MR, WA, FL, DR, ST, WD } = HGP, TR = ch.trl ? C.tr : null;   // (TR: the trails' map, where a trail crosses this square: 79-trails.js)
   for (let y = ch.row; y < y1; y++) {
     const ly = Y0 + y, py = ly + C.y0;
     for (let x = 0; x < S; x++) {
-      const lx = X0 + x, dx = lx - mid, n = N[(y >> 2) * NW + (x >> 2)], sp = hh(lx, ly, 17), o = (y * S + x) * 4, rdv = hMapAt(C.rd, lx, ly), tc = TR ? hTrailPx(hMapAt(TR, lx, ly), sp, n, DR, ST) : null; let c, dk = 1, rk = false; hFields(lx, ly);
+      const lx = X0 + x, dx = lx - mid, n = hNoiseAt(N, NW, x, y), sp = hh(lx, ly, 17), o = (y * S + x) * 4, rdv = hMapAt(C.rd, lx, ly), tc = TR ? hTrailPx(hMapAt(TR, lx, ly), sp, n, DR, ST) : null; let c, dk = 1, rk = false; hFields(lx, ly);
       if (hInTown(dx, py)) {
         const rd = abs(py - 184.5) - (12.5 + (hh(lx >> 2, 9, SEED) - .5) * 3), pl = (dx / 82) * (dx / 82) + ((py - 174) / 46) * ((py - 174) / 46), hr = (dx / 21) * (dx / 21) + ((py - 155) / 9) * ((py - 155) / 9);
         if (hr < 1) c = DR[hr > .7 ? 2 : sp < .25 ? 2 : 1];
@@ -476,9 +487,9 @@ function hChunkRows(ch, rows) {
         else if (rdv < 128 + (sp - .5) * 14) c = DR[n + (sp - .5) * .5 > .56 ? 4 : 3];   // (the tracks that leave the road)
         else if (tc) c = tc;   // (a trail, or the path to a door: 79-trails.js)
         else {
-          const wood = hTownWood(py, eN[x], eS[x]) && !hSanctClear(lx + C.x0, py), t = n + (sp - .5) * .24 - (wood ? .16 : 0);
-          c = GR[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < .014) c = GR[0]; else if (sp > .993 && !wood && eC[x] > .5) c = FL[(lx + ly) % 3];
-          if (!wood && eC[x] > .5 && ((py > 118 && py < 170) || (py > 200 && py < 252)) && sp > .9) c = GR[5];
+          const wood = hTownWood(py, eN[x], eS[x], eC[x]) && !hSanctClear(lx + C.x0, py), t = n + (sp - .5) * JIT - (wood ? .16 : 0);
+          c = GR[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < SPK) c = GR[0]; else if (sp > FLW && !wood && eC[x] > .5) c = FL[(lx + ly) % 3];
+          else if (!wood && eC[x] > .5 && ((py > 118 && py < 170) || (py > 200 && py < 252)) && sp > TUF - (1 - FLW)) c = GR[5];
         }
       } else {
         const wtv = hMapAt(C.wt, lx, ly), pool = HF_m - HPOOL, water = wtv < 128 || pool > 0, road = rdv < 128 + (sp - .5) * 16;
@@ -516,8 +527,8 @@ function hChunkRows(ch, rows) {
         }
         else if (HF_m > HMARSH + (sp - .5) * .1 && !(st && sd < 1)) { const t = n + (sp - .5) * .3; c = MR[t < .34 ? 0 : t < .48 ? 1 : t < .6 ? 2 : t < .74 ? 3 : 4]; if (hh(lx >> 2, ly >> 2, 9) > .87) c = MR[5]; }
         else {
-          const wood = HF_w > HWOOD && !(st && sd < 1), t = n + (sp - .5) * .24 - (wood ? .16 : 0), q = hh(lx >> 1, ly >> 1, 5), pal = q < HF_a ? AS : q < HF_d * .9 ? HE : GR;
-          c = pal[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < .014) c = pal[0]; else if (sp > .994 && !wood && pal === GR) c = FL[(lx + ly) % 3]; else if (sp > .99 && pal === AS) c = ST[4];
+          const wood = HF_w > HWOOD && !(st && sd < 1), t = n + (sp - .5) * JIT - (wood ? .16 : 0), q = hh(lx >> 1, ly >> 1, 5), pal = q < HF_a ? AS : q < HF_d * .9 ? HE : GR;
+          c = pal[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < SPK) c = pal[0]; else if (sp > FLW && !wood && pal === GR) c = FL[(lx + ly) % 3]; else if (sp > 1 - SPK * 2 && pal === AS) c = ST[4];
         }
         // (at the foot of a cliff, its shadow)
         if (!rk && !water && (up[x] & 37)) dk = up[x] & 1 ? .56 : up[x] & 4 ? .7 : .85;

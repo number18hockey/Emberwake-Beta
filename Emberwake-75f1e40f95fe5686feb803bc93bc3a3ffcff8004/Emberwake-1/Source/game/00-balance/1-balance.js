@@ -341,7 +341,11 @@ const BALANCE_CONFIG = {
     // beast pen past the green, or past the market place over the road)
     // (the re-playtest: a spark's land was 240 by 100, and took the first tent at 23% of the screen's points against a
     // target of 30%; at 280 by 116 it is about a third bigger, and still well inside a campfire's 320 by 136)
-    land: { cy: 184, rx: [80, 280, 320, 350, 400, 460, 520, 580, 580], ry: [56, 116, 136, 150, 160, 160, 160, 160, 160], tier: [20, 6], round: 4, deepest: 160 },   // (2.7: room for the first five goals from a spark, and for the 4-by-4s from a great fire)
+    // (room to breathe, brief 5: a building of three squares or more keeps a square's gap to its neighbours,
+    // BALANCE_CONFIG.space.gap, so the land is a little wider and deeper from a spark on to give the same room: it was
+    // rx [80, 280, 320, 350, 400, 460, 520, 580, 580] and ry [56, 116, 136, 150, 160, ...]. A cold hearth's is as it was:
+    // the country is laid out about it, and must not move)
+    land: { cy: 184, rx: [80, 304, 348, 380, 432, 496, 560, 624, 624], ry: [56, 122, 144, 160, 160, 160, 160, 160, 160], tier: [20, 6], round: 4, deepest: 160 },   // (2.7: room for the first five goals from a spark, and for the 4-by-4s from a great fire)
     // a border brazier, once lit, claims a ring of ground about it (r) past the walls. It must be set within reach of land
     // already claimed, and the town keeps no more of them than most[the fire's level]
     brazier: { r: 150, reach: 80, most: [0, 0, 1, 2, 2, 3, 3, 4, 4], least: 1 },   // (r 150: its ring holds a building of the largest size the town can raise, 2.7. least: one adding fewer squares of land than this asks before it is lit, 8.6)
@@ -416,6 +420,24 @@ const BALANCE_CONFIG = {
     cost: .85,   // what a trail's tile costs one finding their way (grass 1, the road .8): they take the trail
     doorMost: 14,   // the longest door path, in tiles: a door further than this from every road and trail has none
     mark: 9   // how near the mouse must be to a waymark for it to say where its trail leads
+  },
+  // ---------------- room to breathe (brief 5, part 3: a village that is less crowded) ----------------
+  // Less on the ground, and more of it between things. The grass is painted in calm patches, not grain; less stands on
+  // it; the wood stands further back from the road and is thinner; a new building keeps a gap to its neighbours.
+  // Nothing here moves a place of the country or a building already standing (10-country.js, 3-overhead.js, 47-freeform.js)
+  space: {
+    jitter: .09,        // how much one pixel of grass differs in shade from the next (it was .24: the grain that made the ground busy)
+    speck: .002,        // the share of grass pixels painted as a dark speck (it was .014)
+    flower: .0012,      // the share painted as a flower, on open grass (it was .007 in the town and .006 in the wild)
+    tuft: .006,         // the share of the town's own grass painted as a pale tuft (it was .1, in the two bands by the street)
+    things: .45,        // the share kept of what stands on open grass in the wild: lone trees, bushes, boulders, flowers, gorse
+    cut: .3,            // the share kept of the bushes and stumps where the town has cut the wood back
+    second: .3,         // how many woodland tiles keep a second tree beside the first (it was .58)
+    under: .4,          // the share kept of a wood's undergrowth: fern, saplings, the odd bush
+    edge: [20, 26],     // how much further back from the road the wood stands: [out past the fire's light, in its light], world pixels
+    gap: 8,             // the least gap, in world pixels, beside and behind a new building of three squares or more and its neighbours (on the 24-pixel grid: one empty square beside it, where there was none; before and behind, the step kept at each door already left a row. Decorations, fences and two small buildings keep none)
+    lampEvery: 2,       // a lamp post at every so many gaps along the far side of the street (it was every one), the lamps past the gates as they were
+    treeEvery: 2        // a garden tree behind every so many gaps of the far row (it was every one), set between the lamps
   },
   // ---- the village's own life: trades and posts, homes, supper, beasts, who comes up the road, decorations ----
   // (16-hearth/54-trades.js, 55-homes.js, 56-livestock.js, 57-visitors.js, 58-decor.js)

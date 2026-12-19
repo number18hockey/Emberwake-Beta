@@ -203,6 +203,8 @@ sp = t.js("[TOWN.speed, hearthSpeed(), HS.raid && HS.raid.st]")
 t.check('a band on the road, the horn blown, and 3x chosen (a click): the day runs at 3x while they march', bool(a0) and a0['st'] == 'march' and bool(at) and sp == [3, 3, 'march'], [a0, sp])
 t.js("(() => { const R = HS.raid; hTies().meek = [0]; R.free = 1; R.ask = 0; R.t = Math.max(R.t, BALANCE_CONFIG.envoy.tribute.after); return 1; })()")
 run0 = t.pg.evaluate(FRAMES, 100)
+if closeCards():   # (the MORNING's card, put up as the band came on, after the look above: with a roomier town the horn sounds
+    run0 = t.pg.evaluate(FRAMES, 100)   # sooner and the dawn can fall here. Read and closed, as a player would; the rider waits behind it)
 P = t.js("""(() => { const R = HS.raid; window.POS = R ? JSON.stringify([R.groups.map(g => [g.x, g.y, g.st]), R.units.filter(u => hAlive(u)).map(u => [u.x, u.y])]) : ''; return { ask: ASK(), st: R && R.st, speed: TOWN.speed, n0: R && R.n0, why: R && [R.rider, R.ask, R.free, R.t, R.groups.map(g => g.st), !!G.dialog, TOWN.report && TOWN.report.title, (TOWN.repq || []).length, !!HWD.in, UI.open, hMsgBannerUp() && G.banner && G.banner.text] }; })()""")
 run = t.pg.evaluate(FRAMES, 1500)
 d = t.js(DRAWN)

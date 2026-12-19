@@ -2,6 +2,19 @@
 
 Newest first.
 
+## Room to breathe: calmer grass, less clutter, the wood stood back, and a gap between buildings
+
+- **Calm grass.** The ground was grainy: every pixel a different green, with dark specks, flowers and pale tufts all over it. It is now painted in soft patches. There are about a sixth of the specks and flowers there were, and well under half the grain.
+- **Less standing about.** About two fifths fewer trees, bushes, stumps, stones and ferns stand on the ground around the town. The wood keeps one tree to a patch of ground more often than two, and its undergrowth is thin.
+- **The wood stands back.** In the fire's light the trees begin about a house's depth further from the road than they did, on both sides, so the street has open grass behind it.
+- **A gap between buildings.** A new building of three squares or more keeps one empty square between itself and the building beside it, and a small building keeps the same from a big one. Two small buildings may still stand side by side, and decorations and fences go where you like. BUILD says *too close to the ...* as before.
+- **More land to build on.** Because buildings now take more room, the land the fire claims is a little wider and deeper from a spark onward (304 by 122 at a spark, where it was 280 by 116).
+- **A quieter street.** The far side of the street has a lamp post at every second gap, and a garden tree between the lamps, not one of each at every gap.
+- **Old towns.** Nothing moves. Buildings that stand close together stay where they are and can still be raised. Places, roads and trails are where they were. A tree marked for felling where the wood has drawn back loses its mark, and its building is not left waiting.
+- **Two things a wider town showed up.** A raider who came up to the corner of a shut gate used to stand pressed against the wall beside it; now they break the gate with the rest. And the command wheel (hold **Q**) opened near the edge of the screen and let go at once gives no order, as it does in the middle.
+
+![The town in the morning: plain grass, the wood behind the walls, trails leaving the street, and room between the buildings](pictures/hearth_space.jpg)
+
 ## Trails: lanes off the road, a walk round the town, branches to what is worth finding, and a path to every door
 
 - **More than one road.** A **lane** leaves the road to the north on one side of the hearth and another to the south on the other. From the end of each, a **walk goes round the town** and comes back to the road on the far side, so there is a way round on either hand as well as the road through the middle.

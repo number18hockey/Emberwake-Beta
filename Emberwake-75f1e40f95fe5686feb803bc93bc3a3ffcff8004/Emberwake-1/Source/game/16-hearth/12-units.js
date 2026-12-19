@@ -217,6 +217,10 @@ function hStrike(u) {
   u.hitMul = 0; u.charging = 0; if (u.onStrike) u.onStrike(u, any);
 }
 const hBlockNear = (u, b, R) => u.x > b.x0 - R && u.x < b.x1 + R && u.y > b.y0 - R && u.y < b.y1 + R;
+// (held by the wall right beside a shut gate, it is the gate that is in their way: the ground names the first thing it meets,
+// and at a gate's edge that is the wall. Without this one who came up to the gate's corner stood pressed on the wall while
+// the others broke the gate, the more often the wider the town: brief 5, room to breathe)
+function hGateBeside(u) { const b = u.blk; if (!b || b.hurt || !HC.gates) return null; for (const k in HC.gates) { const g = HC.gates[k]; if (g && g.hurt && !g.open && (g.own | 0) !== u.team && hBlockNear(u, g, u.r + 2)) return g; } return null; }
 function hHackBlock(u, b, dmg) { hFx('spark', clamp(u.x, b.x0, b.x1), clamp(u.y, b.y0, b.y1) - 8, { life: 8 }); if (u.onScreen) sfx('chop', 90); if (b.hurt) b.hurt(b, dmg, u); }
 // what a blow does to the one it lands on. o.arrow: it came through the air (from the angle o.ang)
 function hHit(a, v, dmg, o) {

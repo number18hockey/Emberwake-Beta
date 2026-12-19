@@ -22,7 +22,7 @@ t.step(30)
 # fell: 1 only where there are trees on it, 0 only where there are none, null either way)
 FIND = """(([kind, px, py, fell, most]) => { let best = null, bd = 1e9; for (let y = py - (most || 160); y <= py + (most || 160); y += 6) for (let x = px - (most || 300); x <= px + (most || 300); x += 6) {
   const g = hGridAt(kind, x, y, 5), d = Math.hypot(g[0] - px, g[1] - py); if (d >= bd || hFreeWhy(kind, g[0], g[1], { seed: 5 })) continue; const n = HFREE.chk.fell.length;
-  if (fell === 1 && !n || fell === 0 && n) continue; best = [g[0], g[1], n]; bd = d; } return best; })"""
+  if (fell >= 1 && n < fell || fell === 0 && n) continue;   /* (fell: so many trees under it at least, or none) */ best = [g[0], g[1], n]; bd = d; } return best; })"""
 
 # ---------------- the land ----------------
 o = t.js("""(() => { const B = BALANCE_CONFIG.build.land, at = (f, tr) => { HS.fire = f; HS.tier = tr; const A = hClaim(); return [A.rx, A.ry]; };
@@ -72,7 +72,9 @@ o = t.js("(() => { hRaze('%s'); for (let i = 0; i < 5; i++) hFolkCome(); G.clock
 t.until("HS.folk.every(f => f.st !== 'come')", 6000, 20)
 # (no feast either: the town grown above has gone up a tier, and the tier's feast keeps the idle round the fire, not at the trees)
 t.js("G.clock = .3; HVIL.fest = 0")
-g = t.js(FIND + "(['house', hMid() - 160, 240, 1, 200])")
+# (four trees at least: the wood stands back from the road now (BALANCE_CONFIG.space.edge), and one or two would be down
+# by the warden's own hand before anyone came with an axe)
+g = t.js(FIND + "(['house', hMid() - 160, 240, 4, 200])")
 o = t.js("""(([x, y]) => { const k = hBuildAt('house', x, y, 5), tiles = HFREE.chk.fell.slice(), marks = HS.fell.filter(e => e[1] === k).length; return [k, tiles, marks, hFellWait(k)]; })(%s)""" % json.dumps(g[:2]))
 K2, tiles = o[0], o[1]
 t.check('on wooded ground: the trees under it (and just in front of it) are marked to come down first, and it waits for them', isinstance(K2, str) and len(tiles) > 0 and o[2] == len(tiles) and o[3], o)

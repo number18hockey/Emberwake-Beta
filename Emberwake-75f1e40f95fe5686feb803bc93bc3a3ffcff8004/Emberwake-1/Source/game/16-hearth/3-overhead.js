@@ -15,7 +15,11 @@ const hRgb = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), par
 // out to one on foot (6.9: it stopped at 2), and a step further out in the command view (the wheel: 82-camera.js)
 function hPlanZoom() { const Z = BALANCE_CONFIG.cam.zoom, base = hPlanBase(), z = clamp(base + TOWN.zoomD, Z.min, base + Z.up); return TOWN.cmdv ? max(1, z - 1) : z; }
 // how far from the road the forest stands, north and south, at x: pushed back where the fire's light holds the ground
-function hPlanEdge(x, lit) { const d = abs(x) - lit, c = d < -30 ? 1 : d > 30 ? 0 : (30 - d) / 60; return [lerp(150, 104, c), lerp(232, 274, c), c]; }
+// (room to breathe: once the country is laid out the wood stands further back still, BALANCE_CONFIG.space.edge. While
+// it is being laid out, HC.lay, the old lines hold, so that no place of the country moves)
+function hPlanEdge(x, lit) { const d = abs(x) - lit, c = d < -30 ? 1 : d > 30 ? 0 : (30 - d) / 60, b = hEdgeBack(c); return [lerp(150, 104, c) - b, lerp(232, 274, c) + b, c]; }
+// how much further back than its old line the wood stands, where the fire's light holds the ground this much (c, 0..1)
+function hEdgeBack(c) { if (HC.lay) return 0; const E = BALANCE_CONFIG.space.edge; return lerp(E[0], E[1], c || 0); }
 // what lies under a point of the plan: the hearth ('0p'), a road's gate, or whatever stands there (of two, the nearer
 // the front). There are no empty plots to choose: ground is built on from BUILD (47-freeform.js)
 function hPlanAt(x, y) {

@@ -3,7 +3,7 @@
 #   python3 tools/hearth_pictures.py      (from Source; then python3 build.py)
 # Needs what the tests need (Playwright and Pillow). Saves to Source/guide/pictures/ (or to a folder you name).
 # Every run is a new country, so no two runs give quite the same pictures: look at them before you keep them.
-import io, math, os, sys
+import io, json, math, os, sys
 SOURCE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(SOURCE, 'tests', 'helpers'))
 from hearth import Town, HEARTH_URL, ON_TITLE
@@ -246,6 +246,21 @@ def trails(t):
         p = t.pg.evaluate(AT, [q[0], q[1] - 6]); t.pg.mouse.move(p[0], p[1]); t.step(12)
     t.js(CLEAR); t.js(QUIET); t.step(2); save(t, 'hearth_trails.jpg'); t.pg.mouse.move(1118, 628)
     t.pg.evaluate(STAND, [t.js("hMid()") + 30, 191, 0]); t.step(20)
+
+
+# room to breathe (brief 5, part 3): the town in the morning, wheeled out a step: calm grass, the wood stood back, the
+# street's lamps and garden trees at every second gap, and room between the buildings
+SPACE = {'hearth_space.jpg'}
+
+
+def space(t):
+    if ONLY and not ONLY & SPACE: return
+    t.js("for (const u of HU.list) if (u.team !== 0 && u !== HU.cmd) u.gone = true; for (let i = 0; i < 20; i++) tick()")   # (no foes in the picture)
+    t.pg.evaluate(STAND, [t.js("hMid()") - 150, 196, 0]); t.js(DAY); t.pg.mouse.move(640, 300)
+    z0 = t.js("TOWN.zoomD")
+    t.pg.mouse.wheel(0, 240); t.js("render(1)"); t.step(40); t.pg.mouse.move(1118, 628)
+    t.js(CLEAR); t.js(QUIET); t.step(2); save(t, 'hearth_space.jpg')
+    t.js("TOWN.zoomD = %s; TOWN.snap = 1" % json.dumps(z0)); t.pg.evaluate(STAND, [t.js("hMid()") + 30, 191, 0]); t.step(20)
 
 
 # out on the roads: a waystone lit at dusk where the roads cross, the warden come up the road to it; and
@@ -493,10 +508,11 @@ def main():
     witchcraft(t)
     sanctuary(t)
     trails(t)
+    space(t)
     wayside(t)
     brief1(t)
     brief3(t)
-    if ONLY and ONLY <= SAVED | STRONG | SANCT | TRAILS | WAY | B1 | B3 | B4:   # (asked only for these: the rest need not be taken)
+    if ONLY and ONLY <= SAVED | STRONG | SANCT | TRAILS | SPACE | WAY | B1 | B3 | B4:   # (asked only for these: the rest need not be taken)
         if ONLY & B4: brief4(t)
         if ONLY & STRONG: strongholds(t)
         t.done(); return

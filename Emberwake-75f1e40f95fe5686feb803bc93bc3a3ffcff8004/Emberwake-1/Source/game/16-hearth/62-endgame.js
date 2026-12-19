@@ -65,7 +65,7 @@ function hMoonSet(S) {
 // raider breaks one (16-squads.js). At the hearth they tear at its fire
 function hMoonBrain(u) {
   if (u.st !== 'idle') return;
-  if (u.blk && u.blk.hurt && u.team !== (u.blk.own | 0) && !u.blk.open) { u.hack = u.blk; u.hackT = HU.t + 50; }
+  if (u.blk && u.blk.hurt && u.team !== (u.blk.own | 0) && !u.blk.open) { u.hack = u.blk; u.hackT = HU.t + 50; } else { const gb = hGateBeside(u); if (gb) { u.hack = gb; u.hackT = HU.t + 50; } }   // (the wall beside a shut gate: the gate, 12-units.js)
   const hk = u.hackT > HU.t && u.hack && !u.hack.open ? u.hack : null;
   if (hk) { if (hBlockNear(u, hk, (HKIT[u.kit].reach || 10) + 2)) { if (u.cd <= 0) hAttack(u, atan2(clamp(u.y, hk.y0, hk.y1) - u.y, clamp(u.x, hk.x0, hk.x1) - u.x) || 0, null); } else hWalkTo(u, clamp(u.x, hk.x0, hk.x1), clamp(u.y, hk.y0, hk.y1), 1); return; }
   if (u.mrole === 'douser') { hMoonDouserGo(u); return; } if (u.mrole === 'champ' && hMoonChampGo(u)) return;
