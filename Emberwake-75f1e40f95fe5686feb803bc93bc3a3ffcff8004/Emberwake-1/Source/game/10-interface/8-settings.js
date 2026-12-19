@@ -18,7 +18,7 @@ const fxPlain = () => SETTINGS.fx === 'plain' || !!SETTINGS.fpsMode;
 // (7.4) is this the old side-view game: in one of its worlds, or, from the home page, with one of them kept. Its own
 // switches (ATTACK NAMES, CONTROLS, CRAFTING) are shown only then: the Hearth reads none of them
 // (7.6: whether PLAY TOGETHER is offered. The old game always; the hearth game by BALANCE_CONFIG.together, or the address)
-function togetherOn() { return !!BALANCE_CONFIG.together.hearth || !!window.EW_TOGETHER || /[?&]together=1(&|$)/.test(location.search || ''); }
+function togetherOn() { const q = location.search || ''; if (/[?&]together=0(&|$)/.test(q)) return false; return !!BALANCE_CONFIG.together.hearth || !!window.EW_TOGETHER || /[?&]together=1(&|$)/.test(q); }
 // (7.5: how long ago, in the fewest words: for the title's line about the town that is kept)
 function agoWords(at) { const m = floor(max(0, Date.now() - at) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 2880 ? floor(m / 60) + ' h ago' : floor(m / 1440) + ' days ago'; }
 const oldGameOn = () => G.state === 'play' ? !WORLD.hearth : typeof SAVE !== 'undefined' && Array.isArray(SAVE.list) && SAVE.list.some(m => m && !m.hearth);

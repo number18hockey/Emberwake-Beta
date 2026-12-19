@@ -439,6 +439,28 @@ const BALANCE_CONFIG = {
     lampEvery: 2,       // a lamp post at every so many gaps along the far side of the street (it was every one), the lamps past the gates as they were
     treeEvery: 2        // a garden tree behind every so many gaps of the far row (it was every one), set between the lamps
   },
+  // ---- a friend in the town: two wardens, one hearth (16-hearth/98-together.js) ----
+  coop: {
+    raid: .5,           // how much larger a raid is for each friend in the town: with one friend, half as many again
+    hands: 1,           // a friend's hands at a building going up count for this many of the warden's own
+    near: 760,          // how far round a friend the host tells them of who is about, world pixels: a screen and a half
+    hot: 4,             // every so many ticks the host says where everyone stands (15 times a second)
+    cold: 12,           // every so many ticks it says what else about them has changed (5 times a second)
+    folk: 6,            // every so many ticks it says where the townsfolk are (10 times a second)
+    light: 15,          // every so many ticks it says what is in the store, how the fire burns and what hour it is (4 times a second)
+    town: 30,           // every so many ticks it looks whether the town itself has changed (twice a second), and says so if it has
+    noisy: 300,         // a part of the town that changes all the time is said this many ticks apart at most (every 5 seconds)
+    me: 3,              // every so many ticks a friend says where their own warden stands (20 times a second)
+    ease: .35,          // how much of the way to where they were last said to be a figure moves each tick
+    hitMost: 400,       // the most one blow from a friend's game is believed to do, whatever it says
+    revive: 150,        // ticks of the key held over a friend who is down to get them on their feet (2.5 seconds)
+    reviveHp: .4,       // the share of their life they get up with
+    reviveR: 22,        // how near the friend must stand to do it, world pixels
+    downK: 6,           // a fall lasts this many times as long while a friend is on their feet and near enough to come (15 seconds, not 2.5)
+    callLife: 360,      // ticks a friend's call stays marked on the ground (6 seconds)
+    callGap: 120,       // ticks before the same warden can call again (2 seconds)
+    give: [1, 5]        // the two counts the GIVE card offers beside ALL
+  },
   // ---- the village's own life: trades and posts, homes, supper, beasts, who comes up the road, decorations ----
   // (16-hearth/54-trades.js, 55-homes.js, 56-livestock.js, 57-visitors.js, 58-decor.js)
   village: {
@@ -1258,11 +1280,10 @@ const BALANCE_CONFIG = {
   },
   // ---- two wardens in one town (7.6; 10-interface/8-settings.js togetherOn) ----
   together: {
-    // hearth: whether the hearth game shows PLAY TOGETHER (the title's board and the pause menu's row). Two browsers were put
-    // in one town to see: a guest is sent the town's books every two seconds, but keeps a warden the host cannot see and
-    // fights foes of their own, and nothing they do reaches the host. Until a town is truly shared it is put away; the code
-    // is kept, and ?together=1 on the page's address shows the buttons to whoever wants to try what there is
-    hearth: false,
+    // hearth: whether the hearth game shows PLAY TOGETHER (the title's board and the pause menu's row). It was put away
+    // while a guest was only sent the town's books; a town is now truly shared (16-hearth/98-together.js: one store, one
+    // day, each other's wardens, the same foes), so it is offered. ?together=0 on the page's address puts it away again
+    hearth: true,
     // (9.10; 12-playing-together/2-game-codes.js sigDark) PLAY TOGETHER, after this many ms with no message board answering,
     // says co-op can't connect from this network, and stops dialing the boards
     giveUp: 10000,

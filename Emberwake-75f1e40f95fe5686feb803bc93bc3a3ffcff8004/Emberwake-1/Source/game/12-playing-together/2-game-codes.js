@@ -259,7 +259,6 @@ function sigTick() {
       SIG.sayT = now;
       const n = [...COOP.peers.values()].filter(P => P.ok).length;
       sigSend({ t: 'host', n: coopName(), mode: SIG.mode || 'world', w: SIG.mode === 'br' || SIG.mode === 'wilds' ? '' : WORLD.name, v: NETV, gv: GAME_VERSION + 'v' + NETV, full: n >= brMaxG() ? 1 : 0 });
-      if (WORLD.hearth) sendAll({ t: 'htown', town: hearthSave() });
     }
     for (const [g, P] of SIG.guests) if (COOP.peers.get(P.id) !== P && !P.ok && now - P.connT > 30000) SIG.guests.delete(g);
     if (!SIG.viaRoom && NET.room && !window.EW_BROKERS && !COOP.peers.size) { const c = SIG.code, md = SIG.mode; sigStart(c, 'host', sigHostMsg); SIG.mode = md; }
@@ -368,9 +367,10 @@ function drawCoopPanel(c) {
   if (!ok) { noL.forEach((l, i) => drawText(c, l, fx, ty + i * 9, '#ffb347')); return; }
   sigHost('world');
   drawText(c, 'YOUR NAME', fx, ty + round((S.fh - 8) / 2), '#b9bdd0'); const el = domBig(domBox('hname', fx + 62, ty, min(140, w - 62), S.fh, { input: true, val: FORM.nick || G.nick || 'WAKER' })); const nm = cleanName(el.value); if (nm && nm !== FORM.nick) { FORM.nick = nm; if (G.p) G.p.name = nm; } ty += S.fh + 8;
+  if (WORLD.hearth && !COOP.defTouched) COOP.defaultPermission = 'partner';   // (a town is kept together: 16-hearth/98-together.js)
   drawText(c, 'NEW JOIN DEFAULT', fx, ty + 5, '#b9bdd0');
   pbtn(c, fx + w - 150, ty, 150, S.fh, COOP.defaultPermission.toUpperCase(), () => {
-    COOP.defaultPermission = COOP.defaultPermission === 'visitor' ? 'spectator' : COOP.defaultPermission === 'spectator' ? 'partner' : 'visitor';
+    COOP.defTouched = 1; COOP.defaultPermission = COOP.defaultPermission === 'visitor' ? 'spectator' : COOP.defaultPermission === 'spectator' ? 'partner' : 'visitor';
   }, { hint: 'Default permission for players joining for the first time.' });
   ty += S.fh + 8;
   drawText(c, 'YOUR GAME CODE', fx, ty, '#b9bdd0'); ty += 10;

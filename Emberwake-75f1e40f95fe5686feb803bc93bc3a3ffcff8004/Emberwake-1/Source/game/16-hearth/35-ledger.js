@@ -43,8 +43,8 @@ const HLED_KEY = { KeyB: 'build', KeyT: 'town', KeyK: 'army', KeyF: 'forge', Key
 // (6.5) the key table: every key a line names is read from here, never written into the line, so a line can't name the
 // wrong key again. The ledger's tabs are HLED_KEY's; the rest are HKEY's, which the tick (15-warden.js), the order
 // wheel (6-army.js) and hearthKey read too. On a phone: the button, or the ledger's tab, by its name
-const HKEY = { use: 'KeyE', salve: 'KeyH', pot: 'KeyG', orders: 'KeyQ', map: 'KeyM', board: 'Tab', realm: 'KeyR', turn: 'KeyR', view: 'Tab', people: 'KeyL' };   // (map: the board, at its map; board: on it, the other page, the war table. 6.8: 97-map.js)
-const HKEY_PHONE = { use: 'USE', salve: 'HEAL', pot: 'POT', orders: 'COMMAND', map: 'MAP', board: 'WAR TABLE', realm: 'REALM', view: 'COMMAND', build: 'BUILD', town: 'TOWN', army: 'ARMY', forge: 'FORGE & MAGIC', upgrades: 'UPGRADES', quests: 'QUESTS', people: 'TOWN, PEOPLE' };
+const HKEY = { use: 'KeyE', salve: 'KeyH', pot: 'KeyG', orders: 'KeyQ', map: 'KeyM', board: 'Tab', realm: 'KeyR', turn: 'KeyR', view: 'Tab', people: 'KeyL', give: 'KeyN', call: 'KeyY' };   // (map: the board, at its map; board: on it, the other page, the war table. 6.8: 97-map.js. give, call: with a friend in the town, 98-together.js)
+const HKEY_PHONE = { use: 'USE', salve: 'HEAL', pot: 'POT', orders: 'COMMAND', map: 'MAP', board: 'WAR TABLE', realm: 'REALM', view: 'COMMAND', build: 'BUILD', town: 'TOWN', army: 'ARMY', forge: 'FORGE & MAGIC', upgrades: 'UPGRADES', quests: 'QUESTS', people: 'TOWN, PEOPLE', give: 'GIVE', call: 'CALL' };
 function hKeyCode(what) { if (HKEY[what]) return HKEY[what]; for (const k in HLED_KEY) if (HLED_KEY[k] === what) return k; return ''; }
 // the key's own letter as a keycap shows it ('B', 'TAB'), and the word a line uses (a phone's button name instead)
 const hKeyLetter = what => { const k = hKeyCode(what); return k.startsWith('Key') ? k.slice(3) : k.toUpperCase(); };
@@ -471,6 +471,8 @@ function hLogPut(L, most, text, col, d, h) {
 // (the rows of the KEYS page: each key by the key table's own letter, and what it does)
 function hLedKeyRows() {
   const L = hKeyLetter; return [['WALKING AND FIGHTING', [['W A S D', 'walk'], ['SHIFT', 'run'], ['LEFT MOUSE', 'strike: the third in a row is heavy'], ['RIGHT MOUSE', 'guard'], ['SPACE', 'roll'], [L('use'), 'use; hold it to work'], [HSPELL_CAP.join(' '), 'the four spells to hand'], [L('salve'), 'a salve'], [L('pot'), 'throw a fire pot']]],   // (6.5: the key table's own letters)
+    // (with a friend in the town: 98-together.js. Under the first column on a keyboard; a phone has the plate's own buttons)
+    ...(togetherOn() && !mobileDevice ? [['WITH A FRIEND', [[L('give'), 'hand them what you carry'], [L('call'), 'call them to you'], ['ENTER', 'say something']]]] : []),
     ['THE TOWN', [[L('build'), 'build'], [L('town'), 'the town: stores, and people (' + L('people') + ')'], [L('army'), 'the army'], [L('forge'), 'forge & magic'], [L('upgrades'), 'upgrades'], [L('quests'), 'quests'], [L('map'), 'the map (' + L('board') + ' on it: the war table)'], [L('realm'), 'the realm']]],
     ['COMMAND', [[L('orders') + ' (hold)', 'the order wheel'], ['1 2 3, 4, 0', 'a squad, the pack, all'], [L('view'), 'look down on the field'], ['DRAG', 'from above: choose squads in a box'], ['SHIFT CLICK', 'a squad: add it to those chosen'], ['ESC', 'put away, shut, or the menu'], ['1x 2x 3x', 'how fast the day goes (top right)']]]];
 }

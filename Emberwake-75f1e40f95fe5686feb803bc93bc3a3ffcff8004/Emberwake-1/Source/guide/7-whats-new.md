@@ -2,6 +2,20 @@
 
 Newest first.
 
+## Two wardens, one town: co-op that shares the whole town
+
+- **It works now.** **JOIN A FRIEND** and **HOST A WORLD** are back on the title. Before, a friend was only sent a copy of the town's books: they could not see the host's warden, fought foes of their own, and nothing they did reached the host.
+- **One town.** The store, the buildings, the fire, the people, the soldiers, the hour of the day, the foes and what the land gives are the same in both games. A blow from either of you counts for both.
+- **GIVE.** A plate for each friend sits under the corner map: their name, their life, where they are. **GIVE** (or **N**) hands them what you carry: any material, salves, fire pots, by 1, 5 or all. What does not fit comes back.
+- **CALL and talk.** **CALL** (or **Y**) marks where you stand in your friend's game. **Enter** lets you say something, shown in both games' news.
+- **Raise a fallen friend.** A warden who falls near a friend lies for about fifteen seconds. Hold **E** by them to get them up where they fell, with what they carried.
+- **The game changes to suit.** The day runs at 1x and nothing stops it, nobody rests until dawn, raids are half as large again for each friend, and a friend's hands at a building count.
+- **Each their own.** Your pack, arms, salves and life are yours. A friend comes back to a town with what they left it with.
+- **What stays the host's.** Squads and their orders, the council, the war table, and the town's save.
+- **Roles.** A friend joins as a partner. The host can make them a visitor (no building) or a spectator in **PLAY TOGETHER**.
+
+![A friend in the town: their plate under the map with GIVE and CALL, and the card that hands over what you carry](pictures/hearth_together.jpg)
+
 ## A calmer screen: one top bar, one kind of plate, and words that always have a backing
 
 - **One top bar.** The bar along the top is plain dark oak with one iron line under it. On a wide screen every store fits in a single row, so nothing drops to a second line or is cut short.

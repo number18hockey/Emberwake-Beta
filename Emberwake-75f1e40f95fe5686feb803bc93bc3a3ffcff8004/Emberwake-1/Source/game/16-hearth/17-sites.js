@@ -313,7 +313,7 @@ function hPreyBrain(u) {
 function hAmbTick() {
   hNightTick();   // (the night roads: a band for so far walked in the dark, heard before it comes. 71-danger.js)
   const c = HU.cmd, A = HSITE; if (!c || HU.t % 45 || c.st === 'down') return;
-  A.amb = A.amb.filter(u => { if (u.gone || u.dead) return false; if (hDist(u, c) > 860 && !u.onScreen) { u.gone = true; return false; } return true; });
+  A.amb = A.amb.filter(u => { if (u.gone || u.dead) return false; if (hDist(u, c) > 860 && !u.onScreen && !hCoNearAny(u, 860)) { u.gone = true; return false; }   /* (nor while a friend is by it: 98-together.js) */ return true; });
   if (A.amb.length >= 13 || HU.t < A.ambT) return; A.ambT = HU.t + 200 + ((Math.random() * 380) | 0);
   const a = Math.random() * TAU, d = 400 + Math.random() * 130, x = c.x + cos(a) * d, y = c.y + sin(a) * d * .68;
   if (!hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
@@ -342,7 +342,7 @@ function hOutlaws(x, y, n, ring, list) {
 // ---------------- a tick of all this ----------------
 function hSitesTick() {
   const c = HU.cmd; if (!c || !HC.k) return; hAmbTick(); hCastlesTick(); if (HU.t % 30) return;
-  const pts = [[c.x, c.y]]; for (const q of HARMY.q) if (q.n && q.ord !== 'follow') pts.push([q.cx, q.cy]);
+  const pts = [[c.x, c.y]]; for (const q of HARMY.q) if (q.n && q.ord !== 'follow') pts.push([q.cx, q.cy]); hCoPts(pts);   /* (and round a friend's warden: 98-together.js) */
   for (const s of HC.sites) {
     let d = 1e9; for (const p of pts) d = min(d, hypot(p[0] - s.x, p[1] - s.y)); const V = HSITE.live[s.id];
     if (!V) { if (d < 760) hSiteSpawn(s); continue; } if (d > 1150) { if (d > 2300 || !hSiteBusy(V)) hSiteDespawn(s); continue; } if (!V.n0) continue;   // (never while one of its own is hurt or chased, unless you are far off, as after fast travel: 71-danger.js)
