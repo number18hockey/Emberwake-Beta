@@ -84,7 +84,7 @@ function hGrimSpells(c, x, y, w, h, W) {
     const cx = x + b * (cw + 4), L = HSPELL_K.filter(k => HSPELL[k].p === p); hHead(c, cx, ty, cw, HPATH[p].n, HPATH[p].col);
     L.forEach((k, i) => {
       const D = HSPELL[k], ry = ty + 12 + i * rh, kn = W.known.includes(k), sl = W.slot.indexOf(k), on = HGRIM.pick === k, hv = inR(cx, ry, cw, rh - 3);
-      hPlate(c, cx, ry, cw, rh - 3, 'inset');
+      hPlate(c, cx, ry, cw, rh - 3, 'row');
       if (on || hv) { c.fillStyle = on ? 'rgba(255,211,90,.14)' : 'rgba(255,236,200,.06)'; c.fillRect(cx + 1, ry + 1, cw - 2, rh - 5); }
       c.fillStyle = kn ? D.col : HUI.ir[4]; c.fillRect(cx, ry, 2, rh - 3);
       c.globalAlpha = kn ? 1 : .5; c.drawImage(kn ? hSpellIc(k) : HWIC.unknown, cx + 5, ry + 4); c.globalAlpha = 1;
@@ -138,7 +138,7 @@ function hGrimRunes(c, x, y, w, h, W) {
     hHead(c, x, ly, lw, on === 'w' ? 'FOR A BLADE' : 'FOR A COAT', HUI.gold, on === 'w' ? (cutOK ? 'cut at the forge, at home' : 'the town needs a bloomery') : ''); ly += 12;
     for (const k of HRUNE_K) {
       const R = HRUNE[k]; if (R.on !== on) continue; const kn = W.runes.includes(k), mine = W.rune[on] === k, army = W.arun[on] === k, hv = inR(x, ly, lw, rh - 2);
-      hPlate(c, x, ly, lw, rh - 2, 'inset'); c.fillStyle = kn ? R.col : HUI.ir[4]; c.fillRect(x, ly, 2, rh - 2);
+      hPlate(c, x, ly, lw, rh - 2, 'row'); c.fillStyle = kn ? R.col : HUI.ir[4]; c.fillRect(x, ly, 2, rh - 2);
       c.globalAlpha = kn ? 1 : .4; c.drawImage(HWIC['r' + R.g], x + 5, ly + 3); c.globalAlpha = 1;
       const bwid = 38, bx2 = x + lw - bwid * 2 - 7; drawText(c, kn ? R.n : '? ? ?', x + 14, ly + 3, kn ? R.col : HUI.mute);
       // (6.3: what it does, whole, on the line under its name and its buttons: a little smaller where it must be, never cut;
@@ -162,7 +162,7 @@ function hGrimBrews(c, x, y, w, h, W) {
   hHead(c, x, y, lw, 'THE CAULDRON', HUI.gold, near ? 'one is at hand' : 'by your hearth, or a witch\'s'); let ly = y + 12;
   for (const k of HBREW_K) {
     const B = HBREW[k], n = W.brews[k] | 0, done = B.ink && W.known.includes(B.ink), hv = inR(x, ly, lw, rh - 2);
-    hPlate(c, x, ly, lw, rh - 2, 'inset'); c.fillStyle = B.col; c.fillRect(x, ly, 2, rh - 2);
+    hPlate(c, x, ly, lw, rh - 2, 'row'); c.fillStyle = B.col; c.fillRect(x, ly, 2, rh - 2);
     const three = rh >= 30, ny = three ? 2 : 3;   // (room for three lines: the name, what it takes, and where to find what is lacking)
     c.drawImage(B.ink ? HWIC.lore : HWIC.brew, x + 5, ly + ny); drawText(c, B.n, x + 16, ly + ny, done ? HUI.mute : B.col); if (!B.ink && n) drawText(c, 'x' + n, x + 20 + textW(B.n), ly + ny, HUI.text);
     const bwid = 38, bx2 = x + lw - (B.ink ? bwid : bwid * 2 + 3) - 4, by2 = ly + round((rh - 2 - 12) / 2);
@@ -233,11 +233,11 @@ function hGrimBeasts(c, x, y, w, h, W) {
 // ---------------- over the world ----------------
 // the four spells to hand, and the essence: over your wounds. A press on a slot casts it at the nearest foe. Returns its height
 function hSpellStrip(c, x, y, box) {
-  const W = HS.witch; if (!hWitchOn()) return 0; const w = 162, h = 23, t = HU.t, mob = mobileDevice, low = t - HWITCH.lowT < 40 && (G.time >> 3) & 1;
-  hPlate(c, x, y, w, h, 'card'); box(x, y, w, h);
+  const W = HS.witch; if (!hWitchOn()) return 0; const w = HUD_COLW, h = 23, t = HU.t, mob = mobileDevice, low = t - HWITCH.lowT < 40 && (G.time >> 3) & 1;
+  hPlate(c, x, y, w, h, 'hud'); box(x, y, w, h);
   const sw = 38;
   for (let i = 0; i < 4; i++) {
-    const sx = x + 3 + i * (sw + 1), sy = y + 3, k = W.slot[i], D = k && HSPELL[k], cd = k ? HWITCH.cd[k] | 0 : 0, poor = D && W.ess < hSpellCost(D) && !hSatStuff(D), hv = inR(sx, sy, sw, 13);   // (9.11: not poor with a find to burn for it: 88-satchel.js)
+    const sx = x + 4 + i * (sw + 1), sy = y + 3, k = W.slot[i], D = k && HSPELL[k], cd = k ? HWITCH.cd[k] | 0 : 0, poor = D && W.ess < hSpellCost(D) && !hSatStuff(D), hv = inR(sx, sy, sw, 13);   // (9.11: not poor with a find to burn for it: 88-satchel.js)
     c.fillStyle = HUI.ink; c.fillRect(sx, sy, sw, 13); c.fillStyle = hv ? '#2a2236' : '#17121e'; c.fillRect(sx + 1, sy + 1, sw - 2, 11);
     if (D) {
       c.globalAlpha = cd > 0 || poor ? .45 : 1; c.drawImage(hSpellIc(k), sx + 2, sy + 2); c.globalAlpha = 1;
@@ -251,7 +251,7 @@ function hSpellStrip(c, x, y, box) {
     if (hv) TOWN.tip = D ? [[D.n, D.col, hSpellIc(k)], [hSpellCost(D) + ' essence' + (cd > 0 ? ', ready in ' + r1(cd / 60) + 's' : poor ? ': not enough essence' : hSatShort(D)), cd > 0 || poor ? HUI.bad : HUI.paper], [(mob ? 'touch' : kc + ', or click') + ': cast it at the nearest foe' + (mob ? '' : ' (' + kc + ' casts at the pointer)'), HUI.dim]] : [['AN EMPTY SLOT', HUI.mute], ['the grimoire (' + hGrimKey() + ') puts a spell here', HUI.dim]];
   }
   const ek = W.ess / hEssMax(); c.drawImage(HWIC.ess, x + 3, y + 16); hBar(c, x + 11, y + 18, w - 40, 2, ek, low ? '#ff9a8a' : '#c58cf2', { dark: '#7a4aa8', shine: ek >= 1 }); hEssTicks(c, x + 11, y + 18, w - 40); HSPX.strip = [x, y, w, h];   // (each spell's cost on the bar: 75-spells.js)
-  const s = String(floor(W.ess)); drawText(c, s, x + w - 4 - textW(s), y + 15, low ? HUI.bad : '#d8c8f0');
+  const s = String(floor(W.ess)); drawText(c, s, x + w - 5 - textW(s), y + 15, low ? HUI.bad : HUI.text);
   if (inR(x, y + 15, w, 8)) TOWN.tip = [['ESSENCE  ' + floor(W.ess) + ' of ' + hEssMax(), '#c58cf2', HWIC.ess], ['spells are paid in it (the marks: what each costs).', HUI.paper], ['it fills by itself, faster after dark,', HUI.paper], ['and twice as fast by the old stones', HUI.paper]];
   return h;
 }

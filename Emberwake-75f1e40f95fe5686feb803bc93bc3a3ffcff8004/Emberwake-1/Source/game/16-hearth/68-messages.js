@@ -184,9 +184,9 @@ function hToast(title, sub, col, ic, o) {
 function hToastDraw(c, x, y, w) {
   const T = HUI.toasts; if (!T.length || !HMSG.toastOn || hMsgStage() !== 'toast') return null; const q = T[0], C = hMsgCfg();
   const a = clamp(min(q.t / 14, (C.toast - q.t) / 30), 0, 1), subs = q.sub ? wrapText(hNumTidy(q.sub), w - 30) : [], tls = wrapText(hNumTidy(q.title), w - 30), tn = tls.length - 1;   // (6.3: the title whole, on two lines if it must; 6.6: no raw number)
-  const tw = max(...tls.map(l => textW(l)), ...subs.map(l => textW(l))), bw = min(w, tw + 32), h = max(19, 15 + tn * 9 + subs.length * 9), ty = round(y + (1 - min(1, q.t / 14)) * -6);
-  // (sealed, like a letter: its picture pressed into wax of its own colour)
-  c.globalAlpha = a; hPlate(c, x, ty, bw, h, 'card', q.col); hSeal(c, x + 12, ty + round(h / 2), 7, q.ic, hWax(q.col));
+  const tw = max(...tls.map(l => textW(l)), ...subs.map(l => textW(l))), bw = mobileDevice ? min(w, tw + 32) : w, h = max(19, 15 + tn * 9 + subs.length * 9), ty = round(y + (1 - min(1, q.t / 14)) * -6);
+  // (a plate of the column, as wide as it at a desk, under a line of its own colour; its picture beside its words)
+  c.globalAlpha = a; hPlate(c, x, ty, bw, h, 'hud', q.col); if (q.ic) c.drawImage(q.ic, x + 12 - (q.ic.width >> 1), ty + round((h - q.ic.height) / 2));
   tls.forEach((l, i) => textS(c, l, x + 24, ty + 5 + i * 9, q.col)); subs.forEach((l, i) => drawText(c, l, x + 24, ty + 15 + tn * 9 + i * 9, HUI.paper)); c.globalAlpha = 1;
   return [x, ty, x + bw, ty + h, a];
 }

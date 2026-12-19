@@ -273,7 +273,7 @@ function hLedLegacy(c, x, y, w, h) {
   for (const k in BALANCE_CONFIG.rekindle.heir) {
     // (6.3: what an heirloom does, whole: the row as tall as its lines. 9.8: its name wraps too, never cut; its price in embers, spelled out on its tip)
     const D = BALANCE_CONFIG.rekindle.heir[k], lv = hHeirLv(k), cost = D.cost[lv], N = HHEIR_N[k], bw = 46, tw = rw - bw - 10, nl = wrapText(N[0] + (lv ? ' ' + HROMAN[lv] : ''), tw), dl = wrapText(N[1](D) + (lv ? ' (x' + lv + ')' : ''), tw), rh = 8 + (nl.length - 1 + dl.length) * 9; if (ry + rh > y + h) break;
-    hPlate(c, rx, ry, rw, rh, 'inset'); nl.forEach((l, j) => textS(c, l, rx + 4, ry + 1 + j * 9, lv ? HUI.gold : HUI.dim)); dl.forEach((l, j) => drawText(c, l, rx + 4, ry + 9 + (nl.length - 1 + j) * 9, HUI.mute));
+    hPlate(c, rx, ry, rw, rh, 'row'); nl.forEach((l, j) => textS(c, l, rx + 4, ry + 1 + j * 9, lv ? HUI.gold : HUI.dim)); dl.forEach((l, j) => drawText(c, l, rx + 4, ry + 9 + (nl.length - 1 + j) * 9, HUI.mute));
     if (cost === undefined) drawText(c, 'ALL', rx + rw - 22, ry + 5, HUI.good); else { const lack = (H.embers | 0) < cost, say = cost + ' embers, of the ' + (H.embers | 0) + ' banked' + (lack ? ': not enough' : ''); hBtn(c, rx + rw - bw - 2, ry + 2, bw, 13, String(cost), () => hHeirBuy(k), { icon: HICON.ember, off: lack, main: !lack, why: lack ? say : '', tag: 'btn:heir ' + k, tip: [[N[0], HUI.gold], [say, lack ? HUI.bad : HUI.paper]] }); }
     ry += rh + 2;
   }

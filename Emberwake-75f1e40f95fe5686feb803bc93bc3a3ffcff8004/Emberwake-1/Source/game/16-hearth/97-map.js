@@ -30,8 +30,8 @@ function hMapOpen() { const M = HMAP, u = HU.cmd; hDockSeen('map'); if (M.z < 0)
 // the tabs along the top of the board: returns where they end
 function hBoardTabs(c) {
   const mob = mobileDevice, T = HWT, x0 = 8, mw = mob ? 40 : 58, tw = mob ? 72 : 104;   // (wide enough, off a phone, for each tab to show its key)
-  hBtn(c, x0, 4, mw, 12, 'MAP', () => { if (T.tab === 'table') hBoardTab('map'); }, { on: T.tab !== 'table', icon: HUI_IC.map, key: hKeyLetter('map'), tag: 'btn:page map', tip: [['THE MAP', HUI.gold, HUI_IC.map], ['the country about you: its roads and rivers, the places you know, the task at hand, and what folk say is out there', HUI.dim], ...(mob ? [] : [['key: M (and again, or Esc: shut it)', HUI.mute]])] });
-  hBtn(c, x0 + mw + 3, 4, tw, 12, 'WAR TABLE', () => { if (T.tab !== 'table') hBoardTab('table'); }, { on: T.tab === 'table', icon: HUI_IC.sword, key: hKeyLetter('board'), tag: 'btn:page table', tip: [['THE WAR TABLE', HUI.gold, HUI_IC.sword], ['the whole country: who holds what, and where a squad could be sent without you', HUI.dim], ...(mob ? [] : [['key: TAB, on the map', HUI.mute]])] });
+  hBtn(c, x0, 4, mw, 12, 'MAP', () => { if (T.tab === 'table') hBoardTab('map'); }, { flat: 1, on: T.tab !== 'table', icon: HUI_IC.map, key: hKeyLetter('map'), tag: 'btn:page map', tip: [['THE MAP', HUI.gold, HUI_IC.map], ['the country about you: its roads and rivers, the places you know, the task at hand, and what folk say is out there', HUI.dim], ...(mob ? [] : [['key: M (and again, or Esc: shut it)', HUI.mute]])] });
+  hBtn(c, x0 + mw + 3, 4, tw, 12, 'WAR TABLE', () => { if (T.tab !== 'table') hBoardTab('table'); }, { flat: 1, on: T.tab === 'table', icon: HUI_IC.sword, key: hKeyLetter('board'), tag: 'btn:page table', tip: [['THE WAR TABLE', HUI.gold, HUI_IC.sword], ['the whole country: who holds what, and where a squad could be sent without you', HUI.dim], ...(mob ? [] : [['key: TAB, on the map', HUI.mute]])] });
   return x0 + mw + tw + 6;
 }
 

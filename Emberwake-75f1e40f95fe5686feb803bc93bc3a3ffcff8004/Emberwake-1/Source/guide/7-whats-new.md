@@ -2,6 +2,18 @@
 
 Newest first.
 
+## A calmer screen: one top bar, one kind of plate, and words that always have a backing
+
+- **One top bar.** The bar along the top is plain dark oak with one iron line under it. On a wide screen every store fits in a single row, so nothing drops to a second line or is cut short.
+- **One kind of plate.** The command column, your health and spells, the corner map, a prompt over the world: all of them are the same dark plate with one lit edge. Before, each had a look of its own.
+- **Words on a backing.** The news down the left and the line a banner says now always stand on a dark strip. They used to be drawn straight onto the grass, where pale ground hid them.
+- **The dock.** Each button carries its key inside it (*BUILD B*, *TOWN T*), and the dock is one strip. A building's card now opens above the dock and no longer covers it.
+- **Books.** In the ledger, the grimoire and the realm's book, the open tab has an ember line under it, the row under the pointer is lit, and the chosen row keeps its mark.
+- **Out of each other's way.** A long banner and a raid's warning no longer lie over the task note or the map: each steps aside for what is already there.
+- **Nothing moved.** Every button is where it was and does what it did, and every key is the same.
+
+![The town with the new screen: the oak bar with every store in one row, the task note, the command column and the dock](pictures/hearth_ui.jpg)
+
 ## Room to breathe: calmer grass, less clutter, the wood stood back, and a gap between buildings
 
 - **Calm grass.** The ground was grainy: every pixel a different green, with dark specks, flowers and pale tufts all over it. It is now painted in soft patches. There are about a sixth of the specks and flowers there were, and well under half the grain.

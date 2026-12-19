@@ -305,7 +305,7 @@ function hLedBuildings(c, x, y, w, h) {
   pscroller({ x, y: y + 11, w, h: vis * rh }, rows, vis); const top = UI.scroll;
   keys.slice(top * cols, (top + vis) * cols).forEach((key, i) => {
     const bx = x + (i % cols) * (cw + 4), by = y + 11 + floor(i / cols) * rh, L = S.lots[key], hv = inR(bx, by, cw, rh - 2), [s, col] = hJobHouseWord(key), nm = key === '0p' ? 'THE HEARTH' : L.up && !L.lv ? HB[L.k].lv[0].n : hDef(L).n;
-    hPlate(c, bx, by, cw, rh - 2, 'inset'); if (hv) { c.fillStyle = 'rgba(255,211,90,.09)'; c.fillRect(bx, by, cw, rh - 2); c.fillStyle = HUI.gold; c.fillRect(bx, by, 1, rh - 2); }
+    hRow(c, bx, by, cw, rh - 2, hv ? 1 : 0);
     hThumb(c, key === '0p' ? hHearthSpr() : hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), bx + 2, by + 1, 24, rh - 4);
     textS(c, fitText(nm, cw - 34), bx + 30, by + 1, HUI.gold); drawText(c, fitText(s, cw - 34), bx + 30, by + 9, col);
     if (hv) TOWN.tip = key === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], [s, HUI.dim], ['its card: raising it, and what it needs', HUI.mute]] : [...hLotTip(key, L), ['its card: ' + (hJob(HB[L.k]) ? 'its hands, ' : '') + 'raising it, taking it down', HUI.mute]];

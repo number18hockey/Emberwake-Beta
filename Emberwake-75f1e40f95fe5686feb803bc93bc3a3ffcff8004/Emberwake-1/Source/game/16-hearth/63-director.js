@@ -130,7 +130,7 @@ function hRivalRest(r) {
 function hQuietHud(c, y) {
   const S = HS; if (!S || S.raid) return 0; const mh = hMoonHud(c, y); if (mh) return mh;
   if (!S.lit || !hModeK('raids')) return 0; const why = hRaidWhy(); if (!why) return 0; const W = HQUIET_W[why], s = 'RAIDS: ' + W[0].toUpperCase(), uw = VS.uw, w = textW(s) + 16, x = round((uw - w) / 2);
-  hPlate(c, x - 4, y, w + 8, 13, 'card', '#8b8fa3'); textC(c, s, uw / 2, y + 3, '#c9c5d8', 1, textS); if (inR(x, y, w, 13)) TOWN.tip = [['RAIDS: QUIET', '#c9c5d8'], [W[1], HUI.paper]]; return 16;
+  hPlate(c, x - 4, y, w + 8, 13, 'hud', '#8b8fa3'); textC(c, s, uw / 2, y + 3, '#c9c5d8', 1, textS); if (inR(x, y, w, 13)) TOWN.tip = [['RAIDS: QUIET', '#c9c5d8'], [W[1], HUI.paper]]; return 16;
 }
 // the realm takes note: after a second sack, a House you are sworn to sends soldiers, or a cart, with a word why
 function hHouseHelp() {

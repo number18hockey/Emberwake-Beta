@@ -154,7 +154,7 @@ function hCraftRowLay(key, w) {
 const hCraftRowH = (key, w) => hCraftRowLay(key, w).h;
 function hCraftRow(c, x, y, w, h, key) {
   const C = HS.craft, L = hCraftRowLay(key, w), on = C.study === key, W = hCraftWays(key), tip0 = TOWN.tip;
-  hPlate(c, x, y, w, h, 'inset'); if (on) { c.fillStyle = 'rgba(255,211,90,.07)'; c.fillRect(x, y, w, h); }
+  hRow(c, x, y, w, h, on ? 2 : 0);
   c.globalAlpha = .28; hThumb(c, hCraftPic(key), x + 2, y + 1, 26, min(h - 2, 21)); c.globalAlpha = 1; c.drawImage(HUI_IC.lock, x + 11, y + 6);
   textS(c, L.nm, x + 32, y + 3, on ? HUI.gold : HUI.text);
   let ly = y + 13; for (const l of L.lines) { drawText(c, l, x + 32, ly, on ? HUI.gold : HUI.dim); ly += 9; }

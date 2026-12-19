@@ -52,7 +52,7 @@ function drawRealmBook(c) {
   hPlaque(c, x + w / 2, y - 5, 'THE REALM');
   hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { closeUI(); sfx('ui'); });
   const ics = [hRIc('talk'), HUI_IC.crown, hRIc('banner'), HUI_IC.coin, HUI_IC.fire], tw = min(68, floor((w - (w < 400 ? 34 : 100)) / HR_TABS.length)); let tx = x + 8;
-  HR_ORDER.forEach(i => { const t = HR_TABS[i]; hBtn(c, tx, y + 9, tw, 13, t, () => { HRUI.tab = i; UI.scroll = 0; if (!i) { R.un = 0; HRUI.back = 0; } sfx('ui'); }, { on: HRUI.tab === i, icon: ics[i], tag: 'btn:realm ' + t.toLowerCase() }); tx += tw + 4; });
+  HR_ORDER.forEach(i => { const t = HR_TABS[i]; hBtn(c, tx, y + 9, tw, 13, t, () => { HRUI.tab = i; UI.scroll = 0; if (!i) { R.un = 0; HRUI.back = 0; } sfx('ui'); }, { flat: 1, on: HRUI.tab === i, icon: ics[i], tag: 'btn:realm ' + t.toLowerCase() }); tx += tw + 4; });
   if (R.un && HRUI.tab) hRealmBadge(c, x + 8, y + 9, tw, 13);
   { const s = String(R.ag), rx = x + w - 24 - textW(s) - 12; if (rx > tx + 2) { c.drawImage(HUI_IC.coin, rx, y + 12); textS(c, s, rx + 11, y + 12, HR_AG); if (inR(rx, y + 10, textW(s) + 12, 11)) TOWN.tip = hSilverTip(); } }
   const bx = x + 8, by = y + 28, bw = w - 16, bh = h - 44;
@@ -78,7 +78,7 @@ function hRealmLead() {
 function hRealmTalk(c, x, y, w, h) {
   const R = HS.realm, chs = [['ALL', 'all', 'everything said in the realm'], ['REALM', 'realm', 'news, boasts, wars, and what they make of you'], ['TRADE', 'trade', 'offers to sell and to buy, and the auction block']];
   if (R.me.h >= 0) chs.push(['HOUSE', 'house', 'the wardens of ' + HHOUSE[R.me.h].n.toLowerCase() + ', among themselves']); else if (HRUI.ch === 'house') HRUI.ch = 'all';
-  let cx = x; for (const [n, k, d] of chs) { hBtn(c, cx, y, 44, 12, n, () => { HRUI.ch = k; HRUI.back = 0; sfx('ui'); }, { on: HRUI.ch === k, col: k === 'house' ? HHOUSE[R.me.h].col : HR_CH[k], tag: 'btn:realm ch ' + k, tip: [[n, HUI.gold], [d, HUI.dim]] }); cx += 47; }
+  let cx = x; for (const [n, k, d] of chs) { hBtn(c, cx, y, 44, 12, n, () => { HRUI.ch = k; HRUI.back = 0; sfx('ui'); }, { flat: 1, on: HRUI.ch === k, col: k === 'house' ? HHOUSE[R.me.h].col : HR_CH[k], tag: 'btn:realm ch ' + k, tip: [[n, HUI.gold], [d, HUI.dim]] }); cx += 47; }
   { const s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase();   // (the town's own day and hour, as the bar at the top has them: one calendar)
     if (cx + textW(s) + 6 < x + w) drawText(c, s, x + w - textW(s), y + 3, HUI.mute); }
   // (6.14) what touches you, first: one line over the talk, with its button
@@ -188,7 +188,7 @@ const hRealmAmts = g => HRP[g] <= 1.2 ? [10, 20, 50, 100, 200] : HRP[g] <= 5 ? [
 const hPriceWord = (k, f) => k === 's' ? (f < .85 ? 'cheap' : f < .97 ? 'a little cheap' : f < 1.03 ? 'fair' : f < 1.2 ? 'a little dear' : 'dear') : (f < .85 ? 'mean' : f < .97 ? 'a little low' : f < 1.03 ? 'fair' : f < 1.2 ? 'a little high' : 'generous');
 function hRealmMarket(c, x, y, w, h) {
   const R = HS.realm, tabs = [['OFFERS', 'what the wardens are selling, and what they want'], ['YOUR OFFERS', 'the realm\'s prices, and offers of your own'], ['THE BLOCK', 'the auction block']];
-  let bx = x; tabs.forEach(([n, d], i) => { const bw = textW(n) + 14; hBtn(c, bx, y, bw, 12, n, () => { HRUI.mk = i; UI.scroll = 0; sfx('ui'); }, { on: HRUI.mk === i, tag: 'btn:realm mk ' + i, tip: [[n, HUI.gold], [d, HUI.dim]] }); bx += bw + 3; });
+  let bx = x; tabs.forEach(([n, d], i) => { const bw = textW(n) + 14; hBtn(c, bx, y, bw, 12, n, () => { HRUI.mk = i; UI.scroll = 0; sfx('ui'); }, { flat: 1, on: HRUI.mk === i, tag: 'btn:realm mk ' + i, tip: [[n, HUI.gold], [d, HUI.dim]] }); bx += bw + 3; });
   { const s = R.ag + ' silver', sx = x + w - textW(s); if (sx - 11 > bx) { c.drawImage(HUI_IC.coin, sx - 11, y + 2); textS(c, s, sx, y + 2, HR_AG); if (inR(sx - 12, y, textW(s) + 12, 11)) TOWN.tip = hSilverTip(); } }
   const by = y + 17, bh = h - 17;
   if (HRUI.mk === 0) hMarketOffers(c, x, by, w, bh); else if (HRUI.mk === 1) hMarketMine(c, x, by, w, bh); else hMarketBlock(c, x, by, w, bh);
@@ -228,7 +228,7 @@ function hMarketMine(c, x, y, w, h) {
   const rx = x + lw + 2, rw = w - lw - 2, A = hRealmAmts(g); HRUI.ai = clamp(HRUI.ai | 0, 0, A.length - 1); HRUI.fi = clamp(HRUI.fi | 0, 0, HR_F.length - 1);
   const k = HRUI.pk, n = A[HRUI.ai], f = HR_F[HRUI.fi], p = max(1, round(hRealmPrice(g) * f)), why = hRealmPostWhy(k, g, n, f), fair = hRealmPrice(g), hrs = .4 / hFillP(k === 's' ? fair / p : p / fair);
   hHead(c, rx, y, rw, 'AN OFFER OF YOURS', HUI.gold, M.my.length + ' of 3'); let ry = y + 13;
-  hBtn(c, rx, ry, 40, 12, 'SELL', () => { HRUI.pk = 's'; sfx('ui'); }, { on: k === 's', tag: 'btn:realm pk s' }); hBtn(c, rx + 43, ry, 40, 12, 'BUY', () => { HRUI.pk = 'b'; sfx('ui'); }, { on: k === 'b', tag: 'btn:realm pk b' });
+  hBtn(c, rx, ry, 40, 12, 'SELL', () => { HRUI.pk = 's'; sfx('ui'); }, { flat: 1, on: k === 's', tag: 'btn:realm pk s' }); hBtn(c, rx + 43, ry, 40, 12, 'BUY', () => { HRUI.pk = 'b'; sfx('ui'); }, { flat: 1, on: k === 'b', tag: 'btn:realm pk b' });
   c.drawImage(HICON[g], rx + 90, ry + 2); drawText(c, g, rx + 101, ry + 3, HRES_COL[g]); ry += 17;
   const stepper = (lab, val, dn, up, offDn, offUp, tag, col) => { drawText(c, lab, rx, ry + 3, HUI.dim); hBtn(c, rx + 44, ry, 12, 12, '-', dn, { off: offDn, tag: 'btn:realm ' + tag + ' -' }); textC(c, val, rx + 82, ry + 3, col || HUI.text, 1, drawText); hBtn(c, rx + 108, ry, 12, 12, '+', up, { off: offUp, tag: 'btn:realm ' + tag + ' +' }); };
   stepper('amount', String(n), () => { HRUI.ai--; sfx('ui'); }, () => { HRUI.ai++; sfx('ui'); }, HRUI.ai <= 0, HRUI.ai >= A.length - 1, 'n'); ry += 15;

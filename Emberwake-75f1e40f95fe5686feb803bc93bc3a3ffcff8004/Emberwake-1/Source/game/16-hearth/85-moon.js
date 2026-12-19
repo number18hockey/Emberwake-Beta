@@ -202,7 +202,7 @@ function hMoonWho(S) {
 // before, on its day, and while it is up (a wraith at the fire, and how near it is to putting it out). Its height, or 0
 function hMoonHud(c, y) {
   const L = hMoonHudLine(); if (!L) return 0; const [s, col, tip, bar] = L, uw = VS.uw, w = textW(s) + 16, x = round((uw - w) / 2), h = bar === undefined ? 13 : 18;
-  hPlate(c, x - 4, y, w + 8, h, 'card', col); if (bar !== undefined && (G.time >> 3) & 1) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 4, y, w + 8, h); }
+  hPlate(c, x - 4, y, w + 8, h, 'hud', col); if (bar !== undefined && (G.time >> 3) & 1) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 4, y, w + 8, h); }
   textC(c, s, uw / 2, y + 3, '#ffd9c0', 1, textS); if (bar !== undefined) hBar(c, x + 4, y + 12, w - 8, 3, bar, '#ff4a3a', { dark: '#5c1e1a' });
   if (inR(x, y, w, h)) TOWN.tip = tip; return h + 3;
 }

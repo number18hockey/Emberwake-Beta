@@ -452,8 +452,10 @@ function hDownMark(c, x, y, k) {
 }
 // the squads, as a strip of the interface: banner, who is in it (each a pip: full, hurt, resting), the order, the heart. Returns its height
 const hSquadRows = i => i < 3 ? HS.army.filter(a => a.sq === i) : (HS.beasts || []).filter(b => b.role === 'pack');
-// (as wide as its longest row needs, between 132 and 166: past that, the card and the dock begin, 8-panels.js)
-function hStripW() { let w = 132; for (let i = 0; i < 4; i++) { const n = hSquadRows(i).length; if (n) w = max(w, 27 + 6 * n + textW(hStripWord(i)[0])); } return min(166, w); }
+// (as wide as the column it stands in: 20-ui.js. A word too long for its row is set smaller, or shorter: hStripText)
+function hStripW() { return HUD_COLW; }
+// (orders go to every squad until some are chosen: only then is a chosen one marked, in gold)
+function hSelSome() { for (let i = 0; i < 4; i++) if (hSquadRows(i).length && !(HARMY.sel >> i & 1)) return true; return false; }
 function hStripRows() { let n = 0; for (let i = 0; i < 4; i++) if (hSquadRows(i).length) n++; return n; }
 // what the strip says of a squad, and in what colour: its fallen first, in red, with the time they have (4.13); with
 // nobody of it on their feet, why (WOUNDED 1:40, TRAINING, AWAY: 4.4); else its order. [word, colour, a shorter word]
@@ -462,7 +464,7 @@ function hStripWord(i) {
   if (i < 3) { const [f, n] = hSquadDown(all); if (f) return [f.n.toUpperCase() + ' DOWN ' + hClock(f.dn.t / hDownRate()) + (n > 1 ? ' +' + (n - 1) : ''), (G.time >> 3) & 1 ? '#ff6b6b' : '#ff9a8a', '']; }
   if (!q.n) { const w = all.filter(a => a.w > 0 && !a.aw).sort((a, b) => a.w - b.w)[0]; return w ? [hWoundLabel(w), '#ff9a8a', ''] : all.some(a => a.tr > 0) ? ['TRAINING', '#8ff5e6', ''] : all.some(a => a.aw) ? ['AWAY', HUI.dim, ''] : ['', HUI.dim, '']; }
   const ow = hOrderWord(i), s = ow[0], fight = s.endsWith(' (fighting)');
-  return [s, on ? HUI.gold : ow[1].includes('alone') || ow[1].includes('past the lamps') ? '#ff9a8a' : fight ? '#ffb070' : HUI.dim, fight ? s.replace('AT THE ', '').replace('BY THE ', '') : ''];
+  return [s, ow[1].includes('alone') || ow[1].includes('past the lamps') ? '#ff9a8a' : fight ? '#ffb070' : !hSelSome() ? HUI.text : on ? HUI.gold : HUI.dim, fight ? s.replace('AT THE ', '').replace('BY THE ', '') : ''];
 }
 // a word set flush right in the room there is: smaller a little first, then the shorter word, then cut
 function hStripText(c, W, xr, y, room) {
@@ -470,10 +472,12 @@ function hStripText(c, W, xr, y, room) {
   if (k >= .8) { drawText(c, s, xr - round(textW(s) * k), y + (k < 1 ? 1 : 0), W[1], k); return; } const t = touchFitLabel(s, room); drawText(c, t, xr - textW(t), y, W[1]);
 }
 function hArmyStrip(c, x, y) {
-  const S = HS, A = HARMY; if (!S || !A.q.length) return 0; let yy = y; const w = hStripW();
+  const S = HS, A = HARMY; if (!S || !A.q.length) return 0; let yy = y + 1; const w = hStripW(), rows = hStripRows(), some = hSelSome();
+  // (one plate, a row to each squad under its top line, a thin rule between rows)
+  if (rows) hPlate(c, x, y, w, 13 * rows, 'hud');
   for (let i = 0; i < 4; i++) {
     const all = hSquadRows(i), q = A.q[i], sq = HSQ[i]; if (!all.length) continue; const on = !!(A.sel >> i & 1);
-    hPlate(c, x, yy, w, 12, 'glass'); if (on) { c.fillStyle = 'rgba(255,211,90,.1)'; c.fillRect(x, yy, w, 12); c.fillStyle = HUI.gold; c.fillRect(x + 2, yy + 11, w - 2, 1); }
+    if (yy > y + 1) { c.fillStyle = 'rgba(233,220,192,.1)'; c.fillRect(x + 14, yy - 1, w - 14, 1); } if (on && some) { c.fillStyle = 'rgba(255,211,90,.14)'; c.fillRect(x + 14, yy, w - 14, 12); c.fillStyle = HUI.gold; c.fillRect(x + w - 2, yy, 2, 12); }
     c.fillStyle = sq.dk || sq.col; c.fillRect(x, yy, 14, 12); c.fillStyle = sq.col; c.fillRect(x, yy, 2, 12); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(x + 2, yy, 12, 1);
     textC(c, sq.n, x + 8, yy + 2, '#fff', 1, textS); let px = x + 20;
     if (i < 3) { const dl = hDrillOf(i); for (let k = 0; k < 4; k++) { c.fillStyle = k < dl ? HUI.gold : 'rgba(0,0,0,.5)'; c.fillRect(x + 2 + k * 3, yy + 10, 2, 1); } }   // (its drill: four marks under the banner)
@@ -487,7 +491,7 @@ function hArmyStrip(c, x, y) {
       TOWN.tip = [['SQUAD ' + sq.n + ': ' + (q.n ? ow[1] : W[0].toLowerCase()), sq.col, HUI_IC.sword], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), HUI.paper], ...hurt.slice(0, 4).map(a => [a.n + ': ' + hWoundLabel(a).toLowerCase(), '#ff9a8a']), ...(q.n ? [['heart: ' + round(q.mor) + ' of 100', q.mor < 35 ? HUI.bad : HUI.dim]] : []), ...(i < 3 ? [['drill ' + HDRILL_RN[hDrillOf(i)] + ', ' + HDRILL[hDrillOf(i)].n.toLowerCase() + ': ' + HDRILL[hDrillOf(i)].s, '#8ff5e6']] : []), [mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', HUI.mute], ...(mobileDevice ? [] : [['shift or ctrl and click: add it to the squads chosen', HUI.mute]])]; }
     yy += 13;
   }
-  return yy - y;
+  return yy - 1 - y;
 }
 // what the FORMATION slice does: the next formation, said as an order (4.6)
 const HFORM_SAY = { line: 'FORM LINE', wedge: 'FORM WEDGE', ring: 'FORM RING', loose: 'SPREAD OUT' };
@@ -628,7 +632,7 @@ function hBookArmy(c, x, y, w, h) {
 // one squad: who is in it, how drilled it is and what that means, and the next drill (or how far it has got with it)
 function hArmySquadRow(c, x, y, w, rh, i) {
   const S = HS, Q = S.sq[i], dl = Q.dl || 1, D = HDRILL[dl], N = HDRILL[dl + 1], why = hDrillWhy(i), all = S.army.filter(a => a.sq === i), col = HSQ[i].col;
-  hPlate(c, x, y, w, rh, 'inset'); c.fillStyle = HSQ[i].dk; c.fillRect(x + 1, y + 1, 3, rh - 2); c.fillStyle = col; c.fillRect(x + 1, y + 1, 1, rh - 2);
+  hPlate(c, x, y, w, rh, 'row'); c.fillStyle = HSQ[i].dk; c.fillRect(x + 1, y + 1, 3, rh - 2); c.fillStyle = col; c.fillRect(x + 1, y + 1, 1, rh - 2);
   if (inR(x, y, w, rh)) TOWN.tip = [['SQUAD ' + HSQ[i].n + ', DRILL ' + HDRILL_RN[dl] + ': ' + D.n, col, HUI_IC.sword], ...wrapText(D.d, 200).map(l => [l, HUI.paper]), ...(N ? [['next, ' + N.n.toLowerCase() + ': ' + N.s, HUI.dim]] : [['nothing more to teach them', HUI.gold]])];
   const nm = 'SQUAD ' + HSQ[i].n; textS(c, nm, x + 8, y + 3, col); let px = x + 8 + textW(nm) + 6;
   { const s = 'DRILL ' + HDRILL_RN[dl]; hPips(c, x + w - 27, y + 5, 4, dl, HUI.gold, { next: !!Q.dt }); drawText(c, s, x + w - 31 - textW(s), y + 3, HUI.gold); }
@@ -656,7 +660,7 @@ function hArmySquadRow(c, x, y, w, rh, i) {
 // one side of the armoury: what they have now, and the next (with what it costs, or what stands in the way)
 function hArmsRow(c, x, y, w, rh, k, two) {
   const L = k === 'w' ? HARMS_W : HARMS_A, t = k === 'w' ? hArmsW() : hArmsA(), T = L[t], N = L[t + 1], why = hArmsWhy(k);
-  hPlate(c, x, y, w, rh, 'inset'); c.drawImage(k === 'w' ? HUI_IC.sword : HUI_IC.heart, x + 4, y + 3);
+  hPlate(c, x, y, w, rh, 'row'); c.drawImage(k === 'w' ? HUI_IC.sword : HUI_IC.heart, x + 4, y + 3);
   if (inR(x, y, w, rh)) TOWN.tip = [[T.n, HUI.gold, k === 'w' ? HUI_IC.sword : HUI_IC.heart], [T.d, HUI.paper], ['every soldier' + (k === 'a' ? ' (bows, scouts and medics wear lighter)' : ''), HUI.dim], ...(N ? [['next: ' + N.n.toLowerCase() + ', ' + N.d, HUI.dim]] : [])];
   hTextIn(c, T.n, x + 15, y + 3, w - 50, HUI.gold); hPips(c, x + w - 26, y + 5, L.length, t + 1, HUI.gold);
   if (two) hTextIn(c, T.e || T.d, x + 15, y + 14, w - 20, HUI.dim);

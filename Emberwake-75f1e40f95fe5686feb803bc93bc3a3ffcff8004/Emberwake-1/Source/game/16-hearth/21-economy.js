@@ -228,7 +228,7 @@ function hBookStores(c, x, y, w, h) {
   const cx = x + lw + 4, cw = w - lw - 4; hHead(c, cx, y, cw, 'HOW BETTER THINGS ARE MADE'); let cy = y + 13; const rh = min(30, floor((h - 16) / HCHAIN.length));
   for (const C of chains) {
     const D = HB[C.by], have = hKindOn(C.by), lvOk = !C.lv || (have && S.lots[have].lv >= C.lv), techOk = !C.tech || hTech(C.tech), live = have && lvOk && techOk;
-    hPlate(c, cx, cy, cw, rh - 3, 'inset'); const tw = 34, ty = cy + max(2, round((rh - 3) / 2) - 9);
+    hPlate(c, cx, cy, cw, rh - 3, 'row'); const tw = 34, ty = cy + max(2, round((rh - 3) / 2) - 9);
     // the workshop on the left; what goes in and what comes out over what stands in the way (or how much it has made)
     { const sp = hearthSprite(C.by, max(1, C.lv || 1), 3); c.globalAlpha = live ? 1 : .35; hThumb(c, sp, cx + 3, cy + 2, tw, rh - 7); c.globalAlpha = 1; }
     let px = cx + tw + 8; const parts = {}; for (const r of C.a) parts[r] = (parts[r] || 0) + 1;
@@ -253,7 +253,7 @@ function hBookCouncil(c, x, y, w, h) {
     const rh = min(24, floor((h - 46) / 6));
     list.forEach((T, i) => {
       const ry = ty + 12 + i * rh, done = hTech(T.id), now = R && R.id === T.id, why = hResearchWhy(T), can = !why, hv = inR(bx, ry, cw, rh - 3), locked = !done && !now && (hl < T.tier || (T.req && !hTech(T.req)));
-      hPlate(c, bx, ry, cw, rh - 3, 'inset');
+      hPlate(c, bx, ry, cw, rh - 3, 'row');
       c.fillStyle = done ? 'rgba(255,211,90,.14)' : now ? 'rgba(143,245,230,.12)' : can && hv ? 'rgba(255,236,200,.08)' : 'rgba(0,0,0,0)'; c.fillRect(bx + 1, ry + 1, cw - 2, rh - 5);
       c.fillStyle = done ? HUI.gold : now ? '#8ff5e6' : can ? HUI.br[4] : HUI.ir[4]; c.fillRect(bx, ry, 2, rh - 3);
       const room = cw - 26, k = min(1, room / textW(T.n)), fit = k >= .72;   // (a long name is drawn a little smaller before it is ever cut)
@@ -272,7 +272,7 @@ function hBookDeeds(c, x, y, w, h) {
     per = rows * cols, top = clamp(UI.scroll | 0, 0, max(0, HDEED.length - per)), cw = floor((w - (cols - 1) * 4) / cols); UI.scroll = top;
   HDEED.slice(top, top + per).forEach((D, i) => {
     const col = floor(i / rows), row = i % rows, dx = x + col * (cw + 4), dy = y + 13 + row * rh, ok = !!S.deeds[D.id], next = !ok && D === hNextDeed();
-    hPlate(c, dx, dy, cw, rh - 2, 'inset'); if (ok) { c.fillStyle = 'rgba(255,211,90,.1)'; c.fillRect(dx + 1, dy + 1, cw - 2, rh - 4); }
+    hPlate(c, dx, dy, cw, rh - 2, 'row'); if (ok) { c.fillStyle = 'rgba(255,211,90,.1)'; c.fillRect(dx + 1, dy + 1, cw - 2, rh - 4); }
     c.drawImage(ok ? HUI_IC.star : HUI_IC.starOff, dx + 3, dy + 3);
     drawText(c, touchFitLabel(D.n, cw - 70), dx + 14, dy + 4, ok ? HUI.gold : next ? HUI.text : HUI.dim);
     const rs = '+' + D.rn; drawText(c, rs, dx + cw - 4 - textW(rs), dy + 4, ok ? HUI.gold : HUI.mute); c.drawImage(HUI_IC.crown, dx + cw - 14 - textW(rs), dy + 5);

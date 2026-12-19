@@ -263,10 +263,10 @@ function hHintsTick() {
 const hFoodDay = () => { const E = BALANCE_CONFIG.econ; return (HS.folk.length + HS.army.length) * (E.eat || 1); };
 // the fire's warmth is mending you: shown by the health bar
 const hWarmth = () => { const u = HU.cmd, S = HS; return !!u && !!S.fire && u.hp < u.maxhp && !HWD.danger && HU.t - (u.hurtT | 0) > 240 && hAtHome(u.x) && abs(u.y - 184) < 120; };
-const hHintH = w => HFH.hint ? 8 + wrapText(HFH.hint.text, w - 30).length * 9 : 0;
+const hHintH = w => HFH.hint ? 7 + wrapText(HFH.hint.text, w - 30).length * 9 : 0;
 function hHintDraw(c, x, y, w, box) {
-  const H = HFH.hint; if (!H) return 0; const a = clamp(min(H.t / 12, (540 - H.t) / 40), 0, 1), ls = wrapText(H.text, w - 30), h = 8 + ls.length * 9;
-  c.globalAlpha = a; hPlate(c, x, y, w, h, 'card', H.col); c.drawImage(H.ic, x + 5, y + 4); ls.forEach((l, i) => drawText(c, l, x + 17, y + 4 + i * 9, i ? HUI.paper : H.col)); c.globalAlpha = 1;
+  const H = HFH.hint; if (!H) return 0; const a = clamp(min(H.t / 12, (540 - H.t) / 40), 0, 1), ls = wrapText(H.text, w - 30), h = 7 + ls.length * 9;
+  c.globalAlpha = a; hPlate(c, x, y, w, h, 'hud', H.col); c.drawImage(H.ic, x + 5, y + 4); ls.forEach((l, i) => drawText(c, l, x + 17, y + 4 + i * 9, i ? HUI.paper : H.col)); c.globalAlpha = 1;
   if (box) box(x, y, w, h); return h;
 }
 

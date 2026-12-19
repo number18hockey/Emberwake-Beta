@@ -68,18 +68,18 @@ function drawTownBook(c) {
   const magic = T.id === 'forge' && hGrimAny() && HGRIM_TABS.some(t => t.k === sec);   // (a page of the grimoire: the book's own colour)
   hPlate(c, x, y, w, h, 'panel', magic ? '#c58cf2' : undefined); hit(x, y, w, h, () => { }); TOWN.tipBox = { x, y, w, h }; hPlaque(c, x + w / 2, y - 5, T.title, magic ? { col: '#efd6ff' } : undefined);
   hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { closeUI(); sfx('ui'); }, { tag: 'btn:close ledger' });
-  // (the tabs share the width; on a narrow window, only their pictures)
+  // (the tabs share the width; on a narrow window, only their pictures. Flat, like the parts under them: the open one is lit, over a line of ember)
   const tw = floor((w - 30 - (tabs.length - 1) * 2) / tabs.length), pic = tw < 44; let tx = x + 7;
   for (const q of tabs) {
     const say = q.id === 'forge' ? hForgeWaits() : '';
-    hBtn(c, tx, y + 6, tw, 15, pic ? '' : q.n, () => hLedger(q.id), { on: q === T, icon: q.ic, tag: 'btn:tab ' + q.id, tip: [[q.title, HUI.gold, q.ic], ...wrapText(q.tip, 190).map(l => [l, HUI.dim]), ...(say ? wrapText(say, 190) : []).map(l => [l, HUI.gold]), ...(mobileDevice ? [] : [['key: ' + q.key, HUI.mute]])] });
+    hBtn(c, tx, y + 6, tw, 15, pic ? '' : q.n, () => hLedger(q.id), { flat: 1, on: q === T, icon: q.ic, tag: 'btn:tab ' + q.id, tip: [[q.title, HUI.gold, q.ic], ...wrapText(q.tip, 190).map(l => [l, HUI.dim]), ...(say ? wrapText(say, 190) : []).map(l => [l, HUI.gold]), ...(mobileDevice ? [] : [['key: ' + q.key, HUI.mute]])] });
     if (hLedHint(q.id)) { c.fillStyle = HUI.ink; c.fillRect(tx + tw - 5, y + 5, 5, 5); c.fillStyle = HUI.gold; c.fillRect(tx + tw - 4, y + 6, 3, 3); }   // (a gold mark: something can be done there now)
     tx += tw + 2;
   }
   let cy = y + 26;
   if (T.secs) {
     const secs = hLedSecs(T), ew = T.id === 'forge' && hWitchOn() ? 76 : 0, room = w - 16 - ew, pics = secs.reduce((a, q) => a + textW(q[1]) + (q[2] ? 25 : 15), 0) <= room;
-    let sx = x + 8; for (const [id, n, ic] of secs) { const bw = textW(n) + (ic && pics ? 22 : 12); hBtn(c, sx, cy, bw, 12, n, () => { if (HLED.sec[T.id] !== id) { HLED.sec[T.id] = id; UI.scroll = 0; HGRIM.slot = -1; HGRIM.pick = ''; sfx('ui'); } }, { on: sec === id, icon: pics && ic || undefined, tag: 'btn:sec ' + id }); if (T.id === 'forge' && ((id === 'runes' && hRuneWaits()) || (id === 'spells' && hSpellWaits()))) { c.fillStyle = HUI.ink; c.fillRect(sx + bw - 4, cy - 2, 5, 5); c.fillStyle = HUI.gold; c.fillRect(sx + bw - 3, cy - 1, 3, 3); } sx += bw + 3; }   // (6.13: a gold mark where a rune waits to be cut, or a spell to be put to hand)
+    let sx = x + 8; for (const [id, n, ic] of secs) { const bw = textW(n) + (ic && pics ? 22 : 12); hBtn(c, sx, cy, bw, 12, n, () => { if (HLED.sec[T.id] !== id) { HLED.sec[T.id] = id; UI.scroll = 0; HGRIM.slot = -1; HGRIM.pick = ''; sfx('ui'); } }, { flat: 1, on: sec === id, icon: pics && ic || undefined, tag: 'btn:sec ' + id }); if (T.id === 'forge' && ((id === 'runes' && hRuneWaits()) || (id === 'spells' && hSpellWaits()))) { c.fillStyle = HUI.ink; c.fillRect(sx + bw - 4, cy - 2, 5, 5); c.fillStyle = HUI.gold; c.fillRect(sx + bw - 3, cy - 1, 3, 3); } sx += bw + 3; }   // (6.13: a gold mark where a rune waits to be cut, or a spell to be put to hand)
     if (ew) hLedEssence(c, x + w - 8 - ew + 4, cy + 1, ew - 4);
     c.fillStyle = HUI.br[1]; c.fillRect(x + 8, cy + 15, w - 16, 1); cy += 19;
   } else cy += 2;
@@ -145,14 +145,14 @@ function hLedBuild(c, x, y, w, h) {
   const tabs = cells.filter(G0 => G0.rows.length || G0.fold || G0.plans), tw0 = floor((w - (tabs.length - 1) * 2) / tabs.length); let tx0 = x; const place = [], colH = new Array(cols).fill(0);
   for (const G0 of cells) { let k = 0; for (let i = 1; i < cols; i++) if (colH[i] < colH[k]) k = i; place.push([G0, k, colH[k]]); colH[k] += G0.ch; }
   const need = max(...colH), top0 = y + 16, room = h - 16 - qh - (home ? 0 : 12), pages = max(0, ceil((need - room) / rh)), sc = clamp(UI.scroll | 0, 0, pages); UI.scroll = sc; const off = sc * rh;
-  for (const G0 of tabs) { const pl = place.find(p => p[0] === G0); hBtn(c, tx0, y, tw0, 12, touchFitLabel(HLED_GSHORT[G0.g] || G0.g, tw0 - 6), () => { UI.scroll = clamp(round(pl[2] / rh), 0, pages); sfx('ui'); }, { on: pl[2] - off <= 0 && pl[2] + G0.ch - off > 0, tag: 'btn:group ' + (HLED_GSHORT[G0.g] || G0.g) }); tx0 += tw0 + 2; }
+  for (const G0 of tabs) { const pl = place.find(p => p[0] === G0); hBtn(c, tx0, y, tw0, 12, touchFitLabel(HLED_GSHORT[G0.g] || G0.g, tw0 - 6), () => { UI.scroll = clamp(round(pl[2] / rh), 0, pages); sfx('ui'); }, { flat: 1, on: pl[2] - off <= 0 && pl[2] + G0.ch - off > 0, tag: 'btn:group ' + (HLED_GSHORT[G0.g] || G0.g) }); tx0 += tw0 + 2; }
   HIT_CLIP = { y0: top0, y1: top0 + room }; c.save(); c.beginPath(); c.rect(x - 2, top0 - 1, w + 4, room + 1); c.clip();
   for (const [G0, k, top] of place) {
     const gx = x + k * (cw + 8); let gy = top0 + top - off; hHead(c, gx, gy, cw - (pages ? 6 : 0), G0.g, HUI.gold, G0.later || undefined); gy += 12;
     if (G0.plans) for (const [key, ph] of G0.plans) { if (gy + ph > top0 - ph && gy < top0 + room) hCraftRow(c, gx, gy, cw - 6, ph, key); gy += ph + 2; }
     for (const B of G0.rows) { if (gy + rh > top0 - rh && gy < top0 + room) hBuildRow(c, gx, gy, cw - (pages ? 6 : 0), rh - 2, B, home || B.kind === 'campfire'); gy += rh; }
-    if (G0.fold) { const F = G0.fold, s2 = 'later: ' + F.length + ' more (' + F[0].why + (F.length > 1 && F.some(B => B.why !== F[0].why) ? ', and after' : '') + ')'; if (gy + fh > top0 - fh && gy < top0 + room) { hPlate(c, gx, gy, cw - (pages ? 6 : 0), fh - 2, 'inset'); c.drawImage(HUI_IC.lock, gx + 4, gy + 2); drawText(c, fitText(s2, cw - 30), gx + 15, gy + 2, HUI.mute); hit(gx, gy, cw, fh - 2, () => { HLED_MORE[G0.g] = 1; sfx('ui'); }, false, 'btn:more ' + (HLED_GSHORT[G0.g] || G0.g)); } gy += fh; }
-    else if (G0.more) { if (gy + fh > top0 - fh && gy < top0 + room) { hPlate(c, gx, gy, cw - (pages ? 6 : 0), fh - 2, 'inset'); drawText(c, 'fewer', gx + 15, gy + 2, HUI.mute); hit(gx, gy, cw, fh - 2, () => { HLED_MORE[G0.g] = 0; sfx('ui'); }, false, 'btn:fewer ' + (HLED_GSHORT[G0.g] || G0.g)); } gy += fh; }
+    if (G0.fold) { const F = G0.fold, s2 = 'later: ' + F.length + ' more (' + F[0].why + (F.length > 1 && F.some(B => B.why !== F[0].why) ? ', and after' : '') + ')'; if (gy + fh > top0 - fh && gy < top0 + room) { hPlate(c, gx, gy, cw - (pages ? 6 : 0), fh - 2, 'row'); c.drawImage(HUI_IC.lock, gx + 4, gy + 2); drawText(c, fitText(s2, cw - 30), gx + 15, gy + 2, HUI.mute); hit(gx, gy, cw, fh - 2, () => { HLED_MORE[G0.g] = 1; sfx('ui'); }, false, 'btn:more ' + (HLED_GSHORT[G0.g] || G0.g)); } gy += fh; }
+    else if (G0.more) { if (gy + fh > top0 - fh && gy < top0 + room) { hPlate(c, gx, gy, cw - (pages ? 6 : 0), fh - 2, 'row'); drawText(c, 'fewer', gx + 15, gy + 2, HUI.mute); hit(gx, gy, cw, fh - 2, () => { HLED_MORE[G0.g] = 0; sfx('ui'); }, false, 'btn:fewer ' + (HLED_GSHORT[G0.g] || G0.g)); } gy += fh; }
   }
   c.restore(); HIT_CLIP = null;
   // (2.6: how long the list is, in sight: a bar down its right edge, and the page count)
@@ -168,13 +168,14 @@ function hLedBuild(c, x, y, w, h) {
   }
 }
 // one kind: its picture, its name and price (always: what is short in red), how many stand, why not (after the price),
-// and a star when it is the goal's; a press lays it out (a drag carries it to a plot)
+// and a star when it is the goal's; a press lays it out (a drag carries it to a plot). A row on the page, a thin rule under
+// it: lit under the pointer, in gold where it is the goal's. Its name is plain, grey while it cannot be had, gold for those two
 function hBuildRow(c, x, y, w, h, B, home) {
   const off = !!B.why || !home, over = inR(x, y, w, h) && !off;
-  hPlate(c, x, y, w, h, 'inset'); if (B.goal) { c.fillStyle = 'rgba(255,211,90,.09)'; c.fillRect(x, y, w, h); } if (over) { c.fillStyle = 'rgba(255,211,90,.08)'; c.fillRect(x, y, w, h); c.fillStyle = HUI.gold; c.fillRect(x, y, 1, h); }
+  hRow(c, x, y, w, h, (over ? 1 : 0) + (B.goal ? 2 : 0));
   c.globalAlpha = off ? .45 : 1; hThumb(c, B.s, x + 2, y + 1, 26, h - 2); c.globalAlpha = 1;
   const tag = B.goal ? 'your goal' : B.have, nw = w - 36 - (tag ? textW(tag) + 6 : 0) - (B.goal ? 10 : 0); let nx = x + 32; if (B.goal) { c.drawImage(HUI_IC.star, nx, y + 2); nx += 10; }
-  textS(c, fitText(B.n, nw), nx, y + 2, off && !B.goal ? HUI.dim : HUI.gold);
+  textS(c, fitText(B.n, nw), nx, y + 2, B.goal || over ? HUI.gold : off ? HUI.dim : HUI.text);
   if (tag) drawText(c, tag, x + w - 4 - textW(tag), y + 2, B.goal ? HUI.gold : HUI.mute);
   const tip0 = TOWN.tip; { let cx = x + 32; if (B.c) { c.globalAlpha = off ? .7 : 1; cx += hCostRow(c, B.c, cx, y + 11, false) + 6; c.globalAlpha = 1; }
     const note = B.why || B.room; if (note) drawText(c, fitText(note, x + w - 4 - cx), cx, y + 11, B.why ? HUI.bad : '#ffb04a'); }
@@ -282,7 +283,7 @@ function hPlaceHint(c, uw, y) {
     : P.k === 'pave' ? (mobileDevice ? 'touch and drag over the ground' : 'press and drag over the ground.  right-click: lift a square, or put it away')
     : mv ? (mobileDevice ? 'touch where it should stand, then again' : 'click where it should stand.  ' + hKeyLetter('turn') + ': turn it.  esc or right-click: leave it be')
     : mobileDevice ? 'touch the land, then touch the same spot again' : (P.drag ? 'let go on the land' : 'click on the land') + '.  ' + hKeyLetter('turn') + ': turn it.  shift: another.  esc or right-click: put it away';
-  const turn = hConTurnable(P), tw = textW('TURN') + 12, w = max(textW(s) + hCostW(cost) + 30, textW(sub) + 16) + (turn ? tw + 4 : 0), x = round((uw - w) / 2); hPlate(c, x, y, w, 25, 'card', HUI.gold); TOWN.placeAt = [x + w / 2, y + 25 + BALANCE_CONFIG.readable.tipGap];   // (6.4: NOT HERE / PUT IT HERE stands under this, clear of the warden and the hearth's E: 8-panels.js. 8.14: tw, TURN whole on its button: it read TUR..)
+  const turn = hConTurnable(P), tw = textW('TURN') + 12, w = max(textW(s) + hCostW(cost) + 30, textW(sub) + 16) + (turn ? tw + 4 : 0), x = round((uw - w) / 2); hPlate(c, x, y, w, 25, 'hud', HUI.gold); TOWN.placeAt = [x + w / 2, y + 25 + BALANCE_CONFIG.readable.tipGap];   // (6.4: NOT HERE / PUT IT HERE stands under this, clear of the warden and the hearth's E: 8-panels.js. 8.14: tw, TURN whole on its button: it read TUR..)
   c.drawImage(HUI_IC.hammer, x + 6, y + 4); textS(c, s, x + 17, y + 4, HUI.gold); hCostRow(c, cost, x + 25 + textW(s), y + 4, false); drawText(c, sub, x + 8, y + 14, HUI.dim); hNeedOn(cost);
   if (turn) hBtn(c, x + w - tw - (mobileDevice ? 18 : 4), y + 3, tw, 11, 'TURN', hConTurn, { tag: 'btn:turn', tip: [['TURN IT ABOUT', HUI.gold], ['it faces the other way; a fence or a wall runs north and south', HUI.dim]] });   // (59-construct.js)
   if (mobileDevice) hBtn(c, x + w - 16, y + 3, 12, 11, 'x', () => { TOWN.place = null; sfx('ui'); });
@@ -361,7 +362,7 @@ function hLedEssence(c, x, y, w) {
 function hForgeRow(c, x, y, w, o) {
   const off = !!o.why, lab = o.lab || 'MAKE', bw = textW(lab) + 14, tw = w - bw - 22, goods = !o.why || / you have /.test(o.why), pics = goods && !o.rg && hCostW(o.c, 1) <= tw;
   const L = pics ? [] : goods ? hPriceLines(o.c, o.rg, tw) : wrapText(o.why, tw), h = max(20, 12 + L.length * 9);
-  hPlate(c, x, y, w, h, 'inset'); c.globalAlpha = off ? .5 : 1; c.drawImage(o.ic, x + 4, y + 3); c.globalAlpha = 1;
+  hPlate(c, x, y, w, h, 'row'); c.globalAlpha = off ? .5 : 1; c.drawImage(o.ic, x + 4, y + 3); c.globalAlpha = 1;
   textS(c, fitText(o.n, w - bw - 22), x + 15, y + 3, off ? HUI.dim : HUI.gold);
   if (pics) hCostRow(c, o.c, x + 15, y + 11, false, false, true); else if (goods) hPriceDraw(c, L, x + 15, y + 11); else L.forEach((l, i) => drawText(c, l, x + 15, y + 11 + i * 9, HUI.bad));
   const q = !o.make && hOrderOf(o.n), go = o.make || (() => hOrderGear(o));   // (an order at the forge, worked there for a while: 52-works.js)
@@ -395,7 +396,7 @@ function hLedQuests(c, x, y, w, h, sec) {
     if (!A.length) drawText(c, 'All is in hand.', rx + 4, ry, HUI.dim);
     // (6.3: a row as tall as its words: never cut. One with no room left under the others waits for the next look)
     for (const a of A) { const ls = wrapText(a.t, rw - 20), rh = max(19, ls.length * 9 + 2); if (ry + rh + 1 > y + h) break; const over = inR(rx, ry, rw, rh);
-      hPlate(c, rx, ry, rw, rh, 'inset'); if (over) { c.fillStyle = 'rgba(255,211,90,.08)'; c.fillRect(rx, ry, rw, rh); c.fillStyle = HUI.gold; c.fillRect(rx, ry, 1, rh); }
+      hRow(c, rx, ry, rw, rh, over ? 1 : 0);
       c.drawImage(a.ic, rx + 4, ry + 5); ls.forEach((l, i) => drawText(c, l, rx + 15, ry + (ls.length > 1 ? 1 : 5) + i * 9, a.col || HUI.text));
       if (a.go) { hit(rx, ry, rw, rh, () => { a.go(); sfx('ui'); }, false, 'btn:advice ' + a.id); if (over) TOWN.tip = [[a.t.toUpperCase(), a.col || HUI.gold, a.ic], [a.where || 'click to go to it', HUI.dim]]; }
       ry += rh + 2; } }
@@ -493,7 +494,7 @@ function hNeedDraw(c, items, one, bh) {
   TOWN.needB = 0; const need = TOWN.need; if (!need) return; const used = [];   // (needB: the foot of the lowest mark, for the plate of a building in hand to stand under: 8-panels.js)
   for (const it of items) {
     if (!it.r) continue; const k = HCOST.indexOf(it.r), n = k < 0 ? 0 : need[k] | 0; if (!n) continue;
-    const ok = hStockN(it.r) >= n, cy = one ? 5 : 22 + it.row * 13, s = '-' + n, w = textW(s) + 5, x = round(it.x + (it.w - w) / 2), col = ok ? HUI.good : HUI.bad;
+    const ok = hStockN(it.r) >= n, cy = it.y, s = '-' + n, w = textW(s) + 5, x = round(it.x + (it.w - w) / 2), col = ok ? HUI.good : HUI.bad;
     let ln = 0; while (used.some(u => u[2] === ln && x < u[1] + 3 && x + w + 3 > u[0])) ln++; used.push([x, x + w, ln]); const y = bh + 1 + ln * 10; TOWN.needB = max(TOWN.needB, y + 10);
     c.fillStyle = col; c.fillRect(it.x - 1, cy - 2, it.w + 2, 1); c.fillRect(it.x - 2, cy - 1, 1, 13); c.fillRect(it.x + it.w + 1, cy - 1, 1, 13);   // (a rim round the chip)
     c.fillStyle = HUI.ink; c.fillRect(x - 1, y, w + 2, 10); c.fillStyle = ok ? '#22331a' : '#4a1a1c'; c.fillRect(x, y + 1, w, 8); drawText(c, s, x + 3, y + 1, col);
@@ -502,7 +503,7 @@ function hNeedDraw(c, items, one, bh) {
 
 // ---------------- the dock ----------------
 // (along the foot of the screen, right of your own wounds and squads: a button for each tab of the ledger, the war table
-// and the realm, each with its key over its corner; where they will not all fit with their names, only their pictures.
+// and the realm, each with its key on a cap inside it; where they will not all fit with their names, only their pictures.
 // On a phone, four buttons under the map instead: COMMAND, LEDGER, WAR TABLE and REALM)
 function hDockItems() {
   const L = hLedTabs().filter(q => hDockShow(q.id)).map(q => ({ id: q.id, n: q.n, title: q.title, key: q.key, ic: q.ic, tip: q.tip, fn: () => hLedger(q.id), hint: hLedHint(q.id), say: q.id === 'forge' ? hForgeWaits() : '', fresh: hDockNew(q.id) }));   // (2.3: a tab is shown once it has something in it: 69-first-hour.js)
@@ -511,20 +512,21 @@ function hDockItems() {
   return L;
 }
 function hDockDraw(c, uw, uh, box) {
-  const L = hDockItems(), gap = 3, lab = q => q.ic.width + 18 + textW(q.n), xl = 174, xr = uw - 4;
-  // (a board of oak bound in iron at its ends, the buttons along it, the key for each on a tag of iron above it. Where
-  // the names no longer fit in one row they keep their names in two rows for a while after the dock grew, then icons)
-  let wf = 16 + (L.length - 1) * gap; for (const q of L) wf += lab(q); const full = wf <= xr - xl, names = !full && hMsgDockNames() && L.length > 1, bw = q => full || names ? lab(q) : q.ic.width + 10;
-  const split = names ? ceil(L.length / 2) : L.length, R = names ? [L.slice(0, split), L.slice(split)] : [L], rw = r => { let w = 16 + (r.length - 1) * gap; for (const q of r) w += bw(q); return w; };
-  const w = max(...R.map(rw)), rh = 19, h = 6 + R.length * rh, x = round(clamp((uw - w) / 2, xl, max(xl, xr - w))), y = uh - h - 3; hPlate(c, x, y, w, h, 'wood'); box(x, y - 4, w, h + 4);
+  const L = hDockItems(), gap = 2, kw = q => textW(q.key) + 4, lab = q => q.ic.width + 13 + textW(q.n) + kw(q), xl = HUD_M + HUD_COLW + HUD_GAP, xr = uw - 4;
+  // (a board of oak, the buttons let into it, the key for each on a cap inside it at its right end: nothing stands over
+  // the board's edge. Where the names no longer fit in one row they keep their names in two rows for a while after the
+  // dock grew; then pictures with their keys; then, on the narrowest window, pictures alone)
+  let wf = 10 + (L.length - 1) * gap, wi = wf; for (const q of L) { wf += lab(q); wi += q.ic.width + 10 + kw(q); } const full = wf <= xr - xl, names = !full && hMsgDockNames() && L.length > 1, keys = full || names || wi <= xr - xl, bw = q => full || names ? lab(q) : q.ic.width + (keys ? 10 + kw(q) : 10);
+  const split = names ? ceil(L.length / 2) : L.length, R = names ? [L.slice(0, split), L.slice(split)] : [L], rw = r => { let w = 10 + (r.length - 1) * gap; for (const q of r) w += bw(q); return w; };
+  const w = max(...R.map(rw)), rh = 18, h = 3 + R.length * rh, x = round(clamp((uw - w) / 2, xl, max(xl, xr - w))), y = uh - h - HUD_M; hPlate(c, x, y, w, h, 'wood'); box(x, y, w, h); TOWN.dockTop = y;   // (dockTop: the card of what is chosen stands over it: 8-panels.js hCardRect)
   R.forEach((r, ri) => {
-    let bx = x + 8; const by = y + 6 + ri * rh;
+    let bx = x + 5; const by = y + 3 + ri * rh;
     for (const q of r) {
       const W = bw(q), tip = [[q.title, HUI.gold, q.ic], ...wrapText(q.tip, 190).map(l => [l, HUI.dim]), ...(q.say ? wrapText(q.say, 190) : []).map(l => [l, HUI.gold]), ['key: ' + q.key, HUI.mute]];
-      hBtn(c, bx, by, W, 15, full || names ? q.n : '', q.fn, { icon: q.ic, tag: 'btn:dock ' + q.id, tip });
-      { const kw = textW(q.key) + 4, kx = bx + W - kw - 1, ky = by - 5; c.fillStyle = HUI.ink; c.fillRect(kx - 1, ky - 1, kw + 2, 9); c.fillStyle = HUI.ir[4]; c.fillRect(kx, ky, kw, 7); c.fillStyle = 'rgba(255,236,200,.14)'; c.fillRect(kx, ky, kw, 1); drawText(c, q.key, kx + 2, ky, HUI.paper); }
-      if (q.hint || (q.fresh && (G.time >> 4) & 1)) { c.fillStyle = HUI.ink; c.fillRect(bx, by - 4, 5, 5); c.fillStyle = q.hint ? HUI.gold : '#fff1a8'; c.fillRect(bx + 1, by - 3, 3, 3); }   // (gold: something can be done there now; pale, blinking: new, not yet opened)
-      if (q.realm && HS.realm.un) { const n = HS.realm.un, s = n > 9 ? '9+' : String(n), kw = textW(s) + 5; c.fillStyle = HUI.ink; c.fillRect(bx - 1, by - 6, kw + 2, 10); c.fillStyle = '#1f7a72'; c.fillRect(bx, by - 5, kw, 8); c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(bx, by - 5, kw, 1); drawText(c, s, bx + 3, by - 5, '#eafffb'); }   // (word in the realm not yet read)
+      hBtn(c, bx, by, W, 15, full || names ? q.n : '', q.fn, { flat: 1, left: 1, icon: q.ic, tag: 'btn:dock ' + q.id, tip });
+      if (keys) { const k = kw(q), kx = bx + W - k - 3, ky = by + 3; c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(kx, ky, k, 9); c.fillStyle = 'rgba(255,236,200,.12)'; c.fillRect(kx, ky, k, 1); drawText(c, q.key, kx + 2, ky + 1, HUI.dim); }
+      if (q.hint || (q.fresh && (G.time >> 4) & 1)) { c.fillStyle = HUI.ink; c.fillRect(bx, by, 5, 5); c.fillStyle = q.hint ? HUI.gold : '#fff1a8'; c.fillRect(bx + 1, by + 1, 3, 3); }   // (gold: something can be done there now; pale, blinking: new, not yet opened. In the button's corner)
+      if (q.realm && HS.realm.un) { const n = HS.realm.un, s = n > 9 ? '9+' : String(n), nw = textW(s) + 5; c.fillStyle = HUI.ink; c.fillRect(bx - 1, by - 2, nw + 2, 10); c.fillStyle = '#1f7a72'; c.fillRect(bx, by - 1, nw, 8); c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(bx, by - 1, nw, 1); drawText(c, s, bx + 3, by - 1, '#eafffb'); }   // (word in the realm not yet read)
       bx += W + gap;
     }
   });
@@ -536,11 +538,13 @@ function hDockPhone(c, x, y, w, box) {
   // (7.2: two by two under the small map, each a finger's size: BALANCE_CONFIG.touch.min. The picture over a short word)
   const ph = max(20, ceil(touchReach() * 2)), cw = floor(w / 2), SHORT = { 'WAR TABLE': 'TABLE' };
   box(x, y, cw * 2, ceil(B.length / 2) * ph);   // (the box first: what is put down after it is what a press finds)
+  hPlate(c, x, y, cw * 2, ceil(B.length / 2) * ph, 'hud');   // (one plate under the four, as the map over them has: a thin rule between one and the next)
+  c.fillStyle = 'rgba(233,220,192,.12)'; c.fillRect(x + cw, y + 4, 1, ceil(B.length / 2) * ph - 7); for (let r = 1; r < ceil(B.length / 2); r++) c.fillRect(x + 4, y + r * ph, cw * 2 - 8, 1);
   B.forEach((q, i) => {
     const bx = x + (i % 2) * cw, by = y + (i >> 1) * ph, s = SHORT[q[0]] || q[0];
-    hBtn(c, bx + 1, by + 1, cw - 2, ph - 2, '', q[1], { on: q[0] === 'ON FOOT', tag: 'btn:' + q[0] });
+    hBtn(c, bx + 1, by + 1, cw - 2, ph - 2, '', q[1], { flat: 1, on: q[0] === 'ON FOOT', tag: 'btn:' + q[0] });
     if (q[2]) c.drawImage(q[2], round(bx + cw / 2 - q[2].width / 2), by + round(ph / 2) - q[2].height - 1);
-    textC(c, s, bx + cw / 2, by + round(ph / 2) + 2, q[0] === 'ON FOOT' ? HUI.gold : HUI.text, 1, drawText);
+    textC(c, s, bx + cw / 2, by + round(ph / 2) + 2, q[0] === 'ON FOOT' ? '#fff1c8' : HUI.text, 1, drawText);
     if (q[3]) hRealmBadge(c, bx + 1, by + 1, cw - 2, 17, '');
   });
   return y + ceil(B.length / 2) * ph;
@@ -548,8 +552,9 @@ function hDockPhone(c, x, y, w, box) {
 // COMMAND (TAB), over the squads at the bottom left: down on the field from above, and back on foot. (6.9) From above it
 // says the view you are in and the way out of it, as a label should (it said ON FOOT, the view a press would take you to)
 function hCmdBtn(c, x, y, box) {
-  const cmd = TOWN.cmdv, kv = hKeyLetter('view'), s = cmd ? 'COMMAND VIEW (' + kv + ': on foot)' : 'COMMAND', w = textW(s) + (cmd ? 26 : 54); box(x, y, w, 14);
-  hBtn(c, x, y, w, 14, s, () => hCmdView(!TOWN.cmdv), { on: cmd, icon: cmd ? HUI_IC.boots : HUI_IC.eye, key: cmd ? '' : kv, left: 1, tag: 'btn:' + (cmd ? 'ON FOOT' : 'COMMAND'), tip: [[cmd ? 'COMMAND VIEW' : s, HUI.gold, cmd ? HUI_IC.boots : HUI_IC.eye], [cmd ? 'press it, or ' + kv + ', to go back on your own two feet' : 'look down on the field: choose squads, send them, set how they stand. the day slows to a crawl', HUI.dim], ['key: ' + kv, HUI.mute]] });
+  const cmd = TOWN.cmdv, kv = hKeyLetter('view'), s = cmd ? 'COMMAND VIEW (' + kv + ': on foot)' : 'COMMAND', w = max(HUD_COLW, textW(s) + 26); box(x, y, w, 15);
+  hPlate(c, x, y, w, 15, 'hud');   // (a piece of the column like the rest, as wide: the whole of it the button, under its top line)
+  hBtn(c, x, y + 1, w, 14, s, () => hCmdView(!TOWN.cmdv), { flat: 1, on: cmd, icon: cmd ? HUI_IC.boots : HUI_IC.eye, key: cmd ? '' : kv, left: 1, tag: 'btn:' + (cmd ? 'ON FOOT' : 'COMMAND'), tip: [[cmd ? 'COMMAND VIEW' : s, HUI.gold, cmd ? HUI_IC.boots : HUI_IC.eye], [cmd ? 'press it, or ' + kv + ', to go back on your own two feet' : 'look down on the field: choose squads, send them, set how they stand. the day slows to a crawl', HUI.dim], ['key: ' + kv, HUI.mute]] });
   return w;
 }
 

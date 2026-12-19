@@ -262,7 +262,7 @@ function hWorkLay(id, w) {
 }
 function hWorkRow(c, x, y, w, q) {
   const S = HS, id = q.id, D = HEXP.works[id], N = HMATW[id], d = N.d(D), h = q.h - 2;
-  hPlate(c, x, y, w, h, 'inset'); q.nl.forEach((l, j) => textS(c, l, x + 4, y + 2 + j * 10, q.made ? HUI.good : q.why ? HUI.dim : HUI.gold));
+  hPlate(c, x, y, w, h, 'row'); q.nl.forEach((l, j) => textS(c, l, x + 4, y + 2 + j * 10, q.made ? HUI.good : q.why ? HUI.dim : HUI.gold));
   let ly = y + 2 + q.nh; hPriceDraw(c, q.pl, x + 4, ly); ly += q.pl.length * 9; q.yl.forEach((l, j) => drawText(c, l, x + 4, ly + j * 9, HUI.bad));
   const tip = [[N.n, q.made ? HUI.good : HUI.gold, HICON.relics], ...wrapText(d, 210).map(l => [l, HUI.paper]), [q.made ? 'made on day ' + S.mat.made[id] : 'needs ' + hReagStr(D.rg) + ', and from the store ' + hCostWords(q.cc), q.made ? HUI.good : HUI.dim]];
   if (q.made) c.drawImage(HUI_IC.tick, x + w - 14, y + 3);
