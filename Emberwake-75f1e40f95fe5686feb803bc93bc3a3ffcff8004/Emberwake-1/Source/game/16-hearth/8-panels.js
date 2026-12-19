@@ -421,6 +421,8 @@ function drawTownHud(c) {
   // middle: a raid on its way and whatever great thing is near (34-grimoire.js), and the telling of the last raid. While
   // a building is in hand, what it is and how to put it down
   { const rh0 = hRaidHud(c, bh + HUD_M), rb0 = hBossBar(c, bh + HUD_M + rh0, lx + gw + 4, mx - 8), rs0 = hSiegeHud(c, bh + HUD_M + rh0 + rb0, lx + gw + 4, mx - 8) || hRiftHud(c, bh + HUD_M + rh0 + rb0), rh = rh0 + rb0 + rs0 + hOrdersHud(c, bh + HUD_M + rh0 + rb0 + rs0, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + HUD_M + HUD_GAP + rh, box);
+    TOWN.midBot = rh ? bh + HUD_M + rh : 0;   // (where the banners along the top end: a pointer at the top edge stands under them, 80-wounds.js)
+    if (rh && !mob) TOWN.hudR.push([lx + gw + 4, bh + HUD_M, mx - 8 - (lx + gw + 4), rh]);   // (and the arrows toward a task or a rift keep off them, as off any plate: 84-rifts.js hEdgeSign)
     const ph = TOWN.place ? hPlaceHint(c, uw, max(bh + HUD_M + rh, (TOWN.needB || 0) + 3)) : null;   // (8.14: under what its price takes from each store, never over it: 35-ledger.js hNeedDraw)
     if (mob) TOWN.bnr = { l: lx + gw + 4, r: mx - 8, x0: lx, lb: ly, rb: dockB, top: bh + HUD_M + rh };   // (7.3: the big words keep clear of the two columns: hBannerAt)
     const room = !hMsgEarly() || (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (tb ? 1 : 0) < BALANCE_CONFIG.msg.layers; HMSG.feedOn = room && TOWN.feed.some(f => f.t < hFeedLife(f)) ? 1 : 0;
@@ -451,7 +453,7 @@ function drawTownHud(c) {
   // what the fire says: a plate under a line of ember, the words coming as they are spoken
   if (G.sayCur && !G.dialog) {
     const s = G.sayCur, w = sayAt ? sayAt[2] : min(304, uw - 30), lines = wrapText(s.text, w - 26), h = lines.length * 9 + 10, sx = sayAt ? sayAt[0] : max(round((uw - w) / 2), min(HUD_M + HUD_COLW + HUD_GAP, uw - w - HUD_M)), sy = sayAt ? sayAt[1] : foot - h; let left = floor(s.t / 1.4);   // (on a phone: in the column under the task, not over it)
-    if (sayAt) box(sx, sy, w, h);   // (7.3: on a phone a card in the column like the rest: a finger on the words strikes no ground under them, and the big words keep clear of it)
+    if (sayAt) box(sx, sy, w, h); else TOWN.hudR.push([sx, sy, w, h]);   // (at a desk the words take no press, but the arrow toward the task keeps off them like any plate: 84-rifts.js hEdgeSign. 7.3: on a phone a card in the column like the rest: a finger on the words strikes no ground under them, and the big words keep clear of it)
     c.globalAlpha = clamp((s.text.length * 1.4 + 190 - s.t) / 30, 0, 1); hPlate(c, sx, sy, w, h, 'hud', HUI.ember); c.drawImage(HUI_IC.fire, sx + 5, sy + 5);
     lines.forEach((l, i) => { if (left <= 0) return; drawText(c, l.slice(0, left), sx + 17, sy + 6 + i * 9, '#fff1a8'); left -= l.length + 1; }); c.globalAlpha = 1;
   }

@@ -45,7 +45,7 @@ There is nothing to sign in to. The game opens straight on your town, and saves 
 
 This archived section describes an earlier side-view version of Emberwake. That game is no longer available; the current game opens directly on the top-down Hearth.
 
-The rest of this chapter, the chapters *Playing together* and *Battle royale*, and the parts of the others about accounts, worlds and the home page, are about that game.
+The rest of this chapter, the chapter *Battle royale*, and the parts of the others about accounts, worlds and the home page, are about that game. *Playing together* is about the Hearth: a friend in your town.
 
 ![The home page of the game as it was: alone, with friends, the arenas](pictures/title.jpg)
 

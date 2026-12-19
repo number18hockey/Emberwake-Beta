@@ -29,6 +29,7 @@ You are the warden: the one figure that is yours to walk.
 | **U** | the ledger at **UPGRADES**: what the council learns |
 | **J** | the ledger at **QUESTS**: what to do next, the town's next level, the deeds, the chronicle of all that has happened, and every key |
 | **M** | the map: the country about you, and the day stopped. **Tab** on it turns to the war table, and back |
+| **N**, **Y**, **Enter** | with a friend in the town: **N** opens the card that hands them what you carry, **Y** calls them to where you stand, **Enter** lets you say something (see *Playing together*) |
 | **R** | the realm: its talk, its roll, the four houses, the market and the other hearths (once the fire is a campfire). With a building in hand, **R** turns it about instead (see *Laying a building out*) |
 | **Click** | a building for its card, the hearth to raise the fire, the road at a lamp for a gate |
 | **1x 2x 3x** | at the top right: how fast the day goes by. While something holds the day, one button stands in their place and says the speed it really runs at, and why: *1x: DANGER NEAR* (a foe near that knows you are there; deer, hares, forest spirits and game never hold it, nor a raid still far down the road), *1x: RAID ON*, *1x: YOU ARE DOWN*, *1/4x: FROM ABOVE*, *RESTING*, and *PAUSED* while a book, the map or a question holds it. THE ROAD and the war table wear the same *PAUSED* mark by their names, and on a phone a page wears it in its tab. Short of room the hour gives way to it, and on a crowded bar it says the speed alone, with the reason when you point at it |

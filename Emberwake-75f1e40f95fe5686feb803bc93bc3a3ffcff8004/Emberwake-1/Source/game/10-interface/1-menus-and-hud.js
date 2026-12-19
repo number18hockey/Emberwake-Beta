@@ -228,7 +228,8 @@ function drawTitle(c) {
   // 9.7: NEW TOWN opens the forge, where the four ways to play are chosen, and how hard: 7-places.js drawCreate)
   const savedH = SAVE.list && SAVE.list.find(meta => meta && meta.hearth), newTown = () => worldsNew(), howTo = ['HOW TO PLAY', () => { G.state = 'howto'; sfx('ui'); }];
   TITLE_HOV.tip = '';
-  // (7.6: PLAY TOGETHER is put away until a town is truly shared: togetherOn, 8-settings.js. HOW TO PLAY then sits with the rest)
+  // (7.6: PLAY TOGETHER was put away until a town was truly shared, and is back now that it is: togetherOn, 8-settings.js.
+  // Put away by ?together=0, HOW TO PLAY sits with the rest)
   const tog = togetherOn();
   const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }], ...(tog ? [] : [howTo])] : [['NEW TOWN', newTown, { col: '#ffd35a' }], howTo];
   const friends = tog ? [

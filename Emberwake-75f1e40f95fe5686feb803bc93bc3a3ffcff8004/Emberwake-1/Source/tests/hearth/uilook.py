@@ -11,6 +11,8 @@
 #      the board's edge)
 #   D. what is said under a banner's scroll stands on a plate: no words straight on the grass
 #   E. a phone held sideways (844 x 390): the same plates, none over another, none off the screen, the stores inside the bar
+#   F. a narrower desk (1120 x 630): the word on raids along the top keeps clear of the task; with a raid on, the mark
+#      for a soldier down out of view to the north stands under the raid's words, never over them
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'helpers'))
@@ -111,6 +113,34 @@ t.check('a banner with a line and a deed under its scroll: both are written (%d)
         t.js("hMsgStage()") == 'banner' and len(under) == 2 and len(bp) == 1 and all(bp[0][1] <= w[2] and w[2] + w[4] <= bp[0][1] + bp[0][3] and bp[0][2] <= w[3] and w[3] + 7 <= bp[0][2] + bp[0][4] for w in under), [t.js("hMsgStage()"), bp, under])
 t.js(QUIET); bad, errs = t.bad, t.errs[:]
 print('at a desk: errors on the page: %d   checks that failed: %d' % (len(errs), bad))
+t.b.close(); t.pw.stop()
+
+# ---------------- F. a narrower desk (1120 x 630, the size the guide's pictures are taken at) ----------------
+t = Town(size=(1120, 630)); t.bad += bad; t.errs[:0] = errs
+t.step(60); t.grow(); t.js(LOOK); t.js(ALLRES); t.step(30); t.js(QUIET); t.pg.mouse.move(560, 300); t.step(2)
+t.js("HS.rest = 1")   # (the longest thing it says: none till tomorrow, home with your stores)
+L = t.js("UILOOK()"); pairs, out = piled(L); P = plates(L); t.js("HS.rest = 0")
+quiet = [w for w in L['words'] if w[1].startswith('RAIDS: ')]
+t.check('1120 across, at rest: the word on raids along the top (%s) stands clear of the task and the map; no plate over another, none off the screen' % (quiet[0][1] if quiet else 'none said'), bool(quiet) and not pairs and not out, [quiet, pairs, out])
+# laying a building out: its line of words along the top stands beside the map, not over it
+t.js("hPlaceStart('house', false)"); t.step(2)
+L = t.js("UILOOK()"); pairs, out = piled(L); hint = [p for p in plates(L) if any(w[1].startswith('LAYING OUT') and p[1] <= w[2] and w[2] + w[4] <= p[1] + p[3] and p[2] <= w[3] <= p[2] + p[4] for w in L['words'])]
+t.check('laying out a house: the words for it stand on one plate (%s), beside the map and off nothing else' % (hint[0][1:5] if hint else ''), len(hint) == 1 and not [q for q in pairs if hint[0][:5] in (q[0][:5], q[1][:5])] and hint[0][1] >= 0 and hint[0][1] + hint[0][3] <= L['uw'], [hint, pairs])
+t.js("TOWN.place = null"); t.step(2)
+# a raid on, its people far out on the road and still; a soldier down due north, out of view: the mark at the top edge
+r = t.js("""(() => { for (const r of HS.rivals) { r.cd = 0; r.truce = 0; } HS.raid = null; for (const r of HS.rivals) r.out = 0; for (let i = 3; i < 9; i++) delete HU.truce[i]; const R = hRaidStart('probe', 0); if (!R) return null;
+  for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 300; g.y = 184; g.pi = g.pts.length; } for (let i = 0; i < 40 && R.st !== 'on'; i++) tick();
+  for (const u of R.units) { const s = u.x < hMid() ? -1 : 1; u.x = u.px = hMid() + s * (hTownHalf() + 1400); u.brain = () => {}; u.spd = 0; }
+  TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.banner = null; G.bannerQ.length = 0; G.says = []; G.sayCur = null; TOWN.feed.length = 0;
+  const c = HU.cmd, a = HS.army.find(a => a.u && hAlive(a.u) && !a.dn); if (!a) return null; a.n = 'Hale'; a.u.name = 'Hale'; a.u.x = a.u.px = c.x; a.u.y = a.u.py = c.y - 900; hSoldierFall(a.u);
+  TOWN.camX = c.x; TOWN.camY = c.y; TOWN.snap = 1; render(1); render(1); return [R.st, !!a.dn]; })()""")
+L = t.js("UILOOK()"); mb, mid = t.js("[TOWN.midBot | 0, TOWN.midX]")
+raid = [p for p in plates(L) if p[0] == 'hud' and any(('LEFT' in w[1] or 'RAID' in w[1]) and p[1] <= w[2] and w[2] + w[4] <= p[1] + p[3] and p[2] <= w[3] <= p[2] + p[4] for w in L['words'])]
+lab = [w for w in L['words'] if w[0] == 'drawText' and w[1].startswith('HALE ') and ':' in w[1] and 'DOWN' not in w[1]]
+t.check('a raid on, and Hale down out of view to the north: the mark at the top edge and its words (%s) stand UNDER the raid\'s words (which end at %d), not over them' % (lab[0][1] if lab else '', mb),
+        r == ['on', True] and len(raid) >= 1 and mb > L['bh'] and len(lab) == 1 and lab[0][3] >= mb and not any(over([lab[0][2] - 3, lab[0][3] - 2, lab[0][4] + 6, 11], p[1:5]) for p in raid), [r, mb, mid, lab, [p[:5] for p in raid]])
+t.shot('hearth_uilook_1120.png')
+bad, errs = t.bad, t.errs[:]
 t.b.close(); t.pw.stop()
 
 # ---------------- E. a phone held sideways ----------------

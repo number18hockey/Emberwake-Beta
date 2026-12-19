@@ -68,6 +68,7 @@ function hUnitsTick() {
   const U = HU; U.t++; hGridBuild(); let gone = false;
   for (const u of U.list) {
     u.px = u.x; u.py = u.y; if (u.gone) { gone = true; continue; } if (u.dead) { if (++u.deadT > 1500) u.gone = true; continue; }
+    if (u.pup) { hCoPupTick(u); continue; }   // (moved by another game: a friend's warden here, or the host's people in a friend's game. 98-together.js)
     if (u.onlineRemote) {
       const dx = u.netX - u.x, dy = u.netY - u.y;
       u.x += dx * .35; u.y += dy * .35;

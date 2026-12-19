@@ -304,7 +304,7 @@ function hRaidPlan(wantK, wantRi, wantN) {
 function hRaidStart(wantK, wantRi, wantN) { const R = hRaidPlan(wantK, wantRi, wantN); if (R) { HS.raid = R; R.free = wantK === undefined && wantRi === undefined && !wantN ? 1 : 0; hRaidBegan(R); hTwistPick(R); } return R; }   // (wantN: how many, for the director's probe of two)
 function hRaidEta(R) { let far = 0; for (const g of R.groups) { if (g.st !== 'march') continue; far = max(far, hGroupLeft(g)); } return max(0, far / .85 / 60); }
 // (4.1) seconds until the first of them is on the town's doorstep: what the horn and the strip count down
-function hRaidEta1(R) { let near = 1e9; for (const g of R.groups) if (g.st === 'march') near = min(near, hGroupLeft(g)); return near >= 1e9 ? 0 : max(0, near / .85 / 60); }
+function hRaidEta1(R) { if (R.net) return R.eta;   /* (a friend's game is told it: 98-together.js hCoRaidIn) */ let near = 1e9; for (const g of R.groups) if (g.st === 'march') near = min(near, hGroupLeft(g)); return near >= 1e9 ? 0 : max(0, near / .85 / 60); }
 // (4.1) the road they are really on is named (the way it lies from the fire, not the gate they make for), the day drops to
 // 1x and it is said, the bell rings once they are raid.warn.bell seconds off (43-defence.js), and it is never less than
 // raid.warn.s ahead of them (hRaidPlan). A watchtower says who and how many, and sooner
@@ -636,14 +636,14 @@ const hLand = () => HS.rivals.filter(r => r.out).length;
 function hRaidHud(c, y) {
   const S = HS, R = S && S.raid; if (!R) return hQuietHud(c, y); /* (1.7: 'raids: quiet for now', and why: 63-director.js) */ const uw = VS.uw, rv = S.rivals[R.ri];
   if (R.st === 'march' && !R.seen) {   // (4.1: never hidden altogether. Not yet heard: something on the road it is really on, and no more)
-    const s = 'SOMETHING ON ' + hRaidRoad(R).toUpperCase(), w = textW(s) + 16, x = round((uw - w) / 2);
-    hPlate(c, x - 4, y, w + 8, 13, 'hud', '#a0605a'); textC(c, s, uw / 2, y + 3, '#e0b8a8', 1, textS);
+    const s = 'SOMETHING ON ' + hRaidRoad(R).toUpperCase(), w = textW(s) + 16, x = hTopMid(w + 8) + 4;
+    hPlate(c, x - 4, y, w + 8, 13, 'hud', '#a0605a'); textC(c, s, x + w / 2, y + 3, '#e0b8a8', 1, textS);
     if (inR(x, y, w, 13)) TOWN.tip = [['SOMETHING ON THE ROAD', '#ff9a8a', HUI_IC.skull], ['the dogs have it, and the birds: something is coming. the horn sounds once it is near', HUI.paper], [hWatchLv() ? 'the watch will call it, and say who, and how many' : 'a watchtower would call it sooner, and say who and how many', HUI.dim]];
     return 16;
   }
   const warn = R.st === 'march', left = warn ? ceil(hRaidEta1(R)) : 0, tower = hWatchLv() > 0;
-  let n = 0; if (!warn) { for (const u of R.units) if (!u.dead && !u.gone && !u.rout) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; }   // (4.15: those running for the road are gone already)
-  const cap = R.cap && hAlive(R.cap) && R.capN && R.capN !== rv.n ? R.capN.toUpperCase() : '', lead = R.cap && hAlive(R.cap) && R.cap.lordU;   // (3.9: who leads them, by name)
+  let n = 0; if (R.net) n = R.nLeft | 0; /* (told by the host: 98-together.js) */ else if (!warn) { for (const u of R.units) if (!u.dead && !u.gone && !u.rout) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; }   // (4.15: those running for the road are gone already)
+  const cap = R.net ? (R.capNet && R.capNet !== rv.n ? R.capNet.toUpperCase() : '') : R.cap && hAlive(R.cap) && R.capN && R.capN !== rv.n ? R.capN.toUpperCase() : '', lead = R.net ? R.leadNet : R.cap && hAlive(R.cap) && R.cap.lordU;   // (3.9: who leads them, by name)
   const road = (R.road || hRaidRoad(R)).toUpperCase(), s = warn ? (tower ? (hLordUp(rv) ? rv.n : rv.n + "'s men").toUpperCase() + ', ' + R.n0 + ' STRONG, ON ' : 'RAID ON ') + road + '  ' + floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : R.routed ? rv.n.toUpperCase() + "'S PEOPLE ARE RUNNING" + (n ? ': ' + n + ' STILL ON THE FIELD' : '') : (tower || lead ? rv.n.toUpperCase() + (lead ? ' IN PERSON' : '') + ': ' : 'RAID: ') + n + ' LEFT' + (cap ? ', LED BY ' + cap : ''), w = textW(s) + 20, x = hTopMid(w + 16) + 8, pulse = warn && (G.time >> 4) & 1;   // (x: in the middle, or clear of the task at hand where its words are long: 8-panels.js)
   const K = BALANCE_CONFIG.raid.sack, hold = !warn && R.hold > 0 && !R.sacked ? clamp(R.hold / K.hold, 0, 1) : 0, hh = hold ? 21 : 14;   // (4.12: the hold at the fire, a thick bar of its own under the words)
   hPlate(c, x - 8, y, w + 16, hh, 'hud', '#ff6b6b'); if (pulse || (hold > .5 && (G.time >> 3) & 1)) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 8, y, w + 16, hh); }
