@@ -110,7 +110,7 @@ t.check('the season ends: the realm names its best three, and first is paid thre
 # ---------------- the book ----------------
 t.js("closeUI(); HS.realm.un = 3; TOWN.sel = null; G.says = []; G.sayCur = null; render(1); render(1)")
 tags = [q[0] for q in t.tags()]
-t.check('the town\'s screen shows the realm: silver along the top, and REALM in the dock', 'btn:stock silver' in tags and 'btn:dock realm' in tags, [q for q in tags if 'realm' in q.lower() or 'silver' in q])
+t.check('the town\'s screen shows the realm: silver along the top (there is no dock: the R key opens it)', 'btn:stock silver' in tags and 'btn:dock realm' not in tags, [q for q in tags if 'realm' in q.lower() or 'silver' in q])
 t.key('r'); t.js("render(1); render(1)")
 o = t.js("[UI.open, HRUI.tab, HS.realm.un]")
 tags = [q[0] for q in t.tags()]

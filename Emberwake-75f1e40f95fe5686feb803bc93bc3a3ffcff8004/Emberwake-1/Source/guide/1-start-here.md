@@ -37,7 +37,7 @@ It plays in the browser of a phone or a tablet too. Touch controls appear by the
 
 ## Your town
 
-There is nothing to sign in to. The game opens straight on your town, and saves it by itself in the browser you play in (or in the app). The app and each browser keep their own town.
+There is nothing to sign in to. The game opens on its home page, a great wood going by: **ENTER THE HEARTH** opens your town (a new one asks first whether it is **HARDCORE**, one life, or **NORMAL**). **CONTROLS** shows the keys, a word for each, and the scroll beside it is a short manual. The game saves your town by itself in the browser you play in (or in the app). The app and each browser keep their own town.
 
 ## The game as it was
 

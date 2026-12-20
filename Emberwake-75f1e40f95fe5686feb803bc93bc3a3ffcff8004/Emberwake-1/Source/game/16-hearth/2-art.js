@@ -30,7 +30,7 @@ const HART = new Map();
 const HFLIP = 1024;
 function hearthSprite(kind, lv, seed) {
   const key = kind + '|' + (lv | 0) + '|' + (seed | 0); let s = HART.get(key);
-  if (!s) { s = HB[kind] && seed >= HFLIP && seed < HFLIP + 128 ? hFlipDraw(kind, lv | 0, seed - HFLIP) : hearthDraw(kind, lv | 0, seed | 0); HART.set(key, s); }
+  if (!s) { s = kind === 'wild' && seed >= HSNOWY ? hSnowyOf(hearthSprite(kind, lv, seed - HSNOWY)) : HB[kind] && seed >= HFLIP && seed < HFLIP + 128 ? hFlipDraw(kind, lv | 0, seed - HFLIP) : hearthDraw(kind, lv | 0, seed | 0); HART.set(key, s); }   // (HSNOWY: the same, under snow: 66-lands.js)
   return s;
 }
 function hearthDraw(kind, lv, seed) {

@@ -2,6 +2,19 @@
 
 Newest first.
 
+## Kept plain, and a wilder country
+
+- **Nothing written over the world.** No tips under things, no keys to press, no news, no banners, no words over foes and no red rings round them, no marks on the ground. The dock along the foot is gone: the ledger's tabs are on their keys. **QUEST POPUPS** brings back the task at hand and word of things done, if you want them.
+- **SETTINGS and the MANUAL.** By the map: a button to put the map away (and bring it back), a cog for **SETTINGS** (point of view, field of view, quest popups, the map, sound, a frame cap, the weather's blur) and a scroll for a short **MANUAL**. The home page has **CONTROLS**.
+- **The screen follows you.** The view stays on the warden. **AHEAD** and **FREE** in **SETTINGS** bring back the view that looks ahead.
+- **Hardcore.** A new world is hardcore unless you choose **NORMAL**: one life, and when you fall the world is gone. A fall ends on a screen of its own, **YOU DIED**.
+- **No more spells.** No spells, brews or grimoire. The day can no longer be hurried.
+- **Weather.** Rain, fog, thunderstorms with lightning you can see coming, tornadoes that form far off and can kill, and snow in the north.
+- **A wilder country.** Mountains along the rock, a cold north with snow, pines and polar bears, lakes to swim in (keep swimming, or drown), tall grass, flowers and reeds that lie flat as you pass and rise again, flocks of birds now and then, berry bushes that empty as they are picked, ore that wants a pickaxe, and deer, hares and foxes slower and softer.
+- **Quieter sound.** The beeps and chimes are gone. Wind, rain, birdsong, crickets after dark, and the grass rustling.
+- **The home page** is a great wood going by.
+- **Lighter to run.** At most 60 frames a second unless you choose otherwise, and less work each frame.
+
 ## Building you can watch, the far country, four ways to play, and the long game
 
 - **Building in stages.** A new building goes up where you can see it: its ground pegged out with logs and stone piled beside it, then the footings, then a timber frame with the walls rising inside it. When it is done, it settles onto its footings in a puff of dust.

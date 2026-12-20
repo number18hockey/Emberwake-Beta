@@ -15,7 +15,7 @@
 //  are stripped cleaner, spells cost more) or the HIGH WITCH (spells cheaper, a deeper and quicker well of essence,
 //  softer soldiers). All of it from BALANCE_CONFIG.modes and BALANCE_CONFIG.vocation; the town keeps HS.mode and HS.voc.
 // =====================================================================
-const HPEND = { mode: '', carry: null };   // (what the forge, or a rekindled ember, asks of the next new town)
+const HPEND = { mode: '', carry: null, hard: 1 };   // (what the forge, or a rekindled ember, asks of the next new town. hard: one life, unless NORMAL was chosen: 63-calm.js)
 const HMODE_K = ['classic', 'realm', 'nomad', 'last'];
 const HMODE_N = ['HEARTHKEEPER', 'REALM BUILDER', 'NOMAD COVEN', 'LAST HEARTH'];
 const HMODE_D = {
@@ -34,7 +34,8 @@ function hModeFresh(S) {
   const k = HMODE_K.includes(HPEND.mode) ? HPEND.mode : 'classic', M = BALANCE_CONFIG.modes[k]; S.mode = k;
   for (const r in M.start) if (S.stock[r] !== undefined) S.stock[r] += M.start[r];
   hEndFresh(S, HPEND.carry);   // (62-endgame.js)
-  HPEND.mode = ''; HPEND.carry = null;
+  S.hard = HPEND.hard === 0 ? 0 : 1; S.v27 = 1;   // (hardcore unless asked otherwise, and never changed after; v27: made with the land of mountains, snow and lakes, 66-lands.js)
+  HPEND.mode = ''; HPEND.carry = null; HPEND.hard = 1;
 }
 
 // ---------------- the two paths ----------------
@@ -122,10 +123,12 @@ function hModesTick() {
 }
 
 // ---------------- kept with the town ----------------
-function hModesBlank() { return { mode: 'classic', voc: '', vocAsk: 0, camp: null, cold: 0, ended: 0 }; }
+// (hard: one life, 63-calm.js. A town from before there was such a thing is not hardcore. v27: the town's country is
+// made with mountains, the snowy north and its lakes, 66-lands.js; an older town's country stays as it was)
+function hModesBlank() { return { mode: 'classic', voc: '', vocAsk: 0, camp: null, cold: 0, ended: 0, hard: 0, v27: 0 }; }
 function hModesLoad(S, d) {
   S.mode = HMODE_K.includes(d.mode) ? d.mode : 'classic'; S.voc = d.voc === 'lord' || d.voc === 'witch' ? d.voc : ''; S.vocAsk = max(0, num(d.vocAsk, 0));
   if (d.camp && isFinite(d.camp.x) && isFinite(d.camp.y)) S.camp = { x: round(+d.camp.x), y: round(+d.camp.y), d: d.camp.d | 0 };
-  S.cold = max(0, d.cold | 0); S.ended = d.ended ? 1 : 0;
+  S.cold = max(0, d.cold | 0); S.ended = d.ended ? 1 : 0; S.hard = d.hard ? 1 : 0; S.v27 = d.v27 ? 1 : 0;
 }
-function hModesSave() { const S = HS; return { mode: S.mode, voc: S.voc, vocAsk: r2(S.vocAsk || 0), camp: S.camp || 0, cold: S.cold | 0, ended: S.ended | 0 }; }
+function hModesSave() { const S = HS; return { mode: S.mode, voc: S.voc, vocAsk: r2(S.vocAsk || 0), camp: S.camp || 0, cold: S.cold | 0, ended: S.ended | 0, hard: S.hard | 0, v27: S.v27 | 0 }; }

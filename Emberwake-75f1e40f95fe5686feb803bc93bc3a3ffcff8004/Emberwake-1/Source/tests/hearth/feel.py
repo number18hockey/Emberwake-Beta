@@ -15,10 +15,15 @@ t.step(60); t.grow(); t.js("HS.nextRaid = 1e9; G.clock = .3"); t.step(120)
 t.pg.mouse.move(640, 380)
 
 # ---------------- the view ----------------
-r = t.js("""(() => { const u = HU.cmd; TOWN.snap = 1; for (let i = 0; i < 160; i++) { tick(); render(1); } const still = TOWN.camX - u.x;
-  keys.KeyD = true; for (let i = 0; i < 90; i++) { tick(); render(1); } const going = TOWN.camX - u.x; keys.KeyD = false;
-  for (let i = 0; i < 200; i++) { tick(); render(1); } return [still, going, TOWN.camX - u.x, HFEEL.lx]; })()""")
-t.check('walking right, the view runs ahead of you; stopped, it eases back to where it was', r[1] > r[0] + 12 and abs(r[2] - r[0]) < 6 and abs(r[3]) < 3, [round(v) for v in r])
+VIEW = """(() => { const u = HU.cmd; TOWN.snap = 1; for (let i = 0; i < 160; i++) { tick(); render(1); } const still = TOWN.camX - u.x;
+  keys.KeyD = true; let most = 0; for (let i = 0; i < 90; i++) { tick(); render(1); most = Math.max(most, Math.abs(TOWN.camX - u.x - still)); } const going = TOWN.camX - u.x; keys.KeyD = false;
+  for (let i = 0; i < 200; i++) { tick(); render(1); } return [still, going, TOWN.camX - u.x, HFEEL.lx, most]; })()"""
+r = t.js(VIEW)
+t.check('as the game starts, the view stays on you as you walk (the screen follows the warden)', t.js("SETTINGS.hPov || 'centre'") == 'centre' and r[4] < 3 and abs(r[2] - r[0]) < 3, [round(v) for v in r])
+t.js("SETTINGS.hPov = 'ahead'")
+r = t.js(VIEW)
+t.check('with the view set AHEAD: walking right, it runs ahead of you; stopped, it eases back to where it was', r[1] > r[0] + 12 and abs(r[2] - r[0]) < 6 and abs(r[3]) < 3, [round(v) for v in r])
+t.js("SETTINGS.hPov = 'centre'")
 
 # ---------------- blows and rolls asked for early ----------------
 r = t.js("""(() => { const u = HU.cmd; for (let i = 0; i < 40; i++) tick(); HWD.combo = 0; HWD.comboT = -999; u.cd = 0; u.st = 'idle'; mouse.lp = true; tick(); mouse.lp = false; const c1 = HWD.combo;

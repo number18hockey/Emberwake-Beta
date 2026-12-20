@@ -84,8 +84,12 @@ o = t.js("""(() => { HS.stock.wood = 10; const C = HC; let o = -1; for (let q = 
 t.check('a tree felled brings its wood to the store', o[0] and o[1] == o[2] and o[3], o)
 
 # ---------------- CLEAR TREES ----------------
-o = t.js("""(() => { const C = HC, u = HU.cmd; let o = -1, best = 1e9; for (let q = 0; q < C.k.length; q++) { if (C.k[q] !== HK.wood || HFREE.fell.has(q)) continue; const x = hTileX(q), y = hTileY(q);
-    if (!hOnClaim(x, y) || !hOnClaim(x + 40, y) || C.k[hTileOf(x + 32, y)] !== HK.wood) continue; const d = Math.abs(x - hMid() - 200) + Math.abs(y - 100); if (d < best) { best = d; o = q; } }
+# (a tree with trees all about it, three deep and five along, the way the drag goes: one at the wood's edge has fewer
+# under the brush, whatever the land)
+o = t.js("""(() => { const C = HC, u = HU.cmd; let o = -1, best = 1e9;
+  const thick = q => { const i = q % C.tw, j = (q / C.tw) | 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 3; a++) { const k = (j + b) * C.tw + i + a; if (C.k[k] !== HK.wood || HFREE.fell.has(k) || !hOnClaim(hTileX(k), hTileY(k), 8)) return false; } return true; };
+  for (let q = 0; q < C.k.length; q++) { if (C.k[q] !== HK.wood || HFREE.fell.has(q)) continue; const x = hTileX(q), y = hTileY(q);
+    if (!hOnClaim(x, y) || !hOnClaim(x + 40, y) || C.k[hTileOf(x + 32, y)] !== HK.wood || !thick(q)) continue; const d = Math.abs(x - hMid() - 200) + Math.abs(y - 100); if (d < best) { best = d; o = q; } }
   const x = hTileX(o), y = hTileY(o); u.x = u.px = x; u.y = u.py = y + 60; TOWN.snap = 1; for (let i = 0; i < 30; i++) tick(); render(1); render(1); hPlaceStart('clear', false);
   return [x, y, Math.round((x - TOWN.vl) * TOWN.z), Math.round((y - TOWN.vt) * TOWN.z), HS.fell.filter(e => !e[1]).length]; })()""")
 n0 = o[4]

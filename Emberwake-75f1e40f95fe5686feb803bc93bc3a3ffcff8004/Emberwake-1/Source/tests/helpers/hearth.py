@@ -34,13 +34,15 @@ GROWN = """(() => {
 OPEN_LOCAL = """() => { if (typeof G === 'undefined' || G.state !== 'accounts' || typeof hearthFresh !== 'function') return false;
   let p = ACCOUNT.profiles.find(v => v.id === 'hearth'); if (!p) { p = { id: 'hearth', name: 'Warden', skin: 0, hat: 0, trail: 0 }; ACCOUNT.profiles.push(p); writeAccountProfiles(); }
   if (!accountSwitch('hearth')) return false; UI.focus = null; if (typeof onlineHide === 'function') onlineHide();
-  const meta = SAVE.list.find(m => m && m.hearth); if (meta) hearthOpen(meta); else hearthFresh(); return true; }"""
+  const meta = SAVE.list.find(m => m && m.hearth); if (meta) hearthOpen(meta); else { HPEND.hard = 0; hearthFresh(); } return true; }"""
 IN_PLAY = "typeof G !== 'undefined' && G.state === 'play' && typeof HS !== 'undefined' && !!HS"
 # (the page is on the title, as it opens now: the title's own ENTER THE HEARTH, what a press of it does whether by a mouse
-# or a finger: the town kept on this device, or a new one)
+# or a finger: the town kept on this device, or a new one. A new one asks first whether it is hardcore: the tests answer
+# NORMAL, so that a fall is not the end of the town they are testing. tests/hearth/calm.py answers HARDCORE)
 ON_TITLE = "typeof G !== 'undefined' && G.state === 'title' && typeof hearthFresh === 'function'"
 ENTER_TITLE = """() => { if (!(%s)) return false; render(1); render(1);
-  const b = HITS.find(row => row.tag === 'btn:ENTER THE HEARTH'); if (!b || !b.fn) return false; b.fn(); return true; }""" % ON_TITLE
+  const b = HITS.find(row => row.tag === 'btn:ENTER THE HEARTH'); if (!b || !b.fn) return false; b.fn();
+  if (HCALM.ask) { render(1); render(1); const n = HITS.find(row => row.tag === 'btn:' + (window.HARD_TEST ? 'hardcore' : 'normal')); if (!n) return false; n.fn(); } return true; }""" % ON_TITLE
 
 
 def open_town(pg):

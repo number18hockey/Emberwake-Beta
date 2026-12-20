@@ -103,9 +103,11 @@ function hMove(u) {
   vx += u.kx; vy += u.ky; u.kx *= .78; u.ky *= .78; if (abs(u.kx) < .05) u.kx = 0; if (abs(u.ky) < .05) u.ky = 0;
   u.blk = null; u.blkT = 0;
   if (vx || vy) {
+    HSWIM.me = u === HU.cmd;   // (the warden alone may go into deep water: 66-lands.js)
     if (u.fly || hFree(u.x, u.y, u.r, u.team)) { u.x += vx; u.y += vy; }   // (in the air, or already inside something: nothing holds them)
     else { let b = hFree(u.x + vx, u.y, u.r, u.team); if (!b) u.x += vx; else if (b !== 1) u.blk = b; else u.blkT = 1; b = hFree(u.x, u.y + vy, u.r, u.team); if (!b) u.y += vy; else if (b !== 1) u.blk = b; else u.blkT = 1; }   // (what held them: a thing that stands there, or the ground itself)
     if (!hInCountry(u.x, u.y, 4)) { u.x = clamp(u.x, HC.x0 + 5, HC.x0 + HC.W - 5); u.y = clamp(u.y, HC.y0 + 5, HC.y0 + HC.H - 5); }
+    HSWIM.me = false;
   }
   const sp = hypot(u.x - u.px, u.y - u.py); u.moving = sp > .12 ? min(1, sp / u.spd) : 0; if (u.moving) u.walk += sp * .2;
   // (held up: going at less than a third of what they would. Creeping along the side of a thing is being held up too)

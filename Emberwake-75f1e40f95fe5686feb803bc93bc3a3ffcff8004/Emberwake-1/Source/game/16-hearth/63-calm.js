@@ -1,0 +1,168 @@
+// ============================================================
+//  THE HEARTH, KEPT PLAIN: what was taken off the screen, and the few things put in its place.
+//  The HUD says nothing it does not have to (8-panels.js drawTownHud): no advice, no news, no banners, no keys, no
+//  words rising off things, no marks round foes. The quiet, explaining lines of every panel go unsaid (TEXT_HUSH,
+//  01-core/1-core.js). What has to be said is in the MANUAL, behind the scroll by the map; the keys are on the home
+//  page, under CONTROLS.
+//    UI SETTINGS   the cog by the map: point of view, field of view, quest popups, the map, sound, the frame cap and
+//                  the weather's blur. Kept in SETTINGS (06-combat/1-combat.js), so they hold from one visit to the next
+//    hCalmCorner   the map's own button (put it away, bring it back), the cog and the scroll, at the top right
+//    HARDCORE      a new world is hardcore unless NORMAL is chosen as it is made, and that is never changed after
+//                  (HS.hard, 61-modes.js): one life, and when it ends the world is gone. A normal world wakes you by
+//                  the fire. Either way the end of a life is a screen of its own (hCalmDeath)
+//    hSfxSwap      the game's beeps and chimes traded for quieter, more natural sounds (01-core/1-core.js sfx asks)
+//    the home page ENTER THE HEARTH with no town yet asks HARDCORE or NORMAL; CONTROLS and the manual are there too
+//                  (10-interface/1-menus-and-hud.js drawTitle asks hCalmTitle)
+// ============================================================
+const HCALM = { ask: '', ctl: 0, man: 0, dead: null, ic: null };
+const HCALM_HUSH = new Set([HUI.dim, HUI.mute]);
+
+// ---------------- the settings ----------------
+function hQuestOn() { return !!SETTINGS.hQuest; }
+function hMapOn() { return SETTINGS.hMap !== false; }
+const HPOV = ['centre', 'ahead', 'free'], HPOV_N = { centre: 'CENTRED', ahead: 'AHEAD', free: 'FREE' };
+function hPovOf() { return HPOV.includes(SETTINGS.hPov) ? SETTINGS.hPov : 'centre'; }
+// the field of view, in nominal degrees, and how many steps nearer or further out than the plain view each is (a step:
+// one screen pixel more or fewer for each pixel of the world, so the pixels stay square: 3-overhead.js hPlanZoom).
+// A small screen has fewer steps out to take
+const HFOV = [70, 90, 110, 130], HFOV_D = [1, 0, -1, -2];
+function hFovI() { const i = HFOV.indexOf(SETTINGS.hFov | 0); return i < 0 ? 1 : i; }
+function hFovD() { return HFOV_D[hFovI()]; }
+function hFovNext() { const base = max(2, round(VS.H / 350)); let i = hFovI(); do i = (i + 1) % HFOV.length; while (base + HFOV_D[i] < 1); return HFOV[i]; }
+// frames drawn a second, at most (0: as many as the screen shows). 14-main/1-main.js frameStep asks
+const HFPS = [60, 30, 0];
+function hFpsCap() { return HFPS.includes(SETTINGS.hFps) ? SETTINGS.hFps : 60; }
+function hBlurOn() { return SETTINGS.hBlur !== false; }
+function hCalmRows() {
+  const next = (L, v) => L[(L.indexOf(v) + 1) % L.length];
+  return [
+    ['POINT OF VIEW', HPOV_N[hPovOf()], () => { SETTINGS.hPov = next(HPOV, hPovOf()); TOWN.snap = 1; }],
+    ['FIELD OF VIEW', String(HFOV[hFovI()]), () => { SETTINGS.hFov = hFovNext(); TOWN.snap = 1; }],
+    ['QUEST POPUPS', hQuestOn() ? 'ON' : 'OFF', () => { SETTINGS.hQuest = !hQuestOn(); }],
+    ['MAP', hMapOn() ? 'ON' : 'OFF', () => { SETTINGS.hMap = !hMapOn(); }],
+    ['SOUND', muted ? 'OFF' : 'ON', () => { setMuted(!muted); }],
+    ['FRAME CAP', hFpsCap() ? String(hFpsCap()) : 'NONE', () => { SETTINGS.hFps = next(HFPS, hFpsCap()); }],
+    ['WEATHER BLUR', hBlurOn() ? 'ON' : 'OFF', () => { SETTINGS.hBlur = !hBlurOn(); }]
+  ];
+}
+
+// ---------------- the manual and the keys ----------------
+// what has to be said for the game to be played, and no more: the rest is for finding out
+function hManual() {
+  const E = mobileDevice ? 'USE' : 'E';
+  return [
+    'Stand by wood, stone or berries and hold ' + E + ' to gather.',
+    'Carry what you gather back to the fire.',
+    'Click the fire to feed it. A bigger fire grows the town.',
+    (mobileDevice ? 'The book button' : 'B') + ' builds. Homes bring new people.',
+    mobileDevice ? 'Fight with the buttons. Block and roll to stay alive.' : 'Click to fight. Hold right click to block. SPACE rolls.',
+    (mobileDevice ? 'HEAL' : 'H') + ' uses a salve when you are hurt.',
+    'Some things need better tools. The forge makes them.',
+    'In deep water keep swimming, or you sink.',
+    'Lightning strikes in storms. Run from a tornado.',
+    'A hardcore world has one life. Fall, and it is gone.'
+  ];
+}
+const HCTL = [['W A S D', 'move'], ['SHIFT', 'run'], ['CLICK', 'attack'], ['RIGHT CLICK', 'block'], ['SPACE', 'roll'], ['E', 'use'], ['H', 'heal'], ['G', 'throw fire'],
+  ['B', 'build'], ['T', 'town'], ['K', 'army'], ['F', 'forge'], ['U', 'upgrades'], ['J', 'quests'], ['M', 'map'], ['TAB', 'command'], ['ESC', 'menu']];
+
+// ---------------- the small pictures ----------------
+function hCalmIcons() {
+  if (HCALM.ic) return HCALM.ic;
+  return HCALM.ic = {
+    cog: spr(['..g.g...', '.gGGGg..', 'gGGkGGg.', '.GkkkG..', 'gGGkGGg.', '.gGGGg..', '..g.g...'], { g: '#8b8fa3', G: '#d8d4e6', k: '#1d1a29' }),
+    scroll: spr(['.pPPPPp.', 'pPllllPp', '.PPPPPP.', '.PllllP.', '.PPPPPP.', 'pPllllPp', '.pPPPPp.'], { p: '#a08158', P: '#e6d4ab', l: '#76593a' }),
+    hide: spr(['........', '........', '........', 'wwwwww..', 'wwwwww..', '........'], { w: '#d8d4e6' })
+  };
+}
+
+// ---------------- the corner by the map ----------------
+// the map's own button (a bar to put it away; the map's picture to bring it back), the settings and the manual.
+// Returns the line under them
+function hCalmCorner(c, mx, my, mw, mh, mapOn, box) {
+  const I = hCalmIcons(), s = 15, gap = 3, y = mapOn ? my + mh + 6 : my;
+  const B = [[mapOn ? I.hide : HUI_IC.map, () => { SETTINGS.hMap = !hMapOn(); saveSettings(); sfx('ui'); }, 'btn:map toggle'], [I.cog, () => hCalmShow('hset'), 'btn:ui settings'], [I.scroll, () => hCalmShow('hman'), 'btn:manual']];
+  let x = mx + mw - B.length * (s + gap) + gap;
+  for (const q of B) { box(x, y, s, s); hBtn(c, x, y, s, s, '', q[1], { icon: q[0], tag: q[2] }); x += s + gap; }
+  return y + s + 5;
+}
+function hCalmShow(k) { closeUI(); UI.open = k; UI.scroll = 0; sfx('ui'); }
+function hCalmOpen() { return UI.open === 'hset' || UI.open === 'hman' || UI.open === 'hdead'; }
+
+// ---------------- the panels: settings, the manual, the end of a life ----------------
+function hCalmPanel(c) {
+  const uw = VS.uw, uh = VS.uh; hit(0, 0, uw, uh, () => { if (UI.open !== 'hdead') { closeUI(); sfx('ui'); } });   // (a press outside the panel shuts it; nothing shuts the last one but its own buttons)
+  if (UI.open === 'hset') hCalmSettings(c, uw, uh); else if (UI.open === 'hman') hCalmManual(c, uw, uh); else hCalmDead(c, uw, uh);
+}
+function hCalmFrame(c, w, h, title, close) {
+  const uw = VS.uw, uh = VS.uh, x = round((uw - w) / 2), y = round((uh - h) / 2);
+  hPlate(c, x, y, w, h, 'panel'); hit(x, y, w, h, () => { }); hPlaque(c, x + w / 2, y - 5, title);
+  if (close) hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { closeUI(); sfx('ui'); }, { tag: 'btn:close ' + title.toLowerCase() });
+  return [x, y];
+}
+function hCalmSettings(c, uw, uh) {
+  const L = hCalmRows(), w = min(uw - 16, 260), rh = 19, h = 24 + L.length * rh + 6, [x, y] = hCalmFrame(c, w, h, 'SETTINGS', true), bw = 74;
+  L.forEach((q, i) => { const ry = y + 22 + i * rh; drawText(c, q[0], x + 12, ry + 4, HUI.paper); hBtn(c, x + w - 12 - bw, ry, bw, 15, q[1], () => { q[2](); saveSettings(); sfx('ui'); }, { tag: 'btn:set ' + q[0].toLowerCase() }); });
+}
+function hCalmManual(c, uw, uh) {
+  const w = min(uw - 16, 300), lines = []; for (const t of hManual()) { const ls = wrapText(t, w - 34); ls.forEach((l, j) => lines.push([l, j === 0])); }
+  const h = 26 + lines.length * 11 + 8, [x, y] = hCalmFrame(c, w, h, 'MANUAL', true);
+  lines.forEach((l, i) => { const ly = y + 22 + i * 11; if (l[1]) { c.fillStyle = HUI.br[4]; c.fillRect(x + 12, ly + 3, 3, 3); } drawText(c, l[0], x + 20, ly, HUI.paper); });
+}
+// the keys, on the home page: one word for each
+function hCalmControls(c, uw, uh) {
+  const col2 = uw >= 300, per = col2 ? ceil(HCTL.length / 2) : HCTL.length, kw = 64, cw = kw + 64, w = min(uw - 12, col2 ? cw * 2 + 24 : cw + 24), h = 26 + per * 11 + 8, [x, y] = hCalmFrame(c, w, h, 'CONTROLS', false);
+  hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { HCALM.ctl = 0; sfx('ui'); }, { tag: 'btn:close controls' });
+  HCTL.forEach((q, i) => { const cx = x + 12 + (col2 && i >= per ? cw : 0), ly = y + 22 + (i % per) * 11; textS(c, q[0], cx, ly, HUI.gold); drawText(c, q[1], cx + kw, ly, HUI.paper); });
+}
+
+// ---------------- hardcore, and the end of a life ----------------
+// (a world you are only visiting, or a friend's you have joined, is never yours to lose)
+function hHardOn() { return !!(HS && HS.hard) && !netGuest() && ONLINE.role !== 'visitor' && !WORLD.guest; }
+// the warden has fallen, and the dark has closed over them (15-warden.js hWardenTick asks, once the fade is done)
+function hCalmDeath() {
+  const hard = hHardOn(); HCALM.dead = { day: hTownDay(), hard };
+  closeUI(); TOWN.cmdv = false; TOWN.place = null; HARMY.wheel = null; UI.open = 'hdead';
+  if (hard) { const id = WORLD.id; WORLD.id = ''; G.dirty = false; if (id) deleteWorld(id); }   // (one life: the world goes with it, and nothing is saved again)
+}
+function hCalmDead(c, uw, uh) {
+  const D = HCALM.dead || { day: 1, hard: false }; c.fillStyle = 'rgba(8,6,14,.86)'; c.fillRect(0, 0, uw, uh);
+  const cy = round(uh * .36); textC(c, 'YOU DIED', uw / 2, cy, '#e2483b', 3, textO); textC(c, 'DAY ' + D.day, uw / 2, cy + 34, HUI.paper, 1, textS);
+  if (D.hard) textC(c, 'THE WORLD IS GONE', uw / 2, cy + 48, HUI.bad, 1, textS);
+  const bw = 88, by = cy + 72, two = !D.hard, x0 = round(uw / 2 - (two ? bw + 4 : bw / 2));
+  if (two) hBtn(c, x0, by, bw, 17, 'WAKE UP', () => { closeUI(); HCALM.dead = null; hCmdWake(); sfx('ui'); }, { main: true, tag: 'btn:wake up' });
+  hBtn(c, two ? x0 + bw + 8 : x0, by, bw, 17, 'EXIT', () => { closeUI(); const hard = D.hard; HCALM.dead = null; if (!hard) { hCmdWake(); G.dirty = true; } quitToTitle(); }, { main: !two, tag: 'btn:exit' });
+}
+
+// ---------------- the home page ----------------
+// CONTROLS and the manual's scroll, bottom left; the question a new world asks; and whichever card is open over it all
+function hCalmTitle(c, uw, uh) {
+  const I = hCalmIcons(), by = uh - 22;
+  button(c, 6, by, 72, 16, 'CONTROLS', () => { HCALM.ctl = 1; HCALM.man = 0; sfx('ui'); });
+  hBtn(c, 82, by, 16, 16, '', () => { HCALM.man = 1; HCALM.ctl = 0; sfx('ui'); }, { icon: I.scroll, tag: 'btn:manual' });
+  if (!HCALM.ask && !HCALM.ctl && !HCALM.man) return;
+  c.fillStyle = 'rgba(8,6,14,.6)'; c.fillRect(0, 0, uw, uh); hit(0, 0, uw, uh, () => { HCALM.ask = ''; HCALM.ctl = 0; HCALM.man = 0; sfx('ui'); });
+  if (HCALM.ctl) { hCalmControls(c, uw, uh); return; }
+  if (HCALM.man) { const w = min(uw - 16, 300); let n = 0; for (const t of hManual()) n += wrapText(t, w - 34).length; const [x, y] = hCalmFrame(c, w, 26 + n * 11 + 8, 'MANUAL', false); hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { HCALM.man = 0; sfx('ui'); }, { tag: 'btn:close manual' }); let i = 0; for (const t of hManual()) wrapText(t, w - 34).forEach((l, j) => { const ly = y + 22 + (i++) * 11; if (!j) { c.fillStyle = HUI.br[4]; c.fillRect(x + 12, ly + 3, 3, 3); } drawText(c, l, x + 20, ly, HUI.paper); }); return; }
+  // a new world: hardcore (one life) unless it is asked to be otherwise; it cannot be changed once it has begun
+  const w = min(uw - 16, 220), h = 76, [x, y] = hCalmFrame(c, w, h, 'NEW WORLD', false), host = HCALM.ask === 'host', bw = w - 24;
+  const go = hard => { HCALM.ask = ''; HPEND.hard = hard ? 1 : 0; hearthFresh(); if (host) { UI.open = 'coop'; setTimeout(() => { if (G.state === 'play') sigHost('world'); }, 100); } sfx('quest', 0); };
+  hBtn(c, x + 12, y + 20, bw, 18, 'HARDCORE: ONE LIFE', () => go(true), { main: true, tag: 'btn:hardcore' });
+  hBtn(c, x + 12, y + 44, bw, 18, 'NORMAL', () => go(false), { tag: 'btn:normal' });
+}
+
+// ---------------- sound ----------------
+// the game's own beeps, pops and chimes (square waves, little tunes) are traded for something quieter that could be
+// heard out of doors, or for nothing at all. ('' : silence)
+Object.assign(SFX, {
+  tap() { noise(.025, .05, 2600, 1800, 1.4); },
+  rustle() { noise(.16, .07, 4200, 2400, .8); noise(.12, .05, 3000, 2000, .8, 'bandpass', .07); },
+  knock() { noise(.05, .12, 900, 400, 1.1); tone('sine', 170, 120, .07, .08); },
+  soft() { noise(.3, .06, 700, 300, .7, 'lowpass'); },
+  thud0() { noise(.08, .09, 320, 120, .8, 'lowpass'); },
+  dig() { noise(.07, .2, 1800, 700, 1.2); noise(.05, .12, 900, 400, 1, 'bandpass', .04); },
+  clink2() { noise(.05, .1, 5200, 3800, 3, 'bandpass'); tone('sine', 2100, 2050, .12, .03); }
+});
+const HSFX_SWAP = { ui: 'tap', deny: 'thud0', pickup: 'rustle', craft: 'knock', place: 'knock', quest: '', newmove: '', chime: '', tele: '', bolt: '', jump: '', heal: 'soft', shrine: 'fire',
+  mine: 'dig', clink: 'clink2', crit: 'hit', perfect: 'clang', charged: '', charge: '', reflect: 'clang', hit2: 'hit', wave: '', cast: '', hexed: '', rite: '', anvil: 'clang', chisel: 'dig' };
+function hSfxSwap(n) { const s = HSFX_SWAP[n]; return s === undefined ? n : s; }

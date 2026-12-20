@@ -72,6 +72,9 @@ try:
 
         check('clicking HOST A WORLD opens the Hearth host menu, not a login form',
               click_title_button(host, 'HOST A WORLD'))
+        # (a new world asks first whether it is hardcore, one life: 16-hearth/63-calm.js. NORMAL here)
+        check('a new world asks whether it is hardcore or normal first',
+              click_title_button(host, 'normal'))
         host.wait_for_function("G.state === 'play' && WORLD.hearth === 1 && !!HU.cmd", timeout=60000)
         host.wait_for_function("SIG.code && SIG.code.length === 6", timeout=15000)
         code = host.evaluate("SIG.code")

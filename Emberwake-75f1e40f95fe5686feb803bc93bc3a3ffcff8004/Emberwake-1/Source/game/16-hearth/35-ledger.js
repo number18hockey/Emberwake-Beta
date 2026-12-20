@@ -82,8 +82,8 @@ function hLedHint(id) {
 // Everything else goes anywhere on the land: 47-freeform.js)
 const HLED_GRP = [['THE KEEP AND HOMES', ['keep', 'house', 'store']], ['THE LAND', ['clear', 'lamp', 'brazier', 'campfire']], ['FOOD AND MATERIALS', ['farm', 'mill', 'well', 'lumber', 'mason', 'mine']],
   ['CRAFT AND TRADE', ['sawmill', 'stoneworks', 'forge', 'market']], ['DEFENCE AND MILITARY', ['gate', 'tower', 'barracks', 'range', 'stables', 'kennel']],
-  ['TOWN LIFE', ['tavern', 'healer', 'apothecary', 'council']], ['MYSTICISM', ['spire', 'shrine']],
-  ['THE VILLAGE', ['pave', 'flowers', 'seat', 'paling', 'drywall', 'waypost', 'banner', 'firebowl']]];
+  ['TOWN LIFE', ['tavern', 'healer', 'apothecary', 'council']],
+  ['THE VILLAGE', ['pave', 'flowers', 'seat', 'paling', 'drywall', 'waypost', 'banner', 'firebowl']]];   // (the witch's tower and the runic shrine are no longer built: there are no spells. 28-witch.js HSPELL_ON)
 // can the warden lay anything out from where they stand: only at home, where the plots can be seen
 const hPlaceHome = () => { const u = HU.cmd; return !!u && hAtHome(u.x) && abs(u.y - 184) < 150 && !HWD.fall; };
 // (a wayfire is lit wherever you are)
@@ -424,11 +424,13 @@ function hDockDraw(c, uw, uh, box) {
   }
   return [x, y, w, h];
 }
-// (on a phone: under the map)
+// (on a phone, which has no keys: under the map, a row of small buttons with only their pictures. The desktop has no
+// dock now: its keys are on the home page, under CONTROLS)
 function hDockPhone(c, x, y, w, box) {
   const cmd = TOWN.cmdv, B = [[cmd ? 'ON FOOT' : 'COMMAND', () => hCmdView(!TOWN.cmdv), cmd ? HUI_IC.boots : HUI_IC.eye], ['LEDGER', () => hLedger(HLED.tab), HUI_IC.book], ['WAR TABLE', hTableToggle, HUI_IC.map], ...(hRealmOn() ? [['REALM', () => hRealmOpen(), hRIc('banner'), 1]] : [])];
-  for (const q of B) { box(x, y, w, 17); hBtn(c, x, y, w, 17, q[0], q[1], { on: q[0] === 'ON FOOT', icon: q[2], left: 1 }); if (q[3]) hRealmBadge(c, x, y, w, 17, ''); y += 20; }   // (the box first: what is put down after it is what a press finds)
-  return y;
+  const s = 17, gap = 3; let bx = x + w - B.length * (s + gap) + gap;
+  for (const q of B) { box(bx, y, s, s); hBtn(c, bx, y, s, s, '', q[1], { on: q[0] === 'ON FOOT', icon: q[2], tag: 'btn:' + q[0] }); if (q[3]) hRealmBadge(c, bx, y, s, s, ''); bx += s + gap; }   // (the box first: what is put down after it is what a press finds)
+  return y + s + 3;
 }
 // COMMAND (TAB), over the squads at the bottom left: down on the field from above, and back on foot
 function hCmdBtn(c, x, y, box) {

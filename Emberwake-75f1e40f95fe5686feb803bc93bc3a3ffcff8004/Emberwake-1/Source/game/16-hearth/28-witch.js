@@ -63,7 +63,7 @@ function hWitchLoad(S, d) {
   const W = S.witch = hWitchBlank(); if (!d || typeof d !== 'object') return;
   const list = (a, ok) => Array.isArray(a) ? a.filter((k, i) => typeof k === 'string' && ok(k) && a.indexOf(k) === i) : [];
   W.max = clamp(d.max | 0, 0, 60); W.ess = clamp(num(d.ess, 60), 0, HS === S ? hEssMax() : 60 + W.max);   // (with a witch's tower: its lots are read before this)
-  W.known = list(d.known, k => !!HSPELL[k]); if (Array.isArray(d.slot)) W.slot = [0, 1, 2, 3].map(i => W.known.includes(d.slot[i]) && d.slot.indexOf(d.slot[i]) === i ? d.slot[i] : '');
+  W.known = HSPELL_ON ? list(d.known, k => !!HSPELL[k]) : []; if (Array.isArray(d.slot)) W.slot = [0, 1, 2, 3].map(i => W.known.includes(d.slot[i]) && d.slot.indexOf(d.slot[i]) === i ? d.slot[i] : '');   // (spells known in an older town are let go: HSPELL_ON)
   W.runes = list(d.runes, k => typeof HRUNE !== 'undefined' && !!HRUNE[k]);
   for (const s of ['rune', 'arun']) if (d[s] && typeof d[s] === 'object') for (const p of ['w', 'a']) { const k = d[s][p]; if (W.runes.includes(k) && HRUNE[k].on === p) W[s][p] = k; }
   if (d.bag && typeof d.bag === 'object' && typeof HREAG !== 'undefined') for (const k in HREAG) if (d.bag[k]) W.bag[k] = clamp(d.bag[k] | 0, 0, 999);
@@ -90,8 +90,11 @@ function hWitchBegin() {
 }
 // a spell is learned: it goes into the first empty slot, and the country hears it
 // (quiet: no banner of its own; what taught it tells of it. 53-conquest.js)
+// Spells are no longer part of the game (it is kept simple: a blade, a shield, a salve and a fire pot), so nothing is
+// learned now, and HSPELL_ON stays off. The rest is kept for the day they might come back
+const HSPELL_ON = false;
 function hLearn(k, why, quiet) {
-  const W = HS && HS.witch; if (!W || !HSPELL[k] || W.known.includes(k)) return false; W.known.push(k); const i = W.slot.indexOf(''); if (i >= 0) W.slot[i] = k;
+  const W = HS && HS.witch; if (!HSPELL_ON || !W || !HSPELL[k] || W.known.includes(k)) return false; W.known.push(k); const i = W.slot.indexOf(''); if (i >= 0) W.slot[i] = k;
   const D = HSPELL[k], first = W.known.length === 1, gk = mobileDevice ? 'GRIMOIRE' : 'B'; sfx('newmove', 0); sfx('rite', 0);
   if (!quiet) G.banner = { text: D.n, sub: (why ? why + '. ' : '') + (i < 0 ? 'it waits in the grimoire (' + gk + ')' : mobileDevice ? 'touch its slot over your wounds to cast it' : HSPELL_CAP[i] + ' casts it, at what you look at'), t: 0 };
   hSay('A spell learned: ' + D.n.toLowerCase() + '. ' + D.d + '.', HPATH[D.p].col);

@@ -28,8 +28,9 @@ const hC = o => HCOST.map(r => o[r] | 0);
 const HRES_COL = { wood: '#d9a066', stone: '#c3c7d8', food: '#9bcc68', iron: '#8fb4d8', ember: '#ff9a3d', ore: '#d0937a', planks: '#f2c57c', blocks: '#e6dcc4', steel: '#dfe9f7', crystal: '#c79bff', relics: '#72e6c8' };
 // a Hearth world is always seen from above
 function hearthOver() { return !!WORLD.hearth && G.state === 'play'; }
-// how fast the day runs: as you set it; a quarter while you look down on the field to command; stopped over the war table
-function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable' || UI.open === 'travel') return 0; return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.danger || HWD.fall ? min(1, TOWN.speed) : TOWN.speed; }
+// how fast the day runs: at its own pace (it cannot be hurried); a quarter while you look down on the field to command;
+// stopped over the war table, and once a life has ended (63-calm.js)
+function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable' || UI.open === 'travel' || UI.open === 'hdead') return 0; return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.danger || HWD.fall ? 1 : TOWN.speed || 1; }   // (TOWN.speed is 1 in play: nothing in the game hurries the day. Only the tests set it, to let days go by)
 // the hearth, level by level: the town's level. Its name, what raising it to that level costs, and what else it needs:
 // hall, the council hall of that level standing; tech, something the council has learned (21-economy.js)
 const HFIRE = [{ n: 'COLD HEARTH' }, { n: 'SPARK', c: [6] }, { n: 'CAMPFIRE', c: [20, 10] }, { n: 'GREAT FIRE', c: [50, 40, 8] }, { n: 'BEACON', c: [60, 100, 30, 8] },
@@ -331,6 +332,7 @@ function hearthTick() {
   hFolkTick(day && !hRaidOn());
   hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hRaidTick(); hMissionTick(); hBeastTick(); hWitchTick(); hEconTick(); hWorksTick(); hRealmTick(); hVilTick(); hFeelTick(); hFreeTick(); hLifeTick();
   hExploreTick(); hModesTick(); hEndTick();   // (the mule, the outposts' carts: 60-explore.js; the camp and the cold: 61-modes.js; blood moons and rifts: 62-endgame.js)
+  hWeatherTick(); hLandsTick(); hNatureTick();   // (rain, fog, storms, snow: 65-weather.js; swimming: 66-lands.js; the grass, the bushes, the birds: 67-nature.js)
   // something was built, raised or taken down: what can be walked through is read again
   if (TOWN.t % 6 === 0) { const k = hBlockKey(); if (k !== TOWN.bkey) { TOWN.bkey = k; hCountryTown(); hBlocksBuild(); } }
   for (let i = TOWN.feed.length - 1; i >= 0; i--) if (++TOWN.feed[i].t > 330) TOWN.feed.splice(i, 1);
@@ -371,6 +373,7 @@ function hTableToggle() {
 // the Hearth's own keys. Everything the warden does with a key is read in the tick (15-warden.js); these open and close things.
 function hearthKey(k, e) {
   if (!HS || G.dialog) return false; const open = UI.open;
+  if (open === 'hdead') { pressed[k] = false; keys[k] = false; return true; }   // (the end of a life waits for its own buttons: 63-calm.js)
   if (!onlineCanBuild() && (open === 'wartable' || open === 'travel')) { closeUI(); pressed[k] = false; return true; }
   if (!onlineCanBuild() && (HLED_KEY[k] || k === 'KeyM' || k === 'KeyR' || k === 'Tab')) { pressed[k] = false; keys[k] = false; return true; }
   const swap = !open || open === 'town' || open === 'realm';   // (from one book straight to another)

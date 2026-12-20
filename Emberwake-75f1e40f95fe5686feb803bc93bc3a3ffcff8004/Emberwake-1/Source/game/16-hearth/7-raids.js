@@ -318,7 +318,7 @@ function hNewDay(d) {
   S.rivals.forEach((r, i) => { if (r.out) return; r.str = min(BALANCE_CONFIG.econ.rival.most, r.str + BALANCE_CONFIG.econ.rival.day); if (r.grudge > 0) r.grudge = max(0, r.grudge - .5); if (r.truce && d >= r.truce) { r.truce = 0; delete HU.truce[3 + i]; hSay('The peace with ' + r.n + ' of ' + r.hold + ' has run its course.', '#ff9a8a'); hNews('The peace with ' + r.n + ' of ' + r.hold + ' has run its course.', '#ff9a8a'); } });
   if (live.length > 1 && Math.random() < .4) { const a = live[(Math.random() * live.length) | 0], rest = live.filter(r => r !== a), b = rest[(Math.random() * rest.length) | 0], win = Math.random() < a.str / (a.str + b.str); (win ? a : b).str = min(12, (win ? a : b).str + .3); (win ? b : a).str = max(1, (win ? b : a).str - .5); const t = a.n + ' of ' + a.hold + (win ? ' has raided ' + b.hold + ', and come away with carts.' : ' went against ' + b.hold + ', and was thrown back.'); hSay('Word on the road: ' + t, '#b9bdd0'); hNews(t); }
   if (live.length && Math.random() < .3) hRivalClears(fpick(live));
-  if (!TOWN.ask && !S.raid && S.fire >= 2 && S.raids >= 1) for (const r of live) {
+  if (!TOWN.ask && !S.raid && S.fire >= 2 && S.raids >= 1 && hQuestOn()) for (const r of live) {   // (a rider who stops the game to ask comes only with popups on: 63-calm.js)
     if (r.truce) continue;
     if (r.beat >= 2 && !r.peace) { r.peace = 1; hEnvoy(r, 'peace'); break; }
     if (r.str >= 2.5 && d >= (r.asked || 0) && Math.random() < .3) { r.asked = d + 4; hEnvoy(r, 'tribute'); break; }
@@ -363,7 +363,7 @@ const hLand = () => HS.rivals.filter(r => r.out).length;
 function hRaidHud(c, y) {
   const S = HS, R = S && S.raid; if (!R || (R.st === 'march' && !R.seen)) return 0; const uw = VS.uw, rv = S.rivals[R.ri], warn = R.st === 'march', left = warn ? ceil(hRaidEta(R)) : 0, tower = !!hKindOn('tower') || hSanctWatch();
   let n = 0; if (!warn) { for (const u of R.units) if (!u.dead && !u.gone) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; }
-  const s = warn ? (tower ? rv.n.toUpperCase() + ', ' + R.n0 + ' STRONG, FROM THE ' : 'RAID FROM THE ') + hSideW(R.side).toUpperCase() + '  ' + floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : (tower ? rv.n.toUpperCase() + ': ' : 'RAID: ') + n + ' LEFT', w = textW(s) + 20, x = round((uw - w) / 2), pulse = warn && (G.time >> 4) & 1;
+  const s = warn ? floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : String(n), w = textW(s) + 20, x = round((uw - w) / 2), pulse = warn && (G.time >> 4) & 1;   // (no words: the skulls say what it is, and the time how near)
   hPlate(c, x - 8, y, w + 16, 14, 'card', '#ff6b6b'); if (pulse) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 8, y, w + 16, 14); }
   c.drawImage(HUI_IC.skull, x - 3, y + 3); c.drawImage(HUI_IC.skull, x + w - 5, y + 3); textC(c, s, uw / 2, y + 4, '#ffd9c0', 1, textS);
   if (!warn && R.hold > 0) { hBar(c, x + 4, y + 11, w - 8, 2, clamp(R.hold / 900, 0, 1), '#ff6b6b'); if (inR(x, y, w, 14)) TOWN.tip = [['THEY ARE AT THE HEARTH', '#ff6b6b', HUI_IC.skull], ['drive them off it before the bar fills, or it is sacked', HUI.paper]]; }

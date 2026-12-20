@@ -173,16 +173,16 @@ function drawTitle(c) {
   titleEmbers(c, uw, uh);
   const ly = round(uh * .09); { const r = c.createRadialGradient(uw / 2, ly + 16, 4, uw / 2, ly + 16, 150); r.addColorStop(0, 'rgba(255,140,60,.26)'); r.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = r; c.fillRect(uw / 2 - 160, ly - 40, 320, 120); }
   drawLogo(c, ly, TITLE_SUBS[((now / 6000) | 0) % TITLE_SUBS.length]);
+  // (with no town yet, a new world first asks whether it is to be hardcore: 16-hearth/63-calm.js)
   const enterHearth = () => {
     const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
-    if (saved) hearthOpen(saved);
-    else hearthFresh();
-    sfx('quest', 0);
+    if (saved) { hearthOpen(saved); sfx('quest', 0); }
+    else { HCALM.ask = 'new'; sfx('ui'); }
   };
   const enterHearthForHosting = () => {
     const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
-    if (saved) hearthOpen(saved);
-    else hearthFresh();
+    if (!saved) { HCALM.ask = 'host'; sfx('ui'); return; }
+    hearthOpen(saved);
     UI.open = 'coop';
     setTimeout(() => { if (G.state === 'play') sigHost('world'); }, 100);
     sfx('quest', 0);
@@ -203,6 +203,7 @@ function drawTitle(c) {
     button(c, bx, by, bw, 14, 'SETTINGS', () => { G.state = 'settings'; sfx('ui'); });
   }
   const vs = 'version ' + GAME_VERSION; textS(c, vs, uw - textW(vs) - 4, uh - 10, '#6a6485');
+  hCalmTitle(c, uw, uh);   // (CONTROLS, the manual, and a new world's one question: 16-hearth/63-calm.js)
 }
 // (how to play, the worlds board and the forge are 7-places.js)
 // a seed you can say out loud, so a friend can forge the same world
@@ -368,7 +369,7 @@ function drawDialog(c) {
   hit(0, 0, uw, uh, () => dialogAdvance());
 }
 function drawUI(c) {
-  HITS_NEXT = []; kitBegin(); const uw = VS.uw, uh = VS.uh, st = G.state;
+  HITS_NEXT = []; kitBegin(); TEXT_HUSH = null; const uw = VS.uw, uh = VS.uh, st = G.state;   // (the Hearth's HUD sets TEXT_HUSH again for itself and its panels: 16-hearth/63-calm.js)
   if (st === 'title') drawTitle(c); else if (st === 'settings') drawSettings(c); else if (st === 'shop') drawCosmeticShop(c); else if (st === 'accounts') drawAccounts(c); else if (st === 'howto') drawHowTo(c); else if (st === 'worlds') drawWorlds(c); else if (st === 'create') drawCreate(c); else if (st === 'ring') drawRingForm(c); else if (st === 'brform') drawBrForm(c); else if (st === 'bropen') drawBrOpen(c); else if (st === 'brlobby') drawBrLobby(c); else if (st === 'join') drawJoin(c); else if (st === 'wcopy') drawWorldCopy(c); else if (st === 'wpaste') drawWorldPaste(c);
   else if (st === 'loading') drawLoading(c);
   else if (st === 'intro') drawIntro(c);
@@ -388,7 +389,7 @@ function drawUI(c) {
     if (UI.held) drawStack(c, UI.held, mouse.ux - 9, mouse.uy - 9);
     drawChatBox(c);
   }
-  kitEnd(c);
+  TEXT_HUSH = null; kitEnd(c);
   domSweep();
   HITS = HITS_NEXT;
   // FPS MODE: a plain cross to aim by while you play; every menu keeps the cursor

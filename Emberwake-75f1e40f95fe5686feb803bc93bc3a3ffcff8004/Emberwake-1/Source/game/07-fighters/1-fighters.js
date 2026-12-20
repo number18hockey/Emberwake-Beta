@@ -540,7 +540,12 @@ function drawFighter(f, al) {
 // ---------------- pixelizer: rig -> crisp outlined sprite, lit by the light map ----------------
 const RB = 96;
 const [rigCv, rigX] = mk(RB, RB, { willReadFrequently: true });
-const [outCv, outX] = mk(RB, RB);
+// The finished figure goes into one of a ring of small canvases, a fresh one each time. Written into the same canvas
+// again while the frame still has it waiting to be drawn, the graphics card has to finish everything before it first:
+// once a figure, that stall was most of a frame on some machines (Windows above all). Round a ring of 64, a canvas is
+// written again only long after it was drawn
+const OUT_RING = []; for (let i = 0; i < 64; i++) OUT_RING.push(mk(RB, RB));
+let outCv = OUT_RING[0][0], outX = OUT_RING[0][1], outI = 0;
 const outImg = outX.createImageData(RB, RB), ghostPool = [];
 // The rig's canvas is read back every time it is drawn, so it lives in main memory. Draw one picture into it
 // that lives on the graphics card and the browser moves the whole canvas there, and from then on every read
@@ -571,6 +576,7 @@ function pixelize(n, o) {
       else dst[di + 3] = 0;
     }
   }
+  outI = (outI + 1) % OUT_RING.length; const q = OUT_RING[outI]; outCv = q[0]; outX = q[1];
   outX.putImageData(outImg, 0, 0, 0, 0, n, n);
 }
 // (ENT_K: an ELDER creature is drawn half again as big, from its feet up)

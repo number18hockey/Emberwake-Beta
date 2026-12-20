@@ -60,7 +60,7 @@ t.check('from its second level a salve made each morning, and only one a morning
 o = t.js("""(() => { HS.fire = 5; const W = HS.witch; W.known.length = 0; W.lore.length = 0; W.runes.length = 0; const a = hWhyNot('5n', 'spire'), s = hWhyNot('5s', 'shrine');
   hLearn('bolt', 'a test'); const b = hWhyNot('5n', 'spire'); const c0 = hSpellCost(HSPELL.storm), d0 = hSpellCd(HSPELL.storm), e0 = hEssMax();
   %s('5n', 'spire', 2); return [a, s, b, c0, hSpellCost(HSPELL.storm), d0, hSpellCd(HSPELL.storm), hEssMax() - e0]; })()""" % LOT)
-t.check("the witch's tower and the runic shrine: not until some witchcraft is known", o[0] == o[1] == 'once you know some witchcraft' and o[2] == '', o[:3])
+t.check("the witch's tower and the runic shrine: not until some witchcraft is known, and there is none to know now", o[0] == o[1] == o[2] == 'once you know some witchcraft', o[:3])
 t.check("the witch's tower: spells a fifth cheaper and a fifth sooner, and twenty more essence to draw on", o[3] == 24 and o[4] == 19 and o[5] == 600 and o[6] == 480 and o[7] == 20, o[3:])
 o = t.js("""(() => { const k0 = hRuneK(); %s('5s', 'shrine', 1); const k1 = hRuneK(), [x, by] = hLotAt('5s'), u = HU.cmd, ox = u.x, oy = u.y; u.x = x + 10; u.y = by; const near = hShrineNear(u);
   u.x = x + 200; const far = hShrineNear(u); u.x = ox; u.y = oy; return [k0, k1, near, far]; })()""" % LOT)

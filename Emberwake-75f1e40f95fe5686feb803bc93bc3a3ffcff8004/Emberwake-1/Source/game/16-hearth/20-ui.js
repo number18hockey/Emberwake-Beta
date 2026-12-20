@@ -217,10 +217,10 @@ function hPips(c, x, y, n, lit, col = HUI.gold, o = {}) {
   return n * (s + gap) - gap;
 }
 // ---------------- what is under the pointer ----------------
-// lines: [text, colour, picture?]. The first is the name, set off from the rest by a rule
+// lines: [text, colour, picture?]. Only the first, the name, is shown: what a thing is for is left to be found out
 // (on a touch screen, only while a finger is down: a lifted finger leaves the pointer where it was)
 function hTipDraw(c, lines) {
-  if (!lines || !lines.length || (mobileDevice && !mouse.held)) return; let w = 0; for (const l of lines) w = max(w, textW(l[0]) + (l[2] ? l[2].width + 3 : 0)); w += 12;
+  if (!lines || !lines.length || (mobileDevice && !mouse.held)) return; lines = lines.slice(0, 1); let w = 0; for (const l of lines) w = max(w, textW(l[0]) + (l[2] ? l[2].width + 3 : 0)); w += 12;
   const two = lines.length > 1, h = lines.length * 9 + 9 + (two ? 4 : 0), x = clamp(round(mouse.ux + 12), 2, round(VS.uw - w - 3)), y = clamp(round(mouse.uy + 12), 2, round(VS.uh - h - 3));
   hPlate(c, x, y, w, h, 'card', lines[0][1] || HUI.gold);
   lines.forEach((l, i) => { const ty = y + 5 + i * 9 + (i && two ? 4 : 0); let tx = x + 6; if (l[2]) { c.drawImage(l[2], tx, ty); tx += l[2].width + 3; } (i ? drawText : textS)(c, l[0], tx, ty, l[1] || HUI.text); });

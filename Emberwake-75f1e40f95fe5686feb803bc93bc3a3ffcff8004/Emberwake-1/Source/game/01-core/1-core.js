@@ -132,6 +132,7 @@ const SFX = {
 };
 function sfx(n, cd = 35) {
   if (!AC || muted || sfxHush) return;
+  if (typeof hSfxSwap === 'function') { n = hSfxSwap(n); if (!n) return; }   // (the Hearth trades the game's beeps for quieter, more natural sounds: 16-hearth/63-calm.js)
   const now = performance.now(); if (sfxLast[n] && now - sfxLast[n] < cd) return; sfxLast[n] = now;
   try { SFX[n] && SFX[n](); } catch (e) { }
 }
@@ -254,7 +255,10 @@ function fontAtlas(col) {
   if (!a) { const [c, x] = mk(Font.base.width, 8); x.drawImage(Font.base, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, 8); a = c; Font.tint.set(col, a); }
   return a;
 }
+// TEXT_HUSH: colours that are not written while it is set (the Hearth's screens leave their quiet, explaining lines unsaid: 16-hearth/63-calm.js)
+let TEXT_HUSH = null;
 function drawText(c, s, x, y, col = '#fff', sc = 1) {
+  if (TEXT_HUSH && TEXT_HUSH.has(col)) return textW(s, sc);
   const a = fontAtlas(col); let cx = x; s = String(s);
   for (let i = 0; i < s.length; i++) {
     const ch = s[i]; if (ch === ' ') { cx += 3 * sc; continue; }

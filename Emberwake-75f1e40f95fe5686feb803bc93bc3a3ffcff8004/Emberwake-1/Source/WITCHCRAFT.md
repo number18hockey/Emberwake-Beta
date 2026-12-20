@@ -1,5 +1,9 @@
 # Witchcraft, the warband and the wild: how it is built
 
+> **Switched off.** The game is kept simple now: `HSPELL_ON` in `game/16-hearth/28-witch.js` is false, so no spell,
+> brew or grimoire is learned, cast or shown, and spells kept in an older town are let go when it is opened. The rest
+> of this page says how the witchcraft was built, should it come back. The warband and the wild below still stand.
+
 The Hearth (`game/16-hearth`) already has a town, a warden on foot, squads with orders, beasts, places, raids and a
 realm. This work goes into that game rather than beside it: the warden becomes a hedge-witch as well as a fighter,
 the country fills with older and stranger things, and the squads you lead fight smarter alongside you.

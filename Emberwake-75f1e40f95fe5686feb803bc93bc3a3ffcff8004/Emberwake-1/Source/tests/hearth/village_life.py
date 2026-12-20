@@ -7,7 +7,7 @@
 # at the pens for a beastkeeper, the morning salve for an herbalist); a bed each, how content each is at home and how much
 # harder they work for it (never past the most); supper together late in the day, and a lantern in hand after dark; the
 # beasts before the fields and the stables, a dog for every two homes, its bark and a pat; who comes up the road (a
-# peddler's bargains, refugees taken in or given bread, a Hearth Festival, the hooded stranger's spell, well and reagents;
+# peddler's bargains, refugees taken in or given bread, a Hearth Festival, no hooded stranger (there are no spells);
 # each once; gone when the fighting starts; one on their own once it is time); the decorations (each paid for and put down
 # close to the next, a fence run without a gap, the homes about them the happier); paving (laid and lifted a square at a
 # time, a path underfoot, not on trees, past the land or under a building, a home paved to its door the happier, from
@@ -136,13 +136,8 @@ o = t.js("""(() => { const S = HS, F = BALANCE_CONFIG.village.events.festival; h
   return [A.title, f0 - S.stock.food, F.cost.food, w0 - S.stock.wood, F.cost.wood, S.renown - r0, HVIL.fest > 0, S.life.fest === hTownDay(), hComfort(f.home, f)[1].map(p => p[0]).includes('the festival still talked of')]; })()""")
 t.check('the crier asks for a Hearth Festival: held, it is paid for, the fire is a feast, and the realm hears of it', came and o[0] == 'A HEARTH FESTIVAL' and o[1] == o[2] and o[3] == o[4] and o[5] > 0 and o[6], o)
 t.check('and every home is the happier for it for days', o[7] and o[8], o)
-t.js("(() => { HVIL.fest = 0; const S = HS; if (!hWitchOn()) hLearn('familiar', 'a test', true); for (const r of ['relics', 'ember', 'food']) S.stock[r] = Math.max(S.stock[r], 20); G.clock = .53; hEvStart('stranger'); })()")
-came = t.js(ARRIVE)
-o = t.js("""(() => { const S = HS, W = S.witch, T = BALANCE_CONFIG.village.events.stranger, sp = hEvSpell(), m0 = W.max, bag = () => Object.values(W.bag).reduce((a, n) => a + n, 0), b0 = bag(); for (let i = 0; i < 4; i++) render(1);
-  hEvAsk(); const A = TOWN.ask; A.opts[0][1](); const learned = W.known.includes(sp); hEvAsk(); TOWN.ask.opts[1][1](); hEvAsk(); TOWN.ask.opts[2][1](); hEvAsk(); const B = TOWN.ask; G.banner = null;
-  return [A.title, sp, learned, W.max - m0, T.well.ess, bag() - b0, T.reag.n, B.opts.map(q => [q[0], !!q[2], q[3]]), A.lines[1]]; })()""")
-t.check('at dusk a hooded stranger, for those with the craft: a spell not yet known, a deeper well of essence, two reagents, each at its price', came and o[0] == 'A HOODED STRANGER' and o[1] and o[2] and o[3] == o[4] and o[5] == o[6], o)
-t.check('each once a visit', o[7][0][1] and o[7][1][1] and o[7][2][1] and not o[7][3][1], o[7])
+o = t.js("(() => { HVIL.fest = 0; const ok = hLearn('familiar', 'a test', true); return [ok, hWitchOn(), hEvCan('stranger')]; })()")
+t.check('no hooded stranger comes at dusk: there are no spells, so nobody has the craft (16-hearth/63-calm.js)', o == [False, False, False], o)
 o = t.js("""(() => { const S = HS; TOWN.ask = null; G.clock = .2; hEvStart('peddler'); for (let i = 0; i < 200; i++) tick(); const r = S.rivals[0]; r.cd = 0; r.truce = 0; delete HU.truce[3]; S.raid = null;
   const R = hRaidStart(undefined, 0); if (!R) return 'no raid'; for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 240; g.y = 184; g.pi = g.pts.length; }
   let i = 0, on = -1; for (; i < 2400 && S.life.ev; i++) { tick(); if (on < 0 && (hRaidOn() || HWD.danger || HDEF.on)) on = i; } const gone = !S.life.ev, left = HVIL.ppl.filter(e => e.k === 'visit' && !e.gone && e.st !== 'home').length;

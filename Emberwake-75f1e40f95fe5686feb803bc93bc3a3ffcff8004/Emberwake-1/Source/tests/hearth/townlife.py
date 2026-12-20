@@ -82,6 +82,8 @@ t.check('two sentries walk a stone wall once there is a barracks (none on a pali
 
 # ---------------- the squads at their posts ----------------
 t.js(DAY)
+# (a fair sky while they are watched: a storm's lightning or a tornado would pull them about. 16-hearth/65-weather.js)
+t.js("Object.assign(HWX, { k: 'clear', nk: '', amt: 0, tor: null, t: 0, end: 1e9 }); HWX.hits.length = 0")
 o = t.js("""(() => { for (const q of HARMY.q) if (q) { q.ord = 'hold'; q.tgt = null; q.sally = 0; } HDEF.beat = []; const far = [0, 0, 0];
   for (let i = 0; i < 5000; i++) { tick(); if (i % 20) continue; HARMY.q.slice(0, 3).forEach((q, k) => { if (q && q.n) { const P = hPostFor(k); far[k] = Math.max(far[k], Math.round(Math.abs(q.cx - P[0]))); } }); }
   return [far, HARMY.q.slice(0, 3).map(q => q && q.ord)]; })()""")
@@ -115,5 +117,5 @@ for k in range(10):   # (the view leans toward the mouse: point again until it i
     if geo[3]: break
     t.pg.mouse.move(geo[1], geo[2]); t.js("render(1)")
 o = t.js("TOWN.tip && TOWN.tip.map(l => [l[0], !!l[2]])"); t.pg.mouse.move(640, 2)
-t.check('pointing at one of the town: the tip has the same sign beside what they are doing', bool(o) and o[0][0] == geo[0] and o[-1][1], [geo[0], o])
+t.check('pointing at one of the town: no words come up over them (nothing is written under things: 16-hearth/63-calm.js)', geo[3] and not o, [geo[0], geo[3], o])
 t.done()

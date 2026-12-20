@@ -70,21 +70,10 @@ function hComboTick() {
 }
 
 // ---------------- drawing ----------------
-// on the ground, under everyone (14-view.js, after the witch's marks)
+// on the ground, under everyone (14-view.js, after the witch's marks). A foe's own blow is not marked round it: it is
+// read off the foe, as it winds up. Only a set piece, a blow that lands on the ground some way off, shows where
 function hTeleMarks(c, al) {
-  const T = BALANCE_CONFIG.combat.tele, t = HU.t; HCOMBO.al = al;
-  for (const u of HU.list) {
-    if (!u.onScreen || u.team === 0 || !hAlive(u)) continue; const K = HKIT[u.kit]; if (!K || K.range) continue;
-    const x = lerp(u.px, u.x, al), y = lerp(u.py, u.y, al);
-    if (u.st === 'wind' && (u.windT | 0) >= T.min && !u.setp) {
-      const k = clamp(1 - u.stT / max(1, u.windT), 0, 1), R = K.reach + (K.lunge ? K.lunge * 3 : 0) + (u.rch || 0) + 4;
-      hTeleShape(c, K.lunge || K.arc < .5 ? 'lane' : 'cone', x, y, u.aa, R, K.arc, K.lunge ? 10 : 7, k, K.heavy ? T.heavyCol : T.col, T.alpha * (K.heavy ? 1 : .8));
-    } else if (u.charging && u.tgt && hAlive(u.tgt) && u.tgt.team === 0) {
-      const tx = lerp(u.tgt.px, u.tgt.x, al), ty = lerp(u.tgt.py, u.tgt.y, al), d = hypot(tx - x, ty - y); if (d < 12 || d > 190) continue;
-      c.save(); c.translate(x, y); c.rotate(atan2(ty - y, tx - x)); c.globalAlpha = T.alpha * .55; c.fillStyle = T.heavyCol; c.fillRect(0, -5, d, 10);
-      c.globalAlpha = .55; c.strokeStyle = T.heavyCol; c.lineWidth = 1; c.setLineDash([4, 4]); c.lineDashOffset = -t * .6; c.strokeRect(0, -5, d, 10); c.setLineDash([]); c.restore();
-    }
-  }
+  const T = BALANCE_CONFIG.combat.tele; HCOMBO.al = al;
   for (const m of HCOMBO.marks) hTeleShape(c, m.k, m.x, m.y, m.a || 0, m.r, m.arc || 1, m.w || 16, clamp(1 - m.t / max(1, m.T), 0, 1), m.col || T.heavyCol, T.alpha * 1.2);
   c.globalAlpha = 1;
 }

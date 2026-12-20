@@ -1,9 +1,9 @@
 // ============================================================
 //  THE HEARTH: what is written over the world (the look of it all is 20-ui.js).
-//    drawTownHud      the top bar (the fire and its level, the stores by kind, people, renown, the day, how fast it
-//                     runs), the task at hand, the news, the map of what lies around, your own wounds and pack, the
-//                     squads, word of things done, the dock along the foot (35-ledger.js) and the card of whatever lot is
-//                     chosen, over the dock
+//    drawTownHud      the top bar (the fire and its level, the stores by kind, people, renown, the day), the map of what
+//                     lies around (it can be put away) with the settings and the manual by it (63-calm.js), your own
+//                     wounds and pack, the squads, and the card of whatever lot is chosen. The task at hand and word of
+//                     things done only with the quest notes on (SETTINGS.hQuest). Nothing else is written over the world
 //    hCard...         the cards: build, raise, staff, set to work, take down; the hearth; the forge's arms and tools
 //  The ledger (B T K F U J), the dock, laying a building out and the chronicle are in 35-ledger.js.
 // ============================================================
@@ -82,11 +82,10 @@ function hTopBar(c, uw, box) {
     }
   }
   hNeedDraw(c, items, one);   // (what the price under the pointer would take from each)
-  // the day, and how fast it runs
-  // (on a touch screen with a panel open, CLOSE stands where these would be: and the day runs at 1x under a panel anyway)
-  let rx = uw - 4; for (let sp = 3; sp >= 1; sp--) { rx -= 15; if (!(mobileDevice && UI.open)) hBtn(c, rx, 4, 14, 12, sp + 'x', () => { TOWN.speed = sp; sfx('ui'); }, { on: TOWN.speed === sp, tip: [['HOW FAST THE DAY RUNS', HUI.gold, HUI_IC.speed], ['never faster than 1x while something is at you', HUI.dim]] }); }
+  // the day (it runs at its own pace: there is no hurrying it)
+  const rx = uw - 4 - (mobileDevice && UI.open ? 45 : 0);   // (on a touch screen with a panel open, CLOSE stands at the right)
   { const night = G.dn < .3, ic = night ? HUI_IC.moon : HUI_IC.sun, short = rx - 8 - textW(dayS) - ic.width - 3 < fw, tw = textW(dayS) + (short ? 0 : 4 + textW(hourS)), dx = rx - 8 - tw - ic.width - 3;
-    if (dx > (one ? fw + cw : fw)) { c.drawImage(ic, dx, 5); textS(c, dayS, dx + ic.width + 3, 6, HUI.paper); if (!short) drawText(c, hourS, dx + ic.width + 7 + textW(dayS), 6, night ? HUI.sky : HUI.dim); } }
+    if (dx > (one ? fw + cw : fw)) { c.drawImage(ic, dx, 5); textS(c, dayS, dx + ic.width + 3, 6, HUI.paper); if (!short) drawText(c, hourS, dx + ic.width + 7 + textW(dayS), 6, night ? HUI.sky : HUI.paper); } }
   return bh;
 }
 
@@ -210,68 +209,46 @@ function hPrompt(c, x, y, label, prog) {
 }
 
 // ---------------- everything written over the world ----------------
+// (kept plain: no words of advice, no news, no banners, no keys. What the game needs saying is in the manual, behind
+// the scroll at the top right, and how the keys go is on the home page: 63-calm.js)
 function drawTownHud(c) {
   const S = HS, u = HU.cmd; if (!S || !u) return; const uw = VS.uw, uh = VS.uh, open = !!UI.open, cmd = TOWN.cmdv, mob = mobileDevice; TOWN.tip = null; let over = false;
+  TEXT_HUSH = HCALM_HUSH;   // (the quiet, explaining lines go unsaid, here and in every panel over it)
   TOWN.need = TOWN.needN; TOWN.needN = null;   // (the price the pointer was over a frame ago: the top bar marks it)
   const box = (x, y, w, h) => { if (inR(x, y, w, h)) over = true; if (!open) hit(x, y, w, h, () => { }); };
   if (UI.open === 'wartable' || UI.open === 'travel') { TOWN.overUi = true; return; }
+  if (hCalmOpen()) { hCalmPanel(c); TOWN.overUi = true; return; }   // (the settings, the manual, the end of a life: 63-calm.js)
   hPlaceTick(); hBoxTick();   // (a building carried out of the ledger is put down where the button is let go; from above, a box round squads)
   if (!open) hit(0, 0, uw, uh, hWorldClick);   // (the lowest of all: a press nothing else takes is a press on the world)
   const bh = hTopBar(c, uw, box);
   if (open) { TOWN.overUi = true; return; }   // (a panel stands open over all this: the rest waits, and the panel shows the tip)
-  // right: the map of what lies around, in its frame (a press on it: the war table). On a phone, the ways to see more under it
-  const big = uw > 330, mw = big ? 104 : 70, mh = big ? 64 : 44, mx = uw - mw - 6, my = bh + 7;
-  hPlate(c, mx - 3, my - 3, mw + 6, mh + 6, 'card'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hTableToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh);
-  if (inR(mx, my, mw, mh)) TOWN.tip = [['THE COUNTRY ROUND ABOUT', HUI.gold, HUI_IC.map], [(mob ? 'touch' : 'click, or M') + ': the war table', HUI.mute]];
-  if (mob) hDockPhone(c, mx - 2, my + mh + 7, mw + 4, box);
-  // left: (on a phone, yourself first: the spells to hand, your wounds, the squads) the task at hand, then the news
-  let ly = bh + 7; const lx = mob ? max(5, touchBarRight() + 4) : 6, gw = min(184, uw - mw - 18 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
-  if (mob) { const sh = hSpellStrip(c, lx, ly, box); if (sh) ly += sh + 3; ly += hVitals(c, lx, ly, box) + 4; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; } }
-  if (!cmd && !TOWN.place && gw > 90) { const gh = hQuestTrack(c, lx, ly, gw, box); if (gh) ly += gh + 5; }
-  // middle: a raid on its way and whatever great thing is near (34-grimoire.js), word of what was done (kept clear of the
-  // column on the left where there is room for it), and the telling of the last raid; then the news down the left, giving
-  // way to them where there is not. While a building is in hand, what it is and how to put it down
-  { const rh0 = hRaidHud(c, bh + 5), rb0 = hBossBar(c, bh + 5 + rh0, lx + gw + 4, mx - 8), rs0 = hSiegeHud(c, bh + 5 + rh0 + rb0, lx + gw + 4, mx - 8), rh = rh0 + rb0 + rs0 + hOrdersHud(c, bh + 5 + rh0 + rb0 + rs0, lx + gw + 4, mx - 8), tb = hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8), rb = hReportDraw(c, bh + 9 + rh + (tb ? tb[3] - tb[1] + 6 : 0), box);
-    if (TOWN.place) hPlaceHint(c, uw, bh + 5 + rh + (tb ? tb[3] - tb[1] + 4 : 0));
-    hFeedDraw(c, lx + 3, ly, max(gw - 6, 120), [hBannerBox(uw, uh), tb, rb]); }
-  // bottom left: yourself; over your wounds the spells to hand (34-grimoire.js), over them the squads, and over those the
-  // way to look down on the field (TAB)
-  if (!mob) { const vy = uh - 40; hVitals(c, 5, vy, box); const sh = hSpellStrip(c, 5, vy - 26, box), rows = hStripRows(); let ty = vy - (sh ? 26 : 0); if (rows) { const sy = ty - 13 * rows - 4; box(5, sy, hStripW(), 13 * rows); hArmyStrip(c, 5, sy); ty = sy; } hCmdBtn(c, 5, ty - 17, box); }
-  // bottom middle: the orders (in the view from above), or the dock and over it the card of what is chosen. (foot: the
-  // lowest line clear of them all, for the fire's words and the keys to stand on)
-  let foot = uh - 4;
-  if (cmd) { const n = HITS_NEXT.length, r = hCmdBar(c); hUnder(n, r[0], r[1], r[2], r[3]); if (inR(r[0], r[1], r[2], r[3])) over = true;
-    const ls = wrapText(mob ? 'touch the ground: the chosen squads go there. touch a foe: at them' : 'click the ground, or drag a box round squads first: they go there. click a foe: at them. right-drag or W A S D: look around', max(150, r[2] - 8));
-    ls.forEach((l, i) => hStrip(c, round(r[0] + r[2] / 2), r[1] - 6 - (ls.length - i) * 13, l)); foot = r[1] - 10 - ls.length * 13; hBoxDraw(c); }   // (over the bar, and as wide: clear of the squads, bottom left)
-  else {
-    if (!mob) { const d = hDockDraw(c, uw, uh, box); foot = d[1] - 5; }
-    if (TOWN.sel) { hCard(c, box); const r = hCardRect(abs(hKeyI(TOWN.sel)) > hReach() ? 56 : 0); if (!mob) foot = min(foot, r[1] - 9); }
-  }
+  // right: the map of what lies around, in its frame (a press on it: the war table), unless it has been put away; by it
+  // the settings and the manual. On a phone, the ways to see more under them
+  const big = uw > 330, mw = big ? 104 : 70, mh = big ? 64 : 44, mx = uw - mw - 6, my = bh + 7, mapOn = hMapOn();
+  if (mapOn) { hPlate(c, mx - 3, my - 3, mw + 6, mh + 6, 'card'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hTableToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh); }
+  const cy = hCalmCorner(c, mx, my, mw, mh, mapOn, box);
+  if (mob) hDockPhone(c, mx - 2, cy, mw + 4, box);
+  // left: (on a phone, yourself first: your wounds, the squads) and the task at hand, if you asked to see it
+  let ly = bh + 7; const lx = mob ? max(5, touchBarRight() + 4) : 6, gw = min(184, uw - mw - 18 - lx), quests = hQuestOn();   // (on a touch screen the pills stand down the left edge: this column starts after them)
+  if (mob) { ly += hVitals(c, lx, ly, box) + 4; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; } }
+  if (quests && !cmd && !TOWN.place && gw > 90) { const gh = hQuestTrack(c, lx, ly, gw, box); if (gh) ly += gh + 5; }
+  // middle: a raid on its way and whatever great thing is near (34-grimoire.js); word of what was done, only with the
+  // quest notes on
+  { const rh0 = hRaidHud(c, bh + 5), rb0 = hBossBar(c, bh + 5 + rh0, lx + gw + 4, mx - 8), rs0 = hSiegeHud(c, bh + 5 + rh0 + rb0, lx + gw + 4, mx - 8), rh = rh0 + rb0 + rs0 + hOrdersHud(c, bh + 5 + rh0 + rb0 + rs0, lx + gw + 4, mx - 8);
+    if (quests) hToastDraw(c, bh + 5 + rh, lx + gw + 4, mx - 8); }
+  // bottom left: yourself, and over your wounds the squads
+  if (!mob) { const vy = uh - 40; hVitals(c, 5, vy, box); const rows = hStripRows(); if (rows) { const sy = vy - 13 * rows - 4; box(5, sy, hStripW(), 13 * rows); hArmyStrip(c, 5, sy); } }
+  // bottom middle: the orders (in the view from above), or the card of what is chosen
+  if (cmd) { const n = HITS_NEXT.length, r = hCmdBar(c); hUnder(n, r[0], r[1], r[2], r[3]); if (inR(r[0], r[1], r[2], r[3])) over = true; hBoxDraw(c); }
+  else if (TOWN.sel) hCard(c, box);
   hAskDraw(c, box);
   if (HARMY.wheel) hWheelDraw(c);
-  // the keys, on the first day
-  if (!mob && !cmd && !TOWN.sel && !TOWN.ask && !TOWN.place && hTownDay() < 2 && uw > 420) {
-    const keys = uw > 600 ? [['WASD', 'walk'], ['SHIFT', 'run'], ['CLICK', 'strike'], ['RIGHT', 'guard'], ['SPACE', 'roll'], ['E', 'use'], ['B', 'build'], ['J', 'quests']] : [['WASD', 'walk'], ['CLICK', 'strike'], ['SPACE', 'roll'], ['E', 'use'], ['B', 'build']];
-    let w = 8; for (const [k, s] of keys) w += textW(k) + 6 + 3 + textW(s) + 9; const cx = max(uw / 2, 172 + w / 2);
-    if (cx + w / 2 < uw - 2) { let kx = round(cx - w / 2); hPlate(c, kx, foot - 14, w, 14, 'glass'); kx += 5; for (const [k, s] of keys) { kx += hKeyCap(c, kx, foot - 12, k) + 3; drawText(c, s, kx, foot - 11, HUI.dim); kx += textW(s) + 9; } foot -= 18; }
-  }
-  // what the fire says: a strip of warm glass, the words coming as they are spoken
-  if (G.sayCur && !G.dialog) {
-    const s = G.sayCur, w = min(304, uw - 30), lines = wrapText(s.text, w - 26), h = lines.length * 9 + 10, sx = round((uw - w) / 2), sy = mob ? bh + 40 : foot - h; let left = floor(s.t / 1.4);
-    c.globalAlpha = clamp((s.text.length * 1.4 + 190 - s.t) / 30, 0, 1); hPlate(c, sx, sy, w, h, 'card', HUI.ember); c.drawImage(HUI_IC.fire, sx + 5, sy + 5);
-    lines.forEach((l, i) => { if (left <= 0) return; drawText(c, l.slice(0, left), sx + 17, sy + 6 + i * 9, '#fff1a8'); left -= l.length + 1; }); c.globalAlpha = 1;
-  }
-  if (G.banner && G.banner.t >= 0) hBigWords(c, uw, uh);
-  if (HWD.fall > 0) textC(c, 'YOU ARE DOWN', uw / 2, round(uh * .42), '#e2483b', 2, textO);
-  if (G.savedNote) { const s = G.savedNote.ok ? 'saved' : 'could not save'; c.globalAlpha = clamp((120 - G.savedNote.t) / 30, 0, 1); c.drawImage(G.savedNote.ok ? HUI_IC.tick : HUI_IC.skull, uw - 12 - textW(s), my + mh + 6); textS(c, s, uw - 4 - textW(s), my + mh + 7, G.savedNote.ok ? HUI.good : HUI.bad); c.globalAlpha = 1; }
-  // under the mouse: someone, or a lot not yet chosen
+  // under the mouse: a lot not yet chosen, or where a building in hand would go (its name, and no more: hTipDraw)
   if (!TOWN.tip && !over) {
-    const f = TOWN.hoverFolk, hk = TOWN.hoverKey, q = TOWN.hoverUnit;
+    const hk = TOWN.hoverKey;
     if (TOWN.place && (hk || TOWN.place.k !== 'gate')) TOWN.tip = hPlaceTip(hk);   // (on the land: will it go here)
-    else if (q && (cmd || !HWD.danger)) TOWN.tip = hUnitTip(q);
-    else if (f) TOWN.tip = hFolkTip(f);   // (their trade, their turn of mind, how they are at home: 55-homes.js)
-    else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [['THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold], [g.lv ? HGATE[g.lv].n.toLowerCase() + (g.hp <= 0 ? ', broken through' : '') : 'open: click to close it with a gate', HUI.dim]]; } }
-    else if (hk && hk !== TOWN.sel) { const L = S.lots[hk], i = hKeyI(hk); TOWN.tip = hk === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], ['town level ' + HROMAN[S.fire] + ': ' + HFIRE[S.fire].n.toLowerCase(), HUI.dim]] : abs(i) > hReach() ? [['BEYOND THE LIGHT', HUI.mute]] : L ? hLotTip(hk, L) : [[hKeyRow(hk) === 's' ? 'OPEN GROUND' : S.ruins[hk] ? 'OLD WALLS' : 'EMPTY PLOT', '#fff1a8', HUI_IC.hammer], ['click to build', HUI.mute]]; }
+    else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [[g.lv ? HGATE[g.lv].n : 'THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold]]; } }
+    else if (hk && hk !== TOWN.sel) { const L = S.lots[hk], i = hKeyI(hk); TOWN.tip = hk === '0p' ? [[HFIRE[S.fire].n, HUI.ember, HUI_IC.fire]] : abs(i) > hReach() ? null : L ? hLotTip(hk, L) : [[hKeyRow(hk) === 's' ? 'OPEN GROUND' : S.ruins[hk] ? 'OLD WALLS' : 'EMPTY PLOT', '#fff1a8', HUI_IC.hammer]]; }
   }
   TOWN.overUi = over; if (TOWN.tip && (!mob || mouse.held)) hTipDraw(c, TOWN.tip);   // (on a touch screen: only while a finger is down)
 }

@@ -227,8 +227,10 @@ t.check("its region's roads are quicker underfoot (and only those roads)", r[0] 
 t.js("(%s)(%s)" % (GO, json.dumps([SX + 900, SY + 200, 2])))
 t.js("(() => { const u = HU.cmd; u.inv = 0; hCmdFall(u, null); })()")
 t.js("for (let i = 0; i < 170; i++) tick()")
+# (a fall ends on a screen of its own, and in a normal world WAKE UP is pressed to go on: 16-hearth/63-calm.js)
+d = t.js("(() => { render(1); render(1); const b = HITS.find(h => h.tag === 'btn:wake up'), o = UI.open; if (b) b.fn(); return [o, !!b]; })()")
 r = t.js("[Math.round(Math.hypot(HU.cmd.x - %d, HU.cmd.y - %d)), HU.cmd.st, %s]" % (SX, SY, BAN))
-t.check('a warden who falls near a lit waystone wakes by it', r[0] < 80 and r[1] == 'idle' and 'YOU WAKE BY THE WAYSTONE' in r[2], r)
+t.check('a warden who falls near a lit waystone wakes by it', d == ['hdead', True] and r[0] < 80 and r[1] == 'idle' and 'YOU WAKE BY THE WAYSTONE' in r[2], [d, r])
 t.js("for (let i = 0; i < 90; i++) tick()")
 
 # ---------------- the road ----------------

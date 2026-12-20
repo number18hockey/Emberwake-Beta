@@ -203,7 +203,7 @@ const HWILD_DO = {
   crypt: p => ({ label: 'open the sarcophagus', hold: 70, act: () => { hWildDone(p); hWildLoot(p, { relics: 1, ember: 3 }); sfx('rite', 0); hLearn('leech', 'out of a grimoire in the coffin'); return false; } }),
   tower: p => ({ label: 'climb the watchtower', hold: 60, act: () => hTowerClimb(p) }),
   camp: p => ({ label: 'search the ashes', hold: 40, act: () => { hWildDone(p); hWildLoot(p, { iron: 3, food: 4 }); hReagAdd('root', 1, p.x, p.y - 50); hReagAdd('ash', 1, p.x, p.y - 58); sfx('pickup', 0); return false; } }),
-  clearing: p => ({ label: "take the Ash Choir's grimoire", hold: 50, act: () => { hWildDone(p); hReagAdd('sigil', 2, p.x, p.y - 30); hLearn('ward', "out of the Ash Choir's grimoire"); return false; } }),
+  clearing: p => ({ label: "take the Ash Choir's grimoire", hold: 50, act: () => { hWildDone(p); hReagAdd('sigil', 2, p.x, p.y - 30); if (!HSPELL_ON) hWildLoot(p, { iron: 3, ember: 2 }); hLearn('ward', "out of the Ash Choir's grimoire"); return false; } }),
   cross: (p, night) => night ? { label: 'leave three ember in the dish', hold: 60, act: () => hBargain(p) } : { label: 'an empty dish', act: () => hSay('Whatever answers at the crossroads answers after dark, and it will want something left in the dish.', '#c58cf2') },
   shrine: p => ({ label: 'open the reliquary', hold: 70, act: () => { hWildDone(p); hWildLoot(p, { relics: 2, crystal: 1 }); hRuneLearn('sowilo', 'on a plate in the reliquary, bright as the sun'); return false; } }),
   cache: p => ({ label: 'dig up the cache', hold: 50, act: () => hCacheDig(p) })
@@ -215,8 +215,8 @@ function hWildNear(put) {
   const c = HU.cmd, W = HS.witch, night = G.dn <= .3; if (!W || !HC.wild) return;
   for (const p of HC.wild) {
     if (abs(p.x - c.x) > p.r + 30 || abs(p.y - c.y) > p.r + 30) continue; const Q = hWildParts(p), st = W.wild[p.id] | 0;
-    if (p.k === 'hut' && st) put(Q.pot[0], Q.pot[1], 24, { label: 'brew at the cauldron', ref: 'pot' + p.id, h: 18, act: () => { if (typeof hGrimOpen === 'function') hGrimOpen('brews'); } }, 4);
-    if (!st || st >= 2 || !hWildOpen(p) || !HWILD_DO[p.k]) continue;
+    if (p.k === 'hut' && st && HSPELL_ON) put(Q.pot[0], Q.pot[1], 24, { label: 'brew at the cauldron', ref: 'pot' + p.id, h: 18, act: () => { if (typeof hGrimOpen === 'function') hGrimOpen('brews'); } }, 4);   // (no brewing while the witch's ways are off: 28-witch.js)
+    if (!st || st >= 2 || !hWildOpen(p) || !HWILD_DO[p.k]) continue; if (!HSPELL_ON && p.k === 'cross') continue;   // (the crossroads' bargain gave a curse and a rune, which nothing uses now: the dish asks nothing)
     const A = HWILD_DO[p.k](p, night); put(Q.spot[0], Q.spot[1], 30, { label: A.label, ref: 'wild' + p.id + (A.hold ? '' : 'n'), hold: A.hold || 0, h: 26, act: A.act }, -6);
   }
 }
@@ -225,11 +225,13 @@ function hWildCauldron(u) { const W = HS.witch; for (const p of HC.wild || []) i
 function hStonesRite(p) {
   const W = HS.witch; hWildDone(p); W.max = min(60, W.max + 10); W.ess = hEssMax(); sfx('rite', 0); sfx('shrine', 0); G.flash = max(G.flash, .35); G.flashCol = '143,216,255';
   for (let i = 0; i < 3; i++) hFx('ring', p.x, p.y + 4, { life: 30 + i * 12, r: 40 + i * 24, col: '#8fd8ff' });
+  if (!HSPELL_ON) hWildLoot(p, { crystal: 1, ember: 2 });   // (with no spells to give, the stones give up what was left on them)
   if (!hLearn('frost', 'the stones answered')) G.banner = { text: 'THE STONES ANSWER', sub: 'your essence runs ten deeper', t: 0 };
   hSay('The stones hum under your hands. Your essence runs deeper than it did.', '#8fd8ff'); return false;
 }
 function hObeliskRead(p) {
   const W = HS.witch, k = HWILD_RUNES.find(r => !W.runes.includes(r)); hWildDone(p); W.ess = min(hEssMax(), W.ess + 20); sfx('rite', 0); hFx('ring', p.x, p.y - 4, { life: 26, r: 26, col: '#c58cf2' });
+  if (!HSPELL_ON) hWildLoot(p, { ember: 2 });   // (a rune is no use now: what was left at its foot is)
   if (k) hRuneLearn(k, 'read off an old stone'); else hSay('You know every rune these stones teach. The essence in this one is yours.', '#c58cf2'); return false;
 }
 function hTowerClimb(p) {

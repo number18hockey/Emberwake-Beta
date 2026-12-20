@@ -1,9 +1,8 @@
 # Blows you can read, and what works together (game/16-hearth/50-combat.js; its hooks in 12-units.js, 28-witch.js,
 # 15-warden.js and 14-view.js; its numbers in BALANCE_CONFIG.combat).
 # Checked here: a foe's heavy blow winds up longer than its own kit says (a set piece keeps its own time), and every
-# wind-up is kept so that it can be drawn; a foe's cut is marked on the ground as a cone and a thrust as a lane, filling as
-# the blow comes, and a charge as a lane to the one charged (drawn without a fault, and not for one of yours, nor for a
-# blow too quick to read); a set-piece mark lands on whoever of the other side is inside it when it fills, and not on
+# wind-up is kept; nothing is marked on the ground round a foe winding up or along a charge (a blow is read off the one
+# striking); a set-piece mark lands on whoever of the other side is inside it when it fills, and not on
 # anyone outside it, and is broken off when whoever made it is down or lets it go. Ignition: a foe cursed, or soaked in
 # pitch, and set alight goes up (harm at once, fire on those about it, the curse or the pitch burnt off), not again on
 # the same one at once, and a foe only alight does not; a fire pot sets alight what it bursts on. The oil: a blade of
@@ -29,18 +28,16 @@ t.check('a foe\'s heavy blow winds up longer than its kit says, a thrust as its 
         r[0][0] == r[0][1] == round(r[0][2] * B['tele']['heavy']) and r[1][0] == r[1][1] and r[2] < B['tele']['min'], r)
 r = t.js("(() => { const u = " + FOE + "('captain', 0, -30); u.fast = 52 / HKIT[u.kit].wind; u.onStrike = () => {}; hAttack(u, 0, HU.cmd); const w = u.stT; u.onStrike = null; u.fast = 0; return [w, 52]; })()")
 t.check('a set piece (a slam) keeps its own time', r[0] == r[1], r)
-# drawn: a cone for the axe, a lane for the spear, nothing for the knife; a charge's lane to the one charged
+# drawn: nothing on the ground round a foe winding up, nor along a charge: a blow is read off the one striking (the game
+# keeps no marks to show where things are: 16-hearth/63-calm.js)
 r = t.js("""(() => { const c = { n: [], save() {}, restore() {}, translate() {}, rotate() {}, beginPath() {}, moveTo() {}, closePath() {}, stroke() {}, strokeRect() {}, setLineDash() {}, ellipse() {},
     arc(x, y, r, a0, a1) { this.n.push(['arc', Math.round(r), Math.round((a1 - a0) * 100) / 100]); }, fill() {}, fillRect(x, y, w, h) { this.n.push(['rect', Math.round(w), Math.round(h)]); } };
-  for (const u of HU.list) u.onScreen = u.team !== 0 || u === HU.cmd; hTeleMarks(c, 1); return c.n; })()""")
-arcs = [q for q in r if q[0] == 'arc']; rects = [q for q in r if q[0] == 'rect']
-want = t.js("[HKIT.axe.reach + 4, HKIT.axe.arc, HKIT.spear.lunge ? 10 : 7]")
-t.check('on the ground: a cut is a cone as wide and as far as it reaches, a thrust a lane; a blow too quick to read is not marked',
-        any(q[1] == want[0] and abs(q[2] - 2 * want[1]) < .02 for q in arcs) and any(q[2] == want[2] for q in rects) and len(arcs) == 4, [arcs, rects, want])
+  for (const u of HU.list) u.onScreen = u.team !== 0 || u === HU.cmd; HCOMBO.marks.length = 0; hTeleMarks(c, 1); return c.n; })()""")
+t.check('on the ground: no cone or lane marks a foe winding up', r == [], r)
 r = t.js("""(() => { const u = """ + FOE + """('brute', 90, 0), n = []; u.charging = 1; u.tgt = HU.cmd; u.st = 'idle'; u.onScreen = 1;
   const c = { save() {}, restore() {}, translate() {}, rotate() {}, setLineDash() {}, fillRect(x, y, w, h) { n.push([Math.round(w), h]); }, strokeRect() {}, beginPath() {}, arc() {}, fill() {}, stroke() {}, moveTo() {}, closePath() {} };
   for (const o of HU.list) if (o !== u) o.onScreen = 0; hTeleMarks(c, 1); u.gone = true; return [n, Math.round(hDist(u, HU.cmd))]; })()""")
-t.check('a charge is a lane from the one charging to the one charged', len(r[0]) == 1 and abs(r[0][0][0] - r[1]) <= 1 and r[0][0][1] == 10, r)
+t.check('nor a lane along a charge', r[0] == [], r)
 r = t.js("""(() => { for (const u of HU.list) if (u.team !== 0) u.gone = true; HU.list = HU.list.filter(u => !u.gone); const c = HU.cmd, u = hRaider('spear', c.x + 20, c.y, 9, 3, 2, 1, { name: 'x' }); u.brain = null; u.ang = Math.PI;
   const s = hRaider('spear', c.x + 20, c.y + 8, 0, 0, 2, 1, { name: 'y' }); s.brain = null; hAttack(s, 0, null); s.onScreen = 1; u.onScreen = 0; let n = 0;
   const C = { save() {}, restore() {}, translate() {}, rotate() {}, setLineDash() {}, fillRect() { n++; }, strokeRect() {}, beginPath() {}, arc() { n++; }, fill() {}, stroke() {}, moveTo() {}, closePath() {} };
