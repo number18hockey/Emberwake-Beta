@@ -14,8 +14,11 @@
 //  None of it is saved: a town opened again is a quiet one.
 // ============================================================
 const HDEF = { w: null, on: 0, raid: 0, toll: 0, tt: 0, clear: 0, swing: 0, sw0: 36, ringer: null, foeT: -9999, beat: [], looks: {} };
-SFX.bell = () => { const f = 311; tone('sine', f, f * .998, 2.6, .12); tone('sine', f * .5, f * .5, 3, .05); tone('sine', f * 2, f * 1.997, 1.6, .05); tone('sine', f * 2.4, f * 2.39, 1.2, .045); tone('sine', f * 3, f * 2.99, .9, .03); tone('triangle', f * 4.2, f * 4.17, .5, .018); noise(.04, .14, 2600, 1800, 2); };
-SFX.bellhi = () => { const f = 494; tone('sine', f, f, 1.8, .08); tone('sine', f * 2, f * 1.998, 1.1, .035); tone('sine', f * 2.4, f * 2.39, .8, .03); tone('sine', f * 3, f * 2.99, .6, .02); noise(.03, .1, 3200, 2200, 2); };
+// the bell rings as a bell does: the hum under it, the strike note, the minor third above that makes it a bell, and the
+// rest, each a pair a breath apart so that it wavers (01-core/1-core.js strikeRing); the clapper's knock; and each stroke
+// a little harder or softer than the last. The all clear is a smaller bell
+SFX.bell = () => { const v = .63 + Math.random() * .14; noise(.03, .22 * v, 2800, 1600, 1.5); noise(.09, .07 * v, 900, 500, 2, 'bandpass'); strikeRing(311, [[.5, .05, 3.2], [.503, .03, 3], [1, .07, 2.6], [1.004, .04, 2.4], [1.19, .06, 2.2], [1.194, .03, 2], [1.5, .025, 1.4], [2, .07, 1.8], [2.006, .04, 1.6], [2.51, .03, 1.1], [2.66, .025, .9], [3.01, .02, .8], [4.07, .015, .5], [5.3, .01, .3]], v); };
+SFX.bellhi = () => { const v = .6 + Math.random() * .13; noise(.025, .16 * v, 3400, 2200, 1.5); noise(.07, .05 * v, 1200, 700, 2, 'bandpass'); strikeRing(494, [[.5, .02, 2], [1, .06, 1.8], [1.004, .03, 1.6], [1.19, .045, 1.4], [1.5, .018, 1], [2, .05, 1.2], [2.006, .025, 1.1], [2.51, .02, .8], [3.01, .012, .55], [4.07, .008, .35]], v); };
 
 // ---------------- the bell ----------------
 // the keep, while it stands and is not alight: everyone fits in its hall

@@ -1440,22 +1440,37 @@ function tone(type, f0, f1, dur, vol = .2, delay = 0) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .03);
 }
-function noise(dur, vol, f0, f1, q = 1, type = 'bandpass', delay = 0) {
+// noise through a filter, struck: there at once (or swelling up to vol over rise seconds, as a rumble rolls in or a fire
+// catches) and dying away
+function noise(dur, vol, f0, f1, q = 1, type = 'bandpass', delay = 0, rise = 0) {
   const t = AC.currentTime + delay, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
   s.buffer = noiseBuf; s.loop = true; f.type = type; f.Q.value = q;
   f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(max(20, f1), t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  g.gain.setValueAtTime(rise > 0 ? .001 : vol, t); if (rise > 0) g.gain.exponentialRampToValueAtTime(vol, t + rise); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .5); s.stop(t + dur + .03);
 }
-// one low drone at a time (the far worlds, the cold of far places): one pair of oscillators through a lowpass, eased toward
-// what it is asked for; silent when muted or in an arena. Made the first time it is asked to sound, never more than once
+// a struck thing ringing (a bell, glass, a stone, a block of wood): its modes [times f, how loud, how long], each a pure
+// tone that only fades and never slides. Their pitches are not whole numbers of times the lowest, as a note's are: that is
+// the ring. Strike it with a noise as well (the clapper, the mallet)
+function strikeRing(f, modes, vol = 1, delay = 0) { for (const [m, v, d] of modes) tone('sine', f * m, f * m, d, v * vol, delay); }
+// one low drone at a time (the far worlds, the cold of far places): the air of the place humming, as wind does in a cave
+// or across a pipe. A long stream of noise (its own, so that nothing in it is heard to come round again) rung through two
+// narrow filters at the two pitches asked for, never an oscillator and so never a note; the wave asked for says how pure
+// (DRONE_Q: 'sine' the narrowest, then 'triangle', 'square', 'sawtooth' the roughest). Eased toward what it is asked for;
+// silent when muted or in an arena. Made the first time it is asked to sound, never more than once
 let DRONE = null;
+const DRONE_Q = { sine: 16, triangle: 10, square: 6, sawtooth: 4 };
 function droneSet(f1, f2, type, gain) {
-  if (!AC || !master) return; const g = muted || WORLD.arena ? 0 : max(0, gain);
+  if (!AC || !master) return; const g = muted || WORLD.arena ? 0 : max(0, gain), q = DRONE_Q[type] || 10, F = [max(20, f1), max(20, f2)];
   try {
-    if (!DRONE) { if (g <= 0) return; const o1 = AC.createOscillator(), o2 = AC.createOscillator(), lp = AC.createBiquadFilter(), gn = AC.createGain(); lp.type = 'lowpass'; lp.frequency.value = 900; gn.gain.value = 0; o1.connect(lp); o2.connect(lp); lp.connect(gn); gn.connect(master); o1.start(); o2.start(); DRONE = { o1, o2, gn, type: '' }; }
-    const t = AC.currentTime; if (DRONE.type !== type) { DRONE.o1.type = DRONE.o2.type = type; DRONE.type = type; }
-    DRONE.o1.frequency.setTargetAtTime(f1, t, 2); DRONE.o2.frequency.setTargetAtTime(f2, t, 2); DRONE.gn.gain.setTargetAtTime(g, t, 2);
+    if (!DRONE) {
+      if (g <= 0) return; const n = AC.sampleRate * 6 | 0, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const s = AC.createBufferSource(), lp = AC.createBiquadFilter(), gn = AC.createGain(); s.buffer = buf; s.loop = true; lp.type = 'lowpass'; lp.frequency.value = 900; gn.gain.value = 0;
+      const band = f => { const b = AC.createBiquadFilter(), a = AC.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; a.gain.value = 100 * Math.sqrt(q / f); s.connect(b); b.connect(a); a.connect(lp); return { b, a }; };
+      DRONE = { s, gn, bands: F.map(band) }; lp.connect(gn); gn.connect(master); s.start();
+    }
+    const t = AC.currentTime; DRONE.bands.forEach((B, i) => { B.b.frequency.setTargetAtTime(F[i], t, 2); B.b.Q.setTargetAtTime(q, t, 2); B.a.gain.setTargetAtTime(100 * Math.sqrt(q / F[i]), t, 2); });   // (a narrow band of noise is a quiet one: lifted by how narrow it is)
+    DRONE.gn.gain.setTargetAtTime(g, t, 2);
   } catch (e) { }
 }
 const SFX = {
@@ -1477,10 +1492,10 @@ const SFX = {
   place() { tone('sine', 300, 200, .07, .14); noise(.03, .1, 1500, 800, 1); },
   pickup() { tone('square', 620, 940, .07, .07); },
   craft() { tone('square', 520, 780, .07, .08); tone('square', 780, 1040, .09, .08, .07); },
-  hurt() { tone('sawtooth', 320, 90, .22, .22); noise(.12, .25, 900, 200, .8); },
+  hurt() { noise(.09, .75, 600, 150, .9); noise(.05, .45, 2400, 900, 1); noise(.2, .24, 1300, 700, 2.5, 'bandpass', .02); },   // (a blow to the body, and the breath knocked out)
   heal() { tone('sine', 520, 780, .16, .14); tone('sine', 780, 1170, .2, .12, .08); },
   die() { tone('sawtooth', 220, 40, .9, .25); noise(.7, .2, 800, 100, .7); },
-  kill() { noise(.16, .3, 900, 200, .8); tone('triangle', 240, 60, .2, .2); },
+  kill() { noise(.16, .55, 900, 200, .8); noise(.24, .74, 300, 60, 1, 'lowpass', .01); noise(.05, .28, 1800, 900, 2, 'bandpass', .02); },   // (a body going down: the crunch and the thud)
   ui() { tone('square', 700, 700, .03, .05); },
   deny() { tone('square', 160, 120, .08, .08); },
   newmove() { tone('sine', 784, 784, .09, .12); tone('sine', 1047, 1047, .09, .12, .08); tone('sine', 1568, 1568, .2, .12, .16); },
@@ -1495,8 +1510,8 @@ const SFX = {
   shrine() { tone('sine', 110, 220, 1.4, .25); tone('sine', 165, 330, 1.4, .18, .2); },
   tele() { tone('square', 1100, 1100, .05, .06); },
   thud() { noise(.1, .32, 520, 140, .9); tone('sine', 95, 48, .12, .22); },
-  crack() { noise(.06, .34, 3600, 900, 1.3); tone('square', 190, 70, .07, .09); noise(.12, .14, 900, 300, .8, 'bandpass', .03); },
-  ting() { tone('sine', 1760, 1740, .28, .1); tone('sine', 2637, 2600, .2, .06, .03); },
+  crack() { noise(.06, .39, 3600, 900, 1.3); noise(.1, .29, 400, 90, .9, 'lowpass'); noise(.12, .16, 900, 300, .8, 'bandpass', .03); },   // (stone or ice cracking)
+  ting() { const f = 1700 + Math.random() * 150; noise(.012, .07, 7000, 5000, 1, 'highpass'); strikeRing(f, [[1, .056, .45], [1.0028, .035, .4], [2.756, .032, .26], [5.404, .015, .14]]); },   // (glass or a crystal struck)
   shatter() { noise(.32, .3, 6500, 2500, 2, 'highpass'); tone('triangle', 2200, 3300, .2, .07); tone('triangle', 1650, 2900, .26, .05, .06); },
   clang() { tone('square', 640, 610, .26, .09); tone('sine', 1280, 1210, .45, .1); noise(.06, .3, 4200, 2200, 2, 'highpass'); },
   chop() { noise(.07, .34, 1400, 500, 1); tone('triangle', 260, 140, .08, .12); },
@@ -1510,7 +1525,7 @@ const SFX = {
   chisel() { tone('square', 1800, 1500, .03, .06); noise(.03, .12, 4000, 2500, 2, 'highpass'); },
   shake() { noise(.06, .1, 1200, 2400, 1.5); },
   fire() { noise(.3, .08, 600, 300, .9, 'lowpass'); },
-  thunder() { noise(1.6, .5, 260, 40, .5, 'lowpass'); tone('sine', 62, 24, 1.3, .4, .04); noise(.5, .3, 1400, 120, .6, 'bandpass', .02); },
+  thunder() { noise(.18, .92, 3500, 900, .8); noise(.5, .92, 900, 150, .7, 'lowpass', .02); noise(2.6, .83, 320, 45, .6, 'lowpass', .1, .35); noise(1.4, .55, 220, 50, .8, 'lowpass', .9, .25); noise(1.6, .4, 180, 40, .8, 'lowpass', 1.7, .3); },   // (the crack, its boom, and the rumble rolling on)
   cannon() { tone('sine', 72, 26, 1.1, .55); noise(.9, .42, 420, 40, .5, 'lowpass'); noise(1.6, .12, 180, 40, .5, 'lowpass', .3); },
   chime() { tone('sine', 1047, 1047, .5, .1); tone('sine', 1319, 1319, .6, .09, .14); tone('sine', 1568, 1568, .8, .08, .28); },
   howl() { tone('sawtooth', 190, 420, .5, .12); tone('sawtooth', 420, 250, .9, .12, .45); }
@@ -7238,14 +7253,17 @@ function farDroneOff() { droneSet(55, 82, 'sine', 0); DRONE_D = -1; }
 // the small sounds over the drone: drips, glass, wind, a clock's tick, thunder far off
 function farDroneBits() {
   if (muted || sfxHush || G.state !== 'play' || G.time - DRONE_T0 < 120) return;
-  if (DIM === 5) { const every = G.dev && G.dev.id === 'stoppedhour' ? 480 : 1800, m = G.time % every; if (G.time % 30 === 0 && m < every - 120 && !unwoundNear()) tone('square', 2600, 2200, .015, .012); }
+  if (DIM === 5) { const every = G.dev && G.dev.id === 'stoppedhour' ? 480 : 1800, m = G.time % every; if (G.time % 30 === 0 && m < every - 120 && !unwoundNear()) farClick(); }
   if (G.time < DRONE_NEXT) return; const k = G.p ? dimK(floor((G.p.x + 3) / T)) : 0, v = .5 + k;
   if (DIM === 2) { noise(.06, .03 * v, 2200, 900, 8); DRONE_NEXT = G.time + 90 + Math.random() * 110; }
-  else if (DIM === 3) { tone('sine', 1800 + Math.random() * 900, 1700, .5, .012 * v); DRONE_NEXT = G.time + 150 + Math.random() * 200; }
+  else if (DIM === 3) { farGlass(v); DRONE_NEXT = G.time + 150 + Math.random() * 200; }
   else if (DIM === 4) { noise(2.2, .025 * v, 500, 260, .6, 'lowpass'); DRONE_NEXT = G.time + 240 + Math.random() * 200; }
   else if (DIM === 6) { noise(1.4, .05 * v, 140, 50, .7, 'lowpass'); DRONE_NEXT = G.time + 300 + Math.random() * 300; }
   else DRONE_NEXT = G.time + 600;
 }
+// a clock's tick: a click, and the wood about it; and glass struck by the wind (01-core/1-core.js strikeRing). No notes
+function farClick() { noise(.012, .06, 3000, 2600, 4); noise(.006, .03, 6000, 5000, 1, 'highpass'); }
+function farGlass(v) { const f = 1800 + Math.random() * 900; noise(.01, .005 * v, 6000, 5000, 1, 'highpass'); strikeRing(f, [[1, .007, .5], [1.003, .005, .45], [2.756, .003, .28], [5.404, .0012, .14]], v); }
 const unwoundNear = () => DIM === 5 && DV1() && DANCH.far > 0 && G.p && abs((G.p.x + 3) / T - DANCH.far) < 60;
 
 // ---------------- the guardians' hazards (every version) ----------------
@@ -12029,20 +12047,21 @@ function beatOpen(a) { return max(2, QK.FLOOR - atkWind(a) - a.act, floor(a.m.re
 function perfQ(a) { return max(2, BEAT().perf + atkBB(a) - ((a.q | 0) >> 1)); }
 const nearW = () => QK.NEARW[WORLD.arena ? 'normal' : SETTINGS.diff] || QK.NEARW.easy, rollT = () => QK.ROLL_T[WORLD.arena ? 'normal' : SETTINGS.diff] || QK.ROLL_T.easy;
 const qCap = f => f.ai ? min(QK.MAX, floor(f.ai.skill * QK.BOT_CAP)) : QK.MAX;
-function beatNote(k, crisp) { if (!AC || muted) return; try { const f = NOTE[clamp(k | 0, 0, 5)]; tone('triangle', f, f, .16, .1); if (crisp) tone('sine', f * 2, f * 2, .22, .05, .01); } catch (e) { } }
+function beatNote(k, crisp) { if (!AC || muted) return; try { const f = NOTE[clamp(k | 0, 0, 5)]; noise(.02, .075, f * 3, f * 2, 1.5); if (crisp) noise(.012, .04, 6000, 4000, 1, 'highpass'); strikeRing(f, [[1, .05, .5], [1.003, .02, .45], [2.756, crisp ? .035 : .02, .22], [5.404, .0075, .1]]); } catch (e) { } }   // (a stone or a bar of wood struck, at the step's pitch; a clean beat strikes it harder and brighter. 01-core/1-core.js strikeRing)
+// what keeping time sounds like: wood, a drum, a fire and steel, and never a note
 Object.assign(SFX, {
-  beat() { const fr = 1760 * pow(2, (G.p && G.p.quick | 0) / 6); tone('triangle', fr, fr, .03, .035); },   // a whole tone higher for each step of cadence
-  tok() { tone('sine', 150, 105, .07, .1); },
-  drumfire() { for (let k = 0; k < 5; k++) noise(.05, .2, 3200, 1800, 1.4, 'highpass', k * .035); tone('triangle', 1318.5, 1318.5, .25, .07, .17); },
-  rim() { tone('square', 2400, 2100, .015, .035); noise(.02, .08, 5000, 4000, 3, 'highpass'); },
+  beat() { const fr = 1760 * pow(2, (G.p && G.p.quick | 0) / 6); noise(.01, .03, 5000, 3000, 1, 'highpass'); strikeRing(fr, [[1, .022, .05], [2.756, .008, .03], [5.404, .0035, .015]]); },   // (a block of wood ticked, a whole tone higher with each step of cadence)
+  tok() { noise(.06, .9, 500, 220, 2.5); noise(.05, .45, 250, 90, 1, 'lowpass'); },   // (a dull knock: a step of cadence lost)
+  drumfire() { for (let k = 0; k < 5; k++) noise(.05, .2, 3200, 1800, 1.4, 'highpass', k * .035); noise(.8, .12, 7000, 4000, .7, 'highpass', .17); noise(.5, .06, 4500, 3200, 4, 'bandpass', .17); },   // (a roll on the drum, and the cymbal)
+  rim() { noise(.02, .25, 2400, 2000, 6); noise(.02, .08, 5000, 4000, 3, 'highpass'); },   // (a stick on the rim)
   hiss() { noise(.35, .14, 5000, 600, 1.2, 'highpass'); },
-  shakeoff() { const fr = 520 * pow(2, (G.p && G.p.shN | 0) / 6); tone('triangle', fr, fr * 1.06, .04, .06); },
-  rush() { tone('square', 150, 90, .12, .08); noise(.08, .1, 500, 200, 1, 'lowpass'); },
-  clash() { tone('triangle', 1250, 1180, .28, .2); tone('sine', 1880, 1760, .34, .12, .01); noise(.07, .25, 5000, 2500, 2, 'highpass'); },
-  broken() { tone('sine', 220, 70, .32, .25); noise(.2, .22, 1800, 300, 1.2); tone('triangle', 880, 440, .18, .12, .03); },
-  caught() { tone('sawtooth', 240, 110, .16, .1); },
-  ablaze() { for (let k = 0; k < 4; k++) tone('triangle', NOTE[k + 2], NOTE[k + 2], .3, .09, k * .05); },
-  crescendo() { for (const k of [0, 2, 4, 5]) tone('triangle', NOTE[k] * 2, NOTE[k] * 2, .5, .1); tone('sine', 98, 49, .5, .3); noise(.35, .3, 2400, 200, 1); }
+  shakeoff() { const fr = 520 * pow(2, (G.p && G.p.shN | 0) / 6); noise(.04, .31, fr * 2, fr * 2.2, 3); noise(.035, .25, fr * 2.3, fr * 2.4, 3, 'bandpass', .045); },   // (a shake, a little higher each time)
+  rush() { noise(.14, .45, 400, 1400, 1.2); noise(.1, .54, 300, 80, 1, 'lowpass'); },   // (a lunge: the rush of air, and the stamp)
+  clash() { SFX.clank(); noise(.12, .08, 4000, 2500, 1.5, 'bandpass', .02); },   // (blade on blade: the steel rings, and scrapes. 16-hearth/63-calm.js)
+  broken() { noise(.06, .68, 3000, 900, 1); noise(.25, .68, 500, 80, .8, 'lowpass', .01); noise(.04, .3, 2400, 1600, 3, 'bandpass', .05); noise(.04, .24, 3200, 2000, 3, 'bandpass', .1); },   // (a guard broken: the crack, the thud, the splinters)
+  caught() { noise(.04, .22, 2600, 1200, 1); noise(.14, .165, 400, 100, .9, 'lowpass', .01); },   // (caught: a slap, and the stagger)
+  ablaze() { noise(.3, .33, 700, 200, .8, 'lowpass'); noise(.6, .39, 300, 1400, .7, 'bandpass', 0, .25); for (let i = 0; i < 4; i++) noise(.02, .13, 2500 + Math.random() * 1500, 2000, 4, 'bandpass', .1 + i * .08 + Math.random() * .04); },   // (a fire catching: the whoomp, the roar coming up, the crackle)
+  crescendo() { noise(.06, .69, 3000, 1100, .9); noise(.5, .92, 500, 60, .7, 'lowpass'); noise(.35, .35, 2400, 200, 1); noise(.6, .29, 300, 1400, .7, 'bandpass', .05, .2); }   // (the great blow: the crack, the boom, and the fire going up)
 });
 
 function tempoAdd(f, n) {
@@ -15950,8 +15969,10 @@ function ambTick() {
   if (under) { if (--A.drip <= 0) { A.drip = 120 + frand(180); ambSound(() => noise(.4, .015, 80, 160)); } }
   else if (--A.crack <= 0) { A.crack = 60 + frand(90); if (abs(ptx - SPAWN_X) < VIL_W + 30 && !DIM || fireNear(ptx, pty, 30, 12)) ambSound(() => noise(.05, .02, 1800, 3000)); }
   if (night && fk > .3 && --A.howl <= 0) { A.howl = 1200 + frand(1400); sfx('howl', 0); }
-  if (p.hp < p.maxhp * .35 && fk > .3 && ++A.beat >= 50) { A.beat = 0; ambSound(() => { tone('sine', 55, 45, .12, .15); tone('sine', 55, 45, .12, .15, .15); }); }
+  if (p.hp < p.maxhp * .35 && fk > .3 && ++A.beat >= 50) { A.beat = 0; ambSound(heartThump); }
 }
+// your heart when you are badly hurt: lub-dub, two soft thumps, and no note
+function heartThump() { noise(.12, 1.4, 160, 60, 1.2, 'lowpass'); noise(.07, .34, 300, 150, 1.5); noise(.1, 1, 170, 70, 1.2, 'lowpass', .15); noise(.06, .22, 320, 160, 1.5, 'bandpass', .15); }
 
 // ============================================================
 //  Lore, journal, quests, dialogue, the lamplighter
@@ -21048,7 +21069,7 @@ function trClock() { const s = trSec(), c = s % TR_CYC; return { day: floor(s / 
 const trMMSS = s => { s = max(0, s | 0); return ((s / 60) | 0) + ':' + String(s % 60).padStart(2, '0'); };
 Object.assign(BR, { gifts: [], fallen: [], ann: {}, drops: [], anvils: [], seenPoi: new Set(), rvSeen: new Set(), rvSeq: 0, rvOut: null, size: 1, sizeWant: 1, wish: 0, tms: [], ent: [], order: [], peds: [], nteams: 12, favor: 0 });
 Object.assign(SFX, {
-  cannon() { tone('sine', 90, 30, .7, .4); noise(.5, .35, 700, 60, .7, 'lowpass'); }
+  cannon() { noise(.06, .78, 2500, 900, .8); noise(.6, 1.17, 650, 70, .7, 'lowpass'); noise(1.4, .58, 200, 35, .9, 'lowpass', .04); noise(.8, .2, 400, 60, .7, 'lowpass', .35, .1); }   // (the crack, the boom, its rumble, and the echo coming back)
 });   // (the horn is blown, never played as notes: 16-hearth/71-danger.js hCry)
 
 // ---------------- teams ----------------
@@ -29961,7 +29982,7 @@ const HBARK = {
 // what is on screen and in the air now (never saved): the squads as they stand (q), which are chosen (sel, a bit each), the wheel
 const HARMY = { q: [], sel: 15, wheel: null, rally: 0, t: 0, guardT: 0, to: -1 };   // (to: the squad the yard's next recruits join, chosen on its card; -1: the yard chooses, 81-muster.js)
 // (the horn is blown, a voice and never a note: 71-danger.js HCRY_OF)
-SFX.drum = () => { noise(.12, .3, 90, 60, 1.2, 'lowpass'); noise(.1, .22, 90, 60, 1.2, 'lowpass', .18); };
+SFX.drum = () => { for (const d of [0, .18]) { noise(.22, .5, 170, 55, 2.2, 'lowpass', d); noise(.045, .16, 700, 350, 1.2, 'bandpass', d); } };   // (a drum, struck twice: the skin, and the boom under it)
 const hItem = id => IT[id] && IT[id].held ? IT[id] : null;
 
 // ---------------- kept with the town ----------------
@@ -38153,7 +38174,7 @@ const hSpellPow = () => 1 + .12 * min(8, HS ? HS.fire : 0);
 Object.assign(SFX, {
   cast() { tone('sine', 440, 880, .16, .07); noise(.18, .07, 3000, 6500, 2, 'highpass'); },
   hexed() { tone('sawtooth', 220, 104, .32, .06); tone('sine', 330, 160, .36, .05, .05); },
-  frost() { noise(.42, .16, 6500, 1800, 2, 'highpass'); tone('sine', 1760, 880, .32, .05); },
+  frost() { noise(.42, .16, 6500, 1800, 2, 'highpass'); for (let i = 0; i < 5; i++) { const f = 3000 + Math.random() * 3000; noise(.025, .09 + Math.random() * .05, f, f * .8, 5, 'bandpass', .03 + i * .06 + Math.random() * .03); } },   // (cold coming down: a hiss, and ice cracking as it forms)
   rite() { tone('sine', 98, 196, 1.8, .18); tone('sine', 147, 294, 1.8, .12, .3); tone('sine', 196, 392, 1.8, .09, .6); },
   wardrum() { for (const [d, v] of [[0, 1], [.3, .85]]) { noise(.32, .9 * v, 150, 50, 2.5, 'lowpass', d); noise(.07, .3 * v, 650, 300, 1.2, 'bandpass', d); } }   // (a war drum, struck twice: the skin, and the boom under it; no note)
 });
@@ -42702,8 +42723,11 @@ function hFolkNow(f, L) {
 //  None of it is saved: a town opened again is a quiet one.
 // ============================================================
 const HDEF = { w: null, on: 0, raid: 0, toll: 0, tt: 0, clear: 0, swing: 0, sw0: 36, ringer: null, foeT: -9999, beat: [], looks: {} };
-SFX.bell = () => { const f = 311; tone('sine', f, f * .998, 2.6, .12); tone('sine', f * .5, f * .5, 3, .05); tone('sine', f * 2, f * 1.997, 1.6, .05); tone('sine', f * 2.4, f * 2.39, 1.2, .045); tone('sine', f * 3, f * 2.99, .9, .03); tone('triangle', f * 4.2, f * 4.17, .5, .018); noise(.04, .14, 2600, 1800, 2); };
-SFX.bellhi = () => { const f = 494; tone('sine', f, f, 1.8, .08); tone('sine', f * 2, f * 1.998, 1.1, .035); tone('sine', f * 2.4, f * 2.39, .8, .03); tone('sine', f * 3, f * 2.99, .6, .02); noise(.03, .1, 3200, 2200, 2); };
+// the bell rings as a bell does: the hum under it, the strike note, the minor third above that makes it a bell, and the
+// rest, each a pair a breath apart so that it wavers (01-core/1-core.js strikeRing); the clapper's knock; and each stroke
+// a little harder or softer than the last. The all clear is a smaller bell
+SFX.bell = () => { const v = .63 + Math.random() * .14; noise(.03, .22 * v, 2800, 1600, 1.5); noise(.09, .07 * v, 900, 500, 2, 'bandpass'); strikeRing(311, [[.5, .05, 3.2], [.503, .03, 3], [1, .07, 2.6], [1.004, .04, 2.4], [1.19, .06, 2.2], [1.194, .03, 2], [1.5, .025, 1.4], [2, .07, 1.8], [2.006, .04, 1.6], [2.51, .03, 1.1], [2.66, .025, .9], [3.01, .02, .8], [4.07, .015, .5], [5.3, .01, .3]], v); };
+SFX.bellhi = () => { const v = .6 + Math.random() * .13; noise(.025, .16 * v, 3400, 2200, 1.5); noise(.07, .05 * v, 1200, 700, 2, 'bandpass'); strikeRing(494, [[.5, .02, 2], [1, .06, 1.8], [1.004, .03, 1.6], [1.19, .045, 1.4], [1.5, .018, 1], [2, .05, 1.2], [2.006, .025, 1.1], [2.51, .02, .8], [3.01, .012, .55], [4.07, .008, .35]], v); };
 
 // ---------------- the bell ----------------
 // the keep, while it stands and is not alight: everyone fits in its hall
@@ -47972,11 +47996,11 @@ function hCalmTitle(c, uw, uh) {
 Object.assign(SFX, {
   tap() { noise(.025, .05, 2600, 1800, 1.4); },
   rustle() { noise(.16, .07, 4200, 2400, .8); noise(.12, .05, 3000, 2000, .8, 'bandpass', .07); },
-  knock() { noise(.05, .12, 900, 400, 1.1); tone('sine', 170, 120, .07, .08); },
+  knock() { noise(.05, .35, 900, 400, 1.1); noise(.07, .4, 300, 160, 3); noise(.05, .25, 220, 90, .9, 'lowpass'); },   // (a knock on wood: something made, something set down)
   soft() { noise(.3, .06, 700, 300, .7, 'lowpass'); },
   thud0() { noise(.08, .09, 320, 120, .8, 'lowpass'); },
   dig() { noise(.07, .2, 1800, 700, 1.2); noise(.05, .12, 900, 400, 1, 'bandpass', .04); },
-  clink2() { noise(.05, .1, 5200, 3800, 3, 'bandpass'); tone('sine', 2100, 2050, .12, .03); },
+  clink2() { const f = 2050 + Math.random() * 200; noise(.04, .065, 5200, 3800, 3); strikeRing(f, [[1, .02, .14], [1.006, .013, .12], [2.32, .013, .09], [3.7, .008, .05]]); },   // (a bit of iron: it rings as iron does. 01-core/1-core.js strikeRing)
   fall() { noise(.16, .3, 520, 90, .9, 'lowpass'); noise(.1, .16, 380, 80, .9, 'lowpass', .09); noise(.12, .05, 1400, 600, 1, 'bandpass', .02); },   // (a body that falls: a thud, and nothing like a note)
   // a fight: knocks and rushes of air with no note under them (the game's each had one sliding down), and steel that
   // rings as steel does, at pitches no one note has (the game's buzzed). A blow and a ring are a little different each
@@ -49073,7 +49097,7 @@ function hWeatherDraw(c, left, top, vw, vh, al) {
   }
   if (W.flash > .01) { c.fillStyle = `rgba(235,240,255,${min(.7, W.flash * .7).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }
 }
-Object.assign(SFX, { thunderFar() { noise(2.2, .2, 170, 30, .4, 'lowpass'); tone('sine', 46, 20, 1.7, .16, .05); } });
+Object.assign(SFX, { thunderFar() { noise(2.6, .6, 220, 40, .6, 'lowpass', 0, .5); noise(1.8, .42, 160, 35, .8, 'lowpass', 1, .4); } });   // (thunder far off: a rumble rolling in, and on)
 
 // ============================================================
 //  THE HEARTH: the lie of the land.
@@ -49636,14 +49660,28 @@ function hNatSound() {
   // birdsong: a few kinds of call, now one, now another, more in the woods
   if (day > .4 && !quiet && !cold && t > N.songT) {
     const b = play && u ? hRegAt(u.x, u.y).bio : 'wood', often = b === 'wood' || b === 'vale' ? 1 : b === 'ash' ? .2 : .55;
-    N.songT = t + (2600 + Math.random() * 7000) / often; const k = Math.random(), base = 2400 + Math.random() * 1500, v = .012 + Math.random() * .01;
-    if (k < .4) { const n = 3 + ((Math.random() * 4) | 0); for (let i = 0; i < n; i++) { const f = base * (1 + (Math.random() - .5) * .25); tone('sine', f, f * (1.08 + Math.random() * .1), .07, v, i * .1); } }
-    else if (k < .7) { tone('sine', base * 1.2, base, .16, v * 1.1); tone('sine', base * .95, base * .8, .2, v, .24); }
-    else { for (let i = 0; i < 8; i++) tone('triangle', base * 1.5, base * 1.42, .024, v * .6, i * .036); }
+    N.songT = t + (2600 + Math.random() * 7000) / often; hBirdCall(Math.random(), 2400 + Math.random() * 1500, .012 + Math.random() * .01);
   }
   // crickets after dark, in the warm
-  if (play && day < .25 && !quiet && !cold && t > N.crikT) { N.crikT = t + 700 + Math.random() * 1600; const f = 4300 + Math.random() * 500, n = 2 + ((Math.random() * 2) | 0); for (let i = 0; i < n; i++) tone('sine', f, f * .99, .03, .006, i * .065); }
+  if (play && day < .25 && !quiet && !cold && t > N.crikT) { N.crikT = t + 700 + Math.random() * 1600; hCricket(4300 + Math.random() * 500, 3 + ((Math.random() * 2) | 0)); }
 }
+// a bird's note is sung, never struck or beeped: it swells in and fades away, its pitch going from f0 to f1, with a quick
+// warble on it if asked (wr times a second, wd of its pitch either way)
+function hChirp(f0, f1, dur, vol, delay = 0, wr = 0, wd = 0) {
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  if (wd > 0) { const w = AC.createOscillator(), wg = AC.createGain(); w.frequency.value = wr; wg.gain.value = f0 * wd; w.connect(wg); wg.connect(o.frequency); w.start(t); w.stop(t + dur + .02); }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .3); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+}
+// a bird's call, k choosing which: a run of chirps, two whistles falling, or a trill; about base Hz, this loud
+function hBirdCall(k, base, v) {
+  if (k < .4) { const n = 3 + ((Math.random() * 4) | 0); for (let i = 0; i < n; i++) { const f = base * (1 + (Math.random() - .5) * .25); hChirp(f, f * (1.08 + Math.random() * .1), .07, v, i * .1, 45, .03); } }
+  else if (k < .7) { hChirp(base * 1.2, base, .16, v * 1.1, 0, 7, .012); hChirp(base * .95, base * .8, .2, v, .24, 7, .012); }
+  else { for (let i = 0; i < 8; i++) hChirp(base * 1.5, base * 1.42, .026, v * .6, i * .036); }
+}
+// a cricket: n quick pulses, each swelling and fading (it rubs its wings; nothing is struck)
+function hCricket(f, n) { for (let i = 0; i < n; i++) hChirp(f, f * .99, .025, .006, i * .04); }
 
 // ============================================================
 //  THE HEARTH: the message director. One place decides what is said over the world, and when.
@@ -50353,7 +50391,7 @@ function hNightTick() {
 // The numbers are BALANCE_CONFIG.combat.breath, combat.stone, combat.shield and night.warm
 // ============================================================
 
-SFX.toss = () => { noise(.1, .07, 1100, 600, 2.5, 'bandpass'); tone('triangle', 380, 240, .09, .02); };
+SFX.toss = () => { noise(.13, .12, 700, 1500, 1.4); noise(.08, .065, 1100, 600, 2.5, 'bandpass', .04); };   // (a stone thrown: the swish of the arm, and the stone through the air)
 
 // ---------------- breath ----------------
 // out of breath with the guard up: it still goes up, weakly (12-units.js hHit lets combat.breath.weak of a blow through

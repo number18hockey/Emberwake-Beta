@@ -486,5 +486,7 @@ function ambTick() {
   if (under) { if (--A.drip <= 0) { A.drip = 120 + frand(180); ambSound(() => noise(.4, .015, 80, 160)); } }
   else if (--A.crack <= 0) { A.crack = 60 + frand(90); if (abs(ptx - SPAWN_X) < VIL_W + 30 && !DIM || fireNear(ptx, pty, 30, 12)) ambSound(() => noise(.05, .02, 1800, 3000)); }
   if (night && fk > .3 && --A.howl <= 0) { A.howl = 1200 + frand(1400); sfx('howl', 0); }
-  if (p.hp < p.maxhp * .35 && fk > .3 && ++A.beat >= 50) { A.beat = 0; ambSound(() => { tone('sine', 55, 45, .12, .15); tone('sine', 55, 45, .12, .15, .15); }); }
+  if (p.hp < p.maxhp * .35 && fk > .3 && ++A.beat >= 50) { A.beat = 0; ambSound(heartThump); }
 }
+// your heart when you are badly hurt: lub-dub, two soft thumps, and no note
+function heartThump() { noise(.12, 1.4, 160, 60, 1.2, 'lowpass'); noise(.07, .34, 300, 150, 1.5); noise(.1, 1, 170, 70, 1.2, 'lowpass', .15); noise(.06, .22, 320, 160, 1.5, 'bandpass', .15); }

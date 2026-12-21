@@ -175,11 +175,25 @@ function hNatSound() {
   // birdsong: a few kinds of call, now one, now another, more in the woods
   if (day > .4 && !quiet && !cold && t > N.songT) {
     const b = play && u ? hRegAt(u.x, u.y).bio : 'wood', often = b === 'wood' || b === 'vale' ? 1 : b === 'ash' ? .2 : .55;
-    N.songT = t + (2600 + Math.random() * 7000) / often; const k = Math.random(), base = 2400 + Math.random() * 1500, v = .012 + Math.random() * .01;
-    if (k < .4) { const n = 3 + ((Math.random() * 4) | 0); for (let i = 0; i < n; i++) { const f = base * (1 + (Math.random() - .5) * .25); tone('sine', f, f * (1.08 + Math.random() * .1), .07, v, i * .1); } }
-    else if (k < .7) { tone('sine', base * 1.2, base, .16, v * 1.1); tone('sine', base * .95, base * .8, .2, v, .24); }
-    else { for (let i = 0; i < 8; i++) tone('triangle', base * 1.5, base * 1.42, .024, v * .6, i * .036); }
+    N.songT = t + (2600 + Math.random() * 7000) / often; hBirdCall(Math.random(), 2400 + Math.random() * 1500, .012 + Math.random() * .01);
   }
   // crickets after dark, in the warm
-  if (play && day < .25 && !quiet && !cold && t > N.crikT) { N.crikT = t + 700 + Math.random() * 1600; const f = 4300 + Math.random() * 500, n = 2 + ((Math.random() * 2) | 0); for (let i = 0; i < n; i++) tone('sine', f, f * .99, .03, .006, i * .065); }
+  if (play && day < .25 && !quiet && !cold && t > N.crikT) { N.crikT = t + 700 + Math.random() * 1600; hCricket(4300 + Math.random() * 500, 3 + ((Math.random() * 2) | 0)); }
 }
+// a bird's note is sung, never struck or beeped: it swells in and fades away, its pitch going from f0 to f1, with a quick
+// warble on it if asked (wr times a second, wd of its pitch either way)
+function hChirp(f0, f1, dur, vol, delay = 0, wr = 0, wd = 0) {
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  if (wd > 0) { const w = AC.createOscillator(), wg = AC.createGain(); w.frequency.value = wr; wg.gain.value = f0 * wd; w.connect(wg); wg.connect(o.frequency); w.start(t); w.stop(t + dur + .02); }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * .3); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+}
+// a bird's call, k choosing which: a run of chirps, two whistles falling, or a trill; about base Hz, this loud
+function hBirdCall(k, base, v) {
+  if (k < .4) { const n = 3 + ((Math.random() * 4) | 0); for (let i = 0; i < n; i++) { const f = base * (1 + (Math.random() - .5) * .25); hChirp(f, f * (1.08 + Math.random() * .1), .07, v, i * .1, 45, .03); } }
+  else if (k < .7) { hChirp(base * 1.2, base, .16, v * 1.1, 0, 7, .012); hChirp(base * .95, base * .8, .2, v, .24, 7, .012); }
+  else { for (let i = 0; i < 8; i++) hChirp(base * 1.5, base * 1.42, .026, v * .6, i * .036); }
+}
+// a cricket: n quick pulses, each swelling and fading (it rubs its wings; nothing is struck)
+function hCricket(f, n) { for (let i = 0; i < n; i++) hChirp(f, f * .99, .025, .006, i * .04); }

@@ -167,4 +167,4 @@ function hWeatherDraw(c, left, top, vw, vh, al) {
   }
   if (W.flash > .01) { c.fillStyle = `rgba(235,240,255,${min(.7, W.flash * .7).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }
 }
-Object.assign(SFX, { thunderFar() { noise(2.2, .2, 170, 30, .4, 'lowpass'); tone('sine', 46, 20, 1.7, .16, .05); } });
+Object.assign(SFX, { thunderFar() { noise(2.6, .6, 220, 40, .6, 'lowpass', 0, .5); noise(1.8, .42, 160, 35, .8, 'lowpass', 1, .4); } });   // (thunder far off: a rumble rolling in, and on)

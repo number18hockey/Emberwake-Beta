@@ -1,8 +1,9 @@
 // Sounds played into a quiet room, and measured (tests/hearth/growl.py, strike.py). Given [[name, a function that plays
 // it], ...], each is played alone into an offline audio context (nothing is heard; the game's own sounds are hushed
 // meanwhile), 22050 samples a second, and measured in 5 ms steps: how loud at its loudest (peak), and when (at); the
-// loudest of its first 20 ms against that (first: a struck sound is loudest at once); how long it lasts above a tenth of
-// its loudest (long); and, between its first and last moment above a tenth, how many steps fall below a twentieth, four
+// loudest of its first 20 ms against that (first: a struck sound is loudest at once); how long it takes from a tenth of
+// its loudest to half of it (rise: a struck or a beeped sound is there at once, 0; a bird's note swells); how long it
+// lasts above a tenth of its loudest (long); and, between its first and last moment above a tenth, how many steps fall below a twentieth, four
 // or more in a row (20 ms): a gap, as between two notes (gaps; a low voice dips for a moment between the throat's beats,
 // and that is no gap). Its spectrum, over all of it that is above a third of its loudest, 80 to 5000 Hz: how flat (flat:
 // 1 is breath, a clean note is near 0), and how sharp its sharpest peak is against the pitches about it, the middle of
@@ -38,7 +39,7 @@
       for (let i = 0; i + win <= d.length; i += win) { let s = 0; for (let j = i; j < i + win; j++) s += d[j] * d[j]; env.push(Math.sqrt(s / win)); }
       const peak = Math.max(...env), a = env.findIndex(v => v > peak * .1), z = env.length - 1 - [...env].reverse().findIndex(v => v > peak * .1);
       out[k] = { err, peak: +peak.toFixed(4), at: +(env.indexOf(peak) * .005).toFixed(3), first: +(Math.max(...env.slice(0, 4)) / (peak || 1)).toFixed(3),
-        long: +((z - a) * .005).toFixed(2), gaps: env.slice(a, z + 1).map(v => v < peak * .05).reduce((g, lo, i, L) => g + (lo && (L.slice(Math.max(0, i - 3), i + 4).join().includes('true,true,true,true')) ? 1 : 0), 0), osc: osc.map(o => o.type) };
+        rise: +((env.findIndex(v => v >= peak * .5) - a) * .005).toFixed(3), long: +((z - a) * .005).toFixed(2), gaps: env.slice(a, z + 1).map(v => v < peak * .05).reduce((g, lo, i, L) => g + (lo && (L.slice(Math.max(0, i - 3), i + 4).join().includes('true,true,true,true')) ? 1 : 0), 0), osc: osc.map(o => o.type) };
       [out[k].flat, out[k].sharp] = spec(d, peak, 2048, 20); out[k].sharp5 = spec(d, peak, 512, 10)[1]; out[k].pitches = pitches(d, Math.max(0, a) * win);
     }
   } finally { AC = keep[0]; master = keep[1]; sfxHush = keep[2]; }

@@ -41,7 +41,7 @@ const hSpellPow = () => 1 + .12 * min(8, HS ? HS.fire : 0);
 Object.assign(SFX, {
   cast() { tone('sine', 440, 880, .16, .07); noise(.18, .07, 3000, 6500, 2, 'highpass'); },
   hexed() { tone('sawtooth', 220, 104, .32, .06); tone('sine', 330, 160, .36, .05, .05); },
-  frost() { noise(.42, .16, 6500, 1800, 2, 'highpass'); tone('sine', 1760, 880, .32, .05); },
+  frost() { noise(.42, .16, 6500, 1800, 2, 'highpass'); for (let i = 0; i < 5; i++) { const f = 3000 + Math.random() * 3000; noise(.025, .09 + Math.random() * .05, f, f * .8, 5, 'bandpass', .03 + i * .06 + Math.random() * .03); } },   // (cold coming down: a hiss, and ice cracking as it forms)
   rite() { tone('sine', 98, 196, 1.8, .18); tone('sine', 147, 294, 1.8, .12, .3); tone('sine', 196, 392, 1.8, .09, .6); },
   wardrum() { for (const [d, v] of [[0, 1], [.3, .85]]) { noise(.32, .9 * v, 150, 50, 2.5, 'lowpass', d); noise(.07, .3 * v, 650, 300, 1.2, 'bandpass', d); } }   // (a war drum, struck twice: the skin, and the boom under it; no note)
 });

@@ -33,7 +33,7 @@ function trClock() { const s = trSec(), c = s % TR_CYC; return { day: floor(s / 
 const trMMSS = s => { s = max(0, s | 0); return ((s / 60) | 0) + ':' + String(s % 60).padStart(2, '0'); };
 Object.assign(BR, { gifts: [], fallen: [], ann: {}, drops: [], anvils: [], seenPoi: new Set(), rvSeen: new Set(), rvSeq: 0, rvOut: null, size: 1, sizeWant: 1, wish: 0, tms: [], ent: [], order: [], peds: [], nteams: 12, favor: 0 });
 Object.assign(SFX, {
-  cannon() { tone('sine', 90, 30, .7, .4); noise(.5, .35, 700, 60, .7, 'lowpass'); }
+  cannon() { noise(.06, .78, 2500, 900, .8); noise(.6, 1.17, 650, 70, .7, 'lowpass'); noise(1.4, .58, 200, 35, .9, 'lowpass', .04); noise(.8, .2, 400, 60, .7, 'lowpass', .35, .1); }   // (the crack, the boom, its rumble, and the echo coming back)
 });   // (the horn is blown, never played as notes: 16-hearth/71-danger.js hCry)
 
 // ---------------- teams ----------------

@@ -72,7 +72,7 @@ const HBARK = {
 // what is on screen and in the air now (never saved): the squads as they stand (q), which are chosen (sel, a bit each), the wheel
 const HARMY = { q: [], sel: 15, wheel: null, rally: 0, t: 0, guardT: 0, to: -1 };   // (to: the squad the yard's next recruits join, chosen on its card; -1: the yard chooses, 81-muster.js)
 // (the horn is blown, a voice and never a note: 71-danger.js HCRY_OF)
-SFX.drum = () => { noise(.12, .3, 90, 60, 1.2, 'lowpass'); noise(.1, .22, 90, 60, 1.2, 'lowpass', .18); };
+SFX.drum = () => { for (const d of [0, .18]) { noise(.22, .5, 170, 55, 2.2, 'lowpass', d); noise(.045, .16, 700, 350, 1.2, 'bandpass', d); } };   // (a drum, struck twice: the skin, and the boom under it)
 const hItem = id => IT[id] && IT[id].held ? IT[id] : null;
 
 // ---------------- kept with the town ----------------

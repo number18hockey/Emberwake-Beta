@@ -162,11 +162,11 @@ function hCalmTitle(c, uw, uh) {
 Object.assign(SFX, {
   tap() { noise(.025, .05, 2600, 1800, 1.4); },
   rustle() { noise(.16, .07, 4200, 2400, .8); noise(.12, .05, 3000, 2000, .8, 'bandpass', .07); },
-  knock() { noise(.05, .12, 900, 400, 1.1); tone('sine', 170, 120, .07, .08); },
+  knock() { noise(.05, .35, 900, 400, 1.1); noise(.07, .4, 300, 160, 3); noise(.05, .25, 220, 90, .9, 'lowpass'); },   // (a knock on wood: something made, something set down)
   soft() { noise(.3, .06, 700, 300, .7, 'lowpass'); },
   thud0() { noise(.08, .09, 320, 120, .8, 'lowpass'); },
   dig() { noise(.07, .2, 1800, 700, 1.2); noise(.05, .12, 900, 400, 1, 'bandpass', .04); },
-  clink2() { noise(.05, .1, 5200, 3800, 3, 'bandpass'); tone('sine', 2100, 2050, .12, .03); },
+  clink2() { const f = 2050 + Math.random() * 200; noise(.04, .065, 5200, 3800, 3); strikeRing(f, [[1, .02, .14], [1.006, .013, .12], [2.32, .013, .09], [3.7, .008, .05]]); },   // (a bit of iron: it rings as iron does. 01-core/1-core.js strikeRing)
   fall() { noise(.16, .3, 520, 90, .9, 'lowpass'); noise(.1, .16, 380, 80, .9, 'lowpass', .09); noise(.12, .05, 1400, 600, 1, 'bandpass', .02); },   // (a body that falls: a thud, and nothing like a note)
   // a fight: knocks and rushes of air with no note under them (the game's each had one sliding down), and steel that
   // rings as steel does, at pitches no one note has (the game's buzzed). A blow and a ring are a little different each
