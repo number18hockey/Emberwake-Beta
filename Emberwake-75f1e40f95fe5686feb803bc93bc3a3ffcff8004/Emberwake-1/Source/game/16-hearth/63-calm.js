@@ -156,8 +156,9 @@ function hCalmTitle(c, uw, uh) {
 
 // ---------------- sound ----------------
 // the game's own beeps, pops and chimes (square waves, little tunes) are traded for something quieter that could be
-// heard out of doors, or for nothing at all, and its dying sweep for a body's fall. ('' : silence. The beasts and the
-// dead have voices of their own: 71-danger.js hCry)
+// heard out of doors, or for nothing at all; its dying sweep for a body's fall; and a fight's notes for knocks, the rush
+// of a blow and the ring of steel. ('' : silence. The beasts, the dead, a dog and the horns have voices of their own:
+// 71-danger.js hCry)
 Object.assign(SFX, {
   tap() { noise(.025, .05, 2600, 1800, 1.4); },
   rustle() { noise(.16, .07, 4200, 2400, .8); noise(.12, .05, 3000, 2000, .8, 'bandpass', .07); },
@@ -166,8 +167,20 @@ Object.assign(SFX, {
   thud0() { noise(.08, .09, 320, 120, .8, 'lowpass'); },
   dig() { noise(.07, .2, 1800, 700, 1.2); noise(.05, .12, 900, 400, 1, 'bandpass', .04); },
   clink2() { noise(.05, .1, 5200, 3800, 3, 'bandpass'); tone('sine', 2100, 2050, .12, .03); },
-  fall() { noise(.16, .3, 520, 90, .9, 'lowpass'); noise(.1, .16, 380, 80, .9, 'lowpass', .09); noise(.12, .05, 1400, 600, 1, 'bandpass', .02); }   // (a body that falls: a thud, and nothing like a note)
+  fall() { noise(.16, .3, 520, 90, .9, 'lowpass'); noise(.1, .16, 380, 80, .9, 'lowpass', .09); noise(.12, .05, 1400, 600, 1, 'bandpass', .02); },   // (a body that falls: a thud, and nothing like a note)
+  // a fight: knocks and rushes of air with no note under them (the game's each had one sliding down), and steel that
+  // rings as steel does, at pitches no one note has (the game's buzzed). A blow and a ring are a little different each
+  // time, as real ones are
+  strike() { const k = .9 + Math.random() * .2; noise(.05, .55, 3000 * k, 1100 * k, .9); noise(.12, .5, 700 * k, 160, .8, 'lowpass'); noise(.07, .27, 1500 * k, 700 * k, 1.4, 'bandpass', .008); },   // (a blow that lands: a crack, a thump and a slap)
+  thump() { noise(.1, .5, 520, 140, .9); noise(.14, .4, 380, 90, .9, 'lowpass'); },   // (a dull blow: an arrow in a shield, a ram at a gate, a body)
+  heave() { noise(.24, .42, 1000, 180, 1); noise(.22, .2, 320, 90, .8, 'lowpass', .03); },   // (a heavy blow swung: the air it moves)
+  hack() { noise(.07, .46, 1400, 500, 1); noise(.09, .26, 700, 420, 3.5, 'bandpass', .004); },   // (an axe in wood)
+  clank() { const k = .96 + Math.random() * .08; noise(.035, .2, 5200, 2600, 1.2, 'highpass'); noise(.05, .12, 2400, 1500, 2, 'bandpass', .004); for (const [f, v, d] of [[1180, .08, .6], [1187, .055, .5], [2730, .05, .38], [4120, .035, .26], [6340, .02, .16]]) tone('sine', f * k, f * k, d, v); },   // (steel on steel: a blade on a blade or a shield)
+  anvil2() { const k = .97 + Math.random() * .06; noise(.025, .22, 4000, 2500, 1, 'highpass'); noise(.05, .12, 900, 500, 1.4, 'bandpass', .003); for (const [f, v, d] of [[1520, .07, .7], [1531, .045, .6], [3420, .045, .42], [5150, .028, .28], [7000, .016, .16]]) tone('sine', f * k, f * k, d, v); },   // (a hammer on an anvil)
+  blast() { noise(.06, .6, 2800, 1200, .9); noise(.5, .9, 700, 90, .7, 'lowpass'); noise(.9, .6, 200, 40, 1.2, 'lowpass', .03); },   // (a fire pot bursting, a fire catching: a crack, a whoomp and a rumble)
+  shards() { noise(.3, .29, 6500, 2500, 2, 'highpass'); noise(.05, .21, 3600, 2400, 3, 'bandpass', .02); noise(.04, .17, 5200, 3600, 3, 'bandpass', .07); noise(.05, .13, 4400, 3000, 3, 'bandpass', .13); }   // (ice, or glass, breaking)
 });
 const HSFX_SWAP = { die: 'fall', ui: 'tap', deny: 'thud0', pickup: 'rustle', craft: 'knock', place: 'knock', quest: '', newmove: '', chime: '', tele: '', bolt: '', jump: '', heal: 'soft', shrine: 'fire',
-  mine: 'dig', clink: 'clink2', crit: 'hit', perfect: 'clang', charged: '', charge: '', reflect: 'clang', hit2: 'hit', wave: '', cast: '', hexed: '', rite: '', anvil: 'clang', chisel: 'dig' };
+  mine: 'dig', clink: 'clink2', crit: 'strike', perfect: 'clank', charged: '', charge: '', reflect: 'clank', hit2: 'strike', wave: '', cast: '', hexed: '', rite: '', anvil: 'anvil2', chisel: 'dig',
+  hit: 'strike', thud: 'thump', heavy: 'heave', chop: 'hack', clang: 'clank', boom: 'blast', shatter: 'shards' };
 function hSfxSwap(n) { const s = HSFX_SWAP[n]; return s === undefined ? n : s; }

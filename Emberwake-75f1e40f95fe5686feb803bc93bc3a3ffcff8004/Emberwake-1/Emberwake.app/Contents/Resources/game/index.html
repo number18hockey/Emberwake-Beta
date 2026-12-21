@@ -21048,9 +21048,8 @@ function trClock() { const s = trSec(), c = s % TR_CYC; return { day: floor(s / 
 const trMMSS = s => { s = max(0, s | 0); return ((s / 60) | 0) + ':' + String(s % 60).padStart(2, '0'); };
 Object.assign(BR, { gifts: [], fallen: [], ann: {}, drops: [], anvils: [], seenPoi: new Set(), rvSeen: new Set(), rvSeq: 0, rvOut: null, size: 1, sizeWant: 1, wish: 0, tms: [], ent: [], order: [], peds: [], nteams: 12, favor: 0 });
 Object.assign(SFX, {
-  cannon() { tone('sine', 90, 30, .7, .4); noise(.5, .35, 700, 60, .7, 'lowpass'); },
-  horn() { for (const [f, d] of [[146.8, 0], [220, .0], [293.7, .55]]) { tone('sawtooth', f, f, 1.1, .09, d); tone('triangle', f * 2, f * 2, 1.1, .06, d); } }
-});
+  cannon() { tone('sine', 90, 30, .7, .4); noise(.5, .35, 700, 60, .7, 'lowpass'); }
+});   // (the horn is blown, never played as notes: 16-hearth/71-danger.js hCry)
 
 // ---------------- teams ----------------
 // the leader decides the teams; everyone else is told. One entry per fighter: the people in the roster, then the echoes.
@@ -29961,7 +29960,7 @@ const HBARK = {
 };
 // what is on screen and in the air now (never saved): the squads as they stand (q), which are chosen (sel, a bit each), the wheel
 const HARMY = { q: [], sel: 15, wheel: null, rally: 0, t: 0, guardT: 0, to: -1 };   // (to: the squad the yard's next recruits join, chosen on its card; -1: the yard chooses, 81-muster.js)
-SFX.horn = () => { tone('sawtooth', 147, 196, .5, .07); tone('sawtooth', 196, 262, .8, .06, .22); };
+// (the horn is blown, a voice and never a note: 71-danger.js HCRY_OF)
 SFX.drum = () => { noise(.12, .3, 90, 60, 1.2, 'lowpass'); noise(.1, .22, 90, 60, 1.2, 'lowpass', .18); };
 const hItem = id => IT[id] && IT[id].held ? IT[id] : null;
 
@@ -38156,7 +38155,7 @@ Object.assign(SFX, {
   hexed() { tone('sawtooth', 220, 104, .32, .06); tone('sine', 330, 160, .36, .05, .05); },
   frost() { noise(.42, .16, 6500, 1800, 2, 'highpass'); tone('sine', 1760, 880, .32, .05); },
   rite() { tone('sine', 98, 196, 1.8, .18); tone('sine', 147, 294, 1.8, .12, .3); tone('sine', 196, 392, 1.8, .09, .6); },
-  wardrum() { tone('sine', 82, 46, .28, .32); noise(.16, .2, 260, 90, .8, 'lowpass'); tone('sine', 82, 46, .28, .26, .3); noise(.16, .16, 260, 90, .8, 'lowpass', .3); }
+  wardrum() { for (const [d, v] of [[0, 1], [.3, .85]]) { noise(.32, .9 * v, 150, 50, 2.5, 'lowpass', d); noise(.07, .3 * v, 650, 300, 1.2, 'bandpass', d); } }   // (a war drum, struck twice: the skin, and the boom under it; no note)
 });
 // an ember thrown up, drawn over the dark with the hearth's own (27-feel.js hFeelLit)
 const hEmber = (x, y, life) => hFx('ember', x, y, { life: life || 34, ph: Math.random() * 6.3, dr: frand(-.12, .12) });
@@ -38738,9 +38737,7 @@ Object.assign(HKIT, {
   thorn: { reach: 16, arc: .8, wind: 14, rec: 22, dmg: 12, kb: 1.8, snd: 'swing' }
 });
 HBEAST.dire = { len: 21, ht: 9, leg: 7, hx: 5, hy: -3, hr: 4, sn: 5, ear: 2, tail: [8, 3, 2], col: ['#141218', '#2a2630', '#4a4452', '#8b8fa0'], eye: '#ff4a3a', ruff: 1, mane: 1 };
-Object.assign(SFX, {
-  choirhorn() { tone('sawtooth', 147, 140, 1.1, .16); tone('sawtooth', 220, 210, 1.1, .1, .05); noise(1.1, .06, 400, 300, 1, 'lowpass'); }
-});   // (a wraith's wail is a voice, like the wind, never two notes: 71-danger.js hCry)
+// (the dead's horn and a wraith's wail are voices, never notes: 71-danger.js hCry)
 // the looks of the robed and the plated (hBestLooks fills these in at the start)
 const HBSK = { cultist: 0, witch: 0, knight: 0, baron: 0, gristle: 0 };
 let HWSTAFF = null;
@@ -46450,7 +46447,7 @@ function hAnimDraw(a, x, y) {
 function hAnimNear(put) {
   for (const a of HANIM.list) if (a.k === 'dog' && !a.bark) put(a.x, a.y, 16, { label: 'pat the dog', ref: 'dog' + a.id, h: 12, act: () => { a.pat = 90; a.face = HU.cmd && HU.cmd.x >= a.x ? 1 : -1; sfx('ui'); hPopAt(a.x, a.y - 14, 'good dog', '#ffd35a'); } }, 6);
 }
-SFX.bark = () => { tone('square', 520, 300, .07, .05); noise(.08, .12, 900, 500, 1.5); tone('square', 470, 270, .07, .045, .14); noise(.08, .1, 900, 500, 1.5, 'bandpass', .14); };
+// (a dog barks twice, a voice and never a note: 71-danger.js HCRY_OF)
 
 // ============================================================
 //  THE HEARTH: who comes up the road. Once the hearth is a campfire, every two or three days someone comes
@@ -47969,8 +47966,9 @@ function hCalmTitle(c, uw, uh) {
 
 // ---------------- sound ----------------
 // the game's own beeps, pops and chimes (square waves, little tunes) are traded for something quieter that could be
-// heard out of doors, or for nothing at all, and its dying sweep for a body's fall. ('' : silence. The beasts and the
-// dead have voices of their own: 71-danger.js hCry)
+// heard out of doors, or for nothing at all; its dying sweep for a body's fall; and a fight's notes for knocks, the rush
+// of a blow and the ring of steel. ('' : silence. The beasts, the dead, a dog and the horns have voices of their own:
+// 71-danger.js hCry)
 Object.assign(SFX, {
   tap() { noise(.025, .05, 2600, 1800, 1.4); },
   rustle() { noise(.16, .07, 4200, 2400, .8); noise(.12, .05, 3000, 2000, .8, 'bandpass', .07); },
@@ -47979,10 +47977,22 @@ Object.assign(SFX, {
   thud0() { noise(.08, .09, 320, 120, .8, 'lowpass'); },
   dig() { noise(.07, .2, 1800, 700, 1.2); noise(.05, .12, 900, 400, 1, 'bandpass', .04); },
   clink2() { noise(.05, .1, 5200, 3800, 3, 'bandpass'); tone('sine', 2100, 2050, .12, .03); },
-  fall() { noise(.16, .3, 520, 90, .9, 'lowpass'); noise(.1, .16, 380, 80, .9, 'lowpass', .09); noise(.12, .05, 1400, 600, 1, 'bandpass', .02); }   // (a body that falls: a thud, and nothing like a note)
+  fall() { noise(.16, .3, 520, 90, .9, 'lowpass'); noise(.1, .16, 380, 80, .9, 'lowpass', .09); noise(.12, .05, 1400, 600, 1, 'bandpass', .02); },   // (a body that falls: a thud, and nothing like a note)
+  // a fight: knocks and rushes of air with no note under them (the game's each had one sliding down), and steel that
+  // rings as steel does, at pitches no one note has (the game's buzzed). A blow and a ring are a little different each
+  // time, as real ones are
+  strike() { const k = .9 + Math.random() * .2; noise(.05, .55, 3000 * k, 1100 * k, .9); noise(.12, .5, 700 * k, 160, .8, 'lowpass'); noise(.07, .27, 1500 * k, 700 * k, 1.4, 'bandpass', .008); },   // (a blow that lands: a crack, a thump and a slap)
+  thump() { noise(.1, .5, 520, 140, .9); noise(.14, .4, 380, 90, .9, 'lowpass'); },   // (a dull blow: an arrow in a shield, a ram at a gate, a body)
+  heave() { noise(.24, .42, 1000, 180, 1); noise(.22, .2, 320, 90, .8, 'lowpass', .03); },   // (a heavy blow swung: the air it moves)
+  hack() { noise(.07, .46, 1400, 500, 1); noise(.09, .26, 700, 420, 3.5, 'bandpass', .004); },   // (an axe in wood)
+  clank() { const k = .96 + Math.random() * .08; noise(.035, .2, 5200, 2600, 1.2, 'highpass'); noise(.05, .12, 2400, 1500, 2, 'bandpass', .004); for (const [f, v, d] of [[1180, .08, .6], [1187, .055, .5], [2730, .05, .38], [4120, .035, .26], [6340, .02, .16]]) tone('sine', f * k, f * k, d, v); },   // (steel on steel: a blade on a blade or a shield)
+  anvil2() { const k = .97 + Math.random() * .06; noise(.025, .22, 4000, 2500, 1, 'highpass'); noise(.05, .12, 900, 500, 1.4, 'bandpass', .003); for (const [f, v, d] of [[1520, .07, .7], [1531, .045, .6], [3420, .045, .42], [5150, .028, .28], [7000, .016, .16]]) tone('sine', f * k, f * k, d, v); },   // (a hammer on an anvil)
+  blast() { noise(.06, .6, 2800, 1200, .9); noise(.5, .9, 700, 90, .7, 'lowpass'); noise(.9, .6, 200, 40, 1.2, 'lowpass', .03); },   // (a fire pot bursting, a fire catching: a crack, a whoomp and a rumble)
+  shards() { noise(.3, .29, 6500, 2500, 2, 'highpass'); noise(.05, .21, 3600, 2400, 3, 'bandpass', .02); noise(.04, .17, 5200, 3600, 3, 'bandpass', .07); noise(.05, .13, 4400, 3000, 3, 'bandpass', .13); }   // (ice, or glass, breaking)
 });
 const HSFX_SWAP = { die: 'fall', ui: 'tap', deny: 'thud0', pickup: 'rustle', craft: 'knock', place: 'knock', quest: '', newmove: '', chime: '', tele: '', bolt: '', jump: '', heal: 'soft', shrine: 'fire',
-  mine: 'dig', clink: 'clink2', crit: 'hit', perfect: 'clang', charged: '', charge: '', reflect: 'clang', hit2: 'hit', wave: '', cast: '', hexed: '', rite: '', anvil: 'clang', chisel: 'dig' };
+  mine: 'dig', clink: 'clink2', crit: 'strike', perfect: 'clank', charged: '', charge: '', reflect: 'clank', hit2: 'strike', wave: '', cast: '', hexed: '', rite: '', anvil: 'anvil2', chisel: 'dig',
+  hit: 'strike', thud: 'thump', heavy: 'heave', chop: 'hack', clang: 'clank', boom: 'blast', shatter: 'shards' };
 function hSfxSwap(n) { const s = HSFX_SWAP[n]; return s === undefined ? n : s; }
 
 // ============================================================================
@@ -50166,8 +50176,11 @@ function hTitleBack(c, uw, uh, now) {
 // what the beasts and the dead sound like: a voice, never a note (hCry). A throat's buzz whose pitch never holds still,
 // breath through it, a mouth that shapes the two into a vowel, and in a growl a rattle that never beats steady; it swells
 // in and dies away, with nothing struck in it. A growl is low and rough, a snarl short and sharp, a roar deep and long, a
-// howl one long cry that rises, holds and falls; the dead moan, the great dead groan, and a wraith wails like the wind.
-// (They were two buzzing notes each, struck: 01-core/1-core.js. A body that falls is a thud: SFX.fall, 63-calm.js)
+// howl one long cry that rises, holds and falls; the dead moan, the great dead groan, and a wraith wails like the wind; a
+// dog barks twice. A horn is blown the same way: lips buzz in it as a throat does, and it shapes the buzz as a mouth
+// does. It swells in, leaps up to its second note and holds; the dead's is low, wavers, and sinks at the end.
+// (They were buzzing notes, struck or sliding: 01-core/1-core.js, the horn 6-army.js, the bark 56-livestock.js. A body
+// that falls is a thud, and the blows of a fight are knocks and the ring of steel: 63-calm.js)
 const HCRY = { w: null };
 // a slow wander from -1 to 1, made once: 32 fresh values a second, eased from each to the next (played quicker or slower
 // for a quicker or slower wander), its end meeting its start
@@ -50182,9 +50195,9 @@ function hCryWander() {
 // far the pitch wanders off that (a share of f), and how many fresh turns it takes a second. air: breath, against the
 // buzz. fm, open: the mouth, its resonances ([Hz, Q, gain], ...), all of them times open[0] at the start and open[1] at the
 // end. rough, rate: how deep the rattle, and how many fresh turns a second. vol, a, r: how loud, and the share of it
-// spent swelling in and dying away
+// spent swelling in and dying away. at: how long from now it starts (now, if not given)
 function hCry(o) {
-  const t = AC.currentTime, d = o.dur, end = t + d, f = o.f, W = hCryWander(), go = [], op = o.open || [1, 1];
+  const t = AC.currentTime + (o.at || 0), d = o.dur, end = t + d, f = o.f, W = hCryWander(), go = [], op = o.open || [1, 1];
   const gain = v => { const g = AC.createGain(); g.gain.value = v; return g; };
   const loop = (b, rate) => { const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; go.push(s); return s; };
   const v = AC.createOscillator(); v.type = 'sawtooth'; go.push(v);
@@ -50197,7 +50210,8 @@ function hCry(o) {
   for (const s of go) { if (s.buffer) s.start(t, Math.random() * (s.buffer === W ? 1 : .5)); else s.start(t); s.stop(end + .05); }
 }
 // each voice. (The dead: a husk moans as it comes for you, and at night from the dark, 17-sites.js hMobMind; a bone golem
-// and the great ones groan, 30-bestiary.js; a bog wraith wails)
+// and the great ones groan, 30-bestiary.js; a bog wraith wails.) again: a second cry that long after the first, a
+// little lower (a dog's two barks)
 const HCRY_OF = {
   growl: { dur: 1.1, f: 80, p: [[0, 1], [.3, 1.12], [1, .85]], jit: .06, jr: 10, air: 4, fm: [[320, 3, 1], [900, 4, .45], [2300, 5, .15]], open: [.9, 1], rough: .85, rate: 84, vol: .16, a: .18, r: .35 },
   snarl: { dur: .6, f: 120, p: [[0, 1], [.25, 1.2], [1, .9]], jit: .08, jr: 14, air: 6, fm: [[500, 2.5, 1], [1400, 3.5, .7], [3000, 4, .35]], open: [.8, 1.1], rough: .7, rate: 100, vol: .18, a: .12, r: .4 },
@@ -50205,9 +50219,12 @@ const HCRY_OF = {
   howl: { dur: 2.2, f: 320, p: [[0, 1], [.3, 1.55], [.6, 1.55], [1, 1.1]], jit: .02, jr: 12, air: 1, fm: [[700, 3, 1], [1150, 4, .5], [2600, 6, .12]], open: [.75, 1], vol: .14, a: .25, r: .3 },
   moan: { dur: 1.6, f: 100, p: [[0, .95], [.35, 1.06], [1, .78]], jit: .05, jr: 9, air: 3, fm: [[420, 5, 1], [760, 6, .6], [2500, 8, .12]], open: [1, .85], rough: .35, rate: 20, vol: .16, a: .3, r: .4 },
   groan: { dur: 1.8, f: 62, p: [[0, .9], [.4, 1.05], [1, .75]], jit: .05, jr: 8, air: 6, fm: [[300, 2, 1], [620, 2.5, .6], [2100, 4, .25]], open: [1, .85], rough: .45, rate: 30, vol: .24, a: .25, r: .4 },
-  wail: { dur: 1.5, f: 400, p: [[0, .9], [.35, 1.4], [1, .8]], jit: .04, jr: 10, air: 7, fm: [[900, 6, 1], [1500, 7, .5], [3200, 8, .2]], open: [.7, 1], rough: .25, rate: 15, vol: .08, a: .3, r: .45 }
+  wail: { dur: 1.5, f: 400, p: [[0, .9], [.35, 1.4], [1, .8]], jit: .04, jr: 10, air: 7, fm: [[900, 6, 1], [1500, 7, .5], [3200, 8, .2]], open: [.7, 1], rough: .25, rate: 15, vol: .08, a: .3, r: .45 },
+  bark: { dur: .2, f: 400, p: [[0, .8], [.3, 1.1], [1, .7]], jit: .06, jr: 24, air: 3, fm: [[650, 3, 1], [1400, 4, .7], [2900, 5, .3]], open: [.95, 1.05], rough: .5, rate: 70, vol: .07, a: .12, r: .55, again: .26 },   // (a dog in the town, at a foe: 56-livestock.js)
+  horn: { dur: 1.5, f: 147, p: [[0, .9], [.07, 1], [.4, 1], [.44, 1.5], [.85, 1.49], [1, 1.42]], jit: .006, jr: 6, air: .35, fm: [[520, 1.4, 1], [1150, 1.8, .6], [2300, 2.5, .3]], open: [.9, 1.05], vol: .11, a: .14, r: .25 },   // (ours: a squad sent out, a raid, a rally, a hold taken)
+  choirhorn: { dur: 1.9, f: 98, p: [[0, .88], [.1, 1], [.6, 1.02], [1, .86]], jit: .012, jr: 5, air: .7, fm: [[400, 1.6, 1], [850, 2, .5], [1900, 3, .18]], open: [.9, .85], rough: .25, rate: 9, vol: .23, a: .2, r: .35 }   // (the dead's, when their host is hurt: 30-bestiary.js)
 };
-for (const k in HCRY_OF) SFX[k] = () => hCry(HCRY_OF[k]);
+for (const k in HCRY_OF) { const o = HCRY_OF[k]; SFX[k] = () => { hCry(o); if (o.again) hCry(Object.assign({}, o, { at: o.again, f: o.f * .92 })); }; }
 
 // ---------------- the pack ----------------
 // a calm pack you come near growls before it wakes: once each time you come, from the one nearest you
@@ -51529,7 +51546,7 @@ function hDoorPaths() {
 //  Numbers: BALANCE_CONFIG.army (00-balance/1-balance.js).
 // ============================================================================
 const HARMYK = () => BALANCE_CONFIG.army;
-SFX.downed = () => { noise(.14, .26, 240, 70, 1, 'lowpass'); tone('triangle', 784, 523, .16, .09, .04); tone('triangle', 784, 523, .16, .08, .28); };
+SFX.downed = () => SFX.fall();   // (one of yours goes down: a body's fall, heard wherever you are, and no little tune. 63-calm.js)
 // a span of ticks as the strip says it: m:ss (seconds of the game's own clock)
 const hClock = t => { const s = max(0, ceil(t / 60)); return floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 // names as a line says them: 'Jory', 'Jory and Lorne', 'Jory, Lorne and Hale'

@@ -10,54 +10,26 @@
 #     sweep is never heard: it is traded for the thud
 #   - a calm pack you walk up to: it growls as you come near, and snarls as it wakes and comes for you. No howl
 #   - the dead at a sealed crypt: they moan as they come for you, and nothing roars
-import os, sys
+import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'helpers'))
 from hearth import Town
+SOUND = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'helpers', 'sound.js'), encoding='utf-8').read()
 
 t = Town()
 t.js("HS.fire = 1; HS.fuel = 1; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; HSITE.ambT = 1e15; G.clock = .4"); t.step(10)
 
 # ---------------- every voice, played into a quiet room ----------------
-# (each is rendered alone, the game's own sounds hushed meanwhile; then measured in 5 ms steps: how loud at its loudest,
-#  and when; the loudest of its first 20 ms against that; how long it lasts above a tenth of that; and, between its first
-#  and last moment above a tenth, how many steps fall below a twentieth, four or more in a row (20 ms): a gap, as between
-#  two notes (a low voice dips for a moment between the throat's beats, and that is no gap). And its spectrum,
-#  over all of it that is above a third of its loudest, 80 to 5000 Hz: how flat (1 is breath; a clean note is near 0), and
-#  how sharp its sharpest peak, against the pitches about it (the middle of that, over each 93 ms of it: a note's is high))
+# (each alone, as the game plays it, beside the two buzzing notes it took the place of, and measured: tests/helpers/sound.js)
 VOICES = ['growl', 'snarl', 'roar', 'howl', 'moan', 'groan', 'wail']
-SHAPE = """(async () => { const keep = [AC, master, sfxHush], out = {}, R = 22050; sfxHush = true;
-  const OLD = {   // (the two buzzing notes, struck, that each voice took the place of: 01-core/1-core.js, 16-hearth/71-danger.js and 30-bestiary.js as they were)
-    growl: () => { tone('sawtooth', 86, 64, .8, .08); noise(.8, .14, 240, 120, 1.4, 'lowpass'); tone('square', 58, 52, .6, .03, .1); },
-    roar: () => { tone('sawtooth', 70, 45, 1.1, .3); tone('sawtooth', 105, 62, 1.1, .2); noise(1.1, .28, 300, 120, .5); },
-    howl: () => { tone('sawtooth', 190, 420, .5, .12); tone('sawtooth', 420, 250, .9, .12, .45); },
-    moan: () => { tone('sine', 172, 118, 1.4, .09); tone('triangle', 230, 160, 1.2, .04, .2); noise(1.2, .05, 400, 200, 2, 'bandpass', .1); },
-    wail: () => { tone('sine', 660, 330, 1.2, .08); tone('sine', 990, 440, 1.0, .05, .2); noise(1.0, .05, 3000, 900, 2, 'highpass'); },
-    die: () => { tone('sawtooth', 220, 40, .9, .25); noise(.7, .2, 800, 100, .7); } };
-  const fft = (re, im) => { const n = re.length;
-    for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let x = re[i]; re[i] = re[j]; re[j] = x; x = im[i]; im[i] = im[j]; im[j] = x; } }
-    for (let len = 2; len <= n; len <<= 1) { const h = len >> 1, a = -2 * Math.PI / len;
-      for (let i = 0; i < n; i += len) for (let k = 0; k < h; k++) { const c = Math.cos(a * k), s = Math.sin(a * k), p = i + k, q = p + h, xr = re[q] * c - im[q] * s, xi = re[q] * s + im[q] * c; re[q] = re[p] - xr; im[q] = im[p] - xi; re[p] += xr; im[p] += xi; } } };
-  const spec = (d, peak) => { const N = 2048, P = new Float64Array(N / 2), a = Math.round(80 * N / R), b = Math.round(5000 * N / R), sharp = []; let w = 0;
-    for (let i = 0; i + N <= d.length; i += N / 2) { let s = 0; for (let j = i; j < i + N; j++) s += d[j] * d[j]; if (Math.sqrt(s / N) < peak / 3) continue; w++;
-      const re = new Float64Array(N), im = new Float64Array(N), Q = new Float64Array(N / 2); for (let j = 0; j < N; j++) re[j] = d[i + j] * (.5 - .5 * Math.cos(2 * Math.PI * j / N)); fft(re, im); for (let k = 0; k < N / 2; k++) { Q[k] = re[k] * re[k] + im[k] * im[k]; P[k] += Q[k]; }
-      let hi = 0; for (let k = a; k < b; k++) { const L = []; for (let j = k - 20; j <= k + 20; j++) if (Math.abs(j - k) > 2 && j > 0 && j < N / 2) L.push(Q[j]); L.sort((x, y) => x - y); hi = Math.max(hi, Q[k] / (L[L.length >> 1] || 1e-30)); } sharp.push(hi); }
-    let lg = 0, m = 0; for (let k = a; k < b; k++) { lg += Math.log(P[k] + 1e-30); m += P[k]; } sharp.sort((x, y) => x - y);
-    return w ? [+(Math.exp(lg / (b - a)) / (m / (b - a))).toFixed(4), Math.round(sharp[sharp.length >> 1])] : [0, 0]; };
-  try {
-    const all = [...""" + str(VOICES) + """.map(k => [k, () => SFX[k]()]), ['fall', () => SFX[hSfxSwap('die')]()], ...Object.keys(OLD).map(k => ['old:' + k, OLD[k]])];
-    for (const [k, play] of all) {
-      const O = new OfflineAudioContext(1, R * 3, R); AC = O; master = O.createGain(); master.connect(O.destination);
-      if (!noiseBuf) { noiseBuf = O.createBuffer(1, R, R); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-      let err = null; try { play(); } catch (e) { err = String(e); }
-      const d = (await O.startRendering()).getChannelData(0), win = Math.round(R * .005), env = [];
-      for (let i = 0; i + win <= d.length; i += win) { let s = 0; for (let j = i; j < i + win; j++) s += d[j] * d[j]; env.push(Math.sqrt(s / win)); }
-      const peak = Math.max(...env), a = env.findIndex(v => v > peak * .1), z = env.length - 1 - [...env].reverse().findIndex(v => v > peak * .1);
-      out[k] = { err, peak: +peak.toFixed(4), at: +(env.indexOf(peak) * .005).toFixed(3), first: +(Math.max(...env.slice(0, 4)) / (peak || 1)).toFixed(3),
-        long: +((z - a) * .005).toFixed(2), gaps: env.slice(a, z + 1).map(v => v < peak * .05).reduce((g, lo, i, L) => g + (lo && (L.slice(Math.max(0, i - 3), i + 4).join().includes('true,true,true,true')) ? 1 : 0), 0) }; [out[k].flat, out[k].sharp] = spec(d, peak);
-    }
-  } finally { AC = keep[0]; master = keep[1]; sfxHush = keep[2]; }
-  return out; })()"""
-r = t.js(SHAPE)
+OLD = {   # (the two buzzing notes, struck, that each voice took the place of: 01-core/1-core.js, 16-hearth/71-danger.js and 30-bestiary.js as they were)
+    'growl': "() => { tone('sawtooth', 86, 64, .8, .08); noise(.8, .14, 240, 120, 1.4, 'lowpass'); tone('square', 58, 52, .6, .03, .1); }",
+    'roar': "() => { tone('sawtooth', 70, 45, 1.1, .3); tone('sawtooth', 105, 62, 1.1, .2); noise(1.1, .28, 300, 120, .5); }",
+    'howl': "() => { tone('sawtooth', 190, 420, .5, .12); tone('sawtooth', 420, 250, .9, .12, .45); }",
+    'moan': "() => { tone('sine', 172, 118, 1.4, .09); tone('triangle', 230, 160, 1.2, .04, .2); noise(1.2, .05, 400, 200, 2, 'bandpass', .1); }",
+    'wail': "() => { tone('sine', 660, 330, 1.2, .08); tone('sine', 990, 440, 1.0, .05, .2); noise(1.0, .05, 3000, 900, 2, 'highpass'); }",
+    'die': "() => { tone('sawtooth', 220, 40, .9, .25); noise(.7, .2, 800, 100, .7); }"}
+PLAY = [[k, "() => SFX['%s']()" % k] for k in VOICES] + [['fall', "() => SFX[hSfxSwap('die')]()"]] + [['old:' + k, f] for k, f in OLD.items()]
+r = t.js('(%s)([%s])' % (SOUND, ', '.join('[%s, %s]' % (json.dumps(k), f) for k, f in PLAY)))
 print('   (the old two-note sounds, measured the same way: %s)' % {k: r[k] for k in r if k.startswith('old:')}, flush=True)
 for k in VOICES:
     v = r[k]

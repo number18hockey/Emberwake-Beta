@@ -6,8 +6,11 @@
 // what the beasts and the dead sound like: a voice, never a note (hCry). A throat's buzz whose pitch never holds still,
 // breath through it, a mouth that shapes the two into a vowel, and in a growl a rattle that never beats steady; it swells
 // in and dies away, with nothing struck in it. A growl is low and rough, a snarl short and sharp, a roar deep and long, a
-// howl one long cry that rises, holds and falls; the dead moan, the great dead groan, and a wraith wails like the wind.
-// (They were two buzzing notes each, struck: 01-core/1-core.js. A body that falls is a thud: SFX.fall, 63-calm.js)
+// howl one long cry that rises, holds and falls; the dead moan, the great dead groan, and a wraith wails like the wind; a
+// dog barks twice. A horn is blown the same way: lips buzz in it as a throat does, and it shapes the buzz as a mouth
+// does. It swells in, leaps up to its second note and holds; the dead's is low, wavers, and sinks at the end.
+// (They were buzzing notes, struck or sliding: 01-core/1-core.js, the horn 6-army.js, the bark 56-livestock.js. A body
+// that falls is a thud, and the blows of a fight are knocks and the ring of steel: 63-calm.js)
 const HCRY = { w: null };
 // a slow wander from -1 to 1, made once: 32 fresh values a second, eased from each to the next (played quicker or slower
 // for a quicker or slower wander), its end meeting its start
@@ -22,9 +25,9 @@ function hCryWander() {
 // far the pitch wanders off that (a share of f), and how many fresh turns it takes a second. air: breath, against the
 // buzz. fm, open: the mouth, its resonances ([Hz, Q, gain], ...), all of them times open[0] at the start and open[1] at the
 // end. rough, rate: how deep the rattle, and how many fresh turns a second. vol, a, r: how loud, and the share of it
-// spent swelling in and dying away
+// spent swelling in and dying away. at: how long from now it starts (now, if not given)
 function hCry(o) {
-  const t = AC.currentTime, d = o.dur, end = t + d, f = o.f, W = hCryWander(), go = [], op = o.open || [1, 1];
+  const t = AC.currentTime + (o.at || 0), d = o.dur, end = t + d, f = o.f, W = hCryWander(), go = [], op = o.open || [1, 1];
   const gain = v => { const g = AC.createGain(); g.gain.value = v; return g; };
   const loop = (b, rate) => { const s = AC.createBufferSource(); s.buffer = b; s.loop = true; s.playbackRate.value = rate; go.push(s); return s; };
   const v = AC.createOscillator(); v.type = 'sawtooth'; go.push(v);
@@ -37,7 +40,8 @@ function hCry(o) {
   for (const s of go) { if (s.buffer) s.start(t, Math.random() * (s.buffer === W ? 1 : .5)); else s.start(t); s.stop(end + .05); }
 }
 // each voice. (The dead: a husk moans as it comes for you, and at night from the dark, 17-sites.js hMobMind; a bone golem
-// and the great ones groan, 30-bestiary.js; a bog wraith wails)
+// and the great ones groan, 30-bestiary.js; a bog wraith wails.) again: a second cry that long after the first, a
+// little lower (a dog's two barks)
 const HCRY_OF = {
   growl: { dur: 1.1, f: 80, p: [[0, 1], [.3, 1.12], [1, .85]], jit: .06, jr: 10, air: 4, fm: [[320, 3, 1], [900, 4, .45], [2300, 5, .15]], open: [.9, 1], rough: .85, rate: 84, vol: .16, a: .18, r: .35 },
   snarl: { dur: .6, f: 120, p: [[0, 1], [.25, 1.2], [1, .9]], jit: .08, jr: 14, air: 6, fm: [[500, 2.5, 1], [1400, 3.5, .7], [3000, 4, .35]], open: [.8, 1.1], rough: .7, rate: 100, vol: .18, a: .12, r: .4 },
@@ -45,9 +49,12 @@ const HCRY_OF = {
   howl: { dur: 2.2, f: 320, p: [[0, 1], [.3, 1.55], [.6, 1.55], [1, 1.1]], jit: .02, jr: 12, air: 1, fm: [[700, 3, 1], [1150, 4, .5], [2600, 6, .12]], open: [.75, 1], vol: .14, a: .25, r: .3 },
   moan: { dur: 1.6, f: 100, p: [[0, .95], [.35, 1.06], [1, .78]], jit: .05, jr: 9, air: 3, fm: [[420, 5, 1], [760, 6, .6], [2500, 8, .12]], open: [1, .85], rough: .35, rate: 20, vol: .16, a: .3, r: .4 },
   groan: { dur: 1.8, f: 62, p: [[0, .9], [.4, 1.05], [1, .75]], jit: .05, jr: 8, air: 6, fm: [[300, 2, 1], [620, 2.5, .6], [2100, 4, .25]], open: [1, .85], rough: .45, rate: 30, vol: .24, a: .25, r: .4 },
-  wail: { dur: 1.5, f: 400, p: [[0, .9], [.35, 1.4], [1, .8]], jit: .04, jr: 10, air: 7, fm: [[900, 6, 1], [1500, 7, .5], [3200, 8, .2]], open: [.7, 1], rough: .25, rate: 15, vol: .08, a: .3, r: .45 }
+  wail: { dur: 1.5, f: 400, p: [[0, .9], [.35, 1.4], [1, .8]], jit: .04, jr: 10, air: 7, fm: [[900, 6, 1], [1500, 7, .5], [3200, 8, .2]], open: [.7, 1], rough: .25, rate: 15, vol: .08, a: .3, r: .45 },
+  bark: { dur: .2, f: 400, p: [[0, .8], [.3, 1.1], [1, .7]], jit: .06, jr: 24, air: 3, fm: [[650, 3, 1], [1400, 4, .7], [2900, 5, .3]], open: [.95, 1.05], rough: .5, rate: 70, vol: .07, a: .12, r: .55, again: .26 },   // (a dog in the town, at a foe: 56-livestock.js)
+  horn: { dur: 1.5, f: 147, p: [[0, .9], [.07, 1], [.4, 1], [.44, 1.5], [.85, 1.49], [1, 1.42]], jit: .006, jr: 6, air: .35, fm: [[520, 1.4, 1], [1150, 1.8, .6], [2300, 2.5, .3]], open: [.9, 1.05], vol: .11, a: .14, r: .25 },   // (ours: a squad sent out, a raid, a rally, a hold taken)
+  choirhorn: { dur: 1.9, f: 98, p: [[0, .88], [.1, 1], [.6, 1.02], [1, .86]], jit: .012, jr: 5, air: .7, fm: [[400, 1.6, 1], [850, 2, .5], [1900, 3, .18]], open: [.9, .85], rough: .25, rate: 9, vol: .23, a: .2, r: .35 }   // (the dead's, when their host is hurt: 30-bestiary.js)
 };
-for (const k in HCRY_OF) SFX[k] = () => hCry(HCRY_OF[k]);
+for (const k in HCRY_OF) { const o = HCRY_OF[k]; SFX[k] = () => { hCry(o); if (o.again) hCry(Object.assign({}, o, { at: o.again, f: o.f * .92 })); }; }
 
 // ---------------- the pack ----------------
 // a calm pack you come near growls before it wakes: once each time you come, from the one nearest you

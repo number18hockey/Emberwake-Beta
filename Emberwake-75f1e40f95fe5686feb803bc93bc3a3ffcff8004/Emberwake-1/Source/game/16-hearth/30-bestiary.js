@@ -63,9 +63,7 @@ Object.assign(HKIT, {
   thorn: { reach: 16, arc: .8, wind: 14, rec: 22, dmg: 12, kb: 1.8, snd: 'swing' }
 });
 HBEAST.dire = { len: 21, ht: 9, leg: 7, hx: 5, hy: -3, hr: 4, sn: 5, ear: 2, tail: [8, 3, 2], col: ['#141218', '#2a2630', '#4a4452', '#8b8fa0'], eye: '#ff4a3a', ruff: 1, mane: 1 };
-Object.assign(SFX, {
-  choirhorn() { tone('sawtooth', 147, 140, 1.1, .16); tone('sawtooth', 220, 210, 1.1, .1, .05); noise(1.1, .06, 400, 300, 1, 'lowpass'); }
-});   // (a wraith's wail is a voice, like the wind, never two notes: 71-danger.js hCry)
+// (the dead's horn and a wraith's wail are voices, never notes: 71-danger.js hCry)
 // the looks of the robed and the plated (hBestLooks fills these in at the start)
 const HBSK = { cultist: 0, witch: 0, knight: 0, baron: 0, gristle: 0 };
 let HWSTAFF = null;

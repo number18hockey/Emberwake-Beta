@@ -43,7 +43,7 @@ Object.assign(SFX, {
   hexed() { tone('sawtooth', 220, 104, .32, .06); tone('sine', 330, 160, .36, .05, .05); },
   frost() { noise(.42, .16, 6500, 1800, 2, 'highpass'); tone('sine', 1760, 880, .32, .05); },
   rite() { tone('sine', 98, 196, 1.8, .18); tone('sine', 147, 294, 1.8, .12, .3); tone('sine', 196, 392, 1.8, .09, .6); },
-  wardrum() { tone('sine', 82, 46, .28, .32); noise(.16, .2, 260, 90, .8, 'lowpass'); tone('sine', 82, 46, .28, .26, .3); noise(.16, .16, 260, 90, .8, 'lowpass', .3); }
+  wardrum() { for (const [d, v] of [[0, 1], [.3, .85]]) { noise(.32, .9 * v, 150, 50, 2.5, 'lowpass', d); noise(.07, .3 * v, 650, 300, 1.2, 'bandpass', d); } }   // (a war drum, struck twice: the skin, and the boom under it; no note)
 });
 // an ember thrown up, drawn over the dark with the hearth's own (27-feel.js hFeelLit)
 const hEmber = (x, y, life) => hFx('ember', x, y, { life: life || 34, ph: Math.random() * 6.3, dr: frand(-.12, .12) });

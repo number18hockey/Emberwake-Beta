@@ -79,4 +79,4 @@ function hAnimDraw(a, x, y) {
 function hAnimNear(put) {
   for (const a of HANIM.list) if (a.k === 'dog' && !a.bark) put(a.x, a.y, 16, { label: 'pat the dog', ref: 'dog' + a.id, h: 12, act: () => { a.pat = 90; a.face = HU.cmd && HU.cmd.x >= a.x ? 1 : -1; sfx('ui'); hPopAt(a.x, a.y - 14, 'good dog', '#ffd35a'); } }, 6);
 }
-SFX.bark = () => { tone('square', 520, 300, .07, .05); noise(.08, .12, 900, 500, 1.5); tone('square', 470, 270, .07, .045, .14); noise(.08, .1, 900, 500, 1.5, 'bandpass', .14); };
+// (a dog barks twice, a voice and never a note: 71-danger.js HCRY_OF)
