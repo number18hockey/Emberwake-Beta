@@ -90,7 +90,7 @@ function hStripsMark(list, x0, x1, y0, y1) {
   if (T.f % 120 === 0) for (const [b, S] of T.m) if (T.f - S.used > K.keep) T.m.delete(b);
 }
 // a whole strip onto the view: the part of it the view takes in, and its tall things noted as if each had been drawn
-// (who stands behind them is still outlined: 74-sight.js)
+// (who stands behind them is still seen through them, faintly: 74-sight.js)
 function hStripDraw(c, S) {
   const T = HSTRIP, sx = max(0, floor(T.vx0 - S.x0)), sw = min(S.w - sx, ceil(T.vx1 - T.vx0) + 1);
   c.drawImage(S.cv, sx, 0, sw, S.h, S.x0 + sx, S.y0, sw, S.h);

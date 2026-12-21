@@ -8,8 +8,7 @@
 # - a tip is gone once the pointer has left the page;
 # - a building in hand: its NOT HERE / PUT IT HERE stands clear of the warden and of the hearth's E;
 # - with the order wheel up (Q held) and with the ledger open, the pointer on a building out in the world brings up no
-#   world tip, while without them it does;
-# - a path chosen from T > LEGACY asks CHOOSE / NOT YET over the open ledger, and a press on CHOOSE chooses it.
+#   world tip, while without them it does.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
@@ -200,17 +199,4 @@ F = t.js("FRAME()")
 t.check('the ledger open: the pointer on that building out beside it brings up no world tip', t.js("UI.open") == 'town' and (F is None or F['lines'][:1] != tip0), [t.js("UI.open"), F and F['lines'][:2]])
 t.key('Escape'); t.step(2)
 t.js(HOME); t.step(10)
-
-# ---------------- a path, chosen from T > LEGACY: asked over the ledger ----------------
-t.pg.mouse.move(3, 3); t.key('KeyT'); t.step(2); t.js("render(1); render(1)")
-q = [x for x in t.tags() if x[0] == 'btn:sec legacy']
-if q: t.pg.mouse.move(q[0][1], q[0][2]); t.click(q[0][1], q[0][2])
-q = [x for x in t.tags() if x[0] == 'btn:path lord']
-if q: t.pg.mouse.move(q[0][1], q[0][2]); t.click(q[0][1], q[0][2])
-t.step(15); t.js("render(1); render(1)")
-ch = [x for x in t.tags() if x[0] == 'btn:CHOOSE']
-t.check('T > LEGACY, a path pressed: CHOOSE / NOT YET is asked over the open ledger', bool(q) and t.js("UI.open") == 'town' and bool(ch) and any(x[0] == 'btn:NOT YET' for x in t.tags()), [bool(q), t.js("UI.open"), [x[0] for x in t.tags() if x[0] in ('btn:CHOOSE', 'btn:NOT YET')]])
-t.shot('hearth_tips_path.png')
-if ch: t.pg.mouse.move(ch[0][1], ch[0][2]); t.click(ch[0][1], ch[0][2])
-t.check('and a press on CHOOSE chooses it', t.js("HS.voc") == 'lord' and not t.js("!!TOWN.ask"), [t.js("HS.voc"), t.js("!!TOWN.ask")])
 t.done()

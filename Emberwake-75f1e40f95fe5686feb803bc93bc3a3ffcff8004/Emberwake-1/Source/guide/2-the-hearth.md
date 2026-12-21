@@ -73,7 +73,7 @@ The ledger grows with the town: **QUESTS** alone before the fire is lit, **BUILD
 | Tab | Key | What is in it |
 | --- | --- | --- |
 | **BUILD** | **B** | every building the town knows how to build (see *Plans*), in groups (the longhouse and homes; the land, with **CLEAR TREES**, lanterns, border braziers and wayfires; food and materials; craft and trade; defence and military; town life; the village), with its price, how many stand, and why it cannot be built now if it cannot. A group with nothing in it yet is not there. Point at a building for what it does, what it becomes and the squares it takes. After the groups, **PLANS TO LEARN**: the next few plans and how each is learned. Under them all, what is going up and how far along each is |
-| **THE TOWN** | **T** | **STORES**: every kind of thing the town has found (one line says how many kinds are still out there), and how each better thing is made, once you can make it or have held some. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron. **FINDS**: every find you have held, how many, where each comes from and what uses it, and the rare works made of them (see *The regions' rare things*). **LEGACY**: how this town is played, its path, the blood moons and rifts it has seen, and the ember (see *How it is played* and *The long game*) |
+| **THE TOWN** | **T** | **STORES**: every kind of thing the town has found (one line says how many kinds are still out there), and how each better thing is made, once you can make it or have held some. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron. **FINDS**: every find you have held, how many, where each comes from and what uses it, and the rare works made of them (see *The regions' rare things*). **LEGACY**: how this town is played, the blood moons and rifts it has seen, and the ember (see *How it is played* and *The long game*) |
 | **THE ARMY** | **K** | **SQUADS**: the TRAIN row, each squad's drill and the next, the armoury, what rank teaches (where the page has no room for every arm, its head says *point here*, and the tip has them all). **SOLDIERS**, **BEASTS** and **THE FALLEN** |
 | **FORGE & MAGIC** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and what the hearth itself can give: a salve, and an emberkin. |
 | **UPGRADES** | **U** | the upgrade trees: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & WITCHCRAFT**, each in four columns opened by the town's tiers, with what the council is learning along the top |
@@ -582,13 +582,13 @@ A guard raised just as the blow comes is a **PARRY**, and whoever struck reels. 
 
 **Mending.** Out of a fight your wounds close all the way: slowly out in the country, quickly by your own fire. A blow puts it off for a few seconds, and a fight stops it. The line under the bars says which.
 
-**Wolves** ring you and send one at a time. The one that is coming crouches, still and facing you, for a moment (the tell), then darts in for one bite, marked on the ground, and hops back to the ring. Guard it (a little gets through a guard: jaws bruise), parry it (it reels), or meet it with a blow: a wolf on its dart is set on its bite, and only a parry or a heavy blow stops it. When the leader falls (the biggest), the pack breaks and runs, and its den is quiet at once. Before a pack wakes it growls (*GRRR*, and a line that says what has seen you), and a tag over it says how it would go (*PACK OF 3 WOLVES: HARD for you*). A beast under a quarter of its health limps, slower than you walk. At night their eyes shine. With a club, back off from a pack: a pack that is not at its own den gives up the chase.
+**Wolves** ring you and send one at a time. The one that is coming crouches, still and facing you, for a moment (the tell), then darts in for one bite, marked on the ground, and hops back to the ring. Guard it (a little gets through a guard: jaws bruise), parry it (it reels), or meet it with a blow: a wolf on its dart is set on its bite, and only a parry or a heavy blow stops it. When the leader falls (the biggest), the pack breaks and runs, and its den is quiet at once. Before a pack wakes it growls, low; when it comes for you, it snarls. A beast under a quarter of its health limps, slower than you walk. At night their eyes shine. With a club, back off from a pack: a pack that is not at its own den gives up the chase.
 
 **Bowmen** with nobody of their band left to close for them stand off and shoot. A stone (**5**) spoils a drawn shot, and after ten seconds or so of it they give it up and run (*HE GIVES IT UP*).
 
 ![A pack of three wolves ringing the warden out past the lamps, the one that is coming crouched low, still and facing them](pictures/hearth_wolves.jpg)
 
-**Seeing the fight.** The tree tops fade back around you, around anyone in a fight and around whatever you point at, and whoever is still under leaves is drawn as an outline: warm for you, blue for your own, red for a foe. Every foe has a red ring at its feet, and no other warden's people wear your teal. At night a warm light goes with you and raiders carry torches. The numbers of a fight spread round whoever is struck, a number struck again on the same one is counted (*12 ×3*), no more than eight show at once, and your own wounds show to your left in red. A fight of yours out of sight pulses on the corner map, with an arrow at the edge of the screen; a blow on you from someone at the edge of the screen flashes a mark there, pointing at them.
+**Seeing the fight.** The tree tops fade back around you, around anyone in a fight, around any foe near you and around whatever you point at, and whoever is still under leaves shows faintly through them, in their own colours: nobody is outlined, and no foe is marked out in red. No other warden's people wear your teal. At night a warm light goes with you and raiders carry torches. The numbers of a fight spread round whoever is struck, a number struck again on the same one is counted (*12 ×3*), no more than eight show at once, and your own wounds show to your left in red. A fight of yours out of sight pulses on the corner map.
 
 ![A fight under the trees: the leaves faded back around the warden and three outlaws, each foe ringed in red](pictures/hearth_canopy.jpg)
 
@@ -818,7 +818,7 @@ Older than the towns, and stranger, the old places stand off the roads. Come nea
 | **THE STANDING STONES** | a ring of nine near home, one fallen. By day they are only stones. After dark, hold **E** to wake them: a crystal and two ember were left on them |
 | **A RUNE OBELISK** | black, with a rune cut deep into it. Read it (**E**): two ember lie at its foot. There are four (six in the wider country) |
 | **A HEDGE-WITCH'S HUT** | nobody is home. Her shelves give up mandrake root |
-| **A SEALED CRYPT** | the dead come out of it as you come near. Beaten, the sarcophagus can be opened: a relic and some ember |
+| **A SEALED CRYPT** | the dead come out of it as you come near, moaning. Beaten, the sarcophagus can be opened: a relic and some ember |
 | **A RUINED WATCHTOWER** | climb it and light the beacon: the fog draws back a long way round it, and the land about it goes on your map. There are two (three in the wider country) |
 | **A BURNED CAMP** | search the ashes: a little iron and food, grave ash and mandrake. There are two (four in the wider country) |
 | **A RITUAL CLEARING** | cultists of the Ash Choir, singing. Beaten, three iron and two ember are left in the ring |
@@ -1235,18 +1235,9 @@ The realm goes on while you play: its hearths grow, raid each other, raise their
 
 **The coven's camp.** Out in the country (not in the town, nor under a stronghold's walls, nor with enemies about), with the wagon at your heel, hold **E** behind it to **pitch camp**: the coven's brazier and a tent. While it stands, the wild keeps off its ground as it does at a lit waystone, whoever of yours rests by it mends, and if you fall near it you wake there. Hold **E** behind the wagon somewhere else to **move the camp** there, or at the camp to **strike** it. There is one camp at a time, and it is kept with the town.
 
-### The two paths
+### A great fire
 
-Once the fire is raised to a **great fire**, the town must choose who keeps it. As soon as the moment is quiet (no raid on, no other card or scroll up), a card asks **WHO KEEPS THE TOWN?**: the two paths side by side, what each does, and a **CHOOSE** under each. The day waits while it stands. **CHOOSE** asks once more before the path is taken, since the choice is for good (**NOT YET** goes back to the card). **CHOOSE LATER** puts it off: the choice then waits at **THE TOWN**, **LEGACY**, the **TOWN** tab wears a gold mark, **QUESTS**, **NOW** has a line for it, and the town says so once a day. A town begun before this, whose fire was already great, is only told once a day, as before.
-
-| | **FEUDAL COMMANDER** | **HIGH WITCH** |
-| --- | --- | --- |
-| Soldiers | strike 15% harder | strike 10% softer |
-| A raid beaten | is stripped for half as much again | leaves what it always did |
-| Spells | cost 15% more | cost a quarter less |
-| Essence | as it was | 30 more at most, and it fills half as fast again |
-
-![WHO KEEPS THE TOWN?: the two paths side by side, between the task and the map, with the day waiting](pictures/hearth_path_card.jpg)
+Once the fire is raised to a **great fire**, your soldiers strike 15% harder and a raid you beat is stripped for half as much again.
 
 ## The long game
 

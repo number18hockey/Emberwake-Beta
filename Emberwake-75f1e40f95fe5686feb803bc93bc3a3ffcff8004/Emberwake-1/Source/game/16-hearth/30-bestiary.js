@@ -64,9 +64,8 @@ Object.assign(HKIT, {
 });
 HBEAST.dire = { len: 21, ht: 9, leg: 7, hx: 5, hy: -3, hr: 4, sn: 5, ear: 2, tail: [8, 3, 2], col: ['#141218', '#2a2630', '#4a4452', '#8b8fa0'], eye: '#ff4a3a', ruff: 1, mane: 1 };
 Object.assign(SFX, {
-  choirhorn() { tone('sawtooth', 147, 140, 1.1, .16); tone('sawtooth', 220, 210, 1.1, .1, .05); noise(1.1, .06, 400, 300, 1, 'lowpass'); },
-  wail() { tone('sine', 660, 330, 1.2, .08); tone('sine', 990, 440, 1.0, .05, .2); noise(1.0, .05, 3000, 900, 2, 'highpass'); }
-});
+  choirhorn() { tone('sawtooth', 147, 140, 1.1, .16); tone('sawtooth', 220, 210, 1.1, .1, .05); noise(1.1, .06, 400, 300, 1, 'lowpass'); }
+});   // (a wraith's wail is a voice, like the wind, never two notes: 71-danger.js hCry)
 // the looks of the robed and the plated (hBestLooks fills these in at the start)
 const HBSK = { cultist: 0, witch: 0, knight: 0, baron: 0, gristle: 0 };
 let HWSTAFF = null;
@@ -126,12 +125,12 @@ const HRIG = {
 };
 
 // ---------------- the minds ----------------
-// dire wolves: unseen in the trees until you are close; then all at once, a howl, and in a while more of them
+// dire wolves: unseen in the trees until you are close; then all at once, a snarl, and in a while more of them, howled in
 function hDireMind(q) {
   const W = q.wb, t = HQ.t, U = q.units.filter(hAlive); if (!U.length) return; const was = W.st;
   hPackMind(q);
   if (W.st === 'calm') { for (const u of U) u.lurk = u.sneak = 1; return; }
-  if (was === 'calm' && W.st === 'hunt') { for (const u of U) u.lurk = u.sneak = 0; W.amb = t + 140; if (!W.called) W.callT = t + 260; if (U[0].onScreen) { sfx('howl', 0); hBark(U[0], 'AROOOO', '#c9cdd8'); } }
+  if (was === 'calm' && W.st === 'hunt') { for (const u of U) u.lurk = u.sneak = 0; W.amb = t + 140; if (!W.called) W.callT = t + 260; if (U[0].onScreen) hBark(U[0], 'AROOOO', '#c9cdd8'); }   // (and the snarl as they come: wb.snd, 17-sites.js hPackMind)
   if (W.amb > t && W.st === 'hunt') { q.ord = 'charge'; q.goal = null; }   // (the ambush: all of them at once, before the circling starts)
   if (W.callT && t >= W.callT && !W.called) {
     W.called = 1; const c = HU.cmd; if (!c || q.n < 2) return; const a = atan2(q.cy - c.y, q.cx - c.x) + (hh(q.id, t, 3) - .5) * 1.4, x = c.x + cos(a) * 300, y = c.y + sin(a) * 210;
@@ -141,7 +140,7 @@ function hDireMind(q) {
   }
 }
 function hDirePack(x, y, n, list, call) {
-  const q = hSquad({ team: 1, brain: hDireMind, ax: x, ay: y, dir: PI / 2, form: 'loose', see: 270, light: 1, pace: 1, wb: { st: 'calm', wake: 104, leash: 340, post: [x, y, 0], snd: 'howl', noRun: 0, call: call || 1 } });
+  const q = hSquad({ team: 1, brain: hDireMind, ax: x, ay: y, dir: PI / 2, form: 'loose', see: 270, light: 1, pace: 1, wb: { st: 'calm', wake: 104, leash: 340, post: [x, y, 0], snd: 'snarl', noRun: 0, call: call || 1 } });
   for (let i = 0; i < n; i++) { const u = hCre('dire', x + ((i * 37) % 44) - 22, y + ((i * 53) % 28) - 14, { calm: 1, lurk: 1, sneak: 1 }); if (i === 0 && n > 2) { u.cap = 1; u.maxhp = u.hp = round(u.hp * 1.3); u.name = 'the dire pack leader'; q.cap = u; } hJoin(q, u); list.push(u); }
   q.cx = x; q.cy = y; return q;
 }
@@ -202,7 +201,7 @@ function hKnights(x, y, n, ring, list) {
 // a bone golem, and the Barrow King: towards whatever is nearest, and now and then the slam
 function hGolemBrain(u) {
   if (u.boss && hBossTurn(u)) return;
-  if ((HU.t + u.id) % 10 === 0 || (u.tgt && !hAlive(u.tgt))) { const f = hFoeNear(u, u.boss ? 260 : 190); u.tgt = f; if (f && !u.woke) { u.woke = 1; if (u.onScreen) sfx('roar', 300); } }
+  if ((HU.t + u.id) % 10 === 0 || (u.tgt && !hAlive(u.tgt))) { const f = hFoeNear(u, u.boss ? 260 : 190); u.tgt = f; if (f && !u.woke) { u.woke = 1; if (u.onScreen) sfx('groan', 300); } }
   const t = u.tgt; if (!t) { hRoam(u); return; }
   const d = hDist(u, t);
   if (u.st === 'idle' && HU.t >= (u.slamT | 0) && d < 74) {
@@ -255,7 +254,7 @@ function hRoam(u) {
 // each changes at half strength. Returns true when that took its turn
 function hBossTurn(u) {
   if (!u.half && u.hp < u.maxhp * .5) {
-    u.half = 1; G.shake = max(G.shake, 6); G.flash = max(G.flash, .3); G.flashCol = '200,120,255'; sfx('roar', 0);
+    u.half = 1; G.shake = max(G.shake, 6); G.flash = max(G.flash, .3); G.flashCol = '200,120,255'; sfx('groan', 0);
     const k = u.bk; G.banner = { text: u.name.toUpperCase(), sub: k === 'baron' ? 'he calls his knights out of the dark' : k === 'gristle' ? 'the dead get up for her' : 'every grave in the hills answers him', t: 0 };
     if (k === 'baron') { hStatus(u, 'chant', 99999, u); for (let i = 0; i < 2; i++) { const a = i * PI + u.id, kn = hCre('knight', u.x + cos(a) * 40, u.y + sin(a) * 30, { dm: 2 }); const q = hSquad({ team: 2, dl: 3, brain: hWarband, ax: kn.x, ay: kn.y, dir: 0, wb: { trait: 'bold', st: 'idle', noRun: 1, see: 260 } }); hJoin(q, kn); HBESTS.live.push(kn); } }
     else if (k === 'gristle') { hRaiseFor(u, 3); hZone({ k: 'bane', x: u.x, y: u.y, r: 60, t: 50, dur: 600, team: 2, from: u, col: '#9bcc68', dmg: 3 }); }
@@ -276,7 +275,7 @@ function hHuskBrain(u) { if ((HU.t + u.id) % 12 === 0 || !hAlive(u.tgt)) u.tgt =
 // the Hollow Baron: a slam about him, dread on whoever stands off, and his great axe
 function hBaronBrain(u) {
   if (hBossTurn(u)) return;
-  if ((HU.t + u.id) % 10 === 0 || (u.tgt && !hAlive(u.tgt))) { const f = hFoeNear(u, 260); u.tgt = f; if (f && !u.woke) { u.woke = 1; sfx('roar', 0); hBark(u, 'WHO RIDES MY BOUNDS?', '#ff9a8a'); } }
+  if ((HU.t + u.id) % 10 === 0 || (u.tgt && !hAlive(u.tgt))) { const f = hFoeNear(u, 260); u.tgt = f; if (f && !u.woke) { u.woke = 1; sfx('groan', 0); hBark(u, 'WHO RIDES MY BOUNDS?', '#ff9a8a'); } }
   const t = u.tgt; if (!t) { hRoam(u); return; } const d = hDist(u, t);
   if (u.st === 'idle' && HU.t >= (u.slamT | 0) && d < 60) { u.slamT = HU.t + 360; hZone({ k: 'slam', x: u.x, y: u.y, r: 50, t: 44, team: 2, from: u, dmg: 32 }); u.fast = 44 / HKIT[u.kit].wind; u.onStrike = hSlamDone; hAttack(u, atan2(t.y - u.y, t.x - u.x), t); return; }
   if (u.st === 'idle' && HU.t >= (u.dreadT | 0) && d > 50 && d < 170) { u.dreadT = HU.t + 720; hZone({ k: 'dread', x: t.x, y: t.y, r: 40, t: 40, team: 2, from: u, col: '#a77ae0' }); hBark(u, 'KNEEL', '#a77ae0'); u.st = 'rec'; u.stT = 22; return; }

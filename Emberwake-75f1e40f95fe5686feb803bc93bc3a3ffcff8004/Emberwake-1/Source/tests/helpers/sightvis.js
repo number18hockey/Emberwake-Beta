@@ -4,10 +4,9 @@
 // __vis(unit, threshold) -> [share seen, pixels of its picture on the screen]
 (() => {
   if (window.__vis) return 1;
-  const _d = hUnitDraw, _s = hUnitSil;
+  const _d = hUnitDraw;
   window.__hide = null;
   window.hUnitDraw = function (c, u, ...a) { if (u === window.__hide) return; return _d(c, u, ...a); };
-  window.hUnitSil = function (c, u, ...a) { if (u === window.__hide) return; return _s(c, u, ...a); };
   const grab = () => ctx.getImageData(0, 0, cv.width, cv.height).data;
   window.__vis = (q, thr) => {
     G.shake = 0; render(1); const A = grab(); window.__hide = q; render(1); const B = grab(); window.__hide = null; render(1);

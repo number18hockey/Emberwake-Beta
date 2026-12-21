@@ -14,7 +14,7 @@
 //  The beasts and the dark's things think as packs here, not as soldiers:
 //    hPackMind   wolves: round you, turning; two at a time dart in from behind; all at once when you bleed; gone when half are dead
 //    hHerdMind   boars and bears: left alone they leave you alone. Come close, or strike one, and all of them come at a run
-//    hMobMind    husks: no fear and no plan. They come straight at the nearest living thing
+//    hMobMind    husks: no fear and no plan. They come straight at the nearest living thing, moaning (71-danger.js hCry)
 //    hPreyBrain  deer, hares, foxes: away from whatever comes near
 //  HS.land[id]   what you have done to a place: { c: the day it was cleared, n: how many are left, own, left: loot not yet carried off, d }
 // ============================================================
@@ -157,7 +157,7 @@ function hWildDie(u, by) {
 }
 // a band of beasts with one mind between them
 function hWildBand(kind, n, x, y, team, wb, list) {
-  const pack = kind === 'wolf' || kind === 'gaunt', q = hSquad({ team, brain: pack ? hPackMind : hHerdMind, ax: x, ay: y, dir: PI / 2, form: 'loose', see: 270, light: 1, pace: 1, wb: Object.assign({ st: 'calm', wake: pack ? 118 : kind === 'bear' || kind === 'pbear' ? 86 : 66, leash: 300, post: null, snd: pack ? 'howl' : 'roar' }, wb) });
+  const pack = kind === 'wolf' || kind === 'gaunt', q = hSquad({ team, brain: pack ? hPackMind : hHerdMind, ax: x, ay: y, dir: PI / 2, form: 'loose', see: 270, light: 1, pace: 1, wb: Object.assign({ st: 'calm', wake: pack ? 118 : kind === 'bear' || kind === 'pbear' ? 86 : 66, leash: 300, post: null, snd: pack ? 'snarl' : 'roar' }, wb) });   // (snd: what it gives as it wakes and comes for you. A pack snarls; a howl is a cry from far off. 71-danger.js)
   for (let i = 0; i < n; i++) {
     const lead = pack && i === 0 && n > 2, u = hBeastUnit(kind, x + ((i * 37) % 44) - 22, y + ((i * 53) % 28) - 14, team, { calm: q.wb.dark ? 0 : 1, onDie: hWildDie, drop: kind === 'gaunt' ? ['ember', 1, .35] : null });
     if (lead) { u.look = hLookBeast(kind, { k: 1.14 }); u.maxhp = u.hp = round(u.hp * 1.4); u.cap = 1; u.name = kind === 'wolf' ? 'the pack leader' : u.name; q.cap = u; }
@@ -292,7 +292,7 @@ function hHerdMind(q) {
 }
 function hMobMind(q) {
   const W = q.wb, c = HU.cmd, t = HQ.t;
-  if (q.fn && q.fd < W.wake && !(q.foe && q.foe.team === 0 && hWayQuietAt(q.foe.x, q.foe.y) && !q.units.some(u => u.hp < u.maxhp))) { if (q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; q.path = null; if (q.units[0] && q.units[0].onScreen) sfx('roar', 600); } W.t0 = t; return; }   // (2.11: a walker on the quiet road is let be, until struck)
+  if (q.fn && q.fd < W.wake && !(q.foe && q.foe.team === 0 && hWayQuietAt(q.foe.x, q.foe.y) && !q.units.some(u => u.hp < u.maxhp))) { if (q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; q.path = null; if (q.units[0] && q.units[0].onScreen) sfx('moan', 600); } W.t0 = t; return; }   // (2.11: a walker on the quiet road is let be, until struck)
   if (q.ord === 'charge') { if (t - W.t0 > 240) { q.ord = 'hold'; if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); } return; }
   if (W.seek && c && c.st !== 'down' && !q.goal && (t + q.id) % 90 < 15 && hypot(c.x - q.cx, c.y - q.cy) < 700 && !hWayQuietAt(c.x, c.y)) hSquadGo(q, c.x, c.y);   // (the dark's things come for whoever carries a light)
 }

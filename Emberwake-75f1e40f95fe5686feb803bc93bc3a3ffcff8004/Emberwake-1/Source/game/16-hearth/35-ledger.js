@@ -84,7 +84,7 @@ function drawTownBook(c) {
     c.fillStyle = HUI.br[1]; c.fillRect(x + 8, cy + 15, w - 16, 1); cy += 19;
   } else cy += 2;
   T.draw(c, x + 8, cy, w - 16, y + h - 7 - cy, sec);
-  // (6.4: a question asked from in here (a path's CHOOSE / NOT YET) stands over the page, which takes no press while it is up)
+  // (6.4: a question asked from in here (REKINDLE THE EMBER's) stands over the page, which takes no press while it is up)
   if (hearthSpeed() < 1) hWaitSay(c, x, y, w, h, 'read');   // (6.12: the day waits while it is open, and it says so: 83-holds.js)
   if (TOWN.ask && hMsgStage() === 'ask') { TOWN.tip = null; c.fillStyle = 'rgba(8,6,14,.45)'; c.fillRect(0, 0, uw, uh); hit(0, 0, uw, uh, () => { }); hAskDraw(c, () => { }); }
   if (TOWN.tip && hLedTipOk()) hTipDraw(c, TOWN.tip);   // (6.4: nothing from where the pointer happened to be as the ledger opened)
@@ -95,7 +95,6 @@ function hLedHint(id) {
   if (id === 'upgrades') return hHallLv() > 0 && !S.res && HTECH.some(T => !hResearchWhy(T));
   if (id === 'forge') return (hForgeLv() > 0 && hArmsList().some(o => !o.why)) || !!hForgeWaits();   // (6.13: a rune waits to be cut, a spell to be put to hand: 34-grimoire.js)
   if (id === 'army') return S.army.length > 0 && ([0, 1, 2].some(i => !hDrillWhy(i)) || ['w', 'a'].some(k => !hArmsWhy(k)));
-  if (id === 'town') return hVocDue();   // (who keeps the town is still to be chosen, at LEGACY: 61-modes.js)
   return false;
 }
 
@@ -443,7 +442,6 @@ function hAdviceAll() {
   if (HEC.warn && HEC.warn.fire) out.push({ id: 'night', ic: HUI_IC.fire, t: 'The store can\'t feed the fire tonight: it wants ' + HEC.warn.fire.need + ' wood before dawn.', col: HUI.bad, go: () => hLedger('town', 'stores'), where: 'the stores' });
   { const cap = hCap(), full = HRES.find(r => S.stock[r] >= cap * .95 && cap > 0 && hKnown(r)); if (full) out.push({ id: 'full', ic: HICON[full], t: 'The store is full of ' + full + ': raise a store, or build another.', go: () => hLedger('build'), where: 'BUILD' }); }
   { const t = hTierLv() + 1, T = HTIER[t]; if (T && t >= 2 && T.need.length - hTierDone(t) === 1) { const N = hTierNeedOf(T.need.find(q => !hTierOk(q))); out.push({ id: 'tier', ic: hTierIc(t), t: 'Hearthhold could be a ' + T.n.toLowerCase() + ': it wants only ' + N.s + '.', col: HUI.gold, go: () => hLedger('quests', 'tiers'), where: 'QUESTS, TOWN' }); } }
-  if (hVocDue()) out.push({ id: 'path', ic: HICON.ember, t: 'Hearthhold must choose who keeps it: a feudal commander or a high witch.', col: HUI.gold, go: () => hLedger('town', 'legacy'), where: 'THE TOWN, LEGACY' });   // (61-modes.js)
   if (hHallLv() && !S.res) out.push({ id: 'council', ic: HUI_IC.flask, t: 'The council sits idle: ' + hCouncilIdle()[2] + '.', col: HUI.gold, go: () => hLedger('upgrades'), where: 'UPGRADES' });   // (5.10: as its card and UPGRADES say it, short of the numbers: 92-people.js)
   { const u = hJobUnworked()[0]; if (u) out.push({ id: 'unworked', ic: HICON[u[0]], t: cap1(hJobName(u[1][0])) + ' has no hands: no ' + u[0] + ' comes in.', col: HUI.bad, go: () => hLedger('town', 'people'), where: 'THE TOWN, PEOPLE' }); }   // (5.4)
   if (S.army.length && [0, 1, 2].some(i => !hDrillWhy(i))) out.push({ id: 'drill', ic: HUI_IC.shield, t: 'A squad can be drilled to think better in a fight.', go: () => hLedger('army', 'squads'), where: 'ARMY' });

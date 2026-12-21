@@ -1,7 +1,8 @@
 # Words and cards that lie over nothing (brief 8.10 and 8.14, as seen in Phase 8's own pictures). Checked here, all by
 # presses as a player makes them, in a grown town at 1280x720:
-#   - WHO KEEPS THE TOWN? stands in the middle, between the task and the map: it lies over no other card or plate, and
-#     no line of the news lies under it
+#   - the fire raised to a great fire puts up no card (no keeper is chosen now: 61-modes.js); a card that is asked
+#     (TERMS WITH a rival's hold) stands in the middle, between the task and the map: it lies over no other card or
+#     plate, and no line of the news lies under it
 #   - a task out of view: no arrow points the way to it, nor are there words of one (kept plain: 63-calm.js)
 #   - a border brazier in hand: the plate of its buttons stands under the marks of what its price takes from each store,
 #     never over them, and its TURN button says TURN whole
@@ -39,19 +40,27 @@ def press(name):
     return bool(q)
 
 
-# ---------------- WHO KEEPS THE TOWN? in the middle, over nothing ----------------
-# (a town at a campfire with what the great fire costs; nobody keeps it yet; a line of news up, as there was in the picture)
-t.js("""(() => { HS.fire = 2; HS.fuel = 1; HS.low = 0; for (const k of HCOST) HS.stock[k] = 400; HS.voc = ''; HS.vocCard = 0; HS.vocAsk = 0; TOWN.ask = null;
+# ---------------- a great fire: no card. A card that is asked: in the middle, over nothing ----------------
+# (a town at a campfire with what the great fire costs; then TERMS WITH a rival's hold, with a line of news up, as there
+# was in the picture)
+t.js("""(() => { HS.fire = 2; HS.fuel = 1; HS.low = 0; for (const k of HCOST) HS.stock[k] = 400; TOWN.ask = null;
   G.banner = null; G.bannerQ.length = 0; HUI.toasts.length = 0; G.says = []; G.sayCur = null; return 1; })()""")
 t.step(30)
 t.key('t'); t.look(); press('btn:sec buildings'); press('btn:card 0p'); press('btn:raise fire')
-n = 0
-while n < 900 and t.js("!(TOWN.ask && TOWN.ask.title === 'WHO KEEPS THE TOWN?')"):
-    t.step(5); n += 5
-t.js("hLog('Your light reaches a fallen log, a wrecked cart and a berry bush: cleared for the store. +12 wood, +4 iron, +6 food, and a long line besides that the column must take on two.', '#e9dcc0'); 0")
+asked = []
+for i in range(60):
+    t.step(5)
+    a = t.js("TOWN.ask && TOWN.ask.title")
+    if a and a not in asked:
+        asked.append(a)
+t.check('the fire raised to a great fire, and no card comes up in the 5 s after it (no keeper is chosen now)', t.js("HS.fire") == 3 and not asked, [t.js("HS.fire"), asked])
+hold = t.js("""(() => { G.banner = null; G.bannerQ.length = 0; HUI.toasts.length = 0; G.says = []; G.sayCur = null; TOWN.report = null; TOWN.repq = []; TOWN.ask = null;
+  const r = HS.rivals.find(q => !q.out && !q.truce); if (r) hTermsAsk(r); return r ? r.hold : null; })()""")
+t.step(5)
+t.js("hSay('Your light reaches a fallen log, a wrecked cart and a berry bush: cleared for the store. +12 wood, +4 iron, +6 food, and a long line besides that the column must take on two.', '#e9dcc0'); 0")
 t.js("render(1); 0")
 up = t.js("TOWN.ask && TOWN.ask.title")
-t.check('the card is up: WHO KEEPS THE TOWN?', up == 'WHO KEEPS THE TOWN?', up)
+t.check('a card is up: %s' % up, bool(hold) and up == 'TERMS WITH ' + hold.upper(), [hold, up])
 lay = t.js("""(() => { render(1); const A = hAskLay(VS.uw, VS.uh), [x0, y0, x1, y1] = A.box; %s
   const own = r => r[0] >= x0 - 1 && r[1] >= y0 - 1 && r[0] + r[2] <= x1 + 1 && r[1] + r[3] <= y1 + 1, me = [x0, y0, x1 - x0, y1 - y0];
   return { box: me, mid: TOWN.midX, under: TOWN.hudR.filter(r => !own(r) && meet(r, me)), all: TOWN.hudR.length }; })()""" % MEET)
@@ -61,9 +70,9 @@ news = t.js(NEWS)
 box = lay['box']
 under = [r for r in news if r[0] < box[0] + box[2] and r[0] + r[2] > box[0] and r[1] < box[1] + box[3] and r[1] + r[3] > box[1]]
 t.check('no line of the news lies under it (%d shown)' % len(news), len(news) >= 1 and not under, [news, box])
-t.shot('hearth_clear_path_card.png')
-press('btn:CHOOSE LATER'); t.step(5)
-t.check('CHOOSE LATER puts it away', not t.js("!!TOWN.ask"), t.js("TOWN.ask && TOWN.ask.title"))
+t.shot('hearth_clear_card.png')
+press('btn:NOT NOW'); t.step(5)
+t.check('NOT NOW puts it away', not t.js("!!TOWN.ask"), t.js("TOWN.ask && TOWN.ask.title"))
 
 # ---------------- a task out of view: no arrow points the way (kept plain: 63-calm.js) ----------------
 # (the task's place up and to the left of the screen, where the arrow's words would come down on the task's card)

@@ -1,7 +1,9 @@
 # Fights you can see (brief 3.8). The tree tops fade to about a quarter within about 110 px of the warden, of anyone in a
-# fight, and of what is under the pointer, easing over about a third of a second, and back; under them the warden is
+# fight, of any foe within 210 px of the warden (seen whole, in its own colours) and of what is under the pointer, easing
+# over about a third of a second, and back; under them the warden is
 # drawn in its own colours (a render test: the pixels of its picture, under a tree, against the same with the fading
-# turned off). Whoever stands under leaves that have not faded is outlined by side: the warden warm, yours cool, foes red.
+# turned off). Whoever stands under leaves that have not faded is drawn faint through them, in its own colours: no outline
+# by side, no colour (a render test: a wolf under the trees leaves no red on the screen, and is still seen).
 # Kept plain (63-calm.js): no foe wears a red ring underfoot, though each is still known as one; no rival's men wear the
 # warden's teal. After dark the warden carries a warm light and every raider a torch. Damage numbers stand about the one struck, the same number on the same one is counted
 # ('12 ×3'), only so many show at once, and the warden's own wounds stand to its side in its own colour. A fight of yours
@@ -21,7 +23,7 @@ t.js(VIS)
 
 # ---------------- the numbers ----------------
 V = t.js("BALANCE_CONFIG.view")
-t.check('the numbers are in BALANCE_CONFIG.view: the canopy fades to about 25% within about 110 px, over about a third of a second (18 ticks)', 90 <= V['canopy']['r'] <= 130 and .2 <= V['canopy']['alpha'] <= .3 and 12 <= V['canopy']['ease'] <= 24, V['canopy'])
+t.check('the numbers are in BALANCE_CONFIG.view: the canopy fades to about 25% within about 110 px, over about a third of a second (18 ticks), and about any foe within 210 px of the warden', 90 <= V['canopy']['r'] <= 130 and .2 <= V['canopy']['alpha'] <= .3 and 12 <= V['canopy']['ease'] <= 24 and V['canopy']['foe'] == 210, V['canopy'])
 t.check('a blow from outside the inner 70% of the screen is marked for two seconds; at most a few damage numbers at once', V['edge']['inner'] == .7 and V['edge']['t'] == 120 and 4 <= V['pops']['most'] <= 12, [V['edge'], V['pops']['most']])
 
 # ---------------- the canopy ----------------
@@ -34,6 +36,7 @@ PUT = """(([x, y, n]) => { const u = HU.cmd; u.x = u.px = x; u.y = u.py = y; u.m
   for (let i = 0; i < n; i++) { u.x = u.px = x; u.y = u.py = y; tick(); render(1); const e = HSIGHT.tall.find(e => e[4] === %f && Math.abs(e[0] + %f - %f) < 1); out.push(e ? Math.round(e[5] * 100) / 100 : null); } return out; })"""
 FADE = PUT % (TREE['y'], TREE['ax'], TREE['x'])
 tx, ty = TREE['x'], TREE['y'] - 10
+t.js("BALANCE_CONFIG.view.canopy.foe = 0")   # (the warden's own fade alone: a foe near, out of some den, thins the leaves about itself as well)
 a = t.js("(%s)([%f, %f, 26])" % (FADE, tx, ty))
 k = next((i for i, v in enumerate(a) if v is not None and v <= V['canopy']['alpha'] + .001), None)
 t.check('the warden under a tree: its top fades, eased down to about a quarter over about a third of a second', k is not None and 12 <= k + 1 <= 24 and all(a[i] >= a[i + 1] for i in range(k)), a)
@@ -44,13 +47,26 @@ t.js("(%s)([%f, %f, 26])" % (FADE, tx, ty))
 t.js("BALANCE_CONFIG.view.canopy.alpha = 1; HSIGHT.alpha.clear()"); t.js("(%s)([%f, %f, 30])" % (FADE, tx, ty))
 own_off = t.js("__own(HU.cmd, 48)")
 t.js("BALANCE_CONFIG.view.canopy.alpha = %f" % V['canopy']['alpha']); t.js("(%s)([%f, %f, 26])" % (FADE, tx, ty))
-t.check("a render test: under the tree, the warden's picture is drawn in its own colours (and with the fading turned off, the leaves hide it)", own[1] > 60 and own[0] >= .8 and own_off[0] <= .3, [own, own_off])
+t.check("a render test: under the tree, the warden's picture is drawn in its own colours (and with the fading turned off, the leaves lie over it: it is only seen faintly through them)", own[1] > 60 and own[0] >= .8 and own_off[0] <= .6 and own[0] - own_off[0] >= .3, [own, own_off])
+t.js("BALANCE_CONFIG.view.canopy.foe = %d" % V['canopy']['foe'])
 t.shot('sight_canopy.png')
-# (under leaves that have not faded: the outline, by side)
-r = t.js("""(() => { const _s = hUnitSil, got = []; window.hUnitSil = function (c, u, x, y, col, a) { got.push([u === HU.cmd ? 'me' : u.team, col]); return _s.apply(this, arguments); };
-  const R = BALANCE_CONFIG.view.canopy.r; BALANCE_CONFIG.view.canopy.r = 0; HSIGHT.alpha.clear(); render(1); BALANCE_CONFIG.view.canopy.r = R; window.hUnitSil = _s; return got; })()""")
-t.check('under leaves that have not faded, the warden is outlined, in its warm colour', any(g[0] == 'me' and g[1] == V['side']['me'] for g in r), r)
+# (under leaves that have not faded: the body faint within them, in its own colours. No outline by side, no colour)
+r = t.js("""(() => { const u = HU.cmd, got = [], _d = hUnitDraw; window.hUnitDraw = function (c, q, x, y, gh) { if (q === u && gh) got.push([+gh.toFixed(2), +hSightCover(x, y).toFixed(2)]); return _d.apply(this, arguments); };
+  const R = BALANCE_CONFIG.view.canopy.r; BALANCE_CONFIG.view.canopy.r = 0; HSIGHT.alpha.clear(); render(1); BALANCE_CONFIG.view.canopy.r = R; window.hUnitDraw = _d;
+  return { got, through: BALANCE_CONFIG.view.through, kept: ['hUnitSil', 'hSightSide', 'hFoeRim'].filter(n => typeof window[n] === 'function'), side: !!BALANCE_CONFIG.view.side }; })()""")
+t.check('under leaves that have not faded, the warden is drawn faint through them in its own colours, and nothing outlines anyone by side (kept plain)', any(g[0] == r['through'] and g[1] > .5 for g in r['got']) and not r['kept'] and not r['side'], r)
 t.shot('sight_outline.png')
+# (a render test: a wolf under the same leaves, which have not faded. Of the red on the screen about it, none is its own:
+#  no red shape; and it is still seen through the leaves)
+r = t.js("""(() => { const u = HU.cmd, L = []; hWildBand('wolf', 1, u.x + 10, u.y + 4, 1, { post: [u.x + 10, u.y + 4, 0] }, L); const w = L[0]; if (!w) return null;
+  w.x = w.px = u.x + 10; w.y = w.py = u.y + 4; w.calm = 1; w.face = -1;
+  const R = BALANCE_CONFIG.view.canopy.r; BALANCE_CONFIG.view.canopy.r = 0; HSIGHT.alpha.clear(); G.shake = 0;
+  const Z = TOWN.z, W = cv.width, H = cv.height, grab = () => ctx.getImageData(0, 0, W, H).data;
+  const red = A => { const cx = Math.round((w.x - TOWN.vl) * Z), cy = Math.round((w.y - TOWN.vt) * Z), x0 = Math.max(0, cx - Math.round(24 * Z)), x1 = Math.min(W, cx + Math.round(24 * Z)), y0 = Math.max(0, cy - Math.round(36 * Z)), y1 = Math.min(H, cy + Math.round(6 * Z)); let n = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * W + x) * 4; if (A[i] > 190 && A[i + 1] < 120 && A[i + 2] < 110) n++; } return n; };
+  render(1); const A = grab(), cov = hSightCover(w.x, w.y), seen = __vis(w, 40); window.__hide = w; render(1); const B = grab(); window.__hide = null;
+  BALANCE_CONFIG.view.canopy.r = R; HSIGHT.alpha.clear(); for (const q of L) q.gone = true; return { cov: +cov.toFixed(2), red: red(A), redBare: red(B), seen }; })()""")
+t.check('a wolf under leaves that have not faded leaves no red on the screen, and is still seen through them (a render test)', bool(r) and r['cov'] > .5 and r['red'] <= r['redBare'] and r['seen'][0] >= .3, r)
 t.js("(%s)([%f, %f, 26])" % (FADE, tx, ty))
 # (no rival's men in the warden's teal)
 r = t.js("""(() => { const hue = h => { const n = parseInt(h.slice(1), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255, M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; if (!d) return [0, 0];
@@ -59,9 +75,9 @@ t.check("no rival's men wear the warden's teal (every rival's cloth is a hue awa
 
 # ---------------- the scripted fights ----------------
 NEAR = """(thr => { const u = HU.cmd, out = []; for (const q of HU.list) { if (!q.onScreen || !hInView(q) || q.hid || q.dead || q.gone || q.st === 'down' || !q.look || q.prey) continue;   /* (in view: onScreen is drawn, which runs 70 px past the edges) */ const d = Math.hypot(q.x - u.x, q.y - u.y); if (d > 200) continue;
-  const v = __vis(q, thr); out.push([q === u ? 'warden' : q.team === 0 ? 'soldier' : 'foe', q.pk || q.cls || q.kind || q.kit || '?', Math.round(d), v[0], v[1], hSightSide(q)]); } return out; })"""
-RIMS = """(() => { const _r = hFoeRim, got = new Set(); window.hFoeRim = function (c, u) { got.add(u); return _r.apply(this, arguments); }; render(1); window.hFoeRim = _r;
-  const foes = HU.list.filter(q => q.onScreen && !q.hid && hAlive(q) && hFoeSide(q) && !q.fly && q.look); return [foes.length, foes.filter(q => got.has(q)).length, foes.map(q => hSightSide(q))]; })()"""
+  const v = __vis(q, thr); out.push([q === u ? 'warden' : q.team === 0 ? 'soldier' : 'foe', q.pk || q.cls || q.kind || q.kit || '?', Math.round(d), v[0], v[1]]); } return out; })"""
+RIMS = """(() => { render(1); const foes = HU.list.filter(q => q.onScreen && !q.hid && hAlive(q) && hFoeSide(q) && !q.fly && q.look);
+  return [foes.length, ['hFoeRim', 'hUnitSil', 'hSightSide'].filter(n => typeof window[n] === 'function')]; })()"""
 def fight(name, thr, most, least=2):
     r = t.js("(%s)(%d)" % (NEAR, thr))
     t.shot('sight_%s.png' % name)
@@ -69,7 +85,7 @@ def fight(name, thr, most, least=2):
     if low: print('   (%s: hidden most, of %d near: %s)' % (name, len(r), json.dumps(low)), flush=True)
     t.check('%s: the warden, each soldier and each foe within 200 px seen as a shape of its own (at least %d%% of its picture shows)' % (name, most * 100), len(foes) >= least and any(x[0] == 'warden' for x in r) and not low, r)
     q = t.js(RIMS)
-    t.check('%s: no red ring under any foe on the screen (kept plain), though each is known as a foe' % name, q[0] >= least and q[1] == 0 and all(c == V['side']['foe'] for c in q[2]), q)
+    t.check('%s: no red ring under any foe on the screen and no colour by side (kept plain), though each is known as a foe' % name, q[0] >= least and not q[1], q)
     return r
 
 # (the day-1 roadside group: outlaws out of the brush by the road, the warden in among them)

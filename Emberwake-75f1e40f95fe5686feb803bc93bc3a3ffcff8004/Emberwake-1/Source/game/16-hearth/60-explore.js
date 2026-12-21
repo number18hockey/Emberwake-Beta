@@ -166,7 +166,7 @@ function hWardenDm() { return 1 + hRareAdd('dm') + hHeirAdd('dm'); }
 function hWardenArm() { return hRareAdd('arm'); }
 function hWardenKey() { return HS && HS.mat ? Object.keys(HS.mat.made).join(',') + '|' + hHeirKey() : ''; }
 function hNightMul() { return HS ? hRareK('night') * hMoonNight() : 1; }
-function hEssExtra() { return hRareAdd('ess') + hVocK('ess'); }
+function hEssExtra() { return hRareAdd('ess'); }
 
 // ---------------- THE TOWN, FINDS ----------------
 // (8.4: each find of the satchel once it has been held, in the satchel's own order: its name and how many, where it comes

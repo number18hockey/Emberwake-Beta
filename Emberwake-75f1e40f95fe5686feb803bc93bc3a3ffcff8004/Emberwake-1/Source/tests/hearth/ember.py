@@ -11,7 +11,7 @@
 #   store), then a player who, every few seconds of the day, does what the goal on the card asks where it is a building,
 #   a soldier, a study or the fire (a step of the town: its first need that is a building), raises the fire whenever it
 #   can, keeps eight soldiers, puts up a home when the beds are full and a field when the food runs short, relights
-#   the fire after a sack, answers every question as a careful player would (peace taken, a path chosen) and brings
+#   the fire after a sack, answers every question as a careful player would (peace taken) and brings
 #   in by hand at most 60 wood, 30 stone and 6 iron a day (the day's gathering of the first-hour tests, flow2.py).
 #   What it leaves to the game: every raid (when, who, how many: the raid director as Phase 1 set it), the blood moons
 #   and their hordes, every fight (the warden never lifts a sword: soldiers and towers hold the town), the riders and
@@ -42,9 +42,9 @@ HOOK = r"""(() => { if (window._leg) return 1; window._leg = []; window._lcut = 
 QUIET = """(() => { window.hSitesTick = () => {}; window.hWayTick = () => {}; window.hWildTick = () => {};
   HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; for (const u of HU.list) if (u.team !== 0) u.gone = true;
   if (HS.raid) HS.raid = null; TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.banner = null; G.bannerQ.length = 0; G.says = []; G.sayCur = null; return 1; })()"""
-# what LEGACY should show, whole: the way of play, the path, the trials, the ember and its step, the button, each heirloom
-WANT = """(() => { const S = HS, H = S.heir, V = hVocOf(), out = [HMODE_D[hModeOf()], 'blood moons weathered: ' + (S.endg.moons | 0), 'rifts sealed: ' + (S.endg.sealed | 0), 'embers banked: ' + (H.embers | 0) + '.  ' + hEmberWorth(), hEmberStep(), H.done ? 'PASSED ON' : 'REKINDLE THE EMBER', 'HEIRLOOMS'];
-  if (V) out.push(hVocWords(V)); if (H.nr) out.push('New Realm+' + H.nr + ': the dark is ' + Math.round((hNrK() - 1) * 100) + '% stronger');
+# what LEGACY should show, whole: the way of play, the trials, the ember and its step, the button, each heirloom
+WANT = """(() => { const S = HS, H = S.heir, out = [HMODE_D[hModeOf()], 'blood moons weathered: ' + (S.endg.moons | 0), 'rifts sealed: ' + (S.endg.sealed | 0), 'embers banked: ' + (H.embers | 0) + '.  ' + hEmberWorth(), hEmberStep(), H.done ? 'PASSED ON' : 'REKINDLE THE EMBER', 'HEIRLOOMS'];
+  if (H.nr) out.push('New Realm+' + H.nr + ': the dark is ' + Math.round((hNrK() - 1) * 100) + '% stronger');
   for (const k in BALANCE_CONFIG.rekindle.heir) { const D = BALANCE_CONFIG.rekindle.heir[k], lv = hHeirLv(k), N = HHEIR_N[k]; out.push(N[0] + (lv ? ' ' + HROMAN[lv] : ''), N[1](D) + (lv ? ' (x' + lv + ')' : '')); }
   return out.filter(Boolean); })()"""
 
@@ -219,7 +219,7 @@ t.check("while no road is open, LEGACY's next step, with what is short: 'REKINDL
 
 
 # ---------------- LEGACY in the new realm, whole: at 1280x720 ----------------
-FULL = """(() => { const S = HS, E = S.endg, H = S.heir; S.fire = 4; S.fuel = 1; S.low = 0; S.voc = 'witch'; E.moons = 1; H.m4 = 1; E.sealed = 1; E.best = 1; for (const r of HRES) S.stock[r] = 0; S.told.night1 = 2;
+FULL = """(() => { const S = HS, E = S.endg, H = S.heir; S.fire = 4; S.fuel = 1; S.low = 0; E.moons = 1; H.m4 = 1; E.sealed = 1; E.best = 1; for (const r of HRES) S.stock[r] = 0; S.told.night1 = 2;
   for (let i = 0; i < 5; i++) tick(); TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.dialog = null; G.banner = null; G.bannerQ.length = 0; HUI.toasts.length = 0; return [hEmberRoad(), hEmberStep(), H.embers | 0]; })()"""
 r = t.js(FULL)
 on = ledger_legacy(t)

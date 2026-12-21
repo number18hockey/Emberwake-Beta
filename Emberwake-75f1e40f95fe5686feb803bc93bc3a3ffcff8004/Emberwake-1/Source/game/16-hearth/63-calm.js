@@ -156,7 +156,8 @@ function hCalmTitle(c, uw, uh) {
 
 // ---------------- sound ----------------
 // the game's own beeps, pops and chimes (square waves, little tunes) are traded for something quieter that could be
-// heard out of doors, or for nothing at all. ('' : silence)
+// heard out of doors, or for nothing at all, and its dying sweep for a body's fall. ('' : silence. The beasts and the
+// dead have voices of their own: 71-danger.js hCry)
 Object.assign(SFX, {
   tap() { noise(.025, .05, 2600, 1800, 1.4); },
   rustle() { noise(.16, .07, 4200, 2400, .8); noise(.12, .05, 3000, 2000, .8, 'bandpass', .07); },
@@ -164,8 +165,9 @@ Object.assign(SFX, {
   soft() { noise(.3, .06, 700, 300, .7, 'lowpass'); },
   thud0() { noise(.08, .09, 320, 120, .8, 'lowpass'); },
   dig() { noise(.07, .2, 1800, 700, 1.2); noise(.05, .12, 900, 400, 1, 'bandpass', .04); },
-  clink2() { noise(.05, .1, 5200, 3800, 3, 'bandpass'); tone('sine', 2100, 2050, .12, .03); }
+  clink2() { noise(.05, .1, 5200, 3800, 3, 'bandpass'); tone('sine', 2100, 2050, .12, .03); },
+  fall() { noise(.16, .3, 520, 90, .9, 'lowpass'); noise(.1, .16, 380, 80, .9, 'lowpass', .09); noise(.12, .05, 1400, 600, 1, 'bandpass', .02); }   // (a body that falls: a thud, and nothing like a note)
 });
-const HSFX_SWAP = { ui: 'tap', deny: 'thud0', pickup: 'rustle', craft: 'knock', place: 'knock', quest: '', newmove: '', chime: '', tele: '', bolt: '', jump: '', heal: 'soft', shrine: 'fire',
+const HSFX_SWAP = { die: 'fall', ui: 'tap', deny: 'thud0', pickup: 'rustle', craft: 'knock', place: 'knock', quest: '', newmove: '', chime: '', tele: '', bolt: '', jump: '', heal: 'soft', shrine: 'fire',
   mine: 'dig', clink: 'clink2', crit: 'hit', perfect: 'clang', charged: '', charge: '', reflect: 'clang', hit2: 'hit', wave: '', cast: '', hexed: '', rite: '', anvil: 'clang', chisel: 'dig' };
 function hSfxSwap(n) { const s = HSFX_SWAP[n]; return s === undefined ? n : s; }

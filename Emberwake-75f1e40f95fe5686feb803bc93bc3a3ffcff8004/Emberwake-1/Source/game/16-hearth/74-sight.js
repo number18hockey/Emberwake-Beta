@@ -1,15 +1,14 @@
 // ============================================================
 //  16-hearth/74-sight.js: fights you can see (brief 3.8)
-//  The tree tops fade about the warden, about anyone in a fight and about whoever is under the pointer. Whoever is
-//  under the leaves (or behind a wall) is outlined through them by side: the warden warm, yours cool, foes red; and every
-//  foe has a red ring underfoot (no raider wears the warden's teal). After dark the warden carries a warm light, and
-//  every raider a torch. Damage numbers spread about the one struck, the same number on the same one is merged and
+//  The tree tops fade about the warden, about anyone in a fight, about any foe near the warden and about whoever is
+//  under the pointer. Whoever is under the leaves (or behind a wall) is seen faintly through them, in their own colours:
+//  no outline, no colour by side and no ring underfoot (kept plain; no raider wears the warden's teal). After dark the
+//  warden carries a warm light, and every raider a torch. Damage numbers spread about the one struck, the same number on the same one is merged and
 //  counted ('12 ×3'), only so many show at once, and the warden's own wounds stand to its own side. A fight of yours out
-//  of view pulses on the corner map and has an arrow at the edge of the screen; a blow on the warden from a foe near or
-//  past the edge of the screen flashes a marker there, pointing at who struck. Every number: BALANCE_CONFIG.view.
+//  of view pulses on the corner map; no arrow at the edge of the screen points to it, and no marker there to a blow from
+//  past the edge (kept plain: hSightHud is no longer drawn). Every number: BALANCE_CONFIG.view.
 // ============================================================
-const HSIGHT = { focus: [], tall: [], lots: [], fights: [], edge: [], rings: new Map(), alpha: new Map() };   // (lots: 8.8, hCanopyLot)
-const HSIL_OFF = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const HSIGHT = { focus: [], tall: [], lots: [], fights: [], edge: [], alpha: new Map() };   // (lots: 8.8, hCanopyLot)
 function hSightBegin() { HSIGHT.fights.length = 0; HSIGHT.edge.length = 0; HSIGHT.alpha.clear(); hSightGlyphs(); }
 // three small glyphs for the font: the times sign of a merged number, and the full and the empty mark of a foe's threat
 function hSightGlyphs() {
@@ -23,11 +22,13 @@ function hSightGlyphs() {
 
 // ---------------- the canopy ----------------
 // who the leaves are cut away about: the warden, whoever is in a fight (struck or striking lately, or winding up a blow),
-// and whoever is under the pointer. Gathered once a frame, before anything is drawn (14-view.js)
+// any foe within canopy.foe of the warden that is not lying unseen (so it is seen whole, in its own colours: nobody is
+// outlined), and whoever is under the pointer. Gathered once a frame, before anything is drawn (14-view.js)
 function hSightFocus() {
-  const F = HSIGHT.focus, u = HU.cmd, C = BALANCE_CONFIG.view.canopy, t = HU.t; F.length = 0; HSIGHT.tall.length = 0;
-  if (u && !u.hid && !u.dead) F.push(u.x, u.y - 8);
-  for (const q of HU.list) if (q.onScreen && q !== u && !q.dead && !q.hid && (q.st === 'wind' || t - (q.hurtT === undefined ? -1e9 : q.hurtT) < C.fight || t - (q.hitT === undefined ? -1e9 : q.hitT) < C.fight)) F.push(q.x, q.y - 8);
+  const F = HSIGHT.focus, u = HU.cmd, C = BALANCE_CONFIG.view.canopy, t = HU.t, me = u && !u.hid && !u.dead; F.length = 0; HSIGHT.tall.length = 0;
+  if (me) F.push(u.x, u.y - 8);
+  const near = q => me && !q.lurk && hFoeSide(q) && abs(q.x - u.x) < C.foe && abs(q.y - u.y) < C.foe && hypot(q.x - u.x, q.y - u.y) < C.foe;
+  for (const q of HU.list) if (q.onScreen && q !== u && !q.dead && !q.hid && (q.st === 'wind' || t - (q.hurtT === undefined ? -1e9 : q.hurtT) < C.fight || t - (q.hitT === undefined ? -1e9 : q.hitT) < C.fight || near(q))) F.push(q.x, q.y - 8);
   const h = TOWN.hoverUnit; if (h && !h.dead) F.push(h.x, h.y - 8);
   // (8.8) and every building in sight, whose picture the leaves in front of it are cut away from: [left, right, foot]
   // each, pad pixels wider each way (view.lots). Leaves never hide a building, chosen, under the pointer or not
@@ -55,7 +56,7 @@ function hCanopyA(t, s) {
   if (m) { m[0] = a; m[1] = HU.t; } else { if (M.size > 600) for (const [k, v] of M) if (HU.t - v[1] > 90) M.delete(k); M.set(key, [a, HU.t]); }
   return a;
 }
-// a tall thing as it is drawn: faded where it should be, and noted, so that whoever it stands in front of is outlined
+// a tall thing as it is drawn: faded where it should be, and noted, so that whoever it stands in front of is seen through it
 function hSightTall(c, t, s) {
   const a = hCanopyA(t, s), X = t[1] - s.ax, Y = t[0] - s.h;
   if (a < .995) { c.globalAlpha = a; c.drawImage(s.cv, X, Y); c.globalAlpha = 1; } else c.drawImage(s.cv, X, Y);
@@ -63,44 +64,22 @@ function hSightTall(c, t, s) {
 }
 
 // ---------------- by side ----------------
-// a foe of yours: of another side, not at peace with you, and not the small beasts of the field
+// a foe of yours: of another side, not at peace with you, and not the small beasts of the field. (Known, never shown:
+// no outline in a side's colour and no ring underfoot mark one out. Kept plain)
 const hFoeSide = q => q.team !== 0 && !q.prey && !HU.truce[q.team] && !(q.safeT > HU.t);
-// the colour a figure is outlined in: the warden warm, yours cool, foes red (none for the rest)
-function hSightSide(q) { const V = BALANCE_CONFIG.view.side; return q === HU.cmd ? V.me : q.team === 0 ? V.ours : hFoeSide(q) ? V.foe : null; }
-// a figure's picture as one flat colour (made once for each picture and colour)
-function hSilOf(s, col) {
-  const m = s.sil || (s.sil = {}); let cv = m[col];
-  if (!cv) { const [c, x] = mk(s.cv.width, s.cv.height); x.drawImage(s.cv, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); cv = m[col] = c; }
-  return cv;
-}
-// a figure's outline in its side's colour: the flat picture a pixel out each way (the body is drawn over it after)
-function hUnitSil(c, u, x, y, col, a) {
-  const L = u.look; if (!L) return; const fr = hFrameOf(u), s = hFigure(L, fr[0], fr[1], false), sv = hSilOf(s, col), up = u.fly ? 18 + sin((HU.t + u.id * 9) * .05) * 2 : 0, cr = u.crouch && !u.dead ? hCrouchK(u) : 0;
-  c.globalAlpha = a; c.save(); c.translate(round(x), round(y - up));
-  if (u.fly) c.rotate(u.ang); else if (u.face < 0 || cr) c.scale((u.face < 0 ? -1 : 1) * (1 + cr * .12), 1 - cr * .26);
-  for (const o of HSIL_OFF) c.drawImage(sv, -s.ox + o[0], -s.oy + o[1]);
-  c.restore(); c.globalAlpha = 1;
-}
 // how much of a body (12 wide, its feet at x, y) the tall things drawn in front of it still hide: the most opaque of them
 // (0: none in front of it)
 function hSightCover(x, y) { let a = 0; for (const T of HSIGHT.tall) if (T[5] > a && T[4] > y + 1 && x + 6 > T[0] && x - 6 < T[0] + T[2] && y > T[1]) a = T[5]; return a; }
 // whoever stands behind a tree or a wall is still seen through it, faintly (14-view.js). Under leaves that have faded about
 // them (the warden, a fight, the pointer), whole over them: several faded tops one over another would hide them still.
-// Under leaves that have not faded, outlined by side, the body faint within
+// Under leaves that have not faded, the body faint within them (view.through), in its own colours: a wolf in the trees
+// is a grey wolf half seen, never a red shape
 function hSightThrough(c, list, al) {
-  const u = HU.cmd;
+  const gh = BALANCE_CONFIG.view.through;
   for (const e of list) {
-    if (e[1] !== 1) continue; const q = e[2]; if (q.dead) continue; const x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al), cov = hSightCover(x, y), gh = q === u || q.team === 0 ? .5 : .4;
-    if (cov > .5) { const col = hSightSide(q); if (col) hUnitSil(c, q, x, y, col, .9); hUnitDraw(c, q, x, y, gh); }
-    else hUnitDraw(c, q, x, y, cov > 0 ? 1 : gh);
+    if (e[1] !== 1) continue; const q = e[2]; if (q.dead) continue; const x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al), cov = hSightCover(x, y);
+    hUnitDraw(c, q, x, y, cov > 0 && cov <= .5 ? 1 : gh);
   }
-}
-// a red ring underfoot for every foe (fainter while it lies calm): drawn with the figure, under it (13-figures.js)
-function hFoeRim(c, u, X, y) {
-  if (u.dead || u.st === 'down' || u.fly || !hFoeSide(u)) return; const V = BALANCE_CONFIG.view.side, w = max(5, round(u.r * (u.look && u.look.man ? 1.5 : 2))), ry = max(2, round(w * .42));
-  let cv = HSIGHT.rings.get(w);
-  if (!cv) { const [k, x] = mk(w * 2 + 3, ry * 2 + 3); x.fillStyle = V.foe; for (let i = 0; i < 56; i++) { const a = i / 56 * TAU; x.fillRect(round(w + 1 + cos(a) * w), round(ry + 1 + sin(a) * ry), 1, 1); } cv = k; HSIGHT.rings.set(w, cv); }
-  const a0 = c.globalAlpha; c.globalAlpha = a0 * V.rim * (u.calm ? .5 : 1); c.drawImage(cv, X - w - 1, round(y) - ry - 1); c.globalAlpha = a0;
 }
 
 // ---------------- the night ----------------

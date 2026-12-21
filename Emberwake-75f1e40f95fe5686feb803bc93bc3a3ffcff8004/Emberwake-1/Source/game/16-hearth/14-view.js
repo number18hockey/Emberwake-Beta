@@ -102,7 +102,7 @@ function hearthRenderOver(al) {
     else e[2]();
     if (P && li === P.j - 1) { hStripShut(ctx); P = HSTRIP.plans[++pi]; }
   }
-  // whoever stands behind a tree or a wall is still seen through it, faintly; and under the leaves, outlined by side (74-sight.js)
+  // whoever stands behind a tree or a wall is still seen through it, faintly, in their own colours (74-sight.js)
   hSightThrough(ctx, list, al);
   hTeleOver(ctx, al);   // (a captain's great blow, over the bodies: 50-combat.js)
   hFxDraw(ctx, al); if (!plain) hAirUnder(ctx, al);   // (the mist, the ash on the wind: 33-witch-air.js)
