@@ -21,7 +21,7 @@ const HKIT = {
   club: { reach: 14, arc: .9, wind: 14, rec: 18, dmg: 8, kb: 2, snd: 'swing' },
   torch: { reach: 13, arc: .8, wind: 13, rec: 17, dmg: 6, kb: 1, snd: 'swing2', burn: 1 },
   knife: { reach: 11, arc: .7, wind: 7, rec: 11, dmg: 6, kb: .6, snd: 'swing2', stab: 1 },
-  bite: { reach: 11, arc: .8, wind: 8, rec: 20, dmg: 8, kb: 1, lunge: 2.4 },
+  bite: { reach: 11, arc: .8, wind: BALANCE_CONFIG.beasts.bite.wind, rec: BALANCE_CONFIG.beasts.bite.rec, dmg: 8, kb: 1, lunge: 2.4 },   // (a bite long enough to read: BALANCE_CONFIG.beasts)
   gore: { reach: 13, arc: .6, wind: 11, rec: 28, dmg: 13, kb: 4.2, lunge: 3.2, charge: 1 },
   maul: { reach: 17, arc: 1.2, wind: 21, rec: 25, dmg: 22, kb: 3.6, snd: 'heavy', cleave: 1, heavy: 1 },
   claw: { reach: 12, arc: .85, wind: 15, rec: 21, dmg: 9, kb: 1, snd: 'swing2' },
@@ -34,13 +34,15 @@ function hUnit(o) {
     nerve: 60, mor: 60, st: 'idle', stT: 0, cd: 0, aa: 0, tgt: null, mx: null, my: null, kx: 0, ky: 0, path: null, pi: 0, pathT: 0, gx: 0, gy: 0, stuck: 0,
     sq: null, sx: 0, sy: 0, sa: 0, flee: 0, dead: false, gone: false, deadT: 0, walk: 0, moving: 0, flash: 0, blk: null, brace: 0, calm: 0, fly: 0, look: null, brain: null, name: ''
   }, o);
-  u.px = u.x; u.py = u.y; if (!o.mor) u.mor = u.nerve; HU.list.push(u); return u;
+  u.px = u.x; u.py = u.y; if (!o.mor) u.mor = u.nerve; hDiffFoe(u); HU.list.push(u); return u;   // (how hard the country is: 73-difficulty.js)
 }
 const hAlive = u => !!u && !u.dead && !u.gone && u.st !== 'down';
 const hDist = (a, b) => hypot(a.x - b.x, a.y - b.y);
 // who is whose enemy. The wild is nobody's until it is roused (calm); someone creeping through a wood is not seen until close;
-// and a warden you have a truce with is not your enemy, nor you theirs (HU.truce, by team)
-function hHostile(u, o, d) { return o.team !== u.team && !o.calm && !u.calm && !(HU.truce[o.team] && u.team === 0) && !(HU.truce[u.team] && o.team === 0) && !(o.sneak && d > 46 && hKindAt(o.x, o.y) === HK.wood); }
+// and a warden you have a truce with is not your enemy, nor you theirs (HU.truce, by team). Nobody may choose a warden
+// just woken, in the keep or on the road home (safeT), and a raid's people do not look for one who hides or has left the
+// town behind (noRaid): 64-waking.js
+function hHostile(u, o, d) { return o.team !== u.team && !o.calm && !u.calm && !(o.safeT > HU.t) && !(o.noRaid && u.raid) && !(HU.truce[o.team] && u.team === 0) && !(HU.truce[u.team] && o.team === 0) && !(o.sneak && d > 46 && hKindAt(o.x, o.y) === HK.wood) && !hWayQuietSpare(u, o); }   // (the quiet road's walkers: 49-wayside.js)
 // ---------------- who is near whom ----------------
 function hGridBuild() {
   const U = HU; if (!U.grid) { U.gw = HC.W >> 5; U.gh = HC.H >> 5; U.grid = new Array(U.gw * U.gh); } for (const i of U.used) U.grid[i].length = 0; U.used.length = 0;
@@ -66,6 +68,7 @@ function hUnitsTick() {
   const U = HU; U.t++; hGridBuild(); let gone = false;
   for (const u of U.list) {
     u.px = u.x; u.py = u.y; if (u.gone) { gone = true; continue; } if (u.dead) { if (++u.deadT > 1500) u.gone = true; continue; }
+    if (u.pup) { hCoPupTick(u); continue; }   // (moved by another game: a friend's warden here, or the host's people in a friend's game. 98-together.js)
     if (u.onlineRemote) {
       const dx = u.netX - u.x, dy = u.netY - u.y;
       u.x += dx * .35; u.y += dy * .35;
@@ -86,18 +89,21 @@ function hUnitTick(u) {
   else if (u.st === 'wind') { if (--u.stT <= 0) hStrike(u); }
   else if (u.st === 'rec') { if (--u.stT <= 0) { u.st = 'idle'; u.cd = max(u.cd, round((2 + Math.random() * 12) * (1.5 - u.skill))); } }
   u.mx = null; u.pace = 1; u.brace = 0;
-  if (u.flee > 0) hFleeStep(u); else if (u.brain) u.brain(u);
+  if (u.rout) hRoutStep(u); else if (u.flee > 0) hFleeStep(u); else if (u.brain) u.brain(u);   // (4.15: routed, off the map: 7-raids.js)
   if (HWITCH.zones.length) hWitchDodge(u);   // (something about to land where they stand: out of it, if they see it in time)
   if (u.nerve < 900 && (HU.t + u.id) % 20 === 0) hMorale(u);
   hMove(u);
 }
+// two of one side both at close quarters with their foes stand a little further apart, so that each is seen as a shape of
+// its own (3.8, view.crowd); marching or standing in rank they keep their places (16-squads.js: 11 px)
+function hCrowded(u, o) { const C = BALANCE_CONFIG.view.crowd, a = u.tgt, b = o.tgt; return !!(a && b && !a.dead && !b.dead && hypot(u.x - a.x, u.y - a.y) < C.near && hypot(o.x - b.x, o.y - b.y) < C.near); }
 function hMove(u) {
   let vx = 0, vy = 0, want = 0; const K = u.st === 'stun' ? 0 : u.st === 'wind' ? (u.lung ? 0 : .25) : u.st === 'rec' ? .45 : u.st === 'roll' || u.st === 'guard' ? 0 : 1;
-  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * hTreePaceK(u) * K * (u.lame > HU.t ? .55 : 1) * (u.haste > HU.t ? 1.22 : 1) * (u.team === 0 && HWAY.kept ? hWayPace(u) : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
+  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * hTreePaceK(u) * K * (u.lame > HU.t ? .55 : 1) * (u.limp && u.hp < u.maxhp * BALANCE_CONFIG.beasts.limp.at ? BALANCE_CONFIG.beasts.limp.pace : 1) * (u.haste > HU.t ? 1.22 : 1) * (u.team === 0 && HWAY.kept ? hWayPace(u) : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
   if (u.dash) { vx += u.dash[0]; vy += u.dash[1]; if (--u.dash[2] <= 0) u.dash = null; }
   // bodies do not pass through one another
   if (!u.ghost) hNear(u.x, u.y, 14, o => {
-    if (o === u || o.dead || o.st === 'down' || o.fly !== u.fly || o.ghost) return; const dx = u.x - o.x, dy = u.y - o.y, d = hypot(dx, dy), m = u.r + o.r + (o.team === u.team ? 1.5 : 0);
+    if (o === u || o.dead || o.st === 'down' || o.fly !== u.fly || o.ghost) return; const dx = u.x - o.x, dy = u.y - o.y, d = hypot(dx, dy), m = u.r + o.r + (o.team === u.team ? (hCrowded(u, o) ? BALANCE_CONFIG.view.crowd.gap : 1.5) : (o.tgt === u || u.tgt === o) && !u.cap && !o.cap ? BALANCE_CONFIG.view.crowd.foe : 0);
     if (d < m && d > .01) { const k = (m - d) * (o.team === u.team ? .2 : .42) * min(2, o.mass / u.mass); vx += dx / d * k; vy += dy / d * k; } else if (d <= .01) { vx += hh(u.id, o.id, 3) - .5; vy += hh(o.id, u.id, 4) - .5; }
   });
   vx += u.kx; vy += u.ky; u.kx *= .78; u.ky *= .78; if (abs(u.kx) < .05) u.kx = 0; if (abs(u.ky) < .05) u.ky = 0;
@@ -105,7 +111,18 @@ function hMove(u) {
   if (vx || vy) {
     HSWIM.me = u === HU.cmd;   // (the warden alone may go into deep water: 66-lands.js)
     if (u.fly || hFree(u.x, u.y, u.r, u.team)) { u.x += vx; u.y += vy; }   // (in the air, or already inside something: nothing holds them)
-    else { let b = hFree(u.x + vx, u.y, u.r, u.team); if (!b) u.x += vx; else if (b !== 1) u.blk = b; else u.blkT = 1; b = hFree(u.x, u.y + vy, u.r, u.team); if (!b) u.y += vy; else if (b !== 1) u.blk = b; else u.blkT = 1; }   // (what held them: a thing that stands there, or the ground itself)
+    else {
+      let mv = 0, b = hFree(u.x + vx, u.y, u.r, u.team); if (!b) { u.x += vx; if (abs(vx) >= .05) mv = 1; } else if (b !== 1) u.blk = b; else u.blkT = 1; b = hFree(u.x, u.y + vy, u.r, u.team); if (!b) { u.y += vy; if (abs(vy) >= .05) mv = 1; } else if (b !== 1) u.blk = b; else u.blkT = 1;   // (what held them: a thing that stands there, or the ground itself)
+      // (2.14: held on one axis with nothing asked on the other, they slide along the thing: toward whichever side of it
+      // is nearer open ground. And held for a while with a direction pressed, a nudge sets them free)
+      if (u === HU.cmd && (u.blk || u.blkT) && want) { const M = BALANCE_CONFIG.move, sp = max(.6, want * .7);
+        if (abs(vy) < .05 && abs(vx) >= .05) { const up = !hFree(u.x, u.y - sp, u.r, u.team), dn = !hFree(u.x, u.y + sp, u.r, u.team); if (up && (!dn || (u.blk && u.y - u.blk.y0 < u.blk.y1 - u.y))) u.y -= sp; else if (dn) u.y += sp; }
+        else if (abs(vx) < .05 && abs(vy) >= .05) { const lf = !hFree(u.x - sp, u.y, u.r, u.team), rt = !hFree(u.x + sp, u.y, u.r, u.team); if (lf && (!rt || (u.blk && u.x - u.blk.x0 < u.blk.x1 - u.x))) u.x -= sp; else if (rt) u.x += sp; }
+        // (held on both: the corner of a thing, met aslant. They step clear of it by the shortest way, and the next step slides)
+        else if (!mv && u.blk && u.blk.x1 !== undefined) { const b = u.blk, es = [[-(u.x + u.r - b.x0), 0], [b.x1 - (u.x - u.r), 0], [0, -(u.y + u.r - b.y0)], [0, b.y1 - (u.y - u.r)]].sort((p, q) => (abs(p[0]) + abs(p[1])) - (abs(q[0]) + abs(q[1])));
+          for (const [ex, ey] of es) { const X = u.x + sign(ex) * min(sp, abs(ex) + .5), Y = u.y + sign(ey) * min(sp, abs(ey) + .5); if (!hFree(X, Y, u.r, u.team)) { u.x = X; u.y = Y; break; } } }
+        if (u.stuck >= M.unstick) { for (const [ox, oy] of [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) { const X = u.x + ox * M.nudge, Y = u.y + oy * M.nudge; if (!hFree(X, Y, u.r, u.team) && !hFree(X + vx, Y + vy, u.r, u.team)) { u.x = X; u.y = Y; u.stuck = 0; break; } } } }
+    }
     if (!hInCountry(u.x, u.y, 4)) { u.x = clamp(u.x, HC.x0 + 5, HC.x0 + HC.W - 5); u.y = clamp(u.y, HC.y0 + 5, HC.y0 + HC.H - 5); }
     HSWIM.me = false;
   }
@@ -187,7 +204,7 @@ function hStrike(u) {
   const K = HKIT[u.kit], a = u.aa; u.st = 'rec'; u.stT = round(K.rec * (u.fast || 1)); u.struck = HU.t;
   if (u.setp) { u.setp = 0; u.hitMul = 0; return; }   // (a captain's great blow is its own, and lands with its mark: 51-siege.js)
   const canDamageTarget = o => onlineCanBuild() || !!o && o.team === 1 && !!(o.kind || o.beast);
-  if (K.range) { const t = u.atkT; if (hAlive(t) && canDamageTarget(t)) { hShoot(u, t, K); if (u.twin && (u.shots = (u.shots | 0) + 1) % 3 === 0) hShoot(u, t, K); } else if (u.aimAt && onlineCanBuild()) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); u.hitMul = 0; return; }
+  if (K.range) { const t = u.atkT; if (hAlive(t) && canDamageTarget(t)) { hShoot(u, t, K); if (u.twin && (u.shots = (u.shots | 0) + 1) % 3 === 0) hShoot(u, t, K); } else if (u.hack && u.hackT > HU.t && onlineCanBuild() && hBlockNear(u, u.hack, 14)) hHackBlock(u, u.hack, K.dmg * u.dm * BALANCE_CONFIG.raid.commit.bowHack); else if (u.aimAt && onlineCanBuild()) hShootAt(u, u.aimAt[0], u.aimAt[1], K, null); u.hitMul = 0; return; }   // (a bow at a gate with nobody to shoot: 16-squads.js)
   if (K.lunge) { u.dash = [cos(a) * K.lunge, sin(a) * K.lunge, 5]; }
   const reach = K.reach + (K.lunge ? K.lunge * 3 : 0) + (u.rch || 0), hits = []; hFx('slash', u.x + cos(a) * 6, u.y + sin(a) * 6 - 9, { a, r: reach, arc: K.arc, life: 8, team: u.team, col: hRuneSlash(u) });
   hNear(u.x, u.y, reach + 10, o => {
@@ -203,6 +220,10 @@ function hStrike(u) {
   u.hitMul = 0; u.charging = 0; if (u.onStrike) u.onStrike(u, any);
 }
 const hBlockNear = (u, b, R) => u.x > b.x0 - R && u.x < b.x1 + R && u.y > b.y0 - R && u.y < b.y1 + R;
+// (held by the wall right beside a shut gate, it is the gate that is in their way: the ground names the first thing it meets,
+// and at a gate's edge that is the wall. Without this one who came up to the gate's corner stood pressed on the wall while
+// the others broke the gate, the more often the wider the town: brief 5, room to breathe)
+function hGateBeside(u) { const b = u.blk; if (!b || b.hurt || !HC.gates) return null; for (const k in HC.gates) { const g = HC.gates[k]; if (g && g.hurt && !g.open && (g.own | 0) !== u.team && hBlockNear(u, g, u.r + 2)) return g; } return null; }
 function hHackBlock(u, b, dmg) { hFx('spark', clamp(u.x, b.x0, b.x1), clamp(u.y, b.y0, b.y1) - 8, { life: 8 }); if (u.onScreen) sfx('chop', 90); if (b.hurt) b.hurt(b, dmg, u); }
 // what a blow does to the one it lands on. o.arrow: it came through the air (from the angle o.ang)
 function hHit(a, v, dmg, o) {
@@ -211,33 +232,35 @@ function hHit(a, v, dmg, o) {
   o = o || {}; const K = o.kit || HKIT.fist, from = o.arrow ? o.ang + PI : atan2((a ? a.y : v.y) - v.y, (a ? a.x : v.x + 1) - v.x);
   let rel = from - v.ang; rel = abs(atan2(sin(rel), cos(rel)));   // 0: the blow comes from where they are looking
   const rear = rel > 2.1, side = !rear && rel > 1.15, big = v.mass > 1.6; let blocked = false, word = '';
-  if (v.inv > 0) return 0;
+  if (v.inv > 0 || (a && a.rout)) return 0;   // (a raider who has run deals nothing more: 4.15)
+  hAnswerHit(a, v, K);   // (a raider counts the warden's spells on him; a fire-raiser turns on whoever strikes it: 77-answer.js)
   // a set pike stops a charge, and the charger takes the point
   if (v.sq && o.arrow) v.sq.arrT = HU.t + 150;   // (arrows are falling on them: shields up)
   // a set pike stops a charge, and the charger takes the point (deeper from a champion, and from pikes set together)
   if (a && a.charging && !o.arrow && v.brace && HKIT[v.kit].pike && rel < .95) { hHit(v, a, HKIT[v.kit].dmg * v.dm * (v.impale ? 2.4 : 1.7) * (v.sq && v.sq.setT > HU.t ? 1.3 : 1), { kit: HKIT[v.kit] }); a.charging = 0; hFx('spark', v.x + cos(v.ang) * 10, v.y + sin(v.ang) * 10 - 8, { life: 8 }); return 0; }
-  if (v.guard && rel < 1.25 && !o.pierce) { blocked = true; word = v.guardT < 9 ? 'PARRY' : ''; if (word && a && !o.arrow) { a.st = 'stun'; a.stT = 46; } }
+  if (v.guard && rel < 1.25 && !o.pierce && !hGuardOpen(v)) { blocked = true; word = v.guardT < 9 && !(v.stam <= 1) ? 'PARRY' : ''; if (word && a && !o.arrow) { a.st = 'stun'; a.stT = 46; } }   // (out of breath, the guard parries nothing: 3.2)
   else if (v.wsh && o.arrow && rel < 1.1 && !o.pierce && v.st !== 'stun' && Math.random() < BALANCE_CONFIG.combat.shield.arrow) blocked = true;   // (the warden's shield takes an arrow from in front: 50-combat.js)
-  else if (v.sh > 0 && !rear && v.st !== 'stun' && v.st !== 'wind' && !o.pierce) { let c = v.sh * (side ? .45 : 1) * (v.brace ? 1.4 : 1) * (o.arrow ? 1.35 : 1) * (K.heavy ? .55 : 1) * (v.line ? 1.15 : 1); if (Math.random() < min(.92, c)) blocked = true; if (blocked && v.riposte && a && !o.arrow && !K.heavy && a.st !== 'stun' && Math.random() < .5) { a.st = 'stun'; a.stT = 30; word = 'RIPOSTE'; } }
-  if (blocked) { dmg *= o.arrow ? 0 : K.heavy ? .4 : .12; hFx('spark', v.x + cos(from) * 5, v.y + sin(from) * 5 - 10, { life: 7 }); if (v.onScreen) sfx(o.arrow ? 'thud' : 'clang', 70); if (word && v.onScreen) hPopAt(v.x, v.y - 26, word, '#8ff5e6'); if (v.guard) v.stam = max(0, v.stam - (K.heavy ? 34 : 16) * (v.wsh ? BALANCE_CONFIG.combat.shield.guard : 1)); }
+  else if (v.sh > 0 && !rear && v.st !== 'stun' && v.st !== 'wind' && !o.pierce && !hGuardOpen(v)) { let c = v.sh * (side ? .45 : 1) * (v.brace ? 1.4 : 1) * (o.arrow ? 1.35 : 1) * (K.heavy ? .55 : 1) * (v.line ? 1.15 : 1); if (Math.random() < min(.92, c)) blocked = true; if (blocked && v.riposte && a && !o.arrow && !K.heavy && a.st !== 'stun' && Math.random() < .5) { a.st = 'stun'; a.stT = 30; word = 'RIPOSTE'; } }
+  if (blocked) { dmg *= max(v.guard && v.stam <= 1 ? BALANCE_CONFIG.combat.breath.weak : 0, o.arrow ? 0 : K.heavy ? .4 : K === HKIT.bite && v.guard && !word ? BALANCE_CONFIG.beasts.guard : .12); hFx('spark', v.x + cos(from) * 5, v.y + sin(from) * 5 - 10, { life: 7 }); if (v.onScreen) sfx(o.arrow ? 'thud' : 'clang', 70); if (word && v.onScreen) hPopAt(v.x, v.y - 26, word, '#8ff5e6'); if (v.guard) hGuardCost(v, K); if (o.arrow && K.spell && a === HU.cmd) hSpellBlocked(v); }   // (a bolt of the warden's taken on a shield: BLOCKED, and enough of them break the guard. 75-spells.js)   // (a weak guard, out of breath; what a blow on the guard costs: 72-breath.js)
   else {
     if (v.dodge && v.st !== 'stun' && v.st !== 'wind' && Math.random() < v.dodge) { if (v.onScreen) hPopAt(v.x, v.y - 26, 'DODGE', '#8fd0d8'); return 0; }   // (a scout who is not there when it lands)
     if (o.arrow && v.sq && v.sq.wallT > HU.t) dmg *= .35;   // (behind a shield wall)
     if (rear) dmg *= K.stab ? (a && a.cutter ? 3.2 : 2.4) : 1.6; else if (side) dmg *= 1.25;
     if (a && a.charging) { dmg *= 1.5; a.charging = 0; if (!big) { v.st = 'stun'; v.stT = 22; } }
-    if (o.arrow && hKindAt(v.x, v.y) === HK.wood && Math.random() < .35) { hFx('spark', v.x, v.y - 12, { life: 5 }); return 0; }
+    if (o.arrow && !K.spell && hKindAt(v.x, v.y) === HK.wood && Math.random() < .35) { hFx('spark', v.x, v.y - 12, { life: 5 }); return 0; }
     dmg *= 1 - v.arm; if (a && a.sunder && v.arm > 0) v.arm = max(0, v.arm - .04);   // (an axe that knows how: each blow strips some of it)
     if (a && a.team === 0 && v.team !== 0 && !o.arrow && v.ws && v.ws.chill > HU.t && (K.heavy || a.hitMul > 1.5)) dmg = hShatter(a, v, dmg);   // (chilled, and a heavy blow: it breaks. 50-combat.js)
   }
   dmg *= hTreeHitK(a, v);   // (a shield wall; mantlets under a stronghold's bows: 46-trees.js)
   dmg = max(0, hWitchDmg(a, v, dmg, o, blocked)); v.hp -= dmg; v.flash = 5; v.hurtBy = a; v.hurtT = HU.t; if (a && a.team !== v.team) v.calm = 0;   // (hWitchDmg: hexes, chants, wards, runes, what it is weak to: 28-witch.js)
+  hSightHit(a, v);   // (who struck last; a fight of yours, out of view; a blow on the warden from the edge of the screen: 74-sight.js)
   if (!blocked) {
     const kb = (K.kb || 1) / v.mass; v.kx += -cos(from) * kb; v.ky += -sin(from) * kb;
-    if (K.heavy && !big && v.st !== 'down') { v.st = 'stun'; v.stT = 16; } else if (v.st === 'wind' && dmg > v.maxhp * .16 && !big) { v.st = 'stun'; v.stT = 9; }
+    if (K.heavy && !big && v.st !== 'down') { v.st = 'stun'; v.stT = 16; } else if (K.stone && v.st === 'wind' && !big && v.hp > 0) { v.st = 'stun'; v.stT = BALANCE_CONFIG.combat.stone.flinch; } else if (v.st === 'wind' && dmg > v.maxhp * .16 && !big && !(v.dart > HU.t && BALANCE_CONFIG.beasts.commit)) { v.st = 'stun'; v.stT = 9; }   // (a beast on its dart bites through a light blow: 3.1. A stone in the face puts a drawn bow off its shot: 3.2)
     v.mor -= dmg / v.maxhp * 42 + (rear ? 7 : side ? 3 : 0);
     hFx('hit', v.x, v.y - 10, { life: 9, a: from + PI, col: v.blood || '#c9423a' }); if (v.onScreen) sfx(dmg > 14 ? 'hit2' : 'hit', 45);
     const hard = a === HU.cmd && (a.hitMul > 1.5 || rear || v.hp <= 0);   // (a finishing blow, one from behind, or the last: big, and a moment's stop)
-    if (a === HU.cmd || v === HU.cmd) hPopAt(v.x + (Math.random() - .5) * 6, v.y - 24, String(max(1, round(dmg))) + (rear ? '!' : ''), v === HU.cmd ? '#ff9a8a' : rear ? '#ffd35a' : '#fff1a8', { dmg: 1, big: hard });
+    if (a === HU.cmd || v === HU.cmd) hDmgPop(v, max(1, round(dmg)), v === HU.cmd ? '#ff9a8a' : rear ? '#ffd35a' : '#fff1a8', { big: hard, rear });   // (spread about them, the same number counted, the warden's own to its side: 74-sight.js)
     if (a === HU.cmd && G.shake < 2) G.shake = min(3, G.shake + (K.heavy ? 2 : .8));
     if (hard && !(typeof calmOn === 'function' && calmOn())) G.hitstop = max(G.hitstop | 0, v.hp <= 0 ? 4 : 3);
   }
@@ -251,7 +274,7 @@ function hFell(u, by) {
   hNear(u.x, u.y, 90, o => { if (!hAlive(o) || o === u || hDist(o, u) > 90) return; if (o.team === u.team) o.mor -= u.cap ? 22 : 8; else if (!o.calm) o.mor = min(100, o.mor + 4); });
   if (by && by.onKill) by.onKill(by, u);
   if (u.onFall && u.onFall(u, by)) return;   // (some are only down: their fate hangs a while)
-  u.dead = true; u.deadT = 0; if (u.onScreen) sfx(u.dieSnd || 'die', 80); if (u.onDie) u.onDie(u, by); if (by && by.team === 0) HU.kills++;
+  u.dead = true; u.deadT = 0; if (u.onScreen) sfx(u.dieSnd || 'die', 80); if (u.onDie) u.onDie(u, by); if (by && by.team === 0) HU.kills++; hCraftFell(u, by);   /* (U.2: a foe felled by your own hand: 98-craft.js) */
 }
 // ---------------- arrows, and whatever else is thrown ----------------
 function hShoot(u, t, K) {
@@ -274,10 +297,10 @@ function hProjTick() {
     if (p.K && p.K.spell) { if (hWitchFly(p, p.t >= p.n)) P.splice(i, 1); continue; }   // (a spell flies straight, and strikes the first it meets: 28-witch.js)
     if (p.t < p.n) continue; P.splice(i, 1);
     if (p.k === 'pot') { hFireBurst(p.tx, p.ty, p.from); continue; }
-    if (p.dud) { hFx('stuck', p.tx, p.ty - 8, { life: 240, a: p.ang }); continue; }
+    if (p.dud) { hFx(p.k === 'stone' ? 'dust' : 'stuck', p.tx, p.ty - 8, { life: p.k === 'stone' ? 12 : 240, a: p.ang }); continue; }
     // it comes down: on the one it was meant for if they are still about there, or on whoever of theirs is
     let hit = null, bd = 7.5; hNear(p.tx, p.ty, 12, o => { if (!hAlive(o) || o.team === p.team || o.calm && o !== p.tgt) return; const d = hypot(o.x - p.tx, o.y - p.ty) - (o === p.tgt ? 2.5 : 0) - (o.r - 4); if (d < bd) { bd = d; hit = o; } });
-    if (hit) hHit(p.from && !p.from.gone ? p.from : null, hit, p.dmg, { arrow: 1, ang: p.ang, kit: p.K }); else hFx('stuck', p.tx, p.ty, { life: 240, a: p.ang });
+    if (hit) hHit(p.from && !p.from.gone ? p.from : null, hit, p.dmg, { arrow: 1, ang: p.ang, kit: p.K }); else if (p.k === 'stone') hFx('dust', p.tx, p.ty, { life: 12 }); else hFx('stuck', p.tx, p.ty, { life: 240, a: p.ang });
   }
 }
 // a fire pot bursts: everyone near is burned, and the ground burns a while
@@ -326,8 +349,8 @@ function hFight(u, t, hold) {
   if (d <= reach + 1.5 && u.st === 'idle' && u.cd <= 0) hAttack(u, ang, t);
 }
 // ---------------- small things seen for a moment: the sweep of a blow, sparks, words ----------------
-function hFx(k, x, y, o) { if (HU.fx.length < 160) HU.fx.push(Object.assign({ k, x, y, t: 0, life: 10 }, o)); }
-function hPopAt(x, y, text, col, o) { if (TOWN.pops.length < 28) TOWN.pops.push(hFeelStack(Object.assign({ x, y, text, col, t: 0, vx: frand(-.12, .12) }, o))); }
+function hFx(k, x, y, o) { if (HU.fx.length < BALANCE_CONFIG.perf.fx && !SETTINGS.fpsMode) HU.fx.push(Object.assign({ k, x, y, t: 0, life: 10 }, o)); }
+function hPopAt(x, y, text, col, o) { if (TOWN.pops.length < 28 && !hPopSmall(text)) TOWN.pops.push(hFeelStack(Object.assign({ x, y, text: hNumTidy(text), col, t: 0, vx: frand(-.12, .12) }, o))); }
 function hFxDraw(c, al) {
   for (const f of HU.fx) {
     const k = f.t / f.life, K = HFXK[f.k]; if (K !== undefined) { if (K) K(c, f, k, f.t + al); continue; }   // (the newer kinds: 27-feel.js)
@@ -344,6 +367,7 @@ function hFxDraw(c, al) {
     const k = (p.t + al) / p.n, x = lerp(p.sx, p.tx, k), y = lerp(p.sy, p.ty, k), d = hypot(p.tx - p.sx, p.ty - p.sy), z = sin(min(1, k) * PI) * min(34, d * .16) + 10 * (1 - k);
     if (p.K && p.K.spell) { hWitchProjDraw(c, p, x, y, k); continue; }
     if (p.k === 'pot') { c.fillStyle = '#3d2a1e'; c.fillRect(round(x) - 2, round(y - z) - 2, 4, 4); c.fillStyle = '#ff8a3d'; c.fillRect(round(x) - 1, round(y - z) - 4, 2, 2); continue; }
+    if (p.k === 'stone') { c.fillStyle = 'rgba(10,7,20,.25)'; c.fillRect(round(x) - 1, round(y), 2, 1); c.fillStyle = '#6f6a62'; c.fillRect(round(x) - 1, round(y - z) - 1, 2, 2); c.fillStyle = '#b9b2a4'; c.fillRect(round(x) - 1, round(y - z) - 1, 1, 1); continue; }   // (a stone: 72-breath.js)
     const a = atan2((p.ty - p.sy) - cos(min(1, k) * PI) * min(34, d * .16) * 2.4, p.tx - p.sx); c.fillStyle = 'rgba(10,7,20,.25)'; c.fillRect(round(x) - 1, round(y), 3, 1);
     c.fillStyle = '#e8e3d2'; for (let i = 0; i < 6; i++) c.fillRect(round(x - cos(a) * i), round(y - z - sin(a) * i), 1, 1); c.fillStyle = '#8b8fa5'; c.fillRect(round(x + cos(a)), round(y - z + sin(a)), 1, 1);
   }

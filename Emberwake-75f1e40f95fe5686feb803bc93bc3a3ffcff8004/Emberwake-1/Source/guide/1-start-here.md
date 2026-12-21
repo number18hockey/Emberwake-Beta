@@ -37,13 +37,13 @@ It plays in the browser of a phone or a tablet too. Touch controls appear by the
 
 ## Your town
 
-There is nothing to sign in to. The game opens on its home page, a great wood going by: **ENTER THE HEARTH** opens your town (a new one asks first whether it is **HARDCORE**, one life, or **NORMAL**). **CONTROLS** shows the keys, a word for each, and the scroll beside it is a short manual. The game saves your town by itself in the browser you play in (or in the app). The app and each browser keep their own town.
+There is nothing to sign in to. The game opens on its home page, a great wood going by: **CONTINUE** opens your town, and **NEW TOWN** forges a new one (it asks whether it is **HARDCORE**, one life, or has **UNLIMITED** lives). **CONTROLS** shows the keys, a word for each, and the scroll beside it is a short manual. The game saves your town by itself in the browser you play in (or in the app). The app and each browser keep their own town.
 
 ## The game as it was
 
 This archived section describes an earlier side-view version of Emberwake. That game is no longer available; the current game opens directly on the top-down Hearth.
 
-The rest of this chapter, the chapters *Playing together* and *Battle royale*, and the parts of the others about accounts, worlds and the home page, are about that game.
+The rest of this chapter, the chapter *Battle royale*, and the parts of the others about accounts, worlds and the home page, are about that game. *Playing together* is about the Hearth: a friend in your town.
 
 ![The home page of the game as it was: alone, with friends, the arenas](pictures/title.jpg)
 

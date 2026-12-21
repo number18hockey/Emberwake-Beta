@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import threading
 import unittest
@@ -65,6 +66,130 @@ class SocialApiTests(unittest.TestCase):
         self.call("POST", "/api/register", {"username": "Other", "email": "alice@example.test", "password": "password-four"}, expected=409)
         email_login = self.call("POST", "/api/login", {"username": "alice@example.test", "password": "password-one"})
         self.assertEqual(email_login["user"]["username"], "Alice")
+
+    def test_daily_reward_is_server_limited_to_once_per_utc_day(self):
+        state = self.call("GET", "/api/daily-reward", token=self.alice["token"])
+        self.assertFalse(state["claimed"])
+        claimed = self.call("POST", "/api/daily-reward/claim", {}, self.alice["token"])
+        self.assertTrue(claimed["claimed"])
+        self.assertEqual(claimed["coins"], social_server.STARTER_COINS + social_server.DAILY_REWARD_COINS)
+        self.call("POST", "/api/daily-reward/claim", {}, self.alice["token"], expected=409)
+        guest = self.call("POST", "/api/guest", {})
+        self.call("POST", "/api/daily-reward/claim", {}, guest["token"], expected=403)
+
+    def test_cosmetic_purchase_and_equipping_are_owned_and_server_authoritative(self):
+        catalog = self.call("GET", "/api/cosmetics", token=self.alice["token"])
+        self.assertIn("skin-2", [item["id"] for item in catalog["catalog"]])
+        purchase = self.call(
+            "POST", "/api/cosmetics/buy", {"cosmeticId": "skin-2"}, self.alice["token"]
+        )
+        self.assertEqual(purchase["coins"], social_server.STARTER_COINS - 100)
+        profile = self.call(
+            "POST", "/api/cosmetics/equip", {"cosmeticId": "skin-2"}, self.alice["token"]
+        )["profile"]
+        self.assertEqual(profile["equipped"]["skin"], 2)
+        self.call(
+            "POST", "/api/cosmetics/buy", {"cosmeticId": "skin-2"}, self.alice["token"],
+            expected=409,
+        )
+        self.call(
+            "POST", "/api/cosmetics/equip", {"cosmeticId": "hat-3"}, self.alice["token"],
+            expected=403,
+        )
+
+    def test_profile_and_cross_device_world_saves_are_account_scoped(self):
+        profile = self.call(
+            "POST", "/api/profile",
+            {"displayName": "Ash Walker", "bio": "A world builder."},
+            self.alice["token"],
+        )["profile"]
+        self.assertEqual(profile["displayName"], "Ash Walker")
+        snapshot = {
+            "id": "world-abc",
+            "name": "The First Hearth",
+            "seed": 71,
+            "size": 1,
+            "shape": 2,
+            "mode": 0,
+            "savedAt": 1234,
+            "mods": "saved world data",
+        }
+        saved = self.call(
+            "POST", "/api/worlds/save",
+            {"snapshot": snapshot, "revision": 0},
+            self.alice["token"],
+        )
+        self.assertEqual(saved["revision"], 1)
+        self.assertEqual(
+            self.call("GET", "/api/worlds/world-abc", token=self.alice["token"])["snapshot"],
+            snapshot,
+        )
+        self.call("GET", "/api/worlds/world-abc", token=self.bob["token"], expected=404)
+        self.call(
+            "POST", "/api/worlds/save",
+            {"snapshot": snapshot, "revision": 0},
+            self.alice["token"], expected=409,
+        )
+        self.call(
+            "POST", "/api/worlds/publish",
+            {"worldId": "world-abc", "isPublic": True},
+            self.alice["token"],
+        )
+        gallery = self.call("GET", "/api/worlds/gallery")
+        self.assertEqual(gallery["worlds"][0]["owner"], "Ash Walker")
+        self.assertEqual(
+            self.call("GET", "/api/worlds/gallery/world-abc")["snapshot"],
+            snapshot,
+        )
+        self.call(
+            "POST", "/api/worlds/delete", {"worldId": "world-abc"}, self.alice["token"]
+        )
+        self.assertFalse(self.call("GET", "/api/worlds/gallery")["worlds"])
+
+    def test_announcements_are_configured_and_returned_as_text_data(self):
+        old = os.environ.get("EMBERWAKE_ANNOUNCEMENTS")
+        try:
+            os.environ["EMBERWAKE_ANNOUNCEMENTS"] = json.dumps([
+                {"title": "New world", "message": "A new season begins.", "date": "2026-12-12"}
+            ])
+            result = self.call("GET", "/api/announcements")
+            self.assertEqual(result["announcements"][0]["title"], "New world")
+            os.environ["EMBERWAKE_ANNOUNCEMENTS"] = "{"
+            self.call("GET", "/api/announcements", expected=400)
+        finally:
+            if old is None:
+                os.environ.pop("EMBERWAKE_ANNOUNCEMENTS", None)
+            else:
+                os.environ["EMBERWAKE_ANNOUNCEMENTS"] = old
+
+    def test_cross_origin_api_requires_an_explicit_allowed_origin(self):
+        old = os.environ.get("EMBERWAKE_ALLOWED_ORIGINS")
+        try:
+            os.environ["EMBERWAKE_ALLOWED_ORIGINS"] = "https://number18hockey.github.io"
+            request = Request(
+                self.base + "/api/profile",
+                headers={"Origin": "https://number18hockey.github.io"},
+                method="OPTIONS",
+            )
+            with urlopen(request, timeout=3) as response:
+                self.assertEqual(response.status, 204)
+                self.assertEqual(
+                    response.headers["Access-Control-Allow-Origin"],
+                    "https://number18hockey.github.io",
+                )
+            request = Request(
+                self.base + "/api/profile",
+                headers={"Origin": "https://example.invalid"},
+                method="OPTIONS",
+            )
+            with self.assertRaises(HTTPError) as error:
+                urlopen(request, timeout=3)
+            self.assertEqual(error.exception.code, 403)
+        finally:
+            if old is None:
+                os.environ.pop("EMBERWAKE_ALLOWED_ORIGINS", None)
+            else:
+                os.environ["EMBERWAKE_ALLOWED_ORIGINS"] = old
 
     def test_guest_profiles_can_host_and_join_without_passwords(self):
         host = self.call("POST", "/api/guest", {})

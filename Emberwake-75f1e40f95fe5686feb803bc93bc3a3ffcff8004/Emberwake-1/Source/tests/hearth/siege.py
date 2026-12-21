@@ -63,7 +63,7 @@ HUD = "(() => { const seen = [], D = drawText, T = textC; window.drawText = func
 r = t.js(HUD)
 t.check('no plate while the horn is not up', r[0] == 0, r)
 go(k['gx'], k['yS'] + 100)
-t.js("(id => { const s = HC.sites[id], K = HC.castles[id], V = HSITE.live[id]; hCastleAlarm(s, HU.cmd); return 1; })(%d)" % C); t.step(2)
+t.js("(id => { const s = HC.sites[id], K = HC.castles[id], V = HSITE.live[id]; hCastleAlarm(s, HU.cmd, 1); return 1; })(%d)" % C); t.step(2)
 r = t.js(HUD); txt = ' '.join(r[1])
 print('plate', r)
 t.check('under the horn, a plate: the gate, the bows, the barracks, the fires and the captain', r[0] in (28, 38, 48) and 'THE SIEGE OF' in txt and 'GATE' in txt and 'BOWS' in txt and 'BARRACKS' in txt and 'FIRES' in txt and 'CAPTAIN I' in txt, r)
@@ -158,7 +158,7 @@ t.check('each morning their braziers are lit for them again (the barracks stay b
 D = pick['stockade']
 k = t.js("(K => ({ gx: K.gate.x, yS: K.yS }))(HC.castles[%d])" % D)
 go(k['gx'], k['yS'] + 100); t.step(64)
-t.js("(id => { hCastleAlarm(HC.sites[id], HU.cmd); return 1; })(%d)" % D); t.step(2); t.js(TURN % D)
+t.js("(id => { hCastleAlarm(HC.sites[id], HU.cmd, 1); return 1; })(%d)" % D); t.step(2); t.js(TURN % D)
 r = t.js(WAVE % D)
 t.check('an outlaws\' camp sends its waves out of its tents', r[0] == 1 and r[1] == S['wave']['n']['stockade'] and r[2], r)
 r = t.js(HUD); txt = ' '.join(r[1])

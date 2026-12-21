@@ -49,8 +49,7 @@ const HLORE_K = Object.keys(HLORE);
 // a page found: into the grimoire, and its first line into the feed
 function hLoreGive(key) {
   const W = HS && HS.witch, L = HLORE[key]; if (!W || !L || W.lore.includes(key)) return false; W.lore.push(key); G.dirty = true;
-  hToast('LORE: ' + L.t, 'a page for the grimoire (' + (mobileDevice ? 'GRIMOIRE' : 'B') + ')', '#e0c890', typeof HWIC !== 'undefined' ? HWIC.lore : null);
-  const s = L.d.match(/^[^.!?]*[.!?]/); hSay(s ? s[0] : L.d, '#d8c8a0'); return true;
+  const s = L.d.match(/^[^.!?]*[.!?]/); hTold(s ? s[0] : L.d, '#d8c8a0', 'LORE: ' + L.t, 'a page for the grimoire (' + hGrimKey() + ')', '#e0c890', typeof HWIC !== 'undefined' ? HWIC.lore : null); return true;   // (6.1: the page's toast, or its first line as news: one of them)
 }
 
 // ---------------- where they stand ----------------
@@ -195,7 +194,7 @@ function hWildGlow(c, al) {
 // ---------------- what can be done at each ----------------
 const hWildDone = p => { HS.witch.wild[p.id] = 2; G.dirty = true; };
 // what is found there: into your pack, and what it cannot hold straight home
-function hWildLoot(p, o) { let i = 0; for (const r in o) { let k = hPackAdd(r, o[r]); if (k < o[r]) k += hAdd(r, o[r] - k); if (k) hPopAt(p.x, p.y - 30 - 9 * i++, '+' + k + ' ' + r, HRES_COL[r]); } }
+function hWildLoot(p, o) { let i = 0; for (const r in o) { let k = hPackAdd(r, o[r]); if (k < o[r]) k += hAdd(r, o[r] - k); if (k) hPopAt(p.x, p.y - 30 - 9 * i++, '+' + hResN(k, r), HRES_COL[r]); } }
 const HWILD_DO = {
   stones: (p, night) => night ? { label: 'wake the stones', hold: 90, act: () => hStonesRite(p) } : { label: 'the stones sleep by day', act: () => hSay('By day they are only stones. Come back after dark.', '#8fd8ff') },
   obelisk: p => ({ label: 'read the rune cut in it', hold: 50, act: () => hObeliskRead(p) }),
@@ -227,7 +226,7 @@ function hStonesRite(p) {
   for (let i = 0; i < 3; i++) hFx('ring', p.x, p.y + 4, { life: 30 + i * 12, r: 40 + i * 24, col: '#8fd8ff' });
   if (!HSPELL_ON) hWildLoot(p, { crystal: 1, ember: 2 });   // (with no spells to give, the stones give up what was left on them)
   if (!hLearn('frost', 'the stones answered')) G.banner = { text: 'THE STONES ANSWER', sub: 'your essence runs ten deeper', t: 0 };
-  hSay('The stones hum under your hands. Your essence runs deeper than it did.', '#8fd8ff'); return false;
+  hChron('The stones hum under your hands. Your essence runs deeper than it did.', '#8fd8ff'); return false;   // (6.1: news of its own when a spell's banner came instead: the spell's line was written between)
 }
 function hObeliskRead(p) {
   const W = HS.witch, k = HWILD_RUNES.find(r => !W.runes.includes(r)); hWildDone(p); W.ess = min(hEssMax(), W.ess + 20); sfx('rite', 0); hFx('ring', p.x, p.y - 4, { life: 26, r: 26, col: '#c58cf2' });
@@ -239,12 +238,12 @@ function hTowerClimb(p) {
   if (typeof hFogReveal === 'function') hFogReveal(p.x, p.y, 1100);
   for (const R of HC.regs) if (!HS.seen[R.id] && hypot(R.cx - p.x, R.cy - p.y) < 1100) HS.seen[R.id] = 1;   // (and the land you can see from up here goes on your map)
   if (first) hLearn('storm', 'the beacon stones remember the lightning'); else G.banner = { text: 'THE COUNTRY FROM ABOVE', sub: 'the beacon is lit, and the land about it is on your map', t: 0 };
-  hSay('From the top you can see a long way. The beacon catches, and burns.', '#ffd35a'); return false;
+  hChron('From the top you can see a long way. The beacon catches, and burns.', '#ffd35a'); return false;
 }
 // the bargain: three ember, from your pack or your store, and the crossroads gives back a curse and a rune
 function hBargain(p) {
-  const S = HS, have = (S.pack.ember | 0) + (S.stock.ember | 0); if (have < 3) { sfx('deny'); hSay('You have not got three ember to leave, in your pack or in your store.', '#ff9a8a'); return false; }
-  let n = 3; const a = min(n, S.pack.ember | 0); S.pack.ember -= a; n -= a; S.stock.ember -= n; hWildDone(p);
+  const S = HS, have = (S.pack.ember | 0) + hStockN('ember'); if (have < 3) { sfx('deny'); hSay('You have not got three ember to leave, in your pack or in your store.', '#ff9a8a'); return false; }
+  let n = 3; const a = min(n, S.pack.ember | 0); S.pack.ember -= a; n -= a; S.stock.ember = max(0, S.stock.ember - n); hWildDone(p);
   sfx('hexed', 0); sfx('rite', 0); G.flash = max(G.flash, .3); G.flashCol = '197,140,242'; hFx('ring', p.x, p.y - 2, { life: 30, r: 30, col: '#c58cf2' });
   hLearn('hex', 'a bargain struck at the crossroads'); HBESTS.later.push([HU.t + 220, () => hRuneLearn('thurs', 'the dish is full again, of something cut with a rune')]);
   hSay('The ember is gone from the dish before you have stepped back from it.', '#c58cf2'); return false;

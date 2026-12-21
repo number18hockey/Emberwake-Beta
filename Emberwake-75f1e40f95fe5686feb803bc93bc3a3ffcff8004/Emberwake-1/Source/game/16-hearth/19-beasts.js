@@ -46,7 +46,7 @@ const hTrainFood = lv => max(1, round((3 + 3 * lv) * hKeepK('food'))), hTrainT =
 function hPenSpot(b) { const k = hKindOn('kennel'), o = ((b.id * 37) % 44) - 22; return k ? [hLotAt(k)[0] + o, hLotAt(k)[1] + 5 + (b.id * 5) % 7] : [hMid() - 34 + o * .5, HPLAN.walk + 22]; }
 function hBeastStats(b, u) {
   const B = HBST[b.k], lv = hBeastLv(b), k = u.gkey ? u.hp / u.maxhp : b.hp;
-  u.maxhp = round(B.hp * (b.k === 'hound' ? 1.3 : 1) * (1 + .15 * (lv - 1)) * hTreeBindK()); u.hp = max(1, round(u.maxhp * k)); u.dm = (B.dm || 1) * (1 + .1 * (lv - 1)) * hTreeBindK();
+  u.maxhp = round(B.hp * (b.k === 'hound' ? 1.3 : 1) * (1 + .15 * (lv - 1)) * hTreeBindK()); u.hp = max(1, round(u.maxhp * k)); u.collar = hRareK('bite'); u.dm = (B.dm || 1) * (1 + .1 * (lv - 1)) * hTreeBindK() * u.collar;   // (9.11: fang collars, a rare work: 88-satchel.js)
   u.skill = min(.9, .5 + .08 * lv); u.nerve = B.nerve > 900 ? 999 : B.nerve + 5 * lv; u.cleave = b.k === 'boar' && lv >= 3 ? 3 : 0; u.fastK = b.k === 'hound' || b.k === 'hawk' ? 1 : 0;
   u.look = hLookBeast(b.k, { k: [0, .82, .92, 1, 1.05, 1.1][lv] }); u.name = b.n; u.gkey = lv; u.bind = hTech('bind');
 }
@@ -64,7 +64,7 @@ function hBeastXp(b, n) {
   hSay(b.n + ' has grown: ' + K.a + ' of level ' + l + '.' + (l0 < 3 && l >= 3 ? ' It has learned to ' + K.learn + '.' : ''), '#ffd35a');
   if (u && hAlive(u)) { hBeastStats(b, u); u.hp = u.maxhp; hPopAt(u.x, u.y - 26, 'LEVEL ' + l, '#ffd35a'); hFx('ring', u.x, u.y - 4, { life: 26, r: 18, col: '#9bcc68' }); if (u.onScreen) sfx('newmove', 0); }
 }
-function hBeastKill(u, v) { const b = u.b; if (!b || v.team === 0) return; if (!v.prey) b.kl = (b.kl | 0) + 1; hBeastXp(b, v.prey ? .25 : v.cap ? 3 : v.mass > 1.4 ? 1.5 : 1); }
+function hBeastKill(u, v) { const b = u.b; if (!b || v.team === 0) return; if (!v.prey) b.kl = (b.kl | 0) + 1; else hSay(b.n + ' runs down a ' + v.kind + '.', '#8ff5e6'); hBeastXp(b, v.prey ? .25 : v.cap ? 3 : v.mass > 1.4 ? 1.5 : 1); }
 // what each has learned by level 3 to do with a blow that lands
 function hBeastHit(a, v) {
   const b = a.b; if (!b || hBeastLv(b) < 3 || !hAlive(v)) return;
@@ -81,8 +81,8 @@ function hRoar(u) {
 function hBeastFall(u, by) {
   const b = u.b, S = HS; if (!b) return false; const me = u.mass > 1.4 ? 2 : 1, fr = hCount(u.x, u.y, 70, 0, false) - me, fo = hCount(u.x, u.y, 70, 0, true);
   const die = (u.role === 'heel' ? .1 : fo && fr <= 0 ? .5 : fo > fr ? .3 : .12) * (hKindOn('healer') ? .5 : 1);
-  if (Math.random() < die) { const i = S.beasts.indexOf(b); if (i >= 0) S.beasts.splice(i, 1); b.u = null; u.b = null; hSay(b.n + ' the ' + b.k + ' is dead ' + hWhere(u.x, u.y) + '.', '#ff6b6b'); hRaidNote('fell', b.n); G.dirty = true; return false; }
-  b.w = 9000; b.hp = .15; b.u = null; u.st = 'idle'; u.gone = true; hPopAt(u.x, u.y - 20, b.n + ' limps home', '#ff9a8a'); hSay(b.n + ' is hurt, and drags itself home.', '#ff9a8a'); G.dirty = true; return true;
+  if (Math.random() < die) { const i = S.beasts.indexOf(b); if (i >= 0) S.beasts.splice(i, 1); b.u = null; u.b = null; hSay(b.n + ' the ' + b.k + ' is dead ' + hWhere(u.x, u.y) + '.', '#ff6b6b', { imp: 1 }); hRaidNote('fell', b.n); G.dirty = true; return false; }
+  b.w = hDiffWound(9000); b.hp = .15; b.u = null; u.st = 'idle'; u.gone = true; hPopAt(u.x, u.y - 20, b.n + ' limps home', '#ff9a8a'); hSay(b.n + ' is hurt, and drags itself home.', '#ff9a8a'); G.dirty = true; return true;
 }
 
 // ---------------- minds ----------------
@@ -130,8 +130,8 @@ function hTame(s, kind) {
   const used = S.beasts.map(b => b.n); let n = fpick(HBN), t = 0; while (used.includes(n) && t++ < 60) n = fpick(HBN);
   const heel = !S.beasts.some(b => b.role === 'heel'), b = { id: ++S.bid, n, k: kind, xp: 0, hp: 1, role: heel ? 'heel' : 'pen', tr: 0, w: 0, kl: 0, u: null, aw: 0 }; S.beasts.push(b);
   if (cub) { if (heel) hBeastSpawn(b, 'heel', [cub.x, cub.y]); hFx('ring', cub.x, cub.y - 4, { life: 26, r: 16, col: '#9bcc68' }); cub.gone = true; delete HBEASTS.cubs[s.id]; }
-  sfx('quest', 0); hSay(heel ? n + ', ' + K.young + ', takes the meat from your hand, and follows you.' : n + ', ' + K.young + ', is carried home to the kennel.', '#9bcc68');
-  G.banner = { text: n.toUpperCase() + ' IS YOURS', sub: K.a + ' in the making. ' + (heel ? 'at your heel ' + K.pw : 'it waits in its pen'), t: 0 };
+  sfx('quest', 0); G.banner = { text: n.toUpperCase() + ' IS YOURS', sub: K.a + ' in the making. ' + (heel ? 'at your heel ' + K.pw : 'it waits in its pen'), t: 0 };
+  hChron(heel ? n + ', ' + K.young + ', takes the meat from your hand, and follows you.' : n + ', ' + K.young + ', is carried home to the kennel.', '#9bcc68');   // (6.1: the banner tells it)
   if (!S.told.beast) { S.told.beast = 1; say('A young one, yours to raise. At your heel it lends you something of its own; in the pack it fights where you send it; in its pen it can be trained. The kennel decides.'); }
   G.dirty = true; return false;
 }
@@ -141,7 +141,7 @@ function hBeastNear(put) {
   for (const s of HC.sites) {
     if (s.kind !== 'den' && s.kind !== 'grove' || abs(s.x - c.x) > s.r + 40 || abs(s.y - c.y) > s.r + 40) continue; const kind = hYoungAt(s); if (!kind) continue;
     const K = HBK[kind], u = HBEASTS.cubs[s.id], sp = hSiteParts(s).spot, x = u && !u.fly ? u.x : sp[0] + 14, y = u && !u.fly ? u.y : sp[1] + 8, why = hTameWhy(kind);
-    put(x, y, 26, { label: why ? K.young + ': ' + why : (s.kind === 'grove' ? 'call the hawk down' : 'take ' + K.young + ' home') + ' (' + K.food + ' food)', ref: 'young' + s.id, hold: why ? 0 : 80, h: 18, act: () => hTame(s, kind) }, 5);
+    put(x, y, 26, { label: why ? K.young + ': ' + why : (s.kind === 'grove' ? 'call the hawk down' : 'take ' + K.young + ' home') + ' (' + K.food + ' food)', ref: 'young' + s.id, hold: why ? 0 : 80, h: 18, act: () => hCubAct(s, kind) }, 5);   // (5.11: with no kennel, a choice: 95-dens.js)
   }
 }
 // the young ones are there to be seen while you are near enough to see them
@@ -162,9 +162,9 @@ function hBeastTick() {
     let u = b.u; if (u && (u.gone || u.dead)) u = b.u = null;
     if (b.aw) { if (u) { b.hp = u.hp / u.maxhp; u.gone = true; b.u = null; } continue; }
     if (b.w > 0) { if (u) { u.gone = true; b.u = null; } if (--b.w <= 0) { b.hp = .6; hSay(b.n + ' is on its feet again.', '#7ddc6f'); G.dirty = true; } continue; }
-    if (b.tr > 0 && G.dn > .3 && --b.tr <= 0) { b.tr = 0; hBeastXp(b, max(0, HBLV[min(5, hBeastLv(b) + 1)] - b.xp)); sfx('quest', 0); }
+    if (b.tr > 0 && (b.tr -= hTrainK()) <= 0) { b.tr = 0; hBeastXp(b, max(0, HBLV[min(5, hBeastLv(b) + 1)] - b.xp)); sfx('quest', 0); }
     const role = b.tr > 0 ? 'pen' : b.role; if (!u) u = hBeastSpawn(b, role);
-    if (u.gkey !== hBeastLv(b) || u.bind !== hTech('bind')) hBeastStats(b, u); if (u.role !== role) hBeastSet(b, u, role);
+    if (u.gkey !== hBeastLv(b) || u.bind !== hTech('bind') || u.collar !== hRareK('bite')) hBeastStats(b, u); if (u.role !== role) hBeastSet(b, u, role);
     if ((HU.t + u.id) % 30 === 0 && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 300) u.hp = min(u.maxhp, u.hp + (role === 'pen' ? 3 : 1));
     if (b.k === 'bear' && u.gkey >= 3) hRoar(u);
     if (role === 'heel' && hAlive(u)) heel = b;
@@ -184,9 +184,9 @@ function hBeastRole(b, r) {
 function hBeastTrainWhy(b) {
   const lv = hBeastLv(b), kl = hKenLv(); if (!kl) return 'needs a kennel'; if (b.tr > 0) return 'already at it'; if (b.w > 0) return 'it is hurt'; if (b.aw) return 'it is away';
   if (lv >= 5) return 'full grown: there is no more to teach it'; if (lv >= [0, 2, 4, 5][kl]) return kl < 2 ? 'a kennel can teach no more: it wants a BEAST YARD' : 'a yard can teach no more: it wants a MENAGERIE';
-  return HS.stock.food < hTrainFood(lv) ? 'not enough food' : '';
+  return hStockN('food') < hTrainFood(lv) ? 'not enough food' : '';   // (6.6: what the top bar shows is what pays)
 }
-function hBeastTrain(b) { const lv = hBeastLv(b); if (hBeastTrainWhy(b)) { sfx('deny'); return; } HS.stock.food -= hTrainFood(lv); b.tr = hTrainT(lv); sfx('craft', 0); hSay(b.n + ' is put to work in the yard.', '#8ff5e6'); G.dirty = true; }
+function hBeastTrain(b) { const lv = hBeastLv(b); if (hBeastTrainWhy(b)) { sfx('deny'); return; } HS.stock.food = max(0, HS.stock.food - hTrainFood(lv)); b.tr = hTrainT(lv); sfx('craft', 0); hSay(b.n + ' is put to work in the yard.', '#8ff5e6'); G.dirty = true; }
 function hBeastTip(b) {
   const K = HBK[b.k], lv = hBeastLv(b);
   return [[b.n + ', ' + K.a, K.col], ['level ' + lv + (lv < 5 ? ': ' + floor(b.xp) + ' of ' + HBLV[lv + 1] + ' to the next' : ': full grown') + ((b.kl | 0) ? ', ' + b.kl + (b.kl === 1 ? ' kill' : ' kills') : ''), '#e9dcc0'], ...wrapText(K.d, 200).map(l => [l, '#b9bdd0']),
@@ -217,7 +217,7 @@ function hCardKennel(c, tx, ly, tw, key, L) {
 // the roll of them (a tab of the people's ledger)
 function hBeastRoll(c, x, y, w, h) {
   const B = HS.beasts, rows = max(1, floor((h - 12) / 12)), top = clamp(UI.scroll | 0, 0, max(0, B.length - rows)), t0 = TOWN.tip; UI.scroll = top; TOWN.tip = null;
-  if (!B.length) wrapText(hKindOn('kennel') ? 'The pens are empty. Clear a den and a young one is left alone in it: bring meat in your pack, and it will come home with you. A hawk can be called down at a spring, with a beast yard to keep it.' : 'No beasts, and nowhere to keep one. A kennel stands on the near side of the street, and needs a campfire.', w - 20).forEach((l, i) => drawText(c, l, x + 10, y + 4 + i * 10, '#b9bdd0'));
+  if (!B.length) wrapText(hKindOn('kennel') ? 'The pens are empty. Clear a den and a young one is left alone in it: bring meat in your pack, and it will come home with you. A hawk can be called down at a spring, with a beast yard to keep it.' : 'No beasts, and nowhere to keep one. A kennel is built from BUILD' + hKeyAfter('build') + ', once the fire is a campfire.', w - 20).forEach((l, i) => drawText(c, l, x + 10, y + 4 + i * 10, '#b9bdd0'));
   B.slice(top, top + rows).forEach((b, i) => { const yy = y + 2 + i * 12; if (i & 1) { c.fillStyle = 'rgba(255,255,255,.03)'; c.fillRect(x + 4, yy - 3, w - 8, 12); } hBeastRow(c, b, x + 9, yy, w - 18); });
   if (TOWN.tip) hTipDraw(c, TOWN.tip); TOWN.tip = t0;
 }

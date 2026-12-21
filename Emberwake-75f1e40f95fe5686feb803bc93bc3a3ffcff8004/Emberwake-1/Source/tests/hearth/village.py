@@ -19,13 +19,16 @@ LIT = "Object.keys(HVIL.lit).length"
 N = "(k => hVilCount(k))"
 
 # ---------------- what stands, by the size of the fire ----------------
-o = t.js("""(() => { const out = {}; for (const f of [0, 1, 2, 3, 4, 5, 8]) { HS.fire = f; const P = hVilProps(), r = hReach();
-  out[f] = [P.map(p => p.k).sort().join(' '), hVilLamps().length, (f >= 3 ? 2 : 0) + (f >= 2 ? 2 * (r - 1) : 0) + (f >= 4 ? 2 * (r - 1) : 0), P.some(p => p.fountain && p.lv === 1)]; }
+# (room to breathe, brief 5: a lamp post at every lampEvery-th gap of the street, the first always, and a garden tree
+# behind every treeEvery-th, between them: BALANCE_CONFIG.space)
+o = t.js("""(() => { const out = {}, E = BALANCE_CONFIG.space, LE = E.lampEvery, TE = E.treeEvery; for (const f of [0, 1, 2, 3, 4, 5, 8]) { HS.fire = f; const P = hVilProps(), r = hReach(), g = Math.ceil((r - 1) / LE);
+  out[f] = [P.map(p => p.k).sort().join(' '), hVilLamps().length, (f >= 3 ? 2 : 0) + (f >= 2 ? 2 * g : 0) + (f >= 4 ? 2 * g : 0), P.some(p => p.fountain && p.lv === 1), P.filter(p => p.k === 'tree' && p.lv < 2).length, TE > 1 ? 2 * Math.floor((r - 1) / TE) : 2 * (r - 1), r]; }
   HS.fire = 0; return out; })()""")
 t.check('a cold hearth: nothing in the street. a spark: a signpost at each end of it, and no lamps yet', o['0'][:2] == ['', 0] and o['1'][:2] == ['signpost signpost', 0], [o['0'], o['1']])
-t.check('a campfire: benches by the fire, a cookfire, the alarm bell on the green, a tree in each gap behind the far row, and a lamp in each gap', o['2'][0] == 'belfry bench bench cookfire signpost signpost tree tree' and o['2'][1] == o['2'][2] == 2, o['2'])
-t.check('a great fire: two stalls of a market, and lamps at its corners; a beacon: lamps on the near side of the street too', 'stall stall' in o['3'][0] and o['3'][1] == o['3'][2] == 6 and o['4'][1] == o['4'][2] == 14, [o['3'], o['4']])
-t.check('a high beacon: a fountain in the square; the last fire: the fountain gilded, and a lamp at every gap of the whole street', 'fountain' in o['5'][0] and o['5'][1] == o['5'][2] and not o['5'][3] and o['8'][1] == o['8'][2] == 26 and o['8'][3], [o['5'], o['8']])
+t.check('a campfire: benches by the fire, a cookfire, the alarm bell on the green, a lamp at the first gap (and a garden tree only every second gap)', o['2'][0].startswith('belfry bench bench cookfire signpost signpost') and o['2'][1] == o['2'][2] == 2 and o['2'][4] == o['2'][5], o['2'])
+t.check('the street is not crowded: at the last fire, a lamp post at every second gap and a garden tree between them', o['8'][4] == o['8'][5] and o['8'][4] > 0 and o['8'][1] < 26, o['8'])
+t.check('a great fire: two stalls of a market, and lamps at its corners; a beacon: lamps on the near side of the street too', 'stall stall' in o['3'][0] and o['3'][1] == o['3'][2] and o['4'][1] == o['4'][2] and o['4'][1] > o['3'][1], [o['3'], o['4']])
+t.check('a high beacon: a fountain in the square; the last fire: the fountain gilded, and lamps along the whole street', 'fountain' in o['5'][0] and o['5'][1] == o['5'][2] and not o['5'][3] and o['8'][1] == o['8'][2] and o['8'][3], [o['5'], o['8']])
 o = t.js("""(() => { HS.fire = 3; const F = () => hVilProps().filter(p => p.k === 'fence'), n0 = F().length; %s('1s', 'farm', 1); const a = F().map(p => [p.lv, p.x - hMid()]), bush = hVilProps().some(p => p.k === 'tree' && p.lv === 2);
   HS.lots['1s'].lv = 3; const b = F().map(p => p.lv); delete HS.lots['1s']; const b0 = hVilProps().some(p => p.board); HS.realm.on = 1; const b1 = hVilProps().some(p => p.board); HS.realm.on = 0; return [n0, a, bush, b, b0, b1]; })()""" % LOT)
 t.check('a yard built on the near side: a fence along it with a bush at its end, of stone once the yard is raised to 3', o[0] == 0 and o[1] == [[0, 148]] and o[2] and o[3] == [1], o)
@@ -51,8 +54,8 @@ t.js("""(() => { HS.fire = 3; HS.fuel = 1; HS.low = 0; HS.come = 1e9; HS.nextRai
 t.js(AT + "(.3)"); t.step(5)
 t.js("(() => { HVIL.lit = {}; HVIL.ppl = []; })()")
 dn = t.js(AT + "(.58)")
-o = t.js("[%s('lamp'), %s, hVilLamps().length, hVilDark()]" % (N, LIT))
-t.check('at dusk the lamplighter comes out of a door of the far row, and the lamps are not lit yet', o[0] == 1 and o[1] == 0 and o[2] == 6 and o[3], [dn, o])
+o = t.js("[%s('lamp'), %s, hVilLamps().length, hVilDark(), 2 + 2 * Math.ceil((hReach() - 1) / BALANCE_CONFIG.space.lampEvery)]" % (N, LIT))
+t.check('at dusk the lamplighter comes out of a door of the far row, and the lamps are not lit yet', o[0] == 1 and o[1] == 0 and o[2] == o[4] and o[3], [dn, o])
 t.until(LIT + " > 0", 3000, 5)
 first = t.js("Object.keys(HVIL.lit)")
 ok = t.until("hVilLamps().every(l => HVIL.lit[l.id])", 9000, 25)

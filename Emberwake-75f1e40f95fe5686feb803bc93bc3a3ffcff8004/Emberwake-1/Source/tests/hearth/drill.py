@@ -24,10 +24,11 @@ f0 = t.js("HS.stock.food")
 ok = t.js("hDrill(0)")
 t.check('squad I goes to the yard to drill: it is paid for, and takes time', ok and t.js("HS.sq[0].dt") == 2 and t.js("HS.stock.food") == f0 - 30 and t.js("HS.sq[0].dl") == 1, [ok, t.js("[HS.sq[0].dt, HS.stock.food, f0 = %d]" % f0)])
 t.js("HS.sq[0].dp = .995; HUI.toasts.length = 0"); t.step(120)
-d = t.js("[HS.sq[0].dl, HS.sq[0].dt, HARMY.q[0].dl, HUI.toasts.map(q => q.title).join('|')]")
-t.check('in time the drill is learned: squad I is drilled now, and the town is told', d[0] == 2 and d[1] == 0 and d[2] == 2 and 'DRILL II' in d[3], d)
+d = t.js("[HS.sq[0].dl, HS.sq[0].dt, HARMY.q[0].dl, HUI.toasts.map(q => q.title).join('|'), TOWN.feed.map(f => f.text).join('|'), TOWN.log.some(e => / now: it /.test(e.text))]")
+# (6.1, one event, one message: told once, by its toast if one can come up now, else by its line of news; the chronicle has the line)
+t.check('in time the drill is learned: squad I is drilled now, and the town is told, once (by a toast, or by a line of news)', d[0] == 2 and d[1] == 0 and d[2] == 2 and (('DRILL II' in d[3]) != (' now: it ' in d[4])) and d[5], d)
 w = t.js("[(HS.sq[0].dl = 2, hDrillWhy(0)), (HS.sq[0].dl = 3, hDrillWhy(0)), (HS.sq[0].dl = 4, hDrillWhy(0))]")
-t.check('drill III can be taught at a barracks; IV needs a stone barracks; and after IV there is nothing more', w[0] == '' and w[1] == 'needs a stone barracks' and 'as well drilled' in w[2], w)
+t.check('drill III can be taught at a barracks; IV needs the barracks raised to a stone barracks; and after IV there is nothing more', w[0] == '' and w[1].startswith('needs the barracks raised to a STONE BARRACKS (RAISE: ') and 'as well drilled' in w[2], w)   # (8.3: with its price)
 
 # under arrows: drilled shields go up; a war-wise squad makes a shield wall, and arrows hurt a third behind it
 t.js("HS.army.find(a => a.c === 'blade' && a.sq === 1).sq = 0; HS.sq[0].dl = 2"); t.step(60)
@@ -45,7 +46,7 @@ t.js(LOT + "('-4n', 'forge', 2)"); t.js("Object.assign(HS.stock, { wood: 100, ir
 dm0 = t.js("HS.army.find(a => a.c === 'blade').u.dm")
 ok = t.js("hArmsUp('w') && (hOrderDone(HS.orders[HS.orders.length - 1]), true)"); t.step(40)   # (made at the forge for a while: works.py times it; here it is finished at once)
 a = t.js("(() => { const a = HS.army.find(a => a.c === 'blade'); return [a.u.dm, a.u.look.w && a.u.look.w.id, HS.arms.w]; })()")
-t.check('better arms need a forge; with one, every soldier strikes a sixth harder and carries iron', w0 == 'needs a FORGE' and ok and abs(a[0] / dm0 - 1.16) < .01 and a[1] == 'iron_sword' and a[2] == 1, [w0, ok, dm0, a])
+t.check("better arms need a forge (named as the BUILD list names it: a bloomery raised to a blacksmith's forge); with one, every soldier strikes a sixth harder and carries iron", w0.startswith("needs a BLOOMERY raised to a BLACKSMITH'S FORGE (BUILD: ") and ok and abs(a[0] / dm0 - 1.16) < .01 and a[1] == 'iron_sword' and a[2] == 1, [w0, ok, dm0, a])
 t.js(LOT + "('-4n', 'forge', 3)"); ok = t.js("hArmsUp('a') && (hOrderDone(HS.orders[HS.orders.length - 1]), hArmsUp('a')) && (hOrderDone(HS.orders[HS.orders.length - 1]), true)"); t.step(40)
 a = t.js("(() => { const a = HS.army.find(a => a.c === 'blade'), b = HS.army.find(a => a.c === 'bow'); return [HS.arms.a, a.u.look.S === SK[hSoldierSk(a)], hSoldierSk(a) >= 28 + 2 * HCLS_K.length * 3, Math.round(a.u.arm * 100), Math.round(b.u.arm * 100)]; })()")
 t.check('plate for everyone: drawn as plate, and the light arms wear less of it', a[0] == 2 and a[1] and a[2] and a[3] > a[4], a)
@@ -57,17 +58,18 @@ ok = t.js("hTrain('medic')"); t.js("for (const a of HS.army) a.tr = 1"); t.step(
 m = t.js("""(() => { const m = HS.army.find(a => a.c === 'medic'), f = HS.army.find(a => a !== m && a.sq === m.sq && a.u && hAlive(a.u)); f.u.hp = Math.round(f.u.maxhp * .3); window.MF = f; return [!!m.u, m.u && m.u.brain === hMedicBrain, m.u && m.u.rank, Math.round(f.u.hp)]; })()""")
 t.step(400)
 h = t.js("Math.round(MF.u.hp)")
-t.check('a medic needs a healer in the town; trained, they keep to the back and bind the worst hurt', w0 == 'needs a HEALER in the town' and ok and m[1] and m[2] == 3 and h > m[3], [w0, ok, m, h])
+t.check('a medic needs a healer in the town; trained, they keep to the back and bind the worst hurt', w0.startswith("needs a HEALER'S HUT (BUILD: ") and ok and m[1] and m[2] == 3 and h > m[3], [w0, ok, m, h])
 t.js("(() => { MF.u.hp = 0; hFell(MF.u, null); })()")
 up = t.until("!MF.dn", 900, 30)
 t.check('and a friend who falls near them is got back on their feet', up and t.js("!!MF.u && hAlive(MF.u) && HS.army.includes(MF)"), t.js("[!!MF.dn, MF.u && MF.u.st, G.says.slice(-3).map(s => s.text || s)]"))
 w = t.js("(() => { const M = HS.army.filter(a => a.sq === HS.army.find(a => a.c === 'medic').sq); return [hMissionPow(M, [], 'men') > 0, hMissionHands(M, [], 'forage') > 0]; })()")
 t.check('a squad with a medic in it can be weighed for an errand from the war table', w == [True, True], w)
 
-# the arts of the ranks, and the marks over their heads
+# the arts of the ranks, and the marks over their heads (told by a toast if one can come now, else by a line of the news:
+# 67-fallen.js hPromSay, 68-messages.js hTold)
 t.js("HUI.toasts.length = 0; const p = HS.army.find(a => a.c === 'pike'), b = HS.army.find(a => a.c === 'bow'); hXp(p, p.u, 10 - p.xp); hXp(b, b.u, 26 - b.xp)"); t.step(30)
-r = t.js("(() => { const p = HS.army.find(a => a.c === 'pike'), b = HS.army.find(a => a.c === 'bow'); return [hRankOf(p), p.u.rch, p.u.ins, hRankOf(b), b.u.twin, b.u.rng > 1, b.u.ins, HUI.toasts.map(q => q.sub).join('|')]; })()")
-t.check('a veteran pike reaches further; a champion bow looses two arrows; each wears a mark of rank; and the art is told', r[0] == 2 and r[1] == 4 and r[2] == 1 and r[3] == 3 and r[4] and r[5] and r[6] == 2 and 'long reach' in r[7] and 'two arrows' in r[7], r)
+r = t.js("(() => { const p = HS.army.find(a => a.c === 'pike'), b = HS.army.find(a => a.c === 'bow'); return [hRankOf(p), p.u.rch, p.u.ins, hRankOf(b), b.u.twin, b.u.rng > 1, b.u.ins, HUI.toasts.map(q => q.sub).join('|') + '|' + TOWN.feed.map(f => f.text).join('|')]; })()")
+t.check('a veteran pike reaches further; a champion bow looses two arrows; each wears a mark of rank; and the art is told', r[0] == 2 and r[1] == 4 and r[2] == 1 and r[3] == 3 and r[4] and r[5] and r[6] == 2 and 'long reach' in r[7].lower() and 'two arrows' in r[7].lower(), r)   # (a toast says it in small letters, a line of the news in capitals: either is the art being told)
 
 # the army's page, opened from the barracks
 t.js("UI.open = null; TOWN.sel = '2n'; render(1); render(1)")

@@ -203,7 +203,7 @@ function pbtn(c, x, y, w, h, label, fn, o = {}) {
 // a card's foot strip says only why a button is off, what a setting does, or what a tap just did
 function pfoot(c, K, idle, room) {
   const t = kitSaid();
-  if (t) drawText(c, fitText(t, room || K.w - 12), K.x + 6, K.footY + round((KIT.bh + 10 - 8) / 2), '#d8d4e6');
+  if (t) kfootWords(c, K, t, room || K.w - 12);   // (6.3: whole, never cut: 4-menu-kit.js)
 }
 // n rows of rh px in box B, scrolling (kscroll id) when they do not fit; fn(i, y) draws row i (only the rows in view)
 function plist(c, B, n, rh, id, fn) {
@@ -236,16 +236,23 @@ function pauseActs(A) {
     if (wildOn() && BR.teammate) L.push({ l: 'LEAVE PACT', fn: () => { brBreakPact(false); closeUI(); }, o: { hint: 'Break the pact with your teammate.' } });
     pauseBooks(L, A); return L;
   }
-  L.push({ l: 'SAVE', fn: () => { saveWorld(); sfx('craft'); }, o: { hint: 'Save this world now.' } });
+  // (6.12: and the foot of the menu says so, in the Hearth with the day and the hour: 'Saved, day 6 dawn'. 16-hearth/83-holds.js)
+  L.push({ l: 'SAVE', fn: () => { G.savedNote = null; saveWorld(); sfx('craft'); const s = hSavedLine(); if (s) KIT.tapHint = { s, t: performance.now() }; }, o: { hint: 'Save this world now.' } });
   if (!WORLD.hearth) L.push({ l: 'SAVE & QUIT', fn: leave, o: { hint: 'Save, and go back to the home page.' } });
+  // (9.7: a town of your own has its way back to the title too, saved first: 14-main/1-main.js quitToTitle. A friend's town
+  // has its own way out, below)
+  else if (ONLINE.role !== 'visitor') L.push({ l: 'QUIT TO TITLE', fn: leave, o: { short: 'QUIT', hint: 'Save the town, and go back to the title.' } });
   if (WORLD.hearth && ONLINE.role === 'visitor') L.push({ l: 'LEAVE FRIEND\'S TOWN', fn: () => { closeUI(); onlineLeaveTown(); }, o: { danger: true, short: 'LEAVE', hint: 'Return to your own town menu.' } });
   else if (WORLD.hearth && ['owner', 'host'].includes(ONLINE.role) && !WORLD.guest) {
     L.push({ l: ONLINE.role === 'host' ? 'INVITATION CODE' : 'HOST', fn: onlineHost, o: { short: 'HOST', hint: 'Open your town to friends with an invitation code.' } });
     L.push({ l: 'GLOBAL MARKET', fn: onlineMarket, o: { short: 'MARKET', hint: 'Trade resources in the shared marketplace.' } });
   } else if (!WORLD.hearth && netGuest()) L.push({ l: 'LEAVE THEIR WORLD', fn: () => { closeUI(); quitToTitle(); }, o: { danger: true, short: 'LEAVE', hint: 'Your pack is kept on this computer for next time.' } });
-  else L.push({ l: COOP.role ? 'PLAY TOGETHER (' + (1 + [...COOP.peers.values()].filter(P => P.ok).length) + ')' : 'PLAY TOGETHER', fn: () => { UI.open = 'coop'; COOP.err = ''; sfx('ui'); }, o: { short: 'TOGETHER', hint: 'Let friends join this world with a code.' } });
+  else if (!WORLD.hearth || COOP.role || togetherOn()) L.push({ l: COOP.role ? 'PLAY TOGETHER (' + (1 + [...COOP.peers.values()].filter(P => P.ok).length) + ')' : 'PLAY TOGETHER', fn: () => { UI.open = 'coop'; COOP.err = ''; sfx('ui'); }, o: { short: 'TOGETHER', hint: 'Let friends join this world with a code.' } });
   pauseBooks(L, A);
-  if (G.p && !G.boss && !G.duel) L.push({ l: 'WAKE AT THE FIRE', fn: () => { closeUI(); wakeAtFire(); }, o: { short: 'TO THE FIRE', hint: 'Walk back to the fire or your bedroll. It costs a meal.' } });
+  // (the Hearth has its own way home, which moves the warden: 16-hearth/64-waking.js. The old game's WAKE AT THE FIRE moves
+  // the old game's player, so it is the old game's alone)
+  if (WORLD.hearth) { if (HS && HU.cmd && ONLINE.role !== 'visitor') L.push({ l: 'RETURN TO THE HEARTH', fn: () => { closeUI(); hReturnHome(); }, o: { short: 'TO THE HEARTH', hint: hHomeHint() } }); }
+  else if (G.p && !G.boss && !G.duel) L.push({ l: 'WAKE AT THE FIRE', fn: () => { closeUI(); wakeAtFire(); }, o: { short: 'TO THE FIRE', hint: 'Walk back to the fire or your bedroll. It costs a meal.' } });
   return L;
 }
 // (the switches are settingRows, 8-settings.js: the same ones the home page's SETTINGS shows)
@@ -261,13 +268,26 @@ function pauseKeys(A) {
   return [['A / D', 'move'], ['SPACE, W', 'jump'], ['SHIFT', 'dodge'], ['LMB', 'light blow'], ['RMB, Q', 'heavy blow; tools: hold RMB'], ['aim', aim], beat, ['1-0, wheel', 'hotbar'], ['E', 'pack + crafting'], ['C', 'forms'],
     ['F', 'talk / use; beside a station, use it'], ['H', 'quick heal'], ['R / T', 'throw / switch sidearm'], ['S held', 'drop through bridges'], ['W / S', 'climb ladders'], ['RMB', 'opens doors'], ['K', 'knap'], ['M', 'map'], ['V', 'weapon style (5 per weapon)'], ['X', 'swap to off hand'], ['', 'Ore, keys and such leave your fists free. Tools swing where you point, at rock or beast.']];
 }
-const pauseTabs = A => A || DIM || !WT_ON || !WT_KEYS.length ? ['SETTINGS', kb('KEYS', 'TOUCH')] : ['SETTINGS', kb('KEYS', 'TOUCH'), 'THIS WORLD'];
+// (9.7: a town always has THIS WORLD: the way it is played, then its land's traits, if it has them)
+const pauseTown = () => !!WORLD.hearth && typeof HS !== 'undefined' && !!HS;
+const pauseTabs = A => A || DIM || !(pauseTown() || WT_ON && WT_KEYS.length) ? ['SETTINGS', kb('KEYS', 'TOUCH')] : ['SETTINGS', kb('KEYS', 'TOUCH'), 'THIS WORLD'];
 // a tab's body at width w from y; returns its height (draw false only measures)
 function pauseBody(c, x, y, w, tab, A, draw) {
   const S = KIT.sizes;
   if (tab === 'SETTINGS') return settingGrid(c, x, y, w, pauseSets(A), 2, draw);
   if (tab === 'THIS WORLD') {
-    let yy = y; if (draw) drawText(c, 'THIS WORLD IS', x, yy, '#8b8fa3'); yy += 12;
+    let yy = y;
+    if (pauseTown()) {
+      // (9.7: PLAYED AS, the way's name, its one line and what it changes, as its card on the forge said: 16-hearth/61-modes.js)
+      const k = hModeOf();
+      if (draw) drawText(c, 'PLAYED AS', x, yy, '#8b8fa3'); yy += 12;
+      if (draw) drawText(c, HMODE_N[HMODE_K.indexOf(k)], x, yy, HMODE_COL[k]); yy += 10;
+      for (const l of wrapC(HMODE_LINE[k], w - 8)) { if (draw) drawText(c, l, x + 8, yy, '#d8d4e6'); yy += 9; }
+      for (const l of wrapC(hModeChanges(k), w - 8)) { if (draw) drawText(c, l, x + 8, yy, '#b9bdd0'); yy += 9; }
+      if (!WT_ON || !WT_KEYS.length) return yy - y;
+      yy += 6;
+    }
+    if (draw) drawText(c, pauseTown() ? 'ITS LAND IS' : 'THIS WORLD IS', x, yy, '#8b8fa3'); yy += 12;
     for (const k of WT_KEYS) { const t = TRAITS[k]; if (draw) drawText(c, t.n, x, yy, TRAIT_COL[t.g]); yy += 10; for (const l of wrapC(t.d, w - 8)) { if (draw) drawText(c, l, x + 8, yy, '#b9bdd0'); yy += 9; } yy += 3; }
     return yy - y;
   }
@@ -284,10 +304,12 @@ function drawPause(c) {
   PANEL.run = !!A || netLive();
   if (!tabs.includes(PANEL.tab)) PANEL.tab = tabs[0];
   const name = A ? (WORLD.royale ? (BR.wild ? 'THE WILDS' : 'THE ASHFALL TRIALS') : 'FFA ARCADE') : WORLD.name.toUpperCase();
-  const yl = A || DIM ? '' : yearLine(), held = PANEL.run ? (A ? 'THE MATCH RUNS ON' : 'THE WORLD RUNS ON') : 'THE WORLD HELD STILL';
+  const yl = A || DIM ? '' : WORLD.hearth && HS ? hYearLine() : yearLine(), held = PANEL.run ? (A ? 'THE MATCH RUNS ON' : 'THE WORLD RUNS ON') : 'THE WORLD HELD STILL';
   const setTab = nm => { if (PANEL.tab !== nm) { PANEL.tab = nm; KIT.sy.pause = 0; KIT.sy.pauseN = 0; } };
   const idle = kb('Esc or P goes back to the world.', 'RESUME or CLOSE goes back to the world.');
-  const year = (c2, rx, ry, room) => { if (!yl) return; const s = fitText(yl, room); textS(c2, s, rx - textW(s), ry + 5, SEASON().col); };
+  // (the year beside the heading: where it is too long for its room, its last parts give way whole, the weather first and
+  // then the season, rather than a part being cut: 'DAY 1 MIDDAY - EMBERFALL')
+  const year = (c2, rx, ry, room) => { if (!yl) return; const P = yl.split(' - '); let s = yl; while (textW(s) > room && P.length > 1) { P.pop(); s = P.join(' - '); } s = fitText(s, room); textS(c2, s, rx - textW(s), ry + 5, SEASON().col); };
   if (uw - 24 >= 400) {
     // two cards: THE WORLD (what you can do) and the tabs
     const W = min(460, uw - 24), lw = KIT.T ? 170 : 150, rw = W - lw - 8, bw = lw - 16;

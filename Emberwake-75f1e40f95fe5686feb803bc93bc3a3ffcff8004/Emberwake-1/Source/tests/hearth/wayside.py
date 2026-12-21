@@ -25,7 +25,7 @@ BAN = "[G.banner && G.banner.text].concat(G.bannerQ.map(b => b.text))"
 HAVE = "(r => (HS.pack[r] | 0) + (HS.stock[r] | 0))"
 T = "BALANCE_CONFIG.travel"
 
-t = Town()
+t = Town(wake=False)   # (this test presses WAKE UP itself, on the fall's own screen: 63-calm.js)
 t.js("HS.fire = 1; HS.fuel = 1; HS.witch.told.bolt = 1; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; G.clock = .35"); t.step(10)
 
 # ---------------- laid out with the country ----------------
@@ -199,6 +199,8 @@ t.check('get well away from them and they give it up, and the bivouac is as it w
 t.js("HU.list.forEach(u => { if (u.team !== 0) u.gone = true; }); HSITE.ambT = 1e15; HWAY.tmp.length = 0; for (const k in HWAY.live) delete HWAY.live[k]; for (let k = 1; k < 30; k++) HU.truce[k] = 1; for (let i = 0; i < 5; i++) tick()")
 S0 = t.js("""(() => { const far = s => !HC.sites.some(q => Math.hypot(q.x - s.x, q.y - s.y) < q.r + 800), s = HC.way.stones.find(s => HC.regs[s.reg].ring === 1 && far(s)) || HC.way.stones.find(far) || HC.way.stones[0]; return [s.x, s.y, s.reg]; })()""")
 SX, SY, SR = S0
+# (and nothing to gather within reach of it: a crag by the stone would be what E is for, with the stone named under it, 6.7)
+t.js("HC.nodes.forEach(n => { if (Math.hypot(n.x - %d, n.y - %d) < 140) n.cz = 1; }); 0" % (SX, SY))
 t.js("HS.stock.wood = 0; HS.pack.wood = 0; HS.stock.ember = 0; HS.pack.ember = 0")
 lab = t.js("(%s)(%s)" % (GO, json.dumps([SX, SY + 18, 2])))
 t.check('a cold waystone wants its price', lab == 'light the waystone: wants 4 wood, 1 ember', lab)
@@ -224,13 +226,19 @@ r = t.js("""(() => { const R = HC.regs[%d], C = HC; let road = null, off = null;
   const o = HC.regs.find(Q => !Q.home && !HS.way.lit[Q.id]); let other = null; for (let k = 0; k < 4000 && !other; k++) { const x = o.x + 40 + (k * 131) %% (HREG.w - 80), y = o.y + 40 + (k * 71) %% (HREG.h - 80); if (C.k[hTileOf(x, y)] === HK.road) other = { x, y }; }
   return [road && hWayPace(road), off && hWayPace(off), other && hWayPace(other), BALANCE_CONFIG.travel.stone.road]; })()""" % SR)
 t.check("its region's roads are quicker underfoot (and only those roads)", r[0] == r[3] and r[1] == 1 and r[2] == 1, r)
-t.js("(%s)(%s)" % (GO, json.dumps([SX + 900, SY + 200, 2])))
-t.js("(() => { const u = HU.cmd; u.inv = 0; hCmdFall(u, null); })()")
+# (near: inside the stone's own safe ground, and nearer to it than to the hearth. 300 px from it, on the side away from home; and
+# nothing hostile is left holding a place beside it, so that it is a stone one can take the road from)
+fp = t.js("(() => { const a = Math.atan2(%d - HPLAN.fire, %d - hMid()); for (const s of HC.sites) if (Math.hypot(s.x - %d, s.y - %d) - (s.r || 0) < BALANCE_CONFIG.fall.stoneNear + 60) { const L = hLandOf(s); L.c = Math.max(.01, worldDays()); L.n = 0; L.left = null; const V = HSITE.live[s.id]; if (V) { for (const w of V.units) w.gone = true; delete HSITE.live[s.id]; } } return [Math.round(%d + Math.cos(a) * 300), Math.round(%d + Math.sin(a) * 300)]; })()" % (SY, SX, SX, SY, SX, SY))
+t.js("(() => { const u = HU.cmd; u.x = u.px = %d; u.y = u.py = %d; u.inv = 0; HS.weary = 0; hCmdFall(u, null); })()" % (fp[0], fp[1]))
 t.js("for (let i = 0; i < 170; i++) tick()")
-# (a fall ends on a screen of its own, and in a normal world WAKE UP is pressed to go on: 16-hearth/63-calm.js)
+# (a fall ends on a screen of its own, and with unlimited lives WAKE UP is pressed to go on: 16-hearth/63-calm.js)
 d = t.js("(() => { render(1); render(1); const b = HITS.find(h => h.tag === 'btn:wake up'), o = UI.open; if (b) b.fn(); return [o, !!b]; })()")
-r = t.js("[Math.round(Math.hypot(HU.cmd.x - %d, HU.cmd.y - %d)), HU.cmd.st, %s]" % (SX, SY, BAN))
-t.check('a warden who falls near a lit waystone wakes by it', d == ['hdead', True] and r[0] < 80 and r[1] == 'idle' and 'YOU WAKE BY THE WAYSTONE' in r[2], [d, r])
+r = t.js("[Math.round(Math.hypot(HU.cmd.x - %d, HU.cmd.y - %d)), HU.cmd.st, %s, hWearyOn(), HU.cmd.safeT > HU.t]" % (SX, SY, BAN))
+t.check('a warden who falls near a lit waystone (inside its safe ground, nearer it than home) wakes by it, weary, with a moment of grace', d == ['hdead', True] and r[0] < 80 and r[1] == 'idle' and 'YOU WAKE BY THE WAYSTONE' in r[2] and r[3] and r[4], [d, r])
+t.js("(() => { const u = HU.cmd; u.x = u.px = %d; u.y = u.py = %d; u.inv = 0; u.safeT = 0; hCmdFall(u, null); for (let i = 0; i < 170; i++) tick(); render(1); render(1); const b = HITS.find(h => h.tag === 'btn:wake up'); if (b) b.fn(); })()" % (SX + 900, SY + 200))
+r = t.js("[Math.round(Math.hypot(HU.cmd.x - %d, HU.cmd.y - %d)), Math.round(Math.hypot(HU.cmd.x - hMid(), HU.cmd.y - HPLAN.fire)), %s]" % (SX, SY, BAN))
+t.check('a fall outside the stone\'s safe ground (900 px off) does not wake there: the warden wakes at home', r[0] > 700 and r[1] < 300, r)
+t.js("HS.weary = 0; HU.cmd.safeT = 0; HU.cmd.inv = 0")
 t.js("for (let i = 0; i < 90; i++) tick()")
 
 # ---------------- the road ----------------
@@ -247,10 +255,13 @@ t.key('Enter'); t.step(2)
 r = t.js("[UI.open, Math.round(Math.hypot(HU.cmd.x - hMid(), HU.cmd.y - HPLAN.fire)), G.clock, HS.way.trips, %s]" % BAN)
 dc = t.js("hTravelCost({ x: %d, y: %d }, { x: hMid() + 16, y: HPLAN.fire + 30 })" % (SX, SY + 26))
 t.check('the road home: you are by the fire, the day gone on as the road would take it', r[0] in (None, '') and r[1] < 70 and abs(((r[2] - c0[0]) % 1) - dc) < .01 and r[3] == c0[1] + 1 and r[4][0] == 'THE HEARTH', [r, c0, dc])
+t.js("G.clock = .4; updateSun(); HWD.danger = 0")
 lab = t.js("(%s)(%s)" % (GO, json.dumps([t.js("hMid()"), t.js("HPLAN.fire + 10"), 2])))
-t.check('from the hearth the road can be taken too', lab == 'take the road from the hearth', lab)
-t.js("(%s)(1)" % HOLD)
-r = t.js("[UI.open, HWAY.dests.map(d => d.k)]")
+t.check('from the hearth the road can be taken too: E there is the hearth\'s own card, never the road itself (8.12)', lab == 'the hearth', lab)
+t.js("(%s)(2)" % HOLD); t.js("render(1); render(1)")   # (a press: the card, where TAKE THE ROAD is)
+rd = [q for q in t.tags() if q[0] == 'btn:road']
+if rd: t.click(rd[0][1], rd[0][2]); t.step(1)
+r = t.js("[UI.open, (HWAY.dests || []).map(d => d.k)]")
 i = r[1].index('stone') if 'stone' in r[1] else -1
 t.js("HWAY.sel = %d" % i); t.key('Enter'); t.step(2)
 r2 = t.js("[Math.round(Math.hypot(HU.cmd.x - %d, HU.cmd.y - %d))]" % (SX, SY))
@@ -263,9 +274,10 @@ t.js("(%s)(1)" % HOLD)
 a = t.js("UI.open")
 t.js("window.__f.gone = true; for (let k = 1; k < 30; k++) HU.truce[k] = 1; for (let i = 0; i < 12; i++) tick()")
 # (a raid on the town: asked straight away, with no time going by, as a raid is not a thing to make up here)
-b = t.js("(() => { const s = HC.way.stones.find(s => s.reg === %d), R = HS.raid; HS.raid = { st: 'on' }; const why = hTravelBar(); hTravelOpen({ k: 'stone', id: s.reg, x: s.x, y: s.y + 26 }); const o = UI.open; if (o === 'travel') closeUI(); HS.raid = R; return [o, why, hTravelBar()]; })()" % SR)
-c = t.js("(() => { const s = HC.way.stones.find(s => s.reg === %d); hTravelOpen({ k: 'stone', id: s.reg, x: s.x, y: s.y + 26 }); const o = UI.open; if (o === 'travel') hTravelClose(); return o; })()" % SR)
-t.check('the road is not taken with foes at hand, nor while a raid is on the town (and once they are gone, it is)', a != 'travel' and b[0] != 'travel' and 'raid' in (b[1] or '') and not b[2] and c == 'travel', [a, b, c])
+# (in a raid the board opens, but only the road home is on it: the roads away from the town are shut)
+b = t.js("(() => { const s = HC.way.stones.find(s => s.reg === %d), R = HS.raid; HS.raid = { st: 'on' }; const why = hTravelBar(); hTravelOpen({ k: 'stone', id: s.reg, x: s.x, y: s.y + 26 }); const o = UI.open, ks = (HWAY.dests || []).map(d => d.k); if (o === 'travel') hTravelClose(); HS.raid = R; return [o, why, hTravelBar(), ks]; })()" % SR)
+c = t.js("(() => { const s = HC.way.stones.find(s => s.reg === %d); hTravelOpen({ k: 'stone', id: s.reg, x: s.x, y: s.y + 26 }); const o = UI.open, ks = (HWAY.dests || []).map(d => d.k); if (o === 'travel') hTravelClose(); return [o, ks]; })()" % SR)
+t.check('the road is not taken with foes at hand; in a raid only the road home is open (and once they are gone, every road is)', a != 'travel' and b[0] == 'travel' and 'raid' in (b[1] or '') and b[3] == ['home'] and not b[2] and c[0] == 'travel' and len(c[1]) > 1, [a, b, c])
 
 # ---------------- the rule: something every 15 to 20 seconds ----------------
 WALK = """([sp, offroad, n]) => {
@@ -276,7 +288,8 @@ WALK = """([sp, offroad, n]) => {
   routes.sort((a, b) => b.length - a.length); const n0 = HWAY.luckN;
   for (let pts of routes.slice(0, n)) {
     out.routes++;
-    if (offroad) pts = pts.map((p, i) => { const q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)], a = Math.atan2(q[1] - o[1], q[0] - o[0]); return [p[0] - Math.sin(a) * 150, p[1] + Math.cos(a) * 150]; });
+    // (150 px to one side of the road; where that side is past the edge of the country, where nobody can walk, the other side)
+    if (offroad) pts = pts.map((p, i) => { const q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)], a = Math.atan2(q[1] - o[1], q[0] - o[0]), l = [p[0] - Math.sin(a) * 150, p[1] + Math.cos(a) * 150]; return hInCountry(l[0], l[1], 60) ? l : [p[0] + Math.sin(a) * 150, p[1] - Math.cos(a) * 150]; });
     u.x = u.px = pts[0][0]; u.y = u.py = pts[0][1]; for (const q of HWAY.tmp) q.st = 2; HWAY.at = []; for (let i = 0; i < 5; i++) tick(); HWAY.beat = HU.t; HWAY.log.length = 0;
     for (let i = 1; i < pts.length; i++) {
       const [bx, by] = pts[i]; let g = 0; if (Math.hypot(bx - u.x, by - u.y) > 300) { u.x = bx; u.y = by; HWAY.at = []; continue; }

@@ -11,12 +11,15 @@
 // top..bot, half: the plan's edges
 const HPLAN = { n: 168, s: 244, r0: 172, r1: 197, top: -40, bot: 360, half: 800, fire: 160, walk: 187, keep: 126 };
 const hRgb = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
-// one pixel of the world is Z pixels of the screen: about 350 pixels of country from top to bottom, nearer or further
-// out as the field of view is set (63-calm.js); a step further out in the command view
-function hPlanZoom() { const base = max(2, round(VS.H / 350)), z = clamp(base + TOWN.zoomD + hFovD(), 1, base + 3); return TOWN.cmdv ? max(1, z - 1) : z; }
-function hPlanWheel(d) { TOWN.zoomD = clamp(TOWN.zoomD - sign(d), -1, 2); }
+// one pixel of the world is Z pixels of the screen: about cam.zoom.px pixels of country from top to bottom; the wheel
+// out to one on foot (6.9: it stopped at 2), and a step further out in the command view (the wheel: 82-camera.js)
+function hPlanZoom() { const Z = BALANCE_CONFIG.cam.zoom, base = hPlanBase(), z = clamp(base + TOWN.zoomD + hFovD() * hZoomStep(), Z.min, base + Z.up); return TOWN.cmdv ? max(1, z - 1) : z; }   // (hFovD: the FIELD OF VIEW setting, a step nearer or further out. 63-calm.js)
 // how far from the road the forest stands, north and south, at x: pushed back where the fire's light holds the ground
-function hPlanEdge(x, lit) { const d = abs(x) - lit, c = d < -30 ? 1 : d > 30 ? 0 : (30 - d) / 60; return [lerp(150, 104, c), lerp(232, 274, c), c]; }
+// (room to breathe: once the country is laid out the wood stands further back still, BALANCE_CONFIG.space.edge. While
+// it is being laid out, HC.lay, the old lines hold, so that no place of the country moves)
+function hPlanEdge(x, lit) { const d = abs(x) - lit, c = d < -30 ? 1 : d > 30 ? 0 : (30 - d) / 60, b = hEdgeBack(c); return [lerp(150, 104, c) - b, lerp(232, 274, c) + b, c]; }
+// how much further back than its old line the wood stands, where the fire's light holds the ground this much (c, 0..1)
+function hEdgeBack(c) { if (HC.lay) return 0; const E = BALANCE_CONFIG.space.edge; return lerp(E[0], E[1], c || 0); }
 // what lies under a point of the plan: the hearth ('0p'), a road's gate, or whatever stands there (of two, the nearer
 // the front). There are no empty plots to choose: ground is built on from BUILD (47-freeform.js)
 function hPlanAt(x, y) {
@@ -46,6 +49,8 @@ function hPlanNight(left, top, vw, vh, lights, nk) {
   const w = ceil(vw) + 1, h = ceil(vh) + 1; if (!TOWN.ncv || TOWN.ncv.width !== w || TOWN.ncv.height !== h) [TOWN.ncv, TOWN.nx] = mk(w, h);
   const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(9,11,32,' + nk.toFixed(3) + ')'; g.fillRect(0, 0, w, h);
   g.globalCompositeOperation = 'destination-out';
+  // (7.7: a great town by night, an army with torches: no more than perf.lights of them are cut out, the nearest the middle first)
+  const most = BALANCE_CONFIG.perf.lights; if (lights.length > most) { const mx = left + vw / 2, my = top + vh / 2; lights.sort((p, q) => (abs(p[0] - mx) + abs(p[1] - my) - p[2]) - (abs(q[0] - mx) + abs(q[1] - my) - q[2])); lights.length = most; }
   for (const [x, y, r] of lights) { const X = x - left, Y = y - top; if (X < -r || Y < -r || X > w + r || Y > h + r) continue; const gr = g.createRadialGradient(X, Y, r * .12, X, Y, r); gr.addColorStop(0, 'rgba(0,0,0,.96)'); gr.addColorStop(.6, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); }
   g.globalCompositeOperation = 'source-over'; ctx.drawImage(TOWN.ncv, left, top);
 }

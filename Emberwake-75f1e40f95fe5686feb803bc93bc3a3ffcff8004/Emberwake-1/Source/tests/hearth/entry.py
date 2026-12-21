@@ -53,7 +53,9 @@ server.social_db = db_path
 thread = threading.Thread(target=server.serve_forever, daemon=True)
 thread.start()
 broker = Broker(18831).start()
-base = f'http://127.0.0.1:{server.server_port}/Emberwake.html'
+# (7.6: the hearth game puts PLAY TOGETHER away until a town is truly shared; ?together=1 on the address shows it, so the
+# way in by a join code stays tested: BALANCE_CONFIG.together, 10-interface/8-settings.js togetherOn)
+base = f'http://127.0.0.1:{server.server_port}/Emberwake.html?together=1'
 
 try:
     with sync_playwright() as pw:
@@ -72,9 +74,9 @@ try:
 
         check('clicking HOST A WORLD opens the Hearth host menu, not a login form',
               click_title_button(host, 'HOST A WORLD'))
-        # (a new world asks first whether it is hardcore, one life: 16-hearth/63-calm.js. NORMAL here)
-        check('a new world asks whether it is hardcore or normal first',
-              click_title_button(host, 'normal'))
+        # (a world hosted with no town yet asks first how many lives it has: 16-hearth/63-calm.js. UNLIMITED here)
+        check('a new world asks first: hardcore, or unlimited lives',
+              click_title_button(host, 'unlimited'))
         host.wait_for_function("G.state === 'play' && WORLD.hearth === 1 && !!HU.cmd", timeout=60000)
         host.wait_for_function("SIG.code && SIG.code.length === 6", timeout=15000)
         code = host.evaluate("SIG.code")

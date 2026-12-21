@@ -57,7 +57,7 @@ function hSiegeSight(K, L) {
 function hSiegeClear(s, x, y, R) { const V = HSITE.live[s.id]; if (!V || !V.sd) return true; let w = false; hNear(x, y, R, o => { if (!w && hAlive(o) && o.team === V.sd.team && !o.tower && hypot(o.x - x, o.y - y) < R) w = true; }); return !w; }
 function hBrazSet(s, K, p, st) {
   const L = hLandOf(s), b = 1 << p.i; L.bd = (L.bd | 0) & ~b; L.by = (L.by | 0) & ~b; if (st === 1) L.bd |= b; if (st === 2) L.by |= b; G.dirty = true;
-  if (st === 1) { sfx('splash', 0); hFx('puff', p.x, p.y - 10, { life: 30, r: 10 }); hPopAt(p.x, p.y - 26, 'BRAZIER OUT', '#bfe8ff'); hCastleAlarm(s, HU.cmd); }
+  if (st === 1) { sfx('splash', 0); hFx('puff', p.x, p.y - 10, { life: 30, r: 10 }); hPopAt(p.x, p.y - 26, 'BRAZIER OUT', '#bfe8ff'); hCastleAlarm(s, HU.cmd, 1); }
   else { sfx('fire', 0); hFx('ring', p.x, p.y - 8, { life: 20, r: 16, col: '#ffd35a' }); hPopAt(p.x, p.y - 26, st === 2 ? 'LIT FOR YOU' : 'LIT', '#ffd35a'); }
   const P = hSiegeBraz(K); if (st === 1 && P.every(q => hBrazSt(L, q) !== 0)) hSay('Every brazier in ' + hSiteName(s) + ' is out: their bows are half blind' + (G.dn <= .3 ? ' in the dark.' : '.'), '#bfe8ff');
   return false;
@@ -76,7 +76,7 @@ const hSiegeDoor = B => [B.x, B.y + 6];
 function hSiegeBurn(s, K) {
   const L = hLandOf(s), B = hSiegeBar(K); if (!B || L.bf) return false; L.bf = 1; G.dirty = true;
   sfx('boom', 0); sfx('fire', 0); G.shake = max(G.shake, 3); hFx('burst', B.x, B.y - 12, { life: 26 }); hPopAt(B.x, B.y - 34, hSiegeBarN(K).toUpperCase() + ' ALIGHT', '#ffb04a', { big: 1 });
-  hSay('The ' + hSiegeBarN(K) + ' of ' + hSiteName(s) + ' are burning: nobody more will come out of them.', '#ffb04a'); hCastleAlarm(s, HU.cmd); return false;
+  hSay('The ' + hSiegeBarN(K) + ' of ' + hSiteName(s) + ' are burning: nobody more will come out of them.', '#ffb04a'); hCastleAlarm(s, HU.cmd, 1); return false;
 }
 // fire on them: a fire pot, the flame spell (12-units.js hFireBurst, 28-witch.js)
 function hSiegeFire(x, y) {
@@ -89,7 +89,7 @@ function hSiegeWave(s, K, V, rv) {
   const q = hCastleSquad(s, K, 'res', rv, V.sd), [dx, dy] = hSiegeDoor(B); V.sq.push(q); V.wv = (V.wv | 0) + 1;
   for (let i = 0; i < n; i++) { const cls = W.kinds[(V.wv * 3 + i) % W.kinds.length], u = hCastleMan(s, K, cls, undefined, dx + (i - (n - 1) / 2) * 12, dy + 4 + (i & 1) * 5, rv, V.sd); u.wave = 1; hJoin(q, u); V.units.push(u); }
   q.cx = dx; q.cy = dy + 6; hFx('puff', dx, dy - 4, { life: 20, r: 10 });
-  const c = HU.cmd; if (c && hypot(c.x - K.x, c.y - K.y) < 600) { sfx('wardrum', 0); hSay('More of them out of the ' + hSiegeBarN(K) + ' of ' + hSiteName(s) + '! Set the ' + hSiegeBarN(K) + ' alight and no more will come.', '#ff9a8a'); }
+  const c = HU.cmd; if (c && hypot(c.x - K.x, c.y - K.y) < 600) { sfx('wardrum', 0); hSay('More of them out of the ' + hSiegeBarN(K) + ' of ' + hSiteName(s) + '! Set the ' + hSiegeBarN(K) + ' alight and no more will come.', '#ff9a8a', { long: 1 }); }   // (6.11: a great hint: it stands longer)
 }
 
 // ---------------- a tick of a stronghold under siege (41-castles.js hCastlesTick) ----------------
@@ -146,7 +146,7 @@ function hBrazDraw(c, x, y, st) {
 // ---------------- the captain ----------------
 // (41-castles.js hCastleMan: every stronghold's captain is one)
 function hCapMake(u, K) {
-  const C = BALANCE_CONFIG.siege.captain; u.boss = 1; u.maxhp = u.hp = round(u.hp * (C.hp[K.tier] || 2)); u.mass = max(u.mass, 1.7); u.brain = hCapBrain;
+  const C = BALANCE_CONFIG.siege.captain; u.boss = 1; u.maxhp = u.hp = round(u.hp * (C.hp[K.tier] || 2) * hDiffK('capHp')); u.mass = max(u.mass, 1.7); u.brain = hCapBrain;   // (how hard the country is: 73-difficulty.js)
   u.capS = { st: 1, cl: 0, ch: 0, cr: 0, set: 0, K: K.id };
 }
 function hCapStage(u, n) {
@@ -182,7 +182,7 @@ function hCapSet(u, k, a, D, len) {
   if (u.onScreen) { sfx(k === 'ring' ? 'horn' : 'heavy', 0); hBark(u, k === 'ring' ? 'HOLD THE KEEP!' : k === 'lane' ? 'OUT OF MY WAY!' : '', '#ff9a8a'); }
 }
 function hCapLand(u, m, D) {
-  const big = o => o.mass > 1.6, dmg = D.dmg * u.dm, kit = { kb: D.kb || 3, heavy: 1, dmg: 0 }; u.setp = 0; if (u.st === 'wind') { u.st = 'rec'; u.stT = 18; }
+  const big = o => o.mass > 1.6, dmg = D.dmg * u.dm, kit = { kb: D.kb || 3, heavy: 1, dmg: 0 }; u.setp = 0; if (u.st === 'wind') { u.st = 'rec'; u.stT = BALANCE_CONFIG.siege.captain.spent[m.k] || 18; }   // (spent after it: the opening. 3.5)
   if (m.k === 'ring') {
     if (u.onScreen) { G.shake = max(G.shake, 4); hFx('ring', u.x, u.y - 4, { life: 26, r: m.r * 1.2, col: '#ffcf5a' }); hPopAt(u.x, u.y - 40, 'WAR CRY', '#ffcf5a', { big: 1 }); }
     hMarkHits(m, o => { if (o.calm || o.tower) return; const a = atan2(o.y - u.y, o.x - u.x); o.kx += cos(a) * 3 / o.mass; o.ky += sin(a) * 3 / o.mass; if (!big(o) && !(o.inv > 0)) { o.st = 'stun'; o.stT = D.stun; } if (o.nerve < 900) o.mor = max(0, o.mor - D.mor); hWound(o, D.dmg * .3, u, 'blunt'); });
@@ -196,9 +196,12 @@ function hCapLand(u, m, D) {
 }
 
 // ---------------- how the siege stands: a plate under the boss bar (8-panels.js) ----------------
-function hSiegeNow() {
+// (hSiegeAt(false): a stronghold whose horn has gone, with you at its walls, whether or not the siege itself has begun: what
+// the view leans toward, 82-camera.js)
+function hSiegeNow() { return hSiegeAt(true); }
+function hSiegeAt(begun) {
   const c = HU.cmd; if (!c) return null;
-  for (const id in HSITE.live) { const V = HSITE.live[id], s = HC.sites[id], K = hCastleOf(s); if (!K || !V.k || !V.alarm) continue; const L = hLandOf(s); if (L.c || L.own) continue;
+  for (const id in HSITE.live) { const V = HSITE.live[id], s = HC.sites[id], K = hCastleOf(s); if (!K || !V.k || !V.alarm || (begun && !V.sg)) continue; const L = hLandOf(s); if (L.c || L.own) continue;   // (6.10: the plate, only once the siege itself has begun: 41-castles.js hCastleAlarm)
     if (c.x > K.x0 - 220 && c.x < K.x1 + 220 && c.y > K.yN - 200 && c.y < K.yS + 260) return [s, K, V, L]; }
   return null;
 }
@@ -216,8 +219,10 @@ function hSiegeHud(c, y, x0, x1) {
   if (!(x1 - x0 >= 150)) { x0 = 10; x1 = uw - 10; }
   const title = 'THE SIEGE OF ' + hSiteName(s).toUpperCase(), room = x1 - x0 - 16, rows = [[]]; let rw = -10;
   for (const p of parts) { const pw = textW(p[0]) + 10; if (rows[rows.length - 1].length && rw + pw > room) { rows.push([]); rw = -10; } rows[rows.length - 1].push(p); rw += pw; }
-  const ws = rows.map(r => r.reduce((n, p) => n + textW(p[0]) + 10, -10)), Wd = min(x1 - x0, max(min(300, x1 - x0), textW(title) + 16, ...ws.map(q => q + 16))), X = clamp(round((uw - Wd) / 2), x0, x1 - Wd), H = 14 + 10 * rows.length;
+  const hint = hSiegeKitHint(s, K, V, L);   // (4.7: the next thing of the toolkit that would help here: 86-siege-tools.js)
+  const ws = rows.map(r => r.reduce((n, p) => n + textW(p[0]) + 10, -10)), Wd = min(x1 - x0, max(min(300, x1 - x0), textW(title) + 16, hint ? textW(hint[0]) + 16 : 0, ...ws.map(q => q + 16))), X = clamp(round((uw - Wd) / 2), x0, x1 - Wd), hl = hint ? wrapC(hint[0], Wd - 10) : [], H = 14 + 10 * rows.length + 10 * hl.length;   // (the hint in as many lines as it takes)
   hPlate(c, X, y, Wd, H, 'glass'); textC(c, title, X + Wd / 2, y + 3, HUI.dim);
   rows.forEach((r, i) => { let px = round(X + Wd / 2 - ws[i] / 2); for (const [txt, col] of r) { drawText(c, txt, px, y + 13 + i * 10, col); px += textW(txt) + 10; } });
+  if (hint) { HSR.hint = hint[0]; hl.forEach((ln, i) => textC(c, ln, X + Wd / 2, y + 13 + (rows.length + i) * 10, hint[1])); } else HSR.hint = '';
   return H + 4;
 }

@@ -2,7 +2,7 @@
 # road toward the nearest outlaws' camp, a cold border brazier on the street's verge, a ruined watchtower, a fallen forge
 # with an iron outcrop above it, a grove of old timber with a woodsman's block, a runic shrine); what is done at each
 # (the sign read, the brazier rekindled into one of the town's braziers, the tower and the forge repaired, iron smelted,
-# the cut timber taken, a rune learned at the shrine and its blessing asked); the palisade scouted; the three goals of
+# the cut timber taken, the shrine knelt at (no rune now: it closes your wounds) and its blessing asked); the palisade scouted; the three goals of
 # the start (a woodcutter's lodge, the brazier, the palisade) in their places among the others; and all of it kept.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
@@ -23,7 +23,7 @@ t.js("HS.fire = 1; HS.fuel = 1; HS.witch.told.bolt = 1; HBESTS.t = 1e12; HS.next
 # ---------------- laid out with the country ----------------
 P = t.js("HC.sanct.list.map(p => ({ k: p.k, x: p.x, y: p.y, r: p.r, town: p.town }))")
 ks = sorted(p['k'] for p in P)
-t.check('the sanctuary has its seven places', ks == sorted(['sign', 'oldfire', 'watch', 'smithy', 'outcrop', 'runes', 'camp']), ks)
+t.check('the sanctuary has its eight places', ks == sorted(['sign', 'oldfire', 'watch', 'smithy', 'outcrop', 'runes', 'camp', 'overlook']), ks)
 r = t.js("""(() => { const mid = hMid(), bad = [], L = HC.sanct.list; for (const p of L) { const k = HC.k[hTileOf(p.x, p.y)];
   if (k === HK.water || k === HK.road || k === HK.bridge || k === HK.rock || k === HK.wood) bad.push(['ground', p.k, k]); if (!!p.town !== !!hInTown(p.x - mid, p.y)) bad.push(['town', p.k]);
   for (const s of HC.sites) if (Math.hypot(s.x - p.x, s.y - p.y) < s.r + p.r) bad.push(['site', p.k, s.id]); for (const q of HC.wild || []) if (Math.hypot(q.x - p.x, q.y - p.y) < q.r + p.r) bad.push(['wild', p.k, q.id]);
@@ -40,7 +40,7 @@ r = t.js("""(() => { const out = []; for (const p of HC.sanct.list) { const C = 
 t.check('no tree stands in any of them', r == [], r)
 # (a second world, and a third: the sanctuary is laid out in every one)
 r = t.js("""(() => { const seed = SEED, out = []; for (const s of [7, 31, 777]) { SEED = s; HC.key = null; hearthBegin(false); out.push(HC.sanct.list.map(p => p.k).sort().join()); } SEED = seed; HC.key = null; hearthBegin(false); return out; })()""")
-t.check('every world has the whole of it', all(x == ','.join(sorted(['sign', 'oldfire', 'watch', 'smithy', 'outcrop', 'runes', 'camp'])) for x in r), r)
+t.check('every world has the whole of it', all(x == ','.join(sorted(['sign', 'oldfire', 'watch', 'smithy', 'outcrop', 'runes', 'camp', 'overlook'])) for x in r), r)
 t.js("HS.fire = 1; HS.fuel = 1; HS.witch.told.bolt = 1; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; G.clock = .35"); t.step(5)
 
 # ---------------- the goals of the start ----------------
@@ -52,7 +52,7 @@ g1 = t.js(G0); w1 = t.js("hGoal().s")
 put('lumber', -100); put('farm', -50)
 g2 = t.js(G0)
 t.js("HS.fire = 2"); g3 = t.js(G0); s3 = t.js("hGoal().s")
-t.check("the first of them: a woodcutter's lodge, for the old timber of the grove", g1 == "BUILD A WOODCUTTER'S LODGE" and 'grove' in w1, [g1, w1])
+t.check("the first of them: a woodcutters' camp (as the BUILD list names it), for the old timber of the grove", g1 == "BUILD A WOODCUTTERS' CAMP" and 'grove' in w1, [g1, w1])
 t.check('a campfire, then the cold brazier rekindled', g2 == 'RAISE THE HEARTH TO A CAMPFIRE' and g3 == 'REKINDLE THE BORDER BRAZIER' and 'cold brazier' in s3, [g2, g3, s3])
 
 # ---------------- the signpost ----------------
@@ -67,7 +67,7 @@ t.check('read, it names the road and puts the outlaws\' camp on the map', r[0] =
 t.js("HS.fire = 1")
 lab = t.js("(%s)(['oldfire', 0, 12])" % STAND)
 t.check('the cold brazier waits for a campfire', lab == 'the brazier wants a campfire at the hearth first', lab)
-t.js("HS.fire = 2; HS.stock.wood = 0; HS.pack.wood = 0")
+t.js("HS.fire = 2"); t.step(12); t.js("HS.stock.wood = 0; HS.pack.wood = 0")   # (the wider light brings in what lay in it first: 15-warden.js hNodeGrown)
 lab = t.js("(%s)(['oldfire', 0, 12])" % STAND)
 t.check('and then for its wood', lab == 'rekindle the brazier: wants 4 wood', lab)
 t.js("HS.stock.wood = 30")
@@ -127,9 +127,9 @@ t.check('and gone', lab is None or 'timber' not in lab, lab)
 # ---------------- the runic shrine ----------------
 lab = t.js("(%s)(['runes', 0, 14])" % STAND)
 r0 = t.js("[HS.witch.runes.length, Math.floor(HS.witch.ess)]")
-t.js("HS.witch.ess = 0"); t.js("(%s)(70)" % HOLD)
-r = t.js("[%s.runes, HS.witch.runes.length, Math.floor(HS.witch.ess), %s.bless === hTownDay()]" % (Q, Q))
-t.check('knelt at, the runic shrine teaches a rune', lab == 'kneel at the runic shrine' and r[0] == 1 and r[1] == r0[0] + 1 and r[2] >= 20 and r[3], [lab, r0, r])
+t.js("HS.witch.ess = 0; HU.cmd.hp = 5"); t.js("(%s)(70)" % HOLD)
+r = t.js("[%s.runes, HS.witch.runes.length, HU.cmd.hp === HU.cmd.maxhp, %s.bless === hTownDay()]" % (Q, Q))
+t.check('knelt at, the runic shrine teaches no rune now (28-witch.js HSPELL_ON): it closes your wounds', lab == 'kneel at the runic shrine' and r[0] == 1 and r[1] == r0[0] and r[2] and r[3], [lab, r0, r])
 lab = t.js("(%s)(['runes', 0, 14])" % STAND)
 t.check('and blesses once a day', lab == 'the shrine has blessed you today', lab)
 t.js("%s.bless = 0; HU.cmd.hp = 5" % Q)
@@ -137,10 +137,26 @@ lab = t.js("(%s)(['runes', 0, 14])" % STAND); t.js("HU.cmd.hp = 5"); t.js("(%s)(
 r = t.js("[HU.cmd.hp === HU.cmd.maxhp, %s.bless === hTownDay()]" % Q)
 t.check('the next day, its blessing mends you', lab == "ask the shrine's blessing" and r == [True, True], [lab, r])
 
+# ---------------- the overlook: the palisade scouted from a cairn this side of it, with no fight ----------------
+t.js("%s.scout = 0; HS.told.scoutHome = 0" % Q)
+# (only the palisade's own garrison is asked about: a band of the roads that happens by the overlook (49-wayside.js) is sent
+# off first, and no more come while the stakes are counted)
+t.js("(() => { window.hWayTick = () => {}; const p = hSanctAt('overlook'); for (const o of HU.list) if (o.team !== 0 && o.site === undefined && !o.dead && Math.hypot(o.x - p.x, o.y - p.y) < 900) o.gone = true; return 1; })()")
+r = t.js("""(() => { const p = hSanctAt('overlook'), cm = hSanctCamp(), B = BALANCE_CONFIG.sanctuary.overlook, d = Math.hypot(p.x - cm.x, p.y - cm.y), u = HU.cmd; u.x = u.px = p.x; u.y = u.py = p.y + 14; u.inv = 1e6; G.bannerQ.length = 0; G.banner = null; for (let i = 0; i < 20; i++) tick(); hNearScan();
+  const lab = HWD.near && HWD.near.label, aw0 = hFoeAware(u, 200); pressed.KeyE = true; keys.KeyE = true; tick(); pressed.KeyE = false; for (let i = 0; i < 90 && !%s.scout; i++) tick(); keys.KeyE = false; tick();
+  const K = HC.castles && HC.castles[cm.id], wall = K ? Math.round(Math.max(K.x0 - p.x, p.x - K.x1, K.yN - p.y, p.y - K.yS)) : Math.round(d - cm.r), aw = (aw0 ? 1 : 0) + (hFoeAware(u, 200) ? 1 : 0), who = HU.list.filter(q => q.team !== 0 && !q.dead && Math.hypot(q.x - u.x, q.y - u.y) < 240).map(q => [q.pk || q.kind, Math.round(Math.hypot(q.x - u.x, q.y - u.y)), q.st, q.tgt === u ? 1 : 0, q.sq && q.sq.wb ? q.sq.wb.st : '-', q.site]);
+  const B2 = [G.banner].concat(G.bannerQ).find(b => b && b.text === 'THE PALISADE, SCOUTED'); return [Math.round(d), B.at, lab, aw, %s.scout, B2 && B2.sub, hGoal().t, u.hp === u.maxhp, wall, B.wall, who]; })()""" % (Q, Q))
+t.check('the overlook stands about overlook.at this side of the palisade (never nearer; a little further where the country is crowded), and there the stakes are counted (on coming, or on E)', r[1] - 60 <= r[0] <= r[1] + 280 and ('count the stakes' in (r[2] or '') or 'look toward' in (r[2] or '')), r)
+t.check('the palisade is scouted from it without a fight (no foe awake to the warden, on coming or after, and no blow taken); the word says how many and to come back with soldiers', r[3] == 0 and r[4] == 1 and r[7] and 'soldiers' in (r[5] or ''), r)
+t.check('the overlook stands well outside the stakes, so the men at the gate are some way off', r[8] >= r[9], r)
+t.check('and the task turns homeward', 'HOME' in (r[6] or '') or r[6] != 'SCOUT THE BANDIT PALISADE', r[6])
 # ---------------- the palisade, scouted ----------------
+# (a world may lay the woodsman's block or the shrine within sight of the palisade, so the steps above may have scouted it
+# already; the rule itself, near enough and no nearer, is tested on its own)
+t.js("%s.scout = 0" % Q)
 r = t.js("""(() => { const cm = hSanctCamp(), K = hCastleOf(cm), cx = K ? K.x : cm.x, cy = K ? (K.yN + K.yS) / 2 : cm.y, u = HU.cmd; u.x = u.px = cx + 600; u.y = u.py = cy; for (let i = 0; i < 40; i++) tick(); const a = %s.scout;
   u.x = u.px = cx + 380; u.y = u.py = cy; u.inv = 1e6; G.bannerQ.length = 0; G.banner = null; for (let i = 0; i < 400 && !%s.scout; i++) tick(); const B = [G.banner].concat(G.bannerQ).find(b => b && b.text === 'THE PALISADE, SCOUTED'); return [a, %s.scout, B && B.text, B && B.sub, hGoal().t]; })()""" % (Q, Q, Q))
-t.check('the palisade scouted only near enough to count its stakes', r[0] == 0 and r[1] == 1 and r[2] == 'THE PALISADE, SCOUTED' and 'outlaws' in (r[3] or ''), r)
+t.check('the palisade scouted only near enough to count its stakes', r[0] == 0 and r[1] == 1 and r[2] == 'THE PALISADE, SCOUTED' and 'soldiers' in (r[3] or ''), r)
 t.check('and the goal goes on past it', r[4] != 'SCOUT THE BANDIT PALISADE', r[4])
 
 # ---------------- kept ----------------
@@ -148,7 +164,7 @@ r = t.js("""(() => { const a = JSON.stringify(HS.sanct), d = JSON.parse(JSON.str
   return [a, JSON.stringify(HS.sanct), hSanctWatch(), Object.values(HS.lots).filter(L => L.k === 'brazier').length]; })()""")
 t.check('all of it kept with the world', r[0] == r[1] and r[2] and r[3] == 1, r)
 r = t.js("""(() => { const d = JSON.parse(JSON.stringify(hearthSave())); delete d.sanct; hearthLoad(d); hearthBegin(false); return [JSON.stringify(HS.sanct), HC.sanct.list.length]; })()""")
-t.check('a world saved before the sanctuary finds it as it was on the first morning', r[0] == json.dumps({'sign': 0, 'lit': 0, 'watch': 0, 'smithy': 0, 'runes': 0, 'bless': 0, 'timber': 0, 'scout': 0}, separators=(',', ':')) and r[1] == 7, r)
+t.check('a world saved before the sanctuary finds it as it was on the first morning', r[0] == json.dumps({'sign': 0, 'lit': 0, 'watch': 0, 'smithy': 0, 'runes': 0, 'bless': 0, 'timber': 0, 'scout': 0}, separators=(',', ':')) and r[1] == 8, r)
 
 # ---------------- seen ----------------
 for k in ['sign', 'oldfire', 'watch', 'smithy', 'runes', 'camp']:

@@ -99,13 +99,14 @@ for tier in TIERS:
     s5 = state(i)
     t.check(tier + ': broken through, its gate stands open', s5['g'] == 0 and s5['gopen'], s5)
     # a tower stormed: everyone of theirs gone from near its foot, and you at it, inside (but one of them left, far off and
-    # waiting, or the place falls first)
+    # waiting, or the place falls first: one who still holds it, not one who ran from its broken gate, and one who will not
+    # run off through it now, with all its fellows felled about it in one stroke, 4.7)
     tw = t.js("(id => { const K = HC.castles[id]; let b = -1, bd = 1e9; K.towers.forEach((q, j) => { if (!q.bow) return; const d = Math.abs(q.x - K.gate.x) + Math.abs(q.y - K.yS); if (d < bd) { bd = d; b = j; } }); return b < 0 ? null : [b, K.towers[b].x, K.towers[b].y, K.towers[b].nm]; })(%d)" % i)
     if tw:
         fx = tw[1] + (14 if tw[1] < k['gx'] else -14); fy = tw[2] - 14 if tw[2] > (k['yN'] + k['yS']) / 2 else tw[2] + 14
         t.js("""(([id, fx, fy]) => { const V = HSITE.live[id], K = HC.castles[id], c = HU.cmd; V.res.length = 0; const far = [2 * K.x - fx, (K.yN + K.yS) / 2];
-          const live = V.units.filter(hAlive).sort((p, q) => Math.hypot(q.x - fx, q.y - fy) - Math.hypot(p.x - fx, p.y - fy)); live.slice(1).forEach(u => hFell(u, c));
-          for (const u of live.slice(0, 1)) { u.x = u.px = far[0]; u.y = u.py = far[1]; u.calm = 1; u.path = null; u.mx = null; }
+          const live = V.units.filter(hAlive).sort((p, q) => Math.hypot(q.x - fx, q.y - fy) - Math.hypot(p.x - fx, p.y - fy)), hold = live.find(u => !u.desert) || live[0]; live.filter(u => u !== hold).forEach(u => hFell(u, c));
+          for (const u of [hold].filter(Boolean)) { u.x = u.px = far[0]; u.y = u.py = far[1]; u.calm = 1; u.path = null; u.mx = null; u.onRout = null; }
           for (const a of HS.army) if (a.u && hAlive(a.u)) { a.u.x = a.u.px = c.x; a.u.y = a.u.py = c.y + 60; } })([%d, %f, %f])""" % (i, fx, fy))
         t.js("(() => { const c = HU.cmd; c.x = c.px = %f; c.y = c.py = %f; })()" % (fx, fy))
         ok = t.until("(([id, j]) => { const V = HSITE.live[id]; return !!(V && V.tw && V.tw[j].down); })([%d, %d])" % (i, tw[0]), 4000, 20)
@@ -176,7 +177,7 @@ t.check('nobody left to hold it, the fort falls', (t.js("HS.land[%d].c" % fort) 
 lab = stand(k['fire'][0], k['fire'][1] + 4)
 t.check('by its fire: raise the banner of Hearthhold', lab == 'raise the banner of Hearthhold on its wall', lab)
 ban = t.js("(() => { HWD.near.act(); return [G.banner].concat(G.bannerQ).filter(Boolean).map(b => b.text); })()"); t.step(12)   # (banners wait their turn)
-own = t.js("(id => { const K = HC.castles[id], s = HC.sites[id]; return { own: HS.land[id].own, name: hSiteName(s), gate: K.gb.own, kinds: hMissionKinds(s, HC.regs[s.reg]), words: hTableWords(s, HC.regs[s.reg], 1)[0][0] }; })(%d)" % fort)
+own = t.js("(id => { const K = HC.castles[id], s = HC.sites[id]; return { own: HS.land[id].own, name: hSiteName(s), gate: K.gb.own, kinds: hMissionKinds(s, HC.regs[s.reg]), words: hTableWords(s, HC.regs[s.reg], 1)[0][0], live: !!HSITE.live[id], t: HU.t, same: hCastleOf(s) === K, d: Math.round(Math.hypot(HU.cmd.x - s.x, HU.cmd.y - s.y)) }; })(%d)" % fort)
 t.check('the fort is yours: the banner says so, and its name, its gate and the war table', own['own'] == 1 and 'THE FORT IS YOURS' in ban and own['name'] == 'your fort' and own['gate'] == 0 and own['kinds'] == [] and own['words'].startswith('Yours: your banner'), [ban, own])
 st = t.js("(() => { const was = { ...HS.stock }; const n = hLandDay(hTownDay()); return [n, HS.stock.wood - was.wood, HS.stock.food - was.food, HS.stock.iron - was.iron]; })()")
 t.check('each morning a cart comes home from it', st[0] >= 1 and st[1] >= 7 and st[2] >= 7 and st[3] >= 2, st)
@@ -191,7 +192,7 @@ t.check('written down and read back: what was broken open, and whose the fort is
 
 # ---------------- the war table ----------------
 cs = t.js("(() => { const out = {}; for (const K of Object.values(HC.castles)) { const s = HC.sites[K.id]; if (s.kind !== 'camp') continue; out[K.tier] = [hSiteType(s, 'raid'), hSiteType(s, 'burn')]; } return out; })()")
-t.check('to the war table a fort is walls to a party that would burn it, though not to a raid; a stockade is only men', cs.get('fort') == ['men', 'walls'] and cs.get('stockade') == ['men', 'men'], cs)
+t.check('to the war table a raid on a fort or a stockade is men against men, and a party that would burn either goes by stealth (1.10)', cs.get('fort') == ['men', 'stealth'] and cs.get('stockade') == ['men', 'stealth'], cs)
 tk = t.js("""(() => { const s = HC.sites.find(q => q.kind === 'camp' && hCastleOf(q) && !(HS.land[q.id] || {}).own && !HSITE.live[q.id]); if (!s) return null; const L = hLandOf(s); L.c = worldDays(); L.n = 0; const R = HC.regs[s.reg];
   return { kinds: hMissionKinds(s, R), words: hTableWords(s, R, 1)[0][0] }; })()""")
 t.check('a fallen camp behind stakes can be taken by a party sent from it', tk is not None and tk['kinds'] == ['take'] and 'Raise your banner' in tk['words'], tk)

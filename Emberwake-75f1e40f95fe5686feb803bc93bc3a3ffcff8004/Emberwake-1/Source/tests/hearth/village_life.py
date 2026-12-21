@@ -143,7 +143,7 @@ o = t.js("""(() => { const S = HS; TOWN.ask = null; G.clock = .2; hEvStart('pedd
   let i = 0, on = -1; for (; i < 2400 && S.life.ev; i++) { tick(); if (on < 0 && (hRaidOn() || HWD.danger || HDEF.on)) on = i; } const gone = !S.life.ev, left = HVIL.ppl.filter(e => e.k === 'visit' && !e.gone && e.st !== 'home').length;
   for (const u of HU.list) if (u.team >= 3 && hAlive(u)) hHit(null, u, 9999); S.raid = null; hTruce(r, 60); let k = 0; for (; k < 3000 && (HDEF.on || hRaidOn() || HWD.danger); k++) tick(); return [gone, i - on, left, k < 3000]; })()""")
 t.check('whoever is in the street is gone as soon as the fighting starts', o != 'no raid' and o[0] and 0 <= o[1] <= 2 and o[2] == 0, o)
-o = t.js("""(() => { const L = HS.life, E = BALANCE_CONFIG.village.events; HS.born = Math.min(HS.born || 0, worldDays() - 5); L.ev = null; L.next = hTownDay(); L.nk = 'peddler'; G.clock = .1; for (let i = 0; i < 70 && !L.ev; i++) tick();
+o = t.js("""(() => { const L = HS.life, E = BALANCE_CONFIG.village.events; HS.day = Math.max(HS.day | 0, 6); L.ev = null; L.next = hTownDay(); L.nk = 'peddler'; G.clock = .1; for (let i = 0; i < 70 && !L.ev; i++) tick();
   return [L.ev && L.ev.k, L.next - hTownDay(), E.gap]; })()""")
 t.check('and someone comes up the road on their own once it is time, the next some days after', o[0] == 'peddler' and o[2][0] <= o[1] <= o[2][1], o)
 

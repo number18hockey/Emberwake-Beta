@@ -63,7 +63,7 @@ function hWitchLoad(S, d) {
   const W = S.witch = hWitchBlank(); if (!d || typeof d !== 'object') return;
   const list = (a, ok) => Array.isArray(a) ? a.filter((k, i) => typeof k === 'string' && ok(k) && a.indexOf(k) === i) : [];
   W.max = clamp(d.max | 0, 0, 60); W.ess = clamp(num(d.ess, 60), 0, HS === S ? hEssMax() : 60 + W.max);   // (with a witch's tower: its lots are read before this)
-  W.known = HSPELL_ON ? list(d.known, k => !!HSPELL[k]) : []; if (Array.isArray(d.slot)) W.slot = [0, 1, 2, 3].map(i => W.known.includes(d.slot[i]) && d.slot.indexOf(d.slot[i]) === i ? d.slot[i] : '');   // (spells known in an older town are let go: HSPELL_ON)
+  W.known = HSPELL_ON ? list(d.known, k => !!HSPELL[k]) : []; if (Array.isArray(d.slot)) W.slot = [0, 1, 2, 3].map(i => W.known.includes(d.slot[i]) && d.slot.indexOf(d.slot[i]) === i ? d.slot[i] : '');
   W.runes = list(d.runes, k => typeof HRUNE !== 'undefined' && !!HRUNE[k]);
   for (const s of ['rune', 'arun']) if (d[s] && typeof d[s] === 'object') for (const p of ['w', 'a']) { const k = d[s][p]; if (W.runes.includes(k) && HRUNE[k].on === p) W[s][p] = k; }
   if (d.bag && typeof d.bag === 'object' && typeof HREAG !== 'undefined') for (const k in HREAG) if (d.bag[k]) W.bag[k] = clamp(d.bag[k] | 0, 0, 999);
@@ -75,6 +75,7 @@ function hWitchLoad(S, d) {
   for (const s of ['wild', 'wday']) if (d[s] && typeof d[s] === 'object') for (const k in d[s]) if (/^\d{1,3}$/.test(k)) W[s][k] = max(0, num(d[s][k], 0));
   if (typeof d.fog === 'string') W.fog = d.fog.slice(0, 4096);
   if (d.told && typeof d.told === 'object') for (const k in d.told) if (/^[a-z0-9]{1,16}$/i.test(k)) W.told[k] = num(d.told[k], 1);
+  if (W.told.bolt && W.told.boltBeat === undefined && W.known.includes('bolt') && S.lots && Object.keys(S.lots).length) W.told.boltBeat = 1;   // (a town from before the lesson was a beat of its own: it had the banner at the lighting)
 }
 function hWitchSave() {
   const W = HS.witch; if (!W) return null; const bag = {}, brews = {}; for (const k in W.bag) if (W.bag[k]) bag[k] = W.bag[k]; for (const k in W.brews) if (W.brews[k]) brews[k] = W.brews[k];
@@ -89,25 +90,41 @@ function hWitchBegin() {
   if (typeof hWildOwed === 'function') hWildOwed();   // (what a place done had still to give: 31-wild-places.js)
 }
 // a spell is learned: it goes into the first empty slot, and the country hears it
-// (quiet: no banner of its own; what taught it tells of it. 53-conquest.js)
+// (quiet: no banner of its own; what taught it tells of it. 53-conquest.js. 'later': nothing said at all yet: the
+// lesson comes as a beat of its own, hSpellLesson)
+const hGrimKey = () => hKey('forge');   // (the grimoire lives in FORGE & MAGIC; B is BUILD)
 // Spells are no longer part of the game (it is kept simple: a blade, a shield, a salve and a fire pot), so nothing is
 // learned now, and HSPELL_ON stays off. The rest is kept for the day they might come back
 const HSPELL_ON = false;
 function hLearn(k, why, quiet) {
   const W = HS && HS.witch; if (!HSPELL_ON || !W || !HSPELL[k] || W.known.includes(k)) return false; W.known.push(k); const i = W.slot.indexOf(''); if (i >= 0) W.slot[i] = k;
-  const D = HSPELL[k], first = W.known.length === 1, gk = mobileDevice ? 'GRIMOIRE' : 'B'; sfx('newmove', 0); sfx('rite', 0);
-  if (!quiet) G.banner = { text: D.n, sub: (why ? why + '. ' : '') + (i < 0 ? 'it waits in the grimoire (' + gk + ')' : mobileDevice ? 'touch its slot over your wounds to cast it' : HSPELL_CAP[i] + ' casts it, at what you look at'), t: 0 };
+  const D = HSPELL[k], first = W.known.length === 1, gk = hGrimKey(); sfx('newmove', 0); sfx('rite', 0);
+  if (quiet === 'later') { G.dirty = true; return true; }
+  if (!quiet) G.banner = { text: D.n, sub: hSpellSub(k, why, i), t: 0 };
   hSay('A spell learned: ' + D.n.toLowerCase() + '. ' + D.d + '.', HPATH[D.p].col);
   if (first) hSay(gk + ': the grimoire. Essence fills by itself, faster after dark.', '#c58cf2');
   if (HU.cmd) hFx('ring', HU.cmd.x, HU.cmd.y - 4, { life: 40, r: 50, col: D.col });
   G.dirty = true; return true;
+}
+// the banner's line under a spell's name: what taught it, and how it is cast
+function hSpellSub(k, why, i) { return (why ? why + '. ' : '') + (i < 0 ? 'it waits in the grimoire (' + hGrimKey() + ')' : mobileDevice ? 'touch its slot over your wounds to cast it' : HSPELL_CAP[i] + ' casts it, at what you look at: aim, ' + HSPELL_CAP[i] + ', step back'); }
+// the first spell's lesson, as a beat of its own: after the first building is laid out (or a while, at most), with no
+// banner up and nothing in hand (2.2: the best moment of the opening is not drowned)
+function hSpellLesson() {
+  const S = HS, W = S.witch; if (!W.told.bolt || W.told.boltBeat || !W.known.includes('bolt')) return;
+  const due = Object.keys(S.lots).length > 0 || G.time - (W.boltAt || 0) > BALANCE_CONFIG.msg.spellWait; if (!due || G.banner || TOWN.place || UI.open) return;
+  W.told.boltBeat = 1; const i = W.slot.indexOf('bolt');
+  G.banner = { text: HSPELL.bolt.n, sub: hSpellSub('bolt', 'the fire knows the hand that lit it', i), t: 0 };
+  hSay('A spell learned: ember bolt. ' + HSPELL.bolt.d + '. ' + hGrimKey() + ': the grimoire. Essence fills by itself, faster after dark.', HPATH[HSPELL.bolt.p].col);
+  if (HU.cmd) hFx('ring', HU.cmd.x, HU.cmd.y - 4, { life: 40, r: 50, col: HSPELL.bolt.col }); G.dirty = true;
 }
 
 // ---------------- a tick of it ----------------
 function hWitchTick() {
   const S = HS, W = S && S.witch; if (!W) return; HWITCH.t++;
   // the first spell: the hearth's own spark answers the hand that lit it
-  if (S.fire > 0 && !W.known.includes('bolt') && !W.told.bolt) { W.told.bolt = 1; hLearn('bolt', 'the fire knows the hand that lit it'); }
+  if (S.fire > 0 && !W.known.includes('bolt') && !W.told.bolt) { W.told.bolt = 1; W.boltAt = G.time; hLearn('bolt', 'the fire knows the hand that lit it', 'later'); }
+  hSpellLesson();
   const top = hEssMax(), night = G.dn <= .3; if (W.ess < top) W.ess = min(top, W.ess + (night ? 1.25 : .65) * (HWITCH.near ? 2 : 1) * hTreeEssK() * hVocK('regen') / 60); else if (W.ess > top) W.ess = top;
   for (const k in HWITCH.cd) if (HWITCH.cd[k] > 0) HWITCH.cd[k]--;
   hZonesTick(); hStatusTick(); hSumTick();
@@ -127,12 +144,20 @@ function hBossLook() { const c = HU.cmd; let b = null, bd = 360; if (c) for (con
 // ---------------- casting ----------------
 // Z X C V (the tick reads them, in 15-warden.js; a press on a slot comes here too)
 function hWitchKeys(u) { const W = HS.witch; if (!W || !W.known.length) return; for (let i = 0; i < 4; i++) if (pressed[HSPELL_KEYS[i]]) { pressed[HSPELL_KEYS[i]] = false; hCastSlot(i); } }
-function hCastSlot(i, near) { const k = HS.witch && HS.witch.slot[i]; if (!k) { sfx('deny'); return false; } return hCast(k, near); }
+function hCastSlot(i, near) { const k = HS.witch && HS.witch.slot[i]; if (!k) { sfx('deny'); hCastNo('', 'empty', i); return false; } return hCast(k, near); }   // (and why not, said: 75-spells.js)
+// (7.2) the phone's SPELL button: the spell last cast if it can be cast now, else the first to hand that can, at the nearest
+// foe; if none can, the first to hand is tried, and says why not. hTouchSpellOn: is there essence for one of them
+function hTouchSpell() {
+  const W = HS.witch; if (!W) return false; const can = i => !!W.slot[i] && !hCastWhy(W.slot[i]), last = W.slot.indexOf(HWITCH.castK);
+  const i = last >= 0 && can(last) ? last : [0, 1, 2, 3].find(can);
+  return hCastSlot(i === undefined ? max(0, W.slot.findIndex(k => !!k)) : i, true);
+}
+function hTouchSpellOn() { const W = HS && HS.witch; return !!W && hWitchOn() && W.slot.some(k => k && HSPELL[k] && (W.ess >= hSpellCost(HSPELL[k]) || !!hSatStuff(HSPELL[k]))); }   // (or a find in the satchel to burn for it: 88-satchel.js)
 function hCastWhy(k) {
   const W = HS.witch, u = HU.cmd, D = HSPELL[k]; if (!W || !D || !W.known.includes(k)) return 'not known';
   if (!u || u.st === 'down' || HWD.fall) return 'you are down';
   if (HWITCH.cd[k] > 0) return 'not ready yet';
-  if (W.ess < hSpellCost(D)) return 'not enough essence';
+  if (W.ess < hSpellCost(D) && !hSatStuff(D)) return 'not enough essence';   // (9.11: short of it, a cult sigil, grave ash or a bone charm in the satchel pays: 88-satchel.js)
   if (u.st === 'stun' || u.st === 'roll' || u.st === 'wind') return 'busy';
   if (TOWN.cmdv || UI.open) return 'not now';
   return '';
@@ -140,25 +165,27 @@ function hCastWhy(k) {
 // where a spell goes: at what you look at (no further than it reaches), or, on a phone or from a press on its slot, at the
 // nearest foe. foe: whoever stands there, for the spells that take one
 function hAimAt(D, near) {
-  const u = HU.cmd, R = D.rng || 0; let x, y, foe = null;
-  if (near || mobileDevice) { foe = hFoeNear(u, max(80, R)); if (foe) { x = foe.x; y = foe.y; } else { const a = u.aim !== undefined ? u.aim : u.ang; x = u.x + cos(a) * min(80, R || 80); y = u.y + sin(a) * min(80, R || 80); } }
-  else { x = TOWN.mx; y = TOWN.my + 4; foe = hFoeAt(TOWN.mx, TOWN.my, 22) || hFoeAt(x, y, 36); }
+  const u = HU.cmd, R = D.rng || 0, P = BALANCE_CONFIG.spell; let x, y, foe = null, far = false;   // (far: what was aimed at is past its reach. 3.7)
+  if (near || mobileDevice) { foe = hFoeNear(u, max(80, R)); if (foe) { x = foe.x; y = foe.y; } else { if (R && hFoeNear(u, R + P.out)) far = true; const a = u.aim !== undefined ? u.aim : u.ang; x = u.x + cos(a) * min(80, R || 80); y = u.y + sin(a) * min(80, R || 80); } }
+  else { x = TOWN.mx; y = TOWN.my + 4; foe = hFoeAt(TOWN.mx, TOWN.my, 22) || hFoeAt(x, y, 36); if (R && hypot(x - u.x, y - u.y) > R + P.slack) far = true; }
   const d = hypot(x - u.x, y - u.y); if (R && d > R) { x = u.x + (x - u.x) / d * R; y = u.y + (y - u.y) / d * R; }
-  if (foe && R && hDist(u, foe) > R + 24) foe = null;
-  return { x, y, foe };
+  if (foe && R && hDist(u, foe) > R + 24) { foe = null; far = true; }
+  return { x, y, foe, far };
 }
 function hCast(k, near) {
-  const why = hCastWhy(k); if (why) { sfx('deny'); if (why === 'not enough essence') HWITCH.lowT = HU.t; else if (why === 'not ready yet') HWITCH.waitT = HU.t; return false; }
+  const why = hCastWhy(k); if (why) { sfx('deny'); if (why === 'not enough essence') HWITCH.lowT = HU.t; else if (why === 'not ready yet') HWITCH.waitT = HU.t; hCastNo(k, why); return false; }
   const W = HS.witch, u = HU.cmd, D = HSPELL[k], A = hAimAt(D, near);
-  if (!HCAST[k](u, A, D)) { sfx('deny'); return false; }
-  W.ess -= hSpellCost(D); HWITCH.cd[k] = hSpellCd(D); HWITCH.castT = HU.t; HWITCH.castK = k;
+  if (A.far && HSPELL_AIMED[k]) { sfx('deny'); hCastNo(k, 'too far'); return false; }   // (past its reach: nothing spent, and said. 75-spells.js)
+  if (!HCAST[k](u, A, D)) { sfx('deny'); hCastNo(k, 'no target'); return false; }
+  hCastDone(k);
+  hSatSpend(D); HWITCH.cd[k] = hSpellCd(D); HWITCH.castT = HU.t; HWITCH.castK = k;
   if (u.st === 'idle' || u.st === 'rec') { u.st = 'rec'; u.stT = 14; u.struck = HU.t; }
   hFx('ring', u.x, u.y - 4, { life: 16, r: 11, col: D.col }); sfx('cast', 0); G.dirty = true; return true;
 }
 // the one a spell that takes one goes to: whoever was aimed at, or whoever is nearest that point
 function hSpellFoe(u, A, D) { const f = A.foe || hFoeAt(A.x, A.y, 44); return f && hDist(u, f) <= (D.rng || 160) + 30 ? f : null; }
 const HCAST = {
-  bolt(u, A, D) { hBoltAt(u, A.foe, A.x, A.y, { shot: 5.2, dmg: round(12 * hSpellPow()), spell: 'ember', dt: 'fire', burn: 150, bd: 3, kb: 1.2 }); return true; },
+  bolt(u, A, D) { hBoltAt(u, A.foe, A.x, A.y, { shot: 5.2, dmg: round(12 * hSpellPow()), spell: 'ember', dt: 'fire', burn: 150, bd: 3, kb: 1.2, reach: D.rng }); return true; },   // (reach: thrown at a foe, it flies on past it. 3.7)
   hex(u, A, D) { const t = hSpellFoe(u, A, D); if (!t) return false; hStatus(t, 'hex', 720, u); t.calm = 0; hPopAt(t.x, t.y - 30, 'HEXED', D.col); hFx('ring', t.x, t.y - 4, { life: 22, r: 14, col: D.col }); sfx('hexed', 0); return true; },
   leech(u, A, D) { const t = hSpellFoe(u, A, D); if (!t) return false; hStatus(t, 'leech', 96, u); t.calm = 0; sfx('hexed', 0); return true; },
   dread(u, A, D) { hZone({ k: 'dread', x: A.x, y: A.y, r: D.r, t: 36, team: 0, from: u, col: D.col }); return true; },
@@ -186,9 +213,9 @@ const HCAST = {
 };
 // a bolt thrown: at the one aimed at, led a little, or at the ground. It flies straight and strikes the first it meets
 function hBoltAt(u, t, x, y, K) {
-  if (t && hAlive(t)) { const d = hDist(u, t), tt = d / K.shot; x = t.x + (t.x - t.px) * tt * .8; y = t.y + (t.y - t.py) * tt * .8; }
+  const aimed = !!(t && hAlive(t)); if (aimed) { const d = hDist(u, t), tt = d / K.shot; x = t.x + (t.x - t.px) * tt * .8; y = t.y + (t.y - t.py) * tt * .8; if (K.reach) [x, y] = hBoltEnd(u, x, y, K.reach); }   // (on past it, to its reach and a little more: 75-spells.js)
   const d = hypot(x - u.x, y - u.y) || 1, n = max(3, round(d / K.shot)); if (u.onScreen) sfx(K.snd || 'fire', 40);
-  HU.projs.push({ x: u.x, y: u.y, sx: u.x, sy: u.y, tx: x, ty: y, t: 0, n, team: u.team, dmg: K.dmg, from: u, tgt: t || null, k: K.spell, ang: atan2(y - u.y, x - u.x), K });
+  HU.projs.push({ x: u.x, y: u.y, sx: u.x, sy: u.y, tx: x, ty: y, t: 0, n, team: u.team, dmg: K.dmg, from: u, tgt: t || null, k: K.spell, ang: atan2(y - u.y, x - u.x), K, aimed: aimed && K.reach ? 1 : 0 });
 }
 // (12-units.js asks, each tick of a spell in flight: does it strike anyone here; and where it ends, it bursts or fizzles)
 function hWitchFly(p, end) {
@@ -196,7 +223,7 @@ function hWitchFly(p, end) {
   hNear(p.x, p.y, 14, o => { if (!hAlive(o) || o.team === p.team || o.fly && p.K.spell !== 'hexbolt' && o !== p.tgt || (o.calm && o !== p.tgt) || HU.truce[o.team] && p.team === 0 || p.team && HU.truce[p.team] && o.team === 0) return; const d = hypot(o.x - p.x, o.y - p.y) - (o.r - 4) - (o === p.tgt ? 2 : 0); if (d < bd) { bd = d; hit = o; } });
   const from = p.from && !p.from.gone ? p.from : null, col = HSPELL_FX[p.k] || '#ff8a3d';
   if (hit) { hHit(from, hit, p.dmg, { arrow: 1, ang: p.ang, kit: p.K }); hFx('burst', hit.x, hit.y - 8, { life: 14 }); hFx('ring', hit.x, hit.y - 6, { life: 14, r: 10, col }); return true; }
-  if (end) { hFx('ring', p.x, p.y - 2, { life: 12, r: 8, col }); hFx('dust', p.x, p.y - 2, { life: 10 }); return true; }
+  if (end) { hFx('ring', p.x, p.y - 2, { life: 12, r: 8, col }); hFx('dust', p.x, p.y - 2, { life: 10 }); hBoltMissed(p); return true; }   // (thrown at a foe and met nobody: MISS. 75-spells.js)
   return false;
 }
 const HSPELL_FX = { ember: '#ff8a3d', hexbolt: '#c58cf2', frostbolt: '#8fd8ff' };
@@ -264,7 +291,7 @@ function hWound(v, n, by, dt) {
   if (!hAlive(v) || v.inv > 0 || n <= 0) return 0; n *= hWoundK(v, dt); if (v.ws && v.ws.hex > HU.t && dt !== 'hex') n *= 1.2; if (v.ws && v.ws.ward > HU.t) n *= .6;
   v.hp -= n; v.flash = max(v.flash, 2); v.hurtT = HU.t; if (by && !by.gone) { v.hurtBy = by; if (by.team !== v.team) v.calm = 0; }
   const s = v.ws || (v.ws = {}); s.acc = (s.acc || 0) + n;
-  if (s.acc >= 3 && (by === HU.cmd || v === HU.cmd) && v.onScreen) { hPopAt(v.x + frand(-3, 3), v.y - 24, String(round(s.acc)), v === HU.cmd ? '#ff9a8a' : dt === 'fire' ? '#ffb04a' : dt === 'hex' || dt === 'rot' ? '#c58cf2' : '#fff1a8', { dmg: 1 }); s.acc = 0; }
+  if (s.acc >= 3 && (by === HU.cmd || v === HU.cmd) && v.onScreen) { hDmgPop(v, round(s.acc), v === HU.cmd ? '#ff9a8a' : dt === 'fire' ? '#ffb04a' : dt === 'hex' || dt === 'rot' ? '#c58cf2' : '#fff1a8'); s.acc = 0; }
   if (v.hp <= 0) hFell(v, by && !by.gone && by.team !== v.team ? by : null);
   return n;
 }

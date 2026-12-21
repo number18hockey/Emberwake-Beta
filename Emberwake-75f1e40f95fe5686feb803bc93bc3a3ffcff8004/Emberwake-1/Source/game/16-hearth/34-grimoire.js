@@ -19,7 +19,8 @@ const HRUNE_HOW = { kaun: 'cut into a rune obelisk, somewhere in the country', i
 // what each kind of wound is called, on a bestiary page
 const HDT_N = { fire: 'fire', frost: 'frost', edge: 'blades', blunt: 'clubs and mauls', arrow: 'arrows', hex: 'hexes' };
 const hGrimAny = () => { const W = HS && HS.witch; return HSPELL_ON && !!W && (W.known.length > 0 || W.lore.length > 0 || W.runes.length > 0); };   // (no spells, runes or brews in the game now: 28-witch.js HSPELL_ON)
-const hGrimCut = (s, w) => { s = String(s); if (textW(s) <= w) return s; while (s.length > 1 && textW(s + '..') > w) s = s.slice(0, -1); return s + '..'; };
+// (a name fitted to its slot, its tip saying it whole. 6.3: what a thing does is never put through this; it is wrapped or drawn smaller)
+const hGrimCut = (s, w) => fitText(String(s), w);
 
 // ---------------- the pictures ----------------
 // (28-witch.js hWitchLooks asks, at the start)
@@ -67,7 +68,7 @@ function hSlotSet(i, k) {
 function hGrimSpells(c, x, y, w, h, W) {
   const mob = mobileDevice, cap = i => mob ? String(i + 1) : HSPELL_CAP[i];
   hHead(c, x, y, w, 'TO HAND', HUI.gold, w > 380 ? (mob ? 'touch a slot, then a spell' : 'a slot, then a spell: it is put there') : '');
-  const sw = min(108, floor((w - 9) / 4));
+  const sw = min(108, floor((w - 9) / 4)); hGrimSeen(W, W.known, 'ss');
   for (let i = 0; i < 4; i++) {
     const sx = x + i * (sw + 3), sy = y + 11, k = W.slot[i], D = k && HSPELL[k], on = HGRIM.slot === i, hv = inR(sx, sy, sw, 20);
     hPlate(c, sx, sy, sw, 20, 'inset'); if (on || hv) { c.fillStyle = on ? 'rgba(255,211,90,.16)' : 'rgba(255,236,200,.07)'; c.fillRect(sx + 1, sy + 1, sw - 2, 18); }
@@ -83,7 +84,7 @@ function hGrimSpells(c, x, y, w, h, W) {
     const cx = x + b * (cw + 4), L = HSPELL_K.filter(k => HSPELL[k].p === p); hHead(c, cx, ty, cw, HPATH[p].n, HPATH[p].col);
     L.forEach((k, i) => {
       const D = HSPELL[k], ry = ty + 12 + i * rh, kn = W.known.includes(k), sl = W.slot.indexOf(k), on = HGRIM.pick === k, hv = inR(cx, ry, cw, rh - 3);
-      hPlate(c, cx, ry, cw, rh - 3, 'inset');
+      hPlate(c, cx, ry, cw, rh - 3, 'row');
       if (on || hv) { c.fillStyle = on ? 'rgba(255,211,90,.14)' : 'rgba(255,236,200,.06)'; c.fillRect(cx + 1, ry + 1, cw - 2, rh - 5); }
       c.fillStyle = kn ? D.col : HUI.ir[4]; c.fillRect(cx, ry, 2, rh - 3);
       c.globalAlpha = kn ? 1 : .5; c.drawImage(kn ? hSpellIc(k) : HWIC.unknown, cx + 5, ry + 4); c.globalAlpha = 1;
@@ -105,28 +106,49 @@ function hGrimBag(c, x, y, w, h, W) {
   hHead(c, x, y, w, 'THE SATCHEL'); let ly = y + 12;
   for (const k of HREAG_K) {
     const n = W.bag[k] | 0, hv = inR(x, ly - 1, w, 10); hReagGem(c, x + 2, ly, k, !n); drawText(c, hGrimCut(HREAG[k].n.toLowerCase(), w - 34), x + 12, ly, n ? HREAG[k].col : HUI.mute); drawText(c, String(n), x + w - 2 - textW(String(n)), ly, n ? HUI.text : HUI.mute);
-    if (hv) TOWN.tip = [[HREAG[k].n + '  ' + n, HREAG[k].col], [HREAG[k].d, HUI.paper], ['left by: ' + hReagWho(k), HUI.dim]]; ly += 10;
+    if (hv) TOWN.tip = [[HREAG[k].n + '  ' + n, HREAG[k].col], [HREAG[k].d, HUI.paper], ...wrapText('found: ' + HREAG[k].at, 190).map(l => [l, HUI.dim]), ...wrapText('left by: ' + hReagWho(k), 190).map(l => [l, HUI.mute]), ...hSatNowTip(k, 190)]; ly += 10;   // (6.13: where it is found. 9.11: and what it is for now, 88-satchel.js)
   }
   if (ly + 34 > y + h) return; ly += 4; hHead(c, x, ly, w, 'MASTERWORKS'); ly += 12;
   for (const M of HMASTER) { const done = W.mw[M.s], hv = inR(x, ly - 1, w, 10); c.drawImage(done ? HUI_IC.tick : M.s === 'w' ? HUI_IC.sword : HUI_IC.heart, x + 1, ly); drawText(c, hGrimCut(M.n.toLowerCase(), w - 12), x + 11, ly, done ? HUI.gold : HUI.dim); if (hv) TOWN.tip = [[M.n, HUI.gold], ...wrapText(M.d, 190).map(l => [l, HUI.paper]), [done ? 'forged' : 'at the forge, with ' + hReagStr(M.rg), done ? HUI.good : HUI.dim]]; ly += 10; }
 }
 const hReagWho = k => { const out = []; for (const b in HDROP) if (HDROP[b].some(d => d[0] === k)) out.push(HBEST[b] ? HBEST[b].n.toLowerCase() : b); return out.slice(0, 4).join(', ') || 'the old places'; };
+// (6.13) a cost by name, a line for each of what it takes: where that is found, red where the satchel is short of it
+function hReagWhere(o, m = 1) { const W = HS.witch, out = []; for (const r in o) if (HREAG[r] && HREAG[r].at) for (const l of wrapText(HREAG[r].n.toLowerCase() + ': ' + HREAG[r].at, 200)) out.push([l, (W.bag[r] | 0) < o[r] * m ? HUI.bad : HUI.mute]); return out; }
+// (6.13) what was found out in the world points at where it is used next. A rune known and not cut into your own, not
+// yet looked at on RUNES (or that could be cut into your own, its place empty, once you are home at the forge); a spell
+// known, not to hand and not yet looked at on SPELLS. Either puts a gold pip on FORGE (the dock, the ledger's tab) and on
+// its part of the book
+function hRuneWaits() {
+  const W = HS && HS.witch; if (!W) return '';
+  const can = R => hForgeLv() > 0 && hStockN('ember') >= R.e && !hReagLack(R.c, 1);   // (what hRuneWhy asks, but where you stand: 29-runes.js. 6.6: the ember the top bar shows)
+  for (const k of W.runes) { const R = HRUNE[k]; if (!R || W.rune[R.on] === k || hRuneQ(k, false)) continue; if (!W.told['rs' + k] || (!W.rune[R.on] && can(R))) return k; }
+  return '';
+}
+function hSpellWaits() { const W = HS && HS.witch; return W ? W.known.find(k => HSPELL[k] && W.slot.indexOf(k) < 0 && !W.told['ss' + k]) || '' : ''; }
+function hForgeWaits() {
+  const r = hRuneWaits(); if (r) return 'the rune ' + HRUNE[r].n + ' waits: ' + (hForgeLv() > 0 ? 'cut it at the forge, at home' : 'the town needs a bloomery to cut it') + ' (RUNES)';
+  const k = hSpellWaits(); return k ? HSPELL[k].n + ' is not to hand: put it in a slot (SPELLS)' : '';
+}
+// (a page of the book shown marks what it shows as looked at: kept with the witch, so the pip stays gone)
+function hGrimSeen(W, keys, pre) { for (const k of keys) if (!W.told[pre + k]) { W.told[pre + k] = 1; G.dirty = true; } }
 function hGrimRunes(c, x, y, w, h, W) {
-  const sw = min(132, floor(w * .32)), lw = w - sw - 8, rh = min(25, floor((h - 26) / 8)), cutOK = hForgeLv() > 0;
+  const sw = min(132, floor(w * .32)), lw = w - sw - 8, rh = min(25, floor((h - 26) / 8)), cutOK = hForgeLv() > 0; hGrimSeen(W, W.runes, 'rs');
   let ly = y;
   for (const on of ['w', 'a']) {
-    hHead(c, x, ly, lw, on === 'w' ? 'FOR A BLADE' : 'FOR A COAT', HUI.gold, on === 'w' ? (cutOK ? 'cut at the forge, at home' : 'the town needs a forge') : ''); ly += 12;
+    hHead(c, x, ly, lw, on === 'w' ? 'FOR A BLADE' : 'FOR A COAT', HUI.gold, on === 'w' ? (cutOK ? 'cut at the forge, at home' : 'the town needs a bloomery') : ''); ly += 12;
     for (const k of HRUNE_K) {
       const R = HRUNE[k]; if (R.on !== on) continue; const kn = W.runes.includes(k), mine = W.rune[on] === k, army = W.arun[on] === k, hv = inR(x, ly, lw, rh - 2);
-      hPlate(c, x, ly, lw, rh - 2, 'inset'); c.fillStyle = kn ? R.col : HUI.ir[4]; c.fillRect(x, ly, 2, rh - 2);
+      hPlate(c, x, ly, lw, rh - 2, 'row'); c.fillStyle = kn ? R.col : HUI.ir[4]; c.fillRect(x, ly, 2, rh - 2);
       c.globalAlpha = kn ? 1 : .4; c.drawImage(HWIC['r' + R.g], x + 5, ly + 3); c.globalAlpha = 1;
       const bwid = 38, bx2 = x + lw - bwid * 2 - 7; drawText(c, kn ? R.n : '? ? ?', x + 14, ly + 3, kn ? R.col : HUI.mute);
-      if (rh >= 20) drawText(c, hGrimCut(kn ? R.d : 'found: ' + HRUNE_HOW[k], bx2 - x - 18), x + 14, ly + 12, kn ? HUI.dim : HUI.mute);
+      // (6.3: what it does, whole, on the line under its name and its buttons: a little smaller where it must be, never cut;
+      // where even that will not do, the row's tip says it)
+      if (rh >= 22) hTextWhole(c, kn ? R.d : 'found: ' + HRUNE_HOW[k], x + 14, ly + 14, lw - 18, kn ? HUI.dim : HUI.mute);
       if (kn) {
-        const why1 = hRuneWhy(k, false), why2 = hRuneWhy(k, true), by2 = ly + round((rh - 2 - 12) / 2);
+        const why1 = hRuneWhy(k, false), why2 = hRuneWhy(k, true), by2 = rh >= 22 ? ly + 2 : ly + round((rh - 2 - 12) / 2);
         const q1 = hRuneQ(k, false), q2 = hRuneQ(k, true);   // (being cut now: 52-works.js)
-        hBtn(c, bx2, by2, bwid, 12, mine ? 'YOURS' : q1 ? 'STOP' : 'CUT', () => hRuneCut(k, false), { off: !!why1 && !q1, why: q1 ? hOrderWords(q1) : why1, on: mine, tag: 'btn:rune ' + k, tip: [['CUT ' + R.n + ' INTO YOUR ' + (on === 'w' ? 'BLADE' : 'COAT'), R.col], [R.d, HUI.paper], ['takes ' + hReagStr(R.c) + ', and ' + R.e + ' ember from the store', HUI.dim]] });
-        hBtn(c, bx2 + bwid + 3, by2, bwid, 12, q2 ? 'STOP' : 'ARMY', () => hRuneCut(k, true), { off: !!why2 && !q2, why: q2 ? hOrderWords(q2) : why2, on: army, tag: 'btn:rune army ' + k, tip: [['CUT ' + R.n + " INTO EVERY SOLDIER'S " + (on === 'w' ? 'BLADE' : 'COAT'), R.col], [R.d, HUI.paper], ['takes ' + hReagStr(R.c, 3) + ', and ' + R.e * 3 + ' ember from the store', HUI.dim]] });
+        hBtn(c, bx2, by2, bwid, 12, mine ? 'YOURS' : q1 ? 'STOP' : 'CUT', () => hRuneCut(k, false), { off: !!why1 && !q1, why: q1 ? hOrderWords(q1) : why1, on: mine, tag: 'btn:rune ' + k, tip: [['CUT ' + R.n + ' INTO YOUR ' + (on === 'w' ? 'BLADE' : 'COAT'), R.col], [R.d, HUI.paper], ['takes ' + hReagStr(R.c) + ', and ' + R.e + ' ember from the store', HUI.dim], ...hReagWhere(R.c)] });
+        hBtn(c, bx2 + bwid + 3, by2, bwid, 12, q2 ? 'STOP' : 'ARMY', () => hRuneCut(k, true), { off: !!why2 && !q2, why: q2 ? hOrderWords(q2) : why2, on: army, tag: 'btn:rune army ' + k, tip: [['CUT ' + R.n + " INTO EVERY SOLDIER'S " + (on === 'w' ? 'BLADE' : 'COAT'), R.col], [R.d, HUI.paper], ['takes ' + hReagStr(R.c, 3) + ', and ' + R.e * 3 + ' ember from the store', HUI.dim], ...hReagWhere(R.c, 3)] });
       }
       if (hv && !TOWN.tip) TOWN.tip = kn ? [['THE RUNE ' + R.n, R.col, HWIC['r' + R.g]], [R.d, HUI.paper], [mine && army ? 'cut into yours and the army\'s' : mine ? 'cut into yours' : army ? "cut into the army's" : 'not cut into anything yet', HUI.dim]] : [['A RUNE NOT YET FOUND', HUI.mute], ['said to be found: ' + HRUNE_HOW[k], HUI.dim]];
       ly += rh;
@@ -140,14 +162,25 @@ function hGrimBrews(c, x, y, w, h, W) {
   hHead(c, x, y, lw, 'THE CAULDRON', HUI.gold, near ? 'one is at hand' : 'by your hearth, or a witch\'s'); let ly = y + 12;
   for (const k of HBREW_K) {
     const B = HBREW[k], n = W.brews[k] | 0, done = B.ink && W.known.includes(B.ink), hv = inR(x, ly, lw, rh - 2);
-    hPlate(c, x, ly, lw, rh - 2, 'inset'); c.fillStyle = B.col; c.fillRect(x, ly, 2, rh - 2);
-    c.drawImage(B.ink ? HWIC.lore : HWIC.brew, x + 5, ly + 3); drawText(c, B.n, x + 16, ly + 3, done ? HUI.mute : B.col); if (!B.ink && n) drawText(c, 'x' + n, x + 20 + textW(B.n), ly + 3, HUI.text);
+    hPlate(c, x, ly, lw, rh - 2, 'row'); c.fillStyle = B.col; c.fillRect(x, ly, 2, rh - 2);
+    const three = rh >= 30, ny = three ? 2 : 3;   // (room for three lines: the name, what it takes, and where to find what is lacking)
+    c.drawImage(B.ink ? HWIC.lore : HWIC.brew, x + 5, ly + ny); drawText(c, B.n, x + 16, ly + ny, done ? HUI.mute : B.col); if (!B.ink && n) drawText(c, 'x' + n, x + 20 + textW(B.n), ly + ny, HUI.text);
     const bwid = 38, bx2 = x + lw - (B.ink ? bwid : bwid * 2 + 3) - 4, by2 = ly + round((rh - 2 - 12) / 2);
-    if (rh >= 20) { let px = x + 16; for (const r in B.c) { hReagGem(c, px, ly + 12, r, (W.bag[r] | 0) < B.c[r]); px += 9; drawText(c, String(B.c[r]), px, ly + 12, (W.bag[r] | 0) < B.c[r] ? HUI.bad : HUI.dim); px += textW(String(B.c[r])) + 5; } if (rh >= 28 && px < bx2 - 30) drawText(c, hGrimCut(done ? 'in the grimoire' : B.d, bx2 - px - 6), px + 2, ly + 12, HUI.mute); }
+    // (6.13: what it takes, each by its name and red where the satchel is short of it; under them, where the first of
+    // what is lacking is found, or else what it does. The tip has where each is found)
+    if (rh >= 20) {
+      const lack = Object.keys(B.c).filter(r => (W.bag[r] | 0) < B.c[r]), cy2 = ly + (three ? 11 : 12); let px = x + 16;
+      // (6.3: nothing here is cut. Each by its name where they all fit before the buttons, else by the count alone, the tip
+      // naming them; the line under them whole, a little smaller if it must be (readable.shrink), or else left to the tip,
+      // which has what it does and where each is found)
+      const nm = r => B.c[r] + ' ' + HREAG[r].n.toLowerCase(), wide = Object.keys(B.c).reduce((a, r) => a + 16 + textW(nm(r)), 0) <= bx2 - 4 - px;
+      for (const r in B.c) { const short = lack.includes(r), q = wide ? nm(r) : String(B.c[r]); if (px + 9 + textW(q) > bx2 - 4) break; hReagGem(c, px, cy2, r, short); px += 9; drawText(c, q, px, cy2, short ? HUI.bad : HUI.dim); px += textW(q) + (wide ? 7 : 5); }
+      if (three) hTextWhole(c, done ? 'in the grimoire' : lack.length ? 'find ' + HREAG[lack[0]].n.toLowerCase() + ': ' + HREAG[lack[0]].at : B.d, x + 16, ly + 20, lw - 20, HUI.mute);   // (under the buttons: the whole width of the row)
+    }
     if (done) drawText(c, 'known', x + lw - 30, by2 + 2, HUI.good);
-    else { const q = hOrders().find(o => o.k === 'brew' && o.ref === k), why = hBrewWhy(k); hBtn(c, bx2, by2, bwid, 12, q ? 'STOP' : 'BREW', () => hBrew(k), { off: !!why && !q, why: q ? hOrderWords(q) : why, tag: 'btn:brew ' + k, tip: [[B.n, B.col], ...wrapText(B.d, 190).map(l => [l, HUI.paper]), ['takes ' + hReagStr(B.c), HUI.dim]] }); }
+    else { const q = hOrders().find(o => o.k === 'brew' && o.ref === k), why = hBrewWhy(k); hBtn(c, bx2, by2, bwid, 12, q ? 'STOP' : 'BREW', () => hBrew(k), { off: !!why && !q, why: q ? hOrderWords(q) : why, tag: 'btn:brew ' + k, tip: [[B.n, B.col], ...wrapText(B.d, 190).map(l => [l, HUI.paper]), ['takes ' + hReagStr(B.c), HUI.dim], ...hReagWhere(B.c)] }); }
     if (!B.ink) { const why = hDrinkWhy(k); hBtn(c, bx2 + bwid + 3, by2, bwid, 12, 'DRINK', () => hDrink(k), { off: !!why, why, main: !why, tag: 'btn:drink ' + k, tip: [['DRINK ' + B.n, B.col], ...wrapText(B.d, 190).map(l => [l, HUI.paper]), [n + ' carried, of ' + HBREW_MAX, HUI.dim]] }); }
-    if (hv && !TOWN.tip) TOWN.tip = [[B.n, B.col, B.ink ? HWIC.lore : HWIC.brew], ...wrapText(B.d, 190).map(l => [l, HUI.paper]), ['takes ' + hReagStr(B.c), HUI.dim]];
+    if (hv && !TOWN.tip) TOWN.tip = [[B.n, B.col, B.ink ? HWIC.lore : HWIC.brew], ...wrapText(B.d, 190).map(l => [l, HUI.paper]), ['takes ' + hReagStr(B.c), HUI.dim], ...hReagWhere(B.c)];
     ly += rh;
   }
   hGrimBag(c, x + lw + 8, y, sw, h, W);
@@ -169,8 +202,8 @@ function hGrimLore(c, x, y, w, h, W) {
   const lw = min(150, floor(w * .36)), px = x + lw + 8, pw = w - lw - 8, P = HC.wild || [], found = P.filter(p => W.wild[p.id]).length, done = P.filter(p => (W.wild[p.id] | 0) >= 2).length;
   hHead(c, x, y, lw, 'PAGES', HUI.gold, W.lore.length + '/' + HLORE_K.length);
   if (!HLORE[HGRIM.lore] || !W.lore.includes(HGRIM.lore)) HGRIM.lore = W.lore.length ? W.lore[W.lore.length - 1] : '';
-  hGrimList(c, x, y + 13, lw, h - 26, HLORE_K, k => HLORE[k].t.toLowerCase(), k => W.lore.includes(k), HGRIM.lore, k => { HGRIM.lore = k; }, 'row:lore:');
-  drawText(c, 'old places: ' + found + ' found, ' + done + ' done', x, y + h - 9, HUI.dim);
+  hGrimList(c, x, y + 13, lw, h - 26 - hSatReadH(), HLORE_K, k => HLORE[k].t.toLowerCase(), k => W.lore.includes(k), HGRIM.lore, k => { HGRIM.lore = k; }, 'row:lore:');
+  drawText(c, 'old places: ' + found + ' found, ' + done + ' done', x, y + h - 9, HUI.dim); hSatReadBtn(c, x, y + h - 25, lw);   // (9.11: READ A GRIMOIRE, while one is carried: 88-satchel.js)
   hGrimPage(c, px, y, pw, h); const L = HLORE[HGRIM.lore];
   if (!L) { wrapText('Nothing written here yet. The old places of the country keep their own stories: standing stones, obelisks, crypts, towers, the burned camps. Go and find them.', pw - 20).forEach((l, i) => drawText(c, l, px + 10, y + 12 + i * 10, HUI.mute)); return; }
   textS(c, L.t, px + 10, y + 9, '#e0c890'); c.fillStyle = HUI.br[2]; c.fillRect(px + 10, y + 20, pw - 20, 1);
@@ -200,25 +233,26 @@ function hGrimBeasts(c, x, y, w, h, W) {
 // ---------------- over the world ----------------
 // the four spells to hand, and the essence: over your wounds. A press on a slot casts it at the nearest foe. Returns its height
 function hSpellStrip(c, x, y, box) {
-  const W = HS.witch; if (!hWitchOn()) return 0; const w = 162, h = 23, t = HU.t, mob = mobileDevice, low = t - HWITCH.lowT < 40 && (G.time >> 3) & 1;
-  hPlate(c, x, y, w, h, 'card'); box(x, y, w, h);
+  const W = HS.witch; if (!hWitchOn()) return 0; const w = HUD_COLW, h = 23, t = HU.t, mob = mobileDevice, low = t - HWITCH.lowT < 40 && (G.time >> 3) & 1;
+  hPlate(c, x, y, w, h, 'hud'); box(x, y, w, h);
   const sw = 38;
   for (let i = 0; i < 4; i++) {
-    const sx = x + 3 + i * (sw + 1), sy = y + 3, k = W.slot[i], D = k && HSPELL[k], cd = k ? HWITCH.cd[k] | 0 : 0, poor = D && W.ess < hSpellCost(D), hv = inR(sx, sy, sw, 13);
+    const sx = x + 4 + i * (sw + 1), sy = y + 3, k = W.slot[i], D = k && HSPELL[k], cd = k ? HWITCH.cd[k] | 0 : 0, poor = D && W.ess < hSpellCost(D) && !hSatStuff(D), hv = inR(sx, sy, sw, 13);   // (9.11: not poor with a find to burn for it: 88-satchel.js)
     c.fillStyle = HUI.ink; c.fillRect(sx, sy, sw, 13); c.fillStyle = hv ? '#2a2236' : '#17121e'; c.fillRect(sx + 1, sy + 1, sw - 2, 11);
     if (D) {
       c.globalAlpha = cd > 0 || poor ? .45 : 1; c.drawImage(hSpellIc(k), sx + 2, sy + 2); c.globalAlpha = 1;
       if (cd > 0) { const f = min(1, cd / hSpellCd(D)); c.fillStyle = 'rgba(10,8,16,.6)'; c.fillRect(sx + 1, sy + 1, sw - 2, round(11 * f)); const s = cd > 60 ? String(ceil(cd / 60)) : ''; if (s) drawText(c, s, sx + 13, sy + 3, HUI.dim); }
-      else if (poor) { c.fillStyle = 'rgba(226,72,59,.18)'; c.fillRect(sx + 1, sy + 1, sw - 2, 11); }
-      else { c.fillStyle = D.col; c.fillRect(sx + 1, sy + 12, sw - 2, 1); if (t - HWITCH.castT < 12 && HWITCH.castK === k) { c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(sx + 1, sy + 1, sw - 2, 11); } }
+      else if (poor) { c.fillStyle = 'rgba(226,72,59,.18)'; c.fillRect(sx + 1, sy + 1, sw - 2, 11); hSlotCost(c, D, sx, sy); }   // (and what it costs, in red: 75-spells.js)
+      else { c.fillStyle = D.col; c.fillRect(sx + 1, sy + 12, sw - 2, 1); hSatSlot(c, D, sx, sy); if (t - HWITCH.castT < 12 && HWITCH.castK === k) { c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(sx + 1, sy + 1, sw - 2, 11); } }
+      if (hSlotCall(i) && (G.time >> 3) & 1) { c.fillStyle = '#ffd35a'; c.fillRect(sx - 1, sy - 1, sw + 2, 1); c.fillRect(sx - 1, sy + 13, sw + 2, 1); c.fillRect(sx - 1, sy - 1, 1, 15); c.fillRect(sx + sw, sy - 1, 1, 15); }   // (PRESS Z: the slot calls)
     } else drawText(c, '-', sx + 5, sy + 3, HUI.mute);
     const kc = mob ? String(i + 1) : HSPELL_CAP[i]; drawText(c, kc, sx + sw - 3 - textW(kc), sy + 3, D ? HUI.paper : HUI.mute);
     if (D) hit(sx, sy, sw, 13, () => hCastSlot(i, true), false, 'btn:cast ' + (i + 1));
-    if (hv) TOWN.tip = D ? [[D.n, D.col, hSpellIc(k)], [hSpellCost(D) + ' essence' + (cd > 0 ? ', ready in ' + r1(cd / 60) + 's' : poor ? ': not enough essence' : ''), cd > 0 || poor ? HUI.bad : HUI.paper], [(mob ? 'touch' : kc + ', or click') + ': cast it at the nearest foe' + (mob ? '' : ' (' + kc + ' casts at the pointer)'), HUI.dim]] : [['AN EMPTY SLOT', HUI.mute], ['the grimoire (' + (mob ? 'GRIMOIRE' : 'B') + ') puts a spell here', HUI.dim]];
+    if (hv) TOWN.tip = D ? [[D.n, D.col, hSpellIc(k)], [hSpellCost(D) + ' essence' + (cd > 0 ? ', ready in ' + r1(cd / 60) + 's' : poor ? ': not enough essence' : hSatShort(D)), cd > 0 || poor ? HUI.bad : HUI.paper], [(mob ? 'touch' : kc + ', or click') + ': cast it at the nearest foe' + (mob ? '' : ' (' + kc + ' casts at the pointer)'), HUI.dim]] : [['AN EMPTY SLOT', HUI.mute], ['the grimoire (' + hGrimKey() + ') puts a spell here', HUI.dim]];
   }
-  const ek = W.ess / hEssMax(); c.drawImage(HWIC.ess, x + 3, y + 16); hBar(c, x + 11, y + 18, w - 40, 2, ek, low ? '#ff9a8a' : '#c58cf2', { dark: '#7a4aa8', shine: ek >= 1 });
-  const s = String(floor(W.ess)); drawText(c, s, x + w - 4 - textW(s), y + 15, low ? HUI.bad : '#d8c8f0');
-  if (inR(x, y + 15, w, 8)) TOWN.tip = [['ESSENCE  ' + floor(W.ess) + ' of ' + hEssMax(), '#c58cf2', HWIC.ess], ['spells are paid in it. it fills by itself,', HUI.paper], ['faster after dark, and twice as fast by the old stones', HUI.paper]];
+  const ek = W.ess / hEssMax(); c.drawImage(HWIC.ess, x + 3, y + 16); hBar(c, x + 11, y + 18, w - 40, 2, ek, low ? '#ff9a8a' : '#c58cf2', { dark: '#7a4aa8', shine: ek >= 1 }); hEssTicks(c, x + 11, y + 18, w - 40); HSPX.strip = [x, y, w, h];   // (each spell's cost on the bar: 75-spells.js)
+  const s = String(floor(W.ess)); drawText(c, s, x + w - 5 - textW(s), y + 15, low ? HUI.bad : HUI.text);
+  if (inR(x, y + 15, w, 8)) TOWN.tip = [['ESSENCE  ' + floor(W.ess) + ' of ' + hEssMax(), '#c58cf2', HWIC.ess], ['spells are paid in it (the marks: what each costs).', HUI.paper], ['it fills by itself, faster after dark,', HUI.paper], ['and twice as fast by the old stones', HUI.paper]];
   return h;
 }
 // the great thing that is near: its name and its wounds, across the top. Returns the height it takes (0: none)

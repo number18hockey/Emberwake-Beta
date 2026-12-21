@@ -110,7 +110,7 @@ function hPostFree(f) { f.post = null; if (f.st === 'post') { f.st = 'idle'; f.i
 // who of the idle goes to a post: a sharp eye for a tower, a gentle hand for the pens, else whoever is first (and one
 // fetching for the builders last of all)
 function hPostPick(kind) {
-  const F = HS.folk.filter(f => !f.job && !f.out && !f.post && !f.chore && f.st !== 'come').sort((a, b) => (a.fetch ? 1 : 0) - (b.fetch ? 1 : 0));
+  const F = HS.folk.filter(f => !f.job && !f.out && !f.post && !f.chore && !f.free && !f.was && !f.draft && f.st !== 'come').sort((a, b) => (a.fetch ? 1 : 0) - (b.fetch ? 1 : 0));   // (never one the player keeps free, nor one whose yard waits for them: 92-people.js)
   const want = kind === 'tower' ? 'sharp' : kind === 'kennel' ? 'gentle' : null;
   return (want && F.find(f => hTraitOf(f) === want)) || F[0] || null;
 }
@@ -146,7 +146,7 @@ function hKeepK(which) {
 // shuts; the herbalist, the scribes and the beastkeeper the day (supper takes them, as it takes the yards: 55-homes.js)
 function hPostTick(f, i, day) {
   const key = f.post, L = key && HS.lots[key]; if (!L || f.job) return false;
-  const k = L.k, raid = hRaidOn() || !!HWD.danger || !!HDEF.on, on = !raid && L.lv > 0 && (k === 'tower' ? !day : k === 'tavern' ? G.clock >= .02 && G.clock < HPUB_LATE : day);
+  const k = L.k, raid = hRaidOn() || !!HWD.danger || !!HDEF.on, on = !raid && L.lv > 0 && (k === 'tower' ? !day : k === 'tavern' ? G.clock >= .02 && G.clock < HPUB_LATE : k === 'council' && HS.res ? true : day);   // (the council at its books after dark while it learns: 5.2)
   if (!on) { if (f.st === 'post') { f.st = 'idle'; f.in = 0; f.tool = null; f.t = 0; f.wait = 20 + (i * 23) % 90; } return false; }
   if (f.st !== 'post') { f.st = 'post'; f.in = 0; f.pub = null; f.shop = 0; f.chat = null; f.carry = null; f.n8 = 0; f.t = 0; }
   const [mx, by] = hLotAt(key), s = hearthSprite(k, L.lv, L.seed), door = mx - s.ax + s.door, ph = TOWN.t + f.seed * 7;

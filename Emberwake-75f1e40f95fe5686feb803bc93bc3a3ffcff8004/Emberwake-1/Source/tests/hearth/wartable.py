@@ -9,10 +9,18 @@ t = Town()
 t.grow()
 t.js("""(() => { HS.lots['1s'] = { k: 'kennel', lv: 3, up: 0, b: 0, seed: 5, acc: 0 }; const mk = (k, xp) => HS.beasts.push({ id: ++HS.bid, n: fpick(HBN), k, xp, hp: 1, role: 'pack', tr: 0, w: 0, kl: 0, u: null, aw: 0 }); mk('hound', 8); mk('boar', 8); mk('bear', 8); })()""")
 t.step(200)
-t.key('KeyM'); t.step(2); t.js("render(1); render(1)")
+t.key('KeyM'); t.step(2); t.key('Tab'); t.step(1); t.js("render(1); render(1)")   # (M opens the map; the war table is one tab over: 97-map.js)
 s = t.js("({open: UI.open, seen: Object.keys(HS.seen).length, regs: HC.regs.length, told: HS.told.table, grid: [HREG.cols, HREG.rows]})")
-t.check('M opens the war table; only your own vale is known at first', s['open'] == 'wartable' and s['seen'] == 1 and s['regs'] == s['grid'][0] * s['grid'][1] == 35, s)
+t.check('M, then TAB, opens the war table; only your own vale is known at first', s['open'] == 'wartable' and s['seen'] == 1 and s['regs'] == s['grid'][0] * s['grid'][1] == 35, s)
 t.shot('hearth_table_dark.png')
+# (each warden's line beside TERMS is said whole: before, 'Dagny musters about 9: could..' was cut)
+DRAWN = "(() => { if (!window.__dt) { window.__dt = drawText; drawText = function (c, s, ...a) { if (window.__on) window.__got.push(String(s)); return window.__dt.call(this, c, s, ...a); }; } window.__got = []; window.__on = 1; render(1); render(1); window.__on = 0; return window.__got; })()"
+got = t.js(DRAWN); want = t.js("HS.rivals.filter(r => !r.out && !r.truce).map(r => [hRivalRest(r)[0], hRivalRest(r)[2]])")
+said = ' '.join(got)
+t.check("each warden's line on the war table is said whole, not cut (over two lines beside TERMS where it must be)", len(want) >= 2 and all(w[0] in said or w[1] in said for w in want) and not [s for s in got if 'about' in s and s.endswith('..')], [want, [s for s in got if 'about' in s or 'before' in s]])
+# (9.9: a rival rested while the raids' own count still runs could not come 'any time': its line and the 'next' line agree)
+nx = t.js("(() => { const r = HS.rivals.find(q => !q.out && !q.truce), k = [r.cd, HS.nextRaid]; HS.rivals.forEach(q => { q.was = q.cd; q.cd = 0; }); HS.nextRaid = Math.round(HDAY * .3); const a = hRivalRest(r)[0], N = hNextRaid(r), L = hNextLine()[0]; HS.rivals.forEach(q => { q.cd = q.was; delete q.was; }); HS.nextRaid = k[1]; return [a, N && hNextWhen(N.t), L]; })()")
+t.check("a rival rested, with the raids' count still running, is not said to come any time: its line says what the line under the tabs says", bool(nx[1]) and nx[1] != 'could come any time' and nx[1] in nx[0] and nx[1] in nx[2], nx)
 t.check('the day waits while you look at it', t.js("hearthSpeed()") == 0, t.js("hearthSpeed()"))
 
 # scouts: a click on dark ground, squad I chosen, SEND
@@ -31,7 +39,9 @@ t.check('squad I goes out: they are on the road, and not at your gate', m['n'] =
 # the pack, to hunt the den in your own vale
 # (where your own people stand by a place that is awake, nobody is sent to it from here: you are to lead them. The den is
 # the nearest place to the town, and in some countries it lies close enough to a post for that: here it is let sleep first)
-den = t.js("(() => { const s = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home), R = HC.regs[s.reg]; if (hSiteWatched(s)) hSiteDespawn(s); HWT.sel = { site: s.id, reg: s.reg }; HWT.sq = 8; HWT.k = 'hunt'; return {id: s.id, kinds: hMissionKinds(s, R), why: hMissionWhy('hunt', s, R, 8), foe: hMissionFoe('hunt', s), us: hMissionPow(...hMissionWho(8), hSiteType(s, 'hunt')), type: hSiteType(s, 'hunt')}; })()")
+# (of the dens in the home vale, the one farthest from the fire: the town's folk and soldiers go about near the nearer,
+# and a party sent to a place where your own already stand turns for home, as it should)
+den = t.js("(() => { const D = HC.sites.filter(q => q.kind === 'den' && HC.regs[q.reg].home && hSiteHeld(q).length).sort((a, b) => Math.hypot(b.x - hMid(), b.y - HPLAN.fire) - Math.hypot(a.x - hMid(), a.y - HPLAN.fire)), s = D[0] || HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home), R = HC.regs[s.reg]; if (hSiteWatched(s)) hSiteDespawn(s); HWT.sel = { site: s.id, reg: s.reg }; HWT.sq = 8; HWT.k = 'hunt'; return {id: s.id, kinds: hMissionKinds(s, R), why: hMissionWhy('hunt', s, R, 8), foe: hMissionFoe('hunt', s), us: hMissionPow(...hMissionWho(8), hSiteType(s, 'hunt')), type: hSiteType(s, 'hunt')}; })()")
 t.check('a den can be hunted, and the pack weighs well against beasts', den['kinds'] == ['hunt'] and den['why'] == '' and den['type'] == 'beast' and den['us'] > den['foe'], den)
 t.js("render(1); render(1)"); t.shot('hearth_table_hunt.png')
 t.js("hTableSend()")

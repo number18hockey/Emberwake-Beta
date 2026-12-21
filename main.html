@@ -4,18 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Discover Emberwake, a pixel-art world-building adventure developed and published by Pyrelit. Play the game or read the guide.">
-  <meta name="theme-color" content="#0e0b14">
+  <meta name="theme-color" content="#101523">
   <title>Pyrelit | Emberwake</title>
   <style>
+    @font-face {
+      font-family: "Press Start 2P";
+      src: url("assets/fonts/PressStart2P-Regular.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: Tiny5;
+      src: url("assets/fonts/Tiny5-Regular.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
     :root {
       color-scheme: dark;
       --bg: #101523;
-      --panel: #171d2c;
-      --line: #3b465e;
-      --text: #edf2f7;
-      --soft: #b9c4d6;
+      --panel: #19253a;
+      --line: #536985;
+      --text: #fff0d1;
+      --soft: #c2cbd0;
       --gold: #ffd477;
-      --ember: #ff9671;
+      --ember: #ff9a72;
       --sea: #8ce9df;
       --page-width: 1180px;
     }
@@ -23,21 +37,118 @@
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
+      position: relative;
+      isolation: isolate;
       margin: 0;
-      background:
-        radial-gradient(ellipse at 50% 0%, rgba(255, 139, 103, .12), transparent 42%),
-        linear-gradient(180deg, #141827 0%, var(--bg) 42%, #101b2a 100%);
+      background: var(--bg);
       color: var(--text);
-      font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font: 16px/1.75 Tiny5, "Courier New", monospace;
+    }
+    body::before {
+      position: fixed;
+      z-index: -1;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(12, 17, 30, .16), rgba(12, 17, 30, .16)),
+        repeating-linear-gradient(0deg, transparent 0 7px, rgba(142, 195, 207, .035) 7px 8px),
+        repeating-linear-gradient(90deg, transparent 0 7px, rgba(142, 195, 207, .035) 7px 8px);
+      content: "";
+      pointer-events: none;
     }
     a { color: var(--sea); }
     a:hover { color: var(--gold); }
+    a:focus-visible, button:focus-visible, summary:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 4px;
+    }
     img { display: block; max-width: 100%; }
     section { scroll-margin-top: 24px; }
 
+    .world-backdrop {
+      position: fixed;
+      z-index: -2;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: .2;
+      pointer-events: none;
+    }
+    .sunset-intro {
+      position: fixed;
+      z-index: 10;
+      inset: 0;
+      display: none;
+      overflow: hidden;
+      place-items: center;
+      background: #17172a;
+      color: #fff0bd;
+    }
+    html.sunset-active { overflow: hidden; }
+    .sunset-active .sunset-intro { display: grid; }
+    .sunset-active .site-shell { visibility: hidden; }
+    .sunset-scene {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .sunset-sun {
+      transform-box: view-box;
+      transform-origin: center;
+      animation: sun-descend 5s steps(18, end) forwards;
+    }
+    .sunset-active .sunset-intro { animation: sunset-fade 5s linear forwards; }
+    .sunset-done .site-shell { animation: reveal-site .25s steps(5, end) both; }
+    .sunset-copy {
+      position: relative;
+      z-index: 1;
+      margin-top: 28vh;
+      padding: 22px 28px;
+      border: 4px solid #ffe6a0;
+      background: #1a162b;
+      box-shadow: inset 3px 3px 0 #6c5266, inset -3px -3px 0 #100f1d, 7px 7px 0 #151323;
+      text-align: center;
+    }
+    .sunset-copy h1 {
+      margin: 0;
+      color: #ffe08a;
+      font: 400 clamp(18px, 4vw, 26px)/1.7 "Press Start 2P", monospace;
+      text-shadow: 3px 3px 0 #703c50;
+    }
+    .sunset-copy p {
+      margin: 8px 0 0;
+      color: #d7eff0;
+      font: 16px/1.7 Tiny5, monospace;
+    }
+    .sunset-skip {
+      position: absolute;
+      z-index: 2;
+      right: 20px;
+      bottom: 20px;
+      padding: 12px 16px;
+      border: 3px solid #ffe08a;
+      background: #24233a;
+      box-shadow: inset 2px 2px 0 #68617b, inset -2px -2px 0 #121222, 5px 5px 0 #151323;
+      color: #ffe08a;
+      font: 400 8px/1.8 "Press Start 2P", monospace;
+      cursor: pointer;
+    }
+    .sunset-skip:hover { background: #39344e; transform: translate(2px, 2px); box-shadow: 3px 3px 0 #151323; }
+    @keyframes sun-descend {
+      to { transform: translateY(92px); }
+    }
+    @keyframes sunset-fade {
+      94%, 100% { opacity: 0; }
+    }
+    @keyframes reveal-site {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
     .site-header {
-      border-bottom: 1px solid var(--line);
-      background: var(--bg);
+      border-bottom: 4px solid #0a101d;
+      background: #131b2b;
+      box-shadow: 0 3px 0 var(--line);
     }
     .nav-wrap {
       display: flex;
@@ -49,28 +160,44 @@
       padding: 14px 24px;
     }
     .wordmark {
+      display: inline-block;
       flex: 0 0 auto;
+      padding: 9px 11px;
+      border: 2px solid var(--gold);
+      background: #1c2638;
+      box-shadow: inset 2px 2px 0 #635d59, inset -2px -2px 0 #101523, 4px 4px 0 #080d17;
       color: var(--gold);
-      font: 700 18px/1 Menlo, Consolas, monospace;
-      letter-spacing: 3px;
+      font: 400 12px/1.6 "Press Start 2P", monospace;
       text-decoration: none;
     }
     .wordmark span {
       display: block;
       margin-top: 5px;
-      color: var(--soft);
-      font: 11px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin-top: 7px;
+      color: var(--sea);
+      font: 15px/1.2 Tiny5, monospace;
       letter-spacing: 1px;
     }
     .site-nav {
       display: flex;
       flex-wrap: wrap;
       justify-content: flex-end;
-      gap: 6px 20px;
-      font-size: 14px;
+      gap: 6px 14px;
+      font-size: 16px;
     }
-    .site-nav a { color: var(--soft); text-decoration: none; }
-    .site-nav a:hover { color: var(--gold); }
+    .site-nav a {
+      padding: 5px 7px;
+      border: 2px solid transparent;
+      color: var(--soft);
+      text-decoration: none;
+      transition: background-color .12s steps(2, end), border-color .12s steps(2, end), color .12s steps(2, end);
+    }
+    .site-nav a:hover {
+      border-color: var(--sea);
+      background: #202c41;
+      box-shadow: 3px 3px 0 #080d17;
+      color: var(--gold);
+    }
 
     .wrap {
       max-width: var(--page-width);
@@ -85,8 +212,9 @@
       align-items: center;
       overflow: hidden;
       margin: 28px auto 0;
-      border: 1px solid var(--line);
-      background: var(--panel);
+      border: 4px solid #627792;
+      background: #111a2b;
+      box-shadow: inset 3px 3px 0 #9aa8a6, inset -3px -3px 0 #09101c, 7px 7px 0 #080d17;
     }
     .hero-art, .hero-art::after {
       position: absolute;
@@ -97,30 +225,34 @@
       height: 100%;
       object-fit: cover;
       object-position: center 56%;
+      image-rendering: pixelated;
     }
     .hero-art::after {
       content: "";
-      background: linear-gradient(90deg, rgba(14,11,20,.96) 0%, rgba(14,11,20,.82) 43%, rgba(14,11,20,.24) 100%),
-        linear-gradient(0deg, rgba(14,11,20,.48), transparent 42%);
+      background: rgba(14, 17, 31, .48);
     }
     .hero-copy {
       position: relative;
       z-index: 1;
-      max-width: 660px;
-      padding: 64px clamp(24px, 6vw, 72px);
+      max-width: 650px;
+      margin: clamp(12px, 4vw, 48px);
+      padding: clamp(20px, 3vw, 40px);
+      border: 3px solid #8294a5;
+      background: #111a2b;
+      box-shadow: inset 3px 3px 0 #344b5e, inset -3px -3px 0 #080e19, 6px 6px 0 #080d17;
     }
     .eyebrow {
       margin: 0 0 12px;
       color: var(--sea);
-      font: 700 12px Menlo, Consolas, monospace;
-      letter-spacing: 2px;
+      font: 16px/1.6 Tiny5, monospace;
+      letter-spacing: 1px;
       text-transform: uppercase;
     }
     .hero h1 {
       margin: 0;
       color: var(--gold);
-      font: 700 clamp(38px, 7vw, 68px)/1.08 Menlo, Consolas, monospace;
-      letter-spacing: 3px;
+      font: 400 clamp(18px, 3.2vw, 38px)/1.7 "Press Start 2P", monospace;
+      letter-spacing: 0;
       text-shadow: 3px 3px 0 #5a2418;
     }
     .hero-copy > p:not(.eyebrow) {
@@ -129,7 +261,7 @@
       color: var(--text);
       font-size: 18px;
     }
-    .byline { color: var(--soft) !important; font-size: 14px !important; }
+    .byline { color: var(--soft) !important; font-size: 16px !important; }
     .actions {
       display: flex;
       flex-wrap: wrap;
@@ -140,28 +272,40 @@
       display: inline-block;
       min-width: 150px;
       padding: 11px 18px;
-      border: 1px solid var(--gold);
+      border: 3px solid var(--gold);
       background: #241d33;
+      box-shadow: inset 2px 2px 0 #74604e, inset -2px -2px 0 #120f1c, 5px 5px 0 #090d17;
       color: var(--gold);
-      font: 700 14px Menlo, Consolas, monospace;
-      letter-spacing: 1px;
+      font: 400 9px/1.8 "Press Start 2P", monospace;
+      letter-spacing: 0;
       text-align: center;
       text-decoration: none;
-      transition: background-color .15s ease, color .15s ease;
+      transition: background-color .12s steps(2, end), color .12s steps(2, end), transform .12s steps(2, end), box-shadow .12s steps(2, end);
     }
     .button.primary { background: #5a2418; color: #fff1a8; }
-    .button:hover { background: var(--gold); color: var(--bg); }
+    .button:hover { transform: translate(2px, 2px); box-shadow: inset 2px 2px 0 #74604e, inset -2px -2px 0 #120f1c, 3px 3px 0 #090d17; background: var(--gold); color: var(--bg); }
 
     main { padding: 42px 0 64px; }
     .section { margin: 0 0 64px; }
     .section-heading {
       margin: 0 0 10px;
       padding-bottom: 10px;
-      border-bottom: 2px solid #5a2418;
+      border-bottom: 4px solid #9a574f;
       color: var(--gold);
-      font: 700 clamp(22px, 4vw, 28px)/1.25 Menlo, Consolas, monospace;
-      letter-spacing: 2px;
+      font: 400 clamp(10px, 1.35vw, 16px)/1.8 "Press Start 2P", monospace;
+      letter-spacing: 0;
+      text-shadow: 2px 2px 0 #4b3048;
       text-transform: uppercase;
+    }
+    .section-heading::before {
+      display: inline-block;
+      width: .65em;
+      height: .65em;
+      margin-right: .8em;
+      background: var(--sea);
+      box-shadow: .2em .2em 0 #315267;
+      content: "";
+      vertical-align: .04em;
     }
     .section-intro { max-width: 760px; margin: 0 0 24px; color: var(--soft); }
     .cards {
@@ -171,38 +315,43 @@
     }
     .card {
       min-width: 0;
-      border: 1px solid var(--line);
-      background: var(--panel);
-      transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+      position: relative;
+      border: 3px solid var(--line);
+      border-top-color: var(--ember);
+      background: #18243a;
+      box-shadow: inset 2px 2px 0 #718398, inset -2px -2px 0 #0b111e, 5px 5px 0 #080d17;
+      transition: border-color .15s steps(2, end), transform .15s steps(2, end), box-shadow .15s steps(2, end);
     }
     .card:hover {
-      transform: translateY(-3px);
+      transform: translateY(-2px);
       border-color: var(--sea);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, .22);
+      box-shadow: inset 2px 2px 0 #718398, inset -2px -2px 0 #0b111e, 5px 7px 0 #080d17;
     }
     .card img {
       width: 100%;
       height: auto;
       aspect-ratio: 16 / 9;
-      border-bottom: 1px solid var(--line);
+      border-bottom: 3px solid var(--line);
       object-fit: cover;
+      image-rendering: pixelated;
       background: #111827;
     }
-    .card-copy { padding: 16px 18px 18px; }
+    .card-copy { padding: 18px 20px 20px; }
     .card h3 {
       margin: 0 0 8px;
       color: var(--ember);
-      font-size: 18px;
-      line-height: 1.3;
+      font: 400 9px/1.9 "Press Start 2P", monospace;
     }
     .card p { margin: 0; color: var(--soft); }
     .card a { display: inline-block; margin-top: 12px; }
     .note {
       margin-top: 20px;
       padding: 14px 18px;
-      border-left: 3px solid var(--sea);
-      background: var(--panel);
+      border: 3px solid var(--line);
+      border-left: 7px solid var(--sea);
+      background: #19253a;
       color: var(--soft);
+      box-shadow: inset 2px 2px 0 #718398, inset -2px -2px 0 #0b111e, 5px 5px 0 #080d17;
     }
     .note strong { color: var(--text); }
     .text-grid {
@@ -210,27 +359,101 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 20px 36px;
     }
+    .text-grid > div {
+      padding: 16px 18px;
+      border: 3px solid var(--line);
+      background: #19253a;
+      box-shadow: inset 2px 2px 0 #718398, inset -2px -2px 0 #0b111e, 5px 5px 0 #080d17;
+    }
     .text-grid h3 {
       margin: 0 0 8px;
       color: var(--ember);
-      font-size: 18px;
+      font: 400 9px/1.9 "Press Start 2P", monospace;
     }
     .text-grid p { margin: 0; color: var(--soft); }
-    .link-list { margin: 10px 0 0; padding-left: 20px; }
-    .link-list li { margin: 7px 0; }
+    .link-list {
+      display: grid;
+      gap: 10px;
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .link-list li {
+      padding: 10px 14px;
+      border: 3px solid var(--line);
+      background: #19253a;
+      box-shadow: inset 2px 2px 0 #718398, inset -2px -2px 0 #0b111e, 4px 4px 0 #080d17;
+    }
+    .link-list li::before {
+      margin-right: 10px;
+      color: var(--gold);
+      content: ">";
+      font-family: "Press Start 2P", monospace;
+    }
     details {
       padding: 13px 16px;
-      border: 1px solid var(--line);
-      background: var(--panel);
+      border: 3px solid var(--line);
+      background: #19253a;
+      box-shadow: inset 2px 2px 0 #718398, inset -2px -2px 0 #0b111e, 4px 4px 0 #080d17;
     }
     details + details { margin-top: 10px; }
-    summary { color: var(--gold); cursor: pointer; font-weight: 600; }
+    summary { color: var(--gold); cursor: pointer; font: 16px/1.7 Tiny5, monospace; }
     details p { margin: 10px 0 0; color: var(--soft); }
+    .hub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .hub-card {
+      min-width: 0;
+      padding: 18px;
+      border: 3px solid var(--line);
+      border-top-color: var(--sea);
+      background: #18243a;
+      box-shadow: inset 2px 2px 0 #718398, inset -2px -2px 0 #0b111e, 5px 5px 0 #080d17;
+    }
+    .hub-card h3 { margin: 0 0 12px; color: var(--ember); font: 400 9px/1.9 "Press Start 2P", monospace; }
+    .hub-card p { color: var(--soft); }
+    .hub-form { display: grid; gap: 9px; }
+    .hub-form label { color: var(--gold); }
+    .hub-form input, .hub-form textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid var(--line);
+      border-radius: 0;
+      background: #0e1524;
+      color: var(--text);
+      font: 17px/1.5 Tiny5, monospace;
+    }
+    .hub-form textarea { min-height: 78px; resize: vertical; }
+    .hub-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .hub-button {
+      padding: 10px 12px;
+      border: 2px solid var(--gold);
+      border-radius: 0;
+      background: #241d33;
+      box-shadow: 3px 3px 0 #080d17;
+      color: var(--gold);
+      font: 400 8px/1.8 "Press Start 2P", monospace;
+      cursor: pointer;
+    }
+    .hub-button:hover:not(:disabled) { background: var(--gold); color: var(--bg); }
+    .hub-button:disabled { opacity: .55; cursor: not-allowed; }
+    .hub-button.secondary { border-color: var(--sea); color: var(--sea); }
+    .hub-note { min-height: 1.6em; margin: 10px 0 0; color: var(--sea); }
+    .hub-note.error { color: #ff9a8a; }
+    .hub-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .hub-row { padding: 12px; border: 2px solid #536985; background: #111a2b; }
+    .hub-row strong { color: var(--gold); }
+    .hub-row p { margin: 5px 0; }
+    .hub-row .hub-actions { margin-top: 8px; }
+    .hub-coins { color: var(--gold); font: 400 14px/1.8 "Press Start 2P", monospace; }
+    .hub-muted { color: var(--soft); }
+    .hub-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    [hidden] { display: none !important; }
     .site-footer {
-      border-top: 1px solid var(--line);
+      border-top: 4px solid var(--line);
+      background: #131b2b;
+      box-shadow: 0 -3px 0 #080d17;
       padding: 24px;
       color: #6a6485;
-      font-size: 13px;
+      font-size: 15px;
       text-align: center;
     }
     .site-footer p { margin: 4px 0; }
@@ -240,32 +463,111 @@
       .site-nav { justify-content: flex-start; }
       .hero { aspect-ratio: auto; min-height: 430px; }
       .hero-art::after {
-        background: linear-gradient(90deg, rgba(14,11,20,.93), rgba(14,11,20,.54)),
-          linear-gradient(0deg, rgba(14,11,20,.48), transparent 55%);
+        background: rgba(14, 17, 31, .48);
       }
       .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hub-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 560px) {
       .nav-wrap, .wrap { padding-right: 16px; padding-left: 16px; }
       .site-nav { gap: 6px 14px; font-size: 13px; }
       .hero { min-height: 420px; margin-top: 16px; }
-      .hero-copy { padding: 42px 22px; }
+      .hero-copy { margin: 16px; padding: 20px 16px; }
       .hero-copy > p:not(.eyebrow) { font-size: 16px; }
       .cards, .text-grid { grid-template-columns: 1fr; }
       main { padding-top: 32px; }
+      .sunset-copy { margin-top: 20vh; padding: 14px 16px; }
+      .sunset-skip { right: 12px; bottom: 12px; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       *, *::before, *::after { transition-duration: .01ms !important; }
+      .sunset-intro { display: none !important; }
     }
   </style>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      root.classList.add("sunset-active");
+      var done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        root.classList.remove("sunset-active");
+        root.classList.add("sunset-done");
+      }
+      window.setTimeout(finish, 5000);
+      document.addEventListener("click", function (event) {
+        if (event.target.closest(".sunset-skip")) finish();
+      });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") finish();
+      });
+    })();
+  </script>
 </head>
 <body>
+  <div class="sunset-intro" role="dialog" aria-modal="true" aria-labelledby="sunset-title">
+    <svg class="sunset-scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+      <rect width="320" height="180" fill="#332b4b"/>
+      <rect width="320" height="24" fill="#413454"/>
+      <rect y="24" width="320" height="24" fill="#60405d"/>
+      <rect y="48" width="320" height="24" fill="#8d5265"/>
+      <rect y="72" width="320" height="24" fill="#c56c69"/>
+      <rect y="96" width="320" height="22" fill="#e99370"/>
+      <g fill="#f3d9ac">
+        <rect x="26" y="16" width="2" height="2"/><rect x="65" y="36" width="2" height="2"/>
+        <rect x="112" y="13" width="2" height="2"/><rect x="224" y="29" width="2" height="2"/>
+        <rect x="279" y="17" width="2" height="2"/><rect x="301" y="55" width="2" height="2"/>
+      </g>
+      <g class="sunset-sun">
+        <rect x="140" y="44" width="40" height="40" fill="#ffb766"/>
+        <rect x="146" y="50" width="28" height="28" fill="#ffe38b"/>
+        <rect x="152" y="56" width="16" height="16" fill="#fff0ad"/>
+      </g>
+      <path fill="#483958" d="M0 111h24v-8h16v-8h16v8h16v8h24v-8h16v-8h16v8h16v8h24v-8h16v-8h16v8h16v8h24v-8h16v-8h16v8h16v8h16v18H0z"/>
+      <path fill="#342e4d" d="M0 121h16v-7h16v7h24v-9h16v-6h16v6h16v9h24v-5h16v-7h16v7h16v5h24v-8h16v-7h16v7h16v8h24v-6h16v-6h16v6h16v14H0z"/>
+      <rect y="128" width="320" height="52" fill="#24425a"/>
+      <rect y="128" width="320" height="3" fill="#e49a79"/>
+      <g fill="#527184">
+        <rect x="8" y="140" width="36" height="2"/><rect x="68" y="147" width="24" height="2"/>
+        <rect x="114" y="137" width="50" height="2"/><rect x="202" y="145" width="32" height="2"/>
+        <rect x="262" y="136" width="46" height="2"/><rect x="28" y="161" width="54" height="2"/>
+        <rect x="104" y="169" width="34" height="2"/><rect x="175" y="158" width="50" height="2"/>
+        <rect x="248" y="168" width="42" height="2"/>
+      </g>
+      <path fill="#17283e" d="M0 173h44v-4h30v4h38v-5h32v5h44v-4h32v4h42v-5h28v12H0z"/>
+    </svg>
+    <div class="sunset-copy">
+      <h1 id="sunset-title">EMBERWAKE</h1>
+      <p>A little world is waking...</p>
+    </div>
+    <button class="sunset-skip" type="button" autofocus>SKIP INTRO</button>
+  </div>
+  <svg class="world-backdrop" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+    <rect width="320" height="180" fill="#172138"/>
+    <g fill="#8ce9df">
+      <rect x="23" y="22" width="2" height="2"/><rect x="67" y="47" width="2" height="2"/>
+      <rect x="114" y="18" width="2" height="2"/><rect x="183" y="37" width="2" height="2"/>
+      <rect x="241" y="19" width="2" height="2"/><rect x="290" y="52" width="2" height="2"/>
+    </g>
+    <path fill="#283653" d="M0 113h28v-8h16v-8h16v8h16v8h24v-8h16v-8h16v8h16v8h24v-8h16v-8h16v8h16v8h24v-8h16v-8h16v8h16v8h16v30H0z"/>
+    <path fill="#1e4051" d="M0 134h320v46H0z"/>
+    <g fill="#376478">
+      <rect x="12" y="145" width="38" height="2"/><rect x="75" y="153" width="28" height="2"/>
+      <rect x="133" y="141" width="42" height="2"/><rect x="205" y="151" width="36" height="2"/>
+      <rect x="267" y="143" width="40" height="2"/><rect x="39" y="169" width="48" height="2"/>
+      <rect x="163" y="166" width="36" height="2"/><rect x="239" y="172" width="52" height="2"/>
+    </g>
+  </svg>
+  <div class="site-shell">
   <header class="site-header">
     <div class="nav-wrap">
       <a class="wordmark" href="#top" aria-label="Pyrelit home">PYRELIT<span>GAME STUDIO</span></a>
       <nav class="site-nav" aria-label="Main navigation">
         <a href="#play">Play</a>
+        <a href="#player-hub">Player Hearth</a>
         <a href="#features">Features</a>
         <a href="#updates">Updates</a>
         <a href="#community">Community</a>
@@ -295,6 +597,91 @@
     </section>
 
     <main>
+      <section class="section" id="player-hub" aria-labelledby="hub-title">
+        <h2 class="section-heading" id="hub-title">Player Hearth</h2>
+        <p class="section-intro">Sign in to keep your profile, Ember coins and worlds with your account. Your account is stored by the Emberwake game service, not just in this browser.</p>
+        <div class="hub-grid">
+          <section class="hub-card" aria-labelledby="hub-account-title">
+            <h3 id="hub-account-title">Account</h3>
+            <div id="hub-service-message" class="hub-muted" role="status"></div>
+            <div id="hub-auth">
+              <form class="hub-form" id="hub-login" autocomplete="on">
+                <label for="hub-identity">Username or email</label>
+                <input id="hub-identity" name="username" autocomplete="username" required>
+                <label for="hub-password">Password</label>
+                <input id="hub-password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required>
+                <div class="hub-actions">
+                  <button class="hub-button" type="submit">SIGN IN</button>
+                  <button class="hub-button secondary" type="button" id="hub-show-register">CREATE ACCOUNT</button>
+                  <button class="hub-button secondary" type="button" id="hub-show-recovery">FORGOT PASSWORD</button>
+                </div>
+              </form>
+              <form class="hub-form" id="hub-register" hidden>
+                <label for="hub-register-name">Username (3-18 letters, numbers, _ or -)</label>
+                <input id="hub-register-name" name="username" autocomplete="username" minlength="3" maxlength="18" pattern="[A-Za-z0-9_-]{3,18}" required>
+                <label for="hub-email">Recovery email</label>
+                <input id="hub-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+                <label for="hub-register-password">Password (8-128 characters)</label>
+                <input id="hub-register-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+                <label for="hub-confirm-password">Confirm password</label>
+                <input id="hub-confirm-password" name="confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+                <div class="hub-actions">
+                  <button class="hub-button" type="submit">REGISTER</button>
+                  <button class="hub-button secondary" type="button" id="hub-show-login">BACK TO SIGN IN</button>
+                </div>
+              </form>
+              <form class="hub-form" id="hub-recovery" hidden>
+                <label for="hub-recovery-email">Account email</label>
+                <input id="hub-recovery-email" type="email" autocomplete="email" required>
+                <div class="hub-actions">
+                  <button class="hub-button" type="submit">SEND RESET LINK</button>
+                  <button class="hub-button secondary" type="button" id="hub-recovery-back">BACK</button>
+                </div>
+              </form>
+            </div>
+            <div id="hub-dashboard" hidden>
+              <p class="hub-muted">Signed in as <strong id="hub-username"></strong></p>
+              <p class="hub-coins"><span id="hub-coins">0</span> EMBER COINS</p>
+              <form class="hub-form" id="hub-profile-form">
+                <label for="hub-display-name">Display name</label>
+                <input id="hub-display-name" maxlength="24" required>
+                <label for="hub-bio">About you</label>
+                <textarea id="hub-bio" maxlength="160"></textarea>
+                <button class="hub-button secondary" type="submit">SAVE PROFILE</button>
+              </form>
+              <div class="hub-actions">
+                <button class="hub-button" id="hub-daily-reward" type="button">CLAIM DAILY REWARD</button>
+                <button class="hub-button secondary" id="hub-sign-out" type="button">SIGN OUT</button>
+              </div>
+            </div>
+            <p class="hub-note" id="hub-account-note" aria-live="polite"></p>
+          </section>
+
+          <section class="hub-card" aria-labelledby="hub-cosmetics-title">
+            <h3 id="hub-cosmetics-title">Looks &amp; cosmetics</h3>
+            <p class="hub-muted">Cosmetics are attached to your account. Purchases use server-validated Ember coins.</p>
+            <ul class="hub-list" id="hub-cosmetics"><li class="hub-muted">Sign in to view your wardrobe.</li></ul>
+          </section>
+
+          <section class="hub-card" aria-labelledby="hub-worlds-title">
+            <h3 id="hub-worlds-title">Your worlds</h3>
+            <p class="hub-muted">World saves sync when you play while signed into this account. Publish a world to share its save with other players.</p>
+            <ul class="hub-list" id="hub-owned-worlds"><li class="hub-muted">Sign in to view your saved worlds.</li></ul>
+          </section>
+
+          <section class="hub-card" aria-labelledby="hub-gallery-title">
+            <h3 id="hub-gallery-title">World gallery</h3>
+            <p class="hub-muted">Worlds appear here only when their owners choose to publish them.</p>
+            <ul class="hub-list" id="hub-world-gallery"><li class="hub-muted">Loading public worlds…</li></ul>
+          </section>
+
+          <section class="hub-card" aria-labelledby="hub-announcements-title">
+            <h3 id="hub-announcements-title">Announcements</h3>
+            <ul class="hub-list" id="hub-announcements"><li class="hub-muted">Loading announcements…</li></ul>
+          </section>
+        </div>
+      </section>
+
       <section class="section" id="features" aria-labelledby="features-title">
         <h2 class="section-heading" id="features-title">A world to make your own</h2>
         <p class="section-intro">Emberwake is a pixel-art world-building adventure. Gather what the land gives, raise a town by the fire, and lead its people through a changing realm.</p>
@@ -428,5 +815,8 @@
     <p>Emberwake is developed and published by Pyrelit.</p>
     <p>© 2026 Pyrelit. All rights reserved.</p>
   </footer>
+  </div>
+  <script src="Emberwake-75f1e40f95fe5686feb803bc93bc3a3ffcff8004/Emberwake-1/api-config.js"></script>
+  <script src="assets/js/launcher-hub.js" defer></script>
 </body>
 </html>

@@ -31,14 +31,15 @@ Object.assign(HREAG, {
   blacksteel: { n: 'BLACKSTEEL', col: '#7a7e94', d: 'the dark metal of the strongholds. it takes an edge and keeps it' },
   emberheart: { n: 'EMBER-HEART CRYSTAL', col: '#ff6a3a', d: 'a crystal with a coal at its heart that never goes out' }
 });
-// the twelve, by where they are found (relics are the stock's own)
+// the twelve, by where they are found (relics are the stock's own). (8.4: FINDS lists each find by itself now, with every
+// place it comes from: hFindFrom)
 const HMAT = [
   { n: 'THE MISTY WOODS', col: '#9bcc68', k: ['heart', 'silverleaf', 'pelt'], how: 'heartwood from the great oaks split by storms (and from forest spirits), silverleaf in the undergrowth, pelts off the dire wolves' },
   { n: 'THE CURSED MARSHES', col: '#8ff5c8', k: ['bogiron', 'nightshade', 'wisp'], how: 'bog iron and nightshade in the fens; wraith essence is the light a bog wraith was, bottled when it falls' },
   { n: 'THE HIGHLANDS & RUINS', col: '#9fb8d8', k: ['runeshard', 'grimoire', 'blueprint'], how: 'runestone shards in the crags and the ash; grimoires and lost blueprints in ruins, barrows and old mines, more often up in the crags' },
   { n: 'THE STRONGHOLDS', col: '#ff9a8a', k: ['blacksteel', 'emberheart', 'relics'], how: 'blacksteel and ember-heart crystals out of the vaults of a stronghold you take (the greater it is, the more); cursed relics are found all over' }
 ];
-const HMAT_N = { heart: 'HEARTWOOD', wisp: 'WRAITH ESSENCE', relics: 'CURSED RELICS' };
+const HMAT_N = { heart: 'HEARTWOOD', relics: 'CURSED RELICS' };   // (the wisp's own name is HREAG's: 29-runes.js)
 const hMatName = k => HMAT_N[k] || (HREAG[k] ? HREAG[k].n : String(k).toUpperCase());
 const hMatHave = k => k === 'relics' ? floor(HS.stock.relics) : (HS.witch.bag[k] | 0);
 const hMatPct = v => round(v * 100) + '%';
@@ -85,11 +86,15 @@ function hMatRuin(s) {
   const Rn = HEXP.ruin; if (s.kind !== 'ruin' && s.kind !== 'barrow' && s.kind !== 'mine') return;
   const k = HC.regs[s.reg] && HC.regs[s.reg].bio === 'crag' ? Rn.crag : 1;
   if (Math.random() < Rn.grimoire * k) hMatAdd('grimoire', 1, s.x, s.y - 30);
-  if (Math.random() < Rn.blueprint * k) hMatAdd('blueprint', 1, s.x, s.y - 40);
+  // (U.3: the first old place made quiet always holds a plan, now that plans teach buildings: 98-craft.js)
+  const first = !HCRAFTS.all && !(HS.mat && HS.mat.got.blueprint) ? BALANCE_CONFIG.craft.first : 0;
+  if (first) hMatAdd('blueprint', first, s.x, s.y - 40); else if (Math.random() < Rn.blueprint * k) hMatAdd('blueprint', 1, s.x, s.y - 40);
 }
 // a stronghold is taken (53-conquest.js hConquer asks): what was in its vaults, by its rank
 function hMatSpoils(rank, got, x, y) {
-  const Sp = HEXP.spoils, r = clamp(rank | 0, 0, 4), b = Sp.blacksteel[r] | 0, e = Sp.emberheart[r] | 0; if (!b && !e) return;
+  const Sp = HEXP.spoils, r = clamp(rank | 0, 0, 4), b = Sp.blacksteel[r] | 0, e = Sp.emberheart[r] | 0, bp = HCRAFTS.all ? 0 : BALANCE_CONFIG.craft.hold;
+  if (bp) { hMatAdd('blueprint', bp, x, y - 50); got.push(['Out of its vault: ' + (bp > 1 ? bp + ' lost blueprints' : 'a lost blueprint') + '. BUILD' + hKeyAfter('build') + ', PLANS: it teaches a plan at once.', '#e8dcc0']); }   // (U.3: 98-craft.js)
+  if (!b && !e) return;
   if (b) hMatAdd('blacksteel', b, x, y - 30); if (e) hMatAdd('emberheart', e, x, y - 40);
   got.push(['Out of its vaults: ' + [b ? b + ' blacksteel' : '', e ? e + ' ember-heart crystal' + (e > 1 ? 's' : '') : ''].filter(Boolean).join(' and ') + '. THE TOWN, FINDS says what can be made of them.', '#ff9a3d']);
 }
@@ -146,7 +151,8 @@ function hRareK(f) { let k = 1; if (!HS || !HS.mat) return k; for (const id in H
 function hRareAdd(f) { let n = 0; if (!HS || !HS.mat) return n; for (const id in HS.mat.made) { const D = HEXP.works[id]; if (D && typeof D[f] === 'number') n += D[f]; } return n; }
 function hWorkWhy(id) {
   const S = HS, D = HEXP.works[id]; if (!D) return 'there is no such work'; if (S.mat.made[id]) return 'made already'; if (!S.fire) return 'the hearth is cold';
-  const r = hReagLack(D.rg); if (r) return r; const l = hLack(hC(D.c)); return l ? 'not enough ' + l : '';
+  if (D.at && !hKindOn(D.at)) return hNmNeed(D.at, 1);   // (9.11: made at a building of the town's: 'needs a KENNEL (BUILD: 25 wood, 5 stone)'. 88-satchel.js)
+  return hPriceMore(hC(D.c), D.rg);   // (8.4: what it is short of, as its row says it: 'needs 2 more blacksteel and 4 more iron'. 1-hearth.js)
 }
 function hWorkMake(id) {
   const S = HS, D = HEXP.works[id], N = HMATW[id], why = hWorkWhy(id); if (why) { sfx('deny'); hSay(N.n.charAt(0) + N.n.slice(1).toLowerCase() + ': ' + why + '.', '#ff9a8a'); return false; }
@@ -163,32 +169,105 @@ function hNightMul() { return HS ? hRareK('night') * hMoonNight() : 1; }
 function hEssExtra() { return hRareAdd('ess') + hVocK('ess'); }
 
 // ---------------- THE TOWN, FINDS ----------------
-function hLedFinds(c, x, y, w, h) {
-  const S = HS, two = w >= 380, lw = two ? floor(w * .42) : w, rx = two ? x + lw + 8 : x, rw = two ? w - lw - 8 : w; let ly = y;
-  for (const G of HMAT) {
-    const top = ly; hHead(c, x, ly, lw, G.n, G.col); ly += 12;
-    if (two) { for (const k of G.k) { const n = hMatHave(k); hMatGem(c, x + 4, ly + 1, k, !n); drawText(c, fitText(hMatName(k).toLowerCase(), lw - 40), x + 14, ly, n ? HUI.text : HUI.mute); const s = '' + n; drawText(c, s, x + lw - 3 - textW(s), ly, n ? HUI.gold : HUI.mute); ly += 10; } ly += 3; }
-    else { const cw = floor((lw - 4) / 3); G.k.forEach((k, i) => { const n = hMatHave(k), cx = x + 2 + i * cw, s = '' + n; hMatGem(c, cx + 2, ly + 1, k, !n); drawText(c, fitText(hMatName(k).toLowerCase(), cw - 18 - textW(s)), cx + 12, ly, n ? HUI.text : HUI.mute); drawText(c, s, cx + cw - 4 - textW(s), ly, n ? HUI.gold : HUI.mute); }); ly += 12; }
-    if (inR(x, top, lw, ly - top)) TOWN.tip = [[G.n, G.col], ...wrapText(G.how, 210).map(l => [l, HUI.paper])];
-  }
-  if (two && ly + 22 <= y + h) {   // the mule and the outposts, under what has been found
-    const m = S.mule, P = S.post; ly += 2;
-    drawText(c, fitText(m ? (m.wagon ? 'the wagon: ' : 'the mule: ') + (m.st === 'heel' ? 'at your heel, +' + hMuleCarry() + ' to carry' : m.st === 'back' ? 'coming back to you' : 'taking a load home') : hModeIs('nomad') ? 'the wagon is on its way' : 'a pack mule comes with stables', lw - 4), x + 2, ly, m ? HUI.text : HUI.mute); ly += 10;
-    drawText(c, fitText('outposts: ' + P.list.length + ' of ' + HEXP.outpost.most + (P.carts.length ? ', ' + P.carts.length + ' cart' + (P.carts.length > 1 ? 's' : '') + ' on the road' : '') + (P.list.length ? '' : ' (raise one by a lit waystone)'), lw - 4), x + 2, ly, P.list.length ? HUI.text : HUI.mute);
-  }
-  let ry = two ? y : ly + 2; const ids = Object.keys(HEXP.works), made = ids.filter(id => S.mat.made[id]).length, rh = 21, rows = max(1, floor((y + h - ry - 13) / rh)), top = clamp(UI.scroll | 0, 0, max(0, ids.length - rows)); UI.scroll = top;
-  hHead(c, rx, ry, rw, 'RARE WORKS', HUI.gold, made + ' of ' + ids.length + (ids.length > rows ? '  (' + pwheel() + ')' : '')); ry += 13;
-  ids.slice(top, top + rows).forEach((id, i) => hWorkRow(c, rx, ry + i * rh, rw, rh - 2, id));
+// (8.4: each find of the satchel once it has been held, in the satchel's own order: its name and how many, where it comes
+// from and what uses it, in words; the kinds not held yet are one line under them, as the stores have it. Beside them the
+// rare works that a find held goes into, each in words: its name, its price with what you have of each (red where short),
+// and why MAKE waits. Each list goes on under the wheel, or a finger)
+const HFIND = { top: 0 };   // (how far down the satchel's list the wheel has gone)
+const hFindHeld = k => !!HS.witch && ((HS.witch.bag[k] | 0) > 0 || !!HS.witch.told['rg' + k] || (HS.mat && HS.mat.got[k] | 0) > 0);
+// where a find comes from, a few words each: the beasts that leave it (HDROP; a lord by name), what grows or lies out in the
+// country by region (HEXP.node), and every other place that gives one (HEXP, BALANCE_CONFIG.dens, rift, moon, village,
+// travel; HFIND_AT as 31-wild-places.js gives them)
+const HFIND_NODE = { heartoak: 'oaks split by storms', silverleaf: 'the undergrowth', bogiron: 'bog pools', nightshade: 'berry bushes', runeshard: 'broken standing stones' };
+const HFIND_AT = [["the hedge-witch's hut", ['root']], ['burned camps', ['root', 'ash']], ["the Ash Choir's ring", ['sigil']]];
+function hFindFrom(k) {
+  const C = BALANCE_CONFIG, out = [], at = b => 'the ' + HBIO_N[b], pl = s => s.replace(/f$/, 've').replace(/(ch|sh|s|x)$/, '$1e') + 's', reag = HREAG_K.includes(k), Rw = C.rift.reward[k], D = C.dens;
+  for (const b in HDROP) if (HBEST[b] && HDROP[b].some(q => q[0] === k)) out.push(HBOSS[b] && HCRE[b] ? HCRE[b].n : pl(HBEST[b].n.toLowerCase()));
+  for (const nk in HEXP.node) if (HEXP.node[nk].reag === k) { const B = Object.keys(HEXP.nodes).filter(b => HEXP.nodes[b].some(q => q[0] === nk)); out.push((HFIND_NODE[nk] || 'the wild') + (B.length ? ' in ' + hNameList(B.map(at)) : '')); }
+  if (HEXP.ruin[k] > 0) out.push('ruins', 'barrows', 'old mines');   // (made quiet: hMatRuin)
+  if ((HEXP.spoils[k] || []).some(n => n > 0) || (k === 'blueprint' && C.craft.hold > 0)) out.push("a stronghold's vaults");
+  if (Array.isArray(Rw) ? Rw.some(n => n > 0) : Rw > 0) out.push('a sealed rift');
+  if (k === 'emberheart' && C.moon.heart > 0) out.push('a blood moon held off');
+  if (k === 'hide' || (k === 'bonecharm' && D.charm > 0) || (D.trinket > 0 && D.trinkets.includes(k))) out.push('dens you clear');
+  { const B = Object.keys(HEXP.outpost.finds).filter(b => HEXP.outpost.finds[b].includes(k)); if (B.length) out.push('outposts in ' + hNameList(B.map(at))); }
+  for (const [s, K] of HFIND_AT) if (K.includes(k)) out.push(s);
+  if (k === 'root' && C.travel.herbs.root > 0) out.push('herbs by the road');
+  if (k === 'root' && C.village.posts.herb.root > 0) out.push('the herbalist');
+  if (C.village.events.peddler.some(q => q.reag === k)) out.push('a peddler');
+  if (reag) out.push('hidden caches'); if (reag && C.village.events.stranger.reag.n > 0) out.push('a stranger passing through');
+  return out;
 }
-function hWorkRow(c, x, y, w, h, id) {
-  const S = HS, D = HEXP.works[id], N = HMATW[id], made = !!S.mat.made[id], why = made ? '' : hWorkWhy(id), bw = 40, cc = hC(D.c), d = N.d(D);
-  hPlate(c, x, y, w, h, 'inset'); textS(c, fitText(N.n, w - bw - 12), x + 4, y + 2, made ? HUI.good : why ? HUI.dim : HUI.gold);
-  let cx = x + 4; for (const k in D.rg) { const s = '' + D.rg[k]; hReagGem(c, cx, y + 10, k, (S.witch.bag[k] | 0) < D.rg[k]); drawText(c, s, cx + 8, y + 10, HUI.text); cx += 12 + textW(s); }
-  if (cx + hCostW(cc) < x + w - bw - 6) hCostRow(c, cc, cx + 2, y + 10, false);
-  const tip = [[N.n, made ? HUI.good : HUI.gold, HICON.relics], ...wrapText(d, 210).map(l => [l, HUI.paper]), [made ? 'made on day ' + S.mat.made[id] : 'needs ' + hReagStr(D.rg) + ', and from the store ' + hCostWords(cc), made ? HUI.good : HUI.dim]];
-  if (made) c.drawImage(HUI_IC.tick, x + w - 14, y + 5);
-  else hBtn(c, x + w - bw - 3, y + 2, bw, h - 4, 'MAKE', () => hWorkMake(id), { off: !!why, main: !why, why, tag: 'btn:work ' + id, cost: cc, tip });
-  if (inR(x, y, w - bw - 4, h)) { TOWN.tip = why && !made ? [...tip, [why, HUI.bad]] : tip; if (!made) hNeedOn(cc); }
+// what uses a find, a few words each: the runes and brews that take it, counted (the grimoire names them), each piece of the
+// forge and rare work not made yet, by name, and a plan a lost blueprint teaches at once (98-craft.js)
+function hFindFor(k) {
+  const W = HS.witch, out = [], n = (T, K) => HSPELL_ON ? K.filter(q => T[q].c && T[q].c[k]).length : 0, r = n(HRUNE, HRUNE_K), b = n(HBREW, HBREW_K);   // (no runes, brews or masterworks now: 28-witch.js HSPELL_ON)
+  if (r) out.push(r > 1 ? r + ' runes' : 'a rune'); if (b) out.push(b > 1 ? b + ' brews' : 'a brew');
+  for (const M of HMASTER) if (HSPELL_ON && M.rg[k] && !W.mw[M.s]) out.push('the ' + M.n.toLowerCase());
+  for (const id in HEXP.works) if (HEXP.works[id].rg[k] && HMATW[id] && !HS.mat.made[id]) out.push(HMATW[id].n.toLowerCase());
+  if (k === 'blueprint' && !HCRAFTS.all) out.push('a plan learned at once (BUILD, PLANS)');
+  out.push(...hSatFor(k));   // (9.11: a page of lore read out of a grimoire; the spells a sigil or ash pays for. 88-satchel.js)
+  return out;
+}
+// (a list said whole in at most 'most' lines of a width; else as many of it as fit, and 'and 3 more': the row's tip says it all)
+function hFindLines(pre, L, w, most) {
+  const all = wrapText(pre + hNameList(L), w); if (all.length <= most) return { L: all, all: true };
+  for (let n = L.length - 1; n > 0; n--) { const s = wrapText(pre + L.slice(0, n).join(', ') + ' and ' + (L.length - n) + ' more', w); if (s.length <= most || n === 1) return { L: s, all: false }; }
+  return { L: all, all: true };
+}
+// the rows, laid out: their lines and heights, so a list can be scrolled a row at a time
+function hFindRows(w) {
+  const most = BALANCE_CONFIG.finds.lines;
+  return Object.keys(HREAG).filter(k => hFindHeld(k) && !hReagDead(k)).map(k => { const F = hFindFrom(k), U = hFindFor(k), a = F.length ? hFindLines('from ', F, w, most) : { L: [], all: true }, b = U.length ? hFindLines('for ', U, w, most) : { L: ['keep it: the council will want it'], all: true };
+    return { k, F, U, a, b, h: 13 + (a.L.length + b.L.length) * 9 }; });
+}
+// how far down a list of rows (each with its h) can go and still fill a room: the first row of the last roomful
+function hFindMost(R, room) { let i = R.length, s = 0; while (i > 0 && s + R[i - 1].h <= room) s += R[--i].h; return i; }
+function hLedFinds(c, x, y, w, h) {
+  const S = HS, two = w >= 380, lw = two ? floor(w / 2) - 4 : w, rx = two ? x + lw + 8 : x, rw = two ? w - lw - 8 : w, K = Object.keys(HREAG).filter(k => !hReagDead(k)), R = hFindRows(lw - 18), hid = K.length - R.length;
+  // the foot of the satchel's column: the kinds not held yet, as one line; the mule and the outposts (6.3: whole, on two lines where they need them)
+  const m = S.mule, P = S.post, foot = [];
+  if (hid) foot.push([hid + (hid > 1 ? ' more kinds of finds lie' : ' more kind of find lies') + ' out there, not yet found', HUI.mute, 'row:finds unfound ' + hid]);
+  // (8.4: less on the page: each only once there is a mule, or an outpost or a lit waystone to raise one by)
+  if (two && (m || hModeIs('nomad'))) foot.push([m ? (m.wagon ? 'the wagon: ' : 'the mule: ') + (m.st === 'heel' ? 'at your heel, +' + hMuleCarry() + ' to carry' : m.st === 'back' ? 'coming back to you' : 'taking a load home') : 'the wagon is on its way', m ? HUI.text : HUI.mute]);
+  if (two && (P.list.length || (S.way && Object.keys(S.way.lit || {}).some(r => S.way.lit[r])))) foot.push(['outposts: ' + P.list.length + ' of ' + HEXP.outpost.most + (P.carts.length ? ', ' + P.carts.length + ' cart' + (P.carts.length > 1 ? 's' : '') + ' on the road' : '') + (P.list.length ? '' : ' (raise one by a lit waystone)'), P.list.length ? HUI.text : HUI.mute]);
+  const FL = foot.map(q => [wrapText(q[0], lw - 4), q[1], q[2]]), fh = FL.reduce((a, q) => a + q[0].length * 10, 0) + 2;
+  const need = R.reduce((a, q) => a + q.h, 0), top0 = y + 12, bot = two ? y + h - fh : min(y + h - fh, top0 + max(need, 40), y + floor(h / 2) - fh), mt = hFindMost(R, bot - top0); HFIND.top = clamp(HFIND.top | 0, 0, mt);
+  hHead(c, x, y, lw, 'THE SATCHEL', HUI.gold, mt ? pwheel() : '');
+  if (mt) KIT.scrollers.push({ x, y: top0, w: lw, h: bot - top0, by: d => { HFIND.top = clamp(HFIND.top + d, 0, mt); } });
+  let ly = top0;
+  for (let i = HFIND.top; i < R.length && ly + R[i].h <= bot + 1; i++) {
+    const q = R[i], k = q.k, n = hMatHave(k), s = String(n); let yy = ly + 10;
+    hMatGem(c, x + 4, ly + 1, k, !n); drawText(c, HREAG[k].n.toLowerCase(), x + 14, ly, n ? HUI.text : HUI.mute); drawText(c, s, x + lw - 3 - textW(s), ly, n ? HUI.gold : HUI.mute);
+    for (const l of q.a.L) { drawText(c, l, x + 14, yy, HUI.dim); yy += 9; } for (const l of q.b.L) { drawText(c, l, x + 14, yy, q.U.length ? HUI.paper : HUI.mute); yy += 9; }
+    hit(x, ly - 1, lw, q.h - 2, () => { }, false, 'row:find ' + k);
+    if (inR(x, ly - 1, lw, q.h - 2)) TOWN.tip = [[HREAG[k].n, HREAG[k].col], ...wrapText(HREAG[k].d, 210).map(l => [l, HUI.paper]), ...(q.a.all ? [] : wrapText('from ' + hNameList(q.F), 210).map(l => [l, HUI.dim])), ...(q.b.all ? [] : wrapText('for ' + hNameList(q.U), 210).map(l => [l, HUI.dim])), ...hSatNowTip(k, 210)];   // (9.11: what it is for now: 88-satchel.js)
+    ly += q.h;
+  }
+  if (!R.length) { drawText(c, 'nothing found yet', x + 2, ly, HUI.mute); ly += 12; }
+  let fy = (mt ? bot : ly) + 2; for (const [L, col, tag] of FL) { L.forEach((l, j) => drawText(c, l, x + 2, fy + j * 10, col)); if (tag) hit(x, fy - 1, lw - 4, L.length * 10, () => { }, false, tag); fy += L.length * 10; }
+  // the rare works: each that a find held goes into (or made), in words; the rest are one line under them
+  const ids = Object.keys(HEXP.works), made = ids.filter(id => S.mat.made[id]).length, show = ids.filter(id => S.mat.made[id] || Object.keys(HEXP.works[id].rg).some(hFindHeld)), wait = ids.length - show.length;
+  const WL = wait ? wrapText(wait + (wait > 1 ? ' more rare works wait' : ' more rare work waits') + ' on finds not yet found', rw - 4) : [];
+  let ry = two ? y : fy + 4; const W = show.map(id => hWorkLay(id, rw)), wb = y + h - WL.length * 10 - (WL.length ? 2 : 0), wt = hFindMost(W, wb - ry - 13), top = clamp(UI.scroll | 0, 0, wt); UI.scroll = top;
+  hHead(c, rx, ry, rw, 'RARE WORKS', HUI.gold, made + ' of ' + ids.length + (wt ? '  (' + pwheel() + ')' : '')); ry += 13;
+  if (wt) KIT.scrollers.push({ x: rx, y: ry, w: rw, h: wb - ry, by: d => { UI.scroll = clamp((UI.scroll | 0) + d, 0, wt); } });
+  for (let i = top; i < W.length && ry + W[i].h <= wb + 1; i++) { hWorkRow(c, rx, ry, rw, W[i]); ry += W[i].h; }
+  if (WL.length) { const wy = (wt ? wb : ry) + 2; WL.forEach((l, j) => drawText(c, l, rx + 2, wy + j * 10, HUI.mute)); hit(rx, wy - 1, rw - 4, WL.length * 10, () => { }, false, 'row:works unfound ' + wait); }
+}
+// a rare work's row, laid out: its name, its price in words with what you have of each, and (MAKE greyed) why; made, its name
+function hWorkLay(id, w) {
+  const S = HS, D = HEXP.works[id], N = HMATW[id], made = !!S.mat.made[id], why = made ? '' : hWorkWhy(id), cc = hC(D.c), bw = 40, nl = wrapText(N.n, w - bw - 12);
+  const pl = made ? [] : hPriceLines(cc, D.rg, w - 8), yl = why ? wrapText(why, w - 8) : [], nh = max(made ? 10 : 13, nl.length * 10);   // (the price starts under MAKE)
+  return { id, made, why, cc, bw, nl, nh, pl, yl, h: 4 + nh + (pl.length + yl.length) * 9 + (made ? 2 : 3) };
+}
+function hWorkRow(c, x, y, w, q) {
+  const S = HS, id = q.id, D = HEXP.works[id], N = HMATW[id], d = N.d(D), h = q.h - 2;
+  hPlate(c, x, y, w, h, 'row'); q.nl.forEach((l, j) => textS(c, l, x + 4, y + 2 + j * 10, q.made ? HUI.good : q.why ? HUI.dim : HUI.gold));
+  let ly = y + 2 + q.nh; hPriceDraw(c, q.pl, x + 4, ly); ly += q.pl.length * 9; q.yl.forEach((l, j) => drawText(c, l, x + 4, ly + j * 9, HUI.bad));
+  const tip = [[N.n, q.made ? HUI.good : HUI.gold, HICON.relics], ...wrapText(d, 210).map(l => [l, HUI.paper]), [q.made ? 'made on day ' + S.mat.made[id] : 'needs ' + hReagStr(D.rg) + ', and from the store ' + hCostWords(q.cc), q.made ? HUI.good : HUI.dim]];
+  if (q.made) c.drawImage(HUI_IC.tick, x + w - 14, y + 3);
+  else hBtn(c, x + w - q.bw - 3, y + 2, q.bw, 12, 'MAKE', () => hWorkMake(id), { off: !!q.why, main: !q.why, why: q.why, tag: 'btn:work ' + id, cost: q.cc, tip });
+  if (inR(x, y, w - q.bw - 4, h)) { TOWN.tip = q.why && !q.made ? [...tip, [q.why, HUI.bad]] : tip; if (!q.made) hNeedOn(q.cc); }
 }
 
 // ---------------- the pack mule (or the coven's wagon) ----------------
@@ -197,7 +276,7 @@ function hExtraCarry() { const S = HS, m = S && S.mule, u = HU.cmd; return (m &&
 function hMuleNew(S, u) {
   const st = hKindOn('stables'), at = st && !hModeIs('nomad') ? hLotAt(st) : [u.x - 16, u.y + 4], w = hModeIs('nomad') ? 1 : 0;
   S.mule = { x: at[0], y: at[1] + 4, px: at[0], py: at[1] + 4, st: 'heel', load: hPackBlank(), wagon: w, face: 1, ph: 0, mv: 0 };
-  hSay(w ? "The coven's wagon follows where you go: it carries " + hMuleCarry() + ' more. E by it sends it home with your load, and E by it out in the wild pitches camp.' : 'A pack mule from the stables follows you now: it carries ' + hMuleCarry() + ' more. E by it out in the country sends it home with your load.', '#d9a066');
+  hSay(w ? "The coven's wagon follows where you go: it carries " + hMuleCarry() + ' more. ' + hKeyE() + ' by it sends it home with your load, and ' + hKeyE() + ' by it out in the wild pitches camp.' : 'A pack mule from the stables follows you now: it carries ' + hMuleCarry() + ' more. ' + hKeyE() + ' by it out in the country sends it home with your load.', '#d9a066');
 }
 function hMuleTick(S, u) {
   const M = HEXP.mule; if (!S.mule) { if (u && TOWN.t % 60 === 0 && (hModeIs('nomad') || hKindOn('stables'))) hMuleNew(S, u); return; }
@@ -210,7 +289,7 @@ function hMuleTick(S, u) {
     if (step(u.x - 10 * (u.face || 1), u.y + 3, d > 120 ? 1.8 : 1, M.follow) && m.st === 'back') { m.st = 'heel'; hSay('The ' + (m.wagon ? 'wagon' : 'mule') + ' is back at your heel.', '#d9a066'); }
   } else if (m.st === 'home') { const [hx, hy] = hMuleHome(m); if (step(hx, hy, 1.4, 3)) m.st = 'wait'; }
   else if (m.st === 'wait' && TOWN.t % 30 === 0) {
-    const got = []; for (const r of HRES) { const n = m.load[r] | 0; if (!n) continue; const k = min(n, max(0, hCap() - S.stock[r])); if (k <= 0) continue; S.stock[r] += k; m.load[r] -= k; hEver(r, k); got.push('+' + k + ' ' + r); }
+    const got = []; for (const r of HRES) { const n = m.load[r] | 0; if (!n) continue; const k = min(n, max(0, hCap() - S.stock[r])); if (k <= 0) continue; S.stock[r] += k; m.load[r] -= k; hEver(r, k); got.push('+' + hResN(k, r)); }
     if (got.length) { hSay('The ' + (m.wagon ? 'wagon' : 'mule') + ' is home: ' + got.join(', ') + '.', '#7ddc6f'); G.dirty = true; }
     if (!HRES.some(r => m.load[r] > 0)) m.st = 'back'; else if (got.length) hSay('The store is full: the rest waits on its back until there is room.', '#ff9a8a');
   }
@@ -260,7 +339,7 @@ const hCartPos = (p, q) => { const [hx, hy] = hCartHome(p), k = clamp(q.t / hCar
 function hCartsTick(S) {
   const C = S.post.carts; for (let k = C.length - 1; k >= 0; k--) {
     const q = C[k], p = S.post.list[q.i]; if (!p) { C.splice(k, 1); continue; } if (++q.t < hCartLen(p)) continue; C.splice(k, 1);
-    const got = []; for (const r in q.g) { const n = hAdd(r, q.g[r]); if (n) got.push('+' + n + ' ' + r); } if (q.f && hMatAdd(q.f, 1)) got.push('+1 ' + hMatName(q.f).toLowerCase());
+    const got = []; for (const r in q.g) { const n = hAdd(r, q.g[r]); if (n) got.push('+' + hResN(n, r)); } if (q.f && hMatAdd(q.f, 1)) got.push('+1 ' + hMatName(q.f).toLowerCase());
     const R = HC.regs[p.reg]; hSay('A cart in from the outpost in ' + (R ? R.name : 'the country') + ': ' + (got.join(', ') || 'nothing the store had room for') + '.', '#7ddc6f'); G.dirty = true;
   }
 }

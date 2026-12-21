@@ -3,13 +3,14 @@
 # the manual); the settings themselves (field of view, point of view, quest popups); no hurrying the day; lightning seen
 # before it lands, and hurting; a tornado that forms far off and grows before it moves; slower, softer prey; tall grass
 # trodden flat that rises again; a berry bush that empties as it is picked; ore that wants a pickaxe; a lake, swimming in
-# it and drowning in it; the end of a life in a normal world (wake by the fire) and in a hardcore one (the world is gone);
-# and the home page's CONTROLS.
+# it and drowning in it; the end of a life in a world with unlimited lives (wake by the fire) and in a hardcore one (the
+# world is gone); the home page's CONTROLS, and the forge's LIVES (and the same question when a world is hosted with no
+# town yet).
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town, IN_PLAY
 
-t = Town()
+t = Town(wake=False, quests=False)   # (this test presses WAKE UP itself, on the fall's own screen: 63-calm.js; and it is of the game as a new player finds it, QUEST POPUPS off)
 t.step(30)
 
 
@@ -154,11 +155,11 @@ else:
     t.check('the warden wades into deep water and swims', False, 'no lake found')
     t.js("hWound(HU.cmd, HU.cmd.hp + 999, null, 'storm')")
 
-# ---- the end of a life, in a normal world
+# ---- the end of a life, in a world with unlimited lives (as the tests forge theirs: helpers/hearth.py)
 t.until("UI.open === 'hdead'", 600, 10)
 tg = [q[0] for q in t.tags()]
 w = t.js(WORDS)
-t.check('a fall ends on a screen of its own; a normal world offers to wake you', t.js("UI.open") == 'hdead' and 'btn:wake up' in tg and 'btn:exit' in tg and 'YOU DIED' in w, [tg, w])
+t.check('a fall ends on a screen of its own; with unlimited lives it offers to wake you', t.js("UI.open") == 'hdead' and 'btn:wake up' in tg and 'btn:exit' in tg and 'YOU DIED' in w, [tg, w])
 t.shot('hearth_calm_dead.png')
 press('wake up')
 t.check('and you wake by the fire', not t.js("UI.open") and t.js("HU.cmd.hp") > 0 and not t.js("HSWIM.in"), t.js("[UI.open, HU.cmd.hp, Math.round(HU.cmd.x - hMid()), Math.round(HU.cmd.y)]"))
@@ -171,10 +172,16 @@ w = t.js(WORDS)
 t.check('on the home page CONTROLS shows the keys, a word for each', t.js("HCALM.ctl") == 1 and 'W A S D' in w and 'move' in w, w[:10])
 t.shot('hearth_calm_controls.png')
 press('close controls')
-t.js("HCALM.ask = 'new'"); t.look()
+t.js("HCALM.ask = 'host'"); t.look()
 tg = [q[0] for q in t.tags()]
-t.check('a new world asks: hardcore, or normal', 'btn:hardcore' in tg and 'btn:normal' in tg, tg)
-press('hardcore')
+t.check('a world hosted with no town yet asks first: hardcore, or unlimited lives', 'btn:hardcore' in tg and 'btn:unlimited' in tg, tg)
+t.js("HCALM.ask = ''"); t.look()
+press('NEW TOWN')
+t.check('NEW TOWN opens the forge', t.js("G.state") == 'create', t.js("G.state"))
+tg = [q[0] for q in t.tags()]
+t.check('the forge asks how many lives, and it is hardcore unless chosen otherwise', 'btn:HARDCORE' in tg and 'btn:UNLIMITED' in tg and t.js("FORM.hard") == 1, [tg, t.js("FORM.hard")])
+t.shot('hearth_calm_forge.png')
+press('FORGE WORLD')
 t.pg.wait_for_function(IN_PLAY, timeout=60000); t.js("G.manual = true"); t.step(20)
 wid = t.js("WORLD.id")
 t.check('the new world is hardcore', t.js("HS.hard") == 1 and t.js("hHardOn()") is True and wid != '', [t.js("HS.hard"), wid])

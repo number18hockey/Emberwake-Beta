@@ -22,7 +22,7 @@ const HSITE = { live: {}, parts: new Map(), key: null, amb: [], ambT: 0 };
 let HSSK = 60;   // the husk's look (hSiteLooks)
 // what each beast is as a fighter. food: what the carcass is worth. shy: how near a thing may come before prey runs
 const HBST = {
-  wolf: { hp: 34, spd: 1.55, kit: 'bite', nerve: 46, light: 1, r: 4, food: 2 }, hound: { hp: 40, spd: 1.6, kit: 'bite', nerve: 70, light: 1, r: 4 },
+  wolf: { hp: 34, spd: 1.55, kit: 'bite', nerve: 46, light: 1, r: 4, food: 2, dm: BALANCE_CONFIG.beasts.bite.wolf }, hound: { hp: 40, spd: 1.6, kit: 'bite', nerve: 70, light: 1, r: 4 },
   boar: { hp: 62, spd: 1.35, kit: 'gore', nerve: 64, mass: 1.5, r: 5, food: 5 }, bear: { hp: 190, spd: 1.15, kit: 'maul', nerve: 999, mass: 2.4, r: 6, food: 9 },
   stag: { hp: 15, spd: 1.42, kit: 'fist', nerve: 999, r: 4, prey: 1, food: 5, shy: 96 }, doe: { hp: 12, spd: 1.45, kit: 'fist', nerve: 999, r: 4, prey: 1, food: 4, shy: 100 },   // (prey: quick, but a running warden gains on it, and two good blows bring it down)
   hare: { hp: 5, spd: 1.55, kit: 'fist', nerve: 999, r: 2, prey: 1, food: 1, shy: 56, light: 1 }, fox: { hp: 8, spd: 1.48, kit: 'fist', nerve: 999, r: 3, prey: 1, food: 1, shy: 72, light: 1 },
@@ -39,17 +39,19 @@ function hLandLoad(S, d) {
   S.land = {}; if (!d || typeof d !== 'object') return;
   for (const k in d) { const q = d[k], id = k | 0; if (!Array.isArray(q) || id < 0 || id > 255) continue; const left = Array.isArray(q[3]) ? {} : null; if (left) HRES.forEach((r, i) => { left[r] = max(0, q[3][i] | 0); }); const L = S.land[id] = { c: max(0, num(q[0], 0)), n: q[1] | 0, own: q[2] ? 1 : 0, left, d: q[4] | 0, y: max(0, num(q[5], 0)) };
     if (q.length > 6) { L.g = clamp(num(q[6], 1), 0, 1); if ((q[7] | 0) >= 0) L.m = q[7] | 0; L.lt = max(0, q[8] | 0); L.gi = clamp(num(q[9], 1), 0, 1); }
-    if (q.length > 10) { L.bf = q[10] ? 1 : 0; L.bd = max(0, q[11] | 0) & 255; L.by = max(0, q[12] | 0) & 255; } }   // (its barracks and braziers: 51-siege.js)   // (a stronghold's: 41-castles.js)
+    if (q.length > 10) { L.bf = q[10] ? 1 : 0; L.bd = max(0, q[11] | 0) & 255; L.by = max(0, q[12] | 0) & 255; }
+    if (q.length > 13 && num(q[13], 0) > 0 && num(q[13], 0) < 1) L.ch = clamp(num(q[13], 0), .05, .99);
+    if (q.length > 14 && (q[14] | 0) > 0) L.gd = q[14] | 0; }   // (the captain's wounds, kept: 3.5)   // (its barracks and braziers: 51-siege.js)   // (a stronghold's: 41-castles.js)   // (4.7: the day its gate was last struck: 41-castles.js hCastleMend)
 }
 function hLandSave() {
   const out = {};
   for (const k in HS.land) {
-    const L = HS.land[k], fort = L.m !== undefined || L.g < 1 || L.gi < 1 || L.lt || L.bf || L.bd || L.by;
-    if (L.c || L.n >= 0 || L.own || L.d || L.y || fort) out[k] = [r2(L.c), L.n, L.own, L.left ? HRES.map(r => L.left[r] | 0) : 0, L.d | 0, r2(L.y || 0)].concat(fort ? [r2(L.g === undefined ? 1 : L.g), L.m === undefined ? -1 : L.m, L.lt | 0, r2(L.gi === undefined ? 1 : L.gi), L.bf | 0, L.bd | 0, L.by | 0] : []);
+    const L = HS.land[k], fort = L.m !== undefined || L.g < 1 || L.gi < 1 || L.lt || L.bf || L.bd || L.by || L.ch || L.gd;
+    if (L.c || L.n >= 0 || L.own || L.d || L.y || fort) out[k] = [r2(L.c), L.n, L.own, L.left ? HRES.map(r => L.left[r] | 0) : 0, L.d | 0, r2(L.y || 0)].concat(fort ? [r2(L.g === undefined ? 1 : L.g), L.m === undefined ? -1 : L.m, L.lt | 0, r2(L.gi === undefined ? 1 : L.gi), L.bf | 0, L.bd | 0, L.by | 0].concat(L.ch || L.gd ? [r2(L.ch || 0)] : []).concat(L.gd ? [L.gd | 0] : []) : []);
   }
   return out;
 }
-function hSitesBegin() { HSITE.live = {}; HSITE.amb = []; HSITE.ambT = 0; }
+function hSitesBegin() { HSITE.live = {}; HSITE.amb = []; HSITE.ambT = 0; Object.assign(HNIGHT, { d: 0, lx: null, ly: null, due: null, bands: [] }); }
 
 // ---------------- what each place is ----------------
 function hDenKind(s) { const R = HC.regs[s.reg], b = R.bio, h = s.seed % 10; return R.home ? 'wolf' : b === 'fen' ? (h < 7 ? 'boar' : 'wolf') : b === 'crag' ? (h < 6 ? 'bear' : 'wolf') : b === 'wood' ? (h < 5 ? 'wolf' : h < 8 ? 'boar' : 'bear') : h < 6 ? 'wolf' : 'boar'; }
@@ -100,6 +102,7 @@ function hSiteBlocks() { for (const s of HC.sites) { const P = hSiteParts(s); if
 const hSiteLit = (s, L) => s.kind === 'hold' ? true : !L.c;
 // what stands, for the frame being drawn (14-view.js asks)
 function hSitesList(list, lights, shine, x0, x1, y0, y1) {
+  hToolsList(list, x0, x1, y0, y1);   // (4.7: your ram, and ladders set against towers: 86-siege-tools.js)
   for (const s of HC.sites) {
     const K = hSiteParts(s).castle; if (K) { hCastleList(s, K, list, lights, shine, x0, x1, y0, y1); continue; }
     if (s.x + s.r + 90 < x0 || s.x - s.r - 90 > x1 || s.y + s.r + 60 < y0 || s.y - s.r - 100 > y1) continue; const L = hLandOf(s), lit = hSiteLit(s, L);
@@ -140,7 +143,7 @@ function hRegWord(R) {
 // ---------------- who lives there ----------------
 function hBeastUnit(kind, x, y, team, o) {
   const B = HBST[kind]; if (hFree(x, y, 4, team)) for (let k = 1; k < 9; k++) { const a = k * 2.4, X = x + cos(a) * k * 7, Y = y + sin(a) * k * 7; if (!hFree(X, Y, 4, team)) { x = X; y = Y; break; } }
-  return hUnit(Object.assign({ team, x, y, kind, pk: kind, kit: B.kit, hp: B.hp, maxhp: B.hp, spd: B.spd, nerve: B.nerve, light: B.light || 0, mass: B.mass || 1, r: B.r, dm: B.dm || 1, fly: B.fly || 0, prey: B.prey || 0, shy: B.shy || 0, skill: .55, name: kind === 'pbear' ? 'a polar bear' : 'a ' + kind, dieSnd: kind === 'bear' || kind === 'pbear' ? 'roar' : 'thud', blood: kind === 'gaunt' ? '#6f6878' : '#c9423a', look: hLookBeast(kind), ang: Math.random() * TAU }, o));
+  return hUnit(Object.assign({ team, x, y, kind, pk: kind, kit: B.kit, hp: B.hp, maxhp: B.hp, spd: B.spd, nerve: B.nerve, light: B.light || 0, mass: B.mass || 1, r: B.r, dm: B.dm || 1, fly: B.fly || 0, prey: B.prey || 0, shy: B.shy || 0, skill: .55, limp: !B.prey && team !== 0 ? 1 : 0, name: kind === 'pbear' ? 'a polar bear' : 'a ' + kind, dieSnd: kind === 'bear' || kind === 'pbear' ? 'roar' : 'thud', blood: kind === 'gaunt' ? '#6f6878' : '#c9423a', look: hLookBeast(kind), ang: Math.random() * TAU }, o));
 }
 function hHusk(x, y, lv, wight) {
   const hp = wight ? 170 : 34 + 8 * lv; if (hFree(x, y, 4, 2)) { x += 14; y += 10; }
@@ -186,7 +189,7 @@ function hSiteSpawn(s) {
     q.cx = post[0]; q.cy = post[1]; V.sq.push(q);
   }
 }
-function hSiteDespawn(s) { const V = HSITE.live[s.id], L = hLandOf(s); if (!V) return; if (V.k && V.n0 && !L.c) hCastleKeep(V, L); let n = V.res ? V.res.length : 0; for (const u of V.units) if (!u.dead && !u.gone) { if (!u.prey) n++; u.gone = true; } for (const q of V.sq) q.gone = true; if (V.n0 && !L.c) L.n = n; delete HSITE.live[s.id]; }
+function hSiteDespawn(s) { const V = HSITE.live[s.id], L = hLandOf(s); if (!V) return; if (V.k && V.n0 && !L.c) hCastleKeep(V, L); let n = V.res ? V.res.length : 0, ran = 0; for (const u of V.units) if (!u.dead && !u.gone) { if (!u.prey) { n++; if ((u.sq && u.sq.broke) || hypot(u.x - s.x, u.y - s.y) > s.r + 150) ran++; } u.gone = true; } for (const q of V.sq) q.gone = true; if (V.n0 && !L.c) { if (n && n < V.n0 && !V.k) hSiteFled(s, V, n, ran * 2 >= n); L.n = n; } delete HSITE.live[s.id]; }
 function hSiteTell(s, n) {
   const rv = s.kind === 'hold' ? hRivalOf(s) : null, d = hDenKind(s);
   return s.kind === 'den' ? (d === 'wolf' ? 'Wolf tracks, and a den under the bank. They have not winded you yet.' : d === 'boar' ? 'A wallow, and boar in it. Left alone, they leave you alone.' : "A bear's cave. It will not come out for less than you.")
@@ -196,29 +199,31 @@ function hSiteTell(s, n) {
 function hSiteLoot(s) {
   if (s.kind !== 'grove' && hCastleOf(s)) return hCastleSpoils(s, hCastleOf(s));   // (a stronghold's: all that is kept in it, 41-castles.js)
   const lv = s.lv, d = hDenKind(s), q = hPackBlank(), rl = hTech('relicl') ? 2 : 1;
-  if (s.kind === 'den') { q.food = d === 'wolf' ? 3 + 2 * lv : d === 'boar' ? 6 + 3 * lv : 10 + 4 * lv; q.ember = max(0, lv - 1); }
+  if (s.kind === 'den') { q.food = hDenFood(s); q.ember = max(0, lv - 1); }   // (5.11: more of it; and hides, bones and finds for the satchel: 95-dens.js)
   else if (s.kind === 'barrow') { q.ember = 2 + 2 * lv; q.iron = 3 + 3 * lv; q.relics = (lv >= 2 ? 1 : 0) * rl + (lv >= 3 ? rl : 0); } else if (s.kind === 'ruin') { q.wood = 6; q.stone = 6 + 2 * lv; q.iron = 2 + 2 * lv; q.ember = lv > 1 ? 1 : 0; q.relics = lv >= 2 ? rl : 0; }
   else if (s.kind === 'camp') { q.food = 6 + 3 * lv; q.wood = 8; q.iron = 3 + 2 * lv; } else if (s.kind === 'mine') { q.ore = 8 + 4 * lv; q.stone = 6; q.crystal = lv >= 3 ? 1 : 0; } else return null;
   return q;
 }
 // the last of them is dead, or gone: the place is quiet
 function hSiteCleared(s, V) {
-  const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s), K = s.kind !== 'grove' && hCastleOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; G.dirty = true; sfx('quest', 0);
-  if (!K) { L.left = hSiteLoot(s); hMatRuin(s); }   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js. A ruin's old books and plans: 60-explore.js)
+  const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s), K = s.kind !== 'grove' && hCastleOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; delete L.ch; G.dirty = true; sfx('quest', 0); const ran = hSiteRan(V), ranW = ran ? ran[0].toLowerCase() + ran.slice(1) + ' ' : ''; hGoalMine(s);   // ('the last wolf flees into the trees': 71-danger.js)
+  if (!K) { L.left = hSiteLoot(s); hMatRuin(s); }
+  if (s.kind === 'den') hCraftDid('den', 1);   // (U.2: a den made quiet teaches the kennel: 98-craft.js)   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js. A ruin's old books and plans: 60-explore.js)
   if (K || rv) hConqWatch(s);   // (who of yours was there, if no horn went: told afterwards, 53-conquest.js)
   if (K && s.kind === 'camp') hTrophy(s, HCT_RANK[K.tier]);   // (an outlaws' stronghold, of whatever rank: a trophy, 45-tiers.js; a warden's hall is one when it is taken)
   // (and the harder the place, the more those who took it learn)
   const xp = K ? [0, .6, .9, 1.5, 2.2][HCT_RANK[K.tier]] : s.kind === 'hold' ? 1.5 : .6, at = K ? [K.x, (K.yN + K.yS) / 2] : [s.x, s.y];
   for (const a of HS.army) { const u = a.u; if (u && hAlive(u) && hypot(u.x - at[0], u.y - at[1]) < 320) { hXp(a, u, xp); u.mor = min(100, u.mor + 20); if (Math.random() < .4) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }
   if (K || rv) hSiegeSum(s, V, K, rv);   // (the card: who fell, who earned a rank, what waits in its stores. 53-conquest.js)
-  if (rv) { rv.str = max(1, rv.str - 1.5); rv.cd = max(rv.cd, 7200); G.banner = { text: nm.toUpperCase() + ' HAS FALLEN', sub: 'put out their fire and light your own, and it is yours', t: 0 }; hSay('Nobody is left to hold ' + nm + '. Its fire is yours to take.', '#ffd35a'); return; }
-  G.banner = { text: nm.toUpperCase() + ' IS QUIET', sub: K ? 'break open what they kept, and raise your banner by its fire: then it is yours, and sends a cart home each morning' : s.kind === 'den' ? 'what is in it is yours. a young one could be raised by hand, with a kennel to keep it' : s.kind === 'mine' ? 'take what it holds, and claim it: it will send ore home' : 'what they kept is yours to carry off', t: 0 };
-  hSay(nm[0].toUpperCase() + nm.slice(1) + ' is cleared.', '#ffd35a');
+  if (rv) { rv.str = max(1, rv.str - 1.5); rv.cd = max(rv.cd, 7200); G.banner = { text: nm.toUpperCase() + ' HAS FALLEN', sub: ranW + 'put out their fire and light your own, and it is yours', t: 0 }; hChron('Nobody is left to hold ' + nm + '. Its fire is yours to take.', '#ffd35a'); return; }
+  G.banner = { text: nm.toUpperCase() + ' IS QUIET', sub: ranW + (K ? 'break open what they kept, and raise your banner by its fire: then it is yours, and sends a cart home each morning' : s.kind === 'den' ? 'what is in it is yours. a young one could be raised by hand, with a kennel to keep it' : s.kind === 'mine' ? 'take what it holds, and claim it: it will send ore home' : 'what they kept is yours to carry off'), t: 0 };   // (6.1: the banner is the one message of it: who ran, and what is yours now; the line below is kept by the chronicle)
+  hChron(nm[0].toUpperCase() + nm.slice(1) + ' is cleared.', '#ffd35a');
 }
 function hSiteTake(s) {
-  const L = hLandOf(s), Q = L.left; if (!Q) return false; const got = []; let rest = 0;
-  for (const r of HRES) { const k = hPackAdd(r, Q[r]); if (k) { got.push('+' + k + ' ' + r); Q[r] -= k; } rest += Q[r]; }
+  const L = hLandOf(s), Q = L.left; if (!Q) return false; const got = [], rg = hDenRg(s, L); let rest = 0;   // (rg: a den's hides and finds, the first time it is searched: 95-dens.js)
+  for (const r of HRES) { const k = hPackAdd(r, Q[r]); if (k) { got.push('+' + hResN(k, r)); Q[r] -= k; } rest += Q[r]; }
   if (!got.length) { hSay('Your pack is full. Carry it home, and come back for the rest.', '#ff9a8a'); sfx('deny'); return false; }
+  hDenRgGive(s, rg, got);
   sfx('pickup', 0); hSay('Carried off: ' + got.join(', ') + (rest ? '. There is more than you can carry.' : '.'), '#7ddc6f'); if (!rest) L.left = null; G.dirty = true; return false;
 }
 function hSpring(s) {
@@ -227,15 +232,15 @@ function hSpring(s) {
 }
 // what the warden can do at a place, from where they stand (15-warden.js asks)
 function hSiteNear(put) {
-  const c = HU.cmd;
+  const c = HU.cmd; hToolsNear(put);   // (4.7: your ram, and ladders at a stronghold's towers: 86-siege-tools.js)
   for (const s of HC.sites) {
     const K = hCastleOf(s); if (K ? c.x < K.x0 - 30 || c.x > K.x1 + 30 || c.y < K.yN - 30 || c.y > K.yS + 50 : abs(s.x - c.x) > s.r + 20 || abs(s.y - c.y) > s.r + 20) continue; const L = hLandOf(s), sp = hSiteParts(s).spot;
     if (s.kind === 'grove') { if ((L.d | 0) !== hTownDay()) put(sp[0], sp[1], 26, { label: 'drink at the spring', ref: s, hold: 40, h: 24, act: () => hSpring(s) }); continue; }
     if (K) hCastleNear(s, K, L, put);   // (its stores, the rest of its spoils, and a fallen camp's banner: 41-castles.js)
     if (!L.c || L.own) continue;
     if (s.kind === 'hold') { const rv = hRivalOf(s); if (rv && !rv.out) put(sp[0], sp[1], 28, { label: 'put out ' + rv.n + "'s fire, and light your own", ref: s, hold: 90, h: 24, act: () => { L.own = 1; hHoldTake(rv); } }); continue; }
-    if (K) continue; if (L.left) put(sp[0], sp[1], 26, { label: HSITE_TAKE[s.kind], ref: s, hold: 50, h: 24, act: () => hSiteTake(s) });
-    else if (s.kind === 'mine') put(sp[0], sp[1], 26, { label: 'claim the mine for Hearthhold', ref: s, hold: 60, h: 24, act: () => { L.own = 1; G.dirty = true; sfx('quest', 0); G.banner = { text: 'THE MINE IS YOURS', sub: 'a cart of ore will come home from it each morning', t: 0 }; hSay('The mine is Hearthhold\'s now.', '#ffd35a'); } });
+    if (K) continue; if (L.left) hClearPut(put, s, sp, { label: HSITE_TAKE[s.kind], ref: s, hold: 50, h: 24, act: () => hSiteTake(s) });   // (5.11: from anywhere in the clearing: 95-dens.js)
+    else if (s.kind === 'mine') put(sp[0], sp[1], 26, { label: 'claim the mine for Hearthhold', ref: s, hold: 60, h: 24, act: () => { L.own = 1; G.dirty = true; sfx('quest', 0); G.banner = { text: 'THE MINE IS YOURS', sub: 'a cart of ore will come home from it each morning', t: 0 }; hChron('The mine is Hearthhold\'s now.', '#ffd35a'); } });
   }
 }
 // each morning: what the places you hold send home. Returns how many sent a cart
@@ -243,8 +248,8 @@ function hLandDay(d) { hCastleMend(); let n = hCastleCarts(); for (const s of HC
 
 // ---------------- the minds of what lives out here ----------------
 // someone not of theirs, come too near (those who creep are nearer before they are noticed)
-function hIntruder(q, R) { let who = null, bd = R; hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.prey || o.fly || (o.calm && o.team !== 0)) return; const d = hypot(o.x - q.cx, o.y - q.cy) / (o.sneak ? .6 : 1); if (d < bd) { bd = d; who = o; } }); return who; }
-function hCalmDown(q) { const W = q.wb; W.st = 'calm'; q.ord = 'hold'; q.form = 'loose'; q.ringIn = 0; q.key = ''; q.tgt = null; q.goal = null; for (const u of q.units) { if (!W.dark) u.calm = 1; u.dart = 0; u.flee = 0; u.tgt = null; } if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); }
+function hIntruder(q, R) { if (q.shoo) return null; /* (5.19: being walked out of the town, it minds nobody: 94-threats.js) */ let who = null, bd = R; hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.prey || o.fly || o.hid || (o.calm && o.team !== 0)) return; if (o.team === 0 && hWayQuietAt(o.x, o.y)) return; /* (2.11: on the quiet road, yours are let be) */ const d = hypot(o.x - q.cx, o.y - q.cy) / (o.sneak ? .6 : 1); if (d < bd) { bd = d; who = o; } }); return who; }
+function hCalmDown(q) { const W = q.wb; W.st = 'calm'; q.ord = 'hold'; q.form = 'loose'; q.ringIn = 0; q.key = ''; q.tgt = null; q.goal = null; for (const u of q.units) { if (!W.dark) u.calm = 1; u.dart = 0; u.crouch = 0; u.flee = 0; u.tgt = null; } if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); }
 function hWildIdle(q, U) {
   const W = q.wb, t = HQ.t, c = HU.cmd; if ((t + q.id) % 60 < 15) for (const u of U) if (u.hp < u.maxhp) u.hp = min(u.maxhp, u.hp + 2);
   if ((t + q.id * 7) % 420 >= 15 || q.goal) return;
@@ -252,23 +257,31 @@ function hWildIdle(q, U) {
   else if (W.stalk && c && c.st !== 'down' && hypot(c.x - q.cx, c.y - q.cy) < 640) { const a = atan2(q.cy - c.y, q.cx - c.x) + (hh(q.id, t, 3) - .5); hSquadGo(q, c.x + cos(a) * 104, c.y + sin(a) * 104); }   // (by night they come to see what you are)
 }
 function hPackMind(q) {
-  const W = q.wb, t = HQ.t, U = q.units.filter(hAlive); if (!U.length) return; const lost = 1 - q.n / max(1, q.n0);
+  const W = q.wb, t = HQ.t, U = q.units.filter(hAlive), B = BALANCE_CONFIG.beasts; if (!U.length) return; const lost = 1 - q.n / max(1, q.n0);
   if (W.st === 'calm') {
-    if (W.dark ? q.fn && q.fd < W.wake : U.some(u => !u.calm) || hIntruder(q, W.wake)) { W.st = 'hunt'; W.t0 = t; W.dartT = t + 24; for (const u of U) u.calm = 0; q.form = 'ring'; q.ringIn = 1; q.ringR = 46; q.key = ''; q.goal = null; q.path = null; q.ord = 'hold'; q.idleT = 0; if (U[0].onScreen) sfx(W.snd, 500); }
-    else hWildIdle(q, U); return;
+    if (W.dark ? q.fn && q.fd < W.wake && !(q.foe && q.foe.team === 0 && hWayQuietAt(q.foe.x, q.foe.y)) : U.some(u => !u.calm) || hIntruder(q, W.wake)) { W.st = 'hunt'; W.t0 = t; W.dartT = t + 24; W.x0 = q.cx; W.y0 = q.cy; for (const u of U) u.calm = 0; q.form = 'ring'; q.ringIn = 1; q.ringR = B.dart.ring; q.key = ''; q.goal = null; q.path = null; q.ord = 'hold'; q.idleT = 0; if (U[0].onScreen) sfx(W.snd, 500); }
+    else { hPackGrowl(q, U); hWildIdle(q, U); } return;   // (a growl first, when you come near: 71-danger.js)
   }
-  if (W.st === 'gone') { for (const u of U) { if (!u.onScreen || t - W.t0 > 1200) u.gone = true; else u.flee = max(u.flee, 90); } return; }
-  // it has cost them half the pack: they are gone into the trees
-  if (!W.noRun && (lost >= .5 && q.n0 > 1 || q.mor < 18)) { W.st = 'gone'; W.t0 = t; q.home = null; for (const u of U) u.flee = 400; return; }
+  // gone: each runs, and fades only once it is out of sight (3.1)
+  if (W.st === 'gone') { for (const u of U) { if (!u.onScreen) u.gone = true; else u.flee = max(u.flee, 90); } return; }
+  // its leader down, or half the pack: the rest are gone into the trees
+  if (!W.noRun && ((q.cap && !hAlive(q.cap)) || lost >= .5 && q.n0 > 1 || q.mor < 18)) { hPackBreak(q, U); return; }
   if (!q.fn) { if (q.idleT > 300) hCalmDown(q); return; }
   if (W.post && hypot(q.cx - W.post[0], q.cy - W.post[1]) > W.leash) { hCalmDown(q); return; }
-  const f = q.foe, cornered = W.post && hypot(q.fx - W.post[0], q.fy - W.post[1]) < 84;
+  if (!W.post && W.x0 !== undefined && hypot(q.fx - W.x0, q.fy - W.y0) > B.chase) { W.st = 'gone'; W.t0 = t; for (const u of U) { u.flee = 200; u.crouch = 0; u.dart = 0; } return; }   // (too far from where it rose: it lets you go. 3.1)
+  const f = q.foe, cornered = W.post && hypot(q.fx - W.post[0], q.fy - W.post[1]) < 84;   // (you are standing in their den)
   // plainly outmatched, and not at their own door: they slink off
   if (!W.noRun && !cornered && q.fn > q.n * 1.6 && t - W.t0 > 120) { if (W.post) hCalmDown(q); else { W.st = 'gone'; W.t0 = t; for (const u of U) u.flee = 400; } return; }
-  if (cornered || (W.bold && t - W.t0 > 150) || q.n >= q.fn * 2.5 || (f && f.hp < f.maxhp * .45) || t - W.t0 > 720) { if (q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; } return; }
-  // round it, turning; and two at a time dart in from behind
-  q.ord = 'hold'; q.goal = null; q.ax = q.fx; q.ay = q.fy; q.dir += .22; q.tgt = null;
-  if (t >= W.dartT && f) { W.dartT = t + 70; const ring = U.filter(u => !(u.dart > HU.t) && u.st === 'idle'); ring.sort((a, b) => cos(atan2(a.y - f.y, a.x - f.x) - f.ang) - cos(atan2(b.y - f.y, b.x - f.x) - f.ang)); for (const u of ring.slice(0, 2)) u.dart = HU.t + 85; }
+  // all of them at once: when bold, once you are badly hurt, or after a long while (no longer just for being three to your one: 3.1). At their own den, they come quicker
+  if ((W.bold && t - W.t0 > 150) || (f && f.hp < f.maxhp * B.charge.low) || t - W.t0 > B.charge.after) { if (q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; for (const u of U) u.crouch = 0; } return; }
+  // round it, turning; and one at a time, after a crouch you can see, one darts in from behind (3.1)
+  q.ord = 'hold'; q.goal = null; q.ax = q.fx; q.ay = q.fy; q.dir += .22; q.tgt = null; q.ringR = B.dart.ring;
+  if (t >= W.dartT && f && !U.some(u => u.crouch)) {
+    // (each in its turn, the leader half as often; of those whose turn it is, the one most behind you)
+    W.dartT = t + B.dart.every * (cornered ? B.dart.den : 1); const ring = U.filter(u => u.st === 'idle' && !(u.flee > 0) && !(u.dart > HU.t)), turn = u => (u.dartN | 0) * (u === q.cap ? 2 : 1);
+    ring.sort((a, b) => turn(a) - turn(b) || cos(atan2(a.y - f.y, a.x - f.x) - f.ang) - cos(atan2(b.y - f.y, b.x - f.x) - f.ang));
+    const u = ring[0]; if (u) { u.crouch = HU.t; u.dartAt = f; u.dart = HU.t + 9999; u.dartN = (u.dartN | 0) + 1; }   // (the dart's own time starts when the crouch ends: 16-squads.js)
+  }
 }
 function hHerdMind(q) {
   const W = q.wb, t = HQ.t, U = q.units.filter(hAlive); if (!U.length) return;
@@ -279,9 +292,9 @@ function hHerdMind(q) {
 }
 function hMobMind(q) {
   const W = q.wb, c = HU.cmd, t = HQ.t;
-  if (q.fn && q.fd < W.wake) { if (q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; q.path = null; if (q.units[0] && q.units[0].onScreen) sfx('roar', 600); } W.t0 = t; return; }
+  if (q.fn && q.fd < W.wake && !(q.foe && q.foe.team === 0 && hWayQuietAt(q.foe.x, q.foe.y) && !q.units.some(u => u.hp < u.maxhp))) { if (q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; q.path = null; if (q.units[0] && q.units[0].onScreen) sfx('roar', 600); } W.t0 = t; return; }   // (2.11: a walker on the quiet road is let be, until struck)
   if (q.ord === 'charge') { if (t - W.t0 > 240) { q.ord = 'hold'; if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); } return; }
-  if (W.seek && c && c.st !== 'down' && !q.goal && (t + q.id) % 90 < 15 && hypot(c.x - q.cx, c.y - q.cy) < 700) hSquadGo(q, c.x, c.y);   // (the dark's things come for whoever carries a light)
+  if (W.seek && c && c.st !== 'down' && !q.goal && (t + q.id) % 90 < 15 && hypot(c.x - q.cx, c.y - q.cy) < 700 && !hWayQuietAt(c.x, c.y)) hSquadGo(q, c.x, c.y);   // (the dark's things come for whoever carries a light)
 }
 function hPreyBrain(u) {
   u.calm = u.mark > HU.t ? 0 : 1;
@@ -298,8 +311,9 @@ function hPreyBrain(u) {
 // ---------------- the life of the country, wherever you are ----------------
 // Deer on the edge of a wood, a hare in the grass; and after dark, what hunts. Made a little way past what you can see, and let go far behind you
 function hAmbTick() {
+  hNightTick();   // (the night roads: a band for so far walked in the dark, heard before it comes. 71-danger.js)
   const c = HU.cmd, A = HSITE; if (!c || HU.t % 45 || c.st === 'down') return;
-  A.amb = A.amb.filter(u => { if (u.gone || u.dead) return false; if (hDist(u, c) > 860 && !u.onScreen) { u.gone = true; return false; } return true; });
+  A.amb = A.amb.filter(u => { if (u.gone || u.dead) return false; if (hDist(u, c) > 860 && !u.onScreen && !hCoNearAny(u, 860)) { u.gone = true; return false; }   /* (nor while a friend is by it: 98-together.js) */ return true; });
   if (A.amb.length >= 13 || HU.t < A.ambT) return; A.ambT = HU.t + 200 + ((Math.random() * 380) | 0);
   const a = Math.random() * TAU, d = 400 + Math.random() * 130, x = c.x + cos(a) * d, y = c.y + sin(a) * d * .68;
   if (!hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
@@ -311,12 +325,12 @@ function hAmbTick() {
     else if (r < .74 && R.ring && (b === 'fen' || b === 'wood' || b === 'moor')) hWildBand('boar', 2, x, y, 1, { post: [x, y, 0] }, L);
     else if (r < .79 && R.ring && (b === 'crag' || b === 'wood' || cold)) hWildBand(cold ? 'pbear' : 'bear', 1, x, y, 1, { post: [x, y, 0], noRun: 1 }, L);   // (in the snowy north, the white bear: 66-lands.js)
     else if (r < .9 && R.ring) { const m = HC.sites.find(s => s.reg === R.id && s.kind === 'camp'); if (m && !hLandOf(m).c) hOutlaws(x, y, 2 + R.ring, R.ring, L); }
-  } else {
-    if (r < .32 && (R.ring || hTownDay() > 3) && b !== 'ash') hWildBand('wolf', 2 + R.ring, x, y, 1, { stalk: 1 }, L);
-    else if (r < .6 && (deep || (R.ring && r < .45))) { const q = hSquad({ team: 2, brain: hMobMind, ax: x, ay: y, dir: 0, form: 'loose', see: 230, pace: .6, wb: { wake: 150, seek: 1 } }); for (let i = 0; i < 2 + R.ring; i++) { const u = hHusk(x + i * 12, y + (i & 1) * 9, R.ring + 1, false); hJoin(q, u); L.push(u); } q.cx = x; q.cy = y; }
-    else if (r < .72 && deep) hWildBand('gaunt', 2, x, y, 2, { dark: 1, noRun: 1, bold: 1, stalk: 1, wake: 160 }, L);
-    else if (r < .86) prey(r < .8 ? 'hare' : 'fox', 1);
-  }
+  } else if (r < .3) prey(r < .2 ? 'hare' : 'fox', 1);   // (at night only small game here: the dark's own come by the road, a band for so far walked, heard first. 71-danger.js hNightTick)
+}
+// a band of the dead, that comes for whoever carries a light (the night roads: 71-danger.js)
+function hHuskBand(n, x, y, ring, L) {
+  const q = hSquad({ team: 2, brain: hMobMind, ax: x, ay: y, dir: 0, form: 'loose', see: 230, pace: .6, wb: { wake: 150, seek: 1 } });
+  for (let i = 0; i < n; i++) { const u = hHusk(x + i * 12, y + (i & 1) * 9, ring + 1, false); hJoin(q, u); if (L) L.push(u); } q.cx = x; q.cy = y; return q;
 }
 // outlaws on the road, out of a camp nobody has dealt with
 function hOutlaws(x, y, n, ring, list) {
@@ -328,12 +342,12 @@ function hOutlaws(x, y, n, ring, list) {
 // ---------------- a tick of all this ----------------
 function hSitesTick() {
   const c = HU.cmd; if (!c || !HC.k) return; hAmbTick(); hCastlesTick(); if (HU.t % 30) return;
-  const pts = [[c.x, c.y]]; for (const q of HARMY.q) if (q.n && q.ord !== 'follow') pts.push([q.cx, q.cy]);
+  const pts = [[c.x, c.y]]; for (const q of HARMY.q) if (q.n && q.ord !== 'follow') pts.push([q.cx, q.cy]); hCoPts(pts);   /* (and round a friend's warden: 98-together.js) */
   for (const s of HC.sites) {
     let d = 1e9; for (const p of pts) d = min(d, hypot(p[0] - s.x, p[1] - s.y)); const V = HSITE.live[s.id];
-    if (!V) { if (d < 760) hSiteSpawn(s); continue; } if (d > 1150) { hSiteDespawn(s); continue; } if (!V.n0) continue;
-    let n = V.res ? V.res.length : 0; for (const u of V.units) if (!u.dead && !u.gone && !u.prey) n++;
-    if (!V.told && n && hypot(c.x - s.x, c.y - s.y) < s.r + 170) { V.told = 1; const w = hSiteTell(s, n); if (w) hSay(w, '#b9bdd0'); }
+    if (!V) { if (d < 760) hSiteSpawn(s); continue; } if (d > 1150) { if (d > 2300 || !hSiteBusy(V)) hSiteDespawn(s); continue; } if (!V.n0) continue;   // (never while one of its own is hurt or chased, unless you are far off, as after fast travel: 71-danger.js)
+    let n = V.res ? V.res.length : 0; for (const u of V.units) if (!u.dead && !u.gone && !u.prey && !u.desert && !(u.sq && u.sq.broke)) n++;   // (the runners of a broken pack keep nothing: 3.1)   // (nor those who ran from a broken gate: 4.7, 86-siege-tools.js)
+    if (!V.told && n && hypot(c.x - s.x, c.y - s.y) < s.r + 170) { V.told = 1; const w = hSiteTell(s, n); if (w) hSay(w + hApproachOdds(s), '#b9bdd0'); }   // (1.5: and how it would go: 66-odds.js)
     if (!n && !hLandOf(s).c) hSiteCleared(s, V);
   }
 }

@@ -92,9 +92,28 @@ function slotClick(i, btn) {
   }
   G.dirty = true; sfx('ui');
 }
+// (7.2) Which thing a press finds: its place in HITS, or -1. A mouse: the topmost under the pointer, as ever. A finger is
+// broader than a pointer: on a phone every thing takes a touch over at least BALANCE_CONFIG.touch.min CSS pixels each way
+// about its middle. The topmost thing the finger is really on has the touch, unless a smaller thing drawn on it lies
+// beside the finger and within its reach: then the nearest of those (a button on a panel, a tab on a board, a cross in a
+// corner). Two things side by side never take each other's touches: whichever the finger is on has it.
+function touchReach() { return BALANCE_CONFIG.touch.min / (VS.css * VS.ui) / 2; }   // (half the least a finger's target measures, in the menus' own pixels)
+function hitFind(x, y) {
+  let X = -1; for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { X = i; break; } }
+  if (!mobileDevice || touchPlain(X)) return X;
+  // (7.2) under a finger: the named things in its reach (14-main/3-touch.js touchReachOf: each answers over a finger's
+  // size about its middle). The one the finger is on, else the nearest; with none in reach, what lies under the point
+  const C = touchReachOf(x, y); if (!C.length || C.includes(X)) return X;
+  let best = X, bd = Infinity;
+  for (const i of C) { const h = HITS[i], d = hypot(max(h.x - x, 0, x - h.x - h.w), max(h.y - y, 0, y - h.y - h.h)); if (d < bd) { bd = d; best = i; } }
+  return best;
+}
+// a thing that is pressed just where it is touched: a slot of the pack, or a small thing with no name (the old game's own)
+function touchPlain(i) { const h = HITS[i]; if (!h) return false; const m = touchReach() * 4; return h.slot || (!h.tag && h.w <= m && h.h <= m); }
 function uiMouseDown(btn) {
   UI.focus = null; UI.dn = btn === 0 ? { x: mouse.ux, y: mouse.uy, had: !!UI.held } : null;
-  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (inR(h.x, h.y, h.w, h.h)) { if (hearthOver() && ONLINE.role === 'visitor' && !onlineCanBuild() && h.fn !== hWorldClick) return true; h.fn(btn); if (UI.open === 'stn' && UI.stn && COOP.role) COOP.stns.add(UI.stn.i); return true; } }
+  if (btn === 0 && touchPickAsk(mouse.ux, mouse.uy)) return true;   // (7.2: a finger between close-set things is asked which: 14-main/3-touch.js)
+  { const i = hitFind(mouse.ux, mouse.uy), h = i >= 0 ? HITS[i] : null; if (h) { if (hearthOver() && ONLINE.role === 'visitor' && !onlineCanBuild() && h.fn !== hWorldClick) return true; h.fn(btn); if (UI.open === 'stn' && UI.stn && COOP.role) COOP.stns.add(UI.stn.i); return true; } }
   if (G.state !== 'play' || G.dialog) return true;
   if (UI.open === 'inv' && UI.held) { dropHeld(); return true; }
   return !!UI.open && UI.open !== 'score';
@@ -137,7 +156,8 @@ function drawLogo(c, cy, sub) {
 // ---------------- the home screen ----------------
 // A dusk view of the land with embers rising through it, and two boards: alone, with friends.
 const TITLE = { pan: null, subI: 0 };
-const TITLE_SUBS = ['THREE EMBERS : GO ANYWHERE', 'SEVEN WORLDS UNDER A BROKEN RING', 'EVERY BLOW IS A CHOICE', 'DIG, BUILD, FIGHT, WAKE THE DAWN'];
+const TITLE_SUBS = ['A FIRE BY THE ROAD', 'A TOWN GROWS AROUND IT', 'HOLD IT THROUGH THE NIGHTS', 'THE COUNTRY WAITS BEYOND'];   // (2.1: the hearth's own words, the same on every device; the old game's lines: TITLE_SUBS_OLD)
+const TITLE_SUBS_OLD = ['THREE EMBERS : GO ANYWHERE', 'SEVEN WORLDS UNDER A BROKEN RING', 'EVERY BLOW IS A CHOICE', 'DIG, BUILD, FIGHT, WAKE THE DAWN'];
 function titleScene() { G.clock = .6; updateSun(); TITLE.pan = null; }
 // the land drifts slowly by behind the boards
 function titleDrift(now) {
@@ -161,7 +181,16 @@ function titleCard(c, x, y, w, h, title, col, art, rows) {
   c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = 'rgba(22,17,34,.88)'; c.fillRect(x, y, w, h);
   c.fillStyle = col; c.fillRect(x, y, w, 2); c.fillStyle = '#2b2740'; c.fillRect(x, y + h - 1, w, 1); c.fillRect(x, y + 23, w, 1);
   TITLE_ART[art](c, x + 6, y + 5); textS(c, title, x + 28, y + 9, col);
-  rows.forEach((r, i) => button(c, x + 6, y + 29 + i * 22, w - 12, 18, r[0], r[1], r[2] || {}));
+  rows.forEach((r, i) => titleRow(c, x + 6, y + 29 + i * 22, w - 12, 18, r));
+}
+// a row of the title's boards: one button, or one with a smaller one beside it (NEW TOWN had how hard the new town is to
+// be beside it, until 9.7 moved that into the forge, 7-places.js drawCreate). Over the smaller one, what it means is said
+// under the boards (TITLE_HOV)
+const TITLE_HOV = { tip: '', col: '#b9bdd0' };
+function titleRow(c, x, y, w, h, r) {
+  const o = r[2] || {}, sd = o.side; if (!sd) { button(c, x, y, w, h, r[0], r[1], o); return; }
+  const sw = sd[2] || 56, sx = x + w - sw; button(c, x, y, w - sw - 3, h, r[0], r[1], o); button(c, sx, y, sw, h, sd[0], sd[1], { col: sd[3] });
+  if (sd[4] && inR(sx, y, sw, h)) { TITLE_HOV.tip = sd[4]; TITLE_HOV.col = sd[3] || '#b9bdd0'; }
 }
 const titleCardH = n => 29 + n * 22 + 2;
 // the home page's SETTINGS button, at its top right
@@ -169,41 +198,66 @@ function titleSettings(c, x, y, w) { button(c, x, y, w, 14, 'SETTINGS', () => { 
 function drawTitle(c) {
   const uw = VS.uw, uh = VS.uh, now = performance.now();
   titleDrift(now);
+  if (typeof hTitleBack === 'function') hTitleBack(c, uw, uh, now);   // (2.1: the hearth's country from above, in place of the old side view. 16-hearth/70-title.js)
   const g = c.createLinearGradient(0, 0, 0, uh); g.addColorStop(0, 'rgba(18,13,31,.62)'); g.addColorStop(.45, 'rgba(18,13,31,.2)'); g.addColorStop(1, 'rgba(18,13,31,.5)'); c.fillStyle = g; c.fillRect(0, 0, uw, uh);
   titleEmbers(c, uw, uh);
   const ly = round(uh * .09); { const r = c.createRadialGradient(uw / 2, ly + 16, 4, uw / 2, ly + 16, 150); r.addColorStop(0, 'rgba(255,140,60,.26)'); r.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = r; c.fillRect(uw / 2 - 160, ly - 40, 320, 120); }
-  drawLogo(c, ly, TITLE_SUBS[((now / 6000) | 0) % TITLE_SUBS.length]);
-  // (with no town yet, a new world first asks whether it is to be hardcore: 16-hearth/63-calm.js)
+  drawLogo(c, ly);   // (the name alone: no line under it. 16-hearth/63-calm.js)
   const enterHearth = () => {
     const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
-    if (saved) { hearthOpen(saved); sfx('quest', 0); }
-    else { HCALM.ask = 'new'; sfx('ui'); }
+    if (saved) hearthOpen(saved);
+    else hearthFresh();
+    sfx('quest', 0);
   };
   const enterHearthForHosting = () => {
     const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
-    if (!saved) { HCALM.ask = 'host'; sfx('ui'); return; }
-    hearthOpen(saved);
-    UI.open = 'coop';
-    setTimeout(() => { if (G.state === 'play') sigHost('world'); }, 100);
-    sfx('quest', 0);
+    if (!saved) { HCALM.ask = 'host'; sfx('ui'); return; }   // (no town yet: hardcore or not is asked first, and the answer comes back to titleHostWhenUp. 16-hearth/63-calm.js hCalmTitle)
+    hearthOpen(saved); titleHostWhenUp();
   };
-  const alone = [['ENTER THE HEARTH', enterHearth, { col: '#ffd35a' }]];
-  const friends = [
+  // (2.1: CONTINUE says where you left your town; NEW TOWN and YOUR TOWNS beside it. Without a town yet: begin, or read how.
+  // 9.7: NEW TOWN opens the forge, where the four ways to play are chosen, and how hard: 7-places.js drawCreate)
+  const savedH = SAVE.list && SAVE.list.find(meta => meta && meta.hearth), newTown = () => worldsNew();   // (how to play: the manual's scroll and CONTROLS, bottom left: hCalmTitle)
+  TITLE_HOV.tip = '';
+  // (7.6: PLAY TOGETHER was put away until a town was truly shared, and is back now that it is: togetherOn, 8-settings.js.
+  // Put away by ?together=0, HOW TO PLAY sits with the rest)
+  const tog = togetherOn();
+  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }]] : [['NEW TOWN', newTown, { col: '#ffd35a' }]];
+  const friends = tog ? [
     ['JOIN A FRIEND', () => { G.state = 'join'; COOP.long = false; COOP.err = ''; COOP.note = ''; sfx('ui'); }],
-    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }]];
+    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }]] : [];
+  // (7.5: the town that is kept, said whole: its name, how far it has come, its day, and when it was last played. 9.7: and
+  // the way it is played, if not the hearthkeeper's, and how high its fire stands: worldMeta, 13-saving/1-saving.js)
+  const tierName = savedH && (savedH.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[savedH.tier | 0] ? HTIER[savedH.tier | 0].n.toLowerCase() : '';
+  const wayK = savedH && typeof HMODE_K !== 'undefined' && HMODE_K.includes(savedH.way) && savedH.way !== 'classic' ? savedH.way : '', fireName = savedH && (savedH.fire | 0) > 0 && typeof HFIRE !== 'undefined' && HFIRE[savedH.fire | 0] ? HFIRE[savedH.fire | 0].n.toLowerCase() : '';
+  const kept = savedH ? (savedH.name || 'your town') + (wayK ? ', ' + HMODE_N[HMODE_K.indexOf(wayK)].toLowerCase() : '') + (tierName ? ' · ' + tierName : '') + (savedH.day ? ', day ' + savedH.day : '') + (fireName ? ', fire: ' + fireName : '') + (savedH.savedAt ? ', last played ' + agoWords(savedH.savedAt) : '') : '';
+  TITLE_HOV.kept = kept;
   if (uw >= 430) {
-    const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = round((uw - cw * 2 - gap) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(2);
+    const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = tog ? round((uw - cw * 2 - gap) / 2) : round((uw - cw) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(max(alone.length, friends.length));
     titleCard(c, x0, cy, cw, ch, 'HEARTH', '#ffd35a', 'fire', alone);
-    titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
+    if (tog) titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
   } else {
-    // a narrow window: one plain column
-    const bw = min(176, uw - 16), bx = round((uw - bw) / 2); let by = max(ly + 56, round(uh * .36));
-    for (const r of [...alone, ...friends]) { button(c, bx, by, bw, 16, r[0], r[1], r[2] || {}); by += 19; }
+    // a narrow window: one plain column, the kept town's line over it. On a phone held upright the rows stand a fingertip
+    // apart, so a tap on one of them is never asked WHICH? (14-main/3-touch.js touchPickAsk: a finger reaches touchReach()
+    // past a row's middle, and the row next to it starts further off than that from anywhere on this one)
+    const bw = min(176, uw - 16), bx = round((uw - bw) / 2), step = mobileDevice ? max(19, ceil(touchReach() + 9) + 1) : 19; let by = max(ly + 56, round(uh * .36));
+    for (const r of [...alone, ...friends]) { titleRow(c, bx, by, bw, 16, r); by += step; }
     button(c, bx, by, bw, 14, 'SETTINGS', () => { G.state = 'settings'; sfx('ui'); });
   }
   const vs = 'version ' + GAME_VERSION; textS(c, vs, uw - textW(vs) - 4, uh - 10, '#6a6485');
-  hCalmTitle(c, uw, uh);   // (CONTROLS, the manual, and a new world's one question: 16-hearth/63-calm.js)
+  hCalmTitle(c, uw, uh);   // (CONTROLS, the manual, and a hosted world's one question: 16-hearth/63-calm.js)
+}
+// (9.10: PLAY TOGETHER opens, and hosting begins, once the town stands: loading a town shuts every panel, and a town
+// opened to friends whose panel is shut before any board answers is closed again (12-playing-together/2-game-codes.js
+// sigTick). Asked every tenth of a second, for ten seconds at most)
+function titleHostWhenUp() {
+  let tries = 0;
+  const open = () => {
+    if (G.state === 'play' && WORLD.hearth && typeof HS !== 'undefined' && HS) { UI.open = 'coop'; sigHost('world'); }
+    else if (G.state === 'loading' || G.state === 'title' && tries < 5) { if (++tries < 100) setTimeout(open, 100); }
+  };
+  setTimeout(open, 100);
+  sfx('quest', 0);
 }
 // (how to play, the worlds board and the forge are 7-places.js)
 // a seed you can say out loud, so a friend can forge the same world
@@ -222,7 +276,7 @@ function drawHUD(c) {
   if (p.riposte > 0 && (G.time >> 2) & 1) textO(c, 'RIPOSTE READY', 15, 22, '#8ff5e6');
   if (!SETTINGS.fpsMode) { drawBless(c); drawMealHud(c); drawGadgetHud(c); }
   drawCoopHud(c);
-  if (G.savedNote) { const t = G.savedNote.t; c.globalAlpha = clamp((120 - t) / 30, 0, 1); textS(c, G.savedNote.ok ? (SAVE.db ? 'saved to your account' : 'saved') : 'could not save', 4, A ? 32 : 42, '#7ddc6f'); c.globalAlpha = 1; }
+  if (G.savedNote) { const t = G.savedNote.t; c.globalAlpha = clamp((120 - t) / 30, 0, 1); textS(c, !G.savedNote.ok ? 'could not save' : G.savedNote.syncing ? 'saved here; syncing' : G.savedNote.cloud || SAVE.db ? 'saved to your account' : 'saved', 4, A ? 32 : 42, '#7ddc6f'); c.globalAlpha = 1; }
   // hotbar
   const hb = hotbarLayout();
   { const W = heldOf(p); if (W && W.type === 'weapon' && !G.dialog) drawTempoHud(c, p, hb.x + hotN() * 19 - 31, hb.y - 9); }
@@ -391,6 +445,7 @@ function drawUI(c) {
   }
   TEXT_HUSH = null; kitEnd(c);
   domSweep();
+  touchPickDraw(c);   // (7.2: WHICH? over everything, while a finger's touch waits to be told what it meant)
   HITS = HITS_NEXT;
   // FPS MODE: a plain cross to aim by while you play; every menu keeps the cursor
   if (SETTINGS.fpsMode && G.state === 'play' && !UI.open && !G.dialog) {

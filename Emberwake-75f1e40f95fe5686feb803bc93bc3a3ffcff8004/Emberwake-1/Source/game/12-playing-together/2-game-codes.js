@@ -103,7 +103,7 @@ function sigBrokers() { return Array.isArray(window.EW_BROKERS) && window.EW_BRO
 // which boards this computer can reach right now (friends pick one you share)
 function sigMask() { let m = 0; for (const C of SIG.conns) if (C.ok) m |= 1 << C.i; return m; }
 function sigStart(code, role, on) {
-  sigStop(); SIG.code = code; SIG.role = role; SIG.on = on; SIG.startT = performance.now(); SIG.seen.clear(); SIG.out = []; SIG.err = ''; SIG.everOk = false;
+  sigStop(); SIG.code = code; SIG.role = role; SIG.on = on; SIG.startT = performance.now(); SIG.seen.clear(); SIG.out = []; SIG.err = ''; SIG.everOk = false; SIG.okT = 0; SIG.darkT = 0;
   SIG.key = sha256(sigTxt('emberwake-key:' + code)); SIG.topic = 'emberwake/v2/' + sigHex(sha256(sigTxt('emberwake-topic:' + code))).slice(0, 24);
   SIG.rid = role === 'host' ? 'h' : SIG.myId;
   SIG.viaRoom = !!(NET.room && !window.EW_BROKERS);
@@ -148,14 +148,30 @@ function sigIn(s) {
   let m = null; try { m = JSON.parse(new TextDecoder().decode(u)); } catch (e) { return; }
   if (m && typeof m === 'object' && typeof m.t === 'string' && SIG.on) try { SIG.on(m); } catch (e) { console.warn('sig', e); }
 }
-// boards that dropped out are tried again, more patiently each time
+// boards that dropped out are tried again, more patiently each time. (9.10: once none has answered for
+// BALANCE_CONFIG.together.giveUp ms and nobody is here, PLAY TOGETHER says co-op can't connect, and the boards are dialed
+// again only on its TRY AGAIN (sigTryAgain), or once every together.retry ms: a network that blocks them all is not
+// knocked on for ever)
 function sigKeep(now) {
   if (SIG.viaRoom) return; const list = sigBrokers();
+  if (!COOP.peers.size && sigDark(now)) {
+    if (!SIG.darkT) SIG.darkT = now; if (now - SIG.darkT < BALANCE_CONFIG.together.retry) return; SIG.darkT = now;
+    SIG.conns.forEach((C, i) => { if (C.closed) { const N = mqttOpen(list[i], i); N.fails = (C.fails | 0) + 1; SIG.conns[i] = N; } }); return;
+  }
+  SIG.darkT = 0;
   SIG.conns.forEach((C, i) => {
     if (!C.closed) return; const wait = min(60000, 3000 * 2 ** min(5, C.fails | 0));
     if (now - (C.closeT || 0) > wait) { const N = mqttOpen(list[i], i); N.fails = (C.fails | 0) + 1; SIG.conns[i] = N; }
   });
 }
+// (9.10) no message board has answered for BALANCE_CONFIG.together.giveUp ms: since the code was opened, or since the
+// last one that did dropped out. (On claude.ai the page's own room carries the notes: never dark there)
+function sigDark(now) {
+  if (!SIG.code || SIG.viaRoom || SIG.room || SIG.conns.some(C => C.ok)) return false;
+  return (now || performance.now()) - max(SIG.startT, SIG.okT || 0) > BALANCE_CONFIG.together.giveUp;
+}
+// TRY AGAIN: the same code, every board dialed afresh
+function sigTryAgain() { const code = SIG.code, md = SIG.mode; if (!code || SIG.role !== 'host') return; sigStart(code, 'host', sigHostMsg); SIG.mode = md; SIG.sayT = 0; sfx('ui'); }
 // ---------------- hosting: anyone with the code can come in ----------------
 function sigHost(mode) {
   if (!netOK()) return; if (SIG.role === 'host' && SIG.code) { SIG.mode = mode; return; }
@@ -186,6 +202,9 @@ async function sigAccept(m) {
   } catch (e) { const pc = P.pc; P.pc = null; try { pc && pc.close(); } catch (_) { } if (SIG.guests.get(m.g) === P) viaRelay(); }
 }
 function sigStopHosting() { if (SIG.role === 'host') sigStop(); COOP.gcode = ''; }
+// (9.10) STOP HOSTING, in PLAY TOGETHER while nobody is here: the code is put away, the boards let go, and the mark by the
+// clock goes (8-panels.js hOpenMark). Opening PLAY TOGETHER again opens the town again, with the same code
+function coopStopHosting() { sigStopHosting(); closeUI(); sfx('ui'); }
 
 // ---------------- joining with a code ----------------
 async function sigJoin(code) {
@@ -229,15 +248,17 @@ function sigGuestFail(msg) { coopReset(); sigStop(); COOP.err = msg; COOP.note =
 function sigTick() {
   if (!SIG.code) return; const now = performance.now();
   for (const C of SIG.conns) if (C.tick) C.tick(now);
-  sigKeep(now); if (SIG.conns.some(C => C.ok)) SIG.everOk = true;
+  sigKeep(now); if (SIG.conns.some(C => C.ok)) { SIG.everOk = true; SIG.okT = now; }
   if (COOP.peers.size) rlyTick(now);
   if (SIG.room && SIG.roomDirty && now - (SIG.roomT || 0) > RLY_ROOM.ms) sigRoomPush();
   if (SIG.role === 'host') {
+    // (9.10) PLAY TOGETHER was shut while no board answers and nobody is here (none ever did, or none has for a while): the
+    // town was open to no one, so the code is put away rather than dialed for as long as the town is played
+    if (SIG.mode === 'world' && UI.open !== 'coop' && !COOP.peers.size && !SIG.room && (!SIG.everOk || sigDark(now))) { sigStopHosting(); return; }
     if (now - SIG.sayT > 2000) {
       SIG.sayT = now;
       const n = [...COOP.peers.values()].filter(P => P.ok).length;
       sigSend({ t: 'host', n: coopName(), mode: SIG.mode || 'world', w: SIG.mode === 'br' || SIG.mode === 'wilds' ? '' : WORLD.name, v: NETV, gv: GAME_VERSION + 'v' + NETV, full: n >= brMaxG() ? 1 : 0 });
-      if (WORLD.hearth) sendAll({ t: 'htown', town: hearthSave() });
     }
     for (const [g, P] of SIG.guests) if (COOP.peers.get(P.id) !== P && !P.ok && now - P.connT > 30000) SIG.guests.delete(g);
     if (!SIG.viaRoom && NET.room && !window.EW_BROKERS && !COOP.peers.size) { const c = SIG.code, md = SIG.mode; sigStart(c, 'host', sigHostMsg); SIG.mode = md; }
@@ -277,8 +298,11 @@ function netStatus() {
   const d = { yes: 'direct links work here', no: 'direct links blocked here (the relay will carry the game)', none: 'no direct links in this window (the relay will carry the game)', checking: 'checking direct links...' }[PROBE.st] || '';
   return boards + (d ? ' - ' + d : '');
 }
-// a page that is hosting or playing online holds a lock, so the browser doesn't freeze it in the background
+// a page that is hosting or playing online holds a lock, so the browser doesn't freeze it in the background. (9.10: only
+// while that is of use: a message board answers, a friend is connected, or an online trial is on. A code that reaches no
+// board kept it before)
 const AWAKE = { on: false, release: null };
+const netAwakeWanted = () => sigReady() || [...COOP.peers.values()].some(P => P.ok) || !!(BR.on && BR.via !== 'solo');
 function netKeepAwake(on) {
   if (on === AWAKE.on) return; AWAKE.on = on;
   if (on) { try { navigator.locks.request('emberwake-online', () => new Promise(r => { AWAKE.release = r; })).catch(() => { }); } catch (e) { } }
@@ -299,25 +323,26 @@ function coopRetryTick(now) {
 // ---------------- the screens ----------------
 const sigSpaced = s => s.split('').join(' ');
 // PLAY TOGETHER (a place of the menu kit: a campfire with two heads, fireflies): who is here, your name, your game code
-// at scale 3 with COPY and NEW CODE, how it is going, and the way to long codes
+// at scale 3 with COPY and NEW CODE, how it is going (one line, with TRY AGAIN or STOP HOSTING at its end), and the way
+// to long codes. (9.10: the boards reached and the version asked for were two more lines, stacked over this one; a
+// friend with another version is told both versions when they try: versionClash)
 function drawCoopPanel(c) {
   if (COOP.long && !netGuest()) return drawCoopLong(c);
   const S = KIT.sizes, narrow = menuMode() === 'narrow', w0 = min(400, VS.uw - (narrow ? 12 : 24)), fw = w0 - 20, fr = KIT.T ? 24 : 14;
-  const friends = [...COOP.peers.values()].filter(P => P.ok && P.f), guest = netGuest(), ok = netOK(), room = hotbarLayout().y - 4 - (KIT.T ? 42 : 30);
+  const friends = [...COOP.peers.values()].filter(P => P.ok && P.f), guest = netGuest(), ok = netOK();
   const L = s => wrapC(s, fw), who = 14 + friends.length * fr + 3;
-  let body, info = [];
+  let body;
   const guestL = L('You are in ' + (COOP.hostName || 'a friend') + "'s world. Your pack is saved on this computer for next time."), noL = L('This window cannot connect to other computers. Open Emberwake.html in Chrome, Safari, Edge or Firefox to play together.');
-  const ready = ok && !guest && sigReady(), slow = performance.now() - SIG.startT > 7000;
-  const st = COOP.err ? [COOP.err, '#ff9a8a'] : ready ? ['Ready. Up to 3 friends can join with this code.', '#7ddc6f'] : slow ? ["Can't reach the internet right now, so friends can't find this game. Check your connection, or use long codes.", '#ffb347'] : ['Getting ready...', '#ffd35a'];
-  const stL = L(st[0]), noteL = COOP.note ? L(COOP.note) : [], ch = S.sm * 2 + S.gap + 8;
+  // (9.10) live: a board answers (the code works); dark: none has for BALANCE_CONFIG.together.giveUp ms (sigDark). The
+  // button at the line's end: TRY AGAIN in the dark, else STOP HOSTING while nobody is here (as NEW CODE: one here would
+  // be cut off)
+  const live = ok && !guest && sigReady(), dark = ok && !guest && sigDark(performance.now()), alone = !COOP.peers.size;
+  const st = COOP.err ? [COOP.err, '#ff9a8a'] : COOP.note ? [COOP.note, '#7ddc6f'] : dark ? ["Can't reach any message board from this network: co-op won't work here.", '#ffb347'] : live ? ['Ready. Up to 3 friends can join with this code.', '#7ddc6f'] : ['Getting ready...', '#ffd35a'];
+  const sbw = textW('STOP HOSTING') + (KIT.T ? 24 : 14), sact = dark ? ['TRY AGAIN', sigTryAgain, 'Dial the message boards again.'] : alone ? ['STOP HOSTING', coopStopHosting, 'Close your town to friends: the code stops working until PLAY TOGETHER is opened again.'] : null;
+  const stL = wrapC(st[0], sact ? fw - sbw - S.gap : fw), stH = max(stL.length * 9, sact ? S.sm : 0), ch = S.sm * 2 + S.gap + 8;
   if (guest) body = who + guestL.length * 9 + 4;
   else if (!ok) body = who + noL.length * 9 + 4;
-  else {
-    body = who + S.fh + 8 + 10 + ch + 6 + stL.length * 9 + 3 + noteL.length * 9 + (COOP.copied > 0 && COOP.copyFail ? 10 : 0);
-    netProbe();
-    for (const s of [netStatus(), SIG.viaRoom ? 'Friends join from this same page on claude.ai.' : 'Friends need this same version (' + GAME_VERSION + ').']) { const l = L(s); if (29 + body + (info.length + l.length) * 9 + 4 + S.bh + 10 > room) break; info.push(...l); }
-    body += info.length * 9 + (info.length ? 4 : 0);
-  }
+  else body = who + (S.fh + 8) * 2 + 10 + ch + 6 + stH + 3 + (COOP.copied > 0 && COOP.copyFail ? 10 : 0);   // (your name, and the default for new friends: a row each)
   const F = menuFrame('coop', 400, 29 + body + S.bh + 10), K = pcard(c, 'coop', 0, 0, 'PLAY TOGETHER', { frame: F, foot: true, dom: true }), fx = K.x + 10, w = K.w - 20; let ty = K.by;
   // everyone here: how each is connected, and a way to go to them
   drawText(c, fitText('IN THIS WORLD: ' + coopName() + (guest ? '' : ' (host)'), w), fx, ty, '#8ff5e6'); ty += 14;
@@ -342,24 +367,26 @@ function drawCoopPanel(c) {
   if (!ok) { noL.forEach((l, i) => drawText(c, l, fx, ty + i * 9, '#ffb347')); return; }
   sigHost('world');
   drawText(c, 'YOUR NAME', fx, ty + round((S.fh - 8) / 2), '#b9bdd0'); const el = domBig(domBox('hname', fx + 62, ty, min(140, w - 62), S.fh, { input: true, val: FORM.nick || G.nick || 'WAKER' })); const nm = cleanName(el.value); if (nm && nm !== FORM.nick) { FORM.nick = nm; if (G.p) G.p.name = nm; } ty += S.fh + 8;
+  if (WORLD.hearth && !COOP.defTouched) COOP.defaultPermission = 'partner';   // (a town is kept together: 16-hearth/98-together.js)
   drawText(c, 'NEW JOIN DEFAULT', fx, ty + 5, '#b9bdd0');
   pbtn(c, fx + w - 150, ty, 150, S.fh, COOP.defaultPermission.toUpperCase(), () => {
-    COOP.defaultPermission = COOP.defaultPermission === 'visitor' ? 'spectator' : COOP.defaultPermission === 'spectator' ? 'partner' : 'visitor';
+    COOP.defTouched = 1; COOP.defaultPermission = COOP.defaultPermission === 'visitor' ? 'spectator' : COOP.defaultPermission === 'spectator' ? 'partner' : 'visitor';
   }, { hint: 'Default permission for players joining for the first time.' });
   ty += S.fh + 8;
   drawText(c, 'YOUR GAME CODE', fx, ty, '#b9bdd0'); ty += 10;
-  // the code itself, big, on a lit strip, with COPY and NEW CODE beside it
+  // the code itself, big, on a lit strip, with COPY and NEW CODE beside it. (9.10: grey, and no COPY, until a message board
+  // answers: nobody can use it before that)
   const cbw = KIT.T ? 72 : 58, cw = w - cbw - S.gap, code = sigSpaced(COOP.gcode || '......'), sc = textW(code) * 3 <= cw - 8 ? 3 : 2;
-  c.fillStyle = '#16121f'; c.fillRect(fx, ty, cw, ch); c.fillStyle = KIT.col; c.fillRect(fx, ty, cw, 1); c.fillStyle = '#2b2740'; c.fillRect(fx, ty + ch - 1, cw, 1);
-  textC(c, code, fx + cw / 2, ty + round((ch - 8 * sc) / 2), '#ffd35a', sc, textO);
-  kbutton(c, fx + w - cbw, ty + 3, cbw, copyLabel(), () => copyText(COOP.gcode, 'gcopy'), { small: true, tag: 'btn:COPY', hint: 'Copy the code to send it.' });
+  c.fillStyle = '#16121f'; c.fillRect(fx, ty, cw, ch); c.fillStyle = live ? KIT.col : '#4a4460'; c.fillRect(fx, ty, cw, 1); c.fillStyle = '#2b2740'; c.fillRect(fx, ty + ch - 1, cw, 1);
+  textC(c, code, fx + cw / 2, ty + round((ch - 8 * sc) / 2), live ? '#ffd35a' : '#6a6485', sc, textO);
+  kbutton(c, fx + w - cbw, ty + 3, cbw, copyLabel(), () => copyText(COOP.gcode, 'gcopy'), { small: true, off: !live, hint: live ? 'Copy the code to send it.' : 'Nobody can use the code until a message board answers.' });
   // a fresh code would cut off anyone using this one, so it's only offered while nobody is here
   if (!COOP.peers.size) kbutton(c, fx + w - cbw, ty + 3 + S.sm + S.gap, cbw, 'NEW CODE', () => { sigStopHosting(); COOP.gcode = sigNewCode(); sigHost('world'); sfx('ui'); }, { small: true, hint: 'A different code (the old one stops working).' });
   ty += ch + 6;
-  stL.forEach(l => { drawText(c, l, fx, ty, st[1]); ty += 9; }); ty += 3;
-  noteL.forEach(l => { drawText(c, l, fx, ty, '#7ddc6f'); ty += 9; });
+  { const dy = round((stH - stL.length * 9) / 2); stL.forEach((l, i) => drawText(c, l, fx, ty + dy + i * 9, st[1])); }
+  if (sact) kbutton(c, fx + w - sbw, ty + round((stH - S.sm) / 2), sbw, sact[0], sact[1], { small: true, danger: sact[0] === 'STOP HOSTING', hint: sact[2] });
+  ty += stH + 3;
   if (COOP.copied > 0 && COOP.copyFail) { copyHint(c, fx, ty); ty += 10; }
-  info.forEach((l, i) => drawText(c, l, fx, K.footY - 4 - (info.length - i) * 9, '#8b8fa3'));
   const lw = KIT.T ? 176 : 150;
   kbutton(c, K.x + K.w - 8 - lw, K.footY + 5 + round((S.bh - S.sm) / 2), lw, 'USE LONG CODES INSTEAD', () => { COOP.long = true; COOP.err = ''; sfx('ui'); }, { small: true, short: 'LONG CODES', hint: 'No internet lookup: you swap two long codes by chat instead.' });
   pfoot(c, K, kb('Esc closes this; your world keeps running.', 'Your world keeps running while this is open.'), K.w - lw - 24);

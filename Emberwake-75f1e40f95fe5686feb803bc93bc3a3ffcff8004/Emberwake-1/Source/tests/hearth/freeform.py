@@ -22,7 +22,7 @@ t.step(30)
 # fell: 1 only where there are trees on it, 0 only where there are none, null either way)
 FIND = """(([kind, px, py, fell, most]) => { let best = null, bd = 1e9; for (let y = py - (most || 160); y <= py + (most || 160); y += 6) for (let x = px - (most || 300); x <= px + (most || 300); x += 6) {
   const g = hGridAt(kind, x, y, 5), d = Math.hypot(g[0] - px, g[1] - py); if (d >= bd || hFreeWhy(kind, g[0], g[1], { seed: 5 })) continue; const n = HFREE.chk.fell.length;
-  if (fell === 1 && !n || fell === 0 && n) continue; best = [g[0], g[1], n]; bd = d; } return best; })"""
+  if (fell >= 1 && n < fell || fell === 0 && n) continue;   /* (fell: so many trees under it at least, or none) */ best = [g[0], g[1], n]; bd = d; } return best; })"""
 
 # ---------------- the land ----------------
 o = t.js("""(() => { const B = BALANCE_CONFIG.build.land, at = (f, tr) => { HS.fire = f; HS.tier = tr; const A = hClaim(); return [A.rx, A.ry]; };
@@ -44,7 +44,7 @@ o = t.js("""(() => { const m = hMid(), A = hClaim(), w = (k, x, y) => hFreeWhy(k
   return [w('house', m, 168), w('house', m + A.rx + 120, 150), w('house', m + 150, 190), on.length]; })()""")
 t.check("not on the hearth's square, not past the land, not on the road; and the grid never puts it on the road, whichever side is pointed at", o[0] == "the hearth's square is kept clear" and o[1].startswith('outside the land') and o[2] == 'the road is kept clear' and o[3] == 0, o)
 o = t.js("(() => { const m = hMid(), w = (x, y) => hFreeWhy('house', x, y, { seed: 5 }); return [w(m + 76, 168), w(m + 24, 248)]; })()")
-t.check('nor on the green beside the hearth (its benches and the belfry), nor on the market place over the road', o == ['the green by the hearth is kept clear', 'the market place is kept clear'], o)
+t.check("nor on the green beside the hearth (its benches and the belfry: the square's own ground), nor on the market place over the road", o == ["the hearth's square is kept clear", 'the market place is kept clear'], o)
 g = t.js(FIND + "(['house', hMid() + 140, 240, 0])")
 o = t.js("""(([x, y]) => { const w = () => hFreeWhy('house', x, y, { seed: 5 }), o = hTileOf(x, y - 20), k0 = HC.k[o], r = [w()];
   for (const k of [HK.rock, HK.water, HK.marsh]) { HC.k[o] = k; r.push(w()); } HC.k[o] = k0; const s0 = HS.stock.wood; HS.stock.wood = 0; r.push(w()); HS.stock.wood = s0; r.push(w()); return r; })(%s)""" % json.dumps(g[:2]))
@@ -57,10 +57,13 @@ t.check('and nothing else may stand on its ground, though the next square over i
 
 # ---------------- the ghost ----------------
 t.js("(() => { const u = HU.cmd; u.x = u.px = hMid() + 160; u.y = u.py = 186; TOWN.snap = 1; for (let i = 0; i < 30; i++) tick(); render(1); render(1); hPlaceStart('farm', false); })()")
-xy = t.js("(([x, y]) => [Math.round((x - TOWN.vl) * TOWN.z), Math.round((y - TOWN.vt) * TOWN.z)])([hMid(), 150])")
+# (the ghost snaps to the nearest good spot within two cells (2.7): over the hearth's square it steps off it)
+xy = t.js("(([x, y]) => [Math.round((x - TOWN.vl) * TOWN.z), Math.round((y - TOWN.vt) * TOWN.z)])([hMid(), 160])")
 t.pg.mouse.move(xy[0], xy[1]); t.js("render(1); render(1)")
-o = t.js("(() => { const g = hPlaceGhost(), b = g.chk.box; return [g.why, b[2] - b[0], b[3] - b[1], TOWN.tip && TOWN.tip[0][0]]; })()")
-t.check('a field in hand: its ghost on the ground under the pointer, three squares by two, red over the square', o[0] != '' and o[1] == 72 and o[2] == 48 and o[3] == 'NOT HERE', o)
+o = t.js("(() => { const g = hPlaceGhost(), b = g.chk.box, q = BALANCE_CONFIG.build.kept.square, m = hMid(); return [g.why, b[2] - b[0], b[3] - b[1], TOWN.tip && TOWN.tip[0][0], !hBoxHit(b, [m + q[0], q[1], m + q[2], q[3]])]; })()")
+t.check('a field in hand: its ghost on the ground under the pointer, three squares by two; over the square it steps to the nearest ground that takes it (2.7)', o[0] == '' and o[1] == 72 and o[2] == 48 and o[3] == 'PUT IT HERE' and o[4], o)
+o = t.js("(() => { const k = {}; for (const r in HS.stock) { k[r] = HS.stock[r]; HS.stock[r] = 0; } for (let i = 0; i < 20; i++) tick(); render(1); render(1); const g = hPlaceGhost(), out = [g.why, TOWN.tip && TOWN.tip[0][0]]; Object.assign(HS.stock, k); return out; })()")
+t.check('and where nothing takes it, whichever way it steps (here: short of everything), it is red and the tip says why', o[0].startswith('not enough') and o[1] == 'NOT HERE', o)
 t.js("TOWN.place = null")
 
 # ---------------- felling, then building ----------------
@@ -69,7 +72,9 @@ o = t.js("(() => { hRaze('%s'); for (let i = 0; i < 5; i++) hFolkCome(); G.clock
 t.until("HS.folk.every(f => f.st !== 'come')", 6000, 20)
 # (no feast either: the town grown above has gone up a tier, and the tier's feast keeps the idle round the fire, not at the trees)
 t.js("G.clock = .3; HVIL.fest = 0")
-g = t.js(FIND + "(['house', hMid() - 160, 240, 1, 200])")
+# (four trees at least: the wood stands back from the road now (BALANCE_CONFIG.space.edge), and one or two would be down
+# by the warden's own hand before anyone came with an axe)
+g = t.js(FIND + "(['house', hMid() - 160, 240, 4, 200])")
 o = t.js("""(([x, y]) => { const k = hBuildAt('house', x, y, 5), tiles = HFREE.chk.fell.slice(), marks = HS.fell.filter(e => e[1] === k).length; return [k, tiles, marks, hFellWait(k)]; })(%s)""" % json.dumps(g[:2]))
 K2, tiles = o[0], o[1]
 t.check('on wooded ground: the trees under it (and just in front of it) are marked to come down first, and it waits for them', isinstance(K2, str) and len(tiles) > 0 and o[2] == len(tiles) and o[3], o)
@@ -98,7 +103,10 @@ for i in range(1, 7):
     t.pg.mouse.move(o[2] + i * 11, o[3]); t.js("render(1)")
 t.pg.mouse.up(); t.js("render(1)")
 r = t.js("[HS.fell.filter(e => !e[1]).length, TOWN.place && TOWN.place.k, TOWN.tip && TOWN.tip[0][0]]")
-t.check('CLEAR TREES: pressed and dragged over the trees on the land, it marks them for felling', r[0] - n0 >= 12 and r[1] == 'clear' and r[2] == 'CLEAR TREES', [n0, r])
+# (6.9: the view holds still under the drag now, so the press goes exactly where it was aimed: 66 pixels of the screen
+# are 33 of the world, three trees across and the rows about them, ten or so. It asked for 12 when the view still slid
+# under the pointer, and the drag ran on, down and left, over trees it was not aimed at)
+t.check('CLEAR TREES: pressed and dragged over the trees on the land, it marks them for felling', r[0] - n0 >= 8 and r[1] == 'clear' and r[2] == 'CLEAR TREES', [n0, r])
 t.pg.mouse.click(o[2], o[3], button='right'); t.js("render(1)")
 r2 = t.js("[HS.fell.filter(e => !e[1]).length, TOWN.place && TOWN.place.k, hClearAt(hMid() + hClaim().rx + 200, 150)]")
 t.check('the right button takes the marks off where it is pressed; trees off the land are not marked', r2[0] < r[0] and r2[1] == 'clear' and r2[2] == 0, [r, r2])

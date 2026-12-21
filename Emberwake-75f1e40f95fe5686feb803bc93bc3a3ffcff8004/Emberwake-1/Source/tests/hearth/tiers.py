@@ -37,7 +37,7 @@ t.check('a hamlet: wanderers come a fifth more often', abs(r[1] / r[0] - .83) < 
 r = t.js("(() => { const list = [], lights = []; hTierStdList(list, lights, -1e9, 1e9); return [list.length, lights.length]; })()")
 t.check("the town's standard stands by the hearth", r == [1, 0], r)
 r = t.js("JSON.stringify(hTierGoal())")
-t.check('the next tier is a goal, with what it still wants', 'BECOME A VILLAGE' in r and 'keep' in r, r)
+t.check('the next tier is a goal, with what it still wants (the keep named as its card names it: a longhouse raised to a great hall)', 'BECOME A VILLAGE' in r and 'great hall' in r, r)
 
 # the upgrade trees: three parts, the first open in a hamlet, the rest shut until the town is more
 r = t.js("hLedTabs().find(q => q.id === 'upgrades').secs.map(q => q[0])")

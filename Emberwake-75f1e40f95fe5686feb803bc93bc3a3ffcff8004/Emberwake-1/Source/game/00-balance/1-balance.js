@@ -39,7 +39,7 @@ const BALANCE_CONFIG = {
     // where each is looked for, out from the hearth: across (toward the nearest outlaws' camp, or away from it where it
     // is less than 0) and down the screen (the road runs at 184)
     at: { sign: 900, oldfire: 372, watch: 1080, watchY: 40, smithy: -960, smithyY: 290, runes: 140, runesY: 560 },
-    brazier: { wood: 4, fire: 2 },                          // relighting the cold brazier: the wood, and the hearth's level it waits for
+    brazier: { wood: 4, fire: 2, reach: 52 },               // relighting the cold brazier: the wood, the hearth's level it waits for, and how near you must stand (it sits off the road: the prompt reaches up to the street)
     watch: { wood: 14, stone: 8, see: 1300, spot: 1700 },   // repairing the watchtower; how far it shows the country, and sees a raid
     smithy: { wood: 10, stone: 12 },                        // repairing the forge
     smelt: { ore: 2, wood: 1, iron: 1, hold: 50 },          // one smelting at it: what it takes and gives, and how long it is held
@@ -48,7 +48,11 @@ const BALANCE_CONFIG = {
     grove: { r: 190, logs: 4 },                             // the old timber: how wide, and how many fallen logs lie at its edge
     ore: 3,                                                 // ore lying at the outcrop's foot
     sign: 520,                                              // how much of the country about the camp the signpost shows
-    scout: 420                                              // how near the palisade you must come to have scouted it
+    scout: 420,                                             // how near the palisade you must come to have scouted it (walking in: the overlook is the safe way)
+    ring: 1200,                                             // (5.12) the first ring: this far from the fire, nothing of the dark, the outlaws or a lord's men comes at one of yours on sight (16-hearth/94-threats.js)
+    ground: 60,                                             // (5.12) a place's own ground reaches this far past its edge: walk onto it and its holders wake, first ring or not
+    wall: 160,                                              // (5.12) and a stronghold's this far past its stakes (as far as its bowmen reach)
+    overlook: { at: 300, r: 30, clear: 200, wall: 240 }     // a cairn on the ridge this far before the palisade, on the hearth's side: counting them from it scouts it without a fight; it stands 'wall' px or more outside the stakes (so the men at the gate are 200 px off), and other bands' ground is kept 'clear' px further off it (halved, then none, where the country is crowded)
   },
   // ---- out on the roads: something met every little while, and the waystones (16-hearth/49-wayside.js) ----
   // A walk along a road is about 100 pixels a second (a run, 130; through thick wood, 50)
@@ -107,10 +111,27 @@ const BALANCE_CONFIG = {
     ringK: .5,
     // the waystones: one at the crossroads of each region but the home vale. Lit (its cost from your pack or the store,
     // held hold ticks), a waystone keeps the dark off: no beast, husk or outlaw comes up out of the country within safe
-    // pixels of it. Whoever of yours rests within rest pixels mends heal a second; a warden who falls within wake pixels
-    // of one wakes by it; its region's roads are quicker underfoot (road times) and lamps are hung along them every lamp
+    // pixels of it. Whoever of yours rests within rest pixels mends heal a second; a warden who falls inside its safe
+    // ground, nearer to it than to the hearth, wakes by it (never at one with a hostile place still held close by:
+    // fall.stoneNear); its region's roads are quicker underfoot (road times) and lamps are hung along them every lamp
     // pixels; and see pixels of the country about it go on your map
-    stone: { cost: { wood: 4, ember: 1 }, hold: 60, safe: 700, rest: 110, heal: 3, wake: 3200, road: 1.25, see: 800, lamp: 240 },
+    // (wake: no longer read. A fall once woke the warden at any lit stone within this far of it, however far from home)
+    stone: { cost: { wood: 4, ember: 1 }, hold: 60, safe: 700, rest: 110, heal: 3, wake: 3200, road: 1.25, see: 800, lamp: 240,
+      clear: 250,   // no den, barrow or camp is laid within this of a waystone (the place moves, not the stone), and no beast's leash reaches into it
+      first: 1 },   // the stone nearest the hearth is lit for its wood alone (1: yes): the road home is open from day 1
+    // the quiet road (2.11): until the stone nearest the hearth is lit, and for the first days days of the town, the
+    // hearth's own stretch of country and the stone's are quiet: no ambush or scouts' bivouac among what is met along
+    // their roads (kinds), and no den's pack, barrow's husks or camp's outlaws come at whoever of yours walks there,
+    // unless they walk into the place itself (poke: how far past its edge counts as walking into it)
+    // provoked: ticks a band struck by one of yours stays roused to the quiet ground's walkers; path: what the way-finder
+    // pays for a tile within a hostile place's reach (its edge + poke + skirt), so that yours walk round it where they can
+    quiet: { days: 2, kinds: ['ambush', 'patrol'], poke: 24, provoked: 900, path: 4, skirt: 20 },
+    // night roads (3.4, 16-hearth/71-danger.js): after dark, a hunting band comes about once every `every` pixels the
+    // warden walks in the country (not on a lit stretch: a burning waystone's safe ground, or the roads of its region, where
+    // nothing comes at all). It is heard first, warn ticks before it comes (a howl, a moan, off in the dark to one side),
+    // and it comes out of the dark near[0]..near[1] pixels off on that side; home: none within this far of the town;
+    // more: so many more in such a band than the dark sent at a time before (fewer bands, and worse ones)
+    night: { every: 2000, warn: 150, near: [420, 500], home: 300, more: 1 },
     // travel between them: from a lit waystone, the hearth or a place of yours (within near pixels of it), to another.
     // On the way the day goes on as the road would take it at k times a walk (pace pixels a second), at most most of a day
     fast: { pace: 99, k: 1.5, most: .25, near: 60 }
@@ -122,8 +143,17 @@ const BALANCE_CONFIG = {
     // the mark is shaded; col and heavyCol: a cut or a thrust, and a heavy blow or a charge
     tele: { heavy: 1.2, min: 11, alpha: .42, col: '#ffb070', heavyCol: '#ff5a3d' },
     // a shield in the warden's hand: the guard costs guard of the breath it would; an arrow from in front is taken on it
-    // (not guarding) arrow of the time
-    shield: { guard: .6, arrow: .5 },
+    // (not guarding) arrow of the time; a heavy blow taken on it never leaves less breath than heavy, if there was more (3.2: the first never empties the bar)
+    shield: { guard: .6, arrow: .5, heavy: 12 },
+    // the warden's breath (16-hearth/72-breath.js). It comes back wait ticks after it was last spent: back a tick in a fight,
+    // calm a tick with no foe near (out of a fight it is soon whole). With none left the guard still goes up, but weak:
+    // weak of a blow gets through it and it parries nothing; nothing stuns you for being out of breath (3.2).
+    // flash: ticks the vitals card says 'no salves left' when a fight starts with none (3.3)
+    breath: { wait: 28, back: .55, calm: 1.5, weak: .5, flash: 150 },
+    // a stone, always to hand (key 5; STONE on a phone): one every cd ticks, at the foe nearest where you look (within pick
+    // pixels of it), else the nearest in front, at most range pixels off. It does dmg, knocks back kb, flies shot pixels a
+    // tick, holds you rec ticks, and a foe winding up (a bow drawn) flinches flinch ticks (3.2: a way to reach archers)
+    stone: { cd: 80, range: 230, pick: 70, dmg: 7, kb: 1.4, shot: 6, rec: 12, flinch: 16 },
     // ignition: a foe cursed or soaked in pitch, set alight, goes up. dmg, and pct of its full health, at once; burn
     // ticks of fire on it and on all of the other side within r pixels; not again on the same one for again ticks
     ignite: { dmg: 14, pct: .12, r: 44, burn: 150, again: 120 },
@@ -135,6 +165,17 @@ const BALANCE_CONFIG = {
   },
   // ---- a siege: a stronghold taken a piece at a time (16-hearth/51-siege.js) ----
   siege: {
+    // -- the odds (16-hearth/66-odds.js): a strength check wherever a fight can be started, from the numbers the fight uses --
+    odds: {
+      sure: .85, good: .68, even: .55, fair: .45, hard: .3,   // the war table's words: at least this chance of winning for each
+      near: 400,   // how far round you yours count, in the field (the tag over a band, the approach line)
+      home: 480,   // how far round the street yours count against a raid (the town, near enough)
+      tagR: 400,   // how near a hostile band shows its tag over it
+      tower: .9,   // one tower level's weight against a raid, in a plain soldier's worth
+      you: 1.5,   // the warden's hand on the keys: your own fighting worth, times this
+      read: 1.3,   // (3.5) a stronghold's captain marks each great blow and is spent after it: worth this much less than his numbers (tests/hearth/captain.py)
+      unit: 26   // what a plain soldier's worth comes out near 1 by (sqrt of harm times toughness, over this)
+    },
     // what each gate takes to break (an axe's blow is its harm, a sword's a fifth of it on stone); inner: a fortress's
     // inner gate. grand: a fortress on the grand plan
     gate: { stockade: 660, fort: 900, castle: 1750, fortress: 2200, grand: 3000, inner: 900 },
@@ -143,8 +184,9 @@ const BALANCE_CONFIG = {
     tower: { storm: 240, alarm: .7 },
     // waves out of the barracks (an outlaws' camp: out of its tents) while the horn is up: the first `first` ticks after it,
     // then every `every`; n at a time, at most `most` waves (by the plan), of these kinds in turn. E held hold ticks at
-    // the door, with none of theirs within watch pixels, sets them alight
-    wave: { first: 480, every: 780, n: { stockade: 2, fort: 2, castle: 3, fortress: 3, grand: 4 }, most: { stockade: 2, fort: 3, castle: 3, fortress: 4, grand: 5 }, kinds: ['shield', 'spear', 'brute', 'archer', 'spear'], hold: 80, watch: 50 },
+    // the door, with none of theirs within watch pixels, sets them alight. (4.7: they refill the place more slowly than
+    // they did, 480 and 780: a siege is won by what you do, not lost to the clock)
+    wave: { first: 720, every: 1260, n: { stockade: 2, fort: 2, castle: 3, fortress: 3, grand: 4 }, most: { stockade: 2, fort: 3, castle: 3, fortress: 4, grand: 5 }, kinds: ['shield', 'spear', 'brute', 'archer', 'spear'], hold: 80, watch: 50 },
     // braziers in the yard (how many, by the plan). Lit for them, the bows on the towers see range times as far (all of
     // them lit), and at night with all of them out, dark times; whoever is within r pixels of a lit one mends heal a
     // second and takes nerve heart every half second. E held hold ticks, with none of theirs within watch pixels, puts
@@ -158,8 +200,44 @@ const BALANCE_CONFIG = {
       rage: { fast: .8, dm: 1.2, spd: 1.1, often: .6 },
       cleave: { every: 240, wind: 44, r: 44, arc: 1, dmg: 24, kb: 4 },
       charge: { every: 420, wind: 40, len: 150, w: 20, dmg: 26, kb: 3, stun: 26, spd: 5 },
-      cry: { every: 600, wind: 52, r: 76, stun: 36, mor: 25, dmg: 10, rally: 360 }
-    }
+      cry: { every: 600, wind: 52, r: 76, stun: 36, mor: 25, dmg: 10, rally: 360 },
+      // spent (3.5): ticks the captain stands spent after each great blow has landed, by its mark: the opening a warden
+      // who got out of its way is given (it was 18 for each: a careful warden with day-5 gear lost 4 of 4; now wins 6 of 6
+      // with a third of their health left, and one who stands and trades blows still loses: tests/hearth/captain.py)
+      spent: { cone: 30, lane: 45, ring: 24 },
+      // mend (3.5): the part of his health a captain hurt and left gets back each morning, and only once his gate is whole
+      // again (he no longer stands up whole the moment you are out of sight)
+      mend: .25,
+      // raid (3.5): a rival's own captain (or the rival themselves) rides with a raid only once the town has a wall, or from
+      // this day on. One left for dead stays home `down` days and the men come alone, then comes again scarred: so
+      // much more health for each scar, up to scarMost of them
+      raid: { day: 5, down: 2, scar: .08, scarMost: 2 }
+    },
+    // ---- the siege toolkit (4.7, 16-hearth/86-siege-tools.js): tools you build and bring, the trees' upgrades on top ----
+    // the ram: built at the saw pit for c (wood, stone, iron, ember, planks); hp, arm and pace (the warden walks 1.1). It
+    // swings every `every` ticks while one of yours stands within crew pixels of it, for dmg (a gate of logs feels all of
+    // it, stone `stone` of it; SIEGE CRAFT doubles it). That is about 47 a second, where a copper sword does about 13 to a
+    // log gate (measured: tests/hearth/siegetools.py): a fort's gate in 20 seconds, not 70. Its roof turns
+    // arrows: they do `arrow` of their harm, and so do the towers' bolts to those of yours within roof pixels of it. Taken
+    // along, it rolls after you to within near pixels, and is brought on by the road when you are farther off than far;
+    // it goes at a shut gate of theirs within reach pixels of it
+    ram: { c: [30, 0, 4, 0, 10], hp: 240, arm: .2, spd: .8, every: 90, dmg: 70, stone: .8, crew: 64, arrow: .2, roof: 24, near: 34, far: 900, reach: 60 },
+    // ladders: made at the saw pit for c, most carried at once. E held hold ticks within reach pixels of a tower's foot,
+    // outside its wall, sets one: whoever of yours stands at its foot storms the tower k times as fast as from inside
+    // (SCALING LADDERS on top), held back only by theirs within guard pixels of the tower (from inside: 64); E held
+    // climb ticks there goes over the wall, or back. (most 3: a fort's south wall has three bows, the gatehouse's one)
+    ladder: { c: [8, 0, 0, 0, 2], most: 3, hold: 40, k: 2, climb: 50, reach: 22, guard: 30 },
+    // the sally (4.7): when a gate is broken through, the men of its yard come out at whoever broke it, to out pixels
+    // in front of the gate, minding whoever is within r pixels of it; run of the outlaws behind it (not the captain and
+    // his guard) break and run at once, the hurt first; and every other one but the captain loses mor nerve (of 100):
+    // outnumbered where they stand, they break and run. An outlaw who runs from then on is gone once he is far pixels
+    // from the place. The captain and his guard wait at the keep, minding only who comes within keep pixels of it
+    sally: { out: 30, r: 150, mor: 30, run: .34, far: 380, keep: 80 },
+    // mending (4.7): a gate hurt is let be for wait mornings after it was last struck (the playtest saw half of it back
+    // each morning); from then each morning mends part of it, and the work costs the place men of its garrison
+    mend: { wait: 2, part: .25, men: 1 },
+    // the forge level that makes fire pots: 1, the bloomery (it was 2, a blacksmith's forge, and the game never said so)
+    pot: { forge: 1 }
   },
   // ---- the progression curve: how the town's power grows, and the country's against it (16-hearth/7-raids.js, 6-army.js,
   // 15-warden.js, 21-economy.js, 41-castles.js, 1-hearth.js) ----
@@ -169,10 +247,16 @@ const BALANCE_CONFIG = {
     // a raid's size: base, and str for each point of the rival's strength, fire for each level of your fire, army for
     // each of your soldiers (up to armyMost of them), won for each raid you have beaten off (up to wonMost), grudge for
     // each of its grudge; never fewer than min or more than most
-    raid: { base: 2, str: .7, fire: .4, army: .3, armyMost: 12, won: .15, wonMost: 10, grudge: .5, min: 3, most: 16 },
+    raid: { base: 2, str: .7, fire: .4, army: .3, armyMost: 12, won: .15, wonMost: 10, grudge: .5, min: 3, most: 16,
+      // (4.3) army counts only soldiers who are fit (not abed, not down, not in training); and a raid is never bigger than
+      // what the town can field: cap.per for each fit soldier, cap.warden for the warden, cap.wall for each level of wall
+      cap: { per: 1.25, warden: 1.5, wall: 1 } },
     // a rival grows day by day (day a day), by beaten when you beat its raid off and by won when its raid gets through,
     // up to most; each of its raiders has hp of its health and dm of its harm more for each point of strength
-    rival: { day: .2, beaten: .3, won: 1, most: 12, hp: .06, dm: .04 },
+    // day: a rival's strength grows by this each day; beaten: what a raid you break costs them (never a gain: brief 1.7);
+    // crush: more, when crushAt of theirs or more die; won: what a sack gains them, at most, and it fades by fadeDay a day;
+    // floor/most: where strength stops; hp/dm: a raider's health and harm, per point of strength
+    rival: { day: .2, beaten: -.5, crush: .5, crushAt: .67, won: .5, fadeDay: .15, floor: 1, most: 12, hp: .06, dm: .04 },
     // the warden: dmFire more harm and hpFire more health for each level of the fire (besides what they carry)
     warden: { dmFire: .04, hpFire: 8 },
     // a soldier: dmRank more harm and hpRank more health for each rank
@@ -186,7 +270,9 @@ const BALANCE_CONFIG = {
     // what a stronghold you hold sends home each morning: a camp of the outlaws, base wood and food, and per more for each
     // rank of the place, and iron (its rank of it) from the rank of iron up; a rival's hold, hold. Each held beyond the
     // first sends fall times as much as the one before it (the roads are longer, and less comes in)
-    cart: { base: 3, per: 2, iron: 2 },
+    // (4.8: bigger, as the trade for a fort was poor: it was base 3, per 2, and iron one for each rank). ik: the iron for
+    // each rank of the place
+    cart: { base: 6, per: 4, iron: 2, ik: 2 },
     hold: { wood: 8, stone: 5, food: 4, iron: 2 },
     fall: .85
   },
@@ -200,7 +286,29 @@ const BALANCE_CONFIG = {
   // knocks of the hammer (sparks fly at each). Given back in full if it is stopped
   work: {
     near: 40, crew: [1, .7, .5], warden: 1, spark: 24,
-    secs: { gear: [14, 20, 28, 38, 50, 60], shield: 12, pot: 8, tool: [12, 18, 26, 34, 40], master: 60, army: [30, 45, 60, 80, 100, 120], rune: 20, runeArmy: 45, brew: 12, ink: 30 }
+    secs: { gear: [14, 20, 28, 38, 50, 60], shield: 12, pot: 8, tool: [12, 18, 26, 34, 40], master: 60, army: [30, 45, 60, 80, 100, 120], rune: 20, runeArmy: 45, brew: 12, ink: 30 },
+    // (6.2) a time shown for work the dark slows (16-hearth/52-works.js hReadyWords): walked forward by the clock in steps of
+    // `step` ticks, `steps` of them at most (two days and a half); words: the time of day it is said by, to each point of the clock
+    ready: { step: 120, steps: 750, words: [[.06, 'dawn'], [.13, 'early morning'], [.2, 'mid-morning'], [.3, 'late morning'], [.4, 'midday'], [.47, 'early afternoon'], [.54, 'late afternoon'], [.66, 'dusk'], [.8, 'nightfall'], [.94, 'the dead of night'], [1, 'first light']] },
+    // (5.1) the builders (16-hearth/91-builders.js). Each list is by the builders' lodge's level: none, a carpenter's hut,
+    // a builders' lodge, a master builders' hall
+    builders: {
+      sites: [2, 3, 3, 3],   // so many of the queue go up at once (the first of it: TOWN > GOING UP reorders it)
+      keep: [0, 1, 2, 4],   // builders kept from their trades while anything is going up, on top of build.work.hands
+      pace: [1, 1, 1.15, 1.3],   // what each pair of the town's hands at a building counts for (the lodge's tools and know-how)
+      crew: 4,   // the most of the town's people at one building (build.work.crew has a share for each of them)
+      ring: 60,   // the helping ring shows while the warden is within this much further than build.work.near of a blueprint
+      // the lodge itself: its levels' prices, seconds to raise and the hearth each needs
+      lodge: { c: [{ wood: 40, stone: 10 }, { wood: 30, planks: 25, stone: 40 }, { planks: 50, blocks: 40, iron: 12 }], t: [30, 60, 100], fire: [2, 3, 5] }
+    },
+    // (5.2) the night's work (91-builders.js). The smiths work the forge's orders, the council learns, and the warden's
+    // own hands count at any hour as they always did; these are what the dark slows
+    night: {
+      build: .5,   // the town's builders work on at a building lit by a lamp at this pace (a building in the dark waits for daylight)
+      train: .5,   // recruits and beasts in training drill by torchlight at this pace while the hearth burns
+      lamp: 56,   // a lit street lamp, a lantern, a border brazier or a wayfire lights a building's ground within this many pixels
+      hearth: .9   // the hearth lights the ground within this share of its light's reach (84 pixels, and 24 more a level)
+    }
   },
   // ---- a stronghold taken changes the country (16-hearth/53-conquest.js) ----
   // calm: of the wild's hunting parties and the road's ambushes, the share that still come in a region you have taken;
@@ -214,7 +322,8 @@ const BALANCE_CONFIG = {
     calm: .25, ring: 1, night: .72, flank: 3,
     metal: { rank: 2, most: 2 },
     spells: [0, 0, 0, 1, 2],
-    ore: [null, null, { iron: 12 }, { iron: 10, steel: 8 }, { steel: 14, crystal: 2 }],
+    // (4.8: bigger; it was a fort 12 iron, a castle 10 iron and 8 steel, a fortress 14 steel and 2 crystal)
+    ore: [null, null, { iron: 30 }, { iron: 24, steel: 14 }, { steel: 24, crystal: 4 }],
     raise: 150
   },
   // ---- building the town where you like (16-hearth/47-freeform.js) ----
@@ -230,10 +339,16 @@ const BALANCE_CONFIG = {
     // room for what that level lets the town build: two deep beside the road from a spark (a tent, a stockpile, a
     // woodcutters' camp and a field, round the green and the market place), four deep from a campfire (a great hall or a
     // beast pen past the green, or past the market place over the road)
-    land: { cy: 184, rx: [80, 200, 300, 350, 400, 460, 520, 580, 580], ry: [56, 84, 124, 130, 136, 144, 152, 160, 160], tier: [20, 6], round: 4, deepest: 160 },
+    // (the re-playtest: a spark's land was 240 by 100, and took the first tent at 23% of the screen's points against a
+    // target of 30%; at 280 by 116 it is about a third bigger, and still well inside a campfire's 320 by 136)
+    // (room to breathe, brief 5: a building of three squares or more keeps a square's gap to its neighbours,
+    // BALANCE_CONFIG.space.gap, so the land is a little wider and deeper from a spark on to give the same room: it was
+    // rx [80, 280, 320, 350, 400, 460, 520, 580, 580] and ry [56, 116, 136, 150, 160, ...]. A cold hearth's is as it was:
+    // the country is laid out about it, and must not move)
+    land: { cy: 184, rx: [80, 304, 348, 380, 432, 496, 560, 624, 624], ry: [56, 122, 144, 160, 160, 160, 160, 160, 160], tier: [20, 6], round: 4, deepest: 160 },   // (2.7: room for the first five goals from a spark, and for the 4-by-4s from a great fire)
     // a border brazier, once lit, claims a ring of ground about it (r) past the walls. It must be set within reach of land
     // already claimed, and the town keeps no more of them than most[the fire's level]
-    brazier: { r: 104, reach: 80, most: [0, 0, 1, 2, 2, 3, 3, 4, 4] },
+    brazier: { r: 150, reach: 80, most: [0, 0, 1, 2, 2, 3, 3, 4, 4], least: 1 },   // (r 150: its ring holds a building of the largest size the town can raise, 2.7. least: one adding fewer squares of land than this asks before it is lit, 8.6)
     // a wayfire may be lit anywhere the warden can see from where they stand (near), and the town keeps most of them
     wayfire: { near: 200, most: 4, heal: 1.5 },
     // how many squares of the grid each kind covers, across and deep. A building whose picture grows wider than that as
@@ -242,16 +357,22 @@ const BALANCE_CONFIG = {
       lamp: [1, 1], brazier: [1, 1], campfire: [1, 1],
       house: [2, 2], store: [2, 2], tower: [2, 2], well: [2, 2], shrine: [2, 2],
       farm: [3, 2], lumber: [3, 2], range: [3, 2], market: [3, 2], apothecary: [3, 2],
-      keep: [4, 4], kennel: [4, 4],
+      keep: [4, 4], kennel: [4, 4], lodge: [3, 2],
       flowers: [1, 1], seat: [1, 1], paling: [1, 1], drywall: [1, 1], waypost: [1, 1], banner: [1, 1], firebowl: [1, 1],   // (the village's own: 58-decor.js)
       other: [3, 3]
     },
     // the works that may stand outside the land
     frontier: ['brazier', 'campfire'],
-    // ground about the hearth that nothing is ever built on, each [from, to] across from the fire's middle, and from..to
-    // down the screen: the hearth's own square; the green beside it (its benches and the belfry); and the market place
-    // over the road (the stalls, the cookfire, the notice board and the fountain)
-    kept: { square: [-46, 124, 46, 174], green: [-64, 120, 90, 168], market: [-88, 200, 88, 230] },
+    // ground about the hearth that nothing is built on, each [from, to] across from the fire's middle, and from..to down
+    // the screen: the hearth's own square (its benches and the belfry stand in it); and the market place over the road
+    // (the stalls, the cookfire, the notice board and the fountain), kept only from the fire that brings the stalls
+    kept: { square: [-56, 120, 56, 174], market: [-60, 200, 60, 240] },
+    keptFrom: { market: 3 },   // the fire's level from which each kept ground is kept (none named: always)
+    // the step before a building's door, kept clear of the next building: for a small kind (2 by 2 or less) and a big one
+    step: { small: 2, big: 8, upTo: 2 },   // (upTo: a kind whose foot is this many squares or fewer each way is small)
+    // while a building is in hand: the ghost snaps to the nearest good spot within snap cells; the land is read for good
+    // spots every every ticks (shown as soft plots), and the camera's lean toward the pointer is held still
+    place: { snap: 2, every: 15, camStill: 1 },
     // felling the trees off a square of ground (a 16-pixel tile): the wood it gives, how long one pair of hands takes
     // (in ticks), how many hands go to it at once, and how much may be marked at a time
     clear: { wood: 2, ticks: 150, hands: 3, most: 240 },
@@ -268,7 +389,7 @@ const BALANCE_CONFIG = {
     // (the more of them, the more they are in each other's way); the four together are a full crew. The warden standing
     // within near pixels of its ground adds warden. hands: while something is going up, so many of the town's people are
     // kept from their trades to build it (the last trades in the order give theirs up first: food is kept to the end)
-    work: { base: 8, ref: 14, curve: .76, min: 4, crew: [1, .8, .65, .55], warden: 1.5, near: 34, hands: 2 }
+    work: { base: 8, ref: 14, curve: .76, min: 4, crew: [1, .8, .65, .55], warden: 1.5, near: 34, hands: 2, hand: 1.5 }   // (hand: holding E at the blueprint, your work counts this many times more. 52-works.js)
   },
   // ---- the paths the town's people wear into the ground (47-freeform.js) ----
   // A square of ground a body walks over gains one (a whole crossing of it); every fadeEvery ticks all of it is kept
@@ -278,6 +399,68 @@ const BALANCE_CONFIG = {
   // ---- finding the way about the town (5-folk.js, 25-village.js, 47-freeform.js) ----
   // perTick: how many walkers may look for a way round in one tick (the rest walk straight a moment longer)
   route: { perTick: 5, most: 2400 },
+  // ---- the trails of the home vale, and the paths to the town's doors (16-hearth/79-trails.js) ----
+  trails: {
+    hw: 5,   // half a trail's width, in pixels (the road through the town is 12 either side of its middle)
+    door: 3,   // half the width of the path trodden from a door to the nearest road or trail
+    reach: [760, 560],   // how far east or west, and how far north or south, of the hearth a trail may lead
+    lane: 142,   // how far east or west of the hearth the two lanes leave the road, one north and one south
+    laneLen: 150,   // how far each lane runs before it gives out into the trails
+    round: [236, 132],   // the walk round the town: how far past the hearth, on the far side from its lane, it comes back to the road, and how far north or south of the road it runs
+    link: 430,   // the longest one stretch of trail, from a road or a trail to the place it leads to
+    most: 16,   // how many places trails are led to, at most
+    apart: 96,   // a place nearer than this to one a trail already leads to gets no trail of its own
+    offRoad: 56,   // nothing this near the road through the town needs a trail: it is on the road
+    loops: 3,   // how many stretches are laid to close a loop (two ways round), at most
+    loop: [130, 420],   // a loop is closed between two trails' ends, or an end and the road, this far apart
+    wob: 22,   // how far a trail wanders off the straight line, at most
+    clear: 16,   // the ground is opened this far either side of a trail's middle (no tree stands on it, or leans over it)
+    marks: 44,   // trails that begin within this of each other share one waymark, which names them all
+    speed: .93,   // how slow open ground is on a trail (1: open grass; the road is .88, so a trail is quicker than grass)
+    cost: .85,   // what a trail's tile costs one finding their way (grass 1, the road .8): they take the trail
+    doorMost: 14,   // the longest door path, in tiles: a door further than this from every road and trail has none
+    mark: 9   // how near the mouse must be to a waymark for it to say where its trail leads
+  },
+  // ---------------- room to breathe (brief 5, part 3: a village that is less crowded) ----------------
+  // Less on the ground, and more of it between things. The grass is painted in calm patches, not grain; less stands on
+  // it; the wood stands further back from the road and is thinner; a new building keeps a gap to its neighbours.
+  // Nothing here moves a place of the country or a building already standing (10-country.js, 3-overhead.js, 47-freeform.js)
+  space: {
+    jitter: .09,        // how much one pixel of grass differs in shade from the next (it was .24: the grain that made the ground busy)
+    speck: .002,        // the share of grass pixels painted as a dark speck (it was .014)
+    flower: .0012,      // the share painted as a flower, on open grass (it was .007 in the town and .006 in the wild)
+    tuft: .006,         // the share of the town's own grass painted as a pale tuft (it was .1, in the two bands by the street)
+    things: .45,        // the share kept of what stands on open grass in the wild: lone trees, bushes, boulders, flowers, gorse
+    cut: .3,            // the share kept of the bushes and stumps where the town has cut the wood back
+    second: .3,         // how many woodland tiles keep a second tree beside the first (it was .58)
+    under: .4,          // the share kept of a wood's undergrowth: fern, saplings, the odd bush
+    edge: [20, 26],     // how much further back from the road the wood stands: [out past the fire's light, in its light], world pixels
+    gap: 8,             // the least gap, in world pixels, beside and behind a new building of three squares or more and its neighbours (on the 24-pixel grid: one empty square beside it, where there was none; before and behind, the step kept at each door already left a row. Decorations, fences and two small buildings keep none)
+    lampEvery: 2,       // a lamp post at every so many gaps along the far side of the street (it was every one), the lamps past the gates as they were
+    treeEvery: 2        // a garden tree behind every so many gaps of the far row (it was every one), set between the lamps
+  },
+  // ---- a friend in the town: two wardens, one hearth (16-hearth/98-together.js) ----
+  coop: {
+    raid: .5,           // how much larger a raid is for each friend in the town: with one friend, half as many again
+    hands: 1,           // a friend's hands at a building going up count for this many of the warden's own
+    near: 760,          // how far round a friend the host tells them of who is about, world pixels: a screen and a half
+    hot: 4,             // every so many ticks the host says where everyone stands (15 times a second)
+    cold: 12,           // every so many ticks it says what else about them has changed (5 times a second)
+    folk: 6,            // every so many ticks it says where the townsfolk are (10 times a second)
+    light: 15,          // every so many ticks it says what is in the store, how the fire burns and what hour it is (4 times a second)
+    town: 30,           // every so many ticks it looks whether the town itself has changed (twice a second), and says so if it has
+    noisy: 300,         // a part of the town that changes all the time is said this many ticks apart at most (every 5 seconds)
+    me: 3,              // every so many ticks a friend says where their own warden stands (20 times a second)
+    ease: .35,          // how much of the way to where they were last said to be a figure moves each tick
+    hitMost: 400,       // the most one blow from a friend's game is believed to do, whatever it says
+    revive: 150,        // ticks of the key held over a friend who is down to get them on their feet (2.5 seconds)
+    reviveHp: .4,       // the share of their life they get up with
+    reviveR: 22,        // how near the friend must stand to do it, world pixels
+    downK: 6,           // a fall lasts this many times as long while a friend is on their feet and near enough to come (15 seconds, not 2.5)
+    callLife: 360,      // ticks a friend's call stays marked on the ground (6 seconds)
+    callGap: 120,       // ticks before the same warden can call again (2 seconds)
+    give: [1, 5]        // the two counts the GIVE card offers beside ALL
+  },
   // ---- the village's own life: trades and posts, homes, supper, beasts, who comes up the road, decorations ----
   // (16-hearth/54-trades.js, 55-homes.js, 56-livestock.js, 57-visitors.js, 58-decor.js)
   village: {
@@ -390,8 +573,31 @@ const BALANCE_CONFIG = {
       studies: { rg: { grimoire: 2 }, c: { ember: 4 }, ess: 20 },
       plans: { rg: { blueprint: 2 }, c: { planks: 10 } },
       blacksteel: { rg: { blacksteel: 3, emberheart: 1 }, c: { iron: 10 }, dm: .15, arm: .05 },
-      hearthstone: { rg: { emberheart: 2 }, c: { relics: 2 }, fuel: .7 }
+      hearthstone: { rg: { emberheart: 2 }, c: { relics: 2 }, fuel: .7 },
+      lining: { rg: { hide: 4 }, c: { food: 4 }, arm: .05 },   // (5.11) hides out of the dens, made into leather under what you wear
+      charms: { rg: { bonecharm: 2 }, c: { food: 2 }, night: .9 }   // (5.11) bone charms out of the dens, hung over the doors
     }
+  },
+  // ---- the satchel: a use for every find, by the fire it is found at (9.11: 16-hearth/88-satchel.js) ----
+  satchel: {
+    // four more rare works, made once each at home as the rest are (they join explore.works); each wants one of its find,
+    // so the first one found has a use. at: what must stand in the town for it to be made (a building of that kind, any level)
+    works: {
+      collars: { rg: { fang: 1 }, c: { iron: 2 }, bite: 1.25, at: 'kennel' },   // fang collars: the kennel's beasts bite this much harder
+      furs: { rg: { pelt: 1 }, c: { food: 4 }, warm: 1.5, at: 'forge' },   // fur cloaks: after dark the builders and recruits keep this much more of their pace (work.night), never past full
+      salves: { rg: { root: 1 }, c: { food: 6 }, salve: 1.3 },   // mandrake salves: every salve mends this much more
+      heads: { rg: { blacksteel: 1 }, c: { iron: 6 }, sdm: 1.1, at: 'forge' }   // blacksteel heads: your soldiers strike this much harder
+    },
+    // a spell the essence will not pay for burns a find instead: so many of it (take), the first of its path's list (by) carried
+    // (a bone charm last: a den gives one at most, and the charms over the doors want two)
+    spell: { take: 1, by: { hex: ['sigil', 'ash', 'bonecharm'], arc: ['ash', 'sigil', 'bonecharm'], rite: ['ash', 'sigil', 'bonecharm'] } },
+    // a grimoire read (FORGE & MAGIC, LORE): so many of them (take); the kinds of old place one may tell of (the nearest
+    // not yet found, whose page is not yet in the grimoire first)
+    read: { take: 1, kinds: ['stones', 'obelisk', 'hut', 'crypt', 'tower', 'camp', 'clearing', 'cross', 'shrine', 'lair'] }
+  },
+  // ---- THE TOWN, FINDS (8.4: 16-hearth/60-explore.js hLedFinds) ----
+  finds: {
+    lines: 2   // a find's row says where it comes from in at most this many lines, and what uses it in as many (the rest: 'and 3 more', all of it in its tip)
   },
   // ---- the ways a town can be played, chosen when its world is forged (16-hearth/61-modes.js) ----
   // raids: how often they come (1 as always; 0 never), size: how many come, fuel: how fast the fire eats its wood, eat: how
@@ -404,26 +610,707 @@ const BALANCE_CONFIG = {
     nomad: { raids: .5, size: 1, fuel: 1, eat: 1, build: 1, come: 1, gather: 1, moon: 7, start: { food: 20 }, wagon: 40, safe: 220, heal: 1.5 },
     last: { raids: 1.4, size: 1.3, fuel: 1.6, eat: 1.25, build: 1, come: 1, gather: 0, moon: 4, start: {}, out: 1 }
   },
+  // ---- how hard the country is (3.6; 16-hearth/73-difficulty.js): EASY, NORMAL or HARD, chosen on the title beside NEW
+  // TOWN, kept with the town and changed from the pause menu. Each is a multiplier, 1 as the country was made:
+  difficulty: {
+    // foeHp, foeDm: the health and the harm of everything not yours that is born from now on (the wild, the dark, rivals and
+    // outlaws); raid: how many come to a raid; warn: how far off the horn is heard (more is earlier); wound: how long the hurt
+    // lie abed; fall: what going down costs (the food the road home takes, and how much breath and pace the weary lose);
+    // capHp: a captain's health, on top of foeHp
+    easy: { foeHp: .8, foeDm: .75, raid: .75, warn: 1.5, wound: .6, fall: .5, capHp: .9 },
+    normal: { foeHp: 1, foeDm: 1, raid: 1, warn: 1, wound: 1, fall: 1, capHp: 1 },
+    hard: { foeHp: 1.2, foeDm: 1.2, raid: 1.25, warn: .75, wound: 1.4, fall: 1.5, capHp: 1.1 }
+  },
+  // ---- fights you can see (3.8; 16-hearth/74-sight.js) ----
+  view: {
+    crowd: { gap: 6, near: 40, foe: 3 },   // (3.8) two of one side, each within near px of its foe, keep r + r + gap apart (else 1.5), so neither hides the other in a press; two foes at grips keep r + r + foe (no one stands inside the one it strikes; not a captain, a leader or a lord, whose fights are tuned close)
+    hush: { r: 48 },   // (3.8) while a foe closer than this goes for the warden, the prompt of what could be done here waits (its words would lie across the fight)
+    // canopy: a tall thing of the country (a tree top, a great stone) within r pixels of the warden, of anyone in a fight
+    // (struck or striking within fight ticks, or winding up a blow), or of whoever is under the pointer fades to alpha,
+    // easing there (and back) over ease ticks. Before this, only a tree the warden stood right behind faded, to .4
+    canopy: { r: 110, alpha: .25, ease: 18, fight: 180 },
+    // (8.8) lots: a tall thing standing in front of a building (its foot lower on the ground than the building's foot)
+    // whose picture comes within pad pixels of the building's fades as above, whoever is near or not: leaves never hide
+    // a building. land: the pointer finds a building while the warden stands on the town's land or within this many
+    // pixels of it (a building out by a border brazier too); with a foe near, a click on one says why not, once
+    lots: { pad: 4, land: 40 },
+    // side: the outline of whoever is under the leaves (or behind a wall), by side: the warden warm (me), yours cool
+    // (ours), foes red (foe); rim: how strongly every foe's red ring underfoot is drawn (half that while it lies calm)
+    side: { me: '#ffb347', ours: '#7fd3ff', foe: '#ff4a3d', rim: .55 },
+    // night: how far the warden's own warm light reaches (it was 62), and the torch every raider carries once the dark
+    // is deeper than dark (fire-raisers carry their own)
+    night: { me: 78, raider: 30, dark: .25 },
+    // pops: damage numbers. At most `most` at once (the oldest goes); the same number on the same one within merge ticks
+    // is one number, counted ('12 x3'); each new one takes the next place of ring about the one struck (x, y from its
+    // head); the warden's own wounds stand side pixels to its left, in their own colour
+    pops: { most: 8, merge: 40, side: 14, ring: [[10, -4], [-10, -7], [13, 4], [-13, 2], [3, -13], [-4, 7]] },
+    // edge: a blow on the warden from a foe outside the inner `inner` of the screen flashes a marker at the edge of the
+    // screen, pointing at who struck, for t ticks; a fight of yours out of view (a blow on or from one of yours within
+    // fight ticks) pulses on the corner map and has an arrow at the edge
+    edge: { inner: .7, t: 120, fight: 150 }
+  },
+  // ---- a camera you can trust (6.9, and the camera's half of 6.2; 16-hearth/82-camera.js) ----
+  cam: {
+    // zoom: base is the zoom that shows about px pixels of the world from the top of the screen to the bottom (never less
+    // than 2). On foot the wheel goes out to min (it stopped at 2: at 1280x720 it could only go in) and in to base + up,
+    // in whole steps so the pixels stay crisp. The command view keeps its own rule: a step further out than on foot
+    // (7.1) across: the least of the world, in its own pixels, that the screen's width shows at the base zoom: a phone held
+    // upright is narrow, and by its height alone it showed 180 across. fine: the step of the zoom on a phone, whose picture
+    // is drawn for a bigger window and shown smaller (so no pixel of it is a whole one either way); a computer keeps whole steps
+    // pinch: how far two fingers must spread or close, as a share of where they began, for the next step of the zoom
+    zoom: { px: 350, min: 1, up: 2, across: 440, fine: .5, pinch: .18 },
+    // ease: the share of the way to where it wants to be that the view closes each tick of the game (it was each frame
+    // drawn: twice as fast at 120 Hz as at 60, half as fast on a phone at 30). still: the share while the warden stands
+    // (slower than stillV px a tick); settle: within this many pixels of the screen it is there, and stops dead
+    ease: .14, still: .3, stillV: .15, settle: .5,
+    // lead: the view runs ahead of the way you go, eased in at `in` a tick and back at `out` once you stop (it was .045
+    // both ways, a frame: the view drifted on for a second after you stopped, and a click landed on something else);
+    // under `rest` pixels of the world once you stop, it is none at all (the view stops dead, not a hair a tick)
+    lead: { in: .045, out: .25, rest: .1 },
+    // threat: a known threat near (a great foe whose bar is up; a stronghold whose horn has gone, with you at its walls)
+    // draws the view k of the way toward it, aimed to stand it in the middle of what the bars across the top leave of the
+    // screen (top: what they cover, in the interface's pixels). The warden is kept no nearer the sides than `side` of the
+    // width, its feet no lower than `low` of the height from the bottom, its head `pad` under the bars
+    threat: { k: .6, side: .25, low: .2, top: 85, pad: 20 },
+    warm: 3, wait: 30, pad: 64,   // the wheel out: the wider view waits until the ground it takes in (and `pad` pixels of the world round it, for the lean and the lead) is painted, `warm` squares a frame, `wait` frames at most (a bare square was seen for a frame)
+    panMost: 6,   // from above (TAB) the keys move the view 13 pixels of the screen each 60th of a second, whatever the frames: after a stall of the page, no more than this many 60ths at once
+    // fog: by day what nobody of yours has seen lies under a light mist (alpha `day`, colour dayCol), not the near-dark
+    // it is by night (it was .9 of a dark grey at noon too: from above, at 10 in the morning, the land looked like night)
+    fog: { day: .5, dayCol: [96, 98, 116] }
+  },
+  // ---- menus and pausing (6.12; 16-hearth/83-holds.js) ----
+  hold: {
+    book: 0,   // how fast the day runs while the ledger (B T K F U J L) or the realm (R) is open: 0, it waits, as over the war table and THE ROAD (it ran on at 1x: on a phone, morning to afternoon)
+    esc: 600,   // an Escape within this many ms of the real clock after a panel, a question or a card was shut (by Escape, or by a press) opens no pause menu: a stray second press
+    world: 600,   // ticks THIS WORLD's card stands at the start of a new world (10 s at 1x); it gives way at once to a banner, a card or a toast
+    worldMin: 240,   // put away before it had stood this many ticks (4 s), it comes again at the next quiet moment
+    worldAgain: 3,   // ...but no more often than this: then the pause menu's THIS WORLD and the hearth's card keep it
+    worldBy: 2400,   // ticks after the line that names the traits (40 s at 1x) within which the card must come, or it does not: it is for the start, never in between later things
+    press: 250,   // ms: a panel, a question or a card gone within this long of a press of a key, a button or a finger was shut by it (a click on its x), as by Escape
+    deny: 40   // ticks: a number across the top pressed with foes near says 'not now' over the warden, and not again until that word is this old
+  },
+  // ---- spells explained (3.7; 16-hearth/75-spells.js) ----
+  spell: {
+    // say: a word over the warden for a cast that did not go (NEEDS 8 ESSENCE, READY IN 0.5s, TOO FAR) is not said
+    // again within say ticks; slack: how far past a spell's reach the pointer may be and the spell still be thrown (at
+    // its reach); out: on a phone (or a press on a slot), a foe within reach + out and none nearer is TOO FAR
+    say: 40, slack: 12, out: 160,
+    // fly: a bolt thrown at a foe flies on past where it was aimed, out to its reach and fly pixels more (it used to end
+    // at the aimed point, and a bolt the foe stepped out of fizzled there without a word: now it says MISS)
+    fly: 30,
+    // ring: how long the ring of a spell's reach (and the line to the pointer) stays on the ground after a cast, or a
+    // cast that did not go, when the key is not held
+    ring: 45,
+    // guard: a shield struck by n bolts within `within` ticks staggers (stagger ticks) and is open (blocks nothing) for
+    // open ticks: GUARD BROKEN. Each bolt it takes before that says BLOCKED
+    guard: { n: 3, within: 360, stagger: 40, open: 180 }
+  },
+  answer: {
+    // (3.10) a raider struck by `bolts` of the warden's spells within `within` ticks answers the caster: he turns on
+    // them, or (a captain, or a bow, who shoots the caster anyway) sends the nearest of his men with a blade, for hold
+    // ticks, while the caster is within reach px of him. At most `most` of a raid answer a caster at once
+    bolts: 2, within: 240, hold: 420, reach: 420, most: 3,
+    // cast: the warden counts as casting this long after a cast; a raid's bow with a caster in its reach scores them
+    // pref better (and 30 more once it is shooting them: it keeps on)
+    cast: 300, pref: 80,
+    // torch: a fire-raiser struck turns on whoever struck it for this long; nobody striking it, it goes back to its fire
+    torch: 180,
+    // once a raid is in the town: a raider after the warden more than `out` px beyond the walls turns back to the
+    // town, and does not take the warden up again for `back` ticks; while the warden stands more than `gate` px beyond
+    // the walls, at most `chase` of the raid go after them (the bands as bodies stay on the town). Within `near` px the
+    // warden is fought wherever they stand
+    out: 350, back: 300, gate: 60, chase: 2, near: 50
+  },
+  know: {
+    // (3.9) the plate over a foe: its name, its health and how it would go for you alone against it (●○○ to ●●●).
+    // lock: how long after you last struck a foe (or it struck you) its plate stays over it; first: how long the plate
+    // stays over the first of a kind you see; most: plates at once (the pointer's, the lock's, then the first seen)
+    lock: 180, first: 180, most: 3,
+    // edge: a kind is seen (its bestiary page written, its word said) only once its feet stand this far inside the
+    // screen's edges, not when it is a step beyond them (where the view draws it, out of sight)
+    edge: 8,
+    // rabble: a soldier of a raw squad running after a foe who flees, still this far behind them, in a raid: RABBLE is
+    // explained, once (the army panel's own words, where it matters: a drilled squad lets the beaten go)
+    rabble: 30
+  },
   // ---- the two callings: a lord of the field or a witch of the old ways, chosen once the fire is at fire (61-modes.js) ----
   // army: how hard the soldiers strike; spoils: what a raid beaten leaves; spell: what a spell costs; ess: more essence
   // at most; regen: how fast essence comes back
   vocation: { fire: 3, lord: { army: 1.15, spoils: 1.5, spell: 1.15, ess: 0, regen: 1 }, witch: { army: .9, spoils: 1, spell: .75, ess: 30, regen: 1.5 } },
-  // ---- the Blood Moon (16-hearth/62-endgame.js) ----
-  // first: the first day it may rise; it rises at dusk (from) on its day and sets at dawn. size: the raid it brings is so much
-  // bigger; horde: the dark's own come down both roads, [so many, so many more for each level of the fire, at most]; reward:
-  // what the town has for seeing it out, and ember-hearts into the satchel
-  moon: { first: 6, from: .66, size: 1.6, horde: [4, 1, 12], douse: .004, reward: { relics: 2, ember: 10 }, heart: 1 },
+  // ---- the Blood Moon (16-hearth/62-endgame.js; the night itself, its warnings and its words: 85-moon.js) ----
+  moon: {
+    first: 6,   // the first day it may rise
+    from: .65,   // the hour of the clock it rises on its day: dusk (the HUD's word for that hour says when it comes)
+    until: .94,   // the hour it sets: dawn, when the calendar turns the day (it lasts until then, whatever the day does; 'until dawn' is said only while this is dawn)
+    warn: [.54, .2],   // told from this hour of the evening before ('Tomorrow night the moon rises red', feed and HUD); and on its day, from this hour, the HUD says when
+    size: 1.6,   // the warden's raid it brings is so much bigger
+    waves: 3,   // howls through the night, each bigger than the last; the last brings a champion
+    at: [0, .3, .6],   // how far through the night each howl comes (sooner if the field has stood empty for lull ticks)
+    share: [.25, .33, .42],   // each howl's part of the horde
+    horde: [6, 2, 30],   // the dark's own, down both roads: [so many, so many more for each level of the fire, at most]
+    kinds: ['dire', 'wraith', 'cultist'],   // what the dark sends down the roads under it
+    knight: 5,   // and from this level of the fire, corrupted knights among them
+    def: { soldier: .5, tower: 1, wall: .5 },   // and so many more for each soldier fit to fight, each tower and each level of the wall: a town that can hold more draws more
+    split: [.45, .3, .25],   // of each howl, the shares that go for the hearth, for the houses and for the store
+    douse: .006,   // what each of them at the hearth tears from its fire, every 30 ticks
+    douser: { out: 600, dark: 12000, cry: .25 },   // each howl's bog wraith makes straight for the fire: out, ticks at it before the fire goes out; dark, ticks it then stays out unless lit again (past dawn); cry, the share of out it has stood there unstopped when every squad posted in the town turns for it
+    hit: 45,   // ticks between blows at a house or at the store
+    wear: 21,   // blows at a house that tear it down a level
+    rally: .3,   // the share of those blows a house has taken when every squad posted in the town turns for the one at it
+    spoil: 12,   // goods each of them at the store spoils, one a blow (food or wood, whichever there is more of), before it turns for the hearth
+    lull: 1500,   // ticks of a field with nothing of the moon's on it before the next howl comes early; after the last, stragglers
+    straggle: 2,   // how many stragglers come at a time, after the last howl
+    champ: { hp: 2.4, dm: 1, k: 1.2, seek: 700 },   // the hollow warden, the last howl's champion, against a corrupted knight: hp, its health; dm, its harm; k, its height; seek, how near the warden must be for it to come for them (past the soldiers)
+    reward: { relics: 2, ember: 10 },   // what the town has for seeing it out with its fire burning
+    heart: 1,   // and ember-hearts into the satchel
+    bonus: { fire: .25, relics: 1, ember: 5, heart: 1 }   // more for how well it went: relics if the dark took less than fire of the fuel and never put it out; ember if no roof was lost; ember-hearts if the champion fell
+  },
   // ---- the Shadow Rift (62-endgame.js) ----
   // fire: the town level that opens it (or a stronghold taken); r: how far its broken walls stand from its heart; waves:
   // how many; n: [foes in a wave at the first depth, more each depth, at most]; hp, dm: so much harder each depth past the
   // first; seal: ticks of E to seal its heart; leave: walk this far from it and it throws you out; reward: by depth
-  rift: { fire: 4, r: 150, waves: 3, n: [3, 1, 9], hp: .18, dm: .08, seal: 90, leave: 640, gap: 90, reward: { ember: [4, 2], relics: [1, .5], blacksteel: [1, .34], emberheart: 3 } },
+  rift: { fire: 4, r: 150, waves: 3, n: [3, 1, 9], hp: .18, dm: .08, seal: 90, leave: 640, gap: 90, reward: { ember: [4, 2], relics: [1, .5], blacksteel: [1, .34], emberheart: 3 },
+    keep: 1,   // 1: a fall in the rift, or walking out of it, loses only the wave you were in; the waves already cleared stay cleared ("THE RIFT: 1 OF 3 HELD"). 0: all of them come again
+    breath: 360,   // ticks between the last of one wave falling and the next coming: a countdown on the HUD ("WAVE 2 IN 6") and a swirl at its heart
+    near: 600,   // world pixels: every rift opens within this of its region's waystone (THE ROAD goes to it, once lit), and never nearer than r + 80
+    edge: 30,   // world pixels past its broken walls: a fall inside the ring leaves your pack this far out, at the ring's edge
+    cairns: 30,   // the cairns kept, one where each rift was sealed, with its depth (on the war table, the map and the land); past this many the oldest goes
+    // what each mutator does, in numbers (the card before you step in says them): frenzy strikes dm times harder and
+    // moves spd times faster; iron is hp times tougher and armour turns arm more of each blow (to at most `most`); swarm
+    // is n times as many, each hp as hardy; gloom darkens the ring by dark (and out past its walls); blight eats hp
+    // health every `every` ticks from whoever stands in the ring (never the last 1)
+    mut: { frenzy: { dm: 1.3, spd: 1.15 }, iron: { hp: 1.4, arm: .1, most: .7 }, swarm: { n: 1.5, hp: .7 }, gloom: { dark: .32, out: 120 }, blight: { hp: 1, every: 45 } } },
   // ---- Rekindle the Ember (62-endgame.js) ----
-  // fire: the town level from which the ember may be rekindled (or every warden's hall taken, or a Last Hearth gone cold).
+  // fire: the town level from which the ember may be rekindled (9.8: a HIGH BEACON. Or every warden's hall taken, or a Last Hearth gone cold).
+  // hold (9.8, the owner's choice): days the fire must have stood at `fire` before that road opens (scripted good runs reached V on
+  // days 7-9, before the brief's "about day 12-16"); at wait.fire (VI, the old road) it opens at once.
+  // or (9.8): the other roads to it: a second blood moon (moons) weathered with the fire at moonFire or higher, or a rift of depth `rift` sealed.
+  // wait (9.8): rekindled with the fire at this level or higher, the ember is worth k times as much (LEGACY: "at VI: worth 30").
   // legacy: what each thing done is worth, in embers of legacy; nr: each New Realm past the first, the dark is so much stronger
   // and the legacy so much richer. heir: the heirlooms bought with banked embers, kept from one realm to the next: cost, by
   // level; stock: wood, stone and food each new town begins with (and at once, when bought); carry: more in the pack;
   // dm: harder blows; fuel: the hearth eats so much of what it did
-  rekindle: { fire: 6, legacy: { fire: 2, tier: 2, taken: 2, rift: 1, moon: 1, days: .1 }, nr: .1, nrLegacy: .25,
-    heir: { stores: { cost: [3, 6, 10], stock: 40 }, pack: { cost: [3, 6, 10], carry: 8 }, blade: { cost: [4, 8, 12], dm: .1 }, hearth: { cost: [4, 8], fuel: .85 } } }
+  rekindle: { fire: 5, hold: 3, or: { moons: 2, moonFire: 4, rift: 3 }, wait: { fire: 6, k: 1.5 }, legacy: { fire: 2, tier: 2, taken: 2, rift: 1, moon: 1, days: .1 }, nr: .1, nrLegacy: .25,
+    heir: { stores: { cost: [3, 6, 10], stock: 40 }, pack: { cost: [3, 6, 10], carry: 8 }, blade: { cost: [4, 8, 12], dm: .1 }, hearth: { cost: [4, 8], fuel: .85 } } },
+  // ==== never trap the player: the calendar, a fall and the waking after it, raids that end, orders that end ====
+  //
+  // ---- the hearth's one calendar (16-hearth/1-hearth.js) ----
+  // dawn: the hour of the clock (0 to 1) at which the town's day turns: for the HUD, the pause menu, the war table, the
+  // realm, the chronicle's stamps and every "until day N"
+  calendar: { dawn: .94 },
+  //
+  // ---- a fall, and the waking after it (16-hearth/15-warden.js, 64-waking.js) ----
+  // down: ticks on the ground before the waking
+  // grace: ticks after waking in which nothing can harm the warden and no foe may choose them (it ends early when they
+  // strike). 600: ten seconds, so a woken warden is never felled again within 10 s of waking (was 300); safeR: the warden never wakes with a foe nearer than this
+  // clearR: whatever is still nearer than this to where they wake is moved off first; and at home, every wild thing in
+  // the town is driven off before they wake
+  // stoneNear: a place still held by something hostile this near a lit waystone, and nobody wakes at that stone
+  // out: the ticks of grace on stepping out of the keep, and on coming in off the road
+  // weary: what a fall costs. Until the next dawn the warden's breath comes back at `breath` of its pace and they run at
+  // `run` of theirs. A second fall the same day adds nothing
+  // home: RETURN TO THE HEARTH. t: ticks on the road; food: what it costs the store (what there is, if there is less;
+  // nothing at all from nearer the fire than `free`); far: past this far from the fire, a raid's alert offers it; offer:
+  // ticks the offer stands after waking away from home
+  fall: { down: 150, grace: 600, safeR: 250, clearR: 200, stoneNear: 300, out: 180, weary: { breath: .6, run: .92 }, home: { t: 120, food: 6, free: 320, far: 800, offer: 1500 } },
+  //
+  // ---- a raid (16-hearth/7-raids.js, 63-director.js) ----
+  raid: {
+    // giveUp: a raid that has gone nowhere for this many ticks gives it up (it was 15000: four minutes and more)
+    giveUp: 7200,
+    // standOff (3.2): a raider who only stands off (a bowman with nobody of his band left standing to close for him, or
+    // the last of his band with no foe within near px of him) gives it up after t ticks of it, and runs for home, marked
+    standOff: { t: 600, near: 90 },
+    // leash: once they are in the town, raiders do not follow the warden further than this past the land's edge
+    leash: 200,
+    // sack: what a sacked hearth loses. share: of everything in the store; burn: buildings harmed (one of two levels or
+    // more loses a level; with none such, one is set alight); taken: the chance someone is carried off (never from a town
+    // of four or fewer); hold: ticks they must stand at the hearth with nobody to stop them; yield: once the warden hides
+    // and lets them, they have it within this many ticks whatever stands in the way; out: ticks after a sack, a payment or
+    // a rout by which the last of them is gone from the field
+    sack: { share: .34, burn: 1, taken: .25, hold: 900, yield: 1500, out: 1500,
+      keep: 1,   // (4.12) a sack never leaves less wood than this many days of the fire's upkeep
+      doused: 2400,   // ticks a doused fire takes to catch again by itself (it was a bare 2400 in the code)
+      relight: 6,   // wood it takes to relight a doused fire early, holding E (USE) at the hearth
+      relightT: 75,   // ticks the warden holds E to relight it
+      goal: .5,   // the rebuild goal asks back this share of what was taken (no raid comes meanwhile: pace.sackRest, a day)
+      goalDay: .8 },   // and never more than this share of a day's income of it, so that it can be met within the day
+    // (4.12) the hold meter's alerts: a horn and a line, wherever the warden is, when the hold passes each share of it
+    alert: { at: [.5, .8], ring: 74 },   // ring: the ring drawn about the fire, in pixels
+    // (4.1) the horn: at least s seconds before the first band is at the walls (a band whose road is shorter waits at its
+    // start until it is that far off); a watchtower adds tower[level] seconds and says who and how many; the bell rings
+    // bell seconds before they come, wherever the warden is; on EASY the s is longer (difficulty.warn), never shorter
+    warn: { s: 30, tower: [0, 15, 25, 35], bell: 30 },
+    // (4.2) a band never stands about: no step of step pixels nearer what it came for, nobody of it striking or struck,
+    // for still ticks, and it commits (at whoever is within see pixels, or at the gate that keeps it out, or home);
+    // a band that stands off and shoots does so for no longer than skirmish ticks; tries: commits before it gives it up
+    commit: { still: 420, step: 24, skirmish: 360, see: 320, tries: 3, hyst: 60, bowHack: .5 },
+    // (4.3) a probe: early raiders on day day or before, else at least n, or share of the raid's size
+    probe: { day: 2, early: 2, n: 3, share: .5 },
+    // (4.15) a raid that breaks runs: every raider of it walks off by the nearest road at pace and fights nobody, and is
+    // gone once edge pixels past the land's edge and out of sight (or past it by far at any rate); t: ticks by which the
+    // last of them must be gone; rally: only with a captain standing, or a band still to come
+    rout: { pace: 1.2, edge: 140, far: 520, t: 1200 },
+    road: { off: 40, round: 60 },   // (4.1/4.15) a raid's road keeps this far off the town's own land, and goes round it: a band for the far gate never comes out inside the walls; round: how far past that a road found by no search rounds the town's corners
+    // payoff: what they can be paid to go home for, after a second fall in one raid: base, and per for each of them still
+    // standing, in food and again in wood
+    payoff: { base: 8, per: 3 },
+    //
+    // -- the raid director: how often they come, who comes, and what a raid leaves behind it (63-director.js) --
+    //
+    pace: {
+      gap: [27000, 36000],   // ticks from one raid's end to the next's start, town-wide: three quarters of a day to a day (a day is 36,000)
+      first: [5400, 10800],   // ticks from 'their scouts have seen your light' to the first raid
+      firstDay: 3,   // raids begin on this day, or once the first trained soldier stands (never because of the drill yard alone)
+      sackRest: 36000,   // after a sack, no raid for this long: the winner is home with your stores
+      rivalCd: { bold: 1, wary: 1.4, sly: 1.1, cruel: .8 },   // days a rival waits after a raid you break, by trait (half that after one that only went home)
+      sackCd: 1.5,   // days the rival who sacked you waits
+      soloStretch: 2,   // the gap times this when only one rival could raid at all: peace with two means fewer raids, not the same from one
+      cowed: 1,   // days a rival sends no raid and no tribute ask after a crushing defeat; their next rider asks for peace instead
+      fitHalf: .5,   // no raid starts while fewer than this share of your trained soldiers are fit: a sighting, or a probe of probeN, instead
+      probeN: 2,
+      lordDown: 2,   // days a lord carried off your field leads no raid: a captain rides for them
+      nightCap: 1,   // raids a night, town-wide (a pincer is one), until the fire is level nightFire
+      nightFire: 5,
+      moonQuiet: 1,   // the day before a blood moon is quiet; on the moon night the moon's own raid is the only one
+      breather: 3600   // ticks after a raid with no roaming pack and no ambush inside the lamps
+    },
+    //
+    // -- terms: riders, peace asked for and peace bought (63-director.js) --
+    //
+    terms: {
+      days: 4,   // days of peace a payment buys
+      base: { food: 6, wood: 10 },   // the price of peace: this, plus perStr for each point of the rival's strength
+      perStr: { food: 2, wood: 3 },
+      iron5: 4,   // and iron, from strength 5
+      cruelK: 1.6,   // a cruel rival asks this much more
+      refuseGrudge: 2,   // a cruel rival with this much grudge sells no peace: a counter-offer instead (double the iron)
+      yes: { bold: .45, wary: .75, sly: .6, cruel: .3 },   // the chance a rival takes half-price terms, by trait (halved while they hold a grudge)
+      answer: .3,   // ASK FOR TERMS is answered after this much of a day (always within the day)
+      burn: { watch: 2.5, perStr: .35, night: .7, few: 1.3, many: .7 },   // BURN is a small party against the watch, not the garrison: the watch is worth watch plus perStr for each point of the rival's strength (by night, times night); a party of three or fewer counts few times, of six or more many times
+      help: { n: 2, food: 20, wood: 30, iron: 6 }   // after a second sack a House you are sworn to sends n soldiers, or this cart
+    },
+    riftQuiet: .5   // (9.9) days after a shadow rift opens in which no warden's raid starts: the dark is busy elsewhere (63-director.js, 85-moon.js)
+  },
+  //
+  // ---- the riders, the rivals and their borders (brief 4.10: 63-director.js, 7-raids.js hEnvoy, 24-realm-ui.js) ----
+  //
+  envoy: {
+    // a rider asks for tribute ahead of a raid on its way to you (never the first raid, never from the cowed or those at
+    // peace): from strength `str`, with this chance by trait, at most once every `gap` days, `after` ticks into their
+    // march. The price: wood and food, each base plus so much a point of strength, and iron from strength 5; paying
+    // turns the band back and buys `days` days of peace
+    tribute: { str: 2.5, p: { bold: .5, wary: .35, sly: .45, cruel: .6 }, gap: 2, after: 150, wood: [10, 3], food: [6, 2], iron5: 4, days: 3 },
+    part: { now: .5, due: 2 },   // PART NOW: this share of the price now, the rest due in `due` days (unpaid then, the peace is broken)
+    iron: 4,   // PAY IN IRON: one iron for this much of the wood and food asked (from the iron store only)
+    time: { days: 1, more: .25 },   // ASK FOR TIME: the band turns back, and the rider comes again in `days` days asking this much more
+    cowed: { iron: [8, 1], food: [6, 2], wood: [10, 2], days: 4 },   // after a crushing defeat they pay YOU: base plus so much a point of strength, and ask for this many days of peace
+    peace: { days: 4, iron: 10 },   // peace offered by a rival you have beaten (twice, after the raid; or once, ahead of their next band): its days, and the cart of iron that seals it
+    peaceFor: 2,   // a rider owed with an offer of peace is dropped once this many days have gone by without it (the moment has passed)
+    rival: { cost: 10, road: 2.2, ease: 1 },   // an envoy to a rival (R > HEARTHS): its silver; out and home in this many times the road's length; how much of their grudge it talks away
+    house: .75,   // sworn to the House that rides with a rival, their peace costs this much of the price: the House speaks for you
+    border: { r: 320, again: 1800 },   // the ring drawn round a rival's hall this far past its walls; inside it, a warning (again only after this many ticks outside it)
+    why: 8,   // reasons for a grudge kept with the town (the context line names the latest)
+    // (9.6: 89-peace.js) peace that lasts, and lords that fall
+    again: 2,   // after a truce ends (or since their last offer of peace), a rival beaten this many more times sends a rider offering peace again
+    eve: .6,   // the evening before a truce ends, how far past dawn the day is when it is said ("Ilse's peace ends at dawn"): .6 is dusk
+    lord: { str: 1, band: .75 },   // a lord carried off the field: their hall's strength falls this much at once, and their next band (not a probe or thieves) comes this much of its size
+    heart: { downs: 3, days: 8, gift: 2 },   // a lord carried off this many times loses heart: their next rider offers a long peace (days, and the peace's cart of iron) or tribute (the cowed rider's gift, times gift, and peace.days)
+    yield: { str: 1.5, beat: 2 }   // a rival whose lord lies abed yields their hall, if you will have it, while their strength is this or less (a hall manned by its strength: 17-sites.js hSiteComp), and once they have been beaten at your gate `beat` times (the owner's choice: one beating made it a day-7 windfall in a third of the scripted runs)
+  },
+  //
+  // ---- the war table's parties (brief 4.11, 4.14: 18-wartable.js) ----
+  //
+  war: {
+    showPct: 1,   // the chance in a hundred beside the word wherever a party's odds are told: as they go, on the road, and in the telling
+    folk: { work: 1.5, seen: 1.5 },   // one of your folk sent to SCOUT: so much longer at the looking; and so much likelier to be seen (they run for it: never cut down, but fewer places are named)
+    scoutGoal: 5,   // the early goal SCOUT THE COUNTRY: this many regions on the war table (or one scouting party home)
+    wear: { k: .45, most: .6, gate: .3, str: .3 }   // a party thrown back still wears the place down: at least one of those holding it (k times the odds' ratio of them, at most `most`); a stronghold's gate loses this share; a rival this much strength
+  },
+  //
+  // ---- the map on M, the war table one tab over (brief 6.8, 6.13: 16-hearth/97-map.js) ----
+  //
+  map: {
+    zoom: [.5, 1, 2, 3],   // the map's scales, in screen pixels for each tile of the country (16 world pixels): the wheel and the + / - buttons step through them
+    at: 2,   // the scale the map opens at, the first time (an index into zoom): near enough to see the town's roads
+    rumours: 3,   // pins for the nearest places folk tell of (a spell or rune found there, from the SPELLS and RUNES pages), at most this many
+    walls: 1800,   // ticks the minimap's walls blink, with "the walls are wider" under it, after the walls move out
+    news: 6,   // pins on the war table for places WORD ON THE ROAD named that are still in fog, at most this many
+    riftNear: 300,   // world pixels: a word of the road this near an open shadow rift wears no pin of its own (the rift's mark is there)
+    here: 120,   // world pixels: a place nearer you than this is "here" on the map's side column, not "a short way" off
+    look: 30,   // ticks between looks at how wide the walls stand: "the walls are wider" comes at most this late after they move
+    bright: .16   // how much the war table lifts the land of a region you have seen (0: as dark as the map)
+  },
+  //
+  // ---- raids with a decision in them (brief 4.9: 78-twists.js) ----
+  //
+  twists: {
+    from: 2, p: .55,   // once the town has stood this many raids, and has a wall, this share of the raids the director sends bring a twist (never the same twice running)
+    ram: { speed: .4, every: 180, share: .08, burn: 110, crew: 2, reach: 34 },   // a ram: its pace; a blow at the gate every so many ticks, each this share of the gate's whole; ticks of E at it to set it alight; the men who push it; how near you must stand to set it alight
+    grab: { n: 2, far: 900, short: 40, pace: .62, folk: 5, reach: 12, at: 900, most: 1500 },   // snatchers: how many; how far down the road past the gate they must get with someone (or as near it as the ground lets them); how far short of that their way out stops, wherever the nearest ground lies; the carrier's pace (laden: the warden runs about 1.9, so a chase is a fair one); only from a town of more than `folk` people; how near they must get to take someone; they slip in at the far gate once the band is this near its own; ticks they look before they give it up
+    site: { n: 3, hold: 1800, r: 150, see: 1500, near: 420 },   // a band sent at a holding outside the walls: how many; ticks they must stand at it with none of yours near to take it; how near counts; how near the watch has word of them; how near the warden must come to meet them on the road
+    duel: { at: 640, yield: .25, stand: 230, take: .33, far: 900, meet: 160, ask: 600, wait: 1800 }   // a champion's challenge: the band halts this far from the gate; a fighter yields at this share of their health; where the champion waits (past the gate); what losing costs (this share of the food and wood); a warden further than this from the champion, once met, has walked away from it; how near to him the fight begins; ticks the challenge waits for a free moment to be asked; ticks he waits for you before the band comes on
+  },
+  //
+  // ---- orders that end (16-hearth/6-army.js, 16-squads.js) ----
+  // quietR, quietT: an order ends when no foe has been within quietR of the squad for quietT ticks; farR, farT: or when the
+  // warden has been further than farR from it for farT ticks
+  orders: {
+    quietR: 250, quietT: 1200,   // an order ends when no foe has been within quietR pixels of the squad for quietT ticks (20 s)
+    farR: 500, farT: 600,   // ...or the warden has been further than farR from it for farT ticks (10 s); nearer than farR it falls back to you, else to its posts
+    leash: 600,   // past this many pixels beyond the land, a squad on FOLLOW asks once whether to come (or goes home)
+    waitR: 150,   // a soldier out of bed waits in the town while the squad's anchor is further than this past the land
+    guardR: 200,   // struck, you are defended by every soldier within this of you, whatever their order
+    // a place on the war table is "watched", and no party is sent to it (you are to lead them), while it is awake and the
+    // warden is within its edge + warden, or one of yours is within its edge + ours: at the place, not at a post in the
+    // town a way off (was 260, which kept the war table from ever hunting a den near the town's edge)
+    watch: { warden: 440, ours: 120 }
+  },
+  //
+  // ---- the army: wounds, the fallen, recruits and squads (16-hearth/6-army.js, 80-wounds.js, 81-muster.js) ----
+  //
+  army: {
+    wound: {
+      won: 6000,   // ticks abed for a soldier carried home from a fight that was won (100 s at 1x: WOUNDED 1:40 on the strip)
+      lost: 14400,   // ...and from one that was lost: a raid that sacked the town or was paid off, or a fall of the warden's (4 min)
+      spread: .15,   // each wound runs this much longer or shorter, at random, so a squad does not stand up all on one tick
+      healer: .5,   // with a healer's hut in the town a wound lasts this much of that
+      hp: .6,   // up again, they stand at this much of their health and mend the rest on their feet
+      raid: 1,   // 1: while a raid is on nobody gets out of bed by themselves (the clock stands still), unless the wounded are called to arms
+      call: { hp: .45, worse: .25 }   // called to arms: they stand at this much of their health, and one who falls again while still hurt is this much likelier to die
+    },
+    down: {
+      t: 1200,   // ticks a fallen soldier lies before their fate is settled (20 s at 1x; was 540)
+      reach: 40,   // how near the warden must be to bind them (E), in pixels (was 28)
+      keep: 16,   // a bind under way holds this much further out, so a shove from a passing soldier does not break it
+      hold: 50,   // ticks of E it takes to bind them
+      pause: 60,   // their time stands still while the warden is within this of them
+      stretch: .5,   // each more of yours down at once slows every fallen soldier's time by this much (two down: half as long again)
+      ring: 45,   // ticks between the red rings that go out from where one lies
+      drag: { foe: 40, near: 160, dist: 90, pace: .7 }   // with no foe within foe of a fallen friend, a soldier within near of them drags them dist pixels out of the fight at pace (RALLY: whatever is near)
+    },
+    squad: { room: 4 },   // a recruit with no squad chosen joins the first squad with anyone in it and fewer than this (or a third of the barracks' room, if more)
+    follow: { far: 80, pace: 1.6 },   // a soldier on FOLLOW more than far pixels from their place in the march hurries at pace (times their speed) to catch up
+    post: { r: 250, leash: 360 },   // a squad at its post goes after any foe within r of the post, outside the walls or in, and goes back after (out on the road, from leash away)
+    drill: { every: 70, spread: 50 },   // a recruit drilling at the yard strikes the straw man every so many ticks, give or take half of spread
+    onCall: 1,   // call to arms (8.2): once a drill yard stands, the town keeps this many hands free for TRAIN while the army has room
+    toYard: { pace: .55, most: 2400 }   // one trained from wherever they stood walks to the yard at pace (pixels a tick, as the town walks), and drills when there; one still on the way after most ticks is there
+  },
+  //
+  // ---- what is said on the screen, and when (16-hearth/68-messages.js) ----
+  //
+  // ---- the nights (16-hearth/69-first-hour.js) ----
+  night: {
+    first: { wolves: 2, edge: 110, byDay: 2 },   // the first dark with the fire lit: so many wolves come to the light's edge (this far past the land), up to this day of the town
+    rest: { k: 40, most: 40 },   // rest until dawn: the game runs this many ticks a frame (the night goes by in seconds), everything moving with the clock
+    warm: { every: 10, hp: 1.5, away: .35, whole: .17 }   // with no foe near and no blow for a while you mend: this much every so many ticks by a lit fire at home (the warmth mark on your health), and away, below half health, this much, and above half whole (3.3: on to full, about 1 a second. 15-warden.js)
+  },
+  //
+  // ---- told plainly: the night's changes to the store, a visitor's wares, the names of the roads (8.9, 8.12:
+  // 16-hearth/87-morning.js, 57-visitors.js, 49-wayside.js) ----
+  told: {
+    // morning: from dusk (the light down to dusk, as the town's work stops) to dawn each change to the store is counted
+    // by where it came from. At dawn, or at the first look after it (nothing open, not resting, nothing at the warden),
+    // a MORNING card tells the night, one line a kind of goods, its parts adding up to the change: only when more than
+    // the usual came (a deed, the town's new standing, a raid); the fire's wood, the folk's work, what they ate and what
+    // you did yourself are the usual. wait: ticks the card waits after that first look (behind any banner or card)
+    morning: { dusk: .3, wait: 60 },
+    // visit: the mark over whoever has come up the road, while they are in the town: it bobs bob pixels, once every
+    // period ticks
+    visit: { bob: 2, period: 48 },
+    // road: a place within near pixels of a road is told apart by it on THE ROAD ('the barrow by the old road')
+    road: { near: 72 },
+    // travel: the war table's TRAVEL HERE (to a lit waystone, or a place THE ROAD goes) is offered while the warden
+    // stands where the road can be taken: on the town's ground, within stone pixels of a lit waystone, or within site
+    // pixels of the edge of a place of theirs
+    travel: { stone: 80, site: 40 }
+  },
+  //
+  // ---- THE REALM's talk, led by what touches you (16-hearth/24-realm-ui.js hRealmLead. Brief 6.14) ----
+  realmLead: {
+    hit: 1   // a hearth whose gate broke within this many of the realm's days leads the talk (it is weaker while it mends)
+  },
+  msg: {
+    early: 600,   // a town's first so many seconds of play: in them no more than `layers` layers of words stand at once
+    layers: 2,   // the layers of words that may stand at once in those minutes (the banner, the fire's words, a toast, the news)
+    stale: 600,   // a toast older than this many ticks (10 s) when its turn comes is dropped: the chronicle keeps it
+    now: 300,   // (5.10) a toast of something as it happens (the council has learned a thing) goes ahead of the others, and is dropped if it cannot start within this many ticks (5 s): never told late. The feed has it at once
+    toast: 300,   // how long a toast stands, in ticks of the game's clock (not in frames drawn)
+    gap: 40,   // the pause between one banner and the next, in ticks
+    bannerMin: 120,   // (4.8) a banner stands at least this long (2 s) before a card waiting behind it takes its place
+    stay: 600,   // (4.8) a card that stays until it is closed (a siege won, what a stronghold opened) has its clock held here
+    regGo: 25,   // (4.8) a region's name up fewer ticks than this (still fading in) when a banner of something done comes is let go
+    deedFold: 120,   // a deed won within this many ticks of a banner is written under the banner instead of on a toast of its own
+    deedMerge: 90,   // two deeds within this many ticks of each other share one toast
+    sayStale: 1800,   // the fire's words wait at most this long (30 s) for their turn before they are dropped
+    spellWait: 2700,   // the first spell's lesson waits for the first building to be laid out, or this long (45 s) at most
+    dockNames: 10800,   // after the dock gains a button, it keeps every button's name this long (3 min) even where they are cramped
+    hint: 2,   // a hint about a tool the warden has (salves, the emberkin, the bolt, a second field, the Houses) is given this often per town at most
+    bannerStale: 600,   // (8.14) a banner waiting its turn longer than this many ticks (10 s of the game's clock) is let go when its turn comes: the moment has moved on, and the chronicle has it
+    cardWait: 40   // (8.14) a raid's card comes up this many ticks after its end (it once waited behind a banner of the same words for 150)
+  },
+  //
+  // ---- what E is for, when more than one thing is in reach (6.7: 15-warden.js hNearPick) ----
+  //
+  prompt: {
+    goal: 24,   // a thing within this many pixels of where the task at hand points comes first: the goal's own action beats the road
+    close: 20,   // a second thing in reach is named under the prompt (tap: it, or hold: it) when it counts no more than this many pixels further than the first
+    banked: 120   // after your pack goes into the store, E at the hearth opens its card for this long (2 s), never the night's rest: a press meant to put the pack down does one thing. (8.12: E at the hearth never takes the road at all: THE ROAD is on the hearth's card, and the war table's TRAVEL HERE)
+  },
+  //
+  // ---- the HUD telling the truth (6.10: 8-panels.js, 15-warden.js, 91-builders.js) ----
+  //
+  hud: {
+    danger: { r: 170, near: 70, hurt: 180 },   // the day is held at 1x only by a foe within r that knows you are there: one coming at you, one within near, a band that has seen you, or a blow from a foe within hurt ticks. Calm beasts and game never
+    trail: 160,   // a squad following you more than this many pixels back says FOLLOWING, so far BACK on its strip instead of WITH YOU
+    salve: 240,   // H with no salve left says so over you, at most once in this many ticks
+    night: 90,   // the line saying what the town does by night is read again every so many ticks
+    noFood: 1200   // once the food has run out, the stores on the top bar keep NO FOOD's room this many ticks (20 s) after, so they do not jump to and fro as a trickle comes in and is eaten
+  },
+  //
+  // ---- the chronicle and the news (6.11: 35-ledger.js hLog, 1-hearth.js hSay, 18-wartable.js hNews) ----
+  //
+  log: {
+    merge: 12,   // a line said again on the same day while it is among the chronicle's newest so many lines is folded into it ("(×16)") and comes back to the top
+    most: 120,   // the chronicle keeps this many lines; past it the oldest go
+    gap: 600,   // a line said again on the same day within this many ticks (10 s) of the last time is folded into it wherever it stands: a warning said over and over is one line
+    life: 330,   // how long a line stands in the news at the top left, in ticks (said again while it stands, it comes back to the top instead of standing twice)
+    long: 900,   // the great hints (the tents to burn, a hall that could be answered now) stand this long there (15 s), the newest of them the last line to give way
+    keep: 60,   // QUESTS, IMPORTANT keeps this many lines (deaths, gates, raids, strongholds), saved with the town
+    news: 12   // the war table's WORD ON THE ROAD keeps this many lines (it kept 8: a busy day pushed a raid off it)
+  },
+  //
+  // ---- gathering out in the country (16-hearth/15-warden.js, 10-country.js) ----
+  //
+  gather: {
+    reach: 36,   // how near a log, a stone or a bush the warden must stand to take from it, in pixels
+    mark: 60,   // within this of the warden a thing that can be gathered shows its glint and its key
+    back: 1.5,   // days before fallen wood within home of the hearth lies there again: the near forest keeps giving
+    home: 700,   // how far from the hearth counts as near home
+    wreck: 420,   // one wrecked cart is laid along the start road within this of the hearth, for early iron
+    drop: 44,   // the ring about the fire where the pack empties itself (shown while the pack holds anything)
+    door: 30   // and about a store's door
+  },
+  //
+  // ---- what the store takes in and gives out, and the words before it runs short (16-hearth/90-flow.js: brief 5.5, 5.6, 5.16, 5.17) ----
+  //
+  flow: {
+    // a line in the feed when wood or food would run out within days at the day's rate (a day and a half: at the BEACON,
+    // whose fire eats 18 a day, the first word comes with 20-odd wood left; never twice in again ticks: a quarter of a
+    // day); eve: the clock at which the fire's night is reckoned (dusk); look: ticks between looks
+    warn: { days: 1.5, again: 9000, eve: .62, look: 300 },
+    full: 7200,   // 'the store is full' is said at most once in this many ticks (two minutes): it was said at every pass of the store
+    haul: { most: 12, out: [300, 240], fell: [200, 200] },   // a yard's hand carries at most this much at a time (as it was: the walk is most of a trip, so a smaller load only carries less home), and is out at the trees for out[0] and up to out[1] more ticks (was 420 and 420): from a camp of two, a bundle every ten seconds or so, and fells a tree for fell[0] and up to fell[1] more (was 420 and 420)
+    yard: { lumber: 1.5 },   // a yard's work against what its level says: woodcutters bring in half again (two hands at a camp: 120 wood a day, the fire at its third level takes 13)
+    away: { t: 3000, min: 3 },   // 'while you were out': said when the warden comes home after this many ticks off the land, if at least min came in
+    near: { r: 400, log: 2, stone: 1, every: 1200 },   // the near wood: at least log logs and stone stones with something left in them lie within r of the town's edge, looked at every so many ticks by day
+    staples: { g: ['wood', 'food', 'stone'], n: 20 },   // the realm's market always has a lot of n of each of these for sale at the realm's price
+    hunt: { r: 240, leash: 360, pace: 1.8, t: 720, grip: 90 },   // (r was 150, leash 320, pace 1.45: a stag bolts from the warden at 112 and runs 90, so the hound never saw it, nor caught it before the leash) a hound at heel runs down game within r of the warden, never further than leash from them, at pace times its walk, giving up after t ticks, and once at its heels it has it by the leg: grip ticks at half its pace
+    hungry: .5,   // hungry hands work at this pace: every yard but the fields, so that hunger cannot feed on itself
+    trait: { barren: { berry: .5 }, oldgrowth: { berry: 1.5, log: 1 }, bounty: { berry: 1.5 } }   // what the world's own traits do in the town's country: berry, berries a pick (times); log, wood more a load
+  },
+  //
+  // ---- walking into things (16-hearth/12-units.js) ----
+  //
+  move: {
+    unstick: 18,   // ticks of no headway with a direction held before the warden is nudged free (about 0.3 s)
+    nudge: 2.5   // how far the nudge moves them, in pixels, along the thing they are held by
+  },
+  //
+  // ---- beasts you can read and beat (16-hearth/17-sites.js, 16-squads.js, 71-danger.js) ----
+  //
+  beasts: {
+    bite: { wind: 14, rec: 16, wolf: 1.25 },   // a bite's wind-up and recovery, in ticks (14 is long enough to see and guard: it gets its mark on the ground); wolf: a grey wolf's bite, times a bite's harm
+    chase: 480,   // a pack that is not at its own den gives up once you are this far from where it rose: backing off works
+    guard: .3,   // of a bite taken on the guard (not parried), this much still gets through: jaws bruise through a guard, a blade is turned
+    dart: {
+      every: 32,   // ticks from one wolf being sent in to the next. One crouches at a time; it waits, crouched, until the one before has bitten
+      crouch: 18,   // ticks a wolf crouches, still and facing you, before it darts: the tell
+      run: 85,   // ticks a dart lasts once it is off, at most: in, one bite, and back to the ring
+      hop: [2.2, 8],   // after its bite the wolf hops back this fast (pixels a tick) for this many ticks: punish it by meeting it, or by a parry
+      ring: 50,   // how far round you the pack circles while it waits its turn
+      den: .5   // standing in their own den, the next is sent this much sooner (they come quicker, still one at a time)
+    },
+    commit: 1,   // 1: a wolf on its dart is committed to its bite: a light blow does not stop it (a parry, or a heavy blow, does). Meeting one trades blows
+    charge: { low: .3, after: 1500 },   // all of them at once only when bold, once you are under low of your health, or after this long (at their own den they come quicker instead: dart.den)
+    limp: { at: .25, pace: .72 },   // a wild beast under at of its health limps at pace times its speed (a wolf then runs slower than you walk)
+    growl: 210,   // how near you come to a calm pack before it growls a warning (it only wakes nearer, at its own wake distance)
+    tag: 320,   // how near a calm band shows its tag over it ('3 WOLVES: HARD for you'), before it has seen you
+    eyes: .3   // how dark the night must be before beasts' eyes shine in it
+  },
+  //
+  // ---- a soldier's death (16-hearth/67-fallen.js) ----
+  //
+  // ---- the bell, rung for what is a real threat (16-hearth/94-threats.js; 43-defence.js rings it. Brief 5.19) ----
+  //
+  bell: {
+    min: 3,   // beasts of the wild, roused and inside the walls at once, before the bell is rung for them (fewer: the watch deals with them)
+    again: 3600,   // ticks (60 s) before anything the bell was rung for can start it again
+    clear: 600,   // ticks with nothing left to ring for before the all clear
+    every: 20,   // ticks between looks along the street
+    calm: 240,   // ticks a calm beast may stand inside the walls before the watch walks it out
+    out: 420,   // how far past the gate it is walked, in pixels
+    turn: .25,   // the chance it turns on whoever walks it out instead, and is fought
+    escort: 200   // how near a squad at its post must be to go with it to the gate
+  },
+  //
+  // ---- what a cleared den holds (16-hearth/95-dens.js, 17-sites.js hSiteLoot. Brief 5.11) ----
+  //
+  dens: {
+    food: { wolf: [8, 3], boar: [10, 4], bear: [14, 5] },   // food: [at a den of level 0, more for each level]
+    hide: { wolf: [2, 1], boar: [2, 1], bear: [3, 2] },   // hides, for a hide lining (explore.works.lining): the same way
+    charm: .6,   // the chance of a bone charm among the bones
+    trinket: .3,   // the chance of something a traveller carried in, and did not carry out
+    trinkets: ['blueprint', 'grimoire', 'runeshard', 'silverleaf'],   // what it may be (finds with their own use in THE TOWN, FINDS)
+    near: 20,   // the search reaches the whole clearing; anything else to do nearer than this to you comes first
+    hint: 90   // ticks between two 'hold' reminders, when E is let go before a held thing is done
+  },
+  //
+  // ---- upgrades you can see (16-hearth/96-seen.js, 21-economy.js, 46-trees.js. Brief 5.9) ----
+  //
+  seen: {
+    early: { lamps: { wood: 30, stone: 10 }, packs: { wood: 25, food: 15 } },   // learned at the fire before there is a moot hall, at these prices (no iron yet)
+    fire: 2,   // the hearth's level the elders need to sit round it for that
+    lamps: 2,   // LAMPLIGHTERS: lamps along the road past each end of the street, lit at dusk with the rest
+    gap: 64   // and how far apart they stand
+  },
+  death: {
+    squad: 12,   // morale lost by everyone in the dead soldier's squad
+    town: 4,   // and by every other soldier
+    card: 60,   // how long the death card waits before it can be closed, in ticks
+    recent: 12   // a newcomer never takes the name of one of this many of the most recent dead
+  },
+  //
+  // ---- (5.20) a gate mended (16-hearth/7-raids.js, 91-builders.js) ----
+  //
+  gate: {
+    quiet: 600,   // a gate mends by itself (a piece of wood for every 20) once nothing has struck it for this many ticks
+    mendNight: 1,   // 1: it mends at night too, while no foe is within foeR of it (0: by day only, as it was)
+    foeR: 300,   // the foe that near a gate keeps it from mending in the dark
+    handMend: .012,   // the warden holding E at a gate mends this share of the whole gate a second (hung again, a quarter, in about 20 s)
+    handR: 44,   // how near the gate the warden must stand to mend it by hand
+    build: [0, 30, 60, 90],   // seconds a gate of that level takes to raise with a full crew of folk at it (8.7: laid out, then built by hand)
+    least: 20,   // a gate never goes up faster than this many seconds, however many hands are at it (8.7)
+    hands: 2,   // folk who go to raise a gate laid out, by day and with no raid on (8.7)
+    bump: 45,   // ticks the warden pushes into the palisade before a small mark says where the way through is (8.7)
+    postern: { every: 200, w: 14 }   // a small door in the north and south palisade every this many pixels from the middle, this wide: shut while a raid is on (8.7)
+  },
+  //
+  // ---- the jobs board: who works where is the player's to say (16-hearth/92-people.js: brief 5.3, 5.4, 5.13, 5.21) ----
+  //
+  hands: {
+    to: 'need',   // where a newcomer goes in a new town, or one saved before the board: 'need' (to the first yard on the list with an open place, as it always was: a town that runs itself) or 'free' (they stand free until moved)
+    feed: ['food', 'wood'],   // the trades that feed the town, food and the fire's wood: a red line on the board when nobody works one, and their last hands are never taken unasked (2.13)
+    follow: { ease: .14, stop: 24 },   // the eye that follows one of the town: the share of the way it closes each tick of the game (as the view on the warden: 6.2, it was each frame), and how far the warden walks, in pixels, before it lets go
+    pick: 4,   // a press this many pixels outside a building's edge still opens its card (5.13: a field is a thin row of crops)
+    self: 14,   // but within this many pixels of the warden it is a blow: one stood on the drill yard's ground in front can still strike
+    front: { barracks: 24 },   // the ground in front of a building that a press takes for it: the drill yard's straw men stand there (81-muster.js hYardSpot)
+    lean: 1   // 1: while the pointer is on a building the view stops leaning after it, so the building holds still under it to be pressed (5.13)
+  },
+  //
+  // ---- the goals, and the names they use (16-hearth/93-goals.js) ----
+  //
+  goals: {
+    camp: { iron: 4 },   // the campfire's deed pays this much iron besides its stone: the first iron, with nothing to fight for (5.14)
+    wreck: { near: 300, from: 200, y: [140, 236], iron: 4, far: 1600 },   // a wrecked cart is laid within near of the hearth (no nearer than from, between these heights) where a country has none there; iron: what SEARCH THE WRECK asks for; far: how far off a wreck is still pointed at for iron
+    hands: .5,   // a goal says the warden's hands are better spent elsewhere once the town brings in all it still wants within this much of a day (5.15)
+    keep: 16,   // how many goals' high marks are kept (what each has shown, so that it never goes back: 5.18)
+    spent: 12,   // how many of the last prices paid are kept, to say where a goal's things went
+    dusk: .48   // the first evenings, from this time of the clock (dusk falls at .54), a warden out of the town is told to be home by dark
+  },
+  //
+  // ---- words, tips and numbers a player can read (6.3, 6.4, 6.6: 16-hearth/20-ui.js, 8-panels.js, 35-ledger.js) ----
+  //
+  readable: {
+    tipGap: 3,   // a tip moved off the pointer stands this many pixels clear of its panel, or of the thing pointed at
+    tipBig: .25,   // a press-box over this share of the screen is a backdrop (a panel's body, the world): a tip may lie over it
+    tipOnIt: 50,   // what it costs a place for a tip to lie over the thing pointed at, or under the pointer: only where nothing else will do
+    tipCol: 8,   // a button or row in another column than the thing pointed at counts this many times over, for a tip that would cover it
+    tipNext: 8,   // the row under the thing pointed at, in its own column, counts this many times over: it is read next (those above are read)
+    tipIn: .3,   // what lying wholly inside its own panel costs a tip (a card's tip had rather stand over the world, clear of the card's words)
+    tipMinW: 212,   // in a panel a tip's lines wrap to the width of the thing pointed at, or this many pixels if that is narrower (the 200 its lines are written to, and its margins: a line is never broken twice)
+    rawDp: 3,   // a number written with this many places after the point is a raw one, and is rounded before it is shown (hNumTidy)
+    popMin: 1,   // a gain smaller than this makes no pop over the world (the store still takes it; the top bar shows it when it adds up)
+    newsMost: 6,   // the most lines one line of news may take in the column; a longer one waits in the chronicle (never cut)
+    newsWide: 280,   // a line of news that will not fit the column whole is tried this wide before it is left to the chronicle
+    arrowW: 150,   // the arrow at the screen's edge toward the goal: its words (the goal's whole name, and how far) wrap at this width
+    shrink: .74,   // a line that would not fit is drawn smaller, down to this share of its size, before it is wrapped (and it is never cut)
+    barMin: 30,   // a goal's bar is never shorter than this beside its counter: a counter that would leave it less stands on a line of its own
+    alsoMost: 2   // the goal card's "also:" line (what comes after the task at hand) shows only when it fits whole in this many lines
+  },
+  //
+  // ---- plans: a town builds only what it has learned how to build (phase U: 16-hearth/98-craft.js) ----
+  //
+  craft: {
+    // how much of a deed teaches the plan that comes of it
+    deed: {
+      stone: 12,   // stone broken with your own hands: the stonecutters' yard
+      ore: 9,   // ore dug with your own hands: the prospect pit
+      iron: 8,   // iron in the store and on your back at once: the bloomery (the wreck on the road and the campfire's deed give 8 between them)
+      foe: 3,   // foes felled by your own hand: the drill yard, where no bandit palisade stands to be scouted
+      scout: 1,   // the bandit palisade scouted: the drill yard, and the palisade and gate
+      raid: 1,   // a raid seen off: the watch platform (and the palisade and gate)
+      den: 1,   // a den of beasts made quiet: the kennel
+      rekindle: 1,   // the old border brazier rekindled: border braziers of your own
+      fire3: 1,   // or a great fire, where no old brazier stands
+      folk: 5,   // people in the town, soldiers counted: the longhouse
+      fields: 2,   // fields standing: the well
+      salve: 2,   // salves boiled at the hearth: the healer's hut
+      builds: 6,   // buildings standing (lanterns, fires and trimmings not counted): the carpenter's hut
+      hamlet: 1,   // the town a hamlet: paving, fences, benches and flowers
+      spells: 3,   // spells known: the alchemist's tower
+      runes: 1   // a rune learned: the runestone
+    },
+    days: [1, 1, 1, 1.5, 2, 2, 2, 2, 2],   // days for the town to work a plan out by the fire with no blueprint, by the fire level its building asks
+    show: 3,   // how many plans not yet known BUILD names at once (the goal's, and the one being worked out, always)
+    showNarrow: 2,   // the same on a phone held upright, where BUILD is one column: day 1 stays one page
+    ahead: 1,   // a plan is named only when its building asks a fire at most this many levels above the town's
+    first: 1,   // the first ruin, barrow or old mine made quiet always holds this many lost blueprints (after it, explore.ruin.blueprint's chance)
+    hold: 1   // a stronghold taken: this many lost blueprints out of its vault
+  },
+  // ---- the settings (7.4; 10-interface/8-settings.js) ----
+  settings: {
+    master: .45,   // how loud the game is at VOLUME 100% (it was .45, written into audioInit)
+    volStep: .1,   // the step of the VOLUME slider
+    // TEXT AND UI SIZE: the picture is drawn as for a window this many times the real one, and shown at the real size
+    // (so SMALL fits more on the screen, LARGE makes every word and button bigger). A phone already draws for a bigger
+    // window than it has: there the setting scales what it aims for
+    ui: { small: 1.2, normal: 1, large: .85 },
+    least: [330, 300]   // LARGE stops here: the least the menus are drawn across and down, in their own pixels (a phone held upright has 360 across at NORMAL)
+  },
+  // ---- two wardens in one town (7.6; 10-interface/8-settings.js togetherOn) ----
+  together: {
+    // hearth: whether the hearth game shows PLAY TOGETHER (the title's board and the pause menu's row). It was put away
+    // while a guest was only sent the town's books; a town is now truly shared (16-hearth/98-together.js: one store, one
+    // day, each other's wardens, the same foes), so it is offered. ?together=0 on the page's address puts it away again
+    hearth: true,
+    // (9.10; 12-playing-together/2-game-codes.js sigDark) PLAY TOGETHER, after this many ms with no message board answering,
+    // says co-op can't connect from this network, and stops dialing the boards
+    giveUp: 10000,
+    retry: 300000   // ...which are then tried again only on TRY AGAIN, or once in this many ms (five minutes)
+  },
+  // ---- under a finger (7.2; 10-interface/1-menus-and-hud.js hit, 14-main/3-touch.js) ----
+  touch: {
+    min: 44,   // the least a thing a finger must hit measures each way, in CSS pixels of the phone's screen
+    most: 6,   // WHICH? offers no more than this many things at once (the nearest the finger)
+    thumbDead: 14,   // the ORDERS button: a thumb slid less than this far (in the menus' pixels) has chosen no order yet
+    thumbTap: 20,   // ...and let go within this many ticks with no order chosen, it was a tap: the orders open to be touched
+    bannerLow: .4   // (7.3) on a phone the big words stand under the cards, but no lower than this part of the way down the screen
+  },
+  // ---- a frame in time (7.7; 16-hearth/98-strips.js, 01-core/1-core.js drawText) ----
+  perf: {
+    // strip: the country's standing things kept as pictures, a band of ground at a time. h: how deep a band is, in world
+    // pixels (it must divide 256: a band lies in one row of the country's squares). pad: how far past the view each side a
+    // strip is painted, so that a walk does not paint it again at every step. make: how many strips may be painted in one
+    // frame. least: a band with fewer things than this is drawn one by one (a strip would cost more than it saves).
+    // keep: frames a strip not drawn is kept. on: false draws everything one by one, as before.
+    // unit: how far each side of where it stands a figure is taken to reach (and twice its own radius more); big: a figure
+    // of a greater radius than this has its whole band drawn one by one. most: a stretch to be drawn one by one that is
+    // wider than this share of the view has the whole band drawn so
+    strip: { on: true, h: 32, pad: 192, make: 3, least: 4, keep: 600, unit: 48, big: 12, most: .7 },
+    // p95: the most a frame's drawing may take, in milliseconds, for 19 frames in 20 at 1280x720 (the suite measures it)
+    p95: 20,
+    lights: 72,   // the most lights cut out of the night in one frame: past it, those furthest from the middle of the view wait
+    fx: 160   // the most sparks, puffs and flashes alive at once (it was 160, written into hFx)
+  }
 };

@@ -35,7 +35,7 @@ const seasonCap = night => seasonOn() && SEASON().k === 'ashrest' && night ? 1 :
 function tickYear(dc) {
   if (WORLD.arena || DIM) return;
   const d0 = worldDays(), s0 = floor(d0 / SEASON_DAYS) % 4; G.days = d0 + dc; const s1 = seasonI();
-  if (s1 !== s0 && G.state === 'play' && !G.cine) { const S = SEASONS[s1]; G.banner = { text: S.n, sub: S.sub, t: 0 }; sfx('quest', 0); G.dirty = true; }
+  if (s1 !== s0 && G.state === 'play' && !G.cine) { const S = SEASONS[s1]; G.banner = { text: S.n, sub: WORLD.hearth ? hSeasonSub(S.k) : S.sub, t: 0 }; sfx('quest', 0); G.dirty = true; }   // (in the Hearth the banner says what the season changes there: 16-hearth/1-hearth.js)
   const w = G.wx;
   if (w) { w.t--; w.a = w.t > 240 ? min(1, w.a + .004) : max(0, w.a - .0045); if (w.t <= 0 && w.a <= 0) { G.wx = null; if (!netGuest()) G.wxT = 3600 + frand(5400); } return; }
   if (netGuest() || G.state !== 'play') return;

@@ -70,8 +70,12 @@ function hComboTick() {
 }
 
 // ---------------- drawing ----------------
-// on the ground, under everyone (14-view.js, after the witch's marks). A foe's own blow is not marked round it: it is
-// read off the foe, as it winds up. Only a set piece, a blow that lands on the ground some way off, shows where
+// on the ground, under everyone (14-view.js, after the witch's marks)
+// a captain's great blow, drawn again over everything that lies or stands in the yard, so the bodies of a long fight do not
+// hide it (3.5. 14-view.js calls it after the figures)
+function hTeleOver(c, al) { const T = BALANCE_CONFIG.combat.tele; for (const m of HCOMBO.marks) if (m.by && m.by.boss) hTeleShape(c, m.k, m.x, m.y, m.a || 0, m.r, m.arc || 1, m.w || 16, clamp(1 - m.t / max(1, m.T), 0, 1), m.col || T.heavyCol, T.alpha * .7); c.globalAlpha = 1; }
+// (a foe's own blow is not marked round it: it is read off the foe, as it winds up. Only a set piece, a blow that lands on
+// the ground some way off, shows where. 63-calm.js)
 function hTeleMarks(c, al) {
   const T = BALANCE_CONFIG.combat.tele; HCOMBO.al = al;
   for (const m of HCOMBO.marks) hTeleShape(c, m.k, m.x, m.y, m.a || 0, m.r, m.arc || 1, m.w || 16, clamp(1 - m.t / max(1, m.T), 0, 1), m.col || T.heavyCol, T.alpha * 1.2);

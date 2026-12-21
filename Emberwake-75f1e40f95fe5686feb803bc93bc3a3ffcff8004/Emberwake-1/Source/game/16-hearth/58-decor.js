@@ -106,7 +106,7 @@ function hPaveWhy(o) {
   const k = C.k[o], x = hTileX(o), y = hTileY(o);
   return !hOnClaim(x, y) ? 'outside the land' : k !== HK.grass && k !== HK.road ? (k === HK.wood ? 'trees stand there: clear them first' : 'not on that ground')
     : hPaveUnder(x, y) ? 'something stands there'
-    : (S.life ? S.life.pave.length : 0) >= P.most ? P.most + ' squares are paved: that is the most' : S.stock.stone < P.stone ? 'not enough stone' : '';
+    : (S.life ? S.life.pave.length : 0) >= P.most ? P.most + ' squares are paved: that is the most' : hStockN('stone') < P.stone ? 'not enough stone' : '';
 }
 // pave the square of the ground at (x, y), or lift it (undo). Gives how many changed
 function hPaveAt(x, y, undo) {
@@ -115,7 +115,7 @@ function hPaveAt(x, y, undo) {
   if (undo) { if (!HFREE.pave.has(q)) return 0; HFREE.pave.delete(q); L.pave = L.pave.filter(v => v !== r); hAdd('stone', P.back); hWearLvSet(q); sfx('ui'); hDirty(); return 1; }
   if (HFREE.pave.has(q)) return 0;
   if (hPaveWhy(o)) { if (HFREE.sndT < TOWN.t) { HFREE.sndT = TOWN.t + 30; sfx('deny'); } return 0; }
-  S.stock.stone -= P.stone; HFREE.pave.add(q); L.pave.push(r); hWearLvSet(q); if (HFREE.sndT < TOWN.t) { HFREE.sndT = TOWN.t + 6; sfx('place'); } hDirty(); return 1;
+  S.stock.stone = max(0, S.stock.stone - P.stone); HFREE.pave.add(q); L.pave.push(r); hWearLvSet(q); if (HFREE.sndT < TOWN.t) { HFREE.sndT = TOWN.t + 6; sfx('place'); } hDirty(); return 1;
 }
 // a paved square drawn into the worn ground's picture: setts in courses, four pixels deep and five long, each course set
 // over by three, in the stone's own shades (laid out on the country's grid, so that squares side by side run on)

@@ -48,7 +48,8 @@ function hNatChunk(cx, cy) {
 function hNatList(list, x0, x1, y0, y1) {
   const C = HC; if (!C.k) return; hNatFresh();
   const i0 = max(0, floor((x0 - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((x1 - C.x0) / 256)), j0 = max(0, floor((y0 - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((y1 - C.y0) / 256));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of hNatChunk(i, j)) if (t[1] > x0 && t[1] < x1 && t[0] > y0 && t[0] < y1) list.push([t[0], 4, t]);
+  const BH = BALANCE_CONFIG.perf.strip.h, Y0 = C.y0;   // (a tuft is drawn just before the band of ground BH deep that its root is on: after all that stands behind that band, before all that stands on it, so a quiet band of trees is still one picture: 98-strips.js)
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of hNatChunk(i, j)) if (t[1] > x0 && t[1] < x1 && t[0] > y0 && t[0] < y1) list.push([Y0 + floor((t[0] - Y0) / BH) * BH - 1e-6, 6, t]);   // (6: a tuft. 4 and 5 are the strips' own)
 }
 // a tuft, as it stands now (14-view.js asks, among everything else): swaying; shaken and going down; flat; getting up
 function hNatDraw(c, t) {

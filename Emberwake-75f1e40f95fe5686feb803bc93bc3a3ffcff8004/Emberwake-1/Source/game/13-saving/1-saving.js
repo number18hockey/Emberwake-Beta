@@ -6,7 +6,7 @@
 //  Worlds belong to an account: a name and a password kept in this
 //  browser. Each account has its own list of worlds.
 // ============================================================
-const SAVE = { db: null, uid: null, list: [], busy: false, pending: null, status: 'local', note: '' };
+const SAVE = { db: null, uid: null, list: [], busy: false, pending: null, status: 'local', note: '', api: false, revisions: {} };
 // form: 'list' | 'create' | 'look'; loginId: the row chosen in the ledger; msg: {text, kind} for the board; err: a field's
 // complaint by its key; show: the password shown as typed; worlds: how many worlds each account keeps (read on entry);
 // dimT: when a wrong password dimmed the lantern
@@ -22,6 +22,7 @@ const accountId = () => ACCOUNT.active ? ACCOUNT.active.id : 'none';
 const dpath = (k, owner = accountId()) => 'data/users/' + SAVE.uid + '/accounts/' + owner + '/' + k;
 const profileKey = k => 'ew2.p.' + accountId() + '.' + k;
 const profilePath = (id, k) => 'ew2.p.' + id + '.' + k;
+function onlineSaveAvailable() { return typeof ONLINE !== 'undefined' && !!ONLINE.token && !!ONLINE.profileId && ACCOUNT.active && ACCOUNT.active.id === ONLINE.profileId && typeof accountApi === 'function'; }
 function readAccountProfiles() { try { const a = JSON.parse(LS.get('ew2.accounts') || '[]'); return Array.isArray(a) ? a.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string') : []; } catch (e) { return []; } }
 function writeAccountProfiles() { return LS.set('ew2.accounts', JSON.stringify(ACCOUNT.profiles)); }
 function accountBoot() {
@@ -169,6 +170,21 @@ function accountSaveProfile() {
     ACCOUNT.active.skin = G.skin; ACCOUNT.active.hat = G.hat; ACCOUNT.active.trail = G.trail | 0;
     writeAccountProfiles();
   }
+  if (onlineSaveAvailable()) accountApi('profile', { skin: G.skin | 0, hat: G.hat | 0 }).catch(async e => {
+    console.warn('Could not sync the player look:', e.message);
+    if (e.status !== 400 && e.status !== 403) return;
+    try {
+      const remote = await accountApi('profile');
+      if (!onlineSaveAvailable()) return;
+      G.skin = clamp(remote.profile.equipped.skin | 0, 0, SKINS.length - 1);
+      G.hat = clamp(remote.profile.equipped.hat | 0, 0, 3);
+      ACCOUNT.active.skin = G.skin; ACCOUNT.active.hat = G.hat;
+      writeAccountProfiles();
+      accountSay('That look is not unlocked on your Emberwake account yet.', 'warn');
+    } catch (restoreError) {
+      console.warn('Could not restore the account look:', restoreError.message);
+    }
+  });
   if (typeof brProfile === 'function' && typeof brSaveProfile === 'function') {
     const p = brProfile(); p.equipped = { skin: G.skin | 0, hat: G.hat | 0, trail: G.trail | 0 }; brSaveProfile(p);
   }
@@ -185,6 +201,30 @@ function saveBoot() {
   if (!ACCOUNT.active) return;
   const owner = accountId();
   SAVE.list = readLocalIndex(); sortWorlds();
+  SAVE.db = null; SAVE.uid = null; SAVE.api = onlineSaveAvailable(); SAVE.revisions = {}; SAVE.note = '';
+  if (SAVE.api) {
+    SAVE.status = 'syncing';
+    accountApi('worlds').then(result => {
+      if (accountId() !== owner || !Array.isArray(result.worlds)) return;
+      for (const meta of result.worlds) {
+        if (!meta || typeof meta.id !== 'string') continue;
+        SAVE.revisions[meta.id] = meta.revision | 0;
+        const i = SAVE.list.findIndex(local => local.id === meta.id);
+        if (i < 0) SAVE.list.push(Object.assign({}, meta, { cloud: true }));
+        else if ((meta.savedAt || 0) > (SAVE.list[i].savedAt || 0)) SAVE.list[i] = Object.assign({}, meta, { cloud: true });
+        else SAVE.list[i].cloud = true;
+      }
+      sortWorlds(); writeLocalIndex(); SAVE.status = 'cloud'; SAVE.note = '';
+      brSyncProfile(owner); ffaSyncProfile(owner);
+    }).catch(error => {
+      if (accountId() === owner) {
+        SAVE.status = 'local';
+        SAVE.note = 'Cloud sync unavailable; this browser still has your local worlds.';
+        console.warn('Could not load cloud worlds:', error.message);
+      }
+    });
+    return;
+  }
   try {
     if (!(window.claude && window.claude.use)) return;
     Promise.all([window.claude.use('user'), window.claude.use('db')]).then(async ([user, db]) => {
@@ -203,7 +243,7 @@ function saveBoot() {
 }
 function sortWorlds() { SAVE.list.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)); }
 // (a world of the game's other branch says so, and still names your hat: that branch puts on the hat a world names when it opens one)
-function worldMeta() { return Object.assign({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, e: embers(), v: 6, endless: 1, savedAt: Date.now(), played: round(G.played), gcode: WORLD.gcode || '', land: WORLD.land || 1, dimv: WORLD.dimv || '' }, WORLD.fork ? { fork: 1, hat: G.hat | 0 } : null, WORLD.hearth ? { hearth: 1 } : null); }
+function worldMeta() { return Object.assign({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, e: embers(), v: 6, endless: 1, savedAt: Date.now(), played: round(G.played), gcode: WORLD.gcode || '', land: WORLD.land || 1, dimv: WORLD.dimv || '' }, WORLD.fork ? { fork: 1, hat: G.hat | 0 } : null, WORLD.hearth ? { hearth: 1, day: typeof HS !== 'undefined' && HS ? HS.day | 0 : 0, tier: typeof hTierLv === 'function' && typeof HS !== 'undefined' && HS ? hTierLv() : 0, fire: typeof HS !== 'undefined' && HS ? HS.fire | 0 : 0, way: typeof HS !== 'undefined' && HS && HS.mode || 'classic' } : null); }   // (day, tier: the title's CONTINUE says where you left it. 10-interface. 9.7: fire and way too, for the title's line and YOUR TOWNS)
 function snapshotWorld() {
   const p = G.p;
   return Object.assign(worldMeta(), {
@@ -231,15 +271,26 @@ function saveWorld(quiet) {
   const okLocal = LS.set(profileKey('w.' + WORLD.id), JSON.stringify(data));
   const i = SAVE.list.findIndex(m => m.id === WORLD.id); if (i < 0) SAVE.list.unshift(meta); else SAVE.list[i] = Object.assign(SAVE.list[i], meta);
   sortWorlds(); writeLocalIndex(); G.dirty = false; G.saveT = 0;
-  if (SAVE.db) { SAVE.pending = { data, owner: accountId(), worlds: SAVE.list.map(m => Object.assign({}, m)) }; if (!SAVE.busy) pumpSaves(); }
+  if (SAVE.db || SAVE.api) { SAVE.pending = { data, owner: accountId(), worlds: SAVE.list.map(m => Object.assign({}, m)) }; if (!SAVE.busy) pumpSaves(); }
   if (WORLD.hearth && ONLINE && ONLINE.token && ONLINE.role) onlineSaveTown(data);
-  if (!quiet) G.savedNote = { t: 0, ok: okLocal || !!SAVE.db };
+  if (!quiet) G.savedNote = { t: 0, ok: okLocal || !!SAVE.db, syncing: !!SAVE.api };
 }
 async function pumpSaves() {
   SAVE.busy = true;
-  while (SAVE.pending && SAVE.db) {
+  while (SAVE.pending && (SAVE.db || SAVE.api)) {
     const pending = SAVE.pending, data = pending.data, owner = pending.owner; SAVE.pending = null;
     try {
+      if (SAVE.api) {
+        if (accountId() !== owner || !onlineSaveAvailable()) continue;
+        const result = await accountApi('worlds/save', { snapshot: data, revision: SAVE.revisions[data.id] || 0 });
+        SAVE.revisions[data.id] = result.revision | 0;
+        const meta = pending.worlds.find(world => world.id === data.id); if (meta) meta.cloud = true;
+        if (accountId() === owner) {
+          SAVE.status = 'cloud'; SAVE.note = '';
+          if (G.state === 'play' && WORLD.id === data.id) G.savedNote = { t: 0, ok: true, cloud: true };
+        }
+        continue;
+      }
       const mods = data.mods || '', parts = []; for (let i = 0; i < mods.length; i += 180000) parts.push(mods.slice(i, i + 180000));
       for (let k = 0; parts.length > 1 && k < parts.length; k++) await withTimeout(SAVE.db.doc(dpath('w-' + data.id + '-m' + k, owner)).set({ s: parts[k] }), 15000);
       await withTimeout(SAVE.db.doc(dpath('w-' + data.id, owner)).set(Object.assign({}, data, { mods: parts.length > 1 ? '' : mods, mparts: parts.length > 1 ? parts.length : 0 })), 15000);
@@ -247,6 +298,17 @@ async function pumpSaves() {
       await withTimeout(SAVE.db.doc(dpath('index', owner)).set({ worlds: pending.worlds.map(l => { const c = Object.assign({}, l); delete c.cloud; return c; }) }), 15000);
       if (accountId() === owner) SAVE.status = 'cloud';
     } catch (e) {
+      if (SAVE.api) {
+        if (accountId() === owner) {
+          SAVE.status = e && e.status === 409 ? 'conflict' : 'local';
+          SAVE.note = e && e.status === 409
+            ? 'This world changed on another device. Reopen it before syncing.'
+            : 'Cloud save failed; your local copy is still available.';
+          if (G.state === 'play' && WORLD.id === data.id) G.savedNote = { t: 0, ok: true, cloud: false };
+          console.warn('Could not sync world to the account:', e && e.message ? e.message : e);
+        }
+        continue;
+      }
       const c = e && e.code; if (accountId() === owner) SAVE.status = c === 'quota_exceeded' ? 'cloud full' : 'local';
       if (c === 'invalid_argument' || c === 'revoked' || c === 'not_granted' || c === 'quota_exceeded') SAVE.db = null;
     }
@@ -263,7 +325,15 @@ async function loadWorldData(id) {
     local = JSON.parse(raw || 'null');
   } catch (e) { }
   let remote = null;
-  if (SAVE.db) {
+  if (SAVE.api) {
+    try {
+      const saved = await accountApi('worlds/' + encodeURIComponent(id));
+      remote = saved && saved.snapshot ? saved.snapshot : null;
+      if (saved && Number.isInteger(saved.revision)) SAVE.revisions[id] = saved.revision;
+    } catch (e) {
+      if (!e || e.status !== 404) console.warn('Could not load the cloud world:', e && e.message ? e.message : e);
+    }
+  } else if (SAVE.db) {
     try {
       const s = await withTimeout(SAVE.db.doc(dpath('w-' + id, owner)).get(), 9000);
       if (s && s.exists) {
@@ -281,7 +351,11 @@ function deleteWorld(id) {
   // to remove. The world goes first and the list is written after it, so that in a full store the list has the room just freed)
   if (accountId() === 'guest' || LS.get(profileKey('w.' + id)) === null) LS.del('ew2.w.' + id); LS.del(profileKey('w.' + id)); writeLocalIndex();
   const worlds = SAVE.list.map(l => Object.assign({}, l));
-  if (SAVE.db && m) (async () => {
+  if (SAVE.api && m) (async () => {
+    try { await accountApi('worlds/delete', { worldId: id }); delete SAVE.revisions[id]; SAVE.note = ''; }
+    catch (e) { SAVE.note = 'Could not remove the cloud copy; it may appear again after sync.'; console.warn(SAVE.note, e && e.message ? e.message : e); }
+  })();
+  else if (SAVE.db && m) (async () => {
     try {
       const s = await withTimeout(SAVE.db.doc(dpath('w-' + id, owner)).get(), 9000); const n = s && s.exists ? (s.data().mparts || 0) : 0;
       for (let k = 0; k < n; k++) await SAVE.db.doc(dpath('w-' + id + '-m' + k, owner)).delete();

@@ -80,8 +80,42 @@ function hWayPick(W, R, bio, no) {
 function hWayKind(p) {
   if (p.tmp) return p.k; const n = hWayRec(p)[2];
   if (p.kk && p.kn === n) return p.kk; p.kn = n;
-  return p.kk = hWayPick(BALANCE_CONFIG.travel.kinds[min(3, p.ring)], mulberry32((p.seed * 31 + n * 7919) | 0), p.bio);
+  return p.kk = hWayPick(BALANCE_CONFIG.travel.kinds[min(3, p.ring)], mulberry32((p.seed * 31 + n * 7919) | 0), p.bio, hWayQuietReg(p.reg) ? BALANCE_CONFIG.travel.quiet.kinds : null);
 }
+// ---------------- the quiet road (2.11) ----------------
+// the stone nearest the hearth (null with no stones laid)
+function hWayFirst() { const C = HC; if (!C.way || !C.way.stones.length) return null; if (C.way.first === undefined || !C.way.stones[C.way.first]) { let b = -1, bd = 1e9; for (const s of C.way.stones) { const d = hypot(s.x - hMid(), s.y - 184); if (d < bd) { bd = d; b = s.id; } } C.way.first = b; } return C.way.stones[C.way.first] || null; }
+// whether the quiet road's rule holds now: the town in its first days, the first stone not yet lit
+function hWayQuietOn() { const Q = BALANCE_CONFIG.travel.quiet, f = hWayFirst(); return !!(Q && f && HS && HS.way && !HS.way.lit[f.reg] && hTownDay() <= Q.days); }
+// whether a region's roads are the quiet road: the hearth's own and the first stone's, while the rule holds
+function hWayQuietReg(reg) { if (!hWayQuietOn()) return false; const f = hWayFirst(), home = HC.regs.find(r => r.home); return reg === f.reg || (home && reg === home.id); }
+// whether a place is in the quiet country: in one of its regions, and not inside a hostile place (a den, barrow or camp
+// walked into is woken, quiet or not)
+// the quiet road, for those who would come at one of yours (2.11): a band of the country (a den's pack, a barrow's husks,
+// a camp's outlaws, a stronghold's garrison or its bowmen, a band met on the road) is no enemy of one of yours who stands
+// on the quiet ground, until it is struck, or walked into (hWayQuietAt). A raid's people, and the wolves of the first
+// night, are not bound by it. u: the one looking; o: the one looked at. Asked for every pair that is near (hHostile), so
+// the ground is read once a tick for each body looked at
+function hWayQuietSpare(u, o) {
+  if (hRingSpare(u, o)) return true;   // (5.12: and the first ring about the town, whatever the day: 94-threats.js)
+  if (u.team === 0 || o.team !== 0 || u.raid || u.night1 || !HS || !HS.way) return false; const q = u.sq, Q = BALANCE_CONFIG.travel.quiet; if (!Q) return false; const t = HU.t;
+  if (q && (q.raid || q.night1)) return false;
+  if ((u.hurtT && t - u.hurtT < Q.provoked) || (q && q.hurtT && t - q.hurtT < Q.provoked)) return false;   // (struck lately: roused)
+  if (o.qT !== t) { o.qT = t; o.qAt = hWayQuietAt(o.x, o.y); } return o.qAt;
+}
+// the ground about every den, barrow and camp not yet dealt with, as far as a body walking by would wake it, and a
+// little further (poke + skirt): the way-finder keeps yours out of it where it can (hPath, 10-country.js). Made once, and
+// again when a place is cleared
+function hWayDanger() {
+  const C = HC; if (!C.k || !HS || !HS.land) return null; const live = C.sites.filter(s => (s.kind === 'den' || s.kind === 'barrow' || s.kind === 'camp') && !hLandOf(s).c), key = live.map(s => s.id).join(',');
+  if (C.dz && C.dzKey === key) return C.dz; const Q = BALANCE_CONFIG.travel.quiet, dz = new Uint8Array(C.tw * C.th);
+  for (const s of live) {
+    const R = s.r + Q.poke + Q.skirt, i0 = max(0, floor((s.x - R - C.x0) / 16)), i1 = min(C.tw - 1, floor((s.x + R - C.x0) / 16)), j0 = max(0, floor((s.y - R - C.y0) / 16)), j1 = min(C.th - 1, floor((s.y + R - C.y0) / 16));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (hypot(C.x0 + i * 16 + 8 - s.x, C.y0 + j * 16 + 8 - s.y) < R) dz[j * C.tw + i] = 1;
+  }
+  C.dz = dz; C.dzKey = key; return dz;
+}
+function hWayQuietAt(x, y) { const C = HC; if (!hWayQuietOn() || !hInCountry(x, y)) return false; const r = hRegAt(x, y); if (!r || !hWayQuietReg(r.id)) return false; const k = BALANCE_CONFIG.travel.quiet.poke; for (const s of C.sites) if ((s.kind === 'den' || s.kind === 'barrow' || s.kind === 'camp') && hypot(s.x - x, s.y - y) < s.r + k) return false; return true; }
 
 // ---------------- laid out with the country ----------------
 function hWayMake() {
@@ -102,13 +136,18 @@ function hWayMake() {
     for (let i = 0; i < 8; i++) { const a = i * PI / 4, X = x + cos(a) * r * .8, Y = y + sin(a) * r * .6, kk = hInCountry(X, Y, 8) ? C.k[hTileOf(X, Y)] : HK.water; if (kk === HK.water || kk === HK.bridge || kk === HK.rock) return false; }
     return clear(x, y, r, 30);
   };
-  // the waystones: on the verge of a road by each region's crossroads (or failing that, anywhere open near it)
+  // the waystones: on the verge of a road by each region's crossroads (or failing that, anywhere open near it), and
+  // clear of every den, barrow and camp by travel.stone.clear (2.11: a stone is safe ground. Where no such spot is
+  // found the nearest open one is taken as before)
+  const hostile = C.sites.filter(q => q.kind === 'den' || q.kind === 'barrow' || q.kind === 'camp'), room = (x, y) => { let m = 1e9; for (const q of hostile) m = min(m, hypot(q.x - x, q.y - y) - q.r); return m; };
   for (const reg of C.regs) {
-    if (reg.home) continue; let got = null;
-    for (const verge of [1, 0]) for (let d = 30; d <= (verge ? 330 : 520) && !got; d += 12) {
+    if (reg.home) continue; let got = null, best = -1e9;
+    // (the verge of a road first, open ground near the crossroads failing that; of what is found, the spot with the most
+    // room from the hostile places: the first quiet one on the verge, else the best there is)
+    for (const verge of [1, 0]) { for (let d = 30; d <= (verge ? 330 : 520) && !(got && best >= T.stone.clear); d += 12) {
       const n = max(1, round(d * TAU / 30)), a0 = R() * TAU;
-      for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, x = round(reg.cx + cos(a) * d), y = round(reg.cy + sin(a) * d * .8); if (hRegAt(x, y) === reg && ground(x, y, 26, verge)) { got = [x, y]; break; } }
-    }
+      for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU, x = round(reg.cx + cos(a) * d), y = round(reg.cy + sin(a) * d * .8); if (hRegAt(x, y) !== reg || !ground(x, y, 26, verge)) continue; const m = room(x, y); if (m > best) { best = m; got = [x, y]; } if (m >= T.stone.clear) break; }
+    } if (got && best >= T.stone.clear) break; }
     if (got) stones.push({ id: stones.length, reg: reg.id, x: got[0], y: got[1], r: 26, seed: (R() * 997) | 0, stone: 1 });
   }
   // the places by the roads: one every so often along each, out from its edge, the sides taken in turn
@@ -140,10 +179,7 @@ function hWayMake() {
   // C.wildG), and what lay to be gathered under it is out of reach
   const all = stones.concat(spots);
   for (const p of all) {
-    for (let j = floor((p.y - p.r - C.y0) / 16); j <= floor((p.y + p.r * 1.7 - C.y0) / 16); j++) for (let i = floor((p.x - p.r - C.x0) / 16); i <= floor((p.x + p.r - C.x0) / 16); i++) {
-      if (i < 0 || j < 0 || i >= C.tw || j >= C.th) continue; const o = j * C.tw + i, k = C.k[o];
-      if ((k === HK.wood || k === HK.marsh) && hSanctOpen(p, C.x0 + i * 16 + 8, C.y0 + j * 16 + 8)) C.k[o] = HK.grass;
-    }
+    hSanctOpenTiles(p, 1);
     for (const n of C.nodes) if (!n.cz && hypot(n.x - p.x, n.y - p.y) < p.r * .9) n.cz = 1;
   }
   C.wildG = (C.wildG || []).concat(all.map(p => ({ x: p.x, y: p.y, r: p.r, way: 1 })));
@@ -249,12 +285,12 @@ function hWayNear(put) {
   // the waystones: lit, or the road from them
   for (const s of C.way.stones) {
     if (abs(s.x - u.x) > 80 || abs(s.y - u.y) > 80) continue;
-    if (!S.way.lit[s.reg]) { const c0 = T.stone.cost, lack = hSanctLack(c0); put(s.x, s.y + 10, 34, { label: lack ? 'light the waystone: wants ' + hSanctCost(c0) : 'light the waystone (' + hSanctCost(c0) + ')', ref: 'waystone' + s.id, hold: lack ? 0 : T.stone.hold, h: 30, act: () => hWayLight(s) }, -6); }
+    if (!S.way.lit[s.reg]) { const c0 = hWayCost(s), lack = hSanctLack(c0), foe = hFoeAware(u, 260); put(s.x, s.y + 10, 34, { label: foe ? 'the waystone: not with foes this near' : lack ? 'light the waystone: wants ' + hSanctCost(c0) : 'light the waystone (' + hSanctCost(c0) + ')', ref: 'waystone' + s.id, hold: lack || foe ? 0 : T.stone.hold, h: 30, tough: 1, grey: !!(foe || lack), why: 1, act: () => hWayLight(s) }, -6); }   /* (why: its words say what it waits on, so it is still named under another prompt: 15-warden.js hNearPick) */
     else put(s.x, s.y + 10, 34, { label: 'take the road from the waystone', ref: 'waytravel' + s.id, h: 30, act: () => hTravelOpen({ k: 'stone', id: s.reg, x: s.x, y: s.y + 26 }) }, -6);
   }
   // the hearth, and a place of yours, are where a journey can start as well
-  if (S.fire > 0 && hypot(u.x - hMid(), u.y - (HPLAN.fire + 8)) < 44) put(hMid(), HPLAN.fire + 8, 44, { label: 'take the road from the hearth', ref: 'travel:home', h: 30, act: () => hTravelOpen({ k: 'home', x: hMid() + 16, y: HPLAN.fire + 30 }) }, 12);
-  for (const s of C.sites) { if (abs(s.x - u.x) > 600 || abs(s.y - u.y) > 600) continue; const a = hTravelSiteAt(s); if (abs(a[0] - u.x) > 50 || abs(a[1] - u.y) > 50 || !hTravelSiteOk(s)) continue; put(a[0], a[1], 40, { label: 'take the road from ' + hSiteName(s), ref: 'travel:site' + s.id, h: 26, act: () => hTravelOpen({ k: 'site', id: s.id, x: a[0], y: a[1] }) }, 8); }
+  // (the hearth: E there opens its card, where TAKE THE ROAD is; never the road itself, 8.12. 69-first-hour.js hHearthNear)
+  for (const s of C.sites) { if (abs(s.x - u.x) > 600 || abs(s.y - u.y) > 600) continue; const a = hTravelSiteAt(s); if (abs(a[0] - u.x) > 50 || abs(a[1] - u.y) > 50 || !hTravelSiteOk(s)) continue; put(a[0], a[1], 40, { label: 'take the road from ' + hTravelFromName({ k: 'site', id: s.id }), ref: 'travel:site' + s.id, h: 26, act: () => hTravelOpen({ k: 'site', id: s.id, x: a[0], y: a[1] }) }, 8); }
 }
 function hWayWagon(p) {
   const T = BALANCE_CONFIG.travel.wagon, o = { wood: hWayN(T.wood), food: hWayN(T.food), iron: hWayN(T.iron, p) }; if (Math.random() < T.ember) o.ember = 1 + (Math.random() < .5 ? 1 : 0); if (Math.random() < T.relics) o.relics = 1;
@@ -274,8 +310,8 @@ function hWayVein(p) {
 function hWayRune(p) {
   const T = BALANCE_CONFIG.travel.rune, u = HU.cmd, W = HS.witch, boon = ['swift', 'sight', 'mend'][(p.seed + hWayTimes(p)) % 3]; hWaySet(p, 2);
   if (W) W.ess = min(hEssMax(), W.ess + T.ess); sfx('rite', 0); hFx('ring', p.x, p.y - 10, { life: 24, r: 26, col: '#8ff5c8' }); G.dirty = true;
-  if (boon === 'swift' && u) { u.haste = HU.t + T.swift; G.banner = { text: 'THE RUNE OF THE ROAD', sub: 'your feet are lighter for a while', t: 0 }; hSay('The rune flares once and goes dark. Your legs feel lighter.', '#8ff5c8'); }
-  else if (boon === 'sight') { if (typeof hFogReveal === 'function') hFogReveal(p.x, p.y, T.sight); for (const R of HC.regs) if (!HS.seen[R.id] && hypot(R.cx - p.x, R.cy - p.y) < T.sight) HS.seen[R.id] = 1; G.banner = { text: 'THE RUNE OF SIGHT', sub: 'the country about it is on your map', t: 0 }; hSay('For a moment you see the country about you as a bird would. It stays with you.', '#8ff5c8'); }
+  if (boon === 'swift' && u) { u.haste = HU.t + T.swift; G.banner = { text: 'THE RUNE OF THE ROAD', sub: 'your feet are lighter for a while', t: 0 }; hChron('The rune flares once and goes dark. Your legs feel lighter.', '#8ff5c8'); }
+  else if (boon === 'sight') { if (typeof hFogReveal === 'function') hFogReveal(p.x, p.y, T.sight); for (const R of HC.regs) if (!HS.seen[R.id] && hypot(R.cx - p.x, R.cy - p.y) < T.sight) HS.seen[R.id] = 1; G.banner = { text: 'THE RUNE OF SIGHT', sub: 'the country about it is on your map', t: 0 }; hChron('For a moment you see the country about you as a bird would. It stays with you.', '#8ff5c8'); }
   else { if (u) u.hp = u.maxhp; hSay('The rune is warm under your hand. Your wounds close.', '#8ff5c8'); }
   return false;
 }
@@ -400,6 +436,7 @@ function hWayWhat(u) {
   if (S.drop && hypot(S.drop.x - u.x, S.drop.y - u.y) < 200) return 'pack';
   for (const p of C.way.spots) if (abs(p.x - u.x) < T.see && abs(p.y - u.y) < T.see && hypot(p.x - u.x, p.y - u.y) < T.see && hWaySt(p) < 2) return hWayKind(p);
   for (const p of HWAY.tmp) if (hWaySt(p) < 2 && hypot(p.x - u.x, p.y - u.y) < T.see) return p.k;
+  for (const k in HWAY.live) { const V = HWAY.live[k]; for (const w of V.units) if (!w.dead && !w.gone && abs(w.x - u.x) < T.see && abs(w.y - u.y) < T.see && hypot(w.x - u.x, w.y - u.y) < T.see) return V.k; }   // (a patrol that has walked up the road to you is met, wherever it set out from)
   for (const s of C.way.stones) if (abs(s.x - u.x) < 200 && abs(s.y - u.y) < 200 && hypot(s.x - u.x, s.y - u.y) < 200) return 'waystone';
   if (W) for (const p of C.wild || []) if ((W.wild[p.id] | 0) < 2 && hypot(p.x - u.x, p.y - u.y) < p.r + 140) return 'wild:' + p.k;
   for (const s of C.sites) { if (abs(s.x - u.x) > s.r + 220 || abs(s.y - u.y) > s.r + 220 || hypot(s.x - u.x, s.y - u.y) > s.r + 220) continue; const L = S.land[s.id]; if ((L && L.own) || hSiteHeld(s).length) return 'site:' + s.kind; }
@@ -415,26 +452,41 @@ function hWayPulse(u) {
   let what = hWayWhat(u); if (!what && (!s0 || moved < L.move)) what = 'still';   // (standing about is not exploring: the clock waits)
   if (what) { if (t - HWAY.beat > 60 || what !== HWAY.last) { HWAY.log.push([t, what, t - HWAY.beat]); if (HWAY.log.length > 60) HWAY.log.shift(); } HWAY.beat = t; HWAY.last = what; HWAY.tset = 0; return; }
   if (!HWAY.tset) { HWAY.tset = 1; HWAY.tgt = round((L.aim[0] + Math.random() * (L.aim[1] - L.aim[0])) * 60); }
-  if (t < HWAY.tryT || HWAY.tmp.length >= L.cap) return;
   const quiet = t - HWAY.beat, v = moved / max(1, t - s0[0]), a = atan2(u.y - s0[2], u.x - s0[1]), ca = cos(a), sa = sin(a);
+  // how far ahead is just out of sight, the way the warden is going (nothing is ever put down in view)
+  const vw = TOWN.vw || 320, vh = TOWN.vh || 180, edge = min(abs(ca) > .01 ? vw / 2 / abs(ca) : 1e9, abs(sa) > .01 ? vh / 2 / abs(sa) : 1e9), dist = clamp(edge + L.pad, L.near, L.far);
+  // the gap all but run out (what was put down was missed, or nothing could be put down): one is put down just out of
+  // sight, now, whatever else is still coming, so that the rule holds: nothing quiet for longer than the gap. (It is
+  // timed from that distance, not from the nearest allowed: the nearest is in view going east or west, where nothing
+  // may be put down, and a force that waited for it came too late)
+  const leadNear = max(0, dist - T.see) / max(.2, v) * 1.15 + 60, force = quiet >= T.gap[1] * 60 - leadNear - 15;
+  if (!force && (t < HWAY.tryT || HWAY.tmp.length >= L.cap)) return;
+  // (room made: the oldest missed one taken back; failing that, the farthest out of sight that nobody is at, met and left
+  // or not: eight passed by and left lying must not stop the road from giving more)
+  if (force && HWAY.tmp.length >= L.cap) { let old = HWAY.tmp.find(p => p.tmp && !p.met && !HWAY.live[p.id] && hWaySt(p) < 2);
+    if (!old) { const vl = TOWN.vl, vt = TOWN.vt, vw = TOWN.vw, vh = TOWN.vh; let od = -1; for (const p of HWAY.tmp) { if (!p.tmp || HWAY.live[p.id] || (vw && p.x > vl - 24 && p.x < vl + vw + 24 && p.y > vt - 30 && p.y < vt + vh + 40)) continue; const d = hypot(p.x - u.x, p.y - u.y); if (d > od) { od = d; old = p; } } }
+    if (!old) return; hWayClear(old, false); HWAY.tmp.splice(HWAY.tmp.indexOf(old), 1); }
   // one already put down for this stretch, not met yet and not missed (not long past when it was due, and the warden not
-  // going away from it): it is coming
+  // going away from it): it is coming (when the gap has all but run out, only one put down near then still counts)
   let wait = false;
   for (const p of HWAY.tmp) { if (!p.due || p.met || hWaySt(p) >= 2) continue; const d = hypot(p.x - u.x, p.y - u.y); p.nd = min(p.nd || 1e9, d);
     const past = d > T.see && (p.x - u.x) * ca + (p.y - u.y) * sa < -40;   // (gone by it)
-    if (t < p.due + L.late && d < p.nd + L.away && d < L.far + 300 && !past) wait = true; }
+    if (t < p.due + L.late && d < p.nd + L.away && d < L.far + 300 && !past && (!force || p.force)) wait = true; }
   if (wait) return;
-  const vw = TOWN.vw || 320, vh = TOWN.vh || 180, edge = min(abs(ca) > .01 ? vw / 2 / abs(ca) : 1e9, abs(sa) > .01 ? vh / 2 / abs(sa) : 1e9), dist = clamp(edge + L.pad, L.near, L.far);
   // met by the aim, and never so late that, missed, there would be no time for another inside the gap
-  const lead = max(0, dist - T.see) / max(.2, v) * 1.15 + 60, due = min(HWAY.tgt, T.gap[1] * 60 - lead - L.spare); if (quiet + lead < due) return;
+  const lead = max(0, dist - T.see) / max(.2, v) * 1.15 + 60, due = min(HWAY.tgt, T.gap[1] * 60 - lead - L.spare); if (!force && quiet + lead < due) return;
   const p = hWayLuck(u, a, dist); if (!p) { HWAY.tryT = t + L.retry; return; }
-  p.due = t + round(max(0, p.arc - T.see) / max(.2, v) * 1.15 + 60);
+  p.due = t + round(max(0, p.arc - T.see) / max(.2, v) * 1.15 + 60); if (force) p.force = 1;
 }
 // the point dist ahead of the warden: along the road when on one (its bends followed, and at a crossing or a road's end
 // onto the road going on most nearly the same way), else straight on
 function hWayAhead(u, a, dist) {
-  const R = HC.roads; let r = null, i = 0, bd = 3600;
-  for (const q of R) { const P = q.pts; for (let k = 0; k < P.length; k++) { const dx = P[k][0] - u.x, dy = P[k][1] - u.y; if (abs(dx) > 60 || abs(dy) > 60) continue; const d = dx * dx + dy * dy; if (d < bd) { bd = d; r = q; i = k; } } }
+  const R = HC.roads, along = BALANCE_CONFIG.travel.luck.along; let r = null, i = 0, bd = 1e9;
+  // (the road going the warden's way, before a nearer one that only crosses it: a thing put down along the wrong road
+  // at a crossing is a thing never met)
+  for (const q of R) { const P = q.pts; for (let k = 0; k < P.length; k++) { const dx = P[k][0] - u.x, dy = P[k][1] - u.y; if (abs(dx) > 60 || abs(dy) > 60) continue; const d = dx * dx + dy * dy; if (d >= 3600) continue;
+    const tx = P[min(P.length - 1, k + 1)][0] - P[max(0, k - 1)][0], ty = P[min(P.length - 1, k + 1)][1] - P[max(0, k - 1)][1], al = abs((tx * cos(a) + ty * sin(a)) / (hypot(tx, ty) || 1)), s = d + (al < along ? 1e5 : 0);
+    if (s < bd) { bd = s; r = q; i = k; } } }
   if (!r) return [u.x + cos(a) * dist, u.y + sin(a) * dist];
   let P = r.pts; const tx = P[min(P.length - 1, i + 1)][0] - P[max(0, i - 1)][0], ty = P[min(P.length - 1, i + 1)][1] - P[max(0, i - 1)][1], al = (tx * cos(a) + ty * sin(a)) / (hypot(tx, ty) || 1);
   if (abs(al) < BALANCE_CONFIG.travel.luck.along) return [u.x + cos(a) * dist, u.y + sin(a) * dist];   // (crossing the road, not going along it)
@@ -498,15 +550,17 @@ function hWayClear(p, on) {
 }
 
 // ---------------- the waystones ----------------
+// what a stone asks to be lit: the nearest to the hearth its wood alone (travel.stone.first), so the road home is open from day 1
+function hWayCost(s) { const T = BALANCE_CONFIG.travel.stone, C = HC; if (!T.first || !C.way) return T.cost; let b = null, bd = 1e9; for (const q of C.way.stones) { const d = hypot(q.x - hMid(), q.y - 184); if (d < bd) { bd = d; b = q; } } return b === s ? { wood: T.cost.wood } : T.cost; }
 function hWayLight(s) {
-  const S = HS, T = BALANCE_CONFIG.travel.stone, c0 = T.cost; if (S.way.lit[s.reg]) return false;
-  if (HWD.danger) { sfx('deny'); hSay('Not with foes this near.', '#ff9a8a'); return false; }
+  const S = HS, T = BALANCE_CONFIG.travel.stone, c0 = hWayCost(s); if (S.way.lit[s.reg]) return false;
+  if (hFoeAware(HU.cmd, 260)) { sfx('deny'); hSay('Not with foes this near.', '#ff9a8a'); return false; }
   if (hSanctLack(c0)) { sfx('deny'); hSay('It wants ' + hSanctCost(c0) + ', from your pack or your store.', '#ff9a8a'); return false; }
   hSanctPay(c0); S.way.lit[s.reg] = hTownDay(); hWayKeptFix(); S.seen[s.reg] = 1; TOWN.bkey = '';
   let n = typeof hFogReveal === 'function' ? hFogReveal(s.x, s.y, T.see) : 0; for (const R of HC.regs) if (!S.seen[R.id] && hypot(R.cx - s.x, R.cy - s.y) < T.see) { S.seen[R.id] = 1; n++; }
   sfx('fire', 0); sfx('quest', 0); for (let i = 0; i < 3; i++) hFx('ring', s.x, s.y - 30, { life: 24 + i * 10, r: 30 + i * 26, col: '#ffb347' }); G.flash = max(G.flash, .2); G.flashCol = '255,179,71'; hDirty();
   const R = HC.regs[s.reg]; G.banner = { text: 'THE WAYSTONE OF ' + R.name.toUpperCase() + ' BURNS', sub: 'its roads are lit and quicker, nothing comes up out of the dark near it, and you can take the road from here', t: 0 };
-  hSay('The waystone catches. Lamps along the roads of ' + R.name + ' answer it, one after another, out into the dark.', '#ffb347'); return false;
+  hChron('The waystone catches. Lamps along the roads of ' + R.name + ' answer it, one after another, out into the dark.', '#ffb347'); return false;
 }
 // whether a point lies in the safe ground about a lit waystone (17-sites.js asks, before anything comes up out of the country)
 function hWaySafe(x, y) { if (hCampSafe(x, y)) return true; if (!HWAY.kept || !HC.way) return false; const r = BALANCE_CONFIG.travel.stone.safe; for (const s of HC.way.stones) if (HS.way.lit[s.reg] && abs(s.x - x) < r && abs(s.y - y) < r && hypot(s.x - x, s.y - y) < r) return true; return false; }   // (the coven's camp is a safe place too: 61-modes.js)
@@ -518,11 +572,19 @@ function hWayRest(u) {
     hNear(s.x, cy, T.rest, o => { if (o.team !== 0 || !hAlive(o) || o.hp >= o.maxhp || hypot(o.x - s.x, o.y - cy) > T.rest || HU.t - (o.hurtT | 0) < 120) return; o.hp = min(o.maxhp, o.hp + T.heal); if (o.onScreen && HU.t % 120 === 0) hFx('spark', o.x, o.y - 12, { life: 10 }); });
   }
 }
-// where a warden who falls near a lit waystone wakes (15-warden.js asks): by it, or null
-function hWayWakeAt(x, y) {
-  if (!HWAY.kept || !HC.way) return null; const T = BALANCE_CONFIG.travel.stone; let best = null, bd = T.wake;
-  for (const s of HC.way.stones) { if (!HS.way.lit[s.reg]) continue; const d = hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s; } }
-  return best ? hWayFreeAt(best.x + 12, best.y + 26) || [best.x + 12, best.y + 26] : null;
+// whether something hostile still holds a place close by this stone (a camp, a fort, a den...): nobody wakes at such a stone
+function hWayFoul(s) {
+  const R = BALANCE_CONFIG.fall.stoneNear;
+  for (const st of HC.sites) { if (st.kind === 'grove' || abs(st.x - s.x) > R + 500 || abs(st.y - s.y) > R + 500) continue; if (hypot(st.x - s.x, st.y - s.y) - (st.r || 0) < R && hSiteHeld(st).length) return true; }
+  return false;
+}
+// where a warden who falls near a lit waystone wakes (64-waking.js asks): by it, or null. Only a stone whose own safe
+// ground the fall was in (not travel.stone.wake, 3,200 px, as it was), nearer to the fall than the hearth is (dHome), and
+// with no hostile place still held beside it. [x, y] with the stone as .s
+function hWayWakeAt(x, y, dHome = 1e9) {
+  if (!HWAY.kept || !HC.way) return null; const T = BALANCE_CONFIG.travel.stone; let best = null, bd = min(T.safe, dHome);
+  for (const s of HC.way.stones) { if (!HS.way.lit[s.reg]) continue; const d = hypot(s.x - x, s.y - y); if (d < bd && !hWayFoul(s)) { bd = d; best = s; } }
+  if (!best) return null; const p = hWayFreeAt(best.x + 12, best.y + 26) || [best.x + 12, best.y + 26]; p.s = best; return p;
 }
 // how much quicker the road is underfoot here, for one of yours (12-units.js asks): a kept region's roads and bridges
 function hWayPace(u) { const k = HC.k[hTileOf(u.x, u.y)]; if (k !== HK.road && k !== HK.bridge) return 1; return HS.way.lit[hRegAt(u.x, u.y).id] ? BALANCE_CONFIG.travel.stone.road : 1; }
@@ -533,27 +595,80 @@ function hTravelSiteAt(s) { const K = typeof hCastleOf === 'function' ? hCastleO
 function hTravelSiteOk(s) { const S = HS; if (!S.seen[s.reg]) return false; const L = S.land[s.id], rv = s.kind === 'hold' ? hRivalOf(s) : null; return !!((L && L.own) || (rv && rv.out)) || (s.kind !== 'grove' && !!(L && L.c) && !hSiteHeld(s).length); }
 function hTravelCost(a, b) { const F = BALANCE_CONFIG.travel.fast; return min(F.most, hypot(b.x - a.x, b.y - a.y) / (F.pace * F.k) * 60 / 36000); }
 function hTravelHours(dc) { const h = dc * 24; return h < .75 ? 'under an hour' : 'about ' + round(h) + (round(h) === 1 ? ' hour' : ' hours'); }
-function hTravelFromName(F) { return F.k === 'home' ? 'the hearth' : F.k === 'stone' ? 'the waystone of ' + HC.regs[F.id].name : hSiteName(HC.sites[F.id]); }
-// where the road goes from here: the hearth, every lit waystone, every place of yours or quiet; nearest first
+function hTravelFromName(F) { if (F.k === 'site') { const d = hTravelAll().find(q => q.k === 'site' && q.id === F.id); if (d) return d.n; } return F.k === 'home' ? 'the hearth' : F.k === 'stone' ? 'the waystone of ' + HC.regs[F.id].name : hSiteName(HC.sites[F.id]); }
+// where the road goes from here: the hearth, every lit waystone, every place of yours or quiet; nearest first. Each by a
+// name no other place has (8.12: hTravelAll)
 function hTravelDests(F) {
+  return hTravelAll().filter(d => !(d.k === F.k && d.id === F.id) && hypot(d.x - F.x, d.y - F.y) > 240).map(d => Object.assign(d, { dc: hTravelCost(F, d) })).sort((a, b) => (a.k === 'home' ? -1 : 0) - (b.k === 'home' ? -1 : 0) || a.dc - b.dc);
+}
+// (8.12) every place the road could go, wherever it is taken from, each with a name no other has (so a place is called
+// the same from everywhere): the hearth, the waystone of its region, a hold by its own name; a kind's name where it is
+// the only one of its kind ('the old mine'); else with its region ('the barrow in Sallow Fell'); two of a kind in one
+// region, the one the old road runs by ('the barrow by the old road'), the rest by the side of the region each lies in
+// ('the barrow in the north of Sallow Fell'). w: what is there, said after the name where the name does not say it: who
+// the place was taken from ('husks')
+function hTravelAll() {
   const C = HC, S = HS, out = [];
   if (S.fire > 0) out.push({ k: 'home', n: 'the hearth', x: hMid() + 16, y: HPLAN.fire + 30 });
-  for (const s of C.way.stones) if (S.way.lit[s.reg]) out.push({ k: 'stone', id: s.reg, n: 'the waystone of ' + C.regs[s.reg].name, x: s.x + 12, y: s.y + 26 });
-  for (const s of C.sites) if (hTravelSiteOk(s)) { const a = hTravelSiteAt(s); out.push({ k: 'site', id: s.id, n: hSiteName(s), x: a[0], y: a[1] }); }
-  return out.filter(d => !(d.k === F.k && d.id === F.id) && hypot(d.x - F.x, d.y - F.y) > 240).map(d => Object.assign(d, { dc: hTravelCost(F, d) })).sort((a, b) => (a.k === 'home' ? -1 : 0) - (b.k === 'home' ? -1 : 0) || a.dc - b.dc);
+  for (const s of C.way.stones) if (S.way.lit[s.reg]) out.push({ k: 'stone', id: s.reg, n: 'the waystone of ' + C.regs[s.reg].name, w: hRiftByStone(s), x: s.x + 12, y: s.y + 26 });   // (9.1: the one an open rift is by says so: 84-rifts.js)
+  for (const s of C.sites) if (hTravelSiteOk(s)) { const a = hTravelSiteAt(s); out.push({ k: 'site', id: s.id, n: hSiteName(s), w: hTravelWhat(s), x: a[0], y: a[1] }); }
+  hTravelNames(out); return out;
 }
-// why the road cannot be taken now ('' if it can)
-function hTravelBar() {
-  const u = HU.cmd; if (!u || u.st === 'down' || HWD.fall) return 'Not now.';
-  if (HWD.danger || hFoeNear(u, 260)) return 'Not with foes this near. Deal with them, or get clear of them first.';
-  if (hRaidOn()) return 'A raid is on the town: there is no time for the road now.';
-  if (HDEF.on) return 'The town is standing to arms. Not now.';
+// (the qualifiers, in turn, on whatever still shares a name: the region; the old road, or the side of the region; and,
+// should two still meet, a number, so that no two are ever the same)
+function hTravelNames(D) {
+  const C = HC, groups = () => { const m = new Map(); for (const d of D) { if (!m.has(d.n)) m.set(d.n, []); m.get(d.n).push(d); } return [...m.values()].filter(g => g.length > 1); };
+  const reg = d => C.regs[d.k === 'site' ? C.sites[d.id].reg : d.id];
+  for (const g of groups()) for (const d of g) if (d.k === 'site') { d.b = d.n; d.n += ' in ' + reg(d).name; }
+  for (const g of groups()) {
+    const old = g.filter(d => d.k === 'site' && hTravelByOldRoad(C.sites[d.id])), mx = g.reduce((a, d) => a + d.x, 0) / g.length, my = g.reduce((a, d) => a + d.y, 0) / g.length;
+    if (old.length === 1) old[0].n = old[0].b + ' by the old road';
+    const rest = g.filter(d => d.k === 'site' && !(old.length === 1 && d === old[0])), side = (d, eight) => { const a = atan2(d.y - my, d.x - mx), k = eight ? 8 : 4, i = ((round(a / (TAU / k)) % k) + k) % k; return eight ? ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][i] : ['east', 'south', 'west', 'north'][i]; };
+    const four = rest.map(d => side(d, 0)), eight = new Set(four).size < four.length;
+    rest.forEach(d => { d.n = d.b + ' in the ' + side(d, eight) + ' of ' + reg(d).name; });
+  }
+  for (const g of groups()) g.forEach((d, i) => { if (i) d.n += ' (' + (i + 1) + ')'; });
+  return D;
+}
+// (a place the old road runs by: within road.near of it, the road through the town and on east and west)
+function hTravelByOldRoad(s) { const n = BALANCE_CONFIG.told.road.near; for (const R of HC.roads) if (R.hw >= 10) for (const p of R.pts) if (abs(p[0] - s.x) < n + 24 && hypot(p[0] - s.x, p[1] - s.y) < n + R.hw) return true; return false; }
+// (8.12) what is at a place the road goes, said after its name where the name does not say it: who it was taken from
+const hTravelWhat = s => { const L = HS.land[s.id]; if (s.kind === 'hold' || s.kind === 'den' || s.kind === 'camp' || s.kind === 'grove' || (L && L.own)) return ''; const k = hSiteComp(s)[0]; return !k ? '' : HRK[k] ? 'outlaws' : k === 'wolf' ? 'wolves' : k + 's'; };
+// (8.12) a place's name on THE ROAD, as wide as there is room for (up: in capitals): with what is there after it, or
+// without that; where a line beside it says the region (drop), without its region; else cut. [the words, the region
+// taken off them or '']: so a long name is never cut short where the line under it can say the rest
+const hTravelShow = d => d.n + (d.w ? ' (' + d.w + ')' : '');
+function hTravelFit(d, w, up, drop) {
+  const f = up ? s => s.toUpperCase() : s => s, fits = s => textW(f(s)) <= w, a = hTravelShow(d); if (fits(a)) return [f(a), '']; if (fits(d.n)) return [f(d.n), ''];
+  const R = drop && d.k === 'site' ? HC.regs[HC.sites[d.id].reg] : null, q = R && [' of ', ' in '].map(p => p + R.name).find(p => d.n.endsWith(p));
+  if (q) { const b = d.n.slice(0, -q.length), bw = b + (d.w ? ' (' + d.w + ')' : ''); if (fits(bw)) return [f(bw), R.name]; if (fits(b)) return [f(b), R.name]; }
+  return [touchFitLabel(f(d.n), w), ''];
+}
+// why the road cannot be taken now ('' if it can). d: where to (the road home is open in a raid: only the roads away
+// from the town are shut). Only what knows you are there counts as near: a garrison idling behind its walls does not
+function hTravelBar(d) {
+  const u = HU.cmd; if (!u || u.st === 'down' || HWD.fall || HWD.in || HWD.road) return 'Not now.';
+  if (hFoeAware(u, 260)) return 'Not with foes this near. Deal with them, or get clear of them first.';
+  if (d && d.k === 'home') return '';
+  if (hRaidOn()) return 'A raid is on the town: the only road to take now is the one home.';
+  if (HDEF.on) return 'The town is standing to arms: the only road to take now is the one home.';
   return '';
 }
-function hTravelOpen(F) {
-  if (!onlineCanBuild()) return false; const why = hTravelBar(); if (why) { sfx('deny'); hSay(why, '#ff9a8a'); return false; }
-  const D = hTravelDests(F); if (!D.length) { sfx('deny'); hSay('There is nowhere yet to take the road to: light the waystones out in the country, or take places and hold them.', '#ff9a8a'); return false; }
-  closeUI(); TOWN.cmdv = false; HARMY.wheel = null; HWAY.from = F; HWAY.dests = D; HWAY.sel = 0; UI.open = 'travel'; UI.scroll = 0; sfx('ui'); return false;
+// (to: a place to have chosen on it already, { k, id }: the war table's TRAVEL HERE, 18-wartable.js)
+function hTravelOpen(F, to) {
+  if (!onlineCanBuild()) return false; const home = { k: 'home' }, why = hTravelBar(home); if (why) { sfx('deny'); hSay(why, '#ff9a8a'); return false; }
+  let D = hTravelDests(F); const shut = hTravelBar(); if (shut) { D = D.filter(d => d.k === 'home'); if (!D.length) { sfx('deny'); hSay(shut, '#ff9a8a'); return false; } hSay(shut, '#ffd35a'); }
+  if (!D.length) { sfx('deny'); hSay('There is nowhere yet to take the road to: light the waystones out in the country, or take places and hold them.', '#ff9a8a'); return false; }
+  closeUI(); TOWN.cmdv = false; HARMY.wheel = null; HWAY.from = F; HWAY.fromN = hTravelFromName(F); HWAY.dests = D; HWAY.sel = to ? max(0, D.findIndex(d => d.k === to.k && d.id === to.id)) : 0; UI.open = 'travel'; UI.scroll = 0; sfx('ui'); return false;
+}
+// (8.12) the war table's way onto the road: where the warden could take it from as they stand ({ k, x, y } as hTravelOpen
+// takes it), or null. The hearth while they are on the town's ground; a lit waystone or a place of theirs they stand by
+function hTravelFrom() {
+  const u = HU.cmd, S = HS, C = HC, T = BALANCE_CONFIG.told.travel; if (!u || !S || !C.way) return null;
+  if (S.fire > 0 && hJobOnGround(u)) return { k: 'home', x: hMid() + 16, y: HPLAN.fire + 30 };
+  for (const s of C.way.stones) if (S.way.lit[s.reg] && hypot(s.x - u.x, s.y - u.y) < T.stone) return { k: 'stone', id: s.reg, x: s.x, y: s.y + 26 };
+  for (const s of C.sites) if (abs(s.x - u.x) < s.r + T.site && abs(s.y - u.y) < s.r + T.site && hypot(s.x - u.x, s.y - u.y) < s.r + T.site && hTravelSiteOk(s)) { const a = hTravelSiteAt(s); return { k: 'site', id: s.id, x: a[0], y: a[1] }; }
+  return null;
 }
 function hTravelClose() { if (UI.open === 'travel') closeUI(); HWAY.from = null; for (const k in pressed) pressed[k] = false; mouse.lp = mouse.rp = mouse.hp = false; mouse.l = mouse.r = false; sfx('ui'); }
 function hTravelKey(k) {
@@ -565,14 +680,16 @@ function hTravelKey(k) {
 }
 function hTravelGo() {
   const d = HWAY.dests && HWAY.dests[HWAY.sel]; if (!d) { sfx('deny'); return; }
-  const why = hTravelBar(); if (why) { sfx('deny'); hSay(why, '#ff9a8a'); return; }
+  const why = hTravelBar(d); if (why) { sfx('deny'); hSay(why, '#ff9a8a'); return; }
   hTravelClose(); hTravelTo(d);
 }
 // the journey: the day goes on as the road would take it, and you are there, with whoever follows you
 function hTravelTo(d) {
-  const u = HU.cmd, S = HS, p = hWayFreeAt(d.x, d.y, 6) || [d.x, d.y], dc = d.dc === undefined ? hTravelCost(u, d) : d.dc;
-  G.clock = (G.clock + dc) % 1; tickYear(dc);
+  // (home: by the fire, unless something is there that means harm: then the keep, or clear of them. 64-waking.js)
+  const u = HU.cmd, S = HS, W = d.k === 'home' ? hWakeHome({}) : null, p = W ? [W.x, W.y] : hWayFreeAt(d.x, d.y, 6) || [d.x, d.y], dc = d.dc === undefined ? hTravelCost(u, d) : d.dc;
+  hClockAdd(dc);   // (the hours pass, and any dawn in them turns the day: 1-hearth.js)
   u.x = u.px = p[0]; u.y = u.py = p[1]; u.kx = u.ky = 0; u.flee = 0; u.tgt = null; u.path = null; u.st = 'idle'; u.dash = null;
+  u.stam = 100; HWD.in = W && W.in ? { key: HKEEP, calm: 0 } : null; u.hid = W && W.in ? 1 : 0; hGrace(BALANCE_CONFIG.fall.out);   // (the road always gives the breath back, and a moment's grace on arriving)
   const bring = (w, i) => { const a = i * 2.4, s = hWayFreeAt(p[0] + cos(a) * (18 + i * 3), p[1] + sin(a) * (12 + i * 2)) || p; w.x = w.px = w.sx = s[0]; w.y = w.py = w.sy = s[1]; w.path = null; w.tgt = null; w.flee = 0; };
   let i = 0;
   for (let j = 0; j < 4; j++) { const q = HARMY.q[j]; if (!q || S.sq[j].o !== 'follow') continue; for (const w of q.units) if (hAlive(w)) bring(w, ++i); q.goal = null; q.path = null; q.ax = q.cx = p[0]; q.ay = q.cy = p[1]; q.key = ''; }
@@ -597,7 +714,7 @@ function drawTravel(c) {
   const uw = VS.uw, uh = VS.uh, b = (G.time >> 3) & 1, mob = mobileDevice; TOWN.tip = null; HWAY.sel = clamp(HWAY.sel, 0, D.length - 1);
   c.fillStyle = 'rgba(8,6,14,.82)'; c.fillRect(0, 0, uw, uh); hPlate(c, 3, 3, uw - 6, uh - 6, 'panel'); c.drawImage(HUI_IC.map, 10, 6); textS(c, 'THE ROAD', 21, 6, HUI.gold);
   if (!mob) hBtn(c, uw - 19, 5, 12, 10, 'x', hTravelClose);
-  { const s = 'from ' + hTravelFromName(F) + ': the day waits while you choose', rx = mob ? 72 : 24; if (textW(s) < uw - 90 - rx) drawText(c, s, uw - rx - textW(s), 5, '#8b8fa3'); }
+  // (kept plain, 63-calm.js: no PAUSED mark by its name and no line saying the day waits. It does wait: 83-holds.js)
   // the board on the left with what waits at the chosen place under it (on a narrow screen, the board above the list),
   // the list beside it
   const narrow = uw < 480, rowH = narrow ? 13 : 22, lw = narrow ? uw - 16 : clamp(round(uw * .36), 150, 240);
@@ -615,16 +732,16 @@ function drawTravel(c) {
     c.fillStyle = INK; c.fillRect(p[0] - 3, p[1] - 3, 7, 7); c.fillStyle = col; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); if (on && b) { c.fillStyle = '#fff6d8'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); }
     if (on) hFrame(c, p[0] - 6, p[1] - 6, 13, 13, '#ffd35a', 3);
     hit(p[0] - 6, p[1] - 6, 13, 13, () => { if (HWAY.sel !== i) sfx('ui'); HWAY.sel = i; }, false, 'btn:road ' + i);
-    if (inR(p[0] - 6, p[1] - 6, 13, 13)) TOWN.tip = [[d.n.toUpperCase(), col], ['the road takes ' + hTravelHours(d.dc), '#e9dcc0']];
+    if (inR(p[0] - 6, p[1] - 6, 13, 13)) TOWN.tip = [[hTravelShow(d).toUpperCase(), col], ['the road takes ' + hTravelHours(d.dc), '#e9dcc0']];   // (8.12: by its own name, and what is there)
   });
   { const u = HU.cmd, p = P(u.x, u.y); c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = '#fff'; c.fillRect(p[0] - 1, p[1], 3, 1); c.fillRect(p[0], p[1] - 1, 1, 3); }
   // what waits at the chosen place: where it is, what it is, when you would be there, and who goes with you
   if (cardH >= 60 && sel) {
     const cx = mx, cy = my + mh + 6, cw = mw, R = sel.k === 'home' ? null : hRegAt(sel.x, sel.y), col = sel.k === 'home' ? '#ff8a3d' : sel.k === 'stone' ? '#ffb347' : '#7ddc6f';
     hPlate(c, cx, cy, cw, cardH, 'card'); c.fillStyle = col; c.fillRect(cx + 6, cy + 7, 5, 5);
-    textS(c, touchFitLabel(sel.n.toUpperCase(), cw - 24), cx + 15, cy + 5, HUI.gold);
+    const tf = hTravelFit(sel, cw - 24, true, true); textS(c, tf[0], cx + 15, cy + 5, HUI.gold);   // (8.12: its own name; the line under it says the region)
     const line = (s, n, col) => drawText(c, touchFitLabel(s, cw - 14), cx + 7, cy + 20 + n * 11, col);
-    line(R ? 'in ' + R.name + ', ' + (HBIO_N[R.bio] || R.bio) : 'the home vale, at your own fire', 0, '#c9bfa6');
+    line(R || tf[1] ? 'in ' + (tf[1] || R.name) + (R ? ', ' + (HBIO_N[R.bio] || R.bio) : '') : 'the home vale, at your own fire', 0, '#c9bfa6');
     line(sel.k === 'home' ? 'the fire, the store and your beds' : sel.k === 'stone' ? 'a lit waystone: safe ground about it, and rest beside it' : hTravelSiteWhat(HC.sites[sel.id]), 1, '#e9dcc0');
     line('the road takes ' + hTravelHours(sel.dc) + ' of the day', 2, '#e9dcc0');
     if (cardH >= 70) line('you would be there ' + hTravelWhen((G.clock + sel.dc) % 1), 3, '#e9dcc0');
@@ -639,11 +756,11 @@ function drawTravel(c) {
     const key = !mob && i < 9 ? (i + 1) + ' ' : '', kw = textW(key), R = d.k === 'site' ? hRegAt(d.x, d.y) : null, col = d.k === 'home' ? '#ff8a3d' : d.k === 'stone' ? '#ffb347' : '#7ddc6f';
     if (key) drawText(c, key, lx + 6, y + 2, '#8b8fa3');
     if (narrow) {   // (one line each on a narrow screen: where, and how long)
-      const hrs = hTravelHours(d.dc).replace('about ', ''), hw = textW(hrs); drawText(c, touchFitLabel(d.n, lw - 18 - kw - hw), lx + 6 + kw, y + 2, on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0'); drawText(c, hrs, lx + lw - 6 - hw, y + 2, '#8b8fa3');
+      const hrs = hTravelHours(d.dc).replace('about ', ''), hw = textW(hrs); drawText(c, hTravelFit(d, lw - 18 - kw - hw)[0], lx + 6 + kw, y + 2, on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0'); drawText(c, hrs, lx + lw - 6 - hw, y + 2, '#8b8fa3');
     } else {
-      drawText(c, touchFitLabel(d.n, lw - 14 - kw), lx + 6 + kw, y + 2, on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0');
+      const nf = hTravelFit(d, lw - 14 - kw, false, true); drawText(c, nf[0], lx + 6 + kw, y + 2, on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0');   // (8.12: its own name, and what is there: hTravelAll)
       c.fillStyle = col; c.fillRect(lx + 6 + kw, y + 13, 3, 3);
-      drawText(c, touchFitLabel(hTravelHours(d.dc) + (R ? ' \u00b7 ' + R.name : ''), lw - 18 - kw), lx + 12 + kw, y + 11, '#8b8fa3');
+      drawText(c, touchFitLabel(hTravelHours(d.dc) + (nf[1] ? ' \u00b7 ' + nf[1] : R && !d.n.includes(R.name) ? ' \u00b7 ' + R.name : ''), lw - 18 - kw), lx + 12 + kw, y + 11, '#8b8fa3');   // (the region, where the name does not say it, or not all of it fitted)
     }
     hit(lx + 3, y - 1, lw - 6, rowH - 1, () => { if (HWAY.sel !== i) sfx('ui'); HWAY.sel = i; }, false, 'btn:road row ' + i);
   }

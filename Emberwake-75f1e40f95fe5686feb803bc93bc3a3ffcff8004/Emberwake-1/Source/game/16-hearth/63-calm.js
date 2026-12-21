@@ -7,12 +7,13 @@
 //    UI SETTINGS   the cog by the map: point of view, field of view, quest popups, the map, sound, the frame cap and
 //                  the weather's blur. Kept in SETTINGS (06-combat/1-combat.js), so they hold from one visit to the next
 //    hCalmCorner   the map's own button (put it away, bring it back), the cog and the scroll, at the top right
-//    HARDCORE      a new world is hardcore unless NORMAL is chosen as it is made, and that is never changed after
+//    HARDCORE      a new world is hardcore unless UNLIMITED lives are chosen as it is made, and that is never changed after
 //                  (HS.hard, 61-modes.js): one life, and when it ends the world is gone. A normal world wakes you by
 //                  the fire. Either way the end of a life is a screen of its own (hCalmDeath)
 //    hSfxSwap      the game's beeps and chimes traded for quieter, more natural sounds (01-core/1-core.js sfx asks)
-//    the home page ENTER THE HEARTH with no town yet asks HARDCORE or NORMAL; CONTROLS and the manual are there too
-//                  (10-interface/1-menus-and-hud.js drawTitle asks hCalmTitle)
+//    the home page NEW TOWN's forge asks HARDCORE or UNLIMITED (10-interface/7-places.js forgeDark), and so does HOST A
+//                  WORLD with no town yet; CONTROLS and the manual are there too (10-interface/1-menus-and-hud.js
+//                  drawTitle asks hCalmTitle)
 // ============================================================
 const HCALM = { ask: '', ctl: 0, man: 0, dead: null, ic: null };
 const HCALM_HUSH = new Set([HUI.dim, HUI.mute]);
@@ -28,7 +29,7 @@ function hPovOf() { return HPOV.includes(SETTINGS.hPov) ? SETTINGS.hPov : 'centr
 const HFOV = [70, 90, 110, 130], HFOV_D = [1, 0, -1, -2];
 function hFovI() { const i = HFOV.indexOf(SETTINGS.hFov | 0); return i < 0 ? 1 : i; }
 function hFovD() { return HFOV_D[hFovI()]; }
-function hFovNext() { const base = max(2, round(VS.H / 350)); let i = hFovI(); do i = (i + 1) % HFOV.length; while (base + HFOV_D[i] < 1); return HFOV[i]; }
+function hFovNext() { const base = hPlanBase(), lo = BALANCE_CONFIG.cam.zoom.min; let i = hFovI(); do i = (i + 1) % HFOV.length; while (base + HFOV_D[i] * hZoomStep() < lo && HFOV_D[i] < 0); return HFOV[i]; }   // (hPlanBase, hZoomStep: 82-camera.js)
 // frames drawn a second, at most (0: as many as the screen shows). 14-main/1-main.js frameStep asks
 const HFPS = [60, 30, 0];
 function hFpsCap() { return HFPS.includes(SETTINGS.hFps) ? SETTINGS.hFps : 60; }
@@ -53,7 +54,7 @@ function hManual() {
   return [
     'Stand by wood, stone or berries and hold ' + E + ' to gather.',
     'Carry what you gather back to the fire.',
-    'Click the fire to feed it. A bigger fire grows the town.',
+    (mobileDevice ? 'Touch' : 'Click') + ' the fire to raise it. A bigger fire grows the town.',
     (mobileDevice ? 'The book button' : 'B') + ' builds. Homes bring new people.',
     mobileDevice ? 'Fight with the buttons. Block and roll to stay alive.' : 'Click to fight. Hold right click to block. SPACE rolls.',
     (mobileDevice ? 'HEAL' : 'H') + ' uses a salve when you are hurt.',
@@ -63,8 +64,9 @@ function hManual() {
     'A hardcore world has one life. Fall, and it is gone.'
   ];
 }
-const HCTL = [['W A S D', 'move'], ['SHIFT', 'run'], ['CLICK', 'attack'], ['RIGHT CLICK', 'block'], ['SPACE', 'roll'], ['E', 'use'], ['H', 'heal'], ['G', 'throw fire'],
-  ['B', 'build'], ['T', 'town'], ['K', 'army'], ['F', 'forge'], ['U', 'upgrades'], ['J', 'quests'], ['M', 'map'], ['TAB', 'command'], ['ESC', 'menu']];
+const HCTL = [['W A S D', 'move'], ['SHIFT', 'run'], ['CLICK', 'attack'], ['RIGHT CLICK', 'block'], ['SPACE', 'roll'], [hKeyLetter('use'), 'use'], [hKeyLetter('salve'), 'heal'], [hKeyLetter('pot'), 'throw fire'], ['5', 'throw a stone'],
+  [hKeyLetter('build'), 'build'], [hKeyLetter('town'), 'town'], [hKeyLetter('people'), 'people'], [hKeyLetter('army'), 'army'], [hKeyLetter('forge'), 'forge'], [hKeyLetter('upgrades'), 'upgrades'], [hKeyLetter('quests'), 'quests'], [hKeyLetter('map'), 'map'],
+  [hKeyLetter('orders') + ' (HOLD)', 'orders'], [hKeyLetter('view'), 'command'], ['ESC', 'menu']];   // (the letters from the key table: 35-ledger.js HKEY, HLED_KEY)
 
 // ---------------- the small pictures ----------------
 function hCalmIcons() {
@@ -130,8 +132,8 @@ function hCalmDead(c, uw, uh) {
   const cy = round(uh * .36); textC(c, 'YOU DIED', uw / 2, cy, '#e2483b', 3, textO); textC(c, 'DAY ' + D.day, uw / 2, cy + 34, HUI.paper, 1, textS);
   if (D.hard) textC(c, 'THE WORLD IS GONE', uw / 2, cy + 48, HUI.bad, 1, textS);
   const bw = 88, by = cy + 72, two = !D.hard, x0 = round(uw / 2 - (two ? bw + 4 : bw / 2));
-  if (two) hBtn(c, x0, by, bw, 17, 'WAKE UP', () => { closeUI(); HCALM.dead = null; hCmdWake(); sfx('ui'); }, { main: true, tag: 'btn:wake up' });
-  hBtn(c, two ? x0 + bw + 8 : x0, by, bw, 17, 'EXIT', () => { closeUI(); const hard = D.hard; HCALM.dead = null; if (!hard) { hCmdWake(); G.dirty = true; } quitToTitle(); }, { main: !two, tag: 'btn:exit' });
+  if (two) hBtn(c, x0, by, bw, 17, 'WAKE UP', () => { closeUI(); HCALM.dead = null; hFallDone(); sfx('ui'); }, { main: true, tag: 'btn:wake up' });   // (the waking itself, where and how: 64-waking.js)
+  hBtn(c, two ? x0 + bw + 8 : x0, by, bw, 17, 'EXIT', () => { closeUI(); const hard = D.hard; HCALM.dead = null; if (!hard) { hFallDone(); if (TOWN.ask && TOWN.ask.fall) { TOWN.ask = null; HWD.wait = 0; hCmdWake(); } G.dirty = true; } quitToTitle(); }, { main: !two, tag: 'btn:exit' });
 }
 
 // ---------------- the home page ----------------
@@ -144,11 +146,12 @@ function hCalmTitle(c, uw, uh) {
   c.fillStyle = 'rgba(8,6,14,.6)'; c.fillRect(0, 0, uw, uh); hit(0, 0, uw, uh, () => { HCALM.ask = ''; HCALM.ctl = 0; HCALM.man = 0; sfx('ui'); });
   if (HCALM.ctl) { hCalmControls(c, uw, uh); return; }
   if (HCALM.man) { const w = min(uw - 16, 300); let n = 0; for (const t of hManual()) n += wrapText(t, w - 34).length; const [x, y] = hCalmFrame(c, w, 26 + n * 11 + 8, 'MANUAL', false); hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { HCALM.man = 0; sfx('ui'); }, { tag: 'btn:close manual' }); let i = 0; for (const t of hManual()) wrapText(t, w - 34).forEach((l, j) => { const ly = y + 22 + (i++) * 11; if (!j) { c.fillStyle = HUI.br[4]; c.fillRect(x + 12, ly + 3, 3, 3); } drawText(c, l, x + 20, ly, HUI.paper); }); return; }
-  // a new world: hardcore (one life) unless it is asked to be otherwise; it cannot be changed once it has begun
-  const w = min(uw - 16, 220), h = 76, [x, y] = hCalmFrame(c, w, h, 'NEW WORLD', false), host = HCALM.ask === 'host', bw = w - 24;
-  const go = hard => { HCALM.ask = ''; HPEND.hard = hard ? 1 : 0; hearthFresh(); if (host) { UI.open = 'coop'; setTimeout(() => { if (G.state === 'play') sigHost('world'); }, 100); } sfx('quest', 0); };
-  hBtn(c, x + 12, y + 20, bw, 18, 'HARDCORE: ONE LIFE', () => go(true), { main: true, tag: 'btn:hardcore' });
-  hBtn(c, x + 12, y + 44, bw, 18, 'NORMAL', () => go(false), { tag: 'btn:normal' });
+  // a new world hosted straight from the title: hardcore (one life) unless it is asked to be otherwise; it cannot be
+  // changed once it has begun. (NEW TOWN asks the same in its forge: 10-interface/7-places.js forgeDark)
+  const w = min(uw - 16, 220), h = 76, [x, y] = hCalmFrame(c, w, h, 'LIVES', false), host = HCALM.ask === 'host', bw = w - 24;
+  const go = hard => { HCALM.ask = ''; HPEND.hard = hard ? 1 : 0; hearthFresh(); if (host) titleHostWhenUp(); else sfx('quest', 0); };   // (titleHostWhenUp: 10-interface/1-menus-and-hud.js)
+  hBtn(c, x + 12, y + 20, bw, 18, 'HARDCORE', () => go(true), { main: true, tag: 'btn:hardcore' });
+  hBtn(c, x + 12, y + 44, bw, 18, 'UNLIMITED', () => go(false), { tag: 'btn:unlimited' });
 }
 
 // ---------------- sound ----------------

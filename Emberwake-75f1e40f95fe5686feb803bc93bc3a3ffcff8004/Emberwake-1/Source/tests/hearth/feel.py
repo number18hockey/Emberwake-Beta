@@ -49,7 +49,9 @@ t.check('three numbers off one place at once are lifted clear of one another', r
 n = t.js("(() => { const u = HU.cmd; let b = null, bd = 1e9; for (const n of HC.nodes) if (n.k === 'log' && hNodeLeft(n) > 0) { const d = Math.hypot(n.x - u.x, n.y - u.y); if (d < bd) { bd = d; b = n; } } return b && [b.x, b.y]; })()")
 t.pg.evaluate(WALK, [n[0], n[1] + 8, 3000])
 # (what is in reach looked at afresh first: it is looked at only every few ticks, and the walk can end between two looks)
-r = t.js("(() => { hNearScan(); keys.KeyE = true; pressed.KeyE = true; let most = 0, prog = 0; for (let i = 0; i < 120; i++) { tick(); most = Math.max(most, HU.fx.filter(f => f.k === 'chip').length); if (HWD.act) prog = Math.max(prog, HWD.act.t); } keys.KeyE = false; render(1); return [most, prog]; })()")
+# (and the view brought onto the warden, as the game's own frames would have kept it: the walk turns the clock by hand,
+# with no frames between, and chips are thrown only where they can be seen)
+r = t.js("(() => { TOWN.snap = 1; render(1); hNearScan(); keys.KeyE = true; pressed.KeyE = true; let most = 0, prog = 0; for (let i = 0; i < 120; i++) { tick(); most = Math.max(most, HU.fx.filter(f => f.k === 'chip').length); if (HWD.act) prog = Math.max(prog, HWD.act.t); } keys.KeyE = false; render(1); return [most, prog]; })()")
 t.check('holding E at a log: chips fly at every stroke of the axe', r[0] >= 3 and r[1] > 20, r)
 r = t.js("""(() => { const S = HS, cap = hPackCap(); S.pack.wood = cap; const was = HFEEL.packFull; let n = null; for (const q of HC.nodes) if (q.k === 'log' && hNodeLeft(q) > 0) { n = q; break; } const took = hNodeTake(n); const lit = HFEEL.packFull > was; S.pack.wood = 0; return [took, lit]; })()""")
 t.check('a full pack refuses more, and the pack row is lit to say why', r == [False, True], r)
@@ -60,8 +62,12 @@ t.check('a building finished goes up in a cloud of dust', r[0] == 1 and r[1] >= 
 # (out in the country, away from the towers and the posts and clear of every place out there, and well clear of every
 # stronghold, which can stand a way off from its place and whose bows reach out over its walls; and nobody else let near:
 # every blow counted is the warden's own, and nothing else comes at the warden or knocks the outlaw about)
-FIGHT = """(calm => { SETTINGS.calm = calm; const c = HU.cmd; const ok = x => hFree(x, 300, 8, 0) === 0 && hFree(x + 13, 300, 8, 0) === 0 && HC.sites.every(s => Math.hypot(s.x - x, s.y - 300) > s.r + 420) && Object.values(HC.castles || {}).every(K => x < K.x0 - 420 || x > K.x1 + 420 || 300 < K.yN - 420 || 300 > K.yS + 420); let x = 0;
-  for (let k = 0; k < 400 && !x; k++) for (const d of [1, -1]) { const q = hMid() + d * (hTownHalf() + 160 + k * 9); if (!x && ok(q)) x = q; } c.x = c.px = x; c.y = c.py = 300; TOWN.snap = 1;
+FIGHT = """(calm => { SETTINGS.calm = calm; const c = HU.cmd; const ok = (x, y) => hFree(x, y, 8, 0) === 0 && hFree(x + 13, y, 8, 0) === 0 && HC.sites.every(s => Math.hypot(s.x - x, s.y - y) > s.r + 420) && Object.values(HC.castles || {}).every(K => x < K.x0 - 420 || x > K.x1 + 420 || y < K.yN - 420 || y > K.yS + 420); let x = 0, y = 300;
+  // (along the row south of the town first, and failing that the rows on either side of it: on a crowded world one row can
+  // have no such ground, and a warden left at nowhere strikes at nothing)
+  for (const yy of [300, 220, 380, 140, 460, 60, 540, -20, 620]) { for (let k = 0; k < 400 && !x; k++) for (const d of [1, -1]) { const q = hMid() + d * (hTownHalf() + 160 + k * 9); if (!x && ok(q, yy)) { x = q; y = yy; } } if (x) break; }
+  if (!x) return [[], 0, 'no open ground'];
+  c.x = c.px = x; c.y = c.py = y; TOWN.snap = 1;
   const q = hSquad({ team: 9, ax: c.x + 30, ay: c.y, dir: Math.PI }), v = hRaider('brute', c.x + 13, c.y, 9, 1, 0, 0, { pk: 'brute', name: 'an outlaw' }); v.hp = 300; v.maxhp = 300; hJoin(q, v); v.brain = () => { v.ang = Math.PI; }; v.sh = 0; v.dodge = 0; v.nerve = 999; v.flee = 0;   // (it stands its ground, facing you)
   TOWN.pops = []; HWD.combo = 0; HWD.comboT = -999; c.stam = 100; c.hp = c.maxhp; G.hitstop = 0; render(1); const hits = [];
   for (let i = 0; i < 400 && hits.length < 4; i++) { if (hAlive(v) && Math.hypot(v.x - c.x, v.y - c.y) > 13) { v.x = v.px = c.x + 13; v.y = v.py = c.y; v.kx = v.ky = 0; } TOWN.mx = v.x; TOWN.my = v.y - 9; if (hits.length === 3) v.hp = 1;

@@ -57,7 +57,8 @@ t.check('the apothecary: one more salve carried, for half the food, and each men
 t.check('from its second level a salve made each morning, and only one a morning', o[5] == 1 and o[6] == 1 and o[7], o)
 
 # ---------------- the witch's tower and the runic shrine ----------------
-o = t.js("""(() => { HS.fire = 5; const W = HS.witch; W.known.length = 0; W.lore.length = 0; W.runes.length = 0; const a = hWhyNot('5n', 'spire'), s = hWhyNot('5s', 'shrine');
+# (the store filled first: it is what witchcraft opens that is checked here, not whether the town has the stone this time)
+o = t.js("""(() => { HS.fire = 5; Object.assign(HS.stock, { wood: 400, stone: 400, food: 200, iron: 120, ember: 40 }); const W = HS.witch; W.known.length = 0; W.lore.length = 0; W.runes.length = 0; const a = hWhyNot('5n', 'spire'), s = hWhyNot('5s', 'shrine');
   hLearn('bolt', 'a test'); const b = hWhyNot('5n', 'spire'); const c0 = hSpellCost(HSPELL.storm), d0 = hSpellCd(HSPELL.storm), e0 = hEssMax();
   %s('5n', 'spire', 2); return [a, s, b, c0, hSpellCost(HSPELL.storm), d0, hSpellCd(HSPELL.storm), hEssMax() - e0]; })()""" % LOT)
 t.check("the witch's tower and the runic shrine: not until some witchcraft is known, and there is none to know now", o[0] == o[1] == o[2] == 'once you know some witchcraft', o[:3])

@@ -9,16 +9,18 @@
 //                    that each teach a spell
 //    HMASTER         two pieces the forge can make only with what the wild gives (8-panels.js lists them with the rest)
 // ============================================================
+// (at: where it is found, in a few words: BREWS names it under what lacks it, the satchel under the pointer. 6.13;
+// who walks where: 30-bestiary.js hBestTick, 17-sites.js, 31-wild-places.js and 49-wayside.js)
 const HREAG = {
-  fang: { n: 'DIRE FANG', col: '#e8e3d2', d: "a dire wolf's tooth, as long as a finger" },
-  ash: { n: 'GRAVE ASH', col: '#a9adbf', d: 'what is left of the risen dead. it is still warm' },
-  wisp: { n: 'BOTTLED WISP', col: '#8ff5c8', d: 'the light a bog wraith was, caught in glass' },
-  heart: { n: 'HEARTWOOD', col: '#9bcc68', d: 'green wood out of a forest spirit. it never dries' },
-  sigil: { n: 'CULT SIGIL', col: '#c58cf2', d: "a cultist's iron sign, cut with the eightfold mark" },
-  eye: { n: "HAG'S EYE", col: '#ffd35a', d: "a coven witch's glass eye. it still looks about" },
-  cinder: { n: 'BLACK CINDER', col: '#ff6a2a', d: 'the coal at the heart of a corrupted knight' },
-  marrow: { n: 'GOLEM MARROW', col: '#e0d4b8', d: "the binding in a bone golem's bones" },
-  root: { n: 'MANDRAKE', col: '#d9a066', d: 'a root shaped like a little man. it grows where witches have been' }
+  fang: { n: 'DIRE FANG', col: '#e8e3d2', d: "a dire wolf's tooth, as long as a finger", at: 'dire wolves, in the pinewoods after dark' },
+  ash: { n: 'GRAVE ASH', col: '#a9adbf', d: 'what is left of the risen dead. it is still warm', at: 'the risen dead of barrows and old mines' },
+  wisp: { n: 'WRAITH ESSENCE', col: '#8ff5c8', d: 'the light a bog wraith was, caught in glass', at: 'bog wraiths, in the marshes after dark' },   // (6.5: one name, as FINDS has it: it was 'bottled wisp' in the feed)
+  heart: { n: 'HEARTWOOD', col: '#9bcc68', d: 'green wood out of a forest spirit. it never dries', at: 'forest spirits, in the pinewoods by day' },
+  sigil: { n: 'CULT SIGIL', col: '#c58cf2', d: "a cultist's iron sign, cut with the eightfold mark", at: 'cultists, on the moors and in the marshes' },
+  eye: { n: "HAG'S EYE", col: '#ffd35a', d: "a coven witch's glass eye. it still looks about", at: 'coven witches, in the marshes after dark' },
+  cinder: { n: 'BLACK CINDER', col: '#ff6a2a', d: 'the coal at the heart of a corrupted knight', at: 'corrupted knights, in the crags and the ash' },
+  marrow: { n: 'GOLEM MARROW', col: '#e0d4b8', d: "the binding in a bone golem's bones", at: 'bone golems, in the crags after dark' },
+  root: { n: 'MANDRAKE', col: '#d9a066', d: 'a root shaped like a little man. it grows where witches have been', at: 'rare herbs by the roads, and burned camps' }
 };
 const HREAG_K = Object.keys(HREAG);
 // what each kind leaves: [reagent, how many, how often]
@@ -28,9 +30,9 @@ const HDROP = {
   knight: [['cinder', 1, .8]], golem: [['marrow', 2, 1], ['ash', 2, 1]], baron: [['cinder', 4, 1], ['eye', 1, 1]], gristle: [['eye', 3, 1], ['root', 3, 1]], king: [['marrow', 4, 1], ['ash', 4, 1]]
 };
 function hReagAdd(k, n, x, y) {
-  const W = HS.witch; if (!W || !HREAG[k] || n <= 0) return 0; W.bag[k] = min(999, (W.bag[k] | 0) + n); G.dirty = true;
+  const W = HS.witch; if (!W || !HREAG[k] || n <= 0 || hReagDead(k)) return 0; W.bag[k] = min(999, (W.bag[k] | 0) + n); G.dirty = true;   // (hReagDead: a find that went only into spells and brews is found no more. 88-satchel.js)
   if (x !== undefined) hPopAt(x, y, '+' + n + ' ' + HREAG[k].n.toLowerCase(), HREAG[k].col);
-  if (!W.told['rg' + k]) { W.told['rg' + k] = 1; hSay('Into your satchel: ' + HREAG[k].n.toLowerCase() + ', ' + HREAG[k].d + (HREAG_K.includes(k) ? '. The grimoire (' + (mobileDevice ? 'GRIMOIRE' : 'B') + ') says what it is good for.' : '. THE TOWN, FINDS (T) says what can be made of it.'), HREAG[k].col); }   // (the regions' own rare things: 60-explore.js)
+  if (!W.told['rg' + k]) { W.told['rg' + k] = 1; hSay('Into your satchel: ' + HREAG[k].n.toLowerCase() + ', ' + HREAG[k].d + '. ' + hSatPick(k), HREAG[k].col); }   // (9.11: and what it goes into now, and where that is made: 88-satchel.js)
   if (HS.mat && !HREAG_K.includes(k)) HS.mat.got[k] = (HS.mat.got[k] | 0) + n;   // (how many ever found)
   return n;
 }
@@ -40,7 +42,7 @@ function hReagDrop(u) {
   for (const [k, n, p] of D) if (Math.random() < p) hReagAdd(k, n, u.x, u.y - 22);
 }
 const hReagHave = (o, k = 1) => { const W = HS.witch; for (const r in o) if ((W.bag[r] | 0) < o[r] * k) return false; return true; };
-const hReagLack = (o, k = 1) => { const W = HS.witch; for (const r in o) if ((W.bag[r] | 0) < o[r] * k) return 'not enough ' + HREAG[r].n.toLowerCase(); return ''; };
+const hReagLack = (o, k = 1) => hPriceLack(null, o, k);   // (8.3: with numbers, 'needs 3 black cinder, you have 1': 1-hearth.js)
 const hReagPay = (o, k = 1) => { const W = HS.witch; for (const r in o) W.bag[r] = max(0, (W.bag[r] | 0) - o[r] * k); G.dirty = true; };
 const hReagStr = (o, k = 1) => Object.keys(o).map(r => o[r] * k + ' ' + HREAG[r].n.toLowerCase()).join(', ');
 
@@ -58,9 +60,9 @@ const HRUNE = {
 };
 const HRUNE_K = Object.keys(HRUNE);
 function hRuneLearn(k, why) {
-  const W = HS.witch, R = HRUNE[k]; if (!W || !R || W.runes.includes(k)) return false; W.runes.push(k); G.dirty = true; sfx('newmove', 0); sfx('chime', 0);
+  const W = HS.witch, R = HRUNE[k]; if (!HSPELL_ON || !W || !R || W.runes.includes(k)) return false; W.runes.push(k); G.dirty = true; sfx('newmove', 0); sfx('chime', 0);   // (no runes now: 28-witch.js HSPELL_ON)
   G.banner = { text: 'THE RUNE ' + R.n, sub: (why ? why + '. ' : '') + R.d + '. cut it at the forge, at home', t: 0 };
-  hSay('A rune learned: ' + R.n.toLowerCase() + '. ' + R.d + '. It can be cut into a ' + (R.on === 'w' ? 'blade' : 'coat') + ' at the forge, from the grimoire.', R.col); return true;
+  hChron('A rune learned: ' + R.n.toLowerCase() + '. ' + R.d + '. It can be cut into a ' + (R.on === 'w' ? 'blade' : 'coat') + ' at the forge, from the grimoire.', R.col); return true;
 }
 // whether it can be cut now: the army's costs three times as much
 function hRuneWhy(k, army) {
@@ -68,7 +70,7 @@ function hRuneWhy(k, army) {
   if ((army ? W.arun : W.rune)[R.on] === k) return 'already cut';
   if (hForgeLv() < 1) return 'there is no forge in the town';
   if (!u || !(hAtHome(u.x) && abs(u.y - 184) < 150)) return 'at the forge, at home';
-  const m = army ? 3 : 1; if (HS.stock.ember < R.e * m) return 'not enough ember in the store';
+  const m = army ? 3 : 1; if (hStockN('ember') < R.e * m) return 'not enough ember in the store';
   return hReagLack(R.c, m);
 }
 // (paid now, and cut at the forge by your own hand for a while: 52-works.js. Pressed again, it is stopped)
@@ -76,7 +78,7 @@ const hRuneQ = (k, army) => hOrders().find(o => o.k === 'rune' && o.ref === k &&
 function hRuneCut(k, army) {
   const q = hRuneQ(k, army); if (q) { hOrderBack(q); return false; }
   if (hRuneWhy(k, army)) { sfx('deny'); return false; } const R = HRUNE[k], m = army ? 3 : 1, S = BALANCE_CONFIG.work.secs;
-  hReagPay(R.c, m); HS.stock.ember -= R.e * m; sfx('anvil', 0);
+  hReagPay(R.c, m); HS.stock.ember = max(0, HS.stock.ember - R.e * m); sfx('anvil', 0);
   return hOrderGive({ k: 'rune', ref: k, n: 'RUNE OF ' + R.n + (army ? ', FOR THE ARMY' : ''), army: army ? 1 : 0, secs: army ? S.runeArmy : S.rune, c: hC({ ember: R.e * m }), rg: R.c, m });
 }
 // a blow's sweep shows the rune in the blade (12-units.js asks)
@@ -131,7 +133,8 @@ const HMASTER = [
   { s: 'a', n: 'WITCH-WARDED MAIL', forge: 2, c: hC({ iron: 20, ember: 3 }), rg: { cinder: 2, heart: 2 }, d: 'mail sewn with heartwood and cinder: a tenth less of every blow gets through' }
 ];
 // (8-panels.js hArmsList asks: a row the forge lists after its own, one masterwork at a time, where there is room)
-function hWitchArms(out, fl, lack) {
+// (8.3: fw, the forge's level it waits for (0: none), named and priced as everything else at the forge is)
+function hWitchArms(out, fw) {
   const W = HS.witch; if (!W || !hWitchOn() || out.length > 5) return;
-  const M = HMASTER.find(q => !W.mw[q.s]); if (M) out.push({ n: M.n, ic: M.s === 'w' ? HUI_IC.sword : HUI_IC.heart, c: M.c, why: fl < M.forge ? 'needs a better forge' : hReagLack(M.rg) || lack(M.c), d: M.d + '. it also wants ' + hReagStr(M.rg), secs: BALANCE_CONFIG.work.secs.master, rg: M.rg, pay: () => hReagPay(M.rg), go: () => { W.mw[M.s] = 1; } });   // (what the wild gave is taken when it is ordered: 52-works.js)
+  const M = HMASTER.find(q => !W.mw[q.s]); if (M) out.push({ n: M.n, ic: M.s === 'w' ? HUI_IC.sword : HUI_IC.heart, c: M.c, lv: fw(M.forge), why: fw(M.forge) ? hNmNeed('forge', fw(M.forge)) : hPriceLack(M.c, M.rg), d: M.d + '. it also wants ' + hReagStr(M.rg), secs: BALANCE_CONFIG.work.secs.master, rg: M.rg, pay: () => hReagPay(M.rg), go: () => { W.mw[M.s] = 1; } });   // (what the wild gave is taken when it is ordered: 52-works.js)
 }

@@ -1,18 +1,26 @@
 // ============================================================
 //  THE HEARTH: the look of everything written over the world.
-//  One family for every box, button and bar of the town: dark iron plates in a bronze rim, set with brass rivets, their
-//  names cast on plaques; the bar across the top and the dock along the bottom of dark oak bound in iron; what is
-//  proclaimed on parchment, and sealed in wax. All sizes are in ui px (640x360 on a 1280x720 screen); every stroke lands
-//  on a whole pixel.
-//    hPlate    a box. 'panel' a window of its own (double rim, iron corners), 'card' a smaller box (one rim, rivets),
-//              'inset' a slot let into another, 'glass' a strip laid over the world, 'wood' oak boards with iron bands at
-//              the ends, 'parch' a sheet of parchment (write on it in HUI.inkP). acc: a coloured edge along the top
+//  One family for every box, button and bar of the town. The world is the picture and what stands over it in play a
+//  quiet frame: plain plates of dark iron glass ('hud'), the bar across the top and the dock along the bottom of dark
+//  oak. The books and the great moments keep the ornament: iron plates in a bronze rim set with brass rivets, their
+//  names cast on plaques; what is proclaimed on parchment, and sealed in wax. One accent at a time: gold is yours to
+//  press or your goal, ember the fire and the one thing to do on a card, red danger only; a plain number is white, what
+//  matters less grey. All sizes are in ui px (640x360 on a 1280x720 screen); every stroke lands on a whole pixel.
+//    hPlate    a box. 'hud' whatever stands over the world in play (dark iron glass, square, a hairline of bronze along
+//              its top, no rim and no rivets), 'panel' a window of its own (double rim, iron corners), 'card' a smaller
+//              box of a book (one rim, rivets), 'inset' a well let into another (a picture, a page of words), 'row' a
+//              row of a page (no box: a hairline under it), 'tip' a 'hud' plate nothing shows through, 'glass' a line
+//              said over a thing in the world, 'wood' oak boards, 'parch' a sheet of parchment (write on it in
+//              HUI.inkP). acc: a coloured edge along the top
+//    hRow      a row of a page, lit under the pointer or chosen               hTray    a dark channel let into the oak
 //    hPlaque   a name cast in brass, centred on a frame's top edge          hHead    a heading and its rule
 //    hSeal     a seal of wax, a picture pressed into it                      hScroll  a scroll held open, unrolling
-//    hBtn      a button. main: the one thing to do here (ember); on: chosen; off: not now (o.why says why, on hover)
+//    hBtn      a button. main: the one thing to do here (ember); on: chosen; off: not now (o.why says why, on hover);
+//              flat: a tab, or a button of the bar and the dock (no rim: lit under the pointer, an ember line under the one chosen)
 //    hChip     a picture and a number in a slot                              hBar     a bar that fills (ticks, a shine)
 //    hPips     filled and empty marks (levels, workers)                      hTipDraw what is under the pointer
-//    hToast    word of something done, slid down from the top bar, sealed   HUI_IC   the interface's small pictures
+//    hToast    word of something done, slid down under the task at hand      HUI_IC   the interface's small pictures
+//    hTipPlace where a tip stands: clear of what is being read (6.4)       hNumTidy no raw number on the screen (6.6)
 // ============================================================
 const HUI = {
   ink: '#0d0a14', gold: '#ffd35a', ember: '#ff8a3d', paper: '#e9dcc0', text: '#efe8f6', dim: '#aaa5be', mute: '#6f6888', bad: '#ff8f80', good: '#8fe07c', sky: '#8fd0ff',
@@ -24,15 +32,20 @@ const HUI = {
   cache: new Map(), toasts: []
 };
 const HUI_IC = {};
+const HUD_M = 6;       // (what stands over the world keeps this far in from the screen's edge)
+const HUD_GAP = 4;     // (and this far from the next thing in its column)
+const HUD_COLW = 164;  // (the stack at the bottom left, every piece of it this wide: a hint, COMMAND, the squads, the spells, yourself)
+const HUD_GLASS = .84; // (how solid the dark iron glass of a 'hud' plate is)
 const hUiCache = (k, make) => { let v = HUI.cache.get(k); if (!v) { if (HUI.cache.size > 180) HUI.cache.clear(); v = make(); HUI.cache.set(k, v); } return v; };
 
 // ---------------- frames ----------------
 function hPlate(c, x, y, w, h, style = 'card', acc) {
   x = round(x); y = round(y); w = round(w); h = round(h); if (w < 4 || h < 4) return;
+  if (style === 'row') { hRow(c, x, y, w, h); return; }
   c.drawImage(hUiCache('f|' + style + '|' + w + 'x' + h + '|' + (acc || ''), () => hPlateImg(style, w, h, acc)), x - 1, y - 1);
 }
 function hPlateImg(style, w, h, acc) {
-  if (style === 'wood') return hWoodImg(w, h, acc); if (style === 'parch') return hParchImg(w, h, acc);
+  if (style === 'wood') return hWoodImg(w, h, acc); if (style === 'parch') return hParchImg(w, h, acc); if (style === 'hud' || style === 'tip') return hHudImg(w, h, acc, style === 'tip');
   const [cv, x] = mk(w + 2, h + 2), B = HUI.br, I = HUI.ir, r = (a, b, ww, hh2, col) => { if (ww > 0 && hh2 > 0) { x.fillStyle = col; x.fillRect(a, b, ww, hh2); } };
   const glass = style === 'glass', inset = style === 'inset', panel = style === 'panel';
   r(0, 0, w + 2, h + 2, glass ? 'rgba(13,10,20,.55)' : HUI.ink);
@@ -59,9 +72,31 @@ function hPlateImg(style, w, h, acc) {
   }
   return cv;
 }
+// what stands over the world in play: dark iron glass, square, an ink outline, and one hairline of bronze along its top
+// (acc: of that colour instead: red for danger, ember for the fire's own words). No rim, no rivets, no bevel. (solid:
+// a tip's, which may stand over the words of a page: nothing shows through it)
+function hHudImg(w, h, acc, solid) {
+  const [cv, x] = mk(w + 2, h + 2);
+  x.fillStyle = 'rgba(13,10,20,.92)'; x.fillRect(0, 0, w + 2, h + 2); x.clearRect(1, 1, w, h);
+  x.fillStyle = solid ? '#17131e' : 'rgba(13,10,20,' + HUD_GLASS + ')'; x.fillRect(1, 1, w, h);
+  x.clearRect(1, 1, w, 1); x.fillStyle = acc || HUI.br[3]; x.fillRect(1, 1, w, 1);
+  return cv;
+}
+// a row of a page: no box, a hairline under it. st: 1 under the pointer (a pale wash, a pale edge down its left),
+// 2 chosen, or your goal (washed gold, a gold edge), 3 both
+function hRow(c, x, y, w, h, st = 0) {
+  x = round(x); y = round(y); w = round(w); h = round(h);
+  if (st) { c.fillStyle = st === 3 ? 'rgba(255,211,90,.2)' : st === 2 ? 'rgba(255,211,90,.12)' : 'rgba(255,236,200,.1)'; c.fillRect(x, y, w, h); c.fillStyle = st === 1 ? HUI.paper : HUI.gold; c.fillRect(x, y, 2, h); }
+  c.fillStyle = 'rgba(233,220,192,.1)'; c.fillRect(x, y + h, w, 1);
+}
+// a dark channel let into the oak of the bar or the dock, for what is written there to stand on
+function hTray(c, x, y, w, h) {
+  c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = '#17121b'; c.fillRect(x, y, w, h);
+  c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(x, y, w, 1); c.fillStyle = 'rgba(255,236,200,.06)'; c.fillRect(x, y + h - 1, w, 1);
+}
 // ---------------- oak, parchment and wax ----------------
 // boards of oak laid along the strip (X, Y, w, h) of g: each its own shade, the grain in long streaks, a knot here and
-// there, and where one board ends along its length and the next begins, a joint with a nail either side of it
+// there, and where one board ends along its length and the next begins, a joint (no nails: the oak is a quiet ground)
 function hWoodPaint(g, X, Y, w, h, seed = 0) {
   const D = HUI.wd, n = max(1, round(h / 8)), r = (a, b, ww, hh2, col) => { if (ww > 0 && hh2 > 0) { g.fillStyle = col; g.fillRect(a, b, ww, hh2); } };
   for (let i = 0; i < n; i++) {
@@ -70,17 +105,13 @@ function hWoodPaint(g, X, Y, w, h, seed = 0) {
     for (let k = 0, m = (w * bh / 22) | 0; k < m; k++) { const gx = X + ((hh(k, q, 13) * w) | 0); r(gx, y0 + 1 + ((hh(k, q, 11) * (bh - 1)) | 0), min(3 + ((hh(k, q, 17) * 28) | 0), X + w - gx), 1, hh(k, q, 19) < .72 ? D[s - 1] : D[s + 1]); }
     if (bh > 5) for (let k = 0; k < w / 150; k++) if (hh(k, q, 23) < .6) { const kx = X + 8 + ((hh(k, q, 29) * (w - 16)) | 0), ky = y0 + 2 + ((hh(k, q, 31) * (bh - 4)) | 0); r(kx - 2, ky - 1, 6, 3, D[s - 1]); r(kx - 1, ky, 4, 1, D[0]); r(kx, ky - 1, 2, 1, D[s + 1]); }
     r(X, y0, w, 1, i ? D[0] : D[s + 2]); if (bh > 3) r(X, y0 + 1, w, 1, D[s + 1]);   // (the seam with the board above, and under it the board's edge in the light; the top board's own edge, lit)
-    for (let jx = X + 24 + ((hh(q, w, 37) * 80) | 0); jx < X + w - 16; jx += 70 + ((hh(jx, q, 41) * 90) | 0)) { r(jx, y0 + 1, 1, bh - 1, D[0]); r(jx + 1, y0 + 1, 1, bh - 1, D[s + 1]); if (bh > 4) { const ny = y0 + (bh >> 1) - 1; hNail(g, jx - 4, ny); hNail(g, jx + 3, ny); } }
+    for (let jx = X + 24 + ((hh(q, w, 37) * 80) | 0); jx < X + w - 16; jx += 70 + ((hh(jx, q, 41) * 90) | 0)) { r(jx, y0 + 1, 1, bh - 1, D[0]); r(jx + 1, y0 + 1, 1, bh - 1, D[s + 1]); }
   }
 }
-// the head of an iron nail, 2 px across
-function hNail(g, x, y) { g.fillStyle = HUI.ir[5]; g.fillRect(x, y, 2, 2); g.fillStyle = '#9d94b0'; g.fillRect(x, y, 1, 1); g.fillStyle = HUI.ir[0]; g.fillRect(x + 1, y + 1, 1, 1); }
 function hWoodImg(w, h, acc) {
-  const [cv, x] = mk(w + 2, h + 2), I = HUI.ir, n = max(1, round(h / 8)), r = (a, b, ww, hh2, col) => { if (ww > 0 && hh2 > 0) { x.fillStyle = col; x.fillRect(a, b, ww, hh2); } };
+  const [cv, x] = mk(w + 2, h + 2), r = (a, b, ww, hh2, col) => { if (ww > 0 && hh2 > 0) { x.fillStyle = col; x.fillRect(a, b, ww, hh2); } };
   r(0, 0, w + 2, h + 2, HUI.ink); hWoodPaint(x, 1, 1, w, h, w + h); r(1, h, w, 1, HUI.wd[0]);
   if (acc) { r(1, 1, w, 1, acc); for (let i = 0; i < 5; i++) r(1, 2 + i, w, 1, rgbaHex(acc, .13 * (1 - i / 5))); }
-  // a band of iron round each end, nailed through every board
-  for (const bx of [2, w - 4]) { r(bx, 1, 4, h, I[3]); r(bx, 1, 1, h, I[5]); r(bx + 3, 1, 1, h, I[1]); r(bx, 1, 4, 1, I[5]); r(bx, h, 4, 1, I[0]); for (let i = 0; i < n; i++) hNail(x, bx + 1, round((i + .5) * h / n)); }
   return cv;
 }
 // a sheet of parchment w by h: clean in the middle and browned for edge px in from its edges, mottled, a fibre here and there
@@ -161,12 +192,12 @@ function hPlaque(c, cx, y, text, o = {}) {
   textS(c, text, x + 8, y + 1, col, 1, '#1d1008');
   return w;
 }
-// a heading: a brass diamond, the words, and a rule out to the edge
+// a heading: the words, quiet, and one thin rule out to the edge. (gold is kept for what is yours to press: a heading
+// asked for in gold is written in grey; one with a colour of its own, the grimoire's, a warning's, keeps it)
 function hHead(c, x, y, w, text, col = HUI.gold, right) {
-  const B = HUI.br; c.fillStyle = HUI.ink; c.fillRect(x, y + 1, 5, 5); c.fillStyle = B[4]; c.fillRect(x + 2, y + 1, 1, 1); c.fillRect(x + 1, y + 2, 3, 1); c.fillRect(x + 2, y + 3, 1, 1); c.fillStyle = B[5]; c.fillRect(x + 2, y + 2, 1, 1);
-  const tw = textS(c, text, x + 8, y, col), rw = right ? textW(right) + 6 : 0;
-  if (right) drawText(c, right, x + w - textW(right), y, HUI.dim);
-  const lx = x + 12 + tw, lw = w - (lx - x) - rw; if (lw > 2) { c.fillStyle = B[2]; c.fillRect(lx, y + 3, lw, 1); c.fillStyle = B[0]; c.fillRect(lx, y + 4, lw, 1); }
+  const tw = textS(c, text, x + 1, y, col === HUI.gold ? HUI.dim : col), rw = right ? textW(right) + 6 : 0;
+  if (right) drawText(c, right, x + w - textW(right), y, HUI.mute);
+  const lx = x + 6 + tw, lw = w - (lx - x) - rw; if (lw > 2) { c.fillStyle = 'rgba(233,220,192,.14)'; c.fillRect(lx, y + 4, lw, 1); }
 }
 // ---------------- controls ----------------
 function hBtn(c, x, y, w, h, label, fn, o = {}) {
@@ -175,25 +206,30 @@ function hBtn(c, x, y, w, h, label, fn, o = {}) {
   const rim = off ? '#2d2838' : hv ? HUI.gold : on ? '#e0b050' : main ? '#e8803a' : danger ? '#a5463c' : B[3];
   const t0 = off ? I[1] : main ? (hv ? '#a3431a' : '#843414') : on ? '#4d3e22' : danger ? (hv ? '#5a2424' : '#431c1e') : hv ? I[5] : I[4];
   const t1 = off ? I[1] : main ? (hv ? '#722d11' : '#5c240e') : on ? '#352a19' : danger ? (hv ? '#3e1819' : '#2f1416') : hv ? I[3] : I[2];
-  c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = rim; c.fillRect(x, y, w, h);
-  const half = (h - 2) >> 1; c.fillStyle = t0; c.fillRect(x + 1, y + 1, w - 2, half); c.fillStyle = t1; c.fillRect(x + 1, y + 1 + half, w - 2, h - 2 - half);
-  if (!off) { c.fillStyle = 'rgba(255,240,214,.18)'; c.fillRect(x + 1, y + 1, w - 2, 1); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x + 1, y + h - 2, w - 2, 1); }
+  // (flat: no rim and no bevel. A dark ground; lit under the pointer; the one chosen warm, an ember line along its foot)
+  if (o.flat) { c.fillStyle = off ? 'rgba(13,10,20,.3)' : on ? '#3a2416' : hv ? '#3b3348' : 'rgba(13,10,20,.45)'; c.fillRect(x, y, w, h); if (on) { c.fillStyle = HUI.ember; c.fillRect(x, y + h - 2, w, 2); } else if (hv) { c.fillStyle = HUI.gold; c.fillRect(x, y + h - 1, w, 1); } }
+  else {
+    c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = rim; c.fillRect(x, y, w, h);
+    const half = (h - 2) >> 1; c.fillStyle = t0; c.fillRect(x + 1, y + 1, w - 2, half); c.fillStyle = t1; c.fillRect(x + 1, y + 1 + half, w - 2, h - 2 - half);
+    if (!off) { c.fillStyle = 'rgba(255,240,214,.18)'; c.fillRect(x + 1, y + 1, w - 2, 1); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x + 1, y + h - 2, w - 2, 1); }
+  }
   if (main && !hv) { const k = .5 + .5 * sin(performance.now() / 380); c.fillStyle = 'rgba(255,190,110,' + (.06 + .08 * k).toFixed(3) + ')'; c.fillRect(x + 1, y + 1, w - 2, h - 2); }
   let ix = 0, kw = 0;
   if (o.icon) { const im = o.icon; c.globalAlpha = off ? .45 : 1; c.drawImage(im, x + 4, y + round((h - im.height) / 2)); c.globalAlpha = 1; ix = im.width + 3; }
   if (o.key && !mobileDevice && w > textW(label) + ix + textW(o.key) + 22) { kw = textW(o.key) + 5; const kx = x + w - kw - 3, ky = y + round((h - 9) / 2); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(kx, ky, kw, 9); c.fillStyle = 'rgba(255,236,200,.12)'; c.fillRect(kx, ky, kw, 1); drawText(c, o.key, kx + 3, ky + 1, off ? HUI.mute : HUI.dim); kw += 3; }
   const room = w - 8 - ix - kw, sc = touchFit(label, room), s = textW(label) * sc <= room + .5 ? label : touchFitLabel(label, room);
-  const col = off ? HUI.mute : main ? '#fff1c8' : hv || on ? HUI.gold : danger ? '#ffb0a6' : (o.col || HUI.text);
+  const col = off ? HUI.mute : main || (o.flat && on) ? '#fff1c8' : hv || on ? HUI.gold : danger ? '#ffb0a6' : (o.col || HUI.text);
   if (o.left) drawText(c, s, x + 4 + ix, y + round((h - 8 * sc) / 2), col, sc); else textC(c, s, x + (w + ix - kw) / 2, y + round((h - 8 * sc) / 2), col, sc, drawText);
-  if (!off) hit(x, y, w, h, fn, false, o.tag || 'btn:' + label);
-  if (over && (o.tip || (off && o.why))) TOWN.tip = o.tip ? (off && o.why ? [...o.tip, [o.why, HUI.bad]] : o.tip) : [[label, HUI.mute], [o.why, HUI.bad]];
+  if (!off) hit(x, y, w, h, fn, false, o.tag || 'btn:' + label); else hTipOff(x, y, w, h);   // (6.4: a greyed button takes no press, but a tip must still not lie over it)
+  if (over && (o.tip || (off && o.why))) TOWN.tip = o.tip ? (off && o.why && !o.tip.some(l => l && l[0] === o.why) ? [...o.tip, [o.why, HUI.bad]] : o.tip) : [[label, HUI.mute], [o.why, HUI.bad]];   // (6.4: the reason once, not again where the tip already gives it)
   if (over && o.cost) hNeedOn(o.cost);   // (cost: its price, marked along the top bar while the pointer is on it)
   return hv;
 }
 // a picture and a number in a slot. warn: red, the slot is full. Returns its width
 function hChip(c, x, y, ic, s, col, o = {}) {
-  s = String(s); const iw = ic ? ic.width + 2 : 0, w = iw + textW(s) + 6, h = o.h || 11;
+  s = hNumTidy(String(s)); const iw = ic ? ic.width + 2 : 0, w = iw + textW(s) + 6, h = o.h || 11;
   if (!o.bare) { c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = o.warn ? '#3b171b' : o.lit ? '#2f2616' : '#14101a'; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(x, y, w, 1); c.fillStyle = 'rgba(255,236,200,.06)'; c.fillRect(x, y + h - 1, w, 1); }
+  else if (o.warn) { c.fillStyle = '#4a1a1e'; c.fillRect(x, y, w, h); }   // (bare, on a tray: only what warns is marked)
   if (ic) c.drawImage(ic, x + 2, y + round((h - ic.height) / 2));
   textS(c, s, x + 3 + iw, y + round((h - 8) / 2) + 1, o.warn ? HUI.bad : col || HUI.text);
   return w;
@@ -217,30 +253,66 @@ function hPips(c, x, y, n, lit, col = HUI.gold, o = {}) {
   return n * (s + gap) - gap;
 }
 // ---------------- what is under the pointer ----------------
-// lines: [text, colour, picture?]. Only the first, the name, is shown: what a thing is for is left to be found out
-// (on a touch screen, only while a finger is down: a lifted finger leaves the pointer where it was)
+// lines: [text, colour, picture?]. Only the first, the name, is shown: what a thing is for is left to be found out (63-calm.js)
+// (on a touch screen, only while a finger is down: a lifted finger leaves the pointer where it was. 6.4: nothing once the
+// pointer has left the page, and no line twice. 6.6: no raw number. A line wider than the tip may be goes onto two: in a
+// panel no wider than the thing pointed at (or tipMinW), so that it can stand in that thing's own column)
 function hTipDraw(c, lines) {
-  if (!lines || !lines.length || (mobileDevice && !mouse.held)) return; lines = lines.slice(0, 1); let w = 0; for (const l of lines) w = max(w, textW(l[0]) + (l[2] ? l[2].width + 3 : 0)); w += 12;
-  const two = lines.length > 1, h = lines.length * 9 + 9 + (two ? 4 : 0), x = clamp(round(mouse.ux + 12), 2, round(VS.uw - w - 3)), y = clamp(round(mouse.uy + 12), 2, round(VS.uh - h - 3));
-  hPlate(c, x, y, w, h, 'card', lines[0][1] || HUI.gold);
+  if (!lines || !lines.length || mouse.out || (mobileDevice && !mouse.held)) return; lines = lines.filter(Boolean).slice(0, 1); if (!lines.length) return; const U = hTipUnder(), T = BALANCE_CONFIG.readable;
+  const B = TOWN.tipBox, inB = B && mouse.ux >= B.x && mouse.ux < B.x + B.w && mouse.uy >= B.y && mouse.uy < B.y + B.h, mw = min(VS.uw - 24, inB && U.E ? max(U.E.w, T.tipMinW) - 12 : 1e9);
+  lines = lines.filter((l, i) => l && (!l[0] || lines.findIndex(m => m && m[0] === l[0]) === i)).flatMap((l, i) => { const s = hNumTidy(String(l[0])); return i && textW(s) > mw ? wrapText(s, mw).map((q, j) => [q, l[1], j ? null : l[2]]) : [[s, l[1], l[2]]]; });
+  let w = 0; for (const l of lines) w = max(w, textW(l[0]) + (l[2] ? l[2].width + 3 : 0)); w += 12;
+  const two = lines.length > 1, h = lines.length * 9 + 9 + (two ? 4 : 0), [x, y] = hTipPlace(w, h, U); TOWN.tipAt = [x, y, w, h];
+  hPlate(c, x, y, w, h, 'tip');
   lines.forEach((l, i) => { const ty = y + 5 + i * 9 + (i && two ? 4 : 0); let tx = x + 6; if (l[2]) { c.drawImage(l[2], tx, ty); tx += l[2].width + 3; } (i ? drawText : textS)(c, l[0], tx, ty, l[1] || HUI.text); });
-  if (two) { c.fillStyle = HUI.br[2]; c.fillRect(x + 5, y + 15, w - 10, 1); c.fillStyle = HUI.br[0]; c.fillRect(x + 5, y + 16, w - 10, 1); }
+  if (two) { c.fillStyle = 'rgba(233,220,192,.14)'; c.fillRect(x + 5, y + 15, w - 10, 1); }
 }
+// (6.4: where a tip goes. Each place it could stand is scored by what it covers of every button and row drawn this frame
+// (pressable or greyed: hTipOff): the share it covers of each, counted many times over for one in another column (the next
+// column is being read too) and for the row under the thing pointed at (read next); a little for lying inside its panel at all
+// (a card's tip had rather stand over the world). It never goes over the thing pointed at or under the pointer. The first
+// place tried is the old one, beside the pointer, so a tip over open ground stays where it always was; then the pointer's
+// other corners, the foot, top and sides of the panel it belongs to (TOWN.tipBox: the ledger, a card) in the thing's own
+// column, and round the thing itself. TOWN.tipFix: where a tip must stand (a building in hand: 35-ledger.js hPlaceHint))
+const HTIP = { f: null, off: [] };
+function hTipOff(x, y, w, h) { if (HTIP.f !== HITS_NEXT) { HTIP.f = HITS_NEXT; HTIP.off = []; } HTIP.off.push({ x, y, w, h }); }
+// the thing pointed at (the smallest press-box under the pointer, E), and every other box drawn this frame (R)
+function hTipUnder() {
+  const mx = mouse.ux, my = mouse.uy, big = VS.uw * VS.uh * BALANCE_CONFIG.readable.tipBig, R = []; let E = null;
+  for (const q of HTIP.f === HITS_NEXT ? HITS_NEXT.concat(HTIP.off) : HITS_NEXT) { const a = q.w * q.h; if (a <= 0 || a >= big) continue; if (mx >= q.x && mx < q.x + q.w && my >= q.y && my < q.y + q.h) { if (!E || a < E.w * E.h) E = q; } else R.push(q); }
+  return { E, R };
+}
+// (the row read after the thing pointed at: under it in its own column, within a row's height and a gap)
+const hTipNextRow = (E, q) => q.y >= E.y + E.h - 2 && q.y < E.y + E.h + max(E.h, 16) + BALANCE_CONFIG.readable.tipGap;
+function hTipPlace(w, h, U) {
+  const T = BALANCE_CONFIG.readable, uw = VS.uw, uh = VS.uh, mx = mouse.ux, my = mouse.uy, g = T.tipGap, B0 = TOWN.tipBox, B = B0 && mx >= B0.x && mx < B0.x + B0.w && my >= B0.y && my < B0.y + B0.h ? B0 : null, { E, R } = U || hTipUnder();   // (the panel counts only for a tip of something in it)
+  const at = (x, y) => [clamp(round(x), 2, round(uw - w - 3)), clamp(round(y), 2, round(uh - h - 3))]; if (TOWN.tipFix) return at(TOWN.tipFix[0] - w / 2, TOWN.tipFix[1]);
+  const P = [at(mx + 12, my + 12), at(mx - 12 - w, my + 12), at(mx + 12, my - 12 - h), at(mx - 12 - w, my - 12 - h)];
+  if (B) { const ax = E ? E.x : mx - w / 2; P.push(at(ax, B.y + B.h - h - 4), at(ax, B.y + B.h + g), at(ax, B.y - h - g), at(B.x - w - g, my - h / 2), at(B.x + B.w + g, my - h / 2)); }
+  if (E) P.push(at(E.x, E.y + E.h + g), at(E.x, E.y - h - g), at(E.x + E.w + g, E.y), at(E.x - w - g, E.y));
+  let best = P[0], bs = 1e9;
+  for (const p of P) { const [x, y] = p; let s = mx >= x && mx < x + w && my >= y && my < y + h ? T.tipOnIt : 0;
+    if (E && x < E.x + E.w && x + w > E.x && y < E.y + E.h && y + h > E.y) s += T.tipOnIt;
+    if (B) { const ox = min(x + w, B.x + B.w) - max(x, B.x), oy = min(y + h, B.y + B.h) - max(y, B.y); if (ox > 0 && oy > 0) s += T.tipIn * ox * oy / (w * h); }
+    for (const q of R) { const ox = min(x + w, q.x + q.w) - max(x, q.x), oy = min(y + h, q.y + q.h) - max(y, q.y); if (ox <= 0 || oy <= 0) continue;
+      const col = !E || (q.x < E.x + E.w && q.x + q.w > E.x), nb = E && col && hTipNextRow(E, q); s += ox * oy / (q.w * q.h) * (nb ? T.tipNext : col ? 1 : T.tipCol); }
+    if (s < bs - 1e-6) { bs = s; best = p; } }
+  return best;
+}
+// (6.3: words to be read whole. hWrapIn: lines, the first no wider than w1 (beside something), the rest w2 (the first may be
+// empty, when not even a word fits beside it). hTextWhole: one line, drawn a little smaller where it must be (down to
+// BALANCE_CONFIG.readable.shrink), else on two lines; it never cuts. Returns the lines it took, 0 if it could not be drawn whole)
+function hWrapIn(s, w1, w2) { const W = String(s).split(' '); let a = ''; while (W.length && textW(a ? a + ' ' + W[0] : W[0]) <= w1) a = a ? a + ' ' + W.shift() : W.shift(); return W.length ? [a, ...wrapText(W.join(' '), w2)] : [a]; }
+function hTextWhole(c, s, x, y, w, col, two) { s = String(s); const k = min(1, w / max(1, textW(s))); if (k >= BALANCE_CONFIG.readable.shrink) { drawText(c, s, x, y + (k < 1 ? 1 : 0), col, k); return 1; }
+  if (!two) return 0; const L = wrapText(s, w); if (L.length > 2) return 0; L.forEach((l, j) => drawText(c, l, x, y + j * 9, col)); return L.length; }
+// (6.6: a raw number never reaches the screen: one written with this many places after the point or more is rounded, to a
+// whole one from 10 up and to a tenth under it. Words that pass through here: the news, the chronicle, toasts, pops, tips)
+const hNum = v => (v = +v || 0) === round(v) ? String(v) : String(abs(v) >= 10 ? round(v) : round(v * 10) / 10);
+function hNumTidy(s) { const d = BALANCE_CONFIG.readable.rawDp; return typeof s !== 'string' || !/\d\.\d/.test(s) ? s : s.replace(new RegExp('\\d+\\.\\d{' + d + ',}', 'g'), hNum); }
+// (6.6: a pop of a gain under popMin, '+0.06 wood', is not shown: the top bar shows it once it adds up to a whole one)
+const hPopSmall = s => { const m = /^\+\s*(\d*\.?\d+)/.exec(String(s)); return !!m && +m[1] < BALANCE_CONFIG.readable.popMin; };
 // ---------------- word of something done ----------------
-function hToast(title, sub, col, ic) { const T = HUI.toasts; if (T.some(q => q.title === title && q.sub === sub)) return; T.push({ title, sub: sub || '', col: col || HUI.gold, ic: ic || null, t: 0 }); if (T.length > 5) T.splice(1, 1); }
-// (between xl and xr when there is room there: clear of the column down the left and the map on the right; says where
-// it stands, [left, top, right, bottom, how solid], for the news down the left to give way to)
-function hToastDraw(c, y0, xl = 0, xr = VS.uw) {
-  const T = HUI.toasts; if (!T.length) return null; const q = T[0]; q.t++; if (q.t > 300) { T.shift(); return null; }
-  const room = xr - xl, fit = room >= 164, a = clamp(min(q.t / 14, (300 - q.t) / 30), 0, 1), subs = q.sub ? wrapText(q.sub, fit ? min(216, room - 34) : min(VS.uw - 54, 216)) : [];
-  const tw = max(textW(q.title), ...subs.map(l => textW(l))), w = tw + 34, h = max(19, 15 + subs.length * 9);
-  let x = round((VS.uw - w) / 2); if (fit && x < xl) x = xl + max(0, floor((room - w) / 2)); const y = round(y0 + (1 - min(1, q.t / 14)) * -10) + 4;
-  // (sealed, like a letter: its picture pressed into wax of its own colour)
-  c.globalAlpha = a; hPlate(c, x, y, w, h, 'card', q.col); hSeal(c, x + 12, y + round(h / 2), 7, q.ic, hWax(q.col));
-  textS(c, q.title, x + 24, y + 5, q.col);
-  subs.forEach((l, i) => drawText(c, l, x + 24, y + 15 + i * 9, HUI.paper)); c.globalAlpha = 1;
-  return [x, y, x + w, y + h, a];
-}
+// (hToast and hToastDraw: the message director, 68-messages.js. A toast stands down the left, under the task at hand)
 // ---------------- the interface's own small pictures ----------------
 function hUiIcons() {
   const Y = { y: '#ff7a2a', Y: '#ffb04a', o: '#ffd35a', O: '#fff1a8', d: '#6b4a2a' };

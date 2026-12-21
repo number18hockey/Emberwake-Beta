@@ -1,7 +1,7 @@
 // ============================================================
 //  Main: sky, render pipeline, game loop, input, boot
 // ============================================================
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'); TEXT_MAIN = ctx;   // (the lines drawn on it are kept: 01-core/1-core.js)
 let acv, actx, lcv, lctx, fcv, fctx, gcv, gctx, glcv, glctx, tcv, tctx, vig, vigR, SIL = [], VEILS = [], SHARDMOON = null;
 const stars = []; for (let i = 0; i < 110; i++) stars.push([Math.random(), Math.random() * .75, Math.random() * TAU, Math.random() < .18 ? 2 : 1]);
 const veils = []; for (let i = 0; i < 7; i++) veils.push({ x: Math.random(), y: .08 + Math.random() * .34, k: i % 4, sp: .15 + Math.random() * .35, s: .8 + Math.random() * .7 });
@@ -28,13 +28,20 @@ function genSil(seed, kind) {
 function genVeil(seed) { const w = 90, h = 6; const [c, x] = mk(w, h); const R = mulberry32(seed + 3); for (let y = 0; y < h; y++) { let X = R() * 20 | 0; while (X < w) { const L = 8 + (R() * 30 | 0); x.globalAlpha = .35 + R() * .65; x.fillStyle = y < 2 ? '#ffffff' : '#eadff2'; x.fillRect(X, y, L, 1); X += L + 4 + (R() * 22 | 0); } } return c; }
 function resize() {
   // a phone is too small for the menus (too short held sideways, too narrow held upright), so there the picture is drawn as for a bigger window and shown smaller
-  const z = mobileDevice ? clamp(max(660 / innerHeight, 720 / innerWidth), 1, 2) : 1, W = max(320, round(innerWidth * z)), H = max(240, round(innerHeight * z)); cv.width = W; cv.height = H;
+  // (7.4: TEXT AND UI SIZE scales the window the picture is drawn for: 10-interface/8-settings.js. VS.css: how many
+  // CSS pixels of the real screen one pixel of the picture is shown as)
+  // (the scale of the menus goes by the window as it would be at NORMAL size: or LARGE on a big screen would step it down.
+  // And LARGE stops where the menus would no longer fit: BALANCE_CONFIG.settings.least)
+  const zn = mobileDevice ? clamp(max(660 / innerHeight, 720 / innerWidth), 1, 2) : 1, Wn = max(320, round(innerWidth * zn)), Hn = max(240, round(innerHeight * zn));
+  const ui = (clamp(round(Hn / 250), 2, 6) >= 4 && (mobileDevice || Wn >= 1680) ? 3 : 2) > 2 && !(mobileDevice && Wn < 1080) ? 3 : 2;
+  const SK = BALANCE_CONFIG.settings, k0 = uiSizeK(), zk = k0 < 1 ? min(1, max(k0, SK.least[0] * ui / Wn, SK.least[1] * ui / Hn)) : k0;
+  const z = zn * zk, W = max(320, round(innerWidth * z)), H = max(240, round(innerHeight * z)); cv.width = W; cv.height = H; VS.css = innerWidth / W;
   // the world is drawn at a whole-pixel scale that shows about 40 to 55 tiles from top to bottom; menus keep their own size
   // (the menus and the town's own panels drawn three times over only where the window is wide as well as tall: a window
   // half a big screen across would have them crowded into 320 across)
-  VS.W = W; VS.H = H; VS.s = clamp(floor(H / 300), 2, 6); VS.ui = clamp(round(H / 250), 2, 6) >= 4 && (mobileDevice || W >= 1680) ? 3 : 2;
+  VS.W = W; VS.H = H; VS.s = clamp(floor(H / 300), 2, 6); VS.ui = ui;
   // (held upright, a phone's picture is tall and narrow: by its height alone everything would be drawn too big for its width)
-  if (mobileDevice) { VS.s = min(VS.s, max(2, floor(W / 190))); if (W < 1080) VS.ui = 2; }
+  if (mobileDevice) VS.s = min(VS.s, max(2, floor(W / 190)));
   VS.baseUi = VS.ui;   // (menuUi, in the menu kit, may draw a phone held upright's menus bigger than this)
   VS.vw = W / VS.s; VS.vh = H / VS.s; VS.uw = W / VS.ui; VS.uh = H / VS.ui;
   ctx.imageSmoothingEnabled = false;
@@ -517,11 +524,11 @@ function frame(now) {
 function frameStep(now) {
   // alone, a slow moment just slows the game; with friends here it must keep time, so it catches up
   const shared = netLive() || (BR.on && BR.via !== 'solo'), dt = min(shared ? .5 : .1, (now - lastT) / 1000 || 0); lastT = now; rafT = performance.now(); G.away = false;
-  try { sigTick(); if (COOP.role) pingTick(rafT); coopRetryTick(rafT); netKeepAwake(!!(SIG.code || COOP.role || (BR.on && BR.via !== 'solo'))); } catch (e) { console.warn('net', e); }
+  try { sigTick(); if (COOP.role) pingTick(rafT); coopRetryTick(rafT); netKeepAwake(netAwakeWanted()); } catch (e) { console.warn('net', e); }
   if (G.manual) return;
   if (G.state === 'play' && (UI.open !== 'pause' || WORLD.arena || netLive())) {
     G.tscale += ((G.slowT > 0 ? .3 : 1) - G.tscale) * .25; acc += dt * 60 * G.tscale * hearthSpeed(); let n = 0;   // (the Hearth: the day can be hurried, slowed to command by, or stopped over the war table)
-    const most = shared ? 30 : 6;
+    const most = shared ? 30 : typeof hRestMost === 'function' && hearthOver() ? hRestMost() : 6;   // (resting by the fire until dawn: the night goes by in seconds. 16-hearth/69-first-hour.js)
     // (the clock stands still in a hit-stop, so the arena's sends keep their own count through one)
     while (acc >= 1 && n < most) { if (G.hitstop > 0) { G.hitstop--; tickParts(); G.shake *= .86; if (WORLD.arena && (G.hsN = (G.hsN | 0) + 1) % 3 === 0) netSend(); } else safeTick(); acc -= 1; n++; }
     if (n >= most) acc = 0;
@@ -625,6 +632,8 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 cv.addEventListener('mousemove', setMouse);
+// (6.4: the pointer gone off the page leaves no tip standing where it last was: 16-hearth/20-ui.js hTipDraw)
+cv.addEventListener('mouseleave', () => { mouse.out = true; }); cv.addEventListener('mouseenter', () => { mouse.out = false; }); cv.addEventListener('mousemove', () => { mouse.out = false; });
 cv.addEventListener('mousedown', e => {
   e.preventDefault(); setMouse(e); audioInit(); if (AC && AC.state === 'suspended') AC.resume(); try { cv.focus(); } catch (_) { }
   if (G.state === 'intro') { advance(); return; }
@@ -644,6 +653,7 @@ cv.addEventListener('wheel', e => {
   if (G.state === 'shop') { COSMETIC_SHOP.scroll = clamp(COSMETIC_SHOP.scroll + d, 0, max(0, BR_SHOP_ITEMS.filter(k => k.kind === COSMETIC_SHOP.tab).length - COSMETIC_SHOP.rows)); return; }
   if (G.state === 'brform' && BR.wild && BR.menuTab !== 'queue') { BR.menuScroll = clamp(BR.menuScroll + d, 0, max(0, BR_SHOP_ITEMS.length - BR.menuRows)); return; }
   if (G.state !== 'play') return;
+  if (WORLD.hearth && UI.open === 'wartable' && hMapWheel(d)) return;   // (the Hearth's map: the wheel changes its scale. 97-map.js)
   if (hearthOver() && !UI.open) { hPlanWheel(d); return; }   // (the Hearth: the wheel brings the ground closer)
   if (UI.open === 'map') mapZoom(d);
   else if (UI.open) UI.scroll = max(0, UI.scroll + d * (UI.open === 'inv' ? 1 : 2));

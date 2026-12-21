@@ -20,10 +20,10 @@ const HTREE = [{ id: 'town', n: 'SETTLEMENT & ECONOMY', s: 'SETTLEMENT', ic: () 
   { id: 'craft', n: 'FORGING & WITCHCRAFT', s: 'FORGE & WITCH', ic: () => HUI_IC.anvil, col: '#b48cf2' }];
 // where each of the old eighteen goes, and its face
 const HTREE_AT = {
-  axes: [0, 0, 'woodcutters +20%'], plough: [0, 1, 'fields +20%'], saws: [0, 2, 'sawmills +33%'], lamps: [0, 3, 'wanderers +33%'], packs: [0, 4, 'your pack +50%'],
-  granary: [0, 1, 'stores +25%'], chisels: [0, 2, 'stoneworks +33%'], cobbles: [0, 3, 'folk +33% faster'], charter: [0, 1, '+2 beds a home'], tools: [0, 0, 'every yard +20%'], guilds: [0, 0, '+1 hand a yard'],
+  axes: [0, 0, 'woodcutters +20%'], plough: [0, 1, 'fields +20%'], saws: [0, 2, 'planks +33%'], lamps: [0, 3, 'wanderers +33%'], packs: [0, 4, 'your pack +50%'],
+  granary: [0, 1, 'stores +25%'], chisels: [0, 2, 'blocks +33%'], cobbles: [0, 3, 'folk +33% faster'], charter: [0, 1, '+2 beds a home'], tools: [0, 0, 'every yard +20%'], guilds: [0, 0, '+1 hand a yard'],
   maps: [1, 0, 'the country mapped'], roads: [1, 0, 'parties +33% pace'],
-  steel: [2, 0, 'tempers steel'], seams: [2, 1, 'mines +25%, crystal'], relicl: [2, 2, 'twice the relics'], crystal: [2, 1, 'crystal, any tools'], sun: [2, 1, 'the last fire']
+  steel: [2, 0, 'tempers steel'], seams: [2, 1, 'ore +25%, crystal'], relicl: [2, 2, 'twice the relics'], crystal: [2, 1, 'crystal, any tools'], sun: [2, 1, 'the last fire']
 };
 for (const id in HTREE_AT) { const T = hTechOf(id), A = HTREE_AT[id]; if (T) Object.assign(T, { tb: A[0], tr: A[1], ds: A[2] }); }
 // the new ones (each one's effect: where it is named)
@@ -38,11 +38,11 @@ HTECH.push(
   { id: 'drill', tb: 1, tier: 1, tr: 2, n: 'DRILL SERGEANTS', d: 'a squad is drilled a third faster', ds: 'drill +33% faster', c: hC({ wood: 30, iron: 10 }) },   // (6-army.js: hDrillDays)
   { id: 'shield', tb: 1, tier: 2, tr: 2, req: 'drill', alt: 'skirm', n: 'SHIELD WALL', d: 'a squad standing in a line or a ring takes a fifth less from blows and arrows', ds: 'line, ring: -20% harm', c: hC({ planks: 20, iron: 20 }) },   // (12-units.js: hHit)
   { id: 'skirm', tb: 1, tier: 2, tr: 3, req: 'drill', alt: 'shield', n: 'SKIRMISHERS', d: 'a squad in loose order moves a fifth faster, and your bows reach a fifth further', ds: 'loose, bows +20%', c: hC({ planks: 20, iron: 20 }) },   // (12-units.js: hMove; 16-squads.js: hSquadMove; 6-army.js: hSoldierStats)
-  { id: 'ram', tb: 1, tier: 2, tr: 1, won: 2, n: 'SIEGE CRAFT', d: "your people break a stronghold's gate twice as fast: you have seen how a fort's gate is made", ds: 'gates broken x2', c: hC({ planks: 40, blocks: 10, iron: 30 }) },   // (41-castles.js: hCastleGateHurt)
+  { id: 'ram', tb: 1, tier: 2, tr: 1, won: 2, n: 'SIEGE CRAFT', d: "your people break a stronghold's gate twice as fast, and so does a ram from the saw pit: you have seen how a fort's gate is made", ds: 'gates broken x2, rams too', c: hC({ planks: 40, blocks: 10, iron: 30 }) },   // (41-castles.js: hCastleGateHurt)
   { id: 'banners', tb: 1, tier: 3, tr: 0, n: 'WAR BANNERS', d: 'every squad marches under its own banner: its soldiers stand their ground longer, and steady again sooner when they are shaken', ds: 'steadier soldiers', c: hC({ planks: 30, food: 40, steel: 4 }) },   // (6-army.js: hSoldierStats)
   { id: 'mantlet', tb: 1, tier: 3, tr: 1, req: 'ram', n: 'MANTLETS', d: "the bows on a stronghold's towers and walls do a third less to your soldiers", ds: 'tower arrows -33%', c: hC({ planks: 50, iron: 20, steel: 6 }) },   // (12-units.js: hHit)
   { id: 'veteran', tb: 1, tier: 3, tr: 2, req: ['shield', 'skirm'], n: 'VETERAN CAPTAINS', d: 'a new soldier leaves the yard a soldier, not a recruit', ds: 'start a rank up', c: hC({ planks: 30, food: 60, steel: 8 }) },   // (6-army.js: hTrain)
-  { id: 'ladders', tb: 1, tier: 4, tr: 1, req: 'mantlet', n: 'SCALING LADDERS', d: "your soldiers go up a stronghold's towers twice as fast: the bows on them are silenced sooner", ds: 'towers taken x2', c: hC({ planks: 60, iron: 30, steel: 12 }) },   // (41-castles.js: hCastleBows)
+  { id: 'ladders', tb: 1, tier: 4, tr: 1, req: 'mantlet', n: 'SCALING LADDERS', d: "your soldiers go up a stronghold's towers twice as fast, from inside its walls or up a ladder from the saw pit: the bows on them are silenced sooner", ds: 'towers taken x2', c: hC({ planks: 60, iron: 30, steel: 12 }) },   // (41-castles.js: hCastleBows)
   { id: 'elite', tb: 1, tier: 4, tr: 2, req: 'veteran', n: 'HOUSECARLS', d: 'every soldier is chosen, fed and armed as a lord\'s own: a fifth more life', ds: 'soldiers +20% life', c: hC({ steel: 30, food: 80, relics: 2 }) },   // (6-army.js: hSoldierStats)
   // FORGING & WITCHCRAFT
   { id: 'bellows', tb: 2, tier: 1, tr: 0, n: 'GREAT BELLOWS', d: 'the forge works a third faster', ds: 'the forge +33%', c: hC({ wood: 30, stone: 20, iron: 8 }) },   // (21-economy.js: hWorkK)
@@ -95,11 +95,11 @@ function hLedTrees(c, x, y, w, h, sec) {
   const at = T => [x + (T.tier - 1) * (cw + gap), gy + T.tr * rh];
   // the columns' heads: the tier that opens each
   for (let k = 1; k <= 4; k++) {
-    const cx = x + (k - 1) * (cw + gap), open = lv >= k + 1, T = HTIER[k + 1], s = HTECH_RN[k] + '  ' + T.n, over = inR(cx, top, cw, 11);
+    const cx = x + (k - 1) * (cw + gap), open = lv >= k + 1, T = HTIER[k + 1], s = T.n, over = inR(cx, top, cw, 11);
     c.fillStyle = open ? 'rgba(255,211,90,.07)' : 'rgba(0,0,0,.18)'; c.fillRect(cx, top, cw, 11); c.fillStyle = open ? B.col : HUI.ir[4]; c.fillRect(cx, top + 10, cw, 1);
     c.drawImage(open ? hTierIc(k + 1) : HUI_IC.lock, cx + 3, top + 2); drawText(c, touchFitLabel(s, cw - 16), cx + 14, top + 2, open ? HUI.gold : HUI.mute);
     if (!open) { c.fillStyle = 'rgba(13,10,20,.28)'; c.fillRect(cx, gy - 2, cw, rows * rh); }
-    if (over) TOWN.tip = [[HTECH_RN[k] + ': WHAT A ' + T.n + ' CAN LEARN', open ? HUI.gold : HUI.dim, hTierIc(k + 1)], [open ? 'Hearthhold is one: all of it is open to the council' : 'the town must be a ' + T.n.toLowerCase() + ' first (' + hTierDone(k + 1) + ' of ' + T.need.length + ' done)', open ? HUI.good : HUI.bad], ...(open ? [] : [[(mobileDevice ? 'touch' : 'click') + ': what it wants, in QUESTS', HUI.mute]])];
+    if (over) TOWN.tip = [['WHAT ' + hNmA(T.n) + ' CAN LEARN', open ? HUI.gold : HUI.dim, hTierIc(k + 1)], [open ? 'Hearthhold is one: all of it is open to the council' : 'the town must be a ' + T.n.toLowerCase() + ' first (' + hTierDone(k + 1) + ' of ' + T.need.length + ' done)', open ? HUI.good : HUI.bad], ...(open ? [] : [[(mobileDevice ? 'touch' : 'click') + ': what it wants, in QUESTS', HUI.mute]])];
     if (!open) hit(cx, top, cw, 11, () => hLedger('quests', 'tiers'), false, 'btn:tree tier ' + k);
   }
   // the lines from what must come first, behind the cards: lit once it is learned
@@ -144,9 +144,13 @@ function hTreeLink(c, x, y, w, h, R, T) {
 // the council's state, in a strip: what it is learning and how long it has to go, or that it sits idle, or has no hall
 function hTreeCouncil(c, x, y, w) {
   const S = HS, hl = hHallLv(), R = S.res, T0 = R && hTechOf(R.id), teal = '#8ff5e6'; hPlate(c, x, y, w, 20, 'inset'); c.drawImage(HUI_IC.flask, x + 5, y + 6);
-  if (T0) { textS(c, touchFitLabel('LEARNING: ' + T0.n, w * .5), x + 16, y + 3, teal); const left = (1 - R.p) * hResearchDays(T0), s = left < .05 ? 'nearly done' : left < 1 ? round(left * 24) + ' hours left' : r1(left) + ' days left'; drawText(c, s, x + w - 5 - textW(s), y + 3, HUI.dim); hBar(c, x + 16, y + 13, w - 22, 3, R.p, teal, { shine: 1, ticks: 10 }); }
+  if (T0) { textS(c, touchFitLabel('LEARNING: ' + T0.n, w * .5), x + 16, y + 3, teal); const s = hDoneWord((1 - R.p) * hResearchDays(T0)); drawText(c, s, x + w - 5 - textW(s), y + 3, HUI.dim); hBar(c, x + 16, y + 13, w - 22, 3, R.p, teal, { shine: 1, ticks: 10 }); }
+  else if (!hl && hEarlyCouncil(c, x, y, w)) { }   // (5.9: the elders at the fire, while they have something to learn: 96-seen.js)
   else if (!hl) { textS(c, 'THE COUNCIL HAS NOWHERE TO MEET', x + 16, y + 3, HUI.mute); drawText(c, touchFitLabel('raise a moot hall (a ' + HFIRE[3].n.toLowerCase() + ' first): then choose here what it learns', w - 22), x + 16, y + 12, HUI.dim); }
-  else { textS(c, 'THE COUNCIL IS IDLE', x + 16, y + 3, HUI.gold); const n = HTECH.filter(T => !hResearchWhy(T)).length; drawText(c, touchFitLabel(HB.council.lv[hl - 1].n.toLowerCase() + ': ' + (n ? n + ' things it could learn now: choose one' : 'nothing it can learn now') + '. a bigger hall learns faster', w - 22), x + 16, y + 12, HUI.dim); }
+  else {
+    textS(c, 'THE COUNCIL SITS IDLE', x + 16, y + 3, HUI.gold); const [say, col] = hCouncilIdle(); drawText(c, touchFitLabel(say, w - 22), x + 16, y + 12, col);   // (5.10: the same words as its card, with the true reason: 92-people.js)
+    if (textW(say) > w - 22 && inR(x, y, w, 20)) TOWN.tip = [['THE COUNCIL SITS IDLE', HUI.gold, HUI_IC.flask], ...wrapText(say, 200).map(l => [l, col])];   // (on a narrow screen the whole of it, under the pointer)
+  }
 }
 // a line of a card's text, w across: as it is, or a little smaller; or, where the card has room (two), on two lines, each
 // made smaller or cut if it must be; else cut. hTreeTwo: whether it wants two lines
@@ -166,7 +170,7 @@ function hTreeWhyFace(T, why) {
 }
 // one card: its name and what it does, and its price, or how far along it is, or why not yet
 function hTreeCard(c, x, y, w, h, T, B) {
-  const S = HS, R = S.res, done = hTech(T.id), now = R && R.id === T.id, why = hResearchWhy(T), can = !why, hv = inR(x, y, w, h), A = T.alt && hTechOf(T.alt), other = A && hTech(A.id), shut = !done && !now && hTierLv() < T.tier + 1;
+  const S = HS, R = S.res, done = hTech(T.id), now = R && R.id === T.id, why = hResearchWhy(T), can = !why, hv = inR(x, y, w, h), A = T.alt && hTechOf(T.alt), other = A && hTech(A.id), shut = !done && !now && hTierLv() < T.tier + 1 && !hEarlyOk(T);   // (5.9: what the elders learn at the fire is open before its tier: 96-seen.js)
   if (shut) c.globalAlpha = .5;
   hPlate(c, x, y, w, h, 'inset');
   c.fillStyle = done ? 'rgba(255,211,90,.14)' : now ? 'rgba(143,245,230,.12)' : other ? 'rgba(197,140,242,.07)' : can && hv ? 'rgba(255,236,200,.1)' : 'rgba(0,0,0,0)'; c.fillRect(x + 1, y + 1, w - 2, h - 2);
@@ -195,11 +199,11 @@ function hTreeCard(c, x, y, w, h, T, B) {
   }
   c.globalAlpha = 1;
   if (hv) {
-    const rq = hTechReqs(T).map(id => hTechOf(id)).filter(Boolean), tip = [[T.n, done ? HUI.gold : '#8ff5e6', HUI_IC.flask], ...wrapText(T.d, 200).map(l => [l, HUI.paper])];
+    const rq = hTechReqs(T).map(id => hTechOf(id)).filter(Boolean), tip = [[T.n, done ? HUI.gold : '#8ff5e6', HUI_IC.flask], ...wrapText(T.d, 200).map(l => [l, HUI.paper]), ...hSeenTip(T)];   // (5.9: what it does here, and what you will see: 96-seen.js)
     if (rq.length) tip.push(['after ' + rq.map(q => q.n.toLowerCase() + (q.tb !== T.tb ? ' (' + HTREE[q.tb].s.toLowerCase() + ')' : '')).join(' or '), rq.some(q => hTech(q.id)) ? HUI.good : HUI.dim]);
     if (T.won) tip.push([(T.won >= 3 ? 'a castle' : T.won >= 2 ? 'a fort' : 'a stronghold') + ' taken first', hTrophyTop() >= T.won ? HUI.good : HUI.dim]);
     if (A) tip.push([other ? 'the town chose ' + A.n.toLowerCase() + ': learning this puts it aside' : 'a choice: this, or ' + A.n.toLowerCase() + ', not both', '#c58cf2']);
-    tip.push([done ? 'learned' : now ? 'being learned now' : 'takes ' + r1(hResearchDays(T)) + ' days (tier ' + HTECH_RN[T.tier] + ')', HUI.dim]);
+    tip.push([done ? 'learned' : now ? 'being learned now' : 'takes ' + r1(hResearchDays(T)) + ' days (' + hColWord(T.tier) + ')', HUI.dim]);
     if (!done && !now) tip.push(...wrapText('costs ' + hTreeCostWords(T.c), 200).map(l => [l, HUI.dim]));   // (in words: a card too short for its row of prices still has them here)
     if (why && !done && !now) tip.push([why, HUI.bad]); else if (can) tip.push([(mobileDevice ? 'touch' : 'click') + ': set the council to it', HUI.good]);
     TOWN.tip = tip;
