@@ -80,7 +80,7 @@ function hKindPx(lx, ly, sites) {
 // the belt of trees kept along it reaches no further out than it did: ground that was open stays open, so only wood turns to grass)
 const hTownWood = (py, eN, eS, c) => { const d = 70 - hEdgeBack(c); return py < eN - 6 ? (py > eN - d || HF_w > HWOOD) : py > eS + 6 ? (py < eS + d || HF_w > HWOOD) : false; };
 function hCountryMake() {
-  const C = HC, key = SEED + ':' + C.cv; if (C.key === key) return; C.key = key; const t0 = performance.now(), V2 = C.cv > 1, WB = BALANCE_CONFIG.world, hi = (HREG.cols - 1) >> 1, hj = (HREG.rows - 1) >> 1;
+  const C = HC, lakes = !!(HS && HS.v27), key = SEED + ':' + C.cv + (lakes ? ':L' : ''); if (C.key === key) return; C.key = key; const t0 = performance.now(), V2 = C.cv > 1, WB = BALANCE_CONFIG.world, hi = (HREG.cols - 1) >> 1, hj = (HREG.rows - 1) >> 1;   // (lakes: a town begun with them, 66-lands.js)
   const R = mulberry32((SEED ^ 0x434f554e) | 0), W = C.W, H = C.H, tw = C.tw = W >> 4, th = C.th = H >> 4, LW = tw + 1, mx = W / 2, my = H / 2 + .5;
   C.x0 = round(hMid() - W / 2); C.y0 = 184 - H / 2; C.chunks.clear(); C.things.clear(); C.map = null; C.tr = C.tr0 = C.tk = C.tk0 = null; C.trails = []; C.wmarks = [];
   // (laid out as the country was before the town grew or felled anything, and before the sanctuary cleared its ground
@@ -146,6 +146,7 @@ function hCountryMake() {
     for (let k = 2 - C.sites.filter(s => s.kind === 'camp').length, i = 0; k > 0 && i < can.length; k--, i++) { can[i].kind = 'camp'; can[i].r = HSITE_R.camp; } }
   // a track leads to every place that is not on a road already
   for (const st of C.sites) { const reg = C.regs[st.reg]; if (st.main) continue; if (reg.home) road(st.x - C.x0, st.y - C.y0, mx + (st.x < hMid() ? -700 : 700), my, 4, 60); else road(st.x - C.x0, st.y - C.y0, reg.cx - C.x0, reg.cy - C.y0, 4, 60); }
+  if (lakes) hLakesMake(LW, th);   // (a new town's lakes: 66-lands.js)
   // what each tile is
   C.k = new Uint8Array(tw * th); C.sol = new Uint8Array(tw * th); C.gt = new Uint8Array(tw * th); C.ok = new Uint8Array(tw * th);
   for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) C.k[j * tw + i] = hKindPx(i * 16 + 8, j * 16 + 8, C.sites);
@@ -273,13 +274,13 @@ function hTownBlocks() {
 }
 // whether a body of radius r can stand at a point: 0 if it can, 1 if the ground will not have it, or the block in its way
 function hFree(x, y, r, team) {
-  const C = HC; if (!hInCountry(x, y, 6)) return 1; if (!HK_COST[C.k[hTileOf(x, y)]]) return 1;
+  const C = HC; if (!hInCountry(x, y, 6)) return 1; { const k = C.k[hTileOf(x, y)]; if (!HK_COST[k] && !(HSWIM.me && k === HK.water)) return 1; }   // (deep water holds back all but the warden, who swims: 66-lands.js)
   const i0 = floor((x - r) / 64), i1 = floor((x + r) / 64), j0 = floor((y - r) / 64), j1 = floor((y + r) / 64);
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const a = C.bgrid.get(j * 8192 + i); if (!a) continue; for (const b of a) { if (x + r <= b.x0 || x - r >= b.x1 || y + r <= b.y0 || y - r >= b.y1) continue; if ((b.g || b.post) && (b.open || team === (b.own | 0) && !b.shut)) continue; return b; } }
   return 0;
 }
 // how slow the ground is at a point (1: open ground), for one who is light on their feet or not
-function hSlowAt(x, y, light) { const C = HC, o = hTileOf(x, y), k = C.k[o]; return k === HK.wood ? (light ? 1.25 : 1.75) : k === HK.marsh ? (light ? 1.3 : 1.6) : k === HK.road || k === HK.bridge ? .88 : C.tk && C.tk[o] && hMapAt(C.tr, x - C.x0, y - C.y0) < 134 ? BALANCE_CONFIG.trails.speed : 1; }   // (a trail is a little quicker than grass: 79-trails.js)
+function hSlowAt(x, y, light) { const C = HC, o = hTileOf(x, y), k = C.k[o]; return k === HK.wood ? (light ? 1.25 : 1.75) : k === HK.marsh ? (light ? 1.3 : 1.6) : k === HK.road || k === HK.bridge ? .88 : k === HK.water ? 2.1 : C.tk && C.tk[o] && hMapAt(C.tr, x - C.x0, y - C.y0) < 134 ? BALANCE_CONFIG.trails.speed : 1; }   // (a trail is a little quicker than grass: 79-trails.js. Swimming is slow: 66-lands.js)
 
 // ---------------- finding the way ----------------
 const HPF = { g: null, f: null, from: null, mark: null, heap: null, hk: null, run: 0, n: 0, calls: 0, longT: -1e9 };   // (longT: when the last long look for a band was taken)
@@ -415,6 +416,7 @@ function hThings(cx, cy) {
   }
   for (const b of hBridgePosts()) { const bx = b[1] - C.x0, by = b[0] - C.y0; if (bx >= x0 && bx < x0 + 256 && by >= y0 && by < y0 + 256) list.push(b); }
   hTrailMarks(list, x0, y0);   // (and the waymarks where the trails begin: 79-trails.js)
+  if (y0 < HREG.h + 400) hThingsCold(list);   // (in the cold north: pines and firs, under snow. 66-lands.js)
   list.sort((a, b) => a[0] - b[0]); list.x0 = x0; list.y0 = y0; list.x1 = x0 + 256; list.y1 = y0 + 256; C.things.set(key, list); return list;
 }
 
@@ -530,6 +532,7 @@ function hChunkRows(ch, rows) {
           const wood = HF_w > HWOOD && !(st && sd < 1), t = n + (sp - .5) * JIT - (wood ? .16 : 0), q = hh(lx >> 1, ly >> 1, 5), pal = q < HF_a ? AS : q < HF_d * .9 ? HE : GR;
           c = pal[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < SPK) c = pal[0]; else if (sp > FLW && !wood && pal === GR) c = FL[(lx + ly) % 3]; else if (sp > 1 - SPK * 2 && pal === AS) c = ST[4];
         }
+        if (ly < HREG.h + 220) { const ck = hColdPx(lx, ly); if (ck > 0) c = hSnowCol(c, ck, water, rk, road, sp, n); }   // (the cold north, under snow: 66-lands.js)
         // (at the foot of a cliff, its shadow)
         if (!rk && !water && (up[x] & 37)) dk = up[x] & 1 ? .56 : up[x] & 4 ? .7 : .85;
       }

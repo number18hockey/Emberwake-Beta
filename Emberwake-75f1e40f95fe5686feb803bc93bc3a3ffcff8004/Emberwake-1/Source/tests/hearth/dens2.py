@@ -1,6 +1,6 @@
 # Dens and their loot (brief 5.11): a cleared den holds more, and more kinds of thing (food, hides for a hide lining,
-# now and then a bone charm, now and then a traveller's find); the search reaches the whole clearing; a thing that is
-# held says 'hold' on its prompt, and E let go too soon says 'hold E'; the cub is a real choice (leave it, or build a
+# now and then a bone charm, now and then a traveller's find); the search reaches the whole clearing; a search is held
+# (E let go too soon takes nothing), and kept plain, no prompt is written for it (63-calm.js); the cub is a real choice (leave it, or build a
 # kennel: the game waits on the answer, and the kennel once built is said); the old tower gives what it kept at E.
 import os, sys, json
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,10 +31,10 @@ r = t.js("(id => { const N = HWD.near, u = HU.cmd; return { label: N && N.label,
 t.check("well out in the clearing (not at the den's mouth), E searches the den", r['label'] == 'search the den' and r['mine'] and r['d'] > 40, r)
 t.js("for (let i = 0; i < 90; i++) render(1); __drawn.length = 0; render(1)")
 r = t.js("__drawn.filter(s => /search the den/.test(s))")
-t.check("and the prompt says it is held: 'hold: search the den'", any(s == 'hold: search the den' for s in r), r)
+t.check("and no prompt is written for it (kept plain)", r == [], r)
 t.shot('dens_search_prompt.png')
 r = t.js("(() => { const f0 = HS.pack.food; TOWN.pops.length = 0; %s; return { pops: TOWN.pops.map(p => p.text), took: HS.pack.food - f0 }; })()" % TAP)
-t.check("E pressed and let go at once does nothing but say 'hold E'", 'hold E' in r['pops'] and r['took'] == 0, r)
+t.check("E pressed and let go at once takes nothing: it is held", r['took'] == 0, r)
 r = t.js("""(id => { const f0 = HS.pack.food, b0 = Object.assign({}, HS.witch.bag); TOWN.log.length = 0; (%s)(60); const s = HC.sites[id], L = hLandOf(s), got = {};
   for (const k in HS.witch.bag) if ((HS.witch.bag[k] | 0) > (b0[k] | 0)) got[k] = HS.witch.bag[k] - (b0[k] | 0); return { food: HS.pack.food - f0, got, left: L.left, line: TOWN.log.length ? TOWN.log[TOWN.log.length - 1].text : '', lines: TOWN.log.slice(0, 6).map(l => l.text), again: hDenRg(s, L) }; })(%d)""" % (HOLD, den['id']))
 t.check('held, it is carried off: the food into your pack, and the hides (and any bone charm or find) into the satchel', r['food'] >= 8 and r['got'] == finds, [r, finds])

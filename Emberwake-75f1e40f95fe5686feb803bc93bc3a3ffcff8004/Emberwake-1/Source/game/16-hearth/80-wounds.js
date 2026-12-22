@@ -15,7 +15,7 @@
 //  Numbers: BALANCE_CONFIG.army (00-balance/1-balance.js).
 // ============================================================================
 const HARMYK = () => BALANCE_CONFIG.army;
-SFX.downed = () => { noise(.14, .26, 240, 70, 1, 'lowpass'); tone('triangle', 784, 523, .16, .09, .04); tone('triangle', 784, 523, .16, .08, .28); };
+SFX.downed = () => SFX.fall();   // (one of yours goes down: a body's fall, heard wherever you are, and no little tune. 63-calm.js)
 // a span of ticks as the strip says it: m:ss (seconds of the game's own clock)
 const hClock = t => { const s = max(0, ceil(t / 60)); return floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 // names as a line says them: 'Jory', 'Jory and Lorne', 'Jory, Lorne and Hale'

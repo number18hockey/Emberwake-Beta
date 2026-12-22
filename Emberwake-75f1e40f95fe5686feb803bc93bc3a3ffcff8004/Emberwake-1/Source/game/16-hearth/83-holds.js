@@ -22,15 +22,9 @@ addEventListener('pointerup', () => { HWAIT.in = performance.now(); }, true);
 const hBookOpen = () => UI.open === 'town' || UI.open === 'realm';
 
 // ---------------- saying so ----------------
-// (as the war table says it: 18-wartable.js) a tab hanging from the foot of a panel at x, y, w, h: what day it is, and
-// that the day waits while you `word` (read, choose). Clear of the panel's own lines, which end 7 pixels above its foot
-function hWaitSay(c, x, y, w, h, word) {
-  // (8.12: on a phone with a panel open, CLOSE stands where the top bar shows PAUSED: the mark goes in this tab instead)
-  const mk = mobileDevice && !!UI.open && hearthSpeed() === 0, mw = mk ? textW('PAUSED') + 14 : 0;
-  const say = (hearthSpeed() > 0 ? 'the day goes slowly while you ' : 'the day waits while you ') + word, s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase() + ': ' + say, t = textW(s) + 10 + mw <= w - 40 ? s : say;   // (slowly: BALANCE_CONFIG.hold.book above 0)
-  const tw = textW(t) + 10 + mw, tx = round(x + (w - tw) / 2), ty = round(y + h - 4);
-  hPlate(c, tx, ty, tw, 11, 'inset'); drawText(c, t, tx + 5 + mw, ty + 2, '#8b8fa3'); if (mk) hPausedMark(c, tx + 2, ty, 'the day waits while you ' + word, 11);
-}
+// (kept plain, 63-calm.js) nothing is said under a panel: the day waits while it is open (hearthSpeed), and no tab hangs
+// from its foot to say so. The panels still call this where the words once stood (24-realm-ui.js, 35-ledger.js)
+function hWaitSay(c, x, y, w, h, word) { }
 // (8.12) the one mark that says the day is paused, wherever it stands: a small plate reading PAUSED, its top left at x, y.
 // The top bar wears it in place of the speed buttons (8-panels.js); THE ROAD and the war table, which stand over the top
 // bar, wear it by their names (49-wayside.js, 18-wartable.js); a panel on a phone in the tab under it (hWaitSay). why:

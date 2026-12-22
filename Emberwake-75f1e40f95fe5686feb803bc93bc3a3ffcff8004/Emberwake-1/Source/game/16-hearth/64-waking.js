@@ -164,14 +164,17 @@ function hFallNote(u, by) {
   HWD.far = S.fire > 0 && !(R && R.st === 'on') ? hWakeFar(u.x, u.y) : null;   // (they would wake away from home: the card under YOU ARE DOWN offers the hearth instead)
 }
 // a tick of lying there (15-warden.js: hWardenTick). At the end of it: the waking, or first a choice
+// (once the dark has closed, the end of a life is a screen of its own, 63-calm.js hCalmDeath: a hardcore world is gone
+// with it; in a normal one its WAKE UP comes back here, to hFallDone)
 function hFallTick() {
   if (HWD.wait) { hFallWait(); return; }
-  HWD.fall++; HWD.fade = min(1, HWD.fall / 80); if (HWD.fall > BALANCE_CONFIG.fall.down) hFallDone();
+  if (UI.open === 'hdead') return;
+  HWD.fall++; HWD.fade = min(1, HWD.fall / 80); if (HWD.fall > BALANCE_CONFIG.fall.down) hCalmDeath();
 }
 function hFallDone() {
   const R = HS.raid;
   if (R && R.st === 'on' && !R.sacked && !R.paid && !R.leaving && R.falls >= 2) {
-    if (!R.asked) { R.asked = 1; hFallAsk(R); return; }
+    if (!R.asked) { R.asked = 1; if (hQuestOn()) { hFallAsk(R); return; } hCmdWake(); return; }   // (with no cards asked, the second fall is FIGHT ON: on your feet again, and the next fall settles it their way. 63-calm.js)
     hRaidHide(R, 'You are dragged out of it and into the trees. They have the town: there is no more to be done for it today.'); return;
   }
   hCmdWake(HWD.wantHome ? { home: 1 } : {});

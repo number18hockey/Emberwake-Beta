@@ -166,7 +166,7 @@ function hWardenDm() { return 1 + hRareAdd('dm') + hHeirAdd('dm'); }
 function hWardenArm() { return hRareAdd('arm'); }
 function hWardenKey() { return HS && HS.mat ? Object.keys(HS.mat.made).join(',') + '|' + hHeirKey() : ''; }
 function hNightMul() { return HS ? hRareK('night') * hMoonNight() : 1; }
-function hEssExtra() { return hRareAdd('ess') + hVocK('ess'); }
+function hEssExtra() { return hRareAdd('ess'); }
 
 // ---------------- THE TOWN, FINDS ----------------
 // (8.4: each find of the satchel once it has been held, in the satchel's own order: its name and how many, where it comes
@@ -200,9 +200,9 @@ function hFindFrom(k) {
 // what uses a find, a few words each: the runes and brews that take it, counted (the grimoire names them), each piece of the
 // forge and rare work not made yet, by name, and a plan a lost blueprint teaches at once (98-craft.js)
 function hFindFor(k) {
-  const W = HS.witch, out = [], n = (T, K) => K.filter(q => T[q].c && T[q].c[k]).length, r = n(HRUNE, HRUNE_K), b = n(HBREW, HBREW_K);
+  const W = HS.witch, out = [], n = (T, K) => HSPELL_ON ? K.filter(q => T[q].c && T[q].c[k]).length : 0, r = n(HRUNE, HRUNE_K), b = n(HBREW, HBREW_K);   // (no runes, brews or masterworks now: 28-witch.js HSPELL_ON)
   if (r) out.push(r > 1 ? r + ' runes' : 'a rune'); if (b) out.push(b > 1 ? b + ' brews' : 'a brew');
-  for (const M of HMASTER) if (M.rg[k] && !W.mw[M.s]) out.push('the ' + M.n.toLowerCase());
+  for (const M of HMASTER) if (HSPELL_ON && M.rg[k] && !W.mw[M.s]) out.push('the ' + M.n.toLowerCase());
   for (const id in HEXP.works) if (HEXP.works[id].rg[k] && HMATW[id] && !HS.mat.made[id]) out.push(HMATW[id].n.toLowerCase());
   if (k === 'blueprint' && !HCRAFTS.all) out.push('a plan learned at once (BUILD, PLANS)');
   out.push(...hSatFor(k));   // (9.11: a page of lore read out of a grimoire; the spells a sigil or ash pays for. 88-satchel.js)
@@ -217,13 +217,13 @@ function hFindLines(pre, L, w, most) {
 // the rows, laid out: their lines and heights, so a list can be scrolled a row at a time
 function hFindRows(w) {
   const most = BALANCE_CONFIG.finds.lines;
-  return Object.keys(HREAG).filter(hFindHeld).map(k => { const F = hFindFrom(k), U = hFindFor(k), a = F.length ? hFindLines('from ', F, w, most) : { L: [], all: true }, b = U.length ? hFindLines('for ', U, w, most) : { L: ['keep it: the council will want it'], all: true };
+  return Object.keys(HREAG).filter(k => hFindHeld(k) && !hReagDead(k)).map(k => { const F = hFindFrom(k), U = hFindFor(k), a = F.length ? hFindLines('from ', F, w, most) : { L: [], all: true }, b = U.length ? hFindLines('for ', U, w, most) : { L: ['keep it: the council will want it'], all: true };
     return { k, F, U, a, b, h: 13 + (a.L.length + b.L.length) * 9 }; });
 }
 // how far down a list of rows (each with its h) can go and still fill a room: the first row of the last roomful
 function hFindMost(R, room) { let i = R.length, s = 0; while (i > 0 && s + R[i - 1].h <= room) s += R[--i].h; return i; }
 function hLedFinds(c, x, y, w, h) {
-  const S = HS, two = w >= 380, lw = two ? floor(w / 2) - 4 : w, rx = two ? x + lw + 8 : x, rw = two ? w - lw - 8 : w, K = Object.keys(HREAG), R = hFindRows(lw - 18), hid = K.length - R.length;
+  const S = HS, two = w >= 380, lw = two ? floor(w / 2) - 4 : w, rx = two ? x + lw + 8 : x, rw = two ? w - lw - 8 : w, K = Object.keys(HREAG).filter(k => !hReagDead(k)), R = hFindRows(lw - 18), hid = K.length - R.length;
   // the foot of the satchel's column: the kinds not held yet, as one line; the mule and the outposts (6.3: whole, on two lines where they need them)
   const m = S.mule, P = S.post, foot = [];
   if (hid) foot.push([hid + (hid > 1 ? ' more kinds of finds lie' : ' more kind of find lies') + ' out there, not yet found', HUI.mute, 'row:finds unfound ' + hid]);

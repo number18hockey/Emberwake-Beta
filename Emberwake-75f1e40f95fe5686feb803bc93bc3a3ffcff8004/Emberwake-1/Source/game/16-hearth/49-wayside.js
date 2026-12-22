@@ -714,8 +714,7 @@ function drawTravel(c) {
   const uw = VS.uw, uh = VS.uh, b = (G.time >> 3) & 1, mob = mobileDevice; TOWN.tip = null; HWAY.sel = clamp(HWAY.sel, 0, D.length - 1);
   c.fillStyle = 'rgba(8,6,14,.82)'; c.fillRect(0, 0, uw, uh); hPlate(c, 3, 3, uw - 6, uh - 6, 'panel'); c.drawImage(HUI_IC.map, 10, 6); textS(c, 'THE ROAD', 21, 6, HUI.gold);
   if (!mob) hBtn(c, uw - 19, 5, 12, 10, 'x', hTravelClose);
-  { const px = 27 + textW('THE ROAD'), pe = px + hPausedMark(c, px, 4, 'the day waits while you choose') + 8;   // (8.12: the one PAUSED mark, by its name: 83-holds.js)
-    const s = 'from ' + (HWAY.fromN || hTravelFromName(F)) + ': the day waits while you choose', rx = mob ? 72 : 24; if (textW(s) < uw - pe - rx) drawText(c, s, uw - rx - textW(s), 5, '#8b8fa3'); }
+  // (kept plain, 63-calm.js: no PAUSED mark by its name and no line saying the day waits. It does wait: 83-holds.js)
   // the board on the left with what waits at the chosen place under it (on a narrow screen, the board above the list),
   // the list beside it
   const narrow = uw < 480, rowH = narrow ? 13 : 22, lw = narrow ? uw - 16 : clamp(round(uw * .36), 150, 240);

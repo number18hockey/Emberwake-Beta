@@ -627,16 +627,18 @@ const BALANCE_CONFIG = {
     hush: { r: 48 },   // (3.8) while a foe closer than this goes for the warden, the prompt of what could be done here waits (its words would lie across the fight)
     // canopy: a tall thing of the country (a tree top, a great stone) within r pixels of the warden, of anyone in a fight
     // (struck or striking within fight ticks, or winding up a blow), or of whoever is under the pointer fades to alpha,
-    // easing there (and back) over ease ticks. Before this, only a tree the warden stood right behind faded, to .4
-    canopy: { r: 110, alpha: .25, ease: 18, fight: 180 },
+    // easing there (and back) over ease ticks. Before this, only a tree the warden stood right behind faded, to .4.
+    // foe: and about any foe within this many pixels of the warden that is not lying unseen, so that it is seen whole, in
+    // its own colours (nobody is outlined: kept plain. As near as a pack growls: beasts.growl)
+    canopy: { r: 110, alpha: .25, ease: 18, fight: 180, foe: 210 },
     // (8.8) lots: a tall thing standing in front of a building (its foot lower on the ground than the building's foot)
     // whose picture comes within pad pixels of the building's fades as above, whoever is near or not: leaves never hide
     // a building. land: the pointer finds a building while the warden stands on the town's land or within this many
     // pixels of it (a building out by a border brazier too); with a foe near, a click on one says why not, once
     lots: { pad: 4, land: 40 },
-    // side: the outline of whoever is under the leaves (or behind a wall), by side: the warden warm (me), yours cool
-    // (ours), foes red (foe); rim: how strongly every foe's red ring underfoot is drawn (half that while it lies calm)
-    side: { me: '#ffb347', ours: '#7fd3ff', foe: '#ff4a3d', rim: .55 },
+    // through: how faint whoever is under the leaves (or behind a wall) is drawn through them, in their own colours. No
+    // outline by side and no ring underfoot: a foe is not marked out in red (kept plain, 74-sight.js)
+    through: .55,
     // night: how far the warden's own warm light reaches (it was 62), and the torch every raider carries once the dark
     // is deeper than dark (fire-raisers carry their own)
     night: { me: 78, raider: 30, dark: .25 },
@@ -733,10 +735,10 @@ const BALANCE_CONFIG = {
     // explained, once (the army panel's own words, where it matters: a drilled squad lets the beaten go)
     rabble: 30
   },
-  // ---- the two callings: a lord of the field or a witch of the old ways, chosen once the fire is at fire (61-modes.js) ----
-  // army: how hard the soldiers strike; spoils: what a raid beaten leaves; spell: what a spell costs; ess: more essence
-  // at most; regen: how fast essence comes back
-  vocation: { fire: 3, lord: { army: 1.15, spoils: 1.5, spell: 1.15, ess: 0, regen: 1 }, witch: { army: .9, spoils: 1, spell: .75, ess: 30, regen: 1.5 } },
+  // ---- what a great fire brings: from this fire on, every town has the lord of the field's calling (61-modes.js) ----
+  // army: how hard the soldiers strike; spoils: what a raid beaten leaves. (The witch's calling was all spells, and
+  // there are none now, so no calling is chosen)
+  vocation: { fire: 3, lord: { army: 1.15, spoils: 1.5 } },
   // ---- the Blood Moon (16-hearth/62-endgame.js; the night itself, its warnings and its words: 85-moon.js) ----
   moon: {
     first: 6,   // the first day it may rise
@@ -1317,11 +1319,13 @@ const BALANCE_CONFIG = {
   // Never told: no banner, no toast, no line of news, nothing kept. A warden who stands by an old thing with nothing
   // else going on sees a few faint words come up over it, and go again.
   worn: {
-    dwell: 42,    // ticks the warden stands nearly still by an old thing before its words come up (0.7 s)
+    dwell: 72,    // ticks the warden stands nearly still by an old thing before its words come up (1.2 s)
     still: 2,     // world pixels moved in six ticks that still count as standing still
     stay: 420,    // ticks the words stand (7 s) before they go by themselves; they come again only after the warden has walked away
     fade: 36,     // ticks the words take to come up, and to go
     gap: 180,     // ticks between one thing's words and the next thing's (3 s): never two in a breath
+    say: 270,     // ticks the words of somebody you have spoken to stand over their head (4.5 s), with QUEST POPUPS off
+    hear: 90,     // world pixels from them past which their words go sooner
     reach: 26,    // world pixels from an old thing within which its words can come up (a bigger thing reaches a little further)
     wrap: 200,    // the widest a line of them is set, in pixels of the font
     zoom: 1.5,    // the view's zoom below which they are not drawn: too small to read from that far up

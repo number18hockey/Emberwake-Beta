@@ -498,8 +498,8 @@ WORN = {'hearth_worn.jpg'}
 def worn(t):
     if ONLY and not (ONLY & WORN):
         return
-    pg0 = t.pg
-    t.pg = t.other(); t.pg.set_viewport_size({'width': 1120, 'height': 630}); t.pg.mouse.move(1118, 628)
+    pg0, q0 = t.pg, t.quests
+    t.quests = False; t.pg = t.other(); t.quests = q0; t.pg.set_viewport_size({'width': 1120, 'height': 630}); t.pg.mouse.move(1118, 628)   # (as a player gets the game: QUEST POPUPS off)
     t.js("G.manual = true"); t.js("window.dispatchEvent(new Event('resize'))"); t.step(30)
     at = t.js("""(() => { HS.fire = 1; HS.fuel = 1; HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; const B = BALANCE_CONFIG.worn, mid = hMid();
       const M = hWornMiles().filter(m => Math.abs(m.x - mid) < 2200), m = M.find(q => hWornHash(q.id) % B.scratch === 0) || M[0]; if (!m) return 0;

@@ -15,9 +15,9 @@
 #   day; LET THEM KEEP IT (a click), and nothing more is asked for that time abed; the next time their lord is carried
 #   off, TAKE THE HALL (a click), and the hall is yours;
 # - what the rivals remember of all this is kept with the town, and an older save without it loads with nothing owed;
-# - a rider's offer waits for an answer under a raid at 3x: a band on the road, the day chosen at 3x (a click), a rider
-#   ahead of the band, and the game's own frames run on: not a tick passes and the band stands where it was, the top bar
-#   says why, until the offer is answered (a click), and the day goes on.
+# - a rider's offer waits for an answer under a raid: a band on the road, a rider ahead of it, and the game's own frames
+#   run on: not a tick passes and the band stands where it was (nothing is written to say why: kept plain, 63-calm.js),
+#   until the offer is answered (a click), and the day goes on.
 # Scripted: the raids are started and ended by the test (hRaidStart; their men fall or turn back as told), a lord is
 # struck down where they stand (as captain.py does), and the day and the clock are set where each check needs them. The
 # rest is the game's: the riders, their cards and when they come, every line, the bands' sizes, the truces' ends.
@@ -190,17 +190,14 @@ r = t.js("""(() => { const T = hTies(), K = ['pb', 'cut', 'yd', 'eve', 'heart'],
 t.check('what the rivals remember (the beatings counted from, a band yet to come smaller, a hall offered, a truce said to end, a lord who lost heart) is kept with the town; an older save without it loads with nothing owed',
         all(r['kept']) and all(r['none']) and all(n > 0 for n in r['some']), r)
 
-# ---------------- a rider's offer waits for an answer, under a raid at 3x ----------------
+# ---------------- a rider's offer waits for an answer, under a raid ----------------
 t.js("window.requestAnimationFrame = () => 0; 0"); t.pg.wait_for_timeout(150)
 a0 = t.js("""(() => { CALM(); const S = HS, rv = S.rivals[0]; S.raids = Math.max(1, S.raids); rv.str = Math.max(3, rv.str); const R = hRaidStart('assault', 0); if (!R) return null; S.nextRaid = 1e9; R.free = 0;
   let n = 0; while (!R.seen && R.st === 'march' && n < 30000) { tick(); n++; } while (hMsgBannerUp() && R.st === 'march' && n < 32000) { tick(); n++; } return { n, seen: R.seen | 0, st: R.st, hold: rv.hold }; })()""")
 closed = closeCards()   # (a card the morning put up while they marched: read and closed, as a player would; a rider waits behind it)
 t.js("render(1); render(1)")
-at = [q for q in t.tags() if q[0] == 'btn:3x']
-if at:
-    t.pg.mouse.move(at[0][1], at[0][2]); t.click(at[0][1], at[0][2]); t.pg.mouse.move(1180, 620)
 sp = t.js("[TOWN.speed, hearthSpeed(), HS.raid && HS.raid.st]")
-t.check('a band on the road, the horn blown, and 3x chosen (a click): the day runs at 3x while they march', bool(a0) and a0['st'] == 'march' and bool(at) and sp == [3, 3, 'march'], [a0, sp])
+t.check('a band on the road, the horn blown: the day runs at 1x while they march (there are no speed buttons: 63-calm.js)', bool(a0) and a0['st'] == 'march' and sp[1:] == [1, 'march'], [a0, sp])
 t.js("(() => { const R = HS.raid; hTies().meek = [0]; R.free = 1; R.ask = 0; R.t = Math.max(R.t, BALANCE_CONFIG.envoy.tribute.after); return 1; })()")
 run0 = t.pg.evaluate(FRAMES, 100)
 if closeCards():   # (the MORNING's card, put up as the band came on, after the look above: with a roomier town the horn sounds
@@ -211,10 +208,10 @@ d = t.js(DRAWN)
 same = t.js("(() => { const R = HS.raid; return !!R && JSON.stringify([R.groups.map(g => [g.x, g.y, g.st]), R.units.filter(u => hAlive(u)).map(u => [u.x, u.y])]) === POS; })()")
 waits = [s for s in d if s.endswith('the day waits while you choose')]
 A = P['ask']
-t.check("a rider ahead of that band, at 3x: the game's own frames run on (1.5 s of them) and not a tick passes, the band stands where it was, and the top bar says why",
-        bool(A) and A['title'] == 'A RIDER FROM ' + a0['hold'].upper() and ('Their band is on the road again, %d strong' % P['n0']) in A['lines'][0] and A['hold'] and A['speed'] == 0 and P['speed'] == 3 and P['st'] == 'march' and run == [0, 0] and same and bool(waits),
+t.check("a rider ahead of that band: the game's own frames run on (1.5 s of them) and not a tick passes, the band stands where it was, and nothing is written to say why",
+        bool(A) and A['title'] == 'A RIDER FROM ' + a0['hold'].upper() and ('Their band is on the road again, %d strong' % P['n0']) in A['lines'][0] and A['hold'] and A['speed'] == 0 and P['st'] == 'march' and run == [0, 0] and same and not waits,
         [A and A['title'], run0, run, same, waits, P['speed'], P['st'], P['why']])
-t.shot('peace_rider_3x.png')
+t.shot('peace_rider.png')
 ok = t.press('TAKE THE PEACE')
 r = t.js("(() => { const rv = HS.rivals[0], R = HS.raid; return [!!TOWN.ask, rv.truce > hTownDay(), !!R && R.called === 1, SAID.some(s => s.endsWith(': the band turns back.'))]; })()")
 go = t.pg.evaluate(FRAMES, 300)

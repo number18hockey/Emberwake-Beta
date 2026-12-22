@@ -1,16 +1,19 @@
-# THE SATCHEL: a use for every find (brief 9.11). A scripted run of five days: the finds given the way the game gives them
+# THE SATCHEL: a use for every find (brief 9.11), in a game with no spells, runes or brews (28-witch.js HSPELL_ON). A
+# scripted run of five days: the finds given the way the game gives them
 # (beasts of the dark killed by you, a node's loads taken, dens searched, old places made quiet, wild places done, rifts
 # sealed, a stockade's vault broken open), with chance a seeded one, and the town growing as a good run's does (the
 # CAMPFIRE on day 1; the GREAT FIRE on day 2, with a kennel and a bloomery; the BEACON on day 3; a blacksmith's forge on
 # day 4). Then:
+# - the finds that went only into spells, runes and brews (grave ash, cult sigils, a hag's eye, black cinder, golem
+#   marrow) are found no more, nor listed in FINDS; the grimoire's studies, which gave only essence, are not made; and
+#   FORGE & MAGIC has no part of magic in it (88-satchel.js hReagDead);
 # - the line said as each kind first went into the satchel says what it goes into and where that is made ('It goes into
-#   fang collars: THE TOWN, FINDS (T).'), never the grimoire on the wrong key;
-# - on day 7, each one's tip says what it is for now ('now: fang collars, in FINDS (T)'): its row in THE TOWN, FINDS, and
-#   for the grimoire's own nine, its line in the grimoire's satchel;
+#   fang collars: THE TOWN, FINDS (T).'), never FORGE & MAGIC;
+# - on day 7 (the town with planks by then, and the satchel with what a week's wandering adds: two more runestone
+#   shards and a second bone charm, which the wards and the charms ask for) each one has a use that can be made, and
+#   its row's tip in THE TOWN, FINDS names it and says no more (kept plain: 16-hearth/63-calm.js);
 # - every kind that dropped before day 6 goes into something made before day 8, made as a player makes it, with clicks:
-#   a rare work's MAKE in FINDS, a brew stirred at the hearth's cauldron (BREWS), the forge's masterwork (ARMS), a lost
-#   blueprint's USE (BUILD), a grimoire read (LORE: an old place goes on the map, and its page into the grimoire), and
-#   spells cast short of essence (Z), which burn grave ash, then cult sigils, then a bone charm out of the satchel;
+#   a rare work's MAKE in FINDS, or a lost blueprint's USE (BUILD); no find is burned by a spell;
 # - what the four new rare works do, and the lines that say it: the kennel's beasts bite harder in fang collars, the
 #   builders keep three-quarter pace after dark in fur cloaks (and the night's lines say so), a salve mends more, and the
 #   soldiers strike harder with blacksteel heads.
@@ -66,7 +69,7 @@ t = Town(plans=True)
 t.js(HOOK); t.step(30); t.grow(); t.step(20); t.js(QUIET); t.js(HOME); t.step(5)
 t.js("(() => { const W = HS.witch; for (const k in W.bag) W.bag[k] = 0; for (const k in W.told) if (k.startsWith('rg')) delete W.told[k]; HS.mat.got = {}; HS.mat.made = {}; SAID.length = 0; hDirty(); return 1; })()")
 r = t.js("[HS.witch.known.slice(), HCRAFTS.all, hCraftShown('', false).length, HS.fire]")
-t.check('the town lit: the hearth has taught the ember bolt, and plans are learned as a player learns them', r[0] == ['bolt'] and r[1] is False and r[2] > 0, r)
+t.check('the town lit: no spell is taught (there are none), and plans are learned as a player learns them', r[0] == [] and r[1] is False and r[2] > 0, r)
 NAME = t.js("Object.fromEntries(Object.keys(HREAG).map(k => [k, HREAG[k].n.toLowerCase()]))")
 
 # ---------------- days 1 to 5 ----------------
@@ -75,8 +78,11 @@ BAG = R['bag']
 KINDS = [k for k in NAME if k in BAG]
 print('        (the run: %s)' % json.dumps(R['days']))
 print('        (the satchel after day 5: %s)' % ', '.join('%s %d' % (NAME[k], BAG[k]) for k in KINDS))
-seen = {'blacksteel', 'emberheart', 'pelt', 'fang', 'sigil', 'root', 'wisp', 'ash', 'grimoire', 'blueprint'}
-t.check('the run finds what playtest 4 found (%s), and more: %d kinds of the %d' % (', '.join(sorted(NAME[k] for k in seen)), len(KINDS), len(NAME)), seen <= set(KINDS) and len(KINDS) >= 18, [k for k in seen if k not in BAG])
+seen = {'blacksteel', 'emberheart', 'pelt', 'fang', 'root', 'wisp', 'grimoire', 'blueprint'}
+t.check('the run finds what playtest 4 found (%s), and more: %d kinds of the %d' % (', '.join(sorted(NAME[k] for k in seen)), len(KINDS), len(NAME)), seen <= set(KINDS) and len(KINDS) >= 13, [k for k in seen if k not in BAG])
+DEAD = t.js("Object.keys(HREAG).filter(k => hReagDead(k)).sort()")
+t.check("the finds that went only into spells, runes and brews are found no more (%s), and the grimoire's studies, which gave only essence, are not made" % ', '.join(NAME[k] for k in DEAD),
+        DEAD == ['ash', 'cinder', 'eye', 'marrow', 'sigil'] and not any(k in BAG for k in DEAD) and t.js("!('studies' in HEXP.works) && HREAG_K.every(k => !hReagDead(k))"), [DEAD, [k for k in DEAD if k in BAG]])
 
 # ---------------- the line as each kind first went in ----------------
 SAYS = {}
@@ -86,13 +92,14 @@ for s in R['said']:
     if k: SAYS[k[0]] = s
 t.check('each kind was said as it first went into the satchel', all(k in SAYS for k in KINDS), [k for k in KINDS if k not in SAYS])
 PLACE = re.compile(r"(It goes into [a-z' -]+(, brewed at a cauldron|, at the forge)?: (THE TOWN, FINDS \(T\)|FORGE & MAGIC, (BREWS|ARMS|RUNES) \(F\))\.|It teaches a plan at once: BUILD \(B\), PLANS\.|Read, it tells of an old place: FORGE & MAGIC, LORE \(F\)\.|When your essence runs short, a spell burns it instead\.)$")
-bad = [[k, SAYS[k]] for k in SAYS if not PLACE.search(SAYS[k]) or 'grimoire (' in SAYS[k].lower()]
+bad = [[k, SAYS[k]] for k in SAYS if not PLACE.search(SAYS[k]) or 'grimoire (' in SAYS[k].lower() or 'FORGE & MAGIC' in SAYS[k] or 'your essence' in SAYS[k]]   # (no spell burns a find: 'When your essence runs short...')
 t.check("and the line says what it goes into and where that is made: 'It goes into fang collars: THE TOWN, FINDS (T).'", not bad, bad[:4])
 for k in ('fang', 'grimoire', 'ash'):
     if k in SAYS: print('        (%s)' % SAYS[k])
 
 # ---------------- day 7: what each is for now ----------------
 t.js(DAY7)
+t.js("(() => { HS.stock.planks = Math.max(HS.stock.planks | 0, 20); const W = HS.witch; W.bag.runeshard = (W.bag.runeshard | 0) + 4; W.bag.bonecharm = Math.max(W.bag.bonecharm | 0, 2); hDirty(); return 1; })()")   # (what a week adds: see the top)
 SNAP = t.js("Object.assign({}, HS.witch.bag)")
 NOW = {k: t.js(USE % json.dumps(k)) for k in KINDS}
 t.check('day 7: every kind the run found has a use that can be made now', all(NOW[k] and not NOW[k]['why'] for k in KINDS), {k: NOW[k] for k in KINDS if not NOW[k] or NOW[k]['why']})
@@ -162,26 +169,20 @@ bad = []
 for k in KINDS:
     L = TIPS.get(k)
     want = 'now: %s, %s' % (NOW[k]['n'], NOW[k]['w']) if NOW[k] else '?'
-    if not L or not L[0] == NAME[k].upper() or want not in ' '.join(L): bad.append([k, want, L])
-t.check("each find's row in FINDS: its tip names it, and says what it is for now ('%s')" % ('now: %s, %s' % (NOW['fang']['n'], NOW['fang']['w'])), not bad, bad[:3])
+    if L != [NAME[k].upper()]: bad.append([k, L])
+t.check("each find's row in FINDS: its tip names it, and says no more (kept plain)", not bad, bad[:3])
 long = [[k, l] for k in TIPS for l in TIPS[k] if l.startswith('now: ') and t.js("textW(%s)" % json.dumps(l)) > 210]
 t.check('the line fits the tip, whole', not long, long[:3])
+t.check('and FINDS lists none of the finds found no more', not any(k in TIPS for k in DEAD), [k for k in DEAD if k in TIPS])
 t.js("HFIND.top = 0; render(1); render(1); 0"); r = t.js("RECT('row:find fang')")
 if r: tip_at(r[0] + 30, r[1] + 3)
 t.shot('satchel_finds_tip.png')
 t.pg.mouse.move(3, 3)
 
-# (the grimoire's own nine, in its satchel beside the brews)
-t.check('FORGE & MAGIC, BREWS: by its key, then its button', ledger('KeyF', 'forge', 'brews'))
-F = t.js("FRAME()")
-bad = []
-for k in [k for k in t.js("HREAG_K") if k in BAG]:
-    q = [x for x in F['page'] if x[0] == t.js("hGrimCut(%s, 999)" % json.dumps(NAME[k]))]
-    L = tip_at(q[0][1] + 6, q[0][2] + 3) if q else None
-    want = 'now: %s, %s' % (NOW[k]['n'], NOW[k]['w'])
-    if not L or want not in ' '.join(L): bad.append([k, want, L])
-t.check("and in the grimoire's satchel the same: each of its finds' tips says what it is for now", not bad, bad[:3])
-t.shot('satchel_grimoire_tip.png')
+# (FORGE & MAGIC: no brews, no grimoire's satchel, no part of magic at all)
+nob = ledger('KeyF', 'forge', 'brews')
+secs = [x[0] for x in t.tags() if x[0].startswith('btn:sec ')]
+t.check('FORGE & MAGIC has no BREWS (nor any part of magic): its key opens the forge alone', not nob and t.js("UI.open === 'town' && HLED.tab === 'forge'") and not secs, [nob, secs])
 shut()
 
 # ---------------- day 7: every kind goes into something, made with clicks ----------------
@@ -310,12 +311,9 @@ t.js(RESTORE)
 t.check('every kind found before day 6 goes into something made on day 7 (%d kinds): each made with clicks, and the find gone from the satchel into it' % len(KINDS), not fails and all(k in WENT for k in KINDS), fails[:4])
 print('        (%s)' % '; '.join('%s: %s' % (NAME[k], WENT.get(k, '-')) for k in KINDS))
 
-# (the spells: grave ash first, then the cult sigils, then the bone charm, one a cast; the first time, the feed says so)
-c = MADE.get('casts bonecharm', [])
+# (no spell burns a find: there are none)
 said = t.js("SAID.slice(%d).filter(s => s.startsWith('Your essence ran short'))" % n0)
-t.check('a spell short of essence burns a find instead, one a cast, in the order its path takes them: %s' % ', '.join('%dx %s' % (c.count(x), NAME[x]) for x in dict.fromkeys(c)),
-        MADE.get('casts ash') == ['ash'] and c == ['ash'] * SNAP['ash'] + ['sigil'] * SNAP['sigil'] + ['bonecharm'], [MADE.get('casts ash'), c])
-t.check("and the first time, the feed said so: 'Your essence ran short: the spell burned 1 grave ash out of your satchel instead.'", said == ['Your essence ran short: the spell burned 1 grave ash out of your satchel instead.'], said)
+t.check('no find is burned by a spell: there are no spells, and the feed never says so', not [k for k in MADE if k.startswith('casts ')] and not said and t.js("HS.witch.known.length === 0"), [list(MADE), said])
 if 'read' in MADE:
     p, r = MADE['read']
     t.check("a grimoire read: %s goes on the map and its page into the grimoire, and it is said where: '%s'" % (p[2], r[2].split(' | ')[0]), r[0] == 1 and r[1] and ('The dead witch wrote of ' + p[2]) in r[2] and 'on your map now (M)' in r[2], r)

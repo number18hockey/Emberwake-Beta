@@ -199,7 +199,7 @@ function hFolkChat(f, S) {
 function hFolkTalk(f) {
   const L = f.job && HS.lots[f.job], post = f.st === 'post' && hTradeOf(f), k = hEating(f) ? 'sup' : post ? post : G.dn < .3 ? 'night' : L ? (L.short ? 'short' : L.k) : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
   const turn = f.seed + floor(worldDays() * 3), T = BALANCE_CONFIG.worn.talk, old = HTALK_REST.includes(k) && turn % T === 0, P = old ? HTALK.old : lines;   // (a third of a day apart, someone says something else)
-  say(f.n + ': ' + P[(old ? floor(turn / T) : turn) % P.length], 'wick'); sfx('ui'); hGoalMet(f);   // (5.15: the first word with one of your own is a goal: 93-goals.js)
+  const said = f.n + ': ' + P[(old ? floor(turn / T) : turn) % P.length]; say(said, 'wick'); hWornSpeak(f, said); sfx('ui'); hGoalMet(f);   // (5.15: the first word with one of your own is a goal: 93-goals.js)
 }
 // what someone is doing, in a few words (for the plan's tooltip and the ledger): [their trade, what they are at]
 function hFolkDoing(f) {

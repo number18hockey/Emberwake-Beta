@@ -1,9 +1,10 @@
 # The map (brief 6.8): M opens a map of the country about you, with its roads and rivers, the places you know, the lit
-# waystones, the gold flag of the task at hand and pins for what folk say is found out there (the "found:" hints of
-# SPELLS and RUNES). The war table is one tab over (TAB). The table's region names are outlined and kept off the marks
+# waystones and, with QUEST POPUPS on, the gold flag of the task at hand (off, there is no flag and no task beside it).
+# There are no pins for what folk say is found out there: with no spells or runes to find, nothing is said and nothing
+# is written to say so. The war table is one tab over (TAB). The table's region names are outlined and kept off the marks
 # where there is room, the land you know is lit up, and a shadow rift is marked in the fog, as is a place WORD ON THE
-# ROAD names. When the walls move out the corner map shows them, with "the walls are wider"; with a gate in hand,
-# arrows at the screen's edge show the gateways that are off it. All of it by keys, clicks and taps, as a player would.
+# ROAD names. When the walls move out the corner map shows them; kept plain (63-calm.js), nothing is written under it,
+# no words say the day waits while you look, and no arrows at the screen's edge point to the gateways that are off it. All of it by keys, clicks and taps, as a player would.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
@@ -38,30 +39,19 @@ t.step(100)
 # ---- M: the map ----
 t.key('KeyM'); t.step(2); seen = t.js(DRAWN)
 s = t.js("({open: UI.open, tab: HWT.tab, speed: hearthSpeed(), z: HMAP.z, at: HMAPC().at, k: HMAP.drawn && HMAP.drawn.k, zk: HMAPC().zoom[HMAPC().at], roads: HMAP.drawn && HMAP.drawn.roads, nroads: HC.roads.length, rivers: HMAP.drawn && HMAP.drawn.rivers, nrivers: (HC.rivers || []).length, kinds: [...new Set(HMAP.marks.map(q => q.k))]})")
-t.check('M opens the map, not the war table, and the day waits while you look', s['open'] == 'wartable' and s['tab'] == 'map' and s['speed'] == 0 and any('the day waits while you look' in q for q in seen), s)
+t.check('M opens the map, not the war table, and the day waits while you look (nothing written to say so)', s['open'] == 'wartable' and s['tab'] == 'map' and s['speed'] == 0 and not any('the day waits while you look' in q for q in seen), s)
 t.check('the map draws the roads and rivers of the country, at the scale it opens at', s['roads'] == s['nroads'] > 0 and s['rivers'] == s['nrivers'] and s['z'] == s['at'] and s['k'] == s['zk'], s)
-t.check('on it: you, the fire, the gateways on the roads, the places you know, the gold flag and what folk say', all(k in s['kinds'] for k in ['you', 'fire', 'gate', 'site', 'goal', 'rumour']), s['kinds'])
+t.check('on it: you, the fire, the gateways on the roads, the places you know and the gold flag', all(k in s['kinds'] for k in ['you', 'fire', 'gate', 'site', 'goal']), s['kinds'])
 t.shot('hearth_map.png')
 
-# what folk say: a pin for a place a spell or rune is said to be found at, in the words SPELLS and RUNES use
-r = t.js("""(() => { const RU = hRumours(HMAPC().rumours), how = new Set([...Object.values(HRUNE_HOW), ...Object.values(HSPELL).map(D => D.how)]), W = HS.witch, hidden = Object.keys(HSPELL).filter(k => !W.known.includes(k)).map(k => HSPELL[k].n.toUpperCase());
-  return {n: RU.length, most: HMAPC().rumours, names: RU.map(q => q.n), says: RU.map(q => q.says.map(s => s[1])), known: RU.every(q => q.says.every(s => how.has(s[1]) || /shrine's stone/.test(s[1]))), hid: RU.every(q => !JSON.stringify(hRumourTip(q)).toUpperCase().split('"').some(l => hidden.includes(l))), pins: HMAP.marks.filter(q => q.k === 'rumour' || q.k === 'edge rumour').map(q => q.n)}; })()""")
-t.check('what folk say: a few pins, each for a place named by a "found:" hint of SPELLS or RUNES, and the spell itself still unnamed', 0 < r['n'] <= r['most'] and r['known'] and r['hid'] and all(n in r['pins'] for n in r['names']), r)
-side = [q for q in seen if q in ('THE TASK AT HAND', 'WHAT FOLK SAY', 'ON THE MAP')][:3]
-t.check('beside the map: the task at hand, what folk say, and what the marks are', side == ['THE TASK AT HAND', 'WHAT FOLK SAY', 'ON THE MAP'], side)
-
-# the pointer over a pin says what is said of the place, and where to read more
-pin = t.js("(() => { const q = HMAP.marks.find(q => q.k === 'rumour' && q.x > HMAP.view[0] + 8 && q.x < HMAP.view[0] + HMAP.view[2] - 8 && q.hy > HMAP.view[1] + 8 && q.hy < HMAP.view[1] + HMAP.view[3] - 8); return q && [q.n, q.x, q.hy]; })()")
-if pin:
-    tip = hover(t, pin[1], pin[2])
-    t.check('over a pin: the place, what is said to be found there, and where that is written', bool(tip) and tip[0] == pin[0].upper() and any('SPELLS and RUNES' in l for l in tip), [pin, tip])
-else:
-    t.check('a pin of what folk say lies inside the view, to point at', False, t.js("JSON.stringify(HMAP.marks.filter(q => q.k.endsWith('rumour')))"))
-
-# a row of WHAT FOLK SAY takes the map to its place
-b = at(t, 'btn:rumour 0'); t.click(b[1], b[2]); t.js("render(1); render(1)")
-v = t.js("(() => { const q = hRumours(HMAPC().rumours)[0], m = HMAP.marks.find(m => m.k === 'rumour' && m.n === q.n), V = HMAP.view; return {m: m && [m.x, m.hy], V, inside: !!m && m.x >= V[0] && m.x < V[0] + V[2] && m.hy >= V[1] && m.hy < V[1] + V[3]}; })()")
-t.check('a click on a row of WHAT FOLK SAY brings its pin into the view', v['inside'], v)
+# no pins for what folk say: no spells or runes are found now (28-witch.js HSPELL_ON), and nothing is written to say so
+r = t.js("({n: hRumours(3).length, pins: HMAP.marks.filter(q => q.k === 'rumour').length})")
+t.check('no pins for what folk say, and no words for them: there are no spells or runes to find', r['n'] == 0 and r['pins'] == 0 and not any(q in seen for q in ('WHAT FOLK SAY', 'Nothing more is said of the country.', 'what folk say is found there')), r)
+side = [q for q in seen if q in ('THE TASK AT HAND', 'WHAT FOLK SAY', 'ON THE MAP')][:2]   # (the first of the two frames drawn)
+t.check('beside the map: the task at hand, and what the marks are', side == ['THE TASK AT HAND', 'ON THE MAP'], side)
+# (QUEST POPUPS off: no gold flag on the map, and no task beside it)
+t.js("SETTINGS.hQuest = false; 0"); seen2 = t.js(DRAWN); k2 = t.js("[...new Set(HMAP.marks.map(q => q.k))]"); t.js("SETTINGS.hQuest = true; render(1); 0")
+t.check('with QUEST POPUPS off: no gold flag on the map, and no task at hand beside it', 'goal' not in k2 and 'you' in k2 and not any(q in seen2 for q in ('THE TASK AT HAND', 'Nothing presses.', 'the task at hand')), [k2, [q for q in seen2 if q.isupper()][:12]])
 
 # the scale: the + button, the wheel, the - key; SPACE comes back to you; the arrows look about; a drag too
 z0 = t.js("HMAP.z")
@@ -155,7 +145,7 @@ if b:
     t.click(b[1], b[2]); t.step(2); seen = t.js(DRAWN)
     g = t.js("({k: TOWN.place && TOWN.place.k, w: hGateX(-1), e: hGateX(1), vl: TOWN.vl, uw: VS.uw})")
     gw = [q for q in seen if 'GATEWAY' in q]
-    t.check('with a gate in hand, arrows at the edges point to both gateways, off the screen', g['k'] == 'gate' and any(q.startswith('WEST GATEWAY') for q in gw) and any(q.startswith('EAST GATEWAY') for q in gw), [g, gw])
+    t.check('with a gate in hand: no arrows at the edges, and no words of the gateways', g['k'] == 'gate' and not gw, [g, gw])
     t.shot('hearth_gate_arrows.png')
     t.key('Escape'); t.step(2)
 else:
@@ -175,7 +165,7 @@ if b:
     w1 = t.js("({f: HS.fire, k: HMAP.wk, half: Math.round(hTownHalf()), wt: HMAP.wt, t: TOWN.t, said: TOWN.log.slice(0, 20).map(q => q.text)})")
     t.check('when the fire grows, the walls and their gates move out, and you are told the map shows them', w1['f'] == 4 and w1['k'] > w0[0] > 0 and w1['t'] - w1['wt'] < 200 and any('The walls are wider now' in q for q in w1['said']), [w0, w1])
     t.step(2); seen = t.js(DRAWN)
-    t.check('the corner map says "the walls are wider" under its walls', 'the walls are wider' in seen, [q for q in seen if 'wall' in q])
+    t.check('the corner map writes nothing under its walls', 'the walls are wider' not in seen, [q for q in seen if 'wall' in q])
     t.shot('hearth_walls_wider.png')
 else:
     t.check('the town ledger offers to raise the fire', False, [q[0] for q in t.tags() if 'raise' in q[0]])

@@ -1,10 +1,10 @@
 # Downed soldiers you can save (brief 4, phase 4: item 4.13). A soldier who drops lies down for about twenty seconds:
-# a sound is heard wherever the warden is, a big red cross beats over them, a mark at the edge of the screen points the
-# way while they are out of view, and their squad's row on the strip says HALE DOWN 0:14 in red and counts down. The
+# a sound is heard wherever the warden is and a big red cross beats over them; kept plain (63-calm.js), no mark at the
+# edge of the screen points the way while they are out of view, and their squad's row on the strip writes no words. The
 # warden binds them from about 40 px off (E held), guard up or not; their time stands still while the warden is within
 # about 60 px, and runs slower while several lie at once. With no foe at their side one of their own drags them out of
 # the fight; RALLY sends someone in for them even with a foe by them. Done when: in a scripted raid a fallen soldier's
-# cross shows on screen and at the edge, the strip counts down, and a warden 300 px away walks there and binds in time.
+# cross shows on screen, and a warden 300 px away walks there and binds in time.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town, WALK
@@ -56,13 +56,13 @@ v0 = t.js("[HDOWNV.cross, HDOWNV.edge]")
 words = t.js(SEEN)
 v1 = t.js("[HDOWNV.cross, HDOWNV.edge, G.time]")
 edge = [w for w in words if w[0].startswith('HALE ') and ':' in w[0] and 'DOWN' not in w[0]]
-t.check('out of view, a mark at the edge of the screen points the way, with the name and the time left', p is not None and v1[1] == v1[2] and v1[0] == v0[0] and edge and edge[0][0] == 'HALE 0:20', [p, v0, v1, edge])
+t.check('out of view, nothing at the edge of the screen points the way (kept plain)', p is not None and v1[1] != v1[2] and not edge, [p, v0, v1, edge])
 strip = [w for w in words if w[0].startswith('HALE DOWN')]
-t.check("the squad's row on the strip says HALE DOWN 0:20, in red", strip and strip[0][0] == 'HALE DOWN 0:20' and strip[0][1] in ('#ff6b6b', '#ff9a8a'), strip)
+t.check("the squad's row on the strip writes no words for the fallen (kept plain)", not strip, strip)
 t.shot('hearth_downs_edge.png')
 t.step(120)
 strip2 = [w[0] for w in t.js(SEEN) if w[0].startswith('HALE DOWN')]
-t.check('and counts down', strip2 and strip2[0] == 'HALE DOWN 0:18', strip2)
+t.check('and none as their time runs down', not strip2, strip2)
 b = t.js("(%s)('Hale')" % BODY)
 p = t.js("(%s)(%s)" % (PUT, json.dumps([b[0], b[1], 300])))
 t.check('the warden is 300 px from where Hale lies', p is not None and abs(((p[0] - b[0]) ** 2 + (p[1] - b[1]) ** 2) ** .5 - 300) < 1, [b, p])
@@ -111,7 +111,7 @@ e0 = [t.js("(%s)('Bryn')" % DN), t.js("(%s)('Hale')" % DN)]; t.step(120); e1 = [
 k = 1 / (1 + K['stretch'])
 t.check("with two down each one's time runs slower", min(far) > K['pause'] and all(abs((x - y) - 120 * k) <= 1.5 for x, y in zip(e0, e1)), [far, e0, e1, 120 * k])
 plus = [w[0] for w in t.js(SEEN) if ' DOWN ' in w[0]]
-t.check('and their squad\'s row names the one with the least time, and how many more lie', len(plus) >= 1 and plus[0].endswith(' +1') and plus[0].split(' ')[0] in ('BRYN', 'HALE'), plus)
+t.check('and none with two of them down', not plus, plus)
 t.js("(%s)('Bryn')" % UP); t.js("(%s)('Hale')" % UP)
 
 # ---------------- dragged out: no foe at their side ----------------

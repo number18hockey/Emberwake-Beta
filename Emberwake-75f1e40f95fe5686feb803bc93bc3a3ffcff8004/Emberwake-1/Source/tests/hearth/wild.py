@@ -1,8 +1,9 @@
 # The old places of the country: twenty-odd of them, of eleven kinds, three of them the lairs of great ones; each found
 # as you come near it (a page for the grimoire's lore, a mark on the corner map); what is done at each (the stones woken
 # after dark, a rune read off an obelisk, a hedge-witch's grimoire and her cauldron, a crypt, a beacon lit, a burned
-# camp searched, a bargain at the crossroads, a reliquary, a cache dug up); the kept ones not to be had until their
-# keepers are beaten; a great one killed, and what it knew; what a place still owed after the world was shut; the fog
+# camp searched, the crossroads' dish (which asks nothing now), a reliquary, a cache dug up); the kept ones not to be had until their
+# keepers are beaten; a great one killed, and what it left; no spell or rune learned anywhere (none now: 16-hearth/
+# 63-calm.js), and nothing to brew at a witch's cauldron; what a place still owed after the world was shut; the fog
 # over what nobody of yours has seen, drawn back as you go (further with the night-eye draught or a hawk), from a
 # watchtower and from a scouted region, and kept; and the air of each land after dark.
 import os, sys, json
@@ -68,17 +69,17 @@ p, lab, st = visit('stones')
 t.check('after dark they can be woken', lab == 'wake the stones', lab)
 t.pg.evaluate(HOLD, 100)
 r = t.js("[%s.wild[%d], %s.max, hEssMax(), %s.known.includes('frost')]" % (W, p['id'], W, W))
-t.check('woken, they give ten more essence for good, and the rite of RIME NOVA', r == [2, 10, 70, True], r)
+t.check('woken, they give up what was left on them (and no spell: there are none)', r == [2, 10, 70, False], r)
 t.check('and a page of lore went into the grimoire', t.js("%s.lore.length" % W) > lore0 and 'stones' in t.js("%s.lore" % W), t.js("%s.lore" % W))
 
 p, lab, st = visit('obelisk')
 t.pg.evaluate(HOLD, 60)
-t.check('a rune read off an obelisk is known', lab == 'read the rune cut in it' and t.js("%s.wild[%d]" % (W, p['id'])) == 2 and 'kaun' in t.js("%s.runes" % W), [lab, t.js("%s.runes" % W)])
+t.check('an obelisk read teaches no rune now (28-witch.js HSPELL_ON): it is done with', lab == 'read the rune cut in it' and t.js("%s.wild[%d]" % (W, p['id'])) == 2 and 'kaun' not in t.js("%s.runes" % W), [lab, t.js("%s.runes" % W)])
 
 p, lab, st = visit('hut')
 t.pg.evaluate(HOLD, 55)
-r = t.js("[%s.wild[%d], %s.known.includes('familiar'), hCauldronNear(), (%s.bag.root | 0) >= 2]" % (W, p['id'], W, W))
-t.check("in the hedge-witch's hut, her grimoire (CALL THE FAMILIAR); and her cauldron is one to brew at", lab == "take the hedge-witch's grimoire" and r == [2, True, True, True], [lab, r])
+r = t.js("(() => { const q = [%s.wild[%d], %s.known.includes('familiar'), (%s.bag.root | 0) >= 2]; hNearScan(); return q.concat([HWD.near ? HWD.near.label : null]); })()" % (W, p['id'], W, W))
+t.check("in the hedge-witch's hut, her grimoire: mandrake root, and no spell; and nothing to brew at her cauldron", lab == "take the hedge-witch's grimoire" and r[:3] == [2, False, True] and r[3] != 'brew at the cauldron', [lab, r])
 
 for k, spell, what in (('crypt', 'leech', 'open the sarcophagus'), ('clearing', 'ward', "take the Ash Choir's grimoire"), ('shrine', None, 'open the reliquary')):
     p, lab, st = visit(k)
@@ -89,30 +90,26 @@ for k, spell, what in (('crypt', 'leech', 'open the sarcophagus'), ('clearing', 
     t.check('beaten, the %s is quiet, and what it kept can be had' % k, n >= 2 and r == [True, 0] and lab == what, [n, r, lab])
     t.pg.evaluate(HOLD, 80)
     r = t.js("[%s.wild[%d], %s.known.slice(), %s.runes.slice()]" % (W, p['id'], W, W))
-    t.check('and is had: ' + (spell or 'the rune SOWILO'), r[0] == 2 and (spell in r[1] if spell else 'sowilo' in r[2]), r)
+    t.check('and is had' + (' (and no spell)' if spell else ' (and no rune now: no SOWILO)'), r[0] == 2 and (spell not in r[1] if spell else 'sowilo' not in r[2]), r)
     t.check('and its keepers do not come back', t.js("(() => { const u = HU.cmd; for (let i = 0; i < 120; i++) tick(); return HWILD.live[%d] ? 1 : 0; })()" % p['id']) == 0)
 
 p, lab, st = visit('tower')
 n0 = t.js("HFOG.n"); seen0 = t.js("Object.keys(HS.seen).length")
 t.pg.evaluate(HOLD, 70)
 r = t.js("[%s.wild[%d], %s.known.includes('storm'), HFOG.n - %d, Object.keys(HS.seen).length - %d]" % (W, p['id'], W, n0, seen0))
-t.check('the beacon on a ruined watchtower lit: THUNDERCALL, and the fog drawn back a long way about it', lab == 'climb the watchtower' and r[0] == 2 and r[1] and r[2] > 150, [lab, r])
+t.check('the beacon on a ruined watchtower lit: the fog drawn back a long way about it (and no spell)', lab == 'climb the watchtower' and r[0] == 2 and not r[1] and r[2] > 150, [lab, r])
 
 p, lab, st = visit('camp')
 b0 = t.js("(%s.bag.ash | 0) + (%s.bag.root | 0)" % (W, W))
 t.pg.evaluate(HOLD, 50)
-t.check('a burned camp searched', lab == 'search the ashes' and t.js("%s.wild[%d]" % (W, p['id'])) == 2 and t.js("(%s.bag.ash | 0) + (%s.bag.root | 0)" % (W, W)) == b0 + 2, lab)
+t.check('a burned camp searched: a mandrake root (and no grave ash: 88-satchel.js hReagDead)', lab == 'search the ashes' and t.js("%s.wild[%d]" % (W, p['id'])) == 2 and t.js("(%s.bag.ash | 0) + (%s.bag.root | 0)" % (W, W)) == b0 + 1, lab)
 
 p, lab, st = visit('cross', .3)
-t.check('the crossroads shrine wants nothing by day', lab == 'an empty dish', lab)
-p, lab, st = visit('cross')
 e0 = t.js("HS.stock.ember + HS.pack.ember")
+p, lab2, st = visit('cross')
 t.pg.evaluate(HOLD, 70)
-r = t.js("[%s.wild[%d], %s.known.includes('hex'), HS.stock.ember + HS.pack.ember]" % (W, p['id'], W))
-t.check('after dark three ember left in its dish buys the WITHERING HEX', lab == 'leave three ember in the dish' and r[:2] == [2, True] and r[2] == e0 - 3, [lab, r])
-# (the rune it gives back comes a little after: if the world is shut before it does, it is still owed)
-r = t.js("""(() => { const d = JSON.parse(JSON.stringify(hearthSave())); hearthLoad(d); hearthBegin(false); HBESTS.t = 1e12; HU.cmd.inv = 1e6; const a = HS.witch.runes.includes('thurs'); for (let i = 0; i < 400; i++) tick(); return [a, HS.witch.runes.includes('thurs'), OOPS.n]; })()""")
-t.check('and the rune it gives back a while after is given even if the world was shut before it came', r == [False, True, 0], r)
+r = t.js("[%s.wild[%d] | 0, HS.stock.ember + HS.pack.ember]" % (W, p['id']))
+t.check('the crossroads shrine asks nothing, by day or after dark (its bargain was a curse and a rune: nothing uses them now)', lab != 'an empty dish' and lab2 != 'leave three ember in the dish' and r[0] < 2 and r[1] == e0, [lab, lab2, r])
 
 c = first['cache']
 p, lab, st = visit('cache')
@@ -124,7 +121,7 @@ p, lab, st = visit('baron')
 r = t.js("(() => { const V = HWILD.live[%d], b = V && V.units[0]; return b ? [b.bk, b.boss, HWITCH.boss === b] : null; })()" % p['id'])
 t.check('the Hollow Baron is at home in his hall, and his name and wounds go across the top', r == ['baron', 1, True], r)
 r = t.js("""(() => { const b = HWILD.live[%d].units[0], i0 = HS.stock.iron; hWound(b, 1e6, HU.cmd, 'edge'); for (let i = 0; i < 400; i++) tick(); return [HS.witch.wild[%d], HS.stock.iron > i0 || HS.stock.iron >= hCap(), HS.witch.known.includes('dread'), HS.witch.runes.includes('ehwaz'), HWITCH.boss]; })()""" % (p['id'], p['id']))
-t.check('killed, his hoard goes home, and what he knew is yours: DREAD, and the rune EHWAZ', r == [2, True, True, True, None], r)
+t.check('killed, his hoard goes home (no spell, and no rune now: no EHWAZ)', r == [2, True, False, False, None], r)
 for k in ('gristle', 'king'):
     p, lab, st = visit(k)
     t.check('and %s is at home in hers' % k if k == 'gristle' else 'and the Barrow King in his', st[1] == 1, st)

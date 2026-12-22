@@ -123,6 +123,7 @@ function hTell(title, col, lines, wait, o) {
 }
 // each tick, before the banner's own clock (1-hearth.js: hearthStep)
 function hMsgTick() {
+  if (!hQuestOn()) { G.banner = null; if (Array.isArray(G.bannerQ)) G.bannerQ.length = 0; TOWN.report = null; if (Array.isArray(TOWN.repq)) TOWN.repq.length = 0; HUI.toasts.length = 0; HMSG.toastOn = 0; G.says.length = 0; G.sayCur = null; return; }   // (QUEST POPUPS off: none of it is shown, so none of it waits to be. The chronicle keeps every line: 63-calm.js)
   const C = hMsgCfg(), B = G.banner;
   // a banner held back: it comes `gap` ticks after the hold ends
   if (B && B.t <= 0 && hMsgBannerHold(B)) B.t = -C.gap - 1;

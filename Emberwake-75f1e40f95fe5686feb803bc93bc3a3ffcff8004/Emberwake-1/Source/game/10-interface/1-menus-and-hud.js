@@ -157,10 +157,6 @@ function drawLogo(c, cy, sub) {
 // A dusk view of the land with embers rising through it, and two boards: alone, with friends.
 const TITLE = { pan: null, subI: 0 };
 const TITLE_SUBS = ['A FIRE BY THE ROAD', 'A TOWN GROWS AROUND IT', 'HOLD IT THROUGH THE NIGHTS', 'THE COUNTRY WAITS BEYOND'];   // (2.1: the hearth's own words, the same on every device; the old game's lines: TITLE_SUBS_OLD)
-// what the country used to say of its road, one saying a day, small and dim at the foot of the home screen (16-hearth/97-worn.js
-// has the rest of it, out in the world: nothing here is told twice, and none of it is needed to play)
-const TITLE_SAYS = ['the road had a fire at every mile, once.', 'a fire is a promise to whoever is still walking.', 'the stones keep what the fire forgets.', 'fed by whoever passes: the old law of the road.', 'fire answered fire across the country, faster than any rider.', 'nobody put the fires out. they stopped being fed.', 'count the nights. somebody should.', 'keep it lit.'];
-const titleSaying = () => TITLE_SAYS[floor(Date.now() / 864e5) % TITLE_SAYS.length];
 const TITLE_SUBS_OLD = ['THREE EMBERS : GO ANYWHERE', 'SEVEN WORLDS UNDER A BROKEN RING', 'EVERY BLOW IS A CHOICE', 'DIG, BUILD, FIGHT, WAKE THE DAWN'];
 function titleScene() { G.clock = .6; updateSun(); TITLE.pan = null; }
 // the land drifts slowly by behind the boards
@@ -206,7 +202,7 @@ function drawTitle(c) {
   const g = c.createLinearGradient(0, 0, 0, uh); g.addColorStop(0, 'rgba(18,13,31,.62)'); g.addColorStop(.45, 'rgba(18,13,31,.2)'); g.addColorStop(1, 'rgba(18,13,31,.5)'); c.fillStyle = g; c.fillRect(0, 0, uw, uh);
   titleEmbers(c, uw, uh);
   const ly = round(uh * .09); { const r = c.createRadialGradient(uw / 2, ly + 16, 4, uw / 2, ly + 16, 150); r.addColorStop(0, 'rgba(255,140,60,.26)'); r.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = r; c.fillRect(uw / 2 - 160, ly - 40, 320, 120); }
-  drawLogo(c, ly, TITLE_SUBS[((now / 6000) | 0) % TITLE_SUBS.length]);
+  drawLogo(c, ly);   // (the name alone: no line under it. 16-hearth/63-calm.js)
   const enterHearth = () => {
     const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
     if (saved) hearthOpen(saved);
@@ -215,60 +211,53 @@ function drawTitle(c) {
   };
   const enterHearthForHosting = () => {
     const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
-    if (saved) hearthOpen(saved);
-    else hearthFresh();
-    // (9.10: PLAY TOGETHER opens, and hosting begins, once the town stands: loading a town shuts every panel, and a town
-    // opened to friends whose panel is shut before any board answers is closed again (12-playing-together/2-game-codes.js
-    // sigTick). Asked every tenth of a second, for ten seconds at most)
-    let tries = 0;
-    const open = () => {
-      if (G.state === 'play' && WORLD.hearth && typeof HS !== 'undefined' && HS) { UI.open = 'coop'; sigHost('world'); }
-      else if (G.state === 'loading' || G.state === 'title' && tries < 5) { if (++tries < 100) setTimeout(open, 100); }
-    };
-    setTimeout(open, 100);
-    sfx('quest', 0);
+    if (!saved) { HCALM.ask = 'host'; sfx('ui'); return; }   // (no town yet: hardcore or not is asked first, and the answer comes back to titleHostWhenUp. 16-hearth/63-calm.js hCalmTitle)
+    hearthOpen(saved); titleHostWhenUp();
   };
   // (2.1: CONTINUE says where you left your town; NEW TOWN and YOUR TOWNS beside it. Without a town yet: begin, or read how.
   // 9.7: NEW TOWN opens the forge, where the four ways to play are chosen, and how hard: 7-places.js drawCreate)
-  const savedH = SAVE.list && SAVE.list.find(meta => meta && meta.hearth), newTown = () => worldsNew(), howTo = ['HOW TO PLAY', () => { G.state = 'howto'; sfx('ui'); }];
+  const savedH = SAVE.list && SAVE.list.find(meta => meta && meta.hearth), newTown = () => worldsNew();   // (how to play: the manual's scroll and CONTROLS, bottom left: hCalmTitle)
   TITLE_HOV.tip = '';
   // (7.6: PLAY TOGETHER was put away until a town was truly shared, and is back now that it is: togetherOn, 8-settings.js.
   // Put away by ?together=0, HOW TO PLAY sits with the rest)
   const tog = togetherOn();
-  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }], ...(tog ? [] : [howTo])] : [['NEW TOWN', newTown, { col: '#ffd35a' }], howTo];
+  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }]] : [['NEW TOWN', newTown, { col: '#ffd35a' }]];
   const friends = tog ? [
     ['JOIN A FRIEND', () => { G.state = 'join'; COOP.long = false; COOP.err = ''; COOP.note = ''; sfx('ui'); }],
-    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }], ...(savedH ? [howTo] : [])] : [];
+    ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }]] : [];
   // (7.5: the town that is kept, said whole: its name, how far it has come, its day, and when it was last played. 9.7: and
   // the way it is played, if not the hearthkeeper's, and how high its fire stands: worldMeta, 13-saving/1-saving.js)
   const tierName = savedH && (savedH.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[savedH.tier | 0] ? HTIER[savedH.tier | 0].n.toLowerCase() : '';
   const wayK = savedH && typeof HMODE_K !== 'undefined' && HMODE_K.includes(savedH.way) && savedH.way !== 'classic' ? savedH.way : '', fireName = savedH && (savedH.fire | 0) > 0 && typeof HFIRE !== 'undefined' && HFIRE[savedH.fire | 0] ? HFIRE[savedH.fire | 0].n.toLowerCase() : '';
   const kept = savedH ? (savedH.name || 'your town') + (wayK ? ', ' + HMODE_N[HMODE_K.indexOf(wayK)].toLowerCase() : '') + (tierName ? ' · ' + tierName : '') + (savedH.day ? ', day ' + savedH.day : '') + (fireName ? ', fire: ' + fireName : '') + (savedH.savedAt ? ', last played ' + agoWords(savedH.savedAt) : '') : '';
   TITLE_HOV.kept = kept;
-  const pitch = 'light a fire by the road. build a town around it. hold it through the nights.';
   if (uw >= 430) {
     const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = tog ? round((uw - cw * 2 - gap) / 2) : round((uw - cw) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(max(alone.length, friends.length));
-    if (textW(pitch) + 20 < uw) textS(c, pitch, round((uw - textW(pitch)) / 2), cy - 14, '#b9bdd0');
     titleCard(c, x0, cy, cw, ch, 'HEARTH', '#ffd35a', 'fire', alone);
-    // (the kept town's line: under its own board beside PLAY TOGETHER; with the board alone, across the middle)
-    const kl = kept ? wrapText(kept, tog ? cw - 8 : min(uw - 16, cw * 2)) : [];
-    kl.forEach((s, i) => textS(c, s, tog ? x0 + 6 : round((uw - textW(s)) / 2), cy + ch + 4 + i * 10, '#b9bdd0'));
     if (tog) titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
     titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
-    if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, cw * 2 + gap).forEach((s, i) => textS(c, s, round((uw - textW(s)) / 2), cy + ch + 6 + max(1, kl.length) * 10 + i * 10, TITLE_HOV.col));
   } else {
     // a narrow window: one plain column, the kept town's line over it. On a phone held upright the rows stand a fingertip
     // apart, so a tap on one of them is never asked WHICH? (14-main/3-touch.js touchPickAsk: a finger reaches touchReach()
     // past a row's middle, and the row next to it starts further off than that from anywhere on this one)
     const bw = min(176, uw - 16), bx = round((uw - bw) / 2), step = mobileDevice ? max(19, ceil(touchReach() + 9) + 1) : 19; let by = max(ly + 56, round(uh * .36));
-    if (kept) { for (const s of wrapText(kept, bw)) { textS(c, s, round((uw - textW(s)) / 2), by, '#b9bdd0'); by += 10; } by += 3; }
     for (const r of [...alone, ...friends]) { titleRow(c, bx, by, bw, 16, r); by += step; }
     button(c, bx, by, bw, 14, 'SETTINGS', () => { G.state = 'settings'; sfx('ui'); });
-    if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, bw).forEach((s, i) => textS(c, s, bx, by + 20 + i * 10, TITLE_HOV.col));
   }
   const vs = 'version ' + GAME_VERSION; textS(c, vs, uw - textW(vs) - 4, uh - 10, '#6a6485');
-  // (a saying of the old road, where the screen has room under the boards for it and beside the version)
-  { const say = titleSaying(), sw = textW(say); TITLE.say = uh >= 260 && uw / 2 + sw / 2 + 8 < uw - textW(vs) - 4 ? say : ''; if (TITLE.say) textS(c, say, round((uw - sw) / 2), uh - 10, '#7d7896'); }
+  hCalmTitle(c, uw, uh);   // (CONTROLS, the manual, and a hosted world's one question: 16-hearth/63-calm.js)
+}
+// (9.10: PLAY TOGETHER opens, and hosting begins, once the town stands: loading a town shuts every panel, and a town
+// opened to friends whose panel is shut before any board answers is closed again (12-playing-together/2-game-codes.js
+// sigTick). Asked every tenth of a second, for ten seconds at most)
+function titleHostWhenUp() {
+  let tries = 0;
+  const open = () => {
+    if (G.state === 'play' && WORLD.hearth && typeof HS !== 'undefined' && HS) { UI.open = 'coop'; sigHost('world'); }
+    else if (G.state === 'loading' || G.state === 'title' && tries < 5) { if (++tries < 100) setTimeout(open, 100); }
+  };
+  setTimeout(open, 100);
+  sfx('quest', 0);
 }
 // (how to play, the worlds board and the forge are 7-places.js)
 // a seed you can say out loud, so a friend can forge the same world
@@ -434,7 +423,7 @@ function drawDialog(c) {
   hit(0, 0, uw, uh, () => dialogAdvance());
 }
 function drawUI(c) {
-  HITS_NEXT = []; kitBegin(); const uw = VS.uw, uh = VS.uh, st = G.state;
+  HITS_NEXT = []; kitBegin(); TEXT_HUSH = null; const uw = VS.uw, uh = VS.uh, st = G.state;   // (the Hearth's HUD sets TEXT_HUSH again for itself and its panels: 16-hearth/63-calm.js)
   if (st === 'title') drawTitle(c); else if (st === 'settings') drawSettings(c); else if (st === 'shop') drawCosmeticShop(c); else if (st === 'accounts') drawAccounts(c); else if (st === 'howto') drawHowTo(c); else if (st === 'worlds') drawWorlds(c); else if (st === 'create') drawCreate(c); else if (st === 'ring') drawRingForm(c); else if (st === 'brform') drawBrForm(c); else if (st === 'bropen') drawBrOpen(c); else if (st === 'brlobby') drawBrLobby(c); else if (st === 'join') drawJoin(c); else if (st === 'wcopy') drawWorldCopy(c); else if (st === 'wpaste') drawWorldPaste(c);
   else if (st === 'loading') drawLoading(c);
   else if (st === 'intro') drawIntro(c);
@@ -454,7 +443,7 @@ function drawUI(c) {
     if (UI.held) drawStack(c, UI.held, mouse.ux - 9, mouse.uy - 9);
     drawChatBox(c);
   }
-  kitEnd(c);
+  TEXT_HUSH = null; kitEnd(c);
   domSweep();
   touchPickDraw(c);   // (7.2: WHICH? over everything, while a finger's touch waits to be told what it meant)
   HITS = HITS_NEXT;

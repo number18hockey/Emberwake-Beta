@@ -1,10 +1,11 @@
 # Words and cards that lie over nothing (brief 8.10 and 8.14, as seen in Phase 8's own pictures). Checked here, all by
 # presses as a player makes them, in a grown town at 1280x720:
-#   - WHO KEEPS THE TOWN? stands in the middle, between the task and the map: it lies over no other card or plate, and
-#     no line of the news lies under it
-#   - the arrow toward a task out of view: its words lie over no card or plate (the task's card, the map, the dock)
-#   - a border brazier in hand: the plate that says what is in hand stands under the marks of what its price takes from
-#     each store, never over them, and its TURN button says TURN whole
+#   - the fire raised to a great fire puts up no card (no keeper is chosen now: 61-modes.js); a card that is asked
+#     (TERMS WITH a rival's hold) stands in the middle, between the task and the map: it lies over no other card or
+#     plate, and no line of the news lies under it
+#   - a task out of view: no arrow points the way to it, nor are there words of one (kept plain: 63-calm.js)
+#   - a border brazier in hand: the plate of its buttons stands under the marks of what its price takes from each store,
+#     never over them, and its TURN button says TURN whole
 #   - THE ARMY (K) with its TRAIN row: WHAT RANK TEACHES shows every arm, or, with no room for them all, says to point
 #     at it, and its tip has all six (no arm left out unsaid)
 import os, sys
@@ -39,19 +40,27 @@ def press(name):
     return bool(q)
 
 
-# ---------------- WHO KEEPS THE TOWN? in the middle, over nothing ----------------
-# (a town at a campfire with what the great fire costs; nobody keeps it yet; a line of news up, as there was in the picture)
-t.js("""(() => { HS.fire = 2; HS.fuel = 1; HS.low = 0; for (const k of HCOST) HS.stock[k] = 400; HS.voc = ''; HS.vocCard = 0; HS.vocAsk = 0; TOWN.ask = null;
+# ---------------- a great fire: no card. A card that is asked: in the middle, over nothing ----------------
+# (a town at a campfire with what the great fire costs; then TERMS WITH a rival's hold, with a line of news up, as there
+# was in the picture)
+t.js("""(() => { HS.fire = 2; HS.fuel = 1; HS.low = 0; for (const k of HCOST) HS.stock[k] = 400; TOWN.ask = null;
   G.banner = null; G.bannerQ.length = 0; HUI.toasts.length = 0; G.says = []; G.sayCur = null; return 1; })()""")
 t.step(30)
 t.key('t'); t.look(); press('btn:sec buildings'); press('btn:card 0p'); press('btn:raise fire')
-n = 0
-while n < 900 and t.js("!(TOWN.ask && TOWN.ask.title === 'WHO KEEPS THE TOWN?')"):
-    t.step(5); n += 5
-t.js("hLog('Your light reaches a fallen log, a wrecked cart and a berry bush: cleared for the store. +12 wood, +4 iron, +6 food, and a long line besides that the column must take on two.', '#e9dcc0'); 0")
+asked = []
+for i in range(60):
+    t.step(5)
+    a = t.js("TOWN.ask && TOWN.ask.title")
+    if a and a not in asked:
+        asked.append(a)
+t.check('the fire raised to a great fire, and no card comes up in the 5 s after it (no keeper is chosen now)', t.js("HS.fire") == 3 and not asked, [t.js("HS.fire"), asked])
+hold = t.js("""(() => { G.banner = null; G.bannerQ.length = 0; HUI.toasts.length = 0; G.says = []; G.sayCur = null; TOWN.report = null; TOWN.repq = []; TOWN.ask = null;
+  const r = HS.rivals.find(q => !q.out && !q.truce); if (r) hTermsAsk(r); return r ? r.hold : null; })()""")
+t.step(5)
+t.js("hSay('Your light reaches a fallen log, a wrecked cart and a berry bush: cleared for the store. +12 wood, +4 iron, +6 food, and a long line besides that the column must take on two.', '#e9dcc0'); 0")
 t.js("render(1); 0")
 up = t.js("TOWN.ask && TOWN.ask.title")
-t.check('the card is up: WHO KEEPS THE TOWN?', up == 'WHO KEEPS THE TOWN?', up)
+t.check('a card is up: %s' % up, bool(hold) and up == 'TERMS WITH ' + hold.upper(), [hold, up])
 lay = t.js("""(() => { render(1); const A = hAskLay(VS.uw, VS.uh), [x0, y0, x1, y1] = A.box; %s
   const own = r => r[0] >= x0 - 1 && r[1] >= y0 - 1 && r[0] + r[2] <= x1 + 1 && r[1] + r[3] <= y1 + 1, me = [x0, y0, x1 - x0, y1 - y0];
   return { box: me, mid: TOWN.midX, under: TOWN.hudR.filter(r => !own(r) && meet(r, me)), all: TOWN.hudR.length }; })()""" % MEET)
@@ -61,11 +70,11 @@ news = t.js(NEWS)
 box = lay['box']
 under = [r for r in news if r[0] < box[0] + box[2] and r[0] + r[2] > box[0] and r[1] < box[1] + box[3] and r[1] + r[3] > box[1]]
 t.check('no line of the news lies under it (%d shown)' % len(news), len(news) >= 1 and not under, [news, box])
-t.shot('hearth_clear_path_card.png')
-press('btn:CHOOSE LATER'); t.step(5)
-t.check('CHOOSE LATER puts it away', not t.js("!!TOWN.ask"), t.js("TOWN.ask && TOWN.ask.title"))
+t.shot('hearth_clear_card.png')
+press('btn:NOT NOW'); t.step(5)
+t.check('NOT NOW puts it away', not t.js("!!TOWN.ask"), t.js("TOWN.ask && TOWN.ask.title"))
 
-# ---------------- the arrow toward a task out of view, its words over nothing ----------------
+# ---------------- a task out of view: no arrow points the way (kept plain: 63-calm.js) ----------------
 # (the task's place up and to the left of the screen, where the arrow's words would come down on the task's card)
 t.js("HS.told = Object.assign(HS.told, { night1: 2 }); G.banner = null; G.bannerQ.length = 0; HUI.toasts.length = 0; 0")
 g = t.js("(() => { const g = hGoal(); return g && g.at ? [g.t, g.at] : null; })()")
@@ -76,21 +85,20 @@ if g:
     got = t.js("""(() => { render(1); %s const L = TOWN.goalLab, card = TOWN.hudR.find(r => r[0] >= 4 && r[0] <= 12 && r[1] > 30 && r[1] < 50 && r[2] > 100 && r[3] > 20);
       const P = TOWN.goalTip; return { lab: L, card, tip: P, on: P ? TOWN.hudR.filter(r => meet(r, [P[0] - 8, P[1] - 8, 16, 16])) : [], over: L ? TOWN.hudR.filter(r => meet(r, L)) : [], far: hypot(hGoalAt()[0] - HU.cmd.x, hGoalAt()[1] - HU.cmd.y) }; })()""" % MEET)
     t.check("the task's card stands at the top left, under where the arrow points from", bool(got['card']) and got['card'][1] <= 61 <= got['card'][1] + got['card'][3] + 20, got)
-    t.check("the arrow's words are shown, and lie over no card or plate", got['lab'] is not None and not got['over'], got)
-    t.check("nor does the arrow itself: it stands along the edge, clear of the task's card and the news", got['tip'] is not None and not got['on'], got)
+    t.check("no arrow points the way to it, and no words of one are written", got['lab'] is None and got['tip'] is None, got)
     t.shot('hearth_clear_arrow.png')
     # (the task due south, and the fire speaking: its words stand on a plate over the dock, right where the arrow would point from)
     t.js("(() => { const u = HU.cmd, at = hGoalAt(); u.x = at[0]; u.y = at[1] - 700; u.vx = u.vy = 0; TOWN.snap = 1; G.says = []; G.sayCur = { text: 'The fire is low. Bring wood before the night comes down on us, and more than you think.', t: 200 }; return 1; })()")
     t.step(30)
     got = t.js("""(() => { G.sayCur = G.sayCur || { text: 'The fire is low. Bring wood before the night comes down on us, and more than you think.', t: 200 }; render(1); %s const P = TOWN.goalTip, w = Math.min(304, VS.uw - 30), say = TOWN.hudR.filter(r => r[2] === w && r[1] > VS.uh / 2);
       return { tip: P, say, on: P ? TOWN.hudR.filter(r => meet(r, [P[0] - 8, P[1] - 8, 16, 16])) : [], south: P ? P[1] > VS.uh / 2 : false }; })()""" % MEET)
-    t.check("the task due south and the fire speaking: the arrow points from the foot of the screen, beside the fire's words, not on them", got['tip'] is not None and got['south'] and len(got['say']) == 1 and not got['on'], got)
+    t.check("the task due south and the fire speaking: the fire's words stand alone, no arrow by them", got['tip'] is None and len(got['say']) == 1, got)
     t.shot('hearth_clear_arrow_say.png')
     # (the task due north, and a word on raids standing along the top between the task's card and the map)
     t.js("(() => { const u = HU.cmd, at = hGoalAt(); u.x = at[0]; u.y = at[1] + 700; u.vx = u.vy = 0; TOWN.snap = 1; G.sayCur = null; G.says = []; return 1; })()"); t.step(30)
     got = t.js("""(() => { G.banner = null; G.bannerQ.length = 0; HS.raid = null; const r0 = HS.rest; HS.rest = 1; render(1); HS.rest = r0; %s const P = TOWN.goalTip, top = TOWN.hudR.filter(r => r[1] < 60 && r[0] > 150 && r[3] <= 40 && r[2] > 150 && r[0] + r[2] < VS.uw - 60);
       return { tip: P, top, on: P ? TOWN.hudR.filter(r => meet(r, [P[0] - 8, P[1] - 8, 16, 16])) : [], north: P ? P[1] < VS.uh / 2 : false, midBot: TOWN.midBot | 0 }; })()""" % MEET)
-    t.check("the task due north and a word on raids along the top: the arrow points from under those words, not on them", got['tip'] is not None and got['north'] and len(got['top']) == 1 and not got['on'] and got['tip'][1] - 8 >= got['midBot'], got)
+    t.check("the task due north: no arrow at the top either", got['tip'] is None, got)
     t.shot('hearth_clear_arrow_top.png')
     # (back home; walking that far south named the land it crossed into, on a banner of its own: put away, it is not this scene's)
     t.js("(() => { const u = HU.cmd, at = hGoalAt(); u.x = at[0] + 30; u.y = at[1] + 20; TOWN.snap = 1; G.sayCur = null; return 1; })()"); t.step(60)
@@ -103,9 +111,9 @@ ok = press('btn:build brazier'); t.step(5)
 t.check('a border brazier is in hand, from BUILD', ok and t.js("TOWN.place && TOWN.place.k") == 'brazier', t.js("TOWN.place && TOWN.place.k"))
 t.step(3)
 t.check('nothing is proclaimed over it: a banner up when it was taken in hand steps aside', t.js("hMsgStage() !== 'banner'"), t.js("[hMsgStage(), G.banner && G.banner.text, G.banner && G.banner.t]"))
-pl =t.js("""(() => { render(1); render(1); const gap = BALANCE_CONFIG.readable.tipGap; return { need: TOWN.needB, top: TOWN.placeAt ? TOWN.placeAt[1] - 25 - gap : null, turn: hConTurnable(TOWN.place) }; })()""")
+pl =t.js("""(() => { render(1); render(1); const gap = BALANCE_CONFIG.readable.tipGap; return { need: TOWN.needB, top: TOWN.placeAt ? TOWN.placeAt[1] - 17 - gap : null, turn: hConTurnable(TOWN.place) }; })()""")   # (17: the plate of its buttons, 35-ledger.js hPlaceBtns)
 t.check('the marks of what its price takes stand under the top bar', (pl['need'] or 0) > 0, pl)
-t.check('and the plate of what is in hand stands under them, not over them', pl['top'] is not None and pl['top'] >= pl['need'], pl)
+t.check('and the plate of its buttons stands under them, not over them', pl['top'] is not None and pl['top'] >= pl['need'], pl)
 said = t.js(DRAWN)
 t.check('its TURN button says TURN whole', pl['turn'] and 'TURN' in said and not any(s.startswith('TUR') and s != 'TURN' and 'TURN ' not in s for s in said), [s for s in said if s.startswith('TUR')])
 t.shot('hearth_clear_place.png')

@@ -5,7 +5,7 @@
 // The numbers are BALANCE_CONFIG.combat.breath, combat.stone, combat.shield and night.warm
 // ============================================================
 
-SFX.toss = () => { noise(.1, .07, 1100, 600, 2.5, 'bandpass'); tone('triangle', 380, 240, .09, .02); };
+SFX.toss = () => { noise(.13, .12, 700, 1500, 1.4); noise(.08, .065, 1100, 600, 2.5, 'bandpass', .04); };   // (a stone thrown: the swish of the arm, and the stone through the air)
 
 // ---------------- breath ----------------
 // out of breath with the guard up: it still goes up, weakly (12-units.js hHit lets combat.breath.weak of a blow through

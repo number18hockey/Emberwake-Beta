@@ -1,17 +1,15 @@
-# The HUD tells the truth (brief 6.10). Checked here: the speed button always shows the speed the day really runs at:
-# the three buttons while it runs at the one chosen, and one button saying what holds it and why while something does (a
-# foe near that knows you are there, a raid on the town, a page open, the view from above); calm deer, hares and a
-# forest spirit at your elbow never hold it, nor game running from you, nor a raid still far off on the road; a wolf
-# that has risen against you does. Where the bar has little room to spare, the hour's word gives way to the why; with
-# next to none, the held button says the speed alone, the why on its tooltip; and the bar never takes another row for
-# it: the stores stay where they were. The siege plate shows only once a siege has begun, not at a scout's approach. A
-# squad following you says WITH YOU only when it is: far behind, FOLLOWING, so many BACK. A goal's price counts only
+# The HUD tells the truth (brief 6.10), kept plain (63-calm.js). Checked here: there is no speed button on the top bar
+# and nothing written there says what holds the day: on foot the day runs at 1x whatever is near (calm deer, hares and
+# a forest spirit at your elbow, game running from you, a wolf risen against you, a raid far off or on the town), and
+# from above it crawls at 1/4x; a foe near changes nothing on the bar, the stores stay where they were. The siege plate
+# shows only once a siege has begun, not at a scout's approach. A squad following you is known to be WITH YOU only when
+# it is (far behind, FOLLOWING, so many BACK), and the strip writes neither. A goal's price counts only
 # what the store holds: all of it found but some still on your back, the building is not counted begun, its number under
-# the bar is in the ember's colour (not the ink of a price met), and the hint says to bring it home. The stores say NO
-# FOOD when there is none (and somebody to eat it), keeping its room a while, so that a trickle eaten as it comes does
-# not jump the stores to and fro; and the folk count says it counts the soldiers too. H with no salve says so, over you
-# and in the news; H at full health with a salve says NOT HURT. By night a line under the task at hand says what the town
-# is doing, and it is true. And no raw float reaches the screen.
+# the bar is in the ember's colour (not the ink of a price met), and the hint says to bring it home. A trickle of food
+# eaten as it comes does not jump the stores to and
+# fro (kept plain, the chip says 0, and the stores never move for it); and the folk count says it counts the soldiers too.
+# health with a salve says NOT HURT. By night a line under the task at hand says what the town is doing, and it is true.
+# And no raw float reaches the screen.
 import os, sys, json, re
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
@@ -29,110 +27,67 @@ def said():
     floats.extend(q for q in s if FLOAT.search(q))
     return s
 
-# the speed shown, from what is on the top bar: [the held button's words, or None; the three buttons there]
-def shown():
+# any button on the top bar that says a speed, or what holds the day (kept plain: there is none)
+def speed_btns():
     t.js("render(1); render(1)")
-    tg = [q[0] for q in t.tags()]
-    held = [q[4:] for q in tg if re.match(r'btn:(1x: |1/4x: |RESTING|PAUSED)', q)]
-    return [held[0] if held else None, all(('btn:%dx' % k) in tg for k in (1, 2, 3))]
+    return [q[0] for q in t.tags() if re.match(r'btn:(\d+x|1/4x|RESTING|PAUSED|SLOW)', q[0])]
 WORD = {3: '3x', 2: '2x', 1: '1x', 0.25: '1/4x', 0: 'PAUSED'}
-def truth(what):
-    sp, chosen = t.js("[hearthSpeed(), TOWN.speed]"); h, trio = shown()
-    ok = (trio and h is None) if sp == chosen else (h is not None and not trio and (h.split(':')[0] == WORD.get(sp, '?') or h in ('RESTING', 'PAUSED')))
-    t.check('the speed button shows the speed the day really runs at: ' + what, ok, [sp, chosen, h, trio])
-    return sp, h
+def truth(what, want):
+    sp = t.js("hearthSpeed()"); b = speed_btns()
+    t.check('no speed button on the top bar, and the day runs at %s: %s' % (WORD.get(want, want), what), not b and sp == want, [sp, b])
+    return sp
 
 t = Town()
 t.step(60); t.grow()
 QUIET = "window.__orig = window.__orig || { sites: hSitesTick }; window.hSitesTick = () => {}; window.hWayTick = () => {}; window.hWildTick = () => {}; HS.nextRaid = 1e9; G.clock = .3; HUI.toasts.length = 0; G.banner = null; G.bannerQ.length = 0; TOWN.report = null; TOWN.repq = []; for (const u of HU.list) if (u.team !== 0) u.gone = true; 0"
 t.js(QUIET); t.step(30); t.pg.mouse.move(640, 300)
 
-# ---------------- the speed button, and calm animals ----------------
-t.js("render(1); render(1)")
-at = [q for q in t.tags() if q[0] == 'btn:3x']
-if at:
-    t.pg.mouse.move(at[0][1], at[0][2]); t.click(at[0][1], at[0][2]); t.pg.mouse.move(640, 300)
-t.check('3x, clicked on the top bar: the day runs at 3x', bool(at) and t.js("[TOWN.speed, hearthSpeed()]") == [3, 3], t.js("[TOWN.speed, hearthSpeed()]"))
-truth('at 3x, with nothing near')
+# ---------------- no speed buttons, and calm animals ----------------
+truth('with nothing near', 1)
 r = t.js("""(() => { const u = HU.cmd, L = [hBeastUnit('doe', u.x + 34, u.y + 8, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie }), hBeastUnit('stag', u.x - 40, u.y + 14, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie }),
   hBeastUnit('hare', u.x + 20, u.y - 26, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie })]; hSpirits(u.x - 50, u.y - 40, 1, L); window.__calm = L; return L.length; })()""")
 worst = t.js("""(() => { let lo = 9, hot = 0, run = 0; for (let i = 0; i < 240; i++) { tick(); lo = Math.min(lo, hearthSpeed()); hot = Math.max(hot, HWD.hot); run = Math.max(run, __calm.filter(u => u.prey && !u.calm && !u.dead).length); } return [lo, hot, run, __calm.filter(u => !u.dead && !u.gone && Math.hypot(u.x - HU.cmd.x, u.y - HU.cmd.y) < BALANCE_CONFIG.hud.danger.r).length]; })()""")
-t.check('a doe, a stag, a hare and a forest spirit at your elbow, and game running from you: the day stays at 3x throughout', r == 4 and worst[0] == 3 and worst[1] == 0, [r, worst])
-truth('with calm beasts and game about you')
+t.check('a doe, a stag, a hare and a forest spirit at your elbow, and game running from you: the day stays at 1x throughout, and none is a danger', r == 4 and worst[0] == 1 and worst[1] == 0, [r, worst])
+truth('with calm beasts and game about you', 1)
 t.js("(() => { for (const u of __calm) u.gone = true; const u = HU.cmd; window.__wolf = []; hWildBand('wolf', 1, u.x + 110, u.y + 20, 1, {}, __wolf); for (const w of __wolf) w.calm = 0; return 1; })()")
-ok = t.until("hearthSpeed() === 1", 200, 5)
-sp, h = truth('a wolf risen against you')
-t.check('a wolf that has risen against you holds it at 1x, and the button says why: 1x: DANGER NEAR', ok and sp == 1 and h == '1x: DANGER NEAR', [ok, sp, h])
+ok = t.until("HWD.hot > 0", 200, 5)
+truth('a wolf risen against you', 1)
+t.check('a wolf that has risen against you is a danger near, and nothing on the screen says so in words', ok and not any('DANGER' in q for q in said()), ok)
 t.js("(() => { for (const w of __wolf) w.gone = true; return 1; })()"); t.step(10)
-truth('the wolf gone')
-t.check('gone, the day runs at the 3x chosen again', t.js("[TOWN.speed, hearthSpeed()]") == [3, 3], t.js("[TOWN.speed, hearthSpeed()]"))
+truth('the wolf gone', 1)
 # (a raid set out, still far off on the road: it holds nothing. On the town, it holds the day, and says so)
 t.js("(() => { for (const r of HS.rivals) { r.truce = 0; r.cd = 0; r.out = 0; } HU.truce = {}; HS.nextRaid = 1e9; return !!hRaidStart(); })()"); t.step(5)
 far = t.js("(() => { const R = HS.raid; let near = 1e9; for (const g of R.groups) near = Math.min(near, Math.hypot(g.x - HU.cmd.x, g.y - HU.cmd.y)); return [R.st, R.seen | 0, Math.round(near), hearthSpeed(), TOWN.speed]; })()")
-# (where the horn is heard the moment they set out, it has put the day at 1x, once, as it says: 4.1. That is the speed
-# chosen from then on, not a hold; chosen again below, 3x stands while they march)
-t.check('a raid set out, still far down the road, holds nothing: the day runs at the speed chosen (3x, or the 1x the horn set if it was heard at once)', far[0] == 'march' and far[3] == far[4] and (far[4] == 3 or (far[1] == 1 and far[4] == 1)), far)
-truth('a raid far off on the road')
+t.check('a raid set out, still far down the road: the day runs at 1x', far[0] == 'march' and far[3] == 1, far)
+truth('a raid far off on the road', 1)
 t.until("HS.raid && HS.raid.seen", 20000, 20)
-t.js("render(1); render(1)")
-at = [q for q in t.tags() if q[0] == 'btn:3x']
-if at:
-    t.pg.mouse.move(at[0][1], at[0][2]); t.click(at[0][1], at[0][2]); t.pg.mouse.move(640, 300)
-truth('the horn blown, 3x chosen again while they march')
+truth('the horn blown, while they march', 1)
 ok = t.until("!HS.raid || HS.raid.st === 'on'", 20000, 10)
-sp, h = truth('a raid on the town')
-t.check('a raid on the town holds it at 1x, and the button says so', ok and t.js("!!HS.raid") and sp == 1 and h in ('1x: RAID ON', '1x: YOU ARE DOWN'), [ok, sp, h])
+truth('a raid on the town', 1)
+t.check('a raid on the town: nothing on the bar says so in words', ok and t.js("!!HS.raid") and not any(q.startswith('1x') or 'RAID ON' in q for q in said()), ok)
 t.shot('hearth_hudtruth_raid.png')
 t.js("(() => { const R = HS.raid; if (R) { for (const u of R.units) u.gone = true; for (const g of R.groups) g.st = 'out'; } return 1; })()")
 t.until("!HS.raid", 3000, 10); t.js(QUIET); t.js("HU.cmd.hp = HU.cmd.maxhp; HWD.fall = 0; 0"); t.step(30)
 t.key('Tab'); t.step(3)
-sp, h = truth('from above (TAB)')
-t.check('from above the day crawls, and the button says 1/4x: FROM ABOVE', sp == .25 and h == '1/4x: FROM ABOVE', [sp, h])
+truth('from above (TAB), where it crawls', .25)
 t.key('Tab'); t.step(3)
-truth('back on foot')
+truth('back on foot', 1)
 
-# ---------------- held, on a bar with little room to spare ----------------
-# (the narrowest page on which the stores still go on the bar's one row: 2 px over it, and 30 px over it. Held, the button
-# has the three's room, what is spare beside them and the hour's word: 30 px over, enough for the why, the hour's word
-# giving way; 2 px over, the speed alone. Before each look the stores are put at 200, the renown and the silver as they
-# were and the hour at midday, so that no number or word grows the bar meanwhile; the wolf is not to be killed)
+# ---------------- a foe near changes nothing on the bar ----------------
+# (kept plain: there is no held button to grow it. Before each look the stores are put at 200, the renown and the silver
+# as they were and the hour at midday, so that no number or word grows the bar meanwhile; the wolf is not to be killed)
 t.js("window.__pin = { rn: HS.renown, ag: hRealmOn() ? HS.realm.ag : null }; 0")
 PIN = "(() => { for (const r of HRES) if (hKnown(r)) HS.stock[r] = 200; HS.renown = __pin.rn; if (__pin.ag !== null) HS.realm.ag = __pin.ag; G.clock = Math.floor(G.clock) + .3; return 1; })()"
-def food_y(W=None):
-    if W:
-        t.pg.set_viewport_size({'width': W, 'height': 720}); t.step(2)
+def food_y():
     t.js(PIN); t.js("render(1); render(1)")
     f = [q for q in t.tags() if q[0] == 'btn:stock food']
     return f[0][2] if f else 999
-lo, hi = 1000, 1670   # (VS.ui stays 2 below 1680 across: the bar is VS.uw = W / 2 wide)
-if food_y(lo) > 40 and food_y(hi) < 40:
-    while hi - lo > 2:
-        mid = (lo + hi) // 2
-        if food_y(mid) < 40:
-            hi = mid
-        else:
-            lo = mid
-    W1, W2 = hi + 2, hi + 30; y1 = food_y(W1); y2 = food_y(W2); hour, day = t.js("[hHourWord(), 'DAY ' + hTownDay()]")
-    at = [q for q in t.tags() if q[0] == 'btn:3x']
-    if at:
-        t.pg.mouse.move(at[0][1], at[0][2]); t.click(at[0][1], at[0][2]); t.pg.mouse.move(W2 // 2, 300)
-    t.js("(() => { const u = HU.cmd; window.__wolf = []; hWildBand('wolf', 1, u.x + 110, u.y + 20, 1, {}, __wolf); for (const w of __wolf) { w.calm = 0; w.hp = w.maxhp = 1e6; } return 1; })()")
-    ok = t.until("hearthSpeed() === 1", 200, 5); y = food_y(); s = said()
-    t.check('held on a bar with a little room to spare (a page %d across): the button says why, 1x: DANGER NEAR, the hour giving way (%s), the day kept' % (W2, hour), ok and '1x: DANGER NEAR' in s and hour not in s and day in s, [ok, [q for q in s if q.startswith('1x') or q in (hour, day)]])
-    t.check('...and the bar keeps its one row: the stores stay where they were', y2 < 40 and y == y2, [y2, y])
-    t.shot('hearth_hudtruth_room.png')
-    y = food_y(W1); s = said(); hb = [q for q in t.tags() if q[0] == 'btn:1x: DANGER NEAR']; tip = []
-    if hb:
-        t.pg.mouse.move(hb[0][1], hb[0][2]); tip = t.js("(() => { render(1); return (TOWN.tip || []).map(l => l[0]); })()"); t.pg.mouse.move(W1 // 2, 300)
-    t.check('held on a bar with next to no room to spare (a page %d across): the button says the speed alone, 1x' % W1, t.js("hearthSpeed()") == 1 and bool(hb) and '1x' in s and '1x: DANGER NEAR' not in s and '3x' not in s, [bool(hb), [q for q in s if q.startswith('1x') or q in ('2x', '3x')]])
-    t.check('...its tooltip says why', 'THE DAY RUNS AT 1x' in tip and 'never faster than 1x while a foe near you knows you are there' in tip, tip)
-    t.check('...and the bar keeps its one row: the stores stay where they were', y1 < 40 and y == y1, [y1, y])
-    t.shot('hearth_hudtruth_tight.png')
-    t.js("(() => { for (const w of __wolf) w.gone = true; return 1; })()"); t.step(10); y = food_y(); s = said()
-    t.check('the wolf gone, the three buttons again, and the stores still where they were', all(k in s for k in ('1x', '2x', '3x')) and y == y1 and t.js("hearthSpeed()") == 3, [y1, y, t.js("[TOWN.speed, hearthSpeed()]")])
-else:
-    t.check('a page across which the stores go on the bar\'s one row, and one across which they do not', False, [food_y(lo), food_y(hi)])
-t.pg.set_viewport_size({'width': 1280, 'height': 720}); t.step(5)
+y0 = food_y()
+t.js("(() => { const u = HU.cmd; window.__wolf = []; hWildBand('wolf', 1, u.x + 110, u.y + 20, 1, {}, __wolf); for (const w of __wolf) { w.calm = 0; w.hp = w.maxhp = 1e6; } return 1; })()")
+ok = t.until("HWD.hot > 0", 200, 5); y = food_y(); s = said()
+t.check('a wolf risen against you: the bar says nothing of it, and the stores stay where they were', ok and y0 < 999 and y == y0 and not any('DANGER' in q for q in s) and not speed_btns(), [ok, y0, y, [q for q in s if 'DANGER' in q]])
+t.shot('hearth_hudtruth_room.png')
+t.js("(() => { for (const w of __wolf) w.gone = true; return 1; })()"); t.step(10)
 
 # ---------------- the siege plate ----------------
 K = t.js("""(() => { const L = Object.values(HC.castles).filter(K => !K.wet && !hLandOf(HC.sites[K.id]).own); L.sort((a, b) => Math.hypot(a.x - hMid(), a.y - 184) - Math.hypot(b.x - hMid(), b.y - 184)); const K = L[0]; return K ? { id: K.id, gx: K.gate.x, yS: K.yS } : null; })()""")
@@ -155,10 +110,10 @@ t.js("(() => { const c = HU.cmd; c.x = c.px = hMid() + 40; c.y = c.py = 190; c.p
 t.js("HARMY.sel = 1; hOrder('follow'); 0"); t.step(10)
 t.js("(() => { const q = HARMY.q[0], c = HU.cmd; for (const u of q.units) { u.x = u.px = c.x - 20; u.y = u.py = c.y + 12; } return 1; })()"); t.step(20)
 near = said(); nw = t.js("hOrderWord(0)")
-t.check('a squad following at your heels: WITH YOU, and its tip says where', nw[0] == 'WITH YOU' and nw[1].startswith('with you: ') and 'WITH YOU' in near, nw)
+t.check('a squad following at your heels is known to be WITH YOU (and where), and the strip does not write it', nw[0] == 'WITH YOU' and nw[1].startswith('with you: ') and 'WITH YOU' not in near, nw)
 t.js("(() => { const q = HARMY.q[0], c = HU.cmd; for (const u of q.units) { u.x = u.px = c.x - 330; u.y = u.py = c.y + 20; u.path = null; } q.cx = c.x - 330; q.cy = c.y + 20; return 1; })()"); t.step(2)
 farw = said(); fw = t.js("hOrderWord(0)")
-t.check('the same squad 330 px behind: FOLLOWING, so many BACK, not WITH YOU', fw[0].startswith('FOLLOWING, ') and fw[0].endswith(' BACK') and any(s.startswith('FOLLOWING, ') for s in farw) and 'WITH YOU' not in farw, [fw, [s for s in farw if 'FOLLOW' in s or 'WITH' in s]])
+t.check('the same squad 330 px behind: FOLLOWING, so many BACK, not WITH YOU, and the strip writes neither', fw[0].startswith('FOLLOWING, ') and fw[0].endswith(' BACK') and not any(s.startswith('FOLLOWING, ') for s in farw) and 'WITH YOU' not in farw, [fw, [s for s in farw if 'FOLLOW' in s or 'WITH' in s]])
 t.js("HARMY.sel = 7; hOrder('hold'); 0"); t.step(5)
 
 # ---------------- the stores: NO FOOD, and who the folk count counts ----------------
@@ -168,16 +123,11 @@ def after_food(food):
     L = sorted([q for q in t.tags() if q[0].startswith('btn:stock ')], key=lambda q: (q[2], q[1])); i = [q[0] for q in L].index('btn:stock food')
     return s, (L[i + 1][1] if i + 1 < len(L) and L[i + 1][2] == L[i][2] else None)
 s, nx0 = after_food(0)
-t.check('no food in the store, the fire lit: the stores say NO FOOD, not 0', 'NO FOOD' in s, [q for q in s if 'FOOD' in q or q == '0'][:8])
+t.check('no food in the store, the fire lit: the chip says 0, and no words (kept plain)', 'NO FOOD' not in s and '0' in s, [q for q in s if 'FOOD' in q or q == '0'][:8])
 s, nx1 = after_food(5)
 t.check('a trickle in, eaten as it comes: the food says what there is, and the stores after it stay where they were', 'NO FOOD' not in s and nx0 is not None and nx1 == nx0, [nx0, nx1])
 t.js("HS.stock.food = 120; 0"); t.step(t.js("BALANCE_CONFIG.hud.noFood") + 30); s, nx2 = after_food(5)
-t.check('...and once the food has lasted a while, its room is given back', nx2 is not None and nx2 < nx0, [nx0, nx2])
-# (a cold camp with nobody in it yet has nobody to feed: the store says 0, and nothing on the bar cries out)
-t.js("(() => { window.__fo = HS.folk; window.__ar = HS.army; HS.folk = []; HS.army = []; TOWN.noFoodT = -1e9; return 1; })()")
-s, nx3 = after_food(0)
-t.js("(() => { HS.folk = window.__fo; HS.army = window.__ar; return 1; })()")
-t.check('no food in the store and nobody in the town to eat it: no NO FOOD, and no room kept for it', 'NO FOOD' not in s and '0' in s and nx3 is not None and nx3 < nx0, [[q for q in s if 'FOOD' in q or q == '0'][:8], nx0, nx3])
+t.check('...nor once the food has lasted a while: the stores after it never moved', nx2 is not None and nx2 == nx0, [nx0, nx2])
 t.js("HS.stock.food = 120; 0")
 fa = t.js("[HS.folk.length, HS.army.length, hBeds()]"); s = said(); want = '%d+%d/%d' % (fa[0], fa[1], fa[2])
 t.check('the folk count says the soldiers are counted apart: ' + want, want in s, [fa, [q for q in s if '/' in q][:8]])

@@ -29,16 +29,15 @@ A friend can join your town and play it with you. Each of you has a warden of yo
 
 **How the game changes while a friend is there.**
 
-- The day runs at 1x. It cannot be sped up, and neither the menu, the map nor the command view stops or slows it.
+- Neither the menu, the map nor the command view stops or slows the day.
 - Nobody can rest until dawn.
 - A raid is half as large again for each friend in the town.
-- The top bar says **1x: TOGETHER** if you choose a faster speed.
 
 **What stays the host's.** The squads and their orders, the council and what it learns, the war table, and the choices a visitor or an event asks for. A friend who tries one of these is told it is the host's to decide. The town is saved only in the host's browser, and it closes to friends when the host leaves.
 
 **Roles.** A friend joins a town as a **partner**, who can do all of the above. In **PLAY TOGETHER** (in the menu) the host can make a friend a **visitor**, who fights, gathers and banks but cannot build, or a **spectator**, who only watches. **NEW JOIN DEFAULT** there sets what the next friend to join will be.
 
-**Not shared yet.** A friend's spells are not drawn in the host's game, though what they do to a foe is counted. The marks on the ground that warn of a foe's heavy blow are drawn in the host's game only. A gate a friend mends by hand is mended only in their own game.
+**Not shared yet.** The marks on the ground that warn of a foe's heavy blow are drawn in the host's game only. A gate a friend mends by hand is mended only in their own game.
 
 ## Open the Hearth
 

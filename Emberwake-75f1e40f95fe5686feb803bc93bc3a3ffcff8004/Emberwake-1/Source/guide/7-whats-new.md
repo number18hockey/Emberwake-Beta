@@ -4,13 +4,27 @@ Newest first.
 
 ## What the old things still say
 
-- **Words on old stones.** Stand still for a moment by the cold hearthstone, a ruin of the old street, the cold brazier, the watchtower, the fallen forge, an unlit waystone or a wagon left on the verge, and a few faint words come up over it. Walk past and there is nothing.
-- **Nothing pops up.** They are not a message: no banner, no card, no line of news, and nothing to press. A fight, a raid, a banner, a building in hand or an open book keeps them down.
+- **Words on old stones.** Stop for a moment by the cold hearthstone, a ruin of the old street, the cold brazier, the watchtower, the fallen forge, an unlit waystone or a wagon left on the verge, and a few faint words come up over it. Walk past and there is nothing.
+- **Nothing pops up.** The screen stays plain: no banner, no card, no line of news, and nothing to press. The words say what is there to be read, never what to do. A fight, a raid, a building in hand or an open book keeps them down.
 - **Milestones.** Small grey posts stand along the old road, counted out from the hearth both ways. Stop at one to read it. Old towns have them too.
-- **What people remember.** Talk to someone at rest, and now and then they say something about the road as it was.
-- **The title.** One saying of the old road sits at the foot of the home screen, a different one each day.
+- **People answer you.** Press **E** by one of your people and their words come up over their head. Before, with **QUEST POPUPS** off, they said nothing you could see. Now and then someone at rest says something about the road as it was.
 
 ![A milestone on the verge of the old road, and what is cut in it](pictures/hearth_worn.jpg)
+
+## Kept plain, and a wilder country
+
+- **Nothing written over the world.** No tips under things, no keys to press, no news, no banners, no words over foes and no red rings round them, no marks on the ground. The dock along the foot is gone: the ledger's tabs are on their keys (on a phone, the four buttons under the map stay, pictures only). A building in hand shows only **TURN**. A tip under the pointer is a name and nothing more. **QUEST POPUPS** brings back the task at hand, the news, the fire's words, banners and questions, if you want them.
+- **SETTINGS and the MANUAL.** By the map: a button to put the map away (and bring it back), a cog for **SETTINGS** (point of view, field of view, quest popups, the map, sound, a frame cap, the weather's blur) and a scroll for a short **MANUAL**. The home page has **CONTROLS**.
+- **The screen follows you.** The view stays on the warden. **AHEAD** and **FREE** in **SETTINGS** bring back the view that looks ahead.
+- **Hardcore.** A new world is hardcore unless you choose **UNLIMITED** lives as you forge it: one life, and when you fall the world is gone. A fall ends on a screen of its own, **YOU DIED**.
+- **No more spells.** No spells, runes, brews or grimoire, and the finds that were only good for them (ash, cinders, eyes, marrow, sigils) are no longer found. The day can no longer be hurried.
+- **No keeper to choose.** The **FEUDAL COMMANDER** or **HIGH WITCH** choice is gone. At a **great fire** your soldiers strike 15% harder and a raid you beat is stripped for half as much again. A town that chose the High Witch gets this too.
+- **No red, no beeps.** A wolf in the trees shows through the leaves in its own colours instead of turning red (near you, the leaves thin round it), and nobody is outlined. Wolves growl as you come near and snarl as they come for you, a howl is one long cry from far off, bears roar and dogs bark. The dead moan as they come for you, the great dead groan, a bog wraith wails like the wind, and whatever falls lands with a thud. A blow lands with a thwack, steel rings on steel and on the anvil, an axe bites wood, a fire pot goes off with a whoomp, the war drum booms, and a horn is blown like a real horn. The alarm bell rings like a real bell (the all clear on a smaller one), thunder cracks and rolls on, a crystal rings like glass when you cut it, building knocks on wood, frost crackles as it forms, the town's drum can be heard at last, and birds and crickets sing instead of beeping. In the far worlds the air hums like wind in a cave, and keeping time in a fight is wood and stone struck. Nothing in the game plays a note any more: every sound is a knock, a rush of air, a voice, or something struck that rings.
+- **Weather.** Rain, fog, thunderstorms with lightning you can see coming, tornadoes that form far off and can kill, and snow in the north.
+- **A wilder country.** Mountains along the rock, a cold north with snow, pines and polar bears, lakes to swim in (keep swimming, or drown), tall grass, flowers and reeds that lie flat as you pass and rise again, flocks of birds now and then, berry bushes that empty as they are picked, ore that wants a pickaxe, and deer, hares and foxes slower and softer.
+- **Quieter sound.** The beeps and chimes are gone. Wind, rain, birdsong, crickets after dark, and the grass rustling.
+- **The home page** is a great wood going by.
+- **Lighter to run.** At most 60 frames a second unless you choose otherwise, and less work each frame.
 
 ## Two wardens, one town: co-op that shares the whole town
 

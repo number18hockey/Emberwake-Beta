@@ -2,7 +2,8 @@
 # HLED_KEY for the ledger's tabs), so no line can name the wrong key again. Checked two ways. No string in the town's
 # code names a key itself ("(B)", "press E", "hold Q", "R: turn it"), nor a side of the street (building is freeform),
 # nor EMB, nor the bottled wisp. And with the keys moved (use to Y, BUILD to N, FORGE & MAGIC to I), everything follows:
-# the prompt's keycap, the first day's strip of keys, QUESTS > KEYS, a goal's hint, the grimoire's line, and the keys
+# QUESTS > KEYS, a goal's hint, a find's line (the prompt's keycap, the dock and the first day's strip of keys are gone:
+# kept plain, 63-calm.js), and the keys
 # themselves. Then the rest of the list, as the player meets it: '1 relic' (not '1 relics'), TRAIN AN AXE, WRAITH
 # ESSENCE, a squad's numeral kept in a folded report ('squad II'), a rival abed whose men come on without him, a hall's
 # garrison never called "a few spears" (that is what its raids come with), and BLOOMERY in BUILD, never BLACKSMITH.
@@ -137,18 +138,18 @@ r = t.js("[hKeyE(), hKeyAfter('build'), hGrimKey(), hKey('quests')]")
 t.check('the words for the keys follow the table: Y, (N), I', r == ['Y', ' (N)', 'I', 'J'], r)
 g = t.js("(() => { const D = HB.kennel; return hGoalBuild('kennel', 'BUILD A KENNEL', 'a test').hint; })()")
 t.check("a goal ready to build says the key BUILD is on now: 'ready: open BUILD (N)'", g == 'ready: open BUILD (N)', g)
-r = t.js("(() => { TOWN.feed.length = 0; const W = HS.witch; delete W.told.rgeye; W.bag.root = Math.max(1, W.bag.root | 0); hReagAdd('eye', 1); return TOWN.feed[0] && TOWN.feed[0].text; })()")
-t.check('a find names where it goes, on the key FORGE & MAGIC is on: (I)', r and r.endswith(': FORGE & MAGIC, BREWS (I).'), r)   # (9.11: what it goes into and where, 88-satchel.js; a hag's eye and a mandrake: an essence philtre)
+r = t.js("(() => { TOWN.feed.length = 0; const W = HS.witch; delete W.told.rgeye; delete W.told.rgfang; const e = hReagAdd('eye', 1); hReagAdd('fang', 1); return [e, TOWN.feed.map(f => f.text)]; })()")
+t.check("a find names where it goes, on the key its tab is on: (T); a hag's eye, which went only into brews, is found no more", r[0] == 0 and len(r[1]) == 1 and r[1][0].endswith(': THE TOWN, FINDS (T).'), r)   # (9.11: what it goes into and where, 88-satchel.js; no brews now: hReagDead)
 # (by the hearth: the prompt's keycap, the dock's, and the first day's strip of keys. The strip stands only where it fits
 # whole: a wide window, 800 across as the HUD counts)
 t.pg.evaluate(WALK, [t.js("hMid()"), t.js("HPLAN.fire + 14"), 900]); t.step(10)
 t.pg.set_viewport_size({'width': 1600, 'height': 720}); t.step(5)
 L = said(); lab = t.js("HWD.near && HWD.near.label")
-t.check('the prompt at the hearth shows the key for use: Y', bool(lab) and after(L, lab) == ['Y'], [lab, after(L, lab)])
+t.check('the prompt at the hearth: nothing written, no keycap (kept plain: 63-calm.js)', bool(lab) and lab not in L and after(L, lab) == [] and 'Y' not in [s for s in L if len(s) == 1], [lab, after(L, lab)])
 caps = [s for s in L if len(s) == 1]
-t.check("the dock along the bottom wears the keys of its tabs: N T K I J", run_of(caps, ['N', 'T', 'K', 'I', 'J']) and not run_of(caps, ['B', 'T', 'K']), caps[:24])
+t.check("no dock along the bottom, and no row of keys", not run_of(caps, ['N', 'T', 'K', 'I', 'J']) and not run_of(caps, ['B', 'T', 'K']), caps[:24])
 day = t.js("[hTownDay(), VS.uw]")
-t.check("the first day's strip of keys: Y use, N build, J quests", day[0] == 1 and after(L, 'use') == ['Y'] and after(L, 'build') == ['N'] and after(L, 'quests') == ['J'], [day, after(L, 'use'), after(L, 'build'), after(L, 'quests')])
+t.check("no strip of keys on the first day (kept plain: the keys are on the title's CONTROLS)", day[0] == 1 and after(L, 'use') == [] and after(L, 'build') == [] and after(L, 'quests') == [], [day, after(L, 'use'), after(L, 'build'), after(L, 'quests')])
 t.shot('hearth_strings_keys.png')
 t.pg.set_viewport_size({'width': 1280, 'height': 720}); t.step(5)
 # (the keys themselves)

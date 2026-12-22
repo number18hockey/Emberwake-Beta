@@ -1,6 +1,6 @@
 // =====================================================================
 //  HOW THE HEARTH IS PLAYED: four ways, chosen on four cards when a town is forged (9.7: the title's NEW TOWN opens FORGE
-//  A NEW WORLD, 10-interface/7-places.js; THIS WORLD in the pause menu says which), and two paths within
+//  A NEW WORLD, 10-interface/7-places.js; THIS WORLD in the pause menu says which), and what a great fire brings
 //
 //    HEARTHKEEPER   the hearth as it always was: build, raid and be raided, push the dark back. Blood moons now and then
 //    REALM BUILDER  no warden ever comes against the town, no blood moon rises; wood and stone to begin with, the fire
@@ -12,11 +12,11 @@
 //                   rises every fourth night. If the hearth stays cold for a whole day it is over, and the ember must be
 //                   rekindled in a new realm (62-endgame.js)
 //
-//  And once the town is a great fire, it chooses who keeps it, for good: the FEUDAL COMMANDER (soldiers hit harder, raids
-//  are stripped cleaner, spells cost more) or the HIGH WITCH (spells cheaper, a deeper and quicker well of essence,
-//  softer soldiers). All of it from BALANCE_CONFIG.modes and BALANCE_CONFIG.vocation; the town keeps HS.mode and HS.voc.
+//  And once the town is a great fire, its soldiers hit harder and a raid beaten is stripped the cleaner. Nothing is asked:
+//  the choice of keeper there was (the feudal commander or the high witch) is gone with the spells. All of it from
+//  BALANCE_CONFIG.modes and BALANCE_CONFIG.vocation; the town keeps HS.mode.
 // =====================================================================
-const HPEND = { mode: '', carry: null };   // (what the forge, or a rekindled ember, asks of the next new town)
+const HPEND = { mode: '', carry: null, hard: 1 };   // (what the forge, or a rekindled ember, asks of the next new town. hard: one life, unless UNLIMITED was chosen: 63-calm.js)
 const HMODE_K = ['classic', 'realm', 'nomad', 'last'];
 const HMODE_N = ['HEARTHKEEPER', 'REALM BUILDER', 'NOMAD COVEN', 'LAST HEARTH'];
 const HMODE_D = {
@@ -58,48 +58,16 @@ function hModeFresh(S) {
   const k = HMODE_K.includes(HPEND.mode) ? HPEND.mode : 'classic', M = BALANCE_CONFIG.modes[k]; S.mode = k; S.diff = hDiffNext();   // (how hard: the title's choice. 73-difficulty.js)
   for (const r in M.start) if (S.stock[r] !== undefined) S.stock[r] += M.start[r];
   hEndFresh(S, HPEND.carry);   // (62-endgame.js)
-  HPEND.mode = ''; HPEND.carry = null;
+  S.hard = HPEND.hard === 0 ? 0 : 1; S.v27 = 1;   // (hardcore unless asked otherwise, and never changed after; v27: made with the land of mountains, snow and lakes, 66-lands.js)
+  HPEND.mode = ''; HPEND.carry = null; HPEND.hard = 1;
 }
 
-// ---------------- the two paths ----------------
-const hVocOf = () => HS && (HS.voc === 'lord' || HS.voc === 'witch') ? HS.voc : '';
+// ---------------- what a great fire brings ----------------
+// (from a great fire on, the town's soldiers strike harder and a raid beaten is stripped the cleaner, as the feudal
+// commander's path gave, and nothing is asked. The high witch's gifts were all spells, and there are none now (28-witch.js
+// HSPELL_ON), so the choice of keeper is gone: a town that chose either has the commander's. 6-army.js, 7-raids.js)
+const hVocOf = () => HS && (HS.fire >= BALANCE_CONFIG.vocation.fire || HS.voc) ? 'lord' : '';
 function hVocK(f) { const V = BALANCE_CONFIG.vocation[hVocOf()], v = V && V[f]; return typeof v === 'number' ? v : f === 'ess' ? 0 : 1; }
-const HVOC_N = { lord: 'FEUDAL COMMANDER', witch: 'HIGH WITCH' }, HVOC_COL = { lord: '#ff9a8a', witch: '#c58cf2' };
-const hVocPct = v => round(abs(v) * 100) + '%';
-function hVocWords(k) {
-  const V = BALANCE_CONFIG.vocation[k];
-  return k === 'lord' ? 'soldiers strike ' + hVocPct(V.army - 1) + ' harder and raids are stripped for ' + hVocPct(V.spoils - 1) + ' more; spells cost ' + hVocPct(V.spell - 1) + ' more'
-    : 'spells cost ' + hVocPct(1 - V.spell) + ' less, and the well holds ' + V.ess + ' more essence and fills ' + hVocPct(V.regen - 1) + ' faster; soldiers strike ' + hVocPct(1 - V.army) + ' softer';
-}
-// (8.10) the fire raised great enough (1-hearth.js hRaiseFire marks it: vocCard 2), a card puts the question once, as soon
-// as the banner of it has had its time, with both paths side by side and CHOOSE LATER (it holds the day, and a path pressed
-// on it is asked once more, since it is for good: no stray click makes it). Put off, or in a town kept before the card, the
-// choice waits at THE TOWN, LEGACY: the TOWN tab wears a gold mark, QUESTS, NOW has a line for it, and once a day the town
-// says so; a word of it still waiting when the choice is made is never said
-const hVocDue = () => !!HS && !hVocOf() && HS.fire >= BALANCE_CONFIG.vocation.fire && !HS.ended;
-function hVocCard() {
-  const S = HS; S.vocCard = 1; S.vocAsk = hTownDay() + 1; G.dirty = true;
-  hAsk('WHO KEEPS THE TOWN?', '#ffd35a', ['Hearthhold is a ' + HFIRE[S.fire].n.toLowerCase() + ' now, and must choose who keeps it, for good.'],
-    [['CHOOSE LATER', () => hSay('The choice waits at THE TOWN, LEGACY' + hKeyAfter('town') + '.', '#ffd35a')]]);
-  TOWN.ask.cols = ['lord', 'witch'].map(k => ({ title: HVOC_N[k], col: HVOC_COL[k], text: hVocWords(k), btn: 'CHOOSE', tag: 'btn:ask ' + k, go: () => hVocAsk(k, true) }));
-}
-function hVocTell() {
-  const S = HS; S.vocAsk = hTownDay() + 1; G.dirty = true;
-  hTold('Hearthhold is a ' + HFIRE[S.fire].n.toLowerCase() + ' now, and must choose who keeps it: a feudal commander or a high witch. THE TOWN, LEGACY.', '#ffd35a', 'WHO KEEPS THE TOWN?', 'the feudal commander or the high witch: THE TOWN, LEGACY' + hKeyAfter('town'), '#ffd35a', HICON.ember, { ok: hVocDue });   // (6.1: told once: by the toast, or by the line if a toast could not come now)
-}
-// a path pressed at THE TOWN, LEGACY, or on the card: asked once more, since it is for good (NOT YET goes back to the card
-// it was pressed on)
-function hVocAsk(k, card) {
-  if (!hVocDue() || !HVOC_N[k]) { sfx('deny'); return; }
-  hAsk(HVOC_N[k] + '?', HVOC_COL[k], ['Hearthhold is to be kept by a ' + HVOC_N[k].toLowerCase() + ': ' + hVocWords(k) + '.', 'The choice is for good.'],
-    [['CHOOSE', () => hVocSet(k)], ['NOT YET', () => { if (card && hVocDue()) hVocCard(); }]]);
-}
-function hVocSet(k) {
-  const S = HS; if (!S || hVocOf() || !HVOC_N[k]) return false; S.voc = k; for (const a of S.army) if (a.u) hSoldierStats(a, a.u);
-  const W = S.witch; if (W) W.ess = min(hEssMax(), W.ess);
-  G.banner = { keep: 1, text: k === 'lord' ? 'A FEUDAL COMMANDER' : 'A HIGH WITCH', sub: hVocWords(k), t: 0 }; sfx('quest', 0);
-  hNews('Hearthhold is kept by a ' + HVOC_N[k].toLowerCase() + ' now.', HVOC_COL[k]); hLog('The town chose its path: the ' + HVOC_N[k].toLowerCase() + '.', HVOC_COL[k]); G.dirty = true; return true;
-}
 
 // ---------------- the coven's camp ----------------
 function hCampAt() { return HS && hModeIs('nomad') ? HS.camp : null; }
@@ -151,17 +119,16 @@ function hLastAsk() {
 }
 function hModesTick() {
   const S = HS; if (!S) return; hCampTick(S); hLastTick(S);
-  if (S.ended) { if (!TOWN.ask && TOWN.t % 90 === 0) hLastAsk(); return; }
-  const calm = !TOWN.report && !HWD.danger && !hRaidOn();
-  if (hVocDue() && S.vocCard === 2 && calm && !TOWN.ask && !hMsgBannerUp() && TOWN.t % 5 === 0) hVocCard();   // (8.10: the card, once, as soon as the fire's banner has had its time: a banner waiting its turn goes on after it, 68-messages.js)
-  else if (hVocDue() && S.vocCard !== 2 && (S.vocAsk | 0) <= hTownDay() && calm && TOWN.t % 120 === 60) hVocTell();
+  if (S.ended && !TOWN.ask && TOWN.t % 90 === 0) hLastAsk();
 }
 
 // ---------------- kept with the town ----------------
-function hModesBlank() { return { mode: 'classic', diff: 'normal', voc: '', vocAsk: 0, vocCard: 0, camp: null, cold: 0, ended: 0 }; }
+// (hard: one life, 63-calm.js. A town from before there was such a thing is not hardcore. v27: the town's country is
+// made with mountains, the snowy north and its lakes, 66-lands.js; an older town's country stays as it was)
+function hModesBlank() { return { mode: 'classic', diff: 'normal', voc: '', camp: null, cold: 0, ended: 0, hard: 0, v27: 0 }; }
 function hModesLoad(S, d) {
-  S.mode = HMODE_K.includes(d.mode) ? d.mode : 'classic'; S.diff = HDIFF_K.includes(d.diff) ? d.diff : 'normal'; S.voc = d.voc === 'lord' || d.voc === 'witch' ? d.voc : ''; S.vocAsk = max(0, num(d.vocAsk, 0)); S.vocCard = d.vocCard === 2 ? 2 : d.vocCard ? 1 : 0;   // (0: never put, as in a town kept before the card; 2: to be put)
+  S.mode = HMODE_K.includes(d.mode) ? d.mode : 'classic'; S.diff = HDIFF_K.includes(d.diff) ? d.diff : 'normal'; S.voc = d.voc === 'lord' || d.voc === 'witch' ? 'lord' : '';   // (a keeper chosen in an older town: the commander's, either way)
   if (d.camp && isFinite(d.camp.x) && isFinite(d.camp.y)) S.camp = { x: round(+d.camp.x), y: round(+d.camp.y), d: d.camp.d | 0 };
-  S.cold = max(0, d.cold | 0); S.ended = d.ended ? 1 : 0;
+  S.cold = max(0, d.cold | 0); S.ended = d.ended ? 1 : 0; S.hard = d.hard ? 1 : 0; S.v27 = d.v27 ? 1 : 0;
 }
-function hModesSave() { const S = HS; return { mode: S.mode, diff: S.diff, voc: S.voc, vocAsk: r2(S.vocAsk || 0), vocCard: S.vocCard | 0, camp: S.camp || 0, cold: S.cold | 0, ended: S.ended | 0 }; }
+function hModesSave() { const S = HS; return { mode: S.mode, diff: S.diff, voc: S.voc, camp: S.camp || 0, cold: S.cold | 0, ended: S.ended | 0, hard: S.hard | 0, v27: S.v27 | 0 }; }

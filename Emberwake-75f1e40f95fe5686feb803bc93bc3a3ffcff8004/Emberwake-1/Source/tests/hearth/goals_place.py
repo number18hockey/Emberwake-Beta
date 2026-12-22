@@ -7,7 +7,7 @@
 # the fire's instead, saying the land is too small for a kennel and to raise the GREAT FIRE first; the fire raised, the
 # kennel's own goal, with room; a raid while it is in hand, and the goal list keeps its order (what the raid makes
 # urgent goes on top, the kennel waits, and comes back after, with a line saying so); and the kennel put down with
-# real clicks (BUILD, its row, the ground), counted as it goes up and never past 100.
+# real presses (BUILD by its key, its row, the ground), counted as it goes up and never past 100.
 import os, sys, re, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
@@ -143,6 +143,7 @@ t.js("FILL(1); STEP(10); HOME(); hRaiseFire(); CALM(); Object.assign(HS.stock, {
 g = G(); room = t.js("ROOM('kennel')")
 t.check("the great fire raised: BUILD A KENNEL, now that the land has %d places for it" % room, g['t'] == 'BUILD A KENNEL' and room > 0 and not g['fire'], [g, room])
 t.check("its bar counts the building, 'built 0/1', and its price stands under it as a cost, not as bars", g['bars'] == [['built', 0, 1]] and g['cost'] and [c[0] for c in g['cost']] == ['wood', 'stone'] and g['hintB'], g)
+t.js("Object.assign(HS.stock, { wood: 10, stone: 0 }); for (const r in HS.pack) HS.pack[r] = 0; 0")   # (as it was set: what the hands brought in meanwhile put back)
 got = t.js("CARD()")
 words = ' '.join(p[0] for p in got)
 red = [p for p in got if p[0] == str(g['cost'][1][1])]
@@ -174,13 +175,12 @@ t.check("the urgent ones done: the kennel is back on top, with 'Back to what was
 spot = t.js("(() => { const R = hKindRoom('kennel', 1); const m = hMid(); return R.spots.slice().sort((a, b) => Math.hypot(a[0] - m, a[1] - 184) - Math.hypot(b[0] - m, b[1] - 184))[0]; })()")
 t.js("(([x, y]) => { const u = HU.cmd; u.x = u.px = x; u.y = u.py = y + 40; })(%s); STEP(40)" % json.dumps(spot))
 t.js("render(1); render(1)")
-dock = [q for q in t.tags() if q[0] == 'btn:dock build']
-if dock: t.click(dock[0][1], dock[0][2]); t.js("render(1); render(1)")
+dock = t.open_build()   # (BUILD by its key, B: there is no dock. 63-calm.js)
 row = [q for q in t.tags() if q[0] == 'btn:build kennel']
 for grp in [q for q in t.tags() if q[0].startswith('btn:group ')]:   # (its row is further down: the group's button above the rows brings it up)
     if row: break
     t.click(grp[1], grp[2]); t.js("render(1); render(1)"); row = [q for q in t.tags() if q[0] == 'btn:build kennel']
-t.check('BUILD from the dock, and the kennel\'s row there', bool(dock) and bool(row), [q[0] for q in t.tags() if q[0].startswith('btn:build') or q[0].startswith('btn:dock') or q[0].startswith('btn:group')])
+t.check('BUILD by its key, and the kennel\'s row there', bool(dock) and bool(row), [q[0] for q in t.tags() if q[0].startswith('btn:build') or q[0].startswith('btn:group')])
 if row: t.click(row[0][1], row[0][2]); t.js("render(1)")
 AT = "([wx, wy]) => { render(1); const r = cv.getBoundingClientRect(), k = r.width / cv.width; return [r.left + (wx - TOWN.vl) * TOWN.z * k, r.top + (wy - TOWN.vt) * TOWN.z * k]; }"
 p = t.pg.evaluate(AT, spot); t.click(p[0], p[1]); t.js("render(1)")

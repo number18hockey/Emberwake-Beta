@@ -1,11 +1,11 @@
 # The blood moon (brief 9.4, 9.5, 9.9: game/16-hearth/85-moon.js, the moon's lines of 62-endgame.js; its numbers in
 # BALANCE_CONFIG.moon, and raid.riftQuiet). Checked here: the banner at the rising says who really rides with the dark
 # (a warden by name once their raid is on the road; with every rival at peace, that none does; a raid already on the
-# field is the moon's own, and no second comes that night); the HUD warns the evening before ('TOMORROW NIGHT THE MOON
-# RISES RED', and the feed once), says on the day when it rises, and while it is up how far through the night it is;
+# field is the moon's own, and no second comes that night); the feed warns the evening before, once ('Tomorrow night
+# the moon rises red.'), and nothing on the HUD writes it, on the day or while it is up (kept plain: 63-calm.js);
 # it lasts until the hour it states (dawn), not past it, a day's turning or a jump of the clock (THE ROAD) does not end
 # it early or leave it up; at BEACON the dark comes in howls (each named by its banner, the last with the hollow warden),
-# split between the hearth, the houses and the store, with a wraith for the fire that has an arrow to it, and the field
+# split between the hearth, the houses and the store, with a wraith for the fire (no arrow points to it), and the field
 # never stands empty a minute: a lone warden loses a third of the fire or a roof, a town with three soldiers and a tower
 # holds it, and the card says how it went; posted soldiers answer a wraith let stand at the fire, and one at a house
 # struck often enough; and over days 3 to 7 no raid starts within half a day of a rift opening or the day before the
@@ -77,13 +77,13 @@ w2 = t.js("(%s)(%d, %s, 30)" % (AT, f - 1, M['warn'][0] + .01))
 t.shot('hearth_moon_eve.png')
 w3 = t.js("(%s)(%d, %s, 600)" % (AT, f - 1, M['warn'][0] + .03))
 t.check('two days before it nothing is said of it, and the day before not until the evening', not w0[0] and 'TOMORROW NIGHT THE MOON RISES RED' not in w1[0] and w1[2] == 0, [w0[0], w1[0], w1[2]])
-t.check("the evening before, the HUD says 'TOMORROW NIGHT THE MOON RISES RED', and so does the feed, once", 'TOMORROW NIGHT THE MOON RISES RED' in w2[0] and 'Tomorrow night the moon rises red.' in w2[1] and w3[2] == 1, [w2, w3[0], w3[2]])
+t.check("the evening before, the feed says 'Tomorrow night the moon rises red.', once, and nothing on the HUD writes it", not w2[0] and 'Tomorrow night the moon rises red.' in w2[1] and w3[2] == 1, [w2, w3[0], w3[2]])
 d1 = t.js("(%s)(%d, .1, 6)" % (AT, f))
 d2 = t.js("(%s)(%d, %s, 6)" % (AT, f, M['warn'][1] + .02))
-t.check("on its day the HUD says it rises tonight, and from midday when: 'THE BLOOD MOON: AT DUSK'", 'TONIGHT THE MOON RISES RED' in d1[0] and 'THE BLOOD MOON: AT DUSK' in d2[0], [d1[0], d2[0]])
+t.check("on its day nothing on the HUD writes it either (no 'TONIGHT THE MOON RISES RED', no 'THE BLOOD MOON: AT DUSK')", not d1[0] and not d2[0], [d1[0], d2[0]])
 up = t.js("(%s)(1, 0)" % RISE)
 h = t.js("HUDW()")
-t.check("while it is up the HUD says which howl, and until when: dawn", any(s.startswith('THE BLOOD MOON: HOWL 1 OF %d' % M['waves']) and s.endswith('UNTIL DAWN') for s in h), h)
+t.check("while it is up nothing on the HUD says which howl, or until when", not any('BLOOD MOON' in s or 'HOWL' in s for s in h), h)
 
 # ---------------- 9.4: it lasts until the hour it states ----------------
 end = t.js("""(() => { const S = HS, E = S.endg, M = BALANCE_CONFIG.moon, o = { word: hMoonHourAt(M.until), sub: G.banner && G.banner.sub };
@@ -172,9 +172,9 @@ hud = t.js("HUDW()")
 seen = t.js(DRAWN)
 arrow = t.js("HMOON.arrow >= 0 && G.time - HMOON.arrow <= 2")
 t.shot('hearth_moon_wraith.png')
-t.check("a wraith comes straight for the fire: 'A wraith is at the fire!', the HUD says so with how near it is to putting it out",
-        w[0] and w[1] and w[3] == 1 and 'A WRAITH IS AT THE FIRE' in hud, [w, hud])
-t.check('with it off the screen an arrow at the edge points to it', arrow and any(a[0] == 'THE WRAITH AT THE FIRE' for a in seen), [arrow, [a[0] for a in seen if 'WRAITH' in a[0]]])
+t.check("a wraith comes straight for the fire: 'A wraith is at the fire!' is said, and nothing on the HUD writes it",
+        w[0] and w[1] and w[3] == 1 and not any('WRAITH' in s for s in hud), [w, hud])
+t.check('with it off the screen no arrow at the edge points to it (kept plain)', not arrow and not any('WRAITH' in a[0] for a in seen), [arrow, [a[0] for a in seen if 'WRAITH' in a[0]]])
 o = t.js("""(() => { const S = HS, M = BALANCE_CONFIG.moon; let n = 0; while (!S.low && n < M.douser.out + 600) { tick(); n++; } const r = [S.low, S.doused, n, TOWN.log.some(e => /^The wraith has put out the fire!/.test(e.text))]; HU.cmd.inv = 0; return r; })()""")
 t.check('left there it puts the fire out, as a sack does (and it is said how to light it again)', o[0] == 1 and o[1] > M['douser']['dark'] - 900 and o[3], o)
 t.js("CLEAR(); HS.endg.moon = 0; HS.low = 0; HS.doused = 0; HS.fuel = .9; 0")

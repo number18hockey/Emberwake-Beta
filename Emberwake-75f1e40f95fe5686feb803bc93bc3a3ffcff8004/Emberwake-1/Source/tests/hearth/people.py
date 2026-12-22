@@ -7,7 +7,8 @@
 #     who and from where; on the card as on the board
 #   - every yard's card at its cap says so; one freed stands free and stays free; newcomers go where they are told to
 #   - the order of the yards can be changed, and MORE HANDS takes from the bottom of it
-#   - a building with no hands is marked UNWORKED over it, on the board, and on the stores page; a trade that feeds the
+#   - a building with no hands is marked UNWORKED on the board and on the stores page (kept plain, 63-calm.js: not
+#     over it out in the world); a trade that feeds the
 #     town with nobody at it is a red line
 #   - the eye follows one of the town until the warden walks off; what the board keeps comes back from a save
 import os, sys
@@ -189,7 +190,7 @@ t.key('Escape'); t.js("TOWN.sel = null")
 t.js("(() => { const u = HU.cmd, m = hMid(); u.x = u.px = m + 40; u.y = u.py = 200; TOWN.snap = 1; })()"); t.step(30)
 seen = t.js(DRAWN)
 want = t.js("hJobOrder().filter(k => !hWorkers(k) && !HS.lots[k].fire).length")
-t.check('over the town, each building with no hands is marked UNWORKED', seen.count('UNWORKED') == 2 * want and want == 2, [seen.count('UNWORKED'), want])   # (drawn twice: two frames)
+t.check('over the town, nothing is written over a building with no hands (kept plain)', seen.count('UNWORKED') == 0 and want == 2, [seen.count('UNWORKED'), want])
 t.shot('hearth_people_unworked.png')
 
 # ---------------- the eye ----------------
@@ -199,7 +200,7 @@ press('btn:job follow ' + who)
 t.check('the eye: the ledger shuts and the view is on them', t.js("[UI.open, HJOB.follow && HJOB.follow.n]") == [None, who], t.js("[UI.open, HJOB.follow]"))
 t.js("for (let i = 0; i < 60; i++) { tick(); render(1); }")
 d = t.js("(f => Math.abs(TOWN.camX - f.x))(HS.folk.find(f => f.n === '%s'))" % who)
-t.check('a moment later the view is on them, and a strip says who', d < 30 and any(s.startswith('FOLLOWING ' + who.upper()) for s in t.js(DRAWN)), d)
+t.check('a moment later the view is on them (no strip says who: kept plain)', d < 30 and not any(s.startswith('FOLLOWING ' + who.upper()) for s in t.js(DRAWN)), d)
 t.shot('hearth_people_follow.png')
 t.pg.keyboard.down('d'); t.step(40); t.pg.keyboard.up('d'); t.step(5)
 t.check('the warden walks off: the eye lets go', t.js("HJOB.follow") is None, t.js("HJOB.follow"))

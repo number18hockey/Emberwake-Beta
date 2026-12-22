@@ -2,13 +2,15 @@
 # (what beasts leave, what lies out in each region, ruins, strongholds' vaults, rifts, the blood moon, dens, outposts, the
 # wild places, the road, the village), is picked up the way the game gives it, one kind at a time; then FINDS, opened with
 # its key and its button, and its list turned with the wheel:
-# - FINDS is not offered before a find has been held; the kinds not found yet are one line ('17 more kinds of finds lie
+# - FINDS is not offered before a find has been held; the kinds not found yet are one line ('12 more kinds of finds lie
 #   out there, not yet found'), and a row comes once its find has been held;
 # - every find that can drop has a row: its name, where it comes from ('from ...') and what uses it ('for ...', or 'keep it:
 #   the council will want it'), under the same name the feed said when it went into the satchel, and its pop over the world;
 # - a rare work's row says its price in words with what you have of each, in brackets, red where short ('3 blacksteel (1),
 #   1 ember-heart crystal (1), 10 iron (104)'), and why MAKE waits ('needs 2 more blacksteel'), its name whole;
 # - nothing on the page is cut off with '..'.
+# The finds that were only good for magic (ash, cinders, eyes, marrow, sigils) are not found now (88-satchel.js hReagDead):
+# they are left out of all of it.
 import os, sys, re, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
@@ -61,9 +63,9 @@ GIVE = r"""(how) => { const u = HU.cmd, x = u.x + 30, y = u.y, n0 = SAID.length,
 t = Town()
 t.js(HOOK); t.step(30); t.grow(); t.js(QUIET); t.js(HOME); t.step(20)
 t.js("(() => { const W = HS.witch; for (const k in W.bag) W.bag[k] = 0; for (const k in W.told) if (k.startsWith('rg')) delete W.told[k]; HS.mat.got = {}; HS.mat.made = {}; HS.stock.relics = 0; hDirty(); return 1; })()")
-KINDS = t.js("Object.keys(HREAG)")
+KINDS = t.js("Object.keys(HREAG).filter(k => !hReagDead(k))")   # (no finds that were only good for magic: 88-satchel.js)
 NAME = t.js("Object.fromEntries(Object.keys(HREAG).map(k => [k, HREAG[k].n.toLowerCase()]))")
-SRC = t.js(CAN_DROP)
+SRC = {k: v for k, v in t.js(CAN_DROP).items() if k in KINDS}
 t.check('every one of the %d finds of the satchel can drop somewhere (%s)' % (len(KINDS), ', '.join(sorted(SRC))), sorted(SRC) == sorted(KINDS), [k for k in KINDS if k not in SRC])
 
 

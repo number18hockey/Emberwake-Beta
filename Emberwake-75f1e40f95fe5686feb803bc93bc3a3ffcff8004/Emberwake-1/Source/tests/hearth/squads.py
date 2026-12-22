@@ -4,9 +4,9 @@
 # soldiers stand together, squads fill I, II, III in order, and a squad of one is only made on purpose. Trainees drill
 # at the yard, each at a straw man. SHIFT or CTRL with a squad's row or key adds it to those chosen; two squads are put
 # together on the army's page (JOIN I). While the wheel is open the world's tips and prompts are hidden; let go in the
-# middle it says NO ORDER; its FORMATION slice reads as an order (FORM WEDGE); CHARGE with no foe pointed at says how to
-# point one out; the squads' marks stand aside from the foe it was opened over. Followers far behind hurry. A squad at
-# its post goes out to a fight within about 250 px of it (the strip: AT THE EAST GATE (fighting)) and comes back after.
+# middle it gives NO ORDER; its FORMATION slice reads as an order (FORM WEDGE); CHARGE with no foe pointed at gives no
+# order, and nothing is written to say how (kept plain); the squads' marks stand aside from the foe it was opened over. Followers far behind hurry. A squad at
+# its post goes out to a fight within about 250 px of it (nothing on the strip says so) and comes back after.
 # Two fresh early soldiers beat a probe of two most of the time (10 fights a pair, at least 6 won).
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
@@ -120,12 +120,12 @@ hover(t, u0[0], u0[1])
 tip = t.js("TOWN.tip ? TOWN.tip.map(l => l[0]) : null")
 before = [w[0] for w in t.js(SEEN)]
 near = t.js("HWD.near ? HWD.near.label : ''")
-t.check('the mouse on a soldier: their tip shows, and so does what E would do', tip and tip[0] in before and near and any(near in s for s in before), [tip, near])
+t.check('the mouse on a soldier: no tip of theirs, and what E would do is not written (kept plain: 63-calm.js)', not tip and not (near and any(near in s for s in before)), [tip, near])
 sq0 = t.js("[HS.sq.map(q => q.o), HARMY.q.map(q => q.ord)]")
 t.pg.keyboard.down('KeyQ'); t.step(20)
 during = t.js(SEEN)
 dw = [w[0] for w in during]
-t.check('with the wheel open the tips of the world are hidden, and the E prompt', t.js("!!HARMY.wheel") and not (tip[0] in dw) and not any(near in s for s in dw), [tip[0], near, dw[:12]])
+t.check('with the wheel open the tips of the world are hidden, and the E prompt', t.js("!!HARMY.wheel") and not (tip and tip[0] in dw) and not (near and any(near in s for s in dw)), [tip, near, dw[:12]])
 labels = ['FOLLOW ME', 'CHARGE', 'HOLD THERE', 'FLANK', 'FALL BACK', 'STRIKE THAT ONE', 'RALLY']
 t.check('eight orders round it; the formation slice reads as an order: FORM WEDGE (from a line)', all(x in dw for x in labels) and 'FORM WEDGE' in dw and not any(s.startswith('FORM:') for s in dw) and t.js("HS.sq[0].form") == 'line', [x for x in dw if x.isupper()][:14])
 t.shot('hearth_squads_wheel.png')
@@ -140,10 +140,10 @@ t.pg.mouse.move(640, 300); t.js("render(1)")
 t.pg.keyboard.down('KeyQ'); t.step(4); t.pg.mouse.move(720, 220); t.step(18); t.js("render(1)")
 pick = t.js("hWheelPick()")
 dw = [w[0] for w in t.js(SEEN)]
-t.check('leaning toward CHARGE with no foe under the mouse, the wheel says to point at the foe first', pick == 1 and 'point at the foe first, then hold Q' in dw, [pick, [x for x in dw if 'foe' in x or ':' in x][:6]])
+t.check('leaning toward CHARGE with no foe under the mouse: nothing on the wheel says how to point one out (kept plain)', pick == 1 and not any('point at the foe' in x for x in dw), [pick, [x for x in dw if 'foe' in x][:6]])
 t.pg.keyboard.up('KeyQ'); t.step(2)
 dw = [w[0] for w in t.js(SEEN)]
-t.check('let go there: no order, NO FOE POINTED AT, and the hint stays a while', 'NO FOE POINTED AT' in t.js("TOWN.pops.map(p => p.text)") and t.js("HARMY.foeT > HU.t") and 'point at the foe first, then hold Q' in dw and t.js("[HS.sq.map(q => q.o), HARMY.q.map(q => q.ord)]") == sq0, [t.js("TOWN.pops.map(p => p.text)")[-2:], [x for x in dw if 'foe' in x][:3]])
+t.check('let go there: no order (NO FOE POINTED AT is kept, and not drawn: 27-feel.js), and no hint is written', 'NO FOE POINTED AT' in t.js("TOWN.pops.map(p => p.text)") and t.js("HARMY.foeT > HU.t") and not any('point at the foe' in x for x in dw) and t.js("[HS.sq.map(q => q.o), HARMY.q.map(q => q.ord)]") == sq0, [t.js("TOWN.pops.map(p => p.text)")[-2:], [x for x in dw if 'foe' in x][:3]])
 
 # ---------------- the wheel opened by a foe: it stays in plain sight ----------------
 c = t.js("[HU.cmd.x, HU.cmd.y]")
@@ -186,7 +186,7 @@ d = t.js("[Math.round(Math.hypot(%d - hPostFor(1)[0], %d - hPostFor(1)[1])), Mat
 went = t.until("HARMY.q[1].ord === 'charge'", 300, 5)
 word = [s[0] for s in t.js(SEEN) if s[0].endswith('(fighting)')]
 t.check('a foe on the road 230 px from the post (out of the old reach of the gate): squad II goes out to it', d[0] < K['post']['r'] and d[1] > 170 and went, [d, went, t.js("HARMY.q[1].ord")])
-t.check('and the strip says where it is from, fighting: AT THE EAST GATE (fighting)', word and word[0] in ('AT THE EAST GATE (fighting)', 'EAST GATE (fighting)'), word)
+t.check('and nothing on the strip says where it is from (kept plain: no AT THE EAST GATE (fighting))', not word, word)
 t.shot('hearth_squads_post.png')
 dead = t.until("!HU.list.some(u => u.probe && hAlive(u))", 1800, 10)
 back = t.until("HARMY.q[1].ord !== 'charge' && Math.abs(HARMY.q[1].cx - hMid()) < hTownHalf()", 1800, 10)

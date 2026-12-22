@@ -1,6 +1,7 @@
 # The odds (brief 4, phase 1: item 1.5). A strength check wherever a fight can be started, from the numbers the fight
 # itself uses: the war table's word with the chance in a hundred beside it, for the squads chosen and for the whole
-# army; a tag over a hostile band near you; the approach line of a stronghold; the raid banner. What taking a place
+# army; a tag for a hostile band near you (its words kept, and kept plain, not written over the band: 63-calm.js); the
+# approach line of a stronghold; the raid banner. What taking a place
 # gives and does not; how many a rival comes with; a scouting count that counts everything that will fight; the hall
 # invitation only when the odds there are at least FAIR.
 import os, sys, json
@@ -48,7 +49,7 @@ tag = t.js("(() => { const L = window.__band.units.filter(hAlive); const W = hBa
 t.check('a hostile band near you carries a tag: how many, who, and how it would go for you', tag[0].startswith('PACK OF 3 WOLVES: ') and ' for you' in tag[0] and tag[2] == tag[4], tag)
 t.check("the tag's word is the word of the same odds the fight is weighed by", tag[2] in tag[0], tag)
 drew = t.js("(() => { let hit = 0; const o = textC; window.textC = function (c, s) { if (typeof s === 'string' && s.indexOf('WOLVES:') >= 0) hit++; return o.apply(this, arguments); }; render(1); window.textC = o; return hit; })()")
-t.check('the tag is drawn over the band on the ground layer', drew >= 1, drew)
+t.check('kept plain: no tag is written over the band', drew == 0, drew)
 t.js('render(1); render(1)'); t.shot('hearth_odds_tag.png')
 t.js("for (const u of window.__band.units) u.gone = true; for (let i = 0; i < 20; i++) tick()")
 appr = t.js("""(() => { let best = null, bd = 1e9; for (const s of HC.sites) { if (s.kind === 'grove' || !hSiteHeld(s).length || (HS.land[s.id] || {}).own) continue; const d = Math.hypot(s.x - hMid(), s.y - HPLAN.walk); if (d < bd) { bd = d; best = s; } }

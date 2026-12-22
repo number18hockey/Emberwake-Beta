@@ -2,8 +2,8 @@
 # 17-sites.js, 30-bestiary.js, 14-view.js, 45-tiers.js, 8-panels.js and 6-army.js; its numbers in BALANCE_CONFIG.conquest),
 # on one country (seed 50, as castles.py and siege.py have it).
 # Checked here: a stockade taken claims its region and nothing more; a fort's smiths teach the forge one metal past its
-# own (arms and the armoury both see it) and send home what its forge held; a castle teaches a spell and holds the road
-# on its side of the country; a fortress teaches two spells out of one school, and the metal stops at the config's most.
+# own (arms and the armoury both see it) and send home what its forge held; a castle holds the road on its side of the
+# country; neither a castle nor a fortress teaches a spell (there are none), and the metal stops at the config's most.
 # The region's waystone is lit for you. In a claimed region the wild hunts the config's share of the time, a ring
 # gentler, and the night falls lighter over it (eased, back again elsewhere). A raid does not come down a held road: a
 # warden who lives on that side goes round, a pincer is only one group, and with both roads held no raid sets out. The
@@ -65,7 +65,7 @@ t.check('the forge page says so', isinstance(r, str) and r.endswith(', +1 metal'
 # ---------------- a castle ----------------
 c = t.js(TAKE + '(%d)' % IDS['castle'])
 print('castle', c, flush=True)
-t.check('a castle teaches a spell out of one school', len(c['spells']) == C['spells'][3] and len(set(c['schools'])) == 1, c)
+t.check('a castle teaches no spell (there are none to learn: 16-hearth/63-calm.js)', c['spells'] == [], c)
 t.check('a warden\'s castle sends home iron (with the fourteen its hall always gave) and steel, and teaches the second metal', c['got'] == {'iron': C['ore'][3]['iron'] + 14, 'steel': C['ore'][3]['steel'], 'crystal': 0} and c['metal'] == 2 and c['banner'].endswith(' IS YOURS') and c['title'] == 'WHAT THIS OPENED', c)
 t.check('a castle holds the road on its side of the country, and says so', c['held'][0 if c['side'] < 0 else 1] and any('road is held' in l for l in c['lines']), c)
 SIDE = c['side']
@@ -73,7 +73,7 @@ SIDE = c['side']
 # ---------------- a fortress ----------------
 d = t.js(TAKE + '(%d)' % IDS['fortress'])
 print('fortress', d, flush=True)
-t.check('a fortress teaches two spells out of one school', len(d['spells']) == C['spells'][4] and len(set(d['schools'])) == 1 and not set(d['spells']) & set(c['spells']), d)
+t.check('nor does a fortress', d['spells'] == [], d)
 t.check('the metal stops at the config\'s most', d['metal'] == C['metal']['most'], d)
 t.check('a fortress sends home steel and crystal', d['got'] == {'iron': 14, 'steel': C['ore'][4]['steel'], 'crystal': C['ore'][4]['crystal']}, d)
 t.check('taken twice is taken once', t.js("hConquer(HC.sites[%d], HC.castles[%d], 0, 0)" % (IDS['fortress'], IDS['fortress'])) is None)

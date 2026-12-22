@@ -71,8 +71,8 @@ const HBARK = {
 };
 // what is on screen and in the air now (never saved): the squads as they stand (q), which are chosen (sel, a bit each), the wheel
 const HARMY = { q: [], sel: 15, wheel: null, rally: 0, t: 0, guardT: 0, to: -1 };   // (to: the squad the yard's next recruits join, chosen on its card; -1: the yard chooses, 81-muster.js)
-SFX.horn = () => { tone('sawtooth', 147, 196, .5, .07); tone('sawtooth', 196, 262, .8, .06, .22); };
-SFX.drum = () => { noise(.12, .3, 90, 60, 1.2, 'lowpass'); noise(.1, .22, 90, 60, 1.2, 'lowpass', .18); };
+// (the horn is blown, a voice and never a note: 71-danger.js HCRY_OF)
+SFX.drum = () => { for (const d of [0, .18]) { noise(.22, .5, 170, 55, 2.2, 'lowpass', d); noise(.045, .16, 700, 350, 1.2, 'bandpass', d); } };   // (a drum, struck twice: the skin, and the boom under it)
 const hItem = id => IT[id] && IT[id].held ? IT[id] : null;
 
 // ---------------- kept with the town ----------------
@@ -133,7 +133,7 @@ function hSoldierStats(a, u) {
   const C = HCLS[a.c], r = hRankOf(a), W = HARMS_W[hArmsW()], A = HARMS_A[hArmsA()], dl = hDrillOf(a.sq), k = u.maxhp ? u.hp / u.maxhp : a.hp, tav = hKindOn('tavern'), P = r >= 2 ? a.c : '', P2 = r >= 3 ? a.c : '';
   u.maxhp = round(C.hp * (1 + BALANCE_CONFIG.econ.soldier.hpRank * r) * (hTech('elite') ? 1.2 : 1)); u.hp = max(1, round(u.maxhp * k)); u.kit = C.kit; u.dm = C.dm * (1 + BALANCE_CONFIG.econ.soldier.dmRank * r) * W.dm * (tav ? 1.05 : 1); u.sh = (C.sh || 0) + (P === 'blade' ? .1 : 0); u.arm = (C.arm || 0) + A.arm * (C.light || a.c === 'bow' ? .6 : 1);   // (bows, scouts and medics go lighter)
   if (a.c === 'bow') u.dm *= 1 + hBowK();   // (the archery range: 36-buildings.js)
-  u.dm *= hVocK('army') * hRareK('sdm');   // (a lord's soldiers hit the harder, a high witch's the softer: 61-modes.js. 9.11: blacksteel heads, a rare work: 88-satchel.js)
+  u.dm *= hVocK('army') * hRareK('sdm');   // (a great fire's soldiers hit the harder: 61-modes.js. 9.11: blacksteel heads, a rare work: 88-satchel.js)
   u.spd = C.spd; u.skill = min(.95, .5 + .12 * r + .03 * (dl - 1)); u.nerve = 58 + 9 * r + 4 * (dl - 1) + (tav ? 6 : 0) + hRealmNerve() + (hTech('banners') ? 12 : 0); u.light = C.light || 0; u.fastK = a.c === 'scout' ? 1 : 0; u.sneak = a.c === 'scout' ? 1 : 0; u.name = a.n;
   // the arts of the ranks (12-units.js asks for each where a blow is struck or taken)
   u.riposte = P2 === 'blade'; u.rch = P === 'pike' ? 4 : 0; u.impale = P2 === 'pike'; u.rng = (P === 'bow' ? 1.16 : 1) * (a.c === 'bow' ? (1 + hBowK() / 2) * (hTech('skirm') ? 1.2 : 1) : 1); u.twin = P2 === 'bow'; u.sunder = P === 'axe'; u.whirl = P2 === 'axe'; u.dodge = P === 'scout' ? .15 : 0; u.cutter = P2 === 'scout';
@@ -482,7 +482,7 @@ function hArmyStrip(c, x, y) {
     textC(c, sq.n, x + 8, yy + 2, '#fff', 1, textS); let px = x + 20;
     if (i < 3) { const dl = hDrillOf(i); for (let k = 0; k < 4; k++) { c.fillStyle = k < dl ? HUI.gold : 'rgba(0,0,0,.5)'; c.fillRect(x + 2 + k * 3, yy + 10, 2, 1); } }   // (its drill: four marks under the banner)
     for (const a of all) { const u = a.u, k = hAbed(a) ? -1 : u && hAlive(u) ? u.hp / u.maxhp : a.hp; c.fillStyle = INK; c.fillRect(px - 1, yy + 2, 5, 8); c.fillStyle = a.dn ? ((G.time >> 3) & 1 ? '#ff6b6b' : '#5a3040') : a.w > 0 ? '#5a3040' : a.tr > 0 ? '#3f6a78' : a.aw ? '#4a4460' : i === 3 ? '#9bcc68' : HCLS[a.c].pip; c.fillRect(px, yy + 3, 3, 6); if (k >= 0 && k < 1) { c.fillStyle = '#120d1f'; c.fillRect(px, yy + 3, 3, round(6 * (1 - k))); } if (u && u.rest) { c.fillStyle = '#ff9a8a'; c.fillRect(px, yy + 8, 3, 1); } px += 6; }
-    const W = hStripWord(i); hStripText(c, W, x + w - 4, yy + 3, x + w - 4 - px - 2);
+    const W = hStripWord(i);   // (its order is not written on the strip: the pips and the bar under them say how it stands. 63-calm.js)
     if (q.n) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(x + 20, yy + 10, 40, 1); c.fillStyle = q.mor < 35 ? '#ff6b6b' : '#ffd35a'; c.fillRect(x + 20, yy + 10, round(40 * clamp(q.mor / 100, 0, 1)), 1); }
     // (under a finger there is no Q to hold: a touch on a squad's row chooses it and opens the orders; from above the bar
     // of orders is already there. SHIFT or CTRL adds it to those chosen: 81-muster.js)
@@ -532,8 +532,7 @@ function hWheelDraw(c) {
   const kw = k >= 0 ? HWHEEL[k] : null, need = kw && offOf(kw) && kw[1] !== 'rally';
   const tip = W.tap ? (has.length > 1 ? 'touch an order   (a squad first: that one alone)' : 'touch an order') : W.thumb ? (need ? 'no foe is near enough' : 'slide to an order, and let go') : need ? 'point at the foe first, then hold ' + hKeyLetter('orders') : '1 2 3 4: one squad   0: all';
   const ry = R * (W.tap ? 1.15 : 1), hy = W.uy + ry + 30 <= VS.uh ? round(W.uy + ry + 17) : round(W.uy - ry - 31);   // (under the wheel, or over it where the screen ends first)
-  if (W.tap || W.thumb || need) { const tw = textW(tip) + 10; c.globalAlpha = .6 * u; c.fillStyle = '#0e0b14'; c.fillRect(round(W.ux - tw / 2), hy, tw, 13); c.globalAlpha = u; }
-  textC(c, tip, W.ux, hy + 3, need ? '#ff9a8a' : '#b9bdd0', 1, textS); c.globalAlpha = 1;
+  c.globalAlpha = 1;   // (kept plain: no line of help under the wheel, 63-calm.js. tip and hy stay for the tests that read them)
 }
 // the view from above: the orders as a row of buttons, for whichever squads are chosen. Returns [x, y, w, h] of the bar
 function hCmdBar(c) {

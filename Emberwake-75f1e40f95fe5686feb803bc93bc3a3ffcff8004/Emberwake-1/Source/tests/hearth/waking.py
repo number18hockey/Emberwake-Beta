@@ -6,7 +6,8 @@
 # a moment of grace. The death loop: raiders at the fire, the warden felled again and again, never wakes into their
 # arms twice; the second fall in one raid is a choice (pay, hide, fight on) that stops the day; a lost raid ends and is
 # told. The way home: a raid at the fire reaches a warden far away with a direction, and RETURN TO THE HEARTH (on the
-# raid strip, on the pause menu) brings them back to the keep or the fire; the road home can be taken in a raid.
+# pause menu: the raid's plate has no button, kept plain, 63-calm.js) brings them back to the keep or the fire; the road
+# home can be taken in a raid.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
@@ -180,8 +181,10 @@ seen = t.until("(HWAY.beat = HU.t, (() => { %s })(), HS.raid && HS.raid.seen)" %
 al = t.js("(() => { for (let i = 0; i < 120; i++) { HWAY.beat = HU.t; %s; tick(); } render(1); return [HWD.alert, %s, hRaidFar()]; })()" % (CLEAR, SUB))
 t.check('a raid at home reaches you 1,200 px away: an alert with the way home within 2 s', seen and al[0] and any(s and 'home lies' in s for s in al[1]) and al[2], al)
 t.js("render(1); render(1)"); t.shot('hearth_raid_alert_far.png')
+t.check('no button on the raid\'s plate (kept plain: 63-calm.js)', not [q for q in t.tags() if q[0] == 'btn:RETURN TO THE HEARTH'], [q[0] for q in t.tags()][:16])
+t.key('Escape'); t.step(3); t.js("render(1); render(1)")
 tags = [q for q in t.tags() if q[0] == 'btn:RETURN TO THE HEARTH']
-t.check('RETURN TO THE HEARTH is offered on the raid strip', len(tags) >= 1, [t.js("TOWN.ask && TOWN.ask.title"), t.js("hRaidFar()"), [q[0] for q in t.tags()][:16]])
+t.check('RETURN TO THE HEARTH is offered on the pause menu (Escape) in a raid', t.js("UI.open") == 'pause' and len(tags) == 1, [t.js("UI.open"), t.js("TOWN.ask && TOWN.ask.title"), t.js("hRaidFar()"), [q[0] for q in t.tags()][:16]])
 NEARBY = "(() => { const c = HU.cmd, out = []; hNear(c.x, c.y, 400, o => { if (hAlive(o) && o.team !== 0) out.push([o.pk || o.kind, o.team, Math.round(Math.hypot(o.x - c.x, o.y - c.y)), !!o.raid, !!o.calm, o.sq && o.sq.wb ? o.sq.wb.st : '']); }); return out; })()"
 t.check("the road home can be taken in a raid (and only that road)", t.js("hTravelBar({ k: 'home' })") == '' and 'raid' in t.js("hTravelBar({ k: 'stone' })"), [t.js("hTravelBar({ k: 'home' })"), t.js("hTravelBar({ k: 'stone' })"), t.js(NEARBY), far])
 if tags: t.click(tags[0][1], tags[0][2])

@@ -78,11 +78,11 @@ for step in range(5):
     if g.get('up'):
         pass   # (already going up: placed by an earlier turn of this loop)
     else:
-        # BUILD from the dock, the row, and the ghost put down on free ground near the fire
-        hit = [q for q in t.tags() if q[0] == 'btn:dock build']
-        t.check('BUILD stands in the dock for the ' + kind, bool(hit), [q[0] for q in t.tags()][:12])
+        # BUILD by its key (B: there is no dock, 63-calm.js), the row, and the ghost put down on free ground near the fire
+        t.key('b'); t.js("render(1); render(1)"); t.look()
+        hit = t.js("UI.open === 'town' && HLED.tab === 'build'")
+        t.check('B opens BUILD for the ' + kind, hit, t.js("[UI.open, typeof HLED !== 'undefined' && HLED.tab]"))
         if not hit: break
-        t.click(hit[0][1], hit[0][2]); t.js("render(1); render(1)")
         row = [q for q in t.tags() if q[0] == 'btn:build ' + kind]
         t.check('the row for the ' + kind + ' is there, lit, with its price', bool(row), [q[0] for q in t.tags() if q[0].startswith('btn:build')])
         if not row: break

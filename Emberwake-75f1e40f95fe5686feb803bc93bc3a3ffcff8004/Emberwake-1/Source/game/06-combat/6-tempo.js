@@ -63,20 +63,21 @@ function beatOpen(a) { return max(2, QK.FLOOR - atkWind(a) - a.act, floor(a.m.re
 function perfQ(a) { return max(2, BEAT().perf + atkBB(a) - ((a.q | 0) >> 1)); }
 const nearW = () => QK.NEARW[WORLD.arena ? 'normal' : SETTINGS.diff] || QK.NEARW.easy, rollT = () => QK.ROLL_T[WORLD.arena ? 'normal' : SETTINGS.diff] || QK.ROLL_T.easy;
 const qCap = f => f.ai ? min(QK.MAX, floor(f.ai.skill * QK.BOT_CAP)) : QK.MAX;
-function beatNote(k, crisp) { if (!AC || muted) return; try { const f = NOTE[clamp(k | 0, 0, 5)]; tone('triangle', f, f, .16, .1); if (crisp) tone('sine', f * 2, f * 2, .22, .05, .01); } catch (e) { } }
+function beatNote(k, crisp) { if (!AC || muted) return; try { const f = NOTE[clamp(k | 0, 0, 5)]; noise(.02, .075, f * 3, f * 2, 1.5); if (crisp) noise(.012, .04, 6000, 4000, 1, 'highpass'); strikeRing(f, [[1, .05, .5], [1.003, .02, .45], [2.756, crisp ? .035 : .02, .22], [5.404, .0075, .1]]); } catch (e) { } }   // (a stone or a bar of wood struck, at the step's pitch; a clean beat strikes it harder and brighter. 01-core/1-core.js strikeRing)
+// what keeping time sounds like: wood, a drum, a fire and steel, and never a note
 Object.assign(SFX, {
-  beat() { const fr = 1760 * pow(2, (G.p && G.p.quick | 0) / 6); tone('triangle', fr, fr, .03, .035); },   // a whole tone higher for each step of cadence
-  tok() { tone('sine', 150, 105, .07, .1); },
-  drumfire() { for (let k = 0; k < 5; k++) noise(.05, .2, 3200, 1800, 1.4, 'highpass', k * .035); tone('triangle', 1318.5, 1318.5, .25, .07, .17); },
-  rim() { tone('square', 2400, 2100, .015, .035); noise(.02, .08, 5000, 4000, 3, 'highpass'); },
+  beat() { const fr = 1760 * pow(2, (G.p && G.p.quick | 0) / 6); noise(.01, .03, 5000, 3000, 1, 'highpass'); strikeRing(fr, [[1, .022, .05], [2.756, .008, .03], [5.404, .0035, .015]]); },   // (a block of wood ticked, a whole tone higher with each step of cadence)
+  tok() { noise(.06, .9, 500, 220, 2.5); noise(.05, .45, 250, 90, 1, 'lowpass'); },   // (a dull knock: a step of cadence lost)
+  drumfire() { for (let k = 0; k < 5; k++) noise(.05, .2, 3200, 1800, 1.4, 'highpass', k * .035); noise(.8, .12, 7000, 4000, .7, 'highpass', .17); noise(.5, .06, 4500, 3200, 4, 'bandpass', .17); },   // (a roll on the drum, and the cymbal)
+  rim() { noise(.02, .25, 2400, 2000, 6); noise(.02, .08, 5000, 4000, 3, 'highpass'); },   // (a stick on the rim)
   hiss() { noise(.35, .14, 5000, 600, 1.2, 'highpass'); },
-  shakeoff() { const fr = 520 * pow(2, (G.p && G.p.shN | 0) / 6); tone('triangle', fr, fr * 1.06, .04, .06); },
-  rush() { tone('square', 150, 90, .12, .08); noise(.08, .1, 500, 200, 1, 'lowpass'); },
-  clash() { tone('triangle', 1250, 1180, .28, .2); tone('sine', 1880, 1760, .34, .12, .01); noise(.07, .25, 5000, 2500, 2, 'highpass'); },
-  broken() { tone('sine', 220, 70, .32, .25); noise(.2, .22, 1800, 300, 1.2); tone('triangle', 880, 440, .18, .12, .03); },
-  caught() { tone('sawtooth', 240, 110, .16, .1); },
-  ablaze() { for (let k = 0; k < 4; k++) tone('triangle', NOTE[k + 2], NOTE[k + 2], .3, .09, k * .05); },
-  crescendo() { for (const k of [0, 2, 4, 5]) tone('triangle', NOTE[k] * 2, NOTE[k] * 2, .5, .1); tone('sine', 98, 49, .5, .3); noise(.35, .3, 2400, 200, 1); }
+  shakeoff() { const fr = 520 * pow(2, (G.p && G.p.shN | 0) / 6); noise(.04, .31, fr * 2, fr * 2.2, 3); noise(.035, .25, fr * 2.3, fr * 2.4, 3, 'bandpass', .045); },   // (a shake, a little higher each time)
+  rush() { noise(.14, .45, 400, 1400, 1.2); noise(.1, .54, 300, 80, 1, 'lowpass'); },   // (a lunge: the rush of air, and the stamp)
+  clash() { SFX.clank(); noise(.12, .08, 4000, 2500, 1.5, 'bandpass', .02); },   // (blade on blade: the steel rings, and scrapes. 16-hearth/63-calm.js)
+  broken() { noise(.06, .68, 3000, 900, 1); noise(.25, .68, 500, 80, .8, 'lowpass', .01); noise(.04, .3, 2400, 1600, 3, 'bandpass', .05); noise(.04, .24, 3200, 2000, 3, 'bandpass', .1); },   // (a guard broken: the crack, the thud, the splinters)
+  caught() { noise(.04, .22, 2600, 1200, 1); noise(.14, .165, 400, 100, .9, 'lowpass', .01); },   // (caught: a slap, and the stagger)
+  ablaze() { noise(.3, .33, 700, 200, .8, 'lowpass'); noise(.6, .39, 300, 1400, .7, 'bandpass', 0, .25); for (let i = 0; i < 4; i++) noise(.02, .13, 2500 + Math.random() * 1500, 2000, 4, 'bandpass', .1 + i * .08 + Math.random() * .04); },   // (a fire catching: the whoomp, the roar coming up, the crackle)
+  crescendo() { noise(.06, .69, 3000, 1100, .9); noise(.5, .92, 500, 60, .7, 'lowpass'); noise(.35, .35, 2400, 200, 1); noise(.6, .29, 300, 1400, .7, 'bandpass', .05, .2); }   // (the great blow: the crack, the boom, and the fire going up)
 });
 
 function tempoAdd(f, n) {

@@ -349,7 +349,7 @@ function hClaimDraw(c, k, kind) {
   const wash = (cx, cy, rx, ry, p) => { c.beginPath(); for (let i = 0; i <= 96; i++) { const q = at(cx, cy, rx, ry, i / 96 * TAU, p); if (i) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); } c.fill(); };
   c.fillStyle = 'rgba(255,211,90,.05)'; wash(A.cx, A.cy, A.rx, A.ry, e); for (const r of A.rings) wash(r[0], r[1], r[2], r[2], 1);
   const col = 'rgba(255,211,90,' + (.5 + .3 * k).toFixed(3) + ')'; ring(A.cx, A.cy, A.rx, A.ry, e, col, 5); for (const r of A.rings) ring(r[0], r[1], r[2], r[2], 1, col, 5);
-  if (kind !== 'brazier' && kind !== 'campfire' && kind !== 'clear' && kind !== 'pave') for (const n in B.kept) { if (B.keptFrom[n] && HS.fire < B.keptFrom[n]) continue; const q = B.kept[n], x0 = A.cx + q[0], w = q[2] - q[0], h = q[3] - q[1]; c.fillStyle = 'rgba(226,72,59,' + (.08 + .04 * k).toFixed(3) + ')'; c.fillRect(x0, q[1], w, h); c.fillStyle = 'rgba(255,154,154,.35)'; for (let i = 0; i < w; i += 6) { c.fillRect(x0 + i, q[1], 3, 1); c.fillRect(x0 + i, q[3] - 1, 3, 1); } const t = HKEPT[n]; drawText(c, t, round(x0 + (w - textW(t) * .5) / 2), round(q[1] + h / 2 - 3), 'rgba(255,200,200,.6)', .5); }   // (2.7: the grounds kept clear, tinted and named)
+  if (kind !== 'brazier' && kind !== 'campfire' && kind !== 'clear' && kind !== 'pave') for (const n in B.kept) { if (B.keptFrom[n] && HS.fire < B.keptFrom[n]) continue; const q = B.kept[n], x0 = A.cx + q[0], w = q[2] - q[0], h = q[3] - q[1]; c.fillStyle = 'rgba(226,72,59,' + (.08 + .04 * k).toFixed(3) + ')'; c.fillRect(x0, q[1], w, h); c.fillStyle = 'rgba(255,154,154,.35)'; for (let i = 0; i < w; i += 6) { c.fillRect(x0 + i, q[1], 3, 1); c.fillRect(x0 + i, q[3] - 1, 3, 1); } }   // (2.7: the grounds kept clear, tinted. Not named: 63-calm.js)
   if (kind === 'brazier') { const R = B.brazier.reach; ring(A.cx, A.cy, A.rx + R, A.ry + R, e, 'rgba(255,154,61,' + (.3 + .2 * k).toFixed(3) + ')', 9); }
   if (kind === 'campfire') { const u = HU.cmd; if (u) ring(u.x, u.y, B.wayfire.near, B.wayfire.near, 1, 'rgba(255,154,61,' + (.35 + .2 * k).toFixed(3) + ')', 9); }
 }
@@ -377,11 +377,9 @@ function hGhostDraw(c, k) {
   for (const o of g.chk.bad) { c.fillStyle = 'rgba(255,107,107,.45)'; c.fillRect(hTileX(o) - 8, hTileY(o) - 8, 16, 16); }
   for (const o of g.chk.fell) { const x = hTileX(o), y = hTileY(o); c.fillStyle = '#ffd35a'; c.fillRect(x - 2, y, 5, 1); c.fillRect(x, y - 2, 1, 2); }
   const s = hearthSprite(P.k, P.lv || 1, P.seed); c.globalAlpha = ok ? .62 + .12 * k : .38; c.drawImage(s.cv, round(g.x - s.ax), round(g.y - s.h)); c.globalAlpha = 1;
-  if (gain >= 0 && !TOWN.ask) { const [w, col] = hBrazierSay(gain); textC(c, w, round(g.x), round(g.y - s.h - 12), g.why ? HUI.dim : col, 1, textO); }   // (at every spot, even one it may not go: its tip says why. Not under its question: the question says it)
 }
 // (8.6) a border brazier in hand: the squares its ring would add, washed green, and the new edge as pegs where the ring
-// runs past the land. Its count ('+14 squares', or red '+0: too close to the land's heart') goes over the ghost and in
-// its tip (35-ledger.js hPlaceTip)
+// runs past the land. No count is written over it (kept plain: 63-calm.js); the green squares and pegs say it
 function hGhostGain(c, g, k) {
   if (!g.gain) g.gain = hBrazierGain(g.x, g.y); const N = g.gain, B = BALANCE_CONFIG.build, cell = B.cell, r = B.brazier.r, cy = g.y - 3, n = max(24, round(TAU * r / 5));
   c.fillStyle = 'rgba(155,234,143,' + (.1 + .05 * k).toFixed(3) + ')'; for (const [x, y] of N.cells) c.fillRect(round(x - cell / 2) + 2, round(y - cell / 2) + 2, cell - 4, cell - 4);

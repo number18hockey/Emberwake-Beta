@@ -197,11 +197,11 @@ for wx, wy in [(GEO['x0'] + 18, yS - 40), (gx - 40, yS - 24), (GEO['x0'] + 40, y
         break
 t.look()
 tip = t.js(TIP)
-t.check('the fort\'s tooltip, with no ram: a ram would break this gate so many times as fast: build one at the saw pit', ('a ram would break this gate %s as fast: build one at the saw pit' % ('twice' if n == 2 else '%d times' % n)) in tip, tip)
+t.check('the fort: no tooltip over it (kept plain: 63-calm.js)', 'would break this gate' not in tip, tip)
 t.shot('siegetools_fort_tip.png')
 t.js("HS.ram = { x: hMid(), y: 200, hp: BALANCE_CONFIG.siege.ram.hp, go: 0 }; 0"); t.step(3); t.look()
 tip = t.js(TIP)
-t.check('with a ram of yours at home: your ram would break this gate so many times as fast: bring it (E at it)', 'your ram would break this gate' in tip and 'bring it (E at it)' in tip, tip)
+t.check('with a ram of yours at home: still no tooltip over the fort', 'your ram would break this gate' not in tip, tip)
 t.js("HS.ram = null; 0"); t.step(3)
 t.pg.mouse.move(5, 5)
 

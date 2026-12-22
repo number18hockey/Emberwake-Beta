@@ -4,17 +4,20 @@
 //  field, the watchtower, the fallen forge, the woodsman's block, the unlit waystones, a wagon left on the verge and
 //  the milestones of the old road each carry a few words of them: cut in a stone, scratched on a wall, or only the way
 //  a thing was left lying.
-//  They are never told. No banner, no toast, no line of news, no page, no key and nothing kept: a warden who stands by
+//  They are never told. No banner, no toast, no line of news, no page, no key and nothing kept: a warden who stops by
 //  an old thing for a moment, with nothing else going on, sees its words come up faintly over it, and go again. Walk
 //  past and there is nothing; walk away and come back, and they are there once more. Never two in a breath, never over
 //  a fight, a raid, a building in hand, a card or a banner. Their numbers: BALANCE_CONFIG.worn.
+//  This is the one thing written over the world, which is otherwise kept plain (63-calm.js): it says what is there to be
+//  read, never what to do, and only to somebody who has stopped to look. The other words here are an answer: someone you
+//  speak to (E) says their piece over their own head, since with QUEST POPUPS off there is no plate for it.
 //    HWORN_W      the words, by the kind of thing             hWornWords   which of them a thing carries (the same
 //                                                                           thing says the same words, in a world)
 //    hWornMiles   the milestones of the old road, worked out once for a country from its roads (nothing is laid out
 //                 or kept for them: an old world has them too, and nothing else in it moves)
 //    hWornNear    the old things within reach of the warden   hWornTick    a tick: whose words are up, and how far
 //    HDRAW.mile   a milestone's picture                       hWornList    the milestones, among what stands (14-view.js)
-//    hWornDraw    the words, over the world
+//    hWornSpeak   somebody you have spoken to answers          hWornDraw    the words, over the world
 // ============================================================
 const HWORN = { key: null, miles: [], cur: null, a: 0, t: 0, read: '', still: 0, lx: 0, ly: 0, gapT: -1e9 };
 const HWORN_W = {
@@ -134,10 +137,16 @@ function hWornNear(u) {
 // nothing else is going on: no fight, no raid, nothing in hand, no book, card, banner or question, E not held on anything
 const hWornQuiet = () => hMsgCalm() && !hMsgDown() && !TOWN.place && !UI.open && !G.dialog && !TOWN.cmdv && !TOWN.ask && !TOWN.sel && !TOWN.report && !G.banner && !HWD.act && !HWD.in && !HARMY.wheel && !hRaidOn();
 
+// somebody the warden has spoken to (5-folk.js hFolkTalk): what they say, over their own head and going with them as they
+// walk, in place of whatever else was up. With QUEST POPUPS on their words have the plate at the foot of the screen
+function hWornSpeak(f, words) { if (hQuestOn()) return; const W = HWORN; W.cur = { id: 'says', who: f, x: f.x, y: f.y, h: 26, d: 0, words }; W.t = W.a = 0; }
+
 // ---------------- a tick (15-warden.js) ----------------
 function hWornTick() {
   const u = HU.cmd, W = HWORN, B = BALANCE_CONFIG.worn; if (!HS || !u || !HC.k) return;
-  if (HU.t % 6 === 0) {
+  const P = W.cur && W.cur.who; if (P) {   // (someone speaking: until they have said it, or are out of hearing, or a fight comes)
+    W.cur.x = P.x; W.cur.y = P.y; if (W.t > B.say || P.out || P.in || HWD.danger || hypot(P.x - u.x, P.y - u.y) > B.hear) W.cur.gone = 1;
+  } else if (HU.t % 6 === 0) {
     W.still = hypot(u.x - W.lx, u.y - W.ly) <= B.still ? W.still + 6 : 0; W.lx = u.x; W.ly = u.y;
     let best = null; if (hWornQuiet()) for (const q of hWornNear(u)) if (!best || q.d < best.d) best = q;
     if (W.cur && (!best || best.id !== W.cur.id)) W.cur.gone = 1;   // (walked away, or something else began: they go)
@@ -145,18 +154,16 @@ function hWornTick() {
     if (best && !W.cur && best.id !== W.read && W.still >= B.dwell && HU.t - W.gapT > B.gap) { W.cur = best; W.t = 0; W.a = 0; }
   }
   const Q = W.cur; if (!Q) return;
-  if (++W.t > B.stay && !Q.gone) { Q.gone = 1; W.read = Q.id; }
+  if (++W.t > B.stay && !Q.gone && !P) { Q.gone = 1; W.read = Q.id; }
   W.a = clamp(W.a + (Q.gone ? -1 : 1) / B.fade, 0, 1); if (Q.gone && W.a <= 0) { W.cur = null; W.gapT = HU.t; }
 }
 
-// ---------------- drawn (14-view.js hOverDraw: over the world, with the prompts) ----------------
-// faint, in the colour of old paper, over the thing: above the prompt where one stands at the same place, under the
-// thing where there is no room over it
+// ---------------- drawn (14-view.js hOverDraw: over the world, once the night has been laid on it) ----------------
+// faint, in the colour of old paper, over the thing; under it where there is no room over it
 function hWornDraw(c) {
   const W = HWORN, Q = W.cur, B = BALANCE_CONFIG.worn; HWORN.at = null; if (!Q || W.a <= .01 || (TOWN.z || 2) < B.zoom || TOWN.cmdv || UI.open) return;
-  const L = wrapText(Q.words, B.wrap), h = L.length * 9, w = max(...L.map(l => textW(l))), N = HWD.near, u = HU.cmd;
+  const L = wrapText(Q.words, B.wrap), h = L.length * 9, w = max(...L.map(l => textW(l))), u = HU.cmd;
   let y = Q.y - Q.h - 6 - h; if (u && abs(u.x - Q.x) < w / 2 + 8 && u.y - 30 < y + h && u.y > y) y = u.y - 33 - h;   // (never across the warden's own head: over it)
-  if (N && abs(N.x - Q.x) < w / 2 + 60) { const py = hPromptY(N); if (py < Q.y) y = min(y, py - 5 - h); else if (py < y + h + 4 && py + 14 > y) y = py - 5 - h; }
   const top = TOWN.vt + 34 * VS.ui / (TOWN.z || 2); if (y < top) y = Q.y + 6;   // (no room over it, under the top bar: under the thing)
   const x = clamp(Q.x, TOWN.vl + w / 2 + 6, TOWN.vl + TOWN.vw - w / 2 - 6);
   c.globalAlpha = W.a * .88; L.forEach((l, i) => textC(c, l, round(x), round(y + i * 9), '#cfc4a4', 1, textO)); c.globalAlpha = 1;

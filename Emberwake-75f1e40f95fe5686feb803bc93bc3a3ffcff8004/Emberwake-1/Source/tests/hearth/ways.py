@@ -35,8 +35,8 @@ for i, (k, N) in enumerate(WAYS):
     if i == 0:
         cards = pg.evaluate(DRAWN); joined = ' '.join(cards)
         said = pg.evaluate("HMODE_K.map(k => [HMODE_LINE[k], hModeChanges(k)])")
-        t.check('FORGE A NEW WORLD shows the four ways, each with its one line and what it changes (the Last Hearth\'s: raids 1.4x as often, the fire eats 1.6x, a blood moon every fourth night, a cold day ends it)',
-                all(n in cards for _, n in WAYS) and all(a in joined and b in joined for a, b in said) and 'a blood moon every fourth night' in said[3][1] and said[3][1].endswith('a cold day ends it'), [said, [s for s in cards if s.isupper()][:20]])
+        t.check('FORGE A NEW WORLD shows the four ways, each with its one line, and not what it changes in numbers (left to finding out: 7-places.js; the Last Hearth\'s, as the game keeps it: raids 1.4x as often, the fire eats 1.6x, a blood moon every fourth night, a cold day ends it)',
+                all(n in cards for _, n in WAYS) and all(a in joined for a, b in said) and not any(b in joined for a, b in said) and 'a blood moon every fourth night' in said[3][1] and said[3][1].endswith('a cold day ends it'), [said, [s for s in cards if s.isupper()][:20]])
         pg.mouse.move(5, 5); pg.evaluate("render(1)"); pg.screenshot(path=shot('hearth_forge.png'))
     steps += [pclick('btn:way ' + k), pg.evaluate("FORM.hmode") == i, pclick('btn:FORGE WORLD')]
     pg.wait_for_function(IN_PLAY, timeout=60000)

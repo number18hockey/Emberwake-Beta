@@ -65,7 +65,7 @@ function hMapKey(k) {
 // place and the nearest first: [{ p, x, y, n, says: [[what, where it is found, colour]], d }]. What it is stays unsaid
 // (SPELLS keeps its "? ? ?"): only of which path, or for a blade or a coat
 function hRumours(most) {
-  const S = HS, W = S && S.witch, C = HC, u = HU.cmd; if (!W || !C.wild || !u) return [];
+  const S = HS, W = S && S.witch, C = HC, u = HU.cmd; if (!HSPELL_ON || !W || !C.wild || !u) return [];   // (no spells or runes are found now: 28-witch.js HSPELL_ON)
   const want = []; for (const k in HMAP_SAY) { const sp = !!HSPELL[k]; if (sp ? !W.known.includes(k) : !W.runes.includes(k)) want.push([HMAP_SAY[k], k, !sp]); }
   const ob = HWILD_RUNES.find(r => !W.runes.includes(r)); if (ob) want.push(['obelisk', ob, true]);   // (the obelisks teach the next of their four)
   const by = new Map();
@@ -166,7 +166,7 @@ function hMapView(c, vx, vy, w, h) {
   for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (q && q.n) { const p = P(q.cx, q.cy); hMapDot(c, p, HSQ[i].col, 2); } }
   // what folk say, and the task at hand
   for (const r of hRumours(HMAPC().rumours)) { const p = P(r.x, r.y); if (inV(p, 2)) hMapPin(c, p[0], p[1], '#c58cf2', '?'); mk('rumour', p, r.n, hRumourTip(r), -10); }
-  const g = hGoal(), at = hGoalAt(g); if (at) { const p = P(at[0], at[1]); if (inV(p, 2)) hMapFlag(c, p[0], p[1], b); mk('goal', p, g.t, [[g.t, '#ffd35a'], ...wrapText(g.s || '', 200).slice(0, 3).map(l => [l, '#e9dcc0'])], -8); }
+  const g = hQuestOn() ? hGoal() : null, at = g ? hGoalAt(g) : null; if (at) { const p = P(at[0], at[1]); if (inV(p, 2)) hMapFlag(c, p[0], p[1], b); mk('goal', p, g.t, [[g.t, '#ffd35a'], ...wrapText(g.s || '', 200).slice(0, 3).map(l => [l, '#e9dcc0'])], -8); }   // (the task's flag: with QUEST POPUPS on, 63-calm.js)
   if (u) { const p = P(u.x, u.y); c.fillStyle = INK; c.fillRect(p[0] - 3, p[1] - 1, 7, 3); c.fillRect(p[0] - 1, p[1] - 3, 3, 7); c.fillStyle = '#fff'; c.fillRect(p[0] - 2, p[1], 5, 1); c.fillRect(p[0], p[1] - 2, 1, 5); mk('you', p, 'you', [['YOU', '#fff'], [hRegAt(u.x, u.y).name, '#e9dcc0']]); }
   // the words: the goal's and what folk say over their pins, then each region's name where it lies across no mark
   { const B = marks.map(q => q.k === 'goal' || q.k === 'rumour' ? [q.x - 5, q.y - 16, 15, 17] : [q.x - 5, q.y - 6, 11, 11]);
@@ -199,10 +199,9 @@ function hMapNear(x, y, r) { let best = null, bd = r; for (const q of HMAP.marks
 // the column beside the map: the task at hand, what folk say, what the marks are, and the scale
 function hMapSide(c, x, y, w, h) {
   const u = HU.cmd; hBox(c, x, y, w, h, '#4a4460'); let ly = y + 6;
-  hHead(c, x + 6, ly, w - 12, 'THE TASK AT HAND'); ly += 12;
-  const g = hGoal(), at = hGoalAt(g);
-  if (!g) { drawText(c, 'Nothing presses.', x + 8, ly, HUI.mute); ly += 12; }
-  else {
+  const g = hQuestOn() ? hGoal() : null, at = g ? hGoalAt(g) : null;   // (the task at hand: with QUEST POPUPS on, 63-calm.js)
+  if (g) {
+    hHead(c, x + 6, ly, w - 12, 'THE TASK AT HAND'); ly += 12;
     // (6.3: the task and where it is, whole, on as many lines as they take)
     const T = wrapText(g.t, w - 16), Wl = wrapText(at ? cap1(hWayFrom(u.x, u.y, at[0], at[1])) + (hWayFrom(u.x, u.y, at[0], at[1]) === 'here' ? '' : ' of you') + ': the gold flag' : 'it is not out in the country', w - 16), bh = T.length * 10 + Wl.length * 9 + 2;
     const hv = !!at && inR(x + 3, ly - 2, w - 6, bh); if (hv) { c.fillStyle = 'rgba(255,236,200,.07)'; c.fillRect(x + 3, ly - 2, w - 6, bh); }
@@ -210,9 +209,8 @@ function hMapSide(c, x, y, w, h) {
     if (at) { hit(x + 3, ly - 2, w - 6, bh, () => hMapLook(at[0], at[1]), false, 'btn:map goal'); if (hv) TOWN.tip = [[g.t, HUI.gold], ...wrapText(g.s || '', 200).slice(0, 3).map(l => [l, HUI.paper]), [mobileDevice ? 'touch: the map goes to it' : 'click: the map goes to it', HUI.mute]]; }
     ly += bh + 3;
   }
-  hHead(c, x + 6, ly, w - 12, 'WHAT FOLK SAY', '#c58cf2'); ly += 12;
   const RU = hRumours(HMAPC().rumours), foot = y + h - 22 - (h >= 250 ? 84 + hCairnRow() : 0);
-  if (!RU.length) { for (const l of wrapText('Nothing more is said of the country.', w - 16)) { drawText(c, l, x + 8, ly, HUI.mute); ly += 9; } }
+  if (RU.length) { hHead(c, x + 6, ly, w - 12, 'WHAT FOLK SAY', '#c58cf2'); ly += 12; }   // (nothing is written when nothing is said)
   RU.forEach((r, i) => {
     // (6.3: its name, what is said to be there and which way it lies, each whole)
     const N = wrapText(cap1(r.n), w - 30), Sy = wrapText(r.says[0][0] + (r.says.length > 1 ? ', and more' : ''), w - 30), Wy = wrapText(cap1(hWayFrom(u.x, u.y, r.x, r.y)), w - 30), bh = (N.length + Sy.length + Wy.length) * 9 + 2;
@@ -223,10 +221,10 @@ function hMapSide(c, x, y, w, h) {
   });
   // what the marks are
   if (h >= 250) {   // (a mark's picture, then its words: the flag and the pin by their heads alone, to fit a row)
-    let lx = y + h - 22 - 82 - hCairnRow(); hHead(c, x + 6, lx, w - 12, 'ON THE MAP', HUI.dim); lx += 15; const ix = x + 12, tx = x + 22, row = (s, col) => { drawText(c, fitText(s, w - 30), tx, lx - 3, col || HUI.dim); lx += 10; }, r = (a, q, w2, h2, cl) => { c.fillStyle = cl; c.fillRect(ix + a, lx + q, w2, h2); };
+    let lx = y + h - 22 - 82 - hCairnRow() + (g ? 0 : 10) + (RU.length ? 0 : 10); hHead(c, x + 6, lx, w - 12, 'ON THE MAP', HUI.dim); lx += 15; const ix = x + 12, tx = x + 22, row = (s, col) => { drawText(c, fitText(s, w - 30), tx, lx - 3, col || HUI.dim); lx += 10; }, r = (a, q, w2, h2, cl) => { c.fillStyle = cl; c.fillRect(ix + a, lx + q, w2, h2); };
     r(-3, -1, 7, 3, INK); r(-1, -3, 3, 7, INK); r(-2, 0, 5, 1, '#fff'); r(0, -2, 1, 5, '#fff'); row('you');
-    r(-2, -4, 3, 9, INK); r(0, -4, 7, 6, INK); r(-1, -3, 1, 7, '#e9dcc0'); r(0, -3, 6, 4, HUI.gold); row('the task at hand', HUI.gold);
-    r(-4, -4, 9, 9, INK); r(-3, -3, 7, 7, '#c58cf2'); drawText(c, '?', ix - 1, lx - 3, INK); row('what folk say is found there', '#e2c8ff');
+    if (g) { r(-2, -4, 3, 9, INK); r(0, -4, 7, 6, INK); r(-1, -3, 1, 7, '#e9dcc0'); r(0, -3, 6, 4, HUI.gold); row('the task at hand', HUI.gold); }
+    if (RU.length) { r(-4, -4, 9, 9, INK); r(-3, -3, 7, 7, '#c58cf2'); drawText(c, '?', ix - 1, lx - 3, INK); row('what folk say is found there', '#e2c8ff'); }
     r(-2, -4, 5, 7, INK); r(-1, -3, 3, 5, '#ffb347'); row('a waystone, lit', '#ffb347');
     hMapGem(c, ix, lx, '#c58cf2'); row('an old place you have found');
     r(-2, -3, 5, 7, INK); r(-1, -2, 3, 5, '#d9a066'); row('a gate, on a road');

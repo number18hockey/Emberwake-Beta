@@ -1,18 +1,18 @@
 # The look of what stands over the world in play: one quiet family of plates, each in its place (16-hearth/20-ui.js:
-# 'hud' plates of dark glass, the bar of oak across the top, the dock of oak along the foot, the task on its parchment).
+# 'hud' plates of dark glass, the bar of oak across the top, the task on its parchment; no dock: kept plain, 63-calm.js).
 # Every picture here is the game's own: the plates are taken as hPlate is asked for them, the words as they are written.
 #   A. at a desk 1280 across, a town that keeps every store: the bar across the top is one beam, every store's chip on
 #      it in ONE row, none left out, none over another, none off the screen; the bar no taller than the crest (29)
-#   B. the plates over the world (the task, the map, the news, a hint, COMMAND, the squads, yourself, the dock, the
-#      fire's words): none lies over another, none under the bar or off the screen; the stack at the bottom left has one
-#      left edge, one width, and the same gap between its pieces; a line of news stands whole on its plate, never faded
-#      by its place in the list
-#   C. the dock: every button inside the board of oak, and every key written inside its own button (none floats over
-#      the board's edge)
+#   B. the plates over the world (the task, the map, the news, the squads, yourself, the fire's words): none lies over
+#      another, none under the bar or off the screen; the stack at the bottom left has one left edge, one width, and the
+#      same gap between its pieces; a line of news stands whole on its plate, never faded by its place in the list; a
+#      hint is not written
+#   C. no dock: no board of oak, no buttons along the foot, no keys written there (each page opens by its key)
 #   D. what is said under a banner's scroll stands on a plate: no words straight on the grass
 #   E. a phone held sideways (844 x 390): the same plates, none over another, none off the screen, the stores inside the bar
-#   F. a narrower desk (1120 x 630): the word on raids along the top keeps clear of the task; with a raid on, the mark
-#      for a soldier down out of view to the north stands under the raid's words, never over them
+#   F. a narrower desk (1120 x 630): no word on raids along the top; a building in hand has no line of words, and what
+#      stands for it (TURN) lies over nothing; with a raid on, a soldier down out of view to the north has no mark at the
+#      top edge
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'helpers'))
@@ -74,36 +74,30 @@ t.check('...none over the next, none off the screen, all inside the bar (%d high
 
 # B. the plates over the world: at rest; with news and a hint; with the fire speaking
 pairs, out = piled(L); P = plates(L)
-t.check('at rest: the task on its parchment, the map, the dock of oak and the rest on plain plates (%d plates), none over another' % len(P),
-        not pairs and any(p[0] == 'parch' for p in P) and sum(1 for p in P if p[0] == 'wood') == 1 and sum(1 for p in P if p[0] == 'hud') >= 3, [pairs, [p[:5] for p in P]])
+t.check('at rest: the task on its parchment, the map and the rest on plain plates (%d plates), no board of oak, none over another' % len(P),
+        not pairs and any(p[0] == 'parch' for p in P) and not any(p[0] == 'wood' for p in P) and sum(1 for p in P if p[0] == 'hud') >= 3, [pairs, [p[:5] for p in P]])
 t.check('...none under the bar, none off the screen', not out, out)
 t.js(QUIET); t.js(NEWS)
 L = t.js("UILOOK()"); pairs, out = piled(L); feed = [p for p in plates(L) if p[5] == 'feed']
 t.check('two lines of news: each on a plate of its own, as solid as the newest (%s), none faded by its place in the list; none over another' % [p[6] for p in feed], len(feed) == 2 and all(p[0] == 'hud' and p[6] >= .99 for p in feed) and not pairs and not out, [feed, pairs, out])
 t.js("(() => { HFH.hint = { key: 'house', text: 'A House can halve your training time: R > HOUSES.', t: 30, ic: HUI_IC.crown, col: '#ffd35a' }; return 1; })()")
 L = t.js("UILOOK()"); pairs, out = piled(L); P = plates(L)
-t.check('...and with a hint over the squads: still none over another, none off the screen (a line of news with no room left is not shown)', not pairs and not out, [pairs, out])
+t.check('...and with a hint set (not written: kept plain): still none over another, none off the screen, and the hint nowhere', not pairs and not out and not any(w[1].startswith('A House can halve') for w in L['words']), [pairs, out])
 stack = sorted([p for p in P if p[0] == 'hud' and p[1] == HUD_M and p[2] > L['uh'] / 2 and p[5] == ''], key=lambda p: p[2])
 gaps = [b[2] - (a[2] + a[4]) for a, b in zip(stack, stack[1:])]
-t.check('the stack at the bottom left (%d pieces: a hint, COMMAND, the squads, yourself): one left edge (%d), one width (%d), %d between them, %d off the foot of the screen' % (len(stack), HUD_M, HUD_COLW, HUD_GAP, HUD_M),
-        len(stack) >= 4 and all(p[3] == HUD_COLW for p in stack) and all(g == HUD_GAP for g in gaps) and stack[-1][2] + stack[-1][4] == L['uh'] - HUD_M, [[p[1:5] for p in stack], gaps])
+t.check('the stack at the bottom left (%d pieces: the squads, yourself): one left edge (%d), one width (%d), %d between them, %d off the foot of the screen' % (len(stack), HUD_M, HUD_COLW, HUD_GAP, HUD_M),
+        len(stack) >= 2 and all(p[3] == HUD_COLW for p in stack) and all(g == HUD_GAP for g in gaps) and stack[-1][2] + stack[-1][4] == L['uh'] - HUD_M, [[p[1:5] for p in stack], gaps])
 t.js(QUIET); t.js("(() => { G.sayCur = { text: 'The fire is low. Bring wood before the night comes down on us.', t: 200 }; return 1; })()")
 L = t.js("UILOOK()"); pairs, out = piled(L)
 say = [p for p in plates(L) if any(w[1].startswith('The fire is low') and p[1] <= w[2] and w[2] + w[4] <= p[1] + p[3] and p[2] <= w[3] <= p[2] + p[4] for w in L['words'])]
-t.check('the fire speaking: its words on a plate, over the dock, clear of the stack and of everything else', len(say) == 1 and say[0][0] == 'hud' and not pairs and not out, [say, pairs, out])
+t.check('the fire speaking: its words on a plate, clear of the stack and of everything else', len(say) == 1 and say[0][0] == 'hud' and not pairs and not out, [say, pairs, out])
 t.shot('hearth_uilook_desk.png')
 t.js(QUIET); t.step(2)
 
-# C. the dock
-L = t.js("UILOOK()"); board = [p for p in plates(L) if p[0] == 'wood']; keys = t.js("hDockItems().map(q => [q.id, q.key])")
-btns = {h[0][len('btn:dock '):]: h for h in L['hits'] if h[0].startswith('btn:dock ')}
-inb = lambda h, b: b[1] <= h[1] and h[1] + h[3] <= b[1] + b[3] and b[2] <= h[2] and h[2] + h[4] <= b[2] + b[4]
-t.check('the dock: one board of oak, and every button (%s) inside it' % ' '.join(sorted(btns)), len(board) == 1 and len(btns) == len(keys) >= 5 and all(inb(h, board[0]) for h in btns.values()), [board, list(btns.values())])
-caps = {}
-for k, key in keys:
-    h = btns.get(k)
-    caps[k] = [w[2:4] for w in L['words'] if h and w[0] == 'drawText' and w[1] == key and h[1] <= w[2] and w[2] + w[4] <= h[1] + h[3] and h[2] <= w[3] and w[3] + 7 <= h[2] + h[4]]
-t.check('...and the key for each (%s) written inside its own button, none over the board\'s edge' % ' '.join(key for k, key in keys), all(len(v) == 1 for v in caps.values()), caps)
+# C. no dock
+L = t.js("UILOOK()"); board = [p for p in plates(L) if p[0] == 'wood']
+btns = [h for h in L['hits'] if h[0].startswith('btn:dock ')]
+t.check('no dock: no board of oak, and no button along the foot', not board and not btns, [board, btns])
 
 # D. under a banner
 t.js("(() => { G.banner = { keep: 1, text: 'THE GATE HOLDS', sub: 'nine came by the west road and none went home', deed: '+5 renown', t: 60 }; return 1; })()")
@@ -121,11 +115,11 @@ t.step(60); t.grow(); t.js(LOOK); t.js(ALLRES); t.step(30); t.js(QUIET); t.pg.mo
 t.js("HS.rest = 1")   # (the longest thing it says: none till tomorrow, home with your stores)
 L = t.js("UILOOK()"); pairs, out = piled(L); P = plates(L); t.js("HS.rest = 0")
 quiet = [w for w in L['words'] if w[1].startswith('RAIDS: ')]
-t.check('1120 across, at rest: the word on raids along the top (%s) stands clear of the task and the map; no plate over another, none off the screen' % (quiet[0][1] if quiet else 'none said'), bool(quiet) and not pairs and not out, [quiet, pairs, out])
+t.check('1120 across, at rest: no word on raids along the top; no plate over another, none off the screen', not quiet and not pairs and not out, [quiet, pairs, out])
 # laying a building out: its line of words along the top stands beside the map, not over it
 t.js("hPlaceStart('house', false)"); t.step(2)
-L = t.js("UILOOK()"); pairs, out = piled(L); hint = [p for p in plates(L) if any(w[1].startswith('LAYING OUT') and p[1] <= w[2] and w[2] + w[4] <= p[1] + p[3] and p[2] <= w[3] <= p[2] + p[4] for w in L['words'])]
-t.check('laying out a house: the words for it stand on one plate (%s), beside the map and off nothing else' % (hint[0][1:5] if hint else ''), len(hint) == 1 and not [q for q in pairs if hint[0][:5] in (q[0][:5], q[1][:5])] and hint[0][1] >= 0 and hint[0][1] + hint[0][3] <= L['uw'], [hint, pairs])
+L = t.js("UILOOK()"); pairs, out = piled(L); lay = [w for w in L['words'] if w[1].startswith('LAYING OUT')]; turn = [h for h in L['hits'] if h[0] == 'btn:turn']
+t.check('laying out a house: no line of words for it; what stands for it lies over nothing else, none off the screen', not lay and not pairs and not out and t.js("!!TOWN.place"), [lay, turn, pairs, out])
 t.js("TOWN.place = null"); t.step(2)
 # a raid on, its people far out on the road and still; a soldier down due north, out of view: the mark at the top edge
 r = t.js("""(() => { for (const r of HS.rivals) { r.cd = 0; r.truce = 0; } HS.raid = null; for (const r of HS.rivals) r.out = 0; for (let i = 3; i < 9; i++) delete HU.truce[i]; const R = hRaidStart('probe', 0); if (!R) return null;
@@ -137,8 +131,7 @@ r = t.js("""(() => { for (const r of HS.rivals) { r.cd = 0; r.truce = 0; } HS.ra
 L = t.js("UILOOK()"); mb, mid = t.js("[TOWN.midBot | 0, TOWN.midX]")
 raid = [p for p in plates(L) if p[0] == 'hud' and any(('LEFT' in w[1] or 'RAID' in w[1]) and p[1] <= w[2] and w[2] + w[4] <= p[1] + p[3] and p[2] <= w[3] <= p[2] + p[4] for w in L['words'])]
 lab = [w for w in L['words'] if w[0] == 'drawText' and w[1].startswith('HALE ') and ':' in w[1] and 'DOWN' not in w[1]]
-t.check('a raid on, and Hale down out of view to the north: the mark at the top edge and its words (%s) stand UNDER the raid\'s words (which end at %d), not over them' % (lab[0][1] if lab else '', mb),
-        r == ['on', True] and len(raid) >= 1 and mb > L['bh'] and len(lab) == 1 and lab[0][3] >= mb and not any(over([lab[0][2] - 3, lab[0][3] - 2, lab[0][4] + 6, 11], p[1:5]) for p in raid), [r, mb, mid, lab, [p[:5] for p in raid]])
+t.check('a raid on, and Hale down out of view to the north: no mark at the top edge, no words of it', r == ['on', True] and not lab, [r, mb, mid, lab, [p[:5] for p in raid]])
 t.shot('hearth_uilook_1120.png')
 bad, errs = t.bad, t.errs[:]
 t.b.close(); t.pw.stop()

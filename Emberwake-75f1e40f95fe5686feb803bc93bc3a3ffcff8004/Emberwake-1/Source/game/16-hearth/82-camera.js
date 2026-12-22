@@ -35,9 +35,10 @@ function hCamTick() {
   const Z = hPlanZoom(), [vw, vh] = hCamView(Z), free = !UI.open && !G.dialog; let jump = !isFinite(Tn.cpx);
   if (hFollowCam()) Tn.snap = 0;   // (5.3: the eye on one of the town, from TOWN > PEOPLE: 92-people.js)
   else {
-    if (Tn.snap) HFEEL.lx = HFEEL.ly = 0;   // (and the lead ahead of the way you go: 27-feel.js)
+    const pov = hPovOf(); if (Tn.snap || pov === 'centre') HFEEL.lx = HFEEL.ly = 0;   // (and the lead ahead of the way you go: 27-feel.js)
     const [tx, ty] = hCamAim(u, vw, vh, Z, free);
     if (Tn.snap) { Tn.camX = tx; Tn.camY = ty; Tn.snap = 0; jump = true; hCamWarm(tx, ty, vw, vh, Infinity); }   // (set down somewhere new: the ground there is painted before it is seen)
+    else if (pov === 'centre') { Tn.camX = tx; Tn.camY = ty; }   // (CENTRED, the first point of view: the view goes where the warden goes, step for step, and never drifts after them. 63-calm.js)
     else {
       const k = hypot(u.x - u.px, u.y - u.py) < K.stillV ? K.still : K.ease; Tn.camX += (tx - Tn.camX) * k; Tn.camY += (ty - Tn.camY) * k;
       if (abs(tx - Tn.camX) * Z < K.settle && abs(ty - Tn.camY) * Z < K.settle) { Tn.camX = tx; Tn.camY = ty; }   // (there: no creeping on by less than a pixel)
@@ -54,7 +55,10 @@ function hCamTick() {
 function hCamAim(u, vw, vh, Z, free) {
   const Tn = TOWN, still = Tn.place && BALANCE_CONFIG.build.place.camStill;
   if (!still) Tn.stillAt = null; else { if (!Tn.stillAt || Tn.snap) Tn.stillAt = Tn.snap ? [0, -12] : [Tn.camX - u.x, Tn.camY - u.y]; return [u.x + Tn.stillAt[0], u.y + Tn.stillAt[1]]; }
-  const [lx, ly] = Tn.snap ? [0, 0] : hFeelLead(u, vw, vh, free), lean = mobileDevice || !free ? 0 : 1, P = hLeanPt();
+  // (the point of view, 63-calm.js: CENTRED keeps the warden in the middle, wherever they go, and nothing pulls the view
+  // off them; AHEAD looks a little ahead of the way they go, and toward a threat near; FREE leans toward the pointer too)
+  const pov = hPovOf(); if (pov === 'centre') return [u.x, u.y - 12];
+  const [lx, ly] = Tn.snap ? [0, 0] : hFeelLead(u, vw, vh, free), lean = mobileDevice || !free || pov !== 'free' ? 0 : 1, P = hLeanPt();
   const bx = lx + clamp((P[0] / VS.W - .5) * 2, -1, 1) * vw * .1 * lean, by = ly - 12 + clamp((P[1] / VS.H - .5) * 2, -1, 1) * vh * .1 * lean;
   const [ox, oy] = Tn.snap || !free ? [bx, by] : hCamThreat(u, vw, vh, Z, bx, by);
   return [u.x + ox, u.y + oy];

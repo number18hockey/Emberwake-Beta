@@ -2,7 +2,7 @@
 # road toward the nearest outlaws' camp, a cold border brazier on the street's verge, a ruined watchtower, a fallen forge
 # with an iron outcrop above it, a grove of old timber with a woodsman's block, a runic shrine); what is done at each
 # (the sign read, the brazier rekindled into one of the town's braziers, the tower and the forge repaired, iron smelted,
-# the cut timber taken, a rune learned at the shrine and its blessing asked); the palisade scouted; the three goals of
+# the cut timber taken, the shrine knelt at (no rune now: it closes your wounds) and its blessing asked); the palisade scouted; the three goals of
 # the start (a woodcutter's lodge, the brazier, the palisade) in their places among the others; and all of it kept.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
@@ -127,9 +127,9 @@ t.check('and gone', lab is None or 'timber' not in lab, lab)
 # ---------------- the runic shrine ----------------
 lab = t.js("(%s)(['runes', 0, 14])" % STAND)
 r0 = t.js("[HS.witch.runes.length, Math.floor(HS.witch.ess)]")
-t.js("HS.witch.ess = 0"); t.js("(%s)(70)" % HOLD)
-r = t.js("[%s.runes, HS.witch.runes.length, Math.floor(HS.witch.ess), %s.bless === hTownDay()]" % (Q, Q))
-t.check('knelt at, the runic shrine teaches a rune', lab == 'kneel at the runic shrine' and r[0] == 1 and r[1] == r0[0] + 1 and r[2] >= 20 and r[3], [lab, r0, r])
+t.js("HS.witch.ess = 0; HU.cmd.hp = 5"); t.js("(%s)(70)" % HOLD)
+r = t.js("[%s.runes, HS.witch.runes.length, HU.cmd.hp === HU.cmd.maxhp, %s.bless === hTownDay()]" % (Q, Q))
+t.check('knelt at, the runic shrine teaches no rune now (28-witch.js HSPELL_ON): it closes your wounds', lab == 'kneel at the runic shrine' and r[0] == 1 and r[1] == r0[0] and r[2] and r[3], [lab, r0, r])
 lab = t.js("(%s)(['runes', 0, 14])" % STAND)
 t.check('and blesses once a day', lab == 'the shrine has blessed you today', lab)
 t.js("%s.bless = 0; HU.cmd.hp = 5" % Q)

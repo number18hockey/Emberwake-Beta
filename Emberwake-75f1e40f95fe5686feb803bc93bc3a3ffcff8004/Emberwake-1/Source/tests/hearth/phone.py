@@ -133,11 +133,12 @@ def thumbs(size, P):
     t.check(P + 'every named thing on foot answers a finger anywhere in the %d x %d CSS px about its middle, pressed outright or offered by WHICH? (%d things)' % (M, M, len(L)), len(L) >= 15 and not short, short[:5])
     t.shot('phone_foot_%s.png' % P.split(':')[0].replace(' ', '_'))
 
-    # WHICH?: between close-set things the game asks, in rows a finger can hit, and the day waits for the answer
-    t.js("TOWN.speed = 1"); sp = {q[0]: q for q in t.tags() if q[0] in ('btn:1x', 'btn:2x')}
-    x, y = (sp['btn:1x'][1] + sp['btn:2x'][1]) / 2, sp['btn:1x'][2]
+    # WHICH?: between close-set things the game asks, in rows a finger can hit, and the day waits for the answer (two
+    # stores side by side on the bar at the top, WOOD and STONE: each opens the town's STORES. There are no day speeds)
+    t.js("closeUI()"); t.look(); sp = {q[0]: q for q in t.tags() if q[0] in ('btn:stock wood', 'btn:stock stone')}
+    x, y = (sp['btn:stock wood'][1] + sp['btn:stock stone'][1]) / 2, sp['btn:stock wood'][2]
     t.pg.touchscreen.tap(x, y); t.look(); L = t.js("TPICK.list && TPICK.list.map(q => q.say)")
-    t.check(P + 'a finger between the day\'s speeds is asked WHICH?, each offered by name', bool(L) and 'DAY SPEED 1X' in L and 'DAY SPEED 2X' in L, L)
+    t.check(P + 'a finger between two stores on the bar is asked WHICH?, each offered by name', bool(L) and 'WOOD' in L and 'STONE' in L, L)
     rows = t.js("(() => { const k = VS.ui * VS.css; return HITS.filter(h => /^btn:which /.test(h.tag) && h.tag !== 'btn:which none').map(h => [h.tag, Math.round(h.w * k), Math.round(h.h * k)]); })()")
     t.check(P + 'each of its rows is at least %d x %d CSS px' % (M, M), bool(rows) and all(q[1] >= M and q[2] >= M for q in rows), rows)
     t.shot('phone_which_%s.png' % P.split(':')[0].replace(' ', '_'))
@@ -145,13 +146,12 @@ def thumbs(size, P):
         c0 = t.js("G.clock"); t.js("G.manual = false"); t.pg.wait_for_timeout(ms); t.js("G.manual = true"); return t.js("G.clock") - c0
     d = clock(700)
     t.check(P + 'the day waits while it asks', t.js("hearthSpeed()") == 0 and abs(d) < 1e-9 and t.js("!!TPICK.list"), [d, t.js("hearthSpeed()")])
-    ok = t.which(x, y, 'btn:2x')
-    d = clock(700)
-    t.check(P + 'a finger on DAY SPEED 2X sets the day to 2x, the question is gone and the day goes on', ok and t.js("TOWN.speed") == 2 and not t.js("!!TPICK.list") and d > 0, [ok, t.js("TOWN.speed"), d])
+    ok = t.which(x, y, 'btn:stock stone'); on = t.js("[UI.open, HLED.tab, HLED.sec.town || '']"); gone = not t.js("!!TPICK.list")
+    t.js("closeUI()"); d = clock(700)
+    t.check(P + 'a finger on STONE opens the town\'s STORES and the question is gone; that shut, the day goes on', ok and on == ['town', 'town', 'stores'] and gone and d > 0, [ok, on, gone, d])
     t.pg.touchscreen.tap(x, y); t.look(); vw = t.js("innerWidth"); vh = t.js("innerHeight")
     t.pg.touchscreen.tap(vw / 2, vh * .45); t.look()
-    t.check(P + 'a finger off the card asks for none of them, and nothing is pressed', not t.js("!!TPICK.list") and t.js("TOWN.speed") == 2, [t.js("!!TPICK.list"), t.js("TOWN.speed")])
-    t.js("TOWN.speed = 1")
+    t.check(P + 'a finger off the card asks for none of them, and nothing is pressed', not t.js("!!TPICK.list") and not t.js("UI.open"), [t.js("!!TPICK.list"), t.js("UI.open")])
 
     # (7.4 on a phone) TEXT AND UI SIZE at LARGE: bigger, but never less room than the menus need
     n0 = t.js("[VS.uw, VS.uh]"); t.js("SETTINGS.uiSize = 'large'; resize()"); t.look(); n1 = t.js("[VS.uw, VS.uh]"); least = t.js("BALANCE_CONFIG.settings.least")
@@ -160,7 +160,9 @@ def thumbs(size, P):
 
     # (7.3) the ledger away from home: what it says of that stands below the list, over no row
     t.js("(() => { const c = HU.cmd, s = HC.sites.find(q => Math.hypot(q.x - c.x, q.y - c.y) > 1500); c.x = c.px = s.x + 120; c.y = c.py = s.y + 120; })()"); t.step(30); t.js(QUIET)
-    ok = t.tap('LEDGER'); r = t.js(FOOT)
+    ok = t.tap('LEDGER')
+    if t.js("HLED.tab") != 'build': t.tap('tab build')   # (the ledger opens where it was last left: at the stores, from WHICH? above)
+    r = t.js(FOOT)
     t.check(P + 'away from home, the ledger\'s BUILD says so under its list, across none of its rows', ok and r[0] is not None and r[1] is not None and r[1] <= r[0], r)
     t.shot('phone_away_%s.png' % P.split(':')[0].replace(' ', '_'))
     bad, errs = t.bad, t.errs[:]; t.b.close(); t.pw.stop()

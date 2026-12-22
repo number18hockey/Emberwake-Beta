@@ -276,15 +276,13 @@ function hGateMendDraw(c, x0, x1) {
   if (!HS || hRaidOn()) return;
   for (const sg of [-1, 1]) {   // (8.7)
     const s = sg < 0 ? 'w' : 'e', g = HS.gate[s], x = round(hGateX(sg)); if (!g.up || g.lv && g.hp < HGATE[g.lv].hp || x < x0 - 60 || x > x1 + 60) continue;
-    const pr = !!HWD.near && HWD.near.ref === 'raise:' + s; if (!pr) { c.fillStyle = INK; c.fillRect(x - 11, 142, 22, 3); c.fillStyle = HUI.gold; c.fillRect(x - 10, 143, max(1, round(20 * g.b)), 1); }
-    textC(c, 'GOING UP ' + floor(g.b * 100) + '%', x, pr ? 125 : 132, HUI.gold, 1, textS);
+    c.fillStyle = INK; c.fillRect(x - 11, 142, 22, 3); c.fillStyle = HUI.gold; c.fillRect(x - 10, 143, max(1, round(20 * g.b)), 1);   // (a bar, and no words: 63-calm.js)
   }
   if (!hWallLv()) return;
   for (const sg of [-1, 1]) {
     const s = sg < 0 ? 'w' : 'e', M = hGateMendNow(s), x = round(hGateX(sg)); if (!M || M.k === 'struck' || x < x0 - 60 || x > x1 + 60) continue;
-    const g = HS.gate[s], lab = M.on ? 'MENDING ' + M.pct + '%' : 'MENDING WAITS: ' + (M.k === 'wood' ? 'NO WOOD' : 'FOES NEAR'), pr = !!HWD.near && HWD.near.ref === g;   // (pr: the warden's prompt is over it, with its own bar: the words go above it)
-    if (!pr) { c.fillStyle = INK; c.fillRect(x - 11, 142, 22, 3); c.fillStyle = M.on ? '#7ddc6f' : '#ffd35a'; c.fillRect(x - 10, 143, max(1, round(20 * g.hp / HGATE[g.lv].hp)), 1); }
-    textC(c, lab, x, pr ? 125 : 132, M.on ? '#7ddc6f' : '#ff9a8a', 1, textS);
+    const g = HS.gate[s];
+    c.fillStyle = INK; c.fillRect(x - 11, 142, 22, 3); c.fillStyle = M.on ? '#7ddc6f' : '#ffd35a'; c.fillRect(x - 10, 143, max(1, round(20 * g.hp / HGATE[g.lv].hp)), 1);   // (a bar, and no words: 63-calm.js)
   }
 }
 // its tip's lines (8-panels.js, a gate under the pointer), and its card's (7-raids.js hCardGate)

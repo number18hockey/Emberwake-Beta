@@ -1,7 +1,7 @@
 # Wounds (brief 4, phase 4: item 4.4). A soldier carried home from a fight lies abed: a minute or two after a fight that
 # was won, longer after one that was lost, much less with a healer's hut, longer as the country is harder. Through a raid
-# nobody gets out of bed unless called, and the clock of the abed stands still until it is over. The strip says WOUNDED
-# 1:40 where it said ABED. CALL THE WOUNDED asks first (the game waits for the answer), and the called stand up hurt. A
+# nobody gets out of bed unless called, and the clock of the abed stands still until it is over. Kept plain (63-calm.js),
+# the strip writes no words for them: their pips say it. CALL THE WOUNDED asks first (the game waits for the answer), and the called stand up hurt. A
 # save and a real reload keep every timer and every order, never heal anyone, and one who lay down on the field when it
 # was saved comes back wounded as after a fight lost.
 import os, sys, json
@@ -57,7 +57,7 @@ on = [s for s in seen if s[0]]
 t.check('through the raid the abed stay abed: their time stands still, and no figure of theirs is ever in the field', len(on) >= 3 and all([x[0] for x in s[1]] == w0 and not any(x[1] or x[2] for x in s[1]) for s in on), seen)
 words = t.js(SEEN)
 want = t.js("hWoundLabel(" + SQ3 + ".sort((a, b) => a.w - b.w)[0])")
-t.check("squad III's row on the strip says WOUNDED and the time left (not ABED)", want.startswith('WOUNDED ') and want in words and not any('ABED' in s for s in words), [want, [s for s in words if 'WOUND' in s or 'ABED' in s]])
+t.check("squad III's row on the strip writes no words for the wounded (kept plain), though their wound has its time", want.startswith('WOUNDED ') and want not in words and not any('ABED' in s for s in words), [want, [s for s in words if 'WOUND' in s or 'ABED' in s]])
 t.check('beside the squads, a button calls the wounded to arms, with how many lie abed', 'CALL THE WOUNDED (2)' in words and any(q[0] == 'btn:call the wounded' for q in t.tags()), [s for s in words if 'CALL' in s])
 t.shot('hearth_wounds_strip.png')
 

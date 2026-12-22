@@ -1,7 +1,7 @@
 # A raid, start to finish, as the brief's phase 4 asks (4.1 to 4.3): the horn sounds at least raid.warn seconds before
 # the first of them is at the walls, every time, with a watchtower or without one; it names the road they are really on
 # (the way it lies from the fire, not the gate they make for); the bell rings, the day drops to 1x and says so; a raid not
-# yet heard is never hidden ('something on the ... road'); on the minimap it is a red arrow along its road. Once there,
+# yet heard is not on the strip (kept plain, 63-calm.js: no words there); on the minimap it is a red arrow along its road. Once there,
 # each band says what it makes for and never stands about (raid.commit), with a wall about the town or without. And a
 # raid is sized to the soldiers you can field: only the fit count, there is a ceiling, no raid at all on a town with no
 # fit soldier and no wall (a rider, or a probe of two), and the first probes, on day two, are two men.
@@ -100,8 +100,8 @@ t.check('the horn drops the day to 1x, and says so; and it runs no faster while 
         all(W['speed'] == 1 and '1x' in W['banner'][1] and W.get('spd', 1) <= 1 for W in RUNS), [(W.get('speed'), W.get('spd')) for W in RUNS])
 t.check('the bell rings before they are out on the doorstep, wherever the warden is',
         all(W.get('bell') and W['bell'] <= W['out'] for W in ROAD), [(W.get('bell'), W.get('out')) for W in ROAD])
-t.check("a raid not yet heard is never hidden: the strip says 'something on the ... road'",
-        all(W.get('hud', '').startswith('SOMETHING ON THE') for W in RUNS), [W.get('hud') for W in RUNS])
+t.check("a raid not yet heard: nothing on the strip, no words (kept plain: 63-calm.js)",
+        all(W.get('hud', '') == '' for W in RUNS), [W.get('hud') for W in RUNS])
 t.check('no raider of theirs stands about for more than about ten seconds (raid.commit)',
         all(W['most'] <= 600 for W in RUNS), [(W['k'], W['most'], W.get('mostWho')) for W in RUNS])
 lines = t.js("__lines.map(l => l[1])")

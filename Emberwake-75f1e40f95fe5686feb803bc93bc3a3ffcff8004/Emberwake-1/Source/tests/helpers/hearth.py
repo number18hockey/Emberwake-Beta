@@ -35,15 +35,32 @@ GROWN = """(() => {
 OPEN_LOCAL = """() => { if (typeof G === 'undefined' || G.state !== 'accounts' || typeof hearthFresh !== 'function') return false;
   let p = ACCOUNT.profiles.find(v => v.id === 'hearth'); if (!p) { p = { id: 'hearth', name: 'Warden', skin: 0, hat: 0, trail: 0 }; ACCOUNT.profiles.push(p); writeAccountProfiles(); }
   if (!accountSwitch('hearth')) return false; UI.focus = null; if (typeof onlineHide === 'function') onlineHide();
-  const meta = SAVE.list.find(m => m && m.hearth); if (meta) hearthOpen(meta); else hearthFresh(); return true; }"""
+  const meta = SAVE.list.find(m => m && m.hearth); if (meta) hearthOpen(meta); else { HPEND.hard = 0; hearthFresh(); } return true; }"""
 IN_PLAY = "typeof G !== 'undefined' && G.state === 'play' && typeof HS !== 'undefined' && !!HS"
 # (the page is on the title, as it opens now: the title's own CONTINUE (the town kept on this device) or NEW TOWN, what a
-# press of it does whether by a mouse or a finger; after NEW TOWN, the forge's FORGE WORLD the same way)
+# press of it does whether by a mouse or a finger; after NEW TOWN, the forge's LIVES and FORGE WORLD the same way. A new
+# town is forged with UNLIMITED lives, so that a fall is not the end of the town being tested; tests/hearth/calm.py
+# sets window.HARD_TEST and forges a HARDCORE one)
 ON_TITLE = "typeof G !== 'undefined' && G.state === 'title' && typeof hearthFresh === 'function'"
 ENTER_TITLE = """() => { if (!(%s)) return false; render(1); render(1);
   const b = HITS.find(row => row.tag && (row.tag.startsWith('btn:CONTINUE') || row.tag === 'btn:ENTER THE HEARTH')) || HITS.find(row => row.tag === 'btn:NEW TOWN'); if (!b || !b.fn) return false; b.fn();
-  if (G.state === 'create') { render(1); render(1); const f = HITS.find(row => row.tag === 'btn:FORGE WORLD'); if (!f || !f.fn) return false; f.fn(); }
+  if (G.state === 'create') { render(1); render(1); const h = HITS.find(row => row.tag === 'btn:' + (window.HARD_TEST ? 'HARDCORE' : 'UNLIMITED')); if (!h || !h.fn) return false; h.fn();
+    render(1); render(1); const f = HITS.find(row => row.tag === 'btn:FORGE WORLD'); if (!f || !f.fn) return false; f.fn(); }
   return true; }""" % ON_TITLE
+
+
+# (a fall's own screen, YOU DIED: with unlimited lives, WAKE UP pressed the moment it comes up, while AUTOWAKE is set. What
+# the button does, as 16-hearth/63-calm.js hCalmDead has it)
+AUTOWAKE = """(on => { if (!window.__hcd) { window.__hcd = hCalmDeath; window.hCalmDeath = function () { const r = window.__hcd.apply(this, arguments);
+    if (window.AUTOWAKE && UI.open === 'hdead' && HCALM.dead && !HCALM.dead.hard) { closeUI(); HCALM.dead = null; hFallDone(); } return r; }; }
+  window.AUTOWAKE = on; return 1; })"""
+# (QUEST POPUPS on before the page is even read, as for a player who turned them on another day: the settings are kept on
+# the device (1-combat.js SETTINGS, 'ew_settings'), so a new town's first words and banner are told from its first frame.
+# Set only where nothing is kept yet: a test that turns them off and reloads finds them off)
+QUESTS_EARLY = "try { const s = JSON.parse(localStorage.getItem('ew_settings') || '{}'); if (s.hQuest === undefined) { s.hQuest = true; localStorage.setItem('ew_settings', JSON.stringify(s)); } } catch (e) { }"
+# (the skies stay clear unless the test asks for weather: a storm's bolt strikes where it will, the warden too, and a
+# tornado pushes whatever it passes, at random (16-hearth/65-weather.js). calm.py and townlife.py set the weather they test)
+CLEAR_SKIES = "(() => { if (typeof hWxPick === 'function' && !window.__wxp) { window.__wxp = hWxPick; window.hWxPick = function () { return 'clear'; }; } return 1; })()"
 
 
 def open_town(pg):
@@ -55,10 +72,18 @@ def open_town(pg):
 
 
 class Town:
-    def __init__(self, size=(1280, 720), query='', phone=False, plans=False):
+    def __init__(self, size=(1280, 720), query='', phone=False, plans=False, quests=True, pov=None, wake=True, weather=False):
         # plans: the town learns how to build each thing as a player does (98-craft.js). Left off, every plan counts as
         # known, so a test of something else can lay out whatever it needs: plans.py and the first-hour tests turn it on
-        self.errs, self.bad, self.plans, self.phone = [], 0, plans, phone
+        # quests: QUEST POPUPS on, as a player can set it in the settings (16-hearth/63-calm.js): the task at hand, the
+        # banners, the cards, the toasts, the news, what the fire says and the questions nobody asked for are told. Left
+        # off, as a new player finds the game, none of it is. The tests of what is told turn it on
+        # pov: the point of view, as the settings set it: 'centre' (as the game starts), 'ahead' or 'free' (82-camera.js)
+        # wake: a fall ends on its own screen (YOU DIED, 63-calm.js); WAKE UP is pressed at once, as a player presses it,
+        # unless the test is about that screen itself (calm.py, captain.py, wayside.py turn it off)
+        # weather: rain, storms, fog and snow come and go as in the game. Left off, the skies stay clear
+        self.errs, self.bad, self.plans, self.phone, self.quests, self.pov, self.autowake = [], 0, plans, phone, quests, pov, wake
+        self.weather = weather
         self.pw = sync_playwright().start()
         self.b = self.pw.chromium.launch(**CHROME)
         if phone:   # a touch screen and no mouse: the page then shows its stick, its round buttons and its pills
@@ -67,6 +92,8 @@ class Town:
             self.pg = self.b.new_page(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=1)
         self.pg.on('pageerror', lambda e: self.errs.append('PAGEERROR ' + str(e)))
         self.pg.on('console', lambda m: self.errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
+        if quests:
+            self.pg.add_init_script(QUESTS_EARLY)
         self.pg.goto(HEARTH_URL + query)
         self.wait_play()
 
@@ -75,15 +102,29 @@ class Town:
         self.pg.evaluate("G.manual = true")   # the test turns the clock by hand from here on
         if not self.plans:
             self.pg.evaluate("if (typeof HCRAFTS !== 'undefined') HCRAFTS.all = true")
+        self.settings(self.pg)
+
+    def settings(self, pg):
+        """QUEST POPUPS, the point of view, the waking and the weather, as this Town was asked for them (see __init__)"""
+        pg.evaluate(AUTOWAKE, bool(self.autowake))
+        if self.quests:
+            pg.evaluate("SETTINGS.hQuest = true")
+        if self.pov:
+            pg.evaluate("p => { SETTINGS.hPov = p; TOWN.snap = 1; }", self.pov)
+        if not self.weather:
+            pg.evaluate(CLEAR_SKIES)
 
     def other(self, query=''):
         """A second visitor in the same browser with nothing kept from the first: a new page on the game."""
         pg = self.b.new_context(viewport={'width': 1280, 'height': 720}).new_page()
         pg.on('pageerror', lambda e: self.errs.append('PAGEERROR ' + str(e)))
+        if self.quests:
+            pg.add_init_script(QUESTS_EARLY)
         pg.goto(HEARTH_URL + query)
         open_town(pg)
         if not self.plans:
             pg.evaluate("if (typeof HCRAFTS !== 'undefined') HCRAFTS.all = true")
+        self.settings(pg)
         return pg
 
     def js(self, expr):
@@ -157,6 +198,25 @@ class Town:
         if at:
             self.finger(at[-1][1], at[-1][2], at[-1][0])
             self.look()
+        return bool(at)
+
+    def open_build(self):
+        """BUILD by its key, B, as a player opens it (there is no dock: 16-hearth/63-calm.js). Says whether it is open"""
+        if not self.js("UI.open === 'town' && HLED.tab === 'build'"):
+            self.key('b')
+        self.js("render(1); render(1)")
+        self.look()
+        return self.js("UI.open === 'town' && HLED.tab === 'build'")
+
+    def wake(self):
+        """The fall's own screen (YOU DIED: 16-hearth/63-calm.js), if it is up: WAKE UP pressed, as a player presses it.
+        Says whether it was up and pressed."""
+        if self.pg.evaluate("UI.open") != 'hdead':
+            return False
+        self.look()
+        at = [q for q in self.tags() if q[0] == 'btn:wake up']
+        if at:
+            self.click(at[-1][1], at[-1][2])
         return bool(at)
 
     def reload(self):

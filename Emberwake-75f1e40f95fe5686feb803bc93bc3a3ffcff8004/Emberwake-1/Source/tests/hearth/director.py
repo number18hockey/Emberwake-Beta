@@ -44,7 +44,7 @@ t.check('after a sack no raid comes for a day: the rest is set, the rival waits 
 fade = t.js("(() => { const rv = HS.rivals[0], s0 = rv.str, f0 = rv.fade; HS.rivals.forEach(r => { r.truce = 0; }); const rnd = Math.random; Math.random = () => .99; hNewDay(hTownDay() + 1); Math.random = rnd; return [s0, rv.str, f0, rv.fade]; })()")
 t.check("the sack's gain fades at the next dawn", fade[3] < fade[2] and abs((fade[1] - fade[0]) - (E['day'] - E['fadeDay'])) < .01, fade)
 hud = t.js("(() => { let hit = ''; const o = textC; window.textC = function (c, s) { if (typeof s === 'string' && s.indexOf('RAIDS:') >= 0) hit = s; return o.apply(this, arguments); }; render(1); window.textC = o; return [hit, hRaidHud(document.createElement('canvas').getContext('2d'), 30)]; })()")
-t.check("the HUD says the raids are quiet, and why ('home with your stores')", 'RAIDS:' in hud[0] and 'HOME WITH YOUR STORES' in hud[0] and hud[1] > 0, hud)
+t.check("the HUD writes no word of the raids being quiet (kept plain: 63-calm.js)", 'RAIDS:' not in hud[0] and hud[1] == 0, hud)
 rest = t.js("hRivalRest(HS.rivals[0])")
 t.check("the war table says it in words: 'home with your stores: not before tomorrow'", 'home with your stores' in rest[0], rest)
 t.shot('hearth_director_quiet.png')

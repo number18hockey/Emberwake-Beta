@@ -52,6 +52,7 @@ function hStripPlan(list, i, j, S) {
     let p, q;
     if (kd === 1) { const u = e[2], w = K.unit + (u.r || 0) * 2; p = min(u.x, u.px) - w; q = max(u.x, u.px) + w; }
     else if (kd === 3) { const nd = e[2], s = hearthSprite('node', HNODE_LV[nd.k], nd.seed | 0); p = nd.x - s.ax - 2; q = nd.x - s.ax + s.cv.width + 2; }
+    else if (kd === 6) continue;   // (a tuft of grass: never in a plan, the tufts are the last of a band and drawn after it. 67-nature.js)
     else { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); p = t[1] - s.ax - 1; q = t[1] - s.ax + s.cv.width + 1; }
     if (p < a) a = p; if (q > b) b = q;
   }
@@ -76,11 +77,12 @@ function hStripsMark(list, x0, x1, y0, y1) {
   if (!K.on || !C.k) return;
   let i = 0;
   while (i < n) {
-    const b = floor((list[i][0] - C.y0) / BH), by0 = C.y0 + b * BH, by1 = by0 + BH; let j = i, m = 0, hard = false;
-    for (; j < n && list[j][0] < by1; j++) { const e = list[j], kd = e[1]; if (kd === 0 && e[3]) m++; else if (kd === 1) { if ((e[2].r || 0) > K.big || e[2].fly) hard = true; } else if (kd !== 3 && kd !== 0) hard = true; }
+    const b = floor((list[i][0] - C.y0) / BH), by0 = C.y0 + b * BH, by1 = by0 + BH; let j = i, m = 0, hard = false, t6 = -1;
+    for (; j < n && list[j][0] < by1; j++) { const e = list[j], kd = e[1]; if (kd === 0 && e[3]) m++; else if (kd === 6) { if (t6 < 0) t6 = j; } else if (kd === 1) { if ((e[2].r || 0) > K.big || e[2].fly) hard = true; } else if (kd !== 3 && kd !== 0) hard = true; }   // (6: the tufts of grass of the band below, the last of this one: 67-nature.js)
     // (a band at the edge of what was listed holds only some of its things: one by one. So is one with a building or
-    // a ram on it, whose reach across is not known here, or with something great or on the wing)
-    if (m >= K.least && !hard && by0 > y0 && by1 < y1) { const S = hStripOf(b, x0, x1); if (S && S.cv) hStripPlan(list, i, j, S); else T.one++; }
+    // a ram on it, whose reach across is not known here, or with something great or on the wing. The tufts at its end
+    // are left out of its plan: drawn after it, and after the clip of a band drawn in part is lifted)
+    if (m >= K.least && !hard && by0 > y0 && by1 < y1) { const S = hStripOf(b, x0, x1); if (S && S.cv) hStripPlan(list, i, t6 > i ? t6 : j, S); else T.one++; }
     else if (m) T.one++;
     i = j;
   }
@@ -88,7 +90,7 @@ function hStripsMark(list, x0, x1, y0, y1) {
   if (T.f % 120 === 0) for (const [b, S] of T.m) if (T.f - S.used > K.keep) T.m.delete(b);
 }
 // a whole strip onto the view: the part of it the view takes in, and its tall things noted as if each had been drawn
-// (who stands behind them is still outlined: 74-sight.js)
+// (who stands behind them is still seen through them, faintly: 74-sight.js)
 function hStripDraw(c, S) {
   const T = HSTRIP, sx = max(0, floor(T.vx0 - S.x0)), sw = min(S.w - sx, ceil(T.vx1 - T.vx0) + 1);
   c.drawImage(S.cv, sx, 0, sw, S.h, S.x0 + sx, S.y0, sw, S.h);

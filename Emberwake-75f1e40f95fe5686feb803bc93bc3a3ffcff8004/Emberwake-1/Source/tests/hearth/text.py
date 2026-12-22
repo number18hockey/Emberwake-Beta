@@ -4,14 +4,14 @@
 #   lost, further on; each step of the town, and every deed), is put on the task card under the top bar and then on
 #   QUESTS > NOW, one after another: its name, its hint, each counter, its note and what waits behind it (and on NOW what
 #   it is for) are drawn whole, and nothing of them is cut with '..';
-# - the lines the playtests saw cut, said as the game says them: the spark struck and the fire's first words, a spell and
-#   a rune learned and the grimoire's key, what a den, a barrow, a ruin or a camp is as you come near it, a fall and the
-#   way home, nowhere yet to take the road, a salve boiled at the hearth from its card, the palisade counted, what was
+# - the lines the playtests saw cut, said as the game says them: the spark struck and the fire's first words (no spell
+#   or rune is learned, nor told of: there are none, 28-witch.js HSPELL_ON), what a den, a barrow, a ruin or a camp is as
+#   you come near it, a fall and the way home, nowhere yet to take the road, a salve boiled at the hearth from its card,
+#   the palisade counted, what was
 #   brought home, a raid on the road: each reads whole in the news down the left (a banner's words whole, the fire's words
-#   whole once spoken), and a hint and a toast come whole;
-# - J > KEYS, the forge's BREWS and RUNES, the town's FINDS and LEGACY, QUESTS > TIERS, the army's SQUADS and the pause
-#   menu's CRAFTING help, each opened by its keys and buttons, are drawn whole (what a brew does, on its row, or where its
-#   row has no room for it, in the row's tip under the pointer or a finger);
+#   whole once spoken), and a toast comes whole (a hint is not written: kept plain, 63-calm.js);
+# - J > KEYS, the town's FINDS and LEGACY, QUESTS > TIERS, the army's SQUADS and the pause menu's CRAFTING help, each
+#   opened by its keys and buttons, are drawn whole (and the forge has no BREWS, RUNES or LORE);
 # - and on every screen seen, nothing is cut at all but a label on a narrow button, and the pointer on it shows it whole.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
@@ -147,9 +147,8 @@ def run(t, phone, labels):
     # ---------------- the lines the playtests saw cut, said as the game says them ----------------
     t.js(HOME)
     gk = t.js("hGrimKey()")
-    news('the first spell, told once the fire is lit (and the grimoire with it)', "HS.witch.boltAt = G.time - BALANCE_CONFIG.msg.spellWait - 2", wait="TOWN.feed.some(f => f.text.startsWith('A spell learned'))", more=['A spell learned'])
-    news('a spell learned', "hLearn(Object.keys(HSPELL).find(k => !HS.witch.known.includes(k) && HSPELL[k].p === HSPELL.bolt.p) || Object.keys(HSPELL).find(k => !HS.witch.known.includes(k)))", more=['A spell learned'])
-    news('a rune learned', "hRuneLearn('isa')")
+    r = t.js("(() => { HS.witch.boltAt = G.time - BALANCE_CONFIG.msg.spellWait - 2; for (let i = 0; i < 120; i++) tick(); const a = hLearn('bolt'), b = hRuneLearn('isa'); return [a, b, HS.witch.known.length, HS.witch.runes.length, TOWN.feed.filter(f => /^A (spell|rune) learned/.test(f.text)).length, G.banner && G.banner.text]; })()")
+    t.check(sz + ': no spell or rune is learned, and none is told of (there are none: 28-witch.js HSPELL_ON)', r[:5] == [False, False, 0, 0, 0] and not (r[5] or '').startswith('THE RUNE'), r)
     for k in ['den', 'barrow', 'ruin', 'camp']:
         if t.js("!!HC.sites.find(q => q.kind === '%s')" % k):
             news('coming near a ' + k, "const s = HC.sites.find(q => q.kind === '%s'); hSay(hSiteTell(s, 3) + hApproachOdds(s), '#b9bdd0')" % k)
@@ -175,7 +174,7 @@ def run(t, phone, labels):
         t.js(CLEAR); t.js("HU.cmd.hp = HU.cmd.maxhp * .3; HS.gear.salve = 0; HFH.hint = null; HFH.hintT = -1e9")
         ok = t.until("HFH.hint && HFH.hint.key === 'salve'", most=300, by=5)
         hint = t.js("HFH.hint && HFH.hint.text"); t.step(15); t.js("LOOK()")
-        t.check(sz + ': a hint (no salves, hurt) is whole: ' + str(hint), ok and not t.js("MISS(%s)" % json.dumps([hint])) and not t.js("CUTOF(%s)" % json.dumps([hint])), [ok, hint])
+        t.check(sz + ': a hint (no salves, hurt) is known, and not written (kept plain: 63-calm.js): ' + str(hint), ok and t.js("MISS(%s)" % json.dumps([hint])) == [hint], [ok, hint])
         t.js("HU.cmd.hp = HU.cmd.maxhp; HFH.hint = null")
     # (a raid on the road: what the watch calls, the banner, and the fire's word of it)
     # (the horn goes when they are raid.warn seconds off: on a map whose rival sits far out that is a minute or more of road)
@@ -218,33 +217,9 @@ def run(t, phone, labels):
     t.check(sz + ': J > KEYS: what every key does is whole (%d of them), "strike: the third in a row is heavy" among them' % len(K), on[2] == 'keys' and len(K) >= 20 and not m and 'strike: the third in a row is heavy' in K, [on, m])
     tips_of_cuts('J > KEYS')
     on = ledger('quests', 'tiers'); tips_of_cuts('QUESTS > TIERS')
-    t.js("HS.witch.known.push('hex', 'chant'); HS.witch.runes.push('kaun', 'ehwaz', 'uruz'); HS.witch.lore.push(...HLORE_K.slice(0, 3)); HS.witch.seen.wolf = [1, 2]; HS.witch.bag.fang = 2")
-    on = ledger('forge', 'brews'); t.js("LOOK()")
-    B = t.js("HBREW_K.map(k => [HBREW[k].n, HBREW[k].ink && HS.witch.known.includes(HBREW[k].ink) ? 'in the grimoire' : HBREW[k].d])")
-    m = t.js("MISS(%s)" % json.dumps([b[1] for b in B]))
-    # (what a brew does, whole on its row; or, where the row has no room for it, whole in the row's tip: the pointer on the
-    # row, a finger held on it on a phone, where a tip shows only while a finger is down)
-    finger = t.pg.context.new_cdp_session(t.pg) if phone else None
-    left = []
-    for name, d in B:
-        if d not in m: continue
-        a = t.js("(n => { const p = _at.find(q => q[0] === n); return p && PAGE(p[1] + 2, p[2] + 3); })(%s)" % json.dumps(name)); has = False
-        if a:
-            if phone: finger.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': a[0], 'y': a[1]}]})   # (a finger put down and kept there)
-            else: t.pg.mouse.move(a[0], a[1])
-            t.js("render(1); render(1)"); has = t.js("TIPHAS(%s)" % json.dumps(d))
-            if phone: finger.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); t.js("render(1)")
-            else: t.pg.mouse.move(3, 3)
-        if not has: left.append(name)
-    t.check(sz + ': F > BREWS: what each brew does is whole, on its row or in its tip (%d, %d of them on the page)' % (len(B), len(B) - len(m)), on[2] == 'brews' and len(B) >= 5 and not left, [on, m, left])
-    t.js("LOOK()")
-    t.shot('hearth_text_brews%s.png' % ('_phone' if phone else ''))
-    tips_of_cuts('F > BREWS')
-    on = ledger('forge', 'runes')
-    R = t.js("HRUNE_K.map(k => HS.witch.runes.includes(k) ? HRUNE[k].d : 'found: ' + HRUNE_HOW[k])")
-    m = t.js("MISS(%s)" % json.dumps(R))
-    t.check(sz + ': F > RUNES: what each rune does, or where it is found, is whole (%d)' % len(R), on[2] == 'runes' and len(R) >= 6 and not m, [on, m])
-    tips_of_cuts('F > RUNES')
+    on = ledger('forge', 'brews')
+    secs = [q[0] for q in t.tags() if q[0] in ('btn:sec brews', 'btn:sec runes', 'btn:sec lore')]
+    t.check(sz + ': the forge has no BREWS, RUNES or LORE (no spells, runes or brews now: 28-witch.js HSPELL_ON)', not secs and on[2] not in ('brews', 'runes', 'lore') and t.js("!hGrimAny()"), [on, secs])
     for sec in ['finds', 'legacy']:
         on = ledger('town', sec); tips_of_cuts('T > ' + sec.upper())
     on = ledger('army', 'squads'); tips_of_cuts('K > SQUADS')

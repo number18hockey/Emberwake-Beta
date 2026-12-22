@@ -51,7 +51,7 @@ const HNODE_LV = { log: 0, stone: 1, berry: 2, wreck: 3, ore: 4, shard: 5, bundl
 function hThingsList(list, lights, x0, x1, y0, y1) {
   const C = HC, u = HU.cmd, i0 = max(0, floor((x0 - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((x1 - C.x0) / 256)), j0 = max(0, floor((y0 - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((y1 - C.y0) / 256));
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of hThings(i, j)) if (t[1] > x0 && t[1] < x1 && t[0] > y0 && t[0] < y1) { list.push([t[0], 0, t, 1]);   /* (the 1: of the country itself, and so kept in strips: 98-strips.js) */ if (t[2] === 'bpost' && (t[3] & 1)) lights.push(t[3] === 1 ? [t[1], t[0] - 23, 34] : [t[1] + 3, t[0] - 15, 30]); }
-  for (const n of C.nodes) if (n.x > x0 && n.x < x1 && n.y > y0 && n.y < y1 && !n.cz && hNodeLeft(n) > 0) { list.push([n.y, 3, n]); if (n.k === 'shard') lights.push([n.x, n.y - 6, 26]); }
+  for (const n of C.nodes) if (n.x > x0 && n.x < x1 && n.y > y0 && n.y < y1 && !n.cz && (hNodeLeft(n) > 0 || n.k === 'berry' && !hNodeTown(n))) { list.push([n.y, 3, n]); if (n.k === 'shard') lights.push([n.x, n.y - 6, 26]); }   // (a bush picked bare is still a bush: 67-nature.js)
   if (HS.drop) { const d = HS.drop; if (d.x > x0 && d.x < x1) list.push([d.y, 3, d]); }
 }
 function hearthRenderOver(al) {
@@ -72,7 +72,7 @@ function hearthRenderOver(al) {
   // everything that stands, back to front
   const list = [], lights = [], shine = [], x0 = left - 70, x1 = left + vw + 70, y0 = top - 12, y1 = top + vh + 76;
   if (x1 > mid - 900 && x0 < mid + 900 && y1 > -60 && y0 < 380) hTownList(list, lights, shine, x0, x1);
-  hThingsList(list, lights, x0, x1, y0, y1);
+  hThingsList(list, lights, x0, x1, y0, y1); hMountList(list, x0, x1, y0, y1); hNatList(list, x0, x1, y0, y1);   // (the mountains: 66-lands.js; the grass, the flowers and the leaves: 67-nature.js)
   hSitesList(list, lights, shine, x0, x1, y0, y1); hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hWayList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
   hExploreList(list, lights, x0, x1, y0, y1); hEndList(list, lights, x0, x1, y0, y1);   // (the mule, the outposts and their carts: 60-explore.js; the camp: 61-modes.js; a rift: 62-endgame.js)
   hTwistList(list, lights);   // (4.9: a ram at the gate: 78-twists.js)
@@ -98,11 +98,12 @@ function hearthRenderOver(al) {
     if (k === 5) { } else if (k === 4) hStripDraw(ctx, e[2]);
     else if (k === 0) { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); if (s.h > 18) hSightTall(ctx, t, s); else ctx.drawImage(s.cv, t[1] - s.ax, t[0] - s.h); }   // (a tree's top fades about the warden, a fight and the pointer: 74-sight.js)
     else if (k === 1) { const q = e[2]; hUnitDraw(ctx, q, lerp(q.px, q.x, al), lerp(q.py, q.y, al)); }
-    else if (k === 3) { const n = e[2], s = hearthSprite('node', HNODE_LV[n.k], n.seed | 0); ctx.drawImage(s.cv, n.x - s.ax, n.y - s.h); if (n.k && HWD.near && HWD.near.ref !== n && HU.cmd && abs(n.x - HU.cmd.x) + abs(n.y - HU.cmd.y) < BALANCE_CONFIG.gather.mark * 2) { const b = (G.time >> 3) & 1; ctx.fillStyle = b ? 'rgba(255,241,168,.9)' : 'rgba(255,211,90,.6)'; ctx.fillRect(n.x - 1, n.y - s.h - 4, 2, 2); } }
+    else if (k === 3) { const n = e[2], s = hearthSprite('node', hNodeLook(n), n.seed | 0); ctx.drawImage(s.cv, n.x - s.ax, n.y - s.h); }   // (no glint over what can be gathered: it is seen for what it is. A bush picked bare: 67-nature.js)
+    else if (k === 6) hNatDraw(ctx, e[2]);   // (a tuft of grass: 67-nature.js)
     else e[2]();
     if (P && li === P.j - 1) { hStripShut(ctx); P = HSTRIP.plans[++pi]; }
   }
-  // whoever stands behind a tree or a wall is still seen through it, faintly; and under the leaves, outlined by side (74-sight.js)
+  // whoever stands behind a tree or a wall is still seen through it, faintly, in their own colours (74-sight.js)
   hSightThrough(ctx, list, al);
   hTeleOver(ctx, al);   // (a captain's great blow, over the bodies: 50-combat.js)
   hFxDraw(ctx, al); if (!plain) hAirUnder(ctx, al);   // (the mist, the ash on the wind: 33-witch-air.js)
@@ -121,8 +122,9 @@ function hearthRenderOver(al) {
   // the frame around what is under the mouse, and what is chosen
   if (TOWN.hoverKey && TOWN.hoverKey !== TOWN.sel) { const r = hLotRect(TOWN.hoverKey); hFrame(ctx, r[0], r[1], r[2], r[3], 'rgba(255,241,168,.75)', 5); }
   if (TOWN.sel) { const r = hLotRect(TOWN.sel), b = (performance.now() / 300 | 0) & 1; hFrame(ctx, r[0] - b, r[1] - b, r[2] + b * 2, r[3] + b * 2, '#ffd35a', 7); }
-  // words that rise off things
-  hFeelPops(ctx, al);
+  // (no words rise off things: what was taken and what was struck are seen, not written. The weather comes down over it
+  // all: 65-weather.js)
+  hWeatherDraw(ctx, left, top, vw, vh, al);
   // the interface
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (u && u.hp > 0) hFeelEdge(ctx, W, H, u.hp / u.maxhp);
@@ -131,17 +133,15 @@ function hearthRenderOver(al) {
   menuUi(); ctx.setTransform(VS.ui, 0, 0, VS.ui, 0, 0); mouse.ux = mouse.x / VS.ui; mouse.uy = mouse.y / VS.ui;
   drawUI(ctx);
 }
-// what lies on the ground under everyone: where the squads are bound, who is chosen, what you could do here
+// what lies on the ground under everyone: where the squads are bound (only seen from above, while they are commanded),
+// and where something is about to land. Nothing marks what could be done, what can be gathered, where a goal is, or who is
+// a foe: that is for the eye to see (63-calm.js)
 function hMarksDraw(c, al) {
-  const u = HU.cmd, N = HWD.near;
-  if (typeof hSquadMarks === 'function') hSquadMarks(c, al);
+  if (TOWN.cmdv && typeof hSquadMarks === 'function') hSquadMarks(c, al);
   if (typeof hGravesDraw === 'function') hGravesDraw(c, al);   // (1.6 the burial ground)
   hWitchMarks(c, al);   // (what is about to land, and what lingers: 28-witch.js)
-  hAimDraw(c, al);   // (while a spell's key is held: the ring of its reach, and the line to the pointer. 75-spells.js)
-  hTeleMarks(c, al);   // (a foe's blow as it winds up, a charge, a set piece: 50-combat.js)
+  hTeleMarks(c, al);   // (a set piece about to land: 50-combat.js)
   hBlueprints(c);   // (the cord and stakes a new building was laid out with: 52-works.js)
-  hGoalMark(c); hGatherMarks(c);   // (a light on the goal's object; a glint and the key on what can be gathered near you: 69-first-hour.js, below)
-  if (N && u && !TOWN.cmdv) { const b = (performance.now() / 260 | 0) & 1; c.fillStyle = 'rgba(255,241,168,' + (b ? .5 : .32) + ')'; const w = N.w || 9; c.fillRect(round(N.x - w), round(N.y) + 1, w * 2, 1); c.fillRect(round(N.x - w + 2), round(N.y) + 2, w * 2 - 4, 1); }
 }
 // over heads, after the night has been laid on: these are yours to read, not the world's to light
 function hOverDraw(c, al, x0, x1, y0, y1) {
@@ -150,26 +150,19 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
     if (!q.onScreen || q.dead) continue; const x = round(lerp(q.px, q.x, al)), y = round(lerp(q.py, q.y, al)), top = y - (q.look && q.look.man ? 27 * (q.look.k || 1) : (q.look && q.look.ht ? q.look.ht + 4 : 16) * (q.look ? q.look.k || 1 : 1)) - (q.fly ? 18 : 0);
     if (q.st === 'down') { if (typeof hDownMark === 'function' && q.a) hDownMark(c, x, y - 14, q.a.dn ? q.a.dn.t / hDownT() : 1); continue; }   // (the time: BALANCE_CONFIG.army.down, 80-wounds.js)
     if (q.hp < q.maxhp - .5 && !q.calm) { const w = q.mass > 1.5 ? 13 : 9, k = clamp(q.hp / q.maxhp, 0, 1); c.fillStyle = '#120d1f'; c.fillRect(x - (w >> 1) - 1, top - 1, w + 2, 3); c.fillStyle = q.team === 0 ? (k > .5 ? '#7fc97f' : k > .25 ? '#ffd35a' : '#ff6b6b') : '#e2483b'; c.fillRect(x - (w >> 1), top, max(1, round(w * k)), 1); }
-    if (q.flee > 0 || (q.team !== 0 && q.sq && q.sq.wb && q.sq.wb.st === 'retreat')) { const f = q.team !== 0; c.fillStyle = INK; c.fillRect(x + 2, top - (f ? 9 : 6), f ? 7 : 1, f ? 5 : 0); c.fillStyle = '#f4efe6'; c.fillRect(x + 3, top - (f ? 8 : 6), 1, f ? 7 : 5); c.fillRect(x + 4, top - (f ? 8 : 6), f ? 4 : 3, f ? 3 : 2); }   // (running: a white flag over them. A foe's is bigger, so a raider who gives it up, or a band that has broken, is plain to see: 3.2)
-    if (q.sq && q.sq.col && q.team === 0 && q !== u && (TOWN.cmdv || HARMY.wheel)) { c.fillStyle = q.sq.col; c.fillRect(x - 1, top - 4, 3, 2); c.fillRect(x, top - 2, 1, 1); }
-    if (q.mark > HU.t) { const b = (HU.t >> 3) & 1; c.fillStyle = '#ff6b6b'; c.fillRect(x - 4 - b, top - 5, 2, 1); c.fillRect(x + 3 + b, top - 5, 2, 1); c.fillRect(x - 4 - b, top - 5, 1, 2); c.fillRect(x + 4 + b, top - 5, 1, 2); }
+    // (no flags, squad colours or marks over heads: who is running, and from whom, is seen in how they move. 63-calm.js)
     if (q.onlineName) { c.save(); c.font = '6px monospace'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = '#120d1f'; c.fillText(q.onlineName, x, top - 2); c.fillStyle = '#fff1a8'; c.fillText(q.onlineName, x, top - 3); c.restore(); }
   }
-  hFolkMarks(c, al, x0, x1, y0, y1);   // (what each of your people is doing: 44-marks.js)
   hSiteBars(c, al, x0, x1, y0, y1);   // (what is going up, how far along, and the hands at it: 52-works.js)
   hGateMendDraw(c, x0, x1);   // (a gate being mended: how much of it stands, or what holds it: 91-builders.js)
-  hJobMarks(c);   // (5.4: UNWORKED over every yard and workshop with nobody at it: 92-people.js)
   hOrderBars(c, x0, x1, y0, y1);   // (what the forge is making, what is being cut and brewed)
   hConqDraw(c, x0, x1, y0, y1);   // (a banner going up over a place taken, the hearthfire leaping: 53-conquest.js)
-  hRaidOverDraw(c);   // (4.2, 4.12: what a raid makes for, and the hold at the fire: 7-raids.js)
-  hOddsMarks(c, al);   // (1.5 the odds over a band near you: up here, over the trees, the grass, the stones and the night, so nothing that stands covers its words. 66-odds.js)
-  // what you could do here
-  const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open && !HARMY.wheel && !(TOWN.ask && TOWN.ask.hold) && !hPromptHush(u, N)) {   /* (6.1: a question that holds the day has the screen: no prompt under its words) */ hPrompt(c, N.x, hPromptY(N), N.label, N.prog ? N.prog() : HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined, N.grey, N.held ? 0 : N.hold, hPromptSub(N)); }   // (6.7: a hold of another thing is said on the second line)
+  hRaidOverDraw(c);   // (4.12: the hold at the fire: 7-raids.js)
+  // (no UNWORKED over idle yards, no odds over a band, no words saying what could be done here: 63-calm.js. A piece of
+  // work held at (E) shows how far along it is, as a thin bar and no words)
+  const N = HWD.near, A = HWD.act; if (N && A && A.n === N.ref && u && !TOWN.cmdv && !UI.open) { const w = 16, bx = round(N.x - w / 2), by = round(N.y - (N.h || 22) - 6), f = round(w * clamp(A.t / A.of, 0, 1)); c.fillStyle = '#120d1f'; c.fillRect(bx - 1, by - 1, w + 2, 3); c.fillStyle = '#ffd35a'; c.fillRect(bx, by, f, 1); }
   hWornDraw(c);   // (what an old thing still says, faintly, to a warden who stands by it: 97-worn.js)
-// the warden's own mark, when the eye is elsewhere
-  if (u && TOWN.cmdv && !u.dead) { const x = round(lerp(u.px, u.x, al)), y = round(lerp(u.py, u.y, al)), b = round(sin(performance.now() / 260) * 1.5); c.fillStyle = '#120d1f'; c.fillRect(x - 3, y - 33 + b, 7, 3); c.fillRect(x - 2, y - 30 + b, 5, 1); c.fillRect(x - 1, y - 29 + b, 3, 1); c.fillStyle = '#ff8a3d'; c.fillRect(x - 2, y - 32 + b, 5, 1); c.fillRect(x - 1, y - 31 + b, 3, 1); c.fillRect(x, y - 30 + b, 1, 1); }
-}
-// where the prompt stands: over the thing, or under it while the banner's words would lie across it (68-messages.js)
+  // where the prompt stands: over the thing, or under it while the banner's words would lie across it (68-messages.js)
 function hPromptY(N) {
   const over = N.y - (N.h || 22) - 13 - (hPromptSub(N) ? 13 : 0), B = hBannerBox(VS.uw, VS.uh); if (!B || B[4] <= 0) return over;   // (6.7: room for the second line)
   const Z = TOWN.z || 2, k = Z / VS.ui, sy = (over - TOWN.vt) * k, sx = (N.x - TOWN.vl) * k, hw = (textW(N.label) + 24) / 2 * k;
@@ -181,6 +174,9 @@ function hPromptHush(u, N) {
   const r = BALANCE_CONFIG.view.hush.r; if (HWD.act && HWD.act.n === N.ref) return false;
   for (const q of HU.list) if (q.tgt === u && !q.calm && abs(q.x - u.x) < r && abs(q.y - u.y) < r && hAlive(q) && hFoeSide(q)) return true;
   return false;
+}
+// the warden's own mark, when the eye is elsewhere
+  if (u && TOWN.cmdv && !u.dead) { const x = round(lerp(u.px, u.x, al)), y = round(lerp(u.py, u.y, al)), b = round(sin(performance.now() / 260) * 1.5); c.fillStyle = '#120d1f'; c.fillRect(x - 3, y - 33 + b, 7, 3); c.fillRect(x - 2, y - 30 + b, 5, 1); c.fillRect(x - 1, y - 29 + b, 3, 1); c.fillStyle = '#ff8a3d'; c.fillRect(x - 2, y - 32 + b, 5, 1); c.fillRect(x - 1, y - 31 + b, 3, 1); c.fillRect(x, y - 30 + b, 1, 1); }
 }
 
 // ---------------- what can be gathered, marked (2.5) ----------------

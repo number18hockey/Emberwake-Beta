@@ -144,7 +144,7 @@ const worldProg = m => m.hearth ? worldTownProg(m) : (m.mode ? 'free forge' : m.
 const worldKind = m => m.hearth ? [HMODE_N[HMODE_K.indexOf(worldWayK(m))], HMODE_COL[worldWayK(m)]] : (m.land | 0) >= 4 && m.endless ? [traitsOf(m.seed).map(k => TRAITS[k].n.toLowerCase()).join(', '), '#6fb9c9']
   : [`${MODE_N[m.mode ? 1 : 0]} - ${m.endless ? (GEN_RANGE_N[m.size | 0] || 'Normal') + ' range' : SIZE_N[m.size | 0] || ''} - ${SHAPE_N[m.shape | 0] || ''}`, '#6a6485'];
 // (9.7: the forge is the title's NEW TOWN too: BACK goes back where it was opened from, the title or the list)
-function worldsNew() { MENU_PARENT.create = G.state === 'title' ? 'title' : 'worlds'; G.state = 'create'; Object.assign(FORM, { seed: rollSeed(), hmode: 0 }); UI.focus = null; KIT.sy.forge = 0; FORGE.t = -1e9; sfx('ui'); }
+function worldsNew() { MENU_PARENT.create = G.state === 'title' ? 'title' : 'worlds'; G.state = 'create'; Object.assign(FORM, { seed: rollSeed(), hmode: 0, hard: 1 }); UI.focus = null; KIT.sy.forge = 0; FORGE.t = -1e9; sfx('ui'); }
 function worldsPaste() { G.state = 'wpaste'; COOP.err = ''; G.worldNote = ''; sfx('ui'); }
 function worldsPlay(m) { if (!m) return; UI.confirm = null; const p = openWorld(m); if (m.hearth && p && p.then) p.then(() => { if (G.state === 'play' && typeof onlineUpdatePlayers === 'function') onlineUpdatePlayers(); }); sfx('quest', 0); }   // (a town, as CONTINUE opens it: 16-hearth/99-boot.js hearthOpen)
 function worldsSee(j) { const v = WORLDS.vis || 1; if (j < UI.scroll) UI.scroll = j; else if (j >= UI.scroll + v) UI.scroll = j - v + 1; }
@@ -240,7 +240,7 @@ const DARK_N = ['GENTLE', 'TRUE', 'CRUEL'], DARK_D = ['easy', 'normal', 'hard'];
 // THE DARK starts where the player's own setting is, but never below TRUE: forging a world never makes a CRUEL player's game gentler
 const darkPre = () => max(1, DARK_D.indexOf(SETTINGS.diff));
 // (9.7: a hearth town, as the title's NEW TOWN always made one, played the way its card says; how hard is already kept)
-function forgeGo() { UI.focus = null; HPEND.mode = HMODE_K[FORM.hmode | 0] || 'classic'; HPEND.carry = null; createWorld({ name: 'Hearthhold', seed: FORM.seed, size: 1, shape: 0, mode: 0, skin: G.skin | 0, hearth: 1 }); sfx('quest', 0); }
+function forgeGo() { UI.focus = null; HPEND.mode = HMODE_K[FORM.hmode | 0] || 'classic'; HPEND.carry = null; HPEND.hard = FORM.hard === 0 ? 0 : 1; createWorld({ name: 'Hearthhold', seed: FORM.seed, size: 1, shape: 0, mode: 0, skin: G.skin | 0, hearth: 1 }); sfx('quest', 0); }
 // ROLL throws 16 sparks off the seed box for 700 ms
 function forgeSparks(c) {
   const t = (performance.now() - FORGE.t) / 1000, ga = c.globalAlpha; if (t < 0 || t > .7) return;
@@ -290,7 +290,7 @@ function forgeRight(c, x, y, w) {
 const FORGE_GAP = 4;
 // a card's height at width w; two by two, every card as tall as the tallest, so the four stand square (in one column,
 // each its own)
-const forgeWayOwnH = (k, w) => 6 + 11 + (wrapC(HMODE_LINE[k], w - 12).length + wrapC(hModeChanges(k), w - 12).length) * 9 + 1 + 5;
+const forgeWayOwnH = (k, w) => 6 + 11 + wrapC(HMODE_LINE[k], w - 12).length * 9 + 5;   // (its name and its one line: what it changes, said in numbers, is left to finding out. 16-hearth/63-calm.js)
 const forgeWayW = (w, cols) => floor((w - FORGE_GAP * (cols - 1)) / cols);
 const forgeWayHs = (w, cols) => { const cw = forgeWayW(w, cols), H = HMODE_K.map(k => forgeWayOwnH(k, cw)), m = max(...H); return cols > 1 ? H.map(() => m) : H; };
 const forgeWaysH = (w, cols) => { const H = forgeWayHs(w, cols); let s = 0; for (let i = 0; i < H.length; i += cols) s += H[i] + FORGE_GAP; return s - FORGE_GAP; };
@@ -301,18 +301,20 @@ function forgeWays(c, x, y, w, cols) {
     krow(c, cx, cy, cw, ch, () => { FORM.hmode = i; sfx('ui'); }, { sel, tag: 'btn:way ' + k, hint: 'Play the new town as ' + (k === 'last' ? 'the' : 'a') + ' ' + HMODE_N[i].toLowerCase() + '.' });
     let yy = cy + 6; drawText(c, HMODE_N[i], cx + 6, yy, col); yy += 11;
     for (const l of wrapC(HMODE_LINE[k], cw - 12)) { drawText(c, l, cx + 6, yy, sel ? '#fff' : '#d8d4e6'); yy += 9; }
-    yy += 1; for (const l of wrapC(hModeChanges(k), cw - 12)) { drawText(c, l, cx + 6, yy, sel ? col : '#8b8fa3'); yy += 9; }
     if (i % cols === cols - 1) cy += ch + FORGE_GAP;
   });
   return cy - FORGE_GAP - y;
 }
 // how hard: EASY, NORMAL, HARD, and what the chosen one means under it (the longest of the three is room kept)
-const forgeDarkH = w => 10 + KIT.sizes.sm + 4 + max(...HDIFF_K.map(k => wrapC(HDIFF_D[k], w).length)) * 9;
+const forgeDarkH = w => (10 + KIT.sizes.sm) * 2 + 6;   // (how hard, and how many lives: two rows of buttons, nothing said under them)
 function forgeDark(c, x, y, w) {
   const k = hDiffNext(), N = HDIFF_K.map(q => HDIFF_N[q]);
   drawText(c, 'DIFFICULTY', x, y, '#b9bdd0');
   ksegment(c, x, y + 10, w, N, HDIFF_N[k], s => { SETTINGS.hdiff = HDIFF_K[N.indexOf(s)]; saveSettings(); }, { hints: HDIFF_K.map(q => 'A new town is ' + HDIFF_N[q] + ': ' + HDIFF_D[q] + '.') });
-  wrapC(HDIFF_D[k], w).forEach((l, i) => drawText(c, l, x, y + 10 + KIT.sizes.sm + 4 + i * 9, HDIFF_COL[k]));
+  // (LIVES: a new world is hardcore, one life and then it is gone, unless UNLIMITED is chosen. Never changed after: 16-hearth/63-calm.js)
+  const ly = y + 10 + KIT.sizes.sm + 6, L = ['HARDCORE', 'UNLIMITED'];
+  drawText(c, 'LIVES', x, ly, '#b9bdd0');
+  ksegment(c, x, ly + 10, w, L, L[FORM.hard === 0 ? 1 : 0], s => { FORM.hard = s === 'UNLIMITED' ? 0 : 1; }, { hints: ['One life. Fall, and the world is gone.', 'Fall, and you wake up again.'] });
 }
 // the land: its seed (ROLL for another), and the names of what it is, glowing a moment after a ROLL; each name's tip says
 // what it does

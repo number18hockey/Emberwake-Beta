@@ -22,7 +22,7 @@ t.check('after the first soldier, the next goal is SCOUT THE COUNTRY: the war ta
 t.key('KeyM'); t.key('Tab'); t.js("render(1); render(1)")   # (M opens the map; the war table is one tab over: 97-map.js)
 o = t.js("[UI.open, hearthSpeed()]")
 got = t.js(DRAWN)
-t.check('M opens the war table, and the day waits while you look', o == ['wartable', 0] and any('the day waits while you look' in s for s in got), [o, [s for s in got if 'day' in s][:3]])
+t.check('M opens the war table, and the day waits while you look (nothing written to say so: kept plain)', o == ['wartable', 0] and not any('the day waits while you look' in s for s in got), [o, [s for s in got if 'day' in s][:3]])
 reg = t.js("(() => { const h = HC.regs.find(R => R.home), R = HC.regs.find(R => !HS.seen[R.id] && Math.abs(R.i - h.i) + Math.abs(R.j - h.j) === 1); return [R.id, R.i, R.j, R.name]; })()")
 bx = t.js("(() => { const h = HITS.find(q => q.tag === 'btn:board'), r = cv.getBoundingClientRect(), k = r.width / cv.width * VS.ui; return [r.left + h.x * k, r.top + h.y * k, h.w * k, h.h * k, HREG.cols, HREG.rows]; })()")
 t.click(bx[0] + bx[2] * (reg[1] + .5) / bx[4], bx[1] + bx[3] * (reg[2] + .5) / bx[5]); t.js("render(1); render(1)")

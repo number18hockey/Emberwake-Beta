@@ -7,7 +7,9 @@
 //    SPACE           roll out from under it                         E (or F)        whatever can be done here: hold it to work
 //    H               a salve                                        G               a fire pot, thrown where you look
 //  What you gather goes into your pack (HS.pack) and is the town's once you carry it home to the fire or a store.
-//  Fall, and you wake somewhere safe, weary until dawn (64-waking.js); the pack lies where you fell until you go back for it.
+//  Fall, and that life is over (63-calm.js): a hardcore world is gone with it; in a normal one you wake somewhere safe,
+//  weary until dawn (64-waking.js), and the pack lies where you fell until you go back for it. In deep water you swim
+//  (66-lands.js).
 //    HWD        the warden's moment (never saved)                    hWardenTick     a tick of all this
 //    hNearScan what could be done from where you stand (HWD.near)    hWorldClick     a press on the world itself
 // ============================================================
@@ -21,7 +23,7 @@ const HGEAR_S = { n: 'A SHIELD', c: [10, 0, 4], forge: 1 }, HGEAR_SALVE = { n: '
 const HNODE = {
   log: { res: 'wood', per: 4, of: 3, t: 44, lab: 'cut wood', snd: 'chop', back: 3 }, stone: { res: 'stone', per: 3, of: 3, t: 52, lab: 'break stone', snd: 'mine', back: 4 },
   berry: { res: 'food', per: 3, of: 2, t: 30, lab: 'pick berries', snd: 'pickup', back: 2 }, wreck: { res: 'iron', per: 2, of: 2, t: 58, lab: 'search the wreck', snd: 'clink', back: 0, also: ['wood', 3] },
-  ore: { res: 'ore', per: 3, of: 3, t: 66, lab: 'dig ore', snd: 'mine', back: 6 }, shard: { res: 'ember', per: 2, of: 2, t: 60, lab: 'take the ember', snd: 'ting', back: 8 },
+  ore: { res: 'ore', per: 3, of: 3, t: 66, lab: 'dig ore', snd: 'mine', back: 6, tool: 1 }, shard: { res: 'ember', per: 2, of: 2, t: 60, lab: 'take the ember', snd: 'ting', back: 8 },   // (tool: the tools ore wants at least, HTOOL: a pickaxe of iron)
   crystal: { res: 'crystal', per: 1, of: 2, t: 96, lab: 'cut the crystal', snd: 'ting', back: 12, hard: 1 }   // (hard: only steel tools cut it, or what the council knows of it)
 };
 const hCrystalOk = () => (HS.gear.t | 0) >= 2 || hTech('crystal');
@@ -109,6 +111,7 @@ function hCmdBrain(u) {
   const g = canFight && free && !wheel && mouse.r && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; hBreathOut(u); } else u.guard = 0;
   if (mv && (keys.ShiftLeft || keys.ShiftRight) && u.stam <= 4) HFEEL.noBreath = G.time;   // (no breath left to run on: the bar says so)
   if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = u.guard ? .42 : run ? 1.32 * hWearyK('run') : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
+  if (HSWIM.in) { u.guard = 0; HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }   // (swimming: nothing in hand, nothing but keeping afloat. 66-lands.js)
   if (!free || wheel) { HWD.hold = 0; return; }
   if (!canFight) { HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }
   // the roll: the way you are going, or away from where you look (asked for in the middle of a blow, it waits for
@@ -125,7 +128,7 @@ function hCmdBrain(u) {
     u.hitMul = fin ? 1.8 : 1; u.cleave = fin ? 3 : 2; u.fast = fin ? 1.15 : .8; u.rch = fin ? 3 : 0; hAttack(u, u.aim === undefined ? u.ang : u.aim, null); if (fin) u.dash = [cos(u.aa) * 1.6, sin(u.aa) * 1.6, 6];
   }
   if (pressed[HKEY.salve]) hUseSalve(); if (canBuild && pressed[HKEY.pot]) hThrowPot(); if (pressed.Digit5) hThrowStone();   // (5: a stone, always to hand. 72-breath.js. 1 to 4 and 0 choose squads)
-  if (canBuild) hWitchKeys(u);   // (Z X C V: the spells to hand, 28-witch.js)
+  // (there are no spells to cast: the witch's ways are gone from the game, 28-witch.js and 75-spells.js stand unused)
 }
 function hCmdHurt(u, a, dmg, blocked) { if (!blocked && dmg > 0) { G.flash = max(G.flash, .22); G.flashCol = '190,40,40'; const A = HWD.act; if (A && A.tough && !A.hits) A.hits = 1; else HWD.act = null; } }   // (2.11: a tough hold, the waystone's, takes one hit and goes on; the second breaks it)
 function hCmdFall(u, by) { u.st = 'down'; u.hp = 0; u.guard = 0; HWD.fall = 1; HWD.act = null; hFallNote(u, by); sfx('die', 0); G.shake = 6; hSay('You are down.', '#ff6b6b'); return true; }
@@ -163,7 +166,7 @@ function hNearScan() {
   // one of yours, down: nothing matters more
   if (typeof hDownNear === 'function') hDownNear(put);
   if (S.drop) put(S.drop.x, S.drop.y, 22, { label: 'take up your pack', ref: S.drop, act: () => { for (const r of HRES) hPackAdd(r, S.drop.pack[r] | 0); S.drop = null; sfx('pickup', 0); hSay('You have your pack again.', '#7ddc6f'); } }, -8);
-  const GR = BALANCE_CONFIG.gather.reach; for (const n of HC.nodes) { if (n.cz || abs(n.x - u.x) > GR || abs(n.y - u.y) > GR) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, GR, { label: 'crystal: only steel tools cut it', ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, GR, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k * hGatherK()), w: 8, h: 16, gather: true, act: () => hNodeTake(n) }, -4); }   // (hGatherK: bog-iron tools, 60-explore.js)
+  const GR = BALANCE_CONFIG.gather.reach; for (const n of HC.nodes) { if (n.cz || abs(n.x - u.x) > GR || abs(n.y - u.y) > GR) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].tool && (HS.gear.t | 0) < HNODE[n.k].tool) { put(n.x, n.y, GR, { label: 'it wants a pickaxe', ref: n, w: 8, h: 16, act: () => { sfx('deny'); } }); continue; } if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, GR, { label: 'crystal: only steel tools cut it', ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, GR, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k * hGatherK()), w: 8, h: 16, gather: true, act: () => hNodeTake(n) }, -4); }   // (hGatherK: bog-iron tools, 60-explore.js)
   if (hAtHome(u.x) && abs(u.y - 184) < 110) {
     for (const key in S.lots) { const L = S.lots[key]; if (!L.fire) continue; const r = hLotRect(key); put(r[0] + r[2] / 2, r[1] + r[3] + 4, 40, { label: 'beat out the fire', ref: L, hold: 70, h: 30, urgent: 1, act: () => { hPutOut(key, 'You'); } }, -20); }
     for (const f of S.folk) if (!f.out && !f.in) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hFolkTalk(f) }, 6);

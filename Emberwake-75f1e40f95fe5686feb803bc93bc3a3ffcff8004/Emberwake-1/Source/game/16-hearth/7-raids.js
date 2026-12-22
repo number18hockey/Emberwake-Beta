@@ -496,7 +496,7 @@ function hReport(title, col, lines, wait) {
   if (!TOWN.report) TOWN.report = Rp; else if (Q.length < 6) Q.push(Rp); else { const L = Q[Q.length - 1]; L.lines = L.lines.concat([[hTitleLow(title), col]], Rp.lines).slice(0, 16); }
 }
 function hRaidEnd(R) {
-  const S = HS, rv = S.rivals[R.ri], won = !R.sacked && !R.paid && (R.dead >= R.n0 * .5 || R.routed || R.fled < 1), L = R.log, iron = round(R.dead * 2 * hVocK('spoils')), emb = round((R.dead + (R.cap && R.cap.dead ? 5 : 0)) * hVocK('spoils'));   // (a lord's men strip the field the cleaner: 61-modes.js)
+  const S = HS, rv = S.rivals[R.ri], won = !R.sacked && !R.paid && (R.dead >= R.n0 * .5 || R.routed || R.fled < 1), L = R.log, iron = round(R.dead * 2 * hVocK('spoils')), emb = round((R.dead + (R.cap && R.cap.dead ? 5 : 0)) * hVocK('spoils'));   // (a great fire's men strip the field the cleaner: 61-modes.js)
   for (const a of S.army.slice()) if (a.dn) hDownEnd(a, Math.random() < (won ? .92 : .45), false, !won);   // (the field is quiet now: whoever still lies on it is seen to, abed as long as the fight went: 80-wounds.js)
   hWoundsSettle(R, won);   // (4.4: whoever was carried home while it could still be won lies abed the longer if it was not)
   if (R.called) { S.raid = null; R.st = 'end'; hRaidAfter(R, rv, false); if (R.seen) { hSay(rv.n + "'s people turn for home. The peace holds.", '#7ddc6f', { imp: 1 }); hNews(hRaidNews(R, rv, 'called'), '#7ddc6f', null, R.news); } G.dirty = true; return; }   // (called home by a peace made while they were on the road)
@@ -610,6 +610,7 @@ function hRivalClears(r) {
 function hTruceBreak(r) { if (!r.truce) return; r.truce = 0; delete HU.truce[3 + HS.rivals.indexOf(r)]; r.grudge += 3; hRelWhy(r, 'you broke the peace'); hSay('You have broken the peace with ' + r.n + ' of ' + r.hold + '. It will be remembered.', '#ff6b6b'); hNews('You broke the peace with ' + r.n + ' of ' + r.hold + '.', '#ff6b6b'); G.dirty = true; }
 // a rider comes (63-director.js hEnvoyTick): the cards are built there (4.10). R: the band it rides ahead of, if any
 function hEnvoy(r, kind, R) {
+  if (!hQuestOn() && kind !== 'terms' && kind !== 'debt') return;   // (with quest popups off no rider comes to stop the game and ask: a band just comes on, and nothing is offered. The answer to terms you asked for, and a debt you agreed to, still come. 63-calm.js)
   if (kind === 'terms') return hTermsAnswer(r);   // (the answer to ASK FOR TERMS)
   if (kind === 'yield') return hRiderYield(r);   // (9.6: their lord abed, their steward yields the hall: 89-peace.js)
   if (kind !== 'debt' && hHeartGone(r)) return hRiderHeart(r, R);   // (9.6: a lord carried off three times: whatever the rider came for, a long peace or tribute)
@@ -633,26 +634,18 @@ const hLand = () => HS.rivals.filter(r => r.out).length;
 
 // ---------------- the interface (called by 8-panels.js) ----------------
 // the strip under the stock: a raid seen on the road, or one going on
+// (kept plain, 63-calm.js: nothing while all is quiet or while nothing has been heard yet; once a raid is called, two
+// skulls and how long until it comes, then how many are left, and the bar of the hold at the fire. No words: the way
+// home from far off is in the pause menu, 64-waking.js)
 function hRaidHud(c, y) {
-  const S = HS, R = S && S.raid; if (!R) return hQuietHud(c, y); /* (1.7: 'raids: quiet for now', and why: 63-director.js) */ const uw = VS.uw, rv = S.rivals[R.ri];
-  if (R.st === 'march' && !R.seen) {   // (4.1: never hidden altogether. Not yet heard: something on the road it is really on, and no more)
-    const s = 'SOMETHING ON ' + hRaidRoad(R).toUpperCase(), w = textW(s) + 16, x = hTopMid(w + 8) + 4;
-    hPlate(c, x - 4, y, w + 8, 13, 'hud', '#a0605a'); textC(c, s, x + w / 2, y + 3, '#e0b8a8', 1, textS);
-    if (inR(x, y, w, 13)) TOWN.tip = [['SOMETHING ON THE ROAD', '#ff9a8a', HUI_IC.skull], ['the dogs have it, and the birds: something is coming. the horn sounds once it is near', HUI.paper], [hWatchLv() ? 'the watch will call it, and say who, and how many' : 'a watchtower would call it sooner, and say who and how many', HUI.dim]];
-    return 16;
-  }
-  const warn = R.st === 'march', left = warn ? ceil(hRaidEta1(R)) : 0, tower = hWatchLv() > 0;
+  const S = HS, R = S && S.raid; if (!R || (R.st === 'march' && !R.seen)) return 0;
+  const warn = R.st === 'march', left = warn ? ceil(hRaidEta1(R)) : 0;
   let n = 0; if (R.net) n = R.nLeft | 0; /* (told by the host: 98-together.js) */ else if (!warn) { for (const u of R.units) if (!u.dead && !u.gone && !u.rout) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; }   // (4.15: those running for the road are gone already)
-  const cap = R.net ? (R.capNet && R.capNet !== rv.n ? R.capNet.toUpperCase() : '') : R.cap && hAlive(R.cap) && R.capN && R.capN !== rv.n ? R.capN.toUpperCase() : '', lead = R.net ? R.leadNet : R.cap && hAlive(R.cap) && R.cap.lordU;   // (3.9: who leads them, by name)
-  const road = (R.road || hRaidRoad(R)).toUpperCase(), s = warn ? (tower ? (hLordUp(rv) ? rv.n : rv.n + "'s men").toUpperCase() + ', ' + R.n0 + ' STRONG, ON ' : 'RAID ON ') + road + '  ' + floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : R.routed ? rv.n.toUpperCase() + "'S PEOPLE ARE RUNNING" + (n ? ': ' + n + ' STILL ON THE FIELD' : '') : (tower || lead ? rv.n.toUpperCase() + (lead ? ' IN PERSON' : '') + ': ' : 'RAID: ') + n + ' LEFT' + (cap ? ', LED BY ' + cap : ''), w = textW(s) + 20, x = hTopMid(w + 16) + 8, pulse = warn && (G.time >> 4) & 1;   // (x: in the middle, or clear of the task at hand where its words are long: 8-panels.js)
-  const K = BALANCE_CONFIG.raid.sack, hold = !warn && R.hold > 0 && !R.sacked ? clamp(R.hold / K.hold, 0, 1) : 0, hh = hold ? 21 : 14;   // (4.12: the hold at the fire, a thick bar of its own under the words)
+  const s = warn ? floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : String(n), w = textW(s) + 20, x = hTopMid(w + 16) + 8, pulse = warn && (G.time >> 4) & 1;   // (x: in the middle, or clear of the task at hand: 8-panels.js)
+  const K = BALANCE_CONFIG.raid.sack, hold = !warn && R.hold > 0 && !R.sacked ? clamp(R.hold / K.hold, 0, 1) : 0, hh = hold ? 21 : 14;   // (4.12: the hold at the fire, a thick bar of its own under the count)
   hPlate(c, x - 8, y, w + 16, hh, 'hud', '#ff6b6b'); if (pulse || (hold > .5 && (G.time >> 3) & 1)) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 8, y, w + 16, hh); }
   c.drawImage(HUI_IC.skull, x - 3, y + 3); c.drawImage(HUI_IC.skull, x + w - 5, y + 3); textC(c, s, x + w / 2, y + 4, '#ffd9c0', 1, textS);
-  if (hold) { hBar(c, x + 4, y + 13, w - 8, 5, hold, hold > .8 ? '#ff4a3a' : '#ff6b6b', { dark: '#5c1e1a' }); for (const a of BALANCE_CONFIG.raid.alert.at) { c.fillStyle = '#ffd9c0'; c.fillRect(x + 4 + round((w - 8) * a), y + 12, 1, 7); } if (inR(x, y, w, hh)) TOWN.tip = [['THEY ARE AT THE HEARTH: ' + round(hold * 100) + '%', '#ff6b6b', HUI_IC.skull], ['drive them off it before the bar fills, or it is sacked', HUI.paper], ['a sack takes a third of the store, puts the fire out, and guts a building', HUI.dim]]; }
-  else if (warn && inR(x, y, w, 14)) TOWN.tip = [['A RAID IS COMING', '#ff6b6b', HUI_IC.skull], [tower ? 'the watch saw them: ' + R.n0 + ' of them, ' + hStrWord(rv) : 'a watchtower would say who, and how many, and sooner', HUI.paper], ['making for ' + (R.two ? 'both gates' : 'the ' + hSideW(R.side) + ' gate') + ', down ' + (R.road || hRaidRoad(R)), HUI.paper], ['shut the gates, man the posts, call the squads home', HUI.dim]];
-  else if (!warn && inR(x, y, w, 14)) TOWN.tip = [[R.routed ? 'THEY ARE BREAKING' : 'A RAID IS ON', '#ff6b6b', HUI_IC.skull], [R.routed ? 'they run for the road, and fight nobody on the way' : (R.aims && R.aims.length ? 'they make for ' + R.aims.join(', ') : 'they are at your gate'), HUI.paper], ['the day runs no faster than 1x while it lasts', HUI.dim]];
-  // far from home: the way back, right there (64-waking.js)
-  if (hRaidFar() && !TOWN.ask) { const n = hHomeCost(), t = 'RETURN TO THE HEARTH' + (n ? ' (' + n + ' FOOD)' : ''), bw = textW(t) + 18; hBtn(c, round((uw - bw) / 2), y + hh + 3, bw, 14, t, () => { hReturnHome(); }, { main: 1, tag: 'btn:RETURN TO THE HEARTH', tip: [['RETURN TO THE HEARTH', HUI.gold], [hHomeHint(), HUI.paper], ['you arrive in ' + hKeepNm() + ', or clear of them', HUI.dim]] }); return hh + 22; }
+  if (hold) { hBar(c, x + 4, y + 13, w - 8, 5, hold, hold > .8 ? '#ff4a3a' : '#ff6b6b', { dark: '#5c1e1a' }); for (const a of BALANCE_CONFIG.raid.alert.at) { c.fillStyle = '#ffd9c0'; c.fillRect(x + 4 + round((w - 8) * a), y + 12, 1, 7); } }
   return hh + 4;
 }
 // (4.1) the bell rings, wherever the warden is, once a raid is called and the first of them is raid.warn.bell seconds off
@@ -674,16 +667,11 @@ function hRaidMini(c, P, inb, b) {
 // hold at the fire, an arc that fills as they stand there, with its share in words (14-view.js hOverDraw)
 function hRaidOverDraw(c) {
   const R = HS && HS.raid; if (!R) return; const t = HU.t, A = BALANCE_CONFIG.raid.alert;
-  for (const q of R.sq) {
-    const W = q.wb; if (!W || !W.goal || !W.aimT || t - W.aimT > 300 || !q.n) continue; const [x, y] = W.goal, k = (t - W.aimT) / 300, r = 14 + 4 * sin(t / 6);
-    c.globalAlpha = 1 - k * k; c.strokeStyle = '#ff6b6b'; c.lineWidth = 1; c.beginPath(); c.arc(round(x) + .5, round(y) + .5, r, 0, PI * 2); c.stroke();
-    textC(c, 'THEY MAKE FOR ' + (W.aim || 'the hearth').toUpperCase(), round(x), round(y - r - 10), '#ffd9c0', 1, textS); c.globalAlpha = 1;
-  }
+  // (no ring and no words at what each band makes for: where they go is seen by watching them. 63-calm.js)
   if (R.hold > 0 && !R.sacked && R.st === 'on') {
     const k = clamp(R.hold / BALANCE_CONFIG.raid.sack.hold, 0, 1), x = hMid(), y = HPLAN.fire + 4, r = 26, hot = k > A.at[1], b = (t >> (hot ? 2 : 3)) & 1;
     c.lineWidth = 3; c.strokeStyle = 'rgba(18,13,31,.7)'; c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.stroke();
-    c.strokeStyle = hot && b ? '#ffd35a' : '#ff4a3a'; c.beginPath(); c.arc(x, y, r, -PI / 2, -PI / 2 + PI * 2 * k); c.stroke(); c.lineWidth = 1;
-    textC(c, 'THE HEARTH ' + round(k * 100) + '%', x, y - r - 12, hot && b ? '#ffd35a' : '#ff9a8a', 1, textS);
+    c.strokeStyle = hot && b ? '#ffd35a' : '#ff4a3a'; c.beginPath(); c.arc(x, y, r, -PI / 2, -PI / 2 + PI * 2 * k); c.stroke(); c.lineWidth = 1;   // (the arc alone: no words. 63-calm.js)
   }
 }
 // a road's end chosen: its wall and gate

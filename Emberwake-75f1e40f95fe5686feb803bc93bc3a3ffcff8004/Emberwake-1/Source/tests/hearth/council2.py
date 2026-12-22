@@ -19,7 +19,7 @@ POOR = "Object.assign(HS.stock, { wood: 7, stone: 3, iron: 2, planks: 0, blocks:
 # (a point of the world on the page)
 AT = "(([x, y]) => [Math.round((x - TOWN.vl) * TOWN.z), Math.round((y - TOWN.vt) * TOWN.z)])"
 
-t = Town()
+t = Town(pov='free')   # (the view leans after what it follows, and back: the point of view FREE, as the settings set it. 82-camera.js)
 t.grow(); t.step(30)
 # (a council hall, a field far down the south side, a prospect pit; the town past its first minutes, so a toast has room)
 t.js("""(() => { HS.fire = 5; HS.fuel = 1; G.played = 1e6; for (const r of HS.rivals) hTruce(r, 60);

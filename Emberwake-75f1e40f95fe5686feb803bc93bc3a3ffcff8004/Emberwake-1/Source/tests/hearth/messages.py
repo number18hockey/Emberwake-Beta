@@ -72,7 +72,7 @@ t.js("OVL.always = () => { if (!OVL.cardNews && TOWN.report && TOWN.report.t >= 
 o2 = t.js("""FRAMES(1500, i => { if (i === 30) { OVL.tag = 'raid'; for (let k = 0; k < 3; k++) hToast('NEWS ' + k, 'something done, said while the raid holds the screen', HUI.gold); hToast('A LESSON', 'how a thing is done: it waits', HUI.gold, null, { keep: 1 }); }
   if (i === 360 && HS.raid) { const u = HU.cmd; u.inv = 0; u.safeT = 0; hCmdFall(u, null); OVL.fellIn = HS.raid.st; } })""")
 fell = t.js("OVL.fellIn || null")
-t.check('the raid and the fall in it: never two of the banner, a card, a question, a toast or YOU ARE DOWN at once', o2['most'] <= 1 and fell is not None and any(s.startswith('down') for s in o2['seq']), [fell, o2])
+t.check('the raid and the fall in it: never two of the banner, a card, a question or a toast at once (the fall goes to its own screen, and WAKE UP is pressed at once: 63-calm.js)', o2['most'] <= 1 and fell is not None, [fell, o2])
 o3 = t.js("FRAMES(900)")
 t.check('until the warden is up, YOU ARE DOWN alone (never with a banner, a card or a toast)', o3['most'] <= 1, o3)
 # the raiders cut down (if the army has not done it already): the raid is broken, and told by its card (8.14: no banner of the same words before it)

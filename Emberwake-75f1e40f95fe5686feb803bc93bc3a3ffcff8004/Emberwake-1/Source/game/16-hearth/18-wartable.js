@@ -513,8 +513,7 @@ function hTableNews(c, x, y, w, h) {
 function drawWarTable(c) {
   const S = HS, C = HC; if (!S || !C.k || !HU.cmd) { closeUI(); return; } const uw = VS.uw, uh = VS.uh, T = HWT; T.t++; TOWN.tip = null;
   c.fillStyle = 'rgba(8,6,14,.82)'; c.fillRect(0, 0, uw, uh); hPlate(c, 3, 3, uw - 6, uh - 6, 'panel'); const tx = hBoardTabs(c); if (!mobileDevice) hBtn(c, uw - 19, 5, 12, 10, 'x', hBoardClose, { tag: 'btn:close board' });   // (the map and the war table, one tab each: 97-map.js. A touch screen has its own CLOSE in that corner)
-  { const pw = hPausedMark(c, tx + 2, 4, 'the day waits while you look') + 4;   // (8.12: the one PAUSED mark, by the tabs: 83-holds.js)
-    const s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase() + ': the day waits while you look', rx = mobileDevice ? 72 : 24; if (textW(s) < uw - tx - pw - 8 - rx) drawText(c, s, uw - rx - textW(s), 5, '#8b8fa3'); }
+  // (kept plain, 63-calm.js: no PAUSED mark by the tabs and no line saying the day waits. It does wait: 83-holds.js)
   if (T.tab !== 'table') { hMapPage(c, uw, uh); if (TOWN.tip) hTipDraw(c, TOWN.tip); return; }
   const small = uw < 600 || uh < 320, nh = hNextDraw(c, 9, 18, uw);   // (9.9: the next raid, the next blood moon, the rift, under the tabs: 85-moon.js)
   if (small) {   // a small screen: the board alone; the chosen place lies over the foot of it

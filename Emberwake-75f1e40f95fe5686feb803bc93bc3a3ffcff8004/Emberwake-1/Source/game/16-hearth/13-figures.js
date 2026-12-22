@@ -128,14 +128,16 @@ function hFrameOf(u) {
   return ['i', ((HU.t + u.id * 7) >> 5) & 1];
 }
 function hUnitDraw(c, u, x, y, ghost) {
-  const L = u.look; if (!L) return; const fr = hFrameOf(u), s = hFigure(L, fr[0], fr[1], u.flash > 2 && !u.dead), X = round(x), up = u.fly ? 18 + sin((HU.t + u.id * 9) * .05) * 2 : 0, Y = round(y - up);
+  if (u === HU.cmd && HSWIM.in && !HSWIM.dr) { hSwimDraw(c, u, x, y, ghost); return; }   // (swimming: only what is above the water is seen. 66-lands.js)
+  const L = u.look; if (!L) return;
+  if (u.fly && !ghost) { const d = atan2(sin(u.ang - (u.dang === undefined ? u.ang : u.dang)), cos(u.ang - (u.dang === undefined ? u.ang : u.dang))); u.dang = (u.dang === undefined ? u.ang : u.dang) + d * .12; }   // (a bird turns smoothly, whatever its mind does from one tick to the next)
+  const fr = hFrameOf(u), s = hFigure(L, fr[0], fr[1], u.flash > 2 && !u.dead), X = round(x), up = u.fly ? 18 + sin((HU.t + u.id * 9) * .05) * 2 : 0, Y = round(y - up);
   const veil = (u.lurk || u.ghost) && !u.dead ? hVeil(u) : 1;   // (a pack lying up in the trees, a wraith: 30-bestiary.js)
   if (ghost) c.globalAlpha = ghost * veil; else if (u.dead && u.deadT > 1300) c.globalAlpha = max(0, 1 - (u.deadT - 1300) / 200); else if (veil < 1) c.globalAlpha = veil;
   // the shadow
   if (!u.dead && !ghost) { c.fillStyle = 'rgba(10,7,20,.26)'; const w = u.fly ? 4 : round(u.r * 1.2 * (L.man ? 1 : 1.5)); c.fillRect(X - w, round(y) - 1, w * 2 + 1, 2); c.fillRect(X - w + 1, round(y) - 2, w * 2 - 1, 4); }
-  if (!ghost) hFoeRim(c, u, X, y);   // (a red ring under every foe: 74-sight.js)
   const cr = u.crouch && !u.dead ? hCrouchK(u) : 0;   // (a beast about to dart: low and wide, 71-danger.js)
-  if (u.fly) { c.save(); c.translate(X, Y); c.rotate(u.ang); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
+  if (u.fly) { c.save(); c.translate(X, Y); c.rotate(u.dang === undefined ? u.ang : u.dang); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
   else if (u.face < 0 || cr) { c.save(); c.translate(X, Y); c.scale((u.face < 0 ? -1 : 1) * (1 + cr * .12), 1 - cr * .26); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
   else c.drawImage(s.cv, X - s.ox, Y - s.oy);
   if (u === HU.cmd && !ghost && !u.dead) hPackFrameDraw(c, u, X, Y);   // (5.9: PACK FRAMES, on your back: 96-seen.js)

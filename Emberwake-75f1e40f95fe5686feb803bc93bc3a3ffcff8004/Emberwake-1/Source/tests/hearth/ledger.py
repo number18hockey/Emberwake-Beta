@@ -1,6 +1,6 @@
-# The ledger and the dock (game/16-hearth/35-ledger.js): one window for all that the town is, in six tabs.
-# Checked here: each tab's key opens it and the same key shuts it; the dock along the foot has a button for each tab and
-# the war table, and REALM once there is a realm, each with its key over its corner, and a press on one opens its tab;
+# The ledger (game/16-hearth/35-ledger.js): one window for all that the town is, in six tabs.
+# Checked here: each tab's key opens it and the same key shuts it; there is no dock of buttons along the foot (the tabs
+# are on their keys), and the task at hand is written up only with quest popups on;
 # a building chosen in BUILD is in hand with its ghost on the ground, and a press puts it down where the ghost is green (not
 # where it is red, and the tip says why), Escape puts it away, and one dragged out of the ledger stands where it is let go; the price under the pointer is marked along the
 # top bar; the task at hand is a press away from QUESTS; the news down the left keeps three lines and the chronicle keeps
@@ -10,7 +10,7 @@ import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
 
-t = Town()
+t = Town(quests=False)   # (the plain game, as a new player finds it: quest popups off)
 t.step(60); t.grow(); t.js("HS.nextRaid = 1e9; G.clock = .3; HS.fire = 5; HUI.toasts.length = 0; Object.assign(HS.stock, { wood: 300, stone: 300 })"); t.step(120)
 t.pg.mouse.move(640, 250); t.js("render(1); render(1)")
 
@@ -28,22 +28,18 @@ t.key('KeyM'); t.step(2)
 t.check('M goes straight from the ledger to the board, on its map (6.8: the war table is one tab over)', t.js("UI.open") == 'wartable' and t.js("HWT.tab") in ('map', 0), [t.js("UI.open"), t.js("HWT.tab")])
 t.key('KeyM'); t.step(2)
 
-# ---------------- the dock ----------------
+# ---------------- no dock; the task at hand only with quest popups on ----------------
 t.js("render(1); render(1)")
 dock = [q for q in t.tags() if q[0].startswith('btn:dock ')]
-t.check('the dock has a button for each tab, the war table and the realm', sorted(q[0][9:] for q in dock) == sorted(['build', 'town', 'army', 'forge', 'upgrades', 'quests', 'map', 'realm']), [q[0] for q in dock])
-w, h = t.js("[innerWidth, innerHeight]")
-t.check('all of it along the foot of the screen, clear of your wounds at the left', all(q[2] > h * .85 and q[1] > 172 * 2 and q[1] < w for q in dock), dock)
-at = [q for q in dock if q[0] == 'btn:dock forge']
-t.pg.mouse.move(at[0][1], at[0][2]); t.click(at[0][1], at[0][2])
-t.check('a press on one opens its tab', t.js("[UI.open, HLED.tab]") == ['town', 'forge'], t.js("[UI.open, HLED.tab]"))
-t.js("closeUI(); render(1); render(1)")
+t.check('there is no dock of buttons along the foot of the screen: the tabs are on their keys (16-hearth/63-calm.js)', dock == [], [q[0] for q in dock])
+t.check('nor is the task at hand written up while quest popups are off', not any(q[0] == 'btn:quest' for q in t.tags()))
+t.js("SETTINGS.hQuest = true; closeUI(); render(1); render(1)")
 at = [q for q in t.tags() if q[0] == 'btn:quest']
 if at:
     t.pg.mouse.move(at[0][1], at[0][2]); t.click(at[0][1], at[0][2])
-t.check('the task at hand, at the top left, is a press away from QUESTS', bool(at) and t.js("[UI.open, HLED.tab, HLED.sec.quests]") == ['town', 'quests', 'now'], [bool(at), t.js("[UI.open, HLED.tab]")])
+t.check('with them on, the task at hand, at the top left, is a press away from QUESTS', bool(at) and t.js("[UI.open, HLED.tab, HLED.sec.quests]") == ['town', 'quests', 'now'], [bool(at), t.js("[UI.open, HLED.tab]")])
 t.shot('hearth_ledger_quests.png')
-t.js("closeUI()")
+t.js("closeUI(); SETTINGS.hQuest = false")
 
 # ---------------- laying a building out ----------------
 # (home, east of the fire: open land on both sides of the road)

@@ -117,9 +117,8 @@ function hSiteBars(c, al, x0, x1, y0, y1) {
     if (!qi) { c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x, top, max(1, round(w * clamp(L.b, 0, 1))), 1); }
     // the hands at it: a pip for each of the town's people, a bright one for the warden
     let px = x + w + 3; for (let i = 0; i < n; i++, px += 3) { c.fillStyle = '#120d1f'; c.fillRect(px - 1, top - 1, 4, 4); c.fillStyle = HUI.paper; c.fillRect(px, top, 2, 2); }
-    if (wd) { c.fillStyle = '#120d1f'; c.fillRect(px - 1, top - 1, 4, 4); c.fillStyle = '#ff8a3d'; c.fillRect(px, top, 2, 2); textS(c, hHandAt(key) ? '+you' : 'you', px + 4, top - 3, '#ff8a3d'); }
+    if (wd) { c.fillStyle = '#120d1f'; c.fillRect(px - 1, top - 1, 4, 4); c.fillStyle = '#ff8a3d'; c.fillRect(px, top, 2, 2); }   // (the warden's own hands: no words. 63-calm.js)
     if (qi) { c.fillStyle = '#120d1f'; c.fillRect(x - 6, top - 1, 4, 5); c.fillStyle = HUI.mute; c.fillRect(x - 5, top, 2, 3); }   // (waiting its turn)
-    else if (idle && G.dn <= .3 && !hBldLit(key)) textC(c, 'waits for daylight', mx, top + 6, '#9fb0d8', 1, textS);   // (no lamp near it: 5.2)
   });
 }
 

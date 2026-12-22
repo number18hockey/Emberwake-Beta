@@ -229,7 +229,7 @@ function hRekindleGo() {
   const S = HS; if (!S || hRekindleWhy()) { sfx('deny'); return false; }
   const H = S.heir, carry = { embers: (H.embers | 0) + hLegacyNow(), nr: (H.nr | 0) + 1, gen: (H.gen | 0) + 1, lv: Object.assign({}, H.lv), mode: S.mode, plans: Object.keys(S.craft.known) };   /* (U: the plans the line has learned go with the heir: 98-craft.js) */
   H.done = 1; G.dirty = true; hLog('The ember of Hearthhold was carried on, into a new realm.', '#ffb347'); saveWorld(true);
-  HPEND.mode = carry.mode; HPEND.carry = carry; sfx('quest', 0);
+  HPEND.mode = carry.mode; HPEND.carry = carry; HPEND.hard = S.hard ? 1 : 0; sfx('quest', 0);   // (the heir's world has as many lives as this one: 63-calm.js)
   createWorld({ name: hRekindleName(carry.gen), seed: '', size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, hearth: 1 });
   return true;
 }
@@ -250,13 +250,9 @@ function hHeirBuy(k) {
 
 // ---------------- THE TOWN, LEGACY ----------------
 function hLedLegacy(c, x, y, w, h) {
-  const S = HS, E = S.endg, two = w >= 380, lw = two ? floor(w * .5) : w, rx = two ? x + lw + 8 : x, rw = two ? w - lw - 8 : w, mk = hModeOf(), V = hVocOf(); let ly = y;
+  const S = HS, E = S.endg, two = w >= 380, lw = two ? floor(w * .5) : w, rx = two ? x + lw + 8 : x, rw = two ? w - lw - 8 : w, mk = hModeOf(); let ly = y;
   const para = (s, col, ww, xx, yy) => { const L = wrapText(s, ww - 6); L.forEach((l, i) => drawText(c, l, xx + 3, yy + i * 9, col)); return L.length * 9; };   // (6.3: whole, never cut)
   hHead(c, x, ly, lw, 'HOW IT IS PLAYED', HUI.gold, HMODE_N[HMODE_K.indexOf(mk)].toLowerCase()); ly += 12; ly += para(HMODE_D[mk], HUI.paper, lw, x, ly) + 4;
-  hHead(c, x, ly, lw, 'THE PATH', V ? HVOC_COL[V] : HUI.gold, V ? HVOC_N[V].toLowerCase() : 'not chosen'); ly += 12;
-  if (V) ly += para(hVocWords(V), HUI.paper, lw, x, ly) + 4;
-  else if (S.fire >= BALANCE_CONFIG.vocation.fire && !S.ended) { const bw = floor((lw - 6) / 2); for (const [i, k] of [[0, 'lord'], [1, 'witch']]) hBtn(c, x + 2 + i * (bw + 2), ly, bw, 15, HVOC_N[k], () => hVocAsk(k), { main: true, tag: 'btn:path ' + k, tip: [[HVOC_N[k], HVOC_COL[k]], ...wrapText(hVocWords(k), 200).map(l => [l, HUI.paper]), ['for good', HUI.bad]] }); ly += 20; }
-  else { ly += para('chosen once the town is a ' + HFIRE[BALANCE_CONFIG.vocation.fire].n.toLowerCase() + ': the feudal commander, or the high witch', HUI.mute, lw, x, ly) + 4; }
   hHead(c, x, ly, lw, 'TRIALS', '#ff9a8a'); ly += 12;
   const nx = hMoonNext(); ly += para('blood moons weathered: ' + (E.moons | 0) + (E.moon ? ' (one is up now)' : nx ? ', the next on day ' + nx : ', none in this way of play'), E.moon ? HUI.bad : HUI.text, lw, x, ly) + 1;
   const R = E.rift, G2 = R && HC.regs[R.reg];

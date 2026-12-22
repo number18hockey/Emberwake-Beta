@@ -9,6 +9,8 @@
 # - every price drawn shows what you have of each, in brackets: '18 (19)';
 # - a press on a 'needs' opens the card of the building it names (BUILD when there is none), at its WORK, where RAISE is;
 # - FORGE says how smelting is done, with the numbers of the bloomery's own recipe and day, and OPEN THE BLOOMERY opens it.
+# (With the spells gone, 63-calm.js, the masterworks of the wild's pieces are gone too: at a bloomery nothing of the
+# forge's own waits on its raising, and no rune-forged blade is offered at a blacksmith's forge.)
 import os, sys, re, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
@@ -167,7 +169,7 @@ FK = '3s'
 R = {'twice': [], 'bad': [], 'plain': [], 'needs': []}
 t.check('a bloomery: FORGE > ARMS', ledger('KeyF', 'forge', 'arms'))
 F, text = look('FORGE, a bloomery', t.js(LEDGER), R)
-t.check("what a bloomery can't make yet waits on its raising, said once: 'need the bloomery raised to a BLACKSMITH'S FORGE (RAISE: ...)'", "the bloomery raised to a BLACKSMITH'S FORGE (RAISE: " in text, text[:500])
+t.check("a bloomery: nothing it offers waits on its raising (the masterworks went with the spells)", "raised to a BLACKSMITH'S FORGE" not in text, text[:500])
 sm = t.js("""(() => { const L = HS.lots['3s'], M = HB.forge.make[0], n = hWorkers('3s'); return { ins: Object.keys(M.in).map(r => M.in[r] + ' ' + r), out: M.out, n, day: Math.round(hLotDay(L, Math.max(1, n))) }; })()""")
 want = "smelting is the bloomery's work: %s make 1 %s." % (' and '.join(sm['ins']), sm['out'])
 want2 = ('%d hands smelt about %d a day' % (sm['n'], sm['day'])) if sm['n'] > 1 else ('1 hand smelts about %d a day' % sm['day']) if sm['n'] == 1 else 'each hand would smelt about %d a day' % sm['day']
@@ -189,12 +191,12 @@ n = sweep("the bloomery's card, WORK", box, R)
 ok = press('btn:forge ARMS')
 t.check("ARMS, on the card", ok and t.js("HCARD.ftab") == 1)
 F, text = look("the bloomery's card, ARMS", box, R)
-t.check("ARMS: what waits on the forge's raising is said once under the rest", text.count("raised to a BLACKSMITH'S FORGE") == 1, text[-300:])
+t.check("ARMS: nor on the card", text.count("raised to a BLACKSMITH'S FORGE") == 0, text[-300:])
 n += sweep("the bloomery's card, ARMS", box, R)
 report("the bloomery's card", R, n)
 t.shot('forgeneeds_card_arms.png')
 ok = press('btn:need forge')
-t.check("a press on it: the card's WORK, where RAISE is", ok and t.js("[TOWN.sel, HCARD.ftab]") == [FK, 0], t.js("[TOWN.sel, HCARD.ftab]"))
+t.check("and no such line to press", not ok, t.js("[TOWN.sel, HCARD.ftab]"))
 shut()
 # (the squads: the armoury waits on the forge)
 R = {'twice': [], 'bad': [], 'plain': [], 'needs': []}
@@ -239,7 +241,7 @@ t.check("a click on the blacksmith's forge opens its card", card(FK))
 press('btn:forge ARMS')
 box = t.js(CARD)
 F, text = look("the blacksmith's forge, ARMS", box, R)
-t.check("with the rune-forged blade on it, every price on the card shows what you have, the blade's under its name", 'RUNE-FORGED BLADE' in text and F['cost'] and all(q[1] for q in F['cost']), F['cost'])
+t.check("at a blacksmith's forge (no rune-forged blade: the spells are gone), every price on the card shows what you have", 'RUNE-FORGED BLADE' not in text and F['cost'] and all(q[1] for q in F['cost']), F['cost'])
 n = sweep("the blacksmith's forge, ARMS", box, R)
 report("the blacksmith's forge's card", R, n)
 t.shot('forgeneeds_card_master.png')
@@ -247,7 +249,7 @@ shut()
 R = {'twice': [], 'bad': [], 'plain': [], 'needs': []}
 t.check("FORGE > ARMS at a blacksmith's forge", ledger('KeyF', 'forge', 'arms'))
 F, text = look("FORGE, a blacksmith's forge", t.js(LEDGER), R)
-t.check("and FORGE: the blade's price in words with what you have, '3 dire fang (1)'", '3 dire fang (1)' in text and "smelting is the work of the blacksmith's forge" in text, text[:500])
+t.check("and FORGE says how smelting is done there, and asks for no piece of the wild", 'dire fang' not in text and "smelting is the work of the blacksmith's forge" in text, text[:500])
 n = sweep("FORGE, a blacksmith's forge", t.js(LEDGER), R)
 report("FORGE with a blacksmith's forge", R, n)
 shut()

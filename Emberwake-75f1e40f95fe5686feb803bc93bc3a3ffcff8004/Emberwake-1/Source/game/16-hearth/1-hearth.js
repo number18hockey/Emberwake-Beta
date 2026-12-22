@@ -31,9 +31,10 @@ const hResN = (n, r) => n + ' ' + (n === 1 && HRES_ONE[r] ? HRES_ONE[r] : r);
 const HRES_COL = { wood: '#d9a066', stone: '#d6c7a8', food: '#9bcc68', iron: '#8fb4d8', ember: '#ff9a3d', ore: '#d0937a', planks: '#f2c57c', blocks: '#e6dcc4', steel: '#dfe9f7', crystal: '#c79bff', relics: '#72e6c8' };
 // a Hearth world is always seen from above
 function hearthOver() { return !!WORLD.hearth && G.state === 'play'; }
-// how fast the day runs: as you set it; a quarter while you look down on the field to command; stopped over the war table,
-// the road's board, and any card that has to be answered before anything else happens (TOWN.ask.hold: 64-waking.js)
-function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable' || UI.open === 'travel' || (TOWN.ask && TOWN.ask.hold) || TPICK.list) return 0; if (hBookOpen()) return BALANCE_CONFIG.hold.book; if (hResting()) return hRestSpeed(); return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.hot || HWD.fall || hRaidOn() ? min(1, TOWN.speed) : TOWN.speed; }   // (4.1: and while a raid is on the town. 6.10: HWD.hot, a foe that knows you are there, never a calm beast: 15-warden.js hDangerNear. 6.12: a book open, the ledger or the realm, holds it too: 83-holds.js)
+// how fast the day runs: at its own pace (it cannot be hurried: TOWN.speed is 1 in play, and only the tests set it, to let
+// days go by); a quarter while you look down on the field to command; stopped over the war table, the road's board, the
+// end of a life (63-calm.js), and any card that has to be answered before anything else happens (TOWN.ask.hold: 64-waking.js)
+function hearthSpeed() { if (!hearthOver() || !HS) return 1; if (UI.open === 'wartable' || UI.open === 'travel' || UI.open === 'hdead' || (TOWN.ask && TOWN.ask.hold) || TPICK.list) return 0; if (hBookOpen()) return BALANCE_CONFIG.hold.book; if (hResting()) return hRestSpeed(); return UI.open || G.dialog ? 1 : TOWN.cmdv ? .25 : HWD.hot || HWD.fall || hRaidOn() ? min(1, TOWN.speed || 1) : TOWN.speed || 1; }   // (4.1: and while a raid is on the town. 6.10: HWD.hot, a foe that knows you are there, never a calm beast: 15-warden.js hDangerNear. 6.12: a book open, the ledger or the realm, holds it too: 83-holds.js)
 // (6.10) the speed the day really runs at, when it is not the one chosen, and why: [the words on the button, the reason]. The
 // top bar shows it in place of the three buttons (8-panels.js)
 function hSpeedHeld() {
@@ -351,7 +352,7 @@ function hRaiseFire() {
   if (!HS.fire) hBank(true);   // (the first wood goes straight from your pack to the stones)
   if (hFireWhy()) { sfx('deny'); if (!HS.fire) hNarrate('The stones are cold. Six pieces of wood would be enough for a spark.', () => !HS.fire && (HS.pack.wood | 0) + (HS.stock.wood | 0) < 6); return false; }   /* (6.15: not once the six are in hand) */
   hPay(HFIRE[HS.fire + 1].c, 'raising the fire'); HS.fire++; HS.fuel = 1; HS.low = 0; hDirty(); hVilFest();
-  if (hVocDue() && !HS.vocCard) HS.vocCard = 2;   // (8.10: great enough to choose who keeps it: the card is put once the moment is over. 61-modes.js)
+  if (HS.fire === BALANCE_CONFIG.vocation.fire) for (const a of HS.army) if (a.u) hSoldierStats(a, a.u);   // (a great fire: the town's soldiers strike the harder from now on, 61-modes.js)
   // the moment plays on a clear screen: the card shuts (so the pointer is not left over the next RAISE), then the surge,
   // the banner and the sound; a deed won now is written under the banner; what is new comes one thing at a time (68-messages.js)
   if (TOWN.sel === '0p') TOWN.sel = null; if (UI.open === 'town') closeUI();
@@ -423,6 +424,7 @@ function hearthTick() {
   hOvnRun("the folk's work", () => hFolkTick(day && !hRaidOn()));   // (8.9: the night's count, by source: 87-morning.js)
   hSquadsTick(); hUnitsTick(); hWardenTick(); hArmyTick(); hSitesTick(); hOvnRun('the raid', hRaidTick); hOvnRun('squads sent out', hMissionTick); hBeastTick(); hWitchTick(); hEconTick(); hOvnRun("the folk's work", hWorksTick); hOvnRun('the realm', hRealmTick); hVilTick(); hFeelTick(); hOvnRun("the folk's work", hFreeTick); hLifeTick();
   hOvnRun('the outposts', hExploreTick); hModesTick(); hEndTick();   // (the mule, the outposts' carts: 60-explore.js; the camp and the cold: 61-modes.js; blood moons and rifts: 62-endgame.js)
+  hWeatherTick(); hLandsTick(); hNatureTick();   // (rain, fog, storms, snow: 65-weather.js; swimming: 66-lands.js; the grass, the bushes, the birds: 67-nature.js)
   // something was built, raised or taken down: what can be walked through is read again
   if (TOWN.t % 6 === 0) { const k = hBlockKey(); if (k !== TOWN.bkey) { TOWN.bkey = k; hCountryTown(); hBlocksBuild(); hDoorPaths(); } }
   hTrailTold();   // (the first trail underfoot: 79-trails.js)
@@ -469,6 +471,7 @@ function hMapToggle() { hBoardToggle('map'); }
 // the Hearth's own keys. Everything the warden does with a key is read in the tick (15-warden.js); these open and close things.
 function hearthKey(k, e) {
   if (!HS || G.dialog) return false; const open = UI.open;
+  if (open === 'hdead') { pressed[k] = false; keys[k] = false; return true; }   // (the end of a life waits for its own buttons: 63-calm.js)
   if (!onlineCanBuild() && (open === 'wartable' || open === 'travel')) { closeUI(); pressed[k] = false; return true; }
   if (!onlineCanBuild() && (HLED_KEY[k] || k === HKEY.map || k === HKEY.realm || k === HKEY.view)) { pressed[k] = false; keys[k] = false; return true; }
   const swap = !open || open === 'town' || open === 'realm';   // (from one book straight to another)

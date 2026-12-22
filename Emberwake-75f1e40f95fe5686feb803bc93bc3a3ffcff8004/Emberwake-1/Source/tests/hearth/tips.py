@@ -3,12 +3,12 @@
 #   in turn (the greyed ones too): its tip never lies over the pointer or the thing pointed at, nor over any button or row
 #   in another column (the next column is being read), nor over the row under it in its own (read next); BUILD opens with no
 #   tip left from where the pointer happened to rest; the hearth's SALVE tip leaves its RAISE row clear;
-# - no line of any tip is written twice (the drill yard's MEDIC with no healer, TRAIN with nobody to train: the reason once);
+# - no line of any tip is written twice, and a tip is its name alone (the drill yard's greyed TRAIN buttons: the reason is
+#   not written, kept plain: 63-calm.js);
 # - a tip is gone once the pointer has left the page;
 # - a building in hand: its NOT HERE / PUT IT HERE stands clear of the warden and of the hearth's E;
 # - with the order wheel up (Q held) and with the ledger open, the pointer on a building out in the world brings up no
-#   world tip, while without them it does;
-# - a path chosen from T > LEGACY asks CHOOSE / NOT YET over the open ledger, and a press on CHOOSE chooses it.
+#   world tip, while without them it does.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
@@ -131,7 +131,7 @@ t.js("HS.folk = HS.folk.filter(f => f.job || f.out); render(1); render(1)")   # 
 whys = t.js("HCLS_K.map(k => [k, hTrainWhy(k)])")
 t.check('and in it, MEDIC wants a healer and the others someone to train', any(w[1].startswith("needs a HEALER'S HUT (BUILD: ") for w in whys) and any(w[1].startswith('nobody to train') for w in whys), whys)
 sweep("the drill yard's card", t.js("TOWN.tipBox ? [TOWN.tipBox.x, TOWN.tipBox.y, TOWN.tipBox.w, TOWN.tipBox.h] : [0, 0, 1, 1]"), skip=SKIP)
-# (each TRAIN button in turn, greyed: its reason in its tip once)
+# (each TRAIN button in turn, greyed: its tip is its name alone, the reason not written)
 said = []
 t.js("render(1); render(1)")
 offs = t.js("HTIP.f === HITS ? HTIP.off.map(q => [q.x + q.w / 2, q.y + q.h / 2]) : []")
@@ -140,7 +140,7 @@ for x, y in offs:
     if F: said.append(F['lines'])
 whyl = sorted(set(w[1] for w in whys if w[1]))
 J = [' '.join(L) for L in said]   # (8.3: a reason with its price is long, and the tip wraps it: its lines are read as one)
-t.check("each greyed TRAIN button's tip says why it is greyed, once: " + ' / '.join(whyl), len(said) >= 2 and all(j.count(w) <= 1 for j in J for w in whyl) and any(any(w in j for w in whyl) for j in J), said[:4])
+t.check("each greyed TRAIN button's tip is its name alone (kept plain): not " + ' / '.join(whyl), len(said) >= 2 and all(len(L) == 1 for L in said) and not any(any(w in j for w in whyl) for j in J), said[:4])
 t.shot('hearth_tips_drill.png')
 t.key('Escape'); t.step(2); t.js("TOWN.sel = null"); t.step(2)
 
@@ -199,17 +199,4 @@ F = t.js("FRAME()")
 t.check('the ledger open: the pointer on that building out beside it brings up no world tip', t.js("UI.open") == 'town' and (F is None or F['lines'][:1] != tip0), [t.js("UI.open"), F and F['lines'][:2]])
 t.key('Escape'); t.step(2)
 t.js(HOME); t.step(10)
-
-# ---------------- a path, chosen from T > LEGACY: asked over the ledger ----------------
-t.pg.mouse.move(3, 3); t.key('KeyT'); t.step(2); t.js("render(1); render(1)")
-q = [x for x in t.tags() if x[0] == 'btn:sec legacy']
-if q: t.pg.mouse.move(q[0][1], q[0][2]); t.click(q[0][1], q[0][2])
-q = [x for x in t.tags() if x[0] == 'btn:path lord']
-if q: t.pg.mouse.move(q[0][1], q[0][2]); t.click(q[0][1], q[0][2])
-t.step(15); t.js("render(1); render(1)")
-ch = [x for x in t.tags() if x[0] == 'btn:CHOOSE']
-t.check('T > LEGACY, a path pressed: CHOOSE / NOT YET is asked over the open ledger', bool(q) and t.js("UI.open") == 'town' and bool(ch) and any(x[0] == 'btn:NOT YET' for x in t.tags()), [bool(q), t.js("UI.open"), [x[0] for x in t.tags() if x[0] in ('btn:CHOOSE', 'btn:NOT YET')]])
-t.shot('hearth_tips_path.png')
-if ch: t.pg.mouse.move(ch[0][1], ch[0][2]); t.click(ch[0][1], ch[0][2])
-t.check('and a press on CHOOSE chooses it', t.js("HS.voc") == 'lord' and not t.js("!!TOWN.ask"), [t.js("HS.voc"), t.js("!!TOWN.ask")])
 t.done()

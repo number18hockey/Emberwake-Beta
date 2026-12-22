@@ -2,7 +2,7 @@
 # The old things of the country say a few words to a warden who stands by them, and nothing else is told. Checked here,
 # in a new town played as a player gets it:
 # - by the cold hearth, standing still: nothing while the opening banner is up; then the words cut in the hearthstone
-#   come up over it, drawn whole, clear of the prompt, inside the view;
+#   come up over it, drawn whole, clear of the warden's own head, inside the view;
 # - they are never told: no fire's word, toast, card, news line or chronicle line is raised by them, and the town keeps
 #   nothing of them;
 # - they stand a while and go by themselves, and do not come again while the warden stays; walk away and back, and they
@@ -14,20 +14,20 @@
 #   building is put down over makes way for it (DEBUG: a lot laid over it);
 # - a villager at rest now and then says something they remember of the old road (one talk in worn.talk); one at work
 #   never does; none of those lines is longer than the talk the town already had;
-# - the home screen carries one saying of the old road at its foot, clear of the boards and the version, a different one
-#   another day; a phone's title, with no room for it, leaves it out.
+# - as a new player finds the game (QUEST POPUPS off, nothing else written over the world): the hearthstone's words are
+#   the only words over the world as the game opens, and none of them says what to do; somebody spoken to (E) answers
+#   over their own head, the words going with them and away again by themselves, or when the warden walks off or a foe
+#   comes; and with QUEST POPUPS on they have the plate at the foot of the screen instead, and nothing over their head.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
-from hearth import Town, WALK, ON_TITLE
-from where import HEARTH_URL
+from hearth import Town, WALK
 
 # (every word drawn in the next picture: [words, x, y])
 DRAWN = """(() => { if (!window.__to) { window.__to = textO; textO = function (c, s, x, y, ...a) { if (window.__on) window.__got.push([String(s), x, y]); return window.__to.call(this, c, s, x, y, ...a); }; }
   window.__got = []; window.__on = 1; render(1); window.__on = 0; return window.__got; })()"""
 # (everything the town can say, counted)
 TOLD = """(() => { window.__told = []; for (const n of ['hSay', 'hNarrate', 'hToast', 'hTell', 'hLog', 'hTold', 'say']) { const f = window[n]; if (typeof f !== 'function') continue; window[n] = function (...a) { window.__told.push([n, String(a[0]).slice(0, 60)]); return f.apply(this, a); }; } return 1; })()"""
-PROMPT = """(() => { const N = HWD.near; if (!N) return null; const label = hPromptWords(N.label, N.hold), k = hKeyLetter('use'), kw = k ? textW(k) + 9 : 0, w = textW(label) + 10 + kw;
-  return [round(N.x - w / 2), round(hPromptY(N)), w, 13 + (hPromptSub(N) ? 13 : 0)]; })()"""
+HEAD = "[round(HU.cmd.x) - 6, round(HU.cmd.y) - 28, 12, 14]"
 UP = "HWORN.cur && !HWORN.cur.gone && HWORN.a >= 1"
 CUR = "HWORN.cur && [HWORN.cur.id, HWORN.cur.words]"
 
@@ -63,9 +63,9 @@ t.check('a warden standing by the cold hearth sees what is cut in the hearthston
 got = [g[0] for g in t.js(DRAWN)]
 lines = t.js("wrapText(HWORN.cur.words, BALANCE_CONFIG.worn.wrap)")
 t.check('the words are drawn whole, nothing of them cut', all(l in got for l in lines) and not any('..' in l for l in lines), [lines, [g for g in got if 'hearth' in g][:4]])
-box = t.js("HWORN.at"); view = t.js("[TOWN.vl, TOWN.vt, TOWN.vw, TOWN.vh]"); pr = t.js(PROMPT); top = t.js("HPLAN.fire - 30")
+box = t.js("HWORN.at"); view = t.js("[TOWN.vl, TOWN.vt, TOWN.vw, TOWN.vh]"); head = t.js(HEAD); top = t.js("HPLAN.fire - 30")
 t.check('they stand over the hearth, inside the view', box and box[0] >= view[0] and box[0] + box[2] <= view[0] + view[2] and box[1] >= view[1] and box[1] + box[3] <= top + 6, [box, view, top])
-t.check('and clear of the prompt at the hearth', pr and not hit(box, pr), [box, pr])
+t.check("and clear of the warden's own head", not hit(box, head), [box, head])
 t.shot('hearth_worn_hearth.png')
 told = t.js("window.__told")
 feed1 = t.js("[TOWN.feed.length, (HS.chron || []).length]")
@@ -163,20 +163,42 @@ t.check('a villager at rest, by day, says something they remember of the old roa
 t.check('one at work on a building never does', talk['key'] and talk['work'] == 0 and talk['wn'] == 60, talk)
 t.check('none of those lines is longer than the talk the town already had, and none repeats it', talk['longest'] <= talk['room'] and talk['dup'] == 0 and talk['pool'] >= 8, talk)
 
-# ---------------- the home screen ----------------
-SAYS = t.js("TITLE_SAYS")
-pg2 = t.b.new_context(viewport={'width': 1280, 'height': 720}).new_page()
-pg2.on('pageerror', lambda e: t.errs.append('PAGEERROR ' + str(e)))
-pg2.goto(HEARTH_URL); pg2.wait_for_function(ON_TITLE, timeout=60000); pg2.evaluate("render(1); render(1)")
-ts = pg2.evaluate("""(() => { const got = []; const T = textS; textS = function (c, s, x, y, ...a) { got.push([String(s), x, y, textW(String(s))]); return T.call(this, c, s, x, y, ...a); }; render(1); textS = T;
-  const say = got.find(g => g[0] === TITLE.say), ver = got.find(g => g[0].startsWith('version ')); return { say: TITLE.say, at: say || null, ver: ver || null, low: Math.max(...HITS.map(h => h.y + h.h)), uw: VS.uw, uh: VS.uh,
-    days: [0, 1, 2, 3].map(d => { const N = Date.now; Date.now = () => 864e5 * (20000 + d); const s = titleSaying(); Date.now = N; return s; }) }; })()""")
-t.check('the home screen carries one saying of the old road at its foot', ts['say'] in SAYS and ts['at'] and ts['at'][2] > ts['uh'] - 16, ts)
-t.check('clear of the boards and of the version', ts['at'] and ts['ver'] and ts['at'][2] > ts['low'] + 2 and ts['at'][1] + ts['at'][3] + 4 < ts['ver'][1] and ts['at'][1] > 4, ts)
-t.check('a different one another day, each of them one of the sayings', len(set(ts['days'])) == 4 and all(d in SAYS for d in ts['days']), ts['days'])
-pg2.screenshot(path=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'screenshots', 'hearth_worn_title.png'))
-pg3 = t.b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, device_scale_factor=2).new_page()
-pg3.on('pageerror', lambda e: t.errs.append('PAGEERROR ' + str(e)))
-pg3.goto(HEARTH_URL); pg3.wait_for_function(ON_TITLE, timeout=60000); pg3.evaluate("render(1); render(1)")
-t.check('a phone held upright has no room for it, and leaves it out', pg3.evaluate("TITLE.say") == '', pg3.evaluate("[TITLE.say, VS.uw, VS.uh]"))
+# ---------------- the game as a new player finds it: QUEST POPUPS off ----------------
+# (every word drawn over the world in the next picture: those drawn while the view's own transform is on, before the HUD)
+OVER = """(() => { const got = [], F = { textO, textS, drawText }, D = drawUI; let on = 1;
+  for (const k in F) window[k] = function (c, s, ...a) { if (on && String(s).trim()) got.push(String(s)); return F[k].call(this, c, s, ...a); };
+  window.drawUI = function () { on = 0; try { return D.apply(this, arguments); } finally { on = 1; } };
+  try { render(1); } finally { for (const k in F) window[k] = F[k]; window.drawUI = D; } return got; })()"""
+t.quests = False; t.pg = t.other(); t.js("G.manual = true")   # (a second visitor, with nothing kept from the first)
+t.js("HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12")
+ok = t.until(UP, 600, 6); cur = t.js(CUR); over = t.js(OVER); lines = t.js("wrapText(HWORN.cur.words, BALANCE_CONFIG.worn.wrap)")
+t.check("as the game opens, the hearthstone's words are the only words over the world", ok and cur and cur[0] == 'hearth' and sorted(over) == sorted(lines), [cur, over])
+t.shot('hearth_worn_first.png')
+tips = [w for pool in W.values() for w in pool if any(k in w.lower().split() for k in ('press', 'hold', 'click', 'touch', 'gather', 'build', 'open', 'e'))]
+t.check('none of the old words says what to do with the game', tips == [], tips)
+t.step(B['stay'] + B['fade'] + 12)
+t.check('and once they have gone, nothing is written over the world', t.js(OVER) == [], t.js(OVER))
+# somebody spoken to: E, as a player presses it, with one of the town's people beside the warden and nothing else in reach
+t.grow(); t.step(30)
+FOLK = """(() => { const u = HU.cmd, f = HS.folk.find(q => !q.out && !q.in); if (!f) return null; let at = null;
+  for (let r = 60; r < 260 && !at; r += 20) for (let i = 0; i < 16; i++) { const x = hMid() + Math.cos(i / 16 * 6.283) * r, y = HPLAN.fire + 40 + Math.abs(Math.sin(i / 16 * 6.283)) * r * .5; if (hFree(x, y, 8, 0) || hFree(x + 12, y, 8, 0)) continue; u.x = u.px = x; u.y = u.py = y; f.x = f.px = x + 12; f.y = f.py = y; f.path = null; f.st = 'idle'; f.wait = 600; f.mv = 0; hNearScan(); if (HWD.near && HWD.near.ref === f) { at = [x, y]; break; } }
+  TOWN.snap = 1; return at && [HWD.near.label, f.n, HS.folk.indexOf(f)]; })()"""
+near = t.js(FOLK)
+t.check('one of the town\'s people stands by the warden, with nothing else in reach (DEBUG: set down there)', bool(near) and near[0].startswith('talk to '), near)
+t.key(t.js("hKeyCode('use')")); t.step(2)
+cur = t.js("HWORN.cur && [HWORN.cur.id, HWORN.cur.words, HWORN.cur.who === HS.folk[%d]]" % near[2])
+ok = t.until(UP, 90, 3); over = t.js(OVER); lines = t.js("HWORN.cur ? wrapText(HWORN.cur.words, BALANCE_CONFIG.worn.wrap) : []")
+t.check('spoken to (E), they answer: their words come up over their own head', ok and cur and cur[0] == 'says' and cur[2] and cur[1].startswith(near[1] + ': ') and all(l in over for l in lines), [cur, over])
+box = t.js("HWORN.at"); at = t.js("(() => { const f = HWORN.cur.who; return [Math.round(f.x), Math.round(f.y)]; })()"); head = t.js(HEAD)
+t.check("over them, and clear of the warden's head", box and box[0] <= at[0] <= box[0] + box[2] and box[1] + box[3] <= at[1] - 26 and not hit(box, head), [box, at, head])
+t.shot('hearth_worn_talk.png')
+moved = t.js("(() => { const f = HWORN.cur.who; f.x += 14; f.px = f.x; hWornTick(); render(1); return [HWORN.cur.x === f.x, HWORN.at && HWORN.at[0]]; })()")
+t.check('the words go with them as they walk', moved[0] and moved[1] is not None and abs(moved[1] - box[0] - 14) <= 3, [moved, box])
+t.step(B['say'] + B['fade'] * 2 + 12)
+t.check('and are gone again by themselves', not t.js("HWORN.cur && HWORN.cur.id === 'says'"), t.js(CUR))
+again = t.js("(() => { const f = HS.folk[%d]; hFolkTalk(f); HWORN.a = 1; const a = HWORN.cur.id; hWornTick(); HU.cmd.x += BALANCE_CONFIG.worn.hear + 40; hWornTick(); const g = !!HWORN.cur.gone; HU.cmd.x -= BALANCE_CONFIG.worn.hear + 40; hFolkTalk(f); HWORN.a = 1; hWornTick(); const h = !!HWORN.cur.gone; const was = HWD.danger; HWD.danger = 1; hWornTick(); const d = !!HWORN.cur.gone; HWD.danger = was; return [a, g, h, d]; })()" % near[2])
+t.check('they go sooner when the warden walks out of hearing, or a foe comes (DEBUG: the warden moved, the flag set)', again == ['says', True, False, True], again)
+# (G.saidAt: the same words are not said on the plate twice within a minute and a half, 09-story/1-story.js; these were just said)
+on = t.js("(() => { HWORN.cur = null; G.saidAt = null; SETTINGS.hQuest = true; hFolkTalk(HS.folk[%d]); const r = [HWORN.cur, G.says.length + (G.sayCur ? 1 : 0)]; SETTINGS.hQuest = false; return r; })()" % near[2])
+t.check('with QUEST POPUPS on their words have the plate at the foot of the screen, and nothing over their head', on[0] is None and on[1] >= 1, on)
 t.done()

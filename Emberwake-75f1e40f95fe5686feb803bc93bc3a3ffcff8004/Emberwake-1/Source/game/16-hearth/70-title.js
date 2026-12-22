@@ -20,6 +20,7 @@ function hTitlePaint(w, h) {
   return cv;
 }
 function hTitleBack(c, uw, uh, now) {
+  if (hTfMenu(G.state)) return;   // (the great wood going by stands behind the title and its menus now, drawn under them: 64-title.js hTitleForest)
   if (!HTITLE.cv || HTITLE.w !== uw || HTITLE.h !== uh) { HTITLE.cv = hTitlePaint(uw, uh); HTITLE.w = uw; HTITLE.h = uh; }
   const dx = round(60 + sin(now / 23000) * 56); c.drawImage(HTITLE.cv, dx, 0, uw, uh, 0, 0, uw, uh);
   // the fire itself, burning

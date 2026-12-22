@@ -30,7 +30,7 @@ const HDROP = {
   knight: [['cinder', 1, .8]], golem: [['marrow', 2, 1], ['ash', 2, 1]], baron: [['cinder', 4, 1], ['eye', 1, 1]], gristle: [['eye', 3, 1], ['root', 3, 1]], king: [['marrow', 4, 1], ['ash', 4, 1]]
 };
 function hReagAdd(k, n, x, y) {
-  const W = HS.witch; if (!W || !HREAG[k] || n <= 0) return 0; W.bag[k] = min(999, (W.bag[k] | 0) + n); G.dirty = true;
+  const W = HS.witch; if (!W || !HREAG[k] || n <= 0 || hReagDead(k)) return 0; W.bag[k] = min(999, (W.bag[k] | 0) + n); G.dirty = true;   // (hReagDead: a find that went only into spells and brews is found no more. 88-satchel.js)
   if (x !== undefined) hPopAt(x, y, '+' + n + ' ' + HREAG[k].n.toLowerCase(), HREAG[k].col);
   if (!W.told['rg' + k]) { W.told['rg' + k] = 1; hSay('Into your satchel: ' + HREAG[k].n.toLowerCase() + ', ' + HREAG[k].d + '. ' + hSatPick(k), HREAG[k].col); }   // (9.11: and what it goes into now, and where that is made: 88-satchel.js)
   if (HS.mat && !HREAG_K.includes(k)) HS.mat.got[k] = (HS.mat.got[k] | 0) + n;   // (how many ever found)
@@ -60,7 +60,7 @@ const HRUNE = {
 };
 const HRUNE_K = Object.keys(HRUNE);
 function hRuneLearn(k, why) {
-  const W = HS.witch, R = HRUNE[k]; if (!W || !R || W.runes.includes(k)) return false; W.runes.push(k); G.dirty = true; sfx('newmove', 0); sfx('chime', 0);
+  const W = HS.witch, R = HRUNE[k]; if (!HSPELL_ON || !W || !R || W.runes.includes(k)) return false; W.runes.push(k); G.dirty = true; sfx('newmove', 0); sfx('chime', 0);   // (no runes now: 28-witch.js HSPELL_ON)
   G.banner = { text: 'THE RUNE ' + R.n, sub: (why ? why + '. ' : '') + R.d + '. cut it at the forge, at home', t: 0 };
   hChron('A rune learned: ' + R.n.toLowerCase() + '. ' + R.d + '. It can be cut into a ' + (R.on === 'w' ? 'blade' : 'coat') + ' at the forge, from the grimoire.', R.col); return true;
 }

@@ -96,8 +96,10 @@ try:
 
         host = page_of(hb, 'host')
         click_title_button(host, 'HOST A WORLD')
+        click_title_button(host, 'unlimited')   # (a world hosted with no town yet asks first how many lives it has: 16-hearth/63-calm.js)
         host.wait_for_function("G.state === 'play' && WORLD.hearth === 1 && !!HU.cmd", timeout=60000)
         host.wait_for_function("SIG.code && SIG.code.length === 6", timeout=15000)
+        host.wait_for_function("SIG.everOk", timeout=15000)   # (a board has answered: PLAY TOGETHER put away before any has closes the town again, 12-playing-together/2-game-codes.js sigTick)
         code = host.evaluate("SIG.code")
         host.keyboard.press('Escape')
         host.evaluate("FORM.nick = 'HOSTA'; G.nick = 'HOSTA'")

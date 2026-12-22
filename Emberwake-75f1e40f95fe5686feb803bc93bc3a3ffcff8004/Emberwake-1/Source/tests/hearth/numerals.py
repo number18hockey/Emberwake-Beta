@@ -167,7 +167,7 @@ def run(t, phone):
     t.js("(() => { Object.assign(HS.stock, { wood: 120, stone: 40, food: 60, iron: 20 }); return 1; })()"); t.js("NINK()")
     t.js("(() => { HS.stock.wood += 30; HS.stock.stone += 24; HS.stock.food += 25; HS.stock.iron += 12; return 1; })()")
     M = t.js("NMARKS(NINK())")
-    t.check(P + 'four stores gain at once: four +n under the bar, none over another', len([m for m in M['m'] if m[0].startswith('+') and m[3] == 'gain']) >= 4 and not M['over'], M)
+    t.check(P + 'four stores gain at once: their chips light, and no +n is written under the bar (kept plain: 63-calm.js)', not [m for m in M['m'] if m[0].startswith('+') and m[3] == 'gain'] and not M['over'], M)
     if not phone:
         # (a price under the pointer: its -n under each chip, none over another nor over a +n, the chips narrow as at the start)
         hov, bad, many = 0, [], 0

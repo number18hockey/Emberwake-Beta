@@ -32,18 +32,18 @@ const HSPELL = {
   ward: { n: 'HEDGE WARD', p: 'rite', cost: 22, cd: 1440, rng: 150, r: 56, col: '#ffe08a', d: 'a circle of protection on the ground: yours inside it take less, and mend', how: "the Ash Choir's grimoire, taken at a ritual clearing" }
 };
 const HSPELL_K = Object.keys(HSPELL), HSPELL_KEYS = ['KeyZ', 'KeyX', 'KeyC', 'KeyV'], HSPELL_CAP = ['Z', 'X', 'C', 'V'];
-const hEssMax = () => 60 + ((HS && HS.witch && HS.witch.max) | 0) + (HS ? hEssMore() + hEssExtra() : 0);   // (hEssExtra: grimoire studies, the High Witch's path. 60-explore.js, 61-modes.js)
+const hEssMax = () => 60 + ((HS && HS.witch && HS.witch.max) | 0) + (HS ? hEssMore() + hEssExtra() : 0);   // (hEssExtra: the grimoire's studies, a rare work. 60-explore.js)
 // what a spell costs and how long until it comes round again: the witch's tower takes some off both (36-buildings.js)
 // (and the upgrade trees take a third off a path's: 46-trees.js)
-const hSpellCost = D => round(D.cost * (1 - (HS ? hSpellK() : 0)) * (HS ? hTreeSpellK(D) * hVocK('spell') : 1)), hSpellCd = D => round(D.cd * (1 - (HS ? hSpellK() : 0)) * (HS ? hTreeSpellK(D) : 1));
+const hSpellCost = D => round(D.cost * (1 - (HS ? hSpellK() : 0)) * (HS ? hTreeSpellK(D) : 1)), hSpellCd = D => round(D.cd * (1 - (HS ? hSpellK() : 0)) * (HS ? hTreeSpellK(D) : 1));
 const hWitchOn = () => !!(HS && HS.witch && HS.witch.known.length);
 const hSpellPow = () => 1 + .12 * min(8, HS ? HS.fire : 0);
 Object.assign(SFX, {
   cast() { tone('sine', 440, 880, .16, .07); noise(.18, .07, 3000, 6500, 2, 'highpass'); },
   hexed() { tone('sawtooth', 220, 104, .32, .06); tone('sine', 330, 160, .36, .05, .05); },
-  frost() { noise(.42, .16, 6500, 1800, 2, 'highpass'); tone('sine', 1760, 880, .32, .05); },
+  frost() { noise(.42, .16, 6500, 1800, 2, 'highpass'); for (let i = 0; i < 5; i++) { const f = 3000 + Math.random() * 3000; noise(.025, .09 + Math.random() * .05, f, f * .8, 5, 'bandpass', .03 + i * .06 + Math.random() * .03); } },   // (cold coming down: a hiss, and ice cracking as it forms)
   rite() { tone('sine', 98, 196, 1.8, .18); tone('sine', 147, 294, 1.8, .12, .3); tone('sine', 196, 392, 1.8, .09, .6); },
-  wardrum() { tone('sine', 82, 46, .28, .32); noise(.16, .2, 260, 90, .8, 'lowpass'); tone('sine', 82, 46, .28, .26, .3); noise(.16, .16, 260, 90, .8, 'lowpass', .3); }
+  wardrum() { for (const [d, v] of [[0, 1], [.3, .85]]) { noise(.32, .9 * v, 150, 50, 2.5, 'lowpass', d); noise(.07, .3 * v, 650, 300, 1.2, 'bandpass', d); } }   // (a war drum, struck twice: the skin, and the boom under it; no note)
 });
 // an ember thrown up, drawn over the dark with the hearth's own (27-feel.js hFeelLit)
 const hEmber = (x, y, life) => hFx('ember', x, y, { life: life || 34, ph: Math.random() * 6.3, dr: frand(-.12, .12) });
@@ -63,7 +63,7 @@ function hWitchLoad(S, d) {
   const W = S.witch = hWitchBlank(); if (!d || typeof d !== 'object') return;
   const list = (a, ok) => Array.isArray(a) ? a.filter((k, i) => typeof k === 'string' && ok(k) && a.indexOf(k) === i) : [];
   W.max = clamp(d.max | 0, 0, 60); W.ess = clamp(num(d.ess, 60), 0, HS === S ? hEssMax() : 60 + W.max);   // (with a witch's tower: its lots are read before this)
-  W.known = list(d.known, k => !!HSPELL[k]); if (Array.isArray(d.slot)) W.slot = [0, 1, 2, 3].map(i => W.known.includes(d.slot[i]) && d.slot.indexOf(d.slot[i]) === i ? d.slot[i] : '');
+  W.known = HSPELL_ON ? list(d.known, k => !!HSPELL[k]) : []; if (Array.isArray(d.slot)) W.slot = [0, 1, 2, 3].map(i => W.known.includes(d.slot[i]) && d.slot.indexOf(d.slot[i]) === i ? d.slot[i] : '');
   W.runes = list(d.runes, k => typeof HRUNE !== 'undefined' && !!HRUNE[k]);
   for (const s of ['rune', 'arun']) if (d[s] && typeof d[s] === 'object') for (const p of ['w', 'a']) { const k = d[s][p]; if (W.runes.includes(k) && HRUNE[k].on === p) W[s][p] = k; }
   if (d.bag && typeof d.bag === 'object' && typeof HREAG !== 'undefined') for (const k in HREAG) if (d.bag[k]) W.bag[k] = clamp(d.bag[k] | 0, 0, 999);
@@ -93,8 +93,11 @@ function hWitchBegin() {
 // (quiet: no banner of its own; what taught it tells of it. 53-conquest.js. 'later': nothing said at all yet: the
 // lesson comes as a beat of its own, hSpellLesson)
 const hGrimKey = () => hKey('forge');   // (the grimoire lives in FORGE & MAGIC; B is BUILD)
+// Spells are no longer part of the game (it is kept simple: a blade, a shield, a salve and a fire pot), so nothing is
+// learned now, and HSPELL_ON stays off. The rest is kept for the day they might come back
+const HSPELL_ON = false;
 function hLearn(k, why, quiet) {
-  const W = HS && HS.witch; if (!W || !HSPELL[k] || W.known.includes(k)) return false; W.known.push(k); const i = W.slot.indexOf(''); if (i >= 0) W.slot[i] = k;
+  const W = HS && HS.witch; if (!HSPELL_ON || !W || !HSPELL[k] || W.known.includes(k)) return false; W.known.push(k); const i = W.slot.indexOf(''); if (i >= 0) W.slot[i] = k;
   const D = HSPELL[k], first = W.known.length === 1, gk = hGrimKey(); sfx('newmove', 0); sfx('rite', 0);
   if (quiet === 'later') { G.dirty = true; return true; }
   if (!quiet) G.banner = { text: D.n, sub: hSpellSub(k, why, i), t: 0 };
@@ -122,7 +125,7 @@ function hWitchTick() {
   // the first spell: the hearth's own spark answers the hand that lit it
   if (S.fire > 0 && !W.known.includes('bolt') && !W.told.bolt) { W.told.bolt = 1; W.boltAt = G.time; hLearn('bolt', 'the fire knows the hand that lit it', 'later'); }
   hSpellLesson();
-  const top = hEssMax(), night = G.dn <= .3; if (W.ess < top) W.ess = min(top, W.ess + (night ? 1.25 : .65) * (HWITCH.near ? 2 : 1) * hTreeEssK() * hVocK('regen') / 60); else if (W.ess > top) W.ess = top;
+  const top = hEssMax(), night = G.dn <= .3; if (W.ess < top) W.ess = min(top, W.ess + (night ? 1.25 : .65) * (HWITCH.near ? 2 : 1) * hTreeEssK() / 60); else if (W.ess > top) W.ess = top;
   for (const k in HWITCH.cd) if (HWITCH.cd[k] > 0) HWITCH.cd[k]--;
   hZonesTick(); hStatusTick(); hSumTick();
   if (HWITCH.thorns.length) { const T = HWITCH.thorns.splice(0); for (const [a, n, v] of T) if (hAlive(a)) hWound(a, n, v, 'edge'); }

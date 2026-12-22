@@ -84,7 +84,7 @@ function drawTownBook(c) {
     c.fillStyle = HUI.br[1]; c.fillRect(x + 8, cy + 15, w - 16, 1); cy += 19;
   } else cy += 2;
   T.draw(c, x + 8, cy, w - 16, y + h - 7 - cy, sec);
-  // (6.4: a question asked from in here (a path's CHOOSE / NOT YET) stands over the page, which takes no press while it is up)
+  // (6.4: a question asked from in here (REKINDLE THE EMBER's) stands over the page, which takes no press while it is up)
   if (hearthSpeed() < 1) hWaitSay(c, x, y, w, h, 'read');   // (6.12: the day waits while it is open, and it says so: 83-holds.js)
   if (TOWN.ask && hMsgStage() === 'ask') { TOWN.tip = null; c.fillStyle = 'rgba(8,6,14,.45)'; c.fillRect(0, 0, uw, uh); hit(0, 0, uw, uh, () => { }); hAskDraw(c, () => { }); }
   if (TOWN.tip && hLedTipOk()) hTipDraw(c, TOWN.tip);   // (6.4: nothing from where the pointer happened to be as the ledger opened)
@@ -95,7 +95,6 @@ function hLedHint(id) {
   if (id === 'upgrades') return hHallLv() > 0 && !S.res && HTECH.some(T => !hResearchWhy(T));
   if (id === 'forge') return (hForgeLv() > 0 && hArmsList().some(o => !o.why)) || !!hForgeWaits();   // (6.13: a rune waits to be cut, a spell to be put to hand: 34-grimoire.js)
   if (id === 'army') return S.army.length > 0 && ([0, 1, 2].some(i => !hDrillWhy(i)) || ['w', 'a'].some(k => !hArmsWhy(k)));
-  if (id === 'town') return hVocDue();   // (who keeps the town is still to be chosen, at LEGACY: 61-modes.js)
   return false;
 }
 
@@ -105,8 +104,8 @@ function hLedHint(id) {
 // Everything else goes anywhere on the land: 47-freeform.js)
 const HLED_GRP = [['THE LONGHOUSE AND HOMES', ['keep', 'house', 'store']], ['THE LAND', ['clear', 'lamp', 'brazier', 'campfire']], ['FOOD AND MATERIALS', ['farm', 'mill', 'well', 'lumber', 'mason', 'mine']],
   ['CRAFT AND TRADE', ['lodge', 'sawmill', 'stoneworks', 'forge', 'market']], ['DEFENCE AND MILITARY', ['gate', 'tower', 'barracks', 'range', 'stables', 'kennel']],
-  ['TOWN LIFE', ['tavern', 'healer', 'apothecary', 'council']], ['MYSTICISM', ['spire', 'shrine']],
-  ['THE VILLAGE', ['pave', 'flowers', 'seat', 'paling', 'drywall', 'waypost', 'banner', 'firebowl']]];
+  ['TOWN LIFE', ['tavern', 'healer', 'apothecary', 'council']],
+  ['THE VILLAGE', ['pave', 'flowers', 'seat', 'paling', 'drywall', 'waypost', 'banner', 'firebowl']]];   // (the witch's tower and the runic shrine are no longer built: there are no spells. 28-witch.js HSPELL_ON)
 // can the warden lay anything out from where they stand: only at home, where the plots can be seen
 const hPlaceHome = () => { const u = HU.cmd; return !!u && hAtHome(u.x) && abs(u.y - 184) < 150 && !HWD.fall; };
 // (a wayfire is lit wherever you are)
@@ -292,6 +291,18 @@ function hPlaceHint(c, uw, y) {
   if (mobileDevice) hBtn(c, x + w - 16, y + 3, 12, 11, 'x', () => { TOWN.place = null; sfx('ui'); });
   return [x, y, x + w, y + h, 1];
 }
+// (kept plain, 63-calm.js: hPlaceHint's words are not drawn) a building in hand: only the buttons it needs, on a small
+// plate at the top: TURN where it turns (at a keyboard its key does it too), and on a phone an x that puts it away.
+// [left, top, right, bottom, how solid], or null where there is no button to show
+function hPlaceBtns(c, uw, y, box) {
+  const P = TOWN.place; if (!P) return null; const mv = P.move && HS.lots[P.move]; hNeedOn(mv ? hConMoveFee(mv) : hBuildInfo(P.k).c);   // (what its price takes from each store: marked under the top bar, in numbers)
+  const turn = hConTurnable(P), mob = mobileDevice; if (!turn && !mob) return null;
+  const tw = textW('TURN') + 12, w = 6 + (turn ? tw : 0) + (turn && mob ? 4 : 0) + (mob ? 14 : 0), h = 17, M = TOWN.midX, x = M ? max(HUD_M, min(round((uw - w) / 2), M[1] - w)) : round((uw - w) / 2);
+  hPlate(c, x, y, w, h, 'hud'); if (box) box(x, y, w, h); TOWN.placeAt = [x + w / 2, y + h + BALANCE_CONFIG.readable.tipGap]; let bx = x + 3;   // (placeAt: PUT IT HERE / NOT HERE stands under it: 8-panels.js)
+  if (turn) { hBtn(c, bx, y + 3, tw, 11, 'TURN', hConTurn, { tag: 'btn:turn' }); bx += tw + 4; }   // (59-construct.js)
+  if (mob) hBtn(c, bx, y + 3, 12, 11, 'x', () => { TOWN.place = null; sfx('ui'); }, { tag: 'btn:put it away' });
+  return [x, y, x + w, y + h, 1];
+}
 
 // ---------------- TOWN ----------------
 function hLedTown(c, x, y, w, h, sec) { if (sec === 'queue') hTownQueue(c, x, y, w, h); else if (sec === 'people') hTownPeople(c, x, y, w, h); else if (sec === 'buildings') hLedBuildings(c, x, y, w, h); else if (sec === 'finds') hLedFinds(c, x, y, w, h); else if (sec === 'legacy') hLedLegacy(c, x, y, w, h); else hBookStores(c, x, y, w, h); }   // (FINDS: 60-explore.js. LEGACY: 62-endgame.js. GOING UP: 91-builders.js)
@@ -431,7 +442,6 @@ function hAdviceAll() {
   if (HEC.warn && HEC.warn.fire) out.push({ id: 'night', ic: HUI_IC.fire, t: 'The store can\'t feed the fire tonight: it wants ' + HEC.warn.fire.need + ' wood before dawn.', col: HUI.bad, go: () => hLedger('town', 'stores'), where: 'the stores' });
   { const cap = hCap(), full = HRES.find(r => S.stock[r] >= cap * .95 && cap > 0 && hKnown(r)); if (full) out.push({ id: 'full', ic: HICON[full], t: 'The store is full of ' + full + ': raise a store, or build another.', go: () => hLedger('build'), where: 'BUILD' }); }
   { const t = hTierLv() + 1, T = HTIER[t]; if (T && t >= 2 && T.need.length - hTierDone(t) === 1) { const N = hTierNeedOf(T.need.find(q => !hTierOk(q))); out.push({ id: 'tier', ic: hTierIc(t), t: 'Hearthhold could be a ' + T.n.toLowerCase() + ': it wants only ' + N.s + '.', col: HUI.gold, go: () => hLedger('quests', 'tiers'), where: 'QUESTS, TOWN' }); } }
-  if (hVocDue()) out.push({ id: 'path', ic: HICON.ember, t: 'Hearthhold must choose who keeps it: a feudal commander or a high witch.', col: HUI.gold, go: () => hLedger('town', 'legacy'), where: 'THE TOWN, LEGACY' });   // (61-modes.js)
   if (hHallLv() && !S.res) out.push({ id: 'council', ic: HUI_IC.flask, t: 'The council sits idle: ' + hCouncilIdle()[2] + '.', col: HUI.gold, go: () => hLedger('upgrades'), where: 'UPGRADES' });   // (5.10: as its card and UPGRADES say it, short of the numbers: 92-people.js)
   { const u = hJobUnworked()[0]; if (u) out.push({ id: 'unworked', ic: HICON[u[0]], t: cap1(hJobName(u[1][0])) + ' has no hands: no ' + u[0] + ' comes in.', col: HUI.bad, go: () => hLedger('town', 'people'), where: 'THE TOWN, PEOPLE' }); }   // (5.4)
   if (S.army.length && [0, 1, 2].some(i => !hDrillWhy(i))) out.push({ id: 'drill', ic: HUI_IC.shield, t: 'A squad can be drilled to think better in a fight.', go: () => hLedger('army', 'squads'), where: 'ARMY' });
@@ -541,15 +551,14 @@ function hDockDraw(c, uw, uh, box) {
 function hDockPhone(c, x, y, w, box) {
   const cmd = TOWN.cmdv, B = [[cmd ? 'ON FOOT' : 'COMMAND', () => hCmdView(!TOWN.cmdv), cmd ? HUI_IC.boots : HUI_IC.eye], ['LEDGER', () => hLedger(HLED.tab), HUI_IC.book], ['WAR TABLE', hTableToggle, HUI_IC.map], ...(hRealmOn() ? [['REALM', () => hRealmOpen(), hRIc('banner'), 1]] : [])];
   // (7.2: two by two under the small map, each a finger's size: BALANCE_CONFIG.touch.min. The picture over a short word)
-  const ph = max(20, ceil(touchReach() * 2)), cw = floor(w / 2), SHORT = { 'WAR TABLE': 'TABLE' };
+  const ph = max(20, ceil(touchReach() * 2)), cw = floor(w / 2);
   box(x, y, cw * 2, ceil(B.length / 2) * ph);   // (the box first: what is put down after it is what a press finds)
   hPlate(c, x, y, cw * 2, ceil(B.length / 2) * ph, 'hud');   // (one plate under the four, as the map over them has: a thin rule between one and the next)
   c.fillStyle = 'rgba(233,220,192,.12)'; c.fillRect(x + cw, y + 4, 1, ceil(B.length / 2) * ph - 7); for (let r = 1; r < ceil(B.length / 2); r++) c.fillRect(x + 4, y + r * ph, cw * 2 - 8, 1);
   B.forEach((q, i) => {
-    const bx = x + (i % 2) * cw, by = y + (i >> 1) * ph, s = SHORT[q[0]] || q[0];
+    const bx = x + (i % 2) * cw, by = y + (i >> 1) * ph;
     hBtn(c, bx + 1, by + 1, cw - 2, ph - 2, '', q[1], { flat: 1, on: q[0] === 'ON FOOT', tag: 'btn:' + q[0] });
-    if (q[2]) c.drawImage(q[2], round(bx + cw / 2 - q[2].width / 2), by + round(ph / 2) - q[2].height - 1);
-    textC(c, s, bx + cw / 2, by + round(ph / 2) + 2, q[0] === 'ON FOOT' ? '#fff1c8' : HUI.text, 1, drawText);
+    if (q[2]) c.drawImage(q[2], round(bx + cw / 2 - q[2].width / 2), by + round(ph / 2 - q[2].height / 2));   // (its picture alone, and no word under it: 63-calm.js)
     if (q[3]) hRealmBadge(c, bx + 1, by + 1, cw - 2, 17, '');
   });
   return y + ceil(B.length / 2) * ph;

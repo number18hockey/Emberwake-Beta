@@ -12,7 +12,7 @@
 #      the question is drawn alone, and the banner comes back after it, from its start
 #   C. a building in hand (taken from BUILD) while three banners come: the first waits for it, the second, waiting more
 #      than msg.bannerStale, is let go when its turn comes, and the third (marked keep) is shown; the news written
-#      meanwhile stands below the plate that says what is in hand
+#      meanwhile stands below the plate of its buttons (TURN: 35-ledger.js hPlaceBtns)
 #   D. a banner up and news written beside it, and a second banner behind it: the news stands below the banner, and the
 #      second, which waited less than msg.bannerStale, is shown in its turn
 import os, sys
@@ -32,7 +32,7 @@ PILE = """(() => { if (window.PILE) return 1; const P = window.PILE = { f: null,
   wrap('hReportDraw', 'card', r => { if (r && TOWN.report) put('card', TOWN.report.title, r[0], r[1], r[2], r[3], r[4]); });
   wrap('hAskDraw', 'ask', () => { if (P.plate && TOWN.ask) put('ask', TOWN.ask.title, P.plate[0], P.plate[1], P.plate[2], P.plate[3], 1); });
   wrap('hToastDraw', 'toast', r => { if (r && HUI.toasts.length) put('toast', HUI.toasts[0].title, r[0], r[1], r[2], r[3], 1); });
-  wrap('hPlaceHint', 'place', r => { if (r) put('place', 'in hand', r[0], r[1], r[2], r[3], 1); });
+  wrap('hPlaceBtns', 'place', r => { if (r) put('place', 'in hand', r[0], r[1], r[2], r[3], 1); });
   wrap('hFeedDraw', 'feed', () => { });
   window.PFR = (n, each, stop) => { const o = { seq: [], most: 0, both: null, over: [], overN: 0, alone: {}, t0: {}, drawn: {}, pairs: {}, frames: 0 };
     for (let i = 0; i < n; i++) {
@@ -99,10 +99,10 @@ def press(name):
 r = t.js("(%s)('assault')" % RAID)
 t.check('a raid is set down at the gate', bool(r), r)
 # the raiders cut down (the raid is broken, a second time: their rider is owed at once, to pay you or to offer peace);
-# in the same moment the town is found a step greater than it was last told (the tier-up comes with the next
-# count, a few times a second)
+# in the same moment the town is found a step greater than it was last told, and counted then (the count comes once a
+# second, 21-economy.js, and a card waits less than that: left to the count, the order would be the second's luck)
 EACH = """i => { if (HS.raid) { for (const o of HU.list) if (hAlive(o) && o.raid) o.hp = 0; return; }
-  if (window.ENDAT === undefined) { window.ENDAT = TOWN.t; HS.tier = hTierNow() - 1; window.TIERN = 'HEARTHHOLD IS A ' + HTIER[hTierNow()].n; }
+  if (window.ENDAT === undefined) { window.ENDAT = TOWN.t; HS.tier = hTierNow() - 1; window.TIERN = 'HEARTHHOLD IS A ' + HTIER[hTierNow()].n; hTierTick(); }
   if (window.TIERAT === undefined && [G.banner, ...G.bannerQ].some(b => b && b.text === window.TIERN)) window.TIERAT = TOWN.t;
   if (window.OWEAT === undefined && HS.rivals.some(r => r.owe === 'cowed' || r.owe === 'peace')) window.OWEAT = TOWN.t; }"""
 t.pg.mouse.move(900, 470)   # (the pointer over the world, away from anything with a tip of its own)
@@ -158,7 +158,7 @@ t.check('a question and a banner: never both drawn, nothing drawn over anything 
 # ---------------- C. a building in hand while three banners come ----------------
 t.js(CLEAR)
 t.js("(() => { for (const k of HCOST) HS.stock[k] = 999; TOWN.log.length = 0; return 1; })()")
-press('btn:dock build')
+t.open_build()   # (BUILD by its key, B: there is no dock. 63-calm.js)
 rows = [q[0] for q in t.tags() if q[0].startswith('btn:build ')]
 pick = 'btn:build house' if 'btn:build house' in rows else (rows[0] if rows else None)
 inhand = bool(pick) and press(pick) and t.js("!!TOWN.place")

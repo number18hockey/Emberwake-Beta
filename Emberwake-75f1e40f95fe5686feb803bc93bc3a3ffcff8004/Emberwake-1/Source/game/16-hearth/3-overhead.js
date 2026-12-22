@@ -13,7 +13,7 @@ const HPLAN = { n: 168, s: 244, r0: 172, r1: 197, top: -40, bot: 360, half: 800,
 const hRgb = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
 // one pixel of the world is Z pixels of the screen: about cam.zoom.px pixels of country from top to bottom; the wheel
 // out to one on foot (6.9: it stopped at 2), and a step further out in the command view (the wheel: 82-camera.js)
-function hPlanZoom() { const Z = BALANCE_CONFIG.cam.zoom, base = hPlanBase(), z = clamp(base + TOWN.zoomD, Z.min, base + Z.up); return TOWN.cmdv ? max(1, z - 1) : z; }
+function hPlanZoom() { const Z = BALANCE_CONFIG.cam.zoom, base = hPlanBase(), z = clamp(base + TOWN.zoomD + hFovD() * hZoomStep(), Z.min, base + Z.up); return TOWN.cmdv ? max(1, z - 1) : z; }   // (hFovD: the FIELD OF VIEW setting, a step nearer or further out. 63-calm.js)
 // how far from the road the forest stands, north and south, at x: pushed back where the fire's light holds the ground
 // (room to breathe: once the country is laid out the wood stands further back still, BALANCE_CONFIG.space.edge. While
 // it is being laid out, HC.lay, the old lines hold, so that no place of the country moves)

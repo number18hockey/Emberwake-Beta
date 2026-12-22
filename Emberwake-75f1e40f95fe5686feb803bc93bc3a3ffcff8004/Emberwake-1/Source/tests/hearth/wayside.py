@@ -25,7 +25,7 @@ BAN = "[G.banner && G.banner.text].concat(G.bannerQ.map(b => b.text))"
 HAVE = "(r => (HS.pack[r] | 0) + (HS.stock[r] | 0))"
 T = "BALANCE_CONFIG.travel"
 
-t = Town()
+t = Town(wake=False)   # (this test presses WAKE UP itself, on the fall's own screen: 63-calm.js)
 t.js("HS.fire = 1; HS.fuel = 1; HS.witch.told.bolt = 1; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; G.clock = .35"); t.step(10)
 
 # ---------------- laid out with the country ----------------
@@ -231,9 +231,11 @@ t.check("its region's roads are quicker underfoot (and only those roads)", r[0] 
 fp = t.js("(() => { const a = Math.atan2(%d - HPLAN.fire, %d - hMid()); for (const s of HC.sites) if (Math.hypot(s.x - %d, s.y - %d) - (s.r || 0) < BALANCE_CONFIG.fall.stoneNear + 60) { const L = hLandOf(s); L.c = Math.max(.01, worldDays()); L.n = 0; L.left = null; const V = HSITE.live[s.id]; if (V) { for (const w of V.units) w.gone = true; delete HSITE.live[s.id]; } } return [Math.round(%d + Math.cos(a) * 300), Math.round(%d + Math.sin(a) * 300)]; })()" % (SY, SX, SX, SY, SX, SY))
 t.js("(() => { const u = HU.cmd; u.x = u.px = %d; u.y = u.py = %d; u.inv = 0; HS.weary = 0; hCmdFall(u, null); })()" % (fp[0], fp[1]))
 t.js("for (let i = 0; i < 170; i++) tick()")
+# (a fall ends on a screen of its own, and with unlimited lives WAKE UP is pressed to go on: 16-hearth/63-calm.js)
+d = t.js("(() => { render(1); render(1); const b = HITS.find(h => h.tag === 'btn:wake up'), o = UI.open; if (b) b.fn(); return [o, !!b]; })()")
 r = t.js("[Math.round(Math.hypot(HU.cmd.x - %d, HU.cmd.y - %d)), HU.cmd.st, %s, hWearyOn(), HU.cmd.safeT > HU.t]" % (SX, SY, BAN))
-t.check('a warden who falls near a lit waystone (inside its safe ground, nearer it than home) wakes by it, weary, with a moment of grace', r[0] < 80 and r[1] == 'idle' and 'YOU WAKE BY THE WAYSTONE' in r[2] and r[3] and r[4], r)
-t.js("(() => { const u = HU.cmd; u.x = u.px = %d; u.y = u.py = %d; u.inv = 0; u.safeT = 0; hCmdFall(u, null); for (let i = 0; i < 170; i++) tick(); })()" % (SX + 900, SY + 200))
+t.check('a warden who falls near a lit waystone (inside its safe ground, nearer it than home) wakes by it, weary, with a moment of grace', d == ['hdead', True] and r[0] < 80 and r[1] == 'idle' and 'YOU WAKE BY THE WAYSTONE' in r[2] and r[3] and r[4], [d, r])
+t.js("(() => { const u = HU.cmd; u.x = u.px = %d; u.y = u.py = %d; u.inv = 0; u.safeT = 0; hCmdFall(u, null); for (let i = 0; i < 170; i++) tick(); render(1); render(1); const b = HITS.find(h => h.tag === 'btn:wake up'); if (b) b.fn(); })()" % (SX + 900, SY + 200))
 r = t.js("[Math.round(Math.hypot(HU.cmd.x - %d, HU.cmd.y - %d)), Math.round(Math.hypot(HU.cmd.x - hMid(), HU.cmd.y - HPLAN.fire)), %s]" % (SX, SY, BAN))
 t.check('a fall outside the stone\'s safe ground (900 px off) does not wake there: the warden wakes at home', r[0] > 700 and r[1] < 300, r)
 t.js("HS.weary = 0; HU.cmd.safeT = 0; HU.cmd.inv = 0")

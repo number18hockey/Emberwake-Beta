@@ -18,7 +18,7 @@ const HGRIM_TABS = [{ k: 'spells', n: 'SPELLS' }, { k: 'runes', n: 'RUNES' }, { 
 const HRUNE_HOW = { kaun: 'cut into a rune obelisk, somewhere in the country', isa: 'cut into a rune obelisk', thurs: 'left in the dish at a crossroads shrine', sowilo: 'a reliquary the black knights guard', uruz: 'the Barrow King keeps it', algiz: 'cut into a rune obelisk', ehwaz: 'the Hollow Baron keeps it', berkana: 'cut into a rune obelisk' };
 // what each kind of wound is called, on a bestiary page
 const HDT_N = { fire: 'fire', frost: 'frost', edge: 'blades', blunt: 'clubs and mauls', arrow: 'arrows', hex: 'hexes' };
-const hGrimAny = () => { const W = HS && HS.witch; return !!W && (W.known.length > 0 || W.lore.length > 0 || W.runes.length > 0); };
+const hGrimAny = () => { const W = HS && HS.witch; return HSPELL_ON && !!W && (W.known.length > 0 || W.lore.length > 0 || W.runes.length > 0); };   // (no spells, runes or brews in the game now: 28-witch.js HSPELL_ON)
 // (a name fitted to its slot, its tip saying it whole. 6.3: what a thing does is never put through this; it is wrapped or drawn smaller)
 const hGrimCut = (s, w) => fitText(String(s), w);
 

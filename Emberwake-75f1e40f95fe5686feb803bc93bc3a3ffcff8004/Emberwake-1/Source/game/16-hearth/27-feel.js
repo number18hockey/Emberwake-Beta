@@ -100,10 +100,14 @@ function hFeelStack(q) {
   for (let n = 0; n < 4; n++) { const hit = TOWN.pops.some(p => p.t < 24 && abs(p.x - q.x) < 18 && abs(y0(p) - y0(q)) < 8); if (!hit) break; q.y = (q.y === undefined ? HPLAN.n - 44 : q.y) - 8; }
   return q;
 }
+// (kept plain, 63-calm.js) a pop that is only a number: a blow ('12', '12!'), a gain ('+10'). Words ('hold E', a shout)
+// are still kept in TOWN.pops, for what reads them, but none is drawn
+const hPopNumber = s => /^[\d\s\/+\-.,:%x!]*$/.test(String(s));
 // up quickly, then drifting, a little to one side; a hard blow's number big for a moment, a wound's white for one
 function hFeelPops(c, al) {
   if (hMsgDown()) return;   // (the warden down: YOU ARE DOWN alone. 68-messages.js, 3.5)
   for (const q of TOWN.pops) {
+    if (!hPopNumber(q.text)) continue;   // (kept plain: a blow's or a gain's number rises, no word does. 63-calm.js)
     const t = q.t + al, y0 = q.y === undefined ? HPLAN.n - 44 : q.y, x = q.x + (q.vx || 0) * t;
     c.globalAlpha = clamp((70 - t) / 20, 0, 1);
     textC(c, q.text, round(x), round(y0 - hPopRise(t)), q.dmg && q.t < 3 ? '#ffffff' : q.col, q.big && q.t < 5 ? 2 : 1, textO);
@@ -121,8 +125,7 @@ function hFeelChip(c, key, n, x, y, w, under, least = 2) {
   const age = now - q.t; if (age >= 45 || abs(q.d) < least) return;
   const k = 1 - age / 45, up = q.d > 0, s = (up ? '+' : '') + q.d;
   c.globalAlpha = .34 * k; c.fillStyle = up ? '#7ddc6f' : '#e2483b'; c.fillRect(x - 1, y - 2, w + 3, 13);
-  if (under === null) { c.globalAlpha = 1; return; }   // (6.6: a price is marked under the bar just now: the lit chip says enough)
-  c.globalAlpha = min(1, k * 1.6); textC(c, s, round(x + w / 2), round(under + 2 + age * .09), up ? '#9bf08a' : '#ff9a8a', 1, textO); c.globalAlpha = 1;
+  c.globalAlpha = 1;   // (kept plain: the lit chip says enough, and no number rises under it. 63-calm.js)
 }
 // the life bar: a wound leaves what it took lit pale for a moment, then drains away; mending flashes green
 function hFeelLife(c, x, y, w, h, k) {

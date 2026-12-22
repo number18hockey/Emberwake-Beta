@@ -14,7 +14,7 @@
 //  The beasts and the dark's things think as packs here, not as soldiers:
 //    hPackMind   wolves: round you, turning; two at a time dart in from behind; all at once when you bleed; gone when half are dead
 //    hHerdMind   boars and bears: left alone they leave you alone. Come close, or strike one, and all of them come at a run
-//    hMobMind    husks: no fear and no plan. They come straight at the nearest living thing
+//    hMobMind    husks: no fear and no plan. They come straight at the nearest living thing, moaning (71-danger.js hCry)
 //    hPreyBrain  deer, hares, foxes: away from whatever comes near
 //  HS.land[id]   what you have done to a place: { c: the day it was cleared, n: how many are left, own, left: loot not yet carried off, d }
 // ============================================================
@@ -24,8 +24,8 @@ let HSSK = 60;   // the husk's look (hSiteLooks)
 const HBST = {
   wolf: { hp: 34, spd: 1.55, kit: 'bite', nerve: 46, light: 1, r: 4, food: 2, dm: BALANCE_CONFIG.beasts.bite.wolf }, hound: { hp: 40, spd: 1.6, kit: 'bite', nerve: 70, light: 1, r: 4 },
   boar: { hp: 62, spd: 1.35, kit: 'gore', nerve: 64, mass: 1.5, r: 5, food: 5 }, bear: { hp: 190, spd: 1.15, kit: 'maul', nerve: 999, mass: 2.4, r: 6, food: 9 },
-  stag: { hp: 26, spd: 1.7, kit: 'fist', nerve: 999, r: 4, prey: 1, food: 5, shy: 112 }, doe: { hp: 20, spd: 1.72, kit: 'fist', nerve: 999, r: 4, prey: 1, food: 4, shy: 120 },
-  hare: { hp: 6, spd: 1.9, kit: 'fist', nerve: 999, r: 2, prey: 1, food: 1, shy: 64, light: 1 }, fox: { hp: 12, spd: 1.74, kit: 'fist', nerve: 999, r: 3, prey: 1, food: 1, shy: 84, light: 1 },
+  stag: { hp: 15, spd: 1.42, kit: 'fist', nerve: 999, r: 4, prey: 1, food: 5, shy: 96 }, doe: { hp: 12, spd: 1.45, kit: 'fist', nerve: 999, r: 4, prey: 1, food: 4, shy: 100 },   // (prey: quick, but a running warden gains on it, and two good blows bring it down)
+  hare: { hp: 5, spd: 1.55, kit: 'fist', nerve: 999, r: 2, prey: 1, food: 1, shy: 56, light: 1 }, fox: { hp: 8, spd: 1.48, kit: 'fist', nerve: 999, r: 3, prey: 1, food: 1, shy: 72, light: 1 },
   gaunt: { hp: 44, spd: 1.6, kit: 'bite', nerve: 999, light: 1, r: 4, dm: 1.25 }, hawk: { hp: 22, spd: 2.1, kit: 'stoop', nerve: 80, fly: 1, r: 3, light: 1 }
 };
 // how much of a fight each is worth (the war table weighs a place by it)
@@ -143,7 +143,7 @@ function hRegWord(R) {
 // ---------------- who lives there ----------------
 function hBeastUnit(kind, x, y, team, o) {
   const B = HBST[kind]; if (hFree(x, y, 4, team)) for (let k = 1; k < 9; k++) { const a = k * 2.4, X = x + cos(a) * k * 7, Y = y + sin(a) * k * 7; if (!hFree(X, Y, 4, team)) { x = X; y = Y; break; } }
-  return hUnit(Object.assign({ team, x, y, kind, pk: kind, kit: B.kit, hp: B.hp, maxhp: B.hp, spd: B.spd, nerve: B.nerve, light: B.light || 0, mass: B.mass || 1, r: B.r, dm: B.dm || 1, fly: B.fly || 0, prey: B.prey || 0, shy: B.shy || 0, skill: .55, limp: !B.prey && team !== 0 ? 1 : 0, name: 'a ' + kind, dieSnd: kind === 'bear' ? 'roar' : 'thud', blood: kind === 'gaunt' ? '#6f6878' : '#c9423a', look: hLookBeast(kind), ang: Math.random() * TAU }, o));
+  return hUnit(Object.assign({ team, x, y, kind, pk: kind, kit: B.kit, hp: B.hp, maxhp: B.hp, spd: B.spd, nerve: B.nerve, light: B.light || 0, mass: B.mass || 1, r: B.r, dm: B.dm || 1, fly: B.fly || 0, prey: B.prey || 0, shy: B.shy || 0, skill: .55, limp: !B.prey && team !== 0 ? 1 : 0, name: kind === 'pbear' ? 'a polar bear' : 'a ' + kind, dieSnd: kind === 'bear' || kind === 'pbear' ? 'roar' : 'thud', blood: kind === 'gaunt' ? '#6f6878' : '#c9423a', look: hLookBeast(kind), ang: Math.random() * TAU }, o));
 }
 function hHusk(x, y, lv, wight) {
   const hp = wight ? 170 : 34 + 8 * lv; if (hFree(x, y, 4, 2)) { x += 14; y += 10; }
@@ -157,11 +157,11 @@ function hWildDie(u, by) {
 }
 // a band of beasts with one mind between them
 function hWildBand(kind, n, x, y, team, wb, list) {
-  const pack = kind === 'wolf' || kind === 'gaunt', q = hSquad({ team, brain: pack ? hPackMind : hHerdMind, ax: x, ay: y, dir: PI / 2, form: 'loose', see: 270, light: 1, pace: 1, wb: Object.assign({ st: 'calm', wake: pack ? 118 : kind === 'bear' ? 86 : 66, leash: 300, post: null, snd: pack ? 'howl' : 'roar' }, wb) });
+  const pack = kind === 'wolf' || kind === 'gaunt', q = hSquad({ team, brain: pack ? hPackMind : hHerdMind, ax: x, ay: y, dir: PI / 2, form: 'loose', see: 270, light: 1, pace: 1, wb: Object.assign({ st: 'calm', wake: pack ? 118 : kind === 'bear' || kind === 'pbear' ? 86 : 66, leash: 300, post: null, snd: pack ? 'snarl' : 'roar' }, wb) });   // (snd: what it gives as it wakes and comes for you. A pack snarls; a howl is a cry from far off. 71-danger.js)
   for (let i = 0; i < n; i++) {
     const lead = pack && i === 0 && n > 2, u = hBeastUnit(kind, x + ((i * 37) % 44) - 22, y + ((i * 53) % 28) - 14, team, { calm: q.wb.dark ? 0 : 1, onDie: hWildDie, drop: kind === 'gaunt' ? ['ember', 1, .35] : null });
     if (lead) { u.look = hLookBeast(kind, { k: 1.14 }); u.maxhp = u.hp = round(u.hp * 1.4); u.cap = 1; u.name = kind === 'wolf' ? 'the pack leader' : u.name; q.cap = u; }
-    if (kind === 'bear') u.onHurt = hBearHurt;
+    if (kind === 'bear' || kind === 'pbear') u.onHurt = hBearHurt;
     hJoin(q, u); if (list) list.push(u);
   }
   q.cx = x; q.cy = y; return q;
@@ -292,7 +292,7 @@ function hHerdMind(q) {
 }
 function hMobMind(q) {
   const W = q.wb, c = HU.cmd, t = HQ.t;
-  if (q.fn && q.fd < W.wake && !(q.foe && q.foe.team === 0 && hWayQuietAt(q.foe.x, q.foe.y) && !q.units.some(u => u.hp < u.maxhp))) { if (q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; q.path = null; if (q.units[0] && q.units[0].onScreen) sfx('roar', 600); } W.t0 = t; return; }   // (2.11: a walker on the quiet road is let be, until struck)
+  if (q.fn && q.fd < W.wake && !(q.foe && q.foe.team === 0 && hWayQuietAt(q.foe.x, q.foe.y) && !q.units.some(u => u.hp < u.maxhp))) { if (q.ord !== 'charge') { q.ord = 'charge'; q.goal = null; q.path = null; if (q.units[0] && q.units[0].onScreen) sfx('moan', 600); } W.t0 = t; return; }   // (2.11: a walker on the quiet road is let be, until struck)
   if (q.ord === 'charge') { if (t - W.t0 > 240) { q.ord = 'hold'; if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); } return; }
   if (W.seek && c && c.st !== 'down' && !q.goal && (t + q.id) % 90 < 15 && hypot(c.x - q.cx, c.y - q.cy) < 700 && !hWayQuietAt(c.x, c.y)) hSquadGo(q, c.x, c.y);   // (the dark's things come for whoever carries a light)
 }
@@ -318,12 +318,12 @@ function hAmbTick() {
   const a = Math.random() * TAU, d = 400 + Math.random() * 130, x = c.x + cos(a) * d, y = c.y + sin(a) * d * .68;
   if (!hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
   if (typeof hWaySafe === 'function' && hWaySafe(x, y)) return;   // (nothing comes up out of the dark near a lit waystone: 49-wayside.js)
-  const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring >= 2 || b === 'ash', L = A.amb, prey = (k, n) => { for (let i = 0; i < n; i++) L.push(hBeastUnit(k, x + i * 13, y + (i & 1) * 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie })); };
+  const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring >= 2 || b === 'ash', L = A.amb, cold = hColdAt(x, y) > .5, prey = (k, n) => { for (let i = 0; i < n; i++) L.push(hBeastUnit(k, x + i * 13, y + (i & 1) * 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie })); };
   if (hConqCalm(R)) { if (day && r < .5 && b !== 'ash') prey(r < .25 ? 'hare' : 'doe', 1); return; }   // (a region you have taken: the dark has pulled back from it, and the game comes back. 53-conquest.js)
   if (day) {
     if (r < .3 && b !== 'ash') { prey('stag', 1); prey('doe', 1 + (r < .15 ? 1 : 0)); } else if (r < .52) prey('hare', 1 + (r < .4 ? 1 : 0)); else if (r < .64) prey('fox', 1);
     else if (r < .74 && R.ring && (b === 'fen' || b === 'wood' || b === 'moor')) hWildBand('boar', 2, x, y, 1, { post: [x, y, 0] }, L);
-    else if (r < .79 && R.ring && (b === 'crag' || b === 'wood')) hWildBand('bear', 1, x, y, 1, { post: [x, y, 0], noRun: 1 }, L);
+    else if (r < .79 && R.ring && (b === 'crag' || b === 'wood' || cold)) hWildBand(cold ? 'pbear' : 'bear', 1, x, y, 1, { post: [x, y, 0], noRun: 1 }, L);   // (in the snowy north, the white bear: 66-lands.js)
     else if (r < .9 && R.ring) { const m = HC.sites.find(s => s.reg === R.id && s.kind === 'camp'); if (m && !hLandOf(m).c) hOutlaws(x, y, 2 + R.ring, R.ring, L); }
   } else if (r < .3) prey(r < .2 ? 'hare' : 'fox', 1);   // (at night only small game here: the dark's own come by the road, a band for so far walked, heard first. 71-danger.js hNightTick)
 }

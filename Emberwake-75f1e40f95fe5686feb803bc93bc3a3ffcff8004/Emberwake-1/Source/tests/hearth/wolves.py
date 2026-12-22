@@ -1,5 +1,5 @@
 # Beasts you can read and beat (brief 3.1): a wolf's bite winds up long enough to see and is marked on the ground; a pack
-# rings you and sends one at a time, each crouching first (the tell); a calm pack shows its tag ('PACK OF 3 WOLVES') and
+# rings you and sends one at a time, each crouching first (the tell); a calm pack writes no tag over itself (kept plain) and
 # growls before it wakes; its eyes shine in the dark; it breaks when its leader falls, and its den is quiet at once ('the
 # last wolf flees into the trees'), its runners fading only out of sight; a wounded beast limps slower than you walk; a
 # place is never let go of while one of its own is hurt or chased, and one left with some of them alive says so. Then the
@@ -42,7 +42,7 @@ t.js("""(() => { const D = %d, _st = hSitesTick; window.__sitesTick = _st; windo
 t.js("(%s)([%f, %f])" % (GO, px - 250, py)); t.step(4)   # (well inside the tag's reach, BALANCE_CONFIG.beasts.tag, from the pack's middle: at 300 from its post it lay right on the edge)
 t.js("G.bannerQ.length = 0; G.banner = null; __drawn.length = 0; render(1)")   # (no banner up: a tag under one is not drawn)
 r = t.js("__drawn.filter(s => /WOLVES|WOLF/.test(s))")
-t.check("over the calm den, before it has seen you, its tag: 'PACK OF %d WOLVES: ... for you'" % N, any(('PACK OF %d WOLVES' % N) in s and 'for you' in s for s in r) if N > 1 else any('1 WOLF' in s for s in r), r)
+t.check("over the calm den, before it has seen you: no tag is written over it (kept plain: 63-calm.js)", not any('WOLVES' in s or '1 WOLF' in s for s in r), r)
 # (the growl, a little nearer: before they wake)
 t.js("(%s)([%f, %f])" % (GO, px - 195, py)); t.step(16)
 r = t.js("(() => { const V = HSITE.live[%d], q = V.sq[0]; return [q.wb.st, TOWN.pops.some(p => p.text === 'GRRR'), TOWN.feed.slice(0, 4).map(f => f.text)]; })()" % S['id'])

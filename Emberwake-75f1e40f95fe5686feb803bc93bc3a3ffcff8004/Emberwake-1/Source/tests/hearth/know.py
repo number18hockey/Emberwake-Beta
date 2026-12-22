@@ -1,6 +1,7 @@
-# Know what you're fighting (brief 3.9). Over a foe, a plate: its name, its health and how it would go for you alone
-# against it (●○○ to ●●●), on the pointer (in a fight as well), on the foe you are locked with (the last you struck, or
-# that struck you) and over the first of each kind you see. A kind's bestiary page is written only once it is truly in
+# Know what you're fighting (brief 3.9). The game knows who would wear a plate (its name, its health and how it would
+# go for you alone against it, ●○○ to ●●●): the foe on the pointer (in a fight as well), the foe you are locked with (the
+# last you struck, or that struck you) and the first of each kind you see; kept plain (63-calm.js), none is drawn, and no
+# band's tag is written over it. A kind's bestiary page is written only once it is truly in
 # view (not a step beyond the edge of the screen, where the view still draws it), outlaws and raiders have pages of
 # their own, and the word names the threat of the fight: 'outlaw brute: HARD for you (3 of them)'. A band's tag says
 # '1 OUTLAW', not '1 OUTLAWS', does not flicker, moves up over a plate and is
@@ -11,9 +12,18 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'helpers'))
 from hearth import Town
 
-src = open(os.path.join(HERE, 'hearth', 'spells.py')).read()
-OUT = re.search(r'OUT = """(.*?)"""', src, re.S).group(1)     # (open ground out in the country, nobody about: spells.py)
-STILL = re.search(r'STILL = """(.*?)"""', src, re.S).group(1)  # (a foe that stands where it is put)
+# open ground out in the country, nobody about (it stood in spells.py, retired with the spells: 63-calm.js)
+OUT = """(() => { const c = HU.cmd, far = (x, y, list, k) => list.every(s => Math.hypot(s.x - x, s.y - y) > s.r + k), about = [];
+  for (let dy = -80; dy <= 80; dy += 20) for (let dx = -80; dx <= 200; dx += 20) about.push([dx, dy]);
+  const open = (x, y, trees) => hInCountry(x, y, 260) && [[0, 0], [70, 0], [-70, 0], [0, 50], [0, -50], [150, 60], [150, -60], [260, 0]].every(([dx, dy]) => hFree(x + dx, y + dy, 8, 0) === 0) && (trees || about.every(([dx, dy]) => hKindAt(x + dx, y + dy) !== HK.wood));
+  const ok = (x, y, k, trees) => Math.abs(x - hMid()) > hTownHalf() + 200 && open(x, y, trees) && far(x, y, HC.sites, k) && far(x, y, HC.wild || [], k);
+  const P = []; for (let y = HC.y0 + 160; y < HC.y0 + HC.H - 160; y += 40) for (let x = HC.x0 + 160; x < HC.x0 + HC.W - 160; x += 40) P.push([x, y, Math.hypot(x - hMid(), (y - 300) * 2)]);
+  P.sort((a, b) => a[2] - b[2]); let at = null; for (const [k, trees] of [[420, 0], [320, 0], [220, 0], [220, 1]]) if (!at) at = P.find(([x, y]) => ok(x, y, k, trees));
+  if (!at) throw new Error('no open ground anywhere out in the country');
+  const [x, Y] = at; c.x = c.px = x; c.y = c.py = Y; c.hp = c.maxhp; c.st = 'idle'; c.inv = 1e9; TOWN.camX = c.x; TOWN.camY = c.y; TOWN.snap = 1; HBESTS.t = 1e12;
+  for (const u of HU.list) if (u.team !== 0 && !u.gone && Math.hypot(u.x - c.x, u.y - Y) < 700) u.gone = true; hGridBuild(); return [x, Y]; })()"""
+# a foe that stands where it is put
+STILL = """([k, dx, dy]) => { const c = HU.cmd, f = HRK[k] ? hRaider(k, c.x + dx, c.y + dy, 9, 1, 0, 0, { name: 'an outlaw' }) : hCre(k, c.x + dx, c.y + dy, {}); f.brain = () => {}; f.calm = 0; f.lurk = f.sneak = 0; f.dodge = 0; f.ang = Math.atan2(c.y - f.y, c.x - f.x); return f.id; }"""
 BY_ID = "HU.list.find(u => u.id === %d)"
 # what the panels' layer wrote while a frame was drawn: [text, colour]
 WROTE = """(() => { const got = [], _s = textS; window.textS = function (c, s, x, y, col) { got.push([String(s), col]); return _s.apply(this, arguments); }; try { render(1); } finally { window.textS = _s; } return got; })()"""
@@ -47,7 +57,7 @@ t.check('and the first one seen wears its plate a while', len(r[3]) == 1 and r[3
 first = r[3][0]
 w = t.js(WROTE)
 dots = [s for s, col in w if re.match(r'^[●○]{3}$', s)]
-t.check('the plate: its name and the threat in three marks (●○○ to ●●●)', any(re.match(r'^outlaw (brute|spearman|archer)$', s) for s, col in w) and len(dots) >= 1, [x for x in w if 'outlaw' in x[0] or x[0] in dots])
+t.check('kept plain: no plate is drawn over the first one seen, no name and no marks', not any(re.match(r'^outlaw (brute|spearman|archer)$', s) for s, col in w) and not dots, [x for x in w if 'outlaw' in x[0] or x[0] in dots])
 t.shot('know_first.png')
 r = t.js("(() => { for (let i = 0; i < BALANCE_CONFIG.know.first + 5; i++) tick(); render(1); return [HKNOW.first.length, hKnowWho().length]; })()")
 t.check('and in a while it is gone', r[1] == 0, r)
@@ -60,14 +70,14 @@ for _ in range(4):
 r = t.js("(() => { const f = %s; f.calm = 0; for (let i = 0; i < 4; i++) tick(); render(1); return [TOWN.hoverUnit === f, !!HWD.danger, hKnowWho().includes(f)]; })()" % (BY_ID % other))
 t.check('the pointer on a foe, in a fight (where the tooltip waits): its plate', r[0] and r[2], r)
 w = t.js(WROTE)
-t.check('(and it is drawn: a name and three marks)', any(re.match(r'^outlaw (brute|spearman|archer)$', s) for s, col in w) and any(re.match(r'^[●○]{3}$', s) for s, col in w), [x for x in w if 'outlaw' in x[0]])
+t.check('(nor over the one under the pointer)', not any(re.match(r'^outlaw (brute|spearman|archer)$', s) for s, col in w) and not any(re.match(r'^[●○]{3}$', s) for s, col in w), [x for x in w if 'outlaw' in x[0]])
 r = t.js("""(() => { const got = [], _c = textC; window.textC = function (c, s, cx, y) { if (/for you/.test(s)) got.push([String(s), y, c.globalAlpha]); return _c.apply(this, arguments); }; try { render(1); } finally { window.textC = _c; } return got; })()""")
-t.check("the band's own tag moves up over the plate, so the two do not cover each other", r and len(r) >= 1, r)
+t.check("and no tag is written over the band", not r, r)
 tag_over = r
 t.shot('know_hover.png')
 t.pg.mouse.move(40, 650); t.step(10)
 r = t.js("""(() => { const got = [], _c = textC; window.textC = function (c, s, cx, y) { if (/for you/.test(s)) got.push([String(s), y, c.globalAlpha]); return _c.apply(this, arguments); }; try { render(1); } finally { window.textC = _c; } return [got, hKnowWho().length]; })()""")
-t.check('(with no plate there, the tag sits lower by the plate\'s height)', tag_over and r[0] and r[0][0][1] - tag_over[0][1] >= 15 and r[1] == 0, [tag_over, r])
+t.check('(nor with no plate there)', not tag_over and not r[0] and r[1] == 0, [tag_over, r])
 
 # ---------------- the lock ----------------
 r = t.js("(() => { const f = %s, c = HU.cmd; hHit(c, f, 1, { kit: HKIT.sword, ang: 0 }); render(1); const a = [HKNOW.lock === f, hKnowWho().includes(f)]; for (let i = 0; i < BALANCE_CONFIG.know.lock + 5; i++) tick(); render(1); return a.concat([hKnowWho().includes(f)]); })()" % (BY_ID % other))
@@ -98,8 +108,7 @@ t.check('and so are the graves', r[0] > 0 and len(r[1]) == 1, r)
 r = t.js("""(() => { const seq = [], W = ['hSightThrough', 'hFogDraw', 'hOddsMarks'], keep = W.map(n => window[n]), got = [], _c = textC;
   W.forEach((n, i) => { window[n] = function () { seq.push(n); return keep[i].apply(this, arguments); }; }); window.textC = function (c, s) { if (/for you/.test(s)) got.push(s); return _c.apply(this, arguments); };
   try { render(1); } finally { W.forEach((n, i) => window[n] = keep[i]); window.textC = _c; } return [seq, got]; })()""")
-t.check("the band's tag is drawn after all that stands (tree tops, tall grass, stones) and after the night and the fog: nothing covers its words",
-        r[0].count('hOddsMarks') == 1 and r[0].index('hOddsMarks') > r[0].index('hSightThrough') and r[0].index('hOddsMarks') > r[0].index('hFogDraw') and len(r[1]) >= 1, r)
+t.check("no band's tag is drawn at all, over the trees or under them (kept plain)", r[0].count('hOddsMarks') == 0 and len(r[1]) == 0, r)
 
 # ---------------- RABBLE, where it matters ----------------
 t.js("for (const i of __band) { const u = HU.list.find(q => q.id === i); if (u) u.gone = true; }")

@@ -2,9 +2,10 @@
 # A careful warden with what a town can make by day 5 or 6 (a copper sword, leather, a shield, the fire at three) beats
 # the fort's captain one to one, and one who stands and trades blows does not: each great blow leaves the captain spent
 # a while (siege.captain.spent), and its marks are drawn again over the bodies in its way. A captain hurt and left keeps
-# the hurt while the gate is down, through a save, and mends only once it is whole. While the warden is down, YOU ARE
-# DOWN is the one thing said. A rival's captain (or the rival in person) rides only once the town has a wall, or from
-# day 5; whoever leads a raid is named on its bar and has a boss bar; one left for dead stays home a while and the men
+# the hurt while the gate is down, through a save, and mends only once it is whole. While the warden is down nothing is
+# said over the world (with QUEST POPUPS on, a banner waits), and the fall ends on its own screen, where WAKE UP stands
+# them up again (63-calm.js). A rival's captain (or the rival in person) rides only once the town has a wall, or from
+# day 5; whoever leads a raid has a boss bar (kept plain: the raid's own bar names nobody); one left for dead stays home a while and the men
 # come alone, then comes again scarred, and it is said. The approach line says 'come back with iron' when you alone
 # would be no match for the captain. DIFFICULTY is chosen when a town is forged (9.7: the title's NEW TOWN opens FORGE A
 # NEW WORLD, and it is chosen there by clicking), kept with the town, shown and changed in the pause menu, and it changes
@@ -17,7 +18,7 @@ from where import shot
 BOT = open(os.path.join(HERE, 'helpers', 'fightbot.js')).read()
 MAKE = re.search(r'MAKE = """(.*?)"""', open(os.path.join(HERE, 'hearth', 'castles.py')).read(), re.S).group(1)
 
-t = Town()
+t = Town(wake=False)   # (this test presses WAKE UP itself, on the fall's own screen: 63-calm.js)
 C = t.js("BALANCE_CONFIG.siege.captain")
 DF = t.js("BALANCE_CONFIG.difficulty")
 t.check('the difficulties are in BALANCE_CONFIG, each with every multiplier, NORMAL all ones',
@@ -140,17 +141,20 @@ r = t.js("""(([id]) => { const s = HC.sites[id], L = hLandOf(s); let V = HSITE.l
 t.check('a captain hurt and left keeps the hurt, through a save, and stands up with it', r[0] == .4 and r[1] == .4 and r[2] is not None and abs(r[2] - .4) < .02, r)
 t.check('while the gate is down he does not mend; once it is whole he mends a share each morning, to full', r[3] == .4 and abs(r[4] - (.4 + C['mend'])) < .01 and r[5], r)
 
-# ---------------- YOU ARE DOWN, alone ----------------
+# ---------------- down, alone (with QUEST POPUPS on, so that there is a banner to wait) ----------------
+t.js("SETTINGS.hQuest = true")
 t.js("(() => { const c = HU.cmd; c.x = c.px = hMid() + 120; c.y = c.py = HPLAN.fire + 60; HWD.reg = hRegAt(c.x, c.y).id; TOWN.camX = c.x; TOWN.camY = c.y; TOWN.snap = 1; c.hp = c.maxhp; c.st = 'idle'; return 1; })()"); t.step(5)
 r = t.js("""(() => { G.banner = { text: 'A TEST BANNER', sub: 'nothing', t: 40 }; const c = HU.cmd; c.inv = 0; c.safeT = 0; hCmdFall(c, null); for (let i = 0; i < 4; i++) tick();
   hPopAt(c.x, c.y - 20, 'A TEST POP', '#fff'); const said = []; const _o = textO, _c = textC; window.textO = function (cx, s) { said.push(String(s)); return _o.apply(this, arguments); }; window.textC = function (cx, s) { said.push(String(s)); return _c.apply(this, arguments); };
   render(1); window.textO = _o; window.textC = _c; return [HWD.fall > 0 || c.st === 'down', G.banner ? G.banner.t : null, said.includes('YOU ARE DOWN'), said.includes('A TEST BANNER'), said.includes('A TEST POP'), hMsgRoomFor('say')]; })()""")
-t.check('down: YOU ARE DOWN is said, a banner already up is taken down to wait, the pops wait, and nothing new is let in', r[0] and r[1] is not None and r[1] < 0 and r[2] and not r[3] and not r[4] and r[5] is False, r)
-up = t.until("!(HWD.fall > 0) && HU.cmd.st !== 'down'", 2000, 10)
+t.check('down: nothing is said over the world, a banner already up is taken down to wait, the pops wait, and nothing new is let in', r[0] and r[1] is not None and r[1] < 0 and not r[2] and not r[3] and not r[4] and r[5] is False, r)
+t.until("UI.open === 'hdead'", 2000, 10)
+woke = t.wake()   # (the fall ends on its own screen, 63-calm.js: WAKE UP, as a player presses it)
+up = woke and t.until("!(HWD.fall > 0) && HU.cmd.st !== 'down' && !UI.open", 2000, 10)
 t.until("G.banner && G.banner.text === 'A TEST BANNER' && G.banner.t > 0", 600, 5)
 r = t.js("[G.banner ? G.banner.text : null, G.banner ? G.banner.t : null]")
-t.check('up again, the banner comes back from its start', up and r[0] == 'A TEST BANNER' and 0 < r[1] < 120, [up, r])
-t.js("G.banner = null; G.bannerQ.length = 0; TOWN.pops.length = 0; HS.weary = 0; HU.cmd.hp = HU.cmd.maxhp")
+t.check('the fall ends on its own screen; WAKE UP, and the banner comes back from its start', up and r[0] == 'A TEST BANNER' and 0 < r[1] < 120, [woke, up, r])
+t.js("SETTINGS.hQuest = false; G.banner = null; G.bannerQ.length = 0; TOWN.pops.length = 0; HS.weary = 0; HU.cmd.hp = HU.cmd.maxhp")
 
 # ---------------- a rival's captain ----------------
 RAID = """((k, ri) => { const S = HS; S.raid = null; for (const r of S.rivals) { r.cd = 0; r.truce = 0; r.out = 0; r.cowed = 0; } for (let i = 3; i < 9; i++) delete HU.truce[i]; const R = hRaidStart(k, ri || 0); if (!R) return null;
@@ -162,18 +166,18 @@ r = [t.js(PLAN + "(%d, 0)" % (C['raid']['day'] - 2)), t.js(PLAN + "(%d, 0)" % C[
 t.check('no captain rides before the town has a wall or day %d; from that day, or once there is a wall, one does' % C['raid']['day'], r[0] and not r[0][0] and r[0][1] >= 5 and r[1] and r[1][0] and r[2] and r[2][0], r)
 t.check("the rival's muster says a captain only once one would ride", t.js("(() => { HS.day = 2; HS.gate.w.lv = 0; const a = hRivalSize(HS.rivals[0])[2]; HS.day = %d; const b = hRivalSize(HS.rivals[0])[2]; return [a, b]; })()" % C['raid']['day']) == [False, True])
 t.js("HS.day = %d; HS.gate.w.lv = 0" % C['raid']['day'])
-# the rival in person: a boss, named on the bar
+# the rival in person: a boss, with a bar of their own
 r = t.js("""(() => { const R = (%s)('assault', 0); if (!R) return null; const rv = HS.rivals[0], cap = R.units.find(u => u.cap), c = HU.cmd; if (!cap) return 'no captain';
   c.x = c.px = cap.x + 60; c.y = c.py = cap.y; c.inv = 1e9; hBossLook(); const drawn = []; const _s = textS; window.textS = function (cx, s) { drawn.push(String(s)); return _s.apply(this, arguments); }; TOWN.snap = 1; render(1); window.textS = _s;
   return [cap.name, rv.n, !!cap.boss, HWITCH.boss === cap, drawn.find(s => s.indexOf(rv.n.toUpperCase()) === 0) || null]; })()""" % RAID)
-t.check('a rival who leads their raid in person is a boss: a bar of their own when near, and the raid bar says so', r and r[0] == r[1] and r[2] and r[3] and r[4] and 'IN PERSON' in r[4], r)
+t.check('a rival who leads their raid in person is a boss: a bar of their own when near (the raid bar writes nothing of it)', r and r[0] == r[1] and r[2] and r[3] and not (r[4] and 'IN PERSON' in r[4]), r)
 # beaten: carried off; the captain rides in their place, by name
 r = t.js("""(() => { const rv = HS.rivals[0], R = HS.raid, cap = R.units.find(u => u.cap); cap.hp = 0; hFell(cap, HU.cmd); return [rv.down, rv.scar, rv.lordBack]; })()""")
 t.js(END)
 t.check('the rival beaten is carried off for days, and remembers it', r[0] >= C['raid']['day'] + 1 and r[1] == 1 and r[2] == 1, r)
 r = t.js("""(() => { const R = (%s)('assault', 0); if (!R) return null; const rv = HS.rivals[0], cap = R.units.find(u => u.cap), c = HU.cmd; if (!cap) return 'no captain'; c.x = c.px = cap.x + 60; c.y = c.py = cap.y; hBossLook(); const drawn = []; const _s = textS; window.textS = function (cx, s) { drawn.push(String(s)); return _s.apply(this, arguments); }; TOWN.snap = 1; render(1); window.textS = _s;
   return [cap.name, rv.n, hCapName(rv), !!cap.boss, HWITCH.boss === cap, drawn.find(s => s.indexOf('LED BY') >= 0) || null, cap.maxhp]; })()""" % RAID)
-t.check("meanwhile their captain rides, by name ('Asger, Ketil's captain'), a boss with a bar, named on the raid bar", r and r[0] == r[2] + ', ' + r[1] + "'s captain" and r[3] and r[4] and r[5] and ('LED BY ' + r[2].upper()) in r[5], r)
+t.check("meanwhile their captain rides, by name ('Asger, Ketil's captain'), a boss with a bar (no words on the raid bar)", r and r[0] == r[2] + ', ' + r[1] + "'s captain" and r[3] and r[4] and not r[5], r)
 cap1hp = r[6] if r else 0
 r = t.js("""(() => { const rv = HS.rivals[0], cap = HS.raid.units.find(u => u.cap); cap.hp = 0; hFell(cap, HU.cmd); return [rv.capDown, rv.capScar, rv.capBack, TOWN.log.some(l => l.text.indexOf(hCapName(rv) + ' is dragged off the field alive') === 0)]; })()""")
 t.js(END)

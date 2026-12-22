@@ -256,6 +256,7 @@ function hSanctTimber(p) {
 function hSanctKneel(p) {
   const S = HS, W = S.witch, B = BALANCE_CONFIG.sanctuary.runes; if (S.sanct.runes) return false; S.sanct.runes = 1; S.sanct.bless = hTownDay();
   sfx('rite', 0); sfx('shrine', 0); hFx('ring', p.x, p.y - 6, { life: 28, r: 34, col: '#8fd8ff' }); G.dirty = true;
+  if (!HSPELL_ON) { const u = HU.cmd; if (u && u.st !== 'down') u.hp = u.maxhp; return false; }   // (no runes now, 28-witch.js: the shrine closes your wounds, as its blessing does)
   if (W) { W.ess = min(hEssMax(), W.ess + B.ess); const k = HWILD_RUNES.find(r => !W.runes.includes(r)); if (k) { hRuneLearn(k, 'cut into the shrine\'s stone'); return false; } }
   hSay('The stones are warm under your hands. Your essence runs full.', '#8fd8ff'); return false;
 }

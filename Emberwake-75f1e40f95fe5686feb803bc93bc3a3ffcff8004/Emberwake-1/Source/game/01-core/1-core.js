@@ -55,22 +55,37 @@ function tone(type, f0, f1, dur, vol = .2, delay = 0) {
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .03);
 }
-function noise(dur, vol, f0, f1, q = 1, type = 'bandpass', delay = 0) {
+// noise through a filter, struck: there at once (or swelling up to vol over rise seconds, as a rumble rolls in or a fire
+// catches) and dying away
+function noise(dur, vol, f0, f1, q = 1, type = 'bandpass', delay = 0, rise = 0) {
   const t = AC.currentTime + delay, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
   s.buffer = noiseBuf; s.loop = true; f.type = type; f.Q.value = q;
   f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(max(20, f1), t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  g.gain.setValueAtTime(rise > 0 ? .001 : vol, t); if (rise > 0) g.gain.exponentialRampToValueAtTime(vol, t + rise); g.gain.exponentialRampToValueAtTime(.001, t + dur);
   s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .5); s.stop(t + dur + .03);
 }
-// one low drone at a time (the far worlds, the cold of far places): one pair of oscillators through a lowpass, eased toward
-// what it is asked for; silent when muted or in an arena. Made the first time it is asked to sound, never more than once
+// a struck thing ringing (a bell, glass, a stone, a block of wood): its modes [times f, how loud, how long], each a pure
+// tone that only fades and never slides. Their pitches are not whole numbers of times the lowest, as a note's are: that is
+// the ring. Strike it with a noise as well (the clapper, the mallet)
+function strikeRing(f, modes, vol = 1, delay = 0) { for (const [m, v, d] of modes) tone('sine', f * m, f * m, d, v * vol, delay); }
+// one low drone at a time (the far worlds, the cold of far places): the air of the place humming, as wind does in a cave
+// or across a pipe. A long stream of noise (its own, so that nothing in it is heard to come round again) rung through two
+// narrow filters at the two pitches asked for, never an oscillator and so never a note; the wave asked for says how pure
+// (DRONE_Q: 'sine' the narrowest, then 'triangle', 'square', 'sawtooth' the roughest). Eased toward what it is asked for;
+// silent when muted or in an arena. Made the first time it is asked to sound, never more than once
 let DRONE = null;
+const DRONE_Q = { sine: 16, triangle: 10, square: 6, sawtooth: 4 };
 function droneSet(f1, f2, type, gain) {
-  if (!AC || !master) return; const g = muted || WORLD.arena ? 0 : max(0, gain);
+  if (!AC || !master) return; const g = muted || WORLD.arena ? 0 : max(0, gain), q = DRONE_Q[type] || 10, F = [max(20, f1), max(20, f2)];
   try {
-    if (!DRONE) { if (g <= 0) return; const o1 = AC.createOscillator(), o2 = AC.createOscillator(), lp = AC.createBiquadFilter(), gn = AC.createGain(); lp.type = 'lowpass'; lp.frequency.value = 900; gn.gain.value = 0; o1.connect(lp); o2.connect(lp); lp.connect(gn); gn.connect(master); o1.start(); o2.start(); DRONE = { o1, o2, gn, type: '' }; }
-    const t = AC.currentTime; if (DRONE.type !== type) { DRONE.o1.type = DRONE.o2.type = type; DRONE.type = type; }
-    DRONE.o1.frequency.setTargetAtTime(f1, t, 2); DRONE.o2.frequency.setTargetAtTime(f2, t, 2); DRONE.gn.gain.setTargetAtTime(g, t, 2);
+    if (!DRONE) {
+      if (g <= 0) return; const n = AC.sampleRate * 6 | 0, buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const s = AC.createBufferSource(), lp = AC.createBiquadFilter(), gn = AC.createGain(); s.buffer = buf; s.loop = true; lp.type = 'lowpass'; lp.frequency.value = 900; gn.gain.value = 0;
+      const band = f => { const b = AC.createBiquadFilter(), a = AC.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; a.gain.value = 100 * Math.sqrt(q / f); s.connect(b); b.connect(a); a.connect(lp); return { b, a }; };
+      DRONE = { s, gn, bands: F.map(band) }; lp.connect(gn); gn.connect(master); s.start();
+    }
+    const t = AC.currentTime; DRONE.bands.forEach((B, i) => { B.b.frequency.setTargetAtTime(F[i], t, 2); B.b.Q.setTargetAtTime(q, t, 2); B.a.gain.setTargetAtTime(100 * Math.sqrt(q / F[i]), t, 2); });   // (a narrow band of noise is a quiet one: lifted by how narrow it is)
+    DRONE.gn.gain.setTargetAtTime(g, t, 2);
   } catch (e) { }
 }
 const SFX = {
@@ -92,10 +107,10 @@ const SFX = {
   place() { tone('sine', 300, 200, .07, .14); noise(.03, .1, 1500, 800, 1); },
   pickup() { tone('square', 620, 940, .07, .07); },
   craft() { tone('square', 520, 780, .07, .08); tone('square', 780, 1040, .09, .08, .07); },
-  hurt() { tone('sawtooth', 320, 90, .22, .22); noise(.12, .25, 900, 200, .8); },
+  hurt() { noise(.09, .75, 600, 150, .9); noise(.05, .45, 2400, 900, 1); noise(.2, .24, 1300, 700, 2.5, 'bandpass', .02); },   // (a blow to the body, and the breath knocked out)
   heal() { tone('sine', 520, 780, .16, .14); tone('sine', 780, 1170, .2, .12, .08); },
   die() { tone('sawtooth', 220, 40, .9, .25); noise(.7, .2, 800, 100, .7); },
-  kill() { noise(.16, .3, 900, 200, .8); tone('triangle', 240, 60, .2, .2); },
+  kill() { noise(.16, .55, 900, 200, .8); noise(.24, .74, 300, 60, 1, 'lowpass', .01); noise(.05, .28, 1800, 900, 2, 'bandpass', .02); },   // (a body going down: the crunch and the thud)
   ui() { tone('square', 700, 700, .03, .05); },
   deny() { tone('square', 160, 120, .08, .08); },
   newmove() { tone('sine', 784, 784, .09, .12); tone('sine', 1047, 1047, .09, .12, .08); tone('sine', 1568, 1568, .2, .12, .16); },
@@ -110,8 +125,8 @@ const SFX = {
   shrine() { tone('sine', 110, 220, 1.4, .25); tone('sine', 165, 330, 1.4, .18, .2); },
   tele() { tone('square', 1100, 1100, .05, .06); },
   thud() { noise(.1, .32, 520, 140, .9); tone('sine', 95, 48, .12, .22); },
-  crack() { noise(.06, .34, 3600, 900, 1.3); tone('square', 190, 70, .07, .09); noise(.12, .14, 900, 300, .8, 'bandpass', .03); },
-  ting() { tone('sine', 1760, 1740, .28, .1); tone('sine', 2637, 2600, .2, .06, .03); },
+  crack() { noise(.06, .39, 3600, 900, 1.3); noise(.1, .29, 400, 90, .9, 'lowpass'); noise(.12, .16, 900, 300, .8, 'bandpass', .03); },   // (stone or ice cracking)
+  ting() { const f = 1700 + Math.random() * 150; noise(.012, .07, 7000, 5000, 1, 'highpass'); strikeRing(f, [[1, .056, .45], [1.0028, .035, .4], [2.756, .032, .26], [5.404, .015, .14]]); },   // (glass or a crystal struck)
   shatter() { noise(.32, .3, 6500, 2500, 2, 'highpass'); tone('triangle', 2200, 3300, .2, .07); tone('triangle', 1650, 2900, .26, .05, .06); },
   clang() { tone('square', 640, 610, .26, .09); tone('sine', 1280, 1210, .45, .1); noise(.06, .3, 4200, 2200, 2, 'highpass'); },
   chop() { noise(.07, .34, 1400, 500, 1); tone('triangle', 260, 140, .08, .12); },
@@ -125,13 +140,14 @@ const SFX = {
   chisel() { tone('square', 1800, 1500, .03, .06); noise(.03, .12, 4000, 2500, 2, 'highpass'); },
   shake() { noise(.06, .1, 1200, 2400, 1.5); },
   fire() { noise(.3, .08, 600, 300, .9, 'lowpass'); },
-  thunder() { noise(1.6, .5, 260, 40, .5, 'lowpass'); tone('sine', 62, 24, 1.3, .4, .04); noise(.5, .3, 1400, 120, .6, 'bandpass', .02); },
+  thunder() { noise(.18, .92, 3500, 900, .8); noise(.5, .92, 900, 150, .7, 'lowpass', .02); noise(2.6, .83, 320, 45, .6, 'lowpass', .1, .35); noise(1.4, .55, 220, 50, .8, 'lowpass', .9, .25); noise(1.6, .4, 180, 40, .8, 'lowpass', 1.7, .3); },   // (the crack, its boom, and the rumble rolling on)
   cannon() { tone('sine', 72, 26, 1.1, .55); noise(.9, .42, 420, 40, .5, 'lowpass'); noise(1.6, .12, 180, 40, .5, 'lowpass', .3); },
   chime() { tone('sine', 1047, 1047, .5, .1); tone('sine', 1319, 1319, .6, .09, .14); tone('sine', 1568, 1568, .8, .08, .28); },
   howl() { tone('sawtooth', 190, 420, .5, .12); tone('sawtooth', 420, 250, .9, .12, .45); }
 };
 function sfx(n, cd = 35) {
   if (!AC || muted || sfxHush) return;
+  if (typeof hSfxSwap === 'function') { n = hSfxSwap(n); if (!n) return; }   // (the Hearth trades the game's beeps for quieter, more natural sounds: 16-hearth/63-calm.js)
   const now = performance.now(); if (sfxLast[n] && now - sfxLast[n] < cd) return; sfxLast[n] = now;
   try { SFX[n] && SFX[n](); } catch (e) { }
 }
@@ -258,8 +274,13 @@ function fontAtlas(col) {
 // picture and copied whole from then on: a HUD's worth of words was some 370 small copies a frame, letter by letter. A
 // line seen once only (a number on its way past) is drawn letter by letter as before, so nothing is kept for it
 let TEXT_MAIN = null;
+// TEXT_HUSH: colours that are not written while it is set (the Hearth's screens leave their quiet, explaining lines unsaid: 16-hearth/63-calm.js)
+let TEXT_HUSH = null;
+// (words in a hushed colour go unsaid, shadow and all; a number is said whatever its colour: a store with none in it still says 0)
+const textHushed = (s, col) => !!TEXT_HUSH && TEXT_HUSH.has(col) && !/^[\d\s\/+\-.:%x]*$/.test(s);
 function drawText(c, s, x, y, col = '#fff', sc = 1) {
   s = String(s);
+  if (textHushed(s, col)) return textW(s, sc) + sc;
   if (c === TEXT_MAIN && s.length > 2 && (sc === 1 || sc === 2 || sc === 3)) {
     const k = '0' + col + sc + '|' + s; let e = TC.get(k);
     if (e === undefined) { textKeep(); TC.set(k, 1); }
@@ -296,8 +317,8 @@ function textSprite(s, col, sc, mode, oc) {
   }
   return e;
 }
-function textS(c, s, x, y, col = '#fff', sc = 1, sh = '#0e0b14') { s = String(s); if (!s) return 0; c.drawImage(textSprite(s, col, sc, 1, sh), x - sc, y - sc); return textW(s, sc); }
-function textO(c, s, x, y, col = '#fff', sc = 1, oc = '#0e0b14') { s = String(s); if (!s) return 0; c.drawImage(textSprite(s, col, sc, 2, oc), x - sc, y - sc); return textW(s, sc); }
+function textS(c, s, x, y, col = '#fff', sc = 1, sh = '#0e0b14') { s = String(s); if (!s) return 0; if (textHushed(s, col)) return textW(s, sc); c.drawImage(textSprite(s, col, sc, 1, sh), x - sc, y - sc); return textW(s, sc); }
+function textO(c, s, x, y, col = '#fff', sc = 1, oc = '#0e0b14') { s = String(s); if (!s) return 0; if (textHushed(s, col)) return textW(s, sc); c.drawImage(textSprite(s, col, sc, 2, oc), x - sc, y - sc); return textW(s, sc); }
 function textC(c, s, cx, y, col, sc = 1, fn = textS) { return fn(c, s, round(cx - textW(s, sc) / 2), y, col, sc); }
 function wrapText(s, w, sc = 1) {
   const out = []; for (const para of String(s).split('\n')) {

@@ -11,7 +11,7 @@
 #   store), then a player who, every few seconds of the day, does what the goal on the card asks where it is a building,
 #   a soldier, a study or the fire (a step of the town: its first need that is a building), raises the fire whenever it
 #   can, keeps eight soldiers, puts up a home when the beds are full and a field when the food runs short, relights
-#   the fire after a sack, answers every question as a careful player would (peace taken, a path chosen) and brings
+#   the fire after a sack, answers every question as a careful player would (peace taken) and brings
 #   in by hand at most 60 wood, 30 stone and 6 iron a day (the day's gathering of the first-hour tests, flow2.py).
 #   What it leaves to the game: every raid (when, who, how many: the raid director as Phase 1 set it), the blood moons
 #   and their hordes, every fight (the warden never lifts a sword: soldiers and towers hold the town), the riders and
@@ -42,9 +42,9 @@ HOOK = r"""(() => { if (window._leg) return 1; window._leg = []; window._lcut = 
 QUIET = """(() => { window.hSitesTick = () => {}; window.hWayTick = () => {}; window.hWildTick = () => {};
   HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; for (const u of HU.list) if (u.team !== 0) u.gone = true;
   if (HS.raid) HS.raid = null; TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.banner = null; G.bannerQ.length = 0; G.says = []; G.sayCur = null; return 1; })()"""
-# what LEGACY should show, whole: the way of play, the path, the trials, the ember and its step, the button, each heirloom
-WANT = """(() => { const S = HS, H = S.heir, V = hVocOf(), out = [HMODE_D[hModeOf()], 'blood moons weathered: ' + (S.endg.moons | 0), 'rifts sealed: ' + (S.endg.sealed | 0), 'embers banked: ' + (H.embers | 0) + '.  ' + hEmberWorth(), hEmberStep(), H.done ? 'PASSED ON' : 'REKINDLE THE EMBER', 'HEIRLOOMS'];
-  if (V) out.push(hVocWords(V)); if (H.nr) out.push('New Realm+' + H.nr + ': the dark is ' + Math.round((hNrK() - 1) * 100) + '% stronger');
+# what LEGACY should show, whole: the way of play, the trials, the ember and its step, the button, each heirloom
+WANT = """(() => { const S = HS, H = S.heir, out = [HMODE_D[hModeOf()], 'blood moons weathered: ' + (S.endg.moons | 0), 'rifts sealed: ' + (S.endg.sealed | 0), 'embers banked: ' + (H.embers | 0) + '.  ' + hEmberWorth(), hEmberStep(), H.done ? 'PASSED ON' : 'REKINDLE THE EMBER', 'HEIRLOOMS'];
+  if (H.nr) out.push('New Realm+' + H.nr + ': the dark is ' + Math.round((hNrK() - 1) * 100) + '% stronger');
   for (const k in BALANCE_CONFIG.rekindle.heir) { const D = BALANCE_CONFIG.rekindle.heir[k], lv = hHeirLv(k), N = HHEIR_N[k]; out.push(N[0] + (lv ? ' ' + HROMAN[lv] : ''), N[1](D) + (lv ? ' (x' + lv + ')' : '')); }
   return out.filter(Boolean); })()"""
 
@@ -154,6 +154,7 @@ def ledger_legacy(T, phone=False):
     return T.js("[UI.open, HLED.tab, HLED.sec[HLED.tab] || '']")
 
 
+t.wake()   # (a fall in the run ends on its own screen, 63-calm.js: WAKE UP, as a player presses it)
 on = ledger_legacy(t)
 w = t.js("(() => [hEmberWorth(), hLegacyNow(), hLegacyNow(BALANCE_CONFIG.rekindle.wait.fire), HS.fire])()")
 m = t.js("LMISS(%s)" % json.dumps([w[0]]))
@@ -165,8 +166,8 @@ if at:
     t.pg.mouse.move(at[-1][1], at[-1][2]); t.js("LOOK()")
     tip = t.js("TOWN.tip && TOWN.tip.map(l => l && l[0])")
 nr = t.js("hNrWord()")
-t.check('REKINDLE, the pointer on it: its tip says what it does and what the next realm is, each line once: ' + nr,
-        bool(at) and bool(tip) and len(tip) == len(set(tip)) and nr in tip and all(t.js("INKN(%s)" % json.dumps(s)) == 1 for s in tip[1:]), [at[-1] if at else None, tip])
+t.check('REKINDLE, the pointer on it: its tip knows what it does and what the next realm is, each line once (' + nr + '); kept plain, only its first line is shown (63-calm.js)',
+        bool(at) and bool(tip) and len(tip) == len(set(tip)) and nr in tip and all(t.js("INKN(%s)" % json.dumps(s)) == 0 for s in tip[1:]), [at[-1] if at else None, tip])
 t.shot('ember_rekindle_tip.png')
 ok = t.press('rekindle')
 A = t.js("TOWN.ask && { title: TOWN.ask.title, lines: TOWN.ask.lines.map(l => Array.isArray(l) ? l[0] : l), speed: hearthSpeed() }")
@@ -218,7 +219,7 @@ t.check("while no road is open, LEGACY's next step, with what is short: 'REKINDL
 
 
 # ---------------- LEGACY in the new realm, whole: at 1280x720 ----------------
-FULL = """(() => { const S = HS, E = S.endg, H = S.heir; S.fire = 4; S.fuel = 1; S.low = 0; S.voc = 'witch'; E.moons = 1; H.m4 = 1; E.sealed = 1; E.best = 1; for (const r of HRES) S.stock[r] = 0; S.told.night1 = 2;
+FULL = """(() => { const S = HS, E = S.endg, H = S.heir; S.fire = 4; S.fuel = 1; S.low = 0; E.moons = 1; H.m4 = 1; E.sealed = 1; E.best = 1; for (const r of HRES) S.stock[r] = 0; S.told.night1 = 2;
   for (let i = 0; i < 5; i++) tick(); TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.dialog = null; G.banner = null; G.bannerQ.length = 0; HUI.toasts.length = 0; return [hEmberRoad(), hEmberStep(), H.embers | 0]; })()"""
 r = t.js(FULL)
 on = ledger_legacy(t)
@@ -248,7 +249,7 @@ tip = None
 if p:
     t.pg.mouse.move(p[0], p[1]); t.js("LOOK()"); tip = t.js("TOWN.tip && TOWN.tip.map(l => l && l[0])")
 why = t.js("hRekindleWhy()")
-t.check('REKINDLE greyed, the pointer on it: the requirement is given once, in its tip and on the screen', bool(tip) and tip.count(why) == 1 and len(tip) == len(set(tip)) and t.js("INKN(%s)" % json.dumps(why)) == 1, [tip, why])
+t.check('REKINDLE greyed, the pointer on it: its tip knows the requirement, once (kept plain: not shown on the screen)', bool(tip) and tip.count(why) == 1 and len(tip) == len(set(tip)) and t.js("INKN(%s)" % json.dumps(why)) == 0, [tip, why])
 t.shot('ember_rekindle_why.png')
 t.pg.mouse.move(3, 3)
 errs, bad = t.errs, t.bad

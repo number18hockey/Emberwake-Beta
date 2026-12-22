@@ -5,7 +5,7 @@
 # goes up only while hands are at it: at night, with the warden away, it waits; the warden alone raises it at the
 # warden's rate, to the tick; by day the town's people walk out to it (a few kept from their trades while it is queued,
 # given back once it is up) and it takes seconds, not a moment. The forge's work: paid at once, made by its smiths over
-# the config's seconds, stopped and given back in full; a rune cut only while the warden stands at the forge; the army's
+# the config's seconds, stopped and given back in full; no rune now (none learned, none begun at the forge); the army's
 # arms made over their seconds before any soldier has them; an order half made is kept with the town. The rebalance:
 # a raid's size is the config's sum, held to its least and most; refining and the market read the config; a warden's
 # hall taken sends the config's cart, each beyond the first less. Drawn (the plan, the bars, the hands, the forge's bar)
@@ -92,20 +92,10 @@ r = t.js("""(() => { for (let i = 0; i < 200; i++) tick(); const b = HS.orders[0
 t.check('an order half made is kept with the town', r[1] >= 1 and abs(r[0] - r[2]) < .011 and r[0] > 0, r)
 t.js("(() => { while (hOrders().length) hOrderBack(hOrders()[0], true); return 1; })()")
 
-# a rune: only while the warden stands at the forge
-r = t.js("""(() => { const W = HS.witch; hRuneLearn('kaun', 'test'); for (const k in HREAG) W.bag[k] = 20; W.rune.w = ''; const u = HU.cmd; u.x = u.px = hMid() + 900; u.y = u.py = 700; const away = hRuneWhy('kaun', false);
-  const rr = hLotRect('-4n'); u.x = u.px = rr[0] + rr[2] / 2; u.y = u.py = rr[1] + rr[3] + 6; u.path = null; u.mx = null;
-  const why = hRuneWhy('kaun', false); hRuneCut('kaun', false); return [away, why, hOrders().map(o => o.n)]; })()""")
-t.check('a rune is begun only at the forge, at home', bool(r[0]) and not r[1] and len(r[2]) == 1, r)
-t.step(120)
-t.js(AWAY)
-b1 = t.js("r2(hOrders().length ? hOrders()[0].b : -1)")
-t.step(600)
-r1 = t.js("[HS.witch.rune.w, r2(hOrders().length ? hOrders()[0].b : -1), %s]" % 'null')
-r1[2] = b1
-t.js("(() => { const rr = hLotRect('-4n'), u = HU.cmd; u.x = u.px = rr[0] + rr[2] / 2; u.y = u.py = rr[1] + rr[3] + 6; u.path = null; u.mx = null; return 1; })()")
-ok = t.until("HS.witch.rune.w === 'kaun'", most=int(WK['secs']['rune'] * 60 * 2), by=30)
-t.check('cut only while the warden stands at the forge: nothing more done while away, done by it in its seconds', r1[0] != 'kaun' and 0 < r1[2] == r1[1] < 1 and ok, [r1, ok])
+# a rune: none now (28-witch.js HSPELL_ON): none is learned, and none is begun at the forge
+r = t.js("""(() => { const W = HS.witch, u = HU.cmd, got = hRuneLearn('kaun', 'test'), rr = hLotRect('-4n'); u.x = u.px = rr[0] + rr[2] / 2; u.y = u.py = rr[1] + rr[3] + 6; u.path = null; u.mx = null;
+  const n0 = hOrders().length; hRuneCut('kaun', false); return [got, W.runes.includes('kaun'), hOrders().length - n0, W.rune.w || '']; })()""")
+t.check('no rune is learned now, and none is begun at the forge', r == [False, False, 0, ''], r)
 
 # ---------------- the rebalance ----------------
 r = t.js("""(() => { SEED = 50; HC.key = null; hCountryMake(); HS.rivals = []; hRaidBegin(); HS.conq = hConqBlank(); HCONQ.regs = null; const E = BALANCE_CONFIG.econ.raid, out = [];

@@ -234,6 +234,7 @@ function hDuelCall(R, T) {
 // the point of yielding
 const hDuelOdds = T => { const c = HU.cmd, C = HTWC().duel; if (!c || !hAlive(c) || c.hp <= c.maxhp * C.yield) return 0; return hOdds(hUnitPow(c) * HODDS().you / max(.01, hUnitPow(T.u))); };
 function hDuelAsk(R, T) {
+  if (!hQuestOn()) { hDuelRelease(R, T, 'refused'); return; }   // (with quest popups off nobody calls you out: they all come on. 63-calm.js)
   const S = HS, C = HTWC().duel, rv = S.rivals[R.ri], c = HU.cmd, sw = hSideW(T.side), p = T.p = hDuelOdds(T), n = R.groups.reduce((a, g) => a + (g.st === 'march' ? g.comp.length : 0), 0);
   const food = floor(max(0, S.stock.food) * C.take), wood = floor(max(0, S.stock.wood) * C.take), hurt = !c || c.hp <= c.maxhp * C.yield, far = c ? hypot(c.x - T.sx, c.y - T.sy) : 0;
   const lines = [hRaidCapWho(rv) + ' has come out ahead of the band and calls you out: you and ' + T.who + ', alone, before your ' + sw + ' gate. The band, ' + n + ' strong, waits down the road.',

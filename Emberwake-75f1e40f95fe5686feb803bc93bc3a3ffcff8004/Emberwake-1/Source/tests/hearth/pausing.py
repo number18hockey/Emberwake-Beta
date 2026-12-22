@@ -2,11 +2,12 @@
 # 7-raids.js hAsk; 8-panels.js the numbers across the top; 10-interface/6-panel-menus.js SAVE). With real keys, real
 # clicks, a real finger and real frames of the game's own loop, checked here: a new world is told what it is like, once,
 # on a card that comes into a quiet moment and gives way at once to any other; a book open over the world (the ledger,
-# the realm) holds the day as the war table does, and says so under it; Escape shuts what is on top and only that, and
+# the realm) holds the day as the war table does (kept plain, 63-calm.js: nothing is written to say so, here or under a
+# question); Escape shuts what is on top and only that, and
 # a second press a moment after (or after a click on the book's x, or on a question's answer) opens no pause menu, while
 # a press well after does; the numbers across the top open no book while foes are near, and say why; a question (a
-# peddler's bargains, and the same talk again after one; a rider's offer of peace) holds the day until it is answered,
-# and says so; SAVE in the pause menu says when the world was saved; the menu has RETURN TO THE HEARTH and not the old
+# peddler's bargains, and the same talk again after one; a rider's offer of peace) holds the day until it is answered;
+# SAVE in the pause menu says when the world was saved; the menu has RETURN TO THE HEARTH and not the old
 # game's WAKE AT THE FIRE; no tooltip of the world is made or drawn while the wheel of orders or a panel is open (a
 # done-when of Phase 6); and on a phone too, the ledger holds the day.
 import os, sys, json
@@ -79,7 +80,7 @@ t.check('...it takes no click: the pointer on the card is on the land (a click t
 t.pg.mouse.move(640, 600); t.js("render(1)")
 # (the warden turns to something else: BUILD, and a building's row, by clicks. The click on the land that puts it down
 # must not land on the card)
-ok = press('btn:dock build')
+ok = t.open_build()   # (BUILD by its key, B: there is no dock. 63-calm.js)
 rows = [q[0] for q in t.tags() if q[0].startswith('btn:build ')]
 pick = 'btn:build house' if 'btn:build house' in rows else (rows[0] if rows else None)
 ok = ok and pick is not None and press(pick)
@@ -115,7 +116,7 @@ run = t.pg.evaluate(FRAMES, 1000)
 d = t.js(DRAWN)
 day = t.js("'day ' + hTownDay() + ', ' + hHourWord().toLowerCase() + ': the day waits while you read'")
 t.check('B: the ledger open (BUILD), the day holds (a second of frames: no tick of the game, the clock where it was)', book[0] == 'town' and book[2] == HOLD['book'] == 0 and run == [0, 0], [book, run])
-t.check('...and it says so, under the book: "%s"' % day, day in d, waits('read', d))
+t.check('...and nothing is written under the book to say so (kept plain): not "%s"' % day, day not in d and not waits('read', d), waits('read', d))
 t.shot('pausing_ledger.png')
 t.key('Escape')
 e1 = t.js("UI.open")
@@ -141,7 +142,7 @@ t.key('r'); t.js("render(1)")
 rb = t.js("[UI.open, hearthSpeed()]")
 run = t.pg.evaluate(FRAMES, 500)
 d = t.js(DRAWN)
-t.check('R: the realm open, the day holds too, and it says so', on and rb == ['realm', 0] and run == [0, 0] and bool(waits('read', d)), [on, rb, run, waits('read', d)])
+t.check('R: the realm open, the day holds too (nothing written to say so)', on and rb == ['realm', 0] and run == [0, 0] and not waits('read', d), [on, rb, run, waits('read', d)])
 t.key('Escape'); t.key('Escape')
 t.check('...Escape shuts it, and a second press opens nothing', t.js("UI.open") is None)
 t.pg.wait_for_timeout(WAIT)
@@ -151,7 +152,7 @@ run = t.pg.evaluate(FRAMES, 500)
 t.key('Escape'); t.key('Escape')
 t.check('M: the war table holds the day as it did; Escape shuts it, and a second press opens nothing', wt == 'wartable' and run == [0, 0] and t.js("UI.open") is None, [wt, run, t.js("UI.open")])
 t.pg.wait_for_timeout(WAIT)
-ok = press('btn:dock build')
+ok = t.open_build()   # (BUILD by its key, B: there is no dock. 63-calm.js)
 rows = [q[0] for q in t.tags() if q[0].startswith('btn:build ')]
 pick = 'btn:build house' if 'btn:build house' in rows else (rows[0] if rows else None)
 ok = ok and pick is not None and press(pick)
@@ -196,7 +197,7 @@ A = t.js("TOWN.ask && { title: TOWN.ask.title, hold: TOWN.ask.hold, speed: heart
 run = t.pg.evaluate(FRAMES, 1000)
 d = t.js(DRAWN)
 t.check('a peddler waits in the street; E beside them: their bargains are put to you, and the day holds until you answer', came and near == 'speak with the peddler' and A and A['title'] == 'A PEDDLER' and A['hold'] and A['speed'] == 0 and run == [0, 0], [came, w, near, n, A, run])
-t.check('...and it says so, under the question', bool(waits('choose', d)), waits('choose', d))
+t.check('...and nothing is written under the question to say so', not waits('choose', d), waits('choose', d))
 t.shot('pausing_question.png')
 deal = next((o for o in (A['opts'] if A else []) if not o[1] and o[0] != 'LEAVE'), None)
 ok = bool(deal) and press(deal[2])
@@ -212,7 +213,7 @@ t.js("hRiderPeace(HS.rivals[0]); render(1); 0")
 P = t.js("TOWN.ask && { title: TOWN.ask.title, hold: TOWN.ask.hold, speed: hearthSpeed() }")
 run = t.pg.evaluate(FRAMES, 1000)
 d = t.js(DRAWN)
-t.check("a rider's offer of peace (it ran on behind the question in playtest 4): the day holds until it is answered, and says so", P and P['title'].startswith('A RIDER FROM ') and P['hold'] and P['speed'] == 0 and run == [0, 0] and bool(waits('choose', d)), [P, run, waits('choose', d)])
+t.check("a rider's offer of peace (it ran on behind the question in playtest 4): the day holds until it is answered (nothing written to say so)", P and P['title'].startswith('A RIDER FROM ') and P['hold'] and P['speed'] == 0 and run == [0, 0] and not waits('choose', d), [P, run, waits('choose', d)])
 t.shot('pausing_rider.png')
 ok = press('btn:SEND BACK')
 t.check('...answered (a click), the day goes on', ok and t.js("!TOWN.ask") and t.pg.evaluate(FRAMES, 300)[0] > 0)
@@ -250,7 +251,7 @@ pt = t.js("""(() => { const u = HU.cmd, q = HU.list.find(q => q.team === 0 && q.
   const r = cv.getBoundingClientRect(), k = r.width / cv.width; return [Math.round(r.left + (q.x - TOWN.vl) * TOWN.z * k), Math.round(r.top + (q.y - 10 - TOWN.vt) * TOWN.z * k), q.name]; })()""")
 t.pg.mouse.move(pt[0], pt[1])
 base = t.js(TIPS)
-t.check('(the pointer on a soldier, nothing open: their tooltip is made and drawn)', base['hover'] and any(m.startswith('hUnitTip') for m in base['made']) and len(base['drawn']) >= 1, [pt, base])
+t.check('(the pointer on a soldier, nothing open: kept plain, no tooltip of theirs is made, 63-calm.js)', base['hover'] and not any(m.startswith('hUnitTip') for m in base['made']), [pt, base])
 t.pg.keyboard.down('KeyQ')
 # (held a moment, as a hand holds it: the wheel comes up over a few ticks. The soldier kept under the pointer: the view may
 # have leaned toward it meanwhile)
@@ -282,7 +283,7 @@ o = t.js("[UI.open, hearthSpeed(), hHourWord()]")
 run = t.pg.evaluate(FRAMES, 3000)
 d = t.js(DRAWN)
 t.check('on a phone: LEDGER tapped, the book open, the day holds (three seconds of frames: no tick; it ran %d ticks in half a second before)' % run0[0], ok and o[0] == 'town' and o[1] == 0 and run == [0, 0] and run0[0] >= 25, [ok, o, run, run0])
-t.check('...and it says so, under the book', bool(waits('read', d)), [s for s in d if 'day' in s][:6])
+t.check('...and nothing is written under the book to say so', not waits('read', d), [s for s in d if 'day' in s][:6])
 t.shot('pausing_phone_ledger.png')
 ok = t.tap('close ledger')
 run = t.pg.evaluate(FRAMES, 500)

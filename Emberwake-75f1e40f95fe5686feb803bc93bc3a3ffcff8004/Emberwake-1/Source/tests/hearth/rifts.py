@@ -1,13 +1,13 @@
 # The shadow rift, shown, held and read (brief 9.1-9.3: game/16-hearth/84-rifts.js and the rift in 62-endgame.js; its
 # numbers in BALANCE_CONFIG.rift). Checked here, for a rift of depth 1 and one of depth 2: within a second of it tearing
-# open, the war table shows it with a legend entry, the HUD's arrow at the screen's edge points at it and says how far
-# and which way, the corner map has it, the task's card says where it is, and it opened by its region's waystone. A step
+# open, the war table shows it with a legend entry, no arrow at the screen's edge points at it (kept plain, 63-calm.js),
+# the corner map has it, the task's card says where it is, and it opened by its region's waystone. A step
 # into its ring asks first, a card that holds the day: its depth, its waves and their size, each mutator in numbers,
 # what sealing it gives, and NOT YET (which leaves it asleep). Between waves a countdown of at least 5 s on the HUD,
 # and a swirl at its heart. A scripted fall in wave 2: wave 1 stays held, the banner says what waits, the pack lies at
 # the ring's edge, and the next try starts at wave 2. Sealed, its line has the right plurals and says when and how deep
 # the next opens, and a cairn with its depth stands on the board, the map and the land. A save keeps all of it. On a
-# phone held on its side, the arrow's words keep clear of the stick and the buttons, the card fits, and a finger on STEP
+# phone held on its side, no arrow points at it, the card fits, and a finger on STEP
 # IN wakes it. All of it by keys, clicks, a finger and walking, as a player would.
 import os, sys, json, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
@@ -74,10 +74,7 @@ def opened(depth):
         wa: Math.atan2(R.y - u.y, R.x - u.x), road: hTravelAll().filter(d => d.k === 'stone' && d.w).map(d => d.n + ' (' + d.w + ')'), wayN: way ? 'the waystone of ' + HC.regs[way.reg].name : '',
         lit: HC.way.stones.filter(s => HS.way.lit[s.reg]).map(s => [Math.round(Math.hypot(s.x - R.x, s.y - R.y)), 'the waystone of ' + HC.regs[s.reg].name]).sort((a, b) => a[0] - b[0])[0] }; })()""")
     A = R['arrow']
-    over = A and A['lab'] and any(A['lab'][0] < r[0] + r[2] and A['lab'][0] + A['lab'][2] > r[0] and A['lab'][1] < r[1] + r[3] and A['lab'][1] + A['lab'][3] > r[1] for r in (R['hud'] or []) + ([R['goal']] if R['goal'] else []))
-    edge = A and (min(A['tip'][0], R['uw'] - A['tip'][0]) <= 30 or min(A['tip'][1], R['uh'] - A['tip'][1]) <= 70)
-    t.check('depth %d: the HUD\'s arrow is at the screen\'s edge, points at the rift, and says how far and which way ("%s")' % (depth, R['words']),
-            bool(A) and abs(A['a'] - R['want']) < .02 and edge and A['words'] == R['words'] and R['words'] in ' '.join(seen) and not over, [A, R['want'], R['words'], over])
+    t.check('depth %d: no arrow at the screen\'s edge points at it, and nothing says how far (kept plain: 63-calm.js)' % depth, not A and not any(s.startswith('THE RIFT: ') for s in seen), [A, [s for s in seen if 'RIFT' in s][:4]])
     # (the corner map: the tear itself where it is in view, else a pip at the map's edge on the line from you toward it)
     m, b, mu = R['mini'], R['mb'], R['mu']
     pip_ok = bool(m) and (m[2] == 1 or ((abs(m[0] - b[0]) <= 4 or abs(m[0] - (b[0] + b[2])) <= 5 or abs(m[1] - b[1]) <= 4 or abs(m[1] - (b[1] + b[3])) <= 5)
@@ -259,7 +256,7 @@ o = t.js("""(() => { const E = HS.endg; HS.fire = Math.max(HS.fire, BALANCE_CONF
   if (!E.rift) return null; E.rift.mut = ['frenzy', 'iron', 'swarm', 'gloom', 'blight']; return E.rift.depth; })()""")
 t.look()
 A = t.js("(() => { const A = TOWN.riftArrow; return A && { words: A.words, lab: A.lab, clear: !A.lab || touchClear(...A.lab) }; })()")
-t.check('on a phone: the arrow points at the rift, and its words keep clear of the stick and the buttons', o == 2 and bool(A) and A['clear'], [o, A])
+t.check('on a phone: no arrow points at the rift (kept plain)', o == 2 and not A, [o, A])
 g, w = walk_in(); t.look()
 L = t.js("""(() => { const A = TOWN.ask; if (!A) return null; const L = hAskLay(VS.uw, VS.uh), B = HITS.filter(h => /^btn:rift /.test(h.tag));
   return { title: A.title, box: [L.x, L.y, L.w, L.h], uw: VS.uw, uh: VS.uh, btns: B.map(h => [h.tag, h.x >= 0 && h.y >= 0 && h.x + h.w <= VS.uw && h.y + h.h <= VS.uh && touchClear(h.x, h.y, h.w, h.h)]) }; })()""")

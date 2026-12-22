@@ -4,9 +4,9 @@
 # pack puts it in the store and THE ROAD never opens, on any tick of it; with the store full, the prompt says so and what
 # would make room, E held opens nothing and the pack stays on your back, and it is said why. THE ROAD's ways in: TAKE
 # THE ROAD on the hearth's card, and the war table's TRAVEL HERE, on a lit waystone's region and on a place taken, each
-# opening THE ROAD with that place chosen (and no TRAVEL HERE where the road cannot be taken from where you stand). A
-# pause shows, once: THE ROAD, the war table and the ledger each wear one PAUSED mark, and on a phone a page open wears
-# it in the tab under it (the top bar's place is CLOSE's there).
+# opening THE ROAD with that place chosen (and no TRAVEL HERE where the road cannot be taken from where you stand). THE
+# ROAD, the war table and the ledger each hold the day, and kept plain (63-calm.js) no PAUSED mark is written for it, nor
+# words under a page on a phone.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 import hearth
@@ -67,11 +67,8 @@ if road:
     t.click(road[0][1], road[0][2]); t.step(2)
 o = t.js("[UI.open || '', hearthSpeed(), HWAY.fromN || '']")
 pm = PAUSED()
-t.check('TAKE THE ROAD opens THE ROAD from the hearth; the day waits, and one PAUSED mark says so', o == ['travel', 0, 'the hearth'] and len(pm) == 1, [o, pm])
-t.pg.mouse.move(pm[0][1], pm[0][2]) if pm else None
+t.check('TAKE THE ROAD opens THE ROAD from the hearth; the day waits, and no PAUSED mark is written', o == ['travel', 0, 'the hearth'] and not pm, [o, pm])
 t.js("render(1); render(1)")
-tip = t.js("TOWN.tip ? TOWN.tip.map(q => q[0]) : null")
-t.check('the mark\'s tip says what holds the day', tip and tip[0] == 'THE DAY IS PAUSED' and tip[1] == 'the day waits while you choose', tip)
 t.shot('hearth_onekey_road.png')
 t.key('Escape'); t.step(3)
 
@@ -80,7 +77,7 @@ t.pg.mouse.move(640, 360)
 t.key('KeyM'); t.key('Tab'); t.js("render(1); render(1)")
 o = t.js("[UI.open || '', hearthSpeed()]")
 pm = PAUSED()
-t.check('M, then TAB: the war table; the day waits, and one PAUSED mark says so', o == ['wartable', 0] and len(pm) == 1, [o, pm])
+t.check('M, then TAB: the war table; the day waits, and no PAUSED mark', o == ['wartable', 0] and not pm, [o, pm])
 BOARD = "(() => { const h = HITS.find(q => q.tag === 'btn:board'), r = cv.getBoundingClientRect(), s = r.width / cv.width * VS.ui; return [r.left, r.top, s, h.x, h.y, h.w / HC.tw]; })()"
 # (a point of the board on the page: a place of the country at (wx, wy))
 def on_board(wx, wy):
@@ -99,7 +96,7 @@ t.check('a click on the lit waystone\'s region: its card has TRAVEL HERE', sel =
 if go:
     t.click(go[0][1], go[0][2]); t.step(2)
 o = t.js("[UI.open || '', HWAY.dests && HWAY.dests[HWAY.sel] ? [HWAY.dests[HWAY.sel].k, HWAY.dests[HWAY.sel].id] : null, hearthSpeed()]")
-t.check('TRAVEL HERE: THE ROAD, with that waystone chosen; one PAUSED mark', o == ['travel', ['stone', st], 0] and len(PAUSED()) == 1, [o, len(PAUSED())])
+t.check('TRAVEL HERE: THE ROAD, with that waystone chosen; no PAUSED mark', o == ['travel', ['stone', st], 0] and not PAUSED(), [o, len(PAUSED())])
 t.key('Escape'); t.step(3)
 # (a place taken, out in the country: cleared and quiet)
 site = t.js("""(() => { const u = HU.cmd, L0 = HC.sites.filter(s => s.kind === 'barrow' && Math.hypot(s.x - u.x, s.y - u.y) > 900 && !HC.sites.some(q => q !== s && Math.hypot(q.x - s.x, q.y - s.y) < 260));
@@ -130,7 +127,7 @@ t.pg.mouse.move(640, 360)
 t.key('KeyB'); t.js("render(1); render(1)")
 o = t.js("[UI.open || '', hearthSpeed()]")
 pm = PAUSED()
-t.check('B: the ledger at BUILD; the day waits, and the top bar wears one PAUSED mark', o[0] and o[1] == 0 and len(pm) == 1, [o, pm])
+t.check('B: the ledger at BUILD; the day waits, and the top bar wears no PAUSED mark', o[0] and o[1] == 0 and not pm, [o, pm])
 t.key('Escape'); t.step(3)
 t.check('shut, the day runs on, and no PAUSED mark is left', not t.js("UI.open") and not PAUSED(), [t.js("UI.open"), PAUSED()])
 
@@ -149,6 +146,6 @@ ok = t.tap('LEDGER')
 o = t.js("[UI.open || '', hearthSpeed()]")
 pm = PAUSED()
 d = t.js("""(() => { const _d = drawText, out = []; window.drawText = function (c, s) { out.push(String(s)); return _d.apply(this, arguments); }; try { render(1); } finally { window.drawText = _d; } return out; })()""")
-t.check('a phone: LEDGER tapped, the day waits; one PAUSED mark, in the tab with the words under the book', ok and o[0] and o[1] == 0 and len(pm) == 1 and any(s.endswith('the day waits while you read') for s in d), [ok, o, pm])
+t.check('a phone: LEDGER tapped, the day waits; no PAUSED mark, and no words under the book', ok and o[0] and o[1] == 0 and not pm and not any(s.endswith('the day waits while you read') for s in d), [ok, o, pm])
 t.shot('hearth_onekey_phone.png')
 t.done()

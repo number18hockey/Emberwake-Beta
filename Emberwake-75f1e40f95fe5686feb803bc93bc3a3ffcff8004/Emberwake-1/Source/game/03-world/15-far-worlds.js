@@ -375,14 +375,17 @@ function farDroneOff() { droneSet(55, 82, 'sine', 0); DRONE_D = -1; }
 // the small sounds over the drone: drips, glass, wind, a clock's tick, thunder far off
 function farDroneBits() {
   if (muted || sfxHush || G.state !== 'play' || G.time - DRONE_T0 < 120) return;
-  if (DIM === 5) { const every = G.dev && G.dev.id === 'stoppedhour' ? 480 : 1800, m = G.time % every; if (G.time % 30 === 0 && m < every - 120 && !unwoundNear()) tone('square', 2600, 2200, .015, .012); }
+  if (DIM === 5) { const every = G.dev && G.dev.id === 'stoppedhour' ? 480 : 1800, m = G.time % every; if (G.time % 30 === 0 && m < every - 120 && !unwoundNear()) farClick(); }
   if (G.time < DRONE_NEXT) return; const k = G.p ? dimK(floor((G.p.x + 3) / T)) : 0, v = .5 + k;
   if (DIM === 2) { noise(.06, .03 * v, 2200, 900, 8); DRONE_NEXT = G.time + 90 + Math.random() * 110; }
-  else if (DIM === 3) { tone('sine', 1800 + Math.random() * 900, 1700, .5, .012 * v); DRONE_NEXT = G.time + 150 + Math.random() * 200; }
+  else if (DIM === 3) { farGlass(v); DRONE_NEXT = G.time + 150 + Math.random() * 200; }
   else if (DIM === 4) { noise(2.2, .025 * v, 500, 260, .6, 'lowpass'); DRONE_NEXT = G.time + 240 + Math.random() * 200; }
   else if (DIM === 6) { noise(1.4, .05 * v, 140, 50, .7, 'lowpass'); DRONE_NEXT = G.time + 300 + Math.random() * 300; }
   else DRONE_NEXT = G.time + 600;
 }
+// a clock's tick: a click, and the wood about it; and glass struck by the wind (01-core/1-core.js strikeRing). No notes
+function farClick() { noise(.012, .06, 3000, 2600, 4); noise(.006, .03, 6000, 5000, 1, 'highpass'); }
+function farGlass(v) { const f = 1800 + Math.random() * 900; noise(.01, .005 * v, 6000, 5000, 1, 'highpass'); strikeRing(f, [[1, .007, .5], [1.003, .005, .45], [2.756, .003, .28], [5.404, .0012, .14]], v); }
 const unwoundNear = () => DIM === 5 && DV1() && DANCH.far > 0 && G.p && abs((G.p.x + 3) / T - DANCH.far) < 60;
 
 // ---------------- the guardians' hazards (every version) ----------------

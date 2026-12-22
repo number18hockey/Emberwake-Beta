@@ -160,9 +160,10 @@ function liveTrail(f, fi, al) {
 const CRACK = [[3, 1], [3, 2], [4, 3], [4, 4], [3, 5], [5, 4], [6, 5], [2, 3], [1, 3], [3, 6], [2, 6], [5, 2], [6, 1], [4, 6], [5, 7], [1, 5], [6, 3], [2, 1], [0, 2], [7, 6]];
 
 function render(al) {
-  rainSound();
+  rainSound(); hNatSound();   // (the Hearth's wind, rain and birds: 16-hearth/67-nature.js)
   const z = G.state === 'play' ? G.zoom || 1 : 1;
   if (hearthOver()) { hearthRenderOver(al); return; }   // (the Hearth: the town seen from above: 16-hearth)
+  if (hTfMenu(G.state)) { hTitleForest(); return; }   // (behind the title and its menus, a great wood going by: 16-hearth/64-title.js)
   if (z !== 1) { const s0 = VS.s, w0 = VS.vw, h0 = VS.vh; VS.s = s0 * z; VS.vw = VS.W / VS.s; VS.vh = VS.H / VS.s; G.zoomOff = [(w0 - VS.vw) / 2, (h0 - VS.vh) / 2]; try { renderView(al); } finally { VS.s = s0; VS.vw = w0; VS.vh = h0; G.zoomOff = null; } }
   else renderView(al);
 }
@@ -512,7 +513,14 @@ function oops(where, e) {
   try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; actx.globalCompositeOperation = 'source-over'; actx.globalAlpha = 1; fctx.globalAlpha = 1; rigX.setTransform(1, 0, 0, 1, 0, 0); } catch (_) { }
 }
 function safeTick() { try { tick(); } catch (e) { oops('tick', e); for (const k in pressed) pressed[k] = false; mouse.lp = mouse.rp = mouse.hp = false; if (G.proxy) { G.p = G.proxy; G.proxy = null; G.proxyHits.length = 0; sfxHush = false; } } }
-function frame(now) { requestAnimationFrame(frame); try { frameStep(now); } catch (e) { oops('frame', e); } }
+// (no more frames are drawn than the cap allows, 60 a second unless it is changed: a screen that shows 144 a second
+// would otherwise have the whole world drawn 144 times. The time between is made up in ticks: 16-hearth/63-calm.js)
+let frameNext = 0;
+function frame(now) {
+  requestAnimationFrame(frame); const cap = hFpsCap();
+  if (cap) { const iv = 1000 / cap; if (now < frameNext - 3) return; frameNext += iv; if (frameNext < now) frameNext = now + iv; }
+  try { frameStep(now); } catch (e) { oops('frame', e); }
+}
 function frameStep(now) {
   // alone, a slow moment just slows the game; with friends here it must keep time, so it catches up
   const shared = netLive() || (BR.on && BR.via !== 'solo'), dt = min(shared ? .5 : .1, (now - lastT) / 1000 || 0); lastT = now; rafT = performance.now(); G.away = false;

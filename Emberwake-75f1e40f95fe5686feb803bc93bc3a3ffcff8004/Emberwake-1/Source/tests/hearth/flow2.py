@@ -188,8 +188,7 @@ t.step(2)
 # (after dusk, when the yards bring in no more: the store holds what the fire needs by morning and five more)
 r = t.js("""(() => { const S = HS; G.clock = .64; S.fuel = .5; for (const k in S.lots) { const L = S.lots[k]; if (L.k === 'lumber') L.w = 0; } hAssign(); const need = hFireNeed(hToMorning()); S.stock.wood = need + 5; return [need, Math.round(hWoodSpare()), HB.farm.lv[0].c[HCOST.indexOf('wood')]]; })()""")
 t.check('at dusk the store has %d wood, %d spare: a field at %d wood would leave the fire short' % (r[0] + 5, r[1], r[2]), r[0] > 0 and r[1] < r[2] <= r[0] + 5, r)
-hit = [q for q in t.tags() if q[0] == 'btn:dock build']
-t.click(hit[0][1], hit[0][2]); t.js("render(1); render(1)")
+t.open_build()   # (BUILD by its key, B: there is no dock. 63-calm.js)
 rows = t.js("""(() => { const _c = hCostRow, out = []; window.hCostRow = function (c, cost, x, y) { out.push([cost ? cost.slice() : null, Math.round(x), Math.round(y)]); return _c.apply(this, arguments); }; try { render(1); } finally { window.hCostRow = _c; } return out; })()""")
 fc = t.js("HB.farm.lv[0].c")
 fr = [q for q in t.tags() if q[0] == 'btn:build farm']

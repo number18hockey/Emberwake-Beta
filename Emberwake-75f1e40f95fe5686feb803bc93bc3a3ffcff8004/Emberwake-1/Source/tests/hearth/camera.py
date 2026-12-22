@@ -2,20 +2,22 @@
 # 3-overhead.js hPlanZoom; the squares of ground in 10-country.js hChunk; the fog by day in 32-fog.js; the button of the
 # command view in 35-ledger.js hCmdBtn). With a real wheel, real keys and real frames of the game's own loop, checked
 # here: on foot at 1280x720 the wheel goes out to 1 (it stopped at 2) and back in, a whole step at a time, and the
-# command view keeps its own rule; a step in comes at once and a step out once its ground is painted; the view follows
+# command view keeps its own rule; a step in comes at once and a step out once its ground is painted; as the game starts
+# (the point of view CENTRED, 63-calm.js) the view stays on the warden step for step; in the point of view FREE (set as
+# the settings set it, for the rest of this file) it looks ahead and leans: the view follows
 # the warden on the game's clock, so that at 30, 60 and 120 frames a second it stands in the same place at the same
 # moment of the game; it settles soon after the warden stops (it drifted on for a second), and from then on what is
 # under the pointer stays under it; a great foe near (its bar up) draws the view toward it, up past the bars across the
 # top, the warden kept well inside the screen, and once it is gone the view comes back; so does a stronghold whose horn
 # has gone, with the warden at its walls; no square of ground is ever drawn bare (after the fire grows, a step of the
-# wheel out, the view set down somewhere new, the command view); from above the button says the view you are in and
-# how to leave it, the task at hand is there whole, and by day the land nobody has seen lies under a light mist, not
-# the near-dark of night.
+# wheel out, the view set down somewhere new, the command view); from above nothing is written to say which view it is
+# (kept plain: TAB goes back), the task at hand is there whole (QUEST POPUPS on), and by day the land nobody has seen lies
+# under a light mist, not the near-dark of night.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
 
-t = Town()
+t = Town(quests=True)   # (the task at hand is looked for from above: it is told with QUEST POPUPS on)
 t.step(60); t.grow(); t.step(60)
 # (a quiet country: nothing else about, no raid, nobody coming; the strongholds' own tick kept for the siege below)
 t.js("""(() => { window.SITES = hSitesTick; window.hSitesTick = () => {}; window.hWayTick = () => {}; window.hWildTick = () => {};
@@ -65,6 +67,14 @@ t.key('Tab'); t.js("render(1); render(1)")
 t.check('in, it goes as far as before (two steps past where it starts), and from 1 back to 2', zmax == 2 + CAM['zoom']['up'] and t.js("TOWN.z") == 2, [zmax, t.js("TOWN.z")])
 t.check('the command view keeps its own rule: a step further out than on foot, never below 1 (TAB there and back by the key)', c1 == [True, 1] and c4 == [True, zmax - 1] and c2 == [True, 1] and t.js("TOWN.cmdv") is False, [c1, c4, c2])
 t.check('no square of ground drawn bare all the while', t.js("HC.flat || 0") == FLAT0, [FLAT0, t.js("HC.flat || 0")])
+
+# ---------------- the point of view ----------------
+# (CENTRED, as the game starts: walking and stopping, the view stands where the warden is, a little above their feet, at
+# every tick. Then FREE, as the settings set it, for the rest of this file: it looks ahead, and leans)
+t.pg.evaluate(PUT, sp)
+cen = t.js("(() => { const u = HU.cmd, off = () => [+(TOWN.camX - u.x).toFixed(3), +(TOWN.camY - u.y).toFixed(3)], out = []; keys.KeyD = true; for (let i = 0; i < 60; i++) { tick(); out.push(off()); } keys.KeyD = false; for (let i = 0; i < 30; i++) { tick(); out.push(off()); } return [hPovOf(), out.filter(q => q[0] !== 0 || q[1] !== -12).length, out.length]; })()")
+t.check('CENTRED, as the game starts: walking and stopping, the view stays on the warden step for step', cen[0] == 'centre' and cen[1] == 0 and cen[2] == 90, cen)
+t.js("SETTINGS.hPov = 'free'; TOWN.snap = 1; 0")
 
 # ---------------- the same at 30, 60 and 120 frames a second ----------------
 # (the game's own loop, frameStep, run frame by frame at a steady rate on a clock of our own: the browser's frames are
@@ -160,7 +170,7 @@ t.pg.evaluate(PUT, sp); t.step(10)
 t.key('Tab'); t.js("render(1); render(1)")
 d = t.js(DRAWN)
 tags = [q[0] for q in t.tags()]
-t.check('from above, its button says the view you are in and how to leave it: "COMMAND VIEW (TAB: on foot)"', 'COMMAND VIEW (TAB: on foot)' in d and 'btn:ON FOOT' in tags, [s for s in d if 'COMMAND' in s or 'FOOT' in s])
+t.check('from above, nothing is written to say which view it is (kept plain: TAB goes back)', not any('COMMAND' in s or 'FOOT' in s for s in d) and 'btn:ON FOOT' not in tags and t.js("TOWN.cmdv") is True, [s for s in d if 'COMMAND' in s or 'FOOT' in s])
 g = t.js("(() => { const g = hGoal(); return g && wrapText(g.t, 184 - 24 - (textW('J quests') + 8)).slice(0, 2); })()")
 t.check('the task at hand is there from above too, its name whole', 'btn:quest' in tags and bool(g) and all(l in d for l in g) and not any(s.endswith('..') for s in d if g and s.startswith(g[0][:6])), [g, 'btn:quest' in tags])
 FOG = """(clock => { G.clock = clock; for (let i = 0; i < 3; i++) tick(); HFOG.bits.fill(0); hFogReveal(HU.cmd.x, HU.cmd.y, 200); HFOG.dirty = true;
@@ -190,7 +200,7 @@ OFF = "[+(TOWN.camX - HU.cmd.x).toFixed(3), +(TOWN.camY - HU.cmd.y).toFixed(3), 
 t.pg.evaluate(PUT, [t.js("hMid()") + 30, 200]); t.step(20)
 t.pg.mouse.move(1150, 150); t.step(90)
 lean = t.js(OFF)
-ok = press('btn:dock build')
+t.key('b'); t.js("render(1); render(1)"); ok = t.js("UI.open === 'town' && HLED.tab === 'build'")   # (BUILD by its key)
 rows = [q[0] for q in t.tags() if q[0].startswith('btn:build ')]
 pick = 'btn:build house' if 'btn:build house' in rows else (rows[0] if rows else None)
 ok = ok and pick is not None and press(pick)

@@ -1,9 +1,9 @@
-# Braziers that show their claim (brief 8.6). A border brazier taken from BUILD with real clicks; the pointer swept over
-# the ground from the fire out past the land's edge: at every spot the ghost says how many squares of the building grid
-# its ring would add ('+14 squares', green), the same count its tip gives, and red '+0: too close to the land's heart'
-# where it adds none; the new edge is drawn where its ring runs past the land. Set down inside the land where it adds
-# nothing, it asks first, and the game waits on the question: NOT HERE (and Escape) keeps it in hand, LIGHT IT HERE puts
-# it there. Set down past the land, where it adds ground, it goes down at once.
+# Braziers that show their claim (brief 8.6). A border brazier taken from BUILD (its key, B) with real clicks; the
+# pointer swept over the ground from the fire out past the land's edge: kept plain (63-calm.js), the ghost writes no
+# count over the ground at any spot, and the land it would add is shown, not said: the squares washed green and the new
+# edge drawn as pegs where its ring runs past the land. Set down inside the land where it adds nothing, it asks first,
+# and the game waits on the question: NOT HERE (and Escape) keeps it in hand, LIGHT IT HERE puts it there. Set down past
+# the land, where it adds ground, it goes down at once.
 import os, sys, re, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
@@ -25,8 +25,8 @@ def press(tag):
     return bool(q)
 
 def take():
-    """BUILD from the dock, and the brazier's row (its group's button first, where it is further down)"""
-    press('btn:dock build')
+    """BUILD by its key, and the brazier's row (its group's button first, where it is further down)"""
+    t.key('b'); t.js("render(1); render(1)")
     if not press('btn:build brazier'):
         for g in [x for x in t.tags() if x[0].startswith('btn:group ')]:
             t.click(g[1], g[2]); t.js("render(1); render(1)")
@@ -42,16 +42,10 @@ for sy in range(170, 600, 55):
     for sx in range(330, 1260, 50):
         t.pg.mouse.move(sx, sy); r = t.js(LOOK)
         rows.append([sx, sy, r['n'], r['gap'], bool(r['why']), r['lab']])
-        lab = r['lab']
-        if len(lab) != 1: bad.append(['labels', sx, sy, lab]); continue
-        s, col = lab[0]
-        want = '+0: too close to the land\'s heart' if r['n'] == 0 else '+%d square%s' % (r['n'], '' if r['n'] == 1 else 's')
-        if s != want: bad.append(['words', sx, sy, s, want])
-        if not r['why'] and col != t.js("HUI.good" if r['n'] > 0 else "HUI.bad"): bad.append(['colour', sx, sy, s, col])
-        if not r['why'] and want not in r['tip']: bad.append(['tip', sx, sy, r['tip']])
+        if r['lab']: bad.append(['words', sx, sy, r['lab']])
 ns = [q[2] for q in rows]
-t.check('the pointer over %d spots, from the fire out past the land: the ghost says the count at every one, the tip the same' % len(rows), bad == [] and len(rows) >= 100, bad[:6])
-t.check('within the land it adds nothing (red: too close to the land\'s heart); near the edge and past it, squares (%d at most)' % max(ns), any(q[2] == 0 and q[3] == 0 and not q[4] for q in rows) and any(q[2] > 0 and q[3] == 0 for q in rows) and any(q[2] > 0 and q[3] > 0 and not q[4] for q in rows), [[q[2], q[3], q[4]] for q in rows[::9]])
+t.check('the pointer over %d spots, from the fire out past the land: no count is written over the ground at any' % len(rows), bad == [] and len(rows) >= 100 and all(q[2] >= 0 for q in rows), bad[:6])
+t.check('within the land it adds nothing; near the edge and past it, squares (%d at most)' % max(ns), any(q[2] == 0 and q[3] == 0 and not q[4] for q in rows) and any(q[2] > 0 and q[3] == 0 for q in rows) and any(q[2] > 0 and q[3] > 0 and not q[4] for q in rows), [[q[2], q[3], q[4]] for q in rows[::9]])
 # (the new edge: pegs drawn where its ring runs past the land, and the squares it adds washed green: the pointer on the
 # spot past the land, where one may go, that adds the most)
 best = max([q for q in rows if q[2] > 0 and q[3] > 0 and not q[4]] or [rows[-1]], key=lambda q: q[2])
@@ -71,7 +65,7 @@ t.check('a spot inside the land where a brazier may stand but adds no square', b
 p = t.pg.evaluate(AT, [spot[0], spot[1] - 6])
 n0 = t.js("Object.values(HS.lots).filter(L => L.k === 'brazier').length")
 t.pg.mouse.move(p[0], p[1]); r = t.js(LOOK)
-t.check("the pointer on it: the ghost says '+0: too close to the land's heart', in red", r['lab'] == [["+0: too close to the land's heart", t.js("HUI.bad")]] and r['n'] == 0 and not r['why'], r)
+t.check("the pointer on it: it would add nothing, and nothing is written over it", r['lab'] == [] and r['n'] == 0 and not r['why'], r)
 t.click(p[0], p[1])
 a = t.js("[TOWN.ask && TOWN.ask.title, TOWN.ask && TOWN.ask.lines, hearthSpeed(), Object.values(HS.lots).filter(L => L.k === 'brazier').length, TOWN.place && TOWN.place.k]")
 t.check('a click there asks first, and nothing is built yet; the game waits on the question', a[0] == 'NO NEW LAND HERE' and a[2] == 0 and a[3] == n0 and a[4] == 'brazier', a)
@@ -102,5 +96,5 @@ n1 = t.js("Object.values(HS.lots).filter(L => L.k === 'brazier').length")
 t.click(p[0], p[1])
 if t.js("!!TOWN.place && !TOWN.ask"): t.click(p[0], p[1])   # (a click that only moved the ghost: the next puts it down)
 a = t.js("[!!TOWN.ask, Object.values(HS.lots).filter(L => L.k === 'brazier').length]")
-t.check("there the ghost says '+%d squares' and a click lays it out with no question" % far[2], r['lab'] and r['lab'][0][0].startswith('+') and r['n'] > 0 and a == [False, n1 + 1], [r, a])
+t.check("there it adds %d squares (unsaid) and a click lays it out with no question" % far[2], r['lab'] == [] and r['n'] > 0 and a == [False, n1 + 1], [r, a])
 t.done()

@@ -13,6 +13,11 @@
 // =====================================================================
 const HSAT = BALANCE_CONFIG.satchel;
 Object.assign(HEXP.works, HSAT.works);   // (listed, made and kept as every rare work is: 60-explore.js)
+// (no spells, runes or brews now: 28-witch.js HSPELL_ON. The grimoire's studies gave only essence, so they are not made;
+// a find that went into nothing but those is no longer found (29-runes.js hReagAdd), given at random, or listed in FINDS)
+if (!HSPELL_ON) delete HEXP.works.studies;
+function hReagDead(k) { return !HSPELL_ON && !!HREAG[k] && k !== 'blueprint' && !Object.values(HEXP.works).some(D => D.rg && D.rg[k]); }
+if (!HSPELL_ON) for (let i = HREAG_K.length - 1; i >= 0; i--) if (hReagDead(HREAG_K[i])) HREAG_K.splice(i, 1);
 Object.assign(HMATW, {
   collars: { n: 'FANG COLLARS', d: D => 'collars studded with dire fangs, for the beasts of the kennel: they bite ' + hMatPct(D.bite - 1) + ' harder' },
   furs: { n: 'FUR CLOAKS', d: D => 'cloaks of dire pelt for whoever works after dark: the builders and the recruits keep on at ' + hSatPace(hSatNight('build', D.warm)) + ', not ' + hSatPace(hSatNight('build', 1)) },
@@ -37,8 +42,9 @@ function hSatUses(k) {
   const S = HS, W = S && S.witch, out = []; if (!W || !HREAG[k] || !S.mat) return out;
   const add = (r, n, w, why, s, id) => out.push({ r, n, at: w, w: w === 'spell' ? 'when essence runs short' : 'in ' + hSatIn(w), why: why || '', s: s + (w === 'spell' ? '' : ': ' + hSatIn(w, 1) + '.'), id }), more = o => hPriceMore(null, o);
   if (k === 'blueprint' && hSatPlanOn()) add(0, 'a new plan', 'plan', more({ blueprint: 1 }), 'It teaches a plan at once', 'plan');
-  if (k === 'grimoire' && hSatPlace()) add(0, 'a page of lore', 'lore', more({ grimoire: HSAT.read.take }), 'Read, it tells of an old place', 'read');
+  if (HSPELL_ON && k === 'grimoire' && hSatPlace()) add(0, 'a page of lore', 'lore', more({ grimoire: HSAT.read.take }), 'Read, it tells of an old place', 'read');
   for (const id in HEXP.works) { const D = HEXP.works[id]; if (!D.rg[k] || !HMATW[id] || S.mat.made[id]) continue; const N = HMATW[id].n.toLowerCase(); add(Object.keys(D.rg).length > 1 ? 3 : 1, N, 'work', hWorkWhy(id), 'It goes into ' + N, id); }
+  if (!HSPELL_ON) return out.sort((a, b) => a.r - b.r);   // (no brews, masterworks, runes or spells now: 28-witch.js HSPELL_ON)
   for (const b of HBREW_K) { const B = HBREW[b]; if (!B.c[k] || (B.ink && W.known.includes(B.ink))) continue; const N = B.n.toLowerCase(); add(2, N, 'brews', (W.brews[b] | 0) >= HBREW_MAX ? 'you carry all you can' : more(B.c), 'It goes into ' + N + ', brewed at a cauldron', b); }
   const A = HMASTER.some(M => M.rg[k] && !W.mw[M.s]) ? hArmsList() : [], M0 = HMASTER.find(q => !W.mw[q.s]);
   for (const M of HMASTER) { if (!M.rg[k] || W.mw[M.s]) continue; const o = A.find(q => q.n === M.n), N = 'the ' + M.n.toLowerCase(); add(4, N, 'arms', hOrderOf(M.n) ? 'at the forge now' : o ? o.why : M0 && M0 !== M ? 'once the ' + M0.n.toLowerCase() + ' is forged' : 'once you know a spell', 'It goes into ' + N + ', at the forge', M.n); }
@@ -53,7 +59,7 @@ function hSatNowTip(k, w) { const u = hSatNow(k); return u ? wrapText(u.why ? 'n
 // what the line says when a find first goes into the satchel, after what it is (29-runes.js hReagAdd)
 function hSatPick(k) { const u = hSatNow(k); return u ? u.s : hSatIn('work', 1) + ' says what can be made of it.'; }
 // what FINDS' row adds to what uses it (60-explore.js hFindFor)
-function hSatFor(k) { const out = []; if (k === 'grimoire' && hSatPlace()) out.push('a page of lore'); if (hSatSpellK(k)) out.push('your spells'); return out; }
+function hSatFor(k) { const out = []; if (!HSPELL_ON) return out; if (k === 'grimoire' && hSatPlace()) out.push('a page of lore'); if (hSatSpellK(k)) out.push('your spells'); return out; }
 
 // ---------------- the spells ----------------
 // the find a spell burns when the essence will not pay for it: the first of its path's list that is carried ('' with none

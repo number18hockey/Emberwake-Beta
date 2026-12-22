@@ -253,12 +253,12 @@ function hPips(c, x, y, n, lit, col = HUI.gold, o = {}) {
   return n * (s + gap) - gap;
 }
 // ---------------- what is under the pointer ----------------
-// lines: [text, colour, picture?]. The first is the name, set off from the rest by a rule
+// lines: [text, colour, picture?]. Only the first, the name, is shown: what a thing is for is left to be found out (63-calm.js)
 // (on a touch screen, only while a finger is down: a lifted finger leaves the pointer where it was. 6.4: nothing once the
 // pointer has left the page, and no line twice. 6.6: no raw number. A line wider than the tip may be goes onto two: in a
 // panel no wider than the thing pointed at (or tipMinW), so that it can stand in that thing's own column)
 function hTipDraw(c, lines) {
-  if (!lines || !lines.length || mouse.out || (mobileDevice && !mouse.held)) return; const U = hTipUnder(), T = BALANCE_CONFIG.readable;
+  if (!lines || !lines.length || mouse.out || (mobileDevice && !mouse.held)) return; lines = lines.filter(Boolean).slice(0, 1); if (!lines.length) return; const U = hTipUnder(), T = BALANCE_CONFIG.readable;
   const B = TOWN.tipBox, inB = B && mouse.ux >= B.x && mouse.ux < B.x + B.w && mouse.uy >= B.y && mouse.uy < B.y + B.h, mw = min(VS.uw - 24, inB && U.E ? max(U.E.w, T.tipMinW) - 12 : 1e9);
   lines = lines.filter((l, i) => l && (!l[0] || lines.findIndex(m => m && m[0] === l[0]) === i)).flatMap((l, i) => { const s = hNumTidy(String(l[0])); return i && textW(s) > mw ? wrapText(s, mw).map((q, j) => [q, l[1], j ? null : l[2]]) : [[s, l[1], l[2]]]; });
   let w = 0; for (const l of lines) w = max(w, textW(l[0]) + (l[2] ? l[2].width + 3 : 0)); w += 12;

@@ -5,7 +5,7 @@
 #  - while the first gate is wanted, the corner minimap and the war table (opened with its key) show both gateways, and
 #    the war table names one under the pointer;
 #  - BUILD, the gate's row, and a click on the west gateway lay it out: paid for, but no wall stands yet; the task counts
-#    it (built N%), and GOING UP N% stands over it;
+#    it (built N%), and no words stand over it (kept plain: 16-hearth/63-calm.js);
 #  - the warden by it with E held ('lend a hand: the west gate'), and the town's free hands at it: it takes at least 20
 #    seconds all the same, and only then does the palisade stand, with its posterns;
 #  - then the task is CLOSE THE EAST ROAD, with its price; and while another task is on top, the HUD says "the east road
@@ -58,13 +58,12 @@ gx = t.js("Math.round(hGateX(-1))")
 t.js("(() => { const u = HU.cmd; u.x = u.px = hGateX(-1) + 22; u.y = u.py = 186; u.path = null; u.mx = null; })(); 0"); t.step(30)
 t.js("for (let i = 0; i < 60; i++) render(1)")
 wood0 = t.js("HS.stock.wood")
-dock = [q for q in t.tags() if q[0] == 'btn:dock build']
-if dock: t.click(dock[0][1], dock[0][2]); t.js("render(1); render(1)")
+dock = t.open_build()   # (BUILD by its key, B: there is no dock. 63-calm.js)
 row = [q for q in t.tags() if q[0] == 'btn:build gate']
 for grp in [q for q in t.tags() if q[0].startswith('btn:group ')]:
     if row: break
     t.click(grp[1], grp[2]); t.js("render(1); render(1)"); row = [q for q in t.tags() if q[0] == 'btn:build gate']
-t.check("BUILD from the dock, and the gate's row there", bool(dock) and bool(row), [q[0] for q in t.tags() if q[0].startswith('btn:')][:30])
+t.check("BUILD by its key, and the gate's row there", bool(dock) and bool(row), [q[0] for q in t.tags() if q[0].startswith('btn:')][:30])
 if row: t.click(row[0][1], row[0][2]); t.js("render(1); render(1)")
 t.check('the gate in hand', t.js("TOWN.place && TOWN.place.k") == 'gate', t.js("TOWN.place && TOWN.place.k"))
 r = t.js(MINI)
@@ -102,7 +101,7 @@ done_ok = t.until("HS.gate.w.lv > 0", most=1200, by=1)
 t1 = t.js("HU.t")
 t.pg.keyboard.up('KeyE'); t.step(8)   # (what stands in the way is looked at again every few ticks: 1-hearth.js)
 secs = (t1 - t0) / 60.0
-t.check('GOING UP N% stands over it as it goes up, and the task counts the same', any(re.match(r'GOING UP \d+%$', s) for s in drawn) and all(c and c[0][0] == 'built' and c[0][3] for c in cards), [drawn[:3], cards])
+t.check('no words stand over it as it goes up (no GOING UP N%), and the task counts it', not drawn and all(c and c[0][0] == 'built' and c[0][3] for c in cards), [drawn[:3], cards])
 t.check('the town\'s free hands came to raise it (%d at it)' % folk, folk >= 1, folk)
 t.check('it went up steadily, never past 100: %s' % pcts[::5], pcts == sorted(pcts) and max(pcts) <= 100, pcts)
 t.check('with the warden helping, it took at least 20 seconds (%.1f s)' % secs, done_ok and secs >= 20, [done_ok, round(secs, 1)])
@@ -133,8 +132,7 @@ t.js("HS.told.night1 = 2; G.clock = .3; 0"); t.step(4)
 ex = t.js("Math.round(hGateX(1))")
 t.js("(() => { const u = HU.cmd; u.x = u.px = hGateX(1) - 22; u.y = u.py = 186; u.path = null; u.mx = null; })(); QUIET(); 0"); t.step(30)
 t.js("for (let i = 0; i < 60; i++) render(1)")
-dock = [q for q in t.tags() if q[0] == 'btn:dock build']
-if dock: t.click(dock[0][1], dock[0][2]); t.js("render(1); render(1)")
+dock = t.open_build()   # (BUILD by its key, B: there is no dock. 63-calm.js)
 row = [q for q in t.tags() if q[0] == 'btn:build gate']
 for grp in [q for q in t.tags() if q[0].startswith('btn:group ')]:
     if row: break

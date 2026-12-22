@@ -1,6 +1,6 @@
 # The sack (the brief's 4.12): a warning you can act on, a true report, a way back. In a scripted sack the alerts come at
-# 50% and 80% wherever the warden is, with a ring at the fire, a thick bar under the raid's words and an arrow at the
-# screen's edge while away; the report gives every soldier's real state, and what was taken beside what is left; a day of
+# 50% and 80% wherever the warden is, with a ring at the fire and a thick bar under the raid's count (no arrow at the
+# screen's edge while away, nor the fire's upkeep by the wood: kept plain, 63-calm.js); the report gives every soldier's real state, and what was taken beside what is left; a day of
 # the fire's wood is kept; the fire is doused and says when it catches again, and the warden relights it with E held and
 # a few wood; the upkeep shows by the wood; the rebuild goal is met within the day's grace, with no raid in it; and a
 # save in the middle keeps the doused fire and the goal.
@@ -81,7 +81,7 @@ t.check('two scripted sacks, the warden far off and the warden in the town', all
 t.check("the alerts come at 50% and at 80%, once each, wherever the warden is: a horn and a banner, and its line kept (in the chronicle, or the news)", all(len(R['al']) == 2 and R['al'][0]['al'] == 1 and .5 <= R['al'][0]['k'] < .56 and R['al'][1]['al'] == 2 and .8 <= R['al'][1]['k'] < .86 for R in RUNS) and all(R['al'][0]['text'] == "THEY'RE AT THE FIRE" and R['al'][1]['text'] == 'THE HEARTH IS ALL BUT THEIRS' for R in RUNS) and all(any("They're at the fire!" in l for l in R['lines']) and any('all but theirs' in l for l in R['lines']) for R in RUNS), [R['al'] for R in RUNS])
 far, near = RUNS
 t.check("away from home, the alert says where the fire lies and how far; in the town, to drive them off it", any('The fire lies' in l and 'paces to the' in l for l in far['lines']) and 'home lies' in far['al'][0]['sub'] and 'drive them off it' in near['al'][0]['sub'] and not any('The fire lies' in l for l in near['lines']), [far['al'][0]['sub'], near['al'][0]['sub']])
-t.check("the hold can't be missed: a ring at the fire, a thick bar under the raid's words, and, away, an arrow that says how much is theirs", all(R['seen']['ring'] > 0 and R['seen']['bar'] > 0 for R in RUNS) and far['seen']['arrow'] > 0 and all(re.match(r'THE HEARTH \d+% THEIRS', p) for p in far['seen']['pct']), [R['seen'] for R in RUNS])
+t.check("the hold can't be missed: a ring at the fire and a thick bar under the raid's count (no arrow away: kept plain)", all(R['seen']['ring'] > 0 and R['seen']['bar'] > 0 for R in RUNS) and far['seen']['arrow'] == 0, [R['seen'] for R in RUNS])
 def feet(card):
     for l in card or []:
         if l.startswith('abed') or 'abed:' in l: return l
@@ -100,7 +100,7 @@ t.check("a day of the fire's wood is kept: they never take it", all(R['after']['
 t.check('the fire is doused, and says when it catches again, and how to relight it', all(R['after']['doused'] > 2300 and re.search(r'catches again (before dusk|tonight|before dawn|tomorrow)', R['after']['line']) and 'hour' not in R['after']['line'] and 'hold' in R['after']['line'] for R in RUNS), [R['after']['line'] for R in RUNS])
 t.check("the goal turns to the way back: relight the hearth", all(R['after']['goal'] == 'RELIGHT THE HEARTH' for R in RUNS), [R['after']['goal'] for R in RUNS])
 up = '-' + str(int(far['after']['fireDay'] + .5)) + ' a day'
-t.check("the fire's upkeep shows by the wood, over this world's day as the wood's tooltip has it: '" + up + "'", all(any(h == up for h in R['hud']) for R in RUNS), [[h for h in R['hud'] if 'a day' in h] for R in RUNS])
+t.check("the fire's upkeep is not written by the wood (kept plain): no '" + up + "'", all(not any(h.endswith(' a day') for h in R['hud']) for R in RUNS), [[h for h in R['hud'] if 'a day' in h] for R in RUNS])
 t.check("and the card says the way back", all(any(x.startswith('the way back: relight the fire') for x in R['card']) for R in RUNS), [R['card'][-2:] for R in RUNS])
 
 # ---------------- a save in the middle of it, then the way back ----------------
