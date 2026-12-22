@@ -127,7 +127,7 @@ function hCmdBrain(u) {
     if (HU.t - HWD.comboT > 48) HWD.combo = 0; const fin = HWD.combo === 2; HWD.combo = fin ? 0 : HWD.combo + 1; HWD.comboT = HU.t; HWD.act = null;
     u.hitMul = fin ? 1.8 : 1; u.cleave = fin ? 3 : 2; u.fast = fin ? 1.15 : .8; u.rch = fin ? 3 : 0; hAttack(u, u.aim === undefined ? u.ang : u.aim, null); if (fin) u.dash = [cos(u.aa) * 1.6, sin(u.aa) * 1.6, 6];
   }
-  if (pressed[HKEY.salve]) hUseSalve(); if (canBuild && pressed[HKEY.pot]) hThrowPot(); if (pressed.Digit5) hThrowStone();   // (5: a stone, always to hand. 72-breath.js. 1 to 4 and 0 choose squads)
+  if (pressed[HKEY.salve]) hWhyTry(hUseSalve); if (canBuild && pressed[HKEY.pot]) hWhyTry(hThrowPot); if (pressed.Digit5) hThrowStone();   // (5: a stone, always to hand. 72-breath.js. 1 to 4 and 0 choose squads)
   // (there are no spells to cast: the witch's ways are gone from the game, 28-witch.js and 75-spells.js stand unused)
 }
 function hCmdHurt(u, a, dmg, blocked) { if (!blocked && dmg > 0) { G.flash = max(G.flash, .22); G.flashCol = '190,40,40'; const A = HWD.act; if (A && A.tough && !A.hits) A.hits = 1; else HWD.act = null; } }   // (2.11: a tough hold, the waystone's, takes one hit and goes on; the second breaks it)
@@ -147,6 +147,7 @@ function hDangerNear(u) {
 // (6.10) H with nothing to do: said over you, a while apart (hud.salve). With none left the line by the health bar blinks
 // 'no salves left' too (72-breath.js hMendLine), and the feed says where one is made
 function hSalveCue(u, g) {
+  hWhyHeard(g.salve ? 'Not hurt: the salve is kept.' : 'No salve left. The hearth boils one.');   // (each time it is tried: 97-worn.js)
   if (!u || u.st === 'down' || HU.t - (HWD.salveT === undefined ? -1e9 : HWD.salveT) < BALANCE_CONFIG.hud.salve) return; HWD.salveT = HU.t;
   if (g.salve) { hPopAt(u.x, u.y - 34, 'NOT HURT', '#e9dcc0'); return; }
   HWD.noSalveT = HU.t; hPopAt(u.x, u.y - 34, 'NO SALVE LEFT', '#ff9a8a'); hSay('No salve left. The hearth boils one: ' + hSalveFood() + ' food and ' + HGEAR_SALVE.c[0] + ' wood.', '#ff9a8a');
@@ -157,7 +158,8 @@ function hThrowPot() {
   hShootAt(u, u.x + cos(a) * d, u.y + sin(a) * d, { shot: 3.2, dmg: 0, proj: 'pot', snd: 'swing2' }, null); u.st = 'rec'; u.stT = 18; u.struck = HU.t; G.dirty = true;
 }
 // ---------------- what can be done from here ----------------
-// The nearest thing within reach: { x, y, label, ref, hold (ticks of E it takes; 0: at once), act() (true: do it again) }
+// The nearest thing within reach: { x, y, label, ref, hold (ticks of E it takes; 0: at once), act() (true: do it again),
+// no (it can't be done now, and the label says why: 97-worn.js hWhyTry) }
 // (6.7: everything in reach is put down, and hNearPick chooses: see there)
 function hNearScan() {
   const u = HU.cmd, S = HS, C = []; if (!u || u.st === 'down') { HWD.near = null; return; }
@@ -166,7 +168,7 @@ function hNearScan() {
   // one of yours, down: nothing matters more
   if (typeof hDownNear === 'function') hDownNear(put);
   if (S.drop) put(S.drop.x, S.drop.y, 22, { label: 'take up your pack', ref: S.drop, act: () => { for (const r of HRES) hPackAdd(r, S.drop.pack[r] | 0); S.drop = null; sfx('pickup', 0); hSay('You have your pack again.', '#7ddc6f'); } }, -8);
-  const GR = BALANCE_CONFIG.gather.reach; for (const n of HC.nodes) { if (n.cz || abs(n.x - u.x) > GR || abs(n.y - u.y) > GR) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].tool && (HS.gear.t | 0) < HNODE[n.k].tool) { put(n.x, n.y, GR, { label: 'it wants a pickaxe', ref: n, w: 8, h: 16, act: () => { sfx('deny'); } }); continue; } if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, GR, { label: 'crystal: only steel tools cut it', ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, GR, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k * hGatherK()), w: 8, h: 16, gather: true, act: () => hNodeTake(n) }, -4); }   // (hGatherK: bog-iron tools, 60-explore.js)
+  const GR = BALANCE_CONFIG.gather.reach; for (const n of HC.nodes) { if (n.cz || abs(n.x - u.x) > GR || abs(n.y - u.y) > GR) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].tool && (HS.gear.t | 0) < HNODE[n.k].tool) { put(n.x, n.y, GR, { label: 'it wants a pickaxe', no: 1, ref: n, w: 8, h: 16, act: () => { sfx('deny'); } }); continue; } if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, GR, { label: 'crystal: only steel tools cut it', no: 1, ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, GR, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k * hGatherK()), w: 8, h: 16, gather: true, act: () => hNodeTake(n) }, -4); }   // (hGatherK: bog-iron tools, 60-explore.js)
   if (hAtHome(u.x) && abs(u.y - 184) < 110) {
     for (const key in S.lots) { const L = S.lots[key]; if (!L.fire) continue; const r = hLotRect(key); put(r[0] + r[2] / 2, r[1] + r[3] + 4, 40, { label: 'beat out the fire', ref: L, hold: 70, h: 30, urgent: 1, act: () => { hPutOut(key, 'You'); } }, -20); }
     for (const f of S.folk) if (!f.out && !f.in) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hFolkTalk(f) }, 6);
@@ -175,7 +177,7 @@ function hNearScan() {
     // (the forge's door opens its card at ARMS, as the copper sword's task says: what your own hands can have made there)
     for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'forge' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); put(mx, by + 4, 30, { label: 'the ' + hDef(L).n.toLowerCase() + ': arms and tools', ref: L, h: 12, act: () => { if (TOWN.sel === key) TOWN.sel = null; else { TOWN.sel = key; TOWN.razeAsk = null; HCARD.ftab = 1; } sfx('ui'); } }, 4); }
     hVilNear(put); hLifeNear(put);   // (a dog to pat, whoever has come up the road: 55-homes.js)
-    if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
+    if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', no: S.stock.wood + S.pack.wood < 6, ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
     else hHearthNear(put);   // (press: its card, or your load into the store. hold, at night: rest until dawn. Never the road: 8.12. 69-first-hour.js)
   }
   if (typeof hSiteNear === 'function') hSiteNear(put); if (typeof hBeastNear === 'function') hBeastNear(put);
@@ -205,7 +207,7 @@ function hNearPick(C) {
   return N;
 }
 function hInteract() {
-  const N = HWD.near; if (!N) return; if (!N.hold) { HWD.act = null; N.act(); hNearScan(); return; }
+  const N = HWD.near; if (!N) return; if (!N.hold) { HWD.act = null; hWhyTry(N.act, N); hNearScan(); return; }
   if (!HWD.act) HWD.act = { n: N.ref, t: 0, of: N.hold, press: N.press || null, hits: 0, tough: N.tough || 0, hand: N.hand || null };   // (press: what a short press does instead, when the key comes up early. hits: a hold that bears a blow, 49-wayside.js)
 }
 // a press on the world itself (the interface has had its turn first)
@@ -242,7 +244,7 @@ function hWardenTick() {
   const canInteract = canBuild || canGather && !!HWD.near?.gather;
   if (canInteract && free && (pressed[HKEY.use] || pressed.KeyF)) hInteract();
   if (!canInteract) HWD.act = null;
-  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n || !(canBuild || canGather && HWD.near.gather)) { if (!E && free && A.press && A.t < 12 && u.st === 'idle') A.press(); else if (!E && free && !A.press && A.t < A.of && u.st === 'idle') hHoldHint(); HWD.act = null; } else if (++A.t >= A.of) { const again = (HWD.near.held || HWD.near.act)(); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
+  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n || !(canBuild || canGather && HWD.near.gather)) { if (!E && free && A.press && A.t < 12 && u.st === 'idle') hWhyTry(A.press, HWD.near); else if (!E && free && !A.press && A.t < A.of && u.st === 'idle') hHoldHint(); HWD.act = null; } else if (++A.t >= A.of) { const again = hWhyTry(HWD.near.held || HWD.near.act, HWD.near); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
   // home: what is on your back goes into the store when you come by the fire or a store's door (6.7: putT, and for a
   // moment E at the hearth opens its card and nothing more: 69-first-hour.js hHearthNear)
   if (home && hPackN() && HU.t - HWD.bankT > 90) { const d = hStoreDoor(u.x); if (hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < BALANCE_CONFIG.gather.drop || hypot(u.x - d[0], u.y - d[1]) < BALANCE_CONFIG.gather.door) { HWD.bankT = HU.t; if (hBank(false)) { HWD.putT = HU.t; hNearScan(); } } }

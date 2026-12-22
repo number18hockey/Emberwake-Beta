@@ -1,7 +1,7 @@
 # Stale strings and keys (brief 6.5). Every key a line names is read from the key table (35-ledger.js: HKEY, and
 # HLED_KEY for the ledger's tabs), so no line can name the wrong key again. Checked two ways. No string in the town's
 # code names a key itself ("(B)", "press E", "hold Q", "R: turn it"), nor a side of the street (building is freeform),
-# nor EMB, nor the bottled wisp. And with the keys moved (use to Y, BUILD to N, FORGE & MAGIC to I), everything follows:
+# nor EMB, nor the bottled wisp. And with the keys moved (use to Y, BUILD to N, THE FORGE to I), everything follows:
 # QUESTS > KEYS, a goal's hint, a find's line (the prompt's keycap, the dock and the first day's strip of keys are gone:
 # kept plain, 63-calm.js), and the keys
 # themselves. Then the rest of the list, as the player meets it: '1 relic' (not '1 relics'), TRAIN AN AXE, WRAITH
@@ -132,7 +132,7 @@ t.js("(() => { for (const u of HU.list) if (u.team !== 0) u.gone = true; return 
 t.js("(() => { const rv = HS.rivals[0]; rv.down = 0; if (rv.owe === 'yield') rv.owe = null; return 1; })()"); t.step(5)
 t.js(QUIET); t.step(5)
 
-# ---------------- the keys moved: use to Y, BUILD to N, FORGE & MAGIC to I ----------------
+# ---------------- the keys moved: use to Y, BUILD to N, THE FORGE to I ----------------
 t.js("(() => { HKEY.use = 'KeyY'; delete HLED_KEY.KeyB; HLED_KEY.KeyN = 'build'; delete HLED_KEY.KeyF; HLED_KEY.KeyI = 'forge'; HLED.tabs = null; return 1; })()")
 r = t.js("[hKeyE(), hKeyAfter('build'), hGrimKey(), hKey('quests')]")
 t.check('the words for the keys follow the table: Y, (N), I', r == ['Y', ' (N)', 'I', 'J'], r)
@@ -163,10 +163,10 @@ t.check('BUILD calls the forge by its first name, BLOOMERY, as the feed and the 
 t.shot('hearth_strings_build.png')
 t.key('KeyJ'); t.step(3); press_tag('btn:sec keys'); t.step(3)
 L = said()
-t.check('QUESTS > KEYS: Y use, N build, I forge & magic', t.js("[HLED.tab, HLED.sec.quests]") == ['quests', 'keys'] and after(L, 'use; hold it to work') == ['Y'] and after(L, 'build') == ['N'] and after(L, 'forge & magic') == ['I'] and after(L, 'the order wheel') == ['Q (hold)'],
-        [t.js("[HLED.tab, HLED.sec.quests]"), after(L, 'use; hold it to work'), after(L, 'build'), after(L, 'forge & magic')])
+t.check('QUESTS > KEYS: Y use, N build, I the forge', t.js("[HLED.tab, HLED.sec.quests]") == ['quests', 'keys'] and after(L, 'use; hold it to work') == ['Y'] and after(L, 'build') == ['N'] and after(L, 'the forge') == ['I'] and after(L, 'the order wheel') == ['Q (hold)'],
+        [t.js("[HLED.tab, HLED.sec.quests]"), after(L, 'use; hold it to work'), after(L, 'build'), after(L, 'the forge')])
 t.shot('hearth_strings_keylist.png')
 t.key('KeyI'); t.step(3)
-t.check('I opens FORGE & MAGIC', t.js("[UI.open, HLED.tab]") == ['town', 'forge'], t.js("[UI.open, HLED.tab]"))
+t.check('I opens THE FORGE', t.js("[UI.open, HLED.tab]") == ['town', 'forge'], t.js("[UI.open, HLED.tab]"))
 t.key('Escape'); t.step(3)
 t.done()

@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Still plain, and now you can read it
+
+- **Names are back.** On the plain screens the name of anything not open yet had gone along with its explanation: greyed buttons were blank, and so were BUILD's headings, the upgrades still shut and every deed. Now each has its name on it. What a thing is for is still left to be found out.
+- **Why not.** Point at a greyed button and the one line of its tip says why it is grey. A soldier's row in **THE ARMY** says what their rank has taught them.
+- **A press that comes to nothing says why.** **E** at the cold hearth with no wood or at ore with no pickaxe, **H** with no salve, **Q** with nobody to command: a few faint words over the thing, for two seconds, and only once you have tried it.
+- **The manual's scroll glows** by the map until you have read it once.
+- **One list of keys.** **QUESTS > KEYS**, the menu and **CONTROLS** on the home page list this game's keys and no others. Before, the menu still listed the old game's. On a phone they list the buttons you have there.
+- **Nobody to command yet.** The command view and the wheel of orders open once you have soldiers. Before, **Tab** in a new town left you looking at a warden who no longer walked.
+- **Upgrades that do something again.** With witchcraft gone, five upgrades did nothing. They are now **HERB LORE** (a salve mends a third more), **PITCH AND RESIN** (a fire pot catches further off and burns longer), **SHARDS IN THE CLAY** (it strikes harder) or **TWO TO A FIRING** (two pots for the price of one, and room for twice as many), and **THE BEAST-BOND** (your tamed beasts are a quarter stronger). What a town had learned, it keeps.
+- **Two plans that led nowhere are gone** (the witch's tower and the runic shrine), and the forge's page is called **THE FORGE**.
+
 ## What the old things still say
 
 - **Words on old stones.** Stop for a moment by the cold hearthstone, a ruin of the old street, the cold brazier, the watchtower, the fallen forge, an unlit waystone or a wagon left on the verge, and a few faint words come up over it. Walk past and there is nothing.

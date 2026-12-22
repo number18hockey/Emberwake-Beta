@@ -1168,6 +1168,16 @@ const BALANCE_CONFIG = {
     hint: 90   // ticks between two 'hold' reminders, when E is let go before a held thing is done
   },
   //
+  // ---- what the forge's tree teaches of salves and fire pots (16-hearth/46-trees.js HTREE_PLAIN) ----
+  //
+  herbs: {
+    salve: 1.33,   // HERB LORE: how much more a salve mends (times)
+    wide: 1.33,    // PITCH AND RESIN: how much further from it a fire pot catches (times)
+    long: 1.5,     // and how much longer what it catches goes on burning (times)
+    hard: 1.5,     // SHARDS IN THE CLAY: how much harder a fire pot strikes (times)
+    two: 2         // TWO TO A FIRING: how many fire pots are made at a time, and how many times as many are carried
+  },
+  //
   // ---- upgrades you can see (16-hearth/96-seen.js, 21-economy.js, 46-trees.js. Brief 5.9) ----
   //
   seen: {
@@ -1231,6 +1241,7 @@ const BALANCE_CONFIG = {
     tipNext: 8,   // the row under the thing pointed at, in its own column, counts this many times over: it is read next (those above are read)
     tipIn: .3,   // what lying wholly inside its own panel costs a tip (a card's tip had rather stand over the world, clear of the card's words)
     tipMinW: 212,   // in a panel a tip's lines wrap to the width of the thing pointed at, or this many pixels if that is narrower (the 200 its lines are written to, and its margins: a line is never broken twice)
+    tipWhyW: 200,   // the widest a line of the reason is set in the tip over something that can't be done now
     rawDp: 3,   // a number written with this many places after the point is a raw one, and is rounded before it is shown (hNumTidy)
     popMin: 1,   // a gain smaller than this makes no pop over the world (the store still takes it; the top bar shows it when it adds up)
     newsMost: 6,   // the most lines one line of news may take in the column; a longer one waits in the chronicle (never cut)
@@ -1332,6 +1343,10 @@ const BALANCE_CONFIG = {
     mile: 640,    // world pixels of the old road between one milestone and the next, counted out from the hearth both ways
     verge: 6,     // world pixels a milestone stands off the road's edge
     scratch: 3,   // one milestone in so many has something scratched under its number
-    talk: 3       // one talk in so many with someone at rest (by the fire at night, at supper, with no trade yet) is something they remember of the old road
+    talk: 3,      // one talk in so many with someone at rest (by the fire at night, at supper, with no trade yet) is something they remember of the old road
+    why: 170,     // ticks the words of a press that came to nothing stand over the thing it was for (2.8 s)
+    whyFade: 10,  // ticks those words take to come up, and to go: an answer to a press comes at once
+    whyAway: 60,  // world pixels from the thing past which they go before their time
+    whyLen: 26    // letters a reason has at least before it is cut at the end of a sentence ('No fire pots.' alone says too little)
   }
 };

@@ -3,7 +3,7 @@
 # CRAFTING) are kept for it and not shown here. And 7.5: a reload keeps the warden's health.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
-from hearth import Town, ON_TITLE
+from hearth import Town, ON_TITLE, load_again
 
 t = Town(size=(1280, 720))
 K = t.js("BALANCE_CONFIG.settings")
@@ -109,7 +109,7 @@ t.js("SETTINGS.uiSize = 'normal'; saveSettings(); resize()")
 
 # ---------------- from the title: the same switches, for the next town ----------------
 t.js("G.dirty = true; saveWorld(true)"); t.pg.wait_for_timeout(600)
-t.pg.reload(); t.pg.wait_for_function(ON_TITLE, timeout=60000); t.js("G.manual = true; render(1); render(1)")
+load_again(t.pg); t.pg.wait_for_function(ON_TITLE, timeout=60000); t.js("G.manual = true; render(1); render(1)")
 press('SETTINGS')
 t.check('SETTINGS on the title opens the card', t.js("G.state") == 'settings', t.js("G.state"))
 rows = names()

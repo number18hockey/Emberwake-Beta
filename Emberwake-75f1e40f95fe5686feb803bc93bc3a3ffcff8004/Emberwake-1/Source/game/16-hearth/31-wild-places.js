@@ -225,8 +225,8 @@ function hStonesRite(p) {
   const W = HS.witch; hWildDone(p); W.max = min(60, W.max + 10); W.ess = hEssMax(); sfx('rite', 0); sfx('shrine', 0); G.flash = max(G.flash, .35); G.flashCol = '143,216,255';
   for (let i = 0; i < 3; i++) hFx('ring', p.x, p.y + 4, { life: 30 + i * 12, r: 40 + i * 24, col: '#8fd8ff' });
   if (!HSPELL_ON) hWildLoot(p, { crystal: 1, ember: 2 });   // (with no spells to give, the stones give up what was left on them)
-  if (!hLearn('frost', 'the stones answered')) G.banner = { text: 'THE STONES ANSWER', sub: 'your essence runs ten deeper', t: 0 };
-  hChron('The stones hum under your hands. Your essence runs deeper than it did.', '#8fd8ff'); return false;   // (6.1: news of its own when a spell's banner came instead: the spell's line was written between)
+  if (!hLearn('frost', 'the stones answered')) G.banner = { text: 'THE STONES ANSWER', sub: HSPELL_ON ? 'your essence runs ten deeper' : 'and what was left on them is yours', t: 0 };
+  hChron('The stones hum under your hands' + (HSPELL_ON ? '. Your essence runs deeper than it did.' : ', and go quiet. Whoever left these on them is not coming back.'), '#8fd8ff'); return false;   // (6.1: news of its own when a spell's banner came instead: the spell's line was written between)
 }
 function hObeliskRead(p) {
   const W = HS.witch, k = HWILD_RUNES.find(r => !W.runes.includes(r)); hWildDone(p); W.ess = min(hEssMax(), W.ess + 20); sfx('rite', 0); hFx('ring', p.x, p.y - 4, { life: 26, r: 26, col: '#c58cf2' });

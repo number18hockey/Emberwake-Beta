@@ -3,7 +3,8 @@
 //  each under UPGRADES (35-ledger.js), read left to right:
 //    SETTLEMENT & ECONOMY    tools, stores, streets, walls, the hands in every yard, the town's charter and its works
 //    WARBAND & TACTICS       maps and roads, musters and drill, how a squad stands, its banners, siege craft, its captains
-//    FORGING & WITCHCRAFT    the forge and its metals, the runes, the paths of the craft, what can be bound
+//    FORGING & CRAFT         the forge and its metals, salves and fire pots, the beasts of the kennel (with spells on, 28-witch.js
+//                            HSPELL_ON, FORGING & WITCHCRAFT: the runes, the paths of the craft, what can be bound)
 //  Four columns in each, one for each tier of the town past a camp (45-tiers.js): what is in the first can be learned
 //  once the town is a hamlet, in the fourth once it is a citadel. A line joins a thing to what must be learned before
 //  it (a forked line: either will do). Two things in a pair marked OR are a choice: the town can hold to one of them
@@ -17,7 +18,7 @@
 // ============================================================
 const HTREE = [{ id: 'town', n: 'SETTLEMENT & ECONOMY', s: 'SETTLEMENT', ic: () => HUI_IC.hammer, col: '#e0b860' },
   { id: 'war', n: 'WARBAND & TACTICS', s: 'WARBAND', ic: () => HUI_IC.sword, col: '#d9734f' },
-  { id: 'craft', n: 'FORGING & WITCHCRAFT', s: 'FORGE & WITCH', ic: () => HUI_IC.anvil, col: '#b48cf2' }];
+  { id: 'craft', n: HSPELL_ON ? 'FORGING & WITCHCRAFT' : 'FORGING & CRAFT', s: HSPELL_ON ? 'FORGE & WITCH' : 'FORGE & CRAFT', ic: () => HUI_IC.anvil, col: '#b48cf2' }];
 // where each of the old eighteen goes, and its face
 const HTREE_AT = {
   axes: [0, 0, 'woodcutters +20%'], plough: [0, 1, 'fields +20%'], saws: [0, 2, 'planks +33%'], lamps: [0, 3, 'wanderers +33%'], packs: [0, 4, 'your pack +50%'],
@@ -53,6 +54,17 @@ HTECH.push(
   { id: 'stars', tb: 2, tier: 3, tr: 4, req: 'runes', alt: 'hexes', n: 'STAR AND STORM', d: 'arcane and elemental spells cost a third less, and come round a third sooner', ds: 'arcane -33%', c: hC({ blocks: 20, steel: 6, ember: 25 }) },
   { id: 'bind', tb: 2, tier: 4, tr: 3, req: ['hexes', 'stars'], n: 'BINDING CIRCLES', d: 'your familiar and your tamed beasts are a quarter stronger', ds: 'bound beasts +25%', c: hC({ ember: 40, crystal: 4, relics: 2 }) }   // (30-bestiary.js, 19-beasts.js)
 );
+// (no spells, runes or familiars now: 28-witch.js HSPELL_ON. What the council learned for them it learns for what a warden
+// does carry and keep, salves, fire pots and tamed beasts, in the same places and at the same prices: BALANCE_CONFIG.herbs.
+// A town that has learned one of them keeps it)
+const HTREE_PLAIN = {
+  herbal: ['HERB LORE', 'a salve mends a third more', 'salves +33%'],   // (36-buildings.js: hSalveMend)
+  runes: ['PITCH AND RESIN', 'a fire pot catches whoever stands a third further off, and they burn half again as long', 'fire pots +33% wide'],   // (12-units.js: hFireBurst)
+  hexes: ['SHARDS IN THE CLAY', 'a fire pot strikes half again as hard', 'fire pots +50%'],
+  stars: ['TWO TO A FIRING', 'fire pots are made two at a time for the price of one, and you carry twice as many', 'twice the fire pots'],   // (8-panels.js: hPotMax, hArmsList)
+  bind: ['THE BEAST-BOND', 'your tamed beasts are a quarter stronger', 'beasts +25%']   // (19-beasts.js)
+};
+if (!HSPELL_ON) for (const id in HTREE_PLAIN) { const [n, d, ds] = HTREE_PLAIN[id]; Object.assign(hTechOf(id), { n, d, ds }); }
 // what must be learned first: none, one, or any one of a few
 const hTechReqs = T => !T.req ? [] : Array.isArray(T.req) ? T.req : [T.req];
 
@@ -66,6 +78,10 @@ const hTreeArmy = n => hTech('muster') ? 2 * n : 0;   // (n: how many barracks)
 const hTreeDrillK = () => hTech('drill') ? 1.33 : 1;
 const hTreeGearK = () => (hTech('elite') ? 1 : 0) + (hTech('skirm') ? 2 : 0) + (hTech('banners') ? 4 : 0);   // (in a soldier's gear key: their stats are worked out again when it changes)
 const hTreeEssK = () => hTech('herbal') ? 1.33 : 1;
+const hTreeSalveK = () => !HSPELL_ON && hTech('herbal') ? BALANCE_CONFIG.herbs.salve : 1;
+// a fire pot of yours (a: whose): how much wider it catches, longer it burns and harder it strikes
+const hTreePot = (a, id, k) => !HSPELL_ON && !!a && a.team === 0 && hTech(id) ? BALANCE_CONFIG.herbs[k] : 1;
+const hTreePotN = () => !HSPELL_ON && hTech('stars') ? BALANCE_CONFIG.herbs.two : 1;
 const hTreeBindK = () => hTech('bind') ? 1.25 : 1;   // (a beast's stats are worked out again when it changes: 19-beasts.js)
 // how high the fire must be for ember arms and plate: the undying fire, or a high beacon once ember-forging is known
 const hTreeArmsFire = T => T.fire && T.fire >= 6 && hTech('ember') ? 5 : T.fire;
@@ -171,11 +187,11 @@ function hTreeWhyFace(T, why) {
 // one card: its name and what it does, and its price, or how far along it is, or why not yet
 function hTreeCard(c, x, y, w, h, T, B) {
   const S = HS, R = S.res, done = hTech(T.id), now = R && R.id === T.id, why = hResearchWhy(T), can = !why, hv = inR(x, y, w, h), A = T.alt && hTechOf(T.alt), other = A && hTech(A.id), shut = !done && !now && hTierLv() < T.tier + 1 && !hEarlyOk(T);   // (5.9: what the elders learn at the fire is open before its tier: 96-seen.js)
-  if (shut) c.globalAlpha = .5;
+  if (shut) c.globalAlpha = .75;   // (paler than one that is open, and its name can still be read: tests/hearth/plain.py)
   hPlate(c, x, y, w, h, 'inset');
   c.fillStyle = done ? 'rgba(255,211,90,.14)' : now ? 'rgba(143,245,230,.12)' : other ? 'rgba(197,140,242,.07)' : can && hv ? 'rgba(255,236,200,.1)' : 'rgba(0,0,0,0)'; c.fillRect(x + 1, y + 1, w - 2, h - 2);
   c.fillStyle = done ? HUI.gold : now ? '#8ff5e6' : can ? B.col : other ? '#c58cf2' : HUI.ir[4]; c.fillRect(x, y, 2, h);
-  const nc = done ? HUI.gold : now ? '#8ff5e6' : shut || (why && why !== 'the council is busy' && !why.startsWith('not enough')) ? HUI.mute : HUI.text, room = w - 18, k = min(1, room / textW(T.n)), fit = k >= .72;
+  const nc = done ? HUI.gold : now ? '#8ff5e6' : shut || (why && why !== 'the council is busy' && !why.startsWith('not enough')) ? HUI.dim : HUI.text, room = w - 18, k = min(1, room / textW(T.n)), fit = k >= .72;
   let dy = 0;   // (a name too long for its card: on a tall card, two lines; on a short one, cut)
   if (fit) drawText(c, T.n, x + 5, y + 3 + (k < 1 ? 1 : 0), nc, k);
   else if (h >= 40) {

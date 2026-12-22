@@ -5,10 +5,11 @@
 //                       for it: click the plot, or drag the building out of the ledger and let go over it
 //    TOWN (T)           the stores and how each thing is made; the people and what each is doing (L)
 //    ARMY (K)           the squads, their drill and the armoury; the soldiers, the beasts and the fallen
-//    FORGE & MAGIC (F)  your own arms and tools, salves and fire pots, and the emberkin; once anything of witchcraft is
-//                       found, the grimoire's five parts as well: spells, runes, brews, lore, bestiary (34-grimoire.js)
+//    THE FORGE (F)      your own arms and tools, salves and fire pots, and the emberkin (with spells on, 28-witch.js
+//                       HSPELL_ON, it is FORGE & MAGIC: once anything of witchcraft is found, the grimoire's five parts
+//                       as well: spells, runes, brews, lore, bestiary. 34-grimoire.js)
 //    UPGRADES (U)       what the council learns, in three trees (46-trees.js): the settlement, the warband, the forge
-//                       and witchcraft; each column opens with a tier of the town
+//                       and its craft; each column opens with a tier of the town
 //    QUESTS (J)         what to do next, the town's next level and what is worth doing now; the deeds; the chronicle
 //                       of all that has been said; the keys
 //  A tab is a row of hLedTabs(): its name, its key, its picture, its parts (secs) and the function that draws it.
@@ -26,9 +27,9 @@ function hLedTabs() {
     { id: 'build', n: 'BUILD', title: 'BUILD', key: hKeyLetter('build'), ic: HUI_IC.hammer, tip: 'every kind of building: its price, what it needs and what it does. choose one, then where it goes on the land', draw: hLedBuild },
     { id: 'town', n: 'TOWN', title: 'THE TOWN', key: hKeyLetter('town'), ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk], ['buildings', 'BUILDINGS', HUI_IC.hammer, () => Object.keys(HS.lots).length > 0], ['queue', 'GOING UP', HUI_IC.hammer, () => HS.queue.length > 0], ['finds', 'FINDS', HICON.relics, hSecFinds], ['legacy', 'LEGACY', HICON.ember, hSecLegacy]], draw: hLedTown },   // (FINDS: the rare things of the regions and what is made of them, 60-explore.js. LEGACY: the path, the realm's age, the ember, 62-endgame.js. BUILDINGS: each opens its card, 92-people.js. GOING UP: 91-builders.js)
     { id: 'army', n: 'ARMY', title: 'THE ARMY', key: hKeyLetter('army'), ic: HUI_IC.sword, tip: 'the squads, their drill and the armoury; the soldiers, the beasts and the fallen', secs: [['squads', 'SQUADS', HUI_IC.shield], ['soldiers', 'SOLDIERS', HUI_IC.sword], ['beasts', 'BEASTS', HUI_IC.heart, () => HS.beasts.length > 0 || !!hKindOn('kennel')], ['fallen', 'FALLEN', HUI_IC.skull, () => !!(HS.fallen && HS.fallen.length)]], draw: hLedArmy },
-    { id: 'forge', n: 'FORGE', title: 'FORGE & MAGIC', key: hKeyLetter('forge'), ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake; and once you have found any, your spells, runes, brews and lore, and the bestiary', get secs() { return hGrimAny() ? hLedMagicSecs() : null; }, draw: hLedForgeTab },
-    { id: 'upgrades', n: 'UPGRADES', title: 'UPGRADES', key: hKeyLetter('upgrades'), ic: HUI_IC.up, tip: 'what the council learns, in three trees: the settlement and its trades, the warband and its tactics, the forge and witchcraft. each column opens as the town grows: a hamlet, a village, and on', get secs() { return hTreeSecs(); }, draw: hLedTrees },   // (hBookCouncil, the old three lists, is kept)
-    { id: 'quests', n: 'QUESTS', title: 'QUESTS', key: hKeyLetter('quests'), ic: HUI_IC.star, tip: 'what to do next and the fire\'s next level; what the town is, from a camp to a citadel, and the strongholds taken; the deeds; the chronicle of all that has happened, and its lines that matter most; the keys', secs: [['now', 'NOW', HUI_IC.star], ['tiers', 'TOWN', hTierIc(4), () => HS.fire >= 1], ['deeds', 'DEEDS', HUI_IC.crown, () => HS.fire >= 2 || Object.keys(HS.deeds).length > 0], ['log', 'CHRONICLE', HUI_IC.book], ['imp', 'IMPORTANT', HUI_IC.skull, () => !!(HS.imp && HS.imp.length)], ['keys', 'KEYS', null]], draw: hLedQuests }
+    { id: 'forge', n: 'FORGE', title: HFORGE_N, key: hKeyLetter('forge'), ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake' + (HSPELL_ON ? '; and once you have found any, your spells, runes, brews and lore, and the bestiary' : ''), get secs() { return hGrimAny() ? hLedMagicSecs() : null; }, draw: hLedForgeTab },
+    { id: 'upgrades', n: 'UPGRADES', title: 'UPGRADES', key: hKeyLetter('upgrades'), ic: HUI_IC.up, tip: 'what the council learns, in three trees: the settlement and its trades, the warband and its tactics, the forge and its craft. each column opens as the town grows: a hamlet, a village, and on', get secs() { return hTreeSecs(); }, draw: hLedTrees },   // (hBookCouncil, the old three lists, is kept)
+    { id: 'quests', n: 'QUESTS', title: 'QUESTS', key: hKeyLetter('quests'), ic: HUI_IC.star, tip: 'what to do next and the fire\'s next level; what the town is, from a camp to a citadel, and the strongholds taken; the deeds; the chronicle of all that has happened, and its lines that matter most; the keys', secs: [['now', 'NOW', HUI_IC.star], ['tiers', 'TOWN', hTierIc(4), () => HS.fire >= 1], ['deeds', 'DEEDS', HUI_IC.crown, () => HS.fire >= 2 || Object.keys(HS.deeds).length > 0], ['log', 'CHRONICLE', HUI_IC.book], ['imp', 'IMPORTANT', HUI_IC.skull, () => !!(HS.imp && HS.imp.length)], ['keys', mobileDevice ? 'TOUCH' : 'KEYS', null]], draw: hLedQuests }
   ]);
 }
 const hLedTab = id => hLedTabs().find(q => q.id === id) || hLedTabs()[0];
@@ -39,12 +40,14 @@ const hSecLegacy = () => HS.fire >= BALANCE_CONFIG.vocation.fire || !!hVocOf() |
 const hLedSecs = T => T.secs ? T.secs.filter(q => !q[3] || q[3]() || HLED.sec[T.id] === q[0]) : null;
 // (2.6: a page opens with no tooltip under the pointer left over from the world: one shows once the pointer has moved)
 const hLedTipOk = () => !HLED.openAt || abs(mouse.x - HLED.openAt[0]) + abs(mouse.y - HLED.openAt[1]) >= 4 * VS.ui;
+// (the tab's name: with no spells in the game, 28-witch.js HSPELL_ON, it is the forge's alone)
+const HFORGE_N = HSPELL_ON ? 'FORGE & MAGIC' : 'THE FORGE';
 const HLED_KEY = { KeyB: 'build', KeyT: 'town', KeyK: 'army', KeyF: 'forge', KeyU: 'upgrades', KeyJ: 'quests', KeyL: 'town' };   // (Z X C V are the spells: 28-witch.js)
 // (6.5) the key table: every key a line names is read from here, never written into the line, so a line can't name the
 // wrong key again. The ledger's tabs are HLED_KEY's; the rest are HKEY's, which the tick (15-warden.js), the order
 // wheel (6-army.js) and hearthKey read too. On a phone: the button, or the ledger's tab, by its name
 const HKEY = { use: 'KeyE', salve: 'KeyH', pot: 'KeyG', orders: 'KeyQ', map: 'KeyM', board: 'Tab', realm: 'KeyR', turn: 'KeyR', view: 'Tab', people: 'KeyL', give: 'KeyN', call: 'KeyY' };   // (map: the board, at its map; board: on it, the other page, the war table. 6.8: 97-map.js. give, call: with a friend in the town, 98-together.js)
-const HKEY_PHONE = { use: 'USE', salve: 'HEAL', pot: 'POT', orders: 'COMMAND', map: 'MAP', board: 'WAR TABLE', realm: 'REALM', view: 'COMMAND', build: 'BUILD', town: 'TOWN', army: 'ARMY', forge: 'FORGE & MAGIC', upgrades: 'UPGRADES', quests: 'QUESTS', people: 'TOWN, PEOPLE', give: 'GIVE', call: 'CALL' };
+const HKEY_PHONE = { use: 'USE', salve: 'HEAL', pot: 'POT', orders: 'COMMAND', map: 'MAP', board: 'WAR TABLE', realm: 'REALM', view: 'COMMAND', build: 'BUILD', town: 'TOWN', army: 'ARMY', forge: HFORGE_N, upgrades: 'UPGRADES', quests: 'QUESTS', people: 'TOWN, PEOPLE', give: 'GIVE', call: 'CALL' };
 function hKeyCode(what) { if (HKEY[what]) return HKEY[what]; for (const k in HLED_KEY) if (HLED_KEY[k] === what) return k; return ''; }
 // the key's own letter as a keycap shows it ('B', 'TAB'), and the word a line uses (a phone's button name instead)
 const hKeyLetter = what => { const k = hKeyCode(what); return k.startsWith('Key') ? k.slice(3) : k.toUpperCase(); };
@@ -130,7 +133,7 @@ const HLED_MORE = {}, HLED_GSHORT = { 'THE LONGHOUSE AND HOMES': 'HOMES', 'THE L
 function hLedBuild(c, x, y, w, h) {
   const S = HS, home = hPlaceHome(), cols = w >= 380 ? 2 : 1, cw = floor((w - (cols - 1) * 8) / cols), rh = 23, fh = 14, q = S.queue.filter(k => S.lots[k] && S.lots[k].up), qh = q.length ? 22 : 0, goal = hGoal(), gk = goal && goal.build && !goal.up ? goal.build : null;
   // each group: its rows in order (2.6: the goal's building first, then what can be laid out now, then what wants only
-  // goods; what the fire does not allow yet folds into one row, 'later: N more', opened with a press)
+  // goods; what the fire does not allow yet folds into one row, 'LATER: N', opened with a press)
   const cells = [];
   for (const [g, kinds] of HLED_GRP) {
     const rows = kinds.filter(k => hCraftKnown(k)).map(k => hBuildInfo(k)); if (!rows.length) continue;   // (U.4: only what the town knows how to build; a group with nothing in it is not there. 98-craft.js)
@@ -150,8 +153,8 @@ function hLedBuild(c, x, y, w, h) {
     const gx = x + k * (cw + 8); let gy = top0 + top - off; hHead(c, gx, gy, cw - (pages ? 6 : 0), G0.g, HUI.gold, G0.later || undefined); gy += 12;
     if (G0.plans) for (const [key, ph] of G0.plans) { if (gy + ph > top0 - ph && gy < top0 + room) hCraftRow(c, gx, gy, cw - 6, ph, key); gy += ph + 2; }
     for (const B of G0.rows) { if (gy + rh > top0 - rh && gy < top0 + room) hBuildRow(c, gx, gy, cw - (pages ? 6 : 0), rh - 2, B, home || B.kind === 'campfire'); gy += rh; }
-    if (G0.fold) { const F = G0.fold, s2 = 'later: ' + F.length + ' more (' + F[0].why + (F.length > 1 && F.some(B => B.why !== F[0].why) ? ', and after' : '') + ')'; if (gy + fh > top0 - fh && gy < top0 + room) { hPlate(c, gx, gy, cw - (pages ? 6 : 0), fh - 2, 'row'); c.drawImage(HUI_IC.lock, gx + 4, gy + 2); drawText(c, fitText(s2, cw - 30), gx + 15, gy + 2, HUI.mute); hit(gx, gy, cw, fh - 2, () => { HLED_MORE[G0.g] = 1; sfx('ui'); }, false, 'btn:more ' + (HLED_GSHORT[G0.g] || G0.g)); } gy += fh; }
-    else if (G0.more) { if (gy + fh > top0 - fh && gy < top0 + room) { hPlate(c, gx, gy, cw - (pages ? 6 : 0), fh - 2, 'row'); drawText(c, 'fewer', gx + 15, gy + 2, HUI.mute); hit(gx, gy, cw, fh - 2, () => { HLED_MORE[G0.g] = 0; sfx('ui'); }, false, 'btn:fewer ' + (HLED_GSHORT[G0.g] || G0.g)); } gy += fh; }
+    if (G0.fold) { const F = G0.fold, s2 = 'LATER: ' + F.length; if (gy + fh > top0 - fh && gy < top0 + room) { hPlate(c, gx, gy, cw - (pages ? 6 : 0), fh - 2, 'row'); c.drawImage(HUI_IC.lock, gx + 4, gy + 2); drawText(c, fitText(s2, cw - 30), gx + 15, gy + 2, HUI.mute); hit(gx, gy, cw, fh - 2, () => { HLED_MORE[G0.g] = 1; sfx('ui'); }, false, 'btn:more ' + (HLED_GSHORT[G0.g] || G0.g)); } gy += fh; }
+    else if (G0.more) { if (gy + fh > top0 - fh && gy < top0 + room) { hPlate(c, gx, gy, cw - (pages ? 6 : 0), fh - 2, 'row'); drawText(c, 'FEWER', gx + 15, gy + 2, HUI.mute); hit(gx, gy, cw, fh - 2, () => { HLED_MORE[G0.g] = 0; sfx('ui'); }, false, 'btn:fewer ' + (HLED_GSHORT[G0.g] || G0.g)); } gy += fh; }
   }
   c.restore(); HIT_CLIP = null;
   // (2.6: how long the list is, in sight: a bar down its right edge, and the page count)
@@ -267,11 +270,11 @@ function hPlaceTip(key) {
   if (P.k !== 'gate') {
     const g = hPlaceGhost(); if (!g) return null; const n = g.chk.fell.length;
     const gain = P.k === 'brazier' && !P.move ? [hBrazierSay(hBrazierGain(g.x, g.y).n)] : [];   // (8.6: the land it would add)
-    return g.why ? [['NOT HERE', HUI.bad, HUI_IC.lock], [g.why, HUI.dim]] : [['PUT IT HERE', HUI.good, HUI_IC.tick], ...gain, [(mobileDevice ? (P.pin === g.at ? 'touch again' : 'touch') : 'click') + ': ' + (P.move ? 'move the ' + hNm(P.k, P.lv).toLowerCase() + ' here' : hBuildInfo(P.k).n.toLowerCase()), HUI.dim],
+    return g.why ? [['NOT HERE', HUI.bad, HUI_IC.lock], [g.why, HUI.bad, HUI_IC.lock, 1]] : [['PUT IT HERE', HUI.good, HUI_IC.tick], ...gain, [(mobileDevice ? (P.pin === g.at ? 'touch again' : 'touch') : 'click') + ': ' + (P.move ? 'move the ' + hNm(P.k, P.lv).toLowerCase() + ' here' : hBuildInfo(P.k).n.toLowerCase()), HUI.dim],
       ...(n ? [[n + (n > 1 ? ' tiles' : ' tile') + ' of wood to fell ' + (P.move ? 'for it' : 'first'), HUI.mute]] : []), ...(g.chk.ruin.length ? [['the old ruin gives up its stone', HUI.mute]] : [])];
   }
   const gate = P.k === 'gate', why = gate ? (key === 'gw' || key === 'ge' ? hGateWhy(key === 'gw' ? -1 : 1) : 'a gate goes across a road, at the lamp') : hWhyNot(key, P.k);
-  return why ? [['NOT HERE', HUI.bad, HUI_IC.lock], [why === 'not here' ? 'not on this ground' : why, HUI.dim]] : [['PUT IT HERE', HUI.good, HUI_IC.tick], [(mobileDevice ? 'touch' : 'click') + ': ' + hBuildInfo(P.k).n.toLowerCase(), HUI.dim]];
+  return why ? [['NOT HERE', HUI.bad, HUI_IC.lock], [why === 'not here' ? 'not on this ground' : why, HUI.bad, HUI_IC.lock, 1]] : [['PUT IT HERE', HUI.good, HUI_IC.tick], [(mobileDevice ? 'touch' : 'click') + ': ' + hBuildInfo(P.k).n.toLowerCase(), HUI.dim]];
 }
 // the word over it all while a building is in hand
 // (8.14) where it stood, for the news to start below it: [left, top, right, bottom, how solid]
@@ -338,7 +341,7 @@ function hLedForge(c, x, y, w, h) {
   if (fl) hSmeltLine(c, x, ly + 1, lw);
   // what you carry, and what the hearth can boil for you
   let ry = two ? y : ly + 4; hHead(c, rx, ry, rw, 'WHAT YOU CARRY', HUI.gold); ry += 13;
-  const kit = [[HUI_IC.sword, HGEAR_W[g.w].n], [HUI_IC.heart, HGEAR_A[g.a].n + (g.sh ? ', a shield' : '')], [HUI_IC.pick, hToolOf().n], [HUI_IC.flask, 'salves: ' + g.salve + ' of ' + hSalveMax()], [HUI_IC.fire, 'fire pots: ' + g.pots + ' of ' + HPOT_MAX]];
+  const kit = [[HUI_IC.sword, HGEAR_W[g.w].n], [HUI_IC.heart, HGEAR_A[g.a].n + (g.sh ? ', a shield' : '')], [HUI_IC.pick, hToolOf().n], [HUI_IC.flask, 'salves: ' + g.salve + ' of ' + hSalveMax()], [HUI_IC.fire, 'fire pots: ' + g.pots + ' of ' + hPotMax()]];
   for (const [ic, s] of kit) { c.drawImage(ic, rx + 2, ry); drawText(c, fitText(s.toLowerCase(), rw - 16), rx + 13, ry + 1, HUI.text); ry += 10; }
   ry += 4; hHead(c, rx, ry, rw, 'AT THE HEARTH', HUI.ember); ry += 13;
   { const why = !S.fire ? 'the hearth is cold' : hSalveWhy();
@@ -433,7 +436,7 @@ function hLedFireRow(c, x, y, w, h) {
 function hAdvice() { return hAdviceAll().slice(0, 6); }
 function hAdviceAll() {
   const S = HS, out = [], has = k => Object.values(S.lots).some(L => L.k === k && L.lv > 0), go = key => () => { if (hPlaceHome()) { closeUI(); TOWN.sel = key; } };
-  { const g = hGoal(); if (g && (hGoalHint(g) || g.s)) out.push({ id: 'goal', ic: HUI_IC.star, t: 'Next: ' + (hGoalHint(g) || g.t.toLowerCase()), col: HUI.gold, go: g.build && !g.up && !g.lock ? () => hLedger('build') : null, where: 'BUILD' }); }   // (2.4)
+  { const g = hGoal(); if (g && (hGoalHint(g) || g.s)) out.push({ id: 'goal', ic: HUI_IC.star, t: 'Next: ' + g.t.toLowerCase() + (hGoalHint(g) ? '. ' + cap1(hGoalHint(g)) + '.' : '.'), col: HUI.gold, go: g.build && !g.up && !g.lock ? () => hLedger('build') : null, where: 'BUILD' }); }   // (2.4)
   if (S.fire && S.low) out.push({ id: 'fire', ic: HUI_IC.fire, t: 'The fire burns low: the store has no wood for it.', col: HUI.bad, go: () => hLedger('town', 'stores'), where: 'the stores' });
   if (S.fire && !hFireWhy()) out.push({ id: 'raise', ic: HUI_IC.up, t: 'The fire can be raised to ' + HFIRE[S.fire + 1].n.toLowerCase() + '.', col: HUI.gold, go: go('0p'), where: 'the hearth\'s card (at home)' });
   if (S.fire && S.folk.length + S.army.length >= hBeds()) out.push({ id: 'beds', ic: HUI_IC.bed, t: 'Every bed is taken: nobody new will stay. Raise a home.', go: () => hLedger('build'), where: 'BUILD' });
@@ -446,7 +449,7 @@ function hAdviceAll() {
   { const u = hJobUnworked()[0]; if (u) out.push({ id: 'unworked', ic: HICON[u[0]], t: cap1(hJobName(u[1][0])) + ' has no hands: no ' + u[0] + ' comes in.', col: HUI.bad, go: () => hLedger('town', 'people'), where: 'THE TOWN, PEOPLE' }); }   // (5.4)
   if (S.army.length && [0, 1, 2].some(i => !hDrillWhy(i))) out.push({ id: 'drill', ic: HUI_IC.shield, t: 'A squad can be drilled to think better in a fight.', go: () => hLedger('army', 'squads'), where: 'ARMY' });
   // (6.15: never what is already at the forge: an order given is done, not worth doing again)
-  if (hForgeLv() && hArmsList().some(o => !o.why && !hOrderOf(o.n))) { const o = hArmsList().find(q => !q.why && !hOrderOf(q.n)); out.push({ id: 'arms', ic: o.ic, t: 'The forge can make you ' + o.n.toLowerCase() + '.', go: () => hLedger('forge'), where: 'FORGE & MAGIC' }); }
+  if (hForgeLv() && hArmsList().some(o => !o.why && !hOrderOf(o.n))) { const o = hArmsList().find(q => !q.why && !hOrderOf(q.n)); out.push({ id: 'arms', ic: o.ic, t: 'The forge can make you ' + o.n.toLowerCase() + '.', go: () => hLedger('forge'), where: HFORGE_N }); }
   { const R = !has('kennel') && S.fire >= 2 && hCraftKnown('kennel') ? hKindRoom('kennel') : null; if (R && R.tried && !R.n && !S.beasts.length) out.push({ id: 'kennel', ic: HUI_IC.heart, t: 'A kennel would want a 4 by 4 of clear land: ' + R.fix + '.', go: () => hLedger('build'), where: 'BUILD' }); }
   // (6.15: those with no trade, not counting the drafted, who wait at the yard to be trained, nor anyone out of the town;
   // the drafted are a line of their own while TRAIN can take them)
@@ -481,13 +484,19 @@ function hLogPut(L, most, text, col, d, h) {
   L.unshift({ text, col, d, h, at: t }); if (L.length > most) L.pop();
 }
 // every key there is, in one place
-// (the rows of the KEYS page: each key by the key table's own letter, and what it does)
+// (the rows of the KEYS page, here and in the pause menu (10-interface/6-panel-menus.js pauseKeys): each key by the key
+// table's own letter, and what it does. A phone has no keys: its rows are the buttons it shows, 14-main/3-touch.js)
 function hLedKeyRows() {
-  const L = hKeyLetter; return [['WALKING AND FIGHTING', [['W A S D', 'walk'], ['SHIFT', 'run'], ['LEFT MOUSE', 'strike: the third in a row is heavy'], ['RIGHT MOUSE', 'guard'], ['SPACE', 'roll'], [L('use'), 'use; hold it to work'], [HSPELL_CAP.join(' '), 'the four spells to hand'], [L('salve'), 'a salve'], [L('pot'), 'throw a fire pot']]],   // (6.5: the key table's own letters)
-    // (with a friend in the town: 98-together.js. Under the first column on a keyboard; a phone has the plate's own buttons)
-    ...(togetherOn() && !mobileDevice ? [['WITH A FRIEND', [[L('give'), 'hand them what you carry'], [L('call'), 'call them to you'], ['ENTER', 'say something']]]] : []),
-    ['THE TOWN', [[L('build'), 'build'], [L('town'), 'the town: stores, and people (' + L('people') + ')'], [L('army'), 'the army'], [L('forge'), 'forge & magic'], [L('upgrades'), 'upgrades'], [L('quests'), 'quests'], [L('map'), 'the map (' + L('board') + ' on it: the war table)'], [L('realm'), 'the realm']]],
-    ['COMMAND', [[L('orders') + ' (hold)', 'the order wheel'], ['1 2 3, 4, 0', 'a squad, the pack, all'], [L('view'), 'look down on the field'], ['DRAG', 'from above: choose squads in a box'], ['SHIFT CLICK', 'a squad: add it to those chosen'], ['ESC', 'put away, shut, or the menu'], ['1x 2x 3x', 'how fast the day goes (top right)']]]];
+  const L = hKeyLetter;
+  if (mobileDevice) return [['WALKING AND FIGHTING', [['STICK', 'walk'], ['RUN', 'held: run'], ['STRIKE', 'strike: the third in a row is heavy'], ['GUARD', 'held: guard'], ['ROLL', 'roll'], ['USE', 'use; hold it to work'], ['HEAL', 'a salve'], ['POT', 'throw a fire pot'], ['STONE', 'throw a stone']]],
+    ...(togetherOn() ? [['WITH A FRIEND', [['CHAT', 'say something']]]] : []),
+    ['THE TOWN', [['BOOK', 'build, the town, the army, the forge, quests'], ['MAP', 'the country, and the war table'], ['TOUCH', 'a building: its card'], ['2 FINGERS', 'nearer, or further off']]],
+    ['COMMAND', [['ORDERS', 'held: the order wheel. slide to one, let go'], ['EYE', 'look down on the field'], ['MENU', 'the menu']]]];
+  return [['WALKING AND FIGHTING', [['W A S D', 'walk'], ['SHIFT', 'run'], ['LEFT MOUSE', 'strike: the third in a row is heavy'], ['RIGHT MOUSE', 'guard'], ['SPACE', 'roll'], [L('use'), 'use; hold it to work'], ...(HSPELL_ON ? [[HSPELL_CAP.join(' '), 'the four spells to hand']] : []), [L('salve'), 'a salve'], [L('pot'), 'throw a fire pot'], ['5', 'throw a stone']]],   // (6.5: the key table's own letters)
+    // (with a friend in the town: 98-together.js)
+    ...(togetherOn() ? [['WITH A FRIEND', [[L('give'), 'hand them what you carry'], [L('call'), 'call them to you'], ['ENTER', 'say something']]]] : []),
+    ['THE TOWN', [[L('build'), 'build'], [L('town'), 'the town: stores, and people (' + L('people') + ')'], [L('army'), 'the army'], [L('forge'), HSPELL_ON ? 'forge & magic' : 'the forge'], [L('upgrades'), 'upgrades'], [L('quests'), 'quests'], [L('map'), 'the map (' + L('board') + ' on it: the war table)'], [L('realm'), 'the realm']]],
+    ['COMMAND', [[L('orders') + ' (hold)', 'the order wheel'], ['1 2 3, 4, 0', 'a squad, the pack, all'], [L('view'), 'look down on the field'], ['DRAG', 'from above: choose squads in a box'], ['SHIFT CLICK', 'a squad: add it to those chosen'], ['ESC', 'put away, shut, or the menu']]]];
 }
 function hLedKeys(c, x, y, w, h) {
   const K = hLedKeyRows();
@@ -547,9 +556,9 @@ function hDockDraw(c, uw, uh, box) {
   });
   return [x, y, w, h];
 }
-// (on a phone: under the map)
+// (on a phone: under the map. COMMAND is there once there is somebody to command: a squad, or the pack)
 function hDockPhone(c, x, y, w, box) {
-  const cmd = TOWN.cmdv, B = [[cmd ? 'ON FOOT' : 'COMMAND', () => hCmdView(!TOWN.cmdv), cmd ? HUI_IC.boots : HUI_IC.eye], ['LEDGER', () => hLedger(HLED.tab), HUI_IC.book], ['WAR TABLE', hTableToggle, HUI_IC.map], ...(hRealmOn() ? [['REALM', () => hRealmOpen(), hRIc('banner'), 1]] : [])];
+  const cmd = TOWN.cmdv, some = cmd || hCmdAny(), B = [...(some ? [[cmd ? 'ON FOOT' : 'COMMAND', () => hCmdView(!TOWN.cmdv), cmd ? HUI_IC.boots : HUI_IC.eye]] : []), ['LEDGER', () => hLedger(HLED.tab), HUI_IC.book], ['WAR TABLE', hTableToggle, HUI_IC.map], ...(hRealmOn() ? [['REALM', () => hRealmOpen(), hRIc('banner'), 1]] : [])];
   // (7.2: two by two under the small map, each a finger's size: BALANCE_CONFIG.touch.min. The picture over a short word)
   const ph = max(20, ceil(touchReach() * 2)), cw = floor(w / 2);
   box(x, y, cw * 2, ceil(B.length / 2) * ph);   // (the box first: what is put down after it is what a press finds)
@@ -558,7 +567,7 @@ function hDockPhone(c, x, y, w, box) {
   B.forEach((q, i) => {
     const bx = x + (i % 2) * cw, by = y + (i >> 1) * ph;
     hBtn(c, bx + 1, by + 1, cw - 2, ph - 2, '', q[1], { flat: 1, on: q[0] === 'ON FOOT', tag: 'btn:' + q[0] });
-    if (q[2]) c.drawImage(q[2], round(bx + cw / 2 - q[2].width / 2), by + round(ph / 2 - q[2].height / 2));   // (its picture alone, and no word under it: 63-calm.js)
+    if (q[2]) c.drawImage(q[2], round(bx + cw / 2) - q[2].width, by + round(ph / 2) - q[2].height, q[2].width * 2, q[2].height * 2);   // (its picture alone, twice its size, and no word under it: 63-calm.js)
     if (q[3]) hRealmBadge(c, bx + 1, by + 1, cw - 2, 17, '');
   });
   return y + ceil(B.length / 2) * ph;

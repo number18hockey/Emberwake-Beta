@@ -612,7 +612,7 @@ addEventListener('keydown', e => {
   if (G.state === 'brlobby') { if (k === 'Escape') { brLeave(); sfx('ui'); } return; }
   if (G.state !== 'play') { if (k === 'Escape') menuBack(); return; }
   if (G.dialog) { if (k === 'KeyF' || k === 'Space' || k === 'Enter' || k === 'KeyE') { dialogAdvance(); pressed[k] = false; } return; }
-  if (WORLD.hearth && hearthKey(k, e)) return;   // (the Hearth's own keys: every key there is its own)
+  if (WORLD.hearth && hWhyTry(() => hearthKey(k, e))) return;   // (the Hearth's own keys: every key there is its own. One that comes to nothing says why: 16-hearth/97-worn.js)
   if (k === 'Escape' || k === 'KeyP' && !wildOn()) { if (UI.open) { closeUI(); sfx('ui'); } else toggleUI('pause'); return; }
   if ((k === 'Enter' || k === 'NumpadEnter') && chatKey()) return;
   if (k === 'KeyM' && WORLD.royale) { if (G.p && G.p.onBarge) BR.mapHide = !BR.mapHide; else BR.mapOpen = !BR.mapOpen; sfx('ui'); return; }

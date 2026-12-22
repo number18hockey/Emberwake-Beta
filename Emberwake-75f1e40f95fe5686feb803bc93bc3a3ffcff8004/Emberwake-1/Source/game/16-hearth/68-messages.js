@@ -99,6 +99,7 @@ function hMsgBannerNew(B) {
   Object.defineProperty(G, 'banner', { configurable: true, enumerable: true, get: d.get, set(v) { d.set(v); if (v && typeof v === 'object' && WORLD.hearth && HS) { if (G.banner === v || G.bannerQ.includes(v)) hMsgBannerNew(v); else hMsgEv().ban = null; } } }); }
 // the fire's words, with a question that must still be true when their turn comes (and while they are spoken)
 function hNarrate(text, ok, who = 'ember') {
+  hWhyHeard(text);
   if (G.says.some(s => s.text === text) || (G.sayCur && G.sayCur.text === text)) return;
   const said = G.saidAt || (G.saidAt = new Map()), now = G.time | 0, last = said.get(text); if (last !== undefined && now - last < 5400 && now >= last) return;
   said.set(text, now); if (said.size > 200) said.clear(); if (G.says.length >= 3) G.says.shift(); G.says.push({ text, who, ok, at: now });

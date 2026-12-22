@@ -41,7 +41,7 @@ t.check('the next tier is a goal, with what it still wants (the keep named as it
 
 # the upgrade trees: three parts, the first open in a hamlet, the rest shut until the town is more
 r = t.js("hLedTabs().find(q => q.id === 'upgrades').secs.map(q => q[0])")
-t.check('UPGRADES has three trees: the settlement, the warband, the forge and witchcraft', r == ['town', 'war', 'craft'], r)
+t.check('UPGRADES has three trees: the settlement, the warband, the forge and its craft', r == ['town', 'war', 'craft'], r)
 t.key('KeyU'); t.step(2); t.js("render(1); render(1)")
 r = t.js("[UI.open, HLED.tab, HLED.sec.upgrades]")
 tags = [q[0] for q in t.tags()]
@@ -109,11 +109,14 @@ r = t.js("""(() => { const S = HS, keep = JSON.stringify(S.tech), on = id => { S
   %s L('4s', 'forge', 1); L('-4s', 'market', 1);
   out.muster = pair('muster', () => hArmyCap()); out.drill = pair('drill', () => hDrillDays(2)); out.works = pair('works', () => hCrewK(2, true) * hTreeBuildK());   // (the pace of two of the town and the warden at a building: 52-works.js)
   out.tithe = pair('tithe', () => [hCap() - 40, hThrift()]); out.fairs = pair('fairs', () => [hWorkK(S.lots['-4s']), hComeK()]);
-  out.bellows = pair('bellows', () => hWorkK(S.lots['4s'])); out.runes = pair('runes', () => hRuneK());
-  out.hexes = pair('hexes', () => [hSpellCost(HSPELL.hex), hSpellCd(HSPELL.hex), hSpellCost(HSPELL.bolt)]); out.stars = pair('stars', () => [hSpellCost(HSPELL.bolt), hSpellCost(HSPELL.hex)]);
+  out.bellows = pair('bellows', () => hWorkK(S.lots['4s'])); 
+  // (a fire pot, burst by the warden among three who stand still: one near, one 30 px off, one 40)
+  const pot = () => { const x = hMid() + 130, y = 186, L = [4, 30, 40].map(d => { const u = hRaider('brute', x + d, y, 9, 3, 2, 1, { pk: 'brute', name: 'an outlaw' }); u.brain = null; u.ang = Math.PI; u.hp = u.maxhp = 999; u.arm = u.sh = u.dodge = 0; return u; }); hGridBuild(); hFireBurst(x, y, HU.cmd); const r = L.map(u => [999 - u.hp, u.ws && u.ws.burn > HU.t ? u.ws.burn - HU.t : 0]); for (const u of L) u.gone = true; hGridBuild(); return r; };
+  out.runes = pair('runes', pot); out.hexes = pair('hexes', pot);
+  out.stars = pair('stars', () => { S.gear.pots = 0; const o = hArmsList().find(q => q.n === HGEAR_POT.n); o.go(); const one = S.gear.pots; for (let i = 0; i < 12; i++) o.go(); const most = S.gear.pots; S.gear.pots = 0; return [one, most]; });
   out.ember = pair('ember', () => hTreeArmsFire(HARMS_W[HARMS_W.length - 1])); out.ladders = pair('ladders', () => hTreeStorm());
   const g = hGateOf(-1); out.masons = pair('masons', () => { g.hp = 2000; g.down = 0; hGateHurt(-1, 30, null); return 2000 - g.hp; }); g.hp = 2600;
-  const W = S.witch; out.herbal = pair('herbal', () => { W.ess = 0; HWITCH.near = 0; for (let i = 0; i < 120; i++) hWitchTick(); return W.ess; });
+  out.herbal = pair('herbal', () => { const u = HU.cmd; S.gear.salve = 1; u.hp = 1; const h0 = u.hp; hUseSalve(); const n = u.hp - h0; u.hp = u.maxhp; return n / u.maxhp; });
   const b = { k: 'hound', n: 'Test', xp: 0, hp: 1 }; out.bind = pair('bind', () => { const u = { hp: 1, maxhp: 0 }; hBeastStats(b, u); return [u.maxhp, round(u.dm * 100)]; });
   const v = { team: 0, sq: { team: 0, form: 'line' } }; out.shield = pair('shield', () => [hTreeHitK(null, v), hTreeHitK(null, Object.assign({}, v, { sq: { team: 0, form: 'wedge' } }))]);
   out.mantlet = pair('mantlet', () => hTreeHitK({ tower: 1 }, { team: 0 }));
@@ -127,14 +130,14 @@ t.check('great works: building half again as fast', k(r['works'][1] / r['works']
 t.check('tithe barns: a fifth more room in the stores, a fifth less eaten', k(r['tithe'][1][0] / r['tithe'][0][0], 1.2) and k(r['tithe'][1][1] - r['tithe'][0][1], .2), r['tithe'])
 t.check('market fairs: the market half again as fast, and wanderers sooner', k(r['fairs'][1][0] / r['fairs'][0][0], 1.5) and k(r['fairs'][1][1] / r['fairs'][0][1], .67), r['fairs'])
 t.check('great bellows: the forge a third faster', k(r['bellows'][1] / r['bellows'][0], 1.33), r['bellows'])
-t.check('runecarving: runes a third stronger', k(r['runes'][1] / r['runes'][0], 1.33), r['runes'])
-t.check('blood and bone: hexes a third cheaper and sooner, and nothing else', k(r['hexes'][1][0] / r['hexes'][0][0], .67) and abs(r['hexes'][1][1] / r['hexes'][0][1] - .67) < .02 and r['hexes'][0][2] == r['hexes'][1][2], r['hexes'])
-t.check('star and storm: the arcane a third cheaper, and the hexes not', r['stars'][1][0] < r['stars'][0][0] and r['stars'][0][1] == r['stars'][1][1], r['stars'])
+t.check('pitch and resin: a fire pot catches whoever stands a third further off, and they burn half again as long', r['runes'][0][2][0] == 0 and r['runes'][1][2][0] > 0 and k(r['runes'][1][0][1] / max(1, r['runes'][0][0][1]), 1.5), r['runes'])
+t.check('shards in the clay: a fire pot strikes half again as hard, and no further', abs(r['hexes'][1][0][0] / max(1, r['hexes'][0][0][0]) - 1.5) < .06 and r['hexes'][1][2][0] == 0, r['hexes'])
+t.check('two to a firing: two fire pots at a time, and twice as many carried', r['stars'] == [[1, 4], [2, 8]], r['stars'])
 t.check('ember-forging: ember arms at a high beacon, not only the undying fire', r['ember'] == [6, 5], r['ember'])
 t.check('scaling ladders: a tower stormed twice as fast', r['ladders'] == [6, 12], r['ladders'])
 t.check('master masons: the town gate takes half again as much to break', r['masons'][0] > 0 and k(r['masons'][0] / r['masons'][1], 1.5), r['masons'])
-t.check('hedge witchery: essence fills a third faster', r['herbal'][0] > 0 and k(r['herbal'][1] / r['herbal'][0], 1.33), r['herbal'])
-t.check('binding circles: a tamed beast a quarter stronger', abs(r['bind'][1][0] / r['bind'][0][0] - 1.25) < .03 and abs(r['bind'][1][1] / r['bind'][0][1] - 1.25) < .03, r['bind'])
+t.check('herb lore: a salve mends a third more', r['herbal'][0] > 0 and abs(r['herbal'][1] / r['herbal'][0] - 1.33) < .03, r['herbal'])
+t.check('the beast-bond: a tamed beast a quarter stronger', abs(r['bind'][1][0] / r['bind'][0][0] - 1.25) < .03 and abs(r['bind'][1][1] / r['bind'][0][1] - 1.25) < .03, r['bind'])
 t.check('shield wall: a fifth less harm in a line or a ring, not in a wedge', r['shield'] == [[1, 1], [.8, 1]], r['shield'])
 t.check("mantlets: a third less from a stronghold's bows", r['mantlet'] == [1, .67], r['mantlet'])
 t.check('skirmishers: a squad in loose order a fifth faster', r['skirm'] == [[1, 1], [1.2, 1.2]], r['skirm'])

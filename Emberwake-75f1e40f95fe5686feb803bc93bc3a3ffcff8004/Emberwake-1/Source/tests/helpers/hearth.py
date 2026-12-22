@@ -71,6 +71,20 @@ def open_town(pg):
         pg.wait_for_function(IN_PLAY, timeout=60000)
 
 
+def load_again(pg):
+    """The page loaded again, as a player does it. The browser the tests use keeps what a page writes in memory only, and
+    with the computer busy it now and then loses all of it in a reload (a browser with its profile on disk, as a player's
+    is, never did in sixteen tries under the same load). Then what the page had written is put back, word for word, and it
+    is loaded once more: what is checked is still what the game wrote."""
+    kept = pg.evaluate("(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; })()")
+    pg.reload()
+    towns = [k for k in kept if k.startswith('ew2.p.') and '.w.' in k]
+    if towns and not pg.evaluate("ks => ks.some(k => localStorage.getItem(k) !== null)", towns):
+        print('(the test browser lost its storage in the reload: put back)', flush=True)
+        pg.evaluate("o => { for (const k in o) localStorage.setItem(k, o[k]); }", kept)
+        pg.reload()
+
+
 class Town:
     def __init__(self, size=(1280, 720), query='', phone=False, plans=False, quests=True, pov=None, wake=True, weather=False):
         # plans: the town learns how to build each thing as a player does (98-craft.js). Left off, every plan counts as
@@ -220,7 +234,7 @@ class Town:
         return bool(at)
 
     def reload(self):
-        self.pg.reload()
+        load_again(self.pg)
         self.wait_play()
 
     def grow(self):

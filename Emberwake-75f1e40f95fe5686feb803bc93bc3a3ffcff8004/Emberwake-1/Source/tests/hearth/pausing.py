@@ -100,7 +100,7 @@ s = [q for q in t.js("SAID") if q.startswith('This land is ')]
 t.check('the line that names them is said once, as before (5.17): "%s"' % (s[0] if s else ''), len(s) == 1 and T and T['line'] in s[0], s)
 # (it is for the start: the line said while the warden is about something else the whole while (here, the view from
 # above, TAB), the card does not come once worldBy ticks have gone since the line, though a quiet moment comes after)
-t.js("HS.trSaid = 0; HS.trCard = 0; 0"); t.key('Tab')
+t.js("HS.trSaid = 0; HS.trCard = 0; TOWN.cmdv = true; 0")   # (TAB wants somebody to command now: tests/hearth/plain.py)
 t.until("HS.trSaid", 3000, 10)
 t.step(HOLD['worldBy'] + 30); t.key('Tab')
 late = t.js("(() => { let seen = 0; for (let i = 0; i < 1500; i++) { tick(); if (TOWN.report && TOWN.report.world) seen++; } return [HS.trCard | 0, seen, !TOWN.cmdv]; })()")

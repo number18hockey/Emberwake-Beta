@@ -194,6 +194,7 @@ function hAdd(res, n, wx) { const k = min(n, max(0, hCap() - HS.stock[res])); if
 // (only the newest: two at once would leave the rest of the news one line to share). o.imp: a death, a gate, a raid or a
 // stronghold, for QUESTS > IMPORTANT as well: 35-ledger.js hLog)
 function hSay(text, col, o) {
+  hWhyHeard(text);   // (said of a press that was refused: it may be all the answer there is. 97-worn.js)
   const F = TOWN.feed, C = BALANCE_CONFIG.log, life = o && o.long ? C.long : C.life, i = F.findIndex(f => f.text === text); hLog(text, col, o && o.imp); hMsgSaid();
   if (i >= 0) { const f = F.splice(i, 1)[0]; f.t = 0; f.life = max(hFeedLife(f), life); F.unshift(f); return; }
   F.unshift({ text, col: col || '#d8d4e6', t: 0, life });
@@ -452,8 +453,13 @@ function hearthStep() {
   endTick();
 }
 // looking down on the field to command (TAB), and back to your own two feet
+// (somebody to command: a squad, or the pack. hCmdNone: nobody, and it is said: TAB or Q in a young town, or with every
+// soldier away. The view went up all the same, the keys moved it and not the warden, and nothing says which view it is)
+const hCmdAny = () => HARMY.q.some(q => q && q.n);
+function hCmdNone() { if (hCmdAny()) return false; sfx('deny'); hSay(HS.army.length ? 'Nobody here to command: your soldiers are away, or abed.' : 'Nobody to command yet. The drill yard trains soldiers.', '#ff9a8a'); return true; }
 function hCmdView(on) {
   if (!onlineCanBuild()) return;
+  if (on && hCmdNone()) return;
   const u = HU.cmd; if (on && (!u || u.st === 'down' || HWD.fall)) { sfx('deny'); return; }
   TOWN.cmdv = !!on; TOWN.sel = null; TOWN.razeAsk = null; TOWN.drag = null; TOWN.place = null; TOWN.box = null; HARMY.wheel = null; if (on && u) { TOWN.camX = u.x; TOWN.camY = u.y - 12; } else TOWN.snap = 0; sfx('ui');
 }

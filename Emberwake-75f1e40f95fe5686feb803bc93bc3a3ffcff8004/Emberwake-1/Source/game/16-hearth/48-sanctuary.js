@@ -189,7 +189,7 @@ function hSanctNear(put) {
     if (p.k === 'sign') put(sx, sy, 28, { label: S.sign ? 'read the signpost again' : 'read the signpost', ref: 'sanct:sign', h: 26, act: () => hSanctRead(p) }, -4);
     else if (p.k === 'oldfire' && !S.lit && !hSanctBuried(p)) {
       const c0 = { wood: B.brazier.wood }, cold = HS.fire < B.brazier.fire, lack = hSanctLack(c0);
-      put(sx, p.y + 6, B.brazier.reach, cold ? { label: 'the brazier wants a campfire at the hearth first', ref: 'sanct:fire', h: 24, act: () => { sfx('deny'); hSay('Its light would claim nothing for a hearth this low. Raise the hearth to a campfire first.', '#ff9a8a'); } }
+      put(sx, p.y + 6, B.brazier.reach, cold ? { label: 'the brazier wants a campfire at the hearth first', no: 1, ref: 'sanct:fire', h: 24, act: () => { sfx('deny'); hSay('Its light would claim nothing for a hearth this low. Raise the hearth to a campfire first.', '#ff9a8a'); } }
         : { label: lack ? 'rekindle the brazier: wants ' + hSanctCost(c0) : 'rekindle the brazier (' + hSanctCost(c0) + ')', ref: 'sanct:fire', hold: lack ? 0 : 50, h: 24, grey: !!lack, why: 1, act: () => hSanctKindle(p) }, -6);
     }
     else if (p.k === 'watch') {
@@ -263,7 +263,7 @@ function hSanctKneel(p) {
 function hSanctBless(p) {
   const S = HS, W = S.witch, B = BALANCE_CONFIG.sanctuary.runes, u = HU.cmd, today = hTownDay(); if (S.sanct.bless === today) return false; S.sanct.bless = today;
   if (u && u.st !== 'down') u.hp = u.maxhp; if (W) W.ess = min(hEssMax(), W.ess + B.bless);
-  sfx('shrine', 0); hFx('ring', p.x, p.y - 6, { life: 24, r: 28, col: '#8fd8ff' }); hSay('The shrine\'s blessing: your wounds close, and your essence rises.', '#8fd8ff'); G.dirty = true; return false;
+  sfx('shrine', 0); hFx('ring', p.x, p.y - 6, { life: 24, r: 28, col: '#8fd8ff' }); hSay('The shrine\'s blessing: your wounds close' + (HSPELL_ON ? ', and your essence rises.' : '.'), '#8fd8ff'); G.dirty = true; return false;
 }
 
 // ---------------- a tick of it ----------------

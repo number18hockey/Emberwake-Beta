@@ -146,6 +146,7 @@ const SFX = {
   howl() { tone('sawtooth', 190, 420, .5, .12); tone('sawtooth', 420, 250, .9, .12, .45); }
 };
 function sfx(n, cd = 35) {
+  if (n === 'deny' && typeof hWhyNo === 'function') hWhyNo();   // (a press refused, heard or not: the Hearth says why, where it can. 16-hearth/97-worn.js)
   if (!AC || muted || sfxHush) return;
   if (typeof hSfxSwap === 'function') { n = hSfxSwap(n); if (!n) return; }   // (the Hearth trades the game's beeps for quieter, more natural sounds: 16-hearth/63-calm.js)
   const now = performance.now(); if (sfxLast[n] && now - sfxLast[n] < cd) return; sfxLast[n] = now;
@@ -274,10 +275,12 @@ function fontAtlas(col) {
 // picture and copied whole from then on: a HUD's worth of words was some 370 small copies a frame, letter by letter. A
 // line seen once only (a number on its way past) is drawn letter by letter as before, so nothing is kept for it
 let TEXT_MAIN = null;
-// TEXT_HUSH: colours that are not written while it is set (the Hearth's screens leave their quiet, explaining lines unsaid: 16-hearth/63-calm.js)
+// TEXT_HUSH: colours nothing is explained in while it is set (the Hearth's screens leave their quiet, explaining lines unsaid: 16-hearth/63-calm.js)
 let TEXT_HUSH = null;
-// (words in a hushed colour go unsaid, shadow and all; a number is said whatever its colour: a store with none in it still says 0)
-const textHushed = (s, col) => !!TEXT_HUSH && TEXT_HUSH.has(col) && !/^[\d\s\/+\-.:%x]*$/.test(s);
+// (what goes unsaid, shadow and all, is an explanation: a line in small letters in one of those colours, or a count in
+// brackets. What a thing is called is written in capitals and is said whatever its colour, or a button that cannot be
+// pressed yet, a heading and an upgrade still shut would be blank boxes; and so is a number: a store with none in it says 0)
+const textHushed = (s, col) => !!TEXT_HUSH && TEXT_HUSH.has(col) && (/[a-z]/.test(s) ? !/^[\d\s\/+\-.:%x]*$/.test(s) : /^\s*\(/.test(s));
 function drawText(c, s, x, y, col = '#fff', sc = 1) {
   s = String(s);
   if (textHushed(s, col)) return textW(s, sc) + sc;

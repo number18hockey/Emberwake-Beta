@@ -18,8 +18,12 @@
 //    hWornNear    the old things within reach of the warden   hWornTick    a tick: whose words are up, and how far
 //    HDRAW.mile   a milestone's picture                       hWornList    the milestones, among what stands (14-view.js)
 //    hWornSpeak   somebody you have spoken to answers          hWornDraw    the words, over the world
+//  And a press that comes to nothing (E at a cold hearth with no wood, at ore with no pickaxe) says why in the same
+//  quiet way, over the thing itself, for a moment, and never before it has been tried:
+//    hWhyTry      a press carried out, and what came of it     hWhyNo       it was refused (01-core/1-core.js sfx)
+//    hWhyHeard    what the town said of it (hSay, hNarrate)    hWhyShow     the words put up
 // ============================================================
-const HWORN = { key: null, miles: [], cur: null, a: 0, t: 0, read: '', still: 0, lx: 0, ly: 0, gapT: -1e9 };
+const HWORN = { key: null, miles: [], cur: null, a: 0, t: 0, read: '', still: 0, lx: 0, ly: 0, gapT: -1e9, ear: null };
 const HWORN_W = {
   hearth: ['cut in the hearthstone: keep it lit'],
   ruin: [
@@ -141,10 +145,31 @@ const hWornQuiet = () => hMsgCalm() && !hMsgDown() && !TOWN.place && !UI.open &&
 // walk, in place of whatever else was up. With QUEST POPUPS on their words have the plate at the foot of the screen
 function hWornSpeak(f, words) { if (hQuestOn()) return; const W = HWORN; W.cur = { id: 'says', who: f, x: f.x, y: f.y, h: 26, d: 0, words }; W.t = W.a = 0; }
 
+// ---------------- a press that comes to nothing ----------------
+// fn: the press, carried out here (E at a thing, a key). N: the thing it was for (HWD.near), or nothing: then the words
+// stand over the warden's own head. It was refused if the knock of a refusal was asked for meanwhile (sfx 'deny'); why:
+// the thing's own label where that says it (no, grey: 15-warden.js hNearScan), else what the town said of it. With QUEST
+// POPUPS on the town's own line is told in the news already, so only a label is put up here
+function hWhyTry(fn, N) {
+  const W = HWORN; if (W.ear) return fn(); const ear = W.ear = { no: 0, words: '' }; let r; try { r = fn(); } finally { W.ear = null; }
+  if (ear.no) { const lab = N && (N.no || N.grey) ? N.label : ''; if (lab || !hQuestOn()) hWhyShow(lab || hWhyShort(ear.words), N); } return r;
+}
+function hWhyNo() { if (HWORN.ear) HWORN.ear.no = 1; }
+function hWhyHeard(text) { if (HWORN.ear && !HWORN.ear.words) HWORN.ear.words = String(text); }
+// the first sentence of what was said, and the next one too where the first is only a word or two
+function hWhyShort(s) { const L = s.match(/[^.!?]+[.!?]*\s*/g) || []; let o = ''; for (const q of L) { o += q; if (o.length >= BALANCE_CONFIG.worn.whyLen) break; } return o.trim(); }
+function hWhyShow(words, N) {
+  const u = HU.cmd, W = HWORN, Q = W.cur; if (!words || !u || !HS) return; if (Q && Q.id !== 'why' && Q.id !== 'says' && !Q.gone) W.read = Q.id;   // (an old thing's words give way to it, and do not start again under it)
+  const at = N ? { x: N.x, y: N.y, h: N.h || 22 } : { x: u.x, y: u.y, h: 27, me: 1 }; if (!Q || Q.id !== 'why' || Q.words !== words) W.a = 0;   // (pressed again: the same words simply stay)
+  W.cur = Object.assign(at, { id: 'why', d: 0, words }); W.t = 0;
+}
+
 // ---------------- a tick (15-warden.js) ----------------
 function hWornTick() {
   const u = HU.cmd, W = HWORN, B = BALANCE_CONFIG.worn; if (!HS || !u || !HC.k) return;
-  const P = W.cur && W.cur.who; if (P) {   // (someone speaking: until they have said it, or are out of hearing, or a fight comes)
+  const P = W.cur && W.cur.who, no = !!W.cur && W.cur.id === 'why'; if (no) {   // (why a press came to nothing: a moment, or until the warden has left it)
+    if (W.cur.me) { W.cur.x = u.x; W.cur.y = u.y; } if (W.t > B.why || hypot(W.cur.x - u.x, W.cur.y - u.y) > B.whyAway) W.cur.gone = 1;
+  } else if (P) {   // (someone speaking: until they have said it, or are out of hearing, or a fight comes)
     W.cur.x = P.x; W.cur.y = P.y; if (W.t > B.say || P.out || P.in || HWD.danger || hypot(P.x - u.x, P.y - u.y) > B.hear) W.cur.gone = 1;
   } else if (HU.t % 6 === 0) {
     W.still = hypot(u.x - W.lx, u.y - W.ly) <= B.still ? W.still + 6 : 0; W.lx = u.x; W.ly = u.y;
@@ -154,8 +179,8 @@ function hWornTick() {
     if (best && !W.cur && best.id !== W.read && W.still >= B.dwell && HU.t - W.gapT > B.gap) { W.cur = best; W.t = 0; W.a = 0; }
   }
   const Q = W.cur; if (!Q) return;
-  if (++W.t > B.stay && !Q.gone && !P) { Q.gone = 1; W.read = Q.id; }
-  W.a = clamp(W.a + (Q.gone ? -1 : 1) / B.fade, 0, 1); if (Q.gone && W.a <= 0) { W.cur = null; W.gapT = HU.t; }
+  if (++W.t > B.stay && !Q.gone && !P && !no) { Q.gone = 1; W.read = Q.id; }
+  W.a = clamp(W.a + (Q.gone ? -1 : 1) / (no ? B.whyFade : B.fade), 0, 1); if (Q.gone && W.a <= 0) { W.cur = null; W.gapT = HU.t; }
 }
 
 // ---------------- drawn (14-view.js hOverDraw: over the world, once the night has been laid on it) ----------------

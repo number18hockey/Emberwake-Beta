@@ -18,8 +18,8 @@ You are the warden: the one figure that is yours to walk. The screen follows you
 | **H** | a salve |
 | **G** | throw a fire pot |
 | **5** | throw a stone |
-| **Q** (hold) | the order wheel |
-| **Tab** | the command view |
+| **Q** (hold) | the order wheel, once you have soldiers |
+| **Tab** | the command view, once you have soldiers |
 | **Mouse wheel** | the view nearer or wider |
 | **B T K F U J** | the ledger: build, town, army, forge, upgrades, quests (**L**: the people) |
 | **M** | the map (**Tab** on it: the war table) |
@@ -32,12 +32,13 @@ The same list, a word for each key, is behind **CONTROLS** on the home page. The
 
 ## The screen
 
-Nothing is written over the world: no tips over things, no keys to press, no news, no banners, no marks round foes. What the game needs to say is in the **MANUAL**. (Only two things break the quiet, and both wait for you: someone you speak to answers, and some old things have a few words left on them. See *What the old things still say*.)
+Nothing is written over the world: no tips over things, no keys to press, no news, no banners, no marks round foes. What the game needs to say is in the **MANUAL**. (Only three things break the quiet, and all of them wait for you: someone you speak to answers; some old things have a few words left on them (see *What the old things still say*); and when you try something that cannot be done, a few faint words over it say why, for two seconds or so.)
 
 - **Along the top**: the fire, everything in the store, your people, your renown (and silver, once there is a realm), and the day. Click a store for the ledger.
 - **At the top right**: the country round you (click it, or **M**, for the map). Under it, three small buttons: the bar puts the map away (the map's picture brings it back), the cog opens **SETTINGS**, and the scroll opens the **MANUAL**.
 - **At the bottom left**: your wounds, your breath, your salves and fire pots and your pack, with a row for each squad above them.
 - **Cards.** Click a building, the hearth or a gate and its card opens: its level, what the next level costs and does.
+- **Greyed buttons.** Whatever cannot be done yet is greyed, its name still on it. Point at it and the one line of its tip says why not.
 - **Nothing hides a building.** The tree tops in front of a building fade back, whether you point at it or not, and its card opens from anywhere on it, from the edge of the trees too. While a foe is near, a click on the land is a blow, not a card.
 - **Prices.** Point at anything with a price, in a card or the ledger, and each store it would take from is ringed along the top bar with how much it would take: green where there is enough, red where there is not.
 - **Whole numbers.** The store keeps fractions as the yards bring things in, but you are shown whole numbers, and the number on the top bar is what you can spend: 30 wood shown pays a price of 30. What you carry is in whole things; the store takes only whole things from your pack, and a gain of less than one makes no pop.
@@ -74,10 +75,10 @@ The ledger grows with the town: **QUESTS** alone before the fire is lit, **BUILD
 | --- | --- | --- |
 | **BUILD** | **B** | every building the town knows how to build (see *Plans*), in groups (the longhouse and homes; the land, with **CLEAR TREES**, lanterns, border braziers and wayfires; food and materials; craft and trade; defence and military; town life; the village), with its price, how many stand, and why it cannot be built now if it cannot. A group with nothing in it yet is not there. Point at a building for what it does, what it becomes and the squares it takes. After the groups, **PLANS TO LEARN**: the next few plans and how each is learned. Under them all, what is going up and how far along each is |
 | **THE TOWN** | **T** | **STORES**: every kind of thing the town has found (one line says how many kinds are still out there), and how each better thing is made, once you can make it or have held some. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron. **FINDS**: every find you have held, how many, where each comes from and what uses it, and the rare works made of them (see *The regions' rare things*). **LEGACY**: how this town is played, the blood moons and rifts it has seen, and the ember (see *How it is played* and *The long game*) |
-| **THE ARMY** | **K** | **SQUADS**: the TRAIN row, each squad's drill and the next, the armoury, what rank teaches (where the page has no room for every arm, its head says *point here*, and the tip has them all). **SOLDIERS**, **BEASTS** and **THE FALLEN** |
-| **FORGE & MAGIC** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and what the hearth itself can give: a salve, and an emberkin. |
-| **UPGRADES** | **U** | the upgrade trees: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & WITCHCRAFT**, each in four columns opened by the town's tiers, with what the council is learning along the top |
-| **QUESTS** | **J** | **NOW**: the task at hand, the town's next level with its price and what else it needs (and **RAISE**), the next tier and what it still wants, and a short list of what is worth doing now, each a click from where it is done. **TOWN**: what the town is, what the next step of the town wants and brings, and the strongholds taken. **DEEDS**. **CHRONICLE**: everything said in the town, day by day, each line beside the hour it was said; a line said over and over is one line with how many times (*You were carried home. (×16)*). **IMPORTANT**: only the lines that matter most (deaths, gates, raids, strongholds taken), kept with the town. **KEYS**: every key |
+| **THE ARMY** | **K** | **SQUADS**: the TRAIN row, each squad's drill and the next, the armoury, what rank teaches (where the page has room for it; each soldier's own row says it too). **SOLDIERS**, **BEASTS** and **THE FALLEN** |
+| **THE FORGE** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and what the hearth itself can give: a salve, and an emberkin. |
+| **UPGRADES** | **U** | the upgrade trees: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & CRAFT**, each in four columns opened by the town's tiers, with what the council is learning along the top |
+| **QUESTS** | **J** | **NOW**: the task at hand, the town's next level with its price and what else it needs (and **RAISE**), the next tier and what it still wants, and a short list of what is worth doing now, each a click from where it is done. **TOWN**: what the town is, what the next step of the town wants and brings, and the strongholds taken. **DEEDS**. **CHRONICLE**: everything said in the town, day by day, each line beside the hour it was said; a line said over and over is one line with how many times (*You were carried home. (×16)*). **IMPORTANT**: only the lines that matter most (deaths, gates, raids, strongholds taken), kept with the town. **KEYS**: every key (on a phone it is **TOUCH**, and lists the buttons). The menu's **KEYS** page has the same list |
 
 While the ledger is open the day waits, as it does over the map, the war table and the road's board; the foot of the book says so (*day 3, dusk: the day waits while you read*). The realm (**R**) holds it too.
 
@@ -143,7 +144,7 @@ The town does not start in an empty wood. About the cold hearth, on the first mo
 | **THE FALLEN FORGE** | out past the town, on the other side | 10 wood and 12 stone make it good. Then two ore and a wood smelt an iron at it, as often as you like: hold **E** and it goes on while the ore lasts |
 | **THE IRON OUTCROP** | in the rock above the forge | ore lies at its foot, to be gathered like any other |
 | **THE GROVE** | the thickest stretch of wood near home | the giants of the wood stand close in it. At its edge nearest home is a woodsman's block, logs to cut, and a stack of cut timber (eight wood) to take, once |
-| **THE RUNIC SHRINE** | south of the town | kneel at it for the next rune you do not know, and twenty essence. After that it gives a blessing once a day: your wounds closed and thirty essence |
+| **THE RUNIC SHRINE** | south of the town | kneel at it and your wounds close. After that it does the same once a day |
 | **THE OVERLOOK** | a cairn on the way to the outlaws' palisade, a way this side of it | from it the palisade's stakes are counted: how many hold it is told, and you are told to come back with soldiers. No fight is needed |
 
 **The palisade.** Go near enough to the outlaws' camp the signpost points to (the overlook is near enough; you need not go in) and it is scouted: how many hold it is told, and the goal goes on. A town that has already taken or cleared the camp, or has a drill yard, is not asked to scout it. Scouting it also teaches two plans, the drill yard and the palisade and gate (see *Plans*).
@@ -208,8 +209,6 @@ The last two work for every plan, so no country can leave you stuck.
 | Prospect pit | digging 9 ore with your own hands |
 | Carpenter's hut | 6 buildings standing |
 | Paving, fences, benches, flowerbeds and the rest of the village's trimmings | the town becoming a hamlet |
-| Alchemist's tower | knowing 3 spells |
-| Runestone | learning a rune |
 | Saw pit, masons' bench, moot hall, market stalls, tavern, post mill, archery butts, herb garden, paddock | lost crafts: no deed teaches them. A lost blueprint, or the town works them out |
 
 When a plan is learned you are told once (*A PLAN LEARNED*), and BUILD wears its pip again. A task that needs a building you cannot build yet asks you to learn it first: *LEARN TO BUILD A STONECUTTERS' YARD*, with the count and a pointer to where the deed is done.
@@ -339,7 +338,7 @@ Every stronghold taken is a trophy, of its walls' rank: an outlaws' camp cleared
 
 A **council hall** (one to a town, from a great fire) is where the town's best minds meet. Set it to learn something under **UPGRADES** in the ledger (**U**; the hall's card has a button for it). The town pays when the work starts. The work takes a part of a day or more, and then the thing is known for good and felt at once. The council learns one thing at a time.
 
-What it can learn is drawn as three trees, one to a page: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & WITCHCRAFT** (on a narrow screen, **SETTLEMENT**, **WARBAND** and **FORGE & WITCH**). Each has four columns, one for each tier past a camp: the first opens when the town is a hamlet, the fourth when it is a citadel. A shut column is greyed, with a lock on its head; click the head for what the tier still wants. A line joins a card to what must be learned before it, lit once that is known. A line forked from two cards means either will do. When what comes first is in another tree, a card in a dotted frame stands for it in its own column, with that tree's mark: **STEEL TOOLS** is learned after **STEELMAKING**, from the forge's tree. Click it to go to that tree. A study's tip says when its column opens (*from a hamlet on*). Two cards joined by a purple bracket marked **OR** are a choice. The town holds to one of them only, and learning the other puts the first aside: it is paid for and learned in its turn, like anything else. A few things want a stronghold of a kind taken first, and say so.
+What it can learn is drawn as three trees, one to a page: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & CRAFT** (on a narrow screen, **SETTLEMENT**, **WARBAND** and **FORGE & CRAFT**). Each has four columns, one for each tier past a camp: the first opens when the town is a hamlet, the fourth when it is a citadel. A shut column is greyed, with a lock on its head; click the head for what the tier still wants. A line joins a card to what must be learned before it, lit once that is known. A line forked from two cards means either will do. When what comes first is in another tree, a card in a dotted frame stands for it in its own column, with that tree's mark: **STEEL TOOLS** is learned after **STEELMAKING**, from the forge's tree. Click it to go to that tree. A study's tip says when its column opens (*from a hamlet on*). Two cards joined by a purple bracket marked **OR** are a choice. The town holds to one of them only, and learning the other puts the first aside: it is paid for and learned in its turn, like anything else. A few things want a stronghold of a kind taken first, and say so.
 
 A card says what the thing does in a few words and what it costs (in red, what the store is short of). Once it is known, it says so; while it is being learned, it shows how far along it is; and when it cannot be learned yet, it says why (*after* what must come first). Point at it for all of it, its price in words too (on a phone, hold a finger on it). The strip along the top says what the council is at and how long it has to go, or that it sits idle and how many things it could learn now.
 
@@ -388,22 +387,22 @@ When the council sits idle, its card and **UPGRADES** say why in the same words:
 | CITADEL | **SCALING LADDERS** | a citadel, and mantlets | your soldiers go up a stronghold's towers twice as fast, from inside its walls or up a ladder from the saw pit: the bows on them are silenced sooner | 30 iron, 60 planks, 12 steel |
 | CITADEL | **HOUSECARLS** | a citadel, and veteran captains | every soldier is chosen, fed and armed as a lord's own: a fifth more life | 30 steel, 2 relics, 80 food |
 
-**FORGING & WITCHCRAFT**
+**FORGING & CRAFT**
 
 | Opens at | What it learns | It needs | What it does | It costs |
 | --- | --- | --- | --- | --- |
 | HAMLET | **GREAT BELLOWS** | a hamlet | the forge works a third faster | 30 wood, 20 stone, 8 iron |
-| HAMLET | **HEDGE WITCHERY** | a hamlet | essence fills a third faster | 20 wood, 4 ember, 30 food |
+| HAMLET | **HERB LORE** | a hamlet | a salve mends a third more | 20 wood, 4 ember, 30 food |
 | VILLAGE | **STEELMAKING** | a village | an armoury (the bloomery raised twice) can temper steel | 30 iron, 6 ember, 20 blocks |
 | VILLAGE | **DEEP SEAMS** | a village | prospect pits and the shafts below them bring up a quarter more ore, and a deep shaft turns up crystal | 20 iron, 30 planks, 20 blocks |
-| VILLAGE | **RUNECARVING** | a village, and hedge witchery | runes cut on your arms and on your soldiers' are a third stronger | 10 iron, 12 ember, 20 blocks |
+| VILLAGE | **PITCH AND RESIN** | a village, and herb lore | a fire pot catches whoever stands a third further off, and they burn half again as long | 10 iron, 12 ember, 20 blocks |
 | WALLED TOWN | **EMBER-FORGING** | a walled town, and steelmaking | ember arms and ember plate can be forged from a high beacon on, not only at the undying fire | 30 ember, 20 blocks, 15 steel |
 | WALLED TOWN | **CRYSTAL LORE** | a walled town, and deep seams | crystal can be cut with any tools, and the crown of embers can be lit | 15 ember, 30 blocks, 12 steel |
 | WALLED TOWN | **RELIC LORE** | a walled town | barrows, ruins and halls give up twice the relics | 20 blocks, 8 steel, 1 relic |
-| WALLED TOWN | **BLOOD AND BONE** | a walled town, and runecarving | hexes and curses cost a third less, and come round a third sooner. *Or* star and storm, not both | 25 ember, 20 blocks, 6 steel |
-| WALLED TOWN | **STAR AND STORM** | a walled town, and runecarving | arcane and elemental spells cost a third less, and come round a third sooner. *Or* blood and bone, not both | 25 ember, 20 blocks, 6 steel |
+| WALLED TOWN | **SHARDS IN THE CLAY** | a walled town, and pitch and resin | a fire pot strikes half again as hard. *Or* two to a firing, not both | 25 ember, 20 blocks, 6 steel |
+| WALLED TOWN | **TWO TO A FIRING** | a walled town, and pitch and resin | fire pots are made two at a time for the price of one, and you carry twice as many. *Or* shards in the clay, not both | 25 ember, 20 blocks, 6 steel |
 | CITADEL | **THE SUNHEARTH RITE** | a citadel, and crystal lore | what the last fire needs: without it the hearth goes no higher than a crown | 20 steel, 6 crystal, 4 relics |
-| CITADEL | **BINDING CIRCLES** | a citadel, and either blood and bone or star and storm | your familiar and your tamed beasts are a quarter stronger | 40 ember, 4 crystal, 2 relics |
+| CITADEL | **THE BEAST-BOND** | a citadel, and either shards in the clay or two to a firing | your tamed beasts are a quarter stronger | 40 ember, 4 crystal, 2 relics |
 
 ## Deeds and renown
 
@@ -442,7 +441,7 @@ Some buildings want someone at them who has no yard of their own. Whoever the ya
 | Post | Who keeps it | What it gives |
 |---|---|---|
 | **The tavern** | an **innkeeper**: sweeps the step and keeps the door by day, pours after dark | wanderers come 15% sooner; the evening's innkeeper is one of your own |
-| **The apothecary** | an **herbalist**: tends and waters the herb beds | a salve put by every morning, even at an apothecary of the first level; with witchcraft known, about one morning in three a mandrake root as well |
+| **The apothecary** | an **herbalist**: tends and waters the herb beds | a salve put by every morning, even at an apothecary of the first level |
 | **A watchtower** | a **watchman**: walks round the tower by day, keeps watch at its foot through the night | its bow reaches a quarter further |
 | **The beast pens** | a **beastkeeper**: feeds the beasts and tends the pens | training there takes a quarter less food and a quarter less time |
 | **The council hall** | a **scribe**: at the council's books | the council learns a quarter faster |
@@ -523,9 +522,9 @@ None of this is saved: it is worked out afresh from the town (its fire, its home
 
 From the town's third day, every two or three days someone comes up the road by morning and waits in the street for you to speak with them (**E**). They go at the end of the day, or as soon as fighting starts.
 
-When they have come, a notice says where they wait and what they bring (*A peddler stands in the street east of the hearth, with iron, planks and a mandrake*). A small mark of their colour stands over them, and over them on the corner map, until they go.
+When they have come, a notice says where they wait and what they bring (*A peddler stands in the street east of the hearth, with iron, planks and blocks*). A small mark of their colour stands over them, and over them on the corner map, until they go.
 
-- **A peddler** with a handcart: three bargains of the day, each once (food for iron, wood for planks, stone for blocks, iron for steel, food and wood for ember, planks for a crystal, and, if you have the craft, food for a mandrake root). A bargain is offered only while the store has room for it.
+- **A peddler** with a handcart: three bargains of the day, each once (food for iron, wood for planks, stone for blocks, iron for steel, food and wood for ember, planks for a crystal). A bargain is offered only while the store has room for it.
 - **Refugees** off the burned farms, two to four of them: **TAKE THEM IN** (as many as there are free beds for: they stay as your own, and the news says how many beds are taken now), give them **BREAD** for the road (3 food each, and the realm hears of it), or send them on.
 - **The crier asks for a Hearth Festival**: hold it for 20 food and 10 wood, and the fire is a feast (bunting and dancing), the realm hears of it, and every home is the happier for three days. Not while a feast is already on.
 
@@ -842,8 +841,8 @@ Out in the country, something worth stopping for comes along every little while:
 | **A SUPPLY WAGON** | off the road, its horse cut loose. Search it: wood, food and iron, and now and then an ember or a relic |
 | **RARE HERBS** | thickest in the woods, the fens and the vales. Gather them: food and a mandrake root or two. If you are hurt, a leaf of it closes some of the wound |
 | **A VEIN OF ORE** | in the crags, the ash and the moors. Dig it out: four to six ore (more further out), an ember or two, and sometimes crystal |
-| **A RUNESTONE** | it flickers. Lay a hand on it: fifteen essence, and one of three boons: quick feet for forty seconds, the country about it on your map, or your wounds closed |
-| **A CURSED SHRINE** | an idol among guttering candles. Cleanse it and its shades come up out of the ground. Put them down: twenty essence, two ember, and further out a relic. After dark it wakes by itself when you come near |
+| **A RUNESTONE** | it flickers. Lay a hand on it for one of three boons: quick feet for forty seconds, the country about it on your map, or your wounds closed |
+| **A CURSED SHRINE** | an idol among guttering candles. Cleanse it and its shades come up out of the ground. Put them down: two ember, and further out a relic. After dark it wakes by itself when you come near |
 | **AN AMBUSH CLEARING** | looks like nothing until you are in it. Then outlaws come out of the brush on both sides (husks, in the ash lands). Beaten, their stash is in the brush: iron, food and an ember |
 | **A TRAPPED TRAVELER** | free them. With a bed free at your fire they make for it, and are soon at the hearth; if every bed is taken, they give you what they carry. Either way they tell you of the nearest place you do not know yet. Wolves may come to the cries before you do |
 | **A SCOUTS' BIVOUAC** | a red tent and a fire by the road. Its scouts walk up the road as you come near: beat them and what they carried, and the map they were making, are yours. Get well away and they give it up |
@@ -911,7 +910,6 @@ Hold **E** at a heartwood oak, a silverleaf bush, a bog-iron pool, a nightshade 
 | **NIGHTSHADE EDGE** | 3 nightshade, 1 wraith essence, 4 iron | your blade strikes 12% harder |
 | **WISP LANTERNS** | 2 wraith essence, 1 runestone shard, 4 iron | the nights fall 22% lighter |
 | **RUNESTONE WARDS** | 4 runestone shards, 1 grimoire, 20 stone | gates and walls stand a third longer |
-| **GRIMOIRE STUDIES** | 2 grimoires, 4 ember | 20 more essence |
 | **THE OLD MASTERS' PLANS** | 2 lost blueprints, 10 planks | a building taken down gives back three quarters, and moving one costs nothing |
 | **BLACKSTEEL ARMS** | 3 blacksteel, 1 ember-heart, 10 iron | 15% harder blows and 5% more armour |
 | **EMBER-HEART HEARTHSTONE** | 2 ember-hearts, 2 relics | the fire eats 30% less wood |
@@ -922,7 +920,7 @@ Hold **E** at a heartwood oak, a silverleaf bush, a bog-iron pool, a nightshade 
 | **MANDRAKE SALVES** | 1 mandrake, 6 food | the town's salves mend 30% more |
 | **BLACKSTEEL HEADS** | 1 blacksteel, 6 iron (a forge must stand) | your soldiers strike 10% harder |
 
-Everything in the satchel is good for something from the day it is found. Point at a find, in **FINDS** or in the grimoire's satchel, and the last line of its tip says what it is for now (*now: fang collars, in FINDS (T)*), or what its first use waits for (*next: fur cloaks: needs a BLOOMERY*). When a find first goes into the satchel, the line that says so names what it goes into and where: *It goes into fang collars: THE TOWN, FINDS (T).*
+Everything in the satchel is good for something from the day it is found. Point at a find in **FINDS** and the last line of its tip says what it is for now (*now: fang collars, in FINDS (T)*), or what its first use waits for (*next: fur cloaks: needs a BLOOMERY*). When a find first goes into the satchel, the line that says so names what it goes into and where: *It goes into fang collars: THE TOWN, FINDS (T).*
 
 ### The pack mule
 
@@ -1327,7 +1325,7 @@ The whole of it works under a finger, held either way up.
 - **The stick** at the left walks you, with **RUN** and **ROLL** beside it. At the right are **STRIKE** and **GUARD**, and **USE** for whatever you stand by. You strike at the nearest enemy, or the way you are walking.
 - **ORDERS** stands by your thumb while you have soldiers. **Hold** it and the wheel of orders opens there: slide toward an order and let go, and it is given (to the squads you chose, or to all). Let go where you came down and nothing is given. **Tap** it instead and the orders open in the middle of the screen, a button each, to be touched; tap it again to put them away.
 - The pills down the left edge: **POT** (a fire pot, while you carry one), **HEAL** (a salve), **STONE** (a stone at the nearest foe) and **MENU**.
-- Under the map, two by two: **COMMAND**, **LEDGER** (the ledger, at the tab last open), **TABLE** (the war table) and **REALM**.
+- Under the map, pictures only: the ledger (at the tab last open), the war table, the realm, and the command view once you have soldiers.
 - **WHICH?** Everything on the screen answers a finger anywhere over a fingertip's size about it (44 points each way), however small it is drawn. Where two or more things lie closer together than that (the stores along the top, a close-set list), a touch between them asks **WHICH?**, each named on a row of its own a finger can hit. Touch the one you meant, or anywhere off the card for none of them. The day waits while it asks.
 - The stores along the top wrap onto a second row when the screen is held upright. Touch one for the stores in the ledger.
 - A scroll across the middle (the town's name, a raid seen off) stands under the cards at the top, never across the task or the map, and the news waits until it has gone.

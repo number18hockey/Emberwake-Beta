@@ -28,7 +28,7 @@ Object.assign(HMATW, {
 // ---------------- what each find is for ----------------
 // where a kind of use is made, as a line names it: the part of the ledger and its key ('FINDS (T)'); whole, with the
 // tab it is in ('THE TOWN, FINDS (T)')
-const hSatIn = (w, whole) => w === 'plan' ? 'BUILD' + hKeyAfter('build') + ', PLANS' : w === 'work' ? (whole ? 'THE TOWN, ' : '') + 'FINDS' + hKeyAfter('town') : (whole ? 'FORGE & MAGIC, ' : '') + w.toUpperCase() + hKeyAfter('forge');
+const hSatIn = (w, whole) => w === 'plan' ? 'BUILD' + hKeyAfter('build') + ', PLANS' : w === 'work' ? (whole ? 'THE TOWN, ' : '') + 'FINDS' + hKeyAfter('town') : (whole ? HFORGE_N + ', ' : '') + w.toUpperCase() + hKeyAfter('forge');
 // a lost blueprint can teach a plan now: plans are learned in this town, and BUILD names one to learn (98-craft.js)
 const hSatPlanOn = () => !HCRAFTS.all && !!HS.craft && hCraftShown('', false).length > 0;
 // the finds a spell may burn

@@ -214,7 +214,7 @@ def run(t, phone, labels):
     on = ledger('quests', 'keys'); t.js("LOOK()")
     K = t.js("hLedKeyRows().flatMap(g => g[1].map(r => r[1]))")
     m = t.js("MISS(%s)" % json.dumps(K))
-    t.check(sz + ': J > KEYS: what every key does is whole (%d of them), "strike: the third in a row is heavy" among them' % len(K), on[2] == 'keys' and len(K) >= 20 and not m and 'strike: the third in a row is heavy' in K, [on, m])
+    t.check(sz + ': J > KEYS: what every key (on a phone, every button) does is whole (%d of them), "strike: the third in a row is heavy" among them' % len(K), on[2] == 'keys' and len(K) >= (14 if phone else 20) and not m and 'strike: the third in a row is heavy' in K, [on, m])
     tips_of_cuts('J > KEYS')
     on = ledger('quests', 'tiers'); tips_of_cuts('QUESTS > TIERS')
     on = ledger('forge', 'brews')

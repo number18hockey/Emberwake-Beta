@@ -221,7 +221,7 @@ function hBtn(c, x, y, w, h, label, fn, o = {}) {
   const col = off ? HUI.mute : main || (o.flat && on) ? '#fff1c8' : hv || on ? HUI.gold : danger ? '#ffb0a6' : (o.col || HUI.text);
   if (o.left) drawText(c, s, x + 4 + ix, y + round((h - 8 * sc) / 2), col, sc); else textC(c, s, x + (w + ix - kw) / 2, y + round((h - 8 * sc) / 2), col, sc, drawText);
   if (!off) hit(x, y, w, h, fn, false, o.tag || 'btn:' + label); else hTipOff(x, y, w, h);   // (6.4: a greyed button takes no press, but a tip must still not lie over it)
-  if (over && (o.tip || (off && o.why))) TOWN.tip = o.tip ? (off && o.why && !o.tip.some(l => l && l[0] === o.why) ? [...o.tip, [o.why, HUI.bad]] : o.tip) : [[label, HUI.mute], [o.why, HUI.bad]];   // (6.4: the reason once, not again where the tip already gives it)
+  if (over && (o.tip || (off && o.why))) TOWN.tip = !off || !o.why ? o.tip : [...(o.tip || [[label, HUI.mute]]).filter(l => l && l[0] !== o.why), [o.why, HUI.bad, HUI_IC.lock, 1]];   // (6.4: the reason once, not again where the tip already gives it. The 1: it is the line that is shown, hTipDraw)
   if (over && o.cost) hNeedOn(o.cost);   // (cost: its price, marked along the top bar while the pointer is on it)
   return hv;
 }
@@ -253,16 +253,18 @@ function hPips(c, x, y, n, lit, col = HUI.gold, o = {}) {
   return n * (s + gap) - gap;
 }
 // ---------------- what is under the pointer ----------------
-// lines: [text, colour, picture?]. Only the first, the name, is shown: what a thing is for is left to be found out (63-calm.js)
+// lines: [text, colour, picture?, first?]. Only one is shown: the first, the name, since what a thing is for is left to be
+// found out (63-calm.js); or, where the name can be read already (on the button, on the row, in hand), the one marked with
+// a 1: why it cannot be done now, or what a soldier's rank has taught them
 // (on a touch screen, only while a finger is down: a lifted finger leaves the pointer where it was. 6.4: nothing once the
 // pointer has left the page, and no line twice. 6.6: no raw number. A line wider than the tip may be goes onto two: in a
 // panel no wider than the thing pointed at (or tipMinW), so that it can stand in that thing's own column)
 function hTipDraw(c, lines) {
-  if (!lines || !lines.length || mouse.out || (mobileDevice && !mouse.held)) return; lines = lines.filter(Boolean).slice(0, 1); if (!lines.length) return; const U = hTipUnder(), T = BALANCE_CONFIG.readable;
+  if (!lines || !lines.length || mouse.out || (mobileDevice && !mouse.held)) return; lines = lines.filter(Boolean); const why = lines.find(l => l[3]); lines = why ? [why] : lines.slice(0, 1); if (!lines.length) return; const U = hTipUnder(), T = BALANCE_CONFIG.readable;
   const B = TOWN.tipBox, inB = B && mouse.ux >= B.x && mouse.ux < B.x + B.w && mouse.uy >= B.y && mouse.uy < B.y + B.h, mw = min(VS.uw - 24, inB && U.E ? max(U.E.w, T.tipMinW) - 12 : 1e9);
-  lines = lines.filter((l, i) => l && (!l[0] || lines.findIndex(m => m && m[0] === l[0]) === i)).flatMap((l, i) => { const s = hNumTidy(String(l[0])); return i && textW(s) > mw ? wrapText(s, mw).map((q, j) => [q, l[1], j ? null : l[2]]) : [[s, l[1], l[2]]]; });
+  lines = lines.filter((l, i) => l && (!l[0] || lines.findIndex(m => m && m[0] === l[0]) === i)).flatMap((l, i) => { const s = hNumTidy(String(l[0])), lw = why ? min(mw, T.tipWhyW) : mw; return (i || why) && textW(s) > lw ? wrapText(s, lw).map((q, j) => [q, l[1], j ? null : l[2]]) : [[s, l[1], l[2]]]; });
   let w = 0; for (const l of lines) w = max(w, textW(l[0]) + (l[2] ? l[2].width + 3 : 0)); w += 12;
-  const two = lines.length > 1, h = lines.length * 9 + 9 + (two ? 4 : 0), [x, y] = hTipPlace(w, h, U); TOWN.tipAt = [x, y, w, h];
+  const two = lines.length > 1 && !why, h = lines.length * 9 + 9 + (two ? 4 : 0), [x, y] = hTipPlace(w, h, U); TOWN.tipAt = [x, y, w, h];
   hPlate(c, x, y, w, h, 'tip');
   lines.forEach((l, i) => { const ty = y + 5 + i * 9 + (i && two ? 4 : 0); let tx = x + 6; if (l[2]) { c.drawImage(l[2], tx, ty); tx += l[2].width + 3; } (i ? drawText : textS)(c, l[0], tx, ty, l[1] || HUI.text); });
   if (two) { c.fillStyle = 'rgba(233,220,192,.14)'; c.fillRect(x + 5, y + 15, w - 10, 1); }

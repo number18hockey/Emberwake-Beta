@@ -377,14 +377,14 @@ function hWheelOpen(tap) {
   A.wheel = { t: 0, ux: clamp(mouse.x / VS.ui, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(mouse.y / VS.ui, 60, VS.uh - 60), ox: mouse.x / VS.ui, oy: mouse.y / VS.ui, wx: TOWN.mx, wy: TOWN.my, foe: hFoeAt(TOWN.mx, TOWN.my, 48), pick: -1 }; sfx('ui'); return true;
 }
 function hWheelPick(W = HARMY.wheel) { if (W.tap) return -1; if (!W.thumb && W.ox !== undefined && hypot(mouse.x / VS.ui - W.ox, mouse.y / VS.ui - W.oy) < 6) return -1; const dx = mouse.x / VS.ui - (W.thumb ? W.ox : W.ux), dy = mouse.y / VS.ui - (W.thumb ? W.oy : W.uy); if (hypot(dx, dy) < (W.thumb ? BALANCE_CONFIG.touch.thumbDead : 10)) return -1; return ((round((atan2(dy, dx) + PI / 2) / (PI / 4)) % 8) + 8) % 8; }
-function hWheelClose(cancel) { const A = HARMY, W = A.wheel; A.wheel = null; if (!W || cancel) return; hWheelDo(W, hWheelPick(W)); }
+function hWheelClose(cancel) { const A = HARMY, W = A.wheel; A.wheel = null; if (!W || cancel) return; hWhyTry(() => hWheelDo(W, hWheelPick(W))); }
 function hWheelDo(W, k) {
   const A = HARMY, c = HU.cmd, o = k < 0 ? '' : HWHEEL[k][1];
   if (W.thumb && k < 0) { if (W.t < BALANCE_CONFIG.touch.thumbTap) hWheelOpen(true); return; }   // (7.2: the thumb lifted where it came down: soon, a tap, and the orders open to be touched; later, nothing)
   if (W.t < 15 && !W.tap && !W.thumb) { A.hintT = HU.t + 90; return; }   // (1.11: Q let go within 250 ms is a tap, whatever the mouse did: it only shows the hint, 65-orders.js)
   if (!c) return;
   if (!o) { sfx('deny'); hPopAt(c.x, c.y - 34, 'NO ORDER', '#b9bdd0'); return; }   // (4.6: let go in the middle, it says so)
-  if ((o === 'charge' || o === 'focus') && !hAlive(W.foe)) { sfx('deny'); hPopAt(c.x, c.y - 34, 'NO FOE POINTED AT', '#ff9a8a'); A.foeT = HU.t + 150; return; }   // (both want a foe under the mouse as Q goes down: the hint says so, 65-orders.js)
+  if ((o === 'charge' || o === 'focus') && !hAlive(W.foe)) { sfx('deny'); hWhyHeard(W.tap || W.thumb ? 'no foe near enough' : 'no foe under the pointer'); hPopAt(c.x, c.y - 34, 'NO FOE POINTED AT', '#ff9a8a'); A.foeT = HU.t + 150; return; }   // (both want a foe under the mouse as Q goes down: the hint says so, 65-orders.js)
   if (o === 'rally') hRally();
   else if (o === 'focus') { if (hAlive(W.foe)) { hOrder('focus', 0, 0, W.foe); W.foe.mark = HU.t + 600; W.foe.calm = 0; hPopAt(W.foe.x, W.foe.y - 28, 'MARKED', '#ff6b6b'); } else sfx('deny'); }
   else if (o === 'hold') { const here = k < 0 || W.tap || W.thumb; hOrder('hold', here ? c.x + cos(c.ang) * 26 : W.wx, here ? c.y + sin(c.ang) * 26 : W.wy); }
@@ -394,7 +394,7 @@ function hArmyKey(k) {
   const A = HARMY; if (!HS || !A.q.length) return false;
   if (k.startsWith('Digit') && k !== 'Digit5' && !UI.open) { const n = +k[5]; if (n >= 1 && n <= 4 && A.q[n - 1].n) { if (hShiftOn()) hSelAdd(n - 1); else { A.sel = A.sel === 1 << (n - 1) ? 15 : 1 << (n - 1); sfx('ui'); } } else if (n === 0) { A.sel = 15; sfx('ui'); } pressed[k] = false; return true; }
   if (A.wheel && k === 'Escape') { A.wheel = null; pressed[k] = false; return true; }
-  if (k === HKEY.orders && !UI.open && !TOWN.cmdv) { hWheelOpen(); return true; }
+  if (k === HKEY.orders && !UI.open && !TOWN.cmdv) { if (!hCmdNone()) hWheelOpen(); return true; }
   return false;
 }
 const hWheelOn = () => !!HARMY.wheel;
@@ -615,9 +615,9 @@ function hBookArmy(c, x, y, w, h) {
   // what rank teaches: each arm's art at veteran (pale), and at champion (gold)
   if (ry + 22 > y + h) return;   // (8.2: on a narrow page under the TRAIN row, there may be no room left for it)
   const cols = two ? 1 : 2, cw = floor((rw - (cols - 1) * 6) / cols), rows = ceil(HCLS_K.length / cols);
-  // (8.2: with no room for every arm's row, nothing is left out unsaid: the head alone, and the whole of it in its tip)
-  if (ry + 13 + rows * (two ? 9 : 10) > y + h) { hHead(c, rx, ry + 1, rw, 'WHAT RANK TEACHES', HUI.gold, mobileDevice ? 'touch here' : 'point here');
-    if (inR(rx, ry, rw, 12)) TOWN.tip = [['WHAT RANK TEACHES', HUI.gold, HUI_IC.star], ...HCLS_K.map(k => [HCLS[k].n + ': ' + HPERK[k][0][0].toLowerCase() + ' at veteran, ' + HPERK[k][1][0].toLowerCase() + ' at champion', HUI.paper])]; return; }
+  // (with no room for every arm's row it is left out: a head with nothing under it says nothing. A soldier's own row has
+  // what their rank has taught them)
+  if (ry + 13 + rows * (two ? 9 : 10) > y + h) return;
   hHead(c, rx, ry + 1, rw, 'WHAT RANK TEACHES'); ry += 13;
   const rh = two ? max(9, min(12, floor((y + h - ry) / rows))) : 10;
   HCLS_K.forEach((k, j) => {
@@ -682,7 +682,8 @@ function hArmyRoll(c, x, y, w, h) {
     const yy = y + i * 12, u = a.u, k = hAbed(a) ? 0 : u && hAlive(u) ? u.hp / u.maxhp : a.hp; if (i & 1) { c.fillStyle = 'rgba(255,236,200,.035)'; c.fillRect(x + 6, yy - 2, w - 12, 12); }
     const r = hRankOf(a); c.fillStyle = HCLS[a.c].pip; c.fillRect(x + 9, yy, 2, 7); drawText(c, a.n, x + 14, yy, HUI.gold); drawText(c, HRANK[r].toLowerCase() + ' ' + HCLS[a.c].n.toLowerCase(), x + 66, yy, HCLS[a.c].pip);
     if (r >= 2) { c.fillStyle = r > 2 ? HUI.gold : '#d8dce8'; c.fillRect(x + 61, yy + 1, 3, 1); c.fillRect(x + 62, yy + 2, 1, 1); if (r > 2) { c.fillRect(x + 61, yy + 4, 3, 1); c.fillRect(x + 62, yy + 5, 1, 1); } }
-    if (inR(x + 6, yy - 2, w - 92, 12)) { const P = HPERK[a.c], nx = HRANK_XP[r + 1]; TOWN.tip = [[a.n.toUpperCase() + ', ' + HRANK[r].toLowerCase() + ' ' + HCLS[a.c].n.toLowerCase(), HCLS[a.c].pip, HUI_IC.sword], [a.k + (a.k === 1 ? ' kill' : ' kills') + ', Squad ' + HSQ[a.sq].n + ' (drill ' + HDRILL_RN[hDrillOf(a.sq)] + ')', HUI.paper], ...hPerkOf(a).map(q => [q[0].toLowerCase() + ': ' + q[1], HUI.gold]), ...(nx ? [[HRANK[r + 1].toLowerCase() + ' at ' + nx + ' (now ' + floor(a.xp) + ')' + (r + 1 >= 2 ? ': ' + P[r - 1][0].toLowerCase() : ''), HUI.dim]] : [])]; }
+    // (their name, rank and kills are on the row; the one line of its tip is what their rank has taught them: hTipDraw)
+    if (inR(x + 6, yy - 2, w - 92, 12)) { const P = HPERK[a.c], nx = HRANK_XP[r + 1]; TOWN.tip = [[a.n.toUpperCase() + ', ' + HRANK[r].toLowerCase() + ' ' + HCLS[a.c].n.toLowerCase(), HCLS[a.c].pip, HUI_IC.sword], [a.k + (a.k === 1 ? ' kill' : ' kills') + ', Squad ' + HSQ[a.sq].n + ' (drill ' + HDRILL_RN[hDrillOf(a.sq)] + ')', HUI.paper], ...(r >= 2 ? [[hPerkOf(a).map(q => q[0].toLowerCase() + ': ' + q[1]).join('; '), HUI.gold, null, 1]] : []), ...(nx ? [[HRANK[r + 1].toLowerCase() + ' at ' + nx + ' (now ' + floor(a.xp) + ')' + (r + 1 >= 2 ? ': ' + P[r - 1][0].toLowerCase() : ''), HUI.dim]] : [])]; }
     drawText(c, a.dn ? 'DOWN' : a.w > 0 ? 'wounded' : a.tr > 0 && a.wk ? 'on the way' : a.tr > 0 ? 'training ' + ceil(a.tr / 60) + 's' : a.aw ? 'away' : a.k + (a.k === 1 ? ' kill' : ' kills'), x + 150, yy, hAbed(a) ? HUI.bad : a.tr > 0 ? '#8ff5e6' : HUI.dim); hBar(c, x + 204, yy + 2, 26, 3, k, k < .35 ? '#ff6b6b' : '#7ddc6f', { dark: '#3a6a35' });
     for (let s = 0; s < 3; s++) hBtn(c, x + w - 78 + s * 16, yy - 2, 15, 11, HSQ[s].n, () => { if (a.aw) { sfx('deny'); return; } a.sq = s; sfx('ui'); hDirty(); }, { on: a.sq === s, col: HSQ[s].col, tag: 'btn:' + HSQ[s].n });
     hBtn(c, x + w - 28, yy - 2, 20, 11, 'OUT', () => hDismiss(a), { danger: 1, tip: [['SEND ' + a.n.toUpperCase() + ' HOME', HUI.bad], ['they lay down arms and go back to the work of the town', HUI.dim]] });

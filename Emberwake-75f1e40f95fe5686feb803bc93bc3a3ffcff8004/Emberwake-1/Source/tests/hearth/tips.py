@@ -3,8 +3,8 @@
 #   in turn (the greyed ones too): its tip never lies over the pointer or the thing pointed at, nor over any button or row
 #   in another column (the next column is being read), nor over the row under it in its own (read next); BUILD opens with no
 #   tip left from where the pointer happened to rest; the hearth's SALVE tip leaves its RAISE row clear;
-# - no line of any tip is written twice, and a tip is its name alone (the drill yard's greyed TRAIN buttons: the reason is
-#   not written, kept plain: 63-calm.js);
+# - no line of any tip is written twice, and a tip is its name alone, or for something greyed the one line of why not (the
+#   drill yard's TRAIN buttons, whose names are on them: 20-ui.js hTipDraw; tests/hearth/plain.py);
 # - a tip is gone once the pointer has left the page;
 # - a building in hand: its NOT HERE / PUT IT HERE stands clear of the warden and of the hearth's E;
 # - with the order wheel up (Q held) and with the ledger open, the pointer on a building out in the world brings up no
@@ -131,7 +131,7 @@ t.js("HS.folk = HS.folk.filter(f => f.job || f.out); render(1); render(1)")   # 
 whys = t.js("HCLS_K.map(k => [k, hTrainWhy(k)])")
 t.check('and in it, MEDIC wants a healer and the others someone to train', any(w[1].startswith("needs a HEALER'S HUT (BUILD: ") for w in whys) and any(w[1].startswith('nobody to train') for w in whys), whys)
 sweep("the drill yard's card", t.js("TOWN.tipBox ? [TOWN.tipBox.x, TOWN.tipBox.y, TOWN.tipBox.w, TOWN.tipBox.h] : [0, 0, 1, 1]"), skip=SKIP)
-# (each TRAIN button in turn, greyed: its tip is its name alone, the reason not written)
+# (each TRAIN button in turn, greyed: its name is on it, and its tip is the reason and nothing else)
 said = []
 t.js("render(1); render(1)")
 offs = t.js("HTIP.f === HITS ? HTIP.off.map(q => [q.x + q.w / 2, q.y + q.h / 2]) : []")
@@ -140,7 +140,7 @@ for x, y in offs:
     if F: said.append(F['lines'])
 whyl = sorted(set(w[1] for w in whys if w[1]))
 J = [' '.join(L) for L in said]   # (8.3: a reason with its price is long, and the tip wraps it: its lines are read as one)
-t.check("each greyed TRAIN button's tip is its name alone (kept plain): not " + ' / '.join(whyl), len(said) >= 2 and all(len(L) == 1 for L in said) and not any(any(w in j for w in whyl) for j in J), said[:4])
+t.check("each greyed TRAIN button's tip is why not, and nothing else: " + ' / '.join(whyl), len(said) >= 2 and all(j in whyl for j in J), said[:4])
 t.shot('hearth_tips_drill.png')
 t.key('Escape'); t.step(2); t.js("TOWN.sel = null"); t.step(2)
 
@@ -171,7 +171,8 @@ t.key('Escape'); t.step(2)
 t.check('Escape puts it away', not t.js("!!TOWN.place") and not t.js("UI.open"), [t.js("!!TOWN.place"), t.js("UI.open")])
 
 # ---------------- the wheel and the ledger: no world tip over them ----------------
-# (a building of the town out beside where the ledger stands: the warden a little along the street, so it shows there)
+# (a building of the town out beside where the ledger stands: the warden a little along the street, so it shows there; one
+# that no card of the news lies over just then, for the pointer would be on the card)
 t.pg.mouse.move(3, 3)
 spot = None
 for d in [0, 60, 120, 180, -60, -120, -180, 240, -240]:
@@ -179,7 +180,7 @@ for d in [0, 60, 120, 180, -60, -120, -180, 240, -240]:
     t.key('KeyB'); t.step(2); t.js("render(1); render(1)")
     L = t.js("[TOWN.tipBox.x, TOWN.tipBox.x + TOWN.tipBox.w]"); t.key('Escape'); t.step(2)
     spot = t.js("""(([l, r]) => { for (const k in HS.lots) { const R = hLotRect(k), a = SCR(R[0], R[1]), b = SCR(R[0] + R[2], R[1] + R[3]), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
-      for (const x of [a[0] + 3, b[0] - 3, cx]) if ((x < l - 6 || x > r + 6) && x > 4 && x < VS.uw - 4 && cy > 40 && cy < VS.uh - 60) return [k, x, cy]; } return null; })""" + "(%s)" % json.dumps(L))
+      for (const x of [a[0] + 3, b[0] - 3, cx]) if ((x < l - 6 || x > r + 6) && x > 4 && x < VS.uw - 4 && cy > 40 && cy < VS.uh - 60 && !HITS.some(h => h.w * h.h < VS.uw * VS.uh / 2 && x >= h.x && x < h.x + h.w && cy >= h.y && cy < h.y + h.h)) return [k, x, cy]; } return null; })""" + "(%s)" % json.dumps(L))
     if spot: break
 tip0 = None
 if spot:

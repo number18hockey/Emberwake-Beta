@@ -5,13 +5,13 @@
 # opens by its key (B T K J, M the map).
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
-from hearth import Town, ON_TITLE, open_town
+from hearth import Town, ON_TITLE, load_again, open_town
 
 t = Town(size=(1280, 720))
 t.check('the page carries its own flame as its icon', t.js("!!document.querySelector('link[rel=icon]') && document.querySelector('link[rel=icon]').href.startsWith('data:image/svg+xml')"), t.js("document.querySelector('link[rel=icon]') && document.querySelector('link[rel=icon]').href.slice(0, 40)"))
 # back to the title, a town now kept
 t.js("G.dirty = true; saveWorld(true)"); t.pg.wait_for_timeout(600)
-t.pg.reload(); t.pg.wait_for_function(ON_TITLE, timeout=60000); t.js("render(1); render(1)")
+load_again(t.pg); t.pg.wait_for_function(ON_TITLE, timeout=60000); t.js("render(1); render(1)")
 tags = t.js("HITS.filter(h => h.tag).map(h => h.tag)")
 t.check('with a town kept, the HEARTH board offers CONTINUE with the day, NEW TOWN and YOUR TOWNS', any(x.startswith('btn:CONTINUE: DAY') for x in tags) and 'btn:NEW TOWN' in tags and 'btn:YOUR TOWNS' in tags, tags)
 # (a town is truly shared now: PLAY TOGETHER is on the title, JOIN A FRIEND and HOST A WORLD on a board of their own)

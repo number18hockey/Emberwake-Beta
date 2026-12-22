@@ -6,8 +6,8 @@
 #   - a task out of view: no arrow points the way to it, nor are there words of one (kept plain: 63-calm.js)
 #   - a border brazier in hand: the plate of its buttons stands under the marks of what its price takes from each store,
 #     never over them, and its TURN button says TURN whole
-#   - THE ARMY (K) with its TRAIN row: WHAT RANK TEACHES shows every arm, or, with no room for them all, says to point
-#     at it, and its tip has all six (no arm left out unsaid)
+#   - THE ARMY (K) with its TRAIN row: WHAT RANK TEACHES shows every arm, or, with no room for them all, is left out: no
+#     arm by half, and no head with nothing under it (a soldier's own row says what their rank has taught them)
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'helpers'))
 from hearth import Town
@@ -119,7 +119,7 @@ t.check('its TURN button says TURN whole', pl['turn'] and 'TURN' in said and not
 t.shot('hearth_clear_place.png')
 t.key('Escape'); t.step(5)
 
-# ---------------- THE ARMY: what rank teaches, every arm or said where ----------------
+# ---------------- THE ARMY: what rank teaches, every arm or none ----------------
 t.js("(() => { for (let i = 0; i < 4; i++) hFolkCome(); return 1; })()"); t.step(10)
 t.key('k'); t.step(5); t.look()
 t.check('THE ARMY is open at SQUADS, with its TRAIN row', t.js("UI.open") is not None and any(q[0].startswith('btn:train ') for q in t.tags()), [t.js("UI.open"), [q[0] for q in t.tags() if 'train' in q[0]][:8]])
@@ -127,12 +127,6 @@ head = t.js("""(() => { const k = hHead; let at = null; hHead = function (c, x, 
 arts = t.js("HCLS_K.map(k => HPERK[k][0][0].toLowerCase())")
 said = t.js(DRAWN)
 shown = [a for a in arts if a in said]
-if head and head[3]:
-    t.js("""(() => { const r = cv.getBoundingClientRect(), k = r.width / cv.width; window.__pg = [r.left + (%d + 20) * VS.ui * k, r.top + (%d + 5) * VS.ui * k]; return 1; })()""" % (head[0], head[1]))
-    p = t.js("window.__pg"); t.pg.mouse.move(p[0], p[1]); t.js("render(1); render(1); 0")
-    tip = ' '.join(str(l[0]) for l in (t.js("TOWN.tip") or []))
-    t.check('no room for every arm: the head says to point at it (%s), no arm drawn in part, and its tip has all six' % head[3], not shown and all(a in tip for a in arts), [head, shown, tip[:300]])
-else:
-    t.check('every arm of WHAT RANK TEACHES is shown (%d of %d)' % (len(shown), len(arts)), head is not None and len(shown) == len(arts), [head, shown])
+t.check('WHAT RANK TEACHES shows every arm (%d of %d), or is left out whole where there is no room' % (len(shown), len(arts)), len(shown) == len(arts) if head else not shown and 'WHAT RANK TEACHES' not in said, [head, shown])
 t.shot('hearth_clear_army.png')
 t.done()

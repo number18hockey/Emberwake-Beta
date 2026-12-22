@@ -222,9 +222,9 @@ const pwheel = () => kb('wheel', 'slide');
 // ---------------- THE PAUSE PANEL: THE WORLD HELD STILL ----------------
 // The actions (THE WORLD card) beside a card of tabs: SETTINGS, KEYS (TOUCH on a phone) and THIS WORLD (its traits).
 // A phone held upright gets one card: the actions two by two over the tabs, all of it scrolling over a pinned foot.
-// a touch screen has no C key: the forms codex opens from here
+// a touch screen has no C key: the forms codex opens from here (the old game's moves: the Hearth has none of them)
 function pauseBooks(L, A) {
-  if (!KIT.T) return;
+  if (!KIT.T || WORLD.hearth) return;
   L.push({ l: 'FORMS', fn: () => toggleUI('codex') });
 }
 function pauseActs(A) {
@@ -259,6 +259,7 @@ function pauseActs(A) {
 const pauseSets = A => settingRows(A);
 // the keys (on a touch screen, the buttons) as [key, what it does]
 function pauseKeys(A) {
+  if (pauseTown()) return hLedKeyRows().flatMap(([hd, rows]) => [['', hd], ...rows]);   // (the Hearth's own, as QUESTS > KEYS has them: 16-hearth/35-ledger.js)
   const simple = SETTINGS.combat === 'simple', aim = simple ? 'aim up to launch, aim down or hold S for low blows; click a creature to punch it, whatever you hold' : 'where you aim, the keys you hold, the air and the cursor\'s distance change the attack';
   const beat = ['the beat', 'strike again on the GLINT; five in time is DRUMFIRE.'];
   if (KIT.T) return [['stick', 'walk; push down to drop through bridges'], ['JUMP', 'jump'], ['DASH', 'dodge'], ['LIGHT', 'a light blow'], ['HEAVY', 'a heavy blow'], beat,

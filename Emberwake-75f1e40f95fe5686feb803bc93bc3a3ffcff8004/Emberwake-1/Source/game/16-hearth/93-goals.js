@@ -252,7 +252,7 @@ const HGOAL = [
   ['beacon', () => HS.fire < 4 ? hGoF('RAISE A ' + HFIRE[4].n, 'ember glows in shards out in the wild') : null],
   ['stoneworks', () => hGoB('stoneworks', 'BUILD', 'two stone make a dressed block. stone houses and the high fires want blocks')],
   ['tier3', () => !hTech('steel') && !HS.res && hTierLv() < 3 ? hGoalTier() : null],   // (what is in the second column wants a village)
-  ['steel', () => hTech('steel') ? null : { t: 'LEARN STEELMAKING', s: hBook() + ': in the tree of the forge and witchcraft. the council can learn it in a village', n: HS.res && HS.res.id === 'steel' ? round(HS.res.p * 100) : 0, of: 100, cl: 'learned' }],
+  ['steel', () => hTech('steel') ? null : { t: 'LEARN STEELMAKING', s: hBook() + ': in the tree of the forge. the council can learn it in a village', n: HS.res && HS.res.id === 'steel' ? round(HS.res.p * 100) : 0, of: 100, cl: 'learned' }],
   ['temper', () => (HS.made.steel || 0) >= 1 ? null : { t: 'TEMPER STEEL', s: 'have ' + hNmStep('forge', 3) + ', give it hands, and set it to TEMPER STEEL' }],
   ['high', () => HS.fire < 5 ? hGoF('RAISE A ' + HFIRE[5].n, hFireLad(5).toLowerCase() + ': wants planks and blocks, and ' + hNmA(hNm('council')).toLowerCase() + ' in the town') : null],
   ['tier', () => hGoalTier()],   // (from here on, the next step of the town; then the deeds)
@@ -319,7 +319,7 @@ function hGoalSalve() {
 // (explore) the runic shrine
 function hGoalShrine() {
   const p = hSanctAt('runes'); if (!p || HS.sanct.runes) return null;
-  return { t: 'KNEEL AT THE RUNIC SHRINE', s: 'old stones stand ' + hWay(p.x, p.y) + ' of the fire, cut with runes. kneel there: hold ' + hKeyE() + '. what is cut in them is worth knowing', at: [p.x, p.y], hint: 'the shrine lies ' + hWay(p.x, p.y) + ' of the fire' };
+  return { t: 'KNEEL AT THE RUNIC SHRINE', s: 'old stones stand ' + hWay(p.x, p.y) + ' of the fire, cut with runes. kneel there: hold ' + hKeyE() + '. ' + (HSPELL_ON ? 'what is cut in them is worth knowing' : 'they close your wounds, once a day'), at: [p.x, p.y], hint: 'the shrine lies ' + hWay(p.x, p.y) + ' of the fire' };
 }
 // (make) the first weapon
 function hGoalSword() {

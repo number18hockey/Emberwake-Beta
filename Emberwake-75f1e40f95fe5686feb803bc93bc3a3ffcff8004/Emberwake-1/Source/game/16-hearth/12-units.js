@@ -305,8 +305,10 @@ function hProjTick() {
 }
 // a fire pot bursts: everyone near is burned, and the ground burns a while
 function hFireBurst(x, y, from) {
+  const w = hTreePot(from, 'runes', 'wide'), R = 34 * w, dmg = 26 * hTreePot(from, 'hexes', 'hard'), burn = round(120 * hTreePot(from, 'runes', 'long'));   // (what the council has learned of them: 46-trees.js)
+  if (w > 1) hFx('ring', x, y, { life: 18, r: R, col: '#ff8a3d' });
   hFx('burst', x, y, { life: 26 }); sfx('boom', 80); G.shake = max(G.shake, 3); hSiegeFire(x, y);   // (on a stronghold's barracks: they burn. 51-siege.js)
-  hNear(x, y, 40, o => { if (!hAlive(o) || o.team === (from ? from.team : -1)) return; const d = hypot(o.x - x, o.y - y); if (d < 34) { hHit(null, o, 26 * (1 - d / 60), { kit: { kb: 2.5, heavy: 1 }, arrow: 1, ang: atan2(o.y - y, o.x - x) }); o.mor -= 12; hStatus(o, 'burn', 120, from, { bd: 3 }); } });   // (and they burn: a cursed foe, or one in pitch, goes up)
+  hNear(x, y, R + 6, o => { if (!hAlive(o) || o.team === (from ? from.team : -1)) return; const d = hypot(o.x - x, o.y - y); if (d < R) { hHit(null, o, dmg * (1 - d / (60 * w)), { kit: { kb: 2.5, heavy: 1 }, arrow: 1, ang: atan2(o.y - y, o.x - x) }); o.mor -= 12; hStatus(o, 'burn', burn, from, { bd: 3 }); } });   // (and they burn: a cursed foe, or one in pitch, goes up)
 }
 // ---------------- nerve ----------------
 function hMorale(u) {

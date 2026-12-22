@@ -28,6 +28,9 @@ const HCRAFT = {
   council: { lost: 1 }, village: { deed: ['hamlet'], n: 'PAVING AND FENCES', a: 'paving, fences, benches and flowerbeds', d: 'Setts for the ground, fences and low walls, benches, flowerbeds, a banner: what makes a town a place to live in.' },
   stoneworks: { lost: 1 }, market: { lost: 1 }, tavern: { lost: 1 }, mill: { lost: 1 }, range: { lost: 1 }, apothecary: { lost: 1 }, stables: { lost: 1 }, spire: { deed: ['spells'] }, shrine: { deed: ['runes'] }
 };
+// (the witch's tower and the runic shrine are not built now, 28-witch.js HSPELL_ON, 35-ledger.js HLED_GRP: there is no plan
+// for either to ask for, work out or spend a lost blueprint on)
+if (!HSPELL_ON) { delete HCRAFT.spire; delete HCRAFT.shrine; }
 const hCraftName = key => HCRAFT[key] && HCRAFT[key].n ? HCRAFT[key].n : key === 'gate' ? HGATE[1].n : hNm(key);
 const hCraftA = key => HCRAFT[key] && HCRAFT[key].a ? HCRAFT[key].a : hNmA(hCraftName(key).toLowerCase());
 const hCraftFire = key => key === 'gate' ? 2 : key === 'village' ? 1 : HB[key] ? HB[key].fire : 1;

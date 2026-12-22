@@ -6,7 +6,8 @@
 //  page, under CONTROLS.
 //    UI SETTINGS   the cog by the map: point of view, field of view, quest popups, the map, sound, the frame cap and
 //                  the weather's blur. Kept in SETTINGS (06-combat/1-combat.js), so they hold from one visit to the next
-//    hCalmCorner   the map's own button (put it away, bring it back), the cog and the scroll, at the top right
+//    hCalmCorner   the map's own button (put it away, bring it back), the cog and the scroll, at the top right. The
+//                  scroll has a soft light about it until it has been read once (hManNew)
 //    HARDCORE      a new world is hardcore unless UNLIMITED lives are chosen as it is made, and that is never changed after
 //                  (HS.hard, 61-modes.js): one life, and when it ends the world is gone. A normal world wakes you by
 //                  the fire. Either way the end of a life is a screen of its own (hCalmDeath)
@@ -85,10 +86,15 @@ function hCalmCorner(c, mx, my, mw, mh, mapOn, box) {
   const I = hCalmIcons(), s = 15, gap = 3, y = mapOn ? my + mh + 6 : my;
   const B = [[mapOn ? I.hide : HUI_IC.map, () => { SETTINGS.hMap = !hMapOn(); saveSettings(); sfx('ui'); }, 'btn:map toggle'], [I.cog, () => hCalmShow('hset'), 'btn:ui settings'], [I.scroll, () => hCalmShow('hman'), 'btn:manual']];
   let x = mx + mw - B.length * (s + gap) + gap;
-  for (const q of B) { box(x, y, s, s); hBtn(c, x, y, s, s, '', q[1], { icon: q[0], tag: q[2] }); x += s + gap; }
+  for (const q of B) { box(x, y, s, s); if (q[2] === 'btn:manual') hManGlow(c, x, y, s, s); hBtn(c, x, y, s, s, '', q[1], { icon: q[0], tag: q[2] }); x += s + gap; }
   return y + s + 5;
 }
-function hCalmShow(k) { closeUI(); UI.open = k; UI.scroll = 0; sfx('ui'); }
+function hCalmShow(k) { closeUI(); UI.open = k; UI.scroll = 0; if (k === 'hman') hManSeen(); sfx('ui'); }
+// (the one thing on the screen that says how the game is played: until it has been read once, here or on the home page,
+// a soft light comes and goes about it. Nothing is written, and it never comes back)
+const hManNew = () => !SETTINGS.hMan;
+function hManSeen() { if (SETTINGS.hMan) return; SETTINGS.hMan = true; saveSettings(); }
+function hManGlow(c, x, y, w, h) { if (!hManNew()) return; const k = .5 + .5 * sin(performance.now() / 620); for (let i = 3; i > 0; i--) { c.fillStyle = 'rgba(255,196,96,' + ((.07 + .13 * k) * (4 - i) / 3).toFixed(3) + ')'; c.fillRect(x - 1 - i, y - 1 - i, w + 2 + i * 2, h + 2 + i * 2); } }
 function hCalmOpen() { return UI.open === 'hset' || UI.open === 'hman' || UI.open === 'hdead'; }
 
 // ---------------- the panels: settings, the manual, the end of a life ----------------
@@ -141,7 +147,7 @@ function hCalmDead(c, uw, uh) {
 function hCalmTitle(c, uw, uh) {
   const I = hCalmIcons(), by = uh - 22;
   button(c, 6, by, 72, 16, 'CONTROLS', () => { HCALM.ctl = 1; HCALM.man = 0; sfx('ui'); });
-  hBtn(c, 82, by, 16, 16, '', () => { HCALM.man = 1; HCALM.ctl = 0; sfx('ui'); }, { icon: I.scroll, tag: 'btn:manual' });
+  hManGlow(c, 82, by, 16, 16); hBtn(c, 82, by, 16, 16, '', () => { HCALM.man = 1; HCALM.ctl = 0; hManSeen(); sfx('ui'); }, { icon: I.scroll, tag: 'btn:manual' });
   if (!HCALM.ask && !HCALM.ctl && !HCALM.man) return;
   c.fillStyle = 'rgba(8,6,14,.6)'; c.fillRect(0, 0, uw, uh); hit(0, 0, uw, uh, () => { HCALM.ask = ''; HCALM.ctl = 0; HCALM.man = 0; sfx('ui'); });
   if (HCALM.ctl) { hCalmControls(c, uw, uh); return; }
