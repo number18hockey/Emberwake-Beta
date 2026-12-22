@@ -268,20 +268,18 @@ function hWildOwed() {
   }
 }
 function hWildTick() {
-  const c = HU.cmd, W = HS.witch, C = HC; if (!c || !C.wild || !W || HU.t % 15) return;
+  const c = HU.cmd, W = HS.witch, C = HC; if (!c || !C.wild || !W || HU.t % 15 || hCoGuest()) return;   // (a friend's game puts nobody out and finds nothing by itself: the host's does, round every warden. 99-abroad.js)
   let near = 0;
-  for (const p of C.wild) {
-    const d = hypot(p.x - c.x, p.y - c.y); if ((p.k === 'stones' || p.k === 'obelisk') && d < p.r + 70) near = 1;   // (essence fills twice as fast by the old stones)
-    if (!W.wild[p.id] && c.st !== 'down' && d < (p.k === 'cache' ? 40 : p.r + 110)) hWildFound(p);
-  }
+  for (const p of C.wild) if ((p.k === 'stones' || p.k === 'obelisk') && hypot(p.x - c.x, p.y - c.y) < p.r + 70) near = 1;   // (essence fills twice as fast by the old stones)
+  hCoEach(w => { if (w.st !== 'down') for (const p of C.wild) if (!W.wild[p.id] && hypot(p.x - w.x, p.y - w.y) < (p.k === 'cache' ? 40 : p.r + 110)) hWildFound(p); });
   HWITCH.near = near || hShrineNear(c); if (HU.t % 30) return;   // (and by the town's runic shrine: 36-buildings.js)
   // the keepers: out when you come near, put away again when you are far off (and never again, once they are beaten)
   for (const p of C.wild) {
-    if (!HWILD_KEEP[p.k]) continue; const V = HWILD.live[p.id]; let d = hypot(p.x - c.x, p.y - c.y);
+    if (!HWILD_KEEP[p.k]) continue; const V = HWILD.live[p.id]; let d = hCoLeast(p.x, p.y);
     if (!V) { if (d < 720 && (W.wild[p.id] | 0) < 2 && !W.wday[p.id]) hWildSpawn(p); continue; }
-    let left = 0; for (const u of V.units) if (!u.dead && !u.gone) { left++; d = min(d, hDist(u, c)); }
+    let left = 0; for (const u of V.units) if (!u.dead && !u.gone) { left++; d = min(d, hCoLeast(u.x, u.y)); }
     if (d > 1250) { hWildDespawn(p); continue; }
-    if (!left && V.n0) { delete HWILD.live[p.id]; if (p.k !== 'lair' && V.units.some(u => u.dead)) hWildCleared(p); }
+    if (!left && V.n0) { delete HWILD.live[p.id]; if (p.k !== 'lair' && V.units.some(u => u.dead)) hCoBy(p.x, p.y, () => hWildCleared(p)); }
   }
 }
 function hWildFound(p) {

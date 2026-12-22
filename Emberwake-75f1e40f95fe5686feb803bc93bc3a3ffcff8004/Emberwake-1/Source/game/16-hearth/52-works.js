@@ -140,7 +140,7 @@ function hOrdersLoad(S, d) {
   S.orders = Array.isArray(d) ? d.filter(o => o && typeof o.k === 'string' && typeof o.ref === 'string' && /^(gear|army|rune|brew)$/.test(o.k)).map(o => ({ k: o.k, ref: o.ref, n: String(o.n || o.ref), b: clamp(num(o.b, 0), 0, .99), secs: max(1, num(o.secs, 10)),
     c: Array.isArray(o.c) ? o.c.map(n => max(0, n | 0)) : [], rg: o.rg && typeof o.rg === 'object' ? o.rg : null, m: max(1, o.m | 0), army: o.army ? 1 : 0, at: typeof o.at === 'string' ? o.at : null, x: num(o.x, 0), y: num(o.y, 0) })) : [];
 }
-function hOrdersSave() { return hOrders().map(o => Object.assign({}, o, { b: r2(o.b), on: undefined })); }
+function hOrdersSave() { return hOrders().filter(o => !o.net).map(o => Object.assign({}, o, { b: r2(o.b), on: undefined })); }
 // where it is worked: a lot's key (the forge, or the hearth: '0p'), or a spot out in the country (a witch's cauldron)
 function hOrderKey(o) { if (hStation(o) !== 'brew') return hKindOn('forge') || '0p'; return o.at; }
 function hOrderRect(o) { const key = hOrderKey(o); return key ? hLotRect(key) : [o.x - 12, o.y - 26, 24, 26]; }
@@ -166,7 +166,7 @@ function hOrderLeft(o) { const k = hOrderPace(o); return k > 0 ? (1 - o.b) * o.s
 function hOrdersTick() {
   const L = hOrders(); if (!L.length) return; const seen = {};
   for (const o of L.slice()) {
-    const st = hStation(o); if (seen[st]) { o.on = 0; continue; } seen[st] = 1;
+    if (o.net) continue; const st = hStation(o); if (seen[st]) { o.on = 0; continue; } seen[st] = 1;   // (net: the host's forge has it in hand, 98-together.js)
     const k = hOrderPace(o); o.on = k > 0 ? 1 : 0; if (!k) continue;
     o.b += k / (o.secs * 60); if ((TOWN.t + o.secs) % BALANCE_CONFIG.work.spark === 0) hOrderKnock(o);
     if (o.b >= 1) hOrderDone(o);

@@ -158,7 +158,7 @@ function hRiftAsk(R) {
   L.push(['Sealed, it gives ' + [W.ember + ' ember', hResN(W.relics, 'relics'), W.blacksteel ? W.blacksteel + ' blacksteel' : '', W.heart ? 'an ember-heart crystal' : ''].filter(Boolean).join(', ') + '.', HUI.gold]);
   if (Q.keep && !h) L.push(['Fall, or walk out of it, and the waves you cleared stay cleared.', HUI.dim]);
   hAsk('THE RIFT, DEPTH ' + R.depth, HRIFT_COL, L, [['STEP IN', () => hRiftWake(R), false, '', 'btn:rift step in'], ['NOT YET', () => { R.no = 1; }, false, '', 'btn:rift not yet']]);
-  const A = TOWN.ask; A.rift = R; A.esc = () => { R.no = 1; }; A.ok = () => HS.endg.rift === R && R.st === 'open' && !!HU.cmd && HU.cmd.st !== 'down' && hRiftIn(R, HU.cmd, -12);
+  const A = TOWN.ask; A.rift = R; A.esc = () => { R.no = 1; }; A.ok = () => { const N = HS.endg.rift; return !!N && N.x === R.x && N.y === R.y && N.st === 'open' && !!HU.cmd && HU.cmd.st !== 'down' && hRiftIn(R, HU.cmd, -12); };   // (the same rift, by where it stands: in a friend's game the town is read in anew now and then)
 }
 // what is next, once one is sealed (the banner and the chronicle say it)
 const hRiftNextWords = depth => 'the next rift opens tomorrow, at depth ' + depth + ', somewhere in the far country (' + hKey('map') + ' will show it)';

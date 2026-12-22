@@ -23,7 +23,7 @@ python3 tests/together/relay.py           # or run a test by itself
 
 The runner flags a test that crashes or whose game page reports an error; read each test's lines to judge the rest.
 
-`helpers/harness.py` drives one window for the single-player tests, `helpers/hearth.py` drives the town for the tests in `hearth`, and `helpers/where.py` finds the game and the screenshots folder from wherever the project is. The old side-view test groups are archived and are not run; the current game opens directly on the Hearth.
+`helpers/harness.py` drives one window for the single-player tests, `helpers/hearth.py` drives the town for the tests in `hearth`, `helpers/wire.py` joins two or more pages of a shared town by a wire pumped by hand, and `helpers/where.py` finds the game and the screenshots folder from wherever the project is. The old side-view test groups are archived and are not run; the current game opens directly on the Hearth.
 
 ## The tests
 
@@ -76,6 +76,11 @@ The shared-world API and role permissions are covered by `python3 -m unittest so
 - `fallen.py` The fallen: a soldier's death card (deeds, days, where), the blow to the squad's and the town's heart, the markers in the burial ground, the roll; the red line under the raid banner; companions and the abed in the summary; a newcomer never taking a recent dead name; a promotion in a raid told after the report; the record kept through a save.
 - `director.py` The raid director: the gap and the stretched gap, rotation, no raid on a beaten army, a sack's rest and bounded fading gain, a crushing win cowing the rival, five beatings weakening them, the rest in days by trait, the breather, staggered truces that never end in a raid, a downed lord sitting out, one raid a night, the quiet moon eve, the first raid announced; a day and a half left to itself; the memory saved.
 - `terms.py` Terms: BURN by stealth (two scouts fair where TAKE is folly); the TERMS button on the war table (by its key) and its card (SUE FOR PEACE, ASK FOR TERMS with the odds, the game waiting), the rider's answer within the day, the cruel rival's counter-offer, the envoy queue delivering an earned peace once a raid is over, the sack's rest on the HUD, the House's help after a second sack.
+- `together.py` Two wardens in one town, in two real browsers joined by a game code through a broker on this machine: each sees the other walk; one store; a building paid for once; a foe shared, and blows both ways; GIVE and what comes back; CALL; a fallen friend raised; chat; the day at 1x; leaving and coming back with the same pack.
+- `together2.py` The same, with a raid on the town, what a friend takes from the land, the country kept alive round a friend who walked off, and a friend whose page is simply shut.
+- `together3.py` The same, in a town on its first day: a friend cuts wood, strikes the first spark and lays out a tent; the host's page is shut, and the friend is put back at the door with their pack kept.
+- `together4.py` What a friend does out in the country is done once, in the host's town: a camp's loot, waystones, braziers, banners, a sanctuary, the roadside, rifts, gates, the first fire, blueprints, arms. Quick, because `helpers/wire.py` joins the two pages by hand (no broker, no waiting). Parts can be named: `python3 tests/hearth/together4.py places wild road gates rift town`.
+- `cantconnect.py` PLAY TOGETHER where no message board answers, and where one does: the one line that says so, the grey code, TRY AGAIN, OPEN TO FRIENDS under the map, STOP HOSTING.
 
 ### playing
 

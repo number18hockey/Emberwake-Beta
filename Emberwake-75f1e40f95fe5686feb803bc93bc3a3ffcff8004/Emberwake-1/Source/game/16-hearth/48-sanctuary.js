@@ -269,10 +269,9 @@ function hSanctBless(p) {
 // ---------------- a tick of it ----------------
 // the palisade scouted: near enough to it to count its stakes (28-witch.js asks, with the old places)
 function hSanctTick() {
-  const S = HS, u = HU.cmd; if (!S || !S.sanct || !u || S.sanct.scout || HU.t % 20 || u.st === 'down') return;
+  const S = HS, u = HU.cmd; if (!S || !S.sanct || !u || S.sanct.scout || HU.t % 20 || hCoGuest()) return;
   const cm = hSanctCamp(); if (!cm) return; const K = typeof hCastleOf === 'function' ? hCastleOf(cm) : null, cx = K ? K.x : cm.x, cy = K ? (K.yN + K.yS) / 2 : cm.y;
-  if (hypot(u.x - cx, u.y - cy) > BALANCE_CONFIG.sanctuary.scout) return;
-  hSanctScouted(cm, 'near');
+  hCoEach(w => { if (!S.sanct.scout && w.st !== 'down' && hypot(w.x - cx, w.y - cy) <= BALANCE_CONFIG.sanctuary.scout) hSanctScouted(cm, 'near'); });
 }
 // the palisade is scouted: from the ridge (the moment the goal asks for), or by coming near enough
 function hSanctScouted(cm, how) {

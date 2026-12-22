@@ -459,7 +459,8 @@ const BALANCE_CONFIG = {
     downK: 6,           // a fall lasts this many times as long while a friend is on their feet and near enough to come (15 seconds, not 2.5)
     callLife: 360,      // ticks a friend's call stays marked on the ground (6 seconds)
     callGap: 120,       // ticks before the same warden can call again (2 seconds)
-    give: [1, 5]        // the two counts the GIVE card offers beside ALL
+    give: [1, 5],       // the two counts the GIVE card offers beside ALL
+    askWait: 240        // ticks a friend's game waits for the host's word on something done out in the country before it offers it again (4 seconds)
   },
   // ---- the village's own life: trades and posts, homes, supper, beasts, who comes up the road, decorations ----
   // (16-hearth/54-trades.js, 55-homes.js, 56-livestock.js, 57-visitors.js, 58-decor.js)

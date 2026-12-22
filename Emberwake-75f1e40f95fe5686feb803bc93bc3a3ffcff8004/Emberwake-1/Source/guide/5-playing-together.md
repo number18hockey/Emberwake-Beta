@@ -14,7 +14,8 @@ A friend can join your town and play it with you. Each of you has a warden of yo
 - **The town.** Buildings, the fire, the gates, the people and the soldiers are the same in both games. A building one of you lays out goes up in both, and your hands at it count as a warden's wherever the other is.
 - **The day.** It is the same hour of the same day for both of you.
 - **Foes.** A raider, a wolf or a captain in one game is in the other, with the same life. A blow from either of you takes life from it for both.
-- **The country.** Wood, stone and what else you take from the land is gone from it for both of you.
+- **The country.** Wood, stone and what else you take from the land is gone from it for both of you. So is a camp's loot, once one of you has taken it. A waystone or a brazier either of you lights is lit in both games, a stronghold either of you frees is free in both, and a wound in the dark that either of you wakes goes on for as long as one of you stands in it.
+- **What the town has learned.** A blueprint or a tome either of you uses teaches the town. Arms and tools ordered at the forge are ordered once, whoever orders them.
 - **Raids.** The warning at the top of the screen (who, how many, by which road, how long), the fight, and the card that tells of it afterwards stand in both games.
 
 **What is your own.** Your pack, your weapon and armour, your salves and fire pots, your life, and where you stand. A friend arrives with an empty pack and two salves. What they carry is kept in their own browser for that town, so they come back with what they left with.
@@ -37,7 +38,7 @@ A friend can join your town and play it with you. Each of you has a warden of yo
 
 **Roles.** A friend joins a town as a **partner**, who can do all of the above. In **PLAY TOGETHER** (in the menu) the host can make a friend a **visitor**, who fights, gathers and banks but cannot build, or a **spectator**, who only watches. **NEW JOIN DEFAULT** there sets what the next friend to join will be.
 
-**Not shared yet.** The marks on the ground that warn of a foe's heavy blow are drawn in the host's game only. A gate a friend mends by hand is mended only in their own game.
+**What keeps to the host.** Bands out at night, and what happens by the wayside, come only to where the host walks. A friend alone on a far road has a quieter time of it.
 
 ## Open the Hearth
 

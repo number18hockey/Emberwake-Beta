@@ -222,7 +222,7 @@ function hGateFoes(sg) {
 }
 const hGateNightOk = sg => !!BALANCE_CONFIG.gate.mendNight && !hGateFoes(sg);
 // the warden holding E at it
-const hGateHand = s => { const u = HU.cmd, A = HWD.act; return !!(A && A.hand === 'gate:' + s && u && u.st === 'idle' && !HWD.fall); };
+const hGateHand = s => { const u = HU.cmd, A = HWD.act; return !!(A && A.hand === 'gate:' + s && u && u.st === 'idle' && !HWD.fall) || hCoHand('gate:' + s); };   // (a friend's hands do as well: 99-abroad.js)
 // how its mending stands: null when it is whole (or there is none); else how much of it stands, whether it is being mended
 // now, and if not, what holds it (k: 'raid', 'wood', 'struck', 'foe')
 function hGateMendNow(s) {
@@ -259,14 +259,15 @@ function hGateHandTick() {
 // quicker than gate.least seconds, however many are at it; nothing while a raid is on. It stands at 1 (hGateDone)
 const HGB = { at: { w: 0, e: 0 }, atN: { w: 0, e: 0 }, t: 0 };
 const hGateGoing = () => !!HS && (HS.gate.w.up > 0 || HS.gate.e.up > 0);
-const hGateRaiseHand = s => { const A = HWD.act, u = HU.cmd; return !!(A && A.hand === 'raise:' + s && u && u.st === 'idle' && !HWD.fall); };
-function hGateWardenBy(sg) { const u = HU.cmd; return !!(u && !u.dead && u.st !== 'down' && !HWD.fall && hypot(u.x - hGateX(sg), u.y - 186) <= BALANCE_CONFIG.gate.handR); }
+const hGateRaiseHand = s => { const A = HWD.act, u = HU.cmd; return !!(A && A.hand === 'raise:' + s && u && u.st === 'idle' && !HWD.fall) || hCoHand('raise:' + s); };
+// (the warden by it, on their feet: your own, else a friend's; null: nobody)
+function hGateWardenBy(sg) { const at = u => !u.dead && u.st !== 'down' && hypot(u.x - hGateX(sg), u.y - 186) <= BALANCE_CONFIG.gate.handR, c = HU.cmd; return c && !HWD.fall && at(c) ? c : hCoUs().find(u => u !== c && at(u)) || null; }
 function hGateRaiseTick() {
   HGB.at = HGB.atN; HGB.atN = { w: 0, e: 0 }; if (!HS || hRaidOn()) return; const B = BALANCE_CONFIG.gate, W = BALANCE_CONFIG.build.work;
   for (const sg of [-1, 1]) {
     const s = sg < 0 ? 'w' : 'e', g = HS.gate[s]; if (!g.up || !B.build[g.up]) continue; const wd = hGateWardenBy(sg), k = (hCrewK(HGB.at[s], false) * hCrewPace() + (wd ? W.warden : 0)) * hTreeBuildK() * (wd && hGateRaiseHand(s) ? W.hand : 1); if (k <= 0) continue;
     g.b = min(1, g.b + min(k / (hCrewFull() * B.build[g.up] * 60), 1 / (B.least * 60)));
-    if (wd && ++HGB.t % 34 === 0) { const u = HU.cmd; hFeelChipsOf(u.x + (u.x < hGateX(sg) ? 8 : -8), u.y - 8, 'wood', 2); sfx(HGB.t % 68 ? 'thud' : 'saw', 120); }
+    if (wd && ++HGB.t % 34 === 0) { const u = wd; hFeelChipsOf(u.x + (u.x < hGateX(sg) ? 8 : -8), u.y - 8, 'wood', 2); sfx(HGB.t % 68 ? 'thud' : 'saw', 120); }
     if (g.b >= 1) hGateDone(sg);
   }
 }

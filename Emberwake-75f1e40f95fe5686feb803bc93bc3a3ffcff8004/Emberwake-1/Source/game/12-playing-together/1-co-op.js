@@ -17,8 +17,10 @@ const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null,
 // (never released before it) the host tells a friend that an ambush is coming for them ('cue').
 // It went up to 11 when the far guardians' hazards came to aim at a guest too: 'hz' carries the shards' marks and a whiteout.
 // It went up to 12 when a friend came to stand in a Hearth town for good: the town is told a key at a time, and everyone in it
-// by where they are and what they are at (16-hearth/98-together.js); an older game would load the whole town every two seconds)
-const NETV = 12, MAXG = 3;
+// by where they are and what they are at (16-hearth/98-together.js); an older game would load the whole town every two seconds.
+// It went up to 13 when what a friend does out in the country (a camp's loot, a waystone, a rift, the arms) came to be done
+// once, by the host's game, at the friend's word (16-hearth/99-abroad.js); an older game would do it a second time, in its own)
+const NETV = 13, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
 const netLive = () => netGuest() ? !!COOP.joined : netHost() && [...COOP.peers.values()].some(P => P.ok);

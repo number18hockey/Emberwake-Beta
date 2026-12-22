@@ -33,18 +33,20 @@ const hCoOn = () => !!(WORLD.hearth && HS && !COOP.br && (netGuest() ? HCO.in : 
 const hCoGuest = () => !!(HCO.in && netGuest() && WORLD.hearth && HS);
 const hCoHost = () => !!(WORLD.hearth && HS && !COOP.br && netHost() && netLive());
 const hCoHP = () => COOP.peers.get('h');
+// (a name out of a message is only ever looked up among a table's own: '__proto__' and its like are no kind of anything)
+const hCoOwn = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 const hCoPeers = () => { const a = []; for (const P of COOP.peers.values()) if (P.ok && !P.ghostPeer && P.cu) a.push(P); return a; };
 // the other wardens, as units of this game: [{ u, n, id }] (on the host: each friend's; in a friend's game: everyone else's)
 function hCoWardens() {
   const a = []; if (!hCoOn()) return a;
   if (netHost()) { for (const P of hCoPeers()) a.push({ u: P.cu, n: P.name, id: P.id }); }
-  else for (const u of HCO.pups.values()) if (u.ward && !u.gone) a.push({ u, n: u.onlineName || 'a friend', id: u.id === HCO.hostW ? 'h' : String(u.wid || '') });
+  else for (const u of HCO.pups.values()) if (u.coW && !u.gone) a.push({ u, n: u.onlineName || 'a friend', id: u.id === HCO.hostW ? 'h' : String(u.wid || '') });
   return a;
 }
 // what the town keeps apart for each warden; what goes by its own road; what must be told at once
-const HCO_OWN = new Set(['pack', 'gear', 'drop', 'cmd', 'told', 'seen', 'orders']);
+const HCO_OWN = new Set(['pack', 'gear', 'drop', 'cmd', 'told', 'seen', 'orders', 'weary']);
 const HCO_LIGHT = new Set(['stock', 'fuel', 'day', 'dayP', 'days', 'eat', 'come', 'born', 'hungry', 'nodes', 'wear', 'v']);
-const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land']);
+const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms']);
 const HCO_TOWNK = ['sel', 'feed', 'pops', 'report', 'repq', 'speed', 'drag', 'razeAsk', 'hoverKey', 'hoverFolk', 'hoverUnit', 'cmdv', 'snap', 'ask', 'bkey', 'tip', 'zoomD', 'log', 'place', 'box', 'need', 'needN'];
 const HCO_ST = ['idle', 'wind', 'rec', 'stun', 'roll', 'down', 'guard'];
 // what of a unit is told again and again, or is this game's own business: never part of who it is
@@ -52,7 +54,7 @@ const HCO_SKIP = new Set(['id', 'x', 'y', 'px', 'py', 'hp', 'st', 'stT', 'ang', 
   'brace', 'calm', 'flee', 'guard', 'guardT', 'mx', 'my', 'pace', 'hurtT', 'struck', 'windT', 'onScreen', 'inv', 'stam', 'mor', 'aim', 'lung', 'hitMul', 'pup', 'partner', 'nx', 'ny', 'hpSeen', 'hpNet', 'hitT', 'holdT',
   'stunOut', 'cmd', 'hid', 'fly', 'atkT', 'tgt', 'charging', 'cleave', 'rch', 'shots', 'rest']);
 // what the town can be asked to do by a friend, by name (each is a function of the game, and runs on the host as it does alone)
-const HCO_RPC = ['hBuildAt', 'hBuild', 'hUpgrade', 'hRaze', 'hRaiseFire', 'hClearAt', 'hPaveAt', 'hGateLay', 'hGateRaise', 'hQueueMove', 'hTrain', 'hPutOut', 'hDrill', 'hKindle', 'hOrderArmy', 'hWorkMake', 'hRamBuild'];
+const HCO_RPC = ['hBuildAt', 'hBuild', 'hUpgrade', 'hRaze', 'hRaiseFire', 'hClearAt', 'hPaveAt', 'hGateLay', 'hGateRaise', 'hQueueMove', 'hTrain', 'hPutOut', 'hDrill', 'hKindle', 'hOrderArmy', 'hWorkMake', 'hRamBuild', 'hCraftStudy', 'hCraftUse'];
 // what stays the host's to decide
 const HCO_HOSTS = ['hResearch', 'hEvBread', 'hEvDeal', 'hEvFest', 'hEvLearn', 'hEvReag', 'hEvWell', 'hConMovePut', 'hOrder'];
 
@@ -61,15 +63,15 @@ function hCoWid(w) { if (!w) return 0; if (w === HWSTAFF) return 'wstaff'; let k
 function hCoLookOut(L) { if (!L) return 0; if (L.man) return ['m', max(0, SK.indexOf(L.S)), hCoWid(L.w), L.off ? 1 : 0, L.kit, L.k, L.hat | 0]; if (L.rig) return ['r', L.rig, L.k, L.crown | 0, L.ht | 0]; return ['b', L.beast, L.k, L.tint || '']; }
 function hCoLookIn(a) {
   if (!Array.isArray(a)) return null;
-  if (a[0] === 'm') { const w = a[2] === 'wstaff' ? HWSTAFF : typeof a[2] === 'string' && IT[a[2]] && IT[a[2]].held ? IT[a[2]] : null; return hLookMan(SK[a[1] | 0] || SK[0], w, a[3] ? IT.shield : null, { kit: String(a[4] || 'sword').slice(0, 12), k: clamp(num(a[5], 1), .3, 3), hat: a[6] | 0 }); }
-  if (a[0] === 'r' && typeof a[1] === 'string' && HRIG[a[1]]) { const L = { rig: a[1], k: clamp(num(a[2], 1), .3, 3), crown: a[3] | 0, ht: (a[4] | 0) || 30, man: 0 }; L.key = 'r' + L.rig + ':' + L.k + ':' + L.crown + '|'; return L; }
-  if (a[0] === 'b' && typeof a[1] === 'string' && (HBEAST[a[1]] || HBIRD[a[1]])) return hLookBeast(a[1], { k: clamp(num(a[2], 1), .3, 3), tint: String(a[3] || '').slice(0, 12) });
+  if (a[0] === 'm') { const w = a[2] === 'wstaff' ? HWSTAFF : hCoOwn(IT, a[2]) && IT[a[2]].held ? IT[a[2]] : null; return hLookMan(SK[a[1] | 0] || SK[0], w, a[3] ? IT.shield : null, { kit: hCoOwn(HKIT, a[4]) ? a[4] : 'sword', k: clamp(num(a[5], 1), .3, 3), hat: a[6] | 0 }); }
+  if (a[0] === 'r' && hCoOwn(HRIG, a[1])) { const L = { rig: a[1], k: clamp(num(a[2], 1), .3, 3), crown: a[3] | 0, ht: (a[4] | 0) || 30, man: 0 }; L.key = 'r' + L.rig + ':' + L.k + ':' + L.crown + '|'; return L; }
+  if (a[0] === 'b' && (hCoOwn(HBEAST, a[1]) || hCoOwn(HBIRD, a[1]))) return hLookBeast(a[1], { k: clamp(num(a[2], 1), .3, 3), tint: String(a[3] || '').slice(0, 12) });
   return null;
 }
 // who a unit is: every plain thing about it but where it is and what it is at
 function hCoCold(u) {
   const o = {}; for (const k in u) { if (HCO_SKIP.has(k)) continue; const v = u[k]; if (typeof v === 'number') { if (isFinite(v)) o[k] = round(v * 100) / 100; } else if (typeof v === 'string' || typeof v === 'boolean') o[k] = v; }
-  if (u.wk) o._wk = JSON.stringify(u.wk); if (u === HU.cmd) { o.name = o.onlineName = coopName(); o.ward = 1; } return o;
+  if (u.wk) o._wk = JSON.stringify(u.wk); if (u === HU.cmd) { o.name = o.onlineName = coopName(); o.coW = 1; } return o;
 }
 function hCoFields(u, f) {
   for (const k in f) { if (HCO_SKIP.has(k) || k === 'brain' || k === 'look') continue; const v = f[k];
@@ -92,8 +94,8 @@ function hCoSetSt(u, code, stT) {
   u.st = st; u.stT = max(0, stT | 0); const K = HKIT[u.kit];
   if (st === 'wind') { u.stT = max(1, u.stT); u.windT = max(3, u.stT); u.aa = u.ang; if (K && K.snd && u.onScreen) sfx(K.snd, 60); }
   else if (st === 'rec' && was === 'wind') { u.struck = HU.t; if (K && !K.range && K.reach) hFx('slash', u.x + cos(u.aa || 0) * 6, u.y + sin(u.aa || 0) * 6 - 9, { a: u.aa || 0, r: K.reach + (u.rch || 0), arc: K.arc, life: 8, team: u.team, col: null }); }
-  else if (st === 'down' && u.ward) hCoDownSaid(u);
-  else if (was === 'down' && u.ward) { hFx('ring', u.x, u.y - 4, { life: 20, r: 14, col: '#7ddc6f' }); if (u.onScreen) sfx('heal', 60); }
+  else if (st === 'down' && u.coW) hCoDownSaid(u);
+  else if (was === 'down' && u.coW) { hFx('ring', u.x, u.y - 4, { life: 20, r: 14, col: '#7ddc6f' }); if (u.onScreen) sfx('heal', 60); }
 }
 // a unit that another game moves: it glides to where it was last said to be, and its blows play out as they were told
 function hCoPupTick(u) {
@@ -111,7 +113,7 @@ function hCoPeerBegin(P) {
   if (!Object.keys(HCO.nsh).length) for (const id in HS.nodes) HCO.nsh[id] = JSON.stringify(HS.nodes[id]);
   if (P.cu) P.cu.gone = true;
   P.cu = hUnit({ team: 0, x: c ? c.x + 14 : hMid(), y: c ? c.y : HPLAN.fire + 16, r: 4, hp: 100, maxhp: 100, spd: 1.45, kit: 'club', nerve: 999, mass: 1.25, skill: 1, name: P.name, onlineName: P.name, pup: 1, partner: P.id, wid: P.id,
-    ward: 1, light: 1, onFall: () => true, look: hLookMan(SK[P.skin] || SK[0], null, null, { kit: 'sword' }) });
+    coW: 1, light: 1, onFall: () => true, look: hLookMan(SK[P.skin] || SK[0], null, null, { kit: 'sword' }) });
   P.cu.hpNet = 100; P.cu.nx = P.cu.x; P.cu.ny = P.cu.y;
   hSay0(P.name + ' has come to stand with you. The store is shared; the day runs at 1x while they are here.', '#7ddc6f', { long: 1 });
 }
@@ -123,7 +125,7 @@ hostWelcome = function (P) {
 const coopLost0 = coopLost;
 coopLost = function (P) { const cu = P && P.cu; coopLost0(P); if (cu && !COOP.peers.has(P.id)) { cu.gone = true; P.cu = null; if (HCO.give && HCO.give.to === P.id) HCO.give = null; } };
 const coopReset0 = coopReset;
-coopReset = function () { coopReset0(); HCO.in = 0; HCO.joining = 0; HCO.give = null; HCO.calls = []; HCO.tosses = []; for (const u of HCO.pups.values()) u.gone = true; HCO.pups.clear(); };
+coopReset = function () { for (const P of COOP.peers.values()) if (P.cu) { P.cu.gone = true; P.cu = null; } coopReset0(); HCO.in = 0; HCO.asked = null; HCO.as = null; HCO.deeds = {}; HCO.joining = 0; HCO.give = null; HCO.calls = []; HCO.tosses = []; for (const u of HCO.pups.values()) u.gone = true; HCO.pups.clear(); };
 
 // ---------------- the host: what it tells ----------------
 // a part of the town as one word, to see whether it has changed (never for the things told by their own road: how far
@@ -131,14 +133,15 @@ coopReset = function () { coopReset0(); HCO.in = 0; HCO.joining = 0; HCO.give = 
 function hCoTownJson(k, v) {
   if (k === 'lots' && v) { const o = {}; for (const id in v) { const L = Object.assign({}, v[id]); delete L.b; delete L.acc; o[id] = L; } return JSON.stringify(o); }
   if (k === 'gate' && v) { const o = {}; for (const s in v) o[s] = { lv: v[s] && v[s].lv, up: v[s] && v[s].up }; return JSON.stringify(o); }
-  if (k === 'witch' && v) return JSON.stringify([v.max, v.known, v.slot, v.runes, v.rune, v.arun, v.brews, v.mw, v.lore, v.fam]);
+  if (k === 'witch' && v) return JSON.stringify([v.max, v.known, v.slot, v.runes, v.rune, v.arun, v.brews, v.mw, v.lore, v.fam, v.wild, v.wday]);
   return JSON.stringify(v === undefined ? null : v);
 }
-function hCoSendTown(P, S, whole) {
-  const K = HCOK(), d = {}; let n = 0, core = 0;
+// (now: something has just been done with it, and everything that has changed is told, and read in at once)
+function hCoSendTown(P, S, whole, now) {
+  const K = HCOK(), d = {}; let n = 0, core = now ? 1 : 0;
   if (whole) { for (const k in S) P.tsh[k] = hCoTownJson(k, S[k]); sendTo(P, { t: 'htown', town: S }); return; }
   for (const k in S) {
-    if (HCO_OWN.has(k) || HCO_LIGHT.has(k)) continue; const c = HCO_CORE.has(k); if (!c && TOWN.t - (P.tshT[k] | 0) < K.noisy) continue;
+    if (HCO_OWN.has(k) || HCO_LIGHT.has(k)) continue; const c = HCO_CORE.has(k); if (!c && !now && TOWN.t - (P.tshT[k] | 0) < K.noisy) continue;
     const j = hCoTownJson(k, S[k]); if (j === P.tsh[k]) continue; P.tsh[k] = j; P.tshT[k] = TOWN.t; d[k] = S[k] === undefined ? null : S[k]; n++; if (c) core = 1;
   }
   if (n) sendTo(P, { t: 'htown', k: d, c: core });
@@ -169,7 +172,8 @@ function hCoSendLight(P) {
   const R = S.raid; let ra = 0;
   if (R) { let n = 0; for (const u of R.units) if (!u.dead && !u.gone && !u.rout) n++; for (const q of R.groups) if (q.st === 'march') n += q.comp.length; const cap = R.cap && hAlive(R.cap);
     ra = [R.k, R.ri | 0, R.side | 0, R.st, R.n0 | 0, n, round(hRaidEta1(R)), R.seen ? 1 : 0, R.routed ? 1 : 0, r2(R.hold || 0), R.two ? 1 : 0, R.sacked ? 1 : 0, String(R.road || hRaidRoad(R)).slice(0, 60), cap && R.capN ? String(R.capN).slice(0, 40) : '', cap && R.cap.lordU ? 1 : 0, R.night ? 1 : 0]; }
-  sendTo(P, { t: 'Hs', ra, a: P.ack | 0, c: round(G.clock * 1e5) / 1e5, d: S.day | 0, p: S.dayP, s: st, g: S.witch ? S.witch.bag : null, fu: r2(S.fuel), lo: S.low ? 1 : 0, b, ga: g ? [g.w.hp, g.w.b, g.e.hp, g.e.b] : null, hu: HU.t, w: HU.cmd ? HU.cmd.id : 0 }, 'Hs');
+  sendTo(P, { t: 'Hs', ra, a: P.ack | 0, c: round(G.clock * 1e5) / 1e5, d: S.day | 0, p: S.dayP, s: st, g: S.witch ? S.witch.bag : null, fu: r2(S.fuel), lo: S.low ? 1 : 0, b, ga: g ? [g.w.hp, g.w.b, g.e.hp, g.e.b] : null, hu: HU.t, w: HU.cmd ? HU.cmd.id : 0,
+    y: round(worldDays() * 1e4) / 1e4, m: [S.eat, S.come, S.hungry, S.born, S.days], n: coopName(), o: hOrders().filter(o => o.k === 'army').map(o => [o.ref, o.n, r2(o.b), round(o.secs), o.on ? 1 : 0]) }, 'Hs');   // (y: the year; m: when the town next eats, and who is on the way to it; o: the arms at the forge)
 }
 // what has been loosed since the last look: an arrow, a stone or a fire pot is shown in the other game, and does nothing there
 function hCoProjOut() {
@@ -194,11 +198,13 @@ function hCoHostTick() {
   for (const P of L) {
     const cu = P.cu, slow = P.relay && !dcOpen(P) ? 3 : 1;   // (over the relay: a third as often)
     // something other than a blow took life from them here (a burning, a hex): their own game is told, and decides
-    if (cu.hp < cu.hpNet - .01 && cu.st !== 'down') sendTo(P, { t: 'Hhurt', r: r1(cu.hpNet - cu.hp) }); cu.hp = cu.hpNet; cu.dead = false;
+    if (cu.hp < cu.hpNet - .01 && cu.st !== 'down') sendTo(P, { t: 'Hhurt', r: r1(cu.hpNet - cu.hp) });
+    else if (cu.hp > cu.hpNet + .01 && cu.st !== 'down') P.heal = (P.heal || 0) + min(cu.hp, cu.maxhp) - cu.hpNet;   // (and what mends them here, a lit waystone or a healer's hands, is told as well)
+    cu.hp = cu.hpNet; cu.dead = false;
     if (t % (K.hot * slow) === 0) hCoSendUnits(P, t % (K.cold * slow) === 0);
-    if (t % (K.light * slow) === 0) hCoSendLight(P);
+    if (t % (K.light * slow) === 0) { hCoSendLight(P); if (P.heal > .5) { sendTo(P, { t: 'Hheal', r: r1(P.heal) }); P.heal = 0; } }
     if (t % (K.folk * slow) === 0) hCoSendFolk(P);
-    if (t % K.town === 0) { if (!S) S = hearthSave(); hCoSendTown(P, S, false); }
+    if (t % K.town === 0) { if (!S) S = hearthSave(); hCoSendTown(P, S, false); hCoAbroadOut(P); }
   }
   if (t % 10 === 0) hCoNodesOut(); hCoProjOut();
   if (HCO.says.length) { sendAll({ t: 'Hsay', l: HCO.says.slice(0, 6) }); HCO.says.length = 0; }
@@ -221,7 +227,7 @@ backlogEnd = function () {
 const hCoKitKey = () => 'ew2.hguest.' + WORLD.id;
 function hCoKitSave() {
   if (!HCO.in || !HS || !HU.cmd || !WORLD.id) return; const S = HS, u = HU.cmd;
-  try { LS.set(hCoKitKey(), JSON.stringify({ v: 1, pack: S.pack, gear: S.gear, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, told: S.told, seen: S.seen, orders: hOrdersSave(), hp: r2(u.hp / u.maxhp) })); } catch (e) { }
+  try { LS.set(hCoKitKey(), JSON.stringify({ v: 1, pack: S.pack, gear: S.gear, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, told: S.told, seen: S.seen, orders: hOrdersSave(), weary: S.weary | 0, hp: r2(u.hp / u.maxhp) })); } catch (e) { }
 }
 const guestSave0 = guestSave;
 guestSave = function () { if (WORLD.hearth) { hCoKitSave(); return; } guestSave0(); };
@@ -235,7 +241,7 @@ function hCoGuestBegin() {
   S.drop = null; if (sv && sv.drop && isFinite(sv.drop.x) && isFinite(sv.drop.y) && sv.drop.pack) { S.drop = { x: +sv.drop.x, y: +sv.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, sv.drop.pack[r] | 0); }
   S.told = Object.assign({}, S.told, sv && sv.told && typeof sv.told === 'object' ? sv.told : null);   // (the hints the host has had are not said again to you)
   if (sv && sv.seen && typeof sv.seen === 'object') for (const k in sv.seen) S.seen[k] = 1;
-  hOrdersLoad(S, sv && Array.isArray(sv.orders) ? sv.orders : []);
+  hOrdersLoad(S, sv && Array.isArray(sv.orders) ? sv.orders : []); S.weary = sv ? max(0, sv.weary | 0) : 0;   // (and how weary you are is your own)
   for (const q of HU.list) if (q !== u) q.gone = true; HU.list = [u]; HU.projs = []; HQ.list = []; u.id = 9000001; HU.id = max(HU.id, 1000000); HWD.gkey = ''; hCmdGear(); u.hp = max(1, round(u.maxhp * clamp(num(sv && sv.hp, 1), .1, 1)));
   Object.assign(HCO, { in: 1, due: 0, appT: 0, seq: 0, pend: [], rpcN: 0, rpcT: 0, give: null, calls: [], tosses: [], meN: 0, meKey: '', hostW: 0, saidDown: {} }); HCO.pups.clear();
   HCO.stk = {}; for (const r of HRES) HCO.stk[r] = S.stock[r]; HCO.bag = Object.assign({}, S.witch ? S.witch.bag : null); HCO.nsh = {}; for (const id in S.nodes) HCO.nsh[id] = JSON.stringify(S.nodes[id]);
@@ -244,7 +250,7 @@ function hCoGuestBegin() {
 }
 
 // ---------------- a friend: the town as the host tells it ----------------
-const hCoGroundKey = () => hBlockKey() + '|' + HS.cut.length + ':' + JSON.stringify(HS.fell) + ':' + (HS.lid | 0);
+const hCoGroundKey = () => hBlockKey() + '|' + HS.cut.length + ':' + JSON.stringify(HS.fell) + ':' + (HS.lid | 0) + ':' + JSON.stringify(HS.life ? HS.life.pave : 0);
 // what the host has told of the town since the last look is read in: the town is loaded again from it, and everything
 // of your own, and everything this game alone knows (where each of the folk stands, what is on the screen), is kept
 function hCoTownApply() {
@@ -253,9 +259,9 @@ function hCoTownApply() {
   HCO.due = 0; HCO.appT = TOWN.t;
   const cur = hearthSave(), d = Object.assign({}, HCO.blob), S0 = HS; for (const k of HCO_OWN) d[k] = cur[k]; for (const k of HCO_LIGHT) if (cur[k] !== undefined) d[k] = cur[k];
   if (d.lots) { const lots = {}; for (const k in d.lots) { const L = d.lots[k], c = cur.lots[k]; lots[k] = c && L && L.up && c.up ? Object.assign({}, L, { b: c.b }) : L; } d.lots = lots; }
-  if (d.witch && cur.witch) d.witch = Object.assign({}, d.witch, { ess: cur.witch.ess, bag: cur.witch.bag });
+  if (d.witch && cur.witch) d.witch = Object.assign({}, d.witch, { ess: cur.witch.ess, bag: cur.witch.bag, fog: cur.witch.fog, seen: Object.assign({}, cur.witch.seen, d.witch.seen), told: Object.assign({}, cur.witch.told, d.witch.told) });   // (the map you have walked is your own, and so is what you have met)
   const keep = {}; for (const k of HCO_TOWNK) keep[k] = TOWN[k]; const A = Object.assign({}, HARMY), key0 = hCoGroundKey(), folk = S0.folk, gate0 = S0.gate, low = S0.low;
-  hearthLoad(d); const S = HS;
+  const ram = HTW.ram; hearthLoad(d); HTW.ram = ram; hCoRiftOn(); const S = HS; for (const o of S0.orders || []) if (o.net) hOrders().push(o);
   Object.assign(TOWN, keep); Object.assign(HARMY, A); S.low = low; if (S0.raid && S0.raid.net) S.raid = S0.raid; for (const a of S.army) a.u = null;
   for (let i = 0; i < S.folk.length; i++) { const f = S.folk[i], o = folk[i]; if (o && o.n === f.n) for (const k of ['x', 'px', 'y', 'py', 'nx', 'ny', 'face', 'ph', 'mv', 'mvN', 'out', 'in', 'act', 'carry', 'tool']) if (o[k] !== undefined) f[k] = o[k]; }
   if (gate0 && S.gate) for (const s of ['w', 'e']) if (gate0[s] && S.gate[s] && gate0[s].lv === S.gate[s].lv) { S.gate[s].hp = gate0[s].hp; if (gate0[s].b !== undefined) S.gate[s].b = gate0[s].b; }
@@ -266,10 +272,14 @@ function hCoLightIn(m) {
   const S = HS; G.clock = clamp(num(m.c, G.clock), 0, 1) % 1; if (m.d >= 1) S.day = m.d | 0; if (isFinite(m.p)) S.dayP = clamp(+m.p, 0, 1); S.fuel = clamp(num(m.fu, S.fuel), 0, 1); S.low = m.lo ? 1 : 0;
   hCoLedgerOut(); HCO.pend = HCO.pend.filter(q => q.q > (m.a | 0));
   for (const r of HRES) { let v = num(m.s && m.s[r], 0); for (const q of HCO.pend) v += q.d[r] || 0; S.stock[r] = max(0, v); HCO.stk[r] = S.stock[r]; }
-  if (S.witch && m.g && typeof m.g === 'object') { const B = S.witch.bag, ks = new Set(Object.keys(B).concat(Object.keys(m.g))); for (const q of HCO.pend) for (const k in q.g) ks.add(k); for (const k of ks) { if (typeof HREAG === 'undefined' || !HREAG[k]) continue; let v = m.g[k] | 0; for (const q of HCO.pend) v += q.g[k] | 0; B[k] = clamp(v, 0, 999); HCO.bag[k] = B[k]; } }
+  if (S.witch && m.g && typeof m.g === 'object') { const B = S.witch.bag, ks = new Set(Object.keys(B).concat(Object.keys(m.g))); for (const q of HCO.pend) for (const k in q.g) ks.add(k); for (const k of ks) { if (!hCoOwn(HREAG, k)) continue; let v = m.g[k] | 0; for (const q of HCO.pend) v += q.g[k] | 0; B[k] = clamp(v, 0, 999); HCO.bag[k] = B[k]; } }
   if (m.b && typeof m.b === 'object') for (const k in m.b) { const L = S.lots[k]; if (L && L.up) L.b = clamp(num(m.b[k], L.b), 0, 1); }
   if (Array.isArray(m.ga) && S.gate) { const g = S.gate; if (typeof m.ga[0] === 'number') g.w.hp = m.ga[0]; if (typeof m.ga[1] === 'number') g.w.b = m.ga[1]; if (typeof m.ga[2] === 'number') g.e.hp = m.ga[2]; if (typeof m.ga[3] === 'number') g.e.b = m.ga[3]; }
   HCO.hostW = m.w | 0; if (abs(HU.t - (m.hu | 0)) > 30) HU.t = m.hu | 0;
+  // the year they are in (its seasons, and what waits so many days), when the town eats next, what the host is called now,
+  // and the arms at their forge: shown here among your own orders, and worked there (net: 52-works.js)
+  if (typeof m.y === 'number' && m.y >= 0) G.days = m.y; if (Array.isArray(m.m)) ['eat', 'come', 'hungry', 'born', 'days'].forEach((k, i) => { if (typeof m.m[i] === 'number') S[k] = m.m[i]; }); { const n = cleanName(m.n); if (n) COOP.hostName = n; }
+  if (Array.isArray(m.o)) S.orders = hOrders().filter(o => !o.net).concat(m.o.slice(0, 4).filter(q => Array.isArray(q) && (q[0] === 'w' || q[0] === 'a')).map(q => ({ k: 'army', ref: q[0], n: String(q[1] || '').slice(0, 40), b: clamp(num(q[2], 0), 0, 1), secs: max(1, num(q[3], 10)), c: [], rg: null, m: 1, army: 0, at: null, x: 0, y: 0, on: q[4] ? 1 : 0, net: 1 })));
   hCoRaidIn(m.ra);
 }
 // the raid, as the host says it stands: who, by which road, how many are left, how long until they are here. Nothing of
@@ -312,12 +322,12 @@ function hCoRawOut() {
   if (out.length) sendTo(hCoHP(), { t: 'Hraw', h: out.slice(0, 60) });
 }
 function hCoMeOut() {
-  const u = HU.cmd, h = hCoHot(u), m = { t: 'Hme', h, mx: u.maxhp, k: u.kit, f: r2(u.fast || 1) }, key = (u.look ? u.look.key : '') + '|' + coopName();
+  const u = HU.cmd, h = hCoHot(u), m = { t: 'Hme', h, mx: u.maxhp, k: u.kit, f: r2(u.fast || 1), a: HWD.act && typeof HWD.act.hand === 'string' ? HWD.act.hand : undefined }, key = (u.look ? u.look.key : '') + '|' + coopName();
   if (key !== HCO.meKey || ++HCO.meN % 40 === 0) { HCO.meKey = key; m.l = hCoLookOut(u.look); m.n = coopName(); } sendTo(hCoHP(), m, 'Hme');
 }
 // one tick of a friend's game: no town of its own to run, only its warden, the pictures of everyone else, and the telling
 function hCoGuestTick() {
-  const S = HS, K = HCOK(); if (!S || !HU.cmd) return; TOWN.t++; hClaimFix(); hCoTownApply(); hCoFolkEase();
+  const S = HS, K = HCOK(); if (!S || !HU.cmd) return; TOWN.t++; hCoTownApply(); hCoAbroadTick(); hCoFolkEase();
   hOrdersTick(); hUnitsTick(); hWardenTick(); hWitchTick(); hFeelTick(); hSeenTick(); hCoFxTick();
   for (const u of HCO.pups.values()) if (u.gone && !u.dead && HCO.pups.get(u.id) === u) { u.gone = false; if (!HU.list.includes(u)) HU.list.push(u); }   // (nothing here may take the host's people off the field)
   hCoRawOut(); hCoProjOut(); if (TOWN.t % K.me === 0) hCoMeOut(); if (TOWN.t % 10 === 0) { hCoLedgerOut(); hCoNodesOut(); } if (TOWN.t % 600 === 0) hCoKitSave();
@@ -356,7 +366,8 @@ hHit = function (a, v, dmg, o) {
 };
 const hFell0 = hFell;
 hFell = function (u, by) {
-  if (u && u.pup && hCoGuest()) { u.hp = 0; u.tgt = null; u.st = 'idle'; u.dead = true; u.deadT = 0; u.hitT = HU.t; if (u.onScreen) { hFx('puff', u.x, u.y - 3, { life: 24, r: 9 }); sfx(u.dieSnd || 'die', 80); } return; }   // (it falls here; what it leaves, and what follows, is the host's to say)
+  // (the whole of the blow is told, past what life was shown here: in the host's game it may have mended a little since)
+  if (u && u.pup && hCoGuest()) { if (u.hp < 0) u.hpSeen = (u.hpSeen === undefined ? 0 : u.hpSeen) - u.hp; u.hp = 0; u.tgt = null; u.st = 'idle'; u.dead = true; u.deadT = 0; u.hitT = HU.t; if (u.onScreen) { hFx('puff', u.x, u.y - 3, { life: 24, r: 9 }); sfx(u.dieSnd || 'die', 80); } return; }   // (it falls here; what it leaves, and what follows, is the host's to say)
   return hFell0(u, by);
 };
 const hWound0 = hWound;
@@ -366,14 +377,7 @@ hFireBurst = function (x, y, from) {
   if (from && from.net) { hFx('burst', x, y, { life: 26 }); sfx('boom', 80); return; }   // (a pot thrown in the other game: seen and heard here, and that is all)
   hFireBurst0(x, y, from); if (hCoGuest() && from === HU.cmd) sendTo(hCoHP(), { t: 'Hpot', x: r1(x), y: r1(y) });
 };
-// the host does something as a friend's doing: what is found on the fallen goes to the friend's pack, and the numbers
-// that rise off it are shown in the friend's game
-function hCoAs(P, fn) {
-  const c0 = HU.cmd, p0 = HS.pack, pops0 = TOWN.pops, cu = P.cu, pack = hPackBlank(), pops = []; HU.cmd = cu; cu.cmd = 1; HS.pack = pack; TOWN.pops = pops;
-  try { fn(); } finally { HU.cmd = c0; delete cu.cmd; HS.pack = p0; TOWN.pops = pops0; }
-  const got = {}; let n = 0; for (const r of HRES) if (pack[r] > 0) { got[r] = pack[r]; n++; }
-  if (n || pops.length) sendTo(P, { t: 'Hloot', p: got, pops: pops.slice(0, 8).map(q => [r1(q.x), r1(q.y === undefined ? cu.y - 20 : q.y), String(q.text).slice(0, 40), q.col || '']) });
-}
+// (what the host's game does as a friend's own doing, hCoAs, and what comes of it in theirs: 99-abroad.js)
 function hCoRawIn(P, m) {
   if (!Array.isArray(m.h) || P.permission === 'spectator' || !P.cu) return; const K = HCOK(), by = new Map(); for (const u of HU.list) by.set(u.id, u);
   for (const h of m.h.slice(0, 60)) {
@@ -385,12 +389,8 @@ function hCoRawIn(P, m) {
 function hCoHurtIn(m) {
   const u = HU.cmd; if (!u || u.st === 'down' || HWD.fall) return;
   if (m.r) { u.hp -= clamp(num(m.r, 0), 0, HCOK().hitMost); u.flash = 5; u.hurtT = HU.t; G.flash = max(G.flash, .22); G.flashCol = '190,40,40'; if (u.hp <= 0) hFell(u, null); return; }
-  const o = m.o && typeof m.o === 'object' ? m.o : {}, K = typeof o.k === 'string' ? HKIT[o.k] || HKIT.fist : o.k && typeof o.k === 'object' ? flatObj(o.k) : HKIT.fist;
+  const o = m.o && typeof m.o === 'object' ? m.o : {}, K = typeof o.k === 'string' ? hCoOwn(HKIT, o.k) ? HKIT[o.k] : HKIT.fist : o.k && typeof o.k === 'object' ? flatObj(o.k) : HKIT.fist;
   hHit(HCO.pups.get(m.a | 0) || null, u, clamp(num(m.d, 0), 0, HCOK().hitMost), { kit: K, arrow: o.arrow ? 1 : 0, ang: num(o.ang, 0), pierce: o.pierce ? 1 : 0 });
-}
-function hCoLootIn(m) {
-  const u = HU.cmd; if (m.p && typeof m.p === 'object') for (const r of HRES) { const n = clamp(m.p[r] | 0, 0, 999); if (!n) continue; const k = hPackAdd(r, n); if (k < n) HS.stock[r] += n - k; }   // (what your pack has no room for goes to the store)
-  if (Array.isArray(m.pops)) for (const q of m.pops.slice(0, 8)) if (Array.isArray(q)) hPopAt(num(q[0], u ? u.x : 0), num(q[1], u ? u.y - 20 : 0), String(q[2] || '').slice(0, 40), String(q[3] || '#fff1a8').slice(0, 9));
 }
 
 // ---------------- asking the town to do something ----------------
@@ -401,9 +401,12 @@ for (const n of HCO_RPC) {
     if (COOP.permission !== 'partner') { sfx('deny'); hSay0('Only a partner can change the town. Ask the host to make you one.', '#ff9a8a'); return n === 'hBuildAt' ? null : false; }
     if (n === 'hBuildAt' && a[3] === undefined) a[3] = (Math.random() * 97) | 0;   // (the same seed in both games: the same building)
     if (n === 'hRaiseFire' && !HS.fire) hBank(true);   // (the first wood, from your own pack: into the store before the host is asked)
-    hCoLedgerOut(); let r; HCO.inRpc = 1; try { r = f0.apply(this, a); } finally { HCO.inRpc = 0; }
+    if (n === 'hCraftStudy' && a[1] === undefined) a[1] = HS.craft.study !== a[0];   // (which way it is meant, or two games that differ would turn it two ways)
+    hCoLedgerOut(); let r = true;
+    if (n === 'hOrderArmy') { if (!hOrderOf(a[0]) && hArmsWhy(a[0])) { sfx('deny'); return false; } }   // (arms for every soldier are made at the one forge: nothing of it is begun here)
+    else { HCO.inRpc = 1; try { r = f0.apply(this, a); } finally { HCO.inRpc = 0; } }
     if (r === false || r === null || r === 0) return r;
-    const x = hCoLedgerDiff(), q = ++HCO.seq; HCO.pend.push({ q, d: x ? x.d : {}, g: x ? x.g : {} }); HCO.rpcN++; HCO.rpcT = TOWN.t;   // (what it cost is not told as yours: the host pays it when it does the same)
+    const x = hCoLedgerDiff(), q = ++HCO.seq; HCO.pend.push({ q, d: x ? x.d : {}, g: x ? x.g : {}, rpc: 1 }); HCO.rpcN++; HCO.rpcT = TOWN.t;   // (what it cost is not told as yours: the host pays it when it does the same)
     sendTo(hCoHP(), { t: 'Hrpc', q, f: n, a: a.slice(0, 4).map(v => typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean' ? v : null) });
     return r;
   };
@@ -412,18 +415,38 @@ for (const n of HCO_HOSTS) {
   const f0 = globalThis[n]; if (typeof f0 !== 'function') continue;
   globalThis[n] = function (...a) { if (!hCoGuest()) return f0.apply(this, a); sfx('deny'); hSay0("That is the host's to decide: it is their town's council, visitors and squads.", '#ff9a8a'); return false; };
 }
+// what each of them may be asked with (null: nothing the game knows, and it is not done)
+function hCoArgs(P, f, a) {
+  const S = HS, N = v => typeof v === 'number' && isFinite(v), lot = k => hCoOwn(S.lots, k), side = v => v === 1 || v === -1;
+  switch (f) {
+    case 'hBuildAt': return hCoOwn(HB, a[0]) && N(a[1]) && N(a[2]) ? [a[0], a[1], a[2], N(a[3]) ? a[3] | 0 : undefined] : null;
+    case 'hBuild': return typeof a[0] === 'string' && a[0].length < 12 && hCoOwn(HB, a[1]) ? [a[0], a[1]] : null;
+    case 'hUpgrade': case 'hRaze': return lot(a[0]) ? [a[0]] : null;
+    case 'hPutOut': return lot(a[0]) ? [a[0], P.name] : null;
+    case 'hClearAt': case 'hPaveAt': return N(a[0]) && N(a[1]) ? [a[0], a[1], !!a[2]] : null;
+    case 'hGateLay': case 'hGateRaise': return side(a[0]) ? [a[0]] : null;
+    case 'hQueueMove': return lot(a[0]) && side(a[1]) ? [a[0], a[1]] : null;
+    case 'hTrain': return hCoOwn(HCLS, a[0]) ? [a[0]] : null;
+    case 'hDrill': return a[0] === 0 || a[0] === 1 || a[0] === 2 ? [a[0]] : null;
+    case 'hOrderArmy': return a[0] === 'w' || a[0] === 'a' ? [a[0]] : null;
+    case 'hWorkMake': return hCoOwn(HEXP.works, a[0]) ? [a[0]] : null;
+    case 'hCraftStudy': return hCoOwn(HCRAFT, a[0]) ? [a[0], !!a[1]] : null;
+    case 'hCraftUse': return hCoOwn(HCRAFT, a[0]) ? [a[0]] : null;
+  }
+  return [];
+}
 function hCoRpcIn(P, m) {
-  P.ack = max(P.ack | 0, m.q | 0); const f = HCO.f0[m.f], S = () => hearthSave();
-  if (P.permission !== 'partner' || !f || !Array.isArray(m.a) || m.a.length > 4) { hCoSendTown(P, S(), true); sendTo(P, { t: 'Hack', q: m.q | 0, no: 1 }); return; }
-  const a = m.a.map(v => v === null ? undefined : v); if (m.f === 'hPutOut') a[1] = P.name; let r; HCO.inRpc = 1; try { r = f.apply(null, a); } catch (e) { console.warn('coop', e); r = false; } finally { HCO.inRpc = 0; }
-  if (r === false || r === null || r === 0) hCoSendTown(P, S(), true);   // (it could not be done here: the friend's game is put right from the whole town)
-  else { const T = S(); for (const Q of hCoPeers()) hCoSendTown(Q, T, false); }
-  hCoSendLight(P); sendTo(P, { t: 'Hack', q: m.q | 0, no: r === false || r === null || r === 0 ? 1 : 0 });
+  const q = m.q | 0, f = hCoOwn(HCO.f0, m.f) ? HCO.f0[m.f] : null, a = f && P.permission === 'partner' && Array.isArray(m.a) && m.a.length <= 4 ? hCoArgs(P, m.f, m.a) : null; P.ack = max(P.ack | 0, q);
+  // (arms on order, pressed again, are stopped: done, though the game's own word for it is no)
+  const run = m.f === 'hOrderArmy' ? () => { const had = !!hOrderOf(a[0]); f(a[0]); return !!hOrderOf(a[0]) !== had; } : () => f.apply(null, a), o = a ? hCoFor(P, null, run, 'rpc') : null;
+  if (!o || o.r === false || o.r === null || o.r === 0) { hCoSendTown(P, hearthSave(), true); hCoSendLight(P); sendTo(P, { t: 'Hack', q, no: 1, w: o ? o.w.slice(0, 2) : [] }); return; }   // (it could not be done here: the friend's game is put right from the whole town)
+  for (const l of o.w) { hSay0(l[0], l[1] || undefined); for (const Q of hCoPeers()) if (Q !== P) sendTo(Q, { t: 'Hsay', l: [[l[0], l[1], 0]] }); }
+  hCoTellAll(); sendTo(P, { t: 'Hack', q, no: 0, w: m.f === 'hOrderArmy' ? o.w.slice(0, 2) : [] });
 }
 function hCoStkIn(P, m) {
   P.ack = max(P.ack | 0, m.q | 0); if (P.permission === 'spectator') return; const S = HS, cap = hCap();
   if (m.d && typeof m.d === 'object') for (const r of HRES) { const v = clamp(num(m.d[r], 0), -9999, 9999); if (!v) continue; const was = S.stock[r]; S.stock[r] = clamp(was + v, 0, max(cap, was)); if (v > 0) hEver(r, S.stock[r] - was); G.dirty = true; }
-  if (m.g && typeof m.g === 'object' && S.witch && typeof HREAG !== 'undefined') for (const k in m.g) if (HREAG[k]) { S.witch.bag[k] = clamp((S.witch.bag[k] | 0) + (m.g[k] | 0), 0, 999); G.dirty = true; }
+  if (m.g && typeof m.g === 'object' && S.witch) for (const k in m.g) if (hCoOwn(HREAG, k)) { S.witch.bag[k] = clamp((S.witch.bag[k] | 0) + (m.g[k] | 0), 0, 999); G.dirty = true; }
 }
 
 // ---------------- handing over, calling, raising ----------------
@@ -588,7 +611,7 @@ function hCoMsg(P, m, H) {
     if (!P.cu) return true;
     switch (t) {
       case 'Hme': {
-        const cu = P.cu, h = m.h; if (!Array.isArray(h)) return true; cu.maxhp = clamp(num(m.mx, 100), 1, 5000); cu.hpNet = clamp(num(h[3], 0), 0, cu.maxhp); cu.hp = cu.hpNet; if (typeof m.k === 'string' && HKIT[m.k]) cu.kit = m.k; cu.fast = clamp(num(m.f, 1), .3, 3);
+        const cu = P.cu, h = m.h; if (!Array.isArray(h)) return true; cu.maxhp = clamp(num(m.mx, 100), 1, 5000); cu.hpNet = clamp(num(h[3], 0), 0, cu.maxhp); cu.hp = cu.hpNet; if (hCoOwn(HKIT, m.k)) cu.kit = m.k; cu.fast = clamp(num(m.f, 1), .3, 3); P.hand = typeof m.a === 'string' ? m.a.slice(0, 16) : '';
         cu.nx = num(h[1], cu.x); cu.ny = num(h[2], cu.y); cu.ang = num(h[6], cu.ang); const b = h[7] | 0; cu.guard = b & 1; cu.hid = b & 32 ? 1 : 0; if (b & 16) cu.inv = max(cu.inv | 0, 6); hCoSetSt(cu, clamp(h[4] | 0, 0, 6), h[5] | 0);
         if (m.l) { const L = hCoLookIn(m.l); if (L) cu.look = L; } if (m.n) { const n = cleanName(m.n); if (n) { cu.name = cu.onlineName = n; P.name = n; } } return true;
       }
@@ -597,7 +620,10 @@ function hCoMsg(P, m, H) {
       case 'Hrpc': hCoRpcIn(P, m); return true;
       case 'Hn': if (P.permission !== 'spectator') { hCoNodesIn(m); sendAll(m, P); } return true;
       case 'Hproj': if (P.permission !== 'spectator') hCoProjIn(m); return true;
-      case 'Hpot': if (P.permission !== 'spectator') hSiegeFire(num(m.x, 0), num(m.y, 0)); return true;
+      case 'Hpot': if (P.permission !== 'spectator') hCoAs(P, () => hSiegeFire(num(m.x, 0), num(m.y, 0))); return true;
+      case 'Hdo': hCoDoIn(P, m); return true;
+      case 'Hgate': hCoGateIn(P, m); return true;
+      case 'Hdeed': hCoDeedIn(P, m); return true;
       case 'Hgive': m.from = P.id; m.fn = P.name; if (m.to === 'h') hCoGiveIn(m); else { const Q = COOP.peers.get(String(m.to)); if (Q && Q !== P && Q.cu) sendTo(Q, m); else sendTo(P, { t: 'Hgot', to: P.id, from: String(m.to), k: m.k, n: 0, back: m.n | 0 }); } return true;
       case 'Hgot': m.from = P.id; if (m.to === 'h') hCoGotIn(m); else { const Q = COOP.peers.get(String(m.to)); if (Q && Q.cu) sendTo(Q, m); } return true;
       case 'Hping': m.n = P.name; hCoPingIn(m); sendAll(m, P); return true;
@@ -615,14 +641,18 @@ function hCoMsg(P, m, H) {
     case 'Hn': hCoNodesIn(m); return true;
     case 'Hsay': if (Array.isArray(m.l)) for (const q of m.l.slice(0, 6)) if (Array.isArray(q)) hSay0(String(q[0] || '').slice(0, 240), String(q[1] || '').slice(0, 9) || undefined, q[2] ? { long: 1 } : undefined); return true;
     case 'Hhurt': hCoHurtIn(m); return true;
+    case 'Hheal': { const u = HU.cmd; if (u && u.st !== 'down') u.hp = min(u.maxhp, u.hp + clamp(num(m.r, 0), 0, 200)); return true; }
     case 'Hloot': hCoLootIn(m); return true;
+    case 'Hdid': hCoDidIn(m); return true;
+    case 'Hway': hCoWayIn(m); return true;
     case 'Hproj': hCoProjIn(m); return true;
     case 'Hgive': hCoGiveIn(m); return true;
     case 'Hgot': hCoGotIn(m); return true;
     case 'Hping': hCoPingIn(m); return true;
     case 'Hrep': { const L = []; for (const l of Array.isArray(m.l) ? m.l.slice(0, 14) : []) if (Array.isArray(l) && typeof l[0] === 'string') L.push([l[0].slice(0, 200), /^#[0-9a-f]{3,8}$/i.test(l[1]) ? l[1] : HUI.paper]); if (typeof m.ti === 'string' && m.ti) hReport0(m.ti.slice(0, 80), /^#[0-9a-f]{3,8}$/i.test(m.c) ? m.c : HUI.gold, L, clamp(m.w | 0, 0, 600)); return true; }
     case 'Hrev': hCoRise(m.by); return true;
-    case 'Hack': HCO.rpcN = max(0, HCO.rpcN - 1); if (m.no) { sfx('deny'); hSay0('The town could not do that just now.', '#ff9a8a'); } return true;
+    case 'Hack': { HCO.rpcN = max(0, HCO.rpcN - 1); const L = Array.isArray(m.w) ? m.w.slice(0, 2).filter(q => Array.isArray(q) && q[0]).map(q => [String(q[0]).slice(0, 240), /^#[0-9a-f]{3,8}$/i.test(q[1]) ? q[1] : undefined]) : []; if (m.no && !L.length) L.push(['The town could not do that just now.', '#ff9a8a']);
+      for (const q of L) hSay0(q[0], q[1]); if (m.no) { sfx('deny'); if (!hQuestOn()) hWhyShow(hWhyShort(L[0][0]), null); } return true; }
   }
   return true;
 }

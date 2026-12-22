@@ -356,7 +356,7 @@ function hRaiseFire() {
   if (HS.fire === BALANCE_CONFIG.vocation.fire) for (const a of HS.army) if (a.u) hSoldierStats(a, a.u);   // (a great fire: the town's soldiers strike the harder from now on, 61-modes.js)
   // the moment plays on a clear screen: the card shuts (so the pointer is not left over the next RAISE), then the surge,
   // the banner and the sound; a deed won now is written under the banner; what is new comes one thing at a time (68-messages.js)
-  if (TOWN.sel === '0p') TOWN.sel = null; if (UI.open === 'town') closeUI();
+  if (!HCO.as) { if (TOWN.sel === '0p') TOWN.sel = null; if (UI.open === 'town') closeUI(); }   // (raised by a friend: what the host has open stays open)
   G.flash = .5; G.flashCol = '255,170,80'; sfx('fire', 0); sfx('shrine', 0); G.shake = max(G.shake, 5); hFx('burst', hMid(), HPLAN.fire - 8, { life: 26 }); hFx('ring', hMid(), HPLAN.fire - 4, { life: 34, r: 60, col: '#ffb04a' });
   if (HS.fire >= 2) hFx('ring', hMid(), HPLAN.fire - 4, { life: 60, r: 40 + 30 * HS.fire, col: '#ffd35a' });   // (the land grows: a ring runs out to where it reaches)
   const opens = hFireOpens(HS.fire);

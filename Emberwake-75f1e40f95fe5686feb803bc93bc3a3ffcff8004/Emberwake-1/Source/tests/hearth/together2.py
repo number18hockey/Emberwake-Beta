@@ -141,13 +141,13 @@ try:
             wait(host, "Math.abs(hCoPeers()[0].cu.x - %s) < 8" % (at[0] + 24), 4000)
         n = host.evaluate("(() => { const c = hCoPeers()[0].cu; return HU.list.filter(u => u.raid && hAlive(u) && hDist(u, c) < 500).length; })()")
         check('the raiders near the friend in the host\'s town are in the friend\'s game, each one',
-              n > 0 and wait(guest, "[...HCO.pups.values()].filter(u => u.team === 2 && !u.dead).length >= %d" % max(1, n - 1), 6000),
-              [n, guest.evaluate("[...HCO.pups.values()].filter(u => u.team === 2 && !u.dead).length")])
+              n > 0 and wait(guest, "[...HCO.pups.values()].filter(u => u.team > 1 && !u.dead).length >= %d" % max(1, n - 1), 6000),
+              [n, guest.evaluate("[...HCO.pups.values()].filter(u => u.team > 1 && !u.dead).length")])
         guest.evaluate("render(1)")
         check('the friend\'s screen says a raid is on, and how many of them are left', guest.evaluate("hRaidOn() && HS.raid.nLeft > 0") or not host.evaluate("!!HS.raid"), guest.evaluate("HS.raid && [HS.raid.st, HS.raid.nLeft]"))
         # (script: the friend's blows on whoever of them is nearest, a few a second, for a while)
         hurt = guest.evaluate("""() => new Promise(done => { let k = 0, took = 0; const iv = setInterval(() => {
-          const me = HU.cmd, F = [...HCO.pups.values()].filter(u => u.team === 2 && !u.dead && u.st !== 'down').sort((p, q) => hDist(p, me) - hDist(q, me))[0];
+          const me = HU.cmd, F = [...HCO.pups.values()].filter(u => u.team > 1 && !u.dead && u.st !== 'down').sort((p, q) => hDist(p, me) - hDist(q, me))[0];
           if (F) { const h0 = F.hp; me.x = me.px = F.x + 12; me.y = me.py = F.y; hHit(me, F, 40, { kit: HKIT.sword }); took += h0 - F.hp; }
           if (++k >= 24) { clearInterval(iv); done(took); } }, 250); })""")
         check('the friend\'s blows take life from the raiders', hurt > 0, hurt)

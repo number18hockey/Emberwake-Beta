@@ -310,8 +310,8 @@ function hWayVein(p) {
 function hWayRune(p) {
   const T = BALANCE_CONFIG.travel.rune, u = HU.cmd, W = HS.witch, boon = ['swift', 'sight', 'mend'][(p.seed + hWayTimes(p)) % 3]; hWaySet(p, 2);
   if (W) W.ess = min(hEssMax(), W.ess + T.ess); sfx('rite', 0); hFx('ring', p.x, p.y - 10, { life: 24, r: 26, col: '#8ff5c8' }); G.dirty = true;
-  if (boon === 'swift' && u) { u.haste = HU.t + T.swift; G.banner = { text: 'THE RUNE OF THE ROAD', sub: 'your feet are lighter for a while', t: 0 }; hChron('The rune flares once and goes dark. Your legs feel lighter.', '#8ff5c8'); }
-  else if (boon === 'sight') { if (typeof hFogReveal === 'function') hFogReveal(p.x, p.y, T.sight); for (const R of HC.regs) if (!HS.seen[R.id] && hypot(R.cx - p.x, R.cy - p.y) < T.sight) HS.seen[R.id] = 1; G.banner = { text: 'THE RUNE OF SIGHT', sub: 'the country about it is on your map', t: 0 }; hChron('For a moment you see the country about you as a bird would. It stays with you.', '#8ff5c8'); }
+  if (boon === 'swift' && u) { u.haste = HU.t + T.swift; G.banner = { text: 'THE RUNE OF THE ROAD', sub: 'your feet are lighter for a while', t: 0 }; hChron('The rune flares once and goes dark. Your legs feel lighter.', '#8ff5c8', { me: 1 }); }
+  else if (boon === 'sight') { if (typeof hFogReveal === 'function') hFogReveal(p.x, p.y, T.sight); for (const R of HC.regs) if (!HS.seen[R.id] && hypot(R.cx - p.x, R.cy - p.y) < T.sight) HS.seen[R.id] = 1; G.banner = { text: 'THE RUNE OF SIGHT', sub: 'the country about it is on your map', t: 0 }; hChron('For a moment you see the country about you as a bird would. It stays with you.', '#8ff5c8', { me: 1 }); }
   else { if (u) u.hp = u.maxhp; hSay('The rune is warm under your hand. Your wounds close.', '#8ff5c8'); }
   return false;
 }
@@ -382,10 +382,10 @@ function hWayUnwake(p, k) { if ((k === 'shrine' || k === 'patrol') && hWaySt(p) 
 
 // ---------------- a tick of it ----------------
 function hWayTick() {
-  const u = HU.cmd, C = HC, S = HS; if (!u || !C.way || !S || !S.way) return; const t = HU.t;
+  const u = HU.cmd, C = HC, S = HS; if (!u || !C.way || !S || !S.way || hCoGuest()) return; const t = HU.t;   // (the road is the host's to run, for every warden on it: 99-abroad.js)
   if (t % 60 === 0 && HWAY.kept) hWayRest(u);
   if (t % 15) return;
-  hWayPulse(u); hWayFind(u);
+  hWayPulse(u); hCoEach(hWayFind);
   if (t % 30 === 0) hWayLiveTick(u);
   if (t % 300 === 0) hWayRenew(u);
 }
@@ -410,18 +410,18 @@ function hWayFind(u) {
 function hWayLiveTick(u) {
   const T = BALANCE_CONFIG.travel;
   for (const key in HWAY.live) {
-    const V = HWAY.live[key], p = V.p; let left = 0, d = hypot(p.x - u.x, p.y - u.y); for (const w of V.units) if (!w.dead && !w.gone) { left++; d = min(d, hDist(w, u)); }
+    const V = HWAY.live[key], p = V.p; let left = 0, d = hCoLeast(p.x, p.y); for (const w of V.units) if (!w.dead && !w.gone) { left++; d = min(d, hCoLeast(w.x, w.y)); }
     if (left && d > T.patrol.gone) { for (const w of V.units) if (!w.dead) w.gone = true; delete HWAY.live[key]; hWayUnwake(p, V.k); continue; }
-    if (!left && V.n0) { delete HWAY.live[key]; if (V.units.some(w => w.dead)) hWayBeaten(p, V.k); else hWayUnwake(p, V.k); }
+    if (!left && V.n0) { delete HWAY.live[key]; const w = V.units.find(w => w.dead); if (w) hCoBy(w.x, w.y, () => hWayBeaten(p, V.k)); else hWayUnwake(p, V.k); }
   }
   // what the road's luck put down goes once you are far from it (or long past it, used; or missed and long left behind)
   const L = BALANCE_CONFIG.travel.luck;
-  HWAY.tmp = HWAY.tmp.filter(p => { const d = hypot(p.x - u.x, p.y - u.y); if (d < 1500 && !(hWaySt(p) >= 2 && d > 600) && !(p.due && !p.met && HU.t > p.due + L.most && d > 700 && !HWAY.live[p.id])) return true; hWayClear(p, false); const V = HWAY.live[p.id]; if (V) { for (const w of V.units) if (!w.dead) w.gone = true; delete HWAY.live[p.id]; } return false; });
+  HWAY.tmp = HWAY.tmp.filter(p => { const d = hCoLeast(p.x, p.y); if (d < 1500 && !(hWaySt(p) >= 2 && d > 600) && !(p.due && !p.met && HU.t > p.due + L.most && d > 700 && !HWAY.live[p.id])) return true; hWayClear(p, false); const V = HWAY.live[p.id]; if (V) { for (const w of V.units) if (!w.dead) w.gone = true; delete HWAY.live[p.id]; } return false; });
 }
 // what has been used holds something again (and something else), a few days on, once you are well away from it
 function hWayRenew(u) {
   const S = HS.way, day = hTownDay(), n = BALANCE_CONFIG.travel.renew; let any = false;
-  for (const p of HC.way.spots) { const r = S.s[p.id]; if (!r || r[0] < 2 || day - r[1] < n || hypot(p.x - u.x, p.y - u.y) < 900) continue; r[0] = 0; r[1] = day; r[2]++; p.kk = null; p.said = 0; any = true; }
+  for (const p of HC.way.spots) { const r = S.s[p.id]; if (!r || r[0] < 2 || day - r[1] < n || hCoLeast(p.x, p.y) < 900) continue; r[0] = 0; r[1] = day; r[2]++; p.kk = null; p.said = 0; any = true; }
   if (any) { TOWN.bkey = ''; G.dirty = true; }
 }
 
@@ -568,7 +568,7 @@ function hWaySafe(x, y) { if (hCampSafe(x, y)) return true; if (!HWAY.kept || !H
 function hWayRest(u) {
   const T = BALANCE_CONFIG.travel.stone;
   for (const s of HC.way.stones) {
-    if (!HS.way.lit[s.reg] || abs(s.x - u.x) > 900 || abs(s.y - u.y) > 900) continue; const cy = s.y + 12;
+    if (!HS.way.lit[s.reg] || hCoLeast(s.x, s.y) > 900) continue; const cy = s.y + 12;
     hNear(s.x, cy, T.rest, o => { if (o.team !== 0 || !hAlive(o) || o.hp >= o.maxhp || hypot(o.x - s.x, o.y - cy) > T.rest || HU.t - (o.hurtT | 0) < 120) return; o.hp = min(o.maxhp, o.hp + T.heal); if (o.onScreen && HU.t % 120 === 0) hFx('spark', o.x, o.y - 12, { life: 10 }); });
   }
 }

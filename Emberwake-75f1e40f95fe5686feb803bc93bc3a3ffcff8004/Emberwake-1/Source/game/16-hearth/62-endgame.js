@@ -140,9 +140,10 @@ function hRiftTick(S) {
   const R = E.rift; if (!u) return; const dist = hypot(u.x - R.x, u.y - R.y), down = u.st === 'down' || HWD.fall > 0;
   if (R.st === 'open') { hRiftDoor(R, down); return; }   // (9.3: a step into the ring asks first, and STEP IN wakes it: 84-rifts.js)
   if (R.st === 'seal' && Q.keep) return;   // (9.2: its waves all cleared, it waits to be sealed, whatever befalls you and however far you go)
-  if (down) { hRiftClear('You fell in the rift, and it spat you out.'); return; }
-  if (dist > Q.r + Q.leave) { hRiftClear('You walked away from the rift. What came out of it has gone back in.'); return; }
-  if (hRiftHas('blight') && dist < Q.r && HU.t % Q.mut.blight.every === 0 && u.hp > 1) { u.hp = max(1, u.hp - Q.mut.blight.hp); if (u.onScreen) hFx('spark', u.x, u.y - 10, { life: 8, col: '#8fd86a' }); }
+  const out = dist > Q.r + Q.leave, F = down || out ? hCoThere(R.x, R.y, Q.r + Q.leave) : null; if (!down && !out) R.who = ''; else if (F) R.who = F;   // (a friend stands in it still: it goes on, and it is they who leave it in the end. 99-abroad.js)
+  if (down && !F) { hRiftClear(R.who ? R.who + ' left the rift. What came out of it has gone back in.' : 'You fell in the rift, and it spat you out.'); return; }
+  if (out && !F) { hRiftClear((R.who || 'You') + (R.who ? ' left' : ' walked away from') + ' the rift. What came out of it has gone back in.'); return; }
+  hRiftEats(R);
   if (R.st === 'on') {
     for (let i = HEND.wave.length - 1; i >= 0; i--) if (!hAlive(HEND.wave[i])) HEND.wave.splice(i, 1);
     if (HEND.wave.length) return; if (R.wave > (R.held | 0)) { R.held = R.wave; if (R.wave < Q.waves) HEND.pause = Q.breath; }   // (9.2: a wave cleared is held, and a breath follows it, counted down on the HUD)
@@ -150,6 +151,11 @@ function hRiftTick(S) {
     if (R.wave < Q.waves) { hRiftWave(S); return; }
     R.st = 'seal'; G.banner = { text: 'THE RIFT LIES OPEN', sub: 'nothing more comes out of it. seal its heart: hold ' + hKeyE() + ' by it', t: 0 }; sfx('quest', 0); G.dirty = true;
   }
+}
+// standing in a rift of blight eats at you, never to the last of it (each game sees to its own warden: a friend's health is kept in theirs)
+function hRiftEats(R) {
+  const Q = BALANCE_CONFIG.rift, u = HU.cmd; if (HU.t % Q.mut.blight.every !== 0 || !hRiftHas('blight') || !u || u.st === 'down' || u.hp <= 1 || hypot(u.x - R.x, u.y - R.y) >= Q.r) return;
+  u.hp = max(1, u.hp - Q.mut.blight.hp); if (u.onScreen) hFx('spark', u.x, u.y - 10, { life: 8, col: '#8fd86a' });
 }
 function hRiftSeal() {
   const S = HS, E = S.endg, R = E.rift; if (!R || R.st !== 'seal') return false; const W = hRiftGives(R.depth), got = [];   // (what its card said it gives: 84-rifts.js)

@@ -101,10 +101,10 @@ function hRamWords() { const u = HU.cmd, n = hRamTimes(1), bl = u && u.kit === '
 // ---------------- built at the saw pit ----------------
 function hRamWhy() { const C = hRamCfg(); return HS.ram ? 'you have one: ' + hRamWhere() : !hKindOn('sawmill') ? 'needs a saw pit' : hLack(C.c) ? 'not enough ' + hLack(C.c) : ''; }
 function hRamBuild() {
-  if (hRamWhy()) { sfx('deny'); return; } const C = hRamCfg(), k = hKindOn('sawmill'), [mx, by] = hLotAt(k); let at = [mx, by + 16];
+  if (hRamWhy()) { sfx('deny'); return false; } const C = hRamCfg(), k = hKindOn('sawmill'), [mx, by] = hLotAt(k); let at = [mx, by + 16];
   for (const [ox, oy] of [[0, 16], [0, 26], [20, 18], [-20, 18], [0, 36], [34, 22], [-34, 22]]) if (!hFree(mx + ox, by + oy, 7, 0)) { at = [mx + ox, by + oy]; break; }
   hPay(C.c); HS.ram = { x: at[0], y: at[1], hp: C.hp, go: 0 }; hRamTick(); sfx('craft', 0); hFx('puff', at[0], at[1] - 4, { life: 24, r: 12 });
-  hSay('A ram is knocked together at the saw pit. E at it, and it goes along with you; at a shut gate of theirs it swings while one of yours stands by it.', '#7ddc6f'); G.dirty = true;
+  hSay('A ram is knocked together at the saw pit. E at it, and it goes along with you; at a shut gate of theirs it swings while one of yours stands by it.', '#7ddc6f'); G.dirty = true; return true;
 }
 function hLadMake() { const D = hLadCfg(), g = HS.gear; if ((g.lad | 0) >= D.most || hLack(D.c)) { sfx('deny'); return; } hPay(D.c); g.lad = (g.lad | 0) + 1; sfx('craft', 0); hSay('A ladder, lashed together. You carry ' + g.lad + '.', '#7ddc6f'); G.dirty = true; }
 // where fire pots are made, by name: the forge level that makes them, and the face of its card (4.7)

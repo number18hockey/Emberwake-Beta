@@ -100,13 +100,14 @@ function hCraftWatch(deedsOnly) {
   if (C.study && S.fire >= 1 && dd > 0) { const k = C.study, p = min(1, (C.prog[k] || 0) + dd / hCraftDays(k)); C.prog[k] = p; if (p >= 1) hCraftLearn(k, 'study'); }
 }
 // set the town to working a plan out (again: it stops). One at a time; what was got so far on another is kept
-function hCraftStudy(key) {
-  const S = HS, C = S.craft; if (!HCRAFT[key] || C.known[key]) return; if (S.fire < 1) { sfx('deny'); return; }
-  hCraftWatch(); C.study = C.study === key ? '' : key; C.at = worldDays(); G.dirty = true; sfx('ui');
-  if (C.study) hSay('By the fire they turn it over: how ' + hCraftA(key) + ' is built. ' + hCraftDaysWord(hCraftLeft(key)) + (C.prog[key] ? ' more.' : '.'), '#ffd35a');
+// (on: worked out from now on, or not; left out: the other way about. A friend's game says which it means: 98-together.js)
+function hCraftStudy(key, on) {
+  const S = HS, C = S.craft; if (!HCRAFT[key] || C.known[key]) return false; if (S.fire < 1) { sfx('deny'); return false; }
+  if (on === undefined) on = C.study !== key; hCraftWatch(); C.study = on ? key : C.study === key ? '' : C.study; C.at = worldDays(); G.dirty = true; sfx('ui');
+  if (on) hSay('By the fire they turn it over: how ' + hCraftA(key) + ' is built. ' + hCraftDaysWord(hCraftLeft(key)) + (C.prog[key] ? ' more.' : '.'), '#ffd35a'); return true;
 }
 // a lost blueprint out of the satchel: the plan, at once
-function hCraftUse(key) { const S = HS, C = S.craft; if (!HCRAFT[key] || C.known[key] || hMatHave('blueprint') < 1) { sfx('deny'); return; } S.witch.bag.blueprint = max(0, (S.witch.bag.blueprint | 0) - 1); hCraftLearn(key, 'plan'); }
+function hCraftUse(key) { const S = HS, C = S.craft; if (!HCRAFT[key] || C.known[key] || hMatHave('blueprint') < 1) { sfx('deny'); return false; } S.witch.bag.blueprint = max(0, (S.witch.bag.blueprint | 0) - 1); hCraftLearn(key, 'plan'); return true; }
 // the plans BUILD names now: the goal's first, the one being worked out, then the next few in order whose building the
 // fire will soon allow
 function hCraftShown(first, narrow) {

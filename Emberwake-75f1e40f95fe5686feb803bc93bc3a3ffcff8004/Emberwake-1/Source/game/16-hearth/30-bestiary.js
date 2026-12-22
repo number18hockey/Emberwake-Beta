@@ -331,20 +331,20 @@ function hCallFamiliar(c) {
 // ---------------- the country's new life ----------------
 function hBestBegin() { HBESTS.live = []; HBESTS.t = 0; HBESTS.seenT = 0; HBESTS.later = []; }
 function hBestTick() {
-  const c = HU.cmd, B = HBESTS, W = HS.witch; if (!c) return;
+  const c = HU.cmd, B = HBESTS, W = HS.witch; if (!c) return; if (hCoGuest()) { if (HU.t % 30 === 0) hKnowSight(); return; }   // (in a friend's game nothing of the wild is put out, and no kill is counted twice: 99-abroad.js)
   if (B.later.length && HU.t >= B.later[0][0]) B.later.shift()[1]();
   // a kill of yours (anyone of yours): the bestiary counts it, and it leaves what it leaves (a boss sees to its own)
   for (const u of HU.list) {
     if (!u.dead || u.deadT !== 1) continue; const bk = hBestKey(u), by = u.hurtBy; if (!HBEST[bk] || u.team === 0 || !by || by.team !== 0) continue;
-    const s = W.seen[bk] || (W.seen[bk] = [1, 0]); s[1]++; G.dirty = true; if (!u.boss) hReagDrop(u);
+    const s = W.seen[bk] || (W.seen[bk] = [1, 0]); s[1]++; G.dirty = true; if (!u.boss) hCoBy(u.x, u.y, () => hReagDrop(u));
   }
   // seen: the first of a kind truly in view goes into the bestiary, its word naming the threat (76-know.js)
   if (HU.t % 30 === 0) hKnowSight();
   if (HU.t % 50) return;
-  B.live = B.live.filter(u => { if (u.gone || u.dead) return false; if (!u.boss && hDist(u, c) > 940 && !u.onScreen) { u.gone = true; return false; } return true; });
+  B.live = B.live.filter(u => { if (u.gone || u.dead) return false; if (!u.boss && hCoLeast(u.x, u.y) > 940 && !u.onScreen) { u.gone = true; return false; } return true; });
   if (HU.t < B.t || c.st === 'down' || B.live.filter(u => !u.boss).length >= 9) return; B.t = HU.t + 560 + ((Math.random() * 640) | 0);
-  const a = Math.random() * TAU, d = 420 + Math.random() * 120, x = c.x + cos(a) * d, y = c.y + sin(a) * d * .68;
-  if (!hInCountry(x, y, 50) || hFree(x, y, 8, 2) || (abs(x - hMid()) < hTownHalf() + 200 && y > 0 && y < 370) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 80) || (HC.wild || []).some(s => hypot(s.x - x, s.y - y) < s.r + 70)) return;
+  const wd = hCoAny(), a = Math.random() * TAU, d = 420 + Math.random() * 120, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;
+  if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 8, 2) || (abs(x - hMid()) < hTownHalf() + 200 && y > 0 && y < 370) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 80) || (HC.wild || []).some(s => hypot(s.x - x, s.y - y) < s.r + 70)) return;
   const R = hRegAt(x, y), night = G.dn <= .3, b = R.bio, r = Math.random(), ring = max(0, (R.ring | 0) - hConqRing(R)), L = B.live;
   if (hConqCalm(R)) return;   // (a region you have taken: most of the time nothing hunts there, and what does is gentler. 53-conquest.js)
   if (R.home) { if (!night && b !== 'ash' && r < .12 && hTownDay() > 2) hSpirits(x, y, 1, L); return; }   // (the home vale stays as gentle as it was)

@@ -33,7 +33,7 @@ const hPackN = () => { let n = 0; for (const r of HRES) n += HS.pack[r]; return 
 // (6.7) something on your back the store has room for: at the hearth, E puts it down. (8.12: room as hBank puts it in:
 // all of it where it fits, else the whole ones there is room for; half a place left holds nothing)
 const hPackBankable = () => HRES.some(r => { const n = HS.pack[r], room = hCap() - HS.stock[r]; return n > 0 && (n <= room || floor(room + 1e-6) > 0); });
-const hPackCap = () => round((24 + 6 * min(4, HS.fire) + HWD.perk.carry) * (hTech('packs') ? 1.5 : 1)) + hExtraCarry();   // (+: a pack mule at heel, or the coven's wagon: 60-explore.js)
+function hPackCap() { return round((24 + 6 * min(4, HS.fire) + HWD.perk.carry) * (hTech('packs') ? 1.5 : 1)) + hExtraCarry(); }   // (+: a pack mule at heel, or the coven's wagon: 60-explore.js)
 // into the pack: as much as it will hold. Returns how much went in
 function hPackAdd(res, n) { const k = min(n, floor(hPackCap() - hPackN() + 1e-6)); if (k <= 0) return 0; HS.pack[res] += k; G.dirty = true; return k; }
 // home: what you carry goes into the store (whatever the store has no room for stays on your back)

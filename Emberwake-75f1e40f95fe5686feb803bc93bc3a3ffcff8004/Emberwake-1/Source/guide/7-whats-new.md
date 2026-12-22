@@ -2,6 +2,19 @@
 
 Newest first.
 
+## Co-op: one country, not two
+
+Before, a friend's game kept a country of its own beside the town you share, and much of what a friend did out there was done twice, or was undone a moment later. Now it is done once, in the one town.
+
+- **Loot is taken once.** A camp's chests, a den's hoard and a wagon's load could be taken by each of you, and by a friend again and again. Now they are gone for both once one of you has them.
+- **What a friend does stays done.** Lighting a waystone or a brazier, breaking a banner, claiming a sanctuary's gift, laying a camp, using a blueprint, ordering arms: before, the host's game knew nothing of it and put it back as it was.
+- **The same year.** The season stood still in a friend's game. Now it is the host's.
+- **The same wolves.** A friend met wolves and keepers of their own that nobody else could see. Now there is one pack, and either of you can fight it.
+- **Help at the gate.** A friend's hands mend and raise the town's gates.
+- **A wound in the dark** can be woken by either of you, and goes on while one of you stands in it.
+- **Weary on your own.** One of you falling no longer leaves the other weary.
+- Both players need this version.
+
 ## Still plain, and now you can read it
 
 - **Names are back.** On the plain screens the name of anything not open yet had gone along with its explanation: greyed buttons were blank, and so were BUILD's headings, the upgrades still shut and every deed. Now each has its name on it. What a thing is for is still left to be found out.
