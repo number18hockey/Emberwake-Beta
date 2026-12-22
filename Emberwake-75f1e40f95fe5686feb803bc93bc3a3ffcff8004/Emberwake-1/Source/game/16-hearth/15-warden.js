@@ -233,6 +233,7 @@ function hWardenTick() {
   const home = hAtHome(u.x) && abs(u.y - 184) < 120;
   { const Wm = BALANCE_CONFIG.night.warm; if (HU.t % Wm.every === 0) { const was = HWD.danger; HWD.danger = hFoeNear(u, BALANCE_CONFIG.hud.danger.r) ? 1 : 0; HWD.hot = HWD.danger && hDangerNear(u) ? 1 : 0; if (HWD.danger && !was) hFightStarts(); if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? Wm.hp : u.hp < u.maxhp * .5 ? Wm.away : Wm.whole)); } }   // (3.3: away from the fire, on to full; and a fight begun with no salve is said: 72-breath.js)
   if (HU.t % 6 === 0) hNearScan();
+  hWornTick();   // (the words of the old things: 97-worn.js)
   // E (or F): at once, or held until the work is done; held on, it goes on to the next load
   const canBuild = onlineCanBuild(), canGather = onlineCanFight(), E = keys[HKEY.use] || keys.KeyF, free = !UI.open && !G.dialog && !TOWN.cmdv;
   const canInteract = canBuild || canGather && !!HWD.near?.gather;

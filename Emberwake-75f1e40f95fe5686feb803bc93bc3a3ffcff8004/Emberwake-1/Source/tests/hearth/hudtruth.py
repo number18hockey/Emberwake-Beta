@@ -8,10 +8,10 @@
 # squad following you says WITH YOU only when it is: far behind, FOLLOWING, so many BACK. A goal's price counts only
 # what the store holds: all of it found but some still on your back, the building is not counted begun, its number under
 # the bar is in the ember's colour (not the ink of a price met), and the hint says to bring it home. The stores say NO
-# FOOD when there is none, keeping its room a while, so that a trickle eaten as it comes does not jump the stores to and
-# fro; and the folk count says it counts the soldiers too. H with no salve says so, over you and in the news; H at full
-# health with a salve says NOT HURT. By night a line under the task at hand says what the town is doing, and it is true.
-# And no raw float reaches the screen.
+# FOOD when there is none (and somebody to eat it), keeping its room a while, so that a trickle eaten as it comes does
+# not jump the stores to and fro; and the folk count says it counts the soldiers too. H with no salve says so, over you
+# and in the news; H at full health with a salve says NOT HURT. By night a line under the task at hand says what the town
+# is doing, and it is true. And no raw float reaches the screen.
 import os, sys, json, re
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
@@ -173,6 +173,11 @@ s, nx1 = after_food(5)
 t.check('a trickle in, eaten as it comes: the food says what there is, and the stores after it stay where they were', 'NO FOOD' not in s and nx0 is not None and nx1 == nx0, [nx0, nx1])
 t.js("HS.stock.food = 120; 0"); t.step(t.js("BALANCE_CONFIG.hud.noFood") + 30); s, nx2 = after_food(5)
 t.check('...and once the food has lasted a while, its room is given back', nx2 is not None and nx2 < nx0, [nx0, nx2])
+# (a cold camp with nobody in it yet has nobody to feed: the store says 0, and nothing on the bar cries out)
+t.js("(() => { window.__fo = HS.folk; window.__ar = HS.army; HS.folk = []; HS.army = []; TOWN.noFoodT = -1e9; return 1; })()")
+s, nx3 = after_food(0)
+t.js("(() => { HS.folk = window.__fo; HS.army = window.__ar; return 1; })()")
+t.check('no food in the store and nobody in the town to eat it: no NO FOOD, and no room kept for it', 'NO FOOD' not in s and '0' in s and nx3 is not None and nx3 < nx0, [[q for q in s if 'FOOD' in q or q == '0'][:8], nx0, nx3])
 t.js("HS.stock.food = 120; 0")
 fa = t.js("[HS.folk.length, HS.army.length, hBeds()]"); s = said(); want = '%d+%d/%d' % (fa[0], fa[1], fa[2])
 t.check('the folk count says the soldiers are counted apart: ' + want, want in s, [fa, [q for q in s if '/' in q][:8]])

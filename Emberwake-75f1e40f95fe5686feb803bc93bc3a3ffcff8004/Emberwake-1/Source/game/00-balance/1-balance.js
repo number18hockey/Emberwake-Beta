@@ -1312,5 +1312,22 @@ const BALANCE_CONFIG = {
     p95: 20,
     lights: 72,   // the most lights cut out of the night in one frame: past it, those furthest from the middle of the view wait
     fx: 160   // the most sparks, puffs and flashes alive at once (it was 160, written into hFx)
+  },
+  // ---- worn words: what the old things of the country still say (16-hearth/97-worn.js) ----
+  // Never told: no banner, no toast, no line of news, nothing kept. A warden who stands by an old thing with nothing
+  // else going on sees a few faint words come up over it, and go again.
+  worn: {
+    dwell: 42,    // ticks the warden stands nearly still by an old thing before its words come up (0.7 s)
+    still: 2,     // world pixels moved in six ticks that still count as standing still
+    stay: 420,    // ticks the words stand (7 s) before they go by themselves; they come again only after the warden has walked away
+    fade: 36,     // ticks the words take to come up, and to go
+    gap: 180,     // ticks between one thing's words and the next thing's (3 s): never two in a breath
+    reach: 26,    // world pixels from an old thing within which its words can come up (a bigger thing reaches a little further)
+    wrap: 200,    // the widest a line of them is set, in pixels of the font
+    zoom: 1.5,    // the view's zoom below which they are not drawn: too small to read from that far up
+    mile: 640,    // world pixels of the old road between one milestone and the next, counted out from the hearth both ways
+    verge: 6,     // world pixels a milestone stands off the road's edge
+    scratch: 3,   // one milestone in so many has something scratched under its number
+    talk: 3       // one talk in so many with someone at rest (by the fire at night, at supper, with no trade yet) is something they remember of the old road
   }
 };

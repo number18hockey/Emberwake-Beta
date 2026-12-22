@@ -157,6 +157,10 @@ function drawLogo(c, cy, sub) {
 // A dusk view of the land with embers rising through it, and two boards: alone, with friends.
 const TITLE = { pan: null, subI: 0 };
 const TITLE_SUBS = ['A FIRE BY THE ROAD', 'A TOWN GROWS AROUND IT', 'HOLD IT THROUGH THE NIGHTS', 'THE COUNTRY WAITS BEYOND'];   // (2.1: the hearth's own words, the same on every device; the old game's lines: TITLE_SUBS_OLD)
+// what the country used to say of its road, one saying a day, small and dim at the foot of the home screen (16-hearth/97-worn.js
+// has the rest of it, out in the world: nothing here is told twice, and none of it is needed to play)
+const TITLE_SAYS = ['the road had a fire at every mile, once.', 'a fire is a promise to whoever is still walking.', 'the stones keep what the fire forgets.', 'fed by whoever passes: the old law of the road.', 'fire answered fire across the country, faster than any rider.', 'nobody put the fires out. they stopped being fed.', 'count the nights. somebody should.', 'keep it lit.'];
+const titleSaying = () => TITLE_SAYS[floor(Date.now() / 864e5) % TITLE_SAYS.length];
 const TITLE_SUBS_OLD = ['THREE EMBERS : GO ANYWHERE', 'SEVEN WORLDS UNDER A BROKEN RING', 'EVERY BLOW IS A CHOICE', 'DIG, BUILD, FIGHT, WAKE THE DAWN'];
 function titleScene() { G.clock = .6; updateSun(); TITLE.pan = null; }
 // the land drifts slowly by behind the boards
@@ -263,6 +267,8 @@ function drawTitle(c) {
     if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, bw).forEach((s, i) => textS(c, s, bx, by + 20 + i * 10, TITLE_HOV.col));
   }
   const vs = 'version ' + GAME_VERSION; textS(c, vs, uw - textW(vs) - 4, uh - 10, '#6a6485');
+  // (a saying of the old road, where the screen has room under the boards for it and beside the version)
+  { const say = titleSaying(), sw = textW(say); TITLE.say = uh >= 260 && uw / 2 + sw / 2 + 8 < uw - textW(vs) - 4 ? say : ''; if (TITLE.say) textS(c, say, round((uw - sw) / 2), uh - 10, '#7d7896'); }
 }
 // (how to play, the worlds board and the forge are 7-places.js)
 // a seed you can say out loud, so a friend can forge the same world

@@ -490,8 +490,41 @@ def strongholds(t):
         t.js("(() => { for (const u of __pic) u.gone = true; })()")
 
 
+WORN = {'hearth_worn.jpg'}
+
+
+# what an old thing still says (16-hearth/97-worn.js): a new town in a page of its own, the fire lit, the warden stopped at
+# a milestone of the old road: one with something scratched under its number, if one stands near enough
+def worn(t):
+    if ONLY and not (ONLY & WORN):
+        return
+    pg0 = t.pg
+    t.pg = t.other(); t.pg.set_viewport_size({'width': 1120, 'height': 630}); t.pg.mouse.move(1118, 628)
+    t.js("G.manual = true"); t.js("window.dispatchEvent(new Event('resize'))"); t.step(30)
+    at = t.js("""(() => { HS.fire = 1; HS.fuel = 1; HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; const B = BALANCE_CONFIG.worn, mid = hMid();
+      const M = hWornMiles().filter(m => Math.abs(m.x - mid) < 2200), m = M.find(q => hWornHash(q.id) % B.scratch === 0) || M[0]; if (!m) return 0;
+      const c = HU.cmd; c.x = c.px = m.x + 22; c.y = c.py = m.y - 8; c.ang = Math.PI; c.path = null; TOWN.camX = c.x; TOWN.camY = c.y; TOWN.snap = 1;
+      for (const u of HU.list) if (u.team !== 0) u.gone = true; G.clock = .32; return m.n; })()""")
+    t.step(20); t.js(CLEAR); up = t.until("HWORN.cur && HWORN.a >= 1", 1500, 6); t.js(CLEAR)
+    if not at or not up:
+        raise SystemExit('hearth_worn.jpg: no milestone near the hearth, or its words never came up: %s' % [at, up])
+    save(t, 'hearth_worn.jpg'); t.pg.context.close(); t.pg = pg0
+
+
+# the title (2.1): what the game is, in a line, and the town to go back to
+TITLE = {'hearth_title.jpg'}
+
+
+def title(t):
+    t.pg.goto(HEARTH_URL); t.pg.wait_for_function(ON_TITLE, timeout=60000); t.pg.mouse.move(1118, 628); t.js("for (let i = 0; i < 90; i++) render(1)"); save(t, 'hearth_title.jpg')
+
+
 def main():
     t = Town((1120, 630))
+    if ONLY and ONLY <= WORN | TITLE:   # (asked only for these: nothing else need be made)
+        worn(t)
+        if ONLY & TITLE: title(t)
+        t.done(); return
     t.pg.mouse.move(1118, 628)   # (out of the way, in the far corner: one left at the top left would hold the fire's tip open on every picture)
     # the first minute: a cold hearth beside the road
     t.step(128); save(t, 'hearth_cold.jpg')
@@ -591,8 +624,8 @@ def main():
     t.pg.mouse.move(700, 520); t.until("!HS.raid", 3000, 10); t.step(300); t.js("(() => { TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; G.nums.length = 0; })()"); save(t, 'hearth_report.jpg')
     brief4(t)
     strongholds(t)
-    # the title (2.1): what the game is, in a line, and the town to go back to
-    t.pg.goto(HEARTH_URL); t.pg.wait_for_function(ON_TITLE, timeout=60000); t.pg.mouse.move(1118, 628); t.js("for (let i = 0; i < 90; i++) render(1)"); save(t, 'hearth_title.jpg')
+    worn(t)
+    title(t)
     t.done()
 
 

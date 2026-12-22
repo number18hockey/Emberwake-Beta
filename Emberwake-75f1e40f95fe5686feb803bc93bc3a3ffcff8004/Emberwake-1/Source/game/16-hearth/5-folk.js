@@ -29,8 +29,23 @@ const HTALK = {
   stoneworks: ['Rough stone is a promise. A dressed block keeps it.', 'Square, plumb, and true. Again.', 'You can hear a bad block. It rings wrong.'],
   forge: ['Ore in, iron out. Some days I think the fire does the work and I just watch.', 'Bring me ore and wood, and I will give you iron.', 'Steel wants patience. And ember. Mostly ember.'],
   short: ['Nothing to work with. Bring the store something and I will turn it into something better.', 'The bench is idle. Not my doing.'],
-  night: ['Keep the fire fed. I sleep better.', 'Quiet tonight. I do not trust it.', 'Sit a while. The dark is on the other side of the lamps.']
+  night: ['Keep the fire fed. I sleep better.', 'Quiet tonight. I do not trust it.', 'Sit a while. The dark is on the other side of the lamps.'],
+  // what they remember of the road before your fire (97-worn.js): said now and then by someone at rest, never told otherwise
+  old: [
+    'My gran said the road had a fire at every mile. I thought she made it up.',
+    'We walked past six cold hearths to get to yours.',
+    'Nobody put those fires out. They just stopped being fed. That is worse.',
+    'There was a town here before. You can tell by where the nettles grow.',
+    'The last warden walked out one night. Nobody would say the name after.',
+    'Forty-one nights, the old watch held. We counted them as a rhyme.',
+    'Whoever sweeps the waystones, I have never seen them. But they are swept.',
+    'The old stones hum when the light goes. I do not go near them.',
+    'Fed by whoever passes: the old law of the road. I like that it is back.',
+    'My father kept the old tower once. He would not say what he saw.'
+  ]
 };
+// when someone at rest remembers instead (one talk in worn.talk of those by the fire at night, at supper, or with no trade yet)
+const HTALK_REST = ['night', 'sup', 'idle'];
 const HCARRY = {};
 function hFolkNew(name, sk, job) {
   const i = HS ? HS.folk.length : 0, x = hMid() + ((i * 37) % 90) - 45, lane = HPLAN.r0 + 4 + (i * 5) % 17;
@@ -183,7 +198,8 @@ function hFolkChat(f, S) {
 }
 function hFolkTalk(f) {
   const L = f.job && HS.lots[f.job], post = f.st === 'post' && hTradeOf(f), k = hEating(f) ? 'sup' : post ? post : G.dn < .3 ? 'night' : L ? (L.short ? 'short' : L.k) : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
-  say(f.n + ': ' + lines[(f.seed + floor(worldDays() * 3)) % lines.length], 'wick'); sfx('ui'); hGoalMet(f);   // (5.15: the first word with one of your own is a goal: 93-goals.js)
+  const turn = f.seed + floor(worldDays() * 3), T = BALANCE_CONFIG.worn.talk, old = HTALK_REST.includes(k) && turn % T === 0, P = old ? HTALK.old : lines;   // (a third of a day apart, someone says something else)
+  say(f.n + ': ' + P[(old ? floor(turn / T) : turn) % P.length], 'wick'); sfx('ui'); hGoalMet(f);   // (5.15: the first word with one of your own is a goal: 93-goals.js)
 }
 // what someone is doing, in a few words (for the plan's tooltip and the ledger): [their trade, what they are at]
 function hFolkDoing(f) {

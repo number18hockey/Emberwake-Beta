@@ -63,7 +63,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 </div>
 <input id="mobileTextInput" type="text" aria-label="Game text input" autocomplete="off" autocapitalize="off" spellcheck="false">
 <script>
-const GAME_VERSION = '2026.12.19';
+const GAME_VERSION = '2026.12.22';
 // ============================================================
 //  BALANCE_CONFIG: the numbers the game is tuned by, kept in one place, first of everything, so that how big, how far
 //  and how fast are changed here and nowhere else. Plain numbers only: nothing here calls anything.
@@ -1378,6 +1378,23 @@ const BALANCE_CONFIG = {
     p95: 20,
     lights: 72,   // the most lights cut out of the night in one frame: past it, those furthest from the middle of the view wait
     fx: 160   // the most sparks, puffs and flashes alive at once (it was 160, written into hFx)
+  },
+  // ---- worn words: what the old things of the country still say (16-hearth/97-worn.js) ----
+  // Never told: no banner, no toast, no line of news, nothing kept. A warden who stands by an old thing with nothing
+  // else going on sees a few faint words come up over it, and go again.
+  worn: {
+    dwell: 42,    // ticks the warden stands nearly still by an old thing before its words come up (0.7 s)
+    still: 2,     // world pixels moved in six ticks that still count as standing still
+    stay: 420,    // ticks the words stand (7 s) before they go by themselves; they come again only after the warden has walked away
+    fade: 36,     // ticks the words take to come up, and to go
+    gap: 180,     // ticks between one thing's words and the next thing's (3 s): never two in a breath
+    reach: 26,    // world pixels from an old thing within which its words can come up (a bigger thing reaches a little further)
+    wrap: 200,    // the widest a line of them is set, in pixels of the font
+    zoom: 1.5,    // the view's zoom below which they are not drawn: too small to read from that far up
+    mile: 640,    // world pixels of the old road between one milestone and the next, counted out from the hearth both ways
+    verge: 6,     // world pixels a milestone stands off the road's edge
+    scratch: 3,   // one milestone in so many has something scratched under its number
+    talk: 3       // one talk in so many with someone at rest (by the fire at night, at supper, with no trade yet) is something they remember of the old road
   }
 };
 
@@ -16786,6 +16803,10 @@ function drawLogo(c, cy, sub) {
 // A dusk view of the land with embers rising through it, and two boards: alone, with friends.
 const TITLE = { pan: null, subI: 0 };
 const TITLE_SUBS = ['A FIRE BY THE ROAD', 'A TOWN GROWS AROUND IT', 'HOLD IT THROUGH THE NIGHTS', 'THE COUNTRY WAITS BEYOND'];   // (2.1: the hearth's own words, the same on every device; the old game's lines: TITLE_SUBS_OLD)
+// what the country used to say of its road, one saying a day, small and dim at the foot of the home screen (16-hearth/97-worn.js
+// has the rest of it, out in the world: nothing here is told twice, and none of it is needed to play)
+const TITLE_SAYS = ['the road had a fire at every mile, once.', 'a fire is a promise to whoever is still walking.', 'the stones keep what the fire forgets.', 'fed by whoever passes: the old law of the road.', 'fire answered fire across the country, faster than any rider.', 'nobody put the fires out. they stopped being fed.', 'count the nights. somebody should.', 'keep it lit.'];
+const titleSaying = () => TITLE_SAYS[floor(Date.now() / 864e5) % TITLE_SAYS.length];
 const TITLE_SUBS_OLD = ['THREE EMBERS : GO ANYWHERE', 'SEVEN WORLDS UNDER A BROKEN RING', 'EVERY BLOW IS A CHOICE', 'DIG, BUILD, FIGHT, WAKE THE DAWN'];
 function titleScene() { G.clock = .6; updateSun(); TITLE.pan = null; }
 // the land drifts slowly by behind the boards
@@ -16892,6 +16913,8 @@ function drawTitle(c) {
     if (TITLE_HOV.tip) wrapText(TITLE_HOV.tip, bw).forEach((s, i) => textS(c, s, bx, by + 20 + i * 10, TITLE_HOV.col));
   }
   const vs = 'version ' + GAME_VERSION; textS(c, vs, uw - textW(vs) - 4, uh - 10, '#6a6485');
+  // (a saying of the old road, where the screen has room under the boards for it and beside the version)
+  { const say = titleSaying(), sw = textW(say); TITLE.say = uh >= 260 && uw / 2 + sw / 2 + 8 < uw - textW(vs) - 4 ? say : ''; if (TITLE.say) textS(c, say, round((uw - sw) / 2), uh - 10, '#7d7896'); }
 }
 // (how to play, the worlds board and the forge are 7-places.js)
 // a seed you can say out loud, so a friend can forge the same world
@@ -29671,8 +29694,23 @@ const HTALK = {
   stoneworks: ['Rough stone is a promise. A dressed block keeps it.', 'Square, plumb, and true. Again.', 'You can hear a bad block. It rings wrong.'],
   forge: ['Ore in, iron out. Some days I think the fire does the work and I just watch.', 'Bring me ore and wood, and I will give you iron.', 'Steel wants patience. And ember. Mostly ember.'],
   short: ['Nothing to work with. Bring the store something and I will turn it into something better.', 'The bench is idle. Not my doing.'],
-  night: ['Keep the fire fed. I sleep better.', 'Quiet tonight. I do not trust it.', 'Sit a while. The dark is on the other side of the lamps.']
+  night: ['Keep the fire fed. I sleep better.', 'Quiet tonight. I do not trust it.', 'Sit a while. The dark is on the other side of the lamps.'],
+  // what they remember of the road before your fire (97-worn.js): said now and then by someone at rest, never told otherwise
+  old: [
+    'My gran said the road had a fire at every mile. I thought she made it up.',
+    'We walked past six cold hearths to get to yours.',
+    'Nobody put those fires out. They just stopped being fed. That is worse.',
+    'There was a town here before. You can tell by where the nettles grow.',
+    'The last warden walked out one night. Nobody would say the name after.',
+    'Forty-one nights, the old watch held. We counted them as a rhyme.',
+    'Whoever sweeps the waystones, I have never seen them. But they are swept.',
+    'The old stones hum when the light goes. I do not go near them.',
+    'Fed by whoever passes: the old law of the road. I like that it is back.',
+    'My father kept the old tower once. He would not say what he saw.'
+  ]
 };
+// when someone at rest remembers instead (one talk in worn.talk of those by the fire at night, at supper, or with no trade yet)
+const HTALK_REST = ['night', 'sup', 'idle'];
 const HCARRY = {};
 function hFolkNew(name, sk, job) {
   const i = HS ? HS.folk.length : 0, x = hMid() + ((i * 37) % 90) - 45, lane = HPLAN.r0 + 4 + (i * 5) % 17;
@@ -29825,7 +29863,8 @@ function hFolkChat(f, S) {
 }
 function hFolkTalk(f) {
   const L = f.job && HS.lots[f.job], post = f.st === 'post' && hTradeOf(f), k = hEating(f) ? 'sup' : post ? post : G.dn < .3 ? 'night' : L ? (L.short ? 'short' : L.k) : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
-  say(f.n + ': ' + lines[(f.seed + floor(worldDays() * 3)) % lines.length], 'wick'); sfx('ui'); hGoalMet(f);   // (5.15: the first word with one of your own is a goal: 93-goals.js)
+  const turn = f.seed + floor(worldDays() * 3), T = BALANCE_CONFIG.worn.talk, old = HTALK_REST.includes(k) && turn % T === 0, P = old ? HTALK.old : lines;   // (a third of a day apart, someone says something else)
+  say(f.n + ': ' + P[(old ? floor(turn / T) : turn) % P.length], 'wick'); sfx('ui'); hGoalMet(f);   // (5.15: the first word with one of your own is a goal: 93-goals.js)
 }
 // what someone is doing, in a few words (for the plan's tooltip and the ledger): [their trade, what they are at]
 function hFolkDoing(f) {
@@ -31542,11 +31581,11 @@ function hMedal(c, x, y, lit) {
 function hTopBar(c, uw, box) {
   const S = HS, cap = hCap(), known = HRES.filter(hKnown), nm = HFIRE[S.fire].n, all = S.folk.length + S.army.length, beds = hBeds(), mob = mobileDevice;
   // what goes along it: a chip for each thing the town keeps (raw, made, rare: each kind on a tray of its own), the people, renown
-  const items = [], folkS = (S.army.length ? S.folk.length + '+' + S.army.length : all) + '/' + beds, stockS = r => r === 'food' && S.fire && hStockN('food') < 1 ? 'NO FOOD' : String(hStockN(r));   // (6.10: the townsfolk and those under arms apart, '7+3/10'; and no food said in words. 6.4: the number every price counts with)
+  const items = [], folkS = (S.army.length ? S.folk.length + '+' + S.army.length : all) + '/' + beds, noFood = S.fire && all > 0 && hStockN('food') < 1, stockS = r => r === 'food' && noFood ? 'NO FOOD' : String(hStockN(r));   // (6.10: the townsfolk and those under arms apart, '7+3/10'; and no food said in words, once there is anybody in the town to go hungry. 6.4: the number every price counts with)
   const upS = S.fire > 0 ? '-' + round(hFireDayHere()) + ' a day' : '';   // (4.12: the fire's wood, by the wood: over this world's day, as the wood's tooltip has it. 90-flow.js)
   // (6.10: once the food has run out, NO FOOD keeps its room on the bar for hud.noFood ticks after, so that the stores do
   // not jump to and fro as a trickle comes in and is eaten)
-  if (S.fire && hStockN('food') < 1) TOWN.noFoodT = HU.t;
+  if (noFood) TOWN.noFoodT = HU.t;
   const foodW = HU.t - TOWN.noFoodT < BALANCE_CONFIG.hud.noFood ? textW('NO FOOD') : 0;
   for (let g = 0; g < 3; g++) { const L = known.filter(r => HRES_INFO[r].g === g); L.forEach((r, i) => items.push({ r, g, w: HICON[r].width + 8 + max(textW(stockS(r)), r === 'food' ? foodW : 0) + (r === 'wood' && upS ? textW(upS) + 4 : 0), end: i === L.length - 1 })); }
   items.push({ folk: 1, g: 3, w: HICON.folk.width + 8 + textW(folkS) }); if (S.renown) items.push({ rn: 1, g: 3, w: HUI_IC.crown.width + 8 + textW(String(S.renown)) });
@@ -33462,6 +33501,7 @@ function hearthRenderOver(al) {
   hSitesList(list, lights, shine, x0, x1, y0, y1); hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hWayList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
   hExploreList(list, lights, x0, x1, y0, y1); hEndList(list, lights, x0, x1, y0, y1);   // (the mule, the outposts and their carts: 60-explore.js; the camp: 61-modes.js; a rift: 62-endgame.js)
   hTwistList(list, lights);   // (4.9: a ram at the gate: 78-twists.js)
+  hWornList(list, x0, x1, y0, y1);   // (the milestones of the old road: 97-worn.js)
   for (const f of S.folk) {
     if (f.out || f.in || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue; const fx = lerp(f.px, f.x, al), fy = lerp(f.py, f.y, al); list.push([f.y, 2, () => hFolkDraw(f, fx, fy, true)]);
     if (hLanternOn(f)) lights.push([fx + f.face * 4, fy - 12, BALANCE_CONFIG.village.lantern.r]);   // (a lantern in hand after dark: 55-homes.js)
@@ -33550,7 +33590,11 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
   hOddsMarks(c, al);   // (1.5 the odds over a band near you: up here, over the trees, the grass, the stones and the night, so nothing that stands covers its words. 66-odds.js)
   // what you could do here
   const N = HWD.near; if (N && u && !TOWN.cmdv && !UI.open && !HARMY.wheel && !(TOWN.ask && TOWN.ask.hold) && !hPromptHush(u, N)) {   /* (6.1: a question that holds the day has the screen: no prompt under its words) */ hPrompt(c, N.x, hPromptY(N), N.label, N.prog ? N.prog() : HWD.act && HWD.act.n === N.ref ? HWD.act.t / HWD.act.of : undefined, N.grey, N.held ? 0 : N.hold, hPromptSub(N)); }   // (6.7: a hold of another thing is said on the second line)
-  // where the prompt stands: over the thing, or under it while the banner's words would lie across it (68-messages.js)
+  hWornDraw(c);   // (what an old thing still says, faintly, to a warden who stands by it: 97-worn.js)
+// the warden's own mark, when the eye is elsewhere
+  if (u && TOWN.cmdv && !u.dead) { const x = round(lerp(u.px, u.x, al)), y = round(lerp(u.py, u.y, al)), b = round(sin(performance.now() / 260) * 1.5); c.fillStyle = '#120d1f'; c.fillRect(x - 3, y - 33 + b, 7, 3); c.fillRect(x - 2, y - 30 + b, 5, 1); c.fillRect(x - 1, y - 29 + b, 3, 1); c.fillStyle = '#ff8a3d'; c.fillRect(x - 2, y - 32 + b, 5, 1); c.fillRect(x - 1, y - 31 + b, 3, 1); c.fillRect(x, y - 30 + b, 1, 1); }
+}
+// where the prompt stands: over the thing, or under it while the banner's words would lie across it (68-messages.js)
 function hPromptY(N) {
   const over = N.y - (N.h || 22) - 13 - (hPromptSub(N) ? 13 : 0), B = hBannerBox(VS.uw, VS.uh); if (!B || B[4] <= 0) return over;   // (6.7: room for the second line)
   const Z = TOWN.z || 2, k = Z / VS.ui, sy = (over - TOWN.vt) * k, sx = (N.x - TOWN.vl) * k, hw = (textW(N.label) + 24) / 2 * k;
@@ -33562,9 +33606,6 @@ function hPromptHush(u, N) {
   const r = BALANCE_CONFIG.view.hush.r; if (HWD.act && HWD.act.n === N.ref) return false;
   for (const q of HU.list) if (q.tgt === u && !q.calm && abs(q.x - u.x) < r && abs(q.y - u.y) < r && hAlive(q) && hFoeSide(q)) return true;
   return false;
-}
-// the warden's own mark, when the eye is elsewhere
-  if (u && TOWN.cmdv && !u.dead) { const x = round(lerp(u.px, u.x, al)), y = round(lerp(u.py, u.y, al)), b = round(sin(performance.now() / 260) * 1.5); c.fillStyle = '#120d1f'; c.fillRect(x - 3, y - 33 + b, 7, 3); c.fillRect(x - 2, y - 30 + b, 5, 1); c.fillRect(x - 1, y - 29 + b, 3, 1); c.fillStyle = '#ff8a3d'; c.fillRect(x - 2, y - 32 + b, 5, 1); c.fillRect(x - 1, y - 31 + b, 3, 1); c.fillRect(x, y - 30 + b, 1, 1); }
 }
 
 // ---------------- what can be gathered, marked (2.5) ----------------
@@ -33818,6 +33859,7 @@ function hWardenTick() {
   const home = hAtHome(u.x) && abs(u.y - 184) < 120;
   { const Wm = BALANCE_CONFIG.night.warm; if (HU.t % Wm.every === 0) { const was = HWD.danger; HWD.danger = hFoeNear(u, BALANCE_CONFIG.hud.danger.r) ? 1 : 0; HWD.hot = HWD.danger && hDangerNear(u) ? 1 : 0; if (HWD.danger && !was) hFightStarts(); if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? Wm.hp : u.hp < u.maxhp * .5 ? Wm.away : Wm.whole)); } }   // (3.3: away from the fire, on to full; and a fight begun with no salve is said: 72-breath.js)
   if (HU.t % 6 === 0) hNearScan();
+  hWornTick();   // (the words of the old things: 97-worn.js)
   // E (or F): at once, or held until the work is done; held on, it goes on to the next load
   const canBuild = onlineCanBuild(), canGather = onlineCanFight(), E = keys[HKEY.use] || keys.KeyF, free = !UI.open && !G.dialog && !TOWN.cmdv;
   const canInteract = canBuild || canGather && !!HWD.near?.gather;
@@ -54188,6 +54230,171 @@ function hEdgeArrow(c, uw, uh, sx, sy, col, lab, dy) {
   const cx = uw / 2, cy = uh / 2, a = atan2(sy - cy, sx - cx), m = 24, tx = clamp(sx, m, uw - m), ty = clamp(sy, m + 24, uh - m - 44) + dy, b = .5 + .5 * sin(performance.now() / 260);
   c.save(); c.translate(tx, ty); c.rotate(a); c.fillStyle = HUI.ink; c.beginPath(); c.moveTo(10 + 2 * b, 0); c.lineTo(-6, -8); c.lineTo(-2, 0); c.lineTo(-6, 8); c.closePath(); c.fill(); c.fillStyle = col; c.beginPath(); c.moveTo(8 + 2 * b, 0); c.lineTo(-4, -6); c.lineTo(-1, 0); c.lineTo(-4, 6); c.closePath(); c.fill(); c.restore();
   const w = textW(lab) + 8, lx = clamp(round(tx - w / 2), 2, uw - w - 2), ly = round(ty + (sy > cy ? -24 : 13)); c.fillStyle = 'rgba(13,10,20,.72)'; c.fillRect(lx, ly, w, 11); drawText(c, lab, lx + 4, ly + 2, col);
+}
+
+// ============================================================
+//  THE HEARTH: worn words. What the old things of the country still say.
+//  Somebody kept this road before you. The cold hearthstone, the ruins along the old street, the brazier past the
+//  field, the watchtower, the fallen forge, the woodsman's block, the unlit waystones, a wagon left on the verge and
+//  the milestones of the old road each carry a few words of them: cut in a stone, scratched on a wall, or only the way
+//  a thing was left lying.
+//  They are never told. No banner, no toast, no line of news, no page, no key and nothing kept: a warden who stands by
+//  an old thing for a moment, with nothing else going on, sees its words come up faintly over it, and go again. Walk
+//  past and there is nothing; walk away and come back, and they are there once more. Never two in a breath, never over
+//  a fight, a raid, a building in hand, a card or a banner. Their numbers: BALANCE_CONFIG.worn.
+//    HWORN_W      the words, by the kind of thing             hWornWords   which of them a thing carries (the same
+//                                                                           thing says the same words, in a world)
+//    hWornMiles   the milestones of the old road, worked out once for a country from its roads (nothing is laid out
+//                 or kept for them: an old world has them too, and nothing else in it moves)
+//    hWornNear    the old things within reach of the warden   hWornTick    a tick: whose words are up, and how far
+//    HDRAW.mile   a milestone's picture                       hWornList    the milestones, among what stands (14-view.js)
+//    hWornDraw    the words, over the world
+// ============================================================
+const HWORN = { key: null, miles: [], cur: null, a: 0, t: 0, read: '', still: 0, lx: 0, ly: 0, gapT: -1e9 };
+const HWORN_W = {
+  hearth: ['cut in the hearthstone: keep it lit'],
+  ruin: [
+    'a doorstep, worn hollow in the middle',
+    "a child's height, notched on the doorpost. four notches",
+    'soot on the inside of this wall. none on the outside',
+    'pegs for nine cloaks. no cloaks',
+    'a flame cut over the door, and under it a name, scraped off',
+    'the table was laid when they left',
+    'a ring of small stones on the floor: a hearth for dolls',
+    'two rooms. one bed, still made'
+  ],
+  oldfire: ['cut under the bowl: fed by whoever passes. it was the law'],
+  watch: ['by the stair, a count of nights. it stops at forty-one'],
+  watchUp: ['the count of nights on the wall was left as it was'],
+  smithy: ['the anvil is gone. the mark where it stood is not'],
+  smithyUp: ['a new anvil, on the old mark. it fits'],
+  camp: ['an axe-handle, grey with weather, still in the block'],
+  outcrop: ['old wedge-holes in the rock. somebody cut here by hand'],
+  stone: [
+    'wardens lit these. the bowl is swept clean: someone still comes',
+    'cut in the rim: from here you can see the next one',
+    'a flame, and a hand held over it, cut in the base'
+  ],
+  wagon: [
+    'loaded for leaving. nobody left',
+    'the harness was cut, not unbuckled',
+    "a child's shoe under the seat"
+  ],
+  scratch: [
+    'scratched under it: turn back',
+    'a flame cut over the number, and cut through',
+    'under the number, a tally of days. it is long',
+    'a pebble has been left on top. and another'
+  ]
+};
+const HWORN_ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI'];
+// a number from the world's seed and a thing's own name: the same thing carries the same words, in a world
+function hWornHash(id) { let h = (SEED ^ 0x574f524e) | 0; for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0; h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return h >>> 0; }
+// which of a kind's words a thing carries. n: its place in a row of its kind (the ruins along the street, by their lot:
+// neighbours never share a line, the words go round only after all of them have been used)
+function hWornWords(kind, id, n) { const P = HWORN_W[kind]; if (!P || !P.length) return ''; return n === undefined ? P[hWornHash(id) % P.length] : P[((n * 3 + (hWornHash(kind) % P.length)) % P.length + P.length) % P.length]; }
+
+// ---------------- the milestones of the old road ----------------
+// The old road is the widest of the country's roads: the one that runs through the town. A stone every worn.mile of it,
+// counted out from the hearth both ways (I, II, III...), on the verge, where the ground is open. Worked out from the
+// roads as they are; nothing of it is kept, and it changes nothing else
+function hWornMiles() {
+  const C = HC, W = HWORN; if (W.key === C.key && W.key !== null) return W.miles;
+  if (C.lay || !C.k || !C.roads || !C.roads.length) return [];   // (a country still being laid out: nothing is worked out from half of it, nor kept)
+  W.key = C.key; const M = W.miles = [];
+  const B = BALANCE_CONFIG.worn, mid = hMid(), hw = max(...C.roads.map(r => r.hw));
+  for (const sg of [-1, 1]) {
+    // (this side's road, a point at a time, from the hearth outward)
+    const P = [[mid, HPLAN.walk]]; for (const r of C.roads) if (r.hw === hw) for (const p of r.pts) if ((p[0] - mid) * sg > 0) P.push(p);
+    P.sort((a, b) => (a[0] - b[0]) * sg); let run = 0, n = 0;
+    for (let i = 1; i < P.length && n < HWORN_ROMAN.length - 1; i++) {
+      const a = P[i - 1], b = P[i], d = hypot(b[0] - a[0], b[1] - a[1]); if (d > 400) continue;   // (a gap between two pieces of the road is not walked)
+      run += d; if (run < B.mile) continue; run -= B.mile; n++;
+      // (the verge to the north of the road, or to the south where the north is water, rock or a place's own ground)
+      const ux = (b[0] - a[0]) / (d || 1), uy = (b[1] - a[1]) / (d || 1); let at = null;
+      for (const side of [-1, 1]) { const x = round(b[0] + uy * side * sg * (hw + B.verge)), y = round(b[1] - ux * side * sg * (hw + B.verge) + (side < 0 ? 0 : 2)); if (hWornOpen(x, y)) { at = [x, y]; break; } }
+      if (at) M.push({ x: at[0], y: at[1], n, sg, id: 'mile:' + (sg < 0 ? 'w' : 'e') + n });
+    }
+  }
+  return M;
+}
+// whether a stone can stand there: open ground, not in the water, on a bridge, in the rock or where a track comes in,
+// and not on the ground of a place of the country, a wayside place or a waystone
+function hWornOpen(x, y) {
+  const C = HC; if (!hInCountry(x, y, 24)) return false; const k = hKindAt(x, y); if (k === HK.water || k === HK.bridge || k === HK.rock || k === HK.road) return false;
+  for (const s of C.sites) if (hypot(s.x - x, s.y - y) < s.r + 12) return false;
+  if (C.way) for (const p of C.way.stones.concat(C.way.spots)) if (hypot(p.x - x, p.y - y) < (p.r || 30) + 12) return false;
+  if (C.sanct) for (const p of C.sanct.list) if (hypot(p.x - x, p.y - y) < p.r + 12) return false;
+  return true;
+}
+// a milestone: a small grey post with a rounded head, lit from the west, two cuts in its face, moss at the foot of every
+// other one (lv 1). A thing that stands, like a waymark: painted once, rimmed and shadowed as every sprite is (2-art.js)
+HDRAW.mile = function (K, lv, o) {
+  const { rc, px } = K, S = HPAL.stone, Lf = HPAL.leaf; K.begin(9, 12);
+  rc(2, 2, 5, 10, S[3]); rc(3, 1, 3, 1, S[3]); rc(2, 2, 2, 9, S[5]); px(3, 1, S[5]); rc(5, 3, 2, 9, S[2]);
+  rc(3, 4, 3, 1, S[1]); rc(3, 6, 2, 1, S[1]);
+  if (lv) { rc(2, 9, 2, 2, Lf[2]); px(5, 10, Lf[3]); px(6, 11, Lf[2]); }
+};
+// the milestones in view, among what stands (14-view.js: drawn back to front with everything else, as the wayside's
+// things are; one that a building was put down over makes way for it)
+function hWornList(list, x0, x1, y0, y1) {
+  if (!HC.k) return; for (const m of hWornMiles()) if (m.x > x0 && m.x < x1 && m.y > y0 && m.y < y1 && hFogSeen(m.x, m.y) && !hUnderLot(m.x, m.y)) list.push([m.y, 0, [m.y, m.x, 'mile', m.n & 1, 0]]);
+}
+
+// ---------------- what is in reach ----------------
+// every old thing within its reach of the warden: { id, x, y (its foot), h (how tall it stands), d, words }
+function hWornNear(u) {
+  const S = HS, C = HC, B = BALANCE_CONFIG.worn, out = [], mid = hMid();
+  const put = (id, x, y, h, r, words) => { if (!words) return; const d = hypot(x - u.x, y - u.y); if (d < r) out.push({ id, x, y, h, d, words }); };
+  if (abs(u.x - mid) < HPLAN.half + 60 && abs(u.y - HPLAN.walk) < 120) {
+    if (!S.fire) put('hearth', mid, HPLAN.fire + 2, 30, B.reach + 8, HWORN_W.hearth[0]);
+    for (const k in S.ruins || {}) { if (S.lots[k]) continue; const p = hLotAt(k); if (abs(p[0] - u.x) < 60) put('ruin:' + k, p[0], p[1], 26, B.reach + 4, hWornWords('ruin', k, parseInt(k, 10) | 0)); }
+  }
+  if (C.sanct) for (const p of C.sanct.list) {
+    if (abs(p.x - u.x) > 90 || abs(p.y - u.y) > 90) continue; const Q = S.sanct || {};
+    const kind = p.k === 'oldfire' ? (Q.lit || hSanctBuried(p) ? '' : 'oldfire') : p.k === 'watch' ? (Q.watch ? 'watchUp' : 'watch') : p.k === 'smithy' ? (Q.smithy ? 'smithyUp' : 'smithy') : p.k === 'camp' || p.k === 'outcrop' ? p.k : '';
+    if (kind) put('sanct:' + p.k, p.x, p.y + 8, 30, B.reach + 12, HWORN_W[kind][0]);
+  }
+  if (C.way && S.way) {
+    for (const s of C.way.stones) if (!S.way.lit[s.reg] && abs(s.x - u.x) < 90 && abs(s.y - u.y) < 90) put('stone:' + s.reg, s.x, s.y + 4, 40, B.reach + 10, hWornWords('stone', 'stone:' + s.reg));
+    for (const p of C.way.spots) if (abs(p.x - u.x) < 90 && abs(p.y - u.y) < 90 && hWayKind(p) === 'wagon') put('wagon:' + p.id, p.x, p.y + 4, 24, B.reach + 10, hWornWords('wagon', 'wagon:' + p.id));
+  }
+  for (const m of hWornMiles()) if (abs(m.x - u.x) < 60 && abs(m.y - u.y) < 60 && !hUnderLot(m.x, m.y)) {
+    const sc = hWornHash(m.id) % B.scratch === 0 ? '. ' + hWornWords('scratch', m.id) : '';
+    put(m.id, m.x, m.y, 12, B.reach, 'mile ' + HWORN_ROMAN[m.n] + ', counted from the hearth' + sc);
+  }
+  return out;
+}
+// nothing else is going on: no fight, no raid, nothing in hand, no book, card, banner or question, E not held on anything
+const hWornQuiet = () => hMsgCalm() && !hMsgDown() && !TOWN.place && !UI.open && !G.dialog && !TOWN.cmdv && !TOWN.ask && !TOWN.sel && !TOWN.report && !G.banner && !HWD.act && !HWD.in && !HARMY.wheel && !hRaidOn();
+
+// ---------------- a tick (15-warden.js) ----------------
+function hWornTick() {
+  const u = HU.cmd, W = HWORN, B = BALANCE_CONFIG.worn; if (!HS || !u || !HC.k) return;
+  if (HU.t % 6 === 0) {
+    W.still = hypot(u.x - W.lx, u.y - W.ly) <= B.still ? W.still + 6 : 0; W.lx = u.x; W.ly = u.y;
+    let best = null; if (hWornQuiet()) for (const q of hWornNear(u)) if (!best || q.d < best.d) best = q;
+    if (W.cur && (!best || best.id !== W.cur.id)) W.cur.gone = 1;   // (walked away, or something else began: they go)
+    if (W.read && (!best || best.id !== W.read)) W.read = '';       // (away from the thing whose words were read: it may speak again)
+    if (best && !W.cur && best.id !== W.read && W.still >= B.dwell && HU.t - W.gapT > B.gap) { W.cur = best; W.t = 0; W.a = 0; }
+  }
+  const Q = W.cur; if (!Q) return;
+  if (++W.t > B.stay && !Q.gone) { Q.gone = 1; W.read = Q.id; }
+  W.a = clamp(W.a + (Q.gone ? -1 : 1) / B.fade, 0, 1); if (Q.gone && W.a <= 0) { W.cur = null; W.gapT = HU.t; }
+}
+
+// ---------------- drawn (14-view.js hOverDraw: over the world, with the prompts) ----------------
+// faint, in the colour of old paper, over the thing: above the prompt where one stands at the same place, under the
+// thing where there is no room over it
+function hWornDraw(c) {
+  const W = HWORN, Q = W.cur, B = BALANCE_CONFIG.worn; HWORN.at = null; if (!Q || W.a <= .01 || (TOWN.z || 2) < B.zoom || TOWN.cmdv || UI.open) return;
+  const L = wrapText(Q.words, B.wrap), h = L.length * 9, w = max(...L.map(l => textW(l))), N = HWD.near, u = HU.cmd;
+  let y = Q.y - Q.h - 6 - h; if (u && abs(u.x - Q.x) < w / 2 + 8 && u.y - 30 < y + h && u.y > y) y = u.y - 33 - h;   // (never across the warden's own head: over it)
+  if (N && abs(N.x - Q.x) < w / 2 + 60) { const py = hPromptY(N); if (py < Q.y) y = min(y, py - 5 - h); else if (py < y + h + 4 && py + 14 > y) y = py - 5 - h; }
+  const top = TOWN.vt + 34 * VS.ui / (TOWN.z || 2); if (y < top) y = Q.y + 6;   // (no room over it, under the top bar: under the thing)
+  const x = clamp(Q.x, TOWN.vl + w / 2 + 6, TOWN.vl + TOWN.vw - w / 2 - 6);
+  c.globalAlpha = W.a * .88; L.forEach((l, i) => textC(c, l, round(x), round(y + i * 9), '#cfc4a4', 1, textO)); c.globalAlpha = 1;
+  HWORN.at = [round(x - w / 2), round(y), w, h];
 }
 
 // ================================================================

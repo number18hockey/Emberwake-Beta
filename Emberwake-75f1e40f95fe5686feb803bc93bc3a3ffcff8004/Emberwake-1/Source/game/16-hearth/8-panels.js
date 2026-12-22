@@ -98,11 +98,11 @@ function hMedal(c, x, y, lit) {
 function hTopBar(c, uw, box) {
   const S = HS, cap = hCap(), known = HRES.filter(hKnown), nm = HFIRE[S.fire].n, all = S.folk.length + S.army.length, beds = hBeds(), mob = mobileDevice;
   // what goes along it: a chip for each thing the town keeps (raw, made, rare: each kind on a tray of its own), the people, renown
-  const items = [], folkS = (S.army.length ? S.folk.length + '+' + S.army.length : all) + '/' + beds, stockS = r => r === 'food' && S.fire && hStockN('food') < 1 ? 'NO FOOD' : String(hStockN(r));   // (6.10: the townsfolk and those under arms apart, '7+3/10'; and no food said in words. 6.4: the number every price counts with)
+  const items = [], folkS = (S.army.length ? S.folk.length + '+' + S.army.length : all) + '/' + beds, noFood = S.fire && all > 0 && hStockN('food') < 1, stockS = r => r === 'food' && noFood ? 'NO FOOD' : String(hStockN(r));   // (6.10: the townsfolk and those under arms apart, '7+3/10'; and no food said in words, once there is anybody in the town to go hungry. 6.4: the number every price counts with)
   const upS = S.fire > 0 ? '-' + round(hFireDayHere()) + ' a day' : '';   // (4.12: the fire's wood, by the wood: over this world's day, as the wood's tooltip has it. 90-flow.js)
   // (6.10: once the food has run out, NO FOOD keeps its room on the bar for hud.noFood ticks after, so that the stores do
   // not jump to and fro as a trickle comes in and is eaten)
-  if (S.fire && hStockN('food') < 1) TOWN.noFoodT = HU.t;
+  if (noFood) TOWN.noFoodT = HU.t;
   const foodW = HU.t - TOWN.noFoodT < BALANCE_CONFIG.hud.noFood ? textW('NO FOOD') : 0;
   for (let g = 0; g < 3; g++) { const L = known.filter(r => HRES_INFO[r].g === g); L.forEach((r, i) => items.push({ r, g, w: HICON[r].width + 8 + max(textW(stockS(r)), r === 'food' ? foodW : 0) + (r === 'wood' && upS ? textW(upS) + 4 : 0), end: i === L.length - 1 })); }
   items.push({ folk: 1, g: 3, w: HICON.folk.width + 8 + textW(folkS) }); if (S.renown) items.push({ rn: 1, g: 3, w: HUI_IC.crown.width + 8 + textW(String(S.renown)) });

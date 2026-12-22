@@ -945,6 +945,20 @@ Lit, a waystone:
 
 Every world has its waystones and the places by its roads, a world from before too.
 
+### What the old things still say
+
+Somebody kept this road before you. The game does not tell you about them: there is no page for it and no message. But some of the old things still carry a few words. The cold hearthstone, before you light it. The ruins along the old street. The cold brazier past the field, the old watchtower, the fallen forge, the woodsman's block. A waystone not yet lit. A wagon left on the verge.
+
+Stand still by one for a moment, with nothing else going on, and a few faint words come up over it. Walk past and there is nothing. They go again after a few seconds, and come back only when you have walked away and returned. A fight, a raid, a banner, a building in hand or an open book keeps them down.
+
+![A milestone on the verge of the old road, and what is cut in it](pictures/hearth_worn.jpg)
+
+**Milestones** stand on the verge of the old road, the wide one that runs through the town: small grey posts, counted out from the hearth both ways. Stop at one to read its number. Some have something scratched under it. A milestone is only a stone. Nothing is gained by reading it, and one you build over makes way for the building.
+
+The people who come to your fire remember a little of it too. Talk to someone at rest (**E**), by the fire at night, at supper, or before they have a trade, and now and then what they say is about the road as it was.
+
+None of it is needed to play, and none of it is kept. It is there for whoever stops to look.
+
 ### The regions' rare things
 
 Each kind of country has something of its own that the home vale does not. What you gather of these goes into the satchel with your reagents, not into your pack. **THE TOWN**, **FINDS** (**T**) has a row for each find you have held: how many you have, where it comes from (*from dire wolves, wolves, hidden caches and a stranger passing through*) and what uses it (*for 2 runes, 2 brews and the rune-forged blade*; once nothing does, *keep it: the council will want it*). The kinds you have not found yet are one line under them. Beside them are the rare works that something you have found goes into, each with its price in words and what you have of each (*3 blacksteel (1), 1 ember-heart crystal (1), 10 iron (104)*), red where short, and what MAKE waits for (*needs 2 more blacksteel*). The wheel turns either list.

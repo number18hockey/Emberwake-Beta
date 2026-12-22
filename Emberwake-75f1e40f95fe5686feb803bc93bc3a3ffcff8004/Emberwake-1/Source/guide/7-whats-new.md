@@ -2,6 +2,16 @@
 
 Newest first.
 
+## What the old things still say
+
+- **Words on old stones.** Stand still for a moment by the cold hearthstone, a ruin of the old street, the cold brazier, the watchtower, the fallen forge, an unlit waystone or a wagon left on the verge, and a few faint words come up over it. Walk past and there is nothing.
+- **Nothing pops up.** They are not a message: no banner, no card, no line of news, and nothing to press. A fight, a raid, a banner, a building in hand or an open book keeps them down.
+- **Milestones.** Small grey posts stand along the old road, counted out from the hearth both ways. Stop at one to read it. Old towns have them too.
+- **What people remember.** Talk to someone at rest, and now and then they say something about the road as it was.
+- **The title.** One saying of the old road sits at the foot of the home screen, a different one each day.
+
+![A milestone on the verge of the old road, and what is cut in it](pictures/hearth_worn.jpg)
+
 ## Two wardens, one town: co-op that shares the whole town
 
 - **It works now.** **JOIN A FRIEND** and **HOST A WORLD** are back on the title. Before, a friend was only sent a copy of the town's books: they could not see the host's warden, fought foes of their own, and nothing they did reached the host.
