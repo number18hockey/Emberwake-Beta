@@ -25,8 +25,11 @@ const HVTALK = {
 const hVilDark = () => HS.fire > 0 && !HS.low && G.dn < .82;
 // late in the day, before dark: when those with nothing to do drift to the fire
 const hVilEve = () => G.clock > .47 && G.clock < .7 && G.dn > .3;
-const hVilFestOn = () => HVIL.fest > 0 && !hRaidOn() && !HWD.danger && !HDEF.on;
-const hVilMarket = () => HS.fire >= 3 && G.clock > .07 && G.clock < .5 && !hRaidOn() && !HWD.danger && !HDEF.on;   // (no market while the bell has rung: 43-defence.js)
+// the street is cleared: by a raid, the bell, or a foe about the warden in the town itself (what hunts them out in the country is
+// nothing to the street). In a friend's town, when it is cleared there (99-alive.js)
+const hVilAlarm = () => netGuest() ? !!HCO.shy : hRaidOn() || !!HDEF.on || !!HWD.danger && !!HU.cmd && hInTown(HU.cmd.x - hMid(), HU.cmd.y);
+const hVilFestOn = () => HVIL.fest > 0 && !hVilAlarm();
+const hVilMarket = () => HS.fire >= 3 && G.clock > .07 && G.clock < .5 && !hVilAlarm();   // (no market while the bell has rung: 43-defence.js)
 
 // ---------------- the ground: paving and paths ----------------
 // The street is cobbled outward from the square as the fire grows (the whole of it once the council has learned to
@@ -217,7 +220,7 @@ function hVilWatchOn() { if (!HS.fire) return false; if (hWallLv() > 0) return t
 // the play: a box on the street through the square and the market's edge
 const HVPLAY = { x: 70, y0: 176, y1: 207 };
 function hVilTick() {
-  const S = HS, V = HVIL; if (!S) return; const mid = hMid(), raid = hRaidOn() || !!HWD.danger || !!HDEF.on, fest = hVilFestOn();
+  const S = HS, V = HVIL; if (!S) return; const mid = hMid(), raid = hVilAlarm(), fest = hVilFestOn();
   if (V.fest > 0) { V.fest--; if (fest && S.fire && V.fest % 22 === 0) hFx('spark', mid + frand(-12, 12), HPLAN.fire - 34 - frand(0, 16), { life: 16 }); }
   // the lamps: lit one by one by the lamplighter at dusk (all at once if the town is first seen after dark), out by ones in the morning
   const lamps = hVilLamps();
@@ -392,9 +395,9 @@ function hVilCheer(x) {
   for (const f of HS.folk) if (!f.out && !f.in && !f.job && f.st === 'idle' && abs(f.x - x) < 180) { f.cheer = 60; f.face = x >= f.x ? 1 : -1; }
   for (const e of HVIL.ppl) if (e.k === 'kid' && abs(e.x - x) < 220) { e.cheer = 60; e.face = x >= e.x ? 1 : -1; }
 }
-// goods in off the realm's roads: a carter pushes them up the street to the store
-function hVilCart(good) {
-  if (!HS.fire || hVilCount('cart') >= 2) return; const mid = hMid(), sd = Math.random() < .5 ? -1 : 1, x = mid + sd * (hTownHalf() + 110);
+// goods in off the realm's roads: a carter pushes them up the street to the store (sd: by which road)
+function hVilCart(good, sd = Math.random() < .5 ? -1 : 1) {
+  if (!HS.fire || hVilCount('cart') >= 2) return; const mid = hMid(), x = mid + sd * (hTownHalf() + 110);
   const gd = { food: 1, wood: 4, planks: 4, stone: 5, blocks: 5, iron: 2, steel: 2, ore: 2, ember: 3, crystal: 2, relics: 2 }[good] || 1;
   const e = hVilNew('cart', x, HPLAN.walk + 2, { hx: x, hy: HPLAN.walk + 2, side: sd, st: 'in', gd, load: 1, sk: 23 + ((Math.random() * 3) | 0) }); e.lane = HPLAN.walk + 2; e.face = -sd;
 }

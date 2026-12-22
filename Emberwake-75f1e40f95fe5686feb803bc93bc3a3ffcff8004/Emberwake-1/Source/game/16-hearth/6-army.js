@@ -370,7 +370,7 @@ function hRally() {
 const HWHEEL = [['FOLLOW ME', 'follow'], ['CHARGE', 'charge'], ['HOLD THERE', 'hold'], ['FLANK', 'flank'], ['FALL BACK', 'back'], ['STRIKE THAT ONE', 'focus'], ['RALLY', 'rally'], ['FORMATION', 'form']];
 function hFoeAt(x, y, R) { let best = null, bd = R; const c = HU.cmd; hNear(x, y, R + 8, o => { if (!hAlive(o) || o.team === 0 || o.calm && !o.prey) return; const d = hypot(o.x - x, o.y - 8 - y); if (d < bd && c && (o.prey || hHostile(c, o, 0))) { bd = d; best = o; } }); return best; }
 function hWheelOpen(tap) {
-  const A = HARMY, c = HU.cmd; if (A.wheel || !c || !A.q.some(q => q.n)) return false;
+  const A = HARMY, c = HU.cmd; if (hCoGuest()) { if (HS.army.length) hCmdNone(); return false; } if (A.wheel || !c || !A.q.some(q => q.n)) return false;
   // (7.2: under the thumb on the phone's ORDERS button: drawn as near it as the screen lets it be, read from where the
   // thumb came down; the order is for what lies ahead of the warden and the nearest foe, as a touched order is)
   if (tap === 'thumb') { const ux = mouse.x / VS.ui, uy = mouse.y / VS.ui; A.wheel = { t: 0, thumb: 1, ux: clamp(ux, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(uy, 76, max(76, VS.uh - 76)), ox: ux, oy: uy, wx: c.x + cos(c.ang) * 90, wy: c.y + sin(c.ang) * 90, foe: hFoeNear(c, 220), pick: -1 }; sfx('ui'); return true; }
@@ -396,7 +396,7 @@ function hWheelDo(W, k) {
 }
 function hArmyKey(k) {
   const A = HARMY; if (!HS || !A.q.length) return false;
-  if (k.startsWith('Digit') && k !== 'Digit5' && !UI.open) { const n = +k[5]; if (n >= 1 && n <= 4 && A.q[n - 1].n) { if (hShiftOn()) hSelAdd(n - 1); else { A.sel = A.sel === 1 << (n - 1) ? 15 : 1 << (n - 1); sfx('ui'); } } else if (n === 0) { A.sel = 15; sfx('ui'); } pressed[k] = false; return true; }
+  if (k.startsWith('Digit') && k !== 'Digit5' && !UI.open) { const n = +k[5]; if (hCoGuest()) { if (n >= 1 && n <= 4 && A.q[n - 1].n) hCmdNone(); } else if (n >= 1 && n <= 4 && A.q[n - 1].n) { if (hShiftOn()) hSelAdd(n - 1); else { A.sel = A.sel === 1 << (n - 1) ? 15 : 1 << (n - 1); sfx('ui'); } } else if (n === 0) { A.sel = 15; sfx('ui'); } pressed[k] = false; return true; }
   if (A.wheel && k === 'Escape') { A.wheel = null; pressed[k] = false; return true; }
   if (k === HKEY.orders && !UI.open && !TOWN.cmdv) { if (!hCmdNone()) hWheelOpen(); return true; }
   return false;
@@ -490,9 +490,9 @@ function hArmyStrip(c, x, y) {
     if (q.n) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(x + 20, yy + 10, 40, 1); c.fillStyle = q.mor < 35 ? '#ff6b6b' : '#ffd35a'; c.fillRect(x + 20, yy + 10, round(40 * clamp(q.mor / 100, 0, 1)), 1); }
     // (under a finger there is no Q to hold: a touch on a squad's row chooses it and opens the orders; from above the bar
     // of orders is already there. SHIFT or CTRL adds it to those chosen: 81-muster.js)
-    hit(x, yy, w, 12, () => { if (mobileDevice && !TOWN.cmdv && q.n) { A.sel = 1 << i; if (!hWheelOpen(true)) sfx('ui'); } else if (hShiftOn()) hSelAdd(i); else { A.sel = A.sel === 1 << i ? 15 : 1 << i; sfx('ui'); } }, false, 'btn:squad ' + sq.n);
+    hit(x, yy, w, 12, () => { if (hCoGuest()) hCmdNone(); else if (mobileDevice && !TOWN.cmdv && q.n) { A.sel = 1 << i; if (!hWheelOpen(true)) sfx('ui'); } else if (hShiftOn()) hSelAdd(i); else { A.sel = A.sel === 1 << i ? 15 : 1 << i; sfx('ui'); } }, false, 'btn:squad ' + sq.n);
     if (inR(x, yy, w, 12)) { const ow = q.n ? hOrderWord(i) : null, hurt = all.filter(a => a.dn || a.w > 0);
-      TOWN.tip = [['SQUAD ' + sq.n + ': ' + (q.n ? ow[1] : W[0].toLowerCase()), sq.col, HUI_IC.sword], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), HUI.paper], ...hurt.slice(0, 4).map(a => [a.n + ': ' + hWoundLabel(a).toLowerCase(), '#ff9a8a']), ...(q.n ? [['heart: ' + round(q.mor) + ' of 100', q.mor < 35 ? HUI.bad : HUI.dim]] : []), ...(i < 3 ? [['drill ' + HDRILL_RN[hDrillOf(i)] + ', ' + HDRILL[hDrillOf(i)].n.toLowerCase() + ': ' + HDRILL[hDrillOf(i)].s, '#8ff5e6']] : []), [mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', HUI.mute], ...(mobileDevice ? [] : [['shift or ctrl and click: add it to the squads chosen', HUI.mute]])]; }
+      TOWN.tip = [['SQUAD ' + sq.n + ': ' + (q.n ? ow[1] : W[0].toLowerCase()), sq.col, HUI_IC.sword], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), HUI.paper], ...hurt.slice(0, 4).map(a => [a.n + ': ' + hWoundLabel(a).toLowerCase(), '#ff9a8a']), ...(q.n ? [['heart: ' + round(q.mor) + ' of 100', q.mor < 35 ? HUI.bad : HUI.dim]] : []), ...(i < 3 ? [['drill ' + HDRILL_RN[hDrillOf(i)] + ', ' + HDRILL[hDrillOf(i)].n.toLowerCase() + ': ' + HDRILL[hDrillOf(i)].s, '#8ff5e6']] : []), ...(hCoGuest() ? [['their orders come from ' + hCoName('h'), HUI.mute]] : [[mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', HUI.mute], ...(mobileDevice ? [] : [['shift or ctrl and click: add it to the squads chosen', HUI.mute]])])]; }
     yy += 13;
   }
   return yy - 1 - y;

@@ -213,8 +213,7 @@ function hFellTick() {
 // one of the idle folk at the tree being cut (n: which of them): round its trunk, and the axe
 function hFeller(f, at, n) {
   const x = at[0] + (n & 1 ? -1 : 1) * (8 + (n >> 1) * 5), y = at[1] + (n % 3) - 1; hGo(f, x, y); f.tool = 'flint_axe'; f.fellT = TOWN.t;
-  if (!hStep(f, .6)) return; f.act = 'chop'; f.face = at[0] >= f.x ? 1 : -1; HFREE.fellN++;
-  const t = TOWN.t + f.seed; if (t % 44 === 22) { hFeelChipsOf(at[0], at[1] - 9, 'wood', 3); if ((t / 44 | 0) & 1) hFolkSound(f, 'chop'); }
+  if (!hStep(f, .6)) return; f.act = 'chop'; f.face = at[0] >= f.x ? 1 : -1; HFREE.fellN++; hWorkBeat(f, at[0], at[1] - 1);
 }
 // CLEAR TREES: the wood in the three by three tiles about a point is marked for felling, on the land only. undo: the marks
 // made there with CLEAR TREES are taken off. Gives how many changed
@@ -297,7 +296,10 @@ function hFreeTick() {
   hFellTick();
   // a wayfire: whoever of yours rests by it mends
   if (TOWN.t % 60 === 0) { const S = HS, k = BALANCE_CONFIG.build.wayfire.heal; for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'campfire' || L.lv < 1 || L.x === undefined) continue; for (const u of HU.list) if (u.team === 0 && !u.dead && u.st !== 'down' && u.hp < u.maxhp && abs(u.x - L.x) < 40 && abs(u.y - L.y) < 28) { u.hp = min(u.maxhp, u.hp + k); if (u.onScreen) hFx('spark', u.x, u.y - 12, { life: 10 }); } } }
-  // worn ground grows over again
+  hWearFade();
+}
+// worn ground grows over again (in a friend's town too: 99-alive.js)
+function hWearFade() {
   const P = BALANCE_CONFIG.paths; if (HFREE.wear && TOWN.t % P.fadeEvery === 0) { const W = HFREE.wear; for (let q = 0; q < W.length; q++) if (W[q] > 0) { W[q] *= P.fade; if (W[q] < .05) W[q] = 0; hWearLvSet(q); } }
 }
 // the world has just opened (its country made): the felled and the marked, as tiles of this country, and any felled in

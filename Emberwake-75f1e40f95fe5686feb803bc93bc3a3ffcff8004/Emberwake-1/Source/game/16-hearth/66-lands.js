@@ -139,19 +139,27 @@ function hLakesMake(LW, th) {
 }
 
 // ---------------- swimming ----------------
+// (who of the wardens is in deep water, and how far they have sunk: null if on dry land. Your own; and for the look of it
+// each of those you share a town with, by the same rule: whether they drown is for their own game to say)
+const hSwimOf = u => u === HU.cmd ? (HSWIM.in ? HSWIM : null) : u.coW && u.sw && u.sw.in ? u.sw : null;
+function hSwimSee(u) {
+  const W = u.sw || (u.sw = { in: false, sink: 0 }), wet = u.st !== 'down' && !u.dead && hKindAt(u.x, u.y) === HK.water; if (!wet) { W.in = false; W.sink = 0; return; }
+  if (!W.in) { W.in = true; W.sink = .1; if (u.onScreen) sfx('swim', 0); } W.sink = clamp(W.sink + (u.moving > .3 ? -.012 : 1 / 170), 0, .95); if (u.moving > .3 && u.onScreen && HU.t % 40 === 20) sfx('swim', 0);
+}
 // (a tick: in the water or out of it; still, sinking; moving, afloat. Under, drowned)
 function hLandsTick() {
+  for (const w of hCoWardens()) hSwimSee(w.u);
   const u = HU.cmd, W = HSWIM; if (!u || u.dead || u.st === 'down' || HWD.fall) { W.in = false; W.sink = 0; return; }
   const wet = hKindAt(u.x, u.y) === HK.water; if (!wet) { W.in = false; W.sink = 0; return; }
   if (!W.in) { W.in = true; W.sink = .1; sfx('swim', 0); for (let k = 0; k < 6; k++) hFx('dust', u.x + (Math.random() - .5) * 10, u.y - 2, { life: 12 }); }
   if (u.moving > .3) { W.sink = max(0, W.sink - .012); if (HU.t % 40 === 0) sfx('swim', 0); } else W.sink += 1 / 170;
-  if (W.sink >= 1) { W.sink = 1; if (hWxHarm()) hWound(u, u.hp + 999, null, 'drown'); }
+  if (W.sink >= 1) { W.sink = 1; if (hWxHarm(u)) hWound(u, u.hp + 999, null, 'drown'); }
 }
 // the warden in the water: only what is above it is seen, lower the deeper they have sunk, and rings round them
 // (13-figures.js hUnitDraw asks)
 function hSwimDraw(c, u, x, y, ghost) {
-  const W = HSWIM, dip = round(8 + W.sink * 20), X = round(x), wl = round(y) - 5;
-  c.save(); c.beginPath(); c.rect(X - 48, wl - 96, 96, 96); c.clip(); W.dr = 1; hUnitDraw(c, u, x, y + dip, ghost); W.dr = 0; c.restore();
+  const W = hSwimOf(u) || HSWIM, dip = round(8 + W.sink * 20), X = round(x), wl = round(y) - 5;
+  c.save(); c.beginPath(); c.rect(X - 48, wl - 96, 96, 96); c.clip(); HSWIM.dr = 1; hUnitDraw(c, u, x, y + dip, ghost); HSWIM.dr = 0; c.restore();
   if (ghost) return; const k = .5 + .5 * sin(HU.t * .15);
   c.fillStyle = 'rgba(205,228,242,.6)'; c.fillRect(X - 7 - round(k * 2), wl, 14 + round(k * 4), 1); c.fillStyle = 'rgba(205,228,242,.28)'; c.fillRect(X - 11 - round(k * 3), wl + 2, 22 + round(k * 6), 1);
 }

@@ -16,7 +16,9 @@ const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits:
 const HWX_W = { vale: [6, 3, 1, 2], wood: [5, 3, 1, 3], moor: [4, 2, 2, 3], fen: [3, 2, 1, 5], crag: [5, 1, 2, 2], ash: [5, 1, 2, 2], cold: [4, 5, 0, 2] };
 // how long each lasts, in ticks (60 a second)
 const HWX_LONG = { clear: [10800, 21600], rain: [7200, 14400], storm: [5400, 10800], fog: [7200, 14400], snow: [7200, 18000] };
-const hWxHarm = () => onlineCanBuild() && !netGuest();   // (what the weather does to bodies is the host's to do: a guest only sees it)
+// (whom the weather may hurt in this game: in your own country everyone but a friend's warden, in a friend's nobody but your
+// own. So each of those who share a town is hurt in their own game, and once; who only looks on is not touched)
+const hWxHarm = o => onlineCanBuild() && (netGuest() ? o === HU.cmd : !o.partner);
 
 function hWxPick() {
   const W = HWX, u = HU.cmd; if (W.k !== 'clear') return 'clear';
@@ -25,53 +27,61 @@ function hWxPick() {
   const K = ['clear', cold ? 'snow' : 'rain', 'storm', 'fog']; let r = Math.random() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < 4; i++) if ((r -= w[i]) < 0) return K[i]; return 'clear';
 }
+// lightning on its way down at (x, y): the ground glows for a second, and then it lands
+function hWxBolt(x, y) { if (HWX.hits.length < 12) HWX.hits.push({ x, y, t: 0, at: 66, pts: null }); }
+// (mine: the sky is this game's to change. In a friend's town it is as the host tells it: 99-alive.js hCoSky)
 function hWeatherTick() {
-  const S = HS, W = HWX, u = HU.cmd; if (!S) return;
+  const S = HS, W = HWX, u = HU.cmd, mine = !netGuest(); if (!S) return;
   if (W.s !== S) { W.s = S; W.k = 'clear'; W.nk = ''; W.amt = 0; W.t = 0; W.end = 7200 + ((Math.random() * 7200) | 0); W.hits.length = 0; W.tor = null; W.flash = 0; W.rumble = 0; }
   W.t++;
-  if (!W.nk && W.t >= W.end) W.nk = hWxPick();
-  if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < .45; W.boltT = 600; } }
+  if (mine && !W.nk && W.t >= W.end) W.nk = hWxPick();
+  if (!mine) hCoSky();
+  else if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < .45; W.boltT = 600; } }
   else if (W.k !== 'clear') W.amt = min(1, W.amt + 1 / 900);
-  const storm = W.k === 'storm' ? W.amt : 0, harm = hWxHarm();
-  W.rain = W.k === 'rain' || W.k === 'storm' ? W.amt : 0;
+  const storm = W.k === 'storm' ? W.amt : 0;
+  W.rain = (W.k === 'rain' || W.k === 'storm' || W.k === 'snow') && !(u && hColdAt(u.x, u.y) > .5) ? W.amt : 0;   // (what is heard of it: rain wherever it falls as rain, and nothing where it falls as snow)
   // lightning: far off now and then, the sky lit and the thunder after it; and near, where it is seen coming
   if (storm > .6) {
     if (Math.random() < 1 / 420) { W.flash = max(W.flash, .35 + Math.random() * .3); W.rumble = 30 + ((Math.random() * 90) | 0); }
-    if (u && --W.boltT <= 0) {
-      W.boltT = 300 + ((Math.random() * 600) | 0); const at = Math.random() < .4, a = Math.random() * TAU, d = at ? 0 : 60 + Math.random() * 170, x = u.x + cos(a) * d, y = u.y + sin(a) * d * .7;
-      if (hInCountry(x, y, 20)) W.hits.push({ x, y, t: 0, at: 66, pts: null });
+    if (mine && u && --W.boltT <= 0) {   // (about any of the wardens who are out in it)
+      W.boltT = 300 + ((Math.random() * 600) | 0); const v = hCoAny(), at = Math.random() < .4, a = Math.random() * TAU, d = at ? 0 : 60 + Math.random() * 170, x = v.x + cos(a) * d, y = v.y + sin(a) * d * .7;
+      if (hInCountry(x, y, 20)) hWxBolt(x, y);
     }
   }
   if (W.rumble > 0 && --W.rumble === 0) sfx('thunderFar', 0);
   for (let i = W.hits.length - 1; i >= 0; i--) {
     const h = W.hits[i]; h.t++;
     if (h.t === h.at) {
-      W.flash = 1; sfx('thunder', 0); G.shake = max(G.shake, 3); const p = [[h.x + (Math.random() - .5) * 30, h.y - 340]]; for (let k = 1; k < 12; k++) p.push([lerp(p[0][0], h.x, k / 12) + (Math.random() - .5) * 14, lerp(p[0][1], h.y, k / 12)]); p.push([h.x, h.y]); h.pts = p;
+      if (!u || hypot(h.x - u.x, h.y - u.y) < 600) { W.flash = 1; sfx('thunder', 0); G.shake = max(G.shake, 3); } else { W.flash = max(W.flash, .35); W.rumble = 50; }   // (about a friend a long way off: a light in the sky, and the thunder after it)
+      const p = [[h.x + (Math.random() - .5) * 30, h.y - 340]]; for (let k = 1; k < 12; k++) p.push([lerp(p[0][0], h.x, k / 12) + (Math.random() - .5) * 14, lerp(p[0][1], h.y, k / 12)]); p.push([h.x, h.y]); h.pts = p;
       for (let k = 0; k < 8; k++) hFx('spark', h.x + (Math.random() - .5) * 16, h.y - Math.random() * 10, { life: 12 });
-      if (harm) hNear(h.x, h.y, 20, o => { if (!hAlive(o) || o.fly || hypot(o.x - h.x, o.y - h.y) > 16 + o.r) return; hWound(o, o === u ? 36 : 60, null, 'storm'); if (o.st !== 'down' && !o.dead) { o.st = 'stun'; o.stT = 20; } });
+      hNear(h.x, h.y, 20, o => { if (!hWxHarm(o) || !hAlive(o) || o.fly || hypot(o.x - h.x, o.y - h.y) > 16 + o.r) return; hWound(o, o === u ? 36 : 60, null, 'storm'); if (o.st !== 'down' && !o.dead) { o.st = 'stun'; o.stT = 20; } });
     }
     if (h.t > h.at + 14) W.hits.splice(i, 1);
   }
   // a tornado: formed far off, grown before it moves; it wanders, drawn a little toward you, and fades with the storm
-  if (W.torAsk && !W.tor && storm > .85 && u) {
-    W.torAsk = false; const a = Math.random() * TAU; let x = u.x + cos(a) * 340, y = u.y + sin(a) * 230; x = clamp(x, HC.x0 + 60, HC.x0 + HC.W - 60); y = clamp(y, HC.y0 + 60, HC.y0 + HC.H - 60);
-    if (!hInTown(x - hMid(), y)) W.tor = { x, y, s: 0, t: 0, life: 3600 + ((Math.random() * 1800) | 0), a: atan2(u.y - y, u.x - x) };
+  if (mine && W.torAsk && !W.tor && storm > .85 && u) {
+    W.torAsk = false; const a = Math.random() * TAU, v = hCoAny(); let x = v.x + cos(a) * 340, y = v.y + sin(a) * 230; x = clamp(x, HC.x0 + 60, HC.x0 + HC.W - 60); y = clamp(y, HC.y0 + 60, HC.y0 + HC.H - 60);
+    if (!hInTown(x - hMid(), y)) W.tor = { x, y, s: 0, t: 0, life: 3600 + ((Math.random() * 1800) | 0), a: atan2(v.y - y, v.x - x) };
   }
   const T = W.tor;
-  if (T) {
+  if (T && mine) {
     T.t++; if (W.k !== 'storm' && T.life > T.t + 300) T.life = T.t + 300;
     T.s = T.t < 600 ? T.t / 600 : T.t > T.life - 300 ? max(0, (T.life - T.t) / 300) : 1;
     if (T.t > 480) {
-      T.a += (Math.random() - .5) * .09; if (u) { const da = atan2(u.y - T.y, u.x - T.x); T.a += atan2(sin(da - T.a), cos(da - T.a)) * .006; }
+      let v = null, vd = 1e9; for (const q of hCoUs()) { const d = hypot(q.x - T.x, q.y - T.y); if (d < vd) { vd = d; v = q; } }   // (whoever of the wardens is nearest)
+      T.a += (Math.random() - .5) * .09; if (v) { const da = atan2(v.y - T.y, v.x - T.x); T.a += atan2(sin(da - T.a), cos(da - T.a)) * .006; }
       T.x += cos(T.a) * .5; T.y += sin(T.a) * .36; if (!hInCountry(T.x, T.y, 60)) T.a += PI;
       if (hInTown(T.x - hMid(), T.y)) T.a += .05;   // (it does not come down on the town itself)
     }
-    if (harm && T.s > .3) hNear(T.x, T.y, 96, o => {
-      if (!hAlive(o) || o.fly) return; const dx = T.x - o.x, dy = T.y - o.y, d = hypot(dx, dy) || 1, R = 96 * T.s; if (d > R) return;
+    if (T.t >= T.life) W.tor = null;
+  }
+  if (T) {
+    if (T.s > .3) hNear(T.x, T.y, 96, o => {
+      if (!hWxHarm(o) || !hAlive(o) || o.fly) return; const dx = T.x - o.x, dy = T.y - o.y, d = hypot(dx, dy) || 1, R = 96 * T.s; if (d > R) return;
       const p = .12 * (1 - d / R) * T.s; o.kx += (dx * .9 - dy * .7) / d * p; o.ky += (dy * .9 + dx * .7) / d * p;
       if (d < 22 * T.s) hWound(o, .42 * T.s, null, 'wind');
     });
-    if (T.t >= T.life) W.tor = null;
   }
   // how hard the wind blows where you are (the sound of it: 67-nature.js)
   const td = T && u ? hypot(T.x - u.x, T.y - u.y) : 1e9;

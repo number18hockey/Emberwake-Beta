@@ -359,6 +359,13 @@ if 'junk' in PARTS:
         h.evaluate(TELL, m)
     for m in ['{"t":"Hheld"}', '{"t":"Hword"}', '{"t":"Hgive"}', '{"t":"Hgot","id":4}', '{"t":"Hs"}', '{"t":"Hn","n":{"q":null}}', '{"t":"Hu","h":[1,null]}', '{"t":"Hsay","l":[1,[]]}', '{"t":"Hword","s":"x","c":"url(javascript:1)"}']:
         g.evaluate("m => { onRaw(COOP.peers.get('h'), m); }", m)
+    # (and of the sky, the street and the folk: 16-hearth/99-alive.js)
+    h.evaluate("hFolkCome(); 0"); w.town()
+    for m in ['{"t":"Hbolt"}', '{"t":"Hbolt","x":1e300,"y":1e300}', '{"t":"Hbolt","x":"a","y":[]}', '{"t":"Hcart"}', '{"t":"Hcart","g":"__proto__","s":"x"}', '{"t":"Hf","n":1e9,"f":[[0,1,2,255,"x",1,2,7,"__proto__","__proto__"]]}', '{"t":"Hf","f":[[0,1,2,255,"x",1,2,7,"__proto__","__proto__"],[1e9],[-1],7]}']:
+        g.evaluate("m => { onRaw(COOP.peers.get('h'), m); }", m)
+    g.evaluate("() => { const S = HS, P = COOP.peers.get('h'), m = { t: 'Hs', c: G.clock, d: S.day, p: S.dayP, s: S.stock, fu: S.fuel, hu: HU.t }; for (const l of [7, [], { w: 7, t: 7, f: 'x', b: 7, q: 7 }, { w: ['__proto__', '__proto__', 'x'], t: [1e300, -1e300, 9], f: -1e300, b: 'x', q: [7, null, ['x', null, 1e300, -1e300]] }]) onRaw(P, JSON.stringify(Object.assign({}, m, { l }))); hWeatherTick(); }")
+    r = g.evaluate("[HWX.k, HWX.hits.length, HWX.tor ? hInCountry(HWX.tor.x, HWX.tor.y, -1) && HWX.tor.s <= 1 : true, HVIL.fest, HARMY.q.every(q => q.n >= 0 && isFinite(q.mor) && hInCountry(q.cx || HC.x0 + 1, q.cy || HC.y0 + 1, -1)), HS.folk[0].home, HS.folk[0].markN, HVIL.ppl.filter(e => e.k === 'cart').length <= 2]")
+    w.check('nonsense told of the sky, the street, the squads and the folk is not taken for truth', r == ['clear', 0, True, 0, True, None, None, True], r)
     w.run(40)
     w.check('messages of nonsense stop neither game', h.evaluate("G.state") == 'play' and g.evaluate("G.state") == 'play' and h.evaluate("COOP.peers.get('g1').cu.x === COOP.peers.get('g1').cu.x"), w.errs[:3])
     over(w)

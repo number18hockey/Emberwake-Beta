@@ -317,13 +317,17 @@ function hUpgradeWhy(key) { const L = HS.lots[key], N = L && hNext(L); if (!L ||
 function hUpgrade(key) { if (hUpgradeWhy(key)) { sfx('deny'); return false; } const L = HS.lots[key]; hGrowWhy(key); const fell = HFREE.chk.fell.slice(); for (const r of HFREE.chk.ruin) delete HS.ruins[r]; hPay(hNext(L).c, 'raising the ' + hDef(L).n.toLowerCase()); L.up = 1; L.b = 0; HS.queue.push(key); if (fell.length) hFellAdd(fell, key); sfx('place', 0); hDirty(); return true; }
 function hBuilt(key) {
   const L = HS.lots[key]; L.lv++; L.up = 0; L.b = 0; HS.queue = HS.queue.filter(k => k !== key); delete HWORK.told[key];
-  sfx('craft', 0); hDirty(); hAssign(); hFeelBuilt(key); hConBuilt(key);   // (it settles onto its footings: 59-construct.js)
+  hDirty(); hAssign(); hBuiltSeen(key);
   // (6.1, one event, one message: the keep is told by its banner, a building raised a level by its toast if one can come
   // now, and anything else by the line of news. The chronicle has the line each time)
   const fin = 'The ' + hDef(L).n.toLowerCase() + ' is finished.';
-  if (L.k === 'keep') { G.banner = { keep: 1, text: hDef(L).n + ' STANDS', sub: HKEEP_SAY[L.lv - 1], t: 0 }; hChron(fin, '#ffd35a'); sfx('quest', 0); }   // (the keep is proclaimed, on the scroll)
+  if (L.k === 'keep') { G.banner = { keep: 1, text: hDef(L).n + ' STANDS', sub: HKEEP_SAY[L.lv - 1], t: 0 }; hChron(fin, '#ffd35a'); }   // (the keep is proclaimed, on the scroll)
   else if (L.lv > 1) hTold(fin, '#ffd35a', hDef(L).n, 'raised to level ' + L.lv + ' of ' + HB[L.k].lv.length, HUI.gold, HUI_IC.up);
   else hSay(fin, '#ffd35a');
+}
+// what is seen and heard of it (and in a friend's game, when the host's town has one more standing: 99-alive.js)
+function hBuiltSeen(key) {
+  const L = HS.lots[key]; sfx('craft', 0); hFeelBuilt(key); hConBuilt(key); if (L.k === 'keep') sfx('quest', 0);   // (it settles onto its footings: 59-construct.js)
   const [rx, ry] = hLotAt(key); hFx('ring', rx, ry - 6, { life: 26, r: 30, col: '#ffd35a' }); hVilCheer(rx);
   // (2.6: a moment of its own. dust off the footings, the hammer's last blow, a bounce, and what it gives floating up)
   for (let i = 0; i < 5; i++) hFx('dust', rx + frand(-14, 14), ry - frand(0, 6), { life: 22 + i * 2 }); sfx('thud', 0); L.bT = TOWN.t;
@@ -357,15 +361,19 @@ function hRaiseFire() {
   // the moment plays on a clear screen: the card shuts (so the pointer is not left over the next RAISE), then the surge,
   // the banner and the sound; a deed won now is written under the banner; what is new comes one thing at a time (68-messages.js)
   if (!HCO.as) { if (TOWN.sel === '0p') TOWN.sel = null; if (UI.open === 'town') closeUI(); }   // (raised by a friend: what the host has open stays open)
-  G.flash = .5; G.flashCol = '255,170,80'; sfx('fire', 0); sfx('shrine', 0); G.shake = max(G.shake, 5); hFx('burst', hMid(), HPLAN.fire - 8, { life: 26 }); hFx('ring', hMid(), HPLAN.fire - 4, { life: 34, r: 60, col: '#ffb04a' });
-  if (HS.fire >= 2) hFx('ring', hMid(), HPLAN.fire - 4, { life: 60, r: 40 + 30 * HS.fire, col: '#ffd35a' });   // (the land grows: a ring runs out to where it reaches)
-  const opens = hFireOpens(HS.fire);
-  G.banner = { keep: 1, text: HS.fire === 1 ? 'THE HEARTH IS LIT' : HFIRE[HS.fire].n, sub: HS.fire === 1 ? 'light is ground you hold. others will see it' : HS.fire > 7 ? 'the town is all it can be. the whole country sees it' : hFireLad().toLowerCase() + '. its light claims the land ' + hLandSquares() + ' squares across' + (opens ? '. opens ' + opens : ''), t: 0 };
+  hFireSurge();
   if (HS.fire === 1) { HS.come = 200; hNarrate('There. Now it can be seen from the road, and the road is not empty. Someone will come.', () => !HS.folk.length); /* (6.15: not once someone is on the way in) */ hNarrate('Open BUILD' + hKeyAfter('build') + ' and lay a tent out on the land by the fire, wherever you like: a wanderer stays where there is a bed.', () => !Object.keys(HS.lots).length && !TOWN.place && UI.open !== 'town'); }
   // (a deed the fire wins is paid as it is lit, not up to a second later: FIRST LIGHT's wood is in the store before the
   // store is next looked at, so the news never says the store is out of wood for a fire that was just lit. 21-economy.js)
   hDeedsTick();
   return true;
+}
+// the fire roars up a level: what is seen and heard of it, and its banner (in a friend's game too: 99-alive.js)
+function hFireSurge() {
+  G.flash = .5; G.flashCol = '255,170,80'; sfx('fire', 0); sfx('shrine', 0); G.shake = max(G.shake, 5); hFx('burst', hMid(), HPLAN.fire - 8, { life: 26 }); hFx('ring', hMid(), HPLAN.fire - 4, { life: 34, r: 60, col: '#ffb04a' });
+  if (HS.fire >= 2) hFx('ring', hMid(), HPLAN.fire - 4, { life: 60, r: 40 + 30 * HS.fire, col: '#ffd35a' });   // (the land grows: a ring runs out to where it reaches)
+  const opens = hFireOpens(HS.fire);
+  G.banner = { keep: 1, text: HS.fire === 1 ? 'THE HEARTH IS LIT' : HFIRE[HS.fire].n, sub: HS.fire === 1 ? 'light is ground you hold. others will see it' : HS.fire > 7 ? 'the town is all it can be. the whole country sees it' : hFireLad().toLowerCase() + '. its light claims the land ' + hLandSquares() + ' squares across' + (opens ? '. opens ' + opens : ''), t: 0 };
 }
 
 // what a level of the fire lets the town build that it could not before, as words ('' if nothing new)
@@ -455,8 +463,8 @@ function hearthStep() {
 // looking down on the field to command (TAB), and back to your own two feet
 // (somebody to command: a squad, or the pack. hCmdNone: nobody, and it is said: TAB or Q in a young town, or with every
 // soldier away. The view went up all the same, the keys moved it and not the warden, and nothing says which view it is)
-const hCmdAny = () => HARMY.q.some(q => q && q.n);
-function hCmdNone() { if (hCmdAny()) return false; sfx('deny'); hSay(HS.army.length ? 'Nobody here to command: your soldiers are away, or abed.' : 'Nobody to command yet. The drill yard trains soldiers.', '#ff9a8a'); return true; }
+const hCmdAny = () => !hCoGuest() && HARMY.q.some(q => q && q.n);   // (in a friend's town the squads are the host's)
+function hCmdNone() { if (hCmdAny()) return false; sfx('deny'); if (HS.army.length && hCoGuest()) { hCoWord('The squads take their orders from ' + hCoName('h') + '.', '#ff9a8a'); return true; } hSay(HS.army.length ? 'Nobody here to command: your soldiers are away, or abed.' : 'Nobody to command yet. The drill yard trains soldiers.', '#ff9a8a'); return true; }
 function hCmdView(on) {
   if (!onlineCanBuild()) return;
   if (on && hCmdNone()) return;

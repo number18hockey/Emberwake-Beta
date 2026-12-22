@@ -32,7 +32,7 @@ function hMarkIc(k, inked) {
 const hMarkMode = () => SETTINGS.marks === 'all' || SETTINGS.marks === 'off' ? SETTINGS.marks : 'near';
 // which sign someone of the town wears now, or none (out of sight, indoors, or walking in off the road)
 function hMarkOf(f) {
-  const D = HDEF;
+  const D = HDEF; if (f.markN !== undefined && hCoGuest()) return f.markN;   // (in a friend's town, as the host's game has it: 99-alive.js)
   if (f === D.ringer && D.toll > 0 && !D.clear) return 'bell';
   if (f.shel) return f.in ? null : 'flee';
   if (f.out || f.in || f.st === 'come') return null;
@@ -62,7 +62,7 @@ function hMarkVil(e, raid) {
 }
 function hFolkMarks(c, al, x0, x1, y0, y1) {
   const S = HS; if (!S || hMarkMode() === 'off') return;
-  const put = [], raid = hRaidOn() || !!HWD.danger || !!HDEF.on, blink = (TOWN.t >> 4) & 1, seen = (x, y) => x >= x0 - 10 && x <= x1 + 10 && y >= y0 && y <= y1 + 40;
+  const put = [], raid = hVilAlarm(), blink = (TOWN.t >> 4) & 1, seen = (x, y) => x >= x0 - 10 && x <= x1 + 10 && y >= y0 && y <= y1 + 40;
   const one = (k, x, y, a) => {   // (a knot of people at the same thing shows the one sign)
     if (a <= 0 || put.some(p => p[0] === k && abs(p[1] - x) < 9 && abs(p[2] - y) < 14)) return; put.push([k, x, y]);
     const loud = k === 'flee' || k === 'bell';

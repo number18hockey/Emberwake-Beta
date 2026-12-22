@@ -73,8 +73,8 @@ function hWorkOut(f, L) {
   }
   if (f.st === 'fell') {   // (the axe at the trunk, chips off it at each blow; home with the logs once a load is cut)
     const w = f.ws; if (!w) { f.st = 'start'; return; }
-    f.act = 'chop'; f.face = w[2]; const t = TOWN.t + f.seed;
-    if (t % 44 === 22) { hFeelChipsOf(w[3] - w[2], w[4] - 7, 'wood', 3); if ((t / 44 | 0) & 1) hFolkSound(f, 'chop'); }
+    f.act = 'chop'; f.face = w[2];
+    hWorkBeat(f, w[3] - w[2], w[4] + 1);
     if (f.t > f.wt || hTLFoeNear(f, 150)) { f.st = 'back'; f.carry = hLotRes(L); f.ws = null; hGoLot(f, f.job); }
     return;
   }
@@ -96,30 +96,36 @@ function hFieldSpot(f, L, D) {
   }
   return [mx + frand(-26, 26) * (D.make ? .6 : 1), hKeyRow(key) === 'n' ? by + frand(2, 7) : by - frand(3, 14)];
 }
-// at the work: what they do there, and what flies off it at each blow
+// at the work: what they do there
 function hFieldWork(f, L, D) {
-  const t = TOWN.t + f.seed, mx = hLotAt(f.job)[0];
-  if (!D.make) {
-    if (L.k === 'mason') { f.act = 'pick'; if (t % 50 === 24) { const x = f.x + f.face * 9; hFeelChipsOf(x, f.y - 2, 'stone', 4); hFx('spark', x, f.y - 4, { life: 5 }); if ((t / 50 | 0) & 1) hFolkSound(f, 'mine'); } return; }
-    if (L.k === 'mine') { f.act = 'dig'; if (t % 48 === 23) { hFeelChipsOf(f.x + f.face * 9, f.y, 'ore', 3); if ((t / 48 | 0) & 1) hFolkSound(f, 'mine'); } return; }
-    f.act = ((f.t / 85) | 0) % 2 ? 'hoe' : 'tend'; return;
-  }
+  const mx = hLotAt(f.job)[0];
+  if (!D.make) { f.act = L.k === 'mason' ? 'pick' : L.k === 'mine' ? 'dig' : ((f.t / 85) | 0) % 2 ? 'hoe' : 'tend'; hWorkBeat(f); return; }
   if (L.short && !(L.k === 'forge' && hForgeBusy())) { f.act = ''; return; }   // (nothing to work: they stand at the bench and wait. The forge's smiths have its orders: 52-works.js)
-  f.face = mx >= f.x ? 1 : -1;
-  if (L.k === 'market') { f.act = 'trade'; return; }
-  if (L.k === 'forge') {
-    const s = hearthSprite(L.k, max(1, L.lv), L.seed), door = mx - s.ax + s.door;
-    if ((f.seed & 1) && ((t / 640) | 0) % 3 === 1) {   // (a turn at the bellows: the fire in the forge's mouth roars up)
-      f.act = 'bellows'; f.face = door >= f.x ? 1 : -1;
-      if (t % 40 === 10) { hFolkSound(f, 'bellows'); for (let k = 0; k < 2; k++) hFx('spark', door + frand(-3, 3), hLotAt(f.job)[1] - 9 - frand(0, 7), { life: 8 }); }
-      return;
-    }
-    f.act = 'smith'; if (t % 52 === 25) { const x = f.x + f.face * 9, y = f.y - 6; hFx('spark', x, y, { life: 6 }); hFeelChips(x, y, '#ffd35a', 3, '#ff8a3d'); if ((t / 52 | 0) & 1) hFolkSound(f, 'anvil'); }
-    return;
+  f.face = mx >= f.x ? 1 : -1; f.act = L.k === 'market' ? 'trade' : L.k === 'sawmill' ? 'saw' : L.k === 'stoneworks' ? 'chisel' : 'smith';
+  if (L.k === 'forge' && (f.seed & 1) && (((TOWN.t + f.seed) / 640) | 0) % 3 === 1) { f.act = 'bellows'; f.face = hForgeDoor(f.job, L) >= f.x ? 1 : -1; }   // (a turn at the bellows: the fire in the forge's mouth roars up)
+  hWorkBeat(f);
+}
+const hForgeDoor = (key, L) => { const s = hearthSprite(L.k, max(1, L.lv), L.seed); return hLotAt(key)[0] - s.ax + s.door; };
+// what flies off someone's work at each blow, and the sound of it at every other, by what they are at. (x, y): the foot of
+// what they strike, where that is not just before them. Whoever does the work calls it; in a friend's town it is called
+// for each of the folk who is seen at it there (99-alive.js)
+function hWorkBeat(f, x = f.x + f.face * 9, y = f.y) {
+  const t = TOWN.t + f.seed, L = f.job && HS.lots[f.job], loud = (every, name) => { if ((t / every | 0) & 1) hFolkSound(f, name); };
+  switch (f.act) {
+    case 'chop': if (t % 44 === 22) { hFeelChipsOf(x, y - 8, 'wood', 3); loud(44, 'chop'); } break;
+    case 'pick': if (t % 50 === 24) { hFeelChipsOf(x, y - 2, 'stone', 4); hFx('spark', x, y - 4, { life: 5 }); loud(50, 'mine'); } break;
+    case 'dig': if (t % 48 === 23) { hFeelChipsOf(x, y, 'ore', 3); loud(48, 'mine'); } break;
+    case 'mend': if (t % 34 === 17) { hFeelChipsOf(x, y - 8, 'wood', 2); loud(34, 'thud'); } break;
+    case 'build': if (t % 40 === 26) { hFolkSound(f, f.seed & 1 ? 'thud' : 'saw'); hFeelChipsOf(x, y - 9, 'wood', 2); } break;
+    case 'saw': if (t % 30 === 15) hFeelChips(x, y - 6, '#f0d9a4', 2, '#c9a46a'); if (t % 64 === 9) hFolkSound(f, 'saw'); break;
+    case 'chisel': if (t % 26 === 13) hFeelChipsOf(x - f.face, y - 3, 'stone', 2); if (t % 64 === 9) hFolkSound(f, 'chisel'); break;
+    case 'smith':
+      if (!L || L.k !== 'forge') { if (t % 64 === 9) hFolkSound(f, 'clink'); }
+      else if (t % 52 === 25) { hFx('spark', x, y - 6, { life: 6 }); hFeelChips(x, y - 6, '#ffd35a', 3, '#ff8a3d'); loud(52, 'anvil'); }
+      break;
+    case 'bellows': if (L && t % 40 === 10) { const d = hForgeDoor(f.job, L), by = hLotAt(f.job)[1]; hFolkSound(f, 'bellows'); for (let k = 0; k < 2; k++) hFx('spark', d + frand(-3, 3), by - 9 - frand(0, 7), { life: 8 }); } break;
+    case 'douse': if (f.t === 8) { hFeelChips(x, y - 14, '#9ad4ff', 6, '#4f8fd0'); hFx('puff', x, y - 18, { life: 18, r: 7 }); hFolkSound(f, 'splash'); } break;
   }
-  if (L.k === 'sawmill') { f.act = 'saw'; if (t % 30 === 15) hFeelChips(f.x + f.face * 9, f.y - 6, '#f0d9a4', 2, '#c9a46a'); if (t % 64 === 9) hFolkSound(f, 'saw'); return; }
-  if (L.k === 'stoneworks') { f.act = 'chisel'; if (t % 26 === 13) hFeelChipsOf(f.x + f.face * 8, f.y - 3, 'stone', 2); if (t % 64 === 9) hFolkSound(f, 'chisel'); return; }
-  f.act = 'smith'; if (t % 64 === 9) hFolkSound(f, 'clink');
 }
 
 // ---------------- the builders ----------------
@@ -137,8 +143,8 @@ function hBuilder(f, site, i, T) {
   const p = hLotStand(site, i); hGo(f, p[0], p[1]);
   if (!hStep(f, f.fetch === 2 ? .5 : .6)) return;
   if (f.fetch === 2) { f.fetch = 0; f.carry = null; f.bt = 0; hFx('dust', f.x + f.face * 6, f.y, { life: 14 }); hFolkSound(f, 'thud'); }
-  f.act = 'build'; f.face = lx >= f.x ? 1 : -1; const t = TOWN.t + f.seed; hCrewAt(site);   // (one more pair of hands at it: 91-builders.js)
-  if (t % 40 === 26) { hFolkSound(f, (i & 1) ? 'thud' : 'saw'); hFeelChipsOf(f.x + f.face * 9, f.y - 9, 'wood', 2); }
+  f.act = 'build'; f.face = lx >= f.x ? 1 : -1; hCrewAt(site);   // (one more pair of hands at it: 91-builders.js)
+  hWorkBeat(f);
   if ((f.bt = (f.bt | 0) + 1) > 420 + (f.seed % 300) && T.fetch < 2 && abs(hStoreDoor(lx)[0] - lx) < 520) { f.fetch = 1; T.fetch++; }
 }
 
@@ -186,8 +192,7 @@ function hChoreEnd(f) { f.chore = null; f.cs = 0; if (f.carry === 'water') f.car
 function hMend(f, c) {
   const sg = c.sg, gx = hGateX(sg), y = 174 + ((f.seed * 7) % 20); hGo(f, gx - sg * (9 + (f.seed % 3) * 4), y);
   if (!hStep(f, .62)) return;
-  f.act = 'mend'; f.face = sg; const t = TOWN.t + f.seed;
-  if (t % 34 === 17) { hFeelChipsOf(gx - sg * 3, y - 8, 'wood', 2); if ((t / 34 | 0) & 1) hFolkSound(f, 'thud'); }
+  f.act = 'mend'; f.face = sg; hWorkBeat(f, gx - sg * 3, y);
   if (HU.t % 12 === 6) hGateMendStep(sg < 0 ? 'w' : 'e');
 }
 // (8.7) a gate laid out: either side of the road where it is to stand, a hammer at its timbers. Each counts at it as a
@@ -195,8 +200,7 @@ function hMend(f, c) {
 function hRaise(f, c) {
   const sg = c.sg, gx = hGateX(sg), y = f.seed & 1 ? 170 + (f.seed % 3) * 3 : 198 - (f.seed % 3) * 3; hGo(f, gx - sg * (6 + (f.seed % 3) * 4), y);
   if (!hStep(f, .62)) return;
-  f.act = 'mend'; f.face = sg; const t = TOWN.t + f.seed; HGB.atN[sg < 0 ? 'w' : 'e']++;
-  if (t % 34 === 17) { hFeelChipsOf(gx, y - 8, 'wood', 2); if ((t / 34 | 0) & 1) hFolkSound(f, 'thud'); }
+  f.act = 'mend'; f.face = sg; HGB.atN[sg < 0 ? 'w' : 'e']++; hWorkBeat(f, gx, y);
 }
 // where a bucket is filled: at the well, or the fountain, or the water butt by the store's door
 function hWaterAt(f) {
@@ -212,7 +216,7 @@ function hBuckets(f, c) {
   const b = hBurnSpot(c.key);
   if (f.cs === 2) { hGo(f, b[0] + ((f.seed * 11) % 30) - 15, b[1] + 2 + (f.seed % 5)); if (hStep(f, .62)) { f.cs = 3; f.t = 0; f.carry = null; } return; }
   f.act = 'douse'; f.face = b[0] >= f.x ? 1 : -1;
-  if (f.t === 8) { const x = b[0] + ((f.seed * 3) % 20) - 10, y = b[1] - 16; hFeelChips(x, y, '#9ad4ff', 6, '#4f8fd0'); hFx('puff', x, y - 4, { life: 18, r: 7 }); hFolkSound(f, 'splash'); L.out = (L.out | 0) + 70; }
+  if (f.t === 8) { hWorkBeat(f, b[0] + ((f.seed * 3) % 20) - 10, b[1] - 2); L.out = (L.out | 0) + 70; }
   if (f.t > 22) f.cs = 0;
 }
 
@@ -220,13 +224,13 @@ function hBuckets(f, c) {
 // some of the town (two in five, eight at most) stop at the tavern on the way home: early in the night, in peace
 const HPUB_LATE = .74;
 function hPubFor(f) {
-  const key = hKindOn('tavern'); if (!key || G.clock >= HPUB_LATE || G.clock < .5 || hRaidOn() || HWD.danger || f.seed % 5 > 1) return null;
+  const key = hKindOn('tavern'); if (!key || G.clock >= HPUB_LATE || G.clock < .5 || hVilAlarm() || f.seed % 5 > 1) return null;
   return HS.folk.filter(q => q.pub).length < 8 ? key : null;
 }
 // standing at its door with a tankard, until late; then home as the rest (true while there)
 function hPub(f, i) {
   const L = HS.lots[f.pub];
-  if (!L || L.lv < 1 || G.clock >= HPUB_LATE || G.clock < .5 || hRaidOn() || HWD.danger) {
+  if (!L || L.lv < 1 || G.clock >= HPUB_LATE || G.clock < .5 || hVilAlarm()) {
     f.pub = null; if (f.hk) hGoLot(f, f.hk); else hGo(f, hMid() + (i % 2 ? 1 : -1) * 22, HPLAN.fire + 5); return false;
   }
   const s = hearthSprite('tavern', L.lv, L.seed), door = hLotAt(f.pub)[0] - s.ax + s.door, k = f.seed % 8;

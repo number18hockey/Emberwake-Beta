@@ -73,7 +73,7 @@ function hVkTick() {
 function hTownMood() { const F = HS.folk; if (!F.length) return null; const m = round(F.reduce((a, f) => a + hMoodOf(f), 0) / F.length); return [HMOOD[m], HMOOD_COL[m]]; }
 
 // ---------------- supper ----------------
-const hSupOn = () => { const S = HS; return !!S && S.fire > 0 && G.clock >= BALANCE_CONFIG.village.supper.from && G.clock < .7 && G.dn > .3 && S.stock.food >= 1 && !hVilFestOn() && !hRaidOn() && !HWD.danger && !HDEF.on; };
+const hSupOn = () => { const S = HS; return !!S && S.fire > 0 && G.clock >= BALANCE_CONFIG.village.supper.from && G.clock < .7 && G.dn > .3 && S.stock.food >= 1 && !hVilFestOn() && !hVilAlarm(); };
 // where someone sits down to it: at the tavern's door if that is nearer home than the hearth (so many places there), else
 // in a ring before the hearth, outside the idle's own (25-village.js: hVilSpots). [x, y, act, which way they face]
 function hSupSpot(f, i) {
@@ -99,7 +99,7 @@ function hSupper(f, i, day) {
 // eating now: at supper, or one of the idle at the fire while it is supper time (not whoever was called from it: the bell,
 // a chore)
 const hSupBy = f => !!f.sup && !f.shel && !f.chore && !f.fetch && !f.pub && hSupOn();
-const hEating = f => !f.carry && !f.in && !f.out && !f.shel && (f.sup ? hSupBy(f) && !!f.act : f.st === 'idle' && !f.job && (f.act === 'sit' || f.act === 'warm') && hSupOn());
+const hEating = f => hCoGuest() ? !!f.eatN : !f.carry && !f.in && !f.out && !f.shel && (f.sup ? hSupBy(f) && !!f.act : f.st === 'idle' && !f.job && (f.act === 'sit' || f.act === 'warm') && hSupOn());
 function hSupNow(f) {
   if (hSupBy(f)) return f.act ? 'at supper ' + (f.sw ? 'by the tavern' : 'by the hearth') : 'going to supper';
   return hEating(f) ? 'at supper by the hearth' : null;
@@ -133,8 +133,10 @@ function hFolkTip(f) {
 // ---------------- each tick ----------------
 function hLifeTick() {
   const S = HS; if (!S) return; if (!S.life) S.life = hLifeBlank();
-  if (TOWN.t % 120 === 7 || S.folk.some(f => f.home === undefined)) hHomesAssign();
-  if (TOWN.t % 120 === 37) hPostAssign();
+  if (!netGuest()) {   // (who lives where, and who keeps which post, are the host's to say in a friend's town: 99-alive.js)
+    if (TOWN.t % 120 === 7 || S.folk.some(f => f.home === undefined)) hHomesAssign();
+    if (TOWN.t % 120 === 37) hPostAssign();
+  }
   if (TOWN.t % 60 === 17) hVkTick();
   hAnimTick();   // (the beasts about the town, the forge's sparks: 56-livestock.js)
   hEvTick();   // (who comes up the road: 57-visitors.js)

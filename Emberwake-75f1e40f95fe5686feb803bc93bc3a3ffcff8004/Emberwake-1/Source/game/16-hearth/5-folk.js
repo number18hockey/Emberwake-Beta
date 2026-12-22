@@ -103,6 +103,11 @@ function hFolkLoad(f, L, D) {
   L.acc -= n; f.n8 = n; f.carry = hLotRes(L); f.st = 'haul'; const d = hStoreDoor(f.x); hGo(f, d[0], d[1]);
 }
 function hFolkSound(f, name) { const u = HU.cmd; if (u && abs(f.x - u.x) < 260 && abs(f.y - u.y) < 180) sfx(name, 14); }
+// the warden going by gets a wave (once in a while from each)
+function hFolkWave(f, u, calm) {
+  if (f.wave > 0) f.wave--;
+  else if (calm && u && !u.dead && !f.out && !f.in && (f.wv | 0) < TOWN.t && abs(u.x - f.x) < 30 && abs(u.y - f.y) < 16 && abs(u.x - u.px) + abs(u.y - u.py) > .3) { f.wave = 54; f.wv = TOWN.t + 2400 + ((Math.random() * 2400) | 0); }
+}
 function hFolkTick(day) {
   const S = HS, mid = hMid(), half = hTownHalf(), site = hCrewPlan(day), fell = day ? HFREE.fspot : null, fellM = BALANCE_CONFIG.build.clear.hands; let bN = 0, gi = 0, fN = 0;
   const houses = Object.keys(S.lots).filter(k => (S.lots[k].k === 'house' || S.lots[k].k === 'keep') && S.lots[k].lv > 0);   // (the keep has beds too)
@@ -110,9 +115,7 @@ function hFolkTick(day) {
   const T = hTLTally(S);   // (the chores that want hands, and who is at them: 42-townlife.js)
   for (let i = 0; i < S.folk.length; i++) {
     const f = S.folk[i]; f.px = f.x; f.py = f.y; f.t++; f.mv = 0; f.act = ''; if (f.cheer > 0) f.cheer--;
-    // the warden going by gets a wave (once in a while from each)
-    if (f.wave > 0) f.wave--;
-    else if (calm && u && !u.dead && !f.out && !f.in && (f.wv | 0) < TOWN.t && abs(u.x - f.x) < 30 && abs(u.y - f.y) < 16 && abs(u.x - u.px) + abs(u.y - u.py) > .3) { f.wave = 54; f.wv = TOWN.t + 2400 + ((Math.random() * 2400) | 0); }
+    hFolkWave(f, u, calm);
     const L = f.job ? S.lots[f.job] : null, D = L ? HB[L.k] : null;
     if (f.job && !L) { hFolkFree(f); continue; }
     if (f.fetch && (f.job || f.st !== 'idle' || !site)) { f.fetch = 0; f.carry = null; f.n8 = 0; }   // (a builder no longer at the building puts down what they were fetching)
@@ -204,7 +207,7 @@ function hFolkTalk(f) {
 // what someone is doing, in a few words (for the plan's tooltip and the ledger): [their trade, what they are at]
 function hFolkDoing(f) {
   const L = f.job && HS.lots[f.job], trade = hTradeOf(f) || 'no trade yet';   // (the trades: 54-trades.js)
-  const now = hFolkNow(f, L) || (f.out ? 'out past the lamps' : f.in ? 'asleep' : f.st === 'home' ? (f.act === 'warm' ? 'by the fire' : 'going home') : f.st === 'haul' ? 'carrying ' + f.n8 + ' ' + f.carry + ' to the store' : f.st === 'back' ? 'coming in with a load' : f.st === 'leave' ? 'setting out' : f.st === 'field' ? (L && HB[L.k].make ? (L.short ? 'waiting: nothing to work' : 'making ' + hLotRes(L)) : 'in the field') : f.st === 'come' ? 'walking in' : f.act === 'build' ? 'building' : f.st === 'start' ? 'going to work' : 'idle');
+  const now = hCoGuest() && f.nowN || hFolkNow(f, L) || (f.out ? 'out past the lamps' : f.in ? 'asleep' : f.st === 'home' ? (f.act === 'warm' ? 'by the fire' : 'going home') : f.st === 'haul' ? 'carrying ' + f.n8 + ' ' + f.carry + ' to the store' : f.st === 'back' ? 'coming in with a load' : f.st === 'leave' ? 'setting out' : f.st === 'field' ? (L && HB[L.k].make ? (L.short ? 'waiting: nothing to work' : 'making ' + hLotRes(L)) : 'in the field') : f.st === 'come' ? 'walking in' : f.act === 'build' ? 'building' : f.st === 'start' ? 'going to work' : 'idle');
   return [trade, now];
 }
 // one person, feet at (x, y)

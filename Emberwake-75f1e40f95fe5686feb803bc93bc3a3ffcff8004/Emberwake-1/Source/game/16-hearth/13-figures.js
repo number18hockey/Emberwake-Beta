@@ -128,7 +128,7 @@ function hFrameOf(u) {
   return ['i', ((HU.t + u.id * 7) >> 5) & 1];
 }
 function hUnitDraw(c, u, x, y, ghost) {
-  if (u === HU.cmd && HSWIM.in && !HSWIM.dr) { hSwimDraw(c, u, x, y, ghost); return; }   // (swimming: only what is above the water is seen. 66-lands.js)
+  if (!HSWIM.dr && hSwimOf(u)) { hSwimDraw(c, u, x, y, ghost); return; }   // (swimming: only what is above the water is seen. 66-lands.js)
   const L = u.look; if (!L) return;
   if (u.fly && !ghost) { const d = atan2(sin(u.ang - (u.dang === undefined ? u.ang : u.dang)), cos(u.ang - (u.dang === undefined ? u.ang : u.dang))); u.dang = (u.dang === undefined ? u.ang : u.dang) + d * .12; }   // (a bird turns smoothly, whatever its mind does from one tick to the next)
   const fr = hFrameOf(u), s = hFigure(L, fr[0], fr[1], u.flash > 2 && !u.dead), X = round(x), up = u.fly ? 18 + sin((HU.t + u.id * 9) * .05) * 2 : 0, Y = round(y - up);

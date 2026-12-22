@@ -71,7 +71,8 @@ const hEvWin = k => G.dn > .3 && (k === 'stranger' ? G.clock >= .52 && G.clock <
 function hEvRoll() { const W = BALANCE_CONFIG.village.events.weight, ok = HEV_K.filter(k => W[k] > 0 && hEvCan(k)); let r = Math.random() * ok.reduce((a, k) => a + W[k], 0); for (const k of ok) if ((r -= W[k]) < 0) return k; return ok[0] || ''; }
 // each tick: whoever is here goes at the day's end, or when the fighting starts; else, once it is time, the next comes
 function hEvTick() {
-  const S = HS, L = S.life, E = BALANCE_CONFIG.village.events, ev = L.ev, raid = hRaidOn() || !!HWD.danger || !!HDEF.on;
+  const S = HS, L = S.life, E = BALANCE_CONFIG.village.events, ev = L.ev, raid = hVilAlarm();
+  if (netGuest()) { if (ev && !raid && !HVIL.ppl.some(e => e.k === 'visit' && !e.gone && e.ev === ev.k && e.st !== 'home')) hEvSpawn(); return; }   // (in a friend's town they come and go as the host says, and what is said of them is said there)
   if (ev) {
     if (!S.fire || raid || worldDays() >= ev.end) { hEvEnd(!S.fire ? '' : raid ? HEV_FLEE[ev.k] : HEV_GONE[ev.k]); return; }
     if (!HVIL.ppl.some(e => e.k === 'visit' && !e.gone && e.ev === ev.k && e.st !== 'home')) hEvSpawn();   // (a town opened with someone in the street)
@@ -138,7 +139,7 @@ function hEvSpawn() {
 function hEvOne(e, raid, home) {
   const ev = HS.life && HS.life.ev;
   if (e.st === 'home' || !ev || ev.k !== e.ev || raid) { e.st = 'home'; if (e.cart) e.act = 'push'; home(); return; }
-  if (e.st === 'go') { e.tx = e.sx; e.ty = e.sy; if (e.cart) e.act = 'push'; if (hVilStep(e, .5)) { e.st = 'wait'; e.t = 0; if (!e.i && !ev.told) hEvArrive(ev); } return; }
+  if (e.st === 'go') { e.tx = e.sx; e.ty = e.sy; if (e.cart) e.act = 'push'; if (hVilStep(e, .5)) { e.st = 'wait'; e.t = 0; if (!e.i && !ev.told && !netGuest()) hEvArrive(ev); } return; }
   e.face = e.sf; const t = e.t + e.seed;
   if (e.ev === 'peddler') e.act = t % 600 < 80 ? 'call' : 'sell';
   else if (e.ev === 'festival') e.act = t % 300 < 120 ? 'call' : '';
@@ -182,6 +183,7 @@ const hEvGets = D => D.reag ? 'a ' + HREAG[D.reag].n.toLowerCase() : hGoods(D.ge
 const hEvGoods = g => hGoods(g).replace(/\b1 relics\b/, 'a relic');   // (said as it is spoken)
 function hEvAsk(again) {
   const S = HS, ev = S.life && S.life.ev, E = BALANCE_CONFIG.village.events; if (!ev) return; const col = HEV_COL[ev.k];
+  if (hCoGuest()) { sfx('ui'); hCoWord((ev.k === 'refugees' ? 'They have' : cap1(HEV_WHO[ev.k]) + ' has') + ' come to speak with ' + hCoName('h') + ', whose fire it is.'); return; }   // (what is agreed with them binds the town)
   if (ev.k === 'peddler') {
     const opts = ev.deals.map((i, j) => {
       const D = E.peddler[i], lack = hLack(hC(D.give)), full = Object.keys(D.get).find(r => hCap() - S.stock[r] < D.get[r]);

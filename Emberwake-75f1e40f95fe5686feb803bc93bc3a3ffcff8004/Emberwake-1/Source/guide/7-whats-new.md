@@ -2,6 +2,19 @@
 
 Newest first.
 
+## The same living town, for both of you
+
+Before, a friend in your town walked down an empty street under a sky of their own. Now both of you see the one town.
+
+- **One sky.** Rain, fog, snow and storms are the same on both screens. A friend sees the ground glow before lightning lands there. Before, it could strike them out of a clear sky.
+- **A street with people in it.** Children, stallkeepers, the lamplighter and the lamps, the watch, the hens and the dogs, a cart come in off the roads, a visitor, a festival: a friend's page had none of them.
+- **The town can be heard.** The bell, the anvil, the saws and the axes ring on both. When a building is finished or the fire is raised, a friend sees and hears it.
+- **The folk are seen at what they do.** They talk, wave as a friend goes by, and wear the same paths. When someone leaves for the drill yard, the others no longer change places before a friend's eyes.
+- **Deep water is deep.** A friend swims in it, and is seen swimming.
+- **The squads.** A friend sees how many stand in each and how their heart is. **Q** and **Tab** say whose they are.
+- **A wolf far off is far off.** With or without a friend: any foe near you, however far out in the country, emptied the town's street, shut its market and sent a peddler home for good. Now only what comes to the town does.
+- Both players need this version.
+
 ## It says what is so, and answers your finger
 
 - **Every page fits its screen.** From a small phone to a desk, nothing lies on anything else any more: words that ran out of their box or under a button, names cut short with two dots or broken in the middle, half a sentence left over with the rest unsaid. Books stand clear of the top bar and of **CLOSE**, and on a phone held upright they are taller.

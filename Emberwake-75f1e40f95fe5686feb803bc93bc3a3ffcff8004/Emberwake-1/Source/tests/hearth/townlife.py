@@ -112,7 +112,7 @@ o = t.js("""(() => { const was = SETTINGS.marks; SETTINGS.marks = 'all'; TOWN.cm
   const sd = HARMY.q.slice(0, 3).map(q => q && q.n ? hSquadDoing(q) : null); return [sizes, sd.map(d => d && d[0])]; })()""")
 t.check('the signs are drawn over everyone without a fault (each its own picture, inked round for over a head)', all(a == 7 and b == 9 for a, b in o[0]), o[0])
 t.check('pointing at a soldier of a posted squad says what his squad is about', all(isinstance(w, str) and w for w in o[1]), o[1])
-t.js("(() => { G.dialog = null; UI.open = null; })()")
+t.js("(() => { G.dialog = null; UI.open = null; TOWN.ask = null; })()")   # (an envoy may have come about the raids of before, and be waiting for an answer)
 for k in range(10):   # (the view leans toward the mouse: point again until it is still)
     # (and nobody else, of the town or under arms, stands where the pointer will be: the street by the fire is busy)
     geo = t.js("""(() => { const u = HU.cmd; let f = window._tf; if (!f) f = window._tf = HS.folk.find(f => f.job && !f.in && !f.out && !f.shel); f.x = f.px = u.x + 30; f.y = f.py = u.y; f.mv = 0;

@@ -30,6 +30,15 @@ function hDefTick() {
   if (!raid && TOWN.t % BALANCE_CONFIG.bell.every === 0 && hBellWant(D.on)) D.foeT = TOWN.t;   // (5.19: what goes for people on sight, or a pack; never a lone beast, nor one thing twice in a minute. 94-threats.js)
   const on = raid || TOWN.t - D.foeT < BALANCE_CONFIG.bell.clear;   // (rung, until it has been gone a while)
   if (on && !D.on) hAlarm(raid); else if (!on && D.on) hAllClear();
+  hBellTick();
+}
+// the bell called for (a raid's is rung for longer), or the all clear
+function hBellCall(on, raid) {
+  Object.assign(HDEF, on ? { on: 1, raid: raid ? 1 : 0, toll: raid ? 7 : 4, tt: 1, clear: 0, rung: 0, wait: 0, ringer: null } : { on: 0, raid: 0, toll: 2, tt: 40, clear: 1, ringer: null });
+}
+// its strokes, one after another, and its swing (in a friend's town as well, once the host says it has been called for: 99-alive.js)
+function hBellTick() {
+  const D = HDEF;
   if (D.toll > 0 && --D.tt <= 0) {
     const r = D.ringer;
     if (D.rung && !D.clear && r && r.act !== 'ring' && ++D.wait < 300) D.tt = 1;   // (after the first stroke it waits for whoever runs to the rope: a while, and no longer)
@@ -42,16 +51,16 @@ function hDefTick() {
   if (D.swing > 0) D.swing--;
 }
 function hAlarm(raid) {
-  const S = HS, D = HDEF; D.on = 1; D.raid = raid ? 1 : 0; D.toll = raid ? 7 : 4; D.tt = 1; D.clear = 0; D.rung = 0; D.wait = 0;
+  const S = HS, D = HDEF; hBellCall(1, raid);
   // whoever is out past the lamps hurries back (not those down the mine: they are as safe there as anywhere)
   for (const f of S.folk) if (f.out > 0 && f.st !== 'shaft') f.out = min(f.out, 40 + f.seed % 80);
   // and someone runs for the rope: whoever is nearest the belfry, and free to
-  const b = hBellAt(); D.ringer = null;
+  const b = hBellAt();
   if (b) { let bd = 440; for (const f of S.folk) { if (f.out || f.st === 'come' || (f.chore && f.chore[0] === 'f')) continue; const d = abs(f.x - b[0]) + abs(f.y - b[1]) * 2; if (d < bd) { bd = d; D.ringer = f; } } }
   if (S.folk.length) hSay(raid ? 'The bell! ' + (hKeepOpen() ? 'Everyone into ' + hKeepNm() + '.' : 'Everyone indoors.') : 'Something is inside the walls. The bell rings, and the town ' + (hKeepOpen() ? 'makes for ' + hKeepNm() + '.' : 'goes indoors.'), '#ff9a8a');
 }
 function hAllClear() {
-  const D = HDEF, out = HS.folk.some(f => f.shel); D.on = 0; D.raid = 0; D.toll = 2; D.tt = 40; D.clear = 1; D.ringer = null;
+  const out = HS.folk.some(f => f.shel); hBellCall(0);
   if (out) hSay('The all clear: the town comes out, and goes back to what it was doing.', '#7ddc6f');
 }
 // the belfry, and where its ringer stands: a step out from its left post (the side away from the store's corner)

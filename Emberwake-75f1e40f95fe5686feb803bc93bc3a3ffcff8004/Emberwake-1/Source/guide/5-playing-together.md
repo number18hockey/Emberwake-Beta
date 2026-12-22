@@ -12,7 +12,8 @@ A friend can join your town and play it with you. Each of you has a warden of yo
 
 - **The store.** What either of you banks is the town's, and either of you can spend it. A building is paid for once, whoever lays it out.
 - **The town.** Buildings, the fire, the gates, the people and the soldiers are the same in both games. A building one of you lays out goes up in both, and your hands at it count as a warden's wherever the other is.
-- **The day.** It is the same hour of the same day for both of you.
+- **The day, and the sky.** It is the same hour of the same day for both of you, under the same weather. Rain, fog and snow come and go together. You both see the ground glow where lightning is about to land, and a tornado is where the other sees it. Each of you is hurt only by what reaches your own warden.
+- **The street.** The same lamps are lit at dusk, the same stalls are open, the same visitor waits by the road, and the bell rings for both. You see the townsfolk at the same work, and hear it.
 - **Foes.** A raider, a wolf or a captain in one game is in the other, with the same life. A blow from either of you takes life from it for both.
 - **The country.** Wood, stone and what else you take from the land is gone from it for both of you. So is a camp's loot, once one of you has taken it. A waystone or a brazier either of you lights is lit in both games, a stronghold either of you frees is free in both, and a wound in the dark that either of you wakes goes on for as long as one of you stands in it.
 - **What the town has learned.** A blueprint or a tome either of you uses teaches the town. Arms and tools ordered at the forge are ordered once, whoever orders them.
@@ -28,7 +29,7 @@ A friend can join your town and play it with you. Each of you has a warden of yo
 
 **What is said** stands at the left of the screen in every game for a few seconds and then goes: what a friend types, who has come or gone, who hands you what, who calls you and from where. While the box to type in is open, the last few lines stay by it. With **QUEST POPUPS** on, all of it is in the list of news instead.
 
-**When one of you falls.** A warden who goes down with a friend on their feet nearby lies for about fifteen seconds, not two and a half. The friend is told where they lie. Standing by them and holding **E** for two and a half seconds raises them where they fell, with two fifths of their life and everything they carried. While your hands are on them their time does not run out. If nobody comes in time they wake as they would alone.
+**When one of you falls.** A warden who goes down with a friend on their feet nearby lies for about fifteen seconds, not two and a half. The friend is told where they lie. Standing by them and holding **E** for two and a half seconds raises them where they fell, with two fifths of their life and everything they carried. While your hands are on them their time does not run out. If nobody comes in time they wake as they would alone. Whoever goes under in deep water, with no shore in reach, is not kept waiting: nobody could get to them.
 
 **How the game changes while a friend is there.**
 
@@ -36,7 +37,7 @@ A friend can join your town and play it with you. Each of you has a warden of yo
 - Nobody can rest until dawn.
 - A raid is half as large again for each friend in the town.
 
-**What stays the host's.** The squads' orders, the beasts, the council and what it learns, the realm (its market, its houses, its envoys), moving a building, the choices a visitor or an event asks for, and **DIFFICULTY**. A friend who tries one of these is told it is the host's to decide. Building, training, the people's yards, the workshops and the arms are either of yours, and so are a party sent out from the war table and called home again, which squad a soldier stands in, and a line of buckets to a house on fire. The town is saved only in the host's browser, and it closes to friends when the host leaves.
+**What stays the host's.** The squads' orders (their numbers and their heart stand on a friend's screen too; **Q**, **Tab** and the number keys say whose they are), the beasts, the council and what it learns, the realm (its market, its houses, its envoys), moving a building, the choices a visitor or an event asks for, and **DIFFICULTY**. A friend who tries one of these is told it is the host's to decide. Building, training, the people's yards, the workshops and the arms are either of yours, and so are a party sent out from the war table and called home again, which squad a soldier stands in, and a line of buckets to a house on fire. The town is saved only in the host's browser, and it closes to friends when the host leaves.
 
 **Roles.** A friend joins a town as a **partner**, who can do all of the above. In **PLAY TOGETHER** (in the menu) the host can make a friend a **visitor**, who fights, gathers and banks but cannot change the town, or a **spectator**, who walks about like a ghost and only looks on: nothing can touch them, and no raid is larger for them. A friend is told when their role changes. **NEW JOIN DEFAULT** there sets what the next friend to join will be.
 

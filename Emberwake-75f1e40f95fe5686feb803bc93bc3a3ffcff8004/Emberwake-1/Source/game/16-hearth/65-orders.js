@@ -84,6 +84,7 @@ function hOrderWord(i) {
   const q = HARMY.q[i], Q = HS.sq[i], c = HU.cmd; if (!q || !q.n) return ['', ''];
   const post = Q.o === 'post' && q.ord !== 'back', base = post ? hPostWord(i) + (q.ord === 'charge' ? ' (fighting)' : '') : HORD[q.ord] || 'HOLDING';   // (4.6: where the post is, and whether they are out at a fight near it: 81-muster.js)
   if (!c) return [base, base.toLowerCase()];
+  if (hCoGuest()) return Q.o === 'follow' && q.ord === 'follow' ? ['WITH ' + hCoName('h'), 'with ' + hCoName('h')] : [base, base.toLowerCase()];   // (in a friend's town they follow whoever's town it is)
   const gap = hClaimGap(q.cx, q.cy), r = hSquadFrom(q, c), alone = r.d > HORDK().farR;
   if (Q.o === 'follow' && q.ord === 'follow') { const out = hClaimGap(c.x, c.y), far = r.d > BALANCE_CONFIG.hud.trail; return out > 200 ? [base + ', ' + hPaces(out) + ' OUT', 'with you, ' + hPaces(out) + ' paces past the lamps; ' + r.word + ' of you'] : far ? ['FOLLOWING, ' + hPaces(r.d) + ' BACK', 'following you: ' + r.word + ' of you'] : [base, 'with you: ' + r.word + ' of you']; }   // (6.10: how far, always in the tip; on the strip once they trail)
   if (gap > 200 && !post) { const dw = hDirWord(q.cx - hMid(), q.cy - HPLAN.fire), short = dw.split('-').map(s => s[0].toUpperCase()).join(''); return [base + ' ' + hPaces(gap) + ' ' + short, base.toLowerCase() + ', ' + hPaces(gap) + ' paces ' + dw + ' of the lamps' + (alone ? ', alone' : '')]; }

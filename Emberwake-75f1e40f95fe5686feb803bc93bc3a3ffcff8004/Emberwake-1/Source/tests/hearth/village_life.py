@@ -139,6 +139,12 @@ t.check('the crier asks for a Hearth Festival: held, it is paid for, the fire is
 t.check('and every home is the happier for it for days', o[7] and o[8], o)
 o = t.js("(() => { HVIL.fest = 0; const ok = hLearn('familiar', 'a test', true); return [ok, hWitchOn(), hEvCan('stranger')]; })()")
 t.check('no hooded stranger comes at dusk: there are no spells, so nobody has the craft (16-hearth/63-calm.js)', o == [False, False, False], o)
+# (what hunts the warden out in the country is nothing to the street: only a raid, the bell, or a foe in the town itself clears it)
+o = t.js("""(() => { const S = HS, u = HU.cmd, m = hMid(), x0 = u.x, y0 = u.y; for (const q of HU.list) if (q.team !== 0) q.gone = true; HVIL.fest = 0; TOWN.ask = null; S.fire = Math.max(3, S.fire); G.clock = .2; hEvStart('peddler'); for (let i = 0; i < 60; i++) tick();
+  let at = null; for (let r = 1200; r < 2600 && !at; r += 60) for (let a = 0; a < 24; a++) { const x = m + Math.cos(a / 12 * Math.PI) * r, y = 184 + Math.sin(a / 12 * Math.PI) * r * .7; if (hInCountry(x, y, 120) && !hInTown(x - m, y) && hKindAt(x, y) === HK.grass && !hFree(x, y, 8, 0) && !hFree(x + 90, y, 8, 0)) { at = [x, y]; break; } } if (!at) return 'no ground';
+  u.x = u.px = at[0]; u.y = u.py = at[1]; u.mx = null; u.path = null; u.inv = 1e6; const w = hBeastUnit('wolf', at[0] + 90, at[1], 1); let d = 0; for (let i = 0; i < 90; i++) { tick(); if (HWD.danger) d++; }
+  const r = [d > 20, !!S.life.ev, hVilMarket(), HVIL.ppl.filter(e => e.k === 'visit' && !e.gone && e.st !== 'home').length]; for (const q of HU.list) if (q.team !== 0) q.gone = true; u.inv = 0; u.x = u.px = x0; u.y = u.py = y0; for (let i = 0; i < 40; i++) tick(); return r; })()""")
+t.check('a wolf met far out in the country empties no street: the market goes on, and the peddler waits', o == [True, True, True, 1], o)
 o = t.js("""(() => { const S = HS; TOWN.ask = null; G.clock = .2; hEvStart('peddler'); for (let i = 0; i < 200; i++) tick(); const r = S.rivals[0]; r.cd = 0; r.truce = 0; delete HU.truce[3]; S.raid = null;
   const R = hRaidStart(undefined, 0); if (!R) return 'no raid'; for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 240; g.y = 184; g.pi = g.pts.length; }
   let i = 0, on = -1; for (; i < 2400 && S.life.ev; i++) { tick(); if (on < 0 && (hRaidOn() || HWD.danger || HDEF.on)) on = i; } const gone = !S.life.ev, left = HVIL.ppl.filter(e => e.k === 'visit' && !e.gone && e.st !== 'home').length;
