@@ -11,7 +11,7 @@
 //  HWX is the weather of the moment (never saved: a world opens under a clear sky). hWeatherTick: a tick of it (1-hearth.js);
 //  hWeatherDraw: over the world and under the HUD (14-view.js). The blur can be turned off (UI SETTINGS, 63-calm.js)
 // ============================================================
-const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits: [], tor: null, torAsk: false, boltT: 0, rumble: 0, drops: [], flakes: [], lt: 0, cx: 0, cy: 0, small: null, fog: null, wind: 0, rain: 0 };
+const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits: [], tor: null, torAsk: false, boltT: 0, rumble: 0, drops: [], flakes: [], lt: 0, cx: 0, cy: 0, small: null, fog: null, wind: 0, rain: 0, most: 1, clock: 1 };   // (most: how thick this one may get, a morning's mist less than a fog; clock: the hour at the last tick)
 // how likely each weather is, by the land: [clear, rain, storm, fog]. In the cold: [clear, snow, (no storm), fog]
 const HWX_W = { vale: [6, 3, 1, 2], wood: [5, 3, 1, 3], moor: [4, 2, 2, 3], fen: [3, 2, 1, 5], crag: [5, 1, 2, 2], ash: [5, 1, 2, 2], cold: [4, 5, 0, 2] };
 // how long each lasts, in ticks (60 a second)
@@ -20,26 +20,34 @@ const HWX_LONG = { clear: [10800, 21600], rain: [7200, 14400], storm: [5400, 108
 // own. So each of those who share a town is hurt in their own game, and once; who only looks on is not touched)
 const hWxHarm = o => onlineCanBuild() && (netGuest() ? o === HU.cmd : !o.partner);
 
+// whether what falls about here falls as snow: in the cold north, and all over a land of LONG WINTER (90-flow.js)
+const hWxSnows = (x, y) => wt('frozen') || hColdAt(x, y) > .5;
 function hWxPick() {
   const W = HWX, u = HU.cmd; if (W.k !== 'clear') return 'clear';
-  const x = u ? u.x : hMid(), y = u ? u.y : 184, cold = hColdAt(x, y) > .5, w = (cold ? HWX_W.cold : HWX_W[hRegAt(x, y).bio] || HWX_W.vale).slice();
+  const x = u ? u.x : hMid(), y = u ? u.y : 184, cold = hWxSnows(x, y), w = (cold ? HWX_W.cold : HWX_W[hRegAt(x, y).bio] || HWX_W.vale).slice();
+  if (!cold) w[1] *= hTraitK('rain'); w[2] *= hTraitK('storm'); w[3] *= hTraitK('fog');   // (and as the land is: BALANCE_CONFIG.flow.trait)
   if (hTownDay() < 2) w[2] = 0;   // (no storm on the first day)
   const K = ['clear', cold ? 'snow' : 'rain', 'storm', 'fog']; let r = Math.random() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < 4; i++) if ((r -= w[i]) < 0) return K[i]; return 'clear';
+}
+// a land that is MISTBOUND: at first light, under a clear sky, a thin mist comes up; the morning burns it off
+function hWxMist() {
+  const W = HWX, at = BALANCE_CONFIG.calendar.dawn, c0 = W.clock, c = W.clock = G.clock; if (!wt('mist') || !(c0 < at && c >= at) || W.k !== 'clear' || W.nk) return;
+  const M = BALANCE_CONFIG.flow.trait.mist; W.k = 'fog'; W.amt = 0; W.most = M.mist; W.t = 0; W.end = M.t;
 }
 // lightning on its way down at (x, y): the ground glows for a second, and then it lands
 function hWxBolt(x, y) { if (HWX.hits.length < 12) HWX.hits.push({ x, y, t: 0, at: 66, pts: null }); }
 // (mine: the sky is this game's to change. In a friend's town it is as the host tells it: 99-alive.js hCoSky)
 function hWeatherTick() {
   const S = HS, W = HWX, u = HU.cmd, mine = !netGuest(); if (!S) return;
-  if (W.s !== S) { W.s = S; W.k = 'clear'; W.nk = ''; W.amt = 0; W.t = 0; W.end = 7200 + ((Math.random() * 7200) | 0); W.hits.length = 0; W.tor = null; W.flash = 0; W.rumble = 0; }
-  W.t++;
+  if (W.s !== S) { W.s = S; W.k = 'clear'; W.nk = ''; W.amt = 0; W.most = 1; W.clock = 1; W.t = 0; W.end = 7200 + ((Math.random() * 7200) | 0); W.hits.length = 0; W.tor = null; W.flash = 0; W.rumble = 0; }
+  W.t++; if (mine) hWxMist();
   if (mine && !W.nk && W.t >= W.end) W.nk = hWxPick();
   if (!mine) hCoSky();
-  else if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < .45; W.boltT = 600; } }
-  else if (W.k !== 'clear') W.amt = min(1, W.amt + 1 / 900);
+  else if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; W.most = 1; const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < .45; W.boltT = 600; } }
+  else if (W.k !== 'clear') W.amt = min(W.most || 1, W.amt + 1 / 900);
   const storm = W.k === 'storm' ? W.amt : 0;
-  W.rain = (W.k === 'rain' || W.k === 'storm' || W.k === 'snow') && !(u && hColdAt(u.x, u.y) > .5) ? W.amt : 0;   // (what is heard of it: rain wherever it falls as rain, and nothing where it falls as snow)
+  W.rain = (W.k === 'rain' || W.k === 'storm' || W.k === 'snow') && !(u && hWxSnows(u.x, u.y)) ? W.amt : 0;   // (what is heard of it: rain wherever it falls as rain, and nothing where it falls as snow)
   // lightning: far off now and then, the sky lit and the thunder after it; and near, where it is seen coming
   if (storm > .6) {
     if (Math.random() < 1 / 420) { W.flash = max(W.flash, .35 + Math.random() * .3); W.rumble = 30 + ((Math.random() * 90) | 0); }
@@ -138,7 +146,7 @@ function hWeatherDraw(c, left, top, vw, vh, al) {
   let mx = (left - W.cx) * Z, my = (top - W.cy) * Z; W.cx = left; W.cy = top; if (abs(mx) > SW / 2 || abs(my) > SH / 2) mx = my = 0;
   if (W.flash > .01) W.flash *= Math.pow(.84, dt);
   if (W.amt <= .01 && W.flash <= .01 && !W.tor) { W.drops.length = 0; W.flakes.length = 0; return; }
-  const u = HU.cmd, cold = u ? hColdAt(u.x, u.y) > .5 : false, a = W.amt, day = clamp(G.dn, 0, 1), storm = W.k === 'storm' ? a : 0;
+  const u = HU.cmd, cold = u ? hWxSnows(u.x, u.y) : false, a = W.amt, day = clamp(G.dn, 0, 1), storm = W.k === 'storm' ? a : 0;
   const falls = W.k === 'rain' || W.k === 'storm' || W.k === 'snow' ? a : 0, snowing = cold, mob = mobileDevice ? .6 : 1;
   const fogA = W.k === 'fog' ? a * (u && hRegAt(u.x, u.y).bio === 'fen' ? 1 : .78) : storm * .12;
   // the world softened behind the weather

@@ -10,8 +10,9 @@
 //    watch  a shield     over the first man of a squad walking its beat (43-defence.js), and over the night watch
 //  The village's own people (the lamplighter, the innkeeper, the stallkeepers, the watch, the carters: 25-village.js)
 //  show the same signs (hMarkVil).
-//  Who shows one is a setting (TOWN MARKS, 10-interface/8-settings.js): NEAR, those a few steps from you, and everyone
-//  while the whole field is in view (TAB) or the bell has rung; ALL, everyone in sight; OFF, nobody. The tip over
+//  Who shows one is a setting (TOWN MARKS, 10-interface/8-settings.js): OFF, nobody (as the game starts: it is kept
+//  plain, 63-calm.js); NEAR, those a few steps from you, and everyone while the whole field is in view (TAB) or the bell
+//  has rung; ALL, everyone in sight. The tip over
 //  someone under the mouse carries the same sign beside what they are doing.
 // ============================================================
 const HMARK = { cv: null, ic: null };
@@ -29,7 +30,7 @@ function hMarkIc(k, inked) {
   if (!HMARK.ic) { HMARK.ic = {}; HMARK.cv = {}; for (const key in HMARK_ART) { const s = spr(HMARK_ART[key][0], HMARK_ART[key][1]); HMARK.ic[key] = s; HMARK.cv[key] = outlined(s, '#120d1f'); } }
   return k ? (inked ? HMARK.cv : HMARK.ic)[k] || null : null;
 }
-const hMarkMode = () => SETTINGS.marks === 'all' || SETTINGS.marks === 'off' ? SETTINGS.marks : 'near';
+const hMarkMode = () => SETTINGS.marks === 'all' || SETTINGS.marks === 'near' ? SETTINGS.marks : 'off';
 // which sign someone of the town wears now, or none (out of sight, indoors, or walking in off the road)
 function hMarkOf(f) {
   const D = HDEF; if (f.markN !== undefined && hCoGuest()) return f.markN;   // (in a friend's town, as the host's game has it: 99-alive.js)

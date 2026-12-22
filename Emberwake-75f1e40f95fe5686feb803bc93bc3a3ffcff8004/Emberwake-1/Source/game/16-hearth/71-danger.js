@@ -144,7 +144,7 @@ function hNightWarn(k, a) {
 // out of the dark: the band itself, into the country's own list (which lets it go once it is far behind you)
 function hNightBand(k, R, x, y) {
   const L = HSITE.amb, m = BALANCE_CONFIG.travel.night.more; let q;
-  if (k === 'wolf') q = hWildBand('wolf', 2 + R.ring + m, x, y, 1, { stalk: 1 }, L);
+  if (k === 'wolf') q = hWildBand('wolf', 2 + R.ring + m + (R.home ? 0 : hTraitK('pack', 0)), x, y, 1, { stalk: 1 }, L);
   else if (k === 'gaunt') q = hWildBand('gaunt', 2 + m, x, y, 2, { dark: 1, noRun: 1, bold: 1, stalk: 1, wake: 160 }, L);
   else q = hHuskBand(2 + R.ring + m, x, y, R.ring, L);
   q.night = 1; return q;
@@ -171,7 +171,7 @@ function hNightTick() {
     if (!p) { if (++H.due.n > 6) H.due = null; else H.due.t = HU.t + 30; return; }
     H.bands.push(hNightBand(H.due.k, HC.regs[H.due.reg], p[0], p[1])); H.d = 0; H.due = null; return;
   }
-  if (H.d < N.every || HSITE.amb.length >= 13) return;
+  if (H.d < N.every * hTraitK('walk') || HSITE.amb.length >= 13) return;   // (QUIET DAYS, and the nights that make up for them: 90-flow.js)
   const R = hRegAt(c.x, c.y), k = hNightKind(R); if (!k) return; const a = Math.random() * TAU; if (!hNightSpot(c, a)) return;
   H.due = { t: HU.t + N.warn, k, a, reg: R.id, n: 0 }; hNightWarn(k, a);
 }

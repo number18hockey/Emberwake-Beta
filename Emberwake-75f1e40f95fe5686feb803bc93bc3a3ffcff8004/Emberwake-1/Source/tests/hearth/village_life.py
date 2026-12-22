@@ -86,9 +86,9 @@ o = t.js("""(() => { const S = HS, hk = '-1n', [dx, dy] = hHomeDoor(hk), C = BAL
 t.check('a well near the door makes a home the more comfortable; sleeping rough, the less; and mood goes by comfort', abs(o[0] - o[1]) < .01 and o[2] and 'no bed under a roof' in o[3] and o[4][2] and o[5][0] in ('glum', 'settled', 'content', 'happy'), o)
 o = t.js("""(() => { const S = HS, C = BALANCE_CONFIG.village.comfort, ys = hWorkKeys().map(k => S.lots[k]); hVkTick();
   const same = ys.filter(L => L.vk).every(L => { const F = S.folk.filter(f => S.lots[f.job] === L), v = Math.round(F.reduce((a, f) => a + (1 + hTraitWork(f, L.k)) * hHomeK(f), 0) / F.length * 1000) / 1000; return Math.abs(v - L.vk) < .002; });
-  const hk = S.folk.map(f => hHomeK(f)), keep = ys.map(L => L.vk); ys.forEach(L => L.vk = 9); const most = ys.map(L => hWorkK(L) / ((hRecipe(L) && hRecipe(L).k) || 1)); ys.forEach((L, i) => { L.vk = keep[i]; if (L.vk === undefined) delete L.vk; });
+  const hk = S.folk.map(f => hHomeK(f)), keep = ys.map(L => L.vk); ys.forEach(L => L.vk = 9); const most = ys.map(L => hWorkK(L) / ((hRecipe(L) && hRecipe(L).k) || 1) / (L.k === 'farm' ? hTraitK('field') : 1)); ys.forEach((L, i) => { L.vk = keep[i]; if (L.vk === undefined) delete L.vk; });
   return [same, ys.filter(L => L.vk).length, Math.min(...hk) >= C.workMin && Math.max(...hk) <= C.workMost, Math.max(...most), BALANCE_CONFIG.econ.yieldMost]; })()""")
-t.check('each yard works as hard as its hands are content at home, and their turns of mind (never past the most, all told)', o[0] and o[1] >= 3 and o[2] and o[3] <= o[4] + 1e-9, o)
+t.check('each yard works as hard as its hands are content at home, and their turns of mind (never past the most, all told, but for what a lowland adds to its fields)', o[0] and o[1] >= 3 and o[2] and o[3] <= o[4] + 1e-9, o)
 
 # ---------------- supper, and lanterns ----------------
 o = t.js("""(() => { HVIL.fest = 0; G.clock = BALANCE_CONFIG.village.supper.from + .004; const S = HS; let sup = 0, eat = 0; const words = new Set();

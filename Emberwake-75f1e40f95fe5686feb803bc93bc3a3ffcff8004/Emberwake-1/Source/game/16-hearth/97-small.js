@@ -2,20 +2,20 @@
 //  THE HEARTH: the small life that minds you, and the small sounds.
 //  Nothing here does anything. It is there to be come upon: small birds that come down on open ground by day, peck about,
 //  and go up when someone walks at them; crows that go up on the side a raid is coming from, as the horn sounds; a
-//  butterfly or two over the grass on a fair day; rings on still water, and now and then a fish; hens that scatter from
-//  someone running. And the sounds of small things: your own footfalls, by what is underfoot; a cock at dawn where hens
+//  butterfly or two over the grass on a fair day; rings on still water, and now and then a fish; the moon in it by night;
+//  hens that scatter from someone running. And the sounds of small things: your own footfalls, by what is underfoot; a cock at dawn where hens
 //  are kept; your guard going up; a salve on the boil.
 //  None of it is saved and none of it told: a friend's game has its own. It is drawn from Math.random, never from the
 //  world's own dice. EFFECTS: PLAIN and FPS MODE leave out what is seen of it, with the rest of the air.
 //    hTinyTick      a tick of it (67-nature.js, at the end of its own)
-//    hTinyGround    what of it is on the ground and the water (14-view.js, before all that stands)
+//    hTinyGround    what of it is on the ground and the water (14-view.js, before all that stands)      hTinyLights   the moon's light on the water
 //    hTinySky       what of it is on the wing (67-nature.js hNatSkyDraw: over the night, under the weather)
 //    hTinyScatter   a hen with someone running at it (56-livestock.js)      hTinySteam   a pot on the boil (8-panels.js)
 //  Its numbers: BALANCE_CONFIG.tiny
 // ============================================================
-// b, f, r: the birds, the butterflies, the rings. raid: whether a raid was known of a tick ago. day: the day it was then.
+// b, f, r: the birds, the butterflies, the rings. mn, st: how far the moons are seen in the water, and which stars. raid: whether a raid was known of a tick ago. day: the day it was then.
 // cock, crows: when a cock is next to be heard, and how often still. foot: the last footfall, counted by the walk's own picture
-const HTINY = { key: '', t: 0, b: [], f: [], r: [], raid: false, day: 0, cock: 0, crows: 0, steam: 0, foot: 0, spr: {} };
+const HTINY = { key: '', t: 0, b: [], f: [], r: [], mn: [0, 0], st: [], si: 0, raid: false, day: 0, cock: 0, crows: 0, steam: 0, foot: 0, spr: {} };
 // each small bird: its back, its wing, its breast, its beak; and which of them are met in each kind of country
 const HTINY_BIRD = {
   sparrow: ['#7a5636', '#4e3522', '#c9ab80', '#2c2637'], robin: ['#6a523a', '#4a3828', '#d9653c', '#2c2637'], blackbird: ['#2a2634', '#191622', '#3a3648', '#f0a83c'], starling: ['#34324a', '#201f30', '#5e5a78', '#c9a24a'],
@@ -100,15 +100,47 @@ function hTinyCrows(n, side, L, T, vw, vh) {
   }
 }
 
+// ---------------- the sky in still water ----------------
+// By night, under a clear sky: the moon, where there is water still and wide enough to hold it, broken a little by the
+// ripples; two of them in a land of TWIN MOONS, red on the night of a blood moon; and in a STARLIT one the stars too
+// (90-flow.js). They are the sky's, not the water's: each keeps its place in the view, and slides over the lake as you walk
+function hTinyWater(A, L, T, vw, vh) {
+  const B = BALANCE_CONFIG.tiny, nk = hNightK() > .5 && !(HWX.amt > .25 && HWX.k !== 'clear'), to = (k, on) => k + clamp((on ? 1 : 0) - k, -.06, .06);
+  for (let i = 0; i < 2; i++) { const m = B.moon[i], on = nk && (!i || wt('twomoons')); A.mn[i] = on || A.mn[i] > 0 ? to(A.mn[i], on && hTinyStill(round(L + vw * m[0]), round(T + vh * m[1]))) : 0; }
+  const n = nk && wt('starlit') ? BALANCE_CONFIG.flow.trait.starlit.stars : 0; if (!n && !A.st.length) return; if (A.st.length !== n) A.st = Array(n).fill(0);
+  for (let j = 0; j < 12; j++) { const i = A.si = (A.si + 1) % max(1, n), s = hTinyStar(i); if (n) A.st[i] = hTinyStill(round(L + vw * s[0]), round(T + vh * s[1])) ? 1 : 0; }   // (each looked at every seven ticks or so: less far than the bank is wide)
+}
+const hTinyStar = i => [hh(i, 7, 41), hh(i, 13, 43)];
+const hTinyMoonAt = i => { const m = BALANCE_CONFIG.tiny.moon[i]; return [TOWN.vl + round(TOWN.vw * m[0]), TOWN.vt + round(TOWN.vh * m[1]), m[2]]; };   // (a whole number of pixels into the view, so that it lies still there as you walk)
+// (and the light of a moon on the water about it: 14-view.js)
+function hTinyLights(lights) { for (let i = 0; i < 2; i++) if (HTINY.mn[i] > .1) { const [x, y, r] = hTinyMoonAt(i); lights.push([x, y, r * 4 * HTINY.mn[i]]); } }
+function hTinyWaterDraw(c) {
+  const A = HTINY, L = TOWN.vl, T = TOWN.vt, vw = TOWN.vw, vh = TOWN.vh, red = HS.endg && HS.endg.moon;
+  for (let i = 0; i < 2; i++) {
+    const k = A.mn[i]; if (!(k > 0)) continue; const [x, y, r] = hTinyMoonAt(i), h = round(r * .86); c.fillStyle = red ? '#ff9a80' : '#f4f6ff';
+    // (round above; toward its foot each row slides a little with the ripples; and under it a few broken strokes of its light)
+    for (let j = -h; j <= h; j++) { const w = round(r * Math.sqrt(1 - (j / (h + .5)) ** 2)), low = clamp(j / h, 0, 1); c.globalAlpha = k * (1 - low * .25); c.fillRect(x - w + round(sin(A.t * .05 + j * 1.7 + i) * low * 1.6), y + j, w * 2 + 1, 1); }
+    for (let j = 0; j < 3; j++) { const q = sin(A.t * .04 + j * 2.3 + i), w = round(r * (.62 - j * .17) * (.75 + q * .25)); if (w < 1) continue; c.globalAlpha = k * (.6 - j * .16); c.fillRect(x - w + round(q * 1.4), y + h + 2 + j * 2, w * 2 + 1, 1); }
+    if (r > 5) { c.fillStyle = red ? '#d9705c' : '#c9d0e4'; c.globalAlpha = k * .8; c.fillRect(x - 3, y - 3, 3, 2); c.fillRect(x + 1, y - 1, 3, 2); c.fillRect(x - 2, y + 1, 2, 1); }
+  }
+  c.fillStyle = '#ffffff';
+  for (let i = 0; i < A.st.length; i++) {
+    if (!A.st[i]) continue; const s = hTinyStar(i), x = L + round(vw * s[0]), y = T + round(vh * s[1]), k = .7 + .3 * sin(A.t * (.03 + hh(i, 3, 5) * .05) + i); c.globalAlpha = k; c.fillRect(x, y, i % 3 ? 1 : 2, 1);
+    if (i % 5 === 0) { c.globalAlpha = k * .5; c.fillRect(x - 1, y, 1, 1); c.fillRect(x + 2, y, 1, 1); c.fillRect(x, y - 1, 1, 1); c.fillRect(x, y + 1, 1, 1); }
+  }
+  c.globalAlpha = 1;
+}
+
 // ---------------- a tick of it ----------------
 function hTinyTick() {
   const A = HTINY, B = BALANCE_CONFIG.tiny, S = HS, u = HU.cmd; if (!S || !u || !HC.k) return; const R = !!(S.raid && S.raid.seen);
-  if (A.key !== HC.key) Object.assign(A, { key: HC.key, b: [], f: [], r: [], raid: R, day: S.day, cock: 0, crows: 0, steam: 0 });   // (come to a country: a raid already on, or a day already begun, is no news)
+  if (A.key !== HC.key) Object.assign(A, { key: HC.key, b: [], f: [], r: [], mn: [0, 0], st: [], si: 0, raid: R, day: S.day, cock: 0, crows: 0, steam: 0 });   // (come to a country: a raid already on, or a day already begun, is no news)
   A.t++; hTinyFeet(u); hTinyDawn(u);
   if (A.steam > 0 && --A.steam % 5 === 0) hFx('steam', hMid() + frand(-5, 5), HPLAN.fire - 12 + frand(-2, 2), { life: 34, ph: frand(TAU) });
   const horn = R && !A.raid; A.raid = R;
-  if (fxPlain()) { if (A.b.length || A.f.length || A.r.length) { A.b = []; A.f = []; A.r = []; } return; }
+  if (fxPlain()) { if (A.b.length || A.f.length || A.r.length) { A.b = []; A.f = []; A.r = []; } A.mn = [0, 0]; A.st = []; return; }
   const vw = TOWN.vw || 480, vh = TOWN.vh || 270, L = TOWN.vw ? TOWN.vl : u.x - vw / 2, T = TOWN.vw ? TOWN.vt : u.y - vh / 2, fair = hTinyFair(), any = m => m.x > L - 220 && m.x < L + vw + 220 && m.y > T - 220 && m.y < T + vh + 220;
+  hTinyWater(A, L, T, vw, vh);
   if (horn && hInTown(u.x - hMid(), u.y)) { const n = B.crows[0] + floor(frand(B.crows[1] - B.crows[0] + 1)), s = S.raid.side < 0 ? -1 : 1; if (S.raid.two) { hTinyCrows(ceil(n / 2), s, L, T, vw, vh); hTinyCrows(floor(n / 2), -s, L, T, vw, vh); } else hTinyCrows(n, s, L, T, vw, vh); }
   // a few more birds, where there is room and nobody about
   const down = A.b.filter(b => b.st !== 'over').length;
@@ -133,7 +165,8 @@ const hTinyMeadow = (x, y) => { if (!hInCountry(x, y, 20) || hKindAt(x, y) !== H
 // ---------------- its picture ----------------
 // the rings, the birds that are down and the butterflies: on the ground, behind whatever stands nearer than they do
 function hTinyGround(c) {
-  const A = HTINY; if (!A.b.length && !A.f.length && !A.r.length) return;
+  const A = HTINY; if (A.st.length || A.mn[0] > 0 || A.mn[1] > 0) hTinyWaterDraw(c);
+  if (!A.b.length && !A.f.length && !A.r.length) return;
   for (const m of A.r) {
     const x = m.x, y = m.y, t0 = m.fish ? 18 : 0;
     if (m.t < t0) { const p = m.t / t0, X = round(x + (p - .5) * 7), Y = round(y - sin(p * PI) * 6), up = p < .5; c.globalAlpha = 1; c.fillStyle = '#e4edf5'; c.fillRect(X, Y, 2, 1); c.fillRect(X + (up ? 1 : -1), Y + (up ? -1 : 1), 2, 1); c.fillStyle = '#7f95ab'; c.fillRect(X - 1, Y + (up ? 1 : -1), 1, 1); continue; }   // (the fish: a flick of silver)

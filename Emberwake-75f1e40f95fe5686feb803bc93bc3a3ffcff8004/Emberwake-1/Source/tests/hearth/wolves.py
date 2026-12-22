@@ -123,9 +123,11 @@ GONE = """(([x, y, how, sx, sy]) => { const c = HU.cmd, q = hWildBand('wolf', 3,
     if (Math.min(...L.map(u => hDist(u, c))) > 120) { far++; if (i % 12 === 0 && HWD.danger) still++; }
     if (i % 40 === 0) { for (const u of L) { const k = U.indexOf(u); if (Math.hypot(u.x - was[k][0], u.y - was[k][1]) < 14) stood++; was[k] = [u.x, u.y]; } } }
   for (const u of U) u.gone = true; return { saw, all, stood, still, far }; })"""
-# (and a place with water or a cliff at their backs: open ground with a way along it, and none on past it)
+# (and a place with water or a cliff at their backs: open ground with a way along it, and none on past it; and not in a
+# valley closed all round, which nothing walks into: from there a long way off can be walked to)
 BANK = """(() => { const ok = (x, y) => !hFree(x, y, 6, 0), out = []; for (let k = 0; k < 900 && out.length < 3; k++) for (const d of [1, -1]) for (const y of [300, 420, 200, 520, 640]) { const x = hMid() + d * (hTownHalf() + 400 + k * 9); if (out.length > 2 || out.some(p => Math.hypot(p[0] - x, p[1] - y) < 400)) continue;
-    let open = 1; for (let i = -40; i <= 90; i += 13) for (const j of [-26, 0, 26]) if (!ok(x + i, y + j)) open = 0; if (!open) continue; let wall = 1; for (let i = 150; i <= 190; i += 8) for (const j of [-60, -30, 0, 30, 60]) if (ok(x + i, y + j)) wall = 0; if (wall) out.push([x, y]); } return out; })()"""
+    let open = 1; for (let i = -40; i <= 90; i += 13) for (const j of [-26, 0, 26]) if (!ok(x + i, y + j)) open = 0; if (!open) continue; let wall = 1; for (let i = 150; i <= 190; i += 8) for (const j of [-60, -30, 0, 30, 60]) if (ok(x + i, y + j)) wall = 0;
+    if (wall && [0, 1, 2, 3, 4, 5, 6, 7].some(a => { const P = hPath(x, y, x + Math.cos(a * Math.PI / 4) * 700, y + Math.sin(a * Math.PI / 4) * 700, { light: 1 }); return P && !P.partial; })) out.push([x, y]); } return out; })()"""
 SET = """(([x, y, w, fire]) => { for (const u of HU.list) if (u.team !== 0 && u !== HU.cmd) u.gone = true; for (const a of HS.army) if (a.u) a.u.gone = true; HS.gear.w = w; HS.gear.a = 0; HS.gear.sh = 0; HS.fire = fire; HWD.gkey = ''; hCmdGear();
   const c = HU.cmd; c.x = c.px = x; c.y = c.py = y; c.hp = c.maxhp; c.stam = 100; c.st = 'idle'; c.inv = 0; HWD.fall = 0; c.ang = 0; TOWN.snap = 1; for (let i = 0; i < 5; i++) tick(); return c.maxhp; })"""
 def fight(n, w, mode, read=.7, seed=None):
@@ -172,6 +174,15 @@ if sp:
         t.js("(%s)(%s)" % (SET, json.dumps([sp[0], sp[1], 1, 2]))); R.append([how, t.js("(%s)(%s)" % (GONE, json.dumps([sp[0], sp[1], how, 90, 0])))])
     t.check('a pack that has broken, or has let you go, gets away: none stands about in sight, and all are gone within a quarter of a minute', all(r['saw'] == 3 and 0 < r['all'] <= 900 and r['stood'] == 0 for h, r in R), R)
     t.check("once the last of them is well off, it is no fight any more (mending goes on)", all(r['far'] > 0 and r['still'] == 0 for h, r in R), R)
+    # (rock laid by hand all round them but on your side, a narrow bay and a wide one: they stood in a corner of the wide one,
+    # or ran to and fro in it, for as long as you looked on)
+    R = []
+    for half, back in ((56, 112), (96, 112), (112, 160)):
+        t.js("""(([x, y, h, w]) => { const S = window.__rock = [], C = HC, put = (i, j) => { const o = hTileOf(x + i, y + j); S.push([o, C.k[o]]); C.k[o] = HK.rock; };
+          for (let i = -48; i <= w + 32; i += 16) for (const j of [h, h + 16]) { put(i, j); put(i, -j); } for (let j = -h; j <= h; j += 16) { put(w, j); put(w + 16, j); put(w + 32, j); } return S.length; })(%s)""" % json.dumps([sp[0], sp[1], half, back]))
+        t.js("(%s)(%s)" % (SET, json.dumps([sp[0], sp[1], 1, 2]))); R.append([half, back, t.js("(%s)(%s)" % (GONE, json.dumps([sp[0], sp[1], 'broke', 55, 0])))])
+        t.js("(() => { for (const [o, k] of __rock.reverse()) HC.k[o] = k; return 1; })()")
+    t.check('in a bay of rock, with you at its mouth, they find the way out past you and are gone', all(r['saw'] == 3 and 0 < r['all'] <= 900 for h, w, r in R), [[h, w, r['all'], r['stood']] for h, w, r in R])
     R = []
     for bx, by in t.js(BANK):
         t.js("(%s)(%s)" % (SET, json.dumps([bx, by, 1, 2]))); R.append([[round(bx), round(by)], t.js("(%s)(%s)" % (GONE, json.dumps([bx, by, 'broke', 60, 0])))])

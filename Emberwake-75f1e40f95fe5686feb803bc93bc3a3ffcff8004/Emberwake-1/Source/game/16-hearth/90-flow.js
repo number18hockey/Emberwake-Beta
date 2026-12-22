@@ -175,16 +175,30 @@ function hHuntBrain(u, c) {
 // ---------------- the world's own traits, here ----------------
 // (5.17) the three traits of this world, by name, and what each that matters to the town does; said at the start and
 // on the hearth's card. BALANCE_CONFIG.flow.trait
-const HTRAIT_HERE = { barren: 'little grows here: fields matter', oldgrowth: 'the woods are old and thick', bounty: 'bushes fruit well' };
+const HTRAIT_HERE = {
+  // the land
+  crags: 'good stone, wherever you break it', lowland: 'easy ground, where fields do well', hollow: 'barrows and old mines go deep, and hold more', rich: 'the ore lies thick',
+  drowned: 'it rains often', frozen: 'what falls here falls as snow', scorched: 'it hardly ever rains', skytorn: 'clear air, little fog, and a long view',
+  // what lives on it
+  oldgrowth: 'the woods are old and thick', barren: 'little grows here: fields matter', feral: 'wolves run in bigger packs', quiet: 'little stirs by day, and more by night',
+  shields: 'outlaws here carry shields', elder: 'beasts grow old, big and heavy with meat', bounty: 'bushes fruit well',
+  // its sky
+  longnight: 'the night lasts half again as long', longday: 'the sun lingers, and nights are short', storms: 'storms come twice as often', starlit: 'bright nights, and stars in still water',
+  twomoons: 'the night is never quite dark', embersky: 'red dawns and red dusks', mist: 'mist lies on the land at dawn'
+};
 // what a trait does to what is gathered, in words, from its numbers: 'berries give half', 'a log gives 1 more'
 function hTraitDoes(k) {
-  const T = BALANCE_CONFIG.flow.trait[k], out = []; if (!T) return ''; if (T.log) out.push('a log gives ' + T.log + ' more');
+  const T = BALANCE_CONFIG.flow.trait[k], out = []; if (!T) return ''; for (const [q, s] of [['log', 'a log gives '], ['stone', 'a stone gives '], ['ore', 'ore gives '], ['meat', 'a beast gives ']]) if (T[q]) out.push(s + T[q] + ' more');
+  for (const [q, s] of [['field', 'fields give '], ['deep', 'they hold ']]) if (T[q]) out.push(s + round((T[q] - 1) * 100) + '% more');
   if (T.berry !== undefined) out.push('berries give ' + (T.berry === .5 ? 'half' : T.berry === 1.5 ? 'half again' : round(T.berry * 100) + '%')); return out.join(', ');
 }
-const hTraitK = (what, k0 = 1) => { let k = k0; if (typeof WT_ON === 'undefined' || !WT_ON) return k; for (const t of WT_KEYS) { const T = BALANCE_CONFIG.flow.trait[t]; if (T && T[what] !== undefined) k = what === 'log' ? k + T[what] : k * T[what]; } return k; };
+// what this land's traits make of something, from k0: some add to it, the others are times
+const HTRAIT_ADD = { log: 1, stone: 1, ore: 1, pack: 1, meat: 1 };
+const hTraitK = (what, k0 = 1) => { let k = k0; if (typeof WT_ON === 'undefined' || !WT_ON) return k; for (const t of WT_KEYS) { const T = BALANCE_CONFIG.flow.trait[t]; if (T && T[what] !== undefined) k = HTRAIT_ADD[what] ? k + T[what] : k * T[what]; } return k; };
 function hTraitLines() {
   if (typeof WT_ON === 'undefined' || !WT_ON || !WT_KEYS.length) return null;
-  return { names: WT_KEYS.map(k => TRAITS[k].n).join(', '), here: WT_KEYS.filter(k => HTRAIT_HERE[k]).map(k => TRAITS[k].n + ': ' + HTRAIT_HERE[k]) };
+  // (here: what each does, the one that takes something away first, for only the first is said at the start)
+  return { names: WT_KEYS.map(k => TRAITS[k].n).join(', '), here: WT_KEYS.filter(k => HTRAIT_HERE[k]).sort((a, b) => (b === 'barren') - (a === 'barren')).map(k => TRAITS[k].n + ': ' + HTRAIT_HERE[k]) };
 }
 
 // ---------------- while you were out ----------------

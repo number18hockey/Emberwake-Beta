@@ -1113,7 +1113,30 @@ const BALANCE_CONFIG = {
     staples: { g: ['wood', 'food', 'stone'], n: 20 },   // the realm's market always has a lot of n of each of these for sale at the realm's price
     hunt: { r: 240, leash: 360, pace: 1.8, t: 720, grip: 90 },   // (r was 150, leash 320, pace 1.45: a stag bolts from the warden at 112 and runs 90, so the hound never saw it, nor caught it before the leash) a hound at heel runs down game within r of the warden, never further than leash from them, at pace times its walk, giving up after t ticks, and once at its heels it has it by the leg: grip ticks at half its pace
     hungry: .5,   // hungry hands work at this pace: every yard but the fields, so that hunger cannot feed on itself
-    trait: { barren: { berry: .5 }, oldgrowth: { berry: 1.5, log: 1 }, bounty: { berry: 1.5 } }   // what the world's own traits do in the town's country: berry, berries a pick (times); log, wood more a load
+    // what each of a land's own traits does in the hearth's country (90-flow.js: HTRAIT_HERE has the words, hTraitK the
+    // sum of them). All of it small. (the two that change the clock, LONG NIGHTS and LONG DAYS: 03-world/8-traits-and-moods.js)
+    trait: {
+      crags: { stone: 1 },   // stone, more a load broken by your own hand
+      lowland: { field: 1.1 },   // what the fields give (times)
+      hollow: { deep: 1.25 },   // the ember, iron, ore and stone in a barrow or an old mine (times)
+      rich: { ore: 1 },   // ore, more a load dug by your own hand
+      drowned: { rain: 2 },   // how likely rain is, when the weather turns (times)
+      frozen: { snow: 1 },   // 1: what falls, falls as snow, all over the land
+      scorched: { rain: .3 },   // how likely rain is (times)
+      skytorn: { fog: .3, see: 1.2 },   // how likely fog is, and how far the map opens about you (times)
+      oldgrowth: { berry: 1.5, log: 1 },   // berries a pick (times); wood, more a load
+      barren: { berry: .5 },   // berries a pick (times)
+      feral: { pack: 1 },   // wolves, more in a pack, past the home vale
+      quiet: { day: .5, walk: .75 },   // by day, how often what would hurt you turns up; by night, how far you walk before something has your scent (times)
+      shields: { club: 0 },   // 0: an outlaw who would carry a club carries a shield instead, past the home vale
+      elder: { meat: 1, big: 1.12 },   // meat, more from every beast; how big the wild ones are to look at (times)
+      bounty: { berry: 1.5 },   // berries a pick (times)
+      storms: { storm: 2 },   // how likely a storm is (times; none on the first day)
+      starlit: { night: .85, stars: 90 },   // how dark the night is (times); the stars over a view, seen where there is still water for them
+      twomoons: { night: .72 },   // how dark the night is (times)
+      embersky: { red: .17 },   // how deep the red lies on the land at dusk and at dawn, at its deepest (0..1)
+      mist: { mist: .4, t: 3600 }   // how thick the mist of a morning is (1: a fog), and how many ticks it stays from first light
+    }
   },
   //
   // ---- walking into things (16-hearth/12-units.js) ----
@@ -1350,6 +1373,7 @@ const BALANCE_CONFIG = {
     flies: 2,           // the most butterflies in sight at once
     rings: 4,           // the most rings on still water in sight at once...
     rain: 12,           // ...and while it rains
+    moon: [[.6, .34, 7], [.7, .26, 5]],   // the moon seen in still water, and the second of TWIN MOONS: where in the view (0..1 across, 0..1 down), and how wide, in world pixels from its middle
     fish: .14,          // the share of the rings that are a fish's
     hens: 22,           // world pixels: how near someone running has to come before a hen runs
     cock: 520           // world pixels: how far from the hens a cock is heard at dawn

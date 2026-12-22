@@ -115,11 +115,14 @@ function hSitesList(list, lights, shine, x0, x1, y0, y1) {
     if (s.kind === 'hold' && L.own && s.x > x0 && s.x < x1) list.push([s.y + 85, 2, () => hBannerDraw(ctx, s.x + 30, s.y + 86, 2)]);   // (your own colours at the gate of a hold you have taken)
   }
 }
+// an outlaw who would carry a club: in a land of SHIELD-BEARERS a shield, but for the home vale's (90-flow.js; R: the region)
+const hClub = (k, R) => k === 'brute' && !(R && R.home) && hTraitK('club') < 1 ? 'shield' : k;
 // who holds a place when it is at full strength
-function hSiteComp(s) {
+function hSiteComp(s) { const L = hSiteMen(s); return s.kind === 'hold' ? L : L.map(k => hClub(k, HC.regs[s.reg])); }
+function hSiteMen(s) {
   const lv = s.lv, h = s.seed, out = [], add = (k, n) => { for (let i = 0; i < n; i++) out.push(k); }, K = (s.kind === 'camp' || s.kind === 'hold') && hCastleOf(s);
   if (K) return hCastleComp(s, K);   // (behind walls: its captain, its barracks, and the rest, in that order: 41-castles.js)
-  if (s.kind === 'den') { const d = hDenKind(s); if (d === 'wolf') add('wolf', 2 + lv); else if (d === 'boar') add('boar', 1 + lv); else add('bear', lv >= 3 ? 2 : 1); }
+  if (s.kind === 'den') { const d = hDenKind(s); if (d === 'wolf') add('wolf', 2 + lv + (HC.regs[s.reg].home ? 0 : hTraitK('pack', 0))); else if (d === 'boar') add('boar', 1 + lv); else add('bear', lv >= 3 ? 2 : 1); }
   else if (s.kind === 'barrow') { add('husk', 2 + 2 * lv); if (lv >= 2) add('gaunt', lv - 1); if (lv >= 3) add('wight', 1); }
   else if (s.kind === 'ruin') { if (h & 1 || HC.regs[s.reg].home) add('husk', 1 + lv); else { add('brute', 1 + (lv >> 1)); add('archer', 1); add('spear', lv >> 1); } }
   else if (s.kind === 'camp') { add('shield', 1 + lv); add('brute', 1 + lv); add('archer', lv); add('spear', max(0, lv - 1)); if (lv >= 2) add('captain', 1); }
@@ -143,7 +146,7 @@ function hRegWord(R) {
 // ---------------- who lives there ----------------
 function hBeastUnit(kind, x, y, team, o) {
   const B = HBST[kind]; if (hFree(x, y, 4, team)) for (let k = 1; k < 9; k++) { const a = k * 2.4, X = x + cos(a) * k * 7, Y = y + sin(a) * k * 7; if (!hFree(X, Y, 4, team)) { x = X; y = Y; break; } }
-  return hUnit(Object.assign({ team, x, y, kind, pk: kind, kit: B.kit, hp: B.hp, maxhp: B.hp, spd: B.spd, nerve: B.nerve, light: B.light || 0, mass: B.mass || 1, r: B.r, dm: B.dm || 1, fly: B.fly || 0, prey: B.prey || 0, shy: B.shy || 0, skill: .55, limp: !B.prey && team !== 0 ? 1 : 0, name: kind === 'pbear' ? 'a polar bear' : 'a ' + kind, dieSnd: kind === 'bear' || kind === 'pbear' ? 'roar' : 'thud', blood: kind === 'gaunt' ? '#6f6878' : '#c9423a', look: hLookBeast(kind), ang: Math.random() * TAU }, o));
+  return hUnit(Object.assign({ team, x, y, kind, pk: kind, kit: B.kit, hp: B.hp, maxhp: B.hp, spd: B.spd, nerve: B.nerve, light: B.light || 0, mass: B.mass || 1, r: B.r, dm: B.dm || 1, fly: B.fly || 0, prey: B.prey || 0, shy: B.shy || 0, skill: .55, limp: !B.prey && team !== 0 ? 1 : 0, name: kind === 'pbear' ? 'a polar bear' : 'a ' + kind, dieSnd: kind === 'bear' || kind === 'pbear' ? 'roar' : 'thud', blood: kind === 'gaunt' ? '#6f6878' : '#c9423a', look: hLookBeast(kind, team && kind !== 'gaunt' ? { k: hTraitK('big') } : null), ang: Math.random() * TAU }, o));   // (ELDER BEASTS: the wild ones, bigger)
 }
 function hHusk(x, y, lv, wight) {
   const hp = wight ? 170 : 34 + 8 * lv; if (hFree(x, y, 4, 2)) { x += 14; y += 10; }
@@ -152,7 +155,7 @@ function hHusk(x, y, lv, wight) {
 }
 // what a kill leaves: meat off a beast, and now and then something off one of the others. It goes on your back if you are by, else straight home
 function hWildDie(u, by) {
-  if (!by || by.team !== 0) return; const B = HBST[u.kind], c = HU.cmd, D = u.drop || (B && B.food ? ['food', B.food, 1] : null); if (!D || Math.random() > D[2]) return;
+  if (!by || by.team !== 0) return; const B = HBST[u.kind], c = HU.cmd, D = u.drop || (B && B.food ? ['food', hTraitK('meat', B.food), 1] : null); if (!D || Math.random() > D[2]) return;
   let k = c && hAlive(c) && hDist(c, u) < 320 ? hPackAdd(D[0], D[1]) : 0; if (!k) k = hAdd(D[0], D[1]); if (k) hPopAt(u.x, u.y - 16, '+' + k + ' ' + D[0], HRES_COL[D[0]]);
 }
 // a band of beasts with one mind between them
@@ -160,7 +163,7 @@ function hWildBand(kind, n, x, y, team, wb, list) {
   const pack = kind === 'wolf' || kind === 'gaunt', q = hSquad({ team, brain: pack ? hPackMind : hHerdMind, ax: x, ay: y, dir: PI / 2, form: 'loose', see: 270, light: 1, pace: 1, wb: Object.assign({ st: 'calm', wake: pack ? 118 : kind === 'bear' || kind === 'pbear' ? 86 : 66, leash: 300, post: null, snd: pack ? 'snarl' : 'roar' }, wb) });   // (snd: what it gives as it wakes and comes for you. A pack snarls; a howl is a cry from far off. 71-danger.js)
   for (let i = 0; i < n; i++) {
     const lead = pack && i === 0 && n > 2, u = hBeastUnit(kind, x + ((i * 37) % 44) - 22, y + ((i * 53) % 28) - 14, team, { calm: q.wb.dark ? 0 : 1, onDie: hWildDie, drop: kind === 'gaunt' ? ['ember', 1, .35] : null });
-    if (lead) { u.look = hLookBeast(kind, { k: 1.14 }); u.maxhp = u.hp = round(u.hp * 1.4); u.cap = 1; u.name = kind === 'wolf' ? 'the pack leader' : u.name; q.cap = u; }
+    if (lead) { u.look = hLookBeast(kind, { k: 1.14 * (kind === 'wolf' ? hTraitK('big') : 1) }); u.maxhp = u.hp = round(u.hp * 1.4); u.cap = 1; u.name = kind === 'wolf' ? 'the pack leader' : u.name; q.cap = u; }
     if (kind === 'bear' || kind === 'pbear') u.onHurt = hBearHurt;
     hJoin(q, u); if (list) list.push(u);
   }
@@ -202,6 +205,7 @@ function hSiteLoot(s) {
   if (s.kind === 'den') { q.food = hDenFood(s); q.ember = max(0, lv - 1); }   // (5.11: more of it; and hides, bones and finds for the satchel: 95-dens.js)
   else if (s.kind === 'barrow') { q.ember = 2 + 2 * lv; q.iron = 3 + 3 * lv; q.relics = (lv >= 2 ? 1 : 0) * rl + (lv >= 3 ? rl : 0); } else if (s.kind === 'ruin') { q.wood = 6; q.stone = 6 + 2 * lv; q.iron = 2 + 2 * lv; q.ember = lv > 1 ? 1 : 0; q.relics = lv >= 2 ? rl : 0; }
   else if (s.kind === 'camp') { q.food = 6 + 3 * lv; q.wood = 8; q.iron = 3 + 2 * lv; } else if (s.kind === 'mine') { q.ore = 8 + 4 * lv; q.stone = 6; q.crystal = lv >= 3 ? 1 : 0; } else return null;
+  if (s.kind === 'barrow' || s.kind === 'mine') for (const r of ['ember', 'iron', 'ore', 'stone']) if (q[r]) q[r] = round(q[r] * hTraitK('deep'));   // (a HOLLOW land: 90-flow.js)
   return q;
 }
 // the last of them is dead, or gone: the place is quiet
@@ -320,6 +324,7 @@ function hAmbTick() {
   if (typeof hWaySafe === 'function' && hWaySafe(x, y)) return;   // (nothing comes up out of the dark near a lit waystone: 49-wayside.js)
   const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring >= 2 || b === 'ash', L = A.amb, cold = hColdAt(x, y) > .5, prey = (k, n) => { for (let i = 0; i < n; i++) L.push(hBeastUnit(k, x + i * 13, y + (i & 1) * 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie })); };
   if (hConqCalm(R)) { if (day && r < .5 && b !== 'ash') prey(r < .25 ? 'hare' : 'doe', 1); return; }   // (a region you have taken: the dark has pulled back from it, and the game comes back. 53-conquest.js)
+  if (day && r >= .64 && Math.random() >= hTraitK('day')) return;   // (QUIET DAYS: what would hurt you turns up less by day. 90-flow.js)
   if (day) {
     if (r < .3 && b !== 'ash') { prey('stag', 1); prey('doe', 1 + (r < .15 ? 1 : 0)); } else if (r < .52) prey('hare', 1 + (r < .4 ? 1 : 0)); else if (r < .64) prey('fox', 1);
     else if (r < .74 && R.ring && (b === 'fen' || b === 'wood' || b === 'moor')) hWildBand('boar', 2, x, y, 1, { post: [x, y, 0] }, L);
@@ -335,7 +340,7 @@ function hHuskBand(n, x, y, ring, L) {
 // outlaws on the road, out of a camp nobody has dealt with
 function hOutlaws(x, y, n, ring, list) {
   const a = atan2(y - 184, x - hMid()), q = hSquad({ team: 9, brain: hWarband, ax: x, ay: y, dir: a + PI, col: HRCOL[3][0], home: [x + cos(a) * 520, y + sin(a) * 520], onHome: hScatter, wb: { trait: 'wary', st: 'idle', post: [x, y, a + PI], leash: 320, see: 210 } });
-  for (let i = 0; i < n; i++) { const cls = i % 3 === 2 ? 'archer' : i % 2 ? 'spear' : 'brute', u = hRaider(cls, x + ((i * 37) % 40) - 20, y + ((i * 53) % 24) - 12, 9, 3, 1 + ring, clamp(ring - 1, 0, 2), { pk: cls, onDie: hWildDie, drop: ['iron', 1, .5], name: 'an outlaw' }); hJoin(q, u); list.push(u); }
+  for (let i = 0; i < n; i++) { const cls = i % 3 === 2 ? 'archer' : i % 2 ? 'spear' : hClub('brute'), u = hRaider(cls, x + ((i * 37) % 40) - 20, y + ((i * 53) % 24) - 12, 9, 3, 1 + ring, clamp(ring - 1, 0, 2), { pk: cls, onDie: hWildDie, drop: ['iron', 1, .5], name: 'an outlaw' }); hJoin(q, u); list.push(u); }
   q.cx = x; q.cy = y;
 }
 

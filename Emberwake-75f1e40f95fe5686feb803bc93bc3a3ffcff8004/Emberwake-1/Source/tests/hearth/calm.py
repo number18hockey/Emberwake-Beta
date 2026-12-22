@@ -39,6 +39,12 @@ bad = [s for s in w if any(k in s.lower() for k in ('outlaw', 'for you', 'fair',
 t.check('nothing over the world says what to do, or names a foe and the odds', any('DAY' in s for s in w) and not bad, [bad, w[:12]])
 t.shot('hearth_calm_outlaws.png')
 t.js("for (const q of HU.list) if (q.team === 9 && !q.dead) hWound(q, q.hp + 999, null, 'storm')"); t.step(30)
+# (nor beside a building going up, just outside the ring where your hands count: the ring is there, and no words)
+w = t.js("""(() => { const k = '3n'; delete HS.ruins[k]; HS.lots[k] = { k: 'store', lv: 0, up: 1, b: .2, seed: 5, acc: 0 }; HS.queue.push(k); const r = hLotRect(k), W = BALANCE_CONFIG.build.work.near + BALANCE_CONFIG.work.builders.ring / 2;
+  return (%s)([r[0] + r[2] / 2, r[1] + r[3] + W]); })()""" % TP)
+w2 = t.js(WORDS); t.shot('hearth_calm_ring.png')
+t.check('and beside a building going up nothing is written either', w[1] > 0 and not [s for s in w2 if 'closer' in s.lower()], [w, [s for s in w2 if 'closer' in s.lower()]])
+t.js("(() => { HS.queue = []; delete HS.lots['3n']; const u = HU.cmd; u.x = u.px = hMid() + 60; u.y = u.py = 190; TOWN.snap = 1; render(1); return 1; })()")
 t.js("mouse.x = VS.W / 2; mouse.y = VS.H / 2")
 
 # ---- the corner by the map

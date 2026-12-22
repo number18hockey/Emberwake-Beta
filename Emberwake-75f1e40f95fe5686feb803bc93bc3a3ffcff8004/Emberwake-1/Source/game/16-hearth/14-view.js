@@ -104,7 +104,7 @@ function hearthRenderOver(al) {
     if (!q.dead) { const lr = hSightLight(q, nk); if (lr) lights.push([q.x, q.y - 8, lr]); if (abs(TOWN.mx - q.x) < 7 && TOWN.my > q.y - 24 && TOWN.my < q.y + 3 && q !== u) TOWN.hoverUnit = q; }
   }
   hSightFocus();   // (who the leaves are cut away about: 74-sight.js)
-  hWitchLights(lights, x0, x1, y0, y1);   // (fire on the ground, spells in the air, lanterns carried: 28-witch.js)
+  hTinyLights(lights); hWitchLights(lights, x0, x1, y0, y1);   // (fire on the ground, spells in the air, lanterns carried: 28-witch.js)
   list.sort((a, b) => a[0] - b[0]);
   hStripsMark(list, x0, x1, y0, y1);   // (7.7: a quiet band of the country's trees and stones is one picture, not a hundred: 98-strips.js)
   for (let li = 0, pi = 0, P = HSTRIP.plans[0]; li < list.length; li++) {
@@ -176,6 +176,7 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
   // (no UNWORKED over idle yards, no odds over a band, no words saying what could be done here: 63-calm.js. A piece of
   // work held at (E) shows how far along it is, as a thin bar and no words)
   const N = HWD.near, A = HWD.act; if (N && A && A.n === N.ref && u && !TOWN.cmdv && !UI.open) { const w = 16, bx = round(N.x - w / 2), by = round(N.y - (N.h || 22) - 6), f = round(w * clamp(A.t / A.of, 0, 1)); c.fillStyle = '#120d1f'; c.fillRect(bx - 1, by - 1, w + 2, 3); c.fillStyle = '#ffd35a'; c.fillRect(bx, by, f, 1); }
+  hFolkMarks(c, al, x0, x1, y0, y1);   // (what your people are at, over their heads: only for whoever has asked for it, TOWN MARKS in the settings: 44-marks.js)
   hWornDraw(c);   // (what an old thing still says, faintly, to a warden who stands by it: 97-worn.js)
   // where the prompt stands: over the thing, or under it while the banner's words would lie across it (68-messages.js)
 function hPromptY(N) {

@@ -325,13 +325,34 @@ function hMorale(u) {
     u.flee = 200 + ((Math.random() * 160) | 0); u.tgt = null; if (u.st === 'wind') u.st = 'idle'; if (u.onRout) u.onRout(u);
   }
 }
-// a pack that has broken, or has let you go, runs from the nearest warden however far off they are: straight away, or along
-// what stands in its way (a brook, a cliff) where straight away there is nowhere to stand
-const HFLEE_A = [0, .6, -.6, 1.2, -1.2, 1.8, -1.8];
+// a pack that has broken, or has let you go, runs from the nearest warden however far off they are: straight away, and
+// where there is nowhere to stand that way (a brook, a cliff) by the way out of there, which it keeps to
 function hFleeOff(u) {
   let c = HU.cmd, bd = c ? hDist(u, c) : 1e9; if (hCoHost()) for (const P of hCoPeers()) { const d = hDist(u, P.cu); if (d < bd) { bd = d; c = P.cu; } }
-  if (!c) return null; const a0 = atan2(u.y - c.y, u.x - c.x), s = u.id & 1 ? 1 : -1, open = (a, r) => !hFree(u.x + cos(a) * r, u.y + sin(a) * r, 6, u.team), q = HFLEE_A.find(q => open(a0 + q * s, 45) && open(a0 + q * s, 90)), a = a0 + (q || 0) * s;
-  return [u.x + cos(a) * 90, u.y + sin(a) * 90];
+  if (!c) return null; const W = u.fleeW; if (W && HU.t < W[2] && hypot(W[0] - u.x, W[1] - u.y) > 12 && hypot(W[3] - c.x, W[4] - c.y) < 90) return W;   // (still on it, and you about where you were when it was found)
+  const a = atan2(u.y - c.y, u.x - c.x), off = [u.x + cos(a) * 90, u.y + sin(a) * 90, HU.t + 60, c.x, c.y], open = r => !hFree(u.x + cos(a) * r, u.y + sin(a) * r, 6, u.team);
+  u.fleeW = open(45) && open(90) ? null : hFleeWay(u, c) || off; return u.fleeW || off;
+}
+// the way out of a place for one who runs from c: to the nearest ground well off from c that can be got to without going
+// close by c, or past c if there is no other. As [x, y, the tick it holds to, where c was], with its turns in u.path for
+// hWalkTo to follow; or null
+function hFleeWay(u, c) {
+  const C = HC, tw = C.tw, s = hTileOf(u.x, u.y), far = max(420, hDist(u, c) + 160), px = o => C.x0 + (o % tw) * 16 + 8, py = o => C.y0 + ((o / tw) | 0) * 16 + 8;
+  for (const r of [64, 0]) {
+    const seen = new Set([s]), Q = [s];
+    for (let i = 0; i < Q.length && i < 4000; i++) {
+      const o = Q[i], x = px(o), y = py(o), d = hypot(x - c.x, y - c.y);
+      if (d > far && !hFree(x, y, 6, u.team)) {
+        const P = hPath(u.x, u.y, x, y, { light: u.light, team: u.team, out: r ? { cx: c.x, cy: c.y, rx: r, ry: r, n: 2 } : null }); if (!P || P.partial) break;
+        u.path = P; u.pi = 0; u.gx = x; u.gy = y; u.stuck = 0; u.lp = null; return [x, y, HU.t + 600, c.x, c.y];
+      }
+      for (let k = 0; k < 4; k++) {
+        const X = o % tw + HPF_DX[k], Y = ((o / tw) | 0) + HPF_DY[k], n = Y * tw + X; if (X < 0 || Y < 0 || X >= tw || Y >= C.th || seen.has(n)) continue;
+        const q = hTileCost(n, u.light, u.team), e = hypot(px(n) - c.x, py(n) - c.y); if (!q || q > 20 || (e < r && e < d)) continue; seen.add(n); Q.push(n);   // (a shut gate is no way out)
+      }
+    }
+  }
+  return null;
 }
 // running: away from whoever is nearest, toward where their own are (the squad's home), until the nerve comes back
 function hFleeStep(u) {

@@ -258,7 +258,7 @@ try:
         host.keyboard.down('e')
         ok = wait(guest, "HU.cmd.st !== 'down' && HWD.fall <= 0", 9000)
         host.keyboard.up('e')
-        check('held, it raises them where they lie, with part of their life', ok and guest.evaluate("HU.cmd.hp === Math.max(1, Math.round(HU.cmd.maxhp * BALANCE_CONFIG.coop.reviveHp)) && Math.abs(HU.cmd.x - (hMid() - 60)) < 20"),
+        check('held, it raises them where they lie, with part of their life', ok and guest.evaluate("(() => { const u = HU.cmd, h = Math.max(1, Math.round(u.maxhp * BALANCE_CONFIG.coop.reviveHp)); return u.hp >= h && u.hp < h + u.maxhp * .15 && Math.abs(u.x - (hMid() - 60)) < 20; })()"),   # (and by the fire they have begun to mend by the time this is read)
               guest.evaluate("[HU.cmd.st, HWD.fall, HU.cmd.hp, HU.cmd.maxhp, HU.cmd.x, hMid() - 60]"))
         check('and they keep what they carried', guest.evaluate("HS.pack.wood === 6 && !HS.drop"), guest.evaluate("[HS.pack.wood, !!HS.drop]"))
 

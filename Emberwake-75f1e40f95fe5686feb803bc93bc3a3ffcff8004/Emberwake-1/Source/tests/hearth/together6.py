@@ -66,6 +66,12 @@ if 'sky' in PARTS:
     h.evaluate("HWX.nk = 'fog'; HWX.amt = .02; 0"); w.run(200)
     a, b = h.evaluate(SKY), g.evaluate(SKY)
     w.check('one weather passes into the next on both alike', a[0] == b[0] == 'fog' and abs(a[1] - b[1]) < .06, [a, b])
+    # ---- the land is the same on both, and what it does to the sky: a thin mist at dawn stays thin on a friend's page
+    keys = [p.evaluate("WT_KEYS.join()") for p in (h, g)]
+    h.evaluate("HWX.k = 'fog'; HWX.nk = ''; HWX.amt = .1; HWX.most = .4; HWX.t = 0; HWX.end = 1e9; 0"); w.run(420)
+    a, b = h.evaluate(SKY), g.evaluate(SKY)
+    w.check('the land\'s ways are the same on both pages, and a thin mist over the host\'s is as thin over a friend\'s', keys[0] == keys[1] and len(keys[0].split(',')) == 3 and a[0] == b[0] == 'fog' and abs(a[1] - .4) < .02 and abs(b[1] - .4) < .04, [keys, a, b])
+    h.evaluate("HWX.most = 1; 0")
     # ---- each hears what falls where they stand: rain in the south, and in the cold north snow, which makes no sound
     COLD = "(() => { const C = HC; for (let j = 8; j < C.th; j += 3) for (let i = 8; i < C.tw - 8; i += 3) { const x = C.x0 + i * 16 + 8, y = C.y0 + j * 16 + 8; if (hColdAt(x, y) > .9 && hInCountry(x, y, 60) && hKindAt(x, y) !== HK.water && !hFree(x, y, 6, 0)) return [x, y]; } return null; })()"
     was = h.evaluate("[HU.cmd.x, HU.cmd.y]"); n = h.evaluate(COLD); put(h, *n)

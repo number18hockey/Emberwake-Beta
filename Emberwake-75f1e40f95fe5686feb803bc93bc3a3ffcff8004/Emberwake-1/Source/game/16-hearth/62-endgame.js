@@ -199,9 +199,12 @@ function hEndNear(put) {
   if (R.st === 'seal') put(R.x, R.y, 30, { label: 'seal the rift', ref: 'rift', hold: BALANCE_CONFIG.rift.seal, h: 28, act: hRiftSeal }, -10);
   else put(R.x, R.y, 30, { label: R.st === 'open' ? 'the rift: depth ' + R.depth : 'the rift: wave ' + R.wave + ' of ' + BALANCE_CONFIG.rift.waves, ref: 'rift:' + R.st, h: 28, act: () => { if (R.st === 'open') { if (!TOWN.ask) hRiftAsk(R); return false; } hSay('Depth ' + R.depth + ': ' + R.mut.map(k => HRIFT_MUT[k].n.toLowerCase() + ' (' + HRIFT_MUT[k].d + ')').join(', ') + '. Clear its waves, then seal its heart.', '#c58cf2'); return false; } }, 4);
 }
-// darker in a rift of gloom, red under a blood moon (14-view.js asks, over the night)
+// darker in a rift of gloom, red under a blood moon (14-view.js asks, over the night); and in a land of EMBER SKIES a red
+// light over everything as the day comes and goes, deepest with the sun low, none by noon or in the dead of night (90-flow.js)
+const hDuskRed = () => wt('embersky') ? BALANCE_CONFIG.flow.trait.embersky.red * clamp(1 - abs(G.dn - .6) / .4, 0, 1) : 0;
 function hEndTint(left, top, vw, vh) {
-  const S = HS; if (!S || !S.endg) return; const R = S.endg.rift, u = HU.cmd;
+  const S = HS; if (!S || !S.endg) return; const R = S.endg.rift, u = HU.cmd, red = hDuskRed();
+  if (red > .004) { ctx.fillStyle = 'rgba(255,84,38,' + red.toFixed(3) + ')'; ctx.fillRect(left, top, vw, vh); }
   if (S.endg.moon) { ctx.fillStyle = 'rgba(150,16,28,' + (G.dn <= .3 ? .2 : .1) + ')'; ctx.fillRect(left, top, vw, vh); hMoonMark(); }   // (9.5: and a mark over the wraith that makes for the fire: 85-moon.js)
   if (R && R.st !== 'open' && u && R.mut.includes('gloom') && hypot(u.x - R.x, u.y - R.y) < BALANCE_CONFIG.rift.r + BALANCE_CONFIG.rift.mut.gloom.out) { ctx.fillStyle = 'rgba(20,6,40,' + BALANCE_CONFIG.rift.mut.gloom.dark + ')'; ctx.fillRect(left, top, vw, vh); }
 }

@@ -72,7 +72,7 @@ function hNodeGrownSay() {
 function hNodeTake(n) {
   const D = HNODE[n.k], S = HS, u = HU.cmd; if (hNodeLeft(n) <= 0) return false;
   if (D.reag) return hMatTake(n, D);   // (a rare thing of a region: into the satchel, not the pack. 60-explore.js)
-  const soft = n.k !== 'shard' && n.k !== 'crystal', per = (n.k === 'berry' ? max(1, round(hTraitK('berry', D.per))) : n.k === 'log' ? round(hTraitK('log', D.per)) : D.per) + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0) + hGatherMore(), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); HFEEL.packFull = G.time; return false; }   // (hGatherMore: a nomad lives off the land, 61-modes.js)
+  const soft = n.k !== 'shard' && n.k !== 'crystal', per = max(1, round(hTraitK(n.k, D.per))) + (HWD.perk.find && soft ? 1 : 0) + (soft ? hToolOf().more : 0) + hGatherMore(), k = hPackAdd(D.res, per); if (!k) { hSay('Your pack is full. Carry it home.', '#ff9a8a'); sfx('deny'); HFEEL.packFull = G.time; return false; }   // (hGatherMore: a nomad lives off the land, 61-modes.js)
   if (D.also) hPackAdd(D.also[0], D.also[1]);
   if (D.res === 'stone' || D.res === 'ore') hCraftDid(D.res, k);   // (U.2: stone broken and ore dug with your own hands teach the yard and the pit: 98-craft.js)
   const q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); q[0]++; if (q[0] >= D.of) q[1] = D.back ? r2(worldDays() + (n.k === 'log' && hypot(n.x - hMid(), n.y - 184) < BALANCE_CONFIG.gather.home ? min(D.back, BALANCE_CONFIG.gather.back) : D.back)) : 0;   // (fallen wood near home lies there again the sooner: 5.16)
@@ -191,11 +191,11 @@ function hNearScan() {
   const best = HWD.near = hNearPick(C); if (HWD.act && (!best || best.ref !== HWD.act.n)) HWD.act = null;
 }
 // (6.7) which of the things in reach E is for. The goal's own thing comes first (BALANCE_CONFIG.prompt.goal: its action
-// beats the road); then everything as near as it counts (its bias); a word with someone, or patting the dog, only where
-// there is nothing else to do; a thing that can't be done now (grey) only where nothing can. Two that overlap share the
+// beats the road); then everything as near as it counts (its bias); a word with someone, patting the dog, or the road from
+// a place that is yours or quiet (a cub may be waiting there), only where there is nothing else to do; a thing that can't be done now (grey) only where nothing can. Two that overlap share the
 // key: a held thing takes a quick press of the other (tap), and a thing done at once takes a hold of the other (held),
 // both said under the prompt; anything else that close is named there, so nothing in reach hides another
-const HNEAR_IDLE = /^(talk to |pat the )/;
+const HNEAR_IDLE = /^(talk to |pat the |take the road from (?!the waystone))/;
 function hNearPick(C) {
   if (!C.length) return null; const P = BALANCE_CONFIG.prompt, at = hGoalAt();
   for (const o of C) o.pri = o.grey ? -2 : o.urgent ? 2 : (at && hypot(o.x - at[0], o.y - at[1]) < P.goal ? 1 : 0) - (HNEAR_IDLE.test(o.label) ? 1 : 0);   // (urgent: one of yours down, a building alight)

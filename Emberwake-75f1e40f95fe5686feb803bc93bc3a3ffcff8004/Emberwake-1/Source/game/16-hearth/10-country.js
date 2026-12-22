@@ -79,6 +79,12 @@ function hKindPx(lx, ly, sites) {
 // (c: how much the fire's light holds the ground there, hPlanEdge. Where the wood's edge has drawn back, BALANCE_CONFIG.space.edge,
 // the belt of trees kept along it reaches no further out than it did: ground that was open stays open, so only wood turns to grass)
 const hTownWood = (py, eN, eS, c) => { const d = 70 - hEdgeBack(c); return py < eN - 6 ? (py > eN - d || HF_w > HWOOD) : py > eS + 6 ? (py < eS + d || HF_w > HWOOD) : false; };
+// and how deep in the wood a spot of the town's ground is, 0..1, for the painter alone: the same edges, but soft
+function hTownWoodK(py, eN, eS, c, n) {
+  const into = py < (eN + eS) / 2 ? eN - 6 - py : py - eS - 6; if (into <= 0) return 0;
+  return min(1, into / 22) * max(clamp((70 - hEdgeBack(c) - into) / 24 + .5, 0, 1), hWoodSoft(n));
+}
+const hWoodSoft = n => clamp((HF_w - HWOOD + (n - .5) * .4) / .4 + .5, 0, 1);   // (the country's: hFields first; n: the patch noise, which its edge wanders with)
 function hCountryMake() {
   const C = HC, lakes = !!(HS && HS.v27), key = SEED + ':' + C.cv + (lakes ? ':L' : ''); if (C.key === key) return; C.key = key; const t0 = performance.now(), V2 = C.cv > 1, WB = BALANCE_CONFIG.world, hi = (HREG.cols - 1) >> 1, hj = (HREG.rows - 1) >> 1;   // (lakes: a town begun with them, 66-lands.js)
   const R = mulberry32((SEED ^ 0x434f554e) | 0), W = C.W, H = C.H, tw = C.tw = W >> 4, th = C.th = H >> 4, LW = tw + 1, mx = W / 2, my = H / 2 + .5;
@@ -462,6 +468,7 @@ function hChunkNew(cx, cy) {
   return ch;
 }
 let HGP = null;
+const HSEAM = 120;   // (how far in from the edge of the town's ground its grass begins to turn into the country's, in pixels)
 // the ground's patch noise at a pixel of its chunk, eased between the points it is kept at (every 4 pixels): with the
 // grass's grain calmed (BALANCE_CONFIG.space.jitter) a step every 4 pixels would show as blocks
 function hNoiseAt(N, NW, x, y) { const i = x >> 2, j = y >> 2, fx = (x & 3) / 4, fy = (y & 3) / 4, o = j * NW + i, a = N[o], b = N[o + 1], c = N[o + NW], d = N[o + NW + 1]; return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
@@ -489,8 +496,10 @@ function hChunkRows(ch, rows) {
         else if (rdv < 128 + (sp - .5) * 14) c = DR[n + (sp - .5) * .5 > .56 ? 4 : 3];   // (the tracks that leave the road)
         else if (tc) c = tc;   // (a trail, or the path to a door: 79-trails.js)
         else {
-          const wood = hTownWood(py, eN[x], eS[x], eC[x]) && !hSanctClear(lx + C.x0, py), t = n + (sp - .5) * JIT - (wood ? .16 : 0);
-          c = GR[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < SPK) c = GR[0]; else if (sp > FLW && !wood && eC[x] > .5) c = FL[(lx + ly) % 3];
+          // (the last of it before the country's: more and more as the country has it, so that no line is ruled between them)
+          const ed = min(HPLAN.half - abs(dx), py - HPLAN.top, HPLAN.bot - py), k = ed < HSEAM ? 1 - ed / HSEAM : 0, wob = (n - .5) * 46 + (sp - .5) * 12, wk0 = hSanctClear(lx + C.x0, py) ? 0 : hTownWoodK(py + wob, eN[x], eS[x], eC[x], n);
+          const wk = k ? lerp(wk0, hWoodSoft(n), k) : wk0, wood = wk > .5, t = n + (sp - .5) * JIT - wk * .16, q = k ? hh(lx >> 1, ly >> 1, 5) : 1, pal = q < HF_a * k ? AS : q < HF_d * .9 * k ? HE : GR;
+          c = pal[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < SPK) c = pal[0]; else if (sp > FLW && !wood && eC[x] > .5) c = FL[(lx + ly) % 3];
           else if (!wood && eC[x] > .5 && ((py > 118 && py < 170) || (py > 200 && py < 252)) && sp > TUF - (1 - FLW)) c = GR[5];
         }
       } else {
@@ -529,7 +538,7 @@ function hChunkRows(ch, rows) {
         }
         else if (HF_m > HMARSH + (sp - .5) * .1 && !(st && sd < 1)) { const t = n + (sp - .5) * .3; c = MR[t < .34 ? 0 : t < .48 ? 1 : t < .6 ? 2 : t < .74 ? 3 : 4]; if (hh(lx >> 2, ly >> 2, 9) > .87) c = MR[5]; }
         else {
-          const wood = HF_w > HWOOD && !(st && sd < 1), t = n + (sp - .5) * JIT - (wood ? .16 : 0), q = hh(lx >> 1, ly >> 1, 5), pal = q < HF_a ? AS : q < HF_d * .9 ? HE : GR;
+          const wk = hWoodSoft(n) * (st ? clamp((sd + (n - .5) * .34 + (sp - .5) * .1 - .9) / .22, 0, 1) : 1), wood = wk > .5, t = n + (sp - .5) * JIT - wk * .16, q = hh(lx >> 1, ly >> 1, 5), pal = q < HF_a ? AS : q < HF_d * .9 ? HE : GR;
           c = pal[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < SPK) c = pal[0]; else if (sp > FLW && !wood && pal === GR) c = FL[(lx + ly) % 3]; else if (sp > 1 - SPK * 2 && pal === AS) c = ST[4];
         }
         if (ly < HREG.h + 220) { const ck = hColdPx(lx, ly); if (ck > 0) c = hSnowCol(c, ck, water, rk, road, sp, n); }   // (the cold north, under snow: 66-lands.js)

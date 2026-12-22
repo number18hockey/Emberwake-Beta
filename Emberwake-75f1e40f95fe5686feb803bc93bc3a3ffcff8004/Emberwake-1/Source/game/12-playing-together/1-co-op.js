@@ -278,7 +278,7 @@ function guestEnter(m) {
       try {
         Object.assign(WORLD, { id: String(w.id || 'hearth'), name: String(w.name || 'Hearthhold').slice(0, 30), seed: w.seed | 0, size: clamp(w.size | 0, 0, 2), shape: clamp(w.shape | 0, 0, 2), mode: 0, arena: false, hearth: 1, guest: true });
         G.skin = clamp(FORM.skin | 0, 0, SKINS.length - 1);
-        startWorld({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: 0, hearth: 1, skin: G.skin, friend: me, town: m.town && typeof m.town === 'object' ? m.town : null });
+        startWorld({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: 0, hearth: 1, land: LANDS[w.land | 0] ? w.land | 0 : 1, skin: G.skin, friend: me, town: m.town && typeof m.town === 'object' ? m.town : null });
         G.banner = { text: WORLD.name.toUpperCase(), sub: 'in ' + (COOP.hostName || 'a friend') + "'s Hearth", t: 0 };
       } finally { COOP.applying = false; backlogEnd(); }
     }, 40);

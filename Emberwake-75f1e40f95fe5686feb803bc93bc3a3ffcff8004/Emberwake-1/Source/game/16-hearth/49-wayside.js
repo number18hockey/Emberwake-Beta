@@ -353,7 +353,7 @@ function hWayKeep(p, k) {
     if (k === 'ambush' && deep) {   // (out in the ash it is the dead that lie in wait)
       for (const sd of [-1, 1]) { const cx = u.x + cos(a + sd * PI / 2) * 90, cy = u.y + sin(a + sd * PI / 2) * 60, q = hSquad({ team: 2, brain: hMobMind, ax: cx, ay: cy, dir: a, form: 'loose', see: 300, pace: .9, wb: { wake: 300, seek: 1 } }); for (let i = 0; i < ceil(n / 2); i++) { const s = at(cx + i * 12, cy + (i & 1) * 9), w = hHusk(s[0], s[1], ring + 1, false); hJoin(q, w); V.units.push(w); } q.cx = cx; q.cy = cy; }
     } else {
-      const sides = k === 'ambush' ? [-1, 1] : [0], CL = k === 'ambush' ? ['brute', 'spear', 'archer', 'brute', 'archer'] : ['spear', 'archer', 'thief', 'spear', 'archer'];
+      const sides = k === 'ambush' ? [-1, 1] : [0], CL = k === 'ambush' ? ['brute', 'spear', 'archer', 'brute', 'archer'].map(q => hClub(q, hRegAt(p.x, p.y))) : ['spear', 'archer', 'thief', 'spear', 'archer'];
       let i = 0;
       for (const sd of sides) {
         const cx = k === 'ambush' ? u.x + cos(a + sd * PI / 2) * 92 : p.x + 14, cy = k === 'ambush' ? u.y + sin(a + sd * PI / 2) * 62 : p.y + 16, m = k === 'ambush' ? ceil(n / 2) : n;
@@ -363,7 +363,7 @@ function hWayKeep(p, k) {
         q.cx = cx; q.cy = cy;
       }
     }
-  } else if (k === 'wolves') { const a = Math.random() * TAU; hWildBand('wolf', 2 + ring, p.x + cos(a) * 110, p.y + sin(a) * 70, 1, { stalk: 1, post: [p.x, p.y, 0] }, V.units); }
+  } else if (k === 'wolves') { const a = Math.random() * TAU; hWildBand('wolf', 2 + ring + (ring ? hTraitK('pack', 0) : 0), p.x + cos(a) * 110, p.y + sin(a) * 70, 1, { stalk: 1, post: [p.x, p.y, 0] }, V.units); }
   V.n0 = V.units.length; return V;
 }
 // where the scouts walk to and back along the road (or, for those the road's luck put down, toward where you came from)

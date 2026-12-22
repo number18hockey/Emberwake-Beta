@@ -107,6 +107,9 @@ t.check("the village's own people show them too: the lamplighter, a stallkeeper,
 o = t.js("""(() => { const was = SETTINGS.marks, u = HU.cmd, r = []; for (const m of ['near', 'all', 'off']) { SETTINGS.marks = m; r.push([hMarkMode(), hMarkA(u.x + 20, u.y), hMarkA(u.x + 600, u.y)]); }
   SETTINGS.marks = was; const rows = settingRows(false).map(q => q.l).filter(l => l.startsWith('TOWN MARKS')); return [r, rows]; })()""")
 t.check('TOWN MARKS: NEAR shows those by you and not those far off, ALL everyone, OFF nobody; and it is in the settings', o[0] == [['near', 1, 0], ['all', 1, 1], ['off', 0, 0]] and len(o[1]) == 1, o)
+o = t.js("""(() => { const was = SETTINGS.marks, f = hMarkAt, n = {}; let k = ''; hMarkAt = function () { n[k]++; return f.apply(this, arguments); };
+  for (const m of ['', 'all', 'off']) { k = m; n[k] = 0; if (m) SETTINGS.marks = m; else delete SETTINGS.marks; for (let i = 0; i < 6; i++) { tick(); render(1); } } hMarkAt = f; SETTINGS.marks = was; return n; })()""")
+t.check('nobody wears a sign as the game starts; with TOWN MARKS: ALL everyone in sight does, and with OFF nobody', o[''] == 0 and o['all'] > 0 and o['off'] == 0, o)
 o = t.js("""(() => { const was = SETTINGS.marks; SETTINGS.marks = 'all'; TOWN.cmdv = true; for (let i = 0; i < 20; i++) { tick(); render(1); } TOWN.cmdv = false; SETTINGS.marks = was;
   const ks = ['work', 'haul', 'rest', 'idle', 'flee', 'bell', 'watch'], sizes = ks.map(k => [hMarkIc(k).width, hMarkIc(k, true).width]);
   const sd = HARMY.q.slice(0, 3).map(q => q && q.n ? hSquadDoing(q) : null); return [sizes, sd.map(d => d && d[0])]; })()""")

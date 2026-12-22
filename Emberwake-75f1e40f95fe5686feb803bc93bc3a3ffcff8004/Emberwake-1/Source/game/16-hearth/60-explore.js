@@ -165,7 +165,7 @@ function hWardenHp() { return hRareAdd('hp') + hHeirAdd('hp'); }
 function hWardenDm() { return 1 + hRareAdd('dm') + hHeirAdd('dm'); }
 function hWardenArm() { return hRareAdd('arm'); }
 function hWardenKey() { return HS && HS.mat ? Object.keys(HS.mat.made).join(',') + '|' + hHeirKey() : ''; }
-function hNightMul() { return HS ? hRareK('night') * hMoonNight() : 1; }
+function hNightMul() { return HS ? hRareK('night') * hMoonNight() * hTraitK('night') : 1; }
 function hEssExtra() { return hRareAdd('ess'); }
 
 // ---------------- THE TOWN, FINDS ----------------

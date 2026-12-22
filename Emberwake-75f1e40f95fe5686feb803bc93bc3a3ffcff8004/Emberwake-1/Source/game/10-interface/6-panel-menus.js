@@ -291,7 +291,7 @@ function pauseBody(c, x, y, w, tab, A, draw) {
       yy += 6;
     }
     if (draw) drawText(c, pauseTown() ? 'ITS LAND IS' : 'THIS WORLD IS', x, yy, '#8b8fa3'); yy += 12;
-    for (const k of WT_KEYS) { const t = TRAITS[k]; if (draw) drawText(c, t.n, x, yy, TRAIT_COL[t.g]); yy += 10; for (const l of wrapC(t.d, w - 8)) { if (draw) drawText(c, l, x + 8, yy, '#b9bdd0'); yy += 9; } yy += 3; }
+    for (const k of WT_KEYS) { const t = TRAITS[k]; if (draw) drawText(c, t.n, x, yy, TRAIT_COL[t.g]); yy += 10; for (const l of wrapC(pauseTown() ? cap1(HTRAIT_HERE[k]) + '.' : t.d, w - 8)) { if (draw) drawText(c, l, x + 8, yy, '#b9bdd0'); yy += 9; } yy += 3; }   // (in a town, what it does there: 16-hearth/90-flow.js)
     return yy - y;
   }
   const K = pauseKeys(A), kw = min(max(...K.map(k => textW(k[0]))) + 8, round(w * .34)); let yy = y;

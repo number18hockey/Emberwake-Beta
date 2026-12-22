@@ -65,6 +65,11 @@ t.check("once the kennel stands, a line says the young one can come home", r['wa
 t.js("HS.pack.food = Math.max(HS.pack.food, 12)")
 r = t.js("(() => { const N = HWD.near; hNearScan(); return { label: HWD.near && HWD.near.label, hold: HWD.near && HWD.near.hold }; })()")
 t.check("now E held takes it home, and the prompt says so: 'take %s home'" % young[1], bool(r['label']) and r['label'].startswith('take ' + young[1] + ' home') and r['hold'] > 0, r)
+# (a quiet den is a place the road goes from too, and the two are close by each other. The nearer won, so a step to the
+# wrong side of the cub and E opened the road. The road comes after whatever else there is to do there)
+r = t.js("""(id => { const u = HU.cmd, c = HBEASTS.cubs[id], a = hTravelSiteAt(HC.sites[id]), was = [u.x, u.y, c.x, c.y]; u.x = u.px = a[0]; u.y = u.py = a[1]; c.x = c.px = a[0] + 20; c.y = c.py = a[1]; hNearScan(); const l = HWD.near && HWD.near.label;
+  c.x = c.px = a[0] + 60; hNearScan(); const far = HWD.near && HWD.near.label; [u.x, u.y, c.x, c.y] = was; u.px = u.x; u.py = u.y; c.px = c.x; c.py = c.y; u.x = u.px = c.x + 4; u.y = u.py = c.y + 10; hNearScan(); return [l, far, HWD.near && HWD.near.label]; })(%d)""" % den['id'])
+t.check('with the road and the cub both in reach, E is for the cub; with the cub out of reach, for the road', all(isinstance(x, str) for x in r) and r[0].startswith('take ' + young[1] + ' home') and r[1].startswith('take the road from ') and r[2].startswith('take ' + young[1] + ' home'), r)
 t.js("(%s)(%d)" % (HOLD, 90)); t.step(4)
 r = t.js("(() => ({ n: HS.beasts.length, banner: G.banner && G.banner.text }))()")
 t.check("and it is yours ('... IS YOURS')", r['n'] == 1, r)
@@ -89,8 +94,8 @@ t.pg.evaluate(WALK, [ru['x'], ru['y'] + ru['r'] + 150, 6000]); t.step(30)
 r = t.js("""(id => { const s = HC.sites[id], V = HSITE.live[id]; if (!V) return null; for (const u of V.units) if (hAlive(u)) hHit(null, u, 9999); let i = 0; for (; i < 300 && !hLandOf(s).c; i++) tick(); return { c: hLandOf(s).c, left: hLandOf(s).left, banner: G.banner && G.banner.sub }; })(%d)""" % ru['id'])
 t.check("cleared: 'what they kept is yours to carry off'", bool(r) and r['c'] > 0 and bool(r['left']), r)
 sp = ru['sp']
-t.pg.evaluate(WALK, [sp[0] + 50, sp[1] + 30, 2000]); t.step(12)
-r = t.js("(id => { const N = HWD.near; return { label: N && N.label, mine: !!N && N.ref === HC.sites[id] }; })(%d)" % ru['id'])
+w = t.pg.evaluate(WALK, [sp[0] + 50, sp[1] + 30, 2000]); t.step(12)
+r = t.js("(id => { const N = HWD.near, u = HU.cmd; return { label: N && N.label, mine: !!N && N.ref === HC.sites[id], st: u.st, hp: u.hp | 0, at: [u.x - HC.sites[id].x | 0, u.y - HC.sites[id].y | 0], clock: +G.clock.toFixed(3), foes: HU.list.filter(q => q.team > 0 && !q.dead).map(q => q.pk || q.kind).slice(0, 6), log: TOWN.log[0] && TOWN.log[0].text }; })(%d)" % ru['id'])
 t.check('anywhere in its clearing, E searches the ruin', r['label'] == 'search the ruin' and r['mine'], r)
 t.js("(%s)(60)" % HOLD)
 r = t.js("(id => ({ pack: Object.assign({}, HS.pack), left: hLandOf(HC.sites[id]).left, lines: TOWN.log.slice(0, 3).map(l => l.text) }))(%d)" % ru['id'])

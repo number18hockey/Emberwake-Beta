@@ -100,7 +100,8 @@ function hBuildNear(put) {
   }
 }
 // round a building going up while the warden is near it: the ring their hands count inside (build.work.near past its
-// ground), gold once they stand in it; outside it, 'come closer to help' on its edge. Over everything, so the night
+// ground), gold once they stand in it; outside it, with QUEST POPUPS on, 'come closer to help' on its edge (kept plain,
+// the ring says it by itself: 63-calm.js). Over everything, so the night
 // does not hide it (52-works.js hSiteBars)
 function hHelpRing(c) {
   const u = HU.cmd, W = BALANCE_CONFIG.build.work, R = W.near + BALANCE_CONFIG.work.builders.ring; if (!u || u.dead || u.st === 'down' || TOWN.cmdv || HWD.fall) return;
@@ -112,7 +113,7 @@ function hHelpRing(c) {
       for (let x = x0 + k; x < x1 - 1; x += 6) { c.fillRect(x + o, y0 + o, 3, 1); c.fillRect(x + o, y1 + o, 3, 1); }
       for (let y = y0 + k; y < y1 - 1; y += 6) { c.fillRect(x0 + o, y + o, 1, 3); c.fillRect(x1 + o, y + o, 1, 3); }
     }
-    if (!inn) { const tx = clamp(u.x, x0 + 44, x1 - 44), ty = u.y < y0 ? y0 - 10 : u.y > y1 ? y1 + 3 : clamp(u.y - 26, y0 + 2, y1 - 10); textC(c, 'come closer to help', round(tx), round(ty), '#f4ead2', 1, textS); }
+    if (!inn && hQuestOn()) { const tx = clamp(u.x, x0 + 44, x1 - 44), ty = u.y < y0 ? y0 - 10 : u.y > y1 ? y1 + 3 : clamp(u.y - 26, y0 + 2, y1 - 10); textC(c, 'come closer to help', round(tx), round(ty), '#f4ead2', 1, textS); }
   }
 }
 

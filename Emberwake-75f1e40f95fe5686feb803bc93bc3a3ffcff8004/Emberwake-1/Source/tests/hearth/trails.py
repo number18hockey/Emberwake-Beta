@@ -5,7 +5,7 @@
 # country has moved; a trail is quicker underfoot than grass and slower than the road, and the way-finder takes it; a
 # waymark stands where trails begin and says where they lead; a trail's ground is painted its own colour; the map shows
 # them; a path is trodden from a door to the nearest road or trail, and goes when the building does; the town may build
-# on a trail; nothing of the trails is kept in the save; and the first trail underfoot is spoken of once.
+# on a trail, which then goes round what is built; nothing of the trails is kept in the save; and the first trail underfoot is spoken of once.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
@@ -137,6 +137,62 @@ r = t.js("""(() => { const C = HC, N = C.trails.find(q => q.to === 'the north wo
   for (const T of [N, S]) for (const p of T.pts) { if (!hOnClaim(p[0], p[1])) continue; TOWN.place = { k: 'house', drag: 0, x0: 0, y0: 0, moved: 0, seed: 3, g: null, pin: null, paint: 0 }; TOWN.mx = p[0]; TOWN.my = p[1] + 12; const g = hPlaceGhost(); TOWN.place = null; out.push([p, g ? g.why || '' : 'no ghost']); }
   return out; })()""")
 t.check('the town may build on a trail: on the land, a lane\'s ground is refused only for what is near it, never for the trail', len(r) > 0 and any(w == '' for p, w in r) and not any('trail' in w or 'road' in w for p, w in r), r[:6])
+
+# ---------------- and the trail goes round what is built on it ----------------
+# a camp of open sheds put down across a trail: the trail's tread is not under it, and yet runs on unbroken from the one side to the other
+r = t.js("""(() => { const put = %s, C = HC, out = [], tread = (x, y) => hMapAt(C.tr, x - C.x0, y - C.y0) < 128; let done = 0;
+  for (const to of ['the north wood', 'the south wood']) for (const T of C.trails.filter(q => q.to === to)) {
+    // (its points three pixels apart, as it lies now)
+    const P = []; for (let i = 0; i < T.pts.length - 1; i++) { const p = T.pts[i], q = T.pts[i + 1], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3)); for (let k = 0; k < n; k++) P.push([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]); }
+    for (let i = 14; i < P.length - 24; i += 4) {
+      const h = put(['lumber', P[i][0], P[i][1] + 12]); if (!h.key) continue; hBlocksBuild(); hDoorPaths(); const K = C.blocks.find(q => q.lot === h.key), b = [K.x0, K.y0, K.x1, K.y1], under = P.filter(p => p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3]), ia = P.findIndex(p => under.includes(p)), ib = P.length - 1 - P.slice().reverse().findIndex(p => under.includes(p));
+      if (under.length < 3 || ia < 10 || ib > P.length - 11) { hRaze(h.key); continue; }
+      // from some way before it (or where it begins) to some way after (or where it ends), over tread alone
+      const A = P[Math.max(0, ia - 40)], B = P[Math.min(P.length - 1, ib + 40)], seen = new Set(), key = (x, y) => x + ',' + y, q = [[Math.round(A[0] / 2), Math.round(A[1] / 2)]]; let there = false; seen.add(key(...q[0]));
+      while (q.length && !there) { const [x, y] = q.pop(); if (Math.hypot(x * 2 - B[0], y * 2 - B[1]) < 4) there = true; for (const [i2, j2] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + i2, Y = y + j2, k = key(X, Y); if (seen.has(k) || Math.hypot(X * 2 - A[0], Y * 2 - A[1]) > 300 || !tread(X * 2, Y * 2)) continue; if (X * 2 > b[0] && X * 2 < b[2] && Y * 2 > b[1] && Y * 2 < b[3]) continue; seen.add(k); q.push([X, Y]); } }
+      let shown = 0; for (let y = b[1] + 2; y < b[3] - 1; y += 2) for (let x = b[0] + 2; x < b[2] - 1; x += 2) if (tread(x, y)) shown++;
+      const o = { to, key: h.key, at: [h.x, h.y], under: under.length, shown, there, wood: [...seen].filter(k => { const [x, y] = k.split(',').map(Number), shut = (u, v) => { const g = C.k[hTileOf(u, v)]; return g === HK.wood || g === HK.water || g === HK.rock; }; return shut(x * 2, y * 2) && [[-6, 0], [6, 0], [0, -6], [0, 6]].every(d => shut(x * 2 + d[0], y * 2 + d[1])); }).length, quick: C.tk[hTileOf(A[0], A[1])] === 2 }; out.push(o); if (!window.__keep) window.__keep = h.key; else hRaze(h.key); done++; break;
+    }
+  }
+  return out; })()""" % PUT)
+t.check('a trail with a camp put down across it does not run on under its sheds', len(r) > 0 and all(q['shown'] == 0 for q in r), r)
+t.check('...it goes round, unbroken, over open ground', len(r) > 0 and all(q['there'] and q['wood'] == 0 for q in r), r)
+if r:
+    t.step(8)
+    t.js("(() => { const L = HS.lots[__keep], c = HU.cmd; c.x = c.px = L.x + 60; c.y = c.py = L.y + 30; TOWN.snap = 1; return 1; })()")
+    t.step(4)
+    t.shot('hearth_trails_round.png')
+    t.js("hRaze(__keep); 1")
+    t.step(8)
+    d3 = t.js("(() => { const C = HC; let diff = 0, tiles = 0; for (let o = 0; o < C.tr.length; o++) if (C.tr[o] !== C.tr0[o]) diff++; for (let o = 0; o < C.tk.length; o++) if (C.tk[o] !== C.tk0[o]) tiles++; return { diff, tiles }; })()")
+    t.check('and when the camp is taken down the trail runs where it ran', d3 == {'diff': 0, 'tiles': 0}, d3)
+
+# ---------------- a waymark built over ----------------
+r = t.js("""(() => { const put = PUT, C = HC, seen = b => hThings(Math.floor((b[1] - C.x0) / 256), Math.floor((b[0] - C.y0) / 256)).includes(b), tip = b => !!hTrailTipAt(b[1], b[0] - 6);
+  for (const b of C.wmarks) { if (!hOnClaim(b[1], b[0])) continue; for (const r of HCOST) HS.stock[r] = 999; for (const [dx, dy] of [[0, 6], [0, 14], [-12, 10], [12, 10], [-24, 14], [24, 14]]) { const was = [seen(b), tip(b)], h = put(['lumber', b[1] + dx, b[0] + dy]); if (!h.key) continue; hBlocksBuild(); hDoorPaths(); const under = hUnderLot(b[1], b[0]), now = [seen(b), tip(b)]; hRaze(h.key); hBlocksBuild(); hDoorPaths(); if (under) return { was, now, after: [seen(b), tip(b)] }; } }
+  return null; })()""".replace('PUT', PUT, 1))
+t.check('a waymark with a building put down on it is not seen under it, nor does it speak, and is there again when the building is gone', r == {'was': [True, True], 'now': [False, False], 'after': [True, True]}, r)
+
+# ---------------- and nothing is left hanging ----------------
+# a row of buildings put down along the walk round the town and the lanes: wherever a trail begins (on a road, or where
+# it forks from another), the tread there still joins a road or another trail; and no tread shows under a building
+t.pg.evaluate(NEW, 19); t.step(2); t.js("for (const r of HCOST) HS.stock[r] = 999; HS.fire = 3; HS.fuel = 1; 1"); t.step(8)
+r = t.js("""(() => { const put = PUT, C = HC, T = BALANCE_CONFIG.trails, keys = [], kinds = ['lumber', 'mason', 'store', 'house', 'sawmill', 'well'], used = {};
+  C.trails.forEach((q, i) => { if (q.to !== 'the walk round the town' && !/wood$/.test(q.to)) return; q.pts.forEach((p, k) => { if (k < 2 || k > q.pts.length - 3 || k % 2 || !hOnClaim(p[0], p[1]) || (used[i] || 0) >= 3) return; for (const r of HCOST) HS.stock[r] = 999; const h = put([kinds[keys.length % kinds.length], p[0], p[1] + 14]); if (h.key) { keys.push(h.key); used[i] = (used[i] || 0) + 1; } }); });
+  hBlocksBuild(); hDoorPaths();
+  const box = k => { const B = C.blocks.find(q => q.lot === k); return B ? [B.x0, B.y0, B.x1, B.y1] : hLotBox(k); }, tread = (x, y) => hMapAt(C.tr, x - C.x0, y - C.y0) < 128, under = (x, y, m) => keys.some(k => { const b = box(k); return x > b[0] - m && x < b[2] + m && y > b[1] - m && y < b[3] + m; }), road = (x, y) => C.k[hTileOf(x, y)] === HK.road;
+  let shown = 0; for (const k of keys) { const b = box(k); for (let y = b[1] + 4; y < b[3] - 5; y += 2) for (let x = b[0] + 6; x < b[2] - 5; x += 2) if (tread(x, y)) shown++; }
+  // (from the first of a trail's points that is still trodden and clear of every building, over tread alone, to a road, or to another trail's start: how far it runs)
+  const loose = []; let looked = 0;
+  C.trails.forEach((q, i) => { const p = q.pts.find(p => tread(p[0], p[1]) && !under(p[0], p[1], 6)); if (!p || hypot(p[0] - q.pts[0][0], p[1] - q.pts[0][1]) > 120 || !keys.some(k => { const b = hLotBox(k); return abs(p[0] - (b[0] + b[2]) / 2) < 130 && abs(p[1] - b[3]) < 130; })) return; looked++;
+    const seen = new Set(), qu = [[round(p[0] / 2), round(p[1] / 2)]]; let there = false; seen.add(qu[0].join());
+    while (qu.length && !there && seen.size < 60000) { const [x, y] = qu.pop(); if (road(x * 2, y * 2)) there = true; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + u, Y = y + v, k = X + ',' + Y; if (seen.has(k) || !(tread(X * 2, Y * 2) || road(X * 2, Y * 2))) continue; seen.add(k); qu.push([X, Y]); } }
+    if (!there) loose.push([i, q.to, p, seen.size]); });
+  return { n: keys.length, shown, looked, loose }; })()""".replace('PUT', PUT, 1))
+t.check('a row of buildings along the trails: no tread shows under any of them', r['n'] >= 6 and r['shown'] == 0, r)
+t.check('...and every trail that begins near them can still be walked to from the road', r['looked'] >= 6 and r['loose'] == [], r)
+t.js("(() => { const b = hLotBox(Object.keys(HS.lots).filter(k => k[0] === 'b')[1]), c = HU.cmd; c.x = c.px = b[0] + 60; c.y = c.py = b[3] + 30; TOWN.snap = 1; return 1; })()"); t.step(8)
+t.shot('hearth_trails_row.png')
 
 # ---------------- nothing of them is kept ----------------
 r = t.js("""(() => { const sig = JSON.stringify(HC.trails), d = hearthSave(), txt = typeof d === 'string' ? d : JSON.stringify(d); hearthLoad(typeof d === 'string' ? JSON.parse(d) : d); HC.key = null; hearthBegin(false); return { kept: /wmark|trails"/.test(txt), same: JSON.stringify(HC.trails) === sig, n: HC.trails.length }; })()""")

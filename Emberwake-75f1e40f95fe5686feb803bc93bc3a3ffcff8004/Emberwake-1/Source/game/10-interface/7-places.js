@@ -331,7 +331,7 @@ function forgeLand(c, x, y, w) {
   kbutton(c, x + w - rw, y + 10 - (S.bh - S.fh) / 2, rw, 'ROLL', forgeRoll, { hint: 'Another land, said in words.' + kb(' (R)', '') });
   const ly = y + (KIT.T ? 34 : 28), L = forgeLandNames(w);
   if (g > 0 && L.length) { c.fillStyle = rgbaHex(KIT.col, .22 * g); c.fillRect(x - 3, ly - 2, w + 6, L.length * 9 + 3); }
-  L.forEach((row, j) => row.forEach(([k, dx]) => { const t = TRAITS[k], tx = x + dx, ty = ly + j * 9; drawText(c, t.n, tx, ty, TRAIT_COL[t.g]); if (kin(tx, ty - 1, textW(t.n), 9)) khint(t.n + ': ' + t.d + '.'); }));
+  L.forEach((row, j) => row.forEach(([k, dx]) => { const t = TRAITS[k], tx = x + dx, ty = ly + j * 9; drawText(c, t.n, tx, ty, TRAIT_COL[t.g]); if (kin(tx, ty - 1, textW(t.n), 9)) khint(t.n + ': ' + HTRAIT_HERE[k] + '.'); }));
 }
 function drawCreate(c) {
   menuBackdrop(c, 'create'); kview('create');

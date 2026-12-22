@@ -224,7 +224,7 @@ A plan is for the building, not its levels: once you can build a saw pit you can
 - **With all hands at it**, a level takes from four seconds (a tent) to forty or so (the great halls and the high levels). One pair of hands alone takes about three times as long, and you alone about twice as long.
 - **At night,** the town builds on at half pace where a lamp lights the ground: by the hearth, by a lit street lamp, or by a lantern, border brazier or wayfire you put up. A blueprint with no lamp near it says *waits for daylight*, and waits for you or the dawn. If one has waited long for want of hands, you are told so.
 - **Two at once.** The first two buildings of the queue go up together, each with its share of the town's idle hands; the rest wait their turn, and keep their trees until then. **TOWN > GOING UP** lists them all in the order they go up: **SOONER** and **LATER** move one along the line (a building's card has **SOONER** too, and BUILD's GOING UP strip a **REORDER**).
-- **Your hands at any of them**, waiting or not: walk up to one and a dashed ring shows where you must stand, gold once you are in it; just outside it the prompt says *come closer to help*. Hold **E** in the ring to work faster.
+- **Your hands at any of them**, waiting or not: walk up to one and a dashed ring shows where you must stand, gold once you are in it; just outside it, with **QUEST POPUPS** on, a line says *come closer to help*. Hold **E** in the ring to work faster.
 
 ![Night: a blueprint by the street lamps goes up by their light, and one in the dark says it waits for daylight](pictures/hearth_builders_night.jpg)
 
@@ -304,7 +304,7 @@ A workshop takes what it works straight from the store as it goes, as long as it
 - **Bundles you can see.** A woodcutter fells a tree, comes back to the camp and carries a bundle of five or six logs to the store; from a camp of two, one comes in about every quarter of a minute, each with a pop over the one who puts it down, naming them and the yard. Two hands share what the yard has made between them.
 - **While you were out.** Away past the town's land for a while (about a twelfth of a day), the feed says what the yards brought in when you come home: *While you were out: the woodcutters' camp brought in 31 wood.*
 - **Wood near home.** A couple of logs and a stone always lie within about 400 px of the town's edge. Taken to the last piece, by day more come down or show through on open grass there; they are kept with the town. A log taken near home lies there again in a day and a half (the far woods: three days).
-- **The land's own ways.** Every world has three traits. Once the fire is lit the feed says them, and what any of them does to the town (*This land is CRAGGED, BARREN, STORM-WRACKED. BARREN: little grows here: fields matter*). They stand on the hearth's card as **LAND**, and pointing at the row (or at the fire in the top bar) says what each does: on a **barren** world berries give half; in **old growth** a log gives one more; on a **bountiful** one berries give half again.
+- **The land's own ways.** Every world has three names: one for its ground, one for what lives on it, one for its sky. Once the fire is lit the feed says them, and what one of them means for the town (*This land is CRAGGED, BARREN, STORM-WRACKED. BARREN: little grows here: fields matter*). They stand on the hearth's card as **LAND**, and pointing at the row (or at the fire in the top bar) says what each does. The whole list is under *The land's three names*.
 - **Staples at the market.** Once the realm opens, its market always has a lot of 20 wood, 20 food and 20 stone at the realm's price, laid fresh each realm day, whatever else is on offer: **R**, then **MARKET**, then **BUY**. The cart brings it in a little later.
 - **A hound hunts.** A hound at your heel runs down game that comes within about 240 px of you, at a run, and never more than about 360 px from you. Once at its heels it has it by the leg, and what it kills is food: in your pack if you are by, else carried home (*Rook runs down a stag*). Then it comes back to heel.
 
@@ -483,7 +483,7 @@ One keeps each; a tavern or an apothecary of the third level takes two, and so d
 
 - A small sign over a head says what they are about: a **hammer** at work (or on the way to it), a **sack** carrying, a **moon** at rest (home for the night, by the fire, at supper, at the tavern or the stalls, in talk), a **question** with no trade and nothing to do, a red badge with a **!** running for cover, a **bell** for whoever rings it. A squad walking its beat has a **shield** over its first man, and so do the night watch on his round and a watchman at his tower. Someone at a post has the **hammer** of work.
 - The village's own people show them too: the lamplighter, the innkeeper and the stallkeepers at work, the carter with his load. The children at play show none, until they run. A few standing together at the same thing share one sign.
-- **TOWN MARKS** in the settings: **NEAR** (as it starts) shows the signs of those a few steps from you, and everyone's while you look over the whole field (see *The command view*) or the bell has rung. **ALL** shows everyone's, and **OFF** none.
+- **TOWN MARKS** in the settings (the menu's **SETTINGS** tab) says who shows one. **OFF**, as the game starts: nobody. **NEAR**: those a few steps from you, and everyone while you look over the whole field (see *The command view*) or the bell has rung. **ALL**: everyone.
 - Point at someone and the tip has the same sign beside what they are doing. Point at a soldier of a posted squad and it says what his squad is about.
 
 ![The town at work, with its signs (TOWN MARKS: ALL)](pictures/hearth_work.jpg)
@@ -498,7 +498,7 @@ A town is more than its buildings, and the rest of it grows with the fire too.
 - **Who lives in it.** **Children** play in the street by day, tag and other games: one for every level a home has past a hide tent, six at most. They run home when raiders come, and go in when the light starts to go. **Stallkeepers** keep the stalls in market hours. Once there is a watchtower or a wall, **the watch** walks the street from end to end all night. When goods come in off the realm's roads (from its market, or a hearth's wares), **a carter** pushes them up the street to the store.
 - **Your people at their ease.** Those with no work just now are not left standing about. Two who meet stop to talk; some go and look over the stalls; they wave as you go by. Late in the day they drift to the fire and the benches, to sit and warm their hands. When a building is finished whoever is near turns to cheer it, and when the fire is raised the town holds a festival: bunting, sparks off the hearth, and everyone with nothing to do dancing round it.
 - **Trails.** The road is no longer the only way to go. A **lane** leaves it to the north on one side of the hearth and another to the south on the other, and from the end of each a **walk goes round the town** behind the houses and comes back to the road on the far side: so there is a way round the town on either hand as well as the road through it. From the road, the lanes and each other, **trails branch off** to what is worth walking to in the home vale: the sanctuary's places, the old places, a glade, fallen timber, loose stone, a berry thicket, an old wreck. A few more close a loop, so there are two ways to most of them. A trail is narrower than the road and sandier, with a trodden rim and pale stones along it, and it cuts an open way through the wood: no tree stands on it. Feet are a little quicker on a trail than on grass (the road is quicker still). A **waymark** stands where trails begin: point at it and it says where they lead. On the map (**M**) they are the thin broken lines; the roads are the solid ones.
-- **Paths to the doors.** Every building you put down off the road gets a path trodden from its door to the nearest road, trail or other path, round whatever stands in the way. It is laid when the building stands and goes when the building does. You may build on a trail: the building covers it, and the paths find another way.
+- **Paths to the doors.** Every building you put down off the road gets a path trodden from its door to the nearest road, trail or other path, round whatever stands in the way. It is laid when the building stands and goes when the building does. You may build on a trail: the trail then goes round what you built, by the shorter side, the way feet would wear it, and back to its old line if the building comes down.
 - **Room to breathe.** The ground is plain: soft patches of green with few specks or flowers. The wood stands well back from the street, and little is scattered on the grass around the town. A building of three squares or more keeps one empty square between itself and the building beside it; so does a small one put next to a big one. Two small buildings may stand side by side, and decorations and fences keep no gap. The street has a lamp at every second gap with a garden tree between.
 - **Bridges.** Where the roads cross a river or a mere, a bridge of planks with posts along its rails and a lantern at each corner, lit at dusk.
 - **E** beside any of them talks to them. At the notice board **E** reads it (the realm's talk), and at an open stall it looks over the stall (the realm's market).
@@ -761,9 +761,44 @@ The land itself is grander than it was: three rivers cross it, with stone bridge
 
 A place you have cleared stays quiet for some days, and then somebody or something moves in again. Walk into one with your squads at your heel, or send a squad without you from the war table.
 
+### The land's three names
+
+The words a land grows from (**THE LAND**, when you forge a world) give it three names. Each does a little of what it says, and nothing you have to mind.
+
+| Its ground | |
+| --- | --- |
+| **CRAGGED** | good stone: one more from each you break by hand |
+| **GENTLE** | easy ground: fields give a tenth more |
+| **HOLLOW** | barrows and old mines go deep, and hold a quarter more |
+| **RICH VEINS** | the ore lies thick: one more from each you dig by hand |
+| **DROWNED** | rain comes twice as readily |
+| **LONG WINTER** | what falls here falls as snow, and not in the north alone |
+| **SCORCHED** | it hardly ever rains |
+| **SKY-TORN** | clear air: little fog, and the map opens a fifth further round you |
+
+| What lives on it | |
+| --- | --- |
+| **OLD GROWTH** | one more wood from each log you take, and berries give half again |
+| **BARREN** | berries give half: fields matter |
+| **FERAL** | one more wolf in every pack, past the home vale |
+| **QUIET DAYS** | half the trouble by day, and by night something has your scent sooner |
+| **SHIELD-BEARERS** | outlaws who would carry a club carry a shield, past the home vale |
+| **ELDER BEASTS** | beasts grow bigger, and give one more food |
+| **BOUNTIFUL** | berries give half again |
+
+| Its sky | |
+| --- | --- |
+| **LONG NIGHTS** | the night lasts half again as long |
+| **LONG DAYS** | the sun lingers, and nights are short |
+| **STORM-WRACKED** | storms come twice as readily, from the second day |
+| **STARLIT** | nights are a little brighter, with stars in still water |
+| **TWIN MOONS** | two moons: the night is never quite dark |
+| **EMBER SKIES** | red dawns, red dusks, and sparks on the air |
+| **MISTBOUND** | a thin mist lies on the land for a while after first light |
+
 ### The weather
 
-Every few minutes the sky changes, slowly, by the land you are in: clear, rain, fog or a thunderstorm, and snow in the cold north. Nothing arrives out of nowhere.
+Every few minutes the sky changes, slowly, by the land you are in: clear, rain, fog or a thunderstorm, and snow in the cold north. Nothing arrives out of nowhere. (Some lands have more of one than of another: see their names above.)
 
 - **Rain** falls in streaks, and the world is a little soft behind it.
 - **Fog** greys everything, you too, thicker in the marshes.
@@ -778,7 +813,7 @@ Lakes lie about the country (in a world begun now). You can wade in. In deep wat
 
 ### Grass, birds and berries
 
-Tall grass, flowers, ferns and reeds rustle and lie flat as you walk through them, and stand up again a few minutes later. Now and then a flock of birds goes over. Small birds come down by day where it is quiet, a robin or a sparrow in the vale and other kinds further out, and go up as you walk at them. Still water has its rings and now and then a fish. A berry bush shows what is left on it, and stands bare once picked. Ore wants a pickaxe: iron tools from the forge. Deer, hares and foxes are quick, but they can be caught, and fall to a few blows.
+Tall grass, flowers, ferns and reeds rustle and lie flat as you walk through them, and stand up again a few minutes later. Now and then a flock of birds goes over. Small birds come down by day where it is quiet, a robin or a sparrow in the vale and other kinds further out, and go up as you walk at them. Still water has its rings and now and then a fish, and on a clear night the moon. A berry bush shows what is left on it, and stands bare once picked. Ore wants a pickaxe: iron tools from the forge. Deer, hares and foxes are quick, but they can be caught, and fall to a few blows.
 
 ### What walks out there
 
@@ -1335,7 +1370,7 @@ The whole of it works under a finger, held either way up.
 - **SOUND**: every sound of the game, on or off.
 - **VOLUME**: how loud, from 0 to 100%. Press along the bar, or hold and draw along it.
 - **DIFFICULTY**: how hard the country is (see *How hard*). In a town it is that town's, and a change holds from then on; on the title it is the next town's.
-- **TOWN MARKS**: the signs over your people. **NEAR**: those by you, and everyone's while you look over the whole field. **ALL**: everyone's. **OFF**: none.
+- **TOWN MARKS**: the small signs over your people that say what each is about (see *At a glance*). **OFF**, as the game starts: none. **NEAR**: those by you, and everyone's while you look over the whole field. **ALL**: everyone's.
 - **TEXT AND UI SIZE**: how big every word and button is drawn. **LARGE**: bigger, and less fits on the screen. **SMALL**: smaller, and more fits.
 - **EFFECTS**: **FULL**: mist and ash on the air, small birds and butterflies, and a glow about lit windows. **PLAIN**: none of them, for a slow machine.
 - **SCREEN MOTION**: **CALM** shakes the screen less, leaves out the moment's stop when a heavy blow lands, and keeps the red edge of a bad wound still.

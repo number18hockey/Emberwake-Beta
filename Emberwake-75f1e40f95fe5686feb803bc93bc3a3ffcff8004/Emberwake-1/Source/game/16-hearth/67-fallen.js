@@ -12,7 +12,7 @@ function hGraveAt(i) {
   return [round(B[0] + 5 + col * 8), round(B[1] - 7 - row * 8)];
 }
 function hGravesDraw(c, al) {
-  const S = HS; if (!S || !S.fallen || !S.fallen.length || hMarkMode() === 'off') return; const n = min(S.fallen.length, 30), vl = TOWN.vl - 10, vt = TOWN.vt - 10, vr = TOWN.vl + TOWN.vw + 10, vb = TOWN.vt + TOWN.vh + 10;
+  const S = HS; if (!S || !S.fallen || !S.fallen.length) return; const n = min(S.fallen.length, 30), vl = TOWN.vl - 10, vt = TOWN.vt - 10, vr = TOWN.vl + TOWN.vw + 10, vb = TOWN.vt + TOWN.vh + 10;
   c.globalAlpha = .9;   // (not al: that is the step between two ticks, and the stones flickered with it)
   for (let i = 0; i < n; i++) { const [x, y] = hGraveAt(i); if (x < vl || x > vr || y < vt || y > vb) continue; c.fillStyle = '#4a4650'; c.fillRect(x - 1, y - 6, 2, 7); c.fillRect(x - 3, y - 4, 6, 1); c.fillStyle = '#9a9cae'; c.fillRect(x - 1, y - 6, 1, 1); c.fillRect(x - 3, y - 4, 1, 1); if (i === n - 1 && S.fallen.length) { c.fillStyle = '#6b5a3a'; c.fillRect(x - 4, y + 1, 8, 1); } }
   c.globalAlpha = 1;

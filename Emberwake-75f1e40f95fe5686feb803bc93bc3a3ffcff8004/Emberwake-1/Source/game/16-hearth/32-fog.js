@@ -50,7 +50,7 @@ function hFogSeen(x, y) { const F = HFOG, C = HC; if (!hFogOn()) return true; co
 // a tick of it (28-witch.js asks): around you, every quarter of a second; around your soldiers, every second
 function hFogTick() {
   const F = HFOG, c = HU.cmd; if (!hFogOn()) { if (HC.k && HS && HS.witch) hFogBegin(); return; } if (!c || HU.t % 15) return;
-  hFogReveal(c.x, c.y, max(HWITCH.night > HU.t ? 440 : 300, HWD.perk.see ? 520 : 0));   // (a hawk at heel sees further than you)
+  hFogReveal(c.x, c.y, max(HWITCH.night > HU.t ? 440 : 300, HWD.perk.see ? 520 : 0) * hTraitK('see'));   // (a hawk at heel sees further than you)
   if (HU.t % 60 === 0) for (const u of HU.list) if (u.team === 0 && u !== c && !u.dead && !u.gone && u.a) hFogReveal(u.x, u.y, 170);
 }
 // the fog's picture: a pixel for each square, softened at its edges, and laid over the world smoothed out

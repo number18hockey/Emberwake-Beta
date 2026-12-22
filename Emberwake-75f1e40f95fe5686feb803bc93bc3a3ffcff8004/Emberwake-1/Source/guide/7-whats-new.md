@@ -2,6 +2,18 @@
 
 Newest first.
 
+## The land is what its names say
+
+- **Three names, all of them true.** Every world has three names: **CRAGGED**, **FERAL**, **TWIN MOONS** and so on. There are twenty-two, and most of them did nothing in a town. Now each does a little of what it says: stone gives more where the land is cragged, wolves run in bigger packs where it is feral, rain falls as snow where the winter is long, mist lies at dawn where it is mistbound. The whole list is in *The Hearth*, under *The land's three names*.
+- **Footpaths go round what you build.** Put a house on a trail and the trail bends round it, the way feet would wear it. Take the house down and it goes back. Before, the trail ran on under the walls.
+- **The moon lies in still water** on a clear night.
+- **No more ruled lines on the ground.** The floor of the wood and the town's own grass end softly now.
+- **In a friend's town** the land has the same ways for both of you. Before, a friend's game was never told them.
+- **A beaten pack gets away.** In a bay of rock or water, wolves that had had enough ran to and fro for as long as you stood there. Now they find the way out past you, and are gone.
+- **E goes to what matters.** Beside a wolf cub that could come home with you, **E** no longer takes the road away from the den instead.
+- **TOWN MARKS works again**: **NEAR** or **ALL** puts the small signs back over your people's heads. It is off as the game starts.
+- **Nothing is written beside a building going up** any more. The dashed ring that shows where to stand is still there.
+
 ## Small things that mind you
 
 Nothing here asks anything of you. It is only there to be come upon.

@@ -65,6 +65,7 @@ function hWorkK(L) {
   if (hTech('tools')) k *= 1.2;
   k *= L.vk || 1;   // (how content its hands are at home, and their turns of mind: 55-homes.js)
   k = min(k, hun * BALANCE_CONFIG.econ.yieldMost);   // (all the arts and tools together, at most: BALANCE_CONFIG.econ)
+  if (L.k === 'farm') k *= hTraitK('field');   // (and the land itself: 90-flow.js)
   const m = hRecipe(L); if (m && m.k) k *= m.k;
   return k;
 }

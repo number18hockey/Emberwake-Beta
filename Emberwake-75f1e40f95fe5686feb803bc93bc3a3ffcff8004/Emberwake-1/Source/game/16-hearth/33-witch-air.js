@@ -51,7 +51,7 @@ function hAirStep(L, T, Rt, B, t) {
     else if (b === 'ash' && A.n[1] < HAIR_MAX[1] && r < .9) hAirMake(1, x, y);
     else if (nk > .45 && A.n[2] < HAIR_MAX[2] && (b === 'wood' || b === 'vale' || b === 'moor') && k !== HK.rock && r < .6) hAirMake(2, x, y);
     if (nk > .4 && b === 'fen' && A.n[3] < HAIR_MAX[3] && (k === HK.marsh || k === HK.grass) && Math.random() < .03) hAirMake(3, x, y);
-    if (b === 'ash' && A.n[4] < HAIR_MAX[4] && Math.random() < .05) hAirMake(4, x, y);
+    if ((b === 'ash' || hDuskRed() > .06) && A.n[4] < HAIR_MAX[4] && Math.random() < .05) hAirMake(4, x, y);   // (and on the wind of a red dusk: 62-endgame.js)
   }
   const keep = [];
   for (const m of A.m) {

@@ -231,7 +231,8 @@ async def main():
           const at = d => { const x = G.p.x + 3 + d * T, tx = floor(x / T); return hidByDark(x, (heights[tx] - 1) * T); };
           const out = { in11: [at(-11), at(11)], out22: [at(-22), at(22)] }; inv.fill(null); G.clock = .3; return out; })()""")
     check('9 a torch far out shows what stands on the ground 11 tiles each way, and not 22', r == {'in11': [False, False], 'out22': [True, True]}, r)
-    r = await h.ev("(() => { const out = {}; const keep = SETTINGS.diff; for (const d of ['easy', 'normal', 'hard']) { SETTINGS.diff = d; worldsNew(); out[d] = DARK_N[FORM.dark]; } SETTINGS.diff = keep; G.state = 'play'; return out; })()")
+    # (the form for a new world no longer asks THE DARK: a town never reads it. What the earlier game's own form starts it at)
+    r = await h.ev("(() => { const out = {}; const keep = SETTINGS.diff; for (const d of ['easy', 'normal', 'hard']) { SETTINGS.diff = d; out[d] = DARK_N[darkPre()]; } SETTINGS.diff = keep; return out; })()")
     check('9 THE DARK starts at TRUE, or at CRUEL for a HARD player', r == {'easy': 'TRUE', 'normal': 'TRUE', 'hard': 'CRUEL'}, r)
     # 10. reading pays
     r = await h.ev("""(() => { G.boss = null; G.seal = null; goto0(SHRINE_X - 6); G.enemies.length = 0; spawnBoss(); const b = G.boss, p = G.p, gy = b.gy; b.invuln = false; b.cd = 1e9; b.rockT = 1e9;
