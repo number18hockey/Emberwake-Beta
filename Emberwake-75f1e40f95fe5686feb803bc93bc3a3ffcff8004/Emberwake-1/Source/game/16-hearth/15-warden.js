@@ -109,7 +109,7 @@ function hCmdBrain(u) {
   if (free) { if (mobileDevice) { const f = HWD.danger ? hFoeNear(u, 70) : null; if (f) u.aim = atan2(f.y - u.y, f.x - u.x); else if (mv) u.aim = atan2(ky, kx); } else u.aim = atan2(TOWN.my - (u.y - 9), TOWN.mx - u.x); }
   // the guard: up while the button is held. Out of breath it still goes up, weak (3.2: it lets more through and parries
   // nothing, 12-units.js hHit), and nothing stuns you for it
-  const g = canFight && free && !wheel && mouse.r && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; hBreathOut(u); } else u.guard = 0;
+  const g = canFight && free && !wheel && mouse.r && u.st !== 'wind' && u.st !== 'stun'; if (g) { if (!u.guard) sfx('guard', 200); u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; hBreathOut(u); } else u.guard = 0;
   if (mv && (keys.ShiftLeft || keys.ShiftRight) && u.stam <= 4) HFEEL.noBreath = G.time;   // (no breath left to run on: the bar says so)
   if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = u.guard ? .42 : run ? 1.32 * hWearyK('run') : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
   if (HSWIM.in) { u.guard = 0; HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }   // (swimming: nothing in hand, nothing but keeping afloat. 66-lands.js)

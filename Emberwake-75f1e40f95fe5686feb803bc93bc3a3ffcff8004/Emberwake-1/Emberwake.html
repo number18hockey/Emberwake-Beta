@@ -1402,6 +1402,24 @@ const BALANCE_CONFIG = {
     lights: 72,   // the most lights cut out of the night in one frame: past it, those furthest from the middle of the view wait
     fx: 160   // the most sparks, puffs and flashes alive at once (it was 160, written into hFx)
   },
+  // ---- the small life that minds you, and the small sounds (16-hearth/97-small.js) ----
+  // Seen and heard, and nothing else: it gives nothing, takes nothing, and is left out by EFFECTS: PLAIN and FPS MODE.
+  tiny: {
+    birds: 5,           // the most small birds about at once, in sight (crows before a raid are not counted)
+    flock: [1, 3],      // how many come down together
+    every: 260,         // ticks between a few coming down and the next few, while there is room for more
+    room: 90,           // world pixels: they come down only where nobody stands nearer than this
+    scare: 46,          // ...and go up when somebody walks this near (someone running, half as far again)
+    stay: [700, 1600],  // ticks one stays down, if nobody puts it up
+    again: .55,         // the share of those put up that come down again a little further on
+    crows: [4, 6],      // how many go up on the side a raid is coming from, as its horn sounds
+    flies: 2,           // the most butterflies in sight at once
+    rings: 4,           // the most rings on still water in sight at once...
+    rain: 12,           // ...and while it rains
+    fish: .14,          // the share of the rings that are a fish's
+    hens: 22,           // world pixels: how near someone running has to come before a hen runs
+    cock: 520           // world pixels: how far from the hens a cock is heard at dawn
+  },
   // ---- worn words: what the old things of the country still say (16-hearth/97-worn.js) ----
   // Never told: no banner, no toast, no line of news, nothing kept. A warden who stands by an old thing with nothing
   // else going on sees a few faint words come up over it, and go again.
@@ -32334,7 +32352,7 @@ const hPotMax = () => HPOT_MAX * hTreePotN();   // (two to a firing: 46-trees.js
 // (8.3: what it is short of, with numbers: 'needs 4 food, you have 3')
 const hSalveCost = () => { const c = HGEAR_SALVE.c.slice(); while (c.length < HCOST.length) c.push(0); c[HCOST.indexOf('food')] = hSalveFood(); return c; };
 function hSalveWhy() { const S = HS; return S.gear.salve >= hSalveMax() ? 'you carry all you can' : hLackSay(hSalveCost()); }
-function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } hPay(HGEAR_SALVE.c, 'a salve'); S.stock.food = max(0, S.stock.food - hSalveFood()); hGoalSpent(hC({ food: hSalveFood() }), 'a salve'); S.gear.salve++; S.told.salve1 = 1; hCraftDid('salve', 1); sfx('craft', 0); hSay('A salve, boiled down over the fire. You carry ' + S.gear.salve + '.', '#7ddc6f'); G.dirty = true; }   // (5.15, 5.18: BOIL A SALVE is done, and the food it took is told of: 93-goals.js)
+function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } hPay(HGEAR_SALVE.c, 'a salve'); S.stock.food = max(0, S.stock.food - hSalveFood()); hGoalSpent(hC({ food: hSalveFood() }), 'a salve'); S.gear.salve++; S.told.salve1 = 1; hCraftDid('salve', 1); sfx('boil', 0); hTinySteam(); hSay('A salve, boiled down over the fire. You carry ' + S.gear.salve + '.', '#7ddc6f'); G.dirty = true; }   // (5.15, 5.18: BOIL A SALVE is done, and the food it took is told of: 93-goals.js)
 
 
 // ============================================================
@@ -33644,7 +33662,7 @@ function hearthRenderOver(al) {
   const shx = shk > .3 ? round((Math.random() - .5) * shk) / Z : 0, shy = shk > .3 ? round((Math.random() - .5) * shk) / Z : 0;
   ctx.setTransform(Z, 0, 0, Z, -(left + shx) * Z, -(top + shy) * Z); wctx = ctx;
   hGroundDraw(ctx, left, top, vw, vh); hVilGround(ctx, left, top, vw, vh); hWearDraw(ctx); hConGround(ctx);   // (and the paths worn by feet: 47-freeform.js; the bare earth of building sites, and rubble: 59-construct.js)
-  hMarksDraw(ctx, al);
+  hMarksDraw(ctx, al); hTinyGround(ctx);   // (small birds on the ground, butterflies, rings on the water: 97-small.js)
   // everything that stands, back to front
   const list = [], lights = [], shine = [], x0 = left - 70, x1 = left + vw + 70, y0 = top - 12, y1 = top + vh + 76;
   if (x1 > mid - 900 && x0 < mid + 900 && y1 > -60 && y0 < 380) hTownList(list, lights, shine, x0, x1);
@@ -33882,7 +33900,7 @@ function hCmdBrain(u) {
   if (free) { if (mobileDevice) { const f = HWD.danger ? hFoeNear(u, 70) : null; if (f) u.aim = atan2(f.y - u.y, f.x - u.x); else if (mv) u.aim = atan2(ky, kx); } else u.aim = atan2(TOWN.my - (u.y - 9), TOWN.mx - u.x); }
   // the guard: up while the button is held. Out of breath it still goes up, weak (3.2: it lets more through and parries
   // nothing, 12-units.js hHit), and nothing stuns you for it
-  const g = canFight && free && !wheel && mouse.r && u.st !== 'wind' && u.st !== 'stun'; if (g) { u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; hBreathOut(u); } else u.guard = 0;
+  const g = canFight && free && !wheel && mouse.r && u.st !== 'wind' && u.st !== 'stun'; if (g) { if (!u.guard) sfx('guard', 200); u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; hBreathOut(u); } else u.guard = 0;
   if (mv && (keys.ShiftLeft || keys.ShiftRight) && u.stam <= 4) HFEEL.noBreath = G.time;   // (no breath left to run on: the bar says so)
   if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = u.guard ? .42 : run ? 1.32 * hWearyK('run') : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
   if (HSWIM.in) { u.guard = 0; HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }   // (swimming: nothing in hand, nothing but keeping afloat. 66-lands.js)
@@ -37282,7 +37300,7 @@ const HVKID = ['Pip', 'Tilly', 'Bram', 'Nessa', 'Cobb', 'Lark', 'Wynn', 'Dilly']
 const HVTALK = {
   kid: ['Tag! You are it!', 'We are playing wardens and raiders. I am the warden.', 'Is it true the fire can be seen from the whole country?', 'My mother says the lamps keep the dark out. I am not afraid of it anyway.', 'When I am big I will have a sword and a hound.'],
   lamp: ['Every lamp in the town, every evening, one by one. Somebody has to.', 'Oil from the store and a light from the hearth. That is all there is to it.', 'The dark comes in fast this time of year. I go faster.'],
-  watch: ['All quiet on the road. So far.', 'End to end till the sun is up. Get some sleep, warden.', 'Something moved past the west lamp. A fox, I think. I hope.'],
+  watch: ['All quiet on the road. So far.', 'End to end till the sun is up. Get some sleep, warden.', 'Something moved past the west lamp. A fox, I think. I hope.', 'When the crows go up out of a wood, I look to the gate under them.'],
   inn: ['Ale by the door, a fire inside. Mind the step: I have just swept it.', 'They all come by after dark. The talk is better than the ale.', 'Wanderers ask for the warden by name now. Did you know that?'],
   cart: ['Goods off the roads, from a hearth beyond the hills.', 'Mind the cart. The wheel sticks.', 'A long road, and a good one, mostly.'],
   stall: [['Turnips! Onions! The fields did well this week.', 'Fresh from the rows this morning. Well, yesterday.'], ['Good wool, good linen. Feel that.', 'Cloth from three hearths over. The dye holds.'], ['Pots, jugs, bowls. Mind the stack.', 'Fired in the kiln by the river. Not one cracked. Yet.'], ['Bread! Smoked fish! Still warm, the bread.', 'Fish from the marsh, salted. Keeps all winter.']]
@@ -46699,7 +46717,7 @@ function hLifeTick() {
 //  THE HEARTH: the beasts about the town, and the sparks off the forge.
 //  Hens, pigs and sheep in the yards of the fields (more of them as a field is raised), horses at the stables, and a dog
 //  for every two homes (BALANCE_CONFIG.village.beasts). They wander their yard by day, pecking and grazing, and stand still
-//  in the dark; a dog keeps to the street before its home and lies down at the door at night, trots over to the warden,
+//  in the dark; hens scatter from someone running (97-small.js); a dog keeps to the street before its home and lies down at the door at night, trots over to the warden,
 //  takes a pat, and barks at whatever of the raiders' or the wild's comes near. None of it is kept: it is worked out again
 //  from what stands.
 // ============================================================
@@ -46749,10 +46767,11 @@ function hAnimTick() {
     const A = HANIM_ART[a.k], b = a.box;
     if (a.k === 'dog' && (a.t + a.seed) % 40 === 0) { const foe = hFoeNear({ team: 0, x: a.x, y: a.y }, B.bark); if (foe) { a.bark = 34; a.face = foe.x >= a.x ? 1 : -1; if (HANIM.barkT <= TOWN.t && u && abs(a.x - u.x) < 320 && abs(a.y - u.y) < 220) { HANIM.barkT = TOWN.t + 70; sfx('bark', 14); hPopAt(a.x + a.face * 5, a.y - 14, 'WOOF', '#ffb347'); } } }
     if (a.bark > 0 || a.pat > 0) continue;
-    if (!day) { a.lie = a.k === 'dog' ? 1 : 0; if (a.k === 'dog') { const d = hHomeDoor(a.home); a.tx = d[0] + 7; a.ty = d[1] + 4; } else continue; }
+    if (a.run > 0) a.run--; if (a.k === 'hen' && u && !(a.run > 8)) hTinyScatter(a, u);
+    if (!day) { a.lie = a.k === 'dog' ? 1 : 0; if (a.k === 'dog') { const d = hHomeDoor(a.home); a.tx = d[0] + 7; a.ty = d[1] + 4; } else if (!a.run) continue; }
     else { a.lie = 0; if (a.k === 'dog' && u && !u.dead && calm && hypot(u.x - a.x, u.y - a.y) < 70 && u.y > b[1] - 30 && u.y < b[3] + 30) { a.tx = u.x - (u.x >= a.x ? 12 : -12); a.ty = clamp(u.y + 2, b[1], b[3]); } else if (a.t > a.wait) { a.t = 0; a.wait = 120 + ((Math.random() * 260) | 0); a.tx = frand(b[0], b[2]); a.ty = frand(b[1], b[3]); } }
     const dx = a.tx - a.x, dy = a.ty - a.y, d = hypot(dx, dy); if (d < 1) continue;
-    const sp = min(d, A.sp * (a.lie || !day ? .6 : 1)); a.x += dx / d * sp; a.y += dy / d * sp; a.mv = 1; a.ph += sp; if (abs(dx) > .2) a.face = dx > 0 ? 1 : -1;
+    const sp = min(d, a.run > 0 ? 1.5 : A.sp * (a.lie || !day ? .6 : 1)); a.x += dx / d * sp; a.y += dy / d * sp; a.mv = 1; a.ph += sp; if (abs(dx) > .2) a.face = dx > 0 ? 1 : -1;
   }
   // the forge's chimney throws sparks while the smiths are at it
   if (day && TOWN.t % 23 === 5) for (const key in HS.lots) {
@@ -49840,6 +49859,7 @@ function hNamesUsed() { const S = HS, u = new Set(S.folk.map(f => f.n)); for (co
 //                they grow back (15-warden.js HNODE.berry)
 //    the sound   the wind (as hard as the weather blows), the rain, birdsong by day and crickets at night
 //    the birds   seldom, a flock crosses the sky, its shadows running over the ground below
+//  (The small birds that come down and go up again, the butterflies, the fish: 97-small.js)
 //  None of it is saved, and none of it is anything but seen and heard.
 // ============================================================
 const HNAT = { s: null, key: '', bk: '', t: 0, ch: new Map(), flat: new Map(), bits: [], spr: new Map(), birds: new Map(), rT: 0, au: null, gust: 0, songT: 0, crikT: 0, flockT: 5400, flock: null };
@@ -49929,7 +49949,7 @@ function hNatureTick() {
   if (N.t % 3 === 0) for (const q of HU.list) if (q !== u && q.onScreen && !q.dead && !q.fly && q.moving > .3) hNatTread(q, false);
   if (N.t % 120 === 0) for (const [id, f] of N.flat) if (N.t - f[0] > f[2]) N.flat.delete(id);
   for (let i = N.bits.length - 1; i >= 0; i--) { const b = N.bits[i]; b[0] += b[2]; b[1] += b[3]; b[4] += b[5]; b[5] -= .07; if (b[4] < 0) { b[4] = 0; b[5] = 0; b[2] *= .5; b[3] *= .5; } if (--b[7] <= 0) N.bits.splice(i, 1); }
-  hFlockTick();
+  hFlockTick(); hTinyTick();   // (and the small life that minds you: 97-small.js)
 }
 
 // ---------------- the bushes ----------------
@@ -49947,16 +49967,17 @@ function hNodeLook(n) { const lv = HNODE_LV[n.k]; if (n.k !== 'berry') return lv
 // ---------------- the birds ----------------
 // a bird seen from above, wings out (f: 0 spread, 1 half, 2 down and in), facing one of sixteen ways; dark (crows,
 // starlings) or pale (doves, gulls)
+// (small: one lower and nearer to hand, a crow over the roofs: 97-small.js)
 const HBIRD_C = [['#1d171e', '#352c34', '#5a4e58', '#120e14'], ['#bdb6ac', '#e4e0d8', '#f6f4ee', '#6e6862']];
-function hBirdSpr(d, f, pale) {
-  const key = (pale ? 100 : 0) + d * 4 + f, N = HNAT; let s = N.birds.get(key); if (s) return s;
-  const P = HBIRD_C[pale ? 1 : 0], m = mk(23, 23), g = m[1], a = d / 16 * TAU, hx = cos(a), hy = sin(a), sp = [9, 7, 4][f], sw = [.12, .35, .7][f], px = (x, y, col) => { g.fillStyle = col; g.fillRect(round(11 + x), round(11 + y), 1, 1); };
+function hBirdSpr(d, f, pale, small) {
+  const key = (small ? 200 : pale ? 100 : 0) + d * 4 + f, N = HNAT; let s = N.birds.get(key); if (s) return s;
+  const P = HBIRD_C[pale ? 1 : 0], m = mk(23, 23), g = m[1], a = d / 16 * TAU, hx = cos(a), hy = sin(a), sp = (small ? [7, 6, 4] : [9, 7, 4])[f], bl = small ? 2 : 3, sw = (small ? [.38, .6, .95] : [.12, .35, .7])[f], px = (x, y, col) => { g.fillStyle = col; g.fillRect(round(11 + x), round(11 + y), 1, 1); };
   for (let k = 1; k <= sp; k++) {   // (the wings, the inner half of each two feathers deep)
     const b = -k * sw, tip = k >= sp - 1;
     for (const sd of [-1, 1]) { const x = -hy * k * sd + hx * b, y = hx * k * sd + hy * b; px(x, y, tip ? P[3] : P[1]); if (k < sp * .65) px(x - hx, y - hy, P[0]); if (!tip && k < sp - 2) px(x + hx * .6, y + hy * .6, P[2]); }
   }
-  for (let k = -3; k <= 3; k++) { px(hx * k, hy * k, P[0]); px(hx * k - hy * .7, hy * k + hx * .7, P[0]); }   // (the body)
-  px(hx * 4, hy * 4, P[3]); px(-hx * 4 - hy, -hy * 4 + hx, P[1]); px(-hx * 4 + hy, -hy * 4 - hx, P[1]);   // (the head; the tail spread)
+  for (let k = -bl; k <= bl; k++) { px(hx * k, hy * k, P[0]); if (!small || abs(k) < 2) px(hx * k - hy * .7, hy * k + hx * .7, P[0]); }   // (the body)
+  { const q = bl + 1; px(hx * q, hy * q, P[3]); px(-hx * q - hy, -hy * q + hx, P[1]); px(-hx * q + hy, -hy * q - hx, P[1]); }   // (the head; the tail spread)
   N.birds.set(key, m[0]); return m[0];
 }
 // seldom (every ten minutes or so, and only by day under a clear sky or light rain) a flock comes over: most often a
@@ -49979,7 +50000,7 @@ function hFlockTick() {
 function hNatSkyDraw(c) {
   const N = HNAT;
   for (const b of N.bits) { c.globalAlpha = min(1, b[7] / 12); c.fillStyle = b[6] === 2 ? HNAT_LV[(b[0] | 0) & 3] : HNAT_P[b[6]][3 + ((b[1] | 0) & 1)]; c.fillRect(round(b[0]), round(b[1] - b[4]), 1, 1); }
-  c.globalAlpha = 1; const F = N.flock; if (!F) return;
+  c.globalAlpha = 1; hTinySky(c); const F = N.flock; if (!F) return;   // (the small birds on the wing: 97-small.js)
   const ca = cos(F.a), sa = sin(F.a), d = ((round(F.a / TAU * 16) % 16) + 16) % 16, P = [];
   for (const b of F.b) { const wob = F.sw ? 3 : 1, x = F.x + b.ox * ca - b.oy * sa + sin(F.t * .03 + b.w) * wob, y = F.y + b.ox * sa + b.oy * ca + cos(F.t * .026 + b.w) * wob; P.push([x, y, b]); }
   c.fillStyle = 'rgba(10,8,16,.22)'; for (const p of P) { c.fillRect(round(p[0] + 14), round(p[1]), 7, 2); c.fillRect(round(p[0] + 16), round(p[1]) - 1, 3, 4); }
@@ -55396,6 +55417,226 @@ function hEdgeArrow(c, uw, uh, sx, sy, col, lab, dy) {
   const cx = uw / 2, cy = uh / 2, a = atan2(sy - cy, sx - cx), m = 24, tx = clamp(sx, m, uw - m), ty = clamp(sy, m + 24, uh - m - 44) + dy, b = .5 + .5 * sin(performance.now() / 260);
   c.save(); c.translate(tx, ty); c.rotate(a); c.fillStyle = HUI.ink; c.beginPath(); c.moveTo(10 + 2 * b, 0); c.lineTo(-6, -8); c.lineTo(-2, 0); c.lineTo(-6, 8); c.closePath(); c.fill(); c.fillStyle = col; c.beginPath(); c.moveTo(8 + 2 * b, 0); c.lineTo(-4, -6); c.lineTo(-1, 0); c.lineTo(-4, 6); c.closePath(); c.fill(); c.restore();
   const w = textW(lab) + 8, lx = clamp(round(tx - w / 2), 2, uw - w - 2), ly = round(ty + (sy > cy ? -24 : 13)); c.fillStyle = 'rgba(13,10,20,.72)'; c.fillRect(lx, ly, w, 11); drawText(c, lab, lx + 4, ly + 2, col);
+}
+
+// ============================================================
+//  THE HEARTH: the small life that minds you, and the small sounds.
+//  Nothing here does anything. It is there to be come upon: small birds that come down on open ground by day, peck about,
+//  and go up when someone walks at them; crows that go up on the side a raid is coming from, as the horn sounds; a
+//  butterfly or two over the grass on a fair day; rings on still water, and now and then a fish; hens that scatter from
+//  someone running. And the sounds of small things: your own footfalls, by what is underfoot; a cock at dawn where hens
+//  are kept; your guard going up; a salve on the boil.
+//  None of it is saved and none of it told: a friend's game has its own. It is drawn from Math.random, never from the
+//  world's own dice. EFFECTS: PLAIN and FPS MODE leave out what is seen of it, with the rest of the air.
+//    hTinyTick      a tick of it (67-nature.js, at the end of its own)
+//    hTinyGround    what of it is on the ground and the water (14-view.js, before all that stands)
+//    hTinySky       what of it is on the wing (67-nature.js hNatSkyDraw: over the night, under the weather)
+//    hTinyScatter   a hen with someone running at it (56-livestock.js)      hTinySteam   a pot on the boil (8-panels.js)
+//  Its numbers: BALANCE_CONFIG.tiny
+// ============================================================
+// b, f, r: the birds, the butterflies, the rings. raid: whether a raid was known of a tick ago. day: the day it was then.
+// cock, crows: when a cock is next to be heard, and how often still. foot: the last footfall, counted by the walk's own picture
+const HTINY = { key: '', t: 0, b: [], f: [], r: [], raid: false, day: 0, cock: 0, crows: 0, steam: 0, foot: 0, spr: {} };
+// each small bird: its back, its wing, its breast, its beak; and which of them are met in each kind of country
+const HTINY_BIRD = {
+  sparrow: ['#7a5636', '#4e3522', '#c9ab80', '#2c2637'], robin: ['#6a523a', '#4a3828', '#d9653c', '#2c2637'], blackbird: ['#2a2634', '#191622', '#3a3648', '#f0a83c'], starling: ['#34324a', '#201f30', '#5e5a78', '#c9a24a'],
+  wagtail: ['#7c8294', '#2c2a38', '#f4f0e6', '#1d1820'], jackdaw: ['#2c2a38', '#1a1824', '#6e6c80', '#16141f'], crow: ['#1f1d28', '#131119', '#2e2b3a', '#0e0b14']
+};
+const HTINY_OF = { vale: ['sparrow', 'robin', 'blackbird'], wood: ['robin', 'blackbird', 'sparrow'], moor: ['starling', 'sparrow'], fen: ['wagtail', 'starling'], crag: ['jackdaw', 'sparrow'], ash: ['crow'], cold: ['robin'] };
+// standing, at the ground, and on the wing: up, and down (facing right)
+const HTINY_ART = [['..bb.', '..bbk', 'wwsb.', '.ss..'], ['.....', 'w....', '.wbb.', '.ssbk'], ['..w...', '..ww..', '.bbbbk', 'w.ss..'], ['......', '.bbbbk', 'wwws..', '..w...']];
+const HTINY_WING = ['#f6f1df', '#ffd86a', '#a8d2ff', '#ffa860'];   // (the butterflies)
+// a ring on the water r wide, seen aslant
+function hTinyRing(r) {
+  const S = HTINY.spr, id = 'ring' + r; if (S[id]) return S[id]; const h = max(1, round(r * .5)), [v, g] = mk(r * 2 + 1, h * 2 + 1); g.fillStyle = '#d5e6f7';
+  for (let i = 0, n = r * 8; i < n; i++) g.fillRect(round(r + cos(i / n * TAU) * r), round(h + sin(i / n * TAU) * h), 1, 1); return S[id] = v;
+}
+function hTinySpr(who, f) { const id = who + f, P = HTINY_BIRD[who]; return HTINY.spr[id] || (HTINY.spr[id] = spr(HTINY_ART[f], { b: P[0], w: P[1], s: P[2], k: P[3] })); }
+
+// ---------------- where, and who is about ----------------
+// open ground a small bird would come down on: grass or a road, with nothing standing on it
+function hTinyLand(x, y) { if (!hInCountry(x, y, 20)) return false; const k = hKindAt(x, y); return (k === HK.grass || k === HK.road) && hFree(x, y, 5, 0) === 0; }
+// still water, clear of its banks, and not frozen
+function hTinyStill(x, y) { if (!hInCountry(x, y, 24) || hColdAt(x, y) > .3) return false; for (const [dx, dy] of [[0, 0], [-14, 0], [14, 0], [0, -10], [0, 10]]) if (hKindAt(x + dx, y + dy) !== HK.water) return false; return true; }
+// a day for being out in: light, and no rain, snow, storm or thick fog
+const hTinyFair = () => G.dn > .4 && HWX.rain < .15 && !HWX.tor && !(HWX.amt > .3 && HWX.k !== 'clear' && HWX.k !== 'rain');
+const hTinyRuns = u => u.st === 'roll' || hypot(u.x - u.px, u.y - u.py) > 1.6;   // (27-feel.js raises dust at the same pace)
+// which way whoever is nearest a place stands from it, if anyone is within r of it. Someone running is minded from half
+// as far again; the town's own people and their dogs, about their business, from half as near
+function hTinyNear(x, y, r) {
+  let best = 1, at = null; const see = (u, k) => { const dx = u.x - x, dy = u.y - y, R = r * k; if (abs(dx) >= R || abs(dy) >= R) return; const d = hypot(dx, dy) / R; if (d < best) { best = d; at = [dx, dy]; } };
+  for (const u of HU.list) if (!u.dead && !u.gone && !u.fly && !u.hid) see(u, hTinyRuns(u) ? 1.5 : 1);
+  for (const f of HS.folk) if (!f.out && !f.in) see(f, .5);
+  for (const a of HANIM.list) if (a.k === 'dog') see(a, .5);
+  return at;
+}
+
+// ---------------- the birds ----------------
+function hTinyWho(x, y) { return fpick(hColdAt(x, y) > .5 ? HTINY_OF.cold : HTINY_OF[hRegAt(x, y).bio] || HTINY_OF.vale); }
+// a bird on its way down to (x, y), from the air a little way off; or there already
+function hTinyBird(x, y, who, down) {
+  const a = frand(TAU), far = frand(90, 150), b = { who: who || hTinyWho(x, y), st: 'in', t: 0, x: x + cos(a) * far, y: y + sin(a) * far * .5, z: frand(34, 52), a: 1, face: cos(a) > 0 ? -1 : 1, vx: 0, vy: 0, vz: 0, ph: floor(frand(60)), hop: 0, hopT: 0, wait: 0, away: null, life: 0, again: 0, x0: x, y0: y };
+  hTinyTo(b, x, y); if (down) { b.x = x; b.y = y; b.z = 0; hTinySit(b); } HTINY.b.push(b); return b;
+}
+function hTinyTo(b, x, y) { b.st = 'in'; b.t = 0; b.sx = b.x; b.sy = b.y; b.sz = b.z; b.tx = x; b.ty = y; b.a = 1; b.face = x < b.x ? -1 : 1; }
+function hTinySit(b) { const L = BALANCE_CONFIG.tiny.stay; b.st = 'sit'; b.t = 0; b.z = 0; b.hop = frand(20, 90); b.hopT = 0; b.wait = 0; b.life = frand(L[0], L[1]); }
+// up, and away from whoever is dx, dy off. Some come down again further on; the rest are gone
+function hTinyUp(b, dx, dy, put) {
+  const d = hypot(dx, dy) || 1, sp = frand(1.3, 1.9); b.st = 'up'; b.t = 0; b.x0 = b.x; b.y0 = b.y; b.again = put && Math.random() < BALANCE_CONFIG.tiny.again ? 1 : 0;
+  b.vx = -dx / d * sp + frand(-.3, .3); b.vy = -dy / d * sp * .5 - frand(.1, .4); b.vz = frand(1, 1.4); b.face = b.vx < 0 ? -1 : 1;
+}
+// somewhere further on for one put up: on the way it is going, clear of everyone, in sight
+function hTinyOn(b) {
+  const B = BALANCE_CONFIG.tiny, a = atan2(b.vy, b.vx);
+  for (let i = 0; i < 8; i++) { const q = a + frand(-.9, .9), far = frand(110, 190), x = b.x0 + cos(q) * far, y = b.y0 + sin(q) * far * .7; if (hTinyLand(x, y) && !hTinyNear(x, y, B.room * .7)) { hTinyTo(b, x, y); return true; } }
+  return false;
+}
+function hTinyFly(b, u) {
+  const B = BALANCE_CONFIG.tiny; b.t++;
+  if (b.st === 'in') { const p = min(1, b.t / 70), e = 1 - (1 - p) * (1 - p); b.x = lerp(b.sx, b.tx, e); b.y = lerp(b.sy, b.ty, e); b.z = b.sz * (1 - e); if (p >= 1) hTinySit(b); return true; }
+  if (b.st === 'over') {   // (a crow, crossing)
+    if (b.t <= 0) return true; b.x += b.vx; b.y += b.vy + sin(b.t * .05 + b.ph) * .12; b.z += b.vz; b.vz *= .98;
+    if (b.caw && b.t >= b.caw) { b.caw = 0; sfx('caw', 300); } return b.vx > 0 ? b.x < b.end : b.x > b.end;
+  }
+  if (b.st === 'up') {
+    if (b.again && b.t === 26 && hTinyOn(b)) return true;
+    b.x += b.vx; b.y += b.vy; b.z += b.vz; b.vz = max(.35, b.vz * .985); b.a = clamp((96 - b.t) / 30, 0, 1); return b.t < 96;
+  }
+  // down: a hop now and then, a peck between (hTinyGround), and an eye on everyone
+  if (b.hopT) { const p = 1 - --b.hopT / 6; b.x = lerp(b.sx, b.tx, p); b.y = lerp(b.sy, b.ty, p); b.z = sin(p * PI) * 2; }
+  else if (b.t >= b.hop) { const x = b.x + frand(-7, 7), y = b.y + frand(-3, 3); if (hTinyLand(x, y)) { b.sx = b.x; b.sy = b.y; b.tx = x; b.ty = y; b.hopT = 6; b.face = x < b.x ? -1 : 1; } b.hop = b.t + frand(30, 130); }
+  if (b.wait && --b.wait <= 0) { hTinyUp(b, b.away[0], b.away[1], true); return true; }
+  if (b.t % 4 || b.wait) return true;
+  const q = hTinyNear(b.x, b.y, B.scare);
+  if (q) {   // (the first to see goes, and the others by it a moment after)
+    hTinyUp(b, q[0], q[1], true); if (hypot(b.x - u.x, b.y - u.y) < 180) sfx('flutter', 160);
+    for (const o of HTINY.b) if (o.st === 'sit' && !o.wait && abs(o.x - b.x) < 50 && abs(o.y - b.y) < 50) { o.wait = 2 + floor(frand(9)); o.away = [q[0] + b.x - o.x, q[1] + b.y - o.y]; }
+  } else if (b.t > b.life || !hTinyFair()) hTinyUp(b, frand(-1, 1), frand(.2, 1), false);
+  return true;
+}
+// the horn: crows go up out of the trees on the side they are coming from (-1 west, 1 east), and over the town away from it
+function hTinyCrows(n, side, L, T, vw, vh) {
+  for (let i = 0; i < n; i++) {
+    const v = frand(1.6, 2.2); HTINY.b.push({ who: 'crow', st: 'over', t: -floor(frand(30)), x: side < 0 ? L - frand(16, 80) : L + vw + frand(16, 80), y: T + vh * frand(.3, .85), z: frand(30, 60), a: 1, face: -side, vx: -side * v, vy: frand(-.25, .25), vz: .5, ph: frand(TAU), caw: i < 2 ? 14 + i * 34 : 0, end: side < 0 ? L + vw + 30 : L - 30 });
+  }
+}
+
+// ---------------- a tick of it ----------------
+function hTinyTick() {
+  const A = HTINY, B = BALANCE_CONFIG.tiny, S = HS, u = HU.cmd; if (!S || !u || !HC.k) return; const R = !!(S.raid && S.raid.seen);
+  if (A.key !== HC.key) Object.assign(A, { key: HC.key, b: [], f: [], r: [], raid: R, day: S.day, cock: 0, crows: 0, steam: 0 });   // (come to a country: a raid already on, or a day already begun, is no news)
+  A.t++; hTinyFeet(u); hTinyDawn(u);
+  if (A.steam > 0 && --A.steam % 5 === 0) hFx('steam', hMid() + frand(-5, 5), HPLAN.fire - 12 + frand(-2, 2), { life: 34, ph: frand(TAU) });
+  const horn = R && !A.raid; A.raid = R;
+  if (fxPlain()) { if (A.b.length || A.f.length || A.r.length) { A.b = []; A.f = []; A.r = []; } return; }
+  const vw = TOWN.vw || 480, vh = TOWN.vh || 270, L = TOWN.vw ? TOWN.vl : u.x - vw / 2, T = TOWN.vw ? TOWN.vt : u.y - vh / 2, fair = hTinyFair(), any = m => m.x > L - 220 && m.x < L + vw + 220 && m.y > T - 220 && m.y < T + vh + 220;
+  if (horn && hInTown(u.x - hMid(), u.y)) { const n = B.crows[0] + floor(frand(B.crows[1] - B.crows[0] + 1)), s = S.raid.side < 0 ? -1 : 1; if (S.raid.two) { hTinyCrows(ceil(n / 2), s, L, T, vw, vh); hTinyCrows(floor(n / 2), -s, L, T, vw, vh); } else hTinyCrows(n, s, L, T, vw, vh); }
+  // a few more birds, where there is room and nobody about
+  const down = A.b.filter(b => b.st !== 'over').length;
+  if (fair && A.t % B.every === 0 && down < B.birds) for (let i = 0; i < 6; i++) {
+    const x = L + 24 + frand(vw - 48), y = T + 30 + frand(vh - 60); if (!hTinyLand(x, y) || hTinyNear(x, y, B.room)) continue;
+    for (let n = min(B.birds - down, B.flock[0] + floor(frand(B.flock[1] - B.flock[0] + 1))), who = hTinyWho(x, y); n > 0; n--) { const X = x + frand(-14, 14), Y = y + frand(-8, 8); if (hTinyLand(X, Y)) hTinyBird(X, Y, who); }
+    break;
+  }
+  A.b = A.b.filter(b => hTinyFly(b, u) && (b.st === 'over' || any(b)));
+  // a butterfly: over grass, in the warm, wandering; gone with the light
+  if (fair && A.t % 45 === 7 && A.f.length < B.flies) { const x = L + frand(vw), y = T + frand(vh); if (hTinyMeadow(x, y)) A.f.push({ x, y, vx: frand(-.2, .2), vy: frand(-.12, .12), t: 0, life: frand(600, 1200), c: floor(frand(HTINY_WING.length)), ph: frand(TAU) }); }
+  A.f = A.f.filter(m => {
+    m.t++; m.vx = clamp(m.vx + frand(-.04, .04), -.34, .34); m.vy = clamp(m.vy + frand(-.03, .03), -.22, .22); if (hTinyMeadow(m.x + m.vx * 20, m.y + m.vy * 20)) { m.x += m.vx; m.y += m.vy; } else { m.vx = -m.vx; m.vy = -m.vy; }
+    if (!fair) m.life = min(m.life, m.t + 40); return m.t < m.life && any(m);
+  });
+  // rings on still water, many and small under rain; and the fish that makes one
+  const wet = HWX.rain > .15; if (A.t % (wet ? 3 : 24) === 0 && A.r.length < (wet ? B.rain : B.rings)) for (let i = 0; i < 2; i++) { const x = round(L + frand(vw)), y = round(T + frand(vh)); if (hTinyStill(x, y)) { A.r.push({ x, y, t: 0, life: wet ? 26 : 84, big: wet ? 3 : 7, fish: !wet && Math.random() < B.fish ? 1 : 0 }); break; } }
+  A.r = A.r.filter(m => { if (++m.t === 18 && m.fish && hypot(m.x - u.x, m.y - u.y) < 280) sfx('plip', 200); return m.t < m.life; });
+}
+const hTinyMeadow = (x, y) => { if (!hInCountry(x, y, 20) || hKindAt(x, y) !== HK.grass || hColdAt(x, y) > .1) return false; const b = hRegAt(x, y).bio; return b !== 'ash' && b !== 'fen'; };
+
+// ---------------- its picture ----------------
+// the rings, the birds that are down and the butterflies: on the ground, behind whatever stands nearer than they do
+function hTinyGround(c) {
+  const A = HTINY; if (!A.b.length && !A.f.length && !A.r.length) return;
+  for (const m of A.r) {
+    const x = m.x, y = m.y, t0 = m.fish ? 18 : 0;
+    if (m.t < t0) { const p = m.t / t0, X = round(x + (p - .5) * 7), Y = round(y - sin(p * PI) * 6), up = p < .5; c.globalAlpha = 1; c.fillStyle = '#e4edf5'; c.fillRect(X, Y, 2, 1); c.fillRect(X + (up ? 1 : -1), Y + (up ? -1 : 1), 2, 1); c.fillStyle = '#7f95ab'; c.fillRect(X - 1, Y + (up ? 1 : -1), 1, 1); continue; }   // (the fish: a flick of silver)
+    const p = (m.t - t0) / (m.life - t0), r = 1 + floor(p * m.big), s = hTinyRing(r); c.globalAlpha = (1 - p) * .6; c.drawImage(s, x - r, y - (s.height >> 1));
+  }
+  for (const b of A.b) {
+    if (b.st !== 'sit') continue; const x = round(b.x), y = round(b.y); c.globalAlpha = .24; c.fillStyle = '#0e0b14'; c.fillRect(x - 2, y, 5, 1); c.globalAlpha = 1; hTinyDraw(c, b, !b.hopT && (b.t + b.ph) % 60 < 9 ? 1 : 0);
+  }
+  for (const m of A.f) {
+    const x = round(m.x), y = round(m.y - 7 - sin(m.t * .09 + m.ph) * 3), open = (m.t >> 2) & 1; c.globalAlpha = clamp(min(m.t / 30, (m.life - m.t) / 30), 0, 1); c.fillStyle = HTINY_WING[m.c];
+    if (open) { c.fillRect(x - 2, y - 1, 2, 2); c.fillRect(x + 1, y - 1, 2, 2); } else { c.fillRect(x - 1, y - 2, 1, 2); c.fillRect(x + 1, y - 2, 1, 2); } c.fillStyle = '#2c2637'; c.fillRect(x, y - 1, 1, 2);
+  }
+  c.globalAlpha = 1;
+}
+function hTinyDraw(c, b, f) { const s = hTinySpr(b.who, f), x = round(b.x), y = round(b.y - b.z); if (b.face < 0) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(s, -3, y - s.height + 1); c.restore(); } else c.drawImage(s, x - 2, y - s.height + 1); }
+// the birds on the wing, and the crows (seen from above, as the flocks that cross the sky are: 67-nature.js hBirdSpr)
+function hTinySky(c) {
+  for (const b of HTINY.b) {
+    if (b.st === 'sit' || b.t <= 0) continue; const x = round(b.x), y = round(b.y);
+    c.globalAlpha = b.a * .18; c.fillStyle = '#0e0b14'; c.fillRect(x - 2, y, 5, 1); if (b.st === 'over') c.fillRect(x - 4, y - 1, 9, 1); c.globalAlpha = b.a;
+    if (b.st === 'over') { const d = ((round(atan2(b.vy, b.vx) / TAU * 16) % 16) + 16) % 16, w = sin(b.t * .33 + b.ph), s = hBirdSpr(d, sin(b.t * .03 + b.ph) > .6 ? 0 : w > .4 ? 0 : w < -.4 ? 2 : 1, false, true); c.drawImage(s, x - 11, round(b.y - b.z) - 11); }
+    else hTinyDraw(c, b, b.st === 'in' && b.z > 14 ? (b.t >> 3) % 3 ? 3 : 2 : (b.t >> 2) & 1 ? 3 : 2);
+  }
+  c.globalAlpha = 1;
+}
+
+// ---------------- a hen ----------------
+// someone running at it: off it goes, the other way, with a squawk and a feather, a little past its yard if need be; it
+// wanders back when it has its breath again (56-livestock.js hAnimTick)
+function hTinyScatter(a, u) {
+  const r = BALANCE_CONFIG.tiny.hens, at = q => !!q && !q.dead && !q.hid && abs(q.x - a.x) < r && abs(q.y - a.y) < r && hTinyRuns(q), f = at(u) ? null : hCoWardens().find(q => at(q.u)), w = f ? f.u : u; if (!f && !at(u)) return;   // (a friend's warden too)
+  const dx = a.x - w.x, dy = a.y - w.y, d = hypot(dx, dy) || 1, b = a.box, go = frand(26, 40);
+  a.tx = clamp(a.x + dx / d * go + frand(-8, 8), b[0] - 30, b[2] + 30); a.ty = clamp(a.y + dy / d * go * .5 + frand(-5, 5), b[1] - 1, b[3] + 14); a.run = 26; a.t = 0; a.wait = 70 + floor(frand(80));
+  if (abs(a.x - u.x) < 240) { sfx('cluck', 110); if (!fxPlain() && Math.random() < .7) hFx('feather', a.x, a.y - 6, { life: 46, ph: frand(TAU), dr: frand(-.25, .25) }); }
+}
+HFXK.feather = (c, f, k, t) => { c.globalAlpha = k > .7 ? (1 - k) / .3 : 1; c.fillStyle = '#f4efe6'; const x = round(f.x + f.dr * t + sin(t * .16 + f.ph) * 3), y = round(min(f.y + 6, f.y - 5 + t * .3)); c.fillRect(x, y, 2, 1); c.globalAlpha = 1; };
+HFXK.steam = (c, f, k, t) => { c.globalAlpha = (1 - k) * .42; c.fillStyle = '#ece8f2'; const s = 1 + round(k * 3), e = s > 2 ? 1 : 0, x = round(f.x + sin(t * .12 + f.ph) * 2) - (s >> 1), y = round(f.y - t * .55) - (s >> 1); c.fillRect(x + e, y, s - e * 2, s); if (e) { c.fillRect(x, y + 1, 1, s - 2); c.fillRect(x + s - 1, y + 1, 1, s - 2); } c.globalAlpha = 1; };
+function hTinySteam() { HTINY.steam = 60; }
+
+// ---------------- what is heard ----------------
+// your own footfalls, each as the foot comes down in the picture (13-figures.js: two to every six steps of it)
+function hTinyFeet(u) {
+  const A = HTINY, n = floor((u.walk + 1) / 3); if (n === A.foot) return; A.foot = n;
+  if (u.dead || u.hid || u.st === 'roll' || u.st === 'down' || HSWIM.in) return; sfx(hTinyFoot(u.x, u.y), 70);
+}
+function hTinyFoot(x, y) {
+  const o = hTileOf(x, y), k = HC.k[o], dx = abs(x - hMid());
+  if (k === HK.bridge) return hBridgePosts().tb.some(b => x > b[0] && x < b[2] && y > b[1] && y < b[3]) ? 'footwood' : 'footstone';
+  if (k === HK.marsh) return 'footmud'; if (hColdAt(x, y) > .5) return 'footsnow'; if (k === HK.rock || hPaved(o) || hTinyCobbled(dx, x, y)) return 'footstone';
+  if (k === HK.road || hWearLv(o) > 1 || (HC.tk && HC.tk[o] === 2) || (hInTown(dx, y) && y > HPLAN.r0 && y < HPLAN.r1)) return 'footearth';
+  return k === HK.wood ? 'footleaf' : 'footgrass';
+}
+// the street and the square, where they have been laid (25-village.js hVilPaint)
+function hTinyCobbled(dx, x, y) { const f = HS.fire, E = hTech('cobbles') || f >= 7 ? hTownHalf() + 24 : f >= 6 ? 470 : f >= 5 ? 330 : f >= 4 ? 196 : 0; return dx < E && y > HPLAN.r0 && y < HPLAN.r1; }
+// dawn, where hens are kept: a cock, and now and then another after it
+function hTinyDawn(u) {
+  const A = HTINY, S = HS; if (S.day !== A.day) { if (S.day === A.day + 1 && hDayPhase() < .05) { A.cock = A.t + 40 + floor(frand(120)); A.crows = Math.random() < .5 ? 2 : 1; } A.day = S.day; }
+  if (!A.crows || A.t < A.cock) return; A.crows--; A.cock = A.t + 190 + floor(frand(120));
+  if (!hRaidOn() && HANIM.list.some(a => a.k === 'hen' && hypot(a.x - u.x, a.y - u.y) < BALANCE_CONFIG.tiny.cock)) sfx('cock', 0);
+}
+{
+  const by = k => 1 + (Math.random() - .5) * k;   // (no two footfalls quite alike)
+  Object.assign(SFX, {
+    footgrass() { const k = by(.3); noise(.06, .026, 1500 * k, 800, .8); noise(.04, .015, 420 * k, 260, .9, 'lowpass'); },
+    footearth() { const k = by(.3); noise(.045, .04, 420 * k, 200, .9, 'lowpass'); noise(.03, .013, 1900 * k, 1000, 1); },
+    footleaf() { for (let i = 0; i < 3; i++) noise(.022, .03, 3600 * by(.4), 2400, 1.3, 'bandpass', i * .02 + Math.random() * .008); noise(.04, .012, 420, 260, .9, 'lowpass'); },   // (dry leaves)
+    footsnow() { const k = by(.2); noise(.09, .032, 2300 * k, 1300, 1.8); noise(.06, .02, 700 * k, 380, 1.2, 'bandpass', .012); },
+    footmud() { const k = by(.3); noise(.1, .056, 340 * k, 700, 3); noise(.05, .024, 1100 * k, 420, 1.4, 'bandpass', .05); },
+    footwood() { const k = by(.2); noise(.05, .16, 330 * k, 230, 4); noise(.02, .022, 1500 * k, 900, 1.4); },   // (planks, hollow under)
+    footstone() { const k = by(.2); noise(.018, .026, 2500 * k, 1700, 1.5); noise(.035, .03, 760 * k, 420, 1.4); },
+    flutter() { for (let i = 0; i < 6; i++) noise(.045, .045 - i * .005, 1500 * by(.3), 850, .8, 'bandpass', i * .052); },   // (small wings, going away)
+    plip() { noise(.05, .09, 700, 1250, 7); noise(.09, .02, 1700, 900, 1, 'bandpass', .03); },   // (a fish going back in)
+    guard() { noise(.07, .06, 1200, 560, .9); noise(.05, .05, 420, 220, 1, 'lowpass', .03); },   // (leather, and a haft shifted in the hand)
+    boil() { for (let i = 0; i < 8; i++) noise(.05, .1, 260 + Math.random() * 240, 620, 6, 'bandpass', i * .1 + Math.random() * .05); noise(.9, .012, 3600, 5200, .8, 'bandpass', .1, .35); }   // (a small pot, and its steam)
+  });
+  const cry = (dur, f, p, at, o) => hCry(Object.assign({ dur, f, p, at, jit: .035, jr: 22, air: 2.5, open: [.9, 1.05], rough: .45, rate: 85, a: .14, r: .4 }, o));
+  SFX.cluck = () => { const f = 400 + Math.random() * 90; for (let i = 0; i < 3; i++) cry(.085, f * (1 + i * .05), [[0, .85], [.3, 1.15], [1, .8]], i * .12, { fm: [[900, 3, 1], [1900, 4, .6], [3300, 5, .3]], vol: .03, r: .55 }); };
+  SFX.caw = () => { const f = 310 + Math.random() * 40; for (let i = 0; i < 2; i++) cry(.32, f * (1 - i * .06), [[0, .9], [.25, 1.08], [1, .82]], i * .46, { fm: [[1100, 3, 1], [1750, 4, .7], [3000, 5, .3]], air: 5, rough: .75, vol: .03 }); };
+  SFX.cock = () => {   // (three short, one long that falls away at its end)
+    const f = 500 + Math.random() * 60, o = { fm: [[1050, 3, 1], [2100, 4, .7], [3400, 5, .35]], vol: .034 };
+    cry(.13, f * 1.1, [[0, .9], [.4, 1.05], [1, .95]], 0, o); cry(.1, f * 1.25, [[0, .95], [1, 1.05]], .17, o); cry(.2, f * 1.5, [[0, .92], [.4, 1.04], [1, 1]], .3, o); cry(.75, f * 1.45, [[0, .95], [.15, 1.08], [.6, 1.04], [1, .72]], .54, o);
+  };
 }
 
 // ============================================================

@@ -1336,6 +1336,24 @@ const BALANCE_CONFIG = {
     lights: 72,   // the most lights cut out of the night in one frame: past it, those furthest from the middle of the view wait
     fx: 160   // the most sparks, puffs and flashes alive at once (it was 160, written into hFx)
   },
+  // ---- the small life that minds you, and the small sounds (16-hearth/97-small.js) ----
+  // Seen and heard, and nothing else: it gives nothing, takes nothing, and is left out by EFFECTS: PLAIN and FPS MODE.
+  tiny: {
+    birds: 5,           // the most small birds about at once, in sight (crows before a raid are not counted)
+    flock: [1, 3],      // how many come down together
+    every: 260,         // ticks between a few coming down and the next few, while there is room for more
+    room: 90,           // world pixels: they come down only where nobody stands nearer than this
+    scare: 46,          // ...and go up when somebody walks this near (someone running, half as far again)
+    stay: [700, 1600],  // ticks one stays down, if nobody puts it up
+    again: .55,         // the share of those put up that come down again a little further on
+    crows: [4, 6],      // how many go up on the side a raid is coming from, as its horn sounds
+    flies: 2,           // the most butterflies in sight at once
+    rings: 4,           // the most rings on still water in sight at once...
+    rain: 12,           // ...and while it rains
+    fish: .14,          // the share of the rings that are a fish's
+    hens: 22,           // world pixels: how near someone running has to come before a hen runs
+    cock: 520           // world pixels: how far from the hens a cock is heard at dawn
+  },
   // ---- worn words: what the old things of the country still say (16-hearth/97-worn.js) ----
   // Never told: no banner, no toast, no line of news, nothing kept. A warden who stands by an old thing with nothing
   // else going on sees a few faint words come up over it, and go again.

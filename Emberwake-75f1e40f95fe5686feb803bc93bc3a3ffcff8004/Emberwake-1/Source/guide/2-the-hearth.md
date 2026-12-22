@@ -778,7 +778,7 @@ Lakes lie about the country (in a world begun now). You can wade in. In deep wat
 
 ### Grass, birds and berries
 
-Tall grass, flowers, ferns and reeds rustle and lie flat as you walk through them, and stand up again a few minutes later. Now and then a flock of birds goes over. A berry bush shows what is left on it, and stands bare once picked. Ore wants a pickaxe: iron tools from the forge. Deer, hares and foxes are quick, but they can be caught, and fall to a few blows.
+Tall grass, flowers, ferns and reeds rustle and lie flat as you walk through them, and stand up again a few minutes later. Now and then a flock of birds goes over. Small birds come down by day where it is quiet, a robin or a sparrow in the vale and other kinds further out, and go up as you walk at them. Still water has its rings and now and then a fish. A berry bush shows what is left on it, and stands bare once picked. Ore wants a pickaxe: iron tools from the forge. Deer, hares and foxes are quick, but they can be caught, and fall to a few blows.
 
 ### What walks out there
 
@@ -1122,7 +1122,7 @@ They grow stronger by the day, raid each other, clear places you had your eye on
 
 ![A raid at the gate](pictures/hearth_raid.jpg)
 
-**Before they come.** While a raid is still far down its road, the strip at the top says only *SOMETHING ON THE WEST ROAD*: the road it is really on. Then the **horn** sounds, never less than thirty seconds before the first of them can reach the walls (a watchtower adds up to thirty-five seconds more, and EASY more again), and the strip counts down: *RAID ON THE WEST ROAD 0:34*, or, with a watch, who and how many (*ODRAN, 6 STRONG, ON THE WEST ROAD 0:41*). The bell rings thirty seconds before they come, wherever you are. A band waits at the far end of its road until it has been seen, and its road goes round the town's land, never across it. How many come follows what you can put in the field: only soldiers fit to fight count (not abed, down or in training), and a raid is never bigger than about one and a quarter for each of them, one and a half for you and one for each level of wall. The first raid is only a probe: two of them in the first days, a handful later.
+**Before they come.** While a raid is still far down its road, the strip at the top says only *SOMETHING ON THE WEST ROAD*: the road it is really on. Then the **horn** sounds, never less than thirty seconds before the first of them can reach the walls (a watchtower adds up to thirty-five seconds more, and EASY more again), and the strip counts down: *RAID ON THE WEST ROAD 0:34*, or, with a watch, who and how many (*ODRAN, 6 STRONG, ON THE WEST ROAD 0:41*). The bell rings thirty seconds before they come, wherever you are. In the town, look up as the horn sounds: crows go up over the trees on the side they are coming from. A band waits at the far end of its road until it has been seen, and its road goes round the town's land, never across it. How many come follows what you can put in the field: only soldiers fit to fight count (not abed, down or in training), and a raid is never bigger than about one and a quarter for each of them, one and a half for you and one for each level of wall. The first raid is only a probe: two of them in the first days, a handful later.
 
 ![The horn: a raid called, the road it is really on, and the time it has before it can reach the walls](pictures/hearth_horn.jpg)
 
@@ -1337,7 +1337,7 @@ The whole of it works under a finger, held either way up.
 - **DIFFICULTY**: how hard the country is (see *How hard*). In a town it is that town's, and a change holds from then on; on the title it is the next town's.
 - **TOWN MARKS**: the signs over your people. **NEAR**: those by you, and everyone's while you look over the whole field. **ALL**: everyone's. **OFF**: none.
 - **TEXT AND UI SIZE**: how big every word and button is drawn. **LARGE**: bigger, and less fits on the screen. **SMALL**: smaller, and more fits.
-- **EFFECTS**: **FULL**: mist and ash on the air, and a glow about lit windows. **PLAIN**: none of them, for a slow machine.
+- **EFFECTS**: **FULL**: mist and ash on the air, small birds and butterflies, and a glow about lit windows. **PLAIN**: none of them, for a slow machine.
 - **SCREEN MOTION**: **CALM** shakes the screen less, leaves out the moment's stop when a heavy blow lands, and keeps the red edge of a bad wound still.
 - **FPS MODE**: no sparks, mist or glow, for speed.
 

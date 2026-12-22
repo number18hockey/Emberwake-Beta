@@ -16,7 +16,7 @@ const HVKID = ['Pip', 'Tilly', 'Bram', 'Nessa', 'Cobb', 'Lark', 'Wynn', 'Dilly']
 const HVTALK = {
   kid: ['Tag! You are it!', 'We are playing wardens and raiders. I am the warden.', 'Is it true the fire can be seen from the whole country?', 'My mother says the lamps keep the dark out. I am not afraid of it anyway.', 'When I am big I will have a sword and a hound.'],
   lamp: ['Every lamp in the town, every evening, one by one. Somebody has to.', 'Oil from the store and a light from the hearth. That is all there is to it.', 'The dark comes in fast this time of year. I go faster.'],
-  watch: ['All quiet on the road. So far.', 'End to end till the sun is up. Get some sleep, warden.', 'Something moved past the west lamp. A fox, I think. I hope.'],
+  watch: ['All quiet on the road. So far.', 'End to end till the sun is up. Get some sleep, warden.', 'Something moved past the west lamp. A fox, I think. I hope.', 'When the crows go up out of a wood, I look to the gate under them.'],
   inn: ['Ale by the door, a fire inside. Mind the step: I have just swept it.', 'They all come by after dark. The talk is better than the ale.', 'Wanderers ask for the warden by name now. Did you know that?'],
   cart: ['Goods off the roads, from a hearth beyond the hills.', 'Mind the cart. The wheel sticks.', 'A long road, and a good one, mostly.'],
   stall: [['Turnips! Onions! The fields did well this week.', 'Fresh from the rows this morning. Well, yesterday.'], ['Good wool, good linen. Feel that.', 'Cloth from three hearths over. The dye holds.'], ['Pots, jugs, bowls. Mind the stack.', 'Fired in the kiln by the river. Not one cracked. Yet.'], ['Bread! Smoked fish! Still warm, the bread.', 'Fish from the marsh, salted. Keeps all winter.']]

@@ -2,6 +2,18 @@
 
 Newest first.
 
+## Small things that mind you
+
+Nothing here asks anything of you. It is only there to be come upon.
+
+- **Small birds** come down by day where it is quiet, peck about, and go up when you walk at them, the ones beside them a moment after. Each kind of country has its own.
+- **Crows.** As the horn sounds for a raid, crows go up over the trees and cross the town. They come from the side the raid does. The night watch has something to say about that.
+- **Your own footfalls**, very soft, and different on grass, earth, leaves, snow, mud, planks and paving.
+- **The yard.** Hens run from someone running, and lose a feather or two over it. Where hens are kept, a cock crows at dawn.
+- **Water and meadow.** Rings on still water, many in the rain, and now and then a fish. A butterfly or two on a fair day.
+- **Small sounds.** Your guard is heard going up. A salve bubbles over the fire, and steams.
+- **EFFECTS: PLAIN** and **FPS MODE** leave out what is seen of it.
+
 ## The same living town, for both of you
 
 Before, a friend in your town walked down an empty street under a sky of their own. Now both of you see the one town.

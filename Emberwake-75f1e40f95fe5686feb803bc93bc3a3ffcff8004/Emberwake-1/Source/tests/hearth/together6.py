@@ -1,14 +1,14 @@
 # Together, the living town (16-hearth/99-alive.js): a friend's page shows the same town the host's does. Its weather and
 # what the weather does, the water and who is in it, the grass underfoot, the street with its children, stalls, lamps,
-# beasts and visitors, the bell, the town at its work, and the moments a building or the fire goes up. Two pages joined
-# by a wire worked by hand (helpers/wire.py).
+# beasts and visitors, the bell, the town at its work, and the moments a building or the fire goes up; and the small life
+# that is each page's own (97-small.js). Two pages joined by a wire worked by hand (helpers/wire.py).
 #
-# In parts, all of them by default: python3 tests/hearth/together6.py sky water street lamps bell work moments grass
+# In parts, all of them by default: python3 tests/hearth/together6.py sky water street lamps bell work moments grass small
 import sys
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from wire import Wire
 
-PARTS = sys.argv[1:] or ['sky', 'water', 'street', 'lamps', 'bell', 'work', 'moments', 'grass']
+PARTS = sys.argv[1:] or ['sky', 'water', 'street', 'lamps', 'bell', 'work', 'moments', 'grass', 'small']
 bad = errs = 0
 
 
@@ -49,7 +49,7 @@ OPEN = """(() => { const m = hMid(); for (let r = 900; r < 2200; r += 40) for (l
 # the deep water nearest the town, and dry ground on its shore: [x, y, x, y]
 DEEP = """(() => { const C = HC, m = hMid(); let best = null, bd = 1e9; for (let j = 3; j < C.th - 3; j++) for (let i = 3; i < C.tw - 3; i++) { const o = j * C.tw + i; if (C.k[o] !== HK.water) continue; let all = 1;
   for (let a = -2; a <= 2 && all; a++) for (let b = -2; b <= 2; b++) if (C.k[o + a * C.tw + b] !== HK.water) { all = 0; break; } if (!all) continue; const x = C.x0 + i * 16 + 8, y = C.y0 + j * 16 + 8, d = Math.hypot(x - m, y - 184); if (d >= bd) continue;
-  let s = null; for (let r = 48; r < 170 && !s; r += 16) for (let a = 0; a < 16; a++) { const X = x + Math.cos(a / 8 * Math.PI) * r, Y = y + Math.sin(a / 8 * Math.PI) * r * .8; if (hInCountry(X, Y, 30) && hKindAt(X, Y) !== HK.water && !hFree(X, Y, 6, 0)) { s = [X, Y]; break; } } if (s) { bd = d; best = [x, y, s[0], s[1]]; } } return best; })()"""
+  let s = null; for (let r = 48; r < 170 && !s; r += 16) for (let a = 0; a < 16; a++) { const X = x + Math.cos(a / 8 * Math.PI) * r, Y = y + Math.sin(a / 8 * Math.PI) * r * .8; if (hInCountry(X, Y, 30) && [[0, 0], [20, 0], [-20, 0], [0, 16], [0, -16]].every(q => hKindAt(X + q[0], Y + q[1]) !== HK.water && !hFree(X + q[0], Y + q[1], 6, 0))) { s = [X, Y]; break; } } if (s) { bd = d; best = [x, y, s[0], s[1]]; } } return best; })()"""
 
 if 'sky' in PARTS:
     w = Wire(); h, g = w.host, w.guest
@@ -257,7 +257,7 @@ if 'moments' in PARTS:
     # ---- the squads
     w.run(60); w.town(); Q = "HARMY.q.slice(0, 3).map(q => [q.n, Math.round(q.mor / 10)])"
     a, b = h.evaluate(Q), g.evaluate(Q)
-    w.check("how many stand in each squad, and their heart, is on a friend's strip too", sum(q[0] for q in a) >= 3 and a == b, [a, b])
+    w.check("how many stand in each squad, and their heart, is on a friend's strip too", sum(q[0] for q in a) >= 3 and all(p[0] == q[0] and abs(p[1] - q[1]) <= 1 for p, q in zip(a, b)), [a, b])   # (their hearts are told now and then, not at every beat)
     g.evaluate("HCOV.L.length = 0; UI.open = null; hearthKey('KeyQ', {}); 0"); w.run(6); r = g.evaluate(SAID)
     w.check('a friend who would order them about is told whose they are', any('HOSTA' in s for s in r), r)
     g.evaluate("HCOV.L.length = 0; hearthKey('Tab', {}); 0"); w.run(6); r = g.evaluate(SAID)
@@ -278,6 +278,25 @@ if 'grass' in PARTS:
     w.check('...and what stands sways', g.evaluate("HNAT.t") > t0 + 30, [t0, g.evaluate("HNAT.t")])
     w.town()
     w.check('...and lies where it lay when the town has been told again', g.evaluate("HNAT.flat.size") >= n > 0, [n, g.evaluate("HNAT.flat.size")])
+    over(w)
+
+if 'small' in PARTS:
+    # (the small life of a friend's page: its own, going on through every telling of the town, and minding the friend)
+    w = Wire(setup=STREET); h, g = w.host, w.guest
+    h.evaluate(CALM); at = g.evaluate(OPEN); put(h, at[0] - 60, at[1]); put(g, at[0], at[1]); g.evaluate("render(1); 0"); g.evaluate(HEAR)
+    birds = "HTINY.b.filter(b => b.st !== 'over').length"
+    w.check("small birds come down round a friend, on the friend's own page", w.until(g, birds + ' > 0', 900, 20), g.evaluate(birds))
+    n = g.evaluate("HTINY.t"); w.town(); w.check('...and it all goes on when the town has been told again', g.evaluate("HTINY.t") > n and g.evaluate(birds) > 0, [n, g.evaluate("[HTINY.t, %s]" % birds)])
+    g.evaluate("window.__snd = {}; keys.KeyD = true; 0"); w.run(40); g.evaluate("keys.KeyD = false; 0")
+    n = g.evaluate("Object.keys(window.__snd).filter(k => /^foot/.test(k))"); w.check("a friend's own footfalls are heard on their page", len(n) > 0, n)
+    # the hens of the yard, and a friend running through them (on the friend's page; the host's hens are the host's)
+    box = g.evaluate("(HANIM.list.find(a => a.k === 'hen') || {}).box"); put(h, h.evaluate("hMid()"), 184); put(g, box[0] - 40, (box[1] + box[3]) / 2); w.run(5)
+    o = g.evaluate("""([x, y]) => { window.__snd = {}; const H = HANIM.list.filter(a => a.k === 'hen' && a.box[0] === x); H.forEach((h, i) => { h.x = h.px = h.tx = x + 18 + i * 8; h.y = h.py = h.ty = y; h.t = 0; h.wait = 1e6; }); keys.KeyD = keys.ShiftLeft = true; return H.length; }""", [box[0], (box[1] + box[3]) / 2])
+    w.run(70); g.evaluate("keys.KeyD = keys.ShiftLeft = false; 0"); n = g.evaluate("window.__snd.cluck | 0"); w.check('hens scatter from a friend running through them', o > 0 and n > 0, [o, n])
+    # the horn, sounded in the host's game
+    put(g, h.evaluate("hMid()") + 30, 200); w.run(20); before = g.evaluate("HTINY.b.filter(b => b.st === 'over').length")
+    sd = h.evaluate("(() => { const R = hRaidStart('raid', 0, 6); for (const q of R.groups) q.wait = 1e6; hRaidHorn(R); G.banner = null; return R.side; })()"); w.run(20)
+    n = g.evaluate("HTINY.b.filter(b => b.st === 'over').map(b => Math.sign(b.vx))"); w.check("as the host's horn sounds, crows cross a friend's sky too, away from the raid", before == 0 and len(n) >= 4 and -sd in n, [before, sd, n])
     over(w)
 
 print('errors on the page: %d   checks that failed: %d' % (errs, bad))

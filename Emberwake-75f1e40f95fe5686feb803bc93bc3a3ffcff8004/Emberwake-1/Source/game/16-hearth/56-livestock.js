@@ -2,7 +2,7 @@
 //  THE HEARTH: the beasts about the town, and the sparks off the forge.
 //  Hens, pigs and sheep in the yards of the fields (more of them as a field is raised), horses at the stables, and a dog
 //  for every two homes (BALANCE_CONFIG.village.beasts). They wander their yard by day, pecking and grazing, and stand still
-//  in the dark; a dog keeps to the street before its home and lies down at the door at night, trots over to the warden,
+//  in the dark; hens scatter from someone running (97-small.js); a dog keeps to the street before its home and lies down at the door at night, trots over to the warden,
 //  takes a pat, and barks at whatever of the raiders' or the wild's comes near. None of it is kept: it is worked out again
 //  from what stands.
 // ============================================================
@@ -52,10 +52,11 @@ function hAnimTick() {
     const A = HANIM_ART[a.k], b = a.box;
     if (a.k === 'dog' && (a.t + a.seed) % 40 === 0) { const foe = hFoeNear({ team: 0, x: a.x, y: a.y }, B.bark); if (foe) { a.bark = 34; a.face = foe.x >= a.x ? 1 : -1; if (HANIM.barkT <= TOWN.t && u && abs(a.x - u.x) < 320 && abs(a.y - u.y) < 220) { HANIM.barkT = TOWN.t + 70; sfx('bark', 14); hPopAt(a.x + a.face * 5, a.y - 14, 'WOOF', '#ffb347'); } } }
     if (a.bark > 0 || a.pat > 0) continue;
-    if (!day) { a.lie = a.k === 'dog' ? 1 : 0; if (a.k === 'dog') { const d = hHomeDoor(a.home); a.tx = d[0] + 7; a.ty = d[1] + 4; } else continue; }
+    if (a.run > 0) a.run--; if (a.k === 'hen' && u && !(a.run > 8)) hTinyScatter(a, u);
+    if (!day) { a.lie = a.k === 'dog' ? 1 : 0; if (a.k === 'dog') { const d = hHomeDoor(a.home); a.tx = d[0] + 7; a.ty = d[1] + 4; } else if (!a.run) continue; }
     else { a.lie = 0; if (a.k === 'dog' && u && !u.dead && calm && hypot(u.x - a.x, u.y - a.y) < 70 && u.y > b[1] - 30 && u.y < b[3] + 30) { a.tx = u.x - (u.x >= a.x ? 12 : -12); a.ty = clamp(u.y + 2, b[1], b[3]); } else if (a.t > a.wait) { a.t = 0; a.wait = 120 + ((Math.random() * 260) | 0); a.tx = frand(b[0], b[2]); a.ty = frand(b[1], b[3]); } }
     const dx = a.tx - a.x, dy = a.ty - a.y, d = hypot(dx, dy); if (d < 1) continue;
-    const sp = min(d, A.sp * (a.lie || !day ? .6 : 1)); a.x += dx / d * sp; a.y += dy / d * sp; a.mv = 1; a.ph += sp; if (abs(dx) > .2) a.face = dx > 0 ? 1 : -1;
+    const sp = min(d, a.run > 0 ? 1.5 : A.sp * (a.lie || !day ? .6 : 1)); a.x += dx / d * sp; a.y += dy / d * sp; a.mv = 1; a.ph += sp; if (abs(dx) > .2) a.face = dx > 0 ? 1 : -1;
   }
   // the forge's chimney throws sparks while the smiths are at it
   if (day && TOWN.t % 23 === 5) for (const key in HS.lots) {

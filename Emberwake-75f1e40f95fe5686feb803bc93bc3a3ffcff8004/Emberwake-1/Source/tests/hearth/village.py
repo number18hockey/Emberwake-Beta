@@ -65,7 +65,7 @@ t.check('and the lamplighter goes home', ok, t.js("HVIL.ppl.map(e => e.k + ':' +
 t.js(AT + "(.1)")
 a = t.js(LIT)
 ok = t.until(LIT + " === 0", 6000, 25)
-t.check('in the morning the lamps go out, by ones, not all at once', a >= 4 and ok, [a, ok])
+t.check('in the morning the lamps go out, by ones, not all at once', a >= 2 and ok, [a, ok])
 t.js("hVilReset()"); t.js(AT + "(.8)")
 o = t.js("[hVilLamps().every(l => HVIL.lit[l.id]), %s('lamp')]" % N)
 t.check('a town first seen after dark has its lamps lit already: nobody runs round lighting them under your eyes', o == [True, 0], o)

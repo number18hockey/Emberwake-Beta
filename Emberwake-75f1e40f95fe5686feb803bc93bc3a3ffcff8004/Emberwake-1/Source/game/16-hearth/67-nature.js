@@ -7,6 +7,7 @@
 //                they grow back (15-warden.js HNODE.berry)
 //    the sound   the wind (as hard as the weather blows), the rain, birdsong by day and crickets at night
 //    the birds   seldom, a flock crosses the sky, its shadows running over the ground below
+//  (The small birds that come down and go up again, the butterflies, the fish: 97-small.js)
 //  None of it is saved, and none of it is anything but seen and heard.
 // ============================================================
 const HNAT = { s: null, key: '', bk: '', t: 0, ch: new Map(), flat: new Map(), bits: [], spr: new Map(), birds: new Map(), rT: 0, au: null, gust: 0, songT: 0, crikT: 0, flockT: 5400, flock: null };
@@ -96,7 +97,7 @@ function hNatureTick() {
   if (N.t % 3 === 0) for (const q of HU.list) if (q !== u && q.onScreen && !q.dead && !q.fly && q.moving > .3) hNatTread(q, false);
   if (N.t % 120 === 0) for (const [id, f] of N.flat) if (N.t - f[0] > f[2]) N.flat.delete(id);
   for (let i = N.bits.length - 1; i >= 0; i--) { const b = N.bits[i]; b[0] += b[2]; b[1] += b[3]; b[4] += b[5]; b[5] -= .07; if (b[4] < 0) { b[4] = 0; b[5] = 0; b[2] *= .5; b[3] *= .5; } if (--b[7] <= 0) N.bits.splice(i, 1); }
-  hFlockTick();
+  hFlockTick(); hTinyTick();   // (and the small life that minds you: 97-small.js)
 }
 
 // ---------------- the bushes ----------------
@@ -114,16 +115,17 @@ function hNodeLook(n) { const lv = HNODE_LV[n.k]; if (n.k !== 'berry') return lv
 // ---------------- the birds ----------------
 // a bird seen from above, wings out (f: 0 spread, 1 half, 2 down and in), facing one of sixteen ways; dark (crows,
 // starlings) or pale (doves, gulls)
+// (small: one lower and nearer to hand, a crow over the roofs: 97-small.js)
 const HBIRD_C = [['#1d171e', '#352c34', '#5a4e58', '#120e14'], ['#bdb6ac', '#e4e0d8', '#f6f4ee', '#6e6862']];
-function hBirdSpr(d, f, pale) {
-  const key = (pale ? 100 : 0) + d * 4 + f, N = HNAT; let s = N.birds.get(key); if (s) return s;
-  const P = HBIRD_C[pale ? 1 : 0], m = mk(23, 23), g = m[1], a = d / 16 * TAU, hx = cos(a), hy = sin(a), sp = [9, 7, 4][f], sw = [.12, .35, .7][f], px = (x, y, col) => { g.fillStyle = col; g.fillRect(round(11 + x), round(11 + y), 1, 1); };
+function hBirdSpr(d, f, pale, small) {
+  const key = (small ? 200 : pale ? 100 : 0) + d * 4 + f, N = HNAT; let s = N.birds.get(key); if (s) return s;
+  const P = HBIRD_C[pale ? 1 : 0], m = mk(23, 23), g = m[1], a = d / 16 * TAU, hx = cos(a), hy = sin(a), sp = (small ? [7, 6, 4] : [9, 7, 4])[f], bl = small ? 2 : 3, sw = (small ? [.38, .6, .95] : [.12, .35, .7])[f], px = (x, y, col) => { g.fillStyle = col; g.fillRect(round(11 + x), round(11 + y), 1, 1); };
   for (let k = 1; k <= sp; k++) {   // (the wings, the inner half of each two feathers deep)
     const b = -k * sw, tip = k >= sp - 1;
     for (const sd of [-1, 1]) { const x = -hy * k * sd + hx * b, y = hx * k * sd + hy * b; px(x, y, tip ? P[3] : P[1]); if (k < sp * .65) px(x - hx, y - hy, P[0]); if (!tip && k < sp - 2) px(x + hx * .6, y + hy * .6, P[2]); }
   }
-  for (let k = -3; k <= 3; k++) { px(hx * k, hy * k, P[0]); px(hx * k - hy * .7, hy * k + hx * .7, P[0]); }   // (the body)
-  px(hx * 4, hy * 4, P[3]); px(-hx * 4 - hy, -hy * 4 + hx, P[1]); px(-hx * 4 + hy, -hy * 4 - hx, P[1]);   // (the head; the tail spread)
+  for (let k = -bl; k <= bl; k++) { px(hx * k, hy * k, P[0]); if (!small || abs(k) < 2) px(hx * k - hy * .7, hy * k + hx * .7, P[0]); }   // (the body)
+  { const q = bl + 1; px(hx * q, hy * q, P[3]); px(-hx * q - hy, -hy * q + hx, P[1]); px(-hx * q + hy, -hy * q - hx, P[1]); }   // (the head; the tail spread)
   N.birds.set(key, m[0]); return m[0];
 }
 // seldom (every ten minutes or so, and only by day under a clear sky or light rain) a flock comes over: most often a
@@ -146,7 +148,7 @@ function hFlockTick() {
 function hNatSkyDraw(c) {
   const N = HNAT;
   for (const b of N.bits) { c.globalAlpha = min(1, b[7] / 12); c.fillStyle = b[6] === 2 ? HNAT_LV[(b[0] | 0) & 3] : HNAT_P[b[6]][3 + ((b[1] | 0) & 1)]; c.fillRect(round(b[0]), round(b[1] - b[4]), 1, 1); }
-  c.globalAlpha = 1; const F = N.flock; if (!F) return;
+  c.globalAlpha = 1; hTinySky(c); const F = N.flock; if (!F) return;   // (the small birds on the wing: 97-small.js)
   const ca = cos(F.a), sa = sin(F.a), d = ((round(F.a / TAU * 16) % 16) + 16) % 16, P = [];
   for (const b of F.b) { const wob = F.sw ? 3 : 1, x = F.x + b.ox * ca - b.oy * sa + sin(F.t * .03 + b.w) * wob, y = F.y + b.ox * sa + b.oy * ca + cos(F.t * .026 + b.w) * wob; P.push([x, y, b]); }
   c.fillStyle = 'rgba(10,8,16,.22)'; for (const p of P) { c.fillRect(round(p[0] + 14), round(p[1]), 7, 2); c.fillRect(round(p[0] + 16), round(p[1]) - 1, 3, 4); }
