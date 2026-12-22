@@ -2,6 +2,19 @@
 
 Newest first.
 
+## Co-op: nothing lost between you
+
+- **You see what is said.** With **QUEST POPUPS** off, as the game comes, a friend's chat, a call, a gift and who had come or gone were never shown. Now they stand at the left of the screen for a few seconds, and go.
+- **A gift is never lost.** What you hand over stays yours until it has reached your friend. If the line drops on the way, it is back in your pack. So is what you had just banked.
+- **Every button on a friend's screen does what it says.** Setting the town's people to their yards, drafting, turning a workshop to other work and choosing which squad recruits join were undone a moment later; selling in the realm's market took the goods out of the host's store and paid nobody. Now the first four are done in the one town, and the market, the beasts and the like say that they are the host's to decide.
+- **Raising a friend works.** Their time no longer runs out while your hands are on them, and you need not stand on top of them.
+- **Spectators only look on.** They can no longer gather, fight, bank or build, no foe goes for them, and raids are no larger for them. A friend is told when you change their role.
+- **Two friends of the same name** are told apart: the second WAKER is WAKER 2.
+- **A wrong code** is answered in about five seconds, not sixteen.
+- **A friend's menu is a friend's.** No SAVE, no DIFFICULTY, and **LEAVE THEIR TOWN** in place of QUIT TO TITLE. If the host goes, no copy of their town is left open to play in.
+- **Drafted and waiting.** Someone drafted for the drill yard is still waiting there after you close the game and come back.
+- Both players need this version.
+
 ## Co-op: one country, not two
 
 Before, a friend's game kept a country of its own beside the town you share, and much of what a friend did out there was done twice, or was undone a moment later. Now it is done once, in the one town.

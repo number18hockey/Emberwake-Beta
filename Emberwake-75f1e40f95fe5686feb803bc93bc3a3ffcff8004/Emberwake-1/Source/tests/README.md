@@ -80,6 +80,7 @@ The shared-world API and role permissions are covered by `python3 -m unittest so
 - `together2.py` The same, with a raid on the town, what a friend takes from the land, the country kept alive round a friend who walked off, and a friend whose page is simply shut.
 - `together3.py` The same, in a town on its first day: a friend cuts wood, strikes the first spark and lays out a tent; the host's page is shut, and the friend is put back at the door with their pack kept.
 - `together4.py` What a friend does out in the country is done once, in the host's town: a camp's loot, waystones, braziers, banners, a sanctuary, the roadside, rifts, gates, the first fire, blueprints, arms. Quick, because `helpers/wire.py` joins the two pages by hand (no broker, no waiting). Parts can be named: `python3 tests/hearth/together4.py places wild road gates rift town`.
+- `together5.py` Together, person to person: gifts and deposits are never lost, a role holds, what the others say can be read, the fallen are raised by hand, and every button of a friend's books and cards is pressed: nothing done there to the town may be undone. Joined by hand like `together4.py`. Parts can be named: `python3 tests/hearth/together5.py gifts roles words raise names menus junk welcome books cards phone`.
 - `cantconnect.py` PLAY TOGETHER where no message board answers, and where one does: the one line that says so, the grey code, TRY AGAIN, OPEN TO FRIENDS under the map, STOP HOSTING.
 
 ### playing

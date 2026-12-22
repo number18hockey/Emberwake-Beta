@@ -279,7 +279,7 @@ if 'rift' in PARTS:
         lab = stand(w, g, r['x'], r['y'] + 14, 40)
         g.evaluate("() => { pressed[HKEY.use] = true; keys[HKEY.use] = true; }")
         g.evaluate("tick()")
-        g.evaluate("() => { pressed[HKEY.use] = false; keys[HKEY.use] = false; }")
+        g.evaluate("() => { pressed[HKEY.use] = false; keys[HKEY.use] = false; tick(); }")   # (a tap: with a stone to break in reach as well, it counts as the key comes up)
         q = g.evaluate("() => { const A = TOWN.ask; if (!A || !A.rift) return ''; const o = A.opts[0]; TOWN.ask = null; o[1](); return o[0]; }")
         w.run(60)
         st = [p.evaluate("HS.endg.rift && HS.endg.rift.st") for p in (h, g)]

@@ -237,10 +237,12 @@ function pauseActs(A) {
     pauseBooks(L, A); return L;
   }
   // (6.12: and the foot of the menu says so, in the Hearth with the day and the hour: 'Saved, day 6 dawn'. 16-hearth/83-holds.js)
-  L.push({ l: 'SAVE', fn: () => { G.savedNote = null; saveWorld(); sfx('craft'); const s = hSavedLine(); if (s) KIT.tapHint = { s, t: performance.now() }; }, o: { hint: 'Save this world now.' } });
+  const friend = WORLD.hearth && netGuest();   // (in a friend's town by a game code: nothing of it is saved here but what you carry, and the way out is out of their town)
+  if (!friend) L.push({ l: 'SAVE', fn: () => { G.savedNote = null; saveWorld(); sfx('craft'); const s = hSavedLine(); if (s) KIT.tapHint = { s, t: performance.now() }; }, o: { hint: 'Save this world now.' } });
   if (!WORLD.hearth) L.push({ l: 'SAVE & QUIT', fn: leave, o: { hint: 'Save, and go back to the home page.' } });
   // (9.7: a town of your own has its way back to the title too, saved first: 14-main/1-main.js quitToTitle. A friend's town
   // has its own way out, below)
+  else if (friend) L.push({ l: 'LEAVE THEIR TOWN', fn: leave, o: { danger: true, short: 'LEAVE', hint: 'Your pack is kept on this computer for next time.' } });
   else if (ONLINE.role !== 'visitor') L.push({ l: 'QUIT TO TITLE', fn: leave, o: { short: 'QUIT', hint: 'Save the town, and go back to the title.' } });
   if (WORLD.hearth && ONLINE.role === 'visitor') L.push({ l: 'LEAVE FRIEND\'S TOWN', fn: () => { closeUI(); onlineLeaveTown(); }, o: { danger: true, short: 'LEAVE', hint: 'Return to your own town menu.' } });
   else if (WORLD.hearth && ['owner', 'host'].includes(ONLINE.role) && !WORLD.guest) {

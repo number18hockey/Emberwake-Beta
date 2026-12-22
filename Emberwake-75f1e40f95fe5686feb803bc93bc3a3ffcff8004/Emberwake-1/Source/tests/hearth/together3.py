@@ -146,7 +146,7 @@ try:
         guest.wait_for_timeout(400)
         hb.close()
         check('the host\'s page is shut: the friend is told the town has closed, and is back at the door', wait(guest, "G.state !== 'play' && /host/i.test(COOP.err || '')", 50000), guest.evaluate("[G.state, COOP.err]"))
-        check('with what they carried kept for next time', guest.evaluate("(() => { try { const k = Object.keys(localStorage).find(k => k.startsWith('ew2.hguest.')); const v = k && JSON.parse(localStorage.getItem(k)); return !!v && v.pack && v.pack.stone === 3 && v.gear.salve === 1; } catch (e) { return false; } })()"), guest.evaluate("(() => { const k = Object.keys(localStorage).find(k => k.startsWith('ew2.hguest.')); const v = k && JSON.parse(localStorage.getItem(k)); return v ? [v.pack, v.gear.salve] : null; })()"))
+        check('with what they carried kept for next time', guest.evaluate("(() => { try { const k = Object.keys(localStorage).find(k => /hguest\\./.test(k)); const v = k && JSON.parse(localStorage.getItem(k)); return !!v && v.pack && v.pack.stone === 3 && v.gear.salve === 1; } catch (e) { return false; } })()"), guest.evaluate("(() => { const k = Object.keys(localStorage).find(k => /hguest\\./.test(k)); const v = k && JSON.parse(localStorage.getItem(k)); return v ? [v.pack, v.gear.salve] : null; })()"))
         gb.close()
 finally:
     for error in errors[:12]:

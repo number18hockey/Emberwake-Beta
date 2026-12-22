@@ -139,15 +139,14 @@ const touchSpellBtn = document.getElementById('mobileSpell'), touchOrdersBtn = d
 // Is this patch of the picture (in ui px) clear of every touch control on screen? Something a finger must tap (the Trials'
 // perk cards, the map's zoom) is moved until it is, or a tap there would move, strike or close instead.
 // (Hidden controls measure nothing, so a computer never moves anything.)
-function touchClear(x, y, w, h) {
-  if (!mobileDevice) return true;
-  const r = cv.getBoundingClientRect(), k = cv.width / (r.width || 1) / VS.ui;
-  for (const el of mobileControls.querySelectorAll('#movePad, .touchButton, .touchPill')) {
-    const b = el.getBoundingClientRect(); if (!b.width || !b.height) continue;
-    const bx = (b.left - r.left) * k, by = (b.top - r.top) * k;
-    if (bx < x + w && bx + b.width * k > x && by < y + h && by + b.height * k > y) return false;
-  }
-  return true;
+function touchClear(x, y, w, h) { return !touchRects().some(b => b[0] < x + w && b[0] + b[2] > x && b[1] < y + h && b[1] + b[3] > y); }
+// (where each of them stands, [x, y, width, height] in ui px: measured once a frame, however often it is asked)
+const TRECT = { L: null, of: '' };
+function touchRects() {
+  if (!mobileDevice) return []; const of = VS.ui + ' ' + cv.width + ' ' + cv.height; if (TRECT.L && TRECT.of === of) return TRECT.L;
+  const L = [], r = cv.getBoundingClientRect(), k = cv.width / (r.width || 1) / VS.ui;
+  for (const el of mobileControls.querySelectorAll('#movePad, .touchButton, .touchPill')) { const b = el.getBoundingClientRect(); if (b.width && b.height) L.push([(b.left - r.left) * k, (b.top - r.top) * k, b.width * k, b.height * k]); }
+  TRECT.L = L; TRECT.of = of; return L;
 }
 // Where the CLOSE pill (a phone's, with a panel open) begins across, in ui px, if it comes down as far as y0..y1 (Infinity if
 // it does not, or is not there): the town's top bar wraps its row of stores short of it.
@@ -178,6 +177,7 @@ function syncMobileControls() {
   // or a tap in the pack would be a Shift-click until it lifts
   if (touchDash && (!visible || !G.p || G.p.dead)) { touchDash = false; keys.ShiftLeft = false; }
   if (visible && touchAim) mobileAim();
+  TRECT.L = null;   // (they may stand elsewhere now: touchRects measures them afresh)
 }
 // ---------------- which one? (7.2) ----------------
 // A finger is broad: every named thing on the picture answers a touch anywhere within BALANCE_CONFIG.touch.min CSS

@@ -25,7 +25,7 @@ const hDiffAfter = k => HDIFF_K[(HDIFF_K.indexOf(k) + 1) % HDIFF_K.length];
 function hDiffNextCycle() { SETTINGS.hdiff = hDiffAfter(hDiffNext()); saveSettings(); }
 // the pause menu: this town's from now on (whoever is already about keeps what they were born with), and the next new town's
 function hDiffSet(k) {
-  if (!HDIFF_K.includes(k) || typeof HS === 'undefined' || !HS) return; HS.diff = k; SETTINGS.hdiff = k; saveSettings(); hDirty();
+  if (!HDIFF_K.includes(k) || typeof HS === 'undefined' || !HS || netGuest()) return; HS.diff = k; SETTINGS.hdiff = k; saveSettings(); hDirty();
   hSay('The country is ' + HDIFF_N[k] + ' from now on: ' + HDIFF_D[k] + '.', HDIFF_COL[k]);
 }
 // a foe is born: its health and its harm. Never the warden, a soldier, a beast of yours, or a friend come to visit

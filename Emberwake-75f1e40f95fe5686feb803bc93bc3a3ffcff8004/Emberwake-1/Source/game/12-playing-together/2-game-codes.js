@@ -86,7 +86,7 @@ function mqttOpen(B, i, O) {
       if (i >= b.length || i >= 5) break; const start = i + 1; if (b.length < start + len) break;
       const type = b[0] >> 4, body = b.subarray(start, start + len); C.buf = b.slice(start + len);
       // on hello: listen to the game's board, and to my own mailbox on it (the relay)
-      if (type === 2) { if (body[1] === 0) { C.ok = true; C.fails = 0; if (!O) SIG.everOk = true; C.ping = performance.now(); const sub = [0, 1]; if (O) for (const t of O.topics) sub.push(...str(t), 0); else { sub.push(...str(SIG.topic), 0); if (SIG.rid) sub.push(...str(SIG.topic + '/' + SIG.rid), 0); } send(pkt(0x82, sub)); } else C.close(); }
+      if (type === 2) { if (body[1] === 0) { C.ok = true; C.okAt = performance.now(); C.fails = 0; if (!O) SIG.everOk = true; C.ping = performance.now(); const sub = [0, 1]; if (O) for (const t of O.topics) sub.push(...str(t), 0); else { sub.push(...str(SIG.topic), 0); if (SIG.rid) sub.push(...str(SIG.topic + '/' + SIG.rid), 0); } send(pkt(0x82, sub)); } else C.close(); }
       else if (type === 3) { const tl = (body[0] << 8) | body[1], q = (b[0] >> 1) & 3, off = 2 + tl + (q ? 2 : 0), txt = new TextDecoder().decode(body.subarray(off)); if (O) { try { O.on(new TextDecoder().decode(body.subarray(2, 2 + tl)), txt); } catch (e) { } } else sigIn(txt); }
     }
   };
@@ -242,6 +242,12 @@ function sigGuestMsg(m) {
     else if (m.t === 'old') sigGuestFail(versionClash(m.gv, m.v));
   }
 }
+// a code nobody answers: a host says so every 2 seconds on every board they reach. Every board this computer has reached
+// has been listened to for BALANCE_CONFIG.together.quiet ms, and the rest have had their time to answer: nobody is there
+function sigNobody(now, age) {
+  const Q = BALANCE_CONFIG.together; if (SIG.room || COOP.retry || !SIG.conns.some(C => C.ok)) return false;   // (on the way back in after a line was lost, the host may be a while coming back too)
+  return SIG.conns.every(C => C.ok ? now - (C.okAt || now) > Q.quiet : C.closed || age > Q.slow);
+}
 function sigGuestFail(msg) { coopReset(); sigStop(); COOP.err = msg; COOP.note = ''; SIG.stage = ''; }
 // every frame: keep the boards alive, say hello as host, resend the offer as guest,
 // carry relayed talk, and give up kindly
@@ -271,7 +277,7 @@ function sigTick() {
   if (!SIG.answered && SIG.offer && now - SIG.offerT > (SIG.host ? 2500 : 3500) && sigReady()) { SIG.offerT = now; sigSend({ t: 'offer', g: SIG.myId, n: coopName(), sk: G.skin | 0, v: NETV, gv: GAME_VERSION + 'v' + NETV, sdp: SIG.offer === 'R' ? '' : SIG.offer, r: SIG.offer === 'R' ? 1 : 0 }); }
   const age = now - SIG.startT;
   if (!SIG.room && !SIG.everOk && !SIG.answered && age > 9000) sigGuestFail("Can't reach the internet to look for that game. Check your connection and try again.");
-  else if (!SIG.host && !SIG.answered && age > 16000) sigGuestFail('No game is open with that code right now. Check the code, and ask your friend to open PLAY TOGETHER in their world.' + (SIG.room ? '' : ' (Reached ' + SIG.conns.filter(C => C.ok).length + ' of ' + SIG.conns.length + ' message boards.)') + ' A game on the claude.ai page can only be joined from that page; a game in the file or the app, only from the file or the app.');
+  else if (!SIG.host && !SIG.answered && (age > 16000 || sigNobody(now, age))) sigGuestFail('No game is open with that code. Check it with your friend, who needs PLAY TOGETHER open. (A game on the claude.ai page can only be joined from that page.)');
   else if (SIG.answered && now - P.connT > 35000) sigGuestFail("Found your friend's game, but couldn't get through to it. Check that you both have internet, then try again.");
 }
 
@@ -329,10 +335,10 @@ const sigSpaced = s => s.split('').join(' ');
 function drawCoopPanel(c) {
   if (COOP.long && !netGuest()) return drawCoopLong(c);
   const S = KIT.sizes, narrow = menuMode() === 'narrow', w0 = min(400, VS.uw - (narrow ? 12 : 24)), fw = w0 - 20, fr = KIT.T ? 24 : 14;
-  const friends = [...COOP.peers.values()].filter(P => P.ok && P.f), guest = netGuest(), ok = netOK();
+  const guest = netGuest(), town = !!(WORLD.hearth && guest), friends = town ? [] : [...COOP.peers.values()].filter(P => P.ok && P.f), ok = netOK();   // (town: a friend in a Hearth town. Everyone there is named in one line; there is no GO TO, which moves the old game's player)
   const L = s => wrapC(s, fw), who = 14 + friends.length * fr + 3;
   let body;
-  const guestL = L('You are in ' + (COOP.hostName || 'a friend') + "'s world. Your pack is saved on this computer for next time."), noL = L('This window cannot connect to other computers. Open Emberwake.html in Chrome, Safari, Edge or Firefox to play together.');
+  const guestL = L(town ? 'You are in ' + (COOP.hostName || 'a friend') + "'s town. " + hCoRoleWords(COOP.permission) + ' Your pack is kept on this computer for next time.' : 'You are in ' + (COOP.hostName || 'a friend') + "'s world. Your pack is saved on this computer for next time."), noL = L('This window cannot connect to other computers. Open Emberwake.html in Chrome, Safari, Edge or Firefox to play together.');
   // (9.10) live: a board answers (the code works); dark: none has for BALANCE_CONFIG.together.giveUp ms (sigDark). The
   // button at the line's end: TRY AGAIN in the dark, else STOP HOSTING while nobody is here (as NEW CODE: one here would
   // be cut off)
@@ -345,7 +351,7 @@ function drawCoopPanel(c) {
   else body = who + (S.fh + 8) * 2 + 10 + ch + 6 + stH + 3 + (COOP.copied > 0 && COOP.copyFail ? 10 : 0);   // (your name, and the default for new friends: a row each)
   const F = menuFrame('coop', 400, 29 + body + S.bh + 10), K = pcard(c, 'coop', 0, 0, 'PLAY TOGETHER', { frame: F, foot: true, dom: true }), fx = K.x + 10, w = K.w - 20; let ty = K.by;
   // everyone here: how each is connected, and a way to go to them
-  drawText(c, fitText('IN THIS WORLD: ' + coopName() + (guest ? '' : ' (host)'), w), fx, ty, '#8ff5e6'); ty += 14;
+  drawText(c, fitText(town ? 'IN THIS TOWN: ' + [coopName(), ...hCoWardens().map(q => q.n + (q.id === 'h' ? ' (host)' : ''))].join(', ') : 'IN THIS WORLD: ' + coopName() + (guest ? '' : ' (host)'), w), fx, ty, '#8ff5e6'); ty += 14;
   for (const P of friends) {
     const f = P.f, here = netFriends().includes(f), tag = P.ghostPeer ? 'through your host' : linkTag(P), ry = ty + round((fr - 8) / 2) - 1, gw = KIT.T ? 56 : 46;
     drawText(c, fitText(P.name + (P.id === 'h' ? ' (host)' : ''), 90), fx + 6, ry, '#e8edf2');
@@ -363,10 +369,10 @@ function drawCoopPanel(c) {
   }
   ty += 3;
   const bw = KIT.T ? 150 : 130;
-  if (guest) { guestL.forEach((l, i) => drawText(c, l, fx, ty + i * 9, '#d8d4e6')); kbutton(c, K.x + K.w - 8 - bw, K.footY + 5, bw, 'LEAVE THEIR WORLD', () => { closeUI(); quitToTitle(); }, { danger: true, hint: 'Back to the home page. Your pack is kept.' }); pfoot(c, K, '', K.w - bw - 24); return; }
+  if (guest) { guestL.forEach((l, i) => drawText(c, l, fx, ty + i * 9, '#d8d4e6')); kbutton(c, K.x + K.w - 8 - bw, K.footY + 5, bw, town ? 'LEAVE THEIR TOWN' : 'LEAVE THEIR WORLD', () => { closeUI(); quitToTitle(); }, { danger: true, hint: 'Back to the home page. Your pack is kept.' }); pfoot(c, K, '', K.w - bw - 24); return; }
   if (!ok) { noL.forEach((l, i) => drawText(c, l, fx, ty + i * 9, '#ffb347')); return; }
   sigHost('world');
-  drawText(c, 'YOUR NAME', fx, ty + round((S.fh - 8) / 2), '#b9bdd0'); const el = domBig(domBox('hname', fx + 62, ty, min(140, w - 62), S.fh, { input: true, val: FORM.nick || G.nick || 'WAKER' })); const nm = cleanName(el.value); if (nm && nm !== FORM.nick) { FORM.nick = nm; if (G.p) G.p.name = nm; } ty += S.fh + 8;
+  drawText(c, 'YOUR NAME', fx, ty + round((S.fh - 8) / 2), '#b9bdd0'); const el = domBig(domBox('hname', fx + 62, ty, min(140, w - 62), S.fh, { input: true, onEsc: coopNameEsc, val: FORM.nick || G.nick || 'WAKER' })); const nm = cleanName(el.value); if (nm && nm !== FORM.nick) { FORM.nick = nm; if (G.p) G.p.name = nm; } ty += S.fh + 8;
   if (WORLD.hearth && !COOP.defTouched) COOP.defaultPermission = 'partner';   // (a town is kept together: 16-hearth/98-together.js)
   drawText(c, 'NEW JOIN DEFAULT', fx, ty + 5, '#b9bdd0');
   pbtn(c, fx + w - 150, ty, 150, S.fh, COOP.defaultPermission.toUpperCase(), () => {

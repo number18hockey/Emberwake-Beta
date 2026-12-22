@@ -39,7 +39,7 @@ function hCoPutAsk(put, f, x, y, R, o, bias) {
   const own = o.act, at = { x, y, h: o.h }; put(x, y, R, Object.assign({}, o, { act: () => hCoAsk(f, r, own, at) }), bias);
 }
 function hCoAsk(f, r, own, at) {
-  if (HCO.asked) return r === HCO_ON; if (COOP.permission !== 'partner') { sfx('deny'); hSay0('Only a partner can change the town. Ask the host to make you one.', '#ff9a8a'); return false; }
+  if (HCO.asked) return r === HCO_ON; if (COOP.permission !== 'partner') { sfx('deny'); hCoWord('Only a partner can change the town. Ask the host to make you one.', '#ff9a8a'); return false; }
   hCoLedgerOut(); const u = HU.cmd, q = ++HCO.seq, pk = {}; for (const k of HRES) if (HS.pack[k] > 0) pk[k] = HS.pack[k] | 0;
   HCO.asked = { q, r, own, at, t: TOWN.t, got: 0 }; sendTo(hCoHP(), { t: 'Hdo', q, f, r, x: r1(u.x), y: r1(u.y), pk, gr: HCO_KIT.map(k => HS.gear[k] | 0), cap: hPackCap() }); return r === HCO_ON;
 }
@@ -134,7 +134,7 @@ const hCoAll = (f, text, col) => { const n = HCO.says.length; f(); if (HCO.says.
 { const f0 = hNarrate; hNarrate = function (text, ok, who) { const o = hCoMine(); if (!o || HCO.as.how === 'rpc') return f0(text, ok, who); hCoSayAs(o, text, '#ffb04a'); }; }
 { const f0 = hFx; hFx = function (k, x, y, q) { const r = f0(k, x, y, q), o = hCoMine(); if (o && HCO.as.how !== 'rpc' && o.fx.length < 24) o.fx.push([k, r1(x), r1(y), flatObj(q || {})]); return r; }; }
 { const f0 = hFogReveal; hFogReveal = function (x, y, R) { const n = f0(x, y, R), A = HCO.as; if (!A) return n; if (A.o.fo.length < 6) A.o.fo.push([round(x), round(y), round(R)]); return max(1, n); }; }   // (new to them, for all this game knows)
-{ const f0 = hAsk; hAsk = function (...a) { const o = hCoMine(); if (!o) return f0.apply(this, a); o.ask = 1; TOWN.ask = {}; }; }   // (a question is for whoever it is put to: their own game asks it. hCoFor puts back what stood here)
+{ const f0 = hAsk; hAsk = function (...a) { const o = hCoMine(); if (!o) return f0.apply(this, a); o.ask = 1; TOWN.ask = { hold: 1 }; }; }   // (a question is for whoever it is put to: their own game asks it. hCoFor puts back what stood here)
 { const f0 = hPackCap; hPackCap = function () { return HCO.as ? HCO.as.cap : f0(); }; }
 { const f0 = hMsgBannerNew; hMsgBannerNew = function (B) { f0(B); const o = hCoMine(); if (o && HCO.as.how !== 'rpc' && !B.reg) o.b = B; }; }
 // asked for by a friend

@@ -24,8 +24,9 @@ function hJobsLoad(S, d) {
   for (const f of S.folk) f.met = 1; if (!q) return; const by = new Map(S.folk.map(f => [f.n, f]));   // (those read back are known: only someone new is placed as a newcomer)
   if (Array.isArray(q.free)) for (const n of q.free) { const f = by.get(n); if (f && !f.job) { f.free = 1; f.post = null; } }
   if (q.was && typeof q.was === 'object') for (const n in q.was) { const f = by.get(n), k = q.was[n]; if (f && !f.job && (k === '-' || (typeof k === 'string' && S.lots[k]))) f.was = k; }
+  if (Array.isArray(q.draft)) for (const r of q.draft) { const f = Array.isArray(r) && by.get(r[0]); if (f && !f.job) { f.draft = 1; f.draftDay = r[1] | 0; f.free = 0; f.post = null; } }   // (who waits at the drill yard, and since which day: over a reload, and in a friend's game)
 }
-function hJobsSave() { const S = HS, J = hJobs(), was = {}; for (const f of S.folk) if (f.was && !f.job) was[f.n] = f.was; return { jobs: { to: J.to, pri: J.pri.filter(k => S.lots[k]), free: S.folk.filter(f => f.free && !f.job).map(f => f.n), was } }; }
+function hJobsSave() { const S = HS, J = hJobs(), was = {}; for (const f of S.folk) if (f.was && !f.job) was[f.n] = f.was; return { jobs: { to: J.to, pri: J.pri.filter(k => S.lots[k]), free: S.folk.filter(f => f.free && !f.job).map(f => f.n), was, draft: S.folk.filter(f => f.draft && !f.job).map(f => [f.n, f.draftDay | 0]) } }; }
 
 // ---------------- the order, and who can be spared ----------------
 // the yards in the order the town fills them: as the player keeps it. A yard new to the list joins its foot (8.1), so
@@ -37,6 +38,8 @@ function hJobOrder() {
   for (const k of keys) if (!pri.includes(k)) pri.push(k);
   J.pri = pri; return pri;
 }
+// where newcomers go: 'need', where hands are wanted, or 'free'
+function hJobTo(id) { const J = hJobs(); if (J.to === id) return; J.to = id; hDirty(); sfx('ui'); hSay('New folk go ' + (id === 'free' ? 'to the free hands.' : 'where hands are wanted.'), '#8ff5e6'); }
 // a yard up (d -1) or down the list
 function hJobPri(key, d) { const P = hJobOrder(), i = P.indexOf(key), j = i + d; if (i < 0 || j < 0 || j >= P.length) return; P[i] = P[j]; P[j] = key; hAssign(); hDirty(); sfx('ui'); }
 const hJobName = key => HS.lots[key] ? hFlowName(HS.lots[key]) : 'yard';
@@ -231,7 +234,7 @@ function hJobsBoard(c, x, y, w, h) {
   const S = HS, J = hJobs(); hPlate(c, x, y, w, h, 'inset');
   // (where newcomers go)
   { const lab = 'NEW FOLK GO TO', ty = y + 4; drawText(c, lab, x + 6, ty + 2, HUI.dim); let bx = x + 12 + textW(lab);
-    for (const [id, n, d] of [['need', 'WHERE NEEDED', 'to the first yard on the list with an open place, as the town always did'], ['free', 'FREE HANDS', 'they stand with the free hands until you move them']]) { const bw = textW(n) + 12; hBtn(c, bx, ty, bw, 11, n, () => { if (J.to !== id) { J.to = id; hDirty(); sfx('ui'); hSay('New folk go ' + (id === 'free' ? 'to the free hands.' : 'where hands are wanted.'), '#8ff5e6'); } }, { on: J.to === id, tag: 'btn:job new ' + id, tip: [['NEW FOLK GO TO: ' + n, HUI.gold, HICON.folk], [d, HUI.dim]] }); bx += bw + 3; }
+    for (const [id, n, d] of [['need', 'WHERE NEEDED', 'to the first yard on the list with an open place, as the town always did'], ['free', 'FREE HANDS', 'they stand with the free hands until you move them']]) { const bw = textW(n) + 12; hBtn(c, bx, ty, bw, 11, n, () => hJobTo(id), { on: J.to === id, tag: 'btn:job new ' + id, tip: [['NEW FOLK GO TO: ' + n, HUI.gold, HICON.folk], [d, HUI.dim]] }); bx += bw + 3; }
     // (8.1: who is building, and what; 8.2: and the hand kept on call for the drill yard, if there is room for it after the
     // names of what is building; a short card's reason says it too: hJobOpenWhy)
     const kp = hWorkKeep(), oc = hOnCall(), call = oc ? oc + ' on call for the ' + hNm('barracks', 1).toLowerCase() : '', fits = s => bx + 8 + textW(s) < x + w - 4;

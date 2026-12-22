@@ -386,6 +386,7 @@ const forkSave = data => !!data && (data.fork ? true : !('land' in data) && 'hat
 function startWorld(data) {
   G.state = 'loading'; G.loadMsg = data ? 'Rebuilding ' + WORLD.name + '...' : 'Forging ' + WORLD.name + '...';
   setTimeout(() => {
+    if (data && data.friend && !(netGuest() && COOP.joined && COOP.me === data.friend)) return;   // (a friend's town, and the line to it gone before it was laid out: where you are now has been said already. 12-playing-together/1-co-op.js)
     // a saved world keeps the land it was made with; a new one gets the widest lands. (Saves have long had a
     // 'gen' field that means something else, so the shape of the land is 'land'. Saves from the update that
     // first widened the lands carry 'boons' but no 'land': those were made with land 2.)

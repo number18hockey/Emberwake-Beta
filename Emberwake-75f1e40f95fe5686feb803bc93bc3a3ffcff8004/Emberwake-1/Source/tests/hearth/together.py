@@ -223,7 +223,7 @@ try:
 
         plate = host.evaluate("(() => { render(1); return [HCO.hudY, hCoWardens().length, TOWN.hudR.length]; })()")
         check('the host\'s screen has a plate for the friend under the corner map', plate[0] > 0 and plate[1] == 1, plate)
-        check('and the plate is on the screen, clear of the corner map: a heading, a life bar, GIVE and CALL', host.evaluate("HITS.some(h => h.tag === 'btn:GIVE') || TOWN.hudR.some(r => r[1] >= HCO.hudY && r[3] === 42)"), host.evaluate("TOWN.hudR.filter(r => r[1] >= HCO.hudY)"))
+        check('and the plate is on the screen, clear of the corner map: a heading, a life bar, GIVE and CALL', host.evaluate("HITS.some(h => h.tag === 'btn:GIVE') || TOWN.hudR.some(r => r[1] >= HCO.hudY && r[3] === 31)"), host.evaluate("TOWN.hudR.filter(r => r[1] >= HCO.hudY)"))
         host.evaluate("HCO.give = { to: '%s' }" % pid)
         host.wait_for_timeout(300)
         host.screenshot(path=shot('together_host.png'))

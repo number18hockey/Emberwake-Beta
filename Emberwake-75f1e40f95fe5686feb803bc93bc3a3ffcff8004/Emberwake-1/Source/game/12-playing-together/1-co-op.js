@@ -19,8 +19,10 @@ const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null,
 // It went up to 12 when a friend came to stand in a Hearth town for good: the town is told a key at a time, and everyone in it
 // by where they are and what they are at (16-hearth/98-together.js); an older game would load the whole town every two seconds.
 // It went up to 13 when what a friend does out in the country (a camp's loot, a waystone, a rift, the arms) came to be done
-// once, by the host's game, at the friend's word (16-hearth/99-abroad.js); an older game would do it a second time, in its own)
-const NETV = 13, MAXG = 3;
+// once, by the host's game, at the friend's word (16-hearth/99-abroad.js); an older game would do it a second time, in its own.
+// It went up to 14 when what is handed over came to be answered for: it stays the giver's until the other game has it, and
+// each gift goes by a number of its own. An older game would not answer, and every gift to it would come back)
+const NETV = 14, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
 const netLive = () => netGuest() ? !!COOP.joined : netHost() && [...COOP.peers.values()].some(P => P.ok);
@@ -269,13 +271,14 @@ function guestEnter(m) {
   const HP = COOP.peers.get('h'); if (HP) { HP.ok = true; HP.name = COOP.hostName || HP.name; }
   if (w.hearth) {
     G.state = 'loading';
-    G.loadMsg = 'Joining ' + String(w.name || 'the Hearth').slice(0, 30) + '...';
+    G.loadMsg = 'Joining ' + String(w.name || 'the Hearth').slice(0, 30) + '...'; const me = COOP.me;
     setTimeout(() => {
+      if (!(netGuest() && COOP.joined && COOP.me === me)) return;   // (the host went, or the line did, in the moment between: no town of theirs is left standing here with nobody behind it)
       COOP.applying = true;
       try {
         Object.assign(WORLD, { id: String(w.id || 'hearth'), name: String(w.name || 'Hearthhold').slice(0, 30), seed: w.seed | 0, size: clamp(w.size | 0, 0, 2), shape: clamp(w.shape | 0, 0, 2), mode: 0, arena: false, hearth: 1, guest: true });
         G.skin = clamp(FORM.skin | 0, 0, SKINS.length - 1);
-        startWorld({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: 0, hearth: 1, skin: G.skin, town: m.town && typeof m.town === 'object' ? m.town : null });
+        startWorld({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: 0, hearth: 1, skin: G.skin, friend: me, town: m.town && typeof m.town === 'object' ? m.town : null });
         G.banner = { text: WORLD.name.toUpperCase(), sub: 'in ' + (COOP.hostName || 'a friend') + "'s Hearth", t: 0 };
       } finally { COOP.applying = false; backlogEnd(); }
     }, 40);
@@ -751,7 +754,7 @@ const DOMX = { els: new Map(), used: new Set() };
 function domBox(id, x, y, w, h, o = {}) {
   let el = DOMX.els.get(id);
   if (!el) {
-    el = document.createElement(o.input ? 'input' : 'textarea'); el.spellcheck = false; el.autocomplete = 'off'; el.setAttribute('autocapitalize', 'off'); el.id = 'ew-' + id;
+    el = document.createElement(o.input ? 'input' : 'textarea'); el.spellcheck = false; el.autocomplete = 'off'; el.setAttribute('autocapitalize', 'off'); el.id = 'ew-' + id; if (o.max) el.maxLength = o.max;   // (max: no more letters than are sent)
     Object.assign(el.style, { position: 'fixed', zIndex: 5, background: '#16121f', color: '#e8edf2', border: '1px solid #6a6485', fontFamily: 'Menlo, Consolas, monospace', padding: '3px 5px', resize: 'none', outline: 'none', boxSizing: 'border-box', wordBreak: 'break-all', borderRadius: '2px' });
     el.addEventListener('keydown', e => { e.stopPropagation(); if (o.onEnter && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); o.onEnter(el); } if (o.onCtrlEnter && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); o.onCtrlEnter(el); } if (o.onEsc && e.key === 'Escape') { e.preventDefault(); o.onEsc(el); } if (o.onTab && e.key === 'Tab') { e.preventDefault(); o.onTab(el, e.shiftKey); } });
     el.addEventListener('keyup', e => e.stopPropagation()); el.addEventListener('mousedown', e => e.stopPropagation());
@@ -786,10 +789,13 @@ const copyLabel = () => COOP.copied > 0 ? (COOP.copyFail ? (MACKEYS ? 'CMD+C' : 
 function copyHint(c, x, y) { if (COOP.copied > 0 && COOP.copyFail) drawText(c, 'The code is selected: press ' + (MACKEYS ? 'Cmd+C' : 'Ctrl+C') + ' to copy it.', x, y, '#ffd35a'); }
 // the chat line itself
 function drawChatBox(c) {
-  if (!COOP.chatOpen || G.state !== 'play') { COOP.chatFocus = false; return; } const hb = hotbarLayout();
-  const el = domBox('chat', 4, hb.y - 26, min(240, VS.uw - 8), 13, { input: true, ph: 'say something, then Enter', onEnter: el => { chatSend(el.value); el.value = ''; COOP.chatOpen = false; el.blur(); }, onEsc: el => { el.value = ''; COOP.chatOpen = false; el.blur(); } });
+  if (!COOP.chatOpen || G.state !== 'play') { COOP.chatFocus = false; return; } const at = WORLD.hearth && HS ? hCoChatAt() : [4, hotbarLayout().y - 26, min(240, VS.uw - 8)];   // (in a town, clear of your life and your squads: 16-hearth/98-voices.js)
+  const el = domBox('chat', at[0], at[1], at[2], 13, { input: true, max: 120, ph: 'say something, then Enter', onEnter: el => { chatSend(el.value); el.value = ''; COOP.chatOpen = false; el.blur(); }, onEsc: el => { el.value = ''; COOP.chatOpen = false; el.blur(); } });
   if (!COOP.chatFocus) { COOP.chatFocus = true; el.value = ''; el.focus(); }
 }
+
+// ESC with the cursor in the name's box shuts the panel, as it does everywhere else on it
+function coopNameEsc(el) { el.blur(); closeUI(); sfx('ui'); if (typeof hEscShut === 'function') hEscShut(); }
 
 // ---------------- the host's panel: inviting ----------------
 // the long-code way (the same place as PLAY TOGETHER): make an invite, paste their reply
@@ -804,7 +810,7 @@ function drawCoopLong(c) {
   drawText(c, fitText('IN THIS WORLD: ' + ppl.join(', '), fw), fx, ty, '#8ff5e6'); ty += 12;
   const bbw = KIT.T ? 150 : 130;
   if (guest) { g.forEach((l, i) => drawText(c, l, fx, ty + i * 9, '#d8d4e6')); kbutton(c, K.x + K.w - 8 - bbw, K.footY + 5, bbw, 'LEAVE THEIR WORLD', () => { closeUI(); quitToTitle(); }, { danger: true, hint: 'Back to the home page. Your pack is kept.' }); return; }
-  drawText(c, 'YOUR NAME', fx, ty + round((S.fh - 8) / 2), '#b9bdd0'); const el = domBig(domBox('hname', fx + 62, ty, min(140, fw - 62), S.fh, { input: true, val: FORM.nick || G.nick || 'WAKER' })); const nm = cleanName(el.value); if (nm && nm !== FORM.nick) { FORM.nick = nm; if (G.p) G.p.name = nm; } ty += S.fh + 6;
+  drawText(c, 'YOUR NAME', fx, ty + round((S.fh - 8) / 2), '#b9bdd0'); const el = domBig(domBox('hname', fx + 62, ty, min(140, fw - 62), S.fh, { input: true, onEsc: coopNameEsc, val: FORM.nick || G.nick || 'WAKER' })); const nm = cleanName(el.value); if (nm && nm !== FORM.nick) { FORM.nick = nm; if (G.p) G.p.name = nm; } ty += S.fh + 6;
   if (!rtcOK()) { no.forEach((l, i) => drawText(c, l, fx, ty + i * 9, '#ffb347')); return; }
   one.forEach(l => { drawText(c, l, fx, ty, '#d8d4e6'); ty += 9; }); ty += 2;
   const cbw = KIT.T ? 72 : 58, boxW = fw - cbw - S.gap;

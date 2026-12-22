@@ -455,7 +455,9 @@ const BALANCE_CONFIG = {
     hitMost: 400,       // the most one blow from a friend's game is believed to do, whatever it says
     revive: 150,        // ticks of the key held over a friend who is down to get them on their feet (2.5 seconds)
     reviveHp: .4,       // the share of their life they get up with
-    reviveR: 22,        // how near the friend must stand to do it, world pixels
+    reviveR: 28,        // how near the friend must stand to do it, world pixels (22 until the word said 'right beside you' and E did nothing)
+    held: 45,           // ticks the fallen one's own count stands still after a friend's hands were last on them (told every 15)
+    words: [5, 540],    // what the people you play with say, with QUEST POPUPS off: how many lines stand at once, and for how many ticks (9 seconds)
     downK: 6,           // a fall lasts this many times as long while a friend is on their feet and near enough to come (15 seconds, not 2.5)
     callLife: 360,      // ticks a friend's call stays marked on the ground (6 seconds)
     callGap: 120,       // ticks before the same warden can call again (2 seconds)
@@ -1301,7 +1303,11 @@ const BALANCE_CONFIG = {
     // (9.10; 12-playing-together/2-game-codes.js sigDark) PLAY TOGETHER, after this many ms with no message board answering,
     // says co-op can't connect from this network, and stops dialing the boards
     giveUp: 10000,
-    retry: 300000   // ...which are then tried again only on TRY AGAIN, or once in this many ms (five minutes)
+    retry: 300000,  // ...which are then tried again only on TRY AGAIN, or once in this many ms (five minutes)
+    // JOIN A FRIEND: a host says so every 2 seconds. No word of one for this many ms on any board that answers, and nobody
+    // is there (it was 16 seconds, whatever answered); a board that has not answered in `slow` ms is not waited for
+    quiet: 5000,
+    slow: 9000
   },
   // ---- under a finger (7.2; 10-interface/1-menus-and-hud.js hit, 14-main/3-touch.js) ----
   touch: {

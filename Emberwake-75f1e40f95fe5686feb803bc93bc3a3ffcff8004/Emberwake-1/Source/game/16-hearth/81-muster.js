@@ -25,7 +25,7 @@ function hJoinAuto() {
   return n.indexOf(min(...n));
 }
 // the card's choice: this squad for the next recruits, or (chosen again) the yard chooses
-function hJoinPick(i) { const A = HARMY; A.to = A.to === i ? -1 : i; sfx('ui'); hSay(A.to < 0 ? 'Recruits join the first squad with room.' : 'Recruits join Squad ' + HSQ[i].n + '.', '#8ff5e6'); }
+function hJoinPick(i, to = HARMY.to === i ? -1 : i) { const A = HARMY; A.to = to; sfx('ui'); hSay(A.to < 0 ? 'Recruits join the first squad with room.' : 'Recruits join Squad ' + HSQ[i].n + '.', '#8ff5e6'); }
 // ---------------- choosing more than one squad ----------------
 const hShiftOn = () => !!(keys.ShiftLeft || keys.ShiftRight || keys.ControlLeft || keys.ControlRight || keys.MetaLeft || keys.MetaRight);
 // (a squad's row, its key or one of its soldiers, with SHIFT or CTRL: it is added to those chosen, or taken out; with

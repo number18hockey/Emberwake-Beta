@@ -99,7 +99,7 @@ function hStickXY() {
 function hCmdBrain(u) {
   const open = !!UI.open || !!G.dialog || HWD.fall !== 0 || !!HWD.in || !!HWD.road, free = !open && !TOWN.cmdv, wheel = !!HARMY.wheel;   // (in the keep, or on the road home: 64-waking.js)
   const canBuild = onlineCanBuild(), canMove = onlineCanExplore(), canFight = onlineCanFight();
-  u.ghost = ONLINE.role === 'visitor' && ONLINE.permission === 'spectator'; u.calm = !canFight;
+  u.ghost = coopWatches() || ONLINE.role === 'visitor' && ONLINE.permission === 'spectator'; u.calm = !canFight;
   // a press a moment early still counts: a blow asked for while the last is still going is kept long enough to
   // follow it as soon as it is done (a blow with the club takes 25 ticks: 11 to wind up, 14 to recover), and a roll the same
   if (free && !wheel && canFight) { if (pressed.Space) HWD.rbuf = HU.t; if (mouse.lp && !TOWN.hoverKey) HWD.abuf = HU.t; }
@@ -247,7 +247,7 @@ function hWardenTick() {
   const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n || !(canBuild || canGather && HWD.near.gather)) { if (!E && free && A.press && A.t < 12 && u.st === 'idle') hWhyTry(A.press, HWD.near); else if (!E && free && !A.press && A.t < A.of && u.st === 'idle') hHoldHint(); HWD.act = null; } else if (++A.t >= A.of) { const again = hWhyTry(HWD.near.held || HWD.near.act, HWD.near); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
   // home: what is on your back goes into the store when you come by the fire or a store's door (6.7: putT, and for a
   // moment E at the hearth opens its card and nothing more: 69-first-hour.js hHearthNear)
-  if (home && hPackN() && HU.t - HWD.bankT > 90) { const d = hStoreDoor(u.x); if (hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < BALANCE_CONFIG.gather.drop || hypot(u.x - d[0], u.y - d[1]) < BALANCE_CONFIG.gather.door) { HWD.bankT = HU.t; if (hBank(false)) { HWD.putT = HU.t; hNearScan(); } } }
+  if (home && canGather && hPackN() && HU.t - HWD.bankT > 90) { const d = hStoreDoor(u.x); if (hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < BALANCE_CONFIG.gather.drop || hypot(u.x - d[0], u.y - d[1]) < BALANCE_CONFIG.gather.door) { HWD.bankT = HU.t; if (hBank(false)) { HWD.putT = HU.t; hNearScan(); } } }
   // a new part of the country: its name, once
   if (HU.t % 30 === 0 && hMsgCalm()) { const R = hRegAt(u.x, u.y); if (R.id !== HWD.reg) { if (HWD.reg >= 0 && !home) { G.banner = { text: R.name.toUpperCase(), sub: R.home ? 'the vale your fire stands in' : HBIO_N[R.bio] + (typeof hRegWord === 'function' ? hRegWord(R) : ''), t: 0, reg: 1 }; } HWD.reg = R.id; if (S.seen && !S.seen[R.id]) { S.seen[R.id] = 1; G.dirty = true; } } }
   if (HU.t % 300 === 0) { S.cmd = { x: round(u.x), y: round(u.y), hp: r2(u.hp / u.maxhp) }; }

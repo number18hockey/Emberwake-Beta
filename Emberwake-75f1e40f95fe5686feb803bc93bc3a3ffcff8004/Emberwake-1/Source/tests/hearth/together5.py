@@ -1,0 +1,460 @@
+# Together, person to person (16-hearth/98-together.js, 98-voices.js): what is handed over is never lost, a role holds and
+# is said, what the others say can be read with QUEST POPUPS off, the fallen are raised, names are told apart, the menus of
+# a friend's game say what is so, and a message of nonsense changes nothing. Pages joined by a wire worked by hand
+# (helpers/wire.py).
+#
+# In parts, all of them by default: python3 tests/hearth/together5.py gifts roles words raise names menus junk welcome
+# books cards phone
+import sys
+import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
+from wire import Wire
+
+PARTS = sys.argv[1:] or ['gifts', 'roles', 'words', 'raise', 'names', 'menus', 'junk', 'welcome', 'books', 'cards', 'phone']
+bad = errs = 0
+
+
+def over(w):
+    global bad, errs
+    for e in w.errs[:12]:
+        print('   ' + e[:600])
+    bad += w.bad
+    errs += len(w.errs)
+    w.close()
+
+
+# nobody in the town who brings in goods or eats them, and nothing hostile about: the store moves only by what is tried
+STILL = "HS.folk.length = 0; HS.come = 1e9; HS.army.length = 0; HS.queue = []; hDirty(); 0"
+CALM = "for (const u of HU.list) if (u.team !== 0) u.gone = true; HSITE.ambT = HU.t + 1e6; HBESTS.t = HU.t + 1e6; HWAY.beat = HU.t; 0"
+PACK = "Object.fromEntries(HRES.filter(r => HS.pack[r]).map(r => [r, HS.pack[r]]))"
+STOCK = "Object.fromEntries(HRES.map(r => [r, r1(HS.stock[r])]))"
+# what is kept on this computer for the next visit
+KIT = "(() => { const k = Object.keys(localStorage).filter(k => /hguest\\./.test(k)); if (k.length !== 1) return { keys: k }; const v = JSON.parse(localStorage.getItem(k[0])); return { key: k[0], pack: Object.fromEntries(Object.entries(v.pack).filter(q => q[1])), salve: v.gear.salve | 0 }; })()"
+# the lines the others' words stand in, and what is drawn of them now
+SAID = "(typeof HCOV === 'undefined' ? [] : HCOV.L.map(q => (q.n ? q.n + ': ' : '') + q.s))"
+
+
+def stand(w, page, x, y, n=30):
+    page.evaluate("([x, y]) => { UI.open = null; const u = HU.cmd; u.x = u.px = x; u.y = u.py = y; u.mx = null; u.path = null; TOWN.snap = 1; hNearScan(); return 1; }", [x, y])
+    w.run(n)
+    return page.evaluate("() => { hNearScan(); const N = HWD.near; return N ? N.label : ''; }")
+
+
+def keydown(page, on=True):
+    page.evaluate("on => { keys[HKEY.use] = on; pressed[HKEY.use] = on; }", on)
+
+
+def said(page, what):
+    return any(what in s for s in page.evaluate(SAID))
+
+
+def role(w, gid, r):
+    w.host.evaluate("([id, r]) => { COOP.peers.get(id).permission = r; sendTo(COOP.peers.get(id), { t: 'permission', permission: r }); }", [gid, r])
+    w.pump()
+    w.run(12)
+
+
+if 'gifts' in PARTS:
+    w = Wire(setup=STILL)
+    h, g = w.host, w.guest
+    h.evaluate(CALM)
+    # ---- a gift on its way when the line drops
+    g.evaluate("(() => { for (const r of HRES) HS.pack[r] = 0; HS.pack.wood = 9; HS.gear.salve = 2; hCoGive('h', 'wood', 5); hCoGive('h', 'salve', 1); })()")
+    w.cut('g1')
+    k = g.evaluate(KIT)
+    w.check('a gift still on its way when the line drops is yours again, in what is kept for the next visit', k.get('pack') == {'wood': 9} and k.get('salve') == 2, k)
+    over(w)
+
+    w = Wire(setup=STILL)
+    h, g = w.host, w.guest
+    h.evaluate(CALM)
+    key = g.evaluate("(() => { guestSave(); const k = Object.keys(localStorage).filter(k => /hguest\\./.test(k)); return [k, 'ew2.p.' + accountId() + '.hguest.' + WORLD.id]; })()")
+    w.check('what you carry in a town of a friend is kept for each account on this computer by itself', key[0] == [key[1]], key)
+    # ---- what was banked, and had not reached the host
+    g.evaluate("(() => { for (const r of HRES) HS.pack[r] = 0; HS.pack.wood = 8; const u = HU.cmd; u.x = u.px = hMid(); u.y = u.py = HPLAN.fire + 20; hBank(true); hCoLedgerOut(); })()")
+    p1 = g.evaluate(PACK)
+    s0 = h.evaluate(STOCK)
+    h.evaluate("(() => { HS.pack.stone = 6; hCoGive('g1', 'stone', 6); })()")
+    p2 = h.evaluate(PACK)
+    w.cut('g1')
+    k = g.evaluate(KIT)
+    w.check('what a friend had just put in the store, and the host never heard of, is theirs again too', p1 == {} and k.get('pack') == {'wood': 8} and h.evaluate(STOCK) == s0, [p1, k])
+    p3 = h.evaluate(PACK)
+    w.check('a gift of the host\'s to one who is gone is back in the host\'s pack, and it is said', 'stone' not in p2 and p3.get('stone') == 6 and said(h, 'had not reached GUESTB'), [p2, p3, h.evaluate(SAID)])
+    over(w)
+
+    # ---- three of them: a gift passes through the host, and an answer comes back the same way
+    w = Wire(setup=STILL, guests=2)
+    h, g, g2 = w.host, w.guests[0][1], w.guests[1][1]
+    h.evaluate(CALM)
+    for p in (h, g, g2):
+        p.evaluate("for (const r of HRES) HS.pack[r] = 0; 0")
+    g.evaluate("(() => { HS.pack.food = 9; hCoGive('g2', 'food', 4); })()")
+    w.pump()
+    a = [p.evaluate(PACK) for p in (h, g, g2)]
+    w.check('from one friend to another, through the host: it arrives once', a == [{}, {'food': 5}, {'food': 4}], a)
+    g2.evaluate("(() => { HS.pack.stone = hPackCap() - hPackN() - 1; })()")
+    g.evaluate("hCoGive('g2', 'food', 3)")
+    w.pump()
+    a = [g.evaluate("HS.pack.food"), g2.evaluate("HS.pack.food")]
+    w.check('... and what there was no room for comes back to the giver, and they are told', a == [4, 5] and said(g, 'had no room for 2 food'), [a, g.evaluate(SAID)])
+    g2.evaluate("HS.pack.stone = 0; 0")
+    g.evaluate("hCoGive('g2', 'food', 4)")
+    w.g2h()   # (as far as the host)
+    before = g.evaluate("HS.pack.food")
+    w.cut('g2')
+    w.pump()
+    w.check('... and if they are gone before it reaches them, it is back too', before == 0 and g.evaluate("HS.pack.food") == 4, [before, g.evaluate(PACK)])
+    # ---- answers to gifts nobody made, and gifts from one who may only look on
+    g.evaluate("sendTo(hCoHP(), { t: 'Hgot', id: 77, to: 'h', k: 'wood', n: 0, back: 20 })")
+    w.pump()
+    w.check('an answer to a gift the host never made gives the host nothing', h.evaluate(PACK) == {}, h.evaluate(PACK))
+    h.evaluate("COOP.peers.get('g1').permission = 'spectator'; 0")
+    g.evaluate("hCoGive('h', 'food', 2)")
+    w.pump()
+    a = [h.evaluate(PACK), g.evaluate(PACK)]
+    w.check('one who may only look on gives nothing, and keeps it', a == [{}, {'food': 4}], a)
+    h.evaluate("COOP.peers.get('g1').permission = 'partner'; 0")
+    # ---- a gift that did arrive is not given back, and leaving by choice sends the last of the banking on
+    g.evaluate("hCoGive('h', 'food', 1)")
+    w.pump()
+    g.evaluate("(() => { HS.pack.wood = 5; hBank(true); })()")
+    s0 = h.evaluate(STOCK)
+    g.evaluate("(() => { const P = COOP.peers.get('h'); coopLeave(); })()")
+    L = g.evaluate("window.__out.splice(0)")
+    h.evaluate("L => { const P = COOP.peers.get('g1'); for (const s of L) onRaw(P, s); }", L)
+    k, s1 = g.evaluate(KIT), h.evaluate(STOCK)
+    w.check('a gift that arrived is given; and one who leaves by choice leaves what they banked in the store, not in their kit', h.evaluate("HS.pack.food") == 1 and 'food' not in (k.get('pack') or {}) and s1['wood'] - s0['wood'] == 5 and s1['food'] - s0['food'] == 3 and k.get('pack') == {}, [k, s0, s1])
+    over(w)
+
+if 'roles' in PARTS:
+    w = Wire(setup=STILL)
+    h, g = w.host, w.guest
+    h.evaluate(CALM)
+    role(w, 'g1', 'spectator')
+    w.check('a role changed is said, in words that stand on the screen', said(g, 'You are a spectator'), g.evaluate(SAID))
+    n = h.evaluate("""(() => { const m = hMid(); let b = null, bd = 1e9; for (const n of HC.nodes) { if (n.k !== 'log' || n.cz || hNodeLeft(n) <= 0) continue; const d = hypot(n.x - m, n.y - HPLAN.fire); if (d < bd) { bd = d; b = n; } } return { id: b.id, x: b.x, y: b.y }; })()""")
+    g.evaluate("for (const r of HRES) HS.pack[r] = 0; 0")
+    lab = stand(w, g, n['x'], n['y'] + 8)
+    keydown(g)
+    w.run(160)
+    keydown(g, False)
+    w.run(20)
+    got = [g.evaluate(PACK), g.evaluate("id => HS.nodes[id] || null", n['id']), h.evaluate("id => HS.nodes[id] || null", n['id'])]
+    w.check('who only looks on gathers nothing, however long E is held, and is told why', got == [{}, None, None] and said(g, 'you can only look on'), [lab, got, g.evaluate(SAID)])
+    g.evaluate("(() => { HS.pack.wood = 5; HWD.bankT = -9999; const u = HU.cmd; u.x = u.px = hMid(); u.y = u.py = HPLAN.fire + 20; })()")
+    w.run(120)
+    w.check('... and what they carry stays theirs by the hearth: it is not taken into the store and lost', g.evaluate("HS.pack.wood") == 5 and not said(g, 'brought home'), [g.evaluate(PACK), g.evaluate(SAID)])
+    at = h.evaluate("(() => { const m = hMid(); return [m, HPLAN.fire + 420]; })()")
+    stand(w, g, at[0], at[1])
+    h.evaluate("([x, y]) => { HU.cmd.x = HU.cmd.px = x + 600; const u = hBeastUnit('wolf', x + 40, y, 1, {}); u.awake = 1; if (!HU.list.includes(u)) HU.list.push(u); window.__w = u; return 1; }", at)
+    hp0 = g.evaluate("HU.cmd.hp")
+    w.run(300)
+    r = h.evaluate("(() => { const P = COOP.peers.get('g1'), f = HU.list.find(u => u.team > 0 && !u.dead && !u.gone); return [f ? hHostile(f, P.cu) : null, P.cu.calm | 0, P.cu.ghost | 0]; })()")
+    w.check('... and nothing hunts them', g.evaluate("HU.cmd.hp") == hp0 and r[0] in (None, False) and r[1:] == [1, 1], [hp0, g.evaluate("HU.cmd.hp"), r])
+    k0 = h.evaluate("hRaidSizeK()")
+    role(w, 'g1', 'visitor')
+    k1 = h.evaluate("hRaidSizeK()")
+    w.check('... and a raid is no larger for them, as it is for one who fights', k1 > k0 * 1.3, [k0, k1])
+    w.check('made a visitor, they are told what that is', said(g, 'You are a visitor'), g.evaluate(SAID))
+    g.evaluate("closeUI(); hearthKey(HLED_KEY.KeyB ? 'KeyB' : Object.keys(HLED_KEY)[0], {}); 0")
+    w.check('a visitor still opens the books', g.evaluate("!!UI.open"), g.evaluate("UI.open"))
+    g.evaluate("closeUI(); hOrderArmy('w'); 0")
+    w.check('... and is told, where they can read it, that only a partner changes the town', said(g, 'Only a partner can change the town'), g.evaluate(SAID))
+    role(w, 'g1', 'partner')
+    w.check('made a partner again, they are told so', said(g, 'You are a partner'), g.evaluate(SAID))
+    over(w)
+
+if 'words' in PARTS:
+    w = Wire(setup=STILL)
+    h, g = w.host, w.guest
+    h.evaluate(CALM)
+    n = [s for s in h.evaluate(SAID) if 'GUESTB' in s]
+    w.check('who has come is said once, not twice', len(n) == 1, h.evaluate(SAID))
+    g.evaluate("chatSend('over here, by the old mill')")
+    w.pump()
+    w.run(10)
+    DRAWN = "(() => { syncMobileControls(); render(1); const b = typeof HCOV === 'undefined' ? null : HCOV.box; if (!b) return null; const R = (TOWN.hudR || []).filter(r => b[0] < r[0] + r[2] && b[0] + b[2] > r[0] && b[1] < r[1] + r[3] && b[1] + b[3] > r[1]); return { b, on: b[0] >= 0 && b[1] >= 0 && b[0] + b[2] <= VS.uw && b[1] + b[3] <= VS.uh, hits: R }; })()"
+    d = h.evaluate(DRAWN)
+    w.check('what a friend says is on the screen with QUEST POPUPS off, clear of every plate', said(h, 'GUESTB: over here, by the old mill') and bool(d) and d['on'] and d['hits'] == [], [h.evaluate(SAID), d])
+    w.shot(h, 'together5_words.png')
+    g.evaluate("chatSend('привет! ça va? 日本語でも')")
+    w.pump()
+    w.run(10)
+    d = h.evaluate("(() => { render(1); if (typeof HCOV === 'undefined') return null; const q = HCOV.L[HCOV.L.length - 1]; return [q.s, q.own, q.L]; })()")
+    w.check('a line in letters the game has no type for is drawn in the browser\'s own, not as question marks', bool(d) and d[1] is False and ''.join(d[2]).replace(' ', '') == d[0].replace(' ', ''), d)
+    # ---- the box that is typed in
+    r = h.evaluate("""(() => { hearthKey('Enter', {}); render(1); const e = DOMX.els.get('chat'), b = e.getBoundingClientRect(), q = cv.getBoundingClientRect(), k = cv.width / q.width / VS.ui; const B = [(b.left - q.left) * k, (b.top - q.top) * k, b.width * k, b.height * k];
+      const R = TOWN.hudR.filter(r => B[0] < r[0] + r[2] - .5 && B[0] + B[2] > r[0] + .5 && B[1] < r[1] + r[3] - .5 && B[1] + B[3] > r[1] + .5); return { open: COOP.chatOpen, B, R, most: e.maxLength, box: typeof HCOV === 'undefined' ? null : HCOV.box }; })()""")
+    w.check('the box to type in stands clear of your life and your squads', r['open'] and r['R'] == [], r)
+    w.check('... holds no more letters than are sent, and has the last of what was said over it', r['most'] == 120 and bool(r['box']) and r['box'][1] + r['box'][3] <= r['B'][1], r)
+    w.shot(h, 'together5_chat.png')
+    h.evaluate("COOP.chatOpen = false; const e = DOMX.els.get('chat'); if (e) e.blur(); 0")
+    # ---- an open book, and the lines' own time
+    h.evaluate("hearthKey('KeyB', {}); 0")
+    g.evaluate("hCoCall(); 0")
+    w.pump()
+    w.run(6)
+    d = h.evaluate("(() => { render(1); return [!!UI.open, typeof HCOV === 'undefined' ? null : HCOV.L[HCOV.L.length - 1].s]; })()")
+    w.check('a call that comes while a book is open is shown over it', d[0] and bool(d[1]) and 'calls you' in d[1], d)
+    w.shot(h, 'together5_book.png')
+    h.evaluate("closeUI(); 0")
+    w.run(700, 20)
+    w.check('after some seconds the lines are gone from the screen', h.evaluate(DRAWN) is None)
+    w.cut('g1')
+    w.run(10)
+    d = h.evaluate(DRAWN)
+    w.check('that the last of them has left is still told', said(h, 'GUESTB left') and bool(d), [h.evaluate(SAID), d])
+    h.evaluate("SETTINGS.hQuest = true; hCoWord('GUESTB: with popups on', '#fff', {}); render(1); 0") if h.evaluate("typeof hCoWord === 'function'") else None
+    w.check('with QUEST POPUPS on the news tells it, and nothing is said twice', h.evaluate("(() => { render(1); return typeof HCOV !== 'undefined' && !HCOV.box && TOWN.feed.some(f => /with popups on/.test(f.text)); })()"))
+    over(w)
+
+if 'raise' in PARTS:
+    w = Wire(setup=STILL)
+    h, g = w.host, w.guest
+    h.evaluate(CALM)
+    h.evaluate("window.AUTOWAKE = 0; 0")
+    g.evaluate("window.AUTOWAKE = 0; 0")
+    at = h.evaluate("[hMid() + 60, HPLAN.fire + 60]")
+    stand(w, g, at[0], at[1])
+    stand(w, h, at[0] + 200, at[1])
+    g.evaluate("(() => { const u = HU.cmd; u.inv = 0; u.hp = 0; hCmdFall(u); })()")
+    w.run(60)
+    w.check('one who falls with a friend near is told they can be raised', g.evaluate("HU.cmd.st") == 'down' and said(g, 'can raise you where you lie'), [g.evaluate("HU.cmd.st"), g.evaluate(SAID)])
+    f0 = g.evaluate("HWD.fade")
+    w.check('... and the dark does not close over it while someone may come', f0 < .6, f0)
+    # they come late: the count is all but out when their hands are on the fallen one
+    g.evaluate("HWD.fall = BALANCE_CONFIG.fall.down - 3; 0")
+    lab = stand(w, h, at[0] + 14, at[1] + 4, 6)
+    keydown(h)
+    w.run(130)
+    r = [g.evaluate("HU.cmd.st"), g.evaluate("UI.open"), g.evaluate("HWD.fall")]
+    w.check('the count of the fall waits while a friend has hold of them', r[0] == 'down' and r[1] is None, [lab, r])
+    w.check('... and they are told whose hands they are', said(g, 'HOSTA has hold of you'), g.evaluate(SAID))
+    ok = w.until(g, "HU.cmd.st !== 'down'", 120)
+    keydown(h, False)
+    w.run(20)
+    w.check('... and they get up where they lay', ok and g.evaluate("hypot(HU.cmd.x - %f, HU.cmd.y - %f) < 40 && HU.cmd.hp > 0" % (at[0], at[1])), g.evaluate("[HU.cmd.st, HU.cmd.x, HU.cmd.y, HU.cmd.hp]"))
+    # the screen of the dead already up
+    w.run(200, 20)
+    g.evaluate("(() => { const u = HU.cmd; u.inv = 0; u.hp = 0; hCmdFall(u); HWD.fall = 9999; })()")
+    w.until(g, "UI.open === 'hdead'", 60)
+    o = g.evaluate("UI.open")
+    stand(w, h, at[0] + 14, at[1] + 4, 6)
+    keydown(h)
+    ok = w.until(g, "HU.cmd.st !== 'down'", 240)
+    keydown(h, False)
+    w.check('one who lies under YOU DIED, and has pressed nothing yet, can still be raised', o == 'hdead' and ok and g.evaluate("UI.open") is None, [o, g.evaluate("[UI.open, HU.cmd.st]")])
+    # the other way about
+    w.run(200, 20)
+    h.evaluate("(() => { const u = HU.cmd; u.inv = 0; u.hp = 0; hCmdFall(u); })()")
+    w.run(20)
+    h.evaluate("HWD.fall = BALANCE_CONFIG.fall.down - 3; 0")
+    p = h.evaluate("[HU.cmd.x, HU.cmd.y]")
+    lab = stand(w, g, p[0] + 14, p[1] + 4, 6)
+    keydown(g)
+    w.run(120)
+    mid = [h.evaluate("HU.cmd.st"), h.evaluate("UI.open")]
+    ok = w.until(h, "HU.cmd.st !== 'down'", 160)
+    keydown(g, False)
+    w.check('and a friend raises the host the same way', mid == ['down', None] and ok, [lab, mid, h.evaluate("[HU.cmd.st, UI.open, HWD.fall]")])
+    w.check('... who is told whose hands they are', said(h, 'GUESTB has hold of you'), h.evaluate(SAID))
+    # nobody near enough to come: nothing is promised
+    w.run(200, 20)
+    stand(w, h, at[0] + 1600, at[1])
+    g.evaluate("if (typeof HCOV !== 'undefined') HCOV.L.length = 0; (() => { const u = HU.cmd; u.inv = 0; u.hp = 0; hCmdFall(u); })()")
+    w.run(10)
+    w.check('with nobody near enough to come, nothing is promised', not said(g, 'can raise you'), g.evaluate(SAID))
+    # one life, and it is over
+    h.evaluate("(() => { HS.hard = 1; hCalmDeath(); })()")
+    w.pump()
+    w.check('when the host of a town with one life falls for good, their friends are told what that means', said(g, 'this town had one life'), g.evaluate(SAID))
+    over(w)
+
+if 'names' in PARTS:
+    w = Wire(setup=STILL + "; FORM.nick = 'WAKER'; G.nick = 'WAKER'; 0", guests=0)
+    h = w.host
+    a = w.add('g1', 'WAKER')
+    b = w.add('g2', 'WAKER')
+    w.run(140, 20)
+    NAMES = "hCoWardens().map(q => q.n).sort()"
+    r = [p.evaluate(NAMES) for p in (h, a, b)]
+    w.check('three of one name are told apart, the same way in every game', r[0] == ['WAKER 2', 'WAKER 3'] and r[1] == ['WAKER', 'WAKER 3'] and r[2] == ['WAKER', 'WAKER 2'], r)
+    h.evaluate("FORM.nick = 'ASHLING'; G.nick = 'ASHLING'; 0")
+    a.evaluate("FORM.nick = 'BRAMBLE'; G.nick = 'BRAMBLE'; 0")
+    w.run(300, 20)
+    r = [p.evaluate(NAMES) for p in (h, a, b)]
+    w.check('a new name is heard in every game', r[0][0] == 'BRAMBLE' and 'ASHLING' in r[1] and 'ASHLING' in r[2] and 'BRAMBLE' in r[2], r)
+    # two of them far off the same way, and then one of them another way
+    at = h.evaluate("[hMid(), HPLAN.fire + 60]")
+    stand(w, a, at[0] + 900, at[1] + 10, 4)
+    stand(w, b, at[0] + 1100, at[1] + 20, 4)
+    stand(w, h, at[0], at[1], 12)
+    SIGNS = "(() => { render(1); render(1); const L = (HCO.signs || []).map(q => q.lab).filter(Boolean), hit = (p, q) => p[0] < q[0] + q[2] && p[0] + p[2] > q[0] && p[1] < q[1] + q[3] && p[1] + p[3] > q[1]; let n = 0; for (let i = 0; i < L.length; i++) { for (let j = i + 1; j < L.length; j++) if (hit(L[i], L[j])) n++; for (const r of TOWN.hudR) if (hit(L[i], r)) n++; } return { signs: HCO.signs || [], n }; })()"
+    r = h.evaluate(SIGNS)
+    w.check('two friends far off the same way are one arrow with both their names, clear of every plate', [sorted(q['s']) for q in r['signs']] == [['BRAMBLE', 'WAKER']] and r['n'] == 0 and all(q['lab'] for q in r['signs']), r)
+    w.shot(h, 'together5_names.png')
+    h.evaluate("(() => { HCO.give = { to: 'g1' }; for (const r of HRES) HS.pack[r] = 0; HS.pack.wood = 7; HS.pack.food = 3; HS.gear.salve = 1; })()")
+    r = h.evaluate("(() => { render(1); const P = TOWN.hudR.filter(r => r[1] >= HCO.hudY && r[0] > VS.uw / 2); return [P.map(r => r[3]), HITS.filter(q => q.tag === 'btn:GIVE' || q.tag === 'btn:CALL').length]; })()")
+    w.check('a friend\'s plate is their name, their life, GIVE and CALL, with no empty row in it', 31 in r[0] and 42 not in r[0], r)
+    w.shot(h, 'together5_give.png')
+    h.evaluate("HCO.give = null; 0")
+    stand(w, b, at[0] - 1100, at[1] + 20, 12)
+    r = h.evaluate(SIGNS)
+    w.check('... and one each when they are not, each with its own name', sorted(q['s'][0] for q in r['signs']) == ['BRAMBLE', 'WAKER'] and len(r['signs']) == 2 and r['n'] == 0, r)
+    a.evaluate("hCoCall(); 0")
+    w.pump()
+    w.run(4, 4)
+    r = [s for q in h.evaluate(SIGNS)['signs'] for s in q['s']]
+    w.check('a friend who calls has the call\'s arrow, not two', sorted(r) == ['BRAMBLE calls', 'WAKER'], r)
+    h.evaluate("HCO.give = { to: 'g1' }; 0")
+    # a book open over the card: Esc shuts the book, and the card is still there after
+    r = h.evaluate("(() => { hearthKey('KeyB', {}); const was = UI.open; hearthKey('Escape', {}); return [was, UI.open, !!HCO.give]; })()")
+    w.check('Esc with a book open over the GIVE card shuts the book first', bool(r[0]) and r[2], r)
+    over(w)
+
+if 'menus' in PARTS:
+    w = Wire(setup=STILL)
+    h, g = w.host, w.guest
+    r = g.evaluate("[pauseActs(null).map(q => q.l), settingRows(null).map(q => q.l.split(':')[0]), HS.diff | 0]")
+    w.check("a friend's pause menu: no SAVE (nothing of the town is kept there), and the way out is named for what it is", 'SAVE' not in r[0] and 'LEAVE THEIR TOWN' in r[0] and 'QUIT TO TITLE' not in r[0], r[0])
+    w.check('... and no DIFFICULTY: the town is as hard as its host has it', 'DIFFICULTY' not in r[1] and 'SOUND' in r[1], r[1])
+    r2 = h.evaluate("[pauseActs(null).map(q => q.l), settingRows(null).map(q => q.l.split(':')[0])]")
+    w.check('the host keeps SAVE, QUIT TO TITLE and DIFFICULTY', 'SAVE' in r2[0] and 'QUIT TO TITLE' in r2[0] and 'DIFFICULTY' in r2[1], r2)
+    d0 = g.evaluate("[HS.diff, SETTINGS.hDiff]")
+    g.evaluate("hDiffSet('hard'); 0")
+    w.check('... and what is set by no button there is not set by any other road', g.evaluate("[HS.diff, SETTINGS.hDiff]") == d0, [d0, g.evaluate("[HS.diff, SETTINGS.hDiff]")])
+    WORDS = "(() => { const L = [], d0 = drawText; let k = 0; UI.open = 'coop'; const seen = []; const f0 = drawText; drawText = function (c, s, ...a) { seen.push(String(s)); return f0(c, s, ...a); }; try { render(1); render(1); } finally { drawText = f0; } return seen; })()"
+    s = ' '.join(g.evaluate(WORDS))
+    tags = g.evaluate("HITS.map(q => q.tag || '').filter(Boolean)")
+    w.check("PLAY TOGETHER in a friend's town: whose it is, what you may do there, and one way out", "HOSTA's town" in s and 'You are a partner' in s and 'IN THIS TOWN: GUESTB, HOSTA (host)' in s, s[:300])
+    w.check('... and no GO TO, which belongs to the old game', not any('GO TO' in q for q in tags) and any('LEAVE THEIR TOWN' in q for q in tags), tags)
+    w.shot(g, 'together5_panel.png')
+    g.evaluate("closeUI(); 0")
+    h.evaluate("UI.open = 'coop'; render(1); 0")
+    r = h.evaluate("(() => { const e = DOMX.els.get('hname'); if (!e) return null; e.focus(); e.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); return [UI.open, document.activeElement === e]; })()")
+    w.check('Esc shuts PLAY TOGETHER with the cursor in the name too', r == [None, False], r)
+    over(w)
+
+if 'junk' in PARTS:
+    w = Wire(setup=STILL)
+    h, g = w.host, w.guest
+    h.evaluate(CALM)
+    TELL = "m => { const P = COOP.peers.get('g1'); onRaw(P, m); }"
+    s0 = h.evaluate(STOCK)
+    keys0 = h.evaluate("Object.keys(HS.stock).length")
+    h.evaluate("HS.stock.wood = 10; 0")
+    for m in ['{"t":"Hstk","q":1,"d":{"wood":1e12,"nope":5,"__proto__":{"x":1},"iron":"NaN","stone":null}}', '{"t":"Hstk","q":2,"d":"wood"}', '{"t":"Hstk"}', '{"t":"Hstk","q":3,"d":[1,2],"g":{"__proto__":4,"zz":3}}']:
+        h.evaluate(TELL, m)
+    s1 = h.evaluate(STOCK)
+    w.check('a nonsense count of goods puts nothing in the store that has no place there, and no more than the store holds', s1['wood'] <= h.evaluate("hCap()") and s1['iron'] == s0['iron'] and s1['stone'] == s0['stone'] and h.evaluate("Object.keys(HS.stock).length") == keys0, [s1, keys0])
+    n = h.evaluate("(() => { const n = HC.nodes.find(n => n.k === 'log' && !n.cz && !HS.nodes[n.id]), q = HC.nodes.find(q => q.k === 'log' && !q.cz && q !== n && !HS.nodes[q.id]); HS.nodes[q.id] = [3, r2(worldDays() + 3)]; return [n.id, q.id, Object.keys(HS.nodes).length]; })()")
+    for m in ['{"t":"Hn","n":{"nowhere:9":[3,99],"__proto__":[1,2],"x":7}}', '{"t":"Hn","n":[1,2]}', '{"t":"Hn"}', '{"t":"Hn","n":{"%s":[1e9,1e9]}}' % n[0], '{"t":"Hn","n":{"%s":null}}' % n[1]]:
+        h.evaluate(TELL, m)
+    r = h.evaluate("([a, b]) => [Object.keys(HS.nodes).filter(k => !HC.nodes.some(n => String(n.id) === k)), HS.nodes[a], HS.nodes[b], worldDays()]", n[:2])
+    w.check('word of a thing gathered that is not in the land is not written down, and a far day is brought near', r[0] == [] and r[1][0] <= 99 and r[1][1] <= r[3] + 61, r)
+    w.check('... and one that has not grown again here is not given back on a friend\'s word', r[2] and r[2][0] == 3, r)
+    w.pump()
+    w.check('... and they are told how it stands', g.evaluate("id => !!HS.nodes[id] && HS.nodes[id][0] === 3", n[1]), g.evaluate("id => HS.nodes[id] || null", n[1]))
+    for m in ['{"t":"Hme"}', '{"t":"Hme","h":[1,"x",null,"y"],"n":"__proto__","l":["m","a","__proto__",1,"__proto__"],"r":7,"k":"__proto__"}', '{"t":"Hgive"}', '{"t":"Hgive","to":"h","k":"__proto__","n":5}', '{"t":"Hgive","to":"g9","k":"wood","n":5}', '{"t":"Hgot"}', '{"t":"Hrpc","f":"hBuildAt","a":[{"__proto__":1},null]}', '{"t":"Hrpc","f":"__proto__"}', '{"t":"Hdo"}', '{"t":"Hdeed","d":7}', '{"t":"Hrev"}', '{"t":"Hping"}', '{"t":"Hgate"}', '{"t":"Hproj","l":7}', '{"t":"Hraw","h":[7,null,["a"]]}']:
+        h.evaluate(TELL, m)
+    for m in ['{"t":"Hheld"}', '{"t":"Hword"}', '{"t":"Hgive"}', '{"t":"Hgot","id":4}', '{"t":"Hs"}', '{"t":"Hn","n":{"q":null}}', '{"t":"Hu","h":[1,null]}', '{"t":"Hsay","l":[1,[]]}', '{"t":"Hword","s":"x","c":"url(javascript:1)"}']:
+        g.evaluate("m => { onRaw(COOP.peers.get('h'), m); }", m)
+    w.run(40)
+    w.check('messages of nonsense stop neither game', h.evaluate("G.state") == 'play' and g.evaluate("G.state") == 'play' and h.evaluate("COOP.peers.get('g1').cu.x === COOP.peers.get('g1').cu.x"), w.errs[:3])
+    over(w)
+
+if 'welcome' in PARTS:
+    # the host goes while the town is still being laid out on the friend's screen: before its first moment, and in its second
+    for how, code in (('at once', "L => { const P = COOP.peers.get('h'); for (const s of L) onRaw(P, s); coopLost(P); }"),
+                      ('a moment later', "L => { const s0 = startWorld; startWorld = function (d) { s0(d); startWorld = s0; coopLost(COOP.peers.get('h')); }; const P = COOP.peers.get('h'); for (const s of L) onRaw(P, s); }")):
+        w = Wire(guests=0, setup=STILL)
+        g = w.add('g1', 'GUESTB', enter=False)
+        L = w.host.evaluate("(window.__outs.g1 || []).splice(0)")
+        g.evaluate(code, L)
+        g.wait_for_timeout(1200)
+        r = g.evaluate("[G.state, COOP.role, COOP.joined, WORLD.guest]")
+        w.check('the host gone %s, in the middle of the welcome: no copy of their town is left standing to play in' % how, r[0] != 'play' and not r[1] and not r[2], r)
+        over(w)
+
+# Every button of every book, card and tab is pressed once on the friend's page. What a press changes there of the town
+# itself (not the friend's own things) has to be so in the host's town a moment later: otherwise it is taken back again
+# without a word, and what it cost is gone. (Two parts, so that they can go side by side: the books, the buildings' cards)
+RICH = """for (const [n, k] of [['4', 'forge'], ['5', 'sawmill'], ['-4', 'kennel'], ['-5', 'farm']]) { const key = n + HB[k].row; HS.lots[key] = { k, lv: 2, up: 0, b: 0, seed: 3, acc: 0 }; delete HS.ruins[key]; }
+  for (const r of HRES) HS.stock[r] = round(hCap() * .8);
+  for (const [n, k, role] of [['Bramble', 'hound', 'heel'], ['Thorn', 'boar', 'pen']]) HS.beasts.push({ id: ++HS.bid, n, k, xp: 0, hp: 1, role, tr: 0, w: 0, kl: 0, u: null, aw: 0 });
+  HS.realm.ag = 900; hDirty(); 0"""
+TOWNS = """(() => { const S = hearthSave(), o = {}; for (const k in S) if (!HCO_OWN.has(k) && !HCO_LIGHT.has(k)) o[k] = JSON.stringify(S[k]); return o; })()"""
+# (pressing goes on in the page until a press changes something of the town, or the store: that press is given back)
+ACTS = """books => { const SKIP = new Set(['btn:X', 'btn:CLOSE', 'btn:minimap', 'btn:exit', 'btn:LEAVE THEIR TOWN', 'btn:settings', 'btn:manual', 'btn:give', 'btn:call']);
+  const open = (b, n) => { if (UI.open) closeUI(); const [k, a, s, t] = b.split('|'); Object.assign(TOWN, { ask: null, place: null, sel: null, cmdv: false }); G.dialog = null; HJOB.pick = null; HARMY.wheel = null;
+    if (k === 'book') { hLedger(a, s || undefined); if (UI.open !== 'town') hLedger(a, s || undefined); HJOB.pick = t || null; }
+    else if (k === 'card') { TOWN.sel = a; HCARD.ftab = HCARD.stab = +s | 0; }
+    else if (k === 'realm') { UI.open = 'realm'; HRUI.tab = +a; HRUI.sel = +s | 0; HRUI.mk = +t | 0; }
+    else UI.open = k;
+    for (let i = 0; i < n; i++) render(1); return HITS; };
+  const town = () => """ + TOWNS + """, store = () => HRES.map(r => HS.stock[r]).join();
+  const A = window.__acts = { n: 0, i: 0, L: null, done: new Set() };
+  A.next = () => { let t0 = town(), s0 = store();
+    for (; A.i < books.length; A.i++, A.L = null) {
+      const b = books[A.i], at = b.split('|').slice(0, 2).join('|'); A.L = A.L || open(b, 2).map(q => q.tag).filter(Boolean);
+      while (A.L.length) {
+        const tag = A.L.shift(); if (SKIP.has(tag) || A.done.has(at + tag)) continue; A.done.add(at + tag); const q = open(b, 1).find(q => q.tag === tag); if (!q) continue;
+        mouse.x = (q.x + q.w / 2) * VS.ui; mouse.y = (q.y + q.h / 2) * VS.ui; q.fn(); A.n++;
+        const t1 = town(), ch = Object.keys(t1).filter(k => t1[k] !== t0[k]), paid = store() !== s0; if (ch.length || paid) return [b, tag, ch, paid]; t0 = t1;
+      }
+    }
+    return null; }; return 1; }"""
+
+
+def press_all(books, what):
+    w = Wire(setup=RICH)
+    h, g = w.host, w.guest
+    w.run(200, 20)
+    w.town()
+    lost = []
+    g.evaluate(ACTS, g.evaluate(books))
+    while True:
+        h0 = h.evaluate(TOWNS)
+        r = g.evaluate("window.__acts.next()")
+        if not r:
+            break
+        w.pump()
+        w.run(10)
+        h1 = h.evaluate(TOWNS)
+        un = [k for k in r[2] if h1.get(k) == h0.get(k)]
+        if un or (r[3] and h1 == h0 and not r[1].startswith('btn:arms')):
+            lost.append(r[:2] + [un or 'paid, and nothing came of it'])
+        w.town()   # (the next press begins with both games alike)
+    n = g.evaluate("window.__acts.n")
+    w.check('%d buttons of %s pressed on a friend\'s page: nothing done there to the town is lost again' % (n, what), n > 60 and not lost, lost[:12])
+    st = [h.evaluate(STOCK), g.evaluate(STOCK)]
+    w.check('... and both see the same store after it', all(abs(st[0][r] - st[1][r]) <= 3 for r in ('wood', 'stone', 'food', 'iron')), st)
+    over(w)
+
+
+if 'books' in PARTS:
+    press_all("""(() => { const L = []; for (const T of hLedTabs()) { if (T.secs) { for (const s of T.secs) if (!s[3] || s[3]()) L.push('book|' + T.id + '|' + s[0]); } else L.push('book|' + T.id); }
+      for (const f of HS.folk) L.push('book|town|people|' + f.n); for (let i = 0; i < 5; i++) L.push('realm|' + i); L.push('realm|3||1', 'realm|3||2', 'realm|4|' + HS.rivals.length, 'wartable'); return L; })()""", 'the books, the realm and the war table')
+
+if 'cards' in PARTS:
+    press_all("(() => { const L = []; for (const k of ['0p', 'gw', 'ge', ...Object.keys(HS.lots)]) { L.push('card|' + k); if (HS.lots[k] && ['forge', 'sawmill'].includes(HS.lots[k].k)) L.push('card|' + k + '|1'); } return L; })()", "the buildings' cards")
+
+if 'phone' in PARTS:
+    # a friend on a phone: somebody far off calls. Whichever way they are, the arrow toward them stands on none of the
+    # touch screen's own buttons (a thumb would lie on it), and is drawn all the same
+    w = Wire(phone=True); h, g = w.host, w.guest
+    h.evaluate(CALM); g.evaluate(CALM); w.run(30)
+    UNDER = """() => { syncMobileControls(); render(1); render(1); const r = cv.getBoundingClientRect(), k = cv.width / r.width / VS.ui, S = HCO.signs || [];
+      const B = [...document.querySelectorAll('#movePad, .touchButton, .touchPill')].map(e => [e.id, e.getBoundingClientRect()]).filter(q => q[1].width && q[1].height).map(([n, b]) => [n, (b.left - r.left) * k, (b.top - r.top) * k, b.width * k, b.height * k]);
+      return { n: S.length, on: S.flatMap(s => B.filter(b => s.tip[0] > b[1] - 4 && s.tip[0] < b[1] + b[3] + 4 && s.tip[1] > b[2] - 4 && s.tip[1] < b[2] + b[4] + 4).map(b => b[0])), of: B.length }; }"""
+    seen = []
+    for d in range(12):
+        h.evaluate("d => { const u = HU.cmd, v = d / 6 * Math.PI, m = hMid(); u.x = u.px = m + Math.cos(v) * 900; u.y = u.py = HPLAN.fire + 40 + Math.sin(v) * 900; u.mx = null; u.path = null; HCO.callT = -1e6; hCoCall(); }", d)
+        w.run(12); seen.append([d * 30] + list(g.evaluate(UNDER).values()))
+    w.shot(g, 'hearth_together_phone.png')
+    w.check("a call from any side: its arrow is drawn, and stands on none of the phone's own buttons", all(q[1] >= 1 and not q[2] and q[3] >= 6 for q in seen), seen)
+    w.check("...and one arrow for one friend: who calls again from elsewhere is where they called last", all(q[1] == 1 for q in seen) and g.evaluate("HCO.calls.filter(q => q.n).length") == 1, [[q[1] for q in seen], g.evaluate("HCO.calls.length")])
+    over(w)
+
+print('errors on the page: %d   checks that failed: %d' % (errs, bad))
+sys.exit(1 if errs or bad else 0)

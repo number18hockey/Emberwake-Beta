@@ -4,7 +4,7 @@
 
 A friend can join your town and play it with you. Each of you has a warden of your own, and the town is one town: one store, one fire, one day, the same people and the same foes. Up to three friends can join.
 
-**How to begin.** One of you chooses **HOST A WORLD** on the title. Their town opens with a six-letter game code. The other chooses **JOIN A FRIEND** and types the code. (See *When you host*, below, for what the code's panel says.) Put `?together=0` on the end of the game's address to take both buttons off the title.
+**How to begin.** One of you chooses **HOST A WORLD** on the title. Their town opens with a six-letter game code. The other chooses **JOIN A FRIEND** and types the code. If no game is open with it, the panel says so after a few seconds. (See *When you host*, below, for what the code's panel says.) Put `?together=0` on the end of the game's address to take both buttons off the title.
 
 ![A friend in the town: their plate under the map with GIVE and CALL, and the card that hands over what you carry](pictures/hearth_together.jpg)
 
@@ -18,15 +18,17 @@ A friend can join your town and play it with you. Each of you has a warden of yo
 - **What the town has learned.** A blueprint or a tome either of you uses teaches the town. Arms and tools ordered at the forge are ordered once, whoever orders them.
 - **Raids.** The warning at the top of the screen (who, how many, by which road, how long), the fight, and the card that tells of it afterwards stand in both games.
 
-**What is your own.** Your pack, your weapon and armour, your salves and fire pots, your life, and where you stand. A friend arrives with an empty pack and two salves. What they carry is kept in their own browser for that town, so they come back with what they left with.
+**What is your own.** Your pack, your weapon and armour, your salves and fire pots, your life, and where you stand. A friend arrives with an empty pack and two salves. What they carry is kept in their own browser for that town, so they come back with what they left with, however they left: by the menu, by closing the page, or because the line was lost.
 
-**The friend's plate.** Under the corner map there is a plate for each friend: their name, their life, and where they are (*beside you*, *near, west*, *far north-east*). When they are off the screen an arrow at its edge points to them.
+**The friend's plate.** Under the corner map there is a small plate for each friend: their name and their life. Rest the pointer on it to read where they are (*beside you*, *near, west*, *far north-east*). When they are off the screen an arrow at its edge points to them; friends who are off the same way share one arrow.
 
-- **GIVE** (or **N**) opens a card with everything you carry: each material, your salves and your fire pots. Press **1**, **5** or **ALL** beside one to hand that many over. It lands in their pack wherever they are, both games say who handed what, and whatever does not fit in their pack comes back to you.
+- **GIVE** (or **N**) opens a card with everything you carry: each material, your salves and your fire pots. Press **1**, **5** or **ALL** beside one to hand that many over. It lands in their pack wherever they are, both games say who handed what, and whatever does not fit in their pack comes back to you. A gift is yours until it has reached them: if the line is lost on the way, it is back in your pack.
 - **CALL** (or **Y**) sounds a horn and puts a gold mark on the ground where you stand, with your name, in your friend's game.
-- **Enter** lets you type something to say. It is shown in the news of both games.
+- **Enter** (on a phone, **CHAT**) lets you type something to say.
 
-**When one of you falls.** A warden who goes down with a friend on their feet nearby lies for about fifteen seconds, not two and a half. The friend is told where they lie. Standing by them and holding **E** for two and a half seconds raises them where they fell, with two fifths of their life and everything they carried. If nobody comes in time they wake as they would alone.
+**What is said** stands at the left of the screen in every game for a few seconds and then goes: what a friend types, who has come or gone, who hands you what, who calls you and from where. While the box to type in is open, the last few lines stay by it. With **QUEST POPUPS** on, all of it is in the list of news instead.
+
+**When one of you falls.** A warden who goes down with a friend on their feet nearby lies for about fifteen seconds, not two and a half. The friend is told where they lie. Standing by them and holding **E** for two and a half seconds raises them where they fell, with two fifths of their life and everything they carried. While your hands are on them their time does not run out. If nobody comes in time they wake as they would alone.
 
 **How the game changes while a friend is there.**
 
@@ -34,11 +36,13 @@ A friend can join your town and play it with you. Each of you has a warden of yo
 - Nobody can rest until dawn.
 - A raid is half as large again for each friend in the town.
 
-**What stays the host's.** The squads and their orders, the council and what it learns, the war table, and the choices a visitor or an event asks for. A friend who tries one of these is told it is the host's to decide. The town is saved only in the host's browser, and it closes to friends when the host leaves.
+**What stays the host's.** The squads and their orders, the beasts, the council and what it learns, the war table, the realm (its market, its houses, its envoys), moving a building, the choices a visitor or an event asks for, and **DIFFICULTY**. A friend who tries one of these is told it is the host's to decide. Building, training, the people's yards, the workshops and the arms are either of yours. The town is saved only in the host's browser, and it closes to friends when the host leaves.
 
-**Roles.** A friend joins a town as a **partner**, who can do all of the above. In **PLAY TOGETHER** (in the menu) the host can make a friend a **visitor**, who fights, gathers and banks but cannot build, or a **spectator**, who only watches. **NEW JOIN DEFAULT** there sets what the next friend to join will be.
+**Roles.** A friend joins a town as a **partner**, who can do all of the above. In **PLAY TOGETHER** (in the menu) the host can make a friend a **visitor**, who fights, gathers and banks but cannot change the town, or a **spectator**, who walks about like a ghost and only looks on: nothing can touch them, and no raid is larger for them. A friend is told when their role changes. **NEW JOIN DEFAULT** there sets what the next friend to join will be.
 
-**What keeps to the host.** Bands out at night, and what happens by the wayside, come only to where the host walks. A friend alone on a far road has a quieter time of it.
+**Leaving.** **LEAVE THEIR TOWN** in a friend's menu takes them back to the title. If the host's page closes, or the line is lost for good, the friend is told so and is back at the door.
+
+**What keeps to the host.** What the road's luck puts down by the wayside comes only to where the host walks. A friend alone on a far road has a quieter time of it.
 
 ## Open the Hearth
 
@@ -54,22 +58,12 @@ Once a board has answered, the town stays open to friends after the panel closes
 
 ![PLAY TOGETHER on a network that lets no message board through: one line, and TRY AGAIN](pictures/hearth_together_cant.jpg)
 
-## Host a shared world
+## With the account service
 
-Choose **HOST A WORLD** on the title screen. No online username or password is needed; the game creates a guest profile for this browser. Open **PRIVATE WORLD** to load your saved town. In the Hearth, press **P** to start a shared session and show its invitation code. Keep the game open while friends are visiting.
+All of the above goes straight from one browser to the other and needs no account. The game also comes with an account service of its own that somebody can run (the README in the source says how), and with it there is a second way, for a town kept on that service. **PRIVATE WORLD** opens your town there; **P** in the Hearth starts a shared session and shows a code of twelve characters; **JOIN WORLD** takes one. Whoever joins waits in the host's list, **PEOPLE IN YOUR TOWN**, until the host gives them a role: spectator, visitor or partner, as above. The host can change a role or take it back at any time.
 
-The host panel lists visitors and lets you assign or change their role, or revoke access:
+A guest profile there belongs to the browser that made it. Clearing that browser's site data removes it, and its town.
 
-- **Spectator** can wander as a ghost but cannot act.
-- **Adventure** can fight animals and gather resources, but cannot change the town.
-- **Partner** has all permissions.
+## What the account service needs
 
-## Join a world
-
-Choose **JOIN A WORLD** and enter the host's code directly; the game creates a guest profile for this browser without showing a login page. You wait in the host's visitor list until they assign you a role. Once approved, you enter their top-down Hearth with the permissions they chose.
-
-Guest profiles and their private towns are tied to the browser that created them. Clearing that browser's site data removes the saved guest access.
-
-## Online service requirement
-
-Online accounts and shared worlds need the Emberwake social API. A static GitHub Pages site does not provide that API by itself, so account registration and cross-device joining will not work there until the service is deployed and configured. For local testing, start `social_server.py` as described in the source README. For internet use, host the game and service behind HTTPS on the same origin with persistent database storage.
+Accounts, and the worlds kept on the service, need the Emberwake social API. A static GitHub Pages site does not provide that API by itself, so accounts will not work there until the service is deployed and configured. (**HOST A WORLD** and **JOIN A FRIEND** work without it.) For local testing, start `social_server.py` as described in the source README. For internet use, host the game and service behind HTTPS on the same origin with persistent database storage.

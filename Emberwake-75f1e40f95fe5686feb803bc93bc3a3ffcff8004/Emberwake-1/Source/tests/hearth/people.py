@@ -209,6 +209,9 @@ t.check('the warden walks off: the eye lets go', t.js("HJOB.follow") is None, t.
 r = t.js("""(() => { const f = HS.folk.find(f => f.free); HS.jobs.to = 'free'; const pri = hJobOrder().slice(), d = JSON.parse(JSON.stringify(hearthSave())); hearthLoad(d); hearthBegin(false);
   const g = HS.folk.find(q => q.n === (f && f.n)); return [!!f, g ? g.free | 0 : -1, g ? g.job || '' : 'gone', HS.jobs.to, JSON.stringify(hJobOrder()) === JSON.stringify(pri)]; })()""")
 t.check('a save keeps who stands free, where newcomers go and the order of the yards', r == [True, 1, '', 'free', True], r)
+r = t.js("""(() => { const f = HS.folk.find(f => f.job && !f.out), k = f.job; if (!hKindOn('barracks')) HS.lots['2n'] = { k: 'barracks', lv: 2, up: 0, b: 0, seed: 5, acc: 0 }; for (const q of HS.folk) q.draft = 0; const ok = hJobDraft(f);
+  hearthLoad(JSON.parse(JSON.stringify(hearthSave()))); hearthBegin(false); hAssign(); const g = HS.folk.find(q => q.n === f.n); return [ok, g.draft | 0, g.job || '', g.was === k]; })()""")
+t.check('... and who was drafted: they still wait at the drill yard, and their own yard is kept for them', r == [True, 1, '', True], r)
 r = t.js("""(() => { const d = JSON.parse(JSON.stringify(hearthSave())); delete d.jobs; hearthLoad(d); hearthBegin(false); return [HS.jobs.to, HS.folk.filter(f => f.free).length, hJobOrder().length > 0]; })()""")
 t.check('a save from before the board loads: newcomers go where needed, nobody stands free', r == ['need', 0, True], r)
 t.done()

@@ -8,8 +8,12 @@ const ONLINE = {
 };
 const ONLINE_PERMISSION_LEVELS = ['spectator', 'visitor', 'adventure', 'partner'];
 const onlineCanExplore = () => ONLINE.role !== 'visitor' || ONLINE_PERMISSION_LEVELS.includes(ONLINE.permission);
-const onlineCanBuild = () => ONLINE.role !== 'visitor' || ONLINE.permission === 'partner';
-const onlineCanFight = () => ONLINE.role !== 'visitor' || ['visitor', 'adventure', 'partner'].includes(ONLINE.permission);
+// (and one who came into a town by a game code as a spectator, 12-playing-together: they walk about and look on, and that is
+// all. A visitor by game code keeps the map, the books and their blows: what they may not change, the town refuses them by
+// name, 16-hearth/98-together.js)
+const coopWatches = () => netGuest() && COOP.joined && !!WORLD.hearth && COOP.permission === 'spectator';
+const onlineCanBuild = () => !coopWatches() && (ONLINE.role !== 'visitor' || ONLINE.permission === 'partner');
+const onlineCanFight = () => !coopWatches() && (ONLINE.role !== 'visitor' || ['visitor', 'adventure', 'partner'].includes(ONLINE.permission));
 const onlineCanSave = () => ONLINE.role !== 'visitor' || ['visitor', 'adventure', 'partner'].includes(ONLINE.permission);
 function onlineSetPermission(permission) {
   const next = ONLINE_PERMISSION_LEVELS.includes(permission) ? permission : '';
