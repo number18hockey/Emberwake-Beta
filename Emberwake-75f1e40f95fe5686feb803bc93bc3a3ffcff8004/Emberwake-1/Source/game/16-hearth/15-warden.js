@@ -49,10 +49,11 @@ function hNodeLeft(n) {
   if (!q) return D.of; if (q[1] && worldDays() >= q[1]) { delete HS.nodes[n.id]; return D.of; } return D.of - q[0];
 }
 // a thing lying where the light now reaches: your folk clear it, and what was left in it goes to the store (once)
-const HNODE_WHAT = { log: 'a fallen log', stone: 'a stone', berry: 'a berry bush', wreck: 'a wrecked cart', ore: 'a vein of ore', shard: 'a shard of ember', bundle: 'a bundle', crystal: 'a crystal' };
+const HNODE_WHAT = { log: 'a fallen log', stone: 'a stone', berry: 'a berry bush', wreck: 'a wrecked cart', ore: 'a vein of ore', shard: 'a shard of ember', bundle: 'a bundle', crystal: 'a crystal' },
+  HNODE_MANY = { log: 'fallen logs', stone: 'stones', berry: 'berry bushes', wreck: 'wrecked carts', ore: 'veins of ore', shard: 'shards of ember', bundle: 'bundles', crystal: 'crystals' };   // (more than one of a kind)
 function hNodeGrown(n) {
   const D = HNODE[n.k], S = HS, q = S.nodes[n.id] || (S.nodes[n.id] = [0, 0]); if (q[2]) return; q[2] = 1; const left = q[1] && worldDays() >= q[1] ? D.of : max(0, D.of - q[0]), n0 = left * D.per;
-  if (n0 > 0 && D.res && S.stock[D.res] !== undefined) { S.stock[D.res] = min(hCap(), S.stock[D.res] + n0); (HWD.grown || (HWD.grown = [])).push([HNODE_WHAT[n.k] || n.k, n0, D.res]); }
+  if (n0 > 0 && D.res && S.stock[D.res] !== undefined) { S.stock[D.res] = min(hCap(), S.stock[D.res] + n0); (HWD.grown || (HWD.grown = [])).push([n.k, n0, D.res]); }
   G.dirty = true;
 }
 // where the town's band has grown, whatever lay in it is cleared for the store: looked at in the tick when the band
@@ -64,8 +65,8 @@ function hNodeGrownSweep() {
 }
 // (several reached at once, one line for all of them: said at the end of the tick, 1-hearth.js hearthStep)
 function hNodeGrownSay() {
-  const L = HWD.grown; if (!L || !L.length) return; HWD.grown = null; const what = L.map(q => q[0]), got = {}; for (const q of L) got[q[2]] = (got[q[2]] | 0) + q[1];
-  const names = what.length > 1 ? what.slice(0, -1).join(', ') + ' and ' + what[what.length - 1] : what[0], sum = Object.keys(got).map(r => '+' + hResN(got[r], r)).join(', ');
+  const L = HWD.grown; if (!L || !L.length) return; HWD.grown = null; const of = {}, got = {}; for (const q of L) { of[q[0]] = (of[q[0]] | 0) + 1; got[q[2]] = (got[q[2]] | 0) + q[1]; }
+  const names = hNameList(Object.keys(of).map(k => of[k] > 1 ? (['', '', 'two', 'three', 'four', 'five', 'six'][of[k]] || of[k]) + ' ' + (HNODE_MANY[k] || k) : HNODE_WHAT[k] || k)), sum = Object.keys(got).map(r => '+' + hResN(got[r], r)).join(', ');
   hSay('Your light reaches ' + names + ': cleared for the store. ' + sum + '.', HRES_COL[L[0][2]]);
 }
 function hNodeTake(n) {
@@ -139,7 +140,7 @@ function hCmdFall(u, by) { u.st = 'down'; u.hp = 0; u.guard = 0; HWD.fall = 1; H
 function hDangerNear(u) {
   const D = BALANCE_CONFIG.hud.danger, by = u.hurtBy; if (HU.t - (u.hurtT | 0) < D.hurt && by && by.team !== u.team && !by.prey) return true; let hit = false;
   hNear(u.x, u.y, D.r, o => {
-    if (hit || o === u || !hAlive(o) || o.prey || o.calm) return; const d = hDist(u, o); if (d > D.r || !hHostile(u, o, d)) return; const q = o.sq;
+    if (hit || o === u || !hAlive(o) || o.prey || o.calm) return; const d = hDist(u, o); if (d > D.r || o.flee > 0 && d > D.near || !hHostile(u, o, d)) return; const q = o.sq;   // (nor one running away, once it is well off)
     if (o.tgt === u || o.atkT === u || d < D.near || (!q ? !o.slink : q.wb ? HAWARE.includes(q.wb.st) || q.ord === 'charge' : q.fn > 0)) hit = true;
   });
   return hit;
@@ -212,7 +213,7 @@ function hInteract() {
 }
 // a press on the world itself (the interface has had its turn first)
 function hWorldClick(btn) {
-  const u = HU.cmd; if (!u || HWD.fall !== 0) return;
+  const u = HU.cmd; if (!u || HWD.fall !== 0) return; hPointAt(1);   // (what the press is on, not what the pointer was last seen over: 14-view.js)
   const canBuild = onlineCanBuild();
   if (TOWN.cmdv) { if (canBuild && typeof hCmdvClick === 'function') hCmdvClick(btn); return; }
   if (TOWN.place) { if (canBuild) hPlaceClick(btn); return; }   // (a building in hand: a press puts it down, or the right button puts it away)
@@ -236,7 +237,7 @@ function hWardenTick() {
   hCmdGear();
   { const Bb = BALANCE_CONFIG.combat.breath; if (u.guard) HWD.spent = HU.t; if (HU.t - HWD.spent > Bb.wait && u.stam < 100) u.stam = min(100, u.stam + (HWD.danger ? Bb.back : Bb.calm) * hWearyK('breath')); }   // (weary: the breath comes back slower. Out of a fight it comes back quickly: 3.2)
   const home = hAtHome(u.x) && abs(u.y - 184) < 120;
-  { const Wm = BALANCE_CONFIG.night.warm; if (HU.t % Wm.every === 0) { const was = HWD.danger; HWD.danger = hFoeNear(u, BALANCE_CONFIG.hud.danger.r) ? 1 : 0; HWD.hot = HWD.danger && hDangerNear(u) ? 1 : 0; if (HWD.danger && !was) hFightStarts(); if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? Wm.hp : u.hp < u.maxhp * .5 ? Wm.away : Wm.whole)); } }   // (3.3: away from the fire, on to full; and a fight begun with no salve is said: 72-breath.js)
+  { const Wm = BALANCE_CONFIG.night.warm; if (HU.t % Wm.every === 0) { const was = HWD.danger, Dg = BALANCE_CONFIG.hud.danger; HWD.danger = hFoeNear(u, Dg.r, (o, d) => o.flee > 0 && d > Dg.near ? 1e9 : d) ? 1 : 0; HWD.hot = HWD.danger && hDangerNear(u) ? 1 : 0; if (HWD.danger && !was) hFightStarts(); if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? Wm.hp : u.hp < u.maxhp * .5 ? Wm.away : Wm.whole)); } }   // (3.3: away from the fire, on to full; and a fight begun with no salve is said: 72-breath.js)
   if (HU.t % 6 === 0) hNearScan();
   hWornTick();   // (the words of the old things: 97-worn.js)
   // E (or F): at once, or held until the work is done; held on, it goes on to the next load

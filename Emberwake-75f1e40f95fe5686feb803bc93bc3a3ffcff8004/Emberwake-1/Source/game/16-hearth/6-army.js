@@ -104,8 +104,10 @@ const hFit = a => a.tr <= 0 && !(a.w > 0) && !a.aw && !a.dn;
 const hAbed = a => a.w > 0 || !!a.dn;   // out of it: abed, or lying where they fell
 function hArmyCap() { let n = 0, b = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'barracks' && L.lv > 0) { n += hDef(L).troops; b++; } } return n + (n && hTierHas(4) ? 4 : 0) + hTreeArmy(b); }   // (muster rolls: 46-trees.js)   // (a walled town: room for four more, 45-tiers.js)
 const hFreeHand = () => HS.folk.find(q => q.draft && !q.job && !q.out) || HS.folk.find(q => !q.job && !q.out && !q.in) || HS.folk.find(q => !q.job && !q.out);   // (the drafted first: they wait at the yard for it, 2.13)
+// why nobody more can be taken on: the yard can be raised, or it is as big as it gets and every place in it is taken
+const hArmyFull = () => 'no room: ' + (hBarLv() < HB.barracks.lv.length ? 'the ' + hNm('barracks', hBarLv()).toLowerCase() + ', raised, holds more' : 'all ' + hArmyCap() + ' places are taken');
 function hTrainWhy(cls) {
-  const C = HCLS[cls]; if (!hKindOn('barracks')) return hNmNeed('barracks', 1); /* (8.3: 'needs a DRILL YARD (BUILD: ...)') */ if (C.need && hBarLv() < C.need) return hNmNeed('barracks', C.need); /* (5.7: 'needs the drill yard raised to a BARRACKS') */ if (C.heal && !hKindOn('healer')) return hNmNeed('healer', 1); /* (8.3: "needs a HEALER'S HUT (BUILD: ...)") */ if (HS.army.length >= hArmyCap()) return 'no room: the ' + hNm('barracks', hBarLv()).toLowerCase() + ', raised, holds more';
+  const C = HCLS[cls]; if (!hKindOn('barracks')) return hNmNeed('barracks', 1); /* (8.3: 'needs a DRILL YARD (BUILD: ...)') */ if (C.need && hBarLv() < C.need) return hNmNeed('barracks', C.need); /* (5.7: 'needs the drill yard raised to a BARRACKS') */ if (C.heal && !hKindOn('healer')) return hNmNeed('healer', 1); /* (8.3: "needs a HEALER'S HUT (BUILD: ...)") */ if (HS.army.length >= hArmyCap()) return hArmyFull();
   if (!hTrainPick()) return HTRN_NOBODY; return hLackSay(C.c);   // (8.2: nobody idle, a hand is taken from a yard: only with nobody at all is there no one. 8.3: short, with numbers: 'needs 6 iron, you have 5')
 }
 // (2.13: one of the town's people leaves their work and waits at the yard with no trade, so that TRAIN has someone to take.
@@ -124,6 +126,8 @@ function hTrain(cls) {
   hSay(f.n + (p.from ? ' leaves the ' + p.from + ' and takes up the ' : ' takes up the ') + C.w + ', for Squad ' + HSQ[sq].n + '. ' + (wk ? 'Off to the yard to train.' : 'Training at the yard.') + (p.last ? ' Nobody brings in ' + p.last + ' now.' : ''), p.last ? '#ff9a8a' : '#8ff5e6'); hAssign(); hDirty(); sfx('craft', 0); return true;   // (8.2: the feed names who, and from where)
 }
 // a soldier is let go: back to the town, with no trade
+// a soldier moved to another squad (their body goes over to it in hArmyTick)
+function hArmyTo(a, s) { if (!a || a.aw || !HSQ[s] || s > 2) { sfx('deny'); return false; } if (a.sq === s) return false; a.sq = s; sfx('ui'); hDirty(); return true; }
 function hDismiss(a) {
   const S = HS, i = S.army.indexOf(a); if (i < 0) return; if (a.dn || a.aw) { sfx('deny'); return; } S.army.splice(i, 1); const u = a.u; if (u) u.gone = true;
   const f = hFolkNew(a.n, a.sk, null); if (u && hAtHome(u.x) && abs(u.y - 184) < 60) { f.x = f.px = u.x; f.y = f.py = clamp(u.y, HPLAN.r0, HPLAN.r1); } S.folk.push(f); hSay(a.n + ' has laid down arms.'); hAssign(); hDirty(); sfx('ui');
@@ -184,7 +188,7 @@ function hArmyTick() {
     if (a.dn) { hDownTick(a); continue; }
     if (hWoundTick(a)) { if (a.u && !a.u.gone && !a.u.dead) { a.u.gone = true; a.u = null; } continue; }   // (abed: the clock stands still while a raid is on, 80-wounds.js; and abed is abed: one lying wounded has no figure in the field. One called to arms is no longer abed: a.cl)
     if (a.aw) continue;   // (out on a mission: the war table brings them home)
-    if (a.tr > 0) { if ((a.tr -= hTrainK()) <= 0) { a.tr = 0; a.wk = null; hSay(a.n + ' has finished training: a ' + HCLS[a.c].n.toLowerCase() + ' of Squad ' + HSQ[a.sq].n + '.', '#ffd35a'); sfx('quest', 0); G.dirty = true; } continue; }
+    if (a.tr > 0) { if ((a.tr -= hTrainK()) <= 0) { a.tr = 0; a.wk = null; hSay(a.n + ' has finished training: ' + hNmA(HCLS[a.c].n.toLowerCase()) + ' of Squad ' + HSQ[a.sq].n + '.', '#ffd35a'); sfx('quest', 0); G.dirty = true; } continue; }
     let u = a.u; if (u && (u.gone || u.dead)) u = a.u = null; if (!u) { u = hSoldierUnit(a); hYardOut(a, u); }   // (fresh from the yard: they step out from where they drilled, 81-muster.js)
     if (a.cl > 0) a.cl--;   // (called up from bed: the wound they fight with, 80-wounds.js)
     if (u.gkey !== hGearKey(a)) hSoldierStats(a, u);
@@ -604,6 +608,7 @@ function hTextIn(c, s, x, y, room, col) { const k = min(1, room / max(1, textW(s
 // each squad's drill (and the next, with what it costs), the armoury (the same), and what each arm learns with rank
 function hBookArmy(c, x, y, w, h) {
   const two = w >= 400, lw = two ? floor(w * .57) : w, rx = two ? x + lw + 6 : x, rw = two ? w - lw - 6 : w, bl = hBarLv();
+  if (!bl && !HS.army.length) return;   // (no yard and nobody under arms: no squads to drill or to arm yet. What is wanted first is said over this: hLedTrain)
   hHead(c, x, y, lw, 'THE SQUADS AND THEIR DRILL', HUI.gold, bl ? HB.barracks.lv[bl - 1].n.toLowerCase() : 'no barracks'); let ly = y + 12;
   // (8.3: what a drill or the armoury waits on beyond goods is said once, under its rows, and a press on it opens the card of the building it names)
   const dW = [0, 1, 2].map(hDrillHard).filter(Boolean), aW = ['w', 'a'].map(hArmsHard).filter(Boolean), dh = dW.length ? hNeedFoldH(dW, lw - 8) + 2 : 0;
@@ -651,7 +656,7 @@ function hArmySquadRow(c, x, y, w, rh, i) {
   } else if (N) {
     // (8.3: the drill's name is on the line above where there is one; its price says what you have of each, or the tip does
     // where there is no room; what it waits on beyond goods is said once, under the squads)
-    const lab = nx ? 'DRILL' : 'DRILL: ' + N.n, bw = textW(lab) + 12, room = w - bw - 20 - jb, needs = why.startsWith('needs '), goods = needs && / you have /.test(why), fit = hCostW(N.c, 1) <= room;
+    const lab = nx ? 'DRILL' : 'DRILL ' + HDRILL_RN[dl + 1] + ': ' + N.n, bw = textW(lab) + 12, room = w - bw - 20 - jb, needs = why.startsWith('needs '), goods = needs && / you have /.test(why), fit = hCostW(N.c, 1) <= room;
     hBtn(c, x + 8, by, bw, 12, lab, () => hDrill(i), { off: !!why, main: !why, why, tag: 'btn:drill ' + HSQ[i].n, cost: N.c, tip: [['DRILL ' + HDRILL_RN[dl + 1] + ': ' + N.n, '#8ff5e6', HUI_IC.sword], ...wrapText(N.d, 200).map(l => [l, HUI.paper]), ['takes ' + r1(hDrillDays(dl + 1)) + ' days at the yard; the squad keeps the town meanwhile', HUI.dim], ...(fit || (needs && !goods) ? [] : [['costs ' + hPriceWords(N.c), HUI.dim]])] });
     if (why && !needs) hTextIn(c, why, x + 14 + bw, by + 2, room, HUI.bad); else if (!needs || goods) hCostRow(c, N.c, x + 14 + bw, by + 2, false, false, fit);
   } else drawText(c, 'as well drilled as soldiers get', x + 8, by + 1, HUI.gold);
@@ -666,11 +671,11 @@ function hArmsRow(c, x, y, w, rh, k, two) {
   const by = y + rh - 14;
   if (N) {
     const lab = 'TO ' + N.s, bw = textW(lab) + 12, needs = why.startsWith('needs '), goods = needs && / you have /.test(why);
-    const q = hOrders().find(o => o.k === 'army' && o.ref === k); if (q) { hBtn(c, x + (two ? 4 : 15), by, bw, 12, 'STOP', () => hArmsUp(k), { tag: 'btn:arms ' + k, tip: [[N.n, HUI.gold, HUI_IC.up], [hOrderWords(q), HUI.paper]] }); hBar(c, x + (two ? 4 : 15) + bw + 5, by + 4, max(20, x + w - 10 - (x + (two ? 4 : 15) + bw + 5)), 4, q.b, '#ff9a3d', { shine: 1 }); return; }   // (at the forge now: 52-works.js)
+    const q = hOrders().find(o => o.k === 'army' && o.ref === k); if (q) { hBtn(c, x + (two ? 4 : 15), by, bw, 12, 'STOP', () => hArmsUp(k), { tag: 'btn:arms ' + k, say: 'STOP: ' + N.n, tip: [[N.n, HUI.gold, HUI_IC.up], [hOrderWords(q), HUI.paper]] }); hBar(c, x + (two ? 4 : 15) + bw + 5, by + 4, max(20, x + w - 10 - (x + (two ? 4 : 15) + bw + 5)), 4, q.b, '#ff9a3d', { shine: 1 }); return; }   // (at the forge now: 52-works.js)
     // (8.3: its price says what you have of each (the tip, where there is no room); what it waits on beyond goods is said once,
     // under the armoury's rows: hBookArmy)
     const cx = x + (two ? 4 : 15) + bw + 5, room = x + w - 4 - cx, fit = hCostW(N.c, 1) <= room;
-    hBtn(c, x + (two ? 4 : 15), by, bw, 12, lab, () => hArmsUp(k), { off: !!why, main: !why, why, tag: 'btn:arms ' + k, cost: N.c, tip: [[N.n, HUI.gold, HUI_IC.up], [N.d, HUI.paper], ['for every soldier, at once', HUI.dim], ...(fit || (needs && !goods) ? [] : [['costs ' + hPriceWords(N.c), HUI.dim]])] });
+    hBtn(c, x + (two ? 4 : 15), by, bw, 12, lab, () => hArmsUp(k), { off: !!why, main: !why, why, tag: 'btn:arms ' + k, say: N.n, cost: N.c, tip: [[N.n, HUI.gold, HUI_IC.up], [N.d, HUI.paper], ['for every soldier, at once', HUI.dim], ...(fit || (needs && !goods) ? [] : [['costs ' + hPriceWords(N.c), HUI.dim]])] });
     if (!needs || goods) hCostRow(c, N.c, cx, by + 2, false, false, fit);
   } else drawText(c, 'the best there is', x + (two ? 4 : 15), by + 2, HUI.gold);
 }
@@ -685,8 +690,8 @@ function hArmyRoll(c, x, y, w, h) {
     // (their name, rank and kills are on the row; the one line of its tip is what their rank has taught them: hTipDraw)
     if (inR(x + 6, yy - 2, w - 92, 12)) { const P = HPERK[a.c], nx = HRANK_XP[r + 1]; TOWN.tip = [[a.n.toUpperCase() + ', ' + HRANK[r].toLowerCase() + ' ' + HCLS[a.c].n.toLowerCase(), HCLS[a.c].pip, HUI_IC.sword], [a.k + (a.k === 1 ? ' kill' : ' kills') + ', Squad ' + HSQ[a.sq].n + ' (drill ' + HDRILL_RN[hDrillOf(a.sq)] + ')', HUI.paper], ...(r >= 2 ? [[hPerkOf(a).map(q => q[0].toLowerCase() + ': ' + q[1]).join('; '), HUI.gold, null, 1]] : []), ...(nx ? [[HRANK[r + 1].toLowerCase() + ' at ' + nx + ' (now ' + floor(a.xp) + ')' + (r + 1 >= 2 ? ': ' + P[r - 1][0].toLowerCase() : ''), HUI.dim]] : [])]; }
     drawText(c, a.dn ? 'DOWN' : a.w > 0 ? 'wounded' : a.tr > 0 && a.wk ? 'on the way' : a.tr > 0 ? 'training ' + ceil(a.tr / 60) + 's' : a.aw ? 'away' : a.k + (a.k === 1 ? ' kill' : ' kills'), x + 150, yy, hAbed(a) ? HUI.bad : a.tr > 0 ? '#8ff5e6' : HUI.dim); hBar(c, x + 204, yy + 2, 26, 3, k, k < .35 ? '#ff6b6b' : '#7ddc6f', { dark: '#3a6a35' });
-    for (let s = 0; s < 3; s++) hBtn(c, x + w - 78 + s * 16, yy - 2, 15, 11, HSQ[s].n, () => { if (a.aw) { sfx('deny'); return; } a.sq = s; sfx('ui'); hDirty(); }, { on: a.sq === s, col: HSQ[s].col, tag: 'btn:' + HSQ[s].n });
-    hBtn(c, x + w - 28, yy - 2, 20, 11, 'OUT', () => hDismiss(a), { danger: 1, tip: [['SEND ' + a.n.toUpperCase() + ' HOME', HUI.bad], ['they lay down arms and go back to the work of the town', HUI.dim]] });
+    for (let s = 0; s < 3; s++) hBtn(c, x + w - 78 + s * 16, yy - 2, 15, 11, HSQ[s].n, () => hArmyTo(a, s), { on: a.sq === s, col: HSQ[s].col, tag: 'btn:' + HSQ[s].n, say: a.n.toUpperCase() + ' TO SQUAD ' + HSQ[s].n });
+    hBtn(c, x + w - 28, yy - 2, 20, 11, 'OUT', () => hDismiss(a), { danger: 1, say: 'SEND ' + a.n.toUpperCase() + ' HOME', tip: [['SEND ' + a.n.toUpperCase() + ' HOME', HUI.bad], ['they lay down arms and go back to the work of the town', HUI.dim]] });
   });
 }
 function hFallenRoll(c, x, y, w, h) {
@@ -785,7 +790,7 @@ const hTrainWho = p => p.f.n + ', ' + (p.from ? 'from the ' + p.from : p.f.draft
 function hTrainShut() {
   const S = HS, B = HB.barracks, nm = hNm('barracks', 1);
   if (!hKindOn('barracks')) return Object.values(S.lots).some(L => L.k === 'barracks') ? 'the ' + nm.toLowerCase() + ' is going up: soldiers are trained there once it stands' : 'soldiers are trained at ' + hNmA(nm) + (S.fire >= B.fire ? ': build one' + hKeyAfter('build') : ', built once the hearth is ' + hNmA(HFIRE[B.fire].n));
-  if (S.army.length >= hArmyCap()) return 'no room: the ' + hNm('barracks', hBarLv()).toLowerCase() + ', raised, holds more';
+  if (S.army.length >= hArmyCap()) return hArmyFull();
   return hTrainPick() ? '' : HTRN_NOBODY;
 }
 // one taken walks to the yard from where they stand, if that is any way off and the yard is at its drill (81-muster.js)
@@ -805,7 +810,7 @@ function hTrainArms(c, x, y, w, roles) {
   for (const k of HCLS_K) {
     const C = HCLS[k], why = hTrainWhy(k), need = why && why.startsWith('needs'), mid = bx + round(bw / 2); let cy = y + 18; c.fillStyle = C.pip; c.fillRect(bx + 2, y + 15, bw - 4, 1);
     hBtn(c, bx, y, bw, 14, C.n, () => hTrain(k), { off: !!why, why, cost: C.c, tag: 'btn:train ' + k, tip: [['TRAIN ' + hNmA(C.n).toUpperCase() + ': ' + C.r.toUpperCase(), HUI.gold, HUI_IC.sword], ...wrapText(C.d, 190).map(l => [l, HUI.paper]), ...(who && !why ? [['takes ' + who, p.last ? HUI.bad : HUI.text]] : []), ['trains for ' + C.t + 's of daylight, then joins Squad ' + HSQ[hJoinSq()].n, HUI.mute]] });
-    if (roles) { wrapText(C.r, bw + 2).slice(0, 2).forEach((l, j) => textC(c, l, mid, cy + j * 9, need ? HUI.mute : HUI.paper, min(1, (bw + 2) / textW(l)), drawText)); cy += 19; }
+    if (roles) { hWordWrap(C.r, bw - 1).slice(0, 2).forEach((l, j) => textC(c, l, mid, cy + j * 9, need ? HUI.mute : HUI.paper, min(1, (bw - 1) / textW(l)), drawText)); cy += 19; }
     for (let j = 0, n = 0; j < HCOST.length && n < 2; j++) {
       const r = HCOST[j], m = C.c[j] | 0; if (!m) continue; n++; const s = hResN(m, r), have = hStockN(r), short = have < m, hs = ' (' + have + ')', t = short || textW(s + hs) <= bw - 2 ? s + hs : s, sc = min(1, (bw - 2) / textW(t)), sx = round(mid - textW(t) * sc / 2);
       drawText(c, s, sx, cy, short ? HUI.bad : HUI.dim, sc); if (t !== s) drawText(c, hs, round(sx + (textW(s) + 1) * sc), cy, short ? HUI.bad : HUI.mute, sc); cy += 9;
@@ -844,7 +849,7 @@ function hTrainCard(c, tx, ly, tw, roles) {
 // and under them the yards to take one from (the line kept while someone is idle, so that nothing moves under the
 // pointer). Before a drill yard stands, or with no room or nobody to take, one line says why. Returns its height
 function hLedTrain(c, x, y, w) {
-  const why = hTrainShut(); if (why) { const L = wrapText(cap1(why) + '.', w - 4); L.forEach((l, i) => drawText(c, l, x + 2, y + i * 10, HUI.dim)); return L.length * 10 + 3; }
+  const why = hTrainShut(); if (why) { const L = wrapText(cap1(why) + '.', w - 4); L.forEach((l, i) => drawText(c, l, x + 2, y + i * 10, HUI.paper)); return L.length * 10 + 3; }
   const p = hTrainPick(), lab = 'TRAIN', lx = x + 16 + textW(lab), B = HUI.br; hHead(c, x, y, lx - x - 4, lab);
   const ex = hTrainWhoAt(c, lx, y, x + w, p) + 6; if (x + w - ex > 6) { c.fillStyle = B[2]; c.fillRect(ex, y + 3, x + w - ex, 1); c.fillStyle = B[0]; c.fillRect(ex, y + 4, x + w - ex, 1); }   // (the heading's rule)
   const ly = y + 12 + hTrainArms(c, x, y + 12, w, false); if (p.from) hTrainFromRow(c, x, ly - 2, hTrainFromFit(w, p.from)[0], p);

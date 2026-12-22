@@ -267,8 +267,10 @@ function hNextDays(ticks) {
 function hNextRaid(only) {
   const S = HS, E = S.endg, P = HPACE(), M = BALANCE_CONFIG.moon; if (!hModeK('raids') || S.fire < 2) return null; if (S.raid) return { on: 1, r: S.rivals[S.raid.ri] };
   const d = hTownDay(), ph = hDayPhase(), toDawn = D => max(0, D - d - ph), rise = hMoonPh(M.from), set = hMoonPh(M.until) || 1;
-  let best = null; for (const r of only ? [only] : S.rivals) { if (r.out) continue; const t = max(hNextDays(r.cd), r.truce ? toDawn(r.truce) : 0, r.cowed > d ? toDawn(r.cowed) : 0); if (!best || t < best.t - 1e-4 || t < best.t + 1e-4 && r.grudge > best.r.grudge) best = { t, r }; }
-  if (!best) return null; const rest = hNextDays(S.rest), qa = S.told && S.told.riftQAt, qEnd = qa !== undefined ? qa + BALANCE_CONFIG.raid.riftQuiet - worldDays() : 0;
+  // (each rival's own time, but for one who may not come yet again: 63-director.js. Then the name: whoever the director would
+  // choose of those free by the raid's time)
+  const bar = only ? null : hRaidBarred(), A = []; for (const r of only ? [only] : S.rivals) if (!r.out && r !== bar) A.push({ r, t: max(hNextDays(r.cd), r.truce ? toDawn(r.truce) : 0, r.cowed > d ? toDawn(r.cowed) : 0) });
+  if (!A.length) return null; const best = A.reduce((a, q) => q.t < a.t ? q : a), who = t => only || hRaidFrom(A.filter(q => q.t <= t + 1e-4).map(q => q.r)) || best.r, rest = hNextDays(S.rest), qa = S.told && S.told.riftQAt, qEnd = qa !== undefined ? qa + BALANCE_CONFIG.raid.riftQuiet - worldDays() : 0;
   const lit = S.lit ? hNextDays(S.nextRaid) : hNextDays(P.first[0] / max(.1, hModeK('raids'))) + (S.army.some(a => a.tr <= 0) ? 0 : toDawn(P.firstDay));
   let t = max(best.t, rest, lit);
   for (let i = 0; i < 9; i++) {
@@ -281,13 +283,13 @@ function hNextRaid(only) {
   }
   // (a moon to rise before then brings its raid with it, if a rival is free by its rising)
   const md = hMoonEvery() && !E.moon && S.fire >= 2 ? hMoonNext() : 0, mt = md ? md - d + rise - ph : -1;
-  if (mt >= 0 && mt < t && best.t <= mt && rest <= mt && !(qEnd > mt)) return { t: mt, r: best.r, moon: 1 };
-  return { t, r: best.r };
+  if (mt >= 0 && mt < t && best.t <= mt && rest <= mt && !(qEnd > mt)) return { t: mt, r: who(mt), moon: 1 };
+  return { t, r: who(t) };
 }
 // (63-director.js hRivalRest) when one rival could come, by the same rules as the 'next' line (its rest, and the director's
 // count, a sack's rest, a rift's quiet, a moon's eve), so that the war table never says 'could come any time' of a rival
-// while its line under the tabs says 'not before midday'
-function hRivalWhen(r) { const N = HS && hNextRaid(r); return !N || N.on || N.t < .01 ? 'could come any time' : N.moon ? 'with the blood moon' : hNextWhen(N.t); }
+// while its line under the tabs says 'not before midday'; nor of anyone before the campfire, or in a Realm Builder's country
+function hRivalWhen(r) { if (!hModeK('raids')) return 'they never ride here'; if (HS.fire < 2) return 'not before your fire is ' + hFireA(2); const N = hNextRaid(r); return !N || N.on || N.t < .01 ? 'could come any time' : N.moon ? 'with the blood moon' : hNextWhen(N.t); }
 const HNEXT_H = { DAWN: 'dawn', MORNING: 'morning', MIDDAY: 'midday', AFTERNOON: 'afternoon', DUSK: 'evening', NIGHT: 'night' };
 // (t days of the clock from now) the earliest a thing could be, in the day's words: 'not before tomorrow evening'
 function hNextWhen(t) {

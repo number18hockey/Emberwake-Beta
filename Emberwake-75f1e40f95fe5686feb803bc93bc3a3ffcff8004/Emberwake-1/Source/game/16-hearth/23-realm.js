@@ -385,7 +385,7 @@ function hRealmEnvoyBack(i) {
   if (first) changed.push('their ' + W.sp + ' is yours to buy, a little under the realm\'s price');
   if (gift) { const g = W.sp === 'crystal' ? 'crystal' : W.sp, n = g === 'crystal' ? 1 : round(hRealmLot(g) / 2); R.cart.push([g, n, r2(R.t + .01), W.hn]); changed.push('a gift comes back with your envoy: ' + n + ' ' + g); }
   const lines = [['They said: "' + (HENVOY_SAID[W.tr] || 'We have heard of your town.') + '"', '#e9dcc0'], ['What changed: ' + changed.join('; ') + '.', '#7ddc6f'],
-    [W.n + ' keeps ' + hFireA(W.lv) + ' at ' + W.hn + (H ? ', sworn to ' + H.n.toLowerCase() : ', sworn to no house') + ': about ' + ppl + ' people, and ' + (W.mt < 4 ? 'a few spears' : W.mt < 8 ? 'a warband' : W.mt < 13 ? 'a host' : 'an army') + ' at the gate. A ' + W.tr + ' warden, who makes ' + W.sp + '.', '#b9bdd0']];
+    [W.n + ' keeps ' + hFireA(W.lv) + ' at ' + W.hn + (H ? ', sworn to ' + hHouseN(H) : ', sworn to no house') + ': about ' + ppl + ' people, and ' + (W.mt < 4 ? 'a few spears' : W.mt < 8 ? 'a warband' : W.mt < 13 ? 'a host' : 'an army') + ' at the gate. A ' + W.tr + ' warden, who makes ' + W.sp + '.', '#b9bdd0']];
   hReport('YOUR ENVOY IS BACK FROM ' + W.hn.toUpperCase(), '#8ff5e6', lines, 20); hSay('Your envoy is back from ' + W.hn + '.', '#8ff5e6'); sfx('quest', 0); G.dirty = true;
 }
 // a visited hearth's own wares: what it makes, a little under the realm's price, so much a day

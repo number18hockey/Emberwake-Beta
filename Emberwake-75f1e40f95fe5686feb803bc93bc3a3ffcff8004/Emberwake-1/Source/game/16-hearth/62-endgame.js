@@ -257,13 +257,13 @@ function hHeirBuy(k) {
 // ---------------- THE TOWN, LEGACY ----------------
 function hLedLegacy(c, x, y, w, h) {
   const S = HS, E = S.endg, two = w >= 380, lw = two ? floor(w * .5) : w, rx = two ? x + lw + 8 : x, rw = two ? w - lw - 8 : w, mk = hModeOf(); let ly = y;
-  const para = (s, col, ww, xx, yy) => { const L = wrapText(s, ww - 6); L.forEach((l, i) => drawText(c, l, xx + 3, yy + i * 9, col)); return L.length * 9; };   // (6.3: whole, never cut)
+  const para = (s, col, ww, xx, yy) => hQuiet(c, hStop(hSentence(s)), xx + 3, yy, ww - 6, col);   // (6.3: whole, never cut; and no room kept for what goes unsaid)
   hHead(c, x, ly, lw, 'HOW IT IS PLAYED', HUI.gold, HMODE_N[HMODE_K.indexOf(mk)].toLowerCase()); ly += 12; ly += para(HMODE_D[mk], HUI.paper, lw, x, ly) + 4;
   hHead(c, x, ly, lw, 'TRIALS', '#ff9a8a'); ly += 12;
   const nx = hMoonNext(); ly += para('blood moons weathered: ' + (E.moons | 0) + (E.moon ? ' (one is up now)' : nx ? ', the next on day ' + nx : ', none in this way of play'), E.moon ? HUI.bad : HUI.text, lw, x, ly) + 1;
   const R = E.rift, G2 = R && HC.regs[R.reg];
   ly += para(R ? 'a rift, depth ' + R.depth + ', in ' + (G2 ? G2.name : 'the far country') + (R.st === 'seal' ? ': seal it' : R.st === 'on' ? ': wave ' + R.wave : '') : (S.fire >= BALANCE_CONFIG.rift.fire || E.riftCall) ? 'the next rift opens soon, at depth ' + E.depth : 'rifts open once the town is a ' + HFIRE[BALANCE_CONFIG.rift.fire].n.toLowerCase(), R ? '#c58cf2' : HUI.mute, lw, x, ly) + 1;
-  ly += para('rifts sealed: ' + (E.sealed | 0) + (E.best ? ', the deepest ' + E.best : ''), HUI.dim, lw, x, ly) + 3;
+  ly += para('rifts sealed: ' + (E.sealed | 0) + (E.best ? ', the deepest ' + E.best : ''), E.sealed ? HUI.text : HUI.dim, lw, x, ly) + 3;
   // the ember, and what it buys
   let ry = two ? y : ly + 2; const H = S.heir, why = hRekindleWhy(), step = hEmberStep();
   hHead(c, rx, ry, rw, 'THE EMBER', HUI.ember, (H.gen | 0) ? 'realm ' + ((H.gen | 0) + 1) : 'the first realm'); ry += 12;
@@ -274,9 +274,10 @@ function hLedLegacy(c, x, y, w, h) {
   hHead(c, rx, ry, rw, 'HEIRLOOMS', HUI.gold, 'kept in every realm'); ry += 12;
   for (const k in BALANCE_CONFIG.rekindle.heir) {
     // (6.3: what an heirloom does, whole: the row as tall as its lines. 9.8: its name wraps too, never cut; its price in embers, spelled out on its tip)
-    const D = BALANCE_CONFIG.rekindle.heir[k], lv = hHeirLv(k), cost = D.cost[lv], N = HHEIR_N[k], bw = 46, tw = rw - bw - 10, nl = wrapText(N[0] + (lv ? ' ' + HROMAN[lv] : ''), tw), dl = wrapText(N[1](D) + (lv ? ' (x' + lv + ')' : ''), tw), rh = 8 + (nl.length - 1 + dl.length) * 9; if (ry + rh > y + h) break;
+    const D = BALANCE_CONFIG.rekindle.heir[k], lv = hHeirLv(k), cost = D.cost[lv], N = HHEIR_N[k], bw = 46, tw = rw - bw - 10, nl = wrapText(N[0] + (lv ? ' ' + HROMAN[lv] : ''), tw), said = N[1](D) + (lv ? ' (x' + lv + ')' : ''), dl = textHushed(said, HUI.mute) ? [] : wrapText(said, tw), rh = max(17, 8 + (nl.length - 1 + dl.length) * 9); if (ry + rh > y + h) break;
     hPlate(c, rx, ry, rw, rh, 'row'); nl.forEach((l, j) => textS(c, l, rx + 4, ry + 1 + j * 9, lv ? HUI.gold : HUI.dim)); dl.forEach((l, j) => drawText(c, l, rx + 4, ry + 9 + (nl.length - 1 + j) * 9, HUI.mute));
-    if (cost === undefined) drawText(c, 'ALL', rx + rw - 22, ry + 5, HUI.good); else { const lack = (H.embers | 0) < cost, say = cost + ' embers, of the ' + (H.embers | 0) + ' banked' + (lack ? ': not enough' : ''); hBtn(c, rx + rw - bw - 2, ry + 2, bw, 13, String(cost), () => hHeirBuy(k), { icon: HICON.ember, off: lack, main: !lack, why: lack ? say : '', tag: 'btn:heir ' + k, tip: [[N[0], HUI.gold], [say, lack ? HUI.bad : HUI.paper]] }); }
+    if (!dl.length && inR(rx, ry, tw + 4, rh)) TOWN.tip = [[N[0], HUI.gold], [said, HUI.paper, null, 1]];   // (kept plain, what it does is under the pointer)
+    if (cost === undefined) drawText(c, 'ALL', rx + rw - 22, ry + 5, HUI.good); else { const lack = (H.embers | 0) < cost, say = cost + ' embers, of the ' + (H.embers | 0) + ' banked' + (lack ? ': not enough' : ''); hBtn(c, rx + rw - bw - 2, ry + 2, bw, 13, String(cost), () => hHeirBuy(k), { icon: HICON.ember, off: lack, main: !lack, why: lack ? say : '', tag: 'btn:heir ' + k, say: N[0].toUpperCase(), tip: [[N[0], HUI.gold], ...(dl.length || lack ? [] : [[said, HUI.paper, null, 1]]), [say, lack ? HUI.bad : HUI.paper]] }); }
     ry += rh + 2;
   }
 }

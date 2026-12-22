@@ -42,7 +42,7 @@ HOOK = r"""(() => { if (window._ink) return 1; window._ink = []; window._cut = [
   window.TIERS = () => { const keep = window.hTierOk, tier = HS.tier; let n = 0; HS.tier = 0; try { for (let t = 1; t < HTIER.length; t++) for (const q of HTIER[t].need) { window.hTierOk = x => x !== q; n += GADD(hGoalTier(), 'tier:' + t + q[0]); } } finally { window.hTierOk = keep; HS.tier = tier; } return n; };
   // (each goal in turn where the task at hand is shown: what of it is not drawn whole, and what of it was cut)
   window.SHOW = now => { const keep = window.hGoal, bad = []; try { for (const g of GL) { window.hGoal = () => g; LOOK();
-      const L = [g.t, hGoalHint(g), ...(g.bars || []).map(hGoalSay), g.note, g.wait ? 'waiting: ' + g.wait.toLowerCase() : '', now ? g.s : ''].filter(Boolean), m = MISS(L), c = CUTOF(L);
+      const L = [g.t, hSentence(hGoalHint(g) || ''), ...(g.bars || []).map(hGoalSay), g.note, g.wait ? 'waiting: ' + g.wait.toLowerCase() : '', now ? hSentence(g.s || '') : ''].filter(Boolean), m = MISS(L), c = CUTOF(L);
       if (m.length || c.length) bad.push([g.id, m, c]); } } finally { window.hGoal = keep; } render(1); return [GL.length, bad]; };
   return 1; })()"""
 QUIET = """(() => { HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; HSITE.ambT = 1e15; HU.cmd.maxhp = HU.cmd.hp = 99999; G.played = 4000; G.clock = .3;

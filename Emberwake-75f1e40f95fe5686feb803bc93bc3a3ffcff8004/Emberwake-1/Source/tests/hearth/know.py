@@ -46,13 +46,14 @@ t.check("an outlaw is named for what he is: 'outlaw scout', 'outlaw brute', 'out
 # ---------------- first sight: in view, not a step beyond its edge ----------------
 r = t.js("""(() => { const c = HU.cmd; for (let i = 0; i < 90; i++) { tick(); render(1); } const x = TOWN.vl + TOWN.vw + 30, M = [];   // (the view settled first: it eases after the warden)
   hOutlaws(x, c.y, 3, 1, M); const q = M[0].sq; q.units.forEach((u, i) => { u.brain = () => {}; u.x = u.px = x + i * 10; u.y = u.py = c.y - 10 + i * 10; }); q.brain = () => {}; hGridBuild();
-  window.__band = q.units.map(u => u.id); const v0 = TOWN.vl + TOWN.vw; for (let i = 0; i < 70; i++) { tick(); render(1); } return [q.units.map(u => u.onScreen), q.units.map(u => hInView(u)), JSON.stringify(HS.witch.seen), HUI.toasts.filter(q => /BESTIARY/.test(q.title)).map(q => q.sub), q.units.map(u => Math.round(u.x - TOWN.vl - TOWN.vw)), Math.round(TOWN.vl + TOWN.vw - v0)]; })()""")
+  window.__band = q.units.map(u => u.id); const v0 = TOWN.vl + TOWN.vw; for (let i = 0; i < 70; i++) { tick(); render(1); } return [q.units.map(u => u.onScreen), q.units.map(u => hInView(u)), JSON.stringify(HS.witch.seen), HUI.toasts.filter(q => /BESTIARY|NOT MET/.test(q.title)).map(q => q.sub), q.units.map(u => Math.round(u.x - TOWN.vl - TOWN.vw)), Math.round(TOWN.vl + TOWN.vw - v0)]; })()""")
 t.check('a band a step beyond the edge of the screen (drawn there, but out of sight): no page, no word', r[0] == [True, True, True] and r[1] == [False, False, False] and r[2] == '{}' and not r[3], r)
 r = t.js("""(() => { const c = HU.cmd, L = __band.map(i => HU.list.find(u => u.id === i)); L.forEach((u, i) => { u.x = u.px = c.x + 110 + (i % 2) * 18; u.y = u.py = c.y - 20 + i * 18; }); hGridBuild();
-  for (let i = 0; i < 35; i++) { tick(); render(1); } const T = HUI.toasts.find(q => q.title === 'THE BESTIARY: A NEW PAGE'); return [JSON.stringify(HS.witch.seen), T ? T.sub : null, T ? !!T.keep : null, HKNOW.first.map(f => f.u.id), hKnowWho().map(u => u.id)]; })()""")
+  for (let i = 0; i < 35; i++) { tick(); render(1); } const T = HUI.toasts.find(q => q.title === 'A FOE NOT MET BEFORE'); return [JSON.stringify(HS.witch.seen), T ? T.sub : null, T ? !!T.keep : null, HKNOW.first.map(f => f.u.id), hKnowWho().map(u => u.id)]; })()""")
 band = t.js("__band")
 t.check('once in view: the outlaws\' page is written, and the word names the threat of the fight: "outlaw brute: HARD for you (3 of them)"', '"outlaw"' in r[0] and r[1] and re.match(r'^outlaw (brute|spearman|archer): (GOOD|FAIR|HARD|HOPELESS) for you \(3 of them\)$', r[1]), r)
 t.check('the word is kept until it can be shown (not dropped as stale in the fight)', r[2] is True, r)
+t.check('and nothing speaks of a book that is not there', not t.js("HUI.toasts.some(q => /BESTIARY|GRIMOIRE|page/i.test(q.title + ' ' + q.sub))"), t.js("HUI.toasts.map(q => [q.title, q.sub])"))
 t.check('and the first one seen wears its plate a while', len(r[3]) == 1 and r[3][0] in band and r[3][0] in r[4], r)
 first = r[3][0]
 w = t.js(WROTE)

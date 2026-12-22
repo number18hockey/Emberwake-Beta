@@ -57,8 +57,8 @@ function hFlow(res) {
 }
 // the parts as words: '+120 woodcutters' camp, -18 the fire, -12 the gate' (the largest first, of each sign)
 const hFlowWords = (f, most = 4) => f.parts.slice().sort((a, b) => abs(b[1]) - abs(a[1])).slice(0, most).map(p => (p[1] > 0 ? '+' : '-') + round(abs(p[1])) + ' ' + p[0]).join(', ');
-// what eats it: 'the fire 18 a day, the gate 12'
-const hFlowEats = f => f.parts.filter(p => p[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 3).map((p, i) => p[0] + ' ' + round(-p[1]) + (i ? '' : ' a day')).join(', ');
+// what eats it: 'the fire takes 18 a day, the gate 12', '9 mouths take 47 a day'
+const hFlowEats = f => f.parts.filter(p => p[1] < 0).sort((a, b) => a[1] - b[1]).slice(0, 3).map((p, i) => (/^(the |\d)/.test(p[0]) ? '' : 'the ') + p[0] + (i ? ' ' : / mouths$/.test(p[0]) ? ' take ' : ' takes ') + round(-p[1]) + (i ? '' : ' a day')).join(', ');
 // how long what is in the store lasts, in the clock's days, walking the clock on from now: what the yards and workshops
 // bring and take comes in the light only, what the mouths and the fire take goes on day and night, so a store that
 // lasts the day can still run dry in the night. Infinity if it lasts past most days. (It is out under hLow: one, or for
@@ -100,8 +100,9 @@ function hRunsOut(res) {
   const d = hLasts(res, BALANCE_CONFIG.flow.warn.days, f); if (d >= BALANCE_CONFIG.flow.warn.days) return null;
   return { when: hWhenWord(d), eats: hFlowEats(f), fix: hRunsFix(res), d, out: S.stock[res] < hLow(res) };
 }
-// 'Wood runs out tonight', or once it has: 'The store is out of food', 'The store has no wood for the fire'
-const hRunsWords = (res, R) => R.out ? (res === 'wood' ? 'The store has no wood for the fire' : 'The store is out of ' + res) : cap1(res) + ' runs out ' + R.when;
+// 'Wood runs out tonight', or once it has: 'The store is out of food', 'The store has too little wood' (what the fire takes
+// of it, or how many mouths there are, comes after)
+const hRunsWords = (res, R) => R.out ? (res === 'wood' ? 'The store has too little wood' : 'The store is out of ' + res) : cap1(res) + ' runs out ' + R.when;
 function hRunsFix(res) {
   const S = HS, realm = hRealmOn() ? ', or buy ' + res + ' in the realm (' + hKey('realm') + ')' : '';
   if (res === 'food') return (hHas('farm') ? 'another FIELD (10 wood)' : 'a FIELD (10 wood)') + (S.beasts.some(b => b.k === 'hound' && b.role === 'heel') ? ', hunting with your hound' : '') + realm;
@@ -118,7 +119,7 @@ function hStoreWatch() {
   const S = HS, W = BALANCE_CONFIG.flow.warn; if (!S || TOWN.t % W.look) return; const w = HEC.warn || (HEC.warn = {}), said = HEC.said || (HEC.said = {}), sw = HEC.saidW || (HEC.saidW = {});
   for (const res of ['wood', 'food']) {
     const R = hRunsOut(res), at = said[res] === undefined ? -1e9 : said[res], words = R ? hRunsWords(res, R) : ''; w[res] = R; if (!R || HU.t - at < W.again || (sw[res] === words && HU.t - at < 2 * W.again)) continue;
-    said[res] = HU.t; sw[res] = words; hSay(words + ': ' + R.eats + '.', '#ff9a8a'); hSay('Help: ' + R.fix + '.', '#ffc27a');   // (the fix on a line of its own: a feed line is cut to its width)
+    said[res] = HU.t; sw[res] = words; hSay(words + ': ' + R.eats + '.', '#ff9a8a'); hSay('What would help: ' + R.fix + '.', '#ffc27a');   // (the fix on a line of its own: a feed line is cut to its width)
   }
   const c = ((G.clock % 1) + 1) % 1, eve = c >= W.eve && c < W.eve + .1;
   if (eve && HEC.eveDay !== hTownDay()) { HEC.eveDay = hTownDay(); const N = hFireNight(); w.fire = N; if (N) { said.fire = HU.t; hSay('The store can\'t feed the fire tonight: ' + N.have + ' wood, and it wants ' + N.need + ' before dawn.', '#ff9a8a'); } }

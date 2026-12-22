@@ -168,9 +168,8 @@ t.pg.mouse.move(3, 3)
 bad = []
 for k in KINDS:
     L = TIPS.get(k)
-    want = 'now: %s, %s' % (NOW[k]['n'], NOW[k]['w']) if NOW[k] else '?'
-    if L != [NAME[k].upper()]: bad.append([k, L])
-t.check("each find's row in FINDS: its tip names it, and says no more (kept plain)", not bad, bad[:3])
+    if not (L and ' '.join(L).startswith('from ') and not any(l.startswith('now: ') or NAME[k].upper() in l.upper() for l in L)): bad.append([k, L])
+t.check("each find's row in FINDS: its tip says where it comes from (its name can be read on the row), and no more (kept plain)", not bad, bad[:3])
 long = [[k, l] for k in TIPS for l in TIPS[k] if l.startswith('now: ') and t.js("textW(%s)" % json.dumps(l)) > 210]
 t.check('the line fits the tip, whole', not long, long[:3])
 t.check('and FINDS lists none of the finds found no more', not any(k in TIPS for k in DEAD), [k for k in DEAD if k in TIPS])

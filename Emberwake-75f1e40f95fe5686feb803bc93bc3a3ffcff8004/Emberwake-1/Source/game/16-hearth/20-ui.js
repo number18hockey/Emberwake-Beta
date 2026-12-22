@@ -23,7 +23,7 @@
 //    hTipPlace where a tip stands: clear of what is being read (6.4)       hNumTidy no raw number on the screen (6.6)
 // ============================================================
 const HUI = {
-  ink: '#0d0a14', gold: '#ffd35a', ember: '#ff8a3d', paper: '#e9dcc0', text: '#efe8f6', dim: '#aaa5be', mute: '#6f6888', bad: '#ff8f80', good: '#8fe07c', sky: '#8fd0ff',
+  ink: '#0d0a14', gold: '#ffd35a', ember: '#ff8a3d', paper: '#e9dcc0', text: '#efe8f6', dim: '#aaa5be', mute: '#6f6888', bad: '#ff8f80', good: '#8fe07c', sky: '#8fd0ff', want: '#ffb04a',   // (want: what waits for somebody to see to it)
   br: ['#22170f', '#3d2a1a', '#5e4126', '#835d36', '#ad8550', '#dcb57a'],   // bronze, dark to light
   ir: ['#100d16', '#19151f', '#221d2b', '#2c2637', '#3a3247', '#51475f'],   // iron, dark to light
   wd: ['#130c08', '#1d140d', '#281b12', '#332318', '#402d1f', '#53392a', '#6a4a35'],   // oak, stained dark: dark to light
@@ -184,6 +184,12 @@ function hRollImg(h) {
   return cv;
 }
 // a name cast in brass: a plaque with two tails, centred at cx, its top at y. Returns its width
+// where a great panel stands (the book, the realm): in the middle, dy lower, all of it under the top bar with room for its
+// name, and on a phone clear of CLOSE in the corner
+function hPanelAt(w, h, dy = 0) {
+  const uw = VS.uw, uh = VS.uh, top = (TOWN.barH | 0) + 7; h = min(h, uh - top - 4);
+  const y = max(top, round((uh - h) / 2) + dy), x = round((uw - w) / 2); return [max(4, min(x, floor(touchCloseLeft(y - 5, y + 24)) - 5 - w)), y, w, h];
+}
 function hPlaque(c, cx, y, text, o = {}) {
   const B = HUI.br, tw = textW(text), w = tw + 16, x = round(cx - w / 2), col = o.col || '#ffe7a6';
   c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, w + 2, 12); c.fillRect(x - 5, y + 2, 5, 7); c.fillRect(x + w, y + 2, 5, 7);
@@ -214,13 +220,13 @@ function hBtn(c, x, y, w, h, label, fn, o = {}) {
     if (!off) { c.fillStyle = 'rgba(255,240,214,.18)'; c.fillRect(x + 1, y + 1, w - 2, 1); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x + 1, y + h - 2, w - 2, 1); }
   }
   if (main && !hv) { const k = .5 + .5 * sin(performance.now() / 380); c.fillStyle = 'rgba(255,190,110,' + (.06 + .08 * k).toFixed(3) + ')'; c.fillRect(x + 1, y + 1, w - 2, h - 2); }
-  let ix = 0, kw = 0;
-  if (o.icon) { const im = o.icon; c.globalAlpha = off ? .45 : 1; c.drawImage(im, x + 4, y + round((h - im.height) / 2)); c.globalAlpha = 1; ix = im.width + 3; }
+  let ix = 0, kw = 0;   // (a picture that would leave its name cut, or on a phone smaller than .8 of its size, gives way to it: it is the name that is read)
+  if (o.icon && (!label || w - 11 - o.icon.width >= textW(label) * (mobileDevice ? .8 : 1))) { const im = o.icon; c.globalAlpha = off ? .45 : 1; c.drawImage(im, x + 4, y + round((h - im.height) / 2)); c.globalAlpha = 1; ix = im.width + 3; }
   if (o.key && !mobileDevice && w > textW(label) + ix + textW(o.key) + 22) { kw = textW(o.key) + 5; const kx = x + w - kw - 3, ky = y + round((h - 9) / 2); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(kx, ky, kw, 9); c.fillStyle = 'rgba(255,236,200,.12)'; c.fillRect(kx, ky, kw, 1); drawText(c, o.key, kx + 3, ky + 1, off ? HUI.mute : HUI.dim); kw += 3; }
   const room = w - 8 - ix - kw, sc = touchFit(label, room), s = textW(label) * sc <= room + .5 ? label : touchFitLabel(label, room);
   const col = off ? HUI.mute : main || (o.flat && on) ? '#fff1c8' : hv || on ? HUI.gold : danger ? '#ffb0a6' : (o.col || HUI.text);
   if (o.left) drawText(c, s, x + 4 + ix, y + round((h - 8 * sc) / 2), col, sc); else textC(c, s, x + (w + ix - kw) / 2, y + round((h - 8 * sc) / 2), col, sc, drawText);
-  if (!off) hit(x, y, w, h, fn, false, o.tag || 'btn:' + label); else hTipOff(x, y, w, h);   // (6.4: a greyed button takes no press, but a tip must still not lie over it)
+  if (!off) hit(x, y, w, h, fn, false, o.tag || 'btn:' + label, o.say || (o.tag && label.includes(' ') ? label : '')); else hTipOff(x, y, w, h, o.why);   // (6.4: nothing comes of a press on a greyed button, but a tip must still not lie over it, and the press is its own: hOffAt)
   if (over && (o.tip || (off && o.why))) TOWN.tip = !off || !o.why ? o.tip : [...(o.tip || [[label, HUI.mute]]).filter(l => l && l[0] !== o.why), [o.why, HUI.bad, HUI_IC.lock, 1]];   // (6.4: the reason once, not again where the tip already gives it. The 1: it is the line that is shown, hTipDraw)
   if (over && o.cost) hNeedOn(o.cost);   // (cost: its price, marked along the top bar while the pointer is on it)
   return hv;
@@ -276,8 +282,19 @@ function hTipDraw(c, lines) {
 // place tried is the old one, beside the pointer, so a tip over open ground stays where it always was; then the pointer's
 // other corners, the foot, top and sides of the panel it belongs to (TOWN.tipBox: the ledger, a card) in the thing's own
 // column, and round the thing itself. TOWN.tipFix: where a tip must stand (a building in hand: 35-ledger.js hPlaceHint))
-const HTIP = { f: null, off: [] };
-function hTipOff(x, y, w, h) { if (HTIP.f !== HITS_NEXT) { HTIP.f = HITS_NEXT; HTIP.off = []; } HTIP.off.push({ x, y, w, h }); }
+const HTIP = { f: null, off: [], say: null };
+function hTipOff(x, y, w, h, why) { if (HTIP.f !== HITS_NEXT) { HTIP.f = HITS_NEXT; HTIP.off = []; } HTIP.off.push({ x, y, w, h, why: typeof why === 'string' ? why : '', n: HITS_NEXT.length }); }
+// the greyed button a press is on, if nothing drawn since lies over it. The press is that button's, and nothing comes of
+// it: never the next button's along, however near a finger is to that. A pointer reads the reason as it rests on it; a
+// finger covers what it is on and is gone again, so for a finger the reason stands by the button a moment longer
+const hOffAt = (x, y) => { const on = q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h; return HTIP.f === HITS && HTIP.off.find(q => on(q) && !HITS.some((h, j) => j >= q.n && on(h))) || null; };
+function hOffPress(q) { sfx('deny'); HTIP.say = mobileDevice && q.why ? { why: q.why, x: q.x + q.w / 2, y: q.y, h: q.h, at: performance.now(), on: hOffOn() } : null; }
+const hOffOn = () => G.state + '|' + (UI.open || '') + '|' + (TOWN.sel || '');
+function hOffDraw(c) {
+  const q = HTIP.say; if (!q) return; if (performance.now() - q.at > BALANCE_CONFIG.touch.why || q.on !== hOffOn() || TPICK.list) { HTIP.say = null; return; }
+  const L = wrapText(q.why, min(VS.uw - 24, BALANCE_CONFIG.readable.tipWhyW)), w = max(...L.map(l => textW(l))) + 12, h = L.length * 9 + 8, x = round(clamp(q.x - w / 2, 4, VS.uw - w - 4)), y = round(q.y - h - 3 >= 4 ? q.y - h - 3 : min(q.y + q.h + 3, VS.uh - h - 4));
+  hPlate(c, x, y, w, h, 'tip'); L.forEach((l, i) => drawText(c, l, x + 6, y + 5 + i * 9, HUI.bad));
+}
 // the thing pointed at (the smallest press-box under the pointer, E), and every other box drawn this frame (R)
 function hTipUnder() {
   const mx = mouse.ux, my = mouse.uy, big = VS.uw * VS.uh * BALANCE_CONFIG.readable.tipBig, R = []; let E = null;
@@ -307,6 +324,23 @@ function hTipPlace(w, h, U) {
 function hWrapIn(s, w1, w2) { const W = String(s).split(' '); let a = ''; while (W.length && textW(a ? a + ' ' + W[0] : W[0]) <= w1) a = a ? a + ' ' + W.shift() : W.shift(); return W.length ? [a, ...wrapText(W.join(' '), w2)] : [a]; }
 function hTextWhole(c, s, x, y, w, col, two) { s = String(s); const k = min(1, w / max(1, textW(s))); if (k >= BALANCE_CONFIG.readable.shrink) { drawText(c, s, x, y + (k < 1 ? 1 : 0), col, k); return 1; }
   if (!two) return 0; const L = wrapText(s, w); if (L.length > 2) return 0; L.forEach((l, j) => drawText(c, l, x, y + j * 9, col)); return L.length; }
+// a quiet line, wrapped to w, and the room it takes: h a line of it, or none where the plain style leaves it unsaid
+// (63-calm.js): what stands under it closes up, and no half of it is left behind (a wrapped line of capitals or numbers
+// only would be said without the rest of its sentence)
+function hQuiet(c, s, x, y, w, col, h = 9) { if (textHushed(String(s), col)) return 0; const L = wrapText(s, w); L.forEach((l, i) => drawText(c, l, x, y + i * 9, col)); return h + (L.length - 1) * 9; }
+// a few words over as many lines as they want, w across, and none of them broken in the middle (as wrapText must, where a
+// word is wider than its room): one too wide has a line of its own, to be drawn a little smaller there (hTextFit). One with
+// a hyphen may turn at it
+function hWordWrap(s, w) {
+  const out = []; let line = '';
+  for (const q of String(s).split(' ')) (textW(q) > w && q.includes('-') ? q.split('-').map((p, i, L) => i < L.length - 1 ? p + '-' : p) : [q]).forEach((p, i) => { const t = line ? line + (i ? '' : ' ') + p : p; if (line && textW(t) > w) { out.push(line); line = p; } else line = t; });
+  out.push(line); return out;
+}
+// a line of notes put as sentences: its first letter large, and the first after each full stop
+const hSentence = s => String(s).replace(/(^|[.!?] +)([a-z])/g, (q, a, b) => a + b.toUpperCase());
+const hStop = s => s && !/[.!?:)]$/.test(s) ? s + '.' : s;   // (and the last of them ended)
+// a name or a line in a column: whole, a little smaller if it must be; only where not even that will do is it cut
+const hTextFit = (c, s, x, y, w, col) => { if (!hTextWhole(c, s, x, y, w, col)) drawText(c, fitText(s, w), x, y, col); };
 // (6.6: a raw number never reaches the screen: one written with this many places after the point or more is rounded, to a
 // whole one from 10 up and to a tenth under it. Words that pass through here: the news, the chronicle, toasts, pops, tips)
 const hNum = v => (v = +v || 0) === round(v) ? String(v) : String(abs(v) >= 10 ? round(v) : round(v * 10) / 10);

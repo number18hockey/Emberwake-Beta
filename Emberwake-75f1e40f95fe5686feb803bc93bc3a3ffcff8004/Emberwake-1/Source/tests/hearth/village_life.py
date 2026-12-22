@@ -68,7 +68,8 @@ t.check('by day the herbalist tends the herb beds, the scribe keeps the books, t
         'tend' in s.get('apothecary', []) and ('in' in s.get('council', []) or 'read' in s.get('council', [])) and 'feed' in s.get('kennel', []) and ('sweep' in s.get('tavern', []) or 'host' in s.get('tavern', [])), o)
 t.check("and says so in the tip; their sign is work's (a watchman's, the watch's); the innkeeper of old is not out as well",
         all(isinstance(w, str) and w for w in o[1].values()) and all(set(v) == ({'watch'} if k == 'tower' else {'work'}) for k, v in o[3].items()) and not o[2], [o[3], o[2]])
-o = t.js("""(() => { G.clock = .76; const S = HS, tw = f => f.post && S.lots[f.post].k === 'tower' && f.st === 'post'; let watch = 0, lan = 0, mark = null;
+# (an ordinary night: the first one's wolves would ring the bell and send everyone into the keep for a while)
+o = t.js("""(() => { HS.told.night1 = 2; G.clock = .76; const S = HS, tw = f => f.post && S.lots[f.post].k === 'tower' && f.st === 'post'; let watch = 0, lan = 0, mark = null;
   for (let i = 0; i < 1600; i++) { tick(); if (i % 100 === 0) render(1); for (const f of S.folk) if (tw(f)) { if (f.act === 'keepwatch') { watch = 1; mark = hMarkOf(f); } if (hLanternOn(f)) lan = 1; } }
   return [watch, lan, mark, S.folk.filter(f => f.post && S.lots[f.post].k === 'tower').map(f => hFolkNow(f, null))]; })()""")
 t.check("through the night a watchman keeps each tower's foot, a lantern in hand, the watch's sign over them", o[0] and o[1] and o[2] == 'watch', o)

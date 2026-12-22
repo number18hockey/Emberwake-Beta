@@ -144,9 +144,9 @@ const worldProg = m => m.hearth ? worldTownProg(m) : (m.mode ? 'free forge' : m.
 const worldKind = m => m.hearth ? [HMODE_N[HMODE_K.indexOf(worldWayK(m))], HMODE_COL[worldWayK(m)]] : (m.land | 0) >= 4 && m.endless ? [traitsOf(m.seed).map(k => TRAITS[k].n.toLowerCase()).join(', '), '#6fb9c9']
   : [`${MODE_N[m.mode ? 1 : 0]} - ${m.endless ? (GEN_RANGE_N[m.size | 0] || 'Normal') + ' range' : SIZE_N[m.size | 0] || ''} - ${SHAPE_N[m.shape | 0] || ''}`, '#6a6485'];
 // (9.7: the forge is the title's NEW TOWN too: BACK goes back where it was opened from, the title or the list)
-function worldsNew() { MENU_PARENT.create = G.state === 'title' ? 'title' : 'worlds'; G.state = 'create'; Object.assign(FORM, { seed: rollSeed(), hmode: 0, hard: 1 }); UI.focus = null; KIT.sy.forge = 0; FORGE.t = -1e9; sfx('ui'); }
-function worldsPaste() { G.state = 'wpaste'; COOP.err = ''; G.worldNote = ''; sfx('ui'); }
-function worldsPlay(m) { if (!m) return; UI.confirm = null; const p = openWorld(m); if (m.hearth && p && p.then) p.then(() => { if (G.state === 'play' && typeof onlineUpdatePlayers === 'function') onlineUpdatePlayers(); }); sfx('quest', 0); }   // (a town, as CONTINUE opens it: 16-hearth/99-boot.js hearthOpen)
+function worldsNew() { MENU_PARENT.create = G.state === 'title' ? 'title' : 'worlds'; G.menuNote = ''; G.state = 'create'; Object.assign(FORM, { seed: rollSeed(), hmode: 0, hard: 1 }); UI.focus = null; KIT.sy.forge = 0; FORGE.t = -1e9; sfx('ui'); }
+function worldsPaste() { G.state = 'wpaste'; COOP.err = ''; G.worldNote = ''; G.menuNote = ''; sfx('ui'); }
+function worldsPlay(m) { if (!m) return; UI.confirm = null; G.menuNote = ''; const p = openWorld(m); if (m.hearth && p && p.then) p.then(() => { if (G.state === 'play' && typeof onlineUpdatePlayers === 'function') onlineUpdatePlayers(); }); sfx('quest', 0); }   // (a town, as CONTINUE opens it: 16-hearth/99-boot.js hearthOpen)
 function worldsSee(j) { const v = WORLDS.vis || 1; if (j < UI.scroll) UI.scroll = j; else if (j >= UI.scroll + v) UI.scroll = j - v + 1; }
 // the ember pips of a world: lit ones flicker
 function worldPips(c, m, x, y) {
@@ -425,7 +425,7 @@ Object.assign(MENUS, {
     },
     keys: worldsKeys,
     enter() { WORLDS.sel = 0; },
-    back() { if (UI.confirm) { UI.confirm = null; sfx('ui'); return; } G.worldNote = ''; G.state = 'title'; sfx('ui'); }
+    back() { if (UI.confirm) { UI.confirm = null; sfx('ui'); return; } G.worldNote = ''; G.menuNote = ''; G.state = 'title'; sfx('ui'); }
   },
   create: {
     col: '#ff8a3d', art: 'anvil', motes: null, place: 'THE ANVIL', sound: 'clink', glow: { x: .5, y: .85 },

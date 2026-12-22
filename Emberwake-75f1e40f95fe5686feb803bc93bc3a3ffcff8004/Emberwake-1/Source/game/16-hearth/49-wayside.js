@@ -459,7 +459,9 @@ function hWayPulse(u) {
   // sight, now, whatever else is still coming, so that the rule holds: nothing quiet for longer than the gap. (It is
   // timed from that distance, not from the nearest allowed: the nearest is in view going east or west, where nothing
   // may be put down, and a force that waited for it came too late)
-  const leadNear = max(0, dist - T.see) / max(.2, v) * 1.15 + 60, force = quiet >= T.gap[1] * 60 - leadNear - 15;
+  // (off the roads sooner by what is kept in hand: ways that wind among rocks miss what was put down straight ahead, and
+  // there is then still time for one more)
+  const offRoad = hMapAt(HC.rd, u.x - HC.x0, u.y - HC.y0) >= 200, leadNear = max(0, dist - T.see) / max(.2, v) * 1.15 + 60, force = quiet >= T.gap[1] * 60 - leadNear - 15 - (offRoad ? L.spare : 0);
   if (!force && (t < HWAY.tryT || HWAY.tmp.length >= L.cap)) return;
   // (room made: the oldest missed one taken back; failing that, the farthest out of sight that nobody is at, met and left
   // or not: eight passed by and left lying must not stop the road from giving more)
@@ -468,10 +470,12 @@ function hWayPulse(u) {
     if (!old) return; hWayClear(old, false); HWAY.tmp.splice(HWAY.tmp.indexOf(old), 1); }
   // one already put down for this stretch, not met yet and not missed (not long past when it was due, and the warden not
   // going away from it): it is coming (when the gap has all but run out, only one put down near then still counts)
+  // (off the roads there is no bend to bring you round to it: one put down then counts only while the way you go now would
+  // still bring it into sight. A warden who turned off it was left with nothing for as long as it took to be given up)
   let wait = false;
   for (const p of HWAY.tmp) { if (!p.due || p.met || hWaySt(p) >= 2) continue; const d = hypot(p.x - u.x, p.y - u.y); p.nd = min(p.nd || 1e9, d);
     const past = d > T.see && (p.x - u.x) * ca + (p.y - u.y) * sa < -40;   // (gone by it)
-    if (t < p.due + L.late && d < p.nd + L.away && d < L.far + 300 && !past && (!force || p.force)) wait = true; }
+    if (t < p.due + L.late && d < p.nd + L.away && d < L.far + 300 && !past && (!force || p.force && !(offRoad && abs((p.x - u.x) * sa - (p.y - u.y) * ca) > T.see))) wait = true; }
   if (wait) return;
   // met by the aim, and never so late that, missed, there would be no time for another inside the gap
   const lead = max(0, dist - T.see) / max(.2, v) * 1.15 + 60, due = min(HWAY.tgt, T.gap[1] * 60 - lead - L.spare); if (!force && quiet + lead < due) return;
@@ -694,7 +698,7 @@ function hTravelTo(d) {
   let i = 0;
   for (let j = 0; j < 4; j++) { const q = HARMY.q[j]; if (!q || S.sq[j].o !== 'follow') continue; for (const w of q.units) if (hAlive(w)) bring(w, ++i); q.goal = null; q.path = null; q.ax = q.cx = p[0]; q.ay = q.cy = p[1]; q.key = ''; }
   for (const w of HU.list) if (w !== u && w.team === 0 && hAlive(w) && (w.kin || w.role === 'heel')) bring(w, ++i);
-  HWD.fall = -60; HWD.act = null; TOWN.snap = 1; TOWN.cmdv = false; HWAY.at = []; HWAY.beat = HU.t; HWAY.tset = 0; S.way.trips++; G.dirty = true;
+  HWD.fall = -60; HWD.act = null; TOWN.snap = 1; TOWN.cmdv = false; TOWN.sel = null; TOWN.razeAsk = null; TOWN.place = null; HWAY.at = []; HWAY.beat = HU.t; HWAY.tset = 0; S.way.trips++; G.dirty = true;
   if (typeof hFogReveal === 'function') hFogReveal(p[0], p[1], 260);
   G.banner = { text: d.n.toUpperCase(), sub: 'the road took ' + hTravelHours(dc), t: 0 }; sfx('quest', 0);
 }

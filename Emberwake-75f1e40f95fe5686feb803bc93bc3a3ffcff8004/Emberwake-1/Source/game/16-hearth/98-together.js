@@ -61,7 +61,7 @@ const HCO_SKIP = new Set(['id', 'x', 'y', 'px', 'py', 'hp', 'st', 'stT', 'ang', 
   'stunOut', 'cmd', 'hid', 'fly', 'atkT', 'tgt', 'charging', 'cleave', 'rch', 'shots', 'rest']);
 // what the town can be asked to do by a friend, by name (each is a function of the game, and runs on the host as it does alone)
 const HCO_RPC = ['hBuildAt', 'hBuild', 'hUpgrade', 'hRaze', 'hRaiseFire', 'hClearAt', 'hPaveAt', 'hGateLay', 'hGateRaise', 'hQueueMove', 'hTrain', 'hPutOut', 'hDrill', 'hKindle', 'hOrderArmy', 'hWorkMake', 'hRamBuild', 'hCraftStudy', 'hCraftUse',
-  'hRecipeSet', 'hJoinPick', 'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft'];
+  'hRecipeSet', 'hJoinPick', 'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft', 'hArmyTo', 'hBucketLine', 'hPartySend', 'hPartyHome'];
 // what stays the host's to decide
 const HCO_HOSTS = ['hResearch', 'hEvBread', 'hEvDeal', 'hEvFest', 'hEvLearn', 'hEvReag', 'hEvWell', 'hConMoveStart', 'hConMovePut', 'hOrder', 'hDismiss', 'hSquadMerge', 'hBeastRole', 'hBeastTrain',
   'hRealmBuy', 'hRealmSell', 'hRealmPost', 'hRealmTakeBack', 'hRealmBid', 'hRealmCall', 'hRealmEnvoy', 'hRealmRaid', 'hWares', 'hSwear', 'hLeaveHouse', 'hTithe', 'hRivalEnvoy', 'hTermsAsk', 'hHeirBuy', 'hRekindleAsk', 'hRekindleGo'];
@@ -476,7 +476,7 @@ function hCoArgs(P, f, a) {
   switch (f) {
     case 'hBuildAt': return hCoOwn(HB, a[0]) && N(a[1]) && N(a[2]) ? [a[0], a[1], a[2], N(a[3]) ? a[3] | 0 : undefined] : null;
     case 'hBuild': return typeof a[0] === 'string' && a[0].length < 12 && hCoOwn(HB, a[1]) ? [a[0], a[1]] : null;
-    case 'hUpgrade': case 'hRaze': return lot(a[0]) ? [a[0]] : null;
+    case 'hUpgrade': case 'hRaze': case 'hBucketLine': return lot(a[0]) ? [a[0]] : null;
     case 'hPutOut': return lot(a[0]) ? [a[0], P.name] : null;
     case 'hClearAt': case 'hPaveAt': return N(a[0]) && N(a[1]) ? [a[0], a[1], !!a[2]] : null;
     case 'hGateLay': case 'hGateRaise': return side(a[0]) ? [a[0]] : null;
@@ -489,7 +489,10 @@ function hCoArgs(P, f, a) {
     case 'hCraftUse': return hCoOwn(HCRAFT, a[0]) ? [a[0]] : null;
     case 'hRecipeSet': return lot(a[0]) && N(a[1]) ? [a[0], a[1] | 0] : null;
     case 'hJoinPick': return [0, 1, 2].includes(a[0]) && [-1, 0, 1, 2].includes(a[1]) ? [a[0], a[1]] : null;
+    case 'hArmyTo': { const w = S.army.find(q => q.n === a[0]); return w && [0, 1, 2].includes(a[1]) ? [w, a[1]] : null; }
     case 'hJobTo': return a[0] === 'need' || a[0] === 'free' ? [a[0]] : null;
+    case 'hPartySend': return hCoOwn(HMIS, a[0]) && N(a[1]) && N(a[2]) && N(a[3]) && (a[1] < 0 || HC.sites[a[1]]) && HC.regs[a[1] < 0 ? a[2] : HC.sites[a[1]].reg] ? [a[0], a[1], a[2], a[3] & 31] : null;
+    case 'hPartyHome': return N(a[0]) ? [a[0]] : null;
     case 'hJobPri': return lot(a[0]) && side(a[1]) ? [a[0], a[1]] : null;
     case 'hJobMore': case 'hJobFewer': return lot(a[0]) ? [a[0]] : null;
     case 'hJobSend': case 'hJobFreeOne': case 'hJobNeed': case 'hJobDraft': { const w = S.folk.find(q => q.n === a[0]); return w && (f !== 'hJobSend' || lot(a[1])) ? [w, a[1]] : null; }

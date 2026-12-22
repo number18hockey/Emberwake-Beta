@@ -155,7 +155,7 @@ function hJobNeed(f) { f.free = 0; f.was = null; HJOB.pick = null; hAssign(); hD
 // drafted: off their work to wait at the drill yard for TRAIN, and back to it the next day if not trained (2.13)
 function hJobDraftWhy(f) {
   if (!hKindOn('barracks')) return 'no drill yard to wait at'; if (f && f.draft) return 'drafted already'; if (f && f.out) return 'out past the lamps';
-  return HS.army.length + HS.folk.filter(q => q.draft).length >= hArmyCap() ? 'no room: a bigger barracks holds more' : '';
+  return HS.army.length + HS.folk.filter(q => q.draft).length >= hArmyCap() ? hArmyFull() : '';
 }
 function hJobDraft(f) {
   if (hJobDraftWhy(f)) { sfx('deny'); return false; } const from = f.job, free = !!f.free;
@@ -202,10 +202,10 @@ function hJobUnworked() { const by = {}; for (const k of hJobOrder()) { const r 
 // Returns where the next line would go
 function hJobStoreLines(c, x, y, w, bot) {
   let ly = y; for (const [r, keys] of hJobUnworked()) {
-    if (ly + 10 > bot) break; const s = r + ': no one at the ' + hJobName(keys[0]) + (keys.length > 1 ? ' or the others' : ''), hv = inR(x, ly - 1, w, 11);
-    if (hv) { c.fillStyle = 'rgba(226,72,59,.12)'; c.fillRect(x, ly - 1, w, 11); } c.drawImage(HICON[r], x + 2, ly); drawText(c, fitText(s, w - 15), x + 13, ly + 1, HUI.bad);
+    const s = r + ': no one at the ' + hJobName(keys[0]) + (keys.length > 1 ? ' or the others' : ''), L = wrapText(s, w - 15), h = 2 + L.length * 9; if (ly + h - 1 > bot) break; const hv = inR(x, ly - 1, w, h);
+    if (hv) { c.fillStyle = 'rgba(226,72,59,.12)'; c.fillRect(x, ly - 1, w, h); } c.drawImage(HICON[r], x + 2, ly); L.forEach((l, i) => drawText(c, l, x + 13, ly + 1 + i * 9, HUI.bad));
     if (hv) TOWN.tip = [[r.toUpperCase() + ': NOBODY AT WORK', HUI.bad, HICON[r]], ['no ' + r + ' comes in while nobody works the ' + hJobName(keys[0]), HUI.paper], [(mobileDevice ? 'touch' : 'click') + ': the jobs board, in TOWN > PEOPLE', HUI.mute]];
-    hit(x, ly - 1, w, 11, () => hLedger('town', 'people'), false, 'btn:unworked ' + r); ly += 11;
+    hit(x, ly - 1, w, h, () => hLedger('town', 'people'), false, 'btn:unworked ' + r); ly += h;
   }
   return ly;
 }
@@ -242,7 +242,7 @@ function hJobsBoard(c, x, y, w, h) {
     if (s) drawText(c, s, x + w - 6 - textW(s), ty + 2, kp || oc ? HUI.sky : HUI.mute); }
   const ly0 = y + 20, rh = 12, rows = hJobRows(w), fit = max(1, floor((y + h - 3 - ly0) / rh)), more = rows.length > fit, vis = more ? fit - 1 : fit;
   pscroller({ x, y: ly0 - 2, w, h: vis * rh }, rows.length, vis); const top = UI.scroll;
-  if (!rows.length) wrapText('Nobody yet. Light the fire, raise a roof, keep a little food by: someone on the road will see it.', w - 24).forEach((l, i) => drawText(c, l, x + 8, ly0 + i * 10, HUI.dim));
+  if (!rows.length) wrapText('Nobody yet. Light the fire, raise a roof, keep a little food by: someone on the road will see it.', w - 24).forEach((l, i) => drawText(c, l, x + 8, ly0 + i * 10, HUI.paper));
   rows.slice(top, top + vis).forEach((R, i) => hJobRow(c, R, x + 2, ly0 + i * rh, w - 4));
   if (more) drawText(c, (top + 1) + ' to ' + min(rows.length, top + vis) + ' of ' + rows.length + '  (' + pwheel() + ')', x + 6, y + h - 11, HUI.mute);
 }
@@ -303,16 +303,16 @@ function hJobHouseWord(key) {
   return [lv + ', ' + n + ' of ' + m + ' hands' + (n ? '' : ': unworked'), n ? HUI.dim : HUI.bad];
 }
 function hLedBuildings(c, x, y, w, h) {
-  const S = HS, keys = hJobHouses(), cols = w >= 420 ? 2 : 1, cw = floor((w - (cols - 1) * 4) / cols), rh = 18, rows = ceil(keys.length / cols), fit = max(1, floor((h - 12) / rh)), more = rows > fit, vis = more ? fit - 1 : fit;
-  drawText(c, (mobileDevice ? 'touch' : 'click') + ' one for its card: its hands, raising it, taking it down', x + 2, y, HUI.dim);
-  pscroller({ x, y: y + 11, w, h: vis * rh }, rows, vis); const top = UI.scroll;
+  const qh = hQuiet(c, (mobileDevice ? 'touch' : 'click') + ' one for its card: its hands, raising it, taking it down', x + 2, y, w - 4, HUI.dim, 11);
+  const S = HS, keys = hJobHouses(), cols = w >= 420 ? 2 : 1, cw = floor((w - (cols - 1) * 4) / cols), rh = 18, rows = ceil(keys.length / cols), fit = max(1, floor((h - qh - 1) / rh)), more = rows > fit, vis = more ? fit - 1 : fit;
+  pscroller({ x, y: y + qh, w, h: vis * rh }, rows, vis); const top = UI.scroll;
   keys.slice(top * cols, (top + vis) * cols).forEach((key, i) => {
-    const bx = x + (i % cols) * (cw + 4), by = y + 11 + floor(i / cols) * rh, L = S.lots[key], hv = inR(bx, by, cw, rh - 2), [s, col] = hJobHouseWord(key), nm = key === '0p' ? 'THE HEARTH' : L.up && !L.lv ? HB[L.k].lv[0].n : hDef(L).n;
+    const bx = x + (i % cols) * (cw + 4), by = y + qh + floor(i / cols) * rh, L = S.lots[key], hv = inR(bx, by, cw, rh - 2), [s, col] = hJobHouseWord(key), nm = key === '0p' ? 'THE HEARTH' : L.up && !L.lv ? HB[L.k].lv[0].n : hDef(L).n;
     hRow(c, bx, by, cw, rh - 2, hv ? 1 : 0);
     hThumb(c, key === '0p' ? hHearthSpr() : hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), bx + 2, by + 1, 24, rh - 4);
     textS(c, fitText(nm, cw - 34), bx + 30, by + 1, HUI.gold); drawText(c, fitText(s, cw - 34), bx + 30, by + 9, col);
     if (hv) TOWN.tip = key === '0p' ? [['THE HEARTH', HUI.ember, HUI_IC.fire], [s, HUI.dim], ['its card: raising it, and what it needs', HUI.mute]] : [...hLotTip(key, L), ['its card: ' + (hJob(HB[L.k]) ? 'its hands, ' : '') + 'raising it, taking it down', HUI.mute]];
-    hit(bx, by, cw, rh - 2, () => hJobCard(key), false, 'btn:card ' + key);
+    hit(bx, by, cw, rh - 2, () => hJobCard(key), false, 'btn:card ' + key, nm);
   });
   if (more) drawText(c, (top + 1) + ' to ' + min(rows, top + vis) + ' of ' + rows + '  (' + pwheel() + ')', x + 4, y + h - 10, HUI.mute);
 }

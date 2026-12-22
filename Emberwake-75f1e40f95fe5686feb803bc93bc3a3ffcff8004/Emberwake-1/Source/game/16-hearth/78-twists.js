@@ -228,7 +228,7 @@ function hDuelCall(R, T) {
   const u = T.u = hRaider('captain', g.x, g.y, 3 + R.ri, rv.col, rv.str, R.tier, { raid: R, onDie: hRaiderDie, name: hRaidCapWho(rv), ang: g.side > 0 ? PI : 0, nerve: 999, brain: hDuelBrain, duel: 1, safeT: HU.t + 1e9 });
   hRaidCapUp(rv, u, R); R.cap = u; R.units.push(u); T.who = R.capN; T.sx = hGateX(g.side) + g.side * C.stand; T.sy = 184; T.st = 'call'; T.t = 0;
   if (!R.seen) hRaidHorn(R);
-  hSay(hRaidCapWho(rv) + ' comes on alone, ahead of the band, to your ' + hSideW(g.side) + ' gate.', '#ffd35a');
+  hSay(hRaidCapWho(rv) + ' comes on alone, ahead of the band, to ' + hGateName(g.side) + '.', '#ffd35a');
 }
 // you against the champion alone, as the field's own sums weigh it (66-odds.js), and nothing if you are already down to
 // the point of yielding
@@ -237,13 +237,13 @@ function hDuelAsk(R, T) {
   if (!hQuestOn()) { hDuelRelease(R, T, 'refused'); return; }   // (with quest popups off nobody calls you out: they all come on. 63-calm.js)
   const S = HS, C = HTWC().duel, rv = S.rivals[R.ri], c = HU.cmd, sw = hSideW(T.side), p = T.p = hDuelOdds(T), n = R.groups.reduce((a, g) => a + (g.st === 'march' ? g.comp.length : 0), 0);
   const food = floor(max(0, S.stock.food) * C.take), wood = floor(max(0, S.stock.wood) * C.take), hurt = !c || c.hp <= c.maxhp * C.yield, far = c ? hypot(c.x - T.sx, c.y - T.sy) : 0;
-  const lines = [hRaidCapWho(rv) + ' has come out ahead of the band and calls you out: you and ' + T.who + ', alone, before your ' + sw + ' gate. The band, ' + n + ' strong, waits down the road.',
-    hurt ? 'You are too hurt to meet anyone now.' : 'You against ' + T.who + ': ' + hOddsWord(p) + ' (' + hOddsPct(p) + '%).' + (far > 600 ? ' You are a long walk from that gate, and ' + T.who + ' waits ' + round(C.wait / 60) + ' s.' : ''),
+  const lines = [hRaidCapWho(rv) + ' has come out ahead of the band and calls you out: you and ' + T.who + ', alone, ' + hGateAt(T.side) + '. The band, ' + n + ' strong, waits down the road.',
+    hurt ? 'You are too hurt to meet anyone now.' : 'You against ' + T.who + ': ' + hOddsWord(p) + ' (' + hOddsPct(p) + '%).' + (far > 600 ? ' You are a long walk from there, and ' + T.who + ' waits ' + round(C.wait / 60) + ' s.' : ''),
     'Win, and the band turns for home. Lose (whoever is down to a quarter of their health yields), and they take ' + food + ' food and ' + wood + ' wood, and go.',
     'Refuse, and they all come on, ' + T.who + ' with them.'];
-  hAsk('A CHALLENGE AT THE ' + sw.toUpperCase() + ' GATE', HRCOL[rv.col][0], lines, [['MEET ' + T.who.toUpperCase(), () => hDuelMeet(R, T), hurt, 'you are too hurt', 'btn:MEET'], ['REFUSE: THEY COME ON', () => hDuelRelease(R, T, 'refused'), 0, '', 'btn:REFUSE']], 1);
+  hAsk('A CHALLENGE ' + (hGateOf(T.side).lv ? 'AT THE ' + sw.toUpperCase() + ' GATE' : 'FROM THE ' + sw.toUpperCase()), HRCOL[rv.col][0], lines, [['MEET ' + T.who.toUpperCase(), () => hDuelMeet(R, T), hurt, 'you are too hurt', 'btn:MEET'], ['REFUSE: THEY COME ON', () => hDuelRelease(R, T, 'refused'), 0, '', 'btn:REFUSE']], 1);
 }
-function hDuelMeet(R, T) { T.st = 'meet'; T.t = 0; T.hp0 = T.u.hp; hSay('Go out to the ' + hSideW(T.side) + ' gate and face ' + T.who + '. Nobody else of yours will join in.', '#ffd35a'); }
+function hDuelMeet(R, T) { T.st = 'meet'; T.t = 0; T.hp0 = T.u.hp; hSay('Go out to ' + hGateName(T.side) + ' and face ' + T.who + '. Nobody else of yours will join in.', '#ffd35a'); }
 function hDuelRelease(R, T, why) {
   T.st = why; R.groups.forEach((q, i) => { if (q.st === 'march') q.wait = T.waits ? T.waits[i] | 0 : 0; });
   hSay(why === 'refused' ? 'You will not meet ' + T.who + '. The band comes on, ' + T.who + ' with it.' : T.who + ' has waited long enough: the band comes on.', '#ff9a8a');
@@ -252,7 +252,7 @@ function hDuelWon(R, T, how) {
   const S = HS, u = T.u; T.st = 'won'; T.how = how; for (const g of R.groups) if (g.st === 'march') { g.st = 'out'; R.fled += g.comp.length; }
   R.routed = 1; R.leaving = 1; if (R.st !== 'on') { R.st = 'on'; R.onT = 0; } if (u && hAlive(u)) u.tgt = null;
   G.banner = { text: T.who.toUpperCase() + (how === 'down' ? ' IS DOWN' : ' YIELDS'), sub: how === 'down' ? 'the band turns for home without its champion' : T.who + ' walks back to the band, and the band turns for home', t: 0, now: 1 };
-  hChron('You beat ' + T.who + ' before the ' + hSideW(T.side) + ' gate. ' + S.rivals[R.ri].n + "'s band goes home.", '#7ddc6f'); sfx('quest', 0);
+  hChron('You beat ' + T.who + ' ' + hGateAt(T.side) + '. ' + S.rivals[R.ri].n + "'s band goes home.", '#7ddc6f'); sfx('quest', 0);
 }
 function hDuelLost(R, T, how) {
   const S = HS, C = HTWC().duel, food = floor(max(0, S.stock.food) * C.take), wood = floor(max(0, S.stock.wood) * C.take);
@@ -372,11 +372,11 @@ function hTwistAt() {
 // the raid is over (63-director.js hRaidAfter): what its twist came to, on the raid's own card (or in a word, when a peace
 // called it home and there is no card)
 function hTwistAfter(R, rv) {
-  const T = R.tw; if (!T || T.st === 'none' || T.st === 'wait') return; const L = [], sw = hSideW(T.side);
+  const T = R.tw; if (!T || T.st === 'none' || T.st === 'wait') return; const L = [];
   if (T.k === 'grab' && T.takers) for (const u of T.takers) if (u.carry) hGrabGone(R, T, u, 1, 1);   // (one who slipped off the field with somebody as the raid ended: they are gone with them, and held)
   if (T.k === 'ram' && T.ram) { const M = T.ram, gw = hSideW(M.sd); L.push(M.st === 'burn' || M.st === 'ash' ? ['the ram: burned before the ' + gw + ' gate', '#7ddc6f'] : M.st === 'through' ? ['the ram broke the ' + gw + ' gate', '#ff9a8a'] : ['the ram: left standing before the ' + gw + ' gate', '#b9bdd0']); if (hRamUp(M)) { M.st = 'left'; M.burnT = 0; } }
   if (T.k === 'grab' && T.sd) L.push(T.lost ? ['carried off down the ' + hSideW(T.sd) + ' road: ' + T.lost, '#ff6b6b'] : T.freed ? ['snatched, and won back: ' + T.freed, '#7ddc6f'] : [T.n + ' came in by the open ' + hSideW(T.sd) + ' road for your people, and took nobody', '#7ddc6f']);
-  if (T.k === 'duel' && T.who) L.push(T.st === 'won' ? ['you beat ' + T.who + ' before the ' + sw + ' gate, and the band went home', '#7ddc6f'] : T.st === 'lost' ? [T.who + ' had the better of you before the ' + sw + ' gate', '#ff9a8a'] : T.st === 'refused' ? ['you would not meet ' + T.who + ': the band came on with them', '#b9bdd0'] : T.st === 'late' ? [T.who + ' called you out, and nobody came', '#b9bdd0'] : null);
+  if (T.k === 'duel' && T.who) L.push(T.st === 'won' ? ['you beat ' + T.who + ' ' + hGateAt(T.side) + ', and the band went home', '#7ddc6f'] : T.st === 'lost' ? [T.who + ' had the better of you ' + hGateAt(T.side), '#ff9a8a'] : T.st === 'refused' ? ['you would not meet ' + T.who + ': the band came on with them', '#b9bdd0'] : T.st === 'late' ? [T.who + ' called you out, and nobody came', '#b9bdd0'] : null);
   if (T.k === 'site' && T.site) { const P = T.site, nm = hTwistSiteName(P); L.push(P.st === 'taken' ? ['lost while they were at your gate: ' + nm, '#ff6b6b'] : P.st === 'held' ? ['held: ' + nm + ', where ' + P.dead + ' of ' + P.n0 + ' of theirs lie', '#7ddc6f'] : P.st === 'on' ? [P.n0 + ' of theirs are still at ' + nm, '#ff9a8a'] : ['the band sent round for ' + nm + ' turned for home', '#b9bdd0']); }
   const lines = L.filter(Boolean); if (!lines.length) return;
   const Rp = hRaidCardOf(rv); if (Rp) Rp.lines.splice(min(2, Rp.lines.length), 0, ...lines); else hSay(cap1(lines[0][0]) + '.', lines[0][1]);

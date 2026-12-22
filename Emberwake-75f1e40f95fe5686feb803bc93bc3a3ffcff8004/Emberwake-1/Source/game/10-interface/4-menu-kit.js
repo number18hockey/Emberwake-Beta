@@ -647,7 +647,7 @@ function menuBack() {
   if (st === 'join' && COOP.long) { COOP.long = false; coopLeave(); COOP.err = ''; sfx('ui'); return; }
   if (st === 'title' || st === 'play' || st === 'intro' || st === 'loading') return;
   const to = MENU_PARENT[st] || 'title';
-  if (st === 'wcopy') COOP.wcode = ''; if (st === 'wpaste' || st === 'wcopy') COOP.err = ''; if (st === 'worlds') G.worldNote = '';
+  if (st === 'wcopy') COOP.wcode = ''; if (st === 'wpaste' || st === 'wcopy') COOP.err = ''; if (st === 'worlds') G.worldNote = G.menuNote = '';
   G.state = to; if (to === 'title' && COOP.role) coopLeave(); sfx('ui');
 }
 // keys of the kit: runs first in the keydown handler; true means the key was used

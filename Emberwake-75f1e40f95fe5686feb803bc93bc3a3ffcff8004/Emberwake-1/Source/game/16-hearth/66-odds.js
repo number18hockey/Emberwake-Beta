@@ -57,7 +57,7 @@ function hFieldOdds(foePow, x, y, R, towers) { const F = hForceAt(x, y, R === un
 // the approach line's tail: who you bring, and how it would go (17-sites.js says the place; this says the fight)
 function hApproachOdds(s) {
   const c = HU.cmd; if (!c || !hAlive(c)) return ''; const O = hFieldOdds(hSitePow(s), c.x, c.y, HODDS().near), K = s.kind !== 'grove' && hCastleOf(s), tents = K && s.kind === 'camp' && hCastleRes(K).length;
-  return ' You bring ' + O.n + ': ' + O.tag + ' (' + hOddsPct(O.p) + '%).' + (tents && O.tag !== 'GOOD' ? ' Fire pots would burn the tents.' : '') + hCapWord(s);
+  return (O.n ? ' You bring ' + O.n : ' You come alone') + ': ' + O.tag + ' (' + hOddsPct(O.p) + '%).' + (tents && O.tag !== 'GOOD' ? ' Fire pots would burn the tents.' : '') + hCapWord(s);
 }
 // (3.5) its captain, you alone against them: when it would be folly, it is said what would make it a fight
 function hCapOdds(s) { const V = HSITE.live[s.id], c = HU.cmd, cap = V && V.units && V.units.find(u => u.capS && hAlive(u)); if (!c || !cap) return null; return hOdds(hUnitPow(c) * HODDS().you / max(.01, hUnitPow(cap))); }

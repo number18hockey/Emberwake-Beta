@@ -101,7 +101,7 @@ for heed in (1, 0):
     said = t.js("__said")
     runs[heed] = (r, said)
     for q in said:
-        if WARN(q) or q[1].startswith('Help:') or q[1].startswith('The fire burns low'):
+        if WARN(q) or q[1].startswith('What would help:') or q[1].startswith('The fire burns low'):
             print('   said', json.dumps(q), flush=True)
     t.check('the BEACON eats 18 wood a day (6 a feed)', r0[0] == 18 and r0[1] == 6, r0)
 r, said = runs[1]
@@ -113,9 +113,9 @@ if w:
     t.check('...first between day 3 and day 6, while there is still wood (at least 20): "%s" at %d wood, day %.2f' % (f0[1], f0[2], f0[4] + 1), 2 <= f0[4] <= 6 and f0[2] >= 20, f0)
     # (the figures are the flow's own: the fire's 18 a day, more on a long day of a slow world or season; the gate what
     # its mending took)
-    m1, m2 = re.search(r'the fire (\d+)', f0[1]), re.search(r'the gate (\d+)', f0[1])
+    m1, m2 = re.search(r'the fire (?:takes )?(\d+)', f0[1]), re.search(r'the gate (?:takes )?(\d+)', f0[1])
     t.check('...saying when it runs out, and what eats it: the fire (18 a day, by the clock: %d here) and the gate (what mending it takes)' % f0[5], any(x in f0[1] for x in WHEN) and m1 and abs(int(m1.group(1)) - f0[5]) <= 1 and m2 and int(m2.group(1)) >= 1, f0)
-    h = [q for q in said if q[1].startswith('Help:') and q[0] >= f0[0]]
+    h = [q for q in said if q[1].startswith('What would help:') and q[0] >= f0[0]]
     t.check('...and, on the next line, what would mend it: more hands at the camp', bool(h) and "more hands at the woodcutters' camp" in h[0][1], h[:1])
 t.check('heeded (two hands at the camp the moment it is said), the fire never goes hungry in the eight days', not r['lows'], r)
 r, said = runs[0]

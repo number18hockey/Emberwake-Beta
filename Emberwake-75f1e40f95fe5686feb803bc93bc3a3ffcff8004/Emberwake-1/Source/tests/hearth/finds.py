@@ -145,6 +145,7 @@ t.check('and each popped up over the world, by the same name: "+1 <name>"', all(
 t.js("(() => { const W = HS.witch; W.bag.blacksteel = 1; W.bag.emberheart = 1; HS.stock.iron = 104; HS.mat.made = {}; HFIND.top = 0; UI.scroll = 0; hDirty(); return 1; })()")
 t.check('FINDS again', ledger_finds())
 ALL = {}
+TIPS = {}
 cuts = []
 seen_top = []
 for turn in range(40):
@@ -152,6 +153,9 @@ for turn in range(40):
     ALL.update({k: v for k, v in R.items() if k not in ALL})
     cuts += [q[0] for q in F['page'] if q[0].rstrip().endswith('..') or '\u2026' in q[0]]
     seen_top.append(t.js("HFIND.top"))
+    for k in R:   # (each row pointed at: what its tip says)
+        if k in TIPS: continue
+        r = t.js("RECT('row:find ' + %s)" % json.dumps(k)); p = t.js("PAGE(%s, %s)" % (r[0] + 30, r[1] + 3)); t.pg.mouse.move(p[0], p[1]); t.js("render(1)"); TIPS[k] = ' '.join(t.js("FRAME()")['tip'])
     if len(ALL) == len(KINDS): break
     r = t.js("RECT('row:find ' + %s)" % json.dumps(sorted(R)[0])) if R else None
     if not r: break
@@ -164,20 +168,17 @@ for k in KINDS:
     if not L: continue
     name, rest = L[0], L[1:]
     if name != NAME[k]: bad.append([k, 'name', name])
-    if not any(l.startswith('from ') for l in rest): bad.append([k, 'no source', rest])
+    if not TIPS.get(k, '').startswith('from '): bad.append([k, 'no source', TIPS.get(k)])
     if not any(l.startswith('for ') or l.startswith('keep it: the council will want it') for l in rest): bad.append([k, 'no use', rest])
-t.check('each row: its name, where it comes from ("from ..."), what uses it ("for ..." or "keep it: the council will want it")', not bad, bad[:6])
+t.check('each row: its name, and what uses it ("for ..." or "keep it: the council will want it"); pointed at, where it comes from ("from ...")', not bad, bad[:6])
 said = [[k, SAYS[k][:60]] for k in KINDS if k in SAYS and k in ALL and not SAYS[k].startswith('Into your satchel: ' + ALL[k][0] + ', ')]
 t.check("the feed's name for each is the name on its row", not said, said[:6])
 popped = [[k, ALL[k][0]] for k in KINDS if k in ALL and ALL[k][0] not in POPS]
 t.check('and its pop over the world said the same name', not popped, popped[:6])
 t.check('no fold line now: every kind has been found', not [q for q in t.tags() if q[0].startswith('row:finds unfound')])
 
-# (the pointer on a row: its tip says the find by the same name)
-R, F = rows(); k = sorted(R)[0]; r = t.js("RECT('row:find ' + %s)" % json.dumps(k))
-p = t.js("PAGE(%s, %s)" % (r[0] + 30, r[1] + 3)); t.pg.mouse.move(p[0], p[1]); t.js("render(1); render(1)")
-tip = t.js("FRAME()")['tip']
-t.check("the pointer on a row: its tip names the find the same way ('%s')" % NAME[k].upper(), bool(tip) and tip[0] == NAME[k].upper(), tip[:3])
+# (the name can be read on the row: the tip does not say it over again)
+t.check("the tip of a row doesn't repeat its name", not [k for k in TIPS if TIPS[k].upper().startswith(NAME[k].upper())], list(TIPS.items())[:3])
 t.pg.mouse.move(3, 3)
 
 

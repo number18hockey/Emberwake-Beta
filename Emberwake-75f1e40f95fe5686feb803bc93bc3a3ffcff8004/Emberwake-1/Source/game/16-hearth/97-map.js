@@ -112,9 +112,10 @@ const hBoxOver = (B, x, y, w, h) => B.reduce((a, q) => a + max(0, min(x + w, q[0
 // ---------------- the map page ----------------
 function hMapPage(c, uw, uh) {
   const small = uw < 600 || uh < 320, side = small ? 0 : min(176, round(uw * .3)), x = 8, y = 19, w = uw - 16 - (side ? side + 6 : 0), h = uh - y - 8;
+  HMAP.keep = small ? [[x + w - 70, (mobileDevice ? y + h - 17 : y + 4) - 2, 68, 17]] : [];   // (where its own buttons will stand: no name is written there)
   hMapView(c, x, y, w, h);
   if (side) hMapSide(c, x + w + 6, y, side, h);
-  else hMapZoomBtns(c, x + w - 64, y + 4);   // (a small screen: the scale's buttons stand in the map's corner)
+  else hMapZoomBtns(c, x + w - 68, mobileDevice ? y + h - 17 : y + 4);   // (a small screen: the scale's buttons stand in the map's corner. On a phone the lower one: CLOSE has the other)
 }
 // the buttons for the scale, and back to where you stand
 function hMapZoomBtns(c, x, y) {
@@ -166,10 +167,16 @@ function hMapView(c, vx, vy, w, h) {
   for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (q && q.n) { const p = P(q.cx, q.cy); hMapDot(c, p, HSQ[i].col, 2); } }
   // what folk say, and the task at hand
   for (const r of hRumours(HMAPC().rumours)) { const p = P(r.x, r.y); if (inV(p, 2)) hMapPin(c, p[0], p[1], '#c58cf2', '?'); mk('rumour', p, r.n, hRumourTip(r), -10); }
-  const g = hQuestOn() ? hGoal() : null, at = g ? hGoalAt(g) : null; if (at) { const p = P(at[0], at[1]); if (inV(p, 2)) hMapFlag(c, p[0], p[1], b); mk('goal', p, g.t, [[g.t, '#ffd35a'], ...wrapText(g.s || '', 200).slice(0, 3).map(l => [l, '#e9dcc0'])], -8); }   // (the task's flag: with QUEST POPUPS on, 63-calm.js)
+  const g = hQuestOn() ? hGoal() : null, at = g ? hGoalAt(g) : null; if (at) { const p = P(at[0], at[1]); if (inV(p, 2)) hMapFlag(c, p[0], p[1], b); mk('goal', p, g.t, [[g.t, '#ffd35a'], ...wrapText(hSentence(g.s || ''), 200).slice(0, 3).map(l => [l, '#e9dcc0'])], -8); }   // (the task's flag: with QUEST POPUPS on, 63-calm.js)
   if (u) { const p = P(u.x, u.y); c.fillStyle = INK; c.fillRect(p[0] - 3, p[1] - 1, 7, 3); c.fillRect(p[0] - 1, p[1] - 3, 3, 7); c.fillStyle = '#fff'; c.fillRect(p[0] - 2, p[1], 5, 1); c.fillRect(p[0], p[1] - 2, 1, 5); mk('you', p, 'you', [['YOU', '#fff'], [hRegAt(u.x, u.y).name, '#e9dcc0']]); }
+  // what is off the view and matters: an arrow at its edge (the task at hand, a rift, what folk say)
+  // (never under the map's own buttons or a phone's CLOSE: it slides along to the nearest clear spot)
+  { const off = (M.keep || []).concat(touchRects()), in6 = (p, r) => p[0] > r[0] - 6 && p[0] < r[0] + r[2] + 6 && p[1] > r[1] - 6 && p[1] < r[1] + r[3] + 6;
+    const clear = p => { const r = off.find(r => in6(p, r)); if (!r) return p; const L = [[r[0] - 7, p[1]], [r[0] + r[2] + 7, p[1]], [p[0], r[1] - 7], [p[0], r[1] + r[3] + 7]].filter(q => inV(q, -6) && !off.some(o => in6(q, o))), d = q => hypot(q[0] - p[0], q[1] - p[1]); return L.length ? L.reduce((a, q) => d(q) < d(a) ? q : a).map(round) : p; };
+    const edge = (q, col, ch) => { const p = clear([clamp(q.x, vx + 7, vx + w - 8), clamp(q.hy, vy + 7, vy + h - 8)]); c.fillStyle = INK; c.fillRect(p[0] - 5, p[1] - 5, 11, 11); c.fillStyle = col; c.fillRect(p[0] - 4, p[1] - 4, 9, 9); drawText(c, ch, p[0] - (textW(ch) >> 1), p[1] - 3, INK); marks.push({ k: 'edge ' + q.k, x: p[0], y: p[1], hy: p[1], n: q.n, tip: q.tip }); };
+    for (const q of marks.slice()) if (!inV([q.x, q.hy]) && (q.k === 'goal' || q.k === 'rift' || q.k === 'rumour')) edge(q, q.k === 'goal' ? '#ffd35a' : '#c58cf2', q.k === 'goal' ? '!' : q.k === 'rift' ? '*' : '?'); }
   // the words: the goal's and what folk say over their pins, then each region's name where it lies across no mark
-  { const B = marks.map(q => q.k === 'goal' || q.k === 'rumour' ? [q.x - 5, q.y - 16, 15, 17] : [q.x - 5, q.y - 6, 11, 11]);
+  { const B = marks.map(q => q.k === 'goal' || q.k === 'rumour' ? [q.x - 5, q.y - 16, 15, 17] : [q.x - 5, q.y - 6, 11, 11]).concat(M.keep || [], touchRects());   // (nor under a phone's CLOSE)
     const put = (s, cands, col, a) => { const tw = textW(s); for (const [x, y] of cands) { const lx = round(x - tw / 2); if (lx < vx || lx + tw > vx + w || y < vy || y + 8 > vy + h || !hBoxFree(B, lx - 1, y - 1, tw + 2, 10)) continue; B.push([lx - 1, y - 1, tw + 2, 10]); c.globalAlpha = a || 1; textO(c, s, lx, y, col); c.globalAlpha = 1; return true; } return false; };
     // (over its pin, else under it, else to its right, else to its left)
     // (6.3: whole, never cut. One that finds no room by its pin is left out: the side of the map has it, and the pin's tip)
@@ -182,9 +189,6 @@ function hMapView(c, vx, vy, w, h) {
       put(R.name, cands, dark ? '#e2c8ff' : R.home ? '#ffd35a' : '#e9dcc0', .85);
     }
   }
-  // what is off the view and matters: an arrow at its edge (the task at hand, a rift, what folk say)
-  { const edge = (q, col, ch) => { const p = [clamp(q.x, vx + 7, vx + w - 8), clamp(q.hy, vy + 7, vy + h - 8)]; c.fillStyle = INK; c.fillRect(p[0] - 5, p[1] - 5, 11, 11); c.fillStyle = col; c.fillRect(p[0] - 4, p[1] - 4, 9, 9); drawText(c, ch, p[0] - (textW(ch) >> 1), p[1] - 3, INK); marks.push({ k: 'edge ' + q.k, x: p[0], y: p[1], hy: p[1], n: q.n, tip: q.tip }); };
-    for (const q of marks.slice()) if (!inV([q.x, q.hy]) && (q.k === 'goal' || q.k === 'rift' || q.k === 'rumour')) edge(q, q.k === 'goal' ? '#ffd35a' : '#c58cf2', q.k === 'goal' ? '!' : q.k === 'rift' ? '*' : '?'); }
   c.restore();
   // a press: on a phone, the mark under the finger (or the map comes to where it touched); with a mouse, a drag
   hit(vx, vy, w, h, () => { if (mob) { const q = hMapNear(mouse.ux, mouse.uy, 14); M.pick = q; if (q) { sfx('ui'); return; } const Q = M.view; hMapLook(M.cx + (mouse.ux - Q[0] - Q[2] / 2) * 16 / k, M.cy + (mouse.uy - Q[1] - Q[3] / 2) * 16 / k); return; } M.drag = [mouse.ux, mouse.uy, M.cx, M.cy]; }, false, 'btn:map');
@@ -206,7 +210,7 @@ function hMapSide(c, x, y, w, h) {
     const T = wrapText(g.t, w - 16), Wl = wrapText(at ? cap1(hWayFrom(u.x, u.y, at[0], at[1])) + (hWayFrom(u.x, u.y, at[0], at[1]) === 'here' ? '' : ' of you') + ': the gold flag' : 'it is not out in the country', w - 16), bh = T.length * 10 + Wl.length * 9 + 2;
     const hv = !!at && inR(x + 3, ly - 2, w - 6, bh); if (hv) { c.fillStyle = 'rgba(255,236,200,.07)'; c.fillRect(x + 3, ly - 2, w - 6, bh); }
     T.forEach((l, j) => textS(c, l, x + 8, ly + j * 10, HUI.gold)); Wl.forEach((l, j) => drawText(c, l, x + 8, ly + T.length * 10 + j * 9, HUI.dim));
-    if (at) { hit(x + 3, ly - 2, w - 6, bh, () => hMapLook(at[0], at[1]), false, 'btn:map goal'); if (hv) TOWN.tip = [[g.t, HUI.gold], ...wrapText(g.s || '', 200).slice(0, 3).map(l => [l, HUI.paper]), [mobileDevice ? 'touch: the map goes to it' : 'click: the map goes to it', HUI.mute]]; }
+    if (at) { hit(x + 3, ly - 2, w - 6, bh, () => hMapLook(at[0], at[1]), false, 'btn:map goal'); if (hv) TOWN.tip = [[g.t, HUI.gold], ...wrapText(hSentence(g.s || ''), 200).slice(0, 3).map(l => [l, HUI.paper]), [mobileDevice ? 'touch: the map goes to it' : 'click: the map goes to it', HUI.mute]]; }
     ly += bh + 3;
   }
   const RU = hRumours(HMAPC().rumours), foot = y + h - 22 - (h >= 250 ? 84 + hCairnRow() : 0);
@@ -221,7 +225,7 @@ function hMapSide(c, x, y, w, h) {
   });
   // what the marks are
   if (h >= 250) {   // (a mark's picture, then its words: the flag and the pin by their heads alone, to fit a row)
-    let lx = y + h - 22 - 82 - hCairnRow() + (g ? 0 : 10) + (RU.length ? 0 : 10); hHead(c, x + 6, lx, w - 12, 'ON THE MAP', HUI.dim); lx += 15; const ix = x + 12, tx = x + 22, row = (s, col) => { drawText(c, fitText(s, w - 30), tx, lx - 3, col || HUI.dim); lx += 10; }, r = (a, q, w2, h2, cl) => { c.fillStyle = cl; c.fillRect(ix + a, lx + q, w2, h2); };
+    let lx = y + h - 22 - 82 - hCairnRow() + (g ? 0 : 10) + (RU.length ? 0 : 10); hHead(c, x + 6, lx, w - 12, 'ON THE MAP', HUI.dim); lx += 15; const ix = x + 12, tx = x + 22, row = (s, col) => { drawText(c, fitText(s, w - 30), tx, lx - 3, col || HUI.text); lx += 10; }, r = (a, q, w2, h2, cl) => { c.fillStyle = cl; c.fillRect(ix + a, lx + q, w2, h2); };
     r(-3, -1, 7, 3, INK); r(-1, -3, 3, 7, INK); r(-2, 0, 5, 1, '#fff'); r(0, -2, 1, 5, '#fff'); row('you');
     if (g) { r(-2, -4, 3, 9, INK); r(0, -4, 7, 6, INK); r(-1, -3, 1, 7, '#e9dcc0'); r(0, -3, 6, 4, HUI.gold); row('the task at hand', HUI.gold); }
     if (RU.length) { r(-4, -4, 9, 9, INK); r(-3, -3, 7, 7, '#c58cf2'); drawText(c, '?', ix - 1, lx - 3, INK); row('what folk say is found there', '#e2c8ff'); }

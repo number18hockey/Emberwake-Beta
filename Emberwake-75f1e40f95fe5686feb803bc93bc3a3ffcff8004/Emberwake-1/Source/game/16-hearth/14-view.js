@@ -54,15 +54,30 @@ function hThingsList(list, lights, x0, x1, y0, y1) {
   for (const n of C.nodes) if (n.x > x0 && n.x < x1 && n.y > y0 && n.y < y1 && !n.cz && (hNodeLeft(n) > 0 || n.k === 'berry' && !hNodeTown(n))) { list.push([n.y, 3, n]); if (n.k === 'shard') lights.push([n.x, n.y - 6, 26]); }   // (a bush picked bare is still a bush: 67-nature.js)
   if (HS.drop) { const d = HS.drop; if (d.x > x0 && d.x < x1) list.push([d.y, 3, d]); }
 }
+// what is under the pointer, at home and at peace: a plot, a building, the hearth, a gate. The view asks each frame; a
+// press asks again for itself (press: 15-warden.js hWorldClick), of where it is now: a finger points at nothing until it
+// comes down, and is on the town itself, whatever plate it last was over. (5.13: anywhere on the town's ground, a far
+// field too; and just off a building's edge still finds it: 92-people.js. 8.8: or by its land's edge, a border
+// brazier's too. 4.6: no building is lit while the wheel of orders is open)
+function hPointAt(press) {
+  const Z = TOWN.z || 2; TOWN.mx = TOWN.vl + mouse.x / Z; TOWN.my = TOWN.vt + mouse.y / Z;
+  const at = !UI.open && !G.dialog && hJobOnLand(HU.cmd) && !HWD.danger && !TOWN.cmdv && (press || !TOWN.overUi) && !HARMY.wheel && !mobileStickOn();
+  TOWN.hoverKey = at ? hJobPlanAt(TOWN.mx, TOWN.my) : null;
+  if (press && mobileDevice) { TOWN.hoverFolk = hPointBody(HS.folk.filter(f => !f.out && !f.in)); TOWN.hoverUnit = hPointBody(HU.list.filter(q => q !== HU.cmd && !q.dead && !q.hid)); }
+}
+// of these bodies the one a finger is on, or the nearest in its reach (a body stands about 22 high over its feet)
+function hPointBody(L) {
+  const r = touchReach() * VS.ui / (TOWN.z || 2); let best = null, bd = r;
+  for (const q of L) { const d = hypot(max(0, abs(TOWN.mx - q.x) - 6), max(0, q.y - 22 - TOWN.my, TOWN.my - q.y)); if (d < bd) { bd = d; best = q; } }
+  return best;
+}
 function hearthRenderOver(al) {
   if (HS && HC.k) hCamZoom();   // (6.9: the wheel out, once the ground it would show is painted: 82-camera.js)
   const S = HS, C = HC, u = HU.cmd, Z = hPlanZoom(), W = VS.W, H = VS.H, vw = W / Z, vh = H / Z, mid = hMid(), free = !UI.open && !G.dialog; if (!S || !C.k) return;
   TOWN.z = Z; TOWN.al = al; const [cx, cy] = hCamStep(vw, vh, free, al);
   const left = round((cx - vw / 2) * Z) / Z, top = round((cy - vh / 2) * Z) / Z, nk = clamp(1.2 - G.dn * 1.35, 0, .7) * hConqNight() * hNightMul();   // (lighter over a region you have taken: 53-conquest.js; and for the rare lanterns, darker under a blood moon: 60-explore.js, 62-endgame.js)
-  TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; TOWN.mx = left + mouse.x / Z; TOWN.my = top + mouse.y / Z;
-  // what is under the mouse, at home and at peace: a plot, a building, the hearth, a gate
-  const home = hJobOnLand(u), calm = !HWD.danger && !TOWN.cmdv; if (!HWD.danger) TOWN.pickSaid = 0;   // (5.13: anywhere on the town's ground, a far field too; and a press just off a building's edge still finds it: 92-people.js. 8.8: or by its land's edge, a border brazier's too; pickSaid: 15-warden.js hWorldClick)
-  TOWN.hoverKey = free && home && calm && !TOWN.overUi && !HARMY.wheel && !mobileStickOn() ? hJobPlanAt(TOWN.mx, TOWN.my) : null; TOWN.hoverFolk = null;   // (4.6: no building lit under the pointer while the wheel of orders is open)
+  TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; if (!HWD.danger) TOWN.pickSaid = 0;   // (8.8, pickSaid: 15-warden.js hWorldClick)
+  hPointAt(); TOWN.hoverFolk = null;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0e0b14'; ctx.fillRect(0, 0, W, H);
   const shk = G.shake * (calmOn() ? .4 : 1), plain = fxPlain();   // (7.4: SCREEN MOTION: CALM shakes less; EFFECTS: PLAIN and FPS MODE leave the air and the glow out. 10-interface/8-settings.js)
   const shx = shk > .3 ? round((Math.random() - .5) * shk) / Z : 0, shy = shk > .3 ? round((Math.random() - .5) * shk) / Z : 0;

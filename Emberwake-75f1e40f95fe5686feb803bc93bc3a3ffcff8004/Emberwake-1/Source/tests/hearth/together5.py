@@ -4,12 +4,12 @@
 # (helpers/wire.py).
 #
 # In parts, all of them by default: python3 tests/hearth/together5.py gifts roles words raise names menus junk welcome
-# books cards phone
+# asks books people realm cards phone
 import sys
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from wire import Wire
 
-PARTS = sys.argv[1:] or ['gifts', 'roles', 'words', 'raise', 'names', 'menus', 'junk', 'welcome', 'books', 'cards', 'phone']
+PARTS = sys.argv[1:] or ['gifts', 'roles', 'words', 'raise', 'names', 'menus', 'junk', 'welcome', 'asks', 'books', 'people', 'realm', 'cards', 'phone']
 bad = errs = 0
 
 
@@ -383,24 +383,27 @@ RICH = """for (const [n, k] of [['4', 'forge'], ['5', 'sawmill'], ['-4', 'kennel
   for (const r of HRES) HS.stock[r] = round(hCap() * .8);
   for (const [n, k, role] of [['Bramble', 'hound', 'heel'], ['Thorn', 'boar', 'pen']]) HS.beasts.push({ id: ++HS.bid, n, k, xp: 0, hp: 1, role, tr: 0, w: 0, kl: 0, u: null, aw: 0 });
   HS.realm.ag = 900; hDirty(); 0"""
-TOWNS = """(() => { const S = hearthSave(), o = {}; for (const k in S) if (!HCO_OWN.has(k) && !HCO_LIGHT.has(k)) o[k] = JSON.stringify(S[k]); return o; })()"""
+# (every single value of the town as it would be saved, by its place in it: what a press changed is told apart from what
+# goes on by itself, a soldier's rest or a field's growth. realm.at is only the time of the saving)
+TOWNS = """(() => { const S = hearthSave(), o = {}, go = (p, v) => { if (v && typeof v === 'object') { let n = 0; for (const k in v) { go(p + '.' + k, v[k]); n++; } if (!n) o[p] = '{}'; } else o[p] = v; }; for (const k in S) if (!HCO_OWN.has(k) && !HCO_LIGHT.has(k)) go(k, S[k]); delete o['realm.at']; return o; })()"""
 # (pressing goes on in the page until a press changes something of the town, or the store: that press is given back)
 ACTS = """books => { const SKIP = new Set(['btn:X', 'btn:CLOSE', 'btn:minimap', 'btn:exit', 'btn:LEAVE THEIR TOWN', 'btn:settings', 'btn:manual', 'btn:give', 'btn:call']);
   const open = (b, n) => { if (UI.open) closeUI(); const [k, a, s, t] = b.split('|'); Object.assign(TOWN, { ask: null, place: null, sel: null, cmdv: false }); G.dialog = null; HJOB.pick = null; HARMY.wheel = null;
     if (k === 'book') { hLedger(a, s || undefined); if (UI.open !== 'town') hLedger(a, s || undefined); HJOB.pick = t || null; }
     else if (k === 'card') { TOWN.sel = a; HCARD.ftab = HCARD.stab = +s | 0; }
     else if (k === 'realm') { UI.open = 'realm'; HRUI.tab = +a; HRUI.sel = +s | 0; HRUI.mk = +t | 0; }
-    else UI.open = k;
+    else if (k === 'table') { UI.open = 'wartable'; HWT.tab = 'table'; HWT.sel = a ? { site: +a, reg: HC.sites[+a].reg } : null; HWT.sq = s ? 1 : 0; HWT.k = t || ''; }
+    else { UI.open = k; HWT.tab = 'map'; }
     for (let i = 0; i < n; i++) render(1); return HITS; };
   const town = () => """ + TOWNS + """, store = () => HRES.map(r => HS.stock[r]).join();
   const A = window.__acts = { n: 0, i: 0, L: null, done: new Set() };
   A.next = () => { let t0 = town(), s0 = store();
     for (; A.i < books.length; A.i++, A.L = null) {
-      const b = books[A.i], at = b.split('|').slice(0, 2).join('|'); A.L = A.L || open(b, 2).map(q => q.tag).filter(Boolean);
+      const b = books[A.i], at = b.split('|').slice(0, 3).join('|'); A.L = A.L || open(b, 2).map(q => q.tag).filter(Boolean);
       while (A.L.length) {
         const tag = A.L.shift(); if (SKIP.has(tag) || A.done.has(at + tag)) continue; A.done.add(at + tag); const q = open(b, 1).find(q => q.tag === tag); if (!q) continue;
         mouse.x = (q.x + q.w / 2) * VS.ui; mouse.y = (q.y + q.h / 2) * VS.ui; q.fn(); A.n++;
-        const t1 = town(), ch = Object.keys(t1).filter(k => t1[k] !== t0[k]), paid = store() !== s0; if (ch.length || paid) return [b, tag, ch, paid]; t0 = t1;
+        const t1 = town(), ch = [...new Set([...Object.keys(t0), ...Object.keys(t1)])].filter(k => t1[k] !== t0[k]).map(k => [k, t0[k] === undefined ? null : t0[k]]), paid = store() !== s0; if (ch.length || paid) return [b, tag, ch, paid]; t0 = t1;
       }
     }
     return null; }; return 1; }"""
@@ -421,20 +424,54 @@ def press_all(books, what):
         w.pump()
         w.run(10)
         h1 = h.evaluate(TOWNS)
-        un = [k for k in r[2] if h1.get(k) == h0.get(k)]
-        if un or (r[3] and h1 == h0 and not r[1].startswith('btn:arms')):
-            lost.append(r[:2] + [un or 'paid, and nothing came of it'])
+        # (lost: of all the values it changed on the friend's page, the host's town has every one as it was before)
+        if r[2] and all(h1.get(k) == old for k, old in r[2]) or r[3] and h1 == h0 and not r[1].startswith('btn:arms'):
+            lost.append(r[:2] + [[k for k, _ in r[2]][:4] or 'paid, and nothing came of it'])
         w.town()   # (the next press begins with both games alike)
     n = g.evaluate("window.__acts.n")
-    w.check('%d buttons of %s pressed on a friend\'s page: nothing done there to the town is lost again' % (n, what), n > 60 and not lost, lost[:12])
+    w.check('%d buttons of %s pressed on a friend\'s page: nothing done there to the town is lost again' % (n, what), n > 40 and not lost, lost[:12])
+    w.run(60, 10)   # (a deed's reward goes into the store some ticks after it is done: the friend is told of it at the next telling)
     st = [h.evaluate(STOCK), g.evaluate(STOCK)]
     w.check('... and both see the same store after it', all(abs(st[0][r] - st[1][r]) <= 3 for r in ('wood', 'stone', 'food', 'iron')), st)
     over(w)
 
 
+if 'asks' in PARTS:
+    # what a partner asks for from the war table, and from the card of a building on fire, is done in the host's town: a
+    # party sent out and called home again, and a line of buckets
+    w = Wire(setup=RICH)
+    h, g = w.host, w.guest
+    for p in (h, g):
+        p.evaluate(CALM)
+    w.run(200, 20)
+    w.town()   # (they have all finished their training, and the friend's page knows it)
+    SEND = """k => { const s = HC.sites.filter(q => q.kind === 'camp' && !hRegAt(q.x, q.y).home)[k]; UI.open = 'wartable'; HWT.tab = 'table'; HWT.sel = { site: s.id, reg: s.reg }; HWT.sq = 1; HWT.k = 'raid'; render(1); render(1);
+      const b = HITS.find(q => q.tag === 'btn:SEND THEM'); if (!b) return null; const k0 = HWT.k; b.fn(); return [s.id, k0]; }"""
+    PARTY = "HS.missions.map(M => [M.site, M.k, M.st, M.who.length > 0])"
+    sent = g.evaluate(SEND, 0); w.pump(); w.run(20)
+    a = [h.evaluate(PARTY), g.evaluate(PARTY)]
+    w.check("a partner sends a squad out from the war table: it goes out of the host's town, and both have it on the road", bool(sent) and a[0] == a[1] == [[sent[0], sent[1], 'out', True]], [sent, a])
+    said_h = h.evaluate("TOWN.log.slice(0, 6).map(q => q.text)")
+    w.check("... and the host's chronicle says who went, and where", any('Squad I goes out: ' in q for q in said_h), said_h)
+    ok = g.evaluate("(() => { render(1); render(1); const b = HITS.find(q => q.tag === 'btn:RECALL'); if (!b) return 0; b.fn(); return 1; })()"); w.pump(); w.run(20)
+    a = [h.evaluate(PARTY), g.evaluate(PARTY)]
+    w.check('... and calls them home again', ok and a[0] == a[1] == [[sent[0], sent[1], 'back', True]], a)
+    junk = h.evaluate("['x', 0, null].map(k => hCoArgs(hCoPeers()[0], 'hPartySend', [k, 1e9, 1e9, 1])).concat([hCoArgs(hCoPeers()[0], 'hPartySend', ['scout', NaN, 0, 1]), hCoArgs(hCoPeers()[0], 'hPartyHome', ['x']), hPartyHome(9999)])")
+    w.check('... and a party nobody could send, or call home, is not', junk == [None, None, None, None, None, False], junk)
+    key = h.evaluate("(() => { const k = Object.keys(HS.lots).find(k => HS.lots[k].k === 'house'); for (const f of HS.folk.filter(f => f.job).slice(0, 2)) hJobFreeOne(f); hSetFire(k); hDirty(); return k; })()"); w.town(); w.run(12)
+    ok = g.evaluate("k => { UI.open = null; TOWN.sel = k; render(1); render(1); const b = HITS.find(q => q.tag === 'btn:BUCKET LINE'); if (!b) return HITS.map(q => q.tag).filter(Boolean); b.fn(); return 1; }", key); w.pump(); w.run(12)
+    a = [p.evaluate("k => [HS.lots[k].fire > 0, HS.lots[k].bucket]", key) for p in (h, g)]
+    w.check('a partner calls for a bucket line at a burning house: the hands go, in both games', ok == 1 and a == [[True, 1], [True, 1]], [ok, a])
+    over(w)
+
 if 'books' in PARTS:
-    press_all("""(() => { const L = []; for (const T of hLedTabs()) { if (T.secs) { for (const s of T.secs) if (!s[3] || s[3]()) L.push('book|' + T.id + '|' + s[0]); } else L.push('book|' + T.id); }
-      for (const f of HS.folk) L.push('book|town|people|' + f.n); for (let i = 0; i < 5; i++) L.push('realm|' + i); L.push('realm|3||1', 'realm|3||2', 'realm|4|' + HS.rivals.length, 'wartable'); return L; })()""", 'the books, the realm and the war table')
+    press_all("""(() => { const L = []; for (const T of hLedTabs()) { if (T.secs) { for (const s of T.secs) if (!s[3] || s[3]()) L.push('book|' + T.id + '|' + s[0]); } else L.push('book|' + T.id); } return L; })()""", 'the books')
+
+if 'people' in PARTS:
+    press_all("HS.folk.map(f => 'book|town|people|' + f.n)", 'the people, each of them chosen')
+
+if 'realm' in PARTS:
+    press_all("(() => { const L = []; for (let i = 0; i < 5; i++) L.push('realm|' + i); L.push('realm|3||1', 'realm|3||2', 'realm|4|' + HS.rivals.length, 'wartable', 'table'); for (const k of ['hold', 'camp', 'den', 'grove']) { const s = HC.sites.find(q => q.kind === k); if (s) { HS.seen[s.reg] = 1; L.push('table|' + s.id, 'table|' + s.id + '|1|scout'); } } return L; })()", 'the realm and the war table')
 
 if 'cards' in PARTS:
     press_all("(() => { const L = []; for (const k of ['0p', 'gw', 'ge', ...Object.keys(HS.lots)]) { L.push('card|' + k); if (HS.lots[k] && ['forge', 'sawmill'].includes(HS.lots[k].k)) L.push('card|' + k + '|1'); } return L; })()", "the buildings' cards")

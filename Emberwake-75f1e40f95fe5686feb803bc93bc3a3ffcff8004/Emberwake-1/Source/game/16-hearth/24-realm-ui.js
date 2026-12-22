@@ -34,7 +34,7 @@ function hRealmWho(w, nm) {
 }
 function hWardenTip(i) {
   const R = HS.realm, W = R.w[i]; if (!W) return null; const H = W.h >= 0 ? HHOUSE[W.h] : null, war = R.me.h >= 0 && hRealmWarOf(R.me.h, W.h);
-  return [[W.n.toUpperCase() + ' OF ' + W.hn.toUpperCase(), H ? H.col : HUI.paper, HUI_IC.fire], [(H ? 'sworn to ' + H.n.toLowerCase() : 'sworn to no house') + (W.vis ? ', a ' + W.tr + ' warden' : ''), HUI.paper],
+  return [[W.n.toUpperCase() + ' OF ' + W.hn.toUpperCase(), H ? H.col : HUI.paper, HUI_IC.fire], [(H ? 'sworn to ' + hHouseN(H) : 'sworn to no house') + (W.vis ? ', a ' + W.tr + ' warden' : ''), HUI.paper],
     [hFireA(W.lv) + ', renown ' + W.rn + ', raids won ' + W.rw, HUI.dim], ['they are ' + hOpWord(W.op) + (war ? ': their house is at war with yours' : ''), hOpCol(W.op)], ['(played by the game)', HUI.mute]];
 }
 // the hearths nearest first; and going to one's page from wherever its name is
@@ -47,13 +47,13 @@ const hRealmRowBg = (c, x, y, w, k, on) => { if (on) { c.fillStyle = 'rgba(255,2
 
 // ---------------- the book ----------------
 function drawRealmBook(c) {
-  const S = HS; if (!S || !hRealmOn()) { closeUI(); return; } const R = S.realm, uw = VS.uw, uh = VS.uh, w = min(uw - 12, 452), h = min(uh - 22, w < 400 ? 330 : 262), x = round((uw - w) / 2), y = round((uh - h) / 2) + 4;
+  const S = HS; if (!S || !hRealmOn()) { closeUI(); return; } const R = S.realm, uw = VS.uw, uh = VS.uh, w0 = min(uw - 12, 452), [x, y, w, h] = hPanelAt(w0, min(uh - 22, w0 < 400 ? 330 : 262), 4);
   hPlate(c, x, y, w, h, 'panel'); hit(x, y, w, h, () => { });
   hPlaque(c, x + w / 2, y - 5, 'THE REALM');
   hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { closeUI(); sfx('ui'); });
-  const ics = [hRIc('talk'), HUI_IC.crown, hRIc('banner'), HUI_IC.coin, HUI_IC.fire], tw = min(68, floor((w - (w < 400 ? 34 : 100)) / HR_TABS.length)); let tx = x + 8;
+  const ics = [hRIc('talk'), HUI_IC.crown, hRIc('banner'), HUI_IC.coin, HUI_IC.fire], tw = min(68, floor((w - (w < 400 ? 46 : 100)) / HR_TABS.length)); let tx = x + 8;
   HR_ORDER.forEach(i => { const t = HR_TABS[i]; hBtn(c, tx, y + 9, tw, 13, t, () => { HRUI.tab = i; UI.scroll = 0; if (!i) { R.un = 0; HRUI.back = 0; } sfx('ui'); }, { flat: 1, on: HRUI.tab === i, icon: ics[i], tag: 'btn:realm ' + t.toLowerCase() }); tx += tw + 4; });
-  if (R.un && HRUI.tab) hRealmBadge(c, x + 8, y + 9, tw, 13);
+  if (R.un && HRUI.tab) hRealmBadge(c, x + 8 + HR_ORDER.indexOf(0) * (tw + 4), y + 9, tw, 13);   // (on TALK, wherever it stands: it is the talk that is unread)
   { const s = String(R.ag), rx = x + w - 24 - textW(s) - 12; if (rx > tx + 2) { c.drawImage(HUI_IC.coin, rx, y + 12); textS(c, s, rx + 11, y + 12, HR_AG); if (inR(rx, y + 10, textW(s) + 12, 11)) TOWN.tip = hSilverTip(); } }
   const bx = x + 8, by = y + 28, bw = w - 16, bh = h - 44;
   [hRealmTalk, hRealmRoll, hRealmHouses, hRealmMarket, hRealmHearths][HRUI.tab](c, bx, by, bw, bh);
@@ -82,9 +82,8 @@ function hRealmTalk(c, x, y, w, h) {
   { const s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase();   // (the town's own day and hour, as the bar at the top has them: one calendar)
     if (cx + textW(s) + 6 < x + w) drawText(c, s, x + w - textW(s), y + 3, HUI.mute); }
   // (6.14) what touches you, first: one line over the talk, with its button
-  const Ld = hRealmLead(), lt = Ld ? 15 : 0;
-  if (Ld) { const bw = textW(Ld[1]) + 14, s = touchFitLabel(Ld[0], w - bw - 18); hPlate(c, x, y + 15, w, 13, 'inset'); c.fillStyle = HUI.gold; c.fillRect(x + 3, y + 18, 2, 7); drawText(c, s, x + 8, y + 18, HUI.paper);
-    if (s !== Ld[0] && inR(x, y + 15, w - bw - 6, 13)) TOWN.tip = wrapText(Ld[0], 200).map(l => [l, HUI.paper]);
+  const Ld = hRealmLead(), LL = Ld ? wrapText(Ld[0], w - textW(Ld[1]) - 32) : [], lh0 = 4 + LL.length * 9, lt = Ld ? lh0 + 2 : 0;   // (whole, on as many lines as it takes)
+  if (Ld) { const bw = textW(Ld[1]) + 14; hPlate(c, x, y + 15, w, lh0, 'inset'); c.fillStyle = HUI.gold; c.fillRect(x + 3, y + 18, 2, lh0 - 6); LL.forEach((l, j) => drawText(c, l, x + 8, y + 18 + j * 9, HUI.paper));
     hBtn(c, x + w - bw - 2, y + 16, bw, 11, Ld[1], Ld[2], { main: 1, tag: Ld[3] }); }
   // the log: newest at the foot. The wheel (or a finger) goes back through what was said
   const ly = y + 16 + lt, lh = h - 47 - lt, L = R.talk.filter(q => HRUI.ch === 'all' || q[2] === HRUI.ch), most = max(0, L.length - 1), tw = w - 36;
@@ -99,19 +98,19 @@ function hRealmTalk(c, x, y, w, h) {
       if (j) { drawText(c, l, x + 32, ty, HUI.paper); return; }
       c.fillStyle = cc; c.fillRect(x + 4, ty, 2, 7); drawText(c, hRealmAgo(q[0]), x + 9, ty, HUI.mute);
       textS(c, nm, x + 32, ty, col); drawText(c, l.slice(nm.length), x + 32 + nw, ty, q[1] === -2 ? '#cfeee9' : q[1] === -1 ? '#fff1c8' : HUI.paper);
-      if (q[1] >= 0 && R.w[q[1]]) { if (inR(x + 32, ty - 1, nw, 9)) TOWN.tip = hWardenTip(q[1]); hit(x + 32, ty - 1, nw, 9, () => hRealmSee(q[1]), false, 'btn:realm who ' + q[1]); }
+      if (q[1] >= 0 && R.w[q[1]]) { if (inR(x + 32, ty - 1, nw, 9)) TOWN.tip = hWardenTip(q[1]); hit(x + 32, ty - 1, nw, 9, () => hRealmSee(q[1]), false, 'btn:realm who ' + q[1], R.w[q[1]].n.toUpperCase()); }
     });
     yy = top - 11;
   }
   if (HRUI.back) hBtn(c, x + w - 56, ly + lh - 15, 52, 12, 'NEWEST', () => { HRUI.back = 0; sfx('ui'); }, { tag: 'btn:realm newest' });
   // calling out: SELLING and BUYING are about the goods at the right
   const cy = y + h - 27, why = hRealmCallWhy(), G0 = HRP_K.filter(hKnown); if (!G0.includes(HRUI.g)) HRUI.g = G0.includes('planks') ? 'planks' : G0[0];
-  drawText(c, 'call out', x, cy + 3, HUI.dim); let bx = x + textW('call out') + 6; const cw = max(w < 400 ? 46 : 54, ...HRCALL.map(([n]) => textW(n) + 10)), g = HRUI.g;   // (wide enough for the longest word)
+  drawText(c, 'call out', x, cy + 3, HUI.dim); let bx = x + (textHushed('call out', HUI.dim) ? 0 : textW('call out') + 6); const cw = max(w < 400 ? 46 : 54, ...HRCALL.map(([n]) => textW(n) + 10)), g = HRUI.g;   // (wide enough for the longest word)
   const D = { hail: 'a greeting to the realm: somebody answers, warmly or not, by what they make of you', sell: 'that you have ' + g + ' to sell: somebody may ask for it, and their offer goes up at the market', buy: 'that you want ' + g + ': somebody may offer it, at the market', boast: 'a boast of ' + HTOWN_N + ': the proud and the cruel take it badly' };
-  for (const [n, k] of HRCALL) { hBtn(c, bx, cy, cw, 12, n, () => hRealmCall(k), { off: !!why, why, tag: 'btn:realm call ' + k, tip: [['CALL OUT: ' + n, HUI.gold], ...wrapText(D[k], 180).map(l => [l, HUI.dim])] }); bx += cw + 3; }
+  for (const [n, k] of HRCALL) { hBtn(c, bx, cy, cw, 12, n, () => hRealmCall(k), { off: !!why, why, tag: 'btn:realm call ' + k, say: 'CALL OUT: ' + n, tip: [['CALL OUT: ' + n, HUI.gold], ...wrapText(D[k], 180).map(l => [l, HUI.dim])] }); bx += cw + 3; }
   bx += 4; const step = d => { HRUI.g = G0[(G0.indexOf(HRUI.g) + G0.length + d) % G0.length]; sfx('ui'); };
-  hBtn(c, bx, cy, 10, 12, '<', () => step(-1), { tag: 'btn:realm g <' }); c.drawImage(HICON[g], bx + 13, cy + 2); drawText(c, g, bx + 24, cy + 3, HRES_COL[g]); hBtn(c, bx + 58, cy, 10, 12, '>', () => step(1), { tag: 'btn:realm g >' });
-  drawText(c, touchFitLabel('SELLING and BUYING are about the goods at the right', w), x, y + h - 10, HUI.mute);
+  hBtn(c, bx, cy, 14, 12, '<', () => step(-1), { tag: 'btn:realm g <' }); c.drawImage(HICON[g], bx + 17, cy + 2); drawText(c, g, bx + 28, cy + 3, HRES_COL[g]); hBtn(c, bx + 62, cy, 14, 12, '>', () => step(1), { tag: 'btn:realm g >' });
+  hTextFit(c, 'SELLING and BUYING are about the goods at the right', x, y + h - 10, w, HUI.mute);
 }
 
 // ---------------- the roll ----------------
@@ -121,10 +120,10 @@ function hRealmRoll(c, x, y, w, h) {
     .concat([{ i: -1, n: 'you', hn: HTOWN_N, h: R.me.h, lv: S.fire, rn: S.renown | 0, g: (S.renown | 0) - R.me.r0, mt: round(hRealmMight()), rw: R.me.won }]);
   const byG = rows.slice().sort((a, b) => b.g - a.g || b.rn - a.rn), place = byG.findIndex(q => q.i === -1) + 1; rows.sort((a, b) => b[k] - a[k] || b.rn - a.rn);
   hHead(c, x, y, w, 'SEASON ' + R.sn, HUI.gold, left < 1 ? 'it ends today' : 'it ends in ' + ceil(left) + (ceil(left) === 1 ? ' day' : ' days'));
-  let ly = y + 11; for (const l of wrapText('The three who gain the most renown in a season are paid: the first 3 relics and 150 silver, the second 2 and 90, the third 1 and 50.', w)) { drawText(c, l, x, ly, HUI.dim); ly += 9; }
+  let ly = y + 11; ly += hQuiet(c, 'The three who gain the most renown in a season are paid: the first 3 relics and 150 silver, the second 2 and 90, the third 1 and 50.', x, ly, w, HUI.dim);
   drawText(c, 'This season you stand ' + place + hNth(place) + ' of ' + rows.length + ', +' + max(0, (S.renown | 0) - R.me.r0) + ' renown.', x, ly, place <= 3 ? HUI.good : HUI.paper); ly += 12;
   // the table: the numbers sort it
-  const P = narrow ? { nm: 20, hn: floor(w * .36), hs: -1, lv: -1, rn: w - 80, g: w - 40, mt: w - 2, rw: -1 } : { nm: 20, hn: 112, hs: 176, lv: 236, rn: 296, g: 340, mt: 378, rw: 414 };
+  const P = narrow ? { nm: 20, hn: floor(w * .36), hs: -1, lv: -1, rn: w - 80, g: w - 40, mt: w - 2, rw: -1 } : { nm: 20, hn: 122, hs: 186, lv: 252, rn: 314, g: 353, mt: 385, rw: 418 };
   const head = (s, px, key, right) => { const tx = right ? x + px - textW(s) : x + px, on = key === k; drawText(c, s, tx, ly, on ? HUI.gold : key ? HUI.dim : HUI.mute); if (key) { if (inR(tx - 2, ly - 2, textW(s) + 4, 11)) TOWN.tip = [['SORT BY ' + s, HUI.gold]]; hit(tx - 2, ly - 2, textW(s) + 4, 11, () => { HRUI.roll = key; UI.scroll = 0; sfx('ui'); }, false, 'btn:realm sort ' + key); if (on) { c.fillStyle = HUI.gold; c.fillRect(tx, ly + 8, textW(s), 1); } } };
   head('#', 2); head('WARDEN', P.nm); head('HEARTH', P.hn); if (P.hs > 0) head('HOUSE', P.hs); if (P.lv > 0) head('FIRE', P.lv); head('RENOWN', P.rn, 'rn', 1); head('SEASON', P.g, 'g', 1); head('MIGHT', P.mt, 'mt', 1); if (P.rw > 0) head('RAIDS', P.rw, 'rw', 1);
   ly += 11; const vis = max(2, floor((y + h - ly) / 10)), me = rows.findIndex(q => q.i === -1); pscroller({ x, y: ly, w, h: vis * 10 }, rows.length, vis); const top = UI.scroll;
@@ -134,10 +133,10 @@ function hRealmRoll(c, x, y, w, h) {
     const ry = ly + j * 10, mine = q.i === -1, hc = q.h >= 0 ? HHOUSE[q.h].col : '#5f5a72', rt = (s, px, col) => drawText(c, s, x + px - textW(s), ry, col);
     if (mine) { c.fillStyle = 'rgba(255,211,90,.13)'; c.fillRect(x, ry - 1, w, 10); if (r !== top + j) { c.fillStyle = HUI.br[3]; c.fillRect(x, ry - 2, w, 1); } } else hRealmRowBg(c, x, ry - 1, w, j, false);
     drawText(c, String(r + 1), x + 2, ry, r < 3 ? HUI.gold : HUI.mute); c.fillStyle = hc; c.fillRect(x + 14, ry + 1, 3, 6);
-    drawText(c, touchFitLabel(q.n, P.hn - P.nm - 4), x + P.nm, ry, mine ? HUI.gold : HUI.text); drawText(c, touchFitLabel(q.hn, (P.hs > 0 ? P.hs : P.rn - 34) - P.hn - 4), x + P.hn, ry, mine ? HUI.gold : HUI.dim);
+    hTextFit(c, q.n, x + P.nm, ry, P.hn - P.nm - 4, mine ? HUI.gold : HUI.text); hTextFit(c, q.hn, x + P.hn, ry, (P.hs > 0 ? P.hs : P.rn - 34) - P.hn - 4, mine ? HUI.gold : HUI.paper);
     if (P.hs > 0) drawText(c, q.h >= 0 ? HHOUSE[q.h].s : '-', x + P.hs, ry, q.h >= 0 ? hc : HUI.mute);
     if (P.lv > 0) drawText(c, (q.lv | 0) + '/' + (HFIRE.length - 1), x + P.lv, ry, HUI.ember); rt(String(q.rn), P.rn, HUI.gold); rt((q.g > 0 ? '+' : '') + q.g, P.g, q.g > 0 ? HUI.good : HUI.mute); rt(String(q.mt), P.mt, HUI.text); if (P.rw > 0) rt(String(q.rw), P.rw, HUI.dim);
-    if (inR(x, ry - 1, w, 10)) TOWN.tip = mine ? [['YOU, AT ' + HTOWN_N.toUpperCase(), HUI.gold, HUI_IC.fire], [(R.me.h >= 0 ? 'sworn to ' + HHOUSE[R.me.h].n.toLowerCase() : 'sworn to no house') + ', renown ' + (S.renown | 0), HUI.paper], [HFIRE[S.fire].n.toLowerCase() + ', raids won in the realm ' + R.me.won, HUI.dim], ['might: everyone fit to fight, weighed as the war table weighs them', HUI.dim]] : hWardenTip(q.i);
+    if (inR(x, ry - 1, w, 10)) TOWN.tip = mine ? [['YOU, AT ' + HTOWN_N.toUpperCase(), HUI.gold, HUI_IC.fire], [(R.me.h >= 0 ? 'sworn to ' + hHouseN(HHOUSE[R.me.h]) : 'sworn to no house') + ', renown ' + (S.renown | 0), HUI.paper], [HFIRE[S.fire].n.toLowerCase() + ', raids won in the realm ' + R.me.won, HUI.dim], ['might: everyone fit to fight, weighed as the war table weighs them', HUI.dim]] : hWardenTip(q.i);
     if (!mine) hit(x, ry - 1, w, 10, () => hRealmSee(q.i), false, 'btn:realm row ' + q.i);
   });
 }
@@ -146,25 +145,26 @@ function hRealmRoll(c, x, y, w, h) {
 function hRealmHouses(c, x, y, w, h) {
   const R = HS.realm, me = R.me.h;
   const s = me >= 0 ? 'You are sworn to ' + HHOUSE[me].n + ': ' + HHRANK[hHouseRank()][0].toLowerCase() + ', standing ' + R.me.st + '.' : HS.fire < 3 ? 'Sworn to no house. Swearing to one ' + hNeedFire(3) + '.' : R.t < R.me.left ? 'Sworn to no house. No house will take you so soon after leaving one.' : 'Sworn to no house. Swear to one: its creed helps you, and its wars are yours.';
-  drawText(c, touchFitLabel(s, w), x, y + 1, me >= 0 ? HHOUSE[me].col : HUI.dim);
+  hTextFit(c, s, x, y + 1, w, me >= 0 ? HHOUSE[me].col : HUI.dim);
   const cw = floor((w - 4) / 2), ch = floor((h - 13) / 2) - 2;
   for (let i = 0; i < 4; i++) hHouseCard(c, i, x + (i % 2) * (cw + 4), y + 12 + floor(i / 2) * (ch + 4), cw, ch);
 }
+const hHouseN = H => H.n.toLowerCase().replace(/ [a-z]/g, q => q.toUpperCase());   // ('the Ashen Crown', in a line)
 function hHouseCard(c, i, x, y, w, h) {
   const R = HS.realm, H = HHOUSE[i], mine = R.me.h === i, war = R.war.find(q => q.a === i || q.b === i), n = R.w.filter(W => W.h === i).length;
   const cnt = textW(H.n + n + ' hearths') + 24 <= w ? n + ' hearths' : String(n);
   hPlate(c, x, y, w, h, 'card', H.col); textS(c, touchFitLabel(H.n, w - 18 - textW(cnt)), x + 6, y + 5, H.col); drawText(c, cnt, x + w - 6 - textW(cnt), y + 5, HUI.dim);
   if (inR(x + w - 8 - textW(cnt), y + 3, textW(cnt) + 4, 11)) TOWN.tip = [[H.n, H.col], [n + ' of the realm\'s hearths are sworn to it', HUI.dim]];
-  drawText(c, touchFitLabel('"' + H.motto + '"', w - 12), x + 6, y + 15, HUI.dim);
-  let ly = y + 26; for (const l of wrapText(H.cd, w - 12)) { drawText(c, l, x + 6, ly, HUI.paper); ly += 9; }
+  hTextFit(c, '"' + H.motto + '"', x + 6, y + 15, w - 12, HUI.dim);
+  let ly = y + 26; for (const l of wrapText(hStop(hSentence(H.cd)), w - 12)) { drawText(c, l, x + 6, ly, HUI.paper); ly += 9; }
   ly += 2;
   if (war) { const foe = war.a === i ? war.b : war.a, us = war.a === i ? war.sa : war.sb, them = war.a === i ? war.sb : war.sa, d = max(1, ceil(war.end - R.t));
     for (const l of wrapText('AT WAR with ' + HHOUSE[foe].s + ': ' + us + (us === 1 ? ' raid' : ' raids') + ' to ' + them + ', ' + d + (d === 1 ? ' day' : ' days') + ' left', w - 12).slice(0, 2)) { drawText(c, l, x + 6, ly, '#ff9a8a'); ly += 9; } }
   else { drawText(c, 'at peace', x + 6, ly, HUI.mute); ly += 9; }
   { const rr = hHouseRivals(i); if (rr.length) {   // (4.10: the Houses take sides in the country's quarrels)
-    drawText(c, touchFitLabel('rides with ' + rr.map(r => r.n + ' of ' + r.hold).join(', '), w - 12), x + 6, ly, '#ff9a8a');
-    if (inR(x, ly - 1, w, 10)) TOWN.tip = [[H.n + ' RIDES WITH ' + rr.map(r => r.n.toUpperCase()).join(' AND '), H.col], ['its word goes with ' + (rr.length > 1 ? 'them' : rr[0].n) + ', who raid your town', HUI.paper], ['sworn to it, peace with ' + (rr.length > 1 ? 'them' : rr[0].n) + ' costs you less', HUI.dim]];
-    ly += 9; } }
+    const L = wrapText('Rides with ' + rr.map(r => r.n + ' of ' + r.hold).join(', '), w - 12).slice(0, 2); L.forEach((l, j) => drawText(c, l, x + 6, ly + j * 9, '#ff9a8a'));
+    if (inR(x, ly - 1, w, 1 + L.length * 9)) TOWN.tip = [[H.n + ' RIDES WITH ' + rr.map(r => r.n.toUpperCase()).join(' AND '), H.col], ['its word goes with ' + (rr.length > 1 ? 'them' : rr[0].n) + ', who raid your town', HUI.paper], ['sworn to it, peace with ' + (rr.length > 1 ? 'them' : rr[0].n) + ' costs you less', HUI.dim]];
+    ly += L.length * 9; } }
   ly += 2;
   const by = y + h - 17;
   if (mine) {
@@ -201,14 +201,14 @@ function hMarketOffers(c, x, y, w, h) {
   L.slice(top, top + vis).forEach((q, k) => {
     const ry = y + k * rh, W = R.w[q.w], sell = q.k === 's', fair = hRealmPrice(q.g), tot = sell ? hRealmCost(q.n, q.p) : hRealmGet(q.n, q.p), why = sell ? hRealmBuyWhy(q) : hRealmSellWhy(q), good = sell ? q.p < fair : q.p > fair, bad = sell ? q.p > fair : q.p < fair, bw = 66;
     if (k & 1) { c.fillStyle = 'rgba(255,236,200,.035)'; c.fillRect(x, ry, w, rh); }
-    drawText(c, sell ? 'SELLS' : 'BUYS', x + 3, ry + 3, sell ? HUI.good : HUI.gold); c.drawImage(HICON[q.g], x + 33, ry + 2); drawText(c, q.n + ' ' + q.g, x + 45, ry + 3, HRES_COL[q.g]);
-    drawText(c, q.p + ' each', x + 106, ry + 3, good ? HUI.good : bad ? HUI.bad : HUI.text); drawText(c, touchFitLabel(W.hn, narrow ? w - bw - 156 : 64), x + 150, ry + 3, W.h >= 0 ? HHOUSE[W.h].col : HUI.dim);
+    drawText(c, sell ? 'SELLS' : 'BUYS', x + 3, ry + 3, sell ? HUI.good : HUI.gold); c.drawImage(HICON[q.g], x + 37, ry + 2); drawText(c, q.n + ' ' + q.g, x + 48, ry + 3, HRES_COL[q.g]);
+    drawText(c, q.p + ' each', x + 109, ry + 3, good ? HUI.good : bad ? HUI.bad : HUI.text); hTextFit(c, W.hn, x + 152, ry + 3, narrow ? w - bw - 158 : 62, W.h >= 0 ? HHOUSE[W.h].col : HUI.dim);
     if (!narrow) drawText(c, 'for ' + hRealmLeft(q.e), x + 218, ry + 3, HUI.mute);
-    hBtn(c, x + w - bw - 2, ry + 1, bw, 12, (sell ? 'BUY ' : 'SELL ') + tot, () => sell ? hRealmBuy(q) : hRealmSell(q), { off: !!why, why, icon: HUI_IC.coin, tag: 'btn:realm take ' + q.id,
+    hBtn(c, x + w - bw - 2, ry + 1, bw, 12, (sell ? 'BUY ' : 'SELL ') + tot, () => sell ? hRealmBuy(q) : hRealmSell(q), { off: !!why, why, icon: HUI_IC.coin, tag: 'btn:realm take ' + q.id, say: (sell ? 'BUY ' : 'SELL ') + q.n + ' ' + q.g.toUpperCase(),
       tip: [[(sell ? 'BUY ' : 'SELL ') + q.n + ' ' + q.g.toUpperCase(), HUI.gold, HICON[q.g]], [sell ? 'you pay ' + tot + ' silver now; carts bring it in about ' + max(1, round((.03 + W.d * .25) * 24)) + ' hours' : 'out of your store now, and ' + tot + ' silver to you', HUI.paper], ...(hCreed('trade') ? [['a tenth better: you are of the Compact', '#4fc0c8']] : [])] });
     if (inR(x, ry, w - bw - 4, rh)) TOWN.tip = [[W.hn.toUpperCase() + (sell ? ' SELLS ' : ' WANTS ') + q.n + ' ' + q.g.toUpperCase(), W.h >= 0 ? HHOUSE[W.h].col : HUI.paper, HICON[q.g]], [q.p + ' silver each; the realm\'s price is ' + fair, good ? HUI.good : bad ? HUI.bad : HUI.paper], ['offered by ' + W.n + ', for ' + hRealmLeft(q.e) + ' more', HUI.dim], ...(why ? [[why, HUI.bad]] : [])];
   });
-  drawText(c, touchFitLabel('green: better than the realm\'s price. What you buy comes by cart', w), x, y + h - 9, HUI.mute);
+  hTextFit(c, 'green: better than the realm\'s price. What you buy comes by cart', x, y + h - 9, w, HUI.mute);
 }
 // the realm's prices, and an offer of your own (three at most, each standing three days)
 function hMarketMine(c, x, y, w, h) {
@@ -235,14 +235,14 @@ function hMarketMine(c, x, y, w, h) {
   stepper('price', p + ' each', () => { HRUI.fi--; sfx('ui'); }, () => { HRUI.fi++; sfx('ui'); }, HRUI.fi <= 0, HRUI.fi >= HR_F.length - 1, 'p', f < .97 || f > 1.03 ? '#ffb04a' : HUI.text);
   drawText(c, hPriceWord(k, f), rx + 126, ry + 3, f < .97 || f > 1.03 ? '#ffb04a' : HUI.good); ry += 16;
   for (const l of wrapText(k === 's' ? n + ' ' + g + ' leave the store till somebody takes them: ' + hRealmGet(n, p) + ' silver then.' : n * p + ' silver now, put by till somebody sells.', rw)) { drawText(c, l, rx, ry, HUI.paper); ry += 9; }
-  drawText(c, touchFitLabel(hrs < 1.5 ? 'Likely taken within the hour or two.' : hrs < 20 ? 'Likely taken in about ' + round(hrs) + ' hours.' : hrs < 60 ? 'Likely taken in a day or two.' : 'It may lapse before anyone takes it.', rw), rx, ry, hrs < 20 ? HUI.dim : '#ffb04a'); ry += 12;
+  hTextFit(c, hrs < 1.5 ? 'Likely taken within the hour or two.' : hrs < 20 ? 'Likely taken in about ' + round(hrs) + ' hours.' : hrs < 60 ? 'Likely taken in a day or two.' : 'It may lapse before anyone takes it.', rx, ry, rw, hrs < 20 ? HUI.dim : '#ffb04a'); ry += 12;
   hBtn(c, rx, ry, 74, 13, 'POST IT', () => hRealmPost(k, g, n, f), { off: !!why, why, main: !why, tag: 'btn:realm post', tip: [['POST AN OFFER TO ' + (k === 's' ? 'SELL ' : 'BUY ') + n + ' ' + g.toUpperCase(), HUI.gold, HICON[g]], ['at ' + p + ' each. It stands three days; take it back when you like', HUI.dim]] });
   ry += 20;
   // yours, standing
   hHead(c, rx, ry, rw, 'STANDING'); ry += 12;
   if (!M.my.length) drawText(c, 'none', rx + 8, ry, HUI.mute);
   for (const o of M.my) {
-    drawText(c, touchFitLabel((o.k === 's' ? 'SELLING ' : 'BUYING ') + o.n + ' ' + o.g + ' at ' + o.p, rw - 74), rx, ry + 2, o.k === 's' ? HUI.good : HUI.gold);
+    hTextFit(c, (o.k === 's' ? 'SELLING ' : 'BUYING ') + o.n + ' ' + o.g + ' at ' + o.p, rx, ry + 2, rw - 74, o.k === 's' ? HUI.good : HUI.gold);
     if (inR(rx, ry, rw - 70, 12)) TOWN.tip = [[(o.k === 's' ? 'SELLING ' : 'BUYING ') + o.n + ' ' + o.g.toUpperCase(), HUI.gold, HICON[o.g]], ['at ' + o.p + ' each, for ' + hRealmLeft(o.e) + ' more', HUI.dim], ['if nobody takes it, it comes back to you', HUI.mute]];
     hBtn(c, rx + rw - 66, ry, 64, 12, 'TAKE BACK', () => { hRealmTakeBack(o); sfx('ui'); }, { tag: 'btn:realm back ' + o.id }); ry += 15;
   }
@@ -257,10 +257,10 @@ function hMarketBlock(c, x, y, w, h) {
     hPlate(c, x, cy, w, ch, 'card', mine ? HUI.good : HUI.gold); textS(c, Q.n, x + 6, cy + 5, HUI.gold);
     { const s = left < 1 ? 'closes within the hour' : 'closes in ' + round(left) + 'h'; drawText(c, s, x + w - 6 - textW(s), cy + 5, left < 1 ? '#ffb04a' : HUI.dim); }
     wrapText(cap1(Q.d) + '.', w - 92).slice(0, 2).forEach((l, i) => drawText(c, l, x + 6, cy + 16 + i * 9, HUI.paper));
-    drawText(c, touchFitLabel(a.by === -9 ? 'no bids yet: it opens at ' + a.cur : mine ? 'the top bid is yours: ' + a.cur : 'top bid ' + a.cur + ', ' + (Wb ? Wb.n + ' of ' + Wb.hn : 'somebody'), w - 92), x + 6, cy + ch - 12, mine ? HUI.good : a.by === -9 ? HUI.dim : '#ffb04a');
+    hTextFit(c, a.by === -9 ? 'no bids yet: it opens at ' + a.cur : mine ? 'the top bid is yours: ' + a.cur : 'top bid ' + a.cur + ', ' + (Wb ? Wb.n + ' of ' + Wb.hn : 'somebody'), x + 6, cy + ch - 12, w - 92, mine ? HUI.good : a.by === -9 ? HUI.dim : '#ffb04a');
     hBtn(c, x + w - 80, cy + ch - 18, 74, 13, mine ? 'YOURS' : 'BID ' + need, () => hRealmBid(a), { off: !!why, why, main: !why, icon: HUI_IC.coin, tag: 'btn:realm bid ' + a.id, tip: [['BID ' + need + ' ON ' + Q.n, HUI.gold, HUI_IC.coin], ['paid now; if somebody bids over you, it comes back', HUI.dim]] });
   });
-  drawText(c, touchFitLabel('A beaten bid comes back to you. A late bid holds the block open a little.', w), x, y + h - 9, HUI.mute);
+  hTextFit(c, 'A beaten bid comes back to you. A late bid holds the block open a little.', x, y + h - 9, w, HUI.mute);
 }
 
 // ---------------- the hearths ----------------
@@ -275,8 +275,8 @@ function hRealmHearths(c, x, y, w, h) {
     if (i < 0) { hRivalRow(c, -1 - i, x, y + 12 + k * 10, lw, k); return; }
     const W = R.w[i], ry = y + 12 + k * 10, hc = W.h >= 0 ? HHOUSE[W.h].col : '#5f5a72', out = S.missions.some(M => M.rw === i), env = R.env.some(e => e.w === i);
     const on = i === HRUI.sel && HRUI.rv < 0; hRealmRowBg(c, x, ry - 1, lw - 4, k, on); c.fillStyle = hc; c.fillRect(x + 2, ry + 1, 3, 6);
-    drawText(c, W.hn, x + 8, ry, on ? HUI.gold : HUI.text); drawText(c, W.lv + '/' + (HFIRE.length - 1), x + 78, ry, HUI.ember); drawText(c, hOpWord(W.op).replace(' of you', ''), x + 98, ry, hOpCol(W.op));
-    if (narrow) drawText(c, touchFitLabel(W.n, lw - 210), x + 160, ry, HUI.dim);
+    hTextFit(c, W.hn, x + 8, ry, 65, on ? HUI.gold : HUI.text); drawText(c, W.lv + '/' + (HFIRE.length - 1), x + 78, ry, HUI.ember); drawText(c, hOpWord(W.op).replace(' of you', ''), x + 98, ry, hOpCol(W.op));
+    if (narrow) hTextFit(c, W.n, x + 160, ry, lw - 210, HUI.dim);
     if (out) c.drawImage(HUI_IC.sword, x + lw - 38, ry); else if (env) c.drawImage(HUI_IC.boots, x + lw - 38, ry); else if (W.vis) c.drawImage(HUI_IC.eye, x + lw - 38, ry);
     const s = max(1, round(W.d * 24 * (hTech('roads') ? .67 : 1))) + 'h'; drawText(c, s, x + lw - 6 - textW(s), ry, HUI.dim);
     if (inR(x, ry - 1, lw - 4, 10)) TOWN.tip = [...hWardenTip(i).slice(0, 4), ...(out ? [['your people are on the road to them', '#ff9a8a']] : env ? [['your envoy is on the road to them', HR_TEAL]] : W.vis ? [['your envoy has been there', HUI.dim]] : [])];
@@ -290,7 +290,7 @@ const HWAY_SHORT = { east: 'E', 'south-east': 'SE', south: 'S', 'south-west': 'S
 function hRivalRow(c, ri, x, ry, lw, k) {
   const S = HS, r = S.rivals[ri], col = HRCOL[r.col][0], st = HC.sites[r.site], on = HRUI.rv === ri, m = hRivalMood(r), wy = st ? HWAY_SHORT[hWay(st.x, st.y).replace('a short way ', '').replace('far ', '')] || '' : '';
   hRealmRowBg(c, x, ry - 1, lw - 4, k, on); c.fillStyle = col; c.fillRect(x + 2, ry + 1, 3, 6);
-  drawText(c, touchFitLabel(r.hold, 68), x + 8, ry, on ? HUI.gold : col); if (!r.out) drawText(c, String(r1(r.str)), x + 78, ry, HUI.ember); drawText(c, m[0], x + 98, ry, m[1]);
+  hTextFit(c, r.hold, x + 8, ry, 86, on ? HUI.gold : col); drawText(c, m[0], x + 98, ry, m[1]);   // (no number here: beside the fires of the others, their strength would be taken for one. Their card says it)
   if (hTies().env.some(e => e.ri === ri)) c.drawImage(HUI_IC.boots, x + lw - 38, ry); drawText(c, wy, x + lw - 6 - textW(wy), ry, HUI.dim);
   if (inR(x, ry - 1, lw - 4, 10)) TOWN.tip = [[r.n + ' of ' + r.hold, col], ['your neighbour in the country: they raid your town', HUI.dim], ...wrapText(hRivalLine(r), 210).map(l => [l, HUI.paper])];
   hit(x, ry - 1, lw - 4, 10, () => { HRUI.rv = ri; sfx('ui'); }, false, 'btn:realm rival ' + ri);
@@ -315,7 +315,7 @@ function hRealmHearth(c, i, x, y, w, h) {
   const S = HS, R = S.realm, W = R.w[i], H = W.h >= 0 ? HHOUSE[W.h] : null, war = R.me.h >= 0 && hRealmWarOf(R.me.h, W.h), mine = W.h >= 0 && W.h === R.me.h;
   hPlate(c, x, y, w, h, 'card', H ? H.col : null); textS(c, W.hn.toUpperCase(), x + 6, y + 5, H ? H.col : HUI.paper); { const s = 'kept by ' + W.n; drawText(c, s, x + w - 6 - textW(s), y + 5, HUI.dim); }
   let ly = y + 17; const line = (s, col) => { for (const l of wrapText(s, w - 12)) { drawText(c, l, x + 6, ly, col); ly += 9; } };
-  line((H ? 'sworn to ' + H.n.toLowerCase() : 'sworn to no house') + (W.vis ? '; a ' + W.tr + ' warden' : ''), H ? H.col : HUI.dim);
+  line((H ? 'Sworn to ' + hHouseN(H) : 'Sworn to no house') + (W.vis ? '; a ' + W.tr + ' warden' : ''), H ? H.col : HUI.dim);
   line(cap1(hFireA(W.lv)) + '; renown ' + W.rn + ', raids won ' + W.rw + ', might ' + round(hRealmFoe(W) * 10), HUI.paper);
   line(W.vis ? 'They make ' + W.sp + ', and have ' + W.ag + ' silver put by.' : 'Send an envoy to learn what they make, and what they have.', W.vis ? HUI.paper : HUI.mute);
   line('They are ' + hOpWord(W.op) + '.' + (war ? ' Their house is at war with yours.' : mine ? ' They are of your house.' : ''), hOpCol(W.op));
@@ -333,7 +333,7 @@ function hRealmHearth(c, i, x, y, w, h) {
   drawText(c, 'who goes', x + 6, ly + 3, HUI.dim); let bx = x + 10 + textW('who goes');
   for (let s = 0; s < 4; s++) {
     const n = hSquadFitN(s), lab = HSQ[s].n + ' ' + n, b2 = textW(lab) + 10; if (!n) HRUI.sq &= ~(1 << s);
-    hBtn(c, bx, ly, b2, 12, lab, () => { if (!hSquadFitN(s)) { sfx('deny'); return; } HRUI.sq ^= 1 << s; sfx('ui'); }, { on: !!(HRUI.sq >> s & 1), off: !n, col: HSQ[s].col, tag: 'btn:realm sq ' + s, tip: [[s < 3 ? 'SQUAD ' + HSQ[s].n : 'THE PACK', HSQ[s].col], [n ? n + ' fit to go' : 'nobody in it is fit to go', HUI.dim]] }); bx += b2 + 3;
+    hBtn(c, bx, ly, b2, 12, lab, () => { if (!hSquadFitN(s)) { sfx('deny'); return; } HRUI.sq ^= 1 << s; sfx('ui'); }, { on: !!(HRUI.sq >> s & 1), off: !n, why: n ? '' : 'nobody in it is fit to go', col: HSQ[s].col, tag: 'btn:realm sq ' + s, tip: [[s < 3 ? 'SQUAD ' + HSQ[s].n : 'THE PACK', HSQ[s].col], [n ? n + ' fit to go' : 'nobody in it is fit to go', HUI.dim]] }); bx += b2 + 3;
   }
   ly += 16; const Wh = hMissionWho(HRUI.sq), any = Wh[0].length + Wh[1].length > 0, us = hMissionPow(Wh[0], Wh[1], 'men'), foe = hRealmFoe(W), p = hOdds(us / foe);
   line(!any ? 'Choose who goes.' : 'Theirs ' + round(foe * 10) + ', yours ' + round(us * 10) + ': ' + hPctWord(p) + '.', !any ? HUI.mute : p >= .55 ? HUI.good : p >= .45 ? HUI.gold : HUI.bad);

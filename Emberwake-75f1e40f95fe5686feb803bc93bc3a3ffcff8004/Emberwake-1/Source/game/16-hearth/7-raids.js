@@ -47,7 +47,7 @@ function hRaidLoad(S, d) {
   for (const s of ['w', 'e']) { const g = d.gate && d.gate[s]; if (g) { const lv = clamp(g.lv | 0, 0, HGATE.length - 1); S.gate[s] = { lv, hp: lv ? clamp(num(g.hp, 0), 0, HGATE[lv].hp) : 0, down: lv && (!(g.hp > 0) || (g.dn && g.hp <= HGATE[lv].hp * .25)) ? 1 : 0, mw: g.mw | 0, up: (g.up | 0) === lv + 1 && HGATE[lv + 1] ? lv + 1 : 0, b: (g.up | 0) === lv + 1 ? clamp(num(g.b, 0), 0, 1) : 0 }; } }   // (dn, mw: still down while it is mended, the wood it has taken. up, b: the next going up, and how far (8.7). Older saves have none of them)
   S.raids = max(0, d.raids | 0); S.won = max(0, d.won | 0); S.dayN = max(0, d.dayN | 0);
   S.nextRaid = max(0, d.nextRaid | 0); if (d.raidOn) S.nextRaid = 900;   // (left in the middle of one: they come again soon)
-  for (const k in S.lots) { const q = d.lots && d.lots[k]; if (q && q.fire) S.lots[k].fire = 1; }
+  for (const k in S.lots) { const q = d.lots && d.lots[k]; if (q && q.fire) { S.lots[k].fire = 1; S.lots[k].bucket = q.bucket ? 1 : 0; } }
 }
 function hRaidSave() { const S = HS; return { rivals: S.rivals.map(r => ({ n: r.n, hold: r.hold, trait: r.trait, str: r1(r.str), col: r.col, beat: r.beat, site: r.site, out: r.out, cd: r.cd | 0, grudge: r1(r.grudge), truce: r.truce, asked: r.asked, peace: r.peace, owe: r.owe || 0, cowed: r.cowed | 0, down: r.down | 0, capN: r.capN || '', capScar: r.capScar | 0, capDown: r.capDown | 0, capBack: r.capBack | 0, scar: r.scar | 0, lordBack: r.lordBack | 0, fade: r1(r.fade || 0), termsT: r.termsT > 0 ? max(1, r.termsT - HU.t) : 0, termsP: r.termsP || 0 })), doused: S.doused | 0, rebuild: S.rebuild ? { want: S.rebuild.want, day: S.rebuild.day } : 0, rest: S.rest | 0, sacks: S.sacks | 0, lastRi: S.lastRi === undefined ? -1 : S.lastRi, lastN: S.lastN | 0, nightN: S.nightN | 0, lit: S.lit | 0, gate: { w: hGateSave(S.gate.w), e: hGateSave(S.gate.e) }, raids: S.raids, won: S.won, dayN: S.dayN, nextRaid: S.nextRaid | 0, raidOn: S.raid ? 1 : 0 }; }
 // the world has opened and its country is made: the other wardens are whoever holds its three halls
@@ -72,6 +72,9 @@ function hRaider(cls, x, y, team, col, str, tier, o) {
 // ---------------- walls and gates ----------------
 const hGateOf = side => HS.gate[side < 0 ? 'w' : 'e'], hGateX = side => hMid() + side * (hTownHalf() + 8);
 const hGateUp = side => { const g = hGateOf(side); return g.lv > 0 && !g.down; };
+// where they make for, in words: the gate across that road, or the side of the town where there is none yet
+const hGateName = (side, two) => two ? (hGateOf(-1).lv && hGateOf(1).lv ? 'both gates' : 'both sides of the town') : 'the ' + hSideW(side) + (hGateOf(side).lv ? ' gate' : ' side of the town');
+const hGateAt = side => (hGateOf(side).lv ? 'before ' : 'on ') + hGateName(side);
 const hWallLv = () => max(HS.gate.w.lv, HS.gate.e.lv);
 const hFitN = () => HS.army.filter(a => hFit(a)).length;   // (4.3: soldiers who could stand in a fight now: not abed, not down, not in training. 6-army.js)
 // ---------------- a rival's captain (3.5) ----------------
@@ -234,6 +237,8 @@ function hTowerTick() {
 // ---------------- a building alight ----------------
 function hSetFire(key) { const L = HS.lots[key]; if (!L || L.fire || L.lv < 1) return; L.fire = 1; L.out = 0; L.bucket = 0; hSay('The ' + hDef(L).n.toLowerCase() + ' is burning!', '#ff6b6b'); sfx('fire', 0); G.dirty = true; if (!HS.told.burn) { HS.told.burn = 1; hNarrate('A building alight loses a level if it is left. Go to it and beat it out (' + hKeyE() + '), or choose it and order a bucket line.', () => Object.values(HS.lots).some(q => q.fire)); } }   /* (6.15: only while something still burns) */
 function hPutOut(key, by) { const L = HS.lots[key]; if (!L || !L.fire) return; L.fire = 0; L.out = 0; L.bucket = 0; hSay((by || 'The fire at the ' + hDef(L).n.toLowerCase()) + (by ? ' beat out the fire at the ' + hDef(L).n.toLowerCase() + '.' : ' is out.'), '#7ddc6f'); sfx('heal', 0); G.dirty = true; }
+// hands sent to a fire with buckets, from the building's card
+function hBucketLine(key) { const L = HS.lots[key]; if (!L || !L.fire || L.bucket) { sfx('deny'); return false; } L.bucket = 1; sfx('ui'); hSay('Hands to the ' + hDef(L).n.toLowerCase() + ', with buckets.'); return true; }
 function hFireTick() {
   const S = HS, raid = hRaidOn(), well = hKindOn('well');
   for (const key in S.lots) {
@@ -309,7 +314,7 @@ function hRaidEta1(R) { if (R.net) return R.eta;   /* (a friend's game is told i
 // 1x and it is said, the bell rings once they are raid.warn.bell seconds off (43-defence.js), and it is never less than
 // raid.warn.s ahead of them (hRaidPlan). A watchtower says who and how many, and sooner
 function hRaidHorn(R) {
-  const S = HS, rv = S.rivals[R.ri], tower = hWatchLv() > 0, road = R.road = hRaidRoad(R), gate = R.two ? 'both gates' : 'the ' + hSideW(R.side) + ' gate', fast = TOWN.speed > 1, eta = round(hRaidEta1(R)); R.seen = 1; R.hornT = HU.t; R.hornEta = eta;
+  const S = HS, rv = S.rivals[R.ri], tower = hWatchLv() > 0, road = R.road = hRaidRoad(R), gate = hGateName(R.side, R.two), fast = TOWN.speed > 1, eta = round(hRaidEta1(R)); R.seen = 1; R.hornT = HU.t; R.hornEta = eta;
   if (fast) TOWN.speed = 1; hRestEnd('The horn! You are on your feet.', '#ff9a8a');   // (and nobody sleeps through it: 69-first-hour.js)
   sfx('horn', 0); sfx('howl', 0); G.shake = max(G.shake, 1.5);
   const B = { text: tower ? HRAID_N[R.k] : 'A HORN ON THE ROAD', sub: (tower ? hRaidWho(rv) + ', ' + R.n0 + ' strong, on ' + road : 'something is coming down ' + road + '. no watchtower: no knowing what') + ', making for ' + gate + (fast ? '. the day slows to 1x' : ''), t: 0, now: 1 };
@@ -318,7 +323,7 @@ function hRaidHorn(R) {
   hRaidAlert(R, B); G.banner = B;   // (far from home: how far it is and which way, and the way back offered. 64-waking.js. The banner is whole before it shows: now: 1, it goes up at once, 05-physics/1-bodies.js)
   hSay((tower ? 'The watch calls it: ' + hRaidWho(rv) + (hLordUp(rv) ? ' is' : ' are') + ' on ' + road + ', ' + R.n0 + ' strong' + hLordThinSay(R) : 'A horn. Something is coming down ' + road) + ', making for ' + gate + ': about ' + eta + 's off.' + (fast ? ' The day slows to 1x.' : ''), '#ff9a8a', { imp: 1 });
   R.news = hNews(hRaidNews(R, rv), '#ff9a8a');   // (6.11: on the news board from the horn on, made good when it ends: hRaidEnd)
-  if (!S.told.raid) { S.told.raid = 1; hNarrate('They have seen your light. Squads at their posts stand to the road it comes by. ' + (mobileDevice ? "Touch a squad's row to give it an order; COMMAND shows" : 'Hold ' + hKeyLetter('orders') + ' to give an order; ' + hKeyLetter('view') + ' shows') + ' the whole field from above, and slows the day while you look.', () => !!HS.raid); }   // (6.15: only while the raid it speaks of is still coming, or on)
+  if (!S.told.raid) { S.told.raid = 1; hNarrate('They have seen your light. Squads at their posts stand to the road it comes by. ' + (mobileDevice ? "Touch a squad's row to give it an order; the eye under the map shows" : 'Hold ' + hKeyLetter('orders') + ' to give an order; ' + hKeyLetter('view') + ' shows') + ' the whole field from above, and slows the day while you look.', () => !!HS.raid); }   // (6.15: only while the raid it speaks of is still coming, or on)
 }
 // a marching band, a step further along its road
 function hRaidMarch(R, g) {

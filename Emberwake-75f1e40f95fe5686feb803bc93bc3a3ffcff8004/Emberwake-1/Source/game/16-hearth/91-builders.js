@@ -28,7 +28,7 @@ const hSitesN = () => hBldOf(BALANCE_CONFIG.work.builders.sites);
 // what its card says it gives (36-buildings.js hGiveLines)
 function hLodgeLines(L) {
   const B = BALANCE_CONFIG.work.builders, i = min(max(1, L.lv), B.sites.length - 1), pc = round((B.pace[i] - 1) * 100);
-  return [[HUI_IC.hammer, B.sites[i] + ' buildings go up at once', HUI.text], [HICON.folk, (BALANCE_CONFIG.build.work.hands + B.keep[i]) + ' builders kept from their trades while they do', HUI.text], ...(pc ? [[HUI_IC.up, 'every builder works ' + pc + '% faster', HUI.text]] : [])];
+  return [[HUI_IC.hammer, B.sites[i] + ' buildings go up at once', HUI.text], [HICON.folk, (BALANCE_CONFIG.build.work.hands + B.keep[i]) + ' builders kept from their trades for it', HUI.text], ...(pc ? [[HUI_IC.up, 'every builder works ' + pc + '% faster', HUI.text]] : [])];
 }
 
 // ---------------- the queue ----------------

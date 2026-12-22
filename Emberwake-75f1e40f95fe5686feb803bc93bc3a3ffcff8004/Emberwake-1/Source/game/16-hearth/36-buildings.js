@@ -64,8 +64,8 @@ function hGiveLines(L, d) {
   if (n) {
     const F = HS.folk.filter(f => f.post === key).map(f => f.n), k = F.length, tr = HTRADE[L.k];
     const what = L.k === 'tavern' ? 'wanderers come ' + pc(P.inn.come) + ' sooner' : L.k === 'apothecary' ? 'a salve made every morning' + (hWitchOn() ? ', and now and then a ' + HREAG.root.n.toLowerCase() : '') : L.k === 'council' ? 'the council learns ' + pc(P.scribe.k) + ' faster for each' : L.k === 'tower' ? 'its bow reaches ' + pc(P.watch.range) + ' further' : 'training takes ' + pc(P.keeper.food) + ' less food and time';
-    out.push([HICON.folk, (n > 1 ? tr + 's, ' + k + ' of ' + n + ': ' : tr + ': ') + (k ? F.join(', ') : 'nobody yet (one of the idle takes it up)'), k ? HUI.text : HUI.dim]);
-    out.push([HICON.folk, (k ? '' : 'with one: ') + what, k ? '#8ff5e6' : HUI.dim]);
+    out.push([HICON.folk, (n > 1 ? tr + 's, ' + k + ' of ' + n + ': ' : tr + ': ') + (k ? F.join(', ') : 'nobody yet'), k ? HUI.text : HUI.want]);
+    if (k) out.push([HICON.folk, what, '#8ff5e6']);   // (a post with nobody at it says that, and no more. One of the idle takes it up by themselves)
   }
   return out;
 }

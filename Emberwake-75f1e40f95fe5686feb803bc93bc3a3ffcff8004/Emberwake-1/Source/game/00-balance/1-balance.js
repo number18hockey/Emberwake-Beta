@@ -1082,6 +1082,7 @@ const BALANCE_CONFIG = {
     life: 330,   // how long a line stands in the news at the top left, in ticks (said again while it stands, it comes back to the top instead of standing twice)
     long: 900,   // the great hints (the tents to burn, a hall that could be answered now) stand this long there (15 s), the newest of them the last line to give way
     keep: 60,   // QUESTS, IMPORTANT keeps this many lines (deaths, gates, raids, strongholds), saved with the town
+    saved: 60,   // and this many of the chronicle's newest lines are saved too: a town opened again tells what happened last
     news: 12   // the war table's WORD ON THE ROAD keeps this many lines (it kept 8: a busy day pushed a raid off it)
   },
   //
@@ -1313,6 +1314,8 @@ const BALANCE_CONFIG = {
   touch: {
     min: 44,   // the least a thing a finger must hit measures each way, in CSS pixels of the phone's screen
     most: 6,   // WHICH? offers no more than this many things at once (the nearest the finger)
+    doubt: 5,   // a finger on a button that spends, or that cannot be taken back, with another button this near it (CSS pixels), is asked WHICH? before anything is done
+    why: 2400,   // a finger on a greyed button: its reason stands by it this long after the finger has gone (ms)
     thumbDead: 14,   // the ORDERS button: a thumb slid less than this far (in the menus' pixels) has chosen no order yet
     thumbTap: 20,   // ...and let go within this many ticks with no order chosen, it was a tap: the orders open to be touched
     bannerLow: .4   // (7.3) on a phone the big words stand under the cards, but no lower than this part of the way down the screen

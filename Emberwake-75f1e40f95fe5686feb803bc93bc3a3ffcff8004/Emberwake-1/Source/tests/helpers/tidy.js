@@ -1,0 +1,52 @@
+// what lies on what, on the screen as it is drawn now (and which words of it are broken in two): every line of words, every button and every plate of one frame is
+// noted with its box, and __tidy() says which of them are in each other's way. (tidy.py)
+//   __tidy()        -> [[what is wrong, the words, what they lie on, box, box], ...]
+//   __tidyPlates()  -> the plates of the screen on foot that lie across each other or across a thumb's button
+//   __tidyCut()     -> sentences that stop short: their first lines stand on the screen, and their last words nowhere on it.
+//                      [[the last line said, the words left out, the whole of it], ...]
+//   __tidyBits()    -> what is left of a sentence the plain style leaves unsaid: a line of it with no small letters in it (a
+//                      number, a word in capitals) is said, and the rest of it is not. [[the line said, the whole of it], ...]
+(() => {
+  const R = window.__T = { on: false, T: [], B: [], P: [], H: [], C: [], L: [], W: new Map(), X: new Map(), own: 0, n: 0, c: null, k: 1 };
+  const box = (c, x, y, w, h) => { const m = c.getTransform(), k = R.k; return [(m.a * x + m.e) / k, (m.d * y + m.f) / k, w * m.a / k, h * m.d / k]; };
+  const txt = (c, s, x, y, col, sc) => { s = String(s); if (!s.trim() || c.globalAlpha < .06) return; if (HIT_CLIP && c === R.c) { const q = box(c, x, y, 1, 7); if (q[1] + q[3] <= HIT_CLIP.y0 || q[1] >= HIT_CLIP.y1) { R.C.push(s); return; } } if (textHushed(s, col)) { R.H.push(s); return; } R.T.push({ s, q: box(c, x, y, textW(s) * (sc || 1) - 1, 7 * (sc || 1)), own: R.own, n: R.n++, c: !!HIT_CLIP }); };
+  for (const n of ['drawText', 'textS', 'textO']) { const f0 = window[n]; window[n] = function (...a) { if (R.on && a[0] === R.c) txt(a[0], a[1], a[2], a[3], a[4], a[5]); return f0.apply(this, a); }; }
+  const w0 = wrapText; window.wrapText = function (...a) { const L = w0.apply(this, a); if (L.length > 1) for (const l of L) R.W.set(l, L); if (R.on && L.length > 1) R.L.push(L); if (R.on && L.join(' ') !== String(a[0]).split('\n').join(' ')) for (const l of L) R.X.set(l, String(a[0])); return L; };
+  const p0 = hPlate; window.hPlate = function (c, x, y, w, h, st, ...r) { if (R.on && c === R.c) R.P.push({ q: box(c, x, y, w, h), st: st || 'card', n: R.n++ }); return p0.call(this, c, x, y, w, h, st, ...r); };
+  const b0 = hBtn; window.hBtn = function (c, x, y, w, h, lab, ...r) { if (!R.on || c !== R.c) return b0.call(this, c, x, y, w, h, lab, ...r); const was = R.own; R.own = ++R.n; R.B.push({ q: box(c, x, y, w, h), lab, own: R.own, n: R.n }); try { return b0.call(this, c, x, y, w, h, lab, ...r); } finally { R.own = was; } };
+  const cut = (a, b, m) => min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > m && min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) > m, inn = (a, b) => a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[0] + a[2] <= b[0] + b[2] + 1 && a[1] + a[3] <= b[1] + b[3] + 1, r = q => q.map(v => round(v));
+  const frame = () => { R.X.clear(); R.C = []; R.L = []; R.T = []; R.H = []; R.B = []; R.P = []; R.n = 1; R.own = 0; R.k = VS.ui; const d0 = drawUI; window.drawUI = function (c) { R.c = c; R.on = true; try { return d0.apply(this, arguments); } finally { R.on = false; } }; try { render(1); } finally { window.drawUI = d0; } };
+  // the box of whatever a press reaches a little outside what is drawn; and a list that scrolls is cut at its frame: words
+  // past the foot of the screen are such a list's next lines, not a fault
+  window.__tidy = () => {
+    frame(); const uw = VS.uw, uh = VS.uh, out = [], float = UI.open === 'wartable' && HWT.tab === 'table' && HWT.sel ? R.P.filter(p => p.st === 'card').slice(-1) : [], late = R.P.filter(p => p.st === 'panel' || p.st === 'tip' || float.includes(p)), thumbs = touchRects(), under = (a, b) => late.some(p => p.n > a.n && p.n < b.n && cut(p.q, a.q, 0));
+    let T = R.T.filter(t => { for (const p of late) if (p.n > t.n && cut(t.q, p.q, .5)) { if (!inn(t.q, p.q) && p.st === 'panel') out.push(['cut by a panel', t.s, '', r(t.q), r(p.q)]); return false; } return true; }).filter(t => t.q[1] < uh && !/^\d$/.test(t.s));   // (one digit: a count on a button's corner)
+    for (const t of T) if (t.q[0] < 0 || t.q[0] + t.q[2] > uw + .5 || t.q[1] < 0) out.push(['words off the screen', t.s, '', r(t.q)]);
+    for (const t of T) if (/[^.]\.\.$/.test(t.s)) out.push(['words cut short', t.s, '', r(t.q)]);
+    for (const t of T) if (R.X.has(t.s)) out.push(['a word broken in two', t.s, R.X.get(t.s), r(t.q)]);
+    for (const t of T) if (t.q[3] * VS.ui * VS.css < 4) out.push(['words too small to read', t.s, '', r(t.q)]);   // (under four of the screen's own dots high)
+    for (const b of R.B) if (b.q[0] < 0 || b.q[0] + b.q[2] > uw + .5) out.push(['a button off the screen', b.lab, '', r(b.q)]);
+    for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j]; if (!(a.s === b.s && abs(a.q[0] - b.q[0]) < 2) && cut(a.q, b.q, 1.2)) out.push(['words on words', a.s, b.s, r(a.q), r(b.q)]); }
+    for (const t of T) for (const b of R.B) if (t.own !== b.own && cut(t.q, b.q, 1.2) && !under(b, t) && !under(t, b)) out.push(['words on a button', t.s, b.lab, r(t.q), r(b.q)]);
+    for (let i = 0; i < R.B.length; i++) for (let j = i + 1; j < R.B.length; j++) if (cut(R.B[i].q, R.B[j].q, 1.2) && !under(R.B[i], R.B[j])) out.push(['a button on a button', R.B[i].lab, R.B[j].lab, r(R.B[i].q), r(R.B[j].q)]);
+    for (const t of T) { let m = null; for (const p of R.P) if (p.n < t.n && !under(p, t) && t.q[0] >= p.q[0] - .5 && t.q[0] < p.q[0] + p.q[2] && t.q[1] >= p.q[1] - 4 && t.q[1] < p.q[1] + p.q[3] && (!m || p.q[2] * p.q[3] < m.q[2] * m.q[3])) m = p; if (m && t.q[0] + t.q[2] > m.q[0] + m.q[2] + .5) out.push(['words past their plate', t.s, m.st, r(t.q), r(m.q)]); }
+    for (const p of late) if (p.st === 'panel') for (const t of T) if (t.n > p.n && t.q[0] >= p.q[0] && t.q[0] + t.q[2] <= p.q[0] + p.q[2] && t.q[1] >= p.q[1] && t.q[1] + t.q[3] > p.q[1] + p.q[3] - 1 && !t.c && !under(p, t)) out.push(['words over the foot of the page', t.s, '', r(t.q), r(p.q)]);
+    for (const q of thumbs) { for (const t of T) if (cut(t.q, q, 2)) out.push(["words under a thumb's button", t.s, '', r(t.q), r(q)]); for (const b of R.B) if (cut(b.q, q, 2)) out.push(["a button under a thumb's button", b.lab, '', r(b.q), r(q)]); }
+    const seen = new Set(); return out.filter(o => { const k = o.slice(0, 3).join('|'); if (seen.has(k)) return false; seen.add(k); return true; });
+  };
+  window.__tidyBits = () => { frame(); const H = new Set(R.H), out = []; for (const t of R.T) { const L = R.W.get(t.s); if (L && L.some(l => l !== t.s && H.has(l))) out.push([t.s, L.join(' / ')]); } return out; };
+  // (its last words, as they are said: a sentence measured at one width and drawn at another has other lines, and the same
+  // words. One at the foot of a list that scrolls goes on under it)
+  window.__tidyCut = () => {
+    frame(); const all = ' ' + [...R.T.map(t => t.s), ...R.H, ...R.C].join(' ') + ' ', said = new Map(R.T.map(t => [t.s, t])), out = [];
+    const lists = [...KIT.scrollers.map(b => [b.x, b.y, b.w, b.h]), ...R.P.filter(p => p.st === 'inset').map(p => p.q)], under = q => lists.some(b => cut(q, [b[0], b[1] + b[3] - 26, b[2], 30], 0));   // (the chronicle's last line leaves room for its count)
+    for (const L of R.L) { const n = L.findIndex(l => !said.has(l)), end = L.join(' ').split(' ').slice(-2).join(' '); if (n > 0 && !all.includes(' ' + end) && !R.H.includes(L[n]) && !under(said.get(L[n - 1]).q)) out.push([L[n - 1], L.slice(n).join(' '), L.join(' '), r(said.get(L[n - 1]).q)]); }
+    return out;
+  };
+  window.__tidyPlates = () => {
+    frame(); const L = R.P.filter(p => p.st === 'hud' || p.st === 'glass' || p.st === 'panel'), out = []; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (cut(L[i].q, L[j].q, 1.2) && !inn(L[j].q, L[i].q)) out.push([r(L[i].q), r(L[j].q)]);
+    for (const q of touchRects()) for (const p of L) if (cut(p.q, q, 2)) out.push(['thumb', r(q), r(p.q)]);
+    return { n: L.length, out };
+  };
+  return 1;
+})()

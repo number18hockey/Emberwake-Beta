@@ -3,7 +3,8 @@
 //  go for you alone against it (●○○ GOOD, ●●○ FAIR, ●●● HARD, and ●●● in red, blinking, HOPELESS). It shows over
 //  the foe under the pointer (in a fight too, where the tooltip does not), over the one you are locked with (the last
 //  you struck, or that struck you, for a few seconds) and over the first of each kind you see.
-//  A kind's page in the bestiary is written the first time it is truly in view: its feet inside the screen, not a step
+//  A kind's page in the bestiary (kept, though the book has not been opened since the witchcraft went: 28-witch.js
+//  HSPELL_ON; its word then goes by A FOE NOT MET BEFORE) is written the first time it is truly in view: its feet inside the screen, not a step
 //  beyond the edge where the view still draws it out of sight; and its word names the threat of the fight it brings:
 //  'outlaw scout: HARD for you (3 of them)'. Outlaws, and a rival warden's men, have pages of their own (they were
 //  met and never written: the day-1 scouts brought a page for husks seen at a ruin beside them).
@@ -70,7 +71,7 @@ function hKnowSight() {
     if (!u.onScreen || u.dead || u.gone || u.team === 0) continue; const bk = hBestKey(u); if (!bk || W.seen[bk] || !hInView(u)) continue;
     W.seen[bk] = [1, 0]; G.dirty = true; F.push({ u, t });
     const L = hBandOf(u), n = L.length, tag = hFieldOdds(hBandPow(L), c.x, c.y, HODDS().near, false).tag;
-    hToast('THE BESTIARY: A NEW PAGE', hFoeName(u) + ': ' + tag + ' for you' + (n > 1 ? ' (' + n + ' of them)' : ''), '#c58cf2', HWIC.best, { keep: 1 });
+    hToast(HSPELL_ON ? 'THE BESTIARY: A NEW PAGE' : 'A FOE NOT MET BEFORE', hFoeName(u) + ': ' + tag + ' for you' + (n > 1 ? ' (' + n + ' of them)' : ''), '#c58cf2', HWIC.best, { keep: 1 });
   }
 }
 

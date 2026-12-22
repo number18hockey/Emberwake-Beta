@@ -36,7 +36,7 @@ t.check('every place says what taking it gives', all(r[6] and (r[6].startswith('
 castle = t.js("(() => { for (const s of HC.sites) { const K = s.kind !== 'grove' && s.kind !== 'hold' && hCastleOf(s); if (K && hSiteHeld(s).length && !(HS.land[s.id] || {}).own) return hTakeWords(s); } return null; })()")
 t.check("a castle's words say whether taking it stops the raids on that road, and what it lights", castle is None or ('waystone' in castle and ('stop raids' in castle or 'NOT stop raids' in castle)), castle)
 hold = t.js("(() => { const rv = HS.rivals[0], s = HC.sites[rv.site]; return [hRivalComes(rv), hStrWord(rv), hRivalSize(rv), hTableWords(s, HC.regs[s.reg], true).map(l => l[0])]; })()")
-t.check("a rival's strength is given in numbers you can use: how many they come with, and a captain when they are many", hold[0].startswith('comes ') and 'strong' in hold[0] and hold[2][0] <= hold[2][1] and any(hold[0] in l for l in hold[3]), hold)
+t.check("a rival's strength is given in numbers you can use: how many they come with, and a captain when they are many", hold[0].startswith('comes ') and 'strong' in hold[0] and hold[2][0] <= hold[2][1] and any(hold[0].replace('comes ', 'come ') in l for l in hold[3]), hold)
 
 # ---------------- in the field: the tag over a band, and the approach line ----------------
 mid = t.js("hMid()"); walk = t.js("HPLAN.walk")
@@ -54,7 +54,7 @@ t.js('render(1); render(1)'); t.shot('hearth_odds_tag.png')
 t.js("for (const u of window.__band.units) u.gone = true; for (let i = 0; i < 20; i++) tick()")
 appr = t.js("""(() => { let best = null, bd = 1e9; for (const s of HC.sites) { if (s.kind === 'grove' || !hSiteHeld(s).length || (HS.land[s.id] || {}).own) continue; const d = Math.hypot(s.x - hMid(), s.y - HPLAN.walk); if (d < bd) { bd = d; best = s; } }
   if (!best) return null; const V = HSITE.live[best.id]; if (V) V.told = 0; const w = hApproachOdds(best); return [best.kind, w, hSiteCount(best), hSiteHeld(best).length]; })()""")
-t.check("a stronghold's approach line says who you bring and how it would go, with the chance", appr is not None and ' You bring ' in appr[1] and '%' in appr[1] and any(k in appr[1] for k in ('GOOD', 'FAIR', 'HARD', 'HOPELESS')), appr)
+t.check("a stronghold's approach line says who you bring and how it would go, with the chance", appr is not None and (' You bring ' in appr[1] or ' You come alone: ' in appr[1]) and '%' in appr[1] and any(k in appr[1] for k in ('GOOD', 'FAIR', 'HARD', 'HOPELESS')), appr)
 t.check('the scouting count counts everyone who will fight there, the reserve in the tents included', appr is not None and appr[2] >= appr[3] and appr[2] >= 1, appr and appr[2:])
 
 # ---------------- the raid banner ----------------

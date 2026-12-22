@@ -173,7 +173,14 @@ t.check("a bloomery: nothing it offers waits on its raising (the masterworks wen
 sm = t.js("""(() => { const L = HS.lots['3s'], M = HB.forge.make[0], n = hWorkers('3s'); return { ins: Object.keys(M.in).map(r => M.in[r] + ' ' + r), out: M.out, n, day: Math.round(hLotDay(L, Math.max(1, n))) }; })()""")
 want = "smelting is the bloomery's work: %s make 1 %s." % (' and '.join(sm['ins']), sm['out'])
 want2 = ('%d hands smelt about %d a day' % (sm['n'], sm['day'])) if sm['n'] > 1 else ('1 hand smelts about %d a day' % sm['day']) if sm['n'] == 1 else 'each hand would smelt about %d a day' % sm['day']
-t.check("FORGE says how smelting is done, from the bloomery's own recipe and day: '%s ... %s'" % (want, want2), want in text and want2 in text, [want, want2, text[-300:]])
+def forge_tip():
+    q = [q for q in t.tags() if q[0] == 'btn:open forge']
+    if not q: return ''
+    t.pg.mouse.move(q[0][1], q[0][2]); t.js("render(1); render(1)"); s = ' '.join(t.js("FRAME(null)")['tip']); t.pg.mouse.move(3, 3); t.js("render(1)"); return s
+
+
+tip = forge_tip()
+t.check("OPEN THE BLOOMERY, pointed at, says how smelting is done, from the bloomery's own recipe and day: '%s ... %s'" % (want, want2), want in tip and want2 in tip, [want, want2, tip])
 n = sweep('FORGE, a bloomery', t.js(LEDGER), R)
 F = t.js("FRAME(null)")
 greyed = t.js("(() => { const o = hArmsList().find(q => !q.lv && q.why); return o && [o.n, o.why]; })()")
@@ -249,7 +256,8 @@ shut()
 R = {'twice': [], 'bad': [], 'plain': [], 'needs': []}
 t.check("FORGE > ARMS at a blacksmith's forge", ledger('KeyF', 'forge', 'arms'))
 F, text = look("FORGE, a blacksmith's forge", t.js(LEDGER), R)
-t.check("and FORGE says how smelting is done there, and asks for no piece of the wild", 'dire fang' not in text and "smelting is the work of the blacksmith's forge" in text, text[:500])
+tip = forge_tip()
+t.check("and there too the button says how smelting is done; FORGE asks for no piece of the wild", 'dire fang' not in text and "smelting is the work of the blacksmith's forge" in tip, [tip, text[:500]])
 n = sweep("FORGE, a blacksmith's forge", t.js(LEDGER), R)
 report("FORGE with a blacksmith's forge", R, n)
 shut()

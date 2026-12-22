@@ -325,10 +325,19 @@ function hMorale(u) {
     u.flee = 200 + ((Math.random() * 160) | 0); u.tgt = null; if (u.st === 'wind') u.st = 'idle'; if (u.onRout) u.onRout(u);
   }
 }
+// a pack that has broken, or has let you go, runs from the nearest warden however far off they are: straight away, or along
+// what stands in its way (a brook, a cliff) where straight away there is nowhere to stand
+const HFLEE_A = [0, .6, -.6, 1.2, -1.2, 1.8, -1.8];
+function hFleeOff(u) {
+  let c = HU.cmd, bd = c ? hDist(u, c) : 1e9; if (hCoHost()) for (const P of hCoPeers()) { const d = hDist(u, P.cu); if (d < bd) { bd = d; c = P.cu; } }
+  if (!c) return null; const a0 = atan2(u.y - c.y, u.x - c.x), s = u.id & 1 ? 1 : -1, open = (a, r) => !hFree(u.x + cos(a) * r, u.y + sin(a) * r, 6, u.team), q = HFLEE_A.find(q => open(a0 + q * s, 45) && open(a0 + q * s, 90)), a = a0 + (q || 0) * s;
+  return [u.x + cos(a) * 90, u.y + sin(a) * 90];
+}
 // running: away from whoever is nearest, toward where their own are (the squad's home), until the nerve comes back
 function hFleeStep(u) {
-  u.flee--; u.pace = 1.12; const f = (HU.t + u.id) % 10 === 0 || !u.fleeTo ? hFoeNear(u, 130) : null, S = u.sq;
-  if ((HU.t + u.id) % 10 === 0 || !u.fleeTo) { const hx = S && S.home ? S.home[0] : u.x, hy = S && S.home ? S.home[1] : u.y; let ax = hx - u.x, ay = hy - u.y; const hd = hypot(ax, ay) || 1; ax /= hd; ay /= hd; if (f) { const d = hDist(u, f) || 1; ax += (u.x - f.x) / d * 1.4; ay += (u.y - f.y) / d * 1.4; } const n = hypot(ax, ay) || 1; u.fleeTo = [u.x + ax / n * 90, u.y + ay / n * 90]; u.fleeFoe = !!f; }
+  u.flee--; u.pace = 1.12; const S = u.sq, now = (HU.t + u.id) % 10 === 0 || !u.fleeTo, off = now && S && S.wb && (S.broke || S.wb.st === 'gone') ? hFleeOff(u) : null, f = now && !off ? hFoeNear(u, 130) : null;
+  if (off) { u.fleeTo = off; u.fleeFoe = false; }
+  else if (now) { const hx = S && S.home ? S.home[0] : u.x, hy = S && S.home ? S.home[1] : u.y; let ax = hx - u.x, ay = hy - u.y; const hd = hypot(ax, ay) || 1; ax /= hd; ay /= hd; if (f) { const d = hDist(u, f) || 1; ax += (u.x - f.x) / d * 1.4; ay += (u.y - f.y) / d * 1.4; } const n = hypot(ax, ay) || 1; u.fleeTo = [u.x + ax / n * 90, u.y + ay / n * 90]; u.fleeFoe = !!f; }
   hWalkTo(u, u.fleeTo[0], u.fleeTo[1], 1.12);
   if (u.flee <= 0) { if (u.fleeFoe && hFoeNear(u, 110)) u.flee = 90; else { u.mor = max(u.mor, 46); u.fleeTo = null; if (u.onRally) u.onRally(u); } }
 }

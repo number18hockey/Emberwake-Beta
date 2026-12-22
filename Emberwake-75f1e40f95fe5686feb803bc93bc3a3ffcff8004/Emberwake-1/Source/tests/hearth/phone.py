@@ -42,16 +42,17 @@ bad, errs = t.bad, t.errs[:]; t.b.close(); t.pw.stop()   # (one browser at a tim
 # ---------------------------------------------------------------- 7.2 and 7.3: a thumb's buttons, a finger's targets, the layout
 # the touch controls on the page that can be seen: [id, width, height] in CSS px
 SHOWN = "[...mobileControls.querySelectorAll('#movePad, .touchButton, .touchPill')].filter(e => e.getBoundingClientRect().width > 0).map(e => { const r = e.getBoundingClientRect(); return [e.id, Math.round(r.width), Math.round(r.height)]; })"
-# every named thing on the picture: does a finger anywhere in the 44 x 44 CSS px about its middle find it, either pressed
-# outright or among the things WHICH? offers there? [name, the points that find it, the points tried, what took the rest]
-SURVEY = """(() => { const m = touchReach(), out = [], d = (h, x, y) => Math.hypot(Math.max(h.x - x, 0, x - h.x - h.w), Math.max(h.y - y, 0, y - h.y - h.h));
-  HITS.forEach((h, i) => { if (!h.tag || h.slot) return; if (HITS.some((q, j) => j !== i && q.tag && touchOn(q, h) && q.w * q.h < h.w * h.h)) return;   // (a ground under other named things)
-    const cx = h.x + h.w / 2, cy = h.y + h.h / 2; let ok = 0, n = 0; const who = {};
-    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const x = cx + a * m * .49, y = cy + b * m * .49; if (x < 0 || y < 0 || x >= VS.uw || y >= VS.uh) continue; n++;
-      const C = touchReachOf(x, y); if (C.length >= 2) { if (C.slice().sort((p, q) => d(HITS[p], x, y) - d(HITS[q], x, y)).slice(0, BALANCE_CONFIG.touch.most).includes(i)) ok++; else who['(asked, without it)'] = (who['(asked, without it)'] | 0) + 1; continue; }
-      const j = hitFind(x, y); if (j === i) ok++; else { const s = j < 0 ? '(none)' : HITS[j].tag || '(untagged ' + Math.round(HITS[j].w) + 'x' + Math.round(HITS[j].h) + ')'; who[s] = (who[s] | 0) + 1; } }
-    out.push([h.tag, ok, n, who]); });
-  return out; })()"""
+# every named thing on the picture that a finger could mean, touched on its middle and at four places about it (a third of
+# the way to its edges; the presses are caught, so nothing comes of them): [name, how often it was itself pressed, how
+# often WHICH? was asked with it among the rows, how often neither, what was pressed or offered then]
+PRESSES = """(() => { const out = [], KEEP = HITS.slice(), M = [mouse.x, mouse.y, mouse.ux, mouse.uy]; let got = null;
+  KEEP.forEach((h, i) => { if (!h.tag || h.slot) return; if (KEEP.some((q, j) => j > i && q.tag && touchOn(q, h) && q.w * q.h < h.w * h.h)) return;   // (a ground under other named things)
+    let on = 0, ask = 0, no = 0; const who = [];
+    for (const [a, b] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) { const x = h.x + h.w / 2 + a * h.w * .33, y = h.y + h.h / 2 + b * h.h * .33; if (x < 0 || y < 0 || x >= VS.uw || y >= VS.uh) continue;
+      got = null; HITS = KEEP.map(q => ({ ...q, fn: () => { got = q; } })); mouse.ux = x; mouse.uy = y; mouse.x = x * VS.ui; mouse.y = y * VS.ui; uiMouseDown(0);
+      if (TPICK.list) { if (TPICK.list.some(q => q.tag === h.tag && q.x === h.x && q.y === h.y)) ask++; else { no++; who.push('asked: ' + TPICK.list.map(q => q.say)); } TPICK.list = null; } else if (got === h) on++; else { no++; who.push(got ? got.tag || 'a card' : 'nothing'); } }
+    out.push([h.tag, on, ask, no, who, TOUCH_FREE.test(h.tag)]); });
+  HITS = KEEP; [mouse.x, mouse.y, mouse.ux, mouse.uy] = M; return out; })()"""
 # where the big words stand, and the cards (anything that takes a press, but the world itself) they lie across
 BANNER = """(() => { const B = hBannerBox(VS.uw, VS.uh); if (!B) return null; const over = HITS.filter(h => !(h.w >= VS.uw && h.h >= VS.uh) && h.x < B[2] && h.x + h.w > B[0] && h.y < B[3] && h.y + h.h > B[1]).map(h => (h.tag || 'a card') + ' ' + [h.x, h.y, h.w, h.h].map(Math.round).join(','));
   return [B.slice(0, 4).map(Math.round), over, B[0] >= 0 && B[2] <= VS.uw && B[1] <= VS.uh * BALANCE_CONFIG.touch.bannerLow + 8]; })()"""
@@ -62,6 +63,7 @@ FOOT = """(() => { const _d = window.drawText; let fy = null; window.drawText = 
 STILL = """([k, dx, dy]) => { const c = HU.cmd, f = hCre(k, c.x + dx, c.y + dy, {}); f.brain = () => {}; f.calm = 0; f.lurk = f.sneak = 0; return f.id; }"""
 QUIET = "HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; TOWN.report = null; TOWN.repq = []; TOWN.ask = null"
 ORDS = "HARMY.q.map((q, i) => q.n ? HS.sq[i].o : '').filter(Boolean)"   # (the order each squad with soldiers stands under)
+BUDGET_WHY = 2400   # (BALANCE_CONFIG.touch.why)
 WHEEL = "HARMY.wheel ? [!!HARMY.wheel.thumb, !!HARMY.wheel.tap] : null"
 
 
@@ -129,29 +131,59 @@ def thumbs(size, P):
     t.js("HS.gear.pots = 2; HS.witch.ess = 60"); s = shown(); M = t.js("BALANCE_CONFIG.touch.min")
     small = {k: v for k, v in s.items() if min(v) < M}
     t.check(P + 'every touch control on the page is at least %d x %d CSS px (%d of them)' % (M, M, len(s)), len(s) >= 10 and not small, [small, s])
-    L = t.js(SURVEY); short = [q for q in L if q[1] < q[2]]
-    t.check(P + 'every named thing on foot answers a finger anywhere in the %d x %d CSS px about its middle, pressed outright or offered by WHICH? (%d things)' % (M, M, len(L)), len(L) >= 15 and not short, short[:5])
+    # a finger on a thing presses that thing: outright where it only shows or chooses (or can be put back), or else, where
+    # it costs something and another stands close by, by way of WHICH?
+    def presses(where, least, thumbs=()):
+        L = t.js(PRESSES); lost = [q for q in L if q[3] and q[0] not in thumbs]; nosy = [q for q in L if q[2] and q[5]]
+        t.check(P + '%s: a finger on any named thing presses it (%d of them), and what only shows or chooses is never asked about' % (where, len(L)), len(L) >= least and not lost and not nosy, [lost[:4], nosy[:4]])
+    presses('on foot', 15)
     t.shot('phone_foot_%s.png' % P.split(':')[0].replace(' ', '_'))
-
-    # WHICH?: between close-set things the game asks, in rows a finger can hit, and the day waits for the answer (two
-    # stores side by side on the bar at the top, WOOD and STONE: each opens the town's STORES. There are no day speeds)
+    for tab, sec, least in (('town', 'stores', 15), ('town', 'people', 15), ('army', 'soldiers', 25), ('upgrades', '', 10), ('quests', 'now', 8), ('build', '', 15)):
+        t.js("(() => { hLedger('%s', '%s' || undefined); if (UI.open !== 'town') hLedger('%s', '%s' || undefined); })()" % (tab, sec, tab, sec)); t.look()
+        presses('the ledger, %s' % ' > '.join(q.upper() for q in (tab, sec) if q), least)
+    # two stores side by side on the bar at the top: each opens the town's STORES, and there is nothing to ask
     t.js("closeUI()"); t.look(); sp = {q[0]: q for q in t.tags() if q[0] in ('btn:stock wood', 'btn:stock stone')}
     x, y = (sp['btn:stock wood'][1] + sp['btn:stock stone'][1]) / 2, sp['btn:stock wood'][2]
-    t.pg.touchscreen.tap(x, y); t.look(); L = t.js("TPICK.list && TPICK.list.map(q => q.say)")
-    t.check(P + 'a finger between two stores on the bar is asked WHICH?, each offered by name', bool(L) and 'WOOD' in L and 'STONE' in L, L)
+    t.pg.touchscreen.tap(x, y); t.look(); on = t.js("[UI.open, HLED.tab, HLED.sec.town || '', !!TPICK.list]")
+    t.check(P + 'a finger between two stores on the bar opens the town\'s STORES at once', on == ['town', 'town', 'stores', False], on)
+
+    # WHICH?: before what cannot be taken back. On ARMY > SOLDIERS each row ends in III (their squad) and OUT (sent home for
+    # good), a hair apart: on OUT, that near to III, the game asks, in rows a finger can hit, and the day waits for the answer
+    t.js("hLedger('army', 'soldiers'); if (UI.open !== 'town') hLedger('army', 'soldiers')"); t.look()
+    t.js("QUIET0 = [HS.army.length, HS.army.map(a => a.sq).join()]")
+    at = t.js("""(() => { const r = cv.getBoundingClientRect(), k = r.width / cv.width * VS.ui, o = HITS.filter(h => h.tag === 'btn:OUT')[1], e = HITS.filter(h => h.tag === 'btn:III')[1]; return [r.left + (o.x + 1.2) * k, r.top + (o.y + o.h / 2) * k, r.left + (e.x + e.w * .3) * k, o.say]; })()""")
+    who = at[3].split()[1]
+    t.pg.touchscreen.tap(at[0], at[1]); t.look(); L = t.js("TPICK.list && TPICK.list.map(q => q.say)")
+    t.check(P + 'a finger on the edge of OUT, a hair from III, is asked WHICH?, each row saying what it would do and to whom', bool(L) and 'SEND %s HOME' % who in L and '%s TO SQUAD III' % who in L, [who, L])
     rows = t.js("(() => { const k = VS.ui * VS.css; return HITS.filter(h => /^btn:which /.test(h.tag) && h.tag !== 'btn:which none').map(h => [h.tag, Math.round(h.w * k), Math.round(h.h * k)]); })()")
     t.check(P + 'each of its rows is at least %d x %d CSS px' % (M, M), bool(rows) and all(q[1] >= M and q[2] >= M for q in rows), rows)
+    deaf = t.js("""(() => { const out = []; for (const h of HITS.filter(q => /^btn:which /.test(q.tag) && q.tag !== 'btn:which none')) for (const [a, b] of [[.5, .5], [.06, .1], [.94, .1], [.06, .9], [.94, .9]]) { const i = hitFind(h.x + h.w * a, h.y + h.h * b); if (HITS[i] !== h) out.push([h.tag, a, b, HITS[i] && (HITS[i].tag || 'a card')]); } return out; })()""")
+    t.check(P + 'and a finger anywhere on a row finds that row, whatever lies on the page under it', not deaf, deaf[:4])
     t.shot('phone_which_%s.png' % P.split(':')[0].replace(' ', '_'))
     def clock(ms):   # (how far the day goes in so many ms of the game's own loop, which the tests otherwise turn by hand)
         c0 = t.js("G.clock"); t.js("G.manual = false"); t.pg.wait_for_timeout(ms); t.js("G.manual = true"); return t.js("G.clock") - c0
     d = clock(700)
     t.check(P + 'the day waits while it asks', t.js("hearthSpeed()") == 0 and abs(d) < 1e-9 and t.js("!!TPICK.list"), [d, t.js("hearthSpeed()")])
-    ok = t.which(x, y, 'btn:stock stone'); on = t.js("[UI.open, HLED.tab, HLED.sec.town || '']"); gone = not t.js("!!TPICK.list")
-    t.js("closeUI()"); d = clock(700)
-    t.check(P + 'a finger on STONE opens the town\'s STORES and the question is gone; that shut, the day goes on', ok and on == ['town', 'town', 'stores'] and gone and d > 0, [ok, on, gone, d])
-    t.pg.touchscreen.tap(x, y); t.look(); vw = t.js("innerWidth"); vh = t.js("innerHeight")
-    t.pg.touchscreen.tap(vw / 2, vh * .45); t.look()
-    t.check(P + 'a finger off the card asks for none of them, and nothing is pressed', not t.js("!!TPICK.list") and not t.js("UI.open"), [t.js("!!TPICK.list"), t.js("UI.open")])
+    vw = t.js("innerWidth"); vh = t.js("innerHeight"); t.pg.touchscreen.tap(vw / 2, vh - 8); t.look()
+    t.check(P + 'a finger off the card asks for none of them, and nothing is done', not t.js("!!TPICK.list") and t.js("HS.army.length === QUIET0[0] && HS.army.map(a => a.sq).join() === QUIET0[1]"), [t.js("!!TPICK.list"), t.js("HS.army.map(a => [a.n, a.sq])")])
+    t.pg.touchscreen.tap(at[0], at[1]); t.look(); ok = t.which(at[0], at[1], 'btn:III'); r = t.js("[HS.army.length === QUIET0[0], HS.army.find(a => a.n.toUpperCase() === '%s').sq, !!TPICK.list]" % who)
+    t.check(P + 'a finger on "%s TO SQUAD III" does that and no more, and the question is gone' % who, ok and r == [True, 2, False], [ok, r])
+    t.pg.touchscreen.tap(at[2], at[1]); t.look(); r = t.js("!!TPICK.list")
+    t.check(P + 'a finger on III itself, clear of OUT, is not asked', r is False, r)
+    t.pg.touchscreen.tap(at[0], at[1]); t.look(); ok = t.which(at[0], at[1], 'btn:OUT'); r = t.js("[QUIET0[0] - HS.army.length, HS.army.some(a => a.n.toUpperCase() === '%s')]" % who)
+    t.check(P + 'and a finger on "SEND %s HOME" sends that one home' % who, ok and r == [1, False], [ok, r])
+
+    # a greyed button: the finger's press is its own (never the live one's beside it), and it says why it is grey
+    t.js("HS.beasts = [{ n: 'Ash', k: 'hound', xp: 0, hp: 1, w: 0, tr: 0, role: 'pen', aw: 0, kl: 0 }]; HS.stock.food = 0; hLedger('army', 'beasts'); if (UI.open !== 'town') hLedger('army', 'beasts')"); t.look()
+    g = t.js("""(() => { const r = cv.getBoundingClientRect(), k = r.width / cv.width * VS.ui, h = HITS.find(q => q.tag === 'btn:HEEL'), o = HTIP.f === HITS && HTIP.off.find(q => h && Math.abs(q.y - h.y) < 3 && q.x >= h.x + h.w); return o ? [r.left + (o.x + 1.5) * k, r.top + (o.y + o.h / 2) * k, HS.beasts[0].role] : null; })()""")
+    if g: t.pg.touchscreen.tap(g[0], g[1]); t.look()
+    r = t.js("[HS.beasts[0].role, !!TPICK.list, HTIP.say && HTIP.say.why]")
+    t.check(P + 'a finger on the greyed TRAIN, a hair from HEEL, does nothing to the beast, and says why it is grey', bool(g) and r[0] == g[2] and not r[1] and bool(r[2]), [g, r])
+    t.shot('phone_grey_%s.png' % P.split(':')[0].replace(' ', '_'))
+    t.pg.wait_for_timeout(BUDGET_WHY + 150); t.look()
+    t.check(P + 'and the word goes again by itself', t.js("HTIP.say") is None, t.js("HTIP.say"))
+    t.js("closeUI()"); t.look(); d = clock(700)
+    t.check(P + 'with the ledger shut the day goes on', d > 0, d)
 
     # (7.4 on a phone) TEXT AND UI SIZE at LARGE: bigger, but never less room than the menus need
     n0 = t.js("[VS.uw, VS.uh]"); t.js("SETTINGS.uiSize = 'large'; resize()"); t.look(); n1 = t.js("[VS.uw, VS.uh]"); least = t.js("BALANCE_CONFIG.settings.least")
@@ -161,7 +193,7 @@ def thumbs(size, P):
     # (7.3) the ledger away from home: what it says of that stands below the list, over no row
     t.js("(() => { const c = HU.cmd, s = HC.sites.find(q => Math.hypot(q.x - c.x, q.y - c.y) > 1500); c.x = c.px = s.x + 120; c.y = c.py = s.y + 120; })()"); t.step(30); t.js(QUIET)
     ok = t.tap('LEDGER')
-    if t.js("HLED.tab") != 'build': t.tap('tab build')   # (the ledger opens where it was last left: at the stores, from WHICH? above)
+    if t.js("HLED.tab") != 'build': t.tap('tab build')   # (the ledger opens where it was last left: at the soldiers, from WHICH? above)
     r = t.js(FOOT)
     t.check(P + 'away from home, the ledger\'s BUILD says so under its list, across none of its rows', ok and r[0] is not None and r[1] is not None and r[1] <= r[0], r)
     t.shot('phone_away_%s.png' % P.split(':')[0].replace(' ', '_'))

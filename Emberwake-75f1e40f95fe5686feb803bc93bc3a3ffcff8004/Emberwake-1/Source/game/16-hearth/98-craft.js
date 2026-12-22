@@ -152,8 +152,8 @@ function hCraftRowBtns(key) {
   return out;
 }
 function hCraftRowLay(key, w) {
-  const nm = hCraftName(key), B = hCraftRowBtns(key), bw = B.reduce((a, b) => a + textW(b[0]) + 12 + 2, 0), side = textW(nm) + bw + 38 <= w, lines = wrapText(hCraftRowWords(key), w - 36);
-  return { nm, B, bw, side, lines, h: 3 + 9 + lines.length * 9 + (side ? 0 : 14) + 3 + (HS.craft.study === key ? 3 : 0) };   // (the one being worked out: room for its bar under the words)
+  const nm = hCraftName(key), B = hCraftRowBtns(key), bw = B.reduce((a, b) => a + textW(b[0]) + 12 + 2, 0), side = textW(nm) + bw + 38 <= w, lines = wrapText(hCraftRowWords(key), w - 36), top = side && textW(lines[0]) > w - bw - 40 ? 16 : 13;   // (top: where the words start: under the buttons beside the name, where the first line runs as far as they do)
+  return { nm, B, bw, side, lines, top, h: top - 1 + lines.length * 9 + (side ? 0 : 14) + 3 + (HS.craft.study === key ? 3 : 0) };   // (the one being worked out: room for its bar under the words)
 }
 const hCraftRowH = (key, w) => hCraftRowLay(key, w).h;
 function hCraftRow(c, x, y, w, h, key) {
@@ -161,7 +161,7 @@ function hCraftRow(c, x, y, w, h, key) {
   hRow(c, x, y, w, h, on ? 2 : 0);
   c.globalAlpha = .28; hThumb(c, hCraftPic(key), x + 2, y + 1, 26, min(h - 2, 21)); c.globalAlpha = 1; c.drawImage(HUI_IC.lock, x + 11, y + 6);
   textS(c, L.nm, x + 32, y + 3, on ? HUI.gold : HUI.text);
-  let ly = y + 13; for (const l of L.lines) { drawText(c, l, x + 32, ly, on ? HUI.gold : HUI.dim); ly += 9; }
+  let ly = y + L.top; for (const l of L.lines) { drawText(c, l, x + 32, ly, on ? HUI.gold : HUI.paper); ly += 9; }
   if (on) hBar(c, x + 32, y + h - 3, w - 38, 2, C.prog[key] || 0, HUI.gold);
   const tip = [[L.nm, HUI.gold, HUI_IC.lock], ...wrapText(hCraftFor(key), 200).map(l => [l, HUI.paper]), ['how its plan is learned:', HUI.dim], ...W.flatMap(q => wrapText('· ' + q.say + (q.of > 1 ? ' (' + hCraftCountWord(q) + ')' : ''), 200).map(l => [l, HUI.text])),
     ...wrapText('· a lost blueprint teaches it at once: out of a ruin, a barrow, an old mine or a stronghold' + (hMatHave('blueprint') ? ' (you carry ' + hMatHave('blueprint') + ')' : ''), 200).map(l => [l, HUI.text]), ...wrapText('· or the town works it out by the fire: ' + hCraftDaysWord(hCraftDays(key)), 200).map(l => [l, HUI.text])];

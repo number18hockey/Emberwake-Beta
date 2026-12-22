@@ -24,6 +24,31 @@ c = t.js("(() => { const r = cv.getBoundingClientRect(), k = r.width / cv.width 
 t.check('the squads\' rows stand clear of every touch control', len(c) >= 3 and all(q[1] for q in c), c)
 t.shot('hearth_touch_foot.png')
 
+# CLOSE on a panel, and MENU straight after it: the menu opens (a second Escape in that moment is dropped only on a keyboard)
+AT = "id => { const r = document.getElementById(id).getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; }"
+t.js("hLedger('build'); 0"); t.look(); a = t.pg.evaluate(AT, 'mobileClose'); t.pg.touchscreen.tap(*a); t.look(); was = t.js("UI.open || ''")
+b = t.pg.evaluate(AT, 'mobileMenu'); t.pg.touchscreen.tap(*b); t.look(); now = t.js("UI.open || ''")
+t.check('CLOSE, and MENU at once after it: the book shuts, and the menu opens', was == '' and now == 'pause', [was, now])
+t.js("closeUI(); 0"); t.look()
+
+# a finger on the town itself: it points at nothing until it comes down, so what it is on is asked at the touch, never
+# taken from where the last one was
+ON = """want => { const q = cv.getBoundingClientRect(), s = q.width / cv.width, out = []; for (const k in HS.lots) { const r = hLotRect(k), x = q.left + (r[0] + r[2] / 2 - TOWN.vl) * TOWN.z * s, y = q.top + (r[1] + r[3] * .6 - TOWN.vt) * TOWN.z * s; if (x < 8 || y < 8 || x > innerWidth - 8 || y > innerHeight - 8 || k === want) continue;
+  const h = HITS[hitFind((x - q.left) / s / VS.ui, (y - q.top) / s / VS.ui)]; if (document.elementFromPoint(x, y) === cv && h && h.fn === hWorldClick) out.push([k, x, y]); } return out; }"""
+t.js("mouse.x = mouse.y = -999; TOWN.sel = null"); t.look()
+a = t.pg.evaluate(ON, '')[0]; t.pg.touchscreen.tap(a[1], a[2]); r = [t.js("TOWN.sel")]; t.look()
+b = t.pg.evaluate(ON, a[0]); b = b and b[0]
+if b: t.pg.touchscreen.tap(b[1], b[2]); r.append(t.js("TOWN.sel")); t.look()
+t.check('the first touch on a building opens its card, and a touch on another then opens that one\'s', r == [a[0], b and b[0]], [a, b, r])
+g = t.js("""(() => { const q = cv.getBoundingClientRect(), s = q.width / cv.width; for (let y = innerHeight * .8; y > 60; y -= 14) for (let x = innerWidth * .3; x < innerWidth * .7; x += 14) { const ux = (x - q.left) / s / VS.ui, uy = (y - q.top) / s / VS.ui, h = HITS[hitFind(ux, uy)]; if (document.elementFromPoint(x, y) === cv && h && h.fn === hWorldClick && !hJobPlanAt(TOWN.vl + ux * VS.ui / TOWN.z, TOWN.vt + uy * VS.ui / TOWN.z)) return [x, y]; } })()""")
+t.pg.touchscreen.tap(*g); r = t.js("TOWN.sel"); t.look()
+t.check('and one on the open ground puts the card away', r is None, [g, r])
+AT = "([x, y]) => { const q = cv.getBoundingClientRect(), s = q.width / cv.width; return [q.left + (x - TOWN.vl) * TOWN.z * s, q.top + (y - TOWN.vt) * TOWN.z * s]; }"
+p = t.js("(() => { const u = HU.cmd; let at = null; for (const dy of [44, 36, 52, 28]) for (const dx of [0, 24, -24, 40, -40]) if (!at && hFree(u.x + dx, u.y + dy, 5, 0) === 0 && hypot(dx, dy) < 56 && !hJobPlanAt(u.x + dx, u.y + dy - 10)) at = [u.x + dx, u.y + dy]; const f = HS.folk.find(f => !f.out && !f.in) || HS.folk[0]; f.out = f.in = 0; f.x = f.px = at[0]; f.y = f.py = at[1]; window.__f = f; window.__talk = 0; const _t = hFolkTalk; hFolkTalk = function (q) { if (q === f) __talk++; return _t(q); }; return [f.x, f.y]; })()"); t.look()
+x, y = t.pg.evaluate(AT, [p[0] + 5, p[1] - 14]); t.pg.touchscreen.tap(x, y); r = t.js("__talk")
+t.check('a touch on (or a hair beside) one of your own, close by, is a word with them', r == 1, [p, [x, y], r])
+t.look()
+
 # the stick: every way, not only left and right
 x0 = t.js("[HU.cmd.x, HU.cmd.y]")
 t.js("stickPointer = 99; TSTICK[0] = .7; TSTICK[1] = .7"); t.step(60); t.js("stickPointer = null; TSTICK[0] = TSTICK[1] = 0"); t.step(5)

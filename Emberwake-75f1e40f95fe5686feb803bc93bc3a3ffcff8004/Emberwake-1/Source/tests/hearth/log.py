@@ -132,11 +132,18 @@ t.key('KeyJ'); t.step(2); t.js("closeUI(); 0")
 
 # ---------------- kept across a save; an old save without them ----------------
 n0 = t.js("HS.imp.length")
-t.js("G.dirty = true; saveWorld(true)"); t.pg.wait_for_timeout(800); t.reload(); t.step(3)
+t.js("hLog('A line said three times.', '#c9cdd8'); hLog('A line said three times.', '#c9cdd8'); hLog('A line said three times.', '#c9cdd8'); 0")
+most = t.js("BALANCE_CONFIG.log.saved | 0")
+t.js("G.dirty = true; saveWorld(true)"); L0 = t.js("TOWN.log.map(e => [e.d, e.h, e.text, Math.max(1, e.n | 0)])"); t.pg.wait_for_timeout(800); t.reload(); t.step(3)
+L1 = t.js("TOWN.log.map(e => [e.d, e.h, e.text, e.n | 0])"); at = [i for i in range(len(L1)) if L1[i][2] == 'A line said three times.']
+t.check('the chronicle is kept across a save and a reload: its newest lines, in their order, each under its day and hour, a line said more than once still counted', len(L0) >= 8 and len(at) == 1 and L1[at[0]][3] == 3 and L1[at[0]:][:most - at[0]] == L0[[q[2] for q in L0].index('A line said three times.'):][:most - at[0]] and most >= 40, [len(L0), len(L1), at, L1[:4], L0[:4]])
 r = t.js("[HS.imp.length, HS.imp.some(e => e.text === 'The east gate is down!'), HS.imp.every(e => e.d >= 1 && typeof e.h === 'string')]")
 t.check('IMPORTANT is kept across a save and a reload', r[0] == n0 and r[1] and r[2], [n0, r])
 r = t.js("(() => { const d = hearthSave(); delete d.imp; hearthLoad(JSON.parse(JSON.stringify(d))); return [Array.isArray(HS.imp), HS.imp.length, HS.news.length]; })()")
 t.check('a town saved before IMPORTANT loads with none in it', r[0] and r[1] == 0, r)
+r = t.js("""(() => { if (typeof hLogLoad !== 'function') return null; const was = TOWN.log, out = []; for (const d of [undefined, null, 7, 'x', {}, [], [1, null, 'x', [], [2], [2, 'dusk'], [2, 'dusk', 7], [NaN, 5, 'a line', 9, 'x'], [3, 'a very long hour indeed', 'b'.repeat(900), 'c'.repeat(90), 1e9]]]) { hLogLoad(d); out.push(TOWN.log.map(e => [e.d, e.h, e.text.length, String(e.col).length, e.n | 0])); }
+  hLogLoad(Array.from({ length: 500 }, (_, i) => [1, 'dusk', 'line ' + i, '#fff', 1])); out.push(TOWN.log.length); render(1); TOWN.log = was; return out; })()""")
+t.check('a save from before the chronicle was kept loads with it empty, and junk in one is passed over', bool(r) and all(q == [] for q in r[:6]) and r[6] == [[1, '5', 6, 0, 1], [3, 'a very long ', 600, 9, r[6][1][4]]] and r[7] <= most, r)
 
 # ---------------- (8.13) each line stamped with the hour it was written, through a whole day ----------------
 # (a line written every 1500 ticks for a day of the clock, as it turns; what the clock said as each was written is kept

@@ -217,7 +217,7 @@ function hFindLines(pre, L, w, most) {
 // the rows, laid out: their lines and heights, so a list can be scrolled a row at a time
 function hFindRows(w) {
   const most = BALANCE_CONFIG.finds.lines;
-  return Object.keys(HREAG).filter(k => hFindHeld(k) && !hReagDead(k)).map(k => { const F = hFindFrom(k), U = hFindFor(k), a = F.length ? hFindLines('from ', F, w, most) : { L: [], all: true }, b = U.length ? hFindLines('for ', U, w, most) : { L: ['keep it: the council will want it'], all: true };
+  return Object.keys(HREAG).filter(k => hFindHeld(k) && !hReagDead(k)).map(k => { const F = hFindFrom(k), U = hFindFor(k), a = F.length && !textHushed('from', HUI.dim) ? hFindLines('from ', F, w, most) : { L: [], all: true }, b = U.length ? hFindLines('for ', U, w, most) : { L: ['keep it: the council will want it'], all: true };
     return { k, F, U, a, b, h: 13 + (a.L.length + b.L.length) * 9 }; });
 }
 // how far down a list of rows (each with its h) can go and still fill a room: the first row of the last roomful
@@ -240,7 +240,8 @@ function hLedFinds(c, x, y, w, h) {
     hMatGem(c, x + 4, ly + 1, k, !n); drawText(c, HREAG[k].n.toLowerCase(), x + 14, ly, n ? HUI.text : HUI.mute); drawText(c, s, x + lw - 3 - textW(s), ly, n ? HUI.gold : HUI.mute);
     for (const l of q.a.L) { drawText(c, l, x + 14, yy, HUI.dim); yy += 9; } for (const l of q.b.L) { drawText(c, l, x + 14, yy, q.U.length ? HUI.paper : HUI.mute); yy += 9; }
     hit(x, ly - 1, lw, q.h - 2, () => { }, false, 'row:find ' + k);
-    if (inR(x, ly - 1, lw, q.h - 2)) TOWN.tip = [[HREAG[k].n, HREAG[k].col], ...wrapText(HREAG[k].d, 210).map(l => [l, HUI.paper]), ...(q.a.all ? [] : wrapText('from ' + hNameList(q.F), 210).map(l => [l, HUI.dim])), ...(q.b.all ? [] : wrapText('for ' + hNameList(q.U), 210).map(l => [l, HUI.dim])), ...hSatNowTip(k, 210)];   // (9.11: what it is for now: 88-satchel.js)
+    // (kept plain, the row leaves out where a find comes from: that is what the pointer tells)
+    if (inR(x, ly - 1, lw, q.h - 2)) TOWN.tip = q.F.length && !q.a.L.length ? [['from ' + hNameList(q.F), HUI.paper, null, 1]] : [[HREAG[k].n, HREAG[k].col], ...wrapText(HREAG[k].d, 210).map(l => [l, HUI.paper]), ...(q.a.all ? [] : wrapText('from ' + hNameList(q.F), 210).map(l => [l, HUI.dim])), ...(q.b.all ? [] : wrapText('for ' + hNameList(q.U), 210).map(l => [l, HUI.dim])), ...hSatNowTip(k, 210)];   // (9.11: what it is for now: 88-satchel.js)
     ly += q.h;
   }
   if (!R.length) { drawText(c, 'nothing found yet', x + 2, ly, HUI.mute); ly += 12; }
@@ -266,7 +267,7 @@ function hWorkRow(c, x, y, w, q) {
   let ly = y + 2 + q.nh; hPriceDraw(c, q.pl, x + 4, ly); ly += q.pl.length * 9; q.yl.forEach((l, j) => drawText(c, l, x + 4, ly + j * 9, HUI.bad));
   const tip = [[N.n, q.made ? HUI.good : HUI.gold, HICON.relics], ...wrapText(d, 210).map(l => [l, HUI.paper]), [q.made ? 'made on day ' + S.mat.made[id] : 'needs ' + hReagStr(D.rg) + ', and from the store ' + hCostWords(q.cc), q.made ? HUI.good : HUI.dim]];
   if (q.made) c.drawImage(HUI_IC.tick, x + w - 14, y + 3);
-  else hBtn(c, x + w - q.bw - 3, y + 2, q.bw, 12, 'MAKE', () => hWorkMake(id), { off: !!q.why, main: !q.why, why: q.why, tag: 'btn:work ' + id, cost: q.cc, tip });
+  else hBtn(c, x + w - q.bw - 3, y + 2, q.bw, 12, 'MAKE', () => hWorkMake(id), { off: !!q.why, main: !q.why, why: q.why, tag: 'btn:work ' + id, say: 'MAKE ' + N.n, cost: q.cc, tip });
   if (inR(x, y, w - q.bw - 4, h)) { TOWN.tip = q.why && !q.made ? [...tip, [q.why, HUI.bad]] : tip; if (!q.made) hNeedOn(q.cc); }
 }
 

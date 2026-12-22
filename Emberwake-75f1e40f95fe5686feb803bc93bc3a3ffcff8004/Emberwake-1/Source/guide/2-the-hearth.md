@@ -43,7 +43,7 @@ Nothing is written over the world: no tips over things, no keys to press, no new
 - **Prices.** Point at anything with a price, in a card or the ledger, and each store it would take from is ringed along the top bar with how much it would take: green where there is enough, red where there is not.
 - **Whole numbers.** The store keeps fractions as the yards bring things in, but you are shown whole numbers, and the number on the top bar is what you can spend: 30 wood shown pays a price of 30. What you carry is in whole things; the store takes only whole things from your pack, and a gain of less than one makes no pop.
 - **Stone and iron.** Stone is a sandy block with a crack through it; iron is a blue bar.
-- **Quest popups** are off unless you turn them on in **SETTINGS**. Then the task at hand shows at the top left, and word of things done in the middle.
+- **Quest popups** are off unless you turn them on in **SETTINGS**. Then the task at hand shows at the top left, and word of things done in the middle. What this guide calls the feed, the news or a banner is theirs: with them off, the same words are not put on the screen but kept in the **CHRONICLE** (**J**), newest first. The town keeps its last sixty lines with it when you close the game.
 
 ### Settings
 
@@ -294,14 +294,14 @@ A workshop takes what it works straight from the store as it goes, as long as it
 ![The wood's tooltip: what the store holds, each part of a day's flow, and the net](pictures/hearth_flow_tip.jpg)
 
 - **The flow of each kind.** Point at wood or food in the top bar, or at its row on the stores page: how much of how much the store holds, then every part of a day's flow, biggest first (*+110 woodcutters' camp*, *-13 the fire*, *-12 the gate*, *-56 21 mouths*), and the net (*net +86 a day, as things stand*). The net is what the store really does over a day, give or take a tenth. Food always has a rate, with the mouths beside it.
-- **Runs out, said a day ahead.** When wood or food will run out within about a day and a half, the feed says when and what eats it (*Wood runs out tomorrow night: the fire 19 a day, the gate 17*, *Food runs out tomorrow: 21 mouths 148 a day*) and what would mend it (*Help: another FIELD (10 wood), or buy food in the realm (R)*). The forecast walks the clock: the yards and fields bring in nothing after dusk, while the fire and the mouths go on eating. The chip in the top bar turns red, and **WORTH DOING NOW** carries the same line. It is said again at most once a quarter of a day, and the same words not for twice that.
+- **Runs out, said a day ahead.** When wood or food will run out within about a day and a half, the feed says when and what eats it (*Wood runs out tomorrow night: the fire takes 19 a day, the gate 17*, *Food runs out tomorrow: 21 mouths take 148 a day*) and what would mend it (*What would help: another FIELD (10 wood), or buy food in the realm (R)*). The forecast walks the clock: the yards and fields bring in nothing after dusk, while the fire and the mouths go on eating. The chip in the top bar turns red, and **WORTH DOING NOW** carries the same line. It is said again at most once a quarter of a day, and the same words not for twice that.
 - **The fire's night.** At dusk, if the store cannot feed the fire till dawn: *The store can't feed the fire tonight: 9 wood, and it wants 14 before dawn.*
 - **A price that would leave the fire short.** After dusk, a price whose wood would leave the store short of what the fire needs by morning shows that wood in amber; point at it for *LEAVES 5 WOOD* and what the fire needs. Pay it all the same and the feed says it once more.
 - **Hungry.** With nothing to eat your people work at half their pace (the fields go on as they were), and after a while one may leave to find food elsewhere.
 - **The full store.** Home with a pack and the store full, the feed says so with the store's size and where more room comes from (*The store is full (440 of each): raise the barn to a storehouse (+600)*), and not again for a fifth of a day. The tooltip of a full kind says the same.
 - **The morning card.** When the night brought more than the usual (the town's new tier, a deed, the fire's light reaching something, a raid, squads home, the realm's carts), the first look after dawn brings a **MORNING** card. It has a line for each kind of goods, saying how much the store gained or lost overnight and where each part came from: *Overnight: +80 wood (hamlet +40, the light +24, five souls +20, the fire -4)*. The parts add up to what the top bar shows. A night of nothing but the fire, meals and the day's work brings no card.
 - **Who brought it.** One of your people putting a load in the store is named over them with where it came from (*Rosa +6 food from the field*); your own load is *You brought home 6 wood.*
-- **Bundles you can see.** A woodcutter fells a tree, comes back to the camp and carries a bundle of five or six logs to the store; from a camp of two, one comes in about every ten to twelve seconds, each with a pop over the one who puts it down, naming them and the yard. Two hands share what the yard has made between them.
+- **Bundles you can see.** A woodcutter fells a tree, comes back to the camp and carries a bundle of five or six logs to the store; from a camp of two, one comes in about every quarter of a minute, each with a pop over the one who puts it down, naming them and the yard. Two hands share what the yard has made between them.
 - **While you were out.** Away past the town's land for a while (about a twelfth of a day), the feed says what the yards brought in when you come home: *While you were out: the woodcutters' camp brought in 31 wood.*
 - **Wood near home.** A couple of logs and a stone always lie within about 400 px of the town's edge. Taken to the last piece, by day more come down or show through on open grass there; they are kept with the town. A log taken near home lies there again in a day and a half (the far woods: three days).
 - **The land's own ways.** Every world has three traits. Once the fire is lit the feed says them, and what any of them does to the town (*This land is CRAGGED, BARREN, STORM-WRACKED. BARREN: little grows here: fields matter*). They stand on the hearth's card as **LAND**, and pointing at the row (or at the fire in the top bar) says what each does: on a **barren** world berries give half; in **old growth** a log gives one more; on a **bountiful** one berries give half again.
@@ -573,17 +573,17 @@ They make your **tools** too, and better tools bring more home from every place 
 
 ### Reading a fight
 
-Every foe's blow is marked on the ground before it lands. A cut is a cone in front of whoever is swinging, a thrust is a narrow lane, and a charge is a lane from the one charging to the one it is coming for. The mark fills as the blow comes and flickers in its last moments: be out of it by then, roll through it, or guard. Heavy weapons (axes, mauls, clubs) wind up longer than the rest and are marked red; the rest are orange. A knife's blow is too quick to be marked; a wolf's bite is marked, after its crouch.
+A foe's blow is read off the foe: every one of them winds up before it strikes, and a heavy weapon (an axe, a maul, a club) winds up longer than the rest. A knife is quick. A wolf crouches before it darts. Step out of the way, roll through it, or guard. Only a great blow that lands some way off (a captain's, a golem's slam, the ground a witch points at) shows on the ground where it will fall, and the mark fills as it comes: be out of it by then.
 
 A guard raised just as the blow comes is a **PARRY**, and whoever struck reels. A shield takes about half the arrows that come at you from in front (never one from behind), and your guard costs less breath behind it.
 
-**Breath.** Blows, the guard, rolls and running all spend breath. Out of a fight it is whole again in about two seconds; in one it comes back slowly. Out of breath a strike still goes, and the guard still goes up, but weakly (*NO BREATH: A WEAK GUARD* over you): half of a blow gets through and it parries nothing. Nothing stuns you for being out of breath. With a shield, the first heavy blow on your guard never empties the bar.
+**Breath.** Blows, the guard, rolls and running all spend breath. Out of a fight it is whole again in about two seconds; in one it comes back slowly. Out of breath a strike still goes, and the guard still goes up, but weakly: half of a blow gets through and it parries nothing. Nothing stuns you for being out of breath. With a shield, the first heavy blow on your guard never empties the bar.
 
 **Mending.** Out of a fight your wounds close all the way: slowly out in the country, quickly by your own fire. A blow puts it off for a few seconds, and a fight stops it. The line under the bars says which.
 
-**Wolves** ring you and send one at a time. The one that is coming crouches, still and facing you, for a moment (the tell), then darts in for one bite, marked on the ground, and hops back to the ring. Guard it (a little gets through a guard: jaws bruise), parry it (it reels), or meet it with a blow: a wolf on its dart is set on its bite, and only a parry or a heavy blow stops it. When the leader falls (the biggest), the pack breaks and runs, and its den is quiet at once. Before a pack wakes it growls, low; when it comes for you, it snarls. A beast under a quarter of its health limps, slower than you walk. At night their eyes shine. With a club, back off from a pack: a pack that is not at its own den gives up the chase.
+**Wolves** ring you and send one at a time. The one that is coming crouches, still and facing you, for a moment (the tell), then darts in for one bite, and hops back to the ring. Guard it (a little gets through a guard: jaws bruise), parry it (it reels), or meet it with a blow: a wolf on its dart is set on its bite, and only a parry or a heavy blow stops it. When the leader falls (the biggest), the pack breaks and runs, and its den is quiet at once. Before a pack wakes it growls, low; when it comes for you, it snarls. A pack that has had enough, or has lost you, is gone within a quarter of a minute. A beast under a quarter of its health limps, slower than you walk. At night their eyes shine. With a club, back off from a pack: a pack that is not at its own den gives up the chase.
 
-**Bowmen** with nobody of their band left to close for them stand off and shoot. A stone (**5**) spoils a drawn shot, and after ten seconds or so of it they give it up and run (*HE GIVES IT UP*).
+**Bowmen** with nobody of their band left to close for them stand off and shoot. A stone (**5**) spoils a drawn shot, and after ten seconds or so of it they give it up and run.
 
 ![A pack of three wolves ringing the warden out past the lamps, the one that is coming crouched low, still and facing them](pictures/hearth_wolves.jpg)
 
@@ -591,17 +591,7 @@ A guard raised just as the blow comes is a **PARRY**, and whoever struck reels. 
 
 ![A fight under the trees: the leaves faded back around the warden and three outlaws, each foe ringed in red](pictures/hearth_canopy.jpg)
 
-**Who it is.** Over a foe, a plate: its name (*outlaw scout*, *Dagny's archer*, *fire-raiser*, *wolf, the leader*, a captain by name), its health, and three marks for how it would go for you alone against it: ●○○ good, ●●○ fair, ●●● hard, and ●●● red and blinking if it is hopeless. A plate stands over what you point at, over the foe you are fighting (the last you struck, or the last to strike you) and over the first of each kind you meet; three at most. A kind's page in the bestiary is written the first time one is truly on your screen, and the word says how its band would go for you (*outlaw brute: HARD for you (3 of them)*). Outlaws and raiders have pages of their own. The tag over a band counts it as it is: *1 OUTLAW*, *3 OUTLAWS*.
-
-![The pointer on an outlaw: its plate (its name, its health and one mark of three: a good fight for you alone), and over it the band's own tag](pictures/hearth_plate.jpg)
-
-![Three blows marked on the ground before they land: an axe's, red, as a cone; a spear's thrust as a lane; and a charge as a lane to the warden](pictures/hearth_marks.jpg)
-
-### What works together
-
-- **Cursed, and set alight.** A foe under a curse (the **WITHERING HEX**, rotten ground) or soaked in pitch goes up when it is set alight: a burst of harm at once (more the bigger it is), fire on those of its side about it, and the curse or the pitch burnt off. The same foe does not go up again for a couple of seconds. Fire is an **EMBER BOLT**, the **WALL OF FLAME**, a fire pot, a blade with **KAUN** on it, or the oil.
-- **Chilled, and struck heavy.** A foe chilled (by **RIME NOVA**, or a blade with **ISA** on it) and caught by a heavy blow of yours (the last of a string, or any blow of a heavy weapon) shatters: the blow does nearly twice as much, the chill is broken, and it reels a while (the biggest, less long). A light blow is only a blow.
-- **The oil.** With **WITCH-FIRE OIL** on, every blade of yours leaves pitch on what it strikes, and a heavy blow sets it alight: the last blow of a string sends it up.
+**Who it is.** Nothing is written over a foe: only a thin bar once it is hurt. Look at them. Each warden's people wear their own colours, and the outlaws theirs; a captain is bigger than the rest and carries a great axe; and shields, bows, spears and torches are plain to see. How a fight would go is told where you choose it: the war table's card for a place says what your chosen soldiers would be up against there.
 
 **If you fall**, the screen goes dark: **YOU DIED**. In a hardcore world the world is gone (see *Hardcore*). In a world with unlimited lives, **WAKE UP** brings you round a little later with half your life: by your own fire if you fell near home, at the nearest lit waystone out in the country, or on the nearest quiet ground, never among the ones who put you down. A fall costs the rest of the day: until the next dawn your breath comes back slower and you run a little heavier. What you had on your back lies where you fell until you go and take it up.
 
@@ -726,7 +716,7 @@ Drag with the right button, or use **W A S D**, to look around. **Tab** again pu
 
 They are not yours to steer blow by blow, and they do not need it. Blades close, pikes strike past them, archers stay back and pick their marks, and the better drilled the squad the better it does all of it (see **Drill**). A disciplined soldier who is badly hurt steps behind the line to mend, and comes back. If you are the one in trouble, the nearest of them come for whoever is on you. What they need from you is what a commander gives: where to stand, how to stand, when to go, when to get out, and who to kill first.
 
-They watch the ground, too. A blow that is marked before it lands (a foe's swing, a captain's great blows, a golem's slam, a witch's blight, the curse a cult calls down, your own Thundercall) is stepped out of by whoever is quick enough to see it coming, and the more skilled and the better drilled, the surer. A drilled squad goes first for whoever is cursed (your **WITHERING HEX** marks a foe for every one of them), stunned or casting, and its blades turn on whoever is at your archers, your medics or you. The bands that come against you fight the same way.
+They watch the ground, too. A blow that is marked before it lands (a foe's swing, a captain's great blows, a golem's slam, a witch's blight, the curse a cult calls down) is stepped out of by whoever is quick enough to see it coming, and the more skilled and the better drilled, the surer. A drilled squad goes first for whoever is stunned or casting, and its blades turn on whoever is at your archers, your medics or you. The bands that come against you fight the same way.
 
 After dark one soldier in each squad carries a lantern (never a bowman: their hands are full). It lights the way, and it is what the enemy's archers aim at first. By day it is put out.
 
@@ -797,18 +787,18 @@ Beyond the wolves, the boars and the husks, older things walk the country, each 
 | | Where, and when | What to know |
 | --- | --- | --- |
 | **DIRE WOLVES** | the misty pinewoods, after dark (and the moors, far out) | a wolf the size of a pony. They lie unseen in the trees until you are nearly on them, come all at once, and howl in more of their kind. Fire bites deep |
-| **BOG WRAITHS** | the cursed marshes, after dark | rags and marsh-light. Blades and arrows pass half through them; fire and the sun rune do not. Where they wail, the ground sickens. Gone by dawn |
+| **BOG WRAITHS** | the cursed marshes, after dark | rags and marsh-light. Blades and arrows pass half through them; fire does not. Where they wail, the ground sickens. Gone by dawn |
 | **FOREST SPIRITS** | the pinewoods, by day (now and then the home vale) | bark and moss on long legs. They let you pass, and mend the wild about them, until struck. Fire, above all |
 | **CULTISTS** | the moors, the marshes by day, and the borderlands | hooded bands sworn to the Ash Choir. They keep their distance and curse; when the first falls, the rest blow a horn for more. Close on them fast |
 | **COVEN WITCHES** | the cursed marshes, after dark | they blight the ground they point at, send crows, and are somewhere else when a blade comes near. Watch the ground; strike after she blinks |
-| **CORRUPTED KNIGHTS** | the ancient highlands and the ruined borderlands | black plate with a coal inside, in a line behind shields, at a charge. A heavy blow, a blow from the side, or the sun rune |
+| **CORRUPTED KNIGHTS** | the ancient highlands and the ruined borderlands | black plate with a coal inside, in a line behind shields, at a charge. A heavy blow, or a blow from the side |
 | **BONE GOLEMS** | the highlands and the borderlands, after dark | slow, and terribly strong. The slam is marked on the ground before it lands: be elsewhere, then use a club or a maul |
 
 And three **great ones** rule their parts of the country, each from a lair far out, riding their bounds after dark: **THE HOLLOW BARON** from his burnt hall in the ruined borderlands, **MOTHER GRISTLE** from her hut on stilts in the cursed marshes, and **THE BARROW KING** from his crypt in the ancient highlands. Each changes at half strength. Killed, each sends a hoard home (iron, ember, relics, crystal).
 
 ### The old places
 
-Older than the towns, and stranger, the old places stand off the roads. Come near one and it is found: it goes on the corner map.
+Older than the towns, and stranger, the old places stand off the roads. Come near one and it is found: it goes on the corner map, and a few words about what stands there go into the **CHRONICLE** (**J**), for whoever cares to read them.
 
 ![The standing stones after dark, and a lantern in every squad](pictures/hearth_witch_stones.jpg)
 
@@ -823,7 +813,7 @@ Older than the towns, and stranger, the old places stand off the roads. Come nea
 | **A RITUAL CLEARING** | cultists of the Ash Choir, singing. Beaten, three iron and two ember are left in the ring |
 | **THE CROSSROADS SHRINE** | an empty dish where the tracks meet. It asks nothing now |
 | **A RELIQUARY** | knights in black plate before a broken wall. Beaten, it opens: relics and crystal |
-| **A HIDDEN CACHE** | buried, and marked by nothing but a wisp after dark. Dig it up for goods and reagents. There are four (seven in the wider country) |
+| **A HIDDEN CACHE** | buried, and marked by nothing but a wisp after dark. Dig it up for goods and a find or two. There are four (seven in the wider country) |
 | **THE LAIRS** | the great ones' own: the Hollow Hall, the hut on stilts and the Barrow King's crypt, out in the far ring |
 
 In the wider country there are two of the hut, the crypt, the crossroads shrine and the reliquary, and three ritual clearings.
@@ -832,7 +822,7 @@ Where a place is kept (the crypt, the clearing, the reliquary and the lairs), it
 
 ### By the roads
 
-Out in the country, something worth stopping for comes along every little while: never more than twenty seconds of walking without it, and mostly sooner. Some of it stands by the roads from the first, one every so often along every road past the home vale. When a stretch of country has nothing left to show you, the road itself turns something up ahead of you, just past the edge of what you can see (along the road and round its bends, if you are going along one; straight on, if you are crossing it or off it). Come near one and a line says what it is. Stand at it and hold **E**.
+Out in the country, something worth stopping for comes along every little while: hardly ever more than twenty seconds of walking without it, and mostly sooner. Some of it stands by the roads from the first, one every so often along every road past the home vale. When a stretch of country has nothing left to show you, the road itself turns something up ahead of you, just past the edge of what you can see (along the road and round its bends, if you are going along one; straight on, if you are crossing it or off it). Come near one and a line says what it is. Stand at it and hold **E**.
 
 ![A waystone lit at dusk where the roads cross, the warden come up to it with the bear at heel](pictures/hearth_wayside.jpg)
 
@@ -887,7 +877,7 @@ None of it is needed to play, and none of it is kept. It is there for whoever st
 
 ### The regions' rare things
 
-Each kind of country has something of its own that the home vale does not. What you gather of these goes into the satchel with your reagents, not into your pack. **THE TOWN**, **FINDS** (**T**) has a row for each find you have held: how many you have, where it comes from (*from dire wolves, wolves, hidden caches and a stranger passing through*) and what uses it (*for 2 runes, 2 brews and the rune-forged blade*; once nothing does, *keep it: the council will want it*). The kinds you have not found yet are one line under them. Beside them are the rare works that something you have found goes into, each with its price in words and what you have of each (*3 blacksteel (1), 1 ember-heart crystal (1), 10 iron (104)*), red where short, and what MAKE waits for (*needs 2 more blacksteel*). The wheel turns either list.
+Each kind of country has something of its own that the home vale does not. What you gather of these goes into the satchel, not into your pack. **THE TOWN**, **FINDS** (**T**) has a row for each find you have held: how many you have, and what uses it (*for a rare work, by name*; once nothing does, *keep it: the council will want it*). Point at a row and it says where the thing comes from (*from dire wolves, wolves and hidden caches*). The kinds you have not found yet are one line under them. Beside them are the rare works that something you have found goes into, each with its price in words and what you have of each (*3 blacksteel (1), 1 ember-heart crystal (1), 10 iron (104)*), red where short, and what MAKE waits for (*needs 2 more blacksteel*). The wheel turns either list.
 
 | Where | What is found there |
 | --- | --- |
@@ -1326,7 +1316,8 @@ The whole of it works under a finger, held either way up.
 - **ORDERS** stands by your thumb while you have soldiers. **Hold** it and the wheel of orders opens there: slide toward an order and let go, and it is given (to the squads you chose, or to all). Let go where you came down and nothing is given. **Tap** it instead and the orders open in the middle of the screen, a button each, to be touched; tap it again to put them away.
 - The pills down the left edge: **POT** (a fire pot, while you carry one), **HEAL** (a salve), **STONE** (a stone at the nearest foe) and **MENU**.
 - Under the map, pictures only: the ledger (at the tab last open), the war table, the realm, and the command view once you have soldiers.
-- **WHICH?** Everything on the screen answers a finger anywhere over a fingertip's size about it (44 points each way), however small it is drawn. Where two or more things lie closer together than that (the stores along the top, a close-set list), a touch between them asks **WHICH?**, each named on a row of its own a finger can hit. Touch the one you meant, or anywhere off the card for none of them. The day waits while it asks.
+- **Everything on the screen answers a finger** anywhere over a fingertip's size about it (44 points each way), however small it is drawn, and a touch goes to what it is nearest. Only where a slip would cost you something (goods spent, a party sent, a building taken down) and something else lies just as near is it asked first: **WHICH?**, each named on a row of its own. Touch the one you meant, or anywhere off the card for none of them. The day waits while it asks.
+- **A greyed button** answers too: touch it and it says why not, for a couple of seconds.
 - The stores along the top wrap onto a second row when the screen is held upright. Touch one for the stores in the ledger.
 - A scroll across the middle (the town's name, a raid seen off) stands under the cards at the top, never across the task or the map, and the news waits until it has gone.
 - **A squad's own orders.** Touch a squad's row and its orders open in the middle of the screen: touch one and that squad is given it.

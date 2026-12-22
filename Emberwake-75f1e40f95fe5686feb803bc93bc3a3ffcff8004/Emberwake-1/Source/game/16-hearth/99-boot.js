@@ -5,7 +5,7 @@ function hearthFresh() { createWorld({ name: 'Hearthhold', seed: '', size: 1, sh
 async function hearthOpen(meta, remoteData) {
   G.state = 'loading'; G.loadMsg = 'Waking ' + (meta.name || 'Hearthhold') + '...'; let data = null;
   try { data = remoteData || await loadWorldData(meta.id); } catch (e) { data = null; }
-  if (!data) { hearthFresh(); return; }   // (its save could not be read: a new town, and the old one keeps its place in the list)
+  if (!data) { worldUnopened(meta); return; }   // (its save could not be read: said, on YOUR TOWNS, and nothing is written over it. It opened as a new town without a word)
   if (ONLINE.role === 'visitor') {
     if (data.town && data.town.cmd && isFinite(data.town.cmd.x) && isFinite(data.town.cmd.y)) {
       data = Object.assign({}, data, { town: Object.assign({}, data.town, {

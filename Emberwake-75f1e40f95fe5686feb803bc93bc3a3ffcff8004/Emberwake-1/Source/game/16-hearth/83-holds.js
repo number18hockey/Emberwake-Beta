@@ -46,7 +46,8 @@ function hTopOpen(fn) {
 // ---------------- Escape ----------------
 const hEscShut = () => { HWAIT.esc = performance.now(); };
 // (a press of Escape soon after something was shut: the hand meant the same thing twice, not the menu)
-const hEscStray = () => performance.now() - HWAIT.esc < BALANCE_CONFIG.hold.esc;
+// (a keyboard's guard: on a phone MENU is a button of its own, well away from CLOSE, and a press on it means the menu)
+const hEscStray = () => !mobileDevice && performance.now() - HWAIT.esc < BALANCE_CONFIG.hold.esc;
 // each frame (8-panels.js drawTownHud): what stands open over the world, a panel, a question or a card. If it has gone
 // just after a press (a click on its x, the key that opened it), that was a shutting, as much as Escape is. And THIS
 // WORLD's card gives way the frame the warden turns to something (a building taken in hand: the next click is on the land)

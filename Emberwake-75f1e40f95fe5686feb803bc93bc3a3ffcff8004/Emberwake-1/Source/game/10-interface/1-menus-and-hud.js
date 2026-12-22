@@ -13,9 +13,10 @@ let HITS = [], HITS_NEXT = [];
 // HIT_CLIP {y0, y1}: while a scrolling box is drawn (kscroll), boxes outside it are skipped and boxes partly in it are trimmed.
 // tag: the control's full name ('btn:' + label, 'field:' + key, 'row:kind:id', 'tab:' + name), for keys and tests.
 let HIT_CLIP = null;
-function hit(x, y, w, h, fn, slot, tag) {
+// (say: what it is called in WHICH?, 14-main/3-touch.js, where its tag is not what the player knows it by)
+function hit(x, y, w, h, fn, slot, tag, say) {
   if (HIT_CLIP) { const y0 = max(y, HIT_CLIP.y0), y1 = min(y + h, HIT_CLIP.y1); if (y1 <= y0) return; y = y0; h = y1 - y0; }
-  HITS_NEXT.push({ x, y, w, h, fn, slot: !!slot, tag });
+  HITS_NEXT.push({ x, y, w, h, fn, slot: !!slot, tag, say });
 }
 function panel(c, x, y, w, h, title) {
   c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = '#1d1a29'; c.fillRect(x, y, w, h);
@@ -112,6 +113,7 @@ function hitFind(x, y) {
 function touchPlain(i) { const h = HITS[i]; if (!h) return false; const m = touchReach() * 4; return h.slot || (!h.tag && h.w <= m && h.h <= m); }
 function uiMouseDown(btn) {
   UI.focus = null; UI.dn = btn === 0 ? { x: mouse.ux, y: mouse.uy, had: !!UI.held } : null;
+  if (btn === 0 && hearthOver()) { const q = hOffAt(mouse.ux, mouse.uy); if (q) { hOffPress(q); return true; } }   // (a greyed button: the press is on it, though nothing comes of it. 16-hearth/20-ui.js)
   if (btn === 0 && touchPickAsk(mouse.ux, mouse.uy)) return true;   // (7.2: a finger between close-set things is asked which: 14-main/3-touch.js)
   { const i = hitFind(mouse.ux, mouse.uy), h = i >= 0 ? HITS[i] : null; if (h) { if (hearthOver() && ONLINE.role === 'visitor' && !onlineCanBuild() && h.fn !== hWorldClick) return true; h.fn(btn); if (UI.open === 'stn' && UI.stn && COOP.role) COOP.stns.add(UI.stn.i); return true; } }
   if (G.state !== 'play' || G.dialog) return true;
@@ -445,6 +447,7 @@ function drawUI(c) {
   }
   TEXT_HUSH = null; kitEnd(c);
   domSweep();
+  if (hearthOver()) hOffDraw(c);   // (why the greyed button a finger was on is grey)
   touchPickDraw(c);   // (7.2: WHICH? over everything, while a finger's touch waits to be told what it meant)
   HITS = HITS_NEXT;
   // FPS MODE: a plain cross to aim by while you play; every menu keeps the cursor

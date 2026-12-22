@@ -177,7 +177,7 @@ t.key('r'); t.js("render(1); render(1)")
 ok = click('btn:realm houses')
 got = t.js(DRAWN)
 hs = t.js("(() => { const h = [0, 1, 2].map(hRivalHouse); return [h, new Set(h).size]; })()")
-t.check('the Houses take sides: each rival has a House riding with them (never the same one twice), and its card says so', ok and hs[1] == 3 and all(x >= 0 for x in hs[0]) and any(s.startswith('rides with ') for s in got), [hs, [s for s in got if 'rides' in s][:4]])
+t.check('the Houses take sides: each rival has a House riding with them (never the same one twice), and its card says so', ok and hs[1] == 3 and all(x >= 0 for x in hs[0]) and any(s.startswith('Rides with ') for s in got), [hs, [s for s in got if 'rides' in s][:4]])
 t.shot('hearth_envoys_houses.png')
 
 # ---------------- a hearth of the realm: its odds in a number, "their food", and the envoy's card ----------------

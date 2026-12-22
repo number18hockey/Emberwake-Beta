@@ -32,6 +32,7 @@ st = t.js("(() => { const s = HC.way.stones.find(s => Math.hypot(s.x - hMid(), s
 t.js("(() => { window.__road = 0; const f = hCamTick; window.hCamTick = function () { if (UI.open === 'travel') __road++; return f.apply(this, arguments); }; return 1; })()")
 t.until("!hFoeAware(HU.cmd, 260)", 400, 10)   # (a blow taken in the last 3 s counts as foes near: the waking leaves one)
 t.pg.evaluate(WALK, [HEARTH[0], HEARTH[1], 900])
+t.step(260)   # (the deeds of such a town are paid into the store in its first few seconds, one at a time: 21-economy.js)
 
 # ---------------- a full pack, the store with room ----------------
 # (the store took a load a moment ago, so the pack waits its turn to empty itself by the fire)

@@ -252,7 +252,7 @@ function snapshotWorld() {
     known: [...G.known], used: [...G.movesUsed], clock: r2(G.clock), days: r2(worldDays()), curios: G.curios || {}, deaths: G.deaths || 0, kills: G.kills || 0,
     leads: [...G.leads], pin: G.pin || '', found: [...G.found], links: [...G.linksKnown], respawn: G.respawn ? [G.respawn.x, G.respawn.y] : 0,
     cairn: cairnSave()
-  }, WORLD.hearth ? { town: hearthSave() } : null);
+  }, WORLD.hearth ? { town: hearthSave(), chron: hLogSave() } : null);   // (chron: the chronicle's newest lines, 16-hearth/35-ledger.js. Beside the town, not in it: a friend's game is told the town over and over)
 }
 function saveWorld(quiet) {
   if (WORLD.hearth && ONLINE && ONLINE.role === 'visitor' && !onlineCanBuild()) {
@@ -373,10 +373,17 @@ function createWorld(o) {
   Object.assign(WORLD, { id: Date.now().toString(36) + ((Math.random() * 46656) | 0).toString(36), name: o.name || 'Aldermere', seed: seedFrom(o.seed), size: o.size, shape: o.shape, mode: o.mode, arena: false, hearth: o.hearth ? 1 : 0, gcode: sigNewCode() });
   G.skin = o.skin; accountSaveProfile(); startWorld(null);
 }
+// a world on the list that would not open. If something of it is there and cannot be read, it is left as it is, stays on the
+// list, and that is said; if nothing is there, it is taken off
+function worldUnopened(meta) {
+  const there = LS.get(profileKey('w.' + meta.id)) !== null || LS.get('ew2.w.' + meta.id) !== null || !!SAVE.api || !!SAVE.db;
+  if (!there) { SAVE.list = SAVE.list.filter(l => l.id !== meta.id); writeLocalIndex(); }
+  G.state = 'worlds'; G.menuNote = there ? (meta.name || 'That world') + ' could not be opened. Nothing was written over it.' : 'That world could not be found.';
+}
 async function openWorld(meta) {
   G.state = 'loading'; G.loadMsg = 'Opening ' + meta.name + '...';
   const data = await loadWorldData(meta.id);
-  if (!data) { SAVE.list = SAVE.list.filter(l => l.id !== meta.id); writeLocalIndex(); G.state = 'worlds'; G.menuNote = 'That world could not be found.'; return; }
+  if (!data) { worldUnopened(meta); return; }
   Object.assign(WORLD, { id: data.id, name: data.name, seed: data.seed | 0, size: clamp(data.size | 0, 0, 2), shape: clamp(data.shape | 0, 0, 2), mode: data.mode ? 1 : 0, arena: false, hearth: data.hearth ? 1 : 0 });
   G.skin = clamp(data.skin | 0, 0, SKINS.length - 1); accountSaveProfile(); startWorld(data);
 }
@@ -446,6 +453,7 @@ function startWorld(data) {
     streamTo(SPAWN_X * T, true); if (data && data.p && num(data.p.x, -1) > 0) streamTo(num(data.p.x, 0), true);
     for (const i of PLACED) if (chunkReadyAt(i % WW)) SUP.set(i, 99); { const xs = new Set([...PLACED].filter(i => chunkReadyAt(i % WW)).map(i => i % WW)); for (const x of xs) supRecalc(x, (([...PLACED].find(i => i % WW === x)) / WW) | 0); }
     hearthLoad(WORLD.hearth ? (data && data.town) || null : undefined);   // (the Hearth: the town as it was left, or a cold hearth)
+    if (WORLD.hearth) hLogLoad(data && data.chron);
     G.p = newPlayer(); G.fighters = [G.p]; spawnNPCs();
     if (data && data.p) { const x = num(data.p.x, -1), y = num(data.p.y, -1); if ((data.v | 0) >= 6 && data.endless && x > 0 && x < WW * T && y > 0 && y < WH * T - 40 && !boxHits(x, y, 6, 20)) { G.p.x = G.p.px = x; G.p.y = G.p.py = y; } G.p.maxhp = 100 + bonusHP(); G.p.hp = clamp(num(data.p.hp, 100), 1, G.p.maxhp); if (ARMS.includes(data.p.arm)) G.p.arm = data.p.arm; }
     for (const s of G.p.scarf) { s.x = s.ox = G.p.x + 3; s.y = s.oy = G.p.y + 5; }

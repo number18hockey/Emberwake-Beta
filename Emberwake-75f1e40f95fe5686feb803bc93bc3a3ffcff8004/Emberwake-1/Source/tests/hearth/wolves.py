@@ -114,6 +114,18 @@ SPOT = """(() => { const ok = (x, y, w) => { for (let dx = -w; dx <= w; dx += 40
   for (const w of [200, 160, 120]) for (let k = 0; k < 600; k++) for (const d of [1, -1]) for (const y of [300, 420, 200, 520]) { const x = hMid() + d * (hTownHalf() + 400 + k * 9); if (ok(x, y, w)) return [x, y]; } return null; })()"""
 sp = t.js(SPOT)
 t.check('an open stretch of country to fight on', bool(sp), sp)
+# (a pack that has broken: each ran only while somebody was within 130 px of it. Farther off, with its den forgotten, it
+# stood about for as long as it was looked at, and "in a fight: no mending" with it)
+GONE = """(([x, y, how, sx, sy]) => { const c = HU.cmd, q = hWildBand('wolf', 3, x + sx, y + sy, 1, { stalk: 1 }, null), U = q.units; for (const u of U) u.calm = 0; for (let i = 0; i < 4; i++) tick(); render(1); const saw = U.filter(u => u.onScreen).length;
+  if (how === 'broke') hPackBreak(q, U.filter(hAlive)); else { q.wb.st = 'gone'; q.wb.t0 = HQ.t; for (const u of U) u.flee = 200; }
+  let was = U.map(u => [u.x, u.y]), stood = 0, all = 0, still = 0, far = 0; c.hp = c.maxhp * .5;
+  for (let i = 1; i <= 900 && !all; i++) { tick(); if (i % 2 === 0) render(1); const L = U.filter(u => !u.gone); if (!L.length) { all = i; break; }
+    if (Math.min(...L.map(u => hDist(u, c))) > 120) { far++; if (i % 12 === 0 && HWD.danger) still++; }
+    if (i % 40 === 0) { for (const u of L) { const k = U.indexOf(u); if (Math.hypot(u.x - was[k][0], u.y - was[k][1]) < 14) stood++; was[k] = [u.x, u.y]; } } }
+  for (const u of U) u.gone = true; return { saw, all, stood, still, far }; })"""
+# (and a place with water or a cliff at their backs: open ground with a way along it, and none on past it)
+BANK = """(() => { const ok = (x, y) => !hFree(x, y, 6, 0), out = []; for (let k = 0; k < 900 && out.length < 3; k++) for (const d of [1, -1]) for (const y of [300, 420, 200, 520, 640]) { const x = hMid() + d * (hTownHalf() + 400 + k * 9); if (out.length > 2 || out.some(p => Math.hypot(p[0] - x, p[1] - y) < 400)) continue;
+    let open = 1; for (let i = -40; i <= 90; i += 13) for (const j of [-26, 0, 26]) if (!ok(x + i, y + j)) open = 0; if (!open) continue; let wall = 1; for (let i = 150; i <= 190; i += 8) for (const j of [-60, -30, 0, 30, 60]) if (ok(x + i, y + j)) wall = 0; if (wall) out.push([x, y]); } return out; })()"""
 SET = """(([x, y, w, fire]) => { for (const u of HU.list) if (u.team !== 0 && u !== HU.cmd) u.gone = true; for (const a of HS.army) if (a.u) a.u.gone = true; HS.gear.w = w; HS.gear.a = 0; HS.gear.sh = 0; HS.fire = fire; HWD.gkey = ''; hCmdGear();
   const c = HU.cmd; c.x = c.px = x; c.y = c.py = y; c.hp = c.maxhp; c.stam = 100; c.st = 'idle'; c.inv = 0; HWD.fall = 0; c.ang = 0; TOWN.snap = 1; for (let i = 0; i < 5; i++) tick(); return c.maxhp; })"""
 def fight(n, w, mode, read=.7, seed=None):
@@ -154,4 +166,14 @@ if sp:
     t.js("HS.diff = 'normal'")
     print('   (table F) the pack of 3 with the copper sword, careful, ten fights each (the same ten draws on each level): health left on the mean and falls: %s' % json.dumps({k: [round(v[0], 2), v[1]] for k, v in D.items()}), flush=True)
     t.check('DIFFICULTY changes the pack fight: more health left on EASY than on NORMAL, less on HARD', D['easy'][0] > D['normal'][0] > D['hard'][0], D)
+    # (after the fights: they hang on the draws before them)
+    R = []
+    for how in ('broke', 'let go'):
+        t.js("(%s)(%s)" % (SET, json.dumps([sp[0], sp[1], 1, 2]))); R.append([how, t.js("(%s)(%s)" % (GONE, json.dumps([sp[0], sp[1], how, 90, 0])))])
+    t.check('a pack that has broken, or has let you go, gets away: none stands about in sight, and all are gone within a quarter of a minute', all(r['saw'] == 3 and 0 < r['all'] <= 900 and r['stood'] == 0 for h, r in R), R)
+    t.check("once the last of them is well off, it is no fight any more (mending goes on)", all(r['far'] > 0 and r['still'] == 0 for h, r in R), R)
+    R = []
+    for bx, by in t.js(BANK):
+        t.js("(%s)(%s)" % (SET, json.dumps([bx, by, 1, 2]))); R.append([[round(bx), round(by)], t.js("(%s)(%s)" % (GONE, json.dumps([bx, by, 'broke', 60, 0])))])
+    t.check('with water or a cliff at their backs they run along it, and are gone too', len(R) >= 1 and all(r['saw'] == 3 and 0 < r['all'] <= 900 for h, r in R), R)
 t.done()

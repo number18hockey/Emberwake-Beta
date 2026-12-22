@@ -26,13 +26,21 @@ function hRaidGap() {
   const P = HPACE(), g = P.gap, free = HS.rivals.filter(r => hRaidFree(r)).length; let t = g[0] + Math.random() * (g[1] - g[0]);
   if (hTierHas(4)) t *= 1.2; if (free <= 1) t *= P.soloStretch; return round(t);
 }
-// who sends the next raid: never the same rival twice in a row while another can, never three times; else the one with
-// the grudge, most often
-function hRaidPick(live) {
-  const S = HS; let L = live.filter(r => hRaidCan(r)); if (!L.length) return null;
-  const last = S.rivals[S.lastRi]; if (last && L.includes(last) && (L.length > 1 || S.lastN >= 2)) L = L.filter(r => r !== last); if (!L.length) return null;
-  L.sort((a, b) => b.grudge - a.grudge); return L[0].grudge > 0 && Math.random() < .7 ? L[0] : L[(Math.random() * L.length) | 0];
+// whose scouts see your light first, and who then rides first: the same for a world every time it is asked
+function hFirstRival() { const L = HS.rivals.filter(r => !r.out); return L.length ? L[(WORLD.seed >>> 0) % L.length] : null; }
+// the one who may not come next: whoever sent the last two raids, while anyone else is left in the land (the last of them
+// left, they come again and again: they came twice, and then never more)
+function hRaidBarred() { const S = HS, last = S.rivals[S.lastRi]; return last && S.lastN >= 2 && S.rivals.some(r => r !== last && !r.out) ? last : null; }
+// who sends the next raid, of those who could: the first of all, whoever's scouts saw your light; then never the same rival
+// twice in a row while another can, never three times; else the one with the grudge, most often. Settled for each raid and
+// not thrown when it starts, so that the war table's 'next raid' names the one who comes (85-moon.js hNextRaid)
+function hRaidFrom(L) {
+  const S = HS, last = S.rivals[S.lastRi], n = S.raids | 0, bar = hRaidBarred(); L = L.filter(r => r !== bar);
+  if (!last && !n) { const f = hFirstRival(); if (L.includes(f)) return f; }
+  if (last && L.length > 1) L = L.filter(r => r !== last); if (!L.length) return null;
+  L.sort((a, b) => b.grudge - a.grudge); return L[0].grudge > 0 && hh(WORLD.seed | 0, n, 71) < .7 ? L[0] : L[floor(hh(WORLD.seed | 0, n, 72) * L.length)];
 }
+function hRaidPick(live) { return hRaidFrom(live.filter(r => hRaidCan(r))); }
 // a raid has been planned and is on its way (hRaidStart): the count of who came last, and of the night
 function hRaidBegan(R) { const S = HS; S.lastN = S.lastRi === R.ri ? (S.lastN | 0) + 1 : 1; S.lastRi = R.ri; if (R.night) S.nightN = (S.nightN | 0) + 1; }
 // why no raid may start now, or null. rest: the winner of a sack is home with your stores; moon: the moon's own raid is
@@ -54,10 +62,10 @@ const HQUIET_W = { rest: ['none till tomorrow: home with your stores', 'the ones
   none: ['no army, no wall: riders, not raids', 'with no soldier on their feet and no wall, a warden sends a rider for tribute, or a probe of two, at the most. raids are sized to the soldiers you can field'] };
 // your soldiers lie abed: something smaller comes instead of a raid. A sighting, most often; a probe of two sometimes
 function hRaidInstead(why) {
-  const S = HS, P = HPACE(), L = S.rivals.filter(r => hRaidCan(r)); if (!L.length) return; const rv = fpick(L), r = Math.random(), d = hTownDay();
+  const S = HS, P = HPACE(), L = S.rivals.filter(r => hRaidCan(r)); if (!L.length) return; const rv = hRaidFrom(L) || L[0], r = Math.random(), d = hTownDay();
   if (r < (why === 'none' ? .4 : .25)) { const R = hRaidStart('probe', S.rivals.indexOf(rv), P.probeN); if (R) return; }
   if (why === 'none' && r < .75 && !rv.owe && !rv.truce && d >= (rv.asked || 0)) { rv.asked = d + 2; rv.owe = 'tribute'; return; }   // (4.3: a rider asks for tribute instead: it comes once nothing else is up, hEnvoyTick)
-  hSay(rv.n + "'s scouts watch your gate" + (rv.trait === 'cruel' ? ', and count your roofs.' : rv.trait === 'wary' ? ', and go back the way they came.' : '.'), '#ff9a8a'); rv.grudge = max(rv.grudge, .5);
+  hSay(rv.n + "'s scouts watch your " + (hWallLv() ? 'gate' : 'fire') + (rv.trait === 'cruel' ? ', and count your roofs.' : rv.trait === 'wary' ? ', and go back the way they came.' : '.'), '#ff9a8a'); rv.grudge = max(rv.grudge, .5);
 }
 // no raid is on: whether one starts (7-raids.js hRaidTick, each tick)
 function hDirectorTick() {
@@ -66,7 +74,7 @@ function hDirectorTick() {
   if (!hModeK('raids')) return;   // (the Realm Builder: no warden ever comes against you, 61-modes.js)
   if (S.fire < 2) return;
   // the first raid: switched on by the third day or the first soldier standing (never by the yard alone), and announced
-  if (!S.lit) { if (!(S.raids || hTownDay() >= P.firstDay || S.army.some(a => a.tr <= 0))) return; S.lit = 1; const L = S.rivals.filter(r => !r.out); const rv = L.length ? fpick(L) : null; if (rv) { hSay(rv.n + "'s scouts have seen your light.", '#ff9a8a'); hNews(rv.hold + ' knows of your fire.', '#ff9a8a'); } S.nextRaid = round((P.first[0] + Math.random() * (P.first[1] - P.first[0])) / hModeK('raids')); G.dirty = true; return; }
+  if (!S.lit) { if (!(S.raids || hTownDay() >= P.firstDay || S.army.some(a => a.tr <= 0))) return; S.lit = 1; const rv = hFirstRival(); if (rv) { hSay(rv.n + "'s scouts have seen your light.", '#ff9a8a'); hNews(cap1(rv.hold) + ' knows of your fire.', '#ff9a8a'); } S.nextRaid = round((P.first[0] + Math.random() * (P.first[1] - P.first[0])) / hModeK('raids')); G.dirty = true; return; }
   if (!S.nextRaid) S.nextRaid = hRaidGap();
   if (--S.nextRaid > 0) return;
   const why = hRaidWhy();

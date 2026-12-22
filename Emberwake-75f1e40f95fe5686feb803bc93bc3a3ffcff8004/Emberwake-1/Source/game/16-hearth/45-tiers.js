@@ -235,7 +235,7 @@ function hTierTrack(c, x, y, w) {
     if (i === lv) { const k = .5 + .5 * sin(performance.now() / 300); c.globalAlpha = .35 + .4 * k; c.drawImage(hUiCache('seal|12|' + HUI.gold, () => hSealImg(12, HUI.gold)), X - 14, cy - 14); c.globalAlpha = 1; }
     hSeal(c, X, cy, 9, hTierIc(i), on ? HUI.wax : nx ? HUI.br[3] : HUI.ir[4]);
     drawText(c, i + '/' + n, X - (textW(i + '/' + n) >> 1), y - 1 - 7, on ? HUI.gold : HUI.mute);   // (5.8: the town's ladder in plain numbers, the fire's in its names: no two rows of roman numerals)
-    const nm = T.n; drawText(c, nm, X - (textW(nm) >> 1), cy + 13, on ? HUI.gold : nx ? HUI.text : HUI.mute);
+    const nm = T.n; drawText(c, nm, round(clamp(X - (textW(nm) >> 1), x, x + w - textW(nm) - 2)), cy + 13, on ? HUI.gold : nx ? HUI.text : HUI.mute);
     if (over) TOWN.tip = [[hTownLad(i), on ? HUI.gold : HUI.dim, hTierIc(i)], [T.d, HUI.paper], ...(T.boon ? [['boon: ' + T.boon, on ? HUI.good : HUI.dim]] : []), ...(i >= 2 ? [['opens what ' + hNmA(T.n.toLowerCase()) + ' can learn, in the upgrades', HUI.dim]] : []),
       [on ? 'Hearthhold is this' + (HS.tier >= i ? '' : ' (told in a moment)') : hTierDone(i) + ' of ' + T.need.length + ' things done', on ? HUI.good : HUI.mute]];
   }

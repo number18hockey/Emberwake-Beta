@@ -24,7 +24,9 @@ const hEarlyWhy = T => hEarlyIs(T) ? hNeedFire(BALANCE_CONFIG.seen.fire).toLower
 function hEarlyCouncil(c, x, y, w) {
   const L = HTECH.filter(T => hEarlyIs(T) && !hTech(T.id)); if (!L.length) return false; const ok = HS.fire >= BALANCE_CONFIG.seen.fire;
   textS(c, 'THE ELDERS SIT AT THE FIRE', x + 16, y + 3, ok ? '#8ff5e6' : HUI.mute);
-  drawText(c, touchFitLabel((ok ? 'they can learn ' : hNeedFire(BALANCE_CONFIG.seen.fire).toLowerCase() + ': then they can learn ') + L.map(T => T.n.toLowerCase()).join(' and ') + '; the rest wants a moot hall', w - 22), x + 16, y + 12, HUI.dim);
+  // (what they can learn, by the names on the cards; the longer way of saying it where there is room)
+  const N = hNameList(L.map(T => T.n)), one = ok ? 'They can learn ' + N + '.' : 'Raise the fire to a ' + HFIRE[BALANCE_CONFIG.seen.fire].n + ': then they can learn ' + N + '.', more = one + ' The rest wants a moot hall.';
+  hTextFit(c, textW(more) <= w - 22 ? more : textW(one) <= w - 22 || ok ? one : 'A ' + HFIRE[BALANCE_CONFIG.seen.fire].n + ' first: then ' + N + '.', x + 16, y + 12, w - 22, HUI.paper);
   return true;
 }
 

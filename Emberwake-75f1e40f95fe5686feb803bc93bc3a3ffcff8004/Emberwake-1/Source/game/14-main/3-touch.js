@@ -181,41 +181,58 @@ function syncMobileControls() {
 }
 // ---------------- which one? (7.2) ----------------
 // A finger is broad: every named thing on the picture answers a touch anywhere within BALANCE_CONFIG.touch.min CSS
-// pixels across and down about its middle (its own size, where it is bigger). Where only one thing is in reach of the
-// finger, it is pressed. Where two or more are (things set closer together than a fingertip is wide), the game does not
-// guess: it asks WHICH?, each of them a row a finger cannot miss, and the day waits meanwhile (1-hearth.js hearthSpeed).
-// A touch anywhere else puts the question away. A mouse is never asked.
-const TPICK = { list: null, x: 0, y: 0, open: '', st: '', t: 0 };
+// pixels across and down about its middle (its own size, where it is bigger). The thing the finger is on has the touch,
+// else the nearest in reach. What it only shows or chooses, or what another press takes back, is done at once (TOUCH_FREE):
+// a slip there costs a press, no more than being asked would. What spends, or cannot be undone, is another matter: with
+// another button within touch.doubt CSS pixels of the finger the game does not guess. It asks WHICH?, each of them a row a
+// finger cannot miss, and the day waits meanwhile (1-hearth.js hearthSpeed). A touch anywhere else puts the question
+// away. A mouse is never asked.
+const TPICK = { list: null, x: 0, y: 0, open: '', st: '', t: 0 }, TPICK_VEIL = 'btn:which none';
 const TOUCH_SAY = { tiers: 'TOWN LEVEL', x: 'CLOSE', quest: 'THE GOAL', minimap: 'THE SMALL MAP', board: 'THE BOARD', '1x': 'DAY SPEED 1X', '2x': 'DAY SPEED 2X', '3x': 'DAY SPEED 3X' };
-function touchName(tag) {
-  let s = String(tag).replace(/^[a-z]+:/, ''); if (TOUCH_SAY[s]) return TOUCH_SAY[s];
+// (what it goes by: the words it was given, or its tag's own)
+function touchName(h) {
+  if (h.say) return h.say; let s = String(h.tag).replace(/^[a-z]+:/, ''); if (TOUCH_SAY[s]) return TOUCH_SAY[s];
   if (/^close\b/.test(s)) return 'CLOSE';
   s = s.replace(/^(tab|group|sec|page|stock|dock|realm|order|orders|choose|seg|tabs) /, '').replace(/^cast /, 'SPELL ').replace(/^squad /, 'SQUAD ');
   return s.toUpperCase();
 }
+// what may be pressed with no question however close its neighbours are: it opens, shows or chooses something, asks for
+// itself before it does anything, or can be put back as it was by another press. All the rest is taken to cost something
+const TOUCH_FREE = new RegExp('^(?:tab:|row:|btn:(?:' + [
+  // the pages, the lists and what is on them
+  'tab', 'sec', 'group', 'more', 'fewer', 'page', 'need', 'tier need', 'advice', 'unworked', 'trophy', 'tree tier', 'tree link', 'stock', 'card', 'warden', 'rumour', 'road', 'saw', 'forge', 'close', 'zoom', 'dock', 'seg', 'plan study', 'train from', 'set',
+  'realm (?:row|hearth|rival|who|sort|mk|good|lead|ch|g|sq)',
+  // squads, folk, beasts, the order of the work: set one way, and as easily the other
+  'squad', 'orders', 'order', 'join', 'job', 'sooner', 'later', 'queue', 'build'
+].join('|') + ') |btn:(?:' + [
+  'tiers', 'quest', 'minimap', 'map', 'map toggle', 'map goal', 'map you', 'manual', 'ui settings', 'LEDGER', 'REALM', 'WAR TABLE', 'COMMAND', 'ON FOOT', 'army', 'council', 'open forge', 'go to the forge', 'to hearth', 'stop following', 'board', 'queue', 'reorder',
+  'move', 'turn', 'raze', 'put it away', 'x', 'X', 'CLOSE', 'EMBERKIN', 'SHOW', 'RESUME', 'PAUSED', 'hardcore', 'unlimited', 'realm (?:hearths|houses|market|roll|talk|newest)', 'I', 'II', 'III', 'PEN', 'PACK', 'HEEL', '\\+', '-', '<', '>'
+].join('|') + ')$)');
 const touchIn = (h, x, y, m) => abs(x - h.x - h.w / 2) <= max(h.w / 2, m) && abs(y - h.y - h.h / 2) <= max(h.h / 2, m);
 const touchOn = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;   // (a lies wholly on b)
 // the named things a finger at x, y is in reach of: their places in HITS (those that only lie under another of them left
-// out). Only what was drawn after the ground the finger is on: a page open over the town hides what lies under it
+// out). Only what was drawn after the ground the finger is on: a page open over the town hides what lies under it, and
+// so does WHICH? itself, with its veil over the whole picture
 function touchReachOf(x, y) {
   const m = touchReach(); let b = -1;
-  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (!h.tag && x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { b = i; break; } }
+  for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if ((!h.tag || h.tag === TPICK_VEIL) && x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { b = i; break; } }
   const HB = b >= 0 ? HITS[b] : null, C = [];
   for (let i = HITS.length - 1; i >= 0; i--) {
-    const h = HITS[i]; if (!h.tag || h.slot || h.w <= 0 || h.h <= 0 || !touchIn(h, x, y, m)) continue;
+    const h = HITS[i]; if (!h.tag || h.tag === TPICK_VEIL || h.slot || h.w <= 0 || h.h <= 0 || !touchIn(h, x, y, m)) continue;
     if (i < b && h.x < HB.x + HB.w && h.x + h.w > HB.x && h.y < HB.y + HB.h && h.y + h.h > HB.y) continue;   // (it lies under the ground the finger is on)
     C.push(i);
   }
-  return C.filter(i => !C.some(j => j !== i && touchOn(HITS[j], HITS[i]) && HITS[j].w * HITS[j].h < HITS[i].w * HITS[i].h));
+  return C.filter(i => !C.some(j => j > i && touchOn(HITS[j], HITS[i]) && HITS[j].w * HITS[j].h < HITS[i].w * HITS[i].h));
 }
 // a press by a finger at x, y: if it must be asked which thing was meant, the question is put and true returned
 function touchPickAsk(x, y) {
   if (!mobileDevice || TPICK.list) return false;
   for (let i = HITS.length - 1; i >= 0; i--) { const h = HITS[i]; if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { if (touchPlain(i)) return false; break; } }
   const C = touchReachOf(x, y); if (C.length < 2) return false;
-  const d = h => hypot(max(h.x - x, 0, x - h.x - h.w), max(h.y - y, 0, y - h.y - h.h));
-  const L = C.map(i => HITS[i]).sort((p, q) => d(p) - d(q)).slice(0, BALANCE_CONFIG.touch.most).sort((p, q) => (p.y + p.h / 2) - (q.y + q.h / 2) || p.x - q.x);
-  TPICK.list = L.map(h => ({ tag: h.tag, say: touchName(h.tag), x: h.x, y: h.y, w: h.w, h: h.h })); TPICK.x = x; TPICK.y = y; TPICK.open = UI.open || ''; TPICK.st = G.state; TPICK.t = 0; sfx('ui');
+  const a = hitFind(x, y), A = HITS[a]; if (!C.includes(a) || TOUCH_FREE.test(A.tag)) return false;   // (the one it would press, if it is not asked)
+  const d = h => hypot(max(h.x - x, 0, x - h.x - h.w), max(h.y - y, 0, y - h.y - h.h)), far = d(A) + BALANCE_CONFIG.touch.doubt / (VS.css * VS.ui), N = C.filter(i => i === a || d(HITS[i]) < far); if (N.length < 2) return false;
+  const L = N.map(i => HITS[i]).sort((p, q) => d(p) - d(q)).slice(0, BALANCE_CONFIG.touch.most).sort((p, q) => (p.y + p.h / 2) - (q.y + q.h / 2) || p.x - q.x);
+  TPICK.list = L.map(h => ({ tag: h.tag, say: touchName(h), x: h.x, y: h.y, w: h.w, h: h.h })); TPICK.x = x; TPICK.y = y; TPICK.open = UI.open || ''; TPICK.st = G.state; TPICK.t = 0; sfx('ui');
   return true;
 }
 // the thing chosen: the same thing as it stands now (by its name, the nearest to where it was), pressed as if the finger had been on it
@@ -234,7 +251,7 @@ function touchPickDraw(c) {
   const uw = VS.uw, uh = VS.uh, rh = ceil(touchReach() * 2), w = min(uw - 12, max(ceil(touchReach() * 2), 128, ...L.map(q => textW(q.say) + 20))), h = 15 + L.length * rh + 4;
   const x = round(clamp(TPICK.x - w / 2, 6, uw - w - 6)), y = round(clamp(TPICK.y - h / 2, 6, max(6, uh - h - 6)));
   c.fillStyle = 'rgba(8,6,14,.5)'; c.fillRect(0, 0, uw, uh);
-  hit(0, 0, uw, uh, () => { TPICK.list = null; sfx('ui'); }, false, 'btn:which none');
+  hit(0, 0, uw, uh, () => { TPICK.list = null; sfx('ui'); }, false, TPICK_VEIL);
   c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = '#1d1a29'; c.fillRect(x, y, w, h); c.fillStyle = '#ffd35a'; c.fillRect(x, y, w, 2);
   textC(c, 'WHICH?', x + w / 2, y + 5, '#ffd35a', 1, textS);
   L.forEach((q, i) => {

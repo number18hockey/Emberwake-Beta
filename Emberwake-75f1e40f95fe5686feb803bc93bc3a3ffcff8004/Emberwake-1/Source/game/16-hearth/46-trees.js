@@ -39,7 +39,7 @@ HTECH.push(
   { id: 'drill', tb: 1, tier: 1, tr: 2, n: 'DRILL SERGEANTS', d: 'a squad is drilled a third faster', ds: 'drill +33% faster', c: hC({ wood: 30, iron: 10 }) },   // (6-army.js: hDrillDays)
   { id: 'shield', tb: 1, tier: 2, tr: 2, req: 'drill', alt: 'skirm', n: 'SHIELD WALL', d: 'a squad standing in a line or a ring takes a fifth less from blows and arrows', ds: 'line, ring: -20% harm', c: hC({ planks: 20, iron: 20 }) },   // (12-units.js: hHit)
   { id: 'skirm', tb: 1, tier: 2, tr: 3, req: 'drill', alt: 'shield', n: 'SKIRMISHERS', d: 'a squad in loose order moves a fifth faster, and your bows reach a fifth further', ds: 'loose, bows +20%', c: hC({ planks: 20, iron: 20 }) },   // (12-units.js: hMove; 16-squads.js: hSquadMove; 6-army.js: hSoldierStats)
-  { id: 'ram', tb: 1, tier: 2, tr: 1, won: 2, n: 'SIEGE CRAFT', d: "your people break a stronghold's gate twice as fast, and so does a ram from the saw pit: you have seen how a fort's gate is made", ds: 'gates broken x2, rams too', c: hC({ planks: 40, blocks: 10, iron: 30 }) },   // (41-castles.js: hCastleGateHurt)
+  { id: 'ram', tb: 1, tier: 2, tr: 1, won: 2, n: 'SIEGE CRAFT', d: "your people break a stronghold's gate twice as fast, and so does a ram from the saw pit: you have seen how a fort's gate is made", ds: 'breaks gates x2', c: hC({ planks: 40, blocks: 10, iron: 30 }) },   // (41-castles.js: hCastleGateHurt)
   { id: 'banners', tb: 1, tier: 3, tr: 0, n: 'WAR BANNERS', d: 'every squad marches under its own banner: its soldiers stand their ground longer, and steady again sooner when they are shaken', ds: 'steadier soldiers', c: hC({ planks: 30, food: 40, steel: 4 }) },   // (6-army.js: hSoldierStats)
   { id: 'mantlet', tb: 1, tier: 3, tr: 1, req: 'ram', n: 'MANTLETS', d: "the bows on a stronghold's towers and walls do a third less to your soldiers", ds: 'tower arrows -33%', c: hC({ planks: 50, iron: 20, steel: 6 }) },   // (12-units.js: hHit)
   { id: 'veteran', tb: 1, tier: 3, tr: 2, req: ['shield', 'skirm'], n: 'VETERAN CAPTAINS', d: 'a new soldier leaves the yard a soldier, not a recruit', ds: 'start a rank up', c: hC({ planks: 30, food: 60, steel: 8 }) },   // (6-army.js: hTrain)
@@ -113,7 +113,7 @@ function hLedTrees(c, x, y, w, h, sec) {
   for (let k = 1; k <= 4; k++) {
     const cx = x + (k - 1) * (cw + gap), open = lv >= k + 1, T = HTIER[k + 1], s = T.n, over = inR(cx, top, cw, 11);
     c.fillStyle = open ? 'rgba(255,211,90,.07)' : 'rgba(0,0,0,.18)'; c.fillRect(cx, top, cw, 11); c.fillStyle = open ? B.col : HUI.ir[4]; c.fillRect(cx, top + 10, cw, 1);
-    c.drawImage(open ? hTierIc(k + 1) : HUI_IC.lock, cx + 3, top + 2); drawText(c, touchFitLabel(s, cw - 16), cx + 14, top + 2, open ? HUI.gold : HUI.mute);
+    c.drawImage(open ? hTierIc(k + 1) : HUI_IC.lock, cx + 3, top + 2); hTextFit(c, s, cx + 14, top + 2, cw - 16, open ? HUI.gold : HUI.mute);
     if (!open) { c.fillStyle = 'rgba(13,10,20,.28)'; c.fillRect(cx, gy - 2, cw, rows * rh); }
     if (over) TOWN.tip = [['WHAT ' + hNmA(T.n) + ' CAN LEARN', open ? HUI.gold : HUI.dim, hTierIc(k + 1)], [open ? 'Hearthhold is one: all of it is open to the council' : 'the town must be a ' + T.n.toLowerCase() + ' first (' + hTierDone(k + 1) + ' of ' + T.need.length + ' done)', open ? HUI.good : HUI.bad], ...(open ? [] : [[(mobileDevice ? 'touch' : 'click') + ': what it wants, in QUESTS', HUI.mute]])];
     if (!open) hit(cx, top, cw, 11, () => hLedger('quests', 'tiers'), false, 'btn:tree tier ' + k);
@@ -162,20 +162,24 @@ function hTreeCouncil(c, x, y, w) {
   const S = HS, hl = hHallLv(), R = S.res, T0 = R && hTechOf(R.id), teal = '#8ff5e6'; hPlate(c, x, y, w, 20, 'inset'); c.drawImage(HUI_IC.flask, x + 5, y + 6);
   if (T0) { textS(c, touchFitLabel('LEARNING: ' + T0.n, w * .5), x + 16, y + 3, teal); const s = hDoneWord((1 - R.p) * hResearchDays(T0)); drawText(c, s, x + w - 5 - textW(s), y + 3, HUI.dim); hBar(c, x + 16, y + 13, w - 22, 3, R.p, teal, { shine: 1, ticks: 10 }); }
   else if (!hl && hEarlyCouncil(c, x, y, w)) { }   // (5.9: the elders at the fire, while they have something to learn: 96-seen.js)
-  else if (!hl) { textS(c, 'THE COUNCIL HAS NOWHERE TO MEET', x + 16, y + 3, HUI.mute); drawText(c, touchFitLabel('raise a moot hall (a ' + HFIRE[3].n.toLowerCase() + ' first): then choose here what it learns', w - 22), x + 16, y + 12, HUI.dim); }
+  else if (!hl) { textS(c, 'THE COUNCIL HAS NOWHERE TO MEET', x + 16, y + 3, HUI.mute); hTextFit(c, 'Raise a moot hall (a ' + HFIRE[3].n.toLowerCase() + ' first): then choose here what it learns.', x + 16, y + 12, w - 22, HUI.paper); }
   else {
-    textS(c, 'THE COUNCIL SITS IDLE', x + 16, y + 3, HUI.gold); const [say, col] = hCouncilIdle(); drawText(c, touchFitLabel(say, w - 22), x + 16, y + 12, col);   // (5.10: the same words as its card, with the true reason: 92-people.js)
+    textS(c, 'THE COUNCIL SITS IDLE', x + 16, y + 3, HUI.gold); const [say, col] = hCouncilIdle(); hTextFit(c, say, x + 16, y + 12, w - 22, col);   // (5.10: the same words as its card, with the true reason: 92-people.js)
     if (textW(say) > w - 22 && inR(x, y, w, 20)) TOWN.tip = [['THE COUNCIL SITS IDLE', HUI.gold, HUI_IC.flask], ...wrapText(say, 200).map(l => [l, col])];   // (on a narrow screen the whole of it, under the pointer)
   }
 }
 // a line of a card's text, w across: as it is, or a little smaller; or, where the card has room (two), on two lines, each
 // made smaller or cut if it must be; else cut. hTreeTwo: whether it wants two lines
-const hTreeTwo = (s, w) => w / textW(s) < .8 && wrapText(s, w).length > 1;
+const hTreeTwo = (s, w) => w / textW(s) < .8 && hWordWrap(s, w).length > 1;
 function hTreeText(c, s, x, y, w, col, two) {
+  if (textHushed(String(s), col)) return;   // (the whole of it, or none: '+20%' is nothing without what it is of)
   const fit = (l, ly, lo) => { const k = min(1, w / textW(l)); drawText(c, k >= lo ? l : touchFitLabel(l, w), x, ly + (k < 1 && k >= lo ? 1 : 0), col, k >= lo ? k : 1); };
   if (!two) { fit(s, y, .8); return; }
-  const L = wrapText(s, w); (L.length > 2 ? [L[0], L.slice(1).join(' ')] : L).forEach((l, i) => fit(l, y + i * 9, .72));
+  hTreeRows(s, w).forEach((l, i) => fit(l, y + i * 9, .72));
 }
+// (its two lines, and whether they, or one, hold the whole of it)
+const hTreeRows = (s, w) => { const L = hWordWrap(s, w); return L.length > 2 ? [L[0], L.slice(1).join(' ').replace(/- /g, '-')] : L; };
+const hTreeHolds = (s, w, two) => w / textW(s) >= .8 || two && hTreeRows(s, w).every(l => w / textW(l) >= .72);
 // a price in words, for a tip: '30 wood, 10 stone'
 const hTreeCostWords = c => HCOST.map((r, k) => { const n = (c && c[k]) | 0; return n ? n + ' ' + r : ''; }).filter(Boolean).join(', ') || 'nothing';
 // why not yet, as short as the face of a card wants it: what must come first, after 'after' (the lines show which, and
@@ -195,18 +199,18 @@ function hTreeCard(c, x, y, w, h, T, B) {
   let dy = 0;   // (a name too long for its card: on a tall card, two lines; on a short one, cut)
   if (fit) drawText(c, T.n, x + 5, y + 3 + (k < 1 ? 1 : 0), nc, k);
   else if (h >= 40) {
-    const w0 = wrapText(T.n, room), ln = w0.length > 2 ? [w0[0], w0.slice(1).join(' ')] : w0;   // (what is left after the first line goes on the second, made smaller if it must be)
+    const w0 = hWordWrap(T.n, room), ln = w0.length > 2 && h < 58 ? [w0[0], w0.slice(1).join(' ').replace(/- /g, '-')] : w0;   // (what is left after the first line goes on the second, made smaller if it must be; a very tall card has room for a third)
     ln.forEach((l, i) => { const kl = min(1, room / textW(l)); drawText(c, kl >= .72 ? l : touchFitLabel(l, room), x + 5, y + 3 + i * 9 + (kl < 1 && kl >= .72 ? 1 : 0), nc, kl >= .72 ? kl : 1); }); dy = (ln.length - 1) * 9;
   }
-  else drawText(c, touchFitLabel(T.n, room), x + 5, y + 3, nc);
+  else hTextFit(c, T.n, x + 5, y + 3, room, nc);
   if (done) c.drawImage(HUI_IC.tick, x + w - 9, y + 4); else if (now) c.drawImage(HUI_IC.flask, x + w - 11, y + 2); else if (shut || why.startsWith('learn ') || why.startsWith('needs')) c.drawImage(HUI_IC.lock, x + w - 9, y + 3);
-  // (a tall card with its name on one line has a line to spare: for what it does, if that will not go on one; else for
-  // the line at its foot, which then starts a line higher)
-  let spare = h >= 39 && !dy;
-  if (h >= 22) { const ds = T.ds || T.d, two = spare && hTreeTwo(ds, w - 8); hTreeText(c, ds, x + 5, y + 12 + dy, w - 8, done ? HUI.good : HUI.dim, two); if (two) spare = false; }
+  // (a tall card has lines to spare: one for what it does, if that will not go on one line, and one for the line at its
+  // foot, which then starts a line higher)
+  let spare = floor((h - 3) / 9) - 3 - dy / 9;
+  if (h >= 22) { const ds = T.ds || T.d, two = spare > 0 && hTreeTwo(ds, w - 8); hTreeText(c, ds, x + 5, y + 12 + dy, w - 8, done ? HUI.good : HUI.dim, two); if (two) spare--; }
   if (h >= 30) {
     // (short: what it says where the whole of it would be cut, as a pair's own bracket shows what the other is)
-    const ly = y + h - 10, foot = (s, col, short) => { const two = spare && hTreeTwo(s, w - 8); if (!two && short && w - 8 < textW(s) * .8) s = short; hTreeText(c, s, x + 5, two ? ly - 9 : ly, w - 8, col, two); };
+    const ly = y + h - 10, foot = (s, col, short) => { if (short && !hTreeHolds(s, w - 8, spare > 0)) s = short; const two = spare > 0 && hTreeTwo(s, w - 8); hTreeText(c, s, x + 5, two ? ly - 9 : ly, w - 8, col, two); };
     if (now) hBar(c, x + 5, ly + 2, w - 10, 3, R.p, '#8ff5e6', { shine: 1 });
     else if (done) foot(other === false && A ? 'chosen over ' + A.n.toLowerCase() : 'learned', HUI.gold, other === false && A ? 'chosen' : null);
     else if (other) foot('chose ' + A.n.toLowerCase() + ' instead', '#c58cf2', 'chose the other');
@@ -224,5 +228,5 @@ function hTreeCard(c, x, y, w, h, T, B) {
     if (why && !done && !now) tip.push([why, HUI.bad]); else if (can) tip.push([(mobileDevice ? 'touch' : 'click') + ': set the council to it', HUI.good]);
     TOWN.tip = tip;
   }
-  if (can) hit(x, y, w, h, () => hResearch(T), false, 'btn:learn ' + T.id);
+  if (can) hit(x, y, w, h, () => hResearch(T), false, 'btn:learn ' + T.id, 'LEARN ' + T.n);
 }

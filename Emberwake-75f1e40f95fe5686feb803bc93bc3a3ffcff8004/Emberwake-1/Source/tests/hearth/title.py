@@ -50,6 +50,23 @@ tags4 = pg4.evaluate("HITS.filter(h => h.tag).map(h => h.tag)")
 t.check('with ?together=0 on the address the PLAY TOGETHER board is put away, and CONTROLS sits with the rest', 'btn:JOIN A FRIEND' not in tags4 and 'btn:HOST A WORLD' not in tags4 and 'btn:CONTROLS' in tags4, tags4)
 pg4.close()
 pg3.screenshot(path=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'screenshots', 'hearth_title_phone.png'))
+# (a town whose save cannot be read: said, on YOUR TOWNS, and nothing is written over it. It opened as a new town without a
+# word, and that town's first save put the old one out of the list)
+sv = t.js("""(() => { const m = SAVE.list.find(m => m.hearth), k = profileKey('w.' + m.id), s = LS.get(k); LS.set(k, s.slice(0, s.length >> 1)); return { id: m.id, k, s, half: s.length >> 1, list: LS.get(profileKey('index')) }; })()""")
+b = [q for q in t.tags() if q[0].startswith('btn:CONTINUE')]
+t.click(b[0][1], b[0][2]); t.pg.wait_for_function("G.state !== 'title' && G.state !== 'loading'", timeout=60000); t.pg.wait_for_timeout(300); t.js("G.manual = true; render(1); render(1)")
+LINE = """(() => { const got = []; for (const n of ['drawText', 'textS', 'textO', 'textC']) { const f = window[n]; window['__' + n] = f; window[n] = function (c, s) { got.push(String(s)); return f.apply(this, arguments); }; } render(1); for (const n of ['drawText', 'textS', 'textO', 'textC']) window[n] = window['__' + n]; return got.join(' '); })()"""
+r = t.js("(k => [G.state, SAVE.list.map(m => m.id), (LS.get(k) || '').length])(%s)" % json.dumps(sv['k'])); w = t.js(LINE)
+t.check("a town whose save can't be read: YOUR TOWNS opens and says so; no new town is made", r[0] == 'worlds' and r[1] == [sv['id']] and 'Hearthhold could not be opened. Nothing was written over it.' in w, [r, w[:300]])
+t.check('and what was saved is as it was, to the letter', r[2] == sv['half'] and t.js("LS.get(%s)" % json.dumps(sv['k'])) == sv['s'][:sv['half']], [r[2], sv['half']])
+t.shot('hearth_title_unread.png')
+L = [q for q in t.tags() if q[0].startswith('btn:LOAD') or q[0].startswith('btn:PLAY')]
+if L: t.click(L[0][1], L[0][2]); t.pg.wait_for_timeout(700); t.pg.wait_for_function("G.state !== 'loading'", timeout=60000); t.js("render(1); render(1)")
+r = t.js("(k => [G.state, SAVE.list.map(m => m.id), (LS.get(k) || '').length])(%s)" % json.dumps(sv['k'])); w = t.js(LINE)
+t.check('LOAD there says the same, and keeps the town on the list', bool(L) and r[0] == 'worlds' and r[1] == [sv['id']] and r[2] == sv['half'] and 'could not be opened' in w, [L[:1], r, w[:200]])
+t.js("menuBack(); render(1)"); t.js("G.state = 'worlds'; render(1)"); w = t.js(LINE)
+t.check('gone back and come again, the line is gone', 'could not be opened' not in w, w[:200])
+t.js("(([k, s]) => { LS.set(k, s); G.state = 'title'; UI.open = null; G.menuNote = ''; return 1; })(%s)" % json.dumps([sv['k'], sv['s']])); t.js("render(1); render(1)")
 # CONTINUE opens the kept town; NEW TOWN a new one
 b = [q for q in t.tags() if q[0].startswith('btn:CONTINUE')]
 t.click(b[0][1], b[0][2]); t.pg.wait_for_function("G.state === 'play' && !!HS", timeout=60000); t.js("G.manual = true")

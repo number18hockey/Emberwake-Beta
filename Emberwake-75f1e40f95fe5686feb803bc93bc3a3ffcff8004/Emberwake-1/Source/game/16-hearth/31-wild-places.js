@@ -46,10 +46,12 @@ const HLORE = {
   king: { t: "THE BARROW KING'S CRYPT", d: 'Older than every road in the country. The dead in the hills were all laid with their faces turned toward it.' }
 };
 const HLORE_K = Object.keys(HLORE);
-// a page found: into the grimoire, and its first line into the feed
+// a page found: into the grimoire, and its first line into the feed. With no grimoire to read it in (28-witch.js HSPELL_ON)
+// the whole of it goes to the chronicle, and nothing says so: the small card, with quest popups on, has its first line
 function hLoreGive(key) {
   const W = HS && HS.witch, L = HLORE[key]; if (!W || !L || W.lore.includes(key)) return false; W.lore.push(key); G.dirty = true;
-  const s = L.d.match(/^[^.!?]*[.!?]/); hTold(s ? s[0] : L.d, '#d8c8a0', 'LORE: ' + L.t, 'a page for the grimoire (' + hGrimKey() + ')', '#e0c890', typeof HWIC !== 'undefined' ? HWIC.lore : null); return true;   // (6.1: the page's toast, or its first line as news: one of them)
+  const s = L.d.match(/^[^.!?]*[.!?]/); if (!HSPELL_ON) { hLog(L.d, '#d8c8a0'); if (hMsgToastSoon(HUI.toasts.length)) hToast(L.t, s ? s[0] : L.d, '#e0c890', HWIC.lore); return true; }
+  hTold(s ? s[0] : L.d, '#d8c8a0', 'LORE: ' + L.t, 'a page for the grimoire (' + hGrimKey() + ')', '#e0c890', typeof HWIC !== 'undefined' ? HWIC.lore : null); return true;   // (6.1: the page's toast, or its first line as news: one of them)
 }
 
 // ---------------- where they stand ----------------

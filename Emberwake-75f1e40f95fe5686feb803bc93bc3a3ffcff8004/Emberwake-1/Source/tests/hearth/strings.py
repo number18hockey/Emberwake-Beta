@@ -119,7 +119,7 @@ tap_e(); t.pg.mouse.move(640, 300)
 r = t.js("""(() => { const rv = HS.rivals[0], s = HC.sites.find(q => q.id === rv.site); rv.down = hTownDay() + 2; const who = hRaidWho(rv); rv.down = 0;
   const w = hTableWords(s, hRegAt(s.x, s.y), true).map(l => l[0]).join(' | '); return [rv.n, rv.hold, who, hRaidWho(rv), w]; })()""")
 t.check("a rival abed: on the road it is his men, \"%s's men from %s\"; up again, it is %s himself" % (r[0], r[1], r[0]), r[2] == r[0] + "'s men from " + r[1] and r[3] == r[0] + ' of ' + r[1], r[:4])
-t.check("a hall's garrison is not called \"a few spears\": that is what its raids come with, said apart", 'Held by ' in r[4] and not re.search(r'Held by [^.|]*: (a few spears|a warband|a host|an army)', r[4]) and re.search(r'A raid of theirs comes [0-9-]+ strong[^.|]*: (a few spears|a warband|a host|an army)', r[4]), r[4])
+t.check("a hall's garrison is not called \"a few spears\": that is what its raids come with, said apart", 'Held by ' in r[4] and not re.search(r'Held by [^.|]*: (a few spears|a warband|a host|an army)', r[4]) and re.search(r'Their raids come [0-9-]+ strong[^.|]*: (a few spears|a warband|a host|an army)', r[4]), r[4])
 r = t.js("(i => { const r = HS.rivals[i]; r.cd = 0; r.truce = 0; delete HU.truce[3 + i]; r.down = hTownDay() + 2; HS.raid = null; TOWN.feed.length = 0; return !!hRaidStart('probe', i, 3); })(0)")
 t.until("HS.raid && HS.raid.seen", 20000, 20)
 horn = t.js("(() => { const L = TOWN.log.find(e => e.text.startsWith('The watch calls it')); return L ? L.text : ''; })()")

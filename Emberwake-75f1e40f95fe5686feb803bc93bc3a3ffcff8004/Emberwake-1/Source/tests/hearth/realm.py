@@ -117,6 +117,9 @@ o = t.js("[UI.open, HRUI.tab, HS.realm.un]")
 tags = [q[0] for q in t.tags()]
 t.check('R opens the realm\'s book at the talk (and what was unread is read)', o[0] == 'realm' and o[2] == 0 and all('btn:realm ' + n in tags for n in ('talk', 'roll', 'houses', 'market', 'hearths', 'call hail')), [o, [q for q in tags if q.startswith('btn:realm')][:12]])
 t.shot('hearth_realm_talk.png')
+# (what is unread is the talk: its count stands on TALK, whatever tab comes first)
+b = t.js("(() => { HRUI.tab = 3; HS.realm.un = 2; let at = null; const f = hRealmBadge; window.hRealmBadge = function (c, x, y, w) { at = [x, w]; return f.apply(this, arguments); }; try { render(1); } finally { window.hRealmBadge = f; } const h = HITS.find(q => q.tag === 'btn:realm talk'); const r = [at && Math.round(at[0]), h && Math.round(h.x)]; HRUI.tab = 0; HS.realm.un = 0; render(1); return r; })()")
+t.check('with another page open, the count of what is unread stands on TALK', b[0] is not None and b[0] == b[1], b)
 for name, tab in (('roll', 1), ('houses', 2), ('market', 3), ('hearths', 4)):
     at = [q for q in t.tags() if q[0] == 'btn:realm ' + name]
     if at:

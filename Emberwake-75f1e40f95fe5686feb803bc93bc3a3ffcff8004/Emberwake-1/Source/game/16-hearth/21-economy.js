@@ -205,7 +205,8 @@ const hToolOf = () => HTOOL[(HS && HS.gear.t) | 0] || HTOOL[0];
 // ---------------- the pages of the ledger (35-ledger.js) that live here: the stores, the council and the deeds ----------------
 // what the town has, kind by kind, and how each better thing is made
 function hBookStores(c, x, y, w, h) {
-  const S = HS, cap = hCap(), lw = min(236, floor(w * .55)), narrow = lw < 226, bw = narrow ? 30 : 46; let ly = y;   // (narrow: a held-up phone. a shorter bar, and the rate without its '/day')
+  const S = HS, cap = hCap(), lw = min(236, floor(w * .55)), narrow = lw < 226, rate = r => { const d = round(hRate(r)); return (d > 0 ? '+' : '') + d + (narrow ? '' : '/day'); }; let ly = y;   // (narrow: a held-up phone. a shorter bar, and the rate without its '/day')
+  const bw = clamp(lw - 118 - max(...HRES.filter(r => hKnown(r)).map(r => textW(rate(r))), 0), 12, narrow ? 30 : 46);   // (shorter still where a long rate would run into the next column)
   let hid = 0;   // (U.6: a kind of goods not yet found has no row; one line under the rest says how many there are)
   for (let g = 0; g < 3; g++) {
     const mine = HRES.filter(r => HRES_INFO[r].g === g), seen = mine.filter(r => hKnown(r)); hid += mine.length - seen.length; if (!seen.length) continue;
@@ -214,7 +215,7 @@ function hBookStores(c, x, y, w, h) {
       const kn = true, n = floor(S.stock[r]), d = round(hRate(r)), ry = ly, hv = inR(x, ry - 1, lw - 6, 11);
       if (hv) { c.fillStyle = 'rgba(255,236,200,.06)'; c.fillRect(x, ry - 1, lw - 6, 11); }
       c.globalAlpha = kn ? 1 : .4; c.drawImage(HICON[r], x + 2, ry); drawText(c, kn ? r.toUpperCase() : '???', x + 13, ry + 1, kn ? HRES_COL[r] : HUI.mute);
-      if (kn) { textS(c, String(n), x + 82, ry + 1, n >= cap ? HUI.bad : HUI.text); hBar(c, x + 108, ry + 3, bw, 3, n / cap, HRES_COL[r]); drawText(c, (d > 0 ? '+' : '') + d + (narrow ? '' : '/day'), x + 114 + bw, ry + 1, d < 0 ? HUI.bad : d > 0 ? HUI.good : HUI.mute); }   // (always, food too: 5.17)
+      if (kn) { textS(c, String(n), x + 82, ry + 1, n >= cap ? HUI.bad : HUI.text); hBar(c, x + 108, ry + 3, bw, 3, n / cap, HRES_COL[r]); drawText(c, rate(r), x + 114 + bw, ry + 1, d < 0 ? HUI.bad : d > 0 ? HUI.good : HUI.mute); }   // (always, food too: 5.17)
       c.globalAlpha = 1;
       if (hv) TOWN.tip = kn ? hStockTip(r, n, cap, HEC.warn && HEC.warn[r]) : [['NOT YET FOUND', HUI.mute], ['from: ' + HRES_INFO[r].from, HUI.dim]];   // (each part of the flow: 90-flow.js)
       ly += 11;
@@ -225,17 +226,17 @@ function hBookStores(c, x, y, w, h) {
   hJobStoreLines(c, x, ly, lw - 6, y + h);   // (5.4: 'stone: no one at the stonecutters' yard', for goods nobody makes: 92-people.js)
   // the chains (U.6: one is named once what it makes has been held, its workshop stands, or its plan is known and the fire allows the workshop)
   const chains = HCHAIN.filter(C => hKnown(C.to) || (C.lv ? !!hKindOn(C.by) && S.lots[hKindOn(C.by)].lv >= C.lv - 1 : !!hKindOn(C.by) || (hCraftKnown(C.by) && HB[C.by].fire <= S.fire))); if (!chains.length) return;
-  const cx = x + lw + 4, cw = w - lw - 4; hHead(c, cx, y, cw, 'HOW BETTER THINGS ARE MADE'); let cy = y + 13; const rh = min(30, floor((h - 16) / HCHAIN.length));
+  const cx = x + lw + 4, cw = w - lw - 4; hHead(c, cx, y, cw, textW('HOW BETTER THINGS ARE MADE') < cw ? 'HOW BETTER THINGS ARE MADE' : 'HOW THEY ARE MADE'); let cy = y + 13; const rh = min(30, floor((h - 16) / HCHAIN.length));
   for (const C of chains) {
     const D = HB[C.by], have = hKindOn(C.by), lvOk = !C.lv || (have && S.lots[have].lv >= C.lv), techOk = !C.tech || hTech(C.tech), live = have && lvOk && techOk;
-    hPlate(c, cx, cy, cw, rh - 3, 'row'); const tw = 34, ty = cy + max(2, round((rh - 3) / 2) - 9);
+    hPlate(c, cx, cy, cw, rh - 3, 'row'); const tw = cw < 150 ? 24 : 34, ty = cy + max(2, round((rh - 3) / 2) - 9);
     // the workshop on the left; what goes in and what comes out over what stands in the way (or how much it has made)
     { const sp = hearthSprite(C.by, max(1, C.lv || 1), 3); c.globalAlpha = live ? 1 : .35; hThumb(c, sp, cx + 3, cy + 2, tw, rh - 7); c.globalAlpha = 1; }
     let px = cx + tw + 8; const parts = {}; for (const r of C.a) parts[r] = (parts[r] || 0) + 1;
     for (const r in parts) { const s = String(parts[r]); drawText(c, s, px, ty + 1, HUI.text); px += textW(s) + 1; c.drawImage(HICON[r], px, ty); px += 12; }
     c.drawImage(HUI_IC.arrow, px, ty + 1); px += 9; drawText(c, '1', px, ty + 1, HUI.text); px += textW('1') + 1; c.drawImage(HICON[C.to], px, ty); drawText(c, C.to, px + 11, ty + 1, HRES_COL[C.to]);
     const why = !have ? 'build ' + hNmA(hNm(C.by)).toLowerCase() : !lvOk ? 'needs ' + hNmStep(C.by, C.lv).toLowerCase() : !techOk ? 'the council must learn ' + hTechOf(C.tech).n.toLowerCase() : '', made = round(S.made[C.to] || 0);
-    drawText(c, why || (made ? made + ' made so far' : 'ready: give it hands'), cx + tw + 8, ty + 11, why ? HUI.mute : made ? HUI.dim : HUI.good);
+    { const s = why || (made ? made + ' made so far' : 'ready: give it hands'), col = why ? HUI.mute : made ? HUI.dim : HUI.good, lw = cw - tw - 10; hTextFit(c, s, cx + tw + 8, ty + 11, lw, col); }
     if (inR(cx, cy, cw, rh - 3)) TOWN.tip = [[hNm(C.by, C.lv) + ': ' + C.to.toUpperCase(), HRES_COL[C.to], HICON[C.to]], [C.a.length + ' loads in, one out: ' + HRES_INFO[C.to].from, HUI.paper], [why || 'its hands: TOWN > PEOPLE, or its card', why ? HUI.bad : HUI.dim]];
     cy += rh;
   }
@@ -261,7 +262,7 @@ function hBookCouncil(c, x, y, w, h) {
       if (done) c.drawImage(HUI_IC.tick, bx + cw - 18, ry + rh - 11); else if (locked) c.drawImage(HUI_IC.lock, bx + cw - 18, ry + rh - 11);
       if (rh >= 20) { if (now) hBar(c, bx + 6, ry + rh - 9, cw - 28, 2, R.p, '#8ff5e6'); else if (!done) hCostRow(c, T.c, bx + 6, ry + 12, false); }
       if (hv) TOWN.tip = [[T.n, done ? HUI.gold : '#8ff5e6', HUI_IC.flask], ...wrapText(T.d, 190).map(l => [l, HUI.paper]), [done ? 'learned' : now ? 'being learned now' : 'takes ' + r1(hResearchDays(T)) + ' days (' + hColWord(T.tier) + ')', HUI.dim], ...(why && !done && !now ? [[why, HUI.bad]] : can ? [['click: set the council to it', HUI.good]] : [])];
-      if (can) hit(bx, ry, cw, rh - 3, () => hResearch(T), false, 'btn:learn ' + T.id);
+      if (can) hit(bx, ry, cw, rh - 3, () => hResearch(T), false, 'btn:learn ' + T.id, 'LEARN ' + T.n);
     });
   }
 }
@@ -274,7 +275,7 @@ function hBookDeeds(c, x, y, w, h) {
     const col = floor(i / rows), row = i % rows, dx = x + col * (cw + 4), dy = y + 13 + row * rh, ok = !!S.deeds[D.id], next = !ok && D === hNextDeed();
     hPlate(c, dx, dy, cw, rh - 2, 'row'); if (ok) { c.fillStyle = 'rgba(255,211,90,.1)'; c.fillRect(dx + 1, dy + 1, cw - 2, rh - 4); }
     c.drawImage(ok ? HUI_IC.star : HUI_IC.starOff, dx + 3, dy + 3);
-    drawText(c, touchFitLabel(D.n, cw - 70), dx + 14, dy + 4, ok ? HUI.gold : next ? HUI.text : HUI.dim);
+    hTextFit(c, D.n, dx + 14, dy + 4, cw - 70, ok ? HUI.gold : next ? HUI.text : HUI.dim);
     const rs = '+' + D.rn; drawText(c, rs, dx + cw - 4 - textW(rs), dy + 4, ok ? HUI.gold : HUI.mute); c.drawImage(HUI_IC.crown, dx + cw - 14 - textW(rs), dy + 5);
     if (!ok && D.of) { const k = min(1, D.at(S) / D.of); hBar(c, dx + cw - 52 - textW(rs), dy + 6, 30, 2, k, HUI.gold); }
     if (inR(dx, dy, cw, rh - 2)) TOWN.tip = [[D.n, ok ? HUI.gold : HUI.dim, ok ? HUI_IC.star : HUI_IC.starOff], [D.d, HUI.paper], ['+' + D.rn + ' renown' + (hGoods(D.g) ? ', ' + hGoods(D.g) : ''), HUI.gold], [ok ? 'done on day ' + S.deeds[D.id] : D.of ? min(D.of, D.at(S)) + ' of ' + D.of : 'not yet', ok ? HUI.good : HUI.mute]];

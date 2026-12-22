@@ -36,7 +36,7 @@ const HAWARE = ['form', 'skirmish', 'advance', 'charge', 'hunt', 'mad'];   // (a
 function hFoeAware(u, R) {
   if (HU.t - (u.hurtT === undefined ? -999 : u.hurtT) < 180) return true; let hit = false;   // (never hurt yet: not three seconds ago, as the first moments after loading would have it)
   hNear(u.x, u.y, R, o => {
-    if (hit || o === u || !hAlive(o)) return; const d = hDist(u, o); if (d > R || !hHostile(u, o, d) || hWayQuietSpare(o, u)) return; const q = o.sq;   // (one that would let you by on the quiet road is not aware of you: 49-wayside.js)
+    if (hit || o === u || !hAlive(o)) return; const d = hDist(u, o); if (d > R || o.flee > 0 && d > 70 || !hHostile(u, o, d) || hWayQuietSpare(o, u)) return; const q = o.sq;   // (one that would let you by on the quiet road is not aware of you: 49-wayside.js; and one running from you, well off, means you nothing)
     if (o.tgt === u || o.atkT === u || d < 70 || (!q ? !o.slink : q.wb ? HAWARE.includes(q.wb.st) || q.ord === 'charge' : q.fn > 0)) hit = true;
   });
   return hit;

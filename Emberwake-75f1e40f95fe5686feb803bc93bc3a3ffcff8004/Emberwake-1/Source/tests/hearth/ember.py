@@ -42,11 +42,15 @@ HOOK = r"""(() => { if (window._leg) return 1; window._leg = []; window._lcut = 
 QUIET = """(() => { window.hSitesTick = () => {}; window.hWayTick = () => {}; window.hWildTick = () => {};
   HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; for (const u of HU.list) if (u.team !== 0) u.gone = true;
   if (HS.raid) HS.raid = null; TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.banner = null; G.bannerQ.length = 0; G.says = []; G.sayCur = null; return 1; })()"""
-# what LEGACY should show, whole: the way of play, the trials, the ember and its step, the button, each heirloom
-WANT = """(() => { const S = HS, H = S.heir, out = [HMODE_D[hModeOf()], 'blood moons weathered: ' + (S.endg.moons | 0), 'rifts sealed: ' + (S.endg.sealed | 0), 'embers banked: ' + (H.embers | 0) + '.  ' + hEmberWorth(), hEmberStep(), H.done ? 'PASSED ON' : 'REKINDLE THE EMBER', 'HEIRLOOMS'];
+# what LEGACY should show, whole: the way of play, the trials, the ember and its step, the button, each heirloom (what an
+# heirloom does is kept off the plain page: it is under the pointer, or a finger held there)
+WANT = """(() => { const S = HS, H = S.heir, out = [hStop(hSentence(HMODE_D[hModeOf()])), 'Blood moons weathered: ' + (S.endg.moons | 0), 'Rifts sealed: ' + (S.endg.sealed | 0), hStop(hSentence('embers banked: ' + (H.embers | 0) + '.  ' + hEmberWorth())), hStop(hSentence(hEmberStep())), H.done ? 'PASSED ON' : 'REKINDLE THE EMBER', 'HEIRLOOMS'];
   if (H.nr) out.push('New Realm+' + H.nr + ': the dark is ' + Math.round((hNrK() - 1) * 100) + '% stronger');
-  for (const k in BALANCE_CONFIG.rekindle.heir) { const D = BALANCE_CONFIG.rekindle.heir[k], lv = hHeirLv(k), N = HHEIR_N[k]; out.push(N[0] + (lv ? ' ' + HROMAN[lv] : ''), N[1](D) + (lv ? ' (x' + lv + ')' : '')); }
+  for (const k in BALANCE_CONFIG.rekindle.heir) { const lv = hHeirLv(k), N = HHEIR_N[k]; out.push(N[0] + (lv ? ' ' + HROMAN[lv] : '')); }
   return out.filter(Boolean); })()"""
+# each heirloom's row: its key, what it does, and where its name stands on the page (page pixels)
+HEIRS = """(() => { const r = cv.getBoundingClientRect(), k = r.width / cv.width, out = []; for (const h in BALANCE_CONFIG.rekindle.heir) { const lv = hHeirLv(h), N = HHEIR_N[h], nm = N[0] + (lv ? ' ' + HROMAN[lv] : ''), q = _leg.find(q => q[0].length > 3 && nm.startsWith(q[0]));
+    out.push([h, N[1](BALANCE_CONFIG.rekindle.heir[h]) + (lv ? ' (x' + lv + ')' : ''), q ? [r.left + (q[1] + 6) * VS.ui * k, r.top + (q[2] + 4) * VS.ui * k] : null]); } return out; })()"""
 
 # ---------------- a scripted good run, from day 6 ----------------
 # (a town at the dawn of day 6 as playtest 4 had it: a BEACON, what the goals had asked for by then, a palisade on each
@@ -157,7 +161,7 @@ def ledger_legacy(T, phone=False):
 t.wake()   # (a fall in the run ends on its own screen, 63-calm.js: WAKE UP, as a player presses it)
 on = ledger_legacy(t)
 w = t.js("(() => [hEmberWorth(), hLegacyNow(), hLegacyNow(BALANCE_CONFIG.rekindle.wait.fire), HS.fire])()")
-m = t.js("LMISS(%s)" % json.dumps([w[0]]))
+m = t.js("LMISS([hSentence(%s)])" % json.dumps(w[0]))
 t.check('T, its tab and LEGACY (keys and clicks): what the ember is worth now, and at VI: ' + w[0], on == ['town', 'town', 'legacy'] and not m and (w[3] >= 6 or w[0] == 'rekindle now: worth %d; at VI: worth %d' % (w[1], w[2])), [on, w, m])
 t.shot('ember_legacy_open.png')
 at = [q for q in t.tags() if q[0] == 'btn:rekindle']
@@ -240,8 +244,17 @@ for road in ('none', 'fire'):
     want = t.js(WANT)
     m, cut, out = t.js("LMISS(%s)" % json.dumps(want)), t.js("_lcut"), t.js("LOUT()")
     t.check('1280x720, %s: LEGACY draws every line whole (the step, the worth, each heirloom), cuts none, and nothing runs past its page' % ('no road open yet' if road == 'none' else 'the fire at V'),
-            on[2] == 'legacy' and not m and not cut and not out and len(want) >= 15, [m, cut, out, t.js("LEGBOX")])
+            on[2] == 'legacy' and not m and not cut and not out and len(want) >= 11, [m, cut, out, t.js("LEGBOX")])
     t.shot('ember_legacy_%s.png' % road)
+# what each heirloom does: not written in its row, and said whole by the pointer on it
+t.js('LOOK()'); heirs = t.js(HEIRS); told = []
+for k, said, at in heirs:
+    n0 = t.js('INKN(%s)' % json.dumps(said))
+    if at:
+        t.pg.mouse.move(at[0], at[1]); t.js('LOOK()')
+    told.append([k, said, n0, t.js('INKN(%s)' % json.dumps(said)) if at else -1])
+t.pg.mouse.move(*AWAY); t.js('LOOK()')
+t.check('the page is kept plain: what an heirloom does stands under the pointer on its row, whole, and is not written in the row', len(told) >= 4 and all(q[2] == 0 and q[3] == 1 for q in told), told)
 # REKINDLE greyed (no road): the pointer on it gives the requirement once
 t.js("(() => { HS.fire = 4; for (let i = 0; i < 3; i++) tick(); return LOOK(); })()")
 p = t.js("(() => { const q = _leg.find(q => q[0] === 'REKINDLE THE EMBER'); if (!q) return null; const r = cv.getBoundingClientRect(), k = r.width / cv.width; return [r.left + (q[1] + 4) * VS.ui * k, r.top + (q[2] + 3) * VS.ui * k]; })()")
@@ -249,7 +262,7 @@ tip = None
 if p:
     t.pg.mouse.move(p[0], p[1]); t.js("LOOK()"); tip = t.js("TOWN.tip && TOWN.tip.map(l => l && l[0])")
 why = t.js("hRekindleWhy()")
-t.check('REKINDLE greyed, the pointer on it: its tip knows the requirement, once (kept plain: not shown on the screen)', bool(tip) and tip.count(why) == 1 and len(tip) == len(set(tip)) and t.js("INKN(%s)" % json.dumps(why)) == 0, [tip, why])
+t.check('REKINDLE greyed, the pointer on it: its tip knows the requirement, once, and that is the line it shows', bool(tip) and tip.count(why) == 1 and len(tip) == len(set(tip)) and t.js("INKN(%s)" % json.dumps(why)) == 1, [tip, why])
 t.shot('ember_rekindle_why.png')
 t.pg.mouse.move(3, 3)
 errs, bad = t.errs, t.bad
@@ -271,7 +284,7 @@ for size in ((844, 390), (390, 844)):
         want = p.js(WANT)
         m, cut, out = p.js("LMISS(%s)" % json.dumps(want)), p.js("_lcut"), p.js("LOUT()")
         p.check('a phone %dx%d, %s: LEGACY (a finger on LEDGER, its tab and its page) draws every line whole, cuts none, and nothing runs past its page' % (size[0], size[1], 'no road open yet' if road == 'none' else 'the fire at V'),
-                on[2] == 'legacy' and not m and not cut and not out and len(want) >= 15, [on, m, cut, out, p.js("LEGBOX")])
+                on[2] == 'legacy' and not m and not cut and not out and len(want) >= 11, [on, m, cut, out, p.js("LEGBOX")])
         p.shot('ember_legacy_phone_%dx%d_%s.png' % (size[0], size[1], road))
     errs, bad = p.errs, p.bad
     if size == (390, 844):

@@ -200,10 +200,10 @@ function hBeastRow(c, b, x, yy, w) {
   let bx = x + 116; if (b.w > 0 || b.aw) { drawText(c, b.aw ? 'away, with a squad' : 'hurt: mending in its pen', bx, yy, HUI.bad); return; }
   // (each button as wide as its word wants: the kit's buttons cut a word short rather than squeeze it)
   for (const [r, lab, tip] of [['pen', 'PEN', 'at the kennel: it mends fastest there'], ['pack', 'PACK', 'squad PK: it takes orders like the others'], ['heel', 'HEEL', 'with you, one only: ' + K.pw]]) {
-    const bw = textW(lab) + 10; hBtn(c, bx, yy - 2, bw, 11, lab, () => hBeastRole(b, r), { on: b.role === r, tip: [[lab, '#9bcc68'], [tip, HUI.dim]] }); bx += bw + 2;
+    const bw = textW(lab) + 10; hBtn(c, bx, yy - 2, bw, 11, lab, () => hBeastRole(b, r), { on: b.role === r, say: b.n.toUpperCase() + ': ' + lab, tip: [[lab, '#9bcc68'], [tip, HUI.dim]] }); bx += bw + 2;
   }
   if (b.tr > 0) { drawText(c, 'training ' + ceil(b.tr / 60) + 's', bx + 3, yy, '#8ff5e6'); return; }
-  const tw2 = textW('TRAIN') + 10; if (bx + 2 + tw2 > x + w) return; hBtn(c, bx + 2, yy - 2, tw2, 11, 'TRAIN', () => hBeastTrain(b), { off: !!why, col: '#8ff5e6' });
+  const tw2 = textW('TRAIN') + 10; if (bx + 2 + tw2 > x + w) return; hBtn(c, bx + 2, yy - 2, tw2, 11, 'TRAIN', () => hBeastTrain(b), { off: !!why, why, col: '#8ff5e6', say: 'TRAIN ' + b.n.toUpperCase() });
   if (inR(bx + 2, yy - 2, tw2, 11)) TOWN.tip = [['TRAIN ' + b.n.toUpperCase(), '#8ff5e6'], lv < 5 ? [hTrainFood(lv) + ' food and ' + round(hTrainT(lv) / 60) + 's of daylight: to level ' + (lv + 1), HUI.paper] : ['level 5', HUI.paper], ...(lv === 2 ? [['it learns to ' + K.learn, HUI.gold]] : []), ...(why ? [[why, HUI.bad]] : [])];
 }
 // the kennel's own card (8-panels.js draws the frame)

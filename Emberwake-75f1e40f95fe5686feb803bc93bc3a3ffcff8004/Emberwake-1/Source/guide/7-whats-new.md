@@ -2,6 +2,21 @@
 
 Newest first.
 
+## It says what is so, and answers your finger
+
+- **Every page fits its screen.** From a small phone to a desk, nothing lies on anything else any more: words that ran out of their box or under a button, names cut short with two dots or broken in the middle, half a sentence left over with the rest unsaid. Books stand clear of the top bar and of **CLOSE**, and on a phone held upright they are taller.
+- **A touch does what you meant.** On a phone a touch goes to what it is nearest. **WHICH?** came up all the time before; now it is asked only where a slip would cost you something.
+- **Greyed buttons answer.** Touch one on a phone and it says why not. More of them have a reason to give: **BUILD**'s rows, **TRAIN**, the squads on the war table, a raid in the realm.
+- **Pages with nothing in them yet say what fills them.** In a new town **ARMY**, **PEOPLE**, **UPGRADES** and the plans in **BUILD** say what comes first: a drill yard, a roof and a little food, how each plan is learned.
+- **Raids are told as they are.** No warden can ride on your first day, so none is said to come "any time". The scouts who see your light are those of the warden who then comes. A road with no gate across it is not called a gate. And the last warden left standing goes on coming: before, they came twice and then never again.
+- **Wolves that run, run.** A pack that has had enough is gone within a quarter of a minute, and a wolf running from you is no danger any more.
+- **The chronicle is kept.** The last sixty lines of **QUESTS > CHRONICLE** are saved with the town.
+- **The old places speak again.** Come upon the standing stones, a sealed crypt or a burned camp, and what is written there goes into the chronicle, whole, without a word on the screen. (It was in a book that is no longer there.)
+- **A save that cannot be read** says so, and nothing is written over it. Before, a new town was opened in its place without a word.
+- **The war table** tells each thing of a place whole, the most useful first, and every region's name stands in its own square.
+- **Playing together.** A friend can send a party out and call it home, move a soldier to another squad, and send a line of buckets to a house on fire. Before, each of these was undone a moment later.
+- **Small things.** **MENU** pressed straight after **CLOSE** opens the menu. **THE ROAD**, opened from the hearth's card, no longer brings the card along. Two fallen logs are "two fallen logs".
+
 ## Co-op: nothing lost between you
 
 - **You see what is said.** With **QUEST POPUPS** off, as the game comes, a friend's chat, a call, a gift and who had come or gone were never shown. Now they stand at the left of the screen for a few seconds, and go.

@@ -22,7 +22,7 @@ t.js("(() => { const out = []; const _t = textS, _d = drawText; window.__said = 
 t.look()
 said = t.js("__said.splice(0)")
 tags = dict((q[0], q[1:]) for q in t.tags())
-t.check("U: the council's page says the elders sit at the fire, and what they can learn there", 'THE ELDERS SIT AT THE FIRE' in said and any('lamplighters and pack frames' in s for s in said), [s for s in said if 'ELDERS' in s or 'learn' in s][:4])
+t.check("U: the council's page says the elders sit at the fire, and what they can learn there", 'THE ELDERS SIT AT THE FIRE' in said and any('LAMPLIGHTERS and PACK FRAMES' in s for s in said), [s for s in said if 'ELDERS' in s or 'learn' in s][:4])
 t.check('LAMPLIGHTERS and PACK FRAMES take a click; IRON AXES still wants the hall', 'btn:learn lamps' in tags and 'btn:learn packs' in tags and 'btn:learn axes' not in tags, [k for k in tags if k.startswith('btn:learn')])
 t.shot('seen_council.png')
 # (the card's tip: what it does here)

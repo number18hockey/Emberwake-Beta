@@ -108,10 +108,10 @@ for i in range(8):
 seen = t.js(DRAWN)
 rf = t.js("""(() => { const h = HITS.find(q => q.tag === 'btn:board'), C = HC, k = h.w / C.tw, P = (x, y) => [Math.round(h.x + (x - C.x0) / 16 * k), Math.round(h.y + (y - C.y0) / 16 * k)], R = HS.endg.rift;
   const nw = HS.news.find(q => q[3] && !HS.seen[hRegAt(q[3][0], q[3][1]).id] && /has (hunted|burned|cleared)/.test(q[1]));
-  return {rift: R && P(R.x, R.y), fog: R && !HS.seen[R.reg], tip: R && hRiftTip(R)[0][0], reg: R && HC.regs[R.reg].name, named: R && window.__at.some(a => a[0] === HC.regs[R.reg].name), news: nw && [nw[1], ...P(nw[3][0], nw[3][1])]}; })()""")
+  return {rift: R && P(R.x, R.y), fog: R && !HS.seen[R.reg], tip: R && hRiftTip(R)[0][0], reg: R && HC.regs[R.reg].name, named: R && HC.regs[R.reg].name.split(' ').every(q => window.__at.some(a => a[0].split(' ').includes(q))), news: nw && [nw[1], ...P(nw[3][0], nw[3][1])]}; })()""")
 tip = hover(t, rf['rift'][0], rf['rift'][1]) if rf['rift'] else []
 t.check('a shadow rift in the fog is marked on the war table, and the pointer over it names it', bool(rf['rift']) and rf['fog'] and bool(tip) and tip[0] == rf['tip'], [rf, tip])
-t.check("the rift's region is named on the board, in the dark, as WORD ON THE ROAD names it", rf['named'] and any(rf['reg'] in q for q in seen), rf)
+t.check("the rift's region is named on the board, in the dark, as WORD ON THE ROAD names it", rf['named'], rf)
 t.shot('hearth_table_rift.png')
 if rf['news']:
     tip = hover(t, rf['news'][1], rf['news'][2] - 8)

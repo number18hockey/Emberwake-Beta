@@ -31,6 +31,8 @@ rot = t.js("(() => { const L = HS.rivals; for (const r of L) { r.cd = 0; r.truce
 t.check('the rival who came last never comes next while another can', all(i != 0 for i in rot[0]) and all(i != 0 for i in rot[2]), rot[0][:10])
 t.check('no rival raids three times in a row, even when the others cannot', rot[1] is None, rot[1])
 t.check('when only one rival can raid and has come once, they may come again', rot[3] == 0, rot[3])
+lone = t.js("(() => { const L = HS.rivals, k = [HS.lastRi, HS.lastN, HS.raids], out = []; L[1].out = 1; L[2].out = 1; for (let i = 0; i < 6; i++) { HS.lastRi = 0; HS.lastN = i + 1; HS.raids = i + 1; const p = hRaidPick(L), N = hNextRaid(); out.push([p ? L.indexOf(p) : -1, N ? L.indexOf(N.r) : -1]); } L[1].out = 0; L[2].out = 0; [HS.lastRi, HS.lastN, HS.raids] = k; return out; })()")
+t.check("with the two others' halls taken, the last warden left goes on coming, raid after raid (they came twice, and never more), and the war table names them", all(p == [0, 0] for p in lone), lone)
 
 # ---------------- no raid on a beaten army ----------------
 abed = t.js("(() => { HS.army.forEach((a, i) => { a.w = i < 4 ? 20000 : 0; }); const why = hRaidWhy(); HS.nextRaid = 1; const seen = []; for (let k = 0; k < 6; k++) { HS.nextRaid = 1; for (let i = 0; i < 80; i++) tick(); if (HS.raid) { seen.push(HS.raid.n0); for (const u of HS.raid.units) u.gone = true; for (const g of HS.raid.groups) g.st = 'out'; HS.raid.st = 'end'; HS.raid = null; } } const feed = TOWN.feed.map(f => f.text).filter(s => s.indexOf('scouts watch your gate') >= 0).length; for (const a of HS.army) a.w = 0; return [why, seen, feed]; })()")

@@ -106,7 +106,7 @@ function hRiftTell(R) {
 function hRiftHud(c, y) {
   HRIFTS.hud = ''; const R = HS && HS.endg && HS.endg.rift, Q = BALANCE_CONFIG.rift; if (!R || R.st !== 'on') return 0;
   const n = HEND.wave.filter(hAlive).length, h = R.held | 0, s = n ? 'THE RIFT: WAVE ' + R.wave + ' OF ' + Q.waves + ' · ' + n + ' LEFT' : 'THE RIFT: ' + (h ? h + ' OF ' + Q.waves + ' HELD · ' : '') + 'WAVE ' + (R.wave + 1) + ' IN ' + max(1, ceil(HEND.pause / 60));
-  const uw = VS.uw, w = textW(s) + 16, x = round((uw - w) / 2); hPlate(c, x - 4, y, w + 8, 13, 'hud', HRIFT_COL); textC(c, s, uw / 2, y + 3, '#e2c8ff', 1, textS); HRIFTS.hud = s;
+  const P = TOWN.midP, sh = P && textW(s) + 24 > P[1] - P[0] ? s.replace('THE RIFT: ', '') : s, w = textW(sh) + 16, x = hTopMid(w + 8) + 4; hPlate(c, x - 4, y, w + 8, 13, 'hud', HRIFT_COL); textC(c, sh, x + w / 2, y + 3, '#e2c8ff', 1, textS); HRIFTS.hud = s;
   if (inR(x, y, w, 13)) TOWN.tip = [['THE RIFT, DEPTH ' + R.depth, HRIFT_COL], ...R.mut.map(k => [HRIFT_MUT[k].n + ': ' + hRiftMutWords(k), HRIFT_MUT[k].col]), [Q.keep ? 'fall, or walk out of it, and the waves cleared stay cleared' : 'fall, or walk out of it, and all of it comes again', HUI.dim]];
   return 16;
 }
