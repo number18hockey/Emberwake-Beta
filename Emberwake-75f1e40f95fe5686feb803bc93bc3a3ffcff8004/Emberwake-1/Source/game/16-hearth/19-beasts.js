@@ -153,7 +153,8 @@ function hCubsTick() {
   const c = HU.cmd, C = HBEASTS.cubs;
   for (const s of HC.sites) {
     if (s.kind !== 'den' && s.kind !== 'grove') continue; let u = C[s.id]; if (u && (u.gone || u.dead)) { delete C[s.id]; u = null; }
-    const kind = hypot(s.x - c.x, s.y - c.y) < 560 ? hYoungAt(s) : null; if (!kind) { if (u) { u.gone = true; delete C[s.id]; } continue; } if (u) continue;
+    const far = hypot(s.x - c.x, s.y - c.y), kind = far < 560 ? hYoungAt(s) : null; if (!kind) { if (u) { u.gone = true; delete C[s.id]; } continue; }
+    if (u) { if (kind === 'hawk' && far < BALANCE_CONFIG.kin.hawk) hKinSee('hawk', 1); continue; }   // (near enough to watch it circle: the fire has seen a hawk, 19-emberkin.js)
     const K = HBK[kind], sp = hSiteParts(s).spot, x = sp[0] + 14, y = sp[1] + 8;
     C[s.id] = hBeastUnit(K.look, x, y, 0, { calm: 1, inv: 1e9, nerve: 999, brain: hCubBrain, hx: x, hy: y, name: K.young, look: hLookBeast(kind, { k: K.yk }) });   // (in the coat it will follow you home in)
   }
@@ -169,7 +170,7 @@ function hBeastTick() {
     if (b.tr > 0 && (b.tr -= hTrainK()) <= 0) { b.tr = 0; hBeastXp(b, max(0, HBLV[min(5, hBeastLv(b) + 1)] - b.xp)); sfx('quest', 0); }
     const role = b.tr > 0 ? 'pen' : b.role; if (!u) u = hBeastSpawn(b, role);
     if (u.gkey !== hBeastLv(b) || u.bind !== hTech('bind') || u.collar !== hRareK('bite')) hBeastStats(b, u); if (u.role !== role) hBeastSet(b, u, role);
-    if ((HU.t + u.id) % 30 === 0 && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 300) u.hp = min(u.maxhp, u.hp + (role === 'pen' ? 3 : 1));
+    if ((HU.t + u.id) % 30 === 0 && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 300) u.hp = min(u.maxhp, u.hp + (role === 'pen' ? 3 : hKinWarm(u)));   // (beside an emberkin as in its pen, once the fire's kin are KIN OF THE WILD: 19-emberkin.js)
     if (b.k === 'bear' && u.gkey >= 3) hRoar(u);
     if (role === 'heel' && hAlive(u)) heel = b;
   }

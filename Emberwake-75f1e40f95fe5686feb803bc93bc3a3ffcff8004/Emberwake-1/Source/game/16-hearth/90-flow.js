@@ -164,11 +164,11 @@ function hMarketStaples() {
 // (5.17) a hound at heel runs down game the warden comes near, at a run, and what it kills is food (on your back if you
 // are by, else straight home: 17-sites.js hWildDie). Asked by its brain when there is nothing to fight (6-army.js)
 function hHuntBrain(u, c) {
-  const H = BALANCE_CONFIG.flow.hunt, b = u.b; if (!b || b.k !== 'hound' || HWD.danger || hRaidOn()) { u.hunt = null; return false; }
+  const H = BALANCE_CONFIG.flow.hunt, b = u.b; if (!(b ? b.k === 'hound' : u.kChase) || HWD.danger || hRaidOn()) { u.hunt = null; return false; }   // (and an emberkin that has learned THE CHASE from one: 19-emberkin.js)
   let p = u.hunt && hAlive(u.hunt) && hDist(c, u.hunt) < H.leash && HU.t - (u.huntT | 0) < H.t ? u.hunt : null;
   if (!p && (HU.t + u.id) % 15 === 0) { let bd = H.r; hNear(c.x, c.y, H.r, o => { if (o.prey && hAlive(o) && !o.fly) { const d = hDist(c, o); if (d < bd) { bd = d; p = o; } } }); if (p) u.huntT = HU.t; }
   u.hunt = p; if (!p) return false;
-  if (hDist(u, p) > u.r + p.r + 10) hWalkTo(u, p.x, p.y, H.pace); else { p.lame = max(p.lame | 0, HU.t + H.grip); hFight(u, p, false); }   // (at its heels: it has the beast by the leg, and it can no longer run as it did)
+  if (hDist(u, p) > u.r + p.r + 10) hWalkTo(u, p.x, p.y, H.pace); else { p.lame = max(p.lame | 0, HU.t + H.grip); if (u.kin) hKinFight(u, p); hFight(u, p, false); }   // (at its heels: it has the beast by the leg, and it can no longer run as it did)
   return true;
 }
 

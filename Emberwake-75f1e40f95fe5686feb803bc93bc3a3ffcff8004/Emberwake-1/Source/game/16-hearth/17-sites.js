@@ -213,7 +213,7 @@ function hSiteLoot(s) {
 function hSiteCleared(s, V) {
   const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s), K = s.kind !== 'grove' && hCastleOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; delete L.ch; G.dirty = true; sfx('quest', 0); const ran = hSiteRan(V), ranW = ran ? ran[0].toLowerCase() + ran.slice(1) + ' ' : ''; hGoalMine(s);   // ('the last wolf flees into the trees': 71-danger.js)
   if (!K) { L.left = hSiteLoot(s); hMatRuin(s); }
-  if (s.kind === 'den') hCraftDid('den', 1);   // (U.2: a den made quiet teaches the kennel: 98-craft.js)   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js. A ruin's old books and plans: 60-explore.js)
+  if (s.kind === 'den') { hCraftDid('den', 1); hKinSeeDen(s); }   // (U.2: a den made quiet teaches the kennel: 98-craft.js. And the fire has seen what lived in it: 19-emberkin.js)   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js. A ruin's old books and plans: 60-explore.js)
   if (K || rv) hConqWatch(s);   // (who of yours was there, if no horn went: told afterwards, 53-conquest.js)
   if (K && s.kind === 'camp') hTrophy(s, HCT_RANK[K.tier]);   // (an outlaws' stronghold, of whatever rank: a trophy, 45-tiers.js; a warden's hall is one when it is taken)
   // (and the harder the place, the more those who took it learn)

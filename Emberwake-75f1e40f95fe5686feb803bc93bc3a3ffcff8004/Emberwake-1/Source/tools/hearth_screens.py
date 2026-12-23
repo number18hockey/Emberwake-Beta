@@ -86,6 +86,13 @@ def forge_needs(t):
     t.js("hLedger('forge'); 0"); away(t); t.step(2); return shot(t)
 
 
+@picture('kin', grown=True)
+def kin(t):
+    # (the fire has seen a hound that hamstrings, a boar kept, a bear den made quiet and a hawk over a spring; three things learned, two emberkin)
+    t.js("(() => { HS.kinSaw = { hound: 3, boar: 2, bear: 1, hawk: 1 }; HS.kinT = {}; for (const id of ['pace', 'chase', 'hide']) HS.kinT[id] = 1; while (HS.kin.length < 2) { HS.stock.ember = 60; if (!hKindle()) break; } HS.stock.ember = 40; return 1; })()"); t.step(60); t.js(QUIET)
+    t.js("hLedger('forge', 'kin'); 0"); away(t); t.step(2); return shot(t)
+
+
 @picture('legacy', grown=True)
 def legacy(t):
     # (some way into the long game: a blood moon seen out, a rift sealed, an heirloom bought in the realm before)

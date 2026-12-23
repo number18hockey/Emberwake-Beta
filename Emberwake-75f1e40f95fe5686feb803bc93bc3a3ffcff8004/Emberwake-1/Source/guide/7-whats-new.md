@@ -2,6 +2,17 @@
 
 Newest first.
 
+## The fire's kin
+
+An emberkin was one button. Now it is something you raise.
+
+- **A page of their own.** **THE FORGE**, **EMBERKIN** (the hearth's card leads there). Who burns now, each with its life, the day it was woken and how many it has put down. What one of them is, in numbers. **WAKE**. And the tree.
+- **A tree to unlock.** Thirteen things the fire can teach its kin, for ember: a line of three from each beast, and one at the foot. From the wolves: to run faster, to run down who flees, to hamstring. From the boars: a hide, a charge, a blow through two. From the bears: more life, sleeping in the coals till dawn when they are put out, a roar. From the hawks: a longer eye, blows that pass through them, a blinding strike.
+- **The beasts open it.** A fire can only shape what it has seen. A den made quiet opens the first step of that beast's line (for the hawk: one seen circling over a spring). A beast of that kind in your pens opens the second. One of yours at level 3, that knows its trick, opens the third. The chronicle says when something new can be learned.
+- **You see what they have become.** An emberkin takes after the beast the fire knows best: ears, tusks, a crest. With the bear's bulk it is bigger.
+- **An older town loses nothing.** Its emberkin stay, and the fire sees at once what there already is to see.
+- **Together:** the tree is the host's. A friend can still wake an emberkin.
+
 ## You find it as you left it
 
 Small things, found by playing and put right.

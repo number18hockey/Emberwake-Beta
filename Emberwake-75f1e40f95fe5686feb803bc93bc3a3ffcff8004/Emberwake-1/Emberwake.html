@@ -1266,6 +1266,31 @@ const BALANCE_CONFIG = {
     tap: 24   // let go within so many ticks of the press, it was a tap, and gets the reminder; a longer hold cut short gets none
   },
   //
+  // ---- the emberkin's tree: what the fire's kin learn from the beasts of the country (16-hearth/19-emberkin.js) ----
+  //
+  kin: {
+    step: [5, 10, 16],   // ember for the first, second and third step of a line: the same down every line
+    crown: 24,   // ember for KIN OF THE WILD, at the crown of the tree
+    pace: 1.2,   // WOLF'S PACE: how much faster an emberkin goes (times)
+    chase: 1.5,   // THE CHASE: how much harder it strikes whoever has broken and runs (times); it also runs down game, as a hound at heel does
+    leap: 10,   // and how many pixels further its blow reaches at one who runs, or at game it has by the heels: a knife is short, and what runs is out from under it by the time it lands
+    lame: 180,   // HAMSTRING: ticks its mark cannot run for (a hound's own is 240)
+    hide: .2,   // BOAR'S HIDE: the share of every blow that does not get through
+    rush: [44, 170],   // THE RUSH: closing with its mark from between so many pixels it charges (the blow lands half again as hard and staggers, as any charge does)
+    tramp: 2,   // TRAMPLE: how many one blow goes through
+    reach: 6,   // and how many pixels further that blow reaches, so that it finds the one who stands beside its mark (a knife of flame alone is too short for it)
+    bulk: 1.33,   // BEAR'S BULK: how much more life (times)
+    big: 1.16,   // and how much bigger it is drawn (times)
+    sleep: .5,   // WINTER SLEEP: put out, it wakes at the next dawn with this share of its life
+    roar: { every: 900, r: 100, near: 56, mor: 20, own: 8 },   // ROAR: one roar among them every so many ticks, when one closes to within near of its mark; the heart those within r lose (mor), and yours gain (own)
+    eye: 1.5,   // HAWK'S EYE: how much further it sees a foe and throws its light (times)
+    wing: .2,   // ON THE WING: the share of blows that pass through it
+    blind: 110,   // BLIND: ticks its mark cannot strike for (a hawk's own is 150)
+    wild: { cap: 1, r: 120, mend: 3 },   // KIN OF THE WILD: how many more the fire keeps; a beast of yours within r of an emberkin mends mend a time, as in its pen (1 elsewhere)
+    seen: 60,   // ticks between two looks at what the fire has seen of the beasts (the pens, the dens made quiet)
+    hawk: 260   // pixels from a spring within which the warden has seen the hawk that circles over it
+  },
+  //
   // ---- what the forge's tree teaches of salves and fire pots (16-hearth/46-trees.js HTREE_PLAIN) ----
   //
   herbs: {
@@ -27846,7 +27871,7 @@ const TOUCH_FREE = new RegExp('^(?:tab:|row:|btn:(?:' + [
   'squad', 'orders', 'order', 'join', 'job', 'sooner', 'later', 'queue', 'build'
 ].join('|') + ') |btn:(?:' + [
   'tiers', 'quest', 'minimap', 'map', 'map toggle', 'map goal', 'map you', 'manual', 'ui settings', 'LEDGER', 'REALM', 'WAR TABLE', 'COMMAND', 'ON FOOT', 'army', 'council', 'open forge', 'go to the forge', 'to hearth', 'stop following', 'board', 'queue', 'reorder',
-  'move', 'turn', 'raze', 'put it away', 'x', 'X', 'CLOSE', 'EMBERKIN', 'SHOW', 'RESUME', 'PAUSED', 'hardcore', 'unlimited', 'realm (?:hearths|houses|market|roll|talk|newest)', 'I', 'II', 'III', 'PEN', 'PACK', 'HEEL', '\\+', '-', '<', '>'
+  'move', 'turn', 'raze', 'put it away', 'x', 'X', 'CLOSE', 'EMBERKIN', 'kin open', 'SHOW', 'RESUME', 'PAUSED', 'hardcore', 'unlimited', 'realm (?:hearths|houses|market|roll|talk|newest)', 'I', 'II', 'III', 'PEN', 'PACK', 'HEEL', '\\+', '-', '<', '>'
 ].join('|') + ')$)');
 const touchIn = (h, x, y, m) => abs(x - h.x - h.w / 2) <= max(h.w / 2, m) && abs(y - h.y - h.h / 2) <= max(h.h / 2, m);
 const touchOn = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;   // (a lies wholly on b)
@@ -30166,19 +30191,23 @@ const hItem = id => IT[id] && IT[id].held ? IT[id] : null;
 
 // ---------------- kept with the town ----------------
 const hSqBlank = () => ({ o: 'post', x: 0, y: 0, dir: 0, form: 'line', dl: 1, dt: 0, dp: 0 });
-function hArmyBlank() { return { army: [], fallen: [], sq: [0, 1, 2, 3].map(hSqBlank), aid: 0, kin: [], arms: { w: 0, a: 0 } }; }
+function hArmyBlank() { return { army: [], fallen: [], sq: [0, 1, 2, 3].map(hSqBlank), aid: 0, kin: [], kinT: {}, kinSaw: hKinSawBlank(), arms: { w: 0, a: 0 } }; }   // (kinT: what the fire has learned for its kin; kinSaw: what it has seen of each beast. 19-emberkin.js)
 function hArmyLoad(S, d) {
   Object.assign(HARMY, { q: [], sel: 15, wheel: null, rally: 0, t: 0, tab: 0, to: -1, wRaid: null });
   if (!S || !d) return; if (d.armyTo >= 0 && d.armyTo < 3) HARMY.to = d.armyTo | 0;   // (the squad the yard's recruits join, as chosen on its card: none in an old save)
   // (at: where they stood when the town was put down, and whether they waited in it: hSoldierUnit. An older save does not say)
   if (Array.isArray(d.army)) for (const [i, q] of d.army.slice(0, 40).entries()) { if (!Array.isArray(q) || !HCLS[q[2]]) continue; const at = Array.isArray(d.stood) ? d.stood[i] : null; S.army.push({ at: Array.isArray(at) && isFinite(at[0]) && isFinite(at[1]) ? at : null, id: ++S.aid, n: String(q[0]).slice(0, 12), sk: q[1] | 0, c: q[2], xp: max(0, num(q[3], 0)), hp: clamp(num(q[4], 1), .05, 1), sq: clamp(q[5] | 0, 0, 2), tr: max(0, q[6] | 0), k: max(0, q[7] | 0), w: max(0, q[8] | 0), day: max(0, q[9] | 0), raids: max(0, q[10] | 0), u: null, aw: 0 }); }
   if (Array.isArray(d.fallen)) S.fallen = d.fallen.filter(q => Array.isArray(q)).slice(-40).map(q => [String(q[0]).slice(0, 12), HCLS[q[1]] ? q[1] : 'blade', q[2] | 0, String(q[3] || '').slice(0, 40)]);
-  if (Array.isArray(d.kin)) for (const q of d.kin.slice(0, 6)) if (Array.isArray(q) && typeof q[0] === 'string') S.kin.push({ id: ++S.aid, n: q[0].slice(0, 12), hp: clamp(num(q[1], 1), .05, 1), u: null });
+  if (Array.isArray(d.kin)) for (const q of d.kin.slice(0, 6)) if (Array.isArray(q) && typeof q[0] === 'string') S.kin.push({ id: ++S.aid, n: q[0].slice(0, 12), hp: clamp(num(q[1], 1), .05, 1), u: null, d: max(0, q[2] | 0), kl: max(0, q[3] | 0), zz: max(0, q[4] | 0) });   // (d: the day it was woken; kl: what it has put down; zz: asleep in the coals since that day. An older save says none of it)
+  // (what the fire has learned for its kin, in the order it learned it, and what it has seen of each beast: 19-emberkin.js. A town from before the tree has learned nothing, and sees at its first look what there is to see)
+  if (Array.isArray(d.kinT)) for (const id of d.kinT) if (typeof id === 'string' && hKinOf(id)) S.kinT[id] = 1;
+  if (Array.isArray(d.kinSaw)) HKIN_LINES.forEach((L, i) => { S.kinSaw[L.k] = clamp(d.kinSaw[i] | 0, 0, 3); });
+  HKIN.hush = 1; HKIN.roarT = 0;
   // (a town kept from before there were drills: its squads already knew what a drilled squad knows; and its soldiers carry what its forge gave them)
   if (Array.isArray(d.sq)) d.sq.slice(0, 4).forEach((q, i) => { if (!q) return; const o = q.o === 'follow' ? 'follow' : q.o === 'post' || !isFinite(q.y) ? 'post' : 'hold', dl = clamp(q.dl === undefined ? 2 : q.dl | 0, 1, 4), dt = (q.dt | 0) > dl && (q.dt | 0) <= 4 ? q.dt | 0 : 0; S.sq[i] = { o, x: num(q.x, 0), y: num(q.y, 0), dir: num(q.dir, 0), form: HFORM.includes(q.form) && q.form !== 'column' ? q.form : 'line', dl, dt, dp: dt ? clamp(num(q.dp, 0), 0, 1) : 0 }; });
   S.arms = d.arms && typeof d.arms === 'object' ? { w: clamp(d.arms.w | 0, 0, HARMS_W.length - 1), a: clamp(d.arms.a | 0, 0, HARMS_A.length - 1) } : Array.isArray(d.army) ? { w: -1, a: -1 } : { w: 0, a: 0 };
 }
-function hArmySave() { const S = HS; return { stood: S.army.map(a => a.u && hAlive(a.u) ? [round(a.u.x), round(a.u.y), a.u.wait ? 1 : 0] : 0), army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), a.dn ? .1 : r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.dn ? hWoundT(true) : a.w | 0, a.day | 0, a.raids | 0]), fallen: S.fallen, sq: S.sq.map(q => ({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 })), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp)]), armyTo: HARMY.to }; }
+function hArmySave() { const S = HS; return { stood: S.army.map(a => a.u && hAlive(a.u) ? [round(a.u.x), round(a.u.y), a.u.wait ? 1 : 0] : 0), army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), a.dn ? .1 : r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.dn ? hWoundT(true) : a.w | 0, a.day | 0, a.raids | 0]), fallen: S.fallen, sq: S.sq.map(q => ({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 })), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp), k.d | 0, k.kl | 0, k.zz | 0]), kinT: Object.keys(S.kinT), kinSaw: HKIN_LINES.map(L => S.kinSaw[L.k] | 0), armyTo: HARMY.to }; }
 
 // ---------------- who they are ----------------
 const hRankOf = a => { let r = 0; for (let i = 1; i < 4; i++) if (a.xp >= HRANK_XP[i]) r = i; return r; };
@@ -30815,8 +30844,16 @@ function hArmyLooks() {
       : k === 'scout' ? LIMBS('#3a3a42', '#2a2a30', '#17171c', '#62626c', '#4a4a52', sk, '#a87050') : LIMBS('#5a5048', '#423a34', '#231c16', '#e8e0d0', '#c8beac', sk, '#a87050');
     SK[28 + (t * HCLS_K.length + ci) * 3 + si] = folk(heads[k], pal, -3, -6, torso, limbs, [q.col, q.dk]);
   }));
-  // an emberkin: all flame, with two dark eyes
-  HKSK = SK.length; SK[HKSK] = folk(['..y.y..', '.yyoy..', 'yoooooy', '.okoko.', '.ooooo.', '..ooo..'], { y: '#ffd35a', o: '#ff8a3d', k: '#3a1408' }, -3, -6, { C: '#c2501c', c: '#ff8a3d', d: '#7a2a10', e: '#ffd35a', b: '#3a1408' }, LIMBS('#c2501c', '#8a3212', '#3a1408', '#ff8a3d', '#c2501c', '#ffd35a', '#ff8a3d'), ['#ffd35a', '#ff7a2a']);
+  // an emberkin: all flame, with two dark eyes. And four more faces, for the fire's kin take after the beast the fire
+  // knows best (19-emberkin.js hKinForm): the wolf's ears, the boar's tusks, the bear's round ears, the hawk's crest
+  HKSK = SK.length;
+  const kinT = { C: '#c2501c', c: '#ff8a3d', d: '#7a2a10', e: '#ffd35a', b: '#3a1408' }, kinL = () => LIMBS('#c2501c', '#8a3212', '#3a1408', '#ff8a3d', '#c2501c', '#ffd35a', '#ff8a3d');
+  [[['..y.y..', '.yyoy..', 'yoooooy', '.okoko.', '.ooooo.', '..ooo..'], '#ffd35a', '#ff8a3d', '#ffd35a'],
+    [['y.....y', 'yo...oy', 'yoooooy', '.okoko.', '.oowoo.', '..owo..'], '#ffe2a0', '#ff8a3d', '#fff0cc'],
+    [['.y.y.y.', '.yoooy.', 'ooooooo', 'wokokow', 'wwooow.', '..ooo..'], '#ffb347', '#f47a2e', '#fff6e0'],   // (a bristled crown, and the tusks up beside the eyes, where they show)
+    [['oo...oo', 'oyooyoo', 'ooooooo', 'ookokoo', '.oowoo.', '..ooo..'], '#ffc35a', '#ee7430', '#ffd9a0'],
+    [['...y...', '..yyy..', '.yoooy.', '.okoko.', '.oowoo.', '...w...'], '#bfe8ff', '#ff8a3d', '#ffe9a0']]
+    .forEach(([rows, y, o, w], i) => { SK[HKSK + i] = folk(rows, { y, o, w, k: '#3a1408' }, -3, -6, kinT, kinL(), [y, '#ff7a2a']); });
 }
 
 // ---------------- emberkin: companions kindled from the hearth ----------------
@@ -30825,29 +30862,30 @@ function hArmyLooks() {
 // be kindled for ember. The fire keeps two alive at a CAMPFIRE, three at a BEACON, four once it is THE UNDYING FIRE.
 const HKIN_N = ['Cinder', 'Flick', 'Soot', 'Glim', 'Brand', 'Wick', 'Smoulder', 'Kindle', 'Spark', 'Char'], HKIN_COST = [0, 0, 0, 6];
 let HKSK = 43;
-const hKinCap = () => HS.fire < 2 ? 0 : 1 + floor(HS.fire / 2);
+const hKinCap = () => HS.fire < 2 ? 0 : 1 + floor(HS.fire / 2) + (hKinHas('wild') ? BALANCE_CONFIG.kin.wild.cap : 0);   // (and one more once its kin are KIN OF THE WILD: 19-emberkin.js)
 function hKinWhy() { if (HS.fire < 2) return 'needs a CAMPFIRE'; if (HS.low) return 'the fire burns too low'; if (HS.kin.length >= hKinCap()) return 'this fire can keep ' + hKinCap() + ' alive'; return hLackSay(HKIN_COST); }
 function hKindle() {
   if (hKinWhy()) { sfx('deny'); return false; } hPay(HKIN_COST); const used = HS.kin.map(k => k.n); let n = fpick(HKIN_N), t = 0; while (used.includes(n) && t++ < 40) n = fpick(HKIN_N);
-  HS.kin.push({ id: ++HS.aid, n, hp: 1, u: null, born: 1 }); hSay(n + ' steps out of the fire.', '#ffb04a'); sfx('fire', 0); sfx('shrine', 0); G.flash = .3; G.flashCol = '255,170,80';
+  HS.kin.push({ id: ++HS.aid, n, hp: 1, u: null, born: 1, d: hTownDay(), kl: 0, zz: 0 }); hSay(n + ' steps out of the fire.', '#ffb04a'); sfx('fire', 0); sfx('shrine', 0); G.flash = .3; G.flashCol = '255,170,80';
   if (!HS.told.kin) { HS.told.kin = 1; say('An emberkin: a little of your own fire, on two legs. It goes where you go, and fights what you fight.'); }
   hDirty(); return true;
 }
 function hKinTick() {
-  const S = HS, c = HU.cmd, lv = S.fire; if (!c) return; let i = 0;
+  const S = HS, c = HU.cmd, lv = S.fire; hKinSeeTick(); if (!c) return; let i = 0; const key = hKinKey(lv);
   for (const k of S.kin.slice()) {
     let u = k.u; i++; if (u && u.gone) u = k.u = null;
-    if (u && u.dead) { if (!k.out) { k.out = 1; hSay(k.n + ' has gone out. The hearth can kindle another.', '#ff9a8a'); hRaidNote('fell', k.n + ' the emberkin'); hFx('burst', u.x, u.y - 6, { life: 20 }); sfx('fire', 0); G.dirty = true; u.gone = true; const j = S.kin.indexOf(k); if (j >= 0) S.kin.splice(j, 1); } continue; }
-    if (!u) { const born = k.born; k.born = 0; u = k.u = hUnit({ team: 0, x: born ? hMid() : c.x - 12 * i, y: born ? HPLAN.fire + 8 : c.y + 6, man: 1, kit: 'knife', spd: 1.56, nerve: 999, light: 1, torch: 34, brain: hHeelBrain, heel: i, kin: k, name: k.n, blood: '#ff8a3d', look: hLookMan(SK[HKSK], hItem('flint_daggers'), null, { kit: 'sword', k: .86 }) }); u.klv = -1; }
-    if (u.klv !== lv) { const r = u.klv < 0 ? k.hp : u.hp / u.maxhp; u.klv = lv; u.maxhp = 50 + 12 * lv; u.hp = max(1, round(u.maxhp * r)); u.dm = 1.5 + .16 * lv; u.skill = min(.9, .55 + .05 * lv); }
+    if (k.zz) { hKinWake(k); continue; }   // (asleep in the coals till dawn: WINTER SLEEP, 19-emberkin.js)
+    if (u && u.dead) { if (hKinSleep(k, u)) continue; if (!k.out) { k.out = 1; hSay(k.n + ' has gone out. The hearth can kindle another.', '#ff9a8a'); hRaidNote('fell', k.n + ' the emberkin'); hFx('burst', u.x, u.y - 6, { life: 20 }); sfx('fire', 0); G.dirty = true; u.gone = true; const j = S.kin.indexOf(k); if (j >= 0) S.kin.splice(j, 1); } continue; }
+    if (!u) { const born = k.born; k.born = 0; u = k.u = hUnit({ team: 0, x: born ? hMid() : c.x - 12 * i, y: born ? HPLAN.fire + 8 : c.y + 6, man: 1, kit: 'knife', spd: 1.56, nerve: 999, light: 1, torch: 34, brain: hHeelBrain, heel: i, kin: k, name: k.n, blood: '#ff8a3d', onHit: hKinHit, onKill: hKinKill, look: null }); u.klv = -1; }
+    if (u.klv !== key) { const r = u.klv < 0 ? k.hp : u.hp / u.maxhp; u.klv = key; hKinShape(u, lv); u.hp = max(1, round(u.maxhp * r)); }   // (what it is by its fire, and by what the fire has learned from the beasts: 19-emberkin.js)
     if (HU.t % 34 === 0 && u.hp < u.maxhp) u.hp = min(u.maxhp, u.hp + (hypot(u.x - hMid(), u.y - HPLAN.fire) < 100 ? 4 : 1));   // (it mends itself, a spark at a time; by the hearth much faster)
   }
 }
 // at the warden's heel: an emberkin, or a beast kept close. It goes for whatever comes near you, and comes back
 function hHeelBrain(u) {
   const c = HU.cmd; if (!c || c.st === 'down') { u.tgt = null; return; } let t = u.tgt;
-  if ((HU.t + u.id) % 10 === 0 || (t && !hAlive(t))) { t = hAlive(c.hurtBy) && HU.t - (c.hurtT | 0) < 240 ? c.hurtBy : hFoeNear(c, 130, (o, d) => d + hDist(u, o) * .5 - (o === u.tgt ? 20 : 0) + (o.flee > 0 ? 60 : 0)); if (t && (t.calm || hDist(c, t) > 200)) t = null; u.tgt = t; }
-  if (t) { hFight(u, t, false); return; }
+  if ((HU.t + u.id) % 10 === 0 || (t && !hAlive(t))) { t = hAlive(c.hurtBy) && HU.t - (c.hurtT | 0) < 240 ? c.hurtBy : hFoeNear(c, u.kSee || 130, (o, d) => d + hDist(u, o) * .5 - (o === u.tgt ? 20 : 0) + (o.flee > 0 ? (u.kChase ? -50 : 60) : 0)); if (t && (t.calm || hDist(c, t) > (u.kSee || 130) + 70)) t = null; u.tgt = t; }   // (kSee, kChase: an emberkin that has the hawk's eye sees further, and one that has learned the chase goes for whoever runs, where others let them go)
+  if (t) { if (u.kin) hKinFight(u, t); hFight(u, t, false); return; }
   if (hHuntBrain(u, c)) return;   // (a hound runs down game: 90-flow.js)
   const a = c.ang + PI + ((u.heel | 0) - 1.5) * .7, open = hOpenLine(c.x, c.y, c.x + cos(a) * 20, c.y + sin(a) * 15, 0), x = open ? c.x + cos(a) * 20 : c.x, y = open ? c.y + sin(a) * 15 : c.y, d = hypot(x - u.x, y - u.y);
   if (d > 460) { u.x = u.px = c.x - cos(c.ang) * 14; u.y = u.py = c.y - sin(c.ang) * 14; u.path = null; } else if (d > 6) hWalkTo(u, x, y, d > 70 ? 1.3 : d > 24 ? 1.1 : .8);
@@ -32343,8 +32381,9 @@ function hCardFire(c, x, y, w, h) {
   { const T = hTraitLines(), lw = x + w - 10 - tx; const N = T ? hTraitRows(lw - 32) : []; if (S.fire && T && ly + 9 * N.length <= ky - 1) { drawText(c, 'LAND', tx, ly, HUI.mute); let on = null; N.forEach((l, i) => { drawText(c, l.s, tx + 32, ly + i * 9, '#8ff5e6'); for (const [k, dx, kw] of l.at) if (inR(tx + 32 + dx, ly + i * 9 - 1, kw, 9)) on = k; }); if (inR(tx, ly - 1, lw, 9 * N.length + 1)) TOWN.tip = hTraitTip(on); ly += 9 * N.length + 1;   // (a name pointed at: what that one does here)
     if (T.here.length && !textHushed(T.here[0].toLowerCase(), HUI.dim)) { const L = wrapText(T.here[0].toLowerCase(), lw); if (ly + 9 * L.length <= ky - 12) { L.forEach(l => { drawText(c, l, tx, ly, HUI.dim); ly += 9; }); ly += 1; } } } }   // (6.3: whole where there is room, else not at all: LAND's tip has it)
   if (S.fire >= 2) {   // a companion, out of the fire itself
-    const why = hKinWhy(), lab = 'EMBERKIN', bw = textW(lab) + 26; hBtn(c, tx, ky, bw, 14, lab, hKindle, { off: !!why, icon: HUI_IC.fire, why, tip: [['KINDLE AN EMBERKIN', '#ffb04a', HUI_IC.fire], ['a little of your fire on two legs: it goes where you go and fights what you fight', HUI.dim]] });
-    const cw2 = hCostRow(c, HKIN_COST, tx + bw + 6, ky + 4, false); drawText(c, S.kin.length + ' of ' + hKinCap(), tx + bw + 14 + cw2, ky + 4, '#ffb04a');
+    // (the button opens their page, where they are woken and where what they can become is learned: 46-kin-page.js)
+    const lab = 'EMBERKIN', bw = textW(lab) + 26; hBtn(c, tx, ky, bw, 14, lab, () => hLedger('forge', 'kin'), { icon: HUI_IC.fire, tip: [['THE FIRE\'S KIN', '#ffb04a', HUI_IC.fire], ['a little of your fire on two legs: it goes where you go and fights what you fight', HUI.dim], ['wake them here, and see what the fire can teach them from the beasts', HUI.dim]] });
+    drawText(c, S.kin.length + ' of ' + hKinCap(), tx + bw + 6, ky + 4, '#ffb04a');
   }
   // (2.9: what each thing here is for, in a line, where there is room for one)
   // (6.3: on one line where it fits, else a line to each thing, whole; a thing with no room left is not said: its button's tip says it)
@@ -32355,7 +32394,7 @@ function hCardFire(c, x, y, w, h) {
     const first = !S.fire, can = first ? S.stock.wood + S.pack.wood >= N.c[0] : !hFireWhy();
     hRaiseRow(c, tx, by, x + w - 10 - tx, first ? 'STRIKE THE SPARK' : 'RAISE: ' + N.n, first ? 'LIGHT' : 'RAISE', N.c, hRaiseFire, { off: !can, main: can, icon: HUI_IC.up, why: first ? 'not enough wood' : hFireWhy(), tag: 'btn:raise fire', tip: [[hFireLad(S.fire + 1), HUI.gold, HUI_IC.fire], [first ? 'the wood in your pack counts' : S.fire + 1 <= 7 ? 'its light claims more land to build on' : 'the light reaches as far as it ever will: this is for what it means', HUI.dim], ...(first ? [] : hFireNeedTip())] }, first);   // (5.8: have/need for every thing it wants, greyed or not)
   } else drawText(c, 'It will never go out now.', tx, by + 4, HUI.gold);
-  if (S.fire) { const why = hSalveWhy(), bx = x + w - 80, sc = HGEAR_SALVE.c.slice(); while (sc.length < HCOST.length) sc.push(0); sc[HCOST.indexOf('food')] = hSalveFood(); const scw = hCostW(sc); if (bx - scw - 6 > tx + (S.fire >= 2 ? textW('EMBERKIN') + 26 + hCostW(HKIN_COST) + textW(S.kin.length + ' of ' + hKinCap()) + 22 : 0)) hCostRow(c, sc, bx - scw - 6, ky + 4, false); hBtn(c, bx, ky, 70, 14, 'SALVE', hMakeSalve, { off: !!why, icon: HUI_IC.flask, why, tip: [['MAKE A SALVE', '#7ddc6f', HUI_IC.flask], [hSalveFood() + ' food and ' + HGEAR_SALVE.c[0] + ' wood, boiled down over the fire', HUI.paper], ['you carry ' + S.gear.salve + ' of ' + hSalveMax(), HUI.mute]] }); }
+  if (S.fire) { const why = hSalveWhy(), bx = x + w - 80, sc = HGEAR_SALVE.c.slice(); while (sc.length < HCOST.length) sc.push(0); sc[HCOST.indexOf('food')] = hSalveFood(); const scw = hCostW(sc); if (bx - scw - 6 > tx + (S.fire >= 2 ? textW('EMBERKIN') + 26 + textW(S.kin.length + ' of ' + hKinCap()) + 12 : 0)) hCostRow(c, sc, bx - scw - 6, ky + 4, false); hBtn(c, bx, ky, 70, 14, 'SALVE', hMakeSalve, { off: !!why, icon: HUI_IC.flask, why, tip: [['MAKE A SALVE', '#7ddc6f', HUI_IC.flask], [hSalveFood() + ' food and ' + HGEAR_SALVE.c[0] + ' wood, boiled down over the fire', HUI.paper], ['you carry ' + S.gear.salve + ' of ' + hSalveMax(), HUI.mute]] }); }
 }
 // what a forge can put in your own hands: the next blade, the next coat, a shield, a pot of fire, better tools
 // (8.3: what the forge cannot make yet waits on the forge raised to the level it wants (lv), named and priced, and what the
@@ -34697,7 +34736,7 @@ function hSiteLoot(s) {
 function hSiteCleared(s, V) {
   const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, nm = hSiteName(s), K = s.kind !== 'grove' && hCastleOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; delete L.ch; G.dirty = true; sfx('quest', 0); const ran = hSiteRan(V), ranW = ran ? ran[0].toLowerCase() + ran.slice(1) + ' ' : ''; hGoalMine(s);   // ('the last wolf flees into the trees': 71-danger.js)
   if (!K) { L.left = hSiteLoot(s); hMatRuin(s); }
-  if (s.kind === 'den') hCraftDid('den', 1);   // (U.2: a den made quiet teaches the kennel: 98-craft.js)   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js. A ruin's old books and plans: 60-explore.js)
+  if (s.kind === 'den') { hCraftDid('den', 1); hKinSeeDen(s); }   // (U.2: a den made quiet teaches the kennel: 98-craft.js. And the fire has seen what lived in it: 19-emberkin.js)   // (a stronghold's spoils stay where they are kept, to be broken open: 41-castles.js. A ruin's old books and plans: 60-explore.js)
   if (K || rv) hConqWatch(s);   // (who of yours was there, if no horn went: told afterwards, 53-conquest.js)
   if (K && s.kind === 'camp') hTrophy(s, HCT_RANK[K.tier]);   // (an outlaws' stronghold, of whatever rank: a trophy, 45-tiers.js; a warden's hall is one when it is taken)
   // (and the harder the place, the more those who took it learn)
@@ -35639,7 +35678,8 @@ function hCubsTick() {
   const c = HU.cmd, C = HBEASTS.cubs;
   for (const s of HC.sites) {
     if (s.kind !== 'den' && s.kind !== 'grove') continue; let u = C[s.id]; if (u && (u.gone || u.dead)) { delete C[s.id]; u = null; }
-    const kind = hypot(s.x - c.x, s.y - c.y) < 560 ? hYoungAt(s) : null; if (!kind) { if (u) { u.gone = true; delete C[s.id]; } continue; } if (u) continue;
+    const far = hypot(s.x - c.x, s.y - c.y), kind = far < 560 ? hYoungAt(s) : null; if (!kind) { if (u) { u.gone = true; delete C[s.id]; } continue; }
+    if (u) { if (kind === 'hawk' && far < BALANCE_CONFIG.kin.hawk) hKinSee('hawk', 1); continue; }   // (near enough to watch it circle: the fire has seen a hawk, 19-emberkin.js)
     const K = HBK[kind], sp = hSiteParts(s).spot, x = sp[0] + 14, y = sp[1] + 8;
     C[s.id] = hBeastUnit(K.look, x, y, 0, { calm: 1, inv: 1e9, nerve: 999, brain: hCubBrain, hx: x, hy: y, name: K.young, look: hLookBeast(kind, { k: K.yk }) });   // (in the coat it will follow you home in)
   }
@@ -35655,7 +35695,7 @@ function hBeastTick() {
     if (b.tr > 0 && (b.tr -= hTrainK()) <= 0) { b.tr = 0; hBeastXp(b, max(0, HBLV[min(5, hBeastLv(b) + 1)] - b.xp)); sfx('quest', 0); }
     const role = b.tr > 0 ? 'pen' : b.role; if (!u) u = hBeastSpawn(b, role);
     if (u.gkey !== hBeastLv(b) || u.bind !== hTech('bind') || u.collar !== hRareK('bite')) hBeastStats(b, u); if (u.role !== role) hBeastSet(b, u, role);
-    if ((HU.t + u.id) % 30 === 0 && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 300) u.hp = min(u.maxhp, u.hp + (role === 'pen' ? 3 : 1));
+    if ((HU.t + u.id) % 30 === 0 && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 300) u.hp = min(u.maxhp, u.hp + (role === 'pen' ? 3 : hKinWarm(u)));   // (beside an emberkin as in its pen, once the fire's kin are KIN OF THE WILD: 19-emberkin.js)
     if (b.k === 'bear' && u.gkey >= 3) hRoar(u);
     if (role === 'heel' && hAlive(u)) heel = b;
   }
@@ -35735,6 +35775,128 @@ HDRAW.kennel = function (K, lv, o) {
   if (lv >= 3) { K.post(3, by - fh + 1, 16, Wd, 1); o.flag.push([3, by - fh - 14]); K.lantern(hx - 2, wy + 3); }
   K.tuft(0, by); K.tuft(62, by); o.door = 33;
 };
+
+// ---------------- the emberkin's tree ----------------
+// An emberkin is a little of the hearth's own fire on two legs (6-army.js), and a fire can only shape what it has seen.
+// What its kin can become, it learns from the beasts of the country: four lines, one to each beast that can be kept
+// (19-beasts.js), three steps to a line, and one thing at the crown. A step wants the step before it, ember, and
+// something of that beast the fire has seen:
+//   1  one met in the wild        a den of that kind made quiet (the hawk: one seen over a spring)
+//   2  one kept                   one of that kind in your pens
+//   3  one that knows its trick   one of yours at level 3 (it hamstrings, tramples, roars, blinds)
+// What has once been seen stays seen. Every emberkin has what the fire has learned: there is no choosing for each one.
+// The numbers are in BALANCE_CONFIG.kin. The page of it is the forge's EMBERKIN part (46-kin-page.js).
+const HKIN_LINES = [
+  { k: 'hound', n: 'THE WOLVES', pl: 'wolves', den: 'wolf', look: 'wolf', col: '#e0d4b8', does: 'hamstrings' },
+  { k: 'boar', n: 'THE BOARS', pl: 'boars', den: 'boar', look: 'boar', col: '#c9a06a', does: 'tramples' },
+  { k: 'bear', n: 'THE BEARS', pl: 'bears', den: 'bear', look: 'bear', col: '#d9a066', does: 'roars' },
+  { k: 'hawk', n: 'THE HAWKS', pl: 'hawks', den: '', look: 'hawk', col: '#8fd8ff', does: 'blinds' }];
+// a share or a factor of BALANCE_CONFIG.kin in words, so that what a card says stays what the number does
+function hKinPart(x) { const W = { 10: 'a tenth', 16: 'a sixth', 20: 'a fifth', 25: 'a quarter', 33: 'a third', 50: 'half', 66: 'two thirds', 100: 'as much again' }, p = round(abs(x) * 100); return W[p] || W[p - 1] || W[p + 1] || p + ' in a hundred'; }
+const hKinMore = k => k === 1.5 ? 'half again' : hKinPart(k - 1);   // (1.5: 'half again as far'; 1.2: 'a fifth')
+const HKINT = (() => {
+  const B = BALANCE_CONFIG.kin, T = [], add = (id, ln, st, n, ds, d, say) => T.push({ id, ln, st, n, ds, d, say, need: ln < 0 ? null : [HKIN_LINES[ln].k, st] });
+  add('pace', 0, 1, "WOLF'S PACE", 'runs ' + hKinPart(B.pace - 1) + ' faster', 'The fire has watched wolves run. Its kin go ' + hKinPart(B.pace - 1) + ' faster, and keep at your heel when you run.', 'The fire has watched the wolves run. Its kin run as they do.');
+  add('chase', 0, 2, 'THE CHASE', 'runs down who flees', 'They go first for whoever has broken and runs, and strike them ' + hKinMore(B.chase) + ' as hard. With nobody to fight they run down game, as a hound at heel does, and it is meat for the town.', 'The fire has seen your hound at its work. Its kin go after whoever runs.');
+  add('lame', 0, 3, 'HAMSTRING', 'its mark cannot run', 'What an emberkin strikes is lamed for a while. It cannot run from you, nor after you.', 'The fire\'s kin strike low now, as your hound does.');
+  add('hide', 1, 1, "BOAR'S HIDE", 'turns ' + hKinPart(B.hide) + ' of a blow', 'A hide of cinders. Of every blow struck at an emberkin, ' + hKinPart(B.hide) + ' does not get through.', 'The fire has seen the boar\'s hide. Its kin wear cinders as thick.');
+  add('rush', 1, 2, 'THE RUSH', 'charges its mark', 'With a run-up they charge. That first blow lands half again as hard, and staggers whoever it meets.', 'The fire\'s kin put their heads down and charge, as your boar does.');
+  add('tramp', 1, 3, 'TRAMPLE', 'strikes ' + ['', 'one', 'two', 'three', 'four'][B.tramp] + ' at once', 'Every blow of an emberkin goes through ' + ['', 'one', 'two', 'three', 'four'][B.tramp] + ' who stand together.', 'Nothing stands in a row before the fire\'s kin now.');
+  add('bulk', 2, 1, "BEAR'S BULK", hKinPart(B.bulk - 1) + ' more life', 'They stand broader, and have ' + hKinPart(B.bulk - 1) + ' more life.', 'The fire has seen the bear. Its kin stand broader.');
+  add('sleep', 2, 2, 'WINTER SLEEP', 'put out, wakes at dawn', 'An emberkin that is put out is not lost. It sleeps in the coals, and steps out again at the next dawn with ' + hKinPart(B.sleep) + ' its life. It keeps its place by the fire meanwhile.', 'The fire\'s kin will sleep in the coals now, as your bear sleeps the winter out.');
+  add('roar', 2, 3, 'ROAR', 'foes near lose heart', 'Closing with a foe, one of them roars. The heart goes out of every foe near, and into yours. Once in a while, among all of them.', 'The fire\'s kin have found a voice. It is the bear\'s.');
+  add('eye', 3, 1, "HAWK'S EYE", 'sees and lights further', 'They see a foe from ' + hKinMore(B.eye) + ' as far, and throw their light ' + hKinMore(B.eye) + ' as far into the dark.', 'The fire has seen the hawk look down. Its kin see further, and light more of the dark.');
+  add('wing', 3, 2, 'ON THE WING', 'some blows pass through', 'Of the blows struck at an emberkin, ' + hKinPart(B.wing) + ' pass through it as through flame.', 'The fire\'s kin have learned from your hawk not to be where the blow lands.');
+  add('blind', 3, 3, 'BLIND', 'its mark cannot strike', 'What an emberkin strikes is dazzled. For a moment it cannot strike back.', 'The fire\'s kin strike at the eyes now, in a flare.');
+  add('wild', -1, 4, 'KIN OF THE WILD', 'one more, and beasts mend', 'The fire keeps ' + ['', 'one', 'two'][B.wild.cap] + ' more emberkin alive. And a beast of yours beside an emberkin mends as fast as in its pen.', 'The fire knows the wild now, and the wild knows the fire.');
+  return T;
+})();
+const HKIN = { roarT: 0, hush: 1 };   // (roarT: when one of them may roar again. hush: the first look after a town is opened says nothing of what it finds)
+const hKinOf = id => HKINT.find(q => q.id === id);
+const hKinHas = id => !!(HS && HS.kinT && HS.kinT[id]);
+const hKinSaw = k => (HS && HS.kinSaw && HS.kinSaw[k]) | 0;
+const hKinSawBlank = () => ({ hound: 0, boar: 0, bear: 0, hawk: 0 });
+const hKinCost = q => hC({ ember: q.ln < 0 ? BALANCE_CONFIG.kin.crown : BALANCE_CONFIG.kin.step[q.st - 1] });
+const hKinPrev = q => q.ln < 0 || q.st < 2 ? null : HKINT.find(p => p.ln === q.ln && p.st === q.st - 1);
+const hKinLinesDone = () => HKINT.filter(q => q.ln >= 0 && q.st === 3 && hKinHas(q.id)).length;
+// what the fire has yet to see before a step: in a few words ('needs a wolf den cleared'), and in a sentence for the tip
+function hKinNeedSay(q, long) {
+  const L = HKIN_LINES[q.ln], a = L.k === 'hound' ? 'a hound' : 'a ' + L.k;
+  if (q.st === 1) return L.den ? (long ? 'The fire must first see one in the wild: make a ' + L.den + ' den quiet.' : 'needs a ' + L.den + ' den cleared') : (long ? 'The fire must first see one in the wild: come to a spring where a hawk circles.' : 'needs a hawk seen');
+  if (q.st === 2) return long ? 'The fire must watch one that is yours: keep ' + a + ' in your pens.' : 'needs ' + a + ' kept';
+  return long ? 'The fire must watch one of yours that has learned its trick: ' + a + ' of level 3, that ' + L.does + '.' : 'needs ' + a + ' that ' + L.does;
+}
+// why a step cannot be learned now ('' when it can)
+function hKinNodeWhy(q) {
+  if (HS.fire < 2) return 'needs a CAMPFIRE'; if (HS.low) return 'the fire burns too low'; if (hKinHas(q.id)) return 'learned';
+  const p = hKinPrev(q); if (p && !hKinHas(p.id)) return 'needs ' + p.n + ' first';
+  if (q.ln < 0) { if (hKinLinesDone() < 2) return 'needs the last step of two lines'; } else if (hKinSaw(q.need[0]) < q.need[1]) return hKinNeedSay(q);
+  return hLackSay(hKinCost(q));
+}
+// the fire sees something of a beast: one in the wild (1), one kept (2), one that knows its trick (3). It never unsees.
+// When that opens a step, the chronicle has a line of it (never at the first look into a town just opened)
+function hKinSee(k, n, quiet) {
+  const W = HS.kinSaw; if (!W || !(k in W) || (W[k] | 0) >= n) return false; W[k] = n; hDirty();
+  if (!quiet && !HKIN.hush && HS.fire >= 2) { const q = HKINT.find(p => p.need && p.need[0] === k && p.need[1] === n), p = q && hKinPrev(q); if (q && !hKinHas(q.id) && (!p || hKinHas(p.id))) hSay('The fire has watched the ' + HKIN_LINES[q.ln].pl + '. Its kin could learn ' + q.n + '.', '#ffb04a'); }
+  return true;
+}
+const hKinSeeDen = s => { const k = { wolf: 'hound', boar: 'boar', bear: 'bear' }[hDenKind(s)]; if (k) hKinSee(k, 1); };   // (a den made quiet: 17-sites.js)
+// a look at what there is to see, now and then: who is in the pens and what they have learned, and the dens that lie
+// quiet (which is also how a town from before the tree comes by what it has seen, and a den a squad cleared far off)
+function hKinSeeTick() {
+  if (HU.t % BALANCE_CONFIG.kin.seen) return;
+  for (const b of HS.beasts) hKinSee(b.k, hBeastLv(b) >= 3 ? 3 : 2);
+  for (const s of HC.sites) if (s.kind === 'den') { const L = HS.land[s.id]; if (L && L.c) hKinSeeDen(s); }
+  HKIN.hush = 0;
+}
+function hKinLearn(id) {
+  const q = hKinOf(id); if (!q || hKinNodeWhy(q)) { sfx('deny'); return false; }
+  hPay(hKinCost(q)); HS.kinT[id] = 1; hSay(q.say, '#ffb04a'); sfx('fire', 0); sfx('shrine', 0); G.flash = .3; G.flashCol = '255,170,80';
+  for (const k of HS.kin) if (k.u && hAlive(k.u)) hFx('burst', k.u.x, k.u.y - 6, { life: 20 });   // (every one of them flares with the fire)
+  hDirty(); return true;
+}
+// the line the fire knows best, which its kin take after in the face (0: none yet; 1 to 4: the wolves, the boars, the
+// bears, the hawks). Among lines known equally well, the one a step was learned of last
+function hKinForm() { const n = [0, 0, 0, 0]; let f = 0, best = 0; for (const id in HS.kinT) { const q = hKinOf(id); if (!q || q.ln < 0) continue; if (++n[q.ln] >= best) { best = n[q.ln]; f = q.ln + 1; } } return f; }
+// what an emberkin is, by the fire it came from (lv) and by what the fire has learned
+function hKinNumbers(lv) {
+  const B = BALANCE_CONFIG.kin, H = hKinHas;
+  return { hp: round((50 + 12 * lv) * (H('bulk') ? B.bulk : 1)), dm: 1.5 + .16 * lv, skill: min(.9, .55 + .05 * lv), spd: 1.56 * (H('pace') ? B.pace : 1), torch: round(34 * (H('eye') ? B.eye : 1)), see: round(130 * (H('eye') ? B.eye : 1)), arm: H('hide') ? B.hide : 0, dodge: H('wing') ? B.wing : 0, cleave: H('tramp') ? B.tramp : 0, rch: H('tramp') ? B.reach : 0, k: H('bulk') ? r2(.86 * B.big) : .86, mend: 1 };
+}
+function hKinShape(u, lv) {
+  const N = hKinNumbers(lv), S = SK[HKSK + hKinForm()] || SK[HKSK];
+  u.maxhp = N.hp; u.dm = N.dm; u.skill = N.skill; u.spd = N.spd; u.torch = N.torch; u.kSee = N.see; u.arm = N.arm; u.dodge = N.dodge; u.cleave = N.cleave; u.rch = u.kRch = N.rch; u.kChase = hKinHas('chase') ? 1 : 0;
+  if (!u.look || u.look.S !== S || u.look.k !== N.k) u.look = hLookMan(S, hItem('flint_daggers'), null, { kit: 'sword', k: N.k });
+}
+const hKinKey = lv => lv + ':' + Object.keys(HS.kinT).join();   // (an emberkin is shaped again when the fire grows, or learns)
+// a blow of an emberkin's that lands: what the hound and the hawk taught
+function hKinHit(a, v) {
+  const B = BALANCE_CONFIG.kin; if (!hAlive(v)) return;
+  if (hKinHas('lame')) { if (!(v.lame > HU.t)) hPopAt(v.x, v.y - 24, 'LAMED', '#ffb04a'); v.lame = max(v.lame | 0, HU.t + B.lame); }
+  if (hKinHas('blind')) { if (v.cd < 60) hPopAt(v.x, v.y - (hKinHas('lame') ? 32 : 24), 'BLINDED', '#ffb04a'); v.cd = max(v.cd | 0, B.blind); }
+}
+function hKinKill(a, v) { const k = a.kin; if (k && v.team !== 0 && !v.prey) { k.kl = (k.kl | 0) + 1; hDirty(); } }   // (what each has put down is kept with it)
+// going for its mark (asked by the brain at heel before every step of a fight: 6-army.js): the boar's run-up, the
+// hound's way with whoever runs, the bear's voice
+function hKinFight(u, t) {
+  const B = BALANCE_CONFIG.kin, d = hDist(u, t);
+  if (hKinHas('rush')) { if (u.st === 'idle' && d > B.rush[0] && d < B.rush[1]) u.charging = 1; else if (d > B.rush[1] + 20) u.charging = 0; }
+  if (u.kChase) { const run = t.flee > 0 || !!t.prey; u.hitMul = run ? B.chase : 0; u.rch = (u.kRch | 0) + (run ? B.leap : 0); }   // (at one who runs it leaps in with the blow)
+  if (hKinHas('roar') && !t.prey && d <= B.roar.near && HU.t >= HKIN.roarT) hKinRoar(u);
+}
+function hKinRoar(u) {
+  const R = BALANCE_CONFIG.kin.roar; HKIN.roarT = HU.t + R.every;
+  hNear(u.x, u.y, R.r, o => { if (!hAlive(o) || o === u || hDist(o, u) > R.r) return; if (o.team === 0) o.mor = min(100, o.mor + R.own); else if (hHostile(u, o, 0)) o.mor -= R.mor; });
+  hPopAt(u.x, u.y - 30, 'ROAR', '#ffb04a'); hFx('ring', u.x, u.y - 4, { life: 30, r: R.r * .7, col: '#ffb04a' }); if (u.onScreen) { sfx('roar', 0); G.shake = max(G.shake, 2); }
+}
+// WINTER SLEEP. Put out, it is not gone: it lies in the coals (k.zz: the day it went out) and keeps its place by the fire
+function hKinSleep(k, u) {
+  if (!hKinHas('sleep')) return false; k.zz = hTownDay(); k.hp = BALANCE_CONFIG.kin.sleep; k.u = null; u.gone = true;
+  hSay(k.n + ' has gone out, and sleeps in the coals till dawn.', '#ffb04a'); hFx('burst', u.x, u.y - 6, { life: 20 }); sfx('fire', 0); hDirty(); return true;
+}
+function hKinWake(k) { if (hTownDay() <= k.zz) return; k.zz = 0; k.born = 1; hSay(k.n + ' steps out of the coals again.', '#ffb04a'); sfx('fire', 0); hDirty(); }
+// KIN OF THE WILD: how much a beast of yours mends at a time where it stands (3 in its pen: 19-beasts.js)
+function hKinWarm(u) { const W = BALANCE_CONFIG.kin.wild; if (!hKinHas('wild')) return 1; for (const k of HS.kin) if (k.u && hAlive(k.u) && hDist(k.u, u) < W.r) return W.mend; return 1; }
 
 // ============================================================
 //  THE HEARTH: the look of everything written over the world.
@@ -40387,7 +40549,7 @@ function hLedTabs() {
     { id: 'build', n: 'BUILD', title: 'BUILD', key: hKeyLetter('build'), ic: HUI_IC.hammer, tip: 'every kind of building: its price, what it needs and what it does. choose one, then where it goes on the land', draw: hLedBuild },
     { id: 'town', n: 'TOWN', title: 'THE TOWN', key: hKeyLetter('town'), ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk], ['buildings', 'BUILDINGS', HUI_IC.hammer, () => Object.keys(HS.lots).length > 0], ['queue', 'GOING UP', HUI_IC.hammer, () => HS.queue.length > 0], ['finds', 'FINDS', HICON.relics, hSecFinds], ['legacy', 'LEGACY', HICON.ember, hSecLegacy]], draw: hLedTown },   // (FINDS: the rare things of the regions and what is made of them, 60-explore.js. LEGACY: the path, the realm's age, the ember, 62-endgame.js. BUILDINGS: each opens its card, 92-people.js. GOING UP: 91-builders.js)
     { id: 'army', n: 'ARMY', title: 'THE ARMY', key: hKeyLetter('army'), ic: HUI_IC.sword, tip: 'the squads, their drill and the armoury; the soldiers, the beasts and the fallen', secs: [['squads', 'SQUADS', HUI_IC.shield], ['soldiers', 'SOLDIERS', HUI_IC.sword], ['beasts', 'BEASTS', HUI_IC.heart, () => HS.beasts.length > 0 || !!hKindOn('kennel')], ['fallen', 'FALLEN', HUI_IC.skull, () => !!(HS.fallen && HS.fallen.length)]], draw: hLedArmy },
-    { id: 'forge', n: 'FORGE', title: HFORGE_N, key: hKeyLetter('forge'), ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake' + (HSPELL_ON ? '; and once you have found any, your spells, runes, brews and lore, and the bestiary' : ''), get secs() { return hGrimAny() ? hLedMagicSecs() : null; }, draw: hLedForgeTab },
+    { id: 'forge', n: 'FORGE', title: HFORGE_N, key: hKeyLetter('forge'), ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake, with all they can learn from the beasts' + (HSPELL_ON ? '; and once you have found any, your spells, runes, brews and lore, and the bestiary' : ''), get secs() { return hGrimAny() ? hLedMagicSecs() : hKinPartOn() ? [['arms', 'ARMS', HUI_IC.anvil], ['kin', 'EMBERKIN', HUI_IC.fire]] : null; }, draw: hLedForgeTab },   // (EMBERKIN: the fire's kin and their tree, from a campfire on. 46-kin-page.js)
     { id: 'upgrades', n: 'UPGRADES', title: 'UPGRADES', key: hKeyLetter('upgrades'), ic: HUI_IC.up, tip: 'what the council learns, in three trees: the settlement and its trades, the warband and its tactics, the forge and its craft. each column opens as the town grows: a hamlet, a village, and on', get secs() { return hTreeSecs(); }, draw: hLedTrees },   // (hBookCouncil, the old three lists, is kept)
     { id: 'quests', n: 'QUESTS', title: 'QUESTS', key: hKeyLetter('quests'), ic: HUI_IC.star, tip: 'what to do next and the fire\'s next level; what the town is, from a camp to a citadel, and the strongholds taken; the deeds; the chronicle of all that has happened, and its lines that matter most; the keys', secs: [['now', 'NOW', HUI_IC.star], ['tiers', 'TOWN', hTierIc(4), () => HS.fire >= 1], ['deeds', 'DEEDS', HUI_IC.crown, () => HS.fire >= 2 || Object.keys(HS.deeds).length > 0], ['log', 'CHRONICLE', HUI_IC.book], ['imp', 'IMPORTANT', HUI_IC.skull, () => !!(HS.imp && HS.imp.length)], ['keys', mobileDevice ? 'TOUCH' : 'KEYS', null]], draw: hLedQuests }
   ]);
@@ -40724,7 +40886,10 @@ function hLedForge(c, x, y, w, h) {
   ry += 4; hHead(c, rx, ry, rw, 'AT THE HEARTH', HUI.ember); ry += 13;
   { const why = !S.fire ? 'the hearth is cold' : hSalveWhy();
     ry += hForgeRow(c, rx, ry, rw, { n: 'A SALVE', ic: HUI_IC.flask, c: hSalveCost(), why, d: hSatMend() + ', at once (' + hKey('salve') + '). boiled down over the fire: food and a piece of wood', make: hMakeSalve }) + 2; }
-  if (S.fire >= 2) { const why = hKinWhy(); ry += hForgeRow(c, rx, ry, rw, { n: 'AN EMBERKIN', ic: HUI_IC.fire, c: HKIN_COST, why, lab: 'WAKE', d: 'a little of your own fire on two legs: it goes where you go, fights what you fight, and needs no bed and no bread. ' + S.kin.length + ' of ' + hKinCap() + ' burn now', make: hKindle }) + 2; }
+  if (S.fire >= 2) {   // (the fire's kin have a part of their own: this row is the way to it. 46-kin-page.js)
+    const bw = textW('OPEN') + 14, s = S.kin.length + ' of ' + hKinCap() + ' burn, ' + Object.keys(S.kinT).length + ' of ' + HKINT.length + ' learned';
+    hPlate(c, rx, ry, rw, 20, 'row'); c.drawImage(HUI_IC.fire, rx + 4, ry + 3); textS(c, fitText('EMBERKIN', rw - bw - 22), rx + 15, ry + 3, HUI.gold); drawText(c, fitText(s, rw - bw - 22), rx + 15, ry + 11, HUI.dim);
+    hBtn(c, rx + rw - bw - 3, ry + 3, bw, 14, 'OPEN', () => hLedger('forge', 'kin'), { tag: 'btn:kin open', say: 'EMBERKIN', tip: [['EMBERKIN', '#ffb04a', HUI_IC.fire], ['a little of your own fire on two legs. wake them, and see what the fire can teach them from the beasts of the country', HUI.paper, null, 1]] }); ry += 22; }
   else { drawText(c, 'a campfire can wake an emberkin', rx + 2, ry + 2, HUI.mute); ry += 12; }
 }
 // (8.3: smelting, said where people look for iron: what the forge's own work makes of what, how much its hands make now, and
@@ -40739,8 +40904,9 @@ function hSmeltLine(c, x, y, w) {
   return by + 15;
 }
 // FORGE & MAGIC: the forge's ARMS, or (once anything of witchcraft is found) one of the grimoire's five parts
-function hLedMagicSecs() { return [['arms', 'ARMS', HUI_IC.anvil], ...HGRIM_TABS.map((t, i) => [t.k, t.n, [HWIC.book, HWIC.r2, HWIC.brew, HWIC.lore, HWIC.best][i]])]; }
+function hLedMagicSecs() { return [['arms', 'ARMS', HUI_IC.anvil], ...(hKinPartOn() ? [['kin', 'EMBERKIN', HUI_IC.fire]] : []), ...HGRIM_TABS.map((t, i) => [t.k, t.n, [HWIC.book, HWIC.r2, HWIC.brew, HWIC.lore, HWIC.best][i]])]; }
 function hLedForgeTab(c, x, y, w, h) {
+  if (HLED.sec.forge === 'kin' && hKinPartOn()) { hLedKin(c, x, y, w, h); return; }
   const i = hGrimAny() ? HGRIM_TABS.findIndex(t => t.k === HLED.sec.forge) : -1;
   if (i < 0) { hLedForge(c, x, y, w, h); return; }
   HGRIM.tab = i; [hGrimSpells, hGrimRunes, hGrimBrews, hGrimLore, hGrimBeasts][i](c, x, y, w, h - 9, HS.witch); hRuneRow(c, x + 2, y + h - 8, w - 4, '#5a2f5a', 3);
@@ -43790,6 +43956,103 @@ function hTierBlock(c, x, y, w, h) {
   hHead(c, x, y, w, (lv ? hTownLad(lv) : 'TOWN: NOT YET') + '. NEXT, ' + N.n, HUI.gold, hTierDone(lv + 1) + ' of ' + N.need.length);   // (5.8: the second ladder, named, under the fire's)
   hTierNeeds(c, x, y + 13, w, lv + 1, max(1, floor((h - 14) / 10)));
 }
+
+// ---------------- THE FORGE, EMBERKIN: the fire's kin, and the tree of what they can become ----------------
+// The page of 19-emberkin.js. Who burns now and what each has done; WAKE; what an emberkin is now, in numbers; then the
+// tree: a column to each beast with the beast at its head and what the fire has seen of it, three steps down each, the
+// crown across the foot. A card's left edge is its beast's colour; a line between two cards is lit once the upper is
+// learned. A press on a card that can be learned learns it. Where the page is tall (a phone held upright) the last of
+// it says how the whole thing works; on a desk that is in the tip of the heading.
+const HKINPG = { page: [0, 0, 0, 0], cards: {}, wake: null, price: null, count: null };   // (where it was last drawn, and each card by its id: tests/hearth/emberkin.py)
+const HKIN_QUIET = '#9c927c';   // (what a step still shut would do: said, but quietly)
+const HKIN_HOW = 'The fire can only shape what it has seen. Make a den quiet, keep what you bring home from it, raise it till it knows its trick: each lets the fire\'s kin learn one more step from that beast. Every emberkin has what the fire has learned.';
+function hLedKin(c, x, y, w, h) {
+  const S = HS, cap = hKinCap(), N = hKinNumbers(S.fire), narrow = w < 400, gap = narrow ? 4 : 8, cw = floor((w - 3 * gap) / 4);
+  HKINPG.page = [x, y, w, h]; HKINPG.cards = {};
+  // (by the room there is. A card wants 30 for its three lines: where three rows of those do not fit under everything,
+  // first the line of numbers goes, then the heading; and on the shortest page a card has two lines, its name and its foot)
+  const rowsH = top => floor((h - top - 35) / 3), nums = rowsH(68) >= 36, head = nums || rowsH(58) >= 36, three = head || rowsH(45) >= 36, crH = three ? 31 : 22;
+  // ---- who burns now, and WAKE ----
+  const how = [['THE FIRE\'S KIN', '#ffb04a', HUI_IC.fire], [HKIN_HOW, HUI.paper, null, 1], ['this fire keeps ' + cap + ' alive: more as it grows', HUI.paper]];
+  if (head) { hHead(c, x, y, w, 'THE FIRE\'S KIN', HUI.ember); if (inR(x, y, w, 12)) TOWN.tip = how; }
+  const ty = y + (head ? 13 : 0), sh = 24; hPlate(c, x, ty, w, sh, 'row');
+  const why = hKinWhy(), bw = textW('WAKE') + 24, bx = x + w - bw - 4, pw = hCostW(HKIN_COST, true);   // (with what you have of it, where that is said: short of ember the price is followed by your own count)
+  hBtn(c, bx, ty + 5, bw, 14, 'WAKE', hKindle, { off: !!why, why, main: !why, icon: HUI_IC.fire, tag: 'btn:kin wake', say: 'WAKE AN EMBERKIN', cost: HKIN_COST, tip: [['WAKE AN EMBERKIN', '#ffb04a', HUI_IC.fire], ['a little of your own fire on two legs: it goes where you go, fights what you fight, and needs no bed and no bread', HUI.paper, null, 1], ['costs ' + hTreeCostWords(HKIN_COST), HUI.dim]] });
+  const pd = hCostRow(c, HKIN_COST, bx - pw - 5, ty + 9, false, false, true);
+  const cs = S.kin.length + ' of ' + cap, csw = textW(cs); drawText(c, cs, bx - pw - 12 - csw, ty + 9, '#ffb04a');   // (how many burn, of how many this fire keeps)
+  HKINPG.wake = [bx, ty + 5, bw, 14]; HKINPG.price = [bx - pw - 5, pd]; HKINPG.count = [bx - pw - 12 - csw, csw];
+  if (inR(x, ty, 24, sh) || inR(bx - pw - 14 - csw, ty, csw + 6, sh)) TOWN.tip = how;
+  hFigAt(c, hFigure(hLookMan(SK[HKSK + hKinForm()] || SK[HKSK], hItem('flint_daggers'), null, { kit: 'sword', k: .86 }), 'i', (TOWN.t >> 5) & 1), x + 12, ty + sh - 3, 1);
+  const x0 = x + 26, room = bx - pw - 18 - csw - x0, n = S.kin.length, kw = n ? clamp(floor(room / n), 34, 72) : 0, m = min(n, max(1, floor(room / max(1, kw))));
+  if (!n) drawText(c, fitText('none burn yet', room), x0, ty + 8, HUI.paper);
+  for (let i = 0; i < m; i++) {
+    const k = S.kin[i], kx = x0 + i * kw, life = k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp, last = i === m - 1 && n > m;
+    drawText(c, fitText(last ? k.n + ' +' + (n - m) : k.n, kw - 4), kx, ty + 4, k.zz ? HUI.mute : '#ffcf8a');
+    if (k.zz) drawText(c, fitText('asleep', kw - 4), kx, ty + 13, HUI.mute); else hBar(c, kx, ty + 15, kw - 8, 3, clamp(life, 0, 1), '#ff8a3d');
+    if (inR(kx, ty + 1, kw, sh - 2)) TOWN.tip = [[k.n.toUpperCase(), '#ffb04a', HUI_IC.fire], [k.zz ? 'asleep in the coals: it steps out again at dawn' : 'life ' + round(life * N.hp) + ' of ' + N.hp + '. it mends by itself, fastest by the hearth', HUI.paper, null, 1], [(k.d ? 'woken on day ' + k.d : 'woken long ago') + (k.kl ? '. it has put down ' + k.kl : ''), HUI.paper]];
+  }
+  // ---- what one of them is now ----
+  const ny = ty + sh + 2, blow = round(HKIT.knife.dmg * N.dm), up = k => hKinHas(k) ? HUI.good : HUI.text;
+  if (nums) {
+  const P = [[HUI_IC.heart, N.hp + ' life', up('bulk')], [HUI_IC.sword, blow + ' a blow', HUI.text], [HUI_IC.boots, round(N.spd / 1.56 * 100) + '% pace', up('pace')], [HUI_IC.star, round(N.see / 130 * 100) + '% sight', up('eye')]];
+  if (N.arm) P.push([HUI_IC.shield, 'turns ' + hKinPart(N.arm), HUI.good]); if (N.dodge) P.push([HUI_IC.up, hKinPart(N.dodge) + ' miss it', HUI.good]);
+  let px = x + 2; for (const [ic, s, col] of P) { const sw = 11 + textW(s); if (px + sw > x + w) break; c.drawImage(ic, px, ny); drawText(c, s, px + 10, ny + 1, col); px += sw + (narrow ? 5 : 9); }
+  if (inR(x, ny - 1, w, 10)) TOWN.tip = [['AN EMBERKIN NOW', '#ffb04a', HUI_IC.fire], ['life ' + N.hp + ', and ' + blow + ' a blow with its knives of flame: both grow with the fire', HUI.paper, null, 1], ...HKINT.filter(q => hKinHas(q.id)).map(q => [q.n.toLowerCase() + ': ' + q.ds, HUI.good]), ...(Object.keys(S.kinT).length ? [] : [['the fire has taught it nothing yet', HUI.paper]])];
+  }
+  // ---- the tree: a column to each beast ----
+  const hy = nums ? ny + 10 : ny, hh = 16, gy = hy + hh + 3, rh = min(66, floor((y + h - crH - 4 - gy) / 3)), ch = rh - 6, cy = gy + 3 * rh - 2;
+  const at = q => [x + q.ln * (cw + gap), gy + (q.st - 1) * rh];
+  HKIN_LINES.forEach((L, i) => {
+    const cx = x + i * (cw + gap), saw = hKinSaw(L.k), a = L.k === 'hound' ? 'a hound' : 'a ' + L.k;
+    c.fillStyle = saw ? 'rgba(255,211,90,.07)' : 'rgba(0,0,0,.18)'; c.fillRect(cx, hy, cw, hh); c.fillStyle = saw ? L.col : HUI.ir[4]; c.fillRect(cx, hy + hh - 1, cw, 1);
+    c.save(); c.beginPath(); c.rect(cx, hy, 24, hh - 1); c.clip(); c.globalAlpha = saw ? 1 : .45; hFigAt(c, hFigure(hLookBeast(L.k, { k: .5 }), 'i', 0), cx + 12, hy + hh - (L.k === 'hawk' ? 7 : 4), 1); c.restore();   // (the beast itself, in the corner of its column's head)
+    hTextFit(c, L.n, cx + 26, hy + 2, cw - 28, saw ? HUI.gold : HUI.mute);
+    for (let j = 0; j < 3; j++) { c.fillStyle = HUI.ink; c.fillRect(cx + 26 + j * 8, hy + 10, 6, 4); c.fillStyle = saw > j ? L.col : HUI.ir[3]; c.fillRect(cx + 27 + j * 8, hy + 11, 4, 2); }   // (three pips: what the fire has seen of it)
+    if (inR(cx, hy, cw, hh)) TOWN.tip = [['FROM ' + L.n, L.col], ['what the fire has seen of them:', HUI.paper],
+      [(L.den ? 'one in the wild: a ' + L.den + ' den made quiet' : 'one in the wild: a hawk circling over a spring'), saw >= 1 ? HUI.good : HUI.bad, saw >= 1 ? HUI_IC.tick : HUI_IC.lock],
+      ['one that is yours: ' + a + ' in your pens', saw >= 2 ? HUI.good : HUI.bad, saw >= 2 ? HUI_IC.tick : HUI_IC.lock],
+      ['one that knows its trick: ' + a + ' of level 3, that ' + L.does, saw >= 3 ? HUI.good : HUI.bad, saw >= 3 ? HUI_IC.tick : HUI_IC.lock]];
+  });
+  // the lines down each column, and from the last of each into the crown, behind the cards
+  for (const q of HKINT) {
+    if (q.ln < 0) continue; const [qx, qy] = at(q), lx = qx + (cw >> 1) - 1, y0 = qy + ch, y1 = q.st < 3 ? qy + rh : cy, lit = hKinHas(q.id);
+    c.fillStyle = lit ? HUI.br[2] : HUI.ir[2]; c.fillRect(lx, y0, 3, y1 - y0); c.fillStyle = lit ? HKIN_LINES[q.ln].col : HUI.ir[5]; c.fillRect(lx + 1, y0, 1, y1 - y0);
+  }
+  for (const q of HKINT) { if (q.ln < 0) hKinCard(c, x, cy, w, crH, q, '#ffb04a'); else { const [qx, qy] = at(q); hKinCard(c, qx, qy, cw, ch, q, HKIN_LINES[q.ln].col); } }
+  // how it works, where there is room under it
+  { const L = wrapText(HKIN_HOW, w - 4), top = cy + crH + 6, fit = floor((y + h - top) / 9); if (fit >= min(3, L.length)) L.slice(0, fit).forEach((l, i) => drawText(c, l, x + 2, top + i * 9, HUI.paper)); }
+}
+// one step of the tree
+function hKinCard(c, x, y, w, h, q, col) {
+  const done = hKinHas(q.id), why = hKinNodeWhy(q), can = !why, hv = inR(x, y, w, h), cost = hKinCost(q), poor = !done && !can && / you have /.test(why), shut = !done && !can && !poor;
+  HKINPG.cards[q.id] = [x, y, w, h];
+  hPlate(c, x, y, w, h, 'inset');
+  c.fillStyle = done ? 'rgba(255,176,74,.15)' : can && hv ? 'rgba(255,236,200,.1)' : 'rgba(0,0,0,0)'; c.fillRect(x + 1, y + 1, w - 2, h - 2);
+  c.fillStyle = done ? '#ffb04a' : can ? col : HUI.ir[4]; c.fillRect(x, y, 2, h);
+  const nc = done ? HUI.gold : shut ? HUI.dim : HUI.text, room = w - 18, k = min(1, room / textW(q.n));
+  if (k >= .72) drawText(c, q.n, x + 5, y + 3 + (k < 1 ? 1 : 0), nc, k); else hTextFit(c, q.n, x + 5, y + 3, room, nc);
+  c.drawImage(done ? HUI_IC.tick : shut ? HUI_IC.lock : HUI_IC.fire, x + w - (done ? 9 : shut ? 9 : 10), y + (done ? 4 : 3));
+  // (lines: the name; what it does; its foot, which is its price, or why not yet, or 'learned'. A card too short for three
+  // has its name and its foot. Why not yet may want two lines: then what it does gives way, where there is no fourth line)
+  const lines = floor((h - 3) / 9), ly = y + h - 10; let s = shut ? why : '', two = false;
+  if (shut) { if (!hTreeHolds(s, w - 8, false)) { const t = s.replace(/^needs /, ''); if (hTreeHolds(t, w - 8, false) || !hTreeHolds(s, w - 8, true)) s = t; } two = lines >= 3 && !hTreeHolds(s, w - 8, false) && hTreeTwo(s, w - 8); }
+  if (lines >= (two ? 4 : 3)) { const d2 = lines >= (two ? 5 : 4) && hTreeTwo(q.ds, w - 8); hTreeText(c, q.ds, x + 5, y + 12, w - 8, done ? HUI.good : shut ? HKIN_QUIET : HUI.paper, d2); }
+  if (done) hTreeText(c, 'learned', x + 5, ly, w - 8, HUI.gold, false);
+  else if (shut) hTreeText(c, s, x + 5, two ? ly - 9 : ly, w - 8, HUI.bad, two);
+  else hCostRow(c, cost, x + 5, ly, false, false, true);
+  if (hv) {
+    const p = hKinPrev(q), tip = [[q.n, done ? HUI.gold : '#ffb04a', HUI_IC.fire], [q.d, HUI.paper, null, 1]];
+    if (p) tip.push(['after ' + p.n.toLowerCase(), hKinHas(p.id) ? HUI.good : HUI.bad]);
+    if (q.ln < 0) tip.push(['after the last step of any two lines (' + min(2, hKinLinesDone()) + ' of 2)', hKinLinesDone() >= 2 ? HUI.good : HUI.bad]);
+    else tip.push([hKinNeedSay(q, true), hKinSaw(q.need[0]) >= q.need[1] ? HUI.good : HUI.bad, null, 1]);
+    if (done) tip.push(['learned: every emberkin has it', HUI.good]);
+    else { tip.push(['costs ' + hTreeCostWords(cost) + ', and is learned at once', HUI.paper]); if (poor) tip.push([why, HUI.bad]); else tip.push([(mobileDevice ? 'touch' : 'click') + ': the fire learns it', HUI.good]); }
+    TOWN.tip = tip; if (!done) hNeedOn(cost);
+  }
+  if (can) hit(x, y, w, h, () => hKinLearn(q.id), false, 'btn:kin ' + q.id, 'LEARN ' + q.n); else if (!done) hTipOff(x, y, w, h, why);
+}
+// the forge's parts: ARMS, and from a campfire on EMBERKIN (and the grimoire's, where there are spells: 35-ledger.js)
+const hKinPartOn = () => !!HS && HS.fire >= 2;
 
 // ============================================================
 //  THE HEARTH: the upgrade trees. What the council can learn (HTECH, 21-economy.js), drawn as three trees, one page
@@ -53984,11 +54247,11 @@ function hMarketStaples() {
 // (5.17) a hound at heel runs down game the warden comes near, at a run, and what it kills is food (on your back if you
 // are by, else straight home: 17-sites.js hWildDie). Asked by its brain when there is nothing to fight (6-army.js)
 function hHuntBrain(u, c) {
-  const H = BALANCE_CONFIG.flow.hunt, b = u.b; if (!b || b.k !== 'hound' || HWD.danger || hRaidOn()) { u.hunt = null; return false; }
+  const H = BALANCE_CONFIG.flow.hunt, b = u.b; if (!(b ? b.k === 'hound' : u.kChase) || HWD.danger || hRaidOn()) { u.hunt = null; return false; }   // (and an emberkin that has learned THE CHASE from one: 19-emberkin.js)
   let p = u.hunt && hAlive(u.hunt) && hDist(c, u.hunt) < H.leash && HU.t - (u.huntT | 0) < H.t ? u.hunt : null;
   if (!p && (HU.t + u.id) % 15 === 0) { let bd = H.r; hNear(c.x, c.y, H.r, o => { if (o.prey && hAlive(o) && !o.fly) { const d = hDist(c, o); if (d < bd) { bd = d; p = o; } } }); if (p) u.huntT = HU.t; }
   u.hunt = p; if (!p) return false;
-  if (hDist(u, p) > u.r + p.r + 10) hWalkTo(u, p.x, p.y, H.pace); else { p.lame = max(p.lame | 0, HU.t + H.grip); hFight(u, p, false); }   // (at its heels: it has the beast by the leg, and it can no longer run as it did)
+  if (hDist(u, p) > u.r + p.r + 10) hWalkTo(u, p.x, p.y, H.pace); else { p.lame = max(p.lame | 0, HU.t + H.grip); if (u.kin) hKinFight(u, p); hFight(u, p, false); }   // (at its heels: it has the beast by the leg, and it can no longer run as it did)
   return true;
 }
 
@@ -56582,7 +56845,7 @@ function hCoWardens() {
 // what the town keeps apart for each warden; what goes by its own road; what must be told at once
 const HCO_OWN = new Set(['pack', 'gear', 'drop', 'cmd', 'told', 'seen', 'orders', 'weary', 'stood']);
 const HCO_LIGHT = new Set(['stock', 'fuel', 'day', 'dayP', 'days', 'eat', 'come', 'born', 'hungry', 'nodes', 'wear', 'v']);
-const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms', 'jobs', 'armyTo']);
+const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms', 'jobs', 'armyTo', 'kinT', 'kinSaw']);   // (kinT, kinSaw: what the fire has learned for its kin and seen of the beasts changes at a press, and is told at once: 19-emberkin.js)
 const HCO_TOWNK = ['sel', 'feed', 'pops', 'report', 'repq', 'speed', 'drag', 'razeAsk', 'hoverKey', 'hoverFolk', 'hoverUnit', 'cmdv', 'snap', 'ask', 'bkey', 'tip', 'zoomD', 'log', 'place', 'box', 'need', 'needN'];
 const HCO_ST = ['idle', 'wind', 'rec', 'stun', 'roll', 'down', 'guard'];
 // what of a unit is told again and again, or is this game's own business: never part of who it is
@@ -56593,7 +56856,7 @@ const HCO_SKIP = new Set(['id', 'x', 'y', 'px', 'py', 'hp', 'st', 'stT', 'ang', 
 const HCO_RPC = ['hBuildAt', 'hBuild', 'hUpgrade', 'hRaze', 'hRaiseFire', 'hClearAt', 'hPaveAt', 'hGateLay', 'hGateRaise', 'hQueueMove', 'hTrain', 'hPutOut', 'hDrill', 'hKindle', 'hOrderArmy', 'hWorkMake', 'hRamBuild', 'hCraftStudy', 'hCraftUse',
   'hRecipeSet', 'hJoinPick', 'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft', 'hArmyTo', 'hBucketLine', 'hPartySend', 'hPartyHome'];
 // what stays the host's to decide
-const HCO_HOSTS = ['hResearch', 'hEvBread', 'hEvDeal', 'hEvFest', 'hEvLearn', 'hEvReag', 'hEvWell', 'hConMoveStart', 'hConMovePut', 'hOrder', 'hDismiss', 'hSquadMerge', 'hBeastRole', 'hBeastTrain',
+const HCO_HOSTS = ['hResearch', 'hEvBread', 'hEvDeal', 'hEvFest', 'hEvLearn', 'hEvReag', 'hEvWell', 'hConMoveStart', 'hConMovePut', 'hOrder', 'hDismiss', 'hSquadMerge', 'hBeastRole', 'hBeastTrain', 'hKinLearn',
   'hRealmBuy', 'hRealmSell', 'hRealmPost', 'hRealmTakeBack', 'hRealmBid', 'hRealmCall', 'hRealmEnvoy', 'hRealmRaid', 'hWares', 'hSwear', 'hLeaveHouse', 'hTithe', 'hRivalEnvoy', 'hTermsAsk', 'hHeirBuy', 'hRekindleAsk', 'hRekindleGo'];
 
 // ---------------- telling a unit ----------------

@@ -206,7 +206,7 @@ const TOUCH_FREE = new RegExp('^(?:tab:|row:|btn:(?:' + [
   'squad', 'orders', 'order', 'join', 'job', 'sooner', 'later', 'queue', 'build'
 ].join('|') + ') |btn:(?:' + [
   'tiers', 'quest', 'minimap', 'map', 'map toggle', 'map goal', 'map you', 'manual', 'ui settings', 'LEDGER', 'REALM', 'WAR TABLE', 'COMMAND', 'ON FOOT', 'army', 'council', 'open forge', 'go to the forge', 'to hearth', 'stop following', 'board', 'queue', 'reorder',
-  'move', 'turn', 'raze', 'put it away', 'x', 'X', 'CLOSE', 'EMBERKIN', 'SHOW', 'RESUME', 'PAUSED', 'hardcore', 'unlimited', 'realm (?:hearths|houses|market|roll|talk|newest)', 'I', 'II', 'III', 'PEN', 'PACK', 'HEEL', '\\+', '-', '<', '>'
+  'move', 'turn', 'raze', 'put it away', 'x', 'X', 'CLOSE', 'EMBERKIN', 'kin open', 'SHOW', 'RESUME', 'PAUSED', 'hardcore', 'unlimited', 'realm (?:hearths|houses|market|roll|talk|newest)', 'I', 'II', 'III', 'PEN', 'PACK', 'HEEL', '\\+', '-', '<', '>'
 ].join('|') + ')$)');
 const touchIn = (h, x, y, m) => abs(x - h.x - h.w / 2) <= max(h.w / 2, m) && abs(y - h.y - h.h / 2) <= max(h.h / 2, m);
 const touchOn = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;   // (a lies wholly on b)

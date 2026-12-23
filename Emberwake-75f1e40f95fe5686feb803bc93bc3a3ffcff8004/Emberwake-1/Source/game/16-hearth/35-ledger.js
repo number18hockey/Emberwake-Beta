@@ -27,7 +27,7 @@ function hLedTabs() {
     { id: 'build', n: 'BUILD', title: 'BUILD', key: hKeyLetter('build'), ic: HUI_IC.hammer, tip: 'every kind of building: its price, what it needs and what it does. choose one, then where it goes on the land', draw: hLedBuild },
     { id: 'town', n: 'TOWN', title: 'THE TOWN', key: hKeyLetter('town'), ic: HUI_IC.book, tip: 'what is in the stores and how each thing is made; your people, and what each is doing', secs: [['stores', 'STORES', HICON.wood], ['people', 'PEOPLE', HICON.folk], ['buildings', 'BUILDINGS', HUI_IC.hammer, () => Object.keys(HS.lots).length > 0], ['queue', 'GOING UP', HUI_IC.hammer, () => HS.queue.length > 0], ['finds', 'FINDS', HICON.relics, hSecFinds], ['legacy', 'LEGACY', HICON.ember, hSecLegacy]], draw: hLedTown },   // (FINDS: the rare things of the regions and what is made of them, 60-explore.js. LEGACY: the path, the realm's age, the ember, 62-endgame.js. BUILDINGS: each opens its card, 92-people.js. GOING UP: 91-builders.js)
     { id: 'army', n: 'ARMY', title: 'THE ARMY', key: hKeyLetter('army'), ic: HUI_IC.sword, tip: 'the squads, their drill and the armoury; the soldiers, the beasts and the fallen', secs: [['squads', 'SQUADS', HUI_IC.shield], ['soldiers', 'SOLDIERS', HUI_IC.sword], ['beasts', 'BEASTS', HUI_IC.heart, () => HS.beasts.length > 0 || !!hKindOn('kennel')], ['fallen', 'FALLEN', HUI_IC.skull, () => !!(HS.fallen && HS.fallen.length)]], draw: hLedArmy },
-    { id: 'forge', n: 'FORGE', title: HFORGE_N, key: hKeyLetter('forge'), ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake' + (HSPELL_ON ? '; and once you have found any, your spells, runes, brews and lore, and the bestiary' : ''), get secs() { return hGrimAny() ? hLedMagicSecs() : null; }, draw: hLedForgeTab },
+    { id: 'forge', n: 'FORGE', title: HFORGE_N, key: hKeyLetter('forge'), ic: HUI_IC.anvil, tip: 'your own arms and tools, salves and fire pots, and the emberkin the fire can wake, with all they can learn from the beasts' + (HSPELL_ON ? '; and once you have found any, your spells, runes, brews and lore, and the bestiary' : ''), get secs() { return hGrimAny() ? hLedMagicSecs() : hKinPartOn() ? [['arms', 'ARMS', HUI_IC.anvil], ['kin', 'EMBERKIN', HUI_IC.fire]] : null; }, draw: hLedForgeTab },   // (EMBERKIN: the fire's kin and their tree, from a campfire on. 46-kin-page.js)
     { id: 'upgrades', n: 'UPGRADES', title: 'UPGRADES', key: hKeyLetter('upgrades'), ic: HUI_IC.up, tip: 'what the council learns, in three trees: the settlement and its trades, the warband and its tactics, the forge and its craft. each column opens as the town grows: a hamlet, a village, and on', get secs() { return hTreeSecs(); }, draw: hLedTrees },   // (hBookCouncil, the old three lists, is kept)
     { id: 'quests', n: 'QUESTS', title: 'QUESTS', key: hKeyLetter('quests'), ic: HUI_IC.star, tip: 'what to do next and the fire\'s next level; what the town is, from a camp to a citadel, and the strongholds taken; the deeds; the chronicle of all that has happened, and its lines that matter most; the keys', secs: [['now', 'NOW', HUI_IC.star], ['tiers', 'TOWN', hTierIc(4), () => HS.fire >= 1], ['deeds', 'DEEDS', HUI_IC.crown, () => HS.fire >= 2 || Object.keys(HS.deeds).length > 0], ['log', 'CHRONICLE', HUI_IC.book], ['imp', 'IMPORTANT', HUI_IC.skull, () => !!(HS.imp && HS.imp.length)], ['keys', mobileDevice ? 'TOUCH' : 'KEYS', null]], draw: hLedQuests }
   ]);
@@ -364,7 +364,10 @@ function hLedForge(c, x, y, w, h) {
   ry += 4; hHead(c, rx, ry, rw, 'AT THE HEARTH', HUI.ember); ry += 13;
   { const why = !S.fire ? 'the hearth is cold' : hSalveWhy();
     ry += hForgeRow(c, rx, ry, rw, { n: 'A SALVE', ic: HUI_IC.flask, c: hSalveCost(), why, d: hSatMend() + ', at once (' + hKey('salve') + '). boiled down over the fire: food and a piece of wood', make: hMakeSalve }) + 2; }
-  if (S.fire >= 2) { const why = hKinWhy(); ry += hForgeRow(c, rx, ry, rw, { n: 'AN EMBERKIN', ic: HUI_IC.fire, c: HKIN_COST, why, lab: 'WAKE', d: 'a little of your own fire on two legs: it goes where you go, fights what you fight, and needs no bed and no bread. ' + S.kin.length + ' of ' + hKinCap() + ' burn now', make: hKindle }) + 2; }
+  if (S.fire >= 2) {   // (the fire's kin have a part of their own: this row is the way to it. 46-kin-page.js)
+    const bw = textW('OPEN') + 14, s = S.kin.length + ' of ' + hKinCap() + ' burn, ' + Object.keys(S.kinT).length + ' of ' + HKINT.length + ' learned';
+    hPlate(c, rx, ry, rw, 20, 'row'); c.drawImage(HUI_IC.fire, rx + 4, ry + 3); textS(c, fitText('EMBERKIN', rw - bw - 22), rx + 15, ry + 3, HUI.gold); drawText(c, fitText(s, rw - bw - 22), rx + 15, ry + 11, HUI.dim);
+    hBtn(c, rx + rw - bw - 3, ry + 3, bw, 14, 'OPEN', () => hLedger('forge', 'kin'), { tag: 'btn:kin open', say: 'EMBERKIN', tip: [['EMBERKIN', '#ffb04a', HUI_IC.fire], ['a little of your own fire on two legs. wake them, and see what the fire can teach them from the beasts of the country', HUI.paper, null, 1]] }); ry += 22; }
   else { drawText(c, 'a campfire can wake an emberkin', rx + 2, ry + 2, HUI.mute); ry += 12; }
 }
 // (8.3: smelting, said where people look for iron: what the forge's own work makes of what, how much its hands make now, and
@@ -379,8 +382,9 @@ function hSmeltLine(c, x, y, w) {
   return by + 15;
 }
 // FORGE & MAGIC: the forge's ARMS, or (once anything of witchcraft is found) one of the grimoire's five parts
-function hLedMagicSecs() { return [['arms', 'ARMS', HUI_IC.anvil], ...HGRIM_TABS.map((t, i) => [t.k, t.n, [HWIC.book, HWIC.r2, HWIC.brew, HWIC.lore, HWIC.best][i]])]; }
+function hLedMagicSecs() { return [['arms', 'ARMS', HUI_IC.anvil], ...(hKinPartOn() ? [['kin', 'EMBERKIN', HUI_IC.fire]] : []), ...HGRIM_TABS.map((t, i) => [t.k, t.n, [HWIC.book, HWIC.r2, HWIC.brew, HWIC.lore, HWIC.best][i]])]; }
 function hLedForgeTab(c, x, y, w, h) {
+  if (HLED.sec.forge === 'kin' && hKinPartOn()) { hLedKin(c, x, y, w, h); return; }
   const i = hGrimAny() ? HGRIM_TABS.findIndex(t => t.k === HLED.sec.forge) : -1;
   if (i < 0) { hLedForge(c, x, y, w, h); return; }
   HGRIM.tab = i; [hGrimSpells, hGrimRunes, hGrimBrews, hGrimLore, hGrimBeasts][i](c, x, y, w, h - 9, HS.witch); hRuneRow(c, x + 2, y + h - 8, w - 4, '#5a2f5a', 3);

@@ -78,7 +78,7 @@ The ledger grows with the town: **QUESTS** alone before the fire is lit, **BUILD
 | **BUILD** | **B** | every building the town knows how to build (see *Plans*), in groups (the longhouse and homes; the land, with **CLEAR TREES**, lanterns, border braziers and wayfires; food and materials; craft and trade; defence and military; town life; the village), with its price, how many stand, and why it cannot be built now if it cannot. A group with nothing in it yet is not there. Point at a building and a line says what it is for. After the groups, **PLANS TO LEARN**: the next few plans and how each is learned. Under them all, what is going up and how far along each is |
 | **THE TOWN** | **T** | **STORES**: every kind of thing the town has found (one line says how many kinds are still out there), and how each better thing is made, once you can make it or have held some. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron. **BUILDINGS**: everything that stands or is going up, its level and its hands, each a click from its card. **FINDS**: every find you have held, how many, where each comes from and what uses it, and the rare works made of them (see *The regions' rare things*). **LEGACY**: how this town is played, the blood moons and rifts it has seen, and the ember (see *How it is played* and *The long game*) |
 | **THE ARMY** | **K** | **SQUADS**: the TRAIN row, each squad's drill and the next, the armoury, what rank teaches (where the page has room for it; each soldier's own row says it too). **SOLDIERS**, **BEASTS** and **THE FALLEN** |
-| **THE FORGE** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and what the hearth itself can give: a salve, and an emberkin. |
+| **THE FORGE** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and a salve from the hearth itself. From a campfire on, **EMBERKIN**: the fire's kin, and the tree of what they can learn from the beasts (see *Emberkin*). |
 | **UPGRADES** | **U** | the upgrade trees: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & CRAFT**, each in four columns opened by the town's tiers, with what the council is learning along the top |
 | **QUESTS** | **J** | **NOW**: the task at hand, the town's next level with its price and what else it needs (and **RAISE**), the next tier and what it still wants, and a short list of what is worth doing now, each a click from where it is done. **TOWN**: what the town is, what the next step of the town wants and brings, and the strongholds taken. **DEEDS**. **CHRONICLE**: everything said in the town, day by day, each line beside the hour it was said; a line said over and over is one line with how many times (*You were carried home. (×16)*). **IMPORTANT**: only the lines that matter most (deaths, gates, raids, strongholds taken), kept with the town. **KEYS**: every key (on a phone it is **TOUCH**, and lists the buttons). The menu's **KEYS** page has the same list |
 
@@ -163,7 +163,7 @@ The sanctuary is laid out in every world, a world from before it was made too, a
 
 ## The fire
 
-The fire has eight levels, and every card shows where it stands as **FIRE: CAMPFIRE 2/8**. It is one of two ladders: the other is the town's (**TOWN: HAMLET 2/5**, see *The town's tiers*). Its light claims the land the town builds on, more of it at every level, and only lit ground can be built on. Each tier of the town past a camp makes it a little wider and deeper again. Click the hearth (or press **E** at it) for its card: a map of the land the next fire would claim, laid over the country, what it costs, why it cannot be raised yet if it cannot, and **RAISE**. The card also makes a salve, wakes an emberkin, and takes the road once there is one to take. Past a beacon, the fire also wants a council hall big enough to keep it, and the last two want things only the council can learn (see *The council*).
+The fire has eight levels, and every card shows where it stands as **FIRE: CAMPFIRE 2/8**. It is one of two ladders: the other is the town's (**TOWN: HAMLET 2/5**, see *The town's tiers*). Its light claims the land the town builds on, more of it at every level, and only lit ground can be built on. Each tier of the town past a camp makes it a little wider and deeper again. Click the hearth (or press **E** at it) for its card: a map of the land the next fire would claim, laid over the country, what it costs, why it cannot be raised yet if it cannot, and **RAISE**. The card also makes a salve, opens the page of your emberkin, and takes the road once there is one to take. Past a beacon, the fire also wants a council hall big enough to keep it, and the last two want things only the council can learn (see *The council*).
 
 ![The hearth's card: FIRE: GREAT FIRE 3/8 and TOWN: HAMLET 2/5, the land's own ways, and RAISE: BEACON](pictures/hearth_ladders.jpg)
 
@@ -1135,9 +1135,44 @@ A bear or a hawk wants a **beast yard**, not a kennel. Click the kennel for its 
 
 What follows you home from a den is hardly bigger than the young one was, and wears the same coat; a hound of yours wears a red collar. Beasts grow by what they kill and by training, to level 5, and you can see it on them. A kennel can teach as far as level 2, a yard to 4, a menagerie to 5. At level 3 each learns a thing of its own: the hound **hamstrings** what it bites, the boar **tramples** through three at once, the bear **roars** the heart out of them, the hawk goes for the eyes. A beast that goes down drags itself home hurt more often than it dies.
 
+What you do with the beasts also teaches the fire. A den made quiet, a beast kept, a beast that has learned its trick: each lets your emberkin learn something of that beast. See *Emberkin*.
+
 ## Emberkin
 
-From a **CAMPFIRE** up, the hearth can give you another kind of companion: **KINDLE AN EMBERKIN** on the hearth's card, for 6 ember. It is a little of your own fire on two legs. It goes wherever you go, fights beside you, and needs no bed and no bread. If it is put out, another can be kindled. A bigger fire keeps more of them alive: two at first, three from a beacon, four at the undying fire, five at the Sunhearth.
+![THE FORGE, EMBERKIN: who burns now, what one of them is, and the tree of what the fire can teach them, a line to each beast](pictures/hearth_kin.jpg)
+
+From a **CAMPFIRE** up, the hearth can give you another kind of companion. An emberkin is a little of your own fire on two legs. It goes wherever you go, fights beside you with knives of flame, lights the dark round it, and needs no bed and no bread. It mends by itself, fastest by the hearth. If it is put out, another can be woken. A bigger fire keeps more of them alive: two at first, three from a beacon, four at the undying fire, five at the Sunhearth.
+
+They have a page of their own: **THE FORGE** (**F**), then **EMBERKIN**. The **EMBERKIN** button on the hearth's card opens the same page. On it:
+
+- **Who burns now.** Each by name, with its life. Point at one for the day it was woken and how many it has put down. **WAKE** wakes another, for 6 ember.
+- **What one of them is now**, in numbers: its life, its blow, its pace and how far it sees. Life and blow grow with the fire.
+- **The tree** of what the fire can teach them.
+
+**The tree.** A fire can only shape what it has seen, so what its kin become, they learn from the beasts of the country. There is a line for each beast you can keep, three steps down each line, and one thing at the foot. A step costs ember (5, 10 and 16 down a line, 24 for the last) and is learned at once. Every emberkin has what the fire has learned. There is no choosing for each one.
+
+A step wants the step above it, and something of that beast the fire has seen:
+
+| Step | What the fire must have seen |
+| --- | --- |
+| first | one in the wild: a den of that kind made quiet. For the hawk: one circling over a spring, with you near enough to see it |
+| second | one that is yours: a beast of that kind in your pens |
+| third | one that knows its trick: a beast of yours of that kind at level 3 |
+
+What has once been seen stays seen, also if the beast dies later. Three pips at the head of each line show how far the fire has got with that beast, and the chronicle says when something new can be learned. Point at a line's head, or at any step, and it says what is still wanted.
+
+| | First | Second | Third |
+| --- | --- | --- | --- |
+| **THE WOLVES** | **WOLF'S PACE**: it runs a fifth faster | **THE CHASE**: it goes first for whoever has broken and runs, and strikes them half again as hard. With nobody to fight it runs down game, as a hound at heel does, and that is meat | **HAMSTRING**: what it strikes is lamed for a while |
+| **THE BOARS** | **BOAR'S HIDE**: a fifth of every blow does not get through | **THE RUSH**: with a run-up it charges. That blow lands half again as hard, and staggers | **TRAMPLE**: every blow goes through two who stand together |
+| **THE BEARS** | **BEAR'S BULK**: a third more life, and it stands broader | **WINTER SLEEP**: put out, it is not lost. It sleeps in the coals and steps out again at the next dawn, with half its life | **ROAR**: closing with a foe, one of them roars. The heart goes out of every foe near, and into yours |
+| **THE HAWKS** | **HAWK'S EYE**: it sees a foe from half again as far, and lights half again as far into the dark | **ON THE WING**: one blow in five passes through it | **BLIND**: what it strikes cannot strike back for a moment |
+
+At the foot, **KIN OF THE WILD** wants the third step of any two lines. The fire then keeps one more emberkin alive, and a beast of yours beside an emberkin mends as fast as in its pen.
+
+You can see it on them. An emberkin takes after the beast the fire knows best: a wolf's ears, a boar's tusks, a bear's round ears, a hawk's crest. With **BEAR'S BULK** it is bigger too.
+
+A town from before the tree loses nothing. Its emberkin are as they were, and the fire sees at once what there already is to see: the dens you made quiet, the beasts in your pens.
 
 ## The other wardens
 

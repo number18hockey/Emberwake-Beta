@@ -181,7 +181,8 @@ t.pg.mouse.move(3, 3)
 # (FORGE & MAGIC: no brews, no grimoire's satchel, no part of magic at all)
 nob = ledger('KeyF', 'forge', 'brews')
 secs = [x[0] for x in t.tags() if x[0].startswith('btn:sec ')]
-t.check('FORGE & MAGIC has no BREWS (nor any part of magic): its key opens the forge alone', not nob and t.js("UI.open === 'town' && HLED.tab === 'forge'") and not secs, [nob, secs])
+# (the forge's own two parts are no magic: ARMS, and from a campfire on EMBERKIN, the fire's kin. 46-kin-page.js)
+t.check('FORGE & MAGIC has no BREWS (nor any part of magic): its key opens the forge alone', not nob and t.js("UI.open === 'town' && HLED.tab === 'forge'") and set(secs) <= {'btn:sec arms', 'btn:sec kin'}, [nob, secs])
 shut()
 
 # ---------------- day 7: every kind goes into something, made with clicks ----------------

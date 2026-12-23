@@ -1200,6 +1200,31 @@ const BALANCE_CONFIG = {
     tap: 24   // let go within so many ticks of the press, it was a tap, and gets the reminder; a longer hold cut short gets none
   },
   //
+  // ---- the emberkin's tree: what the fire's kin learn from the beasts of the country (16-hearth/19-emberkin.js) ----
+  //
+  kin: {
+    step: [5, 10, 16],   // ember for the first, second and third step of a line: the same down every line
+    crown: 24,   // ember for KIN OF THE WILD, at the crown of the tree
+    pace: 1.2,   // WOLF'S PACE: how much faster an emberkin goes (times)
+    chase: 1.5,   // THE CHASE: how much harder it strikes whoever has broken and runs (times); it also runs down game, as a hound at heel does
+    leap: 10,   // and how many pixels further its blow reaches at one who runs, or at game it has by the heels: a knife is short, and what runs is out from under it by the time it lands
+    lame: 180,   // HAMSTRING: ticks its mark cannot run for (a hound's own is 240)
+    hide: .2,   // BOAR'S HIDE: the share of every blow that does not get through
+    rush: [44, 170],   // THE RUSH: closing with its mark from between so many pixels it charges (the blow lands half again as hard and staggers, as any charge does)
+    tramp: 2,   // TRAMPLE: how many one blow goes through
+    reach: 6,   // and how many pixels further that blow reaches, so that it finds the one who stands beside its mark (a knife of flame alone is too short for it)
+    bulk: 1.33,   // BEAR'S BULK: how much more life (times)
+    big: 1.16,   // and how much bigger it is drawn (times)
+    sleep: .5,   // WINTER SLEEP: put out, it wakes at the next dawn with this share of its life
+    roar: { every: 900, r: 100, near: 56, mor: 20, own: 8 },   // ROAR: one roar among them every so many ticks, when one closes to within near of its mark; the heart those within r lose (mor), and yours gain (own)
+    eye: 1.5,   // HAWK'S EYE: how much further it sees a foe and throws its light (times)
+    wing: .2,   // ON THE WING: the share of blows that pass through it
+    blind: 110,   // BLIND: ticks its mark cannot strike for (a hawk's own is 150)
+    wild: { cap: 1, r: 120, mend: 3 },   // KIN OF THE WILD: how many more the fire keeps; a beast of yours within r of an emberkin mends mend a time, as in its pen (1 elsewhere)
+    seen: 60,   // ticks between two looks at what the fire has seen of the beasts (the pens, the dens made quiet)
+    hawk: 260   // pixels from a spring within which the warden has seen the hawk that circles over it
+  },
+  //
   // ---- what the forge's tree teaches of salves and fire pots (16-hearth/46-trees.js HTREE_PLAIN) ----
   //
   herbs: {

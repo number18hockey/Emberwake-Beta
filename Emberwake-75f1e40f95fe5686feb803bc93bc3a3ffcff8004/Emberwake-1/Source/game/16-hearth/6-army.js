@@ -77,19 +77,23 @@ const hItem = id => IT[id] && IT[id].held ? IT[id] : null;
 
 // ---------------- kept with the town ----------------
 const hSqBlank = () => ({ o: 'post', x: 0, y: 0, dir: 0, form: 'line', dl: 1, dt: 0, dp: 0 });
-function hArmyBlank() { return { army: [], fallen: [], sq: [0, 1, 2, 3].map(hSqBlank), aid: 0, kin: [], arms: { w: 0, a: 0 } }; }
+function hArmyBlank() { return { army: [], fallen: [], sq: [0, 1, 2, 3].map(hSqBlank), aid: 0, kin: [], kinT: {}, kinSaw: hKinSawBlank(), arms: { w: 0, a: 0 } }; }   // (kinT: what the fire has learned for its kin; kinSaw: what it has seen of each beast. 19-emberkin.js)
 function hArmyLoad(S, d) {
   Object.assign(HARMY, { q: [], sel: 15, wheel: null, rally: 0, t: 0, tab: 0, to: -1, wRaid: null });
   if (!S || !d) return; if (d.armyTo >= 0 && d.armyTo < 3) HARMY.to = d.armyTo | 0;   // (the squad the yard's recruits join, as chosen on its card: none in an old save)
   // (at: where they stood when the town was put down, and whether they waited in it: hSoldierUnit. An older save does not say)
   if (Array.isArray(d.army)) for (const [i, q] of d.army.slice(0, 40).entries()) { if (!Array.isArray(q) || !HCLS[q[2]]) continue; const at = Array.isArray(d.stood) ? d.stood[i] : null; S.army.push({ at: Array.isArray(at) && isFinite(at[0]) && isFinite(at[1]) ? at : null, id: ++S.aid, n: String(q[0]).slice(0, 12), sk: q[1] | 0, c: q[2], xp: max(0, num(q[3], 0)), hp: clamp(num(q[4], 1), .05, 1), sq: clamp(q[5] | 0, 0, 2), tr: max(0, q[6] | 0), k: max(0, q[7] | 0), w: max(0, q[8] | 0), day: max(0, q[9] | 0), raids: max(0, q[10] | 0), u: null, aw: 0 }); }
   if (Array.isArray(d.fallen)) S.fallen = d.fallen.filter(q => Array.isArray(q)).slice(-40).map(q => [String(q[0]).slice(0, 12), HCLS[q[1]] ? q[1] : 'blade', q[2] | 0, String(q[3] || '').slice(0, 40)]);
-  if (Array.isArray(d.kin)) for (const q of d.kin.slice(0, 6)) if (Array.isArray(q) && typeof q[0] === 'string') S.kin.push({ id: ++S.aid, n: q[0].slice(0, 12), hp: clamp(num(q[1], 1), .05, 1), u: null });
+  if (Array.isArray(d.kin)) for (const q of d.kin.slice(0, 6)) if (Array.isArray(q) && typeof q[0] === 'string') S.kin.push({ id: ++S.aid, n: q[0].slice(0, 12), hp: clamp(num(q[1], 1), .05, 1), u: null, d: max(0, q[2] | 0), kl: max(0, q[3] | 0), zz: max(0, q[4] | 0) });   // (d: the day it was woken; kl: what it has put down; zz: asleep in the coals since that day. An older save says none of it)
+  // (what the fire has learned for its kin, in the order it learned it, and what it has seen of each beast: 19-emberkin.js. A town from before the tree has learned nothing, and sees at its first look what there is to see)
+  if (Array.isArray(d.kinT)) for (const id of d.kinT) if (typeof id === 'string' && hKinOf(id)) S.kinT[id] = 1;
+  if (Array.isArray(d.kinSaw)) HKIN_LINES.forEach((L, i) => { S.kinSaw[L.k] = clamp(d.kinSaw[i] | 0, 0, 3); });
+  HKIN.hush = 1; HKIN.roarT = 0;
   // (a town kept from before there were drills: its squads already knew what a drilled squad knows; and its soldiers carry what its forge gave them)
   if (Array.isArray(d.sq)) d.sq.slice(0, 4).forEach((q, i) => { if (!q) return; const o = q.o === 'follow' ? 'follow' : q.o === 'post' || !isFinite(q.y) ? 'post' : 'hold', dl = clamp(q.dl === undefined ? 2 : q.dl | 0, 1, 4), dt = (q.dt | 0) > dl && (q.dt | 0) <= 4 ? q.dt | 0 : 0; S.sq[i] = { o, x: num(q.x, 0), y: num(q.y, 0), dir: num(q.dir, 0), form: HFORM.includes(q.form) && q.form !== 'column' ? q.form : 'line', dl, dt, dp: dt ? clamp(num(q.dp, 0), 0, 1) : 0 }; });
   S.arms = d.arms && typeof d.arms === 'object' ? { w: clamp(d.arms.w | 0, 0, HARMS_W.length - 1), a: clamp(d.arms.a | 0, 0, HARMS_A.length - 1) } : Array.isArray(d.army) ? { w: -1, a: -1 } : { w: 0, a: 0 };
 }
-function hArmySave() { const S = HS; return { stood: S.army.map(a => a.u && hAlive(a.u) ? [round(a.u.x), round(a.u.y), a.u.wait ? 1 : 0] : 0), army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), a.dn ? .1 : r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.dn ? hWoundT(true) : a.w | 0, a.day | 0, a.raids | 0]), fallen: S.fallen, sq: S.sq.map(q => ({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 })), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp)]), armyTo: HARMY.to }; }
+function hArmySave() { const S = HS; return { stood: S.army.map(a => a.u && hAlive(a.u) ? [round(a.u.x), round(a.u.y), a.u.wait ? 1 : 0] : 0), army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), a.dn ? .1 : r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.dn ? hWoundT(true) : a.w | 0, a.day | 0, a.raids | 0]), fallen: S.fallen, sq: S.sq.map(q => ({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 })), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp), k.d | 0, k.kl | 0, k.zz | 0]), kinT: Object.keys(S.kinT), kinSaw: HKIN_LINES.map(L => S.kinSaw[L.k] | 0), armyTo: HARMY.to }; }
 
 // ---------------- who they are ----------------
 const hRankOf = a => { let r = 0; for (let i = 1; i < 4; i++) if (a.xp >= HRANK_XP[i]) r = i; return r; };
@@ -726,8 +730,16 @@ function hArmyLooks() {
       : k === 'scout' ? LIMBS('#3a3a42', '#2a2a30', '#17171c', '#62626c', '#4a4a52', sk, '#a87050') : LIMBS('#5a5048', '#423a34', '#231c16', '#e8e0d0', '#c8beac', sk, '#a87050');
     SK[28 + (t * HCLS_K.length + ci) * 3 + si] = folk(heads[k], pal, -3, -6, torso, limbs, [q.col, q.dk]);
   }));
-  // an emberkin: all flame, with two dark eyes
-  HKSK = SK.length; SK[HKSK] = folk(['..y.y..', '.yyoy..', 'yoooooy', '.okoko.', '.ooooo.', '..ooo..'], { y: '#ffd35a', o: '#ff8a3d', k: '#3a1408' }, -3, -6, { C: '#c2501c', c: '#ff8a3d', d: '#7a2a10', e: '#ffd35a', b: '#3a1408' }, LIMBS('#c2501c', '#8a3212', '#3a1408', '#ff8a3d', '#c2501c', '#ffd35a', '#ff8a3d'), ['#ffd35a', '#ff7a2a']);
+  // an emberkin: all flame, with two dark eyes. And four more faces, for the fire's kin take after the beast the fire
+  // knows best (19-emberkin.js hKinForm): the wolf's ears, the boar's tusks, the bear's round ears, the hawk's crest
+  HKSK = SK.length;
+  const kinT = { C: '#c2501c', c: '#ff8a3d', d: '#7a2a10', e: '#ffd35a', b: '#3a1408' }, kinL = () => LIMBS('#c2501c', '#8a3212', '#3a1408', '#ff8a3d', '#c2501c', '#ffd35a', '#ff8a3d');
+  [[['..y.y..', '.yyoy..', 'yoooooy', '.okoko.', '.ooooo.', '..ooo..'], '#ffd35a', '#ff8a3d', '#ffd35a'],
+    [['y.....y', 'yo...oy', 'yoooooy', '.okoko.', '.oowoo.', '..owo..'], '#ffe2a0', '#ff8a3d', '#fff0cc'],
+    [['.y.y.y.', '.yoooy.', 'ooooooo', 'wokokow', 'wwooow.', '..ooo..'], '#ffb347', '#f47a2e', '#fff6e0'],   // (a bristled crown, and the tusks up beside the eyes, where they show)
+    [['oo...oo', 'oyooyoo', 'ooooooo', 'ookokoo', '.oowoo.', '..ooo..'], '#ffc35a', '#ee7430', '#ffd9a0'],
+    [['...y...', '..yyy..', '.yoooy.', '.okoko.', '.oowoo.', '...w...'], '#bfe8ff', '#ff8a3d', '#ffe9a0']]
+    .forEach(([rows, y, o, w], i) => { SK[HKSK + i] = folk(rows, { y, o, w, k: '#3a1408' }, -3, -6, kinT, kinL(), [y, '#ff7a2a']); });
 }
 
 // ---------------- emberkin: companions kindled from the hearth ----------------
@@ -736,29 +748,30 @@ function hArmyLooks() {
 // be kindled for ember. The fire keeps two alive at a CAMPFIRE, three at a BEACON, four once it is THE UNDYING FIRE.
 const HKIN_N = ['Cinder', 'Flick', 'Soot', 'Glim', 'Brand', 'Wick', 'Smoulder', 'Kindle', 'Spark', 'Char'], HKIN_COST = [0, 0, 0, 6];
 let HKSK = 43;
-const hKinCap = () => HS.fire < 2 ? 0 : 1 + floor(HS.fire / 2);
+const hKinCap = () => HS.fire < 2 ? 0 : 1 + floor(HS.fire / 2) + (hKinHas('wild') ? BALANCE_CONFIG.kin.wild.cap : 0);   // (and one more once its kin are KIN OF THE WILD: 19-emberkin.js)
 function hKinWhy() { if (HS.fire < 2) return 'needs a CAMPFIRE'; if (HS.low) return 'the fire burns too low'; if (HS.kin.length >= hKinCap()) return 'this fire can keep ' + hKinCap() + ' alive'; return hLackSay(HKIN_COST); }
 function hKindle() {
   if (hKinWhy()) { sfx('deny'); return false; } hPay(HKIN_COST); const used = HS.kin.map(k => k.n); let n = fpick(HKIN_N), t = 0; while (used.includes(n) && t++ < 40) n = fpick(HKIN_N);
-  HS.kin.push({ id: ++HS.aid, n, hp: 1, u: null, born: 1 }); hSay(n + ' steps out of the fire.', '#ffb04a'); sfx('fire', 0); sfx('shrine', 0); G.flash = .3; G.flashCol = '255,170,80';
+  HS.kin.push({ id: ++HS.aid, n, hp: 1, u: null, born: 1, d: hTownDay(), kl: 0, zz: 0 }); hSay(n + ' steps out of the fire.', '#ffb04a'); sfx('fire', 0); sfx('shrine', 0); G.flash = .3; G.flashCol = '255,170,80';
   if (!HS.told.kin) { HS.told.kin = 1; say('An emberkin: a little of your own fire, on two legs. It goes where you go, and fights what you fight.'); }
   hDirty(); return true;
 }
 function hKinTick() {
-  const S = HS, c = HU.cmd, lv = S.fire; if (!c) return; let i = 0;
+  const S = HS, c = HU.cmd, lv = S.fire; hKinSeeTick(); if (!c) return; let i = 0; const key = hKinKey(lv);
   for (const k of S.kin.slice()) {
     let u = k.u; i++; if (u && u.gone) u = k.u = null;
-    if (u && u.dead) { if (!k.out) { k.out = 1; hSay(k.n + ' has gone out. The hearth can kindle another.', '#ff9a8a'); hRaidNote('fell', k.n + ' the emberkin'); hFx('burst', u.x, u.y - 6, { life: 20 }); sfx('fire', 0); G.dirty = true; u.gone = true; const j = S.kin.indexOf(k); if (j >= 0) S.kin.splice(j, 1); } continue; }
-    if (!u) { const born = k.born; k.born = 0; u = k.u = hUnit({ team: 0, x: born ? hMid() : c.x - 12 * i, y: born ? HPLAN.fire + 8 : c.y + 6, man: 1, kit: 'knife', spd: 1.56, nerve: 999, light: 1, torch: 34, brain: hHeelBrain, heel: i, kin: k, name: k.n, blood: '#ff8a3d', look: hLookMan(SK[HKSK], hItem('flint_daggers'), null, { kit: 'sword', k: .86 }) }); u.klv = -1; }
-    if (u.klv !== lv) { const r = u.klv < 0 ? k.hp : u.hp / u.maxhp; u.klv = lv; u.maxhp = 50 + 12 * lv; u.hp = max(1, round(u.maxhp * r)); u.dm = 1.5 + .16 * lv; u.skill = min(.9, .55 + .05 * lv); }
+    if (k.zz) { hKinWake(k); continue; }   // (asleep in the coals till dawn: WINTER SLEEP, 19-emberkin.js)
+    if (u && u.dead) { if (hKinSleep(k, u)) continue; if (!k.out) { k.out = 1; hSay(k.n + ' has gone out. The hearth can kindle another.', '#ff9a8a'); hRaidNote('fell', k.n + ' the emberkin'); hFx('burst', u.x, u.y - 6, { life: 20 }); sfx('fire', 0); G.dirty = true; u.gone = true; const j = S.kin.indexOf(k); if (j >= 0) S.kin.splice(j, 1); } continue; }
+    if (!u) { const born = k.born; k.born = 0; u = k.u = hUnit({ team: 0, x: born ? hMid() : c.x - 12 * i, y: born ? HPLAN.fire + 8 : c.y + 6, man: 1, kit: 'knife', spd: 1.56, nerve: 999, light: 1, torch: 34, brain: hHeelBrain, heel: i, kin: k, name: k.n, blood: '#ff8a3d', onHit: hKinHit, onKill: hKinKill, look: null }); u.klv = -1; }
+    if (u.klv !== key) { const r = u.klv < 0 ? k.hp : u.hp / u.maxhp; u.klv = key; hKinShape(u, lv); u.hp = max(1, round(u.maxhp * r)); }   // (what it is by its fire, and by what the fire has learned from the beasts: 19-emberkin.js)
     if (HU.t % 34 === 0 && u.hp < u.maxhp) u.hp = min(u.maxhp, u.hp + (hypot(u.x - hMid(), u.y - HPLAN.fire) < 100 ? 4 : 1));   // (it mends itself, a spark at a time; by the hearth much faster)
   }
 }
 // at the warden's heel: an emberkin, or a beast kept close. It goes for whatever comes near you, and comes back
 function hHeelBrain(u) {
   const c = HU.cmd; if (!c || c.st === 'down') { u.tgt = null; return; } let t = u.tgt;
-  if ((HU.t + u.id) % 10 === 0 || (t && !hAlive(t))) { t = hAlive(c.hurtBy) && HU.t - (c.hurtT | 0) < 240 ? c.hurtBy : hFoeNear(c, 130, (o, d) => d + hDist(u, o) * .5 - (o === u.tgt ? 20 : 0) + (o.flee > 0 ? 60 : 0)); if (t && (t.calm || hDist(c, t) > 200)) t = null; u.tgt = t; }
-  if (t) { hFight(u, t, false); return; }
+  if ((HU.t + u.id) % 10 === 0 || (t && !hAlive(t))) { t = hAlive(c.hurtBy) && HU.t - (c.hurtT | 0) < 240 ? c.hurtBy : hFoeNear(c, u.kSee || 130, (o, d) => d + hDist(u, o) * .5 - (o === u.tgt ? 20 : 0) + (o.flee > 0 ? (u.kChase ? -50 : 60) : 0)); if (t && (t.calm || hDist(c, t) > (u.kSee || 130) + 70)) t = null; u.tgt = t; }   // (kSee, kChase: an emberkin that has the hawk's eye sees further, and one that has learned the chase goes for whoever runs, where others let them go)
+  if (t) { if (u.kin) hKinFight(u, t); hFight(u, t, false); return; }
   if (hHuntBrain(u, c)) return;   // (a hound runs down game: 90-flow.js)
   const a = c.ang + PI + ((u.heel | 0) - 1.5) * .7, open = hOpenLine(c.x, c.y, c.x + cos(a) * 20, c.y + sin(a) * 15, 0), x = open ? c.x + cos(a) * 20 : c.x, y = open ? c.y + sin(a) * 15 : c.y, d = hypot(x - u.x, y - u.y);
   if (d > 460) { u.x = u.px = c.x - cos(c.ang) * 14; u.y = u.py = c.y - sin(c.ang) * 14; u.path = null; } else if (d > 6) hWalkTo(u, x, y, d > 70 ? 1.3 : d > 24 ? 1.1 : .8);
