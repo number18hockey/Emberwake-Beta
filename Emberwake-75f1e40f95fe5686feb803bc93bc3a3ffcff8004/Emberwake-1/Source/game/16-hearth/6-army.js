@@ -615,7 +615,8 @@ function hTextIn(c, s, x, y, room, col) { const k = min(1, room / max(1, textW(s
 // ---------------- the army's page in the town book ----------------
 // each squad's drill (and the next, with what it costs), the armoury (the same), and what each arm learns with rank
 function hBookArmy(c, x, y, w, h) {
-  const two = w >= 400, lw = two ? floor(w * .57) : w, rx = two ? x + lw + 6 : x, rw = two ? w - lw - 6 : w, bl = hBarLv();
+  // (side by side on a wide page, and on a low one, where the armoury under the squads would be off its foot)
+  const two = w >= 400 || (w >= 340 && h < 232), lw = two ? floor(w * .57) : w, rx = two ? x + lw + 6 : x, rw = two ? w - lw - 6 : w, bl = hBarLv();
   if (!bl && !HS.army.length) return;   // (no yard and nobody under arms: no squads to drill or to arm yet. What is wanted first is said over this: hLedTrain)
   hHead(c, x, y, lw, 'THE SQUADS AND THEIR DRILL', HUI.gold, bl ? HB.barracks.lv[bl - 1].n.toLowerCase() : 'no barracks'); let ly = y + 12;
   // (8.3: what a drill or the armoury waits on beyond goods is said once, under its rows, and a press on it opens the card of the building it names)
@@ -631,6 +632,7 @@ function hBookArmy(c, x, y, w, h) {
   // (with no room for every arm's row it is left out: a head with nothing under it says nothing. A soldier's own row has
   // what their rank has taught them)
   if (ry + 13 + rows * (two ? 9 : 10) > y + h) return;
+  if (two && HCLS_K.some(k => HPERK[k].slice(0, 2).some(p => textW(p[0].toLowerCase()) * .74 > floor((cw - 46) / 2)))) return;   // (nor where the column is too narrow for an art's name: it is not cut short)
   hHead(c, rx, ry + 1, rw, 'WHAT RANK TEACHES'); ry += 13;
   const rh = two ? max(9, min(12, floor((y + h - ry) / rows))) : 10;
   HCLS_K.forEach((k, j) => {
@@ -668,7 +670,7 @@ function hArmySquadRow(c, x, y, w, rh, i) {
     const needs = why.startsWith('needs '), goods = needs && / you have /.test(why), no = 'DRILL ' + HDRILL_RN[dl + 1], long = nx ? 'DRILL' : no + ': ' + N.n, left = l => w - textW(l) - 32 - jb,
       lab = !nx && (!why || goods) && hCostW(N.c) > left(long) ? no : long, bw = textW(lab) + 12, room = left(lab), fit = hCostW(N.c, 1) <= room;
     hBtn(c, x + 8, by, bw, 12, lab, () => hDrill(i), { off: !!why, main: !why, why, tag: 'btn:drill ' + HSQ[i].n, cost: N.c, tip: [['DRILL ' + HDRILL_RN[dl + 1] + ': ' + N.n, '#8ff5e6', HUI_IC.sword], ...wrapText(N.d, 200).map(l => [l, HUI.paper]), ['takes ' + r1(hDrillDays(dl + 1)) + ' days at the yard; the squad keeps the town meanwhile', HUI.dim], ...(fit || (needs && !goods) ? [] : [['costs ' + hPriceWords(N.c), HUI.dim]])] });
-    if (why && !needs) hTextIn(c, why, x + 14 + bw, by + 2, room, HUI.bad); else if (!needs || goods) hCostRow(c, N.c, x + 14 + bw, by + 2, false, false, fit);
+    if (why && !needs) hTextIn(c, why, x + 14 + bw, by + 2, room, HUI.bad); else if ((!needs || goods) && (fit || hCostW(N.c) <= room)) hCostRow(c, N.c, x + 14 + bw, by + 2, false, false, fit);   // (a price with no room before the JOIN buttons is not drawn across them: the tip has it)
   } else drawText(c, 'as well drilled as soldiers get', x + 8, by + 1, HUI.gold);
 }
 // one side of the armoury: what they have now, and the next (with what it costs, or what stands in the way)

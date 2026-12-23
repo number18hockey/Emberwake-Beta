@@ -31,6 +31,9 @@ const HKINT = (() => {
   add('wing', 3, 2, 'ON THE WING', 'some blows pass through', 'Of the blows struck at an emberkin, ' + hKinPart(B.wing) + ' pass through it as through flame.', 'The fire\'s kin have learned from your hawk not to be where the blow lands.');
   add('blind', 3, 3, 'BLIND', 'its mark cannot strike', 'What an emberkin strikes is dazzled. For a moment it cannot strike back.', 'The fire\'s kin strike at the eyes now, in a flare.');
   add('wild', -1, 4, 'KIN OF THE WILD', 'one more, and beasts mend', 'The fire keeps ' + ['', 'one', 'two'][B.wild.cap] + ' more emberkin alive. And a beast of yours beside an emberkin mends as fast as in its pen.', 'The fire knows the wild now, and the wild knows the fire.');
+  // (sh: what a card says of it where it is too narrow and too low for the line above, with the same number in it: 46-kin-page.js)
+  const sh = { hide: hKinPart(B.hide) + ' less harm', sleep: 'back at dawn', roar: 'foes lose heart', eye: 'sees further', wing: 'some blows miss it', blind: 'dazzles its mark' };
+  for (const q of T) q.sh = sh[q.id] || '';
   return T;
 })();
 const HKIN = { roarT: 0, hush: 1 };   // (roarT: when one of them may roar again. hush: the first look after a town is opened says nothing of what it finds)

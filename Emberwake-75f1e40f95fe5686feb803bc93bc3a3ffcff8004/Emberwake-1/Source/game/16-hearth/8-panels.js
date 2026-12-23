@@ -483,7 +483,8 @@ function drawTownHud(c) {
   if (open) { TOWN.overUi = true; return; }   // (a panel stands open over all this: the rest waits, and the panel shows the tip)
   // right: the map of what lies around, in its frame (a press on it: the map), unless it has been put away; by it the
   // settings and the manual. On a phone, the ways to see more under them
-  const big = uw > 330, mw = big ? 104 : 70, mh = big ? 64 : 44, mx = uw - mw - HUD_M - 2, my = bh + HUD_M + 2, mapOn = hMapOn();
+  const big = uw > 330, mw = big ? 104 : 70, mx = uw - mw - HUD_M - 2, my = bh + HUD_M + 2, mapOn = hMapOn();
+  let mh = big ? 64 : 44; if (mob && mapOn) { const over = hDockPhoneOver(mx - 2, my + mh + 26, mw + 4); if (over > 0 && over <= 24) mh -= over; }   // (26: the row of three under the map, 63-calm.js. On a very low phone the map is that much lower, so that the row under it ends over the thumb's buttons: 35-ledger.js)
   const r0 = TOWN.hudR.length;   // (the map's column begins here: what a banner, a card or a question keeps clear of, TOWN.off below)
   if (mapOn) { hPlate(c, mx - 2, my - 2, mw + 4, mh + 4, 'hud'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hMapToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh); }
   const cy = hCalmCorner(c, mx, my, mw, mh, mapOn, box), dockB = mob ? hDockPhone(c, mx - 2, cy, mw + 4, box) : 0, rx = TOWN.hudR.slice(r0).reduce((m, r) => min(m, r[0]), mx - 3); TOWN.colRN = TOWN.hudR.slice(r0);   // (rx: where that column begins across. A phone's dock may be wider than the map)

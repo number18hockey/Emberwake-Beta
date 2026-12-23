@@ -251,7 +251,9 @@ function hOrderBars(c, x0, x1, y0, y1) {
 // on the screen, where the boss bar and the siege plate go (8-panels.js): what is being made, and how far along
 function hOrdersHud(c, y, x0, x1) {
   const L = hOrders(); if (!L.length || hRaidOn() || (typeof HWITCH !== 'undefined' && HWITCH.boss && hAlive(HWITCH.boss))) return 0;
-  const uw = VS.uw; if (x1 - x0 < 150) { x0 = 10; x1 = uw - 10; } const show = L.slice(0, 3), Wd = min(220, x1 - x0), X = clamp(round((uw - Wd) / 2), x0, x1 - Wd), H = 6 + show.length * 13;
+  const uw = VS.uw; if (x1 - x0 < 150) { x0 = 10; x1 = uw - 10; } const Wd = min(220, x1 - x0), X = clamp(round((uw - Wd) / 2), x0, x1 - Wd);
+  let n = min(3, L.length); while (n > 0 && !touchClear(X, y, Wd, 6 + n * 13)) n--; if (!n) return 0;   // (on a low phone: only as many of them as end over a thumb's button, the first first)
+  const show = L.slice(0, n), H = 6 + show.length * 13;
   hPlate(c, X, y, Wd, H, 'glass');
   show.forEach((o, i) => {
     const ry = y + 4 + i * 13, st = hStation(o), col = st === 'brew' ? '#c8f07c' : st === 'rune' ? '#9fd0ff' : '#ff9a3d', bw = 46;

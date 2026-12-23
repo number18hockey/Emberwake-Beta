@@ -300,14 +300,14 @@ function hJobHouseWord(key) {
   const S = HS, L = S.lots[key]; if (key === '0p') return [S.fire ? hFireLad().toLowerCase() : 'cold: wood would wake it', S.fire ? HUI.dim : HUI.bad];
   if (L.fire) return ['ON FIRE', HUI.bad]; if (L.up) return [(L.lv ? 'raised to level ' + (L.lv + 1) : 'going up') + ': ' + round(L.b * 100) + '%', HUI.sky];
   const lv = 'level ' + L.lv + ' of ' + HB[L.k].lv.length; if (!hJob(HB[L.k])) return [lv, HUI.dim]; const n = hWorkers(key), m = hHands(L);
-  return [lv + ', ' + n + ' of ' + m + ' hands' + (n ? '' : ': unworked'), n ? HUI.dim : HUI.bad];
+  return [lv + ', ' + n + ' of ' + m + ' hands' + (n ? '' : ': unworked'), n ? HUI.dim : HUI.bad, n ? '' : lv + ': unworked'];   // (the third: said shorter, where its row is too narrow for the whole of it)
 }
 function hLedBuildings(c, x, y, w, h) {
   const qh = hQuiet(c, (mobileDevice ? 'touch' : 'click') + ' one for its card: its hands, raising it, taking it down', x + 2, y, w - 4, HUI.dim, 11);
   const S = HS, keys = hJobHouses(), cols = w >= 420 ? 2 : 1, cw = floor((w - (cols - 1) * 4) / cols), rh = 18, rows = ceil(keys.length / cols), fit = max(1, floor((h - qh - 1) / rh)), more = rows > fit, vis = more ? fit - 1 : fit;
   pscroller({ x, y: y + qh, w, h: vis * rh }, rows, vis); const top = UI.scroll;
   keys.slice(top * cols, (top + vis) * cols).forEach((key, i) => {
-    const bx = x + (i % cols) * (cw + 4), by = y + qh + floor(i / cols) * rh, L = S.lots[key], hv = inR(bx, by, cw, rh - 2), [s, col] = hJobHouseWord(key), nm = key === '0p' ? 'THE HEARTH' : L.up && !L.lv ? HB[L.k].lv[0].n : hDef(L).n;
+    const bx = x + (i % cols) * (cw + 4), by = y + qh + floor(i / cols) * rh, L = S.lots[key], hv = inR(bx, by, cw, rh - 2), [s0, col, sh] = hJobHouseWord(key), s = sh && textW(s0) > cw - 34 ? sh : s0, nm = key === '0p' ? 'THE HEARTH' : L.up && !L.lv ? HB[L.k].lv[0].n : hDef(L).n;
     hRow(c, bx, by, cw, rh - 2, hv ? 1 : 0);
     hThumb(c, key === '0p' ? hHearthSpr() : hearthSprite(L.k, max(1, L.lv + (L.up ? 1 : 0)), L.seed), bx + 2, by + 1, 24, rh - 4);
     textS(c, fitText(nm, cw - 34), bx + 30, by + 1, HUI.gold); drawText(c, fitText(s, cw - 34), bx + 30, by + 9, col);

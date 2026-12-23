@@ -97,9 +97,10 @@ def midway(size, phone):
     bad, errs = t.bad, t.errs[:]; t.b.close(); t.pw.stop()
 
 
-for size, phone, full in SIZES:
-    if not want or '%dx%d' % size in want: look(size, phone, full)
-if not want or 'young' in want: young((390, 844), True); young((1280, 720), False)
-if not want or 'midway' in want: midway((1120, 630), False); midway((1366, 620), False); midway((667, 375), True)
-for e in errs[:10]: print(e[:400])
-print('errors on the page: %d   checks that failed: %d' % (len(errs), bad))
+if __name__ == '__main__':   # (tests/hearth/narrowpages.py takes the screens, the way to each and the towns from here: nothing runs then)
+    for size, phone, full in SIZES:
+        if not want or '%dx%d' % size in want: look(size, phone, full)
+    if not want or 'young' in want: young((390, 844), True); young((1280, 720), False)
+    if not want or 'midway' in want: midway((1120, 630), False); midway((1366, 620), False); midway((667, 375), True)
+    for e in errs[:10]: print(e[:400])
+    print('errors on the page: %d   checks that failed: %d' % (len(errs), bad))

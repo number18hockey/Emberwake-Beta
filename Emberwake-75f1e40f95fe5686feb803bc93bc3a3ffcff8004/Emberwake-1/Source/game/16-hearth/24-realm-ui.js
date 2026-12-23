@@ -155,18 +155,29 @@ function hHouseCard(c, i, x, y, w, h) {
   const cnt = textW(H.n + n + ' hearths') + 24 <= w ? n + ' hearths' : String(n);
   hPlate(c, x, y, w, h, 'card', H.col); textS(c, touchFitLabel(H.n, w - 18 - textW(cnt)), x + 6, y + 5, H.col); drawText(c, cnt, x + w - 6 - textW(cnt), y + 5, HUI.dim);
   if (inR(x + w - 8 - textW(cnt), y + 3, textW(cnt) + 4, 11)) TOWN.tip = [[H.n, H.col], [n + ' of the realm\'s hearths are sworn to it', HUI.dim]];
-  hTextFit(c, '"' + H.motto + '"', x + 6, y + 15, w - 12, HUI.dim);
-  let ly = y + 26; for (const l of wrapText(hStop(hSentence(H.cd)), w - 12)) { drawText(c, l, x + 6, ly, HUI.paper); ly += 9; }
-  ly += 2;
-  if (war) { const foe = war.a === i ? war.b : war.a, us = war.a === i ? war.sa : war.sb, them = war.a === i ? war.sb : war.sa, d = max(1, ceil(war.end - R.t));
-    for (const l of wrapText('AT WAR with ' + HHOUSE[foe].s + ': ' + us + (us === 1 ? ' raid' : ' raids') + ' to ' + them + ', ' + d + (d === 1 ? ' day' : ' days') + ' left', w - 12).slice(0, 2)) { drawText(c, l, x + 6, ly, '#ff9a8a'); ly += 9; } }
-  else { drawText(c, 'at peace', x + 6, ly, HUI.mute); ly += 9; }
-  { const rr = hHouseRivals(i); if (rr.length) {   // (4.10: the Houses take sides in the country's quarrels)
-    const L = wrapText('Rides with ' + rr.map(r => r.n + ' of ' + r.hold).join(', '), w - 12).slice(0, 2); L.forEach((l, j) => drawText(c, l, x + 6, ly + j * 9, '#ff9a8a'));
-    if (inR(x, ly - 1, w, 1 + L.length * 9)) TOWN.tip = [[H.n + ' RIDES WITH ' + rr.map(r => r.n.toUpperCase()).join(' AND '), H.col], ['its word goes with ' + (rr.length > 1 ? 'them' : rr[0].n) + ', who raid your town', HUI.paper], ['sworn to it, peace with ' + (rr.length > 1 ? 'them' : rr[0].n) + ' costs you less', HUI.dim]];
-    ly += L.length * 9; } }
-  ly += 2;
-  const by = y + h - 17;
+  // (what stands between its name and its foot, by the room the card has: its creed, whole; its war; who it rides with, in
+  // full or by their names alone; that it is at peace. What has no room is left out whole, never run under the button:
+  // the button's tip has the creed, and the roll and the talk have the rest. A motto that is not shown keeps no line
+  // where the card is short of them)
+  const by = y + h - 17, said = !textHushed('"' + H.motto + '"', HUI.dim), rr = hHouseRivals(i), tw = w - 12;
+  const cl = wrapText(hStop(hSentence(H.cd)), tw), fL = mine || R.me.h < 0 ? null : hRealmWarOf(R.me.h, i) ? wrapText('AT WAR WITH YOUR HOUSE: raids on its hearths count for yours', tw).slice(0, 2) : ['not your house'];
+  const lim = mine ? by - 11 : fL ? by + 5 - (fL.length - 1) * 9 : by - 1, peaceOn = !war && !textHushed('at peace', HUI.mute);
+  const foe = war ? (war.a === i ? war.b : war.a) : -1, us = war ? (war.a === i ? war.sa : war.sb) : 0, them = war ? (war.a === i ? war.sb : war.sa) : 0, d = war ? max(1, ceil(war.end - R.t)) : 0;
+  const wF = war ? ['AT WAR with ' + HHOUSE[foe].s + ': ' + us + (us === 1 ? ' raid' : ' raids') + ' to ' + them + ', ' + d + (d === 1 ? ' day' : ' days') + ' left', 'AT WAR with ' + HHOUSE[foe].s] : [];
+  const rF = rr.length ? ['Rides with ' + rr.map(r => r.n + ' of ' + r.hold).join(', '), 'Rides with ' + rr.map(r => r.n).join(', ')] : [];
+  const lay = top => { let left = floor((lim - top) / 9) - cl.length; const pick = F => { for (const f of F) { const n = hWordWrap(f, tw).length; if (n <= min(2, left)) { left -= n; return f; } } return ''; }; const ws = pick(wF), rs = pick(rF), pc = peaceOn && left > 0; return { top, ws, rs, pc, all: (!war || ws === wF[0]) && (!rr.length || rs === rF[0]) && (pc || !peaceOn) }; };
+  let P = lay(y + 26); if (!P.all && !said) P = lay(y + 16);
+  if (said) hTextFit(c, '"' + H.motto + '"', x + 6, y + 15, tw, HUI.dim);
+  const wl = P.ws ? wrapText(P.ws, tw) : [], rl = P.rs ? wrapText(P.rs, tw) : [], gap = (cl.length + wl.length + rl.length + (P.pc ? 1 : 0)) * 9 + 4 <= lim - P.top ? 2 : 0;
+  let ly = P.top; for (const l of cl) { drawText(c, l, x + 6, ly, HUI.paper); ly += 9; }
+  ly += gap;
+  for (const l of wl) { drawText(c, l, x + 6, ly, '#ff9a8a'); ly += 9; }
+  if (P.pc) { drawText(c, 'at peace', x + 6, ly, HUI.mute); ly += 9; }
+  if (rl.length) {   // (4.10: the Houses take sides in the country's quarrels)
+    rl.forEach((l, j) => drawText(c, l, x + 6, ly + j * 9, '#ff9a8a'));
+    if (inR(x, ly - 1, w, 1 + rl.length * 9)) TOWN.tip = [[H.n + ' RIDES WITH ' + rr.map(r => r.n.toUpperCase()).join(' AND '), H.col], ['its word goes with ' + (rr.length > 1 ? 'them' : rr[0].n) + ', who raid your town', HUI.paper], ['sworn to it, peace with ' + (rr.length > 1 ? 'them' : rr[0].n) + ' costs you less', HUI.dim]];
+    ly += rl.length * 9; }
+  ly += gap;
   if (mine) {
     // your rank in it, how far to the next, and the house's chest
     const r = hHouseRank(), nx = HHRANK[r + 1]; drawText(c, HHRANK[r][0] + (nx ? '' : ', the highest'), x + 6, ly, HUI.gold);
@@ -179,7 +190,7 @@ function hHouseCard(c, i, x, y, w, h) {
   } else if (R.me.h < 0) {
     const why = hSwearWhy(i), nb = 'SWEAR TO ' + H.s.toUpperCase();
     hBtn(c, x + 6, by, w - 12, 13, nb, () => hSwear(i), { off: !!why, why, main: !why, icon: hRIc('banner'), tag: 'btn:realm swear ' + i, tip: [['SWEAR TO ' + H.n, H.col], ...wrapText('its creed: ' + H.cd, 190).map(l => [l, HUI.paper]), ['its own wardens think better of you; those at war with it, worse', HUI.dim]] });
-  } else { const L = hRealmWarOf(R.me.h, i) ? wrapText('AT WAR WITH YOUR HOUSE: raids on its hearths count for yours', w - 12).slice(0, 2) : ['not your house']; L.forEach((l, j) => drawText(c, l, x + 6, by + 6 - (L.length - 1 - j) * 9, L.length > 1 || hRealmWarOf(R.me.h, i) ? '#ff9a8a' : HUI.mute)); }
+  } else { const L = fL; L.forEach((l, j) => drawText(c, l, x + 6, by + 6 - (L.length - 1 - j) * 9, L.length > 1 || hRealmWarOf(R.me.h, i) ? '#ff9a8a' : HUI.mute)); }
 }
 
 // ---------------- the market ----------------
@@ -300,7 +311,7 @@ function hRivalRow(c, ri, x, ry, lw, k) {
 function hRivalCard(c, ri, x, y, w, h) {
   const S = HS, r = S.rivals[ri], col = HRCOL[r.col][0], hi = hRivalHouse(ri), H = hi >= 0 ? HHOUSE[hi] : null, E = hTies().env.find(e => e.ri === ri), N = HENV().rival;
   hPlate(c, x, y, w, h, 'card', col); textS(c, r.hold.toUpperCase(), x + 6, y + 5, col); { const s = 'kept by ' + r.n; drawText(c, s, x + w - 6 - textW(s), y + 5, HUI.dim); }
-  let ly = y + 17; const line = (s, cl) => { for (const l of wrapText(s, w - 12)) { drawText(c, l, x + 6, ly, cl); ly += 9; } };
+  let ly = y + 17; const line = (s, cl) => { if (textHushed(s, cl)) return; for (const l of wrapText(s, w - 12)) { drawText(c, l, x + 6, ly, cl); ly += 9; } };   // (a line that is not shown keeps no room)
   line('Your neighbour in the country, not a hearth of the realm: ' + r.n + "'s people are the ones who raid your town.", HUI.dim);
   if (H && !r.out) line(H.n + ' rides with ' + r.n + '.' + (S.realm.me.h === hi ? ' You are sworn to it: its word makes their peace cheaper.' : ''), H.col);
   line(hRivalLine(r), HUI.paper);
@@ -314,7 +325,10 @@ function hRivalCard(c, ri, x, y, w, h) {
 function hRealmHearth(c, i, x, y, w, h) {
   const S = HS, R = S.realm, W = R.w[i], H = W.h >= 0 ? HHOUSE[W.h] : null, war = R.me.h >= 0 && hRealmWarOf(R.me.h, W.h), mine = W.h >= 0 && W.h === R.me.h;
   hPlate(c, x, y, w, h, 'card', H ? H.col : null); textS(c, W.hn.toUpperCase(), x + 6, y + 5, H ? H.col : HUI.paper); { const s = 'kept by ' + W.n; drawText(c, s, x + w - 6 - textW(s), y + 5, HUI.dim); }
-  let ly = y + 17; const line = (s, col) => { for (const l of wrapText(s, w - 12)) { drawText(c, l, x + 6, ly, col); ly += 9; } };
+  // (a line that is not shown keeps no room. The last of them stand clear of the button at the card's foot: over it at the
+  // card's width, or beside it, narrower; with room for neither, not at all, and the button's tip says what a raid brings)
+  const rw = min(w - 12, 96); let ly = y + 17; const line = (s, col) => { if (textHushed(s, col)) return; for (const l of wrapText(s, w - 12)) { drawText(c, l, x + 6, ly, col); ly += 9; } };
+  const tail = (s, col) => { if (textHushed(s, col)) return; for (const tw of [w - 12, w - 18 - rw]) if (tw >= 70 && ly + hWordWrap(s, tw).length * 9 <= (tw === w - 12 ? y + h - 20 : y + h - 3)) { for (const l of wrapText(s, tw)) { drawText(c, l, x + 6, ly, col); ly += 9; } return; } };
   line((H ? 'Sworn to ' + hHouseN(H) : 'Sworn to no house') + (W.vis ? '; a ' + W.tr + ' warden' : ''), H ? H.col : HUI.dim);
   line(cap1(hFireA(W.lv)) + '; renown ' + W.rn + ', raids won ' + W.rw + ', might ' + round(hRealmFoe(W) * 10), HUI.paper);
   line(W.vis ? 'They make ' + W.sp + ', and have ' + W.ag + ' silver put by.' : 'Send an envoy to learn what they make, and what they have.', W.vis ? HUI.paper : HUI.mute);
@@ -336,10 +350,10 @@ function hRealmHearth(c, i, x, y, w, h) {
     hBtn(c, bx, ly, b2, 12, lab, () => { if (!hSquadFitN(s)) { sfx('deny'); return; } HRUI.sq ^= 1 << s; sfx('ui'); }, { on: !!(HRUI.sq >> s & 1), off: !n, why: n ? '' : 'nobody in it is fit to go', col: HSQ[s].col, tag: 'btn:realm sq ' + s, tip: [[s < 3 ? 'SQUAD ' + HSQ[s].n : 'THE PACK', HSQ[s].col], [n ? n + ' fit to go' : 'nobody in it is fit to go', HUI.dim]] }); bx += b2 + 3;
   }
   ly += 16; const Wh = hMissionWho(HRUI.sq), any = Wh[0].length + Wh[1].length > 0, us = hMissionPow(Wh[0], Wh[1], 'men'), foe = hRealmFoe(W), p = hOdds(us / foe);
-  line(!any ? 'Choose who goes.' : 'Theirs ' + round(foe * 10) + ', yours ' + round(us * 10) + ': ' + hPctWord(p) + '.', !any ? HUI.mute : p >= .55 ? HUI.good : p >= .45 ? HUI.gold : HUI.bad);
-  { const k = hCreed('war') ? 1.25 : 1; line('If it goes well: about ' + round(min(W.ag * .4, 30 + W.ag * .25) * k) + ' silver, their ' + (W.sp === 'food' ? 'food' : W.sp + ' and food') + ', and ' + (8 + W.lv * 3) + ' renown.', HUI.paper); }
+  tail(!any ? 'Choose who goes.' : 'Theirs ' + round(foe * 10) + ', yours ' + round(us * 10) + ': ' + hPctWord(p) + '.', !any ? HUI.mute : p >= .55 ? HUI.good : p >= .45 ? HUI.gold : HUI.bad);
+  { const k = hCreed('war') ? 1.25 : 1; tail('If it goes well: about ' + round(min(W.ag * .4, 30 + W.ag * .25) * k) + ' silver, their ' + (W.sp === 'food' ? 'food' : W.sp + ' and food') + ', and ' + (8 + W.lv * 3) + ' renown.', HUI.paper); }
   if (ly + 9 <= y + h - 20) line('Nobody watches the fight: it is weighed, as at the war table.', HUI.mute);   // (where there is room for it over the button)
-  const why = hRealmRaidWhy(i, HRUI.sq), rw = min(w - 12, 96);
+  const why = hRealmRaidWhy(i, HRUI.sq);
   hBtn(c, x + w - 6 - rw, y + h - 18, rw, 13, 'RIDE ON THEM', () => hRealmRaid(i, HRUI.sq), { off: !!why, why, main: !why, icon: HUI_IC.sword, tag: 'btn:realm raid ' + i,
     tip: [['RAID ' + W.hn.toUpperCase(), '#ff9a8a', HUI_IC.sword], ['if it goes well: a share of their silver, what they make, food, and renown', HUI.paper], ['they will think worse of you, and may pay riders to come at you', HUI.dim], ...(war ? [['it counts in your house\'s war', H ? H.col : HUI.gold]] : [])] });
 }

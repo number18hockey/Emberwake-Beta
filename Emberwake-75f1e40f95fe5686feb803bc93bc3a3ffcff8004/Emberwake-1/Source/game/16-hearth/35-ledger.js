@@ -73,12 +73,18 @@ function drawTownBook(c) {
   hPlate(c, x, y, w, h, 'panel', magic ? '#c58cf2' : undefined); hit(x, y, w, h, () => { }); TOWN.tipBox = { x, y, w, h }; hPlaque(c, x + w / 2, y - 5, T.title, magic ? { col: '#efd6ff' } : undefined);
   hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { closeUI(); sfx('ui'); }, { tag: 'btn:close ledger' });
   // (the tabs share the width; on a narrow window, only their pictures. Flat, like the parts under them: the open one is lit, over a line of ember)
-  const tw = floor((w - 30 - (tabs.length - 1) * 2) / tabs.length), pic = tw < 44; let tx = x + 7;
+  // (at a desk a name is never drawn smaller. Where an equal share would cut one short, or leave one without its picture
+  // beside others that keep theirs, the width goes by the length of the names: every tab has the same room about its
+  // name, and all of them carry their picture or none does. Only where the bare names will not go in: pictures alone)
+  const tot = w - 30 - (tabs.length - 1) * 2, tw = floor(tot / tabs.length), byLen = !mobileDevice && tabs.some(q => tw - 11 - q.ic.width < textW(q.n));
+  const spare = floor((tot - tabs.reduce((a, q) => a + textW(q.n) + 8, 0)) / tabs.length), pic = byLen ? spare < 0 : tw < 44, pics = pic || !byLen || tabs.every(q => spare >= 3 + q.ic.width);
+  const tabW = q => byLen && !pic ? textW(q.n) + 8 + spare : tw; let tx = x + 7;
   for (const q of tabs) {
     const say = q.id === 'forge' ? hForgeWaits() : '';
-    hBtn(c, tx, y + 6, tw, 15, pic ? '' : q.n, () => hLedger(q.id), { flat: 1, on: q === T, icon: q.ic, tag: 'btn:tab ' + q.id, tip: [[q.title, HUI.gold, q.ic], ...wrapText(q.tip, 190).map(l => [l, HUI.dim]), ...(say ? wrapText(say, 190) : []).map(l => [l, HUI.gold]), ...(mobileDevice ? [] : [['key: ' + q.key, HUI.mute]])] });
-    if (hLedHint(q.id)) { c.fillStyle = HUI.ink; c.fillRect(tx + tw - 5, y + 5, 5, 5); c.fillStyle = HUI.gold; c.fillRect(tx + tw - 4, y + 6, 3, 3); }   // (a gold mark: something can be done there now)
-    tx += tw + 2;
+    const wq = tabW(q);
+    hBtn(c, tx, y + 6, wq, 15, pic ? '' : q.n, () => hLedger(q.id), { flat: 1, on: q === T, icon: pics ? q.ic : undefined, tag: 'btn:tab ' + q.id, tip: [[q.title, HUI.gold, q.ic], ...wrapText(q.tip, 190).map(l => [l, HUI.dim]), ...(say ? wrapText(say, 190) : []).map(l => [l, HUI.gold]), ...(mobileDevice ? [] : [['key: ' + q.key, HUI.mute]])] });
+    if (hLedHint(q.id)) { c.fillStyle = HUI.ink; c.fillRect(tx + wq - 5, y + 5, 5, 5); c.fillStyle = HUI.gold; c.fillRect(tx + wq - 4, y + 6, 3, 3); }   // (a gold mark: something can be done there now)
+    tx += wq + 2;
   }
   let cy = y + 26;
   if (T.secs) {
@@ -529,12 +535,27 @@ function hLedKeyRows() {
 }
 function hLedKeys(c, x, y, w, h) {
   const K = hLedKeyRows();
-  const cols = w >= 380 ? 2 : 1, cw = floor((w - 8 * (cols - 1)) / cols); let col = 0, ly = y;
-  for (const [hd, rows] of K) {
-    if (cols > 1 && hd === 'THE TOWN') { col = 1; ly = y; }
-    const cx = x + col * (cw + 8); hHead(c, cx, ly, cw, hd, HUI.gold); ly += 12;
-    for (const [k, s] of rows) { const kw = textW(k) + 6, L = wrapText(s, cw - kw - 10); if (ly + 10 + (L.length - 1) * 9 > y + h) break; hKeyCap(c, cx + 2, ly, k); L.forEach((l, j) => drawText(c, l, cx + kw + 7, ly + 1 + j * 9, HUI.text)); ly += 11 + (L.length - 1) * 9; }   // (6.3: what a key does, whole)
-    ly += 6;
+  // (laid out before it is drawn, in the first of these ways that holds every row: one column, on a narrow page; two, the
+  // second beginning at THE TOWN; two, the rows running on from the foot of the first to the head of the second; and
+  // those two with the rows a little closer. Nothing is left off the foot of a low page while there is a way to hold it.
+  // A heading goes with its first row, or not at all. lay: [column, how far down, a heading | a key, what it does])
+  const lay = (cols, split, rp, gap) => {
+    const cw = floor((w - 8 * (cols - 1)) / cols), out = []; let col = 0, ly = 0, all = true;
+    const next = () => { if (col + 1 >= cols) return false; col++; ly = 0; return true; };
+    for (const [hd, rows] of K) {
+      if (split && hd === 'THE TOWN' && col === 0 && cols > 1) { col = 1; ly = 0; }
+      const rh = rows.map(([k, s]) => rp + (hWordWrap(s, cw - textW(k) - 16).length - 1) * 9);
+      if (ly + 12 + rh[0] - 1 > h && !next()) { all = false; break; }
+      out.push([col, ly, hd]); ly += 12;
+      for (let i = 0; i < rows.length && all; i++) { if (ly + rh[i] - 1 > h && !next()) { all = false; break; } out.push([col, ly, rows[i][0], rows[i][1]]); ly += rh[i]; }
+      if (!all) break; ly += gap;
+    }
+    return { cw, out, all };
+  };
+  let P = null; for (const q of [...(w >= 380 ? [] : [[1, 0, 11, 6]]), ...(w >= 260 ? [[2, 1, 11, 6], [2, 0, 11, 6], [2, 0, 10, 3]] : [])]) { P = lay(...q); if (P.all) break; }
+  for (const [col, ly, a, s] of (P || lay(1, 0, 11, 6)).out) {
+    const cx = x + col * (P.cw + 8); if (s === undefined) { hHead(c, cx, y + ly, P.cw, a, HUI.gold); continue; }
+    const kw = textW(a) + 6; hKeyCap(c, cx + 2, y + ly, a); wrapText(s, P.cw - kw - 10).forEach((l, j) => drawText(c, l, cx + kw + 7, y + ly + 1 + j * 9, HUI.text));   // (6.3: what a key does, whole)
   }
 }
 
@@ -584,6 +605,12 @@ function hDockDraw(c, uw, uh, box) {
     }
   });
   return [x, y, w, h];
+}
+// (a phone held sideways and so low that the one row under the map would end on a thumb's button: by how much. The map
+  // gives up that much of its height, and the row keeps its buttons a finger's size: 8-panels.js)
+function hDockPhoneOver(x, y, w) {
+  const n = (TOWN.cmdv || hCmdAny() ? 1 : 0) + 2 + (hRealmOn() ? 1 : 0), ph = max(20, ceil(touchReach() * 2)), cw = floor(w / 2); if (n < 3 || touchClear(x, y, cw * 2, ceil(n / 2) * ph)) return 0;
+  const x1 = x - cw * (n - 2); return touchRects().reduce((m, b) => b[0] < x1 + cw * n && b[0] + b[2] > x1 && b[1] + b[3] > y ? max(m, ceil(y + ph + 2 - b[1])) : m, 0);
 }
 // (on a phone: under the map. COMMAND is there once there is somebody to command: a squad, or the pack)
 function hDockPhone(c, x, y, w, box) {

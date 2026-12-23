@@ -32,12 +32,12 @@ HTECH.push(
   // SETTLEMENT & ECONOMY
   { id: 'fairs', tb: 0, tier: 3, tr: 3, alt: 'tithe', n: 'MARKET FAIRS', d: 'wanderers come half again as often, and the market trades half again as fast', ds: 'market +50%', c: hC({ planks: 40, blocks: 20, steel: 6 }) },   // (21-economy.js: hComeK, hWorkK)
   { id: 'tithe', tb: 0, tier: 3, tr: 4, alt: 'fairs', n: 'TITHE BARNS', d: 'the town eats a fifth less, and every store holds a fifth more', ds: 'food -20%, room +20%', c: hC({ planks: 40, blocks: 30, steel: 6 }) },   // (36-buildings.js: hThrift; 1-hearth.js: hCap)
-  { id: 'masons', tb: 0, tier: 3, tr: 2, req: 'chisels', n: 'MASTER MASONS', d: "the town's gates and walls take half again as much to break", ds: 'gates and walls +50%', c: hC({ blocks: 60, iron: 20, steel: 8 }) },   // (7-raids.js: hGateHurt)
+  { id: 'masons', tb: 0, tier: 3, tr: 2, req: 'chisels', n: 'MASTER MASONS', d: "the town's gates and walls take half again as much to break", ds: 'gates, walls +50%', c: hC({ blocks: 60, iron: 20, steel: 8 }) },   // (7-raids.js: hGateHurt)
   { id: 'works', tb: 0, tier: 4, tr: 2, req: 'masons', n: 'GREAT WORKS', d: 'every building goes up half again as fast', ds: 'building +50% pace', c: hC({ planks: 60, blocks: 60, steel: 20, relics: 2 }) },   // (1-hearth.js: hBuildK)
   // WARBAND & TACTICS
   { id: 'muster', tb: 1, tier: 1, tr: 1, n: 'MUSTER ROLLS', d: 'every barracks has room for two more', ds: '+2 under arms', c: hC({ wood: 40, food: 30, iron: 6 }) },   // (6-army.js: hArmyCap)
   { id: 'drill', tb: 1, tier: 1, tr: 2, n: 'DRILL SERGEANTS', d: 'a squad is drilled a third faster', ds: 'drill +33% faster', c: hC({ wood: 30, iron: 10 }) },   // (6-army.js: hDrillDays)
-  { id: 'shield', tb: 1, tier: 2, tr: 2, req: 'drill', alt: 'skirm', n: 'SHIELD WALL', d: 'a squad standing in a line or a ring takes a fifth less from blows and arrows', ds: 'line, ring: -20% harm', c: hC({ planks: 20, iron: 20 }) },   // (12-units.js: hHit)
+  { id: 'shield', tb: 1, tier: 2, tr: 2, req: 'drill', alt: 'skirm', n: 'SHIELD WALL', d: 'a squad standing in a line or a ring takes a fifth less from blows and arrows', ds: 'line, ring -20% harm', c: hC({ planks: 20, iron: 20 }) },   // (12-units.js: hHit)
   { id: 'skirm', tb: 1, tier: 2, tr: 3, req: 'drill', alt: 'shield', n: 'SKIRMISHERS', d: 'a squad in loose order moves a fifth faster, and your bows reach a fifth further', ds: 'loose, bows +20%', c: hC({ planks: 20, iron: 20 }) },   // (12-units.js: hMove; 16-squads.js: hSquadMove; 6-army.js: hSoldierStats)
   { id: 'ram', tb: 1, tier: 2, tr: 1, won: 2, n: 'SIEGE CRAFT', d: "your people break a stronghold's gate twice as fast, and so does a ram from the saw pit: you have seen how a fort's gate is made", ds: 'breaks gates x2', c: hC({ planks: 40, blocks: 10, iron: 30 }) },   // (41-castles.js: hCastleGateHurt)
   { id: 'banners', tb: 1, tier: 3, tr: 0, n: 'WAR BANNERS', d: 'every squad marches under its own banner: its soldiers stand their ground longer, and steady again sooner when they are shaken', ds: 'steadier soldiers', c: hC({ planks: 30, food: 40, steel: 4 }) },   // (6-army.js: hSoldierStats)
@@ -196,25 +196,29 @@ function hTreeCard(c, x, y, w, h, T, B) {
   c.fillStyle = done ? 'rgba(255,211,90,.14)' : now ? 'rgba(143,245,230,.12)' : other ? 'rgba(197,140,242,.07)' : can && hv ? 'rgba(255,236,200,.1)' : 'rgba(0,0,0,0)'; c.fillRect(x + 1, y + 1, w - 2, h - 2);
   c.fillStyle = done ? HUI.gold : now ? '#8ff5e6' : can ? B.col : other ? '#c58cf2' : HUI.ir[4]; c.fillRect(x, y, 2, h);
   const nc = done ? HUI.gold : now ? '#8ff5e6' : shut || (why && why !== 'the council is busy' && !why.startsWith('not enough')) ? HUI.dim : HUI.text, room = w - 18, k = min(1, room / textW(T.n)), fit = k >= .72;
-  let dy = 0;   // (a name too long for its card: on a tall card, two lines; on a short one, cut)
+  // (a name too long for its card: on a tall card, two lines. On a short one that has a second line, two as well, where
+  // they hold it, in place of what it does: the name is what is read, and the tip has the rest. Else cut)
+  let dy = 0, nm2 = false;
+  const two2 = L => { let best = null; for (let i = 1; i < L.length; i++) { const P = [L.slice(0, i), L.slice(i)].map(q => q.join(' ').replace(/- /g, '-')), m = max(textW(P[0]), textW(P[1])); if (!best || m < best[1]) best = [P, m]; } return best ? best[0] : L; };   // (on two lines: split where the longer of the two is shortest)
+  // (three words that each want a line: on two where the two hold them, or the card has no fifth line; else, and on a very tall card, on three)
+  const w0 = fit ? [] : hWordWrap(T.n, room), t2 = w0.length > 2 ? two2(w0) : w0, ln = w0.length > 2 && (h < 48 || (h < 58 && t2.every(l => room / textW(l) >= .72))) ? t2 : w0;
   if (fit) drawText(c, T.n, x + 5, y + 3 + (k < 1 ? 1 : 0), nc, k);
-  else if (h >= 40) {
-    const w0 = hWordWrap(T.n, room), ln = w0.length > 2 && h < 58 ? [w0[0], w0.slice(1).join(' ').replace(/- /g, '-')] : w0;   // (what is left after the first line goes on the second, made smaller if it must be; a very tall card has room for a third)
-    ln.forEach((l, i) => { const kl = min(1, room / textW(l)); drawText(c, kl >= .72 ? l : touchFitLabel(l, room), x + 5, y + 3 + i * 9 + (kl < 1 && kl >= .72 ? 1 : 0), nc, kl >= .72 ? kl : 1); }); dy = (ln.length - 1) * 9;
+  else if (h >= 40 || (h >= 22 && ln.length === 2 && ln.every(l => room / textW(l) >= .72))) {
+    ln.forEach((l, i) => { const kl = min(1, room / textW(l)); drawText(c, kl >= .72 ? l : touchFitLabel(l, room), x + 5, y + 3 + i * 9 + (kl < 1 && kl >= .72 ? 1 : 0), nc, kl >= .72 ? kl : 1); }); dy = (ln.length - 1) * 9; nm2 = h < 40;
   }
   else hTextFit(c, T.n, x + 5, y + 3, room, nc);
   if (done) c.drawImage(HUI_IC.tick, x + w - 9, y + 4); else if (now) c.drawImage(HUI_IC.flask, x + w - 11, y + 2); else if (shut || why.startsWith('learn ') || why.startsWith('needs')) c.drawImage(HUI_IC.lock, x + w - 9, y + 3);
   // (a tall card has lines to spare: one for what it does, if that will not go on one line, and one for the line at its
   // foot, which then starts a line higher)
   let spare = floor((h - 3) / 9) - 3 - dy / 9;
-  if (h >= 22) { const ds = T.ds || T.d, two = spare > 0 && hTreeTwo(ds, w - 8); hTreeText(c, ds, x + 5, y + 12 + dy, w - 8, done ? HUI.good : HUI.dim, two); if (two) spare--; }
+  if (h >= 22 && !nm2) { const ds = T.ds || T.d, two = spare > 0 && hTreeTwo(ds, w - 8); if (hTreeHolds(ds, w - 8, two)) { hTreeText(c, ds, x + 5, y + 12 + dy, w - 8, done ? HUI.good : HUI.dim, two); if (two) spare--; } }   // (what it does: the whole of it or none, and then the tip has it. Never cut short)
   if (h >= 30) {
-    // (short: what it says where the whole of it would be cut, as a pair's own bracket shows what the other is)
-    const ly = y + h - 10, foot = (s, col, short) => { if (short && !hTreeHolds(s, w - 8, spare > 0)) s = short; const two = spare > 0 && hTreeTwo(s, w - 8); hTreeText(c, s, x + 5, two ? ly - 9 : ly, w - 8, col, two); };
+    // (shorter: what it says where the whole of it would be cut, each in its turn, as a pair's own bracket shows what the other is)
+    const ly = y + h - 10, foot = (s, col, ...shorter) => { for (const t of shorter) { if (hTreeHolds(s, w - 8, spare > 0)) break; if (t) s = t; } const two = spare > 0 && hTreeTwo(s, w - 8); hTreeText(c, s, x + 5, two ? ly - 9 : ly, w - 8, col, two); };
     if (now) hBar(c, x + 5, ly + 2, w - 10, 3, R.p, '#8ff5e6', { shine: 1 });
     else if (done) foot(other === false && A ? 'chosen over ' + A.n.toLowerCase() : 'learned', HUI.gold, other === false && A ? 'chosen' : null);
-    else if (other) foot('chose ' + A.n.toLowerCase() + ' instead', '#c58cf2', 'chose the other');
-    else if (!shut && why && !why.startsWith('not enough') && why !== 'the council is busy') foot(hTreeWhyFace(T, why), HUI.bad);
+    else if (other) foot('chose ' + A.n.toLowerCase() + ' instead', '#c58cf2', 'chose the other', 'not chosen');
+    else if (!shut && why && !why.startsWith('not enough') && why !== 'the council is busy') { const f = hTreeWhyFace(T, why); foot(f, HUI.bad, f.replace(/^needs /, ''), 'not yet'); }   // (by the lock, in red: what is missing, without 'needs'; the tip says it whole)
     else if (!shut) hCostRow(c, T.c, x + 5, ly, false);
   }
   c.globalAlpha = 1;

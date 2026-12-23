@@ -2,6 +2,17 @@
 
 Newest first.
 
+## The pages, in a thin window
+
+The book, the realm and the other full pages were laid out for a wide window. Dragged thin or low they cut names short, ran lines under buttons and left rows off the foot of the page. Now each page fits itself to the room it has.
+
+- **The book's tabs** share the width by the length of their names, so UPGRADES is no longer cut. All of them carry their picture, or none does.
+- **KEYS** goes into two columns on a low page, and the rows sit a little closer if they must, so that every key is there.
+- **The emberkin tree and the upgrade trees:** a card never cuts a line short. What a step does is said whole, or shorter ("a fifth less harm", "back at dawn"), or left to the card's tip. A long name takes two lines. Under the emberkin tree, how it works is said in whole sentences, as many as go in.
+- **The squads' page** puts the armoury beside the squads on a low page, where it used to be off the foot. A drill's price that has no room before the JOIN buttons is in the button's tip.
+- **The realm:** a house's card keeps its creed, its war and who it rides with over the button, not under it, and leaves out what has no room. A hearth's card no longer keeps blank lines, and what a raid would bring stands clear of RIDE ON THEM.
+- **The smallest phone held sideways:** the row of buttons under the map ends over ORDERS (the map is a little lower for it), and the list of work in hand shows only as many lines as end over RUN.
+
 ## Nothing written over anything
 
 In a window dragged thin or low, and on small phones, things lay on one another: the fire's words across your wounds, a card across the task, a friend's plate under your thumb. Now each thing looks for a clear place before it is drawn, and where the screen has no room for two things at once, one of them waits.

@@ -60,8 +60,10 @@ function hLedKin(c, x, y, w, h) {
     c.fillStyle = lit ? HUI.br[2] : HUI.ir[2]; c.fillRect(lx, y0, 3, y1 - y0); c.fillStyle = lit ? HKIN_LINES[q.ln].col : HUI.ir[5]; c.fillRect(lx + 1, y0, 1, y1 - y0);
   }
   for (const q of HKINT) { if (q.ln < 0) hKinCard(c, x, cy, w, crH, q, '#ffb04a'); else { const [qx, qy] = at(q); hKinCard(c, qx, qy, cw, ch, q, HKIN_LINES[q.ln].col); } }
-  // how it works, where there is room under it
-  { const L = wrapText(HKIN_HOW, w - 4), top = cy + crH + 6, fit = floor((y + h - top) / 9); if (fit >= min(3, L.length)) L.slice(0, fit).forEach((l, i) => drawText(c, l, x + 2, top + i * 9, HUI.paper)); }
+  // how it works, where there is room under it: as many whole sentences of it as go in, never half of one
+  { const top = cy + crH + 6, fit = floor((y + h - top) / 9), P = HKIN_HOW.match(/[^.]+\.\s*/g) || [HKIN_HOW]; let L = [];
+    for (let n = P.length; n > 0 && !L.length; n--) { const s = P.slice(0, n).join('').trim(); if (hWordWrap(s, w - 4).length <= fit) L = wrapText(s, w - 4); }
+    if (L.length <= fit) L.forEach((l, i) => drawText(c, l, x + 2, top + i * 9, HUI.paper)); }
 }
 // one step of the tree
 function hKinCard(c, x, y, w, h, q, col) {
@@ -76,8 +78,13 @@ function hKinCard(c, x, y, w, h, q, col) {
   // (lines: the name; what it does; its foot, which is its price, or why not yet, or 'learned'. A card too short for three
   // has its name and its foot. Why not yet may want two lines: then what it does gives way, where there is no fourth line)
   const lines = floor((h - 3) / 9), ly = y + h - 10; let s = shut ? why : '', two = false;
-  if (shut) { if (!hTreeHolds(s, w - 8, false)) { const t = s.replace(/^needs /, ''); if (hTreeHolds(t, w - 8, false) || !hTreeHolds(s, w - 8, true)) s = t; } two = lines >= 3 && !hTreeHolds(s, w - 8, false) && hTreeTwo(s, w - 8); }
-  if (lines >= (two ? 4 : 3)) { const d2 = lines >= (two ? 5 : 4) && hTreeTwo(q.ds, w - 8); hTreeText(c, q.ds, x + 5, y + 12, w - 8, done ? HUI.good : shut ? HKIN_QUIET : HUI.paper, d2); }
+  if (shut) { if (!hTreeHolds(s, w - 8, false)) { const t = s.replace(/^needs /, ''); if (hTreeHolds(t, w - 8, false) || !hTreeHolds(s, w - 8, true)) s = t; } two = lines >= 3 && !hTreeHolds(s, w - 8, false) && hTreeTwo(s, w - 8); if (!hTreeHolds(s, w - 8, two)) { s = 'not yet'; two = false; } }   // (not yet: where even that will not go on the card. The tip says why)
+  if (lines >= (two ? 4 : 3)) {
+    // (what it does: whole on its line, or on two where the card has a line to spare; else said shorter; else not at all,
+    // and the tip has it. Never cut short)
+    const d2 = lines >= (two ? 5 : 4) && hTreeTwo(q.ds, w - 8), ds = hTreeHolds(q.ds, w - 8, d2) ? q.ds : q.sh && hTreeHolds(q.sh, w - 8, false) ? q.sh : '';
+    if (ds) hTreeText(c, ds, x + 5, y + 12, w - 8, done ? HUI.good : shut ? HKIN_QUIET : HUI.paper, d2 && ds === q.ds);
+  }
   if (done) hTreeText(c, 'learned', x + 5, ly, w - 8, HUI.gold, false);
   else if (shut) hTreeText(c, s, x + 5, two ? ly - 9 : ly, w - 8, HUI.bad, two);
   else hCostRow(c, cost, x + 5, ly, false, false, true);
