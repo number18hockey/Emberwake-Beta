@@ -17,7 +17,15 @@ In a window dragged thin or low, and on small phones, things lay on one another:
 
 In the usual window (1280 by 720 and wider) nothing moves unless it lay on something before.
 
-Still tight, because the screen has no room left: on the very smallest phone held sideways (568 by 320) a building's card and a raid's count touch the dock; the barracks' card touches the dock at 667 by 375 and a corner button at 900 by 520; at 640 by 900 three names on the barracks' card are cut short; at 800 by 600 a question can still lie on the task; on the smallest phones with QUEST POPUPS on, the big words can still reach into a column; and with two friends in a small window there is not always room for the big words or a MORNING card beside their plates.
+**Where there is no room for two things, the lesser one gives way.** The spots that were still tight on the smallest screens are settled the same way everywhere: what has the screen for a moment gets it, and what it would lie on steps back until that moment is over.
+
+- **The big words, a MORNING card and a question** take the nearest place that is clear of what you cannot do without: your wounds and the squads, the map and the buttons under it, a raid's count, a phone's own buttons. What they then stand on waits for them and comes back by itself: the task at hand and the lines under it, a phone's dock, the code a friend joins with, a friend's plate. The big words are gone in a few seconds; a MORNING card when you close it, or when its time is up; a question when you answer it.
+- **On a small phone held sideways** the lines under the big words are kept as narrow as the room between your thumbs.
+- **A building's card steps aside** from the buttons under the map and from a phone's dock, which stay where your hand expects them.
+- **Under a thumb, the task waits.** On the smallest phone held sideways a raid's count pushes the task down among the buttons; it is left out until the raid is over. A boss's life stops short of the dock there.
+- **The barracks' card** names its six kinds of soldier whole in a thin window: BLADE and SCOUT are drawn a little smaller, not cut.
+
+In the windows and phones looked at (from 640 by 900 down to 320 by 568 and 568 by 320, alone and with two friends) nothing lies on anything else now.
 
 ## The fire's kin
 

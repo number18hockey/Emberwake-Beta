@@ -592,7 +592,10 @@ function hDockPhone(c, x, y, w, box) {
   const ph = max(20, ceil(touchReach() * 2)), cw = floor(w / 2);
   // (on a short screen the second row would lie under GUARD and ORDERS: then all of them in one, out to the left of the map)
   const per = touchClear(x, y, cw * 2, ceil(B.length / 2) * ph) ? 2 : B.length, rows = ceil(B.length / per); x -= cw * (per - 2);
-  box(x, y, cw * per, rows * ph);   // (the box first: what is put down after it is what a press finds)
+  // (on foot it gives way to the big words, a MORNING card or a question that has no other place, its ground kept and
+  // marked as such: 8-panels.js hGivesWay. Not in the view from above, where the way back on foot is one of its four)
+  if (!cmd && hGivesWay(x, y, cw * per, rows * ph)) { TOWN.hudR.push([x, y, cw * per, rows * ph, 1]); return y + rows * ph; }
+  box(x, y, cw * per, rows * ph); TOWN.hudR[TOWN.hudR.length - 1][4] = 1;   // (the box first: what is put down after it is what a press finds)
   hPlate(c, x, y, cw * per, rows * ph, 'hud');   // (one plate under the four, as the map over them has: a thin rule between one and the next)
   c.fillStyle = 'rgba(233,220,192,.12)'; for (let i = 1; i < per; i++) c.fillRect(x + cw * i, y + 4, 1, rows * ph - 7); for (let r = 1; r < rows; r++) c.fillRect(x + 4, y + r * ph, cw * per - 8, 1);
   B.forEach((q, i) => {

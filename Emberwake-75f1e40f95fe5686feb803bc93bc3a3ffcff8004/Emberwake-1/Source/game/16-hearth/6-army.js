@@ -829,7 +829,7 @@ function hTrainArms(c, x, y, w, roles) {
   const bw = min(roles ? 52 : 90, floor((w - 4) / HCLS_K.length) - 2), p = hTrainPick(), who = p ? hTrainWho(p) : ''; let bx = x;
   for (const k of HCLS_K) {
     const C = HCLS[k], why = hTrainWhy(k), need = why && why.startsWith('needs'), mid = bx + round(bw / 2), cy = y + 18; c.fillStyle = C.pip; c.fillRect(bx + 2, y + 15, bw - 4, 1);
-    hBtn(c, bx, y, bw, 14, C.n, () => hTrain(k), { off: !!why, why, cost: C.c, tag: 'btn:train ' + k, tip: [['TRAIN ' + hNmA(C.n).toUpperCase() + ': ' + C.r.toUpperCase(), HUI.gold, HUI_IC.sword], ...wrapText(C.d, 190).map(l => [l, HUI.paper]), ...(who && !why ? [['takes ' + who, p.last ? HUI.bad : HUI.text]] : []), ['trains for ' + C.t + 's of daylight, then joins Squad ' + HSQ[hJoinSq()].n, HUI.mute]] });
+    hBtn(c, bx, y, bw, 14, C.n, () => hTrain(k), { off: !!why, why, cost: C.c, fit: .78, tag: 'btn:train ' + k, tip: [['TRAIN ' + hNmA(C.n).toUpperCase() + ': ' + C.r.toUpperCase(), HUI.gold, HUI_IC.sword], ...wrapText(C.d, 190).map(l => [l, HUI.paper]), ...(who && !why ? [['takes ' + who, p.last ? HUI.bad : HUI.text]] : []), ['trains for ' + C.t + 's of daylight, then joins Squad ' + HSQ[hJoinSq()].n, HUI.mute]] });
     if (roles) { hWordWrap(C.r, bw - 1).slice(0, 2).forEach((l, j) => textC(c, l, mid, cy + j * 9, need ? HUI.mute : HUI.paper, min(1, (bw - 1) / textW(l)), drawText)); }
     const P = roles ? C.c.map((n, j) => C.c.map((_, i) => i === j ? n : 0)).filter(q => q.some(n => n)) : [C.c];
     P.forEach((q, j) => hCostRow(c, q, mid, cy + (roles ? 19 : 0) + j * 9, true, false, hCostW(q, 1) <= bw, 2)); bx += bw + 2;   // (the numbers of one price close together, or it would be anybody's guess whose is whose)

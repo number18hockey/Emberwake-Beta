@@ -708,7 +708,7 @@ hOpenMark = function (c, uw, y, box) {
   const pw = (uw > 330 ? 104 : 70) + 4, card = TOWN.sel ? hCardRect(hCardHh(TOWN.sel)) : null; let px = uw - pw - HUD_M, py = HCO.hudY + (G.savedNote ? 14 : 0); HCO.spots = [];
   for (const w of hCoWardens()) { const ph = w.u.st === 'down' ? 42 : 31;
     if (card && px < card[0] + card[2] && px + pw > card[0] && py < card[1] + card[3] && py + ph > card[1] - 5) HCO.spots.push(null);
-    else { const at = hHudSpot(px, py, pw, ph) || hHudSpot(px, py, pw, ph, 1); if (at) [px, py] = at; HCO.spots.push([px, py]); TOWN.off.push([px, py, pw, ph]); }
+    else { const at = hHudSpot(px, py, pw, ph) || hHudSpot(px, py, pw, ph, 1); if (at) [px, py] = at; HCO.spots.push(hGivesWay(px, py, pw, ph) ? null : [px, py]); TOWN.off.push([px, py, pw, ph, 1]); }   // (a plate gives way to the big words, a MORNING card or a question that has no other place, its ground kept: 8-panels.js hGivesWay)
     py += ph + HUD_GAP; }
   return h;
 };

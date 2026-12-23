@@ -176,12 +176,19 @@ t.check('CHARGE and STRIKE THAT ONE, held and let go with no foe under the mouse
 # ---------------- the game left and taken up again out in the wild: everybody is where they stood ----------------
 # (two squads at your heel, the third on HOLD beside you, past the leash and asked about it already; and one soldier out of
 # bed, who waits in the town. None of the first may be back in the town after CONTINUE, and nothing is asked over again)
-x3 = out(O['leash'] + 150)
+# (the ground there has to be open. A town's country comes from its seed, and in about every other one a lake or a ridge lies by the
+#  road just there: soldiers set down in it by hand are, rightly, not stood back in water or rock when the game is taken up again, and
+#  wait in the town instead. So: on east to the first patch where the warden and everybody set down stand on open ground)
+x3 = t.js("""(x => { const ok = x => { for (let dx = -130; dx <= 70; dx += 4) for (let dy = -30; dy <= 90; dy += 4) if (hFree(x + dx, HPLAN.walk + dy, 4, 0)) return 0; return 1; };
+  while (!ok(x) && x < hMid() + 9000) x += 10; return x; })(%s)""" % json.dumps(out(O['leash'] + 150)))
 t.js("(%s)(%s)" % (GO, json.dumps([x3, walk + 40, 2]))); t.js("HARMY.sel = 5; hOrder('follow'); HARMY.sel = 2; hOrder('hold', %d, HPLAN.walk); HS.told.leash = 0; for (const q of HARMY.q) q.leashOk = 1" % x3)
 t.js("(%s)(%s)" % (PUT, json.dumps([x3, walk]))); t.js(CLEAR)
 t.js("(() => { const a = HS.army.find(a => a.sq === 0 && a.u); a.u.gone = true; a.u = null; a.w = 1; tick(); tick(); })()")
 WHERE = "HS.army.map(a => a.u ? [Math.round(a.u.x - hMid()), Math.round(a.u.y), a.u.wait | 0, Math.round(hClaimGap(a.u.x, a.u.y))] : null)"
-was = t.js(WHERE); t.js("G.dirty = true; saveWorld(true)"); t.pg.wait_for_timeout(800); t.reload(); t.js("G.manual = true; 0"); t.step(2); now = t.js(WHERE)
+was = t.js(WHERE)
+wet = t.js("HS.army.filter(a => a.u && !a.u.wait && hFree(Math.round(a.u.x), Math.round(a.u.y), 4, 0)).length")
+t.check('(the ground the squads were set down on out there is open: none of them stands in water or in rock)', wet == 0, [x3, wet])
+t.js("G.dirty = true; saveWorld(true)"); t.pg.wait_for_timeout(800); t.reload(); t.js("G.manual = true; 0"); t.step(2); now = t.js(WHERE)
 away = [k for k, q in enumerate(was) if q and not q[2]]
 t.check('left and taken up again out in the wild, the squads stand where they stood', len(away) >= 4 and all(was[k][3] > 200 for k in away) and all(now[k] and abs(now[k][0] - was[k][0]) < 30 and abs(now[k][1] - was[k][1]) < 30 and not now[k][2] for k in away), [was, now])
 w1 = [k for k, q in enumerate(was) if q and q[2]]

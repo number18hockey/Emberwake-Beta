@@ -223,7 +223,7 @@ function hBtn(c, x, y, w, h, label, fn, o = {}) {
   let ix = 0, kw = 0;   // (a picture that would leave its name cut, or on a phone smaller than .8 of its size, gives way to it: it is the name that is read)
   if (o.icon && (!label || w - 11 - o.icon.width >= textW(label) * (mobileDevice ? .8 : 1))) { const im = o.icon; c.globalAlpha = off ? .45 : 1; c.drawImage(im, x + 4, y + round((h - im.height) / 2)); c.globalAlpha = 1; ix = im.width + 3; }
   if (o.key && !mobileDevice && w > textW(label) + ix + textW(o.key) + 22) { kw = textW(o.key) + 5; const kx = x + w - kw - 3, ky = y + round((h - 9) / 2); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(kx, ky, kw, 9); c.fillStyle = 'rgba(255,236,200,.12)'; c.fillRect(kx, ky, kw, 1); drawText(c, o.key, kx + 3, ky + 1, off ? HUI.mute : HUI.dim); kw += 3; }
-  const room = w - 8 - ix - kw, sc = touchFit(label, room), s = textW(label) * sc <= room + .5 ? label : touchFitLabel(label, room);
+  const room = w - 8 - ix - kw, sc = o.fit && !mobileDevice ? clamp(room / max(1, textW(label)), o.fit, 1) : touchFit(label, room), s = textW(label) * sc <= room + .5 ? label : touchFitLabel(label, room);
   const col = off ? HUI.mute : main || (o.flat && on) ? '#fff1c8' : hv || on ? HUI.gold : danger ? '#ffb0a6' : (o.col || HUI.text);
   if (o.left) drawText(c, s, x + 4 + ix, y + round((h - 8 * sc) / 2), col, sc); else textC(c, s, x + (w + ix - kw) / 2, y + round((h - 8 * sc) / 2), col, sc, drawText);
   if (!off) hit(x, y, w, h, fn, false, o.tag || 'btn:' + label, o.say || (o.tag && label.includes(' ') ? label : '')); else hTipOff(x, y, w, h, o.why);   // (6.4: nothing comes of a press on a greyed button, but a tip must still not lie over it, and the press is its own: hOffAt)

@@ -17,8 +17,12 @@ SEEDS = [7, 31, 777, 4242, 99][:int(os.environ.get("NSEED", "5"))]
 KINDS = {'house': 'house', 'store': 'store', 'lumber': 'lumber', 'farm': 'farm', 'mason': 'mason', 'drill': 'barracks'}
 
 t = Town()
+# (no raid in these runs: the iron has to be shown to come from the wreck and the land, not from loot. Putting the next raid far off is
+#  not enough: the moment the first soldier stands, the director switches the first raid on and sets its time afresh (63-director.js),
+#  and in a season of long days, with the soldier trained on the first day, a raid then came before the Great Fire: about one run in
+#  four, by the season the page's own first town happened to wake in. So the first raid is counted as switched on already: HS.lit)
 NEW = """(seed => { SEED = seed; hearthLoad(null); HC.key = null; hearthBegin(true); G.clock = .27; HS.dayP = undefined;
-  HBESTS.t = 1e12; HS.nextRaid = 1e12; HSITE.ambT = 1e15; HS.told.night1 = 2; HS.witch.told.bolt = 1; G.banner = null; G.bannerQ.length = 0;
+  HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.lit = 1; HSITE.ambT = 1e15; HS.told.night1 = 2; HS.witch.told.bolt = 1; G.banner = null; G.bannerQ.length = 0;
   if (!window.__take) { window.__take = hSiteTake; window.hSiteTake = s => { __took.push(s.kind); return __take(s); }; } window.__took = [];
   return [HS.fire, HS.day, HS.stock.iron, Math.round(hMid())]; })"""
 # (where iron comes into the town from, while the run goes: every rise in what the store and the pack hold, and why)

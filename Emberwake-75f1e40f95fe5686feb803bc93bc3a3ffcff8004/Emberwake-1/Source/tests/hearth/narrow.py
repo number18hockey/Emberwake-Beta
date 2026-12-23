@@ -11,9 +11,10 @@ a phone held sideways (where there is no room for both they wait for the card no
 friend's own plate, under the thumbs on a small phone; a MORNING card across the task at hand. And a building's card across
 your wounds in a low window: they wait for it now, and are back when it is closed.
 
-(Left out, because there is still no room for them: LEFT, below, by size.)
+(Nothing is left out any more: LEFT, below, is empty. Where the screen has no room for two things, the lesser one gives way
+until the other has gone: way(), below.)
 
-    python3 tests/hearth/narrow.py [known] [desks] [phones] [728x959] ...   (the four, the desks, the phones, or some sizes; with none named, all of it)"""
+    python3 tests/hearth/narrow.py [known] [way] [desks] [phones] [728x959] ...   (the four, what gives way, the desks, the phones, or some sizes; with none named, all of it)"""
 import sys, os, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'helpers'))
 from hearth import Town, GROWN
@@ -50,18 +51,8 @@ MOMENTS = {
     'a building in hand': ["hPlaceStart('house'); 0"],
 }
 WITH_FRIENDS = ['nothing more', 'the big words', 'a MORNING card']
-# what there is still no room for, by size: left out of the looking, and named in the line the test prints
-LEFT = {
-    (640, 900): [("the barracks' card", 0)],
-    (800, 600): [('a question', 0), ('the big words', 2)],
-    (900, 520): [("the barracks' card", 0), ('the big words', 2), ('a MORNING card', 2)],
-    (1024, 560): [('the big words', 2)],
-    (320, 568): [('the big words', 0), ('the big words', 2), ('a MORNING card', 2)],
-    (360, 640): [('the big words', 2), ('a MORNING card', 2)],
-    (390, 844): [('the big words', 2)],
-    (568, 320): [('the big words', 0), ('a raid and a boss', 0), ("the barracks' card", 0), ("the hearth's card, and the big words", 0), ("the hearth's card, and word of a thing done", 0), ('the big words', 2), ('a MORNING card', 2)],
-    (667, 375): [('the big words', 0), ("the barracks' card", 0), ('the big words', 2)],
-}
+# what there is still no room for, by size: left out of the looking, and named in the line the test prints. (Nothing now.)
+LEFT = {}
 
 
 def town(size, phone):
@@ -148,7 +139,57 @@ def known():
     done(t)
 
 
+def way():
+    """Where the screen has no room for two things, the lesser gives way to the one that came, and is back when it has gone:
+    the task at hand, a phone's dock, the code a friend joins with and each friend's plate, for the big words, a MORNING card
+    and a question. And a card steps aside from what cannot give way."""
+    PARCH = "(__tidyOver(), __T.P.filter(p => p.st === 'parch').length)"
+    NAMES = "(__tidyOver(), __T.T.filter(q => /^(GUESTB|WILLOWMERE|OPEN TO FRIENDS)/.test(q.s)).length)"
+    NONEWS = "TOWN.feed.length = 0; HUI.toasts.length = 0; 0"   # (word of a friend's coming names them too: only the code and the plates are counted)
+    CARDX = "(__tidyOver(), (__T.P.find(p => p.st === 'panel') || { q: [-1] }).q[0])"   # (where the card was drawn, across)
+    CLASSES = "(__tidyOver(), ['BLADE', 'PIKE', 'BOW', 'AXE', 'SCOUT', 'MEDIC'].filter(n => __T.T.some(q => q.s === n)).length)"
+    has = lambda t, name: any(q[0] == 'btn:' + name for q in t.tags())
+    t = town((800, 600), False)
+    # a question in a window with no room for it and the task both: the task waits, and is back when it is answered
+    t.js(CLEAR); t.step(2); t.look(); a0 = t.js(PARCH); o = moment(t, MOMENTS['a question']); a1 = t.js(PARCH); t.js(CLEAR); t.step(2); t.look(); a2 = t.js(PARCH)
+    t.check('800x600: a question is on nothing, the task at hand waits for it, and is back once it is answered', not o and [a0, a1, a2] == [1, 0, 1], [[a0, a1, a2]] + o[:3])
+    # the six classes of the barracks, each name whole, in the narrowest window
+    t.resize(640, 900); t.step(3); o = moment(t, MOMENTS["the barracks' card"]); n = t.js(CLASSES)
+    t.check("640x900: the barracks' card names its six classes whole", n == 6 and not o, [n] + o[:3])
+    # a card steps aside from the buttons under the map; in the ordinary window it stands where it always stood
+    t.resize(900, 520); t.step(3); o = moment(t, MOMENTS["the barracks' card"]); x = t.js(CARDX); mid = t.js("Math.round((VS.uw - 368) / 2)")
+    t.check("900x520: the barracks' card stands aside from the buttons under the map, on nothing", not o and x < mid, [x, mid] + o[:3])
+    t.resize(1280, 720); t.step(3); o = moment(t, MOMENTS["the barracks' card"]); x = t.js(CARDX)
+    t.check("1280x720: the barracks' card stands where it always stood (222 across), on nothing", not o and x == 222, [x] + o[:3])
+    # friends in the town: their plates and the code wait for the big words where those have no other place, and are back
+    t.js(CLEAR); n = t.pg.evaluate(HOST, 2); t.js(NONEWS); t.look(); t.step(2); t.look(); b0 = t.js(NAMES)
+    o = moment(t, MOMENTS['the big words']); b1 = [t.js(NAMES), t.js(PARCH)]
+    t.check('1280x720, two friends: the big words are on nothing, and nothing has to wait for them', n == 2 and b0 == 3 and b1 == [3, 1] and not o, [n, b0, b1] + o[:3])
+    t.resize(800, 600); t.step(3); t.js(CLEAR); t.step(2); t.look(); c0 = t.js(NAMES); o = moment(t, MOMENTS['the big words']); c1 = t.js(NAMES); t.js(CLEAR); t.step(2); t.look(); c2 = t.js(NAMES)
+    t.check('800x600, two friends: the big words are on nothing, the code or a friend under them waits, and is back after', not o and c0 == 3 and c1 < 3 and c2 == 3, [[c0, c1, c2]] + o[:3])
+    done(t)
+    t = town((568, 320), True)
+    # the smallest phone held sideways: the task and the dock wait for the big words, and are back, the dock's buttons with them
+    t.js(CLEAR); t.step(2); t.look(); d0 = [t.js(PARCH), has(t, 'LEDGER')]; o = moment(t, MOMENTS['the big words']); d1 = [t.js(PARCH), has(t, 'LEDGER')]; t.js(CLEAR); t.step(2); t.look(); d2 = [t.js(PARCH), has(t, 'LEDGER')]
+    t.check('568x320 phone: the big words are on nothing and under no thumb, the task and the dock wait for them, and are back after', not o and d0 == [1, True] and d1 == [0, False] and d2 == [1, True], [d0, d1, d2] + o[:3])
+    # a raid's count has the head of the column there: the task would be under the stick, and waits for the raid to end
+    o = moment(t, MOMENTS['a raid and a boss']); e1 = t.js(PARCH); t.js(CLEAR); t.step(2); t.look(); e2 = t.js(PARCH)
+    t.check('568x320 phone: with a raid and a boss up nothing is under a thumb: the task waits, and is back after', not o and [e1, e2] == [0, 1], [[e1, e2]] + o[:3])
+    # a card steps aside from the dock, which stays, and can be pressed
+    o = moment(t, MOMENTS["the barracks' card"]); f = [has(t, 'LEDGER'), has(t, 'close card') or has(t, 'TAKE DOWN')]
+    t.check("568x320 phone: the barracks' card stands aside from the dock, and the dock is still there", not o and f[0], [f] + o[:3])
+    # where there is room nothing waits
+    t.resize(844, 390); t.step(3); o = moment(t, MOMENTS['the big words']); g = [t.js(PARCH), has(t, 'LEDGER')]
+    t.check('844x390 phone: the big words are on nothing, and the task and the dock stay', not o and g == [1, True], [g] + o[:3])
+    # a MORNING card with friends in the town on a small phone: their plates wait for it, and are back when it is closed
+    t.resize(320, 568); t.step(3); t.js(CLEAR); n = t.pg.evaluate(HOST, 2); t.js(NONEWS); t.look(); t.step(2); t.look(); h0 = t.js(NAMES)
+    o = moment(t, MOMENTS['a MORNING card']); h1 = t.js(NAMES); shut = t.tap('close card'); t.step(2); t.look(); h2 = [t.js(NAMES), t.js("!!TOWN.report")]
+    t.check('320x568 phone, two friends: a MORNING card is on nothing; closed with its x, the code and both friends are on the screen', n == 2 and not o and h0 == 3 and shut and h2 == [3, False], [n, h0, h1, shut, h2] + o[:3])
+    done(t)
+
+
 if not want or 'known' in want: known()
+if not want or 'way' in want: way()
 sizes(DESKS, False)
 sizes(PHONES, True)
 for e in errs[:10]: print(e[:400])
