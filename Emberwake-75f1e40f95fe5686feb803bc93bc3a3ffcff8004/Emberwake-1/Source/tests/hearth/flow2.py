@@ -13,10 +13,10 @@ import os, sys, json, re, math
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'helpers'))
 import hearth
-from hearth import Town, WALK
+from hearth import Town, WALK, OWN_LAND
 
 # (no raid, no visitor, no beast or band from the country: what moves the store here is only what the test makes)
-QUIET = "HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; HS.life.next = 1e9; HSITE.ambT = 1e15; window.hRaidStart = () => null; 0"
+QUIET = "HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; HS.life.next = 1e9; HSITE.ambT = 1e15; window.hRaidStart = () => null; window.hSitesTick = () => {}; window.hWayTick = () => {}; window.hWildTick = () => {}; 0"
 # every line said: [tick, words, the clock's day (whole days counted by the test) and time, food, wood]
 SAID = """(() => { const _s = hSay; window.__said = []; window.ABS = 0; window.hSay = function (text, col) { __said.push([HU.t, String(text), +(ABS + G.clock).toFixed(4), Math.floor(HS.stock.food), Math.floor(HS.stock.wood)]); return _s(text, col); }; return 1; })()"""
 # a woodcutters' camp on a lot of its own, its hands at work
@@ -156,7 +156,7 @@ t.check('...but again after %d ticks, if it still is' % full, len(s3) == 2, len(
 t.js("(() => { const cap = hCap(); for (const k of HRES) HS.stock[k] = Math.round(cap * .5); HS.pack.wood = 0; return 1; })()")
 
 # ---------------- the world's traits: at the start, on the fire's tooltip, on the hearth's card (5.17) ----------------
-T = t.js("hTraitLines()")
+t.js(OWN_LAND); T = t.js("hTraitLines()")
 t.check('this world has its three traits', bool(T) and len(T['names'].split(', ')) == 3, T)
 i0 = len(t.js("__said"))
 t.js("HS.trSaid = 0"); t.step(60)
@@ -199,8 +199,8 @@ pr.sort(key=lambda q: q[3])
 t.check('BUILD shows the field with its price', bool(pr) and pr[0][3] < 30, [fr, pr[:3]])
 if pr:
     p = t.pg.evaluate(PAGE, [pr[0][1] + 4, pr[0][2] + 3]); t.pg.mouse.move(p[0], p[1]); t.step(1)
-    tip = t.js("(() => { render(1); return (TOWN.tip || []).map(l => l[0]); })()")
-    t.check('over its wood: "LEAVES %d WOOD", and what the fire needs by morning' % (r[0] + 5 - r[2]), bool(tip) and tip[0] == 'LEAVES %d WOOD' % (r[0] + 5 - r[2]) and any(('needs %d by morning' % r[0]) in l for l in tip), tip)
+    tip = t.js("(() => { render(1); return (TOWN.tip || []).map(l => l[0]); })()"); one = t.js("(() => { const L = (TOWN.tip || []).filter(Boolean), w = L.find(l => l[3]); return (w || L[0] || [''])[0]; })()")   # (the one line that is shown)
+    t.check('over its wood, in one line: "leaves %d wood: the fire needs %d by morning"' % (r[0] + 5 - r[2], r[0]), bool(tip) and one == 'leaves %d wood: the fire needs %d by morning' % (r[0] + 5 - r[2], r[0]), [one, tip])
 t.shot('flow2_price_short.png')
 row = [q for q in t.tags() if q[0] == 'btn:build farm']
 i0 = len(t.js("__said"))

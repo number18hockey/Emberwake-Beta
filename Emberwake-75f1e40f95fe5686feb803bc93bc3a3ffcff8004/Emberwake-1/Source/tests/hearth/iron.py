@@ -19,6 +19,7 @@ KINDS = {'house': 'house', 'store': 'store', 'lumber': 'lumber', 'farm': 'farm',
 t = Town()
 NEW = """(seed => { SEED = seed; hearthLoad(null); HC.key = null; hearthBegin(true); G.clock = .27; HS.dayP = undefined;
   HBESTS.t = 1e12; HS.nextRaid = 1e12; HSITE.ambT = 1e15; HS.told.night1 = 2; HS.witch.told.bolt = 1; G.banner = null; G.bannerQ.length = 0;
+  if (!window.__take) { window.__take = hSiteTake; window.hSiteTake = s => { __took.push(s.kind); return __take(s); }; } window.__took = [];
   return [HS.fire, HS.day, HS.stock.iron, Math.round(hMid())]; })"""
 # (where iron comes into the town from, while the run goes: every rise in what the store and the pack hold, and why)
 IRON = "(() => { const n = (HS.stock.iron || 0) + (HS.pack.iron || 0); return n; })()"
@@ -44,7 +45,7 @@ def shut():
     t.step(2)
     if t.js("!!TOWN.sel"): t.key('Escape'); t.step(2)
 def gather(r):
-    """the nearest thing out there that gives r: walk to it, hold E while its glint stands, and home to the fire with it"""
+    """the nearest thing out there that gives r: walk to it, hold E while something is left in it, and home to the fire with it"""
     n = t.js("(r => { const k = hNodeFor(r), n = k && hNodeNearest(k); return n && hypot(n.x - hMid(), n.y - 184) < 1500 ? [n.x, n.y] : null; })('%s')" % r)
     if not n: return False
     walk(n[0], n[1] + 10)
@@ -148,13 +149,14 @@ for seed in SEEDS:
         i1 = t.js(IRON)
         if i1 > i0: iron_from.append([g['t'].lower(), i1 - i0])
         t.js("G.banner = null; G.bannerQ.length = 0; TOWN.report = null")
-    fire, day, raids, cleared = t.js("[HS.fire, hTownDay(), HS.raids, HC.sites.filter(s => hLandOf(s).c).length]")
+    fire, day, raids, took, cleared = t.js("[HS.fire, hTownDay(), HS.raids, __took, HC.sites.filter(s => hLandOf(s).c && hGoalIsMine(s)).map(s => s.kind)]")
     deeds = t.js("Object.keys(HS.deeds)")
     results.append([seed, fire, day, n, stuck, fell])
     print('seed', seed, ':', log)
     print('   iron came in at:', iron_from, ' deeds:', deeds)
     t.check('seed %d: following the tasks, a GREAT FIRE by day 3 (day %d, %d tasks done, %d set up)' % (seed, day, n, fell), fire >= 3 and day <= 3, [fire, day, n, stuck, log[-3:]])
-    t.check('seed %d: and no raid fought, no place cleared: no loot in it' % seed, raids == 0 and cleared == 0 and not t.js("HS.raid"), [raids, cleared])
+    # (whoever keeps a place by the road, wolves or the dead of a barrow, may come upon them and fall; what they kept is left where it lies)
+    t.check('seed %d: and no raid fought, and nothing carried off from any place: no loot in it' % seed, raids == 0 and took == [] and not t.js("HS.raid"), [raids, took, cleared])
     if seed == SEEDS[0]: t.shot('hearth_iron_great.png')
 
 # ---------------- where a building fits nowhere: the ways out (5.14) ----------------

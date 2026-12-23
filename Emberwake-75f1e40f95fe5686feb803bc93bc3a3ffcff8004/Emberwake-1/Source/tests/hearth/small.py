@@ -61,9 +61,11 @@ if 'birds' in want:
     o = t.js("""(() => { if (typeof hTinyTick === 'undefined') return null; const r0 = rng; let n = 0; rng = () => { n++; return r0(); }; for (let i = 0; i < 1200; i++) { TOWN.t++; hTinyTick(); } rng = r0; return [n, LIFE().b.length + LIFE().f.length + LIFE().r.length > 0, JSON.stringify(hearthSave()).includes('tiny')]; })()""")
     t.check('it is only there to be seen: the game\'s own dice are never thrown for it, and none of it is saved', bool(o) and o == [0, True, False], o)
     # drawn: a bird's place on the picture with it and without it; and behind what stands nearer than it
-    o = t.js("""(() => { if (typeof hTinyBird === 'undefined') return null; LIFE().b.length = 0; LIFE().f.length = 0; const u = HU.cmd, b = hTinyBird(u.x + 60, u.y + 30, 0, true), Z = TOWN.z; b.hop = 1e9; b.life = 1e9;
+    # (in the first of a few places where nothing stands before it and the ground lies still)
+    o = t.js("""(() => { if (typeof hTinyBird === 'undefined') return null; const u = HU.cmd, Z = TOWN.z; let best = null; for (let i = 0; i < 6; i++) render(1);
+      for (let q = 0; q < 10; q++) { LIFE().b.length = 0; LIFE().f.length = 0; const an = .46 + q * .63, b = hTinyBird(u.x + cos(an) * 67, u.y + sin(an) * 67, 0, true); b.hop = 1e9; b.life = 1e9;
       const cut = () => { render(1); const x = Math.round((b.x - TOWN.vl) * Z) - 16, y = Math.round((b.y - TOWN.vt) * Z) - 24; return ctx.getImageData(x, y, 32, 28).data; }, diff = (p, q) => { let n = 0; for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 40) n++; return n; };
-      const a = cut(), a2 = cut(); LIFE().b.length = 0; const c = cut(), c2 = cut(); return [diff(a, c), diff(c, c2), diff(a, a2)]; })()""")
+      const a = cut(), a2 = cut(); LIFE().b.length = 0; const c = cut(), c2 = cut(), o = [diff(a, c), diff(c, c2), diff(a, a2)]; if (o[0] >= 16 && o[0] > 3 * (o[1] + o[2])) return o; best = best || o; } return best; })()""")
     t.check('and it is seen: a bird on the ground is on the picture', bool(o) and o[0] >= 16 and o[0] > 3 * (o[1] + o[2]), o)
 
 if 'crows' in want:

@@ -136,12 +136,15 @@ HDRAW.wmark = function (K, lv, o) {
 };
 // the waymarks that stand in a square of ground (10-country.js hThings): one that has been built over does not
 function hTrailMarks(list, x0, y0) { const C = HC; for (const b of C.wmarks || []) { if (hUnderLot(b[1], b[0])) continue; const bx = b[1] - C.x0, by = b[0] - C.y0; if (bx >= x0 && bx < x0 + 256 && by >= y0 && by < y0 + 256) list.push(b); } }
+// where the trails lead that begin at a waymark (its place among C.wmarks): each place once. A warden who stops beside it
+// reads them there (97-worn.js)
+const hTrailTo = i => [...new Set(HC.wmarkTo[i].map(k => HC.trails[k].to))];
 // what a waymark under the mouse says: where its trail leads
 function hTrailTipAt(mx, my) {
   const C = HC, n = BALANCE_CONFIG.trails.mark; if (!C.wmarks) return null;
   for (let i = 0; i < C.wmarks.length; i++) {
     const b = C.wmarks[i]; if (abs(b[1] - mx) >= n || my <= b[0] - 14 - n * .3 || my >= b[0] + n * .5 || hUnderLot(b[1], b[0])) continue;
-    const to = [...new Set(C.wmarkTo[i].map(k => C.trails[k].to))];
+    const to = hTrailTo(i);
     return [[to.length > 1 ? 'TRAILS' : 'A TRAIL', '#fff1a8', HUI_IC.boots], ...to.map(s => ['to ' + s, HUI.dim]), ['quicker underfoot than grass', HUI.mute]];
   }
   return null;

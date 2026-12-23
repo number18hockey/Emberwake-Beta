@@ -1,5 +1,5 @@
 # The first hour, played as a new player plays it: only what the screen says. The task at hand names where to go and
-# what to hold; a glint marks the wood; the first armful comes within ten seconds and E is never pressed on nothing;
+# what to hold; something is left in the log they stand by; the first armful comes within ten seconds and E is never pressed on nothing;
 # every building goal waits for the building to stand, not for its placing; the campfire is reached; never more than
 # two layers of words at once; the hints come when they would help, and never more than twice; at the drill yard,
 # with nobody idle, TRAIN takes a hand from a yard, so the first soldier is trained without a hunt for one.
@@ -26,13 +26,13 @@ t0 = t.js("G.time")
 w = t.pg.evaluate(WALK, [g['at'][0], g['at'][1] + 10, 900]); t.js("hNearScan()")
 near = t.js("HWD.near && [HWD.near.label, HWD.near.hold, HWD.near.gather]")
 t.check('walking to where the task points brings up a cut-wood prompt, nothing else', bool(near) and near[0] == 'cut wood' and near[2], [w, near])
-glint = t.js("(() => { const u = HU.cmd; return HC.nodes.filter(n => hNodeLeft(n) > 0 && Math.abs(n.x - u.x) < BALANCE_CONFIG.gather.mark && Math.abs(n.y - u.y) < BALANCE_CONFIG.gather.mark).length; })()")
-t.check('the log you stand by is one the glint marks (something is left in it)', glint >= 1, glint)
+left = t.js("(() => { const u = HU.cmd; return HC.nodes.filter(n => hNodeLeft(n) > 0 && Math.abs(n.x - u.x) < BALANCE_CONFIG.gather.mark && Math.abs(n.y - u.y) < BALANCE_CONFIG.gather.mark).length; })()")
+t.check('something is left in the log you stand by', left >= 1, left)
 t.pg.evaluate(HOLD, 120)
 dt = t.js("G.time") - t0
 t.check('the first armful is in the pack within ten seconds of play, with no press on nothing', t.js("HS.pack.wood") >= 4 and dt <= 600 and t.js("window._nothing") == 0, [t.js("HS.pack.wood"), dt, t.js("window._nothing")])
 for i in range(2):
-    if t.js("HWD.near && HWD.near.gather"): t.pg.evaluate(HOLD, 120)   # (while the glint is there)
+    if t.js("HWD.near && HWD.near.gather"): t.pg.evaluate(HOLD, 120)   # (while something is left in it)
 t.check('three armfuls and the task turns to the spark', t.js("[HS.pack.wood, hGoal().t]")[1] == 'STRIKE THE SPARK', t.js("[HS.pack.wood, hGoal().t]"))
 stumps = t.js("(() => { let n = 0; const mid = hMid(); for (let o = 0; o < HC.k.length; o++) { if (HC.k[o] !== HK.grass) continue; } for (const p of (HC.parts || [])) if (p.k === 'tree' && p.lv === 3 && Math.abs(p.x - mid) < 120) n++; return n; })()")
 t.check('no stump stands within the hearth\'s own ground to be taken for wood', stumps == 0, stumps)
@@ -64,7 +64,7 @@ def gather_for(goal, most=6):
         t.pg.evaluate(WALK, [at[0], at[1] + 10, 1500]); t.js("hNearScan()")
         if not t.js("HWD.near && HWD.near.gather"): return
         for k in range(3):
-            if not t.js("HWD.near && HWD.near.gather"): break   # (the glint is gone: a player sees that, and does not press)
+            if not t.js("HWD.near && HWD.near.gather"): break   # (nothing is left in it: no name comes up over it, and a player does not press)
             if not t.pg.evaluate(HOLD, 120): break
         t.pg.evaluate(WALK, [mid + 10, 176, 2500]); t.step(10); watch()
 for step in range(5):

@@ -121,13 +121,13 @@ function hCoAs(P, fn, how = 'blow') { const o = hCoFor(P, null, fn, how); o.no =
 const hCoMine = () => HCO.as && HCO.as.how !== 'blow' ? HCO.as.o : null;
 const hCoSayAs = (o, text, col) => { if (o.w.length < 6) o.w.push([String(text).slice(0, 240), typeof col === 'string' ? col.slice(0, 9) : '']); };
 { const f0 = sfx; sfx = function (n, cd) { const o = hCoMine(), A = HCO.as; if (!o) return f0(n, cd); if (n === 'deny') { o.no = 1; return; } if (A.how === 'rpc') return f0(n, cd); if (o.s.length < 8 && !o.s.includes(n)) o.s.push(n); if (A.P.cu.onScreen) return f0(n, cd); }; }
-{ const f0 = hSay; hSay = function (text, col, q) { const o = hCoMine(); if (!o) return f0(text, col, q); hCoSayAs(o, text, col); if (q && q.imp && HCO.as.how !== 'rpc') hLog(text, col, 1); }; }
+{ const f0 = hSay; hSay = function (text, col, q) { const o = hCoMine(); if (!o) return f0(text, col, q); hCoSayAs(o, text, col); if (q && q.imp && HCO.as.how !== 'rpc') hCoMum(() => hLog(text, col, 1)); }; }
 // (a line of the town's own story is the whole town's, whoever's doing it was, and also where a banner tells it here: the
 // other games write it in their chronicle. o.me: the doer's alone)
-const hCoAll = (f, text, col) => { const n = HCO.says.length; f(); if (HCO.says.length === n && n < 12) HCO.says.push([String(text).slice(0, 240), typeof col === 'string' ? col.slice(0, 9) : '', 0]); };
+const hCoAll = (f, text, col) => { const n = HCO.says.length; hCoMum(f); if (HCO.says.length === n) hCoTellLine(text, col, 0); };
 { const f0 = hChron; hChron = function (text, col, o) {
   if (!hCoHost()) return f0(text, col, o); const A = HCO.as, mine = hCoMine(); if (mine && o && o.me) { hCoSayAs(mine, text, col); return; }
-  HCO.as = null; try { if ((A || HCO.tickOn) && !(o && o.me)) hCoAll(() => f0(text, col, o), text, col); else f0(text, col, o); } finally { HCO.as = A; }
+  HCO.as = null; try { if ((A || HCO.tickOn) && !(o && o.me)) hCoAll(() => f0(text, col, o), text, col); else hCoMum(() => f0(text, col, o)); } finally { HCO.as = A; }
 }; }
 { const f0 = hTold; hTold = function (line, lcol, title, sub, col, ic, q) { const o = hCoMine(); if (o) { hCoSayAs(o, line, lcol); return; } if (hCoHost() && HCO.tickOn && !HCO.own) hCoAll(() => f0(line, lcol, title, sub, col, ic, q), line, lcol); else f0(line, lcol, title, sub, col, ic, q); }; }
 { const f0 = hToast; hToast = function (title, sub, col, ic, q) { const o = hCoMine(); if (!o) return f0(title, sub, col, ic, q); hCoSayAs(o, title + (sub ? ': ' + sub : ''), col); }; }
@@ -163,10 +163,11 @@ function hCoThere(x, y, r) { if (hCoHost()) for (const P of hCoPeers()) if (P.cu
 function hCoAny() { const L = hCoUs(); return L.length > 1 ? L[(Math.random() * L.length) | 0] : L[0] || HU.cmd; }
 // done for each of them in turn, fn(the warden): the host's own, then each friend's in their stead (never one who is down)
 function hCoEach(fn) { fn(HU.cmd); if (HCO.as || !hCoHost()) return; for (const P of hCoPeers()) if (P.cu.st !== 'down') hCoAs(P, () => fn(P.cu), 'find'); }
-// done as the doing of whoever is nearest: what a beaten band leaves is theirs
+// done as the doing of whoever is nearest: what a beaten band leaves is theirs. (Whoever lies felled only if nobody on
+// their feet is near enough: what falls as they go down is not lost, as it would not be playing alone)
 function hCoBy(x, y, fn) {
-  const c = HU.cmd; if (HCO.as || !c || !hCoHost()) { fn(); return; } let b = null, bd = c.st === 'down' ? 1e9 : hypot(c.x - x, c.y - y);
-  for (const P of hCoPeers()) { const d = hypot(P.cu.x - x, P.cu.y - y); if (P.cu.st !== 'down' && d < bd) { bd = d; b = P; } } if (b) hCoAs(b, fn, 'find'); else fn();
+  const c = HU.cmd; if (HCO.as || !c || !hCoHost()) { fn(); return; } const far = u => hypot(u.x - x, u.y - y) + (u.st === 'down' ? HCOK().lying : 0); let b = null, bd = far(c);
+  for (const P of hCoPeers()) { const d = far(P.cu); if (d < bd) { bd = d; b = P; } } if (b) hCoAs(b, fn, 'find'); else fn();
 }
 // a friend's hands at one of the town's gates, E held (91-builders.js)
 const hCoHand = h => hCoHost() && hCoPeers().some(P => P.hand === h && P.permission === 'partner' && P.cu.st === 'idle');

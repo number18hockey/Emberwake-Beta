@@ -159,10 +159,11 @@ p = t.js("(k => { const r = hLotRect(k); return (%s)([r[0] + r[2] / 2, r[1] + r[
 t.pg.mouse.move(p[0], p[1]); t.js("render(1); render(1)")
 p = t.js("(k => { const r = hLotRect(k); return (%s)([r[0] + r[2] / 2, r[1] + r[3] / 2]); })(%s)" % (AT, json.dumps(k)))
 t.click(p[0], p[1]); t.step(2)
-a = [t.js("!!HWD.danger"), t.js("TOWN.sel"), t.js(SAYS)]
+a = [t.js("!!HWD.danger"), t.js("TOWN.sel"), t.js(SAYS)]; t.step(12); t.shot('hearth_canopy_notnow.png'); seen = t.js("HWORN.cur && HWORN.cur.id === 'why' ? [HWORN.cur.words, !!HWORN.at] : null")
 t.click(p[0], p[1]); t.step(2); t.click(p[0], p[1]); t.step(2)
 b = [t.js("TOWN.sel"), t.js(SAYS)]
 t.check('a foe near: a click on a building chooses nothing, and says why ("not now: foes near") once; clicked again, not again', a[0] and a[1] is None and a[2] == 1 and b == [None, 1], [a, b])
+t.check('and it can be read, faint, over the building (97-worn.js)', seen == ['not now: foes near', True], seen)
 t.js("(() => { __f.gone = true; __f.hp = 0; for (const u of HU.list) if (u.team !== 0) u.gone = true; return 1; })()")
 t.until("!HWD.danger", 400, 5); t.step(90)
 p = t.js("(k => { const r = hLotRect(k); return (%s)([r[0] + r[2] / 2, r[1] + r[3] / 2]); })(%s)" % (AT, json.dumps(k)))

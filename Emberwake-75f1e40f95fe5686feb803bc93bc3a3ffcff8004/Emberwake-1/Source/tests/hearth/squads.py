@@ -77,8 +77,16 @@ want = t.js("HCLS_K.map(k => [k, HCLS[k].r, HCOST.map((r, j) => (HCLS[k].c[j] | 
 dw = set(w for s in drawn for w in s.split(' '))
 roles = [(k, r) for k, r, c in want if not (r in drawn or all(x in dw for x in r.split(' ')))]
 t.check('under each arm on the card, one line says what it is for', not roles and len(want) == 6, [roles, [r for k, r, c in want]])
-cost = [(k, c) for k, r, c in want if not all(x in drawn for x in c)]
-t.check('and its price is named: 8 wood, 5 iron', not cost and all(c for k, r, c in want), [cost, want])
+# (its price, in pictures and numbers: under its own button, the number of each good beside the good's own picture. What
+# is drawn after the arms, the yard's own RAISE and its price, stands further down in the same columns: not counted)
+rows = t.js("""(() => { const r0 = hCostRow, b0 = hBtn, d0 = drawText, B = [], P = []; let on = null; const I = new Map(HCOST.map(r => [HICON[r], r]));
+  hBtn = function (c, x, y, w, h, lab, ...a) { const k = HCLS_K.find(k => HCLS[k].n === lab); if (k) B.push([k, x, w]); return b0.call(this, c, x, y, w, h, lab, ...a); };
+  hCostRow = function (c, ...a) { const i0 = c.drawImage; c.drawImage = function (im, X, ...b) { if (I.has(im)) on = [I.get(im), X]; return i0.call(this, im, X, ...b); }; drawText = function (c2, s, X, Y, ...b) { if (on && /^\\d+$/.test(s)) { P.push([s + ' ' + on[0], on[1]]); on = null; } return d0.call(this, c2, s, X, Y, ...b); };
+    try { return r0.call(this, c, ...a); } finally { delete c.drawImage; drawText = d0; } };
+  try { render(1); } finally { hCostRow = r0; hBtn = b0; drawText = d0; }
+  return Object.fromEntries(B.map(([k, x, w]) => [k, P.filter(p => p[1] >= x - 2 && p[1] < x + w).map(p => p[0]).slice(0, 2)])); })()""")
+cost = [(k, c, rows.get(k)) for k, r, c in want if rows.get(k) != c]
+t.check('and its price stands under it: 8 and 5, beside the pictures of wood and iron', not cost and all(len(c) == 2 for k, r, c in want), [cost, want])
 t.check('the card has a row to choose the squad the recruits join', all(any(q[0] == 'btn:join ' + n for q in t.tags()) for n in ('I', 'II', 'III')) and 'RECRUITS JOIN' in drawn, [q[0] for q in t.tags() if q[0].startswith('btn:join')])
 t.shot('hearth_squads_card.png')
 

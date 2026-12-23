@@ -7,12 +7,13 @@
 //    SITE  a few go round for your mine, or an outpost, outside the walls while the band comes on: ride out, or lose it
 //    DUEL  their champion halts the band and calls you out: meet them alone (the chance is said, and what losing costs),
 //          or refuse, and the whole band comes on with them
-//  Each is said by a banner or a card made from what is so, marked where it is (words over it, the arrow at the edge of
-//  the screen), and told on the raid's card at the end. The borders: a word as you leave your land, a ring round each
-//  rival's hall, and a banner as you cross it (BALANCE_CONFIG.envoy.border).
+//  Each is said by a banner or a card made from what is so, with a line in the chronicle, and marked where it is by the
+//  one amber '!' of the corner map and the map (hTroubleAt); whoever is carried off is seen over the shoulder of the one
+//  who has them (hSlungDraw). The borders: a line as you leave your land, and a horn and a line as you come close to a
+//  rival's hall (BALANCE_CONFIG.envoy.border).
 //  Hooks: 7-raids.js hRaidStart (hTwistPick) and hRaidOut (hTwistOut); 63-director.js hEnvoyTick (hTwistTick) and
-//  hRaidAfter (hTwistAfter); 15-warden.js hNearScan (hTwistNear); 14-view.js (hTwistList); 66-odds.js hOddsMarks
-//  (hTwistTags); 69-first-hour.js hGoalMark (hTwistMarks) and hGoalArrow (hTwistAt); 18-wartable.js hMissionBegin.
+//  hRaidAfter (hTwistAfter); 15-warden.js hNearScan (hTwistNear); 14-view.js (hTwistList); 13-figures.js hUnitDraw
+//  (hSlungDraw); 8-panels.js hMiniDraw and 97-map.js hMapView (hTroubleAt); 18-wartable.js hMissionBegin.
 // ============================================================================
 const HTWC = () => BALANCE_CONFIG.twists;
 // (site: a band at a holding outside the walls, which outlives the raid that sent it; ram: the ram, burned or not, lies a
@@ -171,13 +172,13 @@ function hGrabBrain(u) {
 function hGrabTake(R, T, u, f) {
   const S = HS, i = S.folk.indexOf(f), rv = S.rivals[R.ri], sw = hSideW(T.sd); if (i < 0) return;
   if (f.chore && typeof hChoreEnd === 'function') hChoreEnd(f); S.folk.splice(i, 1); for (const o of S.folk) if (o.chat === f) o.chat = null; if (HDEF.ringer === f) HDEF.ringer = null;
-  f.chat = null; f.carry = null; f.n8 = 0; f.tool = null; f.act = ''; f.shel = 0; f.in = 0; u.carry = f; T.who = f.n; T.st = 'carry'; hAssign(); G.dirty = true; sfx('horn', 0);
+  f.chat = null; f.carry = null; f.n8 = 0; f.tool = null; f.act = ''; f.shel = 0; f.in = 0; u.carry = f; u.slung = f.sk + ':' + (hTradeOf(f) || ''); T.who = f.n; T.st = 'carry'; hAssign(); G.dirty = true; sfx('horn', 0);
   G.banner = { text: 'THEY HAVE TAKEN ' + f.n.toUpperCase(), sub: 'one of ' + rv.n + "'s runs for the " + sw + ' road with ' + f.n + ': stop them before they are far down it', t: 0, now: 1, re: () => T.st === 'carry' };
   hChron(rv.n + "'s people have taken " + f.n + ' and run for the ' + sw + ' road!', '#ff6b6b');
 }
 function hGrabDie(u, by) { hRaiderDie(u, by); if (u.carry) hGrabFree(u.raid, u.grab, u, 'down'); }
 function hGrabFree(R, T, u, why) {
-  const S = HS, f = u.carry; u.carry = null; if (!f) return;
+  const S = HS, f = u.carry; u.carry = null; u.slung = ''; if (!f) return;
   f.x = f.px = u.x; f.y = f.py = u.y; f.out = 0; f.in = 0; f.shel = 0; f.job = null; f.st = 'come'; f.t = 0; f.wait = 30; hGo(f, hMid() + T.sd * 30, f.lane); S.folk.push(f); hAssign();
   T.st = 'free'; T.freed = f.n; G.dirty = true;
   if (why === 'peace') { hSay('The peace holds: they let ' + f.n + ' go, and ' + f.n + ' walks home.', '#7ddc6f'); return; }
@@ -185,10 +186,16 @@ function hGrabFree(R, T, u, why) {
 }
 // (end: the raid ended as they went, and its card says it, so there is no banner over the card)
 function hGrabGone(R, T, u, counted, end) {
-  const S = HS, f = u.carry, rv = S.rivals[R.ri]; u.carry = null; if (!counted) { u.gone = true; R.fled++; } if (!f) return;
+  const S = HS, f = u.carry, rv = S.rivals[R.ri]; u.carry = null; u.slung = ''; if (!counted) { u.gone = true; R.fled++; } if (!f) return;
   T.st = 'gone'; T.lost = f.n; hTies().held.push([R.ri, f.n, f.sk]); G.dirty = true;
   if (!end) G.banner = { text: f.n.toUpperCase() + ' IS GONE', sub: 'carried down the ' + hSideW(T.sd) + ' road to ' + rv.hold + '. peace with ' + rv.n + ' would bring ' + f.n + ' home', t: 0 };
   hChron(f.n + ' is gone: carried off down the ' + hSideW(T.sd) + ' road to ' + rv.hold + '.', '#ff6b6b', { imp: 1 }); hNews(rv.n + "'s people carried " + f.n + ' off from Hearthhold.', '#ff6b6b'); sfx('deny', 0);
+}
+// whoever is carried off, across the shoulders of the one who has them, in the coat of their trade, kicking (13-figures.js
+// hUnitDraw, before the raider is drawn. slung: 'their looks:their trade', a plain word, so that a friend's game is told it)
+function hSlungDraw(c, u, X, Y) {
+  const [sk, tr] = u.slung.split(':'), s = hFigure(hLookMan(hTradeSk(sk | 0, tr), null, null, { kit: 'none', hat: HHAT[tr] || 0 }), 'd', 0);
+  c.drawImage(s.cv, X - (s.cv.width >> 1), Y - 21 - (s.cv.height >> 1) - ((HU.t >> 3) & 1));
 }
 
 // ---------------- the champion ----------------
@@ -364,8 +371,21 @@ function hTwistAt() {
   if (hRamUp(M)) return { at: [M.x, M.y], t: 'THE RAM: BURN IT' };
   if (T && T.k === 'grab' && T.takers) { const o = T.takers.find(q => q.carry && hAlive(q)); if (o) return { at: [o.x, o.y], t: o.carry.n.toUpperCase() + ' IS CARRIED OFF' }; }
   if (T && T.k === 'duel' && T.st === 'meet' && hAlive(T.u)) return { at: [T.u.x, T.u.y], t: T.who.toUpperCase() + ' WAITS' };
-  const P = HTW.site; if (P && P.said && (P.st === 'road' || P.st === 'on')) return { at: [P.tx, P.ty], t: P.kind === 'mine' ? 'YOUR MINE' : 'YOUR OUTPOST' };
+  const P = HTW.site; if (P && P.said && (P.st === 'road' || P.st === 'on')) return { at: [P.tx, P.ty], t: (P.st === 'on' ? 'THEY ARE AT ' : 'THEY GO FOR ') + (P.kind === 'mine' ? 'YOUR MINE' : 'YOUR OUTPOST') };
   return null;
+}
+// what wants the warden now, wherever they are: the fire while raiders hold it or a wraith comes for it, else the thing a
+// raid's twist hangs on. { at: [x, y], t: what it is }, or null (tr: told by the host, 98-together.js). It is shown by a
+// small '!' on the corner map, at its edge when it lies further off, and on the map: no words over it and no arrow
+function hTroubleAt() {
+  const S = HS; if (!S) return null; if (hCoGuest()) return HCO.tr; const R = S.raid, w = S.endg && S.endg.moon ? hMoonDouser() : null;
+  if (R && R.st === 'on' && R.hold > 0 && !R.sacked) return { at: [hMid(), HPLAN.fire], t: "THEY'RE AT THE FIRE" };
+  return w ? { at: [w.x, w.y], t: w.atFire ? 'A WRAITH IS AT THE FIRE' : 'A WRAITH COMES FOR THE FIRE' } : hTwistAt();
+}
+function hTroubleMini(c, P, x, y, w, h) {
+  const q = HU.cmd && hTroubleAt(); if (!q) return; const [px, py] = hMiniAt(P, q.at[0], q.at[1], x, y, w, h);
+  c.fillStyle = (G.time >> 4) & 1 ? '#fff1c8' : INK; c.fillRect(px - 3, py - 4, 7, 9); c.fillStyle = '#ffb02e'; c.fillRect(px - 2, py - 3, 5, 7); c.fillStyle = INK; c.fillRect(px, py - 2, 1, 3); c.fillRect(px, py + 2, 1, 1);
+  TOWN.miniM.push([px, py, q.t, '#ffb02e']);
 }
 
 // ---------------- the telling ----------------

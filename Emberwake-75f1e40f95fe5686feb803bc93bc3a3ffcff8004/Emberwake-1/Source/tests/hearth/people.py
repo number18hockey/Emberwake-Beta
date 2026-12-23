@@ -10,10 +10,12 @@
 #   - a building with no hands is marked UNWORKED on the board and on the stores page (kept plain, 63-calm.js: not
 #     over it out in the world); a trade that feeds the
 #     town with nobody at it is a red line
+#   - the pointer on somebody's row: a line says what they are like, and how content they are and why (their name and
+#     what they are doing stand on the row already)
 #   - the eye follows one of the town until the warden walks off; what the board keeps comes back from a save
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'helpers'))
-from hearth import Town
+from hearth import Town, TIP
 
 DRAWN = """(() => { if (!window.__dt) { window.__dt = drawText; window.__ts = textS; drawText = function (c, s, ...a) { if (window.__on) window.__got.push(String(s)); return window.__dt.call(this, c, s, ...a); }; textS = function (c, s, ...a) { if (window.__on) window.__got.push(String(s)); return window.__ts.call(this, c, s, ...a); }; } window.__got = []; window.__on = 1; render(1); render(1); window.__on = 0; return window.__got; })()"""
 JOBS = "(() => { const o = {}; for (const f of HS.folk) o[f.n] = (f.job || '') + (f.draft ? '+draft' : '') + (f.free ? '+free' : ''); return o; })()"
@@ -63,6 +65,13 @@ seen = t.js(DRAWN)
 t.check('every yard is a row with its hands, and the empty place at the field is a row of its own', 'FIELD' in seen and 'BLOOMERY' in seen and any(s.startswith('an open place') for s in seen), [s for s in seen if 'open place' in s or 'of 2' in s][:6])
 t.check('each person is a row with MOVE, FREE, DRAFT and an eye', all(tag('btn:job %s %s' % (k, smith)) for k in ['move', 'free', 'draft', 'follow']), [q[0] for q in t.tags() if smith in q[0]])
 t.shot('hearth_people_board.png')
+q = tag('btn:job move ' + smith); t.pg.mouse.move(q[1] - 90, q[2]); t.look(); tip = ' '.join(t.js(TIP))
+is_, mood, no_bed = t.js("(() => { const f = HS.folk.find(f => f.n === '%s'); return [hTraitOf(f), HMOOD[hMoodOf(f)], !f.home]; })()" % smith)
+t.check('the pointer on a person: what they are like, and how content they are', tip.startswith('%s by nature, and %s: ' % (is_, mood)) and smith not in tip, tip)
+WHY = "(() => { const f = HS.folk.find(f => f.n === '%s'), C = BALANCE_CONFIG.village.comfort, was = [f.home, hComfort]; hComfort = () => %s; const s = hFolkTip(f).find(l => l[3])[0]; hComfort = was[1]; return s; })()"
+sad = t.js(WHY % (smith, "[-.5, [['a well near', .2], ['the noise of a yard', -.5], ['a grumbler at the table', -.2]]]")); glad = t.js(WHY % (smith, "[.6, [['the noise of a yard', -.3], ['a well near', .2], ['the tavern near', .7]]]"))
+t.check('and why: what weighs most for it (DEBUG: a home made poor, then a good one)', sad.endswith(' by nature, and glum: the noise of a yard') and glad.endswith(': the tavern near'), [sad, glad])
+t.pg.mouse.move(640, 700)
 
 # the smith to the field: MOVE, then the field on the row that opens under them
 press('btn:job move ' + smith)

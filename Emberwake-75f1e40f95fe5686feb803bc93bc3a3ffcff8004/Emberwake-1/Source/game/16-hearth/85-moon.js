@@ -6,13 +6,12 @@
 //                and sooner if the field stands empty (lull); after the last, stragglers until it sets. Each howl splits:
 //                some for the hearth (they tear at its fire), some for the houses (their blows tear one down a level),
 //                some for the store (each blow spoils goods), and a bog wraith that makes straight for the fire and puts it
-//                out if it is let stand there ('A wraith is at the fire!', and an arrow to it). The last howl brings the
+//                out if it is let stand there (a small red mark over it, and the corner map's '!': 78-twists.js). The last howl brings the
 //                hollow warden, a champion with a boss bar. How many: by the fire, and by what the town can hold (soldiers
 //                fit to fight, towers, the wall)
 //  HOW IT WENT   what the dark took of the fire, the roofs it tore down, the champion fallen or not: the reward says it
-//  THE WARNING   the evening before, 'Tomorrow night the moon rises red' (the feed, and the HUD); on its day the HUD says
-//                when it rises; while it is up, how far through the night it is (where the raids' strip stands:
-//                63-director.js hQuietHud)
+//  THE WARNING   the evening before, 'Tomorrow night the moon rises red' (the chronicle), and from then until it sets a red
+//                moon in the place of the day's sun on the top bar, which says when if pointed at
 //  THE SCHEDULE  a rift's opening keeps the wardens at home for half a day (BALANCE_CONFIG.raid.riftQuiet, 63-director.js
 //                hRaidWhy), and the war table's 'next' line says when the next raid could come, and the moon, and the rift
 //  The night's state (HMOON) is not kept in the save: a moon loaded in the middle of its night takes it up from the clock.

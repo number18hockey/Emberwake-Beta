@@ -13,7 +13,7 @@
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 import hearth
-from hearth import Town, WALK
+from hearth import Town, WALK, OWN_LAND
 from where import HEARTH_URL
 
 t = Town()
@@ -57,6 +57,7 @@ def waits(word, drawn):
 
 
 # ---------------- THIS WORLD, at the start ----------------
+t.js(OWN_LAND)
 T = t.js("(() => { const T = hTraitLines(); return T && { names: WT_KEYS.map(k => TRAITS[k].n), line: T.names }; })()")
 t.check('this world has traits to tell of', bool(T) and len(T['names']) >= 1, T)
 t.js("HS.trSaid = 0; HS.trCard = 0; SAID.length = 0; 0")
@@ -174,8 +175,9 @@ dg = t.until("HWD.danger", 120, 1)
 outs = []
 for nm in ('btn:stock wood', 'btn:stock people', 'btn:stock silver', 'btn:stock renown'):
     outs.append([nm, press(nm), t.js("UI.open")])
-pops = t.js("TOWN.pops.filter(p => p.text === 'not now: foes near').length")
+pops = t.js("TOWN.pops.filter(p => p.text === 'not now: foes near').length"); seen = t.js("HWORN.cur && HWORN.cur.id === 'why' ? HWORN.cur.words : ''")
 t.check('a foe near: the numbers open no book over the fight (wood, people, silver, renown), and say why, once', dg and all(o[1] and o[2] is None for o in outs) and pops == 1, [dg, outs, pops])
+t.check('and it can be read, faint, over the warden (97-worn.js)', seen == 'not now: foes near', seen)
 t.js("FOE.hp = 0; FOE.dead = true; FOE.gone = true; 0")
 # (and the town stands down: while its bell is still up, nobody comes up the road, 57-visitors.js hEvTick)
 t.check('(the foe gone, the danger passes, and the town stands down)', t.until("!HWD.danger && !HDEF.on && !hRaidOn()", 6000, 10), t.js("[HWD.danger, HDEF.on, hRaidOn()]"))

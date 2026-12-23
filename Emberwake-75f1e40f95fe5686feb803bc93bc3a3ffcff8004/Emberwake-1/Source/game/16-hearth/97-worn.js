@@ -3,7 +3,8 @@
 //  Somebody kept this road before you. The cold hearthstone, the ruins along the old street, the brazier past the
 //  field, the watchtower, the fallen forge, the woodsman's block, the unlit waystones, a wagon left on the verge and
 //  the milestones of the old road each carry a few words of them: cut in a stone, scratched on a wall, or only the way
-//  a thing was left lying.
+//  a thing was left lying. (The boards of the waymarks are read in the same way, where a trail leads: 79-trails.js; and
+//  the markers in the burial ground, whose each is: 67-fallen.js.)
 //  They are never told. No banner, no toast, no line of news, no page, no key and nothing kept: a warden who stops by
 //  an old thing for a moment, with nothing else going on, sees its words come up faintly over it, and go again. Walk
 //  past and there is nothing; walk away and come back, and they are there once more. Never two in a breath, never over
@@ -136,6 +137,8 @@ function hWornNear(u) {
     const sc = hWornHash(m.id) % B.scratch === 0 ? '. ' + hWornWords('scratch', m.id) : '';
     put(m.id, m.x, m.y, 12, B.reach, 'mile ' + HWORN_ROMAN[m.n] + ', counted from the hearth' + sc);
   }
+  if (S.fallen && S.fallen.length) S.fallen.slice(0, 30).forEach((f, i) => { const g = hGraveAt(i); if (abs(g[0] - u.x) < 40 && abs(g[1] - u.y) < 40) put('grave:' + i, g[0], g[1], 8, B.reach, hGraveWords(f)); });
+  (C.wmarks || []).forEach((b, i) => { if (abs(b[1] - u.x) < 60 && abs(b[0] - u.y) < 60 && !hUnderLot(b[1], b[0])) put('wmark:' + i, b[1], b[0], 14, B.reach, 'to ' + hNameList(hTrailTo(i))); });
   return out;
 }
 // nothing else is going on: no fight, no raid, nothing in hand, no book, card, banner or question, E not held on anything
@@ -160,7 +163,7 @@ function hWhyHeard(text) { if (HWORN.ear && !HWORN.ear.words) HWORN.ear.words = 
 function hWhyShort(s) { const L = s.match(/[^.!?]+[.!?]*\s*/g) || []; let o = ''; for (const q of L) { o += q; if (o.length >= BALANCE_CONFIG.worn.whyLen) break; } return o.trim(); }
 function hWhyShow(words, N) {
   const u = HU.cmd, W = HWORN, Q = W.cur; if (!words || !u || !HS) return; if (Q && Q.id !== 'why' && Q.id !== 'says' && !Q.gone) W.read = Q.id;   // (an old thing's words give way to it, and do not start again under it)
-  const at = N ? { x: N.x, y: N.y, h: N.h || 22 } : { x: u.x, y: u.y, h: 27, me: 1 }; if (!Q || Q.id !== 'why' || Q.words !== words) W.a = 0;   // (pressed again: the same words simply stay)
+  const at = N ? { x: N.x, y: N.y, h: N.h || 22, far: N.far } : { x: u.x, y: u.y, h: 27, me: 1 }; if (!Q || Q.id !== 'why' || Q.words !== words) W.a = 0;   // (pressed again: the same words simply stay)
   W.cur = Object.assign(at, { id: 'why', d: 0, words }); W.t = 0;
 }
 
@@ -168,7 +171,7 @@ function hWhyShow(words, N) {
 function hWornTick() {
   const u = HU.cmd, W = HWORN, B = BALANCE_CONFIG.worn; if (!HS || !u || !HC.k) return;
   const P = W.cur && W.cur.who, no = !!W.cur && W.cur.id === 'why'; if (no) {   // (why a press came to nothing: a moment, or until the warden has left it)
-    if (W.cur.me) { W.cur.x = u.x; W.cur.y = u.y; } if (W.t > B.why || hypot(W.cur.x - u.x, W.cur.y - u.y) > B.whyAway) W.cur.gone = 1;
+    if (W.cur.me) { W.cur.x = u.x; W.cur.y = u.y; } if (W.t > B.why || !W.cur.far && hypot(W.cur.x - u.x, W.cur.y - u.y) > B.whyAway) W.cur.gone = 1;   // (far: a building pressed on from across the street)
   } else if (P) {   // (someone speaking: until they have said it, or are out of hearing, or a fight comes)
     W.cur.x = P.x; W.cur.y = P.y; if (W.t > B.say || P.out || P.in || HWD.danger || hypot(P.x - u.x, P.y - u.y) > B.hear) W.cur.gone = 1;
   } else if (HU.t % 6 === 0) {
@@ -184,13 +187,14 @@ function hWornTick() {
 }
 
 // ---------------- drawn (14-view.js hOverDraw: over the world, once the night has been laid on it) ----------------
-// faint, in the colour of old paper, over the thing; under it where there is no room over it
+// faint, in the colour of old paper, over the thing; under it where there is no room over it. From far up (the view
+// wheeled out) they are set larger over the ground (k), and stand as large on the screen as they would from near by
 function hWornDraw(c) {
-  const W = HWORN, Q = W.cur, B = BALANCE_CONFIG.worn; HWORN.at = null; if (!Q || W.a <= .01 || (TOWN.z || 2) < B.zoom || TOWN.cmdv || UI.open) return;
-  const L = wrapText(Q.words, B.wrap), h = L.length * 9, w = max(...L.map(l => textW(l))), u = HU.cmd;
+  const W = HWORN, Q = W.cur, B = BALANCE_CONFIG.worn; HWORN.at = null; if (!Q || W.a <= .01 || TOWN.cmdv || UI.open) return;
+  const z = TOWN.z || 2, k = z < B.zoom ? ceil(B.zoom / z) : 1, L = wrapText(Q.words, B.wrap), h = L.length * 9 * k, w = max(...L.map(l => textW(l))) * k, u = HU.cmd;
   let y = Q.y - Q.h - 6 - h; if (u && abs(u.x - Q.x) < w / 2 + 8 && u.y - 30 < y + h && u.y > y) y = u.y - 33 - h;   // (never across the warden's own head: over it)
-  const top = TOWN.vt + 34 * VS.ui / (TOWN.z || 2); if (y < top) y = Q.y + 6;   // (no room over it, under the top bar: under the thing)
+  const top = TOWN.vt + 34 * VS.ui / z; if (y < top) y = Q.y + 6;   // (no room over it, under the top bar: under the thing)
   const x = clamp(Q.x, TOWN.vl + w / 2 + 6, TOWN.vl + TOWN.vw - w / 2 - 6);
-  c.globalAlpha = W.a * .88; L.forEach((l, i) => textC(c, l, round(x), round(y + i * 9), '#cfc4a4', 1, textO)); c.globalAlpha = 1;
+  c.save(); c.globalAlpha = W.a * .88; if (k > 1) { c.translate(round(x), round(y)); c.scale(k, k); } L.forEach((l, i) => textC(c, l, k > 1 ? 0 : round(x), k > 1 ? i * 9 : round(y + i * 9), '#cfc4a4', 1, textO)); c.restore();
   HWORN.at = [round(x - w / 2), round(y), w, h];
 }

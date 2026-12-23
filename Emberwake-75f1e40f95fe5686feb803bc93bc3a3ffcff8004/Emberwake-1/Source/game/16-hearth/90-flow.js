@@ -218,7 +218,7 @@ function hAwayTick() {
 function hCapNext() {
   const S = HS, D = HB.store; let best = null;
   for (const k in S.lots) { const L = S.lots[k]; if (L.k !== 'store' || L.lv < 1 || L.up || L.lv >= D.lv.length) continue; const N = D.lv[L.lv]; if ((N.fire || 0) > S.fire) continue; const more = N.cap - D.lv[L.lv - 1].cap; if (!best || more > best.more) best = { s: 'raise the ' + D.lv[L.lv - 1].n.toLowerCase() + ' to a ' + N.n.toLowerCase() + ' (+' + more + ')', more }; }
-  return best ? best.s : 'build another ' + D.lv[0].n.toLowerCase() + ' (+' + D.lv[0].cap + ')';
+  return best ? best.s : 'build ' + (hHas('store') ? 'another ' : 'a ') + D.lv[0].n.toLowerCase() + ' (+' + D.lv[0].cap + ')';
 }
 
 // what is said and watched of the store is this world's: a new world, or another loaded, starts with none of it (21-economy.js hEconBlank)
@@ -232,16 +232,22 @@ function hFlowTick() {
 
 // ---------------- what the stores say ----------------
 // a stock's tooltip (the top bar and the stores page): how much of how much, each part of the day's flow, the net, when
-// it runs out and what would mend it, where it comes from, and where more room comes from when the store is full
+// it runs out and what would mend it, where it comes from, and where more room comes from when the store is full. Of all
+// that one line is shown (20-ui.js hTipDraw): its name and how much of how much; or, while its number on the bar is red, why
 function hStockTip(r, n, cap, RO) {
   const F = hFlow(r), d = round(F.net), mob = mobileDevice, L = [[r.toUpperCase() + '  ' + n + ' of ' + cap, HRES_COL[r], HICON[r]]];
   if (F.parts.length) { for (const p of F.parts.slice().sort((a, b) => abs(b[1]) - abs(a[1])).slice(0, 5)) L.push([(p[1] > 0 ? '+' : '-') + round(abs(p[1])) + '  ' + p[0], p[1] > 0 ? HUI.good : HUI.bad]); L.push(['net ' + (d > 0 ? '+' : '') + d + ' a day, as things stand', d < 0 ? HUI.bad : HUI.dim]); }
   else L.push(['nothing comes in by itself yet', HUI.dim]);
-  if (RO) { L.push([RO.out ? 'the store is out of it' : 'runs out ' + RO.when, HUI.bad]); L.push(['help: ' + RO.fix, HUI.ember]); }
-  L.push(['from: ' + HRES_INFO[r].from, HUI.paper]); L.push([n >= cap ? 'the store is full: ' + hCapNext() : 'for: ' + HRES_INFO[r].use, n >= cap ? HUI.bad : HUI.mute]);
+  if (RO) L.push([hRunsWords(r, RO) + ': ' + RO.fix.split(', ')[0] + ' would help', HUI.bad, null, 1]);
+  L.push(['from: ' + HRES_INFO[r].from, HUI.paper]); L.push(n >= cap ? ['the store is full: ' + hCapNext(), HUI.bad, null, 1] : ['for: ' + HRES_INFO[r].use, HUI.mute]);
   L.push([(mob ? 'touch' : 'click, or ' + hKeyLetter('town')) + ': the stores', HUI.mute]); return L;
 }
-// the fire's tooltip, on the world: its three traits, and what any of them does here
-function hTraitTip() { const T = hTraitLines(); if (!T) return []; return [['this land: ' + T.names.toLowerCase(), '#8ff5e6'], ...WT_KEYS.filter(k => HTRAIT_HERE[k]).map(k => [TRAITS[k].n.toLowerCase() + ': ' + HTRAIT_HERE[k] + (hTraitDoes(k) ? ' (' + hTraitDoes(k) + ')' : ''), HUI.dim])]; }
+// the fire's tooltip, on the world: its three traits, and what any of them does here. on: the one whose name is pointed
+// at, whose line is then the one that is shown
+function hTraitTip(on) { const T = hTraitLines(); if (!T) return []; return [['this land: ' + T.names.toLowerCase(), '#8ff5e6'], ...WT_KEYS.filter(k => HTRAIT_HERE[k]).map(k => [TRAITS[k].n.toLowerCase() + ': ' + HTRAIT_HERE[k] + (hTraitDoes(k) ? ' (' + hTraitDoes(k) + ')' : ''), k === on ? '#8ff5e6' : HUI.dim, null, k === on ? 1 : 0])]; }
+// the three names on as many lines as they take, none broken over two: for each line its words, and where each name begins
+function hTraitRows(w) {
+  const L = []; WT_KEYS.forEach((k, i) => { const s = TRAITS[k].n.toLowerCase() + (i < WT_KEYS.length - 1 ? ',' : ''), q = L[L.length - 1], t = q ? q.s + ' ' + s : s; if (q && textW(t) <= w) { q.at.push([k, textW(q.s + ' '), textW(s)]); q.s = t; } else L.push({ s, at: [[k, 0, textW(s)]] }); }); return L;
+}
 // (a price row is drawn many times a picture: what is spare is worked out once a tick)
 function hWoodSpareNow() { if (HEC.spareT !== TOWN.t) { HEC.spareT = TOWN.t; HEC.spare = hWoodSpare(); } return HEC.spare; }

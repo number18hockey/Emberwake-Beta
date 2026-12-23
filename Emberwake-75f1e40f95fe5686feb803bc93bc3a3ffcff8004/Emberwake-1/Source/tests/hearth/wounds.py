@@ -70,6 +70,8 @@ t.check('won, the wound stays as it was: a minute or two from the end of the rai
 t.step(300)
 w2 = t.js(SQ3 + ".map(a => a.w)")
 t.check('with the raid over, their time runs again', all(298 <= a - b <= 302 for a, b in zip(w1, w2)), [w1, w2])
+want = t.js(SQ3 + ".map(a => 'abed ' + hClock(a.w))"); t.js("hLedger('army', 'soldiers')"); words = t.js(SEEN); t.shot('hearth_wounds_roll.png'); t.js("closeUI()")
+t.check("the soldiers' roll says how long each of them lies abed", len(want) == 2 and all(s in words for s in want), [want, [s for s in words if 'abed' in s or 'wounded' in s]])
 t.check('and still nobody of squad III stands until it is out', t.js(SQ3 + ".every(a => !a.u && a.w > 0)"), t.js(SQ3 + ".map(a => [a.w, !!a.u])"))
 
 # ---------------- a raid lost: the longer wound ----------------

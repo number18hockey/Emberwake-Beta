@@ -169,6 +169,8 @@ t.check('SUE FOR PEACE, clicked: the book closes, and their terms are put to you
 click('btn:NOT NOW')
 eb = t.js("""(() => { TOWN.report = null; TOWN.repq = []; hTies().env[0].left = 1; tick(); const Rp = TOWN.report; return { title: Rp && Rp.title, lines: Rp ? Rp.lines.map(l => l[0]) : [], seen: !!HS.seen[REG0] }; })()""")
 t.check('your envoy home: a short card of what they said, and what changed', eb['title'] == 'YOUR ENVOY IS BACK FROM ' + rv['hold'].upper() and eb['lines'][0].startswith('They said: "') and eb['lines'][1].startswith('What changed: ') and 'on your war table now' in eb['lines'][1] and eb['seen'], eb)
+log = t.js("TOWN.log.slice(0, 6).map(e => e.text)"); said = (eb['lines'] or [''])[0][len('They said: "'):-1]
+t.check('and the chronicle keeps it, for whoever has no cards come up: what they said, and what changed', any(l.startswith('Your envoy is back from ' + rv['hold'] + '. ') and said in l and 'on your war table now' in l for l in log), log[:3])
 t.step(40); t.shot('hearth_envoys_back.png')
 
 # ---------------- the Houses take sides ----------------

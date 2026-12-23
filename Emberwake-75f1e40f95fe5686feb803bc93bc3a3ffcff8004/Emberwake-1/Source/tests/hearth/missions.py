@@ -6,7 +6,7 @@
 # fight won is a banner with what was brought home; and two squads together are "Squads II and III" wherever named.
 import os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
-from hearth import Town
+from hearth import TIP, Town
 
 GAME = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'game')
 # (every string drawn in a frame: drawText is wrapped once, and the frame drawn twice)
@@ -83,12 +83,22 @@ rc = [q for q in t.tags() if q[0] == 'btn:RECALL']
 if rc:
     t.pg.mouse.move(rc[-1][1] - 60, rc[-1][2]); t.js("render(1); render(1)")
 tip = t.js("(TOWN.tip || []).map(l => l[0])")
+said = ' '.join(t.js(TIP)) if rc else ''
+t.check('of that, what is read is the chance they went at, and when they are home', m['word'] in said and 'home in about ' in said, said)
 t.check('on the road, the pointer over the party says who went and the chance they went at', bool(rc) and any(('weighed as they went: ' + m['word']) in l for l in tip) and any(m['who'][0] in l for l in tip), [bool(rc), tip])
 t.shot('hearth_missions_road.png')
 t.key('KeyM'); t.step(1)
 r = t.js("""((id) => { const M = HS.missions.find(q => q.id === id); M.t = M.t0 + M.tw - 1; tick(); tick(); const res = M.res; const rep = HOME(M); return { lines: res.lines.map(l => l[0]), win: res.win, rep: rep && rep.title, rl: rep ? rep.lines.length : 0 }; })(%d)""" % m['id'])
 t.check('they get there, and the word home tells what happened, in two lines or more, and the chance they went in at', len(r['lines']) >= 3 and any('(60%)' in l and l.startswith('Weighed as they went in') for l in r['lines']) and any(n in ' '.join(r['lines']) for n in m['who']), r)
 t.check('home: the telling at the gate', bool(r['rep']) and 'HOME' in r['rep'] and r['rl'] >= 3, r)
+log = t.js("TOWN.log.slice(0, 5).map(e => e.text)")
+tale = [l for l in r['lines'][1:] if not l.startswith('Weighed')]
+t.check('and the chronicle keeps it, for whoever has no cards come up: who went, and how it went', len(tale) >= 2 and any(' home from ' in q and all(l in q for l in tale) for q in log), [tale, log[:3]])
+# (one of them does not come home: nothing else says so, the card aside)
+d = t.js("""(() => { MEND(); const S = HS, s = HC.sites.find(q => q.kind === 'camp' && hSiteHeld(q).length >= 2 && hMissionKinds(q, HC.regs[q.reg]).includes('raid')); if (!s) return null; if (HSITE.live[s.id]) hSiteDespawn(s);
+  const M = SEND('raid', s, HC.regs[s.reg], FIT()); if (!M) return { why: hMissionWhy('raid', s, HC.regs[s.reg], FIT()) }; const a0 = S.army.slice(), f0 = S.fallen.slice(), L0 = hLandOf(s), was = JSON.stringify(L0), res = RES(M, [.01, .001, .001, .99]); HOME(M);
+  const o = { lost: res.lost.slice(), log: TOWN.log.slice(0, 5).map(e => e.text), imp: S.imp.slice(0, 5).map(e => e.text) }; S.army.length = 0; S.army.push(...a0); for (const a of a0) a.aw = 0; S.fallen.length = 0; S.fallen.push(...f0); for (const k in L0) delete L0[k]; Object.assign(L0, JSON.parse(was)); return o; })()""")
+t.check('and one who does not come home is named in it, and among the important lines', bool(d) and len(d.get('lost', [])) == 1 and any((d['lost'][0] + ' did not come home') in q for q in d['log']) and any((d['lost'][0] + ' did not come home') in q for q in d['imp']), d)
 
 # ---------------- a hunt thrown back, and what it cost the den ----------------
 t.js("MEND(); closeUI()")

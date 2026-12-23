@@ -209,7 +209,7 @@ function hNearPick(C) {
 }
 function hInteract() {
   const N = HWD.near; if (!N) return; if (!N.hold) { HWD.act = null; hWhyTry(N.act, N); hNearScan(); return; }
-  if (!HWD.act) HWD.act = { n: N.ref, t: 0, of: N.hold, press: N.press || null, hits: 0, tough: N.tough || 0, hand: N.hand || null };   // (press: what a short press does instead, when the key comes up early. hits: a hold that bears a blow, 49-wayside.js)
+  if (!HWD.act) HWD.act = { n: N.ref, t: 0, by: 1, of: N.hold, press: N.press || null, hits: 0, tough: N.tough || 0, hand: N.hand || null };   // (press: what a short press does instead, when the key comes up early. hits: a hold that bears a blow, 49-wayside.js)
 }
 // a press on the world itself (the interface has had its turn first)
 function hWorldClick(btn) {
@@ -222,7 +222,7 @@ function hWorldClick(btn) {
   if (TOWN.sel && !HWD.danger) { TOWN.sel = null; TOWN.razeAsk = null; sfx('ui'); return; }
   // (8.8: a press on a building while foes are near chooses nothing, and is a blow as ever: it is said why, once while they
   // are, over the building; not for a press on someone standing before it. The view lets it go when they are gone: 14-view.js)
-  if (HWD.danger && !TOWN.pickSaid && !TOWN.overUi && !TOWN.hoverUnit && hJobOnLand(u)) { const k = hPlanAt(TOWN.mx, TOWN.my); if (k) { TOWN.pickSaid = 1; hPopAt(TOWN.mx, hLotRect(k)[1] + 6, 'not now: foes near', HUI.bad); } }
+  if (HWD.danger && !TOWN.pickSaid && !TOWN.overUi && !TOWN.hoverUnit && hJobOnLand(u)) { const k = hPlanAt(TOWN.mx, TOWN.my); if (k) { const r = hLotRect(k); TOWN.pickSaid = 1; hPopAt(TOWN.mx, r[1] + 6, 'not now: foes near', HUI.bad); hWhyShow('not now: foes near', { x: r[0] + r[2] / 2, y: r[1] + r[3], h: r[3], far: 1 }); } }
   if (mobileDevice) { const f = TOWN.hoverFolk; if (canBuild && f && hypot(f.x - u.x, f.y - u.y) < 60) hFolkTalk(f); return; }   // (under a thumb the buttons strike: a finger on the world chooses)
   mouse.l = true; mouse.lp = true;
 }
@@ -245,7 +245,7 @@ function hWardenTick() {
   const canInteract = canBuild || canGather && !!HWD.near?.gather;
   if (canInteract && free && (pressed[HKEY.use] || pressed.KeyF)) hInteract();
   if (!canInteract) HWD.act = null;
-  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n || !(canBuild || canGather && HWD.near.gather)) { if (!E && free && A.press && A.t < 12 && u.st === 'idle') hWhyTry(A.press, HWD.near); else if (!E && free && !A.press && A.t < A.of && u.st === 'idle') hHoldHint(); HWD.act = null; } else if (++A.t >= A.of) { const again = hWhyTry(HWD.near.held || HWD.near.act, HWD.near); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
+  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n || !(canBuild || canGather && HWD.near.gather)) { if (!E && free && A.press && A.t < 12 && u.st === 'idle') hWhyTry(A.press, HWD.near); else if (!E && free && !A.press && A.t < A.of && u.st === 'idle') hHoldHint(A); HWD.act = null; } else if (++A.t >= A.of) { const again = hWhyTry(HWD.near.held || HWD.near.act, HWD.near); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
   // home: what is on your back goes into the store when you come by the fire or a store's door (6.7: putT, and for a
   // moment E at the hearth opens its card and nothing more: 69-first-hour.js hHearthNear)
   if (home && canGather && hPackN() && HU.t - HWD.bankT > 90) { const d = hStoreDoor(u.x); if (hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < BALANCE_CONFIG.gather.drop || hypot(u.x - d[0], u.y - d[1]) < BALANCE_CONFIG.gather.door) { HWD.bankT = HU.t; if (hBank(false)) { HWD.putT = HU.t; hNearScan(); } } }

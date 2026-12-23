@@ -161,7 +161,7 @@ if 'wild' in PARTS:
         seen = g.evaluate("ids => ids.filter(i => HCO.pups.has(i)).length", ids)
         w.check("... and the friend sees them all", n > 0 and seen == n, [seen, n])
     # ---- the beasts that rise round a warden rise once, in the one game
-    g.evaluate("HBESTS.t = 0; hCmdGear(); HU.cmd.maxhp = HU.cmd.hp = 90000; 0")
+    g.evaluate("HBESTS.t = 0; hCmdGear(); HU.cmd.maxhp = HU.cmd.hp = 90000; HU.cmd.inv = 1e9; 0")   # (nothing out there brings them down)
     h.evaluate("G.clock = .9; 0")
     w.run(400, 20)
     mineonly = g.evaluate("HU.list.filter(u => !u.pup && u !== HU.cmd && !u.gone).map(u => u.name || u.kind)")
@@ -182,6 +182,14 @@ if 'wild' in PARTS:
         n = [q.evaluate("k => HS.witch.bag[k] | 0", r['r']) for q in (h, g)]
         w.check("what a friend's kill leaves goes into the satchel, once, " + say, n == [r['n'] + 1, r['n'] + 1] and (r['d'] > 420) == (off > 1e6), [r, n])
         w.check("... and it is counted among the town's deeds, once", h.evaluate("HS.craft.did.foe | 0") == r['f'] + 1, [r['f'], h.evaluate("HS.craft.did.foe | 0")])
+    # (playing alone, what falls as you go down yourself is yours all the same. So it is here, with nobody else near enough to pick it up)
+    h.evaluate("(() => { const u = HU.cmd; u.x = u.px = hMid(); u.y = u.py = 200; return 1; })()")
+    g.evaluate("HU.cmd.inv = 0; hCmdFall(HU.cmd, null); 0"); w.run(20)
+    r = h.evaluate("""(() => { const cu = hCoPeers()[0].cu, k = Object.keys(HDROP).find(k => HBEST[k] && !HBOSS[k] && HREAG[HDROP[k][0][0]] && !hReagDead(HDROP[k][0][0])); HDROP[k] = [[HDROP[k][0][0], 1, 1]];
+      const L = []; hWildBand('wolf', 1, cu.x + 60, cu.y, 1, { noRun: 1 }, L); const u = L[0], n = HS.witch.bag[HDROP[k][0][0]] | 0; u.bk = k; u.pk = k; hHit(cu, u, 9999, { kit: HKIT.sword }); return { st: cu.st, k, r: HDROP[k][0][0], n, dead: u.dead, d: hypot(cu.x - HU.cmd.x, cu.y - HU.cmd.y) }; })()""")
+    w.run(30)
+    n = [q.evaluate("k => HS.witch.bag[k] | 0", r['r']) for q in (h, g)]
+    w.check("what falls to a friend as they go down is not lost, with the host far off", r['st'] == 'down' and r['dead'] and r['d'] > 420 and n == [r['n'] + 1, r['n'] + 1], [r, n])
     over(w)
 
 if 'road' in PARTS:

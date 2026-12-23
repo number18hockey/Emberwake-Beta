@@ -3,8 +3,8 @@
 #   in turn (the greyed ones too): its tip never lies over the pointer or the thing pointed at, nor over any button or row
 #   in another column (the next column is being read), nor over the row under it in its own (read next); BUILD opens with no
 #   tip left from where the pointer happened to rest; the hearth's SALVE tip leaves its RAISE row clear;
-# - no line of any tip is written twice, and a tip is its name alone, or for something greyed the one line of why not (the
-#   drill yard's TRAIN buttons, whose names are on them: 20-ui.js hTipDraw; tests/hearth/plain.py);
+# - no line of any tip is written twice, and a tip is its name alone; or, where the name can be read already, the one line of
+#   why not (the drill yard's TRAIN buttons) or of what it is for (a row of BUILD: 20-ui.js hTipDraw; tests/hearth/plain.py);
 # - a tip is gone once the pointer has left the page;
 # - a building in hand: its NOT HERE / PUT IT HERE stands clear of the warden and of the hearth's E;
 # - with the order wheel up (Q held) and with the ledger open, the pointer on a building out in the world brings up no

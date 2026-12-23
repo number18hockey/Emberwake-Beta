@@ -1,14 +1,15 @@
 # Together, the living town (16-hearth/99-alive.js): a friend's page shows the same town the host's does. Its weather and
 # what the weather does, the water and who is in it, the grass underfoot, the street with its children, stalls, lamps,
 # beasts and visitors, the bell, the town at its work, and the moments a building or the fire goes up; and the small life
-# that is each page's own (97-small.js). Two pages joined by a wire worked by hand (helpers/wire.py).
+# that is each page's own (97-small.js); and what wants a warden in a raid, marked for a friend as well. Two pages joined by a wire worked by hand (helpers/wire.py).
 #
-# In parts, all of them by default: python3 tests/hearth/together6.py sky water street lamps bell work moments grass small
+# In parts, all of them by default: python3 tests/hearth/together6.py sky water street lamps bell work moments grass small taken
 import sys
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from wire import Wire
+from hearth import TIP, TROUBLE
 
-PARTS = sys.argv[1:] or ['sky', 'water', 'street', 'lamps', 'bell', 'work', 'moments', 'grass', 'small']
+PARTS = sys.argv[1:] or ['sky', 'water', 'street', 'lamps', 'bell', 'work', 'moments', 'grass', 'small', 'taken']
 bad = errs = 0
 
 
@@ -67,7 +68,8 @@ if 'sky' in PARTS:
     a, b = h.evaluate(SKY), g.evaluate(SKY)
     w.check('one weather passes into the next on both alike', a[0] == b[0] == 'fog' and abs(a[1] - b[1]) < .06, [a, b])
     # ---- the land is the same on both, and what it does to the sky: a thin mist at dawn stays thin on a friend's page
-    keys = [p.evaluate("WT_KEYS.join()") for p in (h, g)]
+    # (each page works its land's three names out from what it was told at the door. These towns lie in a plain land, so ask afresh)
+    keys = [p.evaluate("(() => { const on = [WT, WT_ON, WT_KEYS]; traitsInit(); const k = WT_KEYS.join(); [WT, WT_ON, WT_KEYS] = on; return k; })()") for p in (h, g)]
     h.evaluate("HWX.k = 'fog'; HWX.nk = ''; HWX.amt = .1; HWX.most = .4; HWX.t = 0; HWX.end = 1e9; 0"); w.run(420)
     a, b = h.evaluate(SKY), g.evaluate(SKY)
     w.check('the land\'s ways are the same on both pages, and a thin mist over the host\'s is as thin over a friend\'s', keys[0] == keys[1] and len(keys[0].split(',')) == 3 and a[0] == b[0] == 'fog' and abs(a[1] - .4) < .02 and abs(b[1] - .4) < .04, [keys, a, b])
@@ -303,6 +305,26 @@ if 'small' in PARTS:
     put(g, h.evaluate("hMid()") + 30, 200); w.run(20); before = g.evaluate("HTINY.b.filter(b => b.st === 'over').length")
     sd = h.evaluate("(() => { const R = hRaidStart('raid', 0, 6); for (const q of R.groups) q.wait = 1e6; hRaidHorn(R); G.banner = null; return R.side; })()"); w.run(20)
     n = g.evaluate("HTINY.b.filter(b => b.st === 'over').map(b => Math.sign(b.vx))"); w.check("as the host's horn sounds, crows cross a friend's sky too, away from the raid", before == 0 and len(n) >= 4 and -sd in n, [before, sd, n])
+    over(w)
+
+if 'taken' in PARTS:
+    # (a raid in the host's town, and a snatcher in it who has just picked one of the folk up, far from the friend)
+    w = Wire(setup=STREET); h, g = w.host, w.guest
+    h.evaluate(CALM); m = h.evaluate("hMid()"); put(h, m, 200); put(g, m - 60, 200); w.run(60)
+    who = h.evaluate("""(() => { const R = hRaidStart('assault', 0, 6); for (const q of R.groups) q.wait = 1e6; hRaidHorn(R); G.banner = null; const f = HS.folk.find(f => !f.in && !f.out) || HS.folk[0]; f.in = f.out = 0; f.x = f.px = hMid() + 500; f.y = f.py = 184;
+      const T = R.tw = { k: 'grab', st: 'seek', t: 0, n: 1, sd: 1, takers: [], ex: hGrabExit(R, 1) }, u = hRaider('thief', f.x, f.y, 3, HS.rivals[0].col, HS.rivals[0].str, R.tier, { raid: R, onDie: hGrabDie, name: 'x', nerve: 999, brain: () => { }, grab: T }); T.takers.push(u); R.units.push(u); hGrabTake(R, T, u, f); window.__u = u; return f.n; })()"""); w.run(40)
+    on = [p.evaluate("(() => { const q = hTroubleAt(); return q && [Math.round(q.at[0] - hMid()), Math.round(q.at[1]), q.t]; })()") for p in (h, g)]
+    w.check('one of the folk is carried off: a friend is told where, and who', on[0] and on[0] == on[1] and on[1][2] == who.upper() + ' IS CARRIED OFF', on)
+    q = g.evaluate(TROUBLE); ui = g.evaluate("VS.ui"); said = []
+    if q:
+        g.mouse.move(q[0][3] * ui, q[0][4] * ui); said = g.evaluate(TIP); g.mouse.move(640, 500)
+    w.check("... by the same small mark on the corner map, and what it is when it is pointed at", len(q) == 1 and q[0][0] > 0 and said[:1] == [who.upper() + ' IS CARRIED OFF'], [q, said])
+    put(g, m + 420, 200); w.run(30); s = [p.evaluate("HU.list.filter(u => u.slung).map(u => u.slung)") for p in (h, g)]
+    w.check('... and whoever it is is seen on the shoulder of the one who has them, on both pages', len(s[0]) == 1 and s[0] == s[1], s)
+    g.evaluate("render(1)"); w.shot(g, 'hearth_together_taken.png')
+    h.evaluate("hFell(__u, HU.cmd); 0"); w.run(60)
+    s = g.evaluate("[HU.list.filter(u => u.slung && hAlive(u)).length, hTroubleAt()]")
+    w.check('... until they are free: no mark, and nobody on a shoulder', s == [0, None] and not g.evaluate(TROUBLE), s)
     over(w)
 
 print('errors on the page: %d   checks that failed: %d' % (errs, bad))

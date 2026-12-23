@@ -6,7 +6,7 @@
 # save in the middle keeps the doused fire and the goal.
 import os, sys, json, re
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
-from hearth import Town
+from hearth import TROUBLE, Town
 
 t = Town()
 t.grow()
@@ -54,7 +54,7 @@ def sack(ri, where):
     PIN = "(() => { const c = HU.cmd; if (window.__pin) { c.x = c.px = __pin[0]; c.y = c.py = __pin[1]; } })()"
     t.js("window.__pin = %s" % ("null" if where == 'far' else "[HU.cmd.x, HU.cmd.y]"))
     # the hold, watched as it fills: the ring at the fire, the bar under the words, the arrow while away
-    seen = {'ring': 0, 'bar': 0, 'arrow': 0, 'pct': []}
+    seen = {'ring': 0, 'bar': 0, 'arrow': 0, 'pct': [], 'mark': 0}
     for k in range(400):
         for j in range(3): t.step(10); t.js(PIN)   # (the warden stays where they are: in the town, or far off)
         s = t.js("HS.raid ? [HS.raid.hold, HS.raid.sacked | 0] : null")
@@ -63,6 +63,8 @@ def sack(ri, where):
             got = t.js(TEXTS)
             a = [g for g in got if re.match(r'THE HEARTH \d+% THEIRS', g)]
             if a: seen['arrow'] += 1; seen['pct'].append(a[0])
+            m = t.js(TROUBLE); dx, dy = t.js("[(hMid() - HU.cmd.x) / 16, (HPLAN.fire - HU.cmd.y) / 16]")   # (from where the warden is now: one who falls out there wakes nearer home)
+            if len(m) == 1 and ((abs(m[0][0] - dx) <= 2.5 and abs(m[0][1] - dy) <= 2.5) or (m[0][2] <= 4 and m[0][0] * dx >= 0 and m[0][1] * dy >= -4)): seen['mark'] += 1
             seen['bar'] += t.js("(() => { let w = 0; const o = CanvasRenderingContext2D.prototype.fillRect; CanvasRenderingContext2D.prototype.fillRect = function (x, y, ww, h) { if (h >= 5 && h <= 8 && this.fillStyle && /ff6b6b|e2483b|ff3b2f/i.test(this.fillStyle)) w = Math.max(w, ww); return o.apply(this, arguments); }; try { hRaidHud(document.createElement('canvas').getContext('2d'), 30); } finally { CanvasRenderingContext2D.prototype.fillRect = o; } return w > 0 ? 1 : 0; })()")
             seen['ring'] += t.js("(() => { let n = 0; const o = CanvasRenderingContext2D.prototype.arc; CanvasRenderingContext2D.prototype.arc = function (x, y, r) { if (r >= 20 && r <= 34) n++; return o.apply(this, arguments); }; try { render(1); } finally { CanvasRenderingContext2D.prototype.arc = o; } return n > 0 ? 1 : 0; })()")
         if s[1]: break
@@ -82,6 +84,7 @@ t.check("the alerts come at 50% and at 80%, once each, wherever the warden is: a
 far, near = RUNS
 t.check("away from home, the alert says where the fire lies and how far; in the town, to drive them off it", any('The fire lies' in l and 'paces to the' in l for l in far['lines']) and 'home lies' in far['al'][0]['sub'] and 'drive them off it' in near['al'][0]['sub'] and not any('The fire lies' in l for l in near['lines']), [far['al'][0]['sub'], near['al'][0]['sub']])
 t.check("the hold can't be missed: a ring at the fire and a thick bar under the raid's count (no arrow away: kept plain)", all(R['seen']['ring'] > 0 and R['seen']['bar'] > 0 for R in RUNS) and far['seen']['arrow'] == 0, [R['seen'] for R in RUNS])
+t.check("and a small mark on the corner map says where: at the fire, or at the map's edge on its side", all(R['seen']['mark'] > 0 and R['seen']['mark'] >= R['seen']['bar'] for R in RUNS), [[R['seen']['mark'], R['seen']['bar']] for R in RUNS])
 def feet(card):
     for l in card or []:
         if l.startswith('abed') or 'abed:' in l: return l

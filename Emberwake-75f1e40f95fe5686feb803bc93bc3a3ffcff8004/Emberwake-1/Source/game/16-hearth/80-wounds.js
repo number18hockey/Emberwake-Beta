@@ -7,8 +7,8 @@
 //  them up before that (CALL THE WOUNDED, a question that waits for its answer): they stand up hurt, and one who
 //  falls again while still hurt is likelier to die of it. The strip says WOUNDED 1:40; the save keeps every timer.
 //  A soldier who drops lies DOWN for twenty seconds (a.dn) before it is settled: a big red cross beats over them,
-//  red rings go out from where they lie, a mark at the edge of the screen points the way while they are out of view,
-//  a call sounds, and the strip says HALE DOWN 0:14 in red. Their time stands still while the warden is by them,
+//  red rings go out from where they lie, a small cross on the corner map says where they are (or, at its edge, which
+//  way), a call sounds, and their pip on the strip beats red. Their time stands still while the warden is by them,
 //  and runs slower while several are down at once. The warden binds them from a little way off (E), guard up or
 //  not; with no foe at the fallen one's side one of their own drags them back out of the fight, and RALLY sends
 //  someone in for them whatever stands near.
@@ -114,6 +114,15 @@ function hDragBrain(u) {
   if (hypot(b.x - D.x, b.y - D.y) >= K.dist - 4 || D.t > K.dist / K.pace * 3) { done(true); return; }
   hWalkTo(u, tx, ty, K.pace); u.ang = D.a + PI; u.face = cos(D.a) > 0 ? -1 : 1;   // (backward, facing the one they drag)
   const bx = u.x - cos(D.a) * 7, by = u.y - sin(D.a) * 7; if (!hFree(bx, by, 3, 0)) { b.x = bx; b.y = by; }
+}
+// on the corner map: a small cross for each of yours who is down, beating, so the warden knows which way to run
+function hDownMini(c, P, x, y, w, h) {
+  if (!HU.cmd) return; const b = (G.time >> 3) & 1;
+  for (const u of HU.list) {
+    if (u.st !== 'down' || !u.a || u.dead || u.gone) continue; const [px, py] = hMiniAt(P, u.x, u.y, x, y, w, h);
+    c.fillStyle = b ? '#ffb0a6' : INK; c.fillRect(px - 3, py - 3, 7, 7); c.fillStyle = '#e2483b'; c.fillRect(px - 2, py - 2, 5, 5); c.fillStyle = '#fff'; c.fillRect(px, py - 1, 1, 3); c.fillRect(px - 1, py, 3, 1);
+    TOWN.miniM.push([px, py, u.a.n.toUpperCase() + ' IS DOWN', HUI.bad]);
+  }
 }
 // over the interface: a fallen soldier out of view is marked at the edge of the screen, toward them, with name and time
 function hDownHud(c, uw, uh) {

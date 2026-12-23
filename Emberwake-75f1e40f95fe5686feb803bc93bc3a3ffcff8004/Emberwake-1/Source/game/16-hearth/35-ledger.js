@@ -128,6 +128,18 @@ function hBuildInfo(kind) {
   const D = HB[kind]; let n = 0; for (const k in S.lots) if (S.lots[k].k === kind) n++;
   return { kind, n: D.lv[0].n, c: D.lv[0].c, s: hearthSprite(kind, 1, 0), d: D.d, have: n ? n + ' standing' : '', why: hKindWhy(kind), row: D.row, lv: D.lv.map(q => q.n), foot: hFoot(kind, 1, 0) };
 }
+// (what each is for, in a few words: the one line of the tip over its row in BUILD, whose name can be read already. No
+// figures and no how: those are found out by having one. tests/hearth/plain.py)
+const HB_FOR = {
+  keep: "the town's own hall: beds, and more room in the stores", house: 'beds: wanderers stay where there are some free', store: 'room to keep more of everything',
+  clear: 'mark trees to be felled, for the wood and the ground', lamp: 'light between the buildings after dark', brazier: 'a ring of new land, out past the edge', campfire: 'a fire out in the country, to rest and mend by',
+  farm: 'food, for two pairs of hands', mill: 'the fields give more, and the town eats less', well: 'every field gives more', lumber: 'its folk bring wood home', mason: 'its folk bring stone home', mine: 'its folk dig ore out from under the hill',
+  sawmill: 'planks out of wood; rams and ladders too, for a siege', forge: 'iron out of ore, and arms for you and the soldiers', stoneworks: 'squared blocks out of rough stone', market: 'trades what you have plenty of for what is short', lodge: 'more buildings go up at once, and sooner',
+  barracks: 'makes soldiers of folk with no trade', tower: 'an archer up high, who sees a raid sooner', gate: 'whoever comes down the road must break it first', kennel: 'pens for beasts brought home from the dens', range: 'arrows fly further, and strike harder', stables: 'horses: a party is out and home again sooner',
+  healer: 'the wounded are carried here, and most walk out again', tavern: 'word of a warm room brings wanderers', council: "where the town's best minds meet, and learn", apothecary: 'salves take less food, and mend more',
+  pave: 'feet go quicker on it, and homes like it at their door', flowers: 'the homes about it are the more comfortable', seat: 'somewhere to sit of an evening', paling: 'lengths go side by side, and feet go round', drywall: 'lengths go side by side, and feet go round',
+  waypost: 'points the way for those who come up the road', banner: "the town's own colours, on a pole", firebowl: 'light after dark, and somewhere warm to stand'
+};
 // the plots one kind could go on now: only a gate has them (across a road, at the lamp); everything else goes on the land
 function hPlaceKeys(kind) { return kind === 'gate' ? ['gw', 'ge'].filter(k => !hGateWhy(k === 'gw' ? -1 : 1)) : []; }
 const HLED_MORE = {}, HLED_GSHORT = { 'THE LONGHOUSE AND HOMES': 'HOMES', 'THE LAND': 'LAND', 'FOOD AND MATERIALS': 'FOOD', 'CRAFT AND TRADE': 'CRAFT', 'DEFENCE AND MILITARY': 'DEFENCE', 'TOWN LIFE': 'LIFE', 'MYSTICISM': 'MYSTIC', 'THE VILLAGE': 'VILLAGE', 'PLANS TO LEARN': 'PLANS' };
@@ -184,9 +196,10 @@ function hBuildRow(c, x, y, w, h, B, home) {
   const tag = B.goal ? 'your goal' : B.have, nw = w - 36 - (tag ? textW(tag) + 6 : 0) - (B.goal ? 10 : 0); let nx = x + 32; if (B.goal) { c.drawImage(HUI_IC.star, nx, y + 2); nx += 10; }
   textS(c, fitText(B.n, nw), nx, y + 2, B.goal || over ? HUI.gold : off ? HUI.dim : HUI.text);
   if (tag) drawText(c, tag, x + w - 4 - textW(tag), y + 2, B.goal ? HUI.gold : HUI.mute);
-  const tip0 = TOWN.tip; { let cx = x + 32; if (B.c) { c.globalAlpha = off ? .7 : 1; cx += hCostRow(c, B.c, cx, y + 11, false) + 6; c.globalAlpha = 1; }
-    const note = B.why || B.room; if (note) drawText(c, fitText(note, x + w - 4 - cx), cx, y + 11, B.why ? HUI.bad : '#ffb04a'); }
-  const tip = [[B.n, HUI.gold, HUI_IC.hammer], ...wrapText(B.d, 200).map(l => [l, HUI.paper])];
+  const tip0 = TOWN.tip; let cut = 0; { let cx = x + 32; if (B.c) { c.globalAlpha = off ? .7 : 1; cx += hCostRow(c, B.c, cx, y + 11, false) + 6; c.globalAlpha = 1; }
+    const note = B.why || B.room; if (note) { cut = textW(note) > x + w - 4 - cx; drawText(c, fitText(note, x + w - 4 - cx), cx, y + 11, B.why ? HUI.bad : '#ffb04a'); } }
+  // (the tip's one line: what it is for; or, where the row had no room for the whole of why not, that)
+  const tip = [[B.n, HUI.gold, HUI_IC.hammer], cut ? [B.why || B.room, B.why ? HUI.bad : '#ffb04a', null, 1] : HB_FOR[B.kind] && [HB_FOR[B.kind], HUI.paper, null, 1], ...wrapText(B.d, 200).map(l => [l, HUI.paper])].filter(Boolean);
   if (B.lv && B.lv.length > 1) tip.push(['raised later: ' + B.lv.slice(1).map(s => s.toLowerCase()).join(', '), HUI.dim]);
   tip.push([B.kind === 'gate' ? 'it goes across a road, at the lamp' : B.kind === 'clear' ? 'on the land: over the trees you want gone' : B.kind === 'pave' ? 'on the land: over open ground or the road' : B.kind === 'brazier' ? 'just past the land: the ring it claims is land too' : B.kind === 'campfire' ? 'anywhere near where you stand, out in the country too' : 'anywhere on the land: ' + B.foot[0] + ' by ' + B.foot[1] + (B.foot[0] * B.foot[1] > 1 ? ' squares' : ' square') + (HB[B.kind] && HB[B.kind].decor ? ', and close up to others of its sort' : ''), HUI.mute]);
   if (B.room) tip.push([B.room, '#ffb04a']);

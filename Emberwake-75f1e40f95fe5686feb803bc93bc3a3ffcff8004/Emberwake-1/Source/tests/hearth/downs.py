@@ -1,18 +1,25 @@
 # Downed soldiers you can save (brief 4, phase 4: item 4.13). A soldier who drops lies down for about twenty seconds:
 # a sound is heard wherever the warden is and a big red cross beats over them; kept plain (63-calm.js), no mark at the
-# edge of the screen points the way while they are out of view, and their squad's row on the strip writes no words. The
+# edge of the screen points the way while they are out of view, and their squad's row on the strip writes no words: where
+# they lie is on the corner map, as a small cross (at its edge, toward them, when they are further off than it shows). The
 # warden binds them from about 40 px off (E held), guard up or not; their time stands still while the warden is within
 # about 60 px, and runs slower while several lie at once. With no foe at their side one of their own drags them out of
 # the fight; RALLY sends someone in for them even with a foe by them. Done when: in a scripted raid a fallen soldier's
 # cross shows on screen, and a warden 300 px away walks there and binds in time.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
-from hearth import Town, WALK
+from hearth import TIP, Town, WALK
 
 RAID = """(k => { const S = HS; S.raid = null; for (const r of S.rivals) { r.cd = 0; r.truce = 0; r.out = 0; } for (let i = 3; i < 9; i++) delete HU.truce[i]; const R = hRaidStart(k, 0); if (!R) return null;
   for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 300; g.y = 184; g.pi = g.pts.length; } for (let i = 0; i < 40 && R.st !== 'on'; i++) tick(); return [R.k, R.n0, R.st, R.units.length]; })"""
 # one of yours drops where they stand. stay: nobody of theirs comes to drag them off (a scene about the warden alone)
 FALL = """([n, stay]) => { const a = HS.army.find(a => a.n === n), u = a && a.u; if (!u || !hAlive(u)) return null; u.hp = 0; hSoldierFall(u, null); if (!a.dn) return null; if (stay) u.dragDone = 1; return [Math.round(u.x), Math.round(u.y), Math.round(a.dn.t)]; }"""
+# the crosses on the corner map as the next frame draws it: how far each is from the middle of the map (where the warden
+# is), in the map's own points, 16 px of the ground to each; and how far it is from the nearest edge of the map
+MINI = """(() => { const got = [], P = CanvasRenderingContext2D.prototype, f = P.fillRect, m = hMiniDraw; let on = null;
+  window.hMiniDraw = function (c, x, y, w, h) { on = [x, y, w, h]; try { return m.apply(this, arguments); } finally { on = null; } };
+  P.fillRect = function (x, y, w, h) { if (on && w === 5 && h === 5 && this.fillStyle === '#e2483b') { const [X, Y, W, H] = on, cx = x + 2, cy = y + 2; got.push([cx - X - W / 2, cy - Y - H / 2, Math.min(cx - X, cy - Y, X + W - cx, Y + H - cy)]); } return f.apply(this, arguments); };
+  try { render(1); } finally { P.fillRect = f; window.hMiniDraw = m; } return got; })()"""
 # the warden set down on open ground by a spot, |d| px to one side of it (d > 0: the side toward the middle of the town;
 # d < 0: the other; the far side if that one is blocked), the camera with them. Returns where, and what E would do there
 PUT = """([x, y, d]) => { const u = HU.cmd, s0 = (x < hMid() ? 1 : -1) * (d < 0 ? -1 : 1); d = Math.abs(d); let at = null;
@@ -60,6 +67,14 @@ t.check('out of view, nothing at the edge of the screen points the way (kept pla
 strip = [w for w in words if w[0].startswith('HALE DOWN')]
 t.check("the squad's row on the strip writes no words for the fallen (kept plain)", not strip, strip)
 t.shot('hearth_downs_edge.png')
+b = t.js("(%s)('Hale')" % BODY); m = t.js(MINI); c = t.js("[HU.cmd.x, HU.cmd.y]")
+t.check('the corner map has a small cross where Hale lies', len(m) == 1 and abs(m[0][0] - (b[0] - c[0]) / 16) <= 2 and m[0][2] >= 2, [m, [(b[0] - c[0]) / 16, (b[1] - c[1]) / 16]])
+ui = t.js("VS.ui"); box = t.js("(() => { let b = null; const m = hMiniDraw; hMiniDraw = function (c, x, y, w, h) { b = [x, y, w, h]; return m.apply(this, arguments); }; try { render(1); } finally { hMiniDraw = m; } return b; })()")
+t.pg.mouse.move((box[0] + box[2] / 2 + m[0][0]) * ui, (box[1] + box[3] / 2 + m[0][1]) * ui) if m else None; said = t.js(TIP); t.pg.mouse.move(640, 500)
+t.check('pointed at there, it says who', said[:1] == ['HALE IS DOWN'], said)
+far = next((q for q in (t.js("(%s)(%s)" % (PUT, json.dumps([at[0], at[1], d]))) for d in range(2000, 2800, 60)) if q), None); m = t.js(MINI); c = t.js("[HU.cmd.x, HU.cmd.y]")
+t.check('and at its edge, on their side, when they lie further off than it shows', far is not None and len(m) == 1 and m[0][2] <= 4 and m[0][0] * (b[0] - c[0]) > 0, [far, m, b, c])
+t.js("(%s)(%s)" % (PUT, json.dumps([at[0], at[1], 650])))
 t.step(120)
 strip2 = [w[0] for w in t.js(SEEN) if w[0].startswith('HALE DOWN')]
 t.check('and none as their time runs down', not strip2, strip2)
@@ -78,6 +93,7 @@ hold_e(t, K['hold'] + 12)
 done = t.js("(() => { const a = HS.army.find(a => a.n === 'Hale'); return [!!a, a && !a.dn, a && a.u && hAlive(a.u), HU.t - %d]; })()" % f0[0])
 feed = t.js("TOWN.feed.map(f => f.text).filter(s => s.indexOf('You get Hale back on their feet') >= 0)")
 t.check('a warden 300 px away reaches Hale and binds them in time: on their feet again', done[0] and done[1] and done[2] and done[3] < K['t'] and feed, [done, feed])
+m = t.js(MINI); t.check('and the cross is gone from the corner map', not m, m)
 t.js("for (const u of HS.raid.units) { u.hp = 0; u.dead = true; u.deadT = 0; }")
 t.check('the raid ends', t.until("!HS.raid || HS.raid.st === 'end'", 2400, 10), t.js("HS.raid && HS.raid.st"))
 t.js(QUIET + "; for (let i = 0; i < 300; i++) tick()")

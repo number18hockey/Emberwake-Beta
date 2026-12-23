@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 # Takes the Hearth chapter's pictures straight from the game, so they always match it:
 #   python3 tools/hearth_pictures.py      (from Source; then python3 build.py)
-# Needs what the tests need (Playwright and Pillow). Saves to Source/guide/pictures/ (or to a folder you name).
+# Needs what the tests need (Playwright and Pillow). Saves to Source/guide/pictures/ (or to a folder you name, and then
+# only the pictures you name after it). One town along its road, as a player gets the game (QUEST POPUPS off, but for the
+# two cards that are only shown with them on), then the pictures that want a town of their own: hearth_screens.py.
 # Every run is a new country, so no two runs give quite the same pictures: look at them before you keep them.
 import io, json, math, os, sys
 SOURCE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(SOURCE, 'tests', 'helpers'))
-from hearth import Town, HEARTH_URL, ON_TITLE
+from hearth import Town
 from PIL import Image
+import hearth_screens
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(SOURCE, 'guide', 'pictures')
 ONLY = set(sys.argv[2:])
@@ -66,29 +69,20 @@ CAMP = """(() => {
 
 
 SAVED = set()
+# (the cards that come by themselves come only with QUEST POPUPS on: for the picture of one, and off again after it)
+POPUPS = "(on => { SETTINGS.hQuest = !!on; return 1; })"
 
 
 def save(t, name):
     if ONLY and name not in ONLY:
         return
+    if name not in WORN: t.js("HWORN.cur = null; HWORN.a = 0; 0")   # (the words of an old thing the warden happens to stand by)
     t.js("for (let i = 0; i < 60; i++) render(1)"); png = t.pg.screenshot(); os.makedirs(OUT, exist_ok=True)
     Image.open(io.BytesIO(png)).convert('RGB').save(os.path.join(OUT, name), 'JPEG', quality=86, optimize=True, progressive=True); print('saved', name, flush=True); SAVED.add(name)
 
 
-# witchcraft some way along: spells, runes cut, a satchel, two draughts, pages of lore and of the bestiary, and the old places near home found
-WITCH = """(() => {
-  const W = HS.witch; for (const k of ['bolt', 'frost', 'hex', 'leech', 'familiar', 'ward', 'storm']) hLearn(k, '');
-  W.slot = ['bolt', 'hex', 'frost', 'storm']; W.runes = ['kaun', 'isa', 'algiz', 'sowilo']; W.rune = { w: 'kaun', a: 'algiz' }; W.arun = { w: 'sowilo', a: '' };
-  Object.assign(W.bag, { fang: 3, ash: 5, wisp: 2, heart: 1, sigil: 2, eye: 1, cinder: 2, root: 4 }); W.brews = { ess: 2, night: 1 }; W.ess = 46; W.max = 10;
-  W.lore = ['stones', 'rune1', 'rune2', 'hut', 'crypt', 'tower', 'camp']; W.seen = { wolf: [1, 14], dire: [1, 3], boar: [1, 4], husk: [1, 9], wraith: [1, 2], cultist: [1, 5] };
-  for (const p of HC.wild) if (['obelisk', 'hut', 'crypt', 'tower', 'camp'].includes(p.k) && HC.regs[p.reg].ring <= 1) W.wild[p.id] = 2; HBESTS.t = 1e12;
-})()"""
-
-
-# the grimoire, open at its spells; and the standing stones after dark, the squads behind you with their lanterns
-def witchcraft(t):
-    t.js(WITCH); t.js(CLEAR)
-    t.pg.mouse.move(1118, 628); t.js("hGrimOpen('spells')"); t.step(3); save(t, 'hearth_grimoire.jpg'); t.js('closeUI()'); t.step(3)
+# the standing stones after dark, the squads behind you with their lanterns
+def stones(t):
     # (just south of the ring, facing it, the squads behind; the mouse a little above the middle leans the view onto the stones)
     p = t.js("(() => { const p = HC.wild.find(q => q.k === 'stones'); return [p.x, p.y, p.r]; })()")
     t.pg.evaluate(PUT, [p[0], p[1] + p[2] + 34, -math.pi / 2]); t.pg.mouse.move(560, 190)
@@ -138,7 +132,7 @@ def townlife(t, mid):
 # the strongholds, on the country of seed 50 (it has one of each on dry ground): a fortress stormed, its gate broken in and the
 # squads through it; and an outlaws' fort fallen, its stores broken open and the warden at its armoury.
 # Taken last (the country is not the one the town began with afterwards).
-STRONG = {'hearth_fortress.jpg', 'hearth_fort.jpg', 'hearth_conquest.jpg', 'hearth_grand.jpg', 'hearth_siege.jpg', 'hearth_marks.jpg'}
+STRONG = {'hearth_fortress.jpg', 'hearth_fort.jpg', 'hearth_conquest.jpg', 'hearth_grand.jpg', 'hearth_siege.jpg'}
 SEEDED = """(seed => { SEED = seed; HC.key = null; hCountryMake(); HS.rivals = []; hRaidBegin(); for (const rv of HS.rivals) { rv.truce = 0; rv.out = 0; } HU.truce = {};
   const by = {}; for (const K of Object.values(HC.castles)) if (!K.wet && K.tier === K.lay && by[K.tier] === undefined) by[K.tier] = K.id; return by; })"""
 STAND = "(([x, y, a]) => { const c = HU.cmd; c.x = c.px = x; c.y = c.py = y; c.ang = a; c.path = null; c.mx = null; c.st = 'idle'; c.inv = 1e9; TOWN.snap = 1; })"
@@ -266,38 +260,19 @@ def space(t):
 # out on the roads: a waystone lit at dusk where the roads cross, the warden come up the road to it; and
 # the board of where the road goes from it (the hearth, and the other waystone lit)
 WAY = {'hearth_wayside.jpg', 'hearth_travel.jpg'}
-B1 = {'hearth_odds.jpg', 'hearth_terms.jpg'}
+B1 = {'hearth_terms.jpg'}
 
 
-# brief 4, phase 1: the odds over a hostile band near you, out past the lamps; and the terms card from the war table
+# brief 4, phase 1: the terms card, from the war table
 def brief1(t):
     if ONLY and not ONLY & B1: return
-    x = t.js("(() => { let x = hMid() + hTownHalf(); while (hClaimGap(x, HPLAN.walk) < 220 && x < hMid() + 6000) x += 10; return x; })()")
-    t.js("HARMY.sel = 15; hOrder('post'); HARMY.sel = 0; HS.told.leash = 1; HBESTS.t = 1e12; HSITE.ambT = 1e15; HS.nextRaid = 1e9")
-    t.pg.evaluate(STAND, [x, 184, 0]); t.step(10)
-    t.js("(() => { const q = hWildBand('wolf', 3, %d, 184, 2, { st: 'hunt', dark: 1 }); for (const u of q.units) { u.calm = 0; u.inv = 0; u.x = u.px = %d + ((u.id * 37) %% 40); u.y = u.py = 184 + ((u.id * 13) %% 30) - 15; } })()" % (x + 150, x + 150))
-    t.step(4); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_odds.jpg')
-    t.js("for (const u of HU.list) if (u.team !== 0 && u !== HU.cmd) u.gone = true; for (let i = 0; i < 20; i++) tick()")
-    t.pg.evaluate(STAND, [t.js("hMid()") + 30, 191, 0]); t.step(20); t.js(CLEAR)
     t.js("(() => { const r = HS.rivals[0]; r.str = Math.max(r.str, 4); r.truce = 0; r.grudge = 0; hTermsAsk(r); })()"); t.step(2); save(t, 'hearth_terms.jpg')
     t.js("TOWN.ask = null"); t.step(3)
 
 
-# brief 4, phase 3: a pack of wolves ringing the warden, one crouched to dart in; the plate over the foe the pointer is
-# on (its name, health and threat), its band's tag above it; the ember bolt's reach on the ground with the pointer on a
-# foe past it (TOO FAR); and a fight under the trees: the leaves faded back about it, whoever is still under them outlined
-B3 = {'hearth_wolves.jpg', 'hearth_plate.jpg', 'hearth_reach.jpg', 'hearth_canopy.jpg'}
-# (where a unit is on the page, for the pointer)
-AIM = """(id => { const f = HU.list.find(u => u.id === id); render(1); const b = cv.getBoundingClientRect(), k = b.width / cv.width; return [b.left + (f.x - TOWN.vl) * TOWN.z * k, b.top + (f.y - 8 - TOWN.vt) * TOWN.z * k]; })"""
-# (outlaws, standing where they are put, facing the warden: [x, y, n]; their ids)
-STILL3 = """(([x, y, n]) => { const M = []; hOutlaws(x, y, n, 1, M); const q = M[0].sq; q.brain = () => {}; q.units.forEach((u, i) => { u.brain = () => {}; u.calm = 0; u.x = u.px = x + (i % 2) * 18; u.y = u.py = y - 16 + i * 16; u.ang = Math.PI; }); hGridBuild(); return q.units.map(u => u.id); })"""
-
-
-def aim(t, fid):
-    # (the view leans toward the pointer: brought into the view on the foe's side first, then put on it until it settles)
-    t.pg.mouse.move(820, 300); t.step(20)
-    for _ in range(6):
-        p = t.pg.evaluate(AIM, fid); t.pg.mouse.move(p[0], p[1]); t.step(12)
+# brief 4, phase 3: a pack of wolves ringing the warden, one crouched to dart in; and a fight under the trees: the leaves
+# faded back about it, whoever is still under them outlined
+B3 = {'hearth_wolves.jpg', 'hearth_canopy.jpg'}
 
 
 def brief3(t):
@@ -319,18 +294,12 @@ def brief3(t):
     # the wolves
     t.pg.evaluate(STAND, [x, y, 0]); t.step(10); t.js(DAY)
     t.js("(() => { const q = hWildBand('wolf', 3, %d, %d, 1, { stalk: 1 }, null); q.units.forEach(u => { u.calm = 0; u.inv = 0; }); return 1; })()" % (x + 120, y))
-    ok = t.until("HU.list.some(u => hAlive(u) && u.look && u.look.beast && u.crouch > 0 && HU.t - u.crouch > 6)", 1500, 2)
+    # (once they are about them on more than one side, and one of them low)
+    ok = t.until("""(() => { const c = HU.cmd, W = HU.list.filter(u => hAlive(u) && u.team !== 0 && u.look && u.look.beast && Math.hypot(u.x - c.x, u.y - c.y) < 130); if (W.length < 3 || !W.some(u => u.crouch > 0 && HU.t - u.crouch > 6)) return false;
+      const A = W.map(u => Math.atan2(u.y - c.y, u.x - c.x)).sort((a, b) => a - b); let gap = 0; for (let i = 0; i < A.length; i++) gap = Math.max(gap, i ? A[i] - A[i - 1] : A[0] + Math.PI * 2 - A[A.length - 1]); return gap < 3.7; })()""", 4000, 2)
+    print('wolves about the warden:', ok, flush=True)
     t.js(CLEAR); t.js(QUIET); save(t, 'hearth_wolves.jpg')
     t.js("for (const u of HU.list) if (u.team !== 0 && u !== HU.cmd) u.gone = true; HU.cmd.hp = HU.cmd.maxhp; for (let i = 0; i < 30; i++) tick()")
-    # the plate, and the bolt's reach
-    t.pg.evaluate(STAND, [x, y, 0]); t.step(10)
-    # (a little below the road, so that the band's tag stands clear of the corner map)
-    ids = t.pg.evaluate(STILL3, [x + 95, y + 32, 3])
-    aim(t, ids[1]); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_plate.jpg')
-    far = t.pg.evaluate(STILL3, [x + 238, y + 22, 1])[0]
-    t.js("(() => { const W = HS.witch; if (!W.known.includes('bolt')) hLearn('bolt', ''); W.slot[0] = 'bolt'; W.ess = Math.max(W.ess, 40); HWITCH.cd = {}; })()")
-    aim(t, far); t.js(CLEAR); t.js(QUIET); t.key('z'); t.step(3); save(t, 'hearth_reach.jpg')
-    t.js("for (const u of HU.list) if (u.team !== 0 && u !== HU.cmd) u.gone = true; for (let i = 0; i < 30; i++) tick()"); t.pg.mouse.move(1118, 628)
     # under the trees: the tallest stand of trees out of the town, and outlaws on the warden there
     w = t.js("""(() => { const C = HC, mx = hMid(); let best = null;
       for (let j = 0; j < (C.H >> 8); j++) for (let i = 0; i < (C.W >> 8); i++) for (const q of hThings(i, j)) { const s = hearthSprite(q[2], q[3], q[4]); if (s.h < 32) continue; const d = Math.hypot(q[1] - mx, q[0] - 184); if (d < 600 || d > 1800) continue;
@@ -370,7 +339,7 @@ def brief4(t):
         t.pg.evaluate(STAND, [mid + 30, 191, 0]); t.step(60); t.js(CLEAR)
     # the horn: a raid called, and the strip names its road and counts down to it
     side = t.js("""(() => { for (const r of HS.rivals) { r.cd = 0; r.truce = 0; } HS.raid = null; const R = hRaidStart('assault', 0, 6); return R ? R.side : 0; })()""")
-    t.until("HS.raid && HS.raid.seen", 9000, 10); t.step(40); t.pg.mouse.move(560 + side * 120, 300); t.step(10); t.js(QUIET); save(t, 'hearth_horn.jpg')
+    t.until("HS.raid && HS.raid.seen", 9000, 10); t.step(40); t.pg.mouse.move(1118, 628); t.step(10); t.js(QUIET); save(t, 'hearth_horn.jpg')
     # the hold: the soldiers abed and the gates down, the raiders at the fire (nothing kills them, and nothing breaks
     # their nerve), the warden at the far end of the town until the bar is past half, then near enough to see it
     t.js("""(() => { for (const sd of ['w', 'e']) { HS.gate[sd].lv = 0; HS.gate[sd].hp = 0; HS.gate[sd].down = 0; } HS.army.forEach((a, i) => { if (a.dn) hDownEnd(a, true, false); a.w = 30000; a.tr = 0; a.aw = 0; });
@@ -388,7 +357,7 @@ def brief4(t):
         t.js(far); t.step(30)
         if t.js("!HS.raid || HS.raid.sacked"): break
     t.until("!HS.raid", 9000, 60)
-    t.js("(() => { const c = HU.cmd; c.x = c.px = hMid() + 6; c.y = c.py = HPLAN.fire + 16; c.inv = 1e9; c.ang = -Math.PI / 2; TOWN.snap = 1; })()"); t.js(CLEAR); t.pg.mouse.move(560, 300); t.step(12); t.js(QUIET); save(t, 'hearth_doused.jpg')
+    t.js("(() => { const c = HU.cmd; c.x = c.px = hMid() + 6; c.y = c.py = HPLAN.fire + 16; c.inv = 1e9; c.ang = -Math.PI / 2; TOWN.snap = 1; })()"); t.js(CLEAR); t.pg.mouse.move(1118, 628); t.step(12); t.js(QUIET); save(t, 'hearth_doused.jpg')
     # (the town made whole again for what comes after: the fire lit, the gates up, everyone out of bed)
     t.js("""(() => { if (HS.doused > 0) hRelight(); HS.doused = 0; HS.rebuild = null; for (const sd of ['w', 'e']) HS.gate[sd] = { lv: 3, hp: HGATE[3].hp }; for (const a of HS.army) { a.w = 0; a.hp = 1; }
       Object.assign(HS.stock, { wood: 640, stone: 512, food: 388, iron: 127 }); HS.nextRaid = 1e9; return 1; })()""")
@@ -458,12 +427,13 @@ def strongholds(t):
         t.pg.evaluate(STAND, [arm[1] - 16, arm[2] - 4, 0]); t.pg.mouse.move(560, 2); t.step(30); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_fort.jpg')
         t.pg.mouse.move(1118, 628)
         # and taken: the warden by its fire, your banner most of the way up its pole, and the card of what it opened
+        t.js(POPUPS + '(1)')
         t.pg.evaluate(STAND, [k['fire'][0] - 16, k['fire'][1] + 6, 0]); t.step(10); t.js(CLEAR)
         t.js("(id => { const s = HC.sites[id], K = HC.castles[id], L = hLandOf(s); L.c = L.c || 1; hCastleRaise(s, K); })(%d)" % o)
         # (and a few steps up the yard, so the view stands over the pole and the card does not hide it)
         t.pg.evaluate(STAND, [k['fire'][0] - 16, k['fire'][1] - 72, 0])
         t.step(int(t.js('BALANCE_CONFIG.conquest.raise') * .7)); t.js("(() => { G.banner = null; G.says = []; G.sayCur = null; TOWN.feed = []; HUI.toasts.length = 0; TOWN.pops.length = 0; if (TOWN.report) TOWN.report.t = 40; })()")
-        t.pg.mouse.move(560, 2); save(t, 'hearth_conquest.jpg'); t.pg.mouse.move(1118, 628); t.js(CLEAR)
+        t.resize(1280, 720); t.pg.mouse.move(1278, 718); t.js("if (TOWN.report) TOWN.report.t = 40; 0"); save(t, 'hearth_conquest.jpg'); t.resize(1120, 630); t.pg.mouse.move(1118, 628); t.js(POPUPS + '(0)'); t.js(CLEAR)
     # a castle under siege: its gate broken, the horn up, one brazier at the gate out and the other lit for you, the barracks
     # burning, the squads in at the charge, and its captain, rallied, winding up its war cry (the ring on the ground);
     # the siege plate under the boss bar
@@ -480,14 +450,6 @@ def strongholds(t):
         t.js("""(id => { const V = HSITE.live[id], u = V && V.units.find(o => o.capS && hAlive(o)), c = HU.cmd; if (!u) return 0;
           u.x = u.px = c.x + 34; u.y = u.py = c.y - 56; u.calm = 0; u.capS.st = 2; hCapSet(u, 'ring', Math.atan2(c.y - u.y, c.x - u.x), BALANCE_CONFIG.siege.captain.cry); return 1; })(%d)""" % c)
         t.pg.mouse.move(560, 2); t.step(28); t.js(CLEAR); t.js("TOWN.pops.length = 0"); save(t, 'hearth_siege.jpg')   # (the captain's bar kept, over the plate); t.pg.mouse.move(1118, 628)
-        # out in front of it, three of theirs coming at the warden, each blow marked on the ground: an axe (a heavy blow: red, a
-        # cone), a spear's thrust (a lane), and a charge (a lane to the one it is coming for)
-        t.js(DAY); t.pg.evaluate(STAND, [k['gx'] + 30, k['yS'] + 170, -math.pi / 2]); t.step(4)
-        t.js("""(() => { const c = HU.cmd, F = (cls, dx, dy) => { const u = hRaider(cls, c.x + dx, c.y + dy, 9, 3, 2, 1, { pk: cls, name: 'an outlaw' }); u.x = u.px = c.x + dx; u.y = u.py = c.y + dy; u.brain = null; u.ang = Math.atan2(c.y - u.y, c.x - u.x); return u; };
-          const a = F('captain', 26, -16), s = F('spear', -30, -6), b = F('brute', -110, 46); b.charging = 1; b.tgt = c; window.__pic = [a, s, b]; hAttack(a, a.ang, c); return 1; })()""")
-        t.step(9); t.js("(() => { const s = __pic[1]; hAttack(s, s.ang, HU.cmd); })()"); t.step(9)
-        t.pg.mouse.move(560, 280); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_marks.jpg'); t.pg.mouse.move(1118, 628)
-        t.js("(() => { for (const u of __pic) u.gone = true; })()")
 
 
 WORN = {'hearth_worn.jpg'}
@@ -498,8 +460,7 @@ WORN = {'hearth_worn.jpg'}
 def worn(t):
     if ONLY and not (ONLY & WORN):
         return
-    pg0, q0 = t.pg, t.quests
-    t.quests = False; t.pg = t.other(); t.quests = q0; t.pg.set_viewport_size({'width': 1120, 'height': 630}); t.pg.mouse.move(1118, 628)   # (as a player gets the game: QUEST POPUPS off)
+    pg0 = t.pg; t.pg = t.other(); t.pg.set_viewport_size({'width': 1120, 'height': 630}); t.pg.mouse.move(1118, 628)
     t.js("G.manual = true"); t.js("window.dispatchEvent(new Event('resize'))"); t.step(30)
     at = t.js("""(() => { HS.fire = 1; HS.fuel = 1; HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; const B = BALANCE_CONFIG.worn, mid = hMid();
       const M = hWornMiles().filter(m => Math.abs(m.x - mid) < 2200), m = M.find(q => hWornHash(q.id) % B.scratch === 0) || M[0]; if (!m) return 0;
@@ -511,20 +472,10 @@ def worn(t):
     save(t, 'hearth_worn.jpg'); t.pg.context.close(); t.pg = pg0
 
 
-# the title (2.1): what the game is, in a line, and the town to go back to
-TITLE = {'hearth_title.jpg'}
-
-
-def title(t):
-    t.pg.goto(HEARTH_URL); t.pg.wait_for_function(ON_TITLE, timeout=60000); t.pg.mouse.move(1118, 628); t.js("for (let i = 0; i < 90; i++) render(1)"); save(t, 'hearth_title.jpg')
-
-
-def main():
-    t = Town((1120, 630))
-    if ONLY and ONLY <= WORN | TITLE:   # (asked only for these: nothing else need be made)
-        worn(t)
-        if ONLY & TITLE: title(t)
-        t.done(); return
+def one_town():
+    t = Town((1120, 630), quests=False)
+    if ONLY and ONLY <= WORN:   # (asked only for this: nothing else need be made)
+        worn(t); t.done(); return
     t.pg.mouse.move(1118, 628)   # (out of the way, in the far corner: one left at the top left would hold the fire's tip open on every picture)
     # the first minute: a cold hearth beside the road
     t.step(128); save(t, 'hearth_cold.jpg')
@@ -538,7 +489,7 @@ def main():
     t.js("(() => { G.clock = .32; updateSun(); })()"); t.step(90); t.js(CLEAR)
     print('town', t.js(GROWN)); t.js(DAY); t.step(900); t.js(DAY); t.js(CLEAR)
     mid = t.js("hMid()")
-    witchcraft(t)
+    stones(t)
     sanctuary(t)
     trails(t)
     space(t)
@@ -600,12 +551,12 @@ def main():
     t.js("(() => { const R = HS.realm, i = hRealmOrder().find(i => R.w[i].h !== R.me.h); R.w[i].vis = 1; hRealmSee(i); })()"); t.step(2); save(t, 'hearth_realm_hearths.jpg')
     t.key('KeyR'); t.step(3); t.js(CLEAR)
 
-    # the war table: what is known of the country, and a party on the road
+    # the war table: what is known of the country, and a party on the road (in a window wide enough for all its columns)
     t.js("""(() => { const h = HC.regs.find(R => R.home); for (const R of HC.regs) if (Math.abs(R.i - h.i) <= 1 && Math.abs(R.j - h.j) <= 1) HS.seen[R.id] = 1;
       const s = HC.sites.filter(q => q.kind === 'camp' && HS.seen[q.reg] && hSiteHeld(q).length)[0]; if (s) hMissionSend('raid', s, HC.regs[s.reg], 2); })()""")
-    t.step(700); t.js(CLEAR); t.key('KeyM'); t.step(3)
+    t.step(700); t.js(CLEAR); t.resize(1280, 720); t.pg.mouse.move(1278, 718); t.js("hBoardToggle('table'); 0"); t.step(3)
     t.js("(() => { const s = HC.sites.filter(q => q.kind === 'den' && HS.seen[q.reg])[0] || HC.sites.filter(q => HS.seen[q.reg])[0]; if (s) { HWT.sel = { site: s.id, reg: s.reg }; HWT.sq = 9; HWT.k = hMissionKinds(s, HC.regs[s.reg])[0]; } })()")
-    t.step(2); save(t, 'hearth_table.jpg'); t.key('Escape'); t.step(3)
+    t.step(2); save(t, 'hearth_table.jpg'); t.key('Escape'); t.resize(1120, 630); t.pg.mouse.move(1118, 628); t.step(3)
     t.js("(() => { for (const M of HS.missions.slice()) hMissionRecall(M); })()"); t.until("!HS.missions.length", 6000, 50); t.step(60); t.js(CLEAR)
 
     # a raid at the gate, toward evening: whichever gate they come to, once four of them are at it
@@ -619,14 +570,25 @@ def main():
     t.js("(() => { const c = HU.cmd, s = %d || 1; c.x = c.px = hGateX(s) - s * 84; c.y = c.py = 203; c.ang = s > 0 ? 0 : Math.PI; TOWN.camX = c.x; TOWN.camY = c.y; TOWN.snap = 1; G.clock = .57; })()" % side)
     t.pg.mouse.move(560 + (side or 1) * 96, 283); t.step(12); t.js("G.clock = .57"); t.step(3)
     t.js("(() => { TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; G.nums.length = 0; })()"); save(t, 'hearth_raid.jpg')
-    # the telling of it, afterwards
+    # the telling of it, afterwards. (If that one never came as far as the gate, one more is called to be told of)
+    t.js(POPUPS + '(1)')
+    if not t.js("!!HS.raid && HS.raid.units.some(u => !u.dead && !u.gone)"):
+        t.js("(() => { for (const r of HS.rivals) { r.cd = 0; r.truce = 0; } HS.raid = null; TOWN.report = null; TOWN.repq = []; return !!(hRaidStart('assault') || hRaidStart()); })()"); t.until("HS.raid && HS.raid.st === 'on' && HS.raid.units.some(u => !u.dead && !u.gone)", 30000, 10)
     t.js("(() => { const R = HS.raid; if (!R) return; let k = 0; for (const u of R.units) if (!u.dead && !u.gone) { if (k++ % 3 === 2) { u.gone = true; R.fled++; } else hHit(HU.cmd, u, 9999, {}); } })()")
-    t.pg.mouse.move(700, 520); t.until("!HS.raid", 3000, 10); t.step(300); t.js("(() => { TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; G.nums.length = 0; })()"); save(t, 'hearth_report.jpg')
+    t.until("!HS.raid", 3000, 10); t.resize(1280, 720); t.pg.mouse.move(1278, 718)
+    if not t.until("TOWN.report && TOWN.report.title === 'THE RAID IS BROKEN' && TOWN.report.t > 0", 3000, 5): print('hearth_report.jpg: no card of the raid came up:', t.js("TOWN.report && TOWN.report.title"), flush=True)
+    t.step(40); t.js("(() => { TOWN.feed = []; G.says = []; G.sayCur = null; G.banner = null; G.bannerQ.length = 0; G.nums.length = 0; })()"); save(t, 'hearth_report.jpg'); t.js(POPUPS + '(0)'); t.js(CLEAR); t.resize(1120, 630); t.pg.mouse.move(1118, 628)
     brief4(t)
     strongholds(t)
     worn(t)
-    title(t)
     t.done()
+
+
+def main():
+    global ONLY
+    theirs = ONLY & set(hearth_screens.MAKE); ONLY = ONLY - theirs; none = bool(theirs) and not ONLY
+    if not none: one_town()
+    if theirs or not ONLY: hearth_screens.take(OUT, theirs)
 
 
 if __name__ == '__main__':

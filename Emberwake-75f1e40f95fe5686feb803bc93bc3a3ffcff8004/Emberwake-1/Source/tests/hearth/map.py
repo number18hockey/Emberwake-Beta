@@ -7,7 +7,7 @@
 # no words say the day waits while you look, and no arrows at the screen's edge point to the gateways that are off it. All of it by keys, clicks and taps, as a player would.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
-from hearth import Town
+from hearth import TIP as READ, Town
 
 # (every word drawn in the next two pictures: plain, shadowed and outlined)
 DRAWN = """(() => { if (!window.__dt) { window.__dt = drawText; window.__ts = textS; window.__to = textO;
@@ -116,6 +116,7 @@ t.shot('hearth_table_rift.png')
 if rf['news']:
     tip = hover(t, rf['news'][1], rf['news'][2] - 8)
     t.check('a place WORD ON THE ROAD names, in the fog, wears a pin that says what was said', bool(tip) and tip[0] == 'WORD ON THE ROAD' and rf['news'][0][:20] in ' '.join(tip), [rf['news'], tip])
+    said = ' '.join(t.js(READ)); t.check('and that is what the pointer reads: the word itself, not only that there is one', rf['news'][0] in said, said)
 else:
     t.check('the other wardens clear a place of their own in the fog, and it is word on the road', False, t.js("HS.news"))
 

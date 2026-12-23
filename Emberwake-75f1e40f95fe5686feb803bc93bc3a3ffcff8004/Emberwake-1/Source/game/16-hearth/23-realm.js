@@ -376,7 +376,8 @@ function hTithe(k) {
 function hRealmEnvoyWhy(i) { const R = HS.realm, W = R.w[i]; if (!W || W.fall) return 'nobody there'; if (R.env.some(e => e.w === i)) return 'an envoy is on the road to them'; if (R.env.length >= 2) return 'two envoys are out already'; if (R.ag < 10) return 'not enough silver'; return ''; }
 function hRealmEnvoy(i) { const R = HS.realm, W = R.w[i]; if (hRealmEnvoyWhy(i)) { sfx('deny'); return false; } R.ag -= 10; R.env.push({ w: i, t: r2(R.t + W.d * 2) }); hSay('An envoy rides for ' + W.hn + ', ' + hRoadWord(W) + ' on the road each way.', '#8ff5e6'); sfx('horn', 0); G.dirty = true; return true; }
 const hRoadWord = W => { const h = round(W.d * 24 * (hTech('roads') ? .67 : 1)); return 'about ' + h + (h === 1 ? ' hour' : ' hours'); };
-// (4.10: the card says what they said, and what changed, before what the envoy saw)
+// (4.10: the card says what they said, and what changed, before what the envoy saw; and the chronicle keeps both, for
+// whoever plays with no cards coming up)
 const HENVOY_SAID = { bold: 'My gate is open to anyone who can get through it. Tell your warden that.', wary: 'We keep to ourselves here. But a friend on the road is worth having.', sly: 'Interesting, what your town has, and what it lacks. We should talk again.', cruel: 'Your envoy goes home with their tongue. Tell your warden that was a kindness.', kind: 'Come and trade, and welcome. The roads are safer with more fires on them.', proud: 'You will have heard of our walls. Now you have seen them.' };
 function hRealmEnvoyBack(i) {
   const R = HS.realm, W = R.w[i]; if (!W) return; const same = W.h >= 0 && W.h === R.me.h, H = W.h >= 0 ? HHOUSE[W.h] : null, first = !W.vis, op0 = W.op;
@@ -384,9 +385,9 @@ function hRealmEnvoyBack(i) {
   const changed = [hOpWord(op0) !== hOpWord(W.op) ? 'they were ' + hOpWord(op0).replace(' of you', '') + ', and are ' + hOpWord(W.op) + ' now' : 'they think a little better of you (' + hOpWord(W.op) + ')'];
   if (first) changed.push('their ' + W.sp + ' is yours to buy, a little under the realm\'s price');
   if (gift) { const g = W.sp === 'crystal' ? 'crystal' : W.sp, n = g === 'crystal' ? 1 : round(hRealmLot(g) / 2); R.cart.push([g, n, r2(R.t + .01), W.hn]); changed.push('a gift comes back with your envoy: ' + n + ' ' + g); }
-  const lines = [['They said: "' + (HENVOY_SAID[W.tr] || 'We have heard of your town.') + '"', '#e9dcc0'], ['What changed: ' + changed.join('; ') + '.', '#7ddc6f'],
+  const said = HENVOY_SAID[W.tr] || 'We have heard of your town.', lines = [['They said: "' + said + '"', '#e9dcc0'], ['What changed: ' + changed.join('; ') + '.', '#7ddc6f'],
     [W.n + ' keeps ' + hFireA(W.lv) + ' at ' + W.hn + (H ? ', sworn to ' + hHouseN(H) : ', sworn to no house') + ': about ' + ppl + ' people, and ' + (W.mt < 4 ? 'a few spears' : W.mt < 8 ? 'a warband' : W.mt < 13 ? 'a host' : 'an army') + ' at the gate. A ' + W.tr + ' warden, who makes ' + W.sp + '.', '#b9bdd0']];
-  hReport('YOUR ENVOY IS BACK FROM ' + W.hn.toUpperCase(), '#8ff5e6', lines, 20); hSay('Your envoy is back from ' + W.hn + '.', '#8ff5e6'); sfx('quest', 0); G.dirty = true;
+  hReport('YOUR ENVOY IS BACK FROM ' + W.hn.toUpperCase(), '#8ff5e6', lines, 20); hLog('Your envoy is back from ' + W.hn + ': "' + said + '" ' + cap1(changed.join('; ')) + '.', '#8ff5e6'); sfx('quest', 0); G.dirty = true;
 }
 // a visited hearth's own wares: what it makes, a little under the realm's price, so much a day
 const hWaresP = i => max(1, round(hRealmPrice(HS.realm.w[i].sp) * (HS.realm.w[i].op >= 40 ? .8 : .88)));

@@ -2,6 +2,8 @@
 // noted with its box, and __tidy() says which of them are in each other's way. (tidy.py)
 //   __tidy()        -> [[what is wrong, the words, what they lie on, box, box], ...]
 //   __tidyPlates()  -> the plates of the screen on foot that lie across each other or across a thumb's button
+//   __tidyEdge()    -> words whose foot a button covers, or whose head stands in one: letters are 7 high, and __tidy lets a line
+//                      and a button share a pixel or two. (Not where a card lies over the words.) [[the words, the button, box, box], ...]
 //   __tidyCut()     -> sentences that stop short: their first lines stand on the screen, and their last words nowhere on it.
 //                      [[the last line said, the words left out, the whole of it], ...]
 //   __tidyBits()    -> what is left of a sentence the plain style leaves unsaid: a line of it with no small letters in it (a
@@ -34,6 +36,7 @@
     for (const q of thumbs) { for (const t of T) if (cut(t.q, q, 2)) out.push(["words under a thumb's button", t.s, '', r(t.q), r(q)]); for (const b of R.B) if (cut(b.q, q, 2)) out.push(["a button under a thumb's button", b.lab, '', r(b.q), r(q)]); }
     const seen = new Set(); return out.filter(o => { const k = o.slice(0, 3).join('|'); if (seen.has(k)) return false; seen.add(k); return true; });
   };
+  window.__tidyEdge = () => { frame(); const out = []; for (const t of R.T) for (const b of R.B) if (t.own !== b.own && min(t.q[0] + t.q[2], b.q[0] + b.q[2]) - max(t.q[0], b.q[0]) > 1.2 && min(t.q[1] + t.q[3], b.q[1] + b.q[3]) - max(t.q[1], b.q[1]) > .4 && !cut(t.q, b.q, 1.2) && !R.P.some(p => p.n > t.n && p.n < b.n && cut(p.q, t.q, 0))) out.push([t.s, b.lab, r(t.q), r(b.q)]); return out; };
   window.__tidyBits = () => { frame(); const H = new Set(R.H), out = []; for (const t of R.T) { const L = R.W.get(t.s); if (L && L.some(l => l !== t.s && H.has(l))) out.push([t.s, L.join(' / ')]); } return out; };
   // (its last words, as they are said: a sentence measured at one width and drawn at another has other lines, and the same
   // words. One at the foot of a list that scrolls goes on under it)

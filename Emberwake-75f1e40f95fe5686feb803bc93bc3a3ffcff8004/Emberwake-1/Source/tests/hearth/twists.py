@@ -6,12 +6,13 @@
 # and held all the same); a band sent at your mine while the rest come on (a banner whose time is true to the road), the
 # mine lost when nobody comes, held when they are beaten; a champion who halts the band and calls you out (a card that
 # waits for an answer, with the chance and the cost, after any banner standing), met and beaten, met and lost (the cost
-# paid as said), or refused. Nothing of it is marked on the screen (no words over the thing to act on, no arrow at the
-# edge of the screen: kept plain, 63-calm.js), though the game still knows what is to be acted on (hTwistAt);
-# and each is told on the raid's card at the end.
+# paid as said), or refused. No words stand over the thing to act on and no arrow at the edge of the screen points to it
+# (kept plain, 63-calm.js): a small '!' on the corner map says where it is, or at its edge which way, and what it is when
+# it is pointed at (hTroubleAt), and the map has it too; whoever is carried off is seen over the shoulder of the one who
+# has them; and each is told on the raid's card at the end.
 import os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
-from hearth import Town
+from hearth import TIP, TROUBLE, Town
 
 # (every string a frame draws, by drawText or by textS: each is wrapped once, and two frames drawn)
 DRAWN = """(() => { if (!window.__dt) { window.__dt = drawText; window.__ts = textS; drawText = function (c, s, ...a) { if (window.__on) window.__got.push(String(s)); return window.__dt.call(this, c, s, ...a); }; textS = function (c, s, ...a) { if (window.__on) window.__got.push(String(s)); return window.__ts.call(this, c, s, ...a); }; } window.__got = []; window.__on = 1; render(1); render(1); window.__on = 0; return window.__got; })()"""
@@ -43,6 +44,18 @@ t.js(SETUP)
 # (a town of more than five, as the snatchers want: a few more walk in, and are given a moment to)
 t.js("(() => { while (HS.folk.length < 8) hFolkCome(); })()"); t.step(900)
 t.pg.mouse.move(1180, 620)   # (the pointer off the bar at the top, whose card it would open over the pictures)
+
+
+# the mark on the corner map: one, where the thing lies from the warden (or at the edge, on its side), and what it says
+# when the pointer is on it. [as it should be, what was found]
+def marked(at, words):
+    m, c, ui = t.js(TROUBLE), t.js("[HU.cmd.x, HU.cmd.y]"), t.js("VS.ui")
+    if len(m) != 1:
+        return False, [m, at, c]
+    dx, dy = (at[0] - c[0]) / 16, (at[1] - c[1]) / 16
+    there = (abs(m[0][0] - dx) <= 2.5 and abs(m[0][1] - dy) <= 2.5) or (m[0][2] <= 4 and m[0][0] * dx >= 0 and m[0][1] * dy >= -4)
+    t.pg.mouse.move(m[0][3] * ui, m[0][4] * ui); said = t.js(TIP); t.pg.mouse.move(1180, 620); t.js("render(1)")
+    return there and said[:1] == [words], [m, [dx, dy], said]
 
 
 def click(name):
@@ -85,6 +98,8 @@ ra = t.js("""(() => { WALL(1, 1); HOME(); const R = TW('ram', 0); if (!R || !R.t
 t.check('a ram comes up the road with the band, two to push it', ra.get('k0') == 'ram' and ra.get('st') == 'on' and ra.get('mst') == 'roll' and ra.get('crew') == 2 and ra.get('drawn') == 1, ra)
 t.check('its banner names the road, and how long the gate has, from the ram\'s own road and the gate\'s own strength', bool(ra.get('banner')) and ra['banner'][0] == 'A RAM ON THE %s ROAD' % ra['side'].upper() and ra['banner'][1] == 'it breaks the gate in about %d s. go out and burn it: hold E by it' % ra['eta'], ra)
 t.check('and the thing to act on is the ram: "THE RAM: BURN IT" (no arrow drawn to it)', ra.get('at') == 'THE RAM: BURN IT' and any('brought a ram up the %s road' % ra.get('side') in f for f in ra.get('feed', [])), ra)
+ok, got = marked(t.js("[HTW.ram.x, HTW.ram.y]"), 'THE RAM: BURN IT')
+t.check('a small mark on the corner map says where it is, and what it is when it is pointed at', ok, got)
 got = t.js(DRAWN)
 t.check('no words over the ram ("RAM: THE GATE IN %d s"), and no arrow at the edge of the screen' % ra.get('eta', 0), not any(s.startswith('RAM: ') or s == 'THE RAM: BURN IT' for s in got), [s for s in got if 'RAM' in s])
 t.js("(() => { const M = HTW.ram; STAND(M.x - M.sd * 200, 184, 30); })()")
@@ -123,6 +138,8 @@ ga = t.js(SNATCH + "(2)")
 t.check('two snatchers slip in by the open road (the gated one shut to them) and take one of your people', ga.get('st') == 'carry' and ga.get('n') == 2 and ga.get('sd') != ga.get('gated') and ga.get('taken') and ga.get('carry') == ga.get('name') and any(('slipping in by the open %s road' % ga.get('sd')) in f for f in ga.get('feed', [])), ga)
 t.check('a banner names who: "THEY HAVE TAKEN %s"' % (ga.get('name') or '').upper(), bool(ga.get('banner')) and ga['banner'][0] == 'THEY HAVE TAKEN ' + ga['name'].upper() and ga['banner'][1] == 'one of %s\'s runs for the %s road with %s: stop them before they are far down it' % (ga['rv'], ga['sd'], ga['name']), ga.get('banner'))
 t.check('the thing to act on is the one who carries them: "%s IS CARRIED OFF" (no arrow drawn to it)' % (ga.get('name') or '').upper(), ga.get('at') == (ga.get('name') or '').upper() + ' IS CARRIED OFF', ga.get('at'))
+ok, got = marked(t.js("(() => { const u = RG.tw.takers.find(o => o.carry); return [u.x, u.y]; })()"), (ga.get('name') or '').upper() + ' IS CARRIED OFF')
+t.check('the mark on the corner map goes with the one who carries them', ok, got)
 t.js("(() => { const u = RG.tw.takers.find(o => o.carry); STAND(u.x - 60, u.y, 2); })()")
 got = t.js(DRAWN)
 t.check('no words over the carrier ("HAS %s"), and no arrow' % (ga.get('name') or '').upper(), not any(s.startswith('HAS ') or s == 'SNATCHER' or s.endswith(' IS CARRIED OFF') for s in got), [s for s in got if s.startswith('HAS') or s == 'SNATCHER' or 'CARRIED' in s])
@@ -149,8 +166,12 @@ gh = t.js("""(() => { MARK(); const rv = HS.rivals[1], n0 = HS.folk.length; hTru
 t.check('peace with them, and %s comes home' % ge.get('name'), gh['n'] == 1 and gh['back'] and gh['held'] == 0 and any(f.startswith(ge.get('name', '?') + ' comes home from ') for f in gh['feed']), gh)
 
 gi = t.js(SNATCH + "(0)")
-gj = t.js("""(() => { const R = RG, T = R.tw; G.bannerQ.length = 0; G.banner = null; const Rp = END(R); return { st: T.st, lost: T.lost, held: hTies().held.some(h => h[0] === R.ri && h[1] === F.n), banners: BANNERS().map(b => b[0]), lines: Rp && Rp.lines }; })()""")
+# (the raider's picture, standing the same way each time: CUT, how many of its pixels differ from another: __differs)
+t.js("""(() => { window.CUT = u => { const was = [u.st, u.moving, u.face, u.flash, u.guard, HU.t, u.dead, u.gone]; Object.assign(u, { st: 'idle', moving: 0, face: 1, flash: 0, guard: 0, dead: false, gone: false }); HU.t = 6400; const m = mk(120, 120); hUnitDraw(m[1], u, 60, 100); [u.st, u.moving, u.face, u.flash, u.guard, HU.t, u.dead, u.gone] = was; return m[1].getImageData(0, 0, 120, 120).data; };
+  window.__differs = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2] || a[i + 3] !== b[i + 3]) n++; return n; }; window.CU = RG.tw.takers.find(o => o.carry); window.CUT0 = CUT(CU); return 1; })()""")
+gj = t.js("""(() => { const R = RG, T = R.tw; G.bannerQ.length = 0; G.banner = null; const Rp = END(R); return { slung: __differs(CUT0, CUT(CU)), st: T.st, lost: T.lost, held: hTies().held.some(h => h[0] === R.ri && h[1] === F.n), banners: BANNERS().map(b => b[0]), lines: Rp && Rp.lines }; })()""")
 t.check('the raid ends as the carrier slips off the field: gone, held, and told on the card, with no banner over it', gi.get('st') == 'carry' and gj['st'] == 'gone' and gj['lost'] == gi.get('name') and gj['held'] and not any(b.endswith(' IS GONE') for b in gj['banners']) and bool(gj['lines']) and ('carried off down the %s road: %s' % (gi.get('sd'), gi.get('name'))) in gj['lines'], [gi.get('st'), gi.get('name'), gj])
+t.check('whoever is carried off is seen on the shoulder of the one who has them', gj['slung'] >= 80, gj['slung'])
 t.js("hTruce(HS.rivals[0], 1); CLEAR()")
 
 # ---------------- a band at your mine ----------------
@@ -164,10 +185,18 @@ m = re.search(r'there in about (\d+) s', (sb.get('banner') or ['', ''])[1])
 t.check('a band goes round for your mine while the rest come on: %d of them' % (sa.get('n0') or 0), sa.get('kind') == 'mine' and sa.get('n0') == t.js("BALANCE_CONFIG.twists.site.n") and any(f.startswith('%d of %s\'s people have gone round for %s' % (sa['n0'], sb['rn'], sb['nm'])) for f in sb['feed']), [sa, sb.get('feed')])
 t.check('a banner says where, how many, and when they get there: "THEY GO FOR YOUR MINE"', bool(sb.get('banner')) and sb['banner'][0] == 'THEY GO FOR YOUR MINE' and sb['banner'][1].startswith('%d of %s\'s are on the road to %s, there in about ' % (sa['n0'], sb['rn'], sb['nm'])) and sb['banner'][1].endswith('ride out to it, or let it go'), sb.get('banner'))
 t.check('and they are there in about the time it said: %d s, said %s s' % (round(sb['n'] / 60), m and m.group(1)), bool(m) and sb['st'] == 'on' and abs(sb['n'] / 60 - int(m.group(1))) <= 2, [sb['n'], m and m.group(1)])
-t.check('the thing to act on is the mine: "YOUR MINE" (no arrow drawn to it)', sb['at'] == 'YOUR MINE', sb['at'])
+t.check('the thing to act on is the mine: "THEY ARE AT YOUR MINE" (no arrow drawn to it)', sb['at'] == 'THEY ARE AT YOUR MINE', sb['at'])
+ok, got = marked(t.js("[P.tx, P.ty]"), 'THEY ARE AT YOUR MINE')
+t.check('the corner map marks it at its edge, on its side, and says what it is', ok, got)
+t.js("(() => { HMAP.z = 0; hBoardToggle('map'); hMapLook(P.tx, P.ty); render(1); })()")
+m = t.js("(() => { const q = HMAP.marks.find(m => m.k === 'trouble'); return q ? [q.x, q.hy, q.n] : null; })()")
+if m:
+    ui = t.js("VS.ui"); t.pg.mouse.move(m[0] * ui, m[1] * ui)
+said = t.js(TIP); t.shot('hearth_twist_map.png'); t.pg.mouse.move(1180, 620); t.js("closeUI(); render(1)")
+t.check('and so does the map', bool(m) and said[:1] == ['THEY ARE AT YOUR MINE'], [m, said])
 t.js("STAND(P.tx - 200, P.ty, 2)")
 got = t.js(DRAWN)
-t.check('no words over the mine say how long until it is theirs, and no arrow', not any(re.fullmatch(r'YOUR MINE: THEIRS IN \d+ s', s) or s == 'YOUR MINE' for s in got), [s for s in got if s.startswith('YOUR MINE')])
+t.check('no words over the mine say how long until it is theirs, and no arrow', not any(re.fullmatch(r'YOUR MINE: THEIRS IN \d+ s', s) or s.endswith(' YOUR MINE') for s in got), [s for s in got if s.startswith('YOUR MINE')])
 t.shot('hearth_twist_site.png')
 sc = t.js("""(() => { HOME(); let n = 0; while (P.st === 'on' && n < 4000) { tick(); n++; } return { st: P.st, n, own: hLandOf(MINE).own, banner: BANNERS().find(b => b[0] === 'YOUR MINE IS LOST'), rn: HS.rivals[0].n }; })()""")
 HOLD = t.js("BALANCE_CONFIG.twists.site.hold")
@@ -177,6 +206,7 @@ t.check('the raid\'s card tells it: "lost while they were at your gate: %s"' % n
 sa = t.js(SITE % 60)
 sd = t.js("""(() => { let n = 0; while (P.st === 'road' && n < 400) { tick(); n++; } if (P.st !== 'on') return { st: P.st }; for (const u of P.q.units) if (u.hp > 0) hFell(u, HU.cmd); tick(); tick(); return { st: P.st, own: hLandOf(MINE).own, dead: P.dead, n0: P.n0, banner: BANNERS().find(b => b[0] === 'YOUR MINE IS HELD') }; })()""")
 t.check('those at the mine beaten: it is held, and the banner says how many of theirs lie by it', sd.get('st') == 'held' and sd.get('own') == 1 and bool(sd.get('banner')) and sd['banner'][1] == '%d of %d lie by it' % (sd['dead'], sd['n0']), sd)
+t.check('and the mark is gone from the corner map', not t.js(TROUBLE), t.js(TROUBLE))
 c = t.js("END(RS)"); nm = t.js("hTwistSiteName(P)")
 t.check('the raid\'s card tells it: "held: %s, where %s of %s of theirs lie"' % (nm, sd.get('dead'), sd.get('n0')), bool(c) and ('held: %s, where %s of %s of theirs lie' % (nm, sd.get('dead'), sd.get('n0'))) in c['lines'], c)
 t.js("hLandOf(MINE).own = 0; CLEAR()")

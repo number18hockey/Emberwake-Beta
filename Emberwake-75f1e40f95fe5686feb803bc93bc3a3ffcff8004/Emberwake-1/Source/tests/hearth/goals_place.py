@@ -135,7 +135,7 @@ t.check("the kennel's turn, with no place for it: the goal is the fire's, saying
 t.check('and its bars count the fire\'s price, none over its target', [b[0] for b in g['bars']] == ['wood', 'stone', 'iron'] and all(b[1] <= b[2] for b in g['bars']), g['bars'])
 t.pg.mouse.move(5, 700)
 got = t.js("CARD().map(p => p[0]).join(' ')")
-t.check("the task's card says it: the land too small for a kennel, the GREAT FIRE first", 'the land is too small for a kennel' in got and 'GREAT FIRE' in got, got[:300])
+t.check("the task's card says it: the land too small for a kennel, the GREAT FIRE first", 'The land is too small for a kennel' in got and 'GREAT FIRE' in got, got[:300])   # (a line on the scroll starts like a sentence: 6.3)
 t.shot('hearth_goals_place_first.png')
 
 # ---------------- the fire raised: the kennel's own goal, with room ----------------

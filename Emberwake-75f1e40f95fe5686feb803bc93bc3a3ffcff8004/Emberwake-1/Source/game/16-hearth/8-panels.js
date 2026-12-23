@@ -14,28 +14,29 @@ function hBarD(c, x, y, w, h, f, col, dark) { hBar(c, x, y, w, h, f, col, { dark
 const hHourWord = () => { const c = ((G.clock % 1) + 1) % 1; return c < .06 ? 'DAWN' : c < .2 ? 'MORNING' : c < .4 ? 'MIDDAY' : c < .54 ? 'AFTERNOON' : c < .66 ? 'DUSK' : c < .94 ? 'NIGHT' : 'DAWN'; };
 const HROMAN = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
 // a price in pictures; what the town lacks is red (pack: what you carry counts too). have: what you have of each after it, in
-// brackets (8.3: '40 (12)'). Returns its width
-function hCostRow(c, cost, x, y, center, pack, have) {
-  const parts = []; let w = 0; HCOST.forEach((r, k) => { const n = (cost && cost[k]) | 0; if (n) { const h = hStockN(r) + (pack ? floor(HS.pack[r] + 1e-6) : 0), hs = have ? ' (' + h + ')' : ''; parts.push([r, n, h, hs]); w += 10 + textW(String(n)) + hHaveW(hs) + 5; } }); w = max(0, w - 5);
+// brackets (8.3: '40 (12)'). gap: how far apart they stand. Returns its width
+function hCostRow(c, cost, x, y, center, pack, have, gap = 5) {
+  const parts = []; let w = 0; HCOST.forEach((r, k) => { const n = (cost && cost[k]) | 0; if (n) { const h = hStockN(r) + (pack ? floor(HS.pack[r] + 1e-6) : 0), hs = have ? ' (' + h + ')' : ''; parts.push([r, n, h, hs]); w += 10 + textW(String(n)) + hHaveW(hs, h >= n) + gap; } }); w = max(0, w - gap);
   if (!parts.length) { const s = 'free'; drawText(c, s, center ? round(x - textW(s) / 2) : x, y, HUI.good); return textW(s); }
   let cx = center ? round(x - w / 2) : x; for (const [r, n, h, hs] of parts) {
     const ok = h >= n, short = ok && r === 'wood' && HS.fire && n > hWoodSpareNow(); c.drawImage(HICON[r], cx, y); drawText(c, String(n), cx + 10, y, !ok ? HUI.bad : short ? HUI.ember : HUI.text);
     if (hs) drawText(c, hs, cx + 10 + textW(String(n)) + 1, y, ok ? HUI.mute : HUI.bad);
     // (5.16: before a spend leaves the fire short for the night, the price says so)
-    if (short && inR(cx - 1, y - 2, 12 + textW(String(n)), 12)) TOWN.tip = [['LEAVES ' + floor(HS.stock.wood - n) + ' WOOD', HUI.ember, HICON.wood], ['the fire needs ' + hFireNeed(hToMorning()) + ' by morning', HUI.bad], ['and the yards bring in nothing after dusk', HUI.dim]];
-    cx += 10 + textW(String(n)) + hHaveW(hs) + 5;
+    if (short && inR(cx - 1, y - 2, 12 + textW(String(n)), 12)) TOWN.tip = [['leaves ' + floor(HS.stock.wood - n) + ' wood: the fire needs ' + hFireNeed(hToMorning()) + ' by morning', HUI.ember, HICON.wood, 1], ['and the yards bring in nothing after dusk', HUI.dim]];
+    cx += 10 + textW(String(n)) + hHaveW(hs, ok) + gap;
   }
   return w;
 }
-// (what ' (104)' after a number takes: as far on as it would stand in one line with it)
-const hHaveW = hs => hs ? textW(hs) + 1 : 0;
+// (what ' (104)' after a number takes: as far on as it would stand in one line with it; and nothing where it goes unsaid,
+// which it does in the plain style wherever there is enough: ok)
+const hHaveW = (hs, ok) => hs && !textHushed(hs, ok ? HUI.mute : HUI.bad) ? textW(hs) + 1 : 0;
 // (8.3: a price of finds out of the satchel (their gems) and goods (their pictures), have: with what you have of each in
 // brackets; red where short. Returns its width; hPriceRowW, the width it would take)
 function hPriceRow(c, cost, rg, x, y, have) {
-  let cx = x; for (const p of hPriceParts(null, rg)) { hReagGem(c, cx, y, p.r, !p.ok); const s = String(p.n), hs = have ? ' (' + p.h + ')' : ''; drawText(c, s, cx + 8, y, p.ok ? HUI.text : HUI.bad); if (hs) drawText(c, hs, cx + 8 + textW(s) + 1, y, p.ok ? HUI.mute : HUI.bad); cx += 8 + textW(s) + hHaveW(hs) + 5; }
+  let cx = x; for (const p of hPriceParts(null, rg)) { hReagGem(c, cx, y, p.r, !p.ok); const s = String(p.n), hs = have ? ' (' + p.h + ')' : ''; drawText(c, s, cx + 8, y, p.ok ? HUI.text : HUI.bad); if (hs) drawText(c, hs, cx + 8 + textW(s) + 1, y, p.ok ? HUI.mute : HUI.bad); cx += 8 + textW(s) + hHaveW(hs, p.ok) + 5; }
   return cost && cost.some(n => n) ? cx - x + hCostRow(c, cost, cx, y, false, false, have) : max(0, cx - x - 5);
 }
-function hPriceRowW(cost, rg, have) { let w = 0; for (const p of hPriceParts(null, rg)) w += 8 + textW(String(p.n)) + hHaveW(have ? ' (' + p.h + ')' : '') + 5; return cost && cost.some(n => n) ? w + hCostW(cost, have) : max(0, w - 5); }
+function hPriceRowW(cost, rg, have) { let w = 0; for (const p of hPriceParts(null, rg)) w += 8 + textW(String(p.n)) + hHaveW(have ? ' (' + p.h + ')' : '', p.ok) + 5; return cost && cost.some(n => n) ? w + hCostW(cost, have) : max(0, w - 5); }
 // (8.3, 8.4: a price in words, what you have of each in brackets and red where short, laid out in lines of a width, broken
 // at its commas: [[[words, colour], ...], ...]. hPriceDraw draws them)
 function hPriceLines(cost, rg, w) {
@@ -127,13 +128,14 @@ function hTopBar(c, uw, box) {
   hMedal(c, 2, crest ? 3 : 0, S.fire > 0); hTierHud(c, 34, crest ? 14 : 10);
   textS(c, nm, fx, 3, !S.fire ? '#9d98b3' : S.low ? HUI.bad : HUI.paper);   // (cold: a grey of its own, since the quiet greys go unsaid. 63-calm.js)
   { const bx = crest ? fbx : fx, by = crest ? 6 : 13; if (S.fire) hBar(c, bx, by, 34, 3, S.fuel, S.low ? HUI.bad : HUI.ember, { shine: !S.low }); hPips(c, bx + (S.fire ? 39 : 0), by, 8, S.fire, HUI.paper, { s: 2, gap: 1 }); }
-  if (inR(0, 0, 25, min(bh, 28) - 2) || inR(fx - 2, 0, (crest ? fe : fw) - fx + 2, crest ? 13 : 20)) TOWN.tip = [[hFireLad() + (nm !== HFIRE[S.fire].n ? ': ' + nm : ''), HUI.ember, S.fire ? HUI_IC.fire : HUI_IC.fireOut], [!S.fire ? 'cold: wood would wake it' : S.doused > 0 ? hDousedLine() : S.low ? 'burning low: no wood in the store' : 'fed from the store by itself, about ' + round(hFireDayHere()) + ' wood a day', S.low || S.doused > 0 ? HUI.bad : HUI.paper], ['its light claims the land ' + hLandSquares() + ' squares across, about the road', HUI.dim], ...hTraitTip(), [(mob ? 'touch' : 'click') + ' the hearth to raise it', HUI.mute]];
+  if (inR(0, 0, 25, min(bh, 28) - 2) || inR(fx - 2, 0, (crest ? fe : fw) - fx + 2, crest ? 13 : 20)) TOWN.tip = [[hFireLad() + (nm !== HFIRE[S.fire].n ? ': ' + nm : ''), HUI.ember, S.fire ? HUI_IC.fire : HUI_IC.fireOut], [!S.fire ? 'cold: wood would wake it' : S.doused > 0 ? hDousedLine() : S.low ? 'burning low: no wood in the store' : 'fed from the store by itself, about ' + round(hFireDayHere()) + ' wood a day', S.low || S.doused > 0 ? HUI.bad : HUI.paper, null, S.fire && (S.low || S.doused > 0) ? 1 : 0], ['its light claims the land ' + hLandSquares() + ' squares across, about the road', HUI.dim], ...hTraitTip(), [(mob ? 'touch' : 'click') + ' the hearth to raise it', HUI.mute]];
   // the chips. (6.6: what a store just gained or lost shows under the bar, a row's own line down; never while a price under the
   // pointer is marked there, whose -n would stand in the same place: hNeedDraw)
   const und = it => TOWN.need ? null : bh + it.row * 9;
   // (each kind's tray, a dark channel in the oak under its chips; a gap between trays says where one kind ends)
   for (let k = 0; k < items.length; k++) { const a = items[k]; if (k && items[k - 1].g === a.g && items[k - 1].row === a.row) continue; let b = a; for (let j = k + 1; j < items.length && items[j].g === a.g && items[j].row === a.row; j++) b = items[j]; hTray(c, a.x, a.y, b.x + b.w - a.x, 11); }
-  // (a number is plain white: the picture says what it is. Grey where there is none of it; red only where it warns)
+  // (a number is plain white: the picture says what it is. Grey where there is none of it; red only where it warns, and
+  // then the one line of its tip is why)
   for (let k = 0; k < items.length; k++) {
     const it = items[k], x = it.x, y = it.y;
     if (it.r) {
@@ -143,7 +145,7 @@ function hTopBar(c, uw, box) {
       hit(x - 1, y - 2, w + 3, 15, () => hTopOpen(() => hLedger('town', 'stores')), false, 'btn:stock ' + r);
     } else if (it.folk) {
       const w = hChip(c, x, y, HICON.folk, folkS, all >= beds && S.fire ? HUI.bad : HUI.text, { bare: 1 }); hFeelChip(c, 'folk', all, x, y, w, und(it), 1);
-      if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = [['PEOPLE  ' + all + ', beds for ' + beds, HUI.paper, HICON.folk], ...(S.army.length ? [[S.folk.length + ' townsfolk + ' + S.army.length + ' under arms', HUI.dim]] : []), [hIdle() + ' without work (they build with you)', HUI.dim], [S.fire && all >= beds ? 'every bed is taken: nobody new will come' : (mob ? 'touch' : 'click, or ' + hKeyLetter('people')) + ': all of them, and what each is doing', S.fire && all >= beds ? HUI.bad : HUI.mute]];
+      if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = [['PEOPLE  ' + all + ', beds for ' + beds, HUI.paper, HICON.folk], ...(S.army.length ? [[S.folk.length + ' townsfolk + ' + S.army.length + ' under arms', HUI.dim]] : []), [hIdle() + ' without work (they build with you)', HUI.dim], [S.fire && all >= beds ? 'every bed is taken: nobody new will come' : (mob ? 'touch' : 'click, or ' + hKeyLetter('people')) + ': all of them, and what each is doing', S.fire && all >= beds ? HUI.bad : HUI.mute, null, S.fire && all >= beds ? 1 : 0]];
       hit(x - 1, y - 2, w + 3, 15, () => hTopOpen(() => hLedger('town', 'people')), false, 'btn:stock people');
     } else if (it.ag) {
       const w = hChip(c, x, y, HUI_IC.coin, S.realm.ag, HUI.text, { bare: 1 }); hFeelChip(c, 'ag', S.realm.ag, x, y, w, und(it), 1); if (inR(x - 1, y - 2, w + 3, 15)) TOWN.tip = hSilverTip();
@@ -159,9 +161,11 @@ function hTopBar(c, uw, box) {
   // (on a touch screen with a panel open, CLOSE stands at the right)
   const sy = crest ? 1 : 4;   // (in the crest the day stands in the upper line)
   const rx = uw - 4 - clw;
-  // (the hour's word gives way first where there is no room for it; the day's number only where there is none for that either)
-  { const night = G.dn < .3, ic = night ? HUI_IC.moon : HUI_IC.sun, short = hourOff || rx - 15 - textW(dayS) - textW(hourS) - ic.width <= lim, tw = textW(dayS) + (short ? 0 : 4 + textW(hourS)), dx = rx - 8 - tw - ic.width - 3;
-    if (dx > lim) { c.drawImage(ic, dx, sy + 1); textS(c, dayS, dx + ic.width + 3, sy + 2, HUI.paper); if (!short) drawText(c, hourS, dx + ic.width + 7 + textW(dayS), sy + 2, night ? HUI.sky : HUI.paper); } }
+  // (the hour's word gives way first where there is no room for it; the day's number only where there is none for that either.
+  // From the evening before a blood moon until it sets, a red moon stands in the sun's place, and says which when it is
+  // pointed at: 85-moon.js hMoonHudLine)
+  { const night = G.dn < .3, RM = hMoonHudLine(), ic = RM ? HUI_IC.moonRed : night ? HUI_IC.moon : HUI_IC.sun, short = hourOff || rx - 15 - textW(dayS) - textW(hourS) - ic.width <= lim, tw = textW(dayS) + (short ? 0 : 4 + textW(hourS)), dx = rx - 8 - tw - ic.width - 3;
+    if (dx > lim) { c.drawImage(ic, dx, sy + 1); textS(c, dayS, dx + ic.width + 3, sy + 2, HUI.paper); if (!short) drawText(c, hourS, dx + ic.width + 7 + textW(dayS), sy + 2, night ? HUI.sky : HUI.paper); if (RM && inR(dx - 2, sy - 1, tw + ic.width + 8, 13)) TOWN.tip = [[RM[0], '#ff6b6b', HUI_IC.moonRed]]; } }
   return bh;
 }
 
@@ -259,7 +263,16 @@ function hVitals(c, x, y, box) {
 }
 
 // ---------------- the right column: what lies around ----------------
+// where a place stands on it: [x, y, 1], or, further off than it shows, at its edge on the line from the warden to there: [x, y, 0]
+function hMiniAt(P, wx, wy, x, y, w, h) {
+  const p = P(wx, wy); if (p[0] > x + 2 && p[0] < x + w - 3 && p[1] > y + 2 && p[1] < y + h - 3) return [p[0], p[1], 1];
+  const o = P(HU.cmd.x, HU.cmd.y), dx = p[0] - o[0], dy = p[1] - o[1]; let s = 1;
+  if (dx) s = min(s, ((dx > 0 ? x + w - 4 : x + 3) - o[0]) / dx); if (dy) s = min(s, ((dy > 0 ? y + h - 4 : y + 3) - o[1]) / dy); s = max(0, s);
+  return [round(o[0] + dx * s), round(o[1] + dy * s), 0];
+}
+// (what a mark on it is, for the pointer: each that calls for the warden puts itself in TOWN.miniM, [x, y, words, colour])
 function hMiniDraw(c, x, y, w, h) {
+  TOWN.miniM = [];
   const C = HC, S = HS, u = HU.cmd, m = hCountryMap(), sx = clamp(round((u.x - C.x0) / 16 - w / 2), 0, C.tw - w), sy = clamp(round((u.y - C.y0) / 16 - h / 2), 0, C.th - h), b = (G.time >> 3) & 1;
   c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.drawImage(m, sx, sy, w, h, x, y, w, h);
   const P = (wx, wy) => [round(x + (wx - C.x0) / 16 - sx), round(y + (wy - C.y0) / 16 - sy)], inb = p => p[0] > x && p[0] < x + w - 2 && p[1] > y && p[1] < y + h - 2;
@@ -277,14 +290,16 @@ function hMiniDraw(c, x, y, w, h) {
   { const p = P(hMid(), 184); if (inb(p)) { c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = S.fire ? (S.low ? '#b85a1e' : '#ff8a3d') : '#8b8fa3'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); if (S.fire) { c.fillStyle = '#ffd35a'; c.fillRect(p[0], p[1], 1, 1); } } }
   hRaidMini(c, P, inb, b);   // (4.1: a raid on its road, as a red arrow along it: 7-raids.js)
   hSightMini(c, P, inb, dot);   // (a fight of yours out of view pulses; the raiders who are about: 74-sight.js)
-  hRiftMini(c, P, inb, x, y, w, h);   // (9.1: an open rift, or a pip at the edge toward it: 84-rifts.js)
+  hRiftMini(c, P, x, y, w, h);   // (9.1: an open rift, or a pip at the edge toward it: 84-rifts.js)
   if (S.drop) dot(P(S.drop.x, S.drop.y), '#ffd35a');
   for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (q && q.n) dot(P(q.cx, q.cy), HSQ[i].col, 2); }
+  hDownMini(c, P, x, y, w, h);   // (and whoever of them is down, or which way they lie: 80-wounds.js)
+  hTroubleMini(c, P, x, y, w, h);   // (and what wants the warden now: 78-twists.js)
   { const p = P(u.x, u.y); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); c.fillStyle = '#fff'; c.fillRect(p[0], p[1], 1, 1); if (b) { c.fillRect(p[0] - 1, p[1], 3, 1); c.fillRect(p[0], p[1] - 1, 1, 3); } }
   // the vignette at its edges, and a needle pointing north
   c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(x, y, w, 1); c.fillRect(x, y, 1, h); c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(x, y + 1, w, 1); c.fillRect(x + 1, y, 1, h);
   { const nx = x + w - 7, ny = y + 3; c.fillStyle = 'rgba(13,10,20,.7)'; c.fillRect(nx - 2, ny - 1, 7, 9); c.fillStyle = '#e2483b'; c.fillRect(nx + 1, ny, 1, 3); c.fillStyle = '#e9dcc0'; c.fillRect(nx + 1, ny + 3, 1, 3); c.fillStyle = HUI.br[5]; c.fillRect(nx + 1, ny + 3, 1, 1); }
-  if (inR(x, y, w, h)) { const Rg = hRegAt(u.x, u.y); TOWN.tip = [[Rg.name.toUpperCase(), HUI.gold, HUI_IC.map], [Rg.home ? 'the vale your fire stands in' : HBIO_N[Rg.bio], HUI.paper], ...(TOWN.t - HMAP.wt < HMAPC().walls ? [['the walls are wider: the gates moved out with them', HUI.gold]] : []), [(mobileDevice ? 'touch' : 'click, or ' + hKeyLetter('map')) + ': the map. the war table is one tab over', HUI.mute]]; }
+  if (inR(x, y, w, h)) { const Rg = hRegAt(u.x, u.y), q = TOWN.miniM.reverse().find(q => abs(mouse.ux - q[0]) < 5 && abs(mouse.uy - q[1]) < 6); TOWN.tip = [...(q ? [[q[2], q[3]]] : []), [Rg.name.toUpperCase(), HUI.gold, HUI_IC.map], [Rg.home ? 'the vale your fire stands in' : HBIO_N[Rg.bio], HUI.paper], ...(TOWN.t - HMAP.wt < HMAPC().walls ? [['the walls are wider: the gates moved out with them', HUI.gold]] : []), [(mobileDevice ? 'touch' : 'click, or ' + hKeyLetter('map')) + ': the map. the war table is one tab over', HUI.mute]]; }
 }
 // a rider's offer, a choice to be made: it waits until it is answered
 // (8.10) how a question is laid out: its lines, its buttons, its two columns (a choice of two), and where it stands. On a
@@ -579,7 +594,7 @@ function hCardCouncil(c, tx, ly, tw) {
   }
 }
 // the width a price takes when it is written out
-function hCostW(cost, have, pack) { let w = 0; HCOST.forEach((r, k) => { const n = (cost && cost[k]) | 0; if (n) w += 10 + textW(String(n)) + hHaveW(have ? ' (' + (hStockN(r) + (pack ? floor(HS.pack[r] + 1e-6) : 0)) + ')' : '') + 5; }); return w ? w - 5 : textW('free'); }
+function hCostW(cost, have, pack) { let w = 0; HCOST.forEach((r, k) => { const n = (cost && cost[k]) | 0; if (n) { const h = hStockN(r) + (pack ? floor(HS.pack[r] + 1e-6) : 0); w += 10 + textW(String(n)) + hHaveW(have ? ' (' + h + ')' : '', h >= n) + 5; } }); return w ? w - 5 : textW('free'); }
 // a button to raise something, its price after it: in the room there is, its words shorten first, then the price goes over it
 // (o.have: the price says what you have of each, 8.3)
 function hRaiseRow(c, tx, by, room, lab, short, cost, fn, o, pack) {
@@ -654,7 +669,7 @@ function hCardFire(c, x, y, w, h) {
   // (where the price of the next fire will not fit beside its button it goes over it, and the row above moves up)
   const fits = !N || textW(!S.fire ? 'LIGHT' : 'RAISE') + 32 + hCostW(N.c) <= x + w - 10 - tx, ky = by - (fits ? 18 : 30);
   // (5.17: the world's own traits, by name, and what any of them does here, where there is room: over them, the lot. 90-flow.js)
-  { const T = hTraitLines(), lw = x + w - 10 - tx; const N = T ? wrapText(T.names.toLowerCase(), lw - 32) : []; if (S.fire && T && ly + 9 * N.length <= ky - 1) { drawText(c, 'LAND', tx, ly, HUI.mute); N.forEach((l, i) => drawText(c, l, tx + 32, ly + i * 9, '#8ff5e6')); if (inR(tx, ly - 1, lw, 9 * N.length + 1)) TOWN.tip = hTraitTip(); ly += 9 * N.length + 1;
+  { const T = hTraitLines(), lw = x + w - 10 - tx; const N = T ? hTraitRows(lw - 32) : []; if (S.fire && T && ly + 9 * N.length <= ky - 1) { drawText(c, 'LAND', tx, ly, HUI.mute); let on = null; N.forEach((l, i) => { drawText(c, l.s, tx + 32, ly + i * 9, '#8ff5e6'); for (const [k, dx, kw] of l.at) if (inR(tx + 32 + dx, ly + i * 9 - 1, kw, 9)) on = k; }); if (inR(tx, ly - 1, lw, 9 * N.length + 1)) TOWN.tip = hTraitTip(on); ly += 9 * N.length + 1;   // (a name pointed at: what that one does here)
     if (T.here.length && !textHushed(T.here[0].toLowerCase(), HUI.dim)) { const L = wrapText(T.here[0].toLowerCase(), lw); if (ly + 9 * L.length <= ky - 12) { L.forEach(l => { drawText(c, l, tx, ly, HUI.dim); ly += 9; }); ly += 1; } } } }   // (6.3: whole where there is room, else not at all: LAND's tip has it)
   if (S.fire >= 2) {   // a companion, out of the fire itself
     const why = hKinWhy(), lab = 'EMBERKIN', bw = textW(lab) + 26; hBtn(c, tx, ky, bw, 14, lab, hKindle, { off: !!why, icon: HUI_IC.fire, why, tip: [['KINDLE AN EMBERKIN', '#ffb04a', HUI_IC.fire], ['a little of your fire on two legs: it goes where you go and fights what you fight', HUI.dim]] });

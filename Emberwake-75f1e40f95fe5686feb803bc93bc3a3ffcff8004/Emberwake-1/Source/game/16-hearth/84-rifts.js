@@ -49,12 +49,10 @@ function hRiftArrow(c, uw, uh) {
   TOWN.riftArrow = Object.assign(hEdgeSign(c, uw, uh, sx, sy, HRIFT_COL, L, off), { at: [round(sx), round(sy)], words: L.join(' ') });   // (where it stood, and what it pointed at: rifts.py)
 }
 // the corner map: the rift's tear where it is in view; else a pip at the map's edge on the line from you toward it
-function hRiftMini(c, P, inb, x, y, w, h) {
-  HRIFTS.mini = null; const R = HS.endg && HS.endg.rift, u = HU.cmd; if (!R || !u) return; const p = P(R.x, R.y), b = (G.time >> 3) & 1;
-  if (inb(p)) { hRiftIcon(c, p[0], p[1], b); HRIFTS.mini = [p[0], p[1], 1]; return; }
-  const o = P(u.x, u.y), dx = p[0] - o[0], dy = p[1] - o[1]; let s = 1;
-  if (dx) s = min(s, ((dx > 0 ? x + w - 4 : x + 3) - o[0]) / dx); if (dy) s = min(s, ((dy > 0 ? y + h - 4 : y + 3) - o[1]) / dy); s = max(0, s);
-  const q = [round(o[0] + dx * s), round(o[1] + dy * s)]; c.fillStyle = INK; c.fillRect(q[0] - 2, q[1] - 2, 5, 5); c.fillStyle = b ? '#f3e0ff' : HRIFT_COL; c.fillRect(q[0] - 1, q[1] - 1, 3, 3); HRIFTS.mini = [q[0], q[1], 0];
+function hRiftMini(c, P, x, y, w, h) {
+  HRIFTS.mini = null; const R = HS.endg && HS.endg.rift; if (!R || !HU.cmd) return; const q = HRIFTS.mini = hMiniAt(P, R.x, R.y, x, y, w, h), b = (G.time >> 3) & 1;
+  if (q[2]) hRiftIcon(c, q[0], q[1], b); else { c.fillStyle = INK; c.fillRect(q[0] - 2, q[1] - 2, 5, 5); c.fillStyle = b ? '#f3e0ff' : HRIFT_COL; c.fillRect(q[0] - 1, q[1] - 1, 3, 3); }
+  TOWN.miniM.push([q[0], q[1], 'A SHADOW RIFT', HRIFT_COL]);
 }
 // the task's card, its last line, while a rift waits out there: where, how deep, and where to look (35-ledger.js
 // hQuestTrack: in the place of its "also:" line). Not while its waves are up: the HUD says those

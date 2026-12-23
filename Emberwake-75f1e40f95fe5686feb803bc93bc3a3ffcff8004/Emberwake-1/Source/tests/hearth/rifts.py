@@ -11,7 +11,7 @@
 # IN wakes it. All of it by keys, clicks, a finger and walking, as a player would.
 import os, sys, json, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
-from hearth import Town, WALK
+from hearth import TIP, Town, WALK
 
 # (every word drawn in the next two pictures)
 DRAWN = """(() => { if (!window.__dt) { window.__dt = drawText; window.__ts = textS; window.__to = textO;
@@ -80,6 +80,9 @@ def opened(depth):
     pip_ok = bool(m) and (m[2] == 1 or ((abs(m[0] - b[0]) <= 4 or abs(m[0] - (b[0] + b[2])) <= 5 or abs(m[1] - b[1]) <= 4 or abs(m[1] - (b[1] + b[3])) <= 5)
                                        and abs(((math.atan2(m[1] - mu[1], m[0] - mu[0]) - R['wa'] + math.pi) % (2 * math.pi)) - math.pi) < .15))
     t.check('depth %d: the corner map shows it, a pip at its edge on the line toward it' % depth, pip_ok, [m, b, mu, R['wa']])
+    if m:
+        ui = t.js("VS.ui"); t.pg.mouse.move(m[0] * ui, m[1] * ui); said = t.js(TIP); t.pg.mouse.move(640, 500); t.js("render(1)")
+        t.check('depth %d: pointed at there, it says what it is' % depth, said[:1] == ['A SHADOW RIFT'], said)
     line = 'A RIFT IS OPEN: %s, depth %d (M shows where)' % (R['reg'], depth)
     t.check('depth %d: the task\'s card says "%s"' % (depth, line), line in ' '.join(seen), [q for q in seen if 'RIFT' in q or R['reg'] in q][:6])
     # (its own region's waystone is lit, as a player who has been there has it: THE ROAD's list names the lit one nearest the rift)

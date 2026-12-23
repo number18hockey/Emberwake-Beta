@@ -23,8 +23,9 @@ t.check('a bite winds up at least 14 ticks (and so is marked on the ground), and
 t.check('a wolf under a quarter of its health limps slower than the warden walks', r[3] < r[4], r)
 
 # ---------------- a wolf den, as it is met ----------------
-# (a den with no other place within 700 px: a camp's watch beside it shoots wolves, and the pack would not be the den's own)
-S = t.js("""(() => { const L0 = HC.sites.filter(s => s.kind === 'den' && hDenKind(s) === 'wolf' && !hLandOf(s).c && !hWayQuietReg(s.reg)), alone = s => !HC.sites.some(o => o !== s && Math.hypot(o.x - s.x, o.y - s.y) < 700), L = L0.some(alone) ? L0.filter(alone) : L0; L.sort((a, b) => Math.abs(a.lv - 1) - Math.abs(b.lv - 1)); const s = L[0]; return s ? { id: s.id, x: s.x, y: s.y, r: s.r, lv: s.lv, post: hSiteParts(s).post } : null; })()""")
+# (a den with no other place within 700 px, or the one with the most room about it: a camp's watch beside it shoots
+# wolves, and the husks of a ritual clearing fight them; the pack would not be the den's own)
+S = t.js("""(() => { const L0 = HC.sites.filter(s => s.kind === 'den' && hDenKind(s) === 'wolf' && !hLandOf(s).c && !hWayQuietReg(s.reg)), room = s => Math.min(...HC.sites.concat(HC.wild || []).filter(o => o !== s).map(o => Math.hypot(o.x - s.x, o.y - s.y))), L = L0.filter(s => room(s) >= 700); L.sort((a, b) => Math.abs(a.lv - 1) - Math.abs(b.lv - 1)); const s = L[0] || L0.sort((a, b) => room(b) - room(a))[0]; return s ? { id: s.id, x: s.x, y: s.y, r: s.r, lv: s.lv, post: hSiteParts(s).post } : null; })()""")
 t.check('a wolf den in the country', bool(S), S)
 # (how a picture's words are drawn: kept, so what the tag says can be read back)
 t.js("(() => { const _t = textC; window.__drawn = []; window.textC = function (c, s, ...a) { if (__drawn.length < 400) __drawn.push(String(s)); return _t(c, s, ...a); }; return 1; })()")

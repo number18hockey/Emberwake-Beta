@@ -172,7 +172,8 @@ function hPosterns(y) {
   return out;
 }
 // (8.7) walking into the palisade: after gate.bump ticks of it, once a bump, the way through is said by the warden ('the
-// gate is that way' and an arrow, or a postern), short-lived, as 'not now: foes near' is (83-holds.js). Said again in
+// gate is that way' and an arrow, or a postern), short-lived, as 'not now: foes near' is (83-holds.js): faint, over their
+// head, as every press that comes to nothing is answered (97-worn.js hWhyShow). Said again in
 // the same bump only where the arrow has turned (along the wall into its corner: now down it), three times at most.
 // A bump ends a little after they come off the wall
 const HBUMP = { n: 0, off: 0, said: '', k: 0 };
@@ -180,7 +181,7 @@ function hWallBump() {
   const u = HU.cmd, b = u && u.blk; if (!(b && b.pal && (!b.post || b.shut) && !HWD.fall)) { if (++HBUMP.off > 20) { HBUMP.n = 0; HBUMP.said = ''; HBUMP.k = 0; } return; }
   if (hInDoor(u)) return;   // (in a doorway on the way through, a post brushed is no bump)
   HBUMP.off = 0; if (++HBUMP.n % BALANCE_CONFIG.gate.bump || HBUMP.k >= 3) return; const w = hWayThrough(u); if (!w || w === HBUMP.said) return;
-  HBUMP.said = w; HBUMP.k++; hPopAt(u.x, u.y - 34, w, '#ffd35a');
+  HBUMP.said = w; HBUMP.k++; hPopAt(u.x, u.y - 34, w, '#ffd35a'); hWhyShow(w);
 }
 const hInDoor = u => HWALL.posts.some(p => !p.shut && abs(u.x - p.px) <= p.x1 - p.px + u.r + 2 && abs(u.y - (p.y0 + p.y1) / 2) <= u.r + 5) || [-1, 1].some(sg => abs(u.x - hGateX(sg)) <= u.r + 6 && u.y > 164 && u.y < 204);
 // the nearest way through the ring from where someone stands: a gateway (its gate, or the open road) or an open postern,
@@ -527,7 +528,7 @@ function hRaidEnd(R) {
   if (won) {
     S.won++; hAdd('iron', iron); hAdd('ember', emb);
     for (const a of S.army) { const u = a.u; if (u && hAlive(u) && hFit(a)) { a.xp += .5; u.mor = min(100, u.mor + 25); if (Math.random() < .5) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }
-    hLog(hRaidWho(rv) + (hLordUp(rv) ? ' is' : ' are') + ' beaten back.' + hall, '#ffd35a', 1); sfx('quest', 0);
+    hLog(hRaidWho(rv) + (hLordUp(rv) ? ' is' : ' are') + ' beaten back.' + (iron || emb ? ' ' + iron + ' iron and ' + emb + ' ember off them.' : '') + hall, '#ffd35a', 1); sfx('quest', 0);
   } else if (R.paid) hLog(rv.n + "'s people are gone, paid.", '#ff9a8a', 1);
   else if (!R.sacked) hLog(rv.n + "'s people are gone" + (took.length ? ', with ' + took.join(', ') + '.' : '.'), '#ff9a8a', 1);
   hFallenAfter(R);   // (1.6: the death cards that waited, and the promotions, after the report)

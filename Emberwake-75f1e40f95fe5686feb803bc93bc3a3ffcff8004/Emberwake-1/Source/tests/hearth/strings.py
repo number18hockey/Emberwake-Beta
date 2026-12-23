@@ -143,7 +143,7 @@ t.check("a find names where it goes, on the key its tab is on: (T); a hag's eye,
 # (by the hearth: the prompt's keycap, the dock's, and the first day's strip of keys. The strip stands only where it fits
 # whole: a wide window, 800 across as the HUD counts)
 t.pg.evaluate(WALK, [t.js("hMid()"), t.js("HPLAN.fire + 14"), 900]); t.step(10)
-t.pg.set_viewport_size({'width': 1600, 'height': 720}); t.step(5)
+t.resize(1600, 720); t.step(3)
 L = said(); lab = t.js("HWD.near && HWD.near.label")
 t.check('the prompt at the hearth: nothing written, no keycap (kept plain: 63-calm.js)', bool(lab) and lab not in L and after(L, lab) == [] and 'Y' not in [s for s in L if len(s) == 1], [lab, after(L, lab)])
 caps = [s for s in L if len(s) == 1]
@@ -151,7 +151,7 @@ t.check("no dock along the bottom, and no row of keys", not run_of(caps, ['N', '
 day = t.js("[hTownDay(), VS.uw]")
 t.check("no strip of keys on the first day (kept plain: the keys are on the title's CONTROLS)", day[0] == 1 and after(L, 'use') == [] and after(L, 'build') == [] and after(L, 'quests') == [], [day, after(L, 'use'), after(L, 'build'), after(L, 'quests')])
 t.shot('hearth_strings_keys.png')
-t.pg.set_viewport_size({'width': 1280, 'height': 720}); t.step(5)
+t.resize(1280, 720); t.step(3)
 # (the keys themselves)
 t.key('KeyB'); t.step(3)
 t.check('B opens nothing now', not t.js("UI.open"), t.js("UI.open"))

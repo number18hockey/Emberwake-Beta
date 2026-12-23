@@ -12,6 +12,10 @@
 # - the milestones of the old road: counted out from the hearth both ways, on open ground at the road's verge, the same
 #   however far the town has grown, drawn where they stand, read as "mile I, counted from the hearth"; one that a
 #   building is put down over makes way for it (DEBUG: a lot laid over it);
+# - a waymark, where a trail leaves the road, is read in the same way: where its trail leads, and nothing of what to do;
+#   one that is built over says nothing (DEBUG: the warden set down beside it, a lot laid over it);
+# - a marker in the burial ground says whose it is to a warden who stops by it, the nearest one only (DEBUG: two names put
+#   on the roll of the fallen);
 # - a villager at rest now and then says something they remember of the old road (one talk in worn.talk); one at work
 #   never does; none of those lines is longer than the talk the town already had;
 # - as a new player finds the game (QUEST POPUPS off, nothing else written over the world): the hearthstone's words are
@@ -148,6 +152,19 @@ under = t.js("""(() => { const m = hWornMiles().find(q => q.id === %s); HS.lots.
   const out = [hUnderLot(m.x, m.y), L.length, near.includes(m.id)]; delete HS.lots.b9001; hDirty(); HFREE.gen++; const L2 = []; hWornList(L2, m.x - 200, m.x + 200, m.y - 200, m.y + 200); out.push(L2.length); return out; })()""" % json.dumps(m[4]))
 t.check('a stone that a building is put down over makes way for it, and says nothing (DEBUG: a lot laid over it)', under[0] is True and under[1] == 0 and under[2] is False and under[3] == 1, under)
 
+# ---------------- the waymarks ----------------
+# DEBUG: the warden set down by one that no other old thing is near
+w = t.js("""(() => { const C = HC, u = HU.cmd, was = [u.x, u.y]; let out = null;
+  C.wmarks.forEach((b, i) => { if (out || hUnderLot(b[1], b[0])) return; u.x = b[1] + 14; u.y = b[0] + 4; const near = hWornNear(u).filter(q => !q.id.startsWith('wmark')); if (!near.length) out = [i, b[1], b[0], C.wmarkTo[i].map(k => C.trails[k].to)]; });
+  u.x = was[0]; u.y = was[1]; return out; })()""")
+t.js("(() => { const u = HU.cmd; u.x = u.px = %d + 14; u.y = u.py = %d + 4; TOWN.snap = 1; return 1; })()" % (w[1], w[2])); t.step(12)
+ok = t.until(UP, 900, 6); cur = t.js(CUR)
+t.check('a waymark is read by a warden who stops at it: where its trail leads', ok and cur and cur[1].startswith('to ') and all(q in cur[1] for q in w[3]), [cur, w])
+t.shot('hearth_worn_waymark.png')
+t.check('and it is not told either', carried(t.js("window.__told"), {'way': [cur[1]] if cur else ['']}) == [] if cur else False, t.js("window.__told")[:4])
+under = t.js("""(() => { const [i, x, y] = %s; HS.lots.b9002 = { k: 'tent', lv: 1, up: 0, b: 0, seed: 1, acc: 0, x, y: y + 6 }; hDirty(); HFREE.gen = (HFREE.gen | 0) + 1; const n = hWornNear(HU.cmd).filter(q => abs(q.x - x) < 2 && abs(q.y - y) < 2).length; delete HS.lots.b9002; hDirty(); HFREE.gen++; return [n, hWornNear(HU.cmd).filter(q => abs(q.x - x) < 2 && abs(q.y - y) < 2).length]; })()""" % json.dumps(w[:3]))
+t.check('one that a building is put down over says nothing (DEBUG: a lot laid over it)', under == [0, 1], under)
+
 # ---------------- what the villagers remember ----------------
 t.grow(); t.js("G.clock = .3; if (typeof updateSun === 'function') updateSun()"); t.step(4)
 talk = t.js("""(() => { const f = HS.folk.find(q => !q.out && !q.in), said = []; const S = window.say; window.say = (s, who) => said.push(String(s));
@@ -162,6 +179,13 @@ talk = t.js("""(() => { const f = HS.folk.find(q => !q.out && !q.in), said = [];
 t.check('a villager at rest, by day, says something they remember of the old road one talk in %d' % B['talk'], talk['n'] == 60 and talk['rest'] == 60 // B['talk'] and talk['kinds'] >= min(talk['pool'], 6), talk)
 t.check('one at work on a building never does', talk['key'] and talk['work'] == 0 and talk['wn'] == 60, talk)
 t.check('none of those lines is longer than the talk the town already had, and none repeats it', talk['longest'] <= talk['room'] and talk['dup'] == 0 and talk['pool'] >= 8, talk)
+
+# ---------------- the burial ground ----------------
+# DEBUG: two names on the roll, and the warden set down by the second one's marker
+t.js("""(() => { HS.fallen = [['Hale', 'blade', 4, 'at the east gate'], ['Wren', 'bow', 6, 'out on the moor']]; const g = hGraveAt(1), u = HU.cmd; u.x = u.px = g[0] + 3; u.y = u.py = g[1] - 9; u.vx = u.vy = 0; TOWN.snap = 1; HVIL.fest = 0; HS.come = HS.nextRaid = 1e12; HBESTS.t = 1e12; return 1; })()"""); t.step(12)
+ok = t.until(UP, 900, 6); cur = t.js(CUR)
+t.check('a marker in the burial ground says whose it is', ok and cur and cur[1] == 'Wren, bow. day 6, out on the moor', cur)
+t.shot('hearth_worn_grave.png'); t.js("HS.fallen = []; HWORN.cur = null; 0")
 
 # ---------------- the game as a new player finds it: QUEST POPUPS off ----------------
 # (every word drawn over the world in the next picture: those drawn while the view's own transform is on, before the HUD)

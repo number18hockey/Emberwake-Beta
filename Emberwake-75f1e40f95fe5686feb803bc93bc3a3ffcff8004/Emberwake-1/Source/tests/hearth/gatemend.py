@@ -55,6 +55,11 @@ t.until("HS.gate.e.hp >= HGATE[1].hp * .12", most=1200, by=1)
 mid = t.js("[hGateMendNow('e'), HWD.act && HWD.act.hand, G.dn]")
 tip = hover_tip(gx, 184)
 t.shot('hearth_gate_mending.png')
+# (the bar of a held E, as it is drawn: how many, over whatever is being done)
+BARS = """(() => { const P = CanvasRenderingContext2D.prototype, f = P.fillRect; let n = 0; P.fillRect = function (x, y, w, h) { if (w === 18 && h === 3 && this.fillStyle === '#120d1f') n++; return f.apply(this, arguments); };
+  try { render(1); } finally { P.fillRect = f; } return n; })()"""
+r = [t.js(BARS), t.js("(() => { const A = HWD.act, N = HWD.near, u = HU.cmd; HWD.near = { ref: 'x', x: u.x, y: u.y, h: 22 }; HWD.act = { n: 'x', t: 10, of: 40 }; const n = %s; HWD.near = N; HWD.act = A; return n; })()" % BARS)]
+t.check('the gate has a bar of its own: no second one, empty, hangs under it (what else is held at still has one)', r == [0, 1], r)
 t.check('under the warden\'s hands it mends, and how much stands is kept (its tip still names it and no more)', mid[0] and mid[0]['on'] and mid[0]['hand'] and mid[1] == 'gate:e' and mid[0]['pct'] >= 12 and bool(tip) and len(tip) == 1, [mid, tip])
 ok = t.until("!HS.gate.e.down", most=2400, by=1)
 t1 = t.js("HU.t")

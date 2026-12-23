@@ -174,8 +174,9 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
   hConqDraw(c, x0, x1, y0, y1);   // (a banner going up over a place taken, the hearthfire leaping: 53-conquest.js)
   hRaidOverDraw(c);   // (4.12: the hold at the fire: 7-raids.js)
   // (no UNWORKED over idle yards, no odds over a band, no words saying what could be done here: 63-calm.js. A piece of
-  // work held at (E) shows how far along it is, as a thin bar and no words)
-  const N = HWD.near, A = HWD.act; if (N && A && A.n === N.ref && u && !TOWN.cmdv && !UI.open) { const w = 16, bx = round(N.x - w / 2), by = round(N.y - (N.h || 22) - 6), f = round(w * clamp(A.t / A.of, 0, 1)); c.fillStyle = '#120d1f'; c.fillRect(bx - 1, by - 1, w + 2, 3); c.fillStyle = '#ffd35a'; c.fillRect(bx, by, f, 1); }
+  // work held at (E) shows how far along it is, as a thin bar and no words; a building going up and a gate being mended
+  // have a bar of their own already)
+  const N = HWD.near, A = HWD.act; if (N && !N.prog && A && A.n === N.ref && u && !TOWN.cmdv && !UI.open) { const w = 16, bx = round(N.x - w / 2), by = round(N.y - (N.h || 22) - 6), f = round(w * clamp(A.t / A.of, 0, 1)); c.fillStyle = '#120d1f'; c.fillRect(bx - 1, by - 1, w + 2, 3); c.fillStyle = '#ffd35a'; c.fillRect(bx, by, f, 1); }
   hFolkMarks(c, al, x0, x1, y0, y1);   // (what your people are at, over their heads: only for whoever has asked for it, TOWN MARKS in the settings: 44-marks.js)
   hWornDraw(c);   // (what an old thing still says, faintly, to a warden who stands by it: 97-worn.js)
   // where the prompt stands: over the thing, or under it while the banner's words would lie across it (68-messages.js)

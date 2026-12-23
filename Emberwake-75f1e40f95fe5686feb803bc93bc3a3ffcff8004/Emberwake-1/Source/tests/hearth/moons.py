@@ -2,7 +2,8 @@
 # BALANCE_CONFIG.moon, and raid.riftQuiet). Checked here: the banner at the rising says who really rides with the dark
 # (a warden by name once their raid is on the road; with every rival at peace, that none does; a raid already on the
 # field is the moon's own, and no second comes that night); the feed warns the evening before, once ('Tomorrow night
-# the moon rises red.'), and nothing on the HUD writes it, on the day or while it is up (kept plain: 63-calm.js);
+# the moon rises red.'), and nothing on the HUD writes it, on the day or while it is up (kept plain: 63-calm.js): a red
+# moon stands in the place of the day's sun on the top bar, from that evening until it sets, and says it when pointed at;
 # it lasts until the hour it states (dawn), not past it, a day's turning or a jump of the clock (THE ROAD) does not end
 # it early or leave it up; at BEACON the dark comes in howls (each named by its banner, the last with the hollow warden),
 # split between the hearth, the houses and the store, with a wraith for the fire (no arrow points to it), and the field
@@ -14,7 +15,7 @@
 import os, sys, json
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'helpers'))
-from hearth import Town
+from hearth import TIP, TROUBLE, Town
 BOT = open(os.path.join(HERE, 'helpers', 'fightbot.js')).read()
 
 # (each night's dice are set from its number, as captain.py sets its fights')
@@ -69,21 +70,28 @@ t.check('a raid already on the field when it rises is its raid: the banner names
         pre['moon'] == 1 and pre['raid'] and pre['same'] and named and pre['atRise'] == 0 and night[2] == pre['s1'], [pre, night])
 
 # ---------------- 9.4: the warnings ----------------
+# (the red moon on the top bar: whether it is drawn, and what the day says when it is pointed at)
+RED = """(() => { let n = 0; const P = CanvasRenderingContext2D.prototype, o = P.drawImage; P.drawImage = function (im) { if (im && im === HUI_IC.moonRed) n++; return o.apply(this, arguments); };
+  const m = [mouse.x, mouse.y]; mouse.x = (VS.uw - 30) * VS.ui; mouse.y = 9 * VS.ui; try { render(1); } finally { P.drawImage = o; } const tip = TOWN.tip ? TOWN.tip.map(l => l[0]) : []; [mouse.x, mouse.y] = m; return [n > 0, tip]; })()"""
 AT = """((day, ck, n) => { CLEAR(); const S = HS, E = S.endg; E.moon = 0; E.moonDay = 0; S.fire = 4; S.low = 0; S.fuel = .95; S.day = day; S.dayP = undefined; G.clock = ck; for (let i = 0; i < n; i++) tick(); return [HUDW(), TOWN.feed.map(f => f.text), SAID('Tomorrow night the moon rises red.'), hTownDay()]; })"""
 f = M['first']
-w0 = t.js("(%s)(%d, .6, 30)" % (AT, f - 2))
-w1 = t.js("(%s)(%d, .4, 30)" % (AT, f - 1))
-w2 = t.js("(%s)(%d, %s, 30)" % (AT, f - 1, M['warn'][0] + .01))
+w0 = t.js("(%s)(%d, .6, 30)" % (AT, f - 2)); m0 = t.js(RED)
+w1 = t.js("(%s)(%d, .4, 30)" % (AT, f - 1)); m1 = t.js(RED)
+w2 = t.js("(%s)(%d, %s, 30)" % (AT, f - 1, M['warn'][0] + .01)); m2 = t.js(RED)
 t.shot('hearth_moon_eve.png')
 w3 = t.js("(%s)(%d, %s, 600)" % (AT, f - 1, M['warn'][0] + .03))
 t.check('two days before it nothing is said of it, and the day before not until the evening', not w0[0] and 'TOMORROW NIGHT THE MOON RISES RED' not in w1[0] and w1[2] == 0, [w0[0], w1[0], w1[2]])
 t.check("the evening before, the feed says 'Tomorrow night the moon rises red.', once, and nothing on the HUD writes it", not w2[0] and 'Tomorrow night the moon rises red.' in w2[1] and w3[2] == 1, [w2, w3[0], w3[2]])
-d1 = t.js("(%s)(%d, .1, 6)" % (AT, f))
+d1 = t.js("(%s)(%d, .1, 6)" % (AT, f)); m3 = t.js(RED); t.shot('hearth_moon_day.png')
 d2 = t.js("(%s)(%d, %s, 6)" % (AT, f, M['warn'][1] + .02))
 t.check("on its day nothing on the HUD writes it either (no 'TONIGHT THE MOON RISES RED', no 'THE BLOOD MOON: AT DUSK')", not d1[0] and not d2[0], [d1[0], d2[0]])
 up = t.js("(%s)(1, 0)" % RISE)
-h = t.js("HUDW()")
+h = t.js("HUDW()"); m4 = t.js(RED)
 t.check("while it is up nothing on the HUD says which howl, or until when", not any('BLOOD MOON' in s or 'HOWL' in s for s in h), h)
+
+t.check('two days before it, and the day before until the evening, the day has its plain sun or moon', not m0[0] and not m1[0], [m0, m1])
+t.check("from the evening before, through its day and while it is up, a red moon stands in the sun's place on the top bar", m2[0] and m3[0] and m4[0], [m2, m3, m4])
+t.check('pointed at, it says so in one line: tomorrow night, tonight, now', 'TOMORROW NIGHT' in ' '.join(m2[1][:1]) and 'TONIGHT' in ' '.join(m3[1][:1]) and ('BLOOD MOON' in ' '.join(m4[1][:1]) or 'WRAITH' in ' '.join(m4[1][:1])), [m2[1], m3[1], m4[1]])
 
 # ---------------- 9.4: it lasts until the hour it states ----------------
 end = t.js("""(() => { const S = HS, E = S.endg, M = BALANCE_CONFIG.moon, o = { word: hMoonHourAt(M.until), sub: G.banner && G.banner.sub };
@@ -129,7 +137,7 @@ GUARD = """(most) => { const c0 = HU.cmd, hx = hMid(), hy = HPLAN.fire + 26, E =
   mouse.lp = mouse.r = mouse.l = false; keys.KeyW = keys.KeyA = keys.KeyS = keys.KeyD = false; keys[HKEY.use] = false; return t; }"""
 NIGHTB = """(() => { const S = HS, E = S.endg, k0 = E.moons, r0 = S.stock.relics; let t = 0; while (E.moon && t < 40000) t += (%s)(5000) + 1;
   const H = HMOON, rep = (TOWN.report ? [TOWN.report] : []).concat(TOWN.repq).flatMap(q => q.lines.map(l => l[0])), champ = H.champ;
-  const o = { took: +H.took.toFixed(3), out: H.out, lost: H.lost.slice(), spoilt: H.spoilt, fell: H.fell, held: E.moons - k0, relics: S.stock.relics - r0, mx: window.__mx, bn: window.__bn.slice(), plan: H.plan.slice(), rep, boss: champ ? [champ.boss, champ.name] : null, set: E.moon, t };
+  const o = { took: +H.took.toFixed(3), out: H.out, lost: H.lost.slice(), spoilt: H.spoilt, fell: H.fell, held: E.moons - k0, relics: S.stock.relics - r0, mx: window.__mx, bn: window.__bn.slice(), plan: H.plan.slice(), rep, log: TOWN.log.slice(0, 12).map(e => e.text), boss: champ ? [champ.boss, champ.name] : null, set: E.moon, t };
   CLEAR(); return o; })()""" % GUARD
 lone, defd = [], []
 for i in range(3):
@@ -157,6 +165,8 @@ t.check('all night the field never stands empty a minute (3600 ticks)', all(0 < 
 card = defd[0]['rep']
 t.check("a night held says how it went on its card: the fire burning, what it is given, and more for how well ('not a roof was lost: +...')",
         'Hearthhold saw out the blood moon with its fire burning.' in card and any(l.startswith('for it: ') for l in card) and any(l.startswith('not a roof was lost: +') for l in card) and defd[0]['relics'] >= M['reward']['relics'], card)
+paid = [l for l in card if l.startswith('for it: ')][0][len('for it: '):]
+t.check('and the chronicle keeps what it gave, for whoever has no cards come up', any('saw out the blood moon' in l and paid in l and 'Not a roof was lost: +' in l for l in defd[0]['log']), [paid, [l for l in defd[0]['log'] if 'moon' in l]])
 bad = [o for o in lone if o['held'] == 1]
 t.check('and a lone night that kept its fire says on its card what was lost', all(any(l.startswith('torn down: ') or 'spoiled in the store' in l for l in o['rep']) for o in bad), [o['rep'] for o in bad])
 
@@ -174,6 +184,10 @@ arrow = t.js("HMOON.arrow >= 0 && G.time - HMOON.arrow <= 2")
 t.shot('hearth_moon_wraith.png')
 t.check("a wraith comes straight for the fire: 'A wraith is at the fire!' is said, and nothing on the HUD writes it",
         w[0] and w[1] and w[3] == 1 and not any('WRAITH' in s for s in hud), [w, hud])
+m = t.js(TROUBLE); ui = t.js("VS.ui"); said = []
+if m:
+    t.pg.mouse.move(m[0][3] * ui, m[0][4] * ui); said = t.js(TIP); t.pg.mouse.move(640, 500); t.js("render(1)")
+t.check('a small mark on the corner map says which way it is, and what it is when it is pointed at', len(m) == 1 and m[0][0] < 0 and said[:1] == ['A WRAITH IS AT THE FIRE'], [m, said])
 t.check('with it off the screen no arrow at the edge points to it (kept plain)', not arrow and not any('WRAITH' in a[0] for a in seen), [arrow, [a[0] for a in seen if 'WRAITH' in a[0]]])
 o = t.js("""(() => { const S = HS, M = BALANCE_CONFIG.moon; let n = 0; while (!S.low && n < M.douser.out + 600) { tick(); n++; } const r = [S.low, S.doused, n, TOWN.log.some(e => /^The wraith has put out the fire!/.test(e.text))]; HU.cmd.inv = 0; return r; })()""")
 t.check('left there it puts the fire out, as a sack does (and it is said how to light it again)', o[0] == 1 and o[1] > M['douser']['dark'] - 900 and o[3], o)

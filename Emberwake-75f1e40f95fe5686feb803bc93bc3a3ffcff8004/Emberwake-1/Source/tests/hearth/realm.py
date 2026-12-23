@@ -80,6 +80,8 @@ t.check('leave a house and no house takes you for a while; the Crown makes soldi
 e = t.js("""(() => { const R = HS.realm, i = hRealmOrder().find(i => R.w[i].h !== R.me.h); const W = R.w[i]; W.vis = 0; W.op = 0; R.ag = 200; R.env = [];
   const w0 = hWaresWhy(i), ok = hRealmEnvoy(i), ag = R.ag, two = hRealmEnvoyWhy(i); TOWN.report = null; TOWN.repq = []; R.t = R.env[0].t + .001; hRealmRoads();
   window.EI = i; return [w0, ok, ag, two, W.vis, W.op, TOWN.report && TOWN.report.title]; })()""")
+log = t.js("TOWN.log.slice(0, 6).map(e => e.text)")
+t.check('and the chronicle keeps what the hearth said, and what changed', any(l.startswith('Your envoy is back from ') and any(q in l for q in t.js("Object.values(HENVOY_SAID)")) and 'to buy' in l for l in log), log[:3])
 t.check('an envoy costs ten silver and rides out; back, they tell what they saw, and the hearth thinks better of you', e[0] == 'send an envoy first' and e[1] and e[2] == 190 and e[3] == 'an envoy is on the road to them' and e[4] == 1 and e[5] >= 12 and 'ENVOY IS BACK' in (e[6] or ''), e)
 w = t.js("""(() => { const R = HS.realm, i = EI, W = R.w[i]; W.wq = 0; HS.stock[W.sp] = 0; const n = hWaresN(i), ag = R.ag, ok = hWares(i), cost = ag - R.ag; W.wq = 3; const w3 = hWaresWhy(i); W.op = -20; W.wq = 0; const wo = hWaresWhy(i); W.op = 10;
   return [ok, n, cost, hRealmCost(n, hWaresP(i)), R.cart[R.cart.length - 1][0] === W.sp, hWaresP(i) <= hRealmPrice(W.sp), w3, wo]; })()""")

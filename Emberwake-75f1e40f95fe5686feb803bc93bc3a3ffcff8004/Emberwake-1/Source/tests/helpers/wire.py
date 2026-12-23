@@ -12,7 +12,7 @@
 import json, sys
 from playwright.sync_api import sync_playwright
 from where import HEARTH_URL, CHROME, shot
-from hearth import GROWN, QUESTS_EARLY, CLEAR_SKIES, open_town
+from hearth import GROWN, QUESTS_EARLY, CLEAR_SKIES, PLAIN_LAND, open_town
 
 IN_TOWN = "COOP.joined && WORLD.hearth === 1 && G.state === 'play' && HCO.in === 1"
 
@@ -52,7 +52,7 @@ class Wire:
 
     def _ready(self, p):
         p.evaluate("G.manual = true; if (typeof HCRAFTS !== 'undefined' && !%s) HCRAFTS.all = true; 0" % ('true' if self.plans else 'false'))
-        p.evaluate(CLEAR_SKIES)
+        p.evaluate(CLEAR_SKIES); p.evaluate(PLAIN_LAND)
 
     def add(self, gid, name, enter=True):
         """A friend's page, and (enter) the friend in the town."""
@@ -69,6 +69,10 @@ class Wire:
             g.wait_for_function(IN_TOWN, timeout=60000)
             self._ready(g)
             self.run(8)
+            for _ in range(30):   # (which of the wardens is the host's comes with the town's first short message, a moment later)
+                if g.evaluate("!!HCO.hostW"):
+                    break
+                self.run(2)
         return g
 
     def hello(self, gid, name):

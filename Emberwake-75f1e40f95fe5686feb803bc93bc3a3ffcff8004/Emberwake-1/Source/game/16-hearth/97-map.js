@@ -165,16 +165,17 @@ function hMapView(c, vx, vy, w, h) {
   // who is about: a raid on its road, your squads, yourself
   const Rd = S.raid; if (Rd && (Rd.seen || Rd.st === 'on')) for (const g of Rd.groups) if (g.st === 'march') { const p = P(g.x, g.y); c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = b ? '#ff6b6b' : '#8f2f36'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); mk('raid', p, 'a raid', [['A RAID', '#ff6b6b'], ['on the road to your gate', '#e9dcc0']]); }
   for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (q && q.n) { const p = P(q.cx, q.cy); hMapDot(c, p, HSQ[i].col, 2); } }
-  // what folk say, and the task at hand
+  // what wants you now (78-twists.js), what folk say, and the task at hand
+  { const q = hTroubleAt(); if (q) { const p = P(q.at[0], q.at[1]); if (inV(p, 2)) hMapPin(c, p[0], p[1], '#ffb02e', '!'); mk('trouble', p, q.t, [[q.t, '#ffb02e']], -10); } }
   for (const r of hRumours(HMAPC().rumours)) { const p = P(r.x, r.y); if (inV(p, 2)) hMapPin(c, p[0], p[1], '#c58cf2', '?'); mk('rumour', p, r.n, hRumourTip(r), -10); }
   const g = hQuestOn() ? hGoal() : null, at = g ? hGoalAt(g) : null; if (at) { const p = P(at[0], at[1]); if (inV(p, 2)) hMapFlag(c, p[0], p[1], b); mk('goal', p, g.t, [[g.t, '#ffd35a'], ...wrapText(hSentence(g.s || ''), 200).slice(0, 3).map(l => [l, '#e9dcc0'])], -8); }   // (the task's flag: with QUEST POPUPS on, 63-calm.js)
   if (u) { const p = P(u.x, u.y); c.fillStyle = INK; c.fillRect(p[0] - 3, p[1] - 1, 7, 3); c.fillRect(p[0] - 1, p[1] - 3, 3, 7); c.fillStyle = '#fff'; c.fillRect(p[0] - 2, p[1], 5, 1); c.fillRect(p[0], p[1] - 2, 1, 5); mk('you', p, 'you', [['YOU', '#fff'], [hRegAt(u.x, u.y).name, '#e9dcc0']]); }
-  // what is off the view and matters: an arrow at its edge (the task at hand, a rift, what folk say)
+  // what is off the view and matters: an arrow at its edge (what wants you now, the task at hand, a rift, what folk say)
   // (never under the map's own buttons or a phone's CLOSE: it slides along to the nearest clear spot)
   { const off = (M.keep || []).concat(touchRects()), in6 = (p, r) => p[0] > r[0] - 6 && p[0] < r[0] + r[2] + 6 && p[1] > r[1] - 6 && p[1] < r[1] + r[3] + 6;
     const clear = p => { const r = off.find(r => in6(p, r)); if (!r) return p; const L = [[r[0] - 7, p[1]], [r[0] + r[2] + 7, p[1]], [p[0], r[1] - 7], [p[0], r[1] + r[3] + 7]].filter(q => inV(q, -6) && !off.some(o => in6(q, o))), d = q => hypot(q[0] - p[0], q[1] - p[1]); return L.length ? L.reduce((a, q) => d(q) < d(a) ? q : a).map(round) : p; };
     const edge = (q, col, ch) => { const p = clear([clamp(q.x, vx + 7, vx + w - 8), clamp(q.hy, vy + 7, vy + h - 8)]); c.fillStyle = INK; c.fillRect(p[0] - 5, p[1] - 5, 11, 11); c.fillStyle = col; c.fillRect(p[0] - 4, p[1] - 4, 9, 9); drawText(c, ch, p[0] - (textW(ch) >> 1), p[1] - 3, INK); marks.push({ k: 'edge ' + q.k, x: p[0], y: p[1], hy: p[1], n: q.n, tip: q.tip }); };
-    for (const q of marks.slice()) if (!inV([q.x, q.hy]) && (q.k === 'goal' || q.k === 'rift' || q.k === 'rumour')) edge(q, q.k === 'goal' ? '#ffd35a' : '#c58cf2', q.k === 'goal' ? '!' : q.k === 'rift' ? '*' : '?'); }
+    for (const q of marks.slice()) if (!inV([q.x, q.hy]) && (q.k === 'trouble' || q.k === 'goal' || q.k === 'rift' || q.k === 'rumour')) edge(q, q.k === 'trouble' ? '#ffb02e' : q.k === 'goal' ? '#ffd35a' : '#c58cf2', q.k === 'trouble' || q.k === 'goal' ? '!' : q.k === 'rift' ? '*' : '?'); }
   // the words: the goal's and what folk say over their pins, then each region's name where it lies across no mark
   { const B = marks.map(q => q.k === 'goal' || q.k === 'rumour' ? [q.x - 5, q.y - 16, 15, 17] : [q.x - 5, q.y - 6, 11, 11]).concat(M.keep || [], touchRects());   // (nor under a phone's CLOSE)
     const put = (s, cands, col, a) => { const tw = textW(s); for (const [x, y] of cands) { const lx = round(x - tw / 2); if (lx < vx || lx + tw > vx + w || y < vy || y + 8 > vy + h || !hBoxFree(B, lx - 1, y - 1, tw + 2, 10)) continue; B.push([lx - 1, y - 1, tw + 2, 10]); c.globalAlpha = a || 1; textO(c, s, lx, y, col); c.globalAlpha = 1; return true; } return false; };

@@ -4,12 +4,13 @@
 # (helpers/wire.py).
 #
 # In parts, all of them by default: python3 tests/hearth/together5.py gifts roles words raise names menus junk welcome
-# asks books people realm cards phone
+# asks books people realm cards story phone
 import sys
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from wire import Wire
+from hearth import TIP
 
-PARTS = sys.argv[1:] or ['gifts', 'roles', 'words', 'raise', 'names', 'menus', 'junk', 'welcome', 'asks', 'books', 'people', 'realm', 'cards', 'phone']
+PARTS = sys.argv[1:] or ['gifts', 'roles', 'words', 'raise', 'names', 'menus', 'junk', 'welcome', 'asks', 'books', 'people', 'realm', 'cards', 'story', 'phone']
 bad = errs = 0
 
 
@@ -293,6 +294,10 @@ if 'names' in PARTS:
     r = h.evaluate(SIGNS)
     w.check('two friends far off the same way are one arrow with both their names, clear of every plate', [sorted(q['s']) for q in r['signs']] == [['BRAMBLE', 'WAKER']] and r['n'] == 0 and all(q['lab'] for q in r['signs']), r)
     w.shot(h, 'together5_names.png')
+    h.evaluate("(() => { render(1); const r = TOWN.hudR.find(r => r[1] >= HCO.hudY && r[3] === 31 && r[0] > VS.uw / 2); mouse.out = false; mouse.ux = r[0] + 6; mouse.uy = r[1] + 5; mouse.x = mouse.ux * VS.ui; mouse.y = mouse.uy * VS.ui; return 0; })()")
+    r = ' '.join(h.evaluate(TIP))
+    w.check('the pointer on a friend\'s plate says where they are (their name stands on it already)', r in ('east', 'near, east', 'far east'), r)
+    h.evaluate("mouse.out = true; mouse.ux = mouse.uy = mouse.x = mouse.y = -999; 0")
     h.evaluate("(() => { HCO.give = { to: 'g1' }; for (const r of HRES) HS.pack[r] = 0; HS.pack.wood = 7; HS.pack.food = 3; HS.gear.salve = 1; })()")
     r = h.evaluate("(() => { render(1); const P = TOWN.hudR.filter(r => r[1] >= HCO.hudY && r[0] > VS.uw / 2); return [P.map(r => r[3]), HITS.filter(q => q.tag === 'btn:GIVE' || q.tag === 'btn:CALL').length]; })()")
     w.check('a friend\'s plate is their name, their life, GIVE and CALL, with no empty row in it', 31 in r[0] and 42 not in r[0], r)
@@ -469,6 +474,47 @@ if 'asks' in PARTS:
     ok = g.evaluate("k => { UI.open = null; TOWN.sel = k; render(1); render(1); const b = HITS.find(q => q.tag === 'btn:BUCKET LINE'); if (!b) return HITS.map(q => q.tag).filter(Boolean); b.fn(); return 1; }", key); w.pump(); w.run(12)
     a = [p.evaluate("k => [HS.lots[k].fire > 0, HS.lots[k].bucket]", key) for p in (h, g)]
     w.check('a partner calls for a bucket line at a burning house: the hands go, in both games', ok == 1 and a == [[True, 1], [True, 1]], [ok, a])
+    over(w)
+
+if 'story' in PARTS:
+    # the town has one chronicle: a friend who comes in finds in theirs what was written before, and from then on what is
+    # written into the host's, said aloud or not (a raid's end, a party home, what a blood moon gave); each line once
+    w = Wire(guests=0, setup="TOWN.log = [['the mill was raised', 3, 'dusk'], ['the first stone was laid', 1, 'morning']].map(q => ({ text: q[0], col: '#ffd35a', d: q[1], h: q[2], at: -1e9 })); TOWN.feed.length = 0; hSay('the night was a quiet one'); 0")
+    h = w.host
+    h.evaluate(CALM)
+    STORY = "TOWN.log.map(q => [q.text, q.d, q.h, q.n || 1])"
+    w.add('g1', 'GUESTB')
+    g = w.guest
+    w.run(30)
+    a = [h.evaluate(STORY), g.evaluate(STORY)]
+    w.check('a friend who comes in reads in the chronicle what happened before, with its day and hour', ['the mill was raised', 3, 'dusk', 1] in a[1] and ['the first stone was laid', 1, 'morning', 1] in a[1], a)
+    f = g.evaluate("TOWN.feed.map(q => q.text)")
+    w.check('... and what was said before they came is not said to them as news, nor told twice', 'the night was a quiet one' not in f and [q[3] for q in a[1] if q[0] == 'the night was a quiet one'] == [1], [f, a[1][:6]])
+    # (the town has grown: the banner tells of it, and a line that is only written)
+    h.evaluate("(() => { HS.tier = Math.max(1, hTierNow() - 1); HTIER_RT.quiet = 0; TOWN.feed.length = 0; return HS.tier; })()")
+    w.run(60, 4)
+    a = [h.evaluate(STORY), g.evaluate(STORY), g.evaluate("TOWN.feed.map(q => q.text)")]
+    grown = [q for q in a[0] if q[0].startswith('Hearthhold is a ')]
+    w.check('a line the host\'s town only writes down, and does not say, is in the friend\'s chronicle as well', len(grown) == 1 and [q for q in a[1] if q[0] == grown[0][0]] == grown, [grown, a[1][:5]])
+    w.check('... written there and not said', bool(grown) and grown[0][0] not in a[2], a[2])
+    # (a hint about a key is for the one who has the key under their hand: not in the friend's; and what the host's own hands
+    # did for the whole town, told there by a banner, is said to the friend, who has no banner)
+    h.evaluate("(() => { HCO.tickOn = 1; HFH.hint = null; HFH.hintT = -1e9; hHint('forTest', 'a hint for the host'); HCO.own++; G.banner = null; G.bannerQ.length = 0; G.banner = { text: 'A PLACE IS QUIET', sub: '', t: 0 }; hChron('a place is cleared by the host'); HCO.own--; HCO.tickOn = 0; return 1; })()")
+    w.run(20)
+    a = [p.evaluate("['a hint for the host', 'a place is cleared by the host'].map(s => [TOWN.log.some(q => q.text === s), TOWN.feed.some(q => q.text === s)])") for p in (h, g)]
+    w.check('the host\'s own hint stays theirs; what their hands did for the town is told to the friend, whom no banner tells', a == [[[True, False], [True, False]], [[False, False], [True, True]]], a)
+    # (much at once, as on the morning after a bad night: none of it is lost)
+    h.evaluate("(() => { HCO.tickOn = 1; for (let i = 0; i < 9; i++) (i % 2 ? hLog : hSay)('much at once: ' + i); HCO.tickOn = 0; return 1; })()")
+    w.run(20)
+    a = [[q[0] for q in p.evaluate(STORY) if q[0].startswith('much at once')] for p in (h, g)]
+    w.check('nine lines in one moment: all nine are in both chronicles, in the same order', len(a[0]) == 9 and a[0] == a[1], a)
+    # (a friend who comes later has all of it too)
+    w.add('g2', 'GUESTC')
+    g2 = w.guests[1][1]
+    w.run(30)
+    a = [h.evaluate(STORY), g2.evaluate(STORY)]
+    lack = [q[0] for q in a[0] if q[0] not in [r[0] for r in a[1]] and 'GUEST' not in q[0]]
+    w.check('one who comes later finds the whole of it, each line once', not lack and all(q[3] == 1 for q in a[1]), [lack, [q for q in a[1] if q[3] != 1]])
     over(w)
 
 if 'books' in PARTS:

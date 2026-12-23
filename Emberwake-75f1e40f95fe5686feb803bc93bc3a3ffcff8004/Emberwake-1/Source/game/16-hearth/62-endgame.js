@@ -56,6 +56,7 @@ function hMoonSet(S) {
     for (const [w, r, n] of H.good) { const k = r === 'emberheart' ? (hMatAdd(r, n) ? n : 0) : hAdd(r, n); if (k) more.push([w + ': +' + (r === 'emberheart' ? k + ' ember-heart crystal' + (k > 1 ? 's' : '') : hResN(k, r)), '#7ddc6f']); }
     G.banner = { keep: 1, text: 'THE BLOOD MOON SETS', sub: 'the hearth burned through it. ' + (got.length ? got.join(', ') : 'the store had no room for what was given') + (more.length ? ', and more for how it went' : ''), t: 0 }; sfx('quest', 0);
     hReport('THE BLOOD MOON SETS', '#ffd35a', [['Hearthhold saw out the blood moon with its fire burning.', '#e9dcc0'], got.length ? ['for it: ' + got.join(', '), '#ffb347'] : null, ...more, ...H.bad.map(b => [b, '#ff9a8a']), ['blood moons weathered: ' + E.moons, HUI.dim]]);
+    hLog(['Hearthhold saw out the blood moon with its fire burning', got.length ? 'for it: ' + got.join(', ') : '', ...more.map(q => q[0]), ...H.bad].filter(Boolean).map(s => cap1(s) + '.').join(' '), '#ffd35a', 1);   // (the card's own words, kept: with no cards coming up, only the chronicle says what the night gave)
   } else { G.banner = { text: 'THE BLOOD MOON SETS', sub: 'on a cold hearth. nothing is given for that', t: 0 }; hChron('The blood moon set over a cold hearth.', '#ff9a8a'); }
   hNews(held ? 'Hearthhold saw out the blood moon.' : 'The blood moon set over a cold hearth.', held ? '#7ddc6f' : '#ff9a8a'); G.dirty = true;
 }

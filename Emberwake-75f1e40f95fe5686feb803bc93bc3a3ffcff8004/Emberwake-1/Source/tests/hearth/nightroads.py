@@ -10,9 +10,9 @@ from hearth import Town
 
 t = Town()
 t.js("HS.fire = 2; HS.fuel = 1; HS.day = 5; HS.witch.told.bolt = 1; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; G.clock = .74; HSITE.ambT = 0"); t.step(10)
-# (the places of the country stay asleep, so that what comes is only what the road sends; the night's own director, and
-# the small game, run as they do: 17-sites.js hAmbTick)
-t.js("(() => { window.hSitesTick = () => { hAmbTick(); }; for (const id in HSITE.live) hSiteDespawn(HC.sites[id]); HU.list.forEach(u => { if (u.team !== 0 && u !== HU.cmd) u.gone = true; }); return 1; })()")
+# (the places of the country stay asleep, and what is met along the roads (a bivouac's scouts would fight the band), so that
+# what comes is only what the road sends; the night's own director, and the small game, run as they do: 17-sites.js hAmbTick)
+t.js("(() => { window.hWayTick = () => {}; window.hSitesTick = () => { hAmbTick(); }; for (const id in HSITE.live) hSiteDespawn(HC.sites[id]); HU.list.forEach(u => { if (u.team !== 0 && u !== HU.cmd) u.gone = true; }); return 1; })()")
 
 t.js("(() => { const _s = hSay; window.__said = []; window.hSay = function (text, col) { __said.push(text); return _s(text, col); }; return 1; })()")   # (every line said, kept to be read back)
 r = t.js("(() => { const N = BALANCE_CONFIG.travel.night; return [N.every, N.warn, N.near, N.home, N.more, G.dn]; })()")

@@ -40,7 +40,7 @@ function hPausedMark(c, x, y, why, h) {
 // stand over the fight. The press is still the number's, so it is not a press on the world either)
 function hTopOpen(fn) {
   if (!HWD.danger) { fn(); return; }
-  sfx('deny'); const u = HU.cmd; if (u && !TOWN.pops.some(p => p.text === 'not now: foes near' && p.t < BALANCE_CONFIG.hold.deny)) hPopAt(u.x, u.y - 34, 'not now: foes near', HUI.bad);
+  sfx('deny'); const u = HU.cmd; if (u && !TOWN.pops.some(p => p.text === 'not now: foes near' && p.t < BALANCE_CONFIG.hold.deny)) { hPopAt(u.x, u.y - 34, 'not now: foes near', HUI.bad); hWhyShow('not now: foes near'); }   // (faint, over the warden: 97-worn.js)
 }
 
 // ---------------- Escape ----------------

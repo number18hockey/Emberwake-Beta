@@ -219,7 +219,7 @@ function hTreeCard(c, x, y, w, h, T, B) {
   }
   c.globalAlpha = 1;
   if (hv) {
-    const rq = hTechReqs(T).map(id => hTechOf(id)).filter(Boolean), tip = [[T.n, done ? HUI.gold : '#8ff5e6', HUI_IC.flask], ...wrapText(T.d, 200).map(l => [l, HUI.paper]), ...hSeenTip(T)];   // (5.9: what it does here, and what you will see: 96-seen.js)
+    const rq = hTechReqs(T).map(id => hTechOf(id)).filter(Boolean), tip = [[T.n, done ? HUI.gold : '#8ff5e6', HUI_IC.flask], [(fit ? '' : T.n + ': ') + T.d, HUI.paper, null, 1], ...hSeenTip(T)];   // (the one line that is shown: what it does, since the card has its name; that too where the card had no room for it. 5.9: what it does here, and what you will see: 96-seen.js)
     if (rq.length) tip.push(['after ' + rq.map(q => q.n.toLowerCase() + (q.tb !== T.tb ? ' (' + HTREE[q.tb].s.toLowerCase() + ')' : '')).join(' or '), rq.some(q => hTech(q.id)) ? HUI.good : HUI.dim]);
     if (T.won) tip.push([(T.won >= 3 ? 'a castle' : T.won >= 2 ? 'a fort' : 'a stronghold') + ' taken first', hTrophyTop() >= T.won ? HUI.good : HUI.dim]);
     if (A) tip.push([other ? 'the town chose ' + A.n.toLowerCase() + ': learning this puts it aside' : 'a choice: this, or ' + A.n.toLowerCase() + ', not both', '#c58cf2']);

@@ -3,7 +3,8 @@
 #   - from K, with nobody idle, a bow is trained in at most 3 clicks and without a step of the warden's: TRAIN takes a
 #     hand from the yard the town needs least (never the last hands at food or wood while anyone else can go), the feed
 #     names who and from where, and a yard picked under the arms ("take one from") is the one the next comes from
-#   - each arm shows its price beside what the store has ("5 iron (3)"), red where short
+#   - each arm shows its price, in pictures and numbers ("8  5 (3)"), red where short and with what the store has; and
+#     on the card, desk and phone, each good of a price is on a line of its own, well clear of the next arm's
 #   - the one taken walks to the yard from where they stood, and drills there; the warden does not move
 #   - before a drill yard stands, K says in one line what to build; while it goes up, when it will train
 #   - the drill yard's card never shows an empty class list: the row, or a reason: with nobody idle (take one from),
@@ -30,6 +31,24 @@ SET = """(() => { HS.fire = 5; HS.fuel = 1; Object.assign(HS.stock, { wood: 400,
 # (what the picture writes, drawn once more as it stands)
 DRAWN = """(() => { if (!window.__dt) { window.__dt = drawText; window.__ts = textS; drawText = function (c, s, ...a) { if (window.__on) window.__got.push(String(s)); return window.__dt.call(this, c, s, ...a); }; textS = function (c, s, ...a) { if (window.__on) window.__got.push(String(s)); return window.__ts.call(this, c, s, ...a); }; }
   window.__got = []; window.__on = 1; try { render(1); } finally { window.__on = 0; } return window.__got; })()"""
+# what is said under each arm's button, and in what colour: { 'BLADE': [['8', colour], ...], ... }
+PRICES = """(() => { const d0 = drawText, b0 = hBtn, B = {}, W = []; window.__ys = {}; hBtn = function (c, x, y, w, h, lab, ...a) { const r = b0.call(this, c, x, y, w, h, lab, ...a); if (HCLS_K.some(k => HCLS[k].n === lab)) B[lab] = [x, y, w, h]; return r; };
+  drawText = function (c, s, x, y, col, ...a) { if (!textHushed(String(s), col)) W.push([String(s), x, y, col]); return d0.call(this, c, s, x, y, col, ...a); }; try { render(1); } finally { drawText = d0; hBtn = b0; }
+  const o = {}; for (const k in B) { const q = B[k], L = W.filter(w => w[1] >= q[0] - 2 && w[1] < q[0] + q[2] && w[2] > q[1] + q[3] && w[2] < q[1] + q[3] + 12); o[k] = L.map(w => [w[0], w[3]]); window.__ys[k] = L.map(w => w[2]); } return o; })()"""
+# how the prices of the arms stand: [the gaps between one arm's and the next's, how many goods are on each line of each arm's]
+GAPS = """(() => { const f0 = hTrainArms, r0 = hCostRow, I = Object.values(HICON), M = new Map(); let on = 0;
+  hCostRow = function (c, cost, mid, ...a) { if (!on) return r0.call(this, c, cost, mid, ...a); const d0 = drawText, i0 = c.drawImage, P = [];
+    drawText = function (c2, s, X, Y, col, ...b) { if (!textHushed(String(s), col)) P.push([X, X + textW(String(s)) - 1, 0]); return d0.call(this, c2, s, X, Y, col, ...b); };
+    c.drawImage = function (im, X, ...b) { if (I.includes(im)) P.push([X, X + im.width - 1, 1]); return i0.call(this, im, X, ...b); };
+    try { return r0.call(this, c, cost, mid, ...a); } finally { drawText = d0; delete c.drawImage; M.set(mid, [...(M.get(mid) || []), P]); } };
+  hTrainArms = function (...a) { on = 1; M.clear(); try { return f0.apply(this, a); } finally { on = 0; } };
+  try { render(1); } finally { hTrainArms = f0; hCostRow = r0; }
+  const A = [...M.values()], E = A.map(L => [Math.min(...L.flat().map(q => q[0])), Math.max(...L.flat().map(q => q[1]))]);
+  return [E.slice(1).map((e, i) => e[0] - E[i][1]), A.map(L => L.map(P => P.filter(q => q[2]).length))]; })()"""
+# a squad's row, drawn at every height it can have: how far under the line that says what its drill means its button starts
+LINES = """(() => { const b0 = hBtn, d0 = drawText, g = document.createElement('canvas').getContext('2d'), out = []; g.canvas.width = 400; g.canvas.height = 100; const T = TOWN.tip;
+  for (let rh = 32; rh < 64; rh++) { let by = null, ly = null; const s = HDRILL[HS.sq[0].dl || 1].s; hBtn = function (c, x, y, w, h, lab, f, o) { if (o && o.tag === 'btn:drill I') by = y; return null; }; drawText = function (c, t, x, y, ...a) { if (String(t).slice(0, 8) === s.slice(0, 8)) ly = y; return d0.call(this, c, t, x, y, ...a); };
+    try { hArmySquadRow(g, 4, 4, 300, rh, 0); } finally { hBtn = b0; drawText = d0; } if (ly !== null && by !== null) out.push([rh, by - ly]); } TOWN.tip = T; return out; })()"""
 FEED = "TOWN.feed.map(f => f.text)"
 NEWEST = "(() => { const a = HS.army[HS.army.length - 1]; return a && [a.n, a.c, !!a.wk, a.tr, a.id]; })()"
 WHERE = "(n => { const f = HS.folk.find(q => q.n === n); return f ? f.job : null; })"
@@ -70,8 +89,9 @@ ch = chips(t); words = t.js(DRAWN)
 lit = [c for c in CLS if tag(t, 'btn:train ' + c.lower())]; t.shot('hearth_train_k_row.png')
 t.check('K opens THE ARMY with a TRAIN row: the six arms, and with nobody idle, "take one from" the yards', t.js("[UI.open, HLED.tab]") == ['town', 'army'] and all(c in words for c in CLS) and 'take one from:' in words and len(ch) >= 3, [t.js("[UI.open, HLED.tab]"), ch, lit])
 t.check('the field (the last hands bringing in food) is not offered while others can go', 'field' not in ch, ch)
-wood = t.js("hStockN('wood')")
-t.check('each arm shows its price beside what the store has: "8 wood" "(%d)", "5 iron" "(3)" (red: short), and BLADE is greyed' % wood, all(s in words for s in ['8 wood', '5 iron', ' (3)', ' (%d)' % wood]) and 'BLADE' not in lit and 'BOW' in lit, [w for w in words if 'wood' in w or 'iron' in w or w.startswith(' (')][:12])
+P = t.js(PRICES); C = t.js("Object.fromEntries(HCLS_K.map(k => [HCLS[k].n, HCLS[k].c.filter(n => n).map(String)]))")
+t.check('each arm shows its price under it, in numbers beside their pictures, and all of them on one line', all([w for w, col in P[c] if not w.startswith(' (')] == C[c] for c in CLS) and len({y for c in CLS for y in t.js("window.__ys['%s']" % c)}) == 1, [P, C])
+t.check('BLADE wants 5 iron and the store has 3: said in red, with what there is, and BLADE is greyed', [w for w, col in P['BLADE'] if col == t.js("HUI.bad")] == ['5', ' (3)'] and 'BLADE' not in lit and 'BOW' in lit, [P['BLADE'], lit])
 who = t.js("(() => { const p = hTrainPick(); return [p.f.n, p.from, hTrainWho(p)]; })()")
 t.check('the row names who goes, and from where: "%s"' % who[2], who[2] in words and who[1] == ch[0], [who, ch])
 clicks = 0
@@ -142,6 +162,10 @@ ok1 = press(t, 'btn:train from ' + ch[-1]); who3 = t.js("(() => { const p = hTra
 new3 = t.js(NEWEST); feed = t.js(FEED)
 t.check('on the card: "%s", then PIKE: the pike comes from there, and the feed says who' % ch[-1], ok1 and ok2 and who3[1] == ch[-1] and new3[0] == who3[0] and new3[1] == 'pike' and any((who3[0] + ' leaves the ' + ch[-1]) in s for s in feed), [ok1, ok2, who3, new3, feed[:2]])
 t.shot('hearth_train_card.png')
+g = t.js(LINES)
+t.check('on SQUADS what a drill means stands clear of the button under it, however low the row', len(g) > 8 and min(q[1] for q in g) >= 10, g[:6])
+g = t.js(GAPS)
+t.check('on the card each good of a price is on a line of its own, and the next arm\'s well clear of it', len(g[0]) == 5 and min(g[0]) >= 8 and g[1] == [[1, 1]] * 6, g)
 # (someone new, and nowhere wanting them: they stand idle, and the card names them)
 t.js("(() => { hFolkCome(); const f = HS.folk[HS.folk.length - 1]; f.met = 1; hAssign(); return 1; })()"); t.step(2)
 nm = t.js("(() => { const f = HS.folk.find(q => !q.job && !q.out); return f && f.n; })()")
@@ -210,6 +234,9 @@ who = p.js("(() => { const p = hTrainPick(); return [p.f.n, p.from]; })()")
 ok = p.tap('train bow'); new = p.js(NEWEST); feed = p.js(FEED)
 p.check('phone: a finger on BOW (asked WHICH? where it sits close) trains %s, from the %s' % tuple(who), ok and new and new[0] == who[0] and new[1] == 'bow' and any(who[0] + ' leaves the ' + who[1] in s for s in feed), [ok, new, feed[:2]])
 p.shot('hearth_train_phone_card.png')
+p.pg.set_viewport_size({'width': 390, 'height': 844}); p.step(4); p.js("TOWN.sel = '2n'; 0"); p.look(); g = p.js(GAPS)
+p.check('phone held upright: the same, though the card is narrow', p.js("[VS.uw, TOWN.sel]") == [360, '2n'] and len(g[0]) == 5 and min(g[0]) >= 8 and g[1] == [[1, 1]] * 6, [p.js("[VS.uw, TOWN.sel]"), g])
+p.shot('hearth_train_phone_up.png'); p.pg.set_viewport_size({'width': 844, 'height': 390}); p.step(4)
 p.js("TOWN.sel = null; 0"); p.step(2)
 p.tap('LEDGER'); p.look()
 if p.js("HLED.tab") != 'army':

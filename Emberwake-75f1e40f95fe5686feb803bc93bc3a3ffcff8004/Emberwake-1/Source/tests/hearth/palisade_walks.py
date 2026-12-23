@@ -93,10 +93,11 @@ t.check('the words go again soon: none is left a second and a half later', not t
 # the warden points to the nearer, and a picture of it)
 at = t.js("""(() => { const u = HU.cmd, M = hMid(); for (let d = 0; d < 60; d += 4) for (const x of [M + 70 + d, M + 70 - d]) { const y = HWALL.n + 12; if (hFree(x, y, 5, 0) === 0) { u.x = u.px = x; u.y = u.py = y; u.path = null; u.mx = null; u.st = 'idle'; TOWN.pops.length = 0; for (let i = 0; i < 30; i++) tick(); return [Math.round(x - M), Math.round(y)]; } } return null; })()""")
 t.pg.mouse.move(1000, 450); t.pg.keyboard.down('KeyW'); t.step(BUMP_T); t.pg.keyboard.up('KeyW'); t.js("render(1); 0")
-r = t.js("TOWN.pops.filter(q => / is that way/.test(q.text)).map(q => q.text)")
+r = t.js("TOWN.pops.filter(q => / is that way/.test(q.text)).map(q => q.text)"); seen = t.js("[HWORN.cur && HWORN.cur.id === 'why' ? HWORN.cur.words : '', !!HWORN.at]")
 t.shot('hearth_palisade_hint.png')
 near = min([q[0] - m for q in W['posts'] if q[1] == n], key=lambda d: abs(d - at[0])) if at else None
 t.check('W held into the north palisade, %s from the middle: the mark by the warden points to the nearer postern (%s), %s' % (at and at[0], near, r[:1]), bool(at) and r[:1] == ['a postern is that way ' + ('\u2190' if near < at[0] else '\u2192')], [at, near, r])
+t.check('and it can be read: the same few words, faint, over the warden (97-worn.js)', bool(r) and seen == [r[0], True], seen)
 
 # ---------------- while a raid is on: the posterns shut ----------------
 r = t.js("""(() => { const R = hRaidStart('probe', 0); if (!R) return null; R.st = 'on'; for (const g of R.groups) g.wait = 1e9; for (let i = 0; i < 12; i++) tick(); render(1); return [hRaidOn(), HWALL.posts.map(b => b.shut)]; })()""")

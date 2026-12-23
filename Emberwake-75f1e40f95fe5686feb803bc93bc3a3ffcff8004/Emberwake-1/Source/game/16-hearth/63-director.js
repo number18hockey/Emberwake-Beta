@@ -342,5 +342,5 @@ function hRivalEnvoyBack(E) {
   const h = hRivalHouse(E.ri); if (h >= 0) changed.push(HHOUSE[h].n.toLowerCase() + ' rides with them');
   changed.push(hRivalRest(r)[0]);
   hReport('YOUR ENVOY IS BACK FROM ' + r.hold.toUpperCase(), hRiderCol(r), [['They said: "' + said + '"', '#e9dcc0'], ['What changed: ' + changed.join('; ') + '.', '#7ddc6f'], [hRivalLine(r), '#b9bdd0']], 20);
-  hNews('Your envoy spoke with ' + r.n + ' of ' + r.hold + '.', HR_TEAL); sfx('horn', 0); G.dirty = true;
+  hLog('Your envoy is back from ' + r.hold + '. ' + said + ' ' + cap1(changed.join('; ')) + '.', HR_TEAL); hNews('Your envoy spoke with ' + r.n + ' of ' + r.hold + '.', HR_TEAL); sfx('horn', 0); G.dirty = true;
 }

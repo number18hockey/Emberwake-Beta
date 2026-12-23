@@ -43,6 +43,8 @@ function settingRows(A) {
   L.push({ l: 'EFFECTS: ' + (SETTINGS.fx === 'plain' ? 'PLAIN' : 'FULL'), fn: flip('fx', 'plain', 'full'), hint: hearth ? 'FULL: mist and ash on the air, and a glow about lit windows. PLAIN: none of them, for a slow machine.' : 'Glow, coloured air, mist and drops on the screen. PLAIN for a slow machine.' });
   L.push({ l: 'SCREEN MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), short: 'MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), fn: () => { SETTINGS.calm = !calmOn(); saveSettings(); sfx('ui'); }, hint: hearth ? 'CALM: the screen shakes less, a heavy blow does not stop the moment, and the red edge of a bad wound keeps still.' : 'CALM: less shaking, and no wobble when you feel sick.' });
   L.push({ l: 'FPS MODE: ' + (SETTINGS.fpsMode ? 'ON' : 'OFF'), fn: () => { SETTINGS.fpsMode = !SETTINGS.fpsMode; if (SETTINGS.fpsMode && G.parts) G.parts.length = 0; saveSettings(); sfx('ui'); }, hint: hearth ? 'No sparks, mist or glow, for speed.' : 'No particles and a barer HUD, for speed.' });
+  // (a town keeps the rest on a board of its own, behind the cog by the map: from the menu there is a way to it too. 16-hearth/63-calm.js)
+  if (G.state === 'play' && WORLD.hearth) L.push({ l: 'VIEW AND POPUPS', fn: () => hCalmShow('hset'), hint: 'What the cog by the map opens: point of view, field of view, quest popups, the map, a cap on frames, the weather\'s blur.' });
   return L;
 }
 // the switches as buttons, cols across, from y; returns the height (draw false only measures)

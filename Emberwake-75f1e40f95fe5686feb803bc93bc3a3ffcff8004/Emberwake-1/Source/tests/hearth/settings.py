@@ -41,6 +41,17 @@ for w in WANT:
     q = at(w); t.pg.mouse.move(q[1], q[2]); t.js("KIT.why = ''; render(1); render(1)"); hints[w] = t.js("KIT.why")
 t.check('every switch says what it does under the pointer', all(len(hints[w] or '') > 12 for w in WANT), hints)
 
+# (what the cog by the map holds, QUEST POPUPS among them, is found from here too: one button, and it says what is there)
+q = at('VIEW AND POPUPS') if 'VIEW AND POPUPS' in rows else None
+if q:
+    t.pg.mouse.move(q[1], q[2]); t.js("KIT.why = ''; render(1); render(1)")
+why = t.js("KIT.why") if q else ''
+if q:
+    press('VIEW AND POPUPS')
+t.js("render(1); render(1)"); cog = [q[0] for q in t.tags()]
+t.check('the menu leads to the cog\'s board as well: point of view, the map, QUEST POPUPS', 'quest popups' in why and t.js("UI.open") == 'hset' and 'btn:set quest popups' in cog and 'btn:set point of view' in cog, [rows, why, t.js("UI.open")])
+t.js("closeUI(); 0"); pause()
+
 # SOUND and VOLUME
 m0 = t.js("muted"); press('SOUND'); m1 = t.js("muted"); press('SOUND')
 t.check('SOUND turns every sound off and on', m0 is False and m1 is True and t.js("muted") is False, [m0, m1, t.js("muted")])

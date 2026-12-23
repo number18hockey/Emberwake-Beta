@@ -9,8 +9,7 @@
 //    the cub        with no kennel at home, E by it asks what is to be done: leave it, or build a kennel (BUILD >
 //                   KENNEL) while it waits; the game waits on the answer. Once the kennel stands, a word that it can
 //                   come home (hDensTick)
-//    hold           a thing that is held, not pressed, says so on its prompt (8-panels.js hPrompt), and E let go too
-//                   soon says 'hold E' (15-warden.js)
+//    hold           E only tapped at a thing that has to be held says 'hold E' over it (hHoldHint: 15-warden.js asks)
 //  Numbers: BALANCE_CONFIG.dens; the two works: BALANCE_CONFIG.explore.works (lining, charms)
 // ============================================================
 const HDEN = { hintT: -1e9 };
@@ -76,10 +75,11 @@ function hCubLeave(s, kind) {
 }
 
 // ---------------- hold, said ----------------
-// E let go before a held thing was done: say it wants holding (a while apart)
-function hHoldHint() {
-  const u = HU.cmd; if (!u || HU.t - HDEN.hintT < BALANCE_CONFIG.dens.hint) return; HDEN.hintT = HU.t;
-  hPopAt(u.x, u.y - 34, 'hold ' + hKeyE(), '#fff1a8');
+// E only tapped at a thing that has to be held: it says so, over the thing, in the quiet way a press that comes to nothing
+// says why (97-worn.js hWhyShow; a while apart). A: the press (15-warden.js HWD.act; by: a press began it). Nothing is said
+// of a hold cut short, nor of the next load begun as E is let go: whoever does that knows
+function hHoldHint(A) {
+  const D = BALANCE_CONFIG.dens; if (!A.by || A.t >= D.tap || HU.t - HDEN.hintT < D.hint) return; HDEN.hintT = HU.t; hWhyShow('hold ' + hKeyE(), HWD.near);
 }
 // the words on the prompt: 'hold: ...' for a thing that is held
 const hPromptWords = (label, hold) => hold > 0 && !/\bhold\b/.test(label) ? 'hold: ' + label : label;

@@ -124,10 +124,12 @@ function hLifeNear(put) { hAnimNear(put); hEvNear(put); }
 
 // ---------------- what is said of someone ----------------
 // the lines of the tip over one of the town's people: who, their trade and turn of mind, how they are at home, and what
-// they are doing now (with its sign, last)
+// they are doing now (with its sign, last). The one that is shown (1: hTipDraw) is what their row does not say: what they
+// are like, and how content they are and for what most of all (what is worst, for the glum; the best of it, for the rest)
 function hFolkTip(f) {
-  const d = hFolkDoing(f), tr = hTraitOf(f), m = hMoodOf(f), C = hComfort(f.home, f), home = f.home && HS.lots[f.home] ? (f.home === HKEEP ? 'beds in ' + hKeepNm() : 'lives in a ' + hDef(HS.lots[f.home]).n.toLowerCase()) : 'sleeps by the fire';
-  return [[f.n, HUI.gold, HICON.folk], [cap1(d[0]) + ', ' + tr, HUI.text], [hTraitLine(tr), HUI.mute], [HMOOD[m] + ' (' + (C[0] > 0 ? '+' : '') + C[0] + '): ' + home, HMOOD_COL[m]], [d[1], HUI.dim, hMarkIc(hMarkOf(f))]];
+  const d = hFolkDoing(f), tr = hTraitOf(f), m = hMoodOf(f), home = f.home && HS.lots[f.home] ? (f.home === HKEEP ? 'beds in ' + hKeepNm() : 'lives in a ' + hDef(HS.lots[f.home]).n.toLowerCase()) : 'sleeps by the fire';
+  const sg = m ? 1 : -1, why = hComfort(f.home, f)[1].filter(p => p[1] * sg > 0).sort((a, b) => (b[1] - a[1]) * sg)[0];
+  return [[f.n, HUI.gold, HICON.folk], [cap1(d[0]) + ', ' + tr, HUI.text], [hTraitLine(tr), HUI.mute], [tr + ' by nature, and ' + HMOOD[m].toLowerCase() + ': ' + (why ? why[0] : home), HMOOD_COL[m], null, 1], [home, HUI.dim], [d[1], HUI.dim, hMarkIc(hMarkOf(f))]];
 }
 
 // ---------------- each tick ----------------

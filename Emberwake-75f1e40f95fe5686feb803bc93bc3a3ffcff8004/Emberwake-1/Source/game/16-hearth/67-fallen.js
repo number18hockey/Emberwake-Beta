@@ -17,8 +17,10 @@ function hGravesDraw(c, al) {
   for (let i = 0; i < n; i++) { const [x, y] = hGraveAt(i); if (x < vl || x > vr || y < vt || y > vb) continue; c.fillStyle = '#4a4650'; c.fillRect(x - 1, y - 6, 2, 7); c.fillRect(x - 3, y - 4, 6, 1); c.fillStyle = '#9a9cae'; c.fillRect(x - 1, y - 6, 1, 1); c.fillRect(x - 3, y - 4, 1, 1); if (i === n - 1 && S.fallen.length) { c.fillStyle = '#6b5a3a'; c.fillRect(x - 4, y + 1, 8, 1); } }
   c.globalAlpha = 1;
 }
-// the words under a grave when you stand by it: whose it is (15-warden.js hNearScan could point at it; the ledger has the roll)
-function hGraveTip(x, y) { const S = HS; for (let i = 0; i < min(S.fallen.length, 30); i++) { const g = hGraveAt(i); if (hypot(g[0] - x, g[1] - y) < 6) { const f = S.fallen[i]; return f[0] + ', ' + f[1] + ', day ' + f[2] + ', ' + f[3]; } } return ''; }
+// the words on a marker: whose it is, and where and when they fell (read by a warden who stops beside it: 97-worn.js; the
+// ledger has the roll)
+const hGraveWords = f => f[0] + ', ' + f[1] + '. day ' + f[2] + ', ' + f[3];
+function hGraveTip(x, y) { const S = HS; for (let i = 0; i < min(S.fallen.length, 30); i++) { const g = hGraveAt(i); if (hypot(g[0] - x, g[1] - y) < 6) return hGraveWords(S.fallen[i]); } return ''; }
 // a soldier's death, told: their card (in a raid it waits for the report), and the heart of their squad and the town
 function hFallenCard(a, where) {
   const S = HS, D = HDEATH(), d = hTownDay(), days = a.day ? max(0, d - a.day) : -1, deeds = [], r = hRankOf(a);

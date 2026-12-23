@@ -49,6 +49,18 @@ ENTER_TITLE = """() => { if (!(%s)) return false; render(1); render(1);
   return true; }""" % ON_TITLE
 
 
+# (the lines the tip under the pointer draws, which is all of it that is seen: TOWN.tip holds more. t.js(TIP), once the
+# pointer is where it should be)
+TIP = '''(() => { const seen = [], k = hTipDraw, d = drawText, s = textS; hTipDraw = function () { drawText = function (c, q) { seen.push(String(q)); return d.apply(this, arguments); }; textS = function (c, q) { seen.push(String(q)); return s.apply(this, arguments); }; try { return k.apply(this, arguments); } finally { drawText = d; textS = s; } };
+  try { render(1); render(1); seen.length = 0; render(1); } finally { hTipDraw = k; } return seen; })()'''
+
+# what wants the warden now, as the corner map marks it (78-twists.js hTroubleAt): a small amber plate with a '!'. Each as
+# it is drawn: [across and down from the middle of the corner map, how far inside its edge, its middle on the screen]
+TROUBLE = '''(() => { const got = [], P = CanvasRenderingContext2D.prototype, f = P.fillRect, m = hMiniDraw; let on = null;
+  hMiniDraw = function (c, x, y, w, h) { on = [x, y, w, h]; try { return m.apply(this, arguments); } finally { on = null; } };
+  P.fillRect = function (x, y, w, h) { if (on && w === 5 && h === 7 && this.fillStyle === '#ffb02e') { const [X, Y, W, H] = on, cx = x + 2, cy = y + 3; got.push([cx - X - W / 2, cy - Y - H / 2, Math.min(cx - X, cy - Y, X + W - cx, Y + H - cy), cx, cy]); } return f.apply(this, arguments); };
+  try { render(1); } finally { P.fillRect = f; hMiniDraw = m; } return got; })()'''
+
 # (a fall's own screen, YOU DIED: with unlimited lives, WAKE UP pressed the moment it comes up, while AUTOWAKE is set. What
 # the button does, as 16-hearth/63-calm.js hCalmDead has it)
 AUTOWAKE = """(on => { if (!window.__hcd) { window.__hcd = hCalmDeath; window.hCalmDeath = function () { const r = window.__hcd.apply(this, arguments);
@@ -61,6 +73,12 @@ QUESTS_EARLY = "try { const s = JSON.parse(localStorage.getItem('ew_settings') |
 # (the skies stay clear unless the test asks for weather: a storm's bolt strikes where it will, the warden too, and a
 # tornado pushes whatever it passes, at random (16-hearth/65-weather.js). calm.py and townlife.py set the weather they test)
 CLEAR_SKIES = "(() => { if (typeof hWxPick === 'function' && !window.__wxp) { window.__wxp = hWxPick; window.hWxPick = function () { return 'clear'; }; } return 1; })()"
+# (and the land is a plain one: a new world has three traits, dealt by its seed, and each of them does something (more ore a
+# load, wolves in bigger packs, the dark sooner on your scent: BALANCE_CONFIG.flow.trait). A test that counts such things in a
+# world of any seed would pass or fail by the deal. lands.py and plain.py set the traits they test)
+PLAIN_LAND = "WT = {}; WT_KEYS = []; 0"
+# (its own three names again, as its seed dealt them: for a test that asks about them; to be put on again after a reload)
+OWN_LAND = "WT_KEYS = traitsOf(SEED); for (const k of WT_KEYS) WT[k] = 1; 0"
 
 
 def open_town(pg):
@@ -75,11 +93,14 @@ def load_again(pg):
     """The page loaded again, as a player does it. The browser the tests use keeps what a page writes in memory only, and
     with the computer busy it now and then loses all of it in a reload (a browser with its profile on disk, as a player's
     is, never did in sixteen tries under the same load). Then what the page had written is put back, word for word, and it
-    is loaded once more: what is checked is still what the game wrote."""
+    is loaded once more (and looked at again: under load it can lose it twice running): what is checked is still what the
+    game wrote."""
     kept = pg.evaluate("(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; })()")
     pg.reload()
     towns = [k for k in kept if k.startswith('ew2.p.') and '.w.' in k]
-    if towns and not pg.evaluate("ks => ks.some(k => localStorage.getItem(k) !== null)", towns):
+    for _ in range(4):
+        if not towns or pg.evaluate("ks => ks.some(k => localStorage.getItem(k) !== null)", towns):
+            break
         print('(the test browser lost its storage in the reload: put back)', flush=True)
         pg.evaluate("o => { for (const k in o) localStorage.setItem(k, o[k]); }", kept)
         pg.reload()
@@ -127,6 +148,7 @@ class Town:
             pg.evaluate("p => { SETTINGS.hPov = p; TOWN.snap = 1; }", self.pov)
         if not self.weather:
             pg.evaluate(CLEAR_SKIES)
+        pg.evaluate(PLAIN_LAND)
 
     def other(self, query=''):
         """A second visitor in the same browser with nothing kept from the first: a new page on the game."""
@@ -146,6 +168,12 @@ class Town:
 
     def step(self, n=1):
         return self.pg.evaluate("(n) => { for (let i = 0; i < n; i++) tick(); render(1); return G.time; }", n)
+
+    def resize(self, w, h):
+        """The window made that size, and the page caught up with it: its own resize comes a frame or more after."""
+        self.pg.set_viewport_size({'width': w, 'height': h})
+        self.pg.wait_for_function("([w, h]) => innerWidth === w && innerHeight === h && Math.abs(VS.W * VS.css - w) < 1 && Math.abs(VS.H * VS.css - h) < 2", arg=[w, h])
+        return self.step(2)
 
     def until(self, cond, most=6000, by=50):
         """Let time pass until a thing is true (or 'most' ticks have gone); says whether it came true."""

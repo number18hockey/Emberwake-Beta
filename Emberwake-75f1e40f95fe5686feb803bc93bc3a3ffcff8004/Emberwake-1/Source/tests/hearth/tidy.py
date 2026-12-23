@@ -4,9 +4,11 @@ the top middle (a raid's count, a boss, a siege, a rift, the work on order) besi
 them. (A town far along has the most to say, so it is the one that is looked at, at every size.) No line stands over the foot
 of its page, no word is broken in the middle or too small to read, and no page says half a sentence or stops in the middle
 of one: a line the plain style leaves unsaid is left out whole. Then three towns still
-young (a cold hearth, a spark, a hamlet), as a player gets them, on a phone held upright and on a desk.
+young (a cold hearth, a spark, a hamlet), as a player gets them, on a phone held upright and on a desk; and one half way,
+its squads part drilled, one at its drill and somebody idle to train (so its army's page has the most on it), in the low
+windows, where there is the least room for it.
 
-    python3 tests/hearth/tidy.py [390x844] [667x375] ... [young]   (some of the sizes, or the young towns; with none named, all of it)"""
+    python3 tests/hearth/tidy.py [390x844] [667x375] ... [young] [midway]   (some of the sizes, or the young towns, or the one half way; with none named, all of it)"""
 import sys, os, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'helpers'))
 from hearth import Town, GROWN
@@ -20,7 +22,7 @@ GO = """s => { const P = s.split('|'), o = P[0]; if (UI.open) closeUI(); TOWN.se
   if (o === 'book') { hLedger(P[1], P[2]); if (UI.open !== 'town') hLedger(P[1], P[2]); } else if (o === 'realm') { UI.open = 'realm'; HRUI.tab = +P[1]; } else if (o === 'table') { UI.open = 'wartable'; HWT.tab = 'table'; const s = P[1] ? HC.sites.find(q => q.kind === P[1] && hSiteHeld(q).length && !(HS.land[q.id] || {}).own) || HC.sites.find(q => q.kind === P[1]) : null; if (s) HS.seen[s.reg] = 1; HWT.sel = s ? { site: s.id, reg: s.reg } : null; HWT.sq = s ? 1 : 0; HWT.k = ''; } else if (o === 'travel') UI.open = o; else if (o === 'map') { HWT.tab = 'table'; hMapToggle(); } else if (o === 'card') TOWN.sel = P[1]; else if (o === 'orders') hWheelOpen(1);
   syncMobileControls(); render(1); render(1); syncMobileControls(); return HS.lots[P[1]] ? HS.lots[P[1]].k : ''; }"""
 SIZES = [((390, 844), True, True), ((844, 390), True, False), ((667, 375), True, False), ((320, 568), True, False), ((1280, 720), False, True), ((1120, 630), False, False)]
-want = [a for a in sys.argv[1:] if 'x' in a or a == 'young']
+want = [a for a in sys.argv[1:] if 'x' in a or a in ('young', 'midway')]
 bad, errs = 0, []
 
 # what may stand along the top of the screen on foot, one after another and together. (nothing here but the words of it: a raid
@@ -76,8 +78,28 @@ def young(size, phone):
         bad, errs = t.bad, t.errs[:]; t.b.close(); t.pw.stop()
 
 
+# a town half way: the squads at three steps of their drill, the second at the next of it, one of the town idle
+MIDWAY = """(() => { const S = HS; HBESTS.t = 1e12; S.nextRaid = 1e12; S.come = 1e12; HSITE.ambT = 1e15; while (S.folk.length < 9) { const n = S.folk.length; hFolkCome(); if (S.folk.length === n) break; }
+  hAssign(); const f = S.folk[0]; f.job = ''; f.draft = 0; Object.assign(S.sq[0], { dl: 3 }); Object.assign(S.sq[1], { dl: 2, dt: 3, dp: .7 }); Object.assign(S.sq[2], { dl: 2 }); return [hTrainShut(), hTrainPick().from, S.army.length]; })()"""
+
+
+def midway(size, phone):
+    global bad, errs
+    t = Town(size=size, phone=phone, plans=False, quests=False); t.bad += bad; t.errs[:0] = errs
+    t.js(GROWN); t.wake(); t.step(30); m = t.js(MIDWAY); t.step(10); t.js(TIDY); S = t.pg.evaluate(SCREENS, True); found = []
+    t.check('%dx%d: a town half way: a hand to train, three squads part drilled' % size, m[0] == '' and m[1] == '' and m[2] > 4, m)
+    for r in ('plenty', 'short'):   # (with enough for the next drill, and without: what is short is said in red)
+        t.js("for (const r in HS.stock) HS.stock[r] = %d; 0" % (300 if r == 'plenty' else 4))
+        for s in S if r == 'plenty' else ['book|army|squads', 'book|army|soldiers']:
+            t.pg.evaluate(GO, s)
+            for o in t.js("__tidy()") + [['half a sentence'] + q for q in t.js("__tidyBits()")] + [['a sentence cut off'] + q for q in t.js("__tidyCut()")] + [['words behind a button'] + q for q in t.js("__tidyEdge()")]: found.append([r, s] + o)
+    t.check('%dx%d: its %d screens: nothing lies on anything else, not by a hair, and nothing is half said' % (size + (len(S),)), len(S) > 25 and not found, [len(found)] + found[:6])
+    bad, errs = t.bad, t.errs[:]; t.b.close(); t.pw.stop()
+
+
 for size, phone, full in SIZES:
     if not want or '%dx%d' % size in want: look(size, phone, full)
 if not want or 'young' in want: young((390, 844), True); young((1280, 720), False)
+if not want or 'midway' in want: midway((1120, 630), False); midway((1366, 620), False); midway((667, 375), True)
 for e in errs[:10]: print(e[:400])
 print('errors on the page: %d   checks that failed: %d' % (len(errs), bad))

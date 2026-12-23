@@ -309,7 +309,10 @@ function hMissionHome(M) {
   // (a fight won: its banner first, with what came home; the telling comes once the banners standing and waiting are done)
   const bn = res.bn && res.win && res.fought && !none; if (bn) { const loot = got.concat(res.ag ? [res.ag + ' silver'] : []); G.banner = { text: res.bn, sub: nm + (hManyOf(M.sq) ? ' are' : ' is') + ' home' + (loot.length ? ' with ' + loot.join(', ') : '') + (res.lost && res.lost.length ? '. ' + res.lost.length + ' did not come back' : ''), t: 0 }; }
   hReport(none ? 'NOBODY CAME HOME' : nm.toUpperCase() + (hManyOf(M.sq) ? ' ARE HOME' : ' IS HOME'), none || !res.win && !res.recalled ? '#ff9a8a' : '#7ddc6f', lines, 20 + (bn ? hBannersLeft() : 0));
-  hLog(none ? 'Nobody came home from ' + hMissionAt(M) + '.' : nm + (hManyOf(M.sq) ? ' are' : ' is') + ' home from ' + hMissionAt(M) + (got.length ? ', with ' + got.join(', ') + '.' : '.'), none ? '#ff6b6b' : '#8ff5e6');   /* (6.1: the card tells it, and a banner before it where a fight was won: the line is the chronicle's) */ sfx(none ? 'deny' : 'horn', 0); hAssign(); G.dirty = true;
+  // (6.1: the card tells it, and a banner before it where a fight was won: the line is the chronicle's. It keeps the whole
+  // telling, for whoever plays with no cards coming up: who went, how it went, and who did not come home)
+  const tale = (res.lines || []).slice(1).map(l => String(Array.isArray(l) ? l[0] : l)).filter(s => !s.startsWith('Weighed ')), lost = res.lost && res.lost.length ? hNameList(res.lost) + ' did not come home.' : '', hurt = res.hurt ? res.hurt + ' hurt' + (abed ? ', ' + abed + ' of them carried to bed' : '') + '.' : '';
+  hLog([none ? 'Nobody came home from ' + hMissionAt(M) + '.' : nm + (hManyOf(M.sq) ? ' are' : ' is') + ' home from ' + hMissionAt(M) + (got.length ? ', with ' + got.join(', ') + '.' : '.'), ...tale, lost, hurt].filter(Boolean).join(' '), none ? '#ff6b6b' : '#8ff5e6', !!lost); sfx(none ? 'deny' : 'horn', 0); hAssign(); G.dirty = true;
 }
 
 // (how long the banner standing and those queued behind it have left, in ticks, so that a card can wait them out: each
@@ -381,7 +384,7 @@ function hTableMap(c, mx, my, k) {
   // (6.8: a shadow rift, wherever it is, even in the dark: its banner says the board shows where. 62-endgame.js)
   { const R = S.endg && S.endg.rift; if (R) { const p = P(R.x, R.y); hRiftIcon(c, p[0], p[1], b); bx(p[0] - 4, p[1] - 6, 9, 12); if (inR(p[0] - 5, p[1] - 7, 11, 14)) TOWN.tip = hRiftTip(R); } }
   // (6.8: a place WORD ON THE ROAD names, where nobody of yours has been: a pin where it is, the word under the pointer)
-  { let n = 0; const R0 = S.endg && S.endg.rift; for (const q of S.news) { const a = q[3]; if (n >= HMAPC().news) break; if (!a || S.seen[hRegAt(a[0], a[1]).id] || (R0 && hypot(R0.x - a[0], R0.y - a[1]) < HMAPC().riftNear)) continue; n++; const p = P(a[0], a[1]); hMapPin(c, p[0], p[1], '#e9dcc0', '!'); bx(p[0] - 5, p[1] - 15, 11, 16); if (inR(p[0] - 5, p[1] - 15, 11, 16)) TOWN.tip = [['WORD ON THE ROAD', '#e9dcc0'], ...wrapText('day ' + q[0] + ': ' + q[1], 200).map(l => [l, q[2] || '#b9bdd0']), ['nobody of yours has been there', '#8b8fa3']]; } }
+  { let n = 0; const R0 = S.endg && S.endg.rift; for (const q of S.news) { const a = q[3]; if (n >= HMAPC().news) break; if (!a || S.seen[hRegAt(a[0], a[1]).id] || (R0 && hypot(R0.x - a[0], R0.y - a[1]) < HMAPC().riftNear)) continue; n++; const p = P(a[0], a[1]); hMapPin(c, p[0], p[1], '#e9dcc0', '!'); bx(p[0] - 5, p[1] - 15, 11, 16); if (inR(p[0] - 5, p[1] - 15, 11, 16)) TOWN.tip = [['WORD ON THE ROAD', '#e9dcc0'], ['day ' + q[0] + ': ' + q[1], q[2] || '#b9bdd0', null, 1], ['nobody of yours has been there', '#8b8fa3']]; } }
   // the roads your people are on: a dotted line to where they are bound, and where they are along it
   for (const M of S.missions) {
     const out = M.st === 'out', a = out ? P(M.x0, M.y0) : P(M.x1, M.y1), z = out ? P(M.x1, M.y1) : P(hMid(), 184), f = min(1, M.t / (out ? M.t0 : M.tb)), col = M.sq & 15 ? HSQ[M.sq & 1 ? 0 : M.sq & 2 ? 1 : M.sq & 4 ? 2 : 3].col : '#e9dcc0', n = max(1, floor(hypot(z[0] - a[0], z[1] - a[1]) / 4));
@@ -496,9 +499,9 @@ function hTableOut(c, x, y, w, h) {
     if (ly + 10 > y + h) break; const D = HMIS[M.k], out = M.st === 'out', f = out ? M.t / (M.t0 + M.tw) : M.t / M.tb; let bx = x + 8;
     for (let i = 0; i < 4; i++) if (M.sq >> i & 1) { const tw = textW(HSQ[i].n) + 4; c.fillStyle = HSQ[i].col; c.fillRect(bx, ly - 1, tw, 9); drawText(c, HSQ[i].n, bx + 2, ly, '#120d1f'); bx += tw + 2; }
     if (M.fk) { const t = M.fk.n.toUpperCase(), tw = textW(t) + 4; c.fillStyle = '#e9dcc0'; c.fillRect(bx, ly - 1, tw, 9); drawText(c, t, bx + 2, ly, '#120d1f'); bx += tw + 2; }
-    if (inR(x, ly - 2, w, 12)) {   // (4.14: who went, the chance they went at, and when they are home)
+    if (inR(x, ly - 2, w, 12)) {   // (4.14: who went, the chance they went at, and when they are home. The row has their errand and the place: the pointer reads the other two)
       const left = out ? M.t0 + M.tw - M.t + M.tb : M.tb - M.t, who = [...M.who.map(a => a.n + ' (' + HCLS[a.c].n.toLowerCase() + ')'), ...M.pk.map(b => b.n + ' (' + b.k + ')'), ...(M.fk ? [M.fk.n + ' (one of your folk)'] : [])];
-      TOWN.tip = [[D.n + ': ' + hMissionAt(M), '#8ff5e6'], ...wrapText(hTaleList(who), 210).map(l => [l, '#e9dcc0']), ...(M.p >= 0 ? [['weighed as they went: ' + hPctWord(M.p), M.p >= HODDS().even ? '#7ddc6f' : M.p >= HODDS().fair ? '#ffd35a' : '#ff9a8a']] : []), [(out ? (M.t < M.t0 ? 'on the road there' : 'at it') : 'on the road home') + ': home in about ' + max(1, round(left / 60)) + ' s', '#8b8fa3']];
+      TOWN.tip = [[D.n + ': ' + hMissionAt(M), '#8ff5e6'], ...wrapText(hTaleList(who), 210).map(l => [l, '#e9dcc0']), [(M.p >= 0 ? 'weighed as they went: ' + hPctWord(M.p) + '. ' : '') + 'home in about ' + max(1, round(left / 60)) + ' s', M.p >= HODDS().even ? '#7ddc6f' : M.p >= HODDS().fair ? '#ffd35a' : M.p >= 0 ? '#ff9a8a' : '#e9dcc0', null, 1]];
     }
     drawText(c, touchFitLabel(D.v + ' ' + hMissionAt(M), x + w - 104 - bx), bx + 3, ly, '#e9dcc0'); hBar(c, x + w - 98, ly + 2, 40, 3, f, out ? '#ffd35a' : '#7ddc6f', { dark: out ? '#b8860b' : '#3a6a35', shine: 1 });
     if (out && M.t < M.t0) hTableBtn(c, x + w - 52, ly - 2, 44, 11, 'RECALL', () => hPartyHome(M.id)); else drawText(c, out ? 'at it' : 'coming home', x + w - 52, ly, '#8b8fa3');

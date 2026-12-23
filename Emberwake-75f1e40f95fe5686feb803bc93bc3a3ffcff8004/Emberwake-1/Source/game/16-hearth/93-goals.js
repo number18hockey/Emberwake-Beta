@@ -210,7 +210,7 @@ const HGOAL = [
   ['soldier', () => HS.army.length || !hKindOn('barracks') || !HS.told.trained ? null : hGoalTrain('the last of your soldiers is gone. '), 1],
   ['wood0', () => {
     const S = HS, E = hKeyE(); if (S.fire) return null; const w = floor(hHave('wood')); if (w >= 6) return null; const n = hNodeNearest('log');
-    return { t: 'FIND WOOD FOR THE FIRE', s: 'fallen logs lie by the road, both ways: a glint marks them. stand by one and hold ' + E, parts: [['wood', min(6, w), 6]], n: min(6, w), of: 6, at: n ? [n.x, n.y] : null, hint: n ? 'the nearest log lies ' + hWay(n.x, n.y) + ' of the stones: hold ' + E + ' by it' : 'wood: hold ' + E + ' at a fallen log' }; }],
+    return { t: 'FIND WOOD FOR THE FIRE', s: 'fallen logs lie by the road, both ways. stand by one and hold ' + E, parts: [['wood', min(6, w), 6]], n: min(6, w), of: 6, at: n ? [n.x, n.y] : null, hint: n ? 'the nearest log lies ' + hWay(n.x, n.y) + ' of the stones: hold ' + E + ' by it' : 'wood: hold ' + E + ' at a fallen log' }; }],
   ['spark', () => HS.fire ? null : { t: 'STRIKE THE SPARK', s: 'go to the ring of cold stones and press ' + hKeyE(), at: [hMid(), HPLAN.fire + 2], hint: 'press ' + hKeyE() + ' at the stones' }],
   ['house', () => hGoB('house', 'RAISE', 'open BUILD' + hKeyAfter('build') + ' and put one down on the land by the fire')],
   ['store', () => hGoB('store', 'BUILD', 'the pile by the fire holds only 40 of each')],

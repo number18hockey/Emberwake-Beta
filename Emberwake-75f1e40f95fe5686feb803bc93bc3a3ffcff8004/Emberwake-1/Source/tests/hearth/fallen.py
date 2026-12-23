@@ -56,7 +56,7 @@ q = t.js("[TOWN.report && TOWN.report.title, TOWN.repq.length, (HS.raid.cards ||
 t.check('in a raid the death card waits: no card while the fight is on', q[0] is None and q[1] == 0 and q[2] == 1, q)
 prom = t.js("(() => { const a = HS.army.find(a => a.u && hAlive(a.u)); a.xp = HRANK_XP[1] - .1; const n0 = TOWN.feed.length, f0 = TOWN.feed.map(f => f.text); hXp(a, a.u, 1); return [a.n, hRankOf(a), (HARMY.promQ || []).length, TOWN.feed.map(f => f.text).filter(s => s.indexOf('has earned it') >= 0 && f0.indexOf(s) < 0).length]; })()")
 t.check('a promotion earned in the raid is theirs at once, but its words wait for the report', prom[1] == 1 and prom[2] == 1 and prom[3] == 0, prom)
-t.js("for (const u of HS.raid.units) if (hAlive(u)) { u.hp = 0; u.dead = true; u.deadT = 0; } for (let i = 0; i < 40; i++) tick()")
+t.js("HS.raid.dead = HS.raid.n0; for (const u of HS.raid.units) if (hAlive(u)) { u.hp = 0; u.dead = true; u.deadT = 0; } for (let i = 0; i < 40; i++) tick()")
 ended = t.until("!HS.raid || HS.raid.st === 'end'", 2400, 10)
 t.check('the raid ends', ended, t.js("HS.raid && HS.raid.st"))
 rep = t.js("TOWN.report ? [TOWN.report.title, TOWN.report.lines.map(l => l[0])] : null")
@@ -64,6 +64,9 @@ t.check("the raid's report names the dead", rep is not None and any(l.startswith
 t.check("the report never says every one of yours is on their feet while one of them died", rep is not None and not any('every one of yours is on their feet' in l for l in rep[1]), rep and rep[1])
 red = t.js("TOWN.report ? TOWN.report.lines.filter(l => l[0].indexOf('dead: ') === 0) : null")
 t.check("the raid's card names the cost in red, on a line of its own", red is not None and len(red) == 1 and red[0][0] == 'dead: ' + second and red[0][1] == '#ff6b6b', red)
+off = ([l for l in rep[1] if l.startswith('off them: ')] or [''])[0]
+beat = t.js("TOWN.log.filter(e => / beaten back/.test(e.text)).map(e => e.text)")
+t.check('and the chronicle keeps what was taken off them, for whoever has no cards come up', off != '' and bool(beat) and off[len('off them: '):].split(', now')[0].replace(', ', ' and ') in beat[0], [off, beat[:1]])
 ban = t.js("G.banner ? [G.banner.text, G.banner.sub] : null")
 t.check('and no banner says the same words over it (8.14)', ban is None or ban[0] != 'THE RAID IS BROKEN', ban)
 cards = t.js("TOWN.repq.map(r => r.title)")

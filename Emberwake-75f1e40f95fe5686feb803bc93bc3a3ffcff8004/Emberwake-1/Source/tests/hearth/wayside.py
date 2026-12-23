@@ -60,9 +60,10 @@ t.check('the same wherever it is opened from, and however big the town has grown
 t.js("HS.fire = 1; HS.fuel = 1; HS.witch.told.bolt = 1; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; G.clock = .35; HS.stock.food = 30"); t.step(5)
 print(json.dumps(t.js(LAY)))
 
-# somewhere open, away from everything, to put each kind down
-SPOT = t.js("""(() => { const C = HC, mid = hMid(); for (const R of C.regs) { if (R.home || R.ring < 1 || R.bio === 'ash') continue; for (let k = 0; k < 400; k++) { const x = R.x + 200 + (k * 97) % (HREG.w - 400), y = R.y + 200 + (k * 61) % (HREG.h - 400), o = hTileOf(x, y);
-  if (C.k[o] !== HK.grass || !C.ok[o] || hFree(x, y, 30, 0) || C.sites.some(s => Math.hypot(s.x - x, s.y - y) < s.r + 400) || (C.wild || []).some(q => Math.hypot(q.x - x, q.y - y) < q.r + 300) || hInCastle(x, y, 400) || C.way.spots.concat(C.way.stones).some(q => Math.hypot(q.x - x, q.y - y) < 400)) continue;
+# somewhere open, away from everything, to put each kind down. (Every run is a new country, and in a full one nothing lies as
+# far from all else as one would like: then a little nearer will do)
+SPOT = t.js("""(() => { const C = HC, mid = hMid(); for (const g of [1, .75, .55]) for (const R of C.regs) { if (R.home || R.ring < 1 || R.bio === 'ash') continue; for (let k = 0; k < 400; k++) { const x = R.x + 200 + (k * 97) % (HREG.w - 400), y = R.y + 200 + (k * 61) % (HREG.h - 400), o = hTileOf(x, y);
+  if (C.k[o] !== HK.grass || !C.ok[o] || hFree(x, y, 30, 0) || C.sites.some(s => Math.hypot(s.x - x, s.y - y) < s.r + 400 * g) || (C.wild || []).some(q => Math.hypot(q.x - x, q.y - y) < q.r + 300 * g) || hInCastle(x, y, 400 * g) || C.way.spots.concat(C.way.stones).some(q => Math.hypot(q.x - x, q.y - y) < 400 * g)) continue;
   let ok = true; for (let i = -3; i <= 3 && ok; i++) for (let j = -3; j <= 3; j++) { const kk = C.k[hTileOf(x + i * 16, y + j * 16)]; if (kk === HK.water || kk === HK.rock) { ok = false; break; } } if (ok) return [x, y, R.id]; } } return null; })()""")
 t.check('(open ground found to put things down on)', SPOT is not None, SPOT)
 X, Y = SPOT[0], SPOT[1]

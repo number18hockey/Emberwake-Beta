@@ -458,6 +458,7 @@ const BALANCE_CONFIG = {
     reviveR: 28,        // how near the friend must stand to do it, world pixels (22 until the word said 'right beside you' and E did nothing)
     held: 45,           // ticks the fallen one's own count stands still after a friend's hands were last on them (told every 15)
     words: [5, 540],    // what the people you play with say, with QUEST POPUPS off: how many lines stand at once, and for how many ticks (9 seconds)
+    lying: 420,         // a warden who has gone down counts as so much further off (world pixels) when what a foe leaves is handed to whoever is nearest
     downK: 6,           // a fall lasts this many times as long while a friend is on their feet and near enough to come (15 seconds, not 2.5)
     callLife: 360,      // ticks a friend's call stays marked on the ground (6 seconds)
     callGap: 120,       // ticks before the same warden can call again (2 seconds)
@@ -1192,7 +1193,8 @@ const BALANCE_CONFIG = {
     trinket: .3,   // the chance of something a traveller carried in, and did not carry out
     trinkets: ['blueprint', 'grimoire', 'runeshard', 'silverleaf'],   // what it may be (finds with their own use in THE TOWN, FINDS)
     near: 20,   // the search reaches the whole clearing; anything else to do nearer than this to you comes first
-    hint: 90   // ticks between two 'hold' reminders, when E is let go before a held thing is done
+    hint: 90,   // ticks between two 'hold' reminders, when E is only tapped at a thing that has to be held
+    tap: 24   // let go within so many ticks of the press, it was a tap, and gets the reminder; a longer hold cut short gets none
   },
   //
   // ---- what the forge's tree teaches of salves and fire pots (16-hearth/46-trees.js HTREE_PLAIN) ----
@@ -1391,7 +1393,7 @@ const BALANCE_CONFIG = {
     hear: 90,     // world pixels from them past which their words go sooner
     reach: 26,    // world pixels from an old thing within which its words can come up (a bigger thing reaches a little further)
     wrap: 200,    // the widest a line of them is set, in pixels of the font
-    zoom: 1.5,    // the view's zoom below which they are not drawn: too small to read from that far up
+    zoom: 1.5,    // the view's zoom below which they are set larger over the ground, so that they can still be read from that far up
     mile: 640,    // world pixels of the old road between one milestone and the next, counted out from the hearth both ways
     verge: 6,     // world pixels a milestone stands off the road's edge
     scratch: 3,   // one milestone in so many has something scratched under its number

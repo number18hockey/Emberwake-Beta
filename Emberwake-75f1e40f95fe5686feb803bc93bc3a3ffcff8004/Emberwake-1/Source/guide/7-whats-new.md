@@ -2,6 +2,24 @@
 
 Newest first.
 
+## It answers when you ask
+
+Nothing new comes up by itself. But more of what you look at has an answer now.
+
+- **What wants you now.** Raiders at the fire, a ram on its way to the gate, somebody carried off, your mine or your outpost under attack, a wraith on a blood moon: a small amber **!** on the corner map shows where, and so does the map (**M**). Point at it and it says what it is. Before, with **QUEST POPUPS** off, nothing did.
+- **You see who they have.** Whoever is carried off lies over the raider's shoulder, kicking. Cut that raider down and they walk home.
+- **A red moon** takes the place of the day's sun on the top bar from the evening before a blood moon until it has set.
+- **The fallen and the hurt.** A soldier who is down shows on the corner map, as a small beating cross. On the soldiers' roll you read how long each of the wounded lies abed.
+- **Point, and it says.** A building in **BUILD** and an upgrade say what they are for. A number of the top bar that has gone red, and a price that has gone amber, say why. Each of the land's three names says what it does. A row under **PEOPLE** says what that person is like, and why they are content or glum. A mark on the corner map says what it is.
+- **Stop, and read.** A waymark says where its trail leads. A marker in the burial ground says who lies there, and where they fell.
+- **The chronicle keeps the whole story**: who went out with a squad, how the fight went and who did not come home; what your envoy was told; what was taken off beaten raiders; what a blood moon gave. With **QUEST POPUPS** off, none of that was said anywhere.
+- **E that has to be held says so**, over the thing, once you have only tapped it. Push into the palisade, and a few faint words say which way the nearest postern is. Click a building with foes about, and it says *not now*.
+- **The war table** says what was heard of a place that wears a **!**, and at what odds a party went out and when it is home.
+- **In a friend's town** all of this is the same for both of you, and a friend's plate says where they are when you point at it. The chronicle is one book for both: a friend finds in it what was written before they came, and how each raid and each journey ended. Before, theirs began empty and missed half. Both players need this version.
+- **ARMY can be read.** What each kind of soldier costs stands under its own button, in pictures and numbers, what you are short of in red. On **SQUADS** no price runs into the button beside it any more.
+- **QUEST POPUPS can be found from the menu**: **SETTINGS** there has a button, **VIEW AND POPUPS**, to the board behind the cog.
+- **This guide** has been read through against the game as it is now, and put right.
+
 ## The land is what its names say
 
 - **Three names, all of them true.** Every world has three names: **CRAGGED**, **FERAL**, **TWIN MOONS** and so on. There are twenty-two, and most of them did nothing in a town. Now each does a little of what it says: stone gives more where the land is cragged, wolves run in bigger packs where it is feral, rain falls as snow where the winter is long, mist lies at dawn where it is mistbound. The whole list is in *The Hearth*, under *The land's three names*.
@@ -82,7 +100,7 @@ Before, a friend's game kept a country of its own beside the town you share, and
 
 ## Still plain, and now you can read it
 
-- **Names are back.** On the plain screens the name of anything not open yet had gone along with its explanation: greyed buttons were blank, and so were BUILD's headings, the upgrades still shut and every deed. Now each has its name on it. What a thing is for is still left to be found out.
+- **Names are back.** On the plain screens the name of anything not open yet had gone along with its explanation: greyed buttons were blank, and so were BUILD's headings, the upgrades still shut and every deed. Now each has its name on it.
 - **Why not.** Point at a greyed button and the one line of its tip says why it is grey. A soldier's row in **THE ARMY** says what their rank has taught them.
 - **A press that comes to nothing says why.** **E** at the cold hearth with no wood or at ore with no pickaxe, **H** with no salve, **Q** with nobody to command: a few faint words over the thing, for two seconds, and only once you have tried it.
 - **The manual's scroll glows** by the map until you have read it once.
@@ -199,7 +217,7 @@ Before, a friend's game kept a country of its own beside the town you share, and
 
 ![A steward rides in: their warden lies abed, their hall has no strength left, and it is yours to TAKE or to let them keep](pictures/hearth_yield.jpg)
 
-![Under a blood moon: a wraith is at the fire, the news says so, and an arrow at the screen's edge points to it](pictures/hearth_moon_wraith.jpg)
+![Under a blood moon: a wraith is at the fire, and the corner map shows where](pictures/hearth_moon_wraith.jpg)
 
 ![The war table's line under its tabs (the next raid, the next blood moon, the open rift), and each warden's line said whole beside TERMS](pictures/hearth_moon_next.jpg)
 
@@ -223,7 +241,7 @@ Before, a friend's game kept a country of its own beside the town you share, and
 - **PAUSED.** One PAUSED mark wherever the day waits: the top bar, THE ROAD and the war table.
 - **One thing at a time, each in its turn.** A raid's end is told by its card alone. A scroll that waited more than about ten seconds is let go (the chronicle has it) unless it tells of something won for good. A scroll steps aside for a question or a building in hand and comes back after. The news, the task's arrow and the cards never lie over one another, and the chronicle keeps the hour of every line.
 
-![THE ARMY (K): the TRAIN row, with who goes and what each arm costs beside what you have](pictures/hearth_army.jpg)
+![THE ARMY (K): the TRAIN row, with who goes and what each arm costs](pictures/hearth_army.jpg)
 
 ## On a phone: the town in sight, spells and orders by the thumb, a fingertip for everything, settings that all do something, a save that keeps your wounds
 
@@ -238,7 +256,7 @@ Before, a friend's game kept a country of its own beside the town you share, and
 - **PLAY TOGETHER is put away in the Hearth for now.** Two browsers sharing a town did not hold together (the visitor had no warden of the host's, a day that stood still, other numbers of soldiers, and work written over), so it is not offered half working. Nothing was taken out: `?together=1` on the address brings it back to try.
 - **Smoother.** The standing parts of the town are drawn once and kept, and lights and sparks are capped. In the test, nineteen frames in twenty took 13 milliseconds or less (they took 33 to 50).
 
-![On a phone held upright: SPELL and ORDERS by the thumb, the wheel of orders under the thumb, and WHICH? between the day's speeds](pictures/hearth_phone.jpg)
+![On a phone held upright: ORDERS by the thumb, the wheel of orders under the thumb, and WHICH? between two buttons](pictures/hearth_phone.jpg)
 
 ## Plans: the town learns how to build, and the books show less until there is more
 

@@ -261,7 +261,8 @@ function hPips(c, x, y, n, lit, col = HUI.gold, o = {}) {
 // ---------------- what is under the pointer ----------------
 // lines: [text, colour, picture?, first?]. Only one is shown: the first, the name, since what a thing is for is left to be
 // found out (63-calm.js); or, where the name can be read already (on the button, on the row, in hand), the one marked with
-// a 1: why it cannot be done now, or what a soldier's rank has taught them
+// a 1: why it cannot be done now, why a number is red or a price amber, what a building is for or an upgrade does, what one of the
+// land's names means here, what a soldier's rank has taught them, what was said on the road, or how a party out on it fares
 // (on a touch screen, only while a finger is down: a lifted finger leaves the pointer where it was. 6.4: nothing once the
 // pointer has left the page, and no line twice. 6.6: no raw number. A line wider than the tip may be goes onto two: in a
 // panel no wider than the thing pointed at (or tipMinW), so that it can stand in that thing's own column)
@@ -358,6 +359,7 @@ function hUiIcons() {
   HUI_IC.sword = spr(['......s.', '.....sS.', '....sS..', '.h.sS...', '..hS....', '..gh....', '.g..h...', 'g.......'], { s: '#e8ecf5', S: '#9aa3b8', h: '#c9a44a', g: '#8a6644' });
   HUI_IC.sun = spr(['...y....', '.y.Y.y..', '..YOY...', 'yYOOOYy.', '..YOY...', '.y.Y.y..', '...y....'], { y: '#ffb04a', Y: '#ffd35a', O: '#fff1a8' });
   HUI_IC.moon = spr(['..mmm...', '.mMm....', 'mMm.....', 'mMm...s.', 'mMm.....', '.mMm....', '..mmm...'], { m: '#8fb4d8', M: '#d8e6ff', s: '#fff1a8' });
+  HUI_IC.moonRed = spr(['..mmm...', '.mMMMm..', 'mMMoMMm.', 'mMMMMMm.', 'mMoMMMm.', '.mMMMm..', '..mmm...'], { m: '#8f2f36', M: '#e2483b', o: '#a83440' });   // (full, and red: a blood moon is near. The top bar's day: 8-panels.js)
   HUI_IC.book = spr(['.bbbbbb.', 'bBppppBb', 'bBpllpBb', 'bBppppBb', 'bBpllpBb', 'bBppppBb', '.bbrbbb.'], { b: '#5c2c24', B: '#8c3c27', p: '#e9dcc0', l: '#8b7d62', r: '#ffd35a' });
   HUI_IC.map = spr(['mMm.mMm.', 'mpmMmpm.', 'mppmpxm.', 'mPpmppm.', 'mppmpmm.', 'mmmMmmm.'], { m: '#6e604b', M: '#ad9b7c', p: '#c9b998', P: '#74b04e', x: '#d9534f' });
   HUI_IC.eye = spr(['..eeee..', '.eWWWWe.', 'eWWiiWWe', 'eWiIIiWe', '.eWiiWe.', '..eeee..'], { e: '#8b8fa3', W: '#e9dcc0', i: '#4f8fc0', I: '#120d1f' });

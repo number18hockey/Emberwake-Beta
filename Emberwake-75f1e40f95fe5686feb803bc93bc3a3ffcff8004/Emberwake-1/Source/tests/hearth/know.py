@@ -29,7 +29,7 @@ BY_ID = "HU.list.find(u => u.id === %d)"
 WROTE = """(() => { const got = [], _s = textS; window.textS = function (c, s, x, y, col) { got.push([String(s), col]); return _s.apply(this, arguments); }; try { render(1); } finally { window.textS = _s; } return got; })()"""
 
 t = Town()
-t.js("HS.fire = 1; HS.fuel = 1; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; G.clock = .4; HSITE.ambT = 1e15; HS.witch.told.bolt = 1"); t.step(20)
+t.js("HS.fire = 1; HS.fuel = 1; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; G.clock = .4; HSITE.ambT = 1e15; HS.witch.told.bolt = 1; window.hWayTick = () => {}; window.hSitesTick = () => {}; 0"); t.step(20)   # (no band of the country's own walks into it)
 r = t.js("BALANCE_CONFIG.know")
 t.check('the numbers are in BALANCE_CONFIG.know', r['lock'] > 0 and r['first'] > 0 and r['most'] == 3 and r['edge'] > 0 and r['rabble'] > 0, r)
 r = t.js("[HBEST.outlaw && HBEST.outlaw.n, HBEST.raider && HBEST.raider.n, HBEST_K.slice(0, 3)]")
@@ -51,14 +51,14 @@ t.check('a band a step beyond the edge of the screen (drawn there, but out of si
 r = t.js("""(() => { const c = HU.cmd, L = __band.map(i => HU.list.find(u => u.id === i)); L.forEach((u, i) => { u.x = u.px = c.x + 110 + (i % 2) * 18; u.y = u.py = c.y - 20 + i * 18; }); hGridBuild();
   for (let i = 0; i < 35; i++) { tick(); render(1); } const T = HUI.toasts.find(q => q.title === 'A FOE NOT MET BEFORE'); return [JSON.stringify(HS.witch.seen), T ? T.sub : null, T ? !!T.keep : null, HKNOW.first.map(f => f.u.id), hKnowWho().map(u => u.id)]; })()""")
 band = t.js("__band")
-t.check('once in view: the outlaws\' page is written, and the word names the threat of the fight: "outlaw brute: HARD for you (3 of them)"', '"outlaw"' in r[0] and r[1] and re.match(r'^outlaw (brute|spearman|archer): (GOOD|FAIR|HARD|HOPELESS) for you \(3 of them\)$', r[1]), r)
+t.check('once in view: the outlaws\' page is written, and the word names the threat of the fight: "outlaw brute: HARD for you (3 of them)"', '"outlaw"' in r[0] and r[1] and re.match(r'^outlaw (brute|spearman|archer|shield-bearer): (GOOD|FAIR|HARD|HOPELESS) for you \(3 of them\)$', r[1]), r)
 t.check('the word is kept until it can be shown (not dropped as stale in the fight)', r[2] is True, r)
 t.check('and nothing speaks of a book that is not there', not t.js("HUI.toasts.some(q => /BESTIARY|GRIMOIRE|page/i.test(q.title + ' ' + q.sub))"), t.js("HUI.toasts.map(q => [q.title, q.sub])"))
 t.check('and the first one seen wears its plate a while', len(r[3]) == 1 and r[3][0] in band and r[3][0] in r[4], r)
 first = r[3][0]
 w = t.js(WROTE)
 dots = [s for s, col in w if re.match(r'^[●○]{3}$', s)]
-t.check('kept plain: no plate is drawn over the first one seen, no name and no marks', not any(re.match(r'^outlaw (brute|spearman|archer)$', s) for s, col in w) and not dots, [x for x in w if 'outlaw' in x[0] or x[0] in dots])
+t.check('kept plain: no plate is drawn over the first one seen, no name and no marks', not any(re.match(r'^outlaw (brute|spearman|archer|shield-bearer)$', s) for s, col in w) and not dots, [x for x in w if 'outlaw' in x[0] or x[0] in dots])
 t.shot('know_first.png')
 r = t.js("(() => { for (let i = 0; i < BALANCE_CONFIG.know.first + 5; i++) tick(); render(1); return [HKNOW.first.length, hKnowWho().length]; })()")
 t.check('and in a while it is gone', r[1] == 0, r)
@@ -71,7 +71,7 @@ for _ in range(4):
 r = t.js("(() => { const f = %s; f.calm = 0; for (let i = 0; i < 4; i++) tick(); render(1); return [TOWN.hoverUnit === f, !!HWD.danger, hKnowWho().includes(f)]; })()" % (BY_ID % other))
 t.check('the pointer on a foe, in a fight (where the tooltip waits): its plate', r[0] and r[2], r)
 w = t.js(WROTE)
-t.check('(nor over the one under the pointer)', not any(re.match(r'^outlaw (brute|spearman|archer)$', s) for s, col in w) and not any(re.match(r'^[●○]{3}$', s) for s, col in w), [x for x in w if 'outlaw' in x[0]])
+t.check('(nor over the one under the pointer)', not any(re.match(r'^outlaw (brute|spearman|archer|shield-bearer)$', s) for s, col in w) and not any(re.match(r'^[●○]{3}$', s) for s, col in w), [x for x in w if 'outlaw' in x[0]])
 r = t.js("""(() => { const got = [], _c = textC; window.textC = function (c, s, cx, y) { if (/for you/.test(s)) got.push([String(s), y, c.globalAlpha]); return _c.apply(this, arguments); }; try { render(1); } finally { window.textC = _c; } return got; })()""")
 t.check("and no tag is written over the band", not r, r)
 tag_over = r
@@ -100,7 +100,8 @@ r = t.js("""(() => { const c = HU.cmd, mk = (k, n) => { const u = hRaider(k, c.x
 t.check("'1 OUTLAW SCOUT', '2 OUTLAW SCOUTS', '1 OUTLAW', '2 OUTLAWS'", r == ['1 OUTLAW SCOUT', '2 OUTLAW SCOUTS', '1 OUTLAW', '2 OUTLAWS'], r)
 r = t.js("""(() => { const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const c2 = cv2.getContext('2d'), got = [], _c = textC;
   window.textC = function (c, s, cx, y) { if (/for you/.test(s)) got.push(c.globalAlpha); return _c.apply(this, arguments); };
-  try { hOddsMarks(c2, .1); hOddsMarks(c2, .9); } finally { window.textC = _c; } return got; })()""")
+  const was = SETTINGS.marks; SETTINGS.marks = 'near';   // (the marks are only for whoever has asked for them: TOWN MARKS)
+  try { hOddsMarks(c2, .1); hOddsMarks(c2, .9); } finally { window.textC = _c; SETTINGS.marks = was; } return got; })()""")
 t.check("the band's tag is as solid between two ticks as on one (it flickered with the step between them)", len(r) >= 2 and len(set(r)) == 1 and r[0] > .9, r)
 r = t.js("""(() => { const S = HS, keep = S.fallen; S.fallen = [{ n: 'Ada', d: 1 }]; const [gx, gy] = hGraveAt(0), v = [TOWN.vl, TOWN.vt, TOWN.vw, TOWN.vh]; TOWN.vl = gx - 60; TOWN.vt = gy - 60; TOWN.vw = TOWN.vh = 120;
   const cv2 = document.createElement('canvas'); cv2.width = cv2.height = 64; const c2 = cv2.getContext('2d'), got = [], _f = c2.fillRect; c2.fillRect = function () { got.push(this.globalAlpha); return _f.apply(this, arguments); };
