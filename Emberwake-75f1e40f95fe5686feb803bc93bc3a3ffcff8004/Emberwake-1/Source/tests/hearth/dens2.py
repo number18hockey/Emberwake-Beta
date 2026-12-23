@@ -121,6 +121,31 @@ r = t.js("(() => ({ made: !!HS.mat.made.lining, arm: hWardenArm(), hide: HS.witc
 t.check('MAKE: the hides become a lining, and you stop more of every blow', r['made'] and abs(r['arm'] - a0 - r['want']) < 1e-9, [r, a0])
 t.key('Escape'); t.step(2)
 
+# ---------------- the last of them felled while you are far off ----------------
+# (you fall by a den and wake at home, and your soldiers fell the last of the pack. DEBUG: the warden set down by a far
+# den, then at home, and the pack felled by nobody's hand; the second den left empty and never quiet, as it was before)
+r = t.js("""(() => { const u = HU.cmd, set = (x, y) => { u.x = u.px = x; u.y = u.py = y; TOWN.snap = 1; }, out = [], S0 = HU.cmd.hp;
+  const far = HC.sites.filter(q => q.kind === 'den' && !HC.regs[q.reg].home && !hLandOf(q).c).map(q => [Math.hypot(q.x - hMid(), q.y - 184), q]).filter(q => q[0] > 1300).sort((a, b) => a[0] - b[0]).slice(0, 2).map(q => q[1]);
+  const at = s => { const L = hLandOf(s); return { quiet: L.c > 0, left: !!L.left, line: TOWN.log.some(l => / is cleared/.test(l.text)) }; };
+  { const s = far[0]; TOWN.log.length = 0; set(s.x, s.y + s.r + 200); for (let i = 0; i < 40; i++) tick(); const V = HSITE.live[s.id], n = V ? V.units.filter(o => hAlive(o) && !o.prey).length : 0;
+    set(hMid() + 12, 186); if (V) for (const o of V.units) if (hAlive(o)) hHit(null, o, 99999); for (let i = 0; i < 90; i++) tick(); out.push(Object.assign(at(s), { n })); }
+  { const s = far[1], L = hLandOf(s); L.c = 0; L.n = 0; L.left = null; TOWN.log.length = 0; set(s.x, s.y + s.r + 200); for (let i = 0; i < 90; i++) tick(); out.push(at(s)); }
+  set(hMid() + 12, 186); for (let i = 0; i < 40; i++) tick(); return out; })()""")
+t.check('the last of a pack felled while the warden is far off: the den is quiet, says so, and what is in it waits', r[0]['n'] > 0 and r[0]['quiet'] and r[0]['left'] and r[0]['line'], r)
+t.check('...and a den that an earlier save left empty, but never quiet, is quiet once you come by', r[1]['quiet'] and r[1]['left'], r)
+
+# ---------------- at rest, each in a place of its own ----------------
+# (a beast is seen from the side, some 26 px long: two that stand nearer than 18 px across and 8 up and down are one heap
+# with two heads. How many looks in a hundred find such a heap, with nobody near them)
+r = t.js("""(() => { const c = HU.cmd, look = (s, n) => { G.clock = .35; c.x = c.px = s.x; c.y = c.py = s.y + 330; TOWN.snap = 1; for (let i = 0; i < 300; i++) tick(); const V = HSITE.live[s.id]; let heap = 0, k = 0;
+    for (let i = 0; V && i < n; i++) { tick(); if (i % 30) continue; const U = V.units.filter(u => !u.dead && !u.gone); if (U.length < 2) continue; k++; if (U.some((a, j) => U.some((b, m) => m < j && Math.abs(a.x - b.x) < 18 && Math.abs(a.y - b.y) < 8))) heap++; }
+    return k ? Math.round(heap / k * 100) : null; };
+  const full = s => { const L = hLandOf(s); return !L.c && !L.own && hSiteComp(s).length > 2; }, den = k => HC.sites.filter(s => s.kind === 'den' && hDenKind(s) === k && full(s)).slice(0, 2).map(s => look(s, 900)).filter(q => q !== null);
+  const out = { wolf: den('wolf'), boar: den('boar'), deer: HC.sites.filter(s => s.kind === 'grove').slice(0, 3).map(s => look(s, 1500)).filter(q => q !== null) };
+  c.x = c.px = hMid() + 12; c.y = c.py = 186; for (let i = 0; i < 40; i++) tick(); return out; })()""")
+t.check('a pack at its den and boars at their wallow stand about, each in a place of its own: none inside another', len(r['wolf'] + r['boar']) > 1 and max(r['wolf'] + r['boar']) <= 10, r)
+t.check('...and so do the deer by a spring, as they graze', len(r['deer']) > 1 and sum(r['deer']) / len(r['deer']) <= 6, r['deer'])
+
 # ---------------- kept ----------------
 t.js("(() => { G.dirty = true; saveWorld(true); return 1; })()")
 t.reload()

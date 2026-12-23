@@ -67,9 +67,11 @@ for f in (1, 2, 3):
         t.shot('hearth_night_edge.png')
         # (the firelight, as it is drawn: 84 + 24 a level from the fire. At its rim nearest to them, then a step out of it, then back in)
         STANDS = """([k, n]) => { const c = HU.cmd, P = """ + PACK + """, w = P[0], s = Math.sign(w.x - hMid()), R = 84 + 24 * HS.fire; if (k === 'rim') { c.x = c.px = hMid() + s * (R - 9); c.y = c.py = 176; } else if (k === 'out') { c.x = c.px = w.x; c.y = c.py = w.y + 46; } else { c.x = c.px = hMid() + s * 40; c.y = c.py = 176; }
-          c.hp = c.maxhp; let near = 1e9, hot = 0, last = 0; for (let i = 0; i < n; i++) { tick(); const o = P.some(u => !u.calm); if (o) { hot++; last = i; } for (const u of P) near = Math.min(near, Math.round(Math.hypot(u.x - c.x, u.y - c.y))); } return { st: w.sq.wb.st, calm: P.map(u => u.calm), danger: HWD.danger, hp: [Math.round(c.hp), c.maxhp], near, hot, last, d: P.map(u => Math.round(Math.hypot(u.x - hMid(), u.y - 160))) }; }"""
+          c.hp = c.maxhp; let near = 1e9, hot = 0, last = 0, run = 0, mor = 1e9; for (let i = 0; i < n; i++) { tick(); const o = P.some(u => !u.calm); if (o) { hot++; last = i; } if (P.some(u => u.flee > 0)) run++; for (const u of P) { near = Math.min(near, Math.round(Math.hypot(u.x - c.x, u.y - c.y))); mor = Math.min(mor, Math.round(u.mor)); } } return { run, mor, st: w.sq.wb.st, calm: P.map(u => u.calm), danger: HWD.danger, hp: [Math.round(c.hp), c.maxhp], near, hot, last, d: P.map(u => Math.round(Math.hypot(u.x - hMid(), u.y - 160))) }; }"""
         r = t.pg.evaluate(STANDS, ['rim', 1500])
         t.check('at the very rim of the firelight, a few steps from them, they let you be', r['near'] < 90 and not r['hot'] and r['hp'][0] == r['hp'][1] and not r['danger'], r)
+        # (at rest they are in no fight: with their nerve reckoned as in one, a warden standing by for a while had them running before they were ever struck)
+        t.check('... and however long you stand there, none of them loses heart or runs: nobody has touched them', not r['run'] and r['mor'] >= t.js("HFH.n1[0].nerve"), r)
         r = t.pg.evaluate(STANDS, ['out', 70])
         t.check('gone out to in the dark, they come for you', r['st'] == 'hunt' and r['calm'] == [0, 0] and r['danger'] == 1, r)
         r = t.pg.evaluate(STANDS, ['in', 900])

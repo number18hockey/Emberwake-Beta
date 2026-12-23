@@ -280,8 +280,9 @@ function hWildTick() {
     if (!HWILD_KEEP[p.k]) continue; const V = HWILD.live[p.id]; let d = hCoLeast(p.x, p.y);
     if (!V) { if (d < 720 && (W.wild[p.id] | 0) < 2 && !W.wday[p.id]) hWildSpawn(p); continue; }
     let left = 0; for (const u of V.units) if (!u.dead && !u.gone) { left++; d = min(d, hCoLeast(u.x, u.y)); }
-    if (d > 1250) { hWildDespawn(p); continue; }
-    if (!left && V.n0) { delete HWILD.live[p.id]; if (p.k !== 'lair' && V.units.some(u => u.dead)) hCoBy(p.x, p.y, () => hWildCleared(p)); }
+    // (beaten first, far off second: the last of them may fall to your soldiers while you wake at home. 17-sites.js hSitesTick)
+    if (!left && V.n0) { delete HWILD.live[p.id]; if (p.k !== 'lair' && V.units.some(u => u.dead)) hCoBy(p.x, p.y, () => hWildCleared(p)); continue; }
+    if (d > 1250) hWildDespawn(p);
   }
 }
 function hWildFound(p) {

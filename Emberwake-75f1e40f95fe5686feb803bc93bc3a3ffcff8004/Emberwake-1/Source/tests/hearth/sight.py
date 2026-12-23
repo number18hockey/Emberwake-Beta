@@ -27,8 +27,10 @@ t.check('the numbers are in BALANCE_CONFIG.view: the canopy fades to about 25% w
 t.check('a blow from outside the inner 70% of the screen is marked for two seconds; at most a few damage numbers at once', V['edge']['inner'] == .7 and V['edge']['t'] == 120 and 4 <= V['pops']['most'] <= 12, [V['edge'], V['pops']['most']])
 
 # ---------------- the canopy ----------------
-TREE = t.js("""(() => { const C = HC, mx = hMid(); let best = null;
-  for (let j = 0; j < (C.H >> 8); j++) for (let i = 0; i < (C.W >> 8); i++) for (const q of hThings(i, j)) { const s = hearthSprite(q[2], q[3], q[4]); if (s.h < 32) continue; const d = Math.hypot(q[1] - mx, q[0] - 184); if (d < 500 || d > 1600) continue;
+# (a leafy one: its crown lies over most of someone who stands 10 px behind its foot. Some are too thin to hide anybody)
+TREE = t.js("""(() => { const C = HC, mx = hMid(), L = new Map(); let best = null;
+  const leafy = s => { if (!L.has(s)) { const D = s.cv.getContext('2d').getImageData(0, 0, s.cv.width, s.cv.height).data; let n = 0, on = 0; for (let y = s.h - 34; y < s.h - 11; y++) for (let x = s.ax - 5; x < s.ax + 5; x++) { n++; if (y >= 0 && D[(y * s.cv.width + x) * 4 + 3] > 200) on++; } L.set(s, on / n); } return L.get(s) > .9; };
+  for (let j = 0; j < (C.H >> 8); j++) for (let i = 0; i < (C.W >> 8); i++) for (const q of hThings(i, j)) { const s = hearthSprite(q[2], q[3], q[4]); if (s.h < 32) continue; const d = Math.hypot(q[1] - mx, q[0] - 184); if (d < 500 || d > 1600 || (best && d >= best.d) || !leafy(s)) continue;
     if (!best || d < best.d) best = { d, x: q[1], y: q[0], h: s.h, w: s.cv.width, ax: s.ax }; }
   return best; })()""")
 t.check('(a tall tree, out of the town)', bool(TREE), TREE)
@@ -100,9 +102,10 @@ t.js("(%s)([%f, %f, 4])" % (GO, P[1], P[2] + 220)); t.js("(%s)([%f, %f, 16])" % 
 t.js("(() => { for (let i = 0; i < 90; i++) { tick(); render(1); } G.banner = null; G.bannerQ.length = 0; return 1; })()")
 fight('roadside', 40, .5)
 
-# (a wolf den, awake, the warden at its edge)
+# (a wolf den, awake, the warden at its edge. Of the easiest ones the loneliest, with no outlaws' stockade beside it)
 t.js(CLEAR)
-D = t.js("""(() => { const L = HC.sites.filter(s => s.kind === 'den' && hDenKind(s) === 'wolf' && !hLandOf(s).c); L.sort((a, b) => Math.abs(a.lv - 1) - Math.abs(b.lv - 1)); const s = L[0]; return s ? [s.id, hSiteParts(s).post[0], hSiteParts(s).post[1]] : null; })()""")
+D = t.js("""(() => { const L = HC.sites.filter(s => s.kind === 'den' && hDenKind(s) === 'wolf' && !hLandOf(s).c), all = HC.sites.concat(HC.wild || [], HC.way.spots), alone = s => Math.min(...all.filter(q => q !== s).map(q => Math.hypot(q.x - s.x, q.y - s.y)));
+  L.sort((a, b) => Math.abs(a.lv - 1) - Math.abs(b.lv - 1) || alone(b) - alone(a)); const s = L[0]; return s ? [s.id, hSiteParts(s).post[0], hSiteParts(s).post[1]] : null; })()""")
 t.check('(a wolf den)', bool(D), D)
 t.js("(%s)([%f, %f, 40])" % (GO, D[1] - 90, D[2]))
 r = t.js("(() => { const V = HSITE.live[%d], u = HU.cmd; let n = 0; while (n < 1500) { tick(); render(1); n++; if (V && V.units.some(w => hAlive(w) && !w.calm && Math.hypot(w.x - u.x, w.y - u.y) < 40)) break; } for (let i = 0; i < 20; i++) { tick(); render(1); } G.banner = null; G.bannerQ.length = 0; return [n, V ? V.sq[0].wb.st : null]; })()" % D[0])

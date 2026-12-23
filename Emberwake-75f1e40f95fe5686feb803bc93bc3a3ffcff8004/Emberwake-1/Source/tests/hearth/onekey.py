@@ -113,8 +113,10 @@ if go:
 o = t.js("[UI.open || '', HWAY.dests && HWAY.dests[HWAY.sel] ? [HWAY.dests[HWAY.sel].k, HWAY.dests[HWAY.sel].id] : null]")
 t.check('...and THE ROAD opens with that place chosen', o == ['travel', ['site', site[0]]], o)
 t.key('Escape'); t.step(3)
-# (out in the country, by nothing of yours: no road from where you stand, and no TRAVEL HERE)
-t.js("(() => { const u = HU.cmd, s = HC.sites.find(q => q.id === %d); u.x = u.px = s.x + 700; u.y = u.py = s.y; u.path = null; TOWN.snap = 1; return [hTravelFrom()]; })()" % site[0])
+# (out in the country, by nothing of yours: no road from where you stand, and no TRAVEL HERE. Some way off that place, on
+# whichever side of it the waystone lit above does not stand)
+t.js("""(() => { const u = HU.cmd, s = HC.sites.find(q => q.id === %d); for (let k = 0; k < 24; k++) { const a = k * Math.PI / 4, d = 700 + (k >> 3) * 150; u.x = u.px = s.x + Math.cos(a) * d; u.y = u.py = s.y + Math.sin(a) * d; if (hInCountry(u.x, u.y, 60) && !hTravelFrom()) break; }
+  u.path = null; TOWN.snap = 1; return [hTravelFrom()]; })()""" % site[0])
 t.step(3); t.key('KeyM'); t.key('Tab'); t.js("render(1); render(1)")
 p = on_board(site[1], site[2])
 t.click(p[0], p[1]); t.js("render(1); render(1)")

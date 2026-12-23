@@ -92,7 +92,7 @@ function hCountryMake() {
   // (laid out as the country was before the town grew or felled anything, and before the sanctuary cleared its ground
   // (it clears its own as it is laid out), so that every place in it stands where it stood the first time, whatever
   // world was open before and however big the town now is: 1-hearth.js puts the town as it is now on it straight after)
-  C.lay = BALANCE_CONFIG.build.land.rx[0]; C.lit = C.lay;
+  C.lay = BALANCE_CONFIG.build.land.rx[0]; C.lit = C.lay; C.dry = 0;
   // the regions, and the land each is
   // (each ring's lands, shuffled in turn: the first worlds' two lists are shuffled exactly as they always were)
   const lands = WB.lands[C.cv].map(l => hShuffle(l.slice(), R)), nl = [0, 0, 0, 0], used = new Set(); C.regs = []; C.glades = [];
@@ -190,9 +190,39 @@ function hCountryMake() {
   hIronMake();
   // the trails of the home vale (79-trails.js): after everything, by a hand of their own, so that nothing else has moved
   hTrailsMake();
+  // ground under every place that came to lie in a pool. Last of all, so that nothing moves for it
+  hDryPlaces();
   C.lay = 0;
   hBlocksBuild();
   C.ms = round(performance.now() - t0);
+}
+// Every place of the country has ground of its own to stand on. Places are set with an eye to the rivers alone, so one in
+// twenty or so came to lie in a pool of the fens, its stones and its keepers on open water, where none of your people could
+// follow; and a stronghold that found no dry ground near by left out whatever of it would have stood in the water
+// (41-castles.js). Here the land comes up out of the water: a shore runs round the place, and the track to it comes ashore.
+// It is done last, when everything else has been set, so that in an older town nothing stands elsewhere than it did
+function hDryPlaces() {
+  const C = HC, tw = C.tw, th = C.th, LW = tw + 1, fm = C.fm, wt = C.wt, dw = C.dw, dh = C.dh, wet = o => C.k[o] === HK.water || C.k[o] === HK.bridge, isles = [], redo = new Set();
+  for (const s of C.sites) {
+    const K = C.castles && C.castles[s.id], P = K ? null : hSiteParts(s), x = (K ? K.x : s.x) - C.x0, y = (K ? (K.yN + K.yS) / 2 : s.y) - C.y0, hx = K ? K.H : 0, hy = K ? (K.yS - K.yN) / 2 : 0;
+    const a = K ? 34 : s.r * .95, b = K ? 84 : s.r * 1.45, off = (px, py) => hypot(max(0, abs(px - x) - hx), max(0, abs(py - y) - hy));   // (a: all of it land, so far out; b: from there on as it was)
+    const i0 = max(0, floor((x - hx - b) / 16)), i1 = min(tw - 1, ceil((x + hx + b) / 16)), j0 = max(0, floor((y - hy - b) / 16)), j1 = min(th - 1, ceil((y + hy + b) / 16)); let n = 0, w = 0, r = 0;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const lx = i * 16 + 8, ly = j * 16 + 8; if (off(lx, ly) > a * .9) continue; n++; if (C.k[j * tw + i] === HK.water) { w++; if (hMapAt(wt, lx, ly) < 152) r++; } }
+    const heart = K ? [[K.gate.x, K.yS + 30]] : [P.post, P.spot, [s.x, s.y - 8]], sunk = heart.some(p => C.k[hTileOf(p[0], p[1])] === HK.water); if (!sunk && w <= n * .12 && !(K && K.wet && w)) continue;
+    for (let j = j0; j <= j1 + 1; j++) for (let i = i0; i <= i1 + 1; i++) { const o = j * LW + i, d = off(i * 16, j * 16); if (d < b) fm[o] = min(fm[o], lerp(HPOOL - .55, fm[o], hSm(a, b, d))); }
+    // (a river is pushed back only where it runs through the middle of the place)
+    if (r > n / 3 || heart.some(p => { const o = hTileOf(p[0], p[1]); return C.k[o] === HK.water && hMapAt(wt, (o % tw) * 16 + 8, ((o / tw) | 0) * 16 + 8) < 152; })) for (let j = j0 * 4; j < min(dh, j1 * 4 + 4); j++) for (let i = i0 * 4; i < min(dw, i1 * 4 + 4); i++) { const o = j * dw + i, d = off(i * 4 + 2, j * 4 + 2); if (d < b) wt[o] = max(wt[o], lerp(196, wt[o], hSm(a * .7, b * .85, d))); }
+    for (let j = max(0, j0 - 1); j <= min(th - 1, j1 + 1); j++) for (let i = max(0, i0 - 1); i <= min(tw - 1, i1 + 1); i++) redo.add(j * tw + i);
+    if (K) isles.push([s, K]);
+  }
+  HSITE.parts.clear(); C.dry = 1; C.brT = null; const land = [];   // (dry: what stands about a place is laid out afresh, none of it in a stream that runs by: 17-sites.js)
+  for (const o of redo) if (wet(o)) { C.k[o] = hKindPx((o % tw) * 16 + 8, ((o / tw) | 0) * 16 + 8, C.sites); if (HK_COST[C.k[o]]) land.push(o); }
+  // (a stronghold there has its walls and all that belongs in them after all, on open ground, and a track to its gate)
+  for (const [s, K] of isles) { for (const o of redo) { const x = C.x0 + (o % tw) * 16 + 8, y = C.y0 + ((o / tw) | 0) * 16 + 8, k = C.k[o]; if ((k === HK.wood || k === HK.marsh || k === HK.rock) && x > K.x0 - 20 && x < K.x1 + 20 && y > K.yN - 24 && y < K.yS + 44) C.k[o] = HK.grass; } if (K.wet) { Object.assign(K, hCastlePlan(s, K.tier, K.lay, K.x, K.y, 0)); if (!C.roads.some(q => q.hw === 4 && q.pts[0][0] === round(K.gate.x) && q.pts[0][1] === round(K.yS + 4))) hCastleTrack(K); } }
+  // (and a bridge is one to walk on: where a stronghold's track was drawn over a pool, the ground under it had stayed deep water)
+  for (let o = 0; o < C.k.length; o++) if (C.k[o] === HK.water) { const lx = (o % tw) * 16 + 8, ly = ((o / tw) | 0) * 16 + 8; if (hMapAt(C.rd, lx, ly) < 158 && hKindPx(lx, ly, C.sites) === HK.bridge) { C.k[o] = HK.bridge; land.push(o); } }
+  // (and what can be come to on foot: the new ground, wherever it joins the old)
+  while (land.length) { const o = land.pop(), x = o % tw; if (C.ok[o] || !HK_COST[C.k[o]]) continue; const by = [x < tw - 1 ? o + 1 : -1, x ? o - 1 : -1, o + tw, o - tw].filter(p => p >= 0 && p < C.k.length); if (!by.some(p => C.ok[p])) continue; C.ok[o] = 1; for (const p of by) if (!C.ok[p] && HK_COST[C.k[p]]) land.push(p); }
 }
 // the land of a country of the second kind, shaped further before its tiles are read (by a hand of its own): ridges of
 // rock along the high ground, which a road or a river cuts through (a pass, a gorge), and glades in the woods, a few of
@@ -542,7 +572,7 @@ function hChunkRows(ch, rows) {
             if (near && !(up[x] & 2)) c = ST[5];
           }
         }
-        else if (HF_m > HMARSH + (sp - .5) * .1 && !(st && sd < 1)) { const t = n + (sp - .5) * .3; c = MR[t < .34 ? 0 : t < .48 ? 1 : t < .6 ? 2 : t < .74 ? 3 : 4]; if (hh(lx >> 2, ly >> 2, 9) > .87) c = MR[5]; }
+        else if (HF_m > HMARSH + (sp - .5) * .1 && !(st && sd < .82 + n * .36 + (sp - .5) * .16)) { const t = n + (sp - .5) * .3; c = MR[t < .34 ? 0 : t < .48 ? 1 : t < .6 ? 2 : t < .74 ? 3 : 4]; if (hh(lx >> 2, ly >> 2, 9) > .87) c = MR[5]; }
         else {
           const wk = hWoodSoft(n) * hShadeAt(sd, n, sp), wood = wk > .5, t = n + (sp - .5) * JIT - wk * .16, q = hh(lx >> 1, ly >> 1, 5), pal = q < HF_a ? AS : q < HF_d * .9 ? HE : GR;
           c = pal[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < SPK) c = pal[0]; else if (sp > FLW && !wood && pal === GR) c = FL[(lx + ly) % 3]; else if (sp > 1 - SPK * 2 && pal === AS) c = ST[4];

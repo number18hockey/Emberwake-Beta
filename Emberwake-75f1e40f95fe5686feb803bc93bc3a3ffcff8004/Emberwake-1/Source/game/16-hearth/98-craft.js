@@ -52,7 +52,7 @@ const HCDEED = {
   foe: { say: of => 'fell ' + of + ' foes with your own hand', done: 'You have fought enough to know what a yard should drill.' },
   scout: { n: () => HS.sanct && HS.sanct.scout ? 1 : 0, say: () => 'scout the bandit palisade', done: 'You watched them behind their stakes: how they drill, and how the stakes are set.', ok: () => !!hSanctCamp(), at: () => { const o = hSanctAt('overlook'), cm = hSanctCamp(); return o ? [o.x, o.y] : cm ? [cm.x, cm.y] : null; } },
   raid: { n: () => min(1, HS.raids | 0), say: () => 'see a raid off', done: 'You have seen how they come, and from where.' },
-  den: { say: () => 'make a den of beasts quiet', done: 'You have seen how a den is kept, and what its young want.', at: () => { const den = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home && !hLandOf(q).c); return den ? [den.x, den.y] : null; } },
+  den: { say: () => 'make a den of beasts quiet', done: 'You have seen how a den is kept, and what its young want.', at: () => { const den = hDenFirst(); return den && !hLandOf(den).c ? [den.x, den.y] : null; } },
   rekindle: { n: () => HS.sanct && HS.sanct.lit ? 1 : 0, say: () => 'rekindle the old border brazier', done: 'You have lit one: you know how one is made.', ok: () => !!hSanctAt('oldfire'), at: () => { const p = hSanctAt('oldfire'); return p ? [p.x, p.y] : null; } },
   fire3: { n: () => HS.fire >= 3 ? 1 : 0, say: () => 'raise the hearth to ' + hNmA(HFIRE[3].n.toLowerCase()), done: 'A fire that size wants its light carried further.' },
   folk: { n: () => HS.folk.length + HS.army.length, say: of => 'a town of ' + of + ' people', done: 'So many under hide want a hall.' },

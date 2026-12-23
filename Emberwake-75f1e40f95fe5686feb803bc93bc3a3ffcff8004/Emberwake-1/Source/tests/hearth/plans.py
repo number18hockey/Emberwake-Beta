@@ -76,7 +76,7 @@ t.check('day 1, BUILD: at most four groups, the last of them PLANS', len(grp) <=
 t.check('its rows are the common craft and nothing else', sorted(rows) == sorted(COMMON), rows)
 t.check('PLANS names three to learn, each with a STUDY button, and how many more come later', len(study) == CC['show'] and study[0] == 'btn:plan study mason', study)
 r = t.js("(() => { UI.scroll = 9; render(1); render(1); const s = UI.scroll; UI.scroll = 0; render(1); return [s, hCraftLeftN(), hCraftShown().map(k => [k, hCraftRowWords(k)])]; })()")
-t.check('all of it on one page', r[0] == 0, r[0])
+t.check('all of it on one page' + (' (or a row more, with the plan the carts gave at once)' if lucky else ''), r[0] <= (1 if lucky else 0), [r[0], lucky])
 t.check('each plan says how it is learned, with its count', r[2][0][0] == 'mason' and 'break %d stone with your own hands: 0/%d' % (CC['deed']['stone'], CC['deed']['stone']) in r[2][0][1] and all(len(q[1]) > 12 for q in r[2]), r[2])
 tabs = [q[0] for q in tags('btn:tab')]
 t.check('the ledger\'s tabs are the dock\'s: BUILD, TOWN and QUESTS, no ARMY or UPGRADES yet', 'btn:tab build' in tabs and 'btn:tab town' in tabs and 'btn:tab quests' in tabs and 'btn:tab army' not in tabs and 'btn:tab upgrades' not in tabs, tabs)
@@ -108,7 +108,7 @@ for i in range(12):
         first = t.js("(() => { const g = HGOAL.find(q => q[0] === 'mason')[1](); return [HS.craft.did.stone, HS.pack.stone, g && g.n, hCraftRowWords('mason'), !!HS.craft.known.mason]; })()")
     took += 1
 t.check('a load of stone broken with your own hands is counted, on the goal and on the plan\'s row', first is not None and first[0] == first[1] and first[0] > 0 and (first[4] or (first[2] == first[0] and '%d/%d' % (first[0], need) in first[3])), first)
-r = t.js("[!!HS.craft.known.mason, HS.craft.did.stone, hKindWhy('mason', false), HUI.toasts.map(q => q.title + ' | ' + q.sub), TOWN.log.filter(e => e.text.includes('You know how to build')).map(e => e.text)]")
+r = t.js("[!!HS.craft.known.mason, HS.craft.did.stone, hKindWhy('mason', false), HUI.toasts.map(q => q.title + ' | ' + q.sub), TOWN.log.filter(e => e.text.includes('You know how to build') && /stonecutters/.test(e.text)).map(e => e.text)]")
 t.check('%d stone broken: the stonecutters\' yard is learned' % need, r[0] and r[1] >= need and 'no plan' not in (r[2] or ''), r[:3])
 t.check('and it is told: a toast that names it and says where it is now', any('A PLAN LEARNED' in s and "STONECUTTERS' YARD" in s and 'BUILD' in s for s in r[3]) or len(r[4]) == 1, r[3:])
 t.check("...and the chronicle's line says it in one breath, and 'now' once: 'You know how to build ... now: look in BUILD (B).'", len(r[4]) == 1 and r[4][0].count(' now') == 1 and 'BUILD' in r[4][0], r[4])

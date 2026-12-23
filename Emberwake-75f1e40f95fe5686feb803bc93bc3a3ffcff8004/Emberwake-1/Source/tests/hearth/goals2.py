@@ -123,6 +123,11 @@ def at_great_back(g):
     t.check('trained again: the great fire is back on top', g['t'] == 'RAISE A GREAT FIRE', g)
 
 def at_den(g):
+    # (in one world of a hundred the home vale has no room for a den. DEBUG: this one's is struck off the list for a moment)
+    q = t.js("""(() => { const own = HC.sites.filter(q => q.kind === 'den' && HC.regs[q.reg].home); for (const s of own) s.kind = 'none';
+      const D = HC.sites.filter(q => q.kind === 'den').sort((a, b) => Math.hypot(a.x - hMid(), a.y - 184) - Math.hypot(b.x - hMid(), b.y - 184))[0], g = hGoalDen(), w = hCraftWays('kennel')[0], at = w.at && w.at();
+      const out = { t: g && g.t, at: g && g.at, hint: g && g.hint, way: at, near: [D.x, D.y], name: 'CLEAR ' + hSiteName(D).toUpperCase(), kind: hDenKind(D) }; for (const s of own) s.kind = 'den'; return out; })()""")
+    t.check('a home vale without a den: the task means the nearest den there is and calls it what it is, and the kennel\'s plan points there too', q['t'] == q['name'] and q['at'] == q['near'] == q['way'] and {'wolf': 'wol', 'boar': 'boar', 'bear': 'bear'}[q['kind']] in (q['hint'] or ''), q)
     den = t.js("(() => { const s = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home); window._den = s; if (HSITE.live[s.id]) hSiteDespawn(s); const L = hLandOf(s); L.c = 0; L.n = -1; return hSiteComp(s).length; })()")
     t.js("STEP(30)"); g = G()
     t.check('CLEAR THE WOLF DEN counts what it has lost: 0 of %d' % den, g['bars'][0]['l'] == 'cleared' and g['bars'][0]['n'] == 0 and g['bars'][0]['of'] == den, g)

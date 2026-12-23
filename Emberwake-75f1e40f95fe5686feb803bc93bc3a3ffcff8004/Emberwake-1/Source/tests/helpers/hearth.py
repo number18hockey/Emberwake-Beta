@@ -77,6 +77,9 @@ CLEAR_SKIES = "(() => { if (typeof hWxPick === 'function' && !window.__wxp) { wi
 # load, wolves in bigger packs, the dark sooner on your scent: BALANCE_CONFIG.flow.trait). A test that counts such things in a
 # world of any seed would pass or fail by the deal. lands.py and plain.py set the traits they test)
 PLAIN_LAND = "WT = {}; WT_KEYS = []; 0"
+# (about one world in a hundred has no room for a wolf den in its home vale. The game then means the nearest one there is
+# (93-goals.js hDenFirst; goals2.py tries that): a test that goes by the den at home gets a world with one)
+DEN_AT_HOME = "typeof HC === 'undefined' || !(HC.sites || []).length || HC.sites.some(q => q.kind === 'den' && HC.regs[q.reg].home)"
 # (its own three names again, as its seed dealt them: for a test that asks about them; to be put on again after a reload)
 OWN_LAND = "WT_KEYS = traitsOf(SEED); for (const k of WT_KEYS) WT[k] = 1; 0"
 
@@ -121,16 +124,21 @@ class Town:
         self.weather = weather
         self.pw = sync_playwright().start()
         self.b = self.pw.chromium.launch(**CHROME)
-        if phone:   # a touch screen and no mouse: the page then shows its stick, its round buttons and its pills
-            self.pg = self.b.new_context(viewport={'width': size[0], 'height': size[1]}, is_mobile=True, has_touch=True, device_scale_factor=2).new_page()
-        else:
-            self.pg = self.b.new_page(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=1)
-        self.pg.on('pageerror', lambda e: self.errs.append('PAGEERROR ' + str(e)))
-        self.pg.on('console', lambda m: self.errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
-        if quests:
-            self.pg.add_init_script(QUESTS_EARLY)
-        self.pg.goto(HEARTH_URL + query)
-        self.wait_play()
+        for _ in range(5):
+            if phone:   # a touch screen and no mouse: the page then shows its stick, its round buttons and its pills
+                self.pg = self.b.new_context(viewport={'width': size[0], 'height': size[1]}, is_mobile=True, has_touch=True, device_scale_factor=2).new_page()
+            else:
+                self.pg = self.b.new_page(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=1)
+            self.pg.on('pageerror', lambda e: self.errs.append('PAGEERROR ' + str(e)))
+            self.pg.on('console', lambda m: self.errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
+            if quests:
+                self.pg.add_init_script(QUESTS_EARLY)
+            self.pg.goto(HEARTH_URL + query)
+            self.wait_play()
+            if self.pg.evaluate(DEN_AT_HOME):
+                break
+            print('(this world has no den in its home vale: another one)', flush=True)
+            self.pg.close()   # (the next page has a browser context of its own, with nothing kept in it)
 
     def wait_play(self):
         open_town(self.pg)

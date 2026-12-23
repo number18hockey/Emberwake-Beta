@@ -140,6 +140,7 @@ t.shot('hearth_goals_place_first.png')
 
 # ---------------- the fire raised: the kennel's own goal, with room ----------------
 t.js("FILL(1); STEP(10); HOME(); hRaiseFire(); CALM(); Object.assign(HS.stock, { wood: 10, stone: 0 }); for (const r in HS.pack) HS.pack[r] = 0; STEP(30)")
+t.js("Object.assign(HS.stock, { wood: 10, stone: 0 }); for (const r in HS.pack) HS.pack[r] = 0; 0")   # (the greater light may have reached a fallen log or a wrecked cart meanwhile, which is cleared for the store)
 g = G(); room = t.js("ROOM('kennel')")
 t.check("the great fire raised: BUILD A KENNEL, now that the land has %d places for it" % room, g['t'] == 'BUILD A KENNEL' and room > 0 and not g['fire'], [g, room])
 t.check("its bar counts the building, 'built 0/1', and its price stands under it as a cost, not as bars", g['bars'] == [['built', 0, 1]] and g['cost'] and [c[0] for c in g['cost']] == ['wood', 'stone'] and g['hintB'], g)

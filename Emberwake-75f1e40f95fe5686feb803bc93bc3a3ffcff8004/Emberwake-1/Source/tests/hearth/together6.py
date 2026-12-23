@@ -245,9 +245,13 @@ if 'work' in PARTS:
     for k in range(20):
         w.run(6, 3); far += [[k, q[0], round(q[1] - was[q[0]][0]), round(q[2] - was[q[0]][1]), q[3], was[q[0]][2]] for q in g.evaluate(AT) if q[0] in was and (abs(q[1] - was[q[0]][0]) > 6 or abs(q[2] - was[q[0]][1]) > 6 or q[3] != was[q[0]][2])]
     w.check('one of them goes for good: the others stand where they stood before a friend, and are not taken for each other', len(was) >= 5 and not far and g.evaluate("HS.folk.length") == h.evaluate("HS.folk.length"), [len(was), len(far), far[:5]])
-    # ---- the ground they walk
-    W = "HFREE.wear.reduce((a, b) => a + b, 0)"; s0 = g.evaluate(W); w.run(400)
-    w.check("their feet wear the ground on a friend's page too", g.evaluate(W) > s0 + 10, [s0, g.evaluate(W)])
+    # ---- the ground they walk. (Those stood still above are let go again. The steps are counted, not the wear added up:
+    # all of it is a little less every ten seconds, and with few on their feet that took back what they had worn)
+    for q in (h, g):
+        q.evaluate("window.__worn = 0; { const f0 = hWearAdd; hWearAdd = o => { window.__worn++; return f0(o); }; } 0")
+    h.evaluate("HS.folk.forEach(f => { if (f.wait > 1e5) f.wait = f.t = 0; }); 0"); w.run(420)
+    a, b = [q.evaluate("window.__worn") for q in (h, g)]
+    w.check("their feet wear the ground on a friend's page too", a > 10 and b >= .7 * a, [a, b])
     over(w)
 
 if 'moments' in PARTS:

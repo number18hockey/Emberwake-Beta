@@ -1,6 +1,7 @@
 // How much of a figure can be seen on the picture (tests/hearth/sight.py): the frame is drawn with it and again without
 // it (nothing else changed, not a tick between), and of the pixels its own picture covers on the screen, the share where
 // the two frames differ is how much of it shows. Under a tree that is not faded, or behind another, that share falls.
+// The world alone: the screen's own panels lie over it, and one who stands behind the task's scroll is hidden by no leaf.
 // __vis(unit, threshold) -> [share seen, pixels of its picture on the screen]
 (() => {
   if (window.__vis) return 1;
@@ -9,7 +10,7 @@
   window.hUnitDraw = function (c, u, ...a) { if (u === window.__hide) return; return _d(c, u, ...a); };
   const grab = () => ctx.getImageData(0, 0, cv.width, cv.height).data;
   window.__vis = (q, thr) => {
-    G.shake = 0; render(1); const A = grab(); window.__hide = q; render(1); const B = grab(); window.__hide = null; render(1);
+    const hud = drawTownHud; drawTownHud = () => {}; G.shake = 0; render(1); const A = grab(); window.__hide = q; render(1); const B = grab(); window.__hide = null; drawTownHud = hud; render(1);
     const L = q.look; if (!L) return [0, 0]; const fr = hFrameOf(q), s = hFigure(L, fr[0], fr[1], false), m = s.cv.getContext('2d').getImageData(0, 0, s.cv.width, s.cv.height).data;
     const Z = TOWN.z, al = TOWN.al, X = Math.round(lerp(q.px, q.x, al)), Y = Math.round(lerp(q.py, q.y, al) - (q.fly ? 18 : 0)), W = cv.width, H = cv.height; let n = 0, seen = 0;
     for (let sy = 0; sy < s.cv.height; sy++) for (let sx = 0; sx < s.cv.width; sx++) {

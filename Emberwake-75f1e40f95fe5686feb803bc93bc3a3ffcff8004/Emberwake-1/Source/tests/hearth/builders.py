@@ -100,6 +100,8 @@ w2 = t.pg.evaluate(WALK, [side[0], side[2], 600]); t.step(8)
 r = t.js("(k => [HWD.near && HWD.near.label, hWardenAt(k), hWardenSite()])(%s)" % json.dumps(wait))
 t.check('inside the ring: lend a hand, at a building that is still waiting its turn', bool(r[0]) and r[0].startswith('lend a hand') and r[1] and r[2] == wait, [w2, r])
 b0 = t.js("HS.lots[%s].b" % json.dumps(wait))
+# (the two the town is at are far from done: with one of them finished meanwhile, this one's turn would have come)
+t.js("(ks => { for (const k of ks) { const L = HS.lots[k]; if (L.up) L.b = Math.min(L.b, .05); } return 1; })(%s)" % json.dumps([ks[0], ks[2]]))
 t.pg.keyboard.down('KeyE'); t.step(240)
 bars = t.js("""(() => { const P = CanvasRenderingContext2D.prototype, f = P.fillRect; let n = 0; P.fillRect = function (x, y, w, h) { if (w === 18 && h === 3 && this.fillStyle === '#120d1f') n++; return f.apply(this, arguments); };
   try { render(1); } finally { P.fillRect = f; } return [n, !!HWD.act]; })()""")

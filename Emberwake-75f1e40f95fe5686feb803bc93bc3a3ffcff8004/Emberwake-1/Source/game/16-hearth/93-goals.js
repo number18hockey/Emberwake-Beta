@@ -330,11 +330,17 @@ function hGoalSword() {
   if (o) { g.forge = 1; g.n = round(o.b * 100); g.of = 100; }
   return g;
 }
+// the den the young town is sent to: the home vale's; where the vale had no room for one (about one world in a hundred),
+// the nearest there is, whatever lives in it
+function hDenFirst() {
+  let den = null, far = 1e12; for (const q of HC.sites || []) if (q.kind === 'den') { const d = HC.regs[q.reg].home ? 0 : hypot(q.x - hMid(), q.y - 184); if (d < far) { far = d; den = q; } }
+  return den;
+}
 // (fight) the wolf den of the vale: how many it has lost, never fewer; when it fills again, the card says so
 function hGoalDen() {
-  const S = HS, den = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home); if (!den || hLandOf(den).c || S.army.length >= 9) return null;
-  const left = hSiteCount(den), of = max(left, hSiteComp(den).length); if (!left) return null;
-  return { t: 'CLEAR THE WOLF DEN', s: 'it lies ' + hWay(den.x, den.y) + ' of the fire. take your soldiers: ' + (mobileDevice ? "touch a squad's row, then FOLLOW ME" : 'hold ' + hKeyLetter('orders') + ', then FOLLOW ME') + (HSPELL_ON ? '. your sword and the bolt do the rest' : '. your sword does the rest'), n: of - left, of, cl: 'cleared', den: [left, of], at: [den.x, den.y], hint: left + (left === 1 ? ' wolf' : ' wolves') + ' left in it' + hWornWord(den) + ' · soldiers with you: ' + S.army.length };   // (4.14: a hunt thrown back from it shows here: 18-wartable.js)
+  const S = HS, den = hDenFirst(); if (!den || hLandOf(den).c || S.army.length >= 9) return null;
+  const left = hSiteCount(den), of = max(left, hSiteComp(den).length), who = hDenKind(den); if (!left) return null;
+  return { t: 'CLEAR ' + hSiteName(den).toUpperCase(), s: 'it lies ' + hWay(den.x, den.y) + ' of the fire. take your soldiers: ' + (mobileDevice ? "touch a squad's row, then FOLLOW ME" : 'hold ' + hKeyLetter('orders') + ', then FOLLOW ME') + (HSPELL_ON ? '. your sword and the bolt do the rest' : '. your sword does the rest'), n: of - left, of, cl: 'cleared', den: [left, of], at: [den.x, den.y], hint: left + ' ' + (left === 1 ? who : who === 'wolf' ? 'wolves' : who + 's') + ' left in it' + hWornWord(den) + ' · soldiers with you: ' + S.army.length };   // (4.14: a hunt thrown back from it shows here: 18-wartable.js)
 }
 // (defend) a road shut: the palisade and gate
 // (8.7) laid out, a gate goes up by hand and the card counts it (built, then its %); once one stands, the road still

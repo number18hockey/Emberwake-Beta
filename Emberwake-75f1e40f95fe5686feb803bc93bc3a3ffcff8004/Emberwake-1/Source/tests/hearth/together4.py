@@ -42,6 +42,9 @@ PACK = "Object.fromEntries(HRES.filter(r => HS.pack[r]).map(r => [r, HS.pack[r]]
 STOCK = "Object.fromEntries(HRES.map(r => [r, r1(HS.stock[r])]))"
 # nobody hostile about, so that nothing but the thing itself is tried
 CALM = "for (const u of HU.list) if (u.team !== 0) u.gone = true; HSITE.ambT = HU.t + 1e6; HBESTS.t = HU.t + 1e6; HWAY.beat = HU.t; 0"
+# a friend whom no blow reaches: in half of all worlds somebody who fights lives in sight of the first wagon, and now and
+# then of the first mine or barrow. One blow breaks a held E off, as it should, and that is not what is tried here
+SAFE = "HU.cmd.inv = 1e9; 0"
 # nobody in the town who brings in goods or eats them, so that the store moves only by what is tried
 STILL = "HS.folk.length = 0; HS.come = 1e9; HS.army.length = 0; HS.queue = []; hDirty(); 0"
 
@@ -49,6 +52,7 @@ if 'places' in PARTS:
     w = Wire(setup=STILL)
     h, g = w.host, w.guest
     h.evaluate(CALM)
+    g.evaluate(SAFE)
 
     # ---- what a cleared camp kept
     site = h.evaluate("""(() => { const s = HC.sites.find(s => s.kind === 'camp' && !hCastleOf(s)) || HC.sites.find(s => (s.kind === 'ruin' || s.kind === 'barrow') && !hCastleOf(s)), L = hLandOf(s);
@@ -133,6 +137,7 @@ if 'wild' in PARTS:
     w = Wire()
     h, g = w.host, w.guest
     h.evaluate(CALM)
+    g.evaluate(SAFE)
     g.evaluate("HU.cmd.maxhp = 100; 0")
     # ---- a wild place: found by a friend, searched by a friend
     p = h.evaluate("(() => { const p = (HC.wild || []).find(p => p.k === 'camp') || (HC.wild || []).find(p => p.k === 'cache'); if (!p) return null; const Q = hWildParts(p); return { id: p.id, k: p.k, x: Q.spot[0], y: Q.spot[1] + 6 }; })()")
@@ -196,6 +201,7 @@ if 'road' in PARTS:
     w = Wire(setup=STILL)
     h, g = w.host, w.guest
     h.evaluate(CALM)
+    g.evaluate(SAFE)
     # ---- a waystone lit by a friend, out of the friend's pack first
     s = h.evaluate("(() => { const s = hWayFirst(); return s ? { id: s.id, reg: s.reg, x: s.x, y: s.y + 16, cost: hWayCost(s) } : null; })()")
     if s:

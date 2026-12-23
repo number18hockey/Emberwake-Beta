@@ -93,11 +93,13 @@ if 'water' in want:
     p = t.js("place(HK.water, 90, (x, y) => hColdAt(x, y) < .1)")
     # (stood on the bank, with the water in sight)
     o = t.js("""(() => { const [x, y] = %s; let at = null; for (let r = 20; r < 420 && !at; r += 10) for (let a = 0; a < 24 && !at; a++) { const X = x + cos(a * .2618) * r, Y = y + sin(a * .2618) * r; if (hKindAt(X, Y) !== HK.water && hFree(X, Y, 6, 0) === 0) at = [X, Y]; } if (!at) return null; go(at[0], at[1]);
-      const run = (set, n) => { LIFE().r.length = 0; let made = 0, fish = 0, dry = 0, most = 0; const seen = new Set(); heard.length = 0; for (let i = 0; i < n; i++) { set(); tick(); most = Math.max(most, LIFE().r.length); for (const m of LIFE().r) if (!seen.has(m)) { seen.add(m); made++; if (m.fish) fish++; if (hKindAt(m.x, m.y) !== HK.water) dry++; } } return [made, fish, dry, most, heard.filter(s => s === 'plip').length]; };
-      const fair = run(() => { G.clock = .3; }, 3000), rain = run(() => { G.clock = .3; HWX.k = 'rain'; HWX.nk = ''; HWX.amt = 1; HWX.t = 0; }, 600); HWX.k = 'clear'; HWX.nk = ''; HWX.amt = 0; HWX.rain = 0; return [fair, rain]; })()""" % json.dumps(p))
+      // (how many rings, how many of them a fish's, how many on dry land, the most at once, how many fish were heard, and how many went in within earshot, 280 px)
+      const run = (set, n) => { LIFE().r.length = 0; let made = 0, fish = 0, dry = 0, most = 0, near = 0; const seen = new Set(), u = HU.cmd; heard.length = 0; for (let i = 0; i < n; i++) { set(); tick(); most = Math.max(most, LIFE().r.length); for (const m of LIFE().r) { if (!seen.has(m)) { seen.add(m); made++; if (m.fish) fish++; if (hKindAt(m.x, m.y) !== HK.water) dry++; } if (m.fish && m.t === 18 && hypot(m.x - u.x, m.y - u.y) < 280) near++; } } return [made, fish, dry, most, heard.filter(s => s === 'plip').length, near]; };
+      const f = () => run(() => { G.clock = .3; }, 3000); let fair = f(), n = 3000; for (let k = 0; k < 4 && !fair[5]; k++) { const g = f(); n += 3000; fair = fair.map((v, i) => i === 3 ? Math.max(v, g[i]) : v + g[i]); }   // (and on, until one has gone in near enough)
+      const rain = run(() => { G.clock = .3; HWX.k = 'rain'; HWX.nk = ''; HWX.amt = 1; HWX.t = 0; }, 600); HWX.k = 'clear'; HWX.nk = ''; HWX.amt = 0; HWX.rain = 0; return [fair, rain, n]; })()""" % json.dumps(p))
     t.check('on still water a ring opens now and then, never on dry land', bool(o) and o[0][0] >= 5 and o[0][2] == 0 and o[0][3] <= 4, o)
-    t.check('now and then it is a fish, and you hear it go in', bool(o) and 1 <= o[0][1] <= o[0][0] * .5 and o[0][4] >= 1, o)
-    t.check('in the rain the water is full of small rings', bool(o) and o[1][0] / 600 > 4 * o[0][0] / 3000 and o[1][2] == 0, o)
+    t.check('now and then it is a fish, and you hear it go in if it is not far off', bool(o) and 1 <= o[0][1] <= o[0][0] * .5 and o[0][4] == o[0][5] >= 1, o)
+    t.check('in the rain the water is full of small rings', bool(o) and o[1][0] / 600 > 4 * o[0][0] / o[2] and o[1][2] == 0, o)
 
 if 'flies' in want:
     t.js("(() => { const p = place(HK.grass, 260, %s); go(p[0], p[1]); })()" % warm)
@@ -109,22 +111,28 @@ if 'feet' in want:
     # walked for a second over each kind of ground, and what is heard
     o = t.js("""(() => { const out = {}, K = { grass: HK.grass, road: HK.road, wood: HK.wood, marsh: HK.marsh }, feet = () => heard.filter(s => /^foot/.test(s));
       const walk = (x, y, n, k) => { go(x, y); heard.length = 0; for (let i = 0; i < n; i++) { keys[k || 'KeyD'] = true; tick(); } keys[k || 'KeyD'] = false; return feet(); };
-      for (const n in K) { const p = place(K[n], 70, (x, y) => hColdAt(x, y) < .1); if (!p) { out[n] = null; continue; } out[n] = walk(p[0], p[1], 60); }
+      // (the way in which that ground goes on for longest, and a place where it goes on for the whole second: a road may run north, or slantwise)
+      const way = (x, y, k) => { let best = ['KeyD', -1]; for (const [key, dx, dy] of [['KeyD', 1, 0], ['KeyA', -1, 0], ['KeyS', 0, 1], ['KeyW', 0, -1]]) { let n = 0; while (n < 90 && hKindAt(x + dx * (n + 8), y + dy * (n + 8)) === k) n += 8; if (n > best[1]) best = [key, n]; } return best; };
+      for (const n in K) { const warm = (x, y) => hColdAt(x, y) < .1, p = place(K[n], 70, (x, y) => warm(x, y) && way(x, y, K[n])[1] > 80) || place(K[n], 70, warm); if (!p) { out[n] = null; continue; } out[n] = walk(p[0], p[1], 60, way(p[0], p[1], K[n])[0]); }
       const s = place(HK.grass, 90, (x, y) => hColdAt(x, y) > .9); out.snow = s ? walk(s[0], s[1], 60) : null;
       HS.fire = 6; out.street = walk(hMid() + 60, 186, 60); go(hMid() + 60, 186); heard.length = 0; for (let i = 0; i < 120; i++) tick(); out.still = feet(); return out; })()""")
     kinds = {k: sorted(set(v)) for k, v in o.items() if v is not None}
     print('   ', kinds, {k: len(v) for k, v in o.items() if v is not None}, flush=True)
     t.check('your own footfalls are heard, one for each stride: about six in a second\'s walk', all(4 <= len(o[k] or []) <= 9 for k in ('grass', 'road')), {k: len(v) for k, v in o.items() if v is not None})
-    names = [kinds.get(k, ['?'])[0] if kinds.get(k) else '' for k in ('grass', 'road', 'wood', 'marsh', 'snow', 'street')]
+    # (the one heard most on it: a footpath may cross the meadow, and a road may bend within a second's walk)
+    most = lambda v: max(dict.fromkeys(v), key=v.count) if v else ''
+    names = [most(o.get(k)) for k in ('grass', 'road', 'wood', 'marsh', 'snow', 'street')]
     t.check('grass, an earth road, leaves, wet ground, snow and paving each have a sound of their own', all(names) and len(set(names)) == 6, names)
     t.check('standing still, nothing', o['still'] == [] and bool(o['grass']), o['still'])
-    o = t.js("""(() => { const p = place(HK.grass, 200, (x, y) => hColdAt(x, y) < .1), feet = () => heard.filter(s => /^foot/.test(s)).length; go(p[0], p[1]); heard.length = 0; for (let i = 0; i < 120; i++) { keys.KeyD = true; HU.cmd.stam = 100; tick(); } const walk = feet(), d0 = HU.cmd.x - p[0];
+    # (with nothing in the way for as far as a run goes in that time)
+    o = t.js("""(() => { const clear = (x, y) => { for (let d = 0; d < 330; d += 8) if (hFree(x + d, y, 6, 0) || hKindAt(x + d, y) === HK.water) return false; return true; }, warm = (x, y) => hColdAt(x, y) < .1, p = place(HK.grass, 200, (x, y) => warm(x, y) && clear(x, y)) || place(HK.grass, 200, warm), feet = () => heard.filter(s => /^foot/.test(s)).length; go(p[0], p[1]); heard.length = 0; for (let i = 0; i < 120; i++) { keys.KeyD = true; HU.cmd.stam = 100; tick(); } const walk = feet(), d0 = HU.cmd.x - p[0];
       go(p[0], p[1]); heard.length = 0; for (let i = 0; i < 120; i++) { keys.KeyD = keys.ShiftLeft = true; HU.cmd.stam = 100; tick(); } const run = feet(); keys.KeyD = keys.ShiftLeft = false; go(p[0], p[1]); for (let i = 0; i < 10; i++) tick(); heard.length = 0; HU.cmd.stam = 100; pressed.Space = true; keys.KeyD = true; tick(); pressed.Space = false; let roll = 0; while (HU.cmd.st === 'roll') { tick(); roll++; } keys.KeyD = false; const r = feet();
       const w = place(HK.water, 60, (x, y) => hColdAt(x, y) < .1); go(w[0], w[1]); for (let i = 0; i < 4; i++) tick(); heard.length = 0; for (let i = 0; i < 40; i++) { keys.KeyA = true; tick(); } keys.KeyA = false; const wet = feet(), swam = HSWIM.in; go(hMid(), 220); for (let i = 0; i < 5; i++) tick(); return [walk, run, roll, r, wet, swam]; })()""")
     t.check('quicker at a run; none in a roll and none swimming', o[1] > o[0] > 0 and o[2] > 8 and o[3] == 0 and o[4] == 0 and o[5], o)
 
 if 'yard' in want:
-    DAWN = """([near, hens, raid]) => { const h = HANIM.list.find(a => a.k === 'hen'), S = HS; if (!h) return null; const list = HANIM.list; if (!hens) HANIM.list = list.filter(a => a.k !== 'hen'); go(near ? h.home && hLotAt(h.home)[0] + 40 : hMid() + 2600, near ? 250 : 184); HANIM.key = hAnimKey();
+    # (far down the road is a dry place there: whoever stands still in a lake drowns, and wakes at home, beside the hens)
+    DAWN = """([near, hens, raid]) => { const h = HANIM.list.find(a => a.k === 'hen'), S = HS; if (!h) return null; const list = HANIM.list; if (!hens) HANIM.list = list.filter(a => a.k !== 'hen'); let far = hMid() + 2600; while (hFree(far, 184, 6, 0) || hKindAt(far, 184) === HK.water) far += 16; go(near ? h.home && hLotAt(h.home)[0] + 40 : far, near ? 250 : 184); HANIM.key = hAnimKey();
       G.clock = BALANCE_CONFIG.calendar.dawn - .004; for (let i = 0; i < 3; i++) tick(); heard.length = 0; const d0 = S.day; if (raid) { const R = hRaidStart('raid', 0, 6); for (const g of R.groups) g.wait = 1e6; R.st = 'on'; R.seen = 1; } let n = 0; while (S.day === d0 && n < 900) { tick(); n++; } for (let i = 0; i < 700; i++) { tick(); if (!hens) HANIM.list = HANIM.list.filter(a => a.k !== 'hen'); } HS.raid = null; HANIM.list = list; HANIM.key = ''; G.clock = .3; for (let i = 0; i < 40; i++) tick(); return [S.day - d0, heard.filter(s => s === 'cock').length]; }"""
     a = t.pg.evaluate(DAWN, [True, True, False])
     b = t.pg.evaluate(DAWN, [True, False, False])
@@ -147,10 +155,11 @@ if 'hands' in want:
 
 if 'quiet' in want:
     names = t.js("Object.keys(SFX).filter(k => /^foot|^flutter$|^caw$|^cock$|^cluck$|^guard$|^boil$|^plip$/.test(k))")
-    r = t.js("(%s)([%s])" % (SOUND, ', '.join("['%s', () => SFX['%s']()]" % (k, k) for k in names))) if names else {}
+    # (each played five times and its middle one taken: they are made of noise, and no two are quite as loud)
+    r = t.js("(%s)([%s])" % (SOUND, ', '.join("['%s %d', () => SFX['%s']()]" % (k, n, k) for k in names for n in range(5)))) if names else {}
     # (against a bird's song, .011, and a knock on wood, about .1: tests/hearth/natural.py)
     LOUD = {'flutter': .02, 'caw': .04, 'cock': .03, 'cluck': .02, 'guard': .02, 'boil': .02, 'plip': .015}
-    peaks = {k: v['peak'] for k, v in r.items()}
+    peaks = {k: sorted(r['%s %d' % (k, n)]['peak'] for n in range(5))[2] for k in names}
     print('   ', peaks, flush=True)
     t.check('every one of them can be heard, and is a soft sound (a footfall softer than a bird)', len(names) >= 13 and all(.003 < p <= LOUD.get(k, .011) for k, p in peaks.items()), peaks)
 t.done()

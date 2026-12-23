@@ -312,7 +312,7 @@ function hFireBurst(x, y, from) {
 }
 // ---------------- nerve ----------------
 function hMorale(u) {
-  const mine = hCount(u.x, u.y, 84, u.team, false), theirs = hCount(u.x, u.y, 84, u.team, true); let d = (u.nerve - u.mor) * .04;
+  const mine = hCount(u.x, u.y, 84, u.team, false), theirs = u.calm ? 0 : hCount(u.x, u.y, 84, u.team, true); let d = (u.nerve - u.mor) * .04;   // (a beast at rest is in no fight: nobody standing by costs it its heart)
   if (theirs) { d += theirs > mine * 2 ? -3.2 : theirs > mine * 1.4 ? -1.2 : mine > theirs * 1.5 ? 1.6 : .3; if (u.hp < u.maxhp * .35) d -= 1.4; }
   else d += 2.5;
   const c = HU.cmd; if (u.team === 0 && c && hAlive(c) && hDist(u, c) < 120) d += 1.8;

@@ -112,6 +112,10 @@ function hFlank(q, side) {
 }
 // ---------------- formations ----------------
 // each one's place, measured from the anchor: [unit, forward, sideways, how far their facing is turned from the squad's]
+// (a pack or a herd at rest stands about its place, some looking one way and some the other: seen from the side a beast is
+// some 26 px long, and each is to be seen whole. No two are nearer than 24 px one way or 10 the other)
+const hAtLair = q => !!(q.wb && q.wb.st === 'calm' && q.form === 'loose' && q.units.length > 1);
+const HLAIR_AT = [[2, -20, .7], [8, 20, -.7], [13, -46, -.4], [0, 48, .4], [22, -3, .9], [-2, -72, .6], [12, 74, -.6], [30, -30, -.8], [28, 27, .3]];
 function hSlotPlan(q) {
   const U = q.units.filter(u => u.st !== 'down' && !u.dead).sort((a, b) => a.rank - b.rank || a.id - b.id), out = [], sp = q.form === 'loose' ? 19 : 11;
   if (q.form === 'ring') {
@@ -122,6 +126,7 @@ function hSlotPlan(q) {
     for (const u of U) { if (u.rank >= 3 || u.rest) { B.push(u); continue; } out.push([u, -row * 10, (k - row / 2) * 12, 0]); if (++k > row) { k = 0; row++; } }
     B.forEach((u, i) => out.push([u, -(row + 1) * 10 - 10, (i - (B.length - 1) / 2) * 12, 0]));
   } else if (q.form === 'column') U.forEach((u, i) => out.push([u, -(i >> 1) * 12, i & 1 ? 6 : -6, 0]));
+  else if (hAtLair(q)) U.forEach((u, i) => { const n = HLAIR_AT.length, P = HLAIR_AT[i % n]; out.push([u, P[0] + ((i / n) | 0) * 40, P[1], P[2]]); });
   else {
     const ranks = [[], [], [], []]; for (const u of U) ranks[u.rest ? 3 : min(3, u.rank)].push(u); let depth = 0;
     ranks.forEach((Rk, r) => { if (!Rk.length) return; if (r === 3 && depth) depth += 12; const per = r === 2 ? 99 : 9, rows = ceil(Rk.length / per); Rk.forEach((u, i) => { const row = (i / per) | 0, inRow = min(per, Rk.length - row * per), j = i - row * per; out.push([u, -depth - row * 11, r === 2 ? (j & 1 ? 1 : -1) * (((ranks[0].length || ranks[1].length || 2) * sp) / 2 + 10 + (j >> 1) * 12) : (j - (inRow - 1) / 2) * sp + (r === 1 ? sp / 2 : 0), 0]); }); depth += r === 2 ? 0 : rows * 11; });
@@ -130,27 +135,27 @@ function hSlotPlan(q) {
 }
 function hSlots(q) {
   const key = q.form + ':' + q.units.length + ':' + q.n; if (key !== q.key) { q.key = key; hSlotPlan(q); }
-  const c = cos(q.dir), s = sin(q.dir), shut = [];
+  const c = cos(q.dir), s = sin(q.dir), shut = [], lair = hAtLair(q);
   for (const p of q.plan) {
     const u = p[0]; let x = q.ax + c * p[1] - s * p[2], y = q.ay + s * p[1] + c * p[2];
-    if (q.team === 0 && (!hOpenLine(q.ax, q.ay, x, y, 0) || hFree(x, y, 3, 0))) { shut.push([u, x, y]); u.sa = q.dir + p[3]; continue; }
+    if ((q.team === 0 || lair) && (!hOpenLine(q.ax, q.ay, x, y, q.team) || hFree(x, y, 3, q.team))) { shut.push([u, x, y]); u.sa = q.dir + p[3]; continue; }
     // (a place with a wall or water between it and the rest is no place: closer in, until there is none)
     if (!hOpenLine(q.ax, q.ay, x, y, q.team)) { x = (x + q.ax) / 2; y = (y + q.ay) / 2; if (!hOpenLine(q.ax, q.ay, x, y, q.team)) { x = q.ax; y = q.ay; } }
     u.sx = x; u.sy = y; u.sa = q.dir + p[3];
   }
-  if (shut.length) hSlotsNear(q, shut);
+  if (shut.length) hSlotsNear(q, shut, lair);
 }
 // your own soldiers whose places a house, a wall or water shuts off: each to the nearest open spot round the middle of
 // the squad that none of the others has, so that nobody stands inside somebody else (a band of foes closes up on its
-// middle, above)
-function hSlotsNear(q, shut) {
+// middle, above). And so do beasts at rest (lair), who want more room
+function hSlotsNear(q, shut, lair) {
   const o0 = hTileOf(q.ax, q.ay), took = q.plan.map(p => p[0]).filter(u => !shut.some(w => w[0] === u)).map(u => [u.sx, u.sy]);
-  const open = (x, y) => { const n = ceil(hypot(x - q.ax, y - q.ay) / 6); for (let i = 1; i <= n; i++) { const o = hTileOf(q.ax + (x - q.ax) * i / n, q.ay + (y - q.ay) * i / n); if (o !== o0 && !hTileCost(o, true, 0)) return false; } return !hFree(x, y, 3, 0); };
+  const open = (x, y) => { const n = ceil(hypot(x - q.ax, y - q.ay) / 6); for (let i = 1; i <= n; i++) { const o = hTileOf(q.ax + (x - q.ax) * i / n, q.ay + (y - q.ay) * i / n); if (o !== o0 && !hTileCost(o, true, q.team)) return false; } return !hFree(x, y, 3, q.team); };
   for (const [u, x, y] of shut) {
     const a = atan2(y - q.ay, x - q.ax); let at = null;
-    for (const r of [hypot(x - q.ax, y - q.ay) / 2, 0, 11, 22, 33]) for (let k = 0; k < (r ? 8 : 1) && !at; k++) {
+    for (const r of lair ? [hypot(x - q.ax, y - q.ay) / 2, 0, 24, 36, 48, 60] : [hypot(x - q.ax, y - q.ay) / 2, 0, 11, 22, 33]) for (let k = 0; k < (r ? 8 : 1) && !at; k++) {
       const b = a + (k & 1 ? -1 : 1) * ((k + 1) >> 1) * PI / 4, X = q.ax + cos(b) * r, Y = q.ay + sin(b) * r;
-      if (!took.some(p => hypot(p[0] - X, p[1] - Y) < 10) && open(X, Y)) at = [X, Y];
+      if (!took.some(p => lair ? abs(p[0] - X) < 22 && abs(p[1] - Y) < 10 : hypot(p[0] - X, p[1] - Y) < 10) && open(X, Y)) at = [X, Y];
     }
     took.push(at = at || [q.ax, q.ay]); u.sx = at[0]; u.sy = at[1];
   }

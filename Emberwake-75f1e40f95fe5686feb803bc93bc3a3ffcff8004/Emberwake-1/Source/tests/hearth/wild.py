@@ -95,6 +95,17 @@ for k, spell, what in (('crypt', 'leech', 'open the sarcophagus'), ('clearing', 
     t.check('and is had' + (' (and no spell)' if spell else ' (and no rune now: no SOWILO)'), r[0] == 2 and (spell not in r[1] if spell else 'sowilo' not in r[2]), r)
     t.check('and its keepers do not come back', t.js("(() => { const u = HU.cmd; for (let i = 0; i < 120; i++) tick(); return HWILD.live[%d] ? 1 : 0; })()" % p['id']) == 0)
 
+# (you fall among them and wake at home, and your soldiers fell the last of the keepers. DEBUG: the crypt made as it was
+# before you came, its keepers out, the warden set down at home, and they felled by nobody's hand)
+p = first['crypt']
+t.js("(id => { delete %s.wday[id]; %s.wild[id] = 1; delete HWILD.live[id]; return 1; })(%d)" % (W, W, p['id']))
+t.pg.evaluate(STAND, [p['id'], .8])
+r = t.js("""(id => { const V = HWILD.live[id], n = V ? V.units.filter(hAlive).length : 0, u = HU.cmd; u.x = u.px = hMid() + 12; u.y = u.py = 186; TOWN.snap = 1; if (V) for (const o of V.units) if (hAlive(o)) hHit(null, o, 1e6);
+  for (let i = 0; i < 90; i++) tick(); return [n, %s.wday[id] > 0, HWILD.live[id] ? 1 : 0]; })(%d)""" % (W, p['id']))
+lab = t.pg.evaluate(STAND, [p['id'], .8])
+r.append(t.js("HWILD.live[%d] ? HWILD.live[%d].units.filter(hAlive).length : 0" % (p['id'], p['id'])))
+t.check('the last of its keepers felled while you are far off: it is quiet, and they are not all back when you come again', r[0] >= 2 and r[1:] == [True, 0, 0] and lab == 'open the sarcophagus', [r, lab])
+
 p, lab, st = visit('tower')
 n0 = t.js("HFOG.n"); seen0 = t.js("Object.keys(HS.seen).length")
 t.pg.evaluate(HOLD, 70)
