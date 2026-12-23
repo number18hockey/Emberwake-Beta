@@ -21,6 +21,10 @@ function hCamStep(vw, vh, free, al) {
   const x = isFinite(Tn.cpx) ? lerp(Tn.cpx, Tn.camX, al) : Tn.camX, y = isFinite(Tn.cpy) ? lerp(Tn.cpy, Tn.camY, al) : Tn.camY;
   return [clamp(x, C.x0 + vw / 2, C.x0 + C.W - vw / 2), clamp(y, C.y0 + vh / 2, C.y0 + C.H - vh / 2)];
 }
+// how far the fire's light reaches (less while it burns low), and whether somebody stands in it: the wolves of the first
+// night never come into it (69-first-hour.js)
+const hFireGlow = () => !HS || !HS.fire ? 0 : HS.low ? 50 : 84 + 24 * HS.fire;
+const hInGlow = o => hypot(o.x - hMid(), o.y - HPLAN.fire) < hFireGlow();
 // the town's part of what stands: [y, 2, fn] for each thing, and its lights
 function hTownList(list, lights, shine, x0, x1) {
   const S = HS, mid = hMid(), reach = hReach();
@@ -28,7 +32,7 @@ function hTownList(list, lights, shine, x0, x1) {
   for (const key in S.ruins) if (!S.lots[key]) { const i = hKeyI(key), mx = hLotPx(i); if (mx >= x0 && mx <= x1) hLotList(list, lights, shine, key, abs(i) <= reach); }   // (the old walls where the street's plots were)
   if (mid > x0 && mid < x1) { const s = hHearthSpr(); list.push([HPLAN.fire, 2, () => { ctx.drawImage(s.cv, mid - s.ax, HPLAN.fire - s.h); if (S.fire && !S.low) hSmoke(ctx, mid, HPLAN.fire - s.h - 3, 3); }]); }
   if (S.fire) {
-    lights.push([mid, HPLAN.fire - 6, S.low ? 50 : 84 + 24 * S.fire]);
+    lights.push([mid, HPLAN.fire - 6, hFireGlow()]);
     list.push([HPLAN.fire + 5, 2, () => { const s = hearthSprite('pile', hPileLv(), 0); ctx.drawImage(s.cv, mid - 30 - s.ax, HPLAN.fire + 5 - s.h); }]);
     hTierStdList(list, lights, x0, x1);   // (the town's standard, by what it is: 45-tiers.js)
     for (const sg of [-1, 1]) { const lx = round(mid + sg * hTownHalf()), s = hearthSprite('lamp', S.low ? 0 : 1, 0); if (lx < x0 || lx > x1) continue; list.push([HPLAN.n + 2, 2, () => ctx.drawImage(s.cv, lx - s.ax, HPLAN.n + 2 - s.h)]); if (!S.low) { lights.push([lx, HPLAN.n - 30, 40]); shine.push([s, lx - s.ax, HPLAN.n + 2 - s.h]); } }

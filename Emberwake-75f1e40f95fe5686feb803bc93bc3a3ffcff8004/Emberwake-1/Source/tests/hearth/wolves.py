@@ -110,7 +110,7 @@ if S2:
 
 # ---------------- the scripted fights ----------------
 t.js(BOT)
-t.js("(() => { window.hSitesTick = () => {}; for (const id in HSITE.live) hSiteDespawn(HC.sites[id]); return 1; })()")   # (an arena: no other place comes to life about the fight)
+t.js("(() => { window.hSitesTick = () => {}; for (const id in HSITE.live) hSiteDespawn(HC.sites[id]); window.hWildTick = () => {}; for (const p of HC.wild) if (HWILD.live[p.id]) hWildDespawn(p); return 1; })()")   # (an arena: no other place comes to life about the fight, nor an old one with its keepers: a pack runs from those unhurt)
 SPOT = """(() => { const ok = (x, y, w) => { for (let dx = -w; dx <= w; dx += 40) for (let dy = -w * .6; dy <= w * .6; dy += 40) if (hFree(x + dx, y + dy, 6, 0)) return false; return true; };
   for (const w of [200, 160, 120]) for (let k = 0; k < 600; k++) for (const d of [1, -1]) for (const y of [300, 420, 200, 520]) { const x = hMid() + d * (hTownHalf() + 400 + k * 9); if (ok(x, y, w)) return [x, y]; } return null; })()"""
 sp = t.js(SPOT)

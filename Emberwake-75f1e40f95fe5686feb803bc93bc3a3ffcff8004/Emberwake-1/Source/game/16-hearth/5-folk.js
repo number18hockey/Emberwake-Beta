@@ -140,11 +140,11 @@ function hFolkTick(day) {
     }
     switch (f.st) {
       case 'come': if (hStep(f, .5)) { f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 60; } break;
-      case 'home':
+      case 'home':   // (at a run, the first night, once the wolves are heard: 69-first-hour.js)
         if (day || nb || (fest && !f.job)) { f.in = 0; f.pub = null; f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 20 + (i * 23) % 110; break; }
         if (f.pub && hPub(f, i)) break;
         if (f.hk && !(S.lots[f.hk] && S.lots[f.hk].lv > 0)) { f.hk = null; f.in = 0; hGo(f, mid + (i % 2 ? 1 : -1) * 22, HPLAN.fire + 5); }
-        if (!f.in && hStep(f, .5)) { if (f.hk) f.in = 1; else { f.act = 'warm'; f.face = mid >= f.x ? 1 : -1; } }
+        if (!f.in && hStep(f, hNightOneAt() ? .9 : .5)) { if (f.hk) f.in = 1; else { f.act = 'warm'; f.face = mid >= f.x ? 1 : -1; } }
         break;
       case 'idle': {   // (gk: a place of its own among the idle, kept from tick to tick whatever the others are doing)
         const gk = gi++;

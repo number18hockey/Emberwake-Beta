@@ -118,7 +118,9 @@ The fire's light claims **the land**: a broad, rounded stretch of ground about t
 
 ![The first night: the fire lit, and eyes at the edge of its light](pictures/hearth_night.jpg)
 
-With **QUEST POPUPS** on (in **SETTINGS**), the task at the top left says which comes next. On the first night wolves come to the edge of the light and hover there: strike one and they run, or wait for the dawn. At the hearth after dark, **E** held rests you until dawn.
+With **QUEST POPUPS** on (in **SETTINGS**), the task at the top left says which comes next. At the hearth after dark, **E** held rests you until dawn.
+
+**The first night.** A howl, and two wolves come in by the road to the edge of the firelight and go up and down there, their eyes on the fire. Whoever is still out runs for home. **They never come into the light.** Keep within it and they let you be until dawn. Step out to them and they come for you; step back in and they turn away. Strike one, and both run. The light of a bigger fire reaches further, and that of a fire burning low hardly past its stones. With a gate across the road they stay outside it.
 
 What this world is like, each of its traits and what it means here, stands in the menu under **THIS WORLD**, and in a line on the hearth's card under **LAND**. (With **QUEST POPUPS** on, a card tells it too, once the fire is lit.)
 

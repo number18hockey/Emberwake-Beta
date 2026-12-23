@@ -148,6 +148,15 @@ o = t.js("""(() => { const P = BALANCE_CONFIG.paths; let q = -1; for (let j = 0;
   HFREE.wear[q] = 30; let n = 0; while (n < P.fadeEvery * 2 + 2) { tick(); n++; } let worn = 0; for (let i = 0; i < HFREE.wear.length; i++) if (HFREE.wear[i] >= P.faint) worn++;
   return [q >= 0, HFREE.wear[q], 30 * P.fade * P.fade, worn]; })()""")
 t.check("grass grows back over worn ground no one walks; and the town's own feet have worn tracks of their own", o[0] and o[1] < 30 and abs(o[1] - o[2]) < .2 and o[3] > 3, o)
+# (how it looks: a track walked slantwise is one track, not a row of blots; it keeps to its own tiles, and is gone when it
+# has grown over. Of the 180 pixels where six tiles meet corner to corner, over sixty places: 7 to 52 for a track, 100 to
+# 153 for a path)
+o = t.js("""(() => { const P = BALANCE_CONFIG.paths, W = HFREE.wear, ww = HFREE.ww, N = 6, T = q => (HFREE.wj0 + ((q / ww) | 0)) * HC.tw + HFREE.wi0 + q % ww;
+  let q = -1; for (let j = 2; j < HFREE.wh - N - 2 && q < 0; j++) for (let i = 2; i < ww - N - 2 && q < 0; i++) { let ok = 1; for (let b = -2; b < N + 2 && ok; b++) for (let a = -2; a < N + 2 && ok; a++) { const k = (j + b) * ww + i + a; if (W[k] || HFREE.wk[k] || (HC.tk && HC.tk[T(k)])) ok = 0; } if (ok) q = j * ww + i; }
+  if (q < 0) return null; const n = (x, y, w, h) => { const d = HFREE.wg.getImageData(x, y, w, h).data; let c = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) c++; return c; }, X = (q % ww) * 16, Y = ((q / ww) | 0) * 16;
+  const out = {}; for (const [k, v] of [['track', P.faint], ['path', P.worn]]) { for (let i = 0; i < N; i++) { W[q + i * (ww + 1)] = v; hWearLvSet(q + i * (ww + 1)); } let s = 0; for (let i = 1; i < N; i++) s += n(X + 16 * i - 3, Y + 16 * i - 3, 6, 6); out[k] = [s, n(X + 24, Y, 72, 6), n(X, Y, 16 * N, 16 * N)]; }
+  for (let i = 0; i < N; i++) { W[q + i * (ww + 1)] = 0; hWearLvSet(q + i * (ww + 1)); } out.gone = n(X - 16, Y - 16, 16 * N + 32, 16 * N + 32); return out; })()""")
+t.check('... and it looks like one: worn slantwise over six tiles it runs on from each to the next, a path more plainly than a track, with nothing on the grass beside it; grown over, there is nothing left of it', o and o['track'][0] > 0 and o['path'][0] >= 80 and o['path'][0] > 1.5 * o['track'][0] and o['track'][1] == o['path'][1] == 0 and o['path'][2] > o['track'][2] > 100 and o['gone'] == 0, o)
 
 # ---------------- room to grow ----------------
 o = t.js("""(() => { const w = [hFoot('house', 3, 5)[0], hFoot('house', 4, 5)[0]], f = (x, y) => !hFreeWhy('house', x, y, { seed: 5 }); let g = null;

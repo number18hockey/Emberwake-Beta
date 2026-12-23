@@ -1007,7 +1007,10 @@ const BALANCE_CONFIG = {
   //
   // ---- the nights (16-hearth/69-first-hour.js) ----
   night: {
-    first: { wolves: 2, edge: 110, byDay: 2 },   // the first dark with the fire lit: so many wolves come to the light's edge (this far past the land), up to this day of the town
+    // the first dark with the fire lit: so many wolves come, up to this day of the town (byDay). They set out from so far
+    // past the land (edge), and go up and down so far from the fire (stand: just past its light, where every screen shows
+    // them; they never come into the light itself), or so far outside a gate that stands in their way (gate)
+    first: { wolves: 2, edge: 110, stand: 188, gate: 44, byDay: 2 },
     rest: { k: 40, most: 40 },   // rest until dawn: the game runs this many ticks a frame (the night goes by in seconds), everything moving with the clock
     warm: { every: 10, hp: 1.5, away: .35, whole: .17 }   // with no foe near and no blow for a while you mend: this much every so many ticks by a lit fire at home (the warmth mark on your health), and away, below half health, this much, and above half whole (3.3: on to full, about 1 a second. 15-warden.js)
   },

@@ -252,12 +252,12 @@ function hLandDay(d) { hCastleMend(); let n = hCastleCarts(); for (const s of HC
 
 // ---------------- the minds of what lives out here ----------------
 // someone not of theirs, come too near (those who creep are nearer before they are noticed)
-function hIntruder(q, R) { if (q.shoo) return null; /* (5.19: being walked out of the town, it minds nobody: 94-threats.js) */ let who = null, bd = R; hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.prey || o.fly || o.hid || (o.calm && o.team !== 0)) return; if (o.team === 0 && hWayQuietAt(o.x, o.y)) return; /* (2.11: on the quiet road, yours are let be) */ const d = hypot(o.x - q.cx, o.y - q.cy) / (o.sneak ? .6 : 1); if (d < bd) { bd = d; who = o; } }); return who; }
+function hIntruder(q, R) { if (q.shoo) return null; /* (5.19: being walked out of the town, it minds nobody: 94-threats.js) */ let who = null, bd = R; hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.prey || o.fly || o.hid || (o.calm && o.team !== 0)) return; if (q.wb && q.wb.night1 ? hInGlow(o) : o.team === 0 && hWayQuietAt(o.x, o.y)) return; /* (2.11: on the quiet road, yours are let be; by the first night's wolves, whoever stands in the firelight) */ const d = hypot(o.x - q.cx, o.y - q.cy) / (o.sneak ? .6 : 1); if (d < bd) { bd = d; who = o; } }); return who; }
 function hCalmDown(q) { const W = q.wb; W.st = 'calm'; q.ord = 'hold'; q.form = 'loose'; q.ringIn = 0; q.key = ''; q.tgt = null; q.goal = null; for (const u of q.units) { if (!W.dark) u.calm = 1; u.dart = 0; u.crouch = 0; u.flee = 0; u.tgt = null; } if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); }
 function hWildIdle(q, U) {
   const W = q.wb, t = HQ.t, c = HU.cmd; if ((t + q.id) % 60 < 15) for (const u of U) if (u.hp < u.maxhp) u.hp = min(u.maxhp, u.hp + 2);
   if ((t + q.id * 7) % 420 >= 15 || q.goal) return;
-  if (W.post) hSquadGo(q, W.post[0] + (hh(q.id, t, 1) - .5) * 44, W.post[1] + (hh(q.id, t, 2) - .5) * 26);
+  if (W.post) hSquadGo(q, W.post[0] + (hh(q.id, t, 1) - .5) * 44, W.post[1] + (hh(q.id, t, 2) - .5) * 26, W.post[2]);   // (post[2]: which way they look as they stand, if it matters)
   else if (W.stalk && c && c.st !== 'down' && hypot(c.x - q.cx, c.y - q.cy) < 640) { const a = atan2(q.cy - c.y, q.cx - c.x) + (hh(q.id, t, 3) - .5); hSquadGo(q, c.x + cos(a) * 104, c.y + sin(a) * 104); }   // (by night they come to see what you are)
 }
 function hPackMind(q) {
@@ -271,9 +271,9 @@ function hPackMind(q) {
   // its leader down, or half the pack: the rest are gone into the trees
   if (!W.noRun && ((q.cap && !hAlive(q.cap)) || lost >= .5 && q.n0 > 1 || q.mor < 18)) { hPackBreak(q, U); return; }
   if (!q.fn) { if (q.idleT > 300) hCalmDown(q); return; }
-  if (W.post && hypot(q.cx - W.post[0], q.cy - W.post[1]) > W.leash) { hCalmDown(q); return; }
+  if ((W.post && hypot(q.cx - W.post[0], q.cy - W.post[1]) > W.leash) || (W.night1 && q.foe && hInGlow(q.foe))) { hCalmDown(q); return; }   // (night1: back in the firelight, and they turn away)
   if (!W.post && W.x0 !== undefined && hypot(q.fx - W.x0, q.fy - W.y0) > B.chase) { W.st = 'gone'; W.t0 = t; for (const u of U) { u.flee = 200; u.crouch = 0; u.dart = 0; } return; }   // (too far from where it rose: it lets you go. 3.1)
-  const f = q.foe, cornered = W.post && hypot(q.fx - W.post[0], q.fy - W.post[1]) < 84;   // (you are standing in their den)
+  const f = q.foe, cornered = W.post && !W.night1 && hypot(q.fx - W.post[0], q.fy - W.post[1]) < 84;   // (you are standing in their den)
   // plainly outmatched, and not at their own door: they slink off
   if (!W.noRun && !cornered && q.fn > q.n * 1.6 && t - W.t0 > 120) { if (W.post) hCalmDown(q); else { W.st = 'gone'; W.t0 = t; for (const u of U) u.flee = 400; } return; }
   // all of them at once: when bold, once you are badly hurt, or after a long while (no longer just for being three to your one: 3.1). At their own den, they come quicker

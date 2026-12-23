@@ -87,7 +87,7 @@ function hCraftLearn(key, how, w) {
   const nm = hCraftName(key), a = hCraftA(key), where = 'It is in BUILD' + hKeyAfter('build') + ' now.', T = hDockTabs(); if (T.build) T.build = 0;   // (BUILD wears its pip again: something new is in it)
   if (how === 'study') { G.banner = { text: nm + ', WORKED OUT', sub: 'the town knows how to build ' + a + ' now', t: 0 }; hChron('By the fire, night after night, they have worked out how ' + a + ' is built. ' + where, '#ffd35a', { imp: 1 }); }
   else if (how === 'plan') hTold('The lost blueprint is the plan of ' + a + ', every joint drawn. ' + where, '#e8dcc0', 'A PLAN LEARNED', nm + ': from a lost blueprint', '#e8dcc0', HUI_IC.hammer, { keep: 1 });
-  else hTold((w ? w.done + ' ' : '') + 'You know how to build ' + a + ' now. ' + where, '#ffd35a', 'A PLAN LEARNED', nm + ': it is in BUILD' + hKeyAfter('build') + ' now', '#ffd35a', HUI_IC.hammer, { keep: 1 });
+  else hTold((w ? w.done + ' ' : '') + 'You know how to build ' + a + ' now: look in BUILD' + hKeyAfter('build') + '.', '#ffd35a', 'A PLAN LEARNED', nm + ': it is in BUILD' + hKeyAfter('build') + ' now', '#ffd35a', HUI_IC.hammer, { keep: 1 });
 }
 // every so often (and when a deed is counted): a deed done teaches its plan; the plan being worked out gets on by the clock
 function hCraftWatch(deedsOnly) {

@@ -111,6 +111,7 @@ t.check('a load of stone broken with your own hands is counted, on the goal and 
 r = t.js("[!!HS.craft.known.mason, HS.craft.did.stone, hKindWhy('mason', false), HUI.toasts.map(q => q.title + ' | ' + q.sub), TOWN.log.filter(e => e.text.includes('You know how to build')).map(e => e.text)]")
 t.check('%d stone broken: the stonecutters\' yard is learned' % need, r[0] and r[1] >= need and 'no plan' not in (r[2] or ''), r[:3])
 t.check('and it is told: a toast that names it and says where it is now', any('A PLAN LEARNED' in s and "STONECUTTERS' YARD" in s and 'BUILD' in s for s in r[3]) or len(r[4]) == 1, r[3:])
+t.check("...and the chronicle's line says it in one breath, and 'now' once: 'You know how to build ... now: look in BUILD (B).'", len(r[4]) == 1 and r[4][0].count(' now') == 1 and 'BUILD' in r[4][0], r[4])
 t.step(30)
 r2 = t.js("(() => { const n0 = TOWN.log.length, t0 = HUI.toasts.length; hCraftWatch(); hCraftDid('stone', 3); return [TOWN.log.length - n0, HUI.toasts.length - t0, hDockNew('build')]; })()")
 t.check('told once: more stone says nothing more; BUILD wears its pip again, for there is something new in it', r2[0] == 0 and r2[1] <= 0 and r2[2] is True, r2)

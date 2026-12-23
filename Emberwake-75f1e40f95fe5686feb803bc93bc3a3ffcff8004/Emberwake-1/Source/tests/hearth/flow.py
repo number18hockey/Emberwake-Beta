@@ -81,18 +81,19 @@ for d in range(2):
 WHEN = ['before dusk', 'tonight', 'before dawn', 'tomorrow', 'before the next dawn', ' days']
 RC_INIT = """((heed) => { const S = HS, L = S.lots['1s']; S.fire = 4; S.fuel = 1; S.low = 0; S.stock.wood = 20; S.stock.food = hCap(); S.hungry = 0; L.w = 1; L.acc = 0; hAssign();
   const g = hGateOf(-1); g.hp = HGATE[g.lv].hp; G.clock = .1; ABS = 0; __said.length = 0; HEC.said = {}; HEC.eveDay = -1;
-  window.RC = { heed, abs: 0, lows: [], raid: 0, heeded: null, n: 0, other: 0 }; return [hFireDay(), hFeedCost(), hWorkers('1s')]; })"""
+  window.RC = { heed, abs: 0, lows: [], raid: 0, moon: 0, heeded: null, n: 0, other: 0 }; return [hFireDay(), hFeedCost(), hWorkers('1s')]; })"""
 RC_DAY = """(() => { const S = HS, L = S.lots['1s'], g = hGateOf(-1); const add = hAdd; window.hAdd = function (res, n, x) { const k = add.apply(this, arguments); if (res === 'wood' && !/hFolkTick/.test(new Error().stack)) RC.other += k; return k; };
   try { const end = RC.abs + 1; while (RC.abs < end) { const c = G.clock, l0 = S.low; tick(); RC.n++;
     if (G.clock < c) { RC.abs++; ABS = RC.abs; S.stock.food = hCap(); S.hungry = 0; if (RC.abs >= 2 && RC.heeded === null) { L.w = 0; hAssign(); } if (RC.abs === 2) S.stock.wood = 100; }
     if (RC.abs >= 2 && c < .65 && G.clock >= .65) g.hp = HGATE[g.lv].hp - 240;   // (struck at dusk, as a night's raid would: mended at dawn)
     if (S.low && !l0) RC.lows.push(+(RC.abs + G.clock).toFixed(3));
-    if (hRaidOn()) RC.raid = 1;
+    if (hRaidOn()) RC.raid = 1; if (S.endg && S.endg.moon) RC.moon = 1;
     if (RC.heed && RC.heeded === null && __said.some(q => /^Wood runs out|^The store can't feed the fire/.test(q[1]))) { RC.heeded = +(RC.abs + G.clock).toFixed(3); L.w = 2; hAssign(); }
   } } finally { window.hAdd = add; }
-  return { abs: RC.abs, wood: Math.floor(S.stock.wood), lows: RC.lows, hands: hWorkers('1s'), other: RC.other, heeded: RC.heeded, raid: RC.raid }; })()"""
+  return { abs: RC.abs, wood: Math.floor(S.stock.wood), lows: RC.lows, hands: hWorkers('1s'), other: RC.other, heeded: RC.heeded, raid: RC.raid, moon: RC.moon }; })()"""
 WARN = lambda q: q[1].startswith('Wood runs out') or q[1].startswith("The store can't feed the fire")
 runs = {}
+t.js("window.__due = hMoonDue; window.hMoonDue = () => false; 0")   # (the sixth day's blood moon would come in the middle of it)
 for heed in (1, 0):
     r0 = t.js(RC_INIT + "(%d)" % heed)
     for d in range(8):
@@ -104,9 +105,10 @@ for heed in (1, 0):
         if WARN(q) or q[1].startswith('What would help:') or q[1].startswith('The fire burns low'):
             print('   said', json.dumps(q), flush=True)
     t.check('the BEACON eats 18 wood a day (6 a feed)', r0[0] == 18 and r0[1] == 6, r0)
+t.js("window.hMoonDue = __due; 0")
 r, said = runs[1]
 w = [q for q in said if WARN(q)]
-t.check('no raid came in the runs (so that only the wood is measured)', not r['raid'], r)
+t.check('no raid came in the runs, and no blood moon, whose wraith puts out a fire that wants for nothing (so that only the wood is measured)', not any(runs[k][0]['raid'] or runs[k][0]['moon'] for k in runs), [runs[k][0] for k in runs])
 t.check('heeding it: a warning comes', len(w) > 0, said[-5:])
 if w:
     f0 = w[0]

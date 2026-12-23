@@ -481,8 +481,8 @@ def one_town():
     t.step(128); save(t, 'hearth_cold.jpg')
     # the first night (2.13): the fire lit, dusk come down, and the wolves that come no nearer than the edge of its light
     t.js("(() => { HS.fire = 1; HS.fuel = 1; const c = HU.cmd; c.x = c.px = hMid() + 30; c.y = c.py = HPLAN.walk + 2; c.path = null; c.mx = null; c.st = 'idle'; TOWN.snap = 1; G.clock = .72; updateSun(); })()")
-    t.until("HS.told.night1 >= 1", 1500, 10); t.step(60)
-    # (the warden a step toward the pack, so that fire and wolves are both in the picture; the wolves keep to the light's edge)
+    t.until("HS.told.night1 >= 1", 1500, 10); t.step(240)   # (time for them to come up, and stand looking at the fire)
+    # (the warden a step toward the pack, and still in the firelight, where they leave whoever stands there alone: fire and wolves are both in the picture)
     t.js("(() => { const w = (HFH.n1 || []).filter(u => hAlive(u)); if (!w.length) return; const ax = w.reduce((s, u) => s + u.x, 0) / w.length, ay = w.reduce((s, u) => s + u.y, 0) / w.length, c = HU.cmd; c.x = c.px = hMid() + (ax - hMid()) * .45; c.y = c.py = HPLAN.walk + (ay - HPLAN.walk) * .3; c.path = null; c.mx = null; c.st = 'idle'; c.ang = Math.atan2(ay - c.y, ax - c.x); TOWN.snap = 1; })()")
     t.pg.mouse.move(560, 315); t.step(90); save(t, 'hearth_night.jpg'); t.pg.mouse.move(1118, 628)
     # (and the day again: the wolves leave at dawn, before the town below is grown)

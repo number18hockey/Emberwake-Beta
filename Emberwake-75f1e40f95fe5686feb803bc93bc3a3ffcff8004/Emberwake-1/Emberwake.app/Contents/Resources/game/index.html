@@ -1073,7 +1073,10 @@ const BALANCE_CONFIG = {
   //
   // ---- the nights (16-hearth/69-first-hour.js) ----
   night: {
-    first: { wolves: 2, edge: 110, byDay: 2 },   // the first dark with the fire lit: so many wolves come to the light's edge (this far past the land), up to this day of the town
+    // the first dark with the fire lit: so many wolves come, up to this day of the town (byDay). They set out from so far
+    // past the land (edge), and go up and down so far from the fire (stand: just past its light, where every screen shows
+    // them; they never come into the light itself), or so far outside a gate that stands in their way (gate)
+    first: { wolves: 2, edge: 110, stand: 188, gate: 44, byDay: 2 },
     rest: { k: 40, most: 40 },   // rest until dawn: the game runs this many ticks a frame (the night goes by in seconds), everything moving with the clock
     warm: { every: 10, hp: 1.5, away: .35, whole: .17 }   // with no foe near and no blow for a while you mend: this much every so many ticks by a lit fire at home (the warmth mark on your health), and away, below half health, this much, and above half whole (3.3: on to full, about 1 a second. 15-warden.js)
   },
@@ -29982,11 +29985,11 @@ function hFolkTick(day) {
     }
     switch (f.st) {
       case 'come': if (hStep(f, .5)) { f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 60; } break;
-      case 'home':
+      case 'home':   // (at a run, the first night, once the wolves are heard: 69-first-hour.js)
         if (day || nb || (fest && !f.job)) { f.in = 0; f.pub = null; f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 20 + (i * 23) % 110; break; }
         if (f.pub && hPub(f, i)) break;
         if (f.hk && !(S.lots[f.hk] && S.lots[f.hk].lv > 0)) { f.hk = null; f.in = 0; hGo(f, mid + (i % 2 ? 1 : -1) * 22, HPLAN.fire + 5); }
-        if (!f.in && hStep(f, .5)) { if (f.hk) f.in = 1; else { f.act = 'warm'; f.face = mid >= f.x ? 1 : -1; } }
+        if (!f.in && hStep(f, hNightOneAt() ? .9 : .5)) { if (f.hk) f.in = 1; else { f.act = 'warm'; f.face = mid >= f.x ? 1 : -1; } }
         break;
       case 'idle': {   // (gk: a place of its own among the idle, kept from tick to tick whatever the others are doing)
         const gk = gi++;
@@ -33675,6 +33678,10 @@ function hCamStep(vw, vh, free, al) {
   const x = isFinite(Tn.cpx) ? lerp(Tn.cpx, Tn.camX, al) : Tn.camX, y = isFinite(Tn.cpy) ? lerp(Tn.cpy, Tn.camY, al) : Tn.camY;
   return [clamp(x, C.x0 + vw / 2, C.x0 + C.W - vw / 2), clamp(y, C.y0 + vh / 2, C.y0 + C.H - vh / 2)];
 }
+// how far the fire's light reaches (less while it burns low), and whether somebody stands in it: the wolves of the first
+// night never come into it (69-first-hour.js)
+const hFireGlow = () => !HS || !HS.fire ? 0 : HS.low ? 50 : 84 + 24 * HS.fire;
+const hInGlow = o => hypot(o.x - hMid(), o.y - HPLAN.fire) < hFireGlow();
 // the town's part of what stands: [y, 2, fn] for each thing, and its lights
 function hTownList(list, lights, shine, x0, x1) {
   const S = HS, mid = hMid(), reach = hReach();
@@ -33682,7 +33689,7 @@ function hTownList(list, lights, shine, x0, x1) {
   for (const key in S.ruins) if (!S.lots[key]) { const i = hKeyI(key), mx = hLotPx(i); if (mx >= x0 && mx <= x1) hLotList(list, lights, shine, key, abs(i) <= reach); }   // (the old walls where the street's plots were)
   if (mid > x0 && mid < x1) { const s = hHearthSpr(); list.push([HPLAN.fire, 2, () => { ctx.drawImage(s.cv, mid - s.ax, HPLAN.fire - s.h); if (S.fire && !S.low) hSmoke(ctx, mid, HPLAN.fire - s.h - 3, 3); }]); }
   if (S.fire) {
-    lights.push([mid, HPLAN.fire - 6, S.low ? 50 : 84 + 24 * S.fire]);
+    lights.push([mid, HPLAN.fire - 6, hFireGlow()]);
     list.push([HPLAN.fire + 5, 2, () => { const s = hearthSprite('pile', hPileLv(), 0); ctx.drawImage(s.cv, mid - 30 - s.ax, HPLAN.fire + 5 - s.h); }]);
     hTierStdList(list, lights, x0, x1);   // (the town's standard, by what it is: 45-tiers.js)
     for (const sg of [-1, 1]) { const lx = round(mid + sg * hTownHalf()), s = hearthSprite('lamp', S.low ? 0 : 1, 0); if (lx < x0 || lx > x1) continue; list.push([HPLAN.n + 2, 2, () => ctx.drawImage(s.cv, lx - s.ax, HPLAN.n + 2 - s.h)]); if (!S.low) { lights.push([lx, HPLAN.n - 30, 40]); shine.push([s, lx - s.ax, HPLAN.n + 2 - s.h]); } }
@@ -34665,12 +34672,12 @@ function hLandDay(d) { hCastleMend(); let n = hCastleCarts(); for (const s of HC
 
 // ---------------- the minds of what lives out here ----------------
 // someone not of theirs, come too near (those who creep are nearer before they are noticed)
-function hIntruder(q, R) { if (q.shoo) return null; /* (5.19: being walked out of the town, it minds nobody: 94-threats.js) */ let who = null, bd = R; hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.prey || o.fly || o.hid || (o.calm && o.team !== 0)) return; if (o.team === 0 && hWayQuietAt(o.x, o.y)) return; /* (2.11: on the quiet road, yours are let be) */ const d = hypot(o.x - q.cx, o.y - q.cy) / (o.sneak ? .6 : 1); if (d < bd) { bd = d; who = o; } }); return who; }
+function hIntruder(q, R) { if (q.shoo) return null; /* (5.19: being walked out of the town, it minds nobody: 94-threats.js) */ let who = null, bd = R; hNear(q.cx, q.cy, R, o => { if (!hAlive(o) || o.team === q.team || o.prey || o.fly || o.hid || (o.calm && o.team !== 0)) return; if (q.wb && q.wb.night1 ? hInGlow(o) : o.team === 0 && hWayQuietAt(o.x, o.y)) return; /* (2.11: on the quiet road, yours are let be; by the first night's wolves, whoever stands in the firelight) */ const d = hypot(o.x - q.cx, o.y - q.cy) / (o.sneak ? .6 : 1); if (d < bd) { bd = d; who = o; } }); return who; }
 function hCalmDown(q) { const W = q.wb; W.st = 'calm'; q.ord = 'hold'; q.form = 'loose'; q.ringIn = 0; q.key = ''; q.tgt = null; q.goal = null; for (const u of q.units) { if (!W.dark) u.calm = 1; u.dart = 0; u.crouch = 0; u.flee = 0; u.tgt = null; } if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); }
 function hWildIdle(q, U) {
   const W = q.wb, t = HQ.t, c = HU.cmd; if ((t + q.id) % 60 < 15) for (const u of U) if (u.hp < u.maxhp) u.hp = min(u.maxhp, u.hp + 2);
   if ((t + q.id * 7) % 420 >= 15 || q.goal) return;
-  if (W.post) hSquadGo(q, W.post[0] + (hh(q.id, t, 1) - .5) * 44, W.post[1] + (hh(q.id, t, 2) - .5) * 26);
+  if (W.post) hSquadGo(q, W.post[0] + (hh(q.id, t, 1) - .5) * 44, W.post[1] + (hh(q.id, t, 2) - .5) * 26, W.post[2]);   // (post[2]: which way they look as they stand, if it matters)
   else if (W.stalk && c && c.st !== 'down' && hypot(c.x - q.cx, c.y - q.cy) < 640) { const a = atan2(q.cy - c.y, q.cx - c.x) + (hh(q.id, t, 3) - .5); hSquadGo(q, c.x + cos(a) * 104, c.y + sin(a) * 104); }   // (by night they come to see what you are)
 }
 function hPackMind(q) {
@@ -34684,9 +34691,9 @@ function hPackMind(q) {
   // its leader down, or half the pack: the rest are gone into the trees
   if (!W.noRun && ((q.cap && !hAlive(q.cap)) || lost >= .5 && q.n0 > 1 || q.mor < 18)) { hPackBreak(q, U); return; }
   if (!q.fn) { if (q.idleT > 300) hCalmDown(q); return; }
-  if (W.post && hypot(q.cx - W.post[0], q.cy - W.post[1]) > W.leash) { hCalmDown(q); return; }
+  if ((W.post && hypot(q.cx - W.post[0], q.cy - W.post[1]) > W.leash) || (W.night1 && q.foe && hInGlow(q.foe))) { hCalmDown(q); return; }   // (night1: back in the firelight, and they turn away)
   if (!W.post && W.x0 !== undefined && hypot(q.fx - W.x0, q.fy - W.y0) > B.chase) { W.st = 'gone'; W.t0 = t; for (const u of U) { u.flee = 200; u.crouch = 0; u.dart = 0; } return; }   // (too far from where it rose: it lets you go. 3.1)
-  const f = q.foe, cornered = W.post && hypot(q.fx - W.post[0], q.fy - W.post[1]) < 84;   // (you are standing in their den)
+  const f = q.foe, cornered = W.post && !W.night1 && hypot(q.fx - W.post[0], q.fy - W.post[1]) < 84;   // (you are standing in their den)
   // plainly outmatched, and not at their own door: they slink off
   if (!W.noRun && !cornered && q.fn > q.n * 1.6 && t - W.t0 > 120) { if (W.post) hCalmDown(q); else { W.st = 'gone'; W.t0 = t; for (const u of U) u.flee = 400; } return; }
   // all of them at once: when bold, once you are badly hurt, or after a long while (no longer just for being three to your one: 3.1). At their own den, they come quicker
@@ -44178,9 +44185,9 @@ function hWearInit() {
   const n = HFREE.ww * HFREE.wh, W = S.wear; HFREE.wear = new Float32Array(n); HFREE.wl = new Uint8Array(n); HFREE.wk = new Uint8Array(n);
   if (W && W.w === HFREE.ww && W.h === HFREE.wh && typeof W.s === 'string' && W.s.length === n) for (let q = 0; q < n; q++) HFREE.wear[q] = max(0, HWEAR_ABC.indexOf(W.s[q]));
   if (!HFREE.ck || HFREE.ck.length !== C.tw * C.th) HFREE.ck = new Float32Array(C.tw * C.th); HFREE.ck.fill(1);
-  const m = mk(HFREE.ww * 16, HFREE.wh * 16); HFREE.wcv = m[0]; HFREE.wg = m[1]; HFREE.wimg = null;
+  const m = mk(HFREE.ww * 16, HFREE.wh * 16); HFREE.wcv = m[0]; HFREE.wg = null; HFREE.wimg = null;
   hPaveSet();   // (the squares the town has paved: 58-decor.js)
-  for (let q = 0; q < n; q++) hWearLvSet(q);
+  for (let q = 0; q < n; q++) hWearLvSet(q); HFREE.wg = m[1]; for (let q = 0; q < n; q++) hWearPaint(q);   // (every tile's wear first: a tile is painted by its neighbours' too)
 }
 const hWearQ = o => { if (!HFREE.wear) return -1; const i = (o % HC.tw) - HFREE.wi0, j = ((o / HC.tw) | 0) - HFREE.wj0; return i >= 0 && j >= 0 && i < HFREE.ww && j < HFREE.wh ? j * HFREE.ww + i : -1; };
 function hWearAdd(o) { const q = hWearQ(o); if (q < 0) return; const W = HFREE.wear; W[q] = min(BALANCE_CONFIG.paths.most, W[q] + 1); hWearLvSet(q); }
@@ -44190,18 +44197,24 @@ function hWearLvSet(q) {
   const P = BALANCE_CONFIG.paths, v = HFREE.wear[q], pv = !!HFREE.pave && HFREE.pave.has(q), l = pv || v >= P.worn ? 2 : v >= P.faint ? 1 : 0, o = (HFREE.wj0 + ((q / HFREE.ww) | 0)) * HC.tw + HFREE.wi0 + q % HFREE.ww;
   // (where a trail or a door's path runs the ground is painted as that already, so no worn earth is laid over it: 79-trails.js)
   const pk = pv ? 3 : HC.tk && HC.tk[o] === 2 ? 0 : l; if (HFREE.wl[q] === l && HFREE.wk[q] === pk) return;
-  HFREE.wl[q] = l; HFREE.wk[q] = pk; HFREE.ck[o] = P.cost[l]; hWearPaint(q, pk);
+  HFREE.wl[q] = l; HFREE.wk[q] = pk; HFREE.ck[o] = P.cost[l]; if (!HFREE.wg) return;
+  const i = q % HFREE.ww, j = (q / HFREE.ww) | 0; for (let b = max(0, j - 1); b <= min(HFREE.wh - 1, j + 1); b++) for (let a = max(0, i - 1); a <= min(HFREE.ww - 1, i + 1); a++) hWearPaint(b * HFREE.ww + a);
 }
-// a tile of the worn ground drawn afresh: nothing, a scatter of bare earth, a path that runs into the next tile's, or (3)
-// setts laid there
-function hWearPaint(q, l) {
-  const g = HFREE.wg; if (!g) return; const i = q % HFREE.ww, j = (q / HFREE.ww) | 0, gx = (HFREE.wi0 + i) * 16, gy = (HFREE.wj0 + j) * 16;
-  const im = HFREE.wimg || (HFREE.wimg = g.createImageData(16, 16)), a = im.data, D = HFREE.dirt || (HFREE.dirt = HPAL.dirt.map(hRgb));
-  if (l === 3) hPavePaint(a, gx, gy);
-  else for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const p = (y * 16 + x) * 4, n = hh((gx + x) >> 1, (gy + y) >> 1, 61), dx = (x - 7.5) / 8, dy = (y - 7.5) / 8, r = dx * dx + dy * dy;
-    const on = l === 2 ? r < 1.3 + (n - .5) * .7 : l === 1 ? r < .55 + (n - .5) * .6 && n > .28 : false;
-    if (!on) { a[p + 3] = 0; continue; } const c = D[n < .3 ? 2 : n < .75 ? 3 : 4]; a[p] = c[0]; a[p + 1] = c[1]; a[p + 2] = c[2]; a[p + 3] = l === 2 ? 210 : 130;
+// a tile of the worn ground drawn afresh: setts, where they are laid (3); else bare earth, as much as its own wear and
+// that of the tiles about it have it, so that one runs into the next, slantwise too: a scatter of it for a track, closed
+// for a path. It runs up to a road, a trail or setts beside it, and spills nothing over from them onto the grass
+function hWearPaint(q) {
+  const g = HFREE.wg, F = HFREE; if (!g) return; const ww = F.ww, i = q % ww, j = (q / ww) | 0, gx = (F.wi0 + i) * 16, gy = (F.wj0 + j) * 16, C = HC;
+  const im = F.wimg || (F.wimg = g.createImageData(16, 16)), a = im.data, D = F.dirt || (F.dirt = HPAL.dirt.map(hRgb));
+  if (F.wk[q] === 3) { hPavePaint(a, gx, gy); g.putImageData(im, i * 16, j * 16); return; }
+  const hard = q => { const o = (F.wj0 + ((q / ww) | 0)) * C.tw + F.wi0 + q % ww; return F.wk[q] === 3 || (C.tk && C.tk[o] === 2) || C.k[o] === HK.road || C.k[o] === HK.bridge; }, me = hard(q), W = []; let any = 0;
+  for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const I = i + c, J = j + b, n = J * ww + I, v = I < 0 || J < 0 || I >= ww || J >= F.wh ? 0 : !me && (b || c) && hard(n) ? F.wl[q] : F.wl[n]; W.push(v); any |= v; }
+  if (!any || (F.wk[q] === 0 && F.wl[q])) { g.clearRect(i * 16, j * 16, 16, 16); return; }   // (nothing worn here; or a trail's own ground)
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const p = (y * 16 + x) * 4, n = hh((gx + x) >> 1, (gy + y) >> 1, 61), u = (x - 7.5) / 16, v = (y - 7.5) / 16, su = u < 0 ? 0 : 2, sv = v < 0 ? 0 : 6, ku = abs(u), kv = abs(v);
+    const mix = m => (W[4] >= m ? (1 - ku) * (1 - kv) : 0) + (W[3 + su] >= m ? ku * (1 - kv) : 0) + (W[sv + 1] >= m ? (1 - ku) * kv : 0) + (W[sv + su] >= m ? ku * kv : 0);
+    const path = mix(2) > .42 + (n - .5) * .3, on = path || n < (mix(1) - .3) * .85;
+    if (!on) { a[p + 3] = 0; continue; } const m = hh(gx + x, gy + y, 62), c = D[m < .3 ? 2 : m < .75 ? 3 : 4]; a[p] = c[0]; a[p + 1] = c[1]; a[p + 2] = c[2]; a[p + 3] = path ? 210 : 130;
   }
   g.putImageData(im, i * 16, j * 16);
 }
@@ -50588,25 +50601,30 @@ function hRestHud(c, uw, uh) {
 }
 
 // ---------------- the first night (2.10): something tests the light ----------------
-// The first dark with the fire lit, while you are home: wolves come to the light's edge and must be driven off. When
-// they are dead or gone the light has held, and rest is offered
+// The first dark with the fire lit, while you are home: wolves come in by the road (by the open one, if a gate stands on
+// the other) to the edge of the fire's light, however far the land reaches by then, and go up and down there. They never
+// come into it: they come for whoever steps out to them, and turn away from whoever steps back in (17-sites.js); strike
+// one, and both run. When they are dead or gone, or it is dawn, the light has held, and rest is offered. It is told by a
+// howl, their eyes, the one '!' of the corner map and the map (hNightOneAt) and the chronicle; and by a banner, with
+// QUEST POPUPS on
+const hNightOneAt = () => { const w = HS.told.night1 === 1 && HFH.n1 && HFH.n1.find(o => hAlive(o) && !o.gone); return w ? { at: [w.x, w.y], t: 'WOLVES AT THE EDGE OF THE LIGHT' } : null; };
 function hNightOneTick() {
   const S = HS, N = BALANCE_CONFIG.night.first, u = HU.cmd; if (!u || !S.fire) return;
   if (!S.told.night1) {
     if (G.dn > .3 || hTownDay() > N.byDay || hRaidOn() || u.st === 'down' || HWD.fall || !hAtHome(u.x) || abs(u.y - 184) > 160) return;
-    const side = HC.sanct && HC.sanct.side ? -HC.sanct.side : 1, x = hMid() + side * (hTownHalf() + N.edge), y = 184 + 14, pack = [];
-    const q = hWildBand('wolf', N.wolves, x, y, 2, { st: 'hunt', wake: 400, leash: 900, post: [x, y], night1: 1 }, pack);
-    for (const w of pack) { w.calm = 0; w.night1 = 1; hWalkTo(w, hMid() + side * 50, 184 + 12); } q.cx = x; q.cy = y;
-    HFH.n1 = pack; S.told.night1 = 1; G.dirty = true; sfx('howl', 0);
-    G.bannerQ.length = 0; G.banner = null; G.banner = { text: 'EYES AT THE EDGE OF THE LIGHT', sub: N.wolves + ' wolves come to the fire. strike, and they run: the light is yours to keep', t: 0, now: 1 };   // (now: whatever else was waiting to be said can wait)
-    hNarrate('Wolves, drawn by the light. Stand in it and strike them: a wolf is braver than it is strong.', () => !!HFH.n1);   // (6.15: only while they are still about)
+    const sd = HC.sanct && HC.sanct.side ? -HC.sanct.side : 1, side = hGateUp(sd) && !hGateUp(-sd) ? -sd : sd, y = 184 + 14, pack = [], post = [hGateUp(side) ? hGateX(side) + side * N.gate : hMid() + side * max(N.stand, hFireGlow() + 40), y, side > 0 ? PI : 0];   // (their eyes on the fire)
+    const q = hWildBand('wolf', N.wolves, hMid() + side * (hTownHalf() + N.edge), y, 2, { post, night1: 1 }, pack); for (const w of pack) w.night1 = 1; hSquadGo(q, ...post);
+    HFH.n1 = pack; S.told.night1 = 1; G.dirty = true; sfx('howl', 0); hLog('Wolves at the edge of the light. They will not come into it; step out to them, and they come for you. Strike one, and they run.', '#c9cdd8');
+    G.bannerQ.length = 0; G.banner = null; G.banner = { text: 'EYES AT THE EDGE OF THE LIGHT', sub: N.wolves + ' wolves come to the fire. strike one, and they run: the light is yours to keep', t: 0, now: 1 };   // (now: whatever else was waiting to be said can wait)
+    hNarrate('Wolves, drawn by the light. They will not come into it. Strike one, and they run: a wolf is braver than it is strong.', () => !!HFH.n1);   // (6.15: only while they are still about)
     return;
   }
   if (S.told.night1 === 1) {
     if (!HFH.n1) { S.told.night1 = 2; return; }   // (a town read back in the middle of it: the night is counted as held)
     if (G.dn > .3) for (const w of HFH.n1) if (!w.dead && !w.gone && w.sq && w.sq.wb) { w.sq.wb.st = 'gone'; w.sq.wb.t0 = HU.t; w.flee = 400; }   // (dawn: the pack slinks off, and the night was held)
+    { const o = HFH.n1.find(w => w.hurtT), q = o && o.sq; if (q && q.wb.st !== 'gone') hPackBreak(q, q.units.filter(hAlive)); }   // (one of them struck: both run)
     if (HFH.n1.every(w => w.dead || w.gone || (w.sq && w.sq.wb && (w.sq.wb.st === 'flee' || w.sq.wb.st === 'gone')) || hypot(w.x - hMid(), w.y - 184) > hTownHalf() + 420)) {
-      S.told.night1 = 2; HFH.n1 = null; G.dirty = true; sfx('quest', 0);
+      S.told.night1 = 2; HFH.n1 = null; G.dirty = true; sfx('quest', 0); hLog('The light held. The first night is yours.', HUI.gold);
       hToast('THE LIGHT HELD', 'the first night is yours. rest by the fire until dawn: hold ' + hKeyE() + ' at the hearth', HUI.gold, HUI_IC.fire, { keep: 1 });   // (6.1: a lesson, said once: it waits its turn and is never dropped as old news)
     }
   }
@@ -51847,12 +51865,12 @@ function hTwistAt() {
   return null;
 }
 // what wants the warden now, wherever they are: the fire while raiders hold it or a wraith comes for it, else the thing a
-// raid's twist hangs on. { at: [x, y], t: what it is }, or null (tr: told by the host, 98-together.js). It is shown by a
+// raid's twist hangs on, else the wolves of the first night (69-first-hour.js). { at: [x, y], t: what it is }, or null (tr: told by the host, 98-together.js). It is shown by a
 // small '!' on the corner map, at its edge when it lies further off, and on the map: no words over it and no arrow
 function hTroubleAt() {
   const S = HS; if (!S) return null; if (hCoGuest()) return HCO.tr; const R = S.raid, w = S.endg && S.endg.moon ? hMoonDouser() : null;
   if (R && R.st === 'on' && R.hold > 0 && !R.sacked) return { at: [hMid(), HPLAN.fire], t: "THEY'RE AT THE FIRE" };
-  return w ? { at: [w.x, w.y], t: w.atFire ? 'A WRAITH IS AT THE FIRE' : 'A WRAITH COMES FOR THE FIRE' } : hTwistAt();
+  return w ? { at: [w.x, w.y], t: w.atFire ? 'A WRAITH IS AT THE FIRE' : 'A WRAITH COMES FOR THE FIRE' } : hTwistAt() || hNightOneAt();
 }
 function hTroubleMini(c, P, x, y, w, h) {
   const q = HU.cmd && hTroubleAt(); if (!q) return; const [px, py] = hMiniAt(P, q.at[0], q.at[1], x, y, w, h);
@@ -54996,7 +55014,7 @@ function hGoalNight() {
   const S = HS, u = HU.cmd; if (!u || !S.fire) return null;
   if (S.told.night1 === 1 && HFH.n1) {
     const all = HFH.n1, gone = all.filter(w => w.dead || w.gone || (w.sq && w.sq.wb && (w.sq.wb.st === 'flee' || w.sq.wb.st === 'gone'))).length, near = all.filter(w => !w.dead && !w.gone).sort((a, b) => hypot(a.x - u.x, a.y - u.y) - hypot(b.x - u.x, b.y - u.y))[0];
-    return { t: 'HOLD THE LIGHT', s: 'wolves at the edge of the light. strike them and they run: stay in the light, by the fire', n: gone, of: all.length, cl: 'driven off', at: near ? [near.x, near.y] : null, hint: (all.length - gone) + (all.length - gone === 1 ? ' wolf' : ' wolves') + ' still at the edge of the light' };
+    return { t: 'HOLD THE LIGHT', s: 'wolves at the edge of the light. they will not come into it: strike one and they run, or keep by the fire until dawn', n: gone, of: all.length, cl: 'driven off', at: near ? [near.x, near.y] : null, hint: (all.length - gone) + (all.length - gone === 1 ? ' wolf' : ' wolves') + ' still at the edge of the light' };
   }
   if (hGoalDusk() && !hGoalInTown(u.x, u.y)) return { t: 'BE HOME BY DARK', s: 'night is coming, and a light draws more than wanderers. be by the fire when it falls', at: [hMid(), HPLAN.fire + 2], hint: 'the fire lies ' + hWay(hMid() - u.x + hMid(), 184 - u.y + 184) + ' of you' };
   return null;
@@ -56209,7 +56227,7 @@ function hCraftLearn(key, how, w) {
   const nm = hCraftName(key), a = hCraftA(key), where = 'It is in BUILD' + hKeyAfter('build') + ' now.', T = hDockTabs(); if (T.build) T.build = 0;   // (BUILD wears its pip again: something new is in it)
   if (how === 'study') { G.banner = { text: nm + ', WORKED OUT', sub: 'the town knows how to build ' + a + ' now', t: 0 }; hChron('By the fire, night after night, they have worked out how ' + a + ' is built. ' + where, '#ffd35a', { imp: 1 }); }
   else if (how === 'plan') hTold('The lost blueprint is the plan of ' + a + ', every joint drawn. ' + where, '#e8dcc0', 'A PLAN LEARNED', nm + ': from a lost blueprint', '#e8dcc0', HUI_IC.hammer, { keep: 1 });
-  else hTold((w ? w.done + ' ' : '') + 'You know how to build ' + a + ' now. ' + where, '#ffd35a', 'A PLAN LEARNED', nm + ': it is in BUILD' + hKeyAfter('build') + ' now', '#ffd35a', HUI_IC.hammer, { keep: 1 });
+  else hTold((w ? w.done + ' ' : '') + 'You know how to build ' + a + ' now: look in BUILD' + hKeyAfter('build') + '.', '#ffd35a', 'A PLAN LEARNED', nm + ': it is in BUILD' + hKeyAfter('build') + ' now', '#ffd35a', HUI_IC.hammer, { keep: 1 });
 }
 // every so often (and when a deed is counted): a deed done teaches its plan; the plan being worked out gets on by the clock
 function hCraftWatch(deedsOnly) {

@@ -375,12 +375,12 @@ function hTwistAt() {
   return null;
 }
 // what wants the warden now, wherever they are: the fire while raiders hold it or a wraith comes for it, else the thing a
-// raid's twist hangs on. { at: [x, y], t: what it is }, or null (tr: told by the host, 98-together.js). It is shown by a
+// raid's twist hangs on, else the wolves of the first night (69-first-hour.js). { at: [x, y], t: what it is }, or null (tr: told by the host, 98-together.js). It is shown by a
 // small '!' on the corner map, at its edge when it lies further off, and on the map: no words over it and no arrow
 function hTroubleAt() {
   const S = HS; if (!S) return null; if (hCoGuest()) return HCO.tr; const R = S.raid, w = S.endg && S.endg.moon ? hMoonDouser() : null;
   if (R && R.st === 'on' && R.hold > 0 && !R.sacked) return { at: [hMid(), HPLAN.fire], t: "THEY'RE AT THE FIRE" };
-  return w ? { at: [w.x, w.y], t: w.atFire ? 'A WRAITH IS AT THE FIRE' : 'A WRAITH COMES FOR THE FIRE' } : hTwistAt();
+  return w ? { at: [w.x, w.y], t: w.atFire ? 'A WRAITH IS AT THE FIRE' : 'A WRAITH COMES FOR THE FIRE' } : hTwistAt() || hNightOneAt();
 }
 function hTroubleMini(c, P, x, y, w, h) {
   const q = HU.cmd && hTroubleAt(); if (!q) return; const [px, py] = hMiniAt(P, q.at[0], q.at[1], x, y, w, h);

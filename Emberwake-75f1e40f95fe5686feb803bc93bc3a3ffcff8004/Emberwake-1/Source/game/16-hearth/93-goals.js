@@ -290,7 +290,7 @@ function hGoalNight() {
   const S = HS, u = HU.cmd; if (!u || !S.fire) return null;
   if (S.told.night1 === 1 && HFH.n1) {
     const all = HFH.n1, gone = all.filter(w => w.dead || w.gone || (w.sq && w.sq.wb && (w.sq.wb.st === 'flee' || w.sq.wb.st === 'gone'))).length, near = all.filter(w => !w.dead && !w.gone).sort((a, b) => hypot(a.x - u.x, a.y - u.y) - hypot(b.x - u.x, b.y - u.y))[0];
-    return { t: 'HOLD THE LIGHT', s: 'wolves at the edge of the light. strike them and they run: stay in the light, by the fire', n: gone, of: all.length, cl: 'driven off', at: near ? [near.x, near.y] : null, hint: (all.length - gone) + (all.length - gone === 1 ? ' wolf' : ' wolves') + ' still at the edge of the light' };
+    return { t: 'HOLD THE LIGHT', s: 'wolves at the edge of the light. they will not come into it: strike one and they run, or keep by the fire until dawn', n: gone, of: all.length, cl: 'driven off', at: near ? [near.x, near.y] : null, hint: (all.length - gone) + (all.length - gone === 1 ? ' wolf' : ' wolves') + ' still at the edge of the light' };
   }
   if (hGoalDusk() && !hGoalInTown(u.x, u.y)) return { t: 'BE HOME BY DARK', s: 'night is coming, and a light draws more than wanderers. be by the fire when it falls', at: [hMid(), HPLAN.fire + 2], hint: 'the fire lies ' + hWay(hMid() - u.x + hMid(), 184 - u.y + 184) + ' of you' };
   return null;

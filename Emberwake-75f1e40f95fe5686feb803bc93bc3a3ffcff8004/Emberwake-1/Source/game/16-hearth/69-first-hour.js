@@ -220,25 +220,30 @@ function hRestHud(c, uw, uh) {
 }
 
 // ---------------- the first night (2.10): something tests the light ----------------
-// The first dark with the fire lit, while you are home: wolves come to the light's edge and must be driven off. When
-// they are dead or gone the light has held, and rest is offered
+// The first dark with the fire lit, while you are home: wolves come in by the road (by the open one, if a gate stands on
+// the other) to the edge of the fire's light, however far the land reaches by then, and go up and down there. They never
+// come into it: they come for whoever steps out to them, and turn away from whoever steps back in (17-sites.js); strike
+// one, and both run. When they are dead or gone, or it is dawn, the light has held, and rest is offered. It is told by a
+// howl, their eyes, the one '!' of the corner map and the map (hNightOneAt) and the chronicle; and by a banner, with
+// QUEST POPUPS on
+const hNightOneAt = () => { const w = HS.told.night1 === 1 && HFH.n1 && HFH.n1.find(o => hAlive(o) && !o.gone); return w ? { at: [w.x, w.y], t: 'WOLVES AT THE EDGE OF THE LIGHT' } : null; };
 function hNightOneTick() {
   const S = HS, N = BALANCE_CONFIG.night.first, u = HU.cmd; if (!u || !S.fire) return;
   if (!S.told.night1) {
     if (G.dn > .3 || hTownDay() > N.byDay || hRaidOn() || u.st === 'down' || HWD.fall || !hAtHome(u.x) || abs(u.y - 184) > 160) return;
-    const side = HC.sanct && HC.sanct.side ? -HC.sanct.side : 1, x = hMid() + side * (hTownHalf() + N.edge), y = 184 + 14, pack = [];
-    const q = hWildBand('wolf', N.wolves, x, y, 2, { st: 'hunt', wake: 400, leash: 900, post: [x, y], night1: 1 }, pack);
-    for (const w of pack) { w.calm = 0; w.night1 = 1; hWalkTo(w, hMid() + side * 50, 184 + 12); } q.cx = x; q.cy = y;
-    HFH.n1 = pack; S.told.night1 = 1; G.dirty = true; sfx('howl', 0);
-    G.bannerQ.length = 0; G.banner = null; G.banner = { text: 'EYES AT THE EDGE OF THE LIGHT', sub: N.wolves + ' wolves come to the fire. strike, and they run: the light is yours to keep', t: 0, now: 1 };   // (now: whatever else was waiting to be said can wait)
-    hNarrate('Wolves, drawn by the light. Stand in it and strike them: a wolf is braver than it is strong.', () => !!HFH.n1);   // (6.15: only while they are still about)
+    const sd = HC.sanct && HC.sanct.side ? -HC.sanct.side : 1, side = hGateUp(sd) && !hGateUp(-sd) ? -sd : sd, y = 184 + 14, pack = [], post = [hGateUp(side) ? hGateX(side) + side * N.gate : hMid() + side * max(N.stand, hFireGlow() + 40), y, side > 0 ? PI : 0];   // (their eyes on the fire)
+    const q = hWildBand('wolf', N.wolves, hMid() + side * (hTownHalf() + N.edge), y, 2, { post, night1: 1 }, pack); for (const w of pack) w.night1 = 1; hSquadGo(q, ...post);
+    HFH.n1 = pack; S.told.night1 = 1; G.dirty = true; sfx('howl', 0); hLog('Wolves at the edge of the light. They will not come into it; step out to them, and they come for you. Strike one, and they run.', '#c9cdd8');
+    G.bannerQ.length = 0; G.banner = null; G.banner = { text: 'EYES AT THE EDGE OF THE LIGHT', sub: N.wolves + ' wolves come to the fire. strike one, and they run: the light is yours to keep', t: 0, now: 1 };   // (now: whatever else was waiting to be said can wait)
+    hNarrate('Wolves, drawn by the light. They will not come into it. Strike one, and they run: a wolf is braver than it is strong.', () => !!HFH.n1);   // (6.15: only while they are still about)
     return;
   }
   if (S.told.night1 === 1) {
     if (!HFH.n1) { S.told.night1 = 2; return; }   // (a town read back in the middle of it: the night is counted as held)
     if (G.dn > .3) for (const w of HFH.n1) if (!w.dead && !w.gone && w.sq && w.sq.wb) { w.sq.wb.st = 'gone'; w.sq.wb.t0 = HU.t; w.flee = 400; }   // (dawn: the pack slinks off, and the night was held)
+    { const o = HFH.n1.find(w => w.hurtT), q = o && o.sq; if (q && q.wb.st !== 'gone') hPackBreak(q, q.units.filter(hAlive)); }   // (one of them struck: both run)
     if (HFH.n1.every(w => w.dead || w.gone || (w.sq && w.sq.wb && (w.sq.wb.st === 'flee' || w.sq.wb.st === 'gone')) || hypot(w.x - hMid(), w.y - 184) > hTownHalf() + 420)) {
-      S.told.night1 = 2; HFH.n1 = null; G.dirty = true; sfx('quest', 0);
+      S.told.night1 = 2; HFH.n1 = null; G.dirty = true; sfx('quest', 0); hLog('The light held. The first night is yours.', HUI.gold);
       hToast('THE LIGHT HELD', 'the first night is yours. rest by the fire until dawn: hold ' + hKeyE() + ' at the hearth', HUI.gold, HUI_IC.fire, { keep: 1 });   // (6.1: a lesson, said once: it waits its turn and is never dropped as old news)
     }
   }

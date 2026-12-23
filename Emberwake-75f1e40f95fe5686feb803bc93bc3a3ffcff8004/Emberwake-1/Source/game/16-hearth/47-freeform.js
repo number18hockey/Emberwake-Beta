@@ -235,9 +235,9 @@ function hWearInit() {
   const n = HFREE.ww * HFREE.wh, W = S.wear; HFREE.wear = new Float32Array(n); HFREE.wl = new Uint8Array(n); HFREE.wk = new Uint8Array(n);
   if (W && W.w === HFREE.ww && W.h === HFREE.wh && typeof W.s === 'string' && W.s.length === n) for (let q = 0; q < n; q++) HFREE.wear[q] = max(0, HWEAR_ABC.indexOf(W.s[q]));
   if (!HFREE.ck || HFREE.ck.length !== C.tw * C.th) HFREE.ck = new Float32Array(C.tw * C.th); HFREE.ck.fill(1);
-  const m = mk(HFREE.ww * 16, HFREE.wh * 16); HFREE.wcv = m[0]; HFREE.wg = m[1]; HFREE.wimg = null;
+  const m = mk(HFREE.ww * 16, HFREE.wh * 16); HFREE.wcv = m[0]; HFREE.wg = null; HFREE.wimg = null;
   hPaveSet();   // (the squares the town has paved: 58-decor.js)
-  for (let q = 0; q < n; q++) hWearLvSet(q);
+  for (let q = 0; q < n; q++) hWearLvSet(q); HFREE.wg = m[1]; for (let q = 0; q < n; q++) hWearPaint(q);   // (every tile's wear first: a tile is painted by its neighbours' too)
 }
 const hWearQ = o => { if (!HFREE.wear) return -1; const i = (o % HC.tw) - HFREE.wi0, j = ((o / HC.tw) | 0) - HFREE.wj0; return i >= 0 && j >= 0 && i < HFREE.ww && j < HFREE.wh ? j * HFREE.ww + i : -1; };
 function hWearAdd(o) { const q = hWearQ(o); if (q < 0) return; const W = HFREE.wear; W[q] = min(BALANCE_CONFIG.paths.most, W[q] + 1); hWearLvSet(q); }
@@ -247,18 +247,24 @@ function hWearLvSet(q) {
   const P = BALANCE_CONFIG.paths, v = HFREE.wear[q], pv = !!HFREE.pave && HFREE.pave.has(q), l = pv || v >= P.worn ? 2 : v >= P.faint ? 1 : 0, o = (HFREE.wj0 + ((q / HFREE.ww) | 0)) * HC.tw + HFREE.wi0 + q % HFREE.ww;
   // (where a trail or a door's path runs the ground is painted as that already, so no worn earth is laid over it: 79-trails.js)
   const pk = pv ? 3 : HC.tk && HC.tk[o] === 2 ? 0 : l; if (HFREE.wl[q] === l && HFREE.wk[q] === pk) return;
-  HFREE.wl[q] = l; HFREE.wk[q] = pk; HFREE.ck[o] = P.cost[l]; hWearPaint(q, pk);
+  HFREE.wl[q] = l; HFREE.wk[q] = pk; HFREE.ck[o] = P.cost[l]; if (!HFREE.wg) return;
+  const i = q % HFREE.ww, j = (q / HFREE.ww) | 0; for (let b = max(0, j - 1); b <= min(HFREE.wh - 1, j + 1); b++) for (let a = max(0, i - 1); a <= min(HFREE.ww - 1, i + 1); a++) hWearPaint(b * HFREE.ww + a);
 }
-// a tile of the worn ground drawn afresh: nothing, a scatter of bare earth, a path that runs into the next tile's, or (3)
-// setts laid there
-function hWearPaint(q, l) {
-  const g = HFREE.wg; if (!g) return; const i = q % HFREE.ww, j = (q / HFREE.ww) | 0, gx = (HFREE.wi0 + i) * 16, gy = (HFREE.wj0 + j) * 16;
-  const im = HFREE.wimg || (HFREE.wimg = g.createImageData(16, 16)), a = im.data, D = HFREE.dirt || (HFREE.dirt = HPAL.dirt.map(hRgb));
-  if (l === 3) hPavePaint(a, gx, gy);
-  else for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const p = (y * 16 + x) * 4, n = hh((gx + x) >> 1, (gy + y) >> 1, 61), dx = (x - 7.5) / 8, dy = (y - 7.5) / 8, r = dx * dx + dy * dy;
-    const on = l === 2 ? r < 1.3 + (n - .5) * .7 : l === 1 ? r < .55 + (n - .5) * .6 && n > .28 : false;
-    if (!on) { a[p + 3] = 0; continue; } const c = D[n < .3 ? 2 : n < .75 ? 3 : 4]; a[p] = c[0]; a[p + 1] = c[1]; a[p + 2] = c[2]; a[p + 3] = l === 2 ? 210 : 130;
+// a tile of the worn ground drawn afresh: setts, where they are laid (3); else bare earth, as much as its own wear and
+// that of the tiles about it have it, so that one runs into the next, slantwise too: a scatter of it for a track, closed
+// for a path. It runs up to a road, a trail or setts beside it, and spills nothing over from them onto the grass
+function hWearPaint(q) {
+  const g = HFREE.wg, F = HFREE; if (!g) return; const ww = F.ww, i = q % ww, j = (q / ww) | 0, gx = (F.wi0 + i) * 16, gy = (F.wj0 + j) * 16, C = HC;
+  const im = F.wimg || (F.wimg = g.createImageData(16, 16)), a = im.data, D = F.dirt || (F.dirt = HPAL.dirt.map(hRgb));
+  if (F.wk[q] === 3) { hPavePaint(a, gx, gy); g.putImageData(im, i * 16, j * 16); return; }
+  const hard = q => { const o = (F.wj0 + ((q / ww) | 0)) * C.tw + F.wi0 + q % ww; return F.wk[q] === 3 || (C.tk && C.tk[o] === 2) || C.k[o] === HK.road || C.k[o] === HK.bridge; }, me = hard(q), W = []; let any = 0;
+  for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) { const I = i + c, J = j + b, n = J * ww + I, v = I < 0 || J < 0 || I >= ww || J >= F.wh ? 0 : !me && (b || c) && hard(n) ? F.wl[q] : F.wl[n]; W.push(v); any |= v; }
+  if (!any || (F.wk[q] === 0 && F.wl[q])) { g.clearRect(i * 16, j * 16, 16, 16); return; }   // (nothing worn here; or a trail's own ground)
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const p = (y * 16 + x) * 4, n = hh((gx + x) >> 1, (gy + y) >> 1, 61), u = (x - 7.5) / 16, v = (y - 7.5) / 16, su = u < 0 ? 0 : 2, sv = v < 0 ? 0 : 6, ku = abs(u), kv = abs(v);
+    const mix = m => (W[4] >= m ? (1 - ku) * (1 - kv) : 0) + (W[3 + su] >= m ? ku * (1 - kv) : 0) + (W[sv + 1] >= m ? (1 - ku) * kv : 0) + (W[sv + su] >= m ? ku * kv : 0);
+    const path = mix(2) > .42 + (n - .5) * .3, on = path || n < (mix(1) - .3) * .85;
+    if (!on) { a[p + 3] = 0; continue; } const m = hh(gx + x, gy + y, 62), c = D[m < .3 ? 2 : m < .75 ? 3 : 4]; a[p] = c[0]; a[p + 1] = c[1]; a[p + 2] = c[2]; a[p + 3] = path ? 210 : 130;
   }
   g.putImageData(im, i * 16, j * 16);
 }
