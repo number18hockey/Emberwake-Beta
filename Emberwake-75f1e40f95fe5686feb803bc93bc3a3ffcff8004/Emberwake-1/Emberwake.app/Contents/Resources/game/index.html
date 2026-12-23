@@ -34413,10 +34413,16 @@ function hSquadMove(q) {
         if (left > 40 && left < q.legD - 24) { q.legD = left; q.path = null; return; }
         // (the long look is dear: one at a time across the land, any other band that wants one waiting its turn where it
         // stands; and a band whose long look found no way does not take it again from about there for a goal about there)
-        if (left > 40 && !q.legLong && !(no && hypot(no[0] - q.goal[0], no[1] - q.goal[1]) < 96 && hypot(no[2] - q.ax, no[3] - q.ay) < 64)) {
+        // (and the long look itself may find nothing where a way is there: the legs can end deep in a bay, from which the
+        // way leads back out and round, past more of the land than the long look takes in. Such a band stood half way
+        // for good. So where the long look finds nothing, a last one, some ticks later like any other: the whole of the
+        // land, twice over, for a tile is come to more than once. Only then is the way given up)
+        if (left > 40 && (q.legLong | 0) < 2 && !(no && hypot(no[0] - q.goal[0], no[1] - q.goal[1]) < 96 && hypot(no[2] - q.ax, no[3] - q.ay) < 64)) {
           const since = HU.t - HPF.longT; if (since >= 0 && since < 20) { q.path = Object.assign([[q.ax, q.ay]], { partial: true }); q.pi = 0; return; }
-          q.legLong = 1; HPF.longT = HU.t; const W = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light, most: 90000 });
-          if (W && W.length && !W.partial) { q.path = W; q.pi = 0; return; } q.lookNo = [q.goal[0], q.goal[1], q.ax, q.ay];
+          const last = q.legLong === 1; q.legLong = last ? 2 : 1; HPF.longT = HU.t; const W = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light, most: last ? HC.tw * HC.th * 2 : 90000 });
+          if (W && W.length && !W.partial) { q.path = W; q.pi = 0; return; }
+          if (!last) { q.path = Object.assign([[q.ax, q.ay]], { partial: true }); q.pi = 0; return; }
+          q.lookNo = [q.goal[0], q.goal[1], q.ax, q.ay];
         }
       }
       q.path = null; if (q.way && q.way.length) { q.goal = q.way.shift(); return; }
@@ -36283,11 +36289,16 @@ function hPips(c, x, y, n, lit, col = HUI.gold, o = {}) {
 function hTipDraw(c, lines) {
   if (!lines || !lines.length || mouse.out || (mobileDevice && !mouse.held)) return; lines = lines.filter(Boolean); const why = lines.find(l => l[3]); lines = why ? [why] : lines.slice(0, 1); if (!lines.length) return; const U = hTipUnder(), T = BALANCE_CONFIG.readable;
   const B = TOWN.tipBox, inB = B && mouse.ux >= B.x && mouse.ux < B.x + B.w && mouse.uy >= B.y && mouse.uy < B.y + B.h, mw = min(VS.uw - 24, inB && U.E ? max(U.E.w, T.tipMinW) - 12 : 1e9);
-  lines = lines.filter((l, i) => l && (!l[0] || lines.findIndex(m => m && m[0] === l[0]) === i)).flatMap((l, i) => { const s = hNumTidy(String(l[0])), lw = why ? min(mw, T.tipWhyW) : mw; return (i || why) && textW(s) > lw ? wrapText(s, lw).map((q, j) => [q, l[1], j ? null : l[2]]) : [[s, l[1], l[2]]]; });
+  // (a tip's one line is not broken, but for one longer than the window is wide: in a window dragged thin, or on a phone
+  // held upright, a word of advice sixty letters long ran off the page's edge. That one goes on two lines, as a reason does)
+  let split = 0;
+  lines = lines.filter((l, i) => l && (!l[0] || lines.findIndex(m => m && m[0] === l[0]) === i)).flatMap((l, i) => { const s = hNumTidy(String(l[0])), lw = why ? min(mw, T.tipWhyW) : mw, room = VS.uw - 24 - (l[2] ? l[2].width + 3 : 0);
+    if ((i || why) && textW(s) > lw) return wrapText(s, lw).map((q, j) => [q, l[1], j ? null : l[2]]);
+    if (textW(s) > room) { split = 1; return wrapText(s, room).map((q, j) => [q, l[1], j ? null : l[2]]); } return [[s, l[1], l[2]]]; });
   let w = 0; for (const l of lines) w = max(w, textW(l[0]) + (l[2] ? l[2].width + 3 : 0)); w += 12;
-  const two = lines.length > 1 && !why, h = lines.length * 9 + 9 + (two ? 4 : 0), [x, y] = hTipPlace(w, h, U); TOWN.tipAt = [x, y, w, h];
+  const two = lines.length > 1 && !why && !split, h = lines.length * 9 + 9 + (two ? 4 : 0), [x, y] = hTipPlace(w, h, U); TOWN.tipAt = [x, y, w, h];
   hPlate(c, x, y, w, h, 'tip');
-  lines.forEach((l, i) => { const ty = y + 5 + i * 9 + (i && two ? 4 : 0); let tx = x + 6; if (l[2]) { c.drawImage(l[2], tx, ty); tx += l[2].width + 3; } (i ? drawText : textS)(c, l[0], tx, ty, l[1] || HUI.text); });
+  lines.forEach((l, i) => { const ty = y + 5 + i * 9 + (i && two ? 4 : 0); let tx = x + 6; if (l[2]) { c.drawImage(l[2], tx, ty); tx += l[2].width + 3; } (i && !split ? drawText : textS)(c, l[0], tx, ty, l[1] || HUI.text); });
   if (two) { c.fillStyle = 'rgba(233,220,192,.14)'; c.fillRect(x + 5, y + 15, w - 10, 1); }
 }
 // (6.4: where a tip goes. Each place it could stand is scored by what it covers of every button and row drawn this frame
@@ -41112,6 +41123,9 @@ function hLedFireRow(c, x, y, w, h) {
 // what would help most now, as a few lines that each lead to where it is done: the first six of them (hAdviceAll has
 // every line that holds now, most pressing first)
 function hAdvice() { return hAdviceAll().slice(0, 6); }
+// (a thing of the forge's, as one would say it in a sentence: a sword and a fire pot are one thing each and take 'a' or
+// 'an'; a club and a shield carry theirs in their names; leather, mail, plate and tools take none)
+const hArmSay = n => { const s = String(n).toLowerCase(); return /(sword|pot)$/.test(s) ? hNmA(s) : s; };
 function hAdviceAll() {
   const S = HS, out = [], has = k => Object.values(S.lots).some(L => L.k === k && L.lv > 0), go = key => () => { if (hPlaceHome()) { closeUI(); TOWN.sel = key; } };
   { const g = hGoal(); if (g && (hGoalHint(g) || g.s)) out.push({ id: 'goal', ic: HUI_IC.star, t: 'Next: ' + g.t.toLowerCase() + (hGoalHint(g) ? '. ' + hSentence(hGoalHint(g)) + '.' : '.'), col: HUI.gold, go: g.build && !g.up && !g.lock ? () => hLedger('build') : null, where: 'BUILD' }); }   // (2.4)
@@ -41127,7 +41141,7 @@ function hAdviceAll() {
   { const u = hJobUnworked()[0]; if (u) out.push({ id: 'unworked', ic: HICON[u[0]], t: cap1(hJobName(u[1][0])) + ' has no hands: no ' + u[0] + ' comes in.', col: HUI.bad, go: () => hLedger('town', 'people'), where: 'THE TOWN, PEOPLE' }); }   // (5.4)
   if (S.army.length && [0, 1, 2].some(i => !hDrillWhy(i))) out.push({ id: 'drill', ic: HUI_IC.shield, t: 'A squad can be drilled to think better in a fight.', go: () => hLedger('army', 'squads'), where: 'ARMY' });
   // (6.15: never what is already at the forge: an order given is done, not worth doing again)
-  if (hForgeLv() && hArmsList().some(o => !o.why && !hOrderOf(o.n))) { const o = hArmsList().find(q => !q.why && !hOrderOf(q.n)); out.push({ id: 'arms', ic: o.ic, t: 'The forge can make you ' + o.n.toLowerCase() + '.', go: () => hLedger('forge'), where: HFORGE_N }); }
+  if (hForgeLv() && hArmsList().some(o => !o.why && !hOrderOf(o.n))) { const o = hArmsList().find(q => !q.why && !hOrderOf(q.n)); out.push({ id: 'arms', ic: o.ic, t: 'The forge can make you ' + hArmSay(o.n) + '.', go: () => hLedger('forge'), where: HFORGE_N }); }
   { const R = !has('kennel') && S.fire >= 2 && hCraftKnown('kennel') ? hKindRoom('kennel') : null; if (R && R.tried && !R.n && !S.beasts.length) out.push({ id: 'kennel', ic: HUI_IC.heart, t: 'A kennel would want a 4 by 4 of clear land: ' + R.fix + '.', go: () => hLedger('build'), where: 'BUILD' }); }
   // (6.15: those with no trade, not counting the drafted, who wait at the yard to be trained, nor anyone out of the town;
   // the drafted are a line of their own while TRAIN can take them)
@@ -48868,6 +48882,11 @@ function hManual() {
 const HCTL = [['W A S D', 'move'], ['SHIFT', 'run'], ['CLICK', 'attack'], ['RIGHT CLICK', 'block'], ['SPACE', 'roll'], [hKeyLetter('use'), 'use'], [hKeyLetter('salve'), 'heal'], [hKeyLetter('pot'), 'throw fire'], ['5', 'throw a stone'],
   [hKeyLetter('build'), 'build'], [hKeyLetter('town'), 'town'], [hKeyLetter('people'), 'people'], [hKeyLetter('army'), 'army'], [hKeyLetter('forge'), 'forge'], [hKeyLetter('upgrades'), 'upgrades'], [hKeyLetter('quests'), 'quests'], [hKeyLetter('map'), 'map'],
   [hKeyLetter('orders') + ' (HOLD)', 'orders'], [hKeyLetter('view'), 'command'], ['ESC', 'menu']];   // (the letters from the key table: 35-ledger.js HKEY, HLED_KEY)
+// (a phone has no keys: there the card names the thumb's buttons, by the names they carry on the screen and in the book's
+// own page of them, with the same one word for each)
+const HCTL_PHONE = [['STICK', 'move'], ['RUN', 'run'], ['STRIKE', 'attack'], ['GUARD', 'block'], ['ROLL', 'roll'], ['USE', 'use'], ['HEAL', 'heal'], ['POT', 'throw fire'], ['STONE', 'throw a stone'],
+  ['BOOK', 'town'], ['MAP', 'map'], ['ORDERS', 'orders'], ['EYE', 'command'], ['MENU', 'menu'], ['2 FINGERS', 'zoom']];
+function hCalmCtlRows() { return mobileDevice ? HCTL_PHONE : HCTL; }
 
 // ---------------- the small pictures ----------------
 function hCalmIcons() {
@@ -48919,9 +48938,11 @@ function hCalmManual(c, uw, uh) {
 }
 // the keys, on the home page: one word for each
 function hCalmControls(c, uw, uh) {
-  const col2 = uw >= 300, per = col2 ? ceil(HCTL.length / 2) : HCTL.length, kw = 64, cw = kw + 64, w = min(uw - 12, col2 ? cw * 2 + 24 : cw + 24), h = 26 + per * 11 + 8, [x, y] = hCalmFrame(c, w, h, 'CONTROLS', false);
+  // (the room a key and its word take comes from the longest of each: 'throw a stone' is longer than the 64 a word once
+  // had, and ran into the key of the second column. Two columns where both go in whole, else one)
+  const R = hCalmCtlRows(), kw = max(64, ...R.map(q => textW(q[0]) + 8)), cw = kw + max(64, ...R.map(q => textW(q[1]) + 10)), col2 = uw - 12 >= cw * 2 + 24, per = col2 ? ceil(R.length / 2) : R.length, w = min(uw - 12, col2 ? cw * 2 + 24 : cw + 24), h = 26 + per * 11 + 8, [x, y] = hCalmFrame(c, w, h, 'CONTROLS', false);
   hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { HCALM.ctl = 0; sfx('ui'); }, { tag: 'btn:close controls' });
-  HCTL.forEach((q, i) => { const cx = x + 12 + (col2 && i >= per ? cw : 0), ly = y + 22 + (i % per) * 11; textS(c, q[0], cx, ly, HUI.gold); drawText(c, q[1], cx + kw, ly, HUI.paper); });
+  R.forEach((q, i) => { const cx = x + 12 + (col2 && i >= per ? cw : 0), ly = y + 22 + (i % per) * 11; textS(c, q[0], cx, ly, HUI.gold); drawText(c, q[1], cx + kw, ly, HUI.paper); });
 }
 
 // ---------------- hardcore, and the end of a life ----------------

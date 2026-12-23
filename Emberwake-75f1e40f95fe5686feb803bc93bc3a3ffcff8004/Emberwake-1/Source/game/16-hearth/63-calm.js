@@ -68,6 +68,11 @@ function hManual() {
 const HCTL = [['W A S D', 'move'], ['SHIFT', 'run'], ['CLICK', 'attack'], ['RIGHT CLICK', 'block'], ['SPACE', 'roll'], [hKeyLetter('use'), 'use'], [hKeyLetter('salve'), 'heal'], [hKeyLetter('pot'), 'throw fire'], ['5', 'throw a stone'],
   [hKeyLetter('build'), 'build'], [hKeyLetter('town'), 'town'], [hKeyLetter('people'), 'people'], [hKeyLetter('army'), 'army'], [hKeyLetter('forge'), 'forge'], [hKeyLetter('upgrades'), 'upgrades'], [hKeyLetter('quests'), 'quests'], [hKeyLetter('map'), 'map'],
   [hKeyLetter('orders') + ' (HOLD)', 'orders'], [hKeyLetter('view'), 'command'], ['ESC', 'menu']];   // (the letters from the key table: 35-ledger.js HKEY, HLED_KEY)
+// (a phone has no keys: there the card names the thumb's buttons, by the names they carry on the screen and in the book's
+// own page of them, with the same one word for each)
+const HCTL_PHONE = [['STICK', 'move'], ['RUN', 'run'], ['STRIKE', 'attack'], ['GUARD', 'block'], ['ROLL', 'roll'], ['USE', 'use'], ['HEAL', 'heal'], ['POT', 'throw fire'], ['STONE', 'throw a stone'],
+  ['BOOK', 'town'], ['MAP', 'map'], ['ORDERS', 'orders'], ['EYE', 'command'], ['MENU', 'menu'], ['2 FINGERS', 'zoom']];
+function hCalmCtlRows() { return mobileDevice ? HCTL_PHONE : HCTL; }
 
 // ---------------- the small pictures ----------------
 function hCalmIcons() {
@@ -119,9 +124,11 @@ function hCalmManual(c, uw, uh) {
 }
 // the keys, on the home page: one word for each
 function hCalmControls(c, uw, uh) {
-  const col2 = uw >= 300, per = col2 ? ceil(HCTL.length / 2) : HCTL.length, kw = 64, cw = kw + 64, w = min(uw - 12, col2 ? cw * 2 + 24 : cw + 24), h = 26 + per * 11 + 8, [x, y] = hCalmFrame(c, w, h, 'CONTROLS', false);
+  // (the room a key and its word take comes from the longest of each: 'throw a stone' is longer than the 64 a word once
+  // had, and ran into the key of the second column. Two columns where both go in whole, else one)
+  const R = hCalmCtlRows(), kw = max(64, ...R.map(q => textW(q[0]) + 8)), cw = kw + max(64, ...R.map(q => textW(q[1]) + 10)), col2 = uw - 12 >= cw * 2 + 24, per = col2 ? ceil(R.length / 2) : R.length, w = min(uw - 12, col2 ? cw * 2 + 24 : cw + 24), h = 26 + per * 11 + 8, [x, y] = hCalmFrame(c, w, h, 'CONTROLS', false);
   hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { HCALM.ctl = 0; sfx('ui'); }, { tag: 'btn:close controls' });
-  HCTL.forEach((q, i) => { const cx = x + 12 + (col2 && i >= per ? cw : 0), ly = y + 22 + (i % per) * 11; textS(c, q[0], cx, ly, HUI.gold); drawText(c, q[1], cx + kw, ly, HUI.paper); });
+  R.forEach((q, i) => { const cx = x + 12 + (col2 && i >= per ? cw : 0), ly = y + 22 + (i % per) * 11; textS(c, q[0], cx, ly, HUI.gold); drawText(c, q[1], cx + kw, ly, HUI.paper); });
 }
 
 // ---------------- hardcore, and the end of a life ----------------

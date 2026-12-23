@@ -462,6 +462,9 @@ function hLedFireRow(c, x, y, w, h) {
 // what would help most now, as a few lines that each lead to where it is done: the first six of them (hAdviceAll has
 // every line that holds now, most pressing first)
 function hAdvice() { return hAdviceAll().slice(0, 6); }
+// (a thing of the forge's, as one would say it in a sentence: a sword and a fire pot are one thing each and take 'a' or
+// 'an'; a club and a shield carry theirs in their names; leather, mail, plate and tools take none)
+const hArmSay = n => { const s = String(n).toLowerCase(); return /(sword|pot)$/.test(s) ? hNmA(s) : s; };
 function hAdviceAll() {
   const S = HS, out = [], has = k => Object.values(S.lots).some(L => L.k === k && L.lv > 0), go = key => () => { if (hPlaceHome()) { closeUI(); TOWN.sel = key; } };
   { const g = hGoal(); if (g && (hGoalHint(g) || g.s)) out.push({ id: 'goal', ic: HUI_IC.star, t: 'Next: ' + g.t.toLowerCase() + (hGoalHint(g) ? '. ' + hSentence(hGoalHint(g)) + '.' : '.'), col: HUI.gold, go: g.build && !g.up && !g.lock ? () => hLedger('build') : null, where: 'BUILD' }); }   // (2.4)
@@ -477,7 +480,7 @@ function hAdviceAll() {
   { const u = hJobUnworked()[0]; if (u) out.push({ id: 'unworked', ic: HICON[u[0]], t: cap1(hJobName(u[1][0])) + ' has no hands: no ' + u[0] + ' comes in.', col: HUI.bad, go: () => hLedger('town', 'people'), where: 'THE TOWN, PEOPLE' }); }   // (5.4)
   if (S.army.length && [0, 1, 2].some(i => !hDrillWhy(i))) out.push({ id: 'drill', ic: HUI_IC.shield, t: 'A squad can be drilled to think better in a fight.', go: () => hLedger('army', 'squads'), where: 'ARMY' });
   // (6.15: never what is already at the forge: an order given is done, not worth doing again)
-  if (hForgeLv() && hArmsList().some(o => !o.why && !hOrderOf(o.n))) { const o = hArmsList().find(q => !q.why && !hOrderOf(q.n)); out.push({ id: 'arms', ic: o.ic, t: 'The forge can make you ' + o.n.toLowerCase() + '.', go: () => hLedger('forge'), where: HFORGE_N }); }
+  if (hForgeLv() && hArmsList().some(o => !o.why && !hOrderOf(o.n))) { const o = hArmsList().find(q => !q.why && !hOrderOf(q.n)); out.push({ id: 'arms', ic: o.ic, t: 'The forge can make you ' + hArmSay(o.n) + '.', go: () => hLedger('forge'), where: HFORGE_N }); }
   { const R = !has('kennel') && S.fire >= 2 && hCraftKnown('kennel') ? hKindRoom('kennel') : null; if (R && R.tried && !R.n && !S.beasts.length) out.push({ id: 'kennel', ic: HUI_IC.heart, t: 'A kennel would want a 4 by 4 of clear land: ' + R.fix + '.', go: () => hLedger('build'), where: 'BUILD' }); }
   // (6.15: those with no trade, not counting the drafted, who wait at the yard to be trained, nor anyone out of the town;
   // the drafted are a line of their own while TRAIN can take them)

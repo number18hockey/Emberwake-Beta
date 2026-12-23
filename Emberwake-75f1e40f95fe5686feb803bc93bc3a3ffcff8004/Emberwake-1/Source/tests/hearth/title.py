@@ -42,6 +42,11 @@ pg3.on('pageerror', lambda e: t.errs.append('PAGEERROR ' + str(e)))
 pg3.goto(HEARTH_URL); pg3.wait_for_function(ON_TITLE, timeout=60000); pg3.evaluate("render(1); render(1)")
 tags3 = pg3.evaluate("HITS.filter(h => h.tag).map(h => h.tag)")
 t.check('on a phone the same board, in one column, the same words under the logo', 'btn:NEW TOWN' in tags3 and 'btn:CONTROLS' in tags3 and 'btn:JOIN A FRIEND' in tags3 and 'btn:HOST A WORLD' in tags3 and pg3.evaluate("TITLE_SUBS[0]") == 'A FIRE BY THE ROAD', tags3)
+# (and its CONTROLS name what a phone has: the thumb's buttons, each with its word. Not W A S D and SHIFT, which it has not)
+ctl3 = pg3.evaluate("""() => { const b = HITS.find(r => r.tag === 'btn:CONTROLS'); if (!b || !b.fn) return null; b.fn(); const seen = [], d = drawText, s = textS;
+  drawText = function (c, q) { seen.push(String(q)); return d.apply(this, arguments); }; textS = function (c, q) { seen.push(String(q)); return s.apply(this, arguments); };
+  try { render(1); } finally { drawText = d; textS = s; } HCALM.ctl = 0; render(1); return seen; }""")
+t.check("on a phone CONTROLS names the thumb's buttons (STICK, STRIKE, ORDERS) with a word for each, and no key that a phone has not", bool(ctl3) and all(k in ctl3 for k in ['STICK', 'STRIKE', 'ORDERS', 'move', 'attack']) and not any(k in ctl3 for k in ['W A S D', 'SHIFT', 'SPACE', 'ESC', 'TAB', 'RIGHT CLICK']), ctl3 and [q for q in ctl3 if q.strip()][:16])
 # (and the address's ?together=0 puts the buttons away, for whoever wants the title without them)
 pg4 = t.b.new_context(viewport={'width': 1280, 'height': 720}).new_page()
 pg4.on('pageerror', lambda e: t.errs.append('PAGEERROR ' + str(e)))

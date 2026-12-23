@@ -269,11 +269,16 @@ function hPips(c, x, y, n, lit, col = HUI.gold, o = {}) {
 function hTipDraw(c, lines) {
   if (!lines || !lines.length || mouse.out || (mobileDevice && !mouse.held)) return; lines = lines.filter(Boolean); const why = lines.find(l => l[3]); lines = why ? [why] : lines.slice(0, 1); if (!lines.length) return; const U = hTipUnder(), T = BALANCE_CONFIG.readable;
   const B = TOWN.tipBox, inB = B && mouse.ux >= B.x && mouse.ux < B.x + B.w && mouse.uy >= B.y && mouse.uy < B.y + B.h, mw = min(VS.uw - 24, inB && U.E ? max(U.E.w, T.tipMinW) - 12 : 1e9);
-  lines = lines.filter((l, i) => l && (!l[0] || lines.findIndex(m => m && m[0] === l[0]) === i)).flatMap((l, i) => { const s = hNumTidy(String(l[0])), lw = why ? min(mw, T.tipWhyW) : mw; return (i || why) && textW(s) > lw ? wrapText(s, lw).map((q, j) => [q, l[1], j ? null : l[2]]) : [[s, l[1], l[2]]]; });
+  // (a tip's one line is not broken, but for one longer than the window is wide: in a window dragged thin, or on a phone
+  // held upright, a word of advice sixty letters long ran off the page's edge. That one goes on two lines, as a reason does)
+  let split = 0;
+  lines = lines.filter((l, i) => l && (!l[0] || lines.findIndex(m => m && m[0] === l[0]) === i)).flatMap((l, i) => { const s = hNumTidy(String(l[0])), lw = why ? min(mw, T.tipWhyW) : mw, room = VS.uw - 24 - (l[2] ? l[2].width + 3 : 0);
+    if ((i || why) && textW(s) > lw) return wrapText(s, lw).map((q, j) => [q, l[1], j ? null : l[2]]);
+    if (textW(s) > room) { split = 1; return wrapText(s, room).map((q, j) => [q, l[1], j ? null : l[2]]); } return [[s, l[1], l[2]]]; });
   let w = 0; for (const l of lines) w = max(w, textW(l[0]) + (l[2] ? l[2].width + 3 : 0)); w += 12;
-  const two = lines.length > 1 && !why, h = lines.length * 9 + 9 + (two ? 4 : 0), [x, y] = hTipPlace(w, h, U); TOWN.tipAt = [x, y, w, h];
+  const two = lines.length > 1 && !why && !split, h = lines.length * 9 + 9 + (two ? 4 : 0), [x, y] = hTipPlace(w, h, U); TOWN.tipAt = [x, y, w, h];
   hPlate(c, x, y, w, h, 'tip');
-  lines.forEach((l, i) => { const ty = y + 5 + i * 9 + (i && two ? 4 : 0); let tx = x + 6; if (l[2]) { c.drawImage(l[2], tx, ty); tx += l[2].width + 3; } (i ? drawText : textS)(c, l[0], tx, ty, l[1] || HUI.text); });
+  lines.forEach((l, i) => { const ty = y + 5 + i * 9 + (i && two ? 4 : 0); let tx = x + 6; if (l[2]) { c.drawImage(l[2], tx, ty); tx += l[2].width + 3; } (i && !split ? drawText : textS)(c, l[0], tx, ty, l[1] || HUI.text); });
   if (two) { c.fillStyle = 'rgba(233,220,192,.14)'; c.fillRect(x + 5, y + 15, w - 10, 1); }
 }
 // (6.4: where a tip goes. Each place it could stand is scored by what it covers of every button and row drawn this frame

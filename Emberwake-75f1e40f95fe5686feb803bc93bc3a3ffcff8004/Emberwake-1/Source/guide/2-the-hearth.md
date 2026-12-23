@@ -28,7 +28,7 @@ You are the warden: the one figure that is yours to walk. The screen follows you
 | **Click** | a building, the hearth, a gate |
 | **Esc** or **P** | the menu |
 
-The same list, a word for each key, is behind **CONTROLS** on the home page. The day goes at its own pace: it cannot be hurried.
+The same list, a word for each key, is behind **CONTROLS** on the home page (on a phone it names the buttons under your thumbs instead). The day goes at its own pace: it cannot be hurried.
 
 ## The screen
 

@@ -157,6 +157,11 @@ if 'young' in PARTS:
     # ---------------- the store, and the light ----------------
     r = t.js("(() => { const w = HS.stock.wood, at = L => (L.find(a => a.id === 'full') || {}).t || ''; HS.stock.wood = hCap(); const a = at(hAdviceAll()); HS.lots['1n'] = { k: 'store', lv: 1, up: 0, b: 0, seed: 5, acc: 0 }; HS.stock.wood = hCap(); const b = at(hAdviceAll()); delete HS.lots['1n']; HS.stock.wood = w; return [a, b]; })()")
     t.check('a full store with no storehouse is told to build one; with one, to raise it or build another', r == ['The store is full of wood: build a store, and more of it can be kept.', 'The store is full of wood: raise a store, or build another.'], r)
+    # (what the forge can make, in the word of advice: a sword and a fire pot are one thing each and take 'a' or 'an', a club and a shield carry theirs, and leather, mail, plate and tools take none)
+    r = t.js("""(() => { const l0 = hArmsList, L0 = HS.lots['3s'], out = []; HS.lots['3s'] = { k: 'forge', lv: 1, up: 0, b: 0, seed: 5, acc: 0 };
+      for (const n of ['A CLUB', 'COPPER SWORD', 'IRON SWORD', 'STEEL SWORD', 'A SHIELD', 'FIRE POT', 'LEATHER', 'MAIL', 'PLATE', 'IRON TOOLS']) { window.hArmsList = () => [{ n, ic: null }]; out.push((hAdviceAll().find(a => a.id === 'arms') || {}).t || ''); }
+      window.hArmsList = l0; if (L0) HS.lots['3s'] = L0; else delete HS.lots['3s']; hDirty(); return out.map(s => s.replace('The forge can make you ', '')); })()""")
+    t.check('the word that the forge can make a thing names it as one would say it', r == ['a club.', 'a copper sword.', 'an iron sword.', 'a steel sword.', 'a shield.', 'a fire pot.', 'leather.', 'mail.', 'plate.', 'iron tools.'], r)
     r = t.js(SAID + "(() => { HWD.grown = [['log', 12, 'wood'], ['wreck', 4, 'iron'], ['log', 12, 'wood'], ['berry', 6, 'food']]; hNodeGrownSay(); HWD.grown = [['stone', 9, 'stone']]; hNodeGrownSay(); })")
     t.check('what the light has reached is counted, like things together', r == ['Your light reaches two fallen logs, a wrecked cart and a berry bush: cleared for the store. +24 wood, +4 iron, +6 food.', 'Your light reaches a stone: cleared for the store. +9 stone.'], r)
 

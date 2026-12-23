@@ -28,6 +28,14 @@ WORDS = """(() => { const seen = [], keep = q => { q = String(q); if (q.trim()) 
   drawText = function (c, q, x, y, col) { if (!(TEXT_HUSH && TEXT_HUSH.has(col === undefined ? '#fff' : col))) keep(q); return d.apply(this, arguments); };
   textS = function (c, q) { keep(q); return s.apply(this, arguments); }; textO = function (c, q) { keep(q); return o.apply(this, arguments); };
   try { render(1); render(1); } finally { drawText = d; textS = s; textO = o; } return seen; })()"""
+# the keys and their words on the CONTROLS card, where each is drawn: [how many, [a word, the next on its line, by how much the first runs into it]]
+CTL_AT = """(() => { const seen = [], d = drawText, s = textS, keep = (q, x, y) => { q = String(q); if (q.trim()) seen.push([q, Math.round(x), Math.round(y), textW(q)]); };
+  drawText = function (c, q, x, y, col) { if (!(TEXT_HUSH && TEXT_HUSH.has(col === undefined ? '#fff' : col))) keep(q, x, y); return d.apply(this, arguments); };
+  textS = function (c, q, x, y) { keep(q, x, y); return s.apply(this, arguments); };
+  try { render(1); } finally { drawText = d; textS = s; }
+  const K = new Set(HCTL.flat()), L = seen.filter(q => K.has(q[0])), out = [];
+  for (const a of L) for (const b of L) if (a !== b && a[2] === b[2] && a[1] < b[1] && a[1] + a[3] > b[1] - 3) out.push([a[0], b[0], a[1] + a[3] - b[1]]);
+  const F = HITS.find(r => r.tag === 'btn:close controls'); return [L.length, out, L.filter(q => q[1] < 2 || q[1] + q[3] > VS.uw - 2 || (F && q[2] < F.y + F.h && q[1] + q[3] > F.x - 1)).map(q => q[0])]; })()"""
 # a place to stand: [x, y] -> where the warden now is, and the view snapped to them
 TP = """([x, y]) => { const u = HU.cmd; u.x = u.px = x; u.y = u.py = y; u.kx = u.ky = 0; TOWN.snap = 1; render(1); render(1); return [Math.round(u.x), Math.round(u.y)]; }"""
 
@@ -180,6 +188,12 @@ press('CONTROLS')
 w = t.js(WORDS)
 t.check('on the home page CONTROLS shows the keys, a word for each', t.js("HCALM.ctl") == 1 and 'W A S D' in w and 'move' in w, w[:10])
 t.shot('hearth_calm_controls.png')
+# (every word on it clear of the next: 'throw a stone' is longer than the room the card once gave a word, and ran into the
+# key of the second column. In the window as it is, and in one dragged thin and one dragged low)
+for size in [(1280, 720), (640, 900), (800, 600), (520, 700)]:
+    t.resize(*size); t.look(); at = t.js(CTL_AT)
+    t.check('%dx%d: on the CONTROLS card no word runs into the key beside it, off the page or under its close button' % size, at[0] >= 40 and not at[1] and not at[2], at)
+t.resize(1280, 720); t.look()
 press('close controls')
 t.js("HCALM.ask = 'host'"); t.look()
 tg = [q[0] for q in t.tags()]

@@ -2,6 +2,18 @@
 
 Newest first.
 
+## The home page's CONTROLS, a long tip, and a band that stopped half way
+
+A look at the pages that the checks for thin windows did not walk yet: the home page and its cards, the menu, the settings, the manual, playing together, and the tips that come up under the pointer.
+
+- **CONTROLS on the home page:** "throw a stone" ran into the key written beside it, at every size of window. The card now takes its width from its longest key and its longest word, in two columns where both go in whole and in one where they do not.
+- **On a phone** that card names the buttons under your thumbs (STICK, STRIKE, GUARD, ORDERS and the rest), with the same one word for each. It used to list keys that a phone has not.
+- **A tip longer than the window is wide** goes on two lines. In a window dragged thin, a long word of advice under QUESTS ran off the page's edge.
+- **The forge's word of advice** names a thing as one would say it: "The forge can make you a copper sword", "an iron sword", "a fire pot".
+- **A band sent a long way** could stop half way and stand there for good. In some countries the way leads into a bay of rock or water, and the band's look for the way out and round did not reach far enough to find it. Now, where that look finds nothing, the band looks once more, over the whole of the land, and goes on. Only a place that truly cannot be reached is given up.
+
+The menu and its three tabs, the settings, the manual, playing together, NEW TOWN and YOUR TOWNS were looked at in the same thin windows and left as they are: nothing there lay on anything else.
+
 ## The pages, in a thin window
 
 The book, the realm and the other full pages were laid out for a wide window. Dragged thin or low they cut names short, ran lines under buttons and left rows off the foot of the page. Now each page fits itself to the room it has.

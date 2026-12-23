@@ -200,4 +200,21 @@ F = t.js("FRAME()")
 t.check('the ledger open: the pointer on that building out beside it brings up no world tip', t.js("UI.open") == 'town' and (F is None or F['lines'][:1] != tip0), [t.js("UI.open"), F and F['lines'][:2]])
 t.key('Escape'); t.step(2)
 t.js(HOME); t.step(10)
+
+# ---------------- A WINDOW DRAGGED THIN ----------------
+# (640 across at a desk is 320 of the game's own pixels. The store full of wood, so QUESTS has a word of advice whose tip is
+# longer than that: it is written on two lines and stays on the page, and the short tips beside it are as they were)
+t.pg.mouse.move(3, 3); t.resize(640, 900); t.step(3)
+t.js("(() => { if (UI.open) closeUI(); HS.stock.wood = hCap(); hDirty(); hLedger('quests', 'now'); if (UI.open !== 'town') hLedger('quests', 'now'); return 1; })()"); t.step(2); t.js("render(1); render(1)")
+rows = [q for q in t.js("TARGETS(0, 0, VS.uw, VS.uh)") if q[0].startswith('btn:advice ')]
+off, said, wide = [], [], 0
+for tag, x, y in rows:
+    at(x, y); F = t.js("(() => { const F = FRAME(); return F && { at: F.at, lines: F.lines, uw: VS.uw, uh: VS.uh, w: Math.max(0, ...F.lines.map(l => textW(l))), onMe: F.onMe }; })()")
+    if not F: continue
+    A = F['at']; said.append(' '.join(F['lines'])); wide = max(wide, len(' '.join(F['lines'])))
+    if A[0] < 0 or A[1] < 0 or A[0] + A[2] > F['uw'] or A[1] + A[3] > F['uh'] or F['w'] + 10 > A[2] or F['onMe']: off.append([tag, A, [F['uw'], F['uh']], F['lines'][:3]])
+t.check('640x900: QUESTS is open, with the word that the store is full of wood among its advice', t.js("[UI.open, HLED.tab]") == ['town', 'quests'] and any(q[0] == 'btn:advice full' for q in rows), [t.js("[UI.open, HLED.tab]"), [q[0] for q in rows]])
+t.check('640x900: a tip longer than the window is wide (%d letters) is on the page, all of it, with its words inside it and off the pointer' % wide, wide > 56 and len(said) >= 1 and not off, off or said)
+t.shot('hearth_tips_thin.png')
+t.pg.mouse.move(3, 3); t.js("closeUI(); 0"); t.resize(1280, 720); t.step(3)
 t.done()

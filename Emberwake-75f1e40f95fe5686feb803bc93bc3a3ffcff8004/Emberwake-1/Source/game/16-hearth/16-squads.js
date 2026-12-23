@@ -90,10 +90,16 @@ function hSquadMove(q) {
         if (left > 40 && left < q.legD - 24) { q.legD = left; q.path = null; return; }
         // (the long look is dear: one at a time across the land, any other band that wants one waiting its turn where it
         // stands; and a band whose long look found no way does not take it again from about there for a goal about there)
-        if (left > 40 && !q.legLong && !(no && hypot(no[0] - q.goal[0], no[1] - q.goal[1]) < 96 && hypot(no[2] - q.ax, no[3] - q.ay) < 64)) {
+        // (and the long look itself may find nothing where a way is there: the legs can end deep in a bay, from which the
+        // way leads back out and round, past more of the land than the long look takes in. Such a band stood half way
+        // for good. So where the long look finds nothing, a last one, some ticks later like any other: the whole of the
+        // land, twice over, for a tile is come to more than once. Only then is the way given up)
+        if (left > 40 && (q.legLong | 0) < 2 && !(no && hypot(no[0] - q.goal[0], no[1] - q.goal[1]) < 96 && hypot(no[2] - q.ax, no[3] - q.ay) < 64)) {
           const since = HU.t - HPF.longT; if (since >= 0 && since < 20) { q.path = Object.assign([[q.ax, q.ay]], { partial: true }); q.pi = 0; return; }
-          q.legLong = 1; HPF.longT = HU.t; const W = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light, most: 90000 });
-          if (W && W.length && !W.partial) { q.path = W; q.pi = 0; return; } q.lookNo = [q.goal[0], q.goal[1], q.ax, q.ay];
+          const last = q.legLong === 1; q.legLong = last ? 2 : 1; HPF.longT = HU.t; const W = hPath(q.ax, q.ay, q.goal[0], q.goal[1], { team: q.team, light: q.light, most: last ? HC.tw * HC.th * 2 : 90000 });
+          if (W && W.length && !W.partial) { q.path = W; q.pi = 0; return; }
+          if (!last) { q.path = Object.assign([[q.ax, q.ay]], { partial: true }); q.pi = 0; return; }
+          q.lookNo = [q.goal[0], q.goal[1], q.ax, q.ay];
         }
       }
       q.path = null; if (q.way && q.way.length) { q.goal = q.way.shift(); return; }

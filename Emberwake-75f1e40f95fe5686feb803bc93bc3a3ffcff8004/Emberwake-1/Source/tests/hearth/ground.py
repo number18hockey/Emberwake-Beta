@@ -1,12 +1,17 @@
 # Getting about: the map of the ground that paths are found on is coarse, and does not know every trunk, stone and
 # pool rim. Whoever is sent straight at one of those goes round it; and a band falling back past a spring comes home.
 # And what cannot be walked to at all (a place behind a wall, or shut in by rock) is not asked the way to for ever.
-import os, sys
+import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
 
 t = Town()
 t.grow(); t.step(30)
+# (this is about the ground. The warden stands out in the country beside each spring for a long while with nobody to
+# guard them, and now and then was felled there, or at the wall with what had followed them home: they woke inside the
+# wall, the squads at their heel came in with them, and the check at the wall read that as places on the wrong side of it.
+# So nothing harms the warden or chooses them while this runs: the game's own grace, as on waking)
+t.js("hGrace(1e9); 0")
 # one walker for each small thing that stands on the ground, sent from one side of it straight to the other
 n = t.js("""(() => {
   const C = HC, out = []; let k = 0;
@@ -34,7 +39,12 @@ for k in range(16):
       for (let j = 0; j < 12; j++) { const a = k * 1.3 + j * .52, sx = s.x + Math.cos(a) * 120, sy = s.y + Math.sin(a) * 120, hx = s.x - Math.cos(a) * 480, hy = s.y - Math.sin(a) * 480;
         if (!hInCountry(hx, hy, 60) || hFree(hx, hy, 6, 7) || hFree(sx, sy, 6, 7) || !hPath(sx, sy, hx, hy, { team: 7 }) || hPath(sx, sy, hx, hy, { team: 7 }).partial) continue;
         const q = hSquad({ team: 7, brain: hWarband, home: [hx, hy], ax: sx, ay: sy, dir: a + Math.PI, wb: { trait: 'bold', st: 'idle', goal: [hx, hy] }, onHome: q => { for (const u of q.units) u.gone = true; q.home1 = 1; } });
-        ['brute', 'spear', 'brute', 'shield', 'archer', 'spear'].forEach((cls, i) => hJoin(q, hRaider(cls, sx + i * 8 - 20, sy + (i & 1) * 10, 7, 1, 2, 1, { name: 'x' })));
+        // (this is about the ground, not about who else is on it: nearly every way in a country passes a barrow, a den or a
+        // camp, and now and then what stands there fell the whole band on its way, which read as a band held at the spring.
+        // So the band is at peace with all it meets, and all of them with it)
+        ['brute', 'spear', 'brute', 'shield', 'archer', 'spear'].forEach((cls, i) => { const u = hRaider(cls, sx + i * 8 - 20, sy + (i & 1) * 10, 7, 1, 2, 1, { name: 'x' }); u.calm = 1; hJoin(q, u); });
+        // (who fells one of them, should that happen, for the word on a band that does not come home: by whose hand, and where)
+        window.FELL = []; for (const u of q.units) { const o = u.onDie; u.onDie = (v, by) => { FELL.push([v.cls, by ? by.team : -1, by ? String(by.cls || by.kind || by.k || '') : '', Math.round(v.x), Math.round(v.y)]); if (o) o(v, by); }; }
         window.Q = q; HU.cmd.x = HU.cmd.px = s.x + 900; HU.cmd.y = HU.cmd.py = s.y; return [s.id, Math.round(Math.hypot(hx - sx, hy - sy))];
       }
       return null;
@@ -42,8 +52,10 @@ for k in range(16):
     if not r: continue
     t.step(60); t.js("hRaidLeave(Q)")
     home = t.until("Q.home1 === 1", 4000, 20)
-    out.append([r, home, t.js("[Q.n, Math.round(Q.off), Q.held | 0]")]); t.js("for (const u of Q.units) u.gone = true")
-t.check('a band falling back past a spring is not held there: all of it gets home', len(out) >= 1 and all(q[1] for q in out), out)
+    # (of one that does not: how it stands, how many of it are left, how far from home, who fell and by whose hand, and how far off each of your own squads is)
+    why = [] if home else [t.js("[Q.wb.st, Q.units.filter(hAlive).length, Math.round(Math.hypot(Q.cx - Q.home[0], Q.cy - Q.home[1])), FELL.slice(0, 6), HARMY.q.filter(q => q && q.n).map(q => Math.round(Math.hypot(q.cx - Q.cx, q.cy - Q.cy)))]")]
+    out.append([r, home, t.js("[Q.n, Math.round(Q.off), Q.held | 0]")] + why); t.js("for (const u of Q.units) u.gone = true")
+t.check('a band falling back past a spring is not held there: all of it gets home', len(out) >= 1 and all(q[1] for q in out), [q for q in out if not q[1]] or out)
 # a place nobody can get to: four walls with open ground inside them and no door, and a band whose places are in the middle
 # (looked for south of the town first, then further afield if the near ground there is all wood and stone; and well clear of
 # every stronghold, whose bows and garrison would fall on the band)
@@ -68,7 +80,10 @@ w = t.js("""(() => {
   for (const q of HARMY.q) if (q && q.n) { for (const u of q.units) { u.x = u.px = mid + 40 + (u.id % 6) * 8; u.y = u.py = y - 14 - (u.id % 3) * 8; u.path = null; } q.ax = q.cx = c.x; q.ay = q.cy = c.y - 20; }
   let worst = 0, far = 0; HPF.calls = 0;
   for (let i = 0; i < 500; i++) { keys.KeyW = i < 40; tick(); if (i > 60) for (const q of HARMY.q) if (q && q.n) { if (q.ay > HWALL.n) far++; for (const u of q.units) if (u.sy > HWALL.n - 1) worst++; } }
-  keys.KeyW = false; return { worst, far, calls: HPF.calls, inside: HU.list.filter(u => u.team === 0 && u.a && !u.gone && u.y > HWALL.n).length, wy: Math.round(c.y), wall: hWallLv() };
+  // (and what else was going on, should it fail: each squad's order and where it stands from the wall's line, and the foes about)
+  keys.KeyW = false; return { worst, far, calls: HPF.calls, inside: HU.list.filter(u => u.team === 0 && u.a && !u.gone && u.y > HWALL.n).length, wy: Math.round(c.y), wall: hWallLv(),
+    sq: HARMY.q.filter(q => q && q.n).map(q => [q.ord || '', Math.round(q.ay - HWALL.n), Math.round(q.cy - HWALL.n), q.n]), foes: HU.list.filter(u => u.team !== 0 && hAlive(u) && Math.hypot(u.x - c.x, u.y - c.y) < 500).length, raid: HS.raid ? 1 : 0,
+    hp: [Math.round(c.hp), c.maxhp], from: Math.round(y), open: UI.open || '' };
 })()""")
 t.check('with your back to your own wall, the places behind you are on your side of it', w['wall'] > 0 and w['worst'] == 0 and w['far'] == 0 and w['inside'] == 0, w)
 # a long way through the woods, longer than one asking finds: a band goes on from where the first part of it ended
@@ -85,7 +100,8 @@ far = t.js("""(() => {
 })()""")
 if far:
     t.until("!Q.goal", 9000, 50)
-    left = t.js("[Math.round(Math.hypot(Q.ax - %f, Q.ay - %f)), Q.ord, Q.n]" % (far['gx'], far['gy']))
+    # (and, for one that stops short: whether it took its one long look, whether that found no way, and how near its legs had brought it)
+    left = t.js("[Math.round(Math.hypot(Q.ax - %f, Q.ay - %f)), Q.ord, Q.n, Q.legLong | 0, Q.lookNo ? 1 : 0, Math.round(Q.legD || 0)]" % (far['gx'], far['gy']))
     t.check('sent further than one asking finds the way, a band goes on from where the first part ended, and gets there', left[0] < 40, [far, left])
     t.js("for (const u of Q.units) u.gone = true")
 else:
@@ -107,4 +123,33 @@ g = t.js("""(() => {
   return { same: JSON.stringify(a) === JSON.stringify(b), grown: HPF.heap.length, keys: HPF.hk.length, corners: a ? a.length : 0 };
 })()""")
 t.check('an open list that fills is made bigger, and the same way is found', bool(g) and g['same'] and g['grown'] > 8 and g['grown'] == g['keys'] and g['corners'] > 0, g)
+
+# a bay. In about one country in thirty the legs of some long way end in a place from which the long look (90,000 tiles)
+# finds nothing, though a way is there: it leads back out and round. A band sent to such a place took its one long look,
+# found nothing and stood half way for good (the check above failed for it about once in sixty runs, by the luck of the
+# country). Two such countries are made here by their seeds, the bay found by going the legs as a band does but without
+# walking them, and a band sent: it takes a last look, at the whole of the land, and gets there.
+NEW = """(seed => { SEED = seed; hearthLoad(null); HC.key = null; hearthBegin(true); G.clock = .27; HS.dayP = undefined; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.lit = 1; HSITE.ambT = 1e15; G.banner = null; G.bannerQ.length = 0; return 1; })"""
+BAY = """(() => { const mid = hMid(), sx = mid - 40, sy = 420; if (hFree(sx, sy, 6, 7)) return null;
+  for (const s of HC.sites) { const gx = s.x, gy = s.y + s.r + 30; if (hFree(gx, gy, 6, 7)) continue;
+    const P0 = hPath(sx, sy, gx, gy, { team: 7 }); if (!P0 || !P0.partial) continue; const whole = hPath(sx, sy, gx, gy, { team: 7, most: 90000 }); if (!whole || whole.partial) continue;
+    let ax = sx, ay = sy, legD = 1e9;
+    for (let i = 0; i < 400; i++) { const got = hPath(ax, ay, gx, gy, { team: 7 }), P = got && got.length ? got : hOpenLine(ax, ay, gx, gy, 7) ? [[gx, gy]] : Object.assign([[ax, ay]], { partial: true });
+      const e = P[P.length - 1]; ax = e[0]; ay = e[1]; if (!P.partial) break; const left = Math.hypot(gx - ax, gy - ay); if (left <= 40) break; if (left < legD - 24) { legD = left; continue; }
+      const W = hPath(ax, ay, gx, gy, { team: 7, most: 90000 }); if (W && W.length && !W.partial) break;
+      return { sx, sy, gx, gy, d: Math.round(Math.hypot(gx - sx, gy - sy)), bay: [Math.round(ax), Math.round(ay)], left: Math.round(left), kind: s.kind }; } }
+  return null; })()"""
+bay = None
+for seed in (20027, 20029):
+    t.js(NEW + "(%d)" % seed); t.grow(); t.step(10); t.js("(() => { HS.gate.w = { lv: 1, hp: 480 }; HS.gate.e = { lv: 1, hp: 480 }; hBlocksBuild(); return 1; })()")
+    bay = t.js(BAY)
+    if bay: bay['seed'] = seed; break
+t.check('a country with a bay in it is made (by its seed): a far place, the legs to which end where the long look finds no way, though one is there', bool(bay), bay or 'the countries of seeds 20027 and 20029 have no bay now: find others with a probe that goes the legs to every place, as BAY does')
+if bay:
+    t.js("""(p => { const c = HU.cmd; c.x = c.px = hMid(); c.y = c.py = HPLAN.walk;
+      const q = hSquad({ team: 7, ax: p.sx, ay: p.sy, dir: 0, pace: 3 }), u = hRaider('brute', p.sx, p.sy, 7, 1, 2, 1, { name: 'x' }); u.fly = 1; u.spd = 4; u.calm = 1; u.nerve = 999; hJoin(q, u); q.cx = p.sx; q.cy = p.sy; window.Q = q; hSquadGo(q, p.gx, p.gy); return 1; })""" + "(%s)" % json.dumps(bay))
+    t.until("!Q.goal", 9000, 50)
+    left = t.js("[Math.round(Math.hypot(Q.ax - %f, Q.ay - %f)), Q.ord, Q.n, Q.legLong | 0, Q.lookNo ? 1 : 0]" % (bay['gx'], bay['gy']))
+    t.check('a band whose legs end in a bay takes a last look at the whole of the land when the long look finds nothing, and gets there', left[0] < 40, [bay, left])
+    t.js("for (const u of Q.units) u.gone = true")
 t.done()
