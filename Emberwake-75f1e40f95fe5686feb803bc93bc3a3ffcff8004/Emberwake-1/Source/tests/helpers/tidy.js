@@ -8,16 +8,22 @@
 //                      [[the last line said, the words left out, the whole of it], ...]
 //   __tidyBits()    -> what is left of a sentence the plain style leaves unsaid: a line of it with no small letters in it (a
 //                      number, a word in capitals) is said, and the rest of it is not. [[the line said, the whole of it], ...]
+//   __tidyOver()    -> on foot, what stands over the world on something else that does: every plate of any kind (the task's
+//                      parchment, a card, a panel, the big words' scroll) across another that is not part of it, words under or
+//                      over a plate that is not theirs, a plate off the screen or under a thumb's button, a loose button on a
+//                      plate. [[what is wrong, the one (its kind: its first words), the other, box, box], ...] (narrow.py)
 (() => {
-  const R = window.__T = { on: false, T: [], B: [], P: [], H: [], C: [], L: [], W: new Map(), X: new Map(), own: 0, n: 0, c: null, k: 1 };
+  const R = window.__T = { on: false, T: [], B: [], P: [], S: [], H: [], C: [], L: [], W: new Map(), X: new Map(), own: 0, n: 0, c: null, k: 1 };
   const box = (c, x, y, w, h) => { const m = c.getTransform(), k = R.k; return [(m.a * x + m.e) / k, (m.d * y + m.f) / k, w * m.a / k, h * m.d / k]; };
   const txt = (c, s, x, y, col, sc) => { s = String(s); if (!s.trim() || c.globalAlpha < .06) return; if (HIT_CLIP && c === R.c) { const q = box(c, x, y, 1, 7); if (q[1] + q[3] <= HIT_CLIP.y0 || q[1] >= HIT_CLIP.y1) { R.C.push(s); return; } } if (textHushed(s, col)) { R.H.push(s); return; } R.T.push({ s, q: box(c, x, y, textW(s) * (sc || 1) - 1, 7 * (sc || 1)), own: R.own, n: R.n++, c: !!HIT_CLIP }); };
   for (const n of ['drawText', 'textS', 'textO']) { const f0 = window[n]; window[n] = function (...a) { if (R.on && a[0] === R.c) txt(a[0], a[1], a[2], a[3], a[4], a[5]); return f0.apply(this, a); }; }
   const w0 = wrapText; window.wrapText = function (...a) { const L = w0.apply(this, a); if (L.length > 1) for (const l of L) R.W.set(l, L); if (R.on && L.length > 1) R.L.push(L); if (R.on && L.join(' ') !== String(a[0]).split('\n').join(' ')) for (const l of L) R.X.set(l, String(a[0])); return L; };
-  const p0 = hPlate; window.hPlate = function (c, x, y, w, h, st, ...r) { if (R.on && c === R.c) R.P.push({ q: box(c, x, y, w, h), st: st || 'card', n: R.n++ }); return p0.call(this, c, x, y, w, h, st, ...r); };
+  const p0 = hPlate; window.hPlate = function (c, x, y, w, h, st, ...r) { if (R.on && c === R.c) R.P.push({ q: box(c, x, y, w, h), st: st || 'card', n: R.n++, a: c.globalAlpha }); return p0.call(this, c, x, y, w, h, st, ...r); };
+  // (the big words' scroll, with its two rolls: a plate of its own kind, for __tidyOver alone)
+  const s0 = hScroll; window.hScroll = function (c, cx, y, w, h, ...r) { if (R.on && c === R.c) R.S.push({ q: box(c, cx - w / 2 - 8, y - 6, w + 16, h + 12), st: 'scroll', n: R.n++, a: c.globalAlpha }); return s0.call(this, c, cx, y, w, h, ...r); };
   const b0 = hBtn; window.hBtn = function (c, x, y, w, h, lab, ...r) { if (!R.on || c !== R.c) return b0.call(this, c, x, y, w, h, lab, ...r); const was = R.own; R.own = ++R.n; R.B.push({ q: box(c, x, y, w, h), lab, own: R.own, n: R.n }); try { return b0.call(this, c, x, y, w, h, lab, ...r); } finally { R.own = was; } };
   const cut = (a, b, m) => min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > m && min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) > m, inn = (a, b) => a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[0] + a[2] <= b[0] + b[2] + 1 && a[1] + a[3] <= b[1] + b[3] + 1, r = q => q.map(v => round(v));
-  const frame = () => { R.X.clear(); R.C = []; R.L = []; R.T = []; R.H = []; R.B = []; R.P = []; R.n = 1; R.own = 0; R.k = VS.ui; const d0 = drawUI; window.drawUI = function (c) { R.c = c; R.on = true; try { return d0.apply(this, arguments); } finally { R.on = false; } }; try { render(1); } finally { window.drawUI = d0; } };
+  const frame = () => { R.X.clear(); R.C = []; R.L = []; R.T = []; R.H = []; R.B = []; R.P = []; R.S = []; R.n = 1; R.own = 0; R.k = VS.ui; const d0 = drawUI; window.drawUI = function (c) { R.c = c; R.on = true; try { return d0.apply(this, arguments); } finally { R.on = false; } }; try { render(1); } finally { window.drawUI = d0; } };
   // the box of whatever a press reaches a little outside what is drawn; and a list that scrolls is cut at its frame: words
   // past the foot of the screen are such a list's next lines, not a fault
   window.__tidy = () => {
@@ -50,6 +56,19 @@
     frame(); const L = R.P.filter(p => p.st === 'hud' || p.st === 'glass' || p.st === 'panel'), out = []; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (cut(L[i].q, L[j].q, 1.2) && !inn(L[j].q, L[i].q)) out.push([r(L[i].q), r(L[j].q)]);
     for (const q of touchRects()) for (const p of L) if (cut(p.q, q, 2)) out.push(['thumb', r(q), r(p.q)]);
     return { n: L.length, out };
+  };
+  // (a plate is part of another when it lies inside one drawn before it; words are a plate's own when they begin on it. One
+  // that is fading in or out, under a third solid, is not looked at; nor the tip under the pointer)
+  window.__tidyOver = () => {
+    frame(); const uw = VS.uw, uh = VS.uh, out = [], P = R.P.concat(R.S).filter(p => p.a > .3 && p.q[2] > 3 && p.q[3] > 3 && p.st !== 'tip').sort((a, b) => a.n - b.n), top = P.filter((p, i) => !P.some((q, j) => j < i && inn(p.q, [q.q[0] - 1, q.q[1] - 1, q.q[2] + 2, q.q[3] + 2])));
+    const T = R.T.filter(t => t.q[1] < uh), own = t => { let m = null; for (const p of top) if (p.n < t.n && t.q[0] >= p.q[0] - 1 && t.q[0] < p.q[0] + p.q[2] && t.q[1] >= p.q[1] - 4 && t.q[1] < p.q[1] + p.q[3]) m = p; return m; }; for (const t of T) t.o = own(t);
+    const name = p => { const t = T.find(t => t.o === p); return p.st + ': ' + (t ? t.s.slice(0, 28) : ''); };
+    for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) if (cut(top[i].q, top[j].q, 1.5)) out.push(['a plate on a plate', name(top[i]), name(top[j]), r(top[i].q), r(top[j].q)]);
+    for (const t of T) for (const p of top) if (p !== t.o && cut(t.q, p.q, 1) && !(t.o && cut(t.o.q, p.q, 1.5))) out.push([p.n > t.n ? 'words under a plate' : 'words over a plate', t.s.slice(0, 40), name(p), r(t.q), r(p.q)]);
+    for (const p of top) if (p.q[0] < -.5 || p.q[1] < -.5 || p.q[0] + p.q[2] > uw + .5 || p.q[1] + p.q[3] > uh + .5) out.push(['a plate off the screen', name(p), '', r(p.q)]);
+    for (const q of touchRects()) for (const p of top) if (cut(p.q, q, 2)) out.push(["a plate under a thumb's button", name(p), '', r(p.q), r(q)]);
+    for (const b of R.B) if (!top.some(p => p.n < b.n && inn(b.q, [p.q[0] - 2, p.q[1] - 2, p.q[2] + 4, p.q[3] + 4]))) for (const p of top) if (cut(b.q, p.q, 1.5)) out.push(['a button on a plate', String(b.lab || ''), name(p), r(b.q), r(p.q)]);
+    return out;
   };
   return 1;
 })()

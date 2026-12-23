@@ -30682,7 +30682,7 @@ function hCmdBar(c) {
     if (rows) break;
   }
   if (!rows) { rows = [B, F]; w = max(rw(0, sep), rw(sep + 1, N)); }
-  w = min(uw - 4, w); const h = rows.length * 17 + 4, xc = round((uw - w) / 2), y = uh - h - 4; x = xc < clear && w + clear + 2 <= uw ? clear : xc;
+  w = min(uw - 4, w); const h = rows.length * 17 + 4, xc = round((uw - w) / 2); x = xc < clear && w + clear + 2 <= uw ? clear : xc; const y = x < clear ? min(uh - h - 4, (TOWN.leftTop || uh) - HUD_GAP - h) : uh - h - 4;   // (across the whole width: over your wounds and the squads, not on them)
   hPlate(c, x, y, w, h, 'card', HUI.gold);
   rows.forEach((r, ri) => {
     let bx = x + 4; const by = y + 4 + ri * 17;
@@ -31903,21 +31903,38 @@ function hFeedDraw(c, x, y, w, Bs, lim) {
   c.globalAlpha = 1;
 }
 // where the banner stands when one is up, and how solid it is: [left, top, right, bottom, 0 to 1]
-function hBannerBox(uw, uh) {
-  const B = G.banner; if (!B || B.t < 0) return null;
+function hBannerBox(uw, uh, any) {
+  const B = G.banner; if (!B || (B.t < 0 && !any)) return null;   // (any: one still waiting too, where it would stand: hBannerShut)
   const L = hBannerLay(uw, uh), subs = L.subs, more = (B.red ? 10 : 0) + (B.deed ? 10 : 0); let w = L.sw; for (const l of subs) w = max(w, textW(l)); if (B.red) w = max(w, textW(B.red)); if (B.deed) w = max(w, textW(B.deed));
   return [L.cx - w / 2 - 6, L.sy - 2, L.cx + w / 2 + 6, L.sy + L.sh + (L.sc > 1 ? 16 : 11) + 4 + subs.length * 10 + more + 2, clamp(min(B.t / 25, (230 - B.t) / 30), 0, 1)];   // (7.3: the scroll, its seal and every line under it, on their plate. At a desk as on a phone: it was the words alone there, and the news ran under the scroll's ends)
+}
+// the big words would lie over an open card, and there is nowhere else for them on this screen: they wait until it is
+// closed, as they wait for a building in hand (68-messages.js hMsgBannerHold)
+function hBannerShut(B) {
+  if (!TOWN.sel || TOWN.cmdv || UI.open || B !== G.banner) return false; if (!mobileDevice) return !hBannerAt(VS.uw, VS.uh)[3];
+  const X = hBannerBox(VS.uw, VS.uh, 1), r = hCardRect(hCardHh(TOWN.sel)); return X[0] < r[0] + r[2] && X[2] > r[0] && X[1] < r[1] + r[3] && X[3] > r[1] - 5;
 }
 // where the big words stand: [their middle, their top, the room across]. (7.3) On a phone they keep clear of the two
 // columns of cards, whose measures drawTownHud leaves in TOWN.bnr: between the columns where the words fit there, else
 // under them both, and no lower than BALANCE_CONFIG.touch.bannerLow of the way down (the warden stands at the middle)
 function hBannerAt(uw, uh) {
   const R = mobileDevice ? TOWN.bnr : null, B = G.banner, y0 = R && TOWN.sel ? 0 : round(uh * .24);   // (on a phone with a card open: at the top, clear of the card)
-  // (at a desk: in the middle, but a scroll wide enough to lie over the task at hand stands clear of it, to its right)
-  if (B && !mobileDevice) { const sc = textW(B.text, 2) > uw - 64 ? 1 : 2, sw = min(uw - 24, textW(B.text, sc) + (sc > 1 ? 48 : 28)); return [hTopMid(sw) + round(sw / 2), y0, uw]; }
+  // (at a desk: in the middle, but a scroll wide enough to lie over the task at hand stands clear of it, to its right.
+  // Where something is in its way even so (a narrow window, a long name, a raid's count under the top bar), straight down
+  // to the first place clear of it all; and where there is none, in the room beside the stack at the bottom left)
+  if (B && !mobileDevice) { const xl = HUD_M + HUD_COLW + HUD_GAP, mid = sw => TOWN.midP ? round(uw / 2) : hTopMid(sw) + round(sw / 2);
+    for (const [x0, x1] of [[0, uw], [xl, uw - HUD_M]]) { const room = x0 ? x1 - x0 - 4 : uw; if (x0 && textW(B.text, 1) + 52 > room) continue; const Z = hBannerSize(B, room), cx = x0 ? round((x0 + x1) / 2) : mid(Z.sw), at = hHudSpot(round(cx - Z.w / 2), y0 - Z.up, Z.w, Z.h, 0, Z.parts); if (at) return [cx, at[1] + Z.up, room, 1]; }
+    return [mid(hBannerSize(B, uw).sw), y0, uw, 0]; }   // (the fourth: it stands clear. Where it cannot, and a card is open, it waits: hBannerShut)
   if (!R || !B) return [round(uw / 2), y0, uw];
   if (R.r - R.l >= textW(B.text, 1) + 52) return [round((R.l + R.r) / 2), max(y0, R.top + 12), R.r - R.l + 24];
   return [round((R.x0 + uw - 6) / 2), clamp(max(R.lb, R.rb) + 12, y0, round(uh * BALANCE_CONFIG.touch.bannerLow)), uw - 6 - R.x0 + 24];
+}
+// how big they are with that much room across: the scroll's width (sw), and the box of all of it, the scroll between its
+// rolls, the seal and the lines under it: w by h, its top `up` over the words
+function hBannerSize(B, room) {
+  const sc = textW(B.text, 2) > room - 64 ? 1 : 2, sw = min(room - 24, textW(B.text, sc) + (sc > 1 ? 48 : 28)), subs = B.sub ? wrapText(B.sub, min(room - (mobileDevice ? 28 : 12), 340)) : [], n = subs.length + (B.red ? 1 : 0) + (B.deed ? 1 : 0);
+  let wl = 0; for (const l of [...subs, B.red, B.deed]) if (l) wl = max(wl, textW(l) + 8); const w = max(sw + 16, wl), hA = 8 * sc + (sc > 1 ? 37 : 28), hB = n ? n * 10 + 3 : 0;
+  return { sw, w, up: sc > 1 ? 13 : 11, h: hA + hB, parts: hB ? [[round((w - sw - 16) / 2), 0, sw + 16, hA], [round((w - wl) / 2), hA, wl, hB]] : null };   // (parts: the scroll, and the lines under it: hHudSpot)
 }
 // how they are laid out: where, how big, the scroll they are written on, and the lines under it
 function hBannerLay(uw, uh) {
@@ -31926,10 +31943,13 @@ function hBannerLay(uw, uh) {
 }
 // the telling of a raid, once it is over: it stays a while, or until it is closed
 function hReportDraw(c, y, box) {
-  const Rp = TOWN.report; if (!Rp || Rp.t < 0 || UI.open || hMsgStage() !== 'card') return null; const uw = VS.uw, w = min(uw - 12, 232), x = round((uw - w) / 2), rows = [];   // (4.8: only when it has the screen: 68-messages.js)
+  const Rp = TOWN.report; if (!Rp || Rp.t < 0 || UI.open || hMsgStage() !== 'card') return null; const uw = VS.uw, w = min(uw - 12, 232), rows = []; let x = round((uw - w) / 2);   // (4.8: only when it has the screen: 68-messages.js)
   // (4.8: a line may carry a picture before it, and a button under it: 68-messages.js hTell. A row: words, colour, picture, indent, button)
   for (const [t, col, ic, bt] of Rp.lines) { wrapText(t, w - (ic ? 30 : 18)).forEach((l, i) => rows.push([l, col, i ? null : ic || null, ic ? 1 : 0, null])); if (bt) rows.push([null, col, null, ic ? 1 : 0, bt]); }
   const rh = r => r[4] ? 16 : 9, h = 21 + rows.reduce((n, r) => n + rh(r), 0) + 4, a = clamp(min(Rp.t / 20, (1300 - Rp.t) / 60), 0, 1); c.globalAlpha = a;
+  // (in the middle under the top bar where that is clear; else beside or under what stands there: the task, the map. With
+  // a building's card open and no place clear of it, it waits for that card to be closed: 68-messages.js hMsgTick)
+  { const at = hHudSpot(x, y, w, h, 1); if (at) [x, y] = at; else if (TOWN.sel && !TOWN.cmdv) { TOWN.repShut = 1; c.globalAlpha = 1; return null; } }
   hPlate(c, x, y, w, h, 'card', Rp.col); c.drawImage(Rp.ic || HUI_IC.sword, x + 6, y + 5); textS(c, Rp.title, x + 17, y + 6, Rp.col);
   if (box && !Rp.world) box(x, y, w, h);   // (the card's own ground first, under its buttons: a click on one of them is theirs. THIS WORLD takes none but on its x: a press on it is the land's, 83-holds.js)
   let ry = y + 20;
@@ -32019,7 +32039,7 @@ function hAskLay(uw, uh) {
   const bl = []; { let bx = 0, ln = 0; for (const o of A.opts) { const bw = textW(o[0]) + 16; if (bx && bx + bw > w - 20) { bx = 0; ln++; } bl.push([bx, ln, bw]); bx += bw + 5; } }
   // (8.10: two choices side by side, each with its name, its words and its own button under them)
   const cw = A.cols ? floor((w - 26) / 2) : 0, cl = A.cols ? A.cols.map(q => wrapText(q.text, cw)) : [], cn = cl.length ? max(...cl.map(l => l.length)) : 0, ch = A.cols ? cn * 9 + 33 : 0;
-  const M = TOWN.midX, nl = bl.length ? bl[bl.length - 1][1] + 1 : 1, h = 16 + rows.length * 9 + ch + 9 + nl * 19, x = M && M[1] - M[0] >= w ? round((M[0] + M[1] - w) / 2) : round((uw - w) / 2), y = max(40, round(uh * .36 - h / 2));
+  const M = TOWN.midX, nl = bl.length ? bl[bl.length - 1][1] + 1 : 1, h = 16 + rows.length * 9 + ch + 9 + nl * 19, x0 = M && M[1] - M[0] >= w ? round((M[0] + M[1] - w) / 2) : round((uw - w) / 2), y0 = max(40, round(uh * .36 - h / 2)), at = hHudSpot(x0, y0 - 6, w, h + 20, 1), x = at ? at[0] : x0, y = at ? at[1] + 6 : y0;   // (where it always stood, if that is clear of the task, the map and the rest; else the nearest place that is: hHudSpot)
   return { w, rows, bl, cw, cl, cn, nl, h, x, y, box: [x, y - 6, x + w, y + h + 14, 1] };   // (box: with its plaque over it and the line under it that says the day waits)
 }
 function hAskDraw(c, box) {
@@ -32049,6 +32069,19 @@ function hUnitTip(q) {
 }
 // a patch of the picture that takes presses meant for nothing: laid under the buttons drawn since index n
 function hUnder(n, x, y, w, h) { HITS_NEXT.splice(n, 0, { x, y, w, h, fn: () => { }, slot: false }); if (HTIP.f === HITS_NEXT) for (const q of HTIP.off) if (q.n >= n) q.n++; }
+// a clear place over the world for something w wide and h high that would stand at (x, y): there, if nothing of TOWN.off
+// (what stands over the world this frame: drawTownHud) is in its way; else the nearest place lower down that is clear,
+// under one of them, or (side) beside one of them. null: there is none on this screen. (parts: it is not one box but
+// several, each [dx, dy, w, h] from that corner, and only they are in anything's way: the big words' scroll and the lines
+// under it, which are narrower or wider than it. Without that the scroll moved for a task its lines only passed under)
+function hHudSpot(x, y, w, h, side, parts) {
+  const O = TOWN.off || [], g = HUD_GAP, uw = VS.uw, uh = VS.uh, P = parts || [[0, 0, w, h]], on = (a, b) => O.some(r => P.some(p => a + p[0] < r[0] + r[2] && a + p[0] + p[2] > r[0] && b + p[1] < r[1] + r[3] && b + p[1] + p[3] > r[1]));
+  if (!on(x, y)) return [x, y];
+  const ys = [y, ...O.flatMap(r => P.map(p => r[1] + r[3] + g - p[1]))].filter(b => b >= y && b + h <= uh - HUD_M).sort((a, b) => a - b);
+  const xs = [x, ...(side ? O.flatMap(r => [r[0] + r[2] + g, r[0] - g - w]) : [])].filter(a => a >= HUD_M && a + w <= uw - HUD_M).sort((a, b) => abs(a - x) - abs(b - x));
+  for (const b of ys) for (const a of xs) if (!on(a, b)) return [round(a), round(b)];
+  return null;
+}
 // where something w wide stands along the top of the screen: in the middle of it, or, where that would put it over the
 // column on the left (the task, the news), as far right as clears that (TOWN.midX: the room between the column and the map)
 function hTopMid(w) { const x = round((VS.uw - w) / 2), M = TOWN.midX, P = TOWN.midP; if (P) return round(clamp(x, P[0], max(P[0], P[1] - w))); return M && x < M[0] ? min(M[0], max(x, M[1] - w)) : x; }
@@ -32094,14 +32127,19 @@ const hPromptSub = N => N.tap ? ['tap: ' + N.tap, 0] : N.held ? ['hold: ' + N.ho
 
 // (9.10) while the town is open to friends (PLAY TOGETHER, and a message board has answered): its code, under the map by the
 // clock, for hosting goes on after the panel is shut. Green while a board answers, grey while none does (nobody new can
-// find the town then). A press opens PLAY TOGETHER, where STOP HOSTING is. Returns the height it took
+// find the town then). A press opens PLAY TOGETHER, where STOP HOSTING is. Returns the height it took of the map's column
+// (on a short phone the column ends among the thumbs' own buttons, and in a narrow window the code is wider than the
+// column and would reach into the task: there it stands in the nearest place clear of them and of everything else,
+// hHudSpot, and takes none of the column)
 function hOpenMark(c, uw, y, box) {
-  if (!(SIG.role === 'host' && SIG.code && SIG.mode === 'world' && COOP.gcode && (SIG.everOk || SIG.room))) return 0;
-  const on = sigReady(), s = 'OPEN TO FRIENDS: ' + COOP.gcode, w = textW(s) + 10, x = uw - 6 - w;
-  hPlate(c, x, y, w, 13, 'hud'); textS(c, s, x + 5, y + 3, on ? HUI.good : HUI.mute); box(x, y, w, 13);
+  TOWN.codeAt = null; if (!(SIG.role === 'host' && SIG.code && SIG.mode === 'world' && COOP.gcode && (SIG.everOk || SIG.room))) return 0;
+  const on = sigReady(), s = 'OPEN TO FRIENDS: ' + COOP.gcode, w = textW(s) + 10, y0 = y; let x = uw - 6 - w;
+  { const r = TOWN.sel && !TOWN.cmdv ? hCardRect(hCardHh(TOWN.sel)) : null; if (r && x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + 13 > r[1] - 5) return 17; }   // (an open card would cover it: it waits, its place in the column kept)
+  { const at = hHudSpot(x, y, w, 13) || hHudSpot(x, y, w, 13, 1); if (at) [x, y] = at; }   // (straight down before to one side)
+  hPlate(c, x, y, w, 13, 'hud'); textS(c, s, x + 5, y + 3, on ? HUI.good : HUI.mute); box(x, y, w, 13); if (TOWN.off) TOWN.off.push([x, y, w, 13]); TOWN.codeAt = [x, y, x + w, y + 13, 1];   // (codeAt: the news starts under it)
   hit(x, y, w, 13, () => { UI.open = 'coop'; COOP.err = ''; sfx('ui'); }, false, 'btn:open to friends');
   if (inR(x, y, w, 13)) TOWN.tip = [['OPEN TO FRIENDS', HUI.gold], [on ? 'anyone with the code ' + COOP.gcode + ' can join your town' : 'no message board answers just now: nobody new can find your town', on ? HUI.paper : HUI.bad], [(mobileDevice ? 'touch' : 'click') + ': PLAY TOGETHER, where hosting stops', HUI.mute]];
-  return 17;
+  return x === uw - 6 - w && y === y0 ? 17 : 0;
 }
 
 // ---------------- everything written over the world ----------------
@@ -32118,6 +32156,11 @@ function drawTownHud(c) {
   TOWN.need = TOWN.needN; TOWN.needN = null;   // (the price the pointer was over a frame ago: the top bar marks it)
   TOWN.bnr = null;   // (on a phone: the room the cards leave for the big words, measured below)
   TOWN.hudR = []; TOWN.goalLab = TOWN.goalTip = null;   // (8.14: every card and plate of this frame)
+  if (!TOWN.sel) TOWN.repShut = 0;   // (a card told may come up again: it had no room beside an open card, hReportDraw)
+  // (an open card stands clear of the rest where the screen has room for that: hCardRect. Where it has not, what the card
+  // would lie across waits until it is closed, whole, and is not left half covered: the squads, the task, the town by
+  // night, and at a desk your wounds)
+  const cardR = TOWN.sel && !cmd && !open ? hCardRect(hCardHh(TOWN.sel)) : null, under = (x, y, w, h) => !!cardR && x < cardR[0] + cardR[2] && x + w > cardR[0] && y < cardR[1] + cardR[3] && y + h > cardR[1] - 5;
   const box = (x, y, w, h) => { if (inR(x, y, w, h)) over = true; if (!open) hit(x, y, w, h, () => { }); TOWN.hudR.push([x, y, w, h]); };
   if (UI.open === 'wartable' || UI.open === 'travel') { TOWN.overUi = true; return; }
   hPlaceTick(); hBoxTick();   // (a building carried out of the ledger is put down where the button is let go; from above, a box round squads)
@@ -32128,45 +32171,69 @@ function drawTownHud(c) {
   // right: the map of what lies around, in its frame (a press on it: the map), unless it has been put away; by it the
   // settings and the manual. On a phone, the ways to see more under them
   const big = uw > 330, mw = big ? 104 : 70, mh = big ? 64 : 44, mx = uw - mw - HUD_M - 2, my = bh + HUD_M + 2, mapOn = hMapOn();
+  const r0 = TOWN.hudR.length;   // (the map's column begins here: what a banner, a card or a question keeps clear of, TOWN.off below)
   if (mapOn) { hPlate(c, mx - 2, my - 2, mw + 4, mh + 4, 'hud'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hMapToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh); }
-  const cy = hCalmCorner(c, mx, my, mw, mh, mapOn, box), dockB = mob ? hDockPhone(c, mx - 2, cy, mw + 4, box) : 0;
-  hOpenMark(c, uw, mob ? dockB + HUD_GAP : cy, box);   // (hosting: the code a friend joins with. Under it, a friend's card: 98-together.js)
+  const cy = hCalmCorner(c, mx, my, mw, mh, mapOn, box), dockB = mob ? hDockPhone(c, mx - 2, cy, mw + 4, box) : 0, rx = TOWN.hudR.slice(r0).reduce((m, r) => min(m, r[0]), mx - 3);   // (rx: where that column begins across. A phone's dock may be wider than the map)
   // left: (on a phone, yourself first: your wounds, the squads) and the task at hand, with QUEST POPUPS on
-  let ly = bh + HUD_M; const lx = mob ? max(HUD_M, touchBarRight() + 4) : HUD_M, gw = min(184, uw - mw - 18 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
+  const ly0 = max(bh + HUD_M, TOWN.place ? (TOWN.needB || 0) + 3 : 0); let ly = ly0;   // (a building in hand: under the marks of its price, 35-ledger.js)
+  const lx = mob ? max(HUD_M, touchBarRight() + 4) : HUD_M, gw = min(184, uw - mw - 18 - lx);   // (on a touch screen the pills stand down the left edge: this column starts after them)
   TOWN.midX = mob ? null : [lx + gw + 4, mx - 8];   // (8.10: the room between the task and the map, where a question stands when it fits: hAskLay)
-  if (mob) { ly += hVitals(c, lx, ly, box) + HUD_GAP; const rows = hStripRows(); if (rows) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; ly += hCallDraw(c, lx, ly, false, box); } }   // (4.4: under the squads, the wounded called to arms: 80-wounds.js)
+  if (mob) { ly += hVitals(c, lx, ly, box) + HUD_GAP; const rows = hStripRows(); if (rows && !under(lx, ly, hStripW(), 13 * rows)) { box(lx, ly, hStripW(), 13 * rows); ly += hArmyStrip(c, lx, ly) + 4; ly += hCallDraw(c, lx, ly, false, box); } }   // (4.4: under the squads, the wounded called to arms: 80-wounds.js)
   // (the plates of the top middle: a raid's count, a boss, a siege, a rift, the work ordered. On a phone held upright there is
-  // no middle between your wounds and the map: they stand under the squads, as wide as the column is)
+  // no middle between your wounds and the map: they stand under the squads, as wide as the column is. Nor is there one in a
+  // narrow window at a desk, between the task and the map: there they stand at the head of the column, over the task)
   const mids = (y, x0, x1) => { let q = y; q += hRaidHud(c, q); q += hBossBar(c, q, x0, x1); q += hSiegeHud(c, q, x0, x1) || hRiftHud(c, q); return q + hOrdersHud(c, q, x0, x1) - y; };
-  const nar = mob && mx - 8 - (lx + gw + 4) < 150; TOWN.midP = !mob ? null : nar ? [lx, mx - 8] : [lx + gw + 4, mx - 8]; if (nar) { const h = mids(ly, lx, mx - 8); if (h) TOWN.hudR.push([lx, ly, mx - 8 - lx, h]); ly += h; }
-  if (quests && !TOWN.place && gw > 90) { const gh = told(() => hQuestTrack(c, lx, ly, gw, box)); if (gh) ly += gh + HUD_GAP; }
+  const nar = mx - 8 - (lx + gw + 4) < 150; TOWN.midP = nar ? [lx, mx - 8] : mob ? [lx + gw + 4, mx - 8] : null; if (nar) { const h = mids(ly, lx, mx - 8); if (h) TOWN.hudR.push([lx, ly, mx - 8 - lx, h]); ly += h; }
+  if (quests && !TOWN.place && gw > 90 && !(cardR && under(lx, ly, gw, hQuestTrack(c, lx, ly, gw, box, 1)))) { const gh = told(() => hQuestTrack(c, lx, ly, gw, box)); if (gh) ly += gh + HUD_GAP; }
   if (quests) {   // (with QUEST POPUPS on, under the task: what the town does by night, a road open through the palisade. 91-builders.js, 7-raids.js)
-    const N = !cmd && !TOWN.place && gw > 90 ? hNightWords() : null; if (N) { const s = fitText(N[0], gw - 8), w = gw; hPlate(c, lx, ly, w, 12, 'hud'); drawText(c, s, lx + 4, ly + 3, '#b9c4f0'); box(lx, ly, w, 12); if (inR(lx, ly, w, 12)) TOWN.tip = [['THE TOWN BY NIGHT', HUI.gold, HUI_IC.moon], ...N[1].flatMap(l => wrapText(l, 200).map(q => [q, HUI.paper]))]; ly += 12 + HUD_GAP; }
-    const R = !cmd && !TOWN.place && gw > 90 ? hRoadOpenLine() : null; if (R) { const L = wrapText(R[0], gw - 8), w = gw, h = L.length * 9 + 3; hPlate(c, lx, ly, w, h, 'hud', '#e2483b'); L.forEach((l, i) => drawText(c, l, lx + 4, ly + 3 + i * 9, '#ffb0a6')); box(lx, ly, w, h); if (inR(lx, ly, w, h)) TOWN.tip = R[1].flatMap(([l, col], i) => i ? wrapText(l, 200).map(q => [q, col]) : [[l, col]]); ly += h + 4; }
+    const N = !cmd && !TOWN.place && gw > 90 && !under(lx, ly, gw, 12) ? hNightWords() : null; if (N) { const s = fitText(N[0], gw - 8), w = gw; hPlate(c, lx, ly, w, 12, 'hud'); drawText(c, s, lx + 4, ly + 3, '#b9c4f0'); box(lx, ly, w, 12); if (inR(lx, ly, w, 12)) TOWN.tip = [['THE TOWN BY NIGHT', HUI.gold, HUI_IC.moon], ...N[1].flatMap(l => wrapText(l, 200).map(q => [q, HUI.paper]))]; ly += 12 + HUD_GAP; }
+    const R = !cmd && !TOWN.place && gw > 90 && !under(lx, ly, gw, 12) ? hRoadOpenLine() : null; if (R) { const L = wrapText(R[0], gw - 8), w = gw, h = L.length * 9 + 3; hPlate(c, lx, ly, w, h, 'hud', '#e2483b'); L.forEach((l, i) => drawText(c, l, lx + 4, ly + 3 + i * 9, '#ffb0a6')); box(lx, ly, w, h); if (inR(lx, ly, w, h)) TOWN.tip = R[1].flatMap(([l, col], i) => i ? wrapText(l, 200).map(q => [q, col]) : [[l, col]]); ly += h + 4; }
   }
-  const tb = quests ? told(() => hToastDraw(c, lx, ly, gw)) : null; if (tb) { box(tb[0], tb[1], tb[2] - tb[0], tb[3] - tb[1]); ly += tb[3] - tb[1] + HUD_GAP; }   // (word of something done, one at a time: 68-messages.js)
-  let sayAt = null; if (quests && mob && G.sayCur && !G.dialog) { const sw = min(304, gw), sh = wrapText(G.sayCur.text, sw - 26).length * 9 + 10; sayAt = [lx, ly, sw]; ly += sh + 4; }   // (on a phone the fire's words stand in the column)
+  const lyS = ly;   // (the foot of what stays in the column: word of something done and the fire's words come and go under it)
+  // (on a phone held sideways the foot of the column is down among the thumbs' own buttons: word of something done, and
+  // the fire's words, stand in the middle then, under the plates there, where the middle is wide enough to read them in.
+  // thumbs: something so high at the column's foot would be under one. 60 is as tall as a toast gets)
+  const mroom = mx - 8 - (lx + gw + 4), thumbs = h => mob && mroom >= 120 && touchRects().some(q => q[0] < lx + gw && q[0] + q[2] > lx && q[1] < ly + h && q[1] + q[3] > ly), sayH = w => wrapText(G.sayCur.text, w - 26).length * 9 + 10, tMid = thumbs(60);
+  let tb = quests && !tMid ? told(() => hToastDraw(c, lx, ly, gw)) : null; if (tb) { box(tb[0], tb[1], tb[2] - tb[0], tb[3] - tb[1]); ly += tb[3] - tb[1] + HUD_GAP; }   // (word of something done, one at a time: 68-messages.js)
+  let sayAt = null, sMid = false; if (quests && mob && G.sayCur && !G.dialog && !cardR) { const sw = min(304, gw), sh = sayH(sw); sMid = thumbs(sh); if (!sMid) { sayAt = [lx, ly, sw]; ly += sh + 4; } }   // (on a phone the fire's words stand in the column)
+  // (what stands over the world this frame, for whatever comes after to keep clear of (hHudSpot): the map's column, the
+  // column on the left, the stack at the bottom left as it was last drawn, an open card, a phone's own buttons; then the
+  // plates of the top middle, and the code a friend joins with)
+  const off = TOWN.off = TOWN.hudR.slice(r0); if (ly - HUD_GAP > ly0) off.push([lx, ly0, max(gw, mob ? HUD_COLW : 0), ly - HUD_GAP - ly0]);
+  if (!mob && TOWN.leftTop) off.push([HUD_M, TOWN.leftTop, HUD_COLW, uh - TOWN.leftTop]); if (cardR) off.push([cardR[0], cardR[1] - 5, cardR[2], cardR[3] + 5]); for (const q of touchRects()) off.push(q);
+  TOWN.colB = [lyS - HUD_GAP, lx + max(gw, mob ? HUD_COLW : 0), max(cy - 5, dockB), rx];   // (the foot of each column and where it ends across: an open card stands under them where it can, hCardRect)
+  const o0 = off.length; hOpenMark(c, uw, mob ? dockB + HUD_GAP : cy, box);   // (hosting: the code a friend joins with. Under it, a friend's card: 98-together.js)
+  const coB = off.slice(o0).reduce((m, r) => r[0] + r[2] > rx ? max(m, r[1] + r[3]) : m, 0);   // (the foot of those, where they stand in the map's column: the big words on a phone go under it)
   // middle: a raid on its way, and whatever great thing is near (34-grimoire.js); with QUEST POPUPS on, the telling of the
   // last raid and the news. While a building is in hand, the buttons it needs (35-ledger.js hPlaceBtns)
   { const rh = nar ? 0 : mids(bh + HUD_M, lx + gw + 4, mx - 8);
     const rb = quests ? told(() => hReportDraw(c, bh + HUD_M + HUD_GAP + rh, box)) : null;   // (the telling of the last raid)
     TOWN.midBot = rh ? bh + HUD_M + rh : 0;
     if (rh && !mob) TOWN.hudR.push([lx + gw + 4, bh + HUD_M, mx - 8 - (lx + gw + 4), rh]);
+    if (rh) off.push([lx + gw + 4, bh + HUD_M, mx - 8 - (lx + gw + 4), rh - 4]);
+    if (quests && tMid) { const tw = min(gw, mx - 8 - (lx + gw + 4)), at = hHudSpot(lx + gw + 4, bh + HUD_M, tw, 60, 1) || [lx, lyS]; tb = told(() => hToastDraw(c, at[0], at[1], at[0] === lx ? gw : tw)); if (tb) { box(tb[0], tb[1], tb[2] - tb[0], tb[3] - tb[1]); off.push([tb[0], tb[1], tb[2] - tb[0], tb[3] - tb[1]]); } }
+    if (sMid) { const sw = min(304, gw, mroom), at = hHudSpot(lx + gw + 4, bh + HUD_M, sw, sayH(sw), 1); sayAt = at ? [at[0], at[1], sw] : [lx, ly, min(304, gw)]; }
     const ph = TOWN.place ? hPlaceBtns(c, uw, nar ? ly : max(bh + HUD_M + rh, (TOWN.needB || 0) + 3), box) : null;
-    if (mob) TOWN.bnr = { l: lx + gw + 4, r: mx - 8, x0: lx, lb: ly, rb: dockB, top: bh + HUD_M + rh };   // (7.3: the big words keep clear of the two columns: hBannerAt)
+    if (mob) TOWN.bnr = { l: lx + gw + 4, r: mx - 8, x0: lx, lb: ly, rb: max(dockB, coB), top: bh + HUD_M + rh };   // (7.3: the big words keep clear of the two columns: hBannerAt)
     if (quests) { const room = !hMsgEarly() || (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (tb ? 1 : 0) < BALANCE_CONFIG.msg.layers, ab = TOWN.ask && hMsgStage() === 'ask' ? hAskLay(uw, uh).box : null; HMSG.feedOn = room && TOWN.feed.some(f => f.t < hFeedLife(f)) ? 1 : 0;
-      if (room) told(() => hFeedDraw(c, lx + 3, ly + 2, max(gw - 6, 120), [hBannerBox(uw, uh), rb, ph, ab], (mob ? uh : TOWN.leftTop || uh) - 4)); }   // (the news, below a question and the rest, never under them. leftTop: the top of what stands at the bottom left, as last drawn)
+      if (room) told(() => hFeedDraw(c, lx + 3, ly + 2, max(gw - 6, 120), [hBannerBox(uw, uh), rb, ph, ab, TOWN.codeAt, cardR ? [cardR[0], cardR[1] - 5, cardR[0] + cardR[2], cardR[1] + cardR[3], 1] : null], (mob ? uh : TOWN.leftTop || uh) - 4)); }   // (the news, below a question and the rest, never under them. leftTop: the top of what stands at the bottom left, as last drawn)
     else HMSG.feedOn = 0; }
   // bottom left: yourself, and over your wounds the squads
-  if (!mob) { const vy = uh - HUD_M - 43; hVitals(c, HUD_M, vy, box); const rows = hStripRows(); let ty = vy; if (rows) { const sy = ty - 13 * rows - HUD_GAP; box(HUD_M, sy, hStripW(), 13 * rows); hArmyStrip(c, HUD_M, sy); ty = sy - (hCallDraw(c, HUD_M, sy - 2, true, box) ? 17 : 0); } TOWN.leftTop = ty; }
+  if (!mob) { const vy = uh - HUD_M - 43, rows = hStripRows(), sy = rows ? vy - 13 * rows - HUD_GAP : vy; let ty = sy;
+    if (!under(HUD_M, sy, HUD_COLW, uh - sy)) { TOWN.vitHid = 0; hVitals(c, HUD_M, vy, box); if (rows) { box(HUD_M, sy, hStripW(), 13 * rows); hArmyStrip(c, HUD_M, sy); ty = sy - (hCallDraw(c, HUD_M, sy - 2, true, box) ? 17 : 0); } }
+    // (they wait for a card that has their place: but not through a fight. A blow that lands while they wait shuts the
+    // card, and they are back. vitHid: the tick from which a blow counts)
+    else if (!TOWN.vitHid) TOWN.vitHid = HU.t + 1;
+    else if (HU.cmd && (HU.cmd.hurtT | 0) >= TOWN.vitHid) { TOWN.sel = null; TOWN.razeAsk = null; TOWN.vitHid = 0; }
+    TOWN.leftTop = ty; }
   // bottom middle: the orders (in the view from above), or the card of what is chosen. (foot: the lowest line clear of them)
   let foot = uh - HUD_M;
   if (cmd) { const n = HITS_NEXT.length, r = hCmdBar(c); hUnder(n, r[0], r[1], r[2], r[3]); if (inR(r[0], r[1], r[2], r[3])) over = true; foot = r[1] - 10; hBoxDraw(c); }
   else if (TOWN.sel) { hCard(c, box); const r = hCardRect(hCardHh(TOWN.sel)); if (!mob) foot = min(foot, r[1] - 9); }
   if (quests) told(() => hAskDraw(c, box)); else hAskDraw(c, box);   // (a question: one you asked for, or with QUEST POPUPS on, one that came. 7-raids.js hAsk)
   // with QUEST POPUPS on, what the fire says: a plate under a line of ember, the words coming as they are spoken
-  if (quests && G.sayCur && !G.dialog) {
-    const s = G.sayCur, w = sayAt ? sayAt[2] : min(304, uw - 30), lines = wrapText(s.text, w - 26), h = lines.length * 9 + 10, sx = sayAt ? sayAt[0] : max(round((uw - w) / 2), min(HUD_M + HUD_COLW + HUD_GAP, uw - w - HUD_M)), sy = sayAt ? sayAt[1] : foot - h; let left = floor(s.t / 1.4);   // (on a phone: in the column under the task, not over it)
+  if (quests && G.sayCur && !G.dialog && !(mob && cardR)) {
+    const s = G.sayCur, w = sayAt ? sayAt[2] : min(304, uw - 30), lines = wrapText(s.text, w - 26), h = lines.length * 9 + 10, sx = sayAt ? sayAt[0] : max(round((uw - w) / 2), min(HUD_M + HUD_COLW + HUD_GAP, uw - w - HUD_M)), sy = sayAt ? sayAt[1] : (sx < HUD_M + HUD_COLW + HUD_GAP ? min(foot, (TOWN.leftTop || uh) - HUD_GAP) : foot) - h; let left = floor(s.t / 1.4);   // (on a phone: in the column under the task, not over it. In a window too narrow for them to stand beside your wounds and the squads: over those)
     if (sayAt) box(sx, sy, w, h); else TOWN.hudR.push([sx, sy, w, h]);
     c.globalAlpha = clamp((s.text.length * 1.4 + 190 - s.t) / 30, 0, 1); hPlate(c, sx, sy, w, h, 'hud', HUI.ember); c.drawImage(HUI_IC.fire, sx + 5, sy + 5);
     lines.forEach((l, i) => { if (left <= 0) return; drawText(c, l.slice(0, left), sx + 17, sy + 6 + i * 9, '#fff1a8'); left -= l.length + 1; }); c.globalAlpha = 1;
@@ -32194,7 +32261,11 @@ function hLotTip(key, L) {
 const HCARD = { h: 116, ftab: 0, stab: 0 };
 function hCardRect(hh) {
   const uw = VS.uw, uh = VS.uh, w = min(uw - 12, 368), h = hh || HCARD.h, mob = mobileDevice, left = mob ? 0 : 172, x = uw - left - 8 >= w ? round(left + (uw - left - w) / 2) : round((uw - w) / 2);
-  return [x, mob ? max(44, round(uh * .5 - h / 2)) : min(uh - 27, TOWN.dockTop || uh) - h - 9, w, h];   // (on a computer: over the dock, in one row or in two: 35-ledger.js hDockDraw)
+  // (on a computer: at the foot of the screen. In a window too narrow for it to stand beside your wounds and the squads
+  // there, over them, where that leaves it clear of the task and the map: TOWN.colB, drawTownHud)
+  // (and a tall one in a low window, whose head would stand in the foot of the map's column: as much lower as clears it)
+  const C = TOWN.colB || [0, 0, 0, uw], top = max(x < C[1] ? C[0] : 0, x + w > C[3] ? C[2] : 0) + HUD_GAP + 5, low0 = min(uh - 27, TOWN.dockTop || uh) - h - 9, low = max(low0, min(top, uh - HUD_M - h)), up = (TOWN.leftTop || uh) - HUD_GAP - h;
+  return [x, mob ? max(44, min(max(round(uh * .5 - h / 2), top), uh - HUD_M - h)) : x < HUD_M + HUD_COLW + HUD_GAP && up < low && up >= top ? up : low, w, h];   // (on a phone: in the middle, or as much lower as clears your squads, the task and the map's column)
 }
 function hCard(c, box) {
   const S = HS, key = TOWN.sel; if (!key) return; const i = hKeyI(key), far = abs(i) > hReach(), [x, y, w, h] = hCardRect(hCardHh(key)), L = S.lots[key];   // (the barracks' is taller: 81-muster.js)
@@ -36206,7 +36277,7 @@ function hTipUnder() {
 const hTipNextRow = (E, q) => q.y >= E.y + E.h - 2 && q.y < E.y + E.h + max(E.h, 16) + BALANCE_CONFIG.readable.tipGap;
 function hTipPlace(w, h, U) {
   const T = BALANCE_CONFIG.readable, uw = VS.uw, uh = VS.uh, mx = mouse.ux, my = mouse.uy, g = T.tipGap, B0 = TOWN.tipBox, B = B0 && mx >= B0.x && mx < B0.x + B0.w && my >= B0.y && my < B0.y + B0.h ? B0 : null, { E, R } = U || hTipUnder();   // (the panel counts only for a tip of something in it)
-  const at = (x, y) => [clamp(round(x), 2, round(uw - w - 3)), clamp(round(y), 2, round(uh - h - 3))]; if (TOWN.tipFix) return at(TOWN.tipFix[0] - w / 2, TOWN.tipFix[1]);
+  const at = (x, y) => [clamp(round(x), 2, round(uw - w - 3)), clamp(round(y), 2, round(uh - h - 3))]; if (TOWN.tipFix) { const p = at(TOWN.tipFix[0] - w / 2, TOWN.tipFix[1]), q = hHudSpot(p[0], p[1], w, h); return q ? at(q[0], q[1]) : p; }   // (the words under a building in hand: in a narrow window they would run on over the map, and stand under it instead. 8-panels.js)
   const P = [at(mx + 12, my + 12), at(mx - 12 - w, my + 12), at(mx + 12, my - 12 - h), at(mx - 12 - w, my - 12 - h)];
   if (B) { const ax = E ? E.x : mx - w / 2; P.push(at(ax, B.y + B.h - h - 4), at(ax, B.y + B.h + g), at(ax, B.y - h - g), at(B.x - w - g, my - h / 2), at(B.x + B.w + g, my - h / 2)); }
   if (E) P.push(at(E.x, E.y + E.h + g), at(E.x, E.y - h - g), at(E.x + E.w + g, E.y), at(E.x - w - g, E.y));
@@ -41139,13 +41210,13 @@ function hCmdBtn(c, x, y, box) {
 // comes up under the pointer)
 // (a sentence that goes on from 'also: ' begins small, but for a name and what stands in capitals)
 const hUncap = s => s.startsWith(HTOWN_N) || /^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
-function hQuestTrack(c, x, y, w, box) {
+function hQuestTrack(c, x, y, w, box, dry) {
   const g = hGoal(); if (!g) return 0; const brown = '#6e4e30', kl = !mobileDevice ? (w >= 150 ? hKeyLetter('quests') + ' quests' : hKeyLetter('quests')) : '', kw = kl ? textW(kl) + 8 : 0;
   // (2.4, 6.3: a goal's name and its hint are never cut: as many lines as they take. Then the bar with one counter a thing it
   // asks for, and, once the first minutes are past, the next thing worth doing: whole, where it fits in alsoMost lines, or not at all)
   const tl = wrapText(g.t, w - 24 - kw), hint = hGoalHint(g) ? wrapText(hSentence(hGoalHint(g)), w - 24) : [], A = !hMsgEarly() ? hAdvice().filter(a => a.id !== 'goal') : [], rl = hRiftCardLine(), al = rl ? wrapText(rl, w - 24) : A.length ? wrapText('also: ' + hUncap(A[0].t), w - 24) : [], also = al.length <= BALANCE_CONFIG.readable.alsoMost + (rl ? 1 : 0) ? al : [];   // (9.1: an open rift's line comes first: 84-rifts.js)
-  const h = 5 + tl.length * 10 + hint.length * 9 + hGoalBarsH(g, w - 26) + also.length * 9 + 3; box(x, y, w, h);
-  hPlate(c, x, y, w, h, 'parch'); hSeal(c, x + 9, y + 10, 6, HUI_IC.star); let ly = y + 5; tl.forEach(l => { drawText(c, l, x + 19, ly, HUI.inkP); ly += 10; });
+  const h = 5 + tl.length * 10 + hint.length * 9 + hGoalBarsH(g, w - 26) + also.length * 9 + 3; if (dry) return h;   // (dry: how high it would stand, and nothing drawn. 8-panels.js)
+  box(x, y, w, h); hPlate(c, x, y, w, h, 'parch'); hSeal(c, x + 9, y + 10, 6, HUI_IC.star); let ly = y + 5; tl.forEach(l => { drawText(c, l, x + 19, ly, HUI.inkP); ly += 10; });
   if (kl) { const kx = x + w - kw + 2; c.fillStyle = 'rgba(74,48,26,.2)'; c.fillRect(kx - 2, y + 4, kw - 4, 9); drawText(c, kl, kx, y + 5, brown); }
   hint.forEach(l => { drawText(c, l, x + 19, ly, g.lock || g.noroom ? '#8f2f36' : brown); ly += 9; });
   ly = hGoalBarsDraw(c, x + 19, ly, w - 26, g, brown, HUI.pa[2]);   // (5.18: a bar to each thing it counts, its own counter beside it, never going back: 93-goals.js)
@@ -48959,7 +49030,7 @@ function hRivalRest(r) {
 // blood moon coming, or up, has the strip first (85-moon.js hMoonHud)
 function hQuietHud(c, y) {
   const S = HS; if (!S || S.raid) return 0; const mh = hMoonHud(c, y); if (mh) return mh;
-  if (!S.lit || !hModeK('raids')) return 0; const why = hRaidWhy(); if (!why) return 0; const W = HQUIET_W[why], M = TOWN.midX, room = M ? M[1] - M[0] : VS.uw, full = 'RAIDS: ' + W[0].toUpperCase(), s = [full, full.split(':').slice(0, 2).join(':'), 'RAIDS: QUIET'].find(t => textW(t) + 24 <= room) || 'RAIDS: QUIET', w = textW(s) + 16, x = hTopMid(w + 8) + 4;   // (said shorter where the room between the task and the map is narrow: the rest is on its tip)   // (in the middle, or clear of the task at hand on a narrow screen: 8-panels.js)
+  if (!S.lit || !hModeK('raids')) return 0; const why = hRaidWhy(); if (!why) return 0; const W = HQUIET_W[why], M = TOWN.midP || TOWN.midX, room = M ? M[1] - M[0] : VS.uw, full = 'RAIDS: ' + W[0].toUpperCase(), s = [full, full.split(':').slice(0, 2).join(':'), 'RAIDS: QUIET'].find(t => textW(t) + 24 <= room) || 'RAIDS: QUIET', w = textW(s) + 16, x = hTopMid(w + 8) + 4;   // (said shorter where the room between the task and the map is narrow: the rest is on its tip)   // (in the middle, or clear of the task at hand on a narrow screen: 8-panels.js)
   hPlate(c, x - 4, y, w + 8, 13, 'hud', '#8b8fa3'); textC(c, s, x + w / 2, y + 3, '#c9c5d8', 1, textS); if (inR(x, y, w, 13)) TOWN.tip = [['RAIDS: QUIET', '#c9c5d8'], [W[1], HUI.paper]]; return 16;
 }
 // the realm takes note: after a second sack, a House you are sworn to sends soldiers, or a cart, with a word why
@@ -50535,7 +50606,8 @@ function hCricket(f, n) { for (let i = 0; i < n; i++) hChirp(f, f * .99, .025, .
 //  The rules, their numbers in BALANCE_CONFIG.msg:
 //    - in a town's first minutes no more than `layers` layers of words stand at once: the banner, the fire's words,
 //      a toast, the news. The news gives way first, then a toast waits, then the fire's words wait
-//    - no banner starts over a building in hand, or while a question waits (one marked now: 1, a horn on the road, does not wait)
+//    - no banner starts over a building in hand, or while a question waits, or over an open card where the screen has no
+//      room for both (one marked now: 1, a horn on the road, does not wait)
 //    - no toast starts, or goes on, while a foe is near; one whose turn comes late (stale) is dropped: the chronicle has it
 //    - (5.10) a toast of something as it happens (o.now: the council has learned a thing) goes ahead of the rest and is
 //      dropped if it cannot start within `now`, whatever holds it: never told late. The feed had it at once
@@ -50579,17 +50651,28 @@ function hMsgLayers() { return (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (
 // is there room for a channel to come up: in the first minutes, only while fewer than `layers` of the others stand
 // (the news is not counted against anyone: it is what gives way)
 function hMsgRoomFor(ch) {
-  if (hMsgDown()) return false;   // (the warden down: the fire's words and the toasts wait. 3.5)
+  if (hMsgDown() || hMsgCardUp(ch)) return false;   // (the warden down: the fire's words and the toasts wait. 3.5; and so with a card open that has their place)
+  if (hMsgTight() && (ch === 'say' ? HMSG.toastOn : ch === 'toast' && G.sayCur)) return false;
   if (!hMsgEarly()) return true; let n = 0;
   if (ch !== 'banner' && hMsgBannerUp()) n++; if (ch !== 'say' && G.sayCur) n++; if (ch !== 'toast' && HMSG.toastOn) n++;
   return n < hMsgCfg().layers;
 }
+// a window at a desk both narrow and low: the fire's words stand over your wounds and the squads there (8-panels.js), word
+// of a thing done under the task, and between the two there is not the room for both (110: a toast, three lines of the
+// fire's, and the gaps). The one waits for the other
+const hMsgTight = () => !mobileDevice && VS.uw - 304 - HUD_M < HUD_M + HUD_COLW + HUD_GAP && !!TOWN.colB && (TOWN.leftTop || VS.uh) - TOWN.colB[0] < 110;
+// a phone with a building's card open: the card has the screen, and the column the fire's words and the toasts stand in
+// is under it or beside it with no room to spare. They wait until it is closed (one being said begins again). At a desk
+// the toasts alone wait, and only in a window so low that the card comes up to the foot of their column (TOWN.colB,
+// 8-panels.js: 60 is as tall as a toast gets)
+const hMsgCardUp = ch => { if (!TOWN.sel || TOWN.cmdv || UI.open) return false; if (mobileDevice) return true; if (ch !== 'toast' || !TOWN.colB) return false;
+  const r = hCardRect(hCardHh(TOWN.sel)); return r[0] < TOWN.colB[1] && r[1] - 5 < TOWN.colB[0] + HUD_GAP + 60; };
 // the warden is down, or being carried: nothing else is said over the world until they are up (3.5)
 const hMsgDown = () => HWD.fall > 0 || !!(HU.cmd && HU.cmd.st === 'down');
 // nothing of the warden's own is happening that words would spoil: not down, no foe near
 const hMsgCalm = () => !HWD.danger && !(HWD.fall > 0) && !(HU.cmd && HU.cmd.st === 'down');
 // a banner not yet shown waits while a building is in hand or a question is up (unless it cannot wait)
-const hMsgBannerHold = B => (!!TOWN.place || !!TOWN.ask) && !(B && B.now);
+const hMsgBannerHold = B => (!!TOWN.place || !!TOWN.ask || hBannerShut(B)) && !(B && B.now);   // (or over an open card it has no room beside: 8-panels.js)
 // the dock has gained a button: its names are kept a while even where they are cramped (35-ledger.js)
 const hMsgDockChanged = () => { HMSG.dockT = G.time; };
 const hMsgDockNames = () => G.time - HMSG.dockT < hMsgCfg().dockNames;
@@ -50659,13 +50742,14 @@ function hMsgTick() {
   if (B && B.t <= 0 && hMsgBannerHold(B)) B.t = -C.gap - 1;
   // (4.8) a banner already up when a question comes steps aside for it, and comes again from its start after (8.14: and
   // when a building is taken in hand, since nothing is proclaimed over one: it comes again once it is put down)
-  if (B && B.t > 0 && (TOWN.ask || TOWN.place) && !B.now) B.t = -C.gap - 1;
+  if (B && B.t > 0 && (TOWN.ask || TOWN.place || hBannerShut(B)) && !B.now) B.t = -C.gap - 1;
   // (4.8) the card: it waits (held at -2: hearthTick's count brings it to -1, never to 0) while a banner is up or about
   // to be, or a question is up; one up steps aside for them and comes again after. A banner that has stood bannerMin
-  // gives way to a card waiting behind it: it fades. A card marked stay stands until it is closed
+  // gives way to a card waiting behind it: it fades. A card marked stay stands until it is closed. One with no room
+  // beside an open building's card (TOWN.repShut: 8-panels.js hReportDraw) waits for that to be closed
   const Rp = TOWN.report;
   if (Rp) {
-    if ((B || TOWN.ask) && Rp.t >= -1) { Rp.t = -2; if (B && !TOWN.ask && !B.now && B.t >= C.bannerMin && B.t < 200) B.t = 200; }
+    if ((B || TOWN.ask || TOWN.repShut) && Rp.t >= -1) { Rp.t = -2; if (B && !TOWN.ask && !B.now && B.t >= C.bannerMin && B.t < 200) B.t = 200; }
     if (Rp.stay && Rp.t > C.stay) Rp.t = C.stay;
   }
   // the warden down: YOU ARE DOWN is the one thing said over the world. A banner already up is taken down, to come again
@@ -50678,6 +50762,7 @@ function hMsgTick() {
     else if (hMsgRoomFor('say')) { G.says.shift(); G.sayCur = { text: s.text, who: s.who, t: 0, ok: s.ok }; }
   }
   if (G.sayCur && G.sayCur.ok && !G.sayCur.ok()) G.sayCur = null;
+  if (G.sayCur && hMsgCardUp()) G.sayCur.t = 0;
   // the toasts: the stale ones dropped, the first shown when it is calm and there is room, by the game's clock. (4.8)
   // While a banner, a card or a question is up or waiting, they wait (one being shown, too). (6.1) Nothing holds a
   // toast's stale clock: it is told within `stale` of when it happened (`now`, for one of something as it happens:
@@ -50686,7 +50771,7 @@ function hMsgTick() {
   for (let i = T.length - 1; i >= 0; i--) if (T[i].ok && !T[i].ok()) T.splice(i, 1);   // (8.10: word of something no longer so is never said, nor finished)
   while (T.length && T[0].t === 0 && !T[0].keep && G.time - T[0].at > (T[0].now ? C.now : C.stale)) T.shift();
   for (let i = T.length - 1; i > 0; i--) if (!T[i].keep && G.time - T[i].at > (T[i].now ? C.now : C.stale)) T.splice(i, 1);
-  if (T.length) { const q = T[0], go = !busy && hMsgCalm() && !UI.open && (q.t > 0 || hMsgRoomFor('toast'));
+  if (T.length) { const q = T[0], go = !busy && hMsgCalm() && !UI.open && !hMsgCardUp('toast') && (q.t > 0 || hMsgRoomFor('toast'));
     if (go) { q.t++; if (q.t > C.toast) T.shift(); else HMSG.toastOn = 1; }
     else if (q.t > 0 && !q.keep && (q.cut = (q.cut | 0) + 1) > C.stale) T.shift(); }
   // (4.8) a region's name (15-warden.js marks it reg) gives way to a banner of something done: one waiting behind such a
@@ -57488,15 +57573,32 @@ hOverDraw = function (c, al, x0, x1, y0, y1) {
 };
 // under the corner map: who is with you (their life, where they are, GIVE and CALL), and the card that hands things over
 const hOpenMark0 = hOpenMark;
-hOpenMark = function (c, uw, y, box) { const h = hOpenMark0(c, uw, y, box); HCO.hudY = y + h + (h ? HUD_GAP : 0); return h; };
+// (where their plates stand is settled at once, HCO.spots, so that a card, a question or the big words, placed before the
+// plates are drawn, keep clear of them: 8-panels.js hHudSpot. In the map's column, under the code. On a short phone that
+// column runs in among the thumbs' own buttons, and in a narrow window something may stand in it: a plate that would be
+// under one of those stands in the nearest place clear of it all, and the column goes on from there. One that an open
+// card would cover waits until the card is closed: null)
+hOpenMark = function (c, uw, y, box) {
+  const h = hOpenMark0(c, uw, y, box), A = TOWN.codeAt; HCO.hudY = h ? y + h + HUD_GAP : A && A[2] > uw - 120 ? max(y, A[3] + HUD_GAP) : y; HCO.spots = null;   // (under the code: where it always stood, its 17 and the gap; or wherever else in this column it found room)
+  if (!TOWN.off || !hCoOn() || TOWN.cmdv || G.dialog || !HU.cmd) return h;
+  const pw = (uw > 330 ? 104 : 70) + 4, card = TOWN.sel ? hCardRect(hCardHh(TOWN.sel)) : null; let px = uw - pw - HUD_M, py = HCO.hudY + (G.savedNote ? 14 : 0); HCO.spots = [];
+  for (const w of hCoWardens()) { const ph = w.u.st === 'down' ? 42 : 31;
+    if (card && px < card[0] + card[2] && px + pw > card[0] && py < card[1] + card[3] && py + ph > card[1] - 5) HCO.spots.push(null);
+    else { const at = hHudSpot(px, py, pw, ph) || hHudSpot(px, py, pw, ph, 1); if (at) [px, py] = at; HCO.spots.push([px, py]); TOWN.off.push([px, py, pw, ph]); }
+    py += ph + HUD_GAP; }
+  return h;
+};
 const drawTownHud0 = drawTownHud;
 drawTownHud = function (c) {
   HCO.hudY = 0; drawTownHud0(c); if (!hCoOn() || UI.open || TOWN.cmdv || G.dialog || !HU.cmd || !HCO.hudY) return;
-  const W = hCoWardens(), uw = VS.uw, uh = VS.uh, big = uw > 330, pw = (big ? 104 : 70) + 4, px = uw - pw - HUD_M, watch = hCoWatches(); let y = HCO.hudY + (G.savedNote ? 14 : 0), tip = null;
+  const W = hCoWardens(), uw = VS.uw, uh = VS.uh, big = uw > 330, pw = (big ? 104 : 70) + 4, watch = hCoWatches(); let y = HCO.hudY + (G.savedNote ? 14 : 0), tip = null;
   const own = (x, y, w, h) => { hit(x, y, w, h, () => { }); if (TOWN.hudR) TOWN.hudR.push([x, y, w, h]); if (inR(x, y, w, h)) TOWN.overUi = true; };
+  let px = uw - pw - HUD_M, wi = 0;
   for (const w of W) {
     // (their name, their life, GIVE and CALL; where they are is the arrow's to say, and the tip's. A line more only when they are down)
-    const u = w.u, down = u.st === 'down', h = down ? 42 : 31; hPlate(c, px, y, pw, h, 'hud', down ? '#e2483b' : undefined); own(px, y, pw, h);
+    const u = w.u, down = u.st === 'down', h = down ? 42 : 31;
+    { const at = HCO.spots && HCO.spots[wi++]; if (HCO.spots && !at) { y += h + HUD_GAP; continue; } if (at) [px, y] = at; }   // (where it was settled it would stand, or waiting for an open card: hOpenMark above)
+    hPlate(c, px, y, pw, h, 'hud', down ? '#e2483b' : undefined); own(px, y, pw, h);
     textS(c, fitText(w.n + (w.id === 'h' ? ' (host)' : ''), pw - 8), px + 4, y + 3, down ? '#ff9a8a' : HUI.gold); bar(c, px + 4, y + 13, pw - 8, 3, clamp(u.hp / (u.maxhp || 100), 0, 1), '#e2483b', '#8f2233');
     if (down) textS(c, fitText('DOWN: go to them', pw - 8), px + 4, y + 19, '#ff6b6b');
     const bw = (pw - 8 - HUD_GAP) >> 1, by = y + h - 14; hBtn(c, px + 4, by, bw, 11, 'GIVE', () => { HCO.give = HCO.give && HCO.give.to === w.id ? null : { to: w.id }; sfx('ui'); }, { on: !!(HCO.give && HCO.give.to === w.id), off: watch, flat: 1 });

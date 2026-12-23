@@ -6,7 +6,8 @@
 //  The rules, their numbers in BALANCE_CONFIG.msg:
 //    - in a town's first minutes no more than `layers` layers of words stand at once: the banner, the fire's words,
 //      a toast, the news. The news gives way first, then a toast waits, then the fire's words wait
-//    - no banner starts over a building in hand, or while a question waits (one marked now: 1, a horn on the road, does not wait)
+//    - no banner starts over a building in hand, or while a question waits, or over an open card where the screen has no
+//      room for both (one marked now: 1, a horn on the road, does not wait)
 //    - no toast starts, or goes on, while a foe is near; one whose turn comes late (stale) is dropped: the chronicle has it
 //    - (5.10) a toast of something as it happens (o.now: the council has learned a thing) goes ahead of the rest and is
 //      dropped if it cannot start within `now`, whatever holds it: never told late. The feed had it at once
@@ -50,17 +51,28 @@ function hMsgLayers() { return (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (
 // is there room for a channel to come up: in the first minutes, only while fewer than `layers` of the others stand
 // (the news is not counted against anyone: it is what gives way)
 function hMsgRoomFor(ch) {
-  if (hMsgDown()) return false;   // (the warden down: the fire's words and the toasts wait. 3.5)
+  if (hMsgDown() || hMsgCardUp(ch)) return false;   // (the warden down: the fire's words and the toasts wait. 3.5; and so with a card open that has their place)
+  if (hMsgTight() && (ch === 'say' ? HMSG.toastOn : ch === 'toast' && G.sayCur)) return false;
   if (!hMsgEarly()) return true; let n = 0;
   if (ch !== 'banner' && hMsgBannerUp()) n++; if (ch !== 'say' && G.sayCur) n++; if (ch !== 'toast' && HMSG.toastOn) n++;
   return n < hMsgCfg().layers;
 }
+// a window at a desk both narrow and low: the fire's words stand over your wounds and the squads there (8-panels.js), word
+// of a thing done under the task, and between the two there is not the room for both (110: a toast, three lines of the
+// fire's, and the gaps). The one waits for the other
+const hMsgTight = () => !mobileDevice && VS.uw - 304 - HUD_M < HUD_M + HUD_COLW + HUD_GAP && !!TOWN.colB && (TOWN.leftTop || VS.uh) - TOWN.colB[0] < 110;
+// a phone with a building's card open: the card has the screen, and the column the fire's words and the toasts stand in
+// is under it or beside it with no room to spare. They wait until it is closed (one being said begins again). At a desk
+// the toasts alone wait, and only in a window so low that the card comes up to the foot of their column (TOWN.colB,
+// 8-panels.js: 60 is as tall as a toast gets)
+const hMsgCardUp = ch => { if (!TOWN.sel || TOWN.cmdv || UI.open) return false; if (mobileDevice) return true; if (ch !== 'toast' || !TOWN.colB) return false;
+  const r = hCardRect(hCardHh(TOWN.sel)); return r[0] < TOWN.colB[1] && r[1] - 5 < TOWN.colB[0] + HUD_GAP + 60; };
 // the warden is down, or being carried: nothing else is said over the world until they are up (3.5)
 const hMsgDown = () => HWD.fall > 0 || !!(HU.cmd && HU.cmd.st === 'down');
 // nothing of the warden's own is happening that words would spoil: not down, no foe near
 const hMsgCalm = () => !HWD.danger && !(HWD.fall > 0) && !(HU.cmd && HU.cmd.st === 'down');
 // a banner not yet shown waits while a building is in hand or a question is up (unless it cannot wait)
-const hMsgBannerHold = B => (!!TOWN.place || !!TOWN.ask) && !(B && B.now);
+const hMsgBannerHold = B => (!!TOWN.place || !!TOWN.ask || hBannerShut(B)) && !(B && B.now);   // (or over an open card it has no room beside: 8-panels.js)
 // the dock has gained a button: its names are kept a while even where they are cramped (35-ledger.js)
 const hMsgDockChanged = () => { HMSG.dockT = G.time; };
 const hMsgDockNames = () => G.time - HMSG.dockT < hMsgCfg().dockNames;
@@ -130,13 +142,14 @@ function hMsgTick() {
   if (B && B.t <= 0 && hMsgBannerHold(B)) B.t = -C.gap - 1;
   // (4.8) a banner already up when a question comes steps aside for it, and comes again from its start after (8.14: and
   // when a building is taken in hand, since nothing is proclaimed over one: it comes again once it is put down)
-  if (B && B.t > 0 && (TOWN.ask || TOWN.place) && !B.now) B.t = -C.gap - 1;
+  if (B && B.t > 0 && (TOWN.ask || TOWN.place || hBannerShut(B)) && !B.now) B.t = -C.gap - 1;
   // (4.8) the card: it waits (held at -2: hearthTick's count brings it to -1, never to 0) while a banner is up or about
   // to be, or a question is up; one up steps aside for them and comes again after. A banner that has stood bannerMin
-  // gives way to a card waiting behind it: it fades. A card marked stay stands until it is closed
+  // gives way to a card waiting behind it: it fades. A card marked stay stands until it is closed. One with no room
+  // beside an open building's card (TOWN.repShut: 8-panels.js hReportDraw) waits for that to be closed
   const Rp = TOWN.report;
   if (Rp) {
-    if ((B || TOWN.ask) && Rp.t >= -1) { Rp.t = -2; if (B && !TOWN.ask && !B.now && B.t >= C.bannerMin && B.t < 200) B.t = 200; }
+    if ((B || TOWN.ask || TOWN.repShut) && Rp.t >= -1) { Rp.t = -2; if (B && !TOWN.ask && !B.now && B.t >= C.bannerMin && B.t < 200) B.t = 200; }
     if (Rp.stay && Rp.t > C.stay) Rp.t = C.stay;
   }
   // the warden down: YOU ARE DOWN is the one thing said over the world. A banner already up is taken down, to come again
@@ -149,6 +162,7 @@ function hMsgTick() {
     else if (hMsgRoomFor('say')) { G.says.shift(); G.sayCur = { text: s.text, who: s.who, t: 0, ok: s.ok }; }
   }
   if (G.sayCur && G.sayCur.ok && !G.sayCur.ok()) G.sayCur = null;
+  if (G.sayCur && hMsgCardUp()) G.sayCur.t = 0;
   // the toasts: the stale ones dropped, the first shown when it is calm and there is room, by the game's clock. (4.8)
   // While a banner, a card or a question is up or waiting, they wait (one being shown, too). (6.1) Nothing holds a
   // toast's stale clock: it is told within `stale` of when it happened (`now`, for one of something as it happens:
@@ -157,7 +171,7 @@ function hMsgTick() {
   for (let i = T.length - 1; i >= 0; i--) if (T[i].ok && !T[i].ok()) T.splice(i, 1);   // (8.10: word of something no longer so is never said, nor finished)
   while (T.length && T[0].t === 0 && !T[0].keep && G.time - T[0].at > (T[0].now ? C.now : C.stale)) T.shift();
   for (let i = T.length - 1; i > 0; i--) if (!T[i].keep && G.time - T[i].at > (T[i].now ? C.now : C.stale)) T.splice(i, 1);
-  if (T.length) { const q = T[0], go = !busy && hMsgCalm() && !UI.open && (q.t > 0 || hMsgRoomFor('toast'));
+  if (T.length) { const q = T[0], go = !busy && hMsgCalm() && !UI.open && !hMsgCardUp('toast') && (q.t > 0 || hMsgRoomFor('toast'));
     if (go) { q.t++; if (q.t > C.toast) T.shift(); else HMSG.toastOn = 1; }
     else if (q.t > 0 && !q.keep && (q.cut = (q.cut | 0) + 1) > C.stale) T.shift(); }
   // (4.8) a region's name (15-warden.js marks it reg) gives way to a banner of something done: one waiting behind such a

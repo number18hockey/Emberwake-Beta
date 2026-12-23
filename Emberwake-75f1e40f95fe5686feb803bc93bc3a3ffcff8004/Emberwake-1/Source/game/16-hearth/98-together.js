@@ -697,15 +697,32 @@ hOverDraw = function (c, al, x0, x1, y0, y1) {
 };
 // under the corner map: who is with you (their life, where they are, GIVE and CALL), and the card that hands things over
 const hOpenMark0 = hOpenMark;
-hOpenMark = function (c, uw, y, box) { const h = hOpenMark0(c, uw, y, box); HCO.hudY = y + h + (h ? HUD_GAP : 0); return h; };
+// (where their plates stand is settled at once, HCO.spots, so that a card, a question or the big words, placed before the
+// plates are drawn, keep clear of them: 8-panels.js hHudSpot. In the map's column, under the code. On a short phone that
+// column runs in among the thumbs' own buttons, and in a narrow window something may stand in it: a plate that would be
+// under one of those stands in the nearest place clear of it all, and the column goes on from there. One that an open
+// card would cover waits until the card is closed: null)
+hOpenMark = function (c, uw, y, box) {
+  const h = hOpenMark0(c, uw, y, box), A = TOWN.codeAt; HCO.hudY = h ? y + h + HUD_GAP : A && A[2] > uw - 120 ? max(y, A[3] + HUD_GAP) : y; HCO.spots = null;   // (under the code: where it always stood, its 17 and the gap; or wherever else in this column it found room)
+  if (!TOWN.off || !hCoOn() || TOWN.cmdv || G.dialog || !HU.cmd) return h;
+  const pw = (uw > 330 ? 104 : 70) + 4, card = TOWN.sel ? hCardRect(hCardHh(TOWN.sel)) : null; let px = uw - pw - HUD_M, py = HCO.hudY + (G.savedNote ? 14 : 0); HCO.spots = [];
+  for (const w of hCoWardens()) { const ph = w.u.st === 'down' ? 42 : 31;
+    if (card && px < card[0] + card[2] && px + pw > card[0] && py < card[1] + card[3] && py + ph > card[1] - 5) HCO.spots.push(null);
+    else { const at = hHudSpot(px, py, pw, ph) || hHudSpot(px, py, pw, ph, 1); if (at) [px, py] = at; HCO.spots.push([px, py]); TOWN.off.push([px, py, pw, ph]); }
+    py += ph + HUD_GAP; }
+  return h;
+};
 const drawTownHud0 = drawTownHud;
 drawTownHud = function (c) {
   HCO.hudY = 0; drawTownHud0(c); if (!hCoOn() || UI.open || TOWN.cmdv || G.dialog || !HU.cmd || !HCO.hudY) return;
-  const W = hCoWardens(), uw = VS.uw, uh = VS.uh, big = uw > 330, pw = (big ? 104 : 70) + 4, px = uw - pw - HUD_M, watch = hCoWatches(); let y = HCO.hudY + (G.savedNote ? 14 : 0), tip = null;
+  const W = hCoWardens(), uw = VS.uw, uh = VS.uh, big = uw > 330, pw = (big ? 104 : 70) + 4, watch = hCoWatches(); let y = HCO.hudY + (G.savedNote ? 14 : 0), tip = null;
   const own = (x, y, w, h) => { hit(x, y, w, h, () => { }); if (TOWN.hudR) TOWN.hudR.push([x, y, w, h]); if (inR(x, y, w, h)) TOWN.overUi = true; };
+  let px = uw - pw - HUD_M, wi = 0;
   for (const w of W) {
     // (their name, their life, GIVE and CALL; where they are is the arrow's to say, and the tip's. A line more only when they are down)
-    const u = w.u, down = u.st === 'down', h = down ? 42 : 31; hPlate(c, px, y, pw, h, 'hud', down ? '#e2483b' : undefined); own(px, y, pw, h);
+    const u = w.u, down = u.st === 'down', h = down ? 42 : 31;
+    { const at = HCO.spots && HCO.spots[wi++]; if (HCO.spots && !at) { y += h + HUD_GAP; continue; } if (at) [px, y] = at; }   // (where it was settled it would stand, or waiting for an open card: hOpenMark above)
+    hPlate(c, px, y, pw, h, 'hud', down ? '#e2483b' : undefined); own(px, y, pw, h);
     textS(c, fitText(w.n + (w.id === 'h' ? ' (host)' : ''), pw - 8), px + 4, y + 3, down ? '#ff9a8a' : HUI.gold); bar(c, px + 4, y + 13, pw - 8, 3, clamp(u.hp / (u.maxhp || 100), 0, 1), '#e2483b', '#8f2233');
     if (down) textS(c, fitText('DOWN: go to them', pw - 8), px + 4, y + 19, '#ff6b6b');
     const bw = (pw - 8 - HUD_GAP) >> 1, by = y + h - 14; hBtn(c, px + 4, by, bw, 11, 'GIVE', () => { HCO.give = HCO.give && HCO.give.to === w.id ? null : { to: w.id }; sfx('ui'); }, { on: !!(HCO.give && HCO.give.to === w.id), off: watch, flat: 1 });

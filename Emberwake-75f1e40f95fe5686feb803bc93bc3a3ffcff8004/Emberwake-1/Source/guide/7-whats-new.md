@@ -2,6 +2,23 @@
 
 Newest first.
 
+## Nothing written over anything
+
+In a window dragged thin or low, and on small phones, things lay on one another: the fire's words across your wounds, a card across the task, a friend's plate under your thumb. Now each thing looks for a clear place before it is drawn, and where the screen has no room for two things at once, one of them waits.
+
+- **The fire's words** stand over your wounds and the squads in a thin window, not across them. On a phone held sideways they, and word of a thing done, stand in the middle and not under the thumbs.
+- **The big words** (a town's new name, a den made quiet) go straight down to the first clear place, clear of the task, the orders and the map. Over an open building's card with no room beside it they wait, and come when the card is closed.
+- **A MORNING card and a question** stand beside or under the task, not on it.
+- **A building's card** stands clear of your wounds, the squads and the corner buttons where the window has room. Where it has none (about 1024 by 560 and lower), what the card would cover waits until it is closed: the squads, the task, the night's line, and your wounds. **Not through a fight:** a blow that lands while your wounds are waiting shuts the card.
+- **A raid's count, a boss's life, work on order:** in a thin window they stand at the head of the left column, as on a phone, and not across the task and the map.
+- **Playing together:** the code a friend joins with, and each friend's plate, keep clear of the thumbs on a small phone and of the task in a thin window. A plate an open card would cover waits for the card.
+- **A building in hand:** its price, the column under it and the words that say where it can stand no longer run into each other.
+- **The view from above:** the bar of orders stands over your wounds and the squads in a thin window.
+
+In the usual window (1280 by 720 and wider) nothing moves unless it lay on something before.
+
+Still tight, because the screen has no room left: on the very smallest phone held sideways (568 by 320) a building's card and a raid's count touch the dock; the barracks' card touches the dock at 667 by 375 and a corner button at 900 by 520; at 640 by 900 three names on the barracks' card are cut short; at 800 by 600 a question can still lie on the task; on the smallest phones with QUEST POPUPS on, the big words can still reach into a column; and with two friends in a small window there is not always room for the big words or a MORNING card beside their plates.
+
 ## The fire's kin
 
 An emberkin was one button. Now it is something you raise.

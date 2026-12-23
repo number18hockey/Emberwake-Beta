@@ -568,7 +568,7 @@ function hCmdBar(c) {
     if (rows) break;
   }
   if (!rows) { rows = [B, F]; w = max(rw(0, sep), rw(sep + 1, N)); }
-  w = min(uw - 4, w); const h = rows.length * 17 + 4, xc = round((uw - w) / 2), y = uh - h - 4; x = xc < clear && w + clear + 2 <= uw ? clear : xc;
+  w = min(uw - 4, w); const h = rows.length * 17 + 4, xc = round((uw - w) / 2); x = xc < clear && w + clear + 2 <= uw ? clear : xc; const y = x < clear ? min(uh - h - 4, (TOWN.leftTop || uh) - HUD_GAP - h) : uh - h - 4;   // (across the whole width: over your wounds and the squads, not on them)
   hPlate(c, x, y, w, h, 'card', HUI.gold);
   rows.forEach((r, ri) => {
     let bx = x + 4; const by = y + 4 + ri * 17;
