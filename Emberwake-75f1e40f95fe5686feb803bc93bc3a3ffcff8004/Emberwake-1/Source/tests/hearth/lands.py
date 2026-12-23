@@ -188,6 +188,16 @@ if 'ground' in PARTS:
           const top = A => A.sort((p, q) => q[0] - p[0]).slice(0, 5).map(q => q.map(v => +v.toFixed(1))), m = A => +med(A.map(q => q[0])).toFixed(2); return { rows: top(rows), rmed: m(rows), cols: top(cols), cmed: m(cols), n: [rows.length, cols.length] }; })()""")
         t.check('no ruled line across the grass, where the wood begins (%d)' % seed, a['n'][0] > 2000 and a['rows'][0][0] < 8, a['rows'] + [a['rmed'], a['n'][0]])
         t.check('...nor down it, where the town\'s ground meets the country\'s (%d)' % seed, a['n'][1] > 2000 and a['cols'][0][0] < 7.5, a['cols'] + [a['cmed'], a['n'][1]])
+        # a place that lies on the edge between the two: the earth trodden bare round it is not cut off along the line (the
+        # den of the vale, set down on each of the four edges; the share of bare earth close by on either side of the line)
+        e = t.js("""(() => { const C = HC, mid = hMid(), s = C.sites.find(q => q.kind === 'den' && C.regs[q.reg].home), was = [s.x, s.y], out = {}, P = HPLAN;
+          const clear = (x, y) => { for (let j = -40; j <= 40; j += 8) for (let i = -40; i <= 40; i += 8) { const lx = x + i - C.x0, ly = y + j - C.y0, k = hKindAt(x + i, y + j); if (k !== HK.grass && k !== HK.wood || hMapAt(C.rd, lx, ly) < 200 || hMapAt(C.wt, lx, ly) < 200 || C.tr && hMapAt(C.tr, lx, ly) < 200) return false; } return true; };
+          const bare = (x0, y0, w, h) => { let n = 0; for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const lx = Math.floor(x - C.x0), ly = Math.floor(y - C.y0), d = hChunk(lx >> 8, ly >> 8, 2).cv.getContext('2d').getImageData(lx & 255, ly & 255, 1, 1).data; if (d[0] > d[1]) n++; } return +(n / w / h).toFixed(2); };
+          for (const [side, horiz, at] of [['north', 1, P.top], ['south', 1, P.bot], ['west', 0, mid - P.half], ['east', 0, mid + P.half]]) {
+            let p = null; for (let k = 0; k < 60 && !p; k++) { const v = (k & 1 ? 1 : -1) * (k >> 1) * 24, x = horiz ? mid + 200 + v : at, y = horiz ? at : 60 + v; if (!horiz && (y < P.top + 40 || y > P.bot - 40) || horiz && Math.abs(x - mid) > P.half - 40) continue; if (clear(x, y)) p = [x, y]; } if (!p) continue;
+            [s.x, s.y] = p; C.chunks.clear(); out[side] = horiz ? [bare(p[0] - 14, at - 13, 28, 10), bare(p[0] - 14, at + 3, 28, 10)] : [bare(at - 13, p[1] - 14, 10, 28), bare(at + 3, p[1] - 14, 10, 28)]; }
+          [s.x, s.y] = was; C.chunks.clear(); return out; })()""")
+        t.check('the bare earth round a place on the edge of the town\'s ground is not cut off along it (%d)' % seed, len(e) >= 3 and all(min(v) > .8 for v in e.values()), e)
         over(t)
 
 print('errors on the page: %d   checks that failed: %d' % (errs, bad))

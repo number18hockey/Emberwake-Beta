@@ -205,6 +205,11 @@ r = t.js("""(() => { hearthLoad(null); HC.key = null; hearthBegin(true); HBESTS.
   hEndFresh(HS, { embers: 0, nr: 1, gen: 1, lv: {}, plans: ['mason', 'sawmill', 'nonsense'] }); return [a, Object.keys(HS.craft.known).sort()]; })()""")
 t.check('a new town has none again; an heir\'s town keeps the plans the line had learned', r == [0, ['mason', 'sawmill']], r)
 
+# ---------------- one deed that teaches two plans ----------------
+r = t.js("""(() => { const S = HS, C = S.craft; delete C.known.tower; delete C.known.gate; HUI.toasts.length = 0; TOWN.log.length = 0; S.raids = 1; hCraftWatch(true); S.raids = 0;
+  const out = [!!C.known.tower && !!C.known.gate, TOWN.log.map(e => e.text), HUI.toasts.map(q => q.title + ' | ' + q.sub), ['tower', 'gate'].map(k => hCraftName(k).toLowerCase())]; HUI.toasts.length = 0; delete C.known.tower; delete C.known.gate; return out; })()""")
+t.check('a deed that teaches two plans at once (a raid seen off: the watch platform and the gate) is told once: one line and one toast, and each names both', r[0] and len(r[1]) == 1 and len(r[2]) == 1 and all(w in q[0].lower() for q in r[1:3] for w in r[3] + ['build']), r)
+
 # ---------------- every plan can be worked out, whatever the country ----------------
 r = t.js("""(() => { HS.fire = 1; HS.fuel = 1; const out = []; for (const k of Object.keys(HCRAFT)) { if (HS.craft.known[k]) continue; hCraftStudy(k); const on = HS.craft.study === k; G.days += hCraftDays(k) + .02; hCraftWatch(); out.push([k, on, !!HS.craft.known[k]]); }
   G.banner = null; G.bannerQ.length = 0; return out; })()""")

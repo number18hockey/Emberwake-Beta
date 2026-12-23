@@ -172,4 +172,20 @@ hint = t.js("HARMY.hintT > HU.t - 60")
 t.check('Q tapped 20 times with no foe under the mouse: no squad changes its order, and the hint shows instead', before == after and hint, [before, after, hint])
 r = t.js("(() => { const c = HU.cmd, o = HARMY.q.map(q => q.ord); hWheelDo({ wx: c.x + 40, wy: c.y, foe: null, t: 40, ux: 0, uy: 0 }, 1); hWheelDo({ wx: c.x + 40, wy: c.y, foe: null, t: 40, ux: 0, uy: 0 }, 5); return [o, HARMY.q.map(q => q.ord)]; })()")
 t.check('CHARGE and STRIKE THAT ONE, held and let go with no foe under the mouse, give no order', r[0] == r[1], r)
+
+# ---------------- the game left and taken up again out in the wild: everybody is where they stood ----------------
+# (two squads at your heel, the third on HOLD beside you, past the leash and asked about it already; and one soldier out of
+# bed, who waits in the town. None of the first may be back in the town after CONTINUE, and nothing is asked over again)
+x3 = out(O['leash'] + 150)
+t.js("(%s)(%s)" % (GO, json.dumps([x3, walk + 40, 2]))); t.js("HARMY.sel = 5; hOrder('follow'); HARMY.sel = 2; hOrder('hold', %d, HPLAN.walk); HS.told.leash = 0; for (const q of HARMY.q) q.leashOk = 1" % x3)
+t.js("(%s)(%s)" % (PUT, json.dumps([x3, walk]))); t.js(CLEAR)
+t.js("(() => { const a = HS.army.find(a => a.sq === 0 && a.u); a.u.gone = true; a.u = null; a.w = 1; tick(); tick(); })()")
+WHERE = "HS.army.map(a => a.u ? [Math.round(a.u.x - hMid()), Math.round(a.u.y), a.u.wait | 0, Math.round(hClaimGap(a.u.x, a.u.y))] : null)"
+was = t.js(WHERE); t.js("G.dirty = true; saveWorld(true)"); t.pg.wait_for_timeout(800); t.reload(); t.js("G.manual = true; 0"); t.step(2); now = t.js(WHERE)
+away = [k for k, q in enumerate(was) if q and not q[2]]
+t.check('left and taken up again out in the wild, the squads stand where they stood', len(away) >= 4 and all(was[k][3] > 200 for k in away) and all(now[k] and abs(now[k][0] - was[k][0]) < 30 and abs(now[k][1] - was[k][1]) < 30 and not now[k][2] for k in away), [was, now])
+w1 = [k for k, q in enumerate(was) if q and q[2]]
+t.check('...and one who waited in the town waits there still', len(w1) == 1 and now[w1[0]] is not None and now[w1[0]][2] == 1 and now[w1[0]][3] == 0, [w1, was, now])
+t.step(200); ask = t.js("[!!TOWN.ask, TOWN.ask ? TOWN.ask.title : '', HS.sq.map(Q => Q.o)]")
+t.check('...and whether they are to follow you out is not asked a second time', not ask[0] and ask[2][0] == 'follow', ask)
 t.done()

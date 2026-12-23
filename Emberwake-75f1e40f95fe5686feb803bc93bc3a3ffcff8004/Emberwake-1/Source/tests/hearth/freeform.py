@@ -53,7 +53,7 @@ o = t.js("""(([x, y]) => { const w0 = HS.stock.wood, k = hBuildAt('house', x, y,
   return [k, L && [L.k, L.x, L.y, L.lv, L.up], HS.queue.includes(k), w0 - HS.stock.wood, HB.house.lv[0].c[0], near, side]; })(%s)""" % json.dumps(g[:2]))
 K1 = o[0]
 t.check('put down on open land: a new lot of its own, just where it was put, paid for and waiting for builders', isinstance(K1, str) and K1[0] == 'b' and o[1] == ['house', g[0], g[1], 0, 1] and o[2] and o[3] == o[4], o)
-t.check('and nothing else may stand on its ground, though the next square over is free', o[5].startswith('too close to the') and o[6] == '', o[5:])
+t.check('and nothing else may stand on its ground, though the next square over is free; and what is there is called what its own card calls it', o[5] == 'too close to the hide tent' and o[6] == '', o[5:])
 
 # ---------------- the ghost ----------------
 t.js("(() => { const u = HU.cmd; u.x = u.px = hMid() + 160; u.y = u.py = 186; TOWN.snap = 1; for (let i = 0; i < 30; i++) tick(); render(1); render(1); hPlaceStart('farm', false); })()")
@@ -163,7 +163,7 @@ o = t.js("""(() => { const w = [hFoot('house', 3, 5)[0], hFoot('house', 4, 5)[0]
   for (let y = 200; y < 320 && !g; y += 6) for (let x = hMid() - 300; x < hMid() + 300 && !g; x += 6) { const q = hGridAt('house', x, y, 5); if (f(q[0], q[1]) && f(q[0] + 48, q[1])) g = q; }
   const a = hBuildAt('house', g[0], g[1], 5), L = HS.lots[a]; L.lv = 3; L.up = 0; HS.queue = HS.queue.filter(q => q !== a); for (const e of HS.fell) if (e[1] === a) e[1] = 0; hFellWaitSet();
   const b = hBuildAt('house', g[0] + 48, g[1], 5); HS.fire = 5; const blocked = hUpgradeWhy(a); hRaze(b); const free = hUpgradeWhy(a); HS.fire = 3; return [w, a, b, blocked, free]; })()""")
-t.check('a building raised wider needs the room beside it: with another there it cannot be, and with that gone it can', o[0] == [2, 3] and o[1] and o[2] and o[3].startswith('no room to grow') and o[4] == '', o)
+t.check('a building raised wider needs the room beside it: with another there it cannot be, and with that gone it can', o[0] == [2, 3] and o[1] and o[2] and o[3] == 'no room to grow: the hide tent is in the way' and o[4] == '', o)
 o = t.js("""(() => { const m = hMid(), b = hLotBox('-1n'), now = hFoot('house', 2, 5)[0] * 24; return [hGrowWhy('-1n'), b[2] - b[0], now, hFreeWhy('lamp', b[0], HPLAN.n, { seed: 5 })]; })()""")
 t.check('a building of the old street keeps the room it will grow into, and asks for no more', o[0] == '' and o[1] > o[2] and o[3].startswith('too close to the'), o)
 

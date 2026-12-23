@@ -47,10 +47,11 @@ def role(w, gid, r):
 # open ground well away from the town and from water, for a warden to stand on [x, y]
 OPEN = """(() => { const m = hMid(); for (let r = 900; r < 2200; r += 40) for (let a = 0; a < 24; a++) { const x = m + Math.cos(a / 12 * Math.PI) * r, y = 184 + Math.sin(a / 12 * Math.PI) * r * .7;
   if (!hInCountry(x, y, 120) || hColdAt(x, y) > .2 || hKindAt(x, y) !== HK.grass) continue; let ok = 1; for (let i = -6; i <= 6 && ok; i++) for (let j = -6; j <= 6; j++) if (hKindAt(x + i * 16, y + j * 16) === HK.water || (abs(i) < 3 && abs(j) < 3 && hFree(x + i * 16, y + j * 16, 6, 0))) { ok = 0; break; } if (ok) return [x, y]; } return null; })()"""
-# the deep water nearest the town, and dry ground on its shore: [x, y, x, y]
+# the deep water nearest the town, and dry ground on its shore: [x, y, x, y] (dry all round, slantwise too: two wardens set
+# down on one spot push each other a step apart, and one of them could stand in the water then)
 DEEP = """(() => { const C = HC, m = hMid(); let best = null, bd = 1e9; for (let j = 3; j < C.th - 3; j++) for (let i = 3; i < C.tw - 3; i++) { const o = j * C.tw + i; if (C.k[o] !== HK.water) continue; let all = 1;
   for (let a = -2; a <= 2 && all; a++) for (let b = -2; b <= 2; b++) if (C.k[o + a * C.tw + b] !== HK.water) { all = 0; break; } if (!all) continue; const x = C.x0 + i * 16 + 8, y = C.y0 + j * 16 + 8, d = Math.hypot(x - m, y - 184); if (d >= bd) continue;
-  let s = null; for (let r = 48; r < 170 && !s; r += 16) for (let a = 0; a < 16; a++) { const X = x + Math.cos(a / 8 * Math.PI) * r, Y = y + Math.sin(a / 8 * Math.PI) * r * .8; if (hInCountry(X, Y, 30) && [[0, 0], [20, 0], [-20, 0], [0, 16], [0, -16]].every(q => hKindAt(X + q[0], Y + q[1]) !== HK.water && !hFree(X + q[0], Y + q[1], 6, 0))) { s = [X, Y]; break; } } if (s) { bd = d; best = [x, y, s[0], s[1]]; } } return best; })()"""
+  let s = null; for (let r = 48; r < 170 && !s; r += 16) for (let a = 0; a < 16; a++) { const X = x + Math.cos(a / 8 * Math.PI) * r, Y = y + Math.sin(a / 8 * Math.PI) * r * .8; if (hInCountry(X, Y, 30) && [[0, 0], [20, 0], [-20, 0], [0, 16], [0, -16]].every(q => !hFree(X + q[0], Y + q[1], 6, 0)) && [...Array(25).keys()].every(q => hKindAt(X + (q % 5 - 2) * 14, Y + ((q / 5 | 0) - 2) * 14) !== HK.water)) { s = [X, Y]; break; } } if (s) { bd = d; best = [x, y, s[0], s[1]]; } } return best; })()"""
 
 if 'sky' in PARTS:
     w = Wire(); h, g = w.host, w.guest

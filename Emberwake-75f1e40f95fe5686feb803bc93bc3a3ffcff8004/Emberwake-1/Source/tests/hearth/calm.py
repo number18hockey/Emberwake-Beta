@@ -103,6 +103,9 @@ t.shot('hearth_calm_strike.png')
 t.step(20)
 b = t.js("HU.cmd.hp")
 t.check('lightning shows where it will land, then strikes whoever stands there', a[0] == hp0 and a[1] == 1 and b < hp0, [hp0, a, b])
+t.js("HU.cmd.hp = HU.cmd.maxhp; HWX.hits.push({ x: HU.cmd.x, y: HU.cmd.y, t: 0, at: 40, pts: null })"); t.step(45)
+r = t.js("[TOWN.log.filter(e => /lightning/i.test(e.text)).map(e => e.text), !!G.banner, HUI.toasts.length, HU.cmd.hp < HU.cmd.maxhp]")
+t.check('whoever is struck finds in the chronicle what it was and how to see it coming, once a storm, and nothing pops up', len(r[0]) == 1 and 'glow' in r[0][0] and r[1:] == [False, 0, True], r)
 t.js("HU.cmd.hp = HU.cmd.maxhp")
 
 # ---- a tornado

@@ -81,14 +81,15 @@ function hArmyBlank() { return { army: [], fallen: [], sq: [0, 1, 2, 3].map(hSqB
 function hArmyLoad(S, d) {
   Object.assign(HARMY, { q: [], sel: 15, wheel: null, rally: 0, t: 0, tab: 0, to: -1, wRaid: null });
   if (!S || !d) return; if (d.armyTo >= 0 && d.armyTo < 3) HARMY.to = d.armyTo | 0;   // (the squad the yard's recruits join, as chosen on its card: none in an old save)
-  if (Array.isArray(d.army)) for (const q of d.army.slice(0, 40)) { if (!Array.isArray(q) || !HCLS[q[2]]) continue; S.army.push({ id: ++S.aid, n: String(q[0]).slice(0, 12), sk: q[1] | 0, c: q[2], xp: max(0, num(q[3], 0)), hp: clamp(num(q[4], 1), .05, 1), sq: clamp(q[5] | 0, 0, 2), tr: max(0, q[6] | 0), k: max(0, q[7] | 0), w: max(0, q[8] | 0), day: max(0, q[9] | 0), raids: max(0, q[10] | 0), u: null, aw: 0 }); }
+  // (at: where they stood when the town was put down, and whether they waited in it: hSoldierUnit. An older save does not say)
+  if (Array.isArray(d.army)) for (const [i, q] of d.army.slice(0, 40).entries()) { if (!Array.isArray(q) || !HCLS[q[2]]) continue; const at = Array.isArray(d.stood) ? d.stood[i] : null; S.army.push({ at: Array.isArray(at) && isFinite(at[0]) && isFinite(at[1]) ? at : null, id: ++S.aid, n: String(q[0]).slice(0, 12), sk: q[1] | 0, c: q[2], xp: max(0, num(q[3], 0)), hp: clamp(num(q[4], 1), .05, 1), sq: clamp(q[5] | 0, 0, 2), tr: max(0, q[6] | 0), k: max(0, q[7] | 0), w: max(0, q[8] | 0), day: max(0, q[9] | 0), raids: max(0, q[10] | 0), u: null, aw: 0 }); }
   if (Array.isArray(d.fallen)) S.fallen = d.fallen.filter(q => Array.isArray(q)).slice(-40).map(q => [String(q[0]).slice(0, 12), HCLS[q[1]] ? q[1] : 'blade', q[2] | 0, String(q[3] || '').slice(0, 40)]);
   if (Array.isArray(d.kin)) for (const q of d.kin.slice(0, 6)) if (Array.isArray(q) && typeof q[0] === 'string') S.kin.push({ id: ++S.aid, n: q[0].slice(0, 12), hp: clamp(num(q[1], 1), .05, 1), u: null });
   // (a town kept from before there were drills: its squads already knew what a drilled squad knows; and its soldiers carry what its forge gave them)
   if (Array.isArray(d.sq)) d.sq.slice(0, 4).forEach((q, i) => { if (!q) return; const o = q.o === 'follow' ? 'follow' : q.o === 'post' || !isFinite(q.y) ? 'post' : 'hold', dl = clamp(q.dl === undefined ? 2 : q.dl | 0, 1, 4), dt = (q.dt | 0) > dl && (q.dt | 0) <= 4 ? q.dt | 0 : 0; S.sq[i] = { o, x: num(q.x, 0), y: num(q.y, 0), dir: num(q.dir, 0), form: HFORM.includes(q.form) && q.form !== 'column' ? q.form : 'line', dl, dt, dp: dt ? clamp(num(q.dp, 0), 0, 1) : 0 }; });
   S.arms = d.arms && typeof d.arms === 'object' ? { w: clamp(d.arms.w | 0, 0, HARMS_W.length - 1), a: clamp(d.arms.a | 0, 0, HARMS_A.length - 1) } : Array.isArray(d.army) ? { w: -1, a: -1 } : { w: 0, a: 0 };
 }
-function hArmySave() { const S = HS; return { army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), a.dn ? .1 : r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.dn ? hWoundT(true) : a.w | 0, a.day | 0, a.raids | 0]), fallen: S.fallen, sq: S.sq.map(q => ({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 })), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp)]), armyTo: HARMY.to }; }
+function hArmySave() { const S = HS; return { stood: S.army.map(a => a.u && hAlive(a.u) ? [round(a.u.x), round(a.u.y), a.u.wait ? 1 : 0] : 0), army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), a.dn ? .1 : r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.dn ? hWoundT(true) : a.w | 0, a.day | 0, a.raids | 0]), fallen: S.fallen, sq: S.sq.map(q => ({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 })), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp)]), armyTo: HARMY.to }; }
 
 // ---------------- who they are ----------------
 const hRankOf = a => { let r = 0; for (let i = 1; i < 4; i++) if (a.xp >= HRANK_XP[i]) r = i; return r; };
@@ -145,7 +146,9 @@ function hSoldierStats(a, u) {
   u.look = hLookMan(SK[hSoldierSk(a)] || SK[28], hItem(C.wid[W.t]) || hItem(C.wid[3]) || hItem('copper_shortsword'), C.off ? IT.shield : null, { kit: C.lk }); u.gkey = hGearKey(a); u.rank = C.heal ? 3 : hRankFor(u);
 }
 function hSoldierUnit(a) {
-  const q = HARMY.q[a.sq], away = hClaimGap(q.goal ? q.goal[0] : q.ax, q.goal ? q.goal[1] : q.ay) > BALANCE_CONFIG.orders.waitR; let x = q.ax + ((a.id * 37) % 21) - 10, y = q.ay + ((a.id * 53) % 15) - 7; if (away || hFree(x, y, 4, 0)) { x = hMid() + ((a.id * 37) % 60) - 30; y = HPLAN.walk + ((a.id * 11) % 14); }   // (out of bed with the squad away: to the town, to wait: 65-orders.js)
+  // (the game taken up again with the squad out in the wild: they stand where they stood, and are not back in the town. at: hArmyLoad)
+  const q = HARMY.q[a.sq], at = a.at, out = hClaimGap(q.goal ? q.goal[0] : q.ax, q.goal ? q.goal[1] : q.ay) > BALANCE_CONFIG.orders.waitR, kept = out && at && !at[2] && hInCountry(at[0], at[1], 30) && !hFree(at[0], at[1], 4, 0), away = out && !kept; a.at = null;
+  let x = kept ? at[0] : q.ax + ((a.id * 37) % 21) - 10, y = kept ? at[1] : q.ay + ((a.id * 53) % 15) - 7; if (away || hFree(x, y, 4, 0)) { x = hMid() + ((a.id * 37) % 60) - 30; y = HPLAN.walk + ((a.id * 11) % 14); }   // (out of bed with the squad away: to the town, to wait: 65-orders.js)
   const u = hUnit({ team: 0, x, y, man: 1, a, brain: HCLS[a.c].heal ? hMedicBrain : null, onFall: hSoldierFall, onKill: hSoldierKill, onRest: hSoldierRest, onRout: hSoldierRout }); hSoldierStats(a, u); u.hp = max(1, round(u.maxhp * a.hp)); u.mor = u.nerve; a.u = u; hJoin(q, u); if (away) u.wait = 1; return u;
 }
 function hSoldierKill(u, v) { if (u.a && v.team !== 0 && !v.prey) hCredit(u.a, u, v); }
@@ -172,7 +175,8 @@ function hArmyBegin() {
   const S = HS, A = HARMY, c = HU.cmd; A.q = []; A.wheel = null; A.sel = 15;
   for (let i = 0; i < 4; i++) {
     const Q = S.sq[i] || (S.sq[i] = hSqBlank()), q = hSquad({ team: 0, slot: i, dl: i < 3 ? Q.dl || 1 : 2, col: HSQ[i].col, keep: 1, home: [hMid(), HPLAN.walk], side: [-38, 38, 0, 0][i], back: i === 2 ? 46 : i === 3 ? 30 : 26, form: HFORM.includes(Q.form) ? Q.form : (Q.form = 'line'), see: 300 }); A.q.push(q);   // (1.9: a saved formation that is no name becomes LINE)
-    if (Q.o === 'follow' && c) { q.ord = 'follow'; q.ax = c.x; q.ay = c.y + 20; } else if (Q.o === 'hold' && hInCountry(Q.x, Q.y, 20)) { q.ax = Q.x; q.ay = Q.y; q.dir = Q.dir; } else { Q.o = 'post'; const P = hPostFor(i); q.ax = P[0]; q.ay = P[1]; q.dir = P[2]; }
+    if (Q.o === 'follow' && c) { q.ord = 'follow'; q.ax = c.x; q.ay = c.y + 20; q.leashOk = 1; }   // (leashOk: out past the leash with you, they were asked about it before the town was put down)
+    else if (Q.o === 'hold' && hInCountry(Q.x, Q.y, 20)) { q.ax = Q.x; q.ay = Q.y; q.dir = Q.dir; } else { Q.o = 'post'; const P = hPostFor(i); q.ax = P[0]; q.ay = P[1]; q.dir = P[2]; }
   }
   for (const a of S.army) a.u = null; for (const k of S.kin) k.u = null;
 }

@@ -124,15 +124,16 @@ function hEvSpot(k, i, ev) {
   const w = hKindOn('well'); if (w) { const d = hHomeDoor(w); return [d[0] + 14, d[1] + 4, -1]; }
   return [mid - hTownHalf() + 46, y, 1];
 }
+// (whoever was told of already had come: when the town is opened again they stand where they stood, and do not walk in anew)
 function hEvSpawn() {
-  const ev = HS.life.ev; if (!ev) return; const k = ev.k, mid = hMid(), n = k === 'refugees' ? ev.n : 1, look = k === 'refugees' ? 'refugee' : k === 'festival' ? 'crier' : k;
+  const ev = HS.life.ev; if (!ev) return; const here = !!ev.told, k = ev.k, mid = hMid(), n = k === 'refugees' ? ev.n : 1, look = k === 'refugees' ? 'refugee' : k === 'festival' ? 'crier' : k;
   for (const e of HVIL.ppl) if (e.k === 'visit' && e.ev === k && !e.gone) e.gone = 1;   // (any left from before go at once)
   for (let i = 0; i < n; i++) {
     const p = hEvSpot(k, i, ev), sd = p[0] < mid ? -1 : 1, d = k === 'festival' ? hVilDoor(p[0], true) : [mid + sd * (hTownHalf() + 110 + i * 12), HPLAN.walk + 2];
     const sk = k === 'stranger' ? 27 : 20 + ((hh(i, ev.seed, 5) * 8) | 0);
-    const e = hVilNew('visit', d[0], d[1], { ev: k, i, hx: d[0], hy: d[1], sx: p[0], sy: p[1], sf: p[2], st: 'go', sk, skin: hTradeSk(sk, look), hat: HHAT[look], lane: HPLAN.walk + 2 + (i % 3) * 2 });
+    const e = hVilNew('visit', here ? p[0] : d[0], here ? p[1] : d[1], { ev: k, i, hx: d[0], hy: d[1], sx: p[0], sy: p[1], sf: p[2], st: here ? 'wait' : 'go', sk, skin: hTradeSk(sk, look), hat: HHAT[look], lane: HPLAN.walk + 2 + (i % 3) * 2 });
     if (k === 'peddler') Object.assign(e, { cart: 1, load: 1, gd: 2 });
-    e.face = d[0] < p[0] ? 1 : -1;
+    e.face = here ? p[2] : d[0] < p[0] ? 1 : -1;
   }
 }
 // a tick of one of them: up the street to their place, and there till they are spoken with, or the day is out
@@ -216,10 +217,9 @@ function hEvDeal(j) {
 }
 // the refugees: so many come in to stay (the rest go on)
 function hEvTakeIn(n) {
-  const S = HS, used = new Set(S.folk.map(f => f.n)), E = HVIL.ppl.filter(e => e.k === 'visit' && e.ev === 'refugees' && !e.gone).sort((a, b) => a.i - b.i), took = [];
+  const S = HS, E = HVIL.ppl.filter(e => e.k === 'visit' && e.ev === 'refugees' && !e.gone).sort((a, b) => a.i - b.i), took = [];
   for (const e of E.slice(0, n)) {
-    const free = HNAMES.filter(q => !used.has(q)), name = free.length ? free[(Math.random() * free.length) | 0] : HNAMES[(Math.random() * HNAMES.length) | 0]; used.add(name);
-    const f = hFolkNew(name, e.sk, null); f.x = f.px = e.x; f.y = f.py = e.y; f.st = 'come'; hGo(f, hMid() + frand(-40, 40), HPLAN.fire + 6); S.folk.push(f); e.gone = 1; took.push(name);
+    const name = hNameNew(), f = hFolkNew(name, e.sk, null); f.x = f.px = e.x; f.y = f.py = e.y; f.st = 'come'; hGo(f, hMid() + frand(-40, 40), HPLAN.fire + 6); S.folk.push(f); e.gone = 1; took.push(name);
   }
   const rest = E.length - took.length; hEvEnd(''); hAssign(); sfx('quest', 0); G.dirty = true;
   if (took.length) hSay(took.join(', ').replace(/, ([^,]*)$/, ' and $1') + (took.length > 1 ? ' have' : ' has') + ' come in to stay: you took them in (' + (S.folk.length + S.army.length) + ' of ' + hBeds() + ' beds).', '#8ff5e6');   // (8.11: an arrival gives its reason)

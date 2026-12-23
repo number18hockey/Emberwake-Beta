@@ -463,11 +463,15 @@ function hChunkNew(cx, cy) {
     // and, for each column, what the painter knows of the rock: whether each of the six rows above was rock (a bit
     // each, the last row lowest), how far down the rock is known to go on unbroken, and where it was found to end
     up: new Uint8Array(S), vr: new Int32Array(S).fill(-1), nr: new Int32Array(S) };
+  ch.rim = ch.sites.filter(s => !hInTown(s.x - hMid(), s.y));   // (those that lie outside the town's ground, and may reach over its edge)
   for (let x = 0; x < S; x++) for (let d = 6; d >= 1; d--) ch.up[x] = (ch.up[x] << 1) | (Y0 - d >= 0 && hRockPx(X0 + x, Y0 - d, ch.sites) ? 1 : 0);
   ch.trl = hTrailIn(X0, Y0, S);
   return ch;
 }
 let HGP = null;
+// round a place (sd: how far off its middle, in its own radius): whether the ground is trodden bare there, and how much of
+// the wood's shade is left on the grass past that
+const hBareAt = (sd, n, sp) => sd < .34 + n * .5 + (sp - .5) * .16, hShadeAt = (sd, n, sp) => clamp((sd + (n - .5) * .34 + (sp - .5) * .1 - .9) / .22, 0, 1);
 const HSEAM = 120;   // (how far in from the edge of the town's ground its grass begins to turn into the country's, in pixels)
 // the ground's patch noise at a pixel of its chunk, eased between the points it is kept at (every 4 pixels): with the
 // grass's grain calmed (BALANCE_CONFIG.space.jitter) a step every 4 pixels would show as blocks
@@ -483,6 +487,7 @@ function hChunkRows(ch, rows) {
     for (let x = 0; x < S; x++) {
       const lx = X0 + x, dx = lx - mid, n = hNoiseAt(N, NW, x, y), sp = hh(lx, ly, 17), o = (y * S + x) * 4, rdv = hMapAt(C.rd, lx, ly), tc = TR ? hTrailPx(hMapAt(TR, lx, ly), sp, n, DR, ST) : null; let c, dk = 1, rk = false; hFields(lx, ly);
       if (hInTown(dx, py)) {
+        let sd = 9; for (const s of ch.rim) sd = min(sd, hypot(lx + C.x0 - s.x, py - s.y) / s.r);
         const rd = abs(py - 184.5) - (12.5 + (hh(lx >> 2, 9, SEED) - .5) * 3), pl = (dx / 82) * (dx / 82) + ((py - 174) / 46) * ((py - 174) / 46), hr = (dx / 21) * (dx / 21) + ((py - 155) / 9) * ((py - 155) / 9);
         if (hr < 1) c = DR[hr > .7 ? 2 : sp < .25 ? 2 : 1];
         else if (pl < .36 + (sp - .5) * .08) {   // the old square: worn setts, many of them gone
@@ -495,10 +500,11 @@ function hChunkRows(ch, rows) {
         } else if (rd < 2.5 && sp < .55) c = DR[sp < .2 ? 2 : 3];
         else if (rdv < 128 + (sp - .5) * 14) c = DR[n + (sp - .5) * .5 > .56 ? 4 : 3];   // (the tracks that leave the road)
         else if (tc) c = tc;   // (a trail, or the path to a door: 79-trails.js)
+        else if (hBareAt(sd, n, sp)) c = DR[n + (sp - .5) * .5 > .55 ? 3 : 2];   // (the trodden ground of a place outside, over the edge)
         else {
           // (the last of it before the country's: more and more as the country has it, so that no line is ruled between them)
           const ed = min(HPLAN.half - abs(dx), py - HPLAN.top, HPLAN.bot - py), k = ed < HSEAM ? 1 - ed / HSEAM : 0, wob = (n - .5) * 46 + (sp - .5) * 12, wk0 = hSanctClear(lx + C.x0, py) ? 0 : hTownWoodK(py + wob, eN[x], eS[x], eC[x], n);
-          const wk = k ? lerp(wk0, hWoodSoft(n), k) : wk0, wood = wk > .5, t = n + (sp - .5) * JIT - wk * .16, q = k ? hh(lx >> 1, ly >> 1, 5) : 1, pal = q < HF_a * k ? AS : q < HF_d * .9 * k ? HE : GR;
+          const wk = (k ? lerp(wk0, hWoodSoft(n), k) : wk0) * hShadeAt(sd, n, sp), wood = wk > .5, t = n + (sp - .5) * JIT - wk * .16, q = k ? hh(lx >> 1, ly >> 1, 5) : 1, pal = q < HF_a * k ? AS : q < HF_d * .9 * k ? HE : GR;
           c = pal[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < SPK) c = pal[0]; else if (sp > FLW && !wood && eC[x] > .5) c = FL[(lx + ly) % 3];
           else if (!wood && eC[x] > .5 && ((py > 118 && py < 170) || (py > 200 && py < 252)) && sp > TUF - (1 - FLW)) c = GR[5];
         }
@@ -520,7 +526,7 @@ function hChunkRows(ch, rows) {
         else if (rdv < 141 && sp < .5) c = DR[sp < .18 ? 2 : 3];
         else if (tc) c = tc;   // (a trail: 79-trails.js)
         else if (wtv < 150 + sp * 14 || pool > -.09 - sp * .05) c = sp < .3 ? DR[3] : sp < .55 ? DR[4] : MR[4];   // the bank
-        else if (st && sd < .34 + n * .5 + (sp - .5) * .16) c = HF_a > .5 ? AS[sp < .5 ? 1 : 2] : DR[n + (sp - .5) * .5 > .55 ? 3 : 2];   // a place's trodden ground
+        else if (hBareAt(sd, n, sp)) c = HF_a > .5 ? AS[sp < .5 ? 1 : 2] : DR[n + (sp - .5) * .5 > .55 ? 3 : 2];   // a place's trodden ground
         else if (HF_h > HROCK + (sp - .5) * .05 && rdv > 176 && !(st && sd < 1)) {
           // bare rock. Over its lower edge, its face: the brow catching the light, then the stone falling away in streaks,
           // darker to its foot. Above that its top, weathered, moss on it where the land is damp, its back edge lit
@@ -538,7 +544,7 @@ function hChunkRows(ch, rows) {
         }
         else if (HF_m > HMARSH + (sp - .5) * .1 && !(st && sd < 1)) { const t = n + (sp - .5) * .3; c = MR[t < .34 ? 0 : t < .48 ? 1 : t < .6 ? 2 : t < .74 ? 3 : 4]; if (hh(lx >> 2, ly >> 2, 9) > .87) c = MR[5]; }
         else {
-          const wk = hWoodSoft(n) * (st ? clamp((sd + (n - .5) * .34 + (sp - .5) * .1 - .9) / .22, 0, 1) : 1), wood = wk > .5, t = n + (sp - .5) * JIT - wk * .16, q = hh(lx >> 1, ly >> 1, 5), pal = q < HF_a ? AS : q < HF_d * .9 ? HE : GR;
+          const wk = hWoodSoft(n) * hShadeAt(sd, n, sp), wood = wk > .5, t = n + (sp - .5) * JIT - wk * .16, q = hh(lx >> 1, ly >> 1, 5), pal = q < HF_a ? AS : q < HF_d * .9 ? HE : GR;
           c = pal[t < .3 ? 1 : t < .44 ? 2 : t < .58 ? 3 : t < .74 ? 4 : 5]; if (sp < SPK) c = pal[0]; else if (sp > FLW && !wood && pal === GR) c = FL[(lx + ly) % 3]; else if (sp > 1 - SPK * 2 && pal === AS) c = ST[4];
         }
         if (ly < HREG.h + 220) { const ck = hColdPx(lx, ly); if (ck > 0) c = hSnowCol(c, ck, water, rk, road, sp, n); }   // (the cold north, under snow: 66-lands.js)

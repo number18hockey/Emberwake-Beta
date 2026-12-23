@@ -11,7 +11,7 @@
 //  HWX is the weather of the moment (never saved: a world opens under a clear sky). hWeatherTick: a tick of it (1-hearth.js);
 //  hWeatherDraw: over the world and under the HUD (14-view.js). The blur can be turned off (UI SETTINGS, 63-calm.js)
 // ============================================================
-const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits: [], tor: null, torAsk: false, boltT: 0, rumble: 0, drops: [], flakes: [], lt: 0, cx: 0, cy: 0, small: null, fog: null, wind: 0, rain: 0, most: 1, clock: 1 };   // (most: how thick this one may get, a morning's mist less than a fog; clock: the hour at the last tick)
+const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits: [], said: 0, tor: null, torAsk: false, boltT: 0, rumble: 0, drops: [], flakes: [], lt: 0, cx: 0, cy: 0, small: null, fog: null, wind: 0, rain: 0, most: 1, clock: 1 };   // (most: how thick this one may get, a morning's mist less than a fog; clock: the hour at the last tick)
 // how likely each weather is, by the land: [clear, rain, storm, fog]. In the cold: [clear, snow, (no storm), fog]
 const HWX_W = { vale: [6, 3, 1, 2], wood: [5, 3, 1, 3], moor: [4, 2, 2, 3], fen: [3, 2, 1, 5], crag: [5, 1, 2, 2], ash: [5, 1, 2, 2], cold: [4, 5, 0, 2] };
 // how long each lasts, in ticks (60 a second)
@@ -37,6 +37,8 @@ function hWxMist() {
 }
 // lightning on its way down at (x, y): the ground glows for a second, and then it lands
 function hWxBolt(x, y) { if (HWX.hits.length < 12) HWX.hits.push({ x, y, t: 0, at: 66, pts: null }); }
+// this game's own warden was under it: their chronicle says what it was and how the next is seen coming, once a storm
+function hWxStruck() { if (HWX.said) return; HWX.said = 1; hCoMum(() => hLog('Lightning finds you. The ground glows where it means to land: step off it.', '#c9cdd8')); }
 // (mine: the sky is this game's to change. In a friend's town it is as the host tells it: 99-alive.js hCoSky)
 function hWeatherTick() {
   const S = HS, W = HWX, u = HU.cmd, mine = !netGuest(); if (!S) return;
@@ -46,7 +48,7 @@ function hWeatherTick() {
   if (!mine) hCoSky();
   else if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; W.most = 1; const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < .45; W.boltT = 600; } }
   else if (W.k !== 'clear') W.amt = min(W.most || 1, W.amt + 1 / 900);
-  const storm = W.k === 'storm' ? W.amt : 0;
+  const storm = W.k === 'storm' ? W.amt : 0; if (!storm) W.said = 0;
   W.rain = (W.k === 'rain' || W.k === 'storm' || W.k === 'snow') && !(u && hWxSnows(u.x, u.y)) ? W.amt : 0;   // (what is heard of it: rain wherever it falls as rain, and nothing where it falls as snow)
   // lightning: far off now and then, the sky lit and the thunder after it; and near, where it is seen coming
   if (storm > .6) {
@@ -63,7 +65,7 @@ function hWeatherTick() {
       if (!u || hypot(h.x - u.x, h.y - u.y) < 600) { W.flash = 1; sfx('thunder', 0); G.shake = max(G.shake, 3); } else { W.flash = max(W.flash, .35); W.rumble = 50; }   // (about a friend a long way off: a light in the sky, and the thunder after it)
       const p = [[h.x + (Math.random() - .5) * 30, h.y - 340]]; for (let k = 1; k < 12; k++) p.push([lerp(p[0][0], h.x, k / 12) + (Math.random() - .5) * 14, lerp(p[0][1], h.y, k / 12)]); p.push([h.x, h.y]); h.pts = p;
       for (let k = 0; k < 8; k++) hFx('spark', h.x + (Math.random() - .5) * 16, h.y - Math.random() * 10, { life: 12 });
-      hNear(h.x, h.y, 20, o => { if (!hWxHarm(o) || !hAlive(o) || o.fly || hypot(o.x - h.x, o.y - h.y) > 16 + o.r) return; hWound(o, o === u ? 36 : 60, null, 'storm'); if (o.st !== 'down' && !o.dead) { o.st = 'stun'; o.stT = 20; } });
+      hNear(h.x, h.y, 20, o => { if (!hWxHarm(o) || !hAlive(o) || o.fly || hypot(o.x - h.x, o.y - h.y) > 16 + o.r) return; hWound(o, o === u ? 36 : 60, null, 'storm'); if (o === u) hWxStruck(); if (o.st !== 'down' && !o.dead) { o.st = 'stun'; o.stT = 20; } });
     }
     if (h.t > h.at + 14) W.hits.splice(i, 1);
   }

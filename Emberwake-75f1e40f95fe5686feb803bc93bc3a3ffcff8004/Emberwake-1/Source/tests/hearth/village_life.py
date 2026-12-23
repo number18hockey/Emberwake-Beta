@@ -132,6 +132,15 @@ t.js("(() => { G.clock = .2; hEvStart('refugees'); })()"); came = t.js(ARRIVE)
 o = t.js("""(() => { const S = HS, ev = S.life.ev, R = BALANCE_CONFIG.village.events.refugees; hEvAsk(); const f0 = S.stock.food, r0 = S.renown, A = TOWN.ask; A.opts[1][1]();
   return [A.opts[1][0], f0 - S.stock.food, R.bread * ev.n, S.renown - r0, Math.round(R.renown * hRenownK()), S.life.ev]; })()""")
 t.check('or given bread for the road: the food goes, and the realm hears of it', came and o[0] == 'BREAD' and o[1] == o[2] and o[3] == o[4] and o[3] > 0 and o[5] is None, o)
+# nobody comes in under a name that somebody here has: not a soldier's, nor that of one lately dead. (All names but two are a
+# soldier's here, and of those two one is on a fresh grave when the sellsword rides in)
+o = t.js("""(() => { const S = HS, A0 = S.army, F0 = S.folk.slice(), D0 = S.fallen, out = []; S.folk = []; hTies();
+  const all = HNAMES.slice(2).map((n, i) => ({ id: 9000 + i, n, sk: 20, c: 'bow', xp: 0, hp: 1, sq: 0, tr: 0, k: 0, w: 0, u: null, aw: 0 }));
+  G.clock = .2; const ev = hEvStart('refugees'); ev.n = 2; hEvSpawn(); S.army = all.slice(); hEvTakeIn(2); out.push(S.folk.map(f => f.n).sort());
+  S.folk = []; S.fallen = [[HNAMES[0], 20, 'x', 1, '', '']]; for (let i = 0; i < 8; i++) { S.army = all.slice(); hRealmSellsword(); out.push(S.army[S.army.length - 1].n); }
+  S.army = A0; S.folk = F0; S.fallen = D0; hAssign(); return [out, HNAMES.slice(0, 2).sort(), HNAMES[1], OOPS.n]; })()""")
+t.check('refugees and sellswords come in under names nobody here has', o[0][0] == o[1] and all(n == o[2] for n in o[0][1:]) and o[3] == 0, o)
+
 t.js("(() => { HVIL.fest = 0; HS.life.fest = 0; G.clock = .2; hEvStart('festival'); })()"); came = t.js(ARRIVE)
 o = t.js("""(() => { const S = HS, F = BALANCE_CONFIG.village.events.festival; hEvAsk(); const A = TOWN.ask, f0 = S.stock.food, w0 = S.stock.wood, r0 = S.renown; A.opts[0][1](); const f = S.folk.find(f => f.home);
   return [A.title, f0 - S.stock.food, F.cost.food, w0 - S.stock.wood, F.cost.wood, S.renown - r0, HVIL.fest > 0, S.life.fest === hTownDay(), hComfort(f.home, f)[1].map(p => p[0]).includes('the festival still talked of')]; })()""")
@@ -235,12 +244,14 @@ t.check('Escape puts it away', t.js("TOWN.place") is None, t.js("TOWN.place"))
 t.js("closeUI(); render(1)")
 
 # ---------------- kept with the town ----------------
-t.js("(() => { G.clock = .2; hEvStart('peddler'); for (let i = 0; i < 300; i++) tick(); G.dirty = true; })()")
+t.js("(() => { G.clock = .2; hEvStart('peddler'); })()"); t.js(ARRIVE); t.step(4); t.js("G.dirty = true")
+AT = "(() => { const e = HVIL.ppl.find(e => e.k === 'visit' && !e.gone); return e ? [Math.round(e.x - hMid()), Math.round(e.y), e.st, e.face, HS.life.ev.told] : null; })()"
 KEPT = """JSON.stringify([HS.life.pave.slice().sort(), HS.life.ev && HS.life.ev.k, HS.life.next, HS.life.fest, Object.keys(HS.lots).filter(k => HB[HS.lots[k].k] && HB[HS.lots[k].k].decor).length,
   HS.folk.map(f => f.n + ':' + hTraitOf(f) + ':' + (f.post || '')).join()])"""
-a = t.js(KEPT)
+a = t.js(KEPT); at0 = t.js(AT)
 t.pg.wait_for_timeout(1500); t.reload(); t.step(3)
-b = t.js(KEPT)
+b = t.js(KEPT); at1 = t.js(AT)
+t.check('who was waiting in the street is standing there still when the town is opened again (before: walked in anew from the road)', at0 and at1 and at0[2] == 'wait' and at1[2:] == at0[2:] and abs(at1[0] - at0[0]) <= 2 and abs(at1[1] - at0[1]) <= 2, [at0, at1])
 o = t.js("(() => { for (let i = 0; i < 900; i++) tick(); render(1); const q = HFREE.pave.size, w = [...HFREE.pave].every(q => HFREE.wk[q] === 3); return [q, w, HVIL.ppl.some(e => e.k === 'visit' && e.ev === 'peddler' && !e.gone)]; })()")
 t.check('the paving, the decorations, who keeps which post and who is in the street are all kept with the town, and read back', a == b and o[1] and o[2] and o[0] == len(json.loads(a)[0]), [a == b, o])
 t.done()

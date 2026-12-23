@@ -30,7 +30,9 @@ for k in range(4):   # (what the den held is nearer, and is taken up first: if t
     if t.js("HS.beasts.length"): paid = had - t.js("HS.pack.food")
 b = t.js("HS.beasts.map(b => ({n: b.n, k: b.k, role: b.role, lv: hBeastLv(b), up: !!(b.u && hAlive(b.u))}))")
 t.check('E held beside it brings it home with you: it has a name, and walks at your heel', len(b) == 1 and b[0]['k'] == kind and b[0]['role'] == 'heel' and b[0]['up'] and bool(b[0]['n']), [b, lab])
-t.step(200); t.js("render(1); render(1)"); t.shot('hearth_beasts_heel.png')
+# (no game about: a hound at heel goes after a hare or a stag that comes near, and is a way off then, by the luck of the country)
+for k in range(8): t.js("for (const u of HU.list) if (u.prey) u.gone = true"); t.step(25)
+t.js("render(1); render(1)"); t.shot('hearth_beasts_heel.png')
 d = t.js("[Math.round(hDist(HS.beasts[0].u, HU.cmd)), HS.pack.food, hYoungAt(HC.sites[%d]) || '', JSON.stringify(HWD.perk)]" % den[3])
 t.check('it stays by you, the meat is paid, and the den has no second one', d[0] < 60 and paid > 0 and d[2] == '', [d, paid])
 
@@ -72,6 +74,23 @@ h = t.js("(() => { const h = HS.beasts.find(b => b.k === 'hawk'), n0 = Object.ke
 t.check('a hawk at your shoulder sees the ground around: more of the map is known', h[1] > h[0] and h[2] == 1, h)
 gr = t.js("(() => { const s = HC.sites.find(q => q.kind === 'grove'); return s ? [hYoungAt(s), HBK.hawk.young] : null; })()")
 t.check('and a hawk is to be had at a spring', gr is None or gr[0] == 'hawk', gr)
+
+# ---------------- it keeps the coat it had ----------------
+# the young one waiting at its den is what follows you from there: the same coat, and near the same size. Once it is yours a
+# hound wears a collar (the wild pup has none); and each grows with its levels, up to a beast full grown
+r = t.js("""(() => {
+  const out = {}, c = HU.cmd, was = [c.x, c.y], B0 = HS.beasts, k0 = hDenKind, den = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home), gr = HC.sites.find(q => q.kind === 'grove');
+  const red = look => { const f = hFigure(look, 'i', 0).cv, d = f.getContext('2d').getImageData(0, 0, f.width, f.height).data, w = hRgb(HBCOLLAR); let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] && Math.abs(d[i] - w[0]) + Math.abs(d[i + 1] - w[1]) + Math.abs(d[i + 2] - w[2]) < 90) n++; return n; };
+  for (const [kind, s, d] of [['hound', den, 'wolf'], ['boar', den, 'boar'], ['bear', den, 'bear'], ['hawk', gr, '']]) {
+    if (!s) continue; hDenKind = () => d; HS.beasts = []; HS.pack.food = 12; const L = hLandOf(s); L.own = 0; if (d) { L.c = worldDays(); L.y = 0; } else L.y = 0;
+    c.x = c.px = s.x; c.y = c.py = s.y + 20; for (const id in HBEASTS.cubs) { HBEASTS.cubs[id].gone = true; delete HBEASTS.cubs[id]; } hCubsTick(); const cub = HBEASTS.cubs[s.id]; if (!cub) { out[kind] = null; continue; }
+    const wild = cub.look; hTame(s, kind); const b = HS.beasts[0]; if (!b || !b.u) { out[kind] = 0; continue; } const ks = []; const mine = b.u.look;
+    for (let l = 1; l <= 5; l++) { b.xp = HBLV[l]; hBeastStats(b, b.u); ks.push(b.u.look.k); } out[kind] = { coat: [wild.beast, mine.beast], k: [wild.k, ...ks], collar: [red(wild), red(mine)] }; b.u.gone = true;
+  }
+  hDenKind = k0; HS.beasts = B0; c.x = c.px = was[0]; c.y = c.py = was[1]; return out; })()""")
+t.check('the young one at its den wears the coat it follows you home in', all(r.get(k) and r[k]['coat'][0] == r[k]['coat'][1] for k in ('hound', 'boar', 'bear')) and (r.get('hawk') is None or r['hawk']['coat'][0] == r['hawk']['coat'][1]), r)
+t.check('...near the size it was, and grows with each level', all(q['k'][0] <= q['k'][1] <= q['k'][0] + .12 and all(a < b for a, b in zip(q['k'][1:], q['k'][2:])) and q['k'][-1] >= 1.05 for q in r.values() if q), r)
+t.check('...and a hound that is yours wears a collar; a wild pup, a boar or a bear has none', r['hound']['collar'][0] == 0 and r['hound']['collar'][1] >= 3 and r['boar']['collar'][1] == 0 and r['bear']['collar'][1] == 0, r)
 
 # kept
 b = t.js("(() => { const q = () => HS.beasts.map(b => [b.n, b.k, b.role, hBeastLv(b), b.kl | 0].join('/')).join(' | '), d = JSON.parse(JSON.stringify(hearthSave())), a = q(); hearthLoad(d); hearthBegin(false); for (let i = 0; i < 60; i++) tick(); return [a, q(), OOPS.n]; })()")

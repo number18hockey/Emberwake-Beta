@@ -142,7 +142,9 @@ seen = t.js("""(() => { const L = [], m = hWornMiles().find(q => q.id === %s); h
   const px = s.cv.getContext('2d').getImageData(4, 6, 1, 1).data; return [L.length, !!e && e[1] === 0 && e[2][2] === 'mile', s.w, s.h, px[3], HSTRIP.one + HSTRIP.part + HSTRIP.on]; })()""" % json.dumps(m[4]))
 t.check('a stone in view stands among the things of the country, with a picture of its own', seen[0] >= 1 and seen[1] and seen[2] >= 7 and seen[3] >= 10 and seen[4] == 255, seen)
 ok = t.until(UP, 900, 6); cur = t.js(CUR)
-t.check('and read by a warden who stops at it: "mile I, counted from the hearth"', ok and cur and cur[0] == m[4] and cur[1].startswith('mile I, counted from the hearth'), [cur, m])
+# (in some worlds rock or water leaves no room for the first one on that side: then the nearest there is mile II)
+no = 'mile %s, counted from the hearth' % ['', 'I', 'II', 'III', 'IV', 'V'][m[2]]
+t.check('and read by a warden who stops at it: "%s"' % no, ok and cur and cur[0] == m[4] and cur[1].startswith(no), [cur, m])
 t.shot('hearth_worn_mile.png')
 told = t.js("window.__told")
 t.check('still nothing told of them, after a ruin and a milestone', carried(told, W) == [], told[:4])

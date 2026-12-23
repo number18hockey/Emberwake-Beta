@@ -82,9 +82,10 @@ function hCraftWhy(kind) { if (hCraftKnown(kind)) return ''; const w = hCraftWay
 const hCraftDays = key => { const D = HCC().days; return D[clamp(hCraftFire(key), 0, D.length - 1)]; };
 const hCraftDaysWord = d => d >= 1.75 ? 'about ' + round(d) + ' days' : d >= 1.25 ? 'about a day and a half' : d >= .75 ? 'about a day' : d >= .35 ? 'about half a day' : 'a few hours';
 const hCraftLeft = key => max(0, (1 - (HS.craft.prog[key] || 0)) * hCraftDays(key));
-function hCraftLearn(key, how, w) {
-  const S = HS, C = S.craft; if (C.known[key] || !HCRAFT[key]) return; C.known[key] = 1; delete C.prog[key]; if (C.study === key) C.study = ''; G.dirty = true; sfx('quest', 0);
-  const nm = hCraftName(key), a = hCraftA(key), where = 'It is in BUILD' + hKeyAfter('build') + ' now.', T = hDockTabs(); if (T.build) T.build = 0;   // (BUILD wears its pip again: something new is in it)
+// a plan learned, or two that one deed (w) teaches at once: told in one line
+function hCraftLearn(keys, how, w) {
+  const S = HS, C = S.craft, K = [].concat(keys).filter(k => HCRAFT[k] && !C.known[k]); if (!K.length) return; for (const k of K) { C.known[k] = 1; delete C.prog[k]; if (C.study === k) C.study = ''; } G.dirty = true; sfx('quest', 0);
+  const nm = K.map(hCraftName).join(', '), a = K.map(hCraftA).join(', and '), where = 'It is in BUILD' + hKeyAfter('build') + ' now.', T = hDockTabs(); if (T.build) T.build = 0;   // (BUILD wears its pip again: something new is in it)
   if (how === 'study') { G.banner = { text: nm + ', WORKED OUT', sub: 'the town knows how to build ' + a + ' now', t: 0 }; hChron('By the fire, night after night, they have worked out how ' + a + ' is built. ' + where, '#ffd35a', { imp: 1 }); }
   else if (how === 'plan') hTold('The lost blueprint is the plan of ' + a + ', every joint drawn. ' + where, '#e8dcc0', 'A PLAN LEARNED', nm + ': from a lost blueprint', '#e8dcc0', HUI_IC.hammer, { keep: 1 });
   else hTold((w ? w.done + ' ' : '') + 'You know how to build ' + a + ' now: look in BUILD' + hKeyAfter('build') + '.', '#ffd35a', 'A PLAN LEARNED', nm + ': it is in BUILD' + hKeyAfter('build') + ' now', '#ffd35a', HUI_IC.hammer, { keep: 1 });
@@ -93,7 +94,8 @@ function hCraftLearn(key, how, w) {
 function hCraftWatch(deedsOnly) {
   const S = HS; if (!S || !S.craft || HCRAFTS.all) return; const C = S.craft;
   { const ir = floor(hHave('iron')); if (ir > (C.did.iron || 0)) C.did.iron = ir; }   // (the most iron ever had at once)
-  for (const key in HCRAFT) { if (C.known[key]) continue; const w = hCraftWays(key).find(q => q.n >= q.of); if (w) hCraftLearn(key, 'deed', w); }
+  const got = {}; for (const key in HCRAFT) { if (C.known[key]) continue; const w = hCraftWays(key).find(q => q.n >= q.of); if (w) (got[w.id] = got[w.id] || { w, keys: [] }).keys.push(key); }
+  for (const id in got) hCraftLearn(got[id].keys, 'deed', got[id].w);
   if (deedsOnly) return;
   const now = worldDays(); if (!(C.at > 0) || C.at > now) C.at = now; const dd = now - C.at; C.at = now;
   if (C.study && (C.known[C.study] || !HCRAFT[C.study])) C.study = '';

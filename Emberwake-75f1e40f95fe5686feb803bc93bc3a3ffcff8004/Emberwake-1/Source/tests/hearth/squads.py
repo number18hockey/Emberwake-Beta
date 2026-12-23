@@ -183,7 +183,25 @@ t.step(240)
 f = t.js("""(() => { const c = HU.cmd, u = HARMY.q[0].units.find(hAlive); u.x = u.px = c.x - 170; u.y = u.py = c.y + 4; u.mx = null; for (let i = 0; i < 3; i++) tick(); const d0 = Math.hypot(u.x - c.x, u.y - c.y), p0 = u.pace;
   for (let i = 0; i < 40; i++) tick(); return [Math.round(d0), p0, Math.round(Math.hypot(u.x - c.x, u.y - c.y)), u.pace]; })()""")
 t.check('a follower more than about 80 px behind hurries to catch up', f[1] == K['follow']['pace'] and f[0] - f[2] > 40 * 1.3, [f, K['follow']])
-t.js("HARMY.sel = 1; hOrder('post'); HARMY.sel = 15; for (let i = 0; i < 200; i++) tick()")
+
+# ---------------- FOLLOW ME beside a building: a place of their own for each ----------------
+# (a place shut off by a house or a wall fell back on the middle of the squad, where another of them stood already: three
+# soldiers stood in one spot. The warden is stood about every building of the town, facing eight ways)
+t.js("HARMY.sel = 2; hOrder('follow'); HARMY.sel = 15; 0")
+r = t.js("""(() => { const q = HARMY.q[1], c = HU.cmd, was = [c.x, c.y, c.moving, q.dir], o = { spots: 0, shut: 0, one: 0, far: 0, worst: null, ex: null }; c.moving = 0; q.foe = null;
+  for (const k in HS.lots) { const r = hLotRect(k); for (const [x, y] of [[r[0] + r[2] / 2, r[1] + r[3] + 9], [r[0] - 10, r[1] + r[3] - 4], [r[0] + r[2] + 10, r[1] + r[3] - 4], [r[0] + r[2] / 2, r[1] + r[3] + 26]]) { if (hFree(x, y, 5, 0)) continue;
+    for (let d = 0; d < 8; d++) { c.x = x; c.y = y; q.dir = d * Math.PI / 4; q.ax = x + 5000; hSquadMove(q); hSlots(q); o.spots++;
+      const C = Math.cos(q.dir), S = Math.sin(q.dir), open = (a, b) => hOpenLine(q.ax, q.ay, a, b, 0), o0 = hTileOf(q.ax, q.ay); let shut = 0, one = 0;
+      for (const p of q.plan) { if (!open(q.ax + C * p[1] - S * p[2], q.ay + S * p[1] + C * p[2])) shut++; if (q.units.some(v => v !== p[0] && Math.hypot(v.sx - p[0].sx, v.sy - p[0].sy) < 8)) one++; let w = !!hFree(p[0].sx, p[0].sy, 3, 0); const n = Math.ceil(Math.hypot(p[0].sx - q.ax, p[0].sy - q.ay) / 6); for (let i = 1; i <= n; i++) { const T = hTileOf(q.ax + (p[0].sx - q.ax) * i / n, q.ay + (p[0].sy - q.ay) * i / n); if (T !== o0 && !hTileCost(T, true, 0)) w = true; } if (w) { o.far++; o.fx = [k, HS.lots[k].k, d, Math.round(p[0].sx - q.ax), Math.round(p[0].sy - q.ay), !!hFree(p[0].sx, p[0].sy, 3, 0), open(p[0].sx, p[0].sy)]; } }
+      if (shut) o.shut++; if (one) { o.one++; o.ex = [k, HS.lots[k].k, d, one]; } if (shut && (!o.worst || shut > o.worst[3])) o.worst = [x, y, q.dir, shut]; } } }
+  [c.x, c.y, c.moving, q.dir] = was; q.ax = c.x + 5000; return o; })()""")
+t.check('FOLLOW ME beside a building, with some of their places shut: a place of their own for each all the same, and none beyond a wall', r['shut'] >= 10 and r['one'] == 0 and r['far'] == 0, r)
+s = t.js("""(([x, y, dir]) => { const q = HARMY.q[1], c = HU.cmd; c.x = c.px = x; c.y = c.py = y; c.mx = null; q.dir = dir; q.ax = x + 5000; for (const u of q.units) { u.x = u.px = x; u.y = u.py = y; }
+  for (let i = 0; i < 300; i++) tick(); const U = q.units, at = U.map(u => [u.x, u.y]); let gap = 1e9; for (const a of U) for (const b of U) if (a !== b) gap = Math.min(gap, Math.hypot(a.x - b.x, a.y - b.y));
+  for (let i = 0; i < 90; i++) tick(); return { gap: Math.round(gap * 10) / 10, moved: Math.round(Math.max(...U.map((u, i) => Math.hypot(u.x - at[i][0], u.y - at[i][1]))) * 10) / 10, n: U.length }; })(%s)""" % json.dumps(r['worst'][:3]))
+t.check('and there they stand, each to be seen, and stand still', s['gap'] >= 6 and s['moved'] <= 2, s)
+t.js("HARMY.sel = 3; hOrder('post'); HARMY.sel = 15; for (let i = 0; i < 200; i++) tick()")
+t.until("Math.hypot(HARMY.q[1].cx - hPostFor(1)[0], HARMY.q[1].cy - hPostFor(1)[1]) < 24", 1500, 20)
 
 # ---------------- a squad at its post goes to a fight near it, and comes back ----------------
 t.js(QUIET)

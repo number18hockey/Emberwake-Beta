@@ -126,4 +126,12 @@ t.check("and when the last of them breaks, 'They are breaking' and all of them r
 hud = t.js("(() => { let hit = null; const o = textC; window.textC = function (c, s) { if (hit === null) hit = String(s); return o.apply(this, arguments); }; try { hRaidHud(document.createElement('canvas').getContext('2d'), 30); } finally { window.textC = o; } const R = HS.raid; let n = 0; if (R) { for (const u of R.units) if (!u.dead && !u.gone && !u.rout) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; } return [hit, n, R ? R.units.filter(u => u.rout && !u.dead && !u.gone).length : 0]; })()")   # (the strip: a number alone, kept plain. 63-calm.js)
 t.check("the raid's strip counts the runners as gone (its number leaves them out)", hud[0] == str(hud[1]) and hud[2] > 0, hud)
 t.until("!HS.raid", 3000, 30)
+# the count until they come: an arrow on the side of the gate they make for, one on each side if it is both, and none once
+# they are there and it counts who is left (drawn as a friend's game draws it too: told the side, not where they are)
+ARROWS = """(() => { const keep = HS.raid, tm = G.time, out = []; G.time = 0;
+  for (const [side, two, st] of [[1, 0, 'march'], [-1, 0, 'march'], [1, 1, 'march'], [1, 0, 'on']]) { const [cv, g] = mk(VS.uw, 60); HS.raid = { net: 1, side, two, st, seen: 1, eta: 26, nLeft: 4, hold: 0, units: [], groups: [], sq: [], took: {} };
+    try { hRaidHud(g, 10); } finally { HS.raid = keep; } const d = g.getImageData(0, 13, VS.uw, 9).data, n = [0, 0], xs = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) xs.push((i / 4) % VS.uw); const mid = (Math.min(...xs) + Math.max(...xs)) / 2; for (let i = 0; i < d.length; i += 4) if (d[i] === 255 && d[i + 1] === 107 && d[i + 2] === 107 && d[i + 3] === 255) n[(i / 4) % VS.uw < mid ? 0 : 1]++; out.push(n); }
+  G.time = tm; return out; })()"""
+r = t.js(ARROWS)
+t.check('the count until a raid comes points to the gate they make for: east, west, or both; and points nowhere once they are there', r[0][0] == 0 and r[0][1] >= 8 and r[1] == r[0][::-1] and r[2] == [r[0][1]] * 2 and r[3] == [0, 0], r)
 t.done()

@@ -3,7 +3,7 @@
 # POPUPS off, as the game comes.
 #
 # In parts, all of them by default: python3 tests/hearth/together4.py places wild road gates rift town
-import sys
+import json, sys
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from wire import Wire
 
@@ -147,7 +147,7 @@ if 'wild' in PARTS:
         w.check("... and what they find in it is in their pack, once, and the place is done in both games", st == [2, 2] and sum(pk.values()) > 0 and h.evaluate("hPackN()") == 0, [lab, st, pk])
         w.town()
         bag = [q.evaluate("JSON.stringify(HS.witch.bag)") for q in (h, g)]
-        w.check("... and what goes into the satchel is the same in both", bag[0] == bag[1] and st[1] == 2, bag)
+        w.check("... and what goes into the satchel is the same in both", json.loads(bag[0]) == json.loads(bag[1]) and st[1] == 2, bag)   # (in whatever order it is written down)
     # ---- the keepers of a place are the one town's
     k = h.evaluate("(() => { const p = (HC.wild || []).find(p => HWILD_KEEP[p.k] && p.k !== 'lair'); if (!p) return null; const sp = hWildParts(p).spot; return { id: p.id, k: p.k, x: p.x, y: p.y + p.r + 260 }; })()")
     if k:

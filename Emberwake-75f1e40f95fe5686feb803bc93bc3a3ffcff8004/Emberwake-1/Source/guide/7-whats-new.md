@@ -2,6 +2,20 @@
 
 Newest first.
 
+## You find it as you left it
+
+Small things, found by playing and put right.
+
+- **Your squads are where you left them.** Leave the game out in the wild and come back to it later: the squads that followed you stand beside you. Before, they were all back in the town and you stood out there alone. And you are not asked a second time whether they follow.
+- **So is whoever waits in the street.** A peddler, refugees or the crier stand in their place when you open the town again. They used to come in by the road once more.
+- **The pup becomes your hound.** The cub in the den wears the coat it will keep. It is hardly bigger when it follows you home, in a red collar now, and it grows a little with every level. So do the piglet and the bear cub, without the collar.
+- **Every name once.** Refugees you took in could come under the name of one of your soldiers, and a sellsword under that of somebody you had just buried.
+- **Room to stand.** Soldiers waiting beside a building no longer stand inside one another.
+- **The task says what you need just now.** Where iron is to be found, only while you are short of it. Once a sword is ordered, that it lies on the anvil and your hands count there.
+- **What is in the way is called by its name.** *Too close to the kennel*, where it said *the beast pens*.
+- **The bare earth round a den or a ruin** goes all the way round, also where it reaches into the town's own grass. It used to stop there along a ruled line.
+- **One deed, one line.** What teaches you two plans at once is told once.
+
 ## It answers when you ask
 
 Nothing new comes up by itself. But more of what you look at has an answer now.
@@ -13,6 +27,8 @@ Nothing new comes up by itself. But more of what you look at has an answer now.
 - **Point, and it says.** A building in **BUILD** and an upgrade say what they are for. A number of the top bar that has gone red, and a price that has gone amber, say why. Each of the land's three names says what it does. A row under **PEOPLE** says what that person is like, and why they are content or glum. A mark on the corner map says what it is.
 - **Stop, and read.** A waymark says where its trail leads. A marker in the burial ground says who lies there, and where they fell.
 - **The chronicle keeps the whole story**: who went out with a squad, how the fight went and who did not come home; what your envoy was told; what was taken off beaten raiders; what a blood moon gave. With **QUEST POPUPS** off, none of that was said anywhere.
+- **The count until a raid comes points the way**: a small red arrow stands on the side of the gate they make for, or one on each side.
+- **Struck by lightning**, you find in the chronicle what it was and how the next one is seen coming. Before, your health was simply gone.
 - **The first night comes.** In a town that did well on its first day, the wolves of the first night lay down out of sight and nothing ever happened. Now they come to the edge of the firelight, however big the town is by then, their eyes on the fire, and people run for home at the howl. They never step into the light: keep in it and they let you be, go out to them and they come for you.
 - **Where people walk, the grass wears** into one track, slantwise too. It used to come up as a row of round stamps.
 - **E that has to be held says so**, over the thing, once you have only tapped it. Push into the palisade, and a few faint words say which way the nearest postern is. Click a building with foes about, and it says *not now*.

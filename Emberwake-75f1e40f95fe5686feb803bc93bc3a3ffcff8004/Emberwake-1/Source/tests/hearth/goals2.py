@@ -57,9 +57,10 @@ t.check('what it counts is the pack and the store together', g['bars'][0]['n'] =
 def at_camp(g):
     """the campfire wanted: a bar and a counter to each thing, drawn; then spent on the side."""
     t.check('the campfire: a bar for each thing it wants, wood and stone apart', [b['l'] for b in g['bars']] == ['wood', 'stone'], g['bars'])
-    t.js("HS.stock.wood = 20; HS.stock.stone = 8; HS.pack.wood = 0; HS.pack.stone = 0; STEP(10)")
+    n = max(8, g['bars'][1]['n'])   # (a town may have come by 9 stone before the goal did, and what a goal has once shown never drops)
+    t.js("HS.stock.wood = 20; HS.stock.stone = %d; HS.pack.wood = 0; HS.pack.stone = 0; STEP(10)" % n)
     got = t.js(TEXTS)
-    t.check("the task's card draws 'wood 20/20' and 'stone 8/10', each its own counter, and no counter adding the two (28/30)", 'wood 20/20' in got and 'stone 8/10' in got and not any('28/30' in s for s in got), [s for s in got if '/' in s][:12])
+    t.check("the task's card draws 'wood 20/20' and 'stone %d/10', each its own counter, and no counter adding the two (%d/30)" % (n, 20 + n), 'wood 20/20' in got and 'stone %d/10' % n in got and not any('%d/30' % (20 + n) in s for s in got), [s for s in got if '/' in s][:12])
     t.pg.mouse.move(5, 700); t.js("render(1)")   # (the pointer off the top bar, so no tip hides the card in the picture)
     t.shot('hearth_goals_bars.png')
     t.js("hPay(HB.campfire.lv[0].c, 'building the ' + HB.campfire.lv[0].n.toLowerCase()); STEP(10)"); g = G()
@@ -96,8 +97,10 @@ def at_night(g):
 
 def at_great(g):
     """the great fire wanted: spending on the side, a raid and a sack, the soldiers lost."""
-    t.check('the great fire: a bar for each thing it wants, iron among them, and where iron is found', [b['l'] for b in g['bars']] == ['wood', 'stone', 'iron'] and 'iron: ' in g['s'], g)
+    t.check('the great fire: a bar for each thing it wants, iron among them', [b['l'] for b in g['bars']] == ['wood', 'stone', 'iron'], g)
     t.js("Object.assign(HS.stock, { wood: 40, stone: 30, iron: 6 }); STEP(20)"); g0 = G(); ev['g0'] = [b['n'] for b in g0['bars']]
+    ir = g['bars'][2]; said = lambda q: 'iron: ' in q['s'] + q['note']
+    t.check('...and where iron is found, while there is too little of it and no longer', said(g0) and said(g) == (ir['have'] < ir['of']), [g, g0])
     t.js("hPay(HGEAR_S.c, 'making ' + HGEAR_S.n.toLowerCase()); STEP(20)"); g = G()
     t.check("a shield made on the side: no bar of the great fire drops, and the card says where 10 wood went", [b['n'] for b in g['bars']] == ev['g0'] and '10 wood went on making a shield' in g['note'], [g0['bars'], g])
     # (a raid, and the town sacked: the way back, then the defences, and only then the great fire again)

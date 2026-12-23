@@ -641,19 +641,22 @@ const hLand = () => HS.rivals.filter(r => r.out).length;
 // ---------------- the interface (called by 8-panels.js) ----------------
 // the strip under the stock: a raid seen on the road, or one going on
 // (kept plain, 63-calm.js: nothing while all is quiet or while nothing has been heard yet; once a raid is called, two
-// skulls and how long until it comes, then how many are left, and the bar of the hold at the fire. No words: the way
-// home from far off is in the pause menu, 64-waking.js)
+// skulls and how long until it comes, with an arrow on the side of the gate they make for, then how many are left, and the
+// bar of the hold at the fire. No words: the way home from far off is in the pause menu, 64-waking.js)
 function hRaidHud(c, y) {
   const S = HS, R = S && S.raid; if (!R || (R.st === 'march' && !R.seen)) return 0;
   const warn = R.st === 'march', left = warn ? ceil(hRaidEta1(R)) : 0;
   let n = 0; if (R.net) n = R.nLeft | 0; /* (told by the host: 98-together.js) */ else if (!warn) { for (const u of R.units) if (!u.dead && !u.gone && !u.rout) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; }   // (4.15: those running for the road are gone already)
-  const s = warn ? floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : String(n), w = textW(s) + 20, x = hTopMid(w + 16) + 8, pulse = warn && (G.time >> 4) & 1;   // (x: in the middle, or clear of the task at hand: 8-panels.js)
+  const s = warn ? floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : String(n), w = textW(s) + 20, pad = warn ? 17 : 8, x = hTopMid(w + pad * 2) + pad, pulse = warn && (G.time >> 4) & 1;   // (x: in the middle, or clear of the task at hand: 8-panels.js)
   const K = BALANCE_CONFIG.raid.sack, hold = !warn && R.hold > 0 && !R.sacked ? clamp(R.hold / K.hold, 0, 1) : 0, hh = hold ? 21 : 14;   // (4.12: the hold at the fire, a thick bar of its own under the count)
   hPlate(c, x - 8, y, w + 16, hh, 'hud', '#ff6b6b'); if (pulse || (hold > .5 && (G.time >> 3) & 1)) { c.fillStyle = 'rgba(255,90,70,.16)'; c.fillRect(x - 8, y, w + 16, hh); }
   c.drawImage(HUI_IC.skull, x - 3, y + 3); c.drawImage(HUI_IC.skull, x + w - 5, y + 3); textC(c, s, x + w / 2, y + 4, '#ffd9c0', 1, textS);
+  if (warn) for (const sd of [-1, 1]) if (R.two || sd === R.side) hRaidWay(c, sd < 0 ? x - 11 : x + w + 10, y + 7, sd);
   if (hold) { hBar(c, x + 4, y + 13, w - 8, 5, hold, hold > .8 ? '#ff4a3a' : '#ff6b6b', { dark: '#5c1e1a' }); for (const a of BALANCE_CONFIG.raid.alert.at) { c.fillStyle = '#ffd9c0'; c.fillRect(x + 4 + round((w - 8) * a), y + 12, 1, 7); } }
   return hh + 4;
 }
+// a small red arrow, its foot at (x, y), pointing west (sd -1) or east (1)
+function hRaidWay(c, x, y, sd) { for (const m of [1, 0]) { c.fillStyle = m ? INK : '#ff6b6b'; for (let i = -m; i < 4 + m; i++) { const r = min(3 + m, 3 - i + m); c.fillRect(x + sd * i, y - r, 1, r * 2 + 1); } } }
 // (4.1) the bell rings, wherever the warden is, once a raid is called and the first of them is raid.warn.bell seconds off
 function hRaidBellDue() { const R = HS && HS.raid; return !!(R && R.seen && R.st === 'march' && !R.called && hRaidEta1(R) <= BALANCE_CONFIG.raid.warn.bell); }
 // (4.1) the minimap: each band on its road, as a red arrow pointing the way it goes, and the road it has still to come by

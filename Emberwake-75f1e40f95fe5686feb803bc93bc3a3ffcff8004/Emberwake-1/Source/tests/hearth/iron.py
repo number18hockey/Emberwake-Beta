@@ -173,6 +173,12 @@ t.js(NEW + "(%d)" % SEEDS[1])
 w = t.js("(() => { HS.fire = 2; HS.fuel = 1; HS.stock.iron = 0; hDirty(); const g = hGoF('RAISE A GREAT FIRE', 's'), w = hIronWreck(); return [g.why, hWay(w.x, w.y), hGoalTrain('').s]; })()")
 t.check('short of iron, the great fire says: search the wreck, and which way', w[0] == 'iron: search the wreck ' + w[1], w)
 t.check('and so does the soldier', ('search the wreck ' + w[1]) in w[2], w)
+# (with iron in the store nobody is sent for it; short of it, it is said once; and a sword on the anvil is to be stood by)
+w = t.js("""(() => { const way = hIronWay(), out = {}, gw = HS.gear.w; HS.gear.w = 0; HS.fire = 2;
+  for (const n of [0, 200]) { HS.stock.iron = n; hDirty(); const f = hGoalShow(HGOAL.find(q => q[0] === 'great')[1](), 'great'); out[n] = [(f.s + ' | ' + f.note).split(way).length - 1, hGoalTrain('').s.split(way).length - 1, hGoalSword().s.split(way).length - 1]; }
+  out.sword = hGoalSword().s; hOrders().push({ k: 'gear', ref: HGEAR_W[1].n, n: HGEAR_W[1].n, secs: 14, b: .4, m: 1, c: [], at: null, x: 0, y: 0 }); out.on = hGoalSword().s; hOrders().length = 0; HS.gear.w = gw; HS.stock.iron = 0; hDirty(); return out; })()""")
+t.check('short of iron, the great fire, the soldier and the sword each say once where it is; with enough of it in the store, none of them does', w['0'] == [1, 1, 1] and w['200'] == [0, 0, 0], w)
+t.check('the sword once ordered: the task says it is on the anvil and to stand by it, no longer what it costs', 'on the anvil' in w['on'] and 'iron' not in w['on'] and 'then stand at the anvil' in w['sword'], [w['sword'], w['on']])
 w = t.js("(() => { const wk = hIronWreck(); HC.nodes.filter(n => n.k === 'wreck').forEach(n => { HS.nodes[n.id] = [HNODE.wreck.of, 0]; }); const a = hIronWay(); return [a, !!hIronWreck()]; })()")
 t.check('with every wreck searched: a bloomery smelts ore into iron', w[0] == 'a bloomery smelts ore into iron' and not w[1], w)
 print('seed, fire, day, tasks, stuck, set up:', results)

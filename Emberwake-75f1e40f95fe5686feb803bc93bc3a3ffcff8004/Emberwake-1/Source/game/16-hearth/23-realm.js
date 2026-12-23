@@ -141,8 +141,8 @@ function hRealmStanding(n) {
 }
 // a sellsword: a veteran who rides in to join the smallest squad
 function hRealmSellsword() {
-  const S = HS, used = new Set([...S.folk.map(f => f.n), ...S.army.map(a => a.n)]), free = HNAMES.filter(n => !used.has(n)), cnt = [0, 0, 0]; for (const a of S.army) cnt[a.sq]++;
-  const c = hCreed('war') ? 'axe' : hCreed('drill') ? 'pike' : fpick(['blade', 'pike', 'bow']), n = free.length ? fpick(free) : fpick(HNAMES), sq = cnt.indexOf(min(...cnt));
+  const S = HS, cnt = [0, 0, 0]; for (const a of S.army) cnt[a.sq]++;
+  const c = hCreed('war') ? 'axe' : hCreed('drill') ? 'pike' : fpick(['blade', 'pike', 'bow']), n = hNameNew(), sq = cnt.indexOf(min(...cnt));
   S.army.push({ id: S.aid = (S.aid | 0) + 1, n, sk: 20 + ((Math.random() * 8) | 0), c, xp: HRANK_XP[2], hp: 1, sq, tr: 0, k: 3, w: 0, u: null, aw: 0 });
   hSay(n + ', a sellsword, rides in and joins Squad ' + HSQ[sq].n + ': a veteran ' + HCLS[c].n.toLowerCase() + '.', '#ffd35a'); hAssign(); G.dirty = true;
 }

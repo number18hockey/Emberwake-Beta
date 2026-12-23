@@ -13,13 +13,17 @@
 //  (hamstring, trample, roar, blind). A beast that goes down drags itself home hurt, more often than it dies.
 //  HS.beasts  [{ id, n name, k kind, xp, hp 0..1, role (pen, pack, heel), tr training left, w hurt (ticks abed), aw away }]
 // ============================================================
+// (young, yk, look: what the young one is called, how big it is of one full grown, and what it counts as while it is wild)
 const HBK = {
-  hound: { n: 'HOUND', a: 'a hound', young: 'a wolf cub', look: 'wolf', food: 4, pen: 1, perk: ['find', 1], col: '#e0d4b8', pw: 'it noses out one more of whatever you gather', trait: 'HAMSTRING', tw: 'what it bites is lamed, and cannot run', learn: 'hamstring what it bites', d: 'Quick and loyal. It runs down bowmen, and whoever breaks and runs.' },
-  boar: { n: 'BOAR', a: 'a boar', young: 'a piglet', look: 'boar', food: 6, pen: 1, perk: ['carry', 12], col: '#c9a06a', pw: 'it carries for you: your pack holds 12 more', trait: 'TRAMPLE', tw: 'its charge goes through three at once', learn: 'trample through three at once', d: 'Thick-skinned, and it charges: men go down in front of it.' },
-  bear: { n: 'BEAR', a: 'a bear', young: 'a bear cub', look: 'bear', food: 10, pen: 2, perk: ['hp', 30], col: '#d9a066', pw: 'you stand taller beside it: 30 more life', trait: 'ROAR', tw: 'it roars, and the heart goes out of them', learn: 'roar the heart out of them', d: 'Slow, vast and very hard to stop. It wants a real yard.' },
-  hawk: { n: 'HAWK', a: 'a hawk', young: 'a hawk', look: 'hawk', food: 5, pen: 2, perk: ['see', 1], col: '#8fd8ff', pw: 'it sees the country for you: the land round you is on your map', trait: 'BLIND', tw: 'it goes for the eyes: its mark cannot strike for a while', learn: 'go for the eyes', d: 'Nothing on the ground can reach it, and it stoops on bowmen. It wants a real yard.' }
+  hound: { n: 'HOUND', a: 'a hound', young: 'a wolf cub', yk: .6, look: 'wolf', food: 4, pen: 1, perk: ['find', 1], col: '#e0d4b8', pw: 'it noses out one more of whatever you gather', trait: 'HAMSTRING', tw: 'what it bites is lamed, and cannot run', learn: 'hamstring what it bites', d: 'Quick and loyal. It runs down bowmen, and whoever breaks and runs.' },
+  boar: { n: 'BOAR', a: 'a boar', young: 'a piglet', yk: .6, look: 'boar', food: 6, pen: 1, perk: ['carry', 12], col: '#c9a06a', pw: 'it carries for you: your pack holds 12 more', trait: 'TRAMPLE', tw: 'its charge goes through three at once', learn: 'trample through three at once', d: 'Thick-skinned, and it charges: men go down in front of it.' },
+  bear: { n: 'BEAR', a: 'a bear', young: 'a bear cub', yk: .5, look: 'bear', food: 10, pen: 2, perk: ['hp', 30], col: '#d9a066', pw: 'you stand taller beside it: 30 more life', trait: 'ROAR', tw: 'it roars, and the heart goes out of them', learn: 'roar the heart out of them', d: 'Slow, vast and very hard to stop. It wants a real yard.' },
+  hawk: { n: 'HAWK', a: 'a hawk', young: 'a hawk', yk: .9, look: 'hawk', food: 5, pen: 2, perk: ['see', 1], col: '#8fd8ff', pw: 'it sees the country for you: the land round you is on your map', trait: 'BLIND', tw: 'it goes for the eyes: its mark cannot strike for a while', learn: 'go for the eyes', d: 'Nothing on the ground can reach it, and it stoops on bowmen. It wants a real yard.' }
 };
 const HBLV = [0, 0, 3, 8, 16, 28];   // what a beast must have earned to be of each level
+const HBCOLLAR = '#e2483b';   // the collar on a hound of the town's
+// how big one is at a level: a little over the young one it was, to full grown at the last
+const hBeastK = (kind, lv) => r2(lerp(HBK[kind].yk + .08, 1.1, (lv - 1) / 4));
 const HBN = ['Fang', 'Ash', 'Bracken', 'Thorn', 'Smoke', 'Burr', 'Flint', 'Rook', 'Moss', 'Grit', 'Sorrel', 'Nettle', 'Hob', 'Tusk', 'Bramble', 'Yarrow', 'Storm', 'Wren', 'Sedge', 'Ragged', 'Dusk', 'Knot'];
 // what is alive now (never saved): the young ones waiting at their dens, by place
 const HBEASTS = { cubs: {}, page: 0, t: 0 };
@@ -48,7 +52,7 @@ function hBeastStats(b, u) {
   const B = HBST[b.k], lv = hBeastLv(b), k = u.gkey ? u.hp / u.maxhp : b.hp;
   u.maxhp = round(B.hp * (b.k === 'hound' ? 1.3 : 1) * (1 + .15 * (lv - 1)) * hTreeBindK()); u.hp = max(1, round(u.maxhp * k)); u.collar = hRareK('bite'); u.dm = (B.dm || 1) * (1 + .1 * (lv - 1)) * hTreeBindK() * u.collar;   // (9.11: fang collars, a rare work: 88-satchel.js)
   u.skill = min(.9, .5 + .08 * lv); u.nerve = B.nerve > 900 ? 999 : B.nerve + 5 * lv; u.cleave = b.k === 'boar' && lv >= 3 ? 3 : 0; u.fastK = b.k === 'hound' || b.k === 'hawk' ? 1 : 0;
-  u.look = hLookBeast(b.k, { k: [0, .82, .92, 1, 1.05, 1.1][lv] }); u.name = b.n; u.gkey = lv; u.bind = hTech('bind');
+  u.look = hLookBeast(b.k, { k: hBeastK(b.k, lv), tint: b.k === 'hound' ? HBCOLLAR : '' }); u.name = b.n; u.gkey = lv; u.bind = hTech('bind');
 }
 function hBeastSpawn(b, role, at) {
   const c = HU.cmd, q = HARMY.q[3], p = at || (role === 'heel' ? [c.x - 10, c.y + 6] : role === 'pack' ? [q.ax + ((b.id * 37) % 21) - 10, q.ay + ((b.id * 53) % 15) - 7] : hPenSpot(b));
@@ -151,7 +155,7 @@ function hCubsTick() {
     if (s.kind !== 'den' && s.kind !== 'grove') continue; let u = C[s.id]; if (u && (u.gone || u.dead)) { delete C[s.id]; u = null; }
     const kind = hypot(s.x - c.x, s.y - c.y) < 560 ? hYoungAt(s) : null; if (!kind) { if (u) { u.gone = true; delete C[s.id]; } continue; } if (u) continue;
     const K = HBK[kind], sp = hSiteParts(s).spot, x = sp[0] + 14, y = sp[1] + 8;
-    C[s.id] = hBeastUnit(K.look, x, y, 0, { calm: 1, inv: 1e9, nerve: 999, brain: hCubBrain, hx: x, hy: y, name: K.young, look: hLookBeast(K.look, { k: kind === 'hawk' ? .9 : kind === 'bear' ? .5 : .6 }) });
+    C[s.id] = hBeastUnit(K.look, x, y, 0, { calm: 1, inv: 1e9, nerve: 999, brain: hCubBrain, hx: x, hy: y, name: K.young, look: hLookBeast(kind, { k: K.yk }) });   // (in the coat it will follow you home in)
   }
 }
 

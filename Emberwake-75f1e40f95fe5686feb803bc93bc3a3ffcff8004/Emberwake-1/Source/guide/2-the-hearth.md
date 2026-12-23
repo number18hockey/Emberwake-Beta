@@ -805,7 +805,7 @@ Every few minutes the sky changes, slowly, by the land you are in: clear, rain, 
 
 - **Rain** falls in streaks, and the world is a little soft behind it.
 - **Fog** greys everything, you too, thicker in the marshes.
-- **A thunderstorm** darkens the sky. Where lightning will land, the ground glows for a second first: step out of it. A strike hurts whatever is under it.
+- **A thunderstorm** darkens the sky. Where lightning will land, the ground glows for a second first: step out of it. A strike hurts whatever is under it. If that was you, the chronicle says what it was.
 - **A tornado** can come out of a storm from the third day. It forms far off and grows before it moves, then wanders, pulling at whoever is near. It can kill: run.
 
 ### Mountains, the cold north and lakes
@@ -1133,7 +1133,7 @@ A bear or a hawk wants a **beast yard**, not a kennel. Click the kennel for its 
 - **PACK**: the fourth squad. It takes orders like any other, and can be sent out from the war table.
 - **HEEL**: one only. It goes where you go, fights what comes at you, and lends you something of its own.
 
-Beasts grow by what they kill and by training, to level 5. A kennel can teach as far as level 2, a yard to 4, a menagerie to 5. At level 3 each learns a thing of its own: the hound **hamstrings** what it bites, the boar **tramples** through three at once, the bear **roars** the heart out of them, the hawk goes for the eyes. A beast that goes down drags itself home hurt more often than it dies.
+What follows you home from a den is hardly bigger than the young one was, and wears the same coat; a hound of yours wears a red collar. Beasts grow by what they kill and by training, to level 5, and you can see it on them. A kennel can teach as far as level 2, a yard to 4, a menagerie to 5. At level 3 each learns a thing of its own: the hound **hamstrings** what it bites, the boar **tramples** through three at once, the bear **roars** the heart out of them, the hawk goes for the eyes. A beast that goes down drags itself home hurt more often than it dies.
 
 ## Emberkin
 
@@ -1160,7 +1160,7 @@ They grow stronger by the day, raid each other, clear places you had your eye on
 
 ![A raid at the gate](pictures/hearth_raid.jpg)
 
-**Before they come.** While a raid is still far down its road, a dim red arrow on the corner map lies on the road it is really on, and nothing more is said. Then the **horn** sounds, never less than thirty seconds before the first of them can reach the walls (a watchtower adds up to thirty-five seconds more, and EASY more again). The arrow burns bright, and two skulls at the top of the screen count down the time that is left (*0:34*). The chronicle says which road and which gate, and, with a watch, who is coming and how many. The bell rings thirty seconds before they come, wherever you are. In the town, look up as the horn sounds: crows go up over the trees on the side they are coming from. A band waits at the far end of its road until it has been seen, and its road goes round the town's land, never across it. How many come follows what you can put in the field: only soldiers fit to fight count (not abed, down or in training), and a raid is never bigger than about one and a quarter for each of them, one and a half for you and one for each level of wall. The first raid is only a probe: two of them in the first days, a handful later.
+**Before they come.** While a raid is still far down its road, a dim red arrow on the corner map lies on the road it is really on, and nothing more is said. Then the **horn** sounds, never less than thirty seconds before the first of them can reach the walls (a watchtower adds up to thirty-five seconds more, and EASY more again). The arrow burns bright, and two skulls at the top of the screen count down the time that is left (*0:34*), with a small red arrow on the side of the gate they make for, or one on each side. The chronicle says which road and which gate, and, with a watch, who is coming and how many. The bell rings thirty seconds before they come, wherever you are. In the town, look up as the horn sounds: crows go up over the trees on the side they are coming from. A band waits at the far end of its road until it has been seen, and its road goes round the town's land, never across it. How many come follows what you can put in the field: only soldiers fit to fight count (not abed, down or in training), and a raid is never bigger than about one and a quarter for each of them, one and a half for you and one for each level of wall. The first raid is only a probe: two of them in the first days, a handful later.
 
 ![The horn: a raid called, and the time it has before it can reach the walls](pictures/hearth_horn.jpg)
 
@@ -1384,7 +1384,7 @@ The old side-view game's own switches (**ATTACK NAMES**, **CONTROLS** and **CRAF
 
 The town is saved by itself, in this browser (or in the app), every little while and whenever something changes: the town, the country, your people, your beasts, parties on the road, what the council knows and is learning, the deeds, the other wardens, and the realm. With it: what you have done at each of the old places, and the fog as you left it. **SAVE** in the menu saves at once.
 
-A reload is no free mending: your own wounds are kept as they were, and every soldier's, and the order each squad stands under. **CONTINUE** goes straight back to it.
+A reload is no free mending: your own wounds are kept as they were, and every soldier's, and the order each squad stands under. **CONTINUE** goes straight back to it. Leave the game while you are out in the wild, and the squads that followed you stand beside you when you come back, without being asked again. Whoever waits in the street waits there still.
 
 The other wardens, and every warden of the realm, are made for your town and played by the game. Emberwake is a single page with nothing behind it, so nobody else's town is on the other end of the road. Nothing happens while the page is shut: when it is opened again, the realm works out a day of its own for every four hours it was shut (at most a week of them) and tells you what came of them.
 

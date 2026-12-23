@@ -183,7 +183,10 @@ def cub_choice(t):
     t.js("""(id => { const s = HC.sites[id], V = HSITE.live[id]; if (V) for (const u of V.units) if (hAlive(u)) hHit(null, u, 9999); for (let i = 0; i < 400 && !hLandOf(s).c; i++) tick(); return 1; })(%d)""" % d['id'])
     c = t.js("(id => { const u = HBEASTS.cubs[id]; return u ? [u.x, u.y] : null; })(%d)" % d['id'])
     if not c: raise SystemExit('hearth_cub_choice.jpg: no cub in the den')
-    t.js("(() => { for (const u of HU.list) if (u.team !== 0 && u.dead) u.gone = true; return 1; })()"); t.pg.evaluate(STAND, [c[0] + 14, c[1] + 12, math.pi]); t.step(12); t.js(HUSH); t.key('KeyE'); t.step(3); away(t); t.step(2); t.js(HUSH)
+    t.js("(() => { for (const u of HU.list) if (u.team !== 0 && u.dead) u.gone = true; return 1; })()"); 
+    # (behind the cub, as far as the den leaves room: the card lies over the middle of the picture and would cover the cub in front of the warden)
+    p = t.js("(c => { for (const [x, y] of [[0, -18], [10, -16], [-10, -16], [16, -12], [-16, -12]]) if (!hFree(c[0] + x, c[1] + y, 5, 0)) return [c[0] + x, c[1] + y]; return [c[0] + 14, c[1] + 12]; })(%s)" % json.dumps(c))
+    t.pg.evaluate(STAND, [p[0], p[1], math.pi / 2]); t.step(12); t.js(HUSH); t.key('KeyE'); t.step(3); away(t); t.step(2); t.js(HUSH)
     if not t.js("!!TOWN.ask"): raise SystemExit('hearth_cub_choice.jpg: nothing was asked: %s' % t.js("HWD.near && HWD.near.label"))
     return shot(t)
 

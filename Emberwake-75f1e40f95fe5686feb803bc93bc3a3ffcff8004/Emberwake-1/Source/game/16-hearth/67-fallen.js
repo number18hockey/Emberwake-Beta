@@ -69,5 +69,7 @@ function hFeetLine(L) {
 const hAbedFor = a => typeof hWoundLabel === 'function' ? hWoundLabel(a).toLowerCase() : a.dn ? 'down where they fell' : 'about ' + hSecsWord(a.w / 60);   // ('wounded 1:40')
 // the red line under a banner: who fell
 function hFellLine(names) { return names && names.length ? names.length + ' of yours fell: ' + names.join(', ') : ''; }
-// names in use: the living (people and soldiers), the emberkin and the recent dead (5-folk.js hFolkCome keeps clear of them)
+// a name for someone new (off the road, a refugee, a sellsword): one that none of those below has, while there is one
+function hNameNew() { const u = hNamesUsed(), free = HNAMES.filter(n => !u.has(n)), q = free.length ? free : HNAMES; return q[(Math.random() * q.length) | 0]; }
+// names in use: the living (people and soldiers), the emberkin and the recent dead
 function hNamesUsed() { const S = HS, u = new Set(S.folk.map(f => f.n)); for (const a of S.army) u.add(a.n); for (const k of S.kin) u.add(k.n); for (const f of S.fallen.slice(-HDEATH().recent)) u.add(f[0]); for (const M of S.missions) if (M.fk) u.add(M.fk.n); for (const h of hTies().held) u.add(h[1]); return u; }   // (4.10, 4.11: and whoever of yours is out scouting, or held in a rival's hall)

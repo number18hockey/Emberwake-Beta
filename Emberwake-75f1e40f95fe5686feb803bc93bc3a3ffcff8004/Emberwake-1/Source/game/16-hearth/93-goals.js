@@ -116,6 +116,8 @@ function hIronWay() {
   if (hHave('ore') >= 2 || o) return 'the ' + hNm('forge', hNmLv('forge')).toLowerCase() + ' smelts ore' + (o ? ': dig it ' + hWay(o.x, o.y) : '');
   return 'raiders carry it, and the old places of the country hold some';
 }
+// the same after a word of the task, while there is less than n of it to hand; nothing once there is enough
+const hIronFor = (n, pre) => hHave('iron') < n ? pre + hIronWay() : '';
 
 // ---------------- room, and the way out when the land is full (5.14) ----------------
 // what to say when a kind of building fits nowhere on the land: the fire raised (the land grows), a border brazier just
@@ -234,7 +236,7 @@ const HGOAL = [
   ['shrine', () => hYoung() ? hGoalShrine() : null],
   ['drill', () => hGoB('barracks', 'MARK OUT', 'the road is not safe, and a light draws more than wanderers')],
   ['train', () => HS.army.length ? null : hGoalTrain('')],
-  ['great', () => HS.fire < 3 ? hGoF('RAISE A ' + HFIRE[3].n, 'the land grows, and the light reaches further. iron: ' + hIronWay()) : null],
+  ['great', () => HS.fire < 3 ? hGoF('RAISE A ' + HFIRE[3].n, 'the land grows, and the light reaches further') : null],
   ['scout', () => { const g = hScoutGoal(); if (g) g.cl = 'seen'; return g; }],   // (4.11: an early look at the country: 18-wartable.js)
   ['forge', () => hGoB('forge', 'BUILD', 'it smelts ore into iron, and makes you a sword: the club is out-reached by every spear')],
   ['sword', () => hGoalSword()],
@@ -298,7 +300,7 @@ function hGoalNight() {
 // (make) a soldier: from THE ARMY or the drill yard's card, someone with no trade (or a hand from a yard) and a little iron
 function hGoalTrain(pre) {
   const k = hKindOn('barracks'), p = hTrainPick(), c = HCLS.bow.c;   // (8.2: who TRAIN takes, and from where: 6-army.js)
-  return { t: 'TRAIN A SOLDIER', s: pre + 'open THE ARMY' + hKeyAfter('army') + ' or the ' + hNm('barracks', hNmLv('barracks')).toLowerCase() + "'s card and choose an arm. it takes someone with no trade, or a hand from a yard, and a little iron (a bowman " + (c[2] | 0) + '): ' + hIronWay(), n: 0, of: 1, cl: 'trained', at: k ? hLotAt(k) : null, hint: p ? hTrainWho(p) + ': ready to train' : HTRN_NOBODY };
+  return { t: 'TRAIN A SOLDIER', s: pre + 'open THE ARMY' + hKeyAfter('army') + ' or the ' + hNm('barracks', hNmLv('barracks')).toLowerCase() + "'s card and choose an arm. it takes someone with no trade, or a hand from a yard, and a little iron (a bowman " + (c[2] | 0) + ')' + hIronFor(c[2] | 0, ': '), n: 0, of: 1, cl: 'trained', at: k ? hLotAt(k) : null, hint: p ? hTrainWho(p) + ': ready to train' : HTRN_NOBODY };
 }
 // (explore) the first iron: the wreck nearest the fire
 function hGoalWreck() {
@@ -324,7 +326,7 @@ function hGoalShrine() {
 // (make) the first weapon
 function hGoalSword() {
   const S = HS, E = hKeyE(); if (S.gear.w >= 1) return null; const W = HGEAR_W[1], parts = hGoalCost(W.c), k = hKindOn('forge'), o = hOrders().find(q => q.k === 'gear' && q.ref === W.n), fn = hNm('forge', hNmLv('forge')).toLowerCase();
-  const g = { t: 'MAKE A COPPER SWORD', s: 'at the ' + fn + (mobileDevice ? '' : ' (press ' + E + ' at it, or FORGE, ARMS)') + ': ' + (W.c[2] | 0) + ' iron. ' + hIronWay() + '. then stand at the anvil', parts, at: k ? hLotAt(k) : null, hint: o ? 'forging: ' + hOrderWords(o) : hGoalReady(parts) ? 'ready: FORGE it at the ' + fn : hGoalParts(parts) };
+  const g = { t: 'MAKE A COPPER SWORD', s: o ? 'it is on the anvil at the ' + fn + '. stand by it: your hands count' : 'at the ' + fn + (mobileDevice ? '' : ' (press ' + E + ' at it, or FORGE, ARMS)') + ': ' + (W.c[2] | 0) + ' iron' + hIronFor(W.c[2] | 0, '. ') + '. then stand at the anvil', parts, at: k ? hLotAt(k) : null, hint: o ? 'forging: ' + hOrderWords(o) : hGoalReady(parts) ? 'ready: FORGE it at the ' + fn : hGoalParts(parts) };
   if (o) { g.forge = 1; g.n = round(o.b * 100); g.of = 100; }
   return g;
 }
