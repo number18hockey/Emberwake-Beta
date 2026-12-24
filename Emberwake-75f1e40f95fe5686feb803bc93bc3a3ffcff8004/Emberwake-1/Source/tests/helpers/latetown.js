@@ -50,6 +50,11 @@
     for (const k in HLORE) if (!W.lore.includes(k)) W.lore.push(k); for (const k in HBEST) W.seen[k] = [3, 2]; W.ess = hEssMax(); }
   // finds: the spoils of a vault, a quiet ruin, a rare node
   { const u = HU.cmd; try { hMatSpoils(3, [], u.x + 30, u.y); hMatSpoils(2, [], u.x + 30, u.y); hMatRuin({ kind: 'ruin', reg: HC.regs.find(r => r.bio !== 'crag').id, x: u.x + 30, y: u.y }); } catch (e) { log.push('finds: ' + e.message); } log.push('mat ' + JSON.stringify(S.mat).slice(0, 300)); }
+  // word on the road, as a town far along has had: long lines and short, and more of them than the war table's list holds
+  for (const s of ['A pedlar came by with salt.', 'Thorne of Coldharbour went against the Narrows, and was thrown back.', 'The north road is quiet.', 'Odran of Greywater has raided Cinderfall, and come away with carts.', 'Wolves were seen by the old mine.',
+    'Maelis of the Narrows went against Greywater in the night, and was thrown back from its gate with the loss of a cart.', 'A barrow stands open in Sallow Fell.', 'Thorne of Coldharbour has raided the Narrows, and come away with carts.']) hNews(s);
+  // the waystones out in the country, every one lit, by the game's own hand: the road has the most places it can go
+  { const W = (HC.way && HC.way.stones) || []; for (const s of W) { fill(); hWayLight(s); } log.push('waystones lit ' + W.filter(s => S.way.lit[s.reg]).length + ' of ' + W.length); }
   hDirty(); hAssign(); quiet();
   return log;
 })()

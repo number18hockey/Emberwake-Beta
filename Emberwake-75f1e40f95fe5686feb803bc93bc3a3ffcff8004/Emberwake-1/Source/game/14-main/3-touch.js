@@ -166,7 +166,7 @@ function syncMobileControls() {
   // (and nothing to steer or strike with while you lie dead: the death screen is left clear)
   const play = G.state === 'play' && !G.dialog && !G.cine, over = WORLD.royale && BR.on && BR.phase === 'over', visible = play && !UI.open && !over && !(G.p && G.p.dead);
   // the Hearth: looking down to command, or with a card open, there is nothing to steer or strike with, so only MENU stays; and while the orders stand open under a finger, the stick and the round buttons step aside
-  const hearth = visible && !!WORLD.hearth, plan = hearth && (TOWN.cmdv || !!TOWN.sel || !!TOWN.ask), orders = hearth && !plan && hWheelOn();
+  const hearth = visible && !!WORLD.hearth, plan = hearth && (TOWN.cmdv || hCardUp() || !!TOWN.ask), orders = hearth && !plan && hWheelOn();
   mobileControls.classList.toggle('visible', visible); mobileControls.classList.toggle('plan', plan); mobileControls.classList.toggle('orders', orders); mobileControls.classList.toggle('panel', play && !!UI.open); mobileControls.setAttribute('aria-hidden', String(!play));
   // no button for what would do nothing: there is no pack in the FFA Arcade, no map there or before you have drawn one, and nobody to talk to alone
   touchWords(!!WORLD.hearth);

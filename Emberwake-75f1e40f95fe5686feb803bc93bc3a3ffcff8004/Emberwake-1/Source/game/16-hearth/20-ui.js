@@ -205,6 +205,8 @@ function hHead(c, x, y, w, text, col = HUI.gold, right) {
   if (right) drawText(c, right, x + w - textW(right), y, HUI.mute);
   const lx = x + 6 + tw, lw = w - (lx - x) - rw; if (lw > 2) { c.fillStyle = 'rgba(233,220,192,.14)'; c.fillRect(lx, y + 4, lw, 1); }
 }
+// (the smallest a line is drawn on an upgrade's card: 46-trees.js, 46-kin-page.js, 21-economy.js)
+const hShrinkCard = () => BALANCE_CONFIG.readable.shrinkCard;
 // ---------------- controls ----------------
 function hBtn(c, x, y, w, h, label, fn, o = {}) {
   x = round(x); y = round(y); w = round(w); h = round(h);
@@ -223,7 +225,11 @@ function hBtn(c, x, y, w, h, label, fn, o = {}) {
   let ix = 0, kw = 0;   // (a picture that would leave its name cut, or on a phone smaller than .8 of its size, gives way to it: it is the name that is read)
   if (o.icon && (!label || w - 11 - o.icon.width >= textW(label) * (mobileDevice ? .8 : 1))) { const im = o.icon; c.globalAlpha = off ? .45 : 1; c.drawImage(im, x + 4, y + round((h - im.height) / 2)); c.globalAlpha = 1; ix = im.width + 3; }
   if (o.key && !mobileDevice && w > textW(label) + ix + textW(o.key) + 22) { kw = textW(o.key) + 5; const kx = x + w - kw - 3, ky = y + round((h - 9) / 2); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(kx, ky, kw, 9); c.fillStyle = 'rgba(255,236,200,.12)'; c.fillRect(kx, ky, kw, 1); drawText(c, o.key, kx + 3, ky + 1, off ? HUI.mute : HUI.dim); kw += 3; }
-  const room = w - 8 - ix - kw, sc = o.fit && !mobileDevice ? clamp(room / max(1, textW(label)), o.fit, 1) : touchFit(label, room), s = textW(label) * sc <= room + .5 ? label : touchFitLabel(label, room);
+  // (on a phone a label is drawn smaller to keep its button's margins. Where that would take it under the smallest letters
+  // that are read (readable.shrink), the margins give way instead, and it is drawn as large as the button's face holds: III
+  // on a soldier's row was drawn at six tenths of its size, in a button it fits whole)
+  const room = w - 8 - ix - kw, tw = max(1, textW(label)), face = (w - 3 - ix - kw) / tw, lo = BALANCE_CONFIG.readable.shrink, tight = mobileDevice && room / tw < lo && face >= lo;
+  const sc = tight ? min(1, face) : o.fit && !mobileDevice ? clamp(room / tw, o.fit, 1) : touchFit(label, room), s = tight || textW(label) * sc <= room + .5 ? label : touchFitLabel(label, room);
   const col = off ? HUI.mute : main || (o.flat && on) ? '#fff1c8' : hv || on ? HUI.gold : danger ? '#ffb0a6' : (o.col || HUI.text);
   if (o.left) drawText(c, s, x + 4 + ix, y + round((h - 8 * sc) / 2), col, sc); else textC(c, s, x + (w + ix - kw) / 2, y + round((h - 8 * sc) / 2), col, sc, drawText);
   if (!off) hit(x, y, w, h, fn, false, o.tag || 'btn:' + label, o.say || (o.tag && label.includes(' ') ? label : '')); else hTipOff(x, y, w, h, o.why);   // (6.4: nothing comes of a press on a greyed button, but a tip must still not lie over it, and the press is its own: hOffAt)

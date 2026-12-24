@@ -24,13 +24,26 @@ function hLedKin(c, x, y, w, h) {
   HKINPG.wake = [bx, ty + 5, bw, 14]; HKINPG.price = [bx - pw - 5, pd]; HKINPG.count = [bx - pw - 12 - csw, csw];
   if (inR(x, ty, 24, sh) || inR(bx - pw - 14 - csw, ty, csw + 6, sh)) TOWN.tip = how;
   hFigAt(c, hFigure(hLookMan(SK[HKSK + hKinForm()] || SK[HKSK], hItem('flint_daggers'), null, { kit: 'sword', k: .86 }), 'i', (TOWN.t >> 5) & 1), x + 12, ty + sh - 3, 1);
-  const x0 = x + 26, room = bx - pw - 18 - csw - x0, n = S.kin.length, kw = n ? clamp(floor(room / n), 34, 72) : 0, m = min(n, max(1, floor(room / max(1, kw))));
+  // (each who burns, by name, with its life under it. A name is never cut short: where the row has not the room for all of
+  // them at one width, each has the width of its own name, as many as go in whole, and the rest are counted, '+2', with a
+  // short bar for each of them and their names in the tip. They were all given a share of the row, 34 across at the
+  // least, and with five in a narrow page that left 'Cind..' and 'Smou..')
+  const x0 = x + 26, room = bx - pw - 18 - csw - x0, n = S.kin.length, lifeOf = k => k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp;
+  const need = S.kin.map(k => max(34, textW(k.n) + 8, k.zz ? textW('asleep') + 6 : 0)), eq = n ? clamp(floor(room / n), 34, 72) : 0, KW = n && eq * n <= room && need.every(q => q <= eq) ? need.map(() => eq) : need;
+  const restW = r => r ? max(textW('+' + r), r * 7) + 6 : 0; let m = 0, used = 0; while (m < n && used + KW[m] + restW(n - m - 1) <= room) used += KW[m++];   // (m: how many go in whole, with room left to count the rest)
   if (!n) drawText(c, fitText('none burn yet', room), x0, ty + 8, HUI.paper);
+  let kx = x0;
   for (let i = 0; i < m; i++) {
-    const k = S.kin[i], kx = x0 + i * kw, life = k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp, last = i === m - 1 && n > m;
-    drawText(c, fitText(last ? k.n + ' +' + (n - m) : k.n, kw - 4), kx, ty + 4, k.zz ? HUI.mute : '#ffcf8a');
-    if (k.zz) drawText(c, fitText('asleep', kw - 4), kx, ty + 13, HUI.mute); else hBar(c, kx, ty + 15, kw - 8, 3, clamp(life, 0, 1), '#ff8a3d');
+    const k = S.kin[i], kw = KW[i], life = lifeOf(k);
+    drawText(c, k.n, kx, ty + 4, k.zz ? HUI.mute : '#ffcf8a');
+    if (k.zz) drawText(c, 'asleep', kx, ty + 13, HUI.mute); else hBar(c, kx, ty + 15, kw - 8, 3, clamp(life, 0, 1), '#ff8a3d');
     if (inR(kx, ty + 1, kw, sh - 2)) TOWN.tip = [[k.n.toUpperCase(), '#ffb04a', HUI_IC.fire], [k.zz ? 'asleep in the coals: it steps out again at dawn' : 'life ' + round(life * N.hp) + ' of ' + N.hp + '. it mends by itself, fastest by the hearth', HUI.paper, null, 1], [(k.d ? 'woken on day ' + k.d : 'woken long ago') + (k.kl ? '. it has put down ' + k.kl : ''), HUI.paper]];
+    kx += kw;
+  }
+  if (m < n) {
+    const R = S.kin.slice(m), s = '+' + R.length; if (m) drawText(c, s, kx, ty + 4, '#ffcf8a');
+    R.forEach((k, j) => { if (kx + j * 7 + 5 <= x0 + room) hBar(c, kx + j * 7, ty + 15, 5, 3, k.zz ? 0 : clamp(lifeOf(k), 0, 1), '#ff8a3d'); });
+    if (inR(kx, ty + 1, restW(R.length), sh - 2)) TOWN.tip = [[R.length + ' MORE BURN', '#ffb04a', HUI_IC.fire], ...R.map(k => [k.n + ': ' + (k.zz ? 'asleep in the coals' : 'life ' + round(lifeOf(k) * N.hp) + ' of ' + N.hp), HUI.paper])];
   }
   // ---- what one of them is now ----
   const ny = ty + sh + 2, blow = round(HKIT.knife.dmg * N.dm), up = k => hKinHas(k) ? HUI.good : HUI.text;
@@ -73,7 +86,7 @@ function hKinCard(c, x, y, w, h, q, col) {
   c.fillStyle = done ? 'rgba(255,176,74,.15)' : can && hv ? 'rgba(255,236,200,.1)' : 'rgba(0,0,0,0)'; c.fillRect(x + 1, y + 1, w - 2, h - 2);
   c.fillStyle = done ? '#ffb04a' : can ? col : HUI.ir[4]; c.fillRect(x, y, 2, h);
   const nc = done ? HUI.gold : shut ? HUI.dim : HUI.text, room = w - 18, k = min(1, room / textW(q.n));
-  if (k >= .72) drawText(c, q.n, x + 5, y + 3 + (k < 1 ? 1 : 0), nc, k); else hTextFit(c, q.n, x + 5, y + 3, room, nc);
+  if (k >= hShrinkCard()) drawText(c, q.n, x + 5, y + 3 + (k < 1 ? 1 : 0), nc, k); else hTextFit(c, q.n, x + 5, y + 3, room, nc);
   c.drawImage(done ? HUI_IC.tick : shut ? HUI_IC.lock : HUI_IC.fire, x + w - (done ? 9 : shut ? 9 : 10), y + (done ? 4 : 3));
   // (lines: the name; what it does; its foot, which is its price, or why not yet, or 'learned'. A card too short for three
   // has its name and its foot. Why not yet may want two lines: then what it does gives way, where there is no fourth line)

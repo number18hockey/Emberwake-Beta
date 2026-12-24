@@ -1305,6 +1305,8 @@ const BALANCE_CONFIG = {
     newsWide: 280,   // a line of news that will not fit the column whole is tried this wide before it is left to the chronicle
     arrowW: 150,   // the arrow at the screen's edge toward the goal: its words (the goal's whole name, and how far) wrap at this width
     shrink: .74,   // a line that would not fit is drawn smaller, down to this share of its size, before it is wrapped (and it is never cut)
+    mapName: .95,   // on the war table's map a land's one-word name is drawn smaller only down to this share of its size, a hair, and under it is broken at its join, Bracken- over mere (outlined letters drawn smaller soon run together: at nine tenths a name is already hard to read)
+    shrinkCard: .72,   // on an upgrade's card (the trees', the emberkin's) a line is drawn down to this share of its size before it is broken in two or cut: a hair under shrink, for such a card has no room for one more line
     barMin: 30,   // a goal's bar is never shorter than this beside its counter: a counter that would leave it less stands on a line of its own
     alsoMost: 2   // the goal card's "also:" line (what comes after the task at hand) shows only when it fits whole in this many lines
   },

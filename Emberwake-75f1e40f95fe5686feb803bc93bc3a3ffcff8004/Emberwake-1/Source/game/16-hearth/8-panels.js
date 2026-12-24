@@ -214,14 +214,14 @@ function hBannerBox(uw, uh, any) {
 // the big words would lie over an open card, and there is nowhere else for them on this screen: they wait until it is
 // closed, as they wait for a building in hand (68-messages.js hMsgBannerHold)
 function hBannerShut(B) {
-  if (!TOWN.sel || TOWN.cmdv || UI.open || B !== G.banner) return false; if (!mobileDevice) return !hBannerAt(VS.uw, VS.uh)[3];
-  const X = hBannerBox(VS.uw, VS.uh, 1), r = hCardRect(hCardHh(TOWN.sel)); return X[0] < r[0] + r[2] && X[2] > r[0] && X[1] < r[1] + r[3] && X[3] > r[1] - 5;
+  if (!hCardUp() || TOWN.cmdv || UI.open || B !== G.banner) return false; if (!mobileDevice) return !hBannerAt(VS.uw, VS.uh)[3];
+  const X = hBannerBox(VS.uw, VS.uh, 1), r = hCardOpen(); return X[0] < r[0] + r[2] && X[2] > r[0] && X[1] < r[1] + r[3] && X[3] > r[1] - 5;
 }
 // where the big words stand: [their middle, their top, the room across]. (7.3) On a phone they keep clear of the two
 // columns of cards, whose measures drawTownHud leaves in TOWN.bnr: between the columns where the words fit there, else
 // under them both, and no lower than BALANCE_CONFIG.touch.bannerLow of the way down (the warden stands at the middle)
 function hBannerAt(uw, uh) {
-  const R = mobileDevice ? TOWN.bnr : null, B = G.banner, y0 = R && TOWN.sel ? 0 : round(uh * .24);   // (on a phone with a card open: at the top, clear of the card)
+  const R = mobileDevice ? TOWN.bnr : null, B = G.banner, y0 = R && hCardUp() ? 0 : round(uh * .24);   // (on a phone with a card open: at the top, clear of the card)
   // (at a desk: in the middle, but a scroll wide enough to lie over the task at hand stands clear of it, to its right.
   // Where something is in its way even so (a narrow window, a long name, a raid's count under the top bar), straight down
   // to the first place clear of it all; and where there is none, in the room beside the stack at the bottom left)
@@ -237,7 +237,7 @@ function hBannerAt(uw, uh) {
   // no wider than the room between the thumbs. The fifth, lw: how wide the lines may be)
   // (and where there is no such place either, on a small phone held sideways with a raid's count under the squads: one
   // clear of your wounds, the map and the thumbs, and the squads and the count wait under it, whole: hHudSpot's `hard` 2)
-  if (TOWN.sel) return E;
+  if (hCardUp()) return E;
   const spot = (cx, y, lw, hard, room) => { const Z = hBannerSize(B, room || E[2], lw), at = hHudSpot(round(cx - Z.w / 2), y - Z.up, Z.w, Z.h, 0, Z.parts, hard || 1); return at ? at[1] + Z.up : null; };
   if (spot(E[0], E[1], null) === E[1]) return E;
   const T = touchRects(), tl = T.reduce((m, q) => q[0] + q[2] / 2 < uw / 2 ? max(m, q[0] + q[2]) : m, R.x0), tr = T.reduce((m, q) => q[0] + q[2] / 2 >= uw / 2 ? min(m, q[0]) : m, uw - 6);
@@ -278,7 +278,7 @@ function hReportDraw(c, y, box) {
   const rh = r => r[4] ? 16 : 9, h = 21 + rows.reduce((n, r) => n + rh(r), 0) + 4, a = clamp(min(Rp.t / 20, (1300 - Rp.t) / 60), 0, 1); c.globalAlpha = a;
   // (in the middle under the top bar where that is clear; else beside or under what stands there: the task, the map. With
   // a building's card open and no place clear of it, it waits for that card to be closed: 68-messages.js hMsgTick)
-  { const at = hHudSpot(x, y, w, h, 1) || hHudSpot(x, y, w, h, 1, null, 1); if (at) [x, y] = at; else if (TOWN.sel && !TOWN.cmdv) { TOWN.repShut = 1; c.globalAlpha = 1; return null; } }   // (the second: a place clear of what cannot give way, the lesser things under it waiting: hGivesWay)
+  { const at = hHudSpot(x, y, w, h, 1) || hHudSpot(x, y, w, h, 1, null, 1); if (at) [x, y] = at; else if (hCardUp() && !TOWN.cmdv) { TOWN.repShut = 1; c.globalAlpha = 1; return null; } }   // (the second: a place clear of what cannot give way, the lesser things under it waiting: hGivesWay)
   hGroundTake(x, y, w, h);
   hPlate(c, x, y, w, h, 'card', Rp.col); c.drawImage(Rp.ic || HUI_IC.sword, x + 6, y + 5); textS(c, Rp.title, x + 17, y + 6, Rp.col);
   if (box && !Rp.world) box(x, y, w, h);   // (the card's own ground first, under its buttons: a click on one of them is theirs. THIS WORLD takes none but on its x: a press on it is the land's, 83-holds.js)
@@ -507,7 +507,7 @@ const hPromptSub = N => N.tap ? ['tap: ' + N.tap, 0] : N.held ? ['hold: ' + N.ho
 function hOpenMark(c, uw, y, box) {
   TOWN.codeAt = null; if (!(SIG.role === 'host' && SIG.code && SIG.mode === 'world' && COOP.gcode && (SIG.everOk || SIG.room))) return 0;
   const on = sigReady(), s = 'OPEN TO FRIENDS: ' + COOP.gcode, w = textW(s) + 10, y0 = y; let x = uw - 6 - w;
-  { const r = TOWN.sel && !TOWN.cmdv ? hCardRect(hCardHh(TOWN.sel)) : null; if (r && x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + 13 > r[1] - 5) return 17; }   // (an open card would cover it: it waits, its place in the column kept)
+  { const r = !TOWN.cmdv ? hCardOpen() : null; if (r && x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + 13 > r[1] - 5) return 17; }   // (an open card would cover it: it waits, its place in the column kept)
   { const at = hHudSpot(x, y, w, 13) || hHudSpot(x, y, w, 13, 1); if (at) [x, y] = at; }   // (straight down before to one side)
   if (TOWN.off) TOWN.off.push([x, y, w, 13, 1]); TOWN.codeAt = [x, y, x + w, y + 13, 1];   // (codeAt: the news starts under it. In TOWN.off as one that gives way)
   if (hGivesWay(x, y, w, 13)) return x === uw - 6 - w && y === y0 ? 17 : 0;   // (to the big words, a MORNING card or a question that has no other place: its ground kept)
@@ -525,18 +525,18 @@ function hOpenMark(c, uw, y, box) {
 // 7-raids.js hEnvoy)
 function drawTownHud(c) {
   hWaitWatch();   // (6.12: something shut by a press: a stray Escape after it opens no menu. 83-holds.js)
-  const S = HS, u = HU.cmd; if (!S || !u) return; const uw = VS.uw, uh = VS.uh, open = !!UI.open, cmd = TOWN.cmdv, mob = mobileDevice, quests = hQuestOn(), asking = !!TOWN.ask && hMsgStage() === 'ask'; TOWN.tip = null; TOWN.tipBox = TOWN.tipFix = TOWN.placeAt = null; let over = false;   // (tipBox: the panel a tip belongs to; tipFix: where a tip must stand. 20-ui.js hTipPlace)
+  const S = HS, u = HU.cmd; if (!S || !u) return; const uw = VS.uw, uh = VS.uh, open = !!UI.open, cmd = TOWN.cmdv, mob = mobileDevice, quests = hQuestOn(), asking = !!TOWN.ask && hMsgStage() === 'ask'; TOWN.tip = null; TOWN.tipBox = TOWN.tipFix = TOWN.placeAt = null; TOWN.tipAt = null; TOWN.chatRow = null; let over = false;   // (tipBox: the panel a tip belongs to; tipFix: where a tip must stand. 20-ui.js hTipPlace)
   TEXT_HUSH = HCALM_HUSH;   // (the quiet, explaining lines go unsaid, here and in every panel over it: 63-calm.js)
   const told = f => { TEXT_HUSH = null; try { return f(); } finally { TEXT_HUSH = HCALM_HUSH; } };   // (with QUEST POPUPS on, what is told is told whole: the task, a toast, the news, the telling of a raid, a question, the big words)
   TOWN.need = TOWN.needN; TOWN.needN = null;   // (the price the pointer was over a frame ago: the top bar marks it)
   TOWN.bnr = null;   // (on a phone: the room the cards leave for the big words, measured below)
   TOWN.claim = TOWN.claimN || []; TOWN.claimN = []; TOWN.colR = TOWN.colRN || null;   // (what had the screen for its moment a frame ago, hGivesWay; and what stood in the map's column, hCardRect)
   TOWN.hudR = []; TOWN.goalLab = TOWN.goalTip = null;   // (8.14: every card and plate of this frame)
-  if (!TOWN.sel) TOWN.repShut = 0;   // (a card told may come up again: it had no room beside an open card, hReportDraw)
+  if (!hCardUp()) TOWN.repShut = 0;   // (a card told may come up again: it had no room beside an open card, hReportDraw)
   // (an open card stands clear of the rest where the screen has room for that: hCardRect. Where it has not, what the card
   // would lie across waits until it is closed, whole, and is not left half covered: the squads, the task, the town by
   // night, and at a desk your wounds)
-  const cardR = TOWN.sel && !cmd && !open ? hCardRect(hCardHh(TOWN.sel)) : null, under = (x, y, w, h) => !!cardR && x < cardR[0] + cardR[2] && x + w > cardR[0] && y < cardR[1] + cardR[3] && y + h > cardR[1] - 5;
+  const cardR = !cmd && !open ? hCardOpen() : null, under = (x, y, w, h) => !!cardR && x < cardR[0] + cardR[2] && x + w > cardR[0] && y < cardR[1] + cardR[3] && y + h > cardR[1] - 5;
   const box = (x, y, w, h) => { if (inR(x, y, w, h)) over = true; if (!open) hit(x, y, w, h, () => { }); TOWN.hudR.push([x, y, w, h]); };
   if (UI.open === 'wartable' || UI.open === 'travel') { TOWN.overUi = true; return; }
   hPlaceTick(); hBoxTick();   // (a building carried out of the ledger is put down where the button is let go; from above, a box round squads)
@@ -557,8 +557,16 @@ function drawTownHud(c) {
   if (mapOn) { hPlate(c, mx - 2, my - 2, mw + 4, mh + 4, 'hud'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hMapToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh); }
   const cy = hCalmCorner(c, mx, my, mw, mh, mapOn, box), dockB = mob ? hDockPhone(c, mx - 2, cy, mw + 4, box, dockL) : 0, rx = TOWN.hudR.slice(r0).reduce((m, r) => min(m, r[0]), mx - 3); TOWN.colRN = TOWN.hudR.slice(r0);   // (rx: where that column begins across. A phone's dock may be wider than the map)
   // left: (on a phone, yourself first: your wounds, the squads) and the task at hand, with QUEST POPUPS on
-  const ly0 = max(bh + HUD_M, TOWN.place ? (TOWN.needB || 0) + 3 : 0); let ly = ly0;   // (a building in hand: under the marks of its price, 35-ledger.js)
   const gw = min(184, uw - mw - 18 - lx, max(HUD_COLW, rx - HUD_GAP - lx));   // (how wide the wider things of this column are: word of a thing done, the fire's words, the lesser things. No wider than up to a phone's dock where that stands out to the left of the map)
+  // (the line you type to a friend, on a phone: under the top bar, where the keyboard leaves it in sight. In the middle,
+  // between this column and the map, where a phone held sideways has one: what stands there begins under it, and this
+  // column, which has no room to spare there, stays as it is. Where there is no middle, on a phone held upright, at the
+  // head of this column, which begins under it while it is open. TOWN.chatRow: where, 98-voices.js hCoChatAt; known
+  // before the line is opened, as the box is laid in the very touch that opens it)
+  const top0 = max(bh + HUD_M, TOWN.place ? (TOWN.needB || 0) + 3 : 0), midW = mx - 8 - (lx + gw + 4), chatMid = midW >= 90, chat = mob && !!COOP.chatOpen && hCoOn(), chatH = chat ? 13 + HUD_GAP : 0;   // (a building in hand: under the marks of its price, 35-ledger.js)
+  if (mob) TOWN.chatRow = chatMid ? [lx + gw + 4, top0, min(200, midW)] : [lx, top0, gw];
+  const ly0 = top0 + (chatMid ? 0 : chatH), mTop = chatMid && chat ? top0 + chatH : bh + HUD_M; let ly = ly0;
+  if (chat) TOWN.hudR.push([TOWN.chatRow[0], TOWN.chatRow[1], TOWN.chatRow[2], 13, 9]);   // (9: it waits for nothing)
   TOWN.midX = mob ? null : [lx + gw + 4, mx - 8];   // (8.10: the room between the task and the map, where a question stands when it fits: hAskLay)
   // (on a phone your wounds wait, whole, for a question that has no other place, and keep their ground meanwhile: hAskLay.
   // The squads, and the wounded called to arms under them, wait for whatever has their ground: a question, or the big
@@ -631,16 +639,16 @@ function drawTownHud(c) {
   if (!mob && quests && G.sayCur && !G.dialog && TOWN.sayG) off.push([TOWN.sayG[0], TOWN.sayG[1], TOWN.sayG[2], TOWN.sayG[3], 1]);   // (coR: the code and each friend's plate. coB: the foot of those, where they stand in the map's column: the big words on a phone go under it)
   // middle: a raid on its way, and whatever great thing is near (34-grimoire.js); with QUEST POPUPS on, the telling of the
   // last raid and the news. While a building is in hand, the buttons it needs (35-ledger.js hPlaceBtns)
-  { const rh = nar ? 0 : mids(bh + HUD_M, lx + gw + 4, mx - 8);
-    const rb = quests ? told(() => hReportDraw(c, bh + HUD_M + HUD_GAP + rh, box)) : null;   // (the telling of the last raid)
-    TOWN.midBot = rh ? bh + HUD_M + rh : 0;
-    if (rh && !mob) TOWN.hudR.push([lx + gw + 4, bh + HUD_M, mx - 8 - (lx + gw + 4), rh]);
-    if (rh) off.push([lx + gw + 4, bh + HUD_M, mx - 8 - (lx + gw + 4), rh - 4, 2]);
-    if (quests && tMid) { const tw = min(gw, mx - 8 - (lx + gw + 4)), th = HUI.toasts.length ? hToastH0(HUI.toasts[0], tw) : 60, at = hHudSpot(lx + gw + 4, bh + HUD_M, tw, th, 1) || [lx, lyS];   // (th: as high as this one is, laid that wide. It was 60, taken for the tallest there is, and one of six lines is 78 in a middle 130 wide: its foot lay across a phone's dock)
+  { const rh = nar ? 0 : mids(mTop, lx + gw + 4, mx - 8);
+    const rb = quests ? told(() => hReportDraw(c, mTop + HUD_GAP + rh, box)) : null;   // (the telling of the last raid)
+    TOWN.midBot = rh ? mTop + rh : 0;
+    if (rh) TOWN.hudR.push([lx + gw + 4, mTop, mx - 8 - (lx + gw + 4), rh]);   // (on a phone held sideways too: an arrow at the screen's edge toward a friend wrote their name across the work that is ordered, 84-rifts.js hEdgeSign)
+    if (rh) off.push([lx + gw + 4, mTop, mx - 8 - (lx + gw + 4), rh - 4, 2]);
+    if (quests && tMid) { const tw = min(gw, mx - 8 - (lx + gw + 4)), th = HUI.toasts.length ? hToastH0(HUI.toasts[0], tw) : 60, at = hHudSpot(lx + gw + 4, mTop, tw, th, 1) || [lx, lyS];   // (th: as high as this one is, laid that wide. It was 60, taken for the tallest there is, and one of six lines is 78 in a middle 130 wide: its foot lay across a phone's dock)
     tb = told(() => hToastDraw(c, at[0], at[1], at[0] === lx ? gw : tw)); if (tb) { box(tb[0], tb[1], tb[2] - tb[0], tb[3] - tb[1]); off.push([tb[0], tb[1], tb[2] - tb[0], tb[3] - tb[1]]); } }
-    if (sMid) { const sw = min(304, gw, mroom), at = hHudSpot(lx + gw + 4, bh + HUD_M, sw, sayH(sw), 1); sayAt = at ? [at[0], at[1], sw] : [lx, ly, min(304, gw)]; if (at) off.push([at[0], at[1], sw, sayH(sw), 2.5]); }   // (and known to what is placed after them, as they are in the column: the big words' lines lay across them)
-    const ph = TOWN.place ? hPlaceBtns(c, uw, nar ? ly : max(bh + HUD_M + rh, (TOWN.needB || 0) + 3), box) : null;
-    if (mob) TOWN.bnr = { l: lx + gw + 4, r: mx - 8, x0: lx, mx0: mx - 3 - HUD_GAP, lb: ly, rb: max(dockB, coB), top: bh + HUD_M + rh };   // (7.3: the big words keep clear of the two columns: hBannerAt. mx0: where the map's own column begins)
+    if (sMid) { const sw = min(304, gw, mroom), at = hHudSpot(lx + gw + 4, mTop, sw, sayH(sw), 1); sayAt = at ? [at[0], at[1], sw] : [lx, ly, min(304, gw)]; if (at) off.push([at[0], at[1], sw, sayH(sw), 2.5]); }   // (and known to what is placed after them, as they are in the column: the big words' lines lay across them)
+    const ph = TOWN.place ? hPlaceBtns(c, uw, nar ? ly : max(mTop + rh, (TOWN.needB || 0) + 3), box) : null;
+    if (mob) TOWN.bnr = { l: lx + gw + 4, r: mx - 8, x0: lx, mx0: mx - 3 - HUD_GAP, lb: ly, rb: max(dockB, coB), top: mTop + rh };   // (7.3: the big words keep clear of the two columns: hBannerAt. mx0: where the map's own column begins)
     if (quests) { const room = !hMsgEarly() || (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (tb ? 1 : 0) < BALANCE_CONFIG.msg.layers, ab = TOWN.ask && hMsgStage() === 'ask' ? hAskLay(uw, uh).box : null; HMSG.feedOn = room && TOWN.feed.some(f => f.t < hFeedLife(f)) ? 1 : 0;
       if (room) told(() => hFeedDraw(c, lx + 3, ly + 2, max(gw - 6, 120), [hBannerBox(uw, uh), rb, ph, ab, TOWN.codeAt, TOWN.sayR, cardR ? [cardR[0], cardR[1] - 5, cardR[0] + cardR[2], cardR[1] + cardR[3], 1] : null, ...[...TOWN.colRN, ...coR].map(r => [r[0] - 2, r[1], r[0] + r[2], r[1] + r[3], 1])], (mob ? uh : TOWN.leftTop || uh) - 4)); }   // (the news, below a question and the rest, never under them, nor under the fire's words where those stood a frame ago: sayR. Nor on the map's column, where a line laid wider than this column would reach it: colRN; nor on a friend's plate under it, coR, which a line as wide as its words lay across on a phone. leftTop: the top of what stands at the bottom left, as last drawn)
     else HMSG.feedOn = 0; }
@@ -651,12 +659,13 @@ function drawTownHud(c) {
     // (they wait for a card that has their place: but not through a fight. A blow that lands while they wait shuts the
     // card, and they are back. vitHid: the tick from which a blow counts)
     else if (!TOWN.vitHid) TOWN.vitHid = HU.t + 1;
-    else if (HU.cmd && (HU.cmd.hurtT | 0) >= TOWN.vitHid) { TOWN.sel = null; TOWN.razeAsk = null; TOWN.vitHid = 0; }
+    else if (HU.cmd && (HU.cmd.hurtT | 0) >= TOWN.vitHid) { hCardShut(); TOWN.vitHid = 0; }
     TOWN.leftTop = ty; }
   // bottom middle: the orders (in the view from above), or the card of what is chosen. (foot: the lowest line clear of them)
   let foot = uh - HUD_M;
-  if (cmd) { const n = HITS_NEXT.length, r = hCmdBar(c); hUnder(n, r[0], r[1], r[2], r[3]); if (inR(r[0], r[1], r[2], r[3])) over = true; foot = r[1] - 10; hBoxDraw(c); }
+  if (cmd) { const n = HITS_NEXT.length, r = hCmdBar(c); hUnder(n, r[0], r[1], r[2], r[3]); TOWN.hudR.push([r[0], r[1], r[2], r[3]]); if (inR(r[0], r[1], r[2], r[3])) over = true; foot = r[1] - 10; hBoxDraw(c); }
   else if (TOWN.sel) { hCard(c, box); const r = hCardRect(hCardHh(TOWN.sel)); if (!mob) foot = min(foot, r[1] - 9); }
+  else if (cardR) { box(cardR[0], cardR[1], cardR[2], cardR[3]); if (!mob) foot = min(foot, cardR[1] - 9); }   // (the card you give a friend from: drawn with their plates, 98-together.js, and its ground known already to what is drawn before it)
   if (quests) told(() => hAskDraw(c, box)); else hAskDraw(c, box);   // (a question: one you asked for, or with QUEST POPUPS on, one that came. 7-raids.js hAsk)
   // with QUEST POPUPS on, what the fire says: a plate under a line of ember, the words coming as they are spoken
   if (quests && G.sayCur && !G.dialog && !(mob && cardR)) {
@@ -703,8 +712,17 @@ function hLotTip(key, L) {
 
 // ---------------- the card of the chosen lot ----------------
 const HCARD = { h: 116, ftab: 0, stab: 0 };
-function hCardRect(hh) {
-  const uw = VS.uw, uh = VS.uh, w = min(uw - 12, 368), h = hh || HCARD.h, mob = mobileDevice, left = mob ? 0 : 172, x = uw - left - 8 >= w ? round(left + (uw - left - w) / 2) : round((uw - w) / 2);
+// the card that is open, where it stands: a building's, or the one you give a friend from (98-together.js hCoGiveRect).
+// That is a card like a building's: one at a time, in a card's place, and whatever waits for a card waits for it (your
+// squads and wounds in a narrow window, the code, a friend's plate, the big words, a phone's own buttons). It stood by
+// the friend's plate instead, across a building's card, the squads and the code, and on a small phone under the thumbs'
+// own buttons, where its buttons could not be pressed
+function hCardOpen() { return TOWN.sel ? hCardRect(hCardHh(TOWN.sel)) : hCoGiveRect(); }
+function hCardUp() { return !!TOWN.sel || hCoGiveOn(); }
+function hCardShut() { TOWN.sel = null; TOWN.razeAsk = null; HCO.give = null; }
+// (ww: a card narrower than a building's)
+function hCardRect(hh, ww) {
+  const uw = VS.uw, uh = VS.uh, w = min(uw - 12, ww || 368), h = hh || HCARD.h, mob = mobileDevice, left = mob ? 0 : 172, x = uw - left - 8 >= w ? round(left + (uw - left - w) / 2) : round((uw - w) / 2);
   // (on a computer: at the foot of the screen. In a window too narrow for it to stand beside your wounds and the squads
   // there, over them, where that leaves it clear of the task and the map: TOWN.colB, drawTownHud)
   // (and a tall one in a low window, whose head would stand in the foot of the map's column: as much lower as clears it)

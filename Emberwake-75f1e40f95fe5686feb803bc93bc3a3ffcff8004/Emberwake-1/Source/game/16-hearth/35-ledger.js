@@ -203,7 +203,9 @@ function hBuildRow(c, x, y, w, h, B, home) {
   textS(c, fitText(B.n, nw), nx, y + 2, B.goal || over ? HUI.gold : off ? HUI.dim : HUI.text);
   if (tag) drawText(c, tag, x + w - 4 - textW(tag), y + 2, B.goal ? HUI.gold : HUI.mute);
   const tip0 = TOWN.tip; let cut = 0; { let cx = x + 32; if (B.c) { c.globalAlpha = off ? .7 : 1; cx += hCostRow(c, B.c, cx, y + 11, false) + 6; c.globalAlpha = 1; }
-    const note = B.why || B.room; if (note) { cut = textW(note) > x + w - 4 - cx; drawText(c, fitText(note, x + w - 4 - cx), cx, y + 11, B.why ? HUI.bad : '#ffb04a'); } }
+    // (why not, or that the land has no room for it: whole, a little smaller where it must be; else by its first words,
+    // whole ('no room for a 3 by 3 yet'), and the tip says the rest. It was cut short with dots, in every window)
+    const note = B.why || B.room; if (note) { const room = x + w - 4 - cx, col = B.why ? HUI.bad : '#ffb04a', head = note.split(': ')[0], say = s => hTextWhole(c, s, cx, y + 11, room, col); cut = textW(note) > room; if (!say(note) && !(head !== note && say(head))) drawText(c, fitText(note, room), cx, y + 11, col); } }
   // (the tip's one line: what it is for; or, where the row had no room for the whole of why not, that)
   const tip = [[B.n, HUI.gold, HUI_IC.hammer], cut ? [B.why || B.room, B.why ? HUI.bad : '#ffb04a', null, 1] : HB_FOR[B.kind] && [HB_FOR[B.kind], HUI.paper, null, 1], ...wrapText(B.d, 200).map(l => [l, HUI.paper])].filter(Boolean);
   if (B.lv && B.lv.length > 1) tip.push(['raised later: ' + B.lv.slice(1).map(s => s.toLowerCase()).join(', '), HUI.dim]);

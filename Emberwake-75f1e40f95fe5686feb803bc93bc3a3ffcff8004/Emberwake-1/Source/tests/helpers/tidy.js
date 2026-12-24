@@ -12,6 +12,9 @@
 //                      parchment, a card, a panel, the big words' scroll) across another that is not part of it, words under or
 //                      over a plate that is not theirs, a plate off the screen or under a thumb's button, a loose button on a
 //                      plate. [[what is wrong, the one (its kind: its first words), the other, box, box], ...] (narrow.py)
+//   __tidyBox(x, y, w, h) -> what of the frame last looked at a box lies on, one the page itself lays over the picture (the
+//                      line that is typed in to a friend): a plate, words, a button, a thumb's button. [[what, which, box], ...]
+//   __tidySaid(lines) -> how many of those lines of words stand on the screen now (it looks afresh)
 (() => {
   const R = window.__T = { on: false, T: [], B: [], P: [], S: [], H: [], C: [], L: [], W: new Map(), X: new Map(), own: 0, n: 0, c: null, k: 1 };
   const box = (c, x, y, w, h) => { const m = c.getTransform(), k = R.k; return [(m.a * x + m.e) / k, (m.d * y + m.f) / k, w * m.a / k, h * m.d / k]; };
@@ -21,6 +24,9 @@
   const p0 = hPlate; window.hPlate = function (c, x, y, w, h, st, ...r) { if (R.on && c === R.c) R.P.push({ q: box(c, x, y, w, h), st: st || 'card', n: R.n++, a: c.globalAlpha }); return p0.call(this, c, x, y, w, h, st, ...r); };
   // (the big words' scroll, with its two rolls: a plate of its own kind, for __tidyOver alone)
   const s0 = hScroll; window.hScroll = function (c, cx, y, w, h, ...r) { if (R.on && c === R.c) R.S.push({ q: box(c, cx - w / 2 - 8, y - 6, w + 16, h + 12), st: 'scroll', n: R.n++, a: c.globalAlpha }); return s0.call(this, c, cx, y, w, h, ...r); };
+  // (what a friend said, on foot: the dark strip under it is a plate of its own kind, 'say'. The game draws it as a plain
+  // bar, not through hPlate, and its words under a card read as that card's own, run out over its foot)
+  if (typeof hCoVoice === 'function') { const v0 = hCoVoice; window.hCoVoice = function (c, q, x, y, a) { if (R.on && c === R.c) R.P.push({ q: box(c, x, y, q.wide + 8, q.L.length * 9 + 3), st: 'say', n: R.n++, a }); return v0.call(this, c, q, x, y, a); }; }
   const b0 = hBtn; window.hBtn = function (c, x, y, w, h, lab, ...r) { if (!R.on || c !== R.c) return b0.call(this, c, x, y, w, h, lab, ...r); const was = R.own; R.own = ++R.n; R.B.push({ q: box(c, x, y, w, h), lab, own: R.own, n: R.n }); try { return b0.call(this, c, x, y, w, h, lab, ...r); } finally { R.own = was; } };
   const cut = (a, b, m) => min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > m && min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) > m, inn = (a, b) => a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[0] + a[2] <= b[0] + b[2] + 1 && a[1] + a[3] <= b[1] + b[3] + 1, r = q => q.map(v => round(v));
   const frame = () => { R.X.clear(); R.C = []; R.L = []; R.T = []; R.H = []; R.B = []; R.P = []; R.S = []; R.n = 1; R.own = 0; R.k = VS.ui; const d0 = drawUI; window.drawUI = function (c) { R.c = c; R.on = true; try { return d0.apply(this, arguments); } finally { R.on = false; } }; try { render(1); } finally { window.drawUI = d0; } };
@@ -34,6 +40,11 @@
     for (const t of T) if (/[^.]\.\.$/.test(t.s)) out.push(['words cut short', t.s, '', r(t.q)]);
     for (const t of T) if (R.X.has(t.s)) out.push(['a word broken in two', t.s, R.X.get(t.s), r(t.q)]);
     for (const t of T) if (t.q[3] * VS.ui * VS.css < 4) out.push(['words too small to read', t.s, '', r(t.q)]);   // (under four of the screen's own dots high)
+    // (and never smaller than the game's own floor: a line that will not fit is drawn smaller only down to readable.shrink of
+    // its size, or readable.shrinkCard on a card of the upgrade trees. A long name on the war table's map was squeezed to six
+    // tenths in a thin window, and could not be read; so was III on a button of a phone's soldiers page)
+    const lo = Math.min(BALANCE_CONFIG.readable.shrink, BALANCE_CONFIG.readable.shrinkCard || 1);
+    for (const t of T) if (t.q[3] < 7 * lo - .05) out.push(['words squeezed too small', t.s, String(Math.round(t.q[3] / 7 * 100) / 100), r(t.q)]);
     for (const b of R.B) if (b.q[0] < 0 || b.q[0] + b.q[2] > uw + .5) out.push(['a button off the screen', b.lab, '', r(b.q)]);
     for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const a = T[i], b = T[j]; if (!(a.s === b.s && abs(a.q[0] - b.q[0]) < 2) && cut(a.q, b.q, 1.2)) out.push(['words on words', a.s, b.s, r(a.q), r(b.q)]); }
     for (const t of T) for (const b of R.B) if (t.own !== b.own && cut(t.q, b.q, 1.2) && !under(b, t) && !under(t, b)) out.push(['words on a button', t.s, b.lab, r(t.q), r(b.q)]);
@@ -77,5 +88,8 @@
     for (const b of R.B) if (!top.some(p => p.n < b.n && inn(b.q, [p.q[0] - 2, p.q[1] - 2, p.q[2] + 4, p.q[3] + 4]))) for (const p of top) if (cut(b.q, p.q, 1.5)) out.push(['a button on a plate', String(b.lab || ''), name(p), r(b.q), r(p.q)]);
     return out;
   };
+  // (__tidyBox takes no new look: it answers for the frame __tidy or __tidyOver looked at)
+  window.__tidyBox = (x, y, w, h) => { const q = [x, y, w, h], out = []; for (const p of R.P.concat(R.S)) if (p.a > .3 && p.st !== 'tip' && cut(p.q, q, 1)) out.push(['a plate', p.st, r(p.q)]); for (const t of R.T) if (cut(t.q, q, 1)) out.push(['words', t.s.slice(0, 40), r(t.q)]); for (const b of R.B) if (cut(b.q, q, 1)) out.push(['a button', String(b.lab || ''), r(b.q)]); for (const b of touchRects()) if (cut(b, q, 2)) out.push(["a thumb's button", '', r(b)]); return out; };
+  window.__tidySaid = L => { frame(); const W = new Set(R.T.map(t => t.s)); return (L || []).filter(l => l && W.has(l)).length; };
   return 1;
 })()

@@ -142,7 +142,7 @@ function hWornNear(u) {
   return out;
 }
 // nothing else is going on: no fight, no raid, nothing in hand, no book, card, banner or question, E not held on anything
-const hWornQuiet = () => hMsgCalm() && !hMsgDown() && !TOWN.place && !UI.open && !G.dialog && !TOWN.cmdv && !TOWN.ask && !TOWN.sel && !TOWN.report && !G.banner && !HWD.act && !HWD.in && !HARMY.wheel && !hRaidOn();
+const hWornQuiet = () => hMsgCalm() && !hMsgDown() && !TOWN.place && !UI.open && !G.dialog && !TOWN.cmdv && !TOWN.ask && !hCardUp() && !TOWN.report && !G.banner && !HWD.act && !HWD.in && !HARMY.wheel && !hRaidOn();
 
 // somebody the warden has spoken to (5-folk.js hFolkTalk): what they say, over their own head and going with them as they
 // walk, in place of whatever else was up. With QUEST POPUPS on their words have the plate at the foot of the screen

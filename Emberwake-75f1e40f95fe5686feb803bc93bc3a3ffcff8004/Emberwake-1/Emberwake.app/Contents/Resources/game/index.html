@@ -1371,6 +1371,8 @@ const BALANCE_CONFIG = {
     newsWide: 280,   // a line of news that will not fit the column whole is tried this wide before it is left to the chronicle
     arrowW: 150,   // the arrow at the screen's edge toward the goal: its words (the goal's whole name, and how far) wrap at this width
     shrink: .74,   // a line that would not fit is drawn smaller, down to this share of its size, before it is wrapped (and it is never cut)
+    mapName: .95,   // on the war table's map a land's one-word name is drawn smaller only down to this share of its size, a hair, and under it is broken at its join, Bracken- over mere (outlined letters drawn smaller soon run together: at nine tenths a name is already hard to read)
+    shrinkCard: .72,   // on an upgrade's card (the trees', the emberkin's) a line is drawn down to this share of its size before it is broken in two or cut: a hair under shrink, for such a card has no room for one more line
     barMin: 30,   // a goal's bar is never shorter than this beside its counter: a counter that would leave it less stands on a line of its own
     alsoMost: 2   // the goal card's "also:" line (what comes after the task at hand) shows only when it fits whole in this many lines
   },
@@ -27831,7 +27833,7 @@ function syncMobileControls() {
   // (and nothing to steer or strike with while you lie dead: the death screen is left clear)
   const play = G.state === 'play' && !G.dialog && !G.cine, over = WORLD.royale && BR.on && BR.phase === 'over', visible = play && !UI.open && !over && !(G.p && G.p.dead);
   // the Hearth: looking down to command, or with a card open, there is nothing to steer or strike with, so only MENU stays; and while the orders stand open under a finger, the stick and the round buttons step aside
-  const hearth = visible && !!WORLD.hearth, plan = hearth && (TOWN.cmdv || !!TOWN.sel || !!TOWN.ask), orders = hearth && !plan && hWheelOn();
+  const hearth = visible && !!WORLD.hearth, plan = hearth && (TOWN.cmdv || hCardUp() || !!TOWN.ask), orders = hearth && !plan && hWheelOn();
   mobileControls.classList.toggle('visible', visible); mobileControls.classList.toggle('plan', plan); mobileControls.classList.toggle('orders', orders); mobileControls.classList.toggle('panel', play && !!UI.open); mobileControls.setAttribute('aria-hidden', String(!play));
   // no button for what would do nothing: there is no pack in the FFA Arcade, no map there or before you have drawn one, and nobody to talk to alone
   touchWords(!!WORLD.hearth);
@@ -31929,14 +31931,14 @@ function hBannerBox(uw, uh, any) {
 // the big words would lie over an open card, and there is nowhere else for them on this screen: they wait until it is
 // closed, as they wait for a building in hand (68-messages.js hMsgBannerHold)
 function hBannerShut(B) {
-  if (!TOWN.sel || TOWN.cmdv || UI.open || B !== G.banner) return false; if (!mobileDevice) return !hBannerAt(VS.uw, VS.uh)[3];
-  const X = hBannerBox(VS.uw, VS.uh, 1), r = hCardRect(hCardHh(TOWN.sel)); return X[0] < r[0] + r[2] && X[2] > r[0] && X[1] < r[1] + r[3] && X[3] > r[1] - 5;
+  if (!hCardUp() || TOWN.cmdv || UI.open || B !== G.banner) return false; if (!mobileDevice) return !hBannerAt(VS.uw, VS.uh)[3];
+  const X = hBannerBox(VS.uw, VS.uh, 1), r = hCardOpen(); return X[0] < r[0] + r[2] && X[2] > r[0] && X[1] < r[1] + r[3] && X[3] > r[1] - 5;
 }
 // where the big words stand: [their middle, their top, the room across]. (7.3) On a phone they keep clear of the two
 // columns of cards, whose measures drawTownHud leaves in TOWN.bnr: between the columns where the words fit there, else
 // under them both, and no lower than BALANCE_CONFIG.touch.bannerLow of the way down (the warden stands at the middle)
 function hBannerAt(uw, uh) {
-  const R = mobileDevice ? TOWN.bnr : null, B = G.banner, y0 = R && TOWN.sel ? 0 : round(uh * .24);   // (on a phone with a card open: at the top, clear of the card)
+  const R = mobileDevice ? TOWN.bnr : null, B = G.banner, y0 = R && hCardUp() ? 0 : round(uh * .24);   // (on a phone with a card open: at the top, clear of the card)
   // (at a desk: in the middle, but a scroll wide enough to lie over the task at hand stands clear of it, to its right.
   // Where something is in its way even so (a narrow window, a long name, a raid's count under the top bar), straight down
   // to the first place clear of it all; and where there is none, in the room beside the stack at the bottom left)
@@ -31952,7 +31954,7 @@ function hBannerAt(uw, uh) {
   // no wider than the room between the thumbs. The fifth, lw: how wide the lines may be)
   // (and where there is no such place either, on a small phone held sideways with a raid's count under the squads: one
   // clear of your wounds, the map and the thumbs, and the squads and the count wait under it, whole: hHudSpot's `hard` 2)
-  if (TOWN.sel) return E;
+  if (hCardUp()) return E;
   const spot = (cx, y, lw, hard, room) => { const Z = hBannerSize(B, room || E[2], lw), at = hHudSpot(round(cx - Z.w / 2), y - Z.up, Z.w, Z.h, 0, Z.parts, hard || 1); return at ? at[1] + Z.up : null; };
   if (spot(E[0], E[1], null) === E[1]) return E;
   const T = touchRects(), tl = T.reduce((m, q) => q[0] + q[2] / 2 < uw / 2 ? max(m, q[0] + q[2]) : m, R.x0), tr = T.reduce((m, q) => q[0] + q[2] / 2 >= uw / 2 ? min(m, q[0]) : m, uw - 6);
@@ -31993,7 +31995,7 @@ function hReportDraw(c, y, box) {
   const rh = r => r[4] ? 16 : 9, h = 21 + rows.reduce((n, r) => n + rh(r), 0) + 4, a = clamp(min(Rp.t / 20, (1300 - Rp.t) / 60), 0, 1); c.globalAlpha = a;
   // (in the middle under the top bar where that is clear; else beside or under what stands there: the task, the map. With
   // a building's card open and no place clear of it, it waits for that card to be closed: 68-messages.js hMsgTick)
-  { const at = hHudSpot(x, y, w, h, 1) || hHudSpot(x, y, w, h, 1, null, 1); if (at) [x, y] = at; else if (TOWN.sel && !TOWN.cmdv) { TOWN.repShut = 1; c.globalAlpha = 1; return null; } }   // (the second: a place clear of what cannot give way, the lesser things under it waiting: hGivesWay)
+  { const at = hHudSpot(x, y, w, h, 1) || hHudSpot(x, y, w, h, 1, null, 1); if (at) [x, y] = at; else if (hCardUp() && !TOWN.cmdv) { TOWN.repShut = 1; c.globalAlpha = 1; return null; } }   // (the second: a place clear of what cannot give way, the lesser things under it waiting: hGivesWay)
   hGroundTake(x, y, w, h);
   hPlate(c, x, y, w, h, 'card', Rp.col); c.drawImage(Rp.ic || HUI_IC.sword, x + 6, y + 5); textS(c, Rp.title, x + 17, y + 6, Rp.col);
   if (box && !Rp.world) box(x, y, w, h);   // (the card's own ground first, under its buttons: a click on one of them is theirs. THIS WORLD takes none but on its x: a press on it is the land's, 83-holds.js)
@@ -32222,7 +32224,7 @@ const hPromptSub = N => N.tap ? ['tap: ' + N.tap, 0] : N.held ? ['hold: ' + N.ho
 function hOpenMark(c, uw, y, box) {
   TOWN.codeAt = null; if (!(SIG.role === 'host' && SIG.code && SIG.mode === 'world' && COOP.gcode && (SIG.everOk || SIG.room))) return 0;
   const on = sigReady(), s = 'OPEN TO FRIENDS: ' + COOP.gcode, w = textW(s) + 10, y0 = y; let x = uw - 6 - w;
-  { const r = TOWN.sel && !TOWN.cmdv ? hCardRect(hCardHh(TOWN.sel)) : null; if (r && x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + 13 > r[1] - 5) return 17; }   // (an open card would cover it: it waits, its place in the column kept)
+  { const r = !TOWN.cmdv ? hCardOpen() : null; if (r && x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + 13 > r[1] - 5) return 17; }   // (an open card would cover it: it waits, its place in the column kept)
   { const at = hHudSpot(x, y, w, 13) || hHudSpot(x, y, w, 13, 1); if (at) [x, y] = at; }   // (straight down before to one side)
   if (TOWN.off) TOWN.off.push([x, y, w, 13, 1]); TOWN.codeAt = [x, y, x + w, y + 13, 1];   // (codeAt: the news starts under it. In TOWN.off as one that gives way)
   if (hGivesWay(x, y, w, 13)) return x === uw - 6 - w && y === y0 ? 17 : 0;   // (to the big words, a MORNING card or a question that has no other place: its ground kept)
@@ -32240,18 +32242,18 @@ function hOpenMark(c, uw, y, box) {
 // 7-raids.js hEnvoy)
 function drawTownHud(c) {
   hWaitWatch();   // (6.12: something shut by a press: a stray Escape after it opens no menu. 83-holds.js)
-  const S = HS, u = HU.cmd; if (!S || !u) return; const uw = VS.uw, uh = VS.uh, open = !!UI.open, cmd = TOWN.cmdv, mob = mobileDevice, quests = hQuestOn(), asking = !!TOWN.ask && hMsgStage() === 'ask'; TOWN.tip = null; TOWN.tipBox = TOWN.tipFix = TOWN.placeAt = null; let over = false;   // (tipBox: the panel a tip belongs to; tipFix: where a tip must stand. 20-ui.js hTipPlace)
+  const S = HS, u = HU.cmd; if (!S || !u) return; const uw = VS.uw, uh = VS.uh, open = !!UI.open, cmd = TOWN.cmdv, mob = mobileDevice, quests = hQuestOn(), asking = !!TOWN.ask && hMsgStage() === 'ask'; TOWN.tip = null; TOWN.tipBox = TOWN.tipFix = TOWN.placeAt = null; TOWN.tipAt = null; TOWN.chatRow = null; let over = false;   // (tipBox: the panel a tip belongs to; tipFix: where a tip must stand. 20-ui.js hTipPlace)
   TEXT_HUSH = HCALM_HUSH;   // (the quiet, explaining lines go unsaid, here and in every panel over it: 63-calm.js)
   const told = f => { TEXT_HUSH = null; try { return f(); } finally { TEXT_HUSH = HCALM_HUSH; } };   // (with QUEST POPUPS on, what is told is told whole: the task, a toast, the news, the telling of a raid, a question, the big words)
   TOWN.need = TOWN.needN; TOWN.needN = null;   // (the price the pointer was over a frame ago: the top bar marks it)
   TOWN.bnr = null;   // (on a phone: the room the cards leave for the big words, measured below)
   TOWN.claim = TOWN.claimN || []; TOWN.claimN = []; TOWN.colR = TOWN.colRN || null;   // (what had the screen for its moment a frame ago, hGivesWay; and what stood in the map's column, hCardRect)
   TOWN.hudR = []; TOWN.goalLab = TOWN.goalTip = null;   // (8.14: every card and plate of this frame)
-  if (!TOWN.sel) TOWN.repShut = 0;   // (a card told may come up again: it had no room beside an open card, hReportDraw)
+  if (!hCardUp()) TOWN.repShut = 0;   // (a card told may come up again: it had no room beside an open card, hReportDraw)
   // (an open card stands clear of the rest where the screen has room for that: hCardRect. Where it has not, what the card
   // would lie across waits until it is closed, whole, and is not left half covered: the squads, the task, the town by
   // night, and at a desk your wounds)
-  const cardR = TOWN.sel && !cmd && !open ? hCardRect(hCardHh(TOWN.sel)) : null, under = (x, y, w, h) => !!cardR && x < cardR[0] + cardR[2] && x + w > cardR[0] && y < cardR[1] + cardR[3] && y + h > cardR[1] - 5;
+  const cardR = !cmd && !open ? hCardOpen() : null, under = (x, y, w, h) => !!cardR && x < cardR[0] + cardR[2] && x + w > cardR[0] && y < cardR[1] + cardR[3] && y + h > cardR[1] - 5;
   const box = (x, y, w, h) => { if (inR(x, y, w, h)) over = true; if (!open) hit(x, y, w, h, () => { }); TOWN.hudR.push([x, y, w, h]); };
   if (UI.open === 'wartable' || UI.open === 'travel') { TOWN.overUi = true; return; }
   hPlaceTick(); hBoxTick();   // (a building carried out of the ledger is put down where the button is let go; from above, a box round squads)
@@ -32272,8 +32274,16 @@ function drawTownHud(c) {
   if (mapOn) { hPlate(c, mx - 2, my - 2, mw + 4, mh + 4, 'hud'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hMapToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh); }
   const cy = hCalmCorner(c, mx, my, mw, mh, mapOn, box), dockB = mob ? hDockPhone(c, mx - 2, cy, mw + 4, box, dockL) : 0, rx = TOWN.hudR.slice(r0).reduce((m, r) => min(m, r[0]), mx - 3); TOWN.colRN = TOWN.hudR.slice(r0);   // (rx: where that column begins across. A phone's dock may be wider than the map)
   // left: (on a phone, yourself first: your wounds, the squads) and the task at hand, with QUEST POPUPS on
-  const ly0 = max(bh + HUD_M, TOWN.place ? (TOWN.needB || 0) + 3 : 0); let ly = ly0;   // (a building in hand: under the marks of its price, 35-ledger.js)
   const gw = min(184, uw - mw - 18 - lx, max(HUD_COLW, rx - HUD_GAP - lx));   // (how wide the wider things of this column are: word of a thing done, the fire's words, the lesser things. No wider than up to a phone's dock where that stands out to the left of the map)
+  // (the line you type to a friend, on a phone: under the top bar, where the keyboard leaves it in sight. In the middle,
+  // between this column and the map, where a phone held sideways has one: what stands there begins under it, and this
+  // column, which has no room to spare there, stays as it is. Where there is no middle, on a phone held upright, at the
+  // head of this column, which begins under it while it is open. TOWN.chatRow: where, 98-voices.js hCoChatAt; known
+  // before the line is opened, as the box is laid in the very touch that opens it)
+  const top0 = max(bh + HUD_M, TOWN.place ? (TOWN.needB || 0) + 3 : 0), midW = mx - 8 - (lx + gw + 4), chatMid = midW >= 90, chat = mob && !!COOP.chatOpen && hCoOn(), chatH = chat ? 13 + HUD_GAP : 0;   // (a building in hand: under the marks of its price, 35-ledger.js)
+  if (mob) TOWN.chatRow = chatMid ? [lx + gw + 4, top0, min(200, midW)] : [lx, top0, gw];
+  const ly0 = top0 + (chatMid ? 0 : chatH), mTop = chatMid && chat ? top0 + chatH : bh + HUD_M; let ly = ly0;
+  if (chat) TOWN.hudR.push([TOWN.chatRow[0], TOWN.chatRow[1], TOWN.chatRow[2], 13, 9]);   // (9: it waits for nothing)
   TOWN.midX = mob ? null : [lx + gw + 4, mx - 8];   // (8.10: the room between the task and the map, where a question stands when it fits: hAskLay)
   // (on a phone your wounds wait, whole, for a question that has no other place, and keep their ground meanwhile: hAskLay.
   // The squads, and the wounded called to arms under them, wait for whatever has their ground: a question, or the big
@@ -32346,16 +32356,16 @@ function drawTownHud(c) {
   if (!mob && quests && G.sayCur && !G.dialog && TOWN.sayG) off.push([TOWN.sayG[0], TOWN.sayG[1], TOWN.sayG[2], TOWN.sayG[3], 1]);   // (coR: the code and each friend's plate. coB: the foot of those, where they stand in the map's column: the big words on a phone go under it)
   // middle: a raid on its way, and whatever great thing is near (34-grimoire.js); with QUEST POPUPS on, the telling of the
   // last raid and the news. While a building is in hand, the buttons it needs (35-ledger.js hPlaceBtns)
-  { const rh = nar ? 0 : mids(bh + HUD_M, lx + gw + 4, mx - 8);
-    const rb = quests ? told(() => hReportDraw(c, bh + HUD_M + HUD_GAP + rh, box)) : null;   // (the telling of the last raid)
-    TOWN.midBot = rh ? bh + HUD_M + rh : 0;
-    if (rh && !mob) TOWN.hudR.push([lx + gw + 4, bh + HUD_M, mx - 8 - (lx + gw + 4), rh]);
-    if (rh) off.push([lx + gw + 4, bh + HUD_M, mx - 8 - (lx + gw + 4), rh - 4, 2]);
-    if (quests && tMid) { const tw = min(gw, mx - 8 - (lx + gw + 4)), th = HUI.toasts.length ? hToastH0(HUI.toasts[0], tw) : 60, at = hHudSpot(lx + gw + 4, bh + HUD_M, tw, th, 1) || [lx, lyS];   // (th: as high as this one is, laid that wide. It was 60, taken for the tallest there is, and one of six lines is 78 in a middle 130 wide: its foot lay across a phone's dock)
+  { const rh = nar ? 0 : mids(mTop, lx + gw + 4, mx - 8);
+    const rb = quests ? told(() => hReportDraw(c, mTop + HUD_GAP + rh, box)) : null;   // (the telling of the last raid)
+    TOWN.midBot = rh ? mTop + rh : 0;
+    if (rh) TOWN.hudR.push([lx + gw + 4, mTop, mx - 8 - (lx + gw + 4), rh]);   // (on a phone held sideways too: an arrow at the screen's edge toward a friend wrote their name across the work that is ordered, 84-rifts.js hEdgeSign)
+    if (rh) off.push([lx + gw + 4, mTop, mx - 8 - (lx + gw + 4), rh - 4, 2]);
+    if (quests && tMid) { const tw = min(gw, mx - 8 - (lx + gw + 4)), th = HUI.toasts.length ? hToastH0(HUI.toasts[0], tw) : 60, at = hHudSpot(lx + gw + 4, mTop, tw, th, 1) || [lx, lyS];   // (th: as high as this one is, laid that wide. It was 60, taken for the tallest there is, and one of six lines is 78 in a middle 130 wide: its foot lay across a phone's dock)
     tb = told(() => hToastDraw(c, at[0], at[1], at[0] === lx ? gw : tw)); if (tb) { box(tb[0], tb[1], tb[2] - tb[0], tb[3] - tb[1]); off.push([tb[0], tb[1], tb[2] - tb[0], tb[3] - tb[1]]); } }
-    if (sMid) { const sw = min(304, gw, mroom), at = hHudSpot(lx + gw + 4, bh + HUD_M, sw, sayH(sw), 1); sayAt = at ? [at[0], at[1], sw] : [lx, ly, min(304, gw)]; if (at) off.push([at[0], at[1], sw, sayH(sw), 2.5]); }   // (and known to what is placed after them, as they are in the column: the big words' lines lay across them)
-    const ph = TOWN.place ? hPlaceBtns(c, uw, nar ? ly : max(bh + HUD_M + rh, (TOWN.needB || 0) + 3), box) : null;
-    if (mob) TOWN.bnr = { l: lx + gw + 4, r: mx - 8, x0: lx, mx0: mx - 3 - HUD_GAP, lb: ly, rb: max(dockB, coB), top: bh + HUD_M + rh };   // (7.3: the big words keep clear of the two columns: hBannerAt. mx0: where the map's own column begins)
+    if (sMid) { const sw = min(304, gw, mroom), at = hHudSpot(lx + gw + 4, mTop, sw, sayH(sw), 1); sayAt = at ? [at[0], at[1], sw] : [lx, ly, min(304, gw)]; if (at) off.push([at[0], at[1], sw, sayH(sw), 2.5]); }   // (and known to what is placed after them, as they are in the column: the big words' lines lay across them)
+    const ph = TOWN.place ? hPlaceBtns(c, uw, nar ? ly : max(mTop + rh, (TOWN.needB || 0) + 3), box) : null;
+    if (mob) TOWN.bnr = { l: lx + gw + 4, r: mx - 8, x0: lx, mx0: mx - 3 - HUD_GAP, lb: ly, rb: max(dockB, coB), top: mTop + rh };   // (7.3: the big words keep clear of the two columns: hBannerAt. mx0: where the map's own column begins)
     if (quests) { const room = !hMsgEarly() || (hMsgBannerUp() ? 1 : 0) + (G.sayCur ? 1 : 0) + (tb ? 1 : 0) < BALANCE_CONFIG.msg.layers, ab = TOWN.ask && hMsgStage() === 'ask' ? hAskLay(uw, uh).box : null; HMSG.feedOn = room && TOWN.feed.some(f => f.t < hFeedLife(f)) ? 1 : 0;
       if (room) told(() => hFeedDraw(c, lx + 3, ly + 2, max(gw - 6, 120), [hBannerBox(uw, uh), rb, ph, ab, TOWN.codeAt, TOWN.sayR, cardR ? [cardR[0], cardR[1] - 5, cardR[0] + cardR[2], cardR[1] + cardR[3], 1] : null, ...[...TOWN.colRN, ...coR].map(r => [r[0] - 2, r[1], r[0] + r[2], r[1] + r[3], 1])], (mob ? uh : TOWN.leftTop || uh) - 4)); }   // (the news, below a question and the rest, never under them, nor under the fire's words where those stood a frame ago: sayR. Nor on the map's column, where a line laid wider than this column would reach it: colRN; nor on a friend's plate under it, coR, which a line as wide as its words lay across on a phone. leftTop: the top of what stands at the bottom left, as last drawn)
     else HMSG.feedOn = 0; }
@@ -32366,12 +32376,13 @@ function drawTownHud(c) {
     // (they wait for a card that has their place: but not through a fight. A blow that lands while they wait shuts the
     // card, and they are back. vitHid: the tick from which a blow counts)
     else if (!TOWN.vitHid) TOWN.vitHid = HU.t + 1;
-    else if (HU.cmd && (HU.cmd.hurtT | 0) >= TOWN.vitHid) { TOWN.sel = null; TOWN.razeAsk = null; TOWN.vitHid = 0; }
+    else if (HU.cmd && (HU.cmd.hurtT | 0) >= TOWN.vitHid) { hCardShut(); TOWN.vitHid = 0; }
     TOWN.leftTop = ty; }
   // bottom middle: the orders (in the view from above), or the card of what is chosen. (foot: the lowest line clear of them)
   let foot = uh - HUD_M;
-  if (cmd) { const n = HITS_NEXT.length, r = hCmdBar(c); hUnder(n, r[0], r[1], r[2], r[3]); if (inR(r[0], r[1], r[2], r[3])) over = true; foot = r[1] - 10; hBoxDraw(c); }
+  if (cmd) { const n = HITS_NEXT.length, r = hCmdBar(c); hUnder(n, r[0], r[1], r[2], r[3]); TOWN.hudR.push([r[0], r[1], r[2], r[3]]); if (inR(r[0], r[1], r[2], r[3])) over = true; foot = r[1] - 10; hBoxDraw(c); }
   else if (TOWN.sel) { hCard(c, box); const r = hCardRect(hCardHh(TOWN.sel)); if (!mob) foot = min(foot, r[1] - 9); }
+  else if (cardR) { box(cardR[0], cardR[1], cardR[2], cardR[3]); if (!mob) foot = min(foot, cardR[1] - 9); }   // (the card you give a friend from: drawn with their plates, 98-together.js, and its ground known already to what is drawn before it)
   if (quests) told(() => hAskDraw(c, box)); else hAskDraw(c, box);   // (a question: one you asked for, or with QUEST POPUPS on, one that came. 7-raids.js hAsk)
   // with QUEST POPUPS on, what the fire says: a plate under a line of ember, the words coming as they are spoken
   if (quests && G.sayCur && !G.dialog && !(mob && cardR)) {
@@ -32418,8 +32429,17 @@ function hLotTip(key, L) {
 
 // ---------------- the card of the chosen lot ----------------
 const HCARD = { h: 116, ftab: 0, stab: 0 };
-function hCardRect(hh) {
-  const uw = VS.uw, uh = VS.uh, w = min(uw - 12, 368), h = hh || HCARD.h, mob = mobileDevice, left = mob ? 0 : 172, x = uw - left - 8 >= w ? round(left + (uw - left - w) / 2) : round((uw - w) / 2);
+// the card that is open, where it stands: a building's, or the one you give a friend from (98-together.js hCoGiveRect).
+// That is a card like a building's: one at a time, in a card's place, and whatever waits for a card waits for it (your
+// squads and wounds in a narrow window, the code, a friend's plate, the big words, a phone's own buttons). It stood by
+// the friend's plate instead, across a building's card, the squads and the code, and on a small phone under the thumbs'
+// own buttons, where its buttons could not be pressed
+function hCardOpen() { return TOWN.sel ? hCardRect(hCardHh(TOWN.sel)) : hCoGiveRect(); }
+function hCardUp() { return !!TOWN.sel || hCoGiveOn(); }
+function hCardShut() { TOWN.sel = null; TOWN.razeAsk = null; HCO.give = null; }
+// (ww: a card narrower than a building's)
+function hCardRect(hh, ww) {
+  const uw = VS.uw, uh = VS.uh, w = min(uw - 12, ww || 368), h = hh || HCARD.h, mob = mobileDevice, left = mob ? 0 : 172, x = uw - left - 8 >= w ? round(left + (uw - left - w) / 2) : round((uw - w) / 2);
   // (on a computer: at the foot of the screen. In a window too narrow for it to stand beside your wounds and the squads
   // there, over them, where that leaves it clear of the task and the map: TOWN.colB, drawTownHud)
   // (and a tall one in a low window, whose head would stand in the foot of the map's column: as much lower as clears it)
@@ -35603,15 +35623,24 @@ function hTableMap(c, mx, my, k) {
   return [mw, mh];
 }
 // (6.8: each known region's name, outlined and drawn over the marks, and inside its own square, so that no two run into each
-// other: two words wider than that stand one over the other, and one long word is drawn a little smaller. Along the top of its
+// other: two words wider than that stand one over the other. One long word is drawn a hair smaller (down to
+// readable.mapName: outlined letters drawn smaller soon run together, and a name was drawn at six tenths of its size in a
+// thin window), and under that it is broken at its join, 'Bracken-' over 'mere'; without the mark where the mark is what
+// would not fit (the small letter the second line begins with says that the word goes on). A line that still will not fit is
+// drawn smaller, though never smaller than is read (readable.shrink): a name that could not be read in its square is not
+// written on the map at all (the card of a place there names its land). Along the top of its
 // square where it crosses no mark, else at either end of the top, else a little lower, and so on down; where every spot
 // crosses one, the spot that hides the least of them; never under a phone's CLOSE. The region of an open shadow rift is named
 // too, in the dark, as WORD ON THE ROAD names it)
+// (a land's one-word name at its join: 'Brackenmere' is Bracken and mere, by the endings the lands are named with: 10-country.js)
+const HREG_ENDS = Object.values(HREG_SUF).flat().filter(s => s[0] !== ' ').sort((a, b) => b.length - a.length);
+function hRegSplit(n) { const e = n.includes(' ') ? null : HREG_ENDS.find(q => n.length > q.length + 1 && n.endsWith(q)); return e ? [n.slice(0, -e.length) + '-', e] : null; }
 function hTableNames(c, mx, my, rw, rh, B) {
   const rf = HS.endg && HS.endg.rift;
   for (const R of HC.regs) {
     const dark = !HS.seen[R.id]; if (dark && !(rf && rf.reg === R.id)) continue; const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y; if (w <= 30) continue;
-    const i = R.name.lastIndexOf(' '), L = i > 0 && h >= 24 && textW(R.name) > w - 2 ? [R.name.slice(0, i), R.name.slice(i + 1)] : [R.name], W = max(...L.map(l => textW(l))), sc = min(1, (w - 2) / W), tw = ceil(W * sc), th = ceil(8 * sc) * L.length, shut = touchCloseLeft(y, y + h) < x + w; let at = null, least = 1e9;
+    const i = R.name.lastIndexOf(' '), lo = BALANCE_CONFIG.readable.shrink, J0 = h >= 24 && (w - 2) / textW(R.name) < BALANCE_CONFIG.readable.mapName ? hRegSplit(R.name) : null, J = J0 && textW(J0[0]) > w - 2 ? [J0[0].slice(0, -1), J0[1]] : J0, L = i > 0 && h >= 24 && textW(R.name) > w - 2 ? [R.name.slice(0, i), R.name.slice(i + 1)] : J || [R.name], W = max(...L.map(l => textW(l))), sc = min(1, (w - 2) / W), tw = ceil(W * sc), th = ceil(8 * sc) * L.length, shut = touchCloseLeft(y, y + h) < x + w; let at = null, least = 1e9;
+    if (sc < lo) continue;
     for (let d = 0; d <= h - th - 4 && least > 0; d++) for (const X of [x + floor((w - tw) / 2), x + 1, x + w - tw - 1]) { const Y = y + 3 + d; if (shut && X + tw + 1 > touchCloseLeft(Y - 1, Y + th + 1)) continue; const o = hBoxOver(B, X - 1, Y - 1, tw + 2, th + 2); if (o < least) { least = o; at = [X, Y]; if (!o) break; } }
     if (!at) continue; B.push([at[0] - 1, at[1] - 1, tw + 2, th + 2]); L.forEach((l, n) => textO(c, l, round(at[0] + (tw - textW(l) * sc) / 2), at[1] + n * ceil(8 * sc), dark ? '#e2c8ff' : R.home ? '#ffd35a' : '#e9dcc0', sc));
   }
@@ -35728,7 +35757,8 @@ function hTableWardens(c, x, y, w, h) {
 function hTableNews(c, x, y, w, h) {
   const S = HS; hBox(c, x, y, w, h, '#4a4460'); textS(c, 'WORD ON THE ROAD', x + 8, y + 5, '#b9bdd0'); let ly = y + 19;
   if (!S.news.length) drawText(c, 'Nothing yet. News travels with carts.', x + 8, ly, '#6a6485');
-  for (const q of S.news) for (const l of wrapText('day ' + q[0] + ': ' + hNumTidy(q[1]), w - 16)) { if (ly + 8 > y + h) return; drawText(c, l, x + 8, ly, q[2] || '#b9bdd0'); ly += 9; }   // (6.6: a number in it written raw is rounded)
+  // (each of them whole, or not at all: the last one stopped half way through its sentence at the foot of the list)
+  for (const q of S.news) { const L = wrapText('day ' + q[0] + ': ' + hNumTidy(q[1]), w - 16); if (ly + L.length * 9 - 1 > y + h) return; for (const l of L) { drawText(c, l, x + 8, ly, q[2] || '#b9bdd0'); ly += 9; } }   // (6.6: a number in it written raw is rounded)
 }
 function drawWarTable(c) {
   const S = HS, C = HC; if (!S || !C.k || !HU.cmd) { closeUI(); return; } const uw = VS.uw, uh = VS.uh, T = HWT; T.t++; TOWN.tip = null;
@@ -36349,6 +36379,8 @@ function hHead(c, x, y, w, text, col = HUI.gold, right) {
   if (right) drawText(c, right, x + w - textW(right), y, HUI.mute);
   const lx = x + 6 + tw, lw = w - (lx - x) - rw; if (lw > 2) { c.fillStyle = 'rgba(233,220,192,.14)'; c.fillRect(lx, y + 4, lw, 1); }
 }
+// (the smallest a line is drawn on an upgrade's card: 46-trees.js, 46-kin-page.js, 21-economy.js)
+const hShrinkCard = () => BALANCE_CONFIG.readable.shrinkCard;
 // ---------------- controls ----------------
 function hBtn(c, x, y, w, h, label, fn, o = {}) {
   x = round(x); y = round(y); w = round(w); h = round(h);
@@ -36367,7 +36399,11 @@ function hBtn(c, x, y, w, h, label, fn, o = {}) {
   let ix = 0, kw = 0;   // (a picture that would leave its name cut, or on a phone smaller than .8 of its size, gives way to it: it is the name that is read)
   if (o.icon && (!label || w - 11 - o.icon.width >= textW(label) * (mobileDevice ? .8 : 1))) { const im = o.icon; c.globalAlpha = off ? .45 : 1; c.drawImage(im, x + 4, y + round((h - im.height) / 2)); c.globalAlpha = 1; ix = im.width + 3; }
   if (o.key && !mobileDevice && w > textW(label) + ix + textW(o.key) + 22) { kw = textW(o.key) + 5; const kx = x + w - kw - 3, ky = y + round((h - 9) / 2); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(kx, ky, kw, 9); c.fillStyle = 'rgba(255,236,200,.12)'; c.fillRect(kx, ky, kw, 1); drawText(c, o.key, kx + 3, ky + 1, off ? HUI.mute : HUI.dim); kw += 3; }
-  const room = w - 8 - ix - kw, sc = o.fit && !mobileDevice ? clamp(room / max(1, textW(label)), o.fit, 1) : touchFit(label, room), s = textW(label) * sc <= room + .5 ? label : touchFitLabel(label, room);
+  // (on a phone a label is drawn smaller to keep its button's margins. Where that would take it under the smallest letters
+  // that are read (readable.shrink), the margins give way instead, and it is drawn as large as the button's face holds: III
+  // on a soldier's row was drawn at six tenths of its size, in a button it fits whole)
+  const room = w - 8 - ix - kw, tw = max(1, textW(label)), face = (w - 3 - ix - kw) / tw, lo = BALANCE_CONFIG.readable.shrink, tight = mobileDevice && room / tw < lo && face >= lo;
+  const sc = tight ? min(1, face) : o.fit && !mobileDevice ? clamp(room / tw, o.fit, 1) : touchFit(label, room), s = tight || textW(label) * sc <= room + .5 ? label : touchFitLabel(label, room);
   const col = off ? HUI.mute : main || (o.flat && on) ? '#fff1c8' : hv || on ? HUI.gold : danger ? '#ffb0a6' : (o.col || HUI.text);
   if (o.left) drawText(c, s, x + 4 + ix, y + round((h - 8 * sc) / 2), col, sc); else textC(c, s, x + (w + ix - kw) / 2, y + round((h - 8 * sc) / 2), col, sc, drawText);
   if (!off) hit(x, y, w, h, fn, false, o.tag || 'btn:' + label, o.say || (o.tag && label.includes(' ') ? label : '')); else hTipOff(x, y, w, h, o.why);   // (6.4: nothing comes of a press on a greyed button, but a tip must still not lie over it, and the press is its own: hOffAt)
@@ -36794,7 +36830,7 @@ function hBookCouncil(c, x, y, w, h) {
       hPlate(c, bx, ry, cw, rh - 3, 'row');
       c.fillStyle = done ? 'rgba(255,211,90,.14)' : now ? 'rgba(143,245,230,.12)' : can && hv ? 'rgba(255,236,200,.08)' : 'rgba(0,0,0,0)'; c.fillRect(bx + 1, ry + 1, cw - 2, rh - 5);
       c.fillStyle = done ? HUI.gold : now ? '#8ff5e6' : can ? HUI.br[4] : HUI.ir[4]; c.fillRect(bx, ry, 2, rh - 3);
-      const room = cw - 26, k = min(1, room / textW(T.n)), fit = k >= .72;   // (a long name is drawn a little smaller before it is ever cut)
+      const room = cw - 26, k = min(1, room / textW(T.n)), fit = k >= hShrinkCard();   // (a long name is drawn a little smaller before it is ever cut)
       drawText(c, fit ? T.n : touchFitLabel(T.n, room), bx + 6, ry + 3 + (k < 1 && fit ? 1 : 0), done ? HUI.gold : now ? '#8ff5e6' : locked ? HUI.mute : HUI.text, fit ? k : 1);
       if (done) c.drawImage(HUI_IC.tick, bx + cw - 18, ry + rh - 11); else if (locked) c.drawImage(HUI_IC.lock, bx + cw - 18, ry + rh - 11);
       if (rh >= 20) { if (now) hBar(c, bx + 6, ry + rh - 9, cw - 28, 2, R.p, '#8ff5e6'); else if (!done) hCostRow(c, T.c, bx + 6, ry + 12, false); }
@@ -40992,7 +41028,9 @@ function hBuildRow(c, x, y, w, h, B, home) {
   textS(c, fitText(B.n, nw), nx, y + 2, B.goal || over ? HUI.gold : off ? HUI.dim : HUI.text);
   if (tag) drawText(c, tag, x + w - 4 - textW(tag), y + 2, B.goal ? HUI.gold : HUI.mute);
   const tip0 = TOWN.tip; let cut = 0; { let cx = x + 32; if (B.c) { c.globalAlpha = off ? .7 : 1; cx += hCostRow(c, B.c, cx, y + 11, false) + 6; c.globalAlpha = 1; }
-    const note = B.why || B.room; if (note) { cut = textW(note) > x + w - 4 - cx; drawText(c, fitText(note, x + w - 4 - cx), cx, y + 11, B.why ? HUI.bad : '#ffb04a'); } }
+    // (why not, or that the land has no room for it: whole, a little smaller where it must be; else by its first words,
+    // whole ('no room for a 3 by 3 yet'), and the tip says the rest. It was cut short with dots, in every window)
+    const note = B.why || B.room; if (note) { const room = x + w - 4 - cx, col = B.why ? HUI.bad : '#ffb04a', head = note.split(': ')[0], say = s => hTextWhole(c, s, cx, y + 11, room, col); cut = textW(note) > room; if (!say(note) && !(head !== note && say(head))) drawText(c, fitText(note, room), cx, y + 11, col); } }
   // (the tip's one line: what it is for; or, where the row had no room for the whole of why not, that)
   const tip = [[B.n, HUI.gold, HUI_IC.hammer], cut ? [B.why || B.room, B.why ? HUI.bad : '#ffb04a', null, 1] : HB_FOR[B.kind] && [HB_FOR[B.kind], HUI.paper, null, 1], ...wrapText(B.d, 200).map(l => [l, HUI.paper])].filter(Boolean);
   if (B.lv && B.lv.length > 1) tip.push(['raised later: ' + B.lv.slice(1).map(s => s.toLowerCase()).join(', '), HUI.dim]);
@@ -44292,13 +44330,26 @@ function hLedKin(c, x, y, w, h) {
   HKINPG.wake = [bx, ty + 5, bw, 14]; HKINPG.price = [bx - pw - 5, pd]; HKINPG.count = [bx - pw - 12 - csw, csw];
   if (inR(x, ty, 24, sh) || inR(bx - pw - 14 - csw, ty, csw + 6, sh)) TOWN.tip = how;
   hFigAt(c, hFigure(hLookMan(SK[HKSK + hKinForm()] || SK[HKSK], hItem('flint_daggers'), null, { kit: 'sword', k: .86 }), 'i', (TOWN.t >> 5) & 1), x + 12, ty + sh - 3, 1);
-  const x0 = x + 26, room = bx - pw - 18 - csw - x0, n = S.kin.length, kw = n ? clamp(floor(room / n), 34, 72) : 0, m = min(n, max(1, floor(room / max(1, kw))));
+  // (each who burns, by name, with its life under it. A name is never cut short: where the row has not the room for all of
+  // them at one width, each has the width of its own name, as many as go in whole, and the rest are counted, '+2', with a
+  // short bar for each of them and their names in the tip. They were all given a share of the row, 34 across at the
+  // least, and with five in a narrow page that left 'Cind..' and 'Smou..')
+  const x0 = x + 26, room = bx - pw - 18 - csw - x0, n = S.kin.length, lifeOf = k => k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp;
+  const need = S.kin.map(k => max(34, textW(k.n) + 8, k.zz ? textW('asleep') + 6 : 0)), eq = n ? clamp(floor(room / n), 34, 72) : 0, KW = n && eq * n <= room && need.every(q => q <= eq) ? need.map(() => eq) : need;
+  const restW = r => r ? max(textW('+' + r), r * 7) + 6 : 0; let m = 0, used = 0; while (m < n && used + KW[m] + restW(n - m - 1) <= room) used += KW[m++];   // (m: how many go in whole, with room left to count the rest)
   if (!n) drawText(c, fitText('none burn yet', room), x0, ty + 8, HUI.paper);
+  let kx = x0;
   for (let i = 0; i < m; i++) {
-    const k = S.kin[i], kx = x0 + i * kw, life = k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp, last = i === m - 1 && n > m;
-    drawText(c, fitText(last ? k.n + ' +' + (n - m) : k.n, kw - 4), kx, ty + 4, k.zz ? HUI.mute : '#ffcf8a');
-    if (k.zz) drawText(c, fitText('asleep', kw - 4), kx, ty + 13, HUI.mute); else hBar(c, kx, ty + 15, kw - 8, 3, clamp(life, 0, 1), '#ff8a3d');
+    const k = S.kin[i], kw = KW[i], life = lifeOf(k);
+    drawText(c, k.n, kx, ty + 4, k.zz ? HUI.mute : '#ffcf8a');
+    if (k.zz) drawText(c, 'asleep', kx, ty + 13, HUI.mute); else hBar(c, kx, ty + 15, kw - 8, 3, clamp(life, 0, 1), '#ff8a3d');
     if (inR(kx, ty + 1, kw, sh - 2)) TOWN.tip = [[k.n.toUpperCase(), '#ffb04a', HUI_IC.fire], [k.zz ? 'asleep in the coals: it steps out again at dawn' : 'life ' + round(life * N.hp) + ' of ' + N.hp + '. it mends by itself, fastest by the hearth', HUI.paper, null, 1], [(k.d ? 'woken on day ' + k.d : 'woken long ago') + (k.kl ? '. it has put down ' + k.kl : ''), HUI.paper]];
+    kx += kw;
+  }
+  if (m < n) {
+    const R = S.kin.slice(m), s = '+' + R.length; if (m) drawText(c, s, kx, ty + 4, '#ffcf8a');
+    R.forEach((k, j) => { if (kx + j * 7 + 5 <= x0 + room) hBar(c, kx + j * 7, ty + 15, 5, 3, k.zz ? 0 : clamp(lifeOf(k), 0, 1), '#ff8a3d'); });
+    if (inR(kx, ty + 1, restW(R.length), sh - 2)) TOWN.tip = [[R.length + ' MORE BURN', '#ffb04a', HUI_IC.fire], ...R.map(k => [k.n + ': ' + (k.zz ? 'asleep in the coals' : 'life ' + round(lifeOf(k) * N.hp) + ' of ' + N.hp), HUI.paper])];
   }
   // ---- what one of them is now ----
   const ny = ty + sh + 2, blow = round(HKIT.knife.dmg * N.dm), up = k => hKinHas(k) ? HUI.good : HUI.text;
@@ -44341,7 +44392,7 @@ function hKinCard(c, x, y, w, h, q, col) {
   c.fillStyle = done ? 'rgba(255,176,74,.15)' : can && hv ? 'rgba(255,236,200,.1)' : 'rgba(0,0,0,0)'; c.fillRect(x + 1, y + 1, w - 2, h - 2);
   c.fillStyle = done ? '#ffb04a' : can ? col : HUI.ir[4]; c.fillRect(x, y, 2, h);
   const nc = done ? HUI.gold : shut ? HUI.dim : HUI.text, room = w - 18, k = min(1, room / textW(q.n));
-  if (k >= .72) drawText(c, q.n, x + 5, y + 3 + (k < 1 ? 1 : 0), nc, k); else hTextFit(c, q.n, x + 5, y + 3, room, nc);
+  if (k >= hShrinkCard()) drawText(c, q.n, x + 5, y + 3 + (k < 1 ? 1 : 0), nc, k); else hTextFit(c, q.n, x + 5, y + 3, room, nc);
   c.drawImage(done ? HUI_IC.tick : shut ? HUI_IC.lock : HUI_IC.fire, x + w - (done ? 9 : shut ? 9 : 10), y + (done ? 4 : 3));
   // (lines: the name; what it does; its foot, which is its price, or why not yet, or 'learned'. A card too short for three
   // has its name and its foot. Why not yet may want two lines: then what it does gives way, where there is no fourth line)
@@ -44547,11 +44598,11 @@ function hTreeText(c, s, x, y, w, col, two) {
   if (textHushed(String(s), col)) return;   // (the whole of it, or none: '+20%' is nothing without what it is of)
   const fit = (l, ly, lo) => { const k = min(1, w / textW(l)); drawText(c, k >= lo ? l : touchFitLabel(l, w), x, ly + (k < 1 && k >= lo ? 1 : 0), col, k >= lo ? k : 1); };
   if (!two) { fit(s, y, .8); return; }
-  hTreeRows(s, w).forEach((l, i) => fit(l, y + i * 9, .72));
+  hTreeRows(s, w).forEach((l, i) => fit(l, y + i * 9, hShrinkCard()));
 }
 // (its two lines, and whether they, or one, hold the whole of it)
 const hTreeRows = (s, w) => { const L = hWordWrap(s, w); return L.length > 2 ? [L[0], L.slice(1).join(' ').replace(/- /g, '-')] : L; };
-const hTreeHolds = (s, w, two) => w / textW(s) >= .8 || two && hTreeRows(s, w).every(l => w / textW(l) >= .72);
+const hTreeHolds = (s, w, two) => w / textW(s) >= .8 || two && hTreeRows(s, w).every(l => w / textW(l) >= hShrinkCard());
 // a price in words, for a tip: '30 wood, 10 stone'
 const hTreeCostWords = c => HCOST.map((r, k) => { const n = (c && c[k]) | 0; return n ? n + ' ' + r : ''; }).filter(Boolean).join(', ') || 'nothing';
 // why not yet, as short as the face of a card wants it: what must come first, after 'after' (the lines show which, and
@@ -44567,16 +44618,16 @@ function hTreeCard(c, x, y, w, h, T, B) {
   hPlate(c, x, y, w, h, 'inset');
   c.fillStyle = done ? 'rgba(255,211,90,.14)' : now ? 'rgba(143,245,230,.12)' : other ? 'rgba(197,140,242,.07)' : can && hv ? 'rgba(255,236,200,.1)' : 'rgba(0,0,0,0)'; c.fillRect(x + 1, y + 1, w - 2, h - 2);
   c.fillStyle = done ? HUI.gold : now ? '#8ff5e6' : can ? B.col : other ? '#c58cf2' : HUI.ir[4]; c.fillRect(x, y, 2, h);
-  const nc = done ? HUI.gold : now ? '#8ff5e6' : shut || (why && why !== 'the council is busy' && !why.startsWith('not enough')) ? HUI.dim : HUI.text, room = w - 18, k = min(1, room / textW(T.n)), fit = k >= .72;
+  const nc = done ? HUI.gold : now ? '#8ff5e6' : shut || (why && why !== 'the council is busy' && !why.startsWith('not enough')) ? HUI.dim : HUI.text, room = w - 18, k = min(1, room / textW(T.n)), fit = k >= hShrinkCard();
   // (a name too long for its card: on a tall card, two lines. On a short one that has a second line, two as well, where
   // they hold it, in place of what it does: the name is what is read, and the tip has the rest. Else cut)
   let dy = 0, nm2 = false;
   const two2 = L => { let best = null; for (let i = 1; i < L.length; i++) { const P = [L.slice(0, i), L.slice(i)].map(q => q.join(' ').replace(/- /g, '-')), m = max(textW(P[0]), textW(P[1])); if (!best || m < best[1]) best = [P, m]; } return best ? best[0] : L; };   // (on two lines: split where the longer of the two is shortest)
   // (three words that each want a line: on two where the two hold them, or the card has no fifth line; else, and on a very tall card, on three)
-  const w0 = fit ? [] : hWordWrap(T.n, room), t2 = w0.length > 2 ? two2(w0) : w0, ln = w0.length > 2 && (h < 48 || (h < 58 && t2.every(l => room / textW(l) >= .72))) ? t2 : w0;
+  const w0 = fit ? [] : hWordWrap(T.n, room), t2 = w0.length > 2 ? two2(w0) : w0, ln = w0.length > 2 && (h < 48 || (h < 58 && t2.every(l => room / textW(l) >= hShrinkCard()))) ? t2 : w0;
   if (fit) drawText(c, T.n, x + 5, y + 3 + (k < 1 ? 1 : 0), nc, k);
-  else if (h >= 40 || (h >= 22 && ln.length === 2 && ln.every(l => room / textW(l) >= .72))) {
-    ln.forEach((l, i) => { const kl = min(1, room / textW(l)); drawText(c, kl >= .72 ? l : touchFitLabel(l, room), x + 5, y + 3 + i * 9 + (kl < 1 && kl >= .72 ? 1 : 0), nc, kl >= .72 ? kl : 1); }); dy = (ln.length - 1) * 9; nm2 = h < 40;
+  else if (h >= 40 || (h >= 22 && ln.length === 2 && ln.every(l => room / textW(l) >= hShrinkCard()))) {
+    ln.forEach((l, i) => { const kl = min(1, room / textW(l)); drawText(c, kl >= hShrinkCard() ? l : touchFitLabel(l, room), x + 5, y + 3 + i * 9 + (kl < 1 && kl >= hShrinkCard() ? 1 : 0), nc, kl >= hShrinkCard() ? kl : 1); }); dy = (ln.length - 1) * 9; nm2 = h < 40;
   }
   else hTextFit(c, T.n, x + 5, y + 3, room, nc);
   if (done) c.drawImage(HUI_IC.tick, x + w - 9, y + 4); else if (now) c.drawImage(HUI_IC.flask, x + w - 11, y + 2); else if (shut || why.startsWith('learn ') || why.startsWith('needs')) c.drawImage(HUI_IC.lock, x + w - 9, y + 3);
@@ -46061,6 +46112,13 @@ function hTravelFit(d, w, up, drop) {
   if (q) { const b = n0.slice(0, -q.length) + tail, bw = b + (d.w ? ' (' + d.w + ')' : ''); if (fits(bw)) return [f(bw), R.name]; if (fits(b)) return [f(b), R.name]; }
   return [tail ? touchFitLabel(f(n0), w - textW(f(tail))) + f(tail) : touchFitLabel(f(d.n), w), ''];
 }
+// a place's name in a row of the list, in w: as hTravelFit has it (what the line under it can say is left to that line);
+// where that would cut the name short, whole and a little smaller; cut only where even that will not do. Returns what
+// was left to the line under it
+function hTravelName(c, d, x, y, w, col, drop) {
+  const a = hTravelFit(d, w, false, drop), nw = textW(d.n); if (nw <= w || a[1] || w < nw * BALANCE_CONFIG.readable.shrink) { drawText(c, a[0], x, y, col); return a[1]; }
+  drawText(c, d.n, x, y + 1, col, w / nw); return '';
+}
 // why the road cannot be taken now ('' if it can). d: where to (the road home is open in a raid: only the roads away
 // from the town are shut). Only what knows you are there counts as near: a garrison idling behind its walls does not
 function hTravelBar(d) {
@@ -46157,31 +46215,35 @@ function drawTravel(c) {
     const cx = mx, cy = my + mh + 6, cw = mw, R = sel.k === 'home' ? null : hRegAt(sel.x, sel.y), col = sel.k === 'home' ? '#ff8a3d' : sel.k === 'stone' ? '#ffb347' : '#7ddc6f';
     hPlate(c, cx, cy, cw, cardH, 'card'); c.fillStyle = col; c.fillRect(cx + 6, cy + 7, 5, 5);
     const tf = hTravelFit(sel, cw - 24, true, true); textS(c, tf[0], cx + 15, cy + 5, HUI.gold);   // (8.12: its own name; the line under it says the region)
-    const line = (s, n, col) => drawText(c, touchFitLabel(s, cw - 14), cx + 7, cy + 20 + n * 11, col);
+    // (each line whole: a little smaller where the card is narrow, over two lines where that is not enough, and left out,
+    // whole, where the card has not the height for it. They were cut short with dots in a window 512 wide)
+    let yy = cy + 20; const lw2 = cw - 14, line = (s, n, col) => { const k = min(1, lw2 / max(1, textW(s))), L = k >= BALANCE_CONFIG.readable.shrink ? [s] : wrapText(s, lw2); if (yy + (L.length - 1) * 9 + 7 > cy + cardH - 10) { yy = 1e9; return; }
+      if (L.length === 1) drawText(c, s, cx + 7, yy + (k < 1 ? 1 : 0), col, k); else L.forEach((l, j) => drawText(c, l, cx + 7, yy + j * 9, col)); yy += L.length === 1 ? 11 : L.length * 9 + 2; };
     line(R || tf[1] ? 'in ' + (tf[1] || R.name) + (R ? ', ' + (HBIO_N[R.bio] || R.bio) : '') : 'the home vale, at your own fire', 0, '#c9bfa6');
     line(sel.k === 'home' ? 'the fire, the store and your beds' : sel.k === 'stone' ? 'a lit waystone: safe ground about it, and rest beside it' : hTravelSiteWhat(HC.sites[sel.id]), 1, '#e9dcc0');
     line('the road takes ' + hTravelHours(sel.dc) + ' of the day', 2, '#e9dcc0');
-    if (cardH >= 70) line('you would be there ' + hTravelWhen((G.clock + sel.dc) % 1), 3, '#e9dcc0');
-    if (cardH >= 82) line(hTravelWho(), 4, '#8b8fa3');
+    line('you would be there ' + hTravelWhen((G.clock + sel.dc) % 1), 3, '#e9dcc0');
+    line(hTravelWho(), 4, '#8b8fa3');
   }
   // the list: where, and how long the road takes; and the way to go
-  hPlate(c, lx, ly, lw, lh, 'card'); textS(c, 'WHERE TO', lx + 6, ly + 5, HUI.gold); drawText(c, D.length + (D.length === 1 ? ' road' : ' roads'), lx + lw - 6 - textW(D.length + (D.length === 1 ? ' road' : ' roads')), ly + 5, '#8b8fa3');
+  hPlate(c, lx, ly, lw, lh, 'card'); textS(c, 'WHERE TO', lx + 6, ly + 5, HUI.gold); { const cs = D.length + (D.length === 1 ? ' road' : ' roads'), cr = min(lx + lw - 6, touchCloseLeft(ly + 3, ly + 14) - 4); if (cr - textW(cs) >= lx + 6 + textW('WHERE TO') + 8) drawText(c, cs, cr - textW(cs), ly + 5, '#8b8fa3'); }   // (short of a phone's CLOSE, where that comes down this far: on one held sideways the count stood under it)
   const top = ly + 18, room = lh - 18 - 26, rows = max(1, D.length * rowH <= room ? D.length : floor((room - 12) / rowH)), first = clamp(HWAY.sel - rows + 1, 0, max(0, D.length - rows));
   for (let i = first; i < min(D.length, first + rows); i++) {
     const d = D[i], y = top + (i - first) * rowH, on = i === HWAY.sel, hv = inR(lx + 3, y - 1, lw - 6, rowH - 1);
     if (on || hv) { c.fillStyle = on ? 'rgba(255,211,90,.16)' : 'rgba(255,255,255,.06)'; c.fillRect(lx + 3, y - 1, lw - 6, rowH - 1); }
     const key = !mob && i < 9 ? (i + 1) + ' ' : '', kw = textW(key), R = d.k === 'site' ? hRegAt(d.x, d.y) : null, col = d.k === 'home' ? '#ff8a3d' : d.k === 'stone' ? '#ffb347' : '#7ddc6f';
+    const xr = (a, b) => min(lx + lw - 6, touchCloseLeft(y + a, y + b) - 4), nc = on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0';   // (xr: where a line of this row ends: short of a phone's CLOSE, where that comes down beside it. On one held sideways the first row's name ran under it)
     if (key) drawText(c, key, lx + 6, y + 2, '#8b8fa3');
     if (narrow) {   // (one line each on a narrow screen: where, and how long)
-      const hrs = hTravelHours(d.dc).replace('about ', ''), hw = textW(hrs); drawText(c, hTravelFit(d, lw - 18 - kw - hw)[0], lx + 6 + kw, y + 2, on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0'); drawText(c, hrs, lx + lw - 6 - hw, y + 2, '#8b8fa3');
+      const hrs = hTravelHours(d.dc).replace('about ', ''), hw = textW(hrs), r1 = xr(2, 9); hTravelName(c, d, lx + 6 + kw, y + 2, r1 - hw - 12 - lx - kw, nc); drawText(c, hrs, r1 - hw, y + 2, '#8b8fa3');
     } else {
-      const nf = hTravelFit(d, lw - 14 - kw, false, true); drawText(c, nf[0], lx + 6 + kw, y + 2, on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0');   // (8.12: its own name, and what is there: hTravelAll)
+      const rest = hTravelName(c, d, lx + 6 + kw, y + 2, xr(2, 9) - 8 - lx - kw, nc, true);   // (8.12: its own name, and what is there: hTravelAll)
       c.fillStyle = col; c.fillRect(lx + 6 + kw, y + 13, 3, 3);
-      drawText(c, touchFitLabel(hTravelHours(d.dc) + (nf[1] ? ' \u00b7 ' + nf[1] : R && !d.n.includes(R.name) ? ' \u00b7 ' + R.name : ''), lw - 18 - kw), lx + 12 + kw, y + 11, '#8b8fa3');   // (the region, where the name does not say it, or not all of it fitted)
+      if (!hTextWhole(c, hTravelHours(d.dc) + (rest ? ' \u00b7 ' + rest : R && !d.n.includes(R.name) ? ' \u00b7 ' + R.name : ''), lx + 12 + kw, y + 11, xr(11, 18) - 12 - lx - kw, '#8b8fa3')) drawText(c, hTravelHours(d.dc), lx + 12 + kw, y + 11, '#8b8fa3');   // (the region, where the name does not say it, or not all of it fitted)
     }
     hit(lx + 3, y - 1, lw - 6, rowH - 1, () => { if (HWAY.sel !== i) sfx('ui'); HWAY.sel = i; }, false, 'btn:road row ' + i);
   }
-  if (D.length > rows) drawText(c, touchFitLabel((D.length - rows) + ' more: ' + (mob ? 'touch them on the map' : 'the arrow keys, or the map'), lw - 12), lx + 6, top + rows * rowH, '#8b8fa3');
+  if (D.length > rows && !hTextWhole(c, (D.length - rows) + ' more: ' + (mob ? 'touch them on the map' : 'the arrow keys, or the map'), lx + 6, top + rows * rowH, lw - 12, '#8b8fa3')) drawText(c, (D.length - rows) + ' more', lx + 6, top + rows * rowH, '#8b8fa3');   // (whole, a little smaller where the list is narrow: it was cut short with dots)
   hBtn(c, lx + 6, ly + lh - 22, lw - 12, 15, sel ? 'TAKE THE ROAD' + (mob ? '' : ' (ENTER)') : 'CHOOSE WHERE', hTravelGo, { main: !!sel, off: !sel });
   if (TOWN.tip) hTipDraw(c, TOWN.tip);
 }
@@ -50935,8 +50997,8 @@ const hMsgTight = () => !mobileDevice && VS.uw - 304 - HUD_M < HUD_M + HUD_COLW 
 // is under it or beside it with no room to spare. They wait until it is closed (one being said begins again). At a desk
 // the toasts alone wait, and only in a window so low that the card comes up to the foot of their column (TOWN.colB,
 // 8-panels.js: 60 is as tall as a toast gets)
-const hMsgCardUp = ch => { if (!TOWN.sel || TOWN.cmdv || UI.open) return false; if (mobileDevice) return true; if (ch !== 'toast' || !TOWN.colB) return false;
-  const r = hCardRect(hCardHh(TOWN.sel)); return r[0] < TOWN.colB[1] && r[1] - 5 < TOWN.colB[0] + HUD_GAP + 60; };
+const hMsgCardUp = ch => { if (!hCardUp() || TOWN.cmdv || UI.open) return false; if (mobileDevice) return true; if (ch !== 'toast' || !TOWN.colB) return false;
+  const r = hCardOpen(); return r[0] < TOWN.colB[1] && r[1] - 5 < TOWN.colB[0] + HUD_GAP + 60; };
 // the warden is down, or being carried: nothing else is said over the world until they are up (3.5)
 const hMsgDown = () => HWD.fall > 0 || !!(HU.cmd && HU.cmd.st === 'down');
 // nothing of the warden's own is happening that words would spoil: not down, no foe near
@@ -56793,7 +56855,7 @@ function hWornNear(u) {
   return out;
 }
 // nothing else is going on: no fight, no raid, nothing in hand, no book, card, banner or question, E not held on anything
-const hWornQuiet = () => hMsgCalm() && !hMsgDown() && !TOWN.place && !UI.open && !G.dialog && !TOWN.cmdv && !TOWN.ask && !TOWN.sel && !TOWN.report && !G.banner && !HWD.act && !HWD.in && !HARMY.wheel && !hRaidOn();
+const hWornQuiet = () => hMsgCalm() && !hMsgDown() && !TOWN.place && !UI.open && !G.dialog && !TOWN.cmdv && !TOWN.ask && !hCardUp() && !TOWN.report && !G.banner && !HWD.act && !HWD.in && !HARMY.wheel && !hRaidOn();
 
 // somebody the warden has spoken to (5-folk.js hFolkTalk): what they say, over their own head and going with them as they
 // walk, in place of whatever else was up. With QUEST POPUPS on their words have the plate at the foot of the screen
@@ -57828,7 +57890,7 @@ hearthKey = function (k, e) {
     if (k === 'Escape' && HCO.give && !UI.open) { HCO.give = null; sfx('ui'); pressed[k] = false; return true; }
     if (!UI.open && (k === 'Enter' || k === 'NumpadEnter')) { chatKey(); pressed[k] = false; return true; }
     if (!UI.open && k === HKEY.call) { hCoCall(); pressed[k] = false; return true; }
-    if (!UI.open && k === HKEY.give) { const w = hCoWardens()[0]; HCO.give = HCO.give ? null : w ? { to: w.id } : null; sfx('ui'); pressed[k] = false; return true; }
+    if (!UI.open && k === HKEY.give) { const w = hCoWardens()[0]; hCoGiveTo(HCO.give || !w ? null : w.id); pressed[k] = false; return true; }
   }
   return hearthKey0(k, e);
 };
@@ -57868,17 +57930,24 @@ const hOpenMark0 = hOpenMark;
 hOpenMark = function (c, uw, y, box) {
   const h = hOpenMark0(c, uw, y, box); HCO.hudY = h ? y + h + HUD_GAP : y; HCO.spots = null;   // (under the code: its 17 and the gap)
   if (!TOWN.off || !hCoOn() || TOWN.cmdv || G.dialog || !HU.cmd) return h;
-  const pw = hCoPlateW(uw), card = TOWN.sel ? hCardRect(hCardHh(TOWN.sel)) : null, x0 = uw - pw - HUD_M, y0 = HCO.hudY + (G.savedNote ? 14 : 0); let px = x0, py = y0; HCO.spots = [];
+  const pw = hCoPlateW(uw), card = hCardOpen(), x0 = uw - pw - HUD_M, y0 = HCO.hudY + (G.savedNote ? 14 : 0); let px = x0, py = y0; HCO.spots = [];
   for (const w of hCoWardens()) { const ph = w.u.st === 'down' ? 42 : 31;
     if (card && px < card[0] + card[2] && px + pw > card[0] && py < card[1] + card[3] && py + ph > card[1] - 5) HCO.spots.push(null);
     else { const whole = q => q && q[1] + ph <= VS.uh - HUD_M ? q : null, at = whole(hHudSpot(px, py, pw, ph)) || whole(hHudSpot(px, py, pw, ph, 1)) || whole(hHudSpot(x0, y0, pw, ph, 1)); if (!at) { HCO.spots.push(null); continue; }   // (whole: a place nothing stands in may still be off the foot of the screen)
-      [px, py] = at; HCO.spots.push(hGivesWay(px, py, pw, ph) ? null : [px, py]); TOWN.off.push([px, py, pw, ph, 1]); }   // (a plate gives way to the big words, a MORNING card or a question that has no other place, its ground kept: 8-panels.js hGivesWay)
+      [px, py] = at; HCO.spots.push(hGivesWay(px, py, pw, ph) ? null : [px, py]); TOWN.off.push([px, py, pw, ph, 1]); if (HCO.spots[HCO.spots.length - 1]) box(px, py, pw, ph); }   // (a plate gives way to the big words, a MORNING card or a question that has no other place, its ground kept: 8-panels.js hGivesWay)
     py += ph + HUD_GAP; }
   return h;
 };
+// ---------------- the card you give from ----------------
+// It is a card like a building's (8-panels.js hCardOpen): asking for it puts a building's card away, and a building chosen
+// after puts it away. Up: a friend to give to is here, and nothing else has the screen. Its rows: each thing in your hands
+function hCoGiveTo(id) { HCO.give = id ? { to: id } : null; if (id) { TOWN.sel = null; TOWN.razeAsk = null; } sfx('ui'); }
+function hCoGiveOn() { const Gv = HCO.give; return !!Gv && !TOWN.sel && !!HS && hCoOn() && !UI.open && !TOWN.cmdv && !G.dialog && !!HU.cmd && !hCoWatches() && hCoWardens().some(w => w.id === Gv.to); }
+function hCoGiveRows() { const rows = HRES.filter(r => (HS.pack[r] | 0) > 0).map(r => [r, HS.pack[r] | 0, HRES_COL[r]]); if (HS.gear.salve > 0) rows.push(['salve', HS.gear.salve | 0, '#9bcc68']); if (HS.gear.pots > 0) rows.push(['pots', HS.gear.pots | 0, '#ff9a3d']); return rows; }
+function hCoGiveRect() { return hCoGiveOn() ? hCardRect(20 + max(1, hCoGiveRows().length) * 14 + 4, 168) : null; }
 const drawTownHud0 = drawTownHud;
 drawTownHud = function (c) {
-  HCO.hudY = 0; drawTownHud0(c); if (!hCoOn() || UI.open || TOWN.cmdv || G.dialog || !HU.cmd || !HCO.hudY) return;
+  HCO.hudY = 0; HCO.signs = []; if (HCO.give && TOWN.sel) HCO.give = null; drawTownHud0(c); if (!hCoOn() || UI.open || TOWN.cmdv || G.dialog || !HU.cmd || !HCO.hudY) return;
   const W = hCoWardens(), uw = VS.uw, uh = VS.uh, big = uw > 330, pw = hCoPlateW(uw), watch = hCoWatches(); let y = HCO.hudY + (G.savedNote ? 14 : 0), tip = null;
   const own = (x, y, w, h) => { hit(x, y, w, h, () => { }); if (TOWN.hudR) TOWN.hudR.push([x, y, w, h]); if (inR(x, y, w, h)) TOWN.overUi = true; };
   let px = uw - pw - HUD_M, wi = 0;
@@ -57888,8 +57957,8 @@ drawTownHud = function (c) {
     { const at = HCO.spots && HCO.spots[wi++]; if (HCO.spots && !at) { y += h + HUD_GAP; continue; } if (at) [px, y] = at; }   // (where it was settled it would stand, or waiting for an open card: hOpenMark above)
     hPlate(c, px, y, pw, h, 'hud', down ? '#e2483b' : undefined); own(px, y, pw, h);
     textS(c, hCoPlateName(w, pw - 8), px + 4, y + 3, down ? '#ff9a8a' : HUI.gold); bar(c, px + 4, y + 13, pw - 8, 3, clamp(u.hp / (u.maxhp || 100), 0, 1), '#e2483b', '#8f2233');
-    if (down) textS(c, fitText('DOWN: go to them', pw - 8), px + 4, y + 19, '#ff6b6b');
-    const bw = (pw - 8 - HUD_GAP) >> 1, by = y + h - 14; hBtn(c, px + 4, by, bw, 11, 'GIVE', () => { HCO.give = HCO.give && HCO.give.to === w.id ? null : { to: w.id }; sfx('ui'); }, { on: !!(HCO.give && HCO.give.to === w.id), off: watch, flat: 1 });
+    if (down) textS(c, textW('DOWN: go to them') <= pw - 8 ? 'DOWN: go to them' : 'DOWN: go help', px + 4, y + 19, '#ff6b6b');   // (said whole: on the narrow plate of a small phone it was cut to 'DOWN: go to..')
+    const bw = (pw - 8 - HUD_GAP) >> 1, by = y + h - 14; hBtn(c, px + 4, by, bw, 11, 'GIVE', () => hCoGiveTo(HCO.give && HCO.give.to === w.id ? null : w.id), { on: !!(HCO.give && HCO.give.to === w.id), off: watch, flat: 1 });
     hBtn(c, px + 4 + bw + HUD_GAP, by, bw, 11, 'CALL', hCoCall, { off: TOWN.t - HCO.callT < HCOK().callGap, flat: 1 });
     if (inR(px, y, pw, h) && !TOWN.tip) tip = [[w.n.toUpperCase(), HUI.gold], [hCoWhereShort(u.x, u.y), HUI.paper, null, 1]];   // (their name is on the plate already: what is said is where they are)
     y += h + HUD_GAP;
@@ -57909,11 +57978,10 @@ drawTownHud = function (c) {
   // (what the pointer is on, said over all of it: the town's own tip was drawn before these plates were, 8-panels.js)
   const said = () => { if (tip && !HARMY.wheel && (!mobileDevice || mouse.held)) hTipDraw(c, TOWN.tip = tip); };
   const Gv = HCO.give; if (!Gv) return said(); if (watch || !W.some(w => w.id === Gv.to)) { HCO.give = null; return said(); }
-  // the card: a row for each thing in your hands, and how many of it to hand over
-  const K = HCOK(), rows = HRES.filter(r => (HS.pack[r] | 0) > 0).map(r => [r, HS.pack[r] | 0, HRES_COL[r]]); if (HS.gear.salve > 0) rows.push(['salve', HS.gear.salve | 0, '#9bcc68']); if (HS.gear.pots > 0) rows.push(['pots', HS.gear.pots | 0, '#ff9a3d']);
-  const cw = 168, ch = 20 + max(1, rows.length) * 14 + 4, cx = max(HUD_M, px - cw - HUD_GAP), cy = min(HCO.hudY, uh - ch - HUD_M); hPlate(c, cx, cy, cw, ch, 'card'); own(cx, cy, cw, ch);
+  // the card: a row for each thing in your hands, and how many of it to hand over. Where a building's card stands (hCoGiveRect)
+  const R = hCoGiveRect(); if (!R) return said(); const K = HCOK(), rows = hCoGiveRows(), [cx, cy, cw, ch] = R; hPlate(c, cx, cy, cw, ch, 'card'); own(cx, cy, cw, ch);
   textS(c, fitText('GIVE TO ' + hCoName(Gv.to).toUpperCase(), cw - 30), cx + 6, cy + 5, HUI.gold); hBtn(c, cx + cw - 18, cy + 3, 13, 11, 'X', () => { HCO.give = null; sfx('ui'); }, { flat: 1 });
-  let ry = cy + 18; if (!rows.length) { textS(c, 'You carry nothing to hand over.', cx + 6, ry + 2, HUI.paper); ry += 14; }
+  let ry = cy + 18; if (!rows.length) { textS(c, 'Your hands are empty.', cx + 6, ry + 2, HUI.paper); ry += 14; }
   for (const [k, n, col] of rows) {
     c.fillStyle = col; c.fillRect(cx + 6, ry + 3, 4, 4); textS(c, fitText((k === 'salve' ? 'salves' : k === 'pots' ? 'fire pots' : k) + '  ' + n, 74), cx + 14, ry + 1, HUI.text); let bx = cx + cw - 6;
     for (const q of ['ALL'].concat(K.give.slice().reverse())) { const amt = q === 'ALL' ? n : q, lab = q === 'ALL' ? 'ALL' : String(q), bw = q === 'ALL' ? 24 : 16; bx -= bw; hBtn(c, bx, ry, bw, 11, lab, () => hCoGive(Gv.to, k, amt), { off: amt > n, flat: 1 }); bx -= 2; }
@@ -57984,10 +58052,15 @@ function hCoMsg(P, m, H) {
 // The game itself keeps quiet (63-calm.js: QUEST POPUPS off, nothing is told over the world). But a friend who speaks to
 // you is not the game talking: what they say, who has come and who has gone, a hand held out to you, a call, a fall, what
 // your role here lets you do. That has a few lines of its own at the left, over your life and your squads (on a phone,
-// under them), for some seconds. While you type, the last of them stand by the box again, however old. Over an open book
-// or map only the newest shows, at the foot of the screen. With QUEST POPUPS on, the news tells all of it, and nothing is
-// drawn here (hSay0, 98-together.js, is where every one of them goes in any case: the chronicle keeps them).
-const HCOV = { L: [], w: '', box: null };   // (the lines, the world they were said in, and where they stood when last drawn)
+// under them), for some seconds. While you type, the last of them are up again, however old. Over an open book or map
+// only the newest shows, on a plate of its own. With QUEST POPUPS on, the news tells all of it, and nothing is drawn here
+// (hSay0, 98-together.js, is where every one of them goes in any case: the chronicle keeps them).
+// They lie on nothing. Where their own place is taken (a building's card in a narrow window, the work that is ordered, the
+// code, a friend's plate) they stand in the nearest place clear of everything, in shorter lines if that keeps them where
+// they belong; and where a card or a question leaves no such place, they wait unread, their time not running, and are
+// said when that is put away. They stood where they always stand, across whatever was there, and on a phone with no room
+// left under the column nothing of them was drawn at all, and the nine seconds ran out unseen.
+const HCOV = { L: [], w: '', box: null, held: false, pg: null };   // (the lines, the world they were said in, where they stood when last drawn, whether they wait for a place, and where an open page stands)
 function hCoWord(text, col, o) {
   hSay0(text, col, o); if (HWORN.ear && HWORN.ear.no) return;   // (why a press came to nothing is already said over the thing itself: 97-worn.js)
   if (HCOV.w !== WORLD.id) { HCOV.w = WORLD.id; HCOV.L.length = 0; }
@@ -57995,13 +58068,37 @@ function hCoWord(text, col, o) {
   if (Q && Q.s === s && Q.n === n && !n) { Q.t = 0; return; }   // (the same word again: it only stays a little longer)
   HCOV.L.push({ n, s, col: n ? HUI.paper : col || HUI.paper, t: 0 }); if (HCOV.L.length > 12) HCOV.L.shift();
 }
-function hCoVoiceTick() { for (const q of HCOV.L) q.t++; }
+function hCoVoiceTick() { if (HCOV.held && !hQuestOn()) return; for (const q of HCOV.L) q.t++; }   // (held: nothing of them could be drawn. They are not lost unread)
 
 // ---------------- where ----------------
-// the box you type in: [x, y, width]. Over what stands at the bottom left; on a phone high up, clear of its keyboard
+// what stands over the world in this frame, each as a box: every plate and card (TOWN.hudR), the columns and whatever
+// keeps its ground while it waits (TOWN.off), a phone's own buttons, the arrows at the screen's edge with their words,
+// the marks of its price under the top bar while a building is in hand (TOWN.needB: their foot), and the tip under the pointer
+function hCoStands() {
+  const R = [...(TOWN.hudR || []), ...(TOWN.off || []), ...touchRects()];
+  for (const q of HCO.signs || []) { R.push([q.tip[0] - 8, q.tip[1] - 8, 16, 16]); if (q.lab) R.push(q.lab); }
+  if (TOWN.place && TOWN.needB) R.push([0, 0, VS.uw, TOWN.needB]); if (TOWN.tipAt) R.push(TOWN.tipAt); return R;
+}
+// is a box clear of every one of R, by two dots, and on the screen
+const hCoClear = (R, x, y, w, h) => x >= 0 && y >= 0 && x + w <= VS.uw && y + h <= VS.uh - 4 && !R.some(r => x < r[0] + r[2] + 2 && x + w + 2 > r[0] && y < r[1] + r[3] + 2 && y + h + 2 > r[1]);
+// the nearest place to (x, y) for something w wide and h high that is clear of every box of R; null: there is none on
+// this screen. up: it would sooner go higher than lower (at a desk, where it stands over what is at the bottom left);
+// else lower (on a phone, under the column). A step sideways counts for two up or down
+function hCoSpot(x, y, w, h, R, up) {
+  if (hCoClear(R, x, y, w, h)) return [x, y];
+  const xs = new Set([x]), ys = new Set([y]); for (const r of R) { xs.add(r[0] + r[2] + 2); xs.add(r[0] - 2 - w); ys.add(r[1] + r[3] + 2); ys.add(r[1] - 2 - h); }
+  let best = null, bd = 1e9;
+  for (const a of xs) { if (a < HUD_M || a + w > VS.uw - HUD_M) continue; for (const b of ys) { const d = abs(a - x) * 2 + abs(b - y) * ((b < y) === !!up ? 1 : 2.5); if (d < bd && hCoClear(R, a, b, w, h)) { bd = d; best = [round(a), round(b)]; } } }
+  return best;
+}
+// the line you type: [x, y, width]. At a desk over what stands at the bottom left, or, where a card has that, in the nearest
+// place clear of everything. On a phone at the head of the column on the left, under the top bar, where its keyboard
+// leaves it in sight: the column begins under it while it is open (8-panels.js, TOWN.chatRow). It stood at the foot of
+// that column, or a third of the way down the screen where the column was longer: across your squads and the work ordered
 function hCoChatAt() {
-  const uw = VS.uw, B = TOWN.bnr; if (mobileDevice && B) return [B.x0, min(B.lb + 2, round(VS.uh * .36)), min(200, uw - B.x0 - HUD_M)];
-  return [HUD_M, (TOWN.leftTop || VS.uh - 60) - 13 - HUD_GAP, min(240, uw - HUD_M * 2)];
+  if (mobileDevice && TOWN.chatRow) return TOWN.chatRow.slice();
+  const w = min(240, VS.uw - HUD_M * 2), x = HUD_M, y = (TOWN.leftTop || VS.uh - 60) - 13 - HUD_GAP; if (!WORLD.hearth || !HS || UI.open) return [x, y, w];
+  const at = hCoSpot(x, y, w, 13, hCoStands(), true); return at ? [at[0], at[1], w] : [x, y, w];
 }
 // a line in its own letters. The game's own type has only plain English in it: a line with anything else in it is drawn
 // in the browser's, so that a friend can say it as they write it
@@ -58035,24 +58132,48 @@ function hCoVoice(c, q, x, y, a) {
   c.globalAlpha = 1; return h;
 }
 function hCoVoices(c) {
-  HCOV.box = null; if (!WORLD.hearth || !HS || G.state !== 'play' || G.dialog || hQuestOn() || HCOV.w !== WORLD.id || !HCOV.L.length) return;
+  HCOV.box = null; HCOV.held = false; if (!WORLD.hearth || !HS || G.state !== 'play' || hQuestOn() || HCOV.w !== WORLD.id || !HCOV.L.length) return;
   const B = HCOK().words, uw = VS.uw, uh = VS.uh, mob = mobileDevice, typing = !!COOP.chatOpen, open = !!UI.open, gap = 2;
-  const L = HCOV.L.filter(q => typing || q.t < B[1]).slice(open ? -1 : -B[0]); if (!L.length) return; const fade = q => typing ? 1 : clamp((B[1] - q.t) / 60, 0, 1);
-  if (open) { const q = hCoLay(c, L[0], min(300, uw - 40)), h = q.L.length * 9 + 3; hCoVoice(c, q, round((uw - q.wide - 8) / 2), uh - h - 2, fade(q)); return; }
-  const at = hCoChatAt(), P = TOWN.bnr, x = mob && P ? P.x0 : HUD_M, w = mob ? max(90, min(200, (P ? P.r : uw) - x - 8)) : 220; let x1 = 0, y0 = 1e9, y1 = 0; const did = (q, y, h) => { x1 = max(x1, x + q.wide + 8); y0 = min(y0, y); y1 = max(y1, y + h); };
-  if (mob) {   // (from the column's end down: the newest first where the stick leaves no room for all)
-    let y = typing ? at[1] + 16 : (P ? P.lb : 60) + 2; const S = []; let yy = y;
-    for (let i = L.length - 1; i >= 0; i--) { const q = hCoLay(c, L[i], w), h = q.L.length * 9 + 3; if (yy + h > uh - 4 || !touchClear(x, y, q.wide + 8, yy + h - y)) break; yy += h + gap; S.unshift(q); }
-    for (const q of S) { const h = hCoVoice(c, q, x, y, fade(q)); did(q, y, h); y += h + gap; }
-  } else {
-    let y = (typing ? at[1] : TOWN.leftTop || uh - 60) - HUD_GAP;
-    for (let i = L.length - 1; i >= 0; i--) { const q = hCoLay(c, L[i], w), h = q.L.length * 9 + 3; if (y - h < uh * .3) break; y -= h; hCoVoice(c, q, x, y, fade(q)); did(q, y, h); y -= gap; }
+  const L = HCOV.L.filter(q => typing || q.t < B[1]).slice(open ? -1 : -B[0]); if (!L.length) return; if (G.dialog) { HCOV.held = true; return; }
+  const hOf = q => q.L.length * 9 + 3, fade = q => typing ? 1 : clamp((B[1] - q.t) / 60, 0, 1);
+  // over an open page: the newest alone, on a plate of its own that nothing shows through. Under the page where the screen
+  // has that much room under it; else at the foot of the screen, over the page's foot, clear of a phone's own buttons. A
+  // press on it puts it away, and is not a press on what is under it. (It was written across the page's last lines)
+  if (open) {
+    const q = hCoLay(c, L[0], min(300, uw - 40)), h = hOf(q), w = q.wide + 8, pg = HCOV.pg; let x = round((uw - w) / 2), y = pg && uh - (pg[1] + pg[3]) >= h + 5 ? round(pg[1] + pg[3] + 2) : uh - h - 3;
+    { const at = hCoSpot(x, y, w, h, touchRects().map(r => [r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4]), true); if (at) [x, y] = at; }
+    hPlate(c, x - 1, y - 1, w + 2, h + 2, 'tip'); hCoVoice(c, q, x, y, 1); hit(x - 1, y - 1, w + 2, h + 2, () => { q.t = 1e9; sfx('ui'); }, false, 'btn:what was said'); HCOV.box = [x, y, w, h]; return;
   }
-  if (x1) HCOV.box = [x, y0, x1 - x, y1 - y0];
+  // on foot. Where they would stand: at a desk over what is at the bottom left (over the line you type), the newest
+  // lowest; on a phone under the column on the left, the newest lowest too
+  const R = hCoStands(), at = typing ? hCoChatAt() : null, P = TOWN.bnr, N = L[L.length - 1]; if (at) R.push([at[0], at[1], at[2], 13]);
+  const x0 = mob ? (P ? P.x0 : HUD_M) : at ? at[0] : HUD_M, wMax = mob ? max(90, min(200, (P ? P.r : uw) - x0 - 8)) : 220, y0 = mob ? (P ? P.lb : 60) + 2 : (at ? at[1] : TOWN.leftTop || uh - 60) - HUD_GAP;
+  const home = h => mob ? [x0, y0] : [x0, y0 - h]; let w = wMax, q = hCoLay(c, N, w), spot = hCoClear(R, ...home(hOf(q)), q.wide + 8, hOf(q)) ? home(hOf(q)) : null;
+  // (the newest first. In its own place; else there in shorter lines, where it is only something beside it that is in the
+  // way; else the nearest place clear of everything, and in shorter lines if only those will go in: on the smallest phone
+  // held sideways, with three friends' plates up, the one gap left is 124 wide, and a long line waited for ever)
+  if (!spot) for (const w2 of [150, 110, 90]) if (!spot && w2 < wMax) { const q2 = hCoLay(c, N, w2), p = home(hOf(q2)); if (hCoClear(R, p[0], p[1], q2.wide + 8, hOf(q2))) { w = w2; spot = p; } }
+  if (!spot) { w = wMax; q = hCoLay(c, N, w); spot = hCoSpot(...home(hOf(q)), q.wide + 8, hOf(q), R, !mob); }
+  for (const w2 of [120, 110, 90]) if (!spot && w2 < wMax) { w = w2; q = hCoLay(c, N, w); spot = hCoSpot(...home(hOf(q)), q.wide + 8, hOf(q), R, !mob); }
+  if (!spot) { HCOV.held = true; return; }   // (no place on this screen: they wait, unread: hCoVoiceTick)
+  q = hCoLay(c, N, w); let [x, y] = spot, W = q.wide + 8, H = hOf(q); const S = [q];
+  // (and as many of the older ones as go in with it, over it or pushing it down: a desk's lines climb no higher than they did)
+  for (let i = L.length - 2; i >= 0; i--) {
+    const o = hCoLay(c, L[i], w), oh = hOf(o), W2 = max(W, o.wide + 8), H2 = H + oh + gap, over = hCoClear(R, x, y - oh - gap, W2, H2) && (mob || y - oh - gap >= uh * .3), under = hCoClear(R, x, y, W2, H2);
+    if (mob ? !under && !over : !over && !under) break; if (mob ? !under : over) y -= oh + gap; W = W2; H = H2; S.unshift(o);
+  }
+  let yy = y; for (const o of S) yy += hCoVoice(c, o, x, yy, fade(o)) + gap;
+  HCOV.box = [x, y, W, H];
 }
 // drawn last, with the box that is typed in (10-interface/1-menus-and-hud.js: after the panels, so over an open book too)
 const drawChatBox0 = drawChatBox;
-drawChatBox = function (c) { hCoVoices(c); drawChatBox0(c); };
+drawChatBox = function (c) { hCoVoices(c); drawChatBox0(c); HCOV.pg = null; };
+// (where an open page stands: the largest panel of the frame, in the screen's own measure)
+const hPlate1 = hPlate;
+hPlate = function (c, x, y, w, h, style, acc) {
+  if (style === 'panel' && UI.open) { const m = c.getTransform(), k = VS.ui || 1, r = [(m.a * x + m.e) / k, (m.d * y + m.f) / k, w * m.a / k, h * m.d / k]; if (!HCOV.pg || r[2] * r[3] > HCOV.pg[2] * HCOV.pg[3]) HCOV.pg = r; }
+  return hPlate1(c, x, y, w, h, style, acc);
+};
 
 // ============================================================================
 // ABROAD TOGETHER: what a friend does out in the country (98-together.js has the rest of playing together)

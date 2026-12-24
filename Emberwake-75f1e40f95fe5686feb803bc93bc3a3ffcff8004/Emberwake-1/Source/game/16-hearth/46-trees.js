@@ -175,11 +175,11 @@ function hTreeText(c, s, x, y, w, col, two) {
   if (textHushed(String(s), col)) return;   // (the whole of it, or none: '+20%' is nothing without what it is of)
   const fit = (l, ly, lo) => { const k = min(1, w / textW(l)); drawText(c, k >= lo ? l : touchFitLabel(l, w), x, ly + (k < 1 && k >= lo ? 1 : 0), col, k >= lo ? k : 1); };
   if (!two) { fit(s, y, .8); return; }
-  hTreeRows(s, w).forEach((l, i) => fit(l, y + i * 9, .72));
+  hTreeRows(s, w).forEach((l, i) => fit(l, y + i * 9, hShrinkCard()));
 }
 // (its two lines, and whether they, or one, hold the whole of it)
 const hTreeRows = (s, w) => { const L = hWordWrap(s, w); return L.length > 2 ? [L[0], L.slice(1).join(' ').replace(/- /g, '-')] : L; };
-const hTreeHolds = (s, w, two) => w / textW(s) >= .8 || two && hTreeRows(s, w).every(l => w / textW(l) >= .72);
+const hTreeHolds = (s, w, two) => w / textW(s) >= .8 || two && hTreeRows(s, w).every(l => w / textW(l) >= hShrinkCard());
 // a price in words, for a tip: '30 wood, 10 stone'
 const hTreeCostWords = c => HCOST.map((r, k) => { const n = (c && c[k]) | 0; return n ? n + ' ' + r : ''; }).filter(Boolean).join(', ') || 'nothing';
 // why not yet, as short as the face of a card wants it: what must come first, after 'after' (the lines show which, and
@@ -195,16 +195,16 @@ function hTreeCard(c, x, y, w, h, T, B) {
   hPlate(c, x, y, w, h, 'inset');
   c.fillStyle = done ? 'rgba(255,211,90,.14)' : now ? 'rgba(143,245,230,.12)' : other ? 'rgba(197,140,242,.07)' : can && hv ? 'rgba(255,236,200,.1)' : 'rgba(0,0,0,0)'; c.fillRect(x + 1, y + 1, w - 2, h - 2);
   c.fillStyle = done ? HUI.gold : now ? '#8ff5e6' : can ? B.col : other ? '#c58cf2' : HUI.ir[4]; c.fillRect(x, y, 2, h);
-  const nc = done ? HUI.gold : now ? '#8ff5e6' : shut || (why && why !== 'the council is busy' && !why.startsWith('not enough')) ? HUI.dim : HUI.text, room = w - 18, k = min(1, room / textW(T.n)), fit = k >= .72;
+  const nc = done ? HUI.gold : now ? '#8ff5e6' : shut || (why && why !== 'the council is busy' && !why.startsWith('not enough')) ? HUI.dim : HUI.text, room = w - 18, k = min(1, room / textW(T.n)), fit = k >= hShrinkCard();
   // (a name too long for its card: on a tall card, two lines. On a short one that has a second line, two as well, where
   // they hold it, in place of what it does: the name is what is read, and the tip has the rest. Else cut)
   let dy = 0, nm2 = false;
   const two2 = L => { let best = null; for (let i = 1; i < L.length; i++) { const P = [L.slice(0, i), L.slice(i)].map(q => q.join(' ').replace(/- /g, '-')), m = max(textW(P[0]), textW(P[1])); if (!best || m < best[1]) best = [P, m]; } return best ? best[0] : L; };   // (on two lines: split where the longer of the two is shortest)
   // (three words that each want a line: on two where the two hold them, or the card has no fifth line; else, and on a very tall card, on three)
-  const w0 = fit ? [] : hWordWrap(T.n, room), t2 = w0.length > 2 ? two2(w0) : w0, ln = w0.length > 2 && (h < 48 || (h < 58 && t2.every(l => room / textW(l) >= .72))) ? t2 : w0;
+  const w0 = fit ? [] : hWordWrap(T.n, room), t2 = w0.length > 2 ? two2(w0) : w0, ln = w0.length > 2 && (h < 48 || (h < 58 && t2.every(l => room / textW(l) >= hShrinkCard()))) ? t2 : w0;
   if (fit) drawText(c, T.n, x + 5, y + 3 + (k < 1 ? 1 : 0), nc, k);
-  else if (h >= 40 || (h >= 22 && ln.length === 2 && ln.every(l => room / textW(l) >= .72))) {
-    ln.forEach((l, i) => { const kl = min(1, room / textW(l)); drawText(c, kl >= .72 ? l : touchFitLabel(l, room), x + 5, y + 3 + i * 9 + (kl < 1 && kl >= .72 ? 1 : 0), nc, kl >= .72 ? kl : 1); }); dy = (ln.length - 1) * 9; nm2 = h < 40;
+  else if (h >= 40 || (h >= 22 && ln.length === 2 && ln.every(l => room / textW(l) >= hShrinkCard()))) {
+    ln.forEach((l, i) => { const kl = min(1, room / textW(l)); drawText(c, kl >= hShrinkCard() ? l : touchFitLabel(l, room), x + 5, y + 3 + i * 9 + (kl < 1 && kl >= hShrinkCard() ? 1 : 0), nc, kl >= hShrinkCard() ? kl : 1); }); dy = (ln.length - 1) * 9; nm2 = h < 40;
   }
   else hTextFit(c, T.n, x + 5, y + 3, room, nc);
   if (done) c.drawImage(HUI_IC.tick, x + w - 9, y + 4); else if (now) c.drawImage(HUI_IC.flask, x + w - 11, y + 2); else if (shut || why.startsWith('learn ') || why.startsWith('needs')) c.drawImage(HUI_IC.lock, x + w - 9, y + 3);

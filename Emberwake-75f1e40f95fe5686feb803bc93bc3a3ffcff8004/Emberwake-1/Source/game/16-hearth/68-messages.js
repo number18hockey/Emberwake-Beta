@@ -65,8 +65,8 @@ const hMsgTight = () => !mobileDevice && VS.uw - 304 - HUD_M < HUD_M + HUD_COLW 
 // is under it or beside it with no room to spare. They wait until it is closed (one being said begins again). At a desk
 // the toasts alone wait, and only in a window so low that the card comes up to the foot of their column (TOWN.colB,
 // 8-panels.js: 60 is as tall as a toast gets)
-const hMsgCardUp = ch => { if (!TOWN.sel || TOWN.cmdv || UI.open) return false; if (mobileDevice) return true; if (ch !== 'toast' || !TOWN.colB) return false;
-  const r = hCardRect(hCardHh(TOWN.sel)); return r[0] < TOWN.colB[1] && r[1] - 5 < TOWN.colB[0] + HUD_GAP + 60; };
+const hMsgCardUp = ch => { if (!hCardUp() || TOWN.cmdv || UI.open) return false; if (mobileDevice) return true; if (ch !== 'toast' || !TOWN.colB) return false;
+  const r = hCardOpen(); return r[0] < TOWN.colB[1] && r[1] - 5 < TOWN.colB[0] + HUD_GAP + 60; };
 // the warden is down, or being carried: nothing else is said over the world until they are up (3.5)
 const hMsgDown = () => HWD.fall > 0 || !!(HU.cmd && HU.cmd.st === 'down');
 // nothing of the warden's own is happening that words would spoil: not down, no foe near

@@ -650,6 +650,13 @@ function hTravelFit(d, w, up, drop) {
   if (q) { const b = n0.slice(0, -q.length) + tail, bw = b + (d.w ? ' (' + d.w + ')' : ''); if (fits(bw)) return [f(bw), R.name]; if (fits(b)) return [f(b), R.name]; }
   return [tail ? touchFitLabel(f(n0), w - textW(f(tail))) + f(tail) : touchFitLabel(f(d.n), w), ''];
 }
+// a place's name in a row of the list, in w: as hTravelFit has it (what the line under it can say is left to that line);
+// where that would cut the name short, whole and a little smaller; cut only where even that will not do. Returns what
+// was left to the line under it
+function hTravelName(c, d, x, y, w, col, drop) {
+  const a = hTravelFit(d, w, false, drop), nw = textW(d.n); if (nw <= w || a[1] || w < nw * BALANCE_CONFIG.readable.shrink) { drawText(c, a[0], x, y, col); return a[1]; }
+  drawText(c, d.n, x, y + 1, col, w / nw); return '';
+}
 // why the road cannot be taken now ('' if it can). d: where to (the road home is open in a raid: only the roads away
 // from the town are shut). Only what knows you are there counts as near: a garrison idling behind its walls does not
 function hTravelBar(d) {
@@ -746,31 +753,35 @@ function drawTravel(c) {
     const cx = mx, cy = my + mh + 6, cw = mw, R = sel.k === 'home' ? null : hRegAt(sel.x, sel.y), col = sel.k === 'home' ? '#ff8a3d' : sel.k === 'stone' ? '#ffb347' : '#7ddc6f';
     hPlate(c, cx, cy, cw, cardH, 'card'); c.fillStyle = col; c.fillRect(cx + 6, cy + 7, 5, 5);
     const tf = hTravelFit(sel, cw - 24, true, true); textS(c, tf[0], cx + 15, cy + 5, HUI.gold);   // (8.12: its own name; the line under it says the region)
-    const line = (s, n, col) => drawText(c, touchFitLabel(s, cw - 14), cx + 7, cy + 20 + n * 11, col);
+    // (each line whole: a little smaller where the card is narrow, over two lines where that is not enough, and left out,
+    // whole, where the card has not the height for it. They were cut short with dots in a window 512 wide)
+    let yy = cy + 20; const lw2 = cw - 14, line = (s, n, col) => { const k = min(1, lw2 / max(1, textW(s))), L = k >= BALANCE_CONFIG.readable.shrink ? [s] : wrapText(s, lw2); if (yy + (L.length - 1) * 9 + 7 > cy + cardH - 10) { yy = 1e9; return; }
+      if (L.length === 1) drawText(c, s, cx + 7, yy + (k < 1 ? 1 : 0), col, k); else L.forEach((l, j) => drawText(c, l, cx + 7, yy + j * 9, col)); yy += L.length === 1 ? 11 : L.length * 9 + 2; };
     line(R || tf[1] ? 'in ' + (tf[1] || R.name) + (R ? ', ' + (HBIO_N[R.bio] || R.bio) : '') : 'the home vale, at your own fire', 0, '#c9bfa6');
     line(sel.k === 'home' ? 'the fire, the store and your beds' : sel.k === 'stone' ? 'a lit waystone: safe ground about it, and rest beside it' : hTravelSiteWhat(HC.sites[sel.id]), 1, '#e9dcc0');
     line('the road takes ' + hTravelHours(sel.dc) + ' of the day', 2, '#e9dcc0');
-    if (cardH >= 70) line('you would be there ' + hTravelWhen((G.clock + sel.dc) % 1), 3, '#e9dcc0');
-    if (cardH >= 82) line(hTravelWho(), 4, '#8b8fa3');
+    line('you would be there ' + hTravelWhen((G.clock + sel.dc) % 1), 3, '#e9dcc0');
+    line(hTravelWho(), 4, '#8b8fa3');
   }
   // the list: where, and how long the road takes; and the way to go
-  hPlate(c, lx, ly, lw, lh, 'card'); textS(c, 'WHERE TO', lx + 6, ly + 5, HUI.gold); drawText(c, D.length + (D.length === 1 ? ' road' : ' roads'), lx + lw - 6 - textW(D.length + (D.length === 1 ? ' road' : ' roads')), ly + 5, '#8b8fa3');
+  hPlate(c, lx, ly, lw, lh, 'card'); textS(c, 'WHERE TO', lx + 6, ly + 5, HUI.gold); { const cs = D.length + (D.length === 1 ? ' road' : ' roads'), cr = min(lx + lw - 6, touchCloseLeft(ly + 3, ly + 14) - 4); if (cr - textW(cs) >= lx + 6 + textW('WHERE TO') + 8) drawText(c, cs, cr - textW(cs), ly + 5, '#8b8fa3'); }   // (short of a phone's CLOSE, where that comes down this far: on one held sideways the count stood under it)
   const top = ly + 18, room = lh - 18 - 26, rows = max(1, D.length * rowH <= room ? D.length : floor((room - 12) / rowH)), first = clamp(HWAY.sel - rows + 1, 0, max(0, D.length - rows));
   for (let i = first; i < min(D.length, first + rows); i++) {
     const d = D[i], y = top + (i - first) * rowH, on = i === HWAY.sel, hv = inR(lx + 3, y - 1, lw - 6, rowH - 1);
     if (on || hv) { c.fillStyle = on ? 'rgba(255,211,90,.16)' : 'rgba(255,255,255,.06)'; c.fillRect(lx + 3, y - 1, lw - 6, rowH - 1); }
     const key = !mob && i < 9 ? (i + 1) + ' ' : '', kw = textW(key), R = d.k === 'site' ? hRegAt(d.x, d.y) : null, col = d.k === 'home' ? '#ff8a3d' : d.k === 'stone' ? '#ffb347' : '#7ddc6f';
+    const xr = (a, b) => min(lx + lw - 6, touchCloseLeft(y + a, y + b) - 4), nc = on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0';   // (xr: where a line of this row ends: short of a phone's CLOSE, where that comes down beside it. On one held sideways the first row's name ran under it)
     if (key) drawText(c, key, lx + 6, y + 2, '#8b8fa3');
     if (narrow) {   // (one line each on a narrow screen: where, and how long)
-      const hrs = hTravelHours(d.dc).replace('about ', ''), hw = textW(hrs); drawText(c, hTravelFit(d, lw - 18 - kw - hw)[0], lx + 6 + kw, y + 2, on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0'); drawText(c, hrs, lx + lw - 6 - hw, y + 2, '#8b8fa3');
+      const hrs = hTravelHours(d.dc).replace('about ', ''), hw = textW(hrs), r1 = xr(2, 9); hTravelName(c, d, lx + 6 + kw, y + 2, r1 - hw - 12 - lx - kw, nc); drawText(c, hrs, r1 - hw, y + 2, '#8b8fa3');
     } else {
-      const nf = hTravelFit(d, lw - 14 - kw, false, true); drawText(c, nf[0], lx + 6 + kw, y + 2, on ? '#fff1a8' : d.k === 'home' ? '#ffb347' : '#e9dcc0');   // (8.12: its own name, and what is there: hTravelAll)
+      const rest = hTravelName(c, d, lx + 6 + kw, y + 2, xr(2, 9) - 8 - lx - kw, nc, true);   // (8.12: its own name, and what is there: hTravelAll)
       c.fillStyle = col; c.fillRect(lx + 6 + kw, y + 13, 3, 3);
-      drawText(c, touchFitLabel(hTravelHours(d.dc) + (nf[1] ? ' \u00b7 ' + nf[1] : R && !d.n.includes(R.name) ? ' \u00b7 ' + R.name : ''), lw - 18 - kw), lx + 12 + kw, y + 11, '#8b8fa3');   // (the region, where the name does not say it, or not all of it fitted)
+      if (!hTextWhole(c, hTravelHours(d.dc) + (rest ? ' \u00b7 ' + rest : R && !d.n.includes(R.name) ? ' \u00b7 ' + R.name : ''), lx + 12 + kw, y + 11, xr(11, 18) - 12 - lx - kw, '#8b8fa3')) drawText(c, hTravelHours(d.dc), lx + 12 + kw, y + 11, '#8b8fa3');   // (the region, where the name does not say it, or not all of it fitted)
     }
     hit(lx + 3, y - 1, lw - 6, rowH - 1, () => { if (HWAY.sel !== i) sfx('ui'); HWAY.sel = i; }, false, 'btn:road row ' + i);
   }
-  if (D.length > rows) drawText(c, touchFitLabel((D.length - rows) + ' more: ' + (mob ? 'touch them on the map' : 'the arrow keys, or the map'), lw - 12), lx + 6, top + rows * rowH, '#8b8fa3');
+  if (D.length > rows && !hTextWhole(c, (D.length - rows) + ' more: ' + (mob ? 'touch them on the map' : 'the arrow keys, or the map'), lx + 6, top + rows * rowH, lw - 12, '#8b8fa3')) drawText(c, (D.length - rows) + ' more', lx + 6, top + rows * rowH, '#8b8fa3');   // (whole, a little smaller where the list is narrow: it was cut short with dots)
   hBtn(c, lx + 6, ly + lh - 22, lw - 12, 15, sel ? 'TAKE THE ROAD' + (mob ? '' : ' (ENTER)') : 'CHOOSE WHERE', hTravelGo, { main: !!sel, off: !sel });
   if (TOWN.tip) hTipDraw(c, TOWN.tip);
 }

@@ -129,9 +129,12 @@ t.check('BUILD: its headings are there', all(h in w for h in heads), [heads, [q 
 t.check('and what may be raised is named, though there is not the stone for it yet', 'LANTERN' in w or any('LANTERN' in q or 'LAMP' in q for q in w), [q for q in w if q.isupper()][:24])
 t.shot('hearth_plain_build.png')
 # (every row of the list in turn, its folds open and the list moved down as a wheel moves it: what the tip says)
-AT_ROW = '''(() => { const out = [], k = hBuildRow, f = fitText, r = cv.getBoundingClientRect(), q = r.width / cv.width * VS.ui; let cut = '', on = 0; fitText = function (s) { const a = f.apply(this, arguments); if (on && a !== s) cut = String(s); return a; };
-  hBuildRow = function (c, x, y, w, h, B) { on = 1; cut = ''; try { return k.apply(this, arguments); } finally { on = 0; if (HIT_CLIP && y >= HIT_CLIP.y0 && y + h <= HIT_CLIP.y1) out.push([B.kind, B.n, r.left + (x + w / 2) * q, r.top + (y + 5) * q, cut && cut === B.why ? cut : '']); } };
-  try { render(1); } finally { hBuildRow = k; fitText = f; } return out; })()'''
+# (a row that has not the room for its why not says it whole in smaller letters, or by its first words, or cut short:
+# whichever it is, the row had no room for it as it is written, and that is what is asked for here)
+AT_ROW = '''(() => { const out = [], k = hBuildRow, f = fitText, g = hTextWhole, r = cv.getBoundingClientRect(), q = r.width / cv.width * VS.ui; let cut = [], on = 0; fitText = function (s) { const a = f.apply(this, arguments); if (on && a !== s) cut.push(String(s)); return a; };
+  hTextWhole = function (c, s, x, y, w) { if (on && textW(String(s)) > w) cut.push(String(s)); return g.apply(this, arguments); };
+  hBuildRow = function (c, x, y, w, h, B) { on = 1; cut = []; try { return k.apply(this, arguments); } finally { on = 0; if (HIT_CLIP && y >= HIT_CLIP.y0 && y + h <= HIT_CLIP.y1) out.push([B.kind, B.n, r.left + (x + w / 2) * q, r.top + (y + 5) * q, B.why && cut.includes(B.why) ? B.why : '']); } };
+  try { render(1); } finally { hBuildRow = k; fitText = f; hTextWhole = g; } return out; })()'''
 t.js("for (const g of HLED_GRP) HLED_MORE[g[0]] = 1; UI.scroll = 0; render(1)"); said, sc = {}, -1
 while t.js("UI.scroll | 0") > sc:
     sc = t.js("UI.scroll | 0")

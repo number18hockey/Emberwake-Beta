@@ -401,15 +401,24 @@ function hTableMap(c, mx, my, k) {
   return [mw, mh];
 }
 // (6.8: each known region's name, outlined and drawn over the marks, and inside its own square, so that no two run into each
-// other: two words wider than that stand one over the other, and one long word is drawn a little smaller. Along the top of its
+// other: two words wider than that stand one over the other. One long word is drawn a hair smaller (down to
+// readable.mapName: outlined letters drawn smaller soon run together, and a name was drawn at six tenths of its size in a
+// thin window), and under that it is broken at its join, 'Bracken-' over 'mere'; without the mark where the mark is what
+// would not fit (the small letter the second line begins with says that the word goes on). A line that still will not fit is
+// drawn smaller, though never smaller than is read (readable.shrink): a name that could not be read in its square is not
+// written on the map at all (the card of a place there names its land). Along the top of its
 // square where it crosses no mark, else at either end of the top, else a little lower, and so on down; where every spot
 // crosses one, the spot that hides the least of them; never under a phone's CLOSE. The region of an open shadow rift is named
 // too, in the dark, as WORD ON THE ROAD names it)
+// (a land's one-word name at its join: 'Brackenmere' is Bracken and mere, by the endings the lands are named with: 10-country.js)
+const HREG_ENDS = Object.values(HREG_SUF).flat().filter(s => s[0] !== ' ').sort((a, b) => b.length - a.length);
+function hRegSplit(n) { const e = n.includes(' ') ? null : HREG_ENDS.find(q => n.length > q.length + 1 && n.endsWith(q)); return e ? [n.slice(0, -e.length) + '-', e] : null; }
 function hTableNames(c, mx, my, rw, rh, B) {
   const rf = HS.endg && HS.endg.rift;
   for (const R of HC.regs) {
     const dark = !HS.seen[R.id]; if (dark && !(rf && rf.reg === R.id)) continue; const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y; if (w <= 30) continue;
-    const i = R.name.lastIndexOf(' '), L = i > 0 && h >= 24 && textW(R.name) > w - 2 ? [R.name.slice(0, i), R.name.slice(i + 1)] : [R.name], W = max(...L.map(l => textW(l))), sc = min(1, (w - 2) / W), tw = ceil(W * sc), th = ceil(8 * sc) * L.length, shut = touchCloseLeft(y, y + h) < x + w; let at = null, least = 1e9;
+    const i = R.name.lastIndexOf(' '), lo = BALANCE_CONFIG.readable.shrink, J0 = h >= 24 && (w - 2) / textW(R.name) < BALANCE_CONFIG.readable.mapName ? hRegSplit(R.name) : null, J = J0 && textW(J0[0]) > w - 2 ? [J0[0].slice(0, -1), J0[1]] : J0, L = i > 0 && h >= 24 && textW(R.name) > w - 2 ? [R.name.slice(0, i), R.name.slice(i + 1)] : J || [R.name], W = max(...L.map(l => textW(l))), sc = min(1, (w - 2) / W), tw = ceil(W * sc), th = ceil(8 * sc) * L.length, shut = touchCloseLeft(y, y + h) < x + w; let at = null, least = 1e9;
+    if (sc < lo) continue;
     for (let d = 0; d <= h - th - 4 && least > 0; d++) for (const X of [x + floor((w - tw) / 2), x + 1, x + w - tw - 1]) { const Y = y + 3 + d; if (shut && X + tw + 1 > touchCloseLeft(Y - 1, Y + th + 1)) continue; const o = hBoxOver(B, X - 1, Y - 1, tw + 2, th + 2); if (o < least) { least = o; at = [X, Y]; if (!o) break; } }
     if (!at) continue; B.push([at[0] - 1, at[1] - 1, tw + 2, th + 2]); L.forEach((l, n) => textO(c, l, round(at[0] + (tw - textW(l) * sc) / 2), at[1] + n * ceil(8 * sc), dark ? '#e2c8ff' : R.home ? '#ffd35a' : '#e9dcc0', sc));
   }
@@ -526,7 +535,8 @@ function hTableWardens(c, x, y, w, h) {
 function hTableNews(c, x, y, w, h) {
   const S = HS; hBox(c, x, y, w, h, '#4a4460'); textS(c, 'WORD ON THE ROAD', x + 8, y + 5, '#b9bdd0'); let ly = y + 19;
   if (!S.news.length) drawText(c, 'Nothing yet. News travels with carts.', x + 8, ly, '#6a6485');
-  for (const q of S.news) for (const l of wrapText('day ' + q[0] + ': ' + hNumTidy(q[1]), w - 16)) { if (ly + 8 > y + h) return; drawText(c, l, x + 8, ly, q[2] || '#b9bdd0'); ly += 9; }   // (6.6: a number in it written raw is rounded)
+  // (each of them whole, or not at all: the last one stopped half way through its sentence at the foot of the list)
+  for (const q of S.news) { const L = wrapText('day ' + q[0] + ': ' + hNumTidy(q[1]), w - 16); if (ly + L.length * 9 - 1 > y + h) return; for (const l of L) { drawText(c, l, x + 8, ly, q[2] || '#b9bdd0'); ly += 9; } }   // (6.6: a number in it written raw is rounded)
 }
 function drawWarTable(c) {
   const S = HS, C = HC; if (!S || !C.k || !HU.cmd) { closeUI(); return; } const uw = VS.uw, uh = VS.uh, T = HWT; T.t++; TOWN.tip = null;

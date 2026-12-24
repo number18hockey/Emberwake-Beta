@@ -2,6 +2,24 @@
 
 Newest first.
 
+## Friends' words, the card you give from, and THE ROAD, in a thin window
+
+The thin-window walk again: this time over the full pages with friends in the town, and over the road's board, which had never been looked at in a small window.
+
+- **The card you give from** (GIVE on a friend's plate) is a card like a building's now. It stands where a card stands, and one card is up at a time: asking for it puts a building's card away, choosing a building puts it away, and on a phone the stick and the round buttons step aside for it. It was drawn over whatever stood there: the friends' own plates, a building's name. With nothing carried it says *Your hands are empty.*; the line it had ran past the card's edge.
+- **What a friend says** lay across cards, plates and buttons in a small window. It keeps clear of all of them now: in its usual place, or there in shorter lines, or in the nearest clear place, in narrower lines where only those go in. Where a screen has no room for it at all it waits, its time not running, and is said when there is room.
+- **Over an open page** (the book, the war table, the road's board) the newest thing said was written across the page's last lines. It has a small plate of its own now, under the page where the window has room and over its foot where it has not. Press it and it goes; the press is not a press on the page.
+- **The line you type, on a phone,** stood across the squads and the work ordered. It stands right under the top bar now, where the keyboard leaves it in sight: beside the map on a phone held sideways, and at the head of the column on the left on one held upright, where the column begins under it while it is open. At a desk it takes the nearest clear place when a card has its own.
+- **A friend who is down** reads *DOWN: go help* on a plate too narrow for *DOWN: go to them*.
+- **THE ROAD's board:** in a window about a thousand wide the card under the map cut its lines short with dots, and so did the line that counts the roads the list has no room for. Each is whole now, in smaller letters where it must be, and a line the card has no height for is left out whole. On a phone held sideways the count of roads, and a long name in the first row, stood under CLOSE: both end short of it.
+- **WORD ON THE ROAD** on the war table: in a narrow window the last line of news stopped half way through its sentence at the foot of the list. A line of news is there whole or not at all.
+- **A building the land has no room for:** its row in the book said *no room for a 3 by 3 yet:..*, cut off, in a window of any size. It says the whole where that fits, and otherwise *no room for a 3 by 3 yet*, with the rest under the pointer.
+- **The emberkin's page:** in a narrow page, with as many emberkin as the fire keeps, the names in the row of who burns were cut to dots. Each name has its own width now, and those the row has no room for are counted (*+2*), with their names under the pointer.
+- **The lands' names on the war table's map:** in a thin window a long name was squeezed into its square until it could not be read. A long name stands on two lines now, broken where its two halves join (*Bracken-* over *mere*), in letters of the full size. On a wide map a few of the longest names are broken the same way; the rest stand as they did.
+- **A phone's SOLDIERS page:** the squad buttons on each row (*I*, *II*, *III*) and *OUT* were drawn at six or seven tenths of their size, in buttons they fit whole. They are full size.
+
+Not looked at yet: the screen of someone who has joined a friend's town, in a thin window.
+
 ## A town far along, and friends, in a thin window
 
 The same walk through thin and low windows and small phones, this time with everything at its largest: a town far along (every kind of store kept and full, the army at its full number in three squads and the pack, the top bar at its fullest), and three friends in the town at every moment, with the longest names there are.

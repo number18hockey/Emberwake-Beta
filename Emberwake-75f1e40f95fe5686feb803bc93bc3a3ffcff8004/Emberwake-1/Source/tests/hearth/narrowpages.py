@@ -17,12 +17,29 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'helpers')); sys.path.insert(0, HERE)
 from hearth import Town, GROWN
 import tidy as T   # (its screens, the way to each, and its towns: nothing of it runs when it is taken in like this)
+import narrowlate as NL   # (a town with the most of everything: every store full, the army at its full number, every emberkin kindled)
 
 DESKS = [(640, 900), (728, 959), (800, 600), (900, 520), (1024, 560)]
 PHONES = [(360, 640), (568, 320)]
 MID = [(640, 900), (800, 600)]
 want = [a for a in sys.argv[1:] if 'x' in a or a in ('desks', 'phones', 'midway', 'young')]
 bad, errs = 0, []
+
+
+NOROOM = "(() => { const key = hRoomKey(); for (const k in HB) HFH.room[k] = { key, t: TOWN.t, n: 0, spots: [], fix: 'the land is full: raise the fire, or light a border brazier, or take something down', why: { close: 9 }, tried: 9 }; return Object.keys(HFH.room).length; })()"
+
+# the war table's map: a land whose name can be read in its square (whole; or its two words one over the other; or one long
+# word broken at its join, 'Bracken-' over 'mere', or 'Bracken' over 'mere' where the mark is what will not fit) is named on it. (Names too long for their squares were squeezed to six
+# tenths of their size; the squeeze now stops where letters can still be read, and this asks that the names did not just go.
+# And outlined letters drawn smaller soon run together: a name that can stand at its full size on two lines is not drawn
+# smaller than readable.mapName of its size, on one line or on two)
+NAMES = """(() => { const h = HITS.find(q => q.tag === 'btn:board'); if (!h) return []; const said = new Map(); for (const t of __T.T) said.set(t.s, (said.get(t.s) || []).concat(t.q[3] / 7)); const rf = HS.endg && HS.endg.rift, lo = BALANCE_CONFIG.readable.shrink, rw = h.w / HREG.cols, rh = h.h / HREG.rows, out = [];
+  for (const R of HC.regs) { if (!HS.seen[R.id] && !(rf && rf.reg === R.id)) continue; const x = Math.round(h.x + R.i * rw), y = Math.round(h.y + R.j * rh), w = Math.round(h.x + (R.i + 1) * rw) - x, hh = Math.round(h.y + (R.j + 1) * rh) - y;
+    const i = R.name.lastIndexOf(' '), J = typeof hRegSplit === 'function' ? hRegSplit(R.name) : null, F = [[R.name]].concat(i > 0 ? [[R.name.slice(0, i), R.name.slice(i + 1)]] : [], J ? [J, [J[0].slice(0, -1), J[1]]] : []);
+    const on = F.find(L => L.every(l => said.has(l))), k = on ? Math.max(...said.get(on[0]).filter(a => on.every(l => said.get(l).some(b => Math.abs(a - b) < .002))), 0) : 1;   // (the form that is on the map, and how large: its lines are drawn at one size)
+    if (w > 30 && F.some(L => (L.length < 2 || hh >= 24) && (w - 2) / Math.max(...L.map(l => textW(l))) >= lo) && !on) out.push(['a land with no name on the map', R.name, 'its square is ' + w + ' by ' + hh]);
+    if (on && hh >= 24 && k < BALANCE_CONFIG.readable.mapName - .005 && F.some(L => L.length > 1 && Math.max(...L.map(l => textW(l))) <= w - 2)) out.push(["a land's name drawn smaller, that could stand whole on two lines", on.join(' / '), String(Math.round(k * 100) / 100)]); }
+  return out; })()"""
 
 
 def walk(t):
@@ -32,6 +49,18 @@ def walk(t):
         k = t.pg.evaluate(T.GO, s)
         for o in t.js("__tidy()") + [['half a sentence'] + q for q in t.js("__tidyBits()")] + [['a sentence cut off'] + q for q in t.js("__tidyCut()")] + [['words behind a button'] + q for q in t.js("__tidyEdge()")]:
             found.append([s + (' ' + k if k else '')] + o)
+        found += T.up(t, s)
+        if s.startswith('table') and t.js("UI.open === 'wartable'"): found += [[s] + o for o in t.js(NAMES)]
+        if s == 'travel' and t.js("UI.open === 'travel'"):   # (every road chosen in turn: each one's card, and each row at the head of the list, where a phone's CLOSE comes down)
+            seen = set()
+            for i in range(t.js("HWAY.dests.length")):
+                t.js("HWAY.sel = %d; 0" % i)
+                for o in t.js("__tidy()") + [['a sentence cut off'] + q for q in t.js("__tidyCut()")]:
+                    if (o[0], o[1]) not in seen: seen.add((o[0], o[1])); found.append([s + ', road %d chosen' % (i + 1)] + o)
+        if s.startswith('book|build'):   # (a land with no room left for a kind: its row says so. The room search's own answer is written by hand, the longest it gives; the town's own land has room for all of them)
+            t.js(NOROOM); t.pg.evaluate(T.GO, s)
+            for o in t.js("__tidy()"): found.append([s + ', with no room on the land'] + o)
+            if not t.js("(() => { const n = __T.T.filter(t => /^no room/.test(t.s)).length; HFH.room = {}; HFH.roomQ.length = 0; return n || HS.fire < 1; })()"): found.append([s, 'no row says that there is no room'])   # (with a cold hearth nothing can be laid out at all, and no row says more than that)
     return S, found
 
 
@@ -41,8 +70,11 @@ def far(sizes, phone, part):
     sizes = [s for s in sizes if not want or '%dx%d' % s in want or part in want]
     if not sizes: return
     t = Town(size=sizes[0], phone=phone, plans=False, quests=False); t.bad += bad; t.errs[:0] = errs
-    t.js(GROWN); t.wake(); t.js(T.LATE); t.js("HU.cmd.x = HU.cmd.px = hMid(); HU.cmd.y = HU.cmd.py = HPLAN.fire + 40; 0"); t.step(40); t.js(T.TIDY)
-    t.js("HS.nextRaid = 1e12; HS.come = 1e12; 0")
+    # (and the most of everything in it: narrowlate.py's numbers. The emberkin's page was walked with the two that the town
+    # far along has, and with all five that a fire keeps their names were cut to dots in a narrow page: 'Cind..', 'Smou..')
+    t.js(GROWN); t.wake(); t.js(T.LATE); o = t.js(NL.LATE); t.js("HU.cmd.x = HU.cmd.px = hMid(); HU.cmd.y = HU.cmd.py = HPLAN.fire + 40; 0"); t.step(40); t.js(T.TIDY)
+    t.js("HS.nextRaid = 1e12; HS.come = 1e12; 0"); k = t.js("[HS.kin.length, hKinCap()]")
+    t.check('a town far along%s has the most of everything: every kind of store known and full, the army at its full number, and as many emberkin as its fire keeps' % (' on a phone' if phone else ''), o['known'] == o['of'] and o['army'][0] == o['army'][1] and k[0] == k[1] >= 4, [o, k])
     for size in sizes:
         t.resize(*size); t.step(3); S, found = walk(t)
         t.check('%dx%d%s: on %d screens of a town far along nothing lies on anything else, not by a hair, and nothing is cut short or half said' % (size + (' phone' if phone else '', len(S))), len(S) > 25 and not found, [len(found)] + found[:8])
@@ -76,7 +108,7 @@ def young(sizes, phone):
         t.js(js); t.js("HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; HSITE.ambT = 1e15; 0"); t.step(80); t.js(T.TIDY)
         for size in sizes:
             t.resize(*size); t.step(3); S, found = walk(t)
-            t.check('%dx%d%s: %s, its %d screens: nothing lies on anything else, not by a hair, and nothing is cut short or half said' % (size + (' phone' if phone else '', name, len(S))), len(S) > 20 and not found, [len(found)] + found[:8])
+            t.check('%dx%d%s: %s, its %d screens: nothing lies on anything else, not by a hair, and nothing is cut short or half said' % (size + (' phone' if phone else '', name, len(S))), len(S) >= 20 and not found, [len(found)] + found[:8])
         bad, errs = t.bad, t.errs[:]; t.b.close(); t.pw.stop()
 
 

@@ -676,7 +676,7 @@ hearthKey = function (k, e) {
     if (k === 'Escape' && HCO.give && !UI.open) { HCO.give = null; sfx('ui'); pressed[k] = false; return true; }
     if (!UI.open && (k === 'Enter' || k === 'NumpadEnter')) { chatKey(); pressed[k] = false; return true; }
     if (!UI.open && k === HKEY.call) { hCoCall(); pressed[k] = false; return true; }
-    if (!UI.open && k === HKEY.give) { const w = hCoWardens()[0]; HCO.give = HCO.give ? null : w ? { to: w.id } : null; sfx('ui'); pressed[k] = false; return true; }
+    if (!UI.open && k === HKEY.give) { const w = hCoWardens()[0]; hCoGiveTo(HCO.give || !w ? null : w.id); pressed[k] = false; return true; }
   }
   return hearthKey0(k, e);
 };
@@ -716,17 +716,24 @@ const hOpenMark0 = hOpenMark;
 hOpenMark = function (c, uw, y, box) {
   const h = hOpenMark0(c, uw, y, box); HCO.hudY = h ? y + h + HUD_GAP : y; HCO.spots = null;   // (under the code: its 17 and the gap)
   if (!TOWN.off || !hCoOn() || TOWN.cmdv || G.dialog || !HU.cmd) return h;
-  const pw = hCoPlateW(uw), card = TOWN.sel ? hCardRect(hCardHh(TOWN.sel)) : null, x0 = uw - pw - HUD_M, y0 = HCO.hudY + (G.savedNote ? 14 : 0); let px = x0, py = y0; HCO.spots = [];
+  const pw = hCoPlateW(uw), card = hCardOpen(), x0 = uw - pw - HUD_M, y0 = HCO.hudY + (G.savedNote ? 14 : 0); let px = x0, py = y0; HCO.spots = [];
   for (const w of hCoWardens()) { const ph = w.u.st === 'down' ? 42 : 31;
     if (card && px < card[0] + card[2] && px + pw > card[0] && py < card[1] + card[3] && py + ph > card[1] - 5) HCO.spots.push(null);
     else { const whole = q => q && q[1] + ph <= VS.uh - HUD_M ? q : null, at = whole(hHudSpot(px, py, pw, ph)) || whole(hHudSpot(px, py, pw, ph, 1)) || whole(hHudSpot(x0, y0, pw, ph, 1)); if (!at) { HCO.spots.push(null); continue; }   // (whole: a place nothing stands in may still be off the foot of the screen)
-      [px, py] = at; HCO.spots.push(hGivesWay(px, py, pw, ph) ? null : [px, py]); TOWN.off.push([px, py, pw, ph, 1]); }   // (a plate gives way to the big words, a MORNING card or a question that has no other place, its ground kept: 8-panels.js hGivesWay)
+      [px, py] = at; HCO.spots.push(hGivesWay(px, py, pw, ph) ? null : [px, py]); TOWN.off.push([px, py, pw, ph, 1]); if (HCO.spots[HCO.spots.length - 1]) box(px, py, pw, ph); }   // (a plate gives way to the big words, a MORNING card or a question that has no other place, its ground kept: 8-panels.js hGivesWay)
     py += ph + HUD_GAP; }
   return h;
 };
+// ---------------- the card you give from ----------------
+// It is a card like a building's (8-panels.js hCardOpen): asking for it puts a building's card away, and a building chosen
+// after puts it away. Up: a friend to give to is here, and nothing else has the screen. Its rows: each thing in your hands
+function hCoGiveTo(id) { HCO.give = id ? { to: id } : null; if (id) { TOWN.sel = null; TOWN.razeAsk = null; } sfx('ui'); }
+function hCoGiveOn() { const Gv = HCO.give; return !!Gv && !TOWN.sel && !!HS && hCoOn() && !UI.open && !TOWN.cmdv && !G.dialog && !!HU.cmd && !hCoWatches() && hCoWardens().some(w => w.id === Gv.to); }
+function hCoGiveRows() { const rows = HRES.filter(r => (HS.pack[r] | 0) > 0).map(r => [r, HS.pack[r] | 0, HRES_COL[r]]); if (HS.gear.salve > 0) rows.push(['salve', HS.gear.salve | 0, '#9bcc68']); if (HS.gear.pots > 0) rows.push(['pots', HS.gear.pots | 0, '#ff9a3d']); return rows; }
+function hCoGiveRect() { return hCoGiveOn() ? hCardRect(20 + max(1, hCoGiveRows().length) * 14 + 4, 168) : null; }
 const drawTownHud0 = drawTownHud;
 drawTownHud = function (c) {
-  HCO.hudY = 0; drawTownHud0(c); if (!hCoOn() || UI.open || TOWN.cmdv || G.dialog || !HU.cmd || !HCO.hudY) return;
+  HCO.hudY = 0; HCO.signs = []; if (HCO.give && TOWN.sel) HCO.give = null; drawTownHud0(c); if (!hCoOn() || UI.open || TOWN.cmdv || G.dialog || !HU.cmd || !HCO.hudY) return;
   const W = hCoWardens(), uw = VS.uw, uh = VS.uh, big = uw > 330, pw = hCoPlateW(uw), watch = hCoWatches(); let y = HCO.hudY + (G.savedNote ? 14 : 0), tip = null;
   const own = (x, y, w, h) => { hit(x, y, w, h, () => { }); if (TOWN.hudR) TOWN.hudR.push([x, y, w, h]); if (inR(x, y, w, h)) TOWN.overUi = true; };
   let px = uw - pw - HUD_M, wi = 0;
@@ -736,8 +743,8 @@ drawTownHud = function (c) {
     { const at = HCO.spots && HCO.spots[wi++]; if (HCO.spots && !at) { y += h + HUD_GAP; continue; } if (at) [px, y] = at; }   // (where it was settled it would stand, or waiting for an open card: hOpenMark above)
     hPlate(c, px, y, pw, h, 'hud', down ? '#e2483b' : undefined); own(px, y, pw, h);
     textS(c, hCoPlateName(w, pw - 8), px + 4, y + 3, down ? '#ff9a8a' : HUI.gold); bar(c, px + 4, y + 13, pw - 8, 3, clamp(u.hp / (u.maxhp || 100), 0, 1), '#e2483b', '#8f2233');
-    if (down) textS(c, fitText('DOWN: go to them', pw - 8), px + 4, y + 19, '#ff6b6b');
-    const bw = (pw - 8 - HUD_GAP) >> 1, by = y + h - 14; hBtn(c, px + 4, by, bw, 11, 'GIVE', () => { HCO.give = HCO.give && HCO.give.to === w.id ? null : { to: w.id }; sfx('ui'); }, { on: !!(HCO.give && HCO.give.to === w.id), off: watch, flat: 1 });
+    if (down) textS(c, textW('DOWN: go to them') <= pw - 8 ? 'DOWN: go to them' : 'DOWN: go help', px + 4, y + 19, '#ff6b6b');   // (said whole: on the narrow plate of a small phone it was cut to 'DOWN: go to..')
+    const bw = (pw - 8 - HUD_GAP) >> 1, by = y + h - 14; hBtn(c, px + 4, by, bw, 11, 'GIVE', () => hCoGiveTo(HCO.give && HCO.give.to === w.id ? null : w.id), { on: !!(HCO.give && HCO.give.to === w.id), off: watch, flat: 1 });
     hBtn(c, px + 4 + bw + HUD_GAP, by, bw, 11, 'CALL', hCoCall, { off: TOWN.t - HCO.callT < HCOK().callGap, flat: 1 });
     if (inR(px, y, pw, h) && !TOWN.tip) tip = [[w.n.toUpperCase(), HUI.gold], [hCoWhereShort(u.x, u.y), HUI.paper, null, 1]];   // (their name is on the plate already: what is said is where they are)
     y += h + HUD_GAP;
@@ -757,11 +764,10 @@ drawTownHud = function (c) {
   // (what the pointer is on, said over all of it: the town's own tip was drawn before these plates were, 8-panels.js)
   const said = () => { if (tip && !HARMY.wheel && (!mobileDevice || mouse.held)) hTipDraw(c, TOWN.tip = tip); };
   const Gv = HCO.give; if (!Gv) return said(); if (watch || !W.some(w => w.id === Gv.to)) { HCO.give = null; return said(); }
-  // the card: a row for each thing in your hands, and how many of it to hand over
-  const K = HCOK(), rows = HRES.filter(r => (HS.pack[r] | 0) > 0).map(r => [r, HS.pack[r] | 0, HRES_COL[r]]); if (HS.gear.salve > 0) rows.push(['salve', HS.gear.salve | 0, '#9bcc68']); if (HS.gear.pots > 0) rows.push(['pots', HS.gear.pots | 0, '#ff9a3d']);
-  const cw = 168, ch = 20 + max(1, rows.length) * 14 + 4, cx = max(HUD_M, px - cw - HUD_GAP), cy = min(HCO.hudY, uh - ch - HUD_M); hPlate(c, cx, cy, cw, ch, 'card'); own(cx, cy, cw, ch);
+  // the card: a row for each thing in your hands, and how many of it to hand over. Where a building's card stands (hCoGiveRect)
+  const R = hCoGiveRect(); if (!R) return said(); const K = HCOK(), rows = hCoGiveRows(), [cx, cy, cw, ch] = R; hPlate(c, cx, cy, cw, ch, 'card'); own(cx, cy, cw, ch);
   textS(c, fitText('GIVE TO ' + hCoName(Gv.to).toUpperCase(), cw - 30), cx + 6, cy + 5, HUI.gold); hBtn(c, cx + cw - 18, cy + 3, 13, 11, 'X', () => { HCO.give = null; sfx('ui'); }, { flat: 1 });
-  let ry = cy + 18; if (!rows.length) { textS(c, 'You carry nothing to hand over.', cx + 6, ry + 2, HUI.paper); ry += 14; }
+  let ry = cy + 18; if (!rows.length) { textS(c, 'Your hands are empty.', cx + 6, ry + 2, HUI.paper); ry += 14; }
   for (const [k, n, col] of rows) {
     c.fillStyle = col; c.fillRect(cx + 6, ry + 3, 4, 4); textS(c, fitText((k === 'salve' ? 'salves' : k === 'pots' ? 'fire pots' : k) + '  ' + n, 74), cx + 14, ry + 1, HUI.text); let bx = cx + cw - 6;
     for (const q of ['ALL'].concat(K.give.slice().reverse())) { const amt = q === 'ALL' ? n : q, lab = q === 'ALL' ? 'ALL' : String(q), bw = q === 'ALL' ? 24 : 16; bx -= bw; hBtn(c, bx, ry, bw, 11, lab, () => hCoGive(Gv.to, k, amt), { off: amt > n, flat: 1 }); bx -= 2; }
