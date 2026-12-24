@@ -260,8 +260,12 @@ function hSpellStrip(c, x, y, box) {
 function hBossBar(c, y, x0, x1) {
   const b = HWITCH.boss; if (!b || !hAlive(b)) return 0; const uw = VS.uw, k = clamp(b.hp / b.maxhp, 0, 1), n = (b.name || 'something').toUpperCase(); let w = min(240, uw - 140), x = round((uw - w) / 2);
   if (x1 - x0 >= 150) { w = min(w, x1 - x0); x = clamp(x, x0, x1 - w); } const mx = x + w / 2;
-  hPlate(c, x, y, w, 20, 'glass'); textC(c, n, mx, y + 3, '#ff9a8a');
-  hBar(c, x + 6, y + 13, w - 12, 3, k, k < .5 ? '#e2483b' : '#b8323a', { dark: '#5c1418', ticks: 2 });
-  for (const s of [-1, 1]) hGlyph(c, mx + s * (textW(n) / 2 + 8), y + 7, (b.id + (s > 0 ? 3 : 0)) % 8, '#8f2f36');
-  return 24;
+  // (a name too long for the plate with a mark at each end of it, an outlaw chief's on a phone held upright: in two lines,
+  // and the plate a line taller. In one line it ran off both ends of the plate. 24: a mark stands 8 from the name and is 3
+  // wide, and a dot is left beyond it)
+  const L = textW(n) + 24 > w ? wrapText(n, w - 24) : [n], nh = (L.length - 1) * 9, nw = max(...L.map(l => textW(l)));
+  hPlate(c, x, y, w, 20 + nh, 'glass'); L.forEach((l, i) => textC(c, l, mx, y + 3 + i * 9, '#ff9a8a'));
+  hBar(c, x + 6, y + 13 + nh, w - 12, 3, k, k < .5 ? '#e2483b' : '#b8323a', { dark: '#5c1418', ticks: 2 });
+  for (const s of [-1, 1]) hGlyph(c, mx + s * (nw / 2 + 8), y + 7 + round(nh / 2), (b.id + (s > 0 ? 3 : 0)) % 8, '#8f2f36');
+  return 24 + nh;
 }

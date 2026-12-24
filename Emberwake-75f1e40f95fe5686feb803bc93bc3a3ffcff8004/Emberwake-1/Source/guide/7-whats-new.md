@@ -2,6 +2,25 @@
 
 Newest first.
 
+## A town far along, and friends, in a thin window
+
+The same walk through thin and low windows and small phones, this time with everything at its largest: a town far along (every kind of store kept and full, the army at its full number in three squads and the pack, the top bar at its fullest), and three friends in the town at every moment, with the longest names there are.
+
+- **The top bar on a phone held sideways:** in a town that keeps every kind of store it was three lines, on the screen that has the least height of any. Your people, renown and silver stand on the fire's own line now, between its marks and the day, and the bar is two lines.
+- **The big words on a phone held sideways, in a town far along:** four rows of squads and the row of buttons under the map left no clear line across, and the scroll lay over those buttons. They stand beside the map now, under your wounds, in the smaller letters where the bigger do not go in.
+- **The row of buttons under a phone's map** lay on the squads on the smallest phone held sideways with a friend in the town (CHAT is one more button at the left, and pushes the squads across). Its buttons are a little narrower there, and the row ends short of them.
+- **The fire's words and the big words:** in a window with room for only one of them, the big words came to stand across the fire's words. Where there is a clear place the big words take it. Where there is none the fire's words wait, whole, and are said from their start when the big words, or a MORNING card, have gone.
+- **A boss with a long name** (*Grimbald Crowfoot, the outlaw chief*, or the lord of a hold) ran over the ends of its plate in a thin window and on an upright phone. The name goes onto two lines there, on a taller plate.
+- **A question under a tall top bar:** in a thin window in a town far along the bar is three lines, and a question's title lay across the third. A question starts under the bar now, however tall that is. And the longest question is laid as wide as the room beside the map; it went from too high to across the map.
+- **A question that just fits a low window:** what a rider says is as long as the names and the numbers in it, and at some lengths the question reached almost to the very foot of a low window. It was then laid in the middle, across the map, with the room beside the map empty. It stands beside the map now.
+- **Friends' plates:** a name of twelve wide letters was cut to dots on a small screen, where the plate is a little wider now. *(host)* stands after the host's name only where it fits whole. A third friend's plate ran off the foot of a low window: it stands beside the others. And on a screen with no place for a plate at all it waits for one, and is not drawn half off the screen.
+- **With friends in the town:** in a low window at a desk the fire's words lay on a friend's plate, or on the code they join with, which come down that side under the map. They stand to the left of that column now, in shorter lines where the window is too thin. On a phone a long line of the news lay across a friend's plate, and keeps clear of it.
+- **A long notice in the middle of a phone** (six lines, where the middle is narrow) had its foot on the buttons under the map. It is placed by its real height.
+- **A building in hand:** on a phone its small buttons (TURN, and the x that puts it away) stood on your wounds where the thumb's buttons are two abreast, and take the nearest clear place. The words under the building stand beside the map where friends' plates leave no room under it.
+- **The map in a low window at a desk** is a little less tall under a top bar of three lines, so that a building's card opened under it still has its place.
+
+Left as it is: on the smallest upright phone, in a town far along with a raid, a boss and three friends all at once, the friends' plates stand wherever there is room among the thumbs' buttons. Nothing lies on anything, but they are not in one column.
+
 ## A question, a fall and a siege in a thin window
 
 A walk through the questions that had not been measured yet, and through the middle of the action (a raid, a siege, a rift, a fall and the waking after it), in thin and low windows and on small phones.

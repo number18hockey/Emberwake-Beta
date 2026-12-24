@@ -14,6 +14,10 @@ your wounds in a low window: they wait for it now, and are back when it is close
 (Nothing is left out any more: LEFT, below, is empty. Where the screen has no room for two things, the lesser one gives way
 until the other has gone: way(), below.)
 
+Every moment is walked a second time with two friends in the town, their plates and the code they joined with under the
+map. (It was three of the moments: the fire's words lay across a friend's plate in an 800x600 window, and nothing looked.)
+tests/hearth/narrowlate.py walks the same moments in a town far along, alone and with three friends.
+
 And the questions (asks(), below): the longest one there is, a rider ahead of a band whose price the store cannot meet, is on
 the screen whole in a low window (it is laid wider there, and what it must stand on waits for it: your wounds, the squads,
 a raid's count); and the fire's words, up when a question comes, wait where they would lie on it and are said from their
@@ -39,8 +43,12 @@ want = sys.argv[1:]
 bad, errs = 0, []
 
 QUIET = "HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; G.played = 9999; 0"
-# (everything put away again: no card, no question, nothing said, no raid, the pointer off the screen, the middle of the day)
-CLEAR = """(() => { if (UI.open) closeUI(); TOWN.sel = null; HARMY.wheel = null; TPICK.list = null; TOWN.ask = null; TOWN.place = null; TOWN.report = null; TOWN.repq = []; G.banner = null; G.bannerQ.length = 0; G.says.length = 0; G.sayCur = null; HUI.toasts.length = 0; HMSG.toastOn = 0; TOWN.feed.length = 0;
+# (everything put away again: no card, no question, nothing said, no raid, the pointer off the screen, the middle of the day.
+# And the ground that the big words, a card or a question had a frame ago, TOWN.claim: the game lets go of it with the next
+# frame it draws, but here a thing is put away and the next one set up with no frame between, and the fire's words wait
+# for whatever has their ground. A town grown this far is named a hamlet in its first moments, in big words, on its own:
+# those were wiped away here, their ground was not, and the words set up next were put back to their start by it)
+CLEAR = """(() => { if (UI.open) closeUI(); TOWN.sel = null; HARMY.wheel = null; TPICK.list = null; TOWN.ask = null; TOWN.place = null; TOWN.report = null; TOWN.repq = []; G.banner = null; G.bannerQ.length = 0; G.says.length = 0; G.sayCur = null; HUI.toasts.length = 0; HMSG.toastOn = 0; TOWN.feed.length = 0; TOWN.claim = []; TOWN.claimN = [];
   HS.raid = null; HWITCH.boss = null; if (window.__look) window.hBossLook = window.__look; HS.weary = 0; if (TOWN.cmdv) hCmdView(false); mouse.x = mouse.y = mouse.ux = mouse.uy = -99; G.clock = .4; return 1; })()"""
 SAID = 'The fire remembers every hand that fed it, and it will not forget yours while the wall still stands.'
 BANNER = "G.banner = { keep: 1, text: 'THE MATRIARCH OF THE LONG WOOD IS QUIET', sub: 'break open what they kept, and raise your banner by its fire: then it is yours, and sends a cart home each morning', deed: 'a deed: first light, +5 renown', t: 60 }; 0"
@@ -54,7 +62,7 @@ COUNT = "(() => { hRaidStart(); if (HS.raid) HS.raid.seen = 1; return !!HS.raid;
 MORNING = "hTell('MORNING', '#ffd35a', [['Overnight: +45 wood (hamlet +40, five souls +20, the fire -15)', '#e9dcc0'], ['+12 stone (the quarry +12)', '#e9dcc0'], ['-30 food (meals -42, the farm +12)', '#e9dcc0']], 0, { ic: HUI_IC.sun }); if (TOWN.report) TOWN.report.t = 30; 0"
 # (friends in the town, without a wire: the host's code up, and each friend let in as their first word would let them in)
 HOST = """n => { if (COOP.role !== 'host') { COOP.role = 'host'; COOP.me = 'h'; COOP.hostName = coopName(); SIG.role = 'host'; SIG.code = 'QK7M2P'; SIG.mode = 'world'; COOP.gcode = 'QK7M2P'; SIG.everOk = 1; }
-  [['g1', 'GUESTB'], ['g2', 'WILLOWMERE']].slice(0, n).forEach(([id, name]) => { if (COOP.peers.has(id)) return; COOP.peers.set(id, { id, pc: { close() {} }, open: true, ok: false, name, snaps: [], heard: 0, connT: 0, dc: { readyState: 'open', send(s) { }, close() {} } }); onRaw(COOP.peers.get(id), JSON.stringify({ t: 'hello', v: NETV, n: name, sk: 0, ht: 0, tr: 0 })); });
+  (window.__names || [['g1', 'GUESTB'], ['g2', 'WILLOWMERE']]).slice(0, n).forEach(([id, name]) => { if (COOP.peers.has(id)) return; COOP.peers.set(id, { id, pc: { close() {} }, open: true, ok: false, name, snaps: [], heard: 0, connT: 0, dc: { readyState: 'open', send(s) { }, close() {} } }); onRaw(COOP.peers.get(id), JSON.stringify({ t: 'hello', v: NETV, n: name, sk: 0, ht: 0, tr: 0 })); });
   for (let i = 0; i < 30; i++) tick(); return hCoWardens().length; }"""
 # the longest question there is: a rider ahead of a band, whose price the store cannot meet (63-director.js hRiderTribute,
 # through the game's own rider: four paragraphs and five answers). The store and the rival are put back as they were: the
@@ -92,11 +100,15 @@ MOMENTS = {
     "the waking's big words, and what the fall costs in the news": [FELL, WAKING],
     'a stronghold sized up in the news': [SIZEUP],
     'a stronghold sized up in the news, and the big words': [SIZEUP, BANNER],
+    # (the fire speaks as the big words come up: on a phone held sideways its words stand in the middle, and the lines under the scroll lay across them)
+    "the big words, and the fire's words": [BANNER, SAY],
+    # (on a phone held sideways word of a thing done stands in the middle, and a line of news laid as wide as its words ran under it)
+    'word of a thing done, and a stronghold sized up in the news': ["HUI.toasts.push({ title: 'THE COUNCIL HAS LEARNED A NEW THING', sub: 'the mason can raise a wall of dressed stone now, and a gate to go with it', col: HUI.gold, ic: HUI_IC.star, t: 20, at: G.time, keep: 1 }); HMSG.toastOn = 1; 0", SIZEUP],
 }
 # (the head of the column pushed down by a raid's count and a boss's bar, and something more come to stand under it)
 MOMENTS['a raid and a boss, and word of a thing done'] = MOMENTS['a raid and a boss'] + MOMENTS['word of a thing done']
 MOMENTS["a raid and a boss, and the fire's words"] = MOMENTS['a raid and a boss'] + MOMENTS["the fire's words"]
-WITH_FRIENDS = ['nothing more', 'the big words', 'a MORNING card']
+COUNT_WORD = {1: 'one friend is', 2: 'two friends are', 3: 'three friends are'}
 # what there is still no room for, by size: left out of the looking, and named in the line the test prints. (Nothing now.)
 LEFT = {}
 
@@ -128,20 +140,22 @@ def moment(t, js):
     return t.js("__tidyOver()") + t.js("__tidy()")
 
 
-def sizes(S, phone):
+def sizes(S, phone, make=None, most=2, tag=''):
+    """Every moment at each size, alone and then with friends in the town. (make: another town than this file's own;
+    most: how many friends; tag: what the town is, said before each line. tests/hearth/narrowlate.py)"""
     S = [s for s in S if not want or '%dx%d' % s in want or ('phones' if phone else 'desks') in want]
     if not S: return
-    t = town(S[0], phone)
-    for friends in (0, 2):
-        if friends: t.js(CLEAR); n = t.pg.evaluate(HOST, friends); t.check('two friends are let into the town', n == 2, n)
+    t = (make or town)(S[0], phone)
+    for friends in (0, most):
+        if friends: t.js(CLEAR); n = t.pg.evaluate(HOST, friends); t.check('%s%s let into the town' % (tag, COUNT_WORD[friends]), n == friends, n)
         for size in S:
             t.resize(*size); t.step(3); found, n, left = {}, 0, LEFT.get(size, ())
-            for name in (WITH_FRIENDS if friends else MOMENTS):
+            for name in MOMENTS:
                 if (name, friends) in left or (name == 'the view from above' and not t.js("!!hCmdAny()")): continue
                 n += 1; o = moment(t, MOMENTS[name])
                 if o: found[name] = o[:3]
             t.js(CLEAR)
-            t.check('%dx%d%s: at %d moments on foot%s nothing lies on anything else%s' % (size + (' phone' if phone else '', n, ', with two friends in the town,' if friends else '', ' (left out: %s)' % ', '.join(q[0] for q in left if q[1] == friends) if any(q[1] == friends for q in left) else '')), n > 0 and not found, [sorted(found)] + list(found.values())[:2] if found else '')
+            t.check('%s%dx%d%s: at %d moments on foot%s nothing lies on anything else%s' % ((tag,) + size + (' phone' if phone else '', n, ', with %s in the town,' % COUNT_WORD[friends].rsplit(' ', 1)[0] if friends else '', ' (left out: %s)' % ', '.join(q[0] for q in left if q[1] == friends) if any(q[1] == friends for q in left) else '')), n > 0 and not found, [sorted(found)] + list(found.values())[:2] if found else '')
     done(t)
 
 
@@ -220,6 +234,30 @@ def asks():
     t.resize(1280, 720); t.step(3); o = moment(t, MOMENTS["a question, and the fire's words"]); s = [t.js(SAID_NOW), t.js("!!TOWN.ask"), t.js("G.sayCur ? G.sayCur.t : -1")]
     t.check("1280x720: a question and the fire's words both stand, the words going on as they were, and neither lies on the other", s[0] and s[1] and s[2] >= 200 and not o, [s] + o[:3])
     t.js(CLEAR); done(t)
+
+
+# a question of any length, in the low windows at a desk. What a rider says is as long as the names and the numbers in it
+# (which hall, whose rider, of what temper, how much is asked): no two countries ask it in the same words, and the walk
+# above meets one length a run. Here the same question is made longer a word at a time, thirty lengths of it. (One run
+# of the whole suite dealt a rider from Cinderfall whose question, at the one width that goes in beside the map, came to
+# end between 2 and 6 from the foot of a 900x520 window: whole on the screen by the question's own measure, no place at
+# all by the measure of everything else, and so laid in the middle, across the map, with the room beside it empty.)
+# where: [how wide, how high, its box, the room beside the map's column, on that column, off the foot, some width is
+# whole on the screen, off a side, the panel as drawn]
+ASKFIT = """(() => { render(1); __tidyOver(); const uw = VS.uw, uh = VS.uh, A = TOWN.ask, L = hAskLay(uw, uh), b = L.box, C = TOWN.colRN || [], cl = C.reduce((m, r) => Math.min(m, r[0]), uw), room = cl - HUD_GAP - HUD_M, top = Math.max(34, (TOWN.barH || 0) + 5);
+  const on = C.some(r => b[0] < r[0] + r[2] && b[2] > r[0] && b[1] < r[1] + r[3] && b[3] > r[1]); let fits = false; for (let w = 200; w <= uw - 12 && !fits; w += 2) fits = top + hAskRows(A, w).h + 20 <= uh - 2;
+  const P = __T.P.filter(p => p.st === 'panel').pop(); return [L.w, L.h, b.map(Math.round), room, on, b[3] > uh, fits, b[0] < 0 || b[2] > uw, P ? P.q.map(Math.round) : null]; })()"""
+def longer(make=None, tag=''):
+    t = (make or town)((900, 520), False)
+    for size in ((800, 600), (900, 520), (1024, 560)):
+        t.resize(*size); t.step(3); t.js(CLEAR); n = t.js(RIDER); t.step(2); t.look(); base = t.js("TOWN.ask.lines[0]"); bad = []; seen = 0
+        for k in range(0, 31):
+            t.js("TOWN.ask.lines[0] = %s + ' and more'.repeat(%d); 0" % (json.dumps(base), k)); w, h, b, room, on, foot, fits, side, P = t.js(ASKFIT)
+            drawn = bool(P) and P[0] == b[0] and P[2] == w; seen += drawn
+            if not drawn or (on and w <= room) or (foot and fits) or side: bad.append([k, w, h, b, room, on, foot, fits, side, P])
+        t.js(CLEAR)
+        t.check("%s%dx%d: a rider's question made longer a word at a time, thirty lengths of it: where it is no wider than the room beside the map it is never laid across the map, it is whole on the screen wherever some width of it is, and never off a side" % ((tag,) + size), n == 5 and seen == 31 and not bad, [n, seen] + bad[:3])
+    done(t)
 
 
 def action():
@@ -327,11 +365,31 @@ def way():
     done(t)
 
 
-if not want or 'known' in want: known()
-if not want or 'way' in want: way()
-if not want or 'asks' in want: asks()
-if not want or 'action' in want: action()
-sizes(DESKS, False)
-sizes(PHONES, True)
-for e in errs[:10]: print(e[:400])
-print('errors on the page: %d   checks that failed: %d' % (len(errs), bad))
+def boss():
+    """The bar of a great thing near you, under a name as long as the longest there is (an outlaw chief's, 190 dots of it):
+    the whole name is on its plate, with room each side for the two marks beside it. In one line it ran off both ends of the
+    plate, which is no wider than 166 on a phone held upright."""
+    LONG = "(() => { const L = HCHIEF.map(n => n + ', the outlaw chief').sort((a, b) => textW(b.toUpperCase()) - textW(a.toUpperCase())); HWITCH.boss.name = L[0]; return L[0]; })()"
+    PLATE = """(() => { const o = __tidyOver().concat(__tidy()), P = __T.P.filter(p => p.st === 'glass').map(p => p.q)[0], nm = HWITCH.boss.name.toUpperCase(), T = P ? __T.T.filter(t => nm.includes(t.s) && t.q[1] >= P[1] && t.q[1] + t.q[3] <= P[1] + P[3] && t.q[0] + t.q[2] > P[0] - 40 && t.q[0] < P[0] + P[2] + 40) : [];   // (the name's own lines, also where they run off the plate; not the task's line that stands beside it at a desk)
+      return { o, P: P && P.map(Math.round), T: T.map(t => [t.s, Math.round(t.q[0]), Math.round(t.q[0] + t.q[2])]) }; })()"""
+    for S, phone in ((PHONES, True), (DESKS, False)):
+        t = town(S[0], phone)
+        for size in S:
+            t.resize(*size); t.js(CLEAR); t.step(3)
+            for q in MOMENTS['a raid and a boss']: t.js(q)
+            name = t.js(LONG); t.step(2); t.js("mouse.x = mouse.y = mouse.ux = mouse.uy = -99; 0"); t.look(); o = t.js(PLATE); P, T = o['P'], o['T']
+            whole = ' '.join(q[0] for q in T) == name.upper(); room = bool(P) and all(q[1] - 12 >= P[0] and q[2] + 12 <= P[0] + P[2] for q in T)
+            t.check('%dx%d%s: a great thing near, under the longest name there is: all of the name is on its plate, with room for the mark at each end, and nothing lies on anything else' % (size + (' phone' if phone else '',)), bool(P) and bool(T) and whole and room and not o['o'], [name, P, T] + o['o'][:2])
+        t.js(CLEAR); done(t)
+
+
+if __name__ == '__main__':   # (taken in by tests/hearth/narrowlate.py, nothing of this runs)
+    if not want or 'known' in want: known()
+    if not want or 'boss' in want: boss()
+    if not want or 'way' in want: way()
+    if not want or 'asks' in want: asks(); longer()
+    if not want or 'action' in want: action()
+    sizes(DESKS, False)
+    sizes(PHONES, True)
+    for e in errs[:10]: print(e[:400])
+    print('errors on the page: %d   checks that failed: %d' % (len(errs), bad))

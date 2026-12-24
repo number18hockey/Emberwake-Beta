@@ -696,26 +696,38 @@ hOverDraw = function (c, al, x0, x1, y0, y1) {
     if (q.n) { c.font = '6px monospace'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = '#120d1f'; c.fillText(q.n, x, y - r - 2); c.fillStyle = HUI.gold; c.fillText(q.n, x, y - r - 3); c.textAlign = 'left'; } c.globalAlpha = 1; }
 };
 // under the corner map: who is with you (their life, where they are, GIVE and CALL), and the card that hands things over
+// (a plate is as wide as the map's own. On a screen that has the small map it is 5 wider than that, 79: a name may be
+// twelve letters, and twelve of the widest are 71 across; in 74 the last two were cut to dots)
+const hCoPlateW = uw => (uw > 330 ? 104 : 75) + 4;
+// (the name on a plate, in `room` across. The one whose town it is has ' (host)' after their name where that fits whole:
+// a long name is not cut short to make room for the word)
+function hCoPlateName(w, room) { const s = w.n + ' (host)'; return fitText(w.id === 'h' && textW(s) <= room ? s : w.n, room); }
 const hOpenMark0 = hOpenMark;
 // (where their plates stand is settled at once, HCO.spots, so that a card, a question or the big words, placed before the
 // plates are drawn, keep clear of them: 8-panels.js hHudSpot. In the map's column, under the code. On a short phone that
 // column runs in among the thumbs' own buttons, and in a narrow window something may stand in it: a plate that would be
 // under one of those stands in the nearest place clear of it all, and the column goes on from there. One that an open
 // card would cover waits until the card is closed: null)
+// (the column starts under the code where the code heads it, and at the map's foot where the code found room somewhere
+// else: it was under the code wherever that went, and with the code low on a small phone the plates ran off the foot of
+// the screen with room for them over it. A plate keeps clear of the code as of the rest. One with no room under the others,
+// a third friend in a low window, stands beside them, as near the head of the column as there is room; and one with no
+// place on the screen at all waits for one, null, and is not drawn half off it)
 hOpenMark = function (c, uw, y, box) {
-  const h = hOpenMark0(c, uw, y, box), A = TOWN.codeAt; HCO.hudY = h ? y + h + HUD_GAP : A && A[2] > uw - 120 ? max(y, A[3] + HUD_GAP) : y; HCO.spots = null;   // (under the code: where it always stood, its 17 and the gap; or wherever else in this column it found room)
+  const h = hOpenMark0(c, uw, y, box); HCO.hudY = h ? y + h + HUD_GAP : y; HCO.spots = null;   // (under the code: its 17 and the gap)
   if (!TOWN.off || !hCoOn() || TOWN.cmdv || G.dialog || !HU.cmd) return h;
-  const pw = (uw > 330 ? 104 : 70) + 4, card = TOWN.sel ? hCardRect(hCardHh(TOWN.sel)) : null; let px = uw - pw - HUD_M, py = HCO.hudY + (G.savedNote ? 14 : 0); HCO.spots = [];
+  const pw = hCoPlateW(uw), card = TOWN.sel ? hCardRect(hCardHh(TOWN.sel)) : null, x0 = uw - pw - HUD_M, y0 = HCO.hudY + (G.savedNote ? 14 : 0); let px = x0, py = y0; HCO.spots = [];
   for (const w of hCoWardens()) { const ph = w.u.st === 'down' ? 42 : 31;
     if (card && px < card[0] + card[2] && px + pw > card[0] && py < card[1] + card[3] && py + ph > card[1] - 5) HCO.spots.push(null);
-    else { const at = hHudSpot(px, py, pw, ph) || hHudSpot(px, py, pw, ph, 1); if (at) [px, py] = at; HCO.spots.push(hGivesWay(px, py, pw, ph) ? null : [px, py]); TOWN.off.push([px, py, pw, ph, 1]); }   // (a plate gives way to the big words, a MORNING card or a question that has no other place, its ground kept: 8-panels.js hGivesWay)
+    else { const whole = q => q && q[1] + ph <= VS.uh - HUD_M ? q : null, at = whole(hHudSpot(px, py, pw, ph)) || whole(hHudSpot(px, py, pw, ph, 1)) || whole(hHudSpot(x0, y0, pw, ph, 1)); if (!at) { HCO.spots.push(null); continue; }   // (whole: a place nothing stands in may still be off the foot of the screen)
+      [px, py] = at; HCO.spots.push(hGivesWay(px, py, pw, ph) ? null : [px, py]); TOWN.off.push([px, py, pw, ph, 1]); }   // (a plate gives way to the big words, a MORNING card or a question that has no other place, its ground kept: 8-panels.js hGivesWay)
     py += ph + HUD_GAP; }
   return h;
 };
 const drawTownHud0 = drawTownHud;
 drawTownHud = function (c) {
   HCO.hudY = 0; drawTownHud0(c); if (!hCoOn() || UI.open || TOWN.cmdv || G.dialog || !HU.cmd || !HCO.hudY) return;
-  const W = hCoWardens(), uw = VS.uw, uh = VS.uh, big = uw > 330, pw = (big ? 104 : 70) + 4, watch = hCoWatches(); let y = HCO.hudY + (G.savedNote ? 14 : 0), tip = null;
+  const W = hCoWardens(), uw = VS.uw, uh = VS.uh, big = uw > 330, pw = hCoPlateW(uw), watch = hCoWatches(); let y = HCO.hudY + (G.savedNote ? 14 : 0), tip = null;
   const own = (x, y, w, h) => { hit(x, y, w, h, () => { }); if (TOWN.hudR) TOWN.hudR.push([x, y, w, h]); if (inR(x, y, w, h)) TOWN.overUi = true; };
   let px = uw - pw - HUD_M, wi = 0;
   for (const w of W) {
@@ -723,7 +735,7 @@ drawTownHud = function (c) {
     const u = w.u, down = u.st === 'down', h = down ? 42 : 31;
     { const at = HCO.spots && HCO.spots[wi++]; if (HCO.spots && !at) { y += h + HUD_GAP; continue; } if (at) [px, y] = at; }   // (where it was settled it would stand, or waiting for an open card: hOpenMark above)
     hPlate(c, px, y, pw, h, 'hud', down ? '#e2483b' : undefined); own(px, y, pw, h);
-    textS(c, fitText(w.n + (w.id === 'h' ? ' (host)' : ''), pw - 8), px + 4, y + 3, down ? '#ff9a8a' : HUI.gold); bar(c, px + 4, y + 13, pw - 8, 3, clamp(u.hp / (u.maxhp || 100), 0, 1), '#e2483b', '#8f2233');
+    textS(c, hCoPlateName(w, pw - 8), px + 4, y + 3, down ? '#ff9a8a' : HUI.gold); bar(c, px + 4, y + 13, pw - 8, 3, clamp(u.hp / (u.maxhp || 100), 0, 1), '#e2483b', '#8f2233');
     if (down) textS(c, fitText('DOWN: go to them', pw - 8), px + 4, y + 19, '#ff6b6b');
     const bw = (pw - 8 - HUD_GAP) >> 1, by = y + h - 14; hBtn(c, px + 4, by, bw, 11, 'GIVE', () => { HCO.give = HCO.give && HCO.give.to === w.id ? null : { to: w.id }; sfx('ui'); }, { on: !!(HCO.give && HCO.give.to === w.id), off: watch, flat: 1 });
     hBtn(c, px + 4 + bw + HUD_GAP, by, bw, 11, 'CALL', hCoCall, { off: TOWN.t - HCO.callT < HCOK().callGap, flat: 1 });

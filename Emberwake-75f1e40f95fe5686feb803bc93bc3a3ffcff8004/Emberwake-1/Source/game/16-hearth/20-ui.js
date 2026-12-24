@@ -311,7 +311,7 @@ function hTipUnder() {
 const hTipNextRow = (E, q) => q.y >= E.y + E.h - 2 && q.y < E.y + E.h + max(E.h, 16) + BALANCE_CONFIG.readable.tipGap;
 function hTipPlace(w, h, U) {
   const T = BALANCE_CONFIG.readable, uw = VS.uw, uh = VS.uh, mx = mouse.ux, my = mouse.uy, g = T.tipGap, B0 = TOWN.tipBox, B = B0 && mx >= B0.x && mx < B0.x + B0.w && my >= B0.y && my < B0.y + B0.h ? B0 : null, { E, R } = U || hTipUnder();   // (the panel counts only for a tip of something in it)
-  const at = (x, y) => [clamp(round(x), 2, round(uw - w - 3)), clamp(round(y), 2, round(uh - h - 3))]; if (TOWN.tipFix) { const p = at(TOWN.tipFix[0] - w / 2, TOWN.tipFix[1]), q = hHudSpot(p[0], p[1], w, h); return q ? at(q[0], q[1]) : p; }   // (the words under a building in hand: in a narrow window they would run on over the map, and stand under it instead. 8-panels.js)
+  const at = (x, y) => [clamp(round(x), 2, round(uw - w - 3)), clamp(round(y), 2, round(uh - h - 3))]; if (TOWN.tipFix) { const p = at(TOWN.tipFix[0] - w / 2, TOWN.tipFix[1]), q = hHudSpot(p[0], p[1], w, h) || hHudSpot(p[0], p[1], w, h, 1); return q ? at(q[0], q[1]) : p; }   // (the words under a building in hand: in a narrow window they would run on over the map, and stand under it instead. 8-panels.js. Where there is no room under it either, with friends' plates down that side: beside it)
   const P = [at(mx + 12, my + 12), at(mx - 12 - w, my + 12), at(mx + 12, my - 12 - h), at(mx - 12 - w, my - 12 - h)];
   if (B) { const ax = E ? E.x : mx - w / 2; P.push(at(ax, B.y + B.h - h - 4), at(ax, B.y + B.h + g), at(ax, B.y - h - g), at(B.x - w - g, my - h / 2), at(B.x + B.w + g, my - h / 2)); }
   if (E) P.push(at(E.x, E.y + E.h + g), at(E.x, E.y - h - g), at(E.x + E.w + g, E.y), at(E.x - w - g, E.y));

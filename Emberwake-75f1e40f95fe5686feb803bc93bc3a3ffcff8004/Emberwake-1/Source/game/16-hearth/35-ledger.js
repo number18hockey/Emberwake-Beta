@@ -324,7 +324,10 @@ function hPlaceHint(c, uw, y) {
 function hPlaceBtns(c, uw, y, box) {
   const P = TOWN.place; if (!P) return null; const mv = P.move && HS.lots[P.move]; hNeedOn(mv ? hConMoveFee(mv) : hBuildInfo(P.k).c);   // (what its price takes from each store: marked under the top bar, in numbers)
   const turn = hConTurnable(P), mob = mobileDevice; if (!turn && !mob) return null;
-  const tw = textW('TURN') + 12, w = 6 + (turn ? tw : 0) + (turn && mob ? 4 : 0) + (mob ? 14 : 0), h = 17, M = TOWN.midX, x = M ? max(HUD_M, min(round((uw - w) / 2), M[1] - w)) : round((uw - w) / 2);
+  const tw = textW('TURN') + 12, w = 6 + (turn ? tw : 0) + (turn && mob ? 4 : 0) + (mob ? 14 : 0), h = 17, M = TOWN.midX; let x = M ? max(HUD_M, min(round((uw - w) / 2), M[1] - w)) : round((uw - w) / 2);
+  // (on a phone the middle of the screen may be your wounds, where the pills down the left edge stand two abreast, or the
+  // code a friend joins with: the buttons stand in the nearest place clear of it all, 8-panels.js hHudSpot)
+  if (mob) { const at = hHudSpot(x, y, w, h, 1); if (at) [x, y] = at; }
   hPlate(c, x, y, w, h, 'hud'); if (box) box(x, y, w, h); TOWN.placeAt = [x + w / 2, y + h + BALANCE_CONFIG.readable.tipGap]; let bx = x + 3;   // (placeAt: PUT IT HERE / NOT HERE stands under it: 8-panels.js)
   if (turn) { hBtn(c, bx, y + 3, tw, 11, 'TURN', hConTurn, { tag: 'btn:turn' }); bx += tw + 4; }   // (59-construct.js)
   if (mob) hBtn(c, bx, y + 3, 12, 11, 'x', () => { TOWN.place = null; sfx('ui'); }, { tag: 'btn:put it away' });
@@ -611,17 +614,23 @@ function hDockDraw(c, uw, uh, box) {
 }
 // (a phone held sideways and so low that the one row under the map would end on a thumb's button: by how much. The map
   // gives up that much of its height, and the row keeps its buttons a finger's size: 8-panels.js)
-function hDockPhoneOver(x, y, w) {
+function hDockPhoneOver(x, y, w, xl) {
   const n = (TOWN.cmdv || hCmdAny() ? 1 : 0) + 2 + (hRealmOn() ? 1 : 0), ph = max(20, ceil(touchReach() * 2)), cw = floor(w / 2); if (n < 3 || touchClear(x, y, cw * 2, ceil(n / 2) * ph)) return 0;
-  const x1 = x - cw * (n - 2); return touchRects().reduce((m, b) => b[0] < x1 + cw * n && b[0] + b[2] > x1 && b[1] + b[3] > y ? max(m, ceil(y + ph + 2 - b[1])) : m, 0);
+  const [x1, cw1] = hDockPhoneRow(x, w, n, xl, ph); return touchRects().reduce((m, b) => b[0] < x1 + cw1 * n && b[0] + b[2] > x1 && b[1] + b[3] > y ? max(m, ceil(y + ph + 2 - b[1])) : m, 0);
 }
+// (that one row: where it begins, and how wide each of its buttons is. It ends at the map's right edge and runs out to the
+// left; where that would take it into the column down the left, which begins after a thumb's pills and is pushed far
+// across by a fifth pill, its buttons are as much narrower as keeps it clear of that column, and never less than a
+// finger's size. xl: where that column's own plates end. On the smallest phone held sideways, with friends in the town,
+// the row of four lay on the squads)
+function hDockPhoneRow(x, w, n, xl, ph) { const cw = floor(w / 2), xr = x + cw * 2, cw1 = xl == null ? cw : clamp(floor((xr - xl) / n), min(cw, ph), cw); return [xr - cw1 * n, cw1]; }
 // (on a phone: under the map. COMMAND is there once there is somebody to command: a squad, or the pack)
-function hDockPhone(c, x, y, w, box) {
+function hDockPhone(c, x, y, w, box, xl) {
   const cmd = TOWN.cmdv, some = cmd || hCmdAny(), B = [...(some ? [[cmd ? 'ON FOOT' : 'COMMAND', () => hCmdView(!TOWN.cmdv), cmd ? HUI_IC.boots : HUI_IC.eye]] : []), ['LEDGER', () => hLedger(HLED.tab), HUI_IC.book], ['WAR TABLE', hTableToggle, HUI_IC.map], ...(hRealmOn() ? [['REALM', () => hRealmOpen(), hRIc('banner'), 1]] : [])];
   // (7.2: two by two under the small map, each a finger's size: BALANCE_CONFIG.touch.min. The picture over a short word)
-  const ph = max(20, ceil(touchReach() * 2)), cw = floor(w / 2);
+  const ph = max(20, ceil(touchReach() * 2)); let cw = floor(w / 2);
   // (on a short screen the second row would lie under GUARD and ORDERS: then all of them in one, out to the left of the map)
-  const per = touchClear(x, y, cw * 2, ceil(B.length / 2) * ph) ? 2 : B.length, rows = ceil(B.length / per); x -= cw * (per - 2);
+  const per = touchClear(x, y, cw * 2, ceil(B.length / 2) * ph) ? 2 : B.length, rows = ceil(B.length / per); if (per > 2) [x, cw] = hDockPhoneRow(x, w, per, xl, ph);
   // (on foot it gives way to the big words, a MORNING card or a question that has no other place, its ground kept and
   // marked as such: 8-panels.js hGivesWay. Not in the view from above, where the way back on foot is one of its four)
   if (!cmd && hGivesWay(x, y, cw * per, rows * ph)) { TOWN.hudR.push([x, y, cw * per, rows * ph, 1]); return y + rows * ph; }
