@@ -131,7 +131,8 @@ t.check('a peace offer from those who have sacked you since, or a gift from the 
 
 # ---------------- each rival in a line ----------------
 l = t.js("""(() => { const rv = HS.rivals[2], s = HC.sites[rv.site], was = HS.seen[s.reg]; HS.seen[s.reg] = 1; const a = hRivalLine(rv); delete HS.seen[s.reg]; const b = hRivalLine(rv); if (was) HS.seen[s.reg] = 1; return [a, b, rv.hold, r1(rv.str)]; })()""")
-t.check('a rival\'s line: "%s"' % l[0], l[0].startswith(l[2] + ' lies ') and '(war table)' in l[0] and ('strength %s' % (l[3] if l[3] % 1 else int(l[3]))) in l[0] and '(not on your war table yet)' in l[1], l)
+# (a hall's name may begin with a small "the" (the Narrows, the Black Mile): the line begins with a capital all the same)
+t.check('a rival\'s line: "%s"' % l[0], l[0].startswith(l[2][:1].upper() + l[2][1:] + ' lies ') and '(war table)' in l[0] and ('strength %s' % (l[3] if l[3] % 1 else int(l[3]))) in l[0] and '(not on your war table yet)' in l[1], l)
 
 # ---------------- borders ----------------
 bd = t.js("""(() => { CALM(); const u = HU.cmd, S = HS; u.inv = 1e6; const go = (x, y) => { u.x = u.px = x; u.y = u.py = y; for (let i = 0; i < 16; i++) tick(); };

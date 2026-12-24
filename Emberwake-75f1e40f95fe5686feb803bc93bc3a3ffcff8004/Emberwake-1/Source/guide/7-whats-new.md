@@ -2,6 +2,23 @@
 
 Newest first.
 
+## A question, a fall and a siege in a thin window
+
+A walk through the questions that had not been measured yet, and through the middle of the action (a raid, a siege, a rift, a fall and the waking after it), in thin and low windows and on small phones.
+
+- **The longest question** (a rider ahead of a band, whose price your store cannot meet: four paragraphs and five answers) ran off the foot of a low window. There it is laid wider now, so that it is lower and whole on the screen. Where it still has no clear place it stands on your wounds, the squads or a raid's count, and those wait, whole, until you answer; the day is held while a question stands, so nothing is missed.
+- **The fire's words** were drawn across a question that came while they were being said. They wait for it now, and are said from their start once you have answered. The news keeps clear of them.
+- **WEARY**, the mark of a fall, stood over the plate of your wounds: on the squads at a desk, in a window of any size, and over the top bar's numbers on a phone. It is in the plate now, at the end of the row of your pack.
+- **A siege in a low window:** with a captain's bar and the siege's plate at the head of the column, the task at hand was pushed down onto the squads. It steps back there until there is room.
+- **Word of a thing done, and the fire's words, in a raid:** with a raid's count or a boss's bar at the head of the column in a low window, word of a deed came up on the squads, and the fire's words across the task at hand; on the smallest phone both ran in under USE. The task steps back for them now, and is back when they have gone. In a window lower still, where even that leaves no room, word of a thing done waits until the count and the bar are gone.
+- **A siege on a small phone held sideways:** the siege's plate ran in under MOVE and RUN. It ends over them now: without its hint, and without its name where that is not enough.
+- **The big words on a small phone held sideways** lay on the squads and on a raid's or a rift's count, and the line under them under ORDERS. They take a place clear of your wounds, the map and the thumbs' buttons, and the squads and the count wait those few seconds and come back.
+- **A title that filled a phone's width** (*HEARTHHOLD IS A HAMLET*) had the scroll's rolled ends off the screen and on a button at the left. The scroll is that much narrower, its letters as big as they were.
+- **The news:** a long line (a stronghold sized up as you come near it) ran off the right edge of the narrowest phone; a line laid wider than its column lay on the buttons under the map; and a line under the big words lay a little way into the scroll's rolled ends. None of the three now.
+- **Two places of one name on THE ROAD:** where two of a kind lie in the same side of one region, a number tells them apart (*the barrow in the east of Marrowblight (2)*). A name that long lost its number where the row had no room, and the two rows read the same. The number stays now: the region goes under the name as it does for any long name, and on a narrow screen the name is cut short before the number.
+
+Looked at in the same windows and left as they are: YOU DIED with its two buttons, and a hardcore world's last words; the warden down, and down a long while; a raid at the gate and seen from above; a rift waking, its waves and the breath between them.
+
 ## A young town in a thin window, and a stronghold named "the Narrows"
 
 A walk through the pages of a young town (a cold hearth, a first spark, a hamlet) in thin and low windows, and through every question the game asks, on foot and over an open page.

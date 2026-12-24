@@ -28,8 +28,11 @@ lab = t.js("HWD.near && [HWD.near.label, HWD.near.grey, HWD.near.hold]")
 t.check('the warden walks there from the hearth without a fight, and the prompt offers the lighting', w[0] < 9000 and foes == 0 and hp[0] == hp[1] and bool(lab) and not lab[1] and lab[2] > 0, [w, foes, hp, lab])
 # short of wood: the prompt is grey and says what it wants, and holds nothing
 t.js("HS.pack.wood = 0; HS.stock.wood = 0; hNearScan()")
-lab = t.js("HWD.near && [HWD.near.label, HWD.near.grey, HWD.near.hold]")
-t.check('short of wood, the stone\'s prompt is grey, names what it wants, and holds nothing', bool(lab) and lab[1] and 'wants' in lab[0] and lab[2] == 0, lab)
+# (in some countries a wreck or a bush lies in reach of the stone as well. A thing that can be done has the key before
+# one that cannot, by the game's own rule (15-warden.js hNearPick), and the stone's grey words are said under it)
+lab = t.js("HWD.near && [HWD.near.label, !!HWD.near.grey, HWD.near.hold, HWD.near.also || '', !!HWD.near.alsoGrey]")
+own = bool(lab) and lab[1] and 'the waystone: wants' in lab[0] and lab[2] == 0
+t.check('short of wood, the stone\'s prompt is grey, names what it wants, and holds nothing (or is said so, grey, under the prompt of a thing in reach that can be done)', own or (bool(lab) and not lab[1] and 'the waystone: wants' in lab[3] and lab[4]), lab)
 t.js("HS.pack.wood = 6; hNearScan()")
 t.pg.evaluate(HOLD, 400); t.step(5)
 lit = t.js("(() => { const s = HC.way.stones.find(q => q.id === %r); return !!(s && HS.way && HS.way.lit && HS.way.lit[s.reg]); })()" % s[2])

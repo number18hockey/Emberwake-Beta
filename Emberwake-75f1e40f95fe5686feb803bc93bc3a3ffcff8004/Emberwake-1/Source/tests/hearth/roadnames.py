@@ -60,6 +60,16 @@ sel = [q[0] for q in titles]
 tt = [q[1][0] if q[1] else None for q in titles]
 t.check('down the list with the real arrow keys: the card\'s title is a different name at every place, none cut short', sel == list(range(len(D))) and None not in tt and len(set(tt)) == len(D) and not any(x.endswith('..') for x in tt), [sel[:4], tt[:4], len(set(tt))])
 t.check('nothing on THE ROAD is cut short with ".." (its rows, the region under a long name instead)', not cut, sorted(cut)[:6])
+# (two of a kind in the same side of one region are told apart by a number at the name's end. Where such a name has not
+# the room, the region goes under it like any other's, and the number stays: cut off, the two rows read the same. The
+# country is another on every run and seldom has such a pair, so one is made here: a real place, named so)
+r = t.js("""(() => { const d0 = HWAY.dests.find(d => d.k === 'site'), R = HC.regs[HC.sites[d0.id].reg], d = { k: 'site', id: d0.id, n: 'the barrow in the east of ' + R.name + ' (2)', w: 'husks' };
+  const a = hTravelFit(d, textW('the barrow in the east (2) (husks)') + 2, false, true), b = hTravelFit(d, textW('THE BARROW IN THE EAST (2)') + 2, true, true); return [a, b, R.name]; })()""")
+t.check('a long name that ends in a number keeps its number, the region under it: "the barrow in the east (2) (husks)", and in capitals without what is there', r[0] == ['the barrow in the east (2) (husks)', r[2]] and r[1] == ['THE BARROW IN THE EAST (2)', r[2]], r)
+# (and on a narrow screen, where a row is one line and has no line under it for the region: the name is cut, the number kept)
+r = t.js("""(() => { const d0 = HWAY.dests.find(d => d.k === 'site'), R = HC.regs[HC.sites[d0.id].reg], d = { k: 'site', id: d0.id, n: 'the barrow in the east of ' + R.name + ' (2)', w: 'husks' }, w = textW('the barrow in the east (2)');
+  const a = hTravelFit(d, w), b = hTravelFit({ ...d, n: d.n.slice(0, -4) }, w); return [a, textW(a[0]) <= w, b]; })()""")
+t.check('with no line under it, such a name is cut short before its number, which stays (one without a number is cut as it was)', r[0][0].endswith('.. (2)') and r[0][0].startswith('the barrow in') and r[1] and r[2][0].endswith('..') and '(' not in r[2][0], r)
 t.shot('hearth_roadnames.png')
 
 # (from a waystone far off, the same place by the same name)

@@ -640,13 +640,15 @@ function hTravelByOldRoad(s) { const n = BALANCE_CONFIG.told.road.near; for (con
 const hTravelWhat = s => { const L = HS.land[s.id]; if (s.kind === 'hold' || s.kind === 'den' || s.kind === 'camp' || s.kind === 'grove' || (L && L.own)) return ''; const k = hSiteComp(s)[0]; return !k ? '' : HRK[k] ? 'outlaws' : k === 'wolf' ? 'wolves' : k + 's'; };
 // (8.12) a place's name on THE ROAD, as wide as there is room for (up: in capitals): with what is there after it, or
 // without that; where a line beside it says the region (drop), without its region; else cut. [the words, the region
-// taken off them or '']: so a long name is never cut short where the line under it can say the rest
+// taken off them or '']: so a long name is never cut short where the line under it can say the rest. (tail: the number
+// that tells two of a kind in one side of a region apart stands after the region, and stays with the name: cut off
+// with the region, the two rows read the same)
 const hTravelShow = d => d.n + (d.w ? ' (' + d.w + ')' : '');
 function hTravelFit(d, w, up, drop) {
   const f = up ? s => s.toUpperCase() : s => s, fits = s => textW(f(s)) <= w, a = hTravelShow(d); if (fits(a)) return [f(a), '']; if (fits(d.n)) return [f(d.n), ''];
-  const R = drop && d.k === 'site' ? HC.regs[HC.sites[d.id].reg] : null, q = R && [' of ', ' in '].map(p => p + R.name).find(p => d.n.endsWith(p));
-  if (q) { const b = d.n.slice(0, -q.length), bw = b + (d.w ? ' (' + d.w + ')' : ''); if (fits(bw)) return [f(bw), R.name]; if (fits(b)) return [f(b), R.name]; }
-  return [touchFitLabel(f(d.n), w), ''];
+  const R = drop && d.k === 'site' ? HC.regs[HC.sites[d.id].reg] : null, tail = (d.n.match(/ \(\d+\)$/) || [''])[0], n0 = tail ? d.n.slice(0, -tail.length) : d.n, q = R && [' of ', ' in '].map(p => p + R.name).find(p => n0.endsWith(p));
+  if (q) { const b = n0.slice(0, -q.length) + tail, bw = b + (d.w ? ' (' + d.w + ')' : ''); if (fits(bw)) return [f(bw), R.name]; if (fits(b)) return [f(b), R.name]; }
+  return [tail ? touchFitLabel(f(n0), w - textW(f(tail))) + f(tail) : touchFitLabel(f(d.n), w), ''];
 }
 // why the road cannot be taken now ('' if it can). d: where to (the road home is open in a raid: only the roads away
 // from the town are shut). Only what knows you are there counts as near: a garrison idling behind its walls does not

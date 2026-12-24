@@ -149,11 +149,13 @@ const hWearyOn = () => !!HS && HS.weary >= hTownDay();
 const hWearyK = k => hWearyOn() ? 1 - (1 - BALANCE_CONFIG.fall.weary[k]) * hDiffK('fall') : 1;   // (less lost on EASY, more on HARD: 73-difficulty.js)
 // (once a day: a second fall before dawn adds nothing. Returns true if this fall is the one that laid it on)
 function hWeary() { const S = HS, d = hTownDay(); if (S.weary >= d) return false; S.weary = d; G.dirty = true; return true; }
-// the mark of it, over the warden's own bars (8-panels.js: hVitals)
-function hWearyTag(c, x, y) {
-  if (!hWearyOn()) return; const s = 'WEARY', w = textW(s) + 8;
-  hPlate(c, x, y - 12, w, 11, 'glass', '#c98a64'); textS(c, s, x + 4, y - 10, '#ffb38a');
-  if (inR(x, y - 12, w, 11)) TOWN.tip = [['WEARY', '#ffb38a', HUI_IC.bolt], ['you fell today. until dawn your breath comes back slower, and you run a little slower', HUI.paper], ['a second fall before dawn costs nothing more', HUI.dim]];
+// the mark of it, in the plate of the warden's own wounds, at the right end of the row of the pack (8-panels.js: hVitals).
+// It stood over that plate once, on whatever was there: the squads at a desk, the top bar on a phone. xr: where it ends
+const hWearyW = () => hWearyOn() ? textW('WEARY') + 6 : 0;   // (the room it takes in that row: what is carried is listed short of it)
+function hWearyTag(c, xr, y) {
+  if (!hWearyOn()) return; const s = 'WEARY', w = textW(s);
+  drawText(c, s, xr - w, y, '#ffb38a');
+  if (inR(xr - w - 2, y - 2, w + 4, 11)) TOWN.tip = [['WEARY', '#ffb38a', HUI_IC.bolt], ['you fell today. until dawn your breath comes back slower, and you run a little slower', HUI.paper], ['a second fall before dawn costs nothing more', HUI.dim]];
 }
 
 // ---------------- the fall ----------------

@@ -171,7 +171,9 @@ function hMsgTick() {
   for (let i = T.length - 1; i >= 0; i--) if (T[i].ok && !T[i].ok()) T.splice(i, 1);   // (8.10: word of something no longer so is never said, nor finished)
   while (T.length && T[0].t === 0 && !T[0].keep && G.time - T[0].at > (T[0].now ? C.now : C.stale)) T.shift();
   for (let i = T.length - 1; i > 0; i--) if (!T[i].keep && G.time - T[i].at > (T[i].now ? C.now : C.stale)) T.splice(i, 1);
-  if (T.length) { const q = T[0], go = !busy && hMsgCalm() && !UI.open && !hMsgCardUp('toast') && (q.t > 0 || hMsgRoomFor('toast'));
+  // (and while the screen has no place for it at all, in a low window whose column a raid's count, a boss's bar or a
+  // siege has pushed down to the squads: TOWN.toastFull, 8-panels.js)
+  if (T.length) { const q = T[0], go = !busy && hMsgCalm() && !UI.open && !hMsgCardUp('toast') && !TOWN.toastFull && (q.t > 0 || hMsgRoomFor('toast'));
     if (go) { q.t++; if (q.t > C.toast) T.shift(); else HMSG.toastOn = 1; }
     else if (q.t > 0 && !q.keep && (q.cut = (q.cut | 0) + 1) > C.stale) T.shift(); }
   // (4.8) a region's name (15-warden.js marks it reg) gives way to a banner of something done: one waiting behind such a
@@ -197,6 +199,10 @@ function hToast(title, sub, col, ic, o) {
   if (T.length > 6) { const i = T.findIndex((x, j) => j > 0 && !x.keep); T.splice(i > 0 ? i : 1, 1); }
 }
 // the first toast, down the left column at (x, y), no wider than w: [left, top, right, bottom, how solid], or null
+// how high word of a thing done stands, told w wide (hToastH0: the first of them, shown or still waiting; hToastH: the one
+// that has the screen now, 0 while none has). 8-panels.js makes room for it with these, or has it wait
+const hToastH0 = (q, w) => max(19, 15 + (wrapText(hNumTidy(q.title), w - 30).length - 1) * 9 + (q.sub ? wrapText(hNumTidy(q.sub), w - 30).length : 0) * 9);
+const hToastH = w => HUI.toasts.length && HMSG.toastOn && hMsgStage() === 'toast' ? hToastH0(HUI.toasts[0], w) : 0;
 function hToastDraw(c, x, y, w) {
   const T = HUI.toasts; if (!T.length || !HMSG.toastOn || hMsgStage() !== 'toast') return null; const q = T[0], C = hMsgCfg();
   const a = clamp(min(q.t / 14, (C.toast - q.t) / 30), 0, 1), subs = q.sub ? wrapText(hNumTidy(q.sub), w - 30) : [], tls = wrapText(hNumTidy(q.title), w - 30), tn = tls.length - 1;   // (6.3: the title whole, on two lines if it must; 6.6: no raw number)

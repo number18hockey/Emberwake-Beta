@@ -220,9 +220,14 @@ function hSiegeHud(c, y, x0, x1) {
   const title = 'THE SIEGE OF ' + hSiteName(s).toUpperCase(), room = x1 - x0 - 16, rows = [[]]; let rw = -10;
   for (const p of parts) { const pw = textW(p[0]) + 10; if (rows[rows.length - 1].length && rw + pw > room) { rows.push([]); rw = -10; } rows[rows.length - 1].push(p); rw += pw; }
   const hint = hSiegeKitHint(s, K, V, L);   // (4.7: the next thing of the toolkit that would help here: 86-siege-tools.js)
-  const ws = rows.map(r => r.reduce((n, p) => n + textW(p[0]) + 10, -10)), Wd = min(x1 - x0, max(min(300, x1 - x0), textW(title) + 16, hint ? textW(hint[0]) + 16 : 0, ...ws.map(q => q + 16))), X = clamp(round((uw - Wd) / 2), x0, x1 - Wd), hl = hint ? wrapC(hint[0], Wd - 10) : [], H = 14 + 10 * rows.length + 10 * hl.length;   // (the hint in as many lines as it takes)
-  hPlate(c, X, y, Wd, H, 'glass'); textC(c, title, X + Wd / 2, y + 3, HUI.dim);
-  rows.forEach((r, i) => { let px = round(X + Wd / 2 - ws[i] / 2); for (const [txt, col] of r) { drawText(c, txt, px, y + 13 + i * 10, col); px += textW(txt) + 10; } });
-  if (hint) { HSR.hint = hint[0]; hl.forEach((ln, i) => textC(c, ln, X + Wd / 2, y + 13 + (rows.length + i) * 10, hint[1])); } else HSR.hint = '';
+  const ws = rows.map(r => r.reduce((n, p) => n + textW(p[0]) + 10, -10)), Wd = min(x1 - x0, max(min(300, x1 - x0), textW(title) + 16, hint ? textW(hint[0]) + 16 : 0, ...ws.map(q => q + 16))), X = clamp(round((uw - Wd) / 2), x0, x1 - Wd), hl0 = hint ? wrapC(hint[0], Wd - 10) : [];   // (the hint in as many lines as it takes)
+  // (on a phone, at the foot of a column that a captain's bar has pushed down, the plate would reach in among the thumbs'
+  // own buttons: there it goes without its hint, and where that is not enough without its name, and ends over them. foot:
+  // the top of the highest such button under it)
+  const foot = mobileDevice ? touchRects().reduce((m, q) => q[0] < X + Wd && q[0] + q[2] > X && q[1] + q[3] > y ? min(m, q[1]) : m, 1e9) - 2 : 1e9;
+  const hl = y + 14 + 10 * rows.length + 10 * hl0.length > foot ? [] : hl0, bare = !hl.length && y + 14 + 10 * rows.length > foot, ry = bare ? 3 : 13, H = ry + 1 + 10 * rows.length + 10 * hl.length;
+  hPlate(c, X, y, Wd, H, 'glass'); if (!bare) textC(c, title, X + Wd / 2, y + 3, HUI.dim);
+  rows.forEach((r, i) => { let px = round(X + Wd / 2 - ws[i] / 2); for (const [txt, col] of r) { drawText(c, txt, px, y + ry + i * 10, col); px += textW(txt) + 10; } });
+  if (hl.length) { HSR.hint = hint[0]; hl.forEach((ln, i) => textC(c, ln, X + Wd / 2, y + ry + (rows.length + i) * 10, hint[1])); } else HSR.hint = '';
   return H + 4;
 }

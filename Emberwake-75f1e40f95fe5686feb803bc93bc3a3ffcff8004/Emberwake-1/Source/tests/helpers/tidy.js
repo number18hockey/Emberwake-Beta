@@ -25,7 +25,8 @@
   const cut = (a, b, m) => min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > m && min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]) > m, inn = (a, b) => a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[0] + a[2] <= b[0] + b[2] + 1 && a[1] + a[3] <= b[1] + b[3] + 1, r = q => q.map(v => round(v));
   const frame = () => { R.X.clear(); R.C = []; R.L = []; R.T = []; R.H = []; R.B = []; R.P = []; R.S = []; R.n = 1; R.own = 0; R.k = VS.ui; const d0 = drawUI; window.drawUI = function (c) { R.c = c; R.on = true; try { return d0.apply(this, arguments); } finally { R.on = false; } }; try { render(1); } finally { window.drawUI = d0; } };
   // the box of whatever a press reaches a little outside what is drawn; and a list that scrolls is cut at its frame: words
-  // past the foot of the screen are such a list's next lines, not a fault
+  // past the foot of the screen are such a list's next lines, not a fault. (Words over the foot of a page are that page's
+  // own: not the words of a plate drawn after it that stands lower down the screen, as the fire's words do under a question)
   window.__tidy = () => {
     frame(); const uw = VS.uw, uh = VS.uh, out = [], float = UI.open === 'wartable' && HWT.tab === 'table' && HWT.sel ? R.P.filter(p => p.st === 'card').slice(-1) : [], late = R.P.filter(p => p.st === 'panel' || p.st === 'tip' || float.includes(p)), thumbs = touchRects(), under = (a, b) => late.some(p => p.n > a.n && p.n < b.n && cut(p.q, a.q, 0));
     let T = R.T.filter(t => { for (const p of late) if (p.n > t.n && cut(t.q, p.q, .5)) { if (!inn(t.q, p.q) && p.st === 'panel') out.push(['cut by a panel', t.s, '', r(t.q), r(p.q)]); return false; } return true; }).filter(t => t.q[1] < uh && !/^\d$/.test(t.s));   // (one digit: a count on a button's corner)
@@ -38,7 +39,7 @@
     for (const t of T) for (const b of R.B) if (t.own !== b.own && cut(t.q, b.q, 1.2) && !under(b, t) && !under(t, b)) out.push(['words on a button', t.s, b.lab, r(t.q), r(b.q)]);
     for (let i = 0; i < R.B.length; i++) for (let j = i + 1; j < R.B.length; j++) if (cut(R.B[i].q, R.B[j].q, 1.2) && !under(R.B[i], R.B[j])) out.push(['a button on a button', R.B[i].lab, R.B[j].lab, r(R.B[i].q), r(R.B[j].q)]);
     for (const t of T) { let m = null; for (const p of R.P) if (p.n < t.n && !under(p, t) && t.q[0] >= p.q[0] - .5 && t.q[0] < p.q[0] + p.q[2] && t.q[1] >= p.q[1] - 4 && t.q[1] < p.q[1] + p.q[3] && (!m || p.q[2] * p.q[3] < m.q[2] * m.q[3])) m = p; if (m && t.q[0] + t.q[2] > m.q[0] + m.q[2] + .5) out.push(['words past their plate', t.s, m.st, r(t.q), r(m.q)]); }
-    for (const p of late) if (p.st === 'panel') for (const t of T) if (t.n > p.n && t.q[0] >= p.q[0] && t.q[0] + t.q[2] <= p.q[0] + p.q[2] && t.q[1] >= p.q[1] && t.q[1] + t.q[3] > p.q[1] + p.q[3] - 1 && !t.c && !under(p, t)) out.push(['words over the foot of the page', t.s, '', r(t.q), r(p.q)]);
+    for (const p of late) if (p.st === 'panel') for (const t of T) if (t.n > p.n && t.q[0] >= p.q[0] && t.q[0] + t.q[2] <= p.q[0] + p.q[2] && t.q[1] >= p.q[1] && t.q[1] + t.q[3] > p.q[1] + p.q[3] - 1 && !t.c && !under(p, t) && !R.P.some(m => m.n > p.n && m.n < t.n && inn(t.q, m.q))) out.push(['words over the foot of the page', t.s, '', r(t.q), r(p.q)]);
     for (const q of thumbs) { for (const t of T) if (cut(t.q, q, 2)) out.push(["words under a thumb's button", t.s, '', r(t.q), r(q)]); for (const b of R.B) if (cut(b.q, q, 2)) out.push(["a button under a thumb's button", b.lab, '', r(b.q), r(q)]); }
     const seen = new Set(); return out.filter(o => { const k = o.slice(0, 3).join('|'); if (seen.has(k)) return false; seen.add(k); return true; });
   };
@@ -61,9 +62,12 @@
     return { n: L.length, out };
   };
   // (a plate is part of another when it lies inside one drawn before it; words are a plate's own when they begin on it. One
-  // that is fading in or out, under a third solid, is not looked at; nor the tip under the pointer)
+  // that is fading in or out, under a third solid, is not looked at; nor the tip under the pointer. hides: a plate of the HUD
+  // that covers words written on an earlier one is no part of it, though it lies inside it: it was laid on them. The
+  // squads' rows inside a tall plate of word of a thing done were taken for a part of it, and never measured)
   window.__tidyOver = () => {
-    frame(); const uw = VS.uw, uh = VS.uh, out = [], P = R.P.concat(R.S).filter(p => p.a > .3 && p.q[2] > 3 && p.q[3] > 3 && p.st !== 'tip').sort((a, b) => a.n - b.n), top = P.filter((p, i) => !P.some((q, j) => j < i && inn(p.q, [q.q[0] - 1, q.q[1] - 1, q.q[2] + 2, q.q[3] + 2])));
+    frame(); const uw = VS.uw, uh = VS.uh, out = [], P = R.P.concat(R.S).filter(p => p.a > .3 && p.q[2] > 3 && p.q[3] > 3 && p.st !== 'tip').sort((a, b) => a.n - b.n), HUDK = { hud: 1, glass: 1, parch: 1 };
+    const hides = (q, p) => HUDK[q.st] && HUDK[p.st] && R.T.some(t => t.n > q.n && t.n < p.n && t.q[0] >= q.q[0] - 1 && t.q[0] < q.q[0] + q.q[2] && t.q[1] >= q.q[1] - 4 && t.q[1] < q.q[1] + q.q[3] && cut(t.q, p.q, 1)), top = P.filter((p, i) => !P.some((q, j) => j < i && inn(p.q, [q.q[0] - 1, q.q[1] - 1, q.q[2] + 2, q.q[3] + 2]) && !hides(q, p)));
     const T = R.T.filter(t => t.q[1] < uh), own = t => { let m = null; for (const p of top) if (p.n < t.n && t.q[0] >= p.q[0] - 1 && t.q[0] < p.q[0] + p.q[2] && t.q[1] >= p.q[1] - 4 && t.q[1] < p.q[1] + p.q[3]) m = p; return m; }; for (const t of T) t.o = own(t);
     const name = p => { const t = T.find(t => t.o === p); return p.st + ': ' + (t ? t.s.slice(0, 28) : ''); };
     for (let i = 0; i < top.length; i++) for (let j = i + 1; j < top.length; j++) if (cut(top[i].q, top[j].q, 1.5)) out.push(['a plate on a plate', name(top[i]), name(top[j]), r(top[i].q), r(top[j].q)]);
