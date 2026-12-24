@@ -8,6 +8,8 @@
 #   never 'needs a better forge' or 'needs a FORGE';
 # - every price drawn shows what you have of each, in brackets: '18 (19)';
 # - a press on a 'needs' opens the card of the building it names (BUILD when there is none), at its WORK, where RAISE is;
+# - in a low window, where the page beside the squads has no room for all of that line, it is said whole without its
+#   price, above the page's foot, and the price is in the tip of each button that waits on it;
 # - FORGE says how smelting is done, with the numbers of the bloomery's own recipe and day, and OPEN THE BLOOMERY opens it.
 # (With the spells gone, 63-calm.js, the masterworks of the wild's pieces are gone too: at a bloomery nothing of the
 # forge's own waits on its raising, and no rune-forged blade is offered at a blacksmith's forge.)
@@ -217,6 +219,27 @@ t.js(HOME)
 ok = press('btn:need forge')
 t.check("a press on it opens the bloomery's card, at its work", ok and t.js("[UI.open || null, TOWN.sel, HCARD.ftab | 0]") == [None, FK, 0], t.js("[UI.open, TOWN.sel, HCARD.ftab]"))
 shut()
+# (the same page in a low window: under the armoury, beside the squads, there is no room for all of that line. It is said
+# whole without its price, and ends above the page's foot; the price is in the tip of each button that waits on it, and
+# a press on the line opens the bloomery's card as before)
+t.resize(900, 520); t.step(3)
+t.check('ARMY > SQUADS, the window low (900x520)', ledger('KeyK', 'army', 'squads'))
+box = t.js(LEDGER); F = t.js("FRAME(%s)" % json.dumps(box)); text = ' '.join(F['page'])
+foot = t.js("(() => { const q = HITS.find(q => q.tag === 'btn:need forge'), b = TOWN.tipBox; return q && b ? [Math.round(q.y + q.h), Math.round(b.y + b.h)] : null; })()")
+t.check("900x520: what the armoury waits on is said once and whole, without its price, and ends above the page's foot", text.count("need the bloomery raised to a BLACKSMITH'S FORGE") == 1 and "FORGE (RAISE:" not in text and bool(foot) and foot[0] <= foot[1], [foot, text[-320:]])
+tips = []
+for tag, x, y in t.js("TARGETS(%s)" % ', '.join(str(v) for v in box)):
+    if tag != '(greyed)': continue
+    at(x, y); tips.append(' '.join(t.js("FRAME(%s)" % json.dumps(box))['tip']))
+t.pg.mouse.move(3, 3)
+priced = [q for q in tips if re.search(r"raised to a BLACKSMITH'S FORGE \(RAISE: [^)]*\d", q)]
+t.check("900x520: its price is in the tip of each of the two buttons that wait on it", len(priced) == 2, tips)
+t.shot('forgeneeds_squads_low.png')
+t.js(HOME)
+ok = press('btn:need forge')
+t.check("900x520: and a press on it opens the bloomery's card, at its work", ok and t.js("[UI.open || null, TOWN.sel, HCARD.ftab | 0]") == [None, FK, 0], t.js("[UI.open, TOWN.sel, HCARD.ftab]"))
+shut()
+t.resize(1280, 720); t.step(3)
 
 # ---------------- the drill yard (with a healer in the town), and the squads waiting on it ----------------
 BK = t.js("Object.keys(HS.lots).find(k => HS.lots[k].k === 'barracks')")

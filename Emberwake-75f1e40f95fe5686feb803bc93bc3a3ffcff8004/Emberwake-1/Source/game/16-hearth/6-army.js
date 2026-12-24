@@ -624,8 +624,12 @@ function hBookArmy(c, x, y, w, h) {
   const sh = two ? min(72, floor((h - 12 - dh) / 3)) : 46; for (let i = 0; i < 3; i++) { hArmySquadRow(c, x, ly, lw, sh - 3, i); ly += sh; }
   if (dW.length) ly += hNeedFold(c, dW, x + 4, ly, lw - 8) + 2;
   let ry = two ? y : ly + 1; const fl = hForgeLv(); hHead(c, rx, ry, rw, 'THE ARMOURY', HUI.gold, fl ? HB.forge.lv[fl - 1].n.toLowerCase() : 'no forge'); ry += 12;
-  const ah = two ? 42 : 32; for (const k of ['w', 'a']) { hArmsRow(c, rx, ry, rw, ah - 3, k, two); ry += ah; }
-  if (aW.length) ry += hNeedFold(c, aW, rx + 4, ry, rw - 8) + 2;
+  // (beside the squads on a low page, what the armoury waits on is kept off the page's foot: its two rows give up their
+  // second line first; then the note is said without its price, which a press on it shows; and where not even that goes
+  // in, it is left to the tips of the two buttons)
+  const room = y + h - ry, nh = s => aW.length ? hNeedFoldH(aW, rw - 8, s) + 2 : 0, low = two && 84 + nh(0) > room, short = low && 64 + nh(0) > room, none = short && 64 + nh(1) > room;
+  const ah = two && !low ? 42 : 32; for (const k of ['w', 'a']) { hArmsRow(c, rx, ry, rw, ah - 3, k, two, low); ry += ah; }
+  if (aW.length && !none) ry += hNeedFold(c, aW, rx + 4, ry, rw - 8, { short }) + 2;
   // what rank teaches: each arm's art at veteran (pale), and at champion (gold)
   if (ry + 22 > y + h) return;   // (8.2: on a narrow page under the TRAIN row, there may be no room left for it)
   const cols = two ? 1 : 2, cw = floor((rw - (cols - 1) * 6) / cols), rows = ceil(HCLS_K.length / cols);
@@ -668,18 +672,18 @@ function hArmySquadRow(c, x, y, w, rh, i) {
     // before the JOIN buttons: the tip has it; its price says what you have of each, or the tip does where there is no room;
     // what it waits on beyond goods is said once, under the squads)
     const needs = why.startsWith('needs '), goods = needs && / you have /.test(why), no = 'DRILL ' + HDRILL_RN[dl + 1], long = nx ? 'DRILL' : no + ': ' + N.n, left = l => w - textW(l) - 32 - jb,
-      lab = !nx && (!why || goods) && hCostW(N.c) > left(long) ? no : long, bw = textW(lab) + 12, room = left(lab), fit = hCostW(N.c, 1) <= room;
+      said = !!why && !needs, lab = !nx && (said ? textW(why) * .74 > left(long) : (!why || goods) && hCostW(N.c) > left(long)) ? no : long, bw = textW(lab) + 12, room = left(lab), fit = hCostW(N.c, 1) <= room;   // (said: a reason in words beside the button, 'nobody in the squad to drill'. Like the price, it has the button's short name where the long one leaves it no room)
     hBtn(c, x + 8, by, bw, 12, lab, () => hDrill(i), { off: !!why, main: !why, why, tag: 'btn:drill ' + HSQ[i].n, cost: N.c, tip: [['DRILL ' + HDRILL_RN[dl + 1] + ': ' + N.n, '#8ff5e6', HUI_IC.sword], ...wrapText(N.d, 200).map(l => [l, HUI.paper]), ['takes ' + r1(hDrillDays(dl + 1)) + ' days at the yard; the squad keeps the town meanwhile', HUI.dim], ...(fit || (needs && !goods) ? [] : [['costs ' + hPriceWords(N.c), HUI.dim]])] });
-    if (why && !needs) hTextIn(c, why, x + 14 + bw, by + 2, room, HUI.bad); else if ((!needs || goods) && (fit || hCostW(N.c) <= room)) hCostRow(c, N.c, x + 14 + bw, by + 2, false, false, fit);   // (a price with no room before the JOIN buttons is not drawn across them: the tip has it)
+    if (said) { if (textW(why) * .74 <= room) hTextIn(c, why, x + 14 + bw, by + 2, room, HUI.bad); } else if ((!needs || goods) && (fit || hCostW(N.c) <= room)) hCostRow(c, N.c, x + 14 + bw, by + 2, false, false, fit);   // (a price with no room before the JOIN buttons is not drawn across them: the tip has it. Nor is a reason cut short with dots: whole, a little smaller at most, or left to the tip)
   } else drawText(c, 'as well drilled as soldiers get', x + 8, by + 1, HUI.gold);
 }
 // one side of the armoury: what they have now, and the next (with what it costs, or what stands in the way)
-function hArmsRow(c, x, y, w, rh, k, two) {
+function hArmsRow(c, x, y, w, rh, k, two, low) {   // (low: beside the squads, with no room for its second line)
   const L = k === 'w' ? HARMS_W : HARMS_A, t = k === 'w' ? hArmsW() : hArmsA(), T = L[t], N = L[t + 1], why = hArmsWhy(k);
   hPlate(c, x, y, w, rh, 'row'); c.drawImage(k === 'w' ? HUI_IC.sword : HUI_IC.heart, x + 4, y + 3);
   if (inR(x, y, w, rh)) TOWN.tip = [[T.n, HUI.gold, k === 'w' ? HUI_IC.sword : HUI_IC.heart], [T.d, HUI.paper], ['every soldier' + (k === 'a' ? ' (bows, scouts and medics wear lighter)' : ''), HUI.dim], ...(N ? [['next: ' + N.n.toLowerCase() + ', ' + N.d, HUI.dim]] : [])];
   hTextIn(c, T.n, x + 15, y + 3, w - 50, HUI.gold); hPips(c, x + w - 26, y + 5, L.length, t + 1, HUI.gold);
-  if (two) hTextIn(c, T.e || T.d, x + 15, y + 14, w - 20, HUI.dim);
+  if (two && !low) hTextIn(c, T.e || T.d, x + 15, y + 14, w - 20, HUI.dim);
   const by = y + rh - 14;
   if (N) {
     const lab = 'TO ' + N.s, bw = textW(lab) + 12, needs = why.startsWith('needs '), goods = needs && / you have /.test(why);

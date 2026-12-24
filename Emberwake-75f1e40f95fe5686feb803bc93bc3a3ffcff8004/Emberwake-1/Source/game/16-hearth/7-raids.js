@@ -632,7 +632,7 @@ function hHoldTake(r) {
   { const s = HC.sites && HC.sites[r.site], K = s && hCastleOf(s); if (s) hTrophy(s, K ? HCT_RANK[K.tier] : 3); }   // (its trophy: 45-tiers.js)
   if (S.raid && S.rivals[S.raid.ri] === r) { for (const q of HQ.list) if (q.raid === S.raid && q.wb) hRaidLeave(q); for (const g of S.raid.groups) if (g.st === 'march') g.st = 'out'; }
   G.banner = { keep: 1, text: r.hold.toUpperCase() + ' IS YOURS', sub: 'its fire burns for Hearthhold now. carts will come in each morning', t: 0 }; G.flash = .5; G.flashCol = '255,170,80'; sfx('shrine', 0); sfx('fire', 0); G.shake = max(G.shake, 2);
-  hChron('You put out ' + r.n + "'s fire and light your own. " + r.hold + ' is yours.', '#ffd35a'); hNews(r.hold + ' has fallen to Hearthhold. ' + r.n + ' is a warden of nothing now.', '#ffd35a');
+  hChron('You put out ' + r.n + "'s fire and light your own. " + cap1(r.hold) + ' is yours.', '#ffd35a'); hNews(cap1(r.hold) + ' has fallen to Hearthhold. ' + r.n + ' is a warden of nothing now.', '#ffd35a');
   if (S.rivals.every(q => q.out)) { G.banner = { keep: 1, text: 'THE COUNTRY IS YOURS', sub: 'every hall in it burns your fire', t: 0 }; say('There is no other warden left in this country. What is still out in the dark is only the dark.'); }
   { const s = HC.sites && HC.sites[r.site]; if (s) { const sp = hSiteParts(s).spot; hConquer(s, hCastleOf(s), sp[0] + 16, sp[1] + 4); } }   // (the land about it, its road, what it opens: 53-conquest.js)
 }

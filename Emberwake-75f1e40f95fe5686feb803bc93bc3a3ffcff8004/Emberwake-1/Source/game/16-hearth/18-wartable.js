@@ -227,7 +227,7 @@ function hMissionTale(M, res, s, type, H0, went, say) {
 // What it did is kept a few days (hTies().worn) for the table's card and the goal the place serves
 function hMissionWear(s, rv, H0, res, say) {
   const W = HWARC().wear, L = hLandOf(s), K = s.kind !== 'grove' && hCastleOf(s), held = H0.length, T = hTies(), d = hTownDay();
-  if (rv) { const was = rv.str; rv.str = max(1, r1(rv.str - W.str)); say(rv.str < was ? rv.hold + ' is the weaker for it: strength ' + r1(was) + ' to ' + r1(rv.str) + '.' : rv.hold + ' lost people too, but it has them to lose.', rv.str < was ? '#ffd35a' : '#b9bdd0'); return; }
+  if (rv) { const was = rv.str; rv.str = max(1, r1(rv.str - W.str)); say(rv.str < was ? cap1(rv.hold) + ' is the weaker for it: strength ' + r1(was) + ' to ' + r1(rv.str) + '.' : cap1(rv.hold) + ' lost people too, but it has them to lose.', rv.str < was ? '#ffd35a' : '#b9bdd0'); return; }
   if (K) L.g = max(.05, r2(hCastleGateHp(s, K, false) - W.gate));
   if (held < 2) { say(K ? 'Its gate is the worse for it, until it is mended.' : 'What holds it is alone there, and no fewer for the asking.', '#b9bdd0'); return; }
   const n = max(1, min(held - 1, round(held * (1 - clamp(res.ratio * W.k, .1, W.most))))), dead = held - n, one = hTaleThem(H0, s)[3], o = T.worn[s.id];
@@ -268,7 +268,7 @@ function hMissionResolve(M) {
     else if (res.win && rv) {
       if (k === 'raid') { add('wood', 20 + 4 * rv.str); add('food', 12 + 3 * rv.str); add('iron', 4 + 2 * rv.str); rv.str = max(1, rv.str - .8); rv.grudge += 2; hRelWhy(rv, 'your people raided their carts'); say('They fell on the carts of ' + rv.hold + ', and drove them off.', '#7ddc6f'); news = 'Your people raided the carts of ' + rv.hold + '. ' + rv.n + ' will remember it.'; res.bn = 'THE CARTS OF ' + rv.hold.toUpperCase() + ' ARE TAKEN'; }
       else if (k === 'burn') { rv.str = max(1, rv.str - 2); rv.cd = max(rv.cd, 72000); rv.grudge += 3; hRelWhy(rv, 'your people burned their stores'); say('The stores of ' + rv.hold + ' are burning. ' + rv.n + ' will be a while coming again.', '#7ddc6f'); news = 'The stores of ' + rv.hold + ' burned, and it was your people who lit them.'; res.bn = 'THE STORES OF ' + rv.hold.toUpperCase() + ' BURN'; }
-      else { L.c = max(.01, r2(worldDays())); L.n = 0; L.left = null; L.own = 1; say(rv.hold + ' is stormed: its fire is put out, and yours lit.', '#ffd35a'); hHoldTake(rv); }   // (a hall taken has its own telling: 7-raids.js hHoldTake)
+      else { L.c = max(.01, r2(worldDays())); L.n = 0; L.left = null; L.own = 1; say(cap1(rv.hold) + ' is stormed: its fire is put out, and yours lit.', '#ffd35a'); hHoldTake(rv); }   // (a hall taken has its own telling: 7-raids.js hHoldTake)
     } else if (res.win) {
       // (a stronghold: all that was kept in it comes away, or burns, whoever still held it)
       const K = hCastleOf(s), loot = k === 'burn' ? null : held || K ? hSiteLoot(s) : L.left; if (held) { L.c = max(.01, r2(worldDays())) + (k === 'burn' ? HSITE_BACK[s.kind] : 0); L.n = 0; hGoalMine(s); } if (K) L.lt = hCastleLtAll(K); L.left = null; if (loot) for (const r in loot) add(r, loot[r]);

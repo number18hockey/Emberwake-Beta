@@ -7,6 +7,8 @@
 # themselves. Then the rest of the list, as the player meets it: '1 relic' (not '1 relics'), TRAIN AN AXE, WRAITH
 # ESSENCE, a squad's numeral kept in a folded report ('squad II'), a rival abed whose men come on without him, a hall's
 # garrison never called "a few spears" (that is what its raids come with), and BLOOMERY in BUILD, never BLACKSMITH.
+# And no sentence in the town's code begins with a stronghold's bare name: two of the ten begin 'the' ('the Narrows'),
+# so a sentence that begins with one takes cap1(rv.hold).
 import os, sys, json, re, glob
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town, WALK
@@ -70,8 +72,20 @@ for p in sorted(glob.glob(os.path.join(GAME, '16-hearth', '*.js'))):
             if rx.search(s): hits.append('%s:%d %s: %s' % (os.path.basename(p), ln, why, s[:80]))
 n_lit = sum(len(literals(open(p, encoding='utf-8').read())) for p in glob.glob(os.path.join(GAME, '16-hearth', '*.js')))
 
+# (a stronghold's name where a sentence begins: first in what is said or returned, or after a full stop. A list that is
+# joined and given its capital afterwards, .push(, is not one)
+HOLD = r"((?:[A-Za-z_$][\w$]*\.)+hold) \+ ['\"`][ :]"
+BEGIN = re.compile(r"(?:(?<!\.push)\(|\? |: |= |=> |return |\[|, )(?:' ' \+ )?" + HOLD + r"|[.!?] ['\"`] \+ " + HOLD)
+bare, capped = [], 0
+for p in sorted(glob.glob(os.path.join(GAME, '16-hearth', '*.js'))):
+    for ln, line in enumerate(open(p, encoding='utf-8').read().split('\n'), 1):
+        if line.lstrip().startswith('//'): continue
+        capped += len(re.findall(r"cap1\((?:[A-Za-z_$][\w$]*\.)+hold\)", line))
+        for m in BEGIN.finditer(line): bare.append('%s:%d %s' % (os.path.basename(p), ln, line[max(0, m.start() - 30):m.end() + 30]))
+
 t = Town()
 t.check('no string in the town names a key of its own, a side of the street, EMB or the bottled wisp (%d strings read)' % n_lit, not hits and n_lit > 5000, hits[:8])
+t.check("no sentence in the town's code begins with a stronghold's bare name: each takes cap1(rv.hold) (%d do)" % capped, not bare and capped >= 10, bare[:14])
 t.check("(the first tent's narration is the owner's line: put right at the merge)" if owner else '(the first tent\'s narration reads its key from the table)', True)
 
 CAP = """(() => { if (!window.__cap) { const D = window.drawText, T = window.textS, O = window.textO; window.__said = [];

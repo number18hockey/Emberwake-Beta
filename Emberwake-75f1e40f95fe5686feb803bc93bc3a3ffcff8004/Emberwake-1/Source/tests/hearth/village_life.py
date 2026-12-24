@@ -254,4 +254,14 @@ b = t.js(KEPT); at1 = t.js(AT)
 t.check('who was waiting in the street is standing there still when the town is opened again (before: walked in anew from the road)', at0 and at1 and at0[2] == 'wait' and at1[2:] == at0[2:] and abs(at1[0] - at0[0]) <= 2 and abs(at1[1] - at0[1]) <= 2, [at0, at1])
 o = t.js("(() => { for (let i = 0; i < 900; i++) tick(); render(1); const q = HFREE.pave.size, w = [...HFREE.pave].every(q => HFREE.wk[q] === 3); return [q, w, HVIL.ppl.some(e => e.k === 'visit' && e.ev === 'peddler' && !e.gone)]; })()")
 t.check('the paving, the decorations, who keeps which post and who is in the street are all kept with the town, and read back', a == b and o[1] and o[2] and o[0] == len(json.loads(a)[0]), [a == b, o])
+
+# ---------------- the test's own reload, when the browser loses what the page wrote ----------------
+# (tests/helpers/hearth.py load_again. The browser the tests use keeps a page's storage in memory, and on a busy computer
+# it now and then loses all of it in a reload. What is put back then must be what the page wrote as it was left, the save
+# of that moment among it. A copy from just before the page was left brought back the town of the save before, once, in
+# a run of the whole suite: the two checks above failed on it)
+w0 = t.js("(() => { HS.stock.wood = Math.floor(HS.stock.wood) + 37; G.dirty = true; return HS.stock.wood; })()")
+t.reload(lose=True)
+w1 = t.js("HS.stock.wood")
+t.check('a reload in which the test browser loses its storage still brings back the town as it was left, not the save before it', abs(w1 - w0) < 1, [w0, w1])
 t.done()

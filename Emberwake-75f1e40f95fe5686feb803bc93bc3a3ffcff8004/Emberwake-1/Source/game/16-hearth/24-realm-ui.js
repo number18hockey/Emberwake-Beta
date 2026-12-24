@@ -301,7 +301,7 @@ const HWAY_SHORT = { east: 'E', 'south-east': 'SE', south: 'S', 'south-west': 'S
 function hRivalRow(c, ri, x, ry, lw, k) {
   const S = HS, r = S.rivals[ri], col = HRCOL[r.col][0], st = HC.sites[r.site], on = HRUI.rv === ri, m = hRivalMood(r), wy = st ? HWAY_SHORT[hWay(st.x, st.y).replace('a short way ', '').replace('far ', '')] || '' : '';
   hRealmRowBg(c, x, ry - 1, lw - 4, k, on); c.fillStyle = col; c.fillRect(x + 2, ry + 1, 3, 6);
-  hTextFit(c, r.hold, x + 8, ry, 86, on ? HUI.gold : col); drawText(c, m[0], x + 98, ry, m[1]);   // (no number here: beside the fires of the others, their strength would be taken for one. Their card says it)
+  hTextFit(c, cap1(r.hold), x + 8, ry, 86, on ? HUI.gold : col); drawText(c, m[0], x + 98, ry, m[1]);   // (no number here: beside the fires of the others, their strength would be taken for one. Their card says it)
   if (hTies().env.some(e => e.ri === ri)) c.drawImage(HUI_IC.boots, x + lw - 38, ry); drawText(c, wy, x + lw - 6 - textW(wy), ry, HUI.dim);
   if (inR(x, ry - 1, lw - 4, 10)) TOWN.tip = [[r.n + ' of ' + r.hold, col], ['your neighbour in the country: they raid your town', HUI.dim], ...wrapText(hRivalLine(r), 210).map(l => [l, HUI.paper])];
   hit(x, ry - 1, lw - 4, 10, () => { HRUI.rv = ri; sfx('ui'); }, false, 'btn:realm rival ' + ri);

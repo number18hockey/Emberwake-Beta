@@ -63,7 +63,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 </div>
 <input id="mobileTextInput" type="text" aria-label="Game text input" autocomplete="off" autocapitalize="off" spellcheck="false">
 <script>
-const GAME_VERSION = '2026.12.23';
+const GAME_VERSION = '2026.12.24';
 // ============================================================
 //  BALANCE_CONFIG: the numbers the game is tuned by, kept in one place, first of everything, so that how big, how far
 //  and how fast are changed here and nowhere else. Plain numbers only: nothing here calls anything.
@@ -30738,8 +30738,12 @@ function hBookArmy(c, x, y, w, h) {
   const sh = two ? min(72, floor((h - 12 - dh) / 3)) : 46; for (let i = 0; i < 3; i++) { hArmySquadRow(c, x, ly, lw, sh - 3, i); ly += sh; }
   if (dW.length) ly += hNeedFold(c, dW, x + 4, ly, lw - 8) + 2;
   let ry = two ? y : ly + 1; const fl = hForgeLv(); hHead(c, rx, ry, rw, 'THE ARMOURY', HUI.gold, fl ? HB.forge.lv[fl - 1].n.toLowerCase() : 'no forge'); ry += 12;
-  const ah = two ? 42 : 32; for (const k of ['w', 'a']) { hArmsRow(c, rx, ry, rw, ah - 3, k, two); ry += ah; }
-  if (aW.length) ry += hNeedFold(c, aW, rx + 4, ry, rw - 8) + 2;
+  // (beside the squads on a low page, what the armoury waits on is kept off the page's foot: its two rows give up their
+  // second line first; then the note is said without its price, which a press on it shows; and where not even that goes
+  // in, it is left to the tips of the two buttons)
+  const room = y + h - ry, nh = s => aW.length ? hNeedFoldH(aW, rw - 8, s) + 2 : 0, low = two && 84 + nh(0) > room, short = low && 64 + nh(0) > room, none = short && 64 + nh(1) > room;
+  const ah = two && !low ? 42 : 32; for (const k of ['w', 'a']) { hArmsRow(c, rx, ry, rw, ah - 3, k, two, low); ry += ah; }
+  if (aW.length && !none) ry += hNeedFold(c, aW, rx + 4, ry, rw - 8, { short }) + 2;
   // what rank teaches: each arm's art at veteran (pale), and at champion (gold)
   if (ry + 22 > y + h) return;   // (8.2: on a narrow page under the TRAIN row, there may be no room left for it)
   const cols = two ? 1 : 2, cw = floor((rw - (cols - 1) * 6) / cols), rows = ceil(HCLS_K.length / cols);
@@ -30782,18 +30786,18 @@ function hArmySquadRow(c, x, y, w, rh, i) {
     // before the JOIN buttons: the tip has it; its price says what you have of each, or the tip does where there is no room;
     // what it waits on beyond goods is said once, under the squads)
     const needs = why.startsWith('needs '), goods = needs && / you have /.test(why), no = 'DRILL ' + HDRILL_RN[dl + 1], long = nx ? 'DRILL' : no + ': ' + N.n, left = l => w - textW(l) - 32 - jb,
-      lab = !nx && (!why || goods) && hCostW(N.c) > left(long) ? no : long, bw = textW(lab) + 12, room = left(lab), fit = hCostW(N.c, 1) <= room;
+      said = !!why && !needs, lab = !nx && (said ? textW(why) * .74 > left(long) : (!why || goods) && hCostW(N.c) > left(long)) ? no : long, bw = textW(lab) + 12, room = left(lab), fit = hCostW(N.c, 1) <= room;   // (said: a reason in words beside the button, 'nobody in the squad to drill'. Like the price, it has the button's short name where the long one leaves it no room)
     hBtn(c, x + 8, by, bw, 12, lab, () => hDrill(i), { off: !!why, main: !why, why, tag: 'btn:drill ' + HSQ[i].n, cost: N.c, tip: [['DRILL ' + HDRILL_RN[dl + 1] + ': ' + N.n, '#8ff5e6', HUI_IC.sword], ...wrapText(N.d, 200).map(l => [l, HUI.paper]), ['takes ' + r1(hDrillDays(dl + 1)) + ' days at the yard; the squad keeps the town meanwhile', HUI.dim], ...(fit || (needs && !goods) ? [] : [['costs ' + hPriceWords(N.c), HUI.dim]])] });
-    if (why && !needs) hTextIn(c, why, x + 14 + bw, by + 2, room, HUI.bad); else if ((!needs || goods) && (fit || hCostW(N.c) <= room)) hCostRow(c, N.c, x + 14 + bw, by + 2, false, false, fit);   // (a price with no room before the JOIN buttons is not drawn across them: the tip has it)
+    if (said) { if (textW(why) * .74 <= room) hTextIn(c, why, x + 14 + bw, by + 2, room, HUI.bad); } else if ((!needs || goods) && (fit || hCostW(N.c) <= room)) hCostRow(c, N.c, x + 14 + bw, by + 2, false, false, fit);   // (a price with no room before the JOIN buttons is not drawn across them: the tip has it. Nor is a reason cut short with dots: whole, a little smaller at most, or left to the tip)
   } else drawText(c, 'as well drilled as soldiers get', x + 8, by + 1, HUI.gold);
 }
 // one side of the armoury: what they have now, and the next (with what it costs, or what stands in the way)
-function hArmsRow(c, x, y, w, rh, k, two) {
+function hArmsRow(c, x, y, w, rh, k, two, low) {   // (low: beside the squads, with no room for its second line)
   const L = k === 'w' ? HARMS_W : HARMS_A, t = k === 'w' ? hArmsW() : hArmsA(), T = L[t], N = L[t + 1], why = hArmsWhy(k);
   hPlate(c, x, y, w, rh, 'row'); c.drawImage(k === 'w' ? HUI_IC.sword : HUI_IC.heart, x + 4, y + 3);
   if (inR(x, y, w, rh)) TOWN.tip = [[T.n, HUI.gold, k === 'w' ? HUI_IC.sword : HUI_IC.heart], [T.d, HUI.paper], ['every soldier' + (k === 'a' ? ' (bows, scouts and medics wear lighter)' : ''), HUI.dim], ...(N ? [['next: ' + N.n.toLowerCase() + ', ' + N.d, HUI.dim]] : [])];
   hTextIn(c, T.n, x + 15, y + 3, w - 50, HUI.gold); hPips(c, x + w - 26, y + 5, L.length, t + 1, HUI.gold);
-  if (two) hTextIn(c, T.e || T.d, x + 15, y + 14, w - 20, HUI.dim);
+  if (two && !low) hTextIn(c, T.e || T.d, x + 15, y + 14, w - 20, HUI.dim);
   const by = y + rh - 14;
   if (N) {
     const lab = 'TO ' + N.s, bw = textW(lab) + 12, needs = why.startsWith('needs '), goods = needs && / you have /.test(why);
@@ -31635,7 +31639,7 @@ function hHoldTake(r) {
   { const s = HC.sites && HC.sites[r.site], K = s && hCastleOf(s); if (s) hTrophy(s, K ? HCT_RANK[K.tier] : 3); }   // (its trophy: 45-tiers.js)
   if (S.raid && S.rivals[S.raid.ri] === r) { for (const q of HQ.list) if (q.raid === S.raid && q.wb) hRaidLeave(q); for (const g of S.raid.groups) if (g.st === 'march') g.st = 'out'; }
   G.banner = { keep: 1, text: r.hold.toUpperCase() + ' IS YOURS', sub: 'its fire burns for Hearthhold now. carts will come in each morning', t: 0 }; G.flash = .5; G.flashCol = '255,170,80'; sfx('shrine', 0); sfx('fire', 0); G.shake = max(G.shake, 2);
-  hChron('You put out ' + r.n + "'s fire and light your own. " + r.hold + ' is yours.', '#ffd35a'); hNews(r.hold + ' has fallen to Hearthhold. ' + r.n + ' is a warden of nothing now.', '#ffd35a');
+  hChron('You put out ' + r.n + "'s fire and light your own. " + cap1(r.hold) + ' is yours.', '#ffd35a'); hNews(cap1(r.hold) + ' has fallen to Hearthhold. ' + r.n + ' is a warden of nothing now.', '#ffd35a');
   if (S.rivals.every(q => q.out)) { G.banner = { keep: 1, text: 'THE COUNTRY IS YOURS', sub: 'every hall in it burns your fire', t: 0 }; say('There is no other warden left in this country. What is still out in the dark is only the dark.'); }
   { const s = HC.sites && HC.sites[r.site]; if (s) { const sp = hSiteParts(s).spot; hConquer(s, hCastleOf(s), sp[0] + 16, sp[1] + 4); } }   // (the land about it, its road, what it opens: 53-conquest.js)
 }
@@ -31779,14 +31783,15 @@ function hNeedGo(kind) {
 const hNeedTip = kind => kind === 'fire' ? "press: the hearth's card, where RAISE is" : hKindOn(kind) ? 'press: the ' + hNm(kind, hNmLv(kind)).toLowerCase() + "'s card, where RAISE is" : 'press: BUILD, where it is put up';
 // (8.3: things that wait on the same building, said once for them all: 'IRON SWORD and MAIL need the bloomery raised to a
 // BLACKSMITH'S FORGE (RAISE: ...)', a line for each thing waited on, pressable. items: { n: a name, s: its 'needs ...', kind:
-// the building it names ('fire': the hearth) }. o.go, o.tip: a press does something else. Returns the height it took)
-function hNeedFoldLines(items, w) {
+// the building it names ('fire': the hearth) }. o.go, o.tip: a press does something else. Returns the height it took.
+// short (o.short): without the price in brackets at its end, where a page has no room for all of it: 6-army.js hBookArmy)
+function hNeedFoldLines(items, w, short) {
   const by = new Map(); for (const q of items) { if (!q.s || !q.s.startsWith('needs ')) continue; if (!by.has(q.s)) by.set(q.s, { names: [], kind: q.kind }); const N = by.get(q.s).names; if (!N.includes(q.n)) N.push(q.n); }   // (each name once: three squads' DRILL III is one DRILL III)
-  return [...by].map(([s, q]) => ({ kind: q.kind, L: wrapText(hNameList(q.names) + (q.names.length > 1 ? ' need ' : ' needs ') + s.slice(6), w) }));
+  return [...by].map(([s, q]) => ({ kind: q.kind, L: wrapText(hNameList(q.names) + (q.names.length > 1 ? ' need ' : ' needs ') + (short ? s.slice(6).replace(/ \([^()]*\)$/, '') : s.slice(6)), w) }));
 }
-const hNeedFoldH = (items, w) => hNeedFoldLines(items, w).reduce((a, q) => a + q.L.length * 9 + 3, 0);
+const hNeedFoldH = (items, w, short) => hNeedFoldLines(items, w, short).reduce((a, q) => a + q.L.length * 9 + 3, 0);
 function hNeedFold(c, items, x, y, w, o = {}) {
-  let h = 0; for (const q of hNeedFoldLines(items, w)) h += hNeedLines(c, q.L, x, y + h, w, o.go || (() => hNeedGo(q.kind)), 'btn:need ' + q.kind, o.tip || hNeedTip(q.kind)) + 3;
+  let h = 0; for (const q of hNeedFoldLines(items, w, o.short)) h += hNeedLines(c, q.L, x, y + h, w, o.go || (() => hNeedGo(q.kind)), 'btn:need ' + q.kind, o.tip || hNeedTip(q.kind)) + 3;
   return h;
 }
 // a picture fitted into a box, standing on its floor
@@ -34838,7 +34843,7 @@ function hSiteTell(s, n) {
   const rv = s.kind === 'hold' ? hRivalOf(s) : null, d = hDenKind(s);
   return s.kind === 'den' ? (d === 'wolf' ? 'Wolf tracks, and a den under the bank. They have not winded you yet.' : d === 'boar' ? 'A wallow, and boar in it. Left alone, they leave you alone.' : "A bear's cave. It will not come out for less than you.")
     : s.kind === 'barrow' ? 'A barrow. Whatever was laid in it has not stayed lying.' : s.kind === 'ruin' ? 'A ruin, and somebody living in what is left of it.' : s.kind === 'camp' ? (hCastleOf(s) ? (hCastleOf(s).tier === 'fort' ? "An outlaws' fort: stakes, a tower of logs at each corner with a bow on it, and " + n + ' of them behind its gate.' : "Stakes, and smoke behind them: an outlaws' stockade, " + n + ' of them inside.') : "Smoke: an outlaws' camp, " + n + ' of them round the fire.')
-    : s.kind === 'mine' ? 'An old mine. Something has moved into it.' : rv ? rv.hold + ': the hall of ' + rv.n + '. ' + (rv.truce ? 'There is peace between you: keep your blade down here.' : n + ' of their people stand between you and its fire.') : '';
+    : s.kind === 'mine' ? 'An old mine. Something has moved into it.' : rv ? cap1(rv.hold) + ': the hall of ' + rv.n + '. ' + (rv.truce ? 'There is peace between you: keep your blade down here.' : n + ' of their people stand between you and its fire.') : '';
 }
 function hSiteLoot(s) {
   if (s.kind !== 'grove' && hCastleOf(s)) return hCastleSpoils(s, hCastleOf(s));   // (a stronghold's: all that is kept in it, 41-castles.js)
@@ -35305,7 +35310,7 @@ function hMissionTale(M, res, s, type, H0, went, say) {
 // What it did is kept a few days (hTies().worn) for the table's card and the goal the place serves
 function hMissionWear(s, rv, H0, res, say) {
   const W = HWARC().wear, L = hLandOf(s), K = s.kind !== 'grove' && hCastleOf(s), held = H0.length, T = hTies(), d = hTownDay();
-  if (rv) { const was = rv.str; rv.str = max(1, r1(rv.str - W.str)); say(rv.str < was ? rv.hold + ' is the weaker for it: strength ' + r1(was) + ' to ' + r1(rv.str) + '.' : rv.hold + ' lost people too, but it has them to lose.', rv.str < was ? '#ffd35a' : '#b9bdd0'); return; }
+  if (rv) { const was = rv.str; rv.str = max(1, r1(rv.str - W.str)); say(rv.str < was ? cap1(rv.hold) + ' is the weaker for it: strength ' + r1(was) + ' to ' + r1(rv.str) + '.' : cap1(rv.hold) + ' lost people too, but it has them to lose.', rv.str < was ? '#ffd35a' : '#b9bdd0'); return; }
   if (K) L.g = max(.05, r2(hCastleGateHp(s, K, false) - W.gate));
   if (held < 2) { say(K ? 'Its gate is the worse for it, until it is mended.' : 'What holds it is alone there, and no fewer for the asking.', '#b9bdd0'); return; }
   const n = max(1, min(held - 1, round(held * (1 - clamp(res.ratio * W.k, .1, W.most))))), dead = held - n, one = hTaleThem(H0, s)[3], o = T.worn[s.id];
@@ -35346,7 +35351,7 @@ function hMissionResolve(M) {
     else if (res.win && rv) {
       if (k === 'raid') { add('wood', 20 + 4 * rv.str); add('food', 12 + 3 * rv.str); add('iron', 4 + 2 * rv.str); rv.str = max(1, rv.str - .8); rv.grudge += 2; hRelWhy(rv, 'your people raided their carts'); say('They fell on the carts of ' + rv.hold + ', and drove them off.', '#7ddc6f'); news = 'Your people raided the carts of ' + rv.hold + '. ' + rv.n + ' will remember it.'; res.bn = 'THE CARTS OF ' + rv.hold.toUpperCase() + ' ARE TAKEN'; }
       else if (k === 'burn') { rv.str = max(1, rv.str - 2); rv.cd = max(rv.cd, 72000); rv.grudge += 3; hRelWhy(rv, 'your people burned their stores'); say('The stores of ' + rv.hold + ' are burning. ' + rv.n + ' will be a while coming again.', '#7ddc6f'); news = 'The stores of ' + rv.hold + ' burned, and it was your people who lit them.'; res.bn = 'THE STORES OF ' + rv.hold.toUpperCase() + ' BURN'; }
-      else { L.c = max(.01, r2(worldDays())); L.n = 0; L.left = null; L.own = 1; say(rv.hold + ' is stormed: its fire is put out, and yours lit.', '#ffd35a'); hHoldTake(rv); }   // (a hall taken has its own telling: 7-raids.js hHoldTake)
+      else { L.c = max(.01, r2(worldDays())); L.n = 0; L.left = null; L.own = 1; say(cap1(rv.hold) + ' is stormed: its fire is put out, and yours lit.', '#ffd35a'); hHoldTake(rv); }   // (a hall taken has its own telling: 7-raids.js hHoldTake)
     } else if (res.win) {
       // (a stronghold: all that was kept in it comes away, or burns, whoever still held it)
       const K = hCastleOf(s), loot = k === 'burn' ? null : held || K ? hSiteLoot(s) : L.left; if (held) { L.c = max(.01, r2(worldDays())) + (k === 'burn' ? HSITE_BACK[s.kind] : 0); L.n = 0; hGoalMine(s); } if (K) L.lt = hCastleLtAll(K); L.left = null; if (loot) for (const r in loot) add(r, loot[r]);
@@ -37690,7 +37695,7 @@ const HWAY_SHORT = { east: 'E', 'south-east': 'SE', south: 'S', 'south-west': 'S
 function hRivalRow(c, ri, x, ry, lw, k) {
   const S = HS, r = S.rivals[ri], col = HRCOL[r.col][0], st = HC.sites[r.site], on = HRUI.rv === ri, m = hRivalMood(r), wy = st ? HWAY_SHORT[hWay(st.x, st.y).replace('a short way ', '').replace('far ', '')] || '' : '';
   hRealmRowBg(c, x, ry - 1, lw - 4, k, on); c.fillStyle = col; c.fillRect(x + 2, ry + 1, 3, 6);
-  hTextFit(c, r.hold, x + 8, ry, 86, on ? HUI.gold : col); drawText(c, m[0], x + 98, ry, m[1]);   // (no number here: beside the fires of the others, their strength would be taken for one. Their card says it)
+  hTextFit(c, cap1(r.hold), x + 8, ry, 86, on ? HUI.gold : col); drawText(c, m[0], x + 98, ry, m[1]);   // (no number here: beside the fires of the others, their strength would be taken for one. Their card says it)
   if (hTies().env.some(e => e.ri === ri)) c.drawImage(HUI_IC.boots, x + lw - 38, ry); drawText(c, wy, x + lw - 6 - textW(wy), ry, HUI.dim);
   if (inR(x, ry - 1, lw - 4, 10)) TOWN.tip = [[r.n + ' of ' + r.hold, col], ['your neighbour in the country: they raid your town', HUI.dim], ...wrapText(hRivalLine(r), 210).map(l => [l, HUI.paper])];
   hit(x, ry - 1, lw - 4, 10, () => { HRUI.rv = ri; sfx('ui'); }, false, 'btn:realm rival ' + ri);
@@ -48492,7 +48497,7 @@ function hLastTick(S) {
 }
 function hLastAsk() {
   const S = HS, e = hLegacyNow();
-  hAsk('THE LAST HEARTH IS COLD', '#ff6b6b', ['A whole day without fire. Hearthhold is ash, and its people have gone into the dark.', 'It held ' + floor(hTownDay()) + ' days and weathered ' + (S.endg.moons | 0) + ' blood moon' + ((S.endg.moons | 0) === 1 ? '' : 's') + '.', 'What is left is an ember worth ' + e + ' to whoever carries it on: rekindle it in a new realm, with what it has earned.'],
+  hAsk('THE LAST HEARTH IS COLD', '#ff6b6b', ['A whole day without fire. Hearthhold is ash, and its people have gone into the dark.', 'It held ' + floor(hTownDay()) + (floor(hTownDay()) === 1 ? ' day' : ' days') + ' and weathered ' + (S.endg.moons | 0) + ' blood moon' + ((S.endg.moons | 0) === 1 ? '' : 's') + '.', 'What is left is an ember worth ' + e + ' to whoever carries it on: rekindle it in a new realm, with what it has earned.'],
     [['REKINDLE THE EMBER', () => hRekindleGo()]]);
 }
 function hModesTick() {
@@ -49234,9 +49239,12 @@ const hHouseK = r => { const R = HS.realm; return R && R.me && R.me.h >= 0 && R.
 // how a rival feels about you, in a word (R > HEARTHS: 24-realm-ui.js)
 function hRivalMood(rv) { const d = hTownDay(); return rv.out ? ['yours', '#7ddc6f'] : rv.truce ? ['at peace', '#7ddc6f'] : rv.cowed > d ? ['cowed', '#7ddc6f'] : rv.grudge >= 2 ? ['angry', '#ff6b6b'] : rv.grudge > 0 ? ['sore', '#ff9a8a'] : ['watchful', '#b9bdd0']; }
 // a rival in one line: where their hall lies (and whether it is on your war table yet), how strong, and why they feel as they do
+// (a stronghold's name where a sentence begins takes a capital, cap1: two of the ten begin 'the', 'the Narrows' and 'the
+// Black Mile': 7-raids.js HRH. In the middle of one, 'Ilse of the Narrows', it stays as it is. tests/hearth/strings.py reads
+// the town's code for a bare one)
 function hRivalLine(rv) {
-  const S = HS, s = HC.sites && HC.sites[rv.site], d = hTownDay(); if (rv.out) return rv.hold + ' is yours: its fire burns for Hearthhold.';
-  const where = s ? rv.hold + ' lies ' + hWay(s.x, s.y) + (S.seen[s.reg] ? ' (war table)' : ' (not on your war table yet)') : rv.hold, why = hRelWhyOf(rv);
+  const S = HS, s = HC.sites && HC.sites[rv.site], d = hTownDay(); if (rv.out) return cap1(rv.hold) + ' is yours: its fire burns for Hearthhold.';
+  const where = s ? cap1(rv.hold) + ' lies ' + hWay(s.x, s.y) + (S.seen[s.reg] ? ' (war table)' : ' (not on your war table yet)') : cap1(rv.hold), why = hRelWhyOf(rv);
   const mood = rv.truce ? 'at peace with you until day ' + rv.truce : hRivalMood(rv)[0];
   return where + ': strength ' + r1(rv.str) + ', ' + mood + (why && !rv.truce && (rv.grudge > 0 || rv.cowed > d) ? ' because ' + why : rv.grudge > 0 && !rv.truce ? ' because you stand in their way' : '') + '.';
 }
@@ -50438,7 +50446,7 @@ function hHallWord(rv) {
   const W = hMissionWho(15), type = hSiteType(st, 'take'), foe = hMissionFoe('take', st), us = hMissionPow(W[0], W[1], type), p = foe > 0 ? hOdds(us / foe) : 1, T = HODDS();
   if (p >= T.fair) return ' Their hall could be answered now: the war table' + (mobileDevice ? '' : ' (' + hTableWay() + ')') + ' shows where it lies.';   // (6.8: M is the map, the table one tab over. 6.5: the letters from the key table)
   const n = hSiteHeld(st).length, heads = W[0].length + W[1].length, per = heads ? us / heads : 1.25, need = foe * Math.pow(T.fair / (1 - T.fair), 1 / 1.7), more = max(1, ceil((need - us) / max(.5, per)));
-  return ' ' + rv.hold + ' holds ' + n + ". You'd want about " + more + ' more under arms, or burn their stores first.';
+  return ' ' + cap1(rv.hold) + ' holds ' + n + ". You'd want about " + more + ' more under arms, or burn their stores first.';
 }
 
 // ============================================================================
@@ -54219,11 +54227,11 @@ function hRiderHeart(r, R) {
   const E = HENV(), H = E.heart, C = E.cowed, T = hTies(), ri = HS.rivals.indexOf(r), g = { iron: round((C.iron[0] + C.iron[1] * r.str) * H.gift), food: round((C.food[0] + C.food[1] * r.str) * H.gift), wood: round((C.wood[0] + C.wood[1] * r.str) * H.gift) }, gw = hGiftWord(g);
   const done = () => { delete T.heart[ri]; delete T.owed[ri]; T.meek = T.meek.filter(i => i !== ri); if (r.owe === 'peace') r.owe = null; };
   if (UI.open === 'wartable' || UI.open === 'realm') closeUI();
-  hAsk('A RIDER FROM ' + r.hold.toUpperCase(), hRiderCol(r), [(R ? 'Their band is on the road, ' + R.n0 + ' strong, but ' : '') + r.n + ' has been carried off your field ' + (r.scar | 0) + ' times, and has lost the heart for it. ' + r.hold + ' offers you a long peace, or tribute' + (R ? ', and the band turns back.' : '.'), hRivalLine(r)],
+  hAsk('A RIDER FROM ' + r.hold.toUpperCase(), hRiderCol(r), [(R ? 'Their band is on the road, ' + R.n0 + ' strong, but ' : '') + r.n + ' has been carried off your field ' + (r.scar | 0) + ' times, and has lost the heart for it. ' + cap1(r.hold) + ' offers you a long peace, or tribute' + (R ? ', and the band turns back.' : '.'), hRivalLine(r)],
     [['SEND THE RIDER BACK', () => { done(); r.grudge += 1; hRelWhy(r, 'you sent their rider of peace back'); hSay('The rider goes back to ' + r.hold + ' with nothing' + (R ? ', and the band comes on.' : '.'), '#ff9a8a'); }, 0, '', 'btn:SEND BACK']]);
   TOWN.ask.cols = [
     { title: 'A LONG PEACE', col: '#7ddc6f', text: H.days + ' days with no raids, and a cart of ' + E.peace.iron + ' iron to seal it.', btn: 'TAKE THE PEACE', tag: 'btn:heart peace', go: () => { done(); hTruce(r, H.days); hAdd('iron', E.peace.iron); hSay('Peace with ' + r.n + ' of ' + r.hold + ', for ' + H.days + ' days. Their cart of iron is in the store.', '#7ddc6f'); } },
-    { title: 'TRIBUTE', col: '#ffd35a', text: gw + ' for your store, and ' + E.peace.days + ' days of peace.', btn: 'TAKE THE TRIBUTE', tag: 'btn:heart tribute', go: () => { done(); hTruce(r, E.peace.days); for (const k in g) hAdd(k, g[k]); hSay(r.hold + ' pays tribute: ' + gw + ' are in the store, and there are ' + E.peace.days + ' days of peace.', '#7ddc6f'); } }];
+    { title: 'TRIBUTE', col: '#ffd35a', text: gw + ' for your store, and ' + E.peace.days + ' days of peace.', btn: 'TAKE THE TRIBUTE', tag: 'btn:heart tribute', go: () => { done(); hTruce(r, E.peace.days); for (const k in g) hAdd(k, g[k]); hSay(cap1(r.hold) + ' pays tribute: ' + gw + ' are in the store, and there are ' + E.peace.days + ' days of peace.', '#7ddc6f'); } }];
   if (R) { TOWN.ask.ok = () => HS.raid === R && R.st === 'march'; TOWN.ask.gone = 'Too late for their rider: ' + r.n + "'s band is at your gate."; }
 }
 
@@ -54241,12 +54249,12 @@ function hRiderYield(r) {
   const s = HC.sites[r.site]; if (!s || r.out) return;
   if (UI.open === 'wartable' || UI.open === 'realm') closeUI();
   hAsk('A RIDER FROM ' + r.hold.toUpperCase(), hRiderCol(r), [r.n + ' lies abed, and ' + r.hold + ' has no strength left to hold its walls (strength ' + r1(r.str) + '). Rather than see the hall stormed, its steward offers it to you.', hTakeWords(s).replace(/^taking it/, 'Taking it'), hRivalLine(r)],
-    [['TAKE THE HALL', () => hYieldTake(r), 0, '', 'btn:TAKE THE HALL'], ['LET THEM KEEP IT', () => hSay('The steward rides home. ' + r.hold + ' keeps its own fire.', '#b9bdd0'), 0, '', 'btn:LET THEM KEEP IT']]);
+    [['TAKE THE HALL', () => hYieldTake(r), 0, '', 'btn:TAKE THE HALL'], ['LET THEM KEEP IT', () => hSay('The steward rides home. ' + cap1(r.hold) + ' keeps its own fire.', '#b9bdd0'), 0, '', 'btn:LET THEM KEEP IT']]);
   TOWN.ask.ok = () => !r.out && !r.truce; TOWN.ask.gone = 'The steward of ' + r.hold + ' has ridden home.';
 }
 function hYieldTake(r) {
   const s = HC.sites && HC.sites[r.site]; if (!s || r.out) return; const L = hLandOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; L.left = null; L.own = 1;   // (as a hall stormed from the war table: 18-wartable.js)
-  if (HSITE.live[s.id]) hSiteDespawn(s); hSay(r.hold + ' is yielded: its fire is put out, and yours lit.', '#ffd35a'); hHoldTake(r);
+  if (HSITE.live[s.id]) hSiteDespawn(s); hSay(cap1(r.hold) + ' is yielded: its fire is put out, and yours lit.', '#ffd35a'); hHoldTake(r);
 }
 
 // ---------------- the ember within reach (9.8) ----------------

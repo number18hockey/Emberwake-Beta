@@ -2,6 +2,17 @@
 
 Newest first.
 
+## A young town in a thin window, and a stronghold named "the Narrows"
+
+A walk through the pages of a young town (a cold hearth, a first spark, a hamlet) in thin and low windows, and through every question the game asks, on foot and over an open page.
+
+- **THE ARMY > SQUADS in a low window:** under the armoury, the line that says what its next arms wait on ("IRON ARMS and MAIL need a BLOOMERY raised to a BLACKSMITH'S FORGE (BUILD: 20 wood, 30 stone, then a RAISE)") ran over the foot of the page. The armoury's two rows now close up where the page is low, and where the line still has no room it is said without its price. A press on it still opens the building it names (or BUILD, where there is none yet), and the pointer on either greyed button shows the price.
+- **"nobody in the squad to drill"** was cut short with dots beside a long drill's button. The button takes its short name (DRILL II) where the words need the room, and they are said whole.
+- **A stronghold named "the Narrows" or "the Black Mile"** begins a sentence with a capital: "The Narrows lies far west", "The Narrows offers you a long peace", "The Black Mile is yours". In the middle of a sentence it stays as it was: "Ilse of the Narrows". The realm's list of your neighbours says "The Narrows" too.
+- **A hearth that went cold on its first day** held "1 day", not "1 days".
+
+Looked at in the same windows and left as they are: every question on a small phone and in a thin window (each is whole on the page, with its buttons inside its box); a question over an open page of the book (the page dims and waits); and the big words, the fire's words, a MORNING card and a raid's warning while a page is open (they wait under the page and come back when it is closed).
+
 ## The home page's CONTROLS, a long tip, and a band that stopped half way
 
 A look at the pages that the checks for thin windows did not walk yet: the home page and its cards, the menu, the settings, the manual, playing together, and the tips that come up under the pointer.

@@ -198,7 +198,7 @@ function hSiteTell(s, n) {
   const rv = s.kind === 'hold' ? hRivalOf(s) : null, d = hDenKind(s);
   return s.kind === 'den' ? (d === 'wolf' ? 'Wolf tracks, and a den under the bank. They have not winded you yet.' : d === 'boar' ? 'A wallow, and boar in it. Left alone, they leave you alone.' : "A bear's cave. It will not come out for less than you.")
     : s.kind === 'barrow' ? 'A barrow. Whatever was laid in it has not stayed lying.' : s.kind === 'ruin' ? 'A ruin, and somebody living in what is left of it.' : s.kind === 'camp' ? (hCastleOf(s) ? (hCastleOf(s).tier === 'fort' ? "An outlaws' fort: stakes, a tower of logs at each corner with a bow on it, and " + n + ' of them behind its gate.' : "Stakes, and smoke behind them: an outlaws' stockade, " + n + ' of them inside.') : "Smoke: an outlaws' camp, " + n + ' of them round the fire.')
-    : s.kind === 'mine' ? 'An old mine. Something has moved into it.' : rv ? rv.hold + ': the hall of ' + rv.n + '. ' + (rv.truce ? 'There is peace between you: keep your blade down here.' : n + ' of their people stand between you and its fire.') : '';
+    : s.kind === 'mine' ? 'An old mine. Something has moved into it.' : rv ? cap1(rv.hold) + ': the hall of ' + rv.n + '. ' + (rv.truce ? 'There is peace between you: keep your blade down here.' : n + ' of their people stand between you and its fire.') : '';
 }
 function hSiteLoot(s) {
   if (s.kind !== 'grove' && hCastleOf(s)) return hCastleSpoils(s, hCastleOf(s));   // (a stronghold's: all that is kept in it, 41-castles.js)

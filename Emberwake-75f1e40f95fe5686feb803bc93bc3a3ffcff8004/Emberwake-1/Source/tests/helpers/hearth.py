@@ -92,19 +92,32 @@ def open_town(pg):
         pg.wait_for_function(IN_PLAY, timeout=60000)
 
 
-def load_again(pg):
+def load_again(pg, lose=False):
     """The page loaded again, as a player does it. The browser the tests use keeps what a page writes in memory only, and
     with the computer busy it now and then loses all of it in a reload (a browser with its profile on disk, as a player's
     is, never did in sixteen tries under the same load). Then what the page had written is put back, word for word, and it
     is loaded once more (and looked at again: under load it can lose it twice running): what is checked is still what the
-    game wrote."""
-    kept = pg.evaluate("(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; })()")
+    game wrote. And all of what it wrote: the game saves once more as the page is left (14-main/1-main.js, pagehide), so
+    the copy that is put back is taken then, after that save, and rides over the reload in the tab's session storage
+    (the window's name, the history entry and a function of the test's own do not carry it from a page being left). A copy
+    from before the reload would bring back the town of the save before; it is still what is put back should the other
+    not have come over.
+    lose: the storage is emptied in the reload on purpose, as the busy browser does it (village_life.py checks with it
+    that what comes back is the town as it was left)."""
+    kept = pg.evaluate("""(() => { const all = () => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; };
+      addEventListener('pagehide', () => { try { sessionStorage.setItem('__kept', JSON.stringify(all())); } catch (e) {} });   // (added after the game's own, so it runs after it)
+      return all(); })()""")
+    if lose:
+        pg.add_init_script("if (sessionStorage.getItem('__lose')) { sessionStorage.removeItem('__lose'); localStorage.clear(); }")
+        pg.evaluate("sessionStorage.setItem('__lose', '1')")
     pg.reload()
+    left = pg.evaluate("(() => { const s = sessionStorage.getItem('__kept'); sessionStorage.removeItem('__kept'); if (!s) return null; try { return JSON.parse(s); } catch (e) { return null; } })()")
+    if left: kept = left
     towns = [k for k in kept if k.startswith('ew2.p.') and '.w.' in k]
     for _ in range(4):
         if not towns or pg.evaluate("ks => ks.some(k => localStorage.getItem(k) !== null)", towns):
             break
-        print('(the test browser lost its storage in the reload: put back)', flush=True)
+        print('(the test browser lost its storage in the reload: put back%s)' % ('' if left else ', as it stood before the page was left'), flush=True)
         pg.evaluate("o => { for (const k in o) localStorage.setItem(k, o[k]); }", kept)
         pg.reload()
 
@@ -269,8 +282,8 @@ class Town:
             self.click(at[-1][1], at[-1][2])
         return bool(at)
 
-    def reload(self):
-        load_again(self.pg)
+    def reload(self, lose=False):
+        load_again(self.pg, lose)
         self.wait_play()
 
     def grow(self):

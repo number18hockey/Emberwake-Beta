@@ -45,11 +45,14 @@
   window.__tidyEdge = () => { frame(); const out = []; for (const t of R.T) for (const b of R.B) if (t.own !== b.own && min(t.q[0] + t.q[2], b.q[0] + b.q[2]) - max(t.q[0], b.q[0]) > 1.2 && min(t.q[1] + t.q[3], b.q[1] + b.q[3]) - max(t.q[1], b.q[1]) > .4 && !cut(t.q, b.q, 1.2) && !R.P.some(p => p.n > t.n && p.n < b.n && cut(p.q, t.q, 0))) out.push([t.s, b.lab, r(t.q), r(b.q)]); return out; };
   window.__tidyBits = () => { frame(); const H = new Set(R.H), out = []; for (const t of R.T) { const L = R.W.get(t.s); if (L && L.some(l => l !== t.s && H.has(l))) out.push([t.s, L.join(' / ')]); } return out; };
   // (its last words, as they are said: a sentence measured at one width and drawn at another has other lines, and the same
-  // words. One at the foot of a list that scrolls goes on under it)
+  // words. One at the foot of a list that scrolls goes on under it. And one said without the price in brackets at its end,
+  // where a page has no room for all of it (6-army.js hBookArmy), is not cut off: that shorter sentence is on the page
+  // whole, every line of it, or as one line)
   window.__tidyCut = () => {
     frame(); const all = ' ' + [...R.T.map(t => t.s), ...R.H, ...R.C].join(' ') + ' ', said = new Map(R.T.map(t => [t.s, t])), out = [];
     const lists = [...KIT.scrollers.map(b => [b.x, b.y, b.w, b.h]), ...R.P.filter(p => p.st === 'inset').map(p => p.q)], under = q => lists.some(b => cut(q, [b[0], b[1] + b[3] - 26, b[2], 30], 0));   // (the chronicle's last line leaves room for its count)
-    for (const L of R.L) { const n = L.findIndex(l => !said.has(l)), end = L.join(' ').split(' ').slice(-2).join(' '); if (n > 0 && !all.includes(' ' + end) && !R.H.includes(L[n]) && !under(said.get(L[n - 1]).q)) out.push([L[n - 1], L.slice(n).join(' '), L.join(' '), r(said.get(L[n - 1]).q)]); }
+    const whole = new Set(R.L.filter(L => L.every(l => said.has(l))).map(L => L.join(' '))), short = L => { const s = L.join(' '), q = s.replace(/ \([^()]*\)$/, ''); return q !== s && (whole.has(q) || said.has(q)); };
+    for (const L of R.L) { const n = L.findIndex(l => !said.has(l)), end = L.join(' ').split(' ').slice(-2).join(' '); if (n > 0 && !all.includes(' ' + end) && !R.H.includes(L[n]) && !under(said.get(L[n - 1]).q) && !short(L)) out.push([L[n - 1], L.slice(n).join(' '), L.join(' '), r(said.get(L[n - 1]).q)]); }
     return out;
   };
   window.__tidyPlates = () => {

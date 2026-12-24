@@ -2,7 +2,9 @@
 before the fire is a campfire, and none at all in a REALM BUILDER's country); the scouts who see your light first are those of
 the warden who then rides first, and the 'next raid' line names the one who comes; a road with no gate across it is not
 called a gate; the store's warnings, the advice under the task, BUILD's foot line, the drill's button and the words at a
-stronghold's door read as sentences; and the war table's card tells each thing of a place whole, or not at all. A town still
+stronghold's door read as sentences; a stronghold whose name begins 'the' ('the Narrows') has a capital where it begins a
+sentence or stands alone, and none in the middle of one; a hearth that held one day held '1 day'; and the war table's card
+tells each thing of a place whole, or not at all. A town still
 young says what opens each page that has nothing in it yet: what soldiers want, what brings the first of the folk, how a plan
 is learned, what the elders can teach.
 
@@ -92,6 +94,24 @@ if 'words' in PARTS:
     r = t.js("""(() => { const S = HS, f = S.fire, w = JSON.stringify(S.stock), out = []; for (const n of [2, 3, 4, 5]) { S.fire = n; out.push(hEmberStep()); } S.fire = f; return out; })()""")
     t.check("REKINDLE's next step reads as one at every fire", all(isinstance(s, str) for s in r) and not any(re.search(r'\b(the THE|a THE|a the|undefined|NaN)\b', s) for s in r), r)
     print('   REKINDLE', json.dumps(r))
+
+    # ---------------- a stronghold named 'the Narrows' (two names of the ten begin so: 7-raids.js HRH) ----------------
+    r = t.js("""(() => { const rv = HS.rivals[0], keep = [rv.hold, rv.out, rv.scar], s = HC.sites[rv.site], o = { rows: [] }, ask = f => { TOWN.ask = null; f(); const L = TOWN.ask ? TOWN.ask.lines.slice() : []; TOWN.ask = null; return L; };
+      rv.hold = 'the Narrows';
+      try { o.line = hRivalLine(rv); rv.out = 1; o.yours = hRivalLine(rv); rv.out = keep[1]; o.tell = hSiteTell(s, 3); o.hall = hHallWord(rv);
+        rv.scar = 4; o.heart = ask(() => hRiderHeart(rv, null)); o.yld = ask(() => hRiderYield(rv));
+        UI.open = 'realm'; for (let i = 0; i < HR_TABS.length; i++) { HRUI.tab = i; o.rows.push(...(%s).filter(q => /^the narrows$/i.test(q))); } closeUI();
+      } finally { rv.hold = keep[0]; rv.out = keep[1]; rv.scar = keep[2]; TOWN.ask = null; if (UI.open) closeUI(); } return o; })()""" % DRAWN)
+    A = [r['line'], r['yours'], r['tell']] + r['heart'] + r['yld'] + ([r['hall']] if r['hall'].strip() else [])
+    t.check("a stronghold named 'the Narrows' begins its own line with a capital: where it lies, that it is yours, what stands at its door", r['line'].startswith('The Narrows lies ') and r['yours'].startswith('The Narrows is yours') and r['tell'].startswith('The Narrows: the hall of '), [r['line'], r['yours'], r['tell']])
+    t.check("and a sentence in the middle of a rider's words: '... lost the heart for it. The Narrows offers you a long peace'", any('. The Narrows offers you ' in s for s in r['heart']), r['heart'])
+    t.check("but none in the middle of a sentence: '... lies abed, and the Narrows has no strength left'", any(', and the Narrows has no strength left' in s for s in r['yld']), r['yld'])
+    t.check("no sentence of any of them begins 'the Narrows'", len(A) >= 7 and not any(re.search(r"(^|[.!?] )the Narrows\b", s.strip()) for s in A), [s for s in A if re.search(r"(^|[.!?] )the Narrows\b", s.strip())])
+    t.check("in the realm's list of your neighbours it stands alone, as The Narrows", 'The Narrows' in r['rows'] and 'the Narrows' not in r['rows'], r['rows'])
+
+    # ---------------- the last hearth's days ----------------
+    r = t.js("""(() => { const S = HS, keep = [S.day, S.endg.moons], o = []; try { for (const [d, m] of [[1, 0], [1.6, 1], [2, 1], [14, 3]]) { S.day = d; S.endg.moons = m; TOWN.ask = null; hLastAsk(); o.push(TOWN.ask.lines[1]); } } finally { S.day = keep[0]; S.endg.moons = keep[1]; TOWN.ask = null; } return o; })()""")
+    t.check("a hearth that held one day held '1 day'; two, '2 days'", r == ['It held 1 day and weathered 0 blood moons.', 'It held 1 day and weathered 1 blood moon.', 'It held 2 days and weathered 1 blood moon.', 'It held 14 days and weathered 3 blood moons.'], r)
     end(t)
 
 if 'cards' in PARTS:

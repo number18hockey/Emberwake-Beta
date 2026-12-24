@@ -68,14 +68,15 @@ function hNeedGo(kind) {
 const hNeedTip = kind => kind === 'fire' ? "press: the hearth's card, where RAISE is" : hKindOn(kind) ? 'press: the ' + hNm(kind, hNmLv(kind)).toLowerCase() + "'s card, where RAISE is" : 'press: BUILD, where it is put up';
 // (8.3: things that wait on the same building, said once for them all: 'IRON SWORD and MAIL need the bloomery raised to a
 // BLACKSMITH'S FORGE (RAISE: ...)', a line for each thing waited on, pressable. items: { n: a name, s: its 'needs ...', kind:
-// the building it names ('fire': the hearth) }. o.go, o.tip: a press does something else. Returns the height it took)
-function hNeedFoldLines(items, w) {
+// the building it names ('fire': the hearth) }. o.go, o.tip: a press does something else. Returns the height it took.
+// short (o.short): without the price in brackets at its end, where a page has no room for all of it: 6-army.js hBookArmy)
+function hNeedFoldLines(items, w, short) {
   const by = new Map(); for (const q of items) { if (!q.s || !q.s.startsWith('needs ')) continue; if (!by.has(q.s)) by.set(q.s, { names: [], kind: q.kind }); const N = by.get(q.s).names; if (!N.includes(q.n)) N.push(q.n); }   // (each name once: three squads' DRILL III is one DRILL III)
-  return [...by].map(([s, q]) => ({ kind: q.kind, L: wrapText(hNameList(q.names) + (q.names.length > 1 ? ' need ' : ' needs ') + s.slice(6), w) }));
+  return [...by].map(([s, q]) => ({ kind: q.kind, L: wrapText(hNameList(q.names) + (q.names.length > 1 ? ' need ' : ' needs ') + (short ? s.slice(6).replace(/ \([^()]*\)$/, '') : s.slice(6)), w) }));
 }
-const hNeedFoldH = (items, w) => hNeedFoldLines(items, w).reduce((a, q) => a + q.L.length * 9 + 3, 0);
+const hNeedFoldH = (items, w, short) => hNeedFoldLines(items, w, short).reduce((a, q) => a + q.L.length * 9 + 3, 0);
 function hNeedFold(c, items, x, y, w, o = {}) {
-  let h = 0; for (const q of hNeedFoldLines(items, w)) h += hNeedLines(c, q.L, x, y + h, w, o.go || (() => hNeedGo(q.kind)), 'btn:need ' + q.kind, o.tip || hNeedTip(q.kind)) + 3;
+  let h = 0; for (const q of hNeedFoldLines(items, w, o.short)) h += hNeedLines(c, q.L, x, y + h, w, o.go || (() => hNeedGo(q.kind)), 'btn:need ' + q.kind, o.tip || hNeedTip(q.kind)) + 3;
   return h;
 }
 // a picture fitted into a box, standing on its floor

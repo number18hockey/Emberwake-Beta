@@ -66,11 +66,11 @@ function hRiderHeart(r, R) {
   const E = HENV(), H = E.heart, C = E.cowed, T = hTies(), ri = HS.rivals.indexOf(r), g = { iron: round((C.iron[0] + C.iron[1] * r.str) * H.gift), food: round((C.food[0] + C.food[1] * r.str) * H.gift), wood: round((C.wood[0] + C.wood[1] * r.str) * H.gift) }, gw = hGiftWord(g);
   const done = () => { delete T.heart[ri]; delete T.owed[ri]; T.meek = T.meek.filter(i => i !== ri); if (r.owe === 'peace') r.owe = null; };
   if (UI.open === 'wartable' || UI.open === 'realm') closeUI();
-  hAsk('A RIDER FROM ' + r.hold.toUpperCase(), hRiderCol(r), [(R ? 'Their band is on the road, ' + R.n0 + ' strong, but ' : '') + r.n + ' has been carried off your field ' + (r.scar | 0) + ' times, and has lost the heart for it. ' + r.hold + ' offers you a long peace, or tribute' + (R ? ', and the band turns back.' : '.'), hRivalLine(r)],
+  hAsk('A RIDER FROM ' + r.hold.toUpperCase(), hRiderCol(r), [(R ? 'Their band is on the road, ' + R.n0 + ' strong, but ' : '') + r.n + ' has been carried off your field ' + (r.scar | 0) + ' times, and has lost the heart for it. ' + cap1(r.hold) + ' offers you a long peace, or tribute' + (R ? ', and the band turns back.' : '.'), hRivalLine(r)],
     [['SEND THE RIDER BACK', () => { done(); r.grudge += 1; hRelWhy(r, 'you sent their rider of peace back'); hSay('The rider goes back to ' + r.hold + ' with nothing' + (R ? ', and the band comes on.' : '.'), '#ff9a8a'); }, 0, '', 'btn:SEND BACK']]);
   TOWN.ask.cols = [
     { title: 'A LONG PEACE', col: '#7ddc6f', text: H.days + ' days with no raids, and a cart of ' + E.peace.iron + ' iron to seal it.', btn: 'TAKE THE PEACE', tag: 'btn:heart peace', go: () => { done(); hTruce(r, H.days); hAdd('iron', E.peace.iron); hSay('Peace with ' + r.n + ' of ' + r.hold + ', for ' + H.days + ' days. Their cart of iron is in the store.', '#7ddc6f'); } },
-    { title: 'TRIBUTE', col: '#ffd35a', text: gw + ' for your store, and ' + E.peace.days + ' days of peace.', btn: 'TAKE THE TRIBUTE', tag: 'btn:heart tribute', go: () => { done(); hTruce(r, E.peace.days); for (const k in g) hAdd(k, g[k]); hSay(r.hold + ' pays tribute: ' + gw + ' are in the store, and there are ' + E.peace.days + ' days of peace.', '#7ddc6f'); } }];
+    { title: 'TRIBUTE', col: '#ffd35a', text: gw + ' for your store, and ' + E.peace.days + ' days of peace.', btn: 'TAKE THE TRIBUTE', tag: 'btn:heart tribute', go: () => { done(); hTruce(r, E.peace.days); for (const k in g) hAdd(k, g[k]); hSay(cap1(r.hold) + ' pays tribute: ' + gw + ' are in the store, and there are ' + E.peace.days + ' days of peace.', '#7ddc6f'); } }];
   if (R) { TOWN.ask.ok = () => HS.raid === R && R.st === 'march'; TOWN.ask.gone = 'Too late for their rider: ' + r.n + "'s band is at your gate."; }
 }
 
@@ -88,12 +88,12 @@ function hRiderYield(r) {
   const s = HC.sites[r.site]; if (!s || r.out) return;
   if (UI.open === 'wartable' || UI.open === 'realm') closeUI();
   hAsk('A RIDER FROM ' + r.hold.toUpperCase(), hRiderCol(r), [r.n + ' lies abed, and ' + r.hold + ' has no strength left to hold its walls (strength ' + r1(r.str) + '). Rather than see the hall stormed, its steward offers it to you.', hTakeWords(s).replace(/^taking it/, 'Taking it'), hRivalLine(r)],
-    [['TAKE THE HALL', () => hYieldTake(r), 0, '', 'btn:TAKE THE HALL'], ['LET THEM KEEP IT', () => hSay('The steward rides home. ' + r.hold + ' keeps its own fire.', '#b9bdd0'), 0, '', 'btn:LET THEM KEEP IT']]);
+    [['TAKE THE HALL', () => hYieldTake(r), 0, '', 'btn:TAKE THE HALL'], ['LET THEM KEEP IT', () => hSay('The steward rides home. ' + cap1(r.hold) + ' keeps its own fire.', '#b9bdd0'), 0, '', 'btn:LET THEM KEEP IT']]);
   TOWN.ask.ok = () => !r.out && !r.truce; TOWN.ask.gone = 'The steward of ' + r.hold + ' has ridden home.';
 }
 function hYieldTake(r) {
   const s = HC.sites && HC.sites[r.site]; if (!s || r.out) return; const L = hLandOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; L.left = null; L.own = 1;   // (as a hall stormed from the war table: 18-wartable.js)
-  if (HSITE.live[s.id]) hSiteDespawn(s); hSay(r.hold + ' is yielded: its fire is put out, and yours lit.', '#ffd35a'); hHoldTake(r);
+  if (HSITE.live[s.id]) hSiteDespawn(s); hSay(cap1(r.hold) + ' is yielded: its fire is put out, and yours lit.', '#ffd35a'); hHoldTake(r);
 }
 
 // ---------------- the ember within reach (9.8) ----------------

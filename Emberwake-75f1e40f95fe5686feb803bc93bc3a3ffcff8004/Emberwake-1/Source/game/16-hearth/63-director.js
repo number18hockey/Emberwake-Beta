@@ -220,9 +220,12 @@ const hHouseK = r => { const R = HS.realm; return R && R.me && R.me.h >= 0 && R.
 // how a rival feels about you, in a word (R > HEARTHS: 24-realm-ui.js)
 function hRivalMood(rv) { const d = hTownDay(); return rv.out ? ['yours', '#7ddc6f'] : rv.truce ? ['at peace', '#7ddc6f'] : rv.cowed > d ? ['cowed', '#7ddc6f'] : rv.grudge >= 2 ? ['angry', '#ff6b6b'] : rv.grudge > 0 ? ['sore', '#ff9a8a'] : ['watchful', '#b9bdd0']; }
 // a rival in one line: where their hall lies (and whether it is on your war table yet), how strong, and why they feel as they do
+// (a stronghold's name where a sentence begins takes a capital, cap1: two of the ten begin 'the', 'the Narrows' and 'the
+// Black Mile': 7-raids.js HRH. In the middle of one, 'Ilse of the Narrows', it stays as it is. tests/hearth/strings.py reads
+// the town's code for a bare one)
 function hRivalLine(rv) {
-  const S = HS, s = HC.sites && HC.sites[rv.site], d = hTownDay(); if (rv.out) return rv.hold + ' is yours: its fire burns for Hearthhold.';
-  const where = s ? rv.hold + ' lies ' + hWay(s.x, s.y) + (S.seen[s.reg] ? ' (war table)' : ' (not on your war table yet)') : rv.hold, why = hRelWhyOf(rv);
+  const S = HS, s = HC.sites && HC.sites[rv.site], d = hTownDay(); if (rv.out) return cap1(rv.hold) + ' is yours: its fire burns for Hearthhold.';
+  const where = s ? cap1(rv.hold) + ' lies ' + hWay(s.x, s.y) + (S.seen[s.reg] ? ' (war table)' : ' (not on your war table yet)') : cap1(rv.hold), why = hRelWhyOf(rv);
   const mood = rv.truce ? 'at peace with you until day ' + rv.truce : hRivalMood(rv)[0];
   return where + ': strength ' + r1(rv.str) + ', ' + mood + (why && !rv.truce && (rv.grudge > 0 || rv.cowed > d) ? ' because ' + why : rv.grudge > 0 && !rv.truce ? ' because you stand in their way' : '') + '.';
 }
