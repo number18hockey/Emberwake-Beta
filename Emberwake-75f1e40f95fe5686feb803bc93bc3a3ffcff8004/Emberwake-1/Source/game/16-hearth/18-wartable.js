@@ -538,6 +538,13 @@ function hTableNews(c, x, y, w, h) {
   // (each of them whole, or not at all: the last one stopped half way through its sentence at the foot of the list)
   for (const q of S.news) { const L = wrapText('day ' + q[0] + ': ' + hNumTidy(q[1]), w - 16); if (ly + L.length * 9 - 1 > y + h) return; for (const l of L) { drawText(c, l, x + 8, ly, q[2] || '#b9bdd0'); ly += 9; } }   // (6.6: a number in it written raw is rounded)
 }
+// where the board starts down the screen: under a phone's CLOSE, where it would reach behind it. (CLOSE stands in the top
+// right corner of the screen, and on an upright phone the board is as wide as the screen, so CLOSE lay on the board's
+// corner. The land under it had no name on the map, for a name is never written under CLOSE; a land half under it had none
+// either; and the places under it could not be chosen at all: a finger on one shut the page.) fit(y) says where a board
+// that starts at y would stand: [x, width, height]. (It is CLOSE alone the board minds, the one button that stands while a
+// page is open: the thumbs' buttons are put away then, and a page drawn before they are must not be moved for them.)
+function hTableTop(y, fit) { const [x, w, h] = fit(y), r = touchCloseBox(); return r && r[0] < x + w + 1 && r[0] + r[2] > x - 1 && r[1] < y + h + 1 && r[1] + r[3] > y - 1 ? max(y, ceil(r[1] + r[3]) + 3) : y; }
 function drawWarTable(c) {
   const S = HS, C = HC; if (!S || !C.k || !HU.cmd) { closeUI(); return; } const uw = VS.uw, uh = VS.uh, T = HWT; T.t++; TOWN.tip = null;
   c.fillStyle = 'rgba(8,6,14,.82)'; c.fillRect(0, 0, uw, uh); hPlate(c, 3, 3, uw - 6, uh - 6, 'panel'); const tx = hBoardTabs(c); if (!mobileDevice) hBtn(c, uw - 19, 5, 12, 10, 'x', hBoardClose, { tag: 'btn:close board' });   // (the map and the war table, one tab each: 97-map.js. A touch screen has its own CLOSE in that corner)
@@ -545,7 +552,10 @@ function drawWarTable(c) {
   if (T.tab !== 'table') { hMapPage(c, uw, uh); if (TOWN.tip) hTipDraw(c, TOWN.tip); return; }
   const small = uw < 600 || uh < 320, nh = hNextDraw(c, 9, 18, uw);   // (9.9: the next raid, the next blood moon, the rift, under the tabs: 85-moon.js)
   if (small) {   // a small screen: the board alone; the chosen place lies over the foot of it
-    const k = min((uw - 12) / C.tw, (uh - 22 - nh) / C.th), mw = round(C.tw * k), mx = round((uw - mw) / 2), my = 17 + nh, M = hTableMap(c, mx, my, k), by = my + M[1] + 5;
+    // (the board ends over the one line at the foot of the screen: where it was as tall as the screen, that line was
+    // written across the names of its last lands. A board that tall has the screen to itself, so nothing else moves)
+    const fit = y => { const k = min((uw - 12) / C.tw, (uh - 19 - y) / C.th), mw = round(C.tw * k); return [round((uw - mw) / 2), mw, round(C.th * k), k]; };
+    const my = hTableTop(17 + nh, fit), [mx, , , k] = fit(my), M = hTableMap(c, mx, my, k), by = my + M[1] + 5;
     if (uh - by >= 160 && uw >= 440) {   // a tall screen wide enough for two columns under the board
       // (on the left the place, and the news under it where there is room for both; on the right who is out, and the other
       // wardens, cut short where room is short, with the news under them if it is not on the left and there is room)
@@ -564,7 +574,8 @@ function drawWarTable(c) {
     else textC(c, (mobileDevice ? 'touch' : 'click') + ' a place, or open ground', uw / 2, uh - 16, '#8b8fa3', 1, textS);
   } else {
     // (the board is drawn as large as leaves the place's card room under it: the whole of a five-by-three country, a seven-by-five a little smaller)
-    const mx = 10, my = 18 + nh, k0 = clamp((uh - 162 - nh) / C.th, .3, 1), side = uw - (mx + round(C.tw * k0) + 6) - 8, k = side >= 110 ? k0 : min(k0, (uw - 20) / C.tw), M = hTableMap(c, mx, my, k), by = my + M[1] + 6, bh = uh - by - 8, cw = min(322, round((uw - 26) * .52));
+    const mx = 10, fit = y => { const k0 = clamp((uh - 144 - y) / C.th, .3, 1), side = uw - (mx + round(C.tw * k0) + 6) - 8, k = side >= 110 ? k0 : min(k0, (uw - 20) / C.tw); return [mx, round(C.tw * k), round(C.th * k), k, side]; };
+    const my = hTableTop(18 + nh, fit), [, , , k, side] = fit(my), M = hTableMap(c, mx, my, k), by = my + M[1] + 6, bh = uh - by - 8, cw = min(322, round((uw - 26) * .52));
     if (side >= 110) hTableWardens(c, mx + M[0] + 6, my, side, M[1]);
     hTableCard(c, mx, by, cw, bh, false); const rx = mx + cw + 6, rw = uw - rx - 8, oh = min(bh - 40, 19 + max(1, S.missions.length) * 13 + 2);
     hTableOut(c, rx, by, rw, oh); hTableNews(c, rx, by + oh + 5, rw, bh - oh - 5);

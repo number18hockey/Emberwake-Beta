@@ -458,6 +458,7 @@ const BALANCE_CONFIG = {
     reviveR: 28,        // how near the friend must stand to do it, world pixels (22 until the word said 'right beside you' and E did nothing)
     held: 45,           // ticks the fallen one's own count stands still after a friend's hands were last on them (told every 15)
     words: [5, 540],    // what the people you play with say, with QUEST POPUPS off: how many lines stand at once, and for how many ticks (9 seconds)
+    plateOpen: 480,     // a friend's short plate (a name and a life, where their whole plate has no room under the map: a small phone, a low window), opened with a press to GIVE and CALL, shuts by itself after this many ticks: eight seconds
     lift: 32,           // over a page that fills the screen, what is said goes up from the foot by this many dots at most, to where the least of the page's buttons is under it (a bar of them along its foot: TAKE THE ROAD)
     lying: 420,         // a warden who has gone down counts as so much further off (world pixels) when what a foe leaves is handed to whoever is nearest
     downK: 6,           // a fall lasts this many times as long while a friend is on their feet and near enough to come (15 seconds, not 2.5)

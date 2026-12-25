@@ -130,7 +130,7 @@ bindTouchButton('mobileSpell', () => { if (touchPlay() && WORLD.hearth) hTouchSp
 const TOUCH_WORDS = { mobileJump: ['JUMP', 'ROLL'], mobileDash: ['DASH', 'RUN'], attackHeavy: ['HEAVY', 'GUARD'], attackLight: ['LIGHT', 'STRIKE'], mobilePack: ['PACK', 'POT'], mobilePact: ['PACT', 'STONE'] };
 let touchWordsFor = -1;
 function touchWords(hearth) { if (touchWordsFor === +hearth) return; touchWordsFor = +hearth; for (const id in TOUCH_WORDS) document.getElementById(id).textContent = TOUCH_WORDS[id][+hearth]; }
-bindTouchButton('mobileClose', () => { if (UI.open) { closeUI(); sfx('ui'); } });
+bindTouchButton('mobileClose', () => { if (UI.open && UI.open !== 'hdead') { closeUI(); sfx('ui'); } });   // (not the end of a life: syncMobileControls)
 // CHAT is the ENTER key of a world shared with friends: it opens the line to type on, under the finger's own press so that the phone's keyboard comes up with it
 bindTouchButton('mobileChat', () => { if (touchPlay() && !COOP.chatOpen && chatKey()) drawChatBox(ctx); });
 // (PACT is the P key of a match in the Wilds, and is seen only there)
@@ -148,13 +148,14 @@ function touchRects() {
   for (const el of mobileControls.querySelectorAll('#movePad, .touchButton, .touchPill')) { const b = el.getBoundingClientRect(); if (b.width && b.height) L.push([(b.left - r.left) * k, (b.top - r.top) * k, b.width * k, b.height * k]); }
   TRECT.L = L; TRECT.of = of; return L;
 }
-// Where the CLOSE pill (a phone's, with a panel open) begins across, in ui px, if it comes down as far as y0..y1 (Infinity if
-// it does not, or is not there): the town's top bar wraps its row of stores short of it.
-function touchCloseLeft(y0, y1) {
-  if (!mobileDevice) return Infinity; const el = document.getElementById('mobileClose'), b = el && el.getBoundingClientRect(); if (!b || !b.width) return Infinity;
-  const r = cv.getBoundingClientRect(), k = cv.width / (r.width || 1) / VS.ui;
-  return (b.bottom - r.top) * k > y0 && (b.top - r.top) * k < y1 ? (b.left - r.left) * k : Infinity;
+// Where the CLOSE pill (a phone's, with a panel open) stands, [x, y, width, height] in ui px; null where there is none
+function touchCloseBox() {
+  if (!mobileDevice) return null; const el = document.getElementById('mobileClose'), b = el && el.getBoundingClientRect(); if (!b || !b.width) return null;
+  const r = cv.getBoundingClientRect(), k = cv.width / (r.width || 1) / VS.ui; return [(b.left - r.left) * k, (b.top - r.top) * k, b.width * k, b.height * k];
 }
+// Where it begins across, in ui px, if it comes down as far as y0..y1 (Infinity if it does not, or is not there): the
+// town's top bar wraps its row of stores short of it.
+function touchCloseLeft(y0, y1) { const b = touchCloseBox(); return b && b[1] + b[3] > y0 && b[1] < y1 ? b[0] : Infinity; }
 // Where the pills down the left edge end, in ui px (0 on a computer): what the Hearth draws at the left of the street starts after them.
 function touchBarRight() {
   if (!mobileDevice) return 0; const r = cv.getBoundingClientRect(), b = document.getElementById('mobileBar').getBoundingClientRect();
@@ -167,7 +168,10 @@ function syncMobileControls() {
   const play = G.state === 'play' && !G.dialog && !G.cine, over = WORLD.royale && BR.on && BR.phase === 'over', visible = play && !UI.open && !over && !(G.p && G.p.dead);
   // the Hearth: looking down to command, or with a card open, there is nothing to steer or strike with, so only MENU stays; and while the orders stand open under a finger, the stick and the round buttons step aside
   const hearth = visible && !!WORLD.hearth, plan = hearth && (TOWN.cmdv || hCardUp() || !!TOWN.ask), orders = hearth && !plan && hWheelOn();
-  mobileControls.classList.toggle('visible', visible); mobileControls.classList.toggle('plan', plan); mobileControls.classList.toggle('orders', orders); mobileControls.classList.toggle('panel', play && !!UI.open); mobileControls.setAttribute('aria-hidden', String(!play));
+  // (with a page open only CLOSE stays. Not by the end of a life: that page is shut by its own buttons alone, WAKE UP or
+  // EXIT, as at a desk, where no key and no press beside it shuts it. CLOSE stood by it on a phone, and put the page away
+  // for a moment before the game put it back. 16-hearth/63-calm.js)
+  mobileControls.classList.toggle('visible', visible); mobileControls.classList.toggle('plan', plan); mobileControls.classList.toggle('orders', orders); mobileControls.classList.toggle('panel', play && !!UI.open && UI.open !== 'hdead'); mobileControls.setAttribute('aria-hidden', String(!play));
   // no button for what would do nothing: there is no pack in the FFA Arcade, no map there or before you have drawn one, and nobody to talk to alone
   touchWords(!!WORLD.hearth);
   if (visible) { const ring = WORLD.arena && !WORLD.royale; touchPackBtn.classList.toggle('off', ring || (hearth && !(HS && HS.gear && HS.gear.pots > 0))); touchMapBtn.classList.toggle('off', ring || (!WORLD.royale && !hasUtil('fieldmap'))); touchChatBtn.classList.toggle('off', !COOP.role); touchPactBtn.classList.toggle('off', hearth ? !(HU.cmd && hAlive(HU.cmd)) : !wildOn());
@@ -206,7 +210,7 @@ const TOUCH_FREE = new RegExp('^(?:tab:|row:|btn:(?:' + [
   'squad', 'orders', 'order', 'join', 'job', 'sooner', 'later', 'queue', 'build'
 ].join('|') + ') |btn:(?:' + [
   'tiers', 'quest', 'minimap', 'map', 'map toggle', 'map goal', 'map you', 'manual', 'ui settings', 'LEDGER', 'REALM', 'WAR TABLE', 'COMMAND', 'ON FOOT', 'army', 'council', 'open forge', 'go to the forge', 'to hearth', 'stop following', 'board', 'queue', 'reorder',
-  'move', 'turn', 'raze', 'put it away', 'x', 'X', 'CLOSE', 'EMBERKIN', 'kin open', 'SHOW', 'RESUME', 'PAUSED', 'hardcore', 'unlimited', 'realm (?:hearths|houses|market|roll|talk|newest)', 'I', 'II', 'III', 'PEN', 'PACK', 'HEEL', '\\+', '-', '<', '>'
+  'move', 'turn', 'raze', 'put it away', 'x', 'X', 'CLOSE', 'friend', 'EMBERKIN', 'kin open', 'SHOW', 'RESUME', 'PAUSED', 'hardcore', 'unlimited', 'realm (?:hearths|houses|market|roll|talk|newest)', 'I', 'II', 'III', 'PEN', 'PACK', 'HEEL', '\\+', '-', '<', '>'
 ].join('|') + ')$)');
 const touchIn = (h, x, y, m) => abs(x - h.x - h.w / 2) <= max(h.w / 2, m) && abs(y - h.y - h.h / 2) <= max(h.h / 2, m);
 const touchOn = (a, b) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;   // (a lies wholly on b)

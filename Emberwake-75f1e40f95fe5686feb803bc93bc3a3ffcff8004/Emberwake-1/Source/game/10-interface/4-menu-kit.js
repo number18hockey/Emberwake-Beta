@@ -190,6 +190,10 @@ function fitText(s, w) {
   if (textW(t + '..') > w) { let lo = 0, hi = t.length; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (textW(t.slice(0, m) + '..') <= w) lo = m; else hi = m - 1; } t = t.slice(0, lo); }
   return t + '..';
 }
+// words in parts, where the whole is too long for its room: the last parts give way whole, rather than one being cut: the
+// day beside the menu's heading, a town's row among the towns kept. Only a first part too long by itself is cut; or, with
+// orNone, nothing is written at all
+function fitParts(P, sep, w, orNone) { P = P.filter(Boolean); while (P.length > 1 && textW(P.join(sep)) > w) P = P.slice(0, -1); const s = P.join(sep); return textW(s) <= w ? s : orNone ? '' : fitText(s, w); }
 const WRAPC = new Map();
 function wrapC(s, w) { const k = w + '|' + s; let r = WRAPC.get(k); if (!r) { if (WRAPC.size > 300) WRAPC.clear(); r = wrapText(s, w); WRAPC.set(k, r); } return r; }
 
@@ -347,7 +351,7 @@ function kcard(c, x, y, w, h, id, title, o = {}) {
   const M = MENUS[id] || {}, col = o.col || M.col || '#ffd35a', art = o.art || M.art, now = performance.now(), bh = KIT.bh;
   KIT.col = col;
   let a = 1; if (!o.dom) { a = clamp((now - KIT.enter.t0 - 40 * (o.i || 0)) / 160, 0, 1); a = 1 - (1 - a) ** 3; }
-  y += round(6 * (1 - a)); c.globalAlpha = a;
+  y += round(6 * (1 - a)); c.globalAlpha = a; KIT.low = max(KIT.low || 0, y + h);   // (the lowest card's foot: what is said under it starts there, kitSayBelow)
   const foot = o.foot ? h - (bh + 10) : 0, rw = typeof o.right === 'string' ? textW(o.right) + 8 : o.right ? 0 : 0, tt = title ? fitText(title, w - 34 - rw - (o.close && !KIT.T ? 20 : 0)) : '';
   const k = 'card|' + w + 'x' + h + '|' + tt + '|' + col + '|' + foot; let img = KIT.cache.get(k);
   if (!img) {
@@ -604,7 +608,7 @@ function kitDrawToast(c) {
 // ---------------- each frame ----------------
 function kitBegin() {
   const now = performance.now();
-  KIT.fields = []; KIT.main = null; KIT.endMain = null; KIT.ctrls = []; KIT.scrollers = []; KIT.hint = ''; KIT.why = ''; HIT_CLIP = null; KIT.col = '#ffd35a';
+  KIT.fields = []; KIT.main = null; KIT.endMain = null; KIT.ctrls = []; KIT.scrollers = []; KIT.hint = ''; KIT.why = ''; HIT_CLIP = null; KIT.col = '#ffd35a'; KIT.low = 0;
   if (KIT.mx !== mouse.x || KIT.my !== mouse.y) { KIT.kbd = false; KIT.mx = mouse.x; KIT.my = mouse.y; }
   if (UI.open !== 'pause') VEIL.frozen = false;
   const key = G.state + '|' + (UI.open || '');
@@ -617,11 +621,27 @@ function kitBegin() {
   }
 }
 function kitSaid() { const now = performance.now(), tap = KIT.tapHint && now - KIT.tapHint.t < 2500 ? KIT.tapHint.s : ''; return KIT.why || tap || ''; }
+// the words under a page's card, said whole and never cut. (They were one line, cut to the screen's width with two dots:
+// what TOWN MARKS does lost its end in every window, and on a phone held upright most of what a setting does was lost.)
+// One line stands where it always stood. Longer words break into lines, in the room there is between the lowest card of
+// the page (KIT.low: kcard) and the foot of the screen; where the lines would not fit there at their size they are drawn
+// smaller first, down to readable.shrink; and only where they would not fit even so do they stand over the card's foot,
+// on a dark band so that they can be read
+function kitSayBelow(c, s) {
+  const uw = VS.uw, uh = VS.uh, lo = BALANCE_CONFIG.readable.shrink, top = (KIT.low || uh - 24) + 2, foot = uh - 2;
+  for (const sc of [1, (1 + lo) / 2, lo]) {
+    const L = wrapText(s, uw - 12, sc), lh = round(9 * sc), bh = (L.length - 1) * lh + ceil(7 * sc), over = bh > foot - top;
+    if (over && sc > lo) continue;
+    const y0 = round(over ? foot - bh : max(top, uh - 8 - bh));
+    if (over) { c.fillStyle = 'rgba(8,6,14,.9)'; c.fillRect(0, y0 - 3, uw, bh + 5); }
+    L.forEach((l, i) => textC(c, l, uw / 2, y0 + i * lh, '#d8d4e6', sc, textO)); return;
+  }
+}
 function kitEnd(c) {
   c.globalAlpha = 1; if (HIT_CLIP) HIT_CLIP = null; if (KIT.T) kitUnpad();
   const st = G.state, M = MENUS[st];
   // the line at the bottom says only why a button is off, what a setting does, or what a tap just did (no idle words)
-  if (st !== 'play' && st !== 'title' && M) { const s = kitSaid(); if (s) textC(c, fitText(s, VS.uw - 12), VS.uw / 2, round(VS.uh - 15), '#d8d4e6', 1, textO); }
+  if (st !== 'play' && st !== 'title' && M) { const s = kitSaid(); if (s) kitSayBelow(c, s); }
   kitDrawToast(c);
   KIT.fieldsPrev = KIT.fields; KIT.mainPrev = KIT.main; KIT.ctrlsPrev = KIT.ctrls; KIT.scrollersPrev = KIT.scrollers; KIT.hintPrev = KIT.hint; KIT.whyPrev = KIT.why;
 }

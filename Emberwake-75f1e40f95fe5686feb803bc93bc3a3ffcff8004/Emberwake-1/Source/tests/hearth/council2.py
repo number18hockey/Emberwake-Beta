@@ -44,8 +44,12 @@ def settle(n):
     t.js("(n => { for (let i = 0; i < n; i++) { tick(); render(1); } })(%d)" % n)
 
 def stand(x, y):
-    # (the warden stands there, and the view comes round to them)
-    t.js("(([x, y]) => { const u = HU.cmd; u.x = u.px = x; u.y = u.py = y; u.path = null; u.mx = null; u.st = 'idle'; })(%s)" % [x, y])
+    # (the warden stands there, and the view comes round to them. Whoever means harm and stood in sight of the spot is
+    # taken out of the world first: in some worlds the home ruin lies just south of the town, and its husks see a warden
+    # on the far fields. With foes near, a press on a building chooses nothing (15-warden.js hWorldClick): that is the
+    # game's own rule, said over the building, and no matter of these checks. The warden looks round for danger every few
+    # ticks, so it is gone by the time the view has settled)
+    t.js("(([x, y]) => { const u = HU.cmd; u.x = u.px = x; u.y = u.py = y; u.path = null; u.mx = null; u.st = 'idle'; for (let i = 0; i < 60; i++) { const f = hFoeNear(u, 400); if (!f) break; f.gone = true; } })(%s)" % [x, y])
     settle(90)
 
 def aim(wx, wy):
@@ -141,7 +145,7 @@ f = t.js("hLotRect('4s')")
 stand(f[0] + f[2] / 2, max(f[1] + f[3] + 60, t.js("HPLAN.s") + 100))
 far = t.js("[HU.cmd.y, Math.abs(HU.cmd.y - 184) >= 150]")
 sel = pick(f[0] + f[2] / 2, f[1] + f[3] / 2)
-t.check('a field far down the south side, the warden on its ground well south of the road, opens its card with a click', sel == '4s' and far[1], [sel, far, f])
+t.check('a field far down the south side, the warden on its ground well south of the road, opens its card with a click', sel == '4s' and far[1], [sel, far, f, 'foes near: %d' % t.js("HWD.danger")])
 seen = t.js(DRAWN)
 t.check("its card says what it brings in a day", any(re.search(r'food a day', s) for s in seen), [s for s in seen if 'food' in s][:4])
 q = tag('btn:raise')

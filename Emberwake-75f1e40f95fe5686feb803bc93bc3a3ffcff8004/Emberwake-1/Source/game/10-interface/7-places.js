@@ -134,12 +134,17 @@ function worldSwatch(m) {
   if (WORLDS.sw.size > 60) WORLDS.sw.clear(); WORLDS.sw.set(k, cv2); return cv2;
 }
 // (9.7: a hearth town's row says how it is played, in that way's colour, how far it has come and when it was last played;
-// an old world's says what it always did)
+// an old world's says what it always did. In the row these stand as parts: its day, how far it has come and its fire on
+// one line, and where the row has not the room for all three the last give way whole, rather than one being cut; and when
+// it was last played after the way of play, on the row's last line, where there is room for it whole. All of it was one
+// line, and a town far along, 'day 40, citadel, fire: the sunhearth - last..', had it cut in every window)
 const worldWayK = m => typeof HMODE_K !== 'undefined' && HMODE_K.includes(m.way) ? m.way : 'classic';
-function worldTownProg(m) {
+function worldTownParts(m) {
   const t = (m.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[m.tier | 0] ? HTIER[m.tier | 0].n.toLowerCase() : '', f = (m.fire | 0) > 0 && typeof HFIRE !== 'undefined' && HFIRE[m.fire | 0] ? HFIRE[m.fire | 0].n.toLowerCase() : '';
-  return ['day ' + max(1, m.day | 0), t, f ? 'fire: ' + f : ''].filter(Boolean).join(', ') + (m.savedAt ? ' - last played ' + agoWords(m.savedAt) : '');
+  return ['day ' + max(1, m.day | 0), t, f ? 'fire: ' + f : ''].filter(Boolean);
 }
+const worldTownAgo = m => m.savedAt ? 'last played ' + agoWords(m.savedAt) : '';
+function worldTownProg(m) { return worldTownParts(m).join(', ') + (m.savedAt ? ' - ' + worldTownAgo(m) : ''); }
 const worldProg = m => m.hearth ? worldTownProg(m) : (m.mode ? 'free forge' : m.v < 3 ? 'old world (will regrow)' : (m.e | 0) + ' of 3 embers') + ' - ' + fmtTime(m.played || 0);
 const worldKind = m => m.hearth ? [HMODE_N[HMODE_K.indexOf(worldWayK(m))], HMODE_COL[worldWayK(m)]] : (m.land | 0) >= 4 && m.endless ? [traitsOf(m.seed).map(k => TRAITS[k].n.toLowerCase()).join(', '), '#6fb9c9']
   : [`${MODE_N[m.mode ? 1 : 0]} - ${m.endless ? (GEN_RANGE_N[m.size | 0] || 'Normal') + ' range' : SIZE_N[m.size | 0] || ''} - ${SHAPE_N[m.shape | 0] || ''}`, '#6a6485'];
@@ -175,7 +180,9 @@ function worldRow(c, i, x, y, w, h) {
     return;
   }
   const bx = x + w - 6 - xw - pw - cw - g * 2, room = bx - 6 - tx, by = y + round((h - S.bh) / 2), [kind, kc] = worldKind(m);
-  drawText(c, fitText(name, room), tx, y + 3, '#fff'); drawText(c, fitText(worldProg(m), room), tx, y + 13, '#8b8fa3'); drawText(c, fitText(kind, room), tx, y + 23, kc);
+  const ago = m.hearth ? worldTownAgo(m) : '', kf = fitText(kind, room);
+  drawText(c, fitText(name, room), tx, y + 3, '#fff'); drawText(c, m.hearth ? fitParts(worldTownParts(m), ', ', room) : fitText(worldProg(m), room), tx, y + 13, '#8b8fa3'); drawText(c, kf, tx, y + 23, kc);
+  if (ago && kf === kind && textW(kind + ' - ' + ago) <= room) drawText(c, '- ' + ago, tx + textW(kind + ' ') + 1, y + 23, '#8b8fa3');
   kbutton(c, bx, by, cw, 'COPY', copy, { hint: 'Copy this world as text, to move it to another computer.' });
   kbutton(c, bx + cw + g, by, pw, 'LOAD', play, { main: true, hint: 'Open ' + name + '.' });
   kbutton(c, bx + cw + pw + g * 2, by, xw, 'DELETE', del, { danger: true, short: 'X', hint: 'Delete ' + name + ' (you are asked first).' });

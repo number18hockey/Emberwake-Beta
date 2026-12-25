@@ -150,9 +150,9 @@ def foot(w, size, tag):
         n += 1; reset(w); do(); g.evaluate(FRESH)
         o = g.evaluate("__tidyOver()") + g.evaluate("__tidy()")
         if o: found[name] = o[:3]
-        if 'down' in name:   # (a friend who is down is said whole on their plate)
-            d = g.evaluate("__T.T.filter(q => /^DOWN/.test(q.s)).map(q => q.s)")
-            if not d or any(s.endswith('..') for s in d): found.setdefault(name, []).append(['a friend down, not said or cut short', d])
+        if 'down' in name:   # (a friend who is down has a red plate, and where the plates have the room a line more, said whole)
+            d = g.evaluate("__T.T.filter(q => /^DOWN/.test(q.s)).map(q => q.s)"); r = g.evaluate(NF.RED); f = NF.form(g.evaluate(NF.PLATES))
+            if not r[0] or r[0] != r[1] or len(d) != (r[0] if f == 'tall' else 0) or any(s.endswith('..') for s in d): found.setdefault(name, []).append(['a friend down: no red plate, or the line more not said, or cut short', d, r, f])
         if 'typing' in name:
             b = g.evaluate(NF.BOX)
             if b[1] or not b[2]: boxed.append([name, b[0]] + b[1][:3])
@@ -166,7 +166,7 @@ def foot(w, size, tag):
         waited += 1; w.run(20); g.evaluate(LOOK); a = g.evaluate(NF.SAID); g.evaluate(NF.AWAY); w.run(2); g.evaluate(LOOK); b = g.evaluate(NF.SAID)
         if not (s and a and b and a[1] == s[1] and b[0]): lost.append([name, s, a, b])
     reset(w)
-    w.check("%s: at %d things that happen to a guest on foot nothing lies on anything else, and a friend who is down is said whole" % (tag, n), n >= 15 and not found, [sorted(found)] + list(found.values())[:2] if found else n)
+    w.check("%s: at %d things that happen to a guest on foot nothing lies on anything else, and a friend who is down has a red plate, with what it says of them said whole" % (tag, n), n >= 15 and not found, [sorted(found)] + list(found.values())[:2] if found else n)
     w.check('%s: what a guest is told, and what the others say, is said as it is meant and stands on the screen (%d waited for a card, and were said when it was put away)' % (tag, waited), not told and not unsaid and not lost, [told[:3], unsaid[:3], lost[:2]])
     w.check('%s: the line a guest types in stands on the screen and on nothing' % tag, not boxed, boxed[:3])
 

@@ -31,7 +31,7 @@
 // friend's hands count at a building, the country wakes round each warden, and a fall is not the end while a friend
 // can reach you. Nothing here runs in a town played alone: every wrap below first asks hCoOn().
 
-const HCO = { in: 0, pups: new Map(), blob: null, due: 0, appT: 0, seq: 0, pend: [], stk: {}, bag: {}, nsh: {}, rpcN: 0, rpcT: 0, inRpc: 0, give: null, calls: [], tosses: [], says: [], tickOn: 0, own: 0, mum: 0,
+const HCO = { in: 0, pups: new Map(), blob: null, due: 0, appT: 0, seq: 0, pend: [], stk: {}, bag: {}, nsh: {}, rpcN: 0, rpcT: 0, inRpc: 0, give: null, open: null, openT: 0, form: 'tall', calls: [], tosses: [], says: [], tickOn: 0, own: 0, mum: 0,
   callT: -9999, hudY: 0, wid: new Map(), meN: 0, meKey: '', hostW: 0, f0: {}, joining: 0, saidDown: {},
   gifts: new Map(), gid: 0, fw: new Map(), leaving: 0,   // (what you have handed over and nobody has answered for yet; on the host, what is on its way through from one friend to another)
   tr: null,   // (in a friend's game: what wants a warden now, as the host's corner map marks it. 78-twists.js hTroubleAt)
@@ -302,7 +302,7 @@ function hCoGuestBegin() {
   if (sv && sv.seen && typeof sv.seen === 'object') for (const k in sv.seen) S.seen[k] = 1;
   hOrdersLoad(S, sv && Array.isArray(sv.orders) ? sv.orders : []); S.weary = sv ? max(0, sv.weary | 0) : 0;   // (and how weary you are is your own)
   for (const q of HU.list) if (q !== u) q.gone = true; HU.list = [u]; HU.projs = []; HQ.list = []; u.id = 9000001; HU.id = max(HU.id, 1000000); HWD.gkey = ''; hCmdGear(); u.hp = max(1, round(u.maxhp * clamp(num(sv && sv.hp, 1), .1, 1)));
-  Object.assign(HCO, { in: 1, due: 0, appT: 0, seq: 0, pend: [], rpcN: 0, rpcT: 0, give: null, calls: [], tosses: [], meN: 0, meKey: '', hostW: 0, saidDown: {}, held: -999 }); HCO.pups.clear(); HCO.gifts.clear();
+  Object.assign(HCO, { in: 1, due: 0, appT: 0, seq: 0, pend: [], rpcN: 0, rpcT: 0, give: null, open: null, openT: 0, form: 'tall', calls: [], tosses: [], meN: 0, meKey: '', hostW: 0, saidDown: {}, held: -999 }); HCO.pups.clear(); HCO.gifts.clear();
   HCO.stk = {}; for (const r of HRES) HCO.stk[r] = S.stock[r]; HCO.bag = Object.assign({}, S.witch ? S.witch.bag : null); HCO.nsh = {}; for (const id in S.nodes) HCO.nsh[id] = JSON.stringify(S.nodes[id]);
   if (!HCO.blob) HCO.blob = hearthSave();
   hCoWord('You stand in ' + (COOP.hostName || 'a friend') + "'s town. The store is shared; your pack, your arms and your salves are your own.", '#7ddc6f', { long: 1 });
@@ -702,6 +702,22 @@ const hCoPlateW = uw => (uw > 330 ? 104 : 75) + 4;
 // (the name on a plate, in `room` across. The one whose town it is has ' (host)' after their name where that fits whole:
 // a long name is not cut short to make room for the word)
 function hCoPlateName(w, room) { const s = w.n + ' (host)'; return fitText(w.id === 'h' && textW(s) <= room ? s : w.n, room); }
+// ---------------- a friend's plate: tall, whole, or short ----------------
+// Whole, a plate is a name, a life, GIVE and CALL (31 high), and a line more for one who is down (42). Under the map there
+// is not always room for that: a low window; a phone, where the column ends at the thumbs' own buttons. A plate with no
+// room there stood in the nearest clear place, each for itself: three friends on a small phone were scattered among the
+// thumbs' buttons, and on one held sideways they stood in a block over the middle of the town. So, by the room under the
+// map and how many friends there are (never by who is down: a plate does not change its shape in a fight):
+//   tall: every plate would have room with its line more. As they always were.
+//   whole: they have room without it. One who is down has a red plate and no line.
+//   short: not even that. A plate is a name and a life (17), and a press on it opens it, to GIVE and CALL, until the next
+//   press on it or for coop.plateOpen ticks. One open at a time.
+// (the room: from the head of the column down to the first of the thumbs' buttons that reaches into it, or to the foot of
+// the screen)
+function hCoPlateRoom(uw, y0) { const pw = hCoPlateW(uw), x0 = uw - pw - HUD_M; let foot = VS.uh - HUD_M; for (const r of touchRects()) if (r[0] < x0 + pw && r[0] + r[2] > x0 && r[1] + r[3] > y0) foot = min(foot, r[1]); return foot - y0; }
+function hCoPlateForm(n, room) { return n * 42 + (n - 1) * HUD_GAP <= room ? 'tall' : n * 31 + (n - 1) * HUD_GAP <= room ? 'whole' : 'short'; }
+function hCoPlateOpen(id) { return HCO.open === id && (TOWN.t - HCO.openT < HCOK().plateOpen || !!(HCO.give && HCO.give.to === id)); }   // (it stays open while you give to them)
+function hCoPlateH(w, form) { return form === 'short' ? (hCoPlateOpen(w.id) ? 31 : 17) : form === 'tall' && w.u.st === 'down' ? 42 : 31; }
 const hOpenMark0 = hOpenMark;
 // (where their plates stand is settled at once, HCO.spots, so that a card, a question or the big words, placed before the
 // plates are drawn, keep clear of them: 8-panels.js hHudSpot. In the map's column, under the code. On a short phone that
@@ -710,14 +726,18 @@ const hOpenMark0 = hOpenMark;
 // card would cover waits until the card is closed: null)
 // (the column starts under the code where the code heads it, and at the map's foot where the code found room somewhere
 // else: it was under the code wherever that went, and with the code low on a small phone the plates ran off the foot of
-// the screen with room for them over it. A plate keeps clear of the code as of the rest. One with no room under the others,
+// the screen with room for them over it. A plate keeps clear of the code as of the rest. Short plates with no room under
+// the map even so stand in a row along the foot of the screen, where a phone held upright has a strip clear under the
+// thumbs' own buttons: the one place there where they are together and on nothing. One with no room under the others,
 // a third friend in a low window, stands beside them, as near the head of the column as there is room; and one with no
 // place on the screen at all waits for one, null, and is not drawn half off it)
 hOpenMark = function (c, uw, y, box) {
-  const h = hOpenMark0(c, uw, y, box); HCO.hudY = h ? y + h + HUD_GAP : y; HCO.spots = null;   // (under the code: its 17 and the gap)
+  const h = hOpenMark0(c, uw, y, box); HCO.hudY = h ? y + h + HUD_GAP : y; HCO.spots = null; HCO.form = 'tall';   // (under the code: its 17 and the gap)
   if (!TOWN.off || !hCoOn() || TOWN.cmdv || G.dialog || !HU.cmd) return h;
-  const pw = hCoPlateW(uw), card = hCardOpen(), x0 = uw - pw - HUD_M, y0 = HCO.hudY + (G.savedNote ? 14 : 0); let px = x0, py = y0; HCO.spots = [];
-  for (const w of hCoWardens()) { const ph = w.u.st === 'down' ? 42 : 31;
+  const pw = hCoPlateW(uw), card = hCardOpen(), x0 = uw - pw - HUD_M, y0 = HCO.hudY + (G.savedNote ? 14 : 0), W = hCoWardens(), n = W.length, g = HUD_GAP, uh = VS.uh; let px = x0, py = y0, i = 0; HCO.spots = [];
+  const room = hCoPlateRoom(uw, y0), form = HCO.form = hCoPlateForm(n, room), rowW = n * pw + (n - 1) * g, rx = round((uw - rowW) / 2); let row = false;
+  if (form === 'short' && 31 + (n - 1) * (17 + g) > room && rowW <= uw - 2 * HUD_M) { let low = y0; for (const r of touchRects()) if (r[0] < rx + rowW && r[0] + r[2] > rx) low = max(low, r[1] + r[3]); row = uh - HUD_M - 31 >= low + g; }   // (room in the column for one of them open: 31, and the rest short)
+  for (const w of W) { const ph = hCoPlateH(w, form); if (row) { px = rx + i * (pw + g); py = uh - HUD_M - ph; } i++;
     if (card && px < card[0] + card[2] && px + pw > card[0] && py < card[1] + card[3] && py + ph > card[1] - 5) HCO.spots.push(null);
     else { const whole = q => q && q[1] + ph <= VS.uh - HUD_M ? q : null, at = whole(hHudSpot(px, py, pw, ph)) || whole(hHudSpot(px, py, pw, ph, 1)) || whole(hHudSpot(x0, y0, pw, ph, 1)); if (!at) { HCO.spots.push(null); continue; }   // (whole: a place nothing stands in may still be off the foot of the screen)
       [px, py] = at; HCO.spots.push(hGivesWay(px, py, pw, ph) ? null : [px, py]); TOWN.off.push([px, py, pw, ph, 1]); if (HCO.spots[HCO.spots.length - 1]) box(px, py, pw, ph); }   // (a plate gives way to the big words, a MORNING card or a question that has no other place, its ground kept: 8-panels.js hGivesWay)
@@ -739,14 +759,21 @@ drawTownHud = function (c) {
   let px = uw - pw - HUD_M, wi = 0;
   for (const w of W) {
     // (their name, their life, GIVE and CALL; where they are is the arrow's to say, and the tip's. A line more only when they are down)
-    const u = w.u, down = u.st === 'down', h = down ? 42 : 31;
+    const u = w.u, down = u.st === 'down', form = HCO.form || 'tall', short = form === 'short', open = short && hCoPlateOpen(w.id), h = hCoPlateH(w, form);
     { const at = HCO.spots && HCO.spots[wi++]; if (HCO.spots && !at) { y += h + HUD_GAP; continue; } if (at) [px, y] = at; }   // (where it was settled it would stand, or waiting for an open card: hOpenMark above)
-    hPlate(c, px, y, pw, h, 'hud', down ? '#e2483b' : undefined); own(px, y, pw, h);
-    textS(c, hCoPlateName(w, pw - 8), px + 4, y + 3, down ? '#ff9a8a' : HUI.gold); bar(c, px + 4, y + 13, pw - 8, 3, clamp(u.hp / (u.maxhp || 100), 0, 1), '#e2483b', '#8f2233');
-    if (down) textS(c, textW('DOWN: go to them') <= pw - 8 ? 'DOWN: go to them' : 'DOWN: go help', px + 4, y + 19, '#ff6b6b');   // (said whole: on the narrow plate of a small phone it was cut to 'DOWN: go to..')
-    const bw = (pw - 8 - HUD_GAP) >> 1, by = y + h - 14; hBtn(c, px + 4, by, bw, 11, 'GIVE', () => hCoGiveTo(HCO.give && HCO.give.to === w.id ? null : w.id), { on: !!(HCO.give && HCO.give.to === w.id), off: watch, flat: 1 });
-    hBtn(c, px + 4 + bw + HUD_GAP, by, bw, 11, 'CALL', hCoCall, { off: TOWN.t - HCO.callT < HCOK().callGap, flat: 1 });
-    if (inR(px, y, pw, h) && !TOWN.tip) tip = [[w.n.toUpperCase(), HUI.gold], [hCoWhereShort(u.x, u.y), HUI.paper, null, 1]];   // (their name is on the plate already: what is said is where they are)
+    hPlate(c, px, y, pw, h, 'hud', down ? '#e2483b' : undefined);
+    // (a short plate is a button itself: a press opens it, the next shuts it, and the mark at the end of its life says
+    // which way it goes. In WHICH? it goes by the friend's name. The button of an opened one is its name alone, with the
+    // plate's own ground under the rest: a finger on a thing that smaller things are drawn on is taken for the nearest of
+    // those, hitFind, so that with the whole plate the button no finger could shut it again. And the name ends five dots
+    // over GIVE and CALL: any nearer, a finger on CALL would be asked which of the two it meant, touch.doubt)
+    if (short) { if (open) hit(px, y, pw, h, () => { }); hit(px, y, pw, open ? 12 : 17, () => { if (hCoPlateOpen(w.id)) HCO.open = null; else { HCO.open = w.id; HCO.openT = TOWN.t; } sfx('ui'); }, false, 'btn:friend', w.n.toUpperCase()); if (TOWN.hudR) TOWN.hudR.push([px, y, pw, h]); if (inR(px, y, pw, h)) TOWN.overUi = true; } else own(px, y, pw, h);
+    textS(c, hCoPlateName(w, pw - 8), px + 4, y + 3, down ? '#ff9a8a' : HUI.gold); bar(c, px + 4, y + 13, pw - 8 - (short ? 9 : 0), 3, clamp(u.hp / (u.maxhp || 100), 0, 1), '#e2483b', '#8f2233');
+    if (short) { const mx = px + pw - 9, my = y + 13; c.fillStyle = down ? '#ff9a8a' : HUI.gold; for (let k = 0; k < 3; k++) c.fillRect(mx + (open ? 2 - k : k), my + k, open ? 1 + 2 * k : 5 - 2 * k, 1); }
+    if (down && h === 42) textS(c, textW('DOWN: go to them') <= pw - 8 ? 'DOWN: go to them' : 'DOWN: go help', px + 4, y + 19, '#ff6b6b');   // (said whole: on the narrow plate of a small phone it was cut to 'DOWN: go to..')
+    if (!short || open) { const bw = (pw - 8 - HUD_GAP) >> 1, by = y + h - 14; hBtn(c, px + 4, by, bw, 11, 'GIVE', () => hCoGiveTo(HCO.give && HCO.give.to === w.id ? null : w.id), { on: !!(HCO.give && HCO.give.to === w.id), off: watch, flat: 1 });
+      hBtn(c, px + 4 + bw + HUD_GAP, by, bw, 11, 'CALL', hCoCall, { off: TOWN.t - HCO.callT < HCOK().callGap, flat: 1 }); }
+    if (inR(px, y, pw, h) && !TOWN.tip) tip = [[w.n.toUpperCase(), HUI.gold], [hCoWhereShort(u.x, u.y), HUI.paper, null, 1]].concat(short && !open ? [[(mobileDevice ? 'touch' : 'click') + ': GIVE and CALL', HUI.mute]] : []);   // (their name is on the plate already: what is said is where they are)
     y += h + HUD_GAP;
   }
   // out of sight: an arrow at the edge of the screen toward each of them, and toward a call (who calls has that arrow and no

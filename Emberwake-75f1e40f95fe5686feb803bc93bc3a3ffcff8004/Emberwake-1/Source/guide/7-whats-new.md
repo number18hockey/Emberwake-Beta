@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Friends' plates on a phone, and the pages no thin window had been walked through
+
+The walk through thin windows had never opened the menu, the settings, the manual, the page of a fall, or the home page and its pages. This time it did: six desk windows, six phones and the ordinary window. And the friends' plates, which stood scattered on a small phone, were put in order.
+
+- **Friends' plates keep together.** On a small upright phone they stood here and there among the thumbs' buttons, and on one held sideways in a block over the middle of the town. Now they stand in one column or one row, and are short where room is short: a name and a life. Press a short plate and it opens to **GIVE** and **CALL**; it shuts at the next press, or after eight seconds. The plate of a friend who is down is red.
+- **The menu's heading is whole.** *THE WORLD HELD STILL* read *THE WORLD HELD..* in the ordinary window whenever it rained and on every dry afternoon, and in a low window always. The day beside it now gives way to it: the weather first, then the season.
+- **No CLOSE on the page of a fall, on a phone.** The phone's own **CLOSE** stood on **YOU DIED**. A press on it put the page away for a moment, and then the game put it back. Now only the page's own buttons end it, as at a desk.
+- **A town's row in YOUR TOWNS** was cut short in every window once the town was far along (*fire: the sunhearth - last..*). Its day, how far it has come and its fire are on one line, and when it was last played stands after its way of play, each whole.
+- **What a setting does is said whole** under the settings on the home page. It was one line, cut at the window's edge: in a narrow window five of the eight were cut, on the smallest phone six. It now takes as many lines as it needs, and **TOWN MARKS** says it in fewer words.
+- **The war table's map starts under CLOSE on a phone.** The button lay on the map's top right corner: the land there had no name, and a finger on a place there shut the page. Every land is named now and every place can be chosen. Held sideways, the line at the foot of the screen (*touch a place, or open ground*) keeps clear of the map.
+
 ## A friend's words over a full page, and a guest's own screen
 
 The last part of the thin-window walk: the screen of someone who has joined a friend's town, which had not been looked at.

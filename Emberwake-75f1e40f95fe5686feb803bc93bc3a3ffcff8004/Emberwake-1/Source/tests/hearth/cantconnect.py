@@ -67,9 +67,20 @@ def town(pg):
     return all(steps)
 
 
+def menu(pg):
+    """Escape, for the pause menu. An Escape within hold.esc ms of the real clock after a page was shut (by Escape, or by
+    a press on one of its buttons) opens no menu: the game takes it for a stray second press (83-holds.js). So the game
+    draws first (it is a frame of its own that notices a page shut by a press), and the key waits until that time has
+    passed by the game's own clock. A wait of .6 s by this test's clock was the same 600 ms, less whatever the page was
+    late by: with three tests running at once the menu now and then never opened."""
+    pg.evaluate("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    pg.wait_for_function("!hEscStray()", timeout=10000)
+    pg.keyboard.press('Escape'); pg.wait_for_function("UI.open === 'pause'", timeout=10000)
+
+
 def together(pg):
     """The pause menu (Escape), and its PLAY TOGETHER."""
-    pg.keyboard.press('Escape'); pg.wait_for_function("UI.open === 'pause'", timeout=10000)
+    menu(pg)
     return click(pg, 'btn:PLAY TOGETHER') and pg.evaluate("UI.open") == 'coop'
 
 
@@ -171,7 +182,7 @@ el, d = wait_words(pg, READY, 12)
 t.check('PLAY TOGETHER opened again: open again, with the same code (the town keeps it)', ok and el is not None and pg.evaluate("COOP.gcode") == code, [ok, el, pg.evaluate("COOP.gcode"), code])
 pg.keyboard.press('Escape'); time.sleep(.6)
 seen = ('OPEN TO FRIENDS: ' + code) in words(pg.evaluate(DRAWN))
-pg.keyboard.press('Escape'); pg.wait_for_function("UI.open === 'pause'", timeout=10000)
+menu(pg)
 steps = [seen, click(pg, 'btn:QUIT TO TITLE')]
 pg.wait_for_function(ON_TITLE, timeout=60000); time.sleep(.6)
 st = pg.evaluate("[SIG.code, COOP.gcode, AWAKE.on]")

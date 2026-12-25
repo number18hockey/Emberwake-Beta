@@ -25,13 +25,16 @@ import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
 
-# (the town kept quiet: no wild things, no wanderers, no places waking, no twists in a raid. SAID: every line the town is
+# (the town kept quiet: no wild things, no wanderers, no places waking, no twists in a raid, and no shadow rift tearing
+# open: in the worlds that have ground for one it opened while the band of the last part marched through the night, and
+# its banner and then the morning's card had the screen before the rider's question, which waited behind them longer
+# than the look at it. SAID: every line the town is
 # told. CLEAR: no raid, card or banner. CALM: nobody at peace, cowed, abed or owed anything. ASK: the card up, in words.
 # RAID: a straight assault by rival ri, brought to the gate. LORD: whoever leads it. DOWN: they are struck down, and the
 # lines it brought. FINISH: the rest of the band falls or turns back, beaten but not crushed; the raid's card, in words.
 # BEATEN: a raid of theirs beaten so)
 SETUP = r"""(() => {
-  window.hSitesTick = () => {}; window.hWayTick = () => {}; window.hWildTick = () => {}; window.hTwistPick = () => {};
+  window.hSitesTick = () => {}; window.hWayTick = () => {}; window.hWildTick = () => {}; window.hTwistPick = () => {}; window.hRiftTick = () => {};
   HS.come = 1e9; HBESTS.t = 1e9; HSITE.ambT = 1e9; HU.cmd.inv = 1e9; for (const u of HU.list) if (u.team !== 0) u.gone = true;
   window.SAID = []; if (!window.__hs) { window.__hs = hSay; window.hSay = function (s) { SAID.push(String(s)); return __hs.apply(this, arguments); }; }
   window.LUCK = (v, f) => { const r = Math.random; Math.random = () => v; try { return f(); } finally { Math.random = r; } };
@@ -173,13 +176,15 @@ t.check('the steward comes only once they have been beaten at your gate %d times
         bool(E) and E['beat'] >= K['yield']['beat'] and E['once'] is False, E and [E['beat'], E['once']])
 t.shot('peace_yield.png')
 ok = t.press('LET THEM KEEP IT')
-r = t.js("(() => { const rv = HS.rivals[2]; for (let i = 0; i < 900; i++) tick(); return [!!TOWN.ask, rv.out | 0, rv.owe, SAID.filter(s => s === 'The steward rides home. ' + rv.hold + ' keeps its own fire.').length]; })()")
+# (a hall's name may begin with a small "the" (the Narrows, the Black Mile): where it begins a sentence, as in these two
+# lines, the game writes it with a capital, and so they are looked for)
+r = t.js("(() => { const rv = HS.rivals[2]; for (let i = 0; i < 900; i++) tick(); return [!!TOWN.ask, rv.out | 0, rv.owe, SAID.filter(s => s === 'The steward rides home. ' + cap1(rv.hold) + ' keeps its own fire.').length]; })()")
 t.check('LET THEM KEEP IT (a click): the steward rides home, and nothing more is asked while that lord lies abed', ok and r == [False, 0, None, 1], r)
 E2 = t.js("""(() => { const S = HS, rv = S.rivals[2], T = hTies(); S.day += 1; tick(); rv.down = 0; rv.capDown = 0; rv.str = 2.4; delete T.cut[2]; const R = RAID(2); if (!R) return null; const lord = LORD(); DOWN(); FINISH(); const n = UNTIL(600);
   return { lord: !!lord && lord.name === rv.n, waited: n, ask: ASK() }; })()""")
 t.check('carried off again another day: the steward comes again', bool(E2) and E2['lord'] and bool(E2['ask']) and E2['ask']['title'] == 'A RIDER FROM ' + E['hold'].upper() and E2['ask']['opts'][0][0] == 'TAKE THE HALL', E2)
 ok = t.press('TAKE THE HALL')
-r = t.js("(() => { const rv = HS.rivals[2], s = HC.sites[rv.site]; return { out: rv.out | 0, own: hLandOf(s).own | 0, banner: G.banner && G.banner.text, said: SAID.filter(x => x === rv.hold + ' is yielded: its fire is put out, and yours lit.').length, ask: !!TOWN.ask }; })()")
+r = t.js("(() => { const rv = HS.rivals[2], s = HC.sites[rv.site]; return { out: rv.out | 0, own: hLandOf(s).own | 0, banner: G.banner && G.banner.text, said: SAID.filter(x => x === cap1(rv.hold) + ' is yielded: its fire is put out, and yours lit.').length, ask: !!TOWN.ask }; })()")
 t.check('TAKE THE HALL (a click): %s is yours, and it is said' % E['hold'], ok and r['out'] == 1 and r['own'] == 1 and r['banner'] in (E['hold'].upper() + ' IS YOURS', 'THE COUNTRY IS YOURS') and r['said'] == 1 and not r['ask'], r)
 t.shot('peace_yielded.png')
 

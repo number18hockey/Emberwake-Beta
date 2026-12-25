@@ -311,8 +311,12 @@ function drawPause(c) {
   const setTab = nm => { if (PANEL.tab !== nm) { PANEL.tab = nm; KIT.sy.pause = 0; KIT.sy.pauseN = 0; } };
   const idle = kb('Esc or P goes back to the world.', 'RESUME or CLOSE goes back to the world.');
   // (the year beside the heading: where it is too long for its room, its last parts give way whole, the weather first and
-  // then the season, rather than a part being cut: 'DAY 1 MIDDAY - EMBERFALL')
-  const year = (c2, rx, ry, room) => { if (!yl) return; const P = yl.split(' - '); let s = yl; while (textW(s) > room && P.length > 1) { P.pop(); s = P.join(' - '); } s = fitText(s, room); textS(c2, s, rx - textW(s), ry + 5, SEASON().col); };
+  // then the season, rather than a part being cut: 'DAY 1 MIDDAY - EMBERFALL'. And the heading comes first: it is written
+  // whole, and the year has the room that is left. A room was kept for the year and the heading had the rest: so a year
+  // that had given way left 'THE WORLD HELD..' standing beside a gap (in a low window, always), and one that just fitted
+  // its room cut the heading too: in the ordinary window whenever it rained, and on every dry afternoon. Where not even
+  // the day itself would fit beside the heading it is not written: the bar over the town says it)
+  const yearIn = (room, orNone) => yl ? fitParts(yl.split(' - '), ' - ', room, orNone) : '';
   if (uw - 24 >= 400) {
     // two cards: THE WORLD (what you can do) and the tabs
     const W = min(460, uw - 24), lw = KIT.T ? 170 : 150, rw = W - lw - 8, bw = lw - 16;
@@ -320,7 +324,8 @@ function drawPause(c) {
     const F = menuFrame('pause', W, max(leftH, 29 + S.tab + 8 + setH + 8 + S.bh + 10)), L = { x: F.x, y: F.y, w: lw, h: F.h }, R = { x: F.x + lw + 8, y: F.y, w: rw, h: F.h };
     const KL = pcard(c, 'pause', 0, 0, fitText(name, lw - 34), { frame: L, close: false, i: 0, avoid: [R] });
     let yy = KL.by + 1; for (const q of acts) { kbutton(c, KL.x + 8, yy, bw, q.l, q.fn, q.o); yy += S.bh + S.gap; }
-    const KR = pcard(c, 'pause', 0, 0, fitText(held, rw - 40 - (yl ? min(textW(yl), rw - 150) + 8 : 0) - (KIT.T ? 0 : 20)), { frame: R, foot: true, i: 1, motes: false, right: (c2, rx, ry) => year(c2, rx, ry, rw - 150) });
+    const yr = yearIn(rw - 48 - textW(held) - (KIT.T ? 0 : 20), true);
+    const KR = pcard(c, 'pause', 0, 0, held, { frame: R, foot: true, i: 1, motes: false, right: (c2, rx, ry) => { if (yr) textS(c2, yr, rx - textW(yr), ry + 5, SEASON().col); } });
     const x = KR.x + 8, w = KR.w - 16; yy = KR.by + 1;
     yy += ktabs(c, x, yy, w, tabs, PANEL.tab, setTab) + 4;
     const B = { x: KR.x + 1, y: yy, w: KR.w - 2, h: KR.footY - 4 - yy }, need = pauseBody(c, 0, 0, w - 6, PANEL.tab, A, false), sc = need > B.h, dy = sc ? kscroll(c, B, need + 4, 'pause') : 0;
@@ -334,7 +339,7 @@ function drawPause(c) {
   const K = pcard(c, 'pause', W, 29 + bodyH + S.bh + 10 + 4, fitText(name + '  :  ' + held, W - 40), { foot: true, i: 0 }), x = K.x + 8;
   const B = { x: K.x + 1, y: K.by, w: K.w - 2, h: K.footY - 4 - K.by }, sc = bodyH > B.h, dy = sc ? kscroll(c, B, bodyH, 'pauseN') : 0; let yy = K.by + 1 + dy;
   acts.forEach((q, i) => kbutton(c, x + (i & 1) * (cw + S.gap), yy + (i >> 1) * (S.bh + S.gap), cw, q.l, q.fn, q.o)); yy += actH + 4;
-  if (yl) { textS(c, fitText(yl, w), x, yy, SEASON().col); yy += 11; }
+  if (yl) { textS(c, yearIn(w), x, yy, SEASON().col); yy += 11; }
   yy += ktabs(c, x, yy, w, tabs, PANEL.tab, setTab, { cols: tabs.length }) + 4;
   pauseBody(c, x, yy, w - 6, PANEL.tab, A, true);
   if (sc) kscrollEnd(c);

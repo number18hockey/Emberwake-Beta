@@ -11,7 +11,18 @@ the middle of one. First a town far along, which has the most to say; then one h
 train, things still to learn), in the two narrowest windows; then three younger towns (a cold hearth, a spark, a hamlet
 with nobody yet in its squads and no forge), which say other things: what is wanted first, and why a thing cannot be had.
 
-    python3 tests/hearth/narrowpages.py [desks] [phones] [midway] [young] [640x900] ...   (the desk windows, the phones, the town half way, the younger towns, or some sizes; with none named, all of it)"""
+Last, the war table's board on a touch screen, with every land of the country seen (six phones and a tablet held both
+ways): the board is clear of the screen's own buttons, so every land has its name on it and every place on it can be
+chosen with a finger. (A phone's CLOSE stands in the top right corner of the screen, and on an upright phone the board is
+as wide as the screen: CLOSE lay on the board's corner. The land under it had no name, for a name is never written under
+CLOSE; a land half under it had none either; and a finger on a place there shut the page. A town's walk met this only
+when the world's deal had put the first hall, camp or den of the country in that corner.) And where the screen has room
+for the board alone, the one line at its foot ('touch a place, or open ground') stands under the board, not across the
+names of its last lands. It is CLOSE the board minds, the one button that stands while a page is open, and not the thumbs'
+buttons of the play screen: the game puts those away before it draws a page, but a page put up by hand (as a test does)
+is drawn once with them still standing, and the board must not be moved down the screen for them.
+
+    python3 tests/hearth/narrowpages.py [desks] [phones] [midway] [young] [board] [640x900] ...   (the desk windows, the phones, the town half way, the younger towns, the board under a finger, or some sizes; with none named, all of it)"""
 import sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'helpers')); sys.path.insert(0, HERE)
@@ -22,7 +33,8 @@ import narrowlate as NL   # (a town with the most of everything: every store ful
 DESKS = [(640, 900), (728, 959), (800, 600), (900, 520), (1024, 560)]
 PHONES = [(360, 640), (568, 320)]
 MID = [(640, 900), (800, 600)]
-want = [a for a in sys.argv[1:] if 'x' in a or a in ('desks', 'phones', 'midway', 'young')]
+TOUCH = [(320, 568), (360, 640), (390, 844), (568, 320), (667, 375), (844, 390), (768, 1024), (1024, 768)]   # (six phones, and a tablet held both ways)
+want = [a for a in sys.argv[1:] if 'x' in a or a in ('desks', 'phones', 'midway', 'young', 'board')]
 bad, errs = 0, []
 
 
@@ -40,6 +52,25 @@ NAMES = """(() => { const h = HITS.find(q => q.tag === 'btn:board'); if (!h) ret
     if (w > 30 && F.some(L => (L.length < 2 || hh >= 24) && (w - 2) / Math.max(...L.map(l => textW(l))) >= lo) && !on) out.push(['a land with no name on the map', R.name, 'its square is ' + w + ' by ' + hh]);
     if (on && hh >= 24 && k < BALANCE_CONFIG.readable.mapName - .005 && F.some(L => L.length > 1 && Math.max(...L.map(l => textW(l))) <= w - 2)) out.push(["a land's name drawn smaller, that could stand whole on two lines", on.join(' / '), String(Math.round(k * 100) / 100)]); }
   return out; })()"""
+
+
+# the war table's board, and the screen's own buttons (a phone's CLOSE, with a page open): how many of them lie on the
+# board, which places' marks lie under one (a mark is 7 across), and the place nearest the board's top right corner, with
+# where a finger finds it on the page
+BOARD = """(() => { const h = HITS.find(q => q.tag === 'btn:board'); if (!h) return null; const k = h.w / HC.tw, R = touchRects(), r = cv.getBoundingClientRect(), px = r.width / cv.width * VS.ui;
+  const at = HC.sites.map(s => ({ id: s.id, kind: s.kind, x: h.x + (s.x - HC.x0) / 16 * k, y: h.y + (s.y - HC.y0) / 16 * k }));
+  const near = at.slice().sort((a, b) => Math.hypot(a.x - h.x - h.w, a.y - h.y) - Math.hypot(b.x - h.x - h.w, b.y - h.y))[0];
+  return { board: [h.x, h.y, h.w, h.h].map(Math.round), screen: [VS.uw, VS.uh], buttons: R.map(q => q.map(Math.round)),
+    behind: R.filter(q => q[0] < h.x + h.w && q[0] + q[2] > h.x && q[1] < h.y + h.h && q[1] + q[3] > h.y).length,
+    under: at.filter(s => R.some(q => s.x > q[0] - 3 && s.x < q[0] + q[2] + 3 && s.y > q[1] - 3 && s.y < q[1] + q[3] + 3)).map(s => [s.kind, Math.round(s.x), Math.round(s.y)]),
+    foot: __T.T.filter(t => /^(touch|click) a place/.test(t.s) && t.q[0] < h.x + h.w + 1 && t.q[0] + t.q[2] > h.x - 1 && t.q[1] < h.y + h.h + 1 && t.q[1] + t.q[3] > h.y - 1).map(t => [t.s, t.q.map(Math.round)]),
+    near: [near.id, near.kind, Math.round(r.left + near.x * px), Math.round(r.top + near.y * px)] }; })()"""
+# the board as a page put up by hand draws it before the phone's buttons are looked to (the thumbs' buttons of the play
+# screen still stand), and as it is drawn once they are: [the first, the second, how many buttons stood on the play screen]
+EARLY = """(() => { const at = () => { const h = HITS.find(q => q.tag === 'btn:board'); return h ? [h.x, h.y, h.w, h.h].map(Math.round) : null; };
+  closeUI(); syncMobileControls(); render(1); const thumbs = touchRects().length;
+  UI.open = 'wartable'; HWT.tab = 'table'; HWT.sel = null; render(1); render(1); const a = at();
+  syncMobileControls(); render(1); render(1); return [a, at(), thumbs]; })()"""
 
 
 def walk(t):
@@ -112,10 +143,30 @@ def young(sizes, phone):
         bad, errs = t.bad, t.errs[:]; t.b.close(); t.pw.stop()
 
 
+def board(sizes):
+    """The war table's board on a touch screen, with every land seen: one town, the screen turned from one size to the next."""
+    global bad, errs
+    sizes = [s for s in sizes if not want or '%dx%d' % s in want or 'board' in want]
+    if not sizes: return
+    t = Town(size=sizes[0], phone=True, plans=False, quests=False); t.bad += bad; t.errs[:0] = errs
+    t.step(20); t.js(T.TIDY); t.js("for (const R of HC.regs) HS.seen[R.id] = 1; HS.nextRaid = 1e12; HS.come = 1e12; 0")   # (every land seen, as scouts make it in time: set by hand)
+    for size in sizes:
+        t.resize(*size); t.step(3); t.pg.evaluate(T.GO, 'table'); t.look(); found = t.js("__tidy()"); names = t.js(NAMES); b = t.js(BOARD) or {'behind': 9, 'under': [], 'foot': [], 'board': [0, 0, 0, 0], 'screen': [0, 0], 'near': [-1, '', 0, 0]}
+        q, sc = b['board'], b['screen']
+        t.check("%dx%d touch: with every land seen, no button of the screen lies on the war table's board: every land has its name on it, no place is under a button, and the board is all on the screen" % size, not b['behind'] and not b['under'] and not names and q[2] > 100 and q[0] >= 0 and q[1] >= 0 and q[0] + q[2] <= sc[0] and q[1] + q[3] <= sc[1], [names[:4], b])
+        t.check('%dx%d touch: the line at the foot of the screen is not written on the board, and nothing lies on anything else' % size, not b['foot'] and not found, [b['foot'], q, found[:4]])
+        t.finger(b['near'][2], b['near'][3]); t.look(); got = t.js("[UI.open, HWT.sel && HWT.sel.site]")
+        t.check('%dx%d touch: a finger on the place nearest the top right corner of the board chooses that place' % size, got == ['wartable', b['near'][0]], [b['near'], got])
+        e = t.js(EARLY)
+        t.check("%dx%d touch: a frame drawn before the phone has put its thumbs' buttons away does not move the board down for them" % size, bool(e[0] and e[1]) and e[2] > 1 and e[0][1] <= e[1][1] and e[0][3] >= e[1][3], e)
+    bad, errs = t.bad, t.errs[:]; t.b.close(); t.pw.stop()
+
+
 far(DESKS, False, 'desks')
 far(PHONES, True, 'phones')
 midway(MID)
 young(DESKS, False)
 young(PHONES, True)
+board(TOUCH)
 for e in errs[:10]: print(e[:400])
 print('errors on the page: %d   checks that failed: %d' % (len(errs), bad))

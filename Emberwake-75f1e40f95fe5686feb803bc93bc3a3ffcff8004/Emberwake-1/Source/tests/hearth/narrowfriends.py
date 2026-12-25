@@ -11,11 +11,16 @@ that is put away. The card you give from is a card like a building's: one card a
 buttons where a finger reaches them. A friend who is down is said whole. The arrows toward friends far off keep clear of
 the plates at the top. The line that is typed in stands on nothing.
 
+The friends' plates stand together, in one column or one row: whole (a name, a life, GIVE and CALL) in the column under
+the map where it has room for them, and short where it has not (a low window; a phone, where that column ends at the
+thumbs' own buttons), a name and a life; a short one opens at a press, and shuts at the next or by itself. In a row along
+the foot of a small phone held upright, where even the short ones have no room under the map.
+
 Over an open page (the book, the realm, the war table, the map, the road): the newest thing said stands on a plate of its
 own that nothing shows through, under the page where the screen has room under it, and a press on it puts it away and is
 not a press on the button under it.
 
-    python3 tests/hearth/narrowfriends.py [desks] [phones] [foot] [give] [pages] [640x900] ...   (the desk windows, the phones, or some sizes; the walk on foot, the card you give from, the pages; with none named, all of it)"""
+    python3 tests/hearth/narrowfriends.py [desks] [phones] [foot] [plates] [give] [pages] [640x900] ...   (the desk windows, the phones, or some sizes; the walk on foot, the friends' plates, the card you give from, the pages; with none named, all of it)"""
 import sys, os, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'helpers')); sys.path.insert(0, HERE)
@@ -25,13 +30,13 @@ import tidy as T          # (the town far along, the screens there are and the w
 import narrow as N        # (the sizes, friends let in without a wire, everything put away again)
 import narrowlate as NL   # (the most of everything, and the three longest names)
 
-PARTS = [p for p in want if p in ('foot', 'give', 'pages')]
+PARTS = [p for p in want if p in ('foot', 'plates', 'give', 'pages')]
 SIZES = [p for p in want if 'x' in p]
 bad, errs = 0, []
 
 # ---------------- what is set up ----------------
 # (friends by the warden, on their feet, nothing said, no card to give from, nobody calling, nothing typed)
-NEAR = "(() => { const c = HU.cmd; hCoWardens().forEach((w, i) => { const u = w.u; u.x = u.px = c.x + 30 + i * 14; u.y = u.py = c.y + 20; u.st = 'idle'; u.hp = u.maxhp; }); HCO.calls.length = 0; HCO.give = null; HCOV.L.length = 0; COOP.chatOpen = false; HCO.saidDown = {}; return 1; })()"
+NEAR = "(() => { const c = HU.cmd; hCoWardens().forEach((w, i) => { const u = w.u; u.x = u.px = c.x + 30 + i * 14; u.y = u.py = c.y + 20; u.st = 'idle'; u.hp = u.maxhp; }); HCO.calls.length = 0; HCO.give = null; HCO.open = null; HCOV.L.length = 0; COOP.chatOpen = false; HCO.saidDown = {}; return 1; })()"
 # what the game says as each of three friends comes; a call from far off; and the longest thing a friend can say: a name of
 # twelve letters and a line of 120, which is where the box that is typed in stops
 JOIN3 = "(() => { for (const w of hCoWardens()) hCoWord(w.n + ' has come to stand with you. The store is shared between you.', '#7ddc6f', { long: 1 }); return HCOV.L.length; })()"
@@ -105,6 +110,75 @@ def press(t, name, i=-1):
     else: t.click(q[1], q[2])
     t.look(); return True
 
+def gpress(t):
+    """GIVE, as a player gets to it: on a friend's plate, which where the plates are short is opened with a press first."""
+    t.look()
+    if not any(q[0] == 'btn:GIVE' for q in t.tags()) and not press(t, 'friend', 0): return False
+    return press(t, 'GIVE', 0)
+
+
+# ---------------- the friends' plates ----------------
+# where each stands and how high it is (as the screen's own list of what stands over the world has it), the room under the
+# map for them (down to the first of the thumbs' own buttons that reaches into that column, or to the foot of the screen),
+# and what can be pressed on them. (The words: of the frame the checker last drew)
+PLATES = """(() => { const uw = VS.uw, uh = VS.uh, pw = hCoPlateW(uw), x0 = uw - pw - HUD_M, y0 = HCO.hudY + (G.savedNote ? 14 : 0), n = hCoWardens().length;
+  let foot = uh - HUD_M; for (const r of touchRects()) if (r[0] < x0 + pw && r[0] + r[2] > x0 && r[1] + r[3] > y0) foot = Math.min(foot, r[1]);
+  const S = (HCO.spots || []).map(s => s && TOWN.hudR.find(r => r[0] === s[0] && r[1] === s[1] && r[2] === pw)), tag = k => HITS.filter(h => h.tag === 'btn:' + k).length;
+  return { n, pw, x0, y0, g: HUD_GAP, room: foot - y0, uh, at: S.map(r => r ? r.slice(0, 4) : null), give: tag('GIVE'), call: tag('CALL'), short: tag('friend'), down: __T.T.filter(q => /^DOWN/.test(q.s)).map(q => q.s), open: HCOK().plateOpen | 0 }; })()"""
+
+# one who is down has a red plate: [how many friends are down with their plate on the screen, on how many of those plates
+# the name is in the colour of one who is down]
+RED = """(() => { const W = hCoWardens(), S = HCO.spots || [], pw = hCoPlateW(VS.uw); let down = 0, red = 0;
+  W.forEach((w, i) => { if (w.u.st !== 'down' || !S[i]) return; down++; if (__T.T.some(q => q.col === '#ff9a8a' && q.q[0] >= S[i][0] && q.q[0] < S[i][0] + pw && q.q[1] >= S[i][1] && q.q[1] < S[i][1] + 12)) red++; }); return [down, red]; })()"""
+
+
+def form(o):
+    """What the plates of that many friends are, by the room under the map: 'tall' (whole, and a line more for one who is
+    down), 'whole' (no line more), or 'short' (a name and a life, opened with a press). By the room and how many they are
+    alone: a plate does not change its shape as a friend goes down."""
+    n, g = o['n'], o['g']
+    return 'tall' if n * 42 + (n - 1) * g <= o['room'] else 'whole' if n * 31 + (n - 1) * g <= o['room'] else 'short'
+
+
+def apart(o):
+    """None where the plates are all on the screen and stand as one column or one row, each right by the last."""
+    A = o['at']
+    if not A or len(A) != o['n'] or any(a is None for a in A): return 'a plate is not on the screen'
+    col = all(a[0] == A[0][0] for a in A) and all(b[1] == a[1] + a[3] + o['g'] for a, b in zip(A, A[1:]))
+    row = all(a[1] + a[3] == A[0][1] + A[0][3] for a in A) and all(b[0] == a[0] + a[2] + o['g'] for a, b in zip(A, A[1:]))
+    return None if col or row else 'they do not stand as one column or one row'
+
+
+def plates(t, size, tag):
+    """The friends' plates: together, whole where the map's column has room for them and short where it has not; and a
+    short one opens at a press."""
+    found, forms, high = [], [], lambda o: [a and a[3] for a in o['at']]
+    for name, js in (('on their feet', []), ('all three down', [DOWN3])):
+        over = moment(t, js); o = t.js(PLATES); f = form(o); forms.append(f)
+        want = [42 if js and f == 'tall' else 17 if f == 'short' else 31] * o['n']; w = apart(o)
+        if w: found.append([name, w, o['at']])
+        if over: found.append([name, 'something lies on something'] + over[:2])
+        if high(o) != want: found.append([name, 'with %d dots under the map for %d plates they are %s' % (o['room'], o['n'], f), high(o)])
+        if f != 'short' and any(a and a[0] != o['x0'] for a in o['at']): found.append([name, 'whole, and not in the column under the map', o['at']])
+        if f == 'short' and (o['give'] or o['call'] or o['short'] != o['n']): found.append([name, 'short, and GIVE or CALL on one that was not opened', [o['give'], o['call'], o['short']]])
+        if f != 'short' and (o['give'] != o['n'] or o['call'] != o['n'] or o['short']): found.append([name, 'whole, without GIVE and CALL on each', [o['give'], o['call'], o['short']]])
+        if js and (len(o['down']) != (o['n'] if f == 'tall' else 0) or any(s.endswith('..') for s in o['down'])): found.append([name, 'the line more of one who is down', o['down']])
+        r = t.js(RED)
+        if r != ([o['n'], o['n']] if js else [0, 0]): found.append([name, 'one who is down has not a red plate, or one who is not has', r])
+    t.check("%s: the plates of three friends stand together, in one column or one row and on nothing: whole in the column under the map where it has room for them, and short where it has not, a name and a life (here: %s); one who is down has a red plate, and a line more where the plates have room for it" % (tag, forms[0]), not found and forms[0] == forms[1], found[:3] or forms)
+    if forms[0] != 'short': return
+    # a short plate opens at a press: GIVE and CALL for that friend, the others short and right beside it; GIVE opens the card
+    # you give from; and the next press on the plate shuts it
+    moment(t, []); ids = t.js("hCoWardens().map(w => w.id)"); ok = press(t, 'friend', 1); over = t.js("__tidyOver()") + t.js("__tidy()"); a = t.js(PLATES)
+    ok2 = press(t, 'GIVE', 0); g = t.js("HCO.give && HCO.give.to"); t.js("HCO.give = null; 0"); t.step(2); t.look()
+    ok3 = press(t, 'friend', 1); t.js("__tidyOver()"); b = t.js(PLATES)
+    t.check("%s: a press on a short plate opens it, to GIVE and CALL for that friend, the others short and right beside it, on nothing; GIVE opens the card you give from, for them; and a press on the plate again shuts it" % tag,
+            ok and ok2 and ok3 and not over and high(a) == [17, 31, 17] and not apart(a) and [a['give'], a['call']] == [1, 1] and g == ids[1] and high(b) == [17, 17, 17] and not b['give'], [ok, ok2, ok3, g, a['at'], [a['give'], a['call']], b['at'], apart(a)] + over[:2])
+    # ... and it shuts by itself when it has been open for its time
+    press(t, 'friend', 0); t.js("__tidyOver()"); c1 = t.js(PLATES); t.step(a['open'] + 5); t.look(); t.js("__tidyOver()"); c2 = t.js(PLATES)
+    t.check("%s: an opened plate shuts by itself after its eight seconds" % tag, a['open'] > 0 and high(c1) == [31, 17, 17] and high(c2) == [17, 17, 17], [a['open'], c1['at'], c2['at']])
+    t.js(N.CLEAR); t.js(NEAR)
+
 
 def moment(t, js):
     """One moment set up, the lines said made fresh, and what lies on what at it."""
@@ -131,7 +205,8 @@ def foot(t, size, tag):
         if o: found[name] = o[:3]
         if 'down' in name and 'far off' not in name:   # (a friend who is down is said whole on their plate)
             d = t.js("__T.T.filter(q => /^DOWN/.test(q.s)).map(q => q.s)")
-            if any(s.endswith('..') for s in d): found.setdefault(name, []).append(['a friend down, cut short', d])
+            r = t.js(RED)
+            if any(s.endswith('..') for s in d) or r[0] != r[1]: found.setdefault(name, []).append(['a friend down, cut short or not on a red plate', d, r])
         if TYPE in js:
             b = t.js(BOX)
             if b[1] or not b[2]: boxed.append([name, b[0]] + b[1][:3])
@@ -143,7 +218,7 @@ def foot(t, size, tag):
         waited += 1; t.step(20); a = t.js(SAID); t.js(AWAY); t.step(2); t.look(); b = t.js(SAID)
         if not (a and b and a[1] == s[1] and b[0]): lost.append([name, s, a, b])
     t.js(N.CLEAR); t.js(NEAR)
-    t.check('%s: at %d moments on foot with three friends nothing lies on anything else, and a friend who is down is said whole' % (tag, n), n > 15 and not found, [sorted(found)] + list(found.values())[:2] if found else n)
+    t.check('%s: at %d moments on foot with three friends nothing lies on anything else, and a friend who is down has a red plate, with what it says of them said whole' % (tag, n), n > 15 and not found, [sorted(found)] + list(found.values())[:2] if found else n)
     t.check('%s: the newest thing a friend said stands on the screen at every moment that leaves it a place' % tag, not unsaid, unsaid[:4])
     t.check('%s: where a card, a question, a building in hand or the view from above leaves it none, it waits with its time not running, and is said when that is put away (%d waited)' % (tag, waited), not lost, lost[:3])
     t.check('%s: the line that is typed in stands on the screen and on nothing' % tag, not boxed, boxed[:3])
@@ -161,8 +236,8 @@ EMPTY = "(() => { for (const r of HRES) HS.pack[r] = 0; HS.gear.salve = 0; HS.ge
 def give(t, size, tag):
     """The card you give from, opened as a player opens it: one card at a time, where a card stands, and its buttons work."""
     t.js(N.CLEAR); t.js(NEAR); rows = t.js(HANDS % tuple(t.hands)); t.step(2); ids = t.js("hCoWardens().map(w => w.id)")
-    ok = press(t, 'GIVE', 0); g = t.js("[HCO.give && HCO.give.to, TOWN.sel]"); o = t.js("__tidyOver()") + t.js("__tidy()")
-    t.check("%s: GIVE on a friend's plate opens the card you give from, for that friend, with the %d kinds of thing you carry on it, and it lies on nothing" % (tag, rows), ok and g[0] in ids and g[1] is None and rows == 8 and not o, [ok, g, rows] + o[:3])
+    ok = gpress(t); g = t.js("[HCO.give && HCO.give.to, TOWN.sel]"); o = t.js("__tidyOver()") + t.js("__tidy()")
+    t.check("%s: GIVE on a friend's plate (a short one opened with a press first) opens the card you give from, for that friend, with the %d kinds of thing you carry on it, and it lies on nothing" % (tag, rows), ok and g[0] in ids and g[1] is None and rows == 8 and not o, [ok, g, rows] + o[:3])
     # its buttons are where a hand reaches them: ALL of the last thing carried goes to the friend
     a = t.js("HCO.gifts.size"); ok = press(t, 'ALL'); b = t.js("HCO.gifts.size")
     t.check('%s: ALL on the card hands the friend all of it' % tag, ok and b == a + 1, [ok, a, b])
@@ -171,7 +246,7 @@ def give(t, size, tag):
     t.check("%s: with the card you give from open, the hearth's card is asked for: that one is put away, and the hearth's is up, on nothing" % tag, g == [None, '0p'] and not o, [g] + o[:3])
     # ... and it puts a building's card away. (At a desk by its key, which works whatever the card covers; on a phone by the
     # button, where a friend's plate is on the screen beside the card)
-    if t.phone: ok = press(t, 'GIVE', 0)
+    if t.phone: ok = gpress(t)
     else: t.key('KeyN'); t.look(); ok = True
     g = t.js("[HCO.give && HCO.give.to, TOWN.sel]"); o = t.js("__tidyOver()") + t.js("__tidy()") if ok else []
     if ok: t.check("%s: with the hearth's card open, GIVE is asked for: the hearth's card is put away, and the card you give from is up, on nothing" % tag, g[0] in ids and g[1] is None and not o, [g] + o[:3])
@@ -184,7 +259,7 @@ def give(t, size, tag):
         t.js(N.CLEAR); t.step(200); bar = t.js("hTravelBar({ k: 'home' })")
         t.check('%s: three seconds after the blow nothing bars the road' % tag, bar == '', bar)
     # with nothing carried the card says so, whole and inside itself
-    t.js(N.CLEAR); t.js(NEAR); n = t.js(EMPTY); t.step(1); ok = press(t, 'GIVE', 0); o = t.js("__tidyOver()") + t.js("__tidy()"); said = t.js("[!!HCO.give, __T.T.filter(t => /^You[r]? /.test(t.s) && __T.P.some(p => p.st === 'card' && t.q[1] > p.q[1] && t.q[1] < p.q[1] + p.q[3])).map(t => t.s)]")
+    t.js(N.CLEAR); t.js(NEAR); n = t.js(EMPTY); t.step(1); ok = gpress(t); o = t.js("__tidyOver()") + t.js("__tidy()"); said = t.js("[!!HCO.give, __T.T.filter(t => /^You[r]? /.test(t.s) && __T.P.some(p => p.st === 'card' && t.q[1] > p.q[1] && t.q[1] < p.q[1] + p.q[3])).map(t => t.s)]")
     t.check('%s: with nothing carried the card you give from says so, whole and inside the card' % tag, ok and n == 0 and said[0] and len(said[1]) == 1 and not o, [ok, n, said] + o[:3])
     t.js(HANDS % tuple(t.hands)); t.js(N.CLEAR); t.js(NEAR)
 
@@ -258,6 +333,7 @@ def walk(S, phone):
     for size in S:
         t.resize(*size); t.step(3); tag = '%dx%d%s' % (size + (' phone' if phone else '',))
         if not PARTS or 'foot' in PARTS: foot(t, size, tag)
+        if not PARTS or 'plates' in PARTS: plates(t, size, tag)
         if not PARTS or 'give' in PARTS: give(t, size, tag)
         if not PARTS or 'pages' in PARTS: pages(t, size, tag)
     if not PARTS or 'foot' in PARTS:

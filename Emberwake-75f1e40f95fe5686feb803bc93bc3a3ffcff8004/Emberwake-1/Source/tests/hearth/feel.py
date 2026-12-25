@@ -61,8 +61,12 @@ t.check('a building finished goes up in a cloud of dust', r[0] == 1 and r[1] >= 
 # ---------------- a fight ----------------
 # (out in the country, away from the towers and the posts and clear of every place out there, and well clear of every
 # stronghold, which can stand a way off from its place and whose bows reach out over its walls; and nobody else let near:
-# every blow counted is the warden's own, and nothing else comes at the warden or knocks the outlaw about)
-FIGHT = """(calm => { SETTINGS.calm = calm; const c = HU.cmd; const ok = (x, y) => hFree(x, y, 8, 0) === 0 && hFree(x + 13, y, 8, 0) === 0 && HC.sites.every(s => Math.hypot(s.x - x, s.y - y) > s.r + 420) && Object.values(HC.castles || {}).every(K => x < K.x0 - 420 || x > K.x1 + 420 || y < K.yN - 420 || y > K.yS + 420); let x = 0, y = 300;
+# every blow counted is the warden's own, and nothing else comes at the warden or knocks the outlaw about. The town's own
+# squads too: one at its post goes after any foe within army.post.r of the post, and 160 past the town's edge is nearer a
+# gate's post than that. Where the first such ground was free, the gate squad came out to the fight, and now and then its
+# bow felled the outlaw between two of the warden's blows, so that the fourth was never struck. The ground is out of
+# reach of every post, and the last check of the two fights says that nobody of the town's own was in either)
+FIGHT = """(calm => { SETTINGS.calm = calm; const c = HU.cmd; const ok = (x, y) => hFree(x, y, 8, 0) === 0 && hFree(x + 13, y, 8, 0) === 0 && HC.sites.every(s => Math.hypot(s.x - x, s.y - y) > s.r + 420) && Object.values(HC.castles || {}).every(K => x < K.x0 - 420 || x > K.x1 + 420 || y < K.yN - 420 || y > K.yS + 420) && [0, 1, 2, 3].every(i => { const P = hPostFor(i); return Math.hypot(P[0] - x, P[1] - y) > HARMYK().post.r + 60; }); let x = 0, y = 300;
   // (along the row south of the town first, and failing that the rows on either side of it: on a crowded world one row can
   // have no such ground, and a warden left at nowhere strikes at nothing)
   for (const yy of [300, 220, 380, 140, 460, 60, 540, -20, 620]) { for (let k = 0; k < 400 && !x; k++) for (const d of [1, -1]) { const q = hMid() + d * (hTownHalf() + 160 + k * 9); if (!x && ok(q, yy)) { x = q; y = yy; } } if (x) break; }
@@ -70,18 +74,24 @@ FIGHT = """(calm => { SETTINGS.calm = calm; const c = HU.cmd; const ok = (x, y) 
   c.x = c.px = x; c.y = c.py = y; TOWN.snap = 1;
   const q = hSquad({ team: 9, ax: c.x + 30, ay: c.y, dir: Math.PI }), v = hRaider('brute', c.x + 13, c.y, 9, 1, 0, 0, { pk: 'brute', name: 'an outlaw' }); v.hp = 300; v.maxhp = 300; hJoin(q, v); v.brain = () => { v.ang = Math.PI; }; v.sh = 0; v.dodge = 0; v.nerve = 999; v.flee = 0;   // (it stands its ground, facing you)
   TOWN.pops = []; HWD.combo = 0; HWD.comboT = -999; c.stam = 100; c.hp = c.maxhp; G.hitstop = 0; render(1); const hits = [];
+  // (how near anyone of the town's own comes to the outlaw while the fight lasts, and how many wounds on it are not the warden's)
+  let near = 1e9, theirs = 0; const hit0 = hHit; hHit = function (a, w) { if (w === v && a !== c) theirs++; return hit0.apply(this, arguments); };
   for (let i = 0; i < 400 && hits.length < 4; i++) { if (hAlive(v) && Math.hypot(v.x - c.x, v.y - c.y) > 13) { v.x = v.px = c.x + 13; v.y = v.py = c.y; v.kx = v.ky = 0; } TOWN.mx = v.x; TOWN.my = v.y - 9; if (hits.length === 3) v.hp = 1;
     for (const u of HU.list) if (u.team !== 0 && u !== v && !u.gone && Math.hypot(u.x - c.x, u.y - c.y) < 500) u.gone = true;
+    for (const u of HU.list) if (u.team === 0 && u !== c && hAlive(u)) near = Math.min(near, Math.hypot(u.x - v.x, u.y - v.y));
     if (i % 4 === 0) mouse.lp = true; const hp = v.hp, st = c.st; tick(); render(1); mouse.lp = false;
     if (st === 'wind' && c.st === 'rec' && v.hp < hp) hits.push([G.hitstop | 0, TOWN.pops.filter(p => p.dmg).slice(-1).map(p => !!p.big)[0], !hAlive(v)]); G.hitstop = 0; }
-  const puffs = HU.fx.filter(f => f.k === 'puff').length; v.gone = true; SETTINGS.calm = false; return [hits, puffs]; })"""
+  hHit = hit0; const puffs = HU.fx.filter(f => f.k === 'puff').length; v.gone = true; SETTINGS.calm = false; return [hits, puffs, Math.round(near), theirs]; })"""
 r = t.js(FIGHT + "(false)")
 h = r[0]
 t.check('two plain blows land with no stop; the third (the heavy one) stops the world a moment, its number big', len(h) == 4 and h[0][0] == 0 and h[1][0] == 0 and h[2][0] >= 3 and h[2][1] and not h[0][1], r)
 t.check('the blow that kills stops it a moment longer, and leaves a puff of dust where they fall', h[3][0] >= 4 and h[3][2] and r[1] >= 1, r)
+plain = r[2:]
 t.step(30)
 r = t.js(FIGHT + "(true)")
 t.check('in the calm setting no blow stops the world', len(r[0]) == 4 and all(x[0] == 0 for x in r[0]), r)
+bow = t.js("HKIT.bow.range")
+t.check("in both fights nobody of the town's own comes within a bow's reach and half again of the outlaw, and every wound on it is the warden's own", all(len(q) == 2 and isinstance(q[0], (int, float)) and q[0] > bow * 1.5 and q[1] == 0 for q in (plain, r[2:])), [plain, r[2:], bow])
 
 # ---------------- shouts, and the red edge ----------------
 r = t.js("""(() => { TOWN.pops = []; const said = () => TOWN.pops.filter(p => p.text === 'They are inside!').length, us = HU.list.filter(u => u.team === 0 && u !== HU.cmd && hAlive(u)).slice(0, 3); for (const u of us) { u.onScreen = true; hBark(u, 'They are inside!', '#ff9a8a'); } const n = said(); for (let i = 0; i < 50; i++) tick(); us[0].onScreen = true; hBark(us[0], 'They are inside!', '#ff9a8a'); return [us.length, n, said()]; })()""")
