@@ -89,8 +89,22 @@ function hCoVoices(c) {
   // over an open page: the newest alone, on a plate of its own that nothing shows through. Under the page where the screen
   // has that much room under it; else at the foot of the screen, over the page's foot, clear of a phone's own buttons. A
   // press on it puts it away, and is not a press on what is under it. (It was written across the page's last lines)
+  // (the foot of the screen: four dots clear of it, as hCoClear asks. A dot lower, that place never counted as clear, and
+  // on a phone the line went up under the CLOSE button instead, across the page's tabs)
   if (open) {
-    const q = hCoLay(c, L[0], min(300, uw - 40)), h = hOf(q), w = q.wide + 8, pg = HCOV.pg; let x = round((uw - w) / 2), y = pg && uh - (pg[1] + pg[3]) >= h + 5 ? round(pg[1] + pg[3] + 2) : uh - h - 3;
+    const q = hCoLay(c, L[0], min(300, uw - 40)), h = hOf(q), w = q.wide + 8, pg = HCOV.pg, under = !!pg && uh - (pg[1] + pg[3]) >= h + 5; let x = round((uw - w) / 2), y = under ? round(pg[1] + pg[3] + 2) : uh - h - 4;
+    // (along the foot: in the middle, or at whichever end of it less of the page's buttons and tabs is under it. In the
+    // middle it lay across half of TAKE THE ROAD on the road's board, and across SEND THEM on the war table. Measured as
+    // the plate is drawn, a dot wider all round: by the words' box alone two ends could count the same where one was freer.
+    // A button it touches counts whole: with four dots of the line on it the top of a button's words is cut, and that is
+    // the button spoiled, however little of it is under the line)
+    if (!under) { const on = (a, b) => { let s = 0; for (const r of HITS_NEXT) if (r.fn && /^(btn|tab):/.test(r.tag || '') && a - 1 < r.x + r.w && a + w + 1 > r.x && b - 1 < r.y + r.h && b + h + 1 > r.y) s += r.w * r.h; return s; };
+      // (the foot of the screen is a bar of the page's buttons, TAKE THE ROAD from end to end on an upright screen, which a
+      // long line hid whole: then a little higher, as far as coop.lift, in the lowest row where the least of them is under it.
+      // For a line of one or two rows that is a row with none; three rows fit no such row over a list, and stand just over
+      // the button, on the foot of the list's last row)
+      const X = [x, HUD_M, uw - w - HUD_M], y0 = y; let least = on(x, y);
+      for (let k = 0; least > 0 && k <= HCOK().lift; k++) for (const a of X) { const s = on(a, y0 - k); if (s < least) { least = s; x = a; y = y0 - k; } } }
     { const at = hCoSpot(x, y, w, h, touchRects().map(r => [r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4]), true); if (at) [x, y] = at; }
     hPlate(c, x - 1, y - 1, w + 2, h + 2, 'tip'); hCoVoice(c, q, x, y, 1); hit(x - 1, y - 1, w + 2, h + 2, () => { q.t = 1e9; sfx('ui'); }, false, 'btn:what was said'); HCOV.box = [x, y, w, h]; return;
   }

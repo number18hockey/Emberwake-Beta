@@ -195,9 +195,35 @@ STRIP = """(() => { __tidySaid([]); const q = HCOV.L[HCOV.L.length - 1], L = q &
   if (!W.length || !P) return { said: false, page: !!P };
   const x0 = Math.min(...W.map(t => t.q[0])), y0 = Math.min(...W.map(t => t.q[1])), x1 = Math.max(...W.map(t => t.q[0] + t.q[2])), y1 = Math.max(...W.map(t => t.q[1] + t.q[3]));
   const plate = __T.P.find(p => p.st === 'tip' && p.n < W[0].n && p.q[0] <= x0 && p.q[1] <= y0 && p.q[0] + p.q[2] >= x1 && p.q[1] + p.q[3] >= y1), foot = P.q[1] + P.q[3], h = y1 - y0 + 5;
-  return { said: W.length === L.length, plate: !!plate, on: x0 >= 0 && y0 >= 0 && x1 <= VS.uw + .5 && y1 <= VS.uh + .5, room: VS.uh - foot >= h + 2, under: y0 >= foot - .5, box: [x0, y0, x1 - x0, y1 - y0].map(Math.round), foot: Math.round(foot) }; })()"""
+  // (how much of the page's buttons and tabs the plate has under it: where it stands, at the places the game tries along
+  // its row (the middle and the two ends), along the foot of the screen, and in the rows a little higher, as far up as a
+  // bar of buttons along a page's foot goes: coop.lift. best: the least of them under it at any of those places, and how
+  // far up from the foot that is. Each button it touches counts whole: with four dots of the line on TAKE THE ROAD the
+  // top of that button's words was cut, which is the button spoiled, and by the part under the line alone that counted
+  // for less than the foot of a list's last row. The plate as it is drawn: a dot wider all round than its words' box)
+  const B = HITS.filter(r => r.fn && /^(btn|tab):/.test(r.tag || '') && r.tag !== 'btn:what was said'), pq = plate ? plate.q : [x0, y0, x1 - x0, y1 - y0], at = (a, b) => B.reduce((s, r) => s + (a < r.x + r.w && a + pq[2] > r.x && b < r.y + r.h && b + pq[3] > r.y ? r.w * r.h : 0), 0), on = a => at(a, pq[1]);
+  const E = [HUD_M - 1, VS.uw - pq[2] - HUD_M + 1], X = [Math.round((VS.uw - pq[2] + 2) / 2) - 1, ...E], here = on(pq[0]), ends = E.map(on), btns = B.filter(r => pq[0] < r.x + r.w && pq[0] + pq[2] > r.x && pq[1] < r.y + r.h && pq[1] + pq[3] > r.y).map(r => r.tag);
+  const lift = HCOK().lift | 0, row0 = VS.uh - 3 - pq[3], up = Math.round(row0 - pq[1]), footOn = Math.min(...X.map(a => at(a, row0))); let best = footOn, bestUp = 0; for (let k = 1; k <= lift; k++) { const s = Math.min(...X.map(a => at(a, row0 - k))); if (s < best) { best = s; bestUp = k; } }
+  return { said: W.length === L.length, plate: !!plate, on: x0 >= 0 && y0 >= 0 && x1 <= VS.uw + .5 && y1 <= VS.uh + .5, room: VS.uh - foot >= h + 2, under: y0 >= foot - .5, low: y1 >= VS.uh - 10, btns, here: Math.round(here), up, lift, footOn: Math.round(footOn), best: Math.round(best), bestUp, freer: Math.min(...ends) < here - 4, thumbs: touchRects().some(r => r[1] + r[3] > VS.uh - h - 8 && r[0] < x1 + 4 && r[0] + r[2] > x0 - 4), box: [x0, y0, x1 - x0, y1 - y0].map(Math.round), foot: Math.round(foot) }; })()"""
 # (every other thing that takes a press counts if it is pressed; the line said has its own name)
 COUNT = "(() => { window.__pressed = 0; for (const h of HITS) if (h.tag !== 'btn:what was said' && h.fn) { const f = h.fn; h.fn = function () { window.__pressed++; return f.apply(this, arguments); }; } return HITS.length; })()"
+
+
+def amiss(st):
+    """What is wrong with where the newest thing said stands over a page (STRIP's answer), or None."""
+    if not (st.get('said') and st.get('plate') and st.get('on')): return ['not said whole on a plate of its own', st]
+    if st['room']: return None if st['under'] else ['there is room under the page, and it stands on the page', st]
+    # (no room under the page: at the foot of the screen, over the page's foot, where the least of the page is under it.
+    # It stood up under a phone's CLOSE button, across the page's tabs. Higher only where a thumb's button has the foot,
+    # or, a little higher, where the foot of the screen is a bar of the page's buttons and less of them is under it there)
+    if not st['low'] and not st['thumbs'] and not (0 < st['up'] <= st['lift'] and st['here'] < st['footOn']): return ['there is no room under the page, and it stands up on the page and not at the foot of the screen', st]
+    # (along the foot: in the middle, or at the end of it where less of the page's buttons is under it)
+    if st['freer']: return ['it lies on a button of the page, and at an end of the foot it would lie on less of one', st['btns'], st['box']]
+    # (a bar of buttons along the page's foot: TAKE THE ROAD on the road's board, which a long line hid whole. Of the rows
+    # within reach of the foot it stands where the least of the page's buttons is under it: for a line of three rows that
+    # is just over the button, on the last of the list)
+    if not st['thumbs'] and st['here'] > st['best'] + 4: return ['it lies on the buttons of the page, and %d dots up from the foot of the screen it would lie on less of them' % st['bestUp'], st['btns'], st['box'], [st['here'], st['best']]]
+    return None
 
 
 def pages(t, size, tag):
@@ -212,8 +238,8 @@ def pages(t, size, tag):
         t.js(JOIN3); t.js(CALL); t.step(2); t.js("for (const q of HCOV.L) q.t = 0; mouse.x = mouse.y = mouse.ux = mouse.uy = -99; 0"); t.look()
         o = [q for q in t.js("__tidy()") if q not in o0]; st = t.js(STRIP); n += 1; why = [['the page asked for is not the one that is up', t.js("UI.open")]] if T.up(t, s) else []
         if o: why.append(o[:3])
-        if not (st.get('said') and st.get('plate') and st.get('on')): why.append(['not said whole on a plate of its own', st])
-        elif st['room'] and not st['under']: why.append(['there is room under the page, and it stands on the page', st])
+        w0 = amiss(st)
+        if w0: why.append(w0)
         else:
             page = t.js("UI.open"); t.js(COUNT); ok = press(t, 'what was said'); a = t.js("[UI.open, window.__pressed]"); st2 = t.js(STRIP)
             if not (ok and a == [page, 0] and not st2.get('said')): why.append(['a press on it does not put it away, or is a press on the page', ok, a, st2])
@@ -222,7 +248,7 @@ def pages(t, size, tag):
                 if not st3.get('said'): why.append(['the next thing said is not said', st3])
         if why: found[s] = why
     t.js(N.CLEAR); t.js(NEAR)
-    t.check('%s: over %d kinds of page the newest thing a friend said stands whole on a plate of its own (under the page where there is room), a press puts it away and is not a press on the page, and the next thing said is said' % (tag, n), n >= 4 and not found, [sorted(found)] + list(found.values())[:2] if found else n)
+    t.check('%s: over %d kinds of page the newest thing a friend said stands whole on a plate of its own (under the page where there is room, else at the foot of the screen or a little higher, wherever within reach the least of the buttons of the page is under it), a press puts it away and is not a press on the page, and the next thing said is said' % (tag, n), n >= 4 and not found, [sorted(found)] + list(found.values())[:2] if found else n)
 
 
 def walk(S, phone):

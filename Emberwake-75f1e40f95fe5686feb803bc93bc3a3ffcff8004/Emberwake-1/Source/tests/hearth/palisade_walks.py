@@ -23,6 +23,10 @@ W = t.js("({ m: hMid(), X: hTownHalf() + 8, n: HWALL.n, s: HWALL.s, posts: HWALL
 t.check('a palisade with both gates, and posterns in its north and south runs, open', W['lv'] == 1 and len([p for p in W['posts'] if p[1] == W['n']]) >= 1 and len([p for p in W['posts'] if p[1] == W['s']]) >= 1 and not any(p[2] for p in W['posts']), W)
 m, X, n, s = W['m'], W['X'], W['n'], W['s']
 BUMP_T = W['bump'] + 10
+# (a walk that comes to the wall and slides along it into a postern is not told the way: the mark comes after gate.bump
+# ticks of pushing at the wall, and the ticks in a doorway on the way through are no pushing at it (hWallBump). Such a
+# walk is through by the bump's ticks and the doorway's own: 16 to 21 of those were seen, 30 are allowed)
+DOOR_T = 30
 RAW = [[m - 260, n - 55], [m + 40, n - 60], [m + 290, n - 50], [m - 290, s + 55], [m + 110, s + 60], [m + 270, s + 50],
        [m - X - 70, 110], [m - X - 80, 270], [m + X + 70, 100], [m + X + 80, 280]]
 # (each point on open ground a body can stand on, outside the palisade: the nearest such to the one asked)
@@ -76,13 +80,13 @@ for i, (tx, ty) in enumerate(PTS):
     t.js(HOME)
     r = t.pg.evaluate(WALKTO, [tx, ty, 3600, False])
     ways = [way_of(c, W['posts']) for c in r['cross']]
-    hint_ok = r['bump'] < 0 or (bool(r['hints']) and r['hints'][0][0] - r['bump'] <= 60) or (bool(r['cross']) and r['cross'][0][4] - r['bump'] <= 60)   # (told the way within a second, or through by then)
+    hint_ok = r['bump'] < 0 or (bool(r['hints']) and r['hints'][0][0] - r['bump'] <= 60) or (bool(r['cross']) and r['cross'][0][4] - r['bump'] <= W['bump'] + DOOR_T)   # (told the way within a second, or through by the bump's ticks and a doorway's)
     small = all(abs(h[2]) <= 12 and -60 <= h[3] <= -20 for h in r['hints'])
     res.append([i, r['arrived'], r['n'], r['bump'], r['hints'], ways, hint_ok])
     t.check('walk %d to (%d, %d): %s%s' % (i + 1, tx - m, ty, 'out by the ' + '/'.join(ways) + ', and there' if r['arrived'] else 'did not get there',
             '' if r['bump'] < 0 else ' (bumped the palisade at %d, told "%s" %d ticks later)' % (r['bump'], r['hints'][0][1], r['hints'][0][0] - r['bump']) if r['hints'] else ' (bumped the palisade at %d, through %d ticks later)' % (r['bump'], r['cross'][0][4] - r['bump']) if r['cross'] else ''),
             r['arrived'] and ways and all(ways) and hint_ok and small and not r['banners'] and len(r['hints']) <= 3 * max(1, r['eps']), r)
-t.check('every walk got there; each that bumped the palisade was through it, or told the way, within a second (gate.bump %d ticks)' % W['bump'], all(q[1] and q[6] for q in res), [[q[0], q[1], q[3], q[4][:1]] for q in res])
+t.check('every walk got there; each that bumped the palisade was told the way within a second (gate.bump %d ticks), or was through it by then and a doorway\'s own time' % W['bump'], all(q[1] and q[6] for q in res), [[q[0], q[1], q[3], q[4][:1]] for q in res])
 t.check('some went out by a postern and some by a gate, and some were told the way', any('postern' in q[5] for q in res) and any('gate' in q[5] for q in res) and any(q[4] for q in res), [[q[0], q[5], len(q[4])] for q in res])
 # (the words are a small mark by the warden, gone again within a couple of seconds, never a banner)
 t.js(HOME)

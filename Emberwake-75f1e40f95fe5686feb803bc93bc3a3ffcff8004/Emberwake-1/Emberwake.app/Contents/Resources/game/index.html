@@ -63,7 +63,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 </div>
 <input id="mobileTextInput" type="text" aria-label="Game text input" autocomplete="off" autocapitalize="off" spellcheck="false">
 <script>
-const GAME_VERSION = '2026.12.24';
+const GAME_VERSION = '2026.12.25';
 // ============================================================
 //  BALANCE_CONFIG: the numbers the game is tuned by, kept in one place, first of everything, so that how big, how far
 //  and how fast are changed here and nowhere else. Plain numbers only: nothing here calls anything.
@@ -524,6 +524,7 @@ const BALANCE_CONFIG = {
     reviveR: 28,        // how near the friend must stand to do it, world pixels (22 until the word said 'right beside you' and E did nothing)
     held: 45,           // ticks the fallen one's own count stands still after a friend's hands were last on them (told every 15)
     words: [5, 540],    // what the people you play with say, with QUEST POPUPS off: how many lines stand at once, and for how many ticks (9 seconds)
+    lift: 32,           // over a page that fills the screen, what is said goes up from the foot by this many dots at most, to where the least of the page's buttons is under it (a bar of them along its foot: TAKE THE ROAD)
     lying: 420,         // a warden who has gone down counts as so much further off (world pixels) when what a foe leaves is handed to whoever is nearest
     downK: 6,           // a fall lasts this many times as long while a friend is on their feet and near enough to come (15 seconds, not 2.5)
     callLife: 360,      // ticks a friend's call stays marked on the ground (6 seconds)
@@ -58139,8 +58140,22 @@ function hCoVoices(c) {
   // over an open page: the newest alone, on a plate of its own that nothing shows through. Under the page where the screen
   // has that much room under it; else at the foot of the screen, over the page's foot, clear of a phone's own buttons. A
   // press on it puts it away, and is not a press on what is under it. (It was written across the page's last lines)
+  // (the foot of the screen: four dots clear of it, as hCoClear asks. A dot lower, that place never counted as clear, and
+  // on a phone the line went up under the CLOSE button instead, across the page's tabs)
   if (open) {
-    const q = hCoLay(c, L[0], min(300, uw - 40)), h = hOf(q), w = q.wide + 8, pg = HCOV.pg; let x = round((uw - w) / 2), y = pg && uh - (pg[1] + pg[3]) >= h + 5 ? round(pg[1] + pg[3] + 2) : uh - h - 3;
+    const q = hCoLay(c, L[0], min(300, uw - 40)), h = hOf(q), w = q.wide + 8, pg = HCOV.pg, under = !!pg && uh - (pg[1] + pg[3]) >= h + 5; let x = round((uw - w) / 2), y = under ? round(pg[1] + pg[3] + 2) : uh - h - 4;
+    // (along the foot: in the middle, or at whichever end of it less of the page's buttons and tabs is under it. In the
+    // middle it lay across half of TAKE THE ROAD on the road's board, and across SEND THEM on the war table. Measured as
+    // the plate is drawn, a dot wider all round: by the words' box alone two ends could count the same where one was freer.
+    // A button it touches counts whole: with four dots of the line on it the top of a button's words is cut, and that is
+    // the button spoiled, however little of it is under the line)
+    if (!under) { const on = (a, b) => { let s = 0; for (const r of HITS_NEXT) if (r.fn && /^(btn|tab):/.test(r.tag || '') && a - 1 < r.x + r.w && a + w + 1 > r.x && b - 1 < r.y + r.h && b + h + 1 > r.y) s += r.w * r.h; return s; };
+      // (the foot of the screen is a bar of the page's buttons, TAKE THE ROAD from end to end on an upright screen, which a
+      // long line hid whole: then a little higher, as far as coop.lift, in the lowest row where the least of them is under it.
+      // For a line of one or two rows that is a row with none; three rows fit no such row over a list, and stand just over
+      // the button, on the foot of the list's last row)
+      const X = [x, HUD_M, uw - w - HUD_M], y0 = y; let least = on(x, y);
+      for (let k = 0; least > 0 && k <= HCOK().lift; k++) for (const a of X) { const s = on(a, y0 - k); if (s < least) { least = s; x = a; y = y0 - k; } } }
     { const at = hCoSpot(x, y, w, h, touchRects().map(r => [r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4]), true); if (at) [x, y] = at; }
     hPlate(c, x - 1, y - 1, w + 2, h + 2, 'tip'); hCoVoice(c, q, x, y, 1); hit(x - 1, y - 1, w + 2, h + 2, () => { q.t = 1e9; sfx('ui'); }, false, 'btn:what was said'); HCOV.box = [x, y, w, h]; return;
   }

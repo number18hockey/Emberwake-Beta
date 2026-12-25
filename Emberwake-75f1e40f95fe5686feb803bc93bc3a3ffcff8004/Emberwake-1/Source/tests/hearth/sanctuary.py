@@ -59,7 +59,9 @@ t.check('a campfire, then the cold brazier rekindled', g2 == 'RAISE THE HEARTH T
 lab = t.js("(%s)(['sign', 0, 14])" % STAND)
 t.check('by the signpost, it can be read', lab == 'read the signpost', lab)
 cm = t.js("(() => { const cm = hSanctCamp(); return [cm.reg, !!HS.seen[cm.reg], hFogSeen(cm.x, cm.y)]; })()")
-t.js("(%s)(4)" % HOLD)
+# (a short press. Where the world has dealt something that takes a hold in reach of the signpost, wood to cut, a hold
+# is for that and the signpost is read as the key comes up: so two ticks go by after it, before the look)
+t.js("(%s)(4)" % HOLD); t.step(2)
 r = t.js("[%s.sign, !!HS.seen[hSanctCamp().reg], hFogSeen(hSanctCamp().x, hSanctCamp().y), %s]" % (Q, BAN))
 t.check('read, it names the road and puts the outlaws\' camp on the map', r[0] == 1 and r[1] and r[2] and any((b or '').startswith('THE ROAD TO') for b in r[3]), [cm, r])
 

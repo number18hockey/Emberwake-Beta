@@ -2,6 +2,14 @@
 
 Newest first.
 
+## A friend's words over a full page, and a guest's own screen
+
+The last part of the thin-window walk: the screen of someone who has joined a friend's town, which had not been looked at.
+
+- **What a friend says over a page that fills the screen** stood up under CLOSE on a phone, across the page's tabs. That was a slip in the change before this one, which put it one dot too low to count as a free place. It stands at the foot of the screen again.
+- **Clear of the page's buttons.** At the foot of the screen it lay across half of **TAKE THE ROAD**, or across **SEND THEM**. It goes to whichever end of the foot has less of the page's buttons under it. Where the foot of the screen is one button from end to end (**TAKE THE ROAD** on an upright screen), it stands just over that button, on the last lines of the list. A press on it still puts it away, and is not a press on what is under it.
+- **A guest's own screen** was walked in every thin window and on every phone size: each page a guest can open, and what a guest is told as things happen (whose town it is, that the squads and some choices are the host's, a call, friends down, a role given and taken away). Apart from the two things above, nothing lay on anything else.
+
 ## Friends' words, the card you give from, and THE ROAD, in a thin window
 
 The thin-window walk again: this time over the full pages with friends in the town, and over the road's board, which had never been looked at in a small window.
@@ -18,7 +26,6 @@ The thin-window walk again: this time over the full pages with friends in the to
 - **The lands' names on the war table's map:** in a thin window a long name was squeezed into its square until it could not be read. A long name stands on two lines now, broken where its two halves join (*Bracken-* over *mere*), in letters of the full size. On a wide map a few of the longest names are broken the same way; the rest stand as they did.
 - **A phone's SOLDIERS page:** the squad buttons on each row (*I*, *II*, *III*) and *OUT* were drawn at six or seven tenths of their size, in buttons they fit whole. They are full size.
 
-Not looked at yet: the screen of someone who has joined a friend's town, in a thin window.
 
 ## A town far along, and friends, in a thin window
 
