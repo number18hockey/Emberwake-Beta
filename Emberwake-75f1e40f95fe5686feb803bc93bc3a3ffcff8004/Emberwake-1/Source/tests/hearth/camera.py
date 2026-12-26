@@ -25,9 +25,12 @@ t.js("""(() => { window.SITES = hSitesTick; window.hSitesTick = () => {}; window
   for (const u of HU.list) if (u.team !== 0) u.gone = true; return 1; })()""")
 t.pg.mouse.move(640, 360)
 CAM = BAL = t.js("BALANCE_CONFIG.cam")
-# a stretch of open ground well out of the town: walkable for 360 pixels to the east, the country round it to spare
-SPOT = """(() => { const mid = hMid(); for (let r = 520; r < 2600; r += 40) for (const sy of [1, -1]) for (let dx = -1400; dx <= 1400; dx += 80) {
-  const x0 = mid + dx, y0 = 184 + sy * r; if (!hInCountry(x0 - 700, y0 - 420, 10) || !hInCountry(x0 + 900, y0 + 420, 10)) continue; let ok = true;
+# a stretch of open ground well out of the town: walkable for 360 pixels to the east, the country round it to spare, and
+# open ground where the great foe is put down below (110 east of the warden, 160 north). Where a tree or a rock stood
+# there, hCre (30-bestiary.js) put it down a little way off, once 16 pixels further north: too far up for the view to
+# lean to it with the warden kept on the screen, and the check of the lean failed
+SPOT = """(() => { const mid = hMid(), B = HCRE.baron; for (let r = 520; r < 2600; r += 40) for (const sy of [1, -1]) for (let dx = -1400; dx <= 1400; dx += 80) {
+  const x0 = mid + dx, y0 = 184 + sy * r; if (!hInCountry(x0 - 700, y0 - 420, 10) || !hInCountry(x0 + 900, y0 + 420, 10)) continue; let ok = hFree(x0 + 110, y0 - 160, B.r, B.team) === 0;
   for (let x = x0 - 40; ok && x <= x0 + 360; x += 6) for (const y of [y0 - 12, y0, y0 + 12]) if (hFree(x, y, 8, 0) !== 0) { ok = false; break; }
   if (ok) return [x0, y0]; } return null; })()"""
 # the warden put down there, the view set down on them (as the game does on a jump: TOWN.snap)

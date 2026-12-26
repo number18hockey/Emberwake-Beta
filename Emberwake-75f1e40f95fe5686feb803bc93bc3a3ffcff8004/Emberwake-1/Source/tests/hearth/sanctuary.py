@@ -56,6 +56,11 @@ t.check("the first of them: a woodcutters' camp (as the BUILD list names it), fo
 t.check('a campfire, then the cold brazier rekindled', g2 == 'RAISE THE HEARTH TO A CAMPFIRE' and g3 == 'REKINDLE THE BORDER BRAZIER' and 'cold brazier' in s3, [g2, g3, s3])
 
 # ---------------- the signpost ----------------
+# (nothing is scouted by coming near it while the signpost is read: a world may lay the signpost within reach of the
+# palisade, as seed 119 of the first 120 does, 405 px from its middle with the reach 420. There, standing by it scouted
+# the palisade and put its land on the map before the sign was read, and the goal of scouting it, below, was passed by.
+# The rule itself, near enough and no nearer, is tested on its own at the end)
+t.js("window.SANCT_TICK = hSanctTick; window.hSanctTick = () => {}; 0")
 lab = t.js("(%s)(['sign', 0, 14])" % STAND)
 t.check('by the signpost, it can be read', lab == 'read the signpost', lab)
 cm = t.js("(() => { const cm = hSanctCamp(); return [cm.reg, !!HS.seen[cm.reg], hFogSeen(cm.x, cm.y)]; })()")
@@ -64,6 +69,7 @@ cm = t.js("(() => { const cm = hSanctCamp(); return [cm.reg, !!HS.seen[cm.reg], 
 t.js("(%s)(4)" % HOLD); t.step(2)
 r = t.js("[%s.sign, !!HS.seen[hSanctCamp().reg], hFogSeen(hSanctCamp().x, hSanctCamp().y), %s]" % (Q, BAN))
 t.check('read, it names the road and puts the outlaws\' camp on the map', r[0] == 1 and r[1] and r[2] and any((b or '').startswith('THE ROAD TO') for b in r[3]), [cm, r])
+t.js("window.hSanctTick = SANCT_TICK; 0")
 
 # ---------------- the cold brazier ----------------
 t.js("HS.fire = 1")

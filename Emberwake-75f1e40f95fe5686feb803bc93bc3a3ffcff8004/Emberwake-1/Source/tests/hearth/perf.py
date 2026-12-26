@@ -26,7 +26,44 @@ def same(where):
     t.check(where + ': the picture with strips is the picture without (a soft shadow may round one step off)', d['same'] == 0 and d['over'] == 0 and d['most'] <= 2 and d['differ'] < d['px'] * .01, d)
     return d
 same('in the town by day')
-t.js("(() => { const u = HU.cmd; u.x += 520; u.y -= 40; u.px = u.x; u.py = u.y; TOWN.snap = 1; })()"); t.step(30)
+# ---------------------------------------------------------------- out in the wood
+# (the wood is the warden's alone from here on: nothing more comes out of the country (17-sites.js, 31-wild-places.js,
+# 49-wayside.js, 30-bestiary.js), the places near put their bands away as they do when the warden is far off, and
+# whatever else is about goes. A wolf den or a barrow may lie just outside the town, and its band, standing within
+# view.canopy.foe of the warden there, had the leaves opened round each of them (74-sight.js hSightFocus): the bands
+# about them were drawn in part, as they rightly are, and too few whole)
+t.js("""(() => { window.hSitesTick = () => {}; window.hWayTick = () => {}; window.hWildTick = () => {}; HBESTS.t = HSITE.ambT = 1e15;
+  for (const s of HC.sites) if (HSITE.live[s.id]) hSiteDespawn(s); for (const u of HU.list) if (u.team !== 0 && hAlive(u)) u.gone = true; return 1; })()""")
+# (and a stretch of wood with nothing else in view is looked for. Just outside the town, where this was looked at
+# before, a world could have in view the town's own buildings, the tents and stones of a place laid near it, a castle,
+# the foot of a mountain: a band holding any of them is drawn one by one, all of it (98-strips.js), and in some worlds
+# fewer than six bands were left to be strips. So: spots out of the town and clear of every place, castle, waystone and
+# road spot, ranked by their ground (the most wood; rock where a mountain's foot would be in view, 66-lands.js
+# hMountList, counted heavily against); six of the best, each a view apart, drawn once without strips and with the
+# warden out of the picture (no leaves are faded over him there: a tree left fading just out of sight would still count
+# as fading), and in each the bands of the country's own things alone counted, as hStripsMark tells them. Those behind
+# the warden with nothing to gather on them are the ones drawn whole: the leaves are faded over the warden from the
+# trees in front, so the bands in front are drawn in part, as is the stretch round a herb or a stone to gather. The
+# first with four such behind and ten in all is taken at once; else the one that comes nearest)
+WOODS = """(() => { const mid = hMid(), C = HC, vw = TOWN.vw, vh = TOWN.vh, W = vw / 2 + 75, H = vh / 2 + 80, near = C.sites.concat(C.wild || [], C.sanct ? C.sanct.list : []), road = C.way ? C.way.spots.concat(C.way.stones) : [], out = [];
+  const away = (x, y, p, r) => Math.abs(p.x - x) > W + r || Math.abs(p.y - y) > H + r;
+  const share = (x0, x1, y0, y1, k) => { let w = 0, n = 0; for (let yy = y0; yy < y1; yy += 16) for (let xx = x0; xx < x1; xx += 16) { n++; if (C.k[hTileOf(xx, yy)] === k) w++; } return w / n; };
+  for (let r = 900 + W; r < C.W / 2; r += 96) for (const sx of [1, -1]) for (let dy = 0; dy <= C.H / 2; dy += 96) for (const sy of [-1, 1]) { const x = mid + sx * r, y = 184 + sy * dy;
+    if (!hInCountry(x, y, Math.max(W, H)) || !near.every(p => away(x, y, p, p.r)) || !road.every(p => away(x, y, p, 100)) || hFree(x, y, 8, 0) || hInCastle(x, y, W)) continue;
+    const rk = share(x - vw / 2 - 170, x + vw / 2 + 170, y - vh / 2 - 30, y + vh / 2 + 95, HK.rock); out.push([x, y, share(x - vw / 2, x + vw / 2, y - vh / 2, y + vh / 2, HK.wood) - (rk ? .5 : 0) - 4 * rk]); }
+  out.sort((a, b) => b[2] - a[2]); const pick = []; for (const p of out) if (pick.length < 6 && pick.every(q => Math.abs(q[0] - p[0]) > vw || Math.abs(q[1] - p[1]) > vh)) pick.push(p); return pick; })()"""
+WOOD = """(P => { const u = HU.cmd, K = BALANCE_CONFIG.perf.strip, C = HC, BH = K.h, on = K.on, hid = u.hid, real = hStripsMark; let L = null, best = null; K.on = false; u.hid = 1;
+  window.hStripsMark = function (list, x0, x1, y0, y1) { L = [list, y0, y1]; return real.apply(this, arguments); };
+  for (const [x, y] of P) { u.x = u.px = x; u.y = u.py = y; TOWN.snap = 1; hCamTick(); render(1); const [list, y0, y1] = L; let n = 0, a = 0;
+    for (let i = 0, j; i < list.length; i = j) { const b = Math.floor((list[i][0] - C.y0) / BH), by0 = C.y0 + b * BH, by1 = by0 + BH; let m = 0, hard = false, nd = false;
+      for (j = i; j < list.length && list[j][0] < by1; j++) { const e = list[j], kd = e[1]; if (kd === 0 && e[3]) m++; else if (kd === 1) hard = hard || (e[2].r || 0) > K.big || !!e[2].fly; else if (kd === 3) nd = true; else if (kd !== 0 && kd !== 6) hard = true; }
+      if (m >= K.least && !hard && by0 > y0 && by1 < y1) { n++; if (by1 <= y - 14 && !nd) a++; } }
+    const sc = Math.min(a / 4, n / 10, 1) * 1000 + a + n; if (!best || sc > best[4]) best = [x, y, n, a, sc]; if (a >= 4 && n >= 10) break; }
+  window.hStripsMark = real; K.on = on; u.hid = hid; return best && best.slice(0, 4); })"""
+w = t.js(WOOD + "(%s)" % json.dumps(t.js(WOODS)))
+t.check('out of the town, a stretch of wood to stand in, clear of every place', w is not None, w)
+if w: t.js("(([x, y]) => { const u = HU.cmd; u.x = u.px = x; u.y = u.py = y; TOWN.snap = 1; })(%s)" % json.dumps(w[:2]))
+t.step(30)
 d = same('out in the wood')
 t.check('there most of the bands are drawn as strips, whole or in part', d['bands'][0] + d['bands'][1] >= 6 and d['bands'][0] >= 2, d['bands'])
 t.shot('perf_wood.png')
@@ -36,11 +73,16 @@ t.js("G.clock = .3; updateSun()"); t.step(20)
 
 # ---------------------------------------------------------------- what stands there changes
 # a tree felled by the town (47-freeform.js hTileRedo) is gone from the strip it stood in: the strip is painted again
-r = t.js("""(() => { const C = HC; let S = null; for (const s of HSTRIP.m.values()) if (s.cv && s.tall.length > 6 && s.used === HSTRIP.f) { S = s; break; } if (!S) return null;
-  const q = S.tall[S.tall.length >> 1], tx = Math.floor((q[0] + q[2] / 2 - C.x0) / 16), ty = Math.floor((q[4] - 2 - C.y0) / 16), key = (ty >> 4) * 64 + (tx >> 4), was = C.things.get(key);
-  C.things.delete(key); render(1); render(1); const now = HSTRIP.m.get(S.b);
-  return { again: now !== S && !!now, fresh: !!now && now.src.every(p => C.things.get(p[0]) === p[1]), had: !!was }; })()""")
-t.check('a square of the country read again: its strips are painted again from what stands there now', r and r['again'] and r['fresh'] and r['had'], r)
+# (every strip that drew on that square of the country is let go, most of the view's; they are painted again from the
+# top down, perf.strip.make a frame, and a band still waiting is drawn one by one. So as many frames are waited for as
+# those strips need, and the strip as it was is never drawn again. Two were waited for: enough at the street's end,
+# where few of the bands were strips, but not out in a wood, where the strip watched may wait four frames for its turn)
+r = t.js("""(() => { const C = HC, K = BALANCE_CONFIG.perf.strip; let S = null; for (const s of HSTRIP.m.values()) if (s.cv && s.tall.length > 6 && s.used === HSTRIP.f) { S = s; break; } if (!S) return null;
+  const q = S.tall[S.tall.length >> 1], tx = Math.floor((q[0] + q[2] / 2 - C.x0) / 16), ty = Math.floor((q[4] - 2 - C.y0) / 16), key = (ty >> 4) * 64 + (tx >> 4), was = C.things.get(key), used = S.used;
+  const most = Math.ceil([...HSTRIP.m.values()].filter(s => s.src.some(p => p[0] === key)).length / K.make) + 1; let now = S, f = 0;
+  C.things.delete(key); while (now === S && f < most) { render(1); f++; now = HSTRIP.m.get(S.b); }
+  return { again: now !== S && !!now, fresh: !!now && now.src.every(p => C.things.get(p[0]) === p[1]), had: !!was, never: S.used === used, frames: [f, most] }; })()""")
+t.check('a square of the country read again: its strips are painted again from what stands there now, and as they were are never drawn again', r and r['again'] and r['fresh'] and r['had'] and r['never'], r)
 same('after it')
 
 # ---------------------------------------------------------------- the words of the screen

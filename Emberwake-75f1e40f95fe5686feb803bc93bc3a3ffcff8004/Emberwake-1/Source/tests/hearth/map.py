@@ -106,9 +106,12 @@ for i in range(8):
         break
     t.js("(() => { for (const r of HS.rivals) hRivalClears(r); return 0; })()")   # (the other wardens clear places of their own, and it is word on the road)
 seen = t.js(DRAWN)
+# (the rift's region's name is looked for as the board writes it: whole, its two words one over the other, or one word
+# broken at its join, 'Bracken-' over 'mere' (18-wartable.js hTableNames). Looked for a word at a time, a name broken so
+# was not found, and the check failed in a world whose rift lay in such a land: 80 of the 504 names a land can have)
 rf = t.js("""(() => { const h = HITS.find(q => q.tag === 'btn:board'), C = HC, k = h.w / C.tw, P = (x, y) => [Math.round(h.x + (x - C.x0) / 16 * k), Math.round(h.y + (y - C.y0) / 16 * k)], R = HS.endg.rift;
   const nw = HS.news.find(q => q[3] && !HS.seen[hRegAt(q[3][0], q[3][1]).id] && /has (hunted|burned|cleared)/.test(q[1]));
-  return {rift: R && P(R.x, R.y), fog: R && !HS.seen[R.reg], tip: R && hRiftTip(R)[0][0], reg: R && HC.regs[R.reg].name, named: R && HC.regs[R.reg].name.split(' ').every(q => window.__at.some(a => a[0].split(' ').includes(q))), news: nw && [nw[1], ...P(nw[3][0], nw[3][1])]}; })()""")
+  return {rift: R && P(R.x, R.y), fog: R && !HS.seen[R.reg], tip: R && hRiftTip(R)[0][0], reg: R && HC.regs[R.reg].name, named: R && (nm => { const A = window.__at.map(a => a[0]); return A.some((s, i) => s === nm || i + 1 < A.length && [s + ' ' + A[i + 1], s.replace(/-$/, '') + A[i + 1]].includes(nm)); })(HC.regs[R.reg].name), news: nw && [nw[1], ...P(nw[3][0], nw[3][1])]}; })()""")
 tip = hover(t, rf['rift'][0], rf['rift'][1]) if rf['rift'] else []
 t.check('a shadow rift in the fog is marked on the war table, and the pointer over it names it', bool(rf['rift']) and rf['fog'] and bool(tip) and tip[0] == rf['tip'], [rf, tip])
 t.check("the rift's region is named on the board, in the dark, as WORD ON THE ROAD names it", rf['named'], rf)

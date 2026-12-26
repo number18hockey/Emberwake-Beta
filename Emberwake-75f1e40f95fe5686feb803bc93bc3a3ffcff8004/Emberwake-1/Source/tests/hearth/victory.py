@@ -97,6 +97,13 @@ r = t.js("""(id => { const s = HC.sites[id], K = HC.castles[id], L = hLandOf(s),
   L.m = (n >= 31 ? 0x7fffffff : (1 << n) - 1) & ~(1 << one); L.n = -1; L.c = 0; L.own = 0; L.g = 0; L.bf = 1; delete L.gd; delete L.ch;
   for (const a of HS.army) if (a.u) a.u.gone = true; HS.army = []; c.hp = c.maxhp; c.x = c.px = K.gate.x; c.y = c.py = K.yS + 200; TOWN.snap = 1; TOWN.report = null; TOWN.repq = []; HUI.toasts.length = 0; G.banner = null;
   return [comp[one], n]; })(%d)""" % FID)
+# (and the road is kept quiet from here on, as raids and roaming bands are above: 49-wayside.js. In this country an
+# ambush lies on the road 170 px below the fort's gate, 48 px from where the warden is put down to walk in, and it
+# sprang at once. Its men, sent off as the fight begins (below), are gone but not beaten, which leaves it lying ready
+# again; and the fight with the last man comes within 105 px of it, inside the 120 it springs at. Where the road looked
+# again just then, it sprang beside the warden, and once the fort was taken its men beat the warden down while the
+# banner and the card were watched: a few runs in 50, and 18 checks failed)
+t.js("window.hWayTick = () => {}; 0")
 t.pg.evaluate(WALK, [GEO['gx'], GEO['yS'] + 60, 900])
 t.step(30)
 r = t.js("(id => { const V = HSITE.live[id]; return V ? V.units.filter(hAlive).map(u => u.kit) : null; })(%d)" % FID)
