@@ -148,8 +148,8 @@ t.js("hGrimOpen('lore'); render(1); render(1)"); t.shot('hearth_wild_lore.png');
 
 # ---------------- kept ----------------
 r = t.js("""(() => { const q = () => JSON.stringify([HS.witch.wild, HS.witch.wday, HS.witch.lore]), a = q(), f = Array.from(HFOG.bits).join(''), d = JSON.parse(JSON.stringify(hearthSave()));
-  hearthLoad(d); hearthBegin(false); for (let i = 0; i < 30; i++) tick(); return [a === q(), f === Array.from(HFOG.bits).join(''), d.witch.fog.length, OOPS.n]; })()""")
-t.check('written down and read back: the places as they were left, and the fog to the square (a bit to a square)', r[0] and r[1] and 500 < r[2] < 2400 and r[3] == 0, r)
+  hearthLoad(d); hearthBegin(false); for (let i = 0; i < 30; i++) tick(); return [a === q(), f === Array.from(HFOG.bits).join(''), d.witch.fog.length, OOPS.n, 4 * Math.ceil(Math.ceil(HFOG.cw * HFOG.ch / 8) / 3)]; })()""")
+t.check('written down and read back: the places as they were left, and the fog to the square (a bit to a square)', r[0] and r[1] and r[2] == r[4] < 3400 and r[3] == 0, r)
 r = t.js("""(() => { const d = JSON.parse(JSON.stringify(hearthSave())); d.witch.fog = ''; d.seen = {}; for (const R of HC.regs) if (R.ring === 1) d.seen[R.id] = 1; hearthLoad(d); hearthBegin(false); tick();
   const R1 = HC.regs.find(r => r.ring === 1), R2 = HC.regs.find(r => r.ring === 2 && !hFogSeen(r.cx, r.cy)); return [hFogSeen(R1.cx, R1.cy), !!R2]; })()""")
 t.check('a town from before there was fog: what it had already seen is seen, and the rest is under it', r == [True, True], r)

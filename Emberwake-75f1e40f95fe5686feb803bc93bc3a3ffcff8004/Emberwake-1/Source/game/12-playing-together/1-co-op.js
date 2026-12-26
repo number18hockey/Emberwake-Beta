@@ -21,8 +21,9 @@ const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null,
 // It went up to 13 when what a friend does out in the country (a camp's loot, a waystone, a rift, the arms) came to be done
 // once, by the host's game, at the friend's word (16-hearth/99-abroad.js); an older game would do it a second time, in its own.
 // It went up to 14 when what is handed over came to be answered for: it stays the giver's until the other game has it, and
-// each gift goes by a number of its own. An older game would not answer, and every gift to it would come back)
-const NETV = 14, MAXG = 3;
+// each gift goes by a number of its own. An older game would not answer, and every gift to it would come back.
+// It went up to 15 when the Hearth's country was made square: an older game would lay out another land under the same town)
+const NETV = 15, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
 const netLive = () => netGuest() ? !!COOP.joined : netHost() && [...COOP.peers.values()].some(P => P.ok);

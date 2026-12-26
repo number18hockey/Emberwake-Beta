@@ -290,6 +290,7 @@ function hTownLifeLooks() {
 SFX.splash = () => { noise(.2, .22, 1800, 500, .8); noise(.12, .1, 4000, 2500, 2, 'highpass', .05); };
 // what someone is at, in a few words, where it is one of these (null: 5-folk.js says it the old way)
 function hFolkNow(f, L) {
+  { const w = hSideNow(f); if (w) return w; }   // (by the fire: 56-fireside.js)
   if (f === HDEF.ringer && HDEF.toll > 0 && !HDEF.clear) return f.act === 'ring' ? 'ringing the bell' : 'running to ring the bell';   // (the bell, and the shelter: 43-defence.js)
   if (f.shel) { const K = hKeepOpen(); return f.in ? (K ? 'sheltering in ' + hKeepNm() : 'indoors till it is quiet') : f.act === 'cower' ? 'taking cover by the fire' : K ? 'running for ' + hKeepNm() : 'running for cover'; }
   if (f.chore) return f.chore[0] === 'g' ? 'mending the ' + (f.chore === 'g-1' ? 'west' : 'east') + ' gate' : f.chore[0] === 'r' ? 'raising the ' + (f.chore === 'r-1' ? 'west' : 'east') + ' gate' : f.carry === 'water' ? 'carrying water to the fire' : f.cs === 3 ? 'throwing water on the fire' : 'fetching water for the fire';

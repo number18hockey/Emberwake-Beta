@@ -130,8 +130,8 @@ function hRivalRest(r) {
   if (r.cowed > d) return ['cowed: nothing from them today', '#7ddc6f'];
   if (S.rest > 0 && S.lastRi === S.rivals.indexOf(r)) return ['home with your stores: not before tomorrow', '#ff9a8a'];
   const [, hi, cap] = hRivalSize(r), who = r.down > d ? (r.capDown > d ? r.n + "'s men, with no captain," : hCapName(r) + ', a captain,') : r.n, when = hRivalWhen(r);   // (9.9: by the director's own rules, as the war table's 'next' line: 85-moon.js)
-  const size = 'about ' + hi + (cap && !(r.down > d) ? ' with a captain' : '') + ': ' + when, full = who + (r.down > d && r.capDown > d ? ' muster ' : ' musters ') + size;   // (men muster; a warden or a captain musters)
-  return [full, r.cd > 0 || when !== 'could come any time' ? '#b9bdd0' : r.grudge >= 2 ? '#ff6b6b' : '#ff9a8a', r.down > d ? full : size];   // (the third is the war table's, where the row already starts with the name: 'about 9: could come any time')
+  const size = 'about ' + hi + (cap && !(r.down > d) ? ' with a captain' : '') + ': ' + when, brief = 'about ' + hi + ': ' + when.replace(/^not before your fire is .*/, 'once your fire grows').replace(/^(not before tomorrow) .*/, '$1'), full = who + (r.down > d && r.capDown > d ? ' muster ' : ' musters ') + size;   // (men muster; a warden or a captain musters)
+  return [full, r.cd > 0 || when !== 'could come any time' ? '#b9bdd0' : r.grudge >= 2 ? '#ff6b6b' : '#ff9a8a', r.down > d ? full : size, brief];   // (the third is the war table's, where the row already starts with the name: 'about 9: could come any time'. The fourth is for a thin column there: who leads them is on the row's tip)
 }
 // the HUD's strip when no raid is on and something keeps them away: 'raids: quiet for now' (7-raids.js hRaidHud). 9.4: a
 // blood moon coming, or up, has the strip first (85-moon.js hMoonHud)

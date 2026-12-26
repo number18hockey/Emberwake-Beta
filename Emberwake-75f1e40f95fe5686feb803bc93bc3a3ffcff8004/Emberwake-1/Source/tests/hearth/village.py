@@ -24,7 +24,7 @@ N = "(k => hVilCount(k))"
 o = t.js("""(() => { const out = {}, E = BALANCE_CONFIG.space, LE = E.lampEvery, TE = E.treeEvery; for (const f of [0, 1, 2, 3, 4, 5, 8]) { HS.fire = f; const P = hVilProps(), r = hReach(), g = Math.ceil((r - 1) / LE);
   out[f] = [P.map(p => p.k).sort().join(' '), hVilLamps().length, (f >= 3 ? 2 : 0) + (f >= 2 ? 2 * g : 0) + (f >= 4 ? 2 * g : 0), P.some(p => p.fountain && p.lv === 1), P.filter(p => p.k === 'tree' && p.lv < 2).length, TE > 1 ? 2 * Math.floor((r - 1) / TE) : 2 * (r - 1), r]; }
   HS.fire = 0; return out; })()""")
-t.check('a cold hearth: nothing in the street. a spark: a signpost at each end of it, and no lamps yet', o['0'][:2] == ['', 0] and o['1'][:2] == ['signpost signpost', 0], [o['0'], o['1']])
+t.check('a cold hearth: nothing in the street. a spark: two logs to sit on drawn up to it, a signpost at each end of the street, and no lamps yet', o['0'][:2] == ['', 0] and o['1'][:2] == ['logseat logseat signpost signpost', 0], [o['0'], o['1']])
 t.check('a campfire: benches by the fire, a cookfire, the alarm bell on the green, a lamp at the first gap (and a garden tree only every second gap)', o['2'][0].startswith('belfry bench bench cookfire signpost signpost') and o['2'][1] == o['2'][2] == 2 and o['2'][4] == o['2'][5], o['2'])
 t.check('the street is not crowded: at the last fire, a lamp post at every second gap and a garden tree between them', o['8'][4] == o['8'][5] and o['8'][4] > 0 and o['8'][1] < 26, o['8'])
 t.check('a great fire: two stalls of a market, and lamps at its corners; a beacon: lamps on the near side of the street too', 'stall stall' in o['3'][0] and o['3'][1] == o['3'][2] and o['4'][1] == o['4'][2] and o['4'][1] > o['3'][1], [o['3'], o['4']])
@@ -145,7 +145,8 @@ for _ in range(20):
     t.step(30); seen |= set(t.js(IDLE + ".map(f => f.act)"))
 o = t.js(IDLE + ".map(f => [f.act, Math.round(f.x - hMid()), Math.round(f.y)])")
 by = [q for q in o if abs(q[1]) <= 60 and 145 <= q[2] <= 180]
-t.check('late in the day the idle drift to the fire: a seat on a bench by it, or standing at it to warm their hands (and a word there)', len(by) >= 5 and 'sit' in seen and 'warm' in seen and all(q[0] in ('sit', 'warm', 'chat') for q in by), [sorted(seen), o])
+# (what they do there: fireside.py. The one who stirs the pot is at the cookfire, a little way off)
+t.check('late in the day the idle drift to the fire: a seat on a bench by it, on the ground, or standing at it to warm their hands (and a word there, or a story)', len(by) >= 5 and 'sit' in seen and 'warm' in seen and all(q[0] in ('sit', 'warm', 'chat', 'rest', 'tell', 'stir') for q in by), [sorted(seen), o])
 ok = t.until("HS.folk.some(f => f.chat && f.act === 'chat' && f.chat.chat === f)", 4000, 10)
 t.check('two of them standing near each other fall to talking now and then', ok)
 t.js(AT + "(.12)"); t.step(10)

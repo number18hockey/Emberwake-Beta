@@ -127,7 +127,7 @@ function hTwRamDraw(M) {
   c.restore();
   if (M.st === 'burn') { const k = max(.3, 1 - M.burnT / 300); for (let j = 0; j < 4; j++) hFlame(c, x - 12 + j * 8, y - 18 + (j & 1) * 3, 4 + (j & 1), k); }
 }
-function hTwistList(list, lights) { const M = HTW.ram; if (!M) return; list.push([M.y, 2, () => hTwRamDraw(M)]); if (M.st === 'burn') lights.push([M.x, M.y - 12, 72]); }
+function hTwistList(list, lights) { const M = HTW.ram; if (!M) return; list.push([M.y, 2, () => hTwRamDraw(M)]); if (M.st === 'burn') lights.push([M.x, M.y - 12, 72, 1, BALANCE_CONFIG.gloom.fire.lamp]); }
 // E at the ram: set it alight. It takes a blow and goes on (tough), as the crew will see to it that it does not
 function hTwistNear(put) { const M = HTW.ram, C = HTWC().ram; if (hRamUp(M)) put(M.x, M.y, C.reach, { label: 'set the ram alight', ref: M, hold: C.burn, tough: 1, h: 26, act: () => hRamBurn(M) }, -12); }
 

@@ -326,24 +326,27 @@ function hPreyBrain(u) {
 }
 
 // ---------------- the life of the country, wherever you are ----------------
-// Deer on the edge of a wood, a hare in the grass; and after dark, what hunts. Made a little way past what you can see, and let go far behind you
+// Deer on the edge of a wood, a hare in the grass; and after dark, what hunts. Made a little way past what you can see, and let go far behind you.
+// Where the land is dark something is met more often, and fewer of it at a time (33-gloom.js hGloomOften, hGloomFew)
 function hAmbTick() {
   hNightTick();   // (the night roads: a band for so far walked in the dark, heard before it comes. 71-danger.js)
   const c = HU.cmd, A = HSITE; if (!c || HU.t % 45 || c.st === 'down') return;
   A.amb = A.amb.filter(u => { if (u.gone || u.dead) return false; if (hDist(u, c) > 860 && !u.onScreen && !hCoNearAny(u, 860)) { u.gone = true; return false; }   /* (nor while a friend is by it: 98-together.js) */ return true; });
-  if (A.amb.length >= 13 || HU.t < A.ambT) return; A.ambT = HU.t + 200 + ((Math.random() * 380) | 0);
-  const wd = hCoAny(), a = Math.random() * TAU, d = 400 + Math.random() * 130, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;   // (round one of the wardens, when a friend is here: 99-abroad.js)
+  if (A.amb.length >= 13 || HU.t < A.ambT) return; const wd = hCoAny(), of = hGloomOften(hGloom(wd.x, wd.y)), few = n => hGloomFew(n, of); A.ambT = HU.t + round((200 + Math.random() * 380) / of);   // (the darker it is where they walk, the more often, and the fewer at a time: 33-gloom.js)
+  const a = Math.random() * TAU, d = 400 + Math.random() * 130, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;   // (round one of the wardens, when a friend is here: 99-abroad.js)
   if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
   if (typeof hWaySafe === 'function' && hWaySafe(x, y)) return;   // (nothing comes up out of the dark near a lit waystone: 49-wayside.js)
   const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring >= 2 || b === 'ash', L = A.amb, cold = hColdAt(x, y) > .5, prey = (k, n) => { for (let i = 0; i < n; i++) L.push(hBeastUnit(k, x + (i - (k === 'doe' ? 1.5 : 0)) * 27, y + (i & 1) * 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie })); };
   if (hConqCalm(R)) { if (day && r < .5 && b !== 'ash') prey(r < .25 ? 'hare' : 'doe', 1); return; }   // (a region you have taken: the dark has pulled back from it, and the game comes back. 53-conquest.js)
   if (day && r >= .64 && Math.random() >= hTraitK('day')) return;   // (QUIET DAYS: what would hurt you turns up less by day. 90-flow.js)
   if (day) {
-    if (r < .3 && b !== 'ash') { prey('stag', 1); prey('doe', 1 + (r < .15 ? 1 : 0)); } else if (r < .52) prey('hare', 1 + (r < .4 ? 1 : 0)); else if (r < .64) prey('fox', 1);
-    else if (r < .74 && R.ring && (b === 'fen' || b === 'wood' || b === 'moor')) hWildBand('boar', 2, x, y, 1, { post: [x, y, 0] }, L);
-    else if (r < .79 && R.ring && (b === 'crag' || b === 'wood' || cold)) hWildBand(cold ? 'pbear' : 'bear', 1, x, y, 1, { post: [x, y, 0], noRun: 1 }, L);   // (in the snowy north, the white bear: 66-lands.js)
-    else if (r < .9 && R.ring) { const m = HC.sites.find(s => s.reg === R.id && s.kind === 'camp'); if (m && !hLandOf(m).c) hOutlaws(x, y, 2 + R.ring, R.ring, L); }
-  } else if (r < .3) prey(r < .2 ? 'hare' : 'fox', 1);   // (at night only small game here: the dark's own come by the road, a band for so far walked, heard first. 71-danger.js hNightTick)
+    let n = 0;
+    if (r < .64) { if (!few(1)) return; if (r < .3 && b !== 'ash') { prey('stag', 1); prey('doe', 1 + (r < .15 ? 1 : 0)); } else if (r < .52) prey('hare', 1 + (r < .4 ? 1 : 0)); else prey('fox', 1); }
+    else if (r < .74 && R.ring && (b === 'fen' || b === 'wood' || b === 'moor')) { n = few(2); if (n) hWildBand('boar', n, x, y, 1, { post: [x, y, 0] }, L); }
+    else if (r < .79 && R.ring && (b === 'crag' || b === 'wood' || cold)) { if (few(1)) hWildBand(cold ? 'pbear' : 'bear', 1, x, y, 1, { post: [x, y, 0], noRun: 1 }, L); }   // (in the snowy north, the white bear: 66-lands.js)
+    else if (r < .9 && R.ring) { const m = HC.sites.find(s => s.reg === R.id && s.kind === 'camp'); n = few(2 + R.ring); if (m && !hLandOf(m).c && n) hOutlaws(x, y, n, R.ring, L); }
+    else if (R.home && b !== 'ash') prey(r < .8 ? 'hare' : r < .9 ? 'doe' : 'fox', 1);   // (round the hearth, where nothing hunts, there is more of the game)
+  } else if (r < .3 && few(1)) prey(r < .2 ? 'hare' : 'fox', 1);   // (at night only small game here: the dark's own come by the road, a band for so far walked, heard first. 71-danger.js hNightTick)
 }
 // a band of the dead, that comes for whoever carries a light (the night roads: 71-danger.js)
 function hHuskBand(n, x, y, ring, L) {

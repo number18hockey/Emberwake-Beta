@@ -158,7 +158,7 @@ function hSanctList(list, lights, shine, x0, x1, y0, y1) {
       if (sp.glow.length || sp.fire.length || sp.win.length) shine.push([sp, q.x - sp.ax, q.y - sp.h, 0, 1]);
       for (const f of sp.fire) list.push([q.y + .5, 2, () => hFlame(ctx, q.x - sp.ax + f[0], q.y - sp.h + f[1], f[2], .9)]);
     }
-    if (p.k === 'watch' && S.watch) lights.push([p.x, p.y - 64, 80]);
+    if (p.k === 'watch' && S.watch) lights.push([p.x, p.y - 64, 80, 1, BALANCE_CONFIG.gloom.fire.lamp]);
   }
 }
 // what gives light after dark (28-witch.js asks)
@@ -166,9 +166,9 @@ function hSanctLights(lights, x0, x1, y0, y1) {
   const C = HC; if (!C.sanct || !HS) return; const S = HS.sanct;
   for (const p of C.sanct.list) {
     if (p.x < x0 - 120 || p.x > x1 + 120 || p.y < y0 - 140 || p.y > y1 + 140) continue;
-    if (p.k === 'smithy' && S.smithy) lights.push([p.x - 4, p.y - 12, 44]);
+    if (p.k === 'smithy' && S.smithy) lights.push([p.x - 4, p.y - 12, 44, 1, BALANCE_CONFIG.gloom.fire.lamp]);
     else if (p.k === 'runes') lights.push([p.x, p.y - 22, S.runes ? 40 : 30]);
-    else if (p.k === 'camp') lights.push([p.x - 14, p.y, 18]);
+    else if (p.k === 'camp') lights.push([p.x - 14, p.y, 18, 1, BALANCE_CONFIG.gloom.fire.lamp]);
   }
 }
 // on the small map: each place, once it has been near enough to see (8-panels.js asks)

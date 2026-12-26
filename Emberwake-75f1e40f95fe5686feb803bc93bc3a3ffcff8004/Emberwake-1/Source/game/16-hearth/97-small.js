@@ -46,12 +46,12 @@ function hTinyNear(x, y, r) {
   let best = 1, at = null; const see = (u, k) => { const dx = u.x - x, dy = u.y - y, R = r * k; if (abs(dx) >= R || abs(dy) >= R) return; const d = hypot(dx, dy) / R; if (d < best) { best = d; at = [dx, dy]; } };
   for (const u of HU.list) if (!u.dead && !u.gone && !u.fly && !u.hid) see(u, hTinyRuns(u) ? 1.5 : 1);
   for (const f of HS.folk) if (!f.out && !f.in) see(f, .5);
-  for (const a of HANIM.list) if (a.k === 'dog') see(a, .5);
+  for (const a of HANIM.list) if (a.k === 'dog') see(a, .5); if (HSIDE.dog) see(HSIDE.dog, .5);
   return at;
 }
 
 // ---------------- the birds ----------------
-function hTinyWho(x, y) { return fpick(hColdAt(x, y) > .5 ? HTINY_OF.cold : HTINY_OF[hRegAt(x, y).bio] || HTINY_OF.vale); }
+function hTinyWho(x, y) { return hGloom(x, y) > .5 ? 'crow' : fpick(hColdAt(x, y) > .5 ? HTINY_OF.cold : HTINY_OF[hRegAt(x, y).bio] || HTINY_OF.vale); }   // (where the land is dark, crows: 33-gloom.js)
 // a bird on its way down to (x, y), from the air a little way off; or there already
 function hTinyBird(x, y, who, down) {
   const a = frand(TAU), far = frand(90, 150), b = { who: who || hTinyWho(x, y), st: 'in', t: 0, x: x + cos(a) * far, y: y + sin(a) * far * .5, z: frand(34, 52), a: 1, face: cos(a) > 0 ? -1 : 1, vx: 0, vy: 0, vz: 0, ph: floor(frand(60)), hop: 0, hopT: 0, wait: 0, away: null, life: 0, again: 0, x0: x, y0: y };
@@ -143,15 +143,16 @@ function hTinyTick() {
   hTinyWater(A, L, T, vw, vh);
   if (horn && hInTown(u.x - hMid(), u.y)) { const n = B.crows[0] + floor(frand(B.crows[1] - B.crows[0] + 1)), s = S.raid.side < 0 ? -1 : 1; if (S.raid.two) { hTinyCrows(ceil(n / 2), s, L, T, vw, vh); hTinyCrows(floor(n / 2), -s, L, T, vw, vh); } else hTinyCrows(n, s, L, T, vw, vh); }
   // a few more birds, where there is room and nobody about
-  const down = A.b.filter(b => b.st !== 'over').length;
-  if (fair && A.t % B.every === 0 && down < B.birds) for (let i = 0; i < 6; i++) {
+  // (the lighter the land, the more of them: a hedge full of birds about the hearth, a crow or two out in the dark. 33-gloom.js)
+  const down = A.b.filter(b => b.st !== 'over').length, light = 1 - HGLOOM.eye, most = round(B.birds * lerp(.3, 1, light));
+  if (fair && A.t % round(B.every * lerp(1.7, .8, light)) === 0 && down < most) for (let i = 0; i < 6; i++) {
     const x = L + 24 + frand(vw - 48), y = T + 30 + frand(vh - 60); if (!hTinyLand(x, y) || hTinyNear(x, y, B.room)) continue;
-    for (let n = min(B.birds - down, B.flock[0] + floor(frand(B.flock[1] - B.flock[0] + 1))), who = hTinyWho(x, y); n > 0; n--) { const X = x + frand(-14, 14), Y = y + frand(-8, 8); if (hTinyLand(X, Y)) hTinyBird(X, Y, who); }
+    for (let n = min(most - down, B.flock[0] + floor(frand(B.flock[1] - B.flock[0] + 1))), who = hTinyWho(x, y); n > 0; n--) { const X = x + frand(-14, 14), Y = y + frand(-8, 8); if (hTinyLand(X, Y)) hTinyBird(X, Y, who); }
     break;
   }
   A.b = A.b.filter(b => hTinyFly(b, u) && (b.st === 'over' || any(b)));
   // a butterfly: over grass, in the warm, wandering; gone with the light
-  if (fair && A.t % 45 === 7 && A.f.length < B.flies) { const x = L + frand(vw), y = T + frand(vh); if (hTinyMeadow(x, y)) A.f.push({ x, y, vx: frand(-.2, .2), vy: frand(-.12, .12), t: 0, life: frand(600, 1200), c: floor(frand(HTINY_WING.length)), ph: frand(TAU) }); }
+  if (fair && A.t % 45 === 7 && A.f.length < round(B.flies * light)) { const x = L + frand(vw), y = T + frand(vh); if (hTinyMeadow(x, y)) A.f.push({ x, y, vx: frand(-.2, .2), vy: frand(-.12, .12), t: 0, life: frand(600, 1200), c: floor(frand(HTINY_WING.length)), ph: frand(TAU) }); }
   A.f = A.f.filter(m => {
     m.t++; m.vx = clamp(m.vx + frand(-.04, .04), -.34, .34); m.vy = clamp(m.vy + frand(-.03, .03), -.22, .22); if (hTinyMeadow(m.x + m.vx * 20, m.y + m.vy * 20)) { m.x += m.vx; m.y += m.vy; } else { m.vx = -m.vx; m.vy = -m.vy; }
     if (!fair) m.life = min(m.life, m.t + 40); return m.t < m.life && any(m);
@@ -245,6 +246,9 @@ function hTinyDawn(u) {
   const cry = (dur, f, p, at, o) => hCry(Object.assign({ dur, f, p, at, jit: .035, jr: 22, air: 2.5, open: [.9, 1.05], rough: .45, rate: 85, a: .14, r: .4 }, o));
   SFX.cluck = () => { const f = 400 + Math.random() * 90; for (let i = 0; i < 3; i++) cry(.085, f * (1 + i * .05), [[0, .85], [.3, 1.15], [1, .8]], i * .12, { fm: [[900, 3, 1], [1900, 4, .6], [3300, 5, .3]], vol: .03, r: .55 }); };
   SFX.caw = () => { const f = 310 + Math.random() * 40; for (let i = 0; i < 2; i++) cry(.32, f * (1 - i * .06), [[0, .9], [.25, 1.08], [1, .82]], i * .46, { fm: [[1100, 3, 1], [1750, 4, .7], [3000, 5, .3]], air: 5, rough: .75, vol: .03 }); };
+  SFX.cawfar = () => cry(.36, 290 + Math.random() * 40, [[0, .92], [.25, 1.06], [1, .8]], 0, { fm: [[900, 3, 1], [1500, 4, .4]], air: 5, rough: .7, vol: .016 });   // (one, a long way off: 67-nature.js, by day where the land is dark)
+  SFX.owl = () => { const f = 370 + Math.random() * 30, o = { fm: [[400, 6, 1], [800, 7, .14]], air: 1.4, rough: .08, rate: 12, jit: .012, jr: 7, open: [.96, 1], vol: .034, a: .28, r: .5 }; cry(.5, f, [[0, .96], [.35, 1.03], [1, .94]], 0, o); cry(.13, f, [[0, .97], [1, 1]], 1.15, o); cry(.72, f, [[0, 1], [.3, 1.03], [1, .9]], 1.4, o); };   // (one long, one short, one long that dies away)
+  SFX.creak = () => { noise(.55, .05, 210, 300, 15, 'bandpass', 0, .3); noise(.4, .03, 520, 610, 17, 'bandpass', .12, .22); };   // (a tree leaning on another in the wind)
   SFX.cock = () => {   // (three short, one long that falls away at its end)
     const f = 500 + Math.random() * 60, o = { fm: [[1050, 3, 1], [2100, 4, .7], [3400, 5, .35]], vol: .034 };
     cry(.13, f * 1.1, [[0, .9], [.4, 1.05], [1, .95]], 0, o); cry(.1, f * 1.25, [[0, .95], [1, 1.05]], .17, o); cry(.2, f * 1.5, [[0, .92], [.4, 1.04], [1, 1]], .3, o); cry(.75, f * 1.45, [[0, .95], [.15, 1.08], [.6, 1.04], [1, .72]], .54, o);

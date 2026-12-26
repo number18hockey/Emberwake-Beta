@@ -1,6 +1,6 @@
 # A stronghold taken changes the country (game/16-hearth/53-conquest.js; its hooks in 41-castles.js, 7-raids.js,
 # 17-sites.js, 30-bestiary.js, 14-view.js, 45-tiers.js, 8-panels.js and 6-army.js; its numbers in BALANCE_CONFIG.conquest),
-# on one country (seed 50, as castles.py and siege.py have it).
+# on one country (from seed 50 on, as castles.py and siege.py have it: the first that has what is needed here).
 # Checked here: a stockade taken claims its region and nothing more; a fort's smiths teach the forge one metal past its
 # own (arms and the armoury both see it) and send home what its forge held; a castle holds the road on its side of the
 # country; neither a castle nor a fortress teaches a spell (there are none), and the metal stops at the config's most.
@@ -22,7 +22,10 @@ MAKE = """(seed => { SEED = seed; HC.key = null; hCountryMake(); HS.rivals = [];
   const ring = K => HC.regs[HC.sites[K.id].reg].ring * 10 + HC.sites[K.id].lv, by = {}; for (const K of Object.values(HC.castles).sort((a, b) => ring(a) - ring(b))) { const s = HC.sites[K.id]; if (K.wet || K.tier !== K.lay || by[K.tier] !== undefined) continue; by[K.tier] = K.id; } return by; })"""
 seed = 50
 pick = t.js(MAKE + '(%d)' % seed)
-while not all(k in pick for k in TIERS) and seed < 120:
+# (and the third of the wardens lives on the castle's side of the country: with the castle taken there must be somebody left
+# on the held road, to go round by the other. In the square country's seed 50 the last of them lives on the open side)
+LEFT = "(p => { const c = HC.sites[p.castle], q = HS.rivals.map(r => HC.sites[r.site]).filter(s => s.id !== p.castle && s.id !== p.fortress); return q.some(s => hSideOf(s) === hSideOf(c)); })"
+while not (all(k in pick for k in TIERS) and t.js(LEFT + '(%s)' % json.dumps(pick))) and seed < 120:
     seed += 1; pick = t.js(MAKE + '(%d)' % seed)
 t.step(4)
 print('country', seed, pick, flush=True)

@@ -132,6 +132,7 @@ function hVilProps() {
   // (the green and the market place are kept clear of buildings for good; a garden tree, a fence or a signpost that a
   // building has been put down over is not there: 47-freeform.js)
   const mid = hMid(), P = [], f = S.fire, put = (k, lv, seed, x, y, o) => { if ((k === 'tree' || k === 'fence' || k === 'signpost') && hUnderLot(x, y)) return; P.push(Object.assign({ k, lv, seed, x: round(x), y }, o || {})); };
+  if (f === 1) { put('logseat', 1, 1, mid - 50, 154); put('logseat', 0, 2, mid + 50, 154); }   // (two logs drawn up to a first fire, till there are benches: 56-fireside.js)
   if (f >= 2) { put('bench', 0, 1, mid - 52, 151, { seats: [-4, 4] }); put('bench', 0, 2, mid + 52, 151, { seats: [-4, 4] }); put('cookfire', 1, 3, mid - 72, 217, { fire: 1 }); }
   if (f >= 2 && hRealmOn()) put('board', 0, 4, mid + 72, 216, { board: 1 });
   if (f >= 2) put('belfry', 0, 7, mid + 74, 140, { bell: 1 });   // (the alarm bell, on the green beside the keep: 43-defence.js)
@@ -486,10 +487,11 @@ Object.assign(HDRAW, {
     o.door = 9;
   }
 });
-// where the idle go late in the day: the benches by the fire (sitting), and a ring before it (standing to warm their hands)
+// where the idle go late in the day: a seat by the fire, on a log or a bench, and then a ring before it, sat on the ground
+// (standing at its two ends, to warm their hands). [x, y, act, whether it is a seat]: 56-fireside.js
 function hVilSpots() {
   const mid = hMid(), P = [];
-  if (HS.fire >= 2) for (const sg of [-1, 1]) for (const d of [-4, 4]) P.push([mid + sg * 52 + d, 152, 'sit', 1]);
-  for (let k = 0; k < 9; k++) { const a = PI * (.12 + .76 * k / 8); P.push([round(mid + cos(a) * 40), round(167 + sin(a) * 9), 'warm', 0]); }
+  if (HS.fire >= 1) for (const sg of [-1, 1]) for (const d of [-4, 4]) P.push(HS.fire >= 2 ? [mid + sg * 52 + d, 152, 'sit', 1] : [mid + sg * 50 + d, 155, 'sit', 1]);
+  for (const k of [8, 1, 0, 6, 3, 5, 2, 7, 4]) { const a = PI * (.12 + .76 * k / 8); P.push([round(mid + cos(a) * 40), round(167 + sin(a) * 9), k % 8 ? 'rest' : 'warm', 0]); }   // (the ends first, the middle last: nobody stands between you and the fire)
   return P;
 }

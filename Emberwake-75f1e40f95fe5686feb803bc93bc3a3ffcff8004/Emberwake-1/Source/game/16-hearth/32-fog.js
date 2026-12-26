@@ -4,7 +4,7 @@
 //  draught in you, or a hawk at your shoulder), from your soldiers, from the top of a watchtower, and from a region
 //  your scouts have put on the map; and once drawn back it stays back. The home vale is known from the first.
 //    HFOG.bits    one byte to each 64-pixel square of the country: 1, seen        hFogReveal  draw it back from a circle
-//    hFogSave     the squares, packed into a few hundred letters (HS.witch.fog)   hFogDraw    the fog over the view
+//    hFogSave     the squares, packed a bit to each into letters (HS.witch.fog)   hFogDraw    the fog over the view
 //    hFogMini     the same over the corner map (gone, once the council knows      hFogRegion  a whole region, seen
 //                 cartography: the map is drawn, though the ground is not seen)
 // ============================================================
@@ -19,6 +19,9 @@ function hFogInit() {
 function hFogBegin() {
   const C = HC, W = HS && HS.witch; if (!C.k || !W) return; hFogInit();
   const ok = hFogLoad(W.fog); for (const R of C.regs) if (R.home || (!ok && HS.seen[R.id])) hFogRegion(R);
+  // (and all the ground the street may come to stand on: at its longest it runs out past the sides of its own region)
+  const F = HFOG, s = F.cell, at = (v, a, n) => clamp(floor((v - a) / s), 0, n - 1);
+  for (let j = at(HPLAN.top, C.y0, F.ch); j <= at(HPLAN.bot, C.y0, F.ch); j++) for (let i = at(hMid() - HPLAN.half - 60, C.x0, F.cw); i <= at(hMid() + HPLAN.half + 60, C.x0, F.cw); i++) F.bits[j * F.cw + i] = 1;
 }
 function hFogLoad(s) {
   const F = HFOG, n = F.cw * F.ch, nb = ceil(n / 8); if (typeof s !== 'string' || !s || !/^[A-Za-z0-9+/]+=*$/.test(s)) return false;
@@ -55,11 +58,11 @@ function hFogTick() {
 }
 // the fog's picture: a pixel for each square, softened at its edges, and laid over the world smoothed out
 function hFogPaint(col) {
-  const F = HFOG, w = F.cw, h = F.ch, img = F.g.createImageData(w, h), a = img.data, B = F.bits;
+  const F = HFOG, w = F.cw, h = F.ch, img = F.g.createImageData(w, h), a = img.data, B = F.bits, D = HGLOOM.key === HC.key && HGLOOM.v, dk = BALANCE_CONFIG.gloom.fog;   // (over dark land the mist of the day is darker too: 33-gloom.js, the same squares)
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     let s = 0, n = 0;
     for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const X = i + x, Y = j + y, k = (x ? 1 : 2) * (y ? 1 : 2); n += k; if (X < 0 || Y < 0 || X >= w || Y >= h || !B[Y * w + X]) s += k; }
-    const f = s / n, v = f * f * (3 - 2 * f), o = (j * w + i) * 4; a[o] = col[0]; a[o + 1] = col[1]; a[o + 2] = col[2]; a[o + 3] = round(v * 228);
+    const f = s / n, v = f * f * (3 - 2 * f), o = (j * w + i) * 4, q = D ? 1 - D[j * w + i] * dk : 1; a[o] = col[0] * q; a[o + 1] = col[1] * q; a[o + 2] = col[2] * q; a[o + 3] = round(v * 228);
   }
   F.g.putImageData(img, 0, 0); F.dirty = false;
 }

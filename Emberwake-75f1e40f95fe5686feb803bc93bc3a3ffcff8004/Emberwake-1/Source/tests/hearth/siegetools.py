@@ -1,6 +1,6 @@
 # The siege toolkit (brief 4.7: game/16-hearth/86-siege-tools.js; its hooks in 41-castles.js, 51-siege.js, 17-sites.js,
 # 8-panels.js, 15-warden.js and 1-hearth.js; its numbers in BALANCE_CONFIG.siege.ram, .ladder, .sally, .mend and .pot),
-# on one country (seed 50, as castles.py and siege.py have it: its outlaws' fort).
+# on one country (from seed 50 on, as castles.py and siege.py have it: the first whose outlaws' fort is of the wary kind).
 # Checked here, by clicks and keys where a person would click or press: the saw pit's card has a SIEGE face that builds a
 # ram (paid for, one at a time) and makes ladders (three carried at most); fire pots are made at the bloomery, and the
 # game names it on the saw pit's card, the forge's and when you have none; E at the ram takes it along or leaves it, it
@@ -148,9 +148,18 @@ t.check('an old save, from before rams and ladders, loads with none of either', 
 t.js("HS.gear.lad = 0; 0")
 
 # ---------------- the fort ----------------
-pick = t.js(MAKE + '(50)'); t.step(4)
+# (of the wary kind, who come out of their broken gate at whoever broke it, as seed 50's did in the wide country; in the
+# square one seed 50's are sly. The bold and the sly keep their bows behind the gate, and the scripted warden below, who
+# goes in at them, seldom lives through that: 4 of 36 sieges, and 1 of 24 in the game as it was before the country was
+# square, where it took a wary fort in 18 of 20 and in 6 of 8)
+WARY = "(id => [1, 3].includes(HC.sites[id].seed % 4))"   # (their temper: 41-castles.js hCastleSquad)
+seed = 50
+pick = t.js(MAKE + '(%d)' % seed)
+while not ('fort' in pick and t.js(WARY + '(%d)' % pick['fort'])) and seed < 120:
+    seed += 1; pick = t.js(MAKE + '(%d)' % seed)
+t.step(4)
 FID = pick.get('fort')
-t.check('the country has an outlaws\' fort (seed 50)', FID is not None, pick)
+t.check('a country with an outlaws\' fort of the wary kind (seed %d)' % seed, FID is not None and seed < 120, pick)
 t.js(BOT); t.js(SBOT)
 GEO = t.js("""(id => { const K = HC.castles[id]; return { gx: K.gate.x, yS: K.yS, yN: K.yN, x0: K.x0, x1: K.x1, x: K.x, ghp: K.ghp, timber: !!HCT[K.tier].timber,
   towers: K.towers.map(q => [q.nm, Math.round(q.x), Math.round(q.y), !!q.bow]), gb: [K.gb.x0, K.gb.x1, K.gb.y0, K.gb.y1] }; })(%d)""" % FID)

@@ -345,6 +345,7 @@ const HDRAW = {
       K.line(cx - 7, by - 4, cx + 4, by - 9, HPAL.wood[lv ? 2 : 0], 2); K.line(cx + 6, by - 4, cx - 4, by - 9, HPAL.wood[lv ? 3 : 1], 2); K.line(cx - 2, by - 3, cx + 2, by - 10, HPAL.wood[lv ? 2 : 1], 2);
       if (lv) { px(cx - 1, by - 6, '#ff7a2a'); px(cx + 1, by - 5, '#ffb347'); px(cx - 3, by - 5, '#e2542b'); o.fire.push([cx, by - 6, lv >= 2 ? 7 : 5]); o.glow.push([cx, by - 8, lv >= 2 ? 46 : 34, 'fire']); }
       ring(false);
+      if (lv === 1) { const kx = cx + 8, I = HPAL.iron; rc(kx, by - 8, 7, 5, I[1]); rc(kx, by - 8, 7, 1, I[3]); px(kx + 1, by - 7, I[4]); px(kx + 1, by - 6, I[3]); rc(kx + 1, by - 9, 5, 1, I[2]); px(kx + 3, by - 10, I[4]); px(kx + 7, by - 7, I[2]); px(kx + 8, by - 8, I[3]); px(kx - 1, by - 9, I[2]); px(kx, by - 11, I[2]); rc(kx + 1, by - 12, 5, 1, I[2]); px(kx + 6, by - 11, I[2]); rc(kx, by - 3, 7, 1, S[1]); }   // (a kettle, stood on the stones at its edge: 56-fireside.js)
       if (lv >= 2) { K.line(cx - 13, by - 1, cx - 1, by - 20, HPAL.wood[3]); K.line(cx + 13, by - 1, cx + 1, by - 20, HPAL.wood[2]); rc(cx - 2, by - 21, 5, 2, HPAL.wood[4]); rc(cx, by - 19, 1, 6, HPAL.iron[3]); rc(cx - 3, by - 13, 7, 4, HPAL.iron[1]); rc(cx - 3, by - 13, 7, 1, HPAL.iron[3]); px(cx - 3, by - 12, HPAL.iron[4]); }
     }
     o.door = cx;

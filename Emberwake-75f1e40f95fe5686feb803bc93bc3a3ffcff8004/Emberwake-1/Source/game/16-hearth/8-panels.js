@@ -334,7 +334,7 @@ function hMiniAt(P, wx, wy, x, y, w, h) {
 function hMiniDraw(c, x, y, w, h) {
   TOWN.miniM = [];
   const C = HC, S = HS, u = HU.cmd, m = hCountryMap(), sx = clamp(round((u.x - C.x0) / 16 - w / 2), 0, C.tw - w), sy = clamp(round((u.y - C.y0) / 16 - h / 2), 0, C.th - h), b = (G.time >> 3) & 1;
-  c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.drawImage(m, sx, sy, w, h, x, y, w, h);
+  c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.drawImage(m, sx, sy, w, h, x, y, w, h); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); hGloomMap(c, x - sx, y - sy, 1, true); c.restore();   // (the darker the land, the darker it is drawn: 33-gloom.js)
   const P = (wx, wy) => [round(x + (wx - C.x0) / 16 - sx), round(y + (wy - C.y0) / 16 - sy)], inb = p => p[0] > x && p[0] < x + w - 2 && p[1] > y && p[1] < y + h - 2;
   const dot = (p, col, n = 3) => { if (!inb(p)) return; c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, n, n); c.fillStyle = col; c.fillRect(p[0] - 1 + (n > 2 ? 1 : 0), p[1] - 1 + (n > 2 ? 1 : 0), n > 2 ? n - 2 : n, n > 2 ? n - 2 : n); };
   // ground not yet walked lies in the dark
@@ -406,7 +406,7 @@ function hAskDraw(c, box) {
   // Nothing ticks while a question holds the day, so it is put aside here, as the question takes the screen, and not by
   // the next tick of the messages (68-messages.js hMsgTick), which would come only after the answer)
   { const B = G.banner; if (B && B.t > 0 && !B.now) B.t = -BALANCE_CONFIG.msg.gap - 1; }
-  const { w, rows, bl, cw, cl, cn, nl, h, x, y } = hAskLay(VS.uw, VS.uh); c.globalAlpha = clamp(A.t / 12, 0, 1); hGroundTake(x, y - 6, w, h + 20);   // (its ground: the lesser things under it give way, hGivesWay)
+  const { w, rows, bl, cw, cl, cn, nl, h, x, y } = hAskLay(VS.uw, VS.uh); c.globalAlpha = clamp(A.t / 12, 0, 1); hGroundTake(x - 2, y - 6, w + 4, h + 20);   // (its ground: the lesser things under it give way, hGivesWay. The 2 at each side: a friend's plate, wider than the map over it, gives way to one that reaches over it by a hair too)
   hPlate(c, x, y, w, h, 'panel', A.col); box(x, y, w, h); hPlaque(c, x + w / 2, y - 5, A.title, { col: '#fff1c8' }); rows.forEach((l, i) => drawText(c, l[0], x + 10, y + 13 + i * 9, l[1]));
   if (A.cols) { const cy = y + 13 + rows.length * 9 + 4; c.fillStyle = 'rgba(233,220,192,.12)'; c.fillRect(x + 12 + cw, cy, 1, cn * 9 + 28);
     A.cols.forEach((q, j) => { const cx = x + 10 + j * (cw + 6); drawText(c, q.title, cx, cy, q.col); cl[j].forEach((l, i) => drawText(c, l, cx, cy + 11 + i * 9, HUI.paper));
@@ -546,15 +546,17 @@ function drawTownHud(c) {
   if (open) { TOWN.overUi = true; return; }   // (a panel stands open over all this: the rest waits, and the panel shows the tip)
   // right: the map of what lies around, in its frame (a press on it: the map), unless it has been put away; by it the
   // settings and the manual. On a phone, the ways to see more under them
-  const big = uw > 330, mw = big ? 104 : 70, mx = uw - mw - HUD_M - 2, my = bh + HUD_M + 2, mapOn = hMapOn();
+  // (the map is square. At a desk its column is as wide as it is; on a phone as wide as the buttons under it need, the map
+  // at its right. mh: the map's side)
+  const big = uw > 330, side = big ? clamp(uh - bh - (uw < 437 ? 190 : 167), 44, 84) : 60, mw = mob ? (big ? 104 : 70) : side, mx = uw - mw - HUD_M - 2, my = bh + HUD_M + 2, mapOn = hMapOn();
   const lx = mob ? max(HUD_M, touchBarRight() + 4) : HUD_M, dockL = lx + HUD_COLW + HUD_GAP;   // (on a touch screen the pills stand down the left edge: the column on the left starts after them. dockL: where that column's own plates end, which a phone's dock in one row keeps clear of: 35-ledger.js)
-  let mh = big ? 64 : 44; if (mob && mapOn) { const over = hDockPhoneOver(mx - 2, my + mh + 26, mw + 4, dockL); if (over > 0 && over <= 24) mh -= over; }   // (26: the row of three under the map, 63-calm.js. On a very low phone the map is that much lower, so that the row under it ends over the thumb's buttons: 35-ledger.js)
-  // (at a desk, in a low window under a top bar of three lines, the map gives up what the bar's third line took, down to
-  // 44: its foot then stands where it does under a bar of two, and a building's card opened under it still steps aside
-  // of the buttons there and lies across nothing: hCardRect. 167: the tallest card, its plaque, and the margins)
-  else if (!mob && big) mh = clamp(uh - bh - 167, 44, 64);
+  let mh = mob ? (big ? 64 : 52) : side; if (mob && mapOn) { const over = hDockPhoneOver(mx - 2, my + mh + 26, mw + 4, dockL); if (over > 0 && over <= 24) mh -= over; }   // (26: the row of three under the map, 63-calm.js. On a very low phone the map is that much lower, so that the row under it ends over the thumb's buttons: 35-ledger.js)
+  // (at a desk, in a low window, the map gives up what a building's card opened under it needs, down to 44: the card then
+  // steps aside of the buttons there and lies across nothing: hCardRect. 167: the tallest card, its plaque, and the margins.
+  // 190: and those buttons, in a window too narrow for the card to stand beside them)
+  const mq = mx + mw - mh;
   const r0 = TOWN.hudR.length;   // (the map's column begins here: what a banner, a card or a question keeps clear of, TOWN.off below)
-  if (mapOn) { hPlate(c, mx - 2, my - 2, mw + 4, mh + 4, 'hud'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hMapToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh); }
+  if (mapOn) { hPlate(c, mq - 2, my - 2, mh + 4, mh + 4, 'hud'); box(mq - 3, my - 3, mh + 6, mh + 6); hit(mq, my, mh, mh, hMapToggle, false, 'btn:minimap'); hMiniDraw(c, mq, my, mh, mh); }
   const cy = hCalmCorner(c, mx, my, mw, mh, mapOn, box), dockB = mob ? hDockPhone(c, mx - 2, cy, mw + 4, box, dockL) : 0, rx = TOWN.hudR.slice(r0).reduce((m, r) => min(m, r[0]), mx - 3); TOWN.colRN = TOWN.hudR.slice(r0);   // (rx: where that column begins across. A phone's dock may be wider than the map)
   // left: (on a phone, yourself first: your wounds, the squads) and the task at hand, with QUEST POPUPS on
   const gw = min(184, uw - mw - 18 - lx, max(HUD_COLW, rx - HUD_GAP - lx));   // (how wide the wider things of this column are: word of a thing done, the fire's words, the lesser things. No wider than up to a phone's dock where that stands out to the left of the map)

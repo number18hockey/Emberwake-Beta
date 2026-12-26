@@ -40,7 +40,7 @@ bad, errs = 0, []
 
 NOROOM = "(() => { const key = hRoomKey(); for (const k in HB) HFH.room[k] = { key, t: TOWN.t, n: 0, spots: [], fix: 'the land is full: raise the fire, or light a border brazier, or take something down', why: { close: 9 }, tried: 9 }; return Object.keys(HFH.room).length; })()"
 
-# the war table's map: a land whose name can be read in its square (whole; or its two words one over the other; or one long
+# the war table's map, unless its squares are under 31 wide: a land whose name can be read in its square (whole; or its two words one over the other; or one long
 # word broken at its join, 'Bracken-' over 'mere', or 'Bracken' over 'mere' where the mark is what will not fit) is named on it. (Names too long for their squares were squeezed to six
 # tenths of their size; the squeeze now stops where letters can still be read, and this asks that the names did not just go.
 # And outlined letters drawn smaller soon run together: a name that can stand at its full size on two lines is not drawn
@@ -48,8 +48,8 @@ NOROOM = "(() => { const key = hRoomKey(); for (const k in HB) HFH.room[k] = { k
 NAMES = """(() => { const h = HITS.find(q => q.tag === 'btn:board'); if (!h) return []; const said = new Map(); for (const t of __T.T) said.set(t.s, (said.get(t.s) || []).concat(t.q[3] / 7)); const rf = HS.endg && HS.endg.rift, lo = BALANCE_CONFIG.readable.shrink, rw = h.w / HREG.cols, rh = h.h / HREG.rows, out = [];
   for (const R of HC.regs) { if (!HS.seen[R.id] && !(rf && rf.reg === R.id)) continue; const x = Math.round(h.x + R.i * rw), y = Math.round(h.y + R.j * rh), w = Math.round(h.x + (R.i + 1) * rw) - x, hh = Math.round(h.y + (R.j + 1) * rh) - y;
     const i = R.name.lastIndexOf(' '), J = typeof hRegSplit === 'function' ? hRegSplit(R.name) : null, F = [[R.name]].concat(i > 0 ? [[R.name.slice(0, i), R.name.slice(i + 1)]] : [], J ? [J, [J[0].slice(0, -1), J[1]]] : []);
-    const on = F.find(L => L.every(l => said.has(l))), k = on ? Math.max(...said.get(on[0]).filter(a => on.every(l => said.get(l).some(b => Math.abs(a - b) < .002))), 0) : 1;   // (the form that is on the map, and how large: its lines are drawn at one size)
-    if (w > 30 && F.some(L => (L.length < 2 || hh >= 24) && (w - 2) / Math.max(...L.map(l => textW(l))) >= lo) && !on) out.push(['a land with no name on the map', R.name, 'its square is ' + w + ' by ' + hh]);
+    const at = L => Math.max(0, ...(said.get(L[0]) || []).filter(a => L.every(l => (said.get(l) || []).some(b => Math.abs(a - b) < .002)))), on = F.find(L => at(L) > 0), k = on ? at(on) : 1;   // (the form that is on the map, and how large: its lines are drawn at one size. Lines of two sizes are two other lands': Hob- of Hobfen and down of Crowdown are not Hobdown)
+    if (rw >= 31 && F.some(L => (L.length < 2 || hh >= 24) && (w - 2) / Math.max(...L.map(l => textW(l))) >= lo) && !on) out.push(['a land with no name on the map', R.name, 'its square is ' + w + ' by ' + hh]);
     if (on && hh >= 24 && k < BALANCE_CONFIG.readable.mapName - .005 && F.some(L => L.length > 1 && Math.max(...L.map(l => textW(l))) <= w - 2)) out.push(["a land's name drawn smaller, that could stand whole on two lines", on.join(' / '), String(Math.round(k * 100) / 100)]); }
   return out; })()"""
 

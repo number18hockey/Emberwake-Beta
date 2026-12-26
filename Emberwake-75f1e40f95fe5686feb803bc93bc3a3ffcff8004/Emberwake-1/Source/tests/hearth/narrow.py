@@ -117,8 +117,9 @@ def town(size, phone):
     t = Town(size=size, phone=phone, quests=True); t.bad += bad; t.errs[:0] = errs
     t.js(GROWN); t.wake(); t.js("HU.cmd.x = HU.cmd.px = hMid(); HU.cmd.y = HU.cmd.py = HPLAN.fire + 40; 0"); t.step(40); t.js(TIDY); t.js(QUIET)
     # (the deeds a grown town has done already are counted now, and nothing said: told one by one as the game finds them,
-    # word of them came up in whatever moment was being looked at, on some runs and not on others)
-    t.js("HEC.quiet = 1; hDeedsTick(); HUI.toasts.length = 0; HMSG.toastOn = 0; 0")
+    # word of them came up in whatever moment was being looked at, on some runs and not on others. And so is what the town is
+    # called by now: HEARTHHOLD IS A HAMLET, in big words, held back whatever was looked at a second or two in)
+    t.js("HEC.quiet = 1; hDeedsTick(); HTIER_RT.quiet = 1; hTierTick(); HUI.toasts.length = 0; HMSG.toastOn = 0; 0")
     return t
 
 
@@ -329,12 +330,13 @@ def way():
     # a card steps aside from the buttons under the map; in the ordinary window it stands where it always stood
     t.resize(900, 520); t.step(3); o = moment(t, MOMENTS["the barracks' card"]); x = t.js(CARDX); mid = t.js("Math.round((VS.uw - 368) / 2)")
     t.check("900x520: the barracks' card stands aside from the buttons under the map, on nothing", not o and x < mid, [x, mid] + o[:3])
-    pushed(t, '900x520', 'is on nothing')
+    # (the map, a square, leaves the middle wider than it was: in a window 900 wide there is room for the task and the word both)
+    t.resize(800, 520); t.step(3); pushed(t, '800x520', 'is on nothing')
     # lower still there is no room for word of a thing done even with the task out: it waits, and is told when the count
     # and the bar have gone
-    t.resize(900, 420); t.step(3); o = moment(t, MOMENTS['a raid and a boss, and word of a thing done']); q1 = [t.js(TOLD), t.js("HUI.toasts.length")]
-    t.js("HS.raid = null; HWITCH.boss = null; 0"); t.step(2); t.step(3); t.look(); o2 = t.js("__tidyOver()"); q2 = t.js(TOLD)
-    t.check('900x420: with a raid and a boss up there is no room at all for word of a thing done: it waits, nothing lies on anything, and it is told when they have gone', not o and q1 == [0, 1] and q2 == 1 and not o2, [q1, q2] + o[:3] + o2[:3])
+    t.resize(760, 420); t.step(3); o = moment(t, MOMENTS['a raid and a boss, and word of a thing done']); q1 = [t.js(TOLD), t.js("HUI.toasts.length")]
+    t.js("HS.raid = null; HWITCH.boss = null; 0"); t.step(2); t.look(); t.step(3); t.look(); o2 = t.js("__tidyOver()"); q2 = t.js(TOLD)   # (two frames: what has room is known from the one before)
+    t.check('760x420: with a raid and a boss up there is no room at all for word of a thing done: it waits, nothing lies on anything, and it is told when they have gone', not o and q1 == [0, 1] and q2 == 1 and not o2, [q1, q2] + o[:3] + o2[:3])
     t.resize(1280, 720); t.step(3); o = moment(t, MOMENTS["the barracks' card"]); x = t.js(CARDX)
     t.check("1280x720: the barracks' card stands where it always stood (222 across), on nothing", not o and x == 222, [x] + o[:3])
     # friends in the town: their plates and the code wait for the big words where those have no other place, and are back

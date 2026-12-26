@@ -36,7 +36,8 @@ function hBoardTabs(c) {
 }
 
 // ---------------- moving about it ----------------
-const hMapK = () => { const Z = HMAPC().zoom; return Z[clamp(HMAP.z, 0, Z.length - 1)]; };
+// (how large a tile is drawn at a scale. The furthest shows the whole country, as large as goes in the view)
+const hMapK = (z = HMAP.z) => { const Z = HMAPC().zoom, q = clamp(z, 0, Z.length - 1), V = HMAP.view; return q || !V || !HC.tw ? Z[q] : min(V[2] / HC.tw, V[3] / HC.th); };
 // (the middle kept so the country fills the view where it can, and stands in the middle of it where it cannot)
 function hMapClamp(w, h, k) {
   const C = HC, M = HMAP, hw = w / 2 * 16 / k, hv = h / 2 * 16 / k, W = C.tw * 16, H = C.th * 16;
@@ -45,7 +46,7 @@ function hMapClamp(w, h, k) {
 // nearer (d 1) or further (d -1); about a point of the view, which stays where it is under the pointer
 function hMapZoom(d, ax, ay) {
   const M = HMAP, Z = HMAPC().zoom, z0 = clamp(M.z, 0, Z.length - 1), z = clamp(z0 + d, 0, Z.length - 1); if (z === z0) return false;
-  const V = M.view; if (V && ax !== undefined) { const mx = V[0] + V[2] / 2, my = V[1] + V[3] / 2, wx = M.cx + (ax - mx) * 16 / Z[z0], wy = M.cy + (ay - my) * 16 / Z[z0]; M.cx = wx - (ax - mx) * 16 / Z[z]; M.cy = wy - (ay - my) * 16 / Z[z]; }
+  const V = M.view; if (V && ax !== undefined) { const mx = V[0] + V[2] / 2, my = V[1] + V[3] / 2, k0 = hMapK(z0), k1 = hMapK(z), wx = M.cx + (ax - mx) * 16 / k0, wy = M.cy + (ay - my) * 16 / k0; M.cx = wx - (ax - mx) * 16 / k1; M.cy = wy - (ay - my) * 16 / k1; }
   M.z = z; sfx('ui'); return true;
 }
 const hMapLook = (x, y) => { HMAP.cx = x; HMAP.cy = y; HMAP.drag = null; sfx('ui'); };
@@ -111,7 +112,8 @@ const hBoxOver = (B, x, y, w, h) => B.reduce((a, q) => a + max(0, min(x + w, q[0
 
 // ---------------- the map page ----------------
 function hMapPage(c, uw, uh) {
-  const small = uw < 600 || uh < 320, side = small ? 0 : min(176, round(uw * .3)), x = 8, y = 19, w = uw - 16 - (side ? side + 6 : 0), h = uh - y - 8;
+  // (beside the column of what the marks are, a square country has a square view, the two of them in the middle of the page)
+  const small = uw < 600 || uh < 320, side = small ? 0 : min(176, round(uw * .3)), y = 19, h = uh - y - 8, w0 = uw - 16 - (side ? side + 6 : 0), w = side && HC.tw <= HC.th * 1.3 ? min(w0, h) : w0, x = 8 + ((w0 - w) >> 1);
   HMAP.keep = small ? [[x + w - 70, (mobileDevice ? y + h - 17 : y + 4) - 2, 68, 17]] : [];   // (where its own buttons will stand: no name is written there)
   hMapView(c, x, y, w, h);
   if (side) hMapSide(c, x + w + 6, y, side, h);
@@ -126,7 +128,7 @@ function hMapZoomBtns(c, x, y) {
 }
 // the map itself, in the box x, y, w, h. Each thing drawn is kept in HMAP.marks: where it is, what it is called, its tip
 function hMapView(c, vx, vy, w, h) {
-  const C = HC, S = HS, W = S.witch, M = HMAP, k = hMapK(), b = (G.time >> 3) & 1, u = HU.cmd, mob = mobileDevice;
+  const C = HC, S = HS, W = S.witch, M = HMAP; M.view = [vx, vy, w, h, 1]; const k = hMapK(), b = (G.time >> 3) & 1, u = HU.cmd, mob = mobileDevice;
   if (M.drag) { if (mouse.held && !mob) { M.cx = M.drag[2] - (mouse.ux - M.drag[0]) * 16 / k; M.cy = M.drag[3] - (mouse.uy - M.drag[1]) * 16 / k; } else M.drag = null; }   // (a drag looks about)
   hMapClamp(w, h, k);
   const ox = vx + w / 2 - (M.cx - C.x0) / 16 * k, oy = vy + h / 2 - (M.cy - C.y0) / 16 * k, P = (wx, wy) => [round(ox + (wx - C.x0) / 16 * k), round(oy + (wy - C.y0) / 16 * k)];
@@ -134,6 +136,7 @@ function hMapView(c, vx, vy, w, h) {
   M.view = [vx, vy, w, h, k]; M.marks = marks;
   c.fillStyle = INK; c.fillRect(vx - 1, vy - 1, w + 2, h + 2); c.save(); c.beginPath(); c.rect(vx, vy, w, h); c.clip(); c.fillStyle = '#0d0a14'; c.fillRect(vx, vy, w, h);
   { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(hCountryMap(), round(ox), round(oy), round(C.tw * k), round(C.th * k)); c.imageSmoothingEnabled = sm; }
+  hGloomMap(c, round(ox), round(oy), k);   // (the darker the land, the darker it is drawn: 33-gloom.js)
   // the rivers and the roads drawn over the land, so that they read at any scale (the fog dims them where nobody has been)
   { const line = (pts, col, lw) => { c.beginPath(); pts.forEach((q, i) => { const X = ox + (q[0] - C.x0) / 16 * k, Y = oy + (q[1] - C.y0) / 16 * k; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); };
     c.lineJoin = 'round'; c.lineCap = 'round'; for (const pts of C.rivers || []) line(pts, 'rgba(110,178,226,.8)', max(1, k * 1.6)); for (const r of C.roads || []) line(r.pts, 'rgba(232,206,150,.75)', max(1, k * (r.hw >= 10 ? 1.1 : .7)));
@@ -141,7 +144,7 @@ function hMapView(c, vx, vy, w, h) {
     if (k >= 2 && C.trails && C.trails.length) { c.setLineDash([max(2, k), max(2, k)]); for (const t of C.trails) line(t.pts, 'rgba(244,226,178,.8)', max(1, k * .45)); c.setLineDash([]); }
     M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, trails: k >= 2 ? (C.trails || []).length : 0, k }; }
   // the regions' bounds, faint; the fog over what nobody of yours has seen (thinner once the council knows cartography)
-  for (const R of C.regs) { const a = P(R.x, R.y); c.fillStyle = 'rgba(255,255,255,.07)'; if (R.i) c.fillRect(a[0], vy, 1, h); if (R.j) c.fillRect(vx, a[1], w, 1); }
+  for (const R of C.regs) { const a = P(R.x, R.y); c.fillStyle = 'rgba(255,255,255,.2)'; if (R.i && !R.j) c.fillRect(a[0], vy, 1, h); if (R.j && !R.i) c.fillRect(vx, a[1], w, 1); }
   if (hFogOn()) { hFogFresh(); const F = HFOG, q = F.cell / 16 * k; c.globalAlpha = hTech('maps') ? .45 : .92; c.drawImage(F.cv, round(ox), round(oy), round(F.cw * q), round(F.ch * q)); c.globalAlpha = 1; }
   else for (const R of C.regs) if (!S.seen[R.id]) { const a = P(R.x, R.y), z = P(R.x + HREG.w, R.y + HREG.h); c.fillStyle = 'rgba(14,11,20,.74)'; c.fillRect(a[0], a[1], z[0] - a[0], z[1] - a[1]); }
   // the places known: the country's own (where scouts or you have been), the old places found, those about the hearth

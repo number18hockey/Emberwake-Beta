@@ -63,7 +63,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 </div>
 <input id="mobileTextInput" type="text" aria-label="Game text input" autocomplete="off" autocapitalize="off" spellcheck="false">
 <script>
-const GAME_VERSION = '2026.12.25';
+const GAME_VERSION = '2026.12.26';
 // ============================================================
 //  BALANCE_CONFIG: the numbers the game is tuned by, kept in one place, first of everything, so that how big, how far
 //  and how fast are changed here and nowhere else. Plain numbers only: nothing here calls anything.
@@ -74,31 +74,42 @@ const BALANCE_CONFIG = {
   // ---- the country about the town (16-hearth/10-country.js, 31-wild-places.js, 41-castles.js) ----
   world: {
     // how many regions across and deep the country is, by its version: a world keeps the version it was begun with (1,
-    // five by three, for every world begun before the country grew; 2, seven by five, for every world begun since). The
-    // town stands in the middle region; each ring of regions about it is wilder than the one inside it
-    grids: { 1: [5, 3], 2: [7, 5] },
-    now: 2,
+    // five by three, for every world begun before the country grew; 2, seven by five, for those begun before it was made
+    // square; 3, seven by seven, for every world begun since). Then how big one region is, across and down, where it is not
+    // 1536 by 1024. The town stands in the middle region; each ring of regions about it is wilder than the one inside it
+    grids: { 1: [5, 3], 2: [7, 5], 3: [7, 7, 1280, 1280] },
+    now: 3,
+    // how far about its middle a region's crossroads may lie, across and down. (In the square country the two regions on
+    // the town's own road have theirs only further out, so that nobody's gate stands nearer the fire than it used to)
+    wander: { 1: [420, 300], 2: [420, 300], 3: [320, 320] },
     // the lands of each ring (in the order they are shuffled from): ring 1, ring 2 and, in a country with one, ring 3,
     // the far borderlands. The first worlds' are kept exactly, so that they are made as they always were
     lands: {
       1: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'], ['ash', 'crag', 'moor', 'ash', 'wood', 'fen']],
       2: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'],
           ['ash', 'crag', 'moor', 'wood', 'fen', 'crag', 'moor', 'wood', 'fen', 'wood', 'moor', 'crag', 'ash', 'fen', 'wood', 'moor'],
-          ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood']]
+          ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood']],
+      3: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'],
+          ['ash', 'crag', 'moor', 'wood', 'fen', 'crag', 'moor', 'wood', 'fen', 'wood', 'moor', 'crag', 'ash', 'fen', 'wood', 'moor'],
+          ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood', 'ash', 'crag', 'fen', 'wood', 'ash', 'crag', 'fen', 'moor', 'ash', 'wood', 'crag', 'ash', 'fen', 'crag']]
     },
     // in a country of the second kind: a third river; ridges of rock along the high ground (how many in each region of
     // crag, and of moor or ash past the first ring; how high its spine stands, rock being 1.5, and how wide), and glades in the woods
     // (how many in each region of wood, how wide, and one in so many with a pool in it)
     rivers: 3,
+    // where the rivers run, on one side of the town and the other in turn: how far out at least, how much further at most,
+    // and how wide each swings
+    riverAt: { 2: [[1260, 340, 150], [2380, 480, 190], [3900, 500, 210]], 3: [[1260, 340, 150], [2480, 420, 190], [3560, 420, 200]] },
     ridges: { crag: 2, moor: 1, ash: 1, rise: 2.4, wide: [50, 76], legs: [4, 6], leg: [150, 260] },
     glades: { n: 2, r: [64, 112], pool: 3 },
     // the halls of the other wardens: in which rings they stand (one in each), and how far a band out of one may look
     // for its way to the town (the way-finder's budget, in squares of ground)
     halls: [3, 2, 1],
-    // the wild places of a country of the second kind, how many of each (the first kind keeps its old few: four
+    // the wild places of a country, how many of each, by its version (the first kind keeps its old few: four
     // obelisks and caches, two towers and camps, one of the rest). The three lairs stand in its far ring
-    wild: { obelisk: 6, hut: 2, crypt: 2, tower: 3, camp: 4, clearing: 3, cross: 2, shrine: 2, cache: 7 },
-    raidSearch: { 1: 60000, 2: 160000 }
+    wild: { 2: { obelisk: 6, hut: 2, crypt: 2, tower: 3, camp: 4, clearing: 3, cross: 2, shrine: 2, cache: 7 },
+      3: { obelisk: 8, hut: 3, crypt: 3, tower: 4, camp: 6, clearing: 4, cross: 3, shrine: 3, cache: 10 } },
+    raidSearch: { 1: 60000, 2: 160000, 3: 240000 }
   },
   // ---- the sanctuary about the cold hearth (16-hearth/48-sanctuary.js) ----
   sanctuary: {
@@ -1002,6 +1013,68 @@ const BALANCE_CONFIG = {
     wear: { k: .45, most: .6, gate: .3, str: .3 }   // a party thrown back still wears the place down: at least one of those holding it (k times the odds' ratio of them, at most `most`); a stronghold's gate loses this share; a rival this much strength
   },
   //
+  // ---- light and dark over the country (16-hearth/33-gloom.js) ----
+  //
+  // Home is light and friendly; the further out, the darker, by day too, as water is the deeper you are in it. It is how the
+  // land looks and sounds and what is met there, and it makes nothing stronger
+  gloom: {
+    ring: [0, .15, .48, .82, .95],   // how dark it is so many regions out from the fire: none, one, two, three, four (0 to 1)
+    land: { vale: 0, wood: .05, moor: -.08, fen: .1, crag: .02, ash: .14 },   // so much more, or less, by the land (all of it from a region and a half out)
+    trees: .14,   // so much more under thick trees, at the most
+    patch: .16,   // so much more or less from place to place: darker hollows, lighter stretches
+    hue: { vale: [9, 12, 30], wood: [6, 15, 20], moor: [12, 13, 32], fen: [8, 19, 19], crag: [11, 13, 27], ash: [16, 13, 21] },   // the colour of it, by the land
+    day: .5,   // how much of it is laid over the land at noon (1: the darkest places black)
+    night: .52,   // and at night, over the dark of the night itself
+    snow: 1.35,   // so many times as much of it lies on snow, which is pale
+    home: .86,   // how dark the night falls at home (1: as anywhere)
+    edge: .5,   // how much it closes in from the edges of the screen, for where the warden stands
+    clear: 460,   // world pixels off the town's street within which the lit hearth thins it
+    low: .3,   // how much of it lies about the town while the hearth burns low
+    cold: .42,   // and over the home vale while the hearth is cold: lighting the fire drives it back
+    stone: [.2, 130, 600],   // about a lit waystone: the share of it left, out to the first many world pixels; all of it past the second
+    own: [.25, 170, 640],   // the same about a place of yours
+    taken: .45,   // the share of it left over a region you have taken
+    ease: .14,   // the share of the way it goes each half second, when something is lit or lost
+    light: [96, 34],   // how much further the warden's own light reaches in the darkest places, by day and by night
+    soft: .6,   // how much of the dark that light takes away by day (1: all of it, as at night)
+    map: [.7, .45],   // how dark the dark land is on the maps (0: no darker than the rest): the map and the war table, and the small one in the corner
+    // what turns up in the wild: up to so many times as often where it is darkest, and so many times fewer at a time, so that
+    // no more of it, and nothing stronger, comes in an hour than in the light
+    often: 2.2,
+    // the eyes that only watch: at most so many pairs in sight; how dark a place they want, by day and by night; how near
+    // anyone comes before they go out; a try for another every so many ticks; how long one stays, in ticks
+    watch: { most: 5, dark: [.45, .25], near: 105, every: 24, life: [300, 1000] },
+    fog: .75,   // how much darker the fog lies over it, by day
+    // the fire's own warm light: how strong after dark over all it lights, close in, and close in by day; and how far after
+    // dark what a lamp or a lantern lights is turned to the colour of fire, and what the warden's own light does (0 to 1);
+    // dusky: the share of that by day, where it is darkest
+    fire: { far: .3, near: .34, day: .2, lamp: .75, own: .6, dusky: .6 }
+  },
+  //
+  // ---- the fireside (16-hearth/56-fireside.js) ----
+  //
+  // What makes the fire home: people sit about it, sleep by it and wave you in, a dog lives there, and you sit down too if
+  // you stay. It changes nothing but how home feels
+  fireside: {
+    sit: 270,   // ticks the warden stands still by the fire before they sit down
+    near: [64, 14, 40],   // how near it that is: world pixels to either side, behind it, and before it
+    seat: .3,   // by day: how often someone idle goes and sits by it, out of the times they look for something to do
+    up: .705,   // until this time of night (the clock, 0 to 1) people sit up by the fire: all those with no bed of their own
+    late: 4,   // and so many of the rest
+    rolls: 6,   // at most so many bedrolls beside it, for those with no bed
+    out: [430, .3],   // you have been away: so many world pixels from the fire, or where the land is so dark (0 to 1)
+    meet: 270,   // and you are met so near it
+    met: [1500, 5400],   // ticks before the dog makes as much of it again, and before the people do
+    dog: {
+      after: 420, from: 470,   // it comes so many ticks after the first fire is lit, from so many world pixels along the road
+      walk: .55, trot: 1.15, run: 2.05,   // world pixels a tick
+      lie: [900, 2600],   // by day, ticks before it gets up for a stroll
+      joy: 110, heel: 420, walkOut: 900,   // ticks it dances about you, then keeps at your side; and at most, when it sees you off
+      leash: 30, see: 260,   // so far past the end of the street it goes with you, and then sits so many ticks looking after you
+      bark: 200, hear: 430   // how far off it barks at a foe, and at night hears one
+    }
+  },
+  //
   // ---- the map on M, the war table one tab over (brief 6.8, 6.13: 16-hearth/97-map.js) ----
   //
   map: {
@@ -1462,7 +1535,7 @@ const BALANCE_CONFIG = {
   // ---- the small life that minds you, and the small sounds (16-hearth/97-small.js) ----
   // Seen and heard, and nothing else: it gives nothing, takes nothing, and is left out by EFFECTS: PLAIN and FPS MODE.
   tiny: {
-    birds: 5,           // the most small birds about at once, in sight (crows before a raid are not counted)
+    birds: 7,           // the most small birds about at once, in sight, where it is light (fewer the darker the land; crows before a raid are not counted)
     flock: [1, 3],      // how many come down together
     every: 260,         // ticks between a few coming down and the next few, while there is room for more
     room: 90,           // world pixels: they come down only where nobody stands nearer than this
@@ -1470,7 +1543,7 @@ const BALANCE_CONFIG = {
     stay: [700, 1600],  // ticks one stays down, if nobody puts it up
     again: .55,         // the share of those put up that come down again a little further on
     crows: [4, 6],      // how many go up on the side a raid is coming from, as its horn sounds
-    flies: 2,           // the most butterflies in sight at once
+    flies: 3,           // the most butterflies in sight at once, where it is light
     rings: 4,           // the most rings on still water in sight at once...
     rain: 12,           // ...and while it rains
     moon: [[.6, .34, 7], [.7, .26, 5]],   // the moon seen in still water, and the second of TWIN MOONS: where in the view (0..1 across, 0..1 down), and how wide, in world pixels from its middle
@@ -24752,8 +24825,9 @@ const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null,
 // It went up to 13 when what a friend does out in the country (a camp's loot, a waystone, a rift, the arms) came to be done
 // once, by the host's game, at the friend's word (16-hearth/99-abroad.js); an older game would do it a second time, in its own.
 // It went up to 14 when what is handed over came to be answered for: it stays the giver's until the other game has it, and
-// each gift goes by a number of its own. An older game would not answer, and every gift to it would come back)
-const NETV = 14, MAXG = 3;
+// each gift goes by a number of its own. An older game would not answer, and every gift to it would come back.
+// It went up to 15 when the Hearth's country was made square: an older game would lay out another land under the same town)
+const NETV = 15, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
 const netLive = () => netGuest() ? !!COOP.joined : netHost() && [...COOP.peers.values()].some(P => P.ok);
@@ -29001,7 +29075,7 @@ function hearthLoad(d) {
   if (d === undefined) { HS = null; return; }
   // (the country keeps the size it was begun at: a world saved before the country grew has no word of it, and is the old five by three)
   const S = hearthNew(); HS = S; if (!d || typeof d !== 'object') { hCountrySize(S.cv); hModeFresh(S); return; }   // (a new town: how it is to be played, and what a rekindled ember brings to it. 61-modes.js)
-  S.cv = d.cv === 2 ? 2 : 1; hCountrySize(S.cv);
+  S.cv = BALANCE_CONFIG.world.grids[d.cv | 0] ? d.cv | 0 : 1; hCountrySize(S.cv);
   S.fire = clamp(d.fire | 0, 0, HFIRE.length - 1); S.fuel = clamp(num(d.fuel, 0), 0, 1); S.come = num(d.come, 0); S.eat = num(d.eat, 0); S.hungry = max(0, d.hungry | 0); S.days = max(0, num(d.days, 0));
   for (const r of HRES) S.stock[r] = max(0, num(d.stock && d.stock[r], 0));
   if (d.ruins && typeof d.ruins === 'object') { S.ruins = {}; for (const k in d.ruins) if (/^-?[1-7]n$/.test(k)) S.ruins[k] = d.ruins[k] | 0; }
@@ -29636,6 +29710,7 @@ const HDRAW = {
       K.line(cx - 7, by - 4, cx + 4, by - 9, HPAL.wood[lv ? 2 : 0], 2); K.line(cx + 6, by - 4, cx - 4, by - 9, HPAL.wood[lv ? 3 : 1], 2); K.line(cx - 2, by - 3, cx + 2, by - 10, HPAL.wood[lv ? 2 : 1], 2);
       if (lv) { px(cx - 1, by - 6, '#ff7a2a'); px(cx + 1, by - 5, '#ffb347'); px(cx - 3, by - 5, '#e2542b'); o.fire.push([cx, by - 6, lv >= 2 ? 7 : 5]); o.glow.push([cx, by - 8, lv >= 2 ? 46 : 34, 'fire']); }
       ring(false);
+      if (lv === 1) { const kx = cx + 8, I = HPAL.iron; rc(kx, by - 8, 7, 5, I[1]); rc(kx, by - 8, 7, 1, I[3]); px(kx + 1, by - 7, I[4]); px(kx + 1, by - 6, I[3]); rc(kx + 1, by - 9, 5, 1, I[2]); px(kx + 3, by - 10, I[4]); px(kx + 7, by - 7, I[2]); px(kx + 8, by - 8, I[3]); px(kx - 1, by - 9, I[2]); px(kx, by - 11, I[2]); rc(kx + 1, by - 12, 5, 1, I[2]); px(kx + 6, by - 11, I[2]); rc(kx, by - 3, 7, 1, S[1]); }   // (a kettle, stood on the stones at its edge: 56-fireside.js)
       if (lv >= 2) { K.line(cx - 13, by - 1, cx - 1, by - 20, HPAL.wood[3]); K.line(cx + 13, by - 1, cx + 1, by - 20, HPAL.wood[2]); rc(cx - 2, by - 21, 5, 2, HPAL.wood[4]); rc(cx, by - 19, 1, 6, HPAL.iron[3]); rc(cx - 3, by - 13, 7, 4, HPAL.iron[1]); rc(cx - 3, by - 13, 7, 1, HPAL.iron[3]); px(cx - 3, by - 12, HPAL.iron[4]); }
     }
     o.door = cx;
@@ -29811,15 +29886,19 @@ function hLotRect(key) {
   if (key === HKEEP) { const w = s ? s.w + 4 : 70; return [round(mx - w / 2), by + 3 - h, w, h]; }   // (as wide as it stands: it is not held to a lot's width)
   return [mx - 35, by + 3 - h, 70, h];
 }
-// darkness over the plan, with a hole for every light
-function hPlanNight(left, top, vw, vh, lights, nk) {
+// how a light falls off from its middle to its edge: most of it held a third of the way out, and gone by the edge with no
+// rim to be seen (it ran in two straight steps, and on snow each light was a hard white plate)
+const HLIGHT_FALL = [[0, 'rgba(0,0,0,.97)'], [.32, 'rgba(0,0,0,.86)'], [.55, 'rgba(0,0,0,.56)'], [.75, 'rgba(0,0,0,.25)'], [.9, 'rgba(0,0,0,.06)'], [1, 'rgba(0,0,0,0)']];
+// darkness over the plan, with a hole for every light: the night's (nk), and the country's own, by day too (gk: 33-gloom.js).
+// Each light is [x, y, how far it reaches, how much of the dark it takes away (all of it, if not said)]
+function hPlanNight(left, top, vw, vh, lights, nk, gk = 0) {
   const w = ceil(vw) + 1, h = ceil(vh) + 1; if (!TOWN.ncv || TOWN.ncv.width !== w || TOWN.ncv.height !== h) [TOWN.ncv, TOWN.nx] = mk(w, h);
-  const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(9,11,32,' + nk.toFixed(3) + ')'; g.fillRect(0, 0, w, h);
+  const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(9,11,32,' + nk.toFixed(3) + ')'; g.fillRect(0, 0, w, h); if (gk > 0) hGloomLay(g, left, top, vw, vh, gk);
   g.globalCompositeOperation = 'destination-out';
   // (7.7: a great town by night, an army with torches: no more than perf.lights of them are cut out, the nearest the middle first)
   const most = BALANCE_CONFIG.perf.lights; if (lights.length > most) { const mx = left + vw / 2, my = top + vh / 2; lights.sort((p, q) => (abs(p[0] - mx) + abs(p[1] - my) - p[2]) - (abs(q[0] - mx) + abs(q[1] - my) - q[2])); lights.length = most; }
-  for (const [x, y, r] of lights) { const X = x - left, Y = y - top; if (X < -r || Y < -r || X > w + r || Y > h + r) continue; const gr = g.createRadialGradient(X, Y, r * .12, X, Y, r); gr.addColorStop(0, 'rgba(0,0,0,.96)'); gr.addColorStop(.6, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); }
-  g.globalCompositeOperation = 'source-over'; ctx.drawImage(TOWN.ncv, left, top);
+  for (const [x, y, r, s = 1] of lights) { g.globalAlpha = s; const X = x - left, Y = y - top; if (X < -r || Y < -r || X > w + r || Y > h + r) continue; const gr = g.createRadialGradient(X, Y, r * .12, X, Y, r); for (const [d, a] of HLIGHT_FALL) gr.addColorStop(d, a); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; ctx.drawImage(TOWN.ncv, left, top);
 }
 
 // ============================================================
@@ -30014,6 +30093,7 @@ function hFolkLoad(f, L, D) {
 function hFolkSound(f, name) { const u = HU.cmd; if (u && abs(f.x - u.x) < 260 && abs(f.y - u.y) < 180) sfx(name, 14); }
 // the warden going by gets a wave (once in a while from each)
 function hFolkWave(f, u, calm) {
+  if (f.hail > 0 && --f.hail === 0) { f.wave = 70; f.wv = TOWN.t + 2400; }   // (you are home again: 56-fireside.js)
   if (f.wave > 0) f.wave--;
   else if (calm && u && !u.dead && !f.out && !f.in && (f.wv | 0) < TOWN.t && abs(u.x - f.x) < 30 && abs(u.y - f.y) < 16 && abs(u.x - u.px) + abs(u.y - u.py) > .3) { f.wave = 54; f.wv = TOWN.t + 2400 + ((Math.random() * 2400) | 0); }
 }
@@ -30023,7 +30103,7 @@ function hFolkTick(day) {
   const fest = hVilFestOn(), eve = hVilEve() && day, spots = eve ? hVilSpots() : null, u = HU.cmd, calm = !hRaidOn() && !HWD.danger, idleN = fest ? S.folk.filter(f => !f.job && !f.out).length : 0;
   const T = hTLTally(S);   // (the chores that want hands, and who is at them: 42-townlife.js)
   for (let i = 0; i < S.folk.length; i++) {
-    const f = S.folk[i]; f.px = f.x; f.py = f.y; f.t++; f.mv = 0; f.act = ''; if (f.cheer > 0) f.cheer--;
+    const f = S.folk[i]; f.px = f.x; f.py = f.y; f.t++; f.mv = 0; f.act = ''; if (f.cheer > 0) f.cheer--; if (f.st !== 'idle') f.sat = '';
     hFolkWave(f, u, calm);
     const L = f.job ? S.lots[f.job] : null, D = L ? HB[L.k] : null;
     if (f.job && !L) { hFolkFree(f); continue; }
@@ -30044,16 +30124,17 @@ function hFolkTick(day) {
     if (!day && !nb && !(fest && !f.job) && f.st !== 'home' && f.st !== 'back' && f.st !== 'haul' && f.st !== 'come') {
       f.st = 'home'; f.in = 0; f.tool = null; f.chat = null;
       const hk = f.home === undefined ? (houses.length ? houses[i % houses.length] : null) : f.home && S.lots[f.home] && S.lots[f.home].lv > 0 ? f.home : null;
-      if (hk) { f.hk = hk; hGoLot(f, hk); } else { f.hk = null; hGo(f, mid + (i % 2 ? 1 : -1) * (15 + ((i * 7) % 5) * 6), HPLAN.fire + 3 + (i * 3) % 8); }
-      f.pub = hPubFor(f);
+      if (hk) { f.hk = hk; hGoLot(f, hk); } else f.hk = null;
+      f.pub = hPubFor(f); f.late = hLateFor(f);   // (a few of them sit up by the fire a while first: 56-fireside.js)
     }
     switch (f.st) {
       case 'come': if (hStep(f, .5)) { f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 60; } break;
-      case 'home':   // (at a run, the first night, once the wolves are heard: 69-first-hour.js)
-        if (day || nb || (fest && !f.job)) { f.in = 0; f.pub = null; f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 20 + (i * 23) % 110; break; }
+      case 'home':
+        if (day || nb || (fest && !f.job)) { f.in = 0; f.pub = null; f.late = 0; f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 20 + (i * 23) % 110; break; }
         if (f.pub && hPub(f, i)) break;
-        if (f.hk && !(S.lots[f.hk] && S.lots[f.hk].lv > 0)) { f.hk = null; f.in = 0; hGo(f, mid + (i % 2 ? 1 : -1) * 22, HPLAN.fire + 5); }
-        if (!f.in && hStep(f, hNightOneAt() ? .9 : .5)) { if (f.hk) f.in = 1; else { f.act = 'warm'; f.face = mid >= f.x ? 1 : -1; } }
+        if (f.hk && !(S.lots[f.hk] && S.lots[f.hk].lv > 0)) { f.hk = null; f.in = 0; }
+        if (hSideNight(f, i)) break;   // (sitting up by the fire, and then asleep beside it if they have no bed: 56-fireside.js)
+        if (!f.in && hStep(f, hNightOneAt() ? .9 : .5)) f.in = 1;   // (at a run, the first night, once the wolves are heard: 69-first-hour.js)
         break;
       case 'idle': {   // (gk: a place of its own among the idle, kept from tick to tick whatever the others are doing)
         const gk = gi++;
@@ -30070,17 +30151,18 @@ function hFolkTick(day) {
           const a = gk / max(1, idleN) * TAU + TOWN.t * .006, tx = mid + cos(a) * 56, ty = 172 + sin(a) * 13, dx = clamp(tx - f.x, -.7, .7), dy = clamp(ty - f.y, -.7, .7);
           f.x += dx; f.y += dy; if (abs(dx) + abs(dy) > .15) { f.mv = 1; f.ph += .3; if (abs(dx) > .05) f.face = dx > 0 ? 1 : -1; } f.act = 'dance'; break;
         }
-        if (eve) {   // (late in the day: to the fire, or a seat on a bench by it)
-          const q = spots[gk % spots.length]; hGo(f, q[0], q[1]); f.shop = 0;
-          if (hStep(f, .42)) { f.act = q[2]; f.face = q[3] ? (q[0] < mid ? 1 : -1) : (mid >= f.x ? 1 : -1); hFolkChat(f, S); }
+        if (eve) {   // (late in the day: to the fire, and a seat by it: 56-fireside.js)
+          const q = hEveSpot(gk, spots); hGo(f, q[0], q[1]); f.shop = 0; f.seat = null;
+          if (hStep(f, .42)) { f.act = q[2]; f.sat = hSatAs(q[2]); f.face = q[4] || (mid >= f.x ? 1 : -1); if (q[4] === undefined) hFolkChat(f, S); }
           break;
         }
         if (f.t > f.wait) {
-          f.t = 0; f.wait = 140 + ((Math.random() * 300) | 0); f.shop = 0; const near = Math.random() < .55, stalls = hVilMarket() ? hVilProps().filter(p => p.stall !== undefined && hVilStallOpen(p)) : [];
-          if (stalls.length && Math.random() < .3) { const p = fpick(stalls); f.shop = p.x; hGo(f, p.x + frand(-9, 9), p.y + 3); }
+          f.t = 0; f.wait = 140 + ((Math.random() * 300) | 0); f.shop = 0; f.sat = ''; f.seat = hSeatFree(f); const near = Math.random() < .55, stalls = hVilMarket() ? hVilProps().filter(p => p.stall !== undefined && hVilStallOpen(p)) : [];
+          if (f.seat) { f.wait += 420; hGo(f, f.seat[0], f.seat[1]); }   // (a while on a seat by the fire: 56-fireside.js)
+          else if (stalls.length && Math.random() < .3) { const p = fpick(stalls); f.shop = p.x; hGo(f, p.x + frand(-9, 9), p.y + 3); }
           else hGo(f, mid + (near ? frand(-70, 70) : frand(-half + 10, half - 10)), near && Math.random() < .5 ? frand(HPLAN.fire - 4, HPLAN.n + 2) : f.lane);
         }
-        if (hStep(f, .42)) { if (f.shop) { f.act = 'shop'; f.face = f.shop >= f.x ? 1 : -1; } else hFolkChat(f, S); }
+        if (hStep(f, .42)) { if (f.shop) { f.act = 'shop'; f.face = f.shop >= f.x ? 1 : -1; } else { if (f.seat) { f.act = f.sat = 'sit'; f.face = mid >= f.x ? 1 : -1; } hFolkChat(f, S); } }
         break;
       }
       case 'start':
@@ -30109,9 +30191,9 @@ function hFolkChat(f, S) {
   if (g) { f.chat = g; g.chat = f; f.ct = g.ct = 180 + ((Math.random() * 220) | 0); f.face = g.x >= f.x ? 1 : -1; }
 }
 function hFolkTalk(f) {
-  const L = f.job && HS.lots[f.job], post = f.st === 'post' && hTradeOf(f), k = hEating(f) ? 'sup' : post ? post : G.dn < .3 ? 'night' : L ? (L.short ? 'short' : L.k) : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
+  const L = f.job && HS.lots[f.job], post = f.st === 'post' && hTradeOf(f), k = hEating(f) ? 'sup' : f.act === 'tell' ? 'tell' : post ? post : G.dn < .3 ? 'night' : L ? (L.short ? 'short' : L.k) : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
   const turn = f.seed + floor(worldDays() * 3), T = BALANCE_CONFIG.worn.talk, old = HTALK_REST.includes(k) && turn % T === 0, P = old ? HTALK.old : lines;   // (a third of a day apart, someone says something else)
-  const said = f.n + ': ' + P[(old ? floor(turn / T) : turn) % P.length]; say(said, 'wick'); hWornSpeak(f, said); sfx('ui'); hGoalMet(f);   // (5.15: the first word with one of your own is a goal: 93-goals.js)
+  const said = f.n + ': ' + P[(old ? floor(turn / T) : turn) % P.length]; f.woke = TOWN.t + 700; say(said, 'wick'); hWornSpeak(f, said); sfx('ui'); hGoalMet(f);   // (5.15: the first word with one of your own is a goal: 93-goals.js)
 }
 // what someone is doing, in a few words (for the plan's tooltip and the ledger): [their trade, what they are at]
 function hFolkDoing(f) {
@@ -30123,6 +30205,7 @@ function hFolkDoing(f) {
 // (in the coat and the hat of their trade; a bowl in hand at supper; a lantern after dark: 54-trades.js, 55-homes.js)
 function hFolkDraw(f, x, y, plan) {
   const tr = hTradeOf(f), S = hTradeSk(SK[f.sk] ? f.sk : 9, tr), t = TOWN.t + f.seed, moving = f.mv === 1 || (plan && f.mv === 2), eat = hEating(f), lan = !eat && hLanternOn(f); let held = null;
+  if (f.act === 'sleep') { hSleepDraw(f, S, x, y); f.lx = null; return; }   // (in a bedroll by the fire: 56-fireside.js)
   drawEnt(48, 24, 40, c => {
     const P = basePose(); let wp = null, off = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
     if (moving) { const ph = f.ph, A = .7; P.l1a = sin(ph) * .8 * A; P.l1b = P.l1a - (.2 + .8 * max(0, cos(ph))) * A; P.l2a = sin(ph + PI) * .8 * A; P.l2b = P.l2a - (.2 + .8 * max(0, cos(ph + PI))) * A; P.bob = -abs(sin(ph)) * .9; P.armB = 1.6 - sin(ph) * .6; P.armA = 1.3 + sin(ph) * .3; }
@@ -30138,7 +30221,7 @@ function hFolkDraw(f, x, y, plan) {
     else if (f.act === 'cheer') { const s = sin(t * .3); P.armA = -2.2 + s * .3; P.armB = -1.9 - s * .3; P.armExt = 1; P.armBext = 1; P.bob = -abs(sin(t * .22)) * 2.2; }
     else if (f.act === 'dance') { const s = sin(t * .14); P.bob = -abs(s) * 2.2; P.armA = -.7 + s * .9; P.armB = 2.3 - s * .9; P.armExt = .95; }
     else if (f.act === 'sit') { P.crouch = 4; P.armA = .85; P.armB = 1.05; P.armExt = .7; P.armBext = .7; P.lean = -.04; }
-    else if (f.act === 'chat') { P.armA = .8 + sin(t * .09) * .4; P.armExt = .9; P.head = sin(t * .03) * .06; }
+    else if (f.act === 'chat') { P.armA = .8 + sin(t * .09) * .4; P.armExt = .9; P.head = sin(t * .03) * .06; if (f.sat && !moving) P.crouch = f.sat === 'rest' ? 6.2 : 4; }
     else if (f.act === 'shop') { P.armA = .55 + sin(t * .05) * .25; P.armExt = .95; P.lean = .08; }
     if (eat) { const up = ((t + f.seed) % 150) < 34; P.armA = up ? -1.35 : .95; P.armExt = up ? .55 : .62; P.armB = 1.0; P.armBext = .55; }   // (a spoon to the mouth, now and then)
     if (lan) { P.armB = .95; P.armBext = .8; }
@@ -32089,7 +32172,7 @@ function hMiniAt(P, wx, wy, x, y, w, h) {
 function hMiniDraw(c, x, y, w, h) {
   TOWN.miniM = [];
   const C = HC, S = HS, u = HU.cmd, m = hCountryMap(), sx = clamp(round((u.x - C.x0) / 16 - w / 2), 0, C.tw - w), sy = clamp(round((u.y - C.y0) / 16 - h / 2), 0, C.th - h), b = (G.time >> 3) & 1;
-  c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.drawImage(m, sx, sy, w, h, x, y, w, h);
+  c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.drawImage(m, sx, sy, w, h, x, y, w, h); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); hGloomMap(c, x - sx, y - sy, 1, true); c.restore();   // (the darker the land, the darker it is drawn: 33-gloom.js)
   const P = (wx, wy) => [round(x + (wx - C.x0) / 16 - sx), round(y + (wy - C.y0) / 16 - sy)], inb = p => p[0] > x && p[0] < x + w - 2 && p[1] > y && p[1] < y + h - 2;
   const dot = (p, col, n = 3) => { if (!inb(p)) return; c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, n, n); c.fillStyle = col; c.fillRect(p[0] - 1 + (n > 2 ? 1 : 0), p[1] - 1 + (n > 2 ? 1 : 0), n > 2 ? n - 2 : n, n > 2 ? n - 2 : n); };
   // ground not yet walked lies in the dark
@@ -32161,7 +32244,7 @@ function hAskDraw(c, box) {
   // Nothing ticks while a question holds the day, so it is put aside here, as the question takes the screen, and not by
   // the next tick of the messages (68-messages.js hMsgTick), which would come only after the answer)
   { const B = G.banner; if (B && B.t > 0 && !B.now) B.t = -BALANCE_CONFIG.msg.gap - 1; }
-  const { w, rows, bl, cw, cl, cn, nl, h, x, y } = hAskLay(VS.uw, VS.uh); c.globalAlpha = clamp(A.t / 12, 0, 1); hGroundTake(x, y - 6, w, h + 20);   // (its ground: the lesser things under it give way, hGivesWay)
+  const { w, rows, bl, cw, cl, cn, nl, h, x, y } = hAskLay(VS.uw, VS.uh); c.globalAlpha = clamp(A.t / 12, 0, 1); hGroundTake(x - 2, y - 6, w + 4, h + 20);   // (its ground: the lesser things under it give way, hGivesWay. The 2 at each side: a friend's plate, wider than the map over it, gives way to one that reaches over it by a hair too)
   hPlate(c, x, y, w, h, 'panel', A.col); box(x, y, w, h); hPlaque(c, x + w / 2, y - 5, A.title, { col: '#fff1c8' }); rows.forEach((l, i) => drawText(c, l[0], x + 10, y + 13 + i * 9, l[1]));
   if (A.cols) { const cy = y + 13 + rows.length * 9 + 4; c.fillStyle = 'rgba(233,220,192,.12)'; c.fillRect(x + 12 + cw, cy, 1, cn * 9 + 28);
     A.cols.forEach((q, j) => { const cx = x + 10 + j * (cw + 6); drawText(c, q.title, cx, cy, q.col); cl[j].forEach((l, i) => drawText(c, l, cx, cy + 11 + i * 9, HUI.paper));
@@ -32301,15 +32384,17 @@ function drawTownHud(c) {
   if (open) { TOWN.overUi = true; return; }   // (a panel stands open over all this: the rest waits, and the panel shows the tip)
   // right: the map of what lies around, in its frame (a press on it: the map), unless it has been put away; by it the
   // settings and the manual. On a phone, the ways to see more under them
-  const big = uw > 330, mw = big ? 104 : 70, mx = uw - mw - HUD_M - 2, my = bh + HUD_M + 2, mapOn = hMapOn();
+  // (the map is square. At a desk its column is as wide as it is; on a phone as wide as the buttons under it need, the map
+  // at its right. mh: the map's side)
+  const big = uw > 330, side = big ? clamp(uh - bh - (uw < 437 ? 190 : 167), 44, 84) : 60, mw = mob ? (big ? 104 : 70) : side, mx = uw - mw - HUD_M - 2, my = bh + HUD_M + 2, mapOn = hMapOn();
   const lx = mob ? max(HUD_M, touchBarRight() + 4) : HUD_M, dockL = lx + HUD_COLW + HUD_GAP;   // (on a touch screen the pills stand down the left edge: the column on the left starts after them. dockL: where that column's own plates end, which a phone's dock in one row keeps clear of: 35-ledger.js)
-  let mh = big ? 64 : 44; if (mob && mapOn) { const over = hDockPhoneOver(mx - 2, my + mh + 26, mw + 4, dockL); if (over > 0 && over <= 24) mh -= over; }   // (26: the row of three under the map, 63-calm.js. On a very low phone the map is that much lower, so that the row under it ends over the thumb's buttons: 35-ledger.js)
-  // (at a desk, in a low window under a top bar of three lines, the map gives up what the bar's third line took, down to
-  // 44: its foot then stands where it does under a bar of two, and a building's card opened under it still steps aside
-  // of the buttons there and lies across nothing: hCardRect. 167: the tallest card, its plaque, and the margins)
-  else if (!mob && big) mh = clamp(uh - bh - 167, 44, 64);
+  let mh = mob ? (big ? 64 : 52) : side; if (mob && mapOn) { const over = hDockPhoneOver(mx - 2, my + mh + 26, mw + 4, dockL); if (over > 0 && over <= 24) mh -= over; }   // (26: the row of three under the map, 63-calm.js. On a very low phone the map is that much lower, so that the row under it ends over the thumb's buttons: 35-ledger.js)
+  // (at a desk, in a low window, the map gives up what a building's card opened under it needs, down to 44: the card then
+  // steps aside of the buttons there and lies across nothing: hCardRect. 167: the tallest card, its plaque, and the margins.
+  // 190: and those buttons, in a window too narrow for the card to stand beside them)
+  const mq = mx + mw - mh;
   const r0 = TOWN.hudR.length;   // (the map's column begins here: what a banner, a card or a question keeps clear of, TOWN.off below)
-  if (mapOn) { hPlate(c, mx - 2, my - 2, mw + 4, mh + 4, 'hud'); box(mx - 3, my - 3, mw + 6, mh + 6); hit(mx, my, mw, mh, hMapToggle, false, 'btn:minimap'); hMiniDraw(c, mx, my, mw, mh); }
+  if (mapOn) { hPlate(c, mq - 2, my - 2, mh + 4, mh + 4, 'hud'); box(mq - 3, my - 3, mh + 6, mh + 6); hit(mq, my, mh, mh, hMapToggle, false, 'btn:minimap'); hMiniDraw(c, mq, my, mh, mh); }
   const cy = hCalmCorner(c, mx, my, mw, mh, mapOn, box), dockB = mob ? hDockPhone(c, mx - 2, cy, mw + 4, box, dockL) : 0, rx = TOWN.hudR.slice(r0).reduce((m, r) => min(m, r[0]), mx - 3); TOWN.colRN = TOWN.hudR.slice(r0);   // (rx: where that column begins across. A phone's dock may be wider than the map)
   // left: (on a phone, yourself first: your wounds, the squads) and the task at hand, with QUEST POPUPS on
   const gw = min(184, uw - mw - 18 - lx, max(HUD_COLW, rx - HUD_GAP - lx));   // (how wide the wider things of this column are: word of a thing done, the fire's words, the lesser things. No wider than up to a phone's dock where that stands out to the left of the map)
@@ -32742,8 +32827,8 @@ function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } 
 
 // ============================================================
 //  THE HEARTH: the country.
-//  The town stands in the middle of a country seven regions across and five deep (a world begun before the country
-//  grew keeps the five by three it was made with: BALANCE_CONFIG.world), all of it seen from above and all of it made
+//  The town stands in the middle of a square country, seven regions across and seven deep (a world begun before keeps the
+//  five by three or the seven by five it was made with: BALANCE_CONFIG.world), all of it seen from above and all of it made
 //  from the world's seed: woods, moors, fens, crags and the ashen land the dark has taken, rivers, ridges of rock,
 //  glades in the woods, the old road running east and west through the town, and the tracks that join one region to
 //  the next. Each ring of regions about the town is wilder than the one inside it: the third, the far borderlands.
@@ -32767,7 +32852,7 @@ const HC = { key: null, cv: 1, glades: [], sanct: null, x0: 0, y0: 0, W: HREG.co
 // how big the country of a world is, by the version it was begun with (BALANCE_CONFIG.world.grids): set before the world's
 // town is read, since some of what is kept with it is measured in regions
 function hCountrySize(cv) {
-  const G2 = BALANCE_CONFIG.world.grids, v = G2[cv] ? cv : 1; HC.cv = v; HREG.cols = G2[v][0]; HREG.rows = G2[v][1]; HC.W = HREG.cols * HREG.w; HC.H = HREG.rows * HREG.h;
+  const G2 = BALANCE_CONFIG.world.grids, v = G2[cv] ? cv : 1, q = G2[v]; HC.cv = v; HREG.cols = q[0]; HREG.rows = q[1]; HREG.w = q[2] || 1536; HREG.h = q[3] || 1024; HC.W = HREG.cols * HREG.w; HC.H = HREG.rows * HREG.h;
 }
 const hSm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 function hShuffle(a, R) { for (let i = a.length - 1; i > 0; i--) { const j = floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -32799,7 +32884,7 @@ function hMapAt(map, lx, ly) {
 }
 function hStamp(map, x, y, hw) {
   const C = HC, r = hw + 24, i0 = max(0, (x - r) >> 2), i1 = min(C.dw - 1, (x + r) >> 2), j0 = max(0, (y - r) >> 2), j1 = min(C.dh - 1, (y + r) >> 2);
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const v = clamp(round((hypot(i * 4 + 2 - x, j * 4 + 2 - y) - hw) * 5 + 128), 0, 255), o = j * C.dw + i; if (v < map[o]) map[o] = v; }
+  for (let j = j0; j <= j1; j++) { const dy = j * 4 + 2 - y, d2 = dy * dy; for (let i = i0, o = j * C.dw + i0; i <= i1; i++, o++) { const dx = i * 4 + 2 - x, v = round((Math.sqrt(dx * dx + d2) - hw) * 5 + 128); if (v < map[o]) map[o] = max(0, v); } }
 }
 const hInTown = (dx, py) => abs(dx) < 800 && py > -40 && py < 360;
 // what kind of ground a point of the country is. sites: the places whose clearings might take it in
@@ -32837,12 +32922,13 @@ function hCountryMake() {
   C.lay = BALANCE_CONFIG.build.land.rx[0]; C.lit = C.lay; C.dry = 0;
   // the regions, and the land each is
   // (each ring's lands, shuffled in turn: the first worlds' two lists are shuffled exactly as they always were)
-  const lands = WB.lands[C.cv].map(l => hShuffle(l.slice(), R)), nl = [0, 0, 0, 0], used = new Set(); C.regs = []; C.glades = [];
+  const lands = WB.lands[C.cv].map(l => hShuffle(l.slice(), R)), nl = [0, 0, 0, 0], used = new Set(), J = WB.wander[C.cv], SQ = C.cv > 2; C.regs = []; C.glades = []; C.homeR = null;   // (SQ: the square country)
   for (let j = 0; j < HREG.rows; j++) for (let i = 0; i < HREG.cols; i++) {
     const home = i === hi && j === hj, ring = max(abs(i - hi), abs(j - hj)), bio = home ? 'vale' : lands[ring - 1][nl[ring]++]; let name = 'Hearthvale';
     if (!home) do { const suf = HREG_SUF[bio]; name = HREG_PRE[floor(R() * HREG_PRE.length)] + suf[floor(R() * suf.length)]; } while (used.has(name)); used.add(name);
-    C.regs.push({ i, j, id: j * HREG.cols + i, ring, bio, home, name, x: C.x0 + i * HREG.w, y: C.y0 + j * HREG.h, cx: home ? hMid() : round(C.x0 + (i + .5) * HREG.w + (R() - .5) * 420), cy: home ? 184.5 : round(C.y0 + (j + .5) * HREG.h + (R() - .5) * 300) });
+    C.regs.push({ i, j, id: j * HREG.cols + i, ring, bio, home, name, x: C.x0 + i * HREG.w, y: C.y0 + j * HREG.h, cx: home ? hMid() : round(C.x0 + (i + .5) * HREG.w + (SQ && ring === 1 && j === hj ? (i - hi) * R() : R() - .5) * J[0]), cy: home ? 184.5 : round(C.y0 + (j + .5) * HREG.h + (R() - .5) * J[1]) });
   }
+  if (SQ) C.homeR = C.regs[hj * HREG.cols + hi];   // (the street runs a little past its narrower home region: hRegAt)
   // the three fields, on a lattice of tile corners: each measured in its own spreads, then leaned by the land around it
   const N = LW * (th + 1), fw = C.fw = new Float32Array(N), fh = C.fh = new Float32Array(N), fm = C.fm = new Float32Array(N), fa = C.fa = new Uint8Array(N), fd = C.fd = new Uint8Array(N), s = [0, 0, 0, 0, 0, 0].map(() => R() * 900);
   for (let j = 0; j <= th; j++) for (let i = 0; i <= tw; i++) { const o = j * LW + i, lx = i * 16, ly = j * 16; fw[o] = fbm(lx * .0042 + s[0], ly * .0042 + s[1], 3); fh[o] = fbm(lx * .0034 + s[2], ly * .0034 + s[3], 3); fm[o] = fbm(lx * .0046 + s[4], ly * .0046 + s[5], 2); }
@@ -32858,7 +32944,7 @@ function hCountryMake() {
   if (V2) hCountryShape(LW, th);
   // rivers, and the roads: each drawn into a map of how far off it is
   const dw = C.dw = W >> 2, dh = C.dh = H >> 2; C.wt = new Uint8Array(dw * dh).fill(255); C.rd = new Uint8Array(dw * dh).fill(255); C.rivers = []; C.roads = []; C.brT = null;
-  const sg = R() < .5 ? 1 : -1, RV = [[mx + sg * (1260 + R() * 340), 150], [mx - sg * (2380 + R() * 480), 190]]; if (V2 && WB.rivers > 2) RV.push([mx + sg * (3900 + R() * 500), 210]);
+  const sg = R() < .5 ? 1 : -1, RV = (WB.riverAt[C.cv] || WB.riverAt[2]).slice(0, V2 ? WB.rivers : 2).map(([at, more, amp], i) => [mx + (i & 1 ? -sg : sg) * (at + R() * more), amp]);
   for (const [bx, amp] of RV) { const p1 = R() * 6, p2 = R() * 6, pts = []; for (let y = -24; y <= H + 24; y += 4) { const x = bx + sin(y * .0031 + p1) * amp + sin(y * .0083 + p2) * 55; if (((y + 24) / 4) % 8 === 0) pts.push([x + C.x0, y + C.y0]); hStamp(C.wt, x, y, 14 + sin(y * .011 + p1) * 3); } C.rivers.push(pts); }
   const road = (ax, ay, bx, by, hw, wob) => {
     const d = hypot(bx - ax, by - ay) || 1, n = ceil(d / 3), nx = -(by - ay) / d, ny = (bx - ax) / d, ph = R() * 90, pts = [];
@@ -32876,7 +32962,8 @@ function hCountryMake() {
   // the places of the country: one at the heart of each region, by its crossroads, and others off in its corners
   C.sites = [];
   const wet = (x, y) => hMapAt(C.wt, x - C.x0, y - C.y0) < 200, site = (reg, kind, x, y, lv, main) => { const st = { id: C.sites.length, reg: reg.id, kind, x: round(x), y: round(y), r: HSITE_R[kind], lv, main: main ? 1 : 0, seed: (R() * 1e6) | 0 }; C.sites.push(st); return st; };
-  const spot = (reg, far) => { for (let k = 0; k < 60; k++) { const x = reg.x + 170 + R() * (HREG.w - 340), y = reg.y + 150 + R() * (HREG.h - 300); if (wet(x, y) || hInTown(x - hMid(), y)) continue; if (hypot(x - hMid(), y - 184) < far) continue; if (C.sites.some(q => hypot(q.x - x, q.y - y) < 300)) continue; return [x, y]; } return null; };
+  // (in the square country's home vale the room past the town is in its corners: looked for nearer its edges, and longer)
+  const spot = (reg, far) => { const h = SQ && reg.home, ex = h ? 100 : 170, ey = h ? 100 : 150; for (let k = 0; k < (h ? 160 : 60); k++) { const x = reg.x + ex + R() * (HREG.w - ex * 2), y = reg.y + ey + R() * (HREG.h - ey * 2); if (wet(x, y) || hInTown(x - hMid(), y)) continue; if (hypot(x - hMid(), y - 184) < far) continue; if (C.sites.some(q => hypot(q.x - x, q.y - y) < 300)) continue; return [x, y]; } return null; };
   const holds = V2 ? WB.halls.map(rg => hShuffle(C.regs.filter(r => r.ring === rg && r.bio !== 'ash'), R)[0].id)
     : hShuffle(C.regs.filter(r => r.ring === 2 && r.bio !== 'ash'), R).slice(0, 2).map(r => r.id); if (!V2) holds.push(hShuffle(C.regs.filter(r => r.ring === 1), R)[0].id);
   for (const reg of C.regs) {
@@ -32897,7 +32984,9 @@ function hCountryMake() {
   if (lakes) hLakesMake(LW, th);   // (a new town's lakes: 66-lands.js)
   // what each tile is
   C.k = new Uint8Array(tw * th); C.sol = new Uint8Array(tw * th); C.gt = new Uint8Array(tw * th); C.ok = new Uint8Array(tw * th);
-  for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) C.k[j * tw + i] = hKindPx(i * 16 + 8, j * 16 + 8, C.sites);
+  const by = new Uint8Array(tw * th), none = [];   // (by: the tiles a place's clearing may take in; the rest need not be asked about every place)
+  for (const s of C.sites) { const lx = s.x - C.x0, ly = s.y - C.y0; for (let j = max(0, floor((ly - s.r) / 16)); j <= min(th - 1, floor((ly + s.r) / 16)); j++) for (let i = max(0, floor((lx - s.r) / 16)); i <= min(tw - 1, floor((lx + s.r) / 16)); i++) by[j * tw + i] = 1; }
+  for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) { const o = j * tw + i; C.k[o] = hKindPx(i * 16 + 8, j * 16 + 8, by[o] ? C.sites : none); }
   // what can be reached on foot from the town (a pocket shut in by rock and water is no place to put anything)
   { const q = new Int32Array(tw * th); let a = 0, b = 0; const st = (my >> 4) * tw + (mx >> 4); q[b++] = st; C.ok[st] = 1; while (a < b) { const o = q[a++], x = o % tw, y = (o / tw) | 0; for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + ex, Y = y + ey; if (X < 0 || Y < 0 || X >= tw || Y >= th) continue; const p = Y * tw + X; if (C.ok[p] || !HK_COST[C.k[p]]) continue; C.ok[p] = 1; q[b++] = p; } } }
   // what lies about to be gathered: more of it, and richer, the further from home
@@ -32932,8 +33021,8 @@ function hCountryMake() {
   hIronMake();
   // the trails of the home vale (79-trails.js): after everything, by a hand of their own, so that nothing else has moved
   hTrailsMake();
-  // ground under every place that came to lie in a pool. Last of all, so that nothing moves for it
-  hDryPlaces();
+  // ground under every place that came to lie in a pool, and a way to every place. Last of all, so that nothing moves for it
+  hDryPlaces(); hTracksJoin();
   C.lay = 0;
   hBlocksBuild();
   C.ms = round(performance.now() - t0);
@@ -32963,8 +33052,26 @@ function hDryPlaces() {
   for (const [s, K] of isles) { for (const o of redo) { const x = C.x0 + (o % tw) * 16 + 8, y = C.y0 + ((o / tw) | 0) * 16 + 8, k = C.k[o]; if ((k === HK.wood || k === HK.marsh || k === HK.rock) && x > K.x0 - 20 && x < K.x1 + 20 && y > K.yN - 24 && y < K.yS + 44) C.k[o] = HK.grass; } if (K.wet) { Object.assign(K, hCastlePlan(s, K.tier, K.lay, K.x, K.y, 0)); if (!C.roads.some(q => q.hw === 4 && q.pts[0][0] === round(K.gate.x) && q.pts[0][1] === round(K.yS + 4))) hCastleTrack(K); } }
   // (and a bridge is one to walk on: where a stronghold's track was drawn over a pool, the ground under it had stayed deep water)
   for (let o = 0; o < C.k.length; o++) if (C.k[o] === HK.water) { const lx = (o % tw) * 16 + 8, ly = ((o / tw) | 0) * 16 + 8; if (hMapAt(C.rd, lx, ly) < 158 && hKindPx(lx, ly, C.sites) === HK.bridge) { C.k[o] = HK.bridge; land.push(o); } }
-  // (and what can be come to on foot: the new ground, wherever it joins the old)
+  hLandJoin(land);
+}
+// what can be come to on foot: new ground (its tiles), wherever it joins the old
+function hLandJoin(land) {
+  const C = HC, tw = C.tw;
   while (land.length) { const o = land.pop(), x = o % tw; if (C.ok[o] || !HK_COST[C.k[o]]) continue; const by = [x < tw - 1 ? o + 1 : -1, x ? o - 1 : -1, o + tw, o - tw].filter(p => p >= 0 && p < C.k.length); if (!by.some(p => C.ok[p])) continue; C.ok[o] = 1; for (const p of by) if (!C.ok[p] && HK_COST[C.k[p]]) land.push(p); }
+}
+// Every place can be walked to. Its track is a narrow one, and where it went over rock or a pool on a slant, its squares
+// could touch at their corners alone, which nobody can walk through: about one place in two thousand was shut in so.
+// The track of such a place is made a little wider, all the way to the crossroads it comes from
+function hTracksJoin() {
+  const C = HC, tw = C.tw, th = C.th, land = [];
+  const shut = C.sites.filter(s => { const o = hTileOf(s.x, s.y); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (C.ok[o + j * tw + i]) return false; return true; });
+  for (const s of shut) for (const r of C.roads) {
+    if (r.hw !== 4 || r.pts[0][0] !== s.x || r.pts[0][1] !== s.y) continue; const at = [];
+    for (let i = 1; i < r.pts.length; i++) { const [ax, ay] = r.pts[i - 1], [bx, by] = r.pts[i], n = ceil(hypot(bx - ax, by - ay) / 4) || 1; for (let k = 0; k <= n; k++) { const x = lerp(ax, bx, k / n) - C.x0, y = lerp(ay, by, k / n) - C.y0; hStamp(C.rd, x, y, 7); at.push([x >> 4, y >> 4]); } }
+    for (const [i, j] of at) for (let y = max(0, j - 1); y <= min(th - 1, j + 1); y++) for (let x = max(0, i - 1); x <= min(tw - 1, i + 1); x++) { const o = y * tw + x; if (HK_COST[C.k[o]]) { land.push(o); continue; } C.k[o] = hKindPx(x * 16 + 8, y * 16 + 8, C.sites); if (HK_COST[C.k[o]]) land.push(o); }
+    C.brT = null;
+  }
+  hLandJoin(land);
 }
 // the land of a country of the second kind, shaped further before its tiles are read (by a hand of its own): ridges of
 // rock along the high ground, which a road or a river cuts through (a pass, a gorge), and glades in the woods, a few of
@@ -32997,7 +33104,8 @@ function hCountryShape(LW, th) {
   }
 }
 const HSITE_R = { den: 74, barrow: 84, ruin: 84, camp: 104, hold: 176, mine: 84, grove: 64 };
-const hRegAt = (x, y) => HC.regs[clamp(floor((y - HC.y0) / HREG.h), 0, HREG.rows - 1) * HREG.cols + clamp(floor((x - HC.x0) / HREG.w), 0, HREG.cols - 1)];
+// the region a point is in (in the square country the whole of the town's own ground is the home vale's: C.homeR)
+const hRegAt = (x, y) => HC.homeR && hInTown(x - hMid(), y) ? HC.homeR : HC.regs[clamp(floor((y - HC.y0) / HREG.h), 0, HREG.rows - 1) * HREG.cols + clamp(floor((x - HC.x0) / HREG.w), 0, HREG.cols - 1)];
 const hTileOf = (x, y) => clamp((y - HC.y0) >> 4, 0, HC.th - 1) * HC.tw + clamp((x - HC.x0) >> 4, 0, HC.tw - 1);
 const hKindAt = (x, y) => HC.k[hTileOf(x, y)];
 const hInCountry = (x, y, m = 0) => x > HC.x0 + m && y > HC.y0 + m && x < HC.x0 + HC.W - m && y < HC.y0 + HC.H - m;
@@ -33886,7 +33994,8 @@ function hFxDraw(c, al) {
 //  costs a hundred small pictures a frame and no more.
 //    hLookMan / hLookBeast   what someone looks like        hFigure      the picture of a look in a pose
 //    hFrameOf                which pose a unit is in now     hUnitDraw    a unit, its shadow, and what it carries
-//  Poses: i idle, w walk (6), a winding up (3), s the blow (2), g guard or a set pike, h staggered, d down, r a roll (4)
+//  Poses: i idle, w walk (6), a winding up (3), s the blow (2), g guard or a set pike, h staggered, d down, r a roll (4),
+//  q sat by the fire, z asleep beside it (56-fireside.js)
 // ============================================================
 // draw into the figure canvas, make it pixels with a dark outline, and cut the picture to what was drawn
 function hSnap(n, ox, oy, fn, flash) {
@@ -33923,6 +34032,7 @@ function hManPose(kit, f, k) {
   else if (f === 'h') { P.lean = -.28; P.head = .3; P.armA = 1.7; P.armB = 2.3; P.l1a = -.3; P.l2a = .25; }
   else if (f === 'd') { P.rot = -1.5; P.armA = 2.4; P.armB = 2.0; P.head = .2; }
   else if (f === 'r') { P.tuck = 1; P.crouch = 3; P.rot = k * 1.571; P.armA = 1.6; P.armB = 1.4; }
+  else if (f === 'q') { P.crouch = 6.2; P.bob = k ? .5 : 0; P.lean = -.05; P.head = .05; P.armA = .5; P.armExt = .82; P.armB = .72; P.armBext = .8; }
   return P;
 }
 // ---------------- beasts ----------------
@@ -33987,7 +34097,8 @@ function hLookBeast(kind, o) { const L = Object.assign({ beast: kind, k: 1, tint
 function hFigure(L, f, k, flash) {
   const key = L.key + f + k + (flash ? 'F' : ''); let s = HU.spr.get(key); if (s) return s;
   if (HU.spr.size > 2600) HU.spr.clear();
-  if (L.man) { const P = hManPose(L.kit, f, k); if (L.hat) P.hat = L.hat; s = hSnap(96, 44, 66, c => { if (L.k !== 1) c.scale(L.k, L.k); drawRig(c, P, L.S, L.w, null, L.off); }, flash); }
+  if (L.man && f === 'z') s = hSnap(96, 44, 66, c => { if (L.k !== 1) c.scale(L.k, L.k); hSleepRig(c, L.S, HBLANKET[4], k); }, flash);
+  else if (L.man) { const P = hManPose(L.kit, f, k), down = f === 'q'; if (L.hat) P.hat = L.hat; s = hSnap(96, 44, 66, c => { if (L.k !== 1) c.scale(L.k, L.k); if (down && L.w && L.w.held) { const w = L.w.held; c.save(); c.translate(-10, -1); c.rotate(-.12); c.drawImage(w, -(w.width >> 1), -(w.height >> 1)); c.restore(); } drawRig(c, P, L.S, down ? null : L.w, null, down ? null : L.off); }, flash); }   // (sat down: what they carry lies beside them)
   else if (L.rig && HRIG[L.rig]) s = hSnap(96, 44, 76, c => { if (L.k !== 1) c.scale(L.k, L.k); HRIG[L.rig](c, f, k, L); }, flash);   // (the shapeless: wraiths, spirits, golems, 30-bestiary.js)
   else if (HBIRD[L.beast]) s = hSnap(40, 20, 20, c => { if (L.k !== 1) c.scale(L.k, L.k); hBirdRig(c, HBIRD[L.beast], f, k); }, flash);
   else s = hSnap(96, 44, 70, c => { if (L.k !== 1) c.scale(L.k, L.k); hBeastRig(c, HBEAST[L.beast], f, k, L.tint); }, flash);
@@ -34004,6 +34115,7 @@ function hFrameOf(u) {
   if (u.fly) return ['w', (HU.t >> 3) & 3];
   if (man && (u.guard || u.brace) && u.moving < .3) return ['g', 0];
   if (u.moving > .22) return ['w', floor(u.walk) % (man ? 6 : 4)];
+  if (man && u.sitT > 0) { if (u === HU.cmd && hResting()) return ['z', sin(performance.now() / 700) > .1 ? 1 : 0]; if (hSatDown(u)) return ['q', ((HU.t + u.id * 7) >> 6) & 1]; }   // (a warden by the fire: 56-fireside.js)
   return ['i', ((HU.t + u.id * 7) >> 5) & 1];
 }
 function hUnitDraw(c, u, x, y, ghost) {
@@ -34020,7 +34132,7 @@ function hUnitDraw(c, u, x, y, ghost) {
   if (u.fly) { c.save(); c.translate(X, Y); c.rotate(u.dang === undefined ? u.ang : u.dang); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
   else if (u.face < 0 || cr) { c.save(); c.translate(X, Y); c.scale((u.face < 0 ? -1 : 1) * (1 + cr * .12), 1 - cr * .26); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
   else c.drawImage(s.cv, X - s.ox, Y - s.oy);
-  if (u === HU.cmd && !ghost && !u.dead) hPackFrameDraw(c, u, X, Y);   // (5.9: PACK FRAMES, on your back: 96-seen.js)
+  if (u === HU.cmd && !ghost && !u.dead && fr[0] !== 'q' && fr[0] !== 'z') hPackFrameDraw(c, u, X, Y);   // (5.9: PACK FRAMES, on your back: 96-seen.js)
   // over a veteran a silver chevron, over a champion two of gold (a soldier's rank, seen from across the field)
   if (u.ins && !u.dead && u.st !== 'down' && !ghost) {
     const ty = Y - s.oy - 3, col = u.ins > 1 ? '#ffd35a' : '#d8dce8', n = u.ins > 1 ? 2 : 1; c.fillStyle = 'rgba(14,11,20,.55)'; c.fillRect(X - 3, ty - 2 - (n - 1) * 3, 7, 4 + (n - 1) * 3);
@@ -34063,7 +34175,7 @@ function hTownList(list, lights, shine, x0, x1) {
   for (const key in S.ruins) if (!S.lots[key]) { const i = hKeyI(key), mx = hLotPx(i); if (mx >= x0 && mx <= x1) hLotList(list, lights, shine, key, abs(i) <= reach); }   // (the old walls where the street's plots were)
   if (mid > x0 && mid < x1) { const s = hHearthSpr(); list.push([HPLAN.fire, 2, () => { ctx.drawImage(s.cv, mid - s.ax, HPLAN.fire - s.h); if (S.fire && !S.low) hSmoke(ctx, mid, HPLAN.fire - s.h - 3, 3); }]); }
   if (S.fire) {
-    lights.push([mid, HPLAN.fire - 6, hFireGlow()]);
+    lights.push([mid, HPLAN.fire - 6, hFireGlow() * hHearthBreath(), 1, 0]);
     list.push([HPLAN.fire + 5, 2, () => { const s = hearthSprite('pile', hPileLv(), 0); ctx.drawImage(s.cv, mid - 30 - s.ax, HPLAN.fire + 5 - s.h); }]);
     hTierStdList(list, lights, x0, x1);   // (the town's standard, by what it is: 45-tiers.js)
     for (const sg of [-1, 1]) { const lx = round(mid + sg * hTownHalf()), s = hearthSprite('lamp', S.low ? 0 : 1, 0); if (lx < x0 || lx > x1) continue; list.push([HPLAN.n + 2, 2, () => ctx.drawImage(s.cv, lx - s.ax, HPLAN.n + 2 - s.h)]); if (!S.low) { lights.push([lx, HPLAN.n - 30, 40]); shine.push([s, lx - s.ax, HPLAN.n + 2 - s.h]); } }
@@ -34072,6 +34184,7 @@ function hTownList(list, lights, shine, x0, x1) {
   }
   hVilList(list, lights, shine, x0, x1);
   hAnimList(list, lights, x0, x1);   // (the hens, the pigs, the horses at the stables, the dogs: 56-livestock.js)
+  hSideList(list, x0, x1);   // (the bedrolls by the fire, and the hearth's dog: 56-fireside.js)
 }
 // one lot's part: what stands on it and its lights, or pegs where something could (lot: the light reaches it), or a ruin
 function hLotList(list, lights, shine, key, lot) {
@@ -34085,8 +34198,8 @@ const HNODE_LV = { log: 0, stone: 1, berry: 2, wreck: 3, ore: 4, shard: 5, bundl
 // the country's part: whatever stands in the squares of ground the view takes in
 function hThingsList(list, lights, x0, x1, y0, y1) {
   const C = HC, u = HU.cmd, i0 = max(0, floor((x0 - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((x1 - C.x0) / 256)), j0 = max(0, floor((y0 - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((y1 - C.y0) / 256));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of hThings(i, j)) if (t[1] > x0 && t[1] < x1 && t[0] > y0 && t[0] < y1) { list.push([t[0], 0, t, 1]);   /* (the 1: of the country itself, and so kept in strips: 98-strips.js) */ if (t[2] === 'bpost' && (t[3] & 1)) lights.push(t[3] === 1 ? [t[1], t[0] - 23, 34] : [t[1] + 3, t[0] - 15, 30]); }
-  for (const n of C.nodes) if (n.x > x0 && n.x < x1 && n.y > y0 && n.y < y1 && !n.cz && (hNodeLeft(n) > 0 || n.k === 'berry' && !hNodeTown(n))) { list.push([n.y, 3, n]); if (n.k === 'shard') lights.push([n.x, n.y - 6, 26]); }   // (a bush picked bare is still a bush: 67-nature.js)
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const t of hThings(i, j)) if (t[1] > x0 && t[1] < x1 && t[0] > y0 && t[0] < y1) { list.push([t[0], 0, t, 1]);   /* (the 1: of the country itself, and so kept in strips: 98-strips.js) */ if (t[2] === 'bpost' && (t[3] & 1)) lights.push(t[3] === 1 ? [t[1], t[0] - 23, 34, 1, BALANCE_CONFIG.gloom.fire.lamp] : [t[1] + 3, t[0] - 15, 30, 1, BALANCE_CONFIG.gloom.fire.lamp]); }
+  for (const n of C.nodes) if (n.x > x0 && n.x < x1 && n.y > y0 && n.y < y1 && !n.cz && (hNodeLeft(n) > 0 || n.k === 'berry' && !hNodeTown(n))) { list.push([n.y, 3, n]); if (n.k === 'shard') lights.push([n.x, n.y - 6, 26, 1, BALANCE_CONFIG.gloom.fire.lamp]); }   // (a bush picked bare is still a bush: 67-nature.js)
   if (HS.drop) { const d = HS.drop; if (d.x > x0 && d.x < x1) list.push([d.y, 3, d]); }
 }
 // what is under the pointer, at home and at peace: a plot, a building, the hearth, a gate. The view asks each frame; a
@@ -34110,7 +34223,7 @@ function hearthRenderOver(al) {
   if (HS && HC.k) hCamZoom();   // (6.9: the wheel out, once the ground it would show is painted: 82-camera.js)
   const S = HS, C = HC, u = HU.cmd, Z = hPlanZoom(), W = VS.W, H = VS.H, vw = W / Z, vh = H / Z, mid = hMid(), free = !UI.open && !G.dialog; if (!S || !C.k) return;
   TOWN.z = Z; TOWN.al = al; const [cx, cy] = hCamStep(vw, vh, free, al);
-  const left = round((cx - vw / 2) * Z) / Z, top = round((cy - vh / 2) * Z) / Z, nk = clamp(1.2 - G.dn * 1.35, 0, .7) * hConqNight() * hNightMul();   // (lighter over a region you have taken: 53-conquest.js; and for the rare lanterns, darker under a blood moon: 60-explore.js, 62-endgame.js)
+  const left = round((cx - vw / 2) * Z) / Z, top = round((cy - vh / 2) * Z) / Z, nk = clamp(1.2 - G.dn * 1.35, 0, .7) * hConqNight() * hNightMul() * hGloomNight(), gk = hGloomK(left, top, vw, vh);   // (lighter over a region you have taken: 53-conquest.js; and for the rare lanterns, darker under a blood moon: 60-explore.js, 62-endgame.js; and at home. gk: the dark of the country itself, by day too: 33-gloom.js)
   TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; if (!HWD.danger) TOWN.pickSaid = 0;   // (8.8, pickSaid: 15-warden.js hWorldClick)
   hPointAt(); TOWN.hoverFolk = null;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0e0b14'; ctx.fillRect(0, 0, W, H);
@@ -34121,22 +34234,23 @@ function hearthRenderOver(al) {
   hMarksDraw(ctx, al); hTinyGround(ctx);   // (small birds on the ground, butterflies, rings on the water: 97-small.js)
   // everything that stands, back to front
   const list = [], lights = [], shine = [], x0 = left - 70, x1 = left + vw + 70, y0 = top - 12, y1 = top + vh + 76;
-  if (x1 > mid - 900 && x0 < mid + 900 && y1 > -60 && y0 < 380) hTownList(list, lights, shine, x0, x1);
+  const F = BALANCE_CONFIG.gloom.fire, flames = n => { for (let i = n; i < lights.length; i++) if (lights[i][4] === undefined) lights[i][4] = F.lamp; };   // (the town's lights are all of them fire, and so are those of a camp or a hall: 33-gloom.js hLightWarm. The hearth's own is hHearthGlow's; an obelisk's or a rune's is no fire, and stays cold)
+  if (x1 > mid - 900 && x0 < mid + 900 && y1 > -60 && y0 < 380) hTownList(list, lights, shine, x0, x1); flames(0);
   hThingsList(list, lights, x0, x1, y0, y1); hMountList(list, x0, x1, y0, y1); hNatList(list, x0, x1, y0, y1);   // (the mountains: 66-lands.js; the grass, the flowers and the leaves: 67-nature.js)
-  hSitesList(list, lights, shine, x0, x1, y0, y1); hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hWayList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
+  { const n = lights.length; hSitesList(list, lights, shine, x0, x1, y0, y1); flames(n); } hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hWayList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
   hExploreList(list, lights, x0, x1, y0, y1); hEndList(list, lights, x0, x1, y0, y1);   // (the mule, the outposts and their carts: 60-explore.js; the camp: 61-modes.js; a rift: 62-endgame.js)
   hTwistList(list, lights);   // (4.9: a ram at the gate: 78-twists.js)
   hWornList(list, x0, x1, y0, y1);   // (the milestones of the old road: 97-worn.js)
   for (const f of S.folk) {
     if (f.out || f.in || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue; const fx = lerp(f.px, f.x, al), fy = lerp(f.py, f.y, al); list.push([f.y, 2, () => hFolkDraw(f, fx, fy, true)]);
-    if (hLanternOn(f)) lights.push([fx + f.face * 4, fy - 12, BALANCE_CONFIG.village.lantern.r]);   // (a lantern in hand after dark: 55-homes.js)
+    if (hLanternOn(f)) lights.push([fx + f.face * 4, fy - 12, BALANCE_CONFIG.village.lantern.r, 1, F.lamp]);   // (a lantern in hand after dark: 55-homes.js)
     if (abs(TOWN.mx - fx) < 6 && TOWN.my > fy - 22 && TOWN.my < fy + 2 && !TOWN.overUi) TOWN.hoverFolk = f;
   }
   TOWN.hoverUnit = null;
   for (const q of HU.list) {
     const on = q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1; q.onScreen = on; if (!on || q.hid) continue;   // (hid: the warden, in the keep. 64-waking.js)
     list.push([q.dead || q.st === 'down' ? q.y - 6 : q.y, 1, q]);
-    if (!q.dead) { const lr = hSightLight(q, nk); if (lr) lights.push([q.x, q.y - 8, lr]); if (abs(TOWN.mx - q.x) < 7 && TOWN.my > q.y - 24 && TOWN.my < q.y + 3 && q !== u) TOWN.hoverUnit = q; }
+    if (!q.dead) { const lr = hSightLight(q, nk); if (lr) lights.push([q.x, q.y - 8, lr, q === u ? lerp(1, BALANCE_CONFIG.gloom.soft, clamp(1 - nk * 4, 0, 1)) : 1, q === u ? F.own : F.lamp]); if (abs(TOWN.mx - q.x) < 7 && TOWN.my > q.y - 24 && TOWN.my < q.y + 3 && q !== u) TOWN.hoverUnit = q; }
   }
   hSightFocus();   // (who the leaves are cut away about: 74-sight.js)
   hTinyLights(lights); hWitchLights(lights, x0, x1, y0, y1);   // (fire on the ground, spells in the air, lanterns carried: 28-witch.js)
@@ -34158,7 +34272,8 @@ function hearthRenderOver(al) {
   hTeleOver(ctx, al);   // (a captain's great blow, over the bodies: 50-combat.js)
   hFxDraw(ctx, al); if (!plain) hAirUnder(ctx, al);   // (the mist, the ash on the wind: 33-witch-air.js)
   // night, the lights, and everything that burns
-  if (nk > .02) { hPlanNight(left, top, vw, vh, lights, nk); hSightNight(ctx, al, nk); hBeastEyes(ctx, al, nk); }   // (the warden's warm light, the raiders' torches: 74-sight.js)   // (and eyes in the dark: 71-danger.js)
+  if (nk > .02 || gk > 0) { hPlanNight(left, top, vw, vh, lights, nk, gk); hLightWarm(ctx, lights, nk); hSightNight(ctx, al, nk); hBeastEyes(ctx, al, max(nk, gk * HGLOOM.eye)); }   // (the warden's warm light, the raiders' torches: 74-sight.js)   // (and eyes in the dark: 71-danger.js)
+  if (mid > x0 - 200 && mid < x1 + 200) hHearthGlow(ctx, nk); hWatchDraw(ctx);   // (the fire's own light on all about it, and eyes that only watch: 33-gloom.js)
   hEndTint(left, top, vw, vh);   // (a blood moon reddens the night: 62-endgame.js)
   if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
   { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { if (!plain) hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
@@ -35148,24 +35263,27 @@ function hPreyBrain(u) {
 }
 
 // ---------------- the life of the country, wherever you are ----------------
-// Deer on the edge of a wood, a hare in the grass; and after dark, what hunts. Made a little way past what you can see, and let go far behind you
+// Deer on the edge of a wood, a hare in the grass; and after dark, what hunts. Made a little way past what you can see, and let go far behind you.
+// Where the land is dark something is met more often, and fewer of it at a time (33-gloom.js hGloomOften, hGloomFew)
 function hAmbTick() {
   hNightTick();   // (the night roads: a band for so far walked in the dark, heard before it comes. 71-danger.js)
   const c = HU.cmd, A = HSITE; if (!c || HU.t % 45 || c.st === 'down') return;
   A.amb = A.amb.filter(u => { if (u.gone || u.dead) return false; if (hDist(u, c) > 860 && !u.onScreen && !hCoNearAny(u, 860)) { u.gone = true; return false; }   /* (nor while a friend is by it: 98-together.js) */ return true; });
-  if (A.amb.length >= 13 || HU.t < A.ambT) return; A.ambT = HU.t + 200 + ((Math.random() * 380) | 0);
-  const wd = hCoAny(), a = Math.random() * TAU, d = 400 + Math.random() * 130, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;   // (round one of the wardens, when a friend is here: 99-abroad.js)
+  if (A.amb.length >= 13 || HU.t < A.ambT) return; const wd = hCoAny(), of = hGloomOften(hGloom(wd.x, wd.y)), few = n => hGloomFew(n, of); A.ambT = HU.t + round((200 + Math.random() * 380) / of);   // (the darker it is where they walk, the more often, and the fewer at a time: 33-gloom.js)
+  const a = Math.random() * TAU, d = 400 + Math.random() * 130, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;   // (round one of the wardens, when a friend is here: 99-abroad.js)
   if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
   if (typeof hWaySafe === 'function' && hWaySafe(x, y)) return;   // (nothing comes up out of the dark near a lit waystone: 49-wayside.js)
   const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring >= 2 || b === 'ash', L = A.amb, cold = hColdAt(x, y) > .5, prey = (k, n) => { for (let i = 0; i < n; i++) L.push(hBeastUnit(k, x + (i - (k === 'doe' ? 1.5 : 0)) * 27, y + (i & 1) * 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie })); };
   if (hConqCalm(R)) { if (day && r < .5 && b !== 'ash') prey(r < .25 ? 'hare' : 'doe', 1); return; }   // (a region you have taken: the dark has pulled back from it, and the game comes back. 53-conquest.js)
   if (day && r >= .64 && Math.random() >= hTraitK('day')) return;   // (QUIET DAYS: what would hurt you turns up less by day. 90-flow.js)
   if (day) {
-    if (r < .3 && b !== 'ash') { prey('stag', 1); prey('doe', 1 + (r < .15 ? 1 : 0)); } else if (r < .52) prey('hare', 1 + (r < .4 ? 1 : 0)); else if (r < .64) prey('fox', 1);
-    else if (r < .74 && R.ring && (b === 'fen' || b === 'wood' || b === 'moor')) hWildBand('boar', 2, x, y, 1, { post: [x, y, 0] }, L);
-    else if (r < .79 && R.ring && (b === 'crag' || b === 'wood' || cold)) hWildBand(cold ? 'pbear' : 'bear', 1, x, y, 1, { post: [x, y, 0], noRun: 1 }, L);   // (in the snowy north, the white bear: 66-lands.js)
-    else if (r < .9 && R.ring) { const m = HC.sites.find(s => s.reg === R.id && s.kind === 'camp'); if (m && !hLandOf(m).c) hOutlaws(x, y, 2 + R.ring, R.ring, L); }
-  } else if (r < .3) prey(r < .2 ? 'hare' : 'fox', 1);   // (at night only small game here: the dark's own come by the road, a band for so far walked, heard first. 71-danger.js hNightTick)
+    let n = 0;
+    if (r < .64) { if (!few(1)) return; if (r < .3 && b !== 'ash') { prey('stag', 1); prey('doe', 1 + (r < .15 ? 1 : 0)); } else if (r < .52) prey('hare', 1 + (r < .4 ? 1 : 0)); else prey('fox', 1); }
+    else if (r < .74 && R.ring && (b === 'fen' || b === 'wood' || b === 'moor')) { n = few(2); if (n) hWildBand('boar', n, x, y, 1, { post: [x, y, 0] }, L); }
+    else if (r < .79 && R.ring && (b === 'crag' || b === 'wood' || cold)) { if (few(1)) hWildBand(cold ? 'pbear' : 'bear', 1, x, y, 1, { post: [x, y, 0], noRun: 1 }, L); }   // (in the snowy north, the white bear: 66-lands.js)
+    else if (r < .9 && R.ring) { const m = HC.sites.find(s => s.reg === R.id && s.kind === 'camp'); n = few(2 + R.ring); if (m && !hLandOf(m).c && n) hOutlaws(x, y, n, R.ring, L); }
+    else if (R.home && b !== 'ash') prey(r < .8 ? 'hare' : r < .9 ? 'doe' : 'fox', 1);   // (round the hearth, where nothing hunts, there is more of the game)
+  } else if (r < .3 && few(1)) prey(r < .2 ? 'hare' : 'fox', 1);   // (at night only small game here: the dark's own come by the road, a band for so far walked, heard first. 71-danger.js hNightTick)
 }
 // a band of the dead, that comes for whoever carries a light (the night roads: 71-danger.js)
 function hHuskBand(n, x, y, ring, L) {
@@ -35627,7 +35745,7 @@ function hTableWalls(c, P, bx) {
 function hTableMap(c, mx, my, k) {
   const C = HC, S = HS, T = HWT, mw = round(C.tw * k), mh = round(C.th * k), b = (G.time >> 3) & 1, sel = T.sel, rw = HREG.w / 16 * k, rh = HREG.h / 16 * k;
   const P = (wx, wy) => [round(mx + (wx - C.x0) / 16 * k), round(my + (wy - C.y0) / 16 * k)], over = inR(mx, my, mw, mh), hv = over ? hTablePick(mouse.ux, mouse.uy, mx, my, k) : null;
-  c.fillStyle = INK; c.fillRect(mx - 1, my - 1, mw + 2, mh + 2); c.drawImage(hCountryMap(), mx, my, mw, mh);
+  c.fillStyle = INK; c.fillRect(mx - 1, my - 1, mw + 2, mh + 2); c.drawImage(hCountryMap(), mx, my, mw, mh); c.save(); c.beginPath(); c.rect(mx, my, mw, mh); c.clip(); hGloomMap(c, mx, my, k); c.restore();   // (the darker the land, the darker it is drawn: 33-gloom.js)
   // (B: the box of every mark drawn, so that a region's name crosses as few of them as it can: hTableNames, after them all)
   const B = [], bx = (x, y, w, h) => B.push([x, y, w, h]), lift = HMAPC().bright;
   for (const R of C.regs) {
@@ -35676,14 +35794,15 @@ function hTableMap(c, mx, my, k) {
 // written on the map at all (the card of a place there names its land). Along the top of its
 // square where it crosses no mark, else at either end of the top, else a little lower, and so on down; where every spot
 // crosses one, the spot that hides the least of them; never under a phone's CLOSE. The region of an open shadow rift is named
-// too, in the dark, as WORD ON THE ROAD names it)
+// too, in the dark, as WORD ON THE ROAD names it. On a board so small that its squares are under 31 wide none is named: they
+// would lie over all the marks)
 // (a land's one-word name at its join: 'Brackenmere' is Bracken and mere, by the endings the lands are named with: 10-country.js)
 const HREG_ENDS = Object.values(HREG_SUF).flat().filter(s => s[0] !== ' ').sort((a, b) => b.length - a.length);
 function hRegSplit(n) { const e = n.includes(' ') ? null : HREG_ENDS.find(q => n.length > q.length + 1 && n.endsWith(q)); return e ? [n.slice(0, -e.length) + '-', e] : null; }
 function hTableNames(c, mx, my, rw, rh, B) {
-  const rf = HS.endg && HS.endg.rift;
+  const rf = HS.endg && HS.endg.rift; if (rw < 31) return;
   for (const R of HC.regs) {
-    const dark = !HS.seen[R.id]; if (dark && !(rf && rf.reg === R.id)) continue; const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y; if (w <= 30) continue;
+    const dark = !HS.seen[R.id]; if (dark && !(rf && rf.reg === R.id)) continue; const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y;
     const i = R.name.lastIndexOf(' '), lo = BALANCE_CONFIG.readable.shrink, J0 = h >= 24 && (w - 2) / textW(R.name) < BALANCE_CONFIG.readable.mapName ? hRegSplit(R.name) : null, J = J0 && textW(J0[0]) > w - 2 ? [J0[0].slice(0, -1), J0[1]] : J0, L = i > 0 && h >= 24 && textW(R.name) > w - 2 ? [R.name.slice(0, i), R.name.slice(i + 1)] : J || [R.name], W = max(...L.map(l => textW(l))), sc = min(1, (w - 2) / W), tw = ceil(W * sc), th = ceil(8 * sc) * L.length, shut = touchCloseLeft(y, y + h) < x + w; let at = null, least = 1e9;
     if (sc < lo) continue;
     for (let d = 0; d <= h - th - 4 && least > 0; d++) for (const X of [x + floor((w - tw) / 2), x + 1, x + w - tw - 1]) { const Y = y + 3 + d; if (shut && X + tw + 1 > touchCloseLeft(Y - 1, Y + th + 1)) continue; const o = hBoxOver(B, X - 1, Y - 1, tw + 2, th + 2); if (o < least) { least = o; at = [X, Y]; if (!o) break; } }
@@ -35706,14 +35825,16 @@ function hTableWords(s, R, seen) {
 // (4.14: a party thrown back from it lately, and what that cost it; in a word, for the goal the place serves)
 const hWornWord = s => { const w = hTies().worn[s.id]; return w && w[0] > 0 ? ' (your hunt killed ' + w[0] + ')' : ''; };
 function hWornLine(s) { const w = hTies().worn[s.id]; return w && w[0] > 0 ? [w[0] + (w[0] === 1 ? ' of them is' : ' of them are') + ' dead for your last party there, on day ' + w[1] + '.', '#ffd35a'] : null; }
-// the card's measures at a width: what could be done there, whether that and who goes stand in one row, what is known (each
-// telling wrapped), how high its foot is, and how high it would like to be to say all of it
+// the card's measures at a width: what could be done there, whether that and who goes stand in one row (or, in a thin card,
+// whether the words 'who goes' stand at the end of the first row, so that the second has room for everybody: up), what is
+// known (each telling wrapped), how high its foot is, and how high it would like to be to say all of it
 const hTableSqLab = i => HSQ[i].n + ' ' + hSquadFitN(i), hTableFolkLab = () => 'FOLK ' + hFolkScouts().length;
 function hTableLay(w) {
   const sel = HWT.sel, s = sel.site >= 0 ? HC.sites[sel.site] : null, R = HC.regs[s ? s.reg : sel.reg], seen = !!HS.seen[R.id], kinds = hMissionKinds(s, R);
-  let rw = textW('who goes') + 12; for (const k of kinds) rw += textW(HMIS[k].n) + 15; for (let i = 0; i < 4; i++) rw += textW(hTableSqLab(i)) + 13; if (kinds.includes('scout')) rw += textW(hTableFolkLab()) + 13;
-  const one = rw <= w - 13, foot = !kinds.length ? 4 : one ? 54 : 71, L = hTableWords(s, R, seen).map(l => [wrapText(l[0], w - 16), l[1]]);
-  return { s, R, seen, kinds, one, foot, L, h: 27 + L.reduce((a, l) => a + l[0].length * 9, 0) + foot };
+  let sq = 0; for (let i = 0; i < 4; i++) sq += textW(hTableSqLab(i)) + 13; if (kinds.includes('scout')) sq += textW(hTableFolkLab()) + 13;
+  let rw = textW('who goes') + 12 + sq; for (const k of kinds) rw += textW(HMIS[k].n) + 15;
+  const one = rw <= w - 13, up = !one && textW('who goes') + sq > w - 16, foot = !kinds.length ? 4 : one ? 54 : 71, L = hTableWords(s, R, seen).map(l => [wrapText(l[0], w - 16), l[1]]);
+  return { s, R, seen, kinds, one, up, foot, L, h: 27 + L.reduce((a, l) => a + l[0].length * 9, 0) + foot };
 }
 // the chosen place: what is known, what could be done there, who is to go, and how it weighs
 function hTableCard(c, x, y, w, h, small) {
@@ -35726,7 +35847,7 @@ function hTableCard(c, x, y, w, h, small) {
     rows.forEach((r, i) => { const by = y + h - 13 - (rows.length - 1 - i) * 11; for (const [kd, t, qx] of r) { if (kd === 'rift') hRiftIcon(c, qx, by + 4, 0); else if (kd === 'cairn') hCairnIcon(c, qx, by + 4); else hTableIcon(c, qx, by + 4, kd, HTCOL[kd]); drawText(c, t, qx + 7, by, '#8b8fa3'); } });
     return;
   }
-  const Y = hTableLay(w), { s, R, seen, kinds, one } = Y; if (!kinds.includes(T.k)) T.k = kinds[0] || ''; if (T.k !== 'scout') T.sq &= 15;
+  const Y = hTableLay(w), { s, R, seen, kinds, one, up } = Y; if (!kinds.includes(T.k)) T.k = kinds[0] || ''; if (T.k !== 'scout') T.sq &= 15;
   const tx = s ? s.x : R.cx, ty = s ? s.y : R.cy, title = s ? hSiteName(s).toUpperCase() : seen ? R.name.toUpperCase() : 'GROUND NOBODY OF YOURS HAS WALKED';
   // (8.12: a place THE ROAD goes from where you stand, a lit waystone's ground or a place cleared or yours: TRAVEL HERE
   // opens THE ROAD with it chosen, by the title. 49-wayside.js hTravelFrom)
@@ -35740,7 +35861,7 @@ function hTableCard(c, x, y, w, h, small) {
   // what for
   let bx = x + 8; for (const k of kinds) { const D = HMIS[k], bw = textW(D.n) + 12; hTableBtn(c, bx, ly, bw, 13, D.n, () => { T.k = k; sfx('ui'); }, { on: T.k === k }); if (inR(bx, ly, bw, 13)) TOWN.tip = [[D.n, '#ffd35a'], [k === 'take' && s ? cap1(hTakeWords(s)) : D.d, '#e9dcc0', null, 1]]; bx += bw + 3; }   // (what it does, or what the place would give: its name is on it)
   // who
-  if (one) bx += 6; else { ly += 17; bx = x + 8; } drawText(c, 'who goes', bx, ly + 3, '#b9bdd0'); bx += 6 + textW('who goes');
+  if (one || up) bx += 6; else { ly += 17; bx = x + 8; } drawText(c, 'who goes', bx, ly + 3, '#b9bdd0'); if (up) { ly += 17; bx = x + 8; } else bx += 6 + textW('who goes');
   for (let i = 0; i < 4; i++) {
     const n = hSquadFitN(i), lab = hTableSqLab(i), bw = textW(lab) + 10; if (!n) T.sq &= ~(1 << i); const on = !!(T.sq >> i & 1);
     hTableBtn(c, bx, ly, bw, 13, lab, () => hTableSq(i), { on, off: !n, why: n ? '' : 'nobody in it is fit to go', col: HSQ[i].col });
@@ -35755,8 +35876,9 @@ function hTableCard(c, x, y, w, h, small) {
   // how it weighs
   ly += 17; const fk = !!(T.sq & 16), W = fk ? [[], []] : hMissionWho(T.sq), any = fk ? !!hFolkScout() : W[0].length + W[1].length > 0, D = HMIS[T.k], foe = s ? hMissionFoe(T.k, s) : 0, type = s ? hSiteType(s, T.k) : T.k, us = hMissionPow(W[0], W[1], type), from = fk ? [hMid(), 184] : hMissionFrom(T.sq), secs = round((hRoadT(from[0], from[1], tx, ty) + D.work * (fk ? HWARC().folk.work : 1) + hRoadT(tx, ty, hMid(), 184)) / 60), p = foe > 0 ? hOdds(us / foe) : 1;
   const l1 = !any ? 'nobody is chosen to go' : fk ? 'one of your folk, alone: seen, they run for it' : foe > 0 ? hTableOddsLine(foe, us)[0] : s ? 'nobody holds it: no fight is looked for' : ['the road there is safe enough', 'the road there is not safe', 'it is dangerous ground', 'it is deadly ground'][min(3, R.ring | 0)];
-  drawText(c, l1, x + 8, ly, !any ? '#8b8fa3' : foe > 0 ? (p >= HODDS().even ? '#7ddc6f' : p >= HODDS().fair ? '#ffd35a' : '#ff9a8a') : '#b9bdd0');
-  drawText(c, touchFitLabel(HMHINT[type] || '', w - 16), x + 8, ly + 9, '#6a6485'); drawText(c, 'out and home in about ' + (secs < 100 ? secs + ' s' : r1(secs / 60) + ' min'), x + 8, ly + 19, '#8b8fa3');
+  const W1 = wrapText(l1, w - 16);   // (in a thin card this may take two lines: the hint under it gives way)
+  W1.slice(0, 2).forEach((l, i) => drawText(c, l, x + 8, ly + i * 9, !any ? '#8b8fa3' : foe > 0 ? (p >= HODDS().even ? '#7ddc6f' : p >= HODDS().fair ? '#ffd35a' : '#ff9a8a') : '#b9bdd0'));
+  if (W1.length < 2 && (w > 290 || textW(HMHINT[type] || '') <= w - 16)) drawText(c, touchFitLabel(HMHINT[type] || '', w - 16), x + 8, ly + 9, '#6a6485'); drawText(c, 'out and home in about ' + (secs < 100 ? secs + ' s' : r1(secs / 60) + ' min'), x + 8, ly + 19, '#8b8fa3');
   const why = hMissionWhy(T.k, s, R, T.sq); hTableBtn(c, x + w - 74, y + h - 17, 66, 13, 'SEND THEM', hTableSend, { off: !!why, why }); if (inR(x + w - 74, y + h - 17, 66, 13)) TOWN.tip = [[D.n + ': ' + (s ? hSiteName(s) : seen ? R.name : 'unknown ground'), '#ffd35a'], [why || (mobileDevice ? 'they leave at once' : 'they leave at once (ENTER)'), why ? '#ff9a8a' : '#8b8fa3', null, 1]];
 }
 // (8.12) the chosen place, if THE ROAD goes there from where you stand: { F: where from, d: the road's place }, or null.
@@ -35784,6 +35906,8 @@ function hTableOut(c, x, y, w, h) {
     ly += 13;
   }
 }
+// how wide that must be for its longest row to stand in it whole (the rows' own measures, above)
+const hTableOutW = () => max(112, ...HS.missions.map(M => 118 + HSQ.reduce((w, q, i) => w + (M.sq >> i & 1 ? textW(q.n) + 6 : 0), 0) + (M.fk ? textW(M.fk.n.toUpperCase()) + 6 : 0) + textW(HMIS[M.k].v + ' ' + hMissionAt(M))));
 // the other wardens: who they are, how strong, and how things stand between you
 function hTableWardens(c, x, y, w, h) {
   const S = HS, cut = h < 41 + S.rivals.length * 30, roomy = !cut && h >= 62 + S.rivals.length * 39, rh = cut ? 20 : roomy ? 39 : 30; hBox(c, x, y, w, h, '#ff9a8a'); textS(c, 'THE OTHER WARDENS', x + 6, y + 5, '#ff9a8a', min(1, (w - 12) / textW('THE OTHER WARDENS'))); let ly = y + 19;   // (cut short, two lines each: where each one's hall is, is under the pointer)
@@ -35793,7 +35917,7 @@ function hTableWardens(c, x, y, w, h) {
     if (!cut) { const wh = st ? (seen ? HC.regs[st.reg].name : hWay(st.x, st.y)) : '', full = 'of ' + r.hold + (wh ? ', ' + wh : ''); drawText(c, textW(full) <= w - 12 ? full : touchFitLabel('of ' + r.hold, w - 12), x + 6, ly + 9, '#8b8fa3'); }
     if (seen && !r.out) hit(x, ly - 2, w, rh - 1, () => { HWT.sel = { site: st.id, reg: st.reg }; sfx('ui'); }, false, 'btn:warden ' + r.n);
     const rel = hRivalRest(r), rw = r.out || r.truce ? 0 : 42;   // (1.7: when they could come, in words; 1.10: TERMS, for every rival, at any time)
-    const room = w - 12 - rw, n = roomy ? 2 : 1, s = wrapText(rel[0], room).length <= n || !rel[2] ? rel[0] : rel[2], L = roomy ? wrapText(s, room).slice(0, 2) : [s], my = roomy ? ly + 18 : ly + rh - 12;   // (said whole: over two lines beside TERMS where the board has the room, else one; a telling too long for that drops the name the row starts with ('about 9: could come any time'), and only then is cut)
+    const room = w - 12 - rw, n = roomy ? 2 : 1, s = [rel[0], rel[2], rel[3]].find(q => q && wrapText(q, room).length <= n) || rel[3] || rel[0], L = roomy ? wrapText(s, room).slice(0, 2) : [s], my = roomy ? ly + 18 : ly + rh - 12;   // (said whole: over two lines beside TERMS where the board has the room, else one; a telling too long for that drops the name the row starts with ('about 9: could come any time'), then who leads them, and only then is cut)
     L.forEach((l, i) => drawText(c, touchFitLabel(l, room), x + 6, my + i * 9, rel[1])); if (rw) hTableBtn(c, x + w - 46, roomy ? my + (L.length - 1) * 9 - 2 : ly + rh - (cut ? 13 : 14), 40, cut ? 9 : 11, 'TERMS', () => hTermsAsk(r), { tag: 'btn:TERMS ' + r.n, tip: [['TERMS WITH ' + r.hold.toUpperCase(), HRCOL[r.col][0]], ['sue for peace at their price, or send a rider to ask for terms at half', HUI.paper]] }); if (inR(x, ly - 2, w, rh - 1)) TOWN.tip = [[r.n + ' of ' + r.hold, col], [st ? (seen ? 'in ' + HC.regs[st.reg].name + ', ' : 'somewhere ') + hWay(st.x, st.y) + ' of your fire' : '', '#b9bdd0'], [r.out ? 'their hall burns your fire now' : HRT[r.trait].d, '#e9dcc0'], ...(r.out ? [] : [[r.beat ? 'beaten back from your gate ' + r.beat + (r.beat === 1 ? ' time' : ' times') : 'has not yet been beaten at your gate', '#8b8fa3'], [r.grudge >= 2 ? 'means to pay you back' : r.grudge > 0 ? 'holds it against you' : r.beat ? 'wary of you' : 'watching you', r.grudge >= 2 ? '#ff6b6b' : r.grudge > 0 ? '#ff9a8a' : '#8b8fa3'], [hRivalComes(r), '#8b8fa3'], ...wrapText(hRivalLine(r), 210).map(l => [l, '#b9bdd0'])])];   // (4.10: where they lie, how strong, and why they feel as they do)
     ly += rh;
   }
@@ -35804,6 +35928,24 @@ function hTableNews(c, x, y, w, h) {
   if (!S.news.length) drawText(c, 'Nothing yet. News travels with carts.', x + 8, ly, '#6a6485');
   // (each of them whole, or not at all: the last one stopped half way through its sentence at the foot of the list)
   for (const q of S.news) { const L = wrapText('day ' + q[0] + ': ' + hNumTidy(q[1]), w - 16); if (ly + L.length * 9 - 1 > y + h) return; for (const l of L) { drawText(c, l, x + 8, ly, q[2] || '#b9bdd0'); ly += 9; } }   // (6.6: a number in it written raw is rounded)
+}
+// A square country's board stands at the left, as tall as the page, with all the rest in one column beside it: the place
+// chosen, who is out, the other wardens, the news, each of them whole or left out. Where the page is too narrow for a board
+// as tall as that, the news lies under the board; where the column is wide but short (a phone held sideways), beside who is
+// out, each of the two as wide as it needs. False where it will not do at all, and everything stands where it always
+// has: the wide country of an older world, an upright screen, a window with no room for the column (col: how wide it must be)
+function hTableBeside(c, uw, uh, y0, small) {
+  const S = HS, C = HC, col = 248, x = small ? 6 : 10, e = small ? 6 : 8, kw = (uw - x - 7 - col - e) / C.tw; if (C.tw > C.th * 1.3 || uh > uw * 1.15 || kw * HREG.w / 16 < 31) return false;
+  const fit = y => { const k = min(1, kw, (uh - e - y) / C.th); return [x, round(C.tw * k), round(C.th * k), k]; }, my = hTableTop(y0, fit), M = hTableMap(c, x, my, fit(my)[3]);
+  const rx = x + M[0] + 7, rw = uw - rx - e, end = uh - e + 1, n = S.rivals.length, full = 41 + n * 30, cut = 21 + n * 20, low = end - (my + M[1] + 6), under = low >= 56; let y = hTableTop(my - 1, q => [rx, rw, end - q]);
+  const oh = 21 + max(1, S.missions.length) * 13; let ch = clamp(HWT.sel ? hTableLay(rw).h : 0, 118, end - y); { const l = end - y - ch; if (l < 38) ch += l; else if (l - oh - 8 < 40) ch += max(0, l - oh - 4); }   // (the card has what room would be left over)
+  hTableCard(c, rx, y, rw, ch, false); y += ch + 4;
+  const row = end - y - cut - 4, ow = min(hTableOutW(), rw - 130);
+  if (!under && rw >= 340 && row >= max(40, oh) && row - oh - 4 < 40) { hTableOut(c, rx, y, ow, row); hTableNews(c, rx + ow + 4, y, rw - ow - 4, row); y += row + 4; }   // (the news would find no room under the wardens)
+  else if (end - y >= 34) { const h = min(oh, end - y); hTableOut(c, rx, y, rw, h); y += h + 4; }
+  if (end - y >= cut) { const l = end - y, h = under ? l : l - full - 4 >= 40 ? full : l - cut - 4 >= 40 ? cut : l; hTableWardens(c, rx, y, rw, h); y += h + 4; }
+  if (under) hTableNews(c, x - 1, my + M[1] + 6, M[0] + 2, low); else if (end - y >= 40) hTableNews(c, rx, y, rw, end - y);
+  return true;
 }
 // where the board starts down the screen: under a phone's CLOSE, where it would reach behind it. (CLOSE stands in the top
 // right corner of the screen, and on an upright phone the board is as wide as the screen, so CLOSE lay on the board's
@@ -35818,10 +35960,12 @@ function drawWarTable(c) {
   // (kept plain, 63-calm.js: no PAUSED mark by the tabs and no line saying the day waits. It does wait: 83-holds.js)
   if (T.tab !== 'table') { hMapPage(c, uw, uh); if (TOWN.tip) hTipDraw(c, TOWN.tip); return; }
   const small = uw < 600 || uh < 320, nh = hNextDraw(c, 9, 18, uw);   // (9.9: the next raid, the next blood moon, the rift, under the tabs: 85-moon.js)
-  if (small) {   // a small screen: the board alone; the chosen place lies over the foot of it
+  if (hTableBeside(c, uw, uh, (small ? 17 : 18) + nh, small)) { }   // (a square country, on a screen that is not upright)
+  else if (small) {   // a small screen: the board alone; the chosen place lies over the foot of it
     // (the board ends over the one line at the foot of the screen: where it was as tall as the screen, that line was
     // written across the names of its last lands. A board that tall has the screen to itself, so nothing else moves)
-    const fit = y => { const k = min((uw - 12) / C.tw, (uh - 19 - y) / C.th), mw = round(C.tw * k); return [round((uw - mw) / 2), mw, round(C.th * k), k]; };
+    // (a square board on an upright screen leaves the place's card its room under it, 168)
+    const fit = y => { let k = min((uw - 12) / C.tw, (uh - 19 - y) / C.th); if (uh > uw * 1.15 && C.tw <= C.th * 1.3) k = min(k, max((uh - y - 168) / C.th, 32 * 16 / HREG.w)); const mw = round(C.tw * k); return [round((uw - mw) / 2), mw, round(C.th * k), k]; };
     const my = hTableTop(17 + nh, fit), [mx, , , k] = fit(my), M = hTableMap(c, mx, my, k), by = my + M[1] + 5;
     if (uh - by >= 160 && uw >= 440) {   // a tall screen wide enough for two columns under the board
       // (on the left the place, and the news under it where there is room for both; on the right who is out, and the other
@@ -38104,6 +38248,7 @@ function hVilProps() {
   // (the green and the market place are kept clear of buildings for good; a garden tree, a fence or a signpost that a
   // building has been put down over is not there: 47-freeform.js)
   const mid = hMid(), P = [], f = S.fire, put = (k, lv, seed, x, y, o) => { if ((k === 'tree' || k === 'fence' || k === 'signpost') && hUnderLot(x, y)) return; P.push(Object.assign({ k, lv, seed, x: round(x), y }, o || {})); };
+  if (f === 1) { put('logseat', 1, 1, mid - 50, 154); put('logseat', 0, 2, mid + 50, 154); }   // (two logs drawn up to a first fire, till there are benches: 56-fireside.js)
   if (f >= 2) { put('bench', 0, 1, mid - 52, 151, { seats: [-4, 4] }); put('bench', 0, 2, mid + 52, 151, { seats: [-4, 4] }); put('cookfire', 1, 3, mid - 72, 217, { fire: 1 }); }
   if (f >= 2 && hRealmOn()) put('board', 0, 4, mid + 72, 216, { board: 1 });
   if (f >= 2) put('belfry', 0, 7, mid + 74, 140, { bell: 1 });   // (the alarm bell, on the green beside the keep: 43-defence.js)
@@ -38458,11 +38603,12 @@ Object.assign(HDRAW, {
     o.door = 9;
   }
 });
-// where the idle go late in the day: the benches by the fire (sitting), and a ring before it (standing to warm their hands)
+// where the idle go late in the day: a seat by the fire, on a log or a bench, and then a ring before it, sat on the ground
+// (standing at its two ends, to warm their hands). [x, y, act, whether it is a seat]: 56-fireside.js
 function hVilSpots() {
   const mid = hMid(), P = [];
-  if (HS.fire >= 2) for (const sg of [-1, 1]) for (const d of [-4, 4]) P.push([mid + sg * 52 + d, 152, 'sit', 1]);
-  for (let k = 0; k < 9; k++) { const a = PI * (.12 + .76 * k / 8); P.push([round(mid + cos(a) * 40), round(167 + sin(a) * 9), 'warm', 0]); }
+  if (HS.fire >= 1) for (const sg of [-1, 1]) for (const d of [-4, 4]) P.push(HS.fire >= 2 ? [mid + sg * 52 + d, 152, 'sit', 1] : [mid + sg * 50 + d, 155, 'sit', 1]);
+  for (const k of [8, 1, 0, 6, 3, 5, 2, 7, 4]) { const a = PI * (.12 + .76 * k / 8); P.push([round(mid + cos(a) * 40), round(167 + sin(a) * 9), k % 8 ? 'rest' : 'warm', 0]); }   // (the ends first, the middle last: nobody stands between you and the fire)
   return P;
 }
 
@@ -39212,7 +39358,7 @@ function hWitchTick() {
   if (typeof hWildTick === 'function') hWildTick();
   if (typeof hSanctTick === 'function') hSanctTick();
   if (typeof hWayTick === 'function') hWayTick();   // (what is met along the roads, and the waystones: 49-wayside.js)
-  if (typeof hFogTick === 'function') hFogTick();
+  if (typeof hFogTick === 'function') hFogTick(); hGloomTick();   // (and how dark the land is: 33-gloom.js)
   if (typeof hRuneTick === 'function') hRuneTick();
   if (HU.t % 30 === 0 && typeof hAirLanterns === 'function') hAirLanterns();   // (a lantern in each squad after dark: 33-witch-air.js)
   if (HU.t % 15 === 0) hBossLook();
@@ -39481,9 +39627,9 @@ function hWitchOver(c, al) {
 // what gives light, of all this (14-view.js asks, for the night): fire on the ground, a spell in the air, a ward, the
 // stones' own glow; and the lanterns carried, the wisps and the places (33-witch-air.js, 31-wild-places.js)
 function hWitchLights(lights, x0, x1, y0, y1) {
-  for (const z of HWITCH.zones) if (z.x > x0 - 60 && z.x < x1 + 60 && z.y > y0 - 60 && z.y < y1 + 60) { if (z.k === 'flame' && z.t <= 0) lights.push([z.x, z.y - 4, z.r * 1.6]); else if (z.k === 'ward' || z.k === 'bane') lights.push([z.x, z.y, z.r * .9]); else if (z.t > 0 && z.t < 20) lights.push([z.x, z.y, z.r]); }
+  for (const z of HWITCH.zones) if (z.x > x0 - 60 && z.x < x1 + 60 && z.y > y0 - 60 && z.y < y1 + 60) { if (z.k === 'flame' && z.t <= 0) lights.push([z.x, z.y - 4, z.r * 1.6, 1, BALANCE_CONFIG.gloom.fire.lamp]); else if (z.k === 'ward' || z.k === 'bane') lights.push([z.x, z.y, z.r * .9]); else if (z.t > 0 && z.t < 20) lights.push([z.x, z.y, z.r]); }
   for (const p of HU.projs) if (p.K && p.K.spell) lights.push([p.x, p.y - 8, 30]);
-  for (const u of HU.list) if (u.onScreen && !u.dead && u.ws && u.ws.burn > HU.t) lights.push([u.x, u.y - 8, 26]);
+  for (const u of HU.list) if (u.onScreen && !u.dead && u.ws && u.ws.burn > HU.t) lights.push([u.x, u.y - 8, 26, 1, BALANCE_CONFIG.gloom.fire.lamp]);
   if (typeof hAirLights === 'function') hAirLights(lights, x0, x1, y0, y1);
   if (typeof hWildLights === 'function') hWildLights(lights, x0, x1, y0, y1);
   if (typeof hSanctLights === 'function') hSanctLights(lights, x0, x1, y0, y1);
@@ -39826,8 +39972,8 @@ function hCultMind(q) {
     if (k) { hZone({ k: 'blight', x: f.x, y: f.y, r: 30, t: 48, team: q.team, from: k, col: '#c58cf2', dmg: 12 }); k.st = 'rec'; k.stT = 30; hBark(k, fpick(['BE CURSED', 'THE CHOIR TAKES YOU', 'ROT WHERE YOU STAND']), '#c58cf2'); }
   }
 }
-function hCultBand(x, y, n, ring, list) {
-  const q = hSquad({ team: 2, dl: 3, brain: hCultMind, ax: x, ay: y, dir: 0, col: '#6a3d8a', wb: { trait: 'wary', st: 'idle', post: [x, y, 0], leash: 340, see: 230, more: 1 + ring } });
+function hCultBand(x, y, n, ring, list, more = 1 + ring) {
+  const q = hSquad({ team: 2, dl: 3, brain: hCultMind, ax: x, ay: y, dir: 0, col: '#6a3d8a', wb: { trait: 'wary', st: 'idle', post: [x, y, 0], leash: 340, see: 230, more } });
   for (let i = 0; i < n; i++) { const u = hCre('cultist', x + ((i * 37) % 50) - 25, y + ((i * 53) % 30) - 15, { dm: 1 + .1 * ring }); if (i === 0) { u.cap = 1; u.name = 'a cult hierophant'; u.maxhp = u.hp = 70; q.cap = u; } hJoin(q, u); list.push(u); }
   q.cx = x; q.cy = y; return q;
 }
@@ -39983,18 +40129,19 @@ function hBestTick() {
   if (HU.t % 30 === 0) hKnowSight();
   if (HU.t % 50) return;
   B.live = B.live.filter(u => { if (u.gone || u.dead) return false; if (!u.boss && hCoLeast(u.x, u.y) > 940 && !u.onScreen) { u.gone = true; return false; } return true; });
-  if (HU.t < B.t || c.st === 'down' || B.live.filter(u => !u.boss).length >= 9) return; B.t = HU.t + 560 + ((Math.random() * 640) | 0);
-  const wd = hCoAny(), a = Math.random() * TAU, d = 420 + Math.random() * 120, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;
+  if (HU.t < B.t || c.st === 'down' || B.live.filter(u => !u.boss).length >= 9) return; const wd = hCoAny(), of = hGloomOften(hGloom(wd.x, wd.y)), few = n => hGloomFew(n, of); B.t = HU.t + round((560 + Math.random() * 640) / of);   // (the darker it is where they walk, the more often, and the fewer at a time: 33-gloom.js)
+  const a = Math.random() * TAU, d = 420 + Math.random() * 120, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;
   if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 8, 2) || (abs(x - hMid()) < hTownHalf() + 200 && y > 0 && y < 370) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 80) || (HC.wild || []).some(s => hypot(s.x - x, s.y - y) < s.r + 70)) return;
   const R = hRegAt(x, y), night = G.dn <= .3, b = R.bio, r = Math.random(), ring = max(0, (R.ring | 0) - hConqRing(R)), L = B.live;
   if (hConqCalm(R)) return;   // (a region you have taken: most of the time nothing hunts there, and what does is gentler. 53-conquest.js)
   if (R.home) { if (!night && b !== 'ash' && r < .12 && hTownDay() > 2) hSpirits(x, y, 1, L); return; }   // (the home vale stays as gentle as it was)
   // (the near ring is gentler than the far one: fewer of them, and fewer called in)
-  if (b === 'wood') { if (night && r < .5 && (ring > 1 || hTownDay() > 2)) hDirePack(x, y, 1 + ring, L, ring); else if (!night && r < .3) hSpirits(x, y, 1 + (r < .1 ? 1 : 0), L); }
-  else if (b === 'fen') { if (night && r < .65) hWraiths(x, y, 1 + ring, L); else if (!night && r < .2) hCultBand(x, y, 2 + ring, ring, L); else if (night && r < .78) hCoven(x, y, L); }
-  else if (b === 'moor') { if (night && r < .35) hCultBand(x, y, 2 + ring, ring, L); else if (night && r < .55 && ring > 1) hDirePack(x, y, 2, L, 1); else if (!night && r < .14) hCultBand(x, y, 2 + ring, ring, L); }
-  else if (b === 'crag') { if (night && r < .28) hGolem(x, y, L); else if (r < .3 && (ring > 1 || night)) hKnights(x, y, ring, ring, L); }
-  else if (b === 'ash') { if (r < (night ? .45 : .25)) hKnights(x, y, 2 + (night ? 1 : 0), ring, L); else if (r < (night ? .62 : .4)) hCultBand(x, y, 2 + ring, ring, L); else if (night && r < .74) hGolem(x, y, L); }
+  const dire = (n, call) => { const m = few(n); if (m) hDirePack(x, y, m, L, max(1, few(call))); }, cult = () => { const m = few(2 + ring); if (m) hCultBand(x, y, m, ring, L, max(1, few(1 + ring))); }, knights = n => { const m = few(n); if (m) hKnights(x, y, m, ring, L); }, one = f => { if (few(1)) f(x, y, L); };
+  if (b === 'wood') { if (night && r < .5 && (ring > 1 || hTownDay() > 2)) dire(1 + ring, ring); else if (!night && r < .3) { if (few(1)) hSpirits(x, y, 1 + (r < .1 ? 1 : 0), L); } }
+  else if (b === 'fen') { if (night && r < .65) hWraiths(x, y, few(1 + ring), L); else if (!night && r < .2) cult(); else if (night && r < .78) one(hCoven); }
+  else if (b === 'moor') { if (night && r < .35) cult(); else if (night && r < .55 && ring > 1) dire(2, 1); else if (!night && r < .14) cult(); }
+  else if (b === 'crag') { if (night && r < .28) one(hGolem); else if (r < .3 && (ring > 1 || night)) knights(ring); }
+  else if (b === 'ash') { if (r < (night ? .45 : .25)) knights(2 + (night ? 1 : 0)); else if (r < (night ? .62 : .4)) cult(); else if (night && r < .74) one(hGolem); }
 }
 
 // ---------------- their looks ----------------
@@ -40099,10 +40246,10 @@ function hWildMake() {
     return null;
   };
   const regs = f => hShuffle(C.regs.filter(f), R), home = C.regs.filter(r => r.home), r1 = r => r.ring === 1, r2 = r => r.ring === 2;
-  if (C.cv === 2) {
-    // a country of the second kind: more of each across the wider land, and the three old lairs out in the far
+  if (C.cv > 1) {
+    // a country with a third ring: more of each across the wider land, and the three old lairs out in the far
     // borderlands, the ring past the second (the numbers: BALANCE_CONFIG.world.wild)
-    const N = BALANCE_CONFIG.world.wild, mid2 = r => r.ring === 1 || r.ring === 2, r3 = r => r.ring >= 3;
+    const N = BALANCE_CONFIG.world.wild[C.cv], mid2 = r => r.ring === 1 || r.ring === 2, r3 = r => r.ring >= 3;
     const many = (k, n, f, o) => { const rs = regs(f); for (const reg of rs.slice(0, n)) put(k, [reg].concat(rs), o); };
     put('stones', home.concat(regs(r => r1(r) && (r.bio === 'moor' || r.bio === 'wood'))));
     many('obelisk', N.obelisk, r => !r.home && r.bio !== 'fen');
@@ -40186,8 +40333,8 @@ function hWildLights(lights, x0, x1, y0, y1) {
     if (p.x < x0 - 120 || p.x > x1 + 120 || p.y < y0 - 120 || p.y > y1 + 140) continue; const st = W.wild[p.id] | 0;
     if (p.k === 'obelisk') lights.push([p.x, p.y - 20, st >= 2 ? 22 : 34]);
     else if (p.k === 'stones') lights.push([p.x, p.y, st >= 2 ? 44 : 60]);
-    else if (p.k === 'hut') { lights.push([p.x + 10, p.y - 12, 40]); lights.push([p.x + 26, p.y + 10, 30]); }
-    else if (p.k === 'tower' && st >= 2) lights.push([p.x, p.y - 52, 74]);
+    else if (p.k === 'hut') { lights.push([p.x + 10, p.y - 12, 40, 1, BALANCE_CONFIG.gloom.fire.lamp]); lights.push([p.x + 26, p.y + 10, 30, 1, BALANCE_CONFIG.gloom.fire.lamp]); }
+    else if (p.k === 'tower' && st >= 2) lights.push([p.x, p.y - 52, 74, 1, BALANCE_CONFIG.gloom.fire.lamp]);
     else if (p.k === 'shrine') lights.push([p.x, p.y - 18, 30]);
     else if (p.k === 'clearing') lights.push([p.x, p.y, 34]);
     else if (p.k === 'cache' && st < 2) lights.push([p.x, p.y - 12, 18]);
@@ -40390,7 +40537,7 @@ HDRAW.poi = function (K, lv, o) {
 //  draught in you, or a hawk at your shoulder), from your soldiers, from the top of a watchtower, and from a region
 //  your scouts have put on the map; and once drawn back it stays back. The home vale is known from the first.
 //    HFOG.bits    one byte to each 64-pixel square of the country: 1, seen        hFogReveal  draw it back from a circle
-//    hFogSave     the squares, packed into a few hundred letters (HS.witch.fog)   hFogDraw    the fog over the view
+//    hFogSave     the squares, packed a bit to each into letters (HS.witch.fog)   hFogDraw    the fog over the view
 //    hFogMini     the same over the corner map (gone, once the council knows      hFogRegion  a whole region, seen
 //                 cartography: the map is drawn, though the ground is not seen)
 // ============================================================
@@ -40405,6 +40552,9 @@ function hFogInit() {
 function hFogBegin() {
   const C = HC, W = HS && HS.witch; if (!C.k || !W) return; hFogInit();
   const ok = hFogLoad(W.fog); for (const R of C.regs) if (R.home || (!ok && HS.seen[R.id])) hFogRegion(R);
+  // (and all the ground the street may come to stand on: at its longest it runs out past the sides of its own region)
+  const F = HFOG, s = F.cell, at = (v, a, n) => clamp(floor((v - a) / s), 0, n - 1);
+  for (let j = at(HPLAN.top, C.y0, F.ch); j <= at(HPLAN.bot, C.y0, F.ch); j++) for (let i = at(hMid() - HPLAN.half - 60, C.x0, F.cw); i <= at(hMid() + HPLAN.half + 60, C.x0, F.cw); i++) F.bits[j * F.cw + i] = 1;
 }
 function hFogLoad(s) {
   const F = HFOG, n = F.cw * F.ch, nb = ceil(n / 8); if (typeof s !== 'string' || !s || !/^[A-Za-z0-9+/]+=*$/.test(s)) return false;
@@ -40441,11 +40591,11 @@ function hFogTick() {
 }
 // the fog's picture: a pixel for each square, softened at its edges, and laid over the world smoothed out
 function hFogPaint(col) {
-  const F = HFOG, w = F.cw, h = F.ch, img = F.g.createImageData(w, h), a = img.data, B = F.bits;
+  const F = HFOG, w = F.cw, h = F.ch, img = F.g.createImageData(w, h), a = img.data, B = F.bits, D = HGLOOM.key === HC.key && HGLOOM.v, dk = BALANCE_CONFIG.gloom.fog;   // (over dark land the mist of the day is darker too: 33-gloom.js, the same squares)
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     let s = 0, n = 0;
     for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const X = i + x, Y = j + y, k = (x ? 1 : 2) * (y ? 1 : 2); n += k; if (X < 0 || Y < 0 || X >= w || Y >= h || !B[Y * w + X]) s += k; }
-    const f = s / n, v = f * f * (3 - 2 * f), o = (j * w + i) * 4; a[o] = col[0]; a[o + 1] = col[1]; a[o + 2] = col[2]; a[o + 3] = round(v * 228);
+    const f = s / n, v = f * f * (3 - 2 * f), o = (j * w + i) * 4, q = D ? 1 - D[j * w + i] * dk : 1; a[o] = col[0] * q; a[o + 1] = col[1] * q; a[o + 2] = col[2] * q; a[o + 3] = round(v * 228);
   }
   F.g.putImageData(img, 0, 0); F.dirty = false;
 }
@@ -40482,10 +40632,179 @@ function hFogMini(c, x, y, w, h, sx, sy) {
 }
 
 // ============================================================
+//  THE HEARTH: light and dark over the country.
+//  Home is light. The further out you go the darker it grows, by day as well as by night, as water does the deeper you are
+//  in it: a little more under thick trees, more in the fens, most of all out in the ash. The fire holds it off, and so do a
+//  lit waystone, a place of yours, and a stronghold taken (over the whole of its region). With the hearth cold, or burning
+//  low, it lies over the home vale too: lighting the fire drives it back.
+//  It is how the land looks and sounds, and what lives there. Small birds and butterflies keep to the light. Mist, crows
+//  and eyes that only watch are of the dark, and the wild's own walk there more often, in smaller bands (17-sites.js,
+//  30-bestiary.js). It makes nothing stronger; and your own light reaches further where it is dark.
+//    hGloom(x, y)   how dark a point of the country is, 0 to 1
+//    HGLOOM         a number to each 64-pixel square, the fog's own squares (32-fog.js). base: the land's own; to: what it is
+//                   to be now, with all that holds it off; v: what it is, on its way there; pale: where it lies on snow; cv:
+//                   the picture of it. eye: how dark it is where the warden is, eased, as eyes grow used to it
+//    hGloomTick     a tick of it (28-witch.js asks)          hGloomLay   the dark over the view, under its lights (3-overhead.js)
+//    hGloomMap      the dark over a map (97-map.js, 18-wartable.js, 8-panels.js)      hHearthGlow   the fire's own warm light (14-view.js)
+//    hLightWarm     the warm light of the lamps, the lanterns and your own (14-view.js)
+//    hGloomOften    how much more often something turns up for its being dark      hGloomFew   and how many fewer come at a time
+//    hWatchTick     the eyes that only watch, and hWatchDraw their picture (14-view.js, over the night)
+//  None of it is saved: it is made of the land, and of what the town has lit and taken. The numbers: BALANCE_CONFIG.gloom
+// ============================================================
+const HGLOOM = { cell: 64, key: null, cw: 0, ch: 0, base: null, col: null, pale: null, to: null, v: null, cv: null, g: null, sig: '', eye: 0, going: 0, edge: null, tint: null };
+
+// ---------------- how dark it is ----------------
+// each square made the mean of itself and those round it, so that no edge shows (n numbers to a square)
+function hGloomSoft(a, w, h, n) {
+  const b = new Float32Array(a.length);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) for (let q = 0; q < n; q++) { let s = 0; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) s += a[(clamp(j + y, 0, h - 1) * w + clamp(i + x, 0, w - 1)) * n + q]; b[(j * w + i) * n + q] = s / 9; }
+  return b;
+}
+// the land's own: by how many regions out it lies, by what the land is, by how thick the trees stand, and a little from
+// place to place, so that there are darker hollows in it and lighter stretches. And the hue of it, by the land
+function hGloomMake() {
+  const D = HGLOOM, C = HC, B = BALANCE_CONFIG.gloom, s = D.cell, w = D.cw = ceil(C.W / s), h = D.ch = ceil(C.H / s), mid = hMid(), L = B.ring, a = new Float32Array(w * h), col = new Float32Array(w * h * 3), pale = new Float32Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = C.x0 + (i + .5) * s, y = C.y0 + (j + .5) * s, o = j * w + i, R = hRegAt(x, y), r = min(L.length - 1.001, hypot((x - mid) / HREG.w, (y - 184) / HREG.h)), q = floor(r); let t = 0;
+    for (let v = 0; v < 4; v++) for (let u = 0; u < 4; u++) if (C.k[min(C.th - 1, j * 4 + v) * C.tw + min(C.tw - 1, i * 4 + u)] === HK.wood) t++;
+    a[o] = lerp(L[q], L[q + 1], r - q) + (B.land[R.bio] + B.trees * t / 16 + (fbm(x * .0012 + SEED % 97, y * .0012, 2) - .5) * 2 * B.patch) * min(1, r / 1.5);
+    for (let k = 0; k < 3; k++) col[o * 3 + k] = B.hue[R.bio][k]; pale[o] = hColdAt(x, y);   // (66-lands.js)
+  }
+  D.base = hGloomSoft(hGloomSoft(a, w, h, 1), w, h, 1); D.col = hGloomSoft(hGloomSoft(col, w, h, 3), w, h, 3); D.pale = hGloomSoft(pale, w, h, 1);
+  const m = mk(w, h); D.cv = m[0]; D.g = m[1]; D.key = C.key; D.v = null; D.sig = ''; D.eye = 0;
+}
+// what holds it off now, as a word: when it changes, the dark is looked at again
+function hGloomSig() {
+  const S = HS, lit = S.way && S.way.lit ? Object.keys(S.way.lit).filter(k => S.way.lit[k]) : [], own = Object.keys(S.land).filter(k => S.land[k] && S.land[k].own);
+  return [S.fire ? S.low ? 'low' : 'lit' : 'cold', round(hTownHalf() / 40), lit, own, [...hConqRegs()]].join('|');
+}
+function hGloomAim() {
+  const D = HGLOOM, C = HC, S = HS, B = BALANCE_CONFIG.gloom, s = D.cell, w = D.cw, h = D.ch, mid = hMid(), half = hTownHalf(), to = D.to = Float32Array.from(D.base);
+  // (a region taken, softened at its edges)
+  const Q = hConqRegs(); if (Q.size) { let f = new Float32Array(w * h).fill(1); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (Q.has(hRegAt(C.x0 + (i + .5) * s, C.y0 + (j + .5) * s).id)) f[j * w + i] = B.taken; f = hGloomSoft(hGloomSoft(f, w, h, 1), w, h, 1); for (let o = 0; o < to.length; o++) to[o] *= f[o]; }
+  const lift = (x, y, [left, r0, r1]) => { for (let j = max(0, floor((y - r1 - C.y0) / s)); j <= min(h - 1, floor((y + r1 - C.y0) / s)); j++) for (let i = max(0, floor((x - r1 - C.x0) / s)); i <= min(w - 1, floor((x + r1 - C.x0) / s)); i++) to[j * w + i] *= lerp(left, 1, hSm(r0, r1, hypot(C.x0 + (i + .5) * s - x, C.y0 + (j + .5) * s - y))); };
+  if (C.way && S.way) for (const p of C.way.stones) if (S.way.lit[p.reg]) lift(p.x, p.y, B.stone);
+  for (const p of C.sites) if (S.land[p.id] && S.land[p.id].own) lift(p.x, p.y, B.own);
+  // (home: none of it by the fire and along the street; with the fire low or out, some of it even there. d: how far off the street)
+  const cold = S.fire ? S.low ? B.low : 0 : B.cold;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const o = j * w + i, d = hypot(max(0, abs(C.x0 + (i + .5) * s - mid) - half), C.y0 + (j + .5) * s - 184); if (d > 1800) continue;
+    if (S.fire) to[o] *= hSm(80, B.clear, d); if (cold) to[o] = max(to[o], cold * (S.fire ? hSm(60, 300, d) : 1) * (1 - hSm(700, 1800, d)));
+  }
+  for (let o = 0; o < to.length; o++) to[o] = clamp(to[o], 0, 1);
+}
+// the picture of it, a pixel to a square: how dark, and the hue of the land it lies on. (The fog's is made again with it.)
+// Snow is pale, and takes `snow` times as much of it to be as dark as the rest: so the picture is that much too thin, and
+// is laid that much thicker (hGloomLay, hGloomMap)
+function hGloomPaint() {
+  const D = HGLOOM, img = D.g.createImageData(D.cw, D.ch), a = img.data, S = BALANCE_CONFIG.gloom.snow;
+  for (let o = 0; o < D.v.length; o++) { for (let k = 0; k < 3; k++) a[o * 4 + k] = D.col[o * 3 + k]; a[o * 4 + 3] = round(D.v[o] * lerp(1, S, D.pale[o]) / S * 255); }
+  D.g.putImageData(img, 0, 0); HFOG.dirty = true;
+}
+function hGloomTick() {
+  const D = HGLOOM, u = HU.cmd; if (!HC.k || !HS || !HS.land || !u) return; const fresh = D.key !== HC.key; if (fresh) hGloomMake();
+  if (fresh || HU.t % 30 === 0) {
+    const sig = hGloomSig(); if (sig !== D.sig) { D.sig = sig; hGloomAim(); D.going = 1; }
+    if (!D.v) { D.v = Float32Array.from(D.to); D.going = 0; hGloomPaint(); }   // (a country come to: it is as it is)
+    else if (D.going) { let far = 0; for (let o = 0; o < D.v.length; o++) { const e = D.to[o] - D.v[o]; D.v[o] += e * BALANCE_CONFIG.gloom.ease; far = max(far, abs(e)); } if (far < .01) { D.v.set(D.to); D.going = 0; } hGloomPaint(); }   // (something lit, or lost: the dark goes back, or comes in, over some seconds)
+  }
+  const e = hGloom(u.x, u.y); D.eye = fresh || TOWN.snap ? e : D.eye + (e - D.eye) * .05; hWatchTick();
+}
+function hGloom(x, y) {
+  const D = HGLOOM, C = HC, v = D.v; if (!v || D.key !== C.key) return 0; const fx = clamp((x - C.x0) / D.cell - .5, 0, D.cw - 1.001), fy = clamp((y - C.y0) / D.cell - .5, 0, D.ch - 1.001), i = floor(fx), j = floor(fy), o = j * D.cw + i;
+  return lerp(lerp(v[o], v[o + 1], fx - i), lerp(v[o + D.cw], v[o + D.cw + 1], fx - i), fy - j);
+}
+
+// ---------------- what walks in it ----------------
+// Where it is dark something turns up more often (`often` times as often, in the darkest), and as many times fewer come at
+// a time: in an hour no more of it comes than in the light, and nothing stronger; only there is more often something out
+// there. g: how dark it is there
+const hGloomOften = g => lerp(1, BALANCE_CONFIG.gloom.often, hSm(.1, .85, g));
+// how many come, out of what would have been a band of n: n / k of them on the whole, a whole number by chance (0: nothing, this time)
+function hGloomFew(n, k) { const q = n / k, w = floor(q + 1e-9); return w + (Math.random() < q - w ? 1 : 0); }
+
+// ---------------- what only watches ----------------
+// Pale eyes, low among the trees and the rocks where it is dark. They come open, blink, follow you a little, and go out when
+// anyone comes near. That is all they do, and there is nothing behind them. (A beast's own shine yellow, in its head:
+// 71-danger.js hBeastEyes.) None with EFFECTS: PLAIN or FPS MODE; none of it told: a friend's game has its own
+const HWATCH = { e: [] };
+function hWatchNear(x, y, r) { for (const q of HU.list) if (q.team === 0 && !q.dead && !q.gone && abs(q.x - x) < r && abs(q.y - y) < r && hypot(q.x - x, q.y - y) < r) return true; return false; }
+function hWatchAt(x, y) { const B = BALANCE_CONFIG.gloom.watch, k = hInCountry(x, y, 30) ? hKindAt(x, y) : -1; return (k === HK.wood || k === HK.rock) && hGloom(x, y) > lerp(B.dark[1], B.dark[0], clamp(G.dn, 0, 1)) && hFogSeen(x, y) && !hWatchNear(x, y, B.near * 1.35); }
+function hWatchTick() {
+  const W = HWATCH, B = BALANCE_CONFIG.gloom.watch; if (fxPlain() || !TOWN.vw) { W.e.length = 0; return; }
+  if (HU.t % B.every === 0 && W.e.length < B.most) for (let i = 0; i < 4; i++) {
+    const x = round(TOWN.vl + 16 + Math.random() * (TOWN.vw - 32)), y = round(TOWN.vt + 24 + Math.random() * (TOWN.vh - 36)); if (!hWatchAt(x, y)) continue;
+    W.e.push({ x, y, t: 0, life: frand(B.life[0], B.life[1]), out: 0, ph: floor(frand(200)), w: 3 + floor(frand(2)) }); break;
+  }
+  W.e = W.e.filter(e => {
+    e.t++; if (!e.out && (e.t > e.life || (e.t % 6 === 0 && hWatchNear(e.x, e.y, B.near)))) e.out = 9; if (e.out && --e.out <= 0) return false;
+    return e.x > TOWN.vl - 60 && e.x < TOWN.vl + TOWN.vw + 60 && e.y > TOWN.vt - 60 && e.y < TOWN.vt + TOWN.vh + 60;
+  });
+}
+function hWatchDraw(c) {
+  const u = HU.cmd, dim = lerp(1, .7, clamp(G.dn, 0, 1));
+  for (const e of HWATCH.e) {
+    const s = (e.t + e.ph) % 210; if (s < 5 || (s > 11 && s < 15 && e.ph & 1)) continue;   // (a blink, and now and then two)
+    const a = min(1, e.t / 50, e.out ? e.out / 9 : 1) * dim, x = e.x + (u && abs(u.x - e.x) > 30 ? sign(u.x - e.x) : 0);
+    hGlowDot(c, x + e.w / 2 + .5, e.y + .5, 7, '176,206,190', .22 * a); c.globalAlpha = a * .92; c.fillStyle = '#dde8d2'; c.fillRect(x, e.y, 1, 1); c.fillRect(x + e.w, e.y, 1, 1);
+  }
+  c.globalAlpha = 1;
+}
+
+// ---------------- on the screen ----------------
+// how much of it is laid over the view now, by the hour (0: there is none of it in sight, and nothing to lay)
+function hGloomK(left, top, vw, vh) {
+  const D = HGLOOM, B = BALANCE_CONFIG.gloom; if (!D.v || D.key !== HC.key) return 0; let m = D.eye;
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) m = max(m, hGloom(left + vw * i / 2, top + vh * j / 2)); return m < .03 ? 0 : lerp(B.night, B.day, clamp(G.dn, 0, 1));
+}
+// the nights at home are a little lighter than those out in the country
+const hGloomNight = () => lerp(BALANCE_CONFIG.gloom.home, 1, hSm(0, .25, HGLOOM.eye));
+// the dark over the view, on the night's own canvas before its lights are cut out of it: the land's, and closing in from
+// the edges of the screen where the warden stands in deep of it
+function hGloomLay(g, left, top, vw, vh, k) {
+  const D = HGLOOM, C = HC, s = D.cell, i0 = max(0, floor((left - C.x0) / s) - 1), i1 = min(D.cw - 1, floor((left + vw - C.x0) / s) + 1), j0 = max(0, floor((top - C.y0) / s) - 1), j1 = min(D.ch - 1, floor((top + vh - C.y0) / s) + 1);
+  g.imageSmoothingEnabled = true; g.globalAlpha = min(1, k * BALANCE_CONFIG.gloom.snow); g.drawImage(D.cv, i0, j0, i1 - i0 + 1, j1 - j0 + 1, C.x0 + i0 * s - left, C.y0 + j0 * s - top, (i1 - i0 + 1) * s, (j1 - j0 + 1) * s);
+  const e = clamp((D.eye - .2) * BALANCE_CONFIG.gloom.edge, 0, .5); if (e > .01) { g.globalAlpha = e; g.drawImage(hGloomEdge(), 0, 0, vw + 1, vh + 1); }
+  g.globalAlpha = 1;
+}
+function hGloomEdge() {
+  if (HGLOOM.edge) return HGLOOM.edge; const [cv, g] = mk(64, 36); g.save(); g.scale(1, 36 / 64); const q = g.createRadialGradient(32, 32, 13, 32, 32, 40);
+  q.addColorStop(0, 'rgba(8,11,24,0)'); q.addColorStop(.55, 'rgba(8,11,24,.45)'); q.addColorStop(1, 'rgba(8,11,24,1)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); g.restore(); return HGLOOM.edge = cv;
+}
+// over a map of the country whose tiles are drawn k pixels wide from (ox, oy): the dark parts of the land are dark on it too
+// (less so on the small one in the corner, that it may be read at a glance)
+function hGloomMap(c, ox, oy, k, small) {
+  const D = HGLOOM; if (!D.v || D.key !== HC.key) return; const sm = c.imageSmoothingEnabled, q = D.cell / 16 * k;
+  c.imageSmoothingEnabled = true; c.globalAlpha = min(1, BALANCE_CONFIG.gloom.map[small ? 1 : 0] * BALANCE_CONFIG.gloom.snow); c.drawImage(D.cv, ox, oy, round(D.cw * q), round(D.ch * q)); c.globalAlpha = 1; c.imageSmoothingEnabled = sm;
+}
+// The fire's own light on all that is about it, breathing as the flames do: by day a warm glow close in, after dark the
+// whole of what the fire lights turned amber. (nk: how dark the night is)
+const hHearthBreath = () => calmOn() ? 1 : 1 + .03 * sin(TOWN.t * .13) + .022 * sin(TOWN.t * .31 + 1.7);
+function hHearthGlow(c, nk) {
+  if (!HS.fire || fxPlain()) return; const B = BALANCE_CONFIG.gloom.fire, n = clamp(nk * 1.6, 0, 1), f = hFlameK(), b = hHearthBreath(), x = hMid(), y = HPLAN.fire - 6, r = hFireGlow() * b;
+  if (n > .02) { c.save(); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.globalAlpha = n; const R = r * 1.05; c.drawImage(hHearthTint(), x - R, y - R * .92, R * 2, R * 1.84); c.restore(); }
+  hGlowDot(c, x, y, r * 1.15, '255,146,60', B.far * n * f * b); hGlowDot(c, x, y, r * .5, '255,186,104', lerp(B.day, B.near, n) * f * b);
+}
+// (amber in the middle, white at its rim: what it is laid on is turned to the colour of firelight, and never past its edge)
+function hHearthTint() {
+  if (HGLOOM.tint) return HGLOOM.tint; const [cv, g] = mk(64, 64), q = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  q.addColorStop(0, 'rgb(255,194,134)'); q.addColorStop(.55, 'rgb(255,204,150)'); q.addColorStop(.85, 'rgb(255,234,212)'); q.addColorStop(1, 'rgb(255,255,255)'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return HGLOOM.tint = cv;
+}
+// Every other fire of yours does the same to what it lights after dark: a lamp, a window, a lantern, and the light you carry,
+// so that grass under a lamp is gold, and snow about you is not a white plate but the colour of a flame; and by day as well,
+// where the land is dark, some of it. (The fifth number of a light, 14-view.js: how much; none of it for the strange lights
+// of the wild)
+function hLightWarm(c, lights, nk) {
+  if (fxPlain()) return; const night = clamp(nk * 1.6, 0, 1), day = BALANCE_CONFIG.gloom.fire.dusky, s = hHearthTint(); c.save(); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true;
+  for (const [x, y, r, , w] of lights) if (w > 0 && x + r > TOWN.vl && x - r < TOWN.vl + TOWN.vw && y + r > TOWN.vt && y - r < TOWN.vt + TOWN.vh) { const n = max(night, hGloom(x, y) * day); if (n < .05) continue; c.globalAlpha = w * n; c.drawImage(s, x - r, y - r, r * 2, r * 2); }
+  c.restore();
+}
+
+// ============================================================
 //  THE HEARTH: the air of the country.
-//  Mist lies on the cursed marsh and drifts through the pinewoods; ash blows across the ruined borderlands, and now
-//  and then a spark goes up out of it. After dark there are fireflies over the wood and the vale, and out on the marsh
-//  there are wisps, which are not fireflies. One soldier in each squad carries a lantern after dark, and a rune cut into
+//  Mist lies on the cursed marsh, drifts through the pinewoods and lies wherever the land is dark (33-gloom.js); ash blows
+//  across the ruined borderlands, and now and then a spark goes up out of it. After dark there are fireflies over the wood
+//  and the vale, most of them near home, and out on the marsh there are wisps, which are not fireflies. One soldier in each squad carries a lantern after dark, and a rune cut into
 //  the warden's blade or coat shows in the dark.
 //    HAIR.m       the motes in view: 0 mist, 1 ash, 2 a firefly, 3 a wisp, 4 a spark      hGlowDot   a soft glow of a colour
 //    hAirUnder    what the night darkens with the ground: the mist, the ash  (14-view.js asks, before the night)
@@ -40528,11 +40847,11 @@ function hAirStep(L, T, Rt, B, t) {
   // something new, now and then, somewhere in view where the land would have it
   if (t % 3 === 0 && C.k) for (let n = 0; n < 2; n++) {
     const x = L - 40 + Math.random() * (Rt - L + 80), y = T - 20 + Math.random() * (B - T + 60); if (!hInCountry(x, y, 10) || hInTown(x - hMid(), y)) continue;
-    const R = hRegAt(x, y), b = R.bio, k = hKindAt(x, y), r = Math.random();
+    const R = hRegAt(x, y), b = R.bio, k = hKindAt(x, y), r = Math.random(), g = hGloom(x, y);   // (g: how dark the land is there. Mist lies wherever it is dark, by day too, and the fireflies keep to the light: 33-gloom.js)
     if (k === HK.water || k === HK.road || k === HK.bridge) { if (b === 'fen' && k === HK.water && A.n[0] < HAIR_MAX[0] && r < .3) hAirMake(0, x, y); continue; }
-    if (A.n[0] < HAIR_MAX[0] && !R.home && (b === 'fen' ? r < .35 : (k === HK.marsh || (k === HK.wood && b === 'wood')) && r < (nk > .3 ? .22 : .1))) hAirMake(0, x, y);
+    if (A.n[0] < HAIR_MAX[0] && !R.home && (b === 'fen' ? r < .35 : r < (g - .3) * .3 || ((k === HK.marsh || (k === HK.wood && b === 'wood')) && r < (nk > .3 ? .22 : .1)))) hAirMake(0, x, y);
     else if (b === 'ash' && A.n[1] < HAIR_MAX[1] && r < .9) hAirMake(1, x, y);
-    else if (nk > .45 && A.n[2] < HAIR_MAX[2] && (b === 'wood' || b === 'vale' || b === 'moor') && k !== HK.rock && r < .6) hAirMake(2, x, y);
+    else if (nk > .45 && A.n[2] < HAIR_MAX[2] * (1 - g * .75) && (b === 'wood' || b === 'vale' || b === 'moor') && k !== HK.rock && Math.random() < .6) hAirMake(2, x, y);
     if (nk > .4 && b === 'fen' && A.n[3] < HAIR_MAX[3] && (k === HK.marsh || k === HK.grass) && Math.random() < .03) hAirMake(3, x, y);
     if ((b === 'ash' || hDuskRed() > .06) && A.n[4] < HAIR_MAX[4] && Math.random() < .05) hAirMake(4, x, y);   // (and on the wind of a red dusk: 62-endgame.js)
   }
@@ -43726,6 +44045,7 @@ function hTownLifeLooks() {
 SFX.splash = () => { noise(.2, .22, 1800, 500, .8); noise(.12, .1, 4000, 2500, 2, 'highpass', .05); };
 // what someone is at, in a few words, where it is one of these (null: 5-folk.js says it the old way)
 function hFolkNow(f, L) {
+  { const w = hSideNow(f); if (w) return w; }   // (by the fire: 56-fireside.js)
   if (f === HDEF.ringer && HDEF.toll > 0 && !HDEF.clear) return f.act === 'ring' ? 'ringing the bell' : 'running to ring the bell';   // (the bell, and the shelter: 43-defence.js)
   if (f.shel) { const K = hKeepOpen(); return f.in ? (K ? 'sheltering in ' + hKeepNm() : 'indoors till it is quiet') : f.act === 'cower' ? 'taking cover by the fire' : K ? 'running for ' + hKeepNm() : 'running for cover'; }
   if (f.chore) return f.chore[0] === 'g' ? 'mending the ' + (f.chore === 'g-1' ? 'west' : 'east') + ' gate' : f.chore[0] === 'r' ? 'raising the ' + (f.chore === 'r-1' ? 'west' : 'east') + ' gate' : f.carry === 'water' ? 'carrying water to the fire' : f.cs === 3 ? 'throwing water on the fire' : 'fetching water for the fire';
@@ -44005,7 +44325,7 @@ function hMarkOf(f) {
   if (f.shel) return f.in ? null : 'flee';
   if (f.out || f.in || f.st === 'come') return null;
   if (f.carry || f.st === 'haul' || f.st === 'back' || f.fetch === 2) return 'haul';
-  if (f.st === 'home' || f.pub || f.shop || f.act === 'warm' || f.act === 'sit' || f.act === 'chat' || f.act === 'dance' || f.act === 'shop' || hSupBy(f)) return 'rest';
+  if (f.st === 'home' || f.pub || f.shop || f.act === 'warm' || f.act === 'sit' || f.act === 'rest' || f.act === 'tell' || f.act === 'chat' || f.act === 'dance' || f.act === 'shop' || hSupBy(f)) return 'rest';
   if (f.st === 'post' && f.post && HS.lots[f.post] && HS.lots[f.post].k === 'tower') return 'watch';   // (at a post: 54-trades.js)
   if (f.chore || f.fetch || f.act === 'build' || f.job || f.st === 'post') return 'work';
   return 'idle';
@@ -45009,7 +45329,7 @@ function hRoute(e, sp) {
   const o0 = hTileOf(e.x, e.y), k = BALANCE_CONFIG.paths.speed[hWearLv(o0)], mx = gx - e.x, my = gy - e.y, d = hypot(mx, my), st = min(d, sp * k);
   if (d > .01) { e.x += mx / d * st; e.y += my / d * st; if (abs(mx) > .3) e.face = mx > 0 ? 1 : -1; }
   e.mv = abs(my) > abs(mx) * 1.5 ? 2 : 1; e.ph += sp * .42;
-  const o = hTileOf(e.x, e.y); if (o !== e.wo) { e.wo = o; hWearAdd(o); }
+  const o = hTileOf(e.x, e.y); if (o !== e.wo) { e.wo = o; if (!e.paw) hWearAdd(o); }   // (paw: a dog's feet wear nothing: 56-fireside.js)
   return false;
 }
 
@@ -45299,7 +45619,7 @@ function hSanctList(list, lights, shine, x0, x1, y0, y1) {
       if (sp.glow.length || sp.fire.length || sp.win.length) shine.push([sp, q.x - sp.ax, q.y - sp.h, 0, 1]);
       for (const f of sp.fire) list.push([q.y + .5, 2, () => hFlame(ctx, q.x - sp.ax + f[0], q.y - sp.h + f[1], f[2], .9)]);
     }
-    if (p.k === 'watch' && S.watch) lights.push([p.x, p.y - 64, 80]);
+    if (p.k === 'watch' && S.watch) lights.push([p.x, p.y - 64, 80, 1, BALANCE_CONFIG.gloom.fire.lamp]);
   }
 }
 // what gives light after dark (28-witch.js asks)
@@ -45307,9 +45627,9 @@ function hSanctLights(lights, x0, x1, y0, y1) {
   const C = HC; if (!C.sanct || !HS) return; const S = HS.sanct;
   for (const p of C.sanct.list) {
     if (p.x < x0 - 120 || p.x > x1 + 120 || p.y < y0 - 140 || p.y > y1 + 140) continue;
-    if (p.k === 'smithy' && S.smithy) lights.push([p.x - 4, p.y - 12, 44]);
+    if (p.k === 'smithy' && S.smithy) lights.push([p.x - 4, p.y - 12, 44, 1, BALANCE_CONFIG.gloom.fire.lamp]);
     else if (p.k === 'runes') lights.push([p.x, p.y - 22, S.runes ? 40 : 30]);
-    else if (p.k === 'camp') lights.push([p.x - 14, p.y, 18]);
+    else if (p.k === 'camp') lights.push([p.x - 14, p.y, 18, 1, BALANCE_CONFIG.gloom.fire.lamp]);
   }
 }
 // on the small map: each place, once it has been near enough to see (8-panels.js asks)
@@ -45744,11 +46064,11 @@ function hWayList(list, lights, shine, x0, x1, y0, y1) {
 function hWayLights(lights, x0, x1, y0, y1) {
   const C = HC; if (!C.way || !HS || !HS.way) return; const inb = (x, y, m) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
   for (const s of C.way.stones) {
-    if (!HS.way.lit[s.reg]) continue; if (inb(s.x, s.y, 160)) lights.push([s.x, s.y - 30, 150]);
+    if (!HS.way.lit[s.reg]) continue; if (inb(s.x, s.y, 160)) lights.push([s.x, s.y - 30, 150, 1, BALANCE_CONFIG.gloom.fire.lamp]);
     const R = C.regs[s.reg]; if (R.x > x1 + 60 || R.x + HREG.w < x0 - 60 || R.y > y1 + 60 || R.y + HREG.h < y0 - 60) continue;
-    for (const L of C.way.lamps[s.reg] || []) if (inb(L[0], L[1], 60)) lights.push([L[0] + 5, L[1] - 22, 46]);
+    for (const L of C.way.lamps[s.reg] || []) if (inb(L[0], L[1], 60)) lights.push([L[0] + 5, L[1] - 22, 46, 1, BALANCE_CONFIG.gloom.fire.lamp]);
   }
-  const one = p => { if (!inb(p.x, p.y, 80) || hWaySt(p) >= 2) return; const k = hWayKind(p); if (k === 'patrol') lights.push([p.x + 10, p.y - 4, 40]); else if (k === 'rune') lights.push([p.x, p.y - 14, 26]); else if (k === 'shrine') lights.push([p.x, p.y - 12, 28]); };
+  const one = p => { if (!inb(p.x, p.y, 80) || hWaySt(p) >= 2) return; const k = hWayKind(p); if (k === 'patrol') lights.push([p.x + 10, p.y - 4, 40, 1, BALANCE_CONFIG.gloom.fire.lamp]); else if (k === 'rune') lights.push([p.x, p.y - 14, 26]); else if (k === 'shrine') lights.push([p.x, p.y - 12, 28]); };
   for (const p of C.way.spots) one(p); for (const p of HWAY.tmp) one(p);
 }
 // what shines in its own colour, over the dark and the fog (14-view.js asks): a runestone's rune flickering, a cursed
@@ -46266,9 +46586,10 @@ function drawTravel(c) {
     if (inR(p[0] - 6, p[1] - 6, 13, 13)) TOWN.tip = [[hTravelShow(d).toUpperCase(), col], ['the road takes ' + hTravelHours(d.dc), '#e9dcc0']];   // (8.12: by its own name, and what is there)
   });
   { const u = HU.cmd, p = P(u.x, u.y); c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = '#fff'; c.fillRect(p[0] - 1, p[1], 3, 1); c.fillRect(p[0], p[1] - 1, 1, 3); }
-  // what waits at the chosen place: where it is, what it is, when you would be there, and who goes with you
+  // what waits at the chosen place: where it is, what it is, when you would be there, and who goes with you (as wide as
+  // the column the map stands in the middle of: under a square country's map alone the longest names had no room)
   if (cardH >= 60 && sel) {
-    const cx = mx, cy = my + mh + 6, cw = mw, R = sel.k === 'home' ? null : hRegAt(sel.x, sel.y), col = sel.k === 'home' ? '#ff8a3d' : sel.k === 'stone' ? '#ffb347' : '#7ddc6f';
+    const cx = 10, cy = my + mh + 6, cw = uw - lw - 28, R = sel.k === 'home' ? null : hRegAt(sel.x, sel.y), col = sel.k === 'home' ? '#ff8a3d' : sel.k === 'stone' ? '#ffb347' : '#7ddc6f';
     hPlate(c, cx, cy, cw, cardH, 'card'); c.fillStyle = col; c.fillRect(cx + 6, cy + 7, 5, 5);
     const tf = hTravelFit(sel, cw - 24, true, true); textS(c, tf[0], cx + 15, cy + 5, HUI.gold);   // (8.12: its own name; the line under it says the region)
     // (each line whole: a little smaller where the card is narrow, over two lines where that is not enough, and left out,
@@ -46692,12 +47013,12 @@ function hSiegeNear(s, K, L, put) {
 function hSiegeList(s, K, list, lights) {
   const L = hLandOf(s), V = HSITE.live[s.id];
   for (const p of hSiegeBraz(K)) {
-    const st = hBrazSt(L, p); list.push([p.y, 2, () => hBrazDraw(ctx, p.x, p.y, st)]); if (st !== 1) lights.push([p.x, p.y - 11, st === 2 ? 40 : 46]);
+    const st = hBrazSt(L, p); list.push([p.y, 2, () => hBrazDraw(ctx, p.x, p.y, st)]); if (st !== 1) lights.push([p.x, p.y - 11, st === 2 ? 40 : 46, 1, BALANCE_CONFIG.gloom.fire.lamp]);
   }
   const B = hSiegeBar(K); if (B && L.bf) {
     list.push([B.y + .6, 2, () => { const t = HU.t; for (let i = 0; i < 3; i++) { const x = B.x + (i - 1) * B.b[0] * .55, k = .6 + .4 * Math.sin(t * .2 + i * 2); if (V) hFlame(ctx, x, B.y - B.b[1] - 6 - i % 2 * 4, 3 + k * 1.5, .9);
       ctx.fillStyle = '#2a2430'; ctx.globalAlpha = .45; for (let j = 0; j < 3; j++) { const p = ((t + i * 23 + j * 17) % 90) / 90; ctx.fillRect(round(x + Math.sin(p * 6 + i) * 3), round(B.y - B.b[1] - 14 - p * 34), 2, 2); } ctx.globalAlpha = 1; } }]);
-    if (V) lights.push([B.x, B.y - B.b[1] - 8, 60]);
+    if (V) lights.push([B.x, B.y - B.b[1] - 8, 60, 1, BALANCE_CONFIG.gloom.fire.lamp]);
   }
 }
 // an iron bowl on a post: lit for them (orange), out (a curl of smoke), lit for you (gold, a ring of your colour at its foot)
@@ -47572,7 +47893,7 @@ function hSupper(f, i, day) {
 // eating now: at supper, or one of the idle at the fire while it is supper time (not whoever was called from it: the bell,
 // a chore)
 const hSupBy = f => !!f.sup && !f.shel && !f.chore && !f.fetch && !f.pub && hSupOn();
-const hEating = f => hCoGuest() ? !!f.eatN : !f.carry && !f.in && !f.out && !f.shel && (f.sup ? hSupBy(f) && !!f.act : f.st === 'idle' && !f.job && (f.act === 'sit' || f.act === 'warm') && hSupOn());
+const hEating = f => hCoGuest() ? !!f.eatN : !f.carry && !f.in && !f.out && !f.shel && (f.sup ? hSupBy(f) && !!f.act : f.st === 'idle' && !f.job && (f.act === 'sit' || f.act === 'warm' || f.act === 'rest') && hSupOn());
 function hSupNow(f) {
   if (hSupBy(f)) return f.act ? 'at supper ' + (f.sw ? 'by the tavern' : 'by the hearth') : 'going to supper';
   return hEating(f) ? 'at supper by the hearth' : null;
@@ -47593,7 +47914,7 @@ function hLifeOver(c) {
   hEvOver(c);
 }
 // what the warden can do among the village's own: pat a dog, speak with whoever has come up the road
-function hLifeNear(put) { hAnimNear(put); hEvNear(put); }
+function hLifeNear(put) { hAnimNear(put); hEvNear(put); hSideNear(put); }   // (hSideNear: the hearth's own dog, 56-fireside.js)
 
 // ---------------- what is said of someone ----------------
 // the lines of the tip over one of the town's people: who, their trade and turn of mind, how they are at home, and what
@@ -47615,6 +47936,235 @@ function hLifeTick() {
   if (TOWN.t % 60 === 17) hVkTick();
   hAnimTick();   // (the beasts about the town, the forge's sparks: 56-livestock.js)
   hEvTick();   // (who comes up the road: 57-visitors.js)
+  hSideTick();   // (the fireside, and the hearth's dog: 56-fireside.js)
+}
+
+// ============================================================
+//  THE HEARTH: the fireside. What makes the fire home, and not only a light.
+//  The country is darker and stranger the further out you go (33-gloom.js). This is the other end of it: what you come
+//  back to. People sit down together about the fire; someone stirs the pot, and someone tells a story when it is dark;
+//  those with no bed of their own sleep beside it in a bedroll; they wave when you come in out of the dark. A dog came in
+//  along the road the day the fire was lit, and stayed: it runs out to meet you, and lies by you. And stay by the fire a
+//  little yourself, and you sit down too.
+//  None of it is saved, none of it can be hurt, and none of it changes anything. It is worked out afresh from the town, and
+//  a friend's game has its own.
+//    hSideTick     a tick of it (55-homes.js hLifeTick)          hSideList   what of it stands: the bedrolls, the dog (14-view.js)
+//    hEveSpot      where the idle go late in the day, and what they do there (5-folk.js)
+//    hSideNight    a night spent by the fire: some of it, or all (5-folk.js)      hSeatFree   a seat, for an idle hour by day
+//    hSitting      whether the warden has sat down (13-figures.js)                hSleepRig   someone asleep under a blanket
+//    hSideNear     what the warden can do here: pat the dog (55-homes.js)
+//  Its numbers: BALANCE_CONFIG.fireside
+// ============================================================
+// key: the country it all belongs to. dog: the hearth's dog, once it has come; wait: how long until it does. away: whether
+// the warden has been out in the dark since they were last met; metD, metF: when the dog, and the people, last made
+// something of it; by: whether they were by the fire a moment ago. bare: the folk with no bed of their own; rolls: a place
+// to lie for each. nt, n, spots: who is up by the fire tonight, counted anew each tick; up: how many there were. et, eve:
+// the same of the idle, late in the day. spr: the dog's pictures, once made
+const HSIDE = { key: '', dog: null, wait: -1, away: 0, metD: -1e9, metF: -1e9, by: 0, bare: [], rolls: [], nt: -1, n: 0, up: 0, spots: [], et: -1, eve: 0, spr: {} };
+function hSideBegin() { Object.assign(HSIDE, { key: HC.key, dog: null, wait: -1, away: 0, metD: -1e9, metF: -1e9, by: 0, bare: [], rolls: [], nt: -1, n: 0, up: 0, spots: [] }); }
+const hSideLit = () => !!HS && HS.fire > 0 && !HS.low;
+
+// ---------------- the people about it ----------------
+// Late in the day the idle go to the fire: to a seat first, then to a ring on the ground before it (25-village.js hVilSpots).
+// Where there are three of them or more the first has something to do for the rest: stirs the pot while there is supper, and
+// tells a story when there is not. [x, y, act, -, which way they face]
+const hPotAt = () => HS.fire >= 3 ? [hMid() - 72, 217, 1] : [hMid(), HPLAN.fire, 0];   // (the cookfire's, once there is one with a pot of its own; else over the hearth itself. The third: on which side of it to stand)
+const hTellAt = () => [hMid() + (HS.fire >= 3 ? 30 : 24), HPLAN.fire + 5, 'tell', 0, -1];
+function hStirAt() { const p = hPotAt(); return p[2] ? [p[0] + 13, p[1] + 1, 'stir', 0, -1] : [p[0] + 20, p[1] + 4, 'stir', 0, -1]; }
+function hEveSpot(k, spots) { const A = HSIDE; if (A.et !== TOWN.t) { A.et = TOWN.t; A.eve = HS.folk.filter(g => g.st === 'idle' && !g.job && !g.out).length; } const c = A.eve > 2 ? 1 : 0; return c && !k ? (hSupOn() ? hStirAt() : hTellAt()) : spots[(k - c) % spots.length]; }
+// by day: one of the seats, if nobody idle has it
+function hSeatFree(f) {
+  if (!hSideLit() || Math.random() > BALANCE_CONFIG.fireside.seat) return null;
+  const L = hVilSpots().filter(q => q[3] && !HS.folk.some(g => g !== f && g.st === 'idle' && g.seat && g.seat[0] === q[0])); return L.length ? fpick(L) : null;
+}
+// After dark. Those with a bed go to it, but a few sit up a while first; those with none sit up too, and then lie down in a
+// bedroll of their own. Nobody lies down, or sits, while there is something about; and someone spoken to is awake again a
+// while (woke: 5-folk.js hFolkTalk). True while they are by the fire
+const hSideCalm = () => hSideLit() && !hNightOneAt() && !hVilAlarm() && !HWD.danger;
+const hSideUp = () => G.clock > .5 && G.clock < BALANCE_CONFIG.fireside.up;
+function hLateFor(f) { return f.hk && !f.pub && f.seed % 3 === 0 && hSideUp() && hSideCalm() && HS.folk.filter(g => g.late).length < BALANCE_CONFIG.fireside.late ? 1 : 0; }
+function hSideNight(f, i) {
+  const A = HSIDE, calm = hSideCalm(), up = hSideUp(), mid = hMid(); if (f.hk && !(f.late && calm && up)) { if (f.late) { f.late = 0; hGoLot(f, f.hk); } return false; }
+  if (A.nt !== TOWN.t) { A.nt = TOWN.t; A.up = A.n; A.n = 0; A.spots = hVilSpots(); }
+  const j = calm && !up && !f.hk && !(f.woke > TOWN.t) ? A.bare.indexOf(f) : -1, bed = j >= 0 && A.rolls[j] || null, k = bed ? 0 : A.n++;   // (k: a place of its own among those who are up)
+  const q = bed ? [bed[0], bed[1], 'sleep', 0, bed[2]] : !calm ? [mid + (i % 2 ? 1 : -1) * (15 + ((i * 7) % 5) * 6), HPLAN.fire + 3 + (i * 3) % 8, 'warm'] : up && !k && A.up > 2 ? hTellAt() : A.spots[(k - (up && A.up > 2 ? 1 : 0)) % A.spots.length];
+  hGo(f, q[0], q[1]); if (hStep(f, hNightOneAt() ? .9 : .5)) { f.act = q[2]; f.sat = hSatAs(q[2]); f.face = q[4] || (mid >= f.x ? 1 : -1); }   // (at a run, the first night, once the wolves are heard: 69-first-hour.js)
+  return true;
+}
+const hSatAs = a => a === 'sit' || a === 'rest' ? a : '';   // (sat down, and still sitting if they fall to talking: 5-folk.js hFolkDraw)
+// what someone is at by the fire, in a few words (42-townlife.js hFolkNow)
+function hSideNow(f) { return f.act === 'sleep' ? 'asleep by the fire' : f.act === 'stir' ? 'stirring the pot' : f.act === 'tell' ? 'telling a story by the fire' : f.st === 'home' && hSatAs(f.act) ? 'sitting by the fire' : null; }
+Object.assign(HTALK, { tell: ['...and when they looked back, the light was still there. So they walked toward it. That is the end. Well, it is the start.', 'Shh. This is the good part.', 'My grandmother told it better. She did all the voices.'] });
+
+// ---------------- the bedrolls ----------------
+// One for each of the folk with no bed, so many at the most: beside the fire, out of the way of it, rolled up by day.
+// [x, y, which way the feet lie (to the fire: their feet are warm)]
+function hRolls() { const mid = hMid(); return [[-73, 161, 1], [73, 162, -1], [-80, 170, 1], [81, 171, -1], [-63, 146, 1], [54, 146, -1]].filter(r => !hUnderLot(mid + r[0], r[1])).slice(0, BALANCE_CONFIG.fireside.rolls).map(r => [round(mid + r[0]), r[1], r[2]]); }
+const hRollOpen = () => G.clock > .6 || G.clock < .02;   // (spread out at dusk, rolled up again once the sun is up)
+const HBLANKET = [['#2c3a56', '#3f5276', '#d9cfb4'], ['#2c5533', '#3f7443', '#e0d4b8'], ['#7a5c28', '#a07d38', '#eee0b8'], ['#46375e', '#624f80', '#d6cbe4'], ['#275558', '#3a7678', '#dfe6d6'], ['#5b4a38', '#7d674d', '#e6d8b8']];
+Object.assign(HDRAW, {
+  // a bedroll: lv is whose (its blanket's colour, by twos) and whether it is spread (the odd ones)
+  bedroll(K, lv, o) {
+    const { rc, px } = K, B = HBLANKET[(lv >> 1) % HBLANKET.length], C = HPAL.cloth;
+    if (lv & 1) { K.begin(26, 8); const by = 7; rc(1, by - 2, 23, 3, C[1]); rc(1, by - 2, 23, 1, C[3]); rc(1, by - 4, 6, 3, C[4]); rc(1, by - 4, 6, 1, C[5]); rc(8, by - 4, 15, 4, B[0]); rc(8, by - 4, 15, 1, B[1]); rc(8, by - 4, 2, 4, B[2]); o.door = 12; return; }
+    K.begin(14, 9); const by = 8; rc(1, by - 6, 11, 7, B[0]); rc(1, by - 6, 11, 2, B[1]); rc(3, by - 6, 1, 7, C[1]); rc(9, by - 6, 1, 7, C[1]); rc(11, by - 6, 2, 7, B[1]); px(11, by - 3, B[2]); px(12, by - 4, B[0]); px(12, by - 2, B[0]); rc(1, by, 11, 1, 'rgba(10,7,20,.35)'); o.door = 6;
+  },
+  // a log to sit on, drawn up to the first fire (lv 1: with a blanket thrown over it)
+  logseat(K, lv, o) {
+    const { rc, px } = K, W = HPAL.wood, B = HBLANKET[0]; K.begin(22, 9); const by = 8;
+    rc(1, by - 5, 19, 6, W[2]); rc(1, by - 5, 19, 1, W[4]); rc(2, by - 4, 17, 1, W[3]); rc(1, by, 19, 1, W[0]); for (const x of [4, 8, 13]) { px(x, by - 3, W[1]); px(x + 1, by - 2, W[1]); }
+    rc(17, by - 5, 4, 6, W[4]); rc(18, by - 4, 2, 4, W[5]); px(18, by - 3, W[3]); px(19, by - 2, W[3]); px(3, by - 6, W[3]);
+    if (lv) { rc(4, by - 6, 7, 6, B[0]); rc(4, by - 6, 7, 2, B[1]); rc(4, by - 2, 7, 1, B[2]); rc(4, by, 1, 1, B[2]); rc(7, by, 1, 1, B[2]); rc(10, by, 1, 1, B[2]); }
+    o.door = 10;
+  }
+});
+// someone asleep, on their back, their head to the left of (0, 0), under a blanket that rises and falls (k: 0 or 1)
+function hSleepRig(c, S, B, k) {
+  c.fillStyle = HPAL.cloth[1]; c.fillRect(-12, -2, 23, 2); c.fillStyle = HPAL.cloth[4]; c.fillRect(-12, -4, 7, 3);
+  c.save(); c.translate(-8, -5); c.rotate(-PI / 2); c.drawImage(S.head, -(S.head.width >> 1), -(S.head.height >> 1)); c.restore();
+  c.fillStyle = B[0]; c.fillRect(-5, -5, 15, 5); c.fillRect(-4, -6 - k, 9, 2 + k); c.fillStyle = B[1]; c.fillRect(-4, -6 - k, 9, 1); c.fillRect(5, -5, 4, 1); c.fillRect(8, -6, 2, 2);
+  c.fillStyle = B[2]; c.fillRect(-5, -5, 2, 5);
+}
+// (one of the folk: 5-folk.js hFolkDraw. The blanket is the one of the bedroll they lie on)
+function hSleepDraw(f, S, x, y) { const j = max(0, HSIDE.rolls.findIndex(r => abs(r[0] - f.x) < 6 && abs(r[1] - f.y) < 4)); drawEnt(48, 24, 40, c => { c.save(); c.scale(f.face, 1); hSleepRig(c, S, HBLANKET[j % HBLANKET.length], sin((TOWN.t + f.seed) * .035) > .1 ? 1 : 0); c.restore(); }, x, y, { unlit: 1 }); }
+
+// ---------------- how they sit, stir and tell ----------------
+Object.assign(HACT, {
+  rest: { pose(P, t) { P.crouch = 6.2; P.lean = -.06; P.armA = .5; P.armB = .72; P.armExt = .82; P.armBext = .8; P.head = .04 + sin(t * .017) * .06; return null; } },   // (on the ground, arms about the knees)
+  stir: { pose(P, t) { const a = t * .09; P.lean = .2; P.head = .16; P.armA = .8 + sin(a) * .2; P.armExt = .92 + cos(a) * .08; P.armB = 1.5; P.armBext = .6; return null; }, prop(c, P) { const h = hTLHand(P, true); c.fillStyle = HPAL.wood[4]; for (let i = 0; i < 7; i++) c.fillRect(round(h[0] + i * .75), round(h[1] + i * .7) - 1, 1, 1); c.fillStyle = HPAL.wood[2]; c.fillRect(round(h[0]) + 5, round(h[1]) + 4, 2, 2); } },
+  tell: { pose(P, t) {   // (a story wants both hands: how big it was, where it went, and then very quietly)
+    const k = ((t / 150) | 0) % 4, s = sin(t * .11); P.bob += sin(t * .13) * .5; P.head = sin(t * .05) * .1;
+    if (k === 0) { P.armA = -.5 + s * .18; P.armB = -2.6 - s * .18; P.armExt = P.armBext = 1; } else if (k === 1) { P.armA = .1 + s * .12; P.armExt = 1; P.armB = 1.7; P.lean = .1; } else if (k === 2) { P.armA = .7 + s * .3; P.armB = .9 - s * .3; P.armExt = P.armBext = .8; P.lean = .16; P.crouch = 1.5; } else { P.armA = -1.7 + s * .25; P.armExt = .95; P.armB = 1.4; P.lean = -.06; }
+    return null;
+  } }
+});
+
+// ---------------- the warden sits down ----------------
+// Stand still by the fire a few seconds, with nothing about, and you sit; move, or lift a hand, and you are up at once
+// (sitT: the ticks a warden has stood still there. Yours; and that of whoever plays here with you, as each game sees it)
+const hSatDown = u => (u.sitT | 0) > BALANCE_CONFIG.fireside.sit, hSitting = () => !!HU.cmd && hSatDown(HU.cmd);
+function hSideStill(u, own) {
+  const N = BALANCE_CONFIG.fireside.near, dx = u.x - hMid(), dy = u.y - HPLAN.fire;
+  const ok = hSideLit() && u.st === 'idle' && !u.dead && !u.hid && !u.guard && !(u.moving > .05) && abs(dx) < N[0] && dy > -N[1] && dy < N[2] && !hRaidOn() && !(own && (HWD.act || HWD.fall > 0 || HWD.danger || TOWN.cmdv || HSWIM.in));
+  u.sitT = ok ? (u.sitT | 0) + 1 : 0; if (own && abs(dx) > 5 && (hSatDown(u) || hResting())) { u.ang = dx < 0 ? 0 : PI; u.face = dx < 0 ? 1 : -1; }   // (facing the fire)
+}
+
+// ---------------- home again ----------------
+// In out of the dark, or from a good way off: whoever is about the fire waves, one after another, the children jump, and the
+// dog is already on its way
+function hSideHail(u) {
+  const A = HSIDE, F = BALANCE_CONFIG.fireside, mid = hMid(), D = A.dog; let n = 0;
+  if (D && D.st !== 'come' && TOWN.t - A.metD > F.met[0]) { A.metD = TOWN.t; hDogTo(D, 'greet'); D.wag = 240; hDogSay(D, 'yip'); }
+  if (TOWN.t - A.metF <= F.met[1]) return; A.metF = TOWN.t;
+  for (const f of HS.folk) if (!f.out && !f.in && f.act !== 'sleep' && abs(f.x - mid) < 170 && f.y < 260) f.hail = 24 + 13 * n++;   // (5-folk.js hFolkWave)
+  for (const e of HVIL.ppl) if (e.k === 'kid' && !e.gone && e.st === 'play') e.cheer = 60;
+}
+
+// ---------------- the hearth's dog ----------------
+// Bigger than the dogs of the homes, and older. st: come (in along the road, the first time), place (to its place by the
+// fire), lie, stroll (about, to someone sitting or for a sniff), sit, greet (out to meet you), joy, heel (at your side), see
+// (sat at the last lamp, looking after you), by (beside you as you sit), guard (something is about)
+const HDOG_ART = {
+  stand: ['............bb..', '...........dbbb.', '.w.........dbkbn', '..w........dbbww', '..bbbbbbbbbbbww.', '..bbbbbbbbbbww..', '..bbbbbbbbbbww..', '..dbbbbbbbbbw...', '..db.db...bb.b..', '..b..b....b..b..', '..w..w....w..w..'],
+  wag: ['............bb..', '...........dbbb.', '...........dbkbn', '.w.........dbbww', 'w.bbbbbbbbbbbww.', '..bbbbbbbbbbww..', '..bbbbbbbbbbww..', '..dbbbbbbbbbw...', '..db.db...bb.b..', '..b..b....b..b..', '..w..w....w..w..'],
+  walk0: ['............bb..', '...........dbbb.', '.w.........dbkbn', '..w........dbbww', '..bbbbbbbbbbbww.', '..bbbbbbbbbbww..', '..bbbbbbbbbbww..', '..dbbbbbbbbbw...', '..db.db...bb.b..', '.b....b..b....b.', '.w....w..w....w.'],
+  walk1: ['............bb..', '...........dbbb.', '.w.........dbkbn', '..w........dbbww', '..bbbbbbbbbbbww.', '..bbbbbbbbbbww..', '..bbbbbbbbbbww..', '..dbbbbbbbbbw...', '...ddb.....bdb..', '...bb......bb...', '...ww......ww...'],
+  run0: ['..............bb..', '.............dbbb.', '.............dbkbn', 'ww...........dbbww', '..bbbbbbbbbbbbbww.', '..bbbbbbbbbbbbww..', '..bbbbbbbbbbbww...', '.dbb.......bbbb...', 'wb...........bbb..', 'w..............ww.'],
+  run1: ['...........bb..', '..........dbbb.', 'ww........dbkbn', '..w.......dbbww', '..bbbbbbbbbbww.', '..bbbbbbbbbww..', '..bbbbbbbbbww..', '...dbbbbbbb....', '....ddbbdb.....', '.....wwww......'],
+  sit: ['.......bb..', '......dbbb.', '......dbkbn', '......dbbww', '......bbww.', '.....bbbww.', '....bbbbww.', '...bbbbbbw.', '..dbbbbbbb.', '..dbbbb.bb.', 'wwdbbww.ww.'],
+  sitw: ['.......bb..', '......dbbb.', '......dbkbn', '......dbbww', '......bbww.', '.....bbbww.', '....bbbbww.', 'w..bbbbbbw.', '.wdbbbbbbb.', '..dbbbb.bb.', '..dbbww.ww.'],
+  lie: ['...........bb..', '..........dbbb.', '..........dbkbn', '...bbbbbbbdbbww', '..bbbbbbbbbbww.', '.wdbbbbbbbbbw..', 'wwdbbb.wbbbwww.'],
+  nap: ['...bbbbbbb.dbb..', '..bbbbbbbbbdbbb.', '.wdbbbbbbbbbkbbn', 'wwdbbb.wwbbbwwww'],
+  curl0: ['...bbbbbb....', '.bbbbbbbbbb..', 'bbbbbbbbdbbb.', 'bbbbbbbbdbkbn', 'dwwwbbbbbbbww', '.dwwwwwwwbb..'],
+  curl1: ['....bbbb.....', '..bbbbbbbb...', '.bbbbbbbbbb..', 'bbbbbbbbdbbb.', 'bbbbbbbbdbkbn', 'dwwwbbbbbbbww', '.dwwwwwwwbb..']
+};
+const HDOG_PAL = { b: '#b57f45', d: '#77502e', w: '#efe0bf', k: '#1a1420', n: '#2c2028' };
+const hDogSpr = f => HSIDE.spr[f] || (HSIDE.spr[f] = outlined(spr(HDOG_ART[f], HDOG_PAL)));
+// its voice: a bark for a foe (56-livestock.js has the homes' dogs' own), a yip for a friend, and a low growl at what it
+// hears out in the dark and you do not
+SFX.yip = () => { const o = { dur: .13, f: 500, p: [[0, .85], [.35, 1.18], [1, .8]], jit: .06, jr: 24, air: 2.6, fm: [[780, 3, 1], [1650, 4, .7], [3100, 5, .3]], open: [.95, 1.05], rough: .4, rate: 70, vol: .045, a: .14, r: .55 }; hCry(o); hCry(Object.assign({}, o, { at: .2, f: 540 })); };
+SFX.grr = () => hCry({ dur: .95, f: 92, p: [[0, 1], [.3, 1.1], [1, .9]], jit: .06, jr: 10, air: 4, fm: [[330, 3, 1], [930, 4, .45], [2300, 5, .15]], open: [.9, 1], rough: .85, rate: 84, vol: .07, a: .2, r: .35 });
+function hDogSay(D, s) { const u = HU.cmd; if (u && abs(D.x - u.x) < 330 && abs(D.y - u.y) < 230 && HANIM.barkT <= TOWN.t) { HANIM.barkT = TOWN.t + 60; sfx(s, 60); } }
+function hDogNew(x, y, st) { return { x, y, px: x, py: y, tx: x, ty: y, lane: HPLAN.walk, face: x < hMid() ? 1 : -1, mv: 0, ph: 0, v: 0, od: 0, st, t: 0, wait: 0, at: null, wag: 0, pat: 0, bark: 0, foe: null, paw: 1, seed: (Math.random() * 999) | 0 }; }
+function hDogTo(D, st, wait = 0) { D.st = st; D.t = 0; D.wait = wait; D.at = null; }
+// on its way: round what stands, over any distance; straight at it, close to (true: there)
+function hDogGo(D, x, y, sp) { D.tx = x; D.ty = y; return hypot(x - D.x, y - D.y) > 34 ? hVilStep(D, sp) : hVilRun(D, sp); }
+const hDogPlace = () => [hMid() - (HS.fire >= 3 ? 15 : 13), HPLAN.fire + 13];
+function hDogTick() {
+  const A = HSIDE, S = HS, F = BALANCE_CONFIG.fireside.dog, u = HU.cmd, mid = hMid(), day = G.dn > .3; let D = A.dog;
+  if (!D) {   // (a fire found burning: it is there already. One lit now: in along the road, a little after)
+    if (A.wait < 0) { if (!S.fire) { A.wait = F.after; return; } const p = hDogPlace(); A.dog = hDogNew(p[0], p[1], 'lie'); A.dog.wait = 600; return; }
+    if (!hSideLit() || hVilAlarm() || --A.wait > 0) return; const sd = Math.random() < .5 ? -1 : 1; A.dog = hDogNew(mid + sd * F.from, HPLAN.walk, 'come'); return;
+  }
+  D.px = D.x; D.py = D.y; D.mv = 0; D.t++; for (const k of ['wag', 'pat', 'bark']) if (D[k] > 0) D[k]--;
+  if (D.pat > 0) D.wag = max(D.wag, 20);
+  const near = u && !u.dead && !u.hid && u.st !== 'down' ? hypot(u.x - D.x, u.y - D.y) : 1e9, out = u ? hypot(u.x - mid, u.y - HPLAN.fire) : 1e9, leash = hTownHalf() + F.leash;
+  // something about: on its feet between it and the fire, and it says so. What is further off in the dark it only growls at
+  if ((D.t + D.seed) % 40 === 0) {
+    const foe = hFoeNear({ team: 0, x: D.x, y: D.y }, day ? F.bark : F.hear); D.foe = foe ? [foe.x, foe.y, foe] : null;
+    if (foe) { if (D.st !== 'guard') hDogTo(D, 'guard'); D.t = 0; if (hypot(foe.x - D.x, foe.y - D.y) < F.bark) { D.bark = 34; hDogSay(D, 'bark'); } else if (Math.random() < .2) hDogSay(D, 'grr'); }
+  }
+  const go = (x, y, sp) => hDogGo(D, x, y, sp);
+  switch (D.st) {
+    case 'guard': { const sd = D.foe && D.foe[0] < mid ? -1 : 1, done = go(mid + sd * 30, HPLAN.fire + 24, F.run); if (done) D.face = sd; if (D.t > 200) hDogTo(D, 'place'); break; }
+    case 'come': if (D.at || go(mid + (D.x < mid ? -1 : 1) * 54, HPLAN.walk, F.trot)) { if (!D.at) { D.at = 1; D.t = 0; } D.face = mid >= D.x ? 1 : -1; if (D.t === 60) D.wag = 90; if (D.t > 170) hDogTo(D, 'place'); } break;   // (it stops short of the light, and looks; and then it comes in)
+    case 'place': { const p = hDogPlace(); if (go(p[0], p[1], F.walk)) { D.face = 1; hDogTo(D, 'lie', day ? frand(F.lie[0], F.lie[1]) : 1e9); } break; }
+    case 'lie':
+      if (hResting() || hSitting()) { hDogTo(D, 'by'); break; }
+      if (near < 46 && u.moving > .1 && D.wag < 1 && D.t % 90 === 0) D.wag = 60;   // (you go by: the tail goes)
+      if (A.by === 2 && day && !hVilAlarm()) { hDogTo(D, 'heel', F.walkOut); break; }   // (you set out: it sees you off)
+      if (!day) D.wait = 1e9; else if (D.wait > 1e8) D.wait = frand(F.lie[0], F.lie[1]) * .3; if (D.t > D.wait) hDogTo(D, 'stroll'); break;
+    case 'stroll':
+      if (!day || hSitting()) { hDogTo(D, 'place'); break; }
+      if (!D.at) { const L = S.folk.filter(f => !f.out && !f.in && abs(f.x - mid) < 120 && f.y > 140 && f.y < 215 && !f.mv && f.act), f = L.length && Math.random() < .7 ? fpick(L) : null; D.at = f ? [f.x + f.face * 13, f.y + 2, f.face * -1, f] : [mid + frand(-90, 90), frand(HPLAN.r0 + 2, HPLAN.r1 + 8), 0, null]; D.wait = 0; }   // (to someone who has stopped, in the hope of something; or for a sniff round)
+      if (!D.wait) { if (go(D.at[0], D.at[1], F.walk)) { D.wait = D.t + frand(200, 460); if (D.at[2]) { D.face = D.at[2]; D.wag = 70; } } else if (D.t > 900) hDogTo(D, 'place'); }
+      else if (D.t > D.wait) hDogTo(D, Math.random() < .35 ? 'stroll' : 'place'); break;
+    case 'greet': if (!u || out > leash + 60 || D.t > 420) { hDogTo(D, 'place'); break; } if (go(u.x + (D.x < u.x ? -13 : 13), u.y + 2, F.run)) { hDogTo(D, 'joy'); D.wag = F.joy + 60; hDogSay(D, 'yip'); } break;
+    case 'joy': { const a = D.t * .075 + (D.seed % 7); go(u.x + cos(a) * 17, u.y + 2 + sin(a) * 8, F.trot * 1.1); if (D.t > F.joy) hDogTo(D, 'heel', F.heel); break; }
+    case 'heel': {
+      if (!u || D.t > D.wait || near > 520) { hDogTo(D, 'place'); break; } if (hSitting() || hResting()) { hDogTo(D, 'by'); break; }
+      if (out > leash) { hDogTo(D, 'see'); break; }
+      const x = u.x - u.face * 17, y = u.y + 3, d = hypot(x - D.x, y - D.y); if (d > 9 || u.moving > .1) go(x, y, d > 70 ? F.run : d > 22 ? F.trot : F.walk); else D.face = u.face; break;
+    }
+    case 'see': if (u && D.t < 60) D.face = u.x >= D.x ? 1 : -1; if (out < leash * .6 || D.t > F.see) hDogTo(D, 'place'); break;   // (as far as the last lamp, and there it sits)
+    case 'by': { if (!u || !(hSitting() || hResting())) { if (D.t > 40) hDogTo(D, out < 90 ? 'lie' : 'place', 700); break; } D.t = 0; const sd = u.x < mid ? -1 : 1; if (D.wait || go(u.x + sd * 15, u.y + 2, F.walk)) { D.wait = 1; D.face = -sd; if (hypot(u.x + sd * 15 - D.x, u.y + 2 - D.y) > 9) D.wait = 0; } break; }
+    default: hDogTo(D, 'place');
+  }
+  D.v = hypot(D.x - D.px, D.y - D.py); D.mv = D.v > .04 ? 1 : 0; D.od += D.v; if (abs(D.x - D.px) > .12) D.face = D.x > D.px ? 1 : -1;
+}
+// which picture of it: moving, lying down, sat, or stood
+function hDogFrame(D) {
+  const t = TOWN.t + D.seed, w = D.wag > 0 && (t >> 2) & 1, day = G.dn > .3;
+  if (D.mv) return D.v > 1.35 ? 'run' + (((D.od / 10) | 0) & 1) : 'walk' + (((D.od / 5) | 0) & 1);   // (od: how far it has gone, all told)
+  if (D.bark > 0 || D.st === 'joy' || D.st === 'guard' || D.pat > 0) return w ? 'wag' : 'stand';
+  if (D.st === 'see' || D.st === 'come' || D.st === 'heel' || (D.st === 'stroll' && D.at && D.at[3])) return w ? 'sitw' : 'sit';
+  if (D.st === 'lie' || D.st === 'by') return D.wag > 0 ? 'lie' : !day || hResting() ? 'curl' + (sin(t * .032) > .1 ? 1 : 0) : (t % 700) < 210 || D.t < 90 ? 'lie' : 'nap';
+  return w ? 'wag' : 'stand';
+}
+function hDogDraw(D, x, y) {
+  const t = TOWN.t + D.seed, s = hDogSpr(hDogFrame(D)), hop = D.mv ? -abs(sin(D.od * PI / (D.v > 1.35 ? 20 : 10))) * (D.v > 1.35 ? 2 : .8) : D.st === 'joy' || D.pat > 0 ? -abs(sin(t * .26)) * 2.4 : D.bark > 0 ? -abs(sin(t * .5)) * 1.5 : 0, X = round(x), Y = round(y), w = (s.width >> 1) - 2;
+  ctx.fillStyle = 'rgba(10,7,20,.24)'; ctx.fillRect(X - w, Y - 1, w * 2, 2); ctx.save(); ctx.translate(X, round(y + hop)); ctx.scale(D.face, 1); ctx.drawImage(s, -(s.width >> 1), -s.height + 1); ctx.restore();
+}
+// (not while it is on its way somewhere: it would come up under your hand every few steps)
+function hSideNear(put) { const D = HSIDE.dog; if (D && !D.mv && !D.bark && D.st !== 'come') put(D.x, D.y, 16, { label: 'pat the dog', ref: 'hdog', h: 12, act: () => { D.pat = 80; D.wag = 130; if (HU.cmd) D.face = HU.cmd.x >= D.x ? 1 : -1; hDogSay(D, 'yip'); } }, 6); }
+
+// ---------------- each tick, and what stands ----------------
+function hSideTick() {
+  const S = HS, A = HSIDE, F = BALANCE_CONFIG.fireside, u = HU.cmd; if (!S || !HC.k) return; if (A.key !== HC.key) hSideBegin();
+  if (TOWN.t % 30 === 11 || !A.bare.length) { A.bare = S.fire ? S.folk.filter(f => f.home !== undefined && !(f.home && S.lots[f.home] && S.lots[f.home].lv > 0)) : []; A.rolls = A.bare.length ? hRolls().slice(0, A.bare.length) : []; }
+  if (hSideLit() && TOWN.t % 27 === 4 && !fxPlain() && abs(hMid() - TOWN.camX) < 420) { const p = hPotAt(); hFx('steam', p[0] + (S.fire === 1 ? 11 : 0) + frand(-1, 1), p[1] - (S.fire === 1 ? 13 : p[2] ? 13 : 17), { life: 42, ph: frand(TAU) }); }   // (off the kettle, or the pot)
+  if (u && !u.dead) {
+    const far = hypot(u.x - hMid(), u.y - HPLAN.fire); A.by = far < 90 ? 1 : A.by === 1 ? (far > 120 ? 2 : 1) : A.by === 2 && far < 200 ? 2 : 0;   // (2: on the way out from it)
+    if (S.fire && (far > F.out[0] || hGloom(u.x, u.y) > F.out[1])) A.away = 1; else if (A.away && far < F.meet && u.st !== 'down' && !hVilAlarm()) { A.away = 0; hSideHail(u); }
+    hSideStill(u, true);
+  }
+  for (const w of hCoWardens()) hSideStill(w.u, false);
+  hDogTick();
+}
+function hSideList(list, x0, x1) {
+  const S = HS, A = HSIDE, al = TOWN.al || 1; if (!S.fire || A.key !== HC.key) return; const open = hRollOpen() ? 1 : 0;
+  for (let j = 0; j < A.rolls.length; j++) { const [x, y, fc] = A.rolls[j]; if (x < x0 || x > x1) continue; const s = hearthSprite('bedroll', j * 2 + open, 0); list.push([y - 1, 2, () => { ctx.save(); ctx.translate(x, 0); ctx.scale(fc, 1); ctx.drawImage(s.cv, -s.ax, y - s.h); ctx.restore(); }]); }
+  const D = A.dog; if (D && D.x > x0 && D.x < x1) { const x = lerp(D.px, D.x, al), y = lerp(D.py, D.y, al); list.push([D.y, 2, () => hDogDraw(D, x, y)]); }
 }
 
 // ============================================================
@@ -47758,7 +48308,7 @@ function hEvRead(e) {
 }
 function hLifeSave() { const L = HS.life || hLifeBlank(); return { pave: L.pave, fest: L.fest, next: L.next, nk: L.nk, ev: L.ev }; }
 // a town opened: the beasts are worked out again, whoever was in the street comes back into it (hEvTick)
-function hLifeBegin() { if (!HS.life) HS.life = hLifeBlank(); Object.assign(HANIM, { key: '', list: [], barkT: 0 }); HLIFE.supT = -1; }
+function hLifeBegin() { if (!HS.life) HS.life = hLifeBlank(); Object.assign(HANIM, { key: '', list: [], barkT: 0 }); HLIFE.supT = -1; hSideBegin(); }
 
 // ---------------- when someone comes, and who ----------------
 // who could come now: the stranger once a spell is known; a festival once the store can pay for it and there are three to
@@ -48612,7 +49162,7 @@ function hCartDraw(x, y, face, ph) {
 function hExploreList(list, lights, x0, x1, y0, y1) {
   const S = HS; if (!S || !S.post) return; const al = TOWN.al || 1, m = S.mule;
   if (m && m.x > x0 && m.x < x1 && m.y > y0 && m.y < y1 + 20) { const x = lerp(m.px === undefined ? m.x : m.px, m.x, al), y = lerp(m.py === undefined ? m.y : m.py, m.y, al); list.push([m.y, 2, () => hMuleDraw(m, x, y)]); }
-  for (const p of S.post.list) { if (p.x < x0 - 30 || p.x > x1 + 30 || p.y < y0 || p.y > y1 + 50) continue; list.push([p.y, 2, () => hPostDraw(p)]); list.push([p.y + 4, 2, () => hBrazierDraw(p.x - 16, p.y + 4, 1)]); lights.push([p.x - 16, p.y - 6, 58]); }
+  for (const p of S.post.list) { if (p.x < x0 - 30 || p.x > x1 + 30 || p.y < y0 || p.y > y1 + 50) continue; list.push([p.y, 2, () => hPostDraw(p)]); list.push([p.y + 4, 2, () => hBrazierDraw(p.x - 16, p.y + 4, 1)]); lights.push([p.x - 16, p.y - 6, 58, 1, BALANCE_CONFIG.gloom.fire.lamp]); }
   for (const q of S.post.carts) { const p = S.post.list[q.i]; if (!p) continue; const [x, y] = hCartPos(p, q); if (x < x0 || x > x1 || y < y0 || y > y1 + 20) continue; const face = hCartHome(p)[0] > p.x ? 1 : -1; list.push([y, 2, () => hCartDraw(x, y, face, q.t)]); }
   hCampList(list, lights, x0, x1, y0, y1);   // (the coven's camp: 61-modes.js)
 }
@@ -48733,7 +49283,7 @@ function hCampTick(S) {
 }
 function hCampList(list, lights, x0, x1, y0, y1) {
   const p = hCampAt(); if (!p || p.x < x0 - 30 || p.x > x1 + 30 || p.y < y0 || p.y > y1 + 30) return;
-  list.push([p.y, 2, () => hCampDraw(p)]); list.push([p.y + 6, 2, () => hBrazierDraw(p.x + 14, p.y + 6, 1)]); lights.push([p.x + 14, p.y - 4, 64]);
+  list.push([p.y, 2, () => hCampDraw(p)]); list.push([p.y + 6, 2, () => hBrazierDraw(p.x + 14, p.y + 6, 1)]); lights.push([p.x + 14, p.y - 4, 64, 1, BALANCE_CONFIG.gloom.fire.lamp]);
 }
 function hCampDraw(p) {
   const c = ctx, x = round(p.x), y = round(p.y), Wd = HPAL.wood;
@@ -49406,8 +49956,8 @@ function hRivalRest(r) {
   if (r.cowed > d) return ['cowed: nothing from them today', '#7ddc6f'];
   if (S.rest > 0 && S.lastRi === S.rivals.indexOf(r)) return ['home with your stores: not before tomorrow', '#ff9a8a'];
   const [, hi, cap] = hRivalSize(r), who = r.down > d ? (r.capDown > d ? r.n + "'s men, with no captain," : hCapName(r) + ', a captain,') : r.n, when = hRivalWhen(r);   // (9.9: by the director's own rules, as the war table's 'next' line: 85-moon.js)
-  const size = 'about ' + hi + (cap && !(r.down > d) ? ' with a captain' : '') + ': ' + when, full = who + (r.down > d && r.capDown > d ? ' muster ' : ' musters ') + size;   // (men muster; a warden or a captain musters)
-  return [full, r.cd > 0 || when !== 'could come any time' ? '#b9bdd0' : r.grudge >= 2 ? '#ff6b6b' : '#ff9a8a', r.down > d ? full : size];   // (the third is the war table's, where the row already starts with the name: 'about 9: could come any time')
+  const size = 'about ' + hi + (cap && !(r.down > d) ? ' with a captain' : '') + ': ' + when, brief = 'about ' + hi + ': ' + when.replace(/^not before your fire is .*/, 'once your fire grows').replace(/^(not before tomorrow) .*/, '$1'), full = who + (r.down > d && r.capDown > d ? ' muster ' : ' musters ') + size;   // (men muster; a warden or a captain musters)
+  return [full, r.cd > 0 || when !== 'could come any time' ? '#b9bdd0' : r.grudge >= 2 ? '#ff6b6b' : '#ff9a8a', r.down > d ? full : size, brief];   // (the third is the war table's, where the row already starts with the name: 'about 9: could come any time'. The fourth is for a thin column there: who leads them is on the row's tip)
 }
 // the HUD's strip when no raid is on and something keeps them away: 'raids: quiet for now' (7-raids.js hRaidHud). 9.4: a
 // blood moon coming, or up, has the strip first (85-moon.js hMoonHud)
@@ -50796,7 +51346,7 @@ function hNamesUsed() { const S = HS, u = new Set(S.folk.map(f => f.n)); for (co
 //  (The small birds that come down and go up again, the butterflies, the fish: 97-small.js)
 //  None of it is saved, and none of it is anything but seen and heard.
 // ============================================================
-const HNAT = { s: null, key: '', bk: '', t: 0, ch: new Map(), flat: new Map(), bits: [], spr: new Map(), birds: new Map(), rT: 0, au: null, gust: 0, songT: 0, crikT: 0, flockT: 5400, flock: null };
+const HNAT = { s: null, key: '', bk: '', t: 0, ch: new Map(), flat: new Map(), bits: [], spr: new Map(), birds: new Map(), rT: 0, au: null, gust: 0, songT: 0, crikT: 0, darkT: 0, snapT: 0, flockT: 5400, flock: null };
 // (the four kinds of tuft: tall grass with drying tips, grass in flower, fern, reeds)
 const HNAT_P = [
   ['#2c5228', '#3a6a31', '#4d8239', '#659944', '#86ad52', '#aabf64'], ['#2c5228', '#3a6a31', '#4d8239', '#659944', '#7aa54c', '#94b85a'],
@@ -50942,31 +51492,41 @@ function hNatSkyDraw(c) {
 }
 
 // ---------------- the sound of it ----------------
-// the wind and the rain, always going and only as loud as the weather; birdsong by day, crickets at night. Quiet in the
-// menus, on the title only a breeze and a bird now and then
+// the wind and the rain, always going and only as loud as the weather; birdsong by day, crickets at night. Where the land is
+// dark (33-gloom.js) the wind is lower and louder, few birds sing, and now and then something calls a long way off; by the
+// hearth its fire is heard, burning. Quiet in the menus, on the title only a breeze and a bird now and then
 function hNatSound() {
   if (!AC || !master || !noiseBuf) return; const N = HNAT, play = G.state === 'play' && hearthOver() && !!HS, title = G.state === 'title', on = (play || title) && !muted;
   if (!N.au) {
     if (!on) return;
     try {
       const mkLoop = (type, f, q) => { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(master); s.start(); return { s, f: fl, g, l: -1 }; };
-      N.au = { wind: mkLoop('bandpass', 360, .5), rain: mkLoop('bandpass', 2300, .4), drip: mkLoop('highpass', 5200, .3) };
+      N.au = { wind: mkLoop('bandpass', 360, .5), rain: mkLoop('bandpass', 2300, .4), drip: mkLoop('highpass', 5200, .3), fire: mkLoop('lowpass', 230, .5) };
     } catch (e) { N.au = null; return; }
   }
   const A = N.au, now = AC.currentTime, u = HU.cmd, cold = play && u ? hColdAt(u.x, u.y) > .5 : false, rain = play ? HWX.rain : 0, storm = play && HWX.k === 'storm' ? HWX.amt : 0;
   N.gust += (Math.random() - .5) * .04; N.gust = clamp(N.gust * .995, -1, 1);
-  const wind = on ? (play ? .014 + HWX.wind * .1 + (cold ? .012 : 0) : .012) * (1 + N.gust * .35) : 0, rv = on ? rain * (.05 + storm * .04) : 0, dv = on ? rain * .012 : 0;
+  const dark = play ? HGLOOM.eye : 0, hd = play && u && HS.fire ? hypot(u.x - hMid(), u.y - HPLAN.fire) : 1e9, fire = on ? Math.pow(clamp(1 - (hd - 30) / 250, 0, 1), 2) * (HS && HS.low ? .5 : 1) : 0;   // (fire: how loud the hearth is, from where you stand)
+  const wind = on ? (play ? .014 + HWX.wind * .1 + (cold ? .012 : 0) + dark * .016 : .012) * (1 + N.gust * .35) : 0, rv = on ? rain * (.05 + storm * .04) : 0, dv = on ? rain * .012 : 0;
   const set = (L, v) => { if (abs(v - L.l) > .0015) { L.l = v; try { L.g.gain.setTargetAtTime(v, now, .6); } catch (e) { } } };
-  set(A.wind, wind); set(A.rain, rv); set(A.drip, dv);
-  try { A.wind.f.frequency.setTargetAtTime(300 + N.gust * 120 + (play ? HWX.wind * 260 : 0), now, .8); } catch (e) { }
+  set(A.wind, wind); set(A.rain, rv); set(A.drip, dv); set(A.fire, fire * .05);
+  try { A.wind.f.frequency.setTargetAtTime(300 + N.gust * 120 + (play ? HWX.wind * 260 : 0) - dark * 90, now, .8); } catch (e) { }
   if (!on) return; const t = performance.now(), day = play ? G.dn : .8, quiet = rain > .25 || storm > .1 || (play && HWX.k === 'fog' && HWX.amt > .5);
   // birdsong: a few kinds of call, now one, now another, more in the woods
   if (day > .4 && !quiet && !cold && t > N.songT) {
-    const b = play && u ? hRegAt(u.x, u.y).bio : 'wood', often = b === 'wood' || b === 'vale' ? 1 : b === 'ash' ? .2 : .55;
+    const b = play && u ? hRegAt(u.x, u.y).bio : 'wood', often = (b === 'wood' || b === 'vale' ? 1 : b === 'ash' ? .2 : .55) * lerp(1.3, .15, dark);
     N.songT = t + (2600 + Math.random() * 7000) / often; hBirdCall(Math.random(), 2400 + Math.random() * 1500, .012 + Math.random() * .01);
   }
   // crickets after dark, in the warm
-  if (play && day < .25 && !quiet && !cold && t > N.crikT) { N.crikT = t + 700 + Math.random() * 1600; hCricket(4300 + Math.random() * 500, 3 + ((Math.random() * 2) | 0)); }
+  if (play && day < .25 && !quiet && !cold && t > N.crikT) { N.crikT = t + (700 + Math.random() * 1600) * (1 + dark * 2); hCricket(4300 + Math.random() * 500, 3 + ((Math.random() * 2) | 0)); }
+  // out in the dark, a long way off: a crow by day, an owl by night, a tree that creaks (97-small.js)
+  if (dark > .3 && !quiet && t > N.darkT) { if (N.darkT) sfx(Math.random() < .3 ? 'creak' : day > .3 ? 'cawfar' : 'owl', 0); N.darkT = t + (8000 + Math.random() * 15000) / dark; }
+  if (fire > .03 && t > N.snapT) { N.snapT = t + 90 + Math.random() * Math.random() * 1500; hFireSnap(fire); }
+}
+// wood burning near by: a snap or two, and now and then a knot that bursts or a log settling into the embers (v: how loud)
+function hFireSnap(v) {
+  for (let i = 0, n = 1 + ((Math.random() * 3) | 0); i < n; i++) noise(.01 + Math.random() * .022, v * (.03 + Math.random() * .05), 2300 + Math.random() * 2600, 1300, 2.2, 'bandpass', i * (.03 + Math.random() * .08));
+  if (Math.random() < .14) noise(.11, v * .09, 430, 170, 1, 'lowpass', .05);
 }
 // a bird's note is sung, never struck or beeped: it swells in and fades away, its pitch going from f0 to f1, with a quick
 // warble on it if asked (wr times a second, wd of its pitch either way)
@@ -51678,12 +52238,13 @@ function hNightWarn(k, a) {
   const w = hCompass(a); sfx(k === 'husk' ? 'moan' : 'howl', 0);
   hSay(k === 'wolf' ? 'A howl, off to the ' + w + '. Wolves have your scent.' : k === 'gaunt' ? 'A thin cry in the dark to the ' + w + ': gaunts, and they have seen your light.' : 'A moan from the ' + w + '. Something dead is walking this way.', '#ff9a8a');
 }
-// out of the dark: the band itself, into the country's own list (which lets it go once it is far behind you)
+// out of the dark: the band itself, into the country's own list (which lets it go once it is far behind you). Where the land
+// is darkest a band comes for a shorter walk (hNightTick), and as many times fewer are in it: 33-gloom.js
 function hNightBand(k, R, x, y) {
-  const L = HSITE.amb, m = BALANCE_CONFIG.travel.night.more; let q;
-  if (k === 'wolf') q = hWildBand('wolf', 2 + R.ring + m + (R.home ? 0 : hTraitK('pack', 0)), x, y, 1, { stalk: 1 }, L);
-  else if (k === 'gaunt') q = hWildBand('gaunt', 2 + m, x, y, 2, { dark: 1, noRun: 1, bold: 1, stalk: 1, wake: 160 }, L);
-  else q = hHuskBand(2 + R.ring + m, x, y, R.ring, L);
+  const L = HSITE.amb, m = BALANCE_CONFIG.travel.night.more, of = hGloomOften(hGloom(x, y)), few = n => max(1, hGloomFew(n, of)); let q;
+  if (k === 'wolf') q = hWildBand('wolf', few(2 + R.ring + m + (R.home ? 0 : hTraitK('pack', 0))), x, y, 1, { stalk: 1 }, L);
+  else if (k === 'gaunt') q = hWildBand('gaunt', few(2 + m), x, y, 2, { dark: 1, noRun: 1, bold: 1, stalk: 1, wake: 160 }, L);
+  else q = hHuskBand(few(2 + R.ring + m), x, y, R.ring, L);
   q.night = 1; return q;
 }
 // the light: a band out of the dark turns back from it, and does not come again
@@ -51695,7 +52256,7 @@ function hNightTurn(q) {
 function hNightTick() {
   const c = HU.cmd, N = BALANCE_CONFIG.travel.night, H = HNIGHT; if (!c || !HC.k || HU.t % 15) return;
   const night = G.dn <= .3, lit = hNightLit(c.x, c.y), off = c.st === 'down' || HSITE.ambT - HU.t > 600 || hOnClaim(c.x, c.y, N.home) || hWayQuietAt(c.x, c.y) || !hInCountry(c.x, c.y);   // (ambT held far off: a breather after a raid, 63-director.js; the spawner's own pace is never more than 580)
-  if (H.lx !== null) { const s = hypot(c.x - H.lx, c.y - H.ly); if (night && !lit && !off && s < 300) H.d += s; } H.lx = c.x; H.ly = c.y;   // (a step of more than 300: the road taken, a fall: not walked)
+  if (H.lx !== null) { const s = hypot(c.x - H.lx, c.y - H.ly); if (night && !lit && !off && s < 300) H.d += s * hGloomOften(hGloom(c.x, c.y)); } H.lx = c.x; H.ly = c.y;   // (a step of more than 300: the road taken, a fall: not walked)
   H.bands = H.bands.filter(q => q.units.some(u => hAlive(u)));
   if (lit) {   // (the light: what was heard keeps off, and what is out turns back)
     let n = 0; for (const q of H.bands) if (hNightTurn(q)) n++; H.bands = [];
@@ -51916,16 +52477,17 @@ function hSightThrough(c, list, al) {
 }
 
 // ---------------- the night ----------------
-// how far a unit's own light reaches in the dark (0: none): the warden's, a torch, and after dark a raider's torch
+// how far a unit's own light reaches in the dark (0: none): the warden's (further where the country itself is dark:
+// 33-gloom.js), a torch, and after dark a raider's torch
 function hSightLight(q, nk) {
-  const V = BALANCE_CONFIG.view.night; if (q === HU.cmd) return V.me;
+  const V = BALANCE_CONFIG.view.night, L = BALANCE_CONFIG.gloom.light; if (q === HU.cmd) return V.me + HGLOOM.eye * lerp(L[1], L[0], clamp(G.dn, 0, 1));
   q.nightTorch = !q.torch && q.raid && nk > V.dark && q.st !== 'down' ? 1 : 0; return q.torch || (q.nightTorch ? V.raider : 0);
 }
 // a warm glow about the warden, and the torches the raiders carry, over the dark (14-view.js, after the night)
 function hSightNight(c, al, nk) {
   if (nk < .05) return; const V = BALANCE_CONFIG.view.night, u = HU.cmd, k = min(1, nk * 1.6);
   c.save(); c.globalCompositeOperation = 'lighter';
-  if (u && !u.hid && !u.dead) hWarmGlow(c, lerp(u.px, u.x, al), lerp(u.py, u.y, al) - 8, V.me, .15 * k);
+  if (u && !u.hid && !u.dead) hWarmGlow(c, lerp(u.px, u.x, al), lerp(u.py, u.y, al) - 8, hSightLight(u, nk), .15 * k);
   for (const q of HU.list) if (q.nightTorch && q.onScreen && !q.dead) hWarmGlow(c, lerp(q.px, q.x, al) + (q.face < 0 ? -5 : 5), lerp(q.py, q.y, al) - 16, V.raider, .16 * k);
   c.restore();
   for (const q of HU.list) {
@@ -52439,7 +53001,7 @@ function hTwRamDraw(M) {
   c.restore();
   if (M.st === 'burn') { const k = max(.3, 1 - M.burnT / 300); for (let j = 0; j < 4; j++) hFlame(c, x - 12 + j * 8, y - 18 + (j & 1) * 3, 4 + (j & 1), k); }
 }
-function hTwistList(list, lights) { const M = HTW.ram; if (!M) return; list.push([M.y, 2, () => hTwRamDraw(M)]); if (M.st === 'burn') lights.push([M.x, M.y - 12, 72]); }
+function hTwistList(list, lights) { const M = HTW.ram; if (!M) return; list.push([M.y, 2, () => hTwRamDraw(M)]); if (M.st === 'burn') lights.push([M.x, M.y - 12, 72, 1, BALANCE_CONFIG.gloom.fire.lamp]); }
 // E at the ram: set it alight. It takes a blow and goes on (tough), as the crew will see to it that it does not
 function hTwistNear(put) { const M = HTW.ram, C = HTWC().ram; if (hRamUp(M)) put(M.x, M.y, C.reach, { label: 'set the ram alight', ref: M, hold: C.burn, tough: 1, h: 26, act: () => hRamBurn(M) }, -12); }
 
@@ -52826,6 +53388,16 @@ function hTrailsMake() {
   for (const e of ends) for (const q of net) { const d = hypot(e.x - q[0], e.y - q[1]); if (d < T.loop[0] || d > T.loop[1] || q[2] === e.br) continue; if (!q[2] && hypot(q[0] - roots[e.br][0], q[1] - roots[e.br][1]) < 240) continue; cand.push({ e, q, d }); }
   cand.sort((a, b) => a.d - b.d); const used = new Set(); let more = 0;
   for (const c of cand) { if (more >= T.loops) break; if (used.has(c.e) || used.has(c.q[2] + ':' + c.e.br)) continue; const pts = route([c.e.x, c.e.y], [c.q[0], c.q[1]], c.e.src); if (!pts) continue; used.add(c.e); used.add(c.q[2] + ':' + c.e.br); used.add(c.e.br + ':' + c.q[2]); lay(pts, '', c.e.br, false); C.trailLoops++; more++; }
+  // (a trail laid later may run over the post of an earlier one: such a post steps aside, on along its own trail, to the
+  // first spot beside it that is on no trail and by no other post)
+  const off = (x, y) => hMapAt(C.tr0, x - C.x0, y - C.y0);
+  C.wmarks.forEach((m, i) => {
+    if (off(m[1], m[0]) >= 136) return; const p = C.trails[C.wmarkTo[i][0]].pts;
+    for (let j = 1; j < min(p.length, 9); j++) for (const sd of [1, -1]) {
+      const a = p[j - 1], b = p[j], d = hypot(b[0] - a[0], b[1] - a[1]) || 1, x = round(b[0] - (b[1] - a[1]) / d * (T.hw + 6) * sd), y = round(b[1] + (b[0] - a[0]) / d * (T.hw + 6) * sd);
+      if (off(x, y) >= 150 && !bad(x, y) && !C.wmarks.some(q => q !== m && hypot(q[1] - x, q[0] - y) < T.marks)) { m[1] = x; m[0] = y; return; }
+    }
+  });
 }
 
 // the colour of a trail's pixel, or null off it. v: how far off its middle the point is, as its map says (under 128 is
@@ -56266,7 +56838,8 @@ function hBoardTabs(c) {
 }
 
 // ---------------- moving about it ----------------
-const hMapK = () => { const Z = HMAPC().zoom; return Z[clamp(HMAP.z, 0, Z.length - 1)]; };
+// (how large a tile is drawn at a scale. The furthest shows the whole country, as large as goes in the view)
+const hMapK = (z = HMAP.z) => { const Z = HMAPC().zoom, q = clamp(z, 0, Z.length - 1), V = HMAP.view; return q || !V || !HC.tw ? Z[q] : min(V[2] / HC.tw, V[3] / HC.th); };
 // (the middle kept so the country fills the view where it can, and stands in the middle of it where it cannot)
 function hMapClamp(w, h, k) {
   const C = HC, M = HMAP, hw = w / 2 * 16 / k, hv = h / 2 * 16 / k, W = C.tw * 16, H = C.th * 16;
@@ -56275,7 +56848,7 @@ function hMapClamp(w, h, k) {
 // nearer (d 1) or further (d -1); about a point of the view, which stays where it is under the pointer
 function hMapZoom(d, ax, ay) {
   const M = HMAP, Z = HMAPC().zoom, z0 = clamp(M.z, 0, Z.length - 1), z = clamp(z0 + d, 0, Z.length - 1); if (z === z0) return false;
-  const V = M.view; if (V && ax !== undefined) { const mx = V[0] + V[2] / 2, my = V[1] + V[3] / 2, wx = M.cx + (ax - mx) * 16 / Z[z0], wy = M.cy + (ay - my) * 16 / Z[z0]; M.cx = wx - (ax - mx) * 16 / Z[z]; M.cy = wy - (ay - my) * 16 / Z[z]; }
+  const V = M.view; if (V && ax !== undefined) { const mx = V[0] + V[2] / 2, my = V[1] + V[3] / 2, k0 = hMapK(z0), k1 = hMapK(z), wx = M.cx + (ax - mx) * 16 / k0, wy = M.cy + (ay - my) * 16 / k0; M.cx = wx - (ax - mx) * 16 / k1; M.cy = wy - (ay - my) * 16 / k1; }
   M.z = z; sfx('ui'); return true;
 }
 const hMapLook = (x, y) => { HMAP.cx = x; HMAP.cy = y; HMAP.drag = null; sfx('ui'); };
@@ -56341,7 +56914,8 @@ const hBoxOver = (B, x, y, w, h) => B.reduce((a, q) => a + max(0, min(x + w, q[0
 
 // ---------------- the map page ----------------
 function hMapPage(c, uw, uh) {
-  const small = uw < 600 || uh < 320, side = small ? 0 : min(176, round(uw * .3)), x = 8, y = 19, w = uw - 16 - (side ? side + 6 : 0), h = uh - y - 8;
+  // (beside the column of what the marks are, a square country has a square view, the two of them in the middle of the page)
+  const small = uw < 600 || uh < 320, side = small ? 0 : min(176, round(uw * .3)), y = 19, h = uh - y - 8, w0 = uw - 16 - (side ? side + 6 : 0), w = side && HC.tw <= HC.th * 1.3 ? min(w0, h) : w0, x = 8 + ((w0 - w) >> 1);
   HMAP.keep = small ? [[x + w - 70, (mobileDevice ? y + h - 17 : y + 4) - 2, 68, 17]] : [];   // (where its own buttons will stand: no name is written there)
   hMapView(c, x, y, w, h);
   if (side) hMapSide(c, x + w + 6, y, side, h);
@@ -56356,7 +56930,7 @@ function hMapZoomBtns(c, x, y) {
 }
 // the map itself, in the box x, y, w, h. Each thing drawn is kept in HMAP.marks: where it is, what it is called, its tip
 function hMapView(c, vx, vy, w, h) {
-  const C = HC, S = HS, W = S.witch, M = HMAP, k = hMapK(), b = (G.time >> 3) & 1, u = HU.cmd, mob = mobileDevice;
+  const C = HC, S = HS, W = S.witch, M = HMAP; M.view = [vx, vy, w, h, 1]; const k = hMapK(), b = (G.time >> 3) & 1, u = HU.cmd, mob = mobileDevice;
   if (M.drag) { if (mouse.held && !mob) { M.cx = M.drag[2] - (mouse.ux - M.drag[0]) * 16 / k; M.cy = M.drag[3] - (mouse.uy - M.drag[1]) * 16 / k; } else M.drag = null; }   // (a drag looks about)
   hMapClamp(w, h, k);
   const ox = vx + w / 2 - (M.cx - C.x0) / 16 * k, oy = vy + h / 2 - (M.cy - C.y0) / 16 * k, P = (wx, wy) => [round(ox + (wx - C.x0) / 16 * k), round(oy + (wy - C.y0) / 16 * k)];
@@ -56364,6 +56938,7 @@ function hMapView(c, vx, vy, w, h) {
   M.view = [vx, vy, w, h, k]; M.marks = marks;
   c.fillStyle = INK; c.fillRect(vx - 1, vy - 1, w + 2, h + 2); c.save(); c.beginPath(); c.rect(vx, vy, w, h); c.clip(); c.fillStyle = '#0d0a14'; c.fillRect(vx, vy, w, h);
   { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(hCountryMap(), round(ox), round(oy), round(C.tw * k), round(C.th * k)); c.imageSmoothingEnabled = sm; }
+  hGloomMap(c, round(ox), round(oy), k);   // (the darker the land, the darker it is drawn: 33-gloom.js)
   // the rivers and the roads drawn over the land, so that they read at any scale (the fog dims them where nobody has been)
   { const line = (pts, col, lw) => { c.beginPath(); pts.forEach((q, i) => { const X = ox + (q[0] - C.x0) / 16 * k, Y = oy + (q[1] - C.y0) / 16 * k; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); };
     c.lineJoin = 'round'; c.lineCap = 'round'; for (const pts of C.rivers || []) line(pts, 'rgba(110,178,226,.8)', max(1, k * 1.6)); for (const r of C.roads || []) line(r.pts, 'rgba(232,206,150,.75)', max(1, k * (r.hw >= 10 ? 1.1 : .7)));
@@ -56371,7 +56946,7 @@ function hMapView(c, vx, vy, w, h) {
     if (k >= 2 && C.trails && C.trails.length) { c.setLineDash([max(2, k), max(2, k)]); for (const t of C.trails) line(t.pts, 'rgba(244,226,178,.8)', max(1, k * .45)); c.setLineDash([]); }
     M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, trails: k >= 2 ? (C.trails || []).length : 0, k }; }
   // the regions' bounds, faint; the fog over what nobody of yours has seen (thinner once the council knows cartography)
-  for (const R of C.regs) { const a = P(R.x, R.y); c.fillStyle = 'rgba(255,255,255,.07)'; if (R.i) c.fillRect(a[0], vy, 1, h); if (R.j) c.fillRect(vx, a[1], w, 1); }
+  for (const R of C.regs) { const a = P(R.x, R.y); c.fillStyle = 'rgba(255,255,255,.2)'; if (R.i && !R.j) c.fillRect(a[0], vy, 1, h); if (R.j && !R.i) c.fillRect(vx, a[1], w, 1); }
   if (hFogOn()) { hFogFresh(); const F = HFOG, q = F.cell / 16 * k; c.globalAlpha = hTech('maps') ? .45 : .92; c.drawImage(F.cv, round(ox), round(oy), round(F.cw * q), round(F.ch * q)); c.globalAlpha = 1; }
   else for (const R of C.regs) if (!S.seen[R.id]) { const a = P(R.x, R.y), z = P(R.x + HREG.w, R.y + HREG.h); c.fillStyle = 'rgba(14,11,20,.74)'; c.fillRect(a[0], a[1], z[0] - a[0], z[1] - a[1]); }
   // the places known: the country's own (where scouts or you have been), the old places found, those about the hearth
@@ -56562,12 +57137,12 @@ function hTinyNear(x, y, r) {
   let best = 1, at = null; const see = (u, k) => { const dx = u.x - x, dy = u.y - y, R = r * k; if (abs(dx) >= R || abs(dy) >= R) return; const d = hypot(dx, dy) / R; if (d < best) { best = d; at = [dx, dy]; } };
   for (const u of HU.list) if (!u.dead && !u.gone && !u.fly && !u.hid) see(u, hTinyRuns(u) ? 1.5 : 1);
   for (const f of HS.folk) if (!f.out && !f.in) see(f, .5);
-  for (const a of HANIM.list) if (a.k === 'dog') see(a, .5);
+  for (const a of HANIM.list) if (a.k === 'dog') see(a, .5); if (HSIDE.dog) see(HSIDE.dog, .5);
   return at;
 }
 
 // ---------------- the birds ----------------
-function hTinyWho(x, y) { return fpick(hColdAt(x, y) > .5 ? HTINY_OF.cold : HTINY_OF[hRegAt(x, y).bio] || HTINY_OF.vale); }
+function hTinyWho(x, y) { return hGloom(x, y) > .5 ? 'crow' : fpick(hColdAt(x, y) > .5 ? HTINY_OF.cold : HTINY_OF[hRegAt(x, y).bio] || HTINY_OF.vale); }   // (where the land is dark, crows: 33-gloom.js)
 // a bird on its way down to (x, y), from the air a little way off; or there already
 function hTinyBird(x, y, who, down) {
   const a = frand(TAU), far = frand(90, 150), b = { who: who || hTinyWho(x, y), st: 'in', t: 0, x: x + cos(a) * far, y: y + sin(a) * far * .5, z: frand(34, 52), a: 1, face: cos(a) > 0 ? -1 : 1, vx: 0, vy: 0, vz: 0, ph: floor(frand(60)), hop: 0, hopT: 0, wait: 0, away: null, life: 0, again: 0, x0: x, y0: y };
@@ -56659,15 +57234,16 @@ function hTinyTick() {
   hTinyWater(A, L, T, vw, vh);
   if (horn && hInTown(u.x - hMid(), u.y)) { const n = B.crows[0] + floor(frand(B.crows[1] - B.crows[0] + 1)), s = S.raid.side < 0 ? -1 : 1; if (S.raid.two) { hTinyCrows(ceil(n / 2), s, L, T, vw, vh); hTinyCrows(floor(n / 2), -s, L, T, vw, vh); } else hTinyCrows(n, s, L, T, vw, vh); }
   // a few more birds, where there is room and nobody about
-  const down = A.b.filter(b => b.st !== 'over').length;
-  if (fair && A.t % B.every === 0 && down < B.birds) for (let i = 0; i < 6; i++) {
+  // (the lighter the land, the more of them: a hedge full of birds about the hearth, a crow or two out in the dark. 33-gloom.js)
+  const down = A.b.filter(b => b.st !== 'over').length, light = 1 - HGLOOM.eye, most = round(B.birds * lerp(.3, 1, light));
+  if (fair && A.t % round(B.every * lerp(1.7, .8, light)) === 0 && down < most) for (let i = 0; i < 6; i++) {
     const x = L + 24 + frand(vw - 48), y = T + 30 + frand(vh - 60); if (!hTinyLand(x, y) || hTinyNear(x, y, B.room)) continue;
-    for (let n = min(B.birds - down, B.flock[0] + floor(frand(B.flock[1] - B.flock[0] + 1))), who = hTinyWho(x, y); n > 0; n--) { const X = x + frand(-14, 14), Y = y + frand(-8, 8); if (hTinyLand(X, Y)) hTinyBird(X, Y, who); }
+    for (let n = min(most - down, B.flock[0] + floor(frand(B.flock[1] - B.flock[0] + 1))), who = hTinyWho(x, y); n > 0; n--) { const X = x + frand(-14, 14), Y = y + frand(-8, 8); if (hTinyLand(X, Y)) hTinyBird(X, Y, who); }
     break;
   }
   A.b = A.b.filter(b => hTinyFly(b, u) && (b.st === 'over' || any(b)));
   // a butterfly: over grass, in the warm, wandering; gone with the light
-  if (fair && A.t % 45 === 7 && A.f.length < B.flies) { const x = L + frand(vw), y = T + frand(vh); if (hTinyMeadow(x, y)) A.f.push({ x, y, vx: frand(-.2, .2), vy: frand(-.12, .12), t: 0, life: frand(600, 1200), c: floor(frand(HTINY_WING.length)), ph: frand(TAU) }); }
+  if (fair && A.t % 45 === 7 && A.f.length < round(B.flies * light)) { const x = L + frand(vw), y = T + frand(vh); if (hTinyMeadow(x, y)) A.f.push({ x, y, vx: frand(-.2, .2), vy: frand(-.12, .12), t: 0, life: frand(600, 1200), c: floor(frand(HTINY_WING.length)), ph: frand(TAU) }); }
   A.f = A.f.filter(m => {
     m.t++; m.vx = clamp(m.vx + frand(-.04, .04), -.34, .34); m.vy = clamp(m.vy + frand(-.03, .03), -.22, .22); if (hTinyMeadow(m.x + m.vx * 20, m.y + m.vy * 20)) { m.x += m.vx; m.y += m.vy; } else { m.vx = -m.vx; m.vy = -m.vy; }
     if (!fair) m.life = min(m.life, m.t + 40); return m.t < m.life && any(m);
@@ -56761,6 +57337,9 @@ function hTinyDawn(u) {
   const cry = (dur, f, p, at, o) => hCry(Object.assign({ dur, f, p, at, jit: .035, jr: 22, air: 2.5, open: [.9, 1.05], rough: .45, rate: 85, a: .14, r: .4 }, o));
   SFX.cluck = () => { const f = 400 + Math.random() * 90; for (let i = 0; i < 3; i++) cry(.085, f * (1 + i * .05), [[0, .85], [.3, 1.15], [1, .8]], i * .12, { fm: [[900, 3, 1], [1900, 4, .6], [3300, 5, .3]], vol: .03, r: .55 }); };
   SFX.caw = () => { const f = 310 + Math.random() * 40; for (let i = 0; i < 2; i++) cry(.32, f * (1 - i * .06), [[0, .9], [.25, 1.08], [1, .82]], i * .46, { fm: [[1100, 3, 1], [1750, 4, .7], [3000, 5, .3]], air: 5, rough: .75, vol: .03 }); };
+  SFX.cawfar = () => cry(.36, 290 + Math.random() * 40, [[0, .92], [.25, 1.06], [1, .8]], 0, { fm: [[900, 3, 1], [1500, 4, .4]], air: 5, rough: .7, vol: .016 });   // (one, a long way off: 67-nature.js, by day where the land is dark)
+  SFX.owl = () => { const f = 370 + Math.random() * 30, o = { fm: [[400, 6, 1], [800, 7, .14]], air: 1.4, rough: .08, rate: 12, jit: .012, jr: 7, open: [.96, 1], vol: .034, a: .28, r: .5 }; cry(.5, f, [[0, .96], [.35, 1.03], [1, .94]], 0, o); cry(.13, f, [[0, .97], [1, 1]], 1.15, o); cry(.72, f, [[0, 1], [.3, 1.03], [1, .9]], 1.4, o); };   // (one long, one short, one long that dies away)
+  SFX.creak = () => { noise(.55, .05, 210, 300, 15, 'bandpass', 0, .3); noise(.4, .03, 520, 610, 17, 'bandpass', .12, .22); };   // (a tree leaning on another in the wind)
   SFX.cock = () => {   // (three short, one long that falls away at its end)
     const f = 500 + Math.random() * 60, o = { fm: [[1050, 3, 1], [2100, 4, .7], [3400, 5, .35]], vol: .034 };
     cry(.13, f * 1.1, [[0, .9], [.4, 1.05], [1, .95]], 0, o); cry(.1, f * 1.25, [[0, .95], [1, 1.05]], .17, o); cry(.2, f * 1.5, [[0, .92], [.4, 1.04], [1, 1]], .3, o); cry(.75, f * 1.45, [[0, .95], [.15, 1.08], [.6, 1.04], [1, .72]], .54, o);
@@ -57330,7 +57909,7 @@ const HCO_ST = ['idle', 'wind', 'rec', 'stun', 'roll', 'down', 'guard'];
 // what of a unit is told again and again, or is this game's own business: never part of who it is
 const HCO_SKIP = new Set(['id', 'x', 'y', 'px', 'py', 'hp', 'st', 'stT', 'ang', 'face', 'cd', 'aa', 'kx', 'ky', 'pi', 'pathT', 'gx', 'gy', 'stuck', 'sx', 'sy', 'sa', 'dead', 'gone', 'deadT', 'walk', 'moving', 'flash',
   'brace', 'calm', 'flee', 'guard', 'guardT', 'mx', 'my', 'pace', 'hurtT', 'struck', 'windT', 'onScreen', 'inv', 'stam', 'mor', 'aim', 'lung', 'hitMul', 'pup', 'partner', 'nx', 'ny', 'hpSeen', 'hpNet', 'hitT', 'holdT',
-  'stunOut', 'cmd', 'hid', 'fly', 'atkT', 'tgt', 'charging', 'cleave', 'rch', 'shots', 'rest']);
+  'stunOut', 'cmd', 'hid', 'fly', 'atkT', 'tgt', 'charging', 'cleave', 'rch', 'shots', 'rest', 'sitT']);
 // what the town can be asked to do by a friend, by name (each is a function of the game, and runs on the host as it does alone)
 const HCO_RPC = ['hBuildAt', 'hBuild', 'hUpgrade', 'hRaze', 'hRaiseFire', 'hClearAt', 'hPaveAt', 'hGateLay', 'hGateRaise', 'hQueueMove', 'hTrain', 'hPutOut', 'hDrill', 'hKindle', 'hOrderArmy', 'hWorkMake', 'hRamBuild', 'hCraftStudy', 'hCraftUse',
   'hRecipeSet', 'hJoinPick', 'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft', 'hArmyTo', 'hBucketLine', 'hPartySend', 'hPartyHome'];
@@ -57593,7 +58172,7 @@ function hCoTownApply() {
   const keep = {}; for (const k of HCO_TOWNK) keep[k] = TOWN[k]; const A = Object.assign({}, HARMY), key0 = hCoGroundKey(), folk = S0.folk, gate0 = S0.gate, low = S0.low;
   const ram = HTW.ram; hearthLoad(d); HTW.ram = ram; hCoRiftOn(); const S = HS; for (const o of S0.orders || []) if (o.net) hOrders().push(o);
   Object.assign(TOWN, keep); Object.assign(HARMY, A); S.low = low; if (S0.raid && S0.raid.net) S.raid = S0.raid; for (const a of S.army) a.u = null;
-  for (let i = 0; i < S.folk.length; i++) { const f = S.folk[i], o = folk[i] && folk[i].n === f.n ? folk[i] : folk.find(q => q.n === f.n); if (o) for (const k of ['x', 'px', 'y', 'py', 'nx', 'ny', 'face', 'ph', 'mv', 'mvN', 'out', 'in', 'act', 'carry', 'tool', 't', 'seed', 'wave', 'wv', 'wo', 'cheer']) if (o[k] !== undefined) f[k] = o[k]; hCoFolkPut(i); }
+  for (let i = 0; i < S.folk.length; i++) { const f = S.folk[i], o = folk[i] && folk[i].n === f.n ? folk[i] : folk.find(q => q.n === f.n); if (o) for (const k of ['x', 'px', 'y', 'py', 'nx', 'ny', 'face', 'ph', 'mv', 'mvN', 'out', 'in', 'act', 'carry', 'tool', 't', 'seed', 'wave', 'wv', 'wo', 'cheer', 'sat', 'hail']) if (o[k] !== undefined) f[k] = o[k]; hCoFolkPut(i); }
   if (gate0 && S.gate) for (const s of ['w', 'e']) if (gate0[s] && S.gate[s] && gate0[s].lv === S.gate[s].lv) { S.gate[s].hp = gate0[s].hp; if (gate0[s].b !== undefined) S.gate[s].b = gate0[s].b; }
   HWD.gkey = ''; if (HWD.act && HWD.act.hand && S.lots[HWD.act.hand]) HWD.act.n = S.lots[HWD.act.hand]; hNearScan();   // (what E was held at is still held, where it is still there)
   if (hCoGroundKey() !== key0) { hFreeBegin(); hBlocksBuild(); hDoorPaths(); TOWN.bkey = hBlockKey(); Object.assign(HVIL, { gk: '', lk: '', pk: '' }); }   // (the street is laid out afresh, and whoever is in it stays)
@@ -57641,7 +58220,7 @@ function hCoFolkIn(m) {
 // while the two are not the same: somebody has come or gone there, and the town is about to be read in again)
 function hCoFolkPut(i) {
   const f = HS.folk[i], q = HCO.fq[i]; if (!f || !q || HCO.fqN !== HS.folk.length) return; const b = q[3] | 0, act = typeof q[4] === 'string' ? q[4] : ''; if (f.nx === undefined) { f.x = f.px = num(q[1], f.x); f.y = f.py = num(q[2], f.y); }
-  f.nx = num(q[1], f.x); f.ny = num(q[2], f.y); f.out = b & 1; f.in = b & 2 ? 1 : 0; f.face = b & 4 ? -1 : 1; f.mvN = (b >> 3) & 3; if (act !== f.act) f.t = 0; f.act = act; f.carry = typeof q[5] === 'string' ? q[5] : null; f.tool = typeof q[6] === 'string' ? q[6] : null; hCoFolkMore(f, b, q);
+  f.nx = num(q[1], f.x); f.ny = num(q[2], f.y); f.out = b & 1; f.in = b & 2 ? 1 : 0; f.face = b & 4 ? -1 : 1; f.mvN = (b >> 3) & 3; if (act !== f.act) f.t = 0; f.act = act; f.sat = hSatAs(act) || (act === 'chat' && !f.mvN && f.sat) || ''; f.carry = typeof q[5] === 'string' ? q[5] : null; f.tool = typeof q[6] === 'string' ? q[6] : null; hCoFolkMore(f, b, q);
 }
 function hCoFolkEase() {
   for (const f of HS.folk) { f.px = f.x; f.py = f.y; if (f.nx === undefined) continue; const dx = f.nx - f.x, dy = f.ny - f.y, d = hypot(dx, dy); if (d > 90) { f.x = f.px = f.nx; f.y = f.py = f.ny; f.mv = 0; continue; }
@@ -57966,7 +58545,8 @@ hOverDraw = function (c, al, x0, x1, y0, y1) {
     if (q.n) { c.font = '6px monospace'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = '#120d1f'; c.fillText(q.n, x, y - r - 2); c.fillStyle = HUI.gold; c.fillText(q.n, x, y - r - 3); c.textAlign = 'left'; } c.globalAlpha = 1; }
 };
 // under the corner map: who is with you (their life, where they are, GIVE and CALL), and the card that hands things over
-// (a plate is as wide as the map's own. On a screen that has the small map it is 5 wider than that, 79: a name may be
+// (a plate is as wide as the map's column on a phone, and at a desk it reaches 20 further in than the map, which is a
+// square there and narrower. On a screen that has the small map it is 5 wider than that, 79: a name may be
 // twelve letters, and twelve of the widest are 71 across; in 74 the last two were cut to dots)
 const hCoPlateW = uw => (uw > 330 ? 104 : 75) + 4;
 // (the name on a plate, in `room` across. The one whose town it is has ' (host)' after their name where that fits whole:

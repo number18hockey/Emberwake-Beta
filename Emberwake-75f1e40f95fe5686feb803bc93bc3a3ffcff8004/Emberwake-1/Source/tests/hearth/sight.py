@@ -171,7 +171,8 @@ t.js("(() => { for (let i = 0; i < 40; i++) { tick(); render(1); } G.banner = nu
 r = t.js("""(() => { const R = HS.raid, _g = hWarmGlow; let n = 0; window.hWarmGlow = function () { n++; return _g.apply(this, arguments); }; render(1); window.hWarmGlow = _g;
   const on = R.units.filter(q => hAlive(q) && q.onScreen); return [+(clamp(1.2 - G.dn * 1.35, 0, .7)).toFixed(2), on.length, on.filter(q => q.torch || q.nightTorch).length, n, hSightLight(HU.cmd, 1), BALANCE_CONFIG.view.night.me, on.filter(q => q.nightTorch).length]; })()""")
 # (a fire-raiser carries a torch of its own, which lights the dark about it; the others are given one after dark, with
-#  a warm glow each: so many glows as those, and the warden's)
-t.check('a night raid: dark; every raider on the screen carries a torch, and the warden a warm light', r[0] >= .4 and r[1] >= 2 and r[2] == r[1] and r[3] >= 1 + r[6] and r[4] == r[5], r)
+#  a warm glow each: so many glows as those, and the warden's, which reaches as far as it does at home, or a hair further
+#  for a trace of the country's own dark at the edge of the town: 33-gloom.js)
+t.check('a night raid: dark; every raider on the screen carries a torch, and the warden a warm light', r[0] >= .4 and r[1] >= 2 and r[2] == r[1] and r[3] >= 1 + r[6] and r[5] <= r[4] < r[5] + 8, r)
 fight('night', 16, .5)
 t.done()

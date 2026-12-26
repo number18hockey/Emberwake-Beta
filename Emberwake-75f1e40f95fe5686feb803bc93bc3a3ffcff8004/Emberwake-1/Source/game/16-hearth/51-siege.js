@@ -124,12 +124,12 @@ function hSiegeNear(s, K, L, put) {
 function hSiegeList(s, K, list, lights) {
   const L = hLandOf(s), V = HSITE.live[s.id];
   for (const p of hSiegeBraz(K)) {
-    const st = hBrazSt(L, p); list.push([p.y, 2, () => hBrazDraw(ctx, p.x, p.y, st)]); if (st !== 1) lights.push([p.x, p.y - 11, st === 2 ? 40 : 46]);
+    const st = hBrazSt(L, p); list.push([p.y, 2, () => hBrazDraw(ctx, p.x, p.y, st)]); if (st !== 1) lights.push([p.x, p.y - 11, st === 2 ? 40 : 46, 1, BALANCE_CONFIG.gloom.fire.lamp]);
   }
   const B = hSiegeBar(K); if (B && L.bf) {
     list.push([B.y + .6, 2, () => { const t = HU.t; for (let i = 0; i < 3; i++) { const x = B.x + (i - 1) * B.b[0] * .55, k = .6 + .4 * Math.sin(t * .2 + i * 2); if (V) hFlame(ctx, x, B.y - B.b[1] - 6 - i % 2 * 4, 3 + k * 1.5, .9);
       ctx.fillStyle = '#2a2430'; ctx.globalAlpha = .45; for (let j = 0; j < 3; j++) { const p = ((t + i * 23 + j * 17) % 90) / 90; ctx.fillRect(round(x + Math.sin(p * 6 + i) * 3), round(B.y - B.b[1] - 14 - p * 34), 2, 2); } ctx.globalAlpha = 1; } }]);
-    if (V) lights.push([B.x, B.y - B.b[1] - 8, 60]);
+    if (V) lights.push([B.x, B.y - B.b[1] - 8, 60, 1, BALANCE_CONFIG.gloom.fire.lamp]);
   }
 }
 // an iron bowl on a post: lit for them (orange), out (a curl of smoke), lit for you (gold, a ring of your colour at its foot)

@@ -84,10 +84,10 @@ function hWildMake() {
     return null;
   };
   const regs = f => hShuffle(C.regs.filter(f), R), home = C.regs.filter(r => r.home), r1 = r => r.ring === 1, r2 = r => r.ring === 2;
-  if (C.cv === 2) {
-    // a country of the second kind: more of each across the wider land, and the three old lairs out in the far
+  if (C.cv > 1) {
+    // a country with a third ring: more of each across the wider land, and the three old lairs out in the far
     // borderlands, the ring past the second (the numbers: BALANCE_CONFIG.world.wild)
-    const N = BALANCE_CONFIG.world.wild, mid2 = r => r.ring === 1 || r.ring === 2, r3 = r => r.ring >= 3;
+    const N = BALANCE_CONFIG.world.wild[C.cv], mid2 = r => r.ring === 1 || r.ring === 2, r3 = r => r.ring >= 3;
     const many = (k, n, f, o) => { const rs = regs(f); for (const reg of rs.slice(0, n)) put(k, [reg].concat(rs), o); };
     put('stones', home.concat(regs(r => r1(r) && (r.bio === 'moor' || r.bio === 'wood'))));
     many('obelisk', N.obelisk, r => !r.home && r.bio !== 'fen');
@@ -171,8 +171,8 @@ function hWildLights(lights, x0, x1, y0, y1) {
     if (p.x < x0 - 120 || p.x > x1 + 120 || p.y < y0 - 120 || p.y > y1 + 140) continue; const st = W.wild[p.id] | 0;
     if (p.k === 'obelisk') lights.push([p.x, p.y - 20, st >= 2 ? 22 : 34]);
     else if (p.k === 'stones') lights.push([p.x, p.y, st >= 2 ? 44 : 60]);
-    else if (p.k === 'hut') { lights.push([p.x + 10, p.y - 12, 40]); lights.push([p.x + 26, p.y + 10, 30]); }
-    else if (p.k === 'tower' && st >= 2) lights.push([p.x, p.y - 52, 74]);
+    else if (p.k === 'hut') { lights.push([p.x + 10, p.y - 12, 40, 1, BALANCE_CONFIG.gloom.fire.lamp]); lights.push([p.x + 26, p.y + 10, 30, 1, BALANCE_CONFIG.gloom.fire.lamp]); }
+    else if (p.k === 'tower' && st >= 2) lights.push([p.x, p.y - 52, 74, 1, BALANCE_CONFIG.gloom.fire.lamp]);
     else if (p.k === 'shrine') lights.push([p.x, p.y - 18, 30]);
     else if (p.k === 'clearing') lights.push([p.x, p.y, 34]);
     else if (p.k === 'cache' && st < 2) lights.push([p.x, p.y - 12, 18]);

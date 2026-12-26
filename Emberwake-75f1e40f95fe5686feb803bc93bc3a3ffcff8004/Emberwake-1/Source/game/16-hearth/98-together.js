@@ -60,7 +60,7 @@ const HCO_ST = ['idle', 'wind', 'rec', 'stun', 'roll', 'down', 'guard'];
 // what of a unit is told again and again, or is this game's own business: never part of who it is
 const HCO_SKIP = new Set(['id', 'x', 'y', 'px', 'py', 'hp', 'st', 'stT', 'ang', 'face', 'cd', 'aa', 'kx', 'ky', 'pi', 'pathT', 'gx', 'gy', 'stuck', 'sx', 'sy', 'sa', 'dead', 'gone', 'deadT', 'walk', 'moving', 'flash',
   'brace', 'calm', 'flee', 'guard', 'guardT', 'mx', 'my', 'pace', 'hurtT', 'struck', 'windT', 'onScreen', 'inv', 'stam', 'mor', 'aim', 'lung', 'hitMul', 'pup', 'partner', 'nx', 'ny', 'hpSeen', 'hpNet', 'hitT', 'holdT',
-  'stunOut', 'cmd', 'hid', 'fly', 'atkT', 'tgt', 'charging', 'cleave', 'rch', 'shots', 'rest']);
+  'stunOut', 'cmd', 'hid', 'fly', 'atkT', 'tgt', 'charging', 'cleave', 'rch', 'shots', 'rest', 'sitT']);
 // what the town can be asked to do by a friend, by name (each is a function of the game, and runs on the host as it does alone)
 const HCO_RPC = ['hBuildAt', 'hBuild', 'hUpgrade', 'hRaze', 'hRaiseFire', 'hClearAt', 'hPaveAt', 'hGateLay', 'hGateRaise', 'hQueueMove', 'hTrain', 'hPutOut', 'hDrill', 'hKindle', 'hOrderArmy', 'hWorkMake', 'hRamBuild', 'hCraftStudy', 'hCraftUse',
   'hRecipeSet', 'hJoinPick', 'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft', 'hArmyTo', 'hBucketLine', 'hPartySend', 'hPartyHome'];
@@ -323,7 +323,7 @@ function hCoTownApply() {
   const keep = {}; for (const k of HCO_TOWNK) keep[k] = TOWN[k]; const A = Object.assign({}, HARMY), key0 = hCoGroundKey(), folk = S0.folk, gate0 = S0.gate, low = S0.low;
   const ram = HTW.ram; hearthLoad(d); HTW.ram = ram; hCoRiftOn(); const S = HS; for (const o of S0.orders || []) if (o.net) hOrders().push(o);
   Object.assign(TOWN, keep); Object.assign(HARMY, A); S.low = low; if (S0.raid && S0.raid.net) S.raid = S0.raid; for (const a of S.army) a.u = null;
-  for (let i = 0; i < S.folk.length; i++) { const f = S.folk[i], o = folk[i] && folk[i].n === f.n ? folk[i] : folk.find(q => q.n === f.n); if (o) for (const k of ['x', 'px', 'y', 'py', 'nx', 'ny', 'face', 'ph', 'mv', 'mvN', 'out', 'in', 'act', 'carry', 'tool', 't', 'seed', 'wave', 'wv', 'wo', 'cheer']) if (o[k] !== undefined) f[k] = o[k]; hCoFolkPut(i); }
+  for (let i = 0; i < S.folk.length; i++) { const f = S.folk[i], o = folk[i] && folk[i].n === f.n ? folk[i] : folk.find(q => q.n === f.n); if (o) for (const k of ['x', 'px', 'y', 'py', 'nx', 'ny', 'face', 'ph', 'mv', 'mvN', 'out', 'in', 'act', 'carry', 'tool', 't', 'seed', 'wave', 'wv', 'wo', 'cheer', 'sat', 'hail']) if (o[k] !== undefined) f[k] = o[k]; hCoFolkPut(i); }
   if (gate0 && S.gate) for (const s of ['w', 'e']) if (gate0[s] && S.gate[s] && gate0[s].lv === S.gate[s].lv) { S.gate[s].hp = gate0[s].hp; if (gate0[s].b !== undefined) S.gate[s].b = gate0[s].b; }
   HWD.gkey = ''; if (HWD.act && HWD.act.hand && S.lots[HWD.act.hand]) HWD.act.n = S.lots[HWD.act.hand]; hNearScan();   // (what E was held at is still held, where it is still there)
   if (hCoGroundKey() !== key0) { hFreeBegin(); hBlocksBuild(); hDoorPaths(); TOWN.bkey = hBlockKey(); Object.assign(HVIL, { gk: '', lk: '', pk: '' }); }   // (the street is laid out afresh, and whoever is in it stays)
@@ -371,7 +371,7 @@ function hCoFolkIn(m) {
 // while the two are not the same: somebody has come or gone there, and the town is about to be read in again)
 function hCoFolkPut(i) {
   const f = HS.folk[i], q = HCO.fq[i]; if (!f || !q || HCO.fqN !== HS.folk.length) return; const b = q[3] | 0, act = typeof q[4] === 'string' ? q[4] : ''; if (f.nx === undefined) { f.x = f.px = num(q[1], f.x); f.y = f.py = num(q[2], f.y); }
-  f.nx = num(q[1], f.x); f.ny = num(q[2], f.y); f.out = b & 1; f.in = b & 2 ? 1 : 0; f.face = b & 4 ? -1 : 1; f.mvN = (b >> 3) & 3; if (act !== f.act) f.t = 0; f.act = act; f.carry = typeof q[5] === 'string' ? q[5] : null; f.tool = typeof q[6] === 'string' ? q[6] : null; hCoFolkMore(f, b, q);
+  f.nx = num(q[1], f.x); f.ny = num(q[2], f.y); f.out = b & 1; f.in = b & 2 ? 1 : 0; f.face = b & 4 ? -1 : 1; f.mvN = (b >> 3) & 3; if (act !== f.act) f.t = 0; f.act = act; f.sat = hSatAs(act) || (act === 'chat' && !f.mvN && f.sat) || ''; f.carry = typeof q[5] === 'string' ? q[5] : null; f.tool = typeof q[6] === 'string' ? q[6] : null; hCoFolkMore(f, b, q);
 }
 function hCoFolkEase() {
   for (const f of HS.folk) { f.px = f.x; f.py = f.y; if (f.nx === undefined) continue; const dx = f.nx - f.x, dy = f.ny - f.y, d = hypot(dx, dy); if (d > 90) { f.x = f.px = f.nx; f.y = f.py = f.ny; f.mv = 0; continue; }
@@ -696,7 +696,8 @@ hOverDraw = function (c, al, x0, x1, y0, y1) {
     if (q.n) { c.font = '6px monospace'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = '#120d1f'; c.fillText(q.n, x, y - r - 2); c.fillStyle = HUI.gold; c.fillText(q.n, x, y - r - 3); c.textAlign = 'left'; } c.globalAlpha = 1; }
 };
 // under the corner map: who is with you (their life, where they are, GIVE and CALL), and the card that hands things over
-// (a plate is as wide as the map's own. On a screen that has the small map it is 5 wider than that, 79: a name may be
+// (a plate is as wide as the map's column on a phone, and at a desk it reaches 20 further in than the map, which is a
+// square there and narrower. On a screen that has the small map it is 5 wider than that, 79: a name may be
 // twelve letters, and twelve of the widest are 71 across; in 74 the last two were cut to dots)
 const hCoPlateW = uw => (uw > 330 ? 104 : 75) + 4;
 // (the name on a plate, in `room` across. The one whose town it is has ' (host)' after their name where that fits whole:

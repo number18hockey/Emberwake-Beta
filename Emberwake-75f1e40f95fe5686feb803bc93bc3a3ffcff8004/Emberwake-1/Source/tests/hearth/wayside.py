@@ -49,7 +49,7 @@ t.check('no tree stands in any of them', r == [], r)
 # (other worlds, and a world saved before the country grew: the wayside is laid out in every one, the same each time a world is opened)
 r = t.js("""(() => { const seed = SEED, out = []; for (const s of [7, 31]) { SEED = s; HC.key = null; hearthBegin(false); const a = HC.way.spots.map(p => p.x + ',' + p.y).join(); HC.key = null; hearthBegin(false); out.push([HC.way.stones.length, HC.way.spots.length, a === HC.way.spots.map(p => p.x + ',' + p.y).join()]); }
   const d = JSON.parse(JSON.stringify(hearthSave())); delete d.cv; hearthLoad(d); hearthBegin(false); out.push([HC.way.stones.length, HC.way.spots.length, HC.regs.length]);
-  SEED = seed; const e = JSON.parse(JSON.stringify(hearthSave())); e.cv = 2; hearthLoad(e); HC.key = null; hearthBegin(false); return out; })()""")
+  SEED = seed; const e = JSON.parse(JSON.stringify(hearthSave())); e.cv = BALANCE_CONFIG.world.now; hearthLoad(e); HC.key = null; hearthBegin(false); return out; })()""")
 t.check('every world has its waystones and its places, the same each time it is opened; an old world too', all(x[0] >= 10 and x[1] >= 20 for x in r[:2]) and r[0][2] and r[1][2] and r[2][0] >= 10 and r[2][1] >= 12 and r[2][2] == 15, r)
 # (and wherever it is opened from, and however big the town has grown since: the sanctuary and the places by the roads stand where they stood)
 r = t.js("""(() => { const seed = SEED, f0 = HS.fire, t0 = HS.tier, out = [], snap = () => JSON.stringify([HC.way.spots.map(p => p.x + ',' + p.y), HC.way.stones.map(p => p.x + ',' + p.y), HC.sanct.list.map(q => q.k + q.x + ',' + q.y)]);

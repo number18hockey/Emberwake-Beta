@@ -141,12 +141,13 @@ function hNightWarn(k, a) {
   const w = hCompass(a); sfx(k === 'husk' ? 'moan' : 'howl', 0);
   hSay(k === 'wolf' ? 'A howl, off to the ' + w + '. Wolves have your scent.' : k === 'gaunt' ? 'A thin cry in the dark to the ' + w + ': gaunts, and they have seen your light.' : 'A moan from the ' + w + '. Something dead is walking this way.', '#ff9a8a');
 }
-// out of the dark: the band itself, into the country's own list (which lets it go once it is far behind you)
+// out of the dark: the band itself, into the country's own list (which lets it go once it is far behind you). Where the land
+// is darkest a band comes for a shorter walk (hNightTick), and as many times fewer are in it: 33-gloom.js
 function hNightBand(k, R, x, y) {
-  const L = HSITE.amb, m = BALANCE_CONFIG.travel.night.more; let q;
-  if (k === 'wolf') q = hWildBand('wolf', 2 + R.ring + m + (R.home ? 0 : hTraitK('pack', 0)), x, y, 1, { stalk: 1 }, L);
-  else if (k === 'gaunt') q = hWildBand('gaunt', 2 + m, x, y, 2, { dark: 1, noRun: 1, bold: 1, stalk: 1, wake: 160 }, L);
-  else q = hHuskBand(2 + R.ring + m, x, y, R.ring, L);
+  const L = HSITE.amb, m = BALANCE_CONFIG.travel.night.more, of = hGloomOften(hGloom(x, y)), few = n => max(1, hGloomFew(n, of)); let q;
+  if (k === 'wolf') q = hWildBand('wolf', few(2 + R.ring + m + (R.home ? 0 : hTraitK('pack', 0))), x, y, 1, { stalk: 1 }, L);
+  else if (k === 'gaunt') q = hWildBand('gaunt', few(2 + m), x, y, 2, { dark: 1, noRun: 1, bold: 1, stalk: 1, wake: 160 }, L);
+  else q = hHuskBand(few(2 + R.ring + m), x, y, R.ring, L);
   q.night = 1; return q;
 }
 // the light: a band out of the dark turns back from it, and does not come again
@@ -158,7 +159,7 @@ function hNightTurn(q) {
 function hNightTick() {
   const c = HU.cmd, N = BALANCE_CONFIG.travel.night, H = HNIGHT; if (!c || !HC.k || HU.t % 15) return;
   const night = G.dn <= .3, lit = hNightLit(c.x, c.y), off = c.st === 'down' || HSITE.ambT - HU.t > 600 || hOnClaim(c.x, c.y, N.home) || hWayQuietAt(c.x, c.y) || !hInCountry(c.x, c.y);   // (ambT held far off: a breather after a raid, 63-director.js; the spawner's own pace is never more than 580)
-  if (H.lx !== null) { const s = hypot(c.x - H.lx, c.y - H.ly); if (night && !lit && !off && s < 300) H.d += s; } H.lx = c.x; H.ly = c.y;   // (a step of more than 300: the road taken, a fall: not walked)
+  if (H.lx !== null) { const s = hypot(c.x - H.lx, c.y - H.ly); if (night && !lit && !off && s < 300) H.d += s * hGloomOften(hGloom(c.x, c.y)); } H.lx = c.x; H.ly = c.y;   // (a step of more than 300: the road taken, a fall: not walked)
   H.bands = H.bands.filter(q => q.units.some(u => hAlive(u)));
   if (lit) {   // (the light: what was heard keeps off, and what is out turns back)
     let n = 0; for (const q of H.bands) if (hNightTurn(q)) n++; H.bands = [];

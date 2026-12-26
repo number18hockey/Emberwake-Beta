@@ -132,19 +132,19 @@ t.check('an open list that fills is made bigger, and the same way is found', boo
 NEW = """(seed => { SEED = seed; hearthLoad(null); HC.key = null; hearthBegin(true); G.clock = .27; HS.dayP = undefined; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.lit = 1; HSITE.ambT = 1e15; G.banner = null; G.bannerQ.length = 0; return 1; })"""
 BAY = """(() => { const mid = hMid(), sx = mid - 40, sy = 420; if (hFree(sx, sy, 6, 7)) return null;
   for (const s of HC.sites) { const gx = s.x, gy = s.y + s.r + 30; if (hFree(gx, gy, 6, 7)) continue;
-    const P0 = hPath(sx, sy, gx, gy, { team: 7 }); if (!P0 || !P0.partial) continue; const whole = hPath(sx, sy, gx, gy, { team: 7, most: 90000 }); if (!whole || whole.partial) continue;
+    const P0 = hPath(sx, sy, gx, gy, { team: 7 }); if (!P0 || !P0.partial) continue;
     let ax = sx, ay = sy, legD = 1e9;
     for (let i = 0; i < 400; i++) { const got = hPath(ax, ay, gx, gy, { team: 7 }), P = got && got.length ? got : hOpenLine(ax, ay, gx, gy, 7) ? [[gx, gy]] : Object.assign([[ax, ay]], { partial: true });
       const e = P[P.length - 1]; ax = e[0]; ay = e[1]; if (!P.partial) break; const left = Math.hypot(gx - ax, gy - ay); if (left <= 40) break; if (left < legD - 24) { legD = left; continue; }
-      const W = hPath(ax, ay, gx, gy, { team: 7, most: 90000 }); if (W && W.length && !W.partial) break;
+      const W = hPath(ax, ay, gx, gy, { team: 7, most: 90000 }); if (W && W.length && !W.partial) break; const whole = hPath(sx, sy, gx, gy, { team: 7, most: HC.tw * HC.th * 2 }); if (!whole || whole.partial) break;
       return { sx, sy, gx, gy, d: Math.round(Math.hypot(gx - sx, gy - sy)), bay: [Math.round(ax), Math.round(ay)], left: Math.round(left), kind: s.kind }; } }
   return null; })()"""
 bay = None
-for seed in (20027, 20029):
+for seed in (20002, 20008):
     t.js(NEW + "(%d)" % seed); t.grow(); t.step(10); t.js("(() => { HS.gate.w = { lv: 1, hp: 480 }; HS.gate.e = { lv: 1, hp: 480 }; hBlocksBuild(); return 1; })()")
     bay = t.js(BAY)
     if bay: bay['seed'] = seed; break
-t.check('a country with a bay in it is made (by its seed): a far place, the legs to which end where the long look finds no way, though one is there', bool(bay), bay or 'the countries of seeds 20027 and 20029 have no bay now: find others with a probe that goes the legs to every place, as BAY does')
+t.check('a country with a bay in it is made (by its seed): a far place, the legs to which end where the long look finds no way, though one is there', bool(bay), bay or 'the countries of seeds 20002 and 20008 have no bay now: find others with a probe that goes the legs to every place, as BAY does')
 if bay:
     t.js("""(p => { const c = HU.cmd; c.x = c.px = hMid(); c.y = c.py = HPLAN.walk;
       const q = hSquad({ team: 7, ax: p.sx, ay: p.sy, dir: 0, pace: 3 }), u = hRaider('brute', p.sx, p.sy, 7, 1, 2, 1, { name: 'x' }); u.fly = 1; u.spd = 4; u.calm = 1; u.nerve = 999; hJoin(q, u); q.cx = p.sx; q.cy = p.sy; window.Q = q; hSquadGo(q, p.gx, p.gy); return 1; })""" + "(%s)" % json.dumps(bay))

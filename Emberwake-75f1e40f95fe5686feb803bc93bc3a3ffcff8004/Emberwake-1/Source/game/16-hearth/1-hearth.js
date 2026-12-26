@@ -237,7 +237,7 @@ function hearthLoad(d) {
   if (d === undefined) { HS = null; return; }
   // (the country keeps the size it was begun at: a world saved before the country grew has no word of it, and is the old five by three)
   const S = hearthNew(); HS = S; if (!d || typeof d !== 'object') { hCountrySize(S.cv); hModeFresh(S); return; }   // (a new town: how it is to be played, and what a rekindled ember brings to it. 61-modes.js)
-  S.cv = d.cv === 2 ? 2 : 1; hCountrySize(S.cv);
+  S.cv = BALANCE_CONFIG.world.grids[d.cv | 0] ? d.cv | 0 : 1; hCountrySize(S.cv);
   S.fire = clamp(d.fire | 0, 0, HFIRE.length - 1); S.fuel = clamp(num(d.fuel, 0), 0, 1); S.come = num(d.come, 0); S.eat = num(d.eat, 0); S.hungry = max(0, d.hungry | 0); S.days = max(0, num(d.days, 0));
   for (const r of HRES) S.stock[r] = max(0, num(d.stock && d.stock[r], 0));
   if (d.ruins && typeof d.ruins === 'object') { S.ruins = {}; for (const k in d.ruins) if (/^-?[1-7]n$/.test(k)) S.ruins[k] = d.ruins[k] | 0; }

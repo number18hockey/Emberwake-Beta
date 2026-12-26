@@ -86,10 +86,13 @@ tags = [q[0] for q in t.tags()]
 t.check('TAB turns to the war table, the day still waiting', s == {'open': 'wartable', 'tab': 'table', 'speed': 0} and 'btn:board' in tags, [s, tags[:12]])
 t.check("the table's legend has the shadow rift in it", 'rift' in seen and 'hall' in seen, [q for q in seen if len(q) < 9][:30])
 
-# its region names: outlined, over the marks, and never over the fire or you
-n = t.js("""(() => { const h = HITS.find(q => q.tag === 'btn:board'), C = HC, k = h.w / C.tw, P = (x, y) => [Math.round(h.x + (x - C.x0) / 16 * k), Math.round(h.y + (y - C.y0) / 16 * k)], home = C.regs.find(R => R.home);
-  const got = window.__at.filter(a => a[0] === home.name), f = P(hMid(), 184), u = P(HU.cmd.x, HU.cmd.y), over = (a, p, r) => !!a && p[0] + r > a[1] - 1 && p[0] - r < a[1] + textW(a[0], a[3]) + 1 && p[1] + r > a[2] - 1 && p[1] - r < a[2] + 8 * a[3] + 1;
-  return {name: home.name, n: new Set(got.map(a => a[1] + ',' + a[2])).size, fire: over(got[0], f, 3), you: over(got[0], u, 2)}; })()""")
+# its region names: outlined, over the marks, and never over the fire or you (a name wider than its square is written as the
+# board writes it, broken at its join, 'Hearth-' over 'vale': 18-wartable.js hTableNames. In the square country a land's
+# square is narrower on the board than it was)
+n = t.js("""(() => { const h = HITS.find(q => q.tag === 'btn:board'), C = HC, k = h.w / C.tw, P = (x, y) => [Math.round(h.x + (x - C.x0) / 16 * k), Math.round(h.y + (y - C.y0) / 16 * k)], home = C.regs.find(R => R.home), A = window.__at, nm = home.name, got = [];
+  A.forEach((a, i) => { const b = A[i + 1]; if (a[0] === nm) got.push([a]); else if (b && a[0].replace(/-$/, '') + b[0] === nm) got.push([a, b]); });
+  const f = P(hMid(), 184), u = P(HU.cmd.x, HU.cmd.y), over = (a, p, r) => p[0] + r > a[1] - 1 && p[0] - r < a[1] + textW(a[0], a[3]) + 1 && p[1] + r > a[2] - 1 && p[1] - r < a[2] + 8 * a[3] + 1, any = (p, r) => got.some(L => L.some(a => over(a, p, r)));
+  return {name: nm, as: got.length ? got[0].map(a => a[0]) : [], n: new Set(got.map(L => L.map(a => a[1] + ',' + a[2]).join(' '))).size, fire: any(f, 3), you: any(u, 2)}; })()""")
 t.check("the home region's name is written once, outlined, and over neither the fire nor you", n['n'] == 1 and not n['fire'] and not n['you'], n)
 
 # the land you know is lit up on it

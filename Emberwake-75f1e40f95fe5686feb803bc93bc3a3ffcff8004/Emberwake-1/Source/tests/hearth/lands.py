@@ -2,7 +2,8 @@
 # what its words say (16-hearth/90-flow.js HTRAIT_HERE; the numbers: BALANCE_CONFIG.flow.trait): what the ground gives,
 # the weather, who walks out there, the night and the light. And the ground under the town runs into the country's
 # without a ruled line between them (10-country.js hChunkRows). And every place of the country has ground of its own to
-# stand on: none lies in a pool, where nobody could follow (10-country.js hDryPlaces).
+# stand on: none lies in a pool, where nobody could follow (10-country.js hDryPlaces); in the square country of a new
+# town, and in the one an older town keeps.
 #
 # In parts, all of them by default: python3 tests/hearth/lands.py words land weather life sky dry ground
 import os, sys
@@ -105,6 +106,7 @@ if 'weather' in PARTS:
 # ---------------- who walks out there ----------------
 if 'life' in PARTS:
     t = town()
+    t.js("window.hGloom = () => 0; 0")   # (how dark the land is has its own say in how many come, and how often: gloom.py. Not here)
     a = t.js("""(() => { const far = HC.sites.filter(s => s.kind === 'den' && hDenKind(s) === 'wolf' && !HC.regs[s.reg].home), home = HC.sites.filter(s => s.kind === 'den' && HC.regs[s.reg].home), n = (L, ...tr) => { __of(...tr); return L.map(s => hSiteComp(s).length); }; return { far: [n(far), n(far, 'feral')], home: [n(home), n(home, 'feral')] }; })()""")
     t.check('FERAL: a wolf more in every den', len(a['far'][0]) > 0 and a['far'][1] == [q + 1 for q in a['far'][0]], a)
     t.check('...but none more in the home vale', a['home'][0] == a['home'][1], a['home'])
@@ -167,42 +169,51 @@ if 'sky' in PARTS:
 # ---------------- dry ground: every place stands on land ----------------
 if 'dry' in PARTS:
     t = Town()
-    # (a country laid out from its seed, as it is when a town is begun; then what of it lies in deep water, and what of it
-    # none who cannot swim could come to from the hearth)
-    LAY = "(seed => { SEED = seed; HC.key = null; hCountryMake(); })"
+    # (a country laid out from its seed, as it is when a town is begun: the square one, version 3 of BALANCE_CONFIG.world, or
+    # version 2, seven regions by five, which every town begun with it keeps. The seeds are ones in which what is asked here
+    # would go wrong but for 10-country.js hDryPlaces and hTracksJoin: places in pools, a hold in a lake, a place whose
+    # track nobody could walk, stones in a stream, a bridge over deep water, places out in a marsh)
+    SEEDS = {3: dict(what='the square country', dry=[136405, 199757, 215595, 112648, 181798, 70932], hold=[112648, 51], stream=[144324, 215595, 199757], bridge=[199757, 334380, 207676], marsh=[350218, 160162]),
+             2: dict(what='an older town\'s', dry=[13, 7932, 47527, 285097, 316773, 633533, 110527], hold=[47527, 102], stream=[514748, 356368, 110879], bridge=[593938, 570181, 261340], marsh=[47527, 7932])}
+for cv, S in SEEDS.items() if 'dry' in PARTS else ():
+    of = ' (%s)' % S['what']
+    # (what of it lies in deep water, and what of it none who cannot swim could come to from the hearth)
+    LAY = "(seed => { SEED = seed; hCountrySize(%d); HC.key = null; hCountryMake(); })" % cv
     r = t.js("""(() => { const lay = %s, wet = [], lost = [], K = k => HK_COST[HC.k[k]]; let n = 0;
-      for (const seed of [13, 7932, 47527, 285097, 316773, 633533]) { lay(seed); const C = HC, W = (x, y) => C.k[hTileOf(x, y)] === HK.water, on = new Uint8Array(C.tw * C.th), st = [hTileOf(hMid(), 184)]; on[st[0]] = 1;
+      for (const seed of %s) { lay(seed); const C = HC, W = (x, y) => C.k[hTileOf(x, y)] === HK.water, on = new Uint8Array(C.tw * C.th), st = [hTileOf(hMid(), 184)]; on[st[0]] = 1;
         while (st.length) { const o = st.pop(), x = o %% C.tw; for (const d of [x < C.tw - 1 ? 1 : 0, x ? -1 : 0, C.tw, -C.tw]) { const p = o + d; if (p < 0 || p >= on.length || on[p] || !K(p)) continue; on[p] = 1; st.push(p); } }
         for (const s of C.sites) { n++; const P = hSiteParts(s), Q = C.castles[s.id], x = Q ? Q.x : s.x, y = Q ? (Q.yN + Q.yS) / 2 : s.y; let w = 0, m = 0; for (let k = 0; k < 60; k++) { const a = k * 2.4, d = (Q ? Q.H : s.r * .85) * Math.sqrt(k / 60); m++; if (W(x + Math.cos(a) * d, y + Math.sin(a) * d)) w++; }
           const at = Q ? [Q.gate.x, Q.yS + 30] : P.post; if (W(at[0], at[1]) || W(P.spot[0], P.spot[1]) || w / m > .35) wet.push([seed, s.kind, s.id, +(w / m).toFixed(2)]);
           let near = false; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (on[hTileOf(at[0] + i * 12, at[1] + j * 12)]) near = true; if (!near) lost.push([seed, s.kind, s.id]); } }
-      return { n, wet: wet.length, lost: lost.length, some: wet.slice(0, 6).concat(lost.slice(0, 4)) }; })()""" % LAY)
-    t.check('every den, barrow, tower, camp, hold, mine and spring of six countries stands on dry land', r['n'] > 500 and r['wet'] == 0, r)
-    t.check('...and each can be come to on foot from the hearth: your soldiers do not swim', r['lost'] == 0, r)
+      return { n, wet: wet.length, lost: lost.length, some: wet.slice(0, 6).concat(lost.slice(0, 4)) }; })()""" % (LAY, S['dry']))
+    t.check('every den, barrow, tower, camp, hold, mine and spring of %d countries stands on dry land%s' % (len(S['dry']), of), r['n'] > 500 and r['wet'] == 0, r)
+    t.check('...and each can be come to on foot from the hearth: your soldiers do not swim' + of, r['lost'] == 0, r)
     # (a hold that lay in a lake: built where it was, it had to leave out whatever of it would have stood in the water)
-    r = t.js("""(() => { (%s)(47527); const s = HC.sites[102], Q = HC.castles[102], whole = hCastlePlan(s, Q.tier, Q.lay, Q.x, Q.y, 0), len = (a, b, at) => hCastleRuns(Q, a, b, at).reduce((n, q) => n + q[1] - q[0], 0);
-      return { kind: s.kind, blds: [Q.blds.length, whole.blds.length], towers: [Q.towers.length, whole.towers.length], loot: [Q.loot.length, whole.loot.length], west: [len(Q.yN, Q.yS, v => [Q.x0, v]), Q.yS - Q.yN], back: [len(Q.x0, Q.x1, v => [v, Q.yN]), Q.x1 - Q.x0] }; })()""" % LAY)
-    t.check('a hold in a fen has all its walls, towers, buildings and stores', r['kind'] == 'hold' and all(q[0] == q[1] for q in (r['blds'], r['towers'], r['loot'], r['west'], r['back'])), r)
-    # (an older town: whatever its save knows by its number, or by where it stands, is where it was)
-    r = t.js("""(() => { const lay = %s, all = () => { const C = HC, at = L => L.map(q => [q.id, q.k || q.kind, q.x, q.y].join()).join(';'); return [at(C.sites), at(C.nodes), at(C.wild), at(C.way.spots), Object.values(C.castles).map(q => [q.id, q.lay, q.x, q.y].join()).join(';')]; }, was = window.hDryPlaces, out = [];
-      for (const seed of [13, 47527]) { window.hDryPlaces = () => {}; lay(seed); const a = all(); window.hDryPlaces = was; lay(seed); const b = all(); out.push(a.map((q, i) => q === b[i] && q.length > 40)); } return [typeof was, out]; })()""" % LAY)
-    t.check('...and nothing else of the country has moved for it: every place, thing by the road and thing to gather is where it was', r[0] == 'function' and all(all(q) for q in r[1]), r)
-    # (where a river runs by a place, or through a corner of it)
+    r = t.js("""(() => { (%s)(%d); const s = HC.sites[%d], Q = HC.castles[s.id], whole = hCastlePlan(s, Q.tier, Q.lay, Q.x, Q.y, 0), len = (a, b, at) => hCastleRuns(Q, a, b, at).reduce((n, q) => n + q[1] - q[0], 0);
+      return { kind: s.kind, blds: [Q.blds.length, whole.blds.length], towers: [Q.towers.length, whole.towers.length], loot: [Q.loot.length, whole.loot.length], west: [len(Q.yN, Q.yS, v => [Q.x0, v]), Q.yS - Q.yN], back: [len(Q.x0, Q.x1, v => [v, Q.yN]), Q.x1 - Q.x0] }; })()""" % (LAY, *S['hold']))
+    t.check('a hold in a fen has all its walls, towers, buildings and stores' + of, r['kind'] == 'hold' and all(q[0] == q[1] for q in (r['blds'], r['towers'], r['loot'], r['west'], r['back'])), r)
+    # (whatever a save knows by its number, or by where it stands, is where it was before the ground came up under the rest)
+    r = t.js("""(() => { const lay = %s, all = () => { const C = HC, at = L => L.map(q => [q.id, q.k || q.kind, q.x, q.y].join()).join(';'); return [at(C.sites), at(C.nodes), at(C.wild), at(C.way.spots), Object.values(C.castles).map(q => [q.id, q.lay, q.x, q.y].join()).join(';')]; }, was = window.hDryPlaces, join = window.hTracksJoin, out = [];
+      for (const seed of %s) { window.hDryPlaces = window.hTracksJoin = () => {}; lay(seed); const a = all(); window.hDryPlaces = was; window.hTracksJoin = join; lay(seed); const b = all(); out.push(a.map((q, i) => q === b[i] && q.length > 40)); } return [typeof was, out]; })()""" % (LAY, [S['hold'][0], S['dry'][-1]]))
+    t.check('...and nothing else of the country has moved for it: every place, thing by the road and thing to gather is where it was' + of, r[0] == 'function' and all(all(q) for q in r[1]), r)
+    # (where a river runs by a place, or through a corner of it. But for the place's own building, the first of its parts,
+    # which is always there: about once in a thousand places a stream runs past the foot of a tower, or out from under a mine)
     r = t.js("""(() => { const lay = %s, wet = []; let n = 0;
-      for (const seed of [514748, 356368, 110879]) { lay(seed); const C = HC; for (const s of C.sites) for (const p of hSiteParts(s).list) if (p.k && !p.flat) { n++; if (hKindAt(p.x, p.y) === HK.water) wet.push([seed, s.id, s.kind, p.k, p.lv]); } }
-      return { n, wet: wet.length, some: wet.slice(0, 5) }; })()""" % LAY)
-    t.check('no birch or stone of a place stands in a stream that runs by', r['n'] > 1500 and r['wet'] == 0, r)
+      for (const seed of %s) { lay(seed); const C = HC; for (const s of C.sites) for (const p of hSiteParts(s).list.slice(1)) if (p.k && !p.flat) { n++; if (hKindAt(p.x, p.y) === HK.water) wet.push([seed, s.id, s.kind, p.k, p.lv]); } }
+      return { n, wet: wet.length, some: wet.slice(0, 5) }; })()""" % (LAY, S['stream']))
+    t.check('no birch or stone of a place stands in a stream that runs by' + of, r['n'] > 1500 and r['wet'] == 0, r)
     # (where the picture has a road going over water on a bridge, the ground is one that can be walked)
-    r = t.js("""(() => { const lay = %s, out = []; for (const seed of [593938, 570181, 261340]) { lay(seed); const C = HC; let n = 0, all = 0; for (let o = 0; o < C.k.length; o++) { const k = C.k[o]; if (k === HK.bridge) all++; if (k !== HK.water) continue; const lx = (o %% C.tw) * 16 + 8, ly = ((o / C.tw) | 0) * 16 + 8; if (hMapAt(C.rd, lx, ly) < 158 && hKindPx(lx, ly, C.sites) === HK.bridge) n++; } out.push([seed, all, n]); } return out; })()""" % LAY)
-    t.check('every bridge that is drawn can be walked over: none has deep water where its deck is', all(q[1] > 20 and q[2] == 0 for q in r), r)
+    r = t.js("""(() => { const lay = %s, out = []; for (const seed of %s) { lay(seed); const C = HC; let n = 0, all = 0; for (let o = 0; o < C.k.length; o++) { const k = C.k[o]; if (k === HK.bridge) all++; if (k !== HK.water) continue; const lx = (o %% C.tw) * 16 + 8, ly = ((o / C.tw) | 0) * 16 + 8; if (hMapAt(C.rd, lx, ly) < 158 && hKindPx(lx, ly, C.sites) === HK.bridge) n++; } out.push([seed, all, n]); } return out; })()""" % (LAY, S['bridge']))
+    t.check('every bridge that is drawn can be walked over: none has deep water where its deck is' + of, all(q[1] > 20 and q[2] == 0 for q in r), r)
     # (the grass of a place out in a marsh: how much darker the ground is just outside its measure than just inside it, all
     # the way round. Cut off along the circle it was as if a compass had drawn it)
-    r = t.js("""(() => { const lay = %s, out = []; for (const seed of [47527, 7932]) { lay(seed); const C = HC, most = out.length + 3; C.chunks.clear();
+    r = t.js("""(() => { const lay = %s, out = []; for (const seed of %s) { lay(seed); const C = HC, most = out.length + 3; C.chunks.clear();
       const L = (x, y) => { const lx = Math.floor(x - C.x0), ly = Math.floor(y - C.y0), d = hChunk(lx >> 8, ly >> 8, 2).cv.getContext('2d').getImageData(lx & 255, ly & 255, 1, 1).data; return d[0] * .3 + d[1] * .59 + d[2] * .11; };
       for (const s of C.sites) { if (out.length >= most || C.castles[s.id]) continue; const A = []; for (let k = 0; k < 360; k++) { const a = k / 360 * TAU, x = d => s.x + Math.cos(a) * d, y = d => s.y + Math.sin(a) * d, far = s.r + 14, lx = x(far) - C.x0, ly = y(far) - C.y0; if (hKindAt(x(far), y(far)) === HK.marsh && hKindAt(x(s.r - 14), y(s.r - 14)) === HK.grass && hMapAt(C.rd, lx, ly) > 200 && hMapAt(C.wt, lx, ly) > 200) A.push(a); }
         if (A.length < 170) continue; let at = 0, by = 0; for (const a of A) { const v = d => L(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d); at += v(s.r - 1.5) + v(s.r - 3) - v(s.r + 1.5) - v(s.r + 3); by += v(s.r * .72) + v(s.r * .7) - v(s.r * 1.28) - v(s.r * 1.3); }
-        out.push([s.kind, s.id, A.length, +(at / A.length / 2).toFixed(1), +(by / A.length / 2).toFixed(1)]); } } return out; })()""" % LAY)
-    t.check('the grass of a place in a marsh runs out raggedly into it, not along a circle', len(r) >= 2 and all(abs(q[3]) < 14 for q in r), r)   # (35 along the circle)
+        out.push([s.kind, s.id, A.length, +(at / A.length / 2).toFixed(1), +(by / A.length / 2).toFixed(1)]); } } return out; })()""" % (LAY, S['marsh']))
+    t.check('the grass of a place in a marsh runs out raggedly into it, not along a circle' + of, len(r) >= 2 and all(abs(q[3]) < 20 for q in r), r)   # (over 30 such places 16 at the most; 25 to 47 along the circle)
+if 'dry' in PARTS:
     over(t)
 
 # ---------------- the ground: no ruled lines ----------------

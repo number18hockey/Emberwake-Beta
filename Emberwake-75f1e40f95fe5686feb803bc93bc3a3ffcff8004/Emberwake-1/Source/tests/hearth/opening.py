@@ -9,9 +9,9 @@ s = t.js("({state: G.state, hearth: WORLD.hearth, fire: HS.fire, stock: HRES.map
 t.check('the page opens on the town, and you stand in it', s['state'] == 'play' and s['hearth'] == 1 and s['you'], s)
 t.check('you start with nothing: a cold hearth, an empty store, an empty pack, nobody', s['fire'] == 0 and sum(s['stock']) == 0 and s['pack'] == 0 and s['folk'] == 0 and s['army'] == 0, s)
 t.check('the first thing asked of you is wood', 'WOOD' in s['goal'], s['goal'])
-t.check('a country lies round it: thirty-five stretches of ground, seven by five, places in them, and three other wardens', s['regs'] == 35 and s['sites'] >= 70 and s['rivals'] == 3, s)
+t.check('a country lies round it: forty-nine stretches of ground, seven by seven, places in them, and three other wardens', s['regs'] == 49 and s['sites'] >= 70 and s['rivals'] == 3, s)
 r = t.js("[HS.cv, HC.cv, Math.max(...HC.regs.map(R => R.ring)), HC.regs.filter(R => R.ring === 3).length, HC.W, HC.H, HC.sanct && HC.sanct.list.length]")
-t.check('a world begun now has the wider country, with a third ring of borderlands about the second, and the sanctuary about the hearth', r[:2] == [2, 2] and r[2] == 3 and r[3] >= 10 and r[6] == 8, r)
+t.check('a world begun now lies in a square country, with a third ring of borderlands all about the second, and the sanctuary about the hearth', r[:2] == [3, 3] and r[2] == 3 and r[3] == 24 and r[4] == r[5] and r[6] == 8, r)
 x0 = t.js('HU.cmd.x')
 t.pg.keyboard.down('d'); t.step(30); t.pg.keyboard.up('d')
 x1 = t.js('HU.cmd.x')
@@ -59,4 +59,7 @@ t.check('the town, the country and the other wardens are the same when the page 
 r = t.js("""(() => { const d = JSON.parse(JSON.stringify(hearthSave())); delete d.cv; delete d.sanct; hearthLoad(d); hearthBegin(false); const a = [HS.cv, HC.regs.length, Math.max(...HC.regs.map(R => R.ring)), HC.W, HC.sanct.list.length, HS.rivals.length];
   const e = JSON.parse(JSON.stringify(hearthSave())); hearthLoad(e); hearthBegin(false); return a.concat([e.cv, HC.regs.length]); })()""")
 t.check('a world from before the wider country keeps its fifteen stretches, and the sanctuary is laid out in it too', r == [1, 15, 2, 7680, 8, 3, 1, 15], r)
+r = t.js("""(() => { const d = JSON.parse(JSON.stringify(hearthSave())); d.cv = 2; hearthLoad(d); hearthBegin(false); const a = [HS.cv, HC.regs.length, HC.W > HC.H * 1.3];
+  const e = JSON.parse(JSON.stringify(hearthSave())); hearthLoad(e); hearthBegin(false); return a.concat([e.cv, HC.regs.length]); })()""")
+t.check('and one from before the country was made a square keeps the thirty-five it was begun with', r == [2, 35, True, 2, 35], r)
 t.done()

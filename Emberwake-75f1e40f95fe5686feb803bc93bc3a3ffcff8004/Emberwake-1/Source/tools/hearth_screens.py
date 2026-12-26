@@ -131,6 +131,29 @@ def moon_next(t):
     t.js("hBoardToggle('table'); 0"); away(t); t.step(4); return shot(t)
 
 
+# ---------------- home, and the dark ----------------
+@picture('fireside')
+def fireside(t):
+    # (a young town late in the day: people sat about the fire, one at the pot, the dog, and the warden sat down with them)
+    t.js("""(() => { HS.fire = 1; HS.fuel = 1; HS.lit = 1; Object.assign(HS.stock, { wood: 40, stone: 12, food: 60 }); for (let i = 0; i < 5; i++) hFolkCome(); for (const f of HS.folk) { hFolkFree(f); f.st = 'idle'; f.x = f.px = hMid() + 30; f.y = f.py = 190; } return 1; })()""")
+    t.js(QUIET); t.pg.evaluate(STAND, [t.js("hMid()") + 46, t.js("HPLAN.fire") + 24, math.pi])
+    t.js("for (let i = 0; i < 1000; i++) { G.clock = .605; HS.fuel = 1; HS.low = 0; tick(); if (i % 6 === 0) render(1); } 0"); t.js(HUSH); away(t); t.step(2)
+    print('by the fire:', t.js("[HS.folk.map(f => f.act), hSitting(), HSIDE.dog && HSIDE.dog.st]")); return shot(t)
+
+
+@picture('dark')
+def dark(t):
+    # (far out after dark, among trees or rock where it is as dark as it gets, once something watches from there)
+    t.js("HS.fire = 1; HS.fuel = 1; HS.lit = 1; 0"); t.step(60); t.js(QUIET); t.js("window.hSitesTick = () => {}; 0")
+    L = t.js("""(() => { const C = HC, L = []; for (const R of C.regs) if (R.ring > 1 && (R.bio === 'wood' || R.bio === 'crag') && hColdAt(R.cx, R.cy) < .1) for (let k = 0; k < 60; k++) { const x = R.x + 330 + hh(k, 3, 7) * (HREG.w - 660), y = R.y + 200 + hh(k, 5, 9) * (HREG.h - 400); if (hFree(x, y, 6, 0) || C.sites.some(s => Math.hypot(s.x - x, s.y - y) < s.r + 260)) continue;
+      let n = 0; for (let i = -9; i <= 9; i += 3) for (let j = -5; j <= 5; j++) { const q = hKindAt(x + i * 30, y + j * 30); if (q === HK.wood || q === HK.rock) n++; } if (n > 24 && n < 58) L.push([x, y, hGloom(x, y) + n * .002]); } return L.sort((a, b) => b[2] - a[2]).slice(0, 6); })()""")
+    if not L: raise SystemExit('hearth_dark.jpg: no dark wood to stand in')
+    for x, y, g in L:
+        t.pg.evaluate("([x, y]) => hFogReveal(x, y, 900)", [x, y]); t.pg.evaluate(STAND, [x, y, 0]); t.js("G.clock = .8; render(1); TOWN.snap = 1; 0")
+        if t.until("(G.clock = .8, HWATCH.e.filter(e => e.t > 60 && !e.out && Math.abs(e.x - HU.cmd.x) < 220 && Math.abs(e.y - HU.cmd.y) < 120).length >= 2)", 900, 10): break
+    away(t); t.js(HUSH); print('the dark there:', t.js("[r2(hGloom(HU.cmd.x, HU.cmd.y)), HWATCH.e.length]")); return shot(t)
+
+
 # ---------------- moments ----------------
 @picture('goal_bars', quests=True)
 def goal_bars(t):

@@ -108,6 +108,16 @@ function hTrailsMake() {
   for (const e of ends) for (const q of net) { const d = hypot(e.x - q[0], e.y - q[1]); if (d < T.loop[0] || d > T.loop[1] || q[2] === e.br) continue; if (!q[2] && hypot(q[0] - roots[e.br][0], q[1] - roots[e.br][1]) < 240) continue; cand.push({ e, q, d }); }
   cand.sort((a, b) => a.d - b.d); const used = new Set(); let more = 0;
   for (const c of cand) { if (more >= T.loops) break; if (used.has(c.e) || used.has(c.q[2] + ':' + c.e.br)) continue; const pts = route([c.e.x, c.e.y], [c.q[0], c.q[1]], c.e.src); if (!pts) continue; used.add(c.e); used.add(c.q[2] + ':' + c.e.br); used.add(c.e.br + ':' + c.q[2]); lay(pts, '', c.e.br, false); C.trailLoops++; more++; }
+  // (a trail laid later may run over the post of an earlier one: such a post steps aside, on along its own trail, to the
+  // first spot beside it that is on no trail and by no other post)
+  const off = (x, y) => hMapAt(C.tr0, x - C.x0, y - C.y0);
+  C.wmarks.forEach((m, i) => {
+    if (off(m[1], m[0]) >= 136) return; const p = C.trails[C.wmarkTo[i][0]].pts;
+    for (let j = 1; j < min(p.length, 9); j++) for (const sd of [1, -1]) {
+      const a = p[j - 1], b = p[j], d = hypot(b[0] - a[0], b[1] - a[1]) || 1, x = round(b[0] - (b[1] - a[1]) / d * (T.hw + 6) * sd), y = round(b[1] + (b[0] - a[0]) / d * (T.hw + 6) * sd);
+      if (off(x, y) >= 150 && !bad(x, y) && !C.wmarks.some(q => q !== m && hypot(q[1] - x, q[0] - y) < T.marks)) { m[1] = x; m[0] = y; return; }
+    }
+  });
 }
 
 // the colour of a trail's pixel, or null off it. v: how far off its middle the point is, as its map says (under 128 is

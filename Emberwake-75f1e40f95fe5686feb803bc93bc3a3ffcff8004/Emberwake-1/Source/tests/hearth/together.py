@@ -176,8 +176,9 @@ try:
             host.evaluate("(() => { G.clock = .3; const u = HU.cmd; u.x = u.px = hMid() + 70; u.y = u.py = HPLAN.fire + 44; return 1; })()")
         guest.evaluate("(() => { const u = HU.cmd; u.x = u.px = hMid() - 60; u.y = u.py = HPLAN.fire + 40; return 1; })()")
 
-        # a foe of the host's, in both games
-        fid = host.evaluate("(() => { const f = hUnit({ team: 2, x: hMid() - 100, y: HPLAN.fire + 40, hp: 120, maxhp: 120, spd: 0, kit: 'club', name: 'a test foe', look: hLookMan(SK[30] || SK[0], null, null, { kit: 'sword' }) }); window.__foe = f; return f.id; })()")
+        # a foe of the host's, in both games (one no soldier of the town may choose, as a captain in a duel is: on a slow
+        # computer they had it down before the friend's blow had crossed)
+        fid = host.evaluate("(() => { const f = hUnit({ team: 2, x: hMid() - 100, y: HPLAN.fire + 40, hp: 120, maxhp: 120, spd: 0, kit: 'club', name: 'a test foe', safeT: HU.t + 1e9, look: hLookMan(SK[30] || SK[0], null, null, { kit: 'sword' }) }); window.__foe = f; return f.id; })()")
         check('a foe that stands in the host\'s town stands in the friend\'s game too, with the life it has there',
               wait(guest, "(() => { const u = HCO.pups.get(%d); return !!u && u.team === 2 && u.maxhp === 120 && u.hp === 120 && Math.abs(u.x - (hMid() - 100)) < 3; })()" % fid),
               guest.evaluate("(() => { const u = HCO.pups.get(%d); return u ? [u.team, u.hp, u.maxhp, u.x] : null; })()" % fid))

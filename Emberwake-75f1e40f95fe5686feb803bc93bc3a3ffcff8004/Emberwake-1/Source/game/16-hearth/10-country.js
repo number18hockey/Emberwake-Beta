@@ -1,7 +1,7 @@
 // ============================================================
 //  THE HEARTH: the country.
-//  The town stands in the middle of a country seven regions across and five deep (a world begun before the country
-//  grew keeps the five by three it was made with: BALANCE_CONFIG.world), all of it seen from above and all of it made
+//  The town stands in the middle of a square country, seven regions across and seven deep (a world begun before keeps the
+//  five by three or the seven by five it was made with: BALANCE_CONFIG.world), all of it seen from above and all of it made
 //  from the world's seed: woods, moors, fens, crags and the ashen land the dark has taken, rivers, ridges of rock,
 //  glades in the woods, the old road running east and west through the town, and the tracks that join one region to
 //  the next. Each ring of regions about the town is wilder than the one inside it: the third, the far borderlands.
@@ -25,7 +25,7 @@ const HC = { key: null, cv: 1, glades: [], sanct: null, x0: 0, y0: 0, W: HREG.co
 // how big the country of a world is, by the version it was begun with (BALANCE_CONFIG.world.grids): set before the world's
 // town is read, since some of what is kept with it is measured in regions
 function hCountrySize(cv) {
-  const G2 = BALANCE_CONFIG.world.grids, v = G2[cv] ? cv : 1; HC.cv = v; HREG.cols = G2[v][0]; HREG.rows = G2[v][1]; HC.W = HREG.cols * HREG.w; HC.H = HREG.rows * HREG.h;
+  const G2 = BALANCE_CONFIG.world.grids, v = G2[cv] ? cv : 1, q = G2[v]; HC.cv = v; HREG.cols = q[0]; HREG.rows = q[1]; HREG.w = q[2] || 1536; HREG.h = q[3] || 1024; HC.W = HREG.cols * HREG.w; HC.H = HREG.rows * HREG.h;
 }
 const hSm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 function hShuffle(a, R) { for (let i = a.length - 1; i > 0; i--) { const j = floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -57,7 +57,7 @@ function hMapAt(map, lx, ly) {
 }
 function hStamp(map, x, y, hw) {
   const C = HC, r = hw + 24, i0 = max(0, (x - r) >> 2), i1 = min(C.dw - 1, (x + r) >> 2), j0 = max(0, (y - r) >> 2), j1 = min(C.dh - 1, (y + r) >> 2);
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const v = clamp(round((hypot(i * 4 + 2 - x, j * 4 + 2 - y) - hw) * 5 + 128), 0, 255), o = j * C.dw + i; if (v < map[o]) map[o] = v; }
+  for (let j = j0; j <= j1; j++) { const dy = j * 4 + 2 - y, d2 = dy * dy; for (let i = i0, o = j * C.dw + i0; i <= i1; i++, o++) { const dx = i * 4 + 2 - x, v = round((Math.sqrt(dx * dx + d2) - hw) * 5 + 128); if (v < map[o]) map[o] = max(0, v); } }
 }
 const hInTown = (dx, py) => abs(dx) < 800 && py > -40 && py < 360;
 // what kind of ground a point of the country is. sites: the places whose clearings might take it in
@@ -95,12 +95,13 @@ function hCountryMake() {
   C.lay = BALANCE_CONFIG.build.land.rx[0]; C.lit = C.lay; C.dry = 0;
   // the regions, and the land each is
   // (each ring's lands, shuffled in turn: the first worlds' two lists are shuffled exactly as they always were)
-  const lands = WB.lands[C.cv].map(l => hShuffle(l.slice(), R)), nl = [0, 0, 0, 0], used = new Set(); C.regs = []; C.glades = [];
+  const lands = WB.lands[C.cv].map(l => hShuffle(l.slice(), R)), nl = [0, 0, 0, 0], used = new Set(), J = WB.wander[C.cv], SQ = C.cv > 2; C.regs = []; C.glades = []; C.homeR = null;   // (SQ: the square country)
   for (let j = 0; j < HREG.rows; j++) for (let i = 0; i < HREG.cols; i++) {
     const home = i === hi && j === hj, ring = max(abs(i - hi), abs(j - hj)), bio = home ? 'vale' : lands[ring - 1][nl[ring]++]; let name = 'Hearthvale';
     if (!home) do { const suf = HREG_SUF[bio]; name = HREG_PRE[floor(R() * HREG_PRE.length)] + suf[floor(R() * suf.length)]; } while (used.has(name)); used.add(name);
-    C.regs.push({ i, j, id: j * HREG.cols + i, ring, bio, home, name, x: C.x0 + i * HREG.w, y: C.y0 + j * HREG.h, cx: home ? hMid() : round(C.x0 + (i + .5) * HREG.w + (R() - .5) * 420), cy: home ? 184.5 : round(C.y0 + (j + .5) * HREG.h + (R() - .5) * 300) });
+    C.regs.push({ i, j, id: j * HREG.cols + i, ring, bio, home, name, x: C.x0 + i * HREG.w, y: C.y0 + j * HREG.h, cx: home ? hMid() : round(C.x0 + (i + .5) * HREG.w + (SQ && ring === 1 && j === hj ? (i - hi) * R() : R() - .5) * J[0]), cy: home ? 184.5 : round(C.y0 + (j + .5) * HREG.h + (R() - .5) * J[1]) });
   }
+  if (SQ) C.homeR = C.regs[hj * HREG.cols + hi];   // (the street runs a little past its narrower home region: hRegAt)
   // the three fields, on a lattice of tile corners: each measured in its own spreads, then leaned by the land around it
   const N = LW * (th + 1), fw = C.fw = new Float32Array(N), fh = C.fh = new Float32Array(N), fm = C.fm = new Float32Array(N), fa = C.fa = new Uint8Array(N), fd = C.fd = new Uint8Array(N), s = [0, 0, 0, 0, 0, 0].map(() => R() * 900);
   for (let j = 0; j <= th; j++) for (let i = 0; i <= tw; i++) { const o = j * LW + i, lx = i * 16, ly = j * 16; fw[o] = fbm(lx * .0042 + s[0], ly * .0042 + s[1], 3); fh[o] = fbm(lx * .0034 + s[2], ly * .0034 + s[3], 3); fm[o] = fbm(lx * .0046 + s[4], ly * .0046 + s[5], 2); }
@@ -116,7 +117,7 @@ function hCountryMake() {
   if (V2) hCountryShape(LW, th);
   // rivers, and the roads: each drawn into a map of how far off it is
   const dw = C.dw = W >> 2, dh = C.dh = H >> 2; C.wt = new Uint8Array(dw * dh).fill(255); C.rd = new Uint8Array(dw * dh).fill(255); C.rivers = []; C.roads = []; C.brT = null;
-  const sg = R() < .5 ? 1 : -1, RV = [[mx + sg * (1260 + R() * 340), 150], [mx - sg * (2380 + R() * 480), 190]]; if (V2 && WB.rivers > 2) RV.push([mx + sg * (3900 + R() * 500), 210]);
+  const sg = R() < .5 ? 1 : -1, RV = (WB.riverAt[C.cv] || WB.riverAt[2]).slice(0, V2 ? WB.rivers : 2).map(([at, more, amp], i) => [mx + (i & 1 ? -sg : sg) * (at + R() * more), amp]);
   for (const [bx, amp] of RV) { const p1 = R() * 6, p2 = R() * 6, pts = []; for (let y = -24; y <= H + 24; y += 4) { const x = bx + sin(y * .0031 + p1) * amp + sin(y * .0083 + p2) * 55; if (((y + 24) / 4) % 8 === 0) pts.push([x + C.x0, y + C.y0]); hStamp(C.wt, x, y, 14 + sin(y * .011 + p1) * 3); } C.rivers.push(pts); }
   const road = (ax, ay, bx, by, hw, wob) => {
     const d = hypot(bx - ax, by - ay) || 1, n = ceil(d / 3), nx = -(by - ay) / d, ny = (bx - ax) / d, ph = R() * 90, pts = [];
@@ -134,7 +135,8 @@ function hCountryMake() {
   // the places of the country: one at the heart of each region, by its crossroads, and others off in its corners
   C.sites = [];
   const wet = (x, y) => hMapAt(C.wt, x - C.x0, y - C.y0) < 200, site = (reg, kind, x, y, lv, main) => { const st = { id: C.sites.length, reg: reg.id, kind, x: round(x), y: round(y), r: HSITE_R[kind], lv, main: main ? 1 : 0, seed: (R() * 1e6) | 0 }; C.sites.push(st); return st; };
-  const spot = (reg, far) => { for (let k = 0; k < 60; k++) { const x = reg.x + 170 + R() * (HREG.w - 340), y = reg.y + 150 + R() * (HREG.h - 300); if (wet(x, y) || hInTown(x - hMid(), y)) continue; if (hypot(x - hMid(), y - 184) < far) continue; if (C.sites.some(q => hypot(q.x - x, q.y - y) < 300)) continue; return [x, y]; } return null; };
+  // (in the square country's home vale the room past the town is in its corners: looked for nearer its edges, and longer)
+  const spot = (reg, far) => { const h = SQ && reg.home, ex = h ? 100 : 170, ey = h ? 100 : 150; for (let k = 0; k < (h ? 160 : 60); k++) { const x = reg.x + ex + R() * (HREG.w - ex * 2), y = reg.y + ey + R() * (HREG.h - ey * 2); if (wet(x, y) || hInTown(x - hMid(), y)) continue; if (hypot(x - hMid(), y - 184) < far) continue; if (C.sites.some(q => hypot(q.x - x, q.y - y) < 300)) continue; return [x, y]; } return null; };
   const holds = V2 ? WB.halls.map(rg => hShuffle(C.regs.filter(r => r.ring === rg && r.bio !== 'ash'), R)[0].id)
     : hShuffle(C.regs.filter(r => r.ring === 2 && r.bio !== 'ash'), R).slice(0, 2).map(r => r.id); if (!V2) holds.push(hShuffle(C.regs.filter(r => r.ring === 1), R)[0].id);
   for (const reg of C.regs) {
@@ -155,7 +157,9 @@ function hCountryMake() {
   if (lakes) hLakesMake(LW, th);   // (a new town's lakes: 66-lands.js)
   // what each tile is
   C.k = new Uint8Array(tw * th); C.sol = new Uint8Array(tw * th); C.gt = new Uint8Array(tw * th); C.ok = new Uint8Array(tw * th);
-  for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) C.k[j * tw + i] = hKindPx(i * 16 + 8, j * 16 + 8, C.sites);
+  const by = new Uint8Array(tw * th), none = [];   // (by: the tiles a place's clearing may take in; the rest need not be asked about every place)
+  for (const s of C.sites) { const lx = s.x - C.x0, ly = s.y - C.y0; for (let j = max(0, floor((ly - s.r) / 16)); j <= min(th - 1, floor((ly + s.r) / 16)); j++) for (let i = max(0, floor((lx - s.r) / 16)); i <= min(tw - 1, floor((lx + s.r) / 16)); i++) by[j * tw + i] = 1; }
+  for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) { const o = j * tw + i; C.k[o] = hKindPx(i * 16 + 8, j * 16 + 8, by[o] ? C.sites : none); }
   // what can be reached on foot from the town (a pocket shut in by rock and water is no place to put anything)
   { const q = new Int32Array(tw * th); let a = 0, b = 0; const st = (my >> 4) * tw + (mx >> 4); q[b++] = st; C.ok[st] = 1; while (a < b) { const o = q[a++], x = o % tw, y = (o / tw) | 0; for (const [ex, ey] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + ex, Y = y + ey; if (X < 0 || Y < 0 || X >= tw || Y >= th) continue; const p = Y * tw + X; if (C.ok[p] || !HK_COST[C.k[p]]) continue; C.ok[p] = 1; q[b++] = p; } } }
   // what lies about to be gathered: more of it, and richer, the further from home
@@ -190,8 +194,8 @@ function hCountryMake() {
   hIronMake();
   // the trails of the home vale (79-trails.js): after everything, by a hand of their own, so that nothing else has moved
   hTrailsMake();
-  // ground under every place that came to lie in a pool. Last of all, so that nothing moves for it
-  hDryPlaces();
+  // ground under every place that came to lie in a pool, and a way to every place. Last of all, so that nothing moves for it
+  hDryPlaces(); hTracksJoin();
   C.lay = 0;
   hBlocksBuild();
   C.ms = round(performance.now() - t0);
@@ -221,8 +225,26 @@ function hDryPlaces() {
   for (const [s, K] of isles) { for (const o of redo) { const x = C.x0 + (o % tw) * 16 + 8, y = C.y0 + ((o / tw) | 0) * 16 + 8, k = C.k[o]; if ((k === HK.wood || k === HK.marsh || k === HK.rock) && x > K.x0 - 20 && x < K.x1 + 20 && y > K.yN - 24 && y < K.yS + 44) C.k[o] = HK.grass; } if (K.wet) { Object.assign(K, hCastlePlan(s, K.tier, K.lay, K.x, K.y, 0)); if (!C.roads.some(q => q.hw === 4 && q.pts[0][0] === round(K.gate.x) && q.pts[0][1] === round(K.yS + 4))) hCastleTrack(K); } }
   // (and a bridge is one to walk on: where a stronghold's track was drawn over a pool, the ground under it had stayed deep water)
   for (let o = 0; o < C.k.length; o++) if (C.k[o] === HK.water) { const lx = (o % tw) * 16 + 8, ly = ((o / tw) | 0) * 16 + 8; if (hMapAt(C.rd, lx, ly) < 158 && hKindPx(lx, ly, C.sites) === HK.bridge) { C.k[o] = HK.bridge; land.push(o); } }
-  // (and what can be come to on foot: the new ground, wherever it joins the old)
+  hLandJoin(land);
+}
+// what can be come to on foot: new ground (its tiles), wherever it joins the old
+function hLandJoin(land) {
+  const C = HC, tw = C.tw;
   while (land.length) { const o = land.pop(), x = o % tw; if (C.ok[o] || !HK_COST[C.k[o]]) continue; const by = [x < tw - 1 ? o + 1 : -1, x ? o - 1 : -1, o + tw, o - tw].filter(p => p >= 0 && p < C.k.length); if (!by.some(p => C.ok[p])) continue; C.ok[o] = 1; for (const p of by) if (!C.ok[p] && HK_COST[C.k[p]]) land.push(p); }
+}
+// Every place can be walked to. Its track is a narrow one, and where it went over rock or a pool on a slant, its squares
+// could touch at their corners alone, which nobody can walk through: about one place in two thousand was shut in so.
+// The track of such a place is made a little wider, all the way to the crossroads it comes from
+function hTracksJoin() {
+  const C = HC, tw = C.tw, th = C.th, land = [];
+  const shut = C.sites.filter(s => { const o = hTileOf(s.x, s.y); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (C.ok[o + j * tw + i]) return false; return true; });
+  for (const s of shut) for (const r of C.roads) {
+    if (r.hw !== 4 || r.pts[0][0] !== s.x || r.pts[0][1] !== s.y) continue; const at = [];
+    for (let i = 1; i < r.pts.length; i++) { const [ax, ay] = r.pts[i - 1], [bx, by] = r.pts[i], n = ceil(hypot(bx - ax, by - ay) / 4) || 1; for (let k = 0; k <= n; k++) { const x = lerp(ax, bx, k / n) - C.x0, y = lerp(ay, by, k / n) - C.y0; hStamp(C.rd, x, y, 7); at.push([x >> 4, y >> 4]); } }
+    for (const [i, j] of at) for (let y = max(0, j - 1); y <= min(th - 1, j + 1); y++) for (let x = max(0, i - 1); x <= min(tw - 1, i + 1); x++) { const o = y * tw + x; if (HK_COST[C.k[o]]) { land.push(o); continue; } C.k[o] = hKindPx(x * 16 + 8, y * 16 + 8, C.sites); if (HK_COST[C.k[o]]) land.push(o); }
+    C.brT = null;
+  }
+  hLandJoin(land);
 }
 // the land of a country of the second kind, shaped further before its tiles are read (by a hand of its own): ridges of
 // rock along the high ground, which a road or a river cuts through (a pass, a gorge), and glades in the woods, a few of
@@ -255,7 +277,8 @@ function hCountryShape(LW, th) {
   }
 }
 const HSITE_R = { den: 74, barrow: 84, ruin: 84, camp: 104, hold: 176, mine: 84, grove: 64 };
-const hRegAt = (x, y) => HC.regs[clamp(floor((y - HC.y0) / HREG.h), 0, HREG.rows - 1) * HREG.cols + clamp(floor((x - HC.x0) / HREG.w), 0, HREG.cols - 1)];
+// the region a point is in (in the square country the whole of the town's own ground is the home vale's: C.homeR)
+const hRegAt = (x, y) => HC.homeR && hInTown(x - hMid(), y) ? HC.homeR : HC.regs[clamp(floor((y - HC.y0) / HREG.h), 0, HREG.rows - 1) * HREG.cols + clamp(floor((x - HC.x0) / HREG.w), 0, HREG.cols - 1)];
 const hTileOf = (x, y) => clamp((y - HC.y0) >> 4, 0, HC.th - 1) * HC.tw + clamp((x - HC.x0) >> 4, 0, HC.tw - 1);
 const hKindAt = (x, y) => HC.k[hTileOf(x, y)];
 const hInCountry = (x, y, m = 0) => x > HC.x0 + m && y > HC.y0 + m && x < HC.x0 + HC.W - m && y < HC.y0 + HC.H - m;

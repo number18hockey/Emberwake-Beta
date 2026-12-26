@@ -130,8 +130,8 @@ if 'cards' in PARTS:
                 if w in txt: continue
                 (cut if ' '.join(w.split()[:3]) in txt else gone).append([k, w])
             if k in ('hold', 'camp'): t.shot('hearth_saidright_%s_%dx%d.png' % (k, size[0], size[1]))
-        rel = t.js("HS.rivals.map(r => { const q = hRivalRest(r); return [q[0], q[2] || q[0]]; })"); txt = ' '.join(t.js(DRAWN))
-        t.check(P + 'each other warden\'s line, when they could come and how many, is said whole', len(rel) == 3 and all(a in txt or b in txt for a, b in rel), [rel, [s for s in txt.split('  ') if 'about' in s][:3]])
+        rel = t.js("HS.rivals.map(r => { const q = hRivalRest(r); return [q[0], q[2] || q[0], q[3] || q[0]]; })"); txt = ' '.join(t.js(DRAWN))   # (whole in one of its three lengths: a thin column has the shortest)
+        t.check(P + 'each other warden\'s line, when they could come and how many, is said whole', len(rel) == 3 and all(any(s in txt for s in q) for q in rel), [rel, [s for s in txt.split('  ') if 'about' in s][:3]])
         t.check(P + "the war table's card tells each thing of a place whole, or not at all (eight kinds of place)", seen >= 14 and not cut, [len(cut)] + cut[:4])
         if size[1] > size[0]: t.check(P + 'and where there is room under the board, every one of them', not gone, gone[:4])
         else: t.check(P + 'who holds it is always one of them', not [q for q in gone if q[1].startswith('Held by')], gone[:6])

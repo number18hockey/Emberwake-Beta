@@ -185,8 +185,8 @@ function hCultMind(q) {
     if (k) { hZone({ k: 'blight', x: f.x, y: f.y, r: 30, t: 48, team: q.team, from: k, col: '#c58cf2', dmg: 12 }); k.st = 'rec'; k.stT = 30; hBark(k, fpick(['BE CURSED', 'THE CHOIR TAKES YOU', 'ROT WHERE YOU STAND']), '#c58cf2'); }
   }
 }
-function hCultBand(x, y, n, ring, list) {
-  const q = hSquad({ team: 2, dl: 3, brain: hCultMind, ax: x, ay: y, dir: 0, col: '#6a3d8a', wb: { trait: 'wary', st: 'idle', post: [x, y, 0], leash: 340, see: 230, more: 1 + ring } });
+function hCultBand(x, y, n, ring, list, more = 1 + ring) {
+  const q = hSquad({ team: 2, dl: 3, brain: hCultMind, ax: x, ay: y, dir: 0, col: '#6a3d8a', wb: { trait: 'wary', st: 'idle', post: [x, y, 0], leash: 340, see: 230, more } });
   for (let i = 0; i < n; i++) { const u = hCre('cultist', x + ((i * 37) % 50) - 25, y + ((i * 53) % 30) - 15, { dm: 1 + .1 * ring }); if (i === 0) { u.cap = 1; u.name = 'a cult hierophant'; u.maxhp = u.hp = 70; q.cap = u; } hJoin(q, u); list.push(u); }
   q.cx = x; q.cy = y; return q;
 }
@@ -342,18 +342,19 @@ function hBestTick() {
   if (HU.t % 30 === 0) hKnowSight();
   if (HU.t % 50) return;
   B.live = B.live.filter(u => { if (u.gone || u.dead) return false; if (!u.boss && hCoLeast(u.x, u.y) > 940 && !u.onScreen) { u.gone = true; return false; } return true; });
-  if (HU.t < B.t || c.st === 'down' || B.live.filter(u => !u.boss).length >= 9) return; B.t = HU.t + 560 + ((Math.random() * 640) | 0);
-  const wd = hCoAny(), a = Math.random() * TAU, d = 420 + Math.random() * 120, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;
+  if (HU.t < B.t || c.st === 'down' || B.live.filter(u => !u.boss).length >= 9) return; const wd = hCoAny(), of = hGloomOften(hGloom(wd.x, wd.y)), few = n => hGloomFew(n, of); B.t = HU.t + round((560 + Math.random() * 640) / of);   // (the darker it is where they walk, the more often, and the fewer at a time: 33-gloom.js)
+  const a = Math.random() * TAU, d = 420 + Math.random() * 120, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;
   if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 8, 2) || (abs(x - hMid()) < hTownHalf() + 200 && y > 0 && y < 370) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 80) || (HC.wild || []).some(s => hypot(s.x - x, s.y - y) < s.r + 70)) return;
   const R = hRegAt(x, y), night = G.dn <= .3, b = R.bio, r = Math.random(), ring = max(0, (R.ring | 0) - hConqRing(R)), L = B.live;
   if (hConqCalm(R)) return;   // (a region you have taken: most of the time nothing hunts there, and what does is gentler. 53-conquest.js)
   if (R.home) { if (!night && b !== 'ash' && r < .12 && hTownDay() > 2) hSpirits(x, y, 1, L); return; }   // (the home vale stays as gentle as it was)
   // (the near ring is gentler than the far one: fewer of them, and fewer called in)
-  if (b === 'wood') { if (night && r < .5 && (ring > 1 || hTownDay() > 2)) hDirePack(x, y, 1 + ring, L, ring); else if (!night && r < .3) hSpirits(x, y, 1 + (r < .1 ? 1 : 0), L); }
-  else if (b === 'fen') { if (night && r < .65) hWraiths(x, y, 1 + ring, L); else if (!night && r < .2) hCultBand(x, y, 2 + ring, ring, L); else if (night && r < .78) hCoven(x, y, L); }
-  else if (b === 'moor') { if (night && r < .35) hCultBand(x, y, 2 + ring, ring, L); else if (night && r < .55 && ring > 1) hDirePack(x, y, 2, L, 1); else if (!night && r < .14) hCultBand(x, y, 2 + ring, ring, L); }
-  else if (b === 'crag') { if (night && r < .28) hGolem(x, y, L); else if (r < .3 && (ring > 1 || night)) hKnights(x, y, ring, ring, L); }
-  else if (b === 'ash') { if (r < (night ? .45 : .25)) hKnights(x, y, 2 + (night ? 1 : 0), ring, L); else if (r < (night ? .62 : .4)) hCultBand(x, y, 2 + ring, ring, L); else if (night && r < .74) hGolem(x, y, L); }
+  const dire = (n, call) => { const m = few(n); if (m) hDirePack(x, y, m, L, max(1, few(call))); }, cult = () => { const m = few(2 + ring); if (m) hCultBand(x, y, m, ring, L, max(1, few(1 + ring))); }, knights = n => { const m = few(n); if (m) hKnights(x, y, m, ring, L); }, one = f => { if (few(1)) f(x, y, L); };
+  if (b === 'wood') { if (night && r < .5 && (ring > 1 || hTownDay() > 2)) dire(1 + ring, ring); else if (!night && r < .3) { if (few(1)) hSpirits(x, y, 1 + (r < .1 ? 1 : 0), L); } }
+  else if (b === 'fen') { if (night && r < .65) hWraiths(x, y, few(1 + ring), L); else if (!night && r < .2) cult(); else if (night && r < .78) one(hCoven); }
+  else if (b === 'moor') { if (night && r < .35) cult(); else if (night && r < .55 && ring > 1) dire(2, 1); else if (!night && r < .14) cult(); }
+  else if (b === 'crag') { if (night && r < .28) one(hGolem); else if (r < .3 && (ring > 1 || night)) knights(ring); }
+  else if (b === 'ash') { if (r < (night ? .45 : .25)) knights(2 + (night ? 1 : 0)); else if (r < (night ? .62 : .4)) cult(); else if (night && r < .74) one(hGolem); }
 }
 
 // ---------------- their looks ----------------

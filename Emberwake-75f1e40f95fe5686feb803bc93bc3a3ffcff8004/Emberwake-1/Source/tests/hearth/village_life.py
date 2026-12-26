@@ -105,7 +105,8 @@ o = t.js("""(() => { G.clock = .3; for (let i = 0; i < 60; i++) tick(); const B 
   const homes = Object.keys(HS.lots).filter(k => HS.lots[k].k === 'house' && HS.lots[k].lv > 0).length; render(1);
   return [[n('hen'), B.hens[lv('-2s')]], [n('pig'), B.pigs[lv('-2s')]], [n('sheep'), B.sheep[lv('-2s')]], [n('horse'), B.horses[lv('2s')]], [n('dog'), Math.min(B.dogs, Math.floor(homes / B.dogPer))]]; })()""")
 t.check('hens and a pig before the field, horses before the stables, a dog for every two homes', all(a == b for a, b in o) and o[0][0] > 0 and o[3][0] > 0 and o[4][0] > 0, o)
-o = t.js("""(() => { const d = HANIM.list.find(a => a.k === 'dog'), u = HU.cmd; u.x = u.px = d.x; u.y = u.py = d.y + 24; const h = hHusk(d.x + 110, d.y + 6, 1); let bark = 0, woof = 0;
+# (the hearth's own dog is away meanwhile: it and the dogs of the homes bark by turns, 56-fireside.js)
+o = t.js("""(() => { HSIDE.dog = null; HSIDE.wait = 1e9; const d = HANIM.list.find(a => a.k === 'dog'), u = HU.cmd; u.x = u.px = d.x; u.y = u.py = d.y + 24; const h = hHusk(d.x + 110, d.y + 6, 1); let bark = 0, woof = 0;
   for (let i = 0; i < 100; i++) { tick(); if (d.bark > 0) bark = 1; if (TOWN.pops.some(p => p.text === 'WOOF')) woof = 1; } hHit(null, h, 9999);
   let i = 0; for (; i < 3000 && (HDEF.on || HWD.danger); i++) tick(); for (let k = 0; k < 200; k++) tick();
   const acts = []; d.bark = 0; hAnimNear((x, y, r, q) => acts.push(q)); const a = acts.find(q => q.label === 'pat the dog'); if (a) a.act(); return [bark, woof, !!a, d.pat > 0, i < 3000]; })()""")

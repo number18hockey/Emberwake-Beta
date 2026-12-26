@@ -55,7 +55,7 @@ function hEvRead(e) {
 }
 function hLifeSave() { const L = HS.life || hLifeBlank(); return { pave: L.pave, fest: L.fest, next: L.next, nk: L.nk, ev: L.ev }; }
 // a town opened: the beasts are worked out again, whoever was in the street comes back into it (hEvTick)
-function hLifeBegin() { if (!HS.life) HS.life = hLifeBlank(); Object.assign(HANIM, { key: '', list: [], barkT: 0 }); HLIFE.supT = -1; }
+function hLifeBegin() { if (!HS.life) HS.life = hLifeBlank(); Object.assign(HANIM, { key: '', list: [], barkT: 0 }); HLIFE.supT = -1; hSideBegin(); }
 
 // ---------------- when someone comes, and who ----------------
 // who could come now: the stranger once a spell is known; a festival once the store can pay for it and there are three to

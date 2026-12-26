@@ -44,13 +44,17 @@ function hLotRect(key) {
   if (key === HKEEP) { const w = s ? s.w + 4 : 70; return [round(mx - w / 2), by + 3 - h, w, h]; }   // (as wide as it stands: it is not held to a lot's width)
   return [mx - 35, by + 3 - h, 70, h];
 }
-// darkness over the plan, with a hole for every light
-function hPlanNight(left, top, vw, vh, lights, nk) {
+// how a light falls off from its middle to its edge: most of it held a third of the way out, and gone by the edge with no
+// rim to be seen (it ran in two straight steps, and on snow each light was a hard white plate)
+const HLIGHT_FALL = [[0, 'rgba(0,0,0,.97)'], [.32, 'rgba(0,0,0,.86)'], [.55, 'rgba(0,0,0,.56)'], [.75, 'rgba(0,0,0,.25)'], [.9, 'rgba(0,0,0,.06)'], [1, 'rgba(0,0,0,0)']];
+// darkness over the plan, with a hole for every light: the night's (nk), and the country's own, by day too (gk: 33-gloom.js).
+// Each light is [x, y, how far it reaches, how much of the dark it takes away (all of it, if not said)]
+function hPlanNight(left, top, vw, vh, lights, nk, gk = 0) {
   const w = ceil(vw) + 1, h = ceil(vh) + 1; if (!TOWN.ncv || TOWN.ncv.width !== w || TOWN.ncv.height !== h) [TOWN.ncv, TOWN.nx] = mk(w, h);
-  const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(9,11,32,' + nk.toFixed(3) + ')'; g.fillRect(0, 0, w, h);
+  const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(9,11,32,' + nk.toFixed(3) + ')'; g.fillRect(0, 0, w, h); if (gk > 0) hGloomLay(g, left, top, vw, vh, gk);
   g.globalCompositeOperation = 'destination-out';
   // (7.7: a great town by night, an army with torches: no more than perf.lights of them are cut out, the nearest the middle first)
   const most = BALANCE_CONFIG.perf.lights; if (lights.length > most) { const mx = left + vw / 2, my = top + vh / 2; lights.sort((p, q) => (abs(p[0] - mx) + abs(p[1] - my) - p[2]) - (abs(q[0] - mx) + abs(q[1] - my) - q[2])); lights.length = most; }
-  for (const [x, y, r] of lights) { const X = x - left, Y = y - top; if (X < -r || Y < -r || X > w + r || Y > h + r) continue; const gr = g.createRadialGradient(X, Y, r * .12, X, Y, r); gr.addColorStop(0, 'rgba(0,0,0,.96)'); gr.addColorStop(.6, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); }
-  g.globalCompositeOperation = 'source-over'; ctx.drawImage(TOWN.ncv, left, top);
+  for (const [x, y, r, s = 1] of lights) { g.globalAlpha = s; const X = x - left, Y = y - top; if (X < -r || Y < -r || X > w + r || Y > h + r) continue; const gr = g.createRadialGradient(X, Y, r * .12, X, Y, r); for (const [d, a] of HLIGHT_FALL) gr.addColorStop(d, a); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; ctx.drawImage(TOWN.ncv, left, top);
 }

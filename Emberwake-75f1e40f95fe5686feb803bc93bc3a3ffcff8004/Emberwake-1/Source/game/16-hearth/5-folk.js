@@ -104,6 +104,7 @@ function hFolkLoad(f, L, D) {
 function hFolkSound(f, name) { const u = HU.cmd; if (u && abs(f.x - u.x) < 260 && abs(f.y - u.y) < 180) sfx(name, 14); }
 // the warden going by gets a wave (once in a while from each)
 function hFolkWave(f, u, calm) {
+  if (f.hail > 0 && --f.hail === 0) { f.wave = 70; f.wv = TOWN.t + 2400; }   // (you are home again: 56-fireside.js)
   if (f.wave > 0) f.wave--;
   else if (calm && u && !u.dead && !f.out && !f.in && (f.wv | 0) < TOWN.t && abs(u.x - f.x) < 30 && abs(u.y - f.y) < 16 && abs(u.x - u.px) + abs(u.y - u.py) > .3) { f.wave = 54; f.wv = TOWN.t + 2400 + ((Math.random() * 2400) | 0); }
 }
@@ -113,7 +114,7 @@ function hFolkTick(day) {
   const fest = hVilFestOn(), eve = hVilEve() && day, spots = eve ? hVilSpots() : null, u = HU.cmd, calm = !hRaidOn() && !HWD.danger, idleN = fest ? S.folk.filter(f => !f.job && !f.out).length : 0;
   const T = hTLTally(S);   // (the chores that want hands, and who is at them: 42-townlife.js)
   for (let i = 0; i < S.folk.length; i++) {
-    const f = S.folk[i]; f.px = f.x; f.py = f.y; f.t++; f.mv = 0; f.act = ''; if (f.cheer > 0) f.cheer--;
+    const f = S.folk[i]; f.px = f.x; f.py = f.y; f.t++; f.mv = 0; f.act = ''; if (f.cheer > 0) f.cheer--; if (f.st !== 'idle') f.sat = '';
     hFolkWave(f, u, calm);
     const L = f.job ? S.lots[f.job] : null, D = L ? HB[L.k] : null;
     if (f.job && !L) { hFolkFree(f); continue; }
@@ -134,16 +135,17 @@ function hFolkTick(day) {
     if (!day && !nb && !(fest && !f.job) && f.st !== 'home' && f.st !== 'back' && f.st !== 'haul' && f.st !== 'come') {
       f.st = 'home'; f.in = 0; f.tool = null; f.chat = null;
       const hk = f.home === undefined ? (houses.length ? houses[i % houses.length] : null) : f.home && S.lots[f.home] && S.lots[f.home].lv > 0 ? f.home : null;
-      if (hk) { f.hk = hk; hGoLot(f, hk); } else { f.hk = null; hGo(f, mid + (i % 2 ? 1 : -1) * (15 + ((i * 7) % 5) * 6), HPLAN.fire + 3 + (i * 3) % 8); }
-      f.pub = hPubFor(f);
+      if (hk) { f.hk = hk; hGoLot(f, hk); } else f.hk = null;
+      f.pub = hPubFor(f); f.late = hLateFor(f);   // (a few of them sit up by the fire a while first: 56-fireside.js)
     }
     switch (f.st) {
       case 'come': if (hStep(f, .5)) { f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 60; } break;
-      case 'home':   // (at a run, the first night, once the wolves are heard: 69-first-hour.js)
-        if (day || nb || (fest && !f.job)) { f.in = 0; f.pub = null; f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 20 + (i * 23) % 110; break; }
+      case 'home':
+        if (day || nb || (fest && !f.job)) { f.in = 0; f.pub = null; f.late = 0; f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 20 + (i * 23) % 110; break; }
         if (f.pub && hPub(f, i)) break;
-        if (f.hk && !(S.lots[f.hk] && S.lots[f.hk].lv > 0)) { f.hk = null; f.in = 0; hGo(f, mid + (i % 2 ? 1 : -1) * 22, HPLAN.fire + 5); }
-        if (!f.in && hStep(f, hNightOneAt() ? .9 : .5)) { if (f.hk) f.in = 1; else { f.act = 'warm'; f.face = mid >= f.x ? 1 : -1; } }
+        if (f.hk && !(S.lots[f.hk] && S.lots[f.hk].lv > 0)) { f.hk = null; f.in = 0; }
+        if (hSideNight(f, i)) break;   // (sitting up by the fire, and then asleep beside it if they have no bed: 56-fireside.js)
+        if (!f.in && hStep(f, hNightOneAt() ? .9 : .5)) f.in = 1;   // (at a run, the first night, once the wolves are heard: 69-first-hour.js)
         break;
       case 'idle': {   // (gk: a place of its own among the idle, kept from tick to tick whatever the others are doing)
         const gk = gi++;
@@ -160,17 +162,18 @@ function hFolkTick(day) {
           const a = gk / max(1, idleN) * TAU + TOWN.t * .006, tx = mid + cos(a) * 56, ty = 172 + sin(a) * 13, dx = clamp(tx - f.x, -.7, .7), dy = clamp(ty - f.y, -.7, .7);
           f.x += dx; f.y += dy; if (abs(dx) + abs(dy) > .15) { f.mv = 1; f.ph += .3; if (abs(dx) > .05) f.face = dx > 0 ? 1 : -1; } f.act = 'dance'; break;
         }
-        if (eve) {   // (late in the day: to the fire, or a seat on a bench by it)
-          const q = spots[gk % spots.length]; hGo(f, q[0], q[1]); f.shop = 0;
-          if (hStep(f, .42)) { f.act = q[2]; f.face = q[3] ? (q[0] < mid ? 1 : -1) : (mid >= f.x ? 1 : -1); hFolkChat(f, S); }
+        if (eve) {   // (late in the day: to the fire, and a seat by it: 56-fireside.js)
+          const q = hEveSpot(gk, spots); hGo(f, q[0], q[1]); f.shop = 0; f.seat = null;
+          if (hStep(f, .42)) { f.act = q[2]; f.sat = hSatAs(q[2]); f.face = q[4] || (mid >= f.x ? 1 : -1); if (q[4] === undefined) hFolkChat(f, S); }
           break;
         }
         if (f.t > f.wait) {
-          f.t = 0; f.wait = 140 + ((Math.random() * 300) | 0); f.shop = 0; const near = Math.random() < .55, stalls = hVilMarket() ? hVilProps().filter(p => p.stall !== undefined && hVilStallOpen(p)) : [];
-          if (stalls.length && Math.random() < .3) { const p = fpick(stalls); f.shop = p.x; hGo(f, p.x + frand(-9, 9), p.y + 3); }
+          f.t = 0; f.wait = 140 + ((Math.random() * 300) | 0); f.shop = 0; f.sat = ''; f.seat = hSeatFree(f); const near = Math.random() < .55, stalls = hVilMarket() ? hVilProps().filter(p => p.stall !== undefined && hVilStallOpen(p)) : [];
+          if (f.seat) { f.wait += 420; hGo(f, f.seat[0], f.seat[1]); }   // (a while on a seat by the fire: 56-fireside.js)
+          else if (stalls.length && Math.random() < .3) { const p = fpick(stalls); f.shop = p.x; hGo(f, p.x + frand(-9, 9), p.y + 3); }
           else hGo(f, mid + (near ? frand(-70, 70) : frand(-half + 10, half - 10)), near && Math.random() < .5 ? frand(HPLAN.fire - 4, HPLAN.n + 2) : f.lane);
         }
-        if (hStep(f, .42)) { if (f.shop) { f.act = 'shop'; f.face = f.shop >= f.x ? 1 : -1; } else hFolkChat(f, S); }
+        if (hStep(f, .42)) { if (f.shop) { f.act = 'shop'; f.face = f.shop >= f.x ? 1 : -1; } else { if (f.seat) { f.act = f.sat = 'sit'; f.face = mid >= f.x ? 1 : -1; } hFolkChat(f, S); } }
         break;
       }
       case 'start':
@@ -199,9 +202,9 @@ function hFolkChat(f, S) {
   if (g) { f.chat = g; g.chat = f; f.ct = g.ct = 180 + ((Math.random() * 220) | 0); f.face = g.x >= f.x ? 1 : -1; }
 }
 function hFolkTalk(f) {
-  const L = f.job && HS.lots[f.job], post = f.st === 'post' && hTradeOf(f), k = hEating(f) ? 'sup' : post ? post : G.dn < .3 ? 'night' : L ? (L.short ? 'short' : L.k) : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
+  const L = f.job && HS.lots[f.job], post = f.st === 'post' && hTradeOf(f), k = hEating(f) ? 'sup' : f.act === 'tell' ? 'tell' : post ? post : G.dn < .3 ? 'night' : L ? (L.short ? 'short' : L.k) : f.act === 'build' ? 'build' : 'idle', lines = HTALK[k] || HTALK.idle;
   const turn = f.seed + floor(worldDays() * 3), T = BALANCE_CONFIG.worn.talk, old = HTALK_REST.includes(k) && turn % T === 0, P = old ? HTALK.old : lines;   // (a third of a day apart, someone says something else)
-  const said = f.n + ': ' + P[(old ? floor(turn / T) : turn) % P.length]; say(said, 'wick'); hWornSpeak(f, said); sfx('ui'); hGoalMet(f);   // (5.15: the first word with one of your own is a goal: 93-goals.js)
+  const said = f.n + ': ' + P[(old ? floor(turn / T) : turn) % P.length]; f.woke = TOWN.t + 700; say(said, 'wick'); hWornSpeak(f, said); sfx('ui'); hGoalMet(f);   // (5.15: the first word with one of your own is a goal: 93-goals.js)
 }
 // what someone is doing, in a few words (for the plan's tooltip and the ledger): [their trade, what they are at]
 function hFolkDoing(f) {
@@ -213,6 +216,7 @@ function hFolkDoing(f) {
 // (in the coat and the hat of their trade; a bowl in hand at supper; a lantern after dark: 54-trades.js, 55-homes.js)
 function hFolkDraw(f, x, y, plan) {
   const tr = hTradeOf(f), S = hTradeSk(SK[f.sk] ? f.sk : 9, tr), t = TOWN.t + f.seed, moving = f.mv === 1 || (plan && f.mv === 2), eat = hEating(f), lan = !eat && hLanternOn(f); let held = null;
+  if (f.act === 'sleep') { hSleepDraw(f, S, x, y); f.lx = null; return; }   // (in a bedroll by the fire: 56-fireside.js)
   drawEnt(48, 24, 40, c => {
     const P = basePose(); let wp = null, off = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
     if (moving) { const ph = f.ph, A = .7; P.l1a = sin(ph) * .8 * A; P.l1b = P.l1a - (.2 + .8 * max(0, cos(ph))) * A; P.l2a = sin(ph + PI) * .8 * A; P.l2b = P.l2a - (.2 + .8 * max(0, cos(ph + PI))) * A; P.bob = -abs(sin(ph)) * .9; P.armB = 1.6 - sin(ph) * .6; P.armA = 1.3 + sin(ph) * .3; }
@@ -228,7 +232,7 @@ function hFolkDraw(f, x, y, plan) {
     else if (f.act === 'cheer') { const s = sin(t * .3); P.armA = -2.2 + s * .3; P.armB = -1.9 - s * .3; P.armExt = 1; P.armBext = 1; P.bob = -abs(sin(t * .22)) * 2.2; }
     else if (f.act === 'dance') { const s = sin(t * .14); P.bob = -abs(s) * 2.2; P.armA = -.7 + s * .9; P.armB = 2.3 - s * .9; P.armExt = .95; }
     else if (f.act === 'sit') { P.crouch = 4; P.armA = .85; P.armB = 1.05; P.armExt = .7; P.armBext = .7; P.lean = -.04; }
-    else if (f.act === 'chat') { P.armA = .8 + sin(t * .09) * .4; P.armExt = .9; P.head = sin(t * .03) * .06; }
+    else if (f.act === 'chat') { P.armA = .8 + sin(t * .09) * .4; P.armExt = .9; P.head = sin(t * .03) * .06; if (f.sat && !moving) P.crouch = f.sat === 'rest' ? 6.2 : 4; }
     else if (f.act === 'shop') { P.armA = .55 + sin(t * .05) * .25; P.armExt = .95; P.lean = .08; }
     if (eat) { const up = ((t + f.seed) % 150) < 34; P.armA = up ? -1.35 : .95; P.armExt = up ? .55 : .62; P.armB = 1.0; P.armBext = .55; }   // (a spoon to the mouth, now and then)
     if (lan) { P.armB = .95; P.armBext = .8; }

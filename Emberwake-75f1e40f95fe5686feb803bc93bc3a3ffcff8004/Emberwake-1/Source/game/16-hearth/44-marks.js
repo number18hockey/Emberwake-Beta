@@ -38,7 +38,7 @@ function hMarkOf(f) {
   if (f.shel) return f.in ? null : 'flee';
   if (f.out || f.in || f.st === 'come') return null;
   if (f.carry || f.st === 'haul' || f.st === 'back' || f.fetch === 2) return 'haul';
-  if (f.st === 'home' || f.pub || f.shop || f.act === 'warm' || f.act === 'sit' || f.act === 'chat' || f.act === 'dance' || f.act === 'shop' || hSupBy(f)) return 'rest';
+  if (f.st === 'home' || f.pub || f.shop || f.act === 'warm' || f.act === 'sit' || f.act === 'rest' || f.act === 'tell' || f.act === 'chat' || f.act === 'dance' || f.act === 'shop' || hSupBy(f)) return 'rest';
   if (f.st === 'post' && f.post && HS.lots[f.post] && HS.lots[f.post].k === 'tower') return 'watch';   // (at a post: 54-trades.js)
   if (f.chore || f.fetch || f.act === 'build' || f.job || f.st === 'post') return 'work';
   return 'idle';

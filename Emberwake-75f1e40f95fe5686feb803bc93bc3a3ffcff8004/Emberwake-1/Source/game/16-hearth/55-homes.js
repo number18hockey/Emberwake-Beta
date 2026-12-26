@@ -99,7 +99,7 @@ function hSupper(f, i, day) {
 // eating now: at supper, or one of the idle at the fire while it is supper time (not whoever was called from it: the bell,
 // a chore)
 const hSupBy = f => !!f.sup && !f.shel && !f.chore && !f.fetch && !f.pub && hSupOn();
-const hEating = f => hCoGuest() ? !!f.eatN : !f.carry && !f.in && !f.out && !f.shel && (f.sup ? hSupBy(f) && !!f.act : f.st === 'idle' && !f.job && (f.act === 'sit' || f.act === 'warm') && hSupOn());
+const hEating = f => hCoGuest() ? !!f.eatN : !f.carry && !f.in && !f.out && !f.shel && (f.sup ? hSupBy(f) && !!f.act : f.st === 'idle' && !f.job && (f.act === 'sit' || f.act === 'warm' || f.act === 'rest') && hSupOn());
 function hSupNow(f) {
   if (hSupBy(f)) return f.act ? 'at supper ' + (f.sw ? 'by the tavern' : 'by the hearth') : 'going to supper';
   return hEating(f) ? 'at supper by the hearth' : null;
@@ -120,7 +120,7 @@ function hLifeOver(c) {
   hEvOver(c);
 }
 // what the warden can do among the village's own: pat a dog, speak with whoever has come up the road
-function hLifeNear(put) { hAnimNear(put); hEvNear(put); }
+function hLifeNear(put) { hAnimNear(put); hEvNear(put); hSideNear(put); }   // (hSideNear: the hearth's own dog, 56-fireside.js)
 
 // ---------------- what is said of someone ----------------
 // the lines of the tip over one of the town's people: who, their trade and turn of mind, how they are at home, and what
@@ -142,4 +142,5 @@ function hLifeTick() {
   if (TOWN.t % 60 === 17) hVkTick();
   hAnimTick();   // (the beasts about the town, the forge's sparks: 56-livestock.js)
   hEvTick();   // (who comes up the road: 57-visitors.js)
+  hSideTick();   // (the fireside, and the hearth's dog: 56-fireside.js)
 }

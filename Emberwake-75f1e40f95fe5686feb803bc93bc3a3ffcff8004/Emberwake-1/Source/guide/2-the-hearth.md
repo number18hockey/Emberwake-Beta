@@ -454,11 +454,25 @@ One keeps each; a tavern or an apothecary of the third level takes two, and so d
 
 ### Home, supper and lanterns
 
-- **A bed each.** Everyone has a bed under a roof, in a home or the longhouse: the free one nearest their work, kept for as long as it stands. With none free they sleep by the fire.
+- **A bed each.** Everyone has a bed under a roof, in a home or the longhouse: the free one nearest their work, kept for as long as it stands. With none free they sleep by the fire, each in a bedroll.
 - **Comfort.** A home is the more comfortable for a well, the tavern or the hearth near its door, a track, a path or paving up to the door, a better roof, decorations about it and cheerful company under it; the less for the noise of a forge, a mine, a quarry, a saw pit or a stoneworks next door, a grumbler at the table, or an empty store. Sleeping rough is worst. A Hearth Festival lifts every home for three days.
 - **Mood.** Comfort makes each of them **glum**, **settled**, **content** or **happy**: the square on their row in **TOWN > PEOPLE** (**L**) is red, straw, teal or gold for it, pointing at the row says why, and the head of the page says how the town is all told. At their trade they work up to 15% harder for a comfortable home and as much as a tenth slower for a wretched one, never past the most a yard can do.
 - **Supper.** Late in the day, while there is food in the store, the yards and the day's posts stop and the town eats together: round the hearth with their bowls, or at the tavern's door if that is nearer home. Then they go home.
 - **Lanterns.** After dark, whoever is still about carries a lantern, and it lights the ground round them.
+
+### By the fire
+
+The country grows darker the further out you go (see *The country*). The fire is the other end of it: what you come home to.
+
+![Supper by the first fire: one at the pot, the rest sat about it, the dog, and you](pictures/hearth_fireside.jpg)
+
+- **Somewhere to sit.** Two logs are drawn up to the first fire, and a kettle stands on its stones; from a campfire there are benches. By day someone with nothing to do may sit there a while. Late in the day those with nothing to do come in and sit down together, on the seats and then on the ground, arms about their knees. Where there are three of them or more, one stirs the pot while there is supper, and tells a story when it is over.
+- **After dark** a few sit up a while before they go home to bed. Those with no bed sleep there, each in a bedroll under a blanket. While something is about, nobody sits and nobody lies down.
+- **The dog.** A little after the first fire is lit a dog comes in along the road, stops short of the light to look, and stays for good. It sleeps by the fire, tries its luck with whoever has stopped near by, and sees you off as far as the last lamp. It barks at a foe that comes near, and growls at one it hears further off at night. Nothing hurts it. **E** beside it gives it a pat.
+- **Home again.** Come in from far off, or out of the dark, and the dog runs out to meet you, the people by the fire wave, and the children jump.
+- **You sit down too.** Stand still by the fire for a few seconds, with nothing about, and you sit, and the dog comes to lie by you. Move, and you are up.
+
+None of this changes what the town makes, and none of it is saved. It is there so that home feels like home.
 
 ### The town at work
 
@@ -745,13 +759,21 @@ Someone carried home is **wounded**: abed a minute or two after a fight you won,
 
 ## The country
 
-Hearthvale is one of thirty-five stretches of country, seven across and five deep: misty pinewoods, windswept moors, cursed marshes, ancient highlands and the ruined borderlands, each with a name. They lie in rings about the home vale: the eight round it, the sixteen past those, and out at the edge the far borderlands, deadly ground, mostly ash, crag and marsh. Every town gets a different country. What you have not walked lies dark on your maps until you, a squad or a hawk has looked at it. Further from home it is richer and worse.
+Hearthvale is one of forty-nine stretches of country, seven across and seven deep, a square with your own vale in the middle of it: misty pinewoods, windswept moors, cursed marshes, ancient highlands and the ruined borderlands, each with a name. They lie in rings about the home vale: the eight round it, the sixteen past those, and the twenty-four along the edge, the far borderlands, deadly ground, mostly ash, crag and marsh. Every town gets a different country. What you have not walked lies dark on your maps until you, a squad or a hawk has looked at it. Further from home it is richer and worse.
 
 The land itself is grander than it was: three rivers cross it, with stone bridges where the roads meet them; ridges of rock run along the crags (and the moors and the ash past the first ring), a cliff on each side of a high spine; and the woods open into glades, some with a pool in them.
 
-**A world begun before the country grew** keeps its old country of fifteen stretches, in two rings, and everything in it, as it was. Only a world begun now has the wider one.
+**A world begun before the country was a square** keeps the country it was begun with, and everything in it, as it was: thirty-five stretches, seven across and five deep, or, in the oldest, fifteen in two rings. Only a world begun now has the square one.
 
 **The fog.** Over the ground itself, and over the corner map, a fog lies wherever nobody of yours has looked. It draws back from you as you walk (further with a hawk at your shoulder), from your soldiers, from the top of a watchtower, and from any stretch your scouts have put on the map; once drawn back, it stays back. The home vale is clear from the first. Once the council knows **CARTOGRAPHY**, the corner map is drawn whole (the ground is still under its fog until somebody looks).
+
+![Far out after dark: your own light, and something among the trees that watches](pictures/hearth_dark.jpg)
+
+**Light and dark.** Home is light. The further out you go the darker the land is, by day as well as after dark: colder and murkier, and darkest of all along the edge. It is darker under thick trees, in the marshes and on the ash than on the open moor. Small birds and butterflies keep to the light. In the dark the wind is lower, a crow calls, an owl, a tree that creaks; and pale eyes open among the trees, watch you, and go out when you come near. They never do more than that. Your own light reaches further where it is dark.
+
+**Fire holds the dark off:** the hearth's over the town and the land about it, a lit waystone's round where it stands, and so does a place of yours. A stronghold taken lightens the whole of its stretch. While the hearth is cold, or burns low, the dark lies over your own vale too; light it, and it draws back. How dark each land is can be seen on the maps.
+
+**More walks in the dark, and no worse.** Where the land is darkest, what hunts there turns up about twice as often as in the light, in bands about half the size. All told there are no more of them, and none is stronger.
 
 | A place | What it is |
 | --- | --- |
@@ -844,18 +866,18 @@ Older than the towns, and stranger, the old places stand off the roads. Come nea
 | A place | What it is |
 | --- | --- |
 | **THE STANDING STONES** | a ring of nine near home, one fallen. By day they are only stones. After dark, hold **E** to wake them: a crystal and two ember were left on them |
-| **A RUNE OBELISK** | black, with a rune cut deep into it. Read it (**E**): two ember lie at its foot. There are four (six in the wider country) |
+| **A RUNE OBELISK** | black, with a rune cut deep into it. Read it (**E**): two ember lie at its foot. There are eight |
 | **A HEDGE-WITCH'S HUT** | nobody is home. Her shelves give up mandrake root |
 | **A SEALED CRYPT** | the dead come out of it as you come near, moaning. Beaten, the sarcophagus can be opened: a relic and some ember |
-| **A RUINED WATCHTOWER** | climb it and light the beacon: the fog draws back a long way round it, and the land about it goes on your map. There are two (three in the wider country) |
-| **A BURNED CAMP** | search the ashes: a little iron and food, grave ash and mandrake. There are two (four in the wider country) |
+| **A RUINED WATCHTOWER** | climb it and light the beacon: the fog draws back a long way round it, and the land about it goes on your map. There are four |
+| **A BURNED CAMP** | search the ashes: a little iron and food, grave ash and mandrake. There are six |
 | **A RITUAL CLEARING** | cultists of the Ash Choir, singing. Beaten, three iron and two ember are left in the ring |
 | **THE CROSSROADS SHRINE** | an empty dish where the tracks meet. It asks nothing now |
 | **A RELIQUARY** | knights in black plate before a broken wall. Beaten, it opens: relics and crystal |
-| **A HIDDEN CACHE** | buried, and marked by nothing but a wisp after dark. Dig it up for goods and a find or two. There are four (seven in the wider country) |
+| **A HIDDEN CACHE** | buried, and marked by nothing but a wisp after dark. Dig it up for goods and a find or two. There are ten |
 | **THE LAIRS** | the great ones' own: the Hollow Hall, the hut on stilts and the Barrow King's crypt, out in the far ring |
 
-In the wider country there are two of the hut, the crypt, the crossroads shrine and the reliquary, and three ritual clearings.
+There are three of the hut, the crypt, the crossroads shrine and the reliquary, and four ritual clearings. A world begun before the country was a square has fewer of each.
 
 Where a place is kept (the crypt, the clearing, the reliquary and the lairs), its keepers come out as you come near, and nothing is to be had there until they are beaten. Once beaten, they do not come back.
 
@@ -878,7 +900,7 @@ Out in the country, something worth stopping for comes along every little while:
 
 What has been used holds something again (perhaps something else) three days later. What the road turned up is gone once you are far from it. Standing about does not count as going anywhere, and the home vale has its own things to do.
 
-**After dark** the dark's own walk the country. Out past the home vale, about once in every two thousand paces a hunting band comes for you: wolves, gaunts or husks, by the land. It is heard first, a howl, a thin cry or a moan off to one side (the chronicle says which way), and comes out of the dark on that side a moment later: fewer bands than the day sends, and worse ones. A lit waystone's ground and its stretch's roads are safe: nothing comes on them, whatever was heard keeps off once you reach them, and a band already out stops at the edge of the light. Nothing comes about the town itself.
+**After dark** the dark's own walk the country. Out past the home vale, about once in every two thousand paces a hunting band comes for you: wolves, gaunts or husks, by the land (where the land is darkest about twice as often, and about half as many). It is heard first, a howl, a thin cry or a moan off to one side (the chronicle says which way), and comes out of the dark on that side a moment later: fewer bands than the day sends, and worse ones. A lit waystone's ground and its stretch's roads are safe: nothing comes on them, whatever was heard keeps off once you reach them, and a band already out stops at the edge of the light. Nothing comes about the town itself.
 
 ### The waystones
 
@@ -983,8 +1005,8 @@ Nobody out there sleeps in the open. Every outlaws' camp stands behind stakes an
 | **A STOCKADE** | an outlaws' camp near home | a ring of stakes, a way in of logs, and a bow on a watch platform at each end. Tents round a fire, and five or so to keep it |
 | **A FORT** | an outlaws' camp further out | stakes, a watch post of logs at each corner, a gate of logs with a bow over it, and the chief's longhouse. A dozen of them, two asleep in the longhouse. Only the biggest man the back posts |
 | **A CASTLE** | the hall of the warden nearest home | coursed stone, a square tower at each corner, a gatehouse, a stone keep, a barracks and a forge. A dozen and more, four asleep in the barracks |
-| **A FORTRESS** | the halls of the two wardens far out (in the wider country, the one in its second ring) | dressed stone, six round towers, a great gatehouse with two bows over it, and an inner wall, with a gate of its own, round the keep, the armoury and the stores. Near twenty, six in the barracks |
-| **A GREAT FORTRESS** | in the wider country, the hall of the warden out in the far borderlands | a fortress on the grand plan: half as wide again and deeper, ten towers (one more on each long wall, and two about the keep), a gate that takes a third more breaking, and an inner ward where the keep stands between two towers of its own beside a chapel and a well. Two barracks, a drill yard and kennels in the outer ward. More than twenty to keep it, eight in the barracks, and four on patrol |
+| **A FORTRESS** | the halls of the two wardens far out (where the country has a third ring, the one in its second) | dressed stone, six round towers, a great gatehouse with two bows over it, and an inner wall, with a gate of its own, round the keep, the armoury and the stores. Near twenty, six in the barracks |
+| **A GREAT FORTRESS** | the hall of the warden out in the far borderlands | a fortress on the grand plan: half as wide again and deeper, ten towers (one more on each long wall, and two about the keep), a gate that takes a third more breaking, and an inner ward where the keep stands between two towers of its own beside a chapel and a well. Two barracks, a drill yard and kennels in the outer ward. More than twenty to keep it, eight in the barracks, and four on patrol |
 
 **Who keeps it.** A guard stands out in front of the gate. Men muster in the yard, a patrol goes round inside the walls, a reserve sleeps in the barracks, and in front of the keep stands its captain: the outlaws' chief, or the warden of the hall themself (in a fortress, as its lord, and harder to put down than any of them). Each keeps to its own ground: the guard fights whoever comes up to the gate, those inside fight whoever gets in, and the bows on the towers shoot at anyone of yours in reach. How many keep a hall goes by how strong its warden has grown.
 
@@ -1058,7 +1080,7 @@ The other wardens empty them too, and carry off what was kept there.
 
 **M** opens the map of the country about you, and the day waits while you look. You see:
 
-- the land and its rivers and roads, and the dark over what nobody of yours has seen (thinner once the council knows cartography);
+- the land and its rivers and roads, drawn darker where the land is darker, and the fog over what nobody of yours has seen (thinner once the council knows cartography);
 - the places you know, the waystones (lit or cold), and the walls and a gateway on each road;
 - your fire, any shadow rift, the cairns where rifts were sealed, and raids on the road;
 - you, and an amber **!** on whatever wants you this moment: raiders at the fire, a ram, somebody carried off, a holding of yours under attack. With **QUEST POPUPS** on, a **gold flag** too, where the task at hand is.

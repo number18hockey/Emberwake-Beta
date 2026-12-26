@@ -226,11 +226,11 @@ function hWayList(list, lights, shine, x0, x1, y0, y1) {
 function hWayLights(lights, x0, x1, y0, y1) {
   const C = HC; if (!C.way || !HS || !HS.way) return; const inb = (x, y, m) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
   for (const s of C.way.stones) {
-    if (!HS.way.lit[s.reg]) continue; if (inb(s.x, s.y, 160)) lights.push([s.x, s.y - 30, 150]);
+    if (!HS.way.lit[s.reg]) continue; if (inb(s.x, s.y, 160)) lights.push([s.x, s.y - 30, 150, 1, BALANCE_CONFIG.gloom.fire.lamp]);
     const R = C.regs[s.reg]; if (R.x > x1 + 60 || R.x + HREG.w < x0 - 60 || R.y > y1 + 60 || R.y + HREG.h < y0 - 60) continue;
-    for (const L of C.way.lamps[s.reg] || []) if (inb(L[0], L[1], 60)) lights.push([L[0] + 5, L[1] - 22, 46]);
+    for (const L of C.way.lamps[s.reg] || []) if (inb(L[0], L[1], 60)) lights.push([L[0] + 5, L[1] - 22, 46, 1, BALANCE_CONFIG.gloom.fire.lamp]);
   }
-  const one = p => { if (!inb(p.x, p.y, 80) || hWaySt(p) >= 2) return; const k = hWayKind(p); if (k === 'patrol') lights.push([p.x + 10, p.y - 4, 40]); else if (k === 'rune') lights.push([p.x, p.y - 14, 26]); else if (k === 'shrine') lights.push([p.x, p.y - 12, 28]); };
+  const one = p => { if (!inb(p.x, p.y, 80) || hWaySt(p) >= 2) return; const k = hWayKind(p); if (k === 'patrol') lights.push([p.x + 10, p.y - 4, 40, 1, BALANCE_CONFIG.gloom.fire.lamp]); else if (k === 'rune') lights.push([p.x, p.y - 14, 26]); else if (k === 'shrine') lights.push([p.x, p.y - 12, 28]); };
   for (const p of C.way.spots) one(p); for (const p of HWAY.tmp) one(p);
 }
 // what shines in its own colour, over the dark and the fog (14-view.js asks): a runestone's rune flickering, a cursed
@@ -748,9 +748,10 @@ function drawTravel(c) {
     if (inR(p[0] - 6, p[1] - 6, 13, 13)) TOWN.tip = [[hTravelShow(d).toUpperCase(), col], ['the road takes ' + hTravelHours(d.dc), '#e9dcc0']];   // (8.12: by its own name, and what is there)
   });
   { const u = HU.cmd, p = P(u.x, u.y); c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = '#fff'; c.fillRect(p[0] - 1, p[1], 3, 1); c.fillRect(p[0], p[1] - 1, 1, 3); }
-  // what waits at the chosen place: where it is, what it is, when you would be there, and who goes with you
+  // what waits at the chosen place: where it is, what it is, when you would be there, and who goes with you (as wide as
+  // the column the map stands in the middle of: under a square country's map alone the longest names had no room)
   if (cardH >= 60 && sel) {
-    const cx = mx, cy = my + mh + 6, cw = mw, R = sel.k === 'home' ? null : hRegAt(sel.x, sel.y), col = sel.k === 'home' ? '#ff8a3d' : sel.k === 'stone' ? '#ffb347' : '#7ddc6f';
+    const cx = 10, cy = my + mh + 6, cw = uw - lw - 28, R = sel.k === 'home' ? null : hRegAt(sel.x, sel.y), col = sel.k === 'home' ? '#ff8a3d' : sel.k === 'stone' ? '#ffb347' : '#7ddc6f';
     hPlate(c, cx, cy, cw, cardH, 'card'); c.fillStyle = col; c.fillRect(cx + 6, cy + 7, 5, 5);
     const tf = hTravelFit(sel, cw - 24, true, true); textS(c, tf[0], cx + 15, cy + 5, HUI.gold);   // (8.12: its own name; the line under it says the region)
     // (each line whole: a little smaller where the card is narrow, over two lines where that is not enough, and left out,

@@ -1,15 +1,17 @@
 # Together, the living town (16-hearth/99-alive.js): a friend's page shows the same town the host's does. Its weather and
 # what the weather does, the water and who is in it, the grass underfoot, the street with its children, stalls, lamps,
 # beasts and visitors, the bell, the town at its work, and the moments a building or the fire goes up; and the small life
-# that is each page's own (97-small.js); and what wants a warden in a raid, marked for a friend as well. Two pages joined by a wire worked by hand (helpers/wire.py).
+# that is each page's own (97-small.js); the country as dark in the same places, and the fireside (56-fireside.js: the dog, the
+# bedrolls, a warden sitting down); and what wants a warden in a raid, marked for a friend as well. Two pages joined by a wire
+# worked by hand (helpers/wire.py).
 #
-# In parts, all of them by default: python3 tests/hearth/together6.py sky water street lamps bell work moments grass small taken
+# In parts, all of them by default: python3 tests/hearth/together6.py sky water street lamps bell work moments grass small fireside taken
 import sys
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from wire import Wire
 from hearth import TIP, TROUBLE
 
-PARTS = sys.argv[1:] or ['sky', 'water', 'street', 'lamps', 'bell', 'work', 'moments', 'grass', 'small', 'taken']
+PARTS = sys.argv[1:] or ['sky', 'water', 'street', 'lamps', 'bell', 'work', 'moments', 'grass', 'small', 'fireside', 'taken']
 bad = errs = 0
 
 
@@ -310,6 +312,34 @@ if 'small' in PARTS:
     put(g, h.evaluate("hMid()") + 30, 200); w.run(20); before = g.evaluate("HTINY.b.filter(b => b.st === 'over').length")
     sd = h.evaluate("(() => { const R = hRaidStart('raid', 0, 6); for (const q of R.groups) q.wait = 1e6; hRaidHorn(R); G.banner = null; return R.side; })()"); w.run(20)
     n = g.evaluate("HTINY.b.filter(b => b.st === 'over').map(b => Math.sign(b.vx))"); w.check("as the host's horn sounds, crows cross a friend's sky too, away from the raid", before == 0 and len(n) >= 4 and -sd in n, [before, sd, n])
+    over(w)
+
+if 'fireside' in PARTS:
+    # (a young town with no beds in it yet; the dark of the country is worked out by each page, from what the host's town has lit)
+    w = Wire(grown=False, setup="HS.fire = 1; HS.fuel = 1; for (const r of ['wood', 'food']) HS.stock[r] = 60; for (let i = 0; i < 4; i++) hFolkCome(); HS.come = 1e9; 0"); h, g = w.host, w.guest
+    h.evaluate(CALM); m = h.evaluate("hMid()"); put(h, m + 200, 190); put(g, m + 230, 190); w.run(40)
+    LAND = "() => [HC.cv, HC.tw === HC.th, HC.regs.filter(R => R.ring === 3).map(R => r2(hGloom(R.cx, R.cy))), r2(hGloom(hMid(), 184))]"
+    a, b = h.evaluate(LAND), g.evaluate(LAND)
+    w.check("a friend's country is the same square, as dark in the same places, and light at home", a[:2] == b[:2] == [3, True] and max(abs(x - y) for x, y in zip(a[2], b[2])) < .02 and min(b[2]) > .5 and b[3] < .05, [a, b])
+    st = h.evaluate("(() => { const p = HC.way.stones.slice().sort((a, b) => hGloom(b.x, b.y) - hGloom(a.x, a.y))[0]; return [p.x, p.y, p.reg]; })()"); DK = "([x, y]) => r2(hGloom(x, y))"
+    d0 = g.evaluate(DK, st[:2]); h.evaluate("r => { HS.way.lit[r] = 1; }", st[2]); w.town(); w.run(600)
+    w.check('a waystone the host lights drives the dark back on a friend\'s page too', d0 > .6 and g.evaluate(DK, st[:2]) < .35 and abs(g.evaluate(DK, st[:2]) - h.evaluate(DK, st[:2])) < .02, [d0, g.evaluate(DK, st[:2]), h.evaluate(DK, st[:2])])
+    DOG = "() => HSIDE.dog && [HSIDE.dog.st, Math.round(Math.hypot(HSIDE.dog.x - hMid(), HSIDE.dog.y - HPLAN.fire))]"
+    w.check('the hearth\'s dog is there for a friend, by the fire', w.until(g, "HSIDE.dog && HSIDE.dog.st === 'lie'", 1500), g.evaluate(DOG))
+    # ---- the night: those with no bed asleep by the fire, where the host sees them
+    h.evaluate("G.clock = .8; 0"); w.run(1100); BEDS = "() => HS.folk.map(f => [f.n, f.act, Math.round(f.x - hMid()), Math.round(f.y), HSIDE.rolls.findIndex(r => Math.abs(r[0] - f.x) < 4 && Math.abs(r[1] - f.y) < 4)])"
+    a, b = h.evaluate(BEDS), g.evaluate(BEDS); g.evaluate("render(1)"); w.shot(g, 'hearth_together_fireside.png')
+    w.check('after dark a friend sees them asleep by the fire, each in a bedroll', len(b) == 4 and all(q[1] == 'sleep' for q in a + b) and sorted(q[4] for q in b) == [0, 1, 2, 3], [a, b])
+    # ---- each warden sat by the fire, as the other sees them
+    h.evaluate("G.clock = .3; 0"); put(h, m + 40, 190); put(g, m - 42, 190); w.run(420)
+    SAT = "() => [hSitting(), hFrameOf(HU.cmd)[0], hCoWardens().map(q => hFrameOf(q.u)[0])]"
+    a, b = h.evaluate(SAT), g.evaluate(SAT); w.check('both sit down by the fire, and each sees the other sitting', a == b == [True, 'q', ['q']], [a, b])
+    g.evaluate("keys.KeyA = true; 0"); w.run(30); g.evaluate("keys.KeyA = false; 0"); w.run(30); a, b = h.evaluate(SAT), g.evaluate(SAT)
+    w.check('... until one of them gets up', a[0] is True and a[2] != ['q'] and b[0] is False and b[2] == ['q'], [a, b])
+    # ---- what only watches is each page's own
+    at = g.evaluate("""() => { const C = HC; let best = null, bg = 0; for (const R of C.regs) if (R.ring > 1) for (let k = 0; k < 40; k++) { const x = R.x + 200 + (k * 137) % (HREG.w - 400), y = R.y + 200 + (k * 211) % (HREG.h - 400), q = hGloom(x, y); if (q <= bg || hFree(x, y, 6, 0)) continue; let n = 0; for (let i = -9; i <= 9; i += 3) for (let j = -7; j <= 7; j += 2) if (hKindAt(x + i * 20, y + j * 20) === HK.wood) n++; if (n > 12) { bg = q; best = [x, y]; } } return best; }""")
+    h.evaluate("G.clock = .8; 0"); g.evaluate("([x, y]) => hFogReveal(x, y, 900)", at); put(g, at[0], at[1]); g.evaluate("render(1); TOWN.snap = 1; 0"); seen = w.until(g, "HWATCH.e.length > 0", 900)
+    w.check('out in the dark, eyes watch a friend from the trees, on their own page only', seen and h.evaluate("HWATCH.e.length") == 0, [at, g.evaluate("HWATCH.e.length"), h.evaluate("HWATCH.e.length")])
     over(w)
 
 if 'taken' in PARTS:

@@ -7,7 +7,8 @@
 //  costs a hundred small pictures a frame and no more.
 //    hLookMan / hLookBeast   what someone looks like        hFigure      the picture of a look in a pose
 //    hFrameOf                which pose a unit is in now     hUnitDraw    a unit, its shadow, and what it carries
-//  Poses: i idle, w walk (6), a winding up (3), s the blow (2), g guard or a set pike, h staggered, d down, r a roll (4)
+//  Poses: i idle, w walk (6), a winding up (3), s the blow (2), g guard or a set pike, h staggered, d down, r a roll (4),
+//  q sat by the fire, z asleep beside it (56-fireside.js)
 // ============================================================
 // draw into the figure canvas, make it pixels with a dark outline, and cut the picture to what was drawn
 function hSnap(n, ox, oy, fn, flash) {
@@ -44,6 +45,7 @@ function hManPose(kit, f, k) {
   else if (f === 'h') { P.lean = -.28; P.head = .3; P.armA = 1.7; P.armB = 2.3; P.l1a = -.3; P.l2a = .25; }
   else if (f === 'd') { P.rot = -1.5; P.armA = 2.4; P.armB = 2.0; P.head = .2; }
   else if (f === 'r') { P.tuck = 1; P.crouch = 3; P.rot = k * 1.571; P.armA = 1.6; P.armB = 1.4; }
+  else if (f === 'q') { P.crouch = 6.2; P.bob = k ? .5 : 0; P.lean = -.05; P.head = .05; P.armA = .5; P.armExt = .82; P.armB = .72; P.armBext = .8; }
   return P;
 }
 // ---------------- beasts ----------------
@@ -108,7 +110,8 @@ function hLookBeast(kind, o) { const L = Object.assign({ beast: kind, k: 1, tint
 function hFigure(L, f, k, flash) {
   const key = L.key + f + k + (flash ? 'F' : ''); let s = HU.spr.get(key); if (s) return s;
   if (HU.spr.size > 2600) HU.spr.clear();
-  if (L.man) { const P = hManPose(L.kit, f, k); if (L.hat) P.hat = L.hat; s = hSnap(96, 44, 66, c => { if (L.k !== 1) c.scale(L.k, L.k); drawRig(c, P, L.S, L.w, null, L.off); }, flash); }
+  if (L.man && f === 'z') s = hSnap(96, 44, 66, c => { if (L.k !== 1) c.scale(L.k, L.k); hSleepRig(c, L.S, HBLANKET[4], k); }, flash);
+  else if (L.man) { const P = hManPose(L.kit, f, k), down = f === 'q'; if (L.hat) P.hat = L.hat; s = hSnap(96, 44, 66, c => { if (L.k !== 1) c.scale(L.k, L.k); if (down && L.w && L.w.held) { const w = L.w.held; c.save(); c.translate(-10, -1); c.rotate(-.12); c.drawImage(w, -(w.width >> 1), -(w.height >> 1)); c.restore(); } drawRig(c, P, L.S, down ? null : L.w, null, down ? null : L.off); }, flash); }   // (sat down: what they carry lies beside them)
   else if (L.rig && HRIG[L.rig]) s = hSnap(96, 44, 76, c => { if (L.k !== 1) c.scale(L.k, L.k); HRIG[L.rig](c, f, k, L); }, flash);   // (the shapeless: wraiths, spirits, golems, 30-bestiary.js)
   else if (HBIRD[L.beast]) s = hSnap(40, 20, 20, c => { if (L.k !== 1) c.scale(L.k, L.k); hBirdRig(c, HBIRD[L.beast], f, k); }, flash);
   else s = hSnap(96, 44, 70, c => { if (L.k !== 1) c.scale(L.k, L.k); hBeastRig(c, HBEAST[L.beast], f, k, L.tint); }, flash);
@@ -125,6 +128,7 @@ function hFrameOf(u) {
   if (u.fly) return ['w', (HU.t >> 3) & 3];
   if (man && (u.guard || u.brace) && u.moving < .3) return ['g', 0];
   if (u.moving > .22) return ['w', floor(u.walk) % (man ? 6 : 4)];
+  if (man && u.sitT > 0) { if (u === HU.cmd && hResting()) return ['z', sin(performance.now() / 700) > .1 ? 1 : 0]; if (hSatDown(u)) return ['q', ((HU.t + u.id * 7) >> 6) & 1]; }   // (a warden by the fire: 56-fireside.js)
   return ['i', ((HU.t + u.id * 7) >> 5) & 1];
 }
 function hUnitDraw(c, u, x, y, ghost) {
@@ -141,7 +145,7 @@ function hUnitDraw(c, u, x, y, ghost) {
   if (u.fly) { c.save(); c.translate(X, Y); c.rotate(u.dang === undefined ? u.ang : u.dang); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
   else if (u.face < 0 || cr) { c.save(); c.translate(X, Y); c.scale((u.face < 0 ? -1 : 1) * (1 + cr * .12), 1 - cr * .26); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
   else c.drawImage(s.cv, X - s.ox, Y - s.oy);
-  if (u === HU.cmd && !ghost && !u.dead) hPackFrameDraw(c, u, X, Y);   // (5.9: PACK FRAMES, on your back: 96-seen.js)
+  if (u === HU.cmd && !ghost && !u.dead && fr[0] !== 'q' && fr[0] !== 'z') hPackFrameDraw(c, u, X, Y);   // (5.9: PACK FRAMES, on your back: 96-seen.js)
   // over a veteran a silver chevron, over a champion two of gold (a soldier's rank, seen from across the field)
   if (u.ins && !u.dead && u.st !== 'down' && !ghost) {
     const ty = Y - s.oy - 3, col = u.ins > 1 ? '#ffd35a' : '#d8dce8', n = u.ins > 1 ? 2 : 1; c.fillStyle = 'rgba(14,11,20,.55)'; c.fillRect(X - 3, ty - 2 - (n - 1) * 3, 7, 4 + (n - 1) * 3);

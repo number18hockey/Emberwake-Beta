@@ -2,6 +2,18 @@
 
 Newest first.
 
+## A fire to come home to, and a darker country round it
+
+The fire is more of a home now. The country grows darker the further you go from it, by day too. And a new town's country is a square.
+
+- **By the fire.** Two logs are drawn up to the first fire, and a kettle stands on its stones. Late in the day people sit down round it together: one stirs the pot, and after supper tells a story. Those with no bed sleep there, each in a bedroll. Stand still by the fire for a few seconds and you sit down too. You can hear it burn.
+- **A dog** comes in along the road a little after the fire is first lit, and stays. It sees you off as far as the last lamp and runs to meet you when you come home; the people by the fire wave, and the children jump. **E** beside it gives it a pat. It barks at a foe that comes near, and growls at one it hears further off at night.
+- **The further out, the darker.** The land turns colder and murkier, the small birds stop, a crow or an owl calls a long way off, and pale eyes watch from among the trees. They only watch. Home is the bright end of it: the fire, the lamps, the windows and the lanterns shed a warm light, and birds and butterflies keep to it. Your own light reaches further where it is dark.
+- **Fire holds the dark off.** It draws back round a lit waystone and a place of yours, and over the whole stretch of a stronghold you take. While the hearth is cold, or burns low, it lies over your own vale too. The maps show how dark each land is.
+- **More walks in the dark, and no harder.** Where it is darkest, what hunts there turns up about twice as often, in bands about half the size. All told there are no more of them, and none is stronger.
+- **The country is a square,** seven stretches across and seven deep (it was five deep), with your vale in the middle of it, and there are more old places to find in it. The corner map is a square too, and the map's furthest scale shows the whole country at once.
+- **A town you have already begun** keeps its own country, as it was: begin a new one for the square. The fire, the light and the dark are in every town.
+
 ## The deer by a spring, each in its own place
 
 The last two checks that still failed now and then were looked into. One was the game's own: two deer by a spring could still stand in one place. The other was in the check itself, which plays sieges as a person would: it let other bands wander into them, and the warden it plays did not watch the enemy captain while it fought his men.

@@ -360,7 +360,7 @@ function hTableWalls(c, P, bx) {
 function hTableMap(c, mx, my, k) {
   const C = HC, S = HS, T = HWT, mw = round(C.tw * k), mh = round(C.th * k), b = (G.time >> 3) & 1, sel = T.sel, rw = HREG.w / 16 * k, rh = HREG.h / 16 * k;
   const P = (wx, wy) => [round(mx + (wx - C.x0) / 16 * k), round(my + (wy - C.y0) / 16 * k)], over = inR(mx, my, mw, mh), hv = over ? hTablePick(mouse.ux, mouse.uy, mx, my, k) : null;
-  c.fillStyle = INK; c.fillRect(mx - 1, my - 1, mw + 2, mh + 2); c.drawImage(hCountryMap(), mx, my, mw, mh);
+  c.fillStyle = INK; c.fillRect(mx - 1, my - 1, mw + 2, mh + 2); c.drawImage(hCountryMap(), mx, my, mw, mh); c.save(); c.beginPath(); c.rect(mx, my, mw, mh); c.clip(); hGloomMap(c, mx, my, k); c.restore();   // (the darker the land, the darker it is drawn: 33-gloom.js)
   // (B: the box of every mark drawn, so that a region's name crosses as few of them as it can: hTableNames, after them all)
   const B = [], bx = (x, y, w, h) => B.push([x, y, w, h]), lift = HMAPC().bright;
   for (const R of C.regs) {
@@ -409,14 +409,15 @@ function hTableMap(c, mx, my, k) {
 // written on the map at all (the card of a place there names its land). Along the top of its
 // square where it crosses no mark, else at either end of the top, else a little lower, and so on down; where every spot
 // crosses one, the spot that hides the least of them; never under a phone's CLOSE. The region of an open shadow rift is named
-// too, in the dark, as WORD ON THE ROAD names it)
+// too, in the dark, as WORD ON THE ROAD names it. On a board so small that its squares are under 31 wide none is named: they
+// would lie over all the marks)
 // (a land's one-word name at its join: 'Brackenmere' is Bracken and mere, by the endings the lands are named with: 10-country.js)
 const HREG_ENDS = Object.values(HREG_SUF).flat().filter(s => s[0] !== ' ').sort((a, b) => b.length - a.length);
 function hRegSplit(n) { const e = n.includes(' ') ? null : HREG_ENDS.find(q => n.length > q.length + 1 && n.endsWith(q)); return e ? [n.slice(0, -e.length) + '-', e] : null; }
 function hTableNames(c, mx, my, rw, rh, B) {
-  const rf = HS.endg && HS.endg.rift;
+  const rf = HS.endg && HS.endg.rift; if (rw < 31) return;
   for (const R of HC.regs) {
-    const dark = !HS.seen[R.id]; if (dark && !(rf && rf.reg === R.id)) continue; const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y; if (w <= 30) continue;
+    const dark = !HS.seen[R.id]; if (dark && !(rf && rf.reg === R.id)) continue; const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y;
     const i = R.name.lastIndexOf(' '), lo = BALANCE_CONFIG.readable.shrink, J0 = h >= 24 && (w - 2) / textW(R.name) < BALANCE_CONFIG.readable.mapName ? hRegSplit(R.name) : null, J = J0 && textW(J0[0]) > w - 2 ? [J0[0].slice(0, -1), J0[1]] : J0, L = i > 0 && h >= 24 && textW(R.name) > w - 2 ? [R.name.slice(0, i), R.name.slice(i + 1)] : J || [R.name], W = max(...L.map(l => textW(l))), sc = min(1, (w - 2) / W), tw = ceil(W * sc), th = ceil(8 * sc) * L.length, shut = touchCloseLeft(y, y + h) < x + w; let at = null, least = 1e9;
     if (sc < lo) continue;
     for (let d = 0; d <= h - th - 4 && least > 0; d++) for (const X of [x + floor((w - tw) / 2), x + 1, x + w - tw - 1]) { const Y = y + 3 + d; if (shut && X + tw + 1 > touchCloseLeft(Y - 1, Y + th + 1)) continue; const o = hBoxOver(B, X - 1, Y - 1, tw + 2, th + 2); if (o < least) { least = o; at = [X, Y]; if (!o) break; } }
@@ -439,14 +440,16 @@ function hTableWords(s, R, seen) {
 // (4.14: a party thrown back from it lately, and what that cost it; in a word, for the goal the place serves)
 const hWornWord = s => { const w = hTies().worn[s.id]; return w && w[0] > 0 ? ' (your hunt killed ' + w[0] + ')' : ''; };
 function hWornLine(s) { const w = hTies().worn[s.id]; return w && w[0] > 0 ? [w[0] + (w[0] === 1 ? ' of them is' : ' of them are') + ' dead for your last party there, on day ' + w[1] + '.', '#ffd35a'] : null; }
-// the card's measures at a width: what could be done there, whether that and who goes stand in one row, what is known (each
-// telling wrapped), how high its foot is, and how high it would like to be to say all of it
+// the card's measures at a width: what could be done there, whether that and who goes stand in one row (or, in a thin card,
+// whether the words 'who goes' stand at the end of the first row, so that the second has room for everybody: up), what is
+// known (each telling wrapped), how high its foot is, and how high it would like to be to say all of it
 const hTableSqLab = i => HSQ[i].n + ' ' + hSquadFitN(i), hTableFolkLab = () => 'FOLK ' + hFolkScouts().length;
 function hTableLay(w) {
   const sel = HWT.sel, s = sel.site >= 0 ? HC.sites[sel.site] : null, R = HC.regs[s ? s.reg : sel.reg], seen = !!HS.seen[R.id], kinds = hMissionKinds(s, R);
-  let rw = textW('who goes') + 12; for (const k of kinds) rw += textW(HMIS[k].n) + 15; for (let i = 0; i < 4; i++) rw += textW(hTableSqLab(i)) + 13; if (kinds.includes('scout')) rw += textW(hTableFolkLab()) + 13;
-  const one = rw <= w - 13, foot = !kinds.length ? 4 : one ? 54 : 71, L = hTableWords(s, R, seen).map(l => [wrapText(l[0], w - 16), l[1]]);
-  return { s, R, seen, kinds, one, foot, L, h: 27 + L.reduce((a, l) => a + l[0].length * 9, 0) + foot };
+  let sq = 0; for (let i = 0; i < 4; i++) sq += textW(hTableSqLab(i)) + 13; if (kinds.includes('scout')) sq += textW(hTableFolkLab()) + 13;
+  let rw = textW('who goes') + 12 + sq; for (const k of kinds) rw += textW(HMIS[k].n) + 15;
+  const one = rw <= w - 13, up = !one && textW('who goes') + sq > w - 16, foot = !kinds.length ? 4 : one ? 54 : 71, L = hTableWords(s, R, seen).map(l => [wrapText(l[0], w - 16), l[1]]);
+  return { s, R, seen, kinds, one, up, foot, L, h: 27 + L.reduce((a, l) => a + l[0].length * 9, 0) + foot };
 }
 // the chosen place: what is known, what could be done there, who is to go, and how it weighs
 function hTableCard(c, x, y, w, h, small) {
@@ -459,7 +462,7 @@ function hTableCard(c, x, y, w, h, small) {
     rows.forEach((r, i) => { const by = y + h - 13 - (rows.length - 1 - i) * 11; for (const [kd, t, qx] of r) { if (kd === 'rift') hRiftIcon(c, qx, by + 4, 0); else if (kd === 'cairn') hCairnIcon(c, qx, by + 4); else hTableIcon(c, qx, by + 4, kd, HTCOL[kd]); drawText(c, t, qx + 7, by, '#8b8fa3'); } });
     return;
   }
-  const Y = hTableLay(w), { s, R, seen, kinds, one } = Y; if (!kinds.includes(T.k)) T.k = kinds[0] || ''; if (T.k !== 'scout') T.sq &= 15;
+  const Y = hTableLay(w), { s, R, seen, kinds, one, up } = Y; if (!kinds.includes(T.k)) T.k = kinds[0] || ''; if (T.k !== 'scout') T.sq &= 15;
   const tx = s ? s.x : R.cx, ty = s ? s.y : R.cy, title = s ? hSiteName(s).toUpperCase() : seen ? R.name.toUpperCase() : 'GROUND NOBODY OF YOURS HAS WALKED';
   // (8.12: a place THE ROAD goes from where you stand, a lit waystone's ground or a place cleared or yours: TRAVEL HERE
   // opens THE ROAD with it chosen, by the title. 49-wayside.js hTravelFrom)
@@ -473,7 +476,7 @@ function hTableCard(c, x, y, w, h, small) {
   // what for
   let bx = x + 8; for (const k of kinds) { const D = HMIS[k], bw = textW(D.n) + 12; hTableBtn(c, bx, ly, bw, 13, D.n, () => { T.k = k; sfx('ui'); }, { on: T.k === k }); if (inR(bx, ly, bw, 13)) TOWN.tip = [[D.n, '#ffd35a'], [k === 'take' && s ? cap1(hTakeWords(s)) : D.d, '#e9dcc0', null, 1]]; bx += bw + 3; }   // (what it does, or what the place would give: its name is on it)
   // who
-  if (one) bx += 6; else { ly += 17; bx = x + 8; } drawText(c, 'who goes', bx, ly + 3, '#b9bdd0'); bx += 6 + textW('who goes');
+  if (one || up) bx += 6; else { ly += 17; bx = x + 8; } drawText(c, 'who goes', bx, ly + 3, '#b9bdd0'); if (up) { ly += 17; bx = x + 8; } else bx += 6 + textW('who goes');
   for (let i = 0; i < 4; i++) {
     const n = hSquadFitN(i), lab = hTableSqLab(i), bw = textW(lab) + 10; if (!n) T.sq &= ~(1 << i); const on = !!(T.sq >> i & 1);
     hTableBtn(c, bx, ly, bw, 13, lab, () => hTableSq(i), { on, off: !n, why: n ? '' : 'nobody in it is fit to go', col: HSQ[i].col });
@@ -488,8 +491,9 @@ function hTableCard(c, x, y, w, h, small) {
   // how it weighs
   ly += 17; const fk = !!(T.sq & 16), W = fk ? [[], []] : hMissionWho(T.sq), any = fk ? !!hFolkScout() : W[0].length + W[1].length > 0, D = HMIS[T.k], foe = s ? hMissionFoe(T.k, s) : 0, type = s ? hSiteType(s, T.k) : T.k, us = hMissionPow(W[0], W[1], type), from = fk ? [hMid(), 184] : hMissionFrom(T.sq), secs = round((hRoadT(from[0], from[1], tx, ty) + D.work * (fk ? HWARC().folk.work : 1) + hRoadT(tx, ty, hMid(), 184)) / 60), p = foe > 0 ? hOdds(us / foe) : 1;
   const l1 = !any ? 'nobody is chosen to go' : fk ? 'one of your folk, alone: seen, they run for it' : foe > 0 ? hTableOddsLine(foe, us)[0] : s ? 'nobody holds it: no fight is looked for' : ['the road there is safe enough', 'the road there is not safe', 'it is dangerous ground', 'it is deadly ground'][min(3, R.ring | 0)];
-  drawText(c, l1, x + 8, ly, !any ? '#8b8fa3' : foe > 0 ? (p >= HODDS().even ? '#7ddc6f' : p >= HODDS().fair ? '#ffd35a' : '#ff9a8a') : '#b9bdd0');
-  drawText(c, touchFitLabel(HMHINT[type] || '', w - 16), x + 8, ly + 9, '#6a6485'); drawText(c, 'out and home in about ' + (secs < 100 ? secs + ' s' : r1(secs / 60) + ' min'), x + 8, ly + 19, '#8b8fa3');
+  const W1 = wrapText(l1, w - 16);   // (in a thin card this may take two lines: the hint under it gives way)
+  W1.slice(0, 2).forEach((l, i) => drawText(c, l, x + 8, ly + i * 9, !any ? '#8b8fa3' : foe > 0 ? (p >= HODDS().even ? '#7ddc6f' : p >= HODDS().fair ? '#ffd35a' : '#ff9a8a') : '#b9bdd0'));
+  if (W1.length < 2 && (w > 290 || textW(HMHINT[type] || '') <= w - 16)) drawText(c, touchFitLabel(HMHINT[type] || '', w - 16), x + 8, ly + 9, '#6a6485'); drawText(c, 'out and home in about ' + (secs < 100 ? secs + ' s' : r1(secs / 60) + ' min'), x + 8, ly + 19, '#8b8fa3');
   const why = hMissionWhy(T.k, s, R, T.sq); hTableBtn(c, x + w - 74, y + h - 17, 66, 13, 'SEND THEM', hTableSend, { off: !!why, why }); if (inR(x + w - 74, y + h - 17, 66, 13)) TOWN.tip = [[D.n + ': ' + (s ? hSiteName(s) : seen ? R.name : 'unknown ground'), '#ffd35a'], [why || (mobileDevice ? 'they leave at once' : 'they leave at once (ENTER)'), why ? '#ff9a8a' : '#8b8fa3', null, 1]];
 }
 // (8.12) the chosen place, if THE ROAD goes there from where you stand: { F: where from, d: the road's place }, or null.
@@ -517,6 +521,8 @@ function hTableOut(c, x, y, w, h) {
     ly += 13;
   }
 }
+// how wide that must be for its longest row to stand in it whole (the rows' own measures, above)
+const hTableOutW = () => max(112, ...HS.missions.map(M => 118 + HSQ.reduce((w, q, i) => w + (M.sq >> i & 1 ? textW(q.n) + 6 : 0), 0) + (M.fk ? textW(M.fk.n.toUpperCase()) + 6 : 0) + textW(HMIS[M.k].v + ' ' + hMissionAt(M))));
 // the other wardens: who they are, how strong, and how things stand between you
 function hTableWardens(c, x, y, w, h) {
   const S = HS, cut = h < 41 + S.rivals.length * 30, roomy = !cut && h >= 62 + S.rivals.length * 39, rh = cut ? 20 : roomy ? 39 : 30; hBox(c, x, y, w, h, '#ff9a8a'); textS(c, 'THE OTHER WARDENS', x + 6, y + 5, '#ff9a8a', min(1, (w - 12) / textW('THE OTHER WARDENS'))); let ly = y + 19;   // (cut short, two lines each: where each one's hall is, is under the pointer)
@@ -526,7 +532,7 @@ function hTableWardens(c, x, y, w, h) {
     if (!cut) { const wh = st ? (seen ? HC.regs[st.reg].name : hWay(st.x, st.y)) : '', full = 'of ' + r.hold + (wh ? ', ' + wh : ''); drawText(c, textW(full) <= w - 12 ? full : touchFitLabel('of ' + r.hold, w - 12), x + 6, ly + 9, '#8b8fa3'); }
     if (seen && !r.out) hit(x, ly - 2, w, rh - 1, () => { HWT.sel = { site: st.id, reg: st.reg }; sfx('ui'); }, false, 'btn:warden ' + r.n);
     const rel = hRivalRest(r), rw = r.out || r.truce ? 0 : 42;   // (1.7: when they could come, in words; 1.10: TERMS, for every rival, at any time)
-    const room = w - 12 - rw, n = roomy ? 2 : 1, s = wrapText(rel[0], room).length <= n || !rel[2] ? rel[0] : rel[2], L = roomy ? wrapText(s, room).slice(0, 2) : [s], my = roomy ? ly + 18 : ly + rh - 12;   // (said whole: over two lines beside TERMS where the board has the room, else one; a telling too long for that drops the name the row starts with ('about 9: could come any time'), and only then is cut)
+    const room = w - 12 - rw, n = roomy ? 2 : 1, s = [rel[0], rel[2], rel[3]].find(q => q && wrapText(q, room).length <= n) || rel[3] || rel[0], L = roomy ? wrapText(s, room).slice(0, 2) : [s], my = roomy ? ly + 18 : ly + rh - 12;   // (said whole: over two lines beside TERMS where the board has the room, else one; a telling too long for that drops the name the row starts with ('about 9: could come any time'), then who leads them, and only then is cut)
     L.forEach((l, i) => drawText(c, touchFitLabel(l, room), x + 6, my + i * 9, rel[1])); if (rw) hTableBtn(c, x + w - 46, roomy ? my + (L.length - 1) * 9 - 2 : ly + rh - (cut ? 13 : 14), 40, cut ? 9 : 11, 'TERMS', () => hTermsAsk(r), { tag: 'btn:TERMS ' + r.n, tip: [['TERMS WITH ' + r.hold.toUpperCase(), HRCOL[r.col][0]], ['sue for peace at their price, or send a rider to ask for terms at half', HUI.paper]] }); if (inR(x, ly - 2, w, rh - 1)) TOWN.tip = [[r.n + ' of ' + r.hold, col], [st ? (seen ? 'in ' + HC.regs[st.reg].name + ', ' : 'somewhere ') + hWay(st.x, st.y) + ' of your fire' : '', '#b9bdd0'], [r.out ? 'their hall burns your fire now' : HRT[r.trait].d, '#e9dcc0'], ...(r.out ? [] : [[r.beat ? 'beaten back from your gate ' + r.beat + (r.beat === 1 ? ' time' : ' times') : 'has not yet been beaten at your gate', '#8b8fa3'], [r.grudge >= 2 ? 'means to pay you back' : r.grudge > 0 ? 'holds it against you' : r.beat ? 'wary of you' : 'watching you', r.grudge >= 2 ? '#ff6b6b' : r.grudge > 0 ? '#ff9a8a' : '#8b8fa3'], [hRivalComes(r), '#8b8fa3'], ...wrapText(hRivalLine(r), 210).map(l => [l, '#b9bdd0'])])];   // (4.10: where they lie, how strong, and why they feel as they do)
     ly += rh;
   }
@@ -537,6 +543,24 @@ function hTableNews(c, x, y, w, h) {
   if (!S.news.length) drawText(c, 'Nothing yet. News travels with carts.', x + 8, ly, '#6a6485');
   // (each of them whole, or not at all: the last one stopped half way through its sentence at the foot of the list)
   for (const q of S.news) { const L = wrapText('day ' + q[0] + ': ' + hNumTidy(q[1]), w - 16); if (ly + L.length * 9 - 1 > y + h) return; for (const l of L) { drawText(c, l, x + 8, ly, q[2] || '#b9bdd0'); ly += 9; } }   // (6.6: a number in it written raw is rounded)
+}
+// A square country's board stands at the left, as tall as the page, with all the rest in one column beside it: the place
+// chosen, who is out, the other wardens, the news, each of them whole or left out. Where the page is too narrow for a board
+// as tall as that, the news lies under the board; where the column is wide but short (a phone held sideways), beside who is
+// out, each of the two as wide as it needs. False where it will not do at all, and everything stands where it always
+// has: the wide country of an older world, an upright screen, a window with no room for the column (col: how wide it must be)
+function hTableBeside(c, uw, uh, y0, small) {
+  const S = HS, C = HC, col = 248, x = small ? 6 : 10, e = small ? 6 : 8, kw = (uw - x - 7 - col - e) / C.tw; if (C.tw > C.th * 1.3 || uh > uw * 1.15 || kw * HREG.w / 16 < 31) return false;
+  const fit = y => { const k = min(1, kw, (uh - e - y) / C.th); return [x, round(C.tw * k), round(C.th * k), k]; }, my = hTableTop(y0, fit), M = hTableMap(c, x, my, fit(my)[3]);
+  const rx = x + M[0] + 7, rw = uw - rx - e, end = uh - e + 1, n = S.rivals.length, full = 41 + n * 30, cut = 21 + n * 20, low = end - (my + M[1] + 6), under = low >= 56; let y = hTableTop(my - 1, q => [rx, rw, end - q]);
+  const oh = 21 + max(1, S.missions.length) * 13; let ch = clamp(HWT.sel ? hTableLay(rw).h : 0, 118, end - y); { const l = end - y - ch; if (l < 38) ch += l; else if (l - oh - 8 < 40) ch += max(0, l - oh - 4); }   // (the card has what room would be left over)
+  hTableCard(c, rx, y, rw, ch, false); y += ch + 4;
+  const row = end - y - cut - 4, ow = min(hTableOutW(), rw - 130);
+  if (!under && rw >= 340 && row >= max(40, oh) && row - oh - 4 < 40) { hTableOut(c, rx, y, ow, row); hTableNews(c, rx + ow + 4, y, rw - ow - 4, row); y += row + 4; }   // (the news would find no room under the wardens)
+  else if (end - y >= 34) { const h = min(oh, end - y); hTableOut(c, rx, y, rw, h); y += h + 4; }
+  if (end - y >= cut) { const l = end - y, h = under ? l : l - full - 4 >= 40 ? full : l - cut - 4 >= 40 ? cut : l; hTableWardens(c, rx, y, rw, h); y += h + 4; }
+  if (under) hTableNews(c, x - 1, my + M[1] + 6, M[0] + 2, low); else if (end - y >= 40) hTableNews(c, rx, y, rw, end - y);
+  return true;
 }
 // where the board starts down the screen: under a phone's CLOSE, where it would reach behind it. (CLOSE stands in the top
 // right corner of the screen, and on an upright phone the board is as wide as the screen, so CLOSE lay on the board's
@@ -551,10 +575,12 @@ function drawWarTable(c) {
   // (kept plain, 63-calm.js: no PAUSED mark by the tabs and no line saying the day waits. It does wait: 83-holds.js)
   if (T.tab !== 'table') { hMapPage(c, uw, uh); if (TOWN.tip) hTipDraw(c, TOWN.tip); return; }
   const small = uw < 600 || uh < 320, nh = hNextDraw(c, 9, 18, uw);   // (9.9: the next raid, the next blood moon, the rift, under the tabs: 85-moon.js)
-  if (small) {   // a small screen: the board alone; the chosen place lies over the foot of it
+  if (hTableBeside(c, uw, uh, (small ? 17 : 18) + nh, small)) { }   // (a square country, on a screen that is not upright)
+  else if (small) {   // a small screen: the board alone; the chosen place lies over the foot of it
     // (the board ends over the one line at the foot of the screen: where it was as tall as the screen, that line was
     // written across the names of its last lands. A board that tall has the screen to itself, so nothing else moves)
-    const fit = y => { const k = min((uw - 12) / C.tw, (uh - 19 - y) / C.th), mw = round(C.tw * k); return [round((uw - mw) / 2), mw, round(C.th * k), k]; };
+    // (a square board on an upright screen leaves the place's card its room under it, 168)
+    const fit = y => { let k = min((uw - 12) / C.tw, (uh - 19 - y) / C.th); if (uh > uw * 1.15 && C.tw <= C.th * 1.3) k = min(k, max((uh - y - 168) / C.th, 32 * 16 / HREG.w)); const mw = round(C.tw * k); return [round((uw - mw) / 2), mw, round(C.th * k), k]; };
     const my = hTableTop(17 + nh, fit), [mx, , , k] = fit(my), M = hTableMap(c, mx, my, k), by = my + M[1] + 5;
     if (uh - by >= 160 && uw >= 440) {   // a tall screen wide enough for two columns under the board
       // (on the left the place, and the news under it where there is room for both; on the right who is out, and the other

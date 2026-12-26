@@ -293,7 +293,7 @@ function hRoute(e, sp) {
   const o0 = hTileOf(e.x, e.y), k = BALANCE_CONFIG.paths.speed[hWearLv(o0)], mx = gx - e.x, my = gy - e.y, d = hypot(mx, my), st = min(d, sp * k);
   if (d > .01) { e.x += mx / d * st; e.y += my / d * st; if (abs(mx) > .3) e.face = mx > 0 ? 1 : -1; }
   e.mv = abs(my) > abs(mx) * 1.5 ? 2 : 1; e.ph += sp * .42;
-  const o = hTileOf(e.x, e.y); if (o !== e.wo) { e.wo = o; hWearAdd(o); }
+  const o = hTileOf(e.x, e.y); if (o !== e.wo) { e.wo = o; if (!e.paw) hWearAdd(o); }   // (paw: a dog's feet wear nothing: 56-fireside.js)
   return false;
 }
 

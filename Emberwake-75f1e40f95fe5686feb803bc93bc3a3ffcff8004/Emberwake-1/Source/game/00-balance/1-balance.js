@@ -8,31 +8,42 @@ const BALANCE_CONFIG = {
   // ---- the country about the town (16-hearth/10-country.js, 31-wild-places.js, 41-castles.js) ----
   world: {
     // how many regions across and deep the country is, by its version: a world keeps the version it was begun with (1,
-    // five by three, for every world begun before the country grew; 2, seven by five, for every world begun since). The
-    // town stands in the middle region; each ring of regions about it is wilder than the one inside it
-    grids: { 1: [5, 3], 2: [7, 5] },
-    now: 2,
+    // five by three, for every world begun before the country grew; 2, seven by five, for those begun before it was made
+    // square; 3, seven by seven, for every world begun since). Then how big one region is, across and down, where it is not
+    // 1536 by 1024. The town stands in the middle region; each ring of regions about it is wilder than the one inside it
+    grids: { 1: [5, 3], 2: [7, 5], 3: [7, 7, 1280, 1280] },
+    now: 3,
+    // how far about its middle a region's crossroads may lie, across and down. (In the square country the two regions on
+    // the town's own road have theirs only further out, so that nobody's gate stands nearer the fire than it used to)
+    wander: { 1: [420, 300], 2: [420, 300], 3: [320, 320] },
     // the lands of each ring (in the order they are shuffled from): ring 1, ring 2 and, in a country with one, ring 3,
     // the far borderlands. The first worlds' are kept exactly, so that they are made as they always were
     lands: {
       1: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'], ['ash', 'crag', 'moor', 'ash', 'wood', 'fen']],
       2: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'],
           ['ash', 'crag', 'moor', 'wood', 'fen', 'crag', 'moor', 'wood', 'fen', 'wood', 'moor', 'crag', 'ash', 'fen', 'wood', 'moor'],
-          ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood']]
+          ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood']],
+      3: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'],
+          ['ash', 'crag', 'moor', 'wood', 'fen', 'crag', 'moor', 'wood', 'fen', 'wood', 'moor', 'crag', 'ash', 'fen', 'wood', 'moor'],
+          ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood', 'ash', 'crag', 'fen', 'wood', 'ash', 'crag', 'fen', 'moor', 'ash', 'wood', 'crag', 'ash', 'fen', 'crag']]
     },
     // in a country of the second kind: a third river; ridges of rock along the high ground (how many in each region of
     // crag, and of moor or ash past the first ring; how high its spine stands, rock being 1.5, and how wide), and glades in the woods
     // (how many in each region of wood, how wide, and one in so many with a pool in it)
     rivers: 3,
+    // where the rivers run, on one side of the town and the other in turn: how far out at least, how much further at most,
+    // and how wide each swings
+    riverAt: { 2: [[1260, 340, 150], [2380, 480, 190], [3900, 500, 210]], 3: [[1260, 340, 150], [2480, 420, 190], [3560, 420, 200]] },
     ridges: { crag: 2, moor: 1, ash: 1, rise: 2.4, wide: [50, 76], legs: [4, 6], leg: [150, 260] },
     glades: { n: 2, r: [64, 112], pool: 3 },
     // the halls of the other wardens: in which rings they stand (one in each), and how far a band out of one may look
     // for its way to the town (the way-finder's budget, in squares of ground)
     halls: [3, 2, 1],
-    // the wild places of a country of the second kind, how many of each (the first kind keeps its old few: four
+    // the wild places of a country, how many of each, by its version (the first kind keeps its old few: four
     // obelisks and caches, two towers and camps, one of the rest). The three lairs stand in its far ring
-    wild: { obelisk: 6, hut: 2, crypt: 2, tower: 3, camp: 4, clearing: 3, cross: 2, shrine: 2, cache: 7 },
-    raidSearch: { 1: 60000, 2: 160000 }
+    wild: { 2: { obelisk: 6, hut: 2, crypt: 2, tower: 3, camp: 4, clearing: 3, cross: 2, shrine: 2, cache: 7 },
+      3: { obelisk: 8, hut: 3, crypt: 3, tower: 4, camp: 6, clearing: 4, cross: 3, shrine: 3, cache: 10 } },
+    raidSearch: { 1: 60000, 2: 160000, 3: 240000 }
   },
   // ---- the sanctuary about the cold hearth (16-hearth/48-sanctuary.js) ----
   sanctuary: {
@@ -936,6 +947,68 @@ const BALANCE_CONFIG = {
     wear: { k: .45, most: .6, gate: .3, str: .3 }   // a party thrown back still wears the place down: at least one of those holding it (k times the odds' ratio of them, at most `most`); a stronghold's gate loses this share; a rival this much strength
   },
   //
+  // ---- light and dark over the country (16-hearth/33-gloom.js) ----
+  //
+  // Home is light and friendly; the further out, the darker, by day too, as water is the deeper you are in it. It is how the
+  // land looks and sounds and what is met there, and it makes nothing stronger
+  gloom: {
+    ring: [0, .15, .48, .82, .95],   // how dark it is so many regions out from the fire: none, one, two, three, four (0 to 1)
+    land: { vale: 0, wood: .05, moor: -.08, fen: .1, crag: .02, ash: .14 },   // so much more, or less, by the land (all of it from a region and a half out)
+    trees: .14,   // so much more under thick trees, at the most
+    patch: .16,   // so much more or less from place to place: darker hollows, lighter stretches
+    hue: { vale: [9, 12, 30], wood: [6, 15, 20], moor: [12, 13, 32], fen: [8, 19, 19], crag: [11, 13, 27], ash: [16, 13, 21] },   // the colour of it, by the land
+    day: .5,   // how much of it is laid over the land at noon (1: the darkest places black)
+    night: .52,   // and at night, over the dark of the night itself
+    snow: 1.35,   // so many times as much of it lies on snow, which is pale
+    home: .86,   // how dark the night falls at home (1: as anywhere)
+    edge: .5,   // how much it closes in from the edges of the screen, for where the warden stands
+    clear: 460,   // world pixels off the town's street within which the lit hearth thins it
+    low: .3,   // how much of it lies about the town while the hearth burns low
+    cold: .42,   // and over the home vale while the hearth is cold: lighting the fire drives it back
+    stone: [.2, 130, 600],   // about a lit waystone: the share of it left, out to the first many world pixels; all of it past the second
+    own: [.25, 170, 640],   // the same about a place of yours
+    taken: .45,   // the share of it left over a region you have taken
+    ease: .14,   // the share of the way it goes each half second, when something is lit or lost
+    light: [96, 34],   // how much further the warden's own light reaches in the darkest places, by day and by night
+    soft: .6,   // how much of the dark that light takes away by day (1: all of it, as at night)
+    map: [.7, .45],   // how dark the dark land is on the maps (0: no darker than the rest): the map and the war table, and the small one in the corner
+    // what turns up in the wild: up to so many times as often where it is darkest, and so many times fewer at a time, so that
+    // no more of it, and nothing stronger, comes in an hour than in the light
+    often: 2.2,
+    // the eyes that only watch: at most so many pairs in sight; how dark a place they want, by day and by night; how near
+    // anyone comes before they go out; a try for another every so many ticks; how long one stays, in ticks
+    watch: { most: 5, dark: [.45, .25], near: 105, every: 24, life: [300, 1000] },
+    fog: .75,   // how much darker the fog lies over it, by day
+    // the fire's own warm light: how strong after dark over all it lights, close in, and close in by day; and how far after
+    // dark what a lamp or a lantern lights is turned to the colour of fire, and what the warden's own light does (0 to 1);
+    // dusky: the share of that by day, where it is darkest
+    fire: { far: .3, near: .34, day: .2, lamp: .75, own: .6, dusky: .6 }
+  },
+  //
+  // ---- the fireside (16-hearth/56-fireside.js) ----
+  //
+  // What makes the fire home: people sit about it, sleep by it and wave you in, a dog lives there, and you sit down too if
+  // you stay. It changes nothing but how home feels
+  fireside: {
+    sit: 270,   // ticks the warden stands still by the fire before they sit down
+    near: [64, 14, 40],   // how near it that is: world pixels to either side, behind it, and before it
+    seat: .3,   // by day: how often someone idle goes and sits by it, out of the times they look for something to do
+    up: .705,   // until this time of night (the clock, 0 to 1) people sit up by the fire: all those with no bed of their own
+    late: 4,   // and so many of the rest
+    rolls: 6,   // at most so many bedrolls beside it, for those with no bed
+    out: [430, .3],   // you have been away: so many world pixels from the fire, or where the land is so dark (0 to 1)
+    meet: 270,   // and you are met so near it
+    met: [1500, 5400],   // ticks before the dog makes as much of it again, and before the people do
+    dog: {
+      after: 420, from: 470,   // it comes so many ticks after the first fire is lit, from so many world pixels along the road
+      walk: .55, trot: 1.15, run: 2.05,   // world pixels a tick
+      lie: [900, 2600],   // by day, ticks before it gets up for a stroll
+      joy: 110, heel: 420, walkOut: 900,   // ticks it dances about you, then keeps at your side; and at most, when it sees you off
+      leash: 30, see: 260,   // so far past the end of the street it goes with you, and then sits so many ticks looking after you
+      bark: 200, hear: 430   // how far off it barks at a foe, and at night hears one
+    }
+  },
+  //
   // ---- the map on M, the war table one tab over (brief 6.8, 6.13: 16-hearth/97-map.js) ----
   //
   map: {
@@ -1396,7 +1469,7 @@ const BALANCE_CONFIG = {
   // ---- the small life that minds you, and the small sounds (16-hearth/97-small.js) ----
   // Seen and heard, and nothing else: it gives nothing, takes nothing, and is left out by EFFECTS: PLAIN and FPS MODE.
   tiny: {
-    birds: 5,           // the most small birds about at once, in sight (crows before a raid are not counted)
+    birds: 7,           // the most small birds about at once, in sight, where it is light (fewer the darker the land; crows before a raid are not counted)
     flock: [1, 3],      // how many come down together
     every: 260,         // ticks between a few coming down and the next few, while there is room for more
     room: 90,           // world pixels: they come down only where nobody stands nearer than this
@@ -1404,7 +1477,7 @@ const BALANCE_CONFIG = {
     stay: [700, 1600],  // ticks one stays down, if nobody puts it up
     again: .55,         // the share of those put up that come down again a little further on
     crows: [4, 6],      // how many go up on the side a raid is coming from, as its horn sounds
-    flies: 2,           // the most butterflies in sight at once
+    flies: 3,           // the most butterflies in sight at once, where it is light
     rings: 4,           // the most rings on still water in sight at once...
     rain: 12,           // ...and while it rains
     moon: [[.6, .34, 7], [.7, .26, 5]],   // the moon seen in still water, and the second of TWIN MOONS: where in the view (0..1 across, 0..1 down), and how wide, in world pixels from its middle
