@@ -395,7 +395,17 @@ t.check('an older save without it loads, the gate as it stood, and no such day',
 # is the scripted one of tests/helpers/siegebot.js; no band met on the road meanwhile (49-wayside.js), so that only the
 # siege is measured)
 # (8 runs: over 30 of them the warden took it in 25, in 53 to 110 s, and fell to their captain at the last in the rest;
-# at least 3 of 8 asked, so that the check does not fail by chance)
+# at least 3 of 8 asked, so that the check does not fail by chance. Later it took two in three or so, and now and then
+# only 2 of 8: the country's roaming bands had come back into the sieges (HUSH, below), and the warden did not see a great
+# blow of their captain's coming while it was at his men (siegebot.js SB.great). Both put right: 43 of 48 over six runs;
+# the bands kept off alone, 46 of 64)
+# (and nobody else comes to it: the country quiet again, as at the start. The save and load just above began the world
+# afresh, and that put back what the start had put off: the bands that roam the country, the night's own on the road, the
+# beasts of the dark and the raids: 14 to 26 of them were about the fort in every siege. What is out already goes. OTHERS:
+# how many of them are about the fort, and whether a raid is on)
+HUSH = "(() => { HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; let n = 0; for (const u of [...HSITE.amb, ...HBESTS.live, ...HNIGHT.bands.flatMap(q => q.units)]) if (hAlive(u)) { u.gone = true; n++; } HNIGHT.bands = []; HNIGHT.due = null; return n; })()"
+OTHERS = "(id => { const K = HC.castles[id], near = u => hAlive(u) && Math.hypot(u.x - K.gate.x, u.y - K.yS) < 900; return HSITE.amb.filter(near).length + HBESTS.live.filter(near).length + HNIGHT.bands.reduce((n, q) => n + q.units.filter(near).length, 0) + (HS.raid ? 1 : 0); })(%d)"
+print('the country hushed for the sieges: %d sent away' % t.js(HUSH), flush=True)
 RUNS = int(os.environ.get("SIEGE_RUNS", "8"))
 t.js("""(() => { const gh = hCastleGateHurt, hh = hHit; window.SG = { ram: 0, all: 0, hits: 0 };
   window.hCastleGateHurt = function (b, dmg, u) { const s = HC.sites[b.cz], K = s && hCastleOf(s), was = K ? hCastleGateHp(s, K, !!b.inner) : 0, r = gh.apply(this, arguments), now = K ? hCastleGateHp(s, K, !!b.inner) : 0; if (K && !b.inner) { SG.all += was - now; if (u && u.ram) SG.ram += was - now; } return r; };
@@ -407,20 +417,23 @@ for run in range(RUNS):
     t.step(120)
     t.js("SB.salveAt = .5; SB.reset(); SG.ram = SG.all = SG.hits = 0; WAYOFF(); 0")
     q = {}
+    others = t.js(OTHERS % FID)
     for k in range(120):
         q = t.js("WAYOFF(), SB.run(%d, 300)" % FID)
+        others = max(others, t.js(OTHERS % FID))
         f0 = t.js("SB.tFirst")
         if q['done'] or (f0 >= 0 and t.js("HU.t") - f0 > 4 * 3600):
             break
     f = t.js("[SB.tFirst - SB.t0, SB.tBroke - SB.t0, SB.tTaken - SB.t0, SB.salves0 - HS.gear.salve, +SB.low.toFixed(2), SB.held, SG.ram, SG.all, SG.hits]")
     secs = round((f[2] - f[0]) / 60, 1) if f[0] >= 0 and f[2] >= 0 else None
     row = {'taken': q.get('taken', False), 'secs': secs, 'gate_s': round((f[1] - f[0]) / 60, 1) if f[1] >= 0 and f[0] >= 0 else None, 'salves': f[3], 'low': f[4], 'held': f[5],
-           'ram': round(f[6] / f[7], 2) if f[7] > 0 else 0, 'hits': f[8], 'army': q.get('army'), 'down': q.get('down'), 'left': q.get('alive'), 'ph': q.get('ph'), 'at': q.get('at')}
+           'ram': round(f[6] / f[7], 2) if f[7] > 0 else 0, 'hits': f[8], 'army': q.get('army'), 'down': q.get('down'), 'left': q.get('alive'), 'ph': q.get('ph'), 'at': q.get('at'), 'others': others}
     rows.append(row)
     print('siege %d: %s' % (run + 1, json.dumps(row)), flush=True)
     if row['taken'] and sum(1 for q in rows if q['taken']) == 1:
         t.shot('siegetools_siege_taken.png')
 taken = [r for r in rows if r['taken']]
+t.check('only the siege was measured: no roaming band, night band, beast of the dark or raid came near the fort in any run', all(r['others'] == 0 for r in rows), [r['others'] for r in rows])
 secs = sorted(r['secs'] for r in taken)
 med = secs[len(secs) // 2] if secs else None
 t.check('a fair army (a day-5 warden: copper sword, leather, a shield; four trained soldiers) takes the fort again and again: in %d of %d scripted sieges (at least 3)' % (len(taken), RUNS), len(taken) >= 3, [len(taken), RUNS, [('taken' if r['taken'] else 'the warden fell' if r['down'] else 'not done') + (' (%d of theirs left)' % r['left'] if not r['taken'] else '') for r in rows]])

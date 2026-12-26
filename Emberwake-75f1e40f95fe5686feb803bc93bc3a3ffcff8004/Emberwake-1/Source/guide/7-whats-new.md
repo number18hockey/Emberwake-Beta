@@ -2,6 +2,12 @@
 
 Newest first.
 
+## The deer by a spring, each in its own place
+
+The last two checks that still failed now and then were looked into. One was the game's own: two deer by a spring could still stand in one place. The other was in the check itself, which plays sieges as a person would: it let other bands wander into them, and the warden it plays did not watch the enemy captain while it fought his men.
+
+- **The deer by a spring graze apart.** Now and then two of them still stood in one place, one deer with two heads, until one of them wandered off. A deer goes only where it can stand now: never into the water, a tree or a rock, where it used to stop at the edge, often beside another. It does not walk through another on its way, and it keeps clear of where the others stand and of where they are going. One that finds itself in another's place all the same moves off within half a second.
+
 ## Friends' plates on a phone, and the pages no thin window had been walked through
 
 The walk through thin windows had never opened the menu, the settings, the manual, the page of a fall, or the home page and its pages. This time it did: six desk windows, six phones and the ordinary window. And the friends' plates, which stood scattered on a small phone, were put in order.

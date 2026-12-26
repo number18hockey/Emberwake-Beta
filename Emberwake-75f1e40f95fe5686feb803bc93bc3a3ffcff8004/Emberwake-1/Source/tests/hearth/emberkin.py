@@ -36,7 +36,7 @@ if on('rules'):
     costs = [[by[STEPS[k][s]]['c'][em] for s in range(3)] for k in LINES]
     t.check('a step is paid in ember alone, and the same down every line: %s, the crown %s (BALANCE_CONFIG.kin)' % (B['step'], B['crown']), all(c == B['step'] for c in costs) and by['wild']['c'][em] == B['crown'] and all(sum(q['c']) == q['c'][em] for q in T) and B['step'][0] < B['step'][1] < B['step'][2] < B['crown'], costs)
     t.check('a step wants something of its own beast seen: one met in the wild, one kept, one that knows its trick', all(by[STEPS[k][s]]['need'] == [k, s + 1] for k in LINES for s in range(3)), [(q['id'], q['need']) for q in T])
-    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'game', '00-balance', '1-balance.js')).read()
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'game', '00-balance', '1-balance.js'), encoding='utf-8').read()   # (it has a few signs that are not ASCII: read as anything else, it fails)
     blk = src[src.index('\n  kin: {'):]; blk = blk[:blk.index('\n  },') + 1] if '\n  },' in blk else blk[:blk.rindex('\n  }')]
     bare = [l for l in blk.split('\n')[2:] if l.strip() and not l.strip().startswith('//') and '//' not in l and l.strip() not in ('}', '},')]
     t.check('every number of it in BALANCE_CONFIG has a line saying what it is', not bare, bare[:3])

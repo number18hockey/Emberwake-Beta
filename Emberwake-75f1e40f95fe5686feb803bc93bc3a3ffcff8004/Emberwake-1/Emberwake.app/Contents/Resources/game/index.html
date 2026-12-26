@@ -35123,8 +35123,14 @@ function hMobMind(q) {
   if (q.ord === 'charge') { if (t - W.t0 > 240) { q.ord = 'hold'; if (W.post) hSquadGo(q, W.post[0], W.post[1], W.post[2]); } return; }
   if (W.seek && c && c.st !== 'down' && !q.goal && (t + q.id) % 90 < 15 && hypot(c.x - q.cx, c.y - q.cy) < 700 && !hWayQuietAt(c.x, c.y)) hSquadGo(q, c.x, c.y);   // (the dark's things come for whoever carries a light)
 }
-// is one of the game standing there already, or on its way there (seen from the side, it would be one heap with two heads)
-function hInFlank(u, x, y) { let hit = false; hNear(x, y, 44, o => { if (hit || o === u || !o.prey || !hAlive(o)) return; const g = o.go || [o.x, o.y]; if (abs(g[0] - x) < 24 && abs(g[1] - y) < 10) hit = true; }); return hit; }
+// is one of the game standing there already, or on its way there, or going by there (seen from the side, two so close
+// are one heap with two heads). The whole of its way counts, from where it stands to where it is going: one held up short
+// of its place stands where it was held, and one going by is in the way a while at the pace of grazing. (Its way may
+// start well off: it is looked for that far round)
+function hInFlank(u, x, y) { let hit = false; hNear(x, y, 140, o => { if (hit || o === u || !o.prey || !hAlive(o)) return; const g = o.go || [o.x, o.y], n = max(1, ceil(hypot(g[0] - o.x, g[1] - o.y) / 6)); for (let i = 0; i <= n && !hit; i++) if (abs(o.x + (g[0] - o.x) * i / n - x) < 24 && abs(o.y + (g[1] - o.y) * i / n - y) < 10) hit = true; }); return hit; }
+// would the walk there go through where one of them stands, or is going to stand (one heap with it a while, going by).
+// One it stands beside now does not count: that one it is walking away from
+function hFlankWay(u, x, y) { const d = hypot(x - u.x, y - u.y), n = ceil(d / 6); let hit = false; hNear((u.x + x) / 2, (u.y + y) / 2, d / 2 + 120, o => { if (hit || o === u || !o.prey || !hAlive(o) || (abs(o.x - u.x) < 24 && abs(o.y - u.y) < 10)) return; const g = o.go || [o.x, o.y]; for (let i = 1; i < n && !hit; i++) if (abs(g[0] - u.x - (x - u.x) * i / n) < 20 && abs(g[1] - u.y - (y - u.y) * i / n) < 9) hit = true; }); return hit; }
 function hPreyBrain(u) {
   u.calm = u.mark > HU.t ? 0 : 1;
   if ((HU.t + u.id) % 10 === 0) {
@@ -35135,9 +35141,10 @@ function hPreyBrain(u) {
   // at peace: a few steps, a mouthful, a look round; each in a place of its own
   if (HU.t >= (u.nextT | 0)) {
     const h = u.home || (u.home = [u.x, u.y]), t = HU.t; u.nextT = t + 110 + ((hh(u.id, t, 5) * 260) | 0); u.go = null;
-    if (hh(u.id, t, 6) < .62 || hInFlank(u, u.x, u.y)) for (let k = 0; k < 5 && !u.go; k++) { const x = h[0] + (hh(u.id, t, 7 + k * 2) - .5) * 76, y = h[1] + (hh(u.id, t, 8 + k * 2) - .5) * 50; if (!hInFlank(u, x, y)) u.go = [x, y]; }
+    if (hh(u.id, t, 6) < .62 || hInFlank(u, u.x, u.y)) for (let k = 0; k < 8 && !u.go; k++) { const x = h[0] + (hh(u.id, t, 7 + k * 2) - .5) * 76, y = h[1] + (hh(u.id, t, 8 + k * 2) - .5) * 50; if (!hFree(x, y, u.r + 2, 1) && !hInFlank(u, x, y) && !hFlankWay(u, x, y)) u.go = [x, y]; }   // (never a place in the water, a tree or a rock: held up at its edge, it would stand where it was held)
   }
   if (u.go && (hWalkTo(u, u.go[0], u.go[1], .42) || u.stuck > 30)) u.go = null;
+  if (!u.go && (HU.t + u.id) % 30 === 0 && u.nextT > HU.t + 1 && hInFlank(u, u.x, u.y)) u.nextT = HU.t + 1;   // (standing in another's place, held up or walked into: it moves off soon, not when it next would)
 }
 
 // ---------------- the life of the country, wherever you are ----------------

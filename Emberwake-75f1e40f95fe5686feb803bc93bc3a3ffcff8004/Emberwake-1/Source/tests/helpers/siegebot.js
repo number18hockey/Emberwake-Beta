@@ -32,6 +32,10 @@ SB.fight = function (ok) {
   const c = HU.cmd; let any = false; hNear(c.x, c.y, 320, o => { if (!any && hAlive(o) && o.team !== 0 && !o.prey && !(o.calm && !o.sq) && ok(o)) any = true; }); if (!any) return false;
   const real = hNear; window.hNear = function (x, y, r, fn) { return real(x, y, r, o => { if (o.team !== 0 && !ok(o)) return; fn(o); }); }; try { FB.step('fight'); } finally { window.hNear = real; } return true;
 };
+// a great blow (a captain's) winding up with the warden in its mark, seen as fightbot.js sees one, whoever it comes from.
+// SB.fight lets fightbot.js see only those the warden is at, so one of their captain's while it was at his men, or going
+// about the walls, was never seen: it stood in the mark and took the blow, stunned as often as not, and fell at the last
+SB.great = function () { const c = HU.cmd; let w = null; hNear(c.x, c.y, 320, o => { if (!w && hAlive(o) && o.team !== 0 && o.setp && o.st === 'wind' && (o.windT - o.stT) >= FB.react) { const M = HCOMBO.marks.find(m => m.id === o.setp); if (M && hMarkIn(M, c.x, c.y, 8)) w = o; } }); return w; };
 SB.step = function (id) {
   const s = HC.sites[id], K = HC.castles[id], L = hLandOf(s), c = HU.cmd, V = HSITE.live[id];
   mouse.lp = mouse.r = mouse.l = false; keys.KeyW = keys.KeyA = keys.KeyS = keys.KeyD = keys.KeyE = false; pressed.Space = pressed.KeyH = pressed.KeyE = pressed.KeyG = false;
@@ -44,8 +48,9 @@ SB.step = function (id) {
   const fit = o => can(o) && !(o.flee > 0) && !o.desert;
   if (!shut && SB.ph !== 'in') { SB.next('in'); if (c.hp < c.maxhp * SB.inAt && HS.gear.salve > 0) SB.wantH = 1; }   // (broken through: a salve first, if it is low)
   const age = HU.t - SB.phT;
-  const busy = SB.ph === 'pots' || SB.ph === 'ladder';
-  if (busy && SB.fight(o => can(o) && !(o.flee > 0) && Math.hypot(o.x - c.x, o.y - c.y) < 40)) {}
+  const busy = SB.ph === 'pots' || SB.ph === 'ladder', great = SB.great();
+  if (great && SB.fight(o => o === great)) {}   // (out of a great blow's mark first, whatever it was about)
+  else if (busy && SB.fight(o => can(o) && !(o.flee > 0) && Math.hypot(o.x - c.x, o.y - c.y) < 40)) {}
   else if (SB.ph === 'pots') {
     const B = hSiegeBar(K); if (!B || L.bf || !(HS.gear.pots > 0) || age > 1500) SB.next('ladder');
     else if (SB.go(K, B.x, K.yS + 24)) { TOWN.mx = B.x; TOWN.my = B.y - 4; if (c.st === 'idle' && HU.t - SB.potT > 50) { pressed.KeyG = true; SB.potT = HU.t; } }
@@ -69,7 +74,7 @@ SB.step = function (id) {
       if (!P.length && cap && d(cap) > 60 && c.hp < c.maxhp * SB.capAt && HS.gear.salve > 0 && HU.t - SB.salT > 60) { SB.salT = HU.t; SB.wantH = 1; }   // (a salve before going at him)
       if (f) { SB.go(K, f.x, f.y); TOWN.mx = f.x; TOWN.my = f.y - 9; } else SB.go(K, K.gate.x, K.yS - 22); }
   }
-  if (SB.wantH && c.st !== 'wind') { pressed.KeyH = true; SB.wantH = 0; }
+  if (SB.wantH && c.st !== 'wind' && !great) { pressed.KeyH = true; SB.wantH = 0; }   // (the salve once it is out of the mark)
 };
 SB.reset = function () { Object.assign(SB, { t0: HU.t, ph: 'pots', phT: HU.t, log: [], lad: null, salT: -1e9, potT: -1e9, wantH: 0, eDown: 0, dodge: 0, side: 0, lx: undefined, tFirst: -1, tBroke: -1, tTaken: -1, down: 0, followed: 0, held: 0, onCap: 0, low: 1, salves0: HS.gear.salve }); };
 // n ticks of it (the squads: to the gate as the ram goes at it, after the warden once it is broken through)

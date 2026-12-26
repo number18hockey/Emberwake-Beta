@@ -136,12 +136,16 @@ t.check('...and a den that an earlier save left empty, but never quiet, is quiet
 
 # ---------------- at rest, each in a place of its own ----------------
 # (a beast is seen from the side, some 26 px long: two that stand nearer than 18 px across and 8 up and down are one heap
-# with two heads. How many looks in a hundred find such a heap, with nobody near them)
-r = t.js("""(() => { const c = HU.cmd, look = (s, n) => { G.clock = .35; c.x = c.px = s.x; c.y = c.py = s.y + 330; TOWN.snap = 1; for (let i = 0; i < 300; i++) tick(); const V = HSITE.live[s.id]; let heap = 0, k = 0;
-    for (let i = 0; V && i < n; i++) { tick(); if (i % 30) continue; const U = V.units.filter(u => !u.dead && !u.gone); if (U.length < 2) continue; k++; if (U.some((a, j) => U.some((b, m) => m < j && Math.abs(a.x - b.x) < 18 && Math.abs(a.y - b.y) < 8))) heap++; }
+# with two heads. How many looks in a hundred find such a heap, with nobody near them. Nobody: the road is kept quiet,
+# as the rest of the country already is. A band met on the road (49-wayside.js) that went by a den woke it, and a pack
+# in a fight is no pack at rest: two worlds in thirty dealt one, and the heap of the fight failed the check. Any pack or
+# herd woken all the same, by something else, is named in what the check says: woke)
+r = t.js("""(() => { const c = HU.cmd, woke = [], road = () => { HWAY.beat = HU.t; for (const k in HWAY.live) for (const u of HWAY.live[k].units) u.gone = true; };
+  const look = (s, n) => { G.clock = .35; c.x = c.px = s.x; c.y = c.py = s.y + 330; TOWN.snap = 1; for (let i = 0; i < 300; i++) { road(); tick(); } const V = HSITE.live[s.id]; let heap = 0, k = 0;
+    for (let i = 0; V && i < n; i++) { road(); tick(); if ((V.sq || []).some(q => q.wb && q.wb.st !== 'calm') && !woke.includes(s.id)) woke.push(s.id); if (i % 30) continue; const U = V.units.filter(u => !u.dead && !u.gone); if (U.length < 2) continue; k++; if (U.some((a, j) => U.some((b, m) => m < j && Math.abs(a.x - b.x) < 18 && Math.abs(a.y - b.y) < 8))) heap++; }
     return k ? Math.round(heap / k * 100) : null; };
   const full = s => { const L = hLandOf(s); return !L.c && !L.own && hSiteComp(s).length > 2; }, den = k => HC.sites.filter(s => s.kind === 'den' && hDenKind(s) === k && full(s)).slice(0, 2).map(s => look(s, 900)).filter(q => q !== null);
-  const out = { wolf: den('wolf'), boar: den('boar'), deer: HC.sites.filter(s => s.kind === 'grove').slice(0, 3).map(s => look(s, 1500)).filter(q => q !== null) };
+  const out = { wolf: den('wolf'), boar: den('boar'), deer: HC.sites.filter(s => s.kind === 'grove').slice(0, 3).map(s => look(s, 1500)).filter(q => q !== null), woke };
   c.x = c.px = hMid() + 12; c.y = c.py = 186; for (let i = 0; i < 40; i++) tick(); return out; })()""")
 t.check('a pack at its den and boars at their wallow stand about, each in a place of its own: none inside another', len(r['wolf'] + r['boar']) > 1 and max(r['wolf'] + r['boar']) <= 10, r)
 t.check('...and so do the deer by a spring, as they graze', len(r['deer']) > 1 and sum(r['deer']) / len(r['deer']) <= 6, r['deer'])
