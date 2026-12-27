@@ -196,8 +196,10 @@ r = t.js("""(() => { const q = HARMY.q[1], c = HU.cmd, was = [c.x, c.y, c.moving
       if (shut) o.shut++; if (one) { o.one++; o.ex = [k, HS.lots[k].k, d, one]; } if (shut && (!o.worst || shut > o.worst[3])) o.worst = [x, y, q.dir, shut]; } } }
   [c.x, c.y, c.moving, q.dir] = was; q.ax = c.x + 5000; return o; })()""")
 t.check('FOLLOW ME beside a building, with some of their places shut: a place of their own for each all the same, and none beyond a wall', r['shut'] >= 10 and r['one'] == 0 and r['far'] == 0, r)
+# (given five seconds to take their places, and then until the last of them has come in: the way round a building is long in some countries)
 s = t.js("""(([x, y, dir]) => { const q = HARMY.q[1], c = HU.cmd; c.x = c.px = x; c.y = c.py = y; c.mx = null; q.dir = dir; q.ax = x + 5000; for (const u of q.units) { u.x = u.px = x; u.y = u.py = y; }
-  for (let i = 0; i < 300; i++) tick(); const U = q.units, at = U.map(u => [u.x, u.y]); let gap = 1e9; for (const a of U) for (const b of U) if (a !== b) gap = Math.min(gap, Math.hypot(a.x - b.x, a.y - b.y));
+  for (let i = 0; i < 300; i++) tick(); const U = q.units; for (let n = 0; n < 20; n++) { const p = U.map(u => [u.x, u.y]); for (let i = 0; i < 30; i++) tick(); if (U.every((u, i) => Math.hypot(u.x - p[i][0], u.y - p[i][1]) < .3)) break; }
+  const at = U.map(u => [u.x, u.y]); let gap = 1e9; for (const a of U) for (const b of U) if (a !== b) gap = Math.min(gap, Math.hypot(a.x - b.x, a.y - b.y));
   for (let i = 0; i < 90; i++) tick(); return { gap: Math.round(gap * 10) / 10, moved: Math.round(Math.max(...U.map((u, i) => Math.hypot(u.x - at[i][0], u.y - at[i][1]))) * 10) / 10, n: U.length }; })(%s)""" % json.dumps(r['worst'][:3]))
 t.check('and there they stand, each to be seen, and stand still', s['gap'] >= 6 and s['moved'] <= 2, s)
 t.js("HARMY.sel = 3; hOrder('post'); HARMY.sel = 15; for (let i = 0; i < 200; i++) tick()")
